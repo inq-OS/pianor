@@ -1,8 +1,9 @@
-import { PPQ, barIndexAtTick, chartSchema, crossingParts, pulsesPerBar, ticksPerBar, pieceMetaSchema, type BarSpan, type Chart, type MeterChange, type PieceMeta, type Spelling } from '../chart/index.ts';
-import { writtenBars } from '../backing/chordNames.ts';
+import { tempoMapWith } from '../chart/words.ts';
+import { PPQ, barIndexAtTick, barRepeatProblem, chartSchema, crossingParts, inRoadOrder, pulsesPerBar, ticksPerBar, pieceMetaSchema, withClefs, type BarSpan, type Chart, type MeterChange, type PieceMeta, type Spelling } from '../chart/index.ts';
+import { chordsOfSymbols, writtenBars } from '../backing/chordNames.ts';
 import type { BackingKey } from '../backing/degree.ts';
 import { formatIssues } from '../issues.ts';
-import { parseAbc, type AbcVoice } from './abc.ts';
+import { parseAbc, type AbcVoice, type ParsedAbc } from './abc.ts';
 import { hasErrors, type Diagnostic } from './diagnostics.ts';
 
 export interface CompileInput {
@@ -31,6 +32,39 @@ export interface CompileResult {
 
 const DEFAULT_BPM = 80;
 const VOICE_IDS = ['RH', 'LH', 'ACC'] as const;
+
+/** What the chart's check says of a piece: the signs of the road are the writer's to mend, the rest is the compiler's own fault. */
+const chartFault = ({ path, message }: { path: readonly PropertyKey[]; message: string }): string =>
+  path[0] === 'roadMap' ? message : `internal error, the compiled chart is invalid: ${path.join('.')}: ${message}`;
+
+/** The signs of the road (core_09.AC91): one hand is enough for a sign, and written in both it is one; the chart's own check says when they lead nowhere. */
+function roadOf(voices: readonly AbcVoice[]): Pick<Chart, 'roadMap'> {
+  const signs = inRoadOrder(voices.flatMap((v) => v.roadMap)).filter((s, i, all) => all.findIndex((o) => o.sign === s.sign && o.bar === s.bar) === i);
+  return signs.length > 0 ? { roadMap: signs } : {};
+}
+
+/** The bar signs (core_09.AC93, AC94): each bar marked `!simile!`, and the rests of many bars every hand writes alike. */
+function barSignsOf(voices: readonly { voice: AbcVoice; track: { id: string } }[]): Pick<Chart, 'barRepeats' | 'restRuns'> {
+  const barRepeats = voices.flatMap(({ voice, track }) => voice.barRepeats.map(({ bar }) => ({ track: track.id, bar }))).sort((a, b) => a.bar - b.bar);
+  const restRuns = (voices[0]?.voice.restRuns ?? []).filter((r) => voices.every(({ voice }) => voice.restRuns.some((o) => o.startBar === r.startBar && o.endBar === r.endBar)));
+  return { ...(barRepeats.length > 0 ? { barRepeats } : {}), ...(restRuns.length > 0 ? { restRuns } : {}) };
+}
+
+/** The compiled chart once it holds to the chart's rules and its bars marked `!simile!` can be one, or null with each fault told. */
+function checkedChart(chart: unknown, voices: Parameters<typeof similesLost>[1], fault: (message: string, line?: number) => void): Chart | null {
+  const checked = chartSchema.safeParse(chart);
+  const faults = checked.success ? similesLost(checked.data, voices) : checked.error.issues.map((issue) => ({ message: chartFault(issue), line: undefined }));
+  for (const { message, line } of faults) fault(message, line);
+  return checked.success && faults.length === 0 ? checked.data : null;
+}
+
+/** The bars marked `!simile!` that cannot be a bar repeat sign, each with its line in the file. */
+function similesLost(chart: Chart, voices: readonly { voice: AbcVoice; track: { id: string } }[]): { message: string; line: number }[] {
+  return voices.flatMap(({ voice, track }) => voice.barRepeats.flatMap(({ bar, line }) => {
+    const message = barRepeatProblem(chart, { track: track.id, bar });
+    return message === undefined ? [] : [{ message: `!simile!: ${message}`, line }];
+  }));
+}
 
 /**
  * Compile `piece.abc` plus `piece.meta.json` into the chart the game loads (docs/authoring/au03-chart-format.md).
@@ -70,7 +104,7 @@ export function compilePiece(input: CompileInput): CompileResult {
   if (!voices || hasErrors(diagnostics)) return failedMeta;
   const meter = parsed.meter!;
   // core_09.AC78: the meter of the header, then each change an M: line in the music made, at its bar line
-  const meterMap = [{ tick: 0, num: meter.num, den: meter.den }, ...(parsed.meterChanges ?? [])];
+  const meterMap = [{ tick: 0, ...meter }, ...(parsed.meterChanges ?? [])];
 
   const barCounts = new Set(voices.map((v) => v.voice.bars));
   if (barCounts.size > 1) {
@@ -128,7 +162,12 @@ export function compilePiece(input: CompileInput): CompileResult {
                 ...(n.finger === undefined ? {} : { finger: n.finger }),
                 ...(n.tieNext ? { tieNext: true } : {}),
                 ...(n.dynamic === undefined ? {} : { dynamic: n.dynamic }),
+                ...(n.sudden === undefined ? {} : { sudden: n.sudden }),
                 ...(n.articulations ? { articulations: n.articulations } : {}),
+                ...(n.rolled ? { rolled: true as const } : {}),
+                ...(n.courtesy ? { courtesy: true as const } : {}),
+                ...(n.leaning ? { leaning: true as const } : {}),
+                ...(n.gliss === undefined ? {} : { gliss: n.gliss }),
               },
             }))
           : [],
@@ -151,7 +190,9 @@ export function compilePiece(input: CompileInput): CompileResult {
   const slurs = voices.flatMap(({ voice, track }) => voice.slurs.map((s) => ({ track: track.id, voice: s.voice ?? 1, startTick: s.startTick, endTick: s.endTick })));
   // Triplets (core_09.AC49, d163): three in the time of two, from the first member's start to the last's.
   const tuplets = voices.flatMap(({ voice, track }) => voice.tuplets.map((t) => ({ track: track.id, voice: t.voice ?? 1, startTick: t.startTick, endTick: t.endTick, actual: t.actual, normal: t.normal })));
-  const marks = marksOf(voices);
+  const marks = marksOf(voices, tempoWords(parsed));
+
+  const road = roadOf(voices.map((v) => v.voice));
 
   const midis = notes.map((n) => n.midi);
   const chart = {
@@ -162,17 +203,19 @@ export function compilePiece(input: CompileInput): CompileResult {
     ...(meta.titles ? { titles: meta.titles } : {}),
     level: meta.level,
     ppq: PPQ,
-    tempoMap: [{ tick: 0, bpm: parsed.bpm ?? DEFAULT_BPM }],
+    tempoMap: tempoMapWith(writtenTempos(parsed), marks.directions ?? [], bars, { repeats, ...road }),
     meterMap,
     keyMap: [{ tick: 0, fifths: parsed.key.fifths, mode: parsed.key.mode }, ...(parsed.keyChanges ?? [])],
-    tracks: voices.map((v) => v.track),
+    ...withClefs(voices.map((v) => v.track), voices.flatMap(({ voice, track }) => voice.clefChanges.filter((c) => c.tick < bars.at(-1)!.endTick).map((c) => ({ track: track.id, ...c })))),
     notes,
     rests,
     bars,
     phrases: meta.phrases.map((p) => ({ name: p.name, startBar: p.bars[0] - firstPrinted, endBar: p.bars[1] - firstPrinted })),
     ...pairsField(meta.pairs, firstPrinted),
-    ...chordsField(meta.chords),
+    ...chordsField(meta.chords ?? chordsOfSymbols({ bars, meterMap, ...marks })),
     ...(repeats.length > 0 ? { repeats } : {}),
+    ...road,
+    ...barSignsOf(voices),
     ...(slurs.length > 0 ? { slurs } : {}),
     ...marks,
     ...(tuplets.length > 0 ? { tuplets } : {}),
@@ -180,12 +223,8 @@ export function compilePiece(input: CompileInput): CompileResult {
     range: { low: Math.min(...midis), high: Math.max(...midis) },
   };
 
-  const checked = chartSchema.safeParse(chart);
-  if (!checked.success) {
-    for (const issue of checked.error.issues) error(abcFile, `internal error, the compiled chart is invalid: ${issue.path.join('.')}: ${issue.message}`);
-    return failedMeta;
-  }
-  return { chart: checked.data, meta, diagnostics, sources: { notes: noted.map((e) => e.where), rests: restful.map((e) => e.where) } };
+  const checked = checkedChart(chart, voices, (message, line) => error(abcFile, message, line));
+  return checked === null ? failedMeta : { chart: checked, meta, diagnostics, sources: { notes: noted.map((e) => e.where), rests: restful.map((e) => e.where) } };
 }
 
 /**
@@ -309,11 +348,19 @@ function resolveVoices(
   return out;
 }
 
+/** The tempos the Q: lines write, the header's first. */
+const writtenTempos = (parsed: ParsedAbc): Chart['tempoMap'] => [{ tick: 0, bpm: parsed.bpm ?? DEFAULT_BPM }, ...(parsed.tempoChanges ?? []).map(({ tick, bpm }) => ({ tick, bpm }))];
+
+/** The words of the Q: lines (core_09.AC88), where they stand. */
+const tempoWords = (parsed: ParsedAbc): { tick: number; text: string }[] =>
+  [{ tick: 0, text: parsed.tempoWord }, ...(parsed.tempoChanges ?? [])].flatMap(({ tick, text }) => (text === undefined ? [] : [{ tick, text }]));
+
 /**
  * Grace notes (core_09.AC31, d121), each on the start of its main note in the voice's track, a group in its written order
- * (core_09.AC60), which the stable sort leaves alone; and ornament signs (core_09.AC60, d306) on the start of their note.
+ * (core_09.AC60), which the stable sort leaves alone; and ornament signs (core_09.AC60, d306) on the start of their note;
+ * and the directions along each staff, the hairpins and words (core_09.AC86, AC88), with the words of the Q: lines (`tempos`).
  */
-function marksOf(voices: readonly { voice: AbcVoice; track: Chart['tracks'][number] }[]): Pick<Chart, 'graces' | 'ornaments'> {
+function marksOf(voices: readonly { voice: AbcVoice; track: Chart['tracks'][number] }[], tempos: readonly { tick: number; text: string }[]): Pick<Chart, 'graces' | 'ornaments' | 'directions'> {
   const pitch = (n: { midi: number; spelling: Spelling }) => ({ midi: n.midi, spelling: n.spelling });
   const graces = voices
     .flatMap(({ voice, track }) =>
@@ -331,8 +378,12 @@ function marksOf(voices: readonly { voice: AbcVoice; track: Chart['tracks'][numb
       }),
     )
     .sort((a, b) => a.tick - b.tick);
+  const directions = [
+    ...tempos.map(({ tick, text }) => ({ track: voices[0]!.track.id, kind: 'words' as const, text, startTick: tick, endTick: tick })),
+    ...voices.flatMap(({ voice, track }) => voice.directions.map((d) => ({ track: track.id, ...d }))),
+  ].sort((a, b) => a.startTick - b.startTick);
   // absent when there are none, as the chart format says
-  return { ...(graces.length > 0 ? { graces } : {}), ...(ornaments.length > 0 ? { ornaments } : {}) };
+  return { ...(directions.length > 0 ? { directions } : {}), ...(graces.length > 0 ? { graces } : {}), ...(ornaments.length > 0 ? { ornaments } : {}) };
 }
 
 /** A swing piece's chart field (core_09.AC80): absent when the piece is even. */

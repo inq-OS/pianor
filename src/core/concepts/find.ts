@@ -3,6 +3,8 @@
  * `thingsOf` gives a level's rule, and from that its demand: for each ladder the highest level whose new thing the passage
  * holds. A thing no level holds is reported, never guessed. Pure: a chart in, words and numbers out.
  */
+import { clefsOf } from '../chart/clefs.ts';
+import { asPrinted } from '../chart/octaveLines.ts';
 import { diatonicIndex, noteName } from '../chart/pitch.ts';
 import type { Chart, ChartNote } from '../chart/schema.ts';
 import { tieLinks } from '../chart/ties.ts';
@@ -59,16 +61,16 @@ export function findThings(chart: Chart, kind: Ladder['kind']): Found[] {
     if (known === undefined || bar < known) first.set(thing, bar);
   };
   const play = new Map(chart.tracks.filter((t) => t.role === 'play').map((t) => [t.id, t]));
-  const notes = chart.notes.filter((n) => play.has(n.track));
+  const notes = chart.notes.filter((n) => play.has(n.track)), printed = asPrinted(chart);
   switch (kind) {
     case 'reading':
-      findReading(chart, notes, play, add);
+      findReading(printed, play, add);
       break;
     case 'values':
       findValues(chart, notes, play, add);
       break;
     case 'intervals':
-      findIntervals(chart, notes, play, add);
+      findIntervals(printed, play, add);
       break;
     case 'hands':
       for (const f of handsThings(chart)) add(f.thing, f.bar);
@@ -104,22 +106,23 @@ export function thingsByPlace(chart: Chart, kind: 'values' | 'intervals' | 'hand
   const play = new Map(chart.tracks.filter((t) => t.role === 'play').map((t) => [t.id, t]));
   const played = chart.notes.filter((n) => play.has(n.track));
   if (kind === 'values') findValues(chart, played, play, add);
-  else if (kind === 'intervals') findIntervals(chart, played, play, add);
+  else if (kind === 'intervals') findIntervals(asPrinted(chart), play, add);
   else for (const f of handsThings(chart)) add(f.thing, f.bar, { note: f.note });
   return { notes, rests };
 }
 
-/** Each note as written on its staff ("treble C4"), grace notes too; "both staves" once notes stand on a treble and a bass staff. */
-function findReading(chart: Chart, notes: readonly ChartNote[], play: Tracks, add: Add): void {
-  const clefsAt = new Map<string, number>();
-  for (const n of notes) {
-    const clef = play.get(n.track)!.clef;
+/** Each note as written on its staff ("treble C4"), under an octave line where it is printed (core_09.AC103), grace notes too; "both staves" once notes stand on a treble and a bass staff. */
+function findReading(chart: Chart, play: Tracks, add: Add): void {
+  const clefOf = clefsOf(chart), clefsAt = new Map<string, number>();
+  for (const n of chart.notes) {
+    if (!play.has(n.track)) continue;
+    const clef = clefOf(n.track, n.tick);
     add(`${clef} ${noteName(n.spelling)}`, n.bar, null);
     if (!clefsAt.has(clef)) clefsAt.set(clef, n.bar);
   }
   for (const g of chart.graces ?? []) {
     const track = play.get(g.track);
-    if (track) add(`${track.clef} ${noteName(g.pitch.spelling)}`, barIndexAtTick(chart.bars, g.tick), null);
+    if (track) add(`${clefOf(g.track, g.tick)} ${noteName(g.pitch.spelling)}`, barIndexAtTick(chart.bars, g.tick), null);
   }
   if (clefsAt.has('treble') && clefsAt.has('bass')) add('both staves', Math.max(clefsAt.get('treble')!, clefsAt.get('bass')!), null);
 }
@@ -182,16 +185,16 @@ export function soundsOn(chart: Chart, note: ChartNote): number {
 }
 
 /**
- * The melodic step from one note to the next in each hand, as the distance on the staff ("interval 0" the same note again,
+ * The melodic step from one note to the next in each hand, as the distance on the staff, where the notes are printed ("interval 0" the same note again,
  * "interval 1" a step, "interval 2" a third), in the bar it lands in. A chord is no step, and the line after it starts
  * afresh, as core_08 counts leaps; a tied-on note is no new note. A step wider than two octaves is "interval wider".
  */
-function findIntervals(chart: Chart, notes: readonly ChartNote[], play: Tracks, add: Add): void {
+function findIntervals(chart: Chart, play: Tracks, add: Add): void {
   const continued = new Set([...tieLinks(chart, new Set(play.keys())).continuations].map((i) => chart.notes[i]!));
   const indexOf = new Map(chart.notes.map((n, i) => [n, i]));
   const byHand = new Map<string, Map<number, ChartNote[]>>();
-  for (const n of notes) {
-    if (continued.has(n)) continue;
+  for (const n of chart.notes) {
+    if (!play.has(n.track) || continued.has(n)) continue;
     const hand = play.get(n.track)!.hand ?? n.track;
     const groups = byHand.get(hand) ?? new Map<number, ChartNote[]>();
     groups.set(n.tick, [...(groups.get(n.tick) ?? []), n]);

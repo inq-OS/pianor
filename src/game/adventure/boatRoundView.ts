@@ -1,13 +1,17 @@
 import type Phaser from 'phaser';
-import { aloneChart, BOAT_RULES, BoatVoice, boatNotes, boatOnPage, boatRoundOf, clicksOf, countAt, mayLook, onPage, pageChart, paceOf, phraseOf, roundPhrases, roundTicks, studentChart, type BoatStep, type RoundPage } from '../../core/boatround';
+import { aloneChart, barsALine, BoatVoice, boatNotes, boatOnPage, boatRoundOf, clicksOf, countAt, enoughOf, linesOf, mayLook, onPage, pageChart, paceOf, phraseOf, roundPhrases, roundTicks, studentChart, thirdChart, thirdOnPage, type BoatStep, type RoundPage } from '../../core/boatround';
+import { playedPart, type Touch } from '../../core/band/playing';
 import type { Chart } from '../../core/chart';
 import { DEFAULT_FOLLOW_RULES, TempoMode, type PlayState } from '../../core/judge';
 import { boatRoundPlan, type BoatRoundPlan } from '../../core/layout/boatRoundPlan';
+import { ART_DETAIL } from '../../core/layout/frame';
 import { playheadAt } from '../../core/layout/playhead';
+import type { VoiceInstrument } from '../../core/sound/sceneVoices';
 import { pieceTitle } from '../../core/text/pieceTitle';
 import { clickTimeMs, Transport } from '../../core/transport';
+import type { MusiciansSound } from '../../io/audio';
 import { BOAT_PICTURES, BOAT_WATERLINE } from '../ui/pixel/ailmentArt';
-import type { PixelImage } from '../ui/pixel/PixelObjects';
+import { PixelImage, type RgbaArt } from '../ui/pixel/PixelObjects';
 import { STUDENT_INK } from './exchangeView';
 import { markStandIns } from './awaitedKeys';
 import { AGAIN_MS, AHEAD_MS, LEAD_MS, SheetGame, TICK_MS, type RightNote, type SheetInput } from './sheetGame';
@@ -17,8 +21,8 @@ const NEXT_MS = 900;
 const END_MS = 3500;
 /** How strongly the boat plays: under the student. */
 const BOAT_VELOCITY = 58;
-/** The water a line of the page stands over, and the boat on it: staff spaces under the staff, pixels of a wave. AX-3 provisional. */
-const WATER = { under: 3.7, ink: 0x3d7ea6, alpha: 0.55, wave: 26, high: 3 } as const;
+/** The water a line of the page stands over, and the boat on it: staff spaces under the staff, on a page of three lines those a boat keeps clear for the notes and its art rows over the sheet's edge, pixels of a wave. AX-3 provisional. */
+const WATER = { under: 3.7, clear: 1.6, edge: 5, ink: 0x3d7ea6, alpha: 0.55, wave: 26, high: 3 } as const;
 
 export interface BoatRoundEnd {
   readonly round: ReturnType<typeof boatRoundOf>;
@@ -34,17 +38,32 @@ export interface BoatRoundHandlers {
   ended(result: BoatRoundEnd): void;
 }
 
+/** Who joins in as the third voice, on their own instrument. */
+export interface ThirdVoice {
+  readonly instrument: VoiceInstrument;
+  readonly touch: Touch | undefined;
+  readonly musicians: MusiciansSound;
+  /** Its face in a square of `side` fine pixels; null: it has no art. */
+  readonly face: (side: number) => RgbaArt | null;
+  playing(on: boolean): void;
+}
+
 interface Input extends SheetInput {
   readonly tune: RoundPage;
   readonly step: BoatStep;
+  /** There in the step that asks for it. */
+  readonly third?: ThirdVoice;
 }
+
+/** The face in the third voice's boat, in fine pixels: no higher over the water than the other's sail. */
+const FACE_SIDE = 24;
 
 /** The page alone, the breath after it, the round, its end. */
 type Phase = 'alone' | 'next' | 'round' | 'over';
 
 /**
  * "The boat round" drawn over a scene (ft_1_86): the student plays the page alone in Wait mode, which sets the boat's pace;
- * then both go round it twice, the fisherman's boat on the water under the notes he plays. In the first step the clock follows
+ * then both go round it twice, the fisherman's boat on the water under the notes he plays; in one step a third voice comes after it in a boat of its own. In the first step the clock follows
  * the student and the boat waits with it; in the last the student plays both parts, one in each hand. No sentence is shown (d312). The rules are in `core/boatround`.
  */
 export class BoatRoundView extends SheetGame {
@@ -74,10 +93,12 @@ export class BoatRoundView extends SheetGame {
   /** The boat as it goes, and as it lies at its anchor while it waits. */
   private boats: { readonly goes: PixelImage; readonly lies: PixelImage } | null = null;
   private stands = false;
+  private thirdBoat: { readonly hull: PixelImage; readonly face: PixelImage | null } | null = null;
+  private thirdSounds = false;
 
   private constructor(scene: Phaser.Scene, layer: Phaser.GameObjects.Container, private readonly input: Input, private readonly handlers: BoatRoundHandlers) {
     super(scene, layer, input);
-    this.plan = boatRoundPlan(input.area, roundPhrases(input.tune));
+    this.plan = boatRoundPlan(input.area, roundPhrases(input.tune), roundPhrases(input.tune), linesOf(input.tune));
     this.bpm = paceOf([], input.tune);
   }
 
@@ -88,10 +109,10 @@ export class BoatRoundView extends SheetGame {
   }
 
   /** What the game shows now, for the tests and the self-playing demo. */
-  get view(): { phase: Phase; step: string; bpm: number; lap: number; tick: number; played: number; amiss: number[]; boat: number | null; fact: string | null; done: boolean } {
+  get view(): { phase: Phase; step: string; bpm: number; lap: number; tick: number; played: number; amiss: number[]; boat: number | null; third: number | null; fact: string | null; done: boolean } {
     return {
       phase: this.phase, step: this.input.step.id, bpm: this.bpm, lap: this.lap, tick: this.atTick, played: this.playedNotes, amiss: [...this.amiss],
-      boat: this.phase === 'round' ? boatOnPage(this.input.tune, this.input.step, this.atTick) : null, fact: this.fact, done: this.done,
+      boat: this.phase === 'round' ? boatOnPage(this.input.tune, this.input.step, this.atTick) : null, third: this.thirdSounds ? thirdOnPage(this.input.tune, this.atTick).at : null, fact: this.fact, done: this.done,
     };
   }
 
@@ -121,7 +142,15 @@ export class BoatRoundView extends SheetGame {
   }
 
   leave(): void {
-    this.finish(this.phase !== 'over', false);
+    // who has played all of theirs and only hears the others end it has not left it
+    const through = this.phase === 'round' && this.state?.awaiting.length === 0;
+    this.finish(this.phase !== 'over' && !through, false);
+  }
+
+  /** The scene was drawn again, its figures at rest: those that play are told again. */
+  override redrawIn(layer: Phaser.GameObjects.Container): void {
+    this.sounded = this.thirdSounds = false;
+    super.redrawIn(layer);
   }
 
   /** Kiur comes to the door after key bashing (ft_1_15 rule 6): all falls silent, and the page or the round is begun again after. */
@@ -131,7 +160,7 @@ export class BoatRoundView extends SheetGame {
     this.before.alone = Math.max(this.before.alone, this.alone);
     this.before.inRound = Math.max(this.before.inRound, this.inRound);
     this.halt();
-    this.handlers.playing(false);
+    this.rest();
   }
 
   goOn(): void {
@@ -144,12 +173,16 @@ export class BoatRoundView extends SheetGame {
   override clear(): void {
     super.clear();
     this.boats = null;
+    this.thirdBoat = null;
     this.rings = null;
   }
 
   protected override halt(): void {
     super.halt();
-    if (this.voice) this.input.devices.piano.allNotesOff();
+    if (this.voice) {
+      this.input.devices.piano.allNotesOff();
+      this.input.third?.musicians.stop();
+    }
     this.voice = null;
     this.transport = null;
   }
@@ -181,7 +214,7 @@ export class BoatRoundView extends SheetGame {
 
   /** The round: the student's laps on the round's clock, the boat's voice beside them. */
   private playRound(): void {
-    const { tune, step, devices } = this.input;
+    const { tune, step, devices, third } = this.input;
     this.phase = 'round';
     this.inRound = 0;
     this.wrong = 0;
@@ -198,6 +231,8 @@ export class BoatRoundView extends SheetGame {
       transport.start(devices.clock.nowMs() + LEAD_MS);
       const { beats, silent } = clicksOf(tune, step), click = transport.metronome()!;
       devices.metronome.start({ ...click, beats, silentAtMs: silent.map((beat) => clickTimeMs(click, beat)) });
+      // handed over whole: nobody waits in this step, so its notes keep their times
+      if (step.third && third) third.musicians.play(third.instrument, playedPart(thirdChart(tune, step, this.bpm), third.instrument, 100, undefined, third.touch, 'second'), transport.timeOfTick(0)!);
     }
     const mode = new TempoMode(chart, transport, { gradeHold: false, ...(waits ? { start: 'firstNote' as const, follow: DEFAULT_FOLLOW_RULES } : {}) });
     this.hear(chart, mode, (event) => { if (event.firstTry) this.inRound += 1; }, () => undefined);
@@ -255,7 +290,7 @@ export class BoatRoundView extends SheetGame {
   private roundOver(): void {
     this.halt();
     this.phase = 'over';
-    this.handlers.playing(false);
+    this.rest();
     const all = roundPhrases(this.input.tune);
     // the count only (d312): the phrases with nothing amiss of all of them
     this.fact = `${all - this.amiss.size}/${all}`;
@@ -271,7 +306,7 @@ export class BoatRoundView extends SheetGame {
     const played = this.phase === 'over' ? all : this.phase === 'round' ? (first === undefined ? all : phraseOf(tune, step, first)) : 0;
     this.halt();
     this.clear();
-    this.handlers.playing(false);
+    this.rest();
     this.handlers.ended({ round: boatRoundOf(step, played, this.amiss, this.wrong, left), firstTry: Math.max(this.before.alone, this.alone) + Math.max(this.before.inRound, this.inRound), again });
   }
 
@@ -281,7 +316,7 @@ export class BoatRoundView extends SheetGame {
     this.catchPresses();
     const { sheet, staff } = this.plan, { tune } = this.input, page = this.pageNow();
     // in the round the page is gone through twice, and says so by its repeat signs, or it has a second page
-    this.sheet = this.input.page(this.phase === 'alone' || this.input.step.hands === 2 ? page : { ...page, repeats: [{ startBar: 0, endBar: page.bars.length - 1 }] }, staff);
+    this.sheet = this.input.page(this.phase === 'alone' || this.input.step.hands === 2 ? page : { ...page, repeats: [{ startBar: 0, endBar: page.bars.length - 1 }] }, staff, barsALine(tune));
     this.art.leftHand(page, this.plan.rings[0]!);
     this.sheet.view.setInks(new Map(page.notes.map((_, i) => [i, STUDENT_INK])));
     markStandIns(this.sheet.view, [{ chart: page }]);
@@ -289,11 +324,12 @@ export class BoatRoundView extends SheetGame {
       this.drawWater();
       const sails = this.input.step.clock === 'sails';
       this.boats = { goes: this.art.picture(sails ? BOAT_PICTURES.sails : BOAT_PICTURES.rowed, 0, 0, 'boatRoundBoat'), lies: this.art.picture(BOAT_PICTURES.anchored, 0, 0, 'boatRoundAnchor') };
+      if (this.input.step.third) this.thirdBoat = this.boatOfThird();
       this.moveBoat();
       if (this.phase === 'next') this.comeIn(this.boats.goes);
     }
     if (this.phase === 'round' || this.phase === 'over') this.drawRings();
-    if (this.phase === 'over') this.art.pennant('boatRoundPennant', this.plan.rings[BOAT_RULES.toMoveOn - 1]!);
+    if (this.phase === 'over') this.art.pennant('boatRoundPennant', this.plan.rings[enoughOf(roundPhrases(tune)) - 1]!);
     this.sheet.view.setCountIn(this.count === 0 ? null : this.count);
     if (this.fact !== null) this.art.fact(this.fact, sheet, 'boatRoundFact', tune.title === undefined ? undefined : pieceTitle({ title: tune.title, titles: tune.titles }));
     this.showPlayed();
@@ -322,7 +358,10 @@ export class BoatRoundView extends SheetGame {
 
   private waterY(system: number): number {
     const { view, layout } = this.sheet!;
-    return view.origin.y + layout.systems[system]!.bottomLineY + WATER.under * layout.staffSpace;
+    const line = view.origin.y + layout.systems[system]!.bottomLineY;
+    if (linesOf(this.input.tune) <= 2) return line + WATER.under * layout.staffSpace;
+    // the notes of a page of three lines are smaller, the boat is not: it lies deeper, and on the last line no deeper than the sheet
+    return Math.min(line + WATER.clear * layout.staffSpace + BOAT_WATERLINE * this.art.zoom, this.plan.sheet.y + this.plan.sheet.h - WATER.edge * this.art.zoom);
   }
 
   /** The boat has set out: the one it goes with has begun. */
@@ -343,14 +382,46 @@ export class BoatRoundView extends SheetGame {
     const { tune, step } = this.input, at = boatOnPage(tune, step, Math.max(0, this.boatTick())), seen = at !== null && this.phase !== 'over';
     boats.goes.setVisible(seen && !this.stands);
     boats.lies.setVisible(seen && this.stands);
-    if (at === null) return;
-    const { view, layout } = sheet, spot = playheadAt(layout, this.pageNow(), at);
-    // before its turn it lies left of the first note
-    const x = this.sets ? spot.x : layout.bars[0]!.x - 2 * layout.staffSpace;
-    const to = this.art.at(view.origin.x + x, this.waterY(spot.system));
-    for (const boat of [boats.goes, boats.lies]) boat.setPosition(Math.round(to.x - BOAT_PICTURES.rowed.width / 2), Math.round(to.y) - BOAT_WATERLINE);
-    const sounds = this.sets && this.voice!.sounding;
+    if (at !== null) for (const boat of [boats.goes, boats.lies]) this.place(boat, at, this.sets);
+    this.moveThird();
+    const sounds = this.sets && this.voice?.sounding === true;
     if (sounds !== this.sounded) this.handlers.playing((this.sounded = sounds));
+  }
+
+  /** The figures of both stop playing. */
+  private rest(): void {
+    this.sounded = false;
+    this.handlers.playing(false);
+    this.tellThird(false);
+  }
+
+  /** A boat under the note at `at` of the page; before its turn left of the first note. */
+  private place(boat: PixelImage, at: number, begun: boolean): void {
+    const { view, layout } = this.sheet!, spot = playheadAt(layout, this.pageNow(), at);
+    const x = begun ? spot.x : layout.bars[0]!.x - 2 * layout.staffSpace, to = this.art.at(view.origin.x + x, this.waterY(spot.system));
+    boat.setPosition(Math.round(to.x - BOAT_PICTURES.rowed.width / 2), Math.round(to.y) - BOAT_WATERLINE);
+  }
+
+  /** The third voice's own boat, its face where the other has its sail, behind the boat's side. */
+  private boatOfThird(): NonNullable<BoatRoundView['thirdBoat']> {
+    const art = this.input.third?.face(FACE_SIDE);
+    const face = art ? this.art.add(new PixelImage(this.scene, 0, 0, art).setScale(1 / ART_DETAIL).setName('boatRoundThirdFace')) : null;
+    return { face, hull: this.art.picture(BOAT_PICTURES.empty, 0, 0, 'boatRoundThird') };
+  }
+
+  /** The third voice's boat lies ready once the first has set out, and goes under the notes it plays. */
+  private moveThird(): void {
+    if (!this.thirdBoat) return;
+    const { hull, face } = this.thirdBoat, { at, begun } = thirdOnPage(this.input.tune, this.atTick), seen = this.phase === 'round' && this.sets && at !== null;
+    hull.setVisible(seen);
+    face?.setVisible(seen);
+    if (at !== null) this.place(hull, at, begun);
+    face?.setPosition(hull.x + (BOAT_PICTURES.rowed.width - FACE_SIDE / ART_DETAIL) / 2, hull.y + BOAT_WATERLINE - FACE_SIDE / ART_DETAIL);
+    this.tellThird(seen && begun);
+  }
+
+  private tellThird(on: boolean): void {
+    if (on !== this.thirdSounds) this.input.third?.playing((this.thirdSounds = on));
   }
 
   /** The boat comes in from the left edge to where it lies before its turn. */

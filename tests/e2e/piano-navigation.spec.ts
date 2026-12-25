@@ -129,7 +129,11 @@ test('ft_1_90.AC2 ft_1_90.AC3 a held key shows its thing, a second key takes it 
   expect(pages).toBeGreaterThan(1);
   await key(page, HIGH);
   await expect.poll(async () => (await nav(page, 'profile')).page).toBe(1);
-  await expect.poll(async () => (await litKeys(page)).join()).toBe([LOW, ...Object.keys((await nav(page, 'profile')).on), HIGH].join());
+  // both read at each try: the new page's notes come up a moment after its number
+  await expect.poll(async () => {
+    const things = Object.keys((await nav(page, 'profile')).on);
+    return things.length > 0 && (await litKeys(page)).join() === [LOW, ...things, HIGH].join();
+  }).toBe(true);
   await letGameRun(page, 3, 50);
   await shot(page, '8-room-page-2');
   expectNoErrors(errors);

@@ -399,7 +399,7 @@ test.describe('the player room', () => {
   test('ft_1_20.AC15 an object wakes into its second look while the pointer is on it and rests again when it leaves; one object wakes at a time', async ({ page }) => {
     const errors = await toRoom(page);
     // each object's second look is a frame for each strength of the fire, clear (alpha 0) while the object rests; of an
-    // awake object's frames the one of the fire's strength of the moment shows. Kiur woken on the bed is one more frame, clear while he sleeps; he can be woken only once a character is met (tug.spec)
+    // awake object's frames the one of the fire's strength of the moment shows. Kiur woken on the bed is one more frame, clear while he sleeps; he can be woken only once a character is met
     const awake = () =>
       page.evaluate(() => {
         const list = (window.__game.scene.getScene('profile') as unknown as { root: { list: { name: string; visible: boolean; alpha: number }[] } }).root.list;
@@ -506,7 +506,7 @@ test.describe('the player room', () => {
 test.describe('the room window sky (ft_1_14.AC8)', () => {
   test('ft_1_14.AC8 ?sky=dusk gives the room window the dusk phase; the room decides it when it opens', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual&sky=dusk', 'en', 'profiles');
-    await page.evaluate(() => window.__game.scene.start('profile'));
+    await page.evaluate(() => { window.__game.scene.start('profile'); });
     await waitForScene(page, 'profile');
     const phase = await page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { look: { phase: string } | null }).look?.phase);
     expect(phase).toBe('dusk');
@@ -554,7 +554,7 @@ test.describe("Kiur and the teacher speak in the room (ft_1_27)", () => {
     expect(said[0]!.text).toBe('Little Steps: 0 of 3 plays so far. After 3 I can say how close you are.');
     expect(await roomTalk(page)).toBeNull();
     // the room again the same day: the reminder was said today, and the boat is far away
-    await page.evaluate(() => window.__game.scene.start('profile'));
+    await page.evaluate(() => { window.__game.scene.start('profile'); });
     await waitForScene(page, 'profile');
     await letGameRun(page, 5, 300);
     expect(await roomTalk(page)).toBeNull();
@@ -588,7 +588,7 @@ test.describe("Kiur and the teacher speak in the room (ft_1_27)", () => {
     });
     expect(visits).toEqual([{ day: expect.any(String), piece: 'little-steps', result: 'passed', at: expect.any(String) }]);
     // she passed it: on the next visit nobody speaks of it
-    await page.evaluate(() => window.__game.scene.start('profile'));
+    await page.evaluate(() => { window.__game.scene.start('profile'); });
     await waitForScene(page, 'profile');
     await letGameRun(page, 5, 300);
     expect(await roomTalk(page)).toBeNull();
@@ -1025,13 +1025,13 @@ test.describe('the way out of the room, and what the room and the map say', () =
     expectNoErrors(errors);
   });
 
-  test('Kiur\'s board writes Learn and Tug under its pictures, and the piece book opened for his tug is titled for it', async ({ page }) => {
+  test('Kiur\'s board writes Learn and Take turns under its pictures, and the piece book opened for his questions is titled for it', async ({ page }) => {
     const errors = await toRoom(page);
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Kiur'));
-    await expect.poll(() => sceneTexts(page, 'profile')).toEqual(expect.arrayContaining(['Learn', 'Tug']));
-    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Tug'));
+    await expect.poll(() => sceneTexts(page, 'profile')).toEqual(expect.arrayContaining(['Learn', 'Take turns']));
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Take turns'));
     await waitForScene(page, 'menu');
-    await expect.poll(() => sceneTexts(page, 'menu')).toContain('Tug with Kiur');
+    await expect.poll(() => sceneTexts(page, 'menu')).toContain('Take turns with Kiur');
     expectNoErrors(errors);
   });
 });

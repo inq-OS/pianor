@@ -37,7 +37,7 @@ describe('the spots of a place with more than one view (d382)', () => {
       if (place === undefined || !scenes.has(id)) continue;
       for (const who of characters.filter((c) => mayStandIn(c, place))) {
         const main = characterPlace(who, scenes.get(place)!)?.id, spot = SPOTS.find((s) => s.within === place && shownAt(s, place) === main);
-        expect(characterPlace(who, scenes.get(id)!)?.id, `${who.id}, at ${main} in ${place}, seen in ${id}`).toBe(spot && shownAt(spot, id));
+        expect(characterPlace(who, scenes.get(id)!, place)?.id, `${who.id}, at ${main} in ${place}, seen in ${id}`).toBe(spot && shownAt(spot, id));
       }
     }
   });

@@ -8,9 +8,10 @@ import { Random } from '../random';
 import { movesIn, parseSayings, parseVoicePack } from '../voices';
 import { birdCallsSchema } from '../band/birdCall';
 import {
-  askedSong, atFirstTry, callsOf, chartAfter, deal, isChain, isFound, keyOf, LAST_WORD, LAST_WORD_RULES, LAST_WORD_STEPS, leftsTurn, lengthsOf, linesChart, makeSong, midiOf, playWord, RHYTHMS, roundOf, songRequest, startFind,
-  startOf, stepAfter, stepOf, stillOpen, WORD, wordOf, type Find, type Line, type SongRequest,
+  askedSong, atFirstTry, atHome, callsOf, chartAfter, deal, emptySheets, isChain, isFound, keyOf, LAST_WORD, LAST_WORD_RULES, LAST_WORD_STEPS, leftsTurn, lengthsOf, linesChart, makeSong, midiOf, ownsTurn, playOwn, playWord, RHYTHMS, roundOf, songRequest, startFind,
+  startMaking, startOf, stepAfter, stepOf, stillOpen, WORD, wordOf, type Find, type Line, type Making, type SongRequest,
 } from '.';
+import { LineJudge } from './song';
 
 const { moves } = parseVoicePack(oakVoice);
 const LADDERS = SHIPPED_LADDERS;
@@ -62,6 +63,58 @@ describe('the song (ft_1_85.AC1)', () => {
   });
 });
 
+describe('the song is worth singing (ft_1_85.AC13)', () => {
+  const many = RHYTHMS.flatMap((rhythm, i) => [0, 1, 2, 3, 4, 5].map((k) => { const ask = { ...first, rhythm, high: k % 2 ? 8 : 5 }; return { ask, lines: makeSong(ask, Random.derive('worth', i, k)).lines }; }));
+  const share = (good: (typeof many)[number][]) => good.length / many.length;
+
+  it('comes back to how it began in its second half, notes and rhythm', () => {
+    const opening = ({ ask, lines }: (typeof many)[number], i: number) => `${lines[i]!.slice(0, 5)}|${lengthsOf(ask.rhythm, i).slice(0, 5)}`;
+    expect(share(many.filter((song) => [4, 5, 6, 7].some((i) => opening(song, i) === opening(song, 0))))).toBeGreaterThan(0.85);
+  });
+
+  it('seldom stands still on three keys', () => {
+    const still = (line: Line) => line.some((_, i) => i + 6 <= line.length && Math.max(...line.slice(i, i + 6)) - Math.min(...line.slice(i, i + 6)) < 3);
+    expect(share(many.filter(({ lines }) => lines.some(still)))).toBeLessThan(0.3);
+  });
+
+  it('weighs the same notes anew in a line of another rhythm', () => {
+    const { rhythm } = songs.find(({ ask }) => ask.rhythm.id === 'waltz')!.ask, ask = { ...first, rhythm }, line = [5, 4, 3, 1, 0, 1, 3, 1], judge = new LineJudge(ask);
+    const [says, answers] = [rhythm.lines[0]!, rhythm.lines[1]!], alone = new LineJudge(ask).score(line, answers);
+    expect(judge.score(line, says)).not.toBe(alone);
+    expect(judge.score(line, answers)).toBe(alone);
+  });
+
+  it('lands on its highest note, held or first in a bar', () => {
+    const lands = ({ ask, lines }: (typeof many)[number]) => {
+      const top = Math.max(...lines.flat()), { num, den } = ask.rhythm.meter;
+      return lines.some((line, i) => {
+        const lengths = lengthsOf(ask.rhythm, i);
+        return line.some((step, k) => step === top && (lengths[k]! >= 960 || lengths.slice(0, k).reduce((sum, n) => sum + n, 0) % ((num * 1920) / den) === 0));
+      });
+    };
+    expect(share(many.filter(lands))).toBeGreaterThan(0.9);
+  });
+
+  it('keeps nearly one rhythm only in quarters and halves; else no two lines running have the same, and the opening\'s comes back in a line of the student\'s', () => {
+    for (const rhythm of RHYTHMS) {
+      const lines = Array.from({ length: 8 }, (_, i) => String(lengthsOf(rhythm, i))), bar = (rhythm.meter.num * 1920) / rhythm.meter.den;
+      for (const line of rhythm.lines) {
+        expect(line.length).toBeGreaterThanOrEqual(2 * WORD);
+        // whole bars, and no note over a bar line
+        const ends = line.map((_, k) => line.slice(0, k + 1).reduce((sum, n) => sum + n, 0));
+        expect(ends.filter((end) => end % bar === 0)).toEqual(Array.from({ length: ends.at(-1)! / bar }, (_, k) => (k + 1) * bar));
+      }
+      if (rhythm.id === 'walk') continue;
+      expect(new Set(lines).size).toBe(4);
+      expect(lines.some((line, i) => line === lines[i + 1])).toBe(false);
+      expect(lines[5]).toBe(lines[0]);
+      // the student has no less to play than in the plainest song
+      const own = rhythm.order.filter((_, i) => i % 2 === 1).reduce((sum, kind) => sum + rhythm.lines[kind]!.length, 0);
+      expect(own).toBeGreaterThanOrEqual(28);
+    }
+  });
+});
+
 describe('the song suits the student (ft_1_85.AC2)', () => {
   const ask = (levels: Record<string, number>, seed: number) => songRequest(LADDERS, levels, moves, 8, Random.derive('ask', seed));
   const seeds = Array.from({ length: 12 }, (_, i) => i);
@@ -75,6 +128,7 @@ describe('the song suits the student (ft_1_85.AC2)', () => {
     expect(values(2)).toEqual(new Set(['walk']));
     expect(values(6)).toEqual(new Set(['walk', 'waltz']));
     expect(values(8).size).toBeGreaterThan(3);
+    expect(RHYTHMS.map((r) => r.id).filter((id) => !new Set(Array.from({ length: 80 }, (_, k) => ask({ values: 20 }, k).rhythm.id)).has(id))).toEqual([]);
     expect(ask({ 'reading-c4': 4, 'reading-g4': 2 }, 1).high).toBe(6);
     const far = seeds.map((s) => ask({ 'reading-c4': 9, 'reading-g4': 3, 'reading-c5': 8, intervals: 12 }, s));
     expect(far.every((a) => a.high === 9 && a.widest === 4)).toBe(true);
@@ -170,6 +224,57 @@ describe('finding the line (ft_1_85.AC4)', () => {
 
   it('a word begun again on its first note is not a second slip', () => {
     expect(play(start, [2, 3, 2, 3, 4])).toMatchObject({ played: WORD, slips: 1 });
+  });
+});
+
+describe('the empty sheet and an ending of one\'s own (ft_1_85.AC14)', () => {
+  const [{ ask, song }] = songs as [(typeof songs)[number]], own = song.lines[7]!, step = LAST_WORD_STEPS[0]!;
+
+  it('lies among the cards once as a decoy and once for the last line, never on the first', () => {
+    const sheets = Array.from({ length: 20 }, (_, i) => emptySheets(8, Random.derive('sheets', i)));
+    for (const places of sheets) expect(places.at(-1)).toBe(7);
+    expect(new Set(sheets.map(String))).toEqual(new Set(['3,7', '5,7']));
+  });
+
+  it('as a decoy leaves the song\'s line on a written card, and on the last line none of the written cards begins with the word', () => {
+    for (let i = 0; i < 12; i++) for (const place of [3, 5, 7]) {
+      const dealt = deal(song, place, step, ask, Random.derive('empty', i, place), true), word = String(startOf(song.lines[place]!));
+      expect(dealt.cards).toHaveLength(LAST_WORD_RULES.cards);
+      const written = dealt.cards.filter((_, k) => k !== dealt.empty);
+      expect(written.filter((c) => String(startOf(c)) === word)).toHaveLength(place === 7 ? 0 : 1);
+      expect(dealt.empty === dealt.right).toBe(place === 7);
+      expect(dealt.cards[dealt.right]).toEqual(song.lines[place]);
+      // the word is written on it as it is played, so it fits as long as the word goes on
+      const found = play(startFind(dealt), startOf(song.lines[place]!));
+      expect(isFound(found) && atFirstTry(found) && stillOpen(found).includes(dealt.empty!)).toBe(true);
+      // one more written card begins on the word's key, so no single key tells
+      expect(written.some((c) => c[0] === song.lines[place]![0] && c !== song.lines[place])).toBe(true);
+    }
+  });
+
+  it('a wrong key crosses out a written card, never the empty sheet', () => {
+    const cards: Line[] = [[2, 3, 4, 1], [2, 1, 0, 1], [4, 3, 2, 1]], wrong = play(startFind({ cards, right: 0, empty: 0 }), [2, 1]);
+    expect([wrong.out, stillOpen(wrong)]).toEqual([[1], [0, 2]]);
+  });
+
+  it('takes any white key on the staff for the notes between, until only the home note is left', () => {
+    const made = (steps: readonly (number | null)[], left?: true) => steps.reduce<Making>((m, s) => playOwn(m, s, left ? { left } : {}), startMaking(own)), between = own.length - WORD - 1;
+    expect(startMaking(own)).toEqual({ line: startOf(own), of: own.length });
+    // middle C up to a ledger line over the staff; for the left hand from a line under it up to middle C
+    expect(made([-1, 0, 13, 12]).line).toEqual([...startOf(own), 0, 12]);
+    expect(made([-6, -5, 8, 7], true).line).toEqual([...startOf(own), -5, 7]);
+    // a black key is not written
+    expect(made([null]).line).toEqual(startOf(own));
+    const last = made(Array.from({ length: between }, (_, i) => i % 6));
+    expect([atHome(made([])), atHome(last)]).toEqual([false, true]);
+    expect(playOwn(last, 3, {})).toBe(last);
+  });
+
+  it('comes in every third song at most, never in the first two, whichever hand they were for', () => {
+    const plain = { kind: LAST_WORD, asked: askedSong('a|b', {}) }, left = { kind: LAST_WORD, asked: askedSong('a|b', { left: true }) };
+    const mine = { kind: LAST_WORD, asked: askedSong('a|b', {}, true) }, leftMine = { kind: LAST_WORD, asked: askedSong('a|b', { left: true }, true) }, other = { kind: 'boat-round', asked: 'x|own' };
+    expect([[], [plain, other], [plain, left], [plain, left, other], [mine, plain], [mine, plain, left], [plain, leftMine], [plain, plain, mine]].map(ownsTurn)).toEqual([false, false, true, true, false, true, false, false]);
+    expect([leftsTurn([mine]), leftsTurn([leftMine])]).toEqual([true, false]);
   });
 });
 

@@ -1,4 +1,4 @@
-import { OWN_PIECE_LICENSE, PPQ, inMeterNotes, meterName, meterNotes, pickupTicks, printedBar, ticksPerBar, noteLengthOf, tupletOf, writtenDurOf, diatonicIndex, midiToSpelling, noteName, type Chart, type ChartNote, type ChartRest, type LevelDefinition, type PieceMeta } from '../chart/index.ts';
+import { OWN_PIECE_LICENSE, PPQ, inMeterNotes, meterName, meterNotes, pickupTicks, printedBar, ticksPerBar, noteLengthOf, leaningOf, tupletOf, writtenDurOf, diatonicIndex, midiToSpelling, noteName, type Chart, type ChartNote, type ChartRest, type LevelDefinition, type PieceMeta } from '../chart/index.ts';
 import type { StyleList } from '../properties/styles.ts';
 import { keyAlters, keyAt, tonicStep } from '../chart/key.ts';
 import type { SourceLocation } from './compile.ts';
@@ -69,7 +69,9 @@ function checkMeterHandsClefs({ chart, level, playTracks, error }: LintContext):
     if (track.hand && !level.hands.includes(track.hand)) {
       error('hand', `the ${track.hand === 'RH' ? 'right' : 'left'} hand is not played at level ${level.level} (hands: ${level.hands.join(', ')})`);
     }
-    if (!level.clefs.includes(track.clef)) error('clef', `the ${track.clef} clef is not used at level ${level.level} (clefs: ${level.clefs.join(', ')})`);
+    for (const clef of new Set([track.clef, ...(chart.clefChanges ?? []).filter((c) => c.track === track.id).map((c) => c.clef)])) {
+      if (!level.clefs.includes(clef)) error('clef', `the ${clef} clef is not used at level ${level.level} (clefs: ${level.clefs.join(', ')})`);
+    }
   }
 }
 
@@ -119,6 +121,7 @@ function checkKeyAndNotes({ chart, level, playNotes, error }: LintContext): void
   for (const entry of chart.keyMap) {
     if (!level.keys.includes(entry.fifths)) error('key', `this key (${entry.fifths > 0 ? `${entry.fifths} sharps` : entry.fifths < 0 ? `${-entry.fifths} flats` : 'no sharps or flats'}) is not allowed at level ${level.level}`);
   }
+  const leaning = leaningOf(chart);
   for (const e of playNotes) {
     const n = e.note;
     if (n.midi < level.range.low || n.midi > level.range.high) {
@@ -126,7 +129,7 @@ function checkKeyAndNotes({ chart, level, playNotes, error }: LintContext): void
     }
     // A triplet note is judged by its written value (an eighth triplet is an eighth), and only where the level has triplets (core_09.AC51).
     const tuplet = tupletOf(chart, n) !== undefined;
-    const value = noteLengthOf(writtenDurOf(chart, n), ALLOWED_LENGTHS);
+    const value = noteLengthOf(leaning.written.get(e.index) ?? writtenDurOf(chart, n), ALLOWED_LENGTHS);
     if (tuplet && !level.tuplets) error('note-value', `triplets are not allowed at level ${level.level}`, at(e));
     else if (!value) error('note-value', `a note of ${n.dur} ticks is not a length the staff draws: whole to thirty-second, one dot on a half, quarter, eighth or sixteenth, two on a half, quarter or eighth (triplet lengths outside a triplet are not allowed)`, at(e));
     else if (!level.noteValues.includes(value)) error('note-value', `${value} notes are not allowed at level ${level.level} (allowed: ${level.noteValues.join(', ')})`, at(e));

@@ -2,6 +2,7 @@ import { parseLanguage, type Language } from './core/text/language';
 import type { StaffDemoView } from './game/context';
 import type { SkyPhase } from './core/sky/skyPhase';
 import { windFrom, type Wind } from './core/sky/wind';
+import { weatherFrom, type Weather } from './core/sky/weather';
 
 /** Single config object: feature flags and theme/scale settings. Views read this; nothing else. */
 export interface AppConfig {
@@ -79,6 +80,8 @@ export interface AppConfig {
     readonly worksetFill: boolean;
     /** `?kiur=abed` (dev only): Kiur keeps to his bed in the living room (ft_1_66); the end-to-end tests set it, so he is where a test presses. */
     readonly kiurAbed: boolean;
+    /** `?landing=0` (dev only): the teacher's landing (ft_1_27.AC2) is not shown on the map; the end-to-end tests set it, so she is in the room at once. */
+    readonly landing: boolean;
   };
   readonly theme: {
     readonly uiScale: number;
@@ -92,11 +95,13 @@ export interface SkyFlag {
   readonly now: number | null;
   /** `?wind=0..3` or a sea state (`calm`, `waves`, `restless`, `stormy`): the wind over the sea in the painted pictures. */
   readonly wind: Wind | null;
+  /** `?weather=clear` or `rain`: what falls from the sky. */
+  readonly weather: Weather | null;
 }
 
 /** The dev-only sky switches, read from the page address. */
 export function skyFlag(params: URLSearchParams, dev: boolean): SkyFlag {
-  if (!dev) return { phase: null, now: null, wind: null };
+  if (!dev) return { phase: null, now: null, wind: null, weather: null };
   const phase = params.get('sky');
   const now = params.get('now');
   const instant = now ? Date.parse(now) : Number.NaN;
@@ -104,6 +109,7 @@ export function skyFlag(params: URLSearchParams, dev: boolean): SkyFlag {
     phase: phase === 'dawn' || phase === 'day' || phase === 'dusk' || phase === 'night' ? phase : null,
     now: Number.isNaN(instant) ? null : instant,
     wind: windFrom(params.get('wind')),
+    weather: weatherFrom(params.get('weather')),
   };
 }
 
@@ -173,6 +179,7 @@ export function createConfig(search: string = '', dev: boolean = import.meta.env
       newPieceCard: !(dev && params.get('newcard') === '0'),
       worksetFill: !(dev && params.get('fill') === '0'),
       kiurAbed: dev && params.get('kiur') === 'abed',
+      landing: !(dev && params.get('landing') === '0'),
     },
     // the scenery moves unless asked not to; the operating system's setting is not read (d127)
     theme: { uiScale: 1, reducedMotion: params.get('motion') === 'still' },

@@ -1,6 +1,6 @@
 /**
  * "The boat round" as a game (ft_1_86): the student and the fisherman play one tune from one page, he one phrase behind and
- * an octave lower; at last the student plays both, one in each hand. Who enters when, what each of them plays, when his
+ * an octave lower; somebody else may join in, two phrases behind and an octave higher; at last the student plays both, one in each hand. Who enters when, what each of them plays, when his
  * notes wait for the student's, and what counts is decided here; the screen sounds and draws. Pure.
  */
 import { buildBars, PPQ, pulsesPerBar, pulseTicks, ticksPerBar, type Chart, type ChartNote, type Meter } from '../chart/index.ts';
@@ -16,13 +16,16 @@ export interface BoatStep {
   readonly first: 'student' | 'boat';
   /** The student plays both parts, the left hand an octave lower: first the right hand leads by a phrase, on the second page the left. */
   readonly hands?: 2;
+  /** A third voice joins in, another character's: only where one stands by who can play. */
+  readonly third?: true;
 }
 
-/** From the easiest: the boat waits, the boat sails on, the boat sails first and the student comes in behind it, and the student sails it alone. The names are kept in the round log. */
+/** From the easiest: the boat waits, the boat sails on, the boat sails first and the student comes in behind it, a third voice joins in, and the student sails it alone. The names are kept in the round log. */
 export const BOAT_STEPS: readonly BoatStep[] = [
   { id: 'waits', clock: 'waits', first: 'student' },
   { id: 'sails', clock: 'sails', first: 'student' },
   { id: 'behind', clock: 'sails', first: 'boat' },
+  { id: 'three', clock: 'sails', first: 'student', third: true },
   { id: 'both-hands', clock: 'waits', first: 'student', hands: 2 },
 ];
 
@@ -46,16 +49,21 @@ const EIGHTH = PPQ / 2;
 /** How far behind the first the second voice comes: a phrase. */
 export const phraseTicks = ({ phrases }: RoundPage): number => phrases[0]!.lengths.reduce((sum, length) => sum + length, 0) * EIGHTH;
 
-/** The step to ask now, from the rounds kept: the first, and one further after each that counted; a lost one never goes back. The one for `bothHands` waits until the student's hands play together. */
-export function boatStepAfter(rounds: readonly { readonly kind: string; readonly step: string; readonly counted: boolean }[], bothHands = false): BoatStep {
-  const last = BOAT_STEPS.filter((s) => bothHands || s.hands === undefined).length - 1;
-  let at = 0;
-  for (const round of rounds) {
-    if (round.kind !== BOAT_ROUND) continue;
-    const asked = BOAT_STEPS.findIndex((s) => s.id === round.step);
-    if (asked >= 0) at = Math.max(at, Math.min(last, round.counted ? asked + 1 : asked));
-  }
-  return BOAT_STEPS[at]!;
+/** What a round can ask now: the student's hands play together, and somebody stands by for the third voice. */
+export interface BoatMay { readonly bothHands?: boolean; readonly third?: boolean }
+
+/**
+ * The step to ask now, from the rounds kept: the first one not yet done, and none before one that was asked, so a lost round
+ * never goes back. The third voice is asked whenever somebody is there for it, also after the student has played both parts.
+ * With every step done the two that crown it, those that can be asked, come by turns.
+ */
+export function boatStepAfter(rounds: readonly { readonly kind: string; readonly step: string; readonly counted: boolean }[], { bothHands = false, third = false }: BoatMay = {}): BoatStep {
+  const asked = rounds.filter(({ kind }) => kind === BOAT_ROUND), last = (step: BoatStep) => asked.map((r) => r.step).lastIndexOf(step.id);
+  const steps = BOAT_STEPS.filter((s) => (bothHands || s.hands === undefined) && (third || s.third === undefined));
+  const furthest = Math.max(...BOAT_STEPS.map((s, i) => (last(s) >= 0 ? i : 0)));
+  const done = (step: BoatStep) => asked.some((r) => r.step === step.id && r.counted) || (step.third === undefined && BOAT_STEPS.indexOf(step) < furthest);
+  const crowns = steps.filter((s) => s.third || s.hands);
+  return steps.find((s) => !done(s)) ?? (crowns.length > 0 ? crowns : steps.slice(-1)).reduce((oldest, s) => (last(s) < last(oldest) ? s : oldest));
 }
 
 interface Written { readonly tick: number; readonly dur: number; readonly step: number; readonly left?: true }
@@ -111,8 +119,11 @@ const lapsFrom = (tune: RoundPage, from: number): number[] => Array.from({ lengt
 const studentFrom = (tune: RoundPage, step: BoatStep): number => (step.first === 'boat' ? phraseTicks(tune) : 0);
 const boatFrom = (tune: RoundPage, step: BoatStep): number => (step.first === 'boat' ? 0 : phraseTicks(tune));
 
-/** Where the round is over: the one who began ends first, and the other plays the last phrase alone; both hands end with their page. */
-export const roundTicks = (tune: RoundPage, step: BoatStep): number => BOAT_RULES.laps * pageTicks(tune) + (step.hands === 2 ? 0 : phraseTicks(tune));
+/** Where the third voice comes in: a phrase after the boat. */
+const thirdFrom = (tune: RoundPage): number => 2 * phraseTicks(tune);
+
+/** Where the round is over: the one who began ends first, and who came in last plays the last phrase alone; both hands end with their page. */
+export const roundTicks = (tune: RoundPage, step: BoatStep): number => BOAT_RULES.laps * pageTicks(tune) + (step.hands === 2 ? 0 : step.third ? thirdFrom(tune) : phraseTicks(tune));
 
 const studentWritten = (tune: RoundPage, step: BoatStep): Written[] => lapsFrom(tune, studentFrom(tune, step)).flatMap((start, lap) => later(lapNotes(tune, step, lap), start));
 
@@ -129,12 +140,22 @@ export function boatNotes(tune: RoundPage, step: BoatStep): BoatNote[] {
   return lapsFrom(tune, boatFrom(tune, step)).flatMap((start) => written(tune).map((n) => ({ tick: start + n.tick, end: start + n.tick + n.dur, midi: midiOf(n.step + octave) })));
 }
 
-/** Where on the page the boat is at a tick of the round, with the student where they have both hands: at its beginning before it starts, null once it is through. */
-export function boatOnPage(tune: RoundPage, step: BoatStep, tick: number): number | null {
-  const into = tick - (step.hands === 2 ? 0 : boatFrom(tune, step)), page = pageTicks(tune);
+/** What the third voice plays, for its instrument: every lap of the page, two phrases after the student and an octave higher. */
+export const thirdChart = (tune: RoundPage, step: BoatStep, bpm: number): Chart =>
+  chartOf(tune, lapsFrom(tune, thirdFrom(tune)).flatMap((start) => written(tune).map((n) => ({ ...n, tick: start + n.tick, step: n.step + OCTAVE }))), roundTicks(tune, step), bpm);
+
+/** Where on the page who came in at `from` is: at its beginning before that, null once they are through. */
+const onPageSince = (tune: RoundPage, from: number, tick: number): number | null => {
+  const into = tick - from, page = pageTicks(tune);
   if (into <= 0) return 0;
   return into >= BOAT_RULES.laps * page ? null : into % page;
-}
+};
+
+/** The same for the third voice; `begun` once it plays. */
+export const thirdOnPage = (tune: RoundPage, tick: number): { readonly at: number | null; readonly begun: boolean } => ({ at: onPageSince(tune, thirdFrom(tune), tick), begun: tick >= thirdFrom(tune) });
+
+/** Where on the page the boat is at a tick of the round, with the student where they have both hands: at its beginning before it starts, null once it is through. */
+export const boatOnPage = (tune: RoundPage, step: BoatStep, tick: number): number | null => onPageSince(tune, step.hands === 2 ? 0 : boatFrom(tune, step), tick);
 
 /** The beats said over the student's first note (1 to 4, in 6/8 its two), in the bar before it: the count-in, or the bar before they come in behind the boat; 0 before that bar, null from the note on. */
 export function countAt(tune: RoundPage, step: BoatStep, tick: number): number | null {
@@ -165,6 +186,14 @@ export function mayLook(tune: RoundPage, step: BoatStep, note: number): boolean 
 }
 
 export const roundPhrases = (tune: RoundPage): number => BOAT_RULES.laps * tune.phrases.length;
+
+/** How many of the phrases of a round must have nothing amiss for the next step: the same share where they are not eight. */
+export const enoughOf = (phrases: number): number => Math.ceil((BOAT_RULES.toMoveOn * phrases) / 8);
+
+/** The bars on a line of the page: four, or a phrase where that is longer, so each voice comes in at a line's beginning, right under the one before it. */
+export const barsALine = (tune: RoundPage): number => Math.max(4, phraseTicks(tune) / ticksPerBar(meterOf(tune)));
+/** The lines of the page. */
+export const linesOf = (tune: RoundPage): number => pageTicks(tune) / ticksPerBar(meterOf(tune)) / barsALine(tune);
 
 /** What the boat does now. */
 export interface BoatSound { readonly kind: 'on' | 'off'; readonly midi: number; readonly tick: number }
@@ -221,5 +250,5 @@ export function paceOf(presses: readonly { readonly tick: number; readonly timeM
 /** What the round log keeps: the phrases played, those with nothing amiss (no wrong key, no note missed, the boat never kept waiting), the wrong keys. */
 export function boatRoundOf(step: BoatStep, played: number, amiss: ReadonlySet<number>, wrong: number, left: boolean): { kind: string; step: string; of: number; right: number; wrong: number; counted: boolean; left?: true } {
   const right = Array.from({ length: played }, (_, i) => i).filter((i) => !amiss.has(i)).length;
-  return { kind: BOAT_ROUND, step: step.id, of: played, right, wrong, counted: !left && right >= BOAT_RULES.toMoveOn, ...(left ? { left: true as const } : {}) };
+  return { kind: BOAT_ROUND, step: step.id, of: played, right, wrong, counted: !left && right >= enoughOf(played), ...(left ? { left: true as const } : {}) };
 }

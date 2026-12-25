@@ -69,6 +69,11 @@ export class NameScene extends PixelScene {
    */
   private field: HTMLInputElement | null = null;
   private typed = '';
+
+  override reportCovers(): readonly string[] {
+    return [this.typed];
+  }
+
   private saving = false;
   /** The name plate as last drawn, in cells, and how far its ink rule runs inside it (read by the tests). */
   plateBox: { x: number; y: number; w: number; h: number; rule: number } | null = null;
@@ -121,6 +126,8 @@ export class NameScene extends PixelScene {
     field.setAttribute('enterkeyhint', 'done');
     // the field is see-through and the name is drawn by the scene: Esc, Tab and the arrows move about the screen (PixelScene)
     field.dataset.screenKeys = 'move';
+    // the piano's notes write it too (ft_1_90 rule 20): letters and a hyphen
+    field.dataset.pianoWrites = 'name';
     field.setAttribute('aria-label', this.request?.title ?? '');
     // see-through: the game draws the box, the letters and the caret; 16px so a phone or tablet does not zoom in on focus
     field.style.cssText = `position:absolute;opacity:0;border:0;padding:0;margin:0;font:16px ${STAFF_FONT};background:transparent;color:transparent;caret-color:transparent;z-index:5`;

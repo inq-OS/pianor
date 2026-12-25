@@ -3,7 +3,7 @@ import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { clickButton, openGame, playWithVirtualPiano, profileButton, waitForScene } from './helpers';
 
-/** The built-in debug log (ft_Y_15): `?debug=1` keeps what happened in memory and the corner button saves it as a text file. */
+/** The built-in debug log (ft_Y_15): with `?debug=1` the corner button saves it as a text file. */
 
 async function downloadLog(page: Page): Promise<string> {
   const download = page.waitForEvent('download');
@@ -13,7 +13,7 @@ async function downloadLog(page: Page): Promise<string> {
   return readFile(await file.path(), 'utf8');
 }
 
-test('without ?debug=1 there is no button and the log stays off (ft_Y_15.AC1)', async ({ page }) => {
+test('without ?debug=1 there is no button (ft_Y_15.AC1)', async ({ page }) => {
   await openGame(page);
   await expect(page.locator('#debug-log')).toHaveCount(0);
 });

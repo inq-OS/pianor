@@ -12,6 +12,14 @@
       "scale": 0.4
     },
     {
+      "id": "on-the-beds-rim",
+      "x": 316,
+      "y": 288,
+      "facing": "left",
+      "scale": 0.4,
+      "seat": "ledge"
+    },
+    {
       "id": "across-the-bed",
       "x": 400,
       "y": 296,
@@ -34,7 +42,8 @@
     },
     { "id": "on-the-cobbles", "x": 390, "y": 250, "facing": "left", "scale": 0.35 },
     { "id": "behind-the-bed", "x": 300, "y": 262, "facing": "right", "scale": 0.36 },
-    { "id": "before-the-tower", "x": 444, "y": 250, "facing": "left", "scale": 0.35 }
+    { "id": "before-the-tower", "x": 444, "y": 250, "facing": "left", "scale": 0.35 },
+    { "id": "before-the-bed", "x": 345, "y": 326, "facing": "left", "scale": 0.43 }
   ],
   "ground": {
     "ways": [

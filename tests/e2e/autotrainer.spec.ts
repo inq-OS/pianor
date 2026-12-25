@@ -52,7 +52,7 @@ const shot = async (page: Page, name: string) => {
 };
 
 test('ft_1_35.AC9 ft_1_35.AC2 ft_1_35.AC7 the Tempo gate opens a pass with the click; an unbroken pass earns, a wrong key loops its bar and the pass goes on from it', async ({ page }) => {
-  test.setTimeout(120_000);
+  test.slow();
   const errors = await toRoom(page);
   await openTempo(page);
   const pass = await runNow(page);
@@ -95,7 +95,7 @@ test('ft_1_35.AC9 ft_1_35.AC2 ft_1_35.AC7 the Tempo gate opens a pass with the c
 });
 
 test('ft_1_35.AC3 a walk loops its bars with the click and the beat lane from its own tempo, the ramp\'s ▲ after a clean lap', async ({ page }) => {
-  test.setTimeout(90_000);
+  test.slow();
   const walking = {
     held: [0, 0, 0, 0], pass: 100, start: 100, sore: [], state: 'walk', current: { from: 1, bars: [true, false, false, null], fixed: [], walked: [1, 2], rushed: [] },
     walk: { firstBar: 1, lastBar: 2, percent: 80, laps: 0 }, flat: 0, lastDay: 'today',
@@ -117,7 +117,7 @@ test('ft_1_35.AC3 a walk loops its bars with the click and the beat lane from it
 const FINAL = { held: [100, 100, 100, 100], pass: 100, start: 100, sore: [], state: 'final', current: { from: 0, bars: [null, null, null, null], fixed: [], walked: [], rushed: [] }, flat: 0, lastDay: null };
 
 test('ft_1_35.AC6 the final pass: one bar of click counts in, then the click is silent; counted, the won mark lifts and flies to the book, then the map', async ({ page }) => {
-  test.setTimeout(90_000);
+  test.slow();
   const errors = await toRoom(page, FINAL);
   await openTempo(page);
   const run = await runNow(page);
@@ -145,12 +145,12 @@ test('ft_1_35.AC6 the final pass: one bar of click counts in, then the click is 
 });
 
 test('ft_1_35.AC7 a won piece\'s failed final pass is followed by its pass with the click, also after a return from the settings', async ({ page }) => {
-  test.setTimeout(90_000);
+  test.slow();
   const errors = await toRoom(page, { ...FINAL, wonAt: 100, medal: 'gold' });
   await openTempo(page);
   expect((await runNow(page)).kind).toBe('final');
-  // three keys well late from bar 2 on: their steps off the beat past the accuracy line, the final pass does not count
-  await playThrough(page, { late: { 4: 600, 6: 600, 8: 600 } });
+  // five keys well late from bar 2 on, each one step off the beat: past their line, the final pass does not count
+  await playThrough(page, { late: { 4: 600, 6: 600, 8: 600, 10: 600, 12: 600 } });
   expect(await tempoKept(page)).toMatchObject({ state: 'pass', clickFirst: true });
   expect(await runNow(page)).toMatchObject({ kind: 'pass', percent: 100 });
   await openSettings(page);

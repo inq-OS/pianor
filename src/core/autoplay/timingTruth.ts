@@ -1,5 +1,5 @@
-import { ARTICULATION_PLAYBACK, type Chart, heardMs, tickToMs, tieChain, tieLinks } from '../chart';
-import { buildSteps, stepGraces, stepOrnaments, DEFAULT_HOLD_RULES, DEFAULT_TEMPO_WINDOWS, fullHoldMs, swingError, TempoMode, timingOf, type PlayMode } from '../judge';
+import { ARTICULATION_PLAYBACK, type Chart, heardMs, glissandosOf, meterAt, pulseTicks, ROLL_ALLOWANCE_MS, tickToMs, tieChain, tieLinks } from '../chart';
+import { buildSteps, stepGraces, stepOrnaments, DEFAULT_HOLD_RULES, DEFAULT_TEMPO_WINDOWS, fullHoldMs, swingError, TempoMode, timingOf, windowsAt, type PlayMode } from '../judge';
 import { AUTOPLAY_SOURCE } from '../judge/types';
 import { Transport } from '../transport';
 import type { SweepFinding } from './sweep';
@@ -71,14 +71,19 @@ function contextOf(chart: Chart) {
   // steps' presses, not the judge's own rule, so a judge that cuts a value wrong shows
   const pressedAt = new Map<number, number[]>();
   for (const step of steps) for (const i of step.noteIndices) pressedAt.set(chart.notes[i]!.midi, [...(pressedAt.get(chart.notes[i]!.midi) ?? []), step.tick]);
+  const slidFrom = new Set(glissandosOf(chart).map((g) => g.from));
   const endTick = (i: number) => {
     const note = chart.notes[i]!;
-    const last = chart.notes[tieChain(links, i).at(-1) ?? i]!;
+    // the first key of a glissando is left at once (core_09.AC98)
+    const lastIndex = tieChain(links, i).at(-1) ?? i, last = chart.notes[lastIndex]!;
+    if (slidFrom.has(lastIndex)) return last.tick + 1;
     // a staccato note sounds a share of its written length, and is held in full once held that long (core_09.AC79); under
     // a slur of its voice the dot is a portato, a longer share (ft_1_60.AC11)
     const slurred = (chart.slurs ?? []).some((s) => s.track === note.track && s.voice === note.voice && s.startTick <= note.tick && note.tick <= s.endTick);
-    const share = slurred ? ARTICULATION_PLAYBACK.portatoShare : ARTICULATION_PLAYBACK.staccatoShare;
-    const end = last.tick + (note.articulations?.includes('staccato') ? Math.max(1, Math.round(last.dur * share)) : last.dur);
+    // a wedge sounds the shortest, and a dot with a tenuto line is a portato too (core_09.AC84)
+    const marks = note.articulations ?? [], { staccatissimoShare, portatoShare, staccatoShare } = ARTICULATION_PLAYBACK;
+    const share = marks.includes('staccatissimo') ? staccatissimoShare : slurred || marks.includes('tenuto') ? portatoShare : staccatoShare;
+    const end = last.tick + (marks.includes('staccato') || marks.includes('staccatissimo') ? Math.max(1, Math.round(last.dur * share)) : last.dur);
     return Math.min(end, ...(pressedAt.get(note.midi) ?? []).filter((t) => t > note.tick && t < end));
   };
   const windows = DEFAULT_TEMPO_WINDOWS;
@@ -90,7 +95,16 @@ function contextOf(chart: Chart) {
     const next = steps[s + way];
     return next ? Math.min(windows.windowMs, Math.abs(msOf(next.tick) - msOf(steps[s]!.tick)) / 2) : windows.windowMs;
   };
-  return { chart, steps, msOf, evenMs, endTick, windows, optional, side };
+  // a rolled chord (core_09.AC95) may start on its beat or end on it: a note is on time from a step before the beat for each
+  // note above it to a step after for each note under it, counted here apart from the judge
+  const rollFree = (i: number, errorMs: number) => {
+    const note = chart.notes[i]!;
+    if (!note.rolled) return errorMs;
+    const others = new Set(chart.notes.filter((n) => n.rolled && n.track === note.track && n.tick === note.tick).map((n) => n.midi));
+    const under = [...others].filter((m) => m < note.midi).length, over = [...others].filter((m) => m > note.midi).length;
+    return errorMs > 0 ? Math.max(0, errorMs - under * ROLL_ALLOWANCE_MS) : Math.min(0, errorMs + over * ROLL_ALLOWANCE_MS);
+  };
+  return { chart, steps, msOf, evenMs, endTick, windows, optional, side, rollFree };
 }
 
 /** Every key on and off of one exact way of playing, and what each note should come to. */
@@ -106,7 +120,7 @@ function planExact(ctx: Context, play: ExactPlay): { keys: Key[]; expect: Map<nu
       const end = ctx.endTick(i);
       const valueMs = Math.min(ctx.msOf(end) - due, ctx.evenMs(end) - ctx.evenMs(step.tick));
       const pressMs = due + play.offsetMs;
-      const errorMs = swingError(pressMs, due, ctx.evenMs(step.tick));
+      const errorMs = ctx.rollFree(i, swingError(pressMs, due, ctx.evenMs(step.tick)));
       const heldMs = Math.max(1, valueMs * play.holdShare);
       const midi = ctx.chart.notes[i]!.midi;
       expect.set(i, { step: s, inside: Math.abs(play.offsetMs) < reach, pressMs, errorMs, heldMs, valueMs });
@@ -168,8 +182,9 @@ function compare(ctx: Context, play: ExactPlay, mode: PlayMode, keys: readonly K
     // even places, so the side is cut short by the gap between them (core_09.AC80)
     const due = ctx.msOf(ctx.steps[e.step]!.tick);
     const even = ctx.evenMs(ctx.steps[e.step]!.tick);
-    const side = e.errorMs < 0 ? ctx.side(e.step, -1) - (due - Math.min(due, even)) : ctx.side(e.step, 1) - (Math.max(due, even) - due);
-    const want = timingOf(e.errorMs, ctx.windows, side);
+    const side = play.offsetMs < 0 ? ctx.side(e.step, -1) - (due - Math.min(due, even)) : ctx.side(e.step, 1) - (Math.max(due, even) - due);
+    const { tick } = ctx.steps[e.step]!, beat = pulseTicks(meterAt(ctx.chart.meterMap, tick), ctx.chart.ppq), from = Math.max(0, tick - beat);
+    const want = timingOf(e.errorMs, windowsAt(ctx.evenMs(from + beat) - ctx.evenMs(from), ctx.windows), side);
     const pressScore = timing.pressScore ?? timing.score;
     if (Math.abs(timing.errorMs - e.errorMs) > 1) out.push({ step: e.step, detail: `note ${i} measured ${timing.errorMs.toFixed(1)} ms off` });
     else if (timing.verdict !== want.verdict || Math.abs(pressScore - want.score) > 1) out.push({ step: e.step, detail: `note ${i} judged ${timing.verdict} ${pressScore}, played ${want.verdict} ${want.score}` });

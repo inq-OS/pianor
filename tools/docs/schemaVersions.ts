@@ -4,9 +4,11 @@
  * that bump the same format clash in the doc as well as in the code (d069: one shared bump per round).
  */
 import { z } from 'zod';
+import { styleTunesSchema } from '../../src/core/band/styleTune.ts';
 import { backingTrackSchema, progressionsSchema } from '../../src/core/backing/track.ts';
 import { cellsSchema } from '../../src/core/solo/cells.ts';
 import { chorusFormsSchema } from '../../src/core/solo/chorus.ts';
+import { questionsSchema } from '../../src/core/band/answerRound.ts';
 import { birdCallsSchema } from '../../src/core/band/birdCall.ts';
 import { musiciansSchema } from '../../src/core/band/persuade.ts';
 import { songsFileSchema } from '../../src/core/young/songs.ts';
@@ -149,12 +151,14 @@ export const PERSISTED_FORMATS: readonly PersistedFormat[] = [
   { format: 'Ear levels', where: '`content/trainer/ear-levels.json`', file: 'content/trainer/ear-levels.json', ...fromSchema('earLevelsSchema', earLevelsSchema), source: 'src/core/trainer/earLevels.ts' },
   { format: 'Songs of the colour row', where: '`content/young/songs.json`', file: 'content/young/songs.json', ...fromSchema('songsFileSchema', songsFileSchema), source: 'src/core/young/songs.ts' },
   { format: 'Backing progressions', where: '`content/backing/progressions.json`', file: 'content/backing/progressions.json', ...fromSchema('progressionsSchema', progressionsSchema), source: 'src/core/backing/track.ts' },
+  { format: 'Tunes in a style', where: '`content/styles/tunes.json`', file: 'content/styles/tunes.json', ...fromSchema('styleTunesSchema', styleTunesSchema), source: 'src/core/band/styleTune.ts' },
   { format: 'Solo phrases', where: '`content/solo/jazz-cells.json`', file: 'content/solo/jazz-cells.json', ...fromSchema('cellsSchema', cellsSchema), source: 'src/core/solo/cells.ts' },
   { format: 'Phrases of a style', where: '`content/solo/manouche-cells.json`, `cool-cells.json`, `blues-cells.json`, `waltz-cells.json`', file: 'content/solo/manouche-cells.json', ...fromSchema('cellsSchema', cellsSchema), source: 'src/core/solo/cells.ts' },
   { format: "Chords of a style's tunes", where: '`content/solo/style-forms.json`', file: 'content/solo/style-forms.json', ...fromSchema('chorusFormsSchema', chorusFormsSchema), source: 'src/core/solo/chorus.ts' },
   { format: 'Backing track', where: "the player's profile (`backings`)", ...fromSchema('backingTrackSchema', backingTrackSchema), source: 'src/core/backing/track.ts' },
   { format: 'Band tune meta', where: '`content/band/*/tune.meta.json`', ...fromSchema('bandTuneMetaSchema', bandTuneMetaSchema), source: 'src/core/band/tune.ts' },
   { format: 'Bird calls', where: '`content/band/bird-calls.json`', file: 'content/band/bird-calls.json', ...fromSchema('birdCallsSchema', birdCallsSchema), source: 'src/core/band/birdCall.ts' },
+  { format: 'Questions to answer', where: '`content/band/questions.json`', file: 'content/band/questions.json', ...fromSchema('questionsSchema', questionsSchema), source: 'src/core/band/answerRound.ts' },
   { format: 'Band musicians', where: '`content/band/musicians.json`', file: 'content/band/musicians.json', ...fromSchema('musiciansSchema', musiciansSchema), source: 'src/core/band/persuade.ts' },
   { format: 'Piece styles', where: '`content/pieces/styles.json`', file: 'content/pieces/styles.json', ...fromSchema('styleListSchema', styleListSchema), source: 'src/core/properties/styles.ts' },
   { format: 'World model of Keri', where: '`content/world/keri.json`', file: 'content/world/keri.json', ...fromSchema('worldSchema', worldSchema), source: 'src/core/world/world.ts' },

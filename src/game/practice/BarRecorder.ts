@@ -51,6 +51,15 @@ export class BarRecorder {
     return this.mapBar(play);
   }
 
+  /**
+   * The plays of a whole run judged again once it was over (ft_1_67 rule 14), in place of `heard`, its plays as judged live:
+   * each bar keeps the time it was finished and the auto-player's mark.
+   */
+  settled(events: readonly JudgeEvent[], heard: readonly BarPlay[]): BarPlay[] {
+    const plays = barPlaysFromEvents(events, this.chart, { ...this.info, at: this.now().toISOString() });
+    return plays.map((p, i) => ({ ...this.mapBar(p), ...(heard[i] ? { at: heard[i].at, ...(heard[i].auto ? { auto: true as const } : {}) } : {}) }));
+  }
+
   /** A play's bar of the played chart as its written bar (core_09.AC20). */
   private mapBar(p: BarPlay): BarPlay {
     const map = this.writtenBar;

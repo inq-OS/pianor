@@ -1,11 +1,12 @@
-import { portatoNotes, soundingTicks, tieChain, tieLinks, type Chart, type TieLinks } from '../chart';
+import { PRESS_RULES } from './pressRules';
+import { glissandosOf, meterAt, nearerGapMs, portatoNotes, pulseTicks, rollError, rollPlaces, rollSlackMs, soundingTicks, tieChain, tieLinks, type Chart, type TieLinks } from '../chart';
 import type { Transport } from '../transport';
 import { classifyWrongNote } from './classify';
 import { ResultTracker } from './results';
 import { SentTwice } from './sentTwice';
-import { buildSteps, stepGraces, stepOrnaments, type PlayStep } from './steps';
-import { DEFAULT_HOLD_RULES, DEFAULT_TEMPO_WINDOWS, GRACE_EARLY_MS, RELEASES, followRate, fullHoldMs, holdAgainst, timingOf, type FollowRules, type HoldRules, type TempoWindows } from './timing';
-import { DEFAULT_TOGETHER_WINDOW_MS, doublePressMs, NO_ORNAMENT, openOrnament, ornamentGoesOn, repeatGapTicks } from './wait';
+import { buildSteps, stepGraces, stepOrnaments, stepSlides, slidOver, type SlideKeys, type PlayStep } from './steps';
+import { DEFAULT_HOLD_RULES, DEFAULT_TEMPO_WINDOWS, RELEASES, followRate, fullHoldMs, holdAgainst, timingOf, weighedGain, windowsAt, type FollowRules, type HoldRules, type TempoWindows } from './timing';
+import { doublePressMs, NO_ORNAMENT, openOrnament, ornamentGoesOn, repeatGapTicks } from './wait';
 import {
   JUDGE_EVENT_VERSION, type Hints, type JudgeEvent, type NoteEvent, type NoteJudged, type NoteMissed, type NoteProgress, type NoteTiming,
   type PlayMode, type PlayState,
@@ -65,6 +66,8 @@ const LOOP_WRAP_SLACK_MS = 50;
 
 /** A right note whose key is still down and whose hold is not decided yet. */
 interface OpenHold {
+  /** Its place among the open holds: its key, or one of its own where no lift of the key ends it (a note with an ornament sign). */
+  key: number;
   noteIndex: number;
   stepIndex: number;
   pressMs: number;
@@ -90,7 +93,7 @@ interface OpenHold {
  *   when its key is released or once it has been held long enough (`fullHoldMs` from its written start, so a lost note-off
  *   counts as full). Legato overlap does not matter: each key is graded on its own release. A bar, phrase or piece completes
  *   once every note in it has its hold.
- * - A grace note (d121, core_09.AC33) is never needed: a press of its pitch up to `GRACE_EARLY_MS` before its main note's
+ * - A grace note (d121, core_09.AC33) is never needed: a press of its pitch up to `PRESS_RULES.graceEarlyMs` before its main note's
  *   time is ignored, also while the note before still has its window; a right note of the open step wins over it.
  * - With `follow` (core_01.AC12) the clock follows the player: no note is ever missed. When a step's window runs out the
  *   clock stands at its end until the step is played (a key then is late by the window, never ignored), a right key before
@@ -124,9 +127,13 @@ export class TempoMode implements PlayMode {
   /** The following clock: the last step played in full and its first press. */
   private lastPlayed: { index: number; pressMs: number } | null = null;
   private readonly links: TieLinks;
+  /** The places of the notes of rolled chords (core_09.AC95). */
+  private readonly rolls: ReturnType<typeof rollPlaces>;
+  /** Per step, the keys a glissando runs over (core_09.AC98). */
+  private readonly slides: SlideKeys[][];
   /** Per chart note: the tick where it (its tie chain) ends. */
   private readonly endTicks: number[];
-  /** Open holds by key: MIDI releases a key before it can be pressed again, so one per key. */
+  /** Open holds by key: MIDI releases a key before it can be pressed again, so one per key (`OpenHold.key`). */
   private readonly openHolds = new Map<number, OpenHold>();
   /** Per step: holds not decided yet, and whether its window is over. */
   private readonly holdsLeft: number[];
@@ -135,6 +142,8 @@ export class TempoMode implements PlayMode {
   private stepIndex = 0;
   private pressed = new Set<number>();
   private pressTimes: number[] = [];
+  /** When the beat was, by each press: the press itself, or for a note of a roll the place on the beat it stands for (core_09.AC95). */
+  private beatTimes: number[] = [];
   private wrongsInStep = 0;
   private missedInStep = 0;
   private lastJudged: NoteJudged | null = null;
@@ -155,10 +164,15 @@ export class TempoMode implements PlayMode {
     this.tracker = new ResultTracker(chart, this.steps, true, this.gradeHold);
     const links = tieLinks(chart, new Set(chart.tracks.filter((t) => t.role === 'play').map((t) => t.id)));
     this.links = links;
+    this.rolls = rollPlaces(chart);
+    this.slides = stepSlides(chart, this.steps);
+    const slidFrom = new Set(glissandosOf(chart).map((g) => g.from));
     const portato = portatoNotes(chart);
     this.endTicks = chart.notes.map((note, i) => {
       const last = tieChain(links, i).at(-1);
       const end = last === undefined ? note : chart.notes[last]!;
+      // the hand leaves the first key of a glissando as soon as it slides (core_09.AC98)
+      if (slidFrom.has(last ?? i)) return end.tick + 1;
       // a staccato note is held in full once held for the length it sounds (core_09.AC79), a portato one likewise (ft_1_60.AC11)
       return end.tick + soundingTicks(end.dur, note.articulations, portato.has(i));
     });
@@ -181,7 +195,7 @@ export class TempoMode implements PlayMode {
     this.timings = chart.notes.map(() => null);
     this.hints = options.hints ? { ...options.hints } : { noteNames: false, fingers: false };
     this.windows = options.windows ?? DEFAULT_TEMPO_WINDOWS;
-    this.togetherWindowMs = options.togetherWindowMs ?? DEFAULT_TOGETHER_WINDOW_MS;
+    this.togetherWindowMs = options.togetherWindowMs ?? PRESS_RULES.togetherMs;
     this.loop = options.loop === true;
     this.startOn = options.start ?? 'anyKey';
     this.follow = options.follow ?? null;
@@ -194,6 +208,12 @@ export class TempoMode implements PlayMode {
   /** Clock time of a step; only valid once the transport has started. */
   private timeOf(index: number): number {
     return this.transport.timeOfTick(this.steps[index]!.tick)!;
+  }
+
+  /** How long the beat before `tick` lasts on the clock, which the student waited by; the first beat's own for a note in it. */
+  private beatMs(tick: number): number {
+    const beat = pulseTicks(meterAt(this.chart.meterMap, tick), this.chart.ppq), from = Math.max(0, tick - beat);
+    return this.transport.evenTimeOfTick(from + beat)! - this.transport.evenTimeOfTick(from)!;
   }
 
   /** A looped section: the time from its last step to the next lap's first step (the end of the chart, then its first step again). */
@@ -258,16 +278,29 @@ export class TempoMode implements PlayMode {
     this.waited = true;
   }
 
+  /** When `tick` is due on the clock with even eighths. */
+  private evenTimeOf(tick: number): number {
+    return this.transport.evenTimeOfTick(tick)!;
+  }
+
   /** The following clock: `step` is played, so the clock is on its first press, at the tempo its gap asks for. */
   private followStep(step: PlayStep): void {
-    const pressMs = Math.min(...this.pressTimes);
-    let rate = this.transport.rate;
+    const first = Math.min(...this.pressTimes);
+    // a roll begun early keeps its beat, one begun late sets it; a step waited for has no beat to stand against, so its first press is the beat
+    const pressMs = this.waited ? first : Math.max(first, Math.min(...this.beatTimes));
+    let rate = this.transport.rate, early = 0;
     const last = this.lastPlayed;
     if (last && !this.waited && pressMs > last.pressMs) {
-      const written = (this.timeOf(step.index) - this.timeOf(last.index)) * rate; // the gap at the set tempo
-      rate = followRate(rate, written / (pressMs - last.pressMs), this.follow!);
+      // the gap at the set tempo; in a swing piece the one it was played nearer to, swung or even (core_09.AC80)
+      const heard = (this.timeOf(step.index) - this.timeOf(last.index)) * rate;
+      const even = (this.evenTimeOf(step.tick) - this.evenTimeOf(this.steps[last.index]!.tick)) * rate;
+      const written = nearerGapMs(heard, even, (pressMs - last.pressMs) * rate);
+      const beat = (this.evenTimeOf(step.tick + pulseTicks(meterAt(this.chart.meterMap, step.tick), this.chart.ppq)) - this.evenTimeOf(step.tick)) * rate;
+      rate = followRate(rate, written / (pressMs - last.pressMs), weighedGain(this.follow!, written, beat));
+      // an off-beat eighth played even: its even place is on the press, so the next beat is due where it was
+      if (written !== heard) early = (this.timeOf(step.index) - this.evenTimeOf(step.tick)) * this.transport.rate / rate;
     }
-    this.transport.follow(step.tick, pressMs, rate);
+    this.transport.follow(step.tick, pressMs + early, rate);
     this.lastPlayed = { index: step.index, pressMs };
     this.waited = false;
     this.heldAtMs = null;
@@ -275,7 +308,7 @@ export class TempoMode implements PlayMode {
 
   /** The hold of `open` is known at `timeMs`: `full` (held long enough, or its note-off was lost) or released then. */
   private decideHold(open: OpenHold, timeMs: number, full: boolean): JudgeEvent[] {
-    this.openHolds.delete(this.chart.notes[open.noteIndex]!.midi);
+    this.openHolds.delete(open.key);
     const { timing } = open;
     const hold = holdAgainst(full ? Infinity : timeMs - open.pressMs, open.dueMs - open.pressMs, this.holdRules);
     // rounded down, so a hold short of full never shows the full press score
@@ -320,12 +353,13 @@ export class TempoMode implements PlayMode {
     }
     if (step.hands.length === 2) {
       const spread = this.pressTimes.length > 0 ? Math.max(...this.pressTimes) - Math.min(...this.pressTimes) : 0;
-      const together = this.wrongsInStep === 0 && this.missedInStep === 0 && spread <= this.togetherWindowMs;
+      const together = this.wrongsInStep === 0 && this.missedInStep === 0 && spread <= this.togetherWindowMs + rollSlackMs(this.rolls, step.noteIndices);
       this.tracker.recordBothHands(step.index, step.noteIndices.length, together);
     }
     this.stepIndex++;
     this.pressed = new Set();
     this.pressTimes = [];
+    this.beatTimes = [];
     this.wrongsInStep = 0;
     this.missedInStep = 0;
     this.stepOver[step.index] = true;
@@ -367,6 +401,9 @@ export class TempoMode implements PlayMode {
     const match = awaiting.find((i) => this.chart.notes[i]!.midi === event.midi) ?? this.ornamentedNote(step, awaiting, event.midi);
     const base = { v: JUDGE_EVENT_VERSION, timeMs: event.timeMs, stepIndex: step.index, bar: step.bar, hints: { ...this.hints } } as const;
 
+    const at = this.timeOf(step.index);
+    const evenAt = this.transport.evenTimeOfTick(step.tick)!;
+    const pressError = swingError(event.timeMs, at, evenAt);
     if (match === undefined) {
       if (step.noteIndices.some((i) => this.chart.notes[i]!.midi === event.midi)) return events; // a repeat of a note already played
       if (this.isGracePress(event.midi, event.timeMs)) return events; // played or not as the student likes (d121)
@@ -374,21 +411,21 @@ export class TempoMode implements PlayMode {
       const diagnosis = classifyWrongNote(event.midi, awaiting.map((i) => this.chart.notes[i]!.midi));
       this.wrongsInStep++;
       this.tracker.recordMistake(step.index);
-      const judged: NoteJudged = { ...base, type: 'NoteJudged', verdict: 'wrong', midi: event.midi, ...diagnosis };
+      const judged: NoteJudged = { ...base, type: 'NoteJudged', verdict: 'wrong', midi: event.midi, ...diagnosis, intervalErrorMs: pressError };
       this.lastJudged = judged;
       return [...events, judged];
     }
 
-    const at = this.timeOf(step.index);
-    const evenAt = this.transport.evenTimeOfTick(step.tick)!;
-    const errorMs = swingError(event.timeMs, at, evenAt);
+    // a rolled chord's notes come one after another (core_09.AC95)
+    const errorMs = rollError(pressError, this.rolls.get(match));
     // scored against the window as it was cut on that side, from the place the error is counted from (the nearer of a swing
     // eighth's two); a note the following clock waited for is late, whatever its window
-    const scored = timingOf(errorMs, this.windows, errorMs < 0 ? Math.min(at, evenAt) - from : to - Math.max(at, evenAt));
+    const scored = timingOf(errorMs, windowsAt(this.beatMs(step.tick), this.windows), errorMs < 0 ? Math.min(at, evenAt) - from : to - Math.max(at, evenAt));
     const timing: NoteTiming = this.follow && this.waited ? { ...scored, verdict: 'late', score: 0 } : scored;
     const firstTry = this.wrongsInStep === 0;
     this.pressed.add(match);
     this.pressTimes.push(event.timeMs);
+    this.beatTimes.push(event.timeMs - pressError + errorMs);
     this.ornamentOpen = openOrnament(this.ornamentOpen, this.ornaments[step.index]!, event.midi, step.index, event.timeMs);
     this.progress[match] = 'correct';
     this.tracker.recordCorrect(step.index, firstTry, errorMs, this.hints);
@@ -422,7 +459,9 @@ export class TempoMode implements PlayMode {
     const note = here ?? onKey(step, false);
     const gap = note === undefined ? null : this.repeatGaps[note]!;
     if (gap === null || !this.transport.started) return null;
-    return this.transport.timeOfTick(step!.tick)! - this.transport.timeOfTick(step!.tick - gap)!;
+    const ms = this.transport.timeOfTick(step!.tick)! - this.transport.timeOfTick(step!.tick - gap)!;
+    // the following clock may have slowed for a late note just before: no longer than the gap at the set tempo
+    return ms * Math.min(1, this.transport.rate);
   }
 
   /** The same key again within a moment is one press sent twice, as in Wait mode (ft_0_08). */
@@ -472,26 +511,29 @@ export class TempoMode implements PlayMode {
     return judged;
   }
 
-  /** A press of `midi` at `timeMs` is the grace note of the open step or a later one: at most `GRACE_EARLY_MS` before its time. */
+  /** A press of `midi` at `timeMs` is the grace note of the open step or a later one: at most `PRESS_RULES.graceEarlyMs` before its time. */
   private isGracePress(midi: number, timeMs: number): boolean {
+    // the keys of a glissando, from its first note's time on
+    if (slidOver(this.slides[this.stepIndex] ?? [], this.pressed, midi)) return true;
     for (let i = this.stepIndex; i < this.steps.length; i++) {
       const at = this.timeOf(i);
-      if (at - GRACE_EARLY_MS > timeMs) return false; // this step and every later one are too far ahead
+      if (at - PRESS_RULES.graceEarlyMs > timeMs) return false; // this step and every later one are too far ahead
       if (timeMs <= at && this.graces[i]!.has(midi)) return true;
     }
     return false;
   }
 
-  /**
-   * A press of `midi` at `timeMs` is a note of an ornament sign (core_09.AC65, d306): a pitch the sign uses, from
-   * `GRACE_EARLY_MS` before its note's time to the next step's time, on the step before the open one or the open one.
-   */
+  /** The ornament sign written on a note, if any. */
+  private signOf(noteIndex: number): NonNullable<Chart['ornaments']>[number] | undefined {
+    const n = this.chart.notes[noteIndex]!;
+    return (this.chart.ornaments ?? []).find((o) => o.track === n.track && o.voice === n.voice && o.tick === n.tick);
+  }
+
   /** The awaited note of `step` whose ornament sign uses `midi`, if any (`ornamentNotes` of d306). */
   private ornamentedNote(step: PlayStep, awaiting: readonly number[], midi: number): number | undefined {
     if (!this.ornaments[step.index]!.has(midi)) return undefined;
     return awaiting.find((i) => {
-      const n = this.chart.notes[i]!;
-      const sign = (this.chart.ornaments ?? []).find((o) => o.track === n.track && o.voice === n.voice && o.tick === n.tick);
+      const sign = this.signOf(i);
       return sign !== undefined && (sign.upper?.midi === midi || sign.lower?.midi === midi);
     });
   }
@@ -501,12 +543,16 @@ export class TempoMode implements PlayMode {
     this.ornamentOpen = ornamentGoesOn(this.ornamentOpen, event.midi, event.timeMs) ?? this.ornamentOpen;
   }
 
+  /**
+   * A press of `midi` at `timeMs` is a note of an ornament sign (core_09.AC65, d306): a pitch the sign uses, from
+   * `PRESS_RULES.graceEarlyMs` before its note's time to the next step's time, on the step before the open one or the open one.
+   */
   private isOrnamentPress(midi: number, timeMs: number): boolean {
     if (ornamentGoesOn(this.ornamentOpen, midi, timeMs)) return true;
     for (let i = Math.max(0, this.stepIndex - 1); i <= this.stepIndex && i < this.steps.length; i++) {
       if (!this.ornaments[i]!.has(midi)) continue;
       const end = i + 1 < this.steps.length ? this.timeOf(i + 1) : Infinity;
-      if (timeMs >= this.timeOf(i) - GRACE_EARLY_MS && timeMs <= end) return true;
+      if (timeMs >= this.timeOf(i) - PRESS_RULES.graceEarlyMs && timeMs <= end) return true;
     }
     return false;
   }
@@ -528,7 +574,10 @@ export class TempoMode implements PlayMode {
     // lap's first window opens, never before the last window closes), so the scene has wrapped on before that lap's first
     // press; a release before then is graded against that same moment
     if (this.loop) dueMs = Math.min(dueMs, Math.max(this.windowOf(this.steps.length - 1).to, this.nextLapOpensMs() - LOOP_WRAP_SLACK_MS));
-    this.openHolds.set(this.chart.notes[noteIndex]!.midi, { noteIndex, stepIndex, pressMs, dueMs: Math.max(dueMs, pressMs), timing });
+    // a trill or turn lifts its own key again and again, so its note has no length to grade: no lift ends its hold, and played or
+    // left out it scores the same (core_09.AC65). It stays open for its length all the same: a wrong key in it is a stray of it
+    const key = this.signOf(noteIndex) ? -1 - noteIndex : this.chart.notes[noteIndex]!.midi;
+    this.openHolds.set(key, { key, noteIndex, stepIndex, pressMs, dueMs: Math.max(dueMs, pressMs), timing });
     this.holdsLeft[stepIndex]!++;
   }
 

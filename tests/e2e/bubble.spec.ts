@@ -7,7 +7,7 @@ import { activeScene, bubbleOpen, buttonPoint, clickButton, expectNoErrors, last
  * used actions and More, the bubble the rest; a right click, More or Shift + F10 opens it, and closing it hits nothing under it.
  */
 const startScene = (page: Page, key: string, data: object = {}) =>
-  page.evaluate(({ k, d }) => (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start(k, d), { k: key, d: data });
+  page.evaluate(({ k, d }) => { (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start(k, d); }, { k: key, d: data });
 
 /** The canvas point of art cell (x, y) of scene `key`'s main area. */
 const artPoint = (page: Page, key: string, x: number, y: number) =>
@@ -414,6 +414,22 @@ test.describe('the two-finger tap on a touch screen (ft_1_20.AC25)', () => {
     await waitForScene(page, 'practice');
     await twoFingers(page, await artPoint(page, 'practice', 140, 80), await artPoint(page, 'practice', 180, 80), { lateMs: 280 });
     await expect.poll(() => bubbleOpen(page, 'practice')).toBe(true);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_20.AC25 when the game stands still between the two fingers, the first one\'s long press gives way: the bubble is midway between them, and a pinch closes it', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual');
+    await startScene(page, 'practice', { chartId: 'little-steps' });
+    await waitForScene(page, 'practice');
+    const [a, b] = [await artPoint(page, 'practice', 140, 80), await artPoint(page, 'practice', 180, 80)];
+    await twoFingers(page, a, b, { lateMs: 700 });
+    await expect.poll(() => bubbleOpen(page, 'practice')).toBe(true);
+    const centre = await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { menu: { centre: { x: number; y: number } } }).menu.centre);
+    expect(Math.abs(centre.x - 160)).toBeLessThanOrEqual(1);
+    await page.keyboard.press('Escape');
+    await expect.poll(() => bubbleOpen(page, 'practice')).toBe(false);
+    await twoFingers(page, a, b, { lateMs: 700, slide: 60 });
+    await expect.poll(() => bubbleOpen(page, 'practice')).toBe(false);
     expectNoErrors(errors);
   });
 

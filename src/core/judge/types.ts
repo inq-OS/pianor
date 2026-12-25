@@ -1,17 +1,18 @@
 /**
  * Judge types and domain events. Pure: no DOM, no io, no UI.
- * Events are versioned (`v`); see `JUDGE_EVENT_VERSION`. Progression, the tug, achievements and dashboards
+ * Events are versioned (`v`); see `JUDGE_EVENT_VERSION`. Progression, the exchange, achievements and dashboards
  * listen to these events and never reach into judge internals (docs/futureproofing.md 1.3).
  */
 
 /**
  * 2 (d093, core_01 slice f): in Tempo mode a note's timing also grades its hold, and bar, phrase and piece results wait for
- * the holds of their notes. Events of version 1 (older replays and fixtures) are still read: their fields are the same.
+ * the holds of their notes. 3 (core_12.AC2, d325): a wrong key may say when it was pressed (`WrongNoteJudged.intervalErrorMs`).
+ * Events of older versions (replays and fixtures) are still read: their fields are the same, a wrong key's time is absent.
  */
-export const JUDGE_EVENT_VERSION = 2;
+export const JUDGE_EVENT_VERSION = 3;
 
 /** Every judge event version a consumer may meet. */
-export type JudgeEventVersion = 1 | typeof JUDGE_EVENT_VERSION;
+export type JudgeEventVersion = 1 | 2 | typeof JUDGE_EVENT_VERSION;
 
 /** One key event from any source: real keyboard, mock, virtual player, replay. Never a Web MIDI object. */
 export interface NoteEvent {
@@ -153,6 +154,12 @@ export interface WrongNoteJudged extends EventBase {
   reason: WrongReason;
   /** Where the played key is relative to the expected one. */
   direction: 'higher' | 'lower';
+  /**
+   * The rhythm error of the press (positive = late), as a right key's `intervalErrorMs`: against the step before in Wait mode,
+   * against the clock in Tempo mode. Absent when the press was no try at a note's time: a stray beside a note already
+   * played, a wrong key after another key of its step (Wait mode), or an event of version 1 or 2.
+   */
+  intervalErrorMs?: number;
   stepIndex: number;
   bar: number;
   hints: Hints;

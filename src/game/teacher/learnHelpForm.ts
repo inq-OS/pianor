@@ -1,13 +1,15 @@
 import { AUTOTRAIN_AIDS, AUTOTRAIN_BOUNDS, AUTOTRAIN_ORDERS, AUTOTRAIN_RULES, type AutotrainAid, type AutotrainNumber, type AutotrainSettings } from '../../core/autotrain/rules';
-import { backingOn, byEarOn, endingOn, joinedOn, learnNoteLoop, learnPulseHelp, modesOn, pianoKeysOn, rhythmCountOn, rhythmOn, slowOn, steadyOn, suggestOn, tidyCardOn, transposeOn, type LearnSettings, type Medal } from '../../core/learn/progress';
+import { backingOn, byEarOn, endingOn, joinedOn, learnNoteLoop, learnPulseHelp, learnPulseLoop, modesOn, pianoKeysOn, rhythmCountOn, rhythmOn, slowOn, steadyOn, suggestOn, tidyCardOn, transposeOn, type LearnSettings, type Medal } from '../../core/learn/progress';
 import { hearFirstOn } from '../../core/learn/hearFirst';
 import { conceptFormOn } from '../../core/exchange/concept';
 import { COUNTS_FROM } from '../../core/learn/performance';
 import { NOTE_LOOP_RULES } from '../../core/learn/noteLoop';
+import { PULSE_LOOP_RULES } from '../../core/learn/pulseLoop';
 import { PULSE_RULES } from '../../core/learn/pulse';
 import { TIDY_RULES } from '../../core/progression/worksets';
 import { LAP_BOUNDS, LAP_RULES, lapRulesFor, type LapNumber, type LapSettings } from '../../core/transport/lapStreak';
 import { NAV_STAVES } from '../../core/navigation/navStaves';
+import { backKey, callKeys, nextKey, withNavKey, type EndKeys, type NavKeys } from '../../core/navigation/pianoNavigation';
 import { t } from '../../core/text/strings';
 
 /**
@@ -18,7 +20,7 @@ import { t } from '../../core/text/strings';
  */
 
 /** The aids, a Yes and No line each: a new piece heard once before it is learned, Notes' loop of a missed note, Pulse's, the book's, the room's next piece, the oak spirit's new questions, the stand's trainers on known tunes, the laps of marked bars, the way round the game by the piano's keys, then the Tempo layer's (`AUTOTRAIN_AIDS`). */
-export const LEARN_HELP_LINES = ['hearFirst', 'noteLoop', 'pulseClick', 'tidyCard', 'suggest', 'conceptExchange', 'transpose', 'ending', 'modes', 'steady', 'slow', 'joined', 'byEar', 'rhythm', 'rhythmCount', 'backing', 'lapCount', 'lapSlower', 'pianoKeys', ...AUTOTRAIN_AIDS] as const;
+export const LEARN_HELP_LINES = ['hearFirst', 'noteLoop', 'pulseClick', 'pulseLoop', 'tidyCard', 'suggest', 'conceptExchange', 'transpose', 'ending', 'modes', 'steady', 'slow', 'joined', 'byEar', 'rhythm', 'rhythmCount', 'backing', 'lapCount', 'lapSlower', 'pianoKeys', ...AUTOTRAIN_AIDS] as const;
 export type LearnHelpLine = (typeof LEARN_HELP_LINES)[number];
 
 /** The Tempo layer's numbers, a stepped line each, in the order of `AUTOTRAIN_RULES`. */
@@ -80,6 +82,8 @@ export function helpOn(settings: LearnSettings, line: LearnHelpLine): boolean {
       return learnNoteLoop(settings);
     case 'pulseClick':
       return learnPulseHelp(settings);
+    case 'pulseLoop':
+      return learnPulseLoop(settings);
     case 'tidyCard':
       return tidyCardOn(settings);
     case 'suggest':
@@ -135,6 +139,7 @@ export function setLearnHelp(settings: LearnSettings, line: LearnHelpLine, on: b
     }
     case 'hearFirst':
     case 'noteLoop':
+    case 'pulseLoop':
     case 'tidyCard':
     case 'suggest':
     case 'transpose':
@@ -190,6 +195,32 @@ export function setPianoStaves(settings: LearnSettings, staves: number | null): 
   delete next.pianoStaves;
   return staves === null ? next : { ...next, pianoStaves: staves };
 }
+
+/** What keys of the player's own can do (ft_1_90 rule 22), a line each: call the notes up, go back, turn to the next notes. */
+export const NAV_KEY_LINES = ['call', 'back', 'next'] as const satisfies readonly (keyof NavKeys)[];
+export type NavKeyLine = (typeof NAV_KEY_LINES)[number];
+
+/** The keys that do it now, on the piano `range`. */
+export function navKeysOf(settings: LearnSettings, key: NavKeyLine, range: EndKeys): number[] {
+  const ends = { ...range, own: settings.navKeys };
+  return key === 'call' ? callKeys(ends) : [key === 'back' ? backKey(ends) : nextKey(ends)];
+}
+
+const withKeys = (settings: LearnSettings, own: NavKeys): LearnSettings => {
+  const next: LearnSettings = { ...settings };
+  delete next.navKeys;
+  return Object.values(own).some((v) => v !== undefined) ? { ...next, navKeys: { ...(own.call ? { call: [...own.call] } : {}), ...(own.back === undefined ? {} : { back: own.back }), ...(own.next === undefined ? {} : { next: own.next }) } } : next;
+};
+
+/** `pressed` made the keys of this line; null when they cannot be. */
+export function setNavKeys(settings: LearnSettings, key: NavKeyLine, range: EndKeys, pressed: readonly number[]): LearnSettings | null {
+  const own = withNavKey({ ...range, own: settings.navKeys }, key, pressed);
+  return own && withKeys(settings, own);
+}
+
+/** The standard keys of this line again. */
+export const clearNavKeys = (settings: LearnSettings, key: NavKeyLine, range: EndKeys): LearnSettings =>
+  setNavKeys(settings, key, range, navKeysOf({ ...settings, navKeys: undefined }, key, range)) ?? settings;
 
 /** The teacher's own value of a Tempo number for the player, or undefined when blank (the System config value holds). */
 export function ownTempoNumber(settings: LearnSettings, key: AutotrainNumber): number | undefined {
@@ -267,7 +298,8 @@ export function learnHelpChanged(saved: LearnSettings, draft: LearnSettings): bo
     || TEMPO_NUMBERS.some((key) => ownTempoNumber(saved, key) !== ownTempoNumber(draft, key))
     || LAP_NUMBERS.some((key) => ownLapNumber(saved, key) !== ownLapNumber(draft, key))
     || teacherCountsOf(saved) !== teacherCountsOf(draft)
-    || pianoStavesOf(saved) !== pianoStavesOf(draft);
+    || pianoStavesOf(saved) !== pianoStavesOf(draft)
+    || NAV_KEY_LINES.some((key) => String(saved.navKeys?.[key]) !== String(draft.navKeys?.[key]));
 }
 
 /** What the aid of `line` does, under its line: its numbers read from the rules at call time (System config can change them); none for the Tempo aids, whose names say it. */
@@ -277,9 +309,11 @@ export function learnHelpNote(line: LearnHelpLine): string | null {
     case 'hearFirst':
       return t('teacher.learnHelp.note.hearFirst');
     case 'noteLoop':
-      return t('teacher.learnHelp.note.noteLoop', { n: NOTE_LOOP_RULES.after, clean: NOTE_LOOP_RULES.clean, most: NOTE_LOOP_RULES.most });
+      return t('teacher.learnHelp.note.noteLoop', { n: NOTE_LOOP_RULES.after, clean: NOTE_LOOP_RULES.clean, most: NOTE_LOOP_RULES.most, bar: NOTE_LOOP_RULES.barAfter, long: NOTE_LOOP_RULES.barAfterLong });
     case 'pulseClick':
       return t('teacher.learnHelp.note.pulseClick', { n: PULSE_RULES.helpAfter });
+    case 'pulseLoop':
+      return t('teacher.learnHelp.note.pulseLoop', { n: PULSE_LOOP_RULES.after, most: PULSE_LOOP_RULES.most });
     case 'tidyCard':
       return t('teacher.learnHelp.note.tidyCard', { n: TIDY_RULES.overPieces });
     case 'suggest':
@@ -315,11 +349,11 @@ export function learnHelpNote(line: LearnHelpLine): string | null {
   }
 }
 
-/** A line of the page: an aid's Yes and No, a Tempo number's steps, a lap number's steps, Performance's lowest counting medal (ft_1_67 rule 5), or the staves of the piano navigation. */
-export type LearnHelpEntry = { readonly aid: LearnHelpLine } | { readonly number: AutotrainNumber } | { readonly lap: LapNumber } | { readonly counts: true } | { readonly staves: true };
+/** A line of the page: an aid's Yes and No, a Tempo number's steps, a lap number's steps, Performance's lowest counting medal (ft_1_67 rule 5), the staves of the piano navigation, or one of its keys (ft_1_90 rule 22). */
+export type LearnHelpEntry = { readonly aid: LearnHelpLine } | { readonly number: AutotrainNumber } | { readonly lap: LapNumber } | { readonly counts: true } | { readonly staves: true } | { readonly key: NavKeyLine };
 
-/** The page's parts, each starting a page of its own: the new piece heard first and Notes' aid, Pulse's aid with Performance's lowest counting medal (apart, so each page has room to say what its lines do), the book's and the oak spirit's aids, the stand's exercises on what a tune's notes are, those on how they are played, the rhythm trainer with its numbers, the band, the laps of marked bars, the way round the game by the piano's keys, the Tempo layer's aids, its numbers. */
-export const LEARN_HELP_PARTS = ['notes', 'learn', 'book', 'stand', 'playing', 'rhythm', 'band', 'laps', 'piano', 'tempo', 'numbers'] as const;
+/** The page's parts, each starting a page of its own: the new piece heard first and Notes' aid, Pulse's aids, Performance's lowest counting medal (apart, so each page has room to say what its lines do), the book's and the oak spirit's aids, the stand's exercises on what a tune's notes are, those on how they are played, the rhythm trainer with its numbers, the band, the laps of marked bars, the way round the game by the piano's keys, those keys themselves, the Tempo layer's aids, its numbers. */
+export const LEARN_HELP_PARTS = ['notes', 'learn', 'counts', 'book', 'stand', 'playing', 'rhythm', 'band', 'laps', 'piano', 'keys', 'tempo', 'numbers'] as const;
 export type LearnHelpPart = (typeof LEARN_HELP_PARTS)[number];
 
 /**
@@ -330,7 +364,8 @@ export function learnHelpPages(rows: number): { part: LearnHelpPart; entries: Le
   const per = Math.max(1, Math.floor(rows));
   const parts: Record<LearnHelpPart, LearnHelpEntry[]> = {
     notes: (['hearFirst', 'noteLoop'] as const).map((aid) => ({ aid })),
-    learn: [{ aid: 'pulseClick' }, { counts: true }],
+    learn: [{ aid: 'pulseClick' }, { aid: 'pulseLoop' }],
+    counts: [{ counts: true }],
     book: (['tidyCard', 'suggest', 'conceptExchange'] as const).map((aid) => ({ aid })),
     stand: (['transpose', 'ending', 'modes', 'byEar'] as const).map((aid) => ({ aid })),
     playing: (['steady', 'slow', 'joined'] as const).map((aid) => ({ aid })),
@@ -338,6 +373,7 @@ export function learnHelpPages(rows: number): { part: LearnHelpPart; entries: Le
     band: [{ aid: 'backing' }],
     laps: [{ aid: 'lapCount' }, { lap: 'inRow' }, { aid: 'lapSlower' }, { lap: 'slowerAfter' }],
     piano: [{ aid: 'pianoKeys' }, { staves: true }],
+    keys: NAV_KEY_LINES.map((key) => ({ key })),
     tempo: AUTOTRAIN_AIDS.map((aid) => ({ aid })),
     numbers: TEMPO_NUMBERS.map((number) => ({ number })),
   };

@@ -1,8 +1,11 @@
 {
   "schemaVersion": 1,
   "id": "birdwatcher",
-  "start": "tune-whole",
+  "start": "carry-heard",
   "recalls": {
+    "carried": [
+      "talk.birdwatcher.recall.carried"
+    ],
     "mine": [
       "talk.birdwatcher.recall.mine"
     ],
@@ -16,19 +19,18 @@
       "talk.birdwatcher.recall.healed"
     ],
     "answers": [
-      "talk.birdwatcher.recall.answers"
+      "talk.birdwatcher.recall.answers",
+      "talk.birdwatcher.recall.answers3"
     ],
     "unfinished": [
-      "talk.birdwatcher.recall.unfinished"
-    ],
-    "tugWon": [
-      "talk.birdwatcher.recall.tugWon"
-    ],
-    "tugLost": [
-      "talk.birdwatcher.recall.tugLost"
+      "talk.birdwatcher.recall.unfinished",
+      "talk.birdwatcher.recall.unfinished3"
     ],
     "away": [
       "talk.birdwatcher.recall.away"
+    ],
+    "sent": [
+      "talk.carry.waits"
     ],
     "hummed": [
       "talk.birdwatcher.recall.hummed"
@@ -38,6 +40,9 @@
     ],
     "hummedYours": [
       "talk.birdwatcher.recall.hummedYours"
+    ],
+    "hummedFrom": [
+      "talk.carry.hummed"
     ],
     "again": [
       "talk.birdwatcher.recall.again"
@@ -63,6 +68,37 @@
     ]
   },
   "nodes": {
+    "carry-heard": {
+      "speaker": "character",
+      "line": "talk.birdwatcher.carry.heard",
+      "when": {
+        "carry": "heard"
+      },
+      "effects": [
+        {
+          "leave": true
+        }
+      ],
+      "next": "carry-slips"
+    },
+    "carry-slips": {
+      "speaker": "character",
+      "line": "talk.carry.slips",
+      "when": {
+        "carry": "slips"
+      },
+      "choices": [
+        {
+          "text": "talk.carry.again",
+          "next": "carry-plays"
+        },
+        {
+          "text": "talk.birdwatcher.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "tune-whole"
+    },
     "tune-whole": {
       "speaker": "character",
       "line": "talk.birdwatcher.tuneWhole",
@@ -320,7 +356,69 @@
           "next": "bye"
         }
       ],
+      "next": "carry-asks"
+    },
+    "carry-asks": {
+      "speaker": "character",
+      "line": "talk.birdwatcher.carry.asks",
+      "when": {
+        "carry": "asks"
+      },
+      "choices": [
+        {
+          "text": "talk.carry.take",
+          "next": "carry-takes"
+        },
+        {
+          "text": "talk.birdwatcher.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.birdwatcher.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "carry-arrives"
+    },
+    "carry-takes": {
+      "speaker": "character",
+      "line": "talk.carry.place",
+      "effects": [
+        {
+          "carry": "take"
+        }
+      ]
+    },
+    "carry-arrives": {
+      "speaker": "character",
+      "line": "talk.birdwatcher.carry.arrives",
+      "when": {
+        "carry": "arrives"
+      },
+      "choices": [
+        {
+          "text": "talk.birdwatcher.playTune",
+          "next": "carry-plays"
+        },
+        {
+          "text": "talk.birdwatcher.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.birdwatcher.askLater",
+          "next": "bye"
+        }
+      ],
       "next": "band-call"
+    },
+    "carry-plays": {
+      "speaker": "character",
+      "line": "talk.birdwatcher.listening",
+      "effects": [
+        {
+          "carry": "play"
+        }
+      ]
     },
     "band-call": {
       "speaker": "character",
@@ -637,17 +735,10 @@
           "next": "teach"
         },
         {
-          "text": "talk.birdwatcher.askTug",
+          "text": "talk.birdwatcher.askExchange",
           "next": "exchange",
           "when": {
-            "any": [
-              {
-                "taught": "birdwatcher-1"
-              },
-              {
-                "exchange": true
-              }
-            ]
+            "exchange": true
           }
         },
         {
@@ -680,17 +771,10 @@
       "line": "talk.birdwatcher.games",
       "choices": [
         {
-          "text": "talk.birdwatcher.askTug",
+          "text": "talk.birdwatcher.askExchange",
           "next": "exchange",
           "when": {
-            "any": [
-              {
-                "taught": "birdwatcher-1"
-              },
-              {
-                "exchange": true
-              }
-            ]
+            "exchange": true
           }
         },
         {
@@ -724,22 +808,9 @@
     "exchange": {
       "speaker": "character",
       "line": "talk.birdwatcher.exchange",
-      "when": {
-        "exchange": true
-      },
-      "next": "tug",
       "effects": [
         {
           "exchange": true
-        }
-      ]
-    },
-    "tug": {
-      "speaker": "character",
-      "line": "talk.birdwatcher.tug",
-      "effects": [
-        {
-          "tug": 1
         }
       ]
     },

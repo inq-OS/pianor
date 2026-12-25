@@ -3,7 +3,7 @@
  * last notes missing. The student plays them; which keys are right follows from where home lies and how far a note may move, so an
  * ending may be the tune's own or another good one. Pure; the same tune, step and seed give the same round.
  */
-import { sliceChart, type Chart, type ChartNote } from '../chart';
+import { clefsOf, sliceChart, type Chart, type ChartNote } from '../chart';
 import { tonicStep } from '../chart/key.ts';
 import { diatonicIndex, ledgerLinePositions, midiToSpelling, PIECE_HIGH, PIECE_LOW, spellingToMidi, staffPosition, STEPS, type Spelling } from '../chart/pitch.ts';
 import { phrasesOf, type BarSpan } from '../phrases/index.ts';
@@ -24,6 +24,8 @@ export interface EndingRound {
   readonly missing: readonly number[];
   /** How many letters a missing note may lie from the one before it; null: any home note. */
   readonly move: number | null;
+  /** No note stands three times running, so what the student makes up is a tune (ft_1_83's answers). */
+  readonly varied?: true;
 }
 
 /** The stretches of `chart` a round can take: four bars of single notes that end on the home note of their one major key, no note held over the last bars. */
@@ -86,7 +88,8 @@ export function endingRound(chart: Chart, spans: readonly BarSpan[], step: Endin
 
 /** Every place, in letters up from C0, a note of the melody's hand may stand on: the keys a piece may use, near its staff. */
 function readablePlaces(written: Chart): number[] {
-  const { clef } = written.tracks.find((t) => t.id === written.notes[0]!.track)!, fifths = fifthsAt(written);
+  // the missing notes are the last ones, so the clef is the one the tune ends in
+  const last = written.notes.at(-1)!, clef = clefsOf(written)(last.track, last.tick), fifths = fifthsAt(written);
   const places: number[] = [];
   for (let i = diatonicIndex(midiToSpelling(PIECE_LOW)); i <= diatonicIndex(midiToSpelling(PIECE_HIGH)); i++) {
     const spelling = keyNote(fifths, i), midi = spellingToMidi(spelling);
@@ -108,7 +111,14 @@ function homeAway(written: Chart, index: number, places = readablePlaces(written
 export function openPlaces(round: EndingRound, placed: readonly Spelling[]): number[] {
   const { written, missing, move } = round, places = readablePlaces(written);
   const from = diatonicIndex(placed.at(-1) ?? beforeEnd(round).spelling), left = missing.length - placed.length - 1;
-  return places.filter((i) => (move === null || Math.abs(i - from) <= move) && homeAway(written, i, places) <= left * (move ?? 0));
+  return places.filter((i) => (move === null || Math.abs(i - from) <= move) && homeAway(written, i, places) <= left * (move ?? 0) && !tooOften(round, placed, i));
+}
+
+/** Whether a note at `i` would stand a third time running in a round where none may, or, with one note left, would leave only a third home note to end on. */
+export function tooOften({ written, missing, varied }: EndingRound, placed: readonly Spelling[], i: number): boolean {
+  if (!varied) return false;
+  const left = missing.length - placed.length - 1, before = [...melodyIn(written).slice(0, -missing.length).map((n) => n.spelling), ...placed].slice(-2).map(diatonicIndex);
+  return before.at(-1) === i && ((before.length === 2 && before[0] === i) || (left === 1 && homeAway(written, i) === 0));
 }
 
 /** Those places as the notes a key there writes. */

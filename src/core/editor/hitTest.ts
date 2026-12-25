@@ -119,9 +119,8 @@ export function placeClick(piece: EditorPiece, place: Extract<Hit, { kind: 'plac
   if (findNote(piece, ref)) return { kind: 'select', ref };
   const at = { hand, bar: place.bar, start: place.start };
   if (mode === 'rest') {
-    // no dotted rests are placed: a dotted length places its plain rest
     const length = autoLength(piece, hand, place.bar, place.start, selected);
-    return { kind: 'addRest', rest: { ...at, length: restLengthFor(length) } };
+    return { kind: 'addRest', rest: { ...at, length: restLengthFor(length, selected) } };
   }
   // a note put on a rest the author placed takes its place, with the room that rest leaves
   const over = placedRests(piece).find((r) => r.hand === hand && r.bar === place.bar && r.start === place.start);

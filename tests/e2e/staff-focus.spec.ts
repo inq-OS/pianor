@@ -20,7 +20,7 @@ const focusSign = (page: Page) =>
     return sign ? { alpha: sign.alpha, pressable: sign.input !== undefined && sign.input !== null } : null;
   });
 const startScene = (page: Page, key: string, data: object = {}) =>
-  page.evaluate(({ k, d }) => (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start(k, d), { k: key, d: data });
+  page.evaluate(({ k, d }) => { (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start(k, d); }, { k: key, d: data });
 
 /** What the practice screen shows now: the focus, the staff's room and size, its buttons, the bar it was started from. */
 const practice = (page: Page) =>
@@ -74,6 +74,7 @@ test.describe('the staff alone on the screen (ft_0_09 rule 1)', () => {
     expect(await focusSign(page)).toEqual({ alpha: 0.4, pressable: false });
     // nothing but the staff: no strip, no corners, no buttons; it starts at the top and has more rows, its lines no smaller
     expect(focused.buttons).toBe(0);
+    expect(await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { reportButton: unknown }).reportButton)).toBeNull();
     expect(focused.top).toBe(0);
     expect(focused.rows).toBeGreaterThan(before.rows);
     expect(focused.staffSpace).toBeGreaterThanOrEqual(before.staffSpace);

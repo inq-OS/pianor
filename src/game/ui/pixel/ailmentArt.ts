@@ -3,7 +3,7 @@ import type { SkyPhase } from '../../../core/sky/skyPhase';
 import { createBitmap, type Bitmap } from './bitmap';
 import { KERI_HOURS, lit } from './keri/keriPalette';
 import { C } from './palette';
-import { paintAilment, paintThought, THOUGHT, type PaintedAilment, type Painting } from './paint/ailmentPictures';
+import { paintAilment, paintThought, paintTune, THOUGHT, type PaintedAilment, type Painting } from './paint/ailmentPictures';
 import type { RgbaArt } from './PixelObjects';
 
 /**
@@ -11,10 +11,11 @@ import type { RgbaArt } from './PixelObjects';
  * picture is the character's own, never the trainer's. Painted in `paint/ailmentPictures.ts`; here it gets its light.
  */
 
-/** What a character asks its rounds for: what ails it, or for a musician of the band (ft_1_83) the `net` hauled to a beat, the bird whose `call` is to be found, or the house by `night` whose sleepers a soft tune does not wake. */
+/** What a character asks its rounds for: what ails it, or for a musician of the band (ft_1_83) the `net` hauled to a beat, the bird whose `call` is to be found, the house by `night` whose sleepers a soft tune does not wake, the old `songs` that hang in the oak, or the `bridge` that waits for its other half. */
 export type AskPicture = AilmentPicture | BandPicture;
-type BandPicture = 'net' | 'call' | 'night';
-export const isBandPicture = (picture: AskPicture): picture is BandPicture => picture === 'net' || picture === 'call' || picture === 'night';
+const BAND_PICTURES = ['net', 'call', 'night', 'songs', 'bridge'] as const;
+type BandPicture = (typeof BAND_PICTURES)[number];
+export const isBandPicture = (picture: AskPicture): picture is BandPicture => (BAND_PICTURES as readonly AskPicture[]).includes(picture);
 
 /** How far a thought follows the light of its hour, 0 to 1: enough not to glare over a night scene, not so far that it cannot be read. */
 const DIMS = 0.6;
@@ -46,7 +47,9 @@ export const ailmentPicture = (id: PaintedAilment, well = false): RgbaArt => col
 /** The size of a thought. */
 export const THOUGHT_SIZE = { w: THOUGHT.w, h: THOUGHT.h } as const;
 /** The same picture in a thought, two small puffs leading down to the head under its middle, softer in the dark hours. */
-export const ailmentThought = (id: AilmentPicture, well: boolean, phase: SkyPhase): RgbaArt => coloured(paintThought(id, well), phase);
+export const ailmentThought = (id: AilmentPicture, well: boolean, phase: SkyPhase): RgbaArt => coloured(paintThought(paintAilment(id, well)), phase);
+/** What one who waits for a tune thinks of (ft_1_95): two notes joined by their beam. */
+export const tuneThought = (phase: SkyPhase): RgbaArt => coloured(paintThought(paintTune()), phase);
 
 type Pen = (x: number, y: number, colour: number) => void;
 
@@ -58,16 +61,22 @@ function pictureOf(w: number, h: number, draw: (pen: Pen) => void): Bitmap {
 
 /** Where the boat's rim is in its pictures. */
 const RIM = 7;
-/** A rowing boat with one who sits in it, as wide as its picture. */
-function boat(pen: Pen): void {
+/** A boat's hull, as wide as its picture. */
+function hull(pen: Pen): void {
   for (let j = 0; j < 4; j++) for (let i = j; i < 13 - j; i++) pen(i, RIM + j, j === 0 ? C.brownLight : j === 3 ? C.umberDark : C.brown);
+}
+
+/** The same with one who sits in it. */
+function boat(pen: Pen): void {
+  hull(pen);
   for (let j = 1; j <= 4; j++) for (let i = 5; i <= 7; i++) pen(i, RIM - j, C.blueDark);
   for (let j = 5; j <= 7; j++) for (let i = 5; i <= 7; i++) pen(i, RIM - j, j === 7 ? C.blueLight : C.cream);
 }
 
-/** The boat with nothing round it, the fisherman's place on the page of the boat round (ft_1_86): rowed, lying at its anchor, or under sail. All one size. */
+/** The boat with nothing round it, the fisherman's place on the page of the boat round (ft_1_86): rowed, lying at its anchor, or under sail; and one with nobody in it, for whoever joins in. All one size. */
 export const BOAT_PICTURES = {
   rowed: pictureOf(13, 18, boat),
+  empty: pictureOf(13, 18, hull),
   anchored: pictureOf(13, 18, (pen) => {
     boat(pen);
     for (let y = RIM + 4; y <= RIM + 9; y++) pen(6, y, C.umberDark);

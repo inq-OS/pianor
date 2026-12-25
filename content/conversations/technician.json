@@ -1,8 +1,11 @@
 {
   "schemaVersion": 1,
   "id": "technician",
-  "start": "tune-whole",
+  "start": "carry-heard",
   "recalls": {
+    "carried": [
+      "talk.technician.recall.carried"
+    ],
     "mine": [
       "talk.technician.recall.mine"
     ],
@@ -16,19 +19,18 @@
       "talk.technician.recall.healed"
     ],
     "answers": [
-      "talk.technician.recall.answers"
+      "talk.technician.recall.answers",
+      "talk.technician.recall.answers3"
     ],
     "unfinished": [
-      "talk.technician.recall.unfinished"
-    ],
-    "tugWon": [
-      "talk.technician.recall.tugWon"
-    ],
-    "tugLost": [
-      "talk.technician.recall.tugLost"
+      "talk.technician.recall.unfinished",
+      "talk.technician.recall.unfinished3"
     ],
     "away": [
       "talk.technician.recall.away"
+    ],
+    "sent": [
+      "talk.carry.waits"
     ],
     "hummed": [
       "talk.technician.recall.hummed"
@@ -38,6 +40,9 @@
     ],
     "hummedYours": [
       "talk.technician.recall.hummedYours"
+    ],
+    "hummedFrom": [
+      "talk.carry.hummed"
     ],
     "again": [
       "talk.technician.recall.again"
@@ -63,6 +68,37 @@
     ]
   },
   "nodes": {
+    "carry-heard": {
+      "speaker": "character",
+      "line": "talk.technician.carry.heard",
+      "when": {
+        "carry": "heard"
+      },
+      "effects": [
+        {
+          "leave": true
+        }
+      ],
+      "next": "carry-slips"
+    },
+    "carry-slips": {
+      "speaker": "character",
+      "line": "talk.carry.slips",
+      "when": {
+        "carry": "slips"
+      },
+      "choices": [
+        {
+          "text": "talk.carry.again",
+          "next": "carry-plays"
+        },
+        {
+          "text": "talk.technician.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "tune-whole"
+    },
     "tune-whole": {
       "speaker": "character",
       "line": "talk.technician.tuneWhole",
@@ -320,7 +356,69 @@
           "next": "bye"
         }
       ],
+      "next": "carry-asks"
+    },
+    "carry-asks": {
+      "speaker": "character",
+      "line": "talk.technician.carry.asks",
+      "when": {
+        "carry": "asks"
+      },
+      "choices": [
+        {
+          "text": "talk.carry.take",
+          "next": "carry-takes"
+        },
+        {
+          "text": "talk.technician.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.technician.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "carry-arrives"
+    },
+    "carry-takes": {
+      "speaker": "character",
+      "line": "talk.carry.place",
+      "effects": [
+        {
+          "carry": "take"
+        }
+      ]
+    },
+    "carry-arrives": {
+      "speaker": "character",
+      "line": "talk.technician.carry.arrives",
+      "when": {
+        "carry": "arrives"
+      },
+      "choices": [
+        {
+          "text": "talk.technician.playTune",
+          "next": "carry-plays"
+        },
+        {
+          "text": "talk.technician.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.technician.askLater",
+          "next": "bye"
+        }
+      ],
       "next": "band-soft"
+    },
+    "carry-plays": {
+      "speaker": "character",
+      "line": "talk.technician.listening",
+      "effects": [
+        {
+          "carry": "play"
+        }
+      ]
     },
     "band-soft": {
       "speaker": "character",
@@ -637,17 +735,10 @@
           "next": "teach"
         },
         {
-          "text": "talk.technician.askTug",
+          "text": "talk.technician.askExchange",
           "next": "exchange",
           "when": {
-            "any": [
-              {
-                "taught": "technician-1"
-              },
-              {
-                "exchange": true
-              }
-            ]
+            "exchange": true
           }
         },
         {
@@ -665,17 +756,10 @@
           "next": "teach"
         },
         {
-          "text": "talk.technician.askTug",
+          "text": "talk.technician.askExchange",
           "next": "exchange",
           "when": {
-            "any": [
-              {
-                "taught": "technician-1"
-              },
-              {
-                "exchange": true
-              }
-            ]
+            "exchange": true
           }
         },
         {
@@ -697,22 +781,9 @@
     "exchange": {
       "speaker": "character",
       "line": "talk.technician.exchange",
-      "when": {
-        "exchange": true
-      },
-      "next": "tug",
       "effects": [
         {
           "exchange": true
-        }
-      ]
-    },
-    "tug": {
-      "speaker": "character",
-      "line": "talk.technician.tug",
-      "effects": [
-        {
-          "tug": 1
         }
       ]
     },

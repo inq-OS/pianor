@@ -5,6 +5,7 @@
  */
 import type { KeyValueStore } from '../core/progression/repository';
 import type { LessonSource } from '../core/lessons/source';
+import { resolveLesson } from '../core/lessons/variant';
 import { studioLesson } from '../core/studio/studio';
 import { readStudio } from '../core/studio/studioStore';
 import { studioOpen } from './gate';
@@ -14,9 +15,9 @@ export interface StudioPreview {
   step: number;
 }
 
-/** The page address that plays `lesson` from step `step` (counted from 0). */
-export function previewAddress(lesson: string, step: number, lang: string): string {
-  return `index.html?${new URLSearchParams({ lesson, step: String(step), lang }).toString()}`;
+/** The page address that plays `lesson` from step `step` (counted from 0), as one of its versions makes it (rule 4); in live mode, as the student's window of run `live` (rule 7). */
+export function previewAddress(lesson: string, step: number, lang: string, version: string | null = null, live: string | null = null): string {
+  return `index.html?${new URLSearchParams({ lesson, step: String(step), lang, ...(version === null ? {} : { version }), ...(live === null ? {} : { live }) }).toString()}`;
 }
 
 /** The lesson and step this tab was opened to play, or null. */
@@ -27,5 +28,7 @@ export async function studioPreview(store: KeyValueStore, params: URLSearchParam
   const held = read.ok ? studioLesson(read.studio, id) : null;
   if (!held) return null;
   const step = Number(params.get('step'));
-  return { source: held.source, step: Number.isInteger(step) && step >= 0 ? step : 0 };
+  const version = read.ok ? read.studio.variants.find((v) => v.lesson === id && v.id === params.get('version')) : undefined;
+  const player = version?.players?.[0];
+  return { source: version ? resolveLesson(held.source, [version], { role: 'student', ...(player === undefined ? {} : { player }) }) : held.source, step: Number.isInteger(step) && step >= 0 ? step : 0 };
 }

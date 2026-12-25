@@ -32,16 +32,18 @@ async function playTune(page: Page, wrong = false): Promise<void> {
     const { chart } = (window.__game.scene.getScene('kiurTunes') as unknown as Tunes).now!.tune;
     const ticks = [...new Set(chart.notes.map((n) => n.tick))].sort((a, b) => a - b);
     const start = performance.now();
-    const hit = (midi: number) => {
-      window.__virtualDevice!.press(midi, 80);
+    // each key carries its meant moment, so a timer that fires late on a busy machine makes no key late
+    const hit = (midi: number, at: number) => {
+      window.__virtualDevice!.press(midi, 80, at);
       window.__virtualDevice!.release(midi);
     };
     for (const tick of ticks) {
-      const wait = start + (tick / chart.ppq) * 240 - performance.now();
+      const at = start + (tick / chart.ppq) * 240;
+      const wait = at - performance.now();
       if (wait > 0) await new Promise((done) => setTimeout(done, wait));
       const keys = chart.notes.filter((n) => n.tick === tick).map((n) => n.midi);
-      if (bad) hit(keys[0]! + 6);
-      keys.forEach(hit);
+      if (bad) hit(keys[0]! + 6, at);
+      keys.forEach((midi) => { hit(midi, at); });
     }
   }, wrong);
 }
@@ -64,7 +66,7 @@ async function openRoomAsReader(page: Page): ReturnType<typeof openGame> {
 const offerOpen = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { tunesOpen: boolean }).tunesOpen);
 
 test('ft_1_74.AC6 ft_1_74.AC8 ft_1_74.AC9 Kiur offers a reader his tunes, they wait after Later, and the round ends with the levels it found', async ({ page }) => {
-  test.setTimeout(120_000);
+  test.slow();
   const errors = await openRoomAsReader(page);
   await expect.poll(() => offerOpen(page)).toBe(true);
   expect(await sceneTexts(page, 'profile')).toEqual(expect.arrayContaining(['I found some new tunes.', 'Shall we play a few?']));
@@ -122,7 +124,7 @@ test('ft_1_74.AC6 ft_1_74.AC8 ft_1_74.AC9 Kiur offers a reader his tunes, they w
 });
 
 test('ft_1_79.AC7 tunes that found no level but raised a skill show it before the room', async ({ page }) => {
-  test.setTimeout(90_000);
+  test.slow();
   const errors = await openRoomAsReader(page);
   await press(page, 'profile', 'Play');
   await waitForScene(page, 'kiurTunes');
@@ -145,7 +147,7 @@ test('ft_1_79.AC7 tunes that found no level but raised a skill show it before th
 });
 
 test('ft_1_74.AC8 leaving early shows what was found so far, and a second time leads to the room', async ({ page }) => {
-  test.setTimeout(90_000);
+  test.slow();
   const errors = await openRoomAsReader(page);
   await press(page, 'profile', 'Play');
   await waitForScene(page, 'kiurTunes');
@@ -166,7 +168,7 @@ test('ft_1_74.AC8 leaving early shows what was found so far, and a second time l
 });
 
 test('ft_1_74.AC3 ft_1_74.AC8 a student who reads nothing is back in the room after two or three tunes, with nothing said of it', async ({ page }) => {
-  test.setTimeout(90_000);
+  test.slow();
   const errors = await openRoomAsReader(page);
   await press(page, 'profile', 'Play');
   await waitForScene(page, 'kiurTunes');

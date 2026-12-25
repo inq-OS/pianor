@@ -8,6 +8,8 @@
 import { z } from 'zod';
 import type { Lesson, LessonItems } from './lesson';
 import { encompassesSchema, itemsSchema, keyboardSchema, keySchema, lessonSchema, lettersSchema, markSchema, PITFALL_REASONS, staffWriting, type StaffWriting } from './parts';
+import type { StaffSign } from './phrase';
+import { KEY_KINDS } from './keyQuestions';
 
 /** Rule 7: the six steps of ft_1_39 and the three core_17 adds. */
 export const STEP_KINDS = ['show', 'copy', 'pitfall', 'try', 'playAlong', 'check', 'recap', 'listen', 'explain'] as const;
@@ -44,9 +46,44 @@ export const fingerMarkSchema = z.object({
 export type FingerMarkBlock = z.infer<typeof fingerMarkSchema>;
 
 /**
+ * A question of the teacher's own, answered on the keys (core_17 rule 11): its notes, together or one after another as `chords`
+ * says (the size of each strike), where they stand or in any octave. The student does not see them.
+ */
+const askSchema = z.object({ notes, chords: z.array(z.number().int().min(1)).min(1).exactOptional(), anyOctave: z.boolean().exactOptional() }).strict()
+  .refine((ask) => ask.chords === undefined || ask.chords.reduce((sum, n) => sum + n, 0) === ask.notes.length, 'the strikes do not add up to the notes');
+export type AskedKeys = z.infer<typeof askSchema>;
+
+/** What the three answers of a pick are: words, notes on a small staff, or keys lit on a small keyboard. */
+export const PICK_KINDS = ['words', 'staff', 'keys'] as const;
+export type PickKind = (typeof PICK_KINDS)[number];
+
+/** One answer to pick: its words, or its notes, together or one after another as `chords` says. */
+const optionSchema = z.object({ text: z.string().min(1).exactOptional(), notes: notes.exactOptional(), chords: z.array(z.number().int().min(1)).min(1).exactOptional() }).strict()
+  .refine((option) => option.chords === undefined || option.chords.reduce((sum, n) => sum + n, 0) === option.notes?.length, 'the strikes do not add up to the notes');
+export type PickOption = z.infer<typeof optionSchema>;
+
+/** A question answered by picking the right one of three (core_17 rule 11); the student sees them in another order each time. */
+const pickSchema = z.object({ of: z.enum(PICK_KINDS), options: z.array(optionSchema).length(3), right: z.number().int().min(0).max(2) }).strict()
+  .refine((pick) => pick.options.every((option) => (pick.of === 'words' ? option.text !== undefined && option.notes === undefined : option.notes !== undefined && option.text === undefined)), 'an answer that is not of its kind');
+export type Pick3 = z.infer<typeof pickSchema>;
+
+/** The pen's inks. */
+export const PEN_INKS = ['red', 'blue', 'green'] as const;
+export type PenInk = (typeof PEN_INKS)[number];
+/** What a kept stroke is held to: the staff, the keyboard, or the picture where a step has neither (`src/core/layout/keptDrawing.ts`); `at`, the strike it stands by. */
+export const STROKE_HOLDS = ['staff', 'keys', 'page'] as const;
+export const keptStrokeSchema = z.object({ ink: z.enum(PEN_INKS), on: z.enum(STROKE_HOLDS), at: z.number().int().min(0).exactOptional(), points: z.array(z.tuple([z.number(), z.number()])).min(1) }).strict();
+export type KeptStroke = z.infer<typeof keptStrokeSchema>;
+
+/** Where a step leads (core_17 rule 11), by the ids of steps: after a right answer (left out: the step after it), and after a wrong one (left out: the same step until it is right). */
+const waySchema = z.object({ right: z.string().min(1).exactOptional(), wrong: z.string().min(1).exactOptional() }).strict();
+
+/**
  * A step's blocks: words said (a string key in a shipped lesson, d326), the teacher's own notes, notes drawn with their marks,
  * keys lit, finger marks on the keys (ft_1_44), notes sounded (drawn or not), and the task the student plays (items made by
- * a generator, how many, or the pitfall's reason; a task with neither plays the step's notes).
+ * a generator, how many, or the pitfall's reason; a task with neither plays the step's notes). A `spotlight` dims the picture
+ * but the staff or the keys, or only what its `span` says: the places of its first and last note, or its first and last key.
+ * A `drawing` is what the teacher's pen drew in live mode and kept (ft_1_43 rule 7).
  */
 export const blockSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('say'), text: z.string().min(1), ...flags }).strict(),
@@ -55,13 +92,29 @@ export const blockSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('keys'), notes, ...flags }).strict(),
   z.object({ type: z.literal('sound'), notes, shown: z.boolean(), ...flags }).strict(),
   z.object({ type: z.literal('fingers'), marks: z.array(fingerMarkSchema).min(1), mode: z.enum(MARKS_MODES).optional(), ...flags }).strict(),
-  z.object({ type: z.literal('task'), items: itemsSchema.optional(), count: z.number().int().min(1).max(20).optional(), reason: z.enum(PITFALL_REASONS).optional(), ...flags }).strict(),
+  z.object({ type: z.literal('task'), items: itemsSchema.optional(), count: z.number().int().min(1).max(20).optional(), reason: z.enum(PITFALL_REASONS).optional(), ask: askSchema.exactOptional(), pick: pickSchema.exactOptional(), ...flags }).strict(),
+  z.object({ type: z.literal('spotlight'), on: z.enum(['staff', 'keys']), span: z.tuple([z.number().int().min(0), z.number().int().min(0)]).exactOptional(), ...flags }).strict(),
+  z.object({ type: z.literal('drawing'), strokes: z.array(keptStrokeSchema).min(1), ...flags }).strict(),
 ]);
 export type Block = z.infer<typeof blockSchema>;
 
-/** A step: its kind and blocks; an `id` names it for a variant when two steps share a kind (a step a variant adds has one). */
-export const stepSchema = z.object({ id: z.string().regex(/^[a-z0-9-]+$/).optional(), kind: z.enum(STEP_KINDS), blocks: z.array(blockSchema) }).strict();
+/**
+ * A step: its kind and blocks; an `id` names it for a variant when two steps share a kind (a step a variant adds has one).
+ * `roots`: it is played once for each, its notes that many half steps up or down from how they are written (core_17 rule 11,
+ * `roots.ts`); `withRoot`: it moves with the step before it, so an example and its question go round the roots together.
+ */
+export const stepSchema = z.object({
+  id: z.string().regex(/^[a-z0-9-]+$/).optional(), kind: z.enum(STEP_KINDS), blocks: z.array(blockSchema), way: waySchema.exactOptional(),
+  roots: z.array(z.number().int().min(-12).max(12)).min(1).max(12).exactOptional(), withRoot: z.literal(true).exactOptional(),
+}).strict();
 export type LessonStep = z.infer<typeof stepSchema>;
+
+/** The step leading where `way` says; an empty one is left out. */
+export function stepWithWay(step: LessonStep, way: { right?: string | undefined; wrong?: string | undefined }): LessonStep {
+  const held = { ...step }, { right, wrong } = way;
+  delete held.way;
+  return right === undefined && wrong === undefined ? held : { ...held, way: { ...(right === undefined ? {} : { right }), ...(wrong === undefined ? {} : { wrong }) } };
+}
 
 /** The most characters of a lesson's own name: what a row of the register's Plans page holds beside its count. */
 export const LESSON_TITLE_MAX = 32;
@@ -83,7 +136,7 @@ export const lessonSourceSchema = z.object({
 export type LessonSource = z.infer<typeof lessonSourceSchema>;
 
 /** How a staff writes its notes, only what it says. */
-export function writingOf({ names, fifths, fingers, chords, rhythm, measure, firstBar, ties, slurs, change }: StaffWriting): StaffWriting {
+export function writingOf({ names, fifths, fingers, chords, rhythm, measure, firstBar, ties, slurs, change, clefs, beats, signs, repeats }: StaffWriting): StaffWriting {
   return {
     ...(names === undefined ? {} : { names }),
     ...(fifths === undefined ? {} : { fifths }),
@@ -94,7 +147,11 @@ export function writingOf({ names, fifths, fingers, chords, rhythm, measure, fir
     ...(firstBar === undefined ? {} : { firstBar }),
     ...(ties === undefined ? {} : { ties: [...ties] }),
     ...(change === undefined ? {} : { change: [...change] }),
+    ...(clefs === undefined ? {} : { clefs }),
     ...(slurs === undefined ? {} : { slurs: slurs.map(([from, to]): [number, number] => [from, to]) }),
+    ...(beats === undefined ? {} : { beats: [...beats] }),
+    ...(signs === undefined ? {} : { signs: signs.map(([at, sign]): [number, StaffSign] => [at, sign]) }),
+    ...(repeats === undefined ? {} : { repeats: repeats.map((r) => ({ ...r })) }),
   };
 }
 
@@ -154,7 +211,7 @@ export function lessonFromSource(source: LessonSource): Format1 {
     ...(source.letters === undefined ? {} : { letters: source.letters }),
     ...(source.encompasses === undefined ? {} : { encompasses: source.encompasses }),
     show: { ...(showLine === undefined ? {} : { line: showLine }), ...staff(show) },
-    pitfall: { ...pitfallLine(source.id, line(pitfall), pitfall.first('staff')?.rhythm !== undefined || tried.need('task').items?.kind === 'read'), ...staff(pitfall), reason: pitfall.need('task').reason ?? fail(`lesson ${source.id}: the pitfall's task has no reason`) },
+    pitfall: { ...pitfallLine(source.id, line(pitfall), pitfall.first('staff')?.rhythm !== undefined || ['read', 'dynamics', 'find'].includes(tried.need('task').items?.kind ?? '')), ...staff(pitfall), reason: pitfall.need('task').reason ?? fail(`lesson ${source.id}: the pitfall's task has no reason`) },
     try: asks(source.id, 'try', line(tried), tried.need('task').items),
     playAlong: { line: needLine(source.id, 'playAlong', line(along)), ...staff(along) },
     check: {
@@ -164,7 +221,7 @@ export function lessonFromSource(source: LessonSource): Format1 {
   };
 }
 
-/** The pitfall's mark, which a bar of rhythm and notes to read may do without: the staff says it all. */
+/** The pitfall's mark, which a bar of rhythm, notes to read, loudness signs and a tune to find a place in may do without: the staff says it all. */
 function pitfallLine(id: string, line: string | undefined, bare: boolean): { line?: string } {
   return bare && line === undefined ? {} : { line: needLine(id, 'pitfall', line) };
 }
@@ -172,7 +229,7 @@ function pitfallLine(id: string, line: string | undefined, bare: boolean): { lin
 /** A step that asks items: notes to read and a rhythm may stand with no line (their icon says it), and so may those that always write their own sign on every item; any other item needs its mark. */
 function asks(id: string, kind: 'try' | 'check', line: string | undefined, items: LessonItems | undefined): { line?: string; items: LessonItems } {
   if (!items) return fail(`lesson ${id}: the ${kind} step's task has no items`);
-  return ['read', 'rhythm', 'minorScale', 'relativeMinor', 'seventh', 'place', 'numeral', 'tritone', 'cadence', 'parallel', 'signature', 'invert', 'resolve', 'scale', 'progression', 'pattern', 'slash', 'blues', 'tone', 'staffPlace', 'position', 'symbol', 'harmony', 'secondary', 'nearest', 'crossing'].includes(items.kind) && line === undefined ? { items } : { line: needLine(id, kind, line), items };
+  return ['read', 'rhythm', 'minorScale', 'relativeMinor', 'seventh', 'place', 'numeral', 'tritone', 'cadence', 'parallel', 'signature', 'invert', 'resolve', 'scale', 'progression', 'pattern', 'slash', 'blues', 'tone', 'staffPlace', 'position', 'symbol', 'harmony', 'secondary', 'nearest', 'crossing', 'dynamics', 'find', ...KEY_KINDS].includes(items.kind) && line === undefined ? { items } : { line: needLine(id, kind, line), items };
 }
 
 function needLine(id: string, kind: StepKind, line: string | undefined): string {

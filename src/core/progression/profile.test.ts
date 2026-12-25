@@ -10,7 +10,7 @@ import { parseProfile } from './migrate';
 import { DEFAULT_PLAY_SETTINGS } from '../judge/playSettings';
 import { DEFAULT_STAFF_SETTINGS } from '../layout/staffSettings';
 import { DEFAULT_PIECES_SETTINGS } from './pieceSwitch';
-import { PROFILE_SCHEMA_VERSION, deriveProgress, emptyProfile, profileSchema, recordAttempt, addTugRecord, addExchangeRecord, type ProfileData } from './profile';
+import { PROFILE_SCHEMA_VERSION, deriveProgress, emptyProfile, profileSchema, recordAttempt, addExchangeRecord, type ProfileData } from './profile';
 import { computePassXp, computeXp, type PieceHistory } from './xp';
 import modifiersJson from '../../../content/curriculum/modifiers.json';
 import { loadModifierTable } from './modifiers';
@@ -219,17 +219,9 @@ describe('recordAttempt', () => {
   });
 });
 
-describe('addTugRecord', () => {
+describe('addExchangeRecord', () => {
   const fresh = () => emptyProfile('p1', 'Test', '1998-10-01T00:00:00.000Z');
-  const won = { characterId: 'puuvaim', pieceId: 'little-steps', won: true, potentialXp: 30, exchanges: 2, xp: 30 };
-
-  it('ft_1_21.AC9 adds the tug to the log, counts its XP and reports it', () => {
-    const out = addTugRecord(fresh(), won, config, NOW);
-    expect(out.tug).toMatchObject({ n: 1, at: NOW.toISOString(), characterId: 'puuvaim', won: true, xp: 30 });
-    expect(out.profile.tugs).toHaveLength(1);
-    expect(out.after.totalXp).toBe(30);
-    expect(out.events).toEqual([expect.objectContaining({ type: 'TugFinished', characterId: 'puuvaim', pieceId: 'little-steps', won: true, xp: 30, totalXp: 30, v: 1 })]);
-  });
+  const won = { at: NOW.toISOString(), visitor: 'puuvaim', outcome: 'won' as const, turns: [{ pair: 'q', wrong: 0, firstTry: 30, notes: 30, token: 'student' as const, cracked: false }], xp: 30 };
 
   it('ft_1_21.AC28 a finished exchange is kept and its XP counts, won or lost; a profile without exchanges still loads', () => {
     const turn = { pair: 'p@0-1+2-3', wrong: 2, firstTry: 3, notes: 5, token: 'visitor' as const, cracked: true };
@@ -250,27 +242,24 @@ describe('addTugRecord', () => {
     expect(p.exchanges!.map((e) => e.xp)).toEqual([16, 16, 8, 4, 16]);
   });
 
-  it('a lost tug pays what it paid, and nothing is ever taken away', () => {
-    const start = addTugRecord(fresh(), won, config, NOW).profile;
-    const out = addTugRecord(start, { ...won, won: false, exchanges: 1, xp: 4 }, config, NOW);
-    expect(out.after.totalXp).toBe(34);
-    expect(out.after.totalXp).toBeGreaterThanOrEqual(out.before.totalXp);
+  it('ft_1_21.AC9 an old save\'s tugs keep their XP, and an exchange adds to it', () => {
+    const tug = { n: 1, at: '1998-10-01T10:00:00.000Z', characterId: 'puuvaim', pieceId: 'little-steps', won: false, potentialXp: 30, exchanges: 1, xp: 4 };
+    const old = profileSchema.parse({ ...fresh(), tugs: [tug] });
+    const out = addExchangeRecord(old, won, config);
+    expect([out.before.totalXp, out.after.totalXp]).toEqual([4, 34]);
+    expect(out.profile.tugs).toEqual([tug]);
   });
 
-  it('a tug that crosses a level reports the level-up, and keeps piece records apart', () => {
-    let p = fresh();
-    // on four days: a tug won again the same day pays less (ft_0_10.AC11)
-    const day = (i: number) => new Date(NOW.getTime() + i * 86_400_000);
-    for (let i = 0; i < 3; i++) p = addTugRecord(p, won, config, day(i)).profile; // 90 XP
-    const out = addTugRecord(p, won, config, day(3));
-    expect(out.events.map((e) => e.type)).toEqual(['TugFinished', 'LevelUp']);
-    expect(out.after.pieces).toEqual({}); // tugs do not change stars or completions
+  it('an exchange that crosses a level reports the level-up, and keeps piece records apart', () => {
+    const out = addExchangeRecord(addExchangeRecord(fresh(), { ...won, turns: [{ ...won.turns[0]!, firstTry: 90, notes: 90 }] }, config).profile, won, config);
+    expect(out.events.map((e) => e.type)).toEqual(['LevelUp']);
+    expect(out.after.pieces).toEqual({});
   });
 
   it('does not change the profile it was given', () => {
     const start = fresh();
     const frozen = structuredClone(start);
-    addTugRecord(start, won, config, NOW);
+    addExchangeRecord(start, won, config);
     expect(start).toEqual(frozen);
   });
 });

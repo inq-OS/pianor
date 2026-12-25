@@ -262,12 +262,17 @@ describe('a bar tapped (ft_1_78 rules 3 to 5 and 8)', () => {
   });
 
   it.each([
-    ['early', { late: (i: number) => (i === 1 ? -220 : 0) }, ['right', 'early', 'right', 'right']],
-    ['late', { late: (i: number) => (i === 2 ? 220 : 0) }, ['right', 'right', 'late', 'right']],
+    ['early', { late: (i: number) => (i === 1 ? -300 : 0) }, ['right', 'early', 'right', 'right']],
+    ['late', { late: (i: number) => (i === 2 ? 300 : 0) }, ['right', 'right', 'late', 'right']],
     ['left out', { late: (i: number) => (i === 3 ? null : 0) }, ['right', 'right', 'right', 'missed']],
   ] as const)('ft_1_78.AC2 a tap %s keeps the bar from counting, and is told on its own note', (_name, how, marks) => {
     const run = tapped(bar(FOUR), how);
     expect([run.counts, run.marks()]).toEqual([false, marks]);
+  });
+
+  it('ft_1_78.AC2 a tap a fifth of a slow beat off is on time, for people stray by a share of the time they wait; at a quick tempo it is late', () => {
+    const at = (bpm: number) => tapped(atTempo(bar(FOUR), bpm), { late: (i) => (i === 2 ? 200 : 0) }).marks()[2];
+    expect([50, 60, 90, 120].map(at)).toEqual(['right', 'right', 'late', 'late']);
   });
 
   it('ft_1_78.AC2 a half note let go after a beat is short; let go a little soon it is held', () => {
@@ -365,6 +370,28 @@ describe('a bar tapped (ft_1_78 rules 3 to 5 and 8)', () => {
     const q = bar(FOUR, 'play'), run = tapped(q, { keys: (i) => [i === 1 ? 96 : q.chart.notes[i]!.midi] });
     expect(run.counts).toBe(false);
     expect(run.answers().map((a) => a.firstTry)).toEqual([true, true, true]);
+  });
+
+  it.each([-120, -30, 30, 120])('ft_1_78.AC2 a wrong key struck %i ms off its time is no miss of the rhythm, nor of the sound or the rest before it', (off) => {
+    for (const id of [FOUR, HALVES, '4-4-q-qr-q-qr']) {
+      const q = bar(id, 'play'), own = tapped(q).asked().map(({ from }) => q.chart.notes.find((n) => n.tick === from)!.midi);
+      const run = tapped(q, { keys: (i) => [i === 1 ? 96 : own[i]!], late: (i) => (i === 1 ? off : 0) });
+      expect(run.counts, id).toBe(false);
+      expect(run.answers().filter((a) => !a.firstTry), id).toEqual([]);
+    }
+  });
+
+  it('ft_1_78.AC2 a rest a wrong key was struck in is no rest read: it tells nothing', () => {
+    const q = bar('4-4-q-qr-q-qr', 'play'), own = tapped(q).asked().map(({ from }) => q.chart.notes.find((n) => n.tick === from)!.midi);
+    const rests = (off: number) => tapped(q, { keys: (i) => [i === 1 ? 96 : own[i]!], late: (i) => (i === 1 ? off : 0) }).answers().filter((a) => a.item === 'rest:quarter');
+    // early it falls in the first rest, late in the note's own time: the second rest was kept each time
+    expect(rests(-120)).toEqual([{ item: 'rest:quarter', firstTry: true }]);
+    expect(rests(30)).toHaveLength(2);
+  });
+
+  it('ft_1_78.AC2 a key struck where nothing stands is still a miss of the rest it fell in, a wrong one too', () => {
+    const q = bar('4-4-q-qr-q-qr', 'play');
+    expect(tapped(q, { extra: [1.1] }).answers()).toContainEqual({ item: 'rest:quarter', firstTry: false });
   });
 
   it('ft_1_78.AC2 in hear the game plays the bar in the second bar of the count, and the student has the next', () => {
@@ -531,5 +558,25 @@ describe('what is kept (ft_1_78 rules 7 and 9)', () => {
     const back = (last: number) => levelToAsk(RHYTHM_BARS, VALUES, emptyRecord(), 0, last);
     expect([back(12), back(11), back(4), back(2), back(0)]).toEqual([11, 10, 2, 2, 2]);
     expect(levelToAsk(RHYTHM_BARS, VALUES, emptyRecord(), 12, 5)).toBe(13);
+  });
+
+  it('ft_1_78.AC4 a few slips on old values keep the level, an old value really lost brings the round one level back, and a level passed brings the next', () => {
+    const items = ['value:quarter', ...LEVELS.filter((l) => l <= 8).flatMap((l) => thingsAt(VALUES, l).map((thing) => itemOfThing(thing)!))];
+    /** Thirty answers on each value up to the eighth, on two days, so many of them missed. */
+    const record = (missed: Readonly<Record<string, number>>) => [1, 2].reduce((kept, day) => keepAnswers(kept, items.flatMap((item) => Array.from({ length: 15 }, (_, i) =>
+      ({ item, firstTry: i >= (missed[item] ?? 0) / 2 }))), `2000-01-0${day}T10:00:00.000Z`, (iso) => iso.slice(0, 10)), emptyRecord());
+    const asked = (missed: Readonly<Record<string, number>>) => levelToAsk(RHYTHM_BARS, VALUES, record(missed), 0, 8), learning = { 'value:eighth': 10 };
+    // two slips in thirty on each of two old values are more than the rise allows, and yet the student stays at the eighth
+    const slips = { ...learning, 'value:quarter': 2, 'value:half': 2 };
+    expect([levelToAsk(RHYTHM_BARS, VALUES, record(learning), 0), levelToAsk(RHYTHM_BARS, VALUES, record(slips), 0)]).toEqual([8, 2]);
+    expect([asked(slips), asked({ ...learning, 'value:half': 6 }), asked({})]).toEqual([8, 6, 9]);
+  });
+
+  it('ft_1_78.AC4 a level just passed is not lost for the misses made while its value was learned', () => {
+    const answers = (item: string, count: number, missed: number) => Array.from({ length: count }, (_, i) => ({ item, firstTry: i >= missed }));
+    // the half note: 15 of 20 missed on the first day, then right all along
+    const record = [15, 0, 0].reduce((kept, missed, day) => keepAnswers(kept, [...answers('value:quarter', 20, 0), ...answers('value:half', day === 0 ? 20 : 10, missed)], `2000-01-0${day + 1}T10:00:00.000Z`, (iso) => iso.slice(0, 10)), emptyRecord());
+    const next = levelToAsk(RHYTHM_BARS, VALUES, record, 0, LEVELS[0]);
+    expect([next, levelToAsk(RHYTHM_BARS, VALUES, record, 0, next)]).toEqual([LEVELS[1], LEVELS[1]]);
   });
 });

@@ -1,26 +1,23 @@
 import Phaser from 'phaser';
-import { debugLog } from './core/debug/debugLog';
+import { debugLog, takesText } from './core/debug/debugLog';
 import { startDebugCapture } from './io/debug/debugCapture';
 import { downloadTextFile } from './io/files/textFiles';
 import type { KeyboardInput } from './io/keyboard';
 import { C, css } from './game/ui/pixel/palette';
 import { STAFF_FONT } from './game/ui/staff/staffFont';
 
-/** The screens that take typed text: a player's name or a password. Typed characters are logged as `*` while one is open. */
-const TEXT_SCREENS = ['name', 'adminGate', 'adminPassword', 'teacherGate', 'teacherPassword'];
-
 /**
- * The built-in debug log (ft_Y_15), for `?debug=1` only: called before the game starts so an error while it starts is in the
- * log, then `watch` follows the game's screens and keys. Without the switch nothing here runs: no listener, timer or button.
+ * The built-in debug log (ft_Y_15): called before the game starts so an error while it starts is in the log, then `watch`
+ * follows the game's screens and keys. `button` (`?debug=1`) adds the corner button that saves it as a file.
  */
-export function startDebug() {
+export function startDebug(button: boolean) {
   let game: Phaser.Game | null = null;
   const capture = startDebugCapture({
     log: debugLog, target: window, storage: sessionStorageOrNull(),
-    masking: () => game !== null && TEXT_SCREENS.some((key) => game!.scene.isActive(key)),
+    masking: () => game !== null && game.scene.getScenes(true).some((s) => takesText(s.scene.key)),
   });
   debugLog.log('page', `${window.location.href} ${import.meta.env.DEV ? 'dev server' : 'production build'} ${window.innerWidth}x${window.innerHeight} @${window.devicePixelRatio} ${navigator.userAgent}`);
-  addDownloadButton(() => capture.flush());
+  if (button) addDownloadButton(() => capture.flush());
   return {
     /** Log each screen that starts (its key and the names of what it was given, never their values) and the keys played. */
     watch(started: Phaser.Game, keyboard: KeyboardInput): void {

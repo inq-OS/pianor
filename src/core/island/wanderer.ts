@@ -1,5 +1,5 @@
 /**
- * Wanderers (ft_1_37): visitors the teacher sends, or who come by themselves with an ailment (ft_1_73), who teach nothing and have no tug. One stands in an open scene on the day
+ * Wanderers (ft_1_37): visitors the teacher sends, or who come by themselves with an ailment (ft_1_73), who teach nothing and ask no questions. One stands in an open scene on the day
  * it was sent or came and asks the student to play one piece with the staff; a play that reaches its neediness's share gives a plain
  * keepsake into the backpack, one a wanderer a day; one that does not gives none and takes nothing (AX-1, AX-2). Numbers in
  * content/world/wanderers.json. Pure. AX-3 provisional.
@@ -59,14 +59,14 @@ export const DEFAULT_WANDERER_RULES: WandererRules = {
   keepsakes: ['copper-coin', 'silver-coin', 'glass-bead', 'brass-button'],
   wanderers: [
     {
-      id: 'traveller', name: 'wanderer.traveller.name', actor: 'traveller', likes: { village: 4 },
+      id: 'sailor', name: 'wanderer.sailor.name', actor: 'sailor', likes: { village: 4 },
       habits: [{ after: { learned: 3 }, likes: { nature: 2 } }, { when: { phases: ['dusk', 'night'] }, likes: { fire: 6 } }, { when: { winds: [3] }, likes: { fire: 1, village: 10 } }],
-      waits: 'wanderer.traveller.waits',
+      waits: 'wanderer.sailor.waits',
       unwell: {
         chance: 0.25,
         ailments: [
-          { ailment: { need: 'home', picture: 'far-home' }, ask: 'wanderer.traveller.unwell', pleasure: 'wanderer.traveller.homeAgain', well: 'wanderer.traveller.well' },
-          { ailment: { need: 'pulse', picture: 'rough-sea' }, ask: 'wanderer.traveller.seasick', pleasure: 'wanderer.traveller.walkAlong', well: 'wanderer.traveller.steady' },
+          { ailment: { need: 'home', picture: 'far-home' }, ask: 'wanderer.sailor.unwell', pleasure: 'wanderer.sailor.homeAgain', well: 'wanderer.sailor.well' },
+          { ailment: { need: 'pulse', picture: 'rough-sea' }, ask: 'wanderer.sailor.seasick', pleasure: 'wanderer.sailor.walkAlong', well: 'wanderer.sailor.steady' },
         ],
       },
     },

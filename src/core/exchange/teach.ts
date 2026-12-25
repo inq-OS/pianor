@@ -1,6 +1,6 @@
 /**
  * A character teaching a phrase (ft_1_22.AC3): it plays the phrase, and the student has three tries at it on the
- * staff, each judged as a tug's exchange (ft_1_21.AC5: the share of notes right first try at least the level's share).
+ * staff, each judged by the share of its notes right first try (at least the level's share).
  * One try that passes makes the phrase *heard*, kept with the character in the world (`MetRecord.taught`); three missed
  * are no loss: the character sends the student to practise and comes back later. Pure.
  * AX-3 provisional: every try is in Wait mode with the staff shown (learning is reading, d135); the share is the level's.
@@ -8,12 +8,13 @@
 import type { CharacterDef } from '../character/character';
 import type { CharacterId, DayString, PieceId } from '../contracts';
 import type { WorldState } from '../island/worldState';
-import type { TugRules } from './tug';
-
-type Level = 1 | 2 | 3;
 
 /** The tries a student has at a taught phrase. */
-export const TEACH_TRIES = 3;
+export const TEACH_RULES = { tries: 3 };
+/** By level, the share of its notes right first try that passes a try. AX-3 provisional. */
+const PASSING = { 1: 0.6, 2: 0.8, 3: 0.95 } as const;
+
+type Level = 1 | 2 | 3;
 
 export interface TeachState {
   readonly piece: PieceId;
@@ -29,11 +30,11 @@ export function startTeach(piece: PieceId, level: Level): TeachState {
 }
 
 /** One try played with `share` of its notes right first try. */
-export function advanceTeach(state: TeachState, share: number, rules: TugRules): TeachState {
+export function advanceTeach(state: TeachState, share: number): TeachState {
   if (state.outcome !== undefined) throw new RangeError(`the teaching of ${state.piece} is over (${state.outcome})`);
-  const passed = share >= rules.levels[state.level - 1]!.share;
+  const passed = share >= PASSING[state.level];
   const tries = [...state.tries, passed];
-  const outcome = passed ? 'heard' : tries.length >= TEACH_TRIES ? 'notYet' : undefined;
+  const outcome = passed ? 'heard' : tries.length >= TEACH_RULES.tries ? 'notYet' : undefined;
   return outcome === undefined ? { ...state, tries } : { ...state, tries, outcome };
 }
 
@@ -64,17 +65,14 @@ export interface TunesKnown {
   readonly knows: (piece: PieceId) => boolean;
   /** The day it was last played whole; null when never. */
   readonly playedOn: (piece: PieceId) => DayString | null;
-  /** The piece the character's next tug asks for, while it is not learned; absent: learned, or there is no tug. */
-  readonly tug?: PieceId;
 }
 
 /**
  * The tune a character teaches when asked for one (ft_1_22.AC19), of the `tunes` it may teach now in the order of its
- * levels: the one its next tug asks for, else the first the student does not know; with all known, the one not played for
+ * levels: the first the student does not know; with all known, the one not played for
  * the longest. Null when it has none to teach.
  */
-export function nextTune(tunes: readonly PieceId[], { knows, playedOn, tug }: TunesKnown): PieceId | null {
-  if (tug !== undefined && tunes.includes(tug)) return tug;
+export function nextTune(tunes: readonly PieceId[], { knows, playedOn }: TunesKnown): PieceId | null {
   const day = (piece: PieceId) => playedOn(piece) ?? '';
   return tunes.find((piece) => !knows(piece)) ?? [...tunes].sort((a, b) => day(a).localeCompare(day(b)))[0] ?? null;
 }

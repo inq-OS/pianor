@@ -5,7 +5,7 @@
  * Judge events in, answers out; pure.
  */
 import { buildSteps, type JudgeEvent } from '../judge';
-import { noteName, type Chart } from '../chart';
+import { asPrinted, clefsOf, noteName, type Chart } from '../chart';
 import { itemDemand, thingsByPlace, thingsOf, type Ladder } from '../concepts';
 import { PieceLadderTally } from '../trainer/ladderTally';
 import type { Asked, PlacingAnswer } from './belief';
@@ -34,16 +34,16 @@ function levelsOfThings(ladders: readonly Ladder[], kind: Ladder['kind']): Map<s
 
 /** Per step of the tune: the reading and interval things it asks. */
 function thingsPerStep(chart: Chart): { reading: string[]; intervals: string[] }[] {
-  const clefs = new Map(chart.tracks.map((t) => [t.id, t.clef]));
-  const intervals = thingsByPlace(chart, 'intervals').notes;
+  const clefs = clefsOf(chart);
+  const intervals = thingsByPlace(chart, 'intervals').notes, printed = asPrinted(chart).notes;
   let before: string | null = null;
   return buildSteps(chart).map((step) => {
-    const notes = step.noteIndices.map((i) => chart.notes[i]!);
-    const staves = [...new Set(notes.map((n) => clefs.get(n.track)!))];
+    const notes = step.noteIndices.map((i) => printed[i]!);
+    const staves = [...new Set(notes.map((n) => clefs(n.track, n.tick)))];
     const moved = staves.length > 1 || (before !== null && staves[0] !== before);
     before = staves.at(-1) ?? before;
     return {
-      reading: [...notes.map((n) => `${clefs.get(n.track)!} ${noteName(n.spelling)}`), ...(moved ? ['both staves'] : [])],
+      reading: [...notes.map((n) => `${clefs(n.track, n.tick)} ${noteName(n.spelling)}`), ...(moved ? ['both staves'] : [])],
       intervals: step.noteIndices.flatMap((i) => intervals.get(i) ?? []),
     };
   });

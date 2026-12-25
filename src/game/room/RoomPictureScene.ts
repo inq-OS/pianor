@@ -8,12 +8,15 @@ import type { Carrier } from '../../core/errands/errands';
 import type { SceneLook } from '../../core/sky/sceneLook';
 import { contextOf } from '../context';
 import { motionAllowed } from '../motion';
-import { hallwayFrames, VISITOR_IDS, type VisitorId } from '../ui/pixel/actors/visitors';
-import { createBitmap } from '../ui/pixel/bitmap';
-import { C } from '../ui/pixel/palette';
+import type { SkyPhase } from '../../core/sky/skyPhase';
+import type { FigureFrame } from '../ui/pixel/actors/figure';
+import { TEMPLATE_STATES } from '../ui/pixel/actors/states';
+import { hallwayFrames, inHallway, VISITOR_IDS, type VisitorId } from '../ui/pixel/actors/visitors';
+import { createBitmap, type Bitmap } from '../ui/pixel/bitmap';
 import { flameAt, glowAt } from '../ui/pixel/flicker';
 import { PAINTED } from '../ui/pixel/keri/keriPictures';
 import { KIUR_ZZZ_FROM, plantStage } from '../ui/pixel/keri/roomLife';
+import { ROOM_DEPTH } from '../ui/pixel/keri/roomLight';
 import type { RoomPicture } from '../ui/pixel/keri/roomPicture';
 import { stripArt } from '../ui/pixel/keri/stripArt';
 import { drawKiur, KIUR_BOX, roomPlace } from '../ui/pixel/kiur/kiurInRoom';
@@ -27,6 +30,7 @@ import { phoneRinging, RING_DROP } from '../ui/pixel/phoneArt';
 import { LiveImage, PixelImage } from '../ui/pixel/PixelObjects';
 import { PixelScene } from '../ui/pixel/PixelScene';
 import { currentLook } from '../ui/pixel/sky/skyLooks';
+import { inWeather, windowCut } from '../ui/pixel/rain';
 import { airOf } from '../ui/pixel/windField';
 import { daySky } from '../ui/pixel/windMotion';
 import { BREATH_OUT, ZZZ_BOX, breathAt, steamAt, zzzAt } from '../ui/pixel/wisps';
@@ -86,6 +90,19 @@ function sittingStill(perch: PerchId, awake: boolean): KiurAct {
   return { doing: awake ? 'attend' : 'asleep', from: -1000, until: Infinity, start: at, end: at, perch, yaw, toYaw: yaw, seed: 1 };
 }
 
+/** How much nearer the door's edge the teacher stands than a visitor (fine pixels), so the picture's edge does not cut her bun. */
+const TEACHER_NEARER = 6;
+/** The teacher's looks in the hallway by the hour, cast once: waiting and speaking. */
+const TEACHER_LOOKS = new Map<SkyPhase, { readonly idle: readonly FigureFrame[]; readonly talk: readonly FigureFrame[] }>();
+function teacherLooks(hour: SkyPhase): { readonly idle: readonly FigureFrame[]; readonly talk: readonly FigureFrame[] } {
+  const known = TEACHER_LOOKS.get(hour);
+  if (known) return known;
+  const features = ACTORS.get('teacher')?.template?.features ?? {};
+  const looks = { idle: inHallway(features, hour, 'idle'), talk: inHallway(features, hour, 'talk') };
+  TEACHER_LOOKS.set(hour, looks);
+  return looks;
+}
+
 /** The painted visitor `who` is, or null: Kiur and a wanderer have no hallway figure yet. */
 function paintedVisitor(who: Carrier | null): VisitorId | null {
   return who?.kind === 'visitor' && (VISITOR_IDS as readonly string[]).includes(who.id) ? (who.id as VisitorId) : null;
@@ -120,7 +137,7 @@ export abstract class RoomPictureScene extends PixelScene {
     // under the band the band itself is the strip kept free (ft_1_20)
     const { picture: at, strip } = roomView({ w: this.px.width, h: this.px.height }, this.bandShown ? 0 : STRIP_ROWS);
     const sky = contextOf(this).flags.sky;
-    const look = (this.look ??= currentLook(sky.now ?? Date.now(), sky.phase, sky.wind));
+    const look = (this.look ??= currentLook(sky.now ?? Date.now(), sky.phase, sky.wind, sky.weather));
     // the room is painted for the sky phase of the hour (ft_1_14.AC8): the same switches as the map of Keri
     const picture = this.loaded(PAINTED.room, look.phase);
     if (!picture) return null;
@@ -132,7 +149,10 @@ export abstract class RoomPictureScene extends PixelScene {
     // and it wanders up and down in no set rhythm (smoother, with randomness where it makes sense)
     const seed = daySky(sky.now ?? Date.now(), look.wind).seed % 1000;
     const glow = (time: number): number => glowAt(time, picture.looks.length, seed);
-    this.blend(picture.looks.map((light) => this.fineImage(fine.x, fine.y, light, palette)), glow);
+    // on a day of rain the windows are cut out of the room, and behind it lies the wet sea view with the rain falling over it (ft_1_14.AC10)
+    const wet = look.weather === 'rain', outdoors = inWeather(picture, look.weather).picture.palette;
+    const looks = wet ? this.rainBehind(picture, fine, outdoors, look, seed) : picture.looks;
+    this.blend(looks.map((light) => this.fineImage(fine.x, fine.y, light, palette)), glow);
     // the lighthouse window open while a character stands in a scene (ft_1_66): the curtains blow in and out with the gusts
     if (shown.windowOpen) {
       const air = airOf(look.wind, 1, seed);
@@ -140,10 +160,10 @@ export abstract class RoomPictureScene extends PixelScene {
     }
     // the desk at work while a list from home lies on it (ft_Y_17 step 6), under the objects' second looks, in the fire's light
     if (shown.errands.busy) this.blend(this.laid(picture.busy, at, palette).map((frame, i) => frame.setName(`busy:${i}`)), glow);
-    const wake = this.secondLooks(picture, at, glow, paintedVisitor(shown.errands.door) !== null);
+    const wake = this.secondLooks(picture, at, glow, shown.teacher || paintedVisitor(shown.errands.door) !== null);
     // the flames jump from drawing to drawing in no set order (`flicker.ts`)
     this.flames(this.laid(picture.flames, at, palette), seed);
-    const glint = this.laid(picture.shimmer, at, palette)[0]!;
+    const glint = this.laid(picture.shimmer, at, outdoors)[0]!;
     // the sea's glint in the windows comes and goes softly in no set rhythm, as a light's strength wanders (`flicker.ts`)
     this.blend([this.fineImage(0, 0, createBitmap(1, 1)), glint], (time) => glowAt(time * 0.6, 2, seed + 31));
     // the contour round the shield, which has no second look, shown while the pointer is on it (ft_1_20.AC14)
@@ -160,7 +180,7 @@ export abstract class RoomPictureScene extends PixelScene {
     // the metronome ticks on the piano, the tea steams, Kiur breathes in its sleep on the bed
     this.cycle(this.laid(picture.metronome, at, palette), TICK_MS);
     // dust drifts in the window's light while the sun is up (`motes.ts`)
-    if (look.phase === 'day' || look.phase === 'dawn') this.motes((time) => dustIn(time, ROOM_BEAM, 24, seed), fine, 24);
+    if (!wet && (look.phase === 'day' || look.phase === 'dawn')) this.motes((time) => dustIn(time, ROOM_BEAM, 24, seed), fine, 24);
     // the steam is drawn afresh as the room runs (`wisps.ts`): wisps leave the mug in their own time, in the box over it;
     // at work the big mug stands on the sill over the desk
     const mug = shown.errands.busy ? picture.steamBusy : picture.steam;
@@ -177,7 +197,7 @@ export abstract class RoomPictureScene extends PixelScene {
       for (const part of shieldName(contextOf(this).profiles.profile.name, shield, this.px.width * ART_DETAIL)) this.fineImage(part.x, part.y, part.picture).setName(part.name);
     }
     if (shown.call || shown.errands.ringing) this.ringingPhone(at, plan.phone);
-    const teacher = shown.teacher ? this.teacherStands(at, plan.objects.door) : null;
+    const teacher = shown.teacher ? this.teacherStands(at, picture.hall, look) : null;
     const door = shown.errands.door && !teacher && !doorKept ? this.waiting(shown.errands.door, at, plan.objects.door, picture.hall, look) : null;
     this.roomParts = this.root.length;
     return { at, wake, contour, kiur, door, teacher };
@@ -188,10 +208,20 @@ export abstract class RoomPictureScene extends PixelScene {
     return overlay.frames.map((frame) => this.fineImage(origin.x * ART_DETAIL + overlay.x, origin.y * ART_DETAIL + overlay.y, frame, palette));
   }
 
+  /** The wet view and the rain in the room's windows, laid under the room's own looks, which it returns with their windows open to it. */
+  private rainBehind(picture: RoomPicture, fine: { x: number; y: number }, palette: readonly number[], look: SceneLook, seed: number): readonly Bitmap[] {
+    const { room, air } = windowCut(picture.looks, picture.depth.frames[0]!, ROOM_DEPTH.far);
+    if (!air) return room;
+    const { bitmap } = air, x = fine.x + air.x, y = fine.y + air.y;
+    this.root.add(this.fineImage(x, y, bitmap, palette));
+    this.rain('window', { x, y, w: bitmap.width, h: bitmap.height }, airOf(look.wind, 1, seed), look.phase, seed);
+    return room;
+  }
+
   /**
    * Each object's second look, laid on the room while the pointer is on it (ft_1_20.AC15; the piano lid is normally closed
    * and opens on hover): its frames breathe with the fire as the room's do, and all are clear until the object wakes. The
-   * door stands open while a visitor waits in the hallway behind it (`doorOpen`, ft_Y_17.AC3).
+   * door stands open while a visitor or the teacher waits in the hallway behind it (`doorOpen`, ft_Y_17.AC3).
    */
   private secondLooks(picture: RoomPicture, at: Rect, glow: (time: number) => number, doorOpen: boolean): (thing: RoomObject, over: boolean) => void {
     const woken = new Set<RoomObject>();
@@ -345,14 +375,33 @@ export abstract class RoomPictureScene extends PixelScene {
     this.cycle(looks.map((look, i) => this.fineImage(x, y, look).setName(`phone:ringing:${i}`)), RING_MS);
   }
 
-  /** The teacher in the doorway (ft_1_27.AC2): a placeholder box standing on the door's foot until her look is painted (`TODO(painter)` in ft_1_27); her place, in layout cells. */
-  private teacherStands(at: Rect, door: Rect): Rect {
-    const figure = doorwayFigure(door), r = { x: at.x + figure.x, y: at.y + figure.y, w: figure.w, h: figure.h };
-    const box = createBitmap(r.w, r.h);
-    for (let i = 0; i < r.w; i++) { box.pixels[i] = C.teal; box.pixels[(r.h - 1) * r.w + i] = C.teal; }
-    for (let i = 0; i < r.h; i++) { box.pixels[i * r.w] = C.teal; box.pixels[i * r.w + r.w - 1] = C.teal; }
-    this.root.add(new PixelImage(this, r.x, r.y, box).setName('teacher'));
-    return r;
+  /** How long the teacher speaks from now, in ms: her mouth and her hand move for it, then she waits; 0 while she is silent. */
+  protected teacherSpeaks(): number {
+    return 0;
+  }
+
+  /**
+   * The teacher in the hallway behind the open door (ft_1_27.AC2), as a visitor stands there, by her actor's look: she
+   * breathes and blinks as she waits and moves as she speaks. Her place, in layout cells.
+   */
+  private teacherStands(at: Rect, hall: Overlay, look: SceneLook): Rect {
+    const spot = hallSpot(roomCamera()), hung = lensPlace(spot.x, spot.y), feet = { x: hung.x - TEACHER_NEARER, y: hung.y }, { idle, talk } = teacherLooks(look.phase);
+    const laid = (frames: readonly FigureFrame[], name: string) => frames.map((frame) => {
+      const { poses: [pose], box } = hallwayPoses(frame, feet, hall);
+      return { box, image: this.fineImage(at.x * ART_DETAIL + pose!.x, at.y * ART_DETAIL + pose!.y, pose!.art).setName(name) };
+    });
+    const waits = laid(idle, 'teacher'), speaks = laid(talk, 'teacher:talk'), { box } = waits[0]!;
+    const ms = this.teacherSpeaks(), from = this.game.loop.time;
+    const show = (time: number): void => {
+      const now = time - from < ms ? speaks : waits, step = Math.floor((time * (now === speaks ? TEMPLATE_STATES.talk : TEMPLATE_STATES.idle).fps) / 1000) % now.length;
+      for (const frames of [waits, speaks]) frames.forEach(({ image }, i) => image.setVisible(frames === now && i === step));
+    };
+    const still = (): void => [...waits, ...speaks].forEach(({ image }, i) => image.setVisible(i === 0));
+    if (motionAllowed()) {
+      show(from);
+      this.animators.push(show);
+    } else still();
+    return { x: at.x + Math.floor(box.x / ART_DETAIL), y: at.y + Math.floor(box.y / ART_DETAIL), w: Math.ceil(box.w / ART_DETAIL), h: Math.ceil(box.h / ART_DETAIL) };
   }
 
   /** `who` waiting in the doorway (ft_Y_17.AC3): the painted visitor in the hallway, or a placeholder box on the door's foot until its look is painted (TODO(painter, R3) in ft_Y_17); its place, in layout cells. */

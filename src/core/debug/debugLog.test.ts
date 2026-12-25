@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEBUG_TEXT_MAX, DebugLog, debugLog, formatEntry } from './debugLog';
+import { DEBUG_TEXT_MAX, DebugLog, debugLog, formatEntry, takesText } from './debugLog';
 
 const clock = () => {
   let t = Date.parse('1998-11-21T22:00:00.000Z');
@@ -45,5 +45,12 @@ describe('debug log (ft_Y_15)', () => {
     log.restore('old 1\nold 2\n\nold 3\n');
     log.log('scene', 'menu');
     expect(log.text()).toBe('old 2\nold 3\n--- page reloaded ---\n1998-11-21T22:00:00.010Z scene menu');
+  });
+});
+
+describe('the screens whose typed text the log masks', () => {
+  it('ft_Y_15.AC3 the name and every gate and password screen, and no other', () => {
+    for (const screen of ['name', 'profileGate', 'profilePassword', 'powerUserGate', 'adminGate', 'adminPassword', 'teacherGate', 'teacherPassword']) expect(takesText(screen), screen).toBe(true);
+    for (const screen of ['menu', 'practice', 'editor']) expect(takesText(screen), screen).toBe(false);
   });
 });

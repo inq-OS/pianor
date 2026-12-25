@@ -2,15 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { Random } from '../random';
 import type { RoundTune } from '../boatround';
 import { emberTuneInSteps } from '../ember';
-import { allCoins, chartOf, coinsOf, pageNotes, pageOf, restShown, studentNotes, studentRound, TURN_BAR, turnsRoundOf } from '../turns';
+import { allCoins, chartOf, coinsOf, facesOver, pageNotes, pageOf, restShown, studentNotes, studentRound, TURN_BAR, turnsRoundOf } from '../turns';
 import { layoutStaff } from '../layout/staff';
 import { FIRST_HALF, firstHalfGame, halfHeldFor, HALVES_RULES, HALVES_STEPS, halvesOf, halvesStepAfter, heldHalf, restsOf, tuneOfText, tuneText, TWO_HALVES, twoHalvesGame } from './game';
 
-function made(seed: number): RoundTune {
-  const steps = emberTuneInSteps({ low: 0, high: 7, eighths: true }, Random.derive('halves', seed));
+function made(seed: number, eighths = true): RoundTune {
+  const steps = emberTuneInSteps({ low: 0, high: eighths ? 7 : 5, eighths }, Random.derive('halves', seed));
   for (;;) { const { done, value } = steps.next(); if (done) return value; }
 }
-const tunes = [1, 2, 3, 4].map(made), tune = tunes[0]!;
+const tunes = Array.from({ length: 16 }, (_, i) => made(i + 1, i % 2 === 0)), tune = tunes[0]!;
 const [halfBars, beats, own] = HALVES_STEPS as [typeof HALVES_STEPS[number], typeof HALVES_STEPS[number], typeof HALVES_STEPS[number]];
 
 describe('the two halves (ft_1_88.AC1)', () => {
@@ -65,6 +65,11 @@ describe('the rounds (ft_1_88.AC2)', () => {
     expect(parts[1]).toBeGreaterThan(0);
     expect([parts[2], game.rounds[0]!.rests]).toEqual([0, []]);
     expect([twoHalvesGame(tune, beats).whole, twoHalvesGame(tune, own).whole]).toEqual([true, false]);
+  });
+
+  it('has the character\'s face at the start of the page while they play, over no bar, for in every bar the student plays too', () => {
+    const first = firstHalfGame(tune, beats), none = Array.from({ length: 8 }, () => null);
+    expect([facesOver(first, 0, 0), facesOver(first, 0, 5), facesOver(first, 1, 0)]).toEqual([{ start: 0, bars: none }, { start: 0, bars: none }, { start: null, bars: none }]);
   });
 
   it('a coin is two bars with nothing amiss', () => {

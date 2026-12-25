@@ -104,6 +104,8 @@ export const BOOK_ICONS: Readonly<Record<string, () => SharpIcon>> = {
   // an arrow up to a bar: first in the book
   'tool.pin': () => icon(7, 7, [line([pt(0, 0.6), pt(7, 0.6)], LINE, W, 'butt'), line([pt(3.5, 7), pt(3.5, 4)], LINE, W, 'butt'), polygon([pt(3.5, 1.9), pt(6.4, 4.8), pt(0.6, 4.8)], W)]),
   'tool.order': () => icon(7, 8, order()),
+  // a label with the hole for its string: the piece's style
+  'tool.style': () => icon(10, 8, [{ kind: 'polygon', fill: W, points: [pt(0.4, 4), pt(3.6, 0.6), pt(9.6, 0.6), pt(9.6, 7.4), pt(3.6, 7.4)], holes: [[pt(2.6, 4), pt(3.6, 3), pt(4.6, 4), pt(3.6, 5)]] }]),
   'tool.composer': () => icon(10, 8, quill()),
   'tool.orderBook': () => icon(11, 5, [text('123', 5.5, 0.3, 4.4, W)]),
   'tool.orderAchieved': () => icon(9, 9, [polygon(starPoints(pt(4.5, 4.9), 4), C.gold), loop(starPoints(pt(4.5, 4.9), 4), 0.8, K)]),

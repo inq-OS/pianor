@@ -1,8 +1,11 @@
 {
   "schemaVersion": 1,
   "id": "scholar",
-  "start": "tune-whole",
+  "start": "carry-heard",
   "recalls": {
+    "carried": [
+      "talk.scholar.recall.carried"
+    ],
     "mine": [
       "talk.scholar.recall.mine"
     ],
@@ -16,19 +19,18 @@
       "talk.scholar.recall.healed"
     ],
     "answers": [
-      "talk.scholar.recall.answers"
+      "talk.scholar.recall.answers",
+      "talk.scholar.recall.answers3"
     ],
     "unfinished": [
-      "talk.scholar.recall.unfinished"
-    ],
-    "tugWon": [
-      "talk.scholar.recall.tugWon"
-    ],
-    "tugLost": [
-      "talk.scholar.recall.tugLost"
+      "talk.scholar.recall.unfinished",
+      "talk.scholar.recall.unfinished3"
     ],
     "away": [
       "talk.scholar.recall.away"
+    ],
+    "sent": [
+      "talk.carry.waits"
     ],
     "hummed": [
       "talk.scholar.recall.hummed"
@@ -38,6 +40,9 @@
     ],
     "hummedYours": [
       "talk.scholar.recall.hummedYours"
+    ],
+    "hummedFrom": [
+      "talk.carry.hummed"
     ],
     "again": [
       "talk.scholar.recall.again"
@@ -63,6 +68,37 @@
     ]
   },
   "nodes": {
+    "carry-heard": {
+      "speaker": "character",
+      "line": "talk.scholar.carry.heard",
+      "when": {
+        "carry": "heard"
+      },
+      "effects": [
+        {
+          "leave": true
+        }
+      ],
+      "next": "carry-slips"
+    },
+    "carry-slips": {
+      "speaker": "character",
+      "line": "talk.carry.slips",
+      "when": {
+        "carry": "slips"
+      },
+      "choices": [
+        {
+          "text": "talk.carry.again",
+          "next": "carry-plays"
+        },
+        {
+          "text": "talk.scholar.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "tune-whole"
+    },
     "tune-whole": {
       "speaker": "character",
       "line": "talk.scholar.tuneWhole",
@@ -320,7 +356,69 @@
           "next": "bye"
         }
       ],
+      "next": "carry-asks"
+    },
+    "carry-asks": {
+      "speaker": "character",
+      "line": "talk.scholar.carry.asks",
+      "when": {
+        "carry": "asks"
+      },
+      "choices": [
+        {
+          "text": "talk.carry.take",
+          "next": "carry-takes"
+        },
+        {
+          "text": "talk.scholar.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.scholar.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "carry-arrives"
+    },
+    "carry-takes": {
+      "speaker": "character",
+      "line": "talk.carry.place",
+      "effects": [
+        {
+          "carry": "take"
+        }
+      ]
+    },
+    "carry-arrives": {
+      "speaker": "character",
+      "line": "talk.scholar.carry.arrives",
+      "when": {
+        "carry": "arrives"
+      },
+      "choices": [
+        {
+          "text": "talk.scholar.playTune",
+          "next": "carry-plays"
+        },
+        {
+          "text": "talk.scholar.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.scholar.askLater",
+          "next": "bye"
+        }
+      ],
       "next": "band-sight"
+    },
+    "carry-plays": {
+      "speaker": "character",
+      "line": "talk.scholar.listening",
+      "effects": [
+        {
+          "carry": "play"
+        }
+      ]
     },
     "band-sight": {
       "speaker": "character",
@@ -637,17 +735,10 @@
           "next": "teach"
         },
         {
-          "text": "talk.scholar.askTug",
+          "text": "talk.scholar.askExchange",
           "next": "exchange",
           "when": {
-            "any": [
-              {
-                "taught": "scholar-1"
-              },
-              {
-                "exchange": true
-              }
-            ]
+            "exchange": true
           }
         },
         {
@@ -690,8 +781,11 @@
       },
       "choices": [
         {
-          "text": "talk.scholar.askTug",
-          "next": "exchange"
+          "text": "talk.scholar.askExchange",
+          "next": "exchange",
+          "when": {
+            "exchange": true
+          }
         },
         {
           "text": "talk.scholar.askTrade",
@@ -748,22 +842,9 @@
     "exchange": {
       "speaker": "character",
       "line": "talk.scholar.exchange",
-      "when": {
-        "exchange": true
-      },
-      "next": "tug",
       "effects": [
         {
           "exchange": true
-        }
-      ]
-    },
-    "tug": {
-      "speaker": "character",
-      "line": "talk.scholar.tug",
-      "effects": [
-        {
-          "tug": 1
         }
       ]
     },

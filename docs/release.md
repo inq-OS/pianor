@@ -10,7 +10,7 @@ full screen, with its own browser profile in `%LOCALAPPDATA%\Pianor\browser`, wh
 
 ## Make one
 
-The first release waits until the open work it needs (learning a piece, the tug) is finished. A fresh install has no premade players, and the photo import (Audiveris, installed separately) is not in the zip.
+The first release waits until the open work it needs (learning a piece, the exchange) is finished. A fresh install has no premade players, and the photo import (Audiveris, installed separately) is not in the zip.
 
 1. In a clean clone (no `private/` folder: private pieces and a private portrait are built in where they exist, so the
    script refuses), on the commit to release: `bash tools/release/pack.sh <version>`. It writes

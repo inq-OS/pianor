@@ -264,6 +264,6 @@ export function beginnerArrangement(chart: Chart, options: BeginnerOptions = {})
     phrases: chart.phrases,
     range: { low: Math.min(...midis), high: Math.max(...midis) },
   };
-  for (const key of ['tuplets', 'graces', 'ornaments', 'slurs', 'dynamicsMap'] as const) delete (arranged as Record<string, unknown>)[key];
+  for (const key of ['tuplets', 'graces', 'ornaments', 'slurs', 'directions', 'clefChanges', 'dynamicsMap'] as const) delete (arranged as Record<string, unknown>)[key];
   return { chart: arranged, warnings };
 }

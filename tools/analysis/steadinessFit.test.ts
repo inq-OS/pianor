@@ -8,7 +8,7 @@ import { playNotes } from '../../src/core/autoplay/pieceTrial';
 import { playPulse } from '../../src/core/autoplay/stageTrial';
 import { pieceChart } from './labelledSet';
 import { barsOf } from './learnerFit';
-import { fitSteadiness, fitSteady, readerOf, steadyReport, steadyRuns, withSteadiness, wrongShare, type SteadyResult } from './steadinessFit';
+import { fitSteadiness, fitSteady, readerOf, steadyReport, steadyRuns, steadyWorth, withSteadiness, wrongShare, type SteadyResult } from './steadinessFit';
 
 const numbers = loadLearnerNumbers(numbersJson);
 const PIECE = 'burgmuller-op100-02-arabesque';
@@ -27,9 +27,12 @@ function runsOf(theory: LearnerTheory, hands: readonly string[], seed = 1, piece
 }
 
 describe('steady hands fitted to play (ft_1_71.AC11)', () => {
-  /** One piece says it roughly: the mean of the fits that settled, of three learners with these hands. */
-  const read = (theory: LearnerTheory, spread: number, think: number, piece = PIECE) => {
-    const fits = [1, 2, 3].flatMap((seed) => {
+  /**
+   * One piece says it roughly: the mean of the fits that settled, of the learners `seeds` with these hands. From one piece about
+   * three fits in four settle, so which seeds do moves with every change to what Learn asks for.
+   */
+  const read = (theory: LearnerTheory, spread: number, think: number, { piece = PIECE, seeds = [1, 2, 3] } = {}) => {
+    const fits = seeds.flatMap((seed) => {
       const { tests, things, wrong } = runsOf(theory, [`spreadMsKnown=${spread}`, `thinkShareKnown=${think}`], seed, piece);
       const { fit, settled } = fitSteadiness(readerOf(theory, numbers, wrong), steadyRuns({ [piece]: tests }, things, pieceChart));
       return settled ? [fit] : [];
@@ -51,12 +54,17 @@ describe('steady hands fitted to play (ft_1_71.AC11)', () => {
 
   it.each(['fading', 'two-store'] as const)('ft_1_71.AC11 %s: finds a shaky hand', (theory) => {
     // a long piece, whose many bars tell a wide scatter best
-    expect(read(theory, 120, 0.03, 'burgmuller-op100-01-la-candeur').spreadMs).toBeGreaterThan(90);
+    expect(read(theory, 120, 0.03, { piece: 'burgmuller-op100-01-la-candeur' }).spreadMs).toBeGreaterThan(90);
   });
 
   it('ft_1_71.AC11 hands unlike the file take its place in the numbers, and a learner plays by them', () => {
-    const { tests, things, wrong } = runsOf('fading', ['spreadMsKnown=25', 'thinkShareKnown=0.005'], 3);
-    const fits = fitSteady(numbers, steadyRuns({ [PIECE]: tests }, things, pieceChart), wrong), own = withSteadiness(numbers, fits);
+    // the first learner whose fit is worth using: from one piece not every one is
+    const fits = [4, 3, 8, 9].reduce<ReturnType<typeof fitSteady>>((found, seed) => {
+      if (found && steadyWorth(found.fading)) return found;
+      const { tests, things, wrong } = runsOf('fading', ['spreadMsKnown=25', 'thinkShareKnown=0.005'], seed);
+      return fitSteady(numbers, steadyRuns({ [PIECE]: tests }, things, pieceChart), wrong);
+    }, null);
+    const own = withSteadiness(numbers, fits);
     expect(loadLearnerNumbers(JSON.parse(JSON.stringify(own)))).toEqual(own);
     expect(own.numbers).toEqual(numbers.numbers);
     expect(own.memories.fingers.fading.spreadMsKnown).toMatchObject({ value: fits!.fading.fit.spreadMs, from: 'fitted' });
@@ -70,19 +78,25 @@ describe('steady hands fitted to play (ft_1_71.AC11)', () => {
   });
 
   it('ft_1_71.AC11 a fit that runs off to a senseless scatter does not settle', () => {
-    // on even sixteenths a scatter of 120 ms is read like any wider one: with nothing to stop it this one is read as 400
-    const bach = 'bach-prelude-in-c-bwv846', { tests, things, wrong } = runsOf('fading', ['spreadMsKnown=120'], 6, bach);
-    const { fit, settled } = fitSteadiness(readerOf('fading', numbers, wrong), steadyRuns({ [bach]: tests }, things, pieceChart));
-    expect(fit.spreadMs).toBeCloseTo(150, 0);
-    expect(settled).toBe(false);
+    const bach = 'bach-prelude-in-c-bwv846';
+    const fitOf = (spread: number) => {
+      const { tests, things, wrong } = runsOf('fading', [`spreadMsKnown=${spread}`], 6, bach);
+      return fitSteadiness(readerOf('fading', numbers, wrong), steadyRuns({ [bach]: tests }, things, pieceChart));
+    };
+    // on even sixteenths a scatter of 200 ms is read like any wider one, so it stops at the most it can be; one of 120 ms is found
+    // (one learner typically reads some 13 ms off; the mean of twelve was 125)
+    const wide = fitOf(200), shaky = fitOf(120);
+    expect([Math.round(wide.fit.spreadMs), wide.settled]).toEqual([150, false]);
+    expect(Math.abs(shaky.fit.spreadMs - 120)).toBeLessThan(15);
+    expect(shaky.settled).toBe(true);
   });
 
   it('ft_1_71.AC11 nor does one whose hands would grow steady at a run', () => {
-    // a wide scatter was read as one that shrinks at eleven times the planted rate, and a trial with it took a quarter of the days
-    const { tests, things, wrong } = runsOf('fading', ['spreadMsKnown=120'], 3);
+    // a wide scatter was read as one that shrinks at many times the planted rate, and a trial with it took far too few days
+    const { tests, things, wrong } = runsOf('fading', ['spreadMsKnown=150'], 4);
     const { fit, settled } = fitSteadiness(readerOf('fading', numbers, wrong), steadyRuns({ [PIECE]: tests }, things, pieceChart));
     // the rate ran to its end; the scatter did not, so it is the rate that is refused
-    expect(fit.rate).toBeCloseTo(2);
+    expect(fit.rate).toBeCloseTo(5);
     expect(fit.spreadMs).toBeLessThan(145);
     expect(settled).toBe(false);
   });

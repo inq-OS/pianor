@@ -7,6 +7,7 @@ import { ailmentPictureSchema, type AilmentPicture } from '../ailment/ailment';
 import { BAND_MOMENTS, type BandMoment } from '../band/evening';
 import { ASKINGS, type Asking } from '../band/persuade';
 import { JOBS, type Job } from '../band/tune';
+import { CARRY_MOMENTS, type CarryMoment } from '../island/carriedTunes';
 import { HALF_HELD, type HalfHeld } from '../halves/held';
 import { z } from 'zod';
 import {
@@ -66,6 +67,8 @@ export type Condition =
   | { readonly tuneMissed: boolean }
   /** The student comes back from playing it: every note right the first time, or not. */
   | { readonly tunePlayed: 'whole' | 'slips' }
+  /** A tune sent from one character to another by the student (ft_1_95): this one has one to send, waits for the one on its way, or has just heard it, whole or not. */
+  | { readonly carry: CarryMoment }
   /** Where the student stands with the character as a musician of their band (ft_1_83), see `BandMoment`. */
   | { readonly band: BandMoment }
   | { readonly all: readonly Condition[] } | { readonly any: readonly Condition[] };
@@ -75,8 +78,6 @@ export type Effect =
   | { readonly give: ItemId } | { readonly take: ItemId }
   /** Starts a teaching exchange (A.10). */
   | { readonly teach: PieceId }
-  /** Starts the tug at that level (the show, d135). */
-  | { readonly tug: 1 | 2 | 3 }
   /** Starts the exchange of question and answer (ft_1_21.AC26). */
   | { readonly exchange: true }
   /** Starts the last word, a song sung line by line in turns (ft_1_85); `calls`: it opens on a bird's call. */
@@ -93,7 +94,9 @@ export type Effect =
   | { readonly help: true }
   /** The tune the character taught, played whole from the staff (ft_1_22.AC17). */
   | { readonly playTune: true }
-  /** What wins the character for the student's band (ft_1_83): the rounds of its beat, of the chords under its dance, of new pages read at sight, of calls found by ear, of a second voice against its tune or of that tune played softly, learning its part of a job, going on with the part begun, practising the one learned, playing it to the character; then saying yes to its evening, trying the tune together before it, and the evening itself. */
+  /** The student takes the tune to its friend, or plays it there (ft_1_95). */
+  | { readonly carry: 'take' | 'play' }
+  /** What wins the character for the student's band (ft_1_83): the rounds of its beat, of the chords under its dance, of new pages read at sight, of calls found by ear, of a second voice against its tune, of that tune played softly or from memory, of questions answered or of bars traded, learning its part of a job, going on with the part begun, practising the one learned, playing it to the character; then saying yes to its evening, trying the tune together before it, and the evening itself. */
   | { readonly band: Asking | Job | 'resume' | 'practice' | 'play' | 'agree' | 'rehearse' | 'evening' | 'room' }
   /** The teacher's check-up (ft_1_27). */
   | { readonly checkup: PieceId }
@@ -119,6 +122,7 @@ const conditionSchema: z.ZodType<Condition> = z.lazy(() =>
     z.strictObject({ half: z.enum(HALF_HELD) }),
     z.strictObject({ tuneMissed: z.boolean() }),
     z.strictObject({ tunePlayed: z.enum(['whole', 'slips']) }),
+    z.strictObject({ carry: z.enum(CARRY_MOMENTS) }),
     z.strictObject({ band: z.enum(BAND_MOMENTS) }),
     z.strictObject({ all: z.array(conditionSchema).min(1) }),
     z.strictObject({ any: z.array(conditionSchema).min(1) }),
@@ -131,7 +135,6 @@ const effectSchema = z.union([
   z.strictObject({ give: idSchema }),
   z.strictObject({ take: idSchema }),
   z.strictObject({ teach: pieceIdSchema }),
-  z.strictObject({ tug: z.union([z.literal(1), z.literal(2), z.literal(3)]) }),
   z.strictObject({ exchange: z.literal(true) }),
   z.strictObject({ lastWord: z.union([z.literal(true), z.literal('calls')]) }),
   z.strictObject({ boatRound: z.union([z.literal(true), z.literal('sung'), z.literal('made')]) }),
@@ -140,6 +143,7 @@ const effectSchema = z.union([
   z.strictObject({ trade: z.literal(true) }),
   z.strictObject({ help: z.literal(true) }),
   z.strictObject({ playTune: z.literal(true) }),
+  z.strictObject({ carry: z.enum(['take', 'play']) }),
   z.strictObject({ band: z.enum([...ASKINGS, ...JOBS, 'resume', 'practice', 'play', 'agree', 'rehearse', 'evening', 'room']) }),
   z.strictObject({ checkup: pieceIdSchema }),
   z.strictObject({ topic: z.string().min(1) }),

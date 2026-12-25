@@ -11,16 +11,20 @@ export interface BandReturn {
   readonly seats: Seats;
   /** The rounds in which a job rests; none left out. */
   readonly rests?: Rests;
-  /** The student sent the musicians out on the practice screen; kept with the way back, so it holds through its details and results. */
-  readonly out?: boolean;
+  /** The student gives the beat, and the band follows (ft_1_83 rule 7, step 3). */
+  readonly leads?: true;
+  /** The chords the student gave the tune, the keys at each place of one, where the band goes by them (step 4). */
+  readonly chords?: readonly (readonly number[])[];
+  /** The student sent the musicians out on the practice screen, or they wait outside while its Wait mode is on; kept with the way back, so it holds through its details and results. */
+  readonly out?: 'sent' | 'waits';
   /** Whose evening the band's page was open for (`BandData.host`). */
   readonly host?: string;
 }
 
-/** A tune opened from the phrase book in a place on Keri (ft_1_22.AC18): the place, and the book's pages it lay open at. */
+/** A piece opened in a place on Keri or in the room (ft_1_22.AC20): the place, and the phrase book's pages it lay open at when it came from there (ft_1_22.AC18). */
 export interface PlaceReturn {
-  readonly place: KeriScreen;
-  readonly book: number;
+  readonly place: KeriScreen | 'profile';
+  readonly book?: number;
 }
 
 /**
@@ -32,13 +36,29 @@ export type SongReturn = SongData | 'songs' | BandReturn | PlaceReturn;
 /** The band a play belongs to; null for any other play. */
 export const bandOf = (from: SongReturn | undefined): BandReturn | null => (typeof from === 'object' && 'bandTune' in from ? from : null);
 
-/** The place on Keri whose phrase book a play was opened from; null for any other play. */
+/** The place on Keri a play was opened from; null for any other play. */
 export const placeOf = (from: SongReturn | undefined): PlaceReturn | null => (typeof from === 'object' && 'place' in from ? from : null);
+
+type Loose = { -readonly [K in keyof BandReturn]: BandReturn[K] };
+
+/** The same, the band keeping the beat itself. */
+export function withoutLead(band: BandReturn): BandReturn {
+  const rest: Loose = { ...band };
+  delete rest.leads;
+  return rest;
+}
+
+/** The same, the musicians there. */
+export function withoutOut(band: BandReturn): BandReturn {
+  const rest: Loose = { ...band };
+  delete rest.out;
+  return rest;
+}
 
 export function goBackFrom(scene: Phaser.Scene, to: SongReturn | undefined): void {
   if (to === undefined) startScene(scene, 'menu');
   else if (to === 'songs') startScene(scene, 'songs');
   else if ('bandTune' in to) startScene(scene, 'band', { tune: to.bandTune, ...(to.host === undefined ? {} : { host: to.host }) });
-  else if ('place' in to) startScene(scene, to.place, { book: to.book });
+  else if ('place' in to) startScene(scene, to.place, to.book === undefined ? {} : { book: to.book });
   else startScene(scene, 'song', to);
 }

@@ -1,8 +1,11 @@
 {
   "schemaVersion": 1,
   "id": "fiddler",
-  "start": "tune-whole",
+  "start": "carry-heard",
   "recalls": {
+    "carried": [
+      "talk.fiddler.recall.carried"
+    ],
     "mine": [
       "talk.fiddler.recall.mine"
     ],
@@ -16,19 +19,18 @@
       "talk.fiddler.recall.healed"
     ],
     "answers": [
-      "talk.fiddler.recall.answers"
+      "talk.fiddler.recall.answers",
+      "talk.fiddler.recall.answers3"
     ],
     "unfinished": [
-      "talk.fiddler.recall.unfinished"
-    ],
-    "tugWon": [
-      "talk.fiddler.recall.tugWon"
-    ],
-    "tugLost": [
-      "talk.fiddler.recall.tugLost"
+      "talk.fiddler.recall.unfinished",
+      "talk.fiddler.recall.unfinished3"
     ],
     "away": [
       "talk.fiddler.recall.away"
+    ],
+    "sent": [
+      "talk.carry.waits"
     ],
     "hummed": [
       "talk.fiddler.recall.hummed"
@@ -38,6 +40,9 @@
     ],
     "hummedYours": [
       "talk.fiddler.recall.hummedYours"
+    ],
+    "hummedFrom": [
+      "talk.carry.hummed"
     ],
     "again": [
       "talk.fiddler.recall.again"
@@ -63,6 +68,37 @@
     ]
   },
   "nodes": {
+    "carry-heard": {
+      "speaker": "character",
+      "line": "talk.fiddler.carry.heard",
+      "when": {
+        "carry": "heard"
+      },
+      "effects": [
+        {
+          "leave": true
+        }
+      ],
+      "next": "carry-slips"
+    },
+    "carry-slips": {
+      "speaker": "character",
+      "line": "talk.carry.slips",
+      "when": {
+        "carry": "slips"
+      },
+      "choices": [
+        {
+          "text": "talk.carry.again",
+          "next": "carry-plays"
+        },
+        {
+          "text": "talk.fiddler.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "tune-whole"
+    },
     "tune-whole": {
       "speaker": "character",
       "line": "talk.fiddler.tuneWhole",
@@ -356,7 +392,69 @@
           "next": "bye"
         }
       ],
+      "next": "carry-asks"
+    },
+    "carry-asks": {
+      "speaker": "character",
+      "line": "talk.fiddler.carry.asks",
+      "when": {
+        "carry": "asks"
+      },
+      "choices": [
+        {
+          "text": "talk.carry.take",
+          "next": "carry-takes"
+        },
+        {
+          "text": "talk.fiddler.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.fiddler.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "carry-arrives"
+    },
+    "carry-takes": {
+      "speaker": "character",
+      "line": "talk.carry.place",
+      "effects": [
+        {
+          "carry": "take"
+        }
+      ]
+    },
+    "carry-arrives": {
+      "speaker": "character",
+      "line": "talk.fiddler.carry.arrives",
+      "when": {
+        "carry": "arrives"
+      },
+      "choices": [
+        {
+          "text": "talk.fiddler.playTune",
+          "next": "carry-plays"
+        },
+        {
+          "text": "talk.fiddler.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.fiddler.askLater",
+          "next": "bye"
+        }
+      ],
       "next": "band-duet"
+    },
+    "carry-plays": {
+      "speaker": "character",
+      "line": "talk.fiddler.listening",
+      "effects": [
+        {
+          "carry": "play"
+        }
+      ]
     },
     "band-duet": {
       "speaker": "character",
@@ -673,17 +771,10 @@
           "next": "teach"
         },
         {
-          "text": "talk.fiddler.askTug",
+          "text": "talk.fiddler.askExchange",
           "next": "exchange",
           "when": {
-            "any": [
-              {
-                "taught": "fiddler-1"
-              },
-              {
-                "exchange": true
-              }
-            ]
+            "exchange": true
           }
         },
         {
@@ -716,17 +807,10 @@
       "line": "talk.fiddler.games",
       "choices": [
         {
-          "text": "talk.fiddler.askTug",
+          "text": "talk.fiddler.askExchange",
           "next": "exchange",
           "when": {
-            "any": [
-              {
-                "taught": "fiddler-1"
-              },
-              {
-                "exchange": true
-              }
-            ]
+            "exchange": true
           }
         },
         {
@@ -786,22 +870,9 @@
     "exchange": {
       "speaker": "character",
       "line": "talk.fiddler.exchange",
-      "when": {
-        "exchange": true
-      },
-      "next": "tug",
       "effects": [
         {
           "exchange": true
-        }
-      ]
-    },
-    "tug": {
-      "speaker": "character",
-      "line": "talk.fiddler.tug",
-      "effects": [
-        {
-          "tug": 1
         }
       ]
     },

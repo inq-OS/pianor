@@ -5,7 +5,7 @@ import { DEFAULT_PRESENCE_RULES } from '../core/island/presenceRules';
 import type { CastHolder, CastSetting } from '../core/island/cast';
 import { t, type StringKey } from '../core/text/strings';
 import { dayString } from '../io/teacher/teacherDesk';
-import { CHARACTERS, TUG_RULES, WANDERER_RULES } from './adventure/scenesData';
+import { CHARACTERS, EXCHANGE_RULES, WANDERER_RULES } from './adventure/scenesData';
 import { lineText } from './adventure/sceneScript';
 import { contextOf } from './context';
 import { pieceTitle } from '../core/text/pieceTitle';
@@ -16,6 +16,10 @@ import { WEEK_ORDER } from './teacher/testsForm';
 import { C, PALETTE } from './ui/pixel/palette';
 import { inkDot } from './ui/pixel/paint/register';
 import { type ToolbarItem } from './ui/pixel/PixelScene';
+import type { PianoTarget } from './ui/piano/PianoNavigator';
+import { NAV_TAG_SMALL } from './ui/sharp/pianoNavShapes';
+import { spreadRow } from '../core/navigation/pianoNavigation';
+import type { Rect } from '../core/layout/rect';
 import { TeacherPage } from './TeacherPage';
 
 /** One of the cast as the page lists it: a character of Keri or a wanderer the teacher can send. */
@@ -34,8 +38,10 @@ export const STEP = { w: 26, gap: 3 } as const;
 const DAY = { w: 16, gap: 2 } as const;
 /** The week's grid: a weekday a row this high, its hours in 24 cells across both pages after the weekday's button. */
 const GRID = { row: 12, head: 7, after: 4, every: 3 } as const;
+/** A day's hours on the piano's notes: eight a page, the page that is set most first. */
+const PIANO_HOURS = 8, HOURS_BY_PIANO = [8, 16, 0] as const;
 
-export const FORM_RULES: CastFormRules = { presence: DEFAULT_PRESENCE_RULES, wanderers: WANDERER_RULES, tugShares: TUG_RULES.levels.map((l) => l.share) };
+export const FORM_RULES: CastFormRules = { presence: DEFAULT_PRESENCE_RULES, wanderers: WANDERER_RULES, get wrongToLose() { return EXCHANGE_RULES.wrongToLose; } };
 
 /** Every character the cast holds (never the teacher herself), then the wanderers. */
 export function castMembers(): CastMember[] {
@@ -142,7 +148,7 @@ export abstract class CastPage<T extends CastHolder> extends TeacherPage {
 
   protected override back(): void {
     if (this.picking !== null) { this.picking = null; this.redraw(); return; }
-    if (this.timing) { this.timing = false; this.redraw(); return; }
+    if (this.timing) { this.timing = false; this.pianoDay = null; this.redraw(); return; }
     if (this.unsaved() && !this.leaving) { this.leaving = true; this.redraw(); return; }
     this.leavePage();
   }
@@ -246,7 +252,7 @@ export abstract class CastPage<T extends CastHolder> extends TeacherPage {
       piece: values.piece !== undefined ? pieceNames(contextOf(this).pieces).fit(values.piece, this.valueRoom(left, t('teacher.cast.line.piece')), (v) => this.textWidth(v)) : t(member.kind === 'character' ? 'teacher.cast.own' : 'teacher.cast.learned'),
       hard: this.hardness(draft, member),
       nature: this.natureWord(draft, member),
-      needy: t('teacher.cast.needs', { n: values.needy, shares: values.shares.join(' ') }),
+      needy: t('teacher.cast.needs', { n: values.needy, needs: values.needs }),
       send: t(values.sent ? 'teacher.cast.sent' : 'teacher.cast.notSent'),
     };
     this.linesOf(member.kind).forEach((line, row) => {
@@ -255,7 +261,7 @@ export abstract class CastPage<T extends CastHolder> extends TeacherPage {
       const box = (i: number, label: string, onClick: () => void, w: number = STEP.w, disabled = false) => this.button({
         x: right.x + i * (w + STEP.gap) + w / 2, y: y + 3, width: w, height: REGISTER.row, look: 'ink', inkBox: true, label, onClick, disabled,
       });
-      if (line === 'on') box(0, t(values.on ? 'teacher.cast.off' : 'teacher.cast.on'), () => change(toggleOn(draft, id, base)), 40);
+      if (line === 'on') box(0, t(values.on ? 'teacher.cast.off' : 'teacher.cast.on'), () => change(toggleOn(draft, id, FORM_RULES, base)), 40);
       if (line === 'when') box(0, t('teacher.cast.hours'), () => { this.timing = true; this.redraw(); }, 40);
       if (line === 'nature') box(0, t('admin.cast.dials'), () => this.openNature(), 40);
       if (line === 'needy') [-1, 1].forEach((by, i) => box(i, by > 0 ? '+1' : '-1', () => change(stepNeediness(draft, id, by, base))));
@@ -270,6 +276,44 @@ export abstract class CastPage<T extends CastHolder> extends TeacherPage {
       if (line === 'send') box(0, t(values.sent ? 'teacher.cast.recall' : 'teacher.cast.send'), () => change(toggleSend(draft as never, id, today) as unknown as T), 40, !values.on && !values.sent);
     });
     this.foot(book, first);
+  }
+
+  /** The day of the week's grid chosen by its note, whose hours have the notes now (ft_1_90 rule 17), and the grid as drawn. */
+  private pianoDay: number | null = null;
+  private pianoGrid: { readonly x: number; readonly top: number; readonly cell: number; readonly toggle: (weekday: number, hour: number) => void } | null = null;
+
+  /** In the week's grid a day's note opens its hours: the day first, then the evening, the night and the whole day. */
+  protected override pianoTargets(): PianoTarget[] {
+    const all = super.pianoTargets(), grid = this.pianoGrid;
+    if (!grid || !this.timing || this.menuOpen) return all;
+    const days = WEEK_ORDER.map((weekday) => t(`weekday.${weekday}` as StringKey));
+    if (this.pianoDay === null) return all.map((target) => (days.includes(target.name) ? { ...target, press: () => { this.pianoDay = days.indexOf(target.name); } } : target));
+    const row = this.pianoDay, weekday = WEEK_ORDER[row]!, y = grid.top + row * GRID.row, day = all.find(({ name }) => name === days[row]);
+    const hours = HOURS_BY_PIANO.flatMap((from) => {
+      const cells = Array.from({ length: PIANO_HOURS }, (_, i): Rect => ({ x: grid.x + (from + i) * grid.cell, y, w: grid.cell, h: GRID.row - 1 }));
+      // under the day, so the hours' numbers over the grid stay in sight
+      const tags = spreadRow(cells.map((r) => r.x + r.w / 2), NAV_TAG_SMALL.w + 1, NAV_TAG_SMALL.w / 2 + 1, this.px.width - NAV_TAG_SMALL.w / 2 - 1);
+      return cells.map((r, i): PianoTarget => ({
+        name: `${days[row]} ${from + i}`, order: from + i, rect: { x: r.x, y: r.y, width: r.w, height: r.h }, smallTagAt: { x: tags[i]!, y: y + GRID.row + 3 + NAV_TAG_SMALL.h / 2, tail: true },
+        press: () => grid.toggle(weekday, from + i), point: (on) => this.markPianoLine(on ? r : null),
+      }));
+    });
+    return [...hours, ...(day ? [day] : [])];
+  }
+
+  protected override pianoRow(): Rect | null {
+    const grid = this.pianoGrid;
+    return this.timing && this.pianoDay !== null && grid ? { x: 0, y: grid.top + this.pianoDay * GRID.row, w: this.px.width, h: GRID.row } : super.pianoRow();
+  }
+
+  protected override pianoClosed(): void {
+    this.pianoDay = null;
+    super.pianoClosed();
+  }
+
+  protected override pianoBack(): void {
+    if (this.pianoDay === null || this.menuOpen) super.pianoBack();
+    else this.pianoDay = null;
   }
 
   /**
@@ -307,6 +351,7 @@ export abstract class CastPage<T extends CastHolder> extends TeacherPage {
       }
     });
     // the grid's presses: one catcher over every cell, so a drag goes on from cell to cell
+    this.pianoGrid = { x: x0, top, cell, toggle: (weekday, hour) => change(paintCastHour(draft, id, weekday, hour, !on(weekday, hour), base)) };
     const catcher = this.add.rectangle(x0, top, cell * DAY_HOURS, GRID.row * WEEK_ORDER.length, 0x000000, 0).setOrigin(0, 0).setInteractive({ useHandCursor: true }).setName('castHours');
     this.root.add(catcher);
     const at = (x: number, y: number) => ({ weekday: WEEK_ORDER[Math.floor(y / GRID.row)], hour: Math.floor(x / cell) });

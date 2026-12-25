@@ -35,9 +35,11 @@ export interface Picture {
 /** How the game plays a marked note: its normal velocity, a staccato's share of the written length, an accent's extra velocity. */
 export interface PlaybackMarks {
   velocity: number;
+  staccatissimoShare: number;
   staccatoShare: number;
   portatoShare: number;
   accentVelocity: number;
+  marcatoVelocity: number;
 }
 
 const W = 900;
@@ -88,7 +90,7 @@ export function touchPicture(rules: TouchRules, playback: PlaybackMarks): Pictur
       const start = n / 3;
       rects.push({ x: x(start), y, w: (held * SCALE) / 3, h: 14, fill: touch });
     }
-    const gapNote = touch === 'portato' ? `gap ≥ ${rules.portatoGapMs} ms` : touch === 'legato' ? `or gap < ${rules.legatoGapMs} ms` : touch === 'tenuto' ? `or portato with gap < ${rules.portatoGapMs} ms` : '';
+    const gapNote = touch === 'portato' ? `gap ≥ ${rules.portatoGapMs} ms` : touch === 'legato' ? `or gap < ${rules.legatoGapMs} ms` : touch === 'tenuto' ? `or portato with gap < ${rules.portatoGapMs} ms` : touch === 'staccato' ? `or held ≥ ${rules.staccatoMs} ms` : '';
     texts.push({ x: NOTES_X, y: y + 11, text: `${pct(from)}–${pct(to)}${gapNote ? `, ${gapNote}` : ''}` });
     y += ROW - 4;
   }
@@ -100,9 +102,11 @@ export function touchPicture(rules: TouchRules, playback: PlaybackMarks): Pictur
   const tall = 40;
   const notes: { label: string; length: number; velocity: number; fill: PictureRect['fill'] }[] = [
     { label: 'plain', length: 1, velocity: playback.velocity, fill: 'note' },
+    { label: 'staccatissimo', length: playback.staccatissimoShare, velocity: playback.velocity, fill: 'staccatissimo' },
     { label: 'staccato', length: playback.staccatoShare, velocity: playback.velocity, fill: 'staccato' },
     { label: 'portato', length: playback.portatoShare, velocity: playback.velocity, fill: 'portato' },
     { label: 'accent', length: 1, velocity: Math.min(127, playback.velocity + playback.accentVelocity), fill: 'accent' },
+    { label: 'marcato', length: 1, velocity: Math.min(127, playback.velocity + playback.marcatoVelocity), fill: 'accent' },
   ];
   const slot = SCALE / notes.length;
   notes.forEach((note, i) => {

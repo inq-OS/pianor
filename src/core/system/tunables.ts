@@ -5,11 +5,13 @@
  *
  * Like a calibration table in flash: the defaults are the code's, a changed value is kept per computer (`systemConfig.ts`)
  * and written into the rules object once when a page starts (`applyTunables`). A tunable's field must never be copied into
- * another constant at load (`tunables.test.ts` checks the ones it can).
+ * another constant at load (`copies.test.ts` checks it).
  */
 import { AILMENT_RULES } from '../ailment/ailment';
 import { AUTOTRAIN_BOUNDS, AUTOTRAIN_RULES, type AutotrainNumber } from '../autotrain/rules';
 import { ARTICULATION_PLAYBACK } from '../chart/articulations';
+import { DYNAMICS, DYNAMIC_LOUDNESS, type Dynamic } from '../chart/dynamics';
+import { LOUDNESS_RULES } from '../chart/loudness';
 import { DEFAULT_FOLLOW_RULES, DEFAULT_HOLD_RULES, DEFAULT_TEMPO_WINDOWS } from '../judge/timing';
 import { FOCUS_RULES } from '../learn/stats';
 import { PIANO_NAV_RULES } from '../navigation/pianoNavigation';
@@ -18,12 +20,14 @@ import { PERFORMANCE_RULES } from '../learn/performance';
 import { ACCURACY_RULES } from '../learn/accuracy';
 import { SIDE_QUEST_RULES } from '../learn/sideQuests';
 import { NOTE_LOOP_RULES } from '../learn/noteLoop';
+import { PULSE_LOOP_RULES } from '../learn/pulseLoop';
 import { MEDAL_RULES } from '../learn/progress';
 import { PULSE_FOLLOW, PULSE_RULES } from '../learn/pulse';
 import { RUSH_RULES, TEMPO_RULES } from '../learn/tempo';
 import { EXCHANGE_RULES } from '../exchange/answer';
 import { CONCEPT_RULES } from '../exchange/concept';
 import { TUNE_ASK_RULES } from '../exchange/tuneMissed';
+import { CARRY_RULES } from '../island/carriedTunes';
 import { VOICE_RULES } from '../voices/rules';
 import { ENDING_RULES } from '../ending/progress';
 import { RHYTHM_TRAINER } from '../rhythm/progress';
@@ -35,6 +39,7 @@ import { STUCK_RULES } from '../learn/stepRows';
 import { MODE_RULES } from '../mode/progress';
 import { TRANSPOSE_RULES } from '../transpose/judge';
 import { TOUCH_RULES } from '../trainer/touch';
+import { LESSON_TOUCH } from '../lessons/touch';
 import { LAP_BOUNDS, LAP_RULES } from '../transport/lapStreak';
 import { MIDI_LATENCY } from '../transport/latency';
 import { KEYBOARD_CLICK } from '../sound/keyboardClick';
@@ -48,71 +53,24 @@ import { SONG_TIME_RULES } from '../young/steady';
 import { SONG_RULES } from '../young/songRun';
 import { TIDY_RULES, WORKSET_RULES } from '../progression/worksets';
 import { KEYBOARD_MODELS, KEYBOARD_VELOCITY, TOUCH_MEASURE_RULES } from '../velocity/velocity';
+import { PRESS_ORDERS, PRESS_TUNABLES } from './pressTunables';
+import { PLAY_ORDERS, PLAY_TUNABLES } from './playTunables';
+import { fieldsOf, type Spec, type Tunable } from './tunable';
 
-export type TunableUnit = 'ms' | 'note' | 'velocity' | 'share' | 'factor' | 'count' | 'percent' | 'points' | 'bars' | 'beats' | 's' | 'days';
-
-export interface Tunable {
-  /** Stable id, kept in the saved record: `<group>.<object>.<field>`. Never renamed without a migration. */
-  readonly id: string;
-  /** The page's section. */
-  readonly group: TunableGroup;
-  /** The feature (or core id) whose rule it is. */
-  readonly feature: string;
-  /** What it does, one line (the page is English only, like the timing lab). */
-  readonly note: string;
-  readonly unit: TunableUnit;
-  readonly min: number;
-  readonly max: number;
-  readonly step: number;
-  /** Where the value lives: the rules object and its field. */
-  readonly holder: object;
-  readonly key: string;
-  /** The code's name of the holder, shown beside the value. */
-  readonly source: string;
-  /**
-   * Read-only parameters shown beside it for context (names of constants the sweep finds, `parameters.ts`): what the value
-   * works together with, so a change is made knowing them.
-   */
-  readonly context: readonly string[];
-  /** A measurement the page shows beside it: the timing lab's proposed delay, or the velocities seen on the keyboard. */
-  readonly measured?: TunableMeasure;
-}
-
-/**
- * What a page can measure for a tunable: the timing lab's delay results (against the speakers' click, or the keyboard's own), the velocities the attached keyboard sent, or the
- * spread of each player's own Notes runs (the Pulse bands are set against it, ft_1_64).
- */
-export type TunableMeasure = 'delay' | 'keyboardDelay' | 'velocity' | 'notesSpread';
-
-export const TUNABLE_GROUPS = ['input', 'tempo', 'touch', 'playback', 'learn', 'young', 'book', 'exchange'] as const;
-export type TunableGroup = (typeof TUNABLE_GROUPS)[number];
-
-type Spec = Omit<Tunable, 'id' | 'holder' | 'key' | 'source' | 'group' | 'context' | 'measured'>;
-
-/** What a rules object's fields are shown with: related read-only constants, and a measurement. */
-interface Aux {
-  context?: readonly string[];
-  measured?: TunableMeasure;
-}
-
-function fieldsOf<T extends object>(group: TunableGroup, source: string, prefix: string, holder: T, specs: { [K in keyof T]?: Spec }, aux: Aux = {}): Tunable[] {
-  return (Object.keys(specs) as (keyof T & string)[]).map((key) => ({
-    ...specs[key]!, id: `${group}.${prefix}.${key}`, group, holder, key, source: `${source}.${key}`, context: aux.context ?? [], ...(aux.measured ? { measured: aux.measured } : {}),
-  }));
-}
+export { TUNABLE_GROUPS, type Tunable } from './tunable';
 
 const velocityRange = (model: string): { soft: Spec; loud: Spec } => ({
   soft: { feature: 'core_23', note: `Softest press a ${model} keyboard sends (raw MIDI velocity): loudness 0`, unit: 'velocity', min: 1, max: 126, step: 1 },
   loud: { feature: 'core_23', note: `Hardest press a ${model} keyboard sends (raw MIDI velocity): loudness 1`, unit: 'velocity', min: 2, max: 127, step: 1 },
 });
 
-/** Every tunable, in page order. */
+/** Every tunable, in the page's order within its group; the groups' own order is `TUNABLE_GROUPS`. */
 export const TUNABLES: readonly Tunable[] = [
   ...fieldsOf('input', 'MIDI_LATENCY', 'midi', MIDI_LATENCY, {
-    lateMs: { feature: 'core_01', note: 'Taken off every MIDI key\'s time while the click comes from the computer: how late the keyboard is against what is heard (timing lab proposes it); a piano with its own tap test (ft_1_89) uses that instead', unit: 'ms', min: -200, max: 400, step: 1 },
+    lateMs: { feature: 'core_01', note: 'The keyboard\'s delay, taken off every MIDI key\'s time while the click comes from the computer: how late the keyboard is against what is heard (timing lab proposes it); a piano with its own tap test (ft_1_89) uses that instead', unit: 'ms', min: -200, max: 400, step: 1 },
   }, { context: ['DEFAULT_TEMPO_WINDOWS', 'OUTLIER_MS', 'MATCH_AGREE_MS'], measured: 'delay' }),
   ...fieldsOf('input', 'MIDI_LATENCY', 'midi', MIDI_LATENCY, {
-    keyboardClickLateMs: { feature: 'ft_0_07', note: 'Taken off every MIDI key\'s time while the click comes from the keyboard itself: MIDI there and back; a piano with its own tap test (ft_1_89) uses that instead', unit: 'ms', min: -200, max: 400, step: 1 },
+    keyboardClickLateMs: { feature: 'ft_0_07', note: 'The keyboard\'s delay while the click comes from the keyboard itself: MIDI there and back; a piano with its own tap test (ft_1_89) uses that instead', unit: 'ms', min: -200, max: 400, step: 1 },
   }, { context: ['DEFAULT_TEMPO_WINDOWS'], measured: 'keyboardDelay' }),
   ...fieldsOf('input', 'KEYBOARD_CLICK', 'keyboardClick', KEYBOARD_CLICK, {
     accentNote: { feature: 'ft_0_07', note: 'Drum note of the click on the bar\'s first beat, when the keyboard plays it (36 bass drum; per the manual 22 metronome bell)', unit: 'note', min: 13, max: 84, step: 1 },
@@ -148,8 +106,9 @@ export const TUNABLES: readonly Tunable[] = [
   ...fieldsOf('tempo', 'DEFAULT_TEMPO_WINDOWS', 'windows', DEFAULT_TEMPO_WINDOWS, {
     perfectMs: { feature: 'core_01', note: 'A press this close to its time scores 100', unit: 'ms', min: 10, max: 300, step: 5 },
     goodMs: { feature: 'core_01', note: 'A press this close counts as on time; beyond, early or late', unit: 'ms', min: 20, max: 400, step: 5 },
+    goodBeats: { feature: 'core_01', note: 'At a slow tempo a press this share of a beat off is on time too, where that is longer', unit: 'beats', min: 0, max: 0.4, step: 0.01 },
     windowMs: { feature: 'core_01', note: 'Beyond this the note is missed (also cut to half the gap to its neighbours)', unit: 'ms', min: 100, max: 1000, step: 10 },
-  }, { context: ['MIDI_LATENCY', 'GRACE_EARLY_MS', 'DEFAULT_TOGETHER_WINDOW_MS', 'DOUBLE_PRESS_MS', 'BOUNCE_MS'], measured: 'delay' }),
+  }, { context: ['MIDI_LATENCY', 'PRESS_RULES'], measured: 'delay' }),
   ...fieldsOf('tempo', 'DEFAULT_HOLD_RULES', 'hold', DEFAULT_HOLD_RULES, {
     fullFraction: { feature: 'core_01', note: 'A hold of this share of the note\'s value counts as full...', unit: 'share', min: 0.5, max: 1, step: 0.01 },
     slackMs: { feature: 'core_01', note: '...or of the value less this, whichever is longer', unit: 'ms', min: 0, max: 300, step: 5 },
@@ -157,10 +116,11 @@ export const TUNABLES: readonly Tunable[] = [
   }, { context: ['DEFAULT_TEMPO_WINDOWS', 'MIDI_LATENCY'] }),
   ...fieldsOf('tempo', 'DEFAULT_FOLLOW_RULES', 'follow', DEFAULT_FOLLOW_RULES, {
     band: { feature: 'core_01', note: 'The following clock may leave the set tempo by this share either way', unit: 'share', min: 0, max: 0.5, step: 0.01 },
-    gain: { feature: 'core_01', note: 'Share of the difference to the pace just played the clock takes at each note', unit: 'share', min: 0, max: 1, step: 0.05 },
+    gain: { feature: 'core_01', note: 'Share of the difference to the pace just played the clock takes at a gap of a beat or longer (a shorter gap its share of it)', unit: 'share', min: 0, max: 1, step: 0.05 },
   }, { context: ['DEFAULT_TEMPO_WINDOWS'] }),
   ...fieldsOf('touch', 'TOUCH_RULES', 'bands', TOUCH_RULES, {
     staccatoFrom: { feature: 'ft_1_60', note: 'Held share of the time to the next press under which a note is staccatissimo', unit: 'share', min: 0, max: 1, step: 0.01 },
+    staccatoMs: { feature: 'ft_1_60', note: 'Where a staccato is asked, a key down this long is long enough for it at any pace', unit: 'ms', min: 0, max: 300, step: 5 },
     portatoFrom: { feature: 'ft_1_60', note: 'Under this (from staccatoFrom) a staccato', unit: 'share', min: 0, max: 1, step: 0.01 },
     tenutoFrom: { feature: 'ft_1_60', note: 'Under this (from portatoFrom) a portato, unless its gap is under portatoGapMs', unit: 'share', min: 0, max: 1, step: 0.01 },
     legatoFrom: { feature: 'ft_1_60', note: 'From this on (or a gap under legatoGapMs) a legato', unit: 'share', min: 0, max: 1, step: 0.01 },
@@ -168,12 +128,26 @@ export const TUNABLES: readonly Tunable[] = [
     legatoGapMs: { feature: 'ft_1_60', note: 'A gap under this is no gap', unit: 'ms', min: 0, max: 300, step: 5 },
     pauseFactor: { feature: 'ft_1_60', note: 'A slot this many times the usual time per beat is a pause to read: not judged', unit: 'factor', min: 1.5, max: 5, step: 0.1 },
     slipMs: { feature: 'ft_1_60', note: 'A slot this short or shorter is a slip: not judged', unit: 'ms', min: 0, max: 400, step: 10 },
-  }, { context: ['MIDI_LATENCY', 'DOUBLE_PRESS_MS', 'BOUNCE_MS'] }),
+  }, { context: ['MIDI_LATENCY', 'PRESS_RULES'] }),
+  ...fieldsOf('touch', 'LESSON_TOUCH', 'lesson', LESSON_TOUCH, {
+    fermata: { feature: 'ft_1_39', note: 'Theory lessons: a note under a fermata is held at least this many times its written length, by the pace of the other notes', unit: 'factor', min: 1, max: 2, step: 0.05 },
+    louder: { feature: 'ft_1_39', note: 'Theory lessons: an accented note is at least this much louder than the plain notes\' middle (of the loudness from 0 to 1)', unit: 'share', min: 0.01, max: 0.5, step: 0.01 },
+    joinedGapMs: { feature: 'ft_1_39', note: 'Theory lessons: notes under a slur count as joined over a gap up to this', unit: 'ms', min: 0, max: 300, step: 5 },
+  }, { context: ['TOUCH_RULES', 'KEYBOARD_VELOCITY'], measured: 'velocity' }),
   ...fieldsOf('playback', 'ARTICULATION_PLAYBACK', 'marks', ARTICULATION_PLAYBACK, {
     staccatoShare: { feature: 'core_09', note: 'Share of its written length a staccato note sounds, and its full hold in Tempo mode', unit: 'share', min: 0.2, max: 0.9, step: 0.05 },
-    portatoShare: { feature: 'ft_1_60', note: 'Share a portato note (dot under a slur) sounds, and its full hold in Tempo mode', unit: 'share', min: 0.5, max: 0.95, step: 0.05 },
+    staccatissimoShare: { feature: 'core_09', note: 'The same for a staccatissimo (a wedge)', unit: 'share', min: 0.1, max: 0.6, step: 0.05 },
+    portatoShare: { feature: 'ft_1_60', note: 'Share a portato note (dot under a slur or with a line) sounds, and its full hold in Tempo mode', unit: 'share', min: 0.5, max: 0.95, step: 0.05 },
     accentVelocity: { feature: 'core_09', note: 'Added to the velocity of an accented note', unit: 'velocity', min: 0, max: 60, step: 1 },
+    marcatoVelocity: { feature: 'core_09', note: 'Added to the velocity of a marcato note', unit: 'velocity', min: 0, max: 60, step: 1 },
   }, { context: ['PLAYBACK_VELOCITY'] }),
+  ...fieldsOf('playback', 'DYNAMIC_LOUDNESS', 'dynamicLoudness', DYNAMIC_LOUDNESS, Object.fromEntries(DYNAMICS.map((mark): [Dynamic, Spec] => [
+    mark, { feature: 'core_09', note: `How loud a note under ${mark} sounds when the game plays, as a share of a piece with no mark`, unit: 'share', min: 0.1, max: 1.6, step: 0.05 },
+  ])) as Record<Dynamic, Spec>, { context: ['LOUDNESS_RULES', 'PLAYBACK_VELOCITY'] }),
+  ...fieldsOf('playback', 'LOUDNESS_RULES', 'loudness', LOUDNESS_RULES, {
+    step: { feature: 'core_09', note: 'How far a hairpin goes when no mark says where it ends', unit: 'share', min: 0, max: 0.6, step: 0.05 },
+    sudden: { feature: 'core_09', note: 'Added to a note under sf or sfz', unit: 'share', min: 0, max: 0.6, step: 0.05 },
+  }, { context: ['DYNAMIC_LOUDNESS', 'PLAYBACK_VELOCITY'] }),
   ...fieldsOf('learn', 'LEARN_RULES', 'plan', LEARN_RULES, {
     chunkUnits: { feature: 'ft_1_32', note: 'Bars in a chunk learned before the next', unit: 'bars', min: 1, max: 16, step: 1 },
     wholeRuns: { feature: 'ft_1_32', note: 'Perfect whole runs in a row that finish the learning', unit: 'count', min: 1, max: 10, step: 1 },
@@ -182,6 +156,8 @@ export const TUNABLES: readonly Tunable[] = [
     after: { feature: 'ft_1_32', note: 'Runs of a step with a wrong key at the same note before that note is looped', unit: 'count', min: 2, max: 10, step: 1 },
     clean: { feature: 'ft_1_32', note: 'Clean laps in a row that end the loop', unit: 'count', min: 1, max: 5, step: 1 },
     most: { feature: 'ft_1_32', note: 'The loop ends after this many laps, clean or not', unit: 'count', min: 1, max: 20, step: 1 },
+    barAfter: { feature: 'ft_1_32', note: 'Runs of a short step in a row that did not count before its hardest bar is looped', unit: 'count', min: 2, max: 30, step: 1 },
+    barAfterLong: { feature: 'ft_1_32', note: 'The same for a play of joined chunks or the whole piece', unit: 'count', min: 1, max: 20, step: 1 },
   }, { context: ['LEARN_RULES', 'MARKER_RULES'] }),
   ...fieldsOf('learn', 'LAP_RULES', 'laps', LAP_RULES, {
     inRow: { feature: 'core_03', note: 'Marked bars: clean laps in a row that turn the count gold', unit: 'count', ...LAP_BOUNDS.inRow, step: 1 },
@@ -216,12 +192,20 @@ export const TUNABLES: readonly Tunable[] = [
     bandSilver: { feature: 'ft_1_64', note: 'Pulse: within this share: silver', unit: 'share', min: 0.02, max: 0.5, step: 0.01 },
     bandBronze: { feature: 'ft_1_64', note: 'Pulse: within this share: bronze, and the least for a bar to be even', unit: 'share', min: 0.02, max: 0.5, step: 0.01 },
     floorMs: { feature: 'ft_1_64', note: 'Pulse: no band is narrower than this, for the keyboard\'s jitter', unit: 'ms', min: 0, max: 100, step: 1 },
+    floorBronzeMs: { feature: 'ft_1_64', note: 'Pulse: the bronze band is no narrower than this, for two hands a little apart on a quick beat', unit: 'ms', min: 0, max: 150, step: 1 },
     driftMax: { feature: 'ft_1_64', note: 'Pulse: largest tempo change from a run\'s start to its end that still counts', unit: 'share', min: 0, max: 0.5, step: 0.01 },
     driftNoise: { feature: 'ft_1_64', note: 'Pulse: a larger change counts too while it is less than this many times what the unevenness of the notes makes of itself (0: never)', unit: 'count', min: 0, max: 4, step: 0.1 },
     wholeRuns: { feature: 'ft_1_64', note: 'Pulse: counted whole-piece runs that win the layer', unit: 'count', min: 1, max: 10, step: 1 },
     helpAfter: { feature: 'ft_1_64', note: 'Pulse: runs of a step that did not count before the click helps the next one', unit: 'count', min: 1, max: 10, step: 1 },
     chunkTries: { feature: 'ft_1_64', note: 'Pulse: runs in a row that do not count before a chunk\'s Pulse step lets Notes go on for the day (0: Pulse only after all of Notes)', unit: 'count', min: 0, max: 20, step: 1 },
+    longOff: { feature: 'ft_1_64', note: 'Pulse and Tempo: the share of a long run\'s or a pass\'s notes that may be off the beat, where it is more than the accuracy line allows (0: the line alone, 0.05: one note in 20)', unit: 'share', min: 0, max: 0.2, step: 0.01 },
   }, { context: ['MIDI_LATENCY', 'DEFAULT_FOLLOW_RULES', 'TEMPO_RULES', 'LEARN_RULES'], measured: 'notesSpread' }),
+  ...fieldsOf('learn', 'PULSE_LOOP_RULES', 'pulseLoop', PULSE_LOOP_RULES, {
+    after: { feature: 'ft_1_64', note: 'Pulse: runs of a step in a row that did not count before its hardest bars are looped', unit: 'count', min: 2, max: 30, step: 1 },
+    bars: { feature: 'ft_1_64', note: 'Pulse: bars in that loop, the hardest last', unit: 'bars', min: 1, max: 4, step: 1 },
+    clean: { feature: 'ft_1_64', note: 'Pulse: even laps in a row that end the loop', unit: 'count', min: 1, max: 5, step: 1 },
+    most: { feature: 'ft_1_64', note: 'Pulse: the loop ends after this many laps, even or not', unit: 'count', min: 1, max: 20, step: 1 },
+  }, { context: ['PULSE_RULES', 'NOTE_LOOP_RULES'] }),
   ...fieldsOf('learn', 'STUCK_RULES', 'stuck', STUCK_RULES, {
     runs: { feature: 'ft_1_64', note: 'Notes and Pulse: runs in a row that did not count at one step before the teacher sees the student as stuck there', unit: 'count', min: 2, max: 50, step: 1 },
   }, { context: ['PULSE_RULES', 'MEDAL_RULES'] }),
@@ -307,6 +291,8 @@ export const TUNABLES: readonly Tunable[] = [
     fourBarsFrom: { feature: 'ft_1_78', note: 'The level of the values ladder from which they are four bars long', unit: 'count', min: 1, max: 18, step: 1 },
     otherMeters: { feature: 'ft_1_78', note: 'The share of rounds in 3/4, 2/4 or 6/8, where the level has bars in one', unit: 'share', min: 0, max: 1, step: 0.1 },
     nextWay: { feature: 'ft_1_78', note: 'Both hands: counted rounds that bring the next way they go together', unit: 'count', min: 1, max: 10, step: 1 },
+    holdsAt: { feature: 'ft_1_78', note: 'An old value under this share right in its latest answers brings the next round one level back', unit: 'share', min: 0.5, max: 1, step: 0.01 },
+    holdsOver: { feature: 'ft_1_78', note: 'Over how many of its latest answers an old value is judged', unit: 'count', min: 10, max: 100, step: 10 },
   }, { context: ['DEFAULT_TEMPO_WINDOWS'] }),
   ...fieldsOf('young', 'LIGHT_WAIT_RULE', 'lightWait', LIGHT_WAIT_RULE, {
     window: { feature: 'ft_1_61', note: 'Latest awaited notes the growing key-light wait looks at (a profile keeps at most 40)', unit: 'count', min: 5, max: 40, step: 1 },
@@ -335,7 +321,7 @@ export const TUNABLES: readonly Tunable[] = [
   ...fieldsOf('young', 'PAIR_PRESS', 'pair', PAIR_PRESS, {
     keepMs: { feature: 'ft_1_61', note: 'Of two notes at once, the first key still counts this long after it is let go', unit: 'ms', min: 0, max: 3000, step: 100 },
     onScreenKeepMs: { feature: 'ft_1_61', note: 'The same on the on-screen keys, where a mouse presses one key after the other', unit: 'ms', min: 500, max: 30000, step: 500 },
-  }, { context: ['ROW_RULES', 'DEFAULT_TOGETHER_WINDOW_MS'] }),
+  }, { context: ['ROW_RULES', 'PRESS_RULES'] }),
   ...fieldsOf('young', 'SONG_RULES', 'song', SONG_RULES, {
     tries: { feature: 'ft_1_61', note: 'A phrase of a colour-row song is tried this often, then the song goes on all the same', unit: 'count', min: 1, max: 10, step: 1 },
     phraseOnMs: { feature: 'ft_1_61', note: 'From a phrase played to the next, or to the same again', unit: 'ms', min: 1000, max: 10000, step: 500 },
@@ -368,15 +354,20 @@ export const TUNABLES: readonly Tunable[] = [
     wrongToLose: { feature: 'ft_1_21', note: 'The answer\'s wrong key that sends the token to the visitor (one fewer cracks it)', unit: 'count', min: 1, max: 5, step: 1 },
     weekShare: { feature: 'ft_1_21', note: 'At least this share of the questions come from the piece in hand', unit: 'share', min: 0, max: 1, step: 0.1 },
     minPairs: { feature: 'ft_1_21', note: 'A visitor offers the exchange from this many askable pairs; fewer, it offers teaching', unit: 'count', min: 1, max: 9, step: 1 },
-  }, { context: ['TEACH_TRIES', 'TRIAL_LAST', 'TRIAL_DAYS'] }),
+    moves: { feature: 'ft_1_21', note: 'After an answer with no wrong key a character asks the next question in its own way (1), or always plainly (0)', unit: 'count', min: 0, max: 1, step: 1 },
+  }, { context: ['TEACH_RULES', 'TRIAL_LAST', 'TRIAL_DAYS'] }),
   ...fieldsOf('exchange', 'CONCEPT_RULES', 'concept', CONCEPT_RULES, {
-    on: { feature: 'ft_1_52', note: 'The oak spirit asks new music at the player\'s level beside the book\'s (1), or the book\'s pairs only (0); the teacher\'s Learn help page sets it per player', unit: 'count', min: 0, max: 1, step: 1 },
+    on: { feature: 'ft_1_52', note: 'The oak spirit, the fisherman and the student from Tartu ask new music at the player\'s level beside the book\'s (1), or the book\'s pairs only (0); the teacher\'s Learn help page sets it per player', unit: 'count', min: 0, max: 1, step: 1 },
     levelsPerRung: { feature: 'ft_1_52', note: 'Levels of the character\'s ladder to a rung of its prizes', unit: 'count', min: 1, max: 5, step: 1 },
     warmUp: { feature: 'ft_1_52', note: 'The first exchange of the day with a concept character starts with a warm-up (1) or at its first question (0)', unit: 'count', min: 0, max: 1, step: 1 },
   }, { context: ['EXCHANGE_RULES'] }),
   ...fieldsOf('exchange', 'TUNE_ASK_RULES', 'tuneAsk', TUNE_ASK_RULES, {
     asks: { feature: 'ft_1_22', note: 'A character asks for a tune it taught once it has not been played for some days (1) or never (0)', unit: 'count', min: 0, max: 1, step: 1 },
     days: { feature: 'ft_1_22', note: 'The days without the tune, from when it was taught or last played whole, before the character asks', unit: 'days', min: 1, max: 60, step: 1 },
+  }, { context: ['EXCHANGE_RULES'] }),
+  ...fieldsOf('exchange', 'CARRY_RULES', 'carry', CARRY_RULES, {
+    asks: { feature: 'ft_1_95', note: 'A character sends its tune to another one by the student (1) or never (0)', unit: 'count', min: 0, max: 1, step: 1 },
+    rest: { feature: 'ft_1_95', note: 'The days from one tune heard by a friend until the next is sent', unit: 'days', min: 0, max: 60, step: 1 },
   }, { context: ['EXCHANGE_RULES'] }),
   ...fieldsOf('exchange', 'VOICE_RULES', 'voice', VOICE_RULES, {
     share: { feature: 'ft_1_70', note: 'How strongly a character\'s own music colours the new music it asks: 0 not at all, 0.95 nearly only its own', unit: 'share', min: 0, max: 0.95, step: 0.05 },
@@ -386,6 +377,8 @@ export const TUNABLES: readonly Tunable[] = [
     wellDays: { feature: 'ft_1_73', note: 'A character made well asks again this many days later at the earliest', unit: 'days', min: 1, max: 30, step: 1 },
     waitDays: { feature: 'ft_1_73', note: 'A character helped in part is the only one who asks for this many days; then others have their turn too, and the count is kept', unit: 'days', min: 1, max: 30, step: 1 },
   }, { context: ['TRANSPOSE_RULES'] }),
+  ...PRESS_TUNABLES,
+  ...PLAY_TUNABLES,
 ];
 
 /**
@@ -394,7 +387,7 @@ export const TUNABLES: readonly Tunable[] = [
  */
 export const TUNABLE_ORDERS: readonly (readonly string[])[] = [
   ['touch.bands.staccatoFrom', 'touch.bands.portatoFrom', 'touch.bands.tenutoFrom', 'touch.bands.legatoFrom'],
-  ['playback.marks.staccatoShare', 'playback.marks.portatoShare'],
+  ['playback.marks.staccatissimoShare', 'playback.marks.staccatoShare', 'playback.marks.portatoShare'],
   // the Pulse bands widen from gold to bronze (ft_1_64)
   ['learn.pulse.bandGold', 'learn.pulse.bandSilver', 'learn.pulse.bandBronze'],
   // the Autotrainer's medals by share rise to gold at 1 (silverFrom's bound keeps it below), and slow lies below rush (ft_1_35)
@@ -412,6 +405,8 @@ export const TUNABLE_ORDERS: readonly (readonly string[])[] = [
   ['young.row.minNotes', 'young.row.maxNotes'],
   // a keyboard's softest press below its hardest, or every key would be silent or full
   ...KEYBOARD_MODELS.map((model) => ['soft', 'loud'].map((end) => ['input', 'velocity', model, end].join('.'))),
+  ...PRESS_ORDERS,
+  ...PLAY_ORDERS,
 ];
 
 const BY_ID = new Map(TUNABLES.map((t) => [t.id, t]));

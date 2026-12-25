@@ -38,6 +38,8 @@ const runStep = (script: string, gh: string, env: Record<string, string>, cwd = 
     rmSync(dir, { recursive: true, force: true });
   }
 };
+/** A job's `if:` on one line, written after it or folded under it. */
+const condition = (jobText: string): string => (/\n {4}if: (?:>-\n((?: {6}.*\n)+)|(.*))/.exec(jobText)?.slice(1).find(Boolean) ?? '').replace(/^\$\{\{ | \}\}$/g, '').replace(/\s+/g, ' ').trim();
 const triggers = (name: string): string => block(`\n${file(name)}`, 'on', 0);
 
 describe('the CI workflows (d042, d090)', () => {
@@ -56,8 +58,28 @@ describe('the CI workflows (d042, d090)', () => {
     expect(check).toContain('name: check');
     expect(check).toContain('needs: [static, unit, browser]');
     // a replaced run's gate ends with it; every other end of the jobs it needs still runs it
-    expect(check).toContain("if: ${{ !cancelled() && !github.event.pull_request.draft }}");
+    expect(condition(check)).toMatch(/^!cancelled\(\) && !github\.event\.pull_request\.draft && /);
     for (const id of ['static', 'unit']) expect(job('ci.yml', id)).not.toContain('needs:');
+  });
+
+  it('the check job takes no machine when everything passed: GitHub counts a skipped job as passed', () => {
+    // the condition as GitHub reads it, with each needed job's result put in
+    const runs = (unit: string, browser: string, checks = 'success', cancelled = false, draft = false): boolean => {
+      const results: Record<string, string> = { 'needs.static.result': checks, 'needs.unit.result': unit, 'needs.browser.result': browser };
+      const text = condition(job('ci.yml', 'check'))
+        .replace(/needs\.\w+\.result/g, (name) => `'${results[name]!}'`)
+        .replace('cancelled()', String(cancelled)).replace('github.event.pull_request.draft', String(draft));
+      return new Function(`return ${text};`)() as boolean;
+    };
+    expect(runs('success', 'skipped')).toBe(false);
+    expect(runs('success', 'success')).toBe(false);
+    for (const bad of ['failure', 'cancelled', 'skipped']) {
+      expect(runs(bad, 'skipped')).toBe(true);
+      expect(runs('success', 'skipped', bad)).toBe(true);
+    }
+    for (const bad of ['failure', 'cancelled']) expect(runs('success', bad)).toBe(true);
+    expect(runs('failure', 'skipped', 'success', true)).toBe(false);
+    expect(runs('failure', 'skipped', 'success', false, true)).toBe(false);
   });
 
   it('the check job is the only gate: a second one in a row would wait for a machine of its own', () => {
@@ -102,11 +124,13 @@ describe('the CI workflows (d042, d090)', () => {
     expect(text).not.toContain('actions/checkout');
     const script = shell(job('rerun-browser.yml', 'rerun'), 'Rerun when');
     const list = (jobs: string[]): string => jobs.length > 0 ? `printf '%s\\n' ${jobs.map((j) => `"${j}"`).join(' ')}` : 'true';
-    const reran = (jobs: string[], earlier: string[] = []): boolean =>
-      runStep(script, `case "$*" in *POST*rerun-failed-jobs) echo yes >> "$GITHUB_OUTPUT" ;; *filter=all*) ${list(earlier)} ;; *) ${list(jobs)} ;; esac`, { RUN: '7', ATTEMPT: '2' }).output === 'yes\n';
+    const reran = (jobs: string[], earlier: string[] = [], newest = 7): boolean =>
+      runStep(script, `case "$*" in *POST*rerun-failed-jobs) echo yes >> "$GITHUB_OUTPUT" ;; *workflows/ci.yml/runs*'branch=claude/a/b'*) echo ${newest} ;; *filter=all*) ${list(earlier)} ;; *) ${list(jobs)} ;; esac`, { RUN: '7', ATTEMPT: '2', BRANCH: 'claude/a/b' }).output === 'yes\n';
     const passed = ['success static checks', 'success unit tests'];
     const red = [...passed, 'failure browser / e2e (3/10)', 'failure check'];
     expect(reran(red)).toBe(true);
+    // a newer push has a run of its own, which a second try of this one would stop
+    expect(reran(red, [], 8)).toBe(false);
     expect(reran(red, [...passed, 'failure browser / e2e (4/10)', 'failure check'])).toBe(false);
     for (const end of ['cancelled', 'timed_out']) expect(reran(red, [...passed, `${end} browser / e2e (3/10)`, 'failure check'])).toBe(false);
     // the first attempt ended at the quick checks: this was the browser tests' first try
@@ -142,10 +166,12 @@ describe('the CI workflows (d042, d090)', () => {
 
   it('ft_0_00.AC2 runs typecheck, lint, tests, piece build and lint, build and end-to-end in CI', () => {
     const check = job('ci.yml', 'static');
-    for (const step of ['npm run typecheck', 'npm run lint', 'npm run piece:build', 'npm run piece:lint', 'npx vite build']) expect(check).toContain(step);
+    for (const step of ['npm run typecheck', 'npm run lint', 'npm run analyze', 'npm run piece:build', 'npm run piece:lint', 'npx vite build']) expect(check).toContain(step);
     expect(job('ci.yml', 'unit')).toContain("npm run ${{ github.event_name == 'pull_request' && 'test:unit' || 'test:coverage' }}");
     const scripts = (JSON.parse(readFileSync('package.json', 'utf8')) as { scripts: Record<string, string> }).scripts;
-    expect(scripts['test:coverage'], 'the same tests, counted').toBe('npm run test:unit -- --coverage');
+    // the coverage gate counts what the long tests moved out of the unit tests cover, so it runs those too
+    expect(scripts['test:coverage'], 'the same tests and those, counted').toBe('npm run test:most -- --coverage');
+    expect(scripts['test:unit']).toMatch(/^npm run test:most -- --exclude /);
     expect(job('ci.yml', 'art')).toContain('npm run test:art');
     expect(job('browser-tests.yml', 'e2e')).toContain('npm run test:e2e');
   });
@@ -157,16 +183,23 @@ describe('the CI workflows (d042, d090)', () => {
     expect(long).toEqual(expect.arrayContaining(['tools/import/clean.realScans.test.ts', 'tools/import/clean.regression.test.ts']));
     for (const file of long) expect(existsSync(file), file).toBe(true);
     // left out of the one run and not in the other, a test would run nowhere; the painted pictures' tests are the art rules job's
-    const left = [...scripts['test:unit']!.matchAll(/--exclude (\S+)/g)].map((m) => m[1]!).filter((f) => !/pictureRules|keri\//.test(f));
+    const left = [...`${scripts['test:most']} ${scripts['test:unit']}`.matchAll(/--exclude (\S+)/g)].map((m) => m[1]!).filter((f) => !/pictureRules|keri\//.test(f));
     expect(left.sort()).toEqual(long.sort());
     expect(scripts['check:ci']).toContain('npm run test:long');
   });
 
-  it('ft_1_57.AC19 the auto-player job plays the check and writes the grades beside the base to the job summary', () => {
-    const music = job('ci.yml', 'music');
-    expect(music).toContain('npm run autoplay:check');
-    expect(music).toContain('npm run -s autoplay:grades -- --json /tmp/grades-head.json');
-    expect(music).toContain('grade-change-cli.ts /tmp/grades-base.json /tmp/grades-head.json >> "$GITHUB_STEP_SUMMARY"');
+  it('commands run side by side all run to their end, and one that fails, whichever, fails the step and is named', () => {
+    const run = (...commands: string[]) => {
+      const { status, stdout } = spawnSync('bash', ['tools/ci/side-by-side.sh', ...commands], { encoding: 'utf8' });
+      return { status, lines: stdout.trim().split('\n') };
+    };
+    expect(run('echo one', 'sleep 0.2; echo two')).toEqual({ status: 0, lines: ['one', '== sleep 0.2; echo two', 'two'] });
+    expect(run('echo one; exit 3', 'echo two')).toEqual({ status: 1, lines: ['one', '== echo two', 'two', '::error::failed: echo one; exit 3'] });
+    expect(run('echo one', 'echo two >&2; exit 3')).toEqual({ status: 1, lines: ['one', '== echo two >&2; exit 3', 'two', '::error::failed: echo two >&2; exit 3'] });
+  });
+
+  it('ft_1_57 the auto-player job plays the whole check', () => {
+    expect(job('ci.yml', 'music')).toContain('npm run autoplay:check');
   });
 
   it('checks the branch name of every pull request opened, and git checks it before every push', () => {
@@ -340,7 +373,7 @@ describe('the CI workflows (d042, d090)', () => {
 });
 
 describe('the update of open pull requests after a merge to main', () => {
-  it('clears a conflict in a generated table, in neighbouring items and with a branch\'s own squashed work, and pushes to no other', () => {
+  it('clears a conflict in a generated table and in neighbouring items, and pushes to no other', () => {
     const dir = mkdtempSync(join(tmpdir(), 'pianor-update-'));
     const work = join(dir, 'work');
     const git = (...args: string[]): string => {
@@ -370,31 +403,11 @@ describe('the update of open pull requests after a merge to main', () => {
         git('checkout', '-q', '-b', name, 'main');
         commit(body);
       }
-      // A branch on top of another one, which then lands on main as a squash.
-      git('checkout', '-q', '-b', 'first', 'main');
-      writeFileSync(join(work, 'code.ts'), 'one\n');
-      git('add', 'code.ts');
-      git('commit', '-qm', 'first');
-      git('checkout', '-q', '-b', 'stack');
-      writeFileSync(join(work, 'code.ts'), 'one and two\n');
-      git('commit', '-qam', 'second');
       git('checkout', '-q', 'main');
-      writeFileSync(join(work, 'other.ts'), 'other\n');
-      git('add', 'other.ts');
-      git('commit', '-qm', 'Someone else (#6)');
-      // Main goes into the first branch after the second was built on it.
-      git('checkout', '-q', 'first');
-      git('merge', '-q', '--no-edit', 'main');
-      git('checkout', '-q', 'main');
-      git('merge', '-q', '--squash', 'first');
-      git('commit', '-qm', 'The first part (#7)');
-      writeFileSync(join(work, 'more.ts'), 'more\n');
-      git('add', 'more.ts');
-      git('commit', '-qm', 'More of it (#7)');
       commit(page('text of main', 'row of main', ['- TODO: a red door', '- TODO: a green boat']));
-      git('push', '-q', 'origin', 'main', ...Object.keys(bodies), 'stack', 'first:refs/pull/7/head');
+      git('push', '-q', 'origin', 'main', ...Object.keys(bodies));
       git('fetch', '-q', 'origin');
-      const names = [...Object.keys(bodies), 'stack'];
+      const names = Object.keys(bodies);
       const before = Object.fromEntries(names.map((name) => [name, git('rev-parse', `origin/${name}`)]));
 
       const script = shell(job('update-prs.yml', 'update'), 'Merge main into each open pull request');
@@ -406,53 +419,7 @@ describe('the update of open pull requests after a merge to main', () => {
       expect(git('merge-base', 'origin/table', 'origin/main')).toBe(git('rev-parse', 'origin/main'));
       expect(git('show', 'origin/table:PAGE.md')).toContain('text of main');
       expect(git('show', 'origin/items:PAGE.md')).toContain('3\n\n- TODO: a green boat\n\n4');
-      expect(git('show', 'origin/stack:code.ts')).toBe('one and two');
-      expect(git('show', 'origin/stack:more.ts')).toBe('more');
-      for (const name of ['items', 'stack']) expect(git('merge-base', `origin/${name}`, 'origin/main')).toBe(git('rev-parse', 'origin/main'));
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
-  });
-});
-
-describe('npm run main:take', () => {
-  it('takes work that main reverted and landed again as news, not as the branch\'s own', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'pianor-take-'));
-    const git = (...args: string[]): string => {
-      const run = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd: dir, encoding: 'utf8' });
-      if (run.status !== 0) throw new Error(`git ${args.join(' ')}: ${run.stderr}`);
-      return run.stdout.trim();
-    };
-    const write = (name: string, message: string): void => {
-      writeFileSync(join(dir, name), `${name}\n`);
-      git('add', name);
-      git('commit', '-qm', message);
-    };
-    const land = (message: string): void => {
-      git('merge', '-q', '--squash', 'first');
-      git('commit', '-qm', message);
-    };
-    try {
-      git('init', '-q', '-b', 'main');
-      write('start.txt', 'start');
-      git('checkout', '-q', '-b', 'first');
-      write('feat.txt', 'first');
-      git('update-ref', 'refs/pull-heads/7', 'HEAD');
-      git('update-ref', 'refs/pull-heads/9', 'HEAD');
-      git('checkout', '-q', '-b', 'stack');
-      write('more.txt', 'second');
-      git('checkout', '-q', 'main');
-      land('First (#7)');
-      git('revert', '--no-edit', 'HEAD');
-      land('First again (#9)');
-      git('update-ref', 'refs/remotes/origin/main', 'HEAD');
-      git('checkout', '-q', 'stack');
-      const cli = join(process.cwd(), 'tools/git/take-main-cli.ts');
-      const run = spawnSync('node', ['--experimental-strip-types', '--no-warnings', cli, '--no-fetch'], {
-        cwd: dir, encoding: 'utf8', env: { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.com', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@example.com' },
-      });
-      expect([run.status, run.stderr.includes('conflict')]).toEqual([0, false]);
-      expect(git('ls-files').split('\n')).toEqual(['feat.txt', 'more.txt', 'start.txt']);
+      expect(git('merge-base', 'origin/items', 'origin/main')).toBe(git('rev-parse', 'origin/main'));
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

@@ -1,4 +1,9 @@
-import type { Dynamic } from '../chart/dynamics.ts';
+import type { PlacedChord } from './chordLine.ts';
+import type { MeterSign } from '../chart/time.ts';
+import type { RoadSign } from '../chart/roadMap.ts';
+import type { Dynamic, Sudden } from '../chart/dynamics.ts';
+import type { Hairpin } from '../chart/directions.ts';
+import type { OctaveLine } from '../chart/octaveLines.ts';
 /**
  * The data `layoutStaff` (`staff.ts`) returns and takes: the options, every positioned glyph, the systems, staves and bars.
  * Pure types; units are logical pixels, origin top-left, unless a field says staff spaces.
@@ -34,11 +39,17 @@ export interface StaffLayoutOptions {
    * one bar per note of its biggest chord. Only while a touch is asked, so other pieces keep their size.
    */
   touchRoom?: boolean;
+  /** Keep the whole room of the swing mark over the first line, so it stands clear of the clef and the time signature in a short sheet too. */
+  swingRoom?: boolean;
+  /** Keep the cursor's arrow under the loudness signs of the lowest staff, not on them: where they are what is read (ft_1_39). */
+  dynamicRoom?: boolean;
   /**
    * Reserve a row at the top of every line for the names of the song's chords (`layout/chordLine`, ft_1_81 rule 19), over
    * everything else that stands above the staff. Only while they are shown, so other staves keep their size.
    */
   chordRoom?: boolean;
+  /** Room over every line for a song's part names (ft_1_36 rule 7) above the beat lane's dots. */
+  nameRoom?: boolean;
   maxStaffSpace?: number;
   minStaffSpace?: number;
   /** Bars on every line (system); the last line may hold fewer. By default as many as fit, spread evenly over the lines. */
@@ -126,6 +137,36 @@ export interface StaffReserve {
   anyClef?: boolean;
 }
 
+/** An accidental left of a head, `x` its middle; `courtesy`: in brackets, a reminder of what holds already (core_09.AC96). */
+export interface AccidentalGlyph {
+  alter: number;
+  x: number;
+  y: number;
+  courtesy?: true;
+}
+
+/** The wavy line of a glissando (core_09.AC98) between two notes (chart indexes), or its part on one line. */
+export interface SlideGlyph {
+  system: number;
+  staff: number;
+  from: number;
+  to: number;
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+}
+
+/** The wavy line before a rolled chord (core_09.AC95): its middle, its ends and the chart notes it stands for. */
+export interface RollGlyph {
+  system: number;
+  staff: number;
+  x: number;
+  top: number;
+  bottom: number;
+  notes: number[];
+}
+
 export interface NoteGlyph {
   /** Index into `chart.notes`. */
   index: number;
@@ -157,9 +198,13 @@ export interface NoteGlyph {
   /** An eighth or sixteenth joined to the rest of its beat by a beam (see `StaffLayout.beams`). */
   beamed: boolean;
   /** The accidental printed for this note (1 sharp, -1 flat, 0 natural), left of its head, or null when none is printed (docs/notation.md section 4). */
-  accidental: { alter: number; x: number; y: number } | null;
-  /** Left edge of the accidentals of this note's chord (the cursor box reaches it), or null when the chord prints none. */
+  accidental: AccidentalGlyph | null;
+  /** Left edge of the accidentals of this note's chord, or of the wavy line of a rolled one (the cursor box reaches it), or null when the chord prints none. */
   accidentalLeft: number | null;
+  /** The middle of the wavy line left of a rolled chord (core_09.AC95), on each of its notes; absent when it is not rolled. */
+  rollX?: number;
+  /** The small note of a long appoggiatura (core_09.AC97): the share of a normal note's size it is drawn at; absent on a normal note. */
+  scale?: number;
   ledgerLines: { y: number; x1: number; x2: number }[];
   /** Note name hint, drawn under the note when enabled (over it on the top staff of a grand staff where the other hand's notes are in the way). A chord's names are all on its lowest head, low to high; its other heads have ''. */
   label: string;
@@ -174,7 +219,7 @@ export interface NoteGlyph {
   labelLines: number;
   fingerY: number;
   /** A dynamic mark this note starts (core_09.AC15): its letters, and where they sit below the hint labels (between the staves for the top staff of a grand staff, where `wordRoom` is the clear width for its word), or null. */
-  dynamic: { text: Dynamic; x: number; y: number; wordRoom?: number } | null;
+  dynamic: { text: Dynamic | Sudden; x: number; y: number; wordRoom?: number } | null;
   /** Where the tempo score of this note is written (the view's 'number' mode): a chord's scores stack upward, highest note nearest the chord. */
   scoreY: number;
 }
@@ -241,7 +286,71 @@ export interface GraceGlyph {
   beam?: { x1: number; x2: number; y: number; thickness: number; second: number };
 }
 
-/** A staccato dot, an accent or a fermata (core_09.AC79), centred at `x`, `y` in a box of `width` by `height`. */
+/**
+ * One line's part of a hairpin (core_09.AC86): two lines from `x1` to `x2` round the height `y`, `open1` apart at the left end
+ * and `open2` at the right, so a hairpin over a line break goes on as wide as it was.
+ */
+export interface HairpinGlyph {
+  /** Index into `chart.directions`. */
+  index: number;
+  system: number;
+  staff: number;
+  kind: Hairpin;
+  x1: number;
+  x2: number;
+  y: number;
+  open1: number;
+  open2: number;
+}
+
+/** One line's part of the pedal's line (core_09.AC100): from `x1` to `x2` at the height `y`, each end hooked up, notched where the pedal is changed, or plain. */
+export interface PedalGlyph {
+  system: number;
+  x1: number;
+  x2: number;
+  y: number;
+  start: PedalEnd;
+  end: PedalEnd;
+}
+/** One line's part of an octave line (core_09.AC103): dashes from `x1`, after its sign, to `x2` at the height `y`, and at its end a hook `hook` down (up when negative), 0 where it goes on. */
+export interface OctaveGlyph {
+  /** Index into `chart.directions`. */
+  index: number;
+  system: number;
+  staff: number;
+  kind: OctaveLine;
+  x1: number;
+  x2: number;
+  y: number;
+  hook: number;
+}
+export type PedalEnd = 'hook' | 'change' | 'none';
+
+/** Words written along a staff (core_09.AC88): left edge `x`, middle `y`, at most `width` wide; `strong` for a tempo word. */
+export interface WordGlyph {
+  /** Index into `chart.directions`. */
+  index: number;
+  system: number;
+  staff: number;
+  text: string;
+  x: number;
+  y: number;
+  width: number;
+  strong: boolean;
+}
+
+/** A sign that sends the player around the piece (core_09.AC91): its words from `x`, the segno or the coda at its right end or alone, its middle at `y`. */
+export interface RoadGlyph {
+  sign: RoadSign;
+  system: number;
+  text: string;
+  glyph?: 'segno' | 'coda';
+  x: number;
+  y: number;
+  width: number;
+}
+
+/** An articulation mark (core_09.AC79, AC84), centred at `x`, `y` in a box of `width` by `height`. */
 export interface ArticulationGlyph {
   /** Index into `chart.notes` of the head with the chord's stem (the note itself when alone). */
   note: number;
@@ -252,7 +361,7 @@ export interface ArticulationGlyph {
   y: number;
   width: number;
   height: number;
-  /** Under the notes (an up stem's staccato and accent), so an accent is drawn the same way and a view can mirror a fermata later. */
+  /** Under the notes (an up stem's staccato and accent), so a view points a staccatissimo's wedge at its head. */
   below: boolean;
 }
 
@@ -314,7 +423,8 @@ export interface TieGlyph {
  * the stems when they all point one way and above the notes otherwise. It is a quadratic curve from (x1, y1) through
  * (midway, controlY) to (x2, y2). A slur across a line break is two halves, as a tie is: `to: null` ends at the line's right
  * edge, `from: null` starts at the next line's left edge. `label` is where its word goes, the centre x and the baseline y
- * just beyond the curve (above it when the slur bows up; above the heads when it bows down).
+ * just beyond the curve (above it when the slur bows up; above the heads when it bows down). Over a stem that points up the
+ * curve starts or ends at the stem's tip instead of the head.
  */
 export interface SlurGlyph {
   system: number;
@@ -383,7 +493,10 @@ export interface StaffInfo {
   trackId: string;
   /** A track drawn for reading only, not played (`restingTracks`): the view draws its notes grey. */
   resting?: true;
+  /** The clef at the start of this line. */
   clef: Clef;
+  /** Where the staff goes on in another clef inside this line, left to right (core_09.AC90); read it with `staffClefAt`. */
+  clefChanges?: { tick: number; x: number; clef: Clef }[];
   topLineY: number;
   bottomLineY: number;
   /**
@@ -392,6 +505,9 @@ export interface StaffInfo {
    */
   arrow: { tipY: number; direction: 'up' | 'down' };
 }
+
+/** The clef a staff of one line is read in at `x`. */
+export const staffClefAt = (staff: Pick<StaffInfo, 'clef' | 'clefChanges'>, x: number): Clef => staff.clefChanges?.filter((c) => c.x <= x).at(-1)?.clef ?? staff.clef;
 
 export interface SystemLayout {
   index: number;
@@ -406,6 +522,12 @@ export interface SystemLayout {
   bottomLineY: number;
   /** The row of chord names, with `StaffLayoutOptions.chordRoom`: the middle of the names, and the foot no other mark over the staff goes above. */
   chords?: { y: number; foot: number };
+  /** The middle of the row of words over the top staff (core_09.AC88), in a piece that has some there. */
+  words?: number;
+  /** The middle of the row of the signs of the road over the line's top staff (core_09.AC91). */
+  road?: number;
+  /** The foot of the lowest row over the top staff, of chord names or words: no other mark goes above it. */
+  rowFoot?: number;
   /** Arrow tip of the last staff (where the single-staff cursor arrow sits). */
   cursorTipY: number;
   left: number;
@@ -421,6 +543,8 @@ export interface BarLayout {
   rooms: readonly BarRoom[];
   /** The room of all `rooms`, in staff spaces: the notes of the bar share the rest of its width. */
   roomTotal: number;
+  /** In a rest of many bars (core_09.AC94): how many bars it holds, which share the padding of one. */
+  restOf?: number;
   /** With `StaffLayoutOptions.spacing`: where each column of the bar is drawn (ticks from the bar's start), for hit testing. */
   columns?: readonly { tick: number; x: number }[];
 }
@@ -437,10 +561,35 @@ export interface TimeSignatureLayout {
   staff: number;
   num: number;
   den: number;
+  /** Drawn as this sign, not as the two numbers (core_09.AC102). */
+  sign?: MeterSign;
   x: number;
   yNum: number;
   yDen: number;
   digitHeight: number;
+}
+
+export interface BarRepeatGlyph {
+  system: number;
+  staff: number;
+  bar: number;
+  x: number;
+  y: number;
+  notes: number[];
+}
+
+export interface RestRunGlyph {
+  system: number;
+  staff: number;
+  /** Its first bar, and how many it holds. */
+  firstBar: number;
+  count: number;
+  x1: number;
+  x2: number;
+  /** The middle line of the staff. */
+  y: number;
+  /** The number of bars, over the top staff only: its middle and its height. */
+  number?: { x: number; y: number; height: number };
 }
 
 export interface StaffLayout {
@@ -481,6 +630,8 @@ export interface StaffLayout {
   /** The brace that joins the two staves of a grand staff, one per system; empty for a single staff. */
   braces: { system: number; x: number; y1: number; y2: number }[];
   clefs: { system: number; staff: number; clef: Clef; x: number; y: number; w: number; h: number }[];
+  /** The clefs written inside the music (core_09.AC90), `scale` the size of the clef at a line's start; absent when there are none. */
+  clefChanges?: { system: number; staff: number; clef: Clef; x: number; y: number; w: number; h: number; scale: number }[];
   /** The percussion clef of a rhythm on one line (`oneLine`), its two bars `h` tall around `y`, in place of `clefs`. */
   percussion?: { system: number; x: number; y: number; h: number }[];
   /** The key signature on every staff of every system, after the clef. Empty in C. */
@@ -496,6 +647,26 @@ export interface StaffLayout {
   ornaments?: OrnamentGlyph[];
   /** Staccato, accent and fermata marks (core_09.AC79), once per chord. Absent when there are none. */
   articulations?: ArticulationGlyph[];
+  /** The wavy lines of rolled chords (core_09.AC95); absent when there are none. */
+  rolls?: RollGlyph[];
+  /** The wavy lines of glissandos (core_09.AC98); absent when there are none. */
+  slides?: SlideGlyph[];
+  /** The words along the staves (core_09.AC88); absent when the piece has none. */
+  words?: WordGlyph[];
+  /** The signs that send the player around (core_09.AC91), in the order they stand; absent when there are none. */
+  road?: RoadGlyph[];
+  /** The bar repeat signs (core_09.AC93), each in the middle of its bar and staff, with the notes it stands for (chart indexes, still in `notes`); absent when there are none. */
+  barRepeats?: BarRepeatGlyph[];
+  /** The rests of many bars (core_09.AC94), one on each staff; the bars stay in `bars`, their rests are left out of `rests`. Absent when there are none. */
+  restRuns?: RestRunGlyph[];
+  /** The pedal's lines under the bottom staff (core_09.AC100); absent when the piece has none. */
+  pedals?: PedalGlyph[];
+  /** The chord symbols printed over the melody (core_09.AC104), in the row of chord names; absent when the piece has none. */
+  chordSymbols?: PlacedChord[];
+  /** The octave lines (core_09.AC103); absent when the piece has none. */
+  octaves?: OctaveGlyph[];
+  /** The hairpins (core_09.AC86); absent when the piece has none. */
+  hairpins?: HairpinGlyph[];
   /** A swing piece's mark (core_09.AC80): its left end at `x`, the heads of its notes at `y`. Absent when the piece is even. */
   swingMark?: { system: number; x: number; y: number };
   rests: RestGlyph[];

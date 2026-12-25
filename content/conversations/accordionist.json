@@ -1,8 +1,11 @@
 {
   "schemaVersion": 1,
   "id": "accordionist",
-  "start": "tune-whole",
+  "start": "carry-heard",
   "recalls": {
+    "carried": [
+      "talk.accordionist.recall.carried"
+    ],
     "mine": [
       "talk.accordionist.recall.mine"
     ],
@@ -16,19 +19,18 @@
       "talk.accordionist.recall.healed"
     ],
     "answers": [
-      "talk.accordionist.recall.answers"
+      "talk.accordionist.recall.answers",
+      "talk.accordionist.recall.answers3"
     ],
     "unfinished": [
-      "talk.accordionist.recall.unfinished"
-    ],
-    "tugWon": [
-      "talk.accordionist.recall.tugWon"
-    ],
-    "tugLost": [
-      "talk.accordionist.recall.tugLost"
+      "talk.accordionist.recall.unfinished",
+      "talk.accordionist.recall.unfinished3"
     ],
     "away": [
       "talk.accordionist.recall.away"
+    ],
+    "sent": [
+      "talk.carry.waits"
     ],
     "hummed": [
       "talk.accordionist.recall.hummed"
@@ -38,6 +40,9 @@
     ],
     "hummedYours": [
       "talk.accordionist.recall.hummedYours"
+    ],
+    "hummedFrom": [
+      "talk.carry.hummed"
     ],
     "again": [
       "talk.accordionist.recall.again"
@@ -63,6 +68,37 @@
     ]
   },
   "nodes": {
+    "carry-heard": {
+      "speaker": "character",
+      "line": "talk.accordionist.carry.heard",
+      "when": {
+        "carry": "heard"
+      },
+      "effects": [
+        {
+          "leave": true
+        }
+      ],
+      "next": "carry-slips"
+    },
+    "carry-slips": {
+      "speaker": "character",
+      "line": "talk.carry.slips",
+      "when": {
+        "carry": "slips"
+      },
+      "choices": [
+        {
+          "text": "talk.carry.again",
+          "next": "carry-plays"
+        },
+        {
+          "text": "talk.accordionist.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "tune-whole"
+    },
     "tune-whole": {
       "speaker": "character",
       "line": "talk.accordionist.tuneWhole",
@@ -356,7 +392,69 @@
           "next": "bye"
         }
       ],
+      "next": "carry-asks"
+    },
+    "carry-asks": {
+      "speaker": "character",
+      "line": "talk.accordionist.carry.asks",
+      "when": {
+        "carry": "asks"
+      },
+      "choices": [
+        {
+          "text": "talk.carry.take",
+          "next": "carry-takes"
+        },
+        {
+          "text": "talk.accordionist.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.accordionist.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "carry-arrives"
+    },
+    "carry-takes": {
+      "speaker": "character",
+      "line": "talk.carry.place",
+      "effects": [
+        {
+          "carry": "take"
+        }
+      ]
+    },
+    "carry-arrives": {
+      "speaker": "character",
+      "line": "talk.accordionist.carry.arrives",
+      "when": {
+        "carry": "arrives"
+      },
+      "choices": [
+        {
+          "text": "talk.accordionist.playTune",
+          "next": "carry-plays"
+        },
+        {
+          "text": "talk.accordionist.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.accordionist.askLater",
+          "next": "bye"
+        }
+      ],
       "next": "band-dance"
+    },
+    "carry-plays": {
+      "speaker": "character",
+      "line": "talk.accordionist.listening",
+      "effects": [
+        {
+          "carry": "play"
+        }
+      ]
     },
     "band-dance": {
       "speaker": "character",
@@ -673,17 +771,10 @@
           "next": "teach"
         },
         {
-          "text": "talk.accordionist.askTug",
+          "text": "talk.accordionist.askExchange",
           "next": "exchange",
           "when": {
-            "any": [
-              {
-                "taught": "accordionist-1"
-              },
-              {
-                "exchange": true
-              }
-            ]
+            "exchange": true
           }
         },
         {
@@ -716,17 +807,10 @@
       "line": "talk.accordionist.games",
       "choices": [
         {
-          "text": "talk.accordionist.askTug",
+          "text": "talk.accordionist.askExchange",
           "next": "exchange",
           "when": {
-            "any": [
-              {
-                "taught": "accordionist-1"
-              },
-              {
-                "exchange": true
-              }
-            ]
+            "exchange": true
           }
         },
         {
@@ -779,22 +863,9 @@
     "exchange": {
       "speaker": "character",
       "line": "talk.accordionist.exchange",
-      "when": {
-        "exchange": true
-      },
-      "next": "tug",
       "effects": [
         {
           "exchange": true
-        }
-      ]
-    },
-    "tug": {
-      "speaker": "character",
-      "line": "talk.accordionist.tug",
-      "effects": [
-        {
-          "tug": 1
         }
       ]
     },

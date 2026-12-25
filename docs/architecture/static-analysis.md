@@ -1,7 +1,7 @@
 # Static analysis
 
 `npm run analyze` is the project's deep static analysis, the counterpart of what Klocwork, Coverity or PC-lint do for C and
-C++. It is slower than `npm run lint` (about 40 seconds against 10), so the Stop hook does not run it; CI does, on every push
+C++. It is slower than `npm run lint` (about three minutes, and 5 GB of memory as the repository stands, so its command raises Node's limit to 6), so the Stop hook does not run it; CI does, on every push
 and pull request, in the `static checks` job. Decision: [d063](../decisions/workflow.md#d063).
 
 ## The three passes

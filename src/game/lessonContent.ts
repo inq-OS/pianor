@@ -6,10 +6,13 @@ import knowledgeJson from '../../content/curriculum/knowledge.json';
 import skillsJson from '../../content/curriculum/skills.json';
 import trainerTopicsJson from '../../content/curriculum/trainer-topics.json';
 import pieceTopicsJson from '../../content/curriculum/piece-topics.json';
+import accent from '../../content/lessons/accent.json';
 import accompanimentPatterns from '../../content/lessons/accompaniment-patterns.json';
+import arpeggioFingerings from '../../content/lessons/arpeggio-fingerings.json';
 import bassStaff from '../../content/lessons/bass-staff.json';
 import blackKeys from '../../content/lessons/black-keys.json';
 import bluesScale from '../../content/lessons/blues-scale.json';
+import borrowedChords from '../../content/lessons/borrowed-chords.json';
 import brokenChords from '../../content/lessons/broken-chords.json';
 import cadences from '../../content/lessons/cadences.json';
 import chordsOfAKey from '../../content/lessons/chords-of-a-key.json';
@@ -27,10 +30,14 @@ import diminishedAugmented from '../../content/lessons/diminished-augmented.json
 import diminishedSeventh from '../../content/lessons/diminished-seventh.json';
 import dominantSeventh from '../../content/lessons/dominant-seventh.json';
 import dottedNotes from '../../content/lessons/dotted-notes.json';
+import doubleDottedNotes from '../../content/lessons/double-dotted-notes.json';
 import doubleSharpsAndFlats from '../../content/lessons/double-sharps-and-flats.json';
+import dynamics from '../../content/lessons/dynamics.json';
 import eighthNotes from '../../content/lessons/eighth-notes.json';
 import enharmonicNames from '../../content/lessons/enharmonic-names.json';
+import fermata from '../../content/lessons/fermata.json';
 import fingerNumbers from '../../content/lessons/finger-numbers.json';
+import firstAndSecondEndings from '../../content/lessons/first-and-second-endings.json';
 import fiveCs from '../../content/lessons/five-cs.json';
 import fiveFingerPatterns from '../../content/lessons/five-finger-patterns.json';
 import flatSignatures from '../../content/lessons/flat-signatures.json';
@@ -39,18 +46,23 @@ import halfDiminishedSeventh from '../../content/lessons/half-diminished-seventh
 import halfStep from '../../content/lessons/half-step.json';
 import handPositions from '../../content/lessons/hand-positions.json';
 import harmonicMinor from '../../content/lessons/harmonic-minor.json';
+import harmonizingAMelody from '../../content/lessons/harmonizing-a-melody.json';
 import intervalNumbers from '../../content/lessons/interval-numbers.json';
 import inversions from '../../content/lessons/inversions.json';
 import keyChanges from '../../content/lessons/key-changes.json';
 import landmarks from '../../content/lessons/landmarks.json';
 import ledgerLines from '../../content/lessons/ledger-lines.json';
+import legato from '../../content/lessons/legato.json';
 import linesAndSpaces from '../../content/lessons/lines-and-spaces.json';
 import majorScale from '../../content/lessons/major-scale.json';
 import majorSeventh from '../../content/lessons/major-seventh.json';
 import melodicMinor from '../../content/lessons/melodic-minor.json';
 import minorSeventh from '../../content/lessons/minor-seventh.json';
 import modes from '../../content/lessons/modes.json';
+import motifAndPhrase from '../../content/lessons/motif-and-phrase.json';
 import naturalMinor from '../../content/lessons/natural-minor.json';
+import neapolitanAndAugmentedSixth from '../../content/lessons/neapolitan-and-augmented-sixth.json';
+import ninthChords from '../../content/lessons/ninth-chords.json';
 import nonChordTones from '../../content/lessons/non-chord-tones.json';
 import noteValues from '../../content/lessons/note-values.json';
 import octaves from '../../content/lessons/octaves.json';
@@ -59,10 +71,14 @@ import pentatonicScales from '../../content/lessons/pentatonic-scales.json';
 import perfectIntervals from '../../content/lessons/perfect-intervals.json';
 import pickUpBars from '../../content/lessons/pick-up-bars.json';
 import pulse from '../../content/lessons/pulse.json';
+import questionAndAnswer from '../../content/lessons/question-and-answer.json';
 import relativeMinor from '../../content/lessons/relative-minor.json';
+import repeatSigns from '../../content/lessons/repeat-signs.json';
 import rests from '../../content/lessons/rests.json';
 import scaleDegrees from '../../content/lessons/scale-degrees.json';
+import scaleFingerings from '../../content/lessons/scale-fingerings.json';
 import secondaryDominants from '../../content/lessons/secondary-dominants.json';
+import sequences from '../../content/lessons/sequences.json';
 import seventhGoes from '../../content/lessons/seventh-goes.json';
 import sharpsAndFlats from '../../content/lessons/sharps-and-flats.json';
 import sharpSignatures from '../../content/lessons/sharp-signatures.json';
@@ -70,13 +86,16 @@ import signInTheBar from '../../content/lessons/sign-in-the-bar.json';
 import sixthAdd9Chords from '../../content/lessons/sixth-add9-chords.json';
 import slashChords from '../../content/lessons/slash-chords.json';
 import slurOrTie from '../../content/lessons/slur-or-tie.json';
+import staccato from '../../content/lessons/staccato.json';
 import stepsAndSkips from '../../content/lessons/steps-and-skips.json';
 import suspendedChords from '../../content/lessons/suspended-chords.json';
+import swingFeel from '../../content/lessons/swing-feel.json';
 import syncopation from '../../content/lessons/syncopation.json';
 import thirds from '../../content/lessons/thirds.json';
 import thumbUnder from '../../content/lessons/thumb-under.json';
 import ties from '../../content/lessons/ties.json';
 import timeSignatures from '../../content/lessons/time-signatures.json';
+import transposing from '../../content/lessons/transposing.json';
 import trebleStaff from '../../content/lessons/treble-staff.json';
 import triads from '../../content/lessons/triads.json';
 import triplets from '../../content/lessons/triplets.json';
@@ -84,6 +103,7 @@ import tritone from '../../content/lessons/tritone.json';
 import turnOver from '../../content/lessons/turn-over.json';
 import twelveBarBlues from '../../content/lessons/twelve-bar-blues.json';
 import twelveMajorScales from '../../content/lessons/twelve-major-scales.json';
+import twoAgainstThree from '../../content/lessons/two-against-three.json';
 import voiceLeading from '../../content/lessons/voice-leading.json';
 import voicingAChord from '../../content/lessons/voicing-a-chord.json';
 import whiteKeys from '../../content/lessons/white-keys.json';
@@ -102,7 +122,7 @@ import { loadPieceTopics, PieceTopicCache } from '../core/knowledge/pieceTopics'
 import { loadPlan, loadTestSpecs } from '../core/plans/plan';
 import { lessonGenerators } from '../core/plans/testRun';
 import { recallCredit } from '../core/recall/credit';
-import { loadRecallConfig } from '../core/recall/recall';
+import { loadRecallConfig, tunedRecall } from '../core/recall/recall';
 import { isStringKey } from '../core/text/strings';
 
 /**
@@ -112,13 +132,13 @@ import { isStringKey } from '../core/text/strings';
 export const LESSON_CATALOG = loadCatalog(catalogJson);
 /** In the order a new student meets them (`lesson-book.json`): the first is the easiest. */
 const WRITTEN = [
-  blackKeys, whiteKeys, stepsAndSkips, linesAndSpaces, trebleStaff, pulse, noteValues, octaves,
-  bassStaff, landmarks, grandStaff, fingerNumbers, handPositions, timeSignatures, eighthNotes, rests, halfStep, sharpsAndFlats, wholeStep,
-  majorScale, thumbUnder, dottedNotes, pickUpBars, ties, slurOrTie, syncopation, ledgerLines, fiveCs, signInTheBar, intervalNumbers, compoundIntervals, twelveMajorScales, sharpSignatures,
+  blackKeys, whiteKeys, stepsAndSkips, sequences, linesAndSpaces, trebleStaff, pulse, noteValues, octaves,
+  bassStaff, landmarks, grandStaff, fingerNumbers, handPositions, timeSignatures, eighthNotes, rests, legato, dynamics, halfStep, sharpsAndFlats, wholeStep,
+  majorScale, thumbUnder, dottedNotes, doubleDottedNotes, staccato, accent, fermata, repeatSigns, firstAndSecondEndings, motifAndPhrase, pickUpBars, ties, slurOrTie, syncopation, ledgerLines, fiveCs, signInTheBar, intervalNumbers, compoundIntervals, twelveMajorScales, transposing, scaleFingerings, sharpSignatures,
   flatSignatures, cutTime, thirds, perfectIntervals, turnOver, triads, diminishedAugmented,
-  inversions, voicingAChord, chordsOnTheStaff, brokenChords, slashChords, accompanimentPatterns, suspendedChords, enharmonicNames, chromaticScale, triplets, compoundMeter, relativeMinor, naturalMinor, parallelMinor, harmonicMinor, melodicMinor,
-  scaleDegrees, fiveFingerPatterns, circleOfFifths, keyChanges, chordsOneFourFive, chordsOfAKey, cadences, commonProgressions, twelveBarBlues, dominantSeventh, seventhGoes, secondaryDominants, majorSeventh, minorSeventh, chordSymbols, voiceLeading, halfDiminishedSeventh, diminishedSeventh, tritone, consonanceAndDissonance,
-  nonChordTones, sixthAdd9Chords, pentatonicScales, bluesScale, modes, wholeToneScale, doubleSharpsAndFlats,
+  inversions, voicingAChord, chordsOnTheStaff, brokenChords, arpeggioFingerings, slashChords, accompanimentPatterns, suspendedChords, enharmonicNames, chromaticScale, triplets, swingFeel, twoAgainstThree, compoundMeter, relativeMinor, naturalMinor, parallelMinor, harmonicMinor, melodicMinor,
+  scaleDegrees, questionAndAnswer, fiveFingerPatterns, circleOfFifths, keyChanges, chordsOneFourFive, harmonizingAMelody, chordsOfAKey, cadences, commonProgressions, twelveBarBlues, dominantSeventh, seventhGoes, secondaryDominants, borrowedChords, neapolitanAndAugmentedSixth, majorSeventh, minorSeventh, chordSymbols, voiceLeading, halfDiminishedSeventh, diminishedSeventh, tritone, consonanceAndDissonance,
+  nonChordTones, sixthAdd9Chords, ninthChords, pentatonicScales, bluesScale, modes, wholeToneScale, doubleSharpsAndFlats,
 ];
 export const LESSONS = loadLessons(WRITTEN, LESSON_CATALOG, isStringKey);
 /** The shipped lessons' sources in format 2 (core_17), by id. */
@@ -139,6 +159,8 @@ export function shortFormItem(card: RecallCard): LessonItem | null {
   const staffs = shortForm(resolveLesson(source, [], { role: 'student' })).flatMap((b) => (b.type === 'staff' ? [b] : []));
   // all of it is Kiur's to play and the student's to copy: no note is given before it
   const item = staffs.length > 0 ? staffsItem(staffs) : null;
+  // a phrase with lengths, signs or repeats of its own is read as it is written, as in the lesson
+  if (item && (item.beats ?? item.signs ?? item.repeats)) return { ...item, read: true };
   return item && { ...item, shown: [], ...(item.spelled ? { spelled: { shown: [], answer: item.spelled.answer } } : {}), ...(item.fingers ? { fingers: { shown: [], answer: item.fingers.answer } } : {}) };
 }
 
@@ -156,7 +178,7 @@ export const TEST_SPECS = loadTestSpecs(testsJson, TOPIC_GRAPH.topics);
 export const TEST_GENERATORS = lessonGenerators(LESSONS);
 export const LESSON_BOOK_PLAN = loadPlan(lessonBookJson, { lessons: new Set(LESSONS.map((l) => l.id)), tests: new Set(TEST_SPECS.map((t) => t.id)) });
 /** The recall numbers (core_15): cards a day, the recall target, the first review's delay and the rating's factors. */
-export const RECALL_CONFIG = loadRecallConfig(recallJson);
+export const RECALL_CONFIG = tunedRecall(loadRecallConfig(recallJson));
 /** The credit a record gives the recall cards its topics encompass (core_15 rule 4), from the graph's links. */
 export const RECALL_CREDIT = recallCredit(TOPIC_GRAPH.encompasses, RECALL_CONFIG);
 /** The mastery ladder and the skill axes (core_14 rules 3 and 5): what the knowledge document keeps raised as evidence comes. */

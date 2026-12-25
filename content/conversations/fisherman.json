@@ -1,8 +1,39 @@
 {
   "schemaVersion": 1,
   "id": "fisherman",
-  "start": "tune-whole",
+  "start": "carry-heard",
   "nodes": {
+    "carry-heard": {
+      "speaker": "character",
+      "line": "talk.fisherman.carry.heard",
+      "when": {
+        "carry": "heard"
+      },
+      "effects": [
+        {
+          "leave": true
+        }
+      ],
+      "next": "carry-slips"
+    },
+    "carry-slips": {
+      "speaker": "character",
+      "line": "talk.carry.slips",
+      "when": {
+        "carry": "slips"
+      },
+      "choices": [
+        {
+          "text": "talk.carry.again",
+          "next": "carry-plays"
+        },
+        {
+          "text": "talk.fisherman.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "tune-whole"
+    },
     "tune-whole": {
       "speaker": "character",
       "line": "talk.fisherman.tuneWhole",
@@ -441,7 +472,69 @@
           "next": "bye"
         }
       ],
+      "next": "carry-asks"
+    },
+    "carry-asks": {
+      "speaker": "character",
+      "line": "talk.fisherman.carry.asks",
+      "when": {
+        "carry": "asks"
+      },
+      "choices": [
+        {
+          "text": "talk.carry.take",
+          "next": "carry-takes"
+        },
+        {
+          "text": "talk.fisherman.askOther",
+          "next": "other"
+        },
+        {
+          "text": "talk.fisherman.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "carry-arrives"
+    },
+    "carry-takes": {
+      "speaker": "character",
+      "line": "talk.carry.place",
+      "effects": [
+        {
+          "carry": "take"
+        }
+      ]
+    },
+    "carry-arrives": {
+      "speaker": "character",
+      "line": "talk.fisherman.carry.arrives",
+      "when": {
+        "carry": "arrives"
+      },
+      "choices": [
+        {
+          "text": "talk.fisherman.playTune",
+          "next": "carry-plays"
+        },
+        {
+          "text": "talk.fisherman.askOther",
+          "next": "other"
+        },
+        {
+          "text": "talk.fisherman.askLater",
+          "next": "bye"
+        }
+      ],
       "next": "band-beat"
+    },
+    "carry-plays": {
+      "speaker": "character",
+      "line": "talk.fisherman.listening",
+      "effects": [
+        {
+          "carry": "play"
+        }
+      ]
     },
     "play-tune": {
       "speaker": "character",
@@ -883,17 +976,10 @@
           "next": "teach"
         },
         {
-          "text": "talk.fisherman.askTug",
+          "text": "talk.fisherman.askExchange",
           "next": "exchange",
           "when": {
-            "any": [
-              {
-                "taught": "fisherman-1"
-              },
-              {
-                "exchange": true
-              }
-            ]
+            "exchange": true
           }
         },
         {
@@ -926,17 +1012,10 @@
       "line": "talk.fisherman.play",
       "choices": [
         {
-          "text": "talk.fisherman.askTug",
+          "text": "talk.fisherman.askExchange",
           "next": "exchange",
           "when": {
-            "any": [
-              {
-                "taught": "fisherman-1"
-              },
-              {
-                "exchange": true
-              }
-            ]
+            "exchange": true
           }
         },
         {
@@ -970,22 +1049,9 @@
     "exchange": {
       "speaker": "character",
       "line": "talk.fisherman.exchange",
-      "when": {
-        "exchange": true
-      },
-      "next": "tug",
       "effects": [
         {
           "exchange": true
-        }
-      ]
-    },
-    "tug": {
-      "speaker": "character",
-      "line": "talk.fisherman.tug",
-      "effects": [
-        {
-          "tug": 1
         }
       ]
     },
@@ -1257,6 +1323,9 @@
     }
   },
   "recalls": {
+    "carried": [
+      "talk.fisherman.recall.carried"
+    ],
     "waits": [
       "talk.fisherman.recall.waits"
     ],
@@ -1275,17 +1344,13 @@
     ],
     "answers": [
       "talk.fisherman.recall.answers1",
-      "talk.fisherman.recall.answers2"
+      "talk.fisherman.recall.answers2",
+      "talk.fisherman.recall.answers3"
     ],
     "unfinished": [
       "talk.fisherman.recall.unfinished1",
-      "talk.fisherman.recall.unfinished2"
-    ],
-    "tugWon": [
-      "talk.fisherman.recall.tugWon"
-    ],
-    "tugLost": [
-      "talk.fisherman.recall.tugLost"
+      "talk.fisherman.recall.unfinished2",
+      "talk.fisherman.recall.unfinished3"
     ],
     "away": [
       "talk.fisherman.recall.away"
@@ -1312,6 +1377,9 @@
       "talk.fisherman.recall.plain",
       "talk.fisherman.menu"
     ],
+    "sent": [
+      "talk.carry.waits"
+    ],
     "hummed": [
       "talk.fisherman.recall.hummed"
     ],
@@ -1320,6 +1388,9 @@
     ],
     "hummedYours": [
       "talk.fisherman.recall.hummedYours"
+    ],
+    "hummedFrom": [
+      "talk.carry.hummed"
     ]
   },
   "sees": {
@@ -1328,6 +1399,9 @@
     ],
     "traveller": [
       "talk.fisherman.sees.traveller"
+    ],
+    "sailor": [
+      "talk.fisherman.sees.sailor"
     ],
     "accordionist": [
       "talk.fisherman.sees.accordionist"

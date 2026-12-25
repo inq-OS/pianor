@@ -21,8 +21,11 @@ import { touchMarks } from '../../core/layout/touchMarks';
 import { barIndexAtTick, beatQuarters, firstPrintedBar, fullBarTicks, unrollRepeats, writtenTick, writtenView, type Chart, type PlayChart } from '../../core/chart';
 import { keyAt } from '../../core/chart/key';
 import { meterAt, tickToMs } from '../../core/chart/time';
-import { DEFAULT_FOLLOW_RULES, TempoMode, WaitMode, keyLightAfterEvent, keyLightAwaited, keyLightDueMs, keyLightUse, keyLitNow, markKeyLit, replayKeys, startKeyLightPlay, type KeyLightPlay, type KeyLightSettings, type KeyLightUse, type WrongReason, type Hints, type NoteEvent, type TempoStart, type JudgeEvent, type NoteJudged, type PieceResult, type PlayMode, type PlaySettings, type PlayState } from '../../core/judge';
+import { TempoMode, WaitMode, keyLightAfterEvent, keyLightAwaited, keyLightDueMs, keyLightUse, keyLitNow, markKeyLit, replayKeys, startKeyLightPlay, type KeyLightPlay, type KeyLightSettings, type KeyLightUse, type WrongReason, type Hints, type NoteEvent, type TempoStart, type JudgeEvent, type NoteJudged, type PieceResult, type PlayMode, type PlaySettings, type PlayState } from '../../core/judge';
+import type { FollowRules } from '../../core/judge/timing';
+import type { Lead } from '../../core/band/following';
 import { countSanctuaryWrong, sanctuaryOpen, startSanctuaryCount, type Sanctuary, type SanctuaryCount } from '../../core/lighting/keyLightPolicy';
+import { DEFAULT_HELPER_INK, type HelperInk } from '../../core/layout/helperInk';
 import { barNumbersToShow, type BarNumberSettings } from '../../core/layout/barNumbers';
 import { beatLine, flashSystem } from '../../core/layout/beatHelpers';
 import { clickWaveTick, laneDots, waveTick, type LaneLook, type LaneMark } from '../../core/layout/beatLane';
@@ -38,13 +41,13 @@ import { GRADE_STARS } from '../../core/scoring/stars';
 import { durationMarks, type DurationHelp } from '../../core/layout/durationHelp';
 import { playheadAt, type Playhead } from '../../core/layout/playhead';
 import type { StaffLayout, StaffLayoutOptions } from '../../core/layout/staff';
-import { followOf, layoutForSettings, layoutSection, type StaffSettings } from '../../core/layout/staffSettings';
+import { followOf, layoutForSettings, layoutSection, type StaffAsked } from '../../core/layout/staffSettings';
 import { playedMark } from '../../core/layout/playedMark';
 import { STAFF_INK } from '../../core/layout/scoreColour';
 import { noteLabel, type NoteNaming } from '../../core/text/noteName';
 import { Transport } from '../../core/transport';
 import type { Press, SpotStage } from '../../core/learn/spots';
-import type { RunPlayed } from '../../core/learn/steadyOffset';
+import type { JudgedRun, RunPlayed } from '../../core/learn/steadyOffset';
 import { MICROPHONE_SOURCE, type AwaitedStep, type KeyboardInput, type KeyLightOutput } from '../../io/keyboard';
 import type { Mascot } from '../ui/pixel/PixelObjects';
 import { SpeechBubble, type BubbleSpot } from '../ui/pixel/SpeechBubble';
@@ -52,6 +55,7 @@ import { StaffView, type PartMarks } from '../ui/staff/StaffView';
 import { STAFF_FONT } from '../ui/staff/staffFont';
 import type { Bitmap } from '../ui/pixel/bitmap';
 import type { PassNumbers } from '../../core/text/rundown';
+import { readAtOnce } from './notesRead';
 import { PracticeController } from './PracticeController';
 import { drawLayerSign, drawMedalBarline, drawMedalClef, drawMedalMark, drawMedalSignature, drawPerformancePrizes, drawPrizes, drawPulsePrizes, drawTempoPrizes } from './prizeGlyphs';
 import { performancePrizeColumn, type PerformancePrizeColumn } from '../../core/layout/performancePrizes';
@@ -105,7 +109,7 @@ export interface PlaySessionCallbacks {
 
 /** The player's staff settings the staff is laid out with (`ProfileService` has them). */
 export interface StaffPrefs {
-  readonly staffSettings: StaffSettings;
+  readonly staffSettings: StaffAsked;
   readonly staffGap: NonNullable<StaffLayoutOptions['staffGap']>;
   readonly noteNaming: NonNullable<StaffLayoutOptions['noteNaming']>;
   readonly barNumberSettings: BarNumberSettings;
@@ -113,6 +117,8 @@ export interface StaffPrefs {
   readonly durationHelp: DurationHelp;
   /** What the hint label under a chord says: its notes, its name or both (core_09.AC59); absent reads as the notes. */
   readonly chordLabels?: 'notes' | 'name' | 'both';
+  /** How strong the note names, finger numbers and bar numbers stand on the staff; absent reads as full. */
+  readonly helperInk?: HelperInk;
   /** The lines hold the same bars, so their notes stand one under the other. */
   readonly aligned?: boolean;
 }
@@ -160,11 +166,9 @@ export interface PlaySessionOptions {
    * Tempo mode at this percent of the piece's tempo, with the player's score view; Wait mode when left out; how long each note is
    * held is always graded (d093, core_01.AC9). `start`: any key starts a
    * count-in (default), or the first note itself starts the piece with no count-in (core_01.AC10). `follow`: the clock
-   * follows the player instead of running on (core_01.AC12).
+   * follows the player by these rules instead of running on (core_01.AC12), a lap that goes on at `startAtMs` from the pace `rate`.
    */
-  tempo?: { percent: number; scoreView: PlaySettings['scoreView']; startAtMs?: number; loop?: boolean; start?: TempoStart; follow?: boolean };
-  /** Wait mode only: a wrong key moves on instead of waiting (level 1 of the tug of ft_1_21.AC6, `WaitMode` `moveOnWrong`; no caller until it is built). */
-  moveOnWrong?: boolean;
+  tempo?: { percent: number; scoreView: PlaySettings['scoreView']; startAtMs?: number; loop?: boolean; start?: TempoStart; follow?: FollowRules; rate?: number };
   /**
    * Wait mode only: the keys of a pass left for the settings (`passKeys`), handed to the fresh judge so the pass goes on at
    * the note it stood on; `nowMs` is the clock now. Keys that would finish the piece are not picked up (`resumed` false).
@@ -188,7 +192,7 @@ export interface PlaySessionOptions {
      * Told each awaited single note of a step that offered the light (ft_1_61 rule 4): its time to the right key, `null` after
      * a wrong key first. A young player's wait grows by it.
      */
-    waitNote?: (reachMs: number | null) => void;
+    waitNote?: (reachMs: number | null, heldMs: number) => void;
   };
   /**
    * Told each awaited single note of a Wait-mode run that tells whether it was read (ft_1_61 rule 17, `noteWasRead`): its
@@ -205,6 +209,10 @@ export interface PlaySessionOptions {
    * run ends, starts over or is left; the player's practice record keeps them. Left out: nothing is kept.
    */
   answers?: (answers: ItemAnswer[]) => void;
+  /** The run may be judged again once it is over (ft_1_67 rule 14): its answers wait for `settle`. */
+  settles?: boolean;
+  /** Whether a bar of the played chart is still read and not known by heart (ft_1_51 rule 1), asked at each note. Left out: every bar is. */
+  barRead?: (bar: number) => boolean;
   /**
    * The screen's clock now (ms): when each note began to be awaited, for a key light after a wait (ft_Y_06 rule 12) and the
    * time to the right key in Wait mode (ft_1_61 rule 3). Left out: neither is kept.
@@ -312,12 +320,16 @@ export class PlaySession {
   }
 
   /** The notes read and the chords played in this run, for the player's practice record (ft_1_51 rule 1). */
-  private readonly notesRead = new PieceNoteTally();
+  private notesRead = new PieceNoteTally();
+  /** Whether what an event of the key just judged tells was read: its bar is not known by heart yet (ft_1_51 rule 1). */
+  private readNow: (event: JudgeEvent) => boolean = () => true;
+  /** Of each bar judged in this run, whether it was read as it was played: a judgement after the run goes by the same. */
+  private readonly barsRead = new Map<number, boolean>();
   /** Wait mode: the time from each note awaited to its right key (ft_1_61 rule 3). */
   private readonly reach = new PieceReachTally();
-  private readonly chordsPlayed: PieceChordTally;
+  private chordsPlayed!: PieceChordTally;
   /** The note values and steps played in this run (core_22 rule 16); null when the run keeps no answers. */
-  private readonly ladderPlayed: PieceLadderTally | null;
+  private ladderPlayed: PieceLadderTally | null = null;
   /** `destroy()` ran: nothing may light a key after it (a policy read that came in late). */
   private destroyed = false;
   private wrongTimer: Phaser.Time.TimerEvent | null = null;
@@ -344,8 +356,7 @@ export class PlaySession {
     this.written = options.chart;
     this.play = unrollRepeats(options.chart);
     this.chart = this.play.chart;
-    this.chordsPlayed = new PieceChordTally(options.answers ? pieceChords(this.chart, buildSteps(this.chart), CHORDS.qualities) : new Map());
-    this.ladderPlayed = options.answers ? new PieceLadderTally(this.chart) : null;
+    this.tallyAfresh();
     this.hints = options.hints ?? { noteNames: false, fingers: false };
     this.lastWrong = options.wrongKey ?? null;
     this.unevenBars = options.unevenBars ?? [];
@@ -356,7 +367,11 @@ export class PlaySession {
     // first note has none either
     const noCountIn = tempo !== undefined && (tempo.startAtMs !== undefined || tempo.start === 'firstNote');
     this.transport = tempo ? new Transport(this.chart, { tempoPercent: tempo.percent, ...(noCountIn ? { countInBars: 0 } : {}) }) : null;
-    if (tempo?.startAtMs !== undefined) this.transport!.start(tempo.startAtMs);
+    if (tempo?.startAtMs !== undefined) {
+      this.transport!.start(tempo.startAtMs);
+      // a lap goes on at the pace the one before was left at
+      if (tempo.rate !== undefined) this.transport!.follow(0, tempo.startAtMs, tempo.rate);
+    }
     // the MIDI timing log (ft_Y_27): one session per piece played, saved when it ends (off, every call returns at once)
     this.timingLog = (scene.registry as Phaser.Data.DataManager | undefined) ? contextOf(scene)?.timingLog ?? null : null;
     const mode = tempo ? (tempo.follow ? 'tempo-follow' : 'tempo') : 'wait';
@@ -365,8 +380,21 @@ export class PlaySession {
       hints: `names ${this.hints.noteNames ? 'on' : 'off'}, fingers ${this.hints.fingers ? 'on' : 'off'}`, bars: `${options.chart.bars.length}`,
       score: scoreLines(options.chart).join(SCORE_SEPARATOR),
     });
-    this.singles = buildSteps(this.chart).map((s) => (s.noteIndices.length === 1 ? this.chart.notes[s.noteIndices[0]!]!.midi : null));
+    const steps = buildSteps(this.chart);
+    this.stepTicks = steps.map((s) => s.tick);
+    this.singles = steps.map((s) => (s.noteIndices.length === 1 ? this.chart.notes[s.noteIndices[0]!]!.midi : null));
     this.startJudge(options.resume);
+  }
+
+  /** Where the student stands, for a band that follows them (ft_1_83 rule 7, step 3). */
+  get lead(): Lead {
+    const { stepIndex } = this.controller.getState();
+    return { played: this.stepTicks[stepIndex - 1] ?? null, awaited: this.stepTicks[stepIndex] ?? null };
+  }
+
+  /** The ticks of the notes the student plays. */
+  get steps(): readonly number[] {
+    return this.stepTicks;
   }
 
   /** Wait mode: the keys of this pass so far, for picking it up again on a fresh judge (`resume`); none in Tempo mode. */
@@ -397,8 +425,41 @@ export class PlaySession {
     return this.settledState ?? this.controllerNow.getState();
   }
 
-  /** The run is over and was judged again (ft_1_67 rule 14): its notes take that judgement's colours, for every staff drawn from now on, and a wrong key it does not have goes. */
-  showSettled(state: PlayState): void {
+  /** The notes read, the chords, note values and steps played are counted from nothing. */
+  private tallyAfresh(): void {
+    const { answers } = this.options;
+    this.notesRead = new PieceNoteTally();
+    this.chordsPlayed = new PieceChordTally(answers ? pieceChords(this.chart, buildSteps(this.chart), CHORDS.qualities) : new Map());
+    this.ladderPlayed = answers ? new PieceLadderTally(this.chart) : null;
+  }
+
+  /** Counts what `events` tell; a bar known by heart is no reading (`isRead`). */
+  private tally(events: readonly JudgeEvent[], isRead: (event: JudgeEvent) => boolean): void {
+    for (const event of events) {
+      const read = isRead(event);
+      if (read) {
+        this.notesRead.judged(event);
+        this.chordsPlayed.judged(event);
+      }
+      this.ladderPlayed?.judged(event, read);
+    }
+  }
+
+  /**
+   * A run whose record waited for its end (`settles`) is over: as judged again (ft_1_67 rule 14), its notes show and are kept
+   * as that judgement has them; `null`, it stands as judged live.
+   */
+  settle(run: Pick<JudgedRun, 'state' | 'events'> | null): void {
+    if (run) {
+      this.showSettled(run.state);
+      this.tallyAfresh();
+      this.tally(run.events, readAtOnce(run.events, (bar) => this.barsRead.get(bar) ?? true));
+    }
+    this.keepAnswers();
+  }
+
+  /** Its notes take the later judgement's colours, for every staff drawn from now on, and a wrong key it does not have goes. */
+  private showSettled(state: PlayState): void {
     this.settledState = state;
     this.applyState(state);
     if (state.lastJudged?.verdict === 'wrong') return;
@@ -480,6 +541,8 @@ export class PlaySession {
   }
 
   /** The one written note of each step, null for a chord, for `watchShift`; and the pass it watches. */
+  /** Where each step begins, in ticks. */
+  private readonly stepTicks: readonly number[];
   private readonly singles: readonly (number | null)[];
   private shiftPass = 0;
   /** The last key came through the microphone: an old piano may be tuned low, and has no Transpose. */
@@ -496,11 +559,11 @@ export class PlaySession {
     this.litStep = null;
     this.offeredStep = null;
     this.awaitedTick = this.awaitedAfterMs = this.helpAtMs = null;
-    const waitMode = (): PlayMode => onPianoKeys(this.chart, new WaitMode(this.chart, { hints: this.hints, ...(this.options.moveOnWrong ? { moveOnWrong: true } : {}) }), this.keyPlan);
+    const waitMode = (): PlayMode => onPianoKeys(this.chart, new WaitMode(this.chart, { hints: this.hints }), this.keyPlan);
     let mode: PlayMode = this.transport
       ? onPianoKeys(this.chart, new TempoMode(this.chart, this.transport, {
         hints: this.hints, loop: this.options.tempo?.loop === true, start: this.options.tempo?.start ?? 'anyKey',
-        ...(this.options.tempo?.follow ? { follow: DEFAULT_FOLLOW_RULES } : {}),
+        ...(this.options.tempo?.follow ? { follow: this.options.tempo.follow } : {}),
       }), this.keyPlan)
       : waitMode();
     this.resumed = false;
@@ -540,10 +603,10 @@ export class PlaySession {
         this.keyLightPlay = keyLightAfterEvent(this.keyLightPlay, event);
         this.watchShift(event);
         const now = this.options.now;
-        const answer = now && !this.transport ? this.reach.judged(event, now()) : undefined;
+        const answer = now && !this.transport ? this.reach.judged(event, now(), this.readNow(event)) : undefined;
         if (answer && event.type === 'NoteJudged') {
           const reachMs = answer.firstTry ? answer.latencyMs ?? null : null;
-          if (event.stepIndex === this.offeredStep) this.options.keyLights?.waitNote?.(reachMs);
+          if (event.stepIndex === this.offeredStep) this.options.keyLights?.waitNote?.(reachMs, this.awaitedAfterMs ?? 0);
           const place = this.awaitedShown[0] === undefined || !this.layoutNow ? undefined : placeOfNote(this.layoutNow, this.awaitedShown[0]);
           const read = noteWasRead({ firstTry: answer.firstTry, reachMs: reachMs ?? 0, afterMs: this.awaitedAfterMs, helpAtMs: this.helpAtMs });
           if (place !== undefined && read !== null) this.options.noteRead?.(place, read);
@@ -560,12 +623,9 @@ export class PlaySession {
         this.touchWatch.judged(events);
         this.heldKeys.judged(events);
         if (this.touchShown) this.drawTouch();
-        for (const event of events) {
-          this.notesRead.judged(event);
-          this.chordsPlayed.judged(event);
-          this.ladderPlayed?.judged(event);
-        }
-        if (events.some((e) => e.type === 'PieceCompleted')) this.keepAnswers();
+        this.readNow = readAtOnce(events, (bar) => this.barsRead.set(bar, this.options.barRead?.(bar) ?? true).get(bar)!);
+        this.tally(events, this.readNow);
+        if (!this.options.settles && events.some((e) => e.type === 'PieceCompleted')) this.keepAnswers();
         callbacks.onEvents?.(events, state);
       },
     }, this.hints, mode, false);
@@ -597,7 +657,7 @@ export class PlaySession {
   /** The awaited keys to whoever listens for them (ft_Y_25): the keys of the step awaited, none once the run is over. */
   private tellAwaited(state: PlayState): void {
     const clock = this.transport?.started ? this.transport : null;
-    const step = awaitedStep(this.chart, state, String(this.runMark), clock ? (tick) => clock.timeOfTick(tick) : undefined, this.options.tempo?.follow === true);
+    const step = awaitedStep(this.chart, state, String(this.runMark), clock ? (tick) => clock.timeOfTick(tick) : undefined, this.options.tempo?.follow !== undefined);
     this.options.awaitedKeys?.(awaitedKeys(step, this.keyPlan));
   }
 
@@ -610,11 +670,13 @@ export class PlaySession {
     if (this.keyLightPlay.awaited?.step !== state.stepIndex) {
       const { tempoMap, ppq } = this.chart;
       const tick = this.chart.notes[state.awaiting[0]!]!.tick;
-      this.awaitedAfterMs = this.awaitedTick === null || tick < this.awaitedTick ? null : tickToMs(tempoMap, tick, ppq) - tickToMs(tempoMap, this.awaitedTick, ppq);
+      // a slowed Tempo run holds its notes longer
+      const pace = (this.options.tempo?.percent ?? 100) / 100;
+      this.awaitedAfterMs = this.awaitedTick === null || tick < this.awaitedTick ? null : (tickToMs(tempoMap, tick, ppq) - tickToMs(tempoMap, this.awaitedTick, ppq)) / pace;
       this.awaitedTick = tick;
       this.helpAtMs = null;
     }
-    this.keyLightPlay = keyLightAwaited(this.keyLightPlay, state.stepIndex, at);
+    this.keyLightPlay = keyLightAwaited(this.keyLightPlay, state.stepIndex, at, this.awaitedAfterMs ?? 0);
     if (!this.transport) this.reach.awaited(state.stepIndex, state.awaiting.map((i) => this.chart.notes[i]!.midi), at);
   }
 
@@ -656,14 +718,14 @@ export class PlaySession {
   }
 
   /**
-   * Every frame of a young player's Wait-mode run: a note awaited for `afterMs` shows the colours it had lost again, until it
+   * Every frame of a young player's Wait-mode run: a note awaited for `afterMs` past the note before it shows the colours it had lost again, until it
    * is played (ft_1_61 rule 17).
    */
   tickColours(nowMs: number, afterMs: number): void {
     if (this.destroyed || this.transport || !this.colourLook?.fades) return;
     const state = this.controllerNow.getState();
     const { awaited } = this.keyLightPlay;
-    const back = awaited?.step === state.stepIndex && !state.done && nowMs - awaited.atMs >= afterMs;
+    const back = awaited?.step === state.stepIndex && !state.done && nowMs - awaited.atMs - awaited.heldMs >= afterMs;
     if (back) this.helped(nowMs);
     this.view?.setColoursBack(back ? this.awaitedShown : []);
   }
@@ -702,7 +764,7 @@ export class PlaySession {
 
   /**
    * How far the wait before the awaited key lights has run at `nowMs`, 0 to 1 (ft_1_61 rule 6: the ring by the note fills
-   * with it); null while no wait runs: no light offered, no wait, the key already lit, or the light gone off.
+   * with it); null while no wait runs: the note before still lasts, no light offered, no wait, the key already lit, or the light gone off.
    */
   lightWaitFraction(nowMs: number): number | null {
     const lights = this.options.keyLights;
@@ -710,8 +772,9 @@ export class PlaySession {
     const state = this.controllerNow.getState();
     if (this.offeredStep !== state.stepIndex || this.litStep === state.stepIndex) return null;
     const due = keyLightDueMs(this.keyLightPlay, lights.settings(), state.stepIndex);
-    const from = this.keyLightPlay.awaited?.atMs;
-    if (due === null || from === undefined || !Number.isFinite(due) || due <= from) return null;
+    const { awaited } = this.keyLightPlay;
+    const from = awaited ? awaited.atMs + awaited.heldMs : Infinity;
+    if (due === null || !Number.isFinite(due) || due <= from || nowMs < from) return null;
     return Math.min(1, Math.max(0, (nowMs - from) / (due - from)));
   }
 
@@ -751,6 +814,13 @@ export class PlaySession {
   get keyNow(): Chart['keyMap'][number] {
     const { keyMap } = this.drawn;
     return keyAt(keyMap, this.cursorTick ?? keyMap[0]!.tick);
+  }
+
+  /** The bar of the staff the play stands in (0-based, of the chart played), by the next note asked; null once all are played. */
+  get barNow(): number | null {
+    const next = this.controllerNow.getState().awaiting[0], note = next === undefined ? undefined : this.chart.notes[next];
+    const bar = note === undefined ? -1 : barIndexAtTick(this.written.bars, this.staffTick(note.tick));
+    return bar < 0 ? null : bar;
   }
 
   /** The next note awaited after a key: the bar where a lane that follows the click runs its wave. */
@@ -817,7 +887,7 @@ export class PlaySession {
     this.controllerNow.setHints(hints);
   }
 
-  /** Stop listening to the keyboard (the piece or the tug is over); what is on screen stays. */
+  /** Stop listening to the keyboard (the piece or the exchange is over); what is on screen stays. */
   stop(): void {
     this.controllerNow.dispose();
     this.keepAnswers();
@@ -836,7 +906,7 @@ export class PlaySession {
   private layoutOptions(area: { width: number; height: number }, prefs: StaffPrefs, chordRoom: boolean) {
     // in Tempo mode with the Scores view, room above chords for their stacked scores, so none goes off the page
     // the staff space range counts CSS pixels, so Windows display scaling keeps the notes as big as the player had them
-    return { viewport: { width: area.width, height: area.height }, scroll: true, ...staffSpaceLimits(this.scene.scale.zoom), scoreRoom: this.transport !== null && this.scoreView === 'number', touchRoom: this.touchShown, chordRoom, staffGap: prefs.staffGap, noteNaming: prefs.noteNaming, ...chordNamesOption(prefs), aligned: prefs.aligned === true, fullNotesAtStart: this.colourLook?.stripes === true, ...(this.options.restingTracks ? { restingTracks: this.options.restingTracks } : {}) };
+    return { viewport: { width: area.width, height: area.height }, scroll: true, ...staffSpaceLimits(this.scene.scale.zoom), scoreRoom: this.transport !== null && this.scoreView === 'number', touchRoom: this.touchShown, chordRoom, nameRoom: this.options.partMarks !== undefined, staffGap: prefs.staffGap, noteNaming: prefs.noteNaming, ...chordNamesOption(prefs), aligned: prefs.aligned === true, fullNotesAtStart: this.colourLook?.stripes === true, ...(this.options.restingTracks ? { restingTracks: this.options.restingTracks } : {}) };
   }
 
   /**
@@ -864,7 +934,7 @@ export class PlaySession {
     // a learning run draws the whole piece, numbered from its first bar
     const numbers = barNumbersToShow(prefs.barNumberSettings.mode, drawn.bars.length, this.options.shown ? 0 : section?.first ?? 0, firstPrintedBar(section?.whole ?? this.written));
     // the parchment runs the whole width of the area, also past a staff that leaves room at its right
-    this.view = new StaffView(this.scene, layout, undefined, { ...this.hints, chordFingers: this.options.chordFingers === true }, { x: 0, y: area.top }, numbers, room > 0 ? { x: 0, width: area.width } : undefined);
+    this.view = new StaffView(this.scene, layout, undefined, { ...this.hints, chordFingers: this.options.chordFingers === true, ink: prefs.helperInk ?? DEFAULT_HELPER_INK }, { x: 0, y: area.top }, numbers, room > 0 ? { x: 0, width: area.width } : undefined);
     this.view.setDurationMarks(durationMarks(layout, drawn, prefs.durationHelp));
     this.view.setLanes(this.laneLooks.map((look) => ({ dots: laneDots(layout, drawn, look.place, look.offset), look })), drawn.ppq);
     // where the hand moves, shown with the finger numbers (ft_1_30.AC10)

@@ -1,4 +1,5 @@
 // Covers core_01.AC2.
+import { PRESS_RULES } from './pressRules';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import littleSteps from '../../../tests/fixtures/charts/little-steps.v2.json';
@@ -7,7 +8,6 @@ import { chartSchema, type Chart } from '../chart';
 import { compilePiece } from '../piece/compile';
 import { Transport } from '../transport';
 import { TempoMode } from './tempo';
-import { DEFAULT_TOGETHER_WINDOW_MS } from './wait';
 import { DEFAULT_TEMPO_WINDOWS, timingOf } from './timing';
 import type { CorrectNoteJudged, JudgeEvent, NoteEvent, NoteJudged, NoteMissed, PieceCompleted } from './types';
 
@@ -38,6 +38,15 @@ function playAll(c: Chart, offset: (i: number) => number, percent = 100) {
   const events = c.notes.flatMap((n, i) => [...mode.handle(on(n.midi, at(i) + offset(i))), ...mode.handle(off(n.midi, at(i) + offset(i) + 50))]);
   return { mode, events, at };
 }
+
+describe('TempoMode: a wrong key says when it was pressed (core_12.AC2)', () => {
+  it('carries the same error against the clock as a right key there would', () => {
+    const { mode, at } = started();
+    const [wrong] = mode.handle(on(chart.notes[0]!.midi + 1, at(0) + 40));
+    expect(wrong).toMatchObject({ v: 3, type: 'NoteJudged', verdict: 'wrong' });
+    expect((wrong as { intervalErrorMs?: number }).intervalErrorMs).toBeCloseTo(40, 6);
+  });
+});
 
 describe('TempoMode: starting', () => {
   it('starts the count-in with the first key press and does not judge that press', () => {
@@ -112,11 +121,12 @@ describe('TempoMode: a perfect run', () => {
 
 describe('TempoMode: timing a note', () => {
   it('early and late presses are still right, with the error and a verdict', () => {
-    const { events } = playAll(chart, (i) => (i === 1 ? -200 : i === 2 ? 200 : i === 3 ? 100 : 0));
+    const { events } = playAll(chart, (i) => (i === 1 ? -300 : i === 2 ? 300 : i === 3 ? 200 : 0));
     const [, early, late, near] = rights(events);
-    expect(early).toMatchObject({ verdict: 'correct', timing: { verdict: 'early', errorMs: -200 } });
-    expect(late).toMatchObject({ verdict: 'correct', timing: { verdict: 'late', errorMs: 200 }, intervalErrorMs: 200 });
-    expect(near!.timing).toMatchObject({ verdict: 'on-time', errorMs: 100 });
+    expect(early).toMatchObject({ verdict: 'correct', timing: { verdict: 'early', errorMs: -300 } });
+    expect(late).toMatchObject({ verdict: 'correct', timing: { verdict: 'late', errorMs: 300 }, intervalErrorMs: 300 });
+    // a fifth of a slow beat: more than `goodMs`, less than `goodBeats`
+    expect(near!.timing).toMatchObject({ verdict: 'on-time', errorMs: 200 });
     expect(early!.timing!.score).toBeLessThan(100);
     expect(early!.timing!.score).toBeGreaterThan(0);
     const result = piece(events)!.result;
@@ -244,8 +254,8 @@ describe('TempoMode: chords and two hands', () => {
   it('hands exactly the together window apart still count as together, one ms more does not', () => {
     const { mode, at } = started(both);
     const events = [
-      ...mode.handle(on(64, at(0))), ...mode.handle(on(48, at(0) + DEFAULT_TOGETHER_WINDOW_MS)),
-      ...mode.handle(on(65, at(2))), ...mode.handle(on(47, at(2) + DEFAULT_TOGETHER_WINDOW_MS + 1)),
+      ...mode.handle(on(64, at(0))), ...mode.handle(on(48, at(0) + PRESS_RULES.togetherMs)),
+      ...mode.handle(on(65, at(2))), ...mode.handle(on(47, at(2) + PRESS_RULES.togetherMs + 1)),
     ];
     expect(piece(events)!.result.bothHands).toEqual({ notes: 4, together: 2 });
   });
@@ -398,6 +408,28 @@ describe('TempoMode: grace notes are never required and never wrong (core_09.AC3
     const events = [...keys.flatMap((k) => [...s.mode.handle(on(k.midi, k.timeMs)), ...s.mode.handle(off(k.midi, k.timeMs + 5))]), ...s.mode.advance(s.at(4) + 5000)];
     expect(judged(events).filter((e) => e.verdict === 'wrong')).toEqual([]);
     expect(piece(events)!.result).toMatchObject({ notes: 5, mistakes: 0 });
+  });
+
+  it('core_09.AC65 a trill from its upper key, begun while the same key before it is still down, ends the piece like any note', () => {
+    const twice = chartWith([{ tick: 0, dur: 120, midi: 72 }, { tick: 120, dur: 960, midi: 72 }], { ornaments: [{ track: 'rh', voice: 1, tick: 120, kind: 'trill', upper: graceAt(120, 74).pitch }] });
+    const transport = new Transport(twice), mode = new TempoMode(twice, transport);
+    mode.handle(on(0, 0));
+    const [first, second] = [0, 120].map((tick) => transport.timeOfTick(tick)!) as [number, number];
+    const events = [on(72, first), on(74, second - 40), off(72, second + 60), off(74, second + 90), on(72, second + 100), off(72, second + 190), on(74, second + 200), off(74, second + 290)].flatMap((e) => mode.handle(e));
+    events.push(...mode.advance(second + 5000));
+    // and the lifts of the trill itself are no note let go too early: played or left out, it scores the same
+    expect(piece(events)?.result).toMatchObject({ notes: 2, mistakes: 0, timing: { holds: { full: 2, short: 0 } } });
+  });
+
+  it('core_09.AC65 a wrong key while a trill goes on is still wrong', () => {
+    const one = chartWith([{ tick: 0, dur: 1920, midi: 60 }, { tick: 1920, dur: 480, midi: 62 }], { ornaments: [{ track: 'rh', voice: 1, tick: 0, kind: 'trill', upper: graceAt(0, 62).pitch }] });
+    const transport = new Transport(one), mode = new TempoMode(one, transport);
+    mode.handle(on(0, 0));
+    const at = transport.timeOfTick(0)!;
+    const events = [on(60, at), off(60, at + 100), on(62, at + 110), off(62, at + 200), on(66, at + 1000), off(66, at + 1100), on(62, transport.timeOfTick(1920)!)].flatMap((e) => mode.handle(e));
+    events.push(...mode.advance(at + 9000));
+    expect(judged(events).map((e) => [e.midi, e.verdict])).toEqual([[60, 'correct'], [66, 'wrong'], [62, 'correct']]);
+    expect(piece(events)!.result).toMatchObject({ mistakes: 1, timing: { holds: { full: 2, short: 0 } } });
   });
 
   it('core_09.AC65 a trill goes on over an upper key that is also the next written note, pressed too early for it', () => {

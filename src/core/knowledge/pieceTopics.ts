@@ -5,7 +5,7 @@
  * no engine.
  */
 import { z } from 'zod';
-import { pickupTicks, staffPosition, type Chart } from '../chart';
+import { asPrinted, clefsOf, pickupTicks, staffPosition, type Chart } from '../chart';
 import { difficultyOf, lengthKind } from '../difficulty';
 import type { TopicId } from './topics';
 
@@ -82,13 +82,15 @@ export function barFacts(chart: Chart): ReadonlySet<PieceFact>[] {
     if (key > 0) f.add('sharpKey');
     if (key < 0) f.add('flatKey');
   });
-  for (const n of chart.notes) {
+  const clefOf = clefsOf(chart);
+  for (const n of asPrinted(chart).notes) {
     const track = play.get(n.track);
     const f = facts[n.bar];
     if (!track || !f) continue;
-    f.add(track.clef);
-    clefs[n.bar]!.add(track.clef);
-    const position = staffPosition(n.spelling, track.clef);
+    const clef = clefOf(n.track, n.tick);
+    f.add(clef);
+    clefs[n.bar]!.add(clef);
+    const position = staffPosition(n.spelling, clef);
     if (position <= -2 || position >= 10) f.add('ledger');
     if (n.tieNext) f.add('ties');
     const kind = lengthKind(n.dur);
@@ -144,6 +146,7 @@ export function pieceVersionKey(chart: Chart): string {
     graces: (chart.graces ?? []).map((g) => [g.tick, g.track, g.voice, g.pitch.midi]),
     bars: chart.bars.map((b) => [b.startTick, b.endTick]),
     tracks: chart.tracks.map((t) => [t.id, t.role, t.hand, t.clef]),
+    ...(chart.clefChanges ? { clefs: chart.clefChanges.map((c) => [c.track, c.tick, c.clef]) } : {}),
     meter: chart.meterMap,
     key: chart.keyMap,
     tempo: chart.tempoMap,

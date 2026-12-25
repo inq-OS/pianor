@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { laneArrow } from '../../../core/layout/beatLane';
 import { shapePoints, type Point } from '../../../core/layout/colourRow';
 import type { TintBand } from '../../../core/layout/colourStaff';
 import { noteColour, type ColourSet, type Letter } from '../../../core/young/colours';
@@ -30,14 +31,20 @@ export function overGround(colour: number, share: number, ground: number): numbe
 
 export const hex = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
 
-/** What a note shows under it: a tick (right at first try), a ring (right after a wrong key), a cross (a wrong key), the awaited arrow. */
-export type ColourMark = 'tick' | 'ring' | 'cross' | 'await' | null;
+/** What a note shows under it: a tick (right at first try), a ring (right after a wrong key), a cross (a wrong key), the awaited arrow; off the beat, the beat's dot with an arrow back or on. */
+export type ColourMark = 'tick' | 'ring' | 'cross' | 'await' | 'early' | 'late' | null;
 
 /** One mark centred at (`x`, `y`), `s` its half width. */
 export function drawColourMark(g: Phaser.GameObjects.Graphics, mark: ColourMark, x: number, y: number, s: number): void {
   if (mark === 'tick') g.lineStyle(Math.max(2, s * 0.29), YOUNG_INK.ink, 1).beginPath().moveTo(x - s, y).lineTo(x - s * 0.3, y + s * 0.7).lineTo(x + s, y - s * 0.8).strokePath();
   if (mark === 'ring') g.lineStyle(Math.max(2.5, s * 0.3), YOUNG_INK.ink, 1).strokeCircle(x, y, s * 0.72);
   if (mark === 'cross') crossOut(g, x, y, s * 0.8, Math.max(2, s * 0.29));
+  if (mark === 'early' || mark === 'late') {
+    // the sign of the beat lane's own dots, in ink: a colour would name a note
+    const r = s * 0.8;
+    const [a, tip, b] = laneArrow({ side: mark, far: false, arrow: true }, x, y, r)!;
+    g.fillStyle(YOUNG_INK.ink, 1).fillCircle(x, y, r).fillTriangle(a!.x, a!.y, tip!.x, tip!.y, b!.x, b!.y);
+  }
   if (mark === 'await') g.fillStyle(YOUNG_INK.await, 1).fillTriangle(x, y - s * 0.7, x - s * 0.8, y + s * 0.6, x + s * 0.8, y + s * 0.6);
 }
 
@@ -46,7 +53,7 @@ export function crossOut(g: Phaser.GameObjects.Graphics, x: number, y: number, h
   g.lineStyle(width, YOUNG_INK.ink, 1).lineBetween(x - half, y - half, x + half, y + half).lineBetween(x - half, y + half, x + half, y - half);
 }
 
-/** `AX-3 provisional:` a tint is its colour this strong over the sheet, so the lines and notes still read. TODO(R2) in ft_1_61. */
+/** `AX-3 provisional:` a tint is its colour this strong over the sheet, so the lines and notes still read. */
 export const TINT_ALPHA = 0.32;
 
 /** The tinted lines and spaces of the staff shown (ft_1_61 rule 10). */

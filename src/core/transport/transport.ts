@@ -1,5 +1,5 @@
-import type { Chart } from '../chart';
-import { MS_PER_MINUTE, swingMaps, beatQuarters, fullBarTicks, msPerBeat, msToTick, pickupTicks, pulseTicks, pulsesPerBar, tickToMs } from '../chart';
+import type { Chart, Meter } from '../chart';
+import { MS_PER_MINUTE, swingMaps, beatQuarters, fullBarTicks, groupPulses, msPerBeat, msToTick, pickupTicks, pulseTicks, pulsesPerBar, tickToMs } from '../chart';
 
 export interface TransportOptions {
   /** Speed as a percent of the piece's own tempo; 100 is as written, more than 100 is faster. Default 100. */
@@ -16,6 +16,8 @@ export interface MetronomePlan {
   beatsPerBar: number;
   /** One click in quarters when it is not a quarter: 1.5 in 6/8, 2 in 2/2, 0.5 in 3/8 (d332); a quarter when left out. */
   beatQuarters?: number;
+  /** The clicks of a bar (from 0) that start a group in an odd meter, clicked higher (core_09.AC99): [2, 4] in 7/8; absent in an even one. */
+  groupBeats?: number[];
   startAtMs: number;
   /** The number of the first click, counted from the start, when the click joins later (`metronomeFrom`); 0 when left out. */
   firstBeat?: number;
@@ -25,43 +27,57 @@ export interface MetronomePlan {
   silentAtMs?: number[];
   /** Where the meter changes (core_09.AC78): from click `beat` (counted from the grid's start) the bar and pulse are these; absent with one meter. */
   changes?: ClickChange[];
+  /** Where the music's own tempo changes (core_09.AC89): from click `beat` on it goes at `rate` times `bpm`; absent with one tempo. */
+  tempos?: ClickTempo[];
 }
+
+/** A change of the click's speed, at a click counted from the grid's start: `rate` against the plan's tempo. */
+export interface ClickTempo {
+  beat: number;
+  rate: number;
+}
+
+/** What of a plan says when its clicks fall. */
+type ClickTimes = Pick<MetronomePlan, 'bpm' | 'beatQuarters' | 'startAtMs' | 'firstBeat' | 'changes' | 'tempos'>;
+
+/** The ms from click `n` of `plan` to the next. */
+function clickStepMs(plan: ClickTimes, n: number): number {
+  const quarters = plan.changes?.filter((c) => c.beat <= n).at(-1)?.beatQuarters ?? plan.beatQuarters ?? 1;
+  return (msPerBeat(plan.bpm) * quarters) / clickRate(plan.tempos, n);
+}
+
+/** How fast click `n` goes against the plan's tempo (core_09.AC89). */
+export const clickRate = (tempos: readonly ClickTempo[] | undefined, n: number): number => tempos?.filter((t) => t.beat <= n).at(-1)?.rate ?? 1;
+
+/** The clicks after `from` where the pulse or the tempo changes, in order. */
+const clickTurns = (plan: ClickTimes, from: number): number[] =>
+  [...new Set([...(plan.changes ?? []), ...(plan.tempos ?? [])].map((c) => c.beat).filter((b) => b > from))].sort((a, b) => a - b);
 
 /** A change of the click's bar and pulse at a meter change (core_09.AC78), at a click counted from the grid's start. */
 export interface ClickChange {
   beat: number;
   beatsPerBar: number;
   beatQuarters: number;
+  groupBeats?: number[];
 }
 
-/** The clock time of click `n` of `plan`: its pulse up to the first change, then each change's own (core_09.AC78). */
-export function clickTimeMs(plan: Pick<MetronomePlan, 'bpm' | 'beatQuarters' | 'startAtMs' | 'firstBeat' | 'changes'>, n: number): number {
-  const quarterMs = msPerBeat(plan.bpm);
+/** The clock time of click `n` of `plan`: its pulse and tempo up to the first change, then each change's own (core_09.AC78, AC89). */
+export function clickTimeMs(plan: ClickTimes, n: number): number {
   let ms = plan.startAtMs;
   let at = plan.firstBeat ?? 0;
-  let quarters = plan.beatQuarters ?? 1;
-  for (const c of plan.changes ?? []) {
-    if (c.beat <= at) {
-      quarters = c.beatQuarters;
-      continue;
-    }
-    if (c.beat > n) break;
-    ms += (c.beat - at) * quarters * quarterMs;
-    at = c.beat;
-    quarters = c.beatQuarters;
+  for (const turn of clickTurns(plan, at)) {
+    if (turn > n) break;
+    ms += (turn - at) * clickStepMs(plan, at);
+    at = turn;
   }
-  return ms + (n - at) * quarters * quarterMs;
+  return ms + (n - at) * clickStepMs(plan, at);
 }
 
 /** The first click of `plan` at or after `nowMs` (none before its own first): its number, counted from the grid's start. */
-export function clickAtOrAfter(plan: Pick<MetronomePlan, 'bpm' | 'beatQuarters' | 'startAtMs' | 'firstBeat' | 'changes'>, nowMs: number): number {
+export function clickAtOrAfter(plan: ClickTimes, nowMs: number): number {
   let n = plan.firstBeat ?? 0;
-  const ends = [...(plan.changes ?? []).map((c) => c.beat).filter((b) => b > n), Number.POSITIVE_INFINITY];
-  for (const end of ends) {
-    const from = clickTimeMs(plan, n);
-    const quarters = [...(plan.changes ?? [])].reverse().find((c) => c.beat <= n)?.beatQuarters ?? plan.beatQuarters ?? 1;
-    const step = msPerBeat(plan.bpm) * quarters;
-    const k = n + Math.max(0, Math.ceil((nowMs - from) / step - 1e-9));
+  for (const end of [...clickTurns(plan, n), Number.POSITIVE_INFINITY]) {
+    const k = n + Math.max(0, Math.ceil((nowMs - clickTimeMs(plan, n)) / clickStepMs(plan, n) - 1e-9));
     if (k < end) return k;
     n = end;
   }
@@ -75,15 +91,24 @@ export interface CountInGrace {
   endMs: number;
 }
 
+/** The ms of one tick at a tempo. */
+const ticksMs = (bpm: number, ppq: number): number => MS_PER_MINUTE / (bpm * ppq);
+
 /** What the metronome clicks for a chart: the tempo (quarter BPM), the pulses in a bar and a pulse's length (d332). */
-export type ClickPlan = Pick<MetronomePlan, 'bpm' | 'beatsPerBar' | 'beatQuarters'>;
+export type ClickPlan = Pick<MetronomePlan, 'bpm' | 'beatsPerBar' | 'beatQuarters' | 'groupBeats'>;
+
+/** The clicks that start a group, as a plan holds them: left out in an even meter (core_09.AC99). */
+export function groupBeatsOf(meter: Meter): Pick<MetronomePlan, 'groupBeats'> {
+  const groupBeats = groupPulses(meter);
+  return groupBeats.length > 0 ? { groupBeats } : {};
+}
 
 /** The pulse of a chart's meter as the metronome takes it: `beatQuarters` only when a click is not a quarter (d332). */
-export function pulseOf(chart: Chart): Pick<MetronomePlan, 'beatsPerBar' | 'beatQuarters'> {
+export function pulseOf(chart: Chart): Pick<MetronomePlan, 'beatsPerBar' | 'beatQuarters' | 'groupBeats'> {
   // a whole bar, not bars[0], which is short in a piece with a pick-up (core_09.AC22)
   const meter = chart.meterMap[0]!;
   const quarters = beatQuarters(meter, chart.ppq);
-  return { beatsPerBar: pulsesPerBar(meter, chart.ppq), ...(quarters === 1 ? {} : { beatQuarters: quarters }) };
+  return { beatsPerBar: pulsesPerBar(meter, chart.ppq), ...(quarters === 1 ? {} : { beatQuarters: quarters }), ...groupBeatsOf(meter) };
 }
 
 /** The ms between two clicks of `plan`: its pulse at its tempo. */
@@ -240,6 +265,8 @@ export class Transport {
     const plan: MetronomePlan = { bpm: this.firstBpm * this.speed, ...this.pulse, startAtMs: gridStartMs };
     const changes = this.clickChanges;
     if (changes.length > 0) plan.changes = changes;
+    const tempos = this.clickTempos(changes);
+    if (tempos.length > 0) plan.tempos = tempos;
     if (options.countInOnly) plan.beats = this.countInBeats;
     const graces = this.countInGraces();
     if (graces.length > 0) plan.silentAtMs = [graces[0]!.atMs];
@@ -303,7 +330,7 @@ export class Transport {
   }
 
   /** The meter's pulse, which the click counts (d332). */
-  private get pulse(): Pick<MetronomePlan, 'beatsPerBar' | 'beatQuarters'> {
+  private get pulse(): Pick<MetronomePlan, 'beatsPerBar' | 'beatQuarters' | 'groupBeats'> {
     return pulseOf(this.chart);
   }
 
@@ -326,7 +353,28 @@ export class Transport {
       beat += Math.round((m.tick - tick) / pulse);
       tick = m.tick;
       pulse = pulseTicks(m, this.chart.ppq);
-      out.push({ beat, beatsPerBar: pulsesPerBar(m, this.chart.ppq), beatQuarters: beatQuarters(m, this.chart.ppq) });
+      out.push({ beat, beatsPerBar: pulsesPerBar(m, this.chart.ppq), beatQuarters: beatQuarters(m, this.chart.ppq), ...groupBeatsOf(m) });
+    }
+    return out;
+  }
+
+  /**
+   * The clicks where the music's own tempo changes (core_09.AC89): every pulse of the piece lasts as long as its ticks do, so a
+   * click falls with the note on it also where a tempo starts between two pulses.
+   */
+  private clickTempos(changes: readonly ClickChange[]): ClickTempo[] {
+    const { tempoMap, ppq, bars } = this.chart;
+    if (tempoMap.length < 2) return [];
+    const out: ClickTempo[] = [];
+    const evenMs = ticksMs(this.firstBpm, ppq), ms = (tick: number) => (tick < 0 ? tick * evenMs : tickToMs(tempoMap, tick, ppq));
+    const end = Math.max(bars.at(-1)!.endTick, tempoMap.at(-1)!.tick);
+    let quarters = this.pulse.beatQuarters ?? 1, rate = 1;
+    for (let beat = 0, tick = -(this.countInBars * this.barTicks + this.leadTicks); tick < end; beat++) {
+      quarters = changes.find((c) => c.beat === beat)?.beatQuarters ?? quarters;
+      const next = tick + quarters * ppq, now = ((next - tick) * evenMs) / (ms(next) - ms(tick));
+      if (Math.abs(now - rate) > 1e-9) out.push({ beat, rate: now });
+      rate = now;
+      tick = next;
     }
     return out;
   }

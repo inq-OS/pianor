@@ -3,6 +3,7 @@ name: second try for the browser tests
 # The check job of a labelled pull request waits for the browser tests (ci.yml), and some of those fail by chance on a slow
 # runner, both tries of a test within the minute. So when they are what turned the check red, the failed parts run once more
 # on new runners; the parts that passed keep their result. A second failure stays red (docs/how-we-work.md, Merging).
+# Only the branch's newest run gets it: a rerun joins ci.yml's concurrency group and would stop the run of a newer push.
 # It runs from main's copy of this file, reads nothing of the pull request's code, and only reruns.
 on:
   workflow_run:
@@ -24,7 +25,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RUN: ${{ github.event.workflow_run.id }}
           ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
         run: |
+          newest=$(gh api -X GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" -f branch="$BRANCH" -f event=pull_request -F per_page=1 --jq '.workflow_runs[0].id')
+          if [ "$newest" != "$RUN" ]; then
+            echo "run $newest of a newer push is there: no second try for $RUN"
+            exit 0
+          fi
           jobs=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/jobs?per_page=100" --jq '.jobs[] | "\(.conclusion) \(.name)"')
           earlier=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/jobs?per_page=100&filter=all" --jq ".jobs[] | select(.run_attempt < $ATTEMPT) | \"\(.conclusion) \(.name)\"")
           if grep -qE '^(failure|cancelled|timed_out) browser / ' <<< "$earlier"; then

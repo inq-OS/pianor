@@ -1,6 +1,6 @@
 /**
  * Kiur asks on the shoulder (ft_1_46): when he comes, and one visit's asking. He comes on the day's first room visit with
- * due cards, never while a tug, a teaching, a check-up, a test or a talk is on; he asks at most `SHOULDER_RULES.cards`
+ * due cards, never while an exchange, a teaching, a check-up, a test or a talk is on; he asks at most `SHOULDER_RULES.cards`
  * of core_15's daily queue, each answered on the keys from the card's item (`recallItem`). A right first try is a dot and
  * the next card. A wrong key keeps the card's answer as a miss at once (core_15 rates it again) and plays the short form:
  * its lesson's short form's notes (core_17 rule 6, `shortFormOf`), else the item's answer, which the student copies with
@@ -23,7 +23,7 @@ import type { RecallAnswer } from './recall';
 export const SHOULDER_RULES = {
   /** `AX-3 provisional:` the most cards a visit asks. */
   cards: 3,
-} as const;
+};
 
 /** Whether Kiur comes to the shoulder now (rule 1, AC1, AC4); `askedToday`: he came to the room today already, before the game was started again. */
 export function kiurComes(input: { readonly firstVisitToday: boolean; readonly askedToday: boolean; readonly due: number; readonly busy: boolean }): boolean {
@@ -32,7 +32,7 @@ export function kiurComes(input: { readonly firstVisitToday: boolean; readonly a
 
 /**
  * Whether Kiur comes once more, in a scene (rule 1): with cards still due after the room's asking, at most once a day in a
- * scene, never while a tug, a teaching, a script or a talk is on there (AC4).
+ * scene, never while an exchange, a teaching, a script or a talk is on there (AC4).
  */
 export function kiurComesInScene(input: { readonly askedInSceneToday: boolean; readonly due: number; readonly busy: boolean }): boolean {
   return !input.askedInSceneToday && input.due > 0 && !input.busy;

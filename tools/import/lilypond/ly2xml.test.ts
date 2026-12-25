@@ -27,6 +27,21 @@ describe('tools/import/lilypond/ly2xml.py', () => {
     expect(xml).toContain('<sign>F</sign>');
   });
 
+  it('keeps the loudness, a finger and the slurs of a note, and leaves out a sfz and the fingers after a chord', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ly2xml-'));
+    const marked = SYNTHETIC.replace('c4 d e f |', 'c4-3\\p( d^\\ff e)\\sfz( <f a>-2-4) |');
+    writeFileSync(join(dir, 'in.ly'), marked);
+    execFileSync('python3', ['-I', join(__dirname, 'ly2xml.py'), join(dir, 'in.ly'), join(dir, 'out.xml'), join(dir, 'meta.json')], { stdio: 'pipe' });
+    const [first, second, third, chord] = readFileSync(join(dir, 'out.xml'), 'utf-8').match(/<note>.*?<\/note>/g)!;
+    const slurs = (note: string) => [...note.matchAll(/<slur type="(\w+)"/g)].map((m) => m[1]);
+    expect(first).toContain('<dynamics><p/></dynamics>');
+    expect(first).toContain('<fingering>3</fingering>');
+    expect(second).toContain('<dynamics><ff/></dynamics>');
+    expect(third).not.toContain('<dynamics>');
+    expect(chord).not.toContain('<fingering>');
+    expect([first, second, third, chord].map((note) => slurs(note!))).toEqual([['start'], [], ['stop', 'start'], ['stop']]);
+  });
+
   it('reads a repeat whose kind stands in quotes and a number apart from its #, as older files write them', () => {
     const dir = mkdtempSync(join(tmpdir(), 'ly2xml-'));
     const old = SYNTHETIC.replace('Global =', 'beams = \\set stemLeftBeamCount = # 3\nGlobal =').replace('c4 d e f |', '\\repeat "volta" 2 { c4 d e f | }').replace('{ c1 |', '{ \\repeat "volta" 2 { c1 | }');
@@ -35,6 +50,19 @@ describe('tools/import/lilypond/ly2xml.py', () => {
     const xml = readFileSync(join(dir, 'out.xml'), 'utf-8');
     expect(xml.match(/<note[ >]/g)).toHaveLength(15);
     expect(xml).toContain('<repeat direction="backward"/>');
+  });
+
+  it('a phrase kept in a name with a transpose of its own moves again where the music around it is transposed', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ly2xml-'));
+    const kept = `\\version "2.18.0"
+Strum = \\transpose c d { c'2 }
+MD = \\transpose c c' { \\Strum \\Strum | c'1 | }
+MS = { c1 | c1 | }
+\\score { \\new PianoStaff << \\new Staff { \\time 4/4 \\MD } \\new Staff { \\clef bass \\MS } >> \\layout {} }`;
+    writeFileSync(join(dir, 'in.ly'), kept);
+    execFileSync('python3', ['-I', join(__dirname, 'ly2xml.py'), join(dir, 'in.ly'), join(dir, 'out.xml'), join(dir, 'meta.json')], { stdio: 'pipe' });
+    const pitches = [...readFileSync(join(dir, 'out.xml'), 'utf-8').matchAll(/<step>(\w)<\/step>(?:<alter>.*?<\/alter>)?<octave>(\d)<\/octave>/g)].map((m) => m[1]! + m[2]!);
+    expect(pitches.filter((pitch) => pitch !== 'C3')).toEqual(['D5', 'D5', 'C5']);
   });
 
   it('a short last ending and the pick-up after it are one bar, so the bars after them are not barred a beat off', () => {

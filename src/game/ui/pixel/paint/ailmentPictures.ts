@@ -108,9 +108,9 @@ function cottage(on: Easel, x: number, y: number, w: number, h: number, lit: boo
 }
 
 /** Who sits in a boat: the hat's and the coat's paints. */
-type Sitter = { readonly hat: readonly number[]; readonly coat: readonly number[]; readonly brim?: true };
+type Sitter = { readonly hat: readonly number[]; readonly coat: readonly number[]; /** The coat's second paint, in stripes across it. */ readonly stripes?: number };
 const FISHERMAN: Sitter = { hat: P.red, coat: P.wool };
-const TRAVELER: Sitter = { hat: P.warm, coat: P.grass, brim: true };
+const SAILOR: Sitter = { hat: P.sea, coat: P.wall, stripes: P.sea[0] };
 const NEIGHBOUR: Sitter = { hat: P.sea, coat: P.warm };
 
 /** A rowing boat with a bearded man in it, its rim's left end at (`x`, `y`), rising `lean` rows a column; the man stays upright in it. */
@@ -122,11 +122,10 @@ function rowingBoat(on: Easel, x: number, y: number, who: Sitter, lean = 0): voi
   const paint: Record<string, readonly number[]> = { w: who.hat, s: P.skin, b: P.beard, c: who.coat };
   him.forEach((row, j) => [...row].forEach((c, i) => {
     const run = paint[c];
-    if (run) man(4 + i, j - 7, run[i < 3 ? 2 : i < 5 ? 1 : 0]!);
+    if (run) man(4 + i, j - 7, c === 'c' && j % 2 === 1 && who.stripes !== undefined ? who.stripes : run[i < 3 ? 2 : i < 5 ? 1 : 0]!);
     else if (row[i - 1] !== undefined && paint[row[i - 1]!]) man(4 + i, j - 7, P.ink);
     else if (row[i + 1] !== undefined && paint[row[i + 1]!]) man(4 + i, j - 7, P.ink);
   }));
-  if (who.brim) for (let i = 3; i <= 11; i++) man(i, -6, i === 3 || i === 11 ? P.ink : who.hat[i < 7 ? 2 : 1]!);
   const rows: readonly (readonly [number, number])[] = [[0, 15], [0, 15], [1, 14], [2, 13], [3, 12]];
   rows.forEach(([a, b], j) => { for (let i = a; i <= b; i++) put(i, j, i === a || i === b || a === 3 ? P.ink : j === 0 ? P.bark[3] : j === 1 ? P.bark[2] : j === 2 ? P.bark[1] : P.bark[0]); });
 }
@@ -302,6 +301,44 @@ function net(on: Easel, full: boolean): void {
   for (const [x, y] of [[22, 20], [25, 19], [28, 20], [25, 22]] as const) on.rect(x, y, x, y + 1, P.sea[3]);
 }
 
+/** The oak's branch across the top, five songs hanging from it as its leaves do, or fallen and faded in the grass. */
+function songs(on: Easel, hang: boolean): void {
+  if (hang) on.bands([P.sky[1], P.sky[2]], [13]);
+  else on.bands([P.grey[2], P.grey[3]], [13]);
+  on.rect(0, 23, W - 1, H - 1, P.grass[0]);
+  for (let x = 0; x < W; x++) if (Math.sin(x * 1.9) > -0.2) on.put(x, 22, P.grass[1]);
+  on.limb([-2, 5], [38, 2], 2.2, 1.6, P.bark);
+  if (hang) {
+    for (const [x, y] of [[4, 18], [15, 16], [26, 18]] as const) { on.rect(x + 3, 5, x + 3, y - 7, P.leaf[0]); note(on, x, y, P.leaf[0], P.leaf[3]); }
+    for (const [x, r] of [[1, 2.4], [12, 2.6], [23, 2.6], [34, 2.6]] as const) tuft(on, x, 4, r);
+    return;
+  }
+  // on the ground, one still on its way
+  for (const [x, y] of [[1, 21], [11, 22], [26, 21]] as const) note(on, x, y, P.bark[1], P.grey[3]);
+  note(on, 19, 14, P.bark[1], P.grey[3]);
+}
+
+/** A stream between two banks and the bridge over it: its near half alone, or `whole`, a tune walking across. */
+function bridge(on: Easel, whole: boolean): void {
+  if (whole) on.bands([P.sky[1], P.sky[2]], [10]);
+  else on.bands([P.grey[2], P.grey[3]], [10]);
+  water(on, 18, whole ? P.sea : P.murk);
+  for (const [from, to] of [[0, 5], [30, W - 1]] as const) {
+    on.rect(from, 15, to, H - 1, P.grass[0]);
+    on.rect(from, 15, to, 15, P.grass[2]);
+    on.rect(from === 0 ? to + 1 : from - 1, 15, from === 0 ? to + 1 : from - 1, H - 1, P.ink);
+  }
+  const end = whole ? 32 : 17;
+  for (const x of [9, 16, 24]) if (x < end) { on.rect(x - 1, 16, x + 2, 23, P.ink); on.rect(x, 16, x, 22, P.bark[2]); on.rect(x + 1, 16, x + 1, 22, P.bark[1]); }
+  on.rect(2, 12, end + 1, 16, P.ink);
+  for (let x = 3; x <= end; x++) for (let y = 13; y <= 15; y++) on.put(x, y, x % 5 === 4 ? P.bark[0] : P.bark[y === 13 ? 3 : y === 14 ? 2 : 1]);
+  // the broken end, its planks uneven
+  if (!whole) { on.rect(18, 12, 19, 13, P.ink); on.put(18, 13, P.pith[1]); on.rect(18, 15, 18, 16, on.rgb[10 * W + 18]!); }
+  for (const x of whole ? [3, 12, 21] : [3]) note(on, x, 9, P.ink, whole ? P.sky[2] : P.grey[3]);
+  if (whole) note(on, 30, 9, P.ink, P.sky[2]);
+  else note(on, 11, 9, P.ink, P.grey[3]);
+}
+
 /** A clear night over a dark rise, the moon at the upper right. */
 function nightfall(on: Easel): void {
   on.bands([P.dusk[0], P.dusk[1]], [13]);
@@ -349,7 +386,7 @@ const SCENES = {
       note(on, 30, 11, P.ink, P.warm[2]); note(on, 2, 8, P.ink, P.warm[2]);
     },
   },
-  // the notes of a tune stop short of a small dark house on the far rise
+  // the notes of a tune stop far short of a small dark house on the far rise
   'far-home': {
     ill: (on) => {
       on.bands([P.dusk[1], P.dusk[2], P.dusk[3]], [6, 5]);
@@ -412,7 +449,7 @@ const SCENES = {
       on.bands([P.grey[1], P.grey[2], P.grey[3]], [5, 6]);
       // the flank the boat climbs, then the crest that stands over it
       const top = (x: number) => (x < 19 ? 23 - 0.4 * x : 15.4 - 11 * Math.sin((Math.min(1, (x - 18) / 10) * Math.PI) / 2));
-      rowingBoat(on, 1, 19, TRAVELER, -0.4);
+      rowingBoat(on, 1, 19, SAILOR, -0.4);
       for (let x = 0; x < W; x++) for (let from = Math.round(top(x)), y = from; y < H; y++) on.put(x, y, y < from + 2 ? P.sea[3] : y < from + 4 && x % 3 !== 0 ? P.sea[2] : (x + y * 2) % 9 < 2 ? P.sea[0] : P.sea[1]);
       // the crest curls over toward the boat, spray off it
       on.rect(20, 5, 30, 6, P.sea[3]); on.rect(18, 7, 24, 7, P.sea[3]); on.rect(18, 8, 19, 9, P.sea[3]); on.rect(21, 8, 27, 9, P.sea[0]);
@@ -423,7 +460,7 @@ const SCENES = {
       on.bands([P.sky[0], P.sky[1], P.sky[2]], [6, 6]);
       cloud(on, [[25, 5, 2], [29, 4, 2.8], [33, 5, 2]], P.cloud);
       water(on, 15, P.sea);
-      rowingBoat(on, 9, 17, TRAVELER);
+      rowingBoat(on, 9, 17, SAILOR);
       wake(on, 9, 21, P.sea[3]);
     },
   },
@@ -543,6 +580,9 @@ const SCENES = {
       note(on, 2, 18, P.lamp[2], P.dusk[0]); note(on, 9, 13, P.lamp[2], P.dusk[0]);
     },
   },
+  // the old songs fallen from the oak, or back in its crown
+  songs: { ill: (on) => songs(on, false), well: (on) => songs(on, true) },
+  bridge: { ill: (on) => bridge(on, false), well: (on) => bridge(on, true) },
 } as const satisfies Readonly<Record<string, { ill: (on: Easel) => void; well: (on: Easel) => void }>>;
 
 export type PaintedAilment = keyof typeof SCENES;
@@ -551,20 +591,36 @@ export const PAINTED_AILMENTS = Object.keys(SCENES) as readonly PaintedAilment[]
 /** Rounds the four corners off: how many pixels each of the first rows loses. */
 const CORNER = [4, 2, 1, 1] as const;
 
-/** The picture of `id`, ill or made well. */
-export function paintAilment(id: PaintedAilment, well: boolean): Painting {
+/** A picture made by `draw`, its corners round. */
+function pictured(draw: (on: Easel) => void): Painting {
   const on = new Easel();
-  SCENES[id][well ? 'well' : 'ill'](on);
+  draw(on);
   CORNER.forEach((cut, j) => { for (let i = 0; i < cut; i++) for (const y of [j, H - 1 - j]) { on.rgb[y * W + i] = -1; on.rgb[y * W + W - 1 - i] = -1; } });
   return on;
 }
 
+/** The picture of `id`, ill or made well. */
+export const paintAilment = (id: PaintedAilment, well: boolean): Painting => pictured(SCENES[id][well ? 'well' : 'ill']);
+
+/** A tune by itself: two notes under one beam. */
+export const paintTune = (): Painting => pictured((on) => {
+  on.bands([P.warm[1], P.warm[2]], [13]);
+  // the beam falls a little to the left; the light edge first, so the notes stand off the ground
+  for (const [grow, colour] of [[1, P.wall[2]], [0, P.ink]] as const) {
+    for (const [cx, cy, top] of [[11, 20, 6], [24, 18, 4]] as const) {
+      on.ball(cx, cy, 4.2 + grow, 3 + grow, [colour], false);
+      on.rect(cx + 2 - grow, top - grow, cx + 3 + grow, cy + grow, colour);
+    }
+    for (let x = 13 - grow; x <= 27 + grow; x++) { const y = Math.round(6 - (x - 13) / 7); on.rect(x, y - grow, x, y + 3 + grow, colour); }
+  }
+});
+
 /** The thought round a picture: its size, and how far the picture lies in from its left and top. */
 export const THOUGHT = { w: 52, h: 46, padX: 8, padY: 6 } as const;
 
-/** The picture of `id` in a thought: a cloud with a billowing edge, two small puffs leading down to the head under its middle. */
-export function paintThought(id: PaintedAilment, well: boolean): Painting {
-  const on = new Easel(THOUGHT.w, THOUGHT.h), picture = paintAilment(id, well);
+/** `picture` in a thought: a cloud with a billowing edge, two small puffs leading down to the head under its middle. */
+export function paintThought(picture: Painting): Painting {
+  const on = new Easel(THOUGHT.w, THOUGHT.h);
   const billows: (readonly [number, number, number])[] = [
     [8, 11, 6.5], [16, 7, 6], [26, 6, 5.5], [36, 7, 6], [44, 11, 6.5], [46, 19, 5], [44, 27, 6.5], [35, 31, 5.5], [25, 32, 5], [16, 31, 5.5], [8, 27, 6.5], [6, 19, 5],
   ];

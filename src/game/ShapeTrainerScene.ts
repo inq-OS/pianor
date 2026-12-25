@@ -1,9 +1,10 @@
+import { TRAINER_LIVES } from '../core/trainer/lives';
 import { awaitedKeys, keyPlanOf, octavesOff, plannedKey } from '../core/piano/standIn';
 import { keyName } from '../core/editor/key';
 import type { WrongReason } from '../core/judge/types';
 import { layoutForSettings } from '../core/layout/staffSettings';
 import { staffSpaceLimits } from '../core/layout/canvasSize';
-import { SHAPE_LIVES, ShapeRound, shapeChart, type ShapeChoice } from '../core/trainer/shapeTrainer';
+import { ShapeRound, shapeChart, type ShapeChoice } from '../core/trainer/shapeTrainer';
 import { playedMark } from '../core/layout/playedMark';
 import { noteLabel } from '../core/text/noteName';
 import { roundResultLine } from '../core/trainer/trainerResult';
@@ -122,7 +123,7 @@ export class ShapeTrainerScene extends PixelScene {
   override create(): void {
     this.leaving = false; // the scene object is kept between visits
     this.input.keyboard?.on('keydown-ESC', () => this.leave());
-    this.keeper = new SessionKeeper(contextOf(this).profiles, 'shape');
+    this.keeper = new SessionKeeper(contextOf(this).profiles, 'shape', () => this.playNow());
     this.light = new ExerciseLight(this, { showWait: (fraction) => this.staff?.setWaitRing(fraction) });
     this.events.once('shutdown', () => {
       this.light.stop();
@@ -159,8 +160,8 @@ export class ShapeTrainerScene extends PixelScene {
     const { profiles } = contextOf(this);
     this.sky();
     const state = this.round.state();
-    for (const heart of heartRow(this, width, state.lives, SHAPE_LIVES)) this.root.add(heart);
-    this.takeTop((width - heartRowWidth(SHAPE_LIVES)) / 2, heartRowWidth(SHAPE_LIVES));
+    for (const heart of heartRow(this, width, state.lives, TRAINER_LIVES.shape)) this.root.add(heart);
+    this.takeTop((width - heartRowWidth(TRAINER_LIVES.shape)) / 2, heartRowWidth(TRAINER_LIVES.shape));
     this.drawPot(this.drillRound ? null : this.round.worth);
     const play = this.round.play();
     // the keys awaited, for the power user's auto-player (ft_1_57.AC5)
@@ -218,7 +219,7 @@ export class ShapeTrainerScene extends PixelScene {
       this.switcher = false;
     }
     const { fifths, mode, shape, hand } = this.choice;
-    const evidence = new RoundEvidence(contextOf(this).profiles, this.switcher ? { kind: 'switcher', hand } : { kind: 'shape', shape, mode, fifths, hand });
+    const evidence = new RoundEvidence(contextOf(this).profiles, this.switcher ? { kind: 'switcher', hand } : { kind: 'shape', shape, mode, fifths, hand }, () => this.playNow());
     this.evidence = evidence;
     if (this.switcher) {
       const { chart, keys } = switcherChart(`${Date.now()}-${this.roundCount}`, this.choice.hand);
@@ -227,11 +228,11 @@ export class ShapeTrainerScene extends PixelScene {
       const item = `switcher:${this.choice.hand}`;
       this.round = new ShapeRound(chart, item, this.exercisePay());
       this.barKeys = keys;
-      this.asked.show(item, performance.now());
+      this.asked.show(item, this.playNow());
     } else {
       this.round = new ShapeRound(shapeChart(this.choice), shapeItem(this.choice), this.exercisePay());
       this.barKeys = [];
-      this.asked.show(shapeItem(this.choice), performance.now());
+      this.asked.show(shapeItem(this.choice), this.playNow());
     }
     this.unsubscribe = contextOf(this).keyboard.onNote((event) => {
       // nothing is judged while the circle of fifths is open over the trainer
@@ -247,7 +248,7 @@ export class ShapeTrainerScene extends PixelScene {
       }
       const before = this.round.play();
       const lit = this.light.given;
-      const result = this.round.press(event, lit);
+      const result = this.round.press({ ...event, timeMs: this.playTime(event.timeMs) }, lit);
       const held = nameChord(CHORDS, this.round.play().heldKeys, { fifths: this.keyOnScreen() });
       const heldChanged = held?.name !== this.held?.name;
       this.held = held;
@@ -274,7 +275,7 @@ export class ShapeTrainerScene extends PixelScene {
         this.keeper.session.right(0, result.firstTry);
       }
       if (this.round.state().outcome !== 'playing') {
-        this.overAtMs = performance.now();
+        this.overAtMs = this.playNow();
         evidence.keep();
         this.endOfShape();
         // the round pays now, for the notes played right, so a lost round keeps their XP
@@ -319,7 +320,7 @@ export class ShapeTrainerScene extends PixelScene {
    * else it comes back a few shapes later, and an empty drill ends (rule 5).
    */
   private endOfShape(): void {
-    if (this.round.state().outcome === 'won') this.asked.right(performance.now());
+    if (this.round.state().outcome === 'won') this.asked.right(this.playNow());
     const drill = this.drillRound;
     if (this.drill && this.drillRound) {
       this.drill = nextInDrill(this.drill, this.round.clean);
@@ -365,7 +366,7 @@ export class ShapeTrainerScene extends PixelScene {
 
   /** A key or a click after the round starts a new one, once the pause is over. */
   private againIfOver(): void {
-    if (this.overAtMs !== null && performance.now() - this.overAtMs >= AGAIN_PAUSE_MS) this.startRound();
+    if (this.overAtMs !== null && this.playNow() - this.overAtMs >= AGAIN_PAUSE_MS) this.startRound();
   }
 
   /** Change the choice and start over with it. */

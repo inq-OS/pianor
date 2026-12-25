@@ -191,11 +191,11 @@ test('ft_1_32.AC27 Kiur\'s Learn book opens the songs; a song\'s piece is learne
   // the songs alone: no new song, no whole-song play
   const texts = await sceneTexts(page, 'songs');
   expect(texts).not.toContain('+ New song');
-  expect(await sceneButton(page, 'songs', 'Play Morning Song')).toBe(-1);
-  await clickButton(page, 'songs', await sceneButton(page, 'songs', 'Morning Song'));
+  expect(await sceneButton(page, 'songs', 'Play Made-up Morning')).toBe(-1);
+  await clickButton(page, 'songs', await sceneButton(page, 'songs', 'Made-up Morning'));
   await waitForScene(page, 'song');
   // the whole song is not a piece: no button learns it; the first piece, the intro, is selected and learns
-  expect(await sceneButton(page, 'song', 'Learn Morning Song')).toBe(-1);
+  expect(await sceneButton(page, 'song', 'Learn Made-up Morning')).toBe(-1);
   expect(await page.evaluate(() => (window.__game.scene.getScene('song') as unknown as { buttons: { options: { label: string } }[] }).buttons
     .filter((b) => b.options.label === 'Learn Intro').length)).toBeGreaterThanOrEqual(1);
   expect(await page.evaluate(() => (window.__game.scene.getScene('song') as unknown as { selected: string | null }).selected)).not.toBeNull();
@@ -228,7 +228,7 @@ test('ft_1_62.AC9 the map\'s swap takes a song\'s piece in hand from its song pa
   await waitForScene(page, 'menu');
   await clickButton(page, 'menu', await bookTool(page, 'Songs'));
   await waitForScene(page, 'songs');
-  await clickButton(page, 'songs', await sceneButton(page, 'songs', 'Morning Song'));
+  await clickButton(page, 'songs', await sceneButton(page, 'songs', 'Made-up Morning'));
   await waitForScene(page, 'song');
   await press(page, 'song', 'Take Intro in hand');
   await waitForScene(page, 'pieceMap');
@@ -380,7 +380,7 @@ test('ft_1_64.AC5 ft_1_64.AC8 the second even whole run wins Pulse: its time sig
       const scene = window.__game.scene.getScenes(true).find((x) => x.scene.key === 'menu') as unknown as { children: { list: { name: string; list?: { name: string }[] }[] } } | undefined;
       const names = scene?.children.list.flatMap((o) => [o, ...(o.list ?? [])]).map((o) => o.name).filter((n) => n === 'clefFlight' || /^signaturePrize:(gold|silver|bronze)$/.test(n)).join(' ') ?? '';
       if (names !== '' && names !== seen.at(-1)) seen.push(names);
-      requestAnimationFrame(look);
+      window.__game.events.once('poststep', look);
     };
     look();
     window.__virtualDevice!.press(60, 80);
@@ -560,7 +560,48 @@ test('ft_1_64.AC9 after three uneven runs of a step the next run clicks from its
   expectNoErrors(errors);
 });
 
-test('ft_1_64.AC9 ft_1_32.AC29 ft_1_32.AC31 the teacher turns the help click, the new piece heard first and the loop of a missed note off for a player on the Learn help page, and Save keeps it', async ({ page }) => {
+test('ft_1_64.AC17 a Pulse step that failed again and again brings its hardest bars alone, framed, and after one even lap the step again', async ({ page }) => {
+  const errors = await toRoom(page);
+  await page.evaluate(() => {
+    const profiles = window.__game.registry.get('context').profiles, day = new Date();
+    const lastDay = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
+    profiles.holdPiece('little-steps');
+    // on the first four bars four runs in a row did not count, three of them for bar 3
+    return profiles.saveLearnProgress('little-steps', {
+      ...profiles.learnProgressOf('little-steps'),
+      pulse: { step: 0, streak: 0, streakMedals: [], recall: false, uneven: 4, lastDay, units: [], chunks: [], bpm: 100, failed: { runs: 4, bars: [{ bar: 1, runs: 1 }, { bar: 2, runs: 3 }] } },
+    });
+  });
+  await page.evaluate(() => {
+    window.__game.scene.stop('profile');
+    window.__game.scene.start('pieceMap');
+  });
+  await waitForScene(page, 'pieceMap');
+  await press(page, 'pieceMap', 'Pulse');
+  await waitForScene(page, 'practice');
+  const asked = () => page.evaluate(() => {
+    const scene = window.__game.scene.getScene('practice') as unknown as { learn: { run: { kind: string; firstBar: number; lastBar: number } }; ownSectionMarks(): { run?: { text: string } } | null };
+    const { kind, firstBar, lastBar } = scene.learn.run;
+    return { kind, firstBar, lastBar, mark: scene.ownSectionMarks()?.run?.text ?? null };
+  });
+  expect(await asked()).toEqual({ kind: 'step', firstBar: 0, lastBar: 3, mark: null });
+  const step = (await pulseKeys(page)).keys;
+  await playInTime(page, step, 500, { wrongBefore: [step.length - 2, step.length - 1] });
+  await expect.poll(asked, { timeout: 10_000 }).toEqual({ kind: 'loop', firstBar: 1, lastBar: 2, mark: '↻ _' });
+  // the lap is asked once the marks of the run before have been seen
+  await expect.poll(() => page.evaluate(() => {
+    const scene = window.__game.scene.getScene('practice') as unknown as { afterLearnRun: boolean; leaving: boolean };
+    return scene.afterLearnRun && !scene.leaving;
+  }), { timeout: 10_000 }).toBe(true);
+  if (process.env.LOOP_SHOTS) await page.screenshot({ path: `${process.env.LOOP_SHOTS}/5-pulse-loop.png` });
+  const lap = (await pulseKeys(page)).keys;
+  expect(lap.length).toBeLessThan(step.length);
+  await playInTime(page, lap, 500);
+  await expect.poll(asked, { timeout: 10_000 }).toMatchObject({ kind: 'step', firstBar: 0, lastBar: 3 });
+  expectNoErrors(errors);
+});
+
+test('ft_1_64.AC9 ft_1_64.AC17 ft_1_32.AC29 ft_1_32.AC31 the teacher turns the help click, the loops, the new piece heard first off for a player on the Learn help page, and Save keeps it', async ({ page }) => {
   const errors = await openGame(page);
   await goToMainMenu(page);
   await clickButton(page, 'profiles', await profileButton(page, 'Teacher'));
@@ -590,6 +631,9 @@ test('ft_1_64.AC9 ft_1_32.AC29 ft_1_32.AC31 the teacher turns the help click, th
   await expect.poll(() => sceneTexts(page, 'teacherLearnHelp')).toContain('Pulse: help click');
   await clickButton(page, 'teacherLearnHelp', await no(0));
   await expect.poll(draft).toEqual([false, false, false]);
+  expect(await words()).toContain('the hardest bar and its lead-in are played alone until even, 6 times at most.');
+  await clickButton(page, 'teacherLearnHelp', await no(1));
+  await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('teacherLearnHelp') as unknown as { learnHelp: { pulseLoop?: boolean } | null }).learnHelp?.pulseLoop)).toBe(false);
   if (process.env.LOOP_SHOTS) await page.screenshot({ path: `${process.env.LOOP_SHOTS}/4-teacher.png` });
   await press(page, 'teacherLearnHelp', 'Save');
   const player = await page.evaluate(() => (window.__game.scene.getScene('teacherLearnHelp') as unknown as { player: string }).player);
@@ -688,7 +732,7 @@ test('ft_1_62.AC10 the room behind the map stays as it was left and moves on, an
     const { profiles } = window.__game.registry.get('context');
     const d = new Date();
     const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    await profiles.saveCurriculum(profiles.profiles[0].id, { base: 85, pieces: [], calendar: [], cast: { sent: [{ wanderer: 'traveller', day, piece: 'little-steps' }] } });
+    await profiles.saveCurriculum(profiles.profiles[0].id, { base: 85, pieces: [], calendar: [], cast: { sent: [{ wanderer: 'sailor', day, piece: 'little-steps' }] } });
   });
   await clickButton(page, 'profiles', 0);
   await waitForScene(page, 'profile');
@@ -758,7 +802,7 @@ test('ft_1_62.AC10 the teacher waiting in the doorway stands there under the map
     room.carrierLine = { carrier: { kind: 'visitor', id: 'ice-cream-seller' }, text: 'Hello', ask: false };
     room.redraw();
   });
-  const doorway = async (key: string) => (await roomAt(page, key)).map((p) => p.name).filter((n) => n === 'teacher' || n.startsWith('carrier'));
+  const doorway = async (key: string) => (await roomAt(page, key)).filter((p) => p.visible).map((p) => p.name).filter((n) => n === 'teacher' || n.startsWith('carrier'));
   expect(await doorway('profile')).toEqual(['teacher']);
   const left = await roomAt(page, 'profile', 60_000);
   // a piece due lies on a road, whose steps open the map: straight there

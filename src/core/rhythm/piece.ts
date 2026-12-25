@@ -2,7 +2,7 @@
  * The rhythm of the piece in hand (ft_1_78 rule 14): what each hand has in a bar or some in a row, read from the notes, and a round
  * made of it: heard and tapped back, read and tapped, then played with the piece's own notes. Pure.
  */
-import { meterName, midiToSpelling, PPQ, pulseTicks, ticksPerBar, type Chart, type ChartNote, type Meter } from '../chart';
+import { clefsOf, midiToSpelling, PPQ, pulseTicks, sameMeter, ticksPerBar, type Chart, type ChartNote, type Meter } from '../chart';
 import type { Random } from '../random';
 import { cellIdOf, TRIPLET_EIGHTH } from '../templates';
 import { tapsIn, type RhythmBar, type RhythmLength } from './bars.ts';
@@ -65,7 +65,8 @@ function spansOf(chart: Chart, count: RhythmBars): PieceSpan[] {
   const whole = (i: number) => { const b = chart.bars[i]!; return b.endTick - b.startTick === ticksPerBar(meterAt(b.startTick)); };
   for (let first = whole(0) ? 0 : 1; first + count <= chart.bars.length; first += count) {
     const rows = Array.from({ length: count }, (_, i) => first + i), { num, den } = meterAt(chart.bars[first]!.startTick), meter = { num, den };
-    if (!rows.every((i) => whole(i) && meterName(meterAt(chart.bars[i]!.startTick)) === meterName(meter))) continue;
+    // bars in groups of their own are not asked about yet (core_09.AC99)
+    if (!rows.every((i) => whole(i) && sameMeter(meterAt(chart.bars[i]!.startTick), meter))) continue;
     const hands: PieceSpan['hands'] = {};
     for (const hand of BAR_HANDS) {
       const found = handRhythm(chart, hand, first, first + count - 1, meter);
@@ -161,7 +162,7 @@ function ownNotes(chart: Chart, bar: RhythmBar, notes: readonly ChartNote[], han
   const spelled = new Map(notes.map((n) => [n.midi, n.spelling]));
   const key = chart.keyMap.filter((k) => k.tick <= notes[0]!.tick).at(-1)!;
   return {
-    ...made, keyMap: [{ ...key, tick: 0 }], tracks: made.tracks.map((t) => ({ ...t, clef: track.clef })),
+    ...made, keyMap: [{ ...key, tick: 0 }], tracks: made.tracks.map((t) => ({ ...t, clef: clefsOf(chart)(track.id, notes[0]!.tick) })),
     notes: made.notes.map((n) => ({ ...n, spelling: spelled.get(n.midi) ?? midiToSpelling(n.midi) })),
   };
 }

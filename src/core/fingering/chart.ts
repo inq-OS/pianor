@@ -1,12 +1,12 @@
 /**
  * Fingering on a compiled chart (ft_1_30): each play track with a hand is searched on its own, so the linter can compare a
- * written finger with the best one and the difficulty estimator can read the hand's cost per note. Pure.
+ * written finger with the best one. Pure.
  */
 import { diatonicIndex, noteName, type Chart, type LevelDefinition } from '../chart/index.ts';
 import type { Finger, FingerHand } from './costs.ts';
 import { PPQ } from '../chart/time.ts';
 import { FingerReader, placedPreferences, type PlacedNote } from './place.ts';
-import { freedSearch } from './search.ts';
+import { freedSearch, struckKeys } from './search.ts';
 import { handSlices, type HandSlices } from './slices.ts';
 
 export interface ChartHand {
@@ -78,7 +78,7 @@ export function chartHands(chart: Chart, level?: Pick<LevelDefinition, 'fingerin
     }));
     const own = placedPreferences(hand, placed);
     const preferred = read ? readPreferences(hand, placed, own) : own;
-    const sliced = handSlices(placed.map((n, i) => ({ ...n, preferred: preferred[i] })));
+    const sliced = handSlices(hand, placed.map((n, i) => ({ ...n, preferred: preferred[i] })));
     out.push({ track: track.id, hand, notes, sliced });
   }
   return out;
@@ -97,7 +97,7 @@ export interface CostlyFinger {
 }
 
 /** Points over the best before a written finger is reported. AX-3 provisional: about a thumb passing too many (`THUMB_PASS` and rule 12). */
-export const COSTLY_FINGER = 6;
+export const COSTLY_FINGER = 10;
 
 /**
  * Each written finger whose slice, searched freely with every other written finger kept, comes out `COSTLY_FINGER` or more
@@ -116,12 +116,12 @@ export function costlyFingers(chart: Chart, level?: Pick<LevelDefinition, 'finge
       if (!written || !free) return;
       const extra = written.cost - free.cost;
       if (extra < COSTLY_FINGER) return;
-      const chordBefore = (slices[s - 1]?.pitches.length ?? 0) > 2;
+      const chordBefore = s > 0 && struckKeys(slices[s - 1]!) > 2;
       const afterChord = chordBefore && search(s, { fixed, setDown: true })!.cost - search(s, { fixed: [], setDown: true })!.cost < COSTLY_FINGER;
       fixed.forEach((finger, key) => {
         const better = free.fingers[key];
         if (finger === undefined || better === undefined || better === finger) return;
-        const k = places.findIndex((p) => p.slice === s && p.key === key);
+        const k = places.findIndex((p, i) => p.slice === s && p.key === key && chart.notes[notes[i]!]!.finger === finger);
         out.push({ note: notes[k]!, written: finger, better, extra, afterChord });
       });
     });

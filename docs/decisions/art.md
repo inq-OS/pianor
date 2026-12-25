@@ -25,9 +25,9 @@ Check: `src/game/ui/pixel/estonianFont.test.ts` "an uppercase letter is a full c
 
 **The sky follows the sun over Keri, computed offline; looks are layers.** Features: ft_1_14, ft_Y_14.
 
-The core computes the sun's elevation from the UTC instant at Keri's lighthouse (`KERI` in `src/core/sky/skyPhase.ts`) with the NOAA low-precision formulas, no dependency and no network: night below -6 degrees, dawn or dusk -6 to +3, day above +3 (options with these defaults). A phase swaps the sky, cloud, moon and halo palette slots (`skyLooks.ts`), is decided when the picture opens and never swapped while viewed, and the room's window follows it; nothing is saved. `sceneLook(instant, options)` returns `{ phase, season, weather, holidays }` in layers (base, phase, season, weather, holiday props at named anchors), season and weather null and holidays empty until ft_Y_14 adds their data.
+The core computes the sun's elevation from the UTC instant at Keri's lighthouse (`KERI` in `src/core/sky/skyPhase.ts`) with the NOAA low-precision formulas, no dependency and no network: night below -6 degrees, dawn or dusk -6 to +3, day above +3 (options with these defaults). A phase swaps the sky, cloud, moon and halo palette slots (`skyLooks.ts`), is decided when the picture opens and never swapped while viewed, and the room's window follows it; nothing is saved. `sceneLook(instant, options)` returns `{ phase, season, weather, holidays }` in layers (base, phase, season, weather, holiday props at named anchors), season null and holidays empty until ft_Y_14 adds their data, weather `clear` or `rain` by the day's number.
 
-Check: `src/core/sky/skyPhase.test.ts` "is night, dawn, day, dusk, night through 1998-11-01 on Keri"; `src/core/sky/skyPhase.test.ts` "returns the phase and no season, weather or holidays yet"
+Check: `src/core/sky/skyPhase.test.ts` "is night, dawn, day, dusk, night through 1998-11-01 on Keri"; `src/core/sky/skyPhase.test.ts` "returns the phase, the weather and no season or holidays yet"
 
 ## d107
 
@@ -177,11 +177,11 @@ Check: `src/game/ui/pixel/keri/mapPicture.test.ts` "nothing leads from the terra
 
 ## d177
 
-**Meeting a character: the line floats over the speaker's head in their own colour, the tug is a rope board along the screen's foot, and Puuvaim is a burl face only there when available.** Features: ft_1_21, ft_1_22.
+**Meeting a character: the line floats over the speaker's head in their own colour, and Puuvaim is a burl face only there when available.** Features: ft_1_21, ft_1_22.
 
-A conversation is in MI2's manner in the screens' warm colours: each line outlined in its speaker's colour with no box, the student's choices listed on a board along the screen's foot. The tug board is a dark board with a hemp rope between the student's token and the character's face, a red rag pulled toward who won the exchange. Puuvaim is an old burl with a lichen beard on the knoll's tree, shown only when he is available, otherwise the tree is just a tree; the rules are in ft_1_22 (Look) and ft_1_21 (In the scene).
+A conversation is in MI2's manner in the screens' warm colours: each line outlined in its speaker's colour with no box, the student's choices listed on a board along the screen's foot. Puuvaim is an old burl with a lichen beard on the knoll's tree, shown only when he is available, otherwise the tree is just a tree; the rules are in ft_1_22 (Look).
 
-Check: `src/game/ui/pixel/talkArt.test.ts` "a spoken line is its colour inside a one-pixel ink outline, and nothing else (no box)"; `src/game/ui/pixel/tugArt.test.ts` "the board fills the band and carries the rope from token to token"
+Check: `src/game/ui/pixel/talkArt.test.ts` "a spoken line is its colour inside a one-pixel ink outline, and nothing else (no box)"
 
 ## d178
 

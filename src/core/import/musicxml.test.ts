@@ -1,7 +1,8 @@
 // Covers ft_Y_04.AC3, ft_Y_04.AC4.
 import { describe, expect, it } from 'vitest';
 import type { Chart } from '../chart/schema';
-import { DEFAULT_BPM, musicXmlToChart, mxlRootPath, tempoFromWords } from './musicxml';
+import { DEFAULT_BPM, musicXmlToChart, mxlRootPath } from './musicxml';
+import { tempoFromWords } from '../chart/words';
 
 /** synthetic: a score of one part, its measures given as the XML inside each <measure>. */
 function score(measures: string[], opts: { parts?: string[][]; head?: string; implicitFirst?: boolean } = {}): string {
@@ -149,10 +150,10 @@ describe('MusicXML to a chart (ft_Y_04.AC3)', () => {
     expect(chart.tempoMap).toEqual([{ tick: 0, bpm: 80 }]);
   });
 
-  it('ft_Y_04.AC3 dynamic marks go on the next note of their staff; marks other than pp to ff are said', () => {
+  it('ft_Y_04.AC3 dynamic marks go on the next note of their staff; a mark the game has no sign for is said', () => {
     const dyn = (mark: string, staff = 1) => `<direction><direction-type><dynamics><${mark}/></dynamics></direction-type><staff>${staff}</staff></direction>`;
     const { chart, warnings } = read(
-      score([`${attrs('<staves>2</staves>')}${dyn('p')}${n('C', 5, 2, '<staff>1</staff>')}${dyn('sfz')}${n('D', 5, 2, '<staff>1</staff>')}<backup><duration>4</duration></backup>${dyn('f', 2)}${n('C', 3, 4, '<staff>2</staff>')}`, `${n('E', 5, 4, '<staff>1</staff><notations><dynamics><mf/></dynamics></notations>')}${dyn('ff', 2)}`]),
+      score([`${attrs('<staves>2</staves>')}${dyn('p')}${n('C', 5, 2, '<staff>1</staff>')}${dyn('rfz')}${n('D', 5, 2, '<staff>1</staff>')}<backup><duration>4</duration></backup>${dyn('f', 2)}${n('C', 3, 4, '<staff>2</staff>')}`, `${n('E', 5, 4, '<staff>1</staff><notations><dynamics><mf/></dynamics></notations>')}${dyn('ff', 2)}`]),
     );
     expect(chart.notes.map((x) => [x.midi, x.dynamic])).toEqual([
       [48, 'f'],
@@ -160,7 +161,19 @@ describe('MusicXML to a chart (ft_Y_04.AC3)', () => {
       [74, undefined],
       [76, 'mf'],
     ]);
-    expect(warnings).toEqual(expect.arrayContaining(['dynamic marks other than pp, p, mp, mf, f and ff left out', 'dynamic marks after the last note of their staff left out']));
+    expect(warnings).toEqual(expect.arrayContaining(['dynamic marks other than pp, p, mp, mf, f, ff, sf, sfz and fp left out', 'dynamic marks after the last note of their staff left out']));
+  });
+
+  it('core_09.AC86, core_09.AC87 wedges and sudden accents come in; a wedge that never stops is said', () => {
+    const sign = (inner: string) => `<direction><direction-type>${inner}</direction-type><staff>1</staff></direction>`;
+    const wedge = (type: string) => sign(`<wedge type="${type}"/>`);
+    const { chart, warnings } = read(score([
+      `${attrs()}${wedge('crescendo')}${n('C', 4, 1)}${n('D', 4, 1)}${wedge('stop')}${wedge('diminuendo')}${n('E', 4, 1)}${n('F', 4, 1)}${wedge('stop')}`,
+      `${sign('<dynamics><sfz/></dynamics>')}${n('G', 4, 2)}${sign('<dynamics><fp/></dynamics>')}${n('A', 4, 1)}${wedge('crescendo')}${n('B', 4, 1)}`,
+    ]));
+    expect(chart.directions).toEqual([{ track: 'p1s1', kind: 'crescendo', startTick: 0, endTick: 960 }, { track: 'p1s1', kind: 'diminuendo', startTick: 960, endTick: 1920 }]);
+    expect(chart.notes.map((x) => x.sudden)).toEqual([undefined, undefined, undefined, undefined, 'sfz', 'fp', undefined]);
+    expect(warnings).toContain('hairpins that never end left out');
   });
 
   it('ft_Y_04.AC3 slurs join notes of one voice; across voices, nested or unclosed ones are said', () => {
@@ -343,12 +356,12 @@ describe('MusicXML to a chart (ft_Y_04.AC3)', () => {
     expect(endings.warnings).toContain('repeats with first and second endings not kept: the bars count once, as written');
   });
 
-  it('says so when a score jumps back (D.C., D.S.) or repeats more than twice, which the piece does not keep', () => {
+  it('says so when the signs of a score lead nowhere (a D.S. with no segno) or it repeats more than twice, which the piece does not keep', () => {
     const jump = 'jumps (D.C., D.S., Fine, Coda) not kept: the bars count once, as written';
     const words = (text: string) => `<direction><direction-type><words>${text}</words></direction-type></direction>`;
     const read1 = (extra: string) => read(score([`${attrs()}${n('C', 4, 4)}${extra}`])).warnings;
-    for (const text of ['D.C. al Fine', 'D. S. al Coda', 'DC al Fine', 'D.C al Fine', 'Da Capo', 'dal segno', 'To Coda', 'Fine', 'Fine.']) expect(read1(words(text)), text).toContain(jump);
-    expect(read1('<direction><direction-type><words/></direction-type><sound dacapo="yes"/></direction>')).toContain(jump);
+    for (const text of ['D.C. al Fine', 'D. S. al Coda', 'DC al Fine', 'D.C al Fine', 'dal segno', 'To Coda', 'Fine', 'Fine.']) expect(read1(words(text)), text).toContain(jump);
+    expect(read1('<direction><direction-type><words/></direction-type><sound dalsegno="s"/></direction>')).toContain(jump);
     for (const text of ['Allegro', 'con fine espressione', 'dolce', 'm.d. s.']) expect(read1(words(text)), text).not.toContain(jump);
     const thrice = '<barline location="right"><repeat direction="backward" times="3"/></barline>';
     expect(read1(thrice)).toContain('repeats played more than twice kept as played twice');
@@ -373,7 +386,7 @@ describe('MusicXML to a chart (ft_Y_04.AC3)', () => {
     expect(warnings).toContain('staves past the second read as the left hand');
   });
 
-  it('notes what it simplified: microtones, clef changes, C clefs, a fifth voice, a backup past the start', () => {
+  it('notes what it simplified: microtones, C clefs, a fifth voice, a backup past the start', () => {
     const voices = [1, 2, 3, 4, 5].map((v) => `${n('C', 4, 4, `<voice>${v}</voice>`)}<backup><duration>4</duration></backup>`).join('');
     const { chart, warnings } = read(
       score([`${attrs('<clef><sign>C</sign></clef>')}${voices}<backup><duration>9</duration></backup>${n('D', 4, 4, '<alter>0.5</alter>')}`, `<attributes><clef><sign>F</sign></clef></attributes>${n('E', 3, 4)}`]),
@@ -385,7 +398,6 @@ describe('MusicXML to a chart (ft_Y_04.AC3)', () => {
         'voices past the fourth in a staff merged into the fourth',
         'a backup past the start of a measure clamped',
         'microtones rounded to the nearest semitone',
-        'clef changes inside a staff not kept (the staff keeps its first clef)',
       ]),
     );
   });
@@ -459,7 +471,13 @@ describe('the score inside a .mxl (ft_Y_04.AC4)', () => {
 
 describe('articulation marks (ft_Y_04.AC41)', () => {
   const marked = (inner: string) => `<notations>${inner}</notations>`;
-  it('ft_Y_04.AC41 staccato, accent and fermata are read onto their notes, a staccatissimo as a staccato and a strong accent as an accent', () => {
+  it('ft_Y_04.AC41 two opposed signs on the notes of one chord come in as one, so the piece still compiles', () => {
+    const second = n('E', 5, 1, marked('<articulations><strong-accent/><staccatissimo/></articulations>')).replace('<note>', '<note><chord/>');
+    const { chart } = read(score([`${attrs('', 1)}${n('C', 5, 1, marked('<articulations><accent/><staccato/></articulations>'))}${second}${n('F', 5, 3)}`]));
+    expect(chart.notes.slice(0, 2).map((x) => x.articulations)).toEqual([['staccatissimo', 'accent'], ['staccatissimo', 'accent']]);
+  });
+
+  it('ft_Y_04.AC41 staccato, accent and fermata are read onto their notes, a staccatissimo, a tenuto and a strong accent (a marcato) too', () => {
     const bar = [
       n('C', 5, 1, marked('<articulations><staccato/></articulations>')),
       n('D', 5, 1, marked('<articulations><accent/><staccato/></articulations>')),
@@ -467,7 +485,7 @@ describe('articulation marks (ft_Y_04.AC41)', () => {
       n('F', 5, 1, marked('<fermata/>')),
     ].join('');
     const { chart } = read(score([`${attrs('', 1)}${bar}`]));
-    expect(chart.notes.map((x) => x.articulations)).toEqual([['staccato'], ['staccato', 'accent'], ['staccato', 'accent'], ['fermata']]);
+    expect(chart.notes.map((x) => x.articulations)).toEqual([['staccato'], ['staccato', 'accent'], ['staccatissimo', 'marcato'], ['fermata']]);
     const plain = read(score([`${attrs('', 1)}${n('C', 5, 4)}`]));
     expect('articulations' in plain.chart.notes[0]!).toBe(false);
   });

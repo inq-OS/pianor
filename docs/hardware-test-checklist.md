@@ -63,6 +63,14 @@ Update the game first, switch the EZ-220 on, plug its cable into the laptop and 
 - Frees: the same way of moving on every other screen.
 - Covers: piano-navigation "AC9 on the real EZ-220"
 
+### report: Report a bug from the piano bench (2 min)
+
+- Press: In the middle of a piece the two lowest white keys together, then the note of the beetle ("Teata veast"; the highest key turns the page). Play the note of one of the four signs, then of "Edasi". Then once more with F8, a few words, and Esc.
+- Expect: The game stands still under the report and the piece goes on where it was. In the game's folder `logs/reports` has a folder for each, with the picture and your words.
+- Ask: Quick enough to use while the student plays? [yes / no]
+- Ask: Does the faint beetle beside the gear get in the student's way? [no / yes]
+- Covers: report-a-bug "a bug report at the real piano"
+
 ## Part: At the piano, when you have more time
 
 About 40 minutes in all. Each step stands alone, the ones that free most are first.
@@ -113,6 +121,16 @@ About 40 minutes in all. Each step stands alone, the ones that free most are fir
 - Ask: Is 60 beats a minute slow enough for the rests? [yes / slower / faster]
 - Covers: ft_1_88 "play both halves on the EZ-220"
 
+### exchange: Question and answer, with no help (10 min, the student plays)
+
+- Press: Map, "Rohune küngas", the oak spirit: "Mängime midagi!", then the exchange. The student plays three of them, on this day or the next, and nobody explains. Watch only. Afterwards, on the page "Kodused ülesanded": "Vahetus", then "Proov", which counts the same things.
+- Ask: Did they wait for their turn? [yes / mostly / no]
+- Ask: Did they read the answer, or play back what they heard? [read / played back / both]
+- Ask: After a wrong key, did they go on? [yes / no]
+- Ask: After a lost one, did they find the blue sign that starts again? [yes / no / never lost]
+- Ask: Did they want to come back? [yes / no]
+- Covers: ft_1_21 "the home trial of the exchange"
+
 ### last-word: The oak spirit's song (3 min)
 
 - Press: The oak spirit again: "Mängime midagi!", "Laulame koos ühe laulu!".
@@ -133,6 +151,14 @@ About 40 minutes in all. Each step stands alone, the ones that free most are fir
 - Ask: Does your first note feel like taking over from somebody? [yes / no]
 - Ask: The pace grows: [too slowly / right / too fast]
 - Covers: ft_1_87 "play one game on the EZ-220"
+
+### fingers: The finger numbers under a small hand (4 min)
+
+- Press: The piece "Ööliblikas", F for the finger numbers ("Sõrmed"). The student plays the first eight bars with the fingers shown, or a teacher reads them. Then the same in another piece of the student's level.
+- Ask: Did the numbers fit the hand? [all / most / few]
+- Ask: Which piece, bar and hand had a finger you would change, and to what?
+- Frees: what the finger search has still to learn, from a real hand.
+- Covers: ft_1_30 "tried by a small hand or read by a teacher"
 
 ### shapes: Scales and chords (3 min)
 
@@ -164,6 +190,17 @@ About 40 minutes in all. Each step stands alone, the ones that free most are fir
 - Covers: ft_1_35 "try the Tempo layer on one learned piece"
 - Covers: ft_1_68 "a Touch run on the real EZ-220"
 
+### lesson-touch: The lessons on touch (5 min)
+
+- Press: The lesson book on the stand, the lessons on slurs (legato), dots (staccato), accents and the fermata. In each, play the phrase as it is written, then once wrong on purpose: with gaps, too long, all alike, let go too soon.
+- Expect: As written it counts. Wrong on purpose it is asked again, and the bars over the staff (triangles for accents) show what your fingers did.
+- Ask: Notes under a slur? [right / too strict / too easy]
+- Ask: Notes with a dot? [right / too strict / too easy]
+- Ask: Accents? [right / too strict / too easy]
+- Ask: The fermata? [right / too strict / too easy]
+- Frees: the limits every student's lessons on touch start with.
+- Covers: ft_1_39 "the touch limits of the lessons on the real EZ-220"
+
 ### snippet: A fast snippet (2 min)
 
 - Press: As the teacher ("Õpetaja", homework, "Lõik") send yourself two bars of a piece: from 120 up to 144 beats a minute in steps of 5, then one hand alone.
@@ -175,6 +212,15 @@ About 40 minutes in all. Each step stands alone, the ones that free most are fir
 - Press: One or two of the smooth jazz pieces, played by hand.
 - Ask: Do they lie well under the hands? [yes / no]
 - Covers: ft_1_58 "how the ten arrangements sound"
+
+### system-values: The delay and the touch range by hand (4 min)
+
+- Press: "Haldus", the gear on the bottom row ("Süsteemi seaded"), type "delay" in the filter. If a button "Try N ms" stands by the delay, press it. Play a piece in Tempo mode in the other window. Back on the page, under "Players' touch", press "Measure" by a player and follow it.
+- Expect: Notes played on the beat count as on the beat. The page asks for soft presses, then hard ones, and shows the range.
+- Ask: Does Tempo mode feel fair with it? [yes / counts me early / counts me late]
+- Ask: The two numbers of the range?
+- Frees: the delay and the loudness range every student starts with.
+- Covers: ft_1_63 "the delay and the velocity range on the real EZ-220"
 
 ### other-piano: Any other piano (5 min, only if there is one)
 

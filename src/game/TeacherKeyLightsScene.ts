@@ -151,9 +151,10 @@ export class TeacherKeyLightsScene extends TeacherPage {
     };
     // the characters and the level only narrow an offer: greyed, and their buttons off, while nothing is offered
     const narrows = (line: KeyLightsLine) => line === 'characters' || line === 'level';
-    // the characters' boxes, each as wide as its name, go on over as many rows as they need; the lines under them move down
+    // the characters' boxes, each as wide as its name, begin on the right page and go on under it over both pages, over as many
+    // rows as they need: a cast that grows leaves room for the notes at the foot. The lines under them move down
     const boxes = cast.map((c) => Math.ceil(this.textWidth(c.name) * NAME_SCALE) + 7);
-    const flow = flowLine(boxes, right.w, STEP.gap);
+    const flow = flowLine(boxes, right.x + right.w - left.x, STEP.gap, right.x - left.x);
     const more = flow.at(-1)?.line ?? 0;
     const rowOf = (row: number) => row + (row > KEY_LIGHTS_LINES.indexOf('characters') ? more : 0);
     KEY_LIGHTS_LINES.forEach((line, row) => {
@@ -178,7 +179,7 @@ export class TeacherKeyLightsScene extends TeacherPage {
         const w = boxes[i]!;
         const at = flow[i]!;
         this.button({
-          x: right.x + at.x + w / 2, y: y + at.line * REGISTER.row + 3, width: w, height: REGISTER.row, look: 'ink', inkBox: true, inkFilled: true, label: c.name, labelWidth: w - 4, disabled: !allowed,
+          x: left.x + at.x + w / 2, y: y + at.line * REGISTER.row + 3, width: w, height: REGISTER.row, look: 'ink', inkBox: true, inkFilled: true, label: c.name, labelWidth: w - 4, disabled: !allowed,
           onClick: () => this.change(toggleCharacter(draft, c.id, cast.map((m) => m.id))),
         }).setActive(chosen.includes(c.id) && allowed);
       });

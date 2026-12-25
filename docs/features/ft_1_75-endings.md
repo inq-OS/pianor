@@ -3,7 +3,7 @@ id: "ft_1_75"
 title: "Endings: a stopped tune brought home"
 scope: "A trainer of the home note: four bars of a tune the student knows stop before their end, and the student plays the missing notes, first the home note alone, then a walk to it by steps, then an ending of their own; which keys are right follows from where home lies and not from the page, and each right key writes its note where it was played; opened from the stand in plain musical symbols, and brought by a character as its own ailment (ft_1_73)"
 effort: "medium"
-status: "built: all four steps played from the stand (src/core/ending, src/game/EndingScene.ts), with the count, the teacher's switch and Estonian; the homesick traveler asks for it (ft_1_73); left: the painted picture; verified on the virtual device only"
+status: "built: all four steps played from the stand (src/core/ending, src/game/EndingScene.ts), with the count, the teacher's switch and Estonian; the homesick sailor asks for it (ft_1_73); left: the painted picture; verified on the virtual device only"
 completeness: 90
 depends_on: ["core_18", "core_19", "ft_1_72"]
 ---
@@ -33,9 +33,9 @@ A tune stops just before its end, and everybody waits for the note that is missi
 |---|---|---|
 | 1 | The steps, the rounds, the right keys, the misses and the choice of a tune in the core (built) | small |
 | 2 | The screen from the stand: the empty places, the symbols, the count, the teacher's switch, Estonian; an ergonomics review and tester runs (built) | medium |
-| 3 | (built) The traveler is homesick and asks for it (ft_1_73 slice 2) | medium |
+| 3 | (built) The sailor is homesick and asks for it (ft_1_73 slice 2) | medium |
 
-- Of the approved pieces 38 give a round at step 1, 60 at step 2, 53 at step 3 and 81 at step 4.
+- Of the approved pieces 40 give a round at step 1, 68 at step 2, 57 at step 3 and 95 at step 4.
 - IDEA: a step where home is a leap away, the last note alone: only drafts end so today.
 - Built (slice 2): `EndingScene` on `quests/TuneRoundsScene.ts`, the frame it shares with transposing: the count, what sounds and when, the marks, a character's ask.
 - TODO(painter, R2): the plain first shape on the stand (`openEnding` in `ui/pixel/standArt.ts`) painted.

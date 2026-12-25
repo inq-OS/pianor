@@ -1,3 +1,8 @@
+import { isAtPlace } from './directions.ts';
+import { clefsIn, withClefs } from './clefs.ts';
+import { directionsIn, type Direction } from './directions.ts';
+import { withoutBarSigns } from './barSigns.ts';
+import { playedRanges } from './roadMap.ts';
 import type { Chart, ChartGrace } from './schema.ts';
 
 /** One stretch of written bars in play order: the written ticks `writtenStart` to `writtenEnd` played from `playStart`. */
@@ -21,39 +26,18 @@ export interface PlayChart {
   segments: PlaySegment[];
 }
 
-/**
- * The written bar ranges in play order: each repeat `{ startBar, endBar }` is played twice; with endings the second pass
- * stops before the first ending and plays the second ending instead (core_09.AC46).
- */
-function barRanges(chart: Chart): [number, number][] {
-  const out: [number, number][] = [];
-  let next = 0;
-  for (const r of [...(chart.repeats ?? [])].sort((a, b) => a.startBar - b.startBar)) {
-    const e = r.endings;
-    if (e) {
-      out.push([next, r.endBar], [r.startBar, e.first.startBar - 1], [e.second.startBar, e.second.endBar]);
-      next = e.second.endBar + 1;
-      continue;
-    }
-    out.push([next, r.endBar], [r.startBar, r.endBar]);
-    next = r.endBar + 1;
-  }
-  if (next < chart.bars.length) out.push([next, chart.bars.length - 1]);
-  return out.filter(([a, b]) => a <= b);
-}
-
 /** A tick map (tempo, meter, key) for the play chart: per segment the entry in effect at its start, then the ones inside. */
 function unrollMap<T extends { tick: number }>(map: readonly T[], segments: readonly PlaySegment[]): T[] {
   const out: T[] = [];
   for (const s of segments) {
-    const atStart = [...map].reverse().find((e) => e.tick <= s.writtenStart) ?? map[0]!;
+    const atStart = map.filter((e) => e.tick <= s.writtenStart).at(-1) ?? map[0]!;
     const entries = [atStart, ...map.filter((e) => e.tick > s.writtenStart && e.tick < s.writtenEnd)];
     for (const e of entries) {
       const tick = Math.max(e.tick, s.writtenStart) - s.writtenStart + s.playStart;
-      const entry = { ...e, tick };
+      const placed = { ...e, tick };
       const prev = out[out.length - 1];
-      if (prev && prev.tick === tick) out[out.length - 1] = entry;
-      else if (!prev || JSON.stringify({ ...prev, tick: 0 }) !== JSON.stringify({ ...entry, tick: 0 })) out.push(entry);
+      if (prev && prev.tick === tick) out[out.length - 1] = placed;
+      else if (!prev || JSON.stringify({ ...prev, tick: 0 }) !== JSON.stringify({ ...placed, tick: 0 })) out.push(placed);
     }
   }
   return out;
@@ -77,13 +61,30 @@ function joinSlurParts(chart: Chart, parts: readonly { slur: number; segment: nu
   return out.filter((o) => o.endTick > o.startTick).sort((a, b) => a.startTick - b.startTick).map((o) => ({ track: o.track, voice: o.voice, startTick: o.startTick, endTick: o.endTick }));
 }
 
+/** The directions of the play chart: a hairpin over a repeat sign is one hairpin on the pass that goes straight on, and its part on each pass that jumps. */
+function playedDirections(written: readonly Direction[], segments: readonly PlaySegment[]): Direction[] {
+  const out: Direction[] = [];
+  for (const direction of written) {
+    let before: Direction | undefined;
+    segments.forEach(({ firstBar, writtenStart, writtenEnd, playStart }, s) => {
+      const [part] = directionsIn([direction], writtenStart, writtenEnd, playStart - writtenStart);
+      if (part && before && !isAtPlace(part) && segments[s - 1]!.lastBar + 1 === firstBar) before.endTick = part.endTick;
+      else {
+        before = part;
+        if (part) out.push(part);
+      }
+    });
+  }
+  return out.sort((a, b) => a.startTick - b.startTick);
+}
+
 /**
  * The flat chart the judge, the audio and the Tempo transport play: the written bars with each repeat played twice
- * (core_09.AC18), the second time through its second ending when it has endings (core_09.AC46). A chart without repeats comes back as it is. The staff keeps drawing the written chart.
+ * (core_09.AC18), the second time through its second ending when it has endings (core_09.AC46), and the way a D.C. or D.S. sends the player (core_09.AC92). A chart without either comes back as it is. The staff keeps drawing the written chart.
  */
 export function unrollRepeats(chart: Chart): PlayChart {
-  const ranges = barRanges(chart);
-  if (!chart.repeats?.length) {
+  const ranges = playedRanges(chart);
+  if (!chart.repeats?.length && !chart.roadMap?.length) {
     return { chart, writtenNote: chart.notes.map((_, i) => i), writtenBar: chart.bars.map((_, i) => i), segments: [{ firstBar: 0, lastBar: chart.bars.length - 1, writtenStart: 0, writtenEnd: chart.bars.at(-1)!.endTick, playStart: 0, firstNote: 0 }] };
   }
   const segments: PlaySegment[] = [];
@@ -98,7 +99,8 @@ export function unrollRepeats(chart: Chart): PlayChart {
   const ornaments: NonNullable<Chart['ornaments']> = [];
   const tuplets: NonNullable<Chart['tuplets']> = [];
   let playStart = 0;
-  for (const [firstBar, lastBar] of ranges) {
+  for (const [r, [firstBar, lastBar]] of ranges.entries()) {
+    const goesOn = ranges[r + 1]?.[0] === lastBar + 1;
     const writtenStart = chart.bars[firstBar]!.startTick;
     const writtenEnd = chart.bars[lastBar]!.endTick;
     const shift = playStart - writtenStart;
@@ -111,9 +113,11 @@ export function unrollRepeats(chart: Chart): PlayChart {
     }
     chart.notes.forEach((n, i) => {
       if (n.bar < firstBar || n.bar > lastBar) return;
-      const { tieNext, ...rest } = n;
+      const { tieNext, gliss, ...rest } = n;
       const keepTie = tieNext === true && n.tick + n.dur < writtenEnd;
-      notes.push({ ...rest, tick: n.tick + shift, bar: n.bar + barShift, ...(keepTie ? { tieNext } : {}) });
+      // a glissando goes to the note written after it, which a jump leaves out (core_09.AC98)
+      const keepGliss = gliss !== undefined && (goesOn || n.tick + n.dur < writtenEnd);
+      notes.push({ ...rest, tick: n.tick + shift, bar: n.bar + barShift, ...(keepTie ? { tieNext } : {}), ...(keepGliss ? { gliss } : {}) });
       writtenNote.push(i);
     });
     for (const r of chart.rests) if (r.bar >= firstBar && r.bar <= lastBar) rests.push({ ...r, tick: r.tick + shift, bar: r.bar + barShift });
@@ -141,8 +145,10 @@ export function unrollRepeats(chart: Chart): PlayChart {
   }
   const slurs = joinSlurParts(chart, slurParts, segments);
   const play: Chart = {
-    ...chart,
+    // the bar signs are for the page: the written chart keeps them
+    ...withoutBarSigns(chart),
     repeats: undefined,
+    ...(chart.roadMap ? { roadMap: undefined } : {}),
     // the meta's pairs (core_18 rule 5) name written bars: a played-through chart has none, so they are never misread
     pairs: undefined,
     // so do its written chords (ft_1_81 rule 7), a bar of them for every written bar
@@ -158,6 +164,8 @@ export function unrollRepeats(chart: Chart): PlayChart {
     ...(chart.graces ? { graces } : {}),
     ...(chart.ornaments ? { ornaments } : {}),
     ...(chart.tuplets ? { tuplets } : {}),
+    ...(chart.clefChanges ? { clefChanges: undefined, ...withClefs(chart.tracks, segments.flatMap((s) => clefsIn(chart, s.writtenStart, s.writtenEnd, s.playStart - s.writtenStart))) } : {}),
+    ...(chart.directions ? { directions: playedDirections(chart.directions, segments) } : {}),
   };
   return { chart: play, writtenNote, writtenBar, segments };
 }

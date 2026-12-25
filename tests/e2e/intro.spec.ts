@@ -1,6 +1,6 @@
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { clickButton, expectNoErrors, openGame, playWithVirtualPiano, sceneButton, waitForScene, type PageErrors } from './helpers';
+import { answerInRoom, clickButton, expectNoErrors, openGame, type PageErrors, playWithVirtualPiano, sceneButton, trainerState, waitForScene } from './helpers';
 
 /** What the intro's spotlight shows now (`IntroScene.showing`), or null while it is not up. */
 interface Showing { opening: number; step: number; page: number; text: string; spot: { x: number; y: number; w: number; h: number } | null }
@@ -11,7 +11,6 @@ const showing = (page: Page) => page.evaluate(() => {
 });
 const room = <T>(page: Page, field: string) => page.evaluate((f) => (window.__game.scene.getScene('profile') as unknown as Record<string, unknown>)[f], field) as Promise<T>;
 const roomTalk = (page: Page) => room<{ who: string; text: string } | null>(page, 'talkState');
-const roomTug = (page: Page) => room<{ who: string | null; outcome: string | null; saying: string | null; closing: boolean } | null>(page, 'tugState');
 const flags = (page: Page) => page.evaluate(async () => {
   const { profiles } = window.__game.registry.get('context');
   return ((await profiles.worldOf(profiles.profile.id)) as { flags: string[] }).flags;
@@ -19,8 +18,6 @@ const flags = (page: Page) => page.evaluate(async () => {
 
 /** Twinkle's first four bars: C C G G | A A G | F F E E | D D C. */
 const LESSON = [60, 60, 67, 67, 69, 69, 67, 65, 65, 64, 64, 62, 62, 60];
-/** The tug's line at level 1: the first half of the lesson (ft_1_21.AC3), its one line of two bars, played back each turn. */
-const LINE = LESSON.slice(0, 7);
 
 /** A new player's first visit to the room, with the intro left to come by itself (the helper turns it off for other tests). */
 async function newPlayer(page: Page): Promise<PageErrors> {
@@ -161,8 +158,8 @@ async function learnLesson(page: Page): Promise<void> {
 }
 
 test.describe('the first-run intro (ft_1_31)', () => {
-  test('ft_1_31.AC1 ft_1_31.AC2 ft_1_31.AC3 ft_1_31.AC4 ft_1_31.AC6 ft_1_31.AC8 a new player is shown the room and the map and walked through learning bar by bar, practise and the tug on Twinkle', async ({ page }) => {
-    test.setTimeout(240_000);
+  test('ft_1_31.AC1 ft_1_31.AC2 ft_1_31.AC3 ft_1_31.AC4 ft_1_31.AC6 ft_1_31.AC8 a new player is shown the room and the map and walked through learning bar by bar, practise and taking turns on Twinkle', async ({ page }) => {
+    test.slow();
     const errors = await newPlayer(page);
     const spotlight = spotlights(page);
 
@@ -215,24 +212,17 @@ test.describe('the first-run intro (ft_1_31)', () => {
     await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { startData: { lap?: number } }).startData.lap ?? 0)).toBe(1);
     await playLesson(page);
 
-    // the tug: the teacher plays the line, the student plays it back from memory; two right turns win
+    // taking turns: the teacher plays a question from the lesson, the student answers it from the staff; two answers win
     await waitForScene(page, 'profile');
     await readTalk(page);
-    await expect.poll(() => roomTug(page)).not.toBeNull();
-    // the skip button stays over the tug too (ft_1_31.AC5)
+    await expect.poll(() => trainerState(page)).not.toBeNull();
+    // the skip button stays over her questions too (ft_1_31.AC5)
     await expect.poll(() => sceneButton(page, 'profile', 'Skip intro')).toBeGreaterThanOrEqual(0);
-    for (let round = 0; round < 2; round++) {
-      await expect.poll(async () => (await roomTug(page))?.who).toBe('character');
-      await page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { endTugPhrase(): void }).endTugPhrase());
-      await expect.poll(async () => (await roomTug(page))?.who).toBe('student');
-      await playWithVirtualPiano(page, LINE);
-      await expect.poll(async () => (await roomTug(page))?.saying ?? null).not.toBeNull();
-    }
-    await expect.poll(async () => (await roomTug(page))?.outcome ?? null).toBe('won');
-    // the tug's closing line, then the teacher's last word and Kiur's
-    await expect.poll(async () => (await roomTug(page))?.closing).toBe(true);
+    for (let asked = 0; asked < 2; asked++) await answerInRoom(page, asked);
+    await expect.poll(async () => (await trainerState(page))?.done ?? null).toBe('won');
+    // a key goes on, then the teacher's last word and Kiur's
     await page.keyboard.press('Space');
-    await expect.poll(() => roomTug(page)).toBeNull();
+    await expect.poll(() => trainerState(page)).toBeNull();
     await readTalk(page);
     await spotlight();
     await expect.poll(() => flags(page)).toContain('intro.done');
@@ -266,7 +256,7 @@ test.describe('the first-run intro (ft_1_31)', () => {
   });
 
   test('ft_1_31.AC5 the skip button over the teacher\'s talk in the room ends the intro, and no lesson follows', async ({ page }) => {
-    test.setTimeout(60_000);
+    test.slow();
     const errors = await newPlayer(page);
     await toTheKnock(page, spotlights(page));
     await clickSkip(page, 'profile');
@@ -277,7 +267,7 @@ test.describe('the first-run intro (ft_1_31)', () => {
   });
 
   test('ft_1_31.AC5 the lesson on the practice screen has the skip button in its band, back to the room with the intro ended', async ({ page }) => {
-    test.setTimeout(60_000);
+    test.slow();
     const errors = await newPlayer(page);
     const spotlight = spotlights(page);
     await toTheKnock(page, spotlight);
@@ -292,8 +282,8 @@ test.describe('the first-run intro (ft_1_31)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_31.AC5 the skip button over the tug ends the intro there, with no end stage after it', async ({ page }) => {
-    test.setTimeout(240_000);
+  test('ft_1_31.AC5 the skip button over the teacher\'s questions ends the intro there, with no end stage after it', async ({ page }) => {
+    test.slow();
     const errors = await newPlayer(page);
     const spotlight = spotlights(page);
     await toTheKnock(page, spotlight);
@@ -311,9 +301,9 @@ test.describe('the first-run intro (ft_1_31)', () => {
     await playLesson(page);
     await waitForScene(page, 'profile');
     await readTalk(page);
-    await expect.poll(() => roomTug(page)).not.toBeNull();
+    await expect.poll(() => trainerState(page)).not.toBeNull();
     await clickSkip(page, 'profile');
-    await expect.poll(() => roomTug(page)).toBeNull();
+    await expect.poll(() => trainerState(page)).toBeNull();
     await expectIntroDone(page);
     // the teacher's last word and Kiur's are not said: the skip ends it where it is
     await page.waitForTimeout(300);
@@ -321,7 +311,7 @@ test.describe('the first-run intro (ft_1_31)', () => {
     expectNoErrors(errors);
   });
   test('ft_1_31.AC4 Kiur\'s door out of the lesson goes back to the room at the lesson, not to the start of the tour', async ({ page }) => {
-    test.setTimeout(60_000);
+    test.slow();
     const errors = await newPlayer(page);
     const spotlight = spotlights(page);
     await toTheKnock(page, spotlight);

@@ -3,7 +3,7 @@ import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { FakeContext, FakeTimers } from '../../../tests/helpers/fakeAudio';
 import type { BeatInfo } from '../audio';
-import { Metronome } from './Metronome';
+import { CLICK, Metronome } from './Metronome';
 
 function setup(options: { lookaheadMs?: number; tickMs?: number } = {}) {
   const ctx = new FakeContext();
@@ -44,6 +44,21 @@ describe('Metronome', () => {
     expect(ctx.oscillators.map((o) => Math.round(o.startedAt! * 1000))).toEqual([0, 500, 1000, 1750, 2500, 3250, 4000]);
     expect(ctx.oscillators.map((o) => o.frequency.value)).toEqual([1600, 1000, 1600, 1000, 1600, 1000, 1600]);
     expect(beats.slice(0, 4).map((b) => [b.bar, b.beatInBar])).toEqual([[0, 0], [0, 1], [1, 0], [1, 1]]);
+  });
+
+  it('core_09.AC99 clicks high where a group starts: 2+2+3 in 7/8, then 3+2 in 5/4', () => {
+    const { ctx, metronome, run } = setup();
+    metronome.start({ bpm: 120, beatsPerBar: 7, beatQuarters: 0.5, groupBeats: [2, 4], startAtMs: 0, changes: [{ beat: 7, beatsPerBar: 5, beatQuarters: 1, groupBeats: [3] }] });
+    run(4000);
+    expect(ctx.oscillators.slice(0, 12).map((o) => o.frequency.value)).toEqual([1600, 1000, 1600, 1000, 1600, 1000, 1000, 1600, 1000, 1000, 1600, 1000]);
+  });
+
+  it('core_09.AC99 tells the keyboard where a group starts too', () => {
+    const { metronome, run } = setup(), clicks: [boolean, boolean][] = [];
+    metronome.keyboardClick = (accent, _at, _share, group) => clicks.push([accent, group]) > 0;
+    metronome.start({ bpm: 120, beatsPerBar: 5, groupBeats: [3], startAtMs: 0, beats: 5 });
+    run(4000);
+    expect(clicks).toEqual([[true, false], [false, false], [false, false], [false, true], [false, false]]);
   });
 
   describe('core_03.AC4 a click that takes over from the one running', () => {
@@ -227,6 +242,19 @@ describe('Metronome', () => {
     const gain = ctx.gains[0]!;
     expect(ctx.oscillators[0]!.connections).toContain(gain);
     expect(gain.connections).toContain(ctx.destination);
+  });
+
+  it('ft_1_02f.AC14 a share makes the click softer, and the next start is full again', () => {
+    const { ctx, metronome, run } = setup();
+    const peak = (i: number) => ctx.gains[i]!.gain.calls.find((c) => c.type === 'linear')!.args[0];
+    metronome.start({ bpm: 120, beatsPerBar: 4, startAtMs: 0, share: 0.5 });
+    run(50);
+    metronome.stop();
+    const next = ctx.gains.length;
+    metronome.start({ bpm: 120, beatsPerBar: 4 });
+    run(100);
+    expect(peak(0)).toBeCloseTo(CLICK.accentGain / 2);
+    expect(peak(next)).toBeCloseTo(CLICK.accentGain);
   });
 
   it('clicks only `beats` times when asked, then stops by itself (a count-in with no click after it)', () => {

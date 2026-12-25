@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "traveller",
+  "kind": "visitor",
+  "name": { "kind": "generic", "name": "character.traveller.name" },
+  "styles": ["folk"],
+  "musicTie": "character.traveller.music",
+  "actor": "traveller",
+  "conversation": "traveller",
+  "move": "onward",
+  "phrases": { "1": ["traveller-1"] },
+  "prizes": ["tuning-fork"],
+  "lessons": ["talk.traveller.who"],
+  "meet": { "practiceMinutes": 180 },
+  "scenes": ["knoll", "crossroads", "plaza"],
+  "likes": { "village": 4, "nature": 2 },
+  "habits": [
+    { "when": { "phases": ["dusk", "night"] }, "likes": { "fire": 6 } },
+    { "when": { "winds": [3] }, "likes": { "fire": 1, "village": 10 } }
+  ],
+  "places": { "knoll": "left-of-the-path", "crossroads": "spot-8", "plaza": "before-the-bed" }
+}

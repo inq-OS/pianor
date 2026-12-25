@@ -2,7 +2,7 @@
 // then lights after the wait alone, in a piece the player picks and in a learning run.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { LITTLE_STEPS, clickButton, clickToolbar, expectNoErrors, goToMainMenu, menuButton, openFromStand, openGame, openPiece, playWithVirtualPiano, profileButton, sceneButton, sceneTexts, setShortPiano, waitForScene } from './helpers';
+import { clickButton, clickToolbar, endTrainerPhrase, expectNoErrors, goToMainMenu, LITTLE_STEPS, menuButton, openFromStand, openGame, openPiece, playWithVirtualPiano, profileButton, sceneButton, sceneTexts, setShortPiano, trainerKeys, trainerState, waitForScene } from './helpers';
 
 /** The keys lit on the on-screen piano now, by MIDI number. */
 const litKeys = (page: Page) => page.evaluate(() => [...document.querySelectorAll('[data-lit="true"]')].map((el) => Number(el.getAttribute('data-midi'))));
@@ -214,7 +214,7 @@ test.describe('young player (ft_1_61)', () => {
   test('ft_1_61.AC25 a young player\'s keys light in chord from its name and in scales, and for any other player they stay dark', async ({ page }) => {
     test.slow();
     const errors = await openGame(page);
-    const start = (key: string) => page.evaluate((k) => (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data?: unknown): void } }).scene.start(k), key);
+    const start = (key: string) => page.evaluate((k) => { (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data?: unknown): void } }).scene.start(k); }, key);
     const awaited = (key: string) => page.evaluate((k) => {
       const { round } = window.__game.scene.getScene(k) as unknown as { round: { awaitedKeys?(): number[]; chart?: { notes: { midi: number }[] }; play?(): { awaiting: number[] } } };
       return round.awaitedKeys ? round.awaitedKeys() : round.play!().awaiting.map((i) => round.chart!.notes[i]!.midi);
@@ -249,33 +249,33 @@ test.describe('young player (ft_1_61)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_61.AC27 in a tug\'s reading turn a young player\'s key lights after the wait, and a note played once lit is not counted as read', async ({ page }) => {
+  test('ft_1_61.AC27 in an exchange a young player\'s key lights after the wait, and a note played once lit is not counted as read', async ({ page }) => {
     test.slow();
     const errors = await openGame(page);
     await makeYoung(page, 3);
-    await page.evaluate(() => (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string): void } }).scene.start('profile'));
+    await page.evaluate(() => { (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string): void } }).scene.start('profile'); });
     await waitForScene(page, 'profile');
-    await page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { openPractice(head: { x: number; y: number }, piece: string): void }).openPractice({ x: 60, y: 40 }, 'little-steps'));
-    const tug = () => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { tugState: { who: string | null; live: { right: number } } | null }).tugState);
-    await expect.poll(async () => (await tug())?.who ?? null).not.toBeNull();
-    if ((await tug())?.who === 'character') await page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { endTugPhrase(): void }).endTugPhrase());
-    await expect.poll(async () => (await tug())?.who, { timeout: 10_000 }).toBe('student');
-    const keys = await page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { tug: { studentPhrase: { notes: { midi: number }[] } } }).tug.studentPhrase.notes.map((n) => n.midi));
+    await page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { kiurQuestions(head: { x: number; y: number }, piece: string): void }).kiurQuestions({ x: 60, y: 40 }, 'little-steps'));
+    await expect.poll(async () => (await trainerState(page))?.who ?? null).toBe('visitor');
+    await endTrainerPhrase(page);
+    await expect.poll(async () => (await trainerState(page))?.who, { timeout: 10_000 }).toBe('student');
+    const keys = await trainerKeys(page);
+    // the arrow stands on the phrase's first note before any key
+    expect(await page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { trainer: { staff: { view: { cursors: Set<number> } } } }).trainer.staff.view.cursors.size)).toBe(1);
     expect(await litKeys(page)).toEqual([]);
-    const ring = () => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { tug: { staff: { view: { ringShown: string } } | null } }).tug.staff?.view.ringShown);
+    const ring = () => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { trainer: { staff: { view: { ringShown: string } } | null } }).trainer.staff?.view.ringShown);
     await expect.poll(ring).toMatch(/^\d+:[1-9]\d*$/);
     const first = await ring();
-    await page.screenshot({ path: 'test-results/young-tug-wait.png' });
+    await page.screenshot({ path: 'test-results/young-turns-wait.png' });
     await expect.poll(() => litKeys(page), { timeout: 12_000 }).toEqual([keys[0]]);
-    await page.screenshot({ path: 'test-results/young-tug-lit.png' });
+    await page.screenshot({ path: 'test-results/young-turns-lit.png' });
     await playWithVirtualPiano(page, [keys[0]!, keys[1]!]);
-    await expect.poll(async () => (await tug())?.live.right).toBe(1);
     expect(await litKeys(page)).toEqual([]);
     // the ring goes along to the note awaited now
     await expect.poll(async () => (await ring())?.split(':')[0]).toBe(String(Number(first!.split(':')[0]) + 2));
-    await page.screenshot({ path: 'test-results/young-tug-next.png' });
-    // ft_1_61.AC26 the note after the light and the one read at once both count for the wait once the tug is left
-    await page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { scene: { start(key: string): void } }).scene.start('noteTrainer'));
+    await page.screenshot({ path: 'test-results/young-turns-next.png' });
+    // ft_1_61.AC26 the note after the light and the one read at once both count for the wait once the exchange is left
+    await page.evaluate(() => { (window.__game.scene.getScene('profile') as unknown as { scene: { start(key: string): void } }).scene.start('noteTrainer'); });
     await expect.poll(() => keptWait(page)).toBe('01');
     expectNoErrors(errors);
   });
@@ -291,6 +291,8 @@ test.describe('young player (ft_1_61)', () => {
     await expect.poll(() => sceneButton(page, 'teacher', 'Young player')).toBeGreaterThan(-1);
     await clickButton(page, 'teacher', await sceneButton(page, 'teacher', 'Young player'));
     await waitForScene(page, 'teacherYoung');
+    // the page stands once the player's save is read
+    await expect.poll(() => sceneButton(page, 'teacherYoung', 'Next')).toBeGreaterThan(-1);
     for (const heading of ['Songs', 'Notes', 'Key light']) {
       await clickButton(page, 'teacherYoung', await sceneButton(page, 'teacherYoung', 'Next'));
       await expect.poll(() => sceneTexts(page, 'teacherYoung')).toContain(heading);
@@ -305,7 +307,7 @@ test.describe('young player (ft_1_61)', () => {
     test.slow();
     const errors = await openGame(page, '?learn=1');
     await makeYoung(page, 3);
-    await page.evaluate(() => (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start('practice', { chartId: 'little-steps', learn: true }));
+    await page.evaluate(() => { (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start('practice', { chartId: 'little-steps', learn: true }); });
     await waitForScene(page, 'practice');
     // no wrong key and no policy: only the young wait can light it
     await expect.poll(() => litKeys(page), { timeout: 8000 }).toEqual([LITTLE_STEPS[0]]);
@@ -316,7 +318,7 @@ test.describe('young player (ft_1_61)', () => {
     test.slow();
     const errors = await openGame(page, '?device=virtual&learn=1');
     await makeYoung(page, 8);
-    await page.evaluate(() => (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start('practice', { chartId: 'little-steps', learn: true }));
+    await page.evaluate(() => { (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start('practice', { chartId: 'little-steps', learn: true }); });
     await waitForScene(page, 'practice');
     const run = () => page.evaluate(() => {
       const scene = window.__game.scene.getScene('practice') as unknown as { afterLearnRun: boolean; leaving: boolean; lightWait?: unknown; learn: { run: { kind: string; loop?: { clean: number } } } };
@@ -382,6 +384,44 @@ test.describe('young player (ft_1_61)', () => {
     expect(await sticker(60)).toBe('');
     expectNoErrors(errors);
   });
+
+  for (const marks of [false, true]) {
+    test(`ft_1_61.AC30 in Tempo mode a bubble played early or late shows which side of the beat its key came${marks ? ', in place of the tick' : ''}`, async ({ page }) => {
+      test.slow();
+      const errors = await openGame(page);
+      await makeYoung(page, 15, marks ? { marks } : {});
+      await page.evaluate((view) => window.__game.registry.get('context').profiles.updatePlaySettings({ mode: 'tempo', scoreView: view }), marks ? 'number' : 'colour');
+      await openPiece(page, 'Little Steps');
+      type Shown = { marks: Record<string, number>; glows: Record<string, number> } | null;
+      const shown = () => page.evaluate(() => (window.__game.scene.getScene('practice').playSession.staffView as unknown as { colourShown: Shown }).colourShown);
+      await expect.poll(async () => (await shown()) !== null).toBe(true);
+      // the first key starts the count-in; then on the beat, early, late, and the fourth left out
+      await page.evaluate(() => { window.__virtualDevice!.press(60); window.__virtualDevice!.release(60); });
+      await page.evaluate((midis) => new Promise<void>((resolve) => {
+        const { transport, chart } = window.__game.scene.getScene('practice') as unknown as { transport: { timeOfTick(tick: number): number }; chart: { notes: { tick: number }[] } };
+        const clock = window.__game.registry.get('context').audio.clock;
+        const off = [0, -300, 300]; // past the on-time band, about 206 ms at this tempo, also where the machine is slow
+        let next = 0;
+        const timer = setInterval(() => {
+          const due = transport.timeOfTick(chart.notes[next]!.tick) + off[next]!;
+          if (clock.nowMs() < due) return;
+          // stamped with its meant moment: a timer that fires late on a busy machine makes no key late
+          window.__virtualDevice!.press(midis[next]!, 80, clock.toDomTime(due));
+          window.__virtualDevice!.release(midis[next]!);
+          next += 1;
+          if (next === off.length) { clearInterval(timer); resolve(); }
+        }, 5);
+      }), LITTLE_STEPS.slice(0, 3));
+      await expect.poll(async () => (await shown())?.marks).toMatchObject({ early: 1, late: 1, ...(marks ? { tick: 1 } : {}) });
+      // the run goes on and every note left out adds one: at least the fourth, never an exact count
+      await expect.poll(async () => (marks ? (await shown())?.marks['cross'] : (await shown())?.glows['faded']) ?? 0).toBeGreaterThanOrEqual(1);
+      if (!marks) expect((await shown())?.glows['shone']).toBe(3);
+      // the second note's key came early, the third's late
+      expect(await page.evaluate(() => (window.__game.scene.getScene('practice').playSession.staffView as unknown as { colourMarks: (string | null)[] }).colourMarks.slice(1, 3))).toEqual(['early', 'late']);
+      await page.screenshot({ path: `test-results/colour-staff-tempo${marks ? '-marks' : ''}.png` });
+      expectNoErrors(errors);
+    });
+  }
 
   test('ft_1_61.AC11 a young player is answered in light and sound: a note right at first try shines with its shimmer, one after a wrong key lights alone', async ({ page }) => {
     const errors = await openGame(page);
@@ -482,12 +522,14 @@ test.describe('young player (ft_1_61)', () => {
     expect(await rowView(page, (v) => v.shown.marks[0])).toBe('await');
     // every dot an octave up, each held for its length (750 ms a beat): the bubbles fill
     await page.evaluate(async (dots) => {
-      const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+      const until = (at: number) => new Promise((r) => setTimeout(r, at - performance.now()));
+      let at = performance.now();
       for (const dot of dots) {
-        window.__virtualDevice!.press(dot.midi + 12, 64);
-        await wait(dot.beats * 750 + 80);
-        window.__virtualDevice!.release(dot.midi + 12);
-        await wait(60);
+        const up = at + dot.beats * 750 + 80;
+        window.__virtualDevice!.press(dot.midi + 12, 64, at);
+        await until(up);
+        window.__virtualDevice!.release(dot.midi + 12, up);
+        await until(at = up + 60);
       }
     }, tune.dots);
     const n = tune.dots.length;
@@ -559,6 +601,13 @@ test.describe('young player (ft_1_61)', () => {
     await playWithVirtualPiano(page, [tune.dots[0]!.midi]);
     await expect.poll(() => rowView(page, (v) => v.kiurShown?.pointsAt ?? null)).toBe(keyOf(tune.dots[1]!.midi));
     await expect.poll(() => rowView(page, (v) => v.kiurShown?.hopping ?? true)).toBe(false);
+    // his wing goes out to the side of the bubble the key lies on
+    const side = (midi: number) => page.evaluate((m) => {
+      const scene = window.__game.scene.getScene('colourRow') as unknown as { awaitedAt: { x: number }; scale: { width: number }; game: { canvas: HTMLCanvasElement } };
+      const canvas = scene.game.canvas.getBoundingClientRect(), key = document.querySelector(`[data-midi="${m}"]`)!.getBoundingClientRect();
+      return ((key.left + key.width / 2 - canvas.left) / canvas.width) * scene.scale.width < scene.awaitedAt.x ? 'left' : 'right';
+    }, midi);
+    expect(await rowView(page, (v) => v.kiurShown?.wing ?? null)).toBe(await side(keyOf(tune.dots[1]!.midi)));
     await page.screenshot({ path: 'test-results/colour-row-kiur-points.png' });
     // the keys hidden: he points at nothing
     await clickButton(page, 'colourRow', await sceneButton(page, 'colourRow', 'Show the keyboard'));
@@ -855,7 +904,11 @@ test.describe('young player (ft_1_61)', () => {
     const press = (midi: number) => page.evaluate((k) => window.__virtualDevice!.press(k, 80), midi);
     const release = (midi: number) => page.evaluate((k) => window.__virtualDevice!.release(k), midi);
     // let go half way through: the next note comes all the same, the stripe stays as it was
-    await page.evaluate((k) => new Promise<void>((done) => { window.__virtualDevice!.press(k, 80); setTimeout(() => { window.__virtualDevice!.release(k); done(); }, 300); }), LITTLE_STEPS[0]!);
+    await page.evaluate((k) => new Promise<void>((done) => {
+      const at = performance.now();
+      window.__virtualDevice!.press(k, 80, at);
+      setTimeout(() => { window.__virtualDevice!.release(k, at + 300); done(); }, 300);
+    }), LITTLE_STEPS[0]!);
     await press(LITTLE_STEPS[1]!);
     await expect.poll(async () => (await stripesPainted(page))[1]).toBe(1);
     await release(LITTLE_STEPS[1]!);
@@ -902,7 +955,8 @@ test.describe('young player (ft_1_61)', () => {
     await turn('play', 0);
     await play();
     await turn('over', 0);
-    expect(await rowView(page, (v) => v.turn!.beads)).toEqual(['clean', 'todo']);
+    // a clean phrase whose keys happened to fall evenly is steady too
+    expect(await rowView(page, (v) => v.turn!.beads)).toEqual([expect.stringMatching(/^(clean|steady)$/), 'todo']);
     await turn('listen', 1);
     await turn('play', 1);
     await play();
@@ -946,7 +1000,7 @@ type RowView = {
   tune: { id: string; dots: { letter: string; midi: number; beats: number; under?: { letter: string; midi: number } }[] } | null;
   shown: { marks: (string | null)[]; fills: number[]; texts: string[]; shining: boolean[]; half: string | null };
   wrongShown: boolean;
-  kiurShown: { dot: number; hopping: boolean; pointsAt: number | null; points: number[] } | null;
+  kiurShown: { dot: number; hopping: boolean; pointsAt: number | null; points: number[]; wing: string | null } | null;
   rowView: { layout: { dots: { x: number; y: number; end?: number; under?: number }[] }; look: { arrow: boolean } } | null;
   turn: { phase: string; phrase: number; beads: string[] } | null;
 };

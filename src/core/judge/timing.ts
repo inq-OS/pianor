@@ -9,6 +9,11 @@ export interface TempoWindows {
   perfectMs: number;
   /** Within this a note counts as on time; beyond it, early or late (shown as mistimed). */
   goodMs: number;
+  /**
+   * A press this share of a beat off is on time too, where that is longer than `goodMs` (`windowsAt`): people stray by a share
+   * of the time they wait, so a band in ms alone judges a slow tempo more strictly than a quick one.
+   */
+  goodBeats?: number;
   /** Beyond this a press is not for this note any more: the note is missed. Also capped to half the gap to its neighbours. */
   windowMs: number;
 }
@@ -19,21 +24,20 @@ export interface TempoWindows {
  */
 export const RELEASES = { told: true };
 
-export const DEFAULT_TEMPO_WINDOWS: TempoWindows = { perfectMs: 60, goodMs: 150, windowMs: 400 };
+export const DEFAULT_TEMPO_WINDOWS: TempoWindows = { perfectMs: 60, goodMs: 150, goodBeats: 0.24, windowMs: 400 };
 
-/**
- * Tempo mode ignores a press of a grace note's pitch this long (ms) before its main note's time, or less (d121,
- * core_09.AC33). AX-3 provisional: grading the grace waits for the EZ-220's measured timing (spike ft_0_01).
- */
-export const GRACE_EARLY_MS = 250;
+/** The windows of a note whose beat lasts `beatMs`. */
+export function windowsAt(beatMs: number, windows: TempoWindows = DEFAULT_TEMPO_WINDOWS): TempoWindows {
+  return { ...windows, goodMs: Math.max(windows.goodMs, (windows.goodBeats ?? 0) * beatMs) };
+}
 
 /**
  * How a press `errorMs` off its time (positive is late) counts: its verdict and a score from 100 down to 0.
  * `sideMs` is how far the note's window really reaches on that side (cut to half the gap to its neighbour at speed). The
  * score falls to 0 at that edge, and the bands keep their size in ms but fit inside it: the perfect band takes at most
- * half of it, the on-time band at most halfway from there to the edge. AX-3 provisional: the bands stay in ms, not a
- * share of the gap, until the latency is calibrated (slice d), since an uncalibrated delay of about 100 ms is not the
- * student's.
+ * half of it, the on-time band at most halfway from there to the edge. AX-3 provisional: at a quick tempo the bands stay in
+ * ms, not a share of the gap, until the latency is calibrated (slice d), since an uncalibrated delay of about 100 ms is not
+ * the student's; at a slow one the on-time band grows with the beat (`windowsAt`).
  */
 export function timingOf(errorMs: number, windows: TempoWindows = DEFAULT_TEMPO_WINDOWS, sideMs: number = windows.windowMs): NoteTiming {
   const edge = Math.max(1, Math.min(windows.windowMs, sideMs));
@@ -99,11 +103,16 @@ export function holdAgainst(heldMs: number, fullMs: number, rules: HoldRules = D
 export interface FollowRules {
   /** The tempo may leave the set one by this share either way (0.15: 85% to 115%); 0 keeps the tempo and only waits. */
   band: number;
-  /** How much of the difference to the pace just played the tempo takes at each note, 0 to 1. */
+  /** How much of the difference to the pace just played the tempo takes at each gap of a beat or longer, 0 to 1 (`weighedGain` for a shorter one). */
   gain: number;
 }
 
 export const DEFAULT_FOLLOW_RULES: FollowRules = { band: 0.15, gain: 0.25 };
+
+/** The rules for a gap written `gapMs` long where a beat is `beatMs`: a gap shorter than a beat takes its share of the gain, since a few ms off are much of a short gap and say little of the pace. */
+export function weighedGain(rules: FollowRules, gapMs: number, beatMs: number): FollowRules {
+  return { ...rules, gain: rules.gain * Math.min(1, gapMs / beatMs) };
+}
 
 /** The rate of the clock after a gap played at `played` times the set tempo, from the rate before it. */
 export function followRate(rate: number, played: number, rules: FollowRules = DEFAULT_FOLLOW_RULES): number {

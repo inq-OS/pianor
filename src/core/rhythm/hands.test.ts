@@ -103,7 +103,7 @@ describe('both hands tapped (ft_1_78 rule 13)', () => {
   });
 
   it('ft_1_78.AC12 a late left hand is told on its own notes, the right hand\'s stay right', () => {
-    const run = tapped(read, { RH: {}, LH: { late: (i) => (i === 0 ? 180 : 0) } }), first = read.chart.notes.findIndex((n) => n.track === 'LH');
+    const run = tapped(read, { RH: {}, LH: { late: (i) => (i === 0 ? 300 : 0) } }), first = read.chart.notes.findIndex((n) => n.track === 'LH');
     expect(run.runs.RH.marks().every((m) => m === 'right')).toBe(true);
     expect(run.noteMarks()[first]).toBe('late');
     expect(run.noteMarks().filter((m) => m !== 'right')).toHaveLength(1);

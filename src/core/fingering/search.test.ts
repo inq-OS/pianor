@@ -1,7 +1,7 @@
-// Covers ft_1_30.AC1 to AC6 (the minimum-cost fingering search).
+// Covers ft_1_30.AC1 to AC6, AC16 and AC17 (the minimum-cost fingering search).
 import { describe, expect, it } from 'vitest';
 import { bestFingering, fingeringCost, freedSearch, type FingerSlice } from './search';
-import { pairCost, sliceCost, transitionCost } from './costs';
+import { handPlaces, OCTAVE_JUMP, pairCost, placeCost, reachCost, SHARED_FINGER, sliceCost, transitionCost, type Finger } from './costs';
 import { handSlices } from './slices';
 
 const QUARTER = 480;
@@ -209,9 +209,62 @@ describe('chords (ft_1_30.AC5)', () => {
     expect(played([36, 39, 43, 48, 51, 55, 60].map((p) => [p]))).toEqual(['5', '4', '2', '1', '3', '2', '1']);
   });
 
+  it('takes no finger of a chord for the bass note before it or the note after it where the hand covers them all (ft_1_30.AC17)', () => {
+    const line = [[60, 65], [64], [55], [67], [57], [67]].map((pitches, i) => ({ pitches, start: i * QUARTER, end: (i + 1) * QUARTER }));
+    expect(bestFingering('LH', line).fingers.slice(0, 2)).toEqual([[5, 2], [1]]);
+    const shares = (hand: 'RH' | 'LH', note: number, one: Finger, chord: number[], fingers: Finger[]) => transitionCost(hand, { pitches: [note], fingers: [one] }, { pitches: chord, fingers }, 0);
+    expect(shares('LH', 48, 4, [52, 55], [4, 1]) - shares('LH', 48, 5, [52, 55], [4, 1])).toBeGreaterThanOrEqual(SHARED_FINGER);
+    // a waltz bass far below: the hand jumps anyway, and the 5th finger comes back as taught
+    const waltz = [[36], [48, 52, 55], [48, 52, 55]].map((pitches, i) => ({ pitches, start: i * QUARTER, end: (i + 1) * QUARTER }));
+    expect(bestFingering('LH', waltz).fingers).toEqual([[5], [5, 3, 1], [5, 3, 1]]);
+  });
+
+  it('takes an octave from note to note with the thumb and the 5th finger, in both hands and directions', () => {
+    for (const [hand, low, high] of [['RH', 1, 5], ['LH', 5, 1]] as const) {
+      expect(firsts(bestFingering(hand, line([55, 67, 55])))).toEqual([low, high, low]);
+      const cost = (a: Finger, b: Finger) => transitionCost(hand, { pitches: [55], fingers: [a] }, { pitches: [67], fingers: [b] }, 0);
+      expect(cost(hand === 'RH' ? 2 : 5, hand === 'RH' ? 5 : 2) - cost(low, high)).toBeGreaterThanOrEqual(OCTAVE_JUMP);
+    }
+  });
+
   it('leaves a chord of more than five keys unfingered', () => {
     const result = bestFingering('RH', [{ pitches: [60, 62, 64, 65, 67, 69], start: 0, end: QUARTER }]);
     expect(result.fingers[0]).toBeNull();
+  });
+});
+
+describe('a child\'s hand that remembers its place (ft_1_30.AC16)', () => {
+  const chord = (hand: 'RH' | 'LH', pitches: number[], fingers: Finger[]) => sliceCost(hand, { pitches, fingers });
+
+  it('takes a seventh and an octave with the thumb and the 5th finger, also between other chords', () => {
+    const slices = [[59, 67], [60, 72], [57, 67]].map((pitches, i) => ({ pitches, start: i * QUARTER, end: (i + 1) * QUARTER }));
+    expect(bestFingering('RH', slices).fingers).toEqual([[1, 5], [1, 5], [1, 5]]);
+  });
+
+  it('makes a stretch past an octave dearer with every semitone, for keys held together', () => {
+    const [octave, ninth, tenth] = [72, 74, 76].map((top) => chord('RH', [60, top], [1, 5]));
+    expect(ninth! - octave!).toBeGreaterThan(5);
+    expect(tenth! - ninth!).toBeGreaterThan(5);
+  });
+
+  it('never slides thirds on one pair of fingers', () => {
+    const fingers = bestFingering('RH', [[60, 64], [62, 65], [64, 67], [62, 65], [60, 64]].map((pitches, i) => ({ pitches, start: i * QUARTER, end: (i + 1) * QUARTER }))).fingers;
+    expect(fingers).toEqual([[1, 3], [2, 4], [3, 5], [2, 4], [1, 3]]);
+  });
+
+  it('comes down where the whole line lies under the hand, with no thumb tucked under on the way', () => {
+    // F A C and down to E: the thumb would have to pass twice if A took it
+    expect(firsts(bestFingering('RH', line([74, 72, 71, 67, 65, 69, 72, 69, 67, 65, 64]))).slice(-4)).toEqual([4, 3, 2, 1]);
+  });
+
+  it('counts how far the hand is carried and how far a finger reaches from its place', () => {
+    expect(placeCost(35, 35, 0)).toBe(0);
+    expect(placeCost(35, 38, 0)).toBeGreaterThan(placeCost(35, 36, 0));
+    expect(placeCost(35, 38, QUARTER)).toBeLessThan(placeCost(35, 38, 0));
+    // the thumb over C4 (white key 35): E4 lies under the 3rd finger, and under the 2nd only with a reach
+    expect(reachCost('RH', { pitches: [64], fingers: [3] }, 35)).toBe(0);
+    expect(reachCost('RH', { pitches: [64], fingers: [2] }, 35)).toBeGreaterThan(0);
+    expect(handPlaces('RH', { pitches: [64], fingers: [3] })).toEqual([34, 35, 36]);
   });
 });
 
@@ -234,7 +287,7 @@ describe('the cost as a measure (ft_1_30.AC6)', () => {
 
 describe('notes to slices (ft_1_30.AC5)', () => {
   it('groups notes struck together into one slice, lowest first, and remembers where each went', () => {
-    const { slices, places } = handSlices([
+    const { slices, places } = handSlices('RH', [
       { midi: 67, start: 0, end: 480 }, { midi: 60, start: 0, end: 960 }, { midi: 62, start: 960, end: 1440, finger: 2 },
     ]);
     expect(slices.map((s) => s.pitches)).toEqual([[60, 67], [62]]);
@@ -244,7 +297,7 @@ describe('notes to slices (ft_1_30.AC5)', () => {
   });
 
   it('a tied key keeps the finger it was struck with', () => {
-    const { slices } = handSlices([
+    const { slices } = handSlices('RH', [
       { midi: 60, start: 0, end: 480, finger: 1 }, { midi: 64, start: 480, end: 960, tieNext: true, finger: 3 }, { midi: 64, start: 960, end: 1440 }, { midi: 62, start: 1440, end: 1920 },
     ]);
     expect(slices[2]!.tied).toEqual([true]);
@@ -252,6 +305,20 @@ describe('notes to slices (ft_1_30.AC5)', () => {
     const kept = fingeringCost('RH', slices, [[1], [3], [3], [2]]).steps[2]!;
     const changed = fingeringCost('RH', slices, [[1], [3], [4], [2]]).steps[2]!;
     expect(changed - kept).toBeGreaterThanOrEqual(50);
+  });
+});
+
+describe('a search does not remember the one before (ft_1_30.AC5)', () => {
+  it('keeps a tied key on its finger and gives a leap its own, whichever was searched first', () => {
+    // the tie's flag must not read as a digit of the leap: C sharp to B (1 to 11), D to A (2 to 21)
+    for (const [low, high] of [[61, 71], [62, 81]] as const) {
+      const tie = line([low, low, 62]).map((s, i) => (i === 1 ? { ...s, tied: [true] } : s));
+      const leap = line([low, high, low, high]);
+      const [leapFirst, tieAfter] = [firsts(bestFingering('RH', leap)), firsts(bestFingering('RH', tie))];
+      expect(tieAfter[1]).toBe(tieAfter[0]);
+      expect(firsts(bestFingering('RH', leap))).toEqual(leapFirst);
+      expect(leapFirst).toEqual([1, 5, 1, 5]);
+    }
   });
 });
 

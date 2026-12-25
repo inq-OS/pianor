@@ -19,6 +19,11 @@ function bug(): SharpIcon {
   return icon(10, 10, [...legs, disc(5, 2.2, 1.4, W), ellipse(5, 5.6, 2.3, 3.2, { fill: W })]);
 }
 
+/** An eye, open. */
+function eye(): SharpIcon {
+  return icon(10, 7, [ellipse(5, 3.5, 4.4, 2.9, { stroke: W, width: 1 }), disc(5, 3.5, 1.5, W)]);
+}
+
 /** An open spanner, laid slanting, its jaw at the top right. */
 function wrench(): SharpIcon {
   return icon(10, 9, [line([pt(1.2, 7.8), pt(6, 3.6)], 2.1, W), arc(7.2, 2.7, 1.8, 0.25, 0.25 + Math.PI * 1.5, 1.8, W)]);
@@ -27,13 +32,14 @@ function wrench(): SharpIcon {
 /** A play triangle against a bar: on to the next. */
 const skip = (): SharpIcon => icon(7, 9, [polygon([pt(0.2, 0.3), pt(5.2, 4.5), pt(0.2, 8.7)], W), rect(5.7, 0.2, 1.2, 8.6, W)]);
 
-/** A figure in white clothes, its arms out. */
+/** A child in white clothes, a red and a gold note bubble held up. */
 function young(): SharpIcon {
   return icon(10, 9, [
-    line([pt(1.6, 5.3), pt(3.4, 4.5), pt(6.6, 4.5), pt(8.4, 5.3)], 1.1, W),
-    polygon([pt(3.4, 4), pt(6.6, 4), pt(7, 7), pt(3, 7)], W),
-    line([pt(4, 7), pt(4, 8.5)], 1, W), line([pt(6, 7), pt(6, 8.5)], 1, W),
-    disc(5, 2, 2, K), disc(5, 2, 1.25, C.skin),
+    line([pt(1.7, 5), pt(3.7, 6.3), pt(6.3, 6.3), pt(8.3, 5)], 1, W),
+    polygon([pt(3.7, 5.4), pt(6.3, 5.4), pt(7, 8.1), pt(3, 8.1)], W), line([pt(4.1, 8), pt(4.1, 8.5)], 0.9, W), line([pt(5.9, 8), pt(5.9, 8.5)], 0.9, W),
+    disc(5, 2.9, 2.8, K), disc(5, 2.9, 2.2, C.brown), ellipse(5, 3.6, 1.75, 1.4, { fill: C.skin }),
+    disc(4.3, 3.5, 0.3, K), disc(5.7, 3.5, 0.3, K),
+    disc(1.4, 3.6, 1.35, C.red), disc(8.6, 3.6, 1.35, C.gold),
   ]);
 }
 
@@ -116,7 +122,7 @@ const stop = (): SharpIcon => icon(10, 10, [rect(0, 0, 10, 10, K, 1.4), rect(1, 
 
 /** Registered in `sharpIcons.ts`: by the name of the pixel icon each replaces (`iconId.ts`). */
 export const BUTTON_ICONS: Readonly<Record<string, () => SharpIcon>> = {
-  'tool.bug': bug, 'tool.wrench': wrench, 'tool.skip': skip, 'tool.young': young, 'tool.alert': alert, 'tool.clickSound': clickSound,
+  'tool.bug': bug, 'tool.eye': eye, 'tool.wrench': wrench, 'tool.skip': skip, 'tool.young': young, 'tool.alert': alert, 'tool.clickSound': clickSound,
   'tool.tiePick': tiePick, 'tool.slurPick': slurPick,
   'tool.touch': () => touched(9, [...dots, slur]), 'tool.touchStaccato': () => touched(9, dots), 'tool.touchLegato': () => touched(9, [slur]),
   'tool.touchOff': () => touched(5, []), 'tool.touchFill': touchFill,

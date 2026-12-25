@@ -22,6 +22,7 @@ import { ExactChain, FAILED, type ChainModel, type ChainVisit } from './chain.ts
 import type { TemplateRepository } from './reflect.ts';
 import type { Cadence, Figure, Form, HandCell, RhythmCell } from './schema.ts';
 import { bandFor, type FoundLoads } from './bands.ts';
+import { IdeaComposer, type IdeaNotes, type IdeaRequest } from './ideas.ts';
 import { fitsLevels, marksOf, pulseOf, TRIPLET_EIGHTH, type StatingTemplate } from './requirements.ts';
 import { handNotes, tonalNumbers, tonalProblem, type TonalModel, type TonalNumbers } from './tonal.ts';
 
@@ -146,6 +147,8 @@ export interface Derivation {
    */
   readonly bars: readonly DerivedBar[];
   readonly cadences: readonly [string, string];
+  /** Its tune was made from an idea (rule 40); without it the chain drew it. */
+  readonly idea?: true;
   /** How a second hand joins: `held-home` (the left hand holds the home note), `home-fifth` (it moves to the fifth under the question's last bar), or none. */
   readonly texture: TextureKind | null;
   /** The key by its signature, as the notes are placed in it. */
@@ -372,7 +375,7 @@ function handsThingOf(ladders: readonly Ladder[], request: PoolRequest): HandsTh
   return rule?.kind === 'hands' ? rule.things[0]! : null;
 }
 
-/** The texture a hands level is shown by, or null where it asks one hand alone or none shows it yet (rule 28). */
+/** The texture a hands level is shown by, or null where it asks one hand alone (rule 28). */
 function forcedTexture(ladders: readonly Ladder[], request: PoolRequest): TextureKind | null {
   const thing = handsThingOf(ladders, request);
   return thing === null ? null : (SHOWS[thing] ?? null);
@@ -380,7 +383,7 @@ function forcedTexture(ladders: readonly Ladder[], request: PoolRequest): Textur
 
 /**
  * What a hands level asks of a pair (rule 28): one hand alone (`oneHand`, no second hand drawn), or the texture that holds
- * its thing (`forced`); `never` says why no draw can serve the request (nothing shows the thing yet, or the student's levels
+ * its thing (`forced`); `never` says why no draw can serve the request (the student's levels
  * leave out the hand or the staff it needs), `noTexture` why one draw got no second hand.
  */
 function handsPlan(ladders: readonly Ladder[], request: PoolRequest, levels: Readonly<Record<string, number>>): { forced: TextureKind | null; oneHand: boolean; never: string | null; noTexture: string } {
@@ -388,9 +391,11 @@ function handsPlan(ladders: readonly Ladder[], request: PoolRequest, levels: Rea
   const forced = forcedTexture(ladders, request);
   const oneHand = asked === 'right hand' || asked === 'left hand';
   const neverServed = () => {
-    if (asked !== null && !oneHand && forced === null) return `no texture shows ${asked} yet`;
     const hands = ladders.find((l) => l.kind === 'hands');
     if (hands && handFor(ladders, request) === 'LH' && (levelsByThing(hands).get('left hand') ?? 0) > (levels[hands.id] ?? 0)) return 'the hands level plays no left hand';
+    const reads = allowedAt(ladders, levels, 'RH');
+    if ((asked === 'hands two rhythms' || asked === 'two voices') && !reads.lengths.has(NOTE_TICKS.half)) return 'the note values read hold no note while the other hand plays';
+    if (asked === 'two voices' && !reads.steps.has(3)) return 'the steps read are too narrow for a second voice over a held note';
     if (forced && !readingAllowed(readingBranches(ladders), levels).bothStaves) return 'the reading level reads one staff at a time';
     return null;
   };
@@ -424,7 +429,7 @@ function raiseTo(levels: Record<string, number>, to: Readonly<Record<string, num
   for (const [id, level] of Object.entries(to)) levels[id] = Math.max(levels[id] ?? 0, level);
 }
 
-interface Slot {
+export interface Slot {
   ticks: number;
   rest: boolean;
   tick: number;
@@ -468,7 +473,7 @@ function flowsOn(cell: Cell): boolean {
   return !last.rest && !long;
 }
 
-interface PlacedBar {
+export interface PlacedBar {
   cell: Cell;
   /** Diatonic index per slot; null for a rest. */
   pitches: (number | null)[];
@@ -553,7 +558,7 @@ const VALUE_ABC = (ticks: number) => {
 };
 
 /** How the second hand joins (core_21 rules 9, 17, 20, 21 and 28), each stating what it adds on the hands ladder. */
-export const TEXTURE_KINDS = ['hands-by-turns', 'unison', 'held-home', 'home-fifth', 'open-fifth', 'broken-fifth', 'chords'] as const;
+export const TEXTURE_KINDS = ['hands-by-turns', 'unison', 'held-home', 'home-fifth', 'moving-bass', 'open-fifth', 'two-of-chord', 'broken-fifth', 'broken-chord', 'chords', 'bass-and-chord', 'full-chords', 'bass-and-voice'] as const;
 export type TextureKind = (typeof TEXTURE_KINDS)[number];
 
 /**
@@ -565,9 +570,15 @@ export const TEXTURE_HANDS: Readonly<Record<TextureKind, readonly HandsThing[]>>
   unison: ['left hand', 'hands parallel'],
   'held-home': ['left hand', 'hands parallel', 'hands over held'],
   'home-fifth': ['left hand', 'hands parallel', 'hands over held'],
+  'moving-bass': ['left hand', 'hands parallel', 'hands over held'],
   'open-fifth': ['left hand', 'hands parallel', 'hands over held', 'two at once'],
+  'two-of-chord': ['left hand', 'hands parallel', 'hands over held', 'two at once'],
   'broken-fifth': ['left hand', 'hands parallel', 'hands over held', 'hands contrary'],
+  'broken-chord': ['left hand', 'hands parallel', 'hands over held', 'hands contrary'],
   chords: ['left hand', 'hands parallel', 'hands over held', 'three at once'],
+  'bass-and-chord': ['left hand', 'hands parallel', 'hands over held', 'hands contrary', 'two at once', 'hands two rhythms'],
+  'full-chords': ['left hand', 'hands parallel', 'hands over held', 'three at once', 'four at once'],
+  'bass-and-voice': ['left hand', 'hands parallel', 'hands over held', 'hands contrary', 'two voices'],
 };
 /** The textures before the hands ladder: where the ladders hold no hands ladder, these are drawn as before. */
 const FIRST_TEXTURES: readonly TextureKind[] = ['hands-by-turns', 'held-home', 'home-fifth', 'broken-fifth'];
@@ -580,6 +591,9 @@ export function texturesAllowed(ladders: readonly Ladder[], levels: Readonly<Rec
   return new Set(TEXTURE_KINDS.filter((kind) => TEXTURE_HANDS[kind].every((thing) => (at.get(thing) ?? Infinity) <= (levels[hands.id] ?? 0))));
 }
 
+/** The textures of the last hands levels, whose chords all fit and lead home. */
+const WHOLE_CHORDS: readonly TextureKind[] = ['bass-and-chord', 'full-chords', 'bass-and-voice'];
+
 /** The texture that shows a thing of the hands ladder, where one does; `right hand` and `left hand` are one hand alone. */
 const SHOWS: Readonly<Partial<Record<HandsThing, TextureKind>>> = {
   'hands by turns': 'hands-by-turns',
@@ -588,6 +602,9 @@ const SHOWS: Readonly<Partial<Record<HandsThing, TextureKind>>> = {
   'two at once': 'open-fifth',
   'hands contrary': 'broken-fifth',
   'three at once': 'chords',
+  'hands two rhythms': 'bass-and-chord',
+  'four at once': 'full-chords',
+  'two voices': 'bass-and-voice',
 };
 
 /**
@@ -595,13 +612,22 @@ const SHOWS: Readonly<Partial<Record<HandsThing, TextureKind>>> = {
  * lengths; `home-fifth` moves to the fifth under the question's last bar, so the question ends open; `broken-fifth` plays
  * the home note and the fifth above it by turns on every beat and holds the home note under the last bar (rule 20);
  * `open-fifth` holds the home note and its fifth together, and the fifth's own fifth under an open question; `chords`
- * holds a chord of three notes under each bar, the home chord, the one on the fourth or the one on the fifth, whichever
- * holds most of the bar's tune (rule 28).
+ * holds a chord of three notes under each bar. `moving-bass` holds one note of the bar's chord, `two-of-chord` two, and
+ * `broken-chord` plays its notes one a beat; `bass-and-chord` strikes the chord's lowest note and then the others together,
+ * `full-chords` holds four notes, `bass-and-voice` holds the lowest under a second voice; these six and `chords` go where the
+ * tune goes (rule 41).
  */
 export interface HeldTexture {
   readonly kind: TextureKind;
   /** The left hand's notes in each bar: diatonic indices sounding together and a length in ticks. */
-  readonly bars: readonly (readonly { readonly notes: readonly number[]; readonly ticks: number }[])[];
+  readonly bars: readonly (readonly Stroke[])[];
+  /** A second voice over them in each bar, none in a bar left empty. */
+  readonly voice?: readonly (readonly Stroke[])[];
+}
+/** Notes struck together, or a rest where there are none. */
+interface Stroke {
+  readonly notes: readonly number[];
+  readonly ticks: number;
 }
 
 /** How the second hand joins a drawn pair: under the tune (`held`), by turns from bar `turnAt`, an octave under it (`unison`), or not. */
@@ -649,8 +675,14 @@ function abcOf(bars: readonly PlacedBar[], meter: { num: number; den: number }, 
     return `${head}V:RH clef=treble\nV:LH clef=bass\nV:RH\n${body} |]\nV:LH\n${left} |]\n`;
   }
   if (held) {
-    const sound = (notes: readonly number[]) => (notes.length === 1 ? pitch(notes[0]!) : `[${notes.map(pitch).join('')}]`);
-    const left = held.bars.map((bar) => bar.map((n) => sound(n.notes) + VALUE_ABC(n.ticks)).join(' ')).join(' | ');
+    // a held note the key's scale raises writes its accidental, as the tune's do
+    const signed = (p: number) => {
+      const by = (key.base?.(p) ?? alterIn(letterOf(p), key.fifths)) - alterIn(letterOf(p), key.fifths);
+      return (by === 0 ? '' : ['_', '=', '^'][alterIn(letterOf(p), key.fifths) + by + 1]!) + pitch(p);
+    };
+    const sound = (notes: readonly number[]) => (notes.length === 0 ? 'z' : notes.length === 1 ? signed(notes[0]!) : `[${notes.map(signed).join('')}]`);
+    const line = (bar: readonly Stroke[]) => bar.map((n) => sound(n.notes) + VALUE_ABC(n.ticks)).join(' ');
+    const left = held.bars.map((bar, b) => (held.voice?.[b]?.length ? `${line(held.voice[b])} & ${line(bar)}` : line(bar))).join(' | ');
     return `${head}V:RH clef=treble\nV:LH clef=bass\nV:RH\n${body} |]\nV:LH\n${left} |]\n`;
   }
   const voice = hand === 'LH' ? 'V:LH clef=bass\n' : '';
@@ -689,6 +721,49 @@ export const UNISON_SHARE = 1 / 4;
 /** AX-3 provisional: the share of two-hand pairs whose left hand holds notes together, where the hands level allows. */
 export const CHORD_SHARE = 1 / 3;
 
+/** AX-3 provisional: the share of two-hand pairs whose left hand follows the tune's chords, where it can (rule 41). */
+export const FOLLOWS_SHARE = 9 / 10;
+/** AX-3 provisional: draws refused in a row before a tune whose chords the left hand cannot follow gets a held or broken fifth after all. */
+const FOLLOW_MISSES = 12;
+/** The same where notes are to be held together, whose fit is stricter. */
+const TOGETHER_MISSES = 36;
+const missesOf = (focus: { readonly together: boolean | null }, forced: TextureKind | null) => (forced === 'open-fifth' || focus.together ? TOGETHER_MISSES : FOLLOW_MISSES);
+
+/** The textures that follow the tune's chords (rule 41). */
+type Following = 'moving-bass' | 'two-of-chord' | 'broken-chord' | 'chords' | 'bass-and-chord' | 'full-chords' | 'bass-and-voice';
+/** The one that may stand in for each older texture a hands level asks. */
+const FOLLOWS: Readonly<Partial<Record<TextureKind, Following>>> = {
+  'held-home': 'moving-bass', 'open-fifth': 'two-of-chord', 'broken-fifth': 'broken-chord',
+  'moving-bass': 'moving-bass', 'two-of-chord': 'two-of-chord', 'broken-chord': 'broken-chord', chords: 'chords',
+  'bass-and-chord': 'bass-and-chord', 'full-chords': 'full-chords', 'bass-and-voice': 'bass-and-voice',
+};
+
+/** The texture that follows the tune's chords (rule 41) a pair is to have, or null for one of the others: `only` asks for a texture, which a hands level (not `exact`) lets a following one stand in for; a chord is broken only in bars of `quarters`; `together` asks notes held together. */
+function followingKind(random: Random, quarters: boolean, kinds: ReadonlySet<TextureKind>, only: TextureKind | null, exact: boolean, together: boolean): Following | null {
+  if (only !== null) {
+    const kind = FOLLOWS[only] ?? null;
+    if (kind === only) return kind;
+    return kind && !exact && kinds.has(kind) && (quarters || kind !== 'broken-chord') && random.chance(FOLLOWS_SHARE) ? kind : null;
+  }
+  const one = (of: readonly Following[]) => { const may = of.filter((k) => kinds.has(k)); return may.length > 1 ? random.pick(may) : may[0]!; };
+  const kind = together ? one(kinds.has('chords') ? ['chords', 'full-chords'] : ['two-of-chord'])
+    : quarters && kinds.has('broken-chord') && random.chance(BROKEN_FIFTH_SHARE) ? one(['broken-chord', 'bass-and-chord', 'bass-and-voice']) : 'moving-bass';
+  return kinds.has(kind) && random.chance(FOLLOWS_SHARE) ? kind : null;
+}
+
+/** The left hand that follows the tune's chords, what it holds or plays in each bar; null where it cannot. */
+function followingTexture(ladders: readonly Ladder[], levels: Readonly<Record<string, number>>, allowed: Allowed, drawn: Draw, kind: Following, contrary: boolean): HeldTexture | null {
+  const lengths = fillBar((1920 * drawn.meter.num) / drawn.meter.den, allowed);
+  if (!lengths) return null;
+  const holding = (notes: readonly number[]) => lengths.map((ticks) => ({ notes, ticks }));
+  if (kind === 'bass-and-voice') { const two = bassAndVoice(ladders, levels, allowed, drawn, holding); return two && { kind, ...two }; }
+  const bars = kind === 'moving-bass' ? movingBass(ladders, levels, allowed, drawn, contrary)?.map((n) => holding([n]))
+    : kind === 'broken-chord' ? brokenChords(ladders, levels, allowed, drawn, holding)
+      : kind === 'bass-and-chord' ? bassAndChord(ladders, levels, allowed, drawn, holding)
+        : chordsUnder(ladders, levels, allowed, drawn, kind === 'chords' ? voicingsOf : kind === 'full-chords' ? fullOf : twoOf)?.map(holding);
+  return bars ? { kind, bars } : null;
+}
+
 /** The texture under the tune for a drawn pair, of those allowed (`only` forces one); null where none can be made. */
 function heldTextureOf(random: Random, ladders: readonly Ladder[], levels: Readonly<Record<string, number>>, allowed: Allowed, drawn: Draw, kinds: ReadonlySet<TextureKind>, only: TextureKind | null): HeldTexture | null {
   const may = (kind: TextureKind, share: number) => (only === null ? kinds.has(kind) && random.chance(share) : only === kind);
@@ -703,10 +778,9 @@ function heldTextureOf(random: Random, ladders: readonly Ladder[], levels: Reado
   }
   if (only === 'broken-fifth') return null;
   // a texture asked by name is that one only (a remake asks one with the hands ladder open, rule 30)
-  const together = only === 'chords' || only === 'open-fifth' ? only : only !== null ? null : kinds.has('chords') && !allowed.harmonic ? 'chords' : kinds.has('open-fifth') ? 'open-fifth' : null;
-  if (together && (only !== null || random.chance(CHORD_SHARE))) {
-    const bars = together === 'chords' ? chordsUnder(ladders, levels, allowed, drawn) : openFifths(ladders, levels, allowed, drawn, home);
-    if (bars) return { kind: together, bars: bars.map(holding) };
+  if (may('open-fifth', CHORD_SHARE)) {
+    const bars = openFifths(ladders, levels, allowed, drawn, home);
+    if (bars) return { kind: 'open-fifth', bars: bars.map(holding) };
     if (only !== null) return null;
   }
   if (only !== null && only !== 'held-home' && only !== 'home-fifth') return null;
@@ -714,7 +788,7 @@ function heldTextureOf(random: Random, ladders: readonly Ladder[], levels: Reado
   const notes = drawn.bars.map(() => home);
   const fifth = fifthFrom(ladders, levels, allowed, home);
   const questionEnd = lastNoteOf(drawn.bars[drawn.form.bars - 1]!);
-  if (fifth !== null && questionEnd !== null && OVER_FIFTH.has(allowed.degree(questionEnd)) && random.chance(HOME_FIFTH_SHARE)) {
+  if (fifth !== null && questionEnd !== null && OVER_FIFTH.has(allowed.degree(questionEnd)) && (random.chance(HOME_FIFTH_SHARE) || only === 'home-fifth')) {
     notes[drawn.form.bars - 1] = fifth;
     return { kind: 'home-fifth', bars: notes.map((n) => holding([n])) };
   }
@@ -752,67 +826,277 @@ function grinds(bar: PlacedBar, held: readonly number[], allowed: Allowed): bool
 
 /** The highest note of a chord in the left hand: B3, a step above where a held note sits (`HELD_TOP`). */
 const CHORD_TOP = HELD_TOP + 2;
-/** The chords of rule 28: the home chord, the one on the fourth and the one on the fifth, by the scale degree of their root. */
-const CHORD_ROOTS = [1, 5, 4] as const;
-/** AX-3 provisional: a chord is held under a bar only where its notes are at least this share of the bar's tune, by length. */
+/** The same for four notes, which reach an octave: C4. */
+const FOUR_TOP = HELD_TOP + 3;
+/** AX-3 provisional: what a chord of three costs among chords of four. */
+const THREE_OF_FOUR = 1.5;
+/** AX-3 provisional: a chord is put under a bar only where its notes are at least this share of the bar's tune, its first and strong notes weighing most. */
 export const CHORD_FIT = 1 / 2;
+/** AX-3 provisional: the same where notes are held together, which rub on every note outside them; what each share of the bar outside costs there; and how much dearer another chord than the fifth's is before the end. */
+export const HELD_CHORD_FIT = 5 / 8;
+const HELD_OUT = 3;
+const HELD_LEADS = 2;
+/** The same where the left hand plays a whole chord of four or takes one apart: no other chord stands there, for with nothing leading home the readers heard no end. */
+const ONLY_FIFTH = Infinity;
 
-/** A chord under each bar, in close position on the bass staff, moving as little as it can; null where a bar fits none or the staff cannot read one. */
-function chordsUnder(ladders: readonly Ladder[], levels: Readonly<Record<string, number>>, allowed: Allowed, drawn: Draw): (readonly number[])[] | null {
-  const left = allowedAt(ladders, levels, 'LH', allowed.fifths, allowed.minor, allowed.harmonic);
+/** The chord on a degree in close position from each of its notes upwards, where the bass staff reads it. */
+function voicingsOf(left: Allowed, root: number): number[][] {
   const readable = new Set(left.notes);
-  const from = (root: number, d: number) => (((allowed.degree(d) - root) % 7) + 7) % 7;
-  // a chord in close position from each of its notes upwards: the next note of it is a third above, or a fourth above its fifth
-  const up = (root: number, d: number) => d + (from(root, d) === 4 ? 3 : 2);
-  const voicings = (root: number) =>
-    left.notes
-      .filter((d) => [0, 2, 4].includes(from(root, d)))
-      .map((d) => [d, up(root, d), up(root, up(root, d))])
-      .filter((v) => v.every((d) => readable.has(d)) && v[2]! <= CHORD_TOP);
-  const roots = drawn.bars.map((bar, i) => chordOf(bar, allowed, i === drawn.bars.length - 1 ? 1 : i === drawn.form.bars - 1 ? 5 : null));
-  // the question ends away from the home chord, the answer comes home on it (board g3)
-  if (roots.some((r) => r === null) || roots.at(-1) !== 1 || roots[drawn.form.bars - 1] === 1) return null;
-  const chosen: number[][] = [];
-  for (const [i, root] of (roots as number[]).entries()) {
-    // the last chord stands on its root, so the answer sounds finished
-    const options = voicings(root).filter((v) => i < roots.length - 1 || from(root, v[0]!) === 0);
-    const before = chosen.at(-1);
-    const best = options.sort((a, b) => (before ? moved(before, a) - moved(before, b) : b[2]! - a[2]!) || b[2]! - a[2]!)[0];
-    if (!best || grinds(drawn.bars[i]!, best, allowed)) return null;
-    chosen.push(best);
-  }
-  return chosen;
+  const from = (d: number) => (((left.degree(d) - root) % 7) + 7) % 7;
+  // the next note of the chord is a third above, or a fourth above its fifth
+  const up = (d: number) => d + (from(d) === 4 ? 3 : 2);
+  return left.notes
+    .filter((d) => [0, 2, 4].includes(from(d)))
+    .map((d) => [d, up(d), up(up(d))])
+    .filter((v) => v.every((d) => readable.has(d)) && v[2]! <= CHORD_TOP);
 }
 
-const moved = (a: readonly number[], b: readonly number[]) => a.reduce((sum, d, i) => sum + Math.abs(d - b[i]!), 0);
+/** Two notes of the chord on a degree, its root among them, no more than an octave apart. */
+function twoOf(left: Allowed, root: number): number[][] {
+  const inChord = left.notes.filter((d) => d <= CHORD_TOP && [0, 2, 4].includes((((left.degree(d) - root) % 7) + 7) % 7));
+  return inChord
+    .flatMap((a) => inChord.filter((b) => b > a && b - a < 7).map((b) => [a, b]))
+    .filter((v) => v.some((d) => left.degree(d) === root));
+}
 
-/** The root degree of the chord that holds most of a bar's tune by length (the home chord first on a tie), or `prefer` where it holds the bar's last note; null where none holds `CHORD_FIT` of it. */
-function chordOf(bar: PlacedBar, allowed: Allowed, prefer: 1 | 5 | null): number | null {
+/** Four notes of the chord on a degree: its three with the lowest again an octave higher, or, on the fifth, with its seventh. */
+function fourOf(left: Allowed, root: number): number[][] {
+  const readable = new Set(left.notes);
+  const from = (d: number) => (((left.degree(d) - root) % 7) + 7) % 7;
+  const next = (d: number, of: readonly number[]) => { let up = d + 1; while (!of.includes(from(up))) up++; return up; };
+  const built = (of: readonly number[]) => left.notes.filter((d) => of.includes(from(d))).map((d) => { const v = [d]; while (v.length < 4) v.push(next(v.at(-1)!, of)); return v; });
+  return [...built([0, 2, 4]), ...(root === 5 ? built([0, 2, 4, 6]) : [])].filter((v) => v.every((d) => readable.has(d)) && v[3]! <= FOUR_TOP);
+}
+
+/** Four notes of the chord, or three, dearer, where the staff does not read a fourth (`chordsUnder`). */
+const fullOf = (left: Allowed, root: number): number[][] => [...fourOf(left, root), ...voicingsOf(left, root)];
+
+/** AX-3 provisional: the chords the left hand may follow, by the degree of their root, and what each costs; the third's and the seventh's are the natural minor's own. */
+const FOLLOWED: readonly (readonly [root: number, cost: number])[] = [[1, 0], [5, 0], [4, 0], [6, 0.6], [2, 0.6], [3, 0.6], [7, 0.6]];
+
+/** Whether a chord may stand under a bar by its place: the last at home, the question's last and one that `leads` home not, the first not on a chord far from home; the second's is diminished in the minor, the third's and seventh's belong to the natural minor. */
+function chordStands(allowed: Allowed, root: number, place: { readonly first: boolean; readonly asks: boolean; readonly leads: boolean; readonly last: boolean }): boolean {
+  if (place.last) return root === 1;
+  if (root === 1) return !place.asks && !place.leads;
+  if (root === 2) return !place.first && !allowed.minor;
+  return (root !== 3 && root !== 7) || (!place.first && allowed.minor && allowed.harmonic !== true);
+}
+
+/** The share of a bar's tune that lies outside the chord on a degree, its first and strong notes weighing most. */
+function outside(allowed: Allowed, bar: PlacedBar, beat: number, root: number): number {
   const slots = placedSlots(bar);
-  const sounding = bar.pitches.flatMap((p, i) => (p === null || p === undefined ? [] : [{ degree: allowed.degree(p), ticks: slots[i]!.ticks }]));
-  const total = sounding.reduce((sum, n) => sum + n.ticks, 0);
-  const holds = (root: number, degree: number) => [0, 2, 4].includes(((degree - root) % 7 + 7) % 7);
-  const share = (root: number) => sounding.filter((n) => holds(root, n.degree)).reduce((sum, n) => sum + n.ticks, 0) / Math.max(1, total);
-  const last = sounding.at(-1);
-  if (prefer !== null && last && holds(prefer, last.degree) && share(prefer) >= CHORD_FIT) return prefer;
-  const best = [...CHORD_ROOTS].sort((a, b) => share(b) - share(a))[0]!;
-  return share(best) >= CHORD_FIT ? best : null;
+  let all = 0, out = 0;
+  bar.pitches.forEach((p, i) => {
+    if (p === null || p === undefined) return;
+    const { tick, ticks } = slots[i]!;
+    const weight = ticks * (tick === 0 ? 2 : tick % beat === 0 ? 1.25 : 0.75);
+    all += weight;
+    if (![0, 2, 4].includes((((allowed.degree(p) - root) % 7) + 7) % 7)) out += weight;
+  });
+  return out / Math.max(1, all);
 }
 
-/** How the second hand joins, where `both`: by turns, an octave under, or under the tune, of the textures the hands level allows (`forced` the one a hands level asks); null where it cannot. */
-function handsOf(random: Random, ladders: readonly Ladder[], levels: Readonly<Record<string, number>>, allowed: Allowed, drawn: Draw, both: boolean, forced: TextureKind | null): Hands | null {
+/** AX-3 provisional: what a draft of a tune costs for each bar no chord may stand under where the left hand is to play whole chords (`ONLY_FIFTH`), so the maker looks for one it can. */
+const UNCHORDED = 3;
+const unchorded = (allowed: Allowed, bars: readonly PlacedBar[], half: number, beat: number): number =>
+  UNCHORDED * bars.filter((b, bar) => !FOLLOWED.some(([root]) =>
+    chordStands(allowed, root, { first: bar === 0, asks: bar === half - 1, leads: bar === bars.length - 2, last: bar === bars.length - 1 })
+    && (bar !== bars.length - 2 || root === 5) && outside(allowed, b, beat, root) <= 1 - HELD_CHORD_FIT)).length;
+
+/**
+ * What it costs to put a chord of the key under a bar of the tune (rule 41), Infinity where it may not: more than half of
+ * the bar lies outside it, its first and strong notes weighing most; the last bar is at home, the first best so and never on the second's chord (which in the minor is diminished and left out), the question's last is not, and
+ * the bar before the end leads home; notes held `together` ask a better fit, and never are at home before the end. The chord the bar was made over (rule 40) is liked a little.
+ */
+function chordCost(allowed: Allowed, drawn: Draw, bar: number, root: number, leads: number): number {
+  const together = leads > 0;
+  const last = drawn.bars.length - 1, asked = drawn.form.bars - 1;
+  if (!chordStands(allowed, root, { first: bar === 0, asks: bar === asked, leads: together && bar === last - 1, last: bar === last })) return Infinity;
+  const out = outside(allowed, drawn.bars[bar]!, pulseOf(drawn.meter), root);
+  if (out > 1 - (together ? HELD_CHORD_FIT : CHORD_FIT)) return Infinity;
+  return (FOLLOWED.find(([r]) => r === root)?.[1] ?? 1)
+    - (drawn.chords?.[bar] === root ? 0.5 : 0)
+    + (bar === 0 && root !== 1 ? 3 : 0)
+    + (bar === last - 1 ? (root === 5 ? 0 : (root === 1 ? 1 : 0.5) * (leads || 1)) : 0)
+    + (together ? HELD_OUT * out + (bar === asked && root !== 5 ? 1 : 0) : 0);
+}
+
+/** The cheapest way through one option a bar, or null where there is none. */
+function cheapestWay<T>(options: readonly (readonly T[])[], cost: (option: T, bar: number) => number, step: (from: T, to: T, bar: number) => number): T[] | null {
+  let ways = options[0]!.map((o) => ({ way: [o], cost: cost(o, 0) }));
+  for (const [i, next] of options.entries()) {
+    if (i === 0) continue;
+    ways = next.flatMap((o) => {
+      const best = ways.map((w) => ({ way: [...w.way, o], cost: w.cost + step(w.way.at(-1)!, o, i) + cost(o, i) })).sort((a, b) => a.cost - b.cost)[0];
+      return best && best.cost < Infinity ? [best] : [];
+    });
+  }
+  return ways.filter((w) => w.cost < Infinity).sort((a, b) => a.cost - b.cost)[0]?.way ?? null;
+}
+
+/** What it costs that a bar's tune starts a step from the left hand's note, in any octave. */
+const rubs = (bar: PlacedBar, low: number): number => {
+  const first = bar.pitches[0];
+  return first !== null && first !== undefined && [1, 6].includes((((first - low) % 7) + 7) % 7) ? 2 : 0;
+};
+
+/** A left hand's bar that follows the tune: its notes in order, over the chord on a root. */
+interface Followed {
+  readonly root: number;
+  readonly notes: readonly number[];
+  readonly cost: number;
+}
+
+/** The left hand's way through the tune's chords, one bar's notes of `of` at a time; null where there is none or it never changes. */
+function followChords(allowed: Allowed, drawn: Draw, of: (bar: number, root: number) => readonly { readonly notes: readonly number[]; readonly cost: number }[], step: (from: readonly number[], to: readonly number[], bar: number) => number, leads = 0): (readonly number[])[] | null {
+  const options = drawn.bars.map((_, bar) => FOLLOWED.flatMap(([root]): Followed[] => {
+    const chord = chordCost(allowed, drawn, bar, root, leads);
+    return chord === Infinity ? [] : of(bar, root).map(({ notes, cost }) => ({ root, notes, cost: chord + cost + rubs(drawn.bars[bar]!, notes[0]!) }));
+  }));
+  const way = cheapestWay(options, (o) => o.cost, (from, to, bar) => step(from.notes, to.notes, bar) + (from.root === to.root ? 0.4 : 0));
+  return way && new Set(way.map((o) => o.root)).size > 1 && new Set(way.slice(0, -1).map((o) => o.notes.join())).size > 1 ? way.map((o) => o.notes) : null;
+}
+
+/** One held note a bar out of its chord (rule 41): the root where it can, moving little; `contrary` where the hands may move against each other. */
+function movingBass(ladders: readonly Ladder[], levels: Readonly<Record<string, number>>, allowed: Allowed, drawn: Draw, contrary: boolean): number[] | null {
+  const left = allowedAt(ladders, levels, 'LH', allowed.fifths, allowed.minor, allowed.harmonic).notes.filter((d) => d <= HELD_TOP);
+  const last = drawn.bars.length - 1;
+  const way = followChords(allowed, drawn, (bar, root) => left.flatMap((d) => {
+    const place = (((allowed.degree(d) - root) % 7) + 7) % 7;
+    if (![0, 2, 4].includes(place) || ((bar === last || bar === 0) && place !== 0) || grinds(drawn.bars[bar]!, [d], allowed)) return [];
+    return [{ notes: [d], cost: place / 1.5 }];
+  }), ([from], [to], bar) => {
+    if (from === to) return 0.5;
+    if (!canMove(allowed, from!, to!)) return Infinity;
+    const before = lastNoteOf(drawn.bars[bar - 1]!), first = drawn.bars[bar]!.pitches.find((p): p is number => p !== null);
+    if (!contrary && before !== null && first !== undefined && Math.sign(first - before) === -Math.sign(to! - from!)) return Infinity;
+    return 0.2 * Math.abs(to! - from!);
+  });
+  return way && way.map(([d]) => d!);
+}
+
+/** The chord of each bar played one note a beat, low, high, middle, high (low, middle, high in three), its root held under the last bar (rule 41). */
+function brokenChords(ladders: readonly Ladder[], levels: Readonly<Record<string, number>>, allowed: Allowed, drawn: Draw, holding: (notes: readonly number[]) => HeldTexture['bars'][number]): HeldTexture['bars'] | null {
+  const { num, den } = drawn.meter;
+  if (den !== 4 || !allowed.lengths.has(PPQ)) return null;
+  const left = allowedAt(ladders, levels, 'LH', allowed.fifths, allowed.minor, allowed.harmonic);
+  const played = ([low, middle, high]: readonly number[]) => Array.from({ length: num }, (_, beat) => (beat === 0 ? low! : num === 3 && beat === 1 ? middle! : beat % 2 === 0 && num !== 3 ? middle! : high!));
+  // its root and another note of it by turns, dearer than the whole chord: for a hand that does not read all of it, or a smoother way
+  const two = (root: number) => twoOf(left, root).map(([a, b]) => (num === 3 ? [a!, b!, b!] : [a!, a!, b!]));
+  const last = drawn.bars.length - 1;
+  const low = (notes: readonly number[]) => Math.min(...notes);
+  const way = followChords(allowed, drawn, (bar, root) => {
+    if (bar === last) return left.notes.filter((d) => d <= HELD_TOP && allowed.degree(d) === root).map((d) => ({ notes: [d], cost: 0 }));
+    return [...voicingsOf(left, root), ...two(root)].map(played)
+      .filter((notes) => (bar > 0 || allowed.degree(low(notes)) === root) && notes.every((d, i) => i === 0 || canMove(allowed, notes[i - 1]!, d)))
+      .map((notes) => ({ notes, cost: (allowed.degree(low(notes)) === root ? 0 : 0.8) + (new Set(notes).size < 3 && num > 2 ? 1 : 0) + (grinds(drawn.bars[bar]!, notes, allowed) ? 1.5 : 0) }));
+  }, (from, to) => (canMove(allowed, from.at(-1)!, to[0]!) ? 0.2 * Math.abs(low(from) - low(to)) : Infinity));
+  return way && way.map((notes, bar) => (bar === last ? holding(notes) : notes.map((d) => ({ notes: [d], ticks: PPQ }))));
+}
+
+/** A bass note and two notes of its chord above it, within an octave, or, dearer, one: the ways a chord on a degree is taken apart, the root lowest or, dearer, another note. */
+function apartOf(left: Allowed, root: number): { notes: readonly number[]; cost: number }[] {
+  const from = (d: number) => (((left.degree(d) - root) % 7) + 7) % 7;
+  const inChord = left.notes.filter((d) => d <= CHORD_TOP && [0, 2, 4].includes(from(d)));
+  return inChord.filter((d) => d <= HELD_TOP).flatMap((low) => {
+    const above = inChord.filter((d) => d > low && d - low <= 7 && from(d) !== from(low));
+    const cost = from(low) === 0 ? 0 : 0.8;
+    return above.flatMap((a) => [{ notes: [low, a], cost: cost + 1 }, ...above.filter((b) => b > a && b - a < 7).map((b) => ({ notes: [low, a, b], cost }))]);
+  });
+}
+
+/** The left hand's way through the tune's chords taken apart, its lowest notes stepping or near; the last bar the home note alone. */
+function apartUnder(ladders: readonly Ladder[], levels: Readonly<Record<string, number>>, allowed: Allowed, drawn: Draw): (readonly number[])[] | null {
+  const left = allowedAt(ladders, levels, 'LH', allowed.fifths, allowed.minor, allowed.harmonic);
+  const last = drawn.bars.length - 1;
+  return followChords(allowed, drawn, (bar, root) => {
+    if (bar === last) return left.notes.filter((d) => d <= HELD_TOP && allowed.degree(d) === root).map((d) => ({ notes: [d], cost: 0 }));
+    return apartOf(left, root).filter((o) => (bar > 0 || allowed.degree(o.notes[0]!) === root) && !reaches(drawn.bars[bar]!, o.notes)).map(({ notes, cost }) => ({ notes, cost: cost + (grinds(drawn.bars[bar]!, notes, allowed) ? 1.5 : 0) }));
+  }, (from, to) => 0.2 * Math.abs(from[0]! - to[0]!) + (0.1 * moved(from.slice(1), to.slice(1))), ONLY_FIFTH);
+}
+
+/** The bar's strokes, in beats, as a bass note and its chord by turns: one of these all through the pair. */
+const APART_BEATS: Readonly<Record<number, readonly (readonly number[])[]>> = { 2: [[1, 1]], 3: [[1, 1, 1], [1, 2]], 4: [[2, 2], [1, 1, 1, 1]] };
+
+/** Whether in a bar each hand starts a note while the other holds one (the hands ladder's two rhythms). */
+function twoRhythms(tune: readonly Slot[], strokes: readonly number[]): boolean {
+  let at = 0;
+  const left = new Set(strokes.map((ticks) => (at += ticks) - ticks));
+  const sung = tune.filter((s) => !s.rest);
+  return sung.some((s) => !s.tiedFrom && !left.has(s.tick)) && [...left].some((t) => sung.some((s) => s.tick < t && t < s.tick + s.ticks));
+}
+
+/** The strokes a bar of the meter may take (`APART_BEATS`) in the lengths that are read. */
+const strokesOf = ({ num, den }: { readonly num: number; readonly den: number }, allowed: Allowed): number[][] =>
+  (den === 4 ? (APART_BEATS[num] ?? []) : []).map((beats) => beats.map((b) => b * PPQ)).filter((beats) => beats.every((t) => allowed.lengths.has(t)));
+
+/** The chord of each bar as a bass note and the others together after it (rule 41), in the strokes that give two rhythms in most bars; null where none gives them in two. */
+function bassAndChord(ladders: readonly Ladder[], levels: Readonly<Record<string, number>>, allowed: Allowed, drawn: Draw, holding: (notes: readonly number[]) => readonly Stroke[]): HeldTexture['bars'] | null {
+  const inner = drawn.bars.slice(0, -1);
+  const [best] = strokesOf(drawn.meter, allowed).map((beats) => ({ beats, bars: inner.filter((b) => twoRhythms(placedSlots(b), beats)).length })).sort((a, b) => b.bars - a.bars);
+  if (!best || best.bars < 2) return null;
+  const way = apartUnder(ladders, levels, allowed, drawn);
+  return way && way.map((notes, bar) => (bar === way.length - 1 ? holding(notes) : best.beats.map((ticks, i) => ({ notes: (drawn.meter.num === 3 ? i > 0 : i % 2 === 1) ? notes.slice(1) : notes.slice(0, 1), ticks }))));
+}
+
+/** The chord's lowest note held under a second voice that plays the others one a beat after it (rule 41), or, where no rest is read, from the first beat on. */
+function bassAndVoice(ladders: readonly Ladder[], levels: Readonly<Record<string, number>>, allowed: Allowed, drawn: Draw, holding: (notes: readonly number[]) => readonly Stroke[]): Pick<HeldTexture, 'bars' | 'voice'> | null {
+  const { num, den } = drawn.meter;
+  // the lowest note is one note the whole bar, never struck again under the voice
+  if (den !== 4 || !allowed.lengths.has(PPQ) || !allowed.lengths.has(num * PPQ)) return null;
+  const rests = allowed.rests.has(PPQ);
+  const way = apartUnder(ladders, levels, allowed, drawn);
+  if (!way) return null;
+  const beat = (notes: readonly number[]): Stroke => ({ notes, ticks: PPQ });
+  // one note alone is held after the first beat, not struck again on each
+  const after = (num - 1) * PPQ;
+  const over = ([, middle, high]: readonly number[]): Stroke[] => {
+    const first = beat(rests ? [] : [high ?? middle!]);
+    if (high === undefined && allowed.lengths.has(after)) return [first, { notes: [middle!], ticks: after }];
+    return [first, ...Array.from({ length: num - 1 }, (_, i) => beat([i % 2 === 0 ? middle! : high ?? middle!]))];
+  };
+  const voice = way.map((notes, bar) => (bar === way.length - 1 ? [] : over(notes)));
+  return { bars: way.map((notes) => holding(notes.slice(0, 1))), voice };
+}
+
+const moved = (a: readonly number[], b: readonly number[]) => a.slice(0, b.length).reduce((sum, d, i) => sum + Math.abs(d - b[i]!), 0);
+
+/** Whether the left hand's notes reach up to the lowest of the bar's tune or over it. */
+const reaches = (bar: PlacedBar, notes: readonly number[]) => bar.pitches.some((p) => p !== null && p <= Math.max(...notes));
+
+/** The chord of each bar held together (rule 41), as much of it as `voiced` gives, on its root best and moving little; the last on its root, so the answer sounds finished. */
+function chordsUnder(ladders: readonly Ladder[], levels: Readonly<Record<string, number>>, allowed: Allowed, drawn: Draw, voiced: (left: Allowed, root: number) => number[][]): (readonly number[])[] | null {
+  const left = allowedAt(ladders, levels, 'LH', allowed.fifths, allowed.minor, allowed.harmonic);
+  const last = drawn.bars.length - 1;
+  const most = voiced === fullOf ? 4 : 0;
+  const way = followChords(allowed, drawn, (bar, root) => voiced(left, root).flatMap((notes) => {
+    const onRoot = allowed.degree(notes[0]!) === root;
+    if ((!onRoot && bar === last) || (most > 0 && reaches(drawn.bars[bar]!, notes)) || grinds(drawn.bars[bar]!, notes, allowed)) return [];
+    return [{ notes, cost: (onRoot ? 0 : bar === 0 ? 1 : 0.4) + (notes.length < most ? THREE_OF_FOUR : 0) }];
+  }), (from, to) => (0.2 * moved(from, to)) / from.length, most ? ONLY_FIFTH : HELD_LEADS);
+  return way && way.filter((notes) => notes.length >= most).length >= Math.min(most, 2) ? way : null;
+}
+
+/** How the second hand joins, where `both`: by turns, an octave under, or under the tune, of the textures the hands level allows (`forced` the one a hands level asks, `exact` that one alone; `insists` gives up a tune whose chords the left hand is to follow and cannot, `together` asks notes held together, `contrary` says whether it may move against the tune, by the hands level where not given); null where it cannot. */
+function handsOf(random: Random, ladders: readonly Ladder[], levels: Readonly<Record<string, number>>, allowed: Allowed, drawn: Draw, both: boolean, forced: TextureKind | null, { exact = false, insists = false, together = false, contrary = null as boolean | null } = {}): Hands | null {
   if (!both && forced === null) return ONE_HAND;
   const kinds = texturesAllowed(ladders, levels);
-  if (forced === 'hands-by-turns' || (forced === null && kinds.has('hands-by-turns') && random.chance(HANDS_TURN_SHARE))) {
+  /** Those free to be drawn: none where one is forced or notes together are asked. */
+  const free = forced !== null || together ? new Set<TextureKind>() : kinds;
+  if (forced === 'hands-by-turns' || (free.has('hands-by-turns') && random.chance(HANDS_TURN_SHARE))) {
     const turnAt = turnOf(ladders, levels, allowed, drawn);
     if (turnAt >= 0) return { kind: 'hands-by-turns', held: null, turnAt };
     if (forced !== null) return null;
   }
   const unison = unisonFits(ladders, levels, allowed, drawn);
-  if (forced === 'unison' || (forced === null && unison && kinds.has('unison') && random.chance(UNISON_SHARE))) return unison ? { kind: 'unison', held: null, turnAt: -1 } : null;
+  if (forced === 'unison' || (unison && free.has('unison') && random.chance(UNISON_SHARE))) return unison ? { kind: 'unison', held: null, turnAt: -1 } : null;
+  const following = followingKind(random, drawn.meter.den === 4 && allowed.lengths.has(PPQ), kinds, forced, exact, together);
+  const follows = following && followingTexture(ladders, levels, allowed, drawn, following, contrary ?? kinds.has('broken-chord'));
+  if (follows) return { kind: follows.kind, held: follows, turnAt: -1 };
+  if (following && (insists || following === forced)) return null;
   const held = heldTextureOf(random, ladders, levels, allowed, drawn, kinds, forced);
   if (held) return { kind: held.kind, held, turnAt: -1 };
-  return forced === null && unison && kinds.has('unison') ? { kind: 'unison', held: null, turnAt: -1 } : null;
+  return unison && free.has('unison') ? { kind: 'unison', held: null, turnAt: -1 } : null;
 }
 
 /** Whether the left hand can double the tune an octave lower: every note of it readable on the bass staff. */
@@ -840,7 +1124,7 @@ function fifthFrom(ladders: readonly Ladder[], levels: Readonly<Record<string, n
 /** Whether the melody goes down to the left hand's notes or under them in a bar (rule 24, from the sixth by-ear board). */
 function crosses(bars: readonly PlacedBar[], held: HeldTexture): boolean {
   return bars.some((b, i) => {
-    const left = (held.bars[i] ?? []).flatMap((n) => n.notes);
+    const left = [...(held.bars[i] ?? []), ...(held.voice?.[i] ?? [])].flatMap((n) => n.notes);
     const right = b.pitches.filter((p): p is number => p !== null);
     return left.length > 0 && right.length > 0 && Math.min(...right) <= Math.max(...left);
   });
@@ -903,6 +1187,8 @@ interface Draw {
   form: Form;
   meter: { num: number; den: number };
   cadences: [string, string];
+  /** The chord each bar was made over, by the degree of its root (rule 40). */
+  chords?: readonly number[];
 }
 
 /** What the asked level adds, to show it: its note lengths or rests (ticks), its steps, its readable notes. */
@@ -940,6 +1226,27 @@ interface Focus {
   /** Pairs made for it, and draws refused since the last. */
   made: number;
   misses: number;
+  /** Whether its next pair is to have two hands, chosen once and kept while draws are refused, so a tune the left hand cannot follow costs no two-hand pair; null for not chosen. */
+  both: boolean | null;
+  /** The same for a left hand that holds notes together. */
+  together: boolean | null;
+  /** Whether a bass and its chord are asked, which need a tune in a rhythm that goes against them. */
+  readonly crossed: boolean;
+  /** Whether a left hand of whole chords is asked, and whether one may be drawn: its tune is to have a chord under every bar. */
+  readonly chorded: boolean;
+  readonly wholeChords: boolean;
+}
+
+/** Whether the next pair of a focus is to have two hands: chosen once, and anew at every draw after too many are refused. */
+function wantsBoth(focus: Focus, random: Random): boolean {
+  if (focus.both === null || focus.misses >= missesOf(focus, null)) focus.both = random.chance(TWO_HANDS_SHARE);
+  return focus.both;
+}
+
+/** Whether its left hand is to hold notes together, where the hands level has them: chosen as `wantsBoth` is, or the easier textures would take the place of every tune no chords fit. */
+function wantsTogether(focus: Focus, random: Random, kinds: ReadonlySet<TextureKind>): boolean {
+  if (focus.together === null || focus.misses >= missesOf(focus, null)) focus.together = kinds.has('two-of-chord') && random.chance(CHORD_SHARE);
+  return focus.together;
 }
 
 /** In a wider key this many tunes in a row are drawn on one key, meter, form and cadences: summing the ways through a new choice of them is what takes the time. */
@@ -1297,7 +1604,7 @@ function tuneModel(repo: MakingRepository, allowed: Allowed, fresh: NewThing, ce
     const fitting = cells.map((c, i) => [i, c] as const).filter(([, c]) => (bar % half !== showAt || showsLength(c, fresh)) && !(closing && endsTied(c)));
     const settled = taste && closing ? fitting.filter(([, c]) => settles(c)) : [];
     const options = settled.length > 0 ? settled : fitting;
-    const weights = options.map(([i, c]) => [i, closing ? piecesOf(c) * (endsLong(c) ? FIT_WEIGHT * (taste?.rest ?? 1) : 1) : cellWeight(c) * (flowsOn(c) ? FIT_WEIGHT : 1)] as const);
+    const weights = options.map(([i, c]) => [i, closing ? closingWeight(c, taste?.rest) : insideWeight(c)] as const);
     const total = weights.reduce((sum, [, w]) => sum + w, 0);
     return [0, 1].map((tied) => {
       const each = weights.map(([i, w]) => [2 * i + tied, w / total] as const);
@@ -1457,6 +1764,56 @@ function barsOf(choices: readonly TuneChoice[], cells: readonly Cell[]): PlacedB
 interface ChainCache {
   readonly chains: Map<string, { readonly tune: TuneModel; readonly free: ExactChain<TuneChoice> }>;
   readonly layers: Map<string, Map<number, number>>;
+  readonly ideas: Map<string, IdeaStock>;
+}
+
+/** AX-3 provisional: after this many draws refused in a row a level is too narrow for an idea, and the chain alone draws (rule 40). */
+const IDEA_MISSES = 40;
+/** The same where whole chords are asked: the chain does not look for the tunes and rhythms they need. */
+const CHORDED_MISSES = 200;
+
+/** What the tunes from ideas (rule 40) are made of in one key, meter and new thing. */
+type IdeaStock = Pick<IdeaRequest, 'beat' | 'bar' | 'cells' | 'whole' | 'beats' | 'placed' | 'degree' | 'canMove' | 'asks' | 'jars'>;
+
+/** How often a rhythm is drawn for a bar inside a phrase (rule 35), and for its last bar. */
+export const insideWeight = (cell: Cell): number => cellWeight(cell) * (flowsOn(cell) ? FIT_WEIGHT : 1);
+export const closingWeight = (cell: Cell, rest = 1): number => piecesOf(cell) * (endsLong(cell) ? FIT_WEIGHT * rest : 1);
+
+/** AX-3 provisional: how much more often a rhythm is drawn that a bass and its chord go against, where that is asked. */
+const CROSSED_WEIGHT = 12;
+
+function ideaStock({ repo, taste }: Pick<PoolContext, 'repo' | 'taste'>, allowed: Allowed, fresh: NewThing, cells: readonly Cell[], twoHanded: boolean): IdeaStock {
+  const { meter } = cells[0]!;
+  const crossed = twoHanded ? strokesOf(meter, allowed) : [];
+  const whole = placementsOf(repo.figures, allowed, fresh);
+  const readable = new Set(allowed.notes);
+  const names = new Map(repo.figures.filter((f) => allowed.fits(f)).map((f) => [f.steps.join(), f]));
+  const seen = new Map<string, IdeaNotes | null>();
+  const settled = taste && cells.some(settles);
+  return {
+    beat: pulseOf(meter),
+    bar: (4 * PPQ * meter.num) / meter.den,
+    cells: cells.map((cell) => ({
+      cell, slots: slotsOf(cell), shows: showsLength(cell, fresh), tied: endsTied(cell),
+      inside: insideWeight(cell) * (crossed.some((strokes) => twoRhythms(slotsOf(cell), strokes)) ? CROSSED_WEIGHT : 1),
+      closing: settled && !settles(cell) ? 0 : closingWeight(cell, taste?.rest),
+    })),
+    whole,
+    beats: placementsOf(repo.beatFigures, allowed, fresh),
+    placed: (notes) => {
+      const key = notes.join();
+      let found = seen.get(key);
+      if (found === undefined) {
+        const reads = notes.every((n, i) => readable.has(n) && (i === 0 || canMove(allowed, notes[i - 1]!, n)));
+        seen.set(key, (found = reads ? placementOf(notes, names.get(notes.map((n) => n - notes[0]!).join()) ?? null, allowed, fresh) : null));
+      }
+      return found;
+    },
+    degree: allowed.degree,
+    canMove: (from, to) => canMove(allowed, from, to),
+    asks: (from, to) => fresh.steps.has(Math.abs(to - from)),
+    jars: (from, to) => Math.abs(to - from) === 6 || Math.abs(semitoneIn(to, allowed) - semitoneIn(from, allowed)) === 6,
+  };
 }
 
 /**
@@ -1476,12 +1833,13 @@ function layerKey(bar: number, left: number, half: number, c: { base: string; qu
  * once from the chain, so the checks it holds never refuse. `random` picks what the chain is made for, `tuneRandom` the tune. A repeated opening draws the question's first
  * bar first, then the rest with that bar fixed in both places.
  */
-function drawExact(random: Random, tuneRandom: Random, { repo, taste }: Pick<PoolContext, 'repo' | 'taste'>, allowed: Allowed, fresh: NewThing, cache: ChainCache, focus: string): Draw | string {
+function drawExact(random: Random, tuneRandom: Random, { repo, taste }: Pick<PoolContext, 'repo' | 'taste'>, allowed: Allowed, fresh: NewThing, cache: ChainCache, focus: Pick<Focus, 'name' | 'misses' | 'crossed' | 'chorded' | 'both' | 'wholeChords'>): Draw | string {
   const meters = [...new Set([...repo.cells, ...(repo.handCells ?? [])].map((c) => `${c.meter.num}-${c.meter.den}`))];
   const readable = meters.map((m) => [m, cellsFor(repo, allowed, m)] as const).filter(([, cs]) => cs.length > 0);
+  const crossable = focus.crossed ? readable.filter(([m]) => m.endsWith('-4')) : readable;
   // 6/8 before its dotted quarter is read has no bar a song can end on
-  const resting = taste ? readable.filter(([, cs]) => cs.some(settles)) : [];
-  const usable = resting.length > 0 ? resting : readable;
+  const resting = taste ? crossable.filter(([, cs]) => cs.some(settles)) : [];
+  const usable = resting.length > 0 ? resting : crossable;
   if (usable.length === 0) return 'no rhythm cell fits these note values';
   const showing = fresh.lengths.size + fresh.rests.size + fresh.marks.size > 0;
   const withNew = usable.filter(([, cs]) => !showing || cs.some((c) => showsLength(c, fresh)));
@@ -1493,7 +1851,7 @@ function drawExact(random: Random, tuneRandom: Random, { repo, taste }: Pick<Poo
   if (typeof chosen === 'string') return chosen;
   const { question, answer, questionId } = chosen;
   const showAt = showing ? random.int(0, form.bars - (fresh.marks.has('tie') ? 2 : 1)) : -1;
-  const base = [allowed.fifths, allowed.minor, allowed.harmonic, meterId, focus].join('/');
+  const base = [allowed.fifths, allowed.minor, allowed.harmonic, meterId, focus.name].join('/');
   const chainOf = (tune: TuneModel, opening: PlacedBar | null) => {
     const model = tune.model(opening);
     return new ExactChain(model, (at) => {
@@ -1503,6 +1861,24 @@ function drawExact(random: Random, tuneRandom: Random, { repo, taste }: Pick<Poo
       return sums;
     });
   };
+  if (focus.misses <= (focus.chorded ? CHORDED_MISSES : IDEA_MISSES)) {
+    let stock = cache.ideas.get(base);
+    if (!stock) cache.ideas.set(base, (stock = ideaStock({ repo, ...(taste ? { taste } : {}) }, allowed, fresh, cells, focus.crossed)));
+    const as = (bars: readonly PlacedBar[]): Draw => ({ bars: [...bars], form, meter: { num, den }, cadences: [questionId, answer.id] });
+    const tune = new IdeaComposer({
+      ...stock, half: form.bars, repeated: form.opening === 'repeated', question: question?.degrees ?? null, answer: answer.degrees,
+      // a phrase closes on a long note: a new value no such bar writes is shown before it
+      showAt: showAt === form.bars - 1 && !cells.some((c) => showsLength(c, fresh) && endsLong(c)) ? tuneRandom.int(0, form.bars - 2) : showAt,
+      problem: (bars) => notesProblem(as(bars), allowed) ?? shownProblem(bars.slice(form.bars), allowed, fresh),
+      dislike: (bars) => (taste ? -Math.log(suits(bars, allowed.degree, taste.moves)) : 0) + (focus.chorded || (focus.both && focus.wholeChords) ? unchorded(allowed, bars, form.bars, stock.beat) : 0),
+    }, tuneRandom).compose();
+    if (tune) {
+      // a folk form decides itself how the answer opens (rule 40), so the pair is named for the tune made
+      const [asked, answered] = [tune.bars[0]!, tune.bars[form.bars]!];
+      const opening = asked.cell.id === answered.cell.id && asked.pitches.join() === answered.pitches.join() ? 'repeated' : 'new';
+      return { ...as(tune.bars), form: repo.forms.find((f) => f.bars === form.bars && f.opening === opening) ?? form, chords: tune.chords };
+    }
+  }
   const key = [base, form.id, questionId, answer.id, showAt].join('/');
   let chains = cache.chains.get(key);
   if (!chains) {
@@ -1516,6 +1892,18 @@ function drawExact(random: Random, tuneRandom: Random, { repo, taste }: Pick<Poo
     if (!choices) return 'the repeated opening cannot follow the question';
   }
   return { bars: barsOf(choices, cells), form, meter: { num, den }, cadences: [questionId, answer.id] };
+}
+
+/** Why an answer does not show the level's new note or step (rule 39), or null. */
+function shownProblem(answer: readonly PlacedBar[], allowed: Allowed, fresh: NewThing): string | null {
+  if (fresh.steps.size === 0 && (fresh.notes.size === 0 || fresh.bothStaves)) return null;
+  return placementOf(answer.flatMap(struckNotes), null, allowed, fresh).shows ? null : 'the answer does not show the new thing';
+}
+
+/** A bar's notes as struck: a tied note is one note to the ear. */
+function struckNotes(bar: PlacedBar): number[] {
+  const slots = placedSlots(bar);
+  return bar.pitches.filter((p, i): p is number => p !== null && !slots[i]!.tiedFrom);
 }
 
 /** Whether the asked thing can show at all with these levels: the thing is in reach of the readable notes. */
@@ -1557,13 +1945,18 @@ export function raisedLevels(request: PoolRequest, ladders: readonly Ladder[]): 
   if (!explicit && thing !== null && thing !== 'right hand' && both) raiseTo(levels, { [both.ladder]: both.level });
   // two hands need the left hand's own position under the tune: the bass branch that grows from both staves
   if (!readingGiven(request, ladders) && both && (levels[both.ladder] ?? 0) >= both.level) raiseTo(levels, { ...leftHandPosition(branches, both), [request.ladder]: request.level });
-  // the hands by turns rest a whole bar, the broken fifth leaps a fifth
+  // the hands by turns rest a whole bar, the broken fifth and the second voice leap a fifth
   const raise = (id: string, holds: (rule: Ladder['levels'][number]['rule']) => boolean) => {
     const at = ladders.find((l) => l.id === id)?.levels.find((l) => holds(l.rule));
     if (at && request.levels?.[id] === undefined) levels[id] = Math.max(levels[id] ?? 0, at.level);
   };
   if (thing === 'hands by turns') raise('values', (rule) => rule.kind === 'values' && (rule.rests ?? []).includes('whole'));
-  if (thing === 'hands contrary') raise('intervals', (rule) => rule.kind === 'intervals' && rule.steps.includes(4));
+  // four notes together reach from the lowest note of the left hand's position over an octave: it goes down to G2
+  if (thing === 'four at once' && !readingGiven(request, ladders)) {
+    const low = branches.find((l) => l.levels.some((at) => at.rule.kind === 'reading' && at.rule.notes?.includes('G2')));
+    if (low) raiseTo(levels, { ...low.branch?.after, [low.id]: low.levels.find((at) => at.rule.kind === 'reading' && at.rule.notes?.includes('G2'))!.level });
+  }
+  if (thing === 'hands contrary' || thing === 'two voices') raise('intervals', (rule) => rule.kind === 'intervals' && rule.steps.includes(4));
   return levels;
 }
 
@@ -1643,6 +2036,12 @@ function madeMeta(id: string, level: number, play: { twoHands: readonly unknown[
   });
 }
 
+/** What tells a pair from another: its tune and what the second hand plays. */
+function pairSignature(drawn: Draw, { kind, held, turnAt }: Hands): string {
+  const left = held ? [...held.bars, ...(held.voice ?? [])].map((b) => b.map((n) => n.notes.join('+')).join(',')).join('/') : '';
+  return `${signatureOf(drawn.bars)}|${left}|${turnAt}|${kind ?? ''}`;
+}
+
 /**
  * `count` made pairs at the requested level (program-difficulty 4.2's `poolFor`), each checked; fewer when the
  * repository cannot make enough, with the reasons. The same request and context always give the same pairs.
@@ -1659,6 +2058,8 @@ export function poolFor(request: PoolRequest, context: PoolContext): PoolResult 
   if (never) return { pairs: [], held: 'none', refused: [{ reason: never, count: 1 }] };
   const focuses = focusesFor(request, context, levels, hand, fresh);
   const bothAllowed = hand === 'RH' && readingAllowed(readingBranches(context.ladders), levels).bothStaves;
+  const mayJoin = bothAllowed && !oneHand;
+  const kinds = texturesAllowed(context.ladders, levels);
   const tableLevel = Math.max(...context.levels.map((l) => l.level));
   const refused = new Map<string, number>();
   const refuse = (reason: string) => refused.set(reason, (refused.get(reason) ?? 0) + 1);
@@ -1667,7 +2068,7 @@ export function poolFor(request: PoolRequest, context: PoolContext): PoolResult 
   const shownBy: string[] = [];
   const { selfBand, wanted } = drawPlan(band, context, request.count);
   const maxAttempts = (context.maxAttempts ?? 400) * wanted;
-  const cache: ChainCache = { chains: new Map(), layers: new Map() };
+  const cache: ChainCache = { chains: new Map(), layers: new Map(), ideas: new Map() };
   for (let attempt = 0; attempt < maxAttempts && pairs.length < wanted; attempt++) {
     const random = Random.derive(request.seed, 'made-pair', request.ladder, request.level, attempt);
     if (focuses.length === 0) {
@@ -1678,7 +2079,7 @@ export function poolFor(request: PoolRequest, context: PoolContext): PoolResult 
     const frame = focus.wide ? Random.derive(request.seed, 'made-wide', focus.name, focus.made, Math.floor(focus.misses / WIDE_REDRAWS)) : random;
     focus.misses++;
     const allowed = frame.weighted(keyChances(focus.keys, context.taste));
-    const drawn = drawExact(frame, random, context, allowed, focus.fresh, cache, focus.name);
+    const drawn = drawExact(frame, random, context, allowed, focus.fresh, cache, focus);
     if (typeof drawn === 'string') {
       refuse(drawn);
       continue;
@@ -1688,18 +2089,18 @@ export function poolFor(request: PoolRequest, context: PoolContext): PoolResult 
       refuse(tune);
       continue;
     }
-    const hands = handsOf(random, context.ladders, levels, allowed, drawn, fresh.bothStaves || (bothAllowed && !oneHand && random.chance(TWO_HANDS_SHARE)), forced);
+    const hands = handsOf(random, context.ladders, levels, allowed, drawn, fresh.bothStaves || (mayJoin && wantsBoth(focus, random)), forced, { together: wantsTogether(focus, random, kinds), insists: focus.misses < missesOf(focus, forced) });
     if (!hands) {
       refuse(noTexture);
       continue;
     }
-    const { held, turnAt } = hands;
+    const { held } = hands;
     const clash = held && handsProblem(drawn, held, allowed);
     if (clash) {
       refuse(clash);
       continue;
     }
-    const signature = `${signatureOf(drawn.bars)}|${held ? held.bars.map((b) => b.map((n) => n.notes.join('+')).join(',')).join('/') : ''}|${turnAt}|${hands.kind ?? ''}`;
+    const signature = pairSignature(drawn, hands);
     if (seen.has(signature)) {
       refuse('a double');
       continue;
@@ -1725,6 +2126,8 @@ export function poolFor(request: PoolRequest, context: PoolContext): PoolResult 
     seen.add(signature);
     focus.made++;
     focus.misses = 0;
+    focus.both = null;
+    focus.together = null;
     shownBy.push(focus.name);
     pairs.push({
       id,
@@ -1745,6 +2148,7 @@ export function poolFor(request: PoolRequest, context: PoolContext): PoolResult 
         levels,
         bars: derivedBars(drawn.bars),
         cadences: drawn.cadences,
+        ...(drawn.chords ? { idea: true as const } : {}),
         texture: hands.kind,
         signature: { fifths: allowed.fifths, minor: allowed.minor, harmonic: allowed.harmonic },
       },
@@ -1756,13 +2160,14 @@ export function poolFor(request: PoolRequest, context: PoolContext): PoolResult 
 /** The level's new things a pair can show, each with its keys, from a start the seed picks, so few pairs asked at a time still go round them all (rule 36). */
 function focusesFor(request: PoolRequest, context: PoolContext, levels: Readonly<Record<string, number>>, hand: 'RH' | 'LH', fresh: NewThing): Focus[] {
   const { ladders } = context;
+  const forced = forcedTexture(ladders, request), kinds = texturesAllowed(ladders, levels);
   // new notes one key writes together turn up in every tune of it; the others are asked one by one
   const together = (context.keys ?? MADE_KEYS).map(writtenIn).some((written) => [...fresh.notes].every((n) => written.has(n)));
   const focuses = (fresh.notes.size > 0 && together ? [{ name: '', fresh }] : eachNewThing(fresh)).flatMap((one): Focus[] => {
     const near = keysAt(ladders, levels, hand, one.fresh, context.keys ?? MADE_KEYS);
     const wide = near.length === 0 && !context.keys;
     const keys = wide ? widerKeysAt(ladders, levels, hand, one.fresh) : near;
-    return keys.length === 0 ? [] : [{ ...one, keys, wide, made: 0, misses: 0 }];
+    return keys.length === 0 ? [] : [{ ...one, keys, wide, made: 0, misses: 0, both: null, together: null, crossed: forced === 'bass-and-chord', chorded: forced !== null && WHOLE_CHORDS.includes(forced), wholeChords: WHOLE_CHORDS.some((kind) => kinds.has(kind)) }];
   });
   if (focuses.length < 2) return focuses;
   const start = Random.derive(request.seed, 'made-focus', request.ladder, request.level).int(0, focuses.length - 1);
@@ -1981,8 +2386,8 @@ export function remake(made: MadePair, change: RemakeChange, context: PoolContex
   const both = bothStavesAt(context.ladders);
   const opened: Record<string, number> = { ...d.levels, ...(handsTop > 0 ? { hands: handsTop } : {}) };
   if (both) raiseTo(opened, { [both.ladder]: both.level, ...leftHandPosition(readingBranches(context.ladders), both) });
-  const hands = texture === null ? ONE_HAND : handsOf(random, context.ladders, opened, allowed, drawn, true, texture);
-  if (!hands) return refuse(`no ${texture} under this tune`);
+  const hands = texture === null ? ONE_HAND : handsOf(random, context.ladders, opened, allowed, drawn, true, texture, { exact: true, contrary: change.kind === 'texture' ? null : texturesAllowed(context.ladders, d.levels).has('broken-chord') });
+  if (!hands || missesFifth(change, hands)) return refuse(`no ${texture} under this tune`);
   const clash = hands.held && handsProblem(drawn, hands.held, allowed);
   if (clash) return refuse(clash);
   const id = `${made.id}-${slug(remakeWord(change))}`;
@@ -2005,6 +2410,9 @@ export function remake(made: MadePair, change: RemakeChange, context: PoolContex
     },
   };
 }
+
+/** Whether a left hand asked to move to the fifth would hold the home note throughout in its place. */
+const missesFifth = (change: RemakeChange, hands: Hands): boolean => change.kind === 'texture' && change.texture === 'home-fifth' && hands.kind !== 'home-fifth';
 
 /** How far each ladder's demand went from one profile to another; the ladders that did not move left out. */
 function demandMoved(from: Readonly<Record<string, number>>, to: Readonly<Record<string, number>>): Record<string, number> {

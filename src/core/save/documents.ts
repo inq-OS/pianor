@@ -212,11 +212,15 @@ const day = storedDaySchema;
 const worldStateSchema = z.object({
   flags: z.array(z.string().min(1)),
   items: z.array(z.string().min(1)),
+  // ft_1_52 rule 5: added without a version step (d069.3)
+  glowing: z.array(z.string().min(1)).exactOptional(),
   met: z.record(z.string().min(1), z.object({
     firstDay: day,
     lastDay: day,
     // ft_1_22.AC14: added without a version step (d069.3); absent, memories count from the start of `lastDay`
     toldAt: z.string().min(1).exactOptional(),
+    // ft_1_22.AC22: added without a version step (d069.3); absent, none was said
+    said: z.array(z.string().min(1)).exactOptional(),
     generatedName: z.string().min(1).exactOptional(),
     taught: z.array(z.string().min(1)),
     taughtOn: z.record(z.string().min(1), day).exactOptional(),
@@ -239,8 +243,12 @@ const worldStateSchema = z.object({
       // added without a version step (d069.3); absent, the host asked for its own tune
       wish: z.object({ kind: z.enum(TUNE_KINDS), with: z.string().min(1).exactOptional() }).exactOptional(), full: z.literal(true).exactOptional(), heardOn: day.exactOptional(),
     })).exactOptional(),
-    room: z.object({ tune: z.string().min(1), seats: z.partialRecord(z.enum(JOBS), z.string().min(1)), full: z.literal(true).exactOptional(), rests: z.partialRecord(z.enum(JOBS), z.array(z.int().min(0))).exactOptional() }).exactOptional(),
+    // added without a version step (d069.3)
+    chords: z.record(z.string().min(1), z.array(z.array(z.int().min(0).max(127)))).exactOptional(),
+    room: z.object({ tune: z.string().min(1), seats: z.partialRecord(z.enum(JOBS), z.string().min(1)), full: z.literal(true).exactOptional(), rests: z.partialRecord(z.enum(JOBS), z.array(z.int().min(0))).exactOptional(), leads: z.literal(true).exactOptional(), ownChords: z.literal(true).exactOptional() }).exactOptional(),
   }).exactOptional(),
+  // ft_1_95: added without a version step (d069.3)
+  carried: z.array(z.object({ piece: z.string().min(1), from: z.string().min(1), to: z.string().min(1), askedOn: day, heardAt: z.string().min(1).exactOptional() })).exactOptional(),
 });
 
 /** The world document: `WorldState` (ft_1_25; contract A.8). */

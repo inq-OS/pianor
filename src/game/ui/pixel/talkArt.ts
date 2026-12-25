@@ -32,6 +32,8 @@ export const CHARACTER_INK: Readonly<Record<string, number>> = {
   scholar: C.blueLight,
   fiddler: C.purpleLight,
   technician: C.green,
+  traveller: C.buffLight,
+  'border-guard': C.silver,
 };
 const CHARACTER_FALLBACK = C.teal;
 

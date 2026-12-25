@@ -5,6 +5,7 @@
  * core_19's `Change`. Nothing here makes, scores or changes music. Pure.
  */
 import { z } from 'zod';
+import { branchesToClimb, readingBranches, readingPlace, type Ladder } from '../concepts';
 import type { CharacterId, PieceId } from '../contracts';
 import type { DrawnVoice, MadeQuestion, MadeRequest, MadeSource } from '../templates/index.ts';
 import type { Change, PlayedKind } from '../variation/index.ts';
@@ -32,8 +33,8 @@ const CHANGE_SCHEMAS = {
 const changeSchema = z.union(Object.values(CHANGE_SCHEMAS));
 
 /**
- * A concept (ft_1_52 rule 9, `content/concepts/<id>.json`): the ladder it stands for, the change its warm-up plays, the
- * character that carries it and how many of an exchange's questions are made. It touches no judge, staff, exchange or scene.
+ * A concept (ft_1_52 rule 9, `content/concepts/<id>.json`): the ladder it stands for (`READING` for all its branches), the change its warm-up plays, the
+ * character that carries it, how many of an exchange's questions are made and how many of those are the next level's. It touches no judge, staff, exchange or scene.
  */
 export const conceptSchema = z
   .object({
@@ -43,6 +44,7 @@ export const conceptSchema = z
     change: changeSchema,
     carrier: z.string().min(1),
     madeQuestions: z.number().int().min(0).max(9),
+    aheadQuestions: z.number().int().min(0).max(9),
   })
   .strict();
 
@@ -54,6 +56,8 @@ export interface ConceptDef {
   readonly change: Change & { readonly kind: PlayedKind };
   readonly carrier: CharacterId;
   readonly madeQuestions: number;
+  /** How many of the made questions are asked at the next level up, while the ladder has one. */
+  readonly aheadQuestions: number;
 }
 
 export function parseConcept(data: unknown): ConceptDef {
@@ -77,19 +81,90 @@ export interface ConceptRules {
  */
 export const CONCEPT_RULES: ConceptRules = { on: 1, levelsPerRung: 3, warmUp: 1 };
 
+/** The ladder of a concept that stands for reading: every branch of the reading ladder, one a hand position (rule 11, core_22 rule 19). */
+export const READING = 'reading';
+
+/** A made question with the ladder it was made on, its `place` where that ladder is one of several, and whether it is above the student's level there. */
+export interface ConceptMade {
+  readonly kind: 'made';
+  readonly made: MadeQuestion;
+  readonly ladder: string;
+  readonly place?: number;
+  readonly next: boolean;
+}
+
 /** One question of a concept exchange: a pair of the student's book by its id, or a made pair. */
-export type ConceptQuestion = { readonly kind: 'book'; readonly id: string } | { readonly kind: 'made'; readonly made: MadeQuestion };
+export type ConceptQuestion = { readonly kind: 'book'; readonly id: string } | ConceptMade;
 
 /** The level the character asks at (rule 1): the student's level on its ladder, at least its first; the ladder's top at most. */
 export const askedLevel = (level: number, top: number): number => (Number.isFinite(level) ? Math.max(1, Math.min(top, Math.floor(level))) : 1);
 
+/** A ladder the made questions climb: the student's level on it (0: a branch not begun), its highest, and how many levels lie on the ground under it (a reading branch). */
+export interface Climb {
+  readonly ladder: string;
+  readonly level: number;
+  readonly top: number;
+  readonly ground?: number;
+}
+
+/** The one ladder of a concept: a student who has not begun it starts at its first level. */
+const ownClimb = (ladder: string, level: number, top: number): Climb => ({ ladder, level: askedLevel(level, top), top });
+
+/** The ids of the ladders a concept stands for: its own, or every reading branch. */
+export const laddersOf = (concept: Pick<ConceptDef, 'ladder'>, ladders: readonly Ladder[]): string[] =>
+  concept.ladder === READING ? readingBranches(ladders).map((l) => l.id) : ladders.filter((l) => l.id === concept.ladder).map((l) => l.id);
+
+/**
+ * What a concept asks of a student at these levels (rules 1 and 11): the level it shows, the highest there is, and the ladders
+ * its made questions climb in turn. A concept of reading climbs the branches that lag most, one a made question, and shows all
+ * the reading levels the student holds; at the top of every branch it asks the last ones. Null for a ladder there is not.
+ */
+export function conceptClimbs(concept: Pick<ConceptDef, 'ladder' | 'madeQuestions'>, ladders: readonly Ladder[], levels: Readonly<Record<string, number>>): { readonly level: number; readonly top: number; readonly climbs: readonly Climb[] } | null {
+  const levelOn = (l: Ladder) => Math.min(levels[l.id] ?? 0, l.levels.length);
+  if (concept.ladder !== READING) {
+    const ladder = ladders.find((l) => l.id === concept.ladder);
+    if (!ladder) return null;
+    const [level, top] = [levelOn(ladder), ladder.levels.length];
+    return { level, top, climbs: [ownClimb(ladder.id, level, top)] };
+  }
+  const branches = readingBranches(ladders);
+  if (branches.length === 0) return null;
+  const count = Math.max(1, concept.madeQuestions);
+  const open = branchesToClimb(branches, levels);
+  const sum = (of: (l: Ladder) => number) => branches.reduce((n, l) => n + of(l), 0);
+  return {
+    level: sum(levelOn), top: sum((l) => l.levels.length),
+    climbs: (open.length > 0 ? open.slice(0, count) : branches.slice(-count)).map((l) => ({ ladder: l.id, level: levelOn(l), top: l.levels.length, ground: readingPlace(branches, l.id, 0) })),
+  };
+}
+
+/** A dot of a concept's plate (rule 8): a level reached, the next one, one after it; of reading, a hand position read to its top, one asked now, any other. */
+export type DotState = 'reached' | 'next' | 'ahead';
+
+/** A dot a level of a ladder of `top`. */
+export const levelDots = (level: number, top: number): DotState[] =>
+  Array.from({ length: top }, (_, i) => (i < level ? 'reached' : i === Math.max(0, Math.floor(level)) ? 'next' : 'ahead'));
+
+/**
+ * The dots of a concept's plate for a student at these levels: a dot a level, of reading a dot a hand position in teaching
+ * order, ringed where `climbs`, those an exchange began with, are; without them the ones it would ask now.
+ */
+export function conceptDots(concept: Pick<ConceptDef, 'ladder' | 'madeQuestions'>, ladders: readonly Ladder[], levels: Readonly<Record<string, number>>, climbs?: readonly Climb[]): DotState[] {
+  const asked = conceptClimbs(concept, ladders, levels);
+  if (!asked) return [];
+  if (concept.ladder !== READING) return levelDots(asked.level, asked.top);
+  return readingBranches(ladders).map((l) => ((levels[l.id] ?? 0) >= l.levels.length ? 'reached' : (climbs ?? asked.climbs).some((c) => c.ladder === l.id) ? 'next' : 'ahead'));
+}
+
 /** What the made questions of an exchange are asked for: the concept, the student's level on its ladder, and the draw's seed. */
 export interface MadeAsk {
   readonly concept: ConceptDef;
-  /** The student's level on the concept's ladder (`ladderLevels`). */
+  /** The student's level on the concept's ladder (`ladderLevels`); of reading, all branches together. */
   readonly level: number;
   /** The ladder's highest level. */
   readonly top: number;
+  /** The ladders its made questions climb in turn (`conceptClimbs`); without them, the concept's own. */
+  readonly climbs?: readonly Climb[];
   readonly rules: ExchangeRules;
   readonly seed: string;
   /** The student's levels on the other ladders, for the made pairs' company (core_21). */
@@ -99,23 +174,32 @@ export interface MadeAsk {
 }
 
 /**
- * The requests an exchange's made questions come from (rule 2): the turns at the student's level, and one at the next while
- * the ladder has one. Known before the exchange opens, so the pairs can be made ahead, off the main loop.
+ * The requests an exchange's made questions come from (rule 2), each with the climb it is for: the ladders in turn, at the
+ * student's level first and the last `aheadQuestions` at the next while the ladder has one.
  */
-export function madeRequests(input: MadeAsk): MadeRequest[] {
+function climbRequests(input: MadeAsk): { readonly climb: Climb; readonly request: MadeRequest }[] {
   const count = Math.min(input.concept.madeQuestions, maxTurns(input.rules));
-  const level = askedLevel(input.level, input.top);
-  const up = count > 0 && level < input.top ? 1 : 0;
-  const request = (at: number, of: number, mark: string): MadeRequest => ({
-    ladder: input.concept.ladder, level: at, count: of, seed: `${input.seed}#${mark}`, ...(input.levels ? { levels: input.levels } : {}), ...(input.voice ? { voice: input.voice } : {}),
-  });
-  return [...(count > up ? [request(level, count - up, 'at')] : []), ...(up ? [request(level + 1, 1, 'up')] : [])];
+  const climbs = input.climbs ?? [ownClimb(input.concept.ladder, input.level, input.top)];
+  const asked = new Map<string, { climb: Climb; request: MadeRequest }>();
+  for (let i = 0; i < count; i++) {
+    const climb = climbs[i % climbs.length]!;
+    const up = i >= count - input.concept.aheadQuestions && climb.level < climb.top;
+    const level = up ? climb.level + 1 : Math.max(1, climb.level);
+    const mark = up ? 'up' : 'at', key = `${climb.ladder}#${mark}`;
+    asked.set(key, { climb, request: {
+      ladder: climb.ladder, level, count: (asked.get(key)?.request.count ?? 0) + 1, seed: `${input.seed}#${mark}`, ...(input.levels ? { levels: input.levels } : {}), ...(input.voice ? { voice: input.voice } : {}),
+    } });
+  }
+  return [...asked.values()];
 }
+
+/** The requests an exchange's made questions come from: known before it opens, so the pairs can be made ahead, off the main loop. */
+export const madeRequests = (input: MadeAsk): MadeRequest[] => climbRequests(input).map(({ request }) => request);
 
 /**
  * The questions of a concept exchange (rules 2 and 3, ft_1_52.AC1, AC2): the book's questions as the stage 1 exchange picks
  * them (the piece in hand first, d362's repeats), with `madeQuestions` of the turns given to made pairs at the student's level,
- * one of them at the next level while the ladder has one, in the later turns. A made pair not held to its level leaves its
+ * `aheadQuestions` of them at the next level while the ladder has one, in the later turns. A made pair not held to its level leaves its
  * turn to the book's pair. Null while the book cannot carry an exchange (the character waits, as a stage 1 visitor does).
  */
 export function conceptQuestions(input: MadeAsk & {
@@ -129,21 +213,23 @@ export function conceptQuestions(input: MadeAsk & {
   const book = pickQuestions({ askable: input.askable, ...(input.weekPiece !== undefined ? { weekPiece: input.weekPiece } : {}), ...(input.mistakes ? { mistakes: input.mistakes } : {}), rules, seed });
   if (!book) return null;
   const questions: ConceptQuestion[] = book.map((id) => ({ kind: 'book', id }));
-  const made = madeRequests(input).flatMap((request) => input.made(request).filter((m) => m.held).slice(0, request.count));
+  const made = climbRequests(input).flatMap(({ climb, request }) => input.made(request).filter((m) => m.held).slice(0, request.count).map((m): ConceptMade => ({
+    kind: 'made', made: m, ladder: climb.ladder, ...(climb.ground === undefined ? {} : { place: climb.ground + m.level }), next: m.level > climb.level,
+  })));
   // the made turns at seeded places after the first, the next level's last: the student starts on a pair of their own, and
   // the pairs with mistakes, which come first, keep their turns while there are others to give
   const pieceOf = new Map(input.askable.map((p) => [p.id, p.piece]));
   const other = book.findIndex((id) => pieceOf.get(id) !== input.weekPiece || !input.mistakes?.get(id));
   const slots = madeSlots(questions.length, made.length, Math.max(1, other === -1 ? book.length : other), seed);
   made.forEach((m, i) => {
-    questions[slots[i]!] = { kind: 'made', made: m };
+    questions[slots[i]!] = m;
   });
   return questions;
 }
 
 /** The ladder and level each made question of an exchange was made at, and the voice it was drawn in, by its pair, for the exchange's record (core_22 rule 22). */
-export const madeLevelsOf = (concept: Pick<ConceptDef, 'ladder'>, questions: readonly ConceptQuestion[]): Map<string, MadeAt> =>
-  new Map(questions.flatMap((q) => (q.kind === 'made' ? [[q.made.id, { ladder: concept.ladder, level: q.made.level, ...(q.made.voice ? { voice: q.made.voice.id, voiceShare: q.made.voice.share } : {}) }]] : [])));
+export const madeLevelsOf = (questions: readonly ConceptQuestion[]): Map<string, MadeAt> =>
+  new Map(questions.flatMap((q) => (q.kind === 'made' ? [[q.made.id, { ladder: q.ladder, level: q.made.level, ...(q.place === undefined ? {} : { place: q.place }), ...(q.made.voice ? { voice: q.made.voice.id, voiceShare: q.made.voice.share } : {}) }]] : [])));
 
 /** `count` distinct turns for the made pairs, in rising order, never one of the first `kept` while there are others. */
 function madeSlots(turns: number, count: number, kept: number, seed: string): number[] {

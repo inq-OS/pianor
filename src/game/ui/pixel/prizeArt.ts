@@ -1,7 +1,7 @@
 /**
  * The characters' prizes in the band's inventory (ft_1_21.AC15; ft_1_20 item model): each a painted thing, as
  * MI2's inventory shows things, not a sign on a scrap (the scraps are the piece maker's music signs, `itemArt.ts`). A
- * prize is the student's to keep and stands for one won tug, so it is drawn to look worth having: bold flat bands, a
+ * prize is the student's to keep and stands for one won exchange, so it is drawn to look worth having: bold flat bands, a
  * dark line round it in the darkest tone of its own colour (the house rule, `docs/art-direction.md` section 1), a glint.
  *
  * On the fine grid (d110), the size of a piece maker item (`ITEM_SIZE`), so a slot shows one with `fineIcon`. A picture
@@ -452,6 +452,9 @@ export const PRIZE_PICTURES: Readonly<Record<string, () => Bitmap>> = {
   'blue-eggshell': blueEggshell,
   rosin,
   'lamp-prism': lampPrism,
+  'tuning-fork': tuningFork,
+  'signal-whistle': signalWhistle,
+  'key-lamp': keyLamp,
 };
 
 /** The pictures whose look grows with how many the student holds: the coins, by their metal. */
@@ -478,6 +481,66 @@ function rosin(): Bitmap {
   const out = createBitmap(ITEM_SIZE.width, ITEM_SIZE.height);
   blob(out, { x: 28, y: 26 }, { x: 16, y: 9 }, C.ink, (u, v) => (u + v > 0.6 ? C.blueDark : C.blue));
   blob(out, { x: 28, y: 20 }, { x: 11, y: 9 }, C.orangeDark, (u, v) => (Math.abs(v + 0.1) < 0.14 ? C.goldDark : u + v < -0.7 ? C.goldLight : u + v > 0.6 ? C.orangeDark : C.gold));
+  return out;
+}
+
+/** A tuning fork (`tuning-fork`), standing: two prongs, the bend, the stem and its ball, and beside the prongs the hum they give. */
+function tuningFork(): Bitmap {
+  const out = createBitmap(ITEM_SIZE.width, ITEM_SIZE.height);
+  const set = (x: number, y: number, colour: number) => { out.pixels[y * out.width + x] = colour; };
+  const bar = (x: number, from: number, to: number) => { for (let y = from; y <= to; y++) for (let i = 0; i < 4; i++) set(x + i, y, i === 0 ? C.white : i === 3 ? C.silverDark : C.silver); };
+  bar(18, 5, 20);
+  bar(28, 5, 20);
+  for (let x = 18; x <= 31; x++) for (let y = 20; y <= 23; y++) if (!((x === 18 || x === 31) && y > 21)) set(x, y, y === 20 ? C.white : y === 23 ? C.silverDark : C.silver);
+  bar(23, 24, 33);
+  blob(out, { x: 25, y: 34 }, { x: 4, y: 3 }, C.silverDark, (u, v) => (u + v < -0.5 ? C.white : C.silver));
+  for (const [x, side] of [[13, -1], [36, 1]] as const) for (let i = 0; i < 2; i++) for (let y = 7 - i; y <= 15 + i; y++) set(x + side * i * 4 + (Math.abs(y - 11) > 2 + i ? -side : 0), y, C.goldLight);
+  return out;
+}
+
+/** The border guard's signal whistle (`signal-whistle`): a round brass chamber, the mouthpiece to its left with the slot the sound comes out of, and a red cord through its ring. */
+function signalWhistle(): Bitmap {
+  const out = createBitmap(ITEM_SIZE.width, ITEM_SIZE.height);
+  const set = (x: number, y: number, colour: number) => { out.pixels[y * out.width + x] = colour; };
+  for (let i = 0; i < 17; i++) for (const [d, colour] of [[0, C.redLight], [1, C.red], [2, C.redDark]] as const) set(41 + Math.round(3 * Math.sin((16 - i) / 3)), 5 + i + d, colour);
+  blob(out, { x: 39, y: 23 }, { x: 3.5, y: 3.5 }, C.orangeDark, () => C.goldDark);
+  for (let x = 8; x <= 30; x++) for (let y = 12; y <= 21; y++) set(x, y, x === 8 || y === 12 || y === 21 ? C.orangeDark : y < 15 ? C.goldLight : y > 18 ? C.goldDark : C.gold);
+  blob(out, { x: 30, y: 23 }, { x: 10, y: 11 }, C.orangeDark, (u, v) => (u + v < -0.7 ? C.goldLight : u + v > 0.7 ? C.goldDark : C.gold));
+  for (let x = 18; x <= 23; x++) for (let y = 12; y <= 16; y++) if (x - 18 >= y - 12) set(x, y, C.night);
+  blob(out, { x: 31, y: 24 }, { x: 3, y: 3 }, C.orangeDark, (u, v) => (u + v < 0 ? C.goldDark : C.gold));
+  return out;
+}
+
+/**
+ * The keepsake of a student who no longer needs the key light (`key-lamp`, ft_1_61 rule 6): a little brass hand lamp, its flame in a
+ * round glass, a ring to carry it by, and its glow round it.
+ */
+function keyLamp(): Bitmap {
+  const out = createBitmap(ITEM_SIZE.width, ITEM_SIZE.height);
+  const [brassDark, brass, brassLight] = BELL_INK.brass, line = BELL_INK.line, cx = 26;
+  const set = (x: number, y: number, colour: number) => { out.pixels[y * out.width + x] = colour; };
+  const metal = (u: number) => (u < -0.45 ? brassLight : u > 0.35 ? brassDark : brass);
+  // the ring at its side
+  blob(out, { x: cx + 13, y: 29 }, { x: 6, y: 5.6 }, line, () => brass);
+  blob(out, { x: cx + 13, y: 29 }, { x: 3.4, y: 3 }, line, () => 0);
+  // the foot: a dish, and the oil's round belly on it
+  blob(out, { x: cx, y: 35 }, { x: 14, y: 4 }, line, (u, v) => (v < -0.2 ? metal(u) : brassDark));
+  blob(out, { x: cx, y: 30 }, { x: 10, y: 5.6 }, line, (u, v) => (u + v > 0.75 ? brassDark : u + v < -0.5 ? brassLight : brass));
+  // the glass: a globe narrowing to its chimney, the flame in it
+  blob(out, { x: cx, y: 8 }, { x: 4, y: 6 }, C.blueDark, (u) => (u < -0.3 ? C.white : C.goldLight));
+  blob(out, { x: cx, y: 17.5 }, { x: 8.5, y: 8 }, C.blueDark, (u, v) => (Math.hypot(u, v - 0.15) < 0.62 ? C.goldLight : u + v < -0.75 ? C.white : C.downLight));
+  for (let y = 9; y <= 12; y++) for (let x = cx - 3; x <= cx + 2; x++) set(x, y, x === cx - 3 ? C.white : C.goldLight);
+  for (let y = 11; y <= 23; y++) {
+    const half = y < 18 ? ((y - 10) / 8) * 3 : 3 - ((y - 18) / 6) * 1.6;
+    for (let x = Math.ceil(cx - half); x <= Math.floor(cx + half); x++) set(x, y, Math.abs(x - cx) > half - 1.1 || y > 21 ? C.orange : y > 16 ? C.white : C.gold);
+  }
+  for (const [x, y] of [[cx - 5, 13], [cx - 6, 14], [cx - 6, 15], [cx - 6, 16]] as const) set(x, y, C.white);
+  // the collar that holds the glass
+  for (let y = 24; y <= 26; y++) for (let x = cx - 6; x <= cx + 5; x++) set(x, y, y === 26 || x === cx - 6 || x === cx + 5 ? line : metal((x - cx) / 6));
+  // its light round it
+  const [glow, spark] = BELL_INK.light;
+  for (const [ax, ay] of [[11, 11], [42, 9]] as const) for (const [x, y] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]] as const) set(ax + x, ay + y, x === 0 && y === 0 ? spark : glow);
+  for (const [x, y] of [[8, 22], [44, 18], [15, 4], [37, 3]] as const) set(x, y, glow);
   return out;
 }
 
@@ -588,6 +651,20 @@ export function onBacking(picture: Bitmap, kind: BackingKind): Bitmap {
   const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, hw = ((x1 - x0) * BACKING_SHARE) / 2, hh = ((y1 - y0) * BACKING_SHARE) / 2;
   for (let y = Math.round(cy - hh); y <= Math.round(cy + hh); y++) for (let x = Math.round(cx - hw); x <= Math.round(cx + hw); x++) out.pixels[y * width + x] = BACKING_INK[kind];
   for (let i = 0; i < picture.pixels.length; i++) if (picture.pixels[i]) out.pixels[i] = picture.pixels[i]!;
+  return out;
+}
+
+/**
+ * `picture` with a rim of light all round it, bright at the thing and dimmer one pixel out (ft_1_52 rule 5: a prize won with no
+ * token lost); a plain rim for now (TODO(painter) in ft_1_52).
+ */
+export function glowing(picture: Bitmap): Bitmap {
+  const { width, height } = picture, out = createBitmap(width, height);
+  const near = (at: Bitmap, x: number, y: number) => [[-1, 0], [1, 0], [0, -1], [0, 1]].some(([dx, dy]) => x + dx! >= 0 && x + dx! < width && y + dy! >= 0 && y + dy! < height && at.pixels[(y + dy!) * width + x + dx!]);
+  const rim = (from: Bitmap, ink: number) => { for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) if (!from.pixels[y * width + x] && near(from, x, y)) out.pixels[y * width + x] = ink; };
+  out.pixels.set(picture.pixels);
+  rim(picture, C.goldLight);
+  rim({ ...out, pixels: out.pixels.slice() }, C.gold);
   return out;
 }
 

@@ -9,6 +9,7 @@ import type { WrongReason } from '../judge/types';
 import { Random } from '../random';
 import { MS_PER_SECOND } from '../chart';
 import { EXERCISE_PAY, QUICK_MS, type ExerciseAnswer, type ExerciseWorth } from '../progression/exercisePay';
+import type { AskByNeed } from './askByNeed';
 import { earItem } from './trainerItems';
 
 /** One star is 100 points (ft_1_10 AC5). */
@@ -118,10 +119,17 @@ function pickFrom(random: Random, keys: readonly number[], avoid: number | undef
 /**
  * The notes of question number `index` (seeded: the same seed and index give the same notes).
  * It never repeats the previous question's first note when the row has another key. Two-note questions are two different keys.
+ * With `needs`, a missed note or interval comes back after a few others and the needier ones come more often (ft_1_10.AC21).
  */
-export function pickQuestion(seed: string, index: number, row: EarRow, previous: readonly number[] | null): number[] {
+export function pickQuestion(seed: string, index: number, row: EarRow, previous: readonly number[] | null, needs?: AskByNeed): number[] {
   if (row.keys.length === 0) throw new RangeError('a row needs at least one key');
   const random = Random.derive(seed, index);
+  if (needs) {
+    const all = rowQuestions(row);
+    if (all.length === 0) throw new RangeError('a two-note row needs at least two keys');
+    const others = all.filter(([first]) => first !== previous?.[0]);
+    return [...needs.next(random, others.length > 0 ? others : all, earItem)];
+  }
   const first = pickFrom(random, row.keys, previous?.[0]);
   if (row.mode === 'single') return [first];
   if (row.keys.length < 2) throw new RangeError('a two-note row needs at least two keys');
@@ -206,19 +214,19 @@ export function roundStars(misses: number): number {
   return Math.max(0, EAR_ROUND_STARS - misses);
 }
 
-/**
- * How long the answer stays before a key may continue, ms (ft_1_10 AC11). A key pressed twice by accident must not skip the
- * answer, which ties the sound to its name and its note (AC7, AX-0).
- * AX-3 provisional: how long the answer stays at least; chose half a second because it is the shortest that survives a double press.
- */
-export const EAR_ANSWER_MIN_MS = 500;
-
-/**
- * After a key continues, the next question sounds this much later, ms (ft_1_10 AC11). Keys pressed before it sounds are not
- * answers, so the key that continued never counts as a miss, and its own sound has faded before the question plays (AX-0).
- * AX-3 provisional: the pause before the next question; chose half a second, the same as the answer's minimum.
- */
-export const EAR_NEXT_PAUSE_MS = 500;
+/** The pauses around an answer in the ear trainer (ft_1_10 AC11), ms. `AX-3 provisional:` both. */
+export const EAR_TIMES = {
+  /**
+   * How long the answer stays before a key may continue. A key pressed twice by accident must not skip the answer, which ties
+   * the sound to its name and its note (AC7, AX-0): half a second is the shortest that survives a double press.
+   */
+  answerMinMs: 500,
+  /**
+   * After a key continues, the next question sounds this much later. Keys pressed before it sounds are not answers, so the
+   * key that continued never counts as a miss, and its own sound has faded before the question plays (AX-0).
+   */
+  nextPauseMs: 500,
+};
 
 export interface EarKeyState {
   /** The question is found and its answer shows. */
@@ -242,7 +250,7 @@ export function earKeyAction(state: EarKeyState, now: number, answerKey = false)
   if (state.done) {
     const quiz = state.quiz ?? 'off';
     if (answerKey && quiz !== 'off') return quiz === 'open' ? 'quiz' : 'ignore';
-    return now - (state.doneAtMs ?? now) >= EAR_ANSWER_MIN_MS ? 'continue' : 'ignore';
+    return now - (state.doneAtMs ?? now) >= EAR_TIMES.answerMinMs ? 'continue' : 'ignore';
   }
   return now < state.soundsAtMs ? 'ignore' : 'answer';
 }

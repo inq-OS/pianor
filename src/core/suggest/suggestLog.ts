@@ -6,7 +6,7 @@
 import { z } from 'zod';
 import { storedDaySchema, type DayString } from '../contracts';
 import { shiftDay } from '../plans/give';
-import { choosePiece, standingOf, SUGGEST_RULES, type OfferedPiece, type SuggestRules } from './nextPiece';
+import { choosePiece, roundedStep, standingOf, SUGGEST_RULES, type OfferedPiece, type SuggestRules } from './nextPiece';
 
 export const suggestedSchema = z.object({
   day: storedDaySchema,
@@ -57,7 +57,11 @@ export interface SuggestInput {
   /** The pieces learned, or played whole well enough (`knownShare`), and those with every stage won. */
   readonly known: ReadonlySet<string>;
   readonly won: ReadonlySet<string>;
+  /** The pieces they know that are not offered: they tell where the student stands, and are never suggested. */
+  readonly beside?: readonly OfferedPiece[] | undefined;
   readonly inHand?: string | undefined;
+  /** The next part of the song the piece in hand belongs to, once that piece is won (ft_1_36 rule 15): it goes before every other piece. */
+  readonly follows?: OfferedPiece | undefined;
   readonly log: readonly Suggested[];
   readonly today: DayString;
 }
@@ -69,9 +73,16 @@ export interface SuggestInput {
 export function suggestToday(input: SuggestInput, rules: SuggestRules = SUGGEST_RULES): { readonly shown: Suggested; readonly log: readonly Suggested[] } | null {
   const { offered, known, won, inHand, log, today } = input;
   const last = log.at(-1);
+  // a song begun goes on part by part, unless the student left that part lying for days
+  const { follows } = input, rest = resting(log, today, rules);
+  const standing = standingOf({ levels: input.levels, levelled: input.levelled, offered, known, beside: input.beside }, rules);
+  if (follows !== undefined && !rest.has(follows.id)) {
+    if (last?.day === today && last.piece === follows.id) return { shown: last, log };
+    const shown: Suggested = { day: today, piece: follows.id, step: roundedStep(follows, standing, rules) };
+    return { shown, log: [...log, shown].slice(-MAX_SUGGESTED) };
+  }
   if (last?.day === today && last.piece !== inHand && !won.has(last.piece) && (last.again || !known.has(last.piece)) && offered.some((p) => p.id === last.piece)) return { shown: last, log };
-  const standing = standingOf({ levels: input.levels, levelled: input.levelled, offered, known }, rules);
-  const choice = choosePiece({ offered, standing, known, won, inHand, resting: resting(log, today, rules) }, rules);
+  const choice = choosePiece({ offered, standing, known, won, inHand, resting: rest }, rules);
   if (choice === null) return null;
   const shown: Suggested = { day: today, ...choice };
   return { shown, log: [...log, shown].slice(-MAX_SUGGESTED) };

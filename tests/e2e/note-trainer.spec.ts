@@ -53,8 +53,8 @@ test.describe('note-name trainer (ft_0_17)', () => {
     const errors = await openTrainer(page);
     // only the band's step (the reading level, no number for a new player, ft_0_17.AC14) and letter naming have words (the player is in
     // the room, ft_1_20.AC13); what the step has paid of its XP (ft_0_10.AC15); no title, hint or lives text
-    const texts = await sceneTexts(page, 'noteTrainer');
-    expect([...texts].sort()).toEqual(['0/20 XP', 'B']);
+    // three notes to begin with, each worth 10 (AC15), once the student's record is read
+    await expect.poll(async () => [...(await sceneTexts(page, 'noteTrainer'))].sort()).toEqual(['0/30 XP', 'B']);
     expect(await hearts(page)).toEqual({ lit: 3, total: 3 });
     // no note name is drawn while the student has not pressed a wrong key (AC1): the B on the toolbar is the letter switch
     expect(await page.evaluate(() => (window.__game.scene.getScene('noteTrainer') as unknown as { wrong: unknown }).wrong)).toBeNull();
@@ -86,7 +86,11 @@ test.describe('note-name trainer (ft_0_17)', () => {
     const errors = await openTrainer(page);
     const before = await totalXp(page);
     const midi = await target(page);
-    await playTogether(page, [wrongKey(midi), midi]);
+    // stamped at one moment, as a piano sends them: the screen is drawn again between the two, which takes longer than the window
+    await page.evaluate((keys) => {
+      const at = performance.now();
+      for (const key of keys) window.__virtualDevice!.press(key, 80, at);
+    }, [wrongKey(midi), midi]);
     expect(await lives(page)).toBe(3);
     expect(await totalXp(page)).toBe(before + 1); // the first right name of a run pays 1 XP (ft_0_17.AC13)
     expect(await target(page)).not.toBe(midi);
@@ -167,8 +171,8 @@ test.describe('note-name trainer (ft_0_17)', () => {
   test('ft_0_17.AC14 the trainer starts at the reading level, asking its notes, and the step button cycles the four steps and back, each a new round', async ({ page }) => {
     const errors = await openTrainer(page);
     expect(await stepIndex(page)).toBe(-1);
-    // a new player's level 0 asks the first level's notes, C4 and D4
-    expect([60, 62]).toContain(await target(page));
+    // a new player's level 0 asks the first notes, C4 to E4 (AC15)
+    expect([60, 62, 64]).toContain(await target(page));
     for (const expected of [0, 1, 2, 3, -1]) {
       await clickButton(page, 'noteTrainer', await bandAction(page, 0));
       expect(await stepIndex(page)).toBe(expected);

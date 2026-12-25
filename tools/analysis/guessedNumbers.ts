@@ -11,6 +11,8 @@ import { AUTOTRAIN_RULES } from '../../src/core/autotrain/rules';
 import { EXCHANGE_RULES } from '../../src/core/exchange/answer';
 import { DEFAULT_FOLLOW_RULES } from '../../src/core/judge/timing';
 import { median } from '../../src/core/median';
+import { DEFAULT_EVALUATION_RULES } from '../../src/core/curriculum/evaluate';
+import { playResultsFromLog } from '../../src/core/curriculum/fromLog';
 import { ENDING_RULES } from '../../src/core/ending/progress';
 import { ACCURACY_RULES } from '../../src/core/learn/accuracy';
 import { gateRows } from '../../src/core/learn/gateCheck';
@@ -21,6 +23,9 @@ import { PULSE_RULES } from '../../src/core/learn/pulse';
 import { SIDE_QUEST_RULES } from '../../src/core/learn/sideQuests';
 import { learnRows, STUCK_RULES } from '../../src/core/learn/stepRows';
 import { TEMPO_RULES } from '../../src/core/learn/tempo';
+import { emptyKnowledge } from '../../src/core/knowledge/knowledge';
+import { evidenceRung, loadLadderRules } from '../../src/core/knowledge/ladder';
+import { marksRetained } from '../../src/core/knowledge/pieceEvidence';
 import { MODE_RULES } from '../../src/core/mode/progress';
 import { PLACING_RULES } from '../../src/core/placing/round';
 import { shiftDay } from '../../src/core/plans/give';
@@ -51,6 +56,7 @@ const json = (file: string): unknown => JSON.parse(readFileSync(file, 'utf8'));
 const LADDERS = loadLadders('content/ladders');
 const TAUGHT = [...readingBranches(LADDERS), ...LADDERS.filter((l) => l.kind !== 'reading')];
 const RECALL = loadRecallConfig(json('content/curriculum/recall.json'));
+const LADDER = loadLadderRules(json('content/curriculum/knowledge.json'));
 const SIGHT = parseSightRules(json('content/trainer/sight.json'));
 const PROGRESSION = parseProgressionConfig(json('content/curriculum/progression.json'));
 
@@ -177,6 +183,41 @@ function suggestedOnce(log: readonly Suggested[]): Suggested[] {
   return log.filter((s, i) => s.taken || log[i + 1]?.piece !== s.piece);
 }
 
+/** What the game calls known is held against the first play or round of this many later days: after them, it tells what was learned or lost since. */
+const CALLED_DAYS = 5;
+
+/** The first of each later day's, `CALLED_DAYS` at most, after the one that made the call; none without a call. */
+function laterDays<T>(all: readonly T[], called: number, dayOf: (one: T) => string): T[] {
+  if (called < 0) return [];
+  const later = all.slice(called + 1).filter((one) => dayOf(one) > dayOf(all[called]!));
+  return later.filter((one, i) => i === 0 || dayOf(later[i - 1]!) !== dayOf(one)).slice(0, CALLED_DAYS);
+}
+
+/** The scores of the first whole play of the days after a piece was first called learned, by today's rule played again over the log. */
+function afterRetained({ profile, log, curriculum, dayOf }: RealPlay): Answer[] {
+  const pieces = new Set([...log.bars, ...(log.wholePlays ?? []), ...profile.attempts].map((play) => play.pieceId));
+  return [...pieces].flatMap((piece) => {
+    const bars = pieceChart(piece)?.bars.length;
+    if (bars === undefined) return [];
+    const plays = playResultsFromLog(log, piece, bars, dayOf, DEFAULT_EVALUATION_RULES);
+    const called = plays.findIndex((_, n) => marksRetained(plays.slice(0, n + 1), piece, DEFAULT_EVALUATION_RULES, emptyKnowledge(), curriculum));
+    return laterDays(plays, called, (play) => play.day).filter((play) => play.mode === plays[called]!.mode).map((play) => ({ on: piece, value: play.score, of: 100 }));
+  });
+}
+
+/** The answers of the first round of the days after a topic was first called practised by its answers; one called so before the oldest record kept says nothing. */
+function afterPractised({ knowledge, dayOf }: RealPlay): Answer[] {
+  const sources: ReadonlySet<string> = new Set(LADDER.practised.answers.sources), ctx = { rules: LADDER, lessonTopics: {} };
+  const answers = knowledge.evidence.filter((e) => sources.has(e.source) && e.items > 0);
+  return [...new Set(answers.flatMap((e) => e.topics))].flatMap((topic) => {
+    const own = answers.filter((e) => e.topics.includes(topic)), folded = knowledge.summaries[topic];
+    const rungAfter = (records: number) => evidenceRung({ ...emptyKnowledge(), evidence: own.slice(0, records), summaries: folded ? { [topic]: folded } : {} }, topic, ctx);
+    if (!['new', 'seen'].includes(rungAfter(0))) return [];
+    const called = own.findIndex((_, n) => rungAfter(n + 1) === 'practised');
+    return laterDays(own, called, (e) => dayOf(e.at)).map((e) => ({ on: topic, value: e.firstTry, of: e.items }));
+  });
+}
+
 export const GUESSED_NUMBERS: readonly GuessedNumber[] = [
   {
     id: 'levels.rise', doc: 'core_22', by: 'share', unit: '%', least: 40,
@@ -299,7 +340,7 @@ export const GUESSED_NUMBERS: readonly GuessedNumber[] = [
     under: 'its rounds are too hard: lower the share it asks right, or make its first steps easier', over: 'its rounds ask too little: raise the share it asks right, or its rounds in a row',
     // a step has its own line once it has the answers, so an easy first step hides no hard last one
     read: ({ profile, dayOf }) => {
-      const rounds = (profile.rounds ?? []).filter((round) => round.kind !== 'note-loop' && !round.left && winsQuest(round));
+      const rounds = (profile.rounds ?? []).filter((round) => round.kind !== 'note-loop' && round.kind !== 'bar-loop' && round.kind !== 'pulse-loop' && !round.left && winsQuest(round));
       const answer = (round: (typeof rounds)[number]) => yes(dayOf(round.at), round.counted);
       const kinds = parted(rounds, (round) => round.kind, answer);
       const steps = [...parted(rounds, (round) => `${round.kind}, ${round.step}`, answer)].filter(([part, answers]) => answers.length >= 20 && answers.length < kinds.get(part.split(',')[0]!)!.length);
@@ -370,6 +411,26 @@ export const GUESSED_NUMBERS: readonly GuessedNumber[] = [
         return ups.slice(1).map((up, i) => ({ on: piece, value: (up.n - ups[i]!.n) / (up.level - ups[i]!.level) }));
       }));
     },
+  },
+  {
+    id: 'piece.retained', doc: 'core_12', by: 'share', unit: '%', least: 1000, groups: 3,
+    today: () => {
+      const { lastPlays, retain } = DEFAULT_EVALUATION_RULES;
+      return `evaluation.json: of the last ${lastPlays} plays ${retain.atLeast} reach the level, ${retain.belowAtMost} at most fall below it, none by more than ${retain.byAtMost} points`;
+    },
+    measures: `the score of a learned piece's first whole play on each of the ${CALLED_DAYS} days of play after it was called learned`, meant: () => [DEFAULT_EVALUATION_RULES.base / 100, 1],
+    under: 'pieces are called learned too early: lower retain.belowAtMost or byAtMost', over: '',
+    read: (play) => one(afterRetained(play)),
+  },
+  {
+    id: 'topic.practised', doc: 'core_14', by: 'share', unit: '%', least: 60,
+    today: () => {
+      const { firstTry, share, last } = LADDER.practised.answers;
+      return `knowledge.json: ${firstTry} first tries at ${percent(share)} of the newest ${last} answers`;
+    },
+    measures: `answers right at the first try in a topic's first round on each of the ${CALLED_DAYS} days of play after it was called practised`, meant: () => [0.8, 1],
+    under: 'topics are called practised too early: raise practised.answers.share', over: '',
+    read: (play) => one(afterPractised(play)),
   },
   {
     id: 'helper.done', doc: 'ft_1_55', by: 'share', unit: '%', least: 10,

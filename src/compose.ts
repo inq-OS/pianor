@@ -7,6 +7,7 @@ import type { HeardLine } from './core/voices';
 import { SCENE_VOICES, shippedHum } from './game/humming';
 import type { Nature } from './core/character/nature';
 import { createAudio } from './io/audio/createAudio';
+import { timeStop } from './io/audio/freeze';
 import { openBrowserMicrophone } from './io/audio/mic/browserCapture';
 import { monitorKeyboard } from './io/audio/monitor';
 import { RoutedPiano } from './io/audio/RoutedPiano';
@@ -34,8 +35,8 @@ export interface SoundAndInputOptions {
  */
 export function createSoundAndInput(keyboardHost: HTMLElement, options: SoundAndInputOptions = {}) {
   // what the game tells the characters' music: the dials the admin turned for one (ft_1_50) and the student's own tunes (ft_1_82.AC17); neither until it has read them
-  const cast: { natureOf: (character: string) => Nature | undefined; tunes: () => readonly HeardLine[] } = { natureOf: () => undefined, tunes: () => [] };
-  const system = createAudio({ baseUrl: `${import.meta.env.BASE_URL}audio/salamander/`, deferLoad: true, bandUrl: `${import.meta.env.BASE_URL}audio/`, fireUrl: `${import.meta.env.BASE_URL}audio/ambience/fireplace.mp3`, tunes: tunesFileSchema.parse(tunesJson).tunes, voices: SCENE_VOICES, hum: shippedHum((character) => cast.natureOf(character), () => cast.tunes()) });
+  const cast: { natureOf: (character: string) => Nature | undefined; tunes: (character: string) => readonly HeardLine[] } = { natureOf: () => undefined, tunes: () => [] };
+  const system = createAudio({ baseUrl: `${import.meta.env.BASE_URL}audio/salamander/`, deferLoad: true, bandUrl: `${import.meta.env.BASE_URL}audio/`, fireUrl: `${import.meta.env.BASE_URL}audio/ambience/fireplace.mp3`, rainUrl: `${import.meta.env.BASE_URL}audio/ambience/rain.mp3`, tunes: tunesFileSchema.parse(tunesJson).tunes, voices: SCENE_VOICES, hum: shippedHum((character) => cast.natureOf(character), (character) => cast.tunes(character)) });
   system.unlock(window);
   const { clock } = system;
   // the MIDI timing log (ft_Y_27): off until the game reads the admin setting; off, a message costs one test
@@ -66,7 +67,7 @@ export function createSoundAndInput(keyboardHost: HTMLElement, options: SoundAnd
   }
   const toDomTime = (songMs: number) => clock.toDomTime(songMs);
   const piano = new RoutedPiano(system.piano, new KeyboardPiano({ toDomTime }), { waitForSound: options.waitForSound ?? false });
-  system.metronome.keyboardClick = (accent, atMs) => piano.click(accent, atMs);
+  system.metronome.keyboardClick = (accent, atMs, share, group) => piano.click(accent, atMs, share, group);
   const band = system.band.keyboard = new KeyboardBand({ toDomTime }, () => piano.playsOnKeyboard);
   piano.leavesKeyboard = () => band.silence();
   const waited = setTimeout(() => piano.stopWaiting(), MIDI_WAIT_MS);
@@ -83,5 +84,5 @@ export function createSoundAndInput(keyboardHost: HTMLElement, options: SoundAnd
   });
   const audio = { ...system, piano, samples: system.piano };
   monitorKeyboard(inputs.keyboard, audio.piano, { monitorMidi: appConfig.flags.monitorMidi });
-  return { audio, inputs, midiLog, touch, cast, pianos };
+  return { audio, inputs, midiLog, touch, cast, pianos, time: timeStop(system.context) };
 }

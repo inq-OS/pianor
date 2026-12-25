@@ -151,12 +151,13 @@ describe('a chart written as a game piece (ft_Y_04.AC9)', () => {
     expect(write(r.chart).abc).toContain('V:RH\nF8 |\nK:G\nF8 |]');
   });
 
-  it('ft_Y_04.AC9 the title from the options, cleaned for ABC; a tempo change kept as the first tempo', () => {
+  it('ft_Y_04.AC9 the title from the options, cleaned for ABC; a tempo change at a bar line gets its own Q: line', () => {
     const chart = compile(head() + 'C8 | D8 |]');
     const out = write({ ...chart, tempoMap: [{ tick: 0, bpm: 72.4 }, { tick: 1920, bpm: 100 }] }, { title: 'Song % one\nline' });
     expect(out.abc).toContain('T:Song one line\n');
     expect(out.abc).toContain('Q:1/4=72\n');
-    expect(out.warnings).toEqual(['tempo changes are left out: the whole piece goes at 72 beats a minute']);
+    expect(out.abc).toContain('Q:1/4=100\nD8');
+    expect(out.warnings).toEqual([]);
   });
 });
 
@@ -164,7 +165,7 @@ describe('what the game piece cannot hold (ft_Y_04.AC10)', () => {
   const base = compile(head() + 'C2 D2 E2 F2 | G8 |]');
 
   it('ft_Y_04.AC10 refuses the whole piece for a meter it does not read or a key change inside a bar', () => {
-    expect(chartToAbc({ ...base, meterMap: [{ tick: 0, num: 5, den: 4 }] })).toMatchObject({ ok: false, reason: 'the meter 5/4: the game reads 4/4, 3/4, 2/4, 2/2, 3/8, 6/8, 9/8 and 12/8' });
+    expect(chartToAbc({ ...base, meterMap: [{ tick: 0, num: 7, den: 4 }] })).toMatchObject({ ok: false, reason: 'the meter 7/4: the game reads 4/4, 3/4, 2/4, 2/2, 3/8, 6/8, 9/8, 12/8, 5/4, 5/8 and 7/8' });
     expect(chartToAbc({ ...base, keyMap: [...base.keyMap, { tick: 2400, fifths: 1, mode: 'major' }] })).toMatchObject({ ok: false, reason: 'the key changes inside bar 2: the game changes key at a bar line' });
   });
 

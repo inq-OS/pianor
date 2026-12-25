@@ -4,15 +4,25 @@
  */
 import { alongWay, wayBetween, wayLength } from '../world/ways.ts';
 import type { WorldPoint } from '../world/world.ts';
+import { ART_DETAIL } from './frame.ts';
 import type { KeriMapPlan } from './keriMap.ts';
 
 /** The way from scene to scene on the drawn island, in its metres; null when the map has not both. */
 export function mapWay({ map }: Pick<KeriMapPlan, 'map'>, from: string, to: string): WorldPoint[] | null {
   const at = (id: string) => map.world.scenes?.find((s) => s.id === id), a = at(from), b = at(to);
   if (!a || !b) return null;
+  return wayBetween(paintedPaths(map), { x: a.x, y: a.y }, { x: b.x, y: b.y });
+}
+
+function paintedPaths(map: KeriMapPlan['map']): { points: WorldPoint[] }[] {
   // the footpath round the island is not painted on the map: nobody is seen walking where no path shows
-  const paths = map.world.paths.filter((path) => path.kind !== 'footpath').map((path) => ({ points: path.points.map(([x, y]) => ({ x, y })) }));
-  return wayBetween(paths, { x: a.x, y: a.y }, { x: b.x, y: b.y });
+  return map.world.paths.filter((path) => path.kind !== 'footpath').map((path) => ({ points: path.points.map(([x, y]) => ({ x, y })) }));
+}
+
+/** The teacher's way from the head of the southern quay, a point of the picture, to the warden's house (ft_1_27.AC2). */
+export function wayFromQuay({ map, view, house }: Pick<KeriMapPlan, 'map' | 'view' | 'house'>, quay: { x: number; y: number }): WorldPoint[] {
+  const door = view.toWorld((house.x + house.w / 2) * ART_DETAIL, (house.y + house.h) * ART_DETAIL);
+  return wayBetween(paintedPaths(map), view.toWorld(quay.x, quay.y), door);
 }
 
 /** How far before and after the feet (metres) the way is read to see which way a walker turns. */

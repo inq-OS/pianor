@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { clickButton, expectNoErrors, openGame, profileButton, sceneButton, waitForScene } from './helpers';
+import { clickButton, expectNoErrors, openGame, profileButton, sceneButton, sceneTexts, waitForScene } from './helpers';
 import { expect, test } from './fixtures';
 
 /**
@@ -41,7 +41,7 @@ test.describe('the teacher\'s recall cards (core_15)', () => {
       const player = (window.__game.scene.getScene('teacherCards') as unknown as { player: string }).player;
       return (profiles.profiles as { id: string; name: string }[]).find((p) => p.id === player)!.name;
     });
-    await page.evaluate(() => (window.__game.scene.getScene('teacherCards') as unknown as { scene: { start(k: string): void } }).scene.start('profiles'));
+    await page.evaluate(() => { (window.__game.scene.getScene('teacherCards') as unknown as { scene: { start(k: string): void } }).scene.start('profiles'); });
     await waitForScene(page, 'profiles');
     await clickButton(page, 'profiles', await profileButton(page, name));
     const asking = () => page.evaluate(() => window.__game.scene.getScenes(true).some((s) => s.scene.key === 'kiurAsks'));
@@ -53,6 +53,29 @@ test.describe('the teacher\'s recall cards (core_15)', () => {
     }, { timeout: 30_000, intervals: [500] }).toBe(true);
     const cards = await page.evaluate(() => (window.__game.scene.getScene('kiurAsks') as unknown as { run: { current(): { card: { id: string } } | null } }).run.current()?.card.id);
     expect(cards).toBe('teacher#d1-play-half-up');
+    expectNoErrors(errors);
+  });
+
+  test('core_15 rule 1: a card on another subject asks what its lesson asks, and Kiur says what he asks', async ({ page }) => {
+    const errors = await toCards(page);
+    await expect.poll(async () => (await sceneButton(page, 'teacherCards', '»')) >= 0).toBe(true);
+    // from the steps over the scales and the intervals to the chords: their first lesson, on the staff before it is kept (d286)
+    for (let i = 0; i < 3; i++) await clickButton(page, 'teacherCards', await sceneButton(page, 'teacherCards', '»'));
+    expect((await shown(page)).draft).toMatchObject({ topic: 'G1', ask: 0 });
+    await expect.poll(() => sceneTexts(page, 'teacherCards')).toContain('As in the lesson');
+    if (process.env.CARD_SHOTS) await page.screenshot({ path: `${process.env.CARD_SHOTS}/teacher-cards.png` });
+    await clickButton(page, 'teacherCards', await sceneButton(page, 'teacherCards', 'Add'));
+    await expect.poll(async () => (await shown(page)).held).toEqual(['teacher#g1-play-lesson']);
+    // the card as Kiur asks it: the chord's name stands over the staff, not a bare "?"
+    await page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context');
+      const scene = window.__game.scene.getScene('teacherCards') as unknown as { player: string; scene: { start(k: string, d: object): void } };
+      scene.scene.start('kiurAsks', { cards: (await profiles.knowledgeOf(scene.player)).cards });
+    });
+    await waitForScene(page, 'kiurAsks');
+    const sign = await page.evaluate(() => (window.__game.scene.getScene('kiurAsks') as unknown as { run: { current(): { item: { sign: string } } } }).run.current().item.sign);
+    await expect.poll(() => sceneTexts(page, 'kiurAsks')).toContain(sign);
+    if (process.env.CARD_SHOTS) await page.screenshot({ path: `${process.env.CARD_SHOTS}/kiur-teacher-card.png` });
     expectNoErrors(errors);
   });
 

@@ -1,4 +1,4 @@
-// Covers ft_1_32.AC2 (the learning settings), ft_0_16.AC14, ft_0_16.AC3, ft_0_16.AC4, ft_1_11.AC1, ft_1_11.AC6, ft_1_16.AC1.
+// Covers ft_1_32.AC2 (the learning settings), ft_0_16.AC14, ft_0_16.AC3, ft_0_16.AC4, ft_1_11.AC1, ft_1_11.AC6.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { addPlayer, clickAndRedraw, clickButton, clickToolbar, expectNoErrors, goToMainMenu, misplacedWriting, menuButton, openGame, openPiece, openSettings, pickProfile, playerName, results, sceneButton, sceneTexts, toScoreScreen, useOneLine, waitForScene, leaveRoom } from './helpers';
@@ -336,27 +336,6 @@ test.describe('settings', () => {
   });
 });
 
-// ft_1_16: Report a bug on the settings screen opens GitHub's new-issue page filled in with the screen it was opened from.
-test('ft_1_16.AC1 Report a bug opens a filled-in issue for the screen and piece the settings were opened from', async ({ page, context }) => {
-  await context.route(/^https:\/\/github\.com\//, (route) => route.fulfill({ status: 200, contentType: 'text/html', body: 'issue form' }));
-  const errors = await openGame(page);
-  await openPiece(page, 'Twinkle Twinkle Little Star');
-  const chartId = await page.evaluate(() => window.__game.scene.getScene('practice').chart.id as string);
-  await clickButton(page, 'practice', await sceneButton(page, 'practice', 'Settings'));
-  await waitForScene(page, 'settings');
-  const popup = page.waitForEvent('popup');
-  await clickButton(page, 'settings', await sceneButton(page, 'settings', 'Report a bug'));
-  const url = new URL((await popup).url());
-  expect(url.origin + url.pathname).toBe('https://github.com/inq-OS/pianor/issues/new');
-  expect(url.searchParams.get('title')).toBe(`Bug: practice (${chartId})`);
-  expect(url.searchParams.get('labels')).toBe('bug');
-  expect(url.searchParams.get('body')).toContain(`- Piece: \`${chartId}\``);
-  expect(url.searchParams.get('body')).not.toContain('TUVI');
-  // the game stays where it was
-  expect(await page.evaluate(() => window.__game.scene.getScenes(true).map((s) => s.scene.key))).toContain('settings');
-  expectNoErrors(errors);
-});
-
 // Space between staves only changes two-staff pieces, and none of the approved pieces has two staves yet, so a tap says so.
 test('a tap on Space between staves says it is for pieces with both hands', async ({ page }) => {
   const errors = await openGame(page);
@@ -482,10 +461,10 @@ for (const lang of ['en', 'et'] as const) {
     expect(first.out).toEqual([]);
     // every word on the book's pages, none under the Back box (ft_1_20 rule 3), on the learning page too
     expect(await misplacedWriting(page, 'settings')).toEqual([]);
-    await page.evaluate(() => (window.__game.scene.getScene('settings') as unknown as { scene: { restart(d: object): void } }).scene.restart({ page: 1 }));
+    await page.evaluate(() => { (window.__game.scene.getScene('settings') as unknown as { scene: { restart(d: object): void } }).scene.restart({ page: 1 }); });
     await waitForScene(page, 'settings');
     expect(await misplacedWriting(page, 'settings')).toEqual([]);
-    await page.evaluate(() => (window.__game.scene.getScene('settings') as unknown as { scene: { restart(d: object): void } }).scene.restart({ page: 0 }));
+    await page.evaluate(() => { (window.__game.scene.getScene('settings') as unknown as { scene: { restart(d: object): void } }).scene.restart({ page: 0 }); });
     await waitForScene(page, 'settings');
 
     // the longest things the screen can show: the Space between staves hint, and the saving-failed line
@@ -545,7 +524,7 @@ test.describe('the settings\' rows on a taller main area (ft_1_20)', () => {
   test('both pages share one grid of rows down the page, with a gap between two buttons, ending above the band', async ({ page }) => {
     const errors = await openGame(page);
     const grid = async (n: 0 | 1) => {
-      await page.evaluate((p) => window.__game.scene.start('settings', { page: p }), n);
+      await page.evaluate((p) => { window.__game.scene.start('settings', { page: p }); }, n);
       await waitForScene(page, 'settings');
       return page.evaluate(() => {
         const scene = window.__game.scene.getScene('settings') as unknown as { buttons: { options: { y: number; height: number; inkBox?: boolean } }[]; bookShown: { pages: { y: number; h: number }[] }; px: { height: number } };

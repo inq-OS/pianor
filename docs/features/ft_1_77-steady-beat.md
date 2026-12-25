@@ -31,7 +31,7 @@ A tune that sways like a boat has every note right and is hardly a tune. AX-0: t
 |---|---|---|
 | 1 | (built) The steps, the rounds, the swaying tune, the measuring and the choice of a tune in the core | small |
 | 2 | (built) The screen from the stand: the beat lane, the count, the teacher's switch, Estonian; an ergonomics review | medium |
-| 3 | (built) The traveler is seasick and asks for it (ft_1_73 slice 5) | small |
+| 3 | (built) The sailor is seasick and asks for it (ft_1_73 slice 5) | small |
 | 4 | (built) A tune in 6/8, first its melody and then both hands | small |
 
 - TODO(R2): `band` and `off` of each step set from the spread of real rounds once the round log holds some (core_24 rule 6).

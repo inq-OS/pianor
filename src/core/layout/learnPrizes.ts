@@ -52,7 +52,8 @@ export interface PrizeColumn {
  * the top of the sheet (y 0) down, for a staff of `staffSpace`.
  */
 export function prizeColumn(staffSpace: number, right: number, rewards: LearnRewards, focus: PrizeFocus): PrizeColumn {
-  if (rewards.chunks.length === 0) return { glyphs: [], stem: null };
+  // a whole song has no chunks to earn, only its clef (ft_1_36 rule 15)
+  if (rewards.chunks.length === 0 && rewards.piece === null && !focus.clef) return { glyphs: [], stem: null };
   const S = staffSpace;
   const cx = right - (PRIZE.room * S) / 2;
   const glyphs: PrizeGlyph[] = [];
@@ -61,6 +62,7 @@ export function prizeColumn(staffSpace: number, right: number, rewards: LearnRew
   const h = PRIZE.clefBox.h * PRIZE.clefScale * S;
   const clefTop = PRIZE.top * S;
   glyphs.push({ kind: 'clef', role: 'piece', index: 0, medal: rewards.piece, lit: focus.clef, x: cx - w / 2, y: clefTop, box: { x: cx - w / 2 - 0.6 * S, y: clefTop - 0.4 * S, w: w + 1.2 * S, h: h + 0.8 * S } });
+  if (rewards.chunks.length === 0) return { glyphs, stem: null };
   let y = clefTop + h + PRIZE.gap * S;
   // heads stacked a step apart from the lowest up, every second one on the other side of the stem, as in a chord of seconds
   const headBox = (x: number, hy: number, rx: number) => ({ x: x - rx - 0.25 * S, y: hy - PRIZE.headRy * S - 0.25 * S, w: 2 * rx + 0.5 * S, h: 2 * PRIZE.headRy * S + 0.5 * S });

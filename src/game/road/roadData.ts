@@ -18,6 +18,7 @@ import { nodeName } from './nodeName';
 import type { LessonSource } from '../../core/lessons/source';
 import { t } from '../../core/text/strings';
 import { KNOWLEDGE_RULES, LESSONS, TEST_SPECS } from '../lessonContent';
+import { askableCards } from '../../core/recall/cards';
 import { cardTopics } from '../../core/recall/recall';
 
 /** The active player's road (ft_1_45): every plan on it with its road, and the knowledge it was read from. */
@@ -65,11 +66,17 @@ export function roadPiecesDone(curriculum: Curriculum | null, log: PracticeLog, 
   return piecesDone(teacherStatuses({ ...curriculum, pieces: asked }, log, barsOf, today, dayOf));
 }
 
+/** Where a player's road is read from: the game's profiles, or the studio's own reading of the saves (ft_1_43 rule 6). */
+export interface RoadSource {
+  readonly profiles: Pick<GameContext['profiles'], 'curriculumOf' | 'knowledgeOf' | 'practiceLogOf' | 'trainerRoundsOf' | 'learnSettingsOf'>;
+  readonly pieces: Pick<GameContext['pieces'], 'find'>;
+}
+
 /**
  * Reads what a player's road is made of: their curriculum, their knowledge (medals and tests) and their practice log (the
  * pieces retained, core_12). A part that cannot be read counts as empty, so the road shows what is known.
  */
-export async function readRoadInput(context: Pick<GameContext, 'profiles' | 'pieces'>, id: string): Promise<RoadInput> {
+export async function readRoadInput(context: RoadSource, id: string): Promise<RoadInput> {
   const { profiles, pieces } = context;
   const [curriculum, knowledge, log, rounds, settings] = await Promise.all([
     profiles.curriculumOf(id).catch(() => null), profiles.knowledgeOf(id), profiles.practiceLogOf(id).catch(() => null),
@@ -91,7 +98,7 @@ export function roadsOf(input: RoadInput, curriculum: Curriculum | null = input.
   // a review node is done once the cards of its topics are answered and none is due (ft_1_45 rule 4)
   // on the day asked: now when it is today, else that day's noon (a draft's opening day)
   const now = today === input.today ? new Date() : new Date(`${today}T12:00:00`);
-  const held = cardTopics(input.knowledge, now.toISOString(), (iso) => dayString(new Date(iso)));
+  const held = cardTopics({ ...input.knowledge, cards: askableCards(input.knowledge.cards ?? [], LESSONS) }, now.toISOString(), (iso) => dayString(new Date(iso)));
   const topicOf = (lesson: string) => LESSONS.find((l) => l.id === lesson)?.topic;
   const cards = { ...held, topicOf };
   // a lesson the teacher grades is passed by the mark that masters its topic (core_14.AC7)

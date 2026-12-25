@@ -66,6 +66,21 @@ describe.each(LEARNER_THEORIES)('a simulated learner, memory %s (ft_1_71)', (the
     expect(afterFive).toBeLessThan(0.81);
   });
 
+  it('ft_1_71.AC2 the same beginners stray 212 ms at first, about 123 after five minutes and 105 after ten', () => {
+    const strayed = (times: number, learners = 100) => {
+      let sum = 0;
+      for (let seed = 1; seed <= learners; seed++) {
+        const learner = new Learner(numbers, { theory, seed, skill: 'fingers', traits: usual });
+        for (let i = 0; i < times; i++) learner.practise(['bar:1'], i * 0.0002);
+        sum += learner.player(['bar:1'], 0.01).spreadMs;
+      }
+      return sum / learners;
+    };
+    expect(Math.abs(strayed(0) - 212)).toBeLessThan(15);
+    expect(Math.abs(strayed(20) - 123)).toBeLessThan(15);
+    expect(Math.abs(strayed(40) - 105)).toBeLessThan(20);
+  });
+
   it('ft_1_71.AC2 after a week\'s practice most of the gain is there two weeks later, less at eight weeks, half of it gone between two and fourteen months', () => {
     const gain = rightAfter(theory, 'fingers', fiveDays, 4.02) - usual.startRight;
     const kept = (days: number) => (rightAfter(theory, 'fingers', fiveDays, 4 + days) - usual.startRight) / gain;

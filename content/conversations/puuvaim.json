@@ -1,8 +1,39 @@
 {
   "schemaVersion": 1,
   "id": "puuvaim",
-  "start": "tune-whole",
+  "start": "carry-heard",
   "nodes": {
+    "carry-heard": {
+      "speaker": "character",
+      "line": "talk.puuvaim.carry.heard",
+      "when": {
+        "carry": "heard"
+      },
+      "effects": [
+        {
+          "leave": true
+        }
+      ],
+      "next": "carry-slips"
+    },
+    "carry-slips": {
+      "speaker": "character",
+      "line": "talk.carry.slips",
+      "when": {
+        "carry": "slips"
+      },
+      "choices": [
+        {
+          "text": "talk.carry.again",
+          "next": "carry-plays"
+        },
+        {
+          "text": "talk.puuvaim.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "tune-whole"
+    },
     "tune-whole": {
       "speaker": "character",
       "line": "talk.puuvaim.tuneWhole",
@@ -25,6 +56,92 @@
       "effects": [
         {
           "leave": true
+        }
+      ],
+      "next": "band-joins"
+    },
+    "band-joins": {
+      "speaker": "character",
+      "line": "talk.puuvaim.band.joins",
+      "when": {
+        "band": "joins"
+      },
+      "effects": [
+        {
+          "leave": true
+        }
+      ],
+      "next": "wish-full"
+    },
+    "wish-full": {
+      "speaker": "character",
+      "line": "talk.puuvaim.wish.full",
+      "when": {
+        "band": "wishFull"
+      },
+      "effects": [
+        {
+          "leave": true
+        }
+      ],
+      "next": "wish-played"
+    },
+    "wish-played": {
+      "speaker": "character",
+      "line": "talk.puuvaim.wish.played",
+      "when": {
+        "band": "wishPlayed"
+      },
+      "effects": [
+        {
+          "leave": true
+        }
+      ],
+      "next": "wish-apart"
+    },
+    "wish-apart": {
+      "speaker": "character",
+      "line": "talk.puuvaim.wish.apart",
+      "when": {
+        "band": "wishApart"
+      },
+      "choices": [
+        {
+          "text": "talk.wish.again",
+          "next": "wish-plays"
+        },
+        {
+          "text": "talk.puuvaim.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "band-again"
+    },
+    "band-again": {
+      "speaker": "character",
+      "line": "talk.puuvaim.band.again",
+      "when": {
+        "all": [
+          {
+            "band": "again"
+          },
+          {
+            "flag": "met-puuvaim"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.puuvaim.band.askPlay",
+          "next": "band-hears"
+        },
+        {
+          "text": "talk.puuvaim.band.askPractice",
+          "next": "band-practices"
+        },
+        {
+          "text": "talk.puuvaim.askLater",
+          "next": "bye"
         }
       ],
       "next": "helped"
@@ -146,6 +263,325 @@
           "next": "bye"
         }
       ],
+      "next": "carry-asks"
+    },
+    "carry-asks": {
+      "speaker": "character",
+      "line": "talk.puuvaim.carry.asks",
+      "when": {
+        "carry": "asks"
+      },
+      "choices": [
+        {
+          "text": "talk.carry.take",
+          "next": "carry-takes"
+        },
+        {
+          "text": "talk.puuvaim.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.puuvaim.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "carry-arrives"
+    },
+    "carry-takes": {
+      "speaker": "character",
+      "line": "talk.carry.place",
+      "effects": [
+        {
+          "carry": "take"
+        }
+      ]
+    },
+    "carry-arrives": {
+      "speaker": "character",
+      "line": "talk.puuvaim.carry.arrives",
+      "when": {
+        "carry": "arrives"
+      },
+      "choices": [
+        {
+          "text": "talk.puuvaim.playTune",
+          "next": "carry-plays"
+        },
+        {
+          "text": "talk.puuvaim.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.puuvaim.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "band-memory"
+    },
+    "carry-plays": {
+      "speaker": "character",
+      "line": "talk.puuvaim.listening",
+      "effects": [
+        {
+          "carry": "play"
+        }
+      ]
+    },
+    "band-memory": {
+      "speaker": "character",
+      "line": "talk.puuvaim.band.memory",
+      "when": {
+        "all": [
+          {
+            "band": "memory"
+          },
+          {
+            "flag": "met-puuvaim"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.puuvaim.band.askMemory",
+          "next": "band-starts"
+        },
+        {
+          "text": "talk.puuvaim.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.puuvaim.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "band-part"
+    },
+    "band-part": {
+      "speaker": "character",
+      "line": "talk.puuvaim.band.part",
+      "when": {
+        "all": [
+          {
+            "band": "part"
+          },
+          {
+            "flag": "met-puuvaim"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.puuvaim.band.askTune",
+          "next": "band-tune"
+        },
+        {
+          "text": "talk.puuvaim.band.askChords",
+          "next": "band-chords"
+        },
+        {
+          "text": "talk.puuvaim.askOther",
+          "next": "ask"
+        }
+      ],
+      "next": "band-begun"
+    },
+    "band-begun": {
+      "speaker": "character",
+      "line": "talk.puuvaim.band.begun",
+      "when": {
+        "all": [
+          {
+            "band": "begun"
+          },
+          {
+            "flag": "met-puuvaim"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.puuvaim.band.askResume",
+          "next": "band-resumes"
+        },
+        {
+          "text": "talk.puuvaim.band.askChoose",
+          "next": "band-choose"
+        },
+        {
+          "text": "talk.puuvaim.askOther",
+          "next": "ask"
+        }
+      ],
+      "next": "band-waits"
+    },
+    "band-waits": {
+      "speaker": "character",
+      "line": "talk.puuvaim.band.waits",
+      "when": {
+        "all": [
+          {
+            "band": "waits"
+          },
+          {
+            "flag": "met-puuvaim"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.puuvaim.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.puuvaim.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "band-play"
+    },
+    "band-play": {
+      "speaker": "character",
+      "line": "talk.puuvaim.band.play",
+      "when": {
+        "all": [
+          {
+            "band": "play"
+          },
+          {
+            "flag": "met-puuvaim"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.puuvaim.band.askPlay",
+          "next": "band-hears"
+        },
+        {
+          "text": "talk.puuvaim.band.askPractice",
+          "next": "band-practices"
+        },
+        {
+          "text": "talk.puuvaim.askOther",
+          "next": "ask"
+        }
+      ],
+      "next": "band-member"
+    },
+    "band-member": {
+      "speaker": "character",
+      "line": "talk.puuvaim.band.member",
+      "when": {
+        "all": [
+          {
+            "band": "member"
+          },
+          {
+            "flag": "met-puuvaim"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.puuvaim.askTogether",
+          "next": "together"
+        },
+        {
+          "text": "talk.puuvaim.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.puuvaim.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "wishes"
+    },
+    "wishes": {
+      "speaker": "character",
+      "line": "talk.puuvaim.wish.asks",
+      "when": {
+        "all": [
+          {
+            "band": "wishes"
+          },
+          {
+            "flag": "met-puuvaim"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.wish.yes",
+          "next": "wish-agreed"
+        },
+        {
+          "text": "talk.puuvaim.askOther",
+          "next": "wish-else"
+        },
+        {
+          "text": "talk.puuvaim.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "wish-nears"
+    },
+    "wish-nears": {
+      "speaker": "character",
+      "line": "talk.puuvaim.wish.nears",
+      "when": {
+        "all": [
+          {
+            "band": "wishNears"
+          },
+          {
+            "flag": "met-puuvaim"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.wish.room",
+          "next": "wish-room"
+        },
+        {
+          "text": "talk.puuvaim.askOther",
+          "next": "wish-else"
+        },
+        {
+          "text": "talk.puuvaim.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "wish-ready"
+    },
+    "wish-ready": {
+      "speaker": "character",
+      "line": "talk.puuvaim.wish.ready",
+      "when": {
+        "all": [
+          {
+            "band": "wishReady"
+          },
+          {
+            "flag": "met-puuvaim"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.wish.play",
+          "next": "wish-plays"
+        },
+        {
+          "text": "talk.wish.room",
+          "next": "wish-room"
+        },
+        {
+          "text": "talk.puuvaim.askOther",
+          "next": "wish-else"
+        }
+      ],
       "next": "hello"
     },
     "play-tune": {
@@ -205,14 +641,7 @@
       "speaker": "character",
       "line": "talk.puuvaim.who",
       "when": {
-        "any": [
-          {
-            "taught": "both-hands"
-          },
-          {
-            "exchange": true
-          }
-        ]
+        "exchange": true
       },
       "effects": [
         {
@@ -221,7 +650,7 @@
       ],
       "choices": [
         {
-          "text": "talk.puuvaim.askTug",
+          "text": "talk.puuvaim.askExchange",
           "next": "exchange"
         },
         {
@@ -282,17 +711,10 @@
       "line": "talk.puuvaim.play",
       "choices": [
         {
-          "text": "talk.puuvaim.askTug",
+          "text": "talk.puuvaim.askExchange",
           "next": "exchange",
           "when": {
-            "any": [
-              {
-                "taught": "both-hands"
-              },
-              {
-                "exchange": true
-              }
-            ]
+            "exchange": true
           }
         },
         {
@@ -314,15 +736,6 @@
         }
       ]
     },
-    "tug": {
-      "speaker": "character",
-      "line": "talk.puuvaim.tug",
-      "effects": [
-        {
-          "tug": 1
-        }
-      ]
-    },
     "bye": {
       "speaker": "character",
       "line": "talk.puuvaim.bye",
@@ -335,10 +748,6 @@
     "exchange": {
       "speaker": "character",
       "line": "talk.puuvaim.exchange",
-      "when": {
-        "exchange": true
-      },
-      "next": "tug",
       "effects": [
         {
           "exchange": true
@@ -406,9 +815,138 @@
           "help": true
         }
       ]
+    },
+    "together": {
+      "speaker": "character",
+      "line": "talk.puuvaim.together",
+      "effects": [
+        {
+          "band": "rehearse"
+        }
+      ]
+    },
+    "band-starts": {
+      "speaker": "character",
+      "line": "talk.puuvaim.band.starts",
+      "effects": [
+        {
+          "band": "memory"
+        }
+      ]
+    },
+    "band-tune": {
+      "speaker": "character",
+      "line": "talk.puuvaim.band.tune",
+      "effects": [
+        {
+          "band": "tune"
+        }
+      ]
+    },
+    "band-chords": {
+      "speaker": "character",
+      "line": "talk.puuvaim.band.chords",
+      "effects": [
+        {
+          "band": "chords"
+        }
+      ]
+    },
+    "band-choose": {
+      "speaker": "character",
+      "line": "talk.puuvaim.band.choose",
+      "choices": [
+        {
+          "text": "talk.puuvaim.band.askTune",
+          "next": "band-tune"
+        },
+        {
+          "text": "talk.puuvaim.band.askChords",
+          "next": "band-chords"
+        },
+        {
+          "text": "talk.puuvaim.askLater",
+          "next": "bye"
+        }
+      ]
+    },
+    "band-resumes": {
+      "speaker": "character",
+      "line": "talk.puuvaim.band.resumes",
+      "effects": [
+        {
+          "band": "resume"
+        }
+      ]
+    },
+    "band-practices": {
+      "speaker": "character",
+      "line": "talk.puuvaim.band.practices",
+      "effects": [
+        {
+          "band": "practice"
+        }
+      ]
+    },
+    "band-hears": {
+      "speaker": "character",
+      "line": "talk.puuvaim.band.hears",
+      "effects": [
+        {
+          "band": "play"
+        }
+      ]
+    },
+    "wish-agreed": {
+      "speaker": "character",
+      "line": "talk.puuvaim.wish.agreed",
+      "effects": [
+        {
+          "band": "agree"
+        }
+      ]
+    },
+    "wish-room": {
+      "speaker": "character",
+      "line": "talk.puuvaim.wish.agreed",
+      "effects": [
+        {
+          "band": "room"
+        }
+      ]
+    },
+    "wish-plays": {
+      "speaker": "character",
+      "line": "talk.wish.plays",
+      "effects": [
+        {
+          "band": "evening"
+        }
+      ]
+    },
+    "wish-else": {
+      "speaker": "character",
+      "line": "talk.puuvaim.band.member",
+      "choices": [
+        {
+          "text": "talk.puuvaim.askTogether",
+          "next": "together"
+        },
+        {
+          "text": "talk.puuvaim.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.puuvaim.askLater",
+          "next": "bye"
+        }
+      ]
     }
   },
   "recalls": {
+    "carried": [
+      "talk.puuvaim.recall.carried"
+    ],
     "mine": [
       "talk.puuvaim.recall.mine1",
       "talk.puuvaim.recall.mine2"
@@ -426,17 +964,13 @@
     ],
     "answers": [
       "talk.puuvaim.recall.answers1",
-      "talk.puuvaim.recall.answers2"
+      "talk.puuvaim.recall.answers2",
+      "talk.puuvaim.recall.answers3"
     ],
     "unfinished": [
       "talk.puuvaim.recall.unfinished1",
-      "talk.puuvaim.recall.unfinished2"
-    ],
-    "tugWon": [
-      "talk.puuvaim.recall.tugWon"
-    ],
-    "tugLost": [
-      "talk.puuvaim.recall.tugLost"
+      "talk.puuvaim.recall.unfinished2",
+      "talk.puuvaim.recall.unfinished3"
     ],
     "away": [
       "talk.puuvaim.recall.away1",
@@ -466,6 +1000,9 @@
       "talk.puuvaim.recall.plain",
       "talk.puuvaim.menu"
     ],
+    "sent": [
+      "talk.carry.waits"
+    ],
     "hummed": [
       "talk.puuvaim.recall.hummed"
     ],
@@ -474,6 +1011,9 @@
     ],
     "hummedYours": [
       "talk.puuvaim.recall.hummedYours"
+    ],
+    "hummedFrom": [
+      "talk.carry.hummed"
     ]
   },
   "sees": {
@@ -482,6 +1022,9 @@
     ],
     "traveller": [
       "talk.puuvaim.sees.traveller"
+    ],
+    "sailor": [
+      "talk.puuvaim.sees.sailor"
     ],
     "accordionist": [
       "talk.puuvaim.sees.accordionist"
