@@ -90,11 +90,11 @@ export function soundsOf(asWritten: Heard): { sounds: LessonSound[]; beats: numb
   });
   // the keys of a rolled chord stay down until all of it is over
   const rolled = (sound: LessonSound): LessonSound => { const chord = lengths ? ornamentOf(item, sound.notes[0]!) : null; return chord?.sign === 'rolled' ? { ...sound, to: (sounds.find((s) => s.notes.includes(chord.to)) ?? sounds.at(-1)!).to } : sound; };
-  // the pedal holds the notes under it on until it comes up, or until the same key is struck again
+  // the pedal holds the notes under it on until it comes up or the way goes back, or until the same key is struck again
   const headAt = (sound: LessonSound) => headOf(item, sound.notes[0]!), ringing = (sound: LessonSound, i: number): LessonSound => {
     const pedal = item.pedals?.find(([from, to]) => isPedalled({ pedals: [[from, to]] }, headAt(sound)));
     if (!pedal) return sound;
-    const next = sounds.slice(i + 1).find((later) => headAt(later) > pedal[1] || later.notes.some((n) => sound.notes.some((own) => answer[own] === answer[n])));
+    const next = sounds.slice(i + 1).find((later, l) => headAt(later) > pedal[1] || headAt(later) < headAt(sounds[i + l]!) || later.notes.some((n) => sound.notes.some((own) => answer[own] === answer[n])));
     return { ...sound, to: next?.from ?? at };
   };
   return { sounds: sounds.map(rolled).map(ringing), beats: at };

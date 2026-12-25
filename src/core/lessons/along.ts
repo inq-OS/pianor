@@ -3,9 +3,10 @@
  * that say how to play or with which hand, *simile*, and chord symbols, whose chord the left hand plays under the tune.
  * Pure: no DOM, no engine. Never saved.
  */
-import { spellingToMidi, type Spelling } from '../chart/pitch';
+import { midiToSpelling, spellingToMidi, type Spelling } from '../chart/pitch';
 import { wordKind } from '../chart/words';
 import type { LessonItem } from './lesson';
+import { KEY_RANGE } from './keyRange';
 import type { StaffWriting } from './parts';
 import type { Performed } from './ornament';
 import { beatsInBar, startsOf, strikesOf } from './strikes';
@@ -25,8 +26,8 @@ export type AlongAsked = (typeof ALONG_ASKED)[number];
 type Along = Pick<StaffWriting, 'words' | 'pedals'>;
 /** Whether the pedal is down at the note `at`. */
 export const isPedalled = ({ pedals = [] }: { pedals?: readonly (readonly [number, number])[] }, at: number): boolean => pedals.some(([from, to]) => at >= from && at <= to);
-/** The word of `kind`'s sort that holds at the note `at`: a word holds to the next of its sort. */
-export const wordAt = (words: readonly (readonly [number, string])[], sort: ReturnType<typeof wordKind>, at: number): string | undefined => words.filter(([from, text]) => from <= at && wordKind(text) === sort).at(-1)?.[1];
+/** The word of `kind`'s sort that holds at the note `at`: a word holds to the next of its sort, and *simile* goes on with it. */
+export const wordAt = (words: readonly (readonly [number, string])[], sort: ReturnType<typeof wordKind>, at: number): string | undefined => words.filter(([from, text]) => from <= at && wordKind(text) === sort && !isSimile(text)).at(-1)?.[1];
 
 /** The places of the notes asked for by `asked`, in order. */
 export function placesAsked(count: number, asked: AlongAsked, staff: Along): number[] {
@@ -51,18 +52,25 @@ export const isSimile = (text: string): boolean => ['sim.', 'simile'].includes(t
 /** The signs of how a note is touched that *simile* goes on with. */
 const GOES_ON: readonly string[] = ['staccatissimo', 'staccato', 'tenuto', 'accent', 'marcato'];
 type Signed = Pick<LessonItem, 'signs' | 'words' | 'beats' | 'measure'>;
-/** An item with the signs that *simile* leaves out written in: from there on each note has those of the note before it on the same beat of its bar, or the one sign all the notes before it have. */
+/** An item with the signs that each *simile* leaves out written in: from there to the next one each note has those of the note before it on the same beat of its bar, or the one sign all the notes before it have. */
 export function withSimile<T extends Signed>(item: T, count: number): T {
-  const { signs = [], words = [], beats, measure } = item, from = words.find(([, text]) => isSimile(text))?.[0];
-  if (from === undefined) return item;
-  const starts = beats ? startsOf(beats) : Array.from({ length: count }, (_, i) => i), bar = beatsInBar(measure), own = (at: number) => signs.filter(([on, sign]) => on === at && GOES_ON.includes(sign)).map(([, sign]) => sign);
-  const before = Array.from({ length: from }, (_, i) => i), first = own(0), alike = before.every((at) => String(own(at)) === String(first));
-  const more = Array.from({ length: count - from }, (_, i) => from + i).flatMap((at) => {
-    if (own(at).length > 0) return [];
-    const like = before.filter((b) => starts[b]! % bar === starts[at]! % bar).at(-1);
-    return (alike ? first : like === undefined ? [] : own(like)).map((sign) => [at, sign] as const);
+  const { words = [], beats, measure } = item, from = words.filter(([at, text]) => isSimile(text) && at < count).map(([at]) => at);
+  if (from.length === 0) return item;
+  const starts = beats ? startsOf(beats) : Array.from({ length: count }, (_, i) => i), bar = beatsInBar(measure), range = (first: number, end: number) => Array.from({ length: end - first }, (_, i) => first + i);
+  let signs = item.signs ?? [];
+  from.forEach((start, s) => {
+    const own = (at: number) => signs.filter(([on, sign]) => on === at && GOES_ON.includes(sign)).map(([, sign]) => sign);
+    // after one *simile* the next goes on from the signs written since
+    const since = from[s - 1] ?? 0, again = s === 0 ? undefined : item.signs?.find(([on, sign]) => on > since && on < start && GOES_ON.includes(sign))?.[0];
+    const before = range(again ?? since, start), first = own(before[0] ?? 0), alike = before.every((at) => String(own(at)) === String(first));
+    const more = range(start, from[s + 1] ?? count).flatMap((at) => {
+      if (own(at).length > 0) return [];
+      const like = before.filter((b) => starts[b]! % bar === starts[at]! % bar).at(-1);
+      return (alike ? first : like === undefined ? [] : own(like)).map((sign) => [at, sign] as const);
+    });
+    signs = [...signs, ...more];
   });
-  return { ...item, signs: [...signs, ...more].sort((a, b) => a[0] - b[0]) };
+  return { ...item, signs: [...signs].sort((a, b) => a[0] - b[0]) };
 }
 /** Whether a *simile* has signs before it to go on with. */
 export const saysSimile = (item: Signed): boolean => (item.words ?? []).every(([at, text]) => !isSimile(text) || (item.signs ?? []).some(([on, sign]) => on < at && GOES_ON.includes(sign)));
@@ -81,11 +89,11 @@ export function chordUnder(symbol: string, tune: number): Spelling[] {
   return spellingToMidi(chord.at(-1)!) < tune ? chord : chord.map((note) => ({ ...note, octave: 2 }));
 }
 
-/** A chord symbol moved with the notes under it; null where it cannot be written there. */
-export function movedSymbol(symbol: string, move: (note: Spelling) => Spelling | null): string | null {
-  const [, step, sign, suffix] = SYMBOL.exec(symbol)!, root = move({ step: step as Spelling['step'], alter: sign === 'b' ? -1 : sign === '#' ? 1 : 0, octave: 4 });
-  const text = root && `${root.step}${root.alter < 0 ? 'b'.repeat(-root.alter) : '#'.repeat(root.alter)}${suffix}`;
-  return text !== null && isLeadSymbol(text) ? text : null;
+/** A chord symbol moved with the notes under it by `by` half steps; under its root's plainer name where the moved one cannot be written. */
+export function movedSymbol(symbol: string, by: number, move: (note: Spelling) => Spelling | null): string {
+  const [, step, sign, suffix] = SYMBOL.exec(symbol)!, root: Spelling = { step: step as Spelling['step'], alter: sign === 'b' ? -1 : sign === '#' ? 1 : 0, octave: 4 };
+  const moved = move(root), { step: letter, alter } = moved && Math.abs(moved.alter) < 2 ? moved : midiToSpelling(spellingToMidi(root) + by);
+  return `${letter}${alter < 0 ? 'b' : alter > 0 ? '#' : ''}${suffix}`;
 }
 
 /** The keys of a tune with its chord symbols, each chord struck under the tune's note it stands over; undefined where no symbol is over a note alone (a chord written out is played as it stands). */
@@ -103,7 +111,16 @@ export function wrongSymbols(count: number, { symbols, chords, ties, rhythm, rep
   if (!symbols) return null;
   if (ties || rhythm || repeats || road || change || graces || measure === 'whole' || signs.length > 0) return 'chord symbols go over plain notes written once';
   const firsts = strikesOf(count, chords).map((strike) => strike[0]!);
+  // a chord is either written out everywhere or left to its symbol
+  const alone = firsts.filter((at, s) => (firsts[s + 1] ?? count) === at + 1);
+  if (alone.length < firsts.length && symbols.some(([at]) => alone.includes(at))) return 'chord symbols over notes alone beside chords written out';
   return symbols.some(([at, text], i) => !firsts.includes(at) || at <= (symbols[i - 1]?.[0] ?? -1) || !isLeadSymbol(text)) ? 'a chord symbol that is none, or over no strike' : null;
+}
+/** What is wrong with the chords the symbols ask for under the tune `written`, or null: one the keyboard has no room for under its note. */
+export function wrongLead(written: readonly Spelling[], { symbols = [], chords }: Pick<StaffWriting, 'symbols' | 'chords'>): string | null {
+  const alone = strikesOf(written.length, chords).filter((strike) => strike.length === 1).map(([at]) => at!), over = new Map(symbols);
+  const fits = (at: number) => { const tune = spellingToMidi(written[at]!); return chordUnder(over.get(at)!, tune).map(spellingToMidi).every((key) => key < tune && key >= KEY_RANGE.low); };
+  return alone.every((at) => !over.has(at) || fits(at)) ? null : 'a chord with no room under its note';
 }
 /** What is wrong with the pedal's line, or null: over two notes at least, each stretch after the one before. */
 export function wrongPedals(count: number, { pedals, rhythm, ties }: StaffWriting): string | null {

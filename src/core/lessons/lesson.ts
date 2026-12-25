@@ -15,7 +15,7 @@ import { topicGraph, type TopicGraph } from '../knowledge/topics';
 import { catalogTopicIds, type Catalog } from './catalog';
 
 import { rhythmItems, strikes, type WrittenBar } from './rhythm';
-import { ledBy, type AlongAsked } from './along';
+import { ledBy, wrongLead, type AlongAsked } from './along';
 import { isPlaced, placedGroups } from './findQuestions';
 import { performed, wrongOrnamentKeys } from './ornament';
 import { phraseWriting, playedPath, wrongPhrase, type BarsTwice, type StaffSign } from './phrase';
@@ -328,7 +328,7 @@ export function standingMarks(staff: StaffWriting & { notes: readonly number[]; 
 
 /** What is wrong with what is written over a step's notes, or null. */
 const wrongWriting = (written: readonly Spelling[], step: StaffWriting): string | null =>
-  wrongArcs(written.length, step) ?? wrongChange(written.length, step) ?? wrongPhrase(written.length, step) ?? wrongOrnamentKeys(written, step);
+  wrongArcs(written.length, step) ?? wrongChange(written.length, step) ?? wrongPhrase(written.length, step) ?? wrongOrnamentKeys(written, step) ?? wrongLead(written, step);
 
 /**
  * Validate lessons against the catalog: each lesson's shape, a topic and needs the catalog knows, one lesson per topic,
@@ -760,8 +760,8 @@ function questions(items: LessonItems): LessonItem[] {
     case 'read':
       return items.of.map((phrase) => {
         const written = spelledNotes(phrase.notes);
-        const notes = written.map(spellingToMidi), { measure } = phrase;
-        return { shown: notes, ...playedAs(written, phrase), read: true, ...(measure ? { measure } : {}), ...phraseWriting(phrase), ...(phrase.symbols ? { turns: 'underTune' as const } : {}), ...(items.touch ? { touch: true } : {}), ...(phrase.ties ? { ties: phrase.ties } : {}), ...(phrase.slurs ? { slurs: phrase.slurs } : {}), ...(phrase.change ? { change: phrase.change } : {}), ...(phrase.fifths === undefined ? {} : { fifths: phrase.fifths }) };
+        const notes = written.map(spellingToMidi), { measure } = phrase, asked = playedAs(written, phrase);
+        return { shown: notes, ...asked, read: true, ...(measure ? { measure } : {}), ...phraseWriting(phrase), ...(asked.path && phrase.symbols ? { turns: 'underTune' as const } : {}), ...(items.touch ? { touch: true } : {}), ...(phrase.ties ? { ties: phrase.ties } : {}), ...(phrase.slurs ? { slurs: phrase.slurs } : {}), ...(phrase.change ? { change: phrase.change } : {}), ...(phrase.fifths === undefined ? {} : { fifths: phrase.fifths }) };
       });
     case 'interval':
       return items.numbers.flatMap((number) => INTERVAL_KEYS.slice(0, INTERVAL_KEYS.length - (number - 1)).flatMap((low, i) => {

@@ -325,3 +325,7 @@ describe('swing and both hands', () => {
     expect(strikes('3/4: 4 4 4 // 4. 4. | 2. // 4 4 4', [60, 62, 64, 48, 50, 60, 48, 50, 52])).toBe(true);
   });
 });
+
+it('refuses a swing in a meter of eighths, and a group of none', () => {
+  for (const text of ['swing: 7/8: 4 4 4.', 'swing: 6/8: 4. 4.', '0+5/4: 4 4 4 2', '5+0/8: 4 4.']) expect(isRhythm(text), text).toBe(false);
+});

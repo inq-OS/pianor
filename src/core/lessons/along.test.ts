@@ -1,7 +1,7 @@
 // Covers ft_1_39.AC14 and AC15: what is written along a lesson's notes, the pedal, words, simile and chord symbols.
 import { describe, expect, it } from 'vitest';
 import { noteName, parseNoteName, spellingToMidi } from '../chart/pitch';
-import { chordUnder, placesAsked, withSimile } from './along';
+import { chordUnder, movedSymbol, placesAsked, withSimile, wrongLead } from './along';
 import { lessonChart } from './chart';
 import { itemsSchema, lessonItems, type LessonItem } from './lesson';
 import { wrongPhrase } from './phrase';
@@ -49,10 +49,46 @@ describe('chord symbols over a tune', () => {
   });
 });
 
+describe('chord symbols a teacher writes or moves', () => {
+  it('leaves a chord written out as the staff has it, and no such chord stands beside symbols over notes alone', () => {
+    const written = { chords: [3], symbols: [[0, 'C']] as [number, string][] };
+    expect(wrongPhrase(3, written)).toBeNull();
+    const [item] = lessonItems(itemsSchema.parse({ kind: 'read', of: [{ notes: 'C4 E4 G4', ...written }, { notes: 'E4', symbols: [[0, 'C']] }] }), 'seed', 8).filter((i) => i.answer[0] === 60);
+    expect(taken(item!, [48])).toBe(0);
+    expect(wrongPhrase(4, { chords: [3, 1], symbols: [[3, 'C']] })).toMatch(/written out/);
+  });
+
+  it('refuses a symbol whose chord has no room under its note', () => {
+    const lead = (note: string, symbol: string) => wrongLead([parseNoteName(note)], { symbols: [[0, symbol]] });
+    expect([lead('A2', 'Cmaj7'), lead('G2', 'C'), lead('E3', 'Cb')].every((wrong) => wrong !== null)).toBe(true);
+    expect(lead('C4', 'Cmaj7')).toBeNull();
+    expect(() => itemsSchema.parse({ kind: 'read', of: [{ notes: 'G2', symbols: [[0, 'C']] }, { notes: 'E4' }] })).toThrow();
+  });
+
+  it('moves with the notes, under a plainer name where the root would need two signs', () => {
+    expect(movedSymbol('Dbm7', 1, () => null)).toBe('Dm7');
+    expect(movedSymbol('F#', 1, () => ({ step: 'F', alter: 2, octave: 4 }))).toBe('G');
+    expect(movedSymbol('Am', 3, () => ({ step: 'C', alter: 0, octave: 5 }))).toBe('Cm');
+  });
+
+  it('asks no finger where a symbol is over the notes', () => {
+    expect(staffItem({ ...LEAD, fingers: [3, 5, 4, 2] }).fingers).toBeUndefined();
+  });
+});
+
 describe('the pedal and the words along a tune', () => {
   it('ft_1_39.AC14 holds what the pedal holds until it comes up, or the same key comes again', () => {
     const { sounds } = soundsOf(staffItem(staff('C4 E4 C4 G4 F4', { pedals: [[0, 3]] })));
     expect(sounds.map((s) => Math.round(s.to * 10) / 10)).toEqual([2, 4, 4, 4, 4.9]);
+  });
+
+  it('ends the pedal where the bars are played again', () => {
+    const { sounds } = soundsOf(staffItem(staff('C4 D4 E4 F4 G4 A4 B4 C5', { repeats: [{ from: 0, to: 0 }], pedals: [[2, 3]] })));
+    expect(sounds.slice(2, 4).map((s) => s.to)).toEqual([4, 4]);
+  });
+
+  it('holds a word through a simile', () => {
+    expect(placesAsked(8, 'leggiero', { words: [[0, 'leggiero'], [4, 'sim.']] })).toHaveLength(8);
   });
 
   it('ft_1_39.AC15 asks for the notes a word is meant for, or those with the pedal down or up', () => {
@@ -74,6 +110,8 @@ describe('simile', () => {
     expect(holdAsks(dots)).toEqual(Array.from({ length: 8 }, () => 'short'));
     const accents = item({ signs: [[0, 'accent']], words: [[4, 'sim.']] });
     expect(withSimile(accents, 8).signs).toEqual([[0, 'accent'], [4, 'accent']]);
+    const twice = item({ signs: [[0, 'staccato'], [1, 'staccato'], [4, 'accent'], [5, 'accent']], words: [[2, 'sim.'], [6, 'sim.']] });
+    expect(withSimile(twice, 8).signs!.map(([, sign]) => sign)).toEqual(['staccato', 'staccato', 'staccato', 'staccato', 'accent', 'accent', 'accent', 'accent']);
     // the staff itself writes only the word
     expect(lessonChart({ ...accents, played: 0 }, false).notes.filter((n) => n.articulations)).toHaveLength(1);
   });

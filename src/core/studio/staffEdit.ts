@@ -8,6 +8,7 @@ import { keyAlters } from '../chart/key';
 import { diatonicIndex, midiToSpelling, noteName, spellingToMidi, STEPS, type Spelling } from '../chart/pitch';
 import { fifthsAt, spellingsOf } from '../lessons/lesson';
 import { KEY_RANGE, wrongArcs, wrongChange } from '../lessons/parts';
+import { wrongLead, wrongSymbols } from '../lessons/along';
 import { keptOrnaments, wrongOrnamentKeys, wrongOrnaments } from '../lessons/ornament';
 import { PHRASE_FIELDS, wrongPhrase } from '../lessons/phrase';
 import type { Block } from '../lessons/source';
@@ -69,7 +70,6 @@ function rewritten(block: StaffBlock, strikes: readonly (readonly Written[])[], 
   const placed = <T>(signs: readonly (readonly [number, T])[]) => signs.flatMap(([was, sign]): [number, T][] => (now(was) < 0 ? [] : [[now(was), sign]]));
   if (block.hairpins) next.hairpins = along(block.hairpins);
   if (block.octaves) next.octaves = along(block.octaves);
-  if (block.pedals) next.pedals = block.pedals.flatMap(([from, to]) => over({ from, to }).map((span): [number, number] => [span.from, span.to]));
   // a chord is still rolled when its lowest note, which has the sign, is taken off
   const rolls = strikesOf(block.notes.length, block.chords), left = (was: number) => (rolls.find((strike) => strike[0] === was) ?? []).find((i) => now(i) >= 0) ?? was;
   if (block.signs) next.signs = placed(block.signs.map(([was, sign]) => [sign === 'rolled' ? left(was) : was, sign]));
@@ -79,7 +79,10 @@ function rewritten(block: StaffBlock, strikes: readonly (readonly Written[])[], 
     return to < 0 ? [] : [[to, sign]];
   }))];
   if (block.words) next.words = moved(block.words);
-  if (block.symbols) next.symbols = moved(block.symbols);
+  // a chord symbol and the pedal's line go by whole strikes
+  const struck = strikesOf(flat.length, next.chords), firstOf = (at: number) => struck.find((strike) => strike.includes(at))![0]!;
+  if (block.pedals) next.pedals = block.pedals.flatMap(([from, to]) => over({ from, to }).map((span): [number, number] => [firstOf(Math.min(span.from, span.to)), Math.max(span.from, span.to)]));
+  if (block.symbols) next.symbols = [...new Map(moved(block.symbols).map(([at, text]): [number, string] => [firstOf(at), text]))];
   if (block.clefChanges) next.clefChanges = realChanges(moved(block.clefChanges), block.clefChanges[0]?.[1] === 'bass' ? 'treble' : 'bass');
   const made = writable(next);
   madeFrom.set(made, { of: block, places: flat.map((note) => note.was) });
@@ -109,6 +112,7 @@ function writable(block: StaffBlock): StaffBlock {
   // an ornament the notes no longer go with goes alone
   if (wrongOrnaments(count, next) !== null || wrongOrnamentKeys(spelled, next) !== null) Object.assign(next, keptOrnaments(spelled, next));
   for (const field of ['signs', 'graces'] as const) if (next[field]?.length === 0) delete next[field];
+  if (wrongSymbols(count, next) !== null || wrongLead(spelled, next) !== null) delete next.symbols;
   if (wrongPhrase(count, next) !== null) for (const field of PHRASE_FIELDS) delete next[field];
   return next;
 }

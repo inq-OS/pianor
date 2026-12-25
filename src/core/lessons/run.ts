@@ -97,7 +97,7 @@ export function staffItem(staff: NonNullable<PlayedStep['staff']>): LessonItem {
   const { notes, names, fifths, fingers, measure, firstBar, ties, slurs, change, clefs } = staff;
   const written = spellingsOf(notes, names), { spelled, ...asked } = playedAs(written ?? notes.map((midi) => midiToSpelling(midi)), staff), { path } = asked;
   const played = <T>(list: T[]): T[] => path?.map((at) => list[at]!) ?? list;
-  return { shown: notes, ...asked, ...phraseWriting(staff), ...(asked.path && staff.symbols ? { turns: 'underTune' as const } : {}), ...(written || asked.lengths ? { spelled } : {}), ...(fifths === undefined ? {} : { fifths }), ...(measure ? { measure } : {}), ...(firstBar === undefined ? {} : { firstBar }), ...(ties ? { ties } : {}), ...(slurs ? { slurs } : {}), ...(change ? { change } : {}), ...(clefs ? { clefs } : {}), ...(fingers ? { fingers: { shown: fingers, answer: played(fingers) } } : {}) };
+  return { shown: notes, ...asked, ...phraseWriting(staff), ...(asked.path && staff.symbols ? { turns: 'underTune' as const } : {}), ...(written || asked.lengths ? { spelled } : {}), ...(fifths === undefined ? {} : { fifths }), ...(measure ? { measure } : {}), ...(firstBar === undefined ? {} : { firstBar }), ...(ties ? { ties } : {}), ...(slurs ? { slurs } : {}), ...(change ? { change } : {}), ...(clefs ? { clefs } : {}), ...(fingers && !(asked.path && staff.symbols) ? { fingers: { shown: fingers, answer: played(fingers) } } : {}) };
 }
 
 /** What a step asks of its staff: its notes, or with a rhythm its bars one by one, tapped on any key but in the play-along. */

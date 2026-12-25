@@ -10,7 +10,7 @@ import type { Hairpin } from '../chart/directions';
 import type { OctaveLine } from '../chart/octaveLines';
 import type { RoadMark } from '../chart/roadMap';
 import { beatsSchema, clefChangesSchema, hairpinsSchema, gracesSchema, motifAgain, octavesSchema, pedalsSchema, repeatsSchema, roadSchema, signsSchema, symbolsSchema, untoldTouch, wordsSchema, wrongPhrase, type BarsTwice, type StaffSign } from './phrase';
-import { ALONG_ASKED, placesAsked } from './along';
+import { ALONG_ASKED, placesAsked, wrongLead } from './along';
 import { strikesOf } from './strikes';
 import { isSignMark, SIGN_KINDS, type SignKind } from './signMarks';
 import { noteName, parseNoteName, spellingToMidi, type Spelling } from '../chart/pitch';
@@ -239,12 +239,13 @@ const strikesHold = ({ notes, chords }: { notes: string; chords?: number[] }): b
 /** Whether every chord of a phrase is rolled: its notes are then struck one by one. */
 const rollsAll = ({ notes, chords, signs = [] }: { notes: string; chords?: number[]; signs?: [number, string][] }): boolean => strikesOf(spelledNotes(notes).length, chords).every(([at, ...more]) => more.length === 0 || signs.some(([on, sign]) => on === at && sign === 'rolled'));
 /** A phrase to read, written out. */
-const phraseSchema = z.object({ notes: namesSchema, fifths: fifthsSchema.exactOptional(), chords: staffWriting.chords, ties: staffWriting.ties, slurs: staffWriting.slurs, change: staffWriting.change, measure: staffWriting.measure, beats: staffWriting.beats, signs: staffWriting.signs, repeats: staffWriting.repeats, hairpins: staffWriting.hairpins, words: staffWriting.words, road: staffWriting.road, clefChanges: staffWriting.clefChanges, octaves: staffWriting.octaves, graces: staffWriting.graces , symbols: staffWriting.symbols }).strict()
+const phraseSchema = z.object({ notes: namesSchema, fifths: fifthsSchema.exactOptional(), chords: staffWriting.chords, ties: staffWriting.ties, slurs: staffWriting.slurs, change: staffWriting.change, measure: staffWriting.measure, beats: staffWriting.beats, signs: staffWriting.signs, repeats: staffWriting.repeats, hairpins: staffWriting.hairpins, words: staffWriting.words, road: staffWriting.road, clefChanges: staffWriting.clefChanges, octaves: staffWriting.octaves, graces: staffWriting.graces, symbols: staffWriting.symbols }).strict()
   .refine((phrase) => wrongChange(spelledNotes(phrase.notes).length, phrase) === null, { message: 'its new key does not start a bar' })
   .refine((phrase) => wrongArcs(spelledNotes(phrase.notes).length, phrase) === null, { message: 'its ties or slurs are not over its notes' })
   .refine(strikesHold, { message: 'its chords hold other than its notes' })
   .refine((phrase) => wrongPhrase(spelledNotes(phrase.notes).length, phrase) === null, { message: 'its lengths, signs, repeats or what goes along them are not over its notes' })
-  .refine((phrase) => wrongOrnamentKeys(spelledNotes(phrase.notes), phrase) === null, { message: 'a slide or a trill its notes do not go with' });
+  .refine((phrase) => wrongOrnamentKeys(spelledNotes(phrase.notes), phrase) === null, { message: 'a slide or a trill its notes do not go with' })
+  .refine((phrase) => wrongLead(spelledNotes(phrase.notes), phrase) === null, { message: 'a chord symbol with no room for its chord under the tune' });
 /** A tune with something to find in it: its motif come back, its `second` phrase, or the notes a word or the pedal is meant for (`asks`). */
 const findSchema = z.object({ notes: namesSchema, beats: beatsSchema, fifths: fifthsSchema.exactOptional(), measure: staffWriting.measure, second: z.number().int().min(2).exactOptional(), words: staffWriting.words, pedals: staffWriting.pedals, asks: z.enum(ALONG_ASKED).exactOptional() }).strict()
   .refine((tune) => wrongPhrase(spelledNotes(tune.notes).length, tune) === null, { message: 'its lengths do not fill its bars' })

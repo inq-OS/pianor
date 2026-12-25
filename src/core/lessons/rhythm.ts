@@ -75,7 +75,7 @@ const besidePickup = (silent: boolean, feel: WrittenBar['feel']): string | null 
 function meterNamed(name: string): Meter | undefined {
   const [groups, den] = name.split('/'), counts = groups!.split('+').map(Number), num = counts.reduce((sum, n) => sum + n, 0);
   const known = METERS.find((m) => m.num === num && m.den === Number(den));
-  return known && counts.length > 1 ? groupedMeter(counts, known.den) : known;
+  return counts.some((n) => n < 1) ? undefined : known && counts.length > 1 ? groupedMeter(counts, known.den) : known;
 }
 /** Which measures, from 0, are written as "%", the one before once more, and all of them written out. */
 const writtenOut = (parts: readonly string[]): { again: number[]; parts: string[] } => ({
@@ -94,6 +94,13 @@ function writtenMeasure(text: string, measure: string, meter: Meter, ticks: numb
   return { lengths, silent: open !== undefined };
 }
 
+/** The notes before a bar's first measure and how long they are; none without `before`. */
+function pickupOf(text: string, before: string | undefined, meter: Meter): { pickup: number; lead: RhythmLength[] } {
+  if (before === undefined) return { pickup: 0, lead: [] };
+  const pickup = ticksOf(measureLengths(text, before, meter));
+  return { pickup, lead: measureLengths(text, before, meter, ticksPerBar(meter) - pickup) };
+}
+const canSwing = (meter: Meter): boolean => meter.den !== 8;
 const isOneMeasure = (written: string, pickup: number): boolean => pickup === 0 && !/[+()]/.test(written);
 const isLeftHand = (lengths: readonly RhythmLength[]): boolean => !lengths.some((l) => l.tie) && lengths.some((l) => !l.rest);
 /** Whether a bar can be asked: something to strike, and each tie to a note after it. */
@@ -113,8 +120,9 @@ export function parseRhythm(text: string): WrittenBar[] {
       if (!known) throw wrong('is of no meter the game reads');
       meter = known;
     }
+    if (!canSwing(meter) && feel === 'swing') throw wrong('has no eighths to swing');
     const full = ticksPerBar(meter);
-    const pickup = before === undefined ? 0 : ticksOf(measureLengths(text, before, meter)), lead = before === undefined ? [] : measureLengths(text, before, meter, full - pickup);
+    const { pickup, lead } = pickupOf(text, before, meter);
     if (pickup >= full) throw wrong('has a pick-up as long as a measure');
     if (more !== undefined || (left !== undefined && !isOneMeasure(whole!, pickup))) throw wrong('has more for two hands than a measure each');
     const under = left === undefined ? null : measureLengths(text, left, meter);
@@ -170,7 +178,7 @@ export function beatsFor({ rhythm }: Pick<LessonItem, 'rhythm'>, beats: number):
   return Math.min(pulse < PPQ ? 2 * beats : beats, Math.floor((MS_PER_MINUTE * quickest) / (QUICKEST_MS * pulse)));
 }
 
-/** A question whose chart writes the measures `again` with the sign of a repeated bar, and measures of rest in a row as one long rest. */
+/** A question whose chart writes the measures `again` with the sign of a repeated bar, and measures of one whole rest in a row as one long rest. */
 function shortened(question: RhythmQuestion, again: readonly number[]): RhythmQuestion {
   const { chart } = question, silent = chart.bars.map((bar) => !chart.notes.some((n) => n.tick >= bar.startTick && n.tick < bar.endTick) && chart.rests.some((r) => r.tick === bar.startTick && r.dur === bar.endTick - bar.startTick));
   const restRuns = silent.flatMap((is, i) => { const end = silent.indexOf(false, i), to = (end < 0 ? silent.length : end) - 1; return is && !silent[i - 1] && to > i ? [{ startBar: i, endBar: to }] : []; });
