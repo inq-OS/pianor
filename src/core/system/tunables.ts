@@ -130,9 +130,10 @@ export const TUNABLES: readonly Tunable[] = [
     slipMs: { feature: 'ft_1_60', note: 'A slot this short or shorter is a slip: not judged', unit: 'ms', min: 0, max: 400, step: 10 },
   }, { context: ['MIDI_LATENCY', 'PRESS_RULES'] }),
   ...fieldsOf('touch', 'LESSON_TOUCH', 'lesson', LESSON_TOUCH, {
-    fermata: { feature: 'ft_1_39', note: 'Theory lessons: a note under a fermata is held at least this many times its written length, by the pace of the other notes', unit: 'factor', min: 1, max: 2, step: 0.05 },
-    louder: { feature: 'ft_1_39', note: 'Theory lessons: an accented note is at least this much louder than the plain notes\' middle (of the loudness from 0 to 1)', unit: 'share', min: 0.01, max: 0.5, step: 0.01 },
+    fermata: { feature: 'ft_1_39', note: 'Theory lessons: a note under a fermata is held at least this many times its written length, by the pace of the other notes', unit: 'factor', min: 1, max: 1.9, step: 0.05 },
+    louder: { feature: 'ft_1_39', note: 'Theory lessons: an accented note is at least this much louder than the plain notes\' middle, and the second half of a crescendo than its first (of the loudness from 0 to 1)', unit: 'share', min: 0.01, max: 0.5, step: 0.01 },
     joinedGapMs: { feature: 'ft_1_39', note: 'Theory lessons: notes under a slur count as joined over a gap up to this', unit: 'ms', min: 0, max: 300, step: 5 },
+    slower: { feature: 'ft_1_39', note: 'Theory lessons: the last notes of a ritardando take at least this many times the time of the notes before it; those of an accelerando as many times less', unit: 'factor', min: 1.02, max: 1.6, step: 0.01 },
   }, { context: ['TOUCH_RULES', 'KEYBOARD_VELOCITY'], measured: 'velocity' }),
   ...fieldsOf('playback', 'ARTICULATION_PLAYBACK', 'marks', ARTICULATION_PLAYBACK, {
     staccatoShare: { feature: 'core_09', note: 'Share of its written length a staccato note sounds, and its full hold in Tempo mode', unit: 'share', min: 0.2, max: 0.9, step: 0.05 },

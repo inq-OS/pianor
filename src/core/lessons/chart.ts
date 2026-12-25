@@ -9,8 +9,9 @@ import { midiToSpelling, type Spelling } from '../chart/pitch.ts';
 import { PPQ } from '../chart/time.ts';
 import type { LessonItem } from './lesson.ts';
 import type { LessonSource } from './source.ts';
-import type { Dynamic } from '../chart/dynamics.ts';
-import { isLoudness, type StaffSign } from './phrase.ts';
+import type { Dynamic, Sudden } from '../chart/dynamics.ts';
+import { chartRepeats, isLoudness, isSuddenSign, type StaffSign } from './phrase.ts';
+import type { Direction } from '../chart/directions.ts';
 import { startsOf, startsShown, strikeBegun, strikesOf } from './strikes.ts';
 
 /** Of a grand staff, the notes below this go on the bass staff. */
@@ -31,8 +32,10 @@ const nextBeat = (now: LessonItem & { played: number }, last: number): number =>
 const changeBeat = (note: number, after: number | null, from: number, beatAt: (i: number) => number, drawn: number): number | null => (after !== null && note === 0 ? after : from + note < drawn ? beatAt(from + note) : null);
 
 /** Both staves, or the bass one alone: as the lesson names them (`clefs`), else as the notes lie, two hands always on both. */
-const stavesOf = (now: LessonItem, low: number, high: number, question: boolean): { grand: boolean; bass: boolean } => (now.clefs
-  ? { grand: now.clefs === 'both', bass: now.clefs === 'bass' }
+const stavesOf = (now: LessonItem, low: number, high: number, question: boolean): { grand: boolean; bass: boolean } => (now.clefChanges
+  // one staff goes through both clefs, from the one its first change leaves
+  ? { grand: false, bass: now.clefChanges[0]![1] === 'treble' }
+  : now.clefs ? { grand: now.clefs === 'both', bass: now.clefs === 'bass' }
   : { grand: (question && inTwoHands(now)) || (low <= GRAND_FROM && high >= MIDDLE_C), bass: high < MIDDLE_C });
 /** The staves of a phrase: both, or the one it stands on. */
 const tracksOf = (grand: boolean, hand: LessonItem['hand'], bass: boolean): Chart['tracks'] => (grand
@@ -40,13 +43,22 @@ const tracksOf = (grand: boolean, hand: LessonItem['hand'], bass: boolean): Char
   : [{ id: 'play', role: 'play', hand: hand === 'L' ? 'LH' : 'RH', clef: bass ? 'bass' : 'treble' }]);
 
 /** The signs of the note at `i`, as a chart's note carries them. */
-function signedAs(i: number, signs: LessonItem['signs'] = []): Pick<ChartNote, 'articulations' | 'dynamic'> {
-  const own = signs.filter(([at]) => at === i).map(([, sign]) => sign), touches = own.filter((sign): sign is Exclude<StaffSign, Dynamic> => !isLoudness(sign)), dynamic = own.find(isLoudness);
-  return { ...(touches.length > 0 ? { articulations: sortedMarks(touches) } : {}), ...(dynamic ? { dynamic } : {}) };
+function signedAs(i: number, signs: LessonItem['signs'] = []): Pick<ChartNote, 'articulations' | 'dynamic' | 'sudden'> {
+  const own = signs.filter(([at]) => at === i).map(([, sign]) => sign), touches = own.filter((sign): sign is Exclude<StaffSign, Dynamic | Sudden> => !isLoudness(sign) && !isSuddenSign(sign)), dynamic = own.find(isLoudness), sudden = own.find(isSuddenSign);
+  return { ...(touches.length > 0 ? { articulations: sortedMarks(touches) } : {}), ...(dynamic ? { dynamic } : {}), ...(sudden ? { sudden } : {}) };
 }
 
 /** The bars played twice, and their two endings, as a chart has them. */
-const repeatsOf = (repeats: LessonItem['repeats']): Pick<Chart, 'repeats'> => (repeats ? { repeats: repeats.map(({ from, to, endings }) => ({ startBar: from, endBar: to, ...(endings ? { endings: { first: { startBar: to, endBar: to }, second: { startBar: to + 1, endBar: to + 1 } } } : {}) })) } : {});
+const repeatsOf = (repeats: LessonItem['repeats']): Pick<Chart, 'repeats'> => (repeats ? { repeats: chartRepeats(repeats) } : {});
+/** What goes along the notes `heads`: hairpins, words and octave lines, new clefs, and the signs that send the player round the bars. */
+function alongOf({ hairpins = [], words = [], octaves = [], clefChanges, road }: Partial<LessonItem>, heads: readonly ChartNote[]): Pick<Chart, 'directions' | 'clefChanges' | 'roadMap'> {
+  const span = ([from, to, kind]: readonly [number, number, Direction['kind']]): Direction => ({ kind, track: heads[from]!.track, startTick: heads[from]!.tick, endTick: heads[to]!.tick + heads[to]!.dur });
+  const directions = [...hairpins.map(span), ...octaves.map(span), ...words.map(([at, text]): Direction => ({ kind: 'words', text, track: heads[at]!.track, startTick: heads[at]!.tick, endTick: heads[at]!.tick }))].sort((a, b) => a.startTick - b.startTick);
+  return {
+    ...(directions.length > 0 ? { directions } : {}), ...(road ? { roadMap: road.map((sign) => ({ ...sign })) } : {}),
+    ...(clefChanges ? { clefChanges: clefChanges.map(([at, clef]) => ({ track: heads[at]!.track, tick: heads[at]!.tick, clef })) } : {}),
+  };
+}
 
 /**
  * The notes of `now` on the staff: quarters in 4/4 (or as its `measure` says), written as the item spells them (else sharps for the black keys) under its
@@ -70,7 +82,7 @@ export function lessonChart(now: LessonItem & { played: number }, asked: boolean
   const ties = (now.ties ?? []).map((tie) => from + tie).filter((tie) => tie < drawn.length);
   const slurs = (now.slurs ?? []).map(([first, end]) => [from + first, from + end] as const).filter(([, end]) => end < drawn.length);
   // a staff with lengths of its own: each strike begins where the ones before it end
-  const own: Pick<LessonItem, 'beats' | 'signs' | 'repeats'> = question ? {} : now, lengths = own.beats, starts = lengths && startsOf(lengths);
+  const own: Partial<LessonItem> = question ? {} : now, lengths = own.beats, starts = lengths && startsOf(lengths);
   const beatAt = (i: number) => (starts ? starts[beats[i]!]! : beats[i]! + ties.filter((tie) => tie < i).length);
   const last = Math.max(0, ...drawn.map((_, i) => beatAt(i) + (ties.includes(i) ? 1 : 0)));
   const moved = now.change ? changeBeat(now.change[0], question ? over : null, from, beatAt, drawn.length) : null;
@@ -105,6 +117,7 @@ export function lessonChart(now: LessonItem & { played: number }, asked: boolean
     rests: [],
     ...(slurs.length > 0 ? { slurs: slurs.map(([first, end]) => ({ track: heads[first]!.track, voice: 1, startTick: heads[first]!.tick, endTick: heads[end]!.tick })) } : {}),
     ...repeatsOf(own.repeats),
+    ...alongOf(own, heads),
     bars: Array.from({ length: bars }, (_, index) => ({ index, startTick: index * BAR, endTick: (index + 1) * BAR })),
     phrases: [{ name: 'lesson', startBar: 0, endBar: bars - 1 }],
     range: { low, high },

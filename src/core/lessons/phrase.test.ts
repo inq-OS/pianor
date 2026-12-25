@@ -4,7 +4,7 @@ import { lessonChart } from './chart';
 import { lessonItems, type LessonItem } from './lesson';
 import { doneHeads, motifAgain, playedPath, wrongPhrase } from './phrase';
 import { staffItem } from './run';
-import { soundsOf } from './sounds';
+import { playedSoFar, soundsOf } from './sounds';
 
 const three = { measure: 'three' as const };
 const item = (rest: Partial<LessonItem>): LessonItem => ({ shown: [60, 62, 64, 65], answer: [60, 62, 64, 65], ...rest });
@@ -35,7 +35,10 @@ describe('the lengths, signs and repeats of a lesson staff', () => {
     const path = [0, 1, 2, 0, 1, 2];
     expect([...doneHeads({ path }, 3)]).toEqual([0, 1, 2]);
     expect([...doneHeads({ path }, 4)]).toEqual([0]);
-    expect([...doneHeads({ path: [0, 1, 0, 2] }, 3)].sort()).toEqual([0, 1]);
+    // the first ending does not stay green, for that would show that it is left out
+    expect([...doneHeads({ path: [0, 1, 0, 2] }, 3)]).toEqual([0]);
+    // D.S. al Coda: what stands before the sign stays done, all from the sign on waits again
+    expect([...doneHeads({ path: [0, 1, 2, 3, 1, 2, 4] }, 5)].sort()).toEqual([0, 1]);
     // an order that jumps but comes back to nothing leaves every note played done
     expect([...doneHeads({ path: [2, 0, 3, 1] }, 3)].sort()).toEqual([0, 2, 3]);
   });
@@ -99,4 +102,72 @@ describe('questions answered in an order of their own', () => {
     expect(motif!.path).toEqual([5, 6, 7]);
     expect(phrase!.answer).toEqual([65, 64, 62, 60]);
   });
+});
+
+describe('what goes along the notes of a lesson staff', () => {
+  const bars = (n: number) => Array.from({ length: n }, () => 3);
+
+  it('ft_1_39.AC15 goes back from D.C. and D.S. and stops at the Fine or leaves for the coda', () => {
+    expect(playedPath(4, { beats: bars(4), ...three, road: [{ sign: 'fine', bar: 1 }, { sign: 'D.C. al Fine', bar: 3 }] })).toEqual([0, 1, 2, 3, 0, 1]);
+    expect(playedPath(5, { beats: bars(5), ...three, road: [{ sign: 'segno', bar: 1 }, { sign: 'toCoda', bar: 2 }, { sign: 'D.S. al Coda', bar: 3 }, { sign: 'coda', bar: 4 }] })).toEqual([0, 1, 2, 3, 1, 2, 4]);
+  });
+
+  it('refuses what cannot be written or played', () => {
+    expect(wrongPhrase(4, { hairpins: [[0, 3, 'crescendo']] })).toBeNull();
+    expect(wrongPhrase(4, { hairpins: [[0, 4, 'crescendo']] })).not.toBeNull();
+    expect(wrongPhrase(4, { signs: [[3, 'f']], hairpins: [[0, 3, 'crescendo']] })).toMatch(/inside a hairpin/);
+    expect(wrongPhrase(4, { words: [[4, 'rit.']] })).not.toBeNull();
+    expect(wrongPhrase(4, { signs: [[0, 'accent'], [0, 'marcato']] })).not.toBeNull();
+    expect(wrongPhrase(2, { beats: [3, 3], ...three, road: [{ sign: 'D.C. al Fine', bar: 1 }] })).toMatch(/Fine/);
+    expect(wrongPhrase(2, { beats: [3, 3], ...three, road: [{ sign: 'fine', bar: 2 }] })).toMatch(/past its bars/);
+  });
+
+  it('writes them as a chart the staff can read, on one staff where the clef changes', () => {
+    const chart = lessonChart({ ...staffItem({ notes: [64, 62, 60, 57, 53, 55], marks: [], beats: [1, 1, 1, 1, 1, 1], measure: 'three', signs: [[0, 'p'], [5, 'sfz']], hairpins: [[0, 2, 'crescendo']], words: [[3, 'rit.']], clefChanges: [[3, 'bass']], road: [{ sign: 'fine', bar: 0 }, { sign: 'D.C. al Fine', bar: 1 }] }), played: 0 }, false);
+    expect(chartSchema.safeParse(chart).error).toBeUndefined();
+    expect(chart.directions).toMatchObject([{ kind: 'crescendo', startTick: 0, endTick: 1440 }, { kind: 'words', text: 'rit.', startTick: 1440 }]);
+    expect(chart.clefChanges).toMatchObject([{ tick: 1440, clef: 'bass' }]);
+    expect(new Set(chart.notes.map((n) => n.track)).size).toBe(1);
+    expect(chart.notes[5]).toMatchObject({ sudden: 'sfz' });
+    expect(chart.roadMap).toHaveLength(2);
+  });
+
+  it('Kiur plays a hairpin step by step, a sudden accent for its own note alone and fp soft after it', () => {
+    const loud = (rest: Partial<LessonItem>) => soundsOf(item(rest)).sounds.map((s) => s.velocity);
+    const up = loud({ signs: [[0, 'p']], hairpins: [[0, 3, 'crescendo']] });
+    expect(up[0]! < up[1]! && up[1]! < up[2]! && up[2]! < up[3]!).toBe(true);
+    const sudden = loud({ signs: [[0, 'p'], [2, 'sf']] });
+    expect(sudden[2]!).toBeGreaterThan(sudden[1]!);
+    expect(sudden[3]).toBe(sudden[1]);
+    const fp = loud({ signs: [[1, 'fp']] });
+    expect(fp[1]!).toBeGreaterThan(fp[0]!);
+    expect(fp[2]!).toBeLessThan(fp[0]!);
+  });
+
+  it('Kiur plays slower along a rit., as before after a tempo, and each tempo word at its own pace', () => {
+    const lengths = (rest: Partial<LessonItem>, n: number) => {
+      const notes = Array.from({ length: n }, (_, i) => 60 + i), { sounds, beats } = soundsOf({ shown: notes, answer: notes, ...rest });
+      return sounds.map((s, i) => (sounds[i + 1]?.from ?? beats) - s.from);
+    };
+    const rit = lengths({ words: [[3, 'rit.'], [6, 'a tempo']], ...three, beats: Array.from({ length: 9 }, () => 1) }, 9);
+    expect(rit[5]!).toBeGreaterThan(rit[2]! * 1.15);
+    expect(rit[8]!).toBeCloseTo(rit[0]!);
+    // the first notes alone, as the check's ear plays them, go as they go in the whole
+    const answer = Array.from({ length: 9 }, (_, i) => 60 + i), whole: LessonItem = { shown: answer, answer, words: [[3, 'rit.'], [6, 'a tempo']], ...three };
+    const from = soundsOf(whole).sounds.map((s) => s.from);
+    for (const count of [2, 4, 5, 6, 7]) expect(soundsOf(playedSoFar(whole, count)).sounds.map((s) => s.from)).toEqual(from.slice(0, count));
+    const words = lengths({ words: [[0, 'Largo'], [1, 'Presto']] }, 2);
+    expect(words[0]!).toBeGreaterThan(words[1]! * 2);
+  });
+});
+
+it('ft_1_39.AC15 asks four notes from the slowest tempo word to the fastest, or back', () => {
+  const speed = ['Largo', 'Adagio', 'Andante', 'Moderato', 'Allegro', 'Presto'], ways = new Set<string>();
+  for (const q of lessonItems({ kind: 'tempos' }, 'speeds', 12)) {
+    const order = q.path!.map((head) => speed.indexOf(q.words!.find(([at]) => at === head)![1]));
+    ways.add(q.named!);
+    expect(order).toEqual([...order].sort((a, b) => (q.named === 'slowToFast' ? a - b : b - a)));
+    expect(q.answer).toEqual(q.path!.map((head) => q.shown[head]));
+  }
+  expect([...ways].sort()).toEqual(['fastToSlow', 'slowToFast']);
 });

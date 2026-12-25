@@ -8,7 +8,7 @@
 import { z } from 'zod';
 import type { Lesson, LessonItems } from './lesson';
 import { encompassesSchema, itemsSchema, keyboardSchema, keySchema, lessonSchema, lettersSchema, markSchema, PITFALL_REASONS, staffWriting, type StaffWriting } from './parts';
-import type { StaffSign } from './phrase';
+import { phraseWriting } from './phrase';
 import { KEY_KINDS } from './keyQuestions';
 
 /** Rule 7: the six steps of ft_1_39 and the three core_17 adds. */
@@ -136,7 +136,7 @@ export const lessonSourceSchema = z.object({
 export type LessonSource = z.infer<typeof lessonSourceSchema>;
 
 /** How a staff writes its notes, only what it says. */
-export function writingOf({ names, fifths, fingers, chords, rhythm, measure, firstBar, ties, slurs, change, clefs, beats, signs, repeats }: StaffWriting): StaffWriting {
+export function writingOf({ names, fifths, fingers, chords, rhythm, measure, firstBar, ties, slurs, change, clefs, ...rest }: StaffWriting): StaffWriting {
   return {
     ...(names === undefined ? {} : { names }),
     ...(fifths === undefined ? {} : { fifths }),
@@ -149,9 +149,7 @@ export function writingOf({ names, fifths, fingers, chords, rhythm, measure, fir
     ...(change === undefined ? {} : { change: [...change] }),
     ...(clefs === undefined ? {} : { clefs }),
     ...(slurs === undefined ? {} : { slurs: slurs.map(([from, to]): [number, number] => [from, to]) }),
-    ...(beats === undefined ? {} : { beats: [...beats] }),
-    ...(signs === undefined ? {} : { signs: signs.map(([at, sign]): [number, StaffSign] => [at, sign]) }),
-    ...(repeats === undefined ? {} : { repeats: repeats.map((r) => ({ ...r })) }),
+    ...structuredClone(phraseWriting(rest)),
   };
 }
 
@@ -211,7 +209,7 @@ export function lessonFromSource(source: LessonSource): Format1 {
     ...(source.letters === undefined ? {} : { letters: source.letters }),
     ...(source.encompasses === undefined ? {} : { encompasses: source.encompasses }),
     show: { ...(showLine === undefined ? {} : { line: showLine }), ...staff(show) },
-    pitfall: { ...pitfallLine(source.id, line(pitfall), pitfall.first('staff')?.rhythm !== undefined || ['read', 'dynamics', 'find'].includes(tried.need('task').items?.kind ?? '')), ...staff(pitfall), reason: pitfall.need('task').reason ?? fail(`lesson ${source.id}: the pitfall's task has no reason`) },
+    pitfall: { ...pitfallLine(source.id, line(pitfall), pitfall.first('staff')?.rhythm !== undefined || ['read', 'dynamics', 'tempos', 'find'].includes(tried.need('task').items?.kind ?? '')), ...staff(pitfall), reason: pitfall.need('task').reason ?? fail(`lesson ${source.id}: the pitfall's task has no reason`) },
     try: asks(source.id, 'try', line(tried), tried.need('task').items),
     playAlong: { line: needLine(source.id, 'playAlong', line(along)), ...staff(along) },
     check: {
@@ -229,7 +227,7 @@ function pitfallLine(id: string, line: string | undefined, bare: boolean): { lin
 /** A step that asks items: notes to read and a rhythm may stand with no line (their icon says it), and so may those that always write their own sign on every item; any other item needs its mark. */
 function asks(id: string, kind: 'try' | 'check', line: string | undefined, items: LessonItems | undefined): { line?: string; items: LessonItems } {
   if (!items) return fail(`lesson ${id}: the ${kind} step's task has no items`);
-  return ['read', 'rhythm', 'minorScale', 'relativeMinor', 'seventh', 'place', 'numeral', 'tritone', 'cadence', 'parallel', 'signature', 'invert', 'resolve', 'scale', 'progression', 'pattern', 'slash', 'blues', 'tone', 'staffPlace', 'position', 'symbol', 'harmony', 'secondary', 'nearest', 'crossing', 'dynamics', 'find', ...KEY_KINDS].includes(items.kind) && line === undefined ? { items } : { line: needLine(id, kind, line), items };
+  return ['read', 'rhythm', 'minorScale', 'relativeMinor', 'seventh', 'place', 'numeral', 'tritone', 'cadence', 'parallel', 'signature', 'invert', 'resolve', 'scale', 'progression', 'pattern', 'slash', 'blues', 'tone', 'staffPlace', 'position', 'symbol', 'harmony', 'secondary', 'nearest', 'crossing', 'dynamics', 'tempos', 'find', ...KEY_KINDS].includes(items.kind) && line === undefined ? { items } : { line: needLine(id, kind, line), items };
 }
 
 function needLine(id: string, kind: StepKind, line: string | undefined): string {

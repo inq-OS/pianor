@@ -12,12 +12,13 @@ import { touchMarks, type TouchMark } from './touchMarks';
 
 /** The band of each ask, by the touch trainer's limits as they are set now. */
 const bands = (): Readonly<Record<HoldAsk, TouchMark['band']>> => ({
+  tight: { from: 0, to: TOUCH_RULES.staccatoFrom }, apart: { from: TOUCH_RULES.portatoFrom, to: TOUCH_RULES.legatoFrom }, full: { from: TOUCH_RULES.tenutoFrom, to: 1 },
   short: { from: 0, to: TOUCH_RULES.portatoFrom }, held: { from: TOUCH_RULES.portatoFrom, to: 1 }, joined: { from: TOUCH_RULES.tenutoFrom, to: 1 }, lifted: { from: 0, to: TOUCH_RULES.legatoFrom },
   long: { from: LESSON_TOUCH.fermata / FERMATA_FACTOR, to: 1 },
 });
 
-/** What went wrong with a hold that was not as asked. */
-const MISSED: Readonly<Record<HoldAsk, 'short' | 'long'>> = { short: 'long', lifted: 'long', held: 'short', joined: 'short', long: 'short' };
+/** What went wrong with a hold that was not as asked; one asked to be apart may be either. */
+const MISSED: Readonly<Record<Exclude<HoldAsk, 'apart'>, 'short' | 'long'>> = { tight: 'long', full: 'short', short: 'long', lifted: 'long', held: 'short', joined: 'short', long: 'short' };
 
 /** A bar over each note that was asked a hold, by its place on the staff. */
 export function holdBars(layout: StaffLayout, chart: Chart, notes: readonly NoteTouched[]): TouchMark[] {
@@ -25,6 +26,6 @@ export function holdBars(layout: StaffLayout, chart: Chart, notes: readonly Note
   return touchMarks(layout, chart, [], notes.map((note) => (note.ask === null ? null : 'staccato'))).map((mark) => {
     const { ask, held, heldRight } = notes[mark.note]!, band = asked[ask!];
     const share = held === null ? null : Math.min(1, ask === 'long' ? held / FERMATA_FACTOR : held);
-    return { ...mark, band, held: share, unjudged: held === null, verdict: share === null ? null : heldRight ? 'right' : MISSED[ask!] };
+    return { ...mark, band, held: share, unjudged: held === null, verdict: share === null ? null : heldRight ? 'right' : ask === 'apart' ? (share < band.from ? 'short' : 'long') : MISSED[ask!] };
   });
 }

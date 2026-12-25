@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 2,
+  "id": "changing-tempo",
+  "version": 1,
+  "topic": "K6",
+  "needs": ["K4"],
+  "encompasses": [{"from": "K6", "to": "K4", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [64, 67, 65, 62, 65, 64, 65, 62, 64], "marks": [{"from": 3, "to": 3, "kind": "ritardando"}, {"from": 6, "to": 6, "kind": "aTempo"}], "names": "E4 G4 F4 D4 F4 E4 F4 D4 E4", "measure": "three", "words": [[3, "rit."], [6, "a tempo"]]}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "id": "faster", "kind": "show", "blocks": [
+      {"type": "staff", "notes": [67, 64, 65, 62, 65, 64, 65, 62, 60], "marks": [{"from": 3, "to": 3, "kind": "accelerando"}], "names": "G4 E4 F4 D4 F4 E4 F4 D4 C4", "measure": "three", "words": [[3, "accel."]]}
+    ] },
+    { "id": "faster-copy", "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "staff", "notes": [64, 60, 62, 65, 62, 64, 65, 62, 64], "marks": [{"from": 3, "to": 3, "kind": "ritardando"}], "names": "E4 C4 D4 F4 D4 E4 F4 D4 E4", "measure": "three", "words": [[3, "rit."]]},
+      {"type": "task", "reason": "length"}
+    ] },
+    { "id": "faster", "kind": "pitfall", "blocks": [
+      {"type": "staff", "notes": [65, 62, 64, 67, 65, 62, 64, 65, 64], "marks": [{"from": 3, "to": 3, "kind": "accelerando"}], "names": "F4 D4 E4 G4 F4 D4 E4 F4 E4", "measure": "three", "words": [[3, "accel."]]},
+      {"type": "task", "reason": "length"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "read", "touch": true, "of": [{"notes": "C4 D4 E4 F4 E4 D4 E4 D4 C4", "measure": "three", "words": [[3, "rit."]]}, {"notes": "G4 A4 F4 E4 F4 G4 A4 F4 G4", "measure": "three", "words": [[3, "accel."]]}, {"notes": "E4 D4 F4 E4 G4 F4 E4 F4 D4", "measure": "three", "words": [[3, "rit."], [6, "a tempo"]]}, {"notes": "A4 F4 G4 E4 G4 F4 D4 E4 F4", "measure": "three", "words": [[3, "accel."], [6, "a tempo"]]}, {"notes": "F4 A4 G4 F4 D4 E4 G4 E4 F4", "measure": "three", "words": [[3, "accel."]]}, {"notes": "C5 A4 B4 G4 A4 F4 G4 E4 C4", "measure": "three", "words": [[3, "rit."]]}, {"notes": "D4 F4 A4 G4 E4 F4 A4 F4 D4", "measure": "three", "words": [[3, "rit."], [6, "a tempo"]]}, {"notes": "G4 E4 C4 D4 F4 E4 G4 F4 E4", "measure": "three", "words": [[3, "accel."], [6, "a tempo"]]}]}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [64, 65, 67, 64, 62, 60, 65, 69, 67, 65, 64, 62, 64, 65, 62, 60], "marks": [], "names": "E4 F4 G4 E4 D4 C4 F4 A4 G4 F4 E4 D4 E4 F4 D4 C4", "measure": "three", "beats": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3], "words": [[9, "rit."]]},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "read", "touch": true, "of": [{"notes": "C4 D4 E4 F4 E4 D4 E4 D4 C4", "measure": "three", "words": [[3, "rit."]]}, {"notes": "G4 A4 F4 E4 F4 G4 A4 F4 G4", "measure": "three", "words": [[3, "accel."]]}, {"notes": "E4 D4 F4 E4 G4 F4 E4 F4 D4", "measure": "three", "words": [[3, "rit."], [6, "a tempo"]]}, {"notes": "A4 F4 G4 E4 G4 F4 D4 E4 F4", "measure": "three", "words": [[3, "accel."], [6, "a tempo"]]}, {"notes": "F4 A4 G4 F4 D4 E4 G4 E4 F4", "measure": "three", "words": [[3, "accel."]]}, {"notes": "C5 A4 B4 G4 A4 F4 G4 E4 C4", "measure": "three", "words": [[3, "rit."]]}, {"notes": "D4 F4 A4 G4 E4 F4 A4 F4 D4", "measure": "three", "words": [[3, "rit."], [6, "a tempo"]]}, {"notes": "G4 E4 C4 D4 F4 E4 G4 F4 E4", "measure": "three", "words": [[3, "accel."], [6, "a tempo"]]}]}, "count": 7}
+    ] }
+  ]
+}

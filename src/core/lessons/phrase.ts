@@ -1,18 +1,29 @@
 /**
  * What a lesson's staff writes beside its notes (ft_1_39 slice 4): how long each strike lasts, the signs on the notes (a dot, an
- * accent, a fermata, how loud) and the bars played twice; and what the
- * repeats make of the notes: the order they are played in. How it all sounds: `sounds.ts`. Pure: no DOM, no engine. Never saved.
+ * accent, a fermata, how loud), the hairpins, words, octave lines and clefs along them, the bars played twice and the signs that send
+ * the player round the piece; and what the last two make of the notes: the order they are played in. How it all sounds: `sounds.ts`.
+ * Pure: no DOM, no engine. Never saved.
  */
 import { z } from 'zod';
-import { DYNAMICS, type Dynamic } from '../chart/dynamics';
+import { opposedMark, type Articulation } from '../chart/articulations';
+import { HAIRPINS } from '../chart/directions';
+import { DYNAMICS, SUDDENS, type Dynamic, type Sudden } from '../chart/dynamics';
+import { OCTAVE_LINES } from '../chart/octaveLines';
+import { playedRanges, ROAD_SIGNS, roadProblem } from '../chart/roadMap';
+import type { Chart } from '../chart/schema';
+import { wordKind, type WordKind } from '../chart/words';
 import type { LessonItem } from './lesson';
 import type { StaffWriting } from './parts';
 
 /** How long a strike may last, in quarters. */
 const LENGTHS: readonly number[] = [0.5, 1, 1.5, 2, 3, 4];
-/** The signs a note may carry: how it is touched, and how loud it is from there on. */
-export const STAFF_SIGNS = ['staccato', 'accent', 'fermata', ...DYNAMICS] as const;
+/** The signs a note may carry: how it is touched, how hard it alone is struck, and how loud it is from there on. */
+export const STAFF_SIGNS = ['staccatissimo', 'staccato', 'tenuto', 'accent', 'marcato', 'fermata', ...SUDDENS, ...DYNAMICS] as const;
 export type StaffSign = (typeof STAFF_SIGNS)[number];
+export const isSuddenSign = (sign: StaffSign): sign is Sudden => (SUDDENS as readonly string[]).includes(sign);
+/** The signs that ask a note to stand out from the ones beside it. */
+const STRONG: readonly StaffSign[] = ['accent', 'marcato', ...SUDDENS];
+export const isStrong = (sign: StaffSign): boolean => STRONG.includes(sign);
 export const isLoudness = (sign: StaffSign): sign is Dynamic => (DYNAMICS as readonly string[]).includes(sign);
 
 export const beatsSchema = z.array(z.number().refine((length) => LENGTHS.includes(length), { message: 'a length the staff does not write' })).min(1);
@@ -20,8 +31,28 @@ export const signsSchema = z.array(z.tuple([z.number().int().min(0), z.enum(STAF
 /** Bars played twice, by their places from 0; with `endings` the last of them the first time only, and the bar after it in its place the second time. */
 export const repeatsSchema = z.array(z.object({ from: z.number().int().min(0), to: z.number().int().min(0), endings: z.literal(true).exactOptional() }).strict()).min(1);
 export type BarsTwice = z.infer<typeof repeatsSchema>[number];
+const place = z.number().int().min(0);
+/** The first and the last note of each hairpin, and which way it goes. */
+export const hairpinsSchema = z.array(z.tuple([place, place, z.enum(HAIRPINS)])).min(1);
+/** The words over a note: how fast from there on, or what the tempo does. */
+export const wordsSchema = z.array(z.tuple([place, z.string()])).min(1);
+/** The signs that send the player round the piece, by their bars from 0 (`chart/roadMap.ts`). */
+export const roadSchema = z.array(z.object({ sign: z.enum(ROAD_SIGNS), bar: place }).strict()).min(1);
+/** The note each new clef stands before; the staff begins in the other one. */
+export const clefChangesSchema = z.array(z.tuple([place, z.enum(['treble', 'bass'])])).min(1);
+/** The first and the last note under each octave line; the notes are named as they sound. */
+export const octavesSchema = z.array(z.tuple([place, place, z.enum(OCTAVE_LINES)])).min(1);
 
-type Written = Pick<StaffWriting, 'beats' | 'signs' | 'repeats' | 'chords' | 'ties' | 'rhythm' | 'measure' | 'change'>;
+/** What is written over a phrase's notes, by its fields. */
+export const PHRASE_FIELDS = ['beats', 'signs', 'repeats', 'hairpins', 'words', 'road', 'clefChanges', 'octaves'] as const;
+type PhraseField = (typeof PHRASE_FIELDS)[number];
+/** Only what is written over the notes, and of that only what is there. */
+export const phraseWriting = <T extends object>(staff: T): Pick<T, PhraseField & keyof T> =>
+  Object.fromEntries(PHRASE_FIELDS.flatMap((field) => { const value = (staff as Record<string, unknown>)[field]; return value === undefined ? [] : [[field, value]]; })) as Pick<T, PhraseField & keyof T>;
+/** Whether something is written over the notes. */
+export const hasPhraseWriting = (staff: object): boolean => Object.keys(phraseWriting(staff)).length > 0;
+
+type Written = Pick<StaffWriting, PhraseField | 'chords' | 'ties' | 'rhythm' | 'measure' | 'change' | 'clefs'>;
 
 /** The quarters in a bar of a lesson's staff. */
 export const beatsInBar = (measure: StaffWriting['measure']): number => (measure === 'three' ? 3 : 4);
@@ -52,50 +83,79 @@ function wrongLengths(count: number, { beats, chords, ties, rhythm, measure, cha
 function wrongSigns(count: number, { signs, rhythm }: Written): string | null {
   if (!signs) return null;
   if (rhythm) return 'signs on a rhythm';
-  const said = signs.map(([at, sign]) => `${at} ${isLoudness(sign) ? 'loudness' : sign}`);
+  const said = signs.map(([at, sign]) => `${at} ${isLoudness(sign) || isSuddenSign(sign) ? 'loudness' : sign}`);
   if (signs.some(([at], i) => at < (signs[i - 1]?.[0] ?? 0))) return 'signs out of the order of their notes';
+  const touches = (at: number) => new Set(signs.flatMap(([on, sign]) => (on === at && !isLoudness(sign) && !isSuddenSign(sign) ? [sign] : [])));
+  if (signs.some(([at, sign]) => opposedMark(sign as Articulation, touches(at)))) return 'two signs on one note that say opposite things';
   return signs.some(([at]) => at >= count) || new Set(said).size !== said.length ? 'a sign past its notes, or one written twice' : null;
 }
-function wrongRepeats(count: number, { repeats, chords, ties, rhythm, change, measure, ...staff }: Written): string | null {
-  if (!repeats) return null;
+/** What is wrong with the hairpins, words, octave lines and clefs along the notes. */
+function wrongAlong(count: number, { hairpins, signs, words, octaves, clefChanges, chords, ties, rhythm, clefs }: Written): string | null {
+  if (!hairpins && !words && !octaves && !clefChanges) return null;
+  if (chords || ties || rhythm) return 'hairpins, words, octave lines and clefs go along notes struck one by one';
+  for (const spans of [hairpins, octaves]) if (spans?.some(([from, to], i) => to <= from || to >= count || from < (spans[i - 1]?.[1] ?? 0) || (spans === octaves && from === spans[i - 1]?.[1]))) return 'a hairpin or an octave line that is over no two of its notes, or meets another';
+  // the staff draws a loudness after its hairpin, and none fits inside one
+  if (hairpins?.some(([from, to]) => signs?.some(([at, sign]) => at > from && at <= to && (isLoudness(sign) || isSuddenSign(sign))))) return 'a loudness inside a hairpin: write it on the note after';
+  if (words?.some(([at, text], i) => at >= count || at <= (words[i - 1]?.[0] ?? -1) || !TEMPO_KINDS.includes(wordKind(text)))) return 'words that say nothing of the tempo, past their notes or out of their order';
+  if (clefChanges && (clefs || octaves)) return 'a staff whose clef changes names its clefs itself';
+  return clefChanges?.some(([at, clef], i) => at >= count || at <= (clefChanges[i - 1]?.[0] ?? 0) || clef === clefChanges[i - 1]?.[1]) ? 'a clef that does not change, or not before one of its later notes' : null;
+}
+/** The bars played twice, and their two endings, as a chart has them. */
+export const chartRepeats = (repeats: readonly BarsTwice[]): NonNullable<Chart['repeats']> => repeats.map(({ from, to, endings }) => ({ startBar: from, endBar: to, ...(endings ? { endings: { first: { startBar: to, endBar: to }, second: { startBar: to + 1, endBar: to + 1 } } } : {}) }));
+
+function wrongRepeats(count: number, { repeats, road, chords, ties, rhythm, change, measure, ...staff }: Written): string | null {
+  if (!repeats && !road) return null;
   if (chords || ties || rhythm || change || measure === 'whole') return 'repeats go over notes struck one by one';
   const beats = lengthsOf(count, staff), total = beats.reduce((sum, n) => sum + n, 0), bars = total / beatsInBar(measure);
   if (!Number.isInteger(bars)) return 'a repeat in bars that are not full';
+  if (road?.some(({ bar }) => bar >= bars)) return 'a sign past its bars';
+  return (repeats ? wrongTwice(repeats, bars) : null) ?? (road ? roadProblem(road, repeats && chartRepeats(repeats), bars) ?? null : null);
+}
+function wrongTwice(repeats: readonly BarsTwice[], bars: number): string | null {
   const last = ({ to, endings }: BarsTwice) => (endings ? to + 1 : to);
   const wrong = repeats.some((r, i) => r.to < r.from || (r.endings && r.to === r.from) || last(r) >= bars || (i > 0 && r.from <= last(repeats[i - 1]!)));
   return wrong ? 'a repeat that is not over its bars, or meets another' : null;
 }
 /** What is wrong with the lengths, the signs or the repeats written over `count` notes, or null. */
-export const wrongPhrase = (count: number, staff: Written): string | null => wrongLengths(count, staff) ?? wrongSigns(count, staff) ?? wrongRepeats(count, staff);
+export const wrongPhrase = (count: number, staff: Written): string | null => wrongLengths(count, staff) ?? wrongSigns(count, staff) ?? wrongAlong(count, staff) ?? wrongRepeats(count, staff);
 
-/** The notes of a staff with repeats by their places, in the order they are played; undefined where they are played as they stand. */
-export function playedPath(count: number, { repeats, beats, measure }: Pick<Written, 'repeats' | 'beats' | 'measure'>): number[] | undefined {
-  if (!repeats) return undefined;
-  const bars = startBars(lengthsOf(count, { ...(beats ? { beats } : {}) }), beatsInBar(measure)), last = bars.at(-1)!;
-  const order: number[] = [];
-  for (let bar = 0; bar <= last; bar++) {
-    order.push(bar);
-    const twice = repeats.find((r) => r.to === bar);
-    if (twice) for (let again = twice.from; again <= (twice.endings ? bar - 1 : bar); again++) order.push(again);
-  }
-  return order.flatMap((bar) => bars.flatMap((b, i) => (b === bar ? [i] : [])));
+/** The notes of a staff with repeats or with signs that send the player round it by their places, in the order they are played; undefined where they are played as they stand. */
+export function playedPath(count: number, { repeats, road, beats, measure }: Pick<Written, 'repeats' | 'road' | 'beats' | 'measure'>): number[] | undefined {
+  if (!repeats && !road) return undefined;
+  const starts = startBars(lengthsOf(count, { ...(beats ? { beats } : {}) }), beatsInBar(measure));
+  const bars = Array.from({ length: starts.at(-1)! + 1 }, (_, index) => ({ index, startTick: index, endTick: index + 1 }));
+  return playedRanges({ bars, repeats: chartRepeats(repeats ?? []), roadMap: road }).flatMap(([from, to]) => bars.slice(from, to + 1)).flatMap(({ index }) => starts.flatMap((bar, i) => (bar === index ? [i] : [])));
+}
+
+/** The words that say how fast the music goes, or what it does to its tempo. */
+const TEMPO_KINDS: readonly (WordKind | undefined)[] = ['tempo', 'slower', 'faster', 'held', 'back', 'first'];
+/** `AX-3 provisional:` the fewest notes a change of loudness or of pace is told by, and a pace before it. */
+const FEWEST_TOLD = 3;
+/** What of the writing over `count` notes a judge of touch could not tell, or null: a hairpin, a change of pace or the pace before it over too few notes. */
+export function untoldTouch(count: number, { hairpins = [], words = [] }: Pick<Written, 'hairpins' | 'words'>): string | null {
+  if (hairpins.some(([from, to]) => to - from < FEWEST_TOLD)) return 'a hairpin over too few notes to be heard';
+  if (words.length === 0) return null;
+  const from = [0, ...words.map(([at]) => at), count];
+  return words.some(([, text]) => wordKind(text) === 'tempo' || wordKind(text) === 'held') || from.slice(1).some((at, i) => at - from[i]! < FEWEST_TOLD) ? 'a pace that cannot be told: three notes at least before each word and after it, and no tempo by name' : null;
 }
 
 /** The place on the staff of the answer's note `at`. */
 export const headOf = ({ path }: Pick<LessonItem, 'path'>, at: number): number => path?.[at] ?? at;
 /**
  * Which of a staff's notes are done once `played` of the answer's are: each note the answer comes to, until the student has gone back
- * over it to play it again.
+ * over it: then all from there on wait again, also those that do not come again, or the colours would tell the way.
  */
 export function doneHeads({ path = [] }: Pick<LessonItem, 'path'>, played: number): ReadonlySet<number> {
-  const last = new Map(path.slice(0, played).map((head, i) => [head, i]));
-  // the last place where the way went back: what lies after it on the staff, and comes again, is still to be played
-  const back = path.reduce((at, head, i) => (i > 0 && i < played && head < path[i - 1]! ? i : at), -1);
-  return new Set([...last].flatMap(([head, i]) => (back < 0 || i >= back || !path.includes(head, played) ? [head] : [])));
+  // the last place where the way went back to a note played before
+  const back = played < path.length ? path.reduce((at, head, i) => (i > 0 && i < played && head < path[i - 1]! && path.indexOf(head) < i ? i : at), 0) : 0;
+  return new Set(path.slice(0, played).filter((head, i) => i >= back || head < path[back]!));
 }
 /** Whether a slur joins this note to the next one written. */
 export const isJoined = ({ slurs = [] }: Pick<LessonItem, 'slurs'>, head: number): boolean => slurs.some(([from, to]) => head >= from && head < to);
 export const hasSign = ({ signs = [] }: Pick<LessonItem, 'signs'>, head: number, sign: StaffSign): boolean => signs.some(([at, s]) => at === head && s === sign);
+
+/** Whether a note is played portato: a dot with a line, or on a note under a slur. */
+export const isPortato = (item: Pick<LessonItem, 'slurs' | 'signs'>, head: number): boolean => hasSign(item, head, 'staccato') && (hasSign(item, head, 'tenuto') || (item.slurs ?? []).some(([from, to]) => head >= from && head <= to));
 
 /** The notes of the one later bar that says the first one again, note for note and as long, by their places; null when none does, or two do. */
 export function motifAgain({ notes, beats, measure }: { notes: string; beats: readonly number[]; measure?: StaffWriting['measure'] }): number[] | null {

@@ -6,7 +6,7 @@ import type { LessonSource } from './source';
 import { touchedAs, type KeyHeld } from './touch';
 import type { LessonItem } from './lesson';
 
-type Phrase = Pick<LessonItem, 'answer' | 'slurs' | 'signs' | 'beats'>;
+type Phrase = Pick<LessonItem, 'answer' | 'slurs' | 'signs' | 'beats' | 'hairpins' | 'words'>;
 /** The phrase played a quarter of 600 ms, each key held for a share of its time, the slot after a fermata as long as given. */
 function played({ answer, beats = answer.map(() => 1) }: Phrase, holds: readonly number[], loud?: readonly number[], slots = beats): KeyHeld[] {
   let at = 0;
@@ -53,6 +53,45 @@ describe('how a phrase is touched', () => {
     expect(rights(accents, held, [0.7, 0.5, 0.5, 0.45])).toEqual([true, true, false, true]);
     // a plain note as loud as an accented one
     expect(rights(accents, held, [0.7, 0.5, 0.65, 0.68])[3]).toBe(false);
+  });
+
+  it('ft_1_39.AC14 holds a tenuto in full, a wedge shorter than a dot, a portato apart but not short', () => {
+    const line: Phrase = { answer: [60, 62, 64, 65], signs: [[0, 'tenuto'], [1, 'staccatissimo'], [2, 'staccato']] };
+    expect(rights(line, [0.98, 0.15, 0.45, 0.9])).toEqual([true, true, true, true]);
+    expect(rights(line, [0.5, 0.45, 0.45, 0.9])).toEqual([false, false, true, true]);
+    const apart: Phrase = { answer: [60, 62, 64, 65], slurs: [[0, 3]], signs: [[0, 'staccato'], [1, 'staccato'], [2, 'staccato'], [3, 'staccato']] };
+    expect(rights(apart, [0.75, 0.75, 0.75, 0.75])).toEqual([true, true, true, true]);
+    expect(rights(apart, [0.2, 1.1, 0.75, 0.75])).toEqual([false, false, true, true]);
+  });
+
+  it('ft_1_39.AC14 hears a hairpin by its second half against its first, and marks that half with the way it was to go', () => {
+    const swell: Phrase = { answer: [60, 62, 64, 65], hairpins: [[0, 3, 'crescendo']] }, held = [0.9, 0.9, 0.9, 0.9];
+    expect(rights(swell, held, [0.4, 0.5, 0.48, 0.6])).toEqual([true, true, true, true]);
+    const flat = touchedAs(swell, played(swell, held, [0.5, 0.51, 0.5, 0.51]), true).notes;
+    expect(flat.map((n) => [n.loudRight, n.louder])).toEqual([[true, false], [true, false], [false, true], [false, true]]);
+    const fall: Phrase = { ...swell, hairpins: [[0, 3, 'diminuendo']] };
+    expect(rights(fall, held, [0.4, 0.5, 0.48, 0.6])).toEqual([true, true, false, false]);
+    expect(rights(fall, held)).toEqual([true, true, true, true]);
+  });
+
+  it('ft_1_39.AC14 hears the soft after an fp against the notes before it', () => {
+    const fp: Phrase = { answer: [60, 62, 64, 65, 67], signs: [[2, 'fp']] }, held = [0.9, 0.9, 0.9, 0.9, 0.9];
+    expect(rights(fp, held, [0.6, 0.6, 0.85, 0.4, 0.42])).toEqual([true, true, true, true, true]);
+    expect(rights(fp, held, [0.6, 0.6, 0.85, 0.6, 0.6])).toEqual([true, true, true, false, false]);
+    expect(rights({ ...fp, signs: [[0, 'fp']] }, held, [0.85, 0.6, 0.6, 0.6, 0.6])).toEqual([true, true, true, true, true]);
+  });
+
+  it('ft_1_39.AC14 hears a rit., an accel. and a tempo against the pace before the first of them', () => {
+    const answer = [60, 62, 64, 65, 67, 69, 71, 72, 74], held = answer.map(() => 0.9);
+    const paces = (words: Phrase['words'], slots: readonly number[]) => touchedAs({ answer, ...(words ? { words } : {}) }, played({ answer }, held, undefined, [...slots]), false).notes.map((n) => (n.paceRight ? '.' : n.slower ? '<' : '>')).join('');
+    const back: Phrase['words'] = [[3, 'rit.'], [6, 'a tempo']];
+    expect(paces(back, [1, 1, 1, 1.1, 1.3, 1.5, 1, 1, 1])).toBe('.........');
+    expect(paces(back, [1, 1, 1, 1, 1, 1, 1, 1, 1])).toBe('....<<...');
+    expect(paces(back, [1, 1, 1, 1.1, 1.3, 1.5, 1.5, 1.5, 1])).toBe('.......>.');
+    expect(paces([[3, 'accel.']], [1, 1, 1, 0.9, 0.8, 0.8, 0.7, 0.7, 1])).toBe('.........');
+    expect(paces([[3, 'accel.']], [1, 1, 1, 1, 1, 1.2, 1.2, 1.2, 1])).toContain('>');
+    // a rit. after an accel. is slower than that, not than the start
+    expect(paces([[3, 'accel.'], [6, 'rit.']], [1, 1, 1, 0.8, 0.7, 0.7, 0.8, 0.95, 1])).toBe('.........');
   });
 
   it('asks nothing a keyboard cannot tell', () => {
