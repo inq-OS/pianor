@@ -66,6 +66,15 @@ describe('the likely ways of playing a Pulse run, element by element', () => {
     expect(run.counts).toBe(false);
   });
 
+  it.each([[0], [1], [2]])('ft_1_64.AC6 a stop to think in the first bar, at gap %i, costs that bar alone: the clock still locks onto the pace of the rest', (stop) => {
+    // no pace to start at: the first gap played gives it, here up to three times too slow
+    for (const [startBpm, longer] of [[null, 900], [null, 1500], [80, 1500]] as const) {
+      const run = pulseRun(melody, play(melody, (ms, i) => ms + (i > stop ? longer : 0)), startBpm);
+      expect(run.bars.map((b) => b?.even), `${startBpm}, ${longer} ms`).toEqual([false, true, true, true]);
+      expect(run.bpm).toBe(80);
+    }
+  });
+
   it('ft_1_64.AC6 a piece that opens on a long held chord, played 30% fast with its next notes a little early, still counts', () => {
     // as the Fantaisie-Impromptu's opening: the long gap sets the pace, not the two short ones after it
     const held = chartFromAbc('C4- | C4 | C D E F | G A B c | c B A G | F E D C |');

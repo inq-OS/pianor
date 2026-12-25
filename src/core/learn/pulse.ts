@@ -235,6 +235,8 @@ class PulseClock {
   private locked: number | null = null;
   private lockGaps = 0;
   private readonly pending: Pending[] = [];
+  /** Its start pace is the first gap played: a guess, which a stop to think in that gap makes far too slow. */
+  private guessed = false;
   /** The waits for a right key before the clock had a pace, by which each is told a search or not. */
   private readonly early: { played: number; written: number }[] = [];
   /** Each gap followed: played ms per written ms. */
@@ -259,7 +261,7 @@ class PulseClock {
       this.early.push({ played, written });
       return;
     }
-    this.scale ??= played / written;
+    if (this.scale === null) [this.scale, this.guessed] = [played / written, true];
     const scale = this.scale;
     const beat = writtenBeatMs(chart, b.tick);
     const expected = (written * scale) / this.rate;
@@ -307,7 +309,9 @@ class PulseClock {
       if (p.pace) p.pace.pace = p.played / p.written;
     }
     const lockSpeeds = followed.map((p) => ({ value: (this.scale! * p.written) / p.played, weight: p.written }));
-    this.rate = Math.min(1 + PULSE_FOLLOW.lockBand, Math.max(1 - PULSE_FOLLOW.lockBand, weightedMedian(lockSpeeds)));
+    // the band holds it near a pace the player is known by, not near a guess
+    const speed = weightedMedian(lockSpeeds);
+    this.rate = this.guessed ? speed : Math.min(1 + PULSE_FOLLOW.lockBand, Math.max(1 - PULSE_FOLLOW.lockBand, speed));
     this.locked = this.rate;
     for (const p of this.pending.splice(0)) this.judge(p, this.rate);
   }
@@ -316,6 +320,11 @@ class PulseClock {
     const beat = (p.beat * this.scale!) / rate;
     p.note.deviation = (p.played - (p.written * this.scale!) / rate) / beat;
     p.note.band = bandOf(p.note.deviation, beat);
+    // only now that the pace is known does a gap of the lock-on show as a stop
+    if (p.played >= (TEMPO_RULES.haltFactor * p.written * this.scale!) / rate) {
+      p.note.band = 'stop';
+      if (p.pace && this.paces.includes(p.pace)) this.paces.splice(this.paces.indexOf(p.pace), 1);
+    }
   }
 
   /** The waits before the first pace that were as long as a stop at it; every one of them in a run that never had a pace. */
