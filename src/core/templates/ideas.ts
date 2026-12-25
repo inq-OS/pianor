@@ -46,6 +46,10 @@ export interface IdeaRequest {
   /** The notes of an idea moved or changed, as a placement; null where one is not read or a step inside is not. */
   readonly placed: (notes: readonly number[]) => IdeaNotes | null;
   readonly degree: (note: number) => number;
+  /** The degree whose chord is diminished in this key: no tune is made over it. */
+  readonly diminished: number;
+  /** The degree whose chord leads home: 5, or 7 in an old mode with a low seventh, whose own chord on 5 does not. */
+  readonly leads: 5 | 7;
   readonly canMove: (from: number, to: number) => boolean;
   /** The move is the level's new step. */
   readonly asks: (from: number, to: number) => boolean;
@@ -279,9 +283,12 @@ export class IdeaComposer {
   private draft(plan: Planned, rhythm: readonly IdeaCell[]): Bar[] | null {
     const { half, question, answer } = this.r;
     const { parts, copies } = plan;
-    const open = question ? OPEN_CHORDS.find((c) => [0, 2, 4].includes((question[1] - c + 7) % 7))! : 5;
+    const leading = (chord: number) => (chord === 5 ? this.r.leads : chord);
+    const open = question ? OPEN_CHORDS.map(leading).find((c) => [0, 2, 4].includes((question[1] - c + 7) % 7))! : leading(5);
     const rows = CHORDS[half]!;
-    const chords = [...this.random.pick(rows.question), open, ...this.random.pick(rows.answer)];
+    const plays = (row: readonly number[]) => !row.includes(this.r.diminished);
+    const pick = (from: readonly (readonly number[])[]) => this.random.pick(from.map((row) => row.map(leading)).filter(plays));
+    const chords = [...pick(rows.question), open, ...pick(rows.answer)];
     const targets = parts.map((_, i): readonly [number | null, number] | null => (i === half - 1 ? question : i === 2 * half - 1 ? answer : null));
     const tiedIn = rhythm.map((_, i) => i > 0 && rhythm[i - 1]!.tied);
     const ownOf = (i: number) => rhythm[i]!.slots.filter((s, at) => !s.rest && !s.tiedFrom && !(at === 0 && tiedIn[i]));

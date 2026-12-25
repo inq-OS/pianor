@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { OLD_MODES, type OldMode } from './key.ts';
 import { METER_SIGNS, PPQ, barIndexAtTick, meterName } from './time.ts';
 import { spellingToMidi } from './pitch.ts';
 import { MIDI_MAX } from './midi.ts';
@@ -17,6 +18,14 @@ export const CHART_SCHEMA_VERSION = 2;
 
 const tick = z.int().nonnegative();
 const midi = z.int().min(0).max(MIDI_MAX);
+
+/** A key: its signature, major or minor by its third, and the old mode where it is one (absent: plain major or minor). */
+export const keyShape = {
+  fifths: z.int().min(-7).max(7),
+  mode: z.enum(['major', 'minor']),
+  colour: z.enum(Object.keys(OLD_MODES) as [OldMode, ...OldMode[]]).optional(),
+};
+export const colourFits = [(key: { mode: 'major' | 'minor'; colour?: OldMode | undefined }) => key.colour === undefined || OLD_MODES[key.colour] === key.mode, 'an old mode goes with the plain one that has its third'] as const;
 
 export const spellingSchema = z.object({
   step: z.enum(['C', 'D', 'E', 'F', 'G', 'A', 'B']),
@@ -134,7 +143,7 @@ export const chartSchema = z
     tempoMap: z.array(z.object({ tick, bpm: z.number().positive() })).min(1),
     /** `groups`: how the bar is grouped where the score writes it otherwise than usual (core_09.AC99); `sign`: printed as C or cut C in place of its numbers (core_09.AC102). */
     meterMap: z.array(z.object({ tick, num: z.int().positive(), den: z.int().positive(), groups: z.array(z.int().positive()).min(2).optional(), sign: z.enum(['common', 'cut']).optional() })).min(1),
-    keyMap: z.array(z.object({ tick, fifths: z.int().min(-7).max(7), mode: z.enum(['major', 'minor']) })).min(1),
+    keyMap: z.array(z.object({ tick, ...keyShape }).refine(...colourFits)).min(1),
     tracks: z.array(trackSchema).min(1),
     notes: z.array(noteSchema),
     rests: z.array(restSchema).default([]),

@@ -17,6 +17,7 @@
     { "need": "reach", "picture": "sore-throat" }
   ],
   "voice": "fisherman",
+  "mood": { "colour": 1 },
   "likes": { "water": 6, "nature": 3 },
   "habits": [
     { "after": { "well": true }, "likes": { "village": 4 } },

@@ -5,7 +5,7 @@
  */
 import type { Chart, ChartNote } from '../chart';
 import { clefsOf } from '../chart/clefs.ts';
-import { keyAlters, keyAt, tonicStep } from '../chart/key.ts';
+import { keyAlters, keyAt, homeStep } from '../chart/key.ts';
 import { ledgerLinePositions, spellingToMidi, staffPosition } from '../chart/pitch.ts';
 import { phrasesOf } from '../phrases/index.ts';
 import { meterAt, PPQ, pulseTicks } from '../chart/time.ts';
@@ -70,7 +70,7 @@ function inCadence(chart: Chart, line: readonly ChartNote[], i: number, midi: nu
   const phrases = phrasesOf(chart, chart.id);
   if (phrases.some((p) => p.bars.to === note.bar) && !line.some((n) => n.bar === note.bar && n.tick > note.tick)) return true;
   const key = keyAt(chart.keyMap, note.tick);
-  const step = tonicStep(key.fifths, key.mode);
+  const step = homeStep(key);
   const home = pitchClass(spellingToMidi({ step, alter: keyAlters(key.fifths)[step], octave: 4 }));
   const nextHome = pitchClass(line[i + 1]!.midi) === home;
   if (nextHome && (pitchClass(note.midi + 1) === home || pitchClass(midi + 1) === home)) return true;

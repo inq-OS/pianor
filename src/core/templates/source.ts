@@ -19,10 +19,11 @@ export interface MadeRequest {
   readonly voice?: DrawnVoice;
 }
 
-/** A character's voice by its id, and how strongly it is mixed in (0 to 1). */
+/** A character's voice by its id, how strongly it is mixed in (0 to 1), and how many notches darker than usual its mood is today (ft_1_73; below 0 brighter). */
 export interface DrawnVoice {
   readonly id: string;
   readonly share: number;
+  readonly colour?: number;
 }
 
 export interface MadeQuestion {

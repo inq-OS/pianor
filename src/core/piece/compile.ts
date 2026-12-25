@@ -205,7 +205,7 @@ export function compilePiece(input: CompileInput): CompileResult {
     ppq: PPQ,
     tempoMap: tempoMapWith(writtenTempos(parsed), marks.directions ?? [], bars, { repeats, ...road }),
     meterMap,
-    keyMap: [{ tick: 0, fifths: parsed.key.fifths, mode: parsed.key.mode }, ...(parsed.keyChanges ?? [])],
+    keyMap: [{ tick: 0, ...parsed.key }, ...(parsed.keyChanges ?? [])],
     ...withClefs(voices.map((v) => v.track), voices.flatMap(({ voice, track }) => voice.clefChanges.filter((c) => c.tick < bars.at(-1)!.endTick).map((c) => ({ track: track.id, ...c })))),
     notes,
     rests,
