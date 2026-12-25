@@ -48,11 +48,12 @@ describe('every character in content/characters (ft_1_22.AC2)', () => {
   });
 });
 
-it('ft_1_21.AC37 every character asks by something of its own, a concept or a move, and no two by the same', () => {
+it('ft_1_21.AC37 every character asks by something of its own, a concept, a move or both, and no two by the same', () => {
   const carried = new Map(Object.values(concepts).map((raw) => conceptSchema.parse(raw)).map((c) => [c.carrier, c.id]));
   const own = Object.values(characters).map((raw) => characterDefSchema.parse(raw)).map((c) => ({ id: c.id, by: [carried.get(c.id), c.move].filter((x) => x !== undefined) }));
-  expect(own.filter((c) => c.by.length !== 1)).toEqual([]);
-  expect(new Set(own.flatMap((c) => c.by)).size).toBe(own.length);
+  expect(own.filter((c) => c.by.length === 0)).toEqual([]);
+  const ways = own.flatMap((c) => c.by);
+  expect(new Set(ways).size).toBe(ways.length);
 });
 
 it('ft_1_22.AC15 every place somebody may stand in has the words for where it is', () => {
