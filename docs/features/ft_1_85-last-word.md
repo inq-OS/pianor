@@ -3,8 +3,8 @@ id: "ft_1_85"
 title: "The last word: a song sung by turns with the oak spirit, found line by line"
 scope: "The oak spirit sings a line; among three cards the student finds the line that begins with the three notes the spirit ended on, by playing them from the staff, and plays it to its end; the spirit goes on from the student's last three notes, and after eight lines the whole song sounds. The song is made anew each time from what the student reads; the line to remember stays written, then goes, then is only heard"
 effort: "medium"
-status: "built: from the oak spirit's talk to the end of the song, six steps, songs that blind readers find well made on six keys and more, the birdwatcher's opening on a bird tune's call; left: cards where none fits, lines of the student's own pieces; nobody has played it on the real keyboard"
-completeness: 86
+status: "built: from the oak spirit's talk to the end of the song, six steps, songs that blind readers find well made on six keys and more, the birdwatcher's opening on a bird tune's call, and in every third song an ending the student makes up; left: lines of the student's own pieces; nobody has played it on the real keyboard"
+completeness: 93
 depends_on: ["ft_1_22", "ft_1_52", "core_22", "core_24"]
 ---
 # ft_1_85: The last word
@@ -25,8 +25,9 @@ AX-0: the student reads four times three beginnings to find a line, and plays ev
 8. **Pay:** a note right at the first key pays as in a lesson, a song left early too; an unfinished song never counts for a step.
 9. **Where:** the oak spirit offers it to everyone, from the talk where he tells who he is, under "Let's play something!" from then on. So does the birdwatcher.
 10. **The birdwatcher's songs** open on a call: the first notes of one of the bird tunes (`content/band/bird-calls.json`) that suits the student, for a beginner the cuckoo's falling thirds, an eagle's whistle or "À la claire fontaine". In the sixth line the call comes back, its first three notes the word whose card the student looks for, so how a tune begins is what they come to know. These songs are at home on C, in major, and move as the bird tunes do; the oak spirit's stand on D or A.
+11. **An ending of one's own.** In every third song at most, never in the first two, one of the cards is an **empty sheet** with a pencil in two of the student's lines. In the first of them, their second or third line, a written card fits after all, so the sheet alone tells nothing; in the last line **none of the written cards fits**. The student plays the word as ever; it is written on the sheet as it is played, and a wrong key still crosses out a written card, never the sheet. The sheet then comes up large: the notes between are the student's own, any white key of the song, each written where it is played; a frame with the note's length over it waits for every one to come. The last note, home, stands written under a small house, and only it ends the song: it is read, and pays; what is made up pays nothing. The student's line sounds in the whole song at the end.
 
-`AX-3 provisional:` the numbers in `LAST_WORD_RULES` and `RULES`, the pay, eight seconds.
+`AX-3 provisional:` the numbers in `LAST_WORD_RULES` and `RULES`, the pay, eight seconds, how often an ending is made up.
 
 ## How good the songs are
 
@@ -57,7 +58,7 @@ Read blind as notes by reviewer agents, two to a song, new songs among real folk
 | Slice | What | Effort |
 |---|---|---|
 | 1 | (built) The song, the cards, the six steps, the screen, the way in from the talk | medium |
-| 2 | None of the cards fits: a fourth way out, the student plays the word and makes the line's end up | medium |
+| 2 | (built) None of the cards fits: the student plays the word and makes the song's end up | medium |
 | 3 | Lines cut from pieces the student has learned, where a chain of them can be found | medium |
 | 4 | (built) A second character with other tunes in its ear: the birdwatcher | simple |
 | 5 | (built) The numbers on System config | simple |
@@ -80,3 +81,4 @@ Read blind as notes by reviewer agents, two to a song, new songs among real folk
 - **ft_1_85.AC11** The birdwatcher's song opens on the call of a bird tune the student can read, a beginner too, calls it once more as a word to find past the half, and ends on C.
 - **ft_1_85.AC12** From the menu, by the room, the map and the birdwatcher's talk, the student gets to such a song; it is offered to everyone.
 - **ft_1_85.AC13** Nearly every song comes back in its second half to how it began, notes and rhythm, and lands on its highest note, held or first in a bar; few have a line that stands still on three keys. But for the plainest rhythm no two lines running have the same one, and the student has at least as many notes to play as in the plainest song.
+- **ft_1_85.AC14** In a song whose end is made up an empty sheet lies among the cards twice: once a written card fits, and in the last line none does; the student then writes any white keys of the song up to the home note, and only that ends it. Neither of the first two songs is such a one.

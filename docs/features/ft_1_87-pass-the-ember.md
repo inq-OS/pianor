@@ -1,10 +1,10 @@
 ---
 id: "ft_1_87"
 title: "Pass the ember: a tune goes round the fire, two bars the student's and one somebody else's"
-scope: "Whoever is at the fire on the knoll passes an ember round, and a tune with it: the student plays two bars of three in time from the staff, the others the third, and the turns move by a bar each round, so the student plays every bar of the page four times. A clean round goes faster, a clean bar feeds the ember, and at the end the last bar comes three times, played with the others by turns. First the whole page is written, then only the student's bars, then without the ember"
+scope: "Whoever is at the fire on the knoll passes an ember round, and a tune with it: the student plays two bars of three in time from the staff, the others the third, and the turns move by a bar each round, so the student plays every bar of the page four times. A clean round goes faster, a clean bar feeds the ember, and at the end the last bar comes three times, played with the others by turns. First the whole page is written, then only the student's bars, then without the ember, and at last bars are shared note by note"
 effort: "medium"
-status: "built: from the fire on the knoll to the end together, three steps, the later rounds the left hand's for who reads the bass staff; left: eighths by turns inside a bar, the painter's ember; nobody has played it on the real keyboard"
-completeness: 88
+status: "built: from the fire on the knoll to the end together, four steps, the last with bars shared note by note, the later rounds the left hand's for who reads the bass staff; left: the painter's ember; nobody has played it on the real keyboard"
+completeness: 95
 depends_on: ["ft_1_22", "core_01", "core_22", "core_24", "ft_1_86"]
 ---
 # ft_1_87: Pass the ember
@@ -24,10 +24,11 @@ AX-0: the student comes in on the beat again and again, from a place on the page
 3. **The clock never waits.** The student reads the page for as long as they like; any key, or a press, starts it with one bar counted in, and the click goes on to the end.
 4. **The pace** starts at 60 beats a minute; a clean round makes the next one a little faster, one with more than one bar amiss as much slower, never under the start.
 5. **The end:** the last bar three times, the student together with one of the others, by turns, who plays an octave lower on the piano, a musician where their instrument lies (rule 2), softer than the student.
-6. **Three steps,** kept as rounds in the log (core_24), never a level that locks:
+6. **Four steps,** kept as rounds in the log (core_24), never a level that locks:
    - **the whole page:** the others' bars are written too, each in its player's ink, the student's in blue;
    - **the student's own bars:** the others' are empty, so the student counts;
-   - **by ear:** there is no ember, count or lit note, so the student keeps the place by listening.
+   - **by ear:** there is no ember, count or lit note, so the student keeps the place by listening;
+   - **shared bars,** once the student reads eighths: the whole page and the ember again, and a bar of the others with eighths in it is shared note by note. In the first three rounds the student has the notes on its beats and the other the ones between; in the later three it is the other way round, and the student comes in between the beats. The first and the last bar are never shared, so there is time to begin and to change the page and the hand. At least four of the six bars between have eighths in the tunes made for this step.
 7. **The left hand:** from the second step on, for who plays with it and reads C3 to A3 on the bass staff, the later three rounds and the end are the left hand's: the same tune an octave lower on the bass staff, every bar as often as in the right hand. Somebody else ends the round before and begins the one after, and the new page is there one bar early, so there are two bars to change in, and a left hand beside the rings says it; the ember waits beside that page until its first bar sounds. The tune then goes no higher than the student reads it an octave lower too. At the end the others play over the left hand.
 8. **The screen:** the ones who play stay seen by the fire, and whoever has the bar moves. Over each bar of theirs, and over each of the last three that one of them plays with the student, stands their face, which rises a little while they play (not in the step by ear); who plays all of a page is at its start; so it is seen on the page who comes next, also when they stand low in the picture behind the sheet. The ember lies over the bar that sounds and flies on with it; a clean bar of the student's makes it glow brighter, another dimmer, and it never goes out. A bar gone by shows how it went for one bar more and is then drawn as the next round has it, so what lies ahead is read as it will be played; the last bar three times is there one bar early. The next note is lit only in its bar or while the beats of the bar before are counted over it, large and in the student's ink; the bar counted in at the start is counted over the first note. On the page to be read by ear an ear stands beside the sign to begin. Seven rings are the rounds and the end: a clean one holds a coin. At the end the coins stand together, with a pennant where five reach, and the count (`5/7`); no sentence (d312).
 9. **On to the next step** with five coins of seven; no round moves back.
@@ -57,7 +58,7 @@ Read blind as notes by reviewer agents, one to a board, five boards, mixed with 
 |---|---|---|
 | 1 | (built) The rounds, the three steps, the screen, the way in from the fire | medium |
 | 2 | (built) The others play their own instruments | medium |
-| 3 | A bar shared note by note between two players, for who reads eighths | medium |
+| 3 | (built) A bar shared note by note between two players, for who reads eighths | medium |
 | 4 | (built) The left hand has the later rounds, on the bass staff | medium |
 | 5 | (built) The numbers on System config | simple |
 | 6 | (built) A small face over each of the others' bars | simple |
@@ -78,3 +79,4 @@ Read blind as notes by reviewer agents, one to a board, five boards, mixed with 
 - **ft_1_87.AC9** The tune stays on the keys and note values the student reads, brings its beginning back past the half, ends its first half away from home and its last bar at home by step, and is another one each time.
 - **ft_1_87.AC10** Every note of the others sounds once, a musician's on their own instrument, every bar of a page in one octave, softer where the student plays the same; at most three characters are in the circle; left, all fall silent.
 - **ft_1_87.AC11** Over every bar that is somebody else's, as the page shows it, and over each of the last three stands the face of who plays it; one who plays all of a page stands at its start.
+- **ft_1_87.AC12** Who reads eighths comes to a last step in which a bar of the others that has them is shared: the notes on the beats the student's in the first three rounds, those between them in the later three; never the first or the last bar.
