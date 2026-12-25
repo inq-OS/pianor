@@ -88,7 +88,7 @@ def trans_pass(node):
             if n.kind == 'note' and not n.rest:
                 for p in n.pitches: transpose_pitch(p, node.a, node.b)
             if n.kind == 'key': transpose_pitch(n.p, node.a, node.b)
-            for c in children(n): ap(c)
+            for c in children2(n): ap(c)
         ap(node.music)
         node.kind = 'done_trans'
 

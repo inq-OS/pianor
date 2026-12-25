@@ -1,6 +1,6 @@
 // Covers ft_1_51.AC12.
 import { describe, expect, it } from 'vitest';
-import { barsStillRead, TIMES_READ } from './barsRead';
+import { barsReadIn, barsStillRead, TIMES_READ } from './barsRead';
 import type { BarPlay, ColdBar, PracticeLog } from './practiceLog';
 
 const play = (bar: number, more: Partial<BarPlay> = {}): BarPlay => ({
@@ -26,6 +26,20 @@ describe('which bars are still read (ft_1_51.AC12)', () => {
     expect(reads(right, 0, ['LH', 'RH'])).toBe(true);
     // a play kept without its hands counts for both
     expect(reads({ bars: [play(0), play(0)] }, 0, ['LH', 'RH'])).toBe(false);
+  });
+
+  it('core_15.AC3 of a play already in the log, the bars it still read when it began: not those played twice before, and one repeated in it counts once', () => {
+    const at = (day: number, bar: number, more: Partial<BarPlay> = {}) => play(bar, { at: `2000-01-0${day}T10:00:0${bar}.000Z`, ...more });
+    const last = [at(3, 0), at(3, 1), at(3, 2), { ...at(3, 2), at: '2000-01-03T10:00:05.000Z' }];
+    const log = { bars: [at(1, 0), at(1, 1), at(2, 0), ...last] };
+    expect(barsReadIn(log, last).map((b) => b.bar)).toEqual([1, 2, 2]);
+    expect(barsReadIn(log, [at(1, 0), at(1, 1)]).map((b) => b.bar)).toEqual([0, 1]);
+    expect(barsReadIn(log, [])).toEqual([]);
+    // the auto-player reads nothing, a bar whose plays the log dropped is known, and a hand new to a bar still reads it
+    expect(barsReadIn(log, last.map((b) => ({ ...b, auto: true as const })))).toEqual([]);
+    expect(barsReadIn({ bars: last, coldBars: [{ ...cold(1, 2), at: '2000-01-01T10:00:00.000Z' }] }, last).map((b) => b.bar)).toEqual([0, 2, 2]);
+    const right = { hands: { RH: hand } }, left = [at(3, 0, { hands: { LH: hand } })];
+    expect(barsReadIn({ bars: [at(1, 0, right), at(2, 0, right), ...left] }, left).map((b) => b.bar)).toEqual([0]);
   });
 
   it('ft_1_51.AC12 a run stopped in the bar counts by the notes it got to, so the notes after a hard one are still read', () => {

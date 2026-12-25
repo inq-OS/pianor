@@ -945,6 +945,10 @@ function rowsOver(chart: Chart, staves: readonly StaffSpec[], room: { aboveBars(
   return { above: endings.length > 0 ? Math.max(own + ENDING_ROOM, 2 + ENDING_ROOM) : own, feet: {} };
 }
 
+/** The room under the lowest staff for the signs that stand there: the dynamic marks, where asked for, and the pedal's. */
+const signsUnder = (chart: Chart, lowest: StaffSpec, options: StaffLayoutOptions): number =>
+  (options.dynamicRoom === true && marksUnder(chart, lowest) ? DYNAMIC_DROP : 0) + (hasPedal(chart) ? PEDAL_ROOM : 0);
+
 /** The rooms on the two sides of the gap between the staves of a grand staff, set in `below` of the top one and `above` of the bottom one. */
 function gapRooms(chart: Chart, staves: readonly StaffSpec[], rooms: readonly { above: number }[], options: StaffLayoutOptions, below: number[], above: number[]): void {
   if (hasInnerOctave(chart, staves.map((s) => s.track.id))) {
@@ -1034,8 +1038,8 @@ function planFrame(chart: Chart, staves: readonly StaffSpec[], keys: KeyPlan, me
   const last = staves.length - 1;
   const above = rooms.map((r, i) => r.above + (grand && i === 0 ? ARROW_ROOM : 0));
   const rows = rowsOver(chart, staves, rooms[0]!, above[0]!, options.chordRoom === true || chordSymbols(chart).length > 0);
-  above[0] = rows.above;
-  const below = rooms.map((r, i) => r.below + (i === last ? ARROW_ROOM + (hasPedal(chart) ? PEDAL_ROOM : 0) : 0));
+  above[0] = Math.max(rows.above, options.swingRoom === true && chart.swing ? SWING_MARK_RISE + SWING_MARK_HEIGHT - MARGIN_Y : 0);
+  const below = rooms.map((r, i) => r.below + (i === last ? ARROW_ROOM + signsUnder(chart, staves[last]!, options) : 0));
   if (grand) gapRooms(chart, staves, rooms, options, below, above);
   const systemUnits = staves.reduce((sum, _, i) => sum + above[i]! + 4 + below[i]!, 0);
 

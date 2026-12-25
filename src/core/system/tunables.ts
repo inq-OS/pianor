@@ -34,6 +34,7 @@ import { STUCK_RULES } from '../learn/stepRows';
 import { MODE_RULES } from '../mode/progress';
 import { TRANSPOSE_RULES } from '../transpose/judge';
 import { TOUCH_RULES } from '../trainer/touch';
+import { LESSON_TOUCH } from '../lessons/touch';
 import { LAP_BOUNDS, LAP_RULES } from '../transport/lapStreak';
 import { MIDI_LATENCY } from '../transport/latency';
 import { KEYBOARD_CLICK } from '../sound/keyboardClick';
@@ -121,6 +122,11 @@ export const TUNABLES: readonly Tunable[] = [
     pauseFactor: { feature: 'ft_1_60', note: 'A slot this many times the usual time per beat is a pause to read: not judged', unit: 'factor', min: 1.5, max: 5, step: 0.1 },
     slipMs: { feature: 'ft_1_60', note: 'A slot this short or shorter is a slip: not judged', unit: 'ms', min: 0, max: 400, step: 10 },
   }, { context: ['MIDI_LATENCY', 'PRESS_RULES'] }),
+  ...fieldsOf('touch', 'LESSON_TOUCH', 'lesson', LESSON_TOUCH, {
+    fermata: { feature: 'ft_1_39', note: 'Theory lessons: a note under a fermata is held at least this many times its written length, by the pace of the other notes', unit: 'factor', min: 1, max: 2, step: 0.05 },
+    louder: { feature: 'ft_1_39', note: 'Theory lessons: an accented note is at least this much louder than the plain notes\' middle (of the loudness from 0 to 1)', unit: 'share', min: 0.01, max: 0.5, step: 0.01 },
+    joinedGapMs: { feature: 'ft_1_39', note: 'Theory lessons: notes under a slur count as joined over a gap up to this', unit: 'ms', min: 0, max: 300, step: 5 },
+  }, { context: ['TOUCH_RULES', 'KEYBOARD_VELOCITY'], measured: 'velocity' }),
   ...fieldsOf('playback', 'ARTICULATION_PLAYBACK', 'marks', ARTICULATION_PLAYBACK, {
     staccatoShare: { feature: 'core_09', note: 'Share of its written length a staccato note sounds, and its full hold in Tempo mode', unit: 'share', min: 0.2, max: 0.9, step: 0.05 },
     staccatissimoShare: { feature: 'core_09', note: 'The same for a staccatissimo (a wedge)', unit: 'share', min: 0.1, max: 0.6, step: 0.05 },
