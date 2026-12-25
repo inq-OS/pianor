@@ -2315,7 +2315,7 @@ export const stringsEt: Record<StringKey, string> = {
   'talk.border-guard.band.leaves': 'Ja jäta siis minu neli takti mulle. Kolm kuldset rõngast, ja asi on korras.',
   'talk.border-guard.band.plays': 'Esimesed neli on minu. Loe kaasa.',
   'talk.border-guard.band.more': 'Tulid õigel ajal ja lõpetasid õigel ajal. Tass on veel pooltäis. Kas uuesti?',
-  'talk.border-guard.band.apart': 'Me kaotasime järje, kelle kord on. Vaata rõngaid: need näitavad, mis puudu jäi. Kas veel kord?',
+  'talk.border-guard.band.apart': 'Vorm ei pidanud veel. Vaata rõngaid: need näitavad, mis puudu jäi. Kas veel kord?',
   'talk.border-guard.band.askAgain': 'Veel kord.',
   'talk.border-guard.band.part': 'Sa hoiad vormi ka siis, kui mina ei loe. Õpi nüüd üks osa ühest vankrilaulust päriselt selgeks, siis mängime koos.',
   'talk.border-guard.band.askTune': 'Viis.',

@@ -17,6 +17,8 @@ export const FORM_RULES = {
   early: 1,
   /** A key in so many beats after a turn is still its end: a line may land on the first beat of the bars that follow. */
   lands: 1,
+  /** A last note so many beats before a chord may belong to that chord already: a key a moment ahead of the beat. */
+  ahead: 0.25,
 } as const;
 
 /** A key pressed, and when. */
@@ -32,17 +34,26 @@ export type FormState = 'open' | 'kept' | FormSlip;
 /** The first bar of the student's turn `answer`, counted from 0. */
 const startOf = (answer: number) => (2 * answer + 1) * TRADE_BARS;
 
+/** The keys that belong to the student's turn `answer`, from a little before its first bar to the beat it may land on. */
+function ownKeys(keys: readonly FormKey[], answer: number, beats: number): FormKey[] {
+  const start = startOf(answer);
+  return keys.filter((k) => k.at >= start - FORM_RULES.early / beats && k.at < start + TRADE_BARS + FORM_RULES.lands / beats);
+}
+
+/** The key the student's turn `answer` ends on, which its end is judged by. */
+export const endKey = (keys: readonly FormKey[], answer: number, { beats }: FormSong): FormKey | undefined => ownKeys(keys, answer, beats).at(-1);
+
 /** How the student's turn `answer` stands at the moment `now`: `open` until it is over, or until it is plain that nobody came in. */
 export function formOf(keys: readonly FormKey[], answer: number, now: number, { beats, tonesAt }: FormSong): FormState {
   const start = startOf(answer), end = start + TRADE_BARS, early = FORM_RULES.early / beats, landed = end + FORM_RULES.lands / beats;
   const inside = (from: number, to: number) => keys.filter((k) => k.at >= from && k.at < to);
   // the bars before the first answer have no answer before them to run over from
   if ((answer === 0 && inside(0, start - early).length > 0) || inside(landed, end + TRADE_BARS - early).length > 0) return 'over';
-  const own = inside(start - early, landed);
+  const own = ownKeys(keys, answer, beats);
   if (own.length === 0 || own[0]!.at >= start + 1) return now >= start + 1 ? 'late' : 'open';
   if (now < landed) return 'open';
-  const last = own.at(-1)!;
-  return tonesAt(Math.max(start, last.at)).includes(pitchClass(last.midi)) ? 'kept' : 'off';
+  const last = own.at(-1)!, at = Math.max(start, last.at);
+  return [at, at + FORM_RULES.ahead / beats].some((moment) => tonesAt(moment).includes(pitchClass(last.midi))) ? 'kept' : 'off';
 }
 
 /** Whether a round of answers counts: all but one of a whole trade. */

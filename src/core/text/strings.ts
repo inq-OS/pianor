@@ -2341,7 +2341,7 @@ export const strings = {
   'talk.border-guard.band.leaves': 'And then leave my four bars to me. Three rings of gold, and it counts.',
   'talk.border-guard.band.plays': 'The first four are mine. Count along.',
   'talk.border-guard.band.more': 'You came on time and you left on time. My cup is still half full. Again?',
-  'talk.border-guard.band.apart': 'We lost count of whose turn it was. Look at the rings: they tell what was missing. Once more?',
+  'talk.border-guard.band.apart': 'The form did not hold yet. Look at the rings: they show what was missing. Once more?',
   'talk.border-guard.band.askAgain': 'Once more.',
   'talk.border-guard.band.part': 'You keep the form without me counting. Now learn a part of a song about a chariot for good, and we play it together.',
   'talk.border-guard.band.askTune': 'The tune.',

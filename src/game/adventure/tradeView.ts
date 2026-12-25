@@ -21,7 +21,7 @@ import { tradePlan, type TradePlan } from '../../core/layout/tradePlan';
 import type { VoiceInstrument } from '../../core/sound/sceneVoices';
 import { canSolo } from '../../core/solo/saxLead';
 import { answerLine, answersOver, TRADING, TRADING_BARS, type AnswerLine, type TradeSong } from '../../core/trading';
-import { FORM_RULES, formHeld, formOf, formSong, type FormKey, type FormSlip, type FormSong, type FormState } from '../../core/trading/form';
+import { endKey, FORM_RULES, formHeld, formOf, formSong, type FormKey, type FormSlip, type FormSong, type FormState } from '../../core/trading/form';
 import type { GameAudio } from '../../io/audio';
 import { BackingPlayer } from '../backing/BackingPlayer';
 import { BandPlayer } from '../band/BandPlayer';
@@ -97,6 +97,8 @@ export class TradeView extends SheetGame {
   private stopKeys: (() => void) | null = null;
   /** Over, and the last chord too: from now on a press or a key goes on. */
   private closed = false;
+  /** The beat after the end is over, on which the last answer may still land where the form is asked. */
+  private landed = false;
   private lastKeyMs = -Infinity;
   private nowMark: Phaser.GameObjects.Graphics | null = null;
   private ringsKey = '';
@@ -197,6 +199,7 @@ export class TradeView extends SheetGame {
       const on = event.kind === 'on' && event.velocity > 0;
       const quiet = event.timeMs - this.lastKeyMs;
       if (on) this.lastKeyMs = event.timeMs;
+      if (on && this.phase === 'over' && !this.landed) this.keys.push({ midi: event.midi, at: this.bars + (event.timeMs - this.player.endMs) / this.barMs });
       // who plays on past the end keeps the page
       if (this.phase !== 'trade') return on && (this.phase === 'ready' || quiet >= QUIET_MS) ? this.press() : undefined;
       const at = this.player.barOf(event.timeMs);
@@ -206,6 +209,10 @@ export class TradeView extends SheetGame {
       this.keys.push({ midi: event.midi, at });
     });
     this.draw();
+  }
+
+  private get barMs(): number {
+    return this.player.msOf(1) - this.player.msOf(0);
   }
 
   private begin(): void {
@@ -261,11 +268,17 @@ export class TradeView extends SheetGame {
     this.at = this.bars;
     this.phase = 'over';
     this.show();
-    this.after(CLOSE_BEATS * beatMs, () => {
-      this.tell(false);
-      this.closed = true;
-      this.showGoOn();
-      this.after(END_MS, () => this.finish());
+    // the ring of the last answer fills once the beat it may land on is over
+    const landMs = FORM_RULES.lands * beatMs;
+    this.after(atMs - this.input.devices.clock.nowMs() + landMs, () => {
+      this.landed = true;
+      this.show();
+      this.after(CLOSE_BEATS * beatMs - landMs, () => {
+        this.tell(false);
+        this.closed = true;
+        this.showGoOn();
+        this.after(END_MS, () => this.finish());
+      });
     });
   }
 
@@ -277,11 +290,11 @@ export class TradeView extends SheetGame {
 
   private finish(): void {
     if (this.done) return;
-    this.done = true;
+    this.done = this.landed = true;
     this.halt();
     this.clear();
     this.tell(false);
-    this.handlers.ended(this.input.form && this.closed ? formHeld(this.form.slice(0, this.bars / (2 * TRADE_BARS))) : null);
+    this.handlers.ended(this.input.form && this.phase === 'over' ? formHeld(this.form.slice(0, this.bars / (2 * TRADE_BARS))) : null);
   }
 
   protected draw(): void {
@@ -360,8 +373,16 @@ export class TradeView extends SheetGame {
   }
 
   private drawAnswer({ turn, chart, hints }: AnswerLine, mine: boolean): void {
-    const own = new Set(hints), last = this.input.form && this.form[Math.floor(turn.from / (2 * TRADE_BARS))] === 'off' ? chart.notes.length - 1 : -1;
+    const own = new Set(hints), last = this.input.form ? this.offNote(turn, chart, hints.length) : -1;
     this.lines.answer = this.line(this.lines.answer, chart, this.plan.answer, !mine && hints.length === 0 && this.phase === 'trade', turn.bars, () => new Map(chart.notes.map((_, i) => [i, own.has(i) ? (this.input.form && chart.notes[i]!.bar === TRADE_BARS - 1 ? HOME_INK : HINT_INK) : i === last ? OFF_INK : STUDENT_INK])), last);
+  }
+
+  /** The written note an answer ended on that is none of the chord's; none (-1) where it ended on the beat after its bars, which is not on this line. */
+  private offNote({ from }: TradeTurn, chart: Chart, hints: number): number {
+    const answer = Math.floor(from / (2 * TRADE_BARS));
+    if (hints > 0 || this.form[answer] !== 'off') return -1;
+    const end = endKey(this.keys, answer, this.song);
+    return end && end.at < from + TRADE_BARS ? chart.notes.map((n) => n.midi).lastIndexOf(end.midi) : -1;
   }
 
   /** A line drawn anew when what stands on it changes. */
@@ -401,8 +422,11 @@ export class TradeView extends SheetGame {
 
   /** How each answer stands to the form by now. */
   private get form(): FormState[] {
-    const now = this.phase === 'over' ? Infinity : this.at, song = (this.formOfSong ??= formSong(this.input.song.track));
-    return this.played.map((_, i) => formOf(this.keys, i, now, song));
+    const now = this.phase === 'over' && this.landed ? Infinity : this.at;
+    return this.played.map((_, i) => formOf(this.keys, i, now, this.song));
+  }
+  private get song(): FormSong {
+    return (this.formOfSong ??= formSong(this.input.song.track));
   }
   private formOfSong: FormSong | null = null;
 

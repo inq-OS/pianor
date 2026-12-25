@@ -1,7 +1,7 @@
 // Covers ft_1_83.AC1: whether the student keeps the form while bars are traded: comes in in their first bar, ends on a note of
 // the chord that sounds, and leaves the other's bars to the other.
 import { describe, expect, it } from 'vitest';
-import { formHeld, formOf, FORM_RULES, type FormKey } from './form';
+import { endKey, formHeld, formOf, FORM_RULES, type FormKey } from './form';
 
 /** Chords by the bar: C in the even ones, G in the odd ones; four beats a bar. */
 const song = { beats: 4, tonesAt: (at: number) => (Math.floor(at) % 2 === 0 ? [0, 4, 7] : [7, 11, 2]) };
@@ -16,8 +16,9 @@ describe('keeping the form of a trade (ft_1_83)', () => {
     expect(first(keys([4, C]))).toBe('kept');
   });
 
-  it('ft_1_83.AC1 the first key may come half a beat early, and none in the first bar is late', () => {
-    expect(first(keys([3.9, C]))).toBe('kept');
+  it('ft_1_83.AC1 the first key may come a beat early and no earlier, and none in the first bar is late', () => {
+    expect(first(keys([3.8, C]))).toBe('kept');
+    expect(first(keys([3.7, C], [4, C]))).toBe('over');
     expect(first(keys([5, G]))).toBe('late');
     expect(first([])).toBe('late');
   });
@@ -32,9 +33,20 @@ describe('keeping the form of a trade (ft_1_83)', () => {
     expect(first(keys([4, C], [7.5, 60]))).toBe('off');
   });
 
-  it('ft_1_83.AC1 a key in the other\'s bars runs over, until half a beat before the next turn; before the first answer too', () => {
+  it('ft_1_83.AC1 a last note a moment ahead of the bar line may belong to the chord there, one half a beat ahead not', () => {
+    expect(first(keys([4, C], [6.96, 71]))).toBe('kept');
+    expect(first(keys([4, C], [6.875, 71]))).toBe('off');
+  });
+
+  it('ft_1_83.AC1 the key an answer is judged by is its last one, on the next beat too', () => {
+    expect(endKey(keys([4, C], [7.5, G], [8, 62], [9.5, C]), 0, song)).toEqual({ at: 8, midi: 62 });
+    expect(endKey(keys([9.5, C]), 0, song)).toBeUndefined();
+  });
+
+  it('ft_1_83.AC1 a key in the other\'s bars runs over, until a beat before the next turn; before the first answer too', () => {
     expect(first(keys([4, C], [7, G], [9.5, C]))).toBe('over');
-    expect(first(keys([4, C], [7, G], [11.9, C]))).toBe('kept');
+    expect(first(keys([4, C], [7, G], [11.8, C]))).toBe('kept');
+    expect(first(keys([4, C], [7, G], [11.7, C]))).toBe('over');
     expect(first(keys([1, C], [4, C]))).toBe('over');
     expect(formOf(keys([4, C], [9.5, C], [12, C]), 1, 32, song)).toBe('kept');
   });

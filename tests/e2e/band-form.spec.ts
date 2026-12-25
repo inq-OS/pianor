@@ -86,17 +86,17 @@ test.describe('The border guard (ft_1_83)', () => {
       await page.waitForTimeout(400);
     }
     await expect.poll(async () => (await of(page, 'tradeState'))?.phase, { timeout: 100_000 }).toBe('over');
-    expect((await of(page, 'tradeState'))!.form).toEqual(['late', 'late', 'late', 'late']);
+    await expect.poll(async () => (await of(page, 'tradeState'))?.form).toEqual(['late', 'late', 'late', 'late']);
     await shot(page, 'form-4-lost');
     await page.waitForTimeout(3500);
     await page.keyboard.press('Space');
     await expect.poll(async () => (await of(page, 'talkState'))?.node ?? null).toBe('band-apart');
     expect((await world(page)).band?.musicians ?? {}).not.toHaveProperty(GUARD);
 
-    // in on time and home on a note of G; the second answer ends beside it
+    // in on time and home on a note of G; the second answer ends beside it, the last on the beat after the bars
     await choose(page, 1);
     await strike(page, 67);
-    for (const [turn, last] of [71, 69, 74, 67].entries()) {
+    for (const [turn, last] of [71, 69, 74, 69].entries()) {
       const from = 4 + turn * 8;
       await toBar(page, from + 0.05);
       await strike(page, 67);
@@ -110,8 +110,17 @@ test.describe('The border guard (ft_1_83)', () => {
         await shot(page, 'form-5-off');
       }
     }
-    await expect.poll(async () => (await of(page, 'tradeState'))?.phase, { timeout: 30_000 }).toBe('over');
-    expect((await of(page, 'tradeState'))!.form).toEqual(['kept', 'off', 'kept', 'kept']);
+    // pressed in the page itself, for the beat is shorter than a slow machine's way there
+    const before = await page.evaluate(async (s) => {
+      const scene = window.__game.scene.getScene(s) as unknown as Docks;
+      while (scene.tradeState?.phase === 'trade') await new Promise((go) => { setTimeout(go, 20); });
+      const { form } = scene.tradeState!;
+      window.__virtualDevice!.press(67, 80);
+      window.__virtualDevice!.release(67);
+      return form;
+    }, DOCKS);
+    expect(before).toEqual(['kept', 'off', 'kept', 'open']);
+    await expect.poll(async () => (await of(page, 'tradeState'))?.form).toEqual(['kept', 'off', 'kept', 'kept']);
     await shot(page, 'form-6-held');
     await page.waitForTimeout(3500);
     await page.keyboard.press('Space');
