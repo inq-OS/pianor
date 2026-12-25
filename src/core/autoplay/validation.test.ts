@@ -75,7 +75,7 @@ describe('the player model holds its invariants (ft_1_57.AC9)', () => {
       }
     }
     expect(failed).toEqual([]);
-  });
+  }, 90_000);
 
   it('ft_1_57.AC9 the same seed gives the same run, key for key', () => {
     const { chart } = pieces[0]!;

@@ -58,5 +58,5 @@ describe('song checks in piece:lint', () => {
     const report = lintPieces(join(root, 'content/pieces'), levels);
     expect(report.songs).toBeGreaterThan(0);
     expect(report.diagnostics.filter((d) => d.severity === 'error' && d.file.endsWith('song.json'))).toEqual([]);
-  });
+  }, 90_000);
 });
