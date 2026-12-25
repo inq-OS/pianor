@@ -1,10 +1,7 @@
 import { asWrittenPlan, octavesOff } from '../core/piano/standIn';
 import earLevelsJson from '../../content/trainer/ear-levels.json';
 import { earAnswerChart } from '../core/trainer/earChart';
-import {
-  EAR_ANSWER_MIN_MS, EAR_NEXT_PAUSE_MS, EAR_ROUND_STARS, chooseEarStep, earKeyAction, earAnswer, earRowFor, earStepOf, earStepReached, earWorth, isRepeatDue, pickQuestion, pointsForMisses, pressEar, roundStars,
-  rowQuestions, startQuestion, type EarQuestion, type EarRow,
-} from '../core/trainer/earTrainer';
+import { EAR_TIMES, EAR_ROUND_STARS, chooseEarStep, earKeyAction, earAnswer, earRowFor, earStepOf, earStepReached, earWorth, isRepeatDue, pickQuestion, pointsForMisses, pressEar, roundStars, rowQuestions, startQuestion, type EarQuestion, type EarRow } from '../core/trainer/earTrainer';
 import { loadEarLevels } from '../core/trainer/earLevels';
 import {
   QUIZ_POINTS, activeCount, intervalNumber, pickSessionQuestion, questionSemitones, quizAnswerOf, quizApplies, quizRight, sessionQuestions, type EarSession,
@@ -550,7 +547,7 @@ export class EarTrainerScene extends PixelScene {
   private onKey(midi: number | null, answerKey: number | null = null): void {
     const action = earKeyAction({ done: this.question.done, doneAtMs: this.doneAtMs, soundsAtMs: this.soundsAtMs, quiz: this.quiz }, keyClock(), answerKey !== null);
     if (action === 'quiz' && answerKey !== null) this.answerQuiz(answerKey);
-    else if (action === 'continue') this.nextQuestion(EAR_NEXT_PAUSE_MS);
+    else if (action === 'continue') this.nextQuestion(EAR_TIMES.nextPauseMs);
     else if (action === 'answer' && midi !== null) this.press(midi);
   }
 
@@ -583,10 +580,10 @@ export class EarTrainerScene extends PixelScene {
     if (!awaited) return;
     const id = `${this.questionNumber}:${this.question.index}`;
     if (this.question.done) {
-      awaited({ keys: [this.notes[0]!], id: `${id}:next`, gapMs: EAR_ANSWER_MIN_MS * 2 });
+      awaited({ keys: [this.notes[0]!], id: `${id}:next`, gapMs: EAR_TIMES.answerMinMs * 2 });
       return;
     }
-    const sounding = this.question.index === 0 ? Math.max(0, this.soundsAtMs - keyClock()) + this.notes.length * this.seconds * 1000 : EAR_ANSWER_MIN_MS;
+    const sounding = this.question.index === 0 ? Math.max(0, this.soundsAtMs - keyClock()) + this.notes.length * this.seconds * 1000 : EAR_TIMES.answerMinMs;
     awaited({ keys: [this.question.notes[this.question.index]!], id, gapMs: sounding });
   }
 

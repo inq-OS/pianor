@@ -206,19 +206,19 @@ export function roundStars(misses: number): number {
   return Math.max(0, EAR_ROUND_STARS - misses);
 }
 
-/**
- * How long the answer stays before a key may continue, ms (ft_1_10 AC11). A key pressed twice by accident must not skip the
- * answer, which ties the sound to its name and its note (AC7, AX-0).
- * AX-3 provisional: how long the answer stays at least; chose half a second because it is the shortest that survives a double press.
- */
-export const EAR_ANSWER_MIN_MS = 500;
-
-/**
- * After a key continues, the next question sounds this much later, ms (ft_1_10 AC11). Keys pressed before it sounds are not
- * answers, so the key that continued never counts as a miss, and its own sound has faded before the question plays (AX-0).
- * AX-3 provisional: the pause before the next question; chose half a second, the same as the answer's minimum.
- */
-export const EAR_NEXT_PAUSE_MS = 500;
+/** The pauses around an answer in the ear trainer (ft_1_10 AC11), ms. `AX-3 provisional:` both. */
+export const EAR_TIMES = {
+  /**
+   * How long the answer stays before a key may continue. A key pressed twice by accident must not skip the answer, which ties
+   * the sound to its name and its note (AC7, AX-0): half a second is the shortest that survives a double press.
+   */
+  answerMinMs: 500,
+  /**
+   * After a key continues, the next question sounds this much later. Keys pressed before it sounds are not answers, so the
+   * key that continued never counts as a miss, and its own sound has faded before the question plays (AX-0).
+   */
+  nextPauseMs: 500,
+};
 
 export interface EarKeyState {
   /** The question is found and its answer shows. */
@@ -242,7 +242,7 @@ export function earKeyAction(state: EarKeyState, now: number, answerKey = false)
   if (state.done) {
     const quiz = state.quiz ?? 'off';
     if (answerKey && quiz !== 'off') return quiz === 'open' ? 'quiz' : 'ignore';
-    return now - (state.doneAtMs ?? now) >= EAR_ANSWER_MIN_MS ? 'continue' : 'ignore';
+    return now - (state.doneAtMs ?? now) >= EAR_TIMES.answerMinMs ? 'continue' : 'ignore';
   }
   return now < state.soundsAtMs ? 'ignore' : 'answer';
 }

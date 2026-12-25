@@ -1,5 +1,6 @@
 // Covers ft_0_09.AC3, ft_0_15.AC3.
 // Covers ft_0_08.AC1 (scripted, property and note-off tests) and ft_0_08.AC2 (the dummy PlayMode), see docs/decisions/workflow.md#d041.
+import { PRESS_RULES } from './pressRules';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import littleSteps from '../../../tests/fixtures/charts/little-steps.v2.json';
@@ -129,7 +130,7 @@ describe('WaitMode: cursor and wrong notes', () => {
 
   it('mashing wrong keys never drops accuracy below the first-try count', () => {
     const mode = new WaitMode(chart);
-    // presses 100 ms apart: sooner, the same key is one press sent twice (DOUBLE_PRESS_MS)
+    // presses 100 ms apart: sooner, the same key is one press sent twice (PRESS_RULES.doubleMs)
     for (let i = 0; i < 50; i++) mode.handle(on(90, i * 100));
     const events = [...mode.handle(on(60, 5000)), ...drive(mode, chart.notes.slice(1).map((n) => on(n.midi, 6000 + n.tick * 100)))];
     const result = piece(events)!.result;

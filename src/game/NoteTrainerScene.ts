@@ -1,9 +1,10 @@
+import { TRAINER_LIVES } from '../core/trainer/lives';
 import { keyFor, noteOfKey } from '../core/piano/standIn';
 import stepsJson from '../../content/trainer/steps.json';
 import { readingRange } from '../core/trainer/readingRound';
 import type { TrainerRange } from '../core/trainer/noteTrainer';
 import type { ExercisePay } from '../core/progression/exercisePay';
-import { createDrillRound, createRound, giveKey, NOTE_TRAINER_LIVES, noteWorth, pressKey, tellLost, type PressVerdict, type TrainerRound } from '../core/trainer/noteTrainer';
+import { createDrillRound, createRound, giveKey, noteWorth, pressKey, tellLost, type PressVerdict, type TrainerRound } from '../core/trainer/noteTrainer';
 import { createDrillQueue, drillDue, drillNotes, noteAnswerItem, NoteTally, type PracticeRecord } from '../core/trainer/noteDrill';
 import { dayString } from '../io/teacher/teacherDesk';
 import { roundResultLine } from '../core/trainer/trainerResult';
@@ -159,7 +160,7 @@ export class NoteTrainerScene extends PixelScene {
     this.sky();
 
     // the lives as hearts in the middle above the staff, a lost one grey (AC3)
-    const total = NOTE_TRAINER_LIVES;
+    const total = TRAINER_LIVES.note;
     // a drill has no lives: the cards still to name stand where the hearts are (ft_1_51 rule 5)
     if (this.round.drill) {
       this.shownHearts = null;

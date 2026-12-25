@@ -1,7 +1,8 @@
 // Covers ft_0_17.AC2 (a wrong press costs a life and gives a reason), ft_0_17.AC3 (three lives; the third loss ends the round; XP kept).
+import { TRAINER_LIVES } from './lives';
 import { describe, expect, it } from 'vitest';
 import { Random } from '../random';
-import { NOTE_TRAINER_CHORD_WINDOW_MS, NOTE_TRAINER_LIVES, createDrillRound, createRound, giveKey, noteWorth, pickTarget, pressKey, tellLost } from './noteTrainer';
+import { NOTE_TRAINER_CHORD_WINDOW_MS, createDrillRound, createRound, giveKey, noteWorth, pickTarget, pressKey, tellLost } from './noteTrainer';
 import { NOTE_RULES } from './noteDrill';
 
 const RANGE = { low: 60, high: 72 };
@@ -9,7 +10,7 @@ const RANGE = { low: 60, high: 72 };
 describe('note-name trainer rules', () => {
   it('starts with three lives, no XP and a target inside the range', () => {
     const round = createRound(RANGE, 'seed-1');
-    expect(NOTE_TRAINER_LIVES).toBe(3);
+    expect(TRAINER_LIVES.note).toBe(3);
     expect(round.lives).toBe(3);
     expect(round.xp).toBe(0);
     expect(round.over).toBe(false);
@@ -270,7 +271,7 @@ describe('white keys only (ft_0_17.AC10)', () => {
     expect(round.target).toBe(60);
     const wrong = pressKey(round, 61);
     expect(wrong.verdict).toBe('wrong');
-    expect(wrong.round.lives).toBe(NOTE_TRAINER_LIVES);
+    expect(wrong.round.lives).toBe(TRAINER_LIVES.note);
     round = pressKey(wrong.round, 60).round;
     expect(round.target).toBe(62);
     expect(round.drill!.queue).toEqual([62, 64, 65, 60, 67]);

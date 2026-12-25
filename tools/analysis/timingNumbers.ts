@@ -4,8 +4,7 @@
  * day, as a lap of a loop is a session of its own. Only keys of a MIDI keyboard count: the auto-player's, the screen's and the
  * microphone's leave no raw message. `AX-3 provisional:` every `meant`, `NEAR_KEYS` and `NEAR_MS`.
  */
-import { DOUBLE_PRESS_MS } from '../../src/core/judge/sentTwice';
-import { BOUNCE_MS } from '../../src/core/judge/wait';
+import { PRESS_RULES } from '../../src/core/judge/pressRules';
 import { PULSE_RULES } from '../../src/core/learn/pulse';
 import { median } from '../../src/core/median';
 import { ROW_KIND, type LogRow, type LogSession } from '../../src/core/timing/midiLog';
@@ -58,9 +57,9 @@ function slipsOf({ rows }: LogSession): number[] {
 export const TIMING_NUMBERS: readonly GuessedNumber<readonly TimedSession[]>[] = [
   {
     id: 'press.double', doc: 'ft_0_08', by: 'share', unit: '%', least: 300, together: 0,
-    today: () => `DOUBLE_PRESS_MS ${DOUBLE_PRESS_MS} ms, BOUNCE_MS ${BOUNCE_MS} ms`,
+    today: () => `PRESS_RULES.doubleMs ${PRESS_RULES.doubleMs} ms, PRESS_RULES.bounceMs ${PRESS_RULES.bounceMs} ms`,
     measures: `keys struck again within ${DOUBLE_MS} ms and judged wrong, of the right keys`, meant: () => [0, 0.01],
-    under: '', over: 'a second touch is judged a mistake too often: raise DOUBLE_PRESS_MS',
+    under: '', over: 'a second touch is judged a mistake too often: raise PRESS_RULES.doubleMs',
     read: (sessions) => new Map([['', bySession(sessions, (s) => {
       const { counts, findings } = reviewSession(s);
       return counts.correct === 0 ? [] : [{ value: findings.filter((f) => f.kind === 'double').length, of: counts.correct }];

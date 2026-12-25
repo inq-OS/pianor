@@ -5,6 +5,7 @@
  * whose name was shown after a wrong press earns no XP when it is then found (AC9). A right name pays out of the XP
  * its note holds, by what the student has shown of that note (`ExercisePay`, ft_0_10.AC11).
  */
+import { TRAINER_LIVES } from './lives';
 import { PIECE_HIGH, PIECE_LOW, isWhiteKey } from '../chart/pitch';
 import { classifyWrongNote } from '../judge/classify';
 import type { WrongReason } from '../judge/types';
@@ -12,7 +13,6 @@ import { EXERCISE_PAY, flatExercisePay, QUICK_MS, type ExercisePay, type Exercis
 import { Random } from '../random';
 import { nextInDrill, type DrillQueue } from './noteDrill';
 
-export const NOTE_TRAINER_LIVES = 3;
 /**
  * AX-3 provisional: keys pressed within this many ms of a press's first key are one press (a slipped finger, a chord):
  * right if any key is right, else one miss (ft_0_17.AC8).
@@ -125,7 +125,7 @@ export function createRound(range: TrainerRange, seed: string, pay: ExercisePay 
     step: 0,
     found: 0,
     target: targetFor(range, seed, 0, null),
-    lives: NOTE_TRAINER_LIVES,
+    lives: TRAINER_LIVES.note,
     xp: 0,
     over: false,
     named: false,
