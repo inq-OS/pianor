@@ -36,7 +36,10 @@ export function passageBars(bars: number, rules: SightRules): number {
 
 /** The frame to go on from: the one the log keeps, its bars as passages are written now, else the start. */
 export function heldFrame(kept: Frame | undefined, rules: SightRules): Frame {
-  return kept ? { ...kept, bars: passageBars(kept.bars, rules) } : startFrame(rules);
+  if (!kept) return startFrame(rules);
+  const bars = passageBars(kept.bars, rules);
+  // a length taken back takes its step of the climb back with it
+  return { ...kept, bars, climb: bars < kept.bars && kept.climb === 2 ? 1 : kept.climb };
 }
 
 const same = (a: Frame, b: Frame) => a.level === b.level && a.bars === b.bars && a.bpm === b.bpm;
