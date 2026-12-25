@@ -10,6 +10,7 @@ import { lean, paintLooks, SkyMask, StillPart } from '../paint/motion.ts';
 import { LiveRecorder, type LiveWater } from '../paint/live.ts';
 import { moonlitFoot } from '../paint/moonlit.ts';
 import type { SmokeTones } from '../paint/smoke.ts';
+import { paintRack, type KnollFeast } from './knollFeast.ts';
 import { tintedCloud, type CurlSpec } from './curlCloud.ts';
 import { KERI_HOURS, scenePalette, type Hour } from './keriPalette.ts';
 import { bushAt, rose, stem } from './kit/bushes.ts';
@@ -230,6 +231,8 @@ export interface KnollPicture {
   embers: Overlay;
   /** The smoke's tones (`paint/smoke.ts`): its lit side, its middle, where it leaves the embers, its shaded side. */
   smoke: SmokeTones;
+  /** What a jolly evening adds (`knollFeast.ts`). */
+  feast: KnollFeast;
   /** What moves on the sea (its strokes, the glints, the surf), lit as the game runs (`paint/live.ts`). */
   water: LiveWater;
   /** The gulls' colour, a place of the palette (`flock.ts`); the game flies them by day. */
@@ -1095,5 +1098,5 @@ export function paintKnoll(world: World, plan: KnollPlan, phase: SkyPhase): Knol
   const p = new KnollPainter(world, plan, phase);
   const clouds = KNOLL_CLOUDS.map(({ at, spec }) => ({ x: at[0], y: at[1], bitmap: p.cloud(spec) }));
   const { frames, fore } = p.frames(Math.max(...clouds.map((c) => c.y + c.bitmap.height)));
-  return { palette: p.palette, frames, fore, clouds, embers: p.embers(), smoke: KNOLL_SMOKE, water: p.water!, gull: p.gullTone() };
+  return { palette: p.palette, frames, fore, clouds, embers: p.embers(), smoke: KNOLL_SMOKE, feast: { rack: paintRack(R), ember: R.ember }, water: p.water!, gull: p.gullTone() };
 }

@@ -67,4 +67,4 @@ One person, one `Look`: every view takes the same features, ramps, grid and hour
 - TODO(R3): put the figure on a ledge in a scene (ft_1_24); the views away and toward and the seat on a log are in use (ft_1_24.AC10, AC11).
 - `ActorDef.template` in the core contract (the 10x dev, d142).
 - From the student's art review 1, for when figures stand in scenes for real: the red ramp's light tone is salmon and reads as a pink stripe on a red sweater; a bonfire or lamp beside a figure should warm it at dusk and night; the template lights from the upper front, so at dusk a figure can be lit from the side away from the sun.
-- More held things as characters need them (a rake, a fishing net, an accordion), each when its character is built.
+- More held things as characters need them (a rake, a fishing net), each when its character is built.

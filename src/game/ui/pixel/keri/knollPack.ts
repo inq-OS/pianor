@@ -8,6 +8,7 @@ export interface PackedKnoll extends PackedFrames {
   clouds: PackedOverlay[];
   embers: PackedOverlay;
   smoke: SmokeTones;
+  feast: { rack: PackedOverlay; ember: readonly number[] };
   water: PackedLiveWater;
   gull: number;
 }
@@ -19,6 +20,7 @@ export function packKnoll(picture: KnollPicture): PackedKnoll {
     clouds: picture.clouds.map((c) => packOverlay({ x: c.x, y: c.y, frames: [c.bitmap] })),
     embers: packOverlay(picture.embers),
     smoke: picture.smoke,
+    feast: { rack: packOverlay(picture.feast.rack), ember: picture.feast.ember },
     water: packLiveWater(picture.water),
     gull: picture.gull,
   };
@@ -34,6 +36,7 @@ export function unpackKnoll(packed: PackedKnoll): KnollPicture {
     }),
     embers: unpackOverlay(packed.embers),
     smoke: packed.smoke,
+    feast: { rack: unpackOverlay(packed.feast.rack), ember: packed.feast.ember },
     water: unpackLiveWater(packed.water),
     gull: packed.gull,
   };

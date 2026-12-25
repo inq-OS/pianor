@@ -1,3 +1,4 @@
+import { cloudTones } from '../ui/pixel/overcast';
 import { inWeather } from '../ui/pixel/rain';
 import { bandTitle } from '../band/bandTitle';
 import { partPieceId } from '../../core/band/tune';
@@ -826,6 +827,8 @@ export class AdventureScene extends PixelScene {
     this.cycle(laid({ x: 0, y: 0, frames: picture.frames }), sway, undefined, gusting);
     // the water's strokes, glints, bands and surf, each on its own course (`paint/live.ts`)
     this.liveWater(picture.water, origin, palette, GUST_MS[wind]!, seed, air);
+    // in the rain the sky is closed, the day's clouds hanging before it
+    if (weather === 'rain') this.overcast({ ...origin, w: width, h: picture.frames[0]!.height }, this.life.horizon, cloudTones(picture.clouds, palette), air, seed);
     // each cloud on its own course; one higher in the sky is nearer and goes faster
     const painted = picture.clouds.map((c) => ({ x: c.x, y: c.y, width: c.bitmap.width, height: c.bitmap.height, near: Math.max(0, 1 - c.y / this.life.horizon) }));
     const courses = cloudCourses(painted, width, wind, daySky(now, wind, weather), this.life.leastClouds, this.life.clearAt?.(this.look.phase) ?? []);
@@ -836,7 +839,7 @@ export class AdventureScene extends PixelScene {
     this.beyond = this.add.container();
     this.root.add(this.beyond);
     this.cycle(laid(picture.fore), sway, undefined, gusting);
-    const behind = this.layers(this.life.layers(lit, this.look, seed), (o) => laid(o, lit.palette), origin, lit.palette, air);
+    const behind = this.layers(this.life.layers(lit, this.look, seed, this.feast), (o) => laid(o, lit.palette), origin, lit.palette, air);
     this.living(lit, origin, air, seed);
     this.rainOver('far', whole, air, seed);
     if (tower) {
@@ -941,6 +944,11 @@ export class AdventureScene extends PixelScene {
     this.gulls(this.flocks.gulls, looks, body, origin, picture.palette, air);
   }
 
+  /** Whether this is the scene of a jolly evening by the fire (ft_1_82 rule 22). */
+  private get feast(): boolean {
+    return this.sceneData.id === FIRE_RULES.scene && this.castNow.fire !== undefined;
+  }
+
   /**
    * What lives over the layers on the place's wind: what the scene draws afresh (smoke), the motes that glow (sparks,
    * fireflies), and the spray off the rocks where the surf breaks when a gust comes.
@@ -948,8 +956,8 @@ export class AdventureScene extends PixelScene {
   private living(picture: ScenePicture, origin: { x: number; y: number }, air: Air, seed: number): void {
     const look = this.look;
     if (!look) return;
-    for (const layer of this.life.live?.(picture, look, air, seed) ?? []) this.liveLayer(layer, origin, picture.palette);
-    for (const { source, most } of this.life.motes?.(picture, look, air, seed) ?? []) this.motes(source, origin, most);
+    for (const layer of this.life.live?.(picture, look, air, seed, this.feast) ?? []) this.liveLayer(layer, origin, picture.palette);
+    for (const { source, most } of this.life.motes?.(picture, look, air, seed, this.feast) ?? []) this.motes(source, origin, most);
     const rocks = picture.water ? surfPoints(picture.water) : [];
     if (rocks.length > 0 && air.wind > 0) this.motes((time) => sprayAt(time, rocks, air, seed), origin, 16);
   }
