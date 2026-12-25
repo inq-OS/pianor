@@ -240,6 +240,8 @@ test.describe('place sounds (ft_1_40)', () => {
     await walk(page, ['keriMap', 'The jetty', 'docks'], ['docks', 'The thatched hut', 'docks-hut'], ['docks-hut', 'Inside the hut', 'docks-hut-inside']);
     await expect.poll(() => page.evaluate(() => window.__game.registry.get('context').audio.music.tune as string | null), { timeout: 30_000 }).toBe('traveler-rumba');
     if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/rumba.png` });
+    // a tune is chosen a moment before its first note, and is told only once it is heard
+    await expect.poll(() => page.evaluate(() => window.__game.registry.get('context').placeSounds.tuneOf('traveller') as string | null)).toBe('traveler-rumba');
     await clickButton(page, 'docks-hut-inside', await sceneButton(page, 'docks-hut-inside', 'Traveler'));
     await saysOfTune(page, 'docks-hut-inside', 'Rumba from the Road');
     expectNoErrors(errors);

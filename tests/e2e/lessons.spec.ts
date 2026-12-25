@@ -59,10 +59,9 @@ const tapBar = async (page: Page, held = 1) => {
   const { asked } = await barOn(page);
   await page.evaluate(async (share) => {
     const { run: played } = (window.__game.scene.getScene('lesson') as unknown as { bar: Bar }).bar;
-    const { audio } = window.__game.registry.get('context') as unknown as { audio: { clock: { toDomTime(ms: number): number } } };
-    const at = (ms: number) => new Promise((done) => { setTimeout(done, Math.max(0, audio.clock.toDomTime(ms) - performance.now())); });
+    const { audio } = window.__game.registry.get('context') as unknown as { audio: { clock: { nowMs(): number; toDomTime(songMs: number): number } } };
+    const at = (ms: number) => new Promise((done) => { setTimeout(done, Math.max(0, ms - audio.clock.nowMs())); });
     const { press: down, release: up } = window.__virtualDevice!;
-    // each key goes by the keys' clock, which runs behind the sound's by the output delay, and carries the time it was meant for, as a keyboard stamps it
     const strike = async (midi: number, from: number, to: number) => {
       await at(from);
       down.call(window.__virtualDevice, midi, 80, audio.clock.toDomTime(from));
