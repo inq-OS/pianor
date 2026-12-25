@@ -1,6 +1,5 @@
 import { chordText } from '../core/backing/chordNames';
 import { ChordPlay } from '../core/band/chordPlay';
-import type { Lead } from '../core/band/following';
 import { chordPlaces, fitOf, givenChords, keepChords, ownChordsChart, rubsAt, type ChordPlace, type GivenChord } from '../core/band/ownChords';
 import type { Seats } from '../core/band/seats';
 import { partPieceId } from '../core/band/tune';
@@ -18,7 +17,7 @@ import { Transport } from '../core/transport';
 import { bandPace } from './adventure/bandTalk';
 import { bandTitle } from './band/bandTitle';
 import type { BandPlayer } from './band/BandPlayer';
-import { loadMusicians, movedParts, partsTaken, playTogether, scoreOf, type PartTaken } from './band/musiciansUnder';
+import { loadMusicians, movedParts, partsTaken, playTogether, scoreOf, type PartTaken, type StudentLeads } from './band/musiciansUnder';
 import { RoundsHeard } from './band/RoundsHeard';
 import { contextOf } from './context';
 import { startScene } from './scenes';
@@ -163,7 +162,7 @@ export class OwnChordsScene extends PixelScene {
     this.over = false;
     this.hand.goTo(place);
     this.transport = this.newTransport();
-    this.band = playTogether({ parts: this.moved, percent: this.percent, loops: false, lead: () => this.lead }, this.transport, contextOf(this).audio, null);
+    this.band = playTogether({ parts: this.moved, percent: this.percent, loops: false, lead: this.lead }, this.transport, contextOf(this).audio, null);
     this.redraw();
   }
 
@@ -177,9 +176,9 @@ export class OwnChordsScene extends PixelScene {
     return here.filter((i) => tickX(layout, chart, bar, this.places[i]!.from) - layout.staffSpace <= x).at(-1) ?? here[0] ?? null;
   }
 
-  private get lead(): Lead {
-    const at = (place: number | null) => (place === null ? null : this.places[place]!.from);
-    return { played: at(this.hand.given), awaited: at(this.hand.awaited) };
+  private get lead(): StudentLeads {
+    const { places } = this, tick = (place: number | null) => (place === null ? null : places[place]!.from);
+    return { ticks: places.map(({ from }) => from), at: () => { const { played, awaited } = this.hand.lead; return { played: tick(played), awaited: tick(awaited) }; } };
   }
 
   /** The student's chords so far. */
@@ -211,11 +210,11 @@ export class OwnChordsScene extends PixelScene {
     if (!taken) return;
     const { from } = this.places[taken.place]!;
     if (taken.first) {
-      if (this.transport.started) this.transport.follow(from, now, taken.rate);
-      else this.transport.startAtTick(from, now);
+      if (!this.transport.started) this.transport.startAtTick(from, now);
+      this.transport.follow(from, now, taken.rate);
     }
     this.changed = true;
-    this.band?.revise(scoreOf({ parts: this.moved, percent: this.percent }), from);
+    this.band?.revise(scoreOf({ parts: this.moved, percent: this.percent, lead: this.lead }), from);
     this.band?.beat();
     this.redraw();
   }

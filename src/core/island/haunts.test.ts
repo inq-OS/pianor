@@ -45,6 +45,21 @@ describe('where a character is drawn to (ft_1_25.AC7)', () => {
     expect(drawScene(new Random(1), { scenes: ['c'] }, places)).toBeUndefined();
   });
 
+  it('ft_1_25.AC7 whoever may stand in a scene together is seen: nobody stands before another', () => {
+    /** A person at scale 1, in art pixels. */
+    const person = { wide: 30, tall: 90 }, scaleOf = (p: { scale?: number | undefined }) => p.scale ?? 1;
+    for (const scene of scenes) {
+      const here = characters.flatMap((c) => { const place = c.places?.[scene.id] === undefined ? undefined : characterPlace(c, scene); return place ? [{ id: c.id, place }] : []; });
+      here.forEach((a, i) => {
+        for (const b of here.slice(i + 1)) {
+          const [front, back] = a.place.y >= b.place.y ? [a.place, b.place] : [b.place, a.place];
+          if (front === back || front.y - person.tall * scaleOf(front) >= back.y) continue;
+          expect(Math.abs(front.x - back.x), `${a.id} and ${b.id} in ${scene.id}`).toBeGreaterThan(person.wide * (scaleOf(front) + scaleOf(back)) * 0.6);
+        }
+      });
+    }
+  });
+
   it('ft_1_25.AC7 many scenes in one part of the island draw no more than one would, and a new scene is found by its own data alone', () => {
     const inland = open.filter((s) => s.id !== 'docks');
     const docks: Haunt[] = ['jetty', 'slip', 'hut'].map((id) => ({ id, area: 'docks', kinds: ['water'] }));

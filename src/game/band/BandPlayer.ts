@@ -16,11 +16,13 @@ export interface PlayTime {
   evenTimeOfTick(tick: number): number | null;
   /** The clock time the last bar ends, or null before the play has begun. */
   readonly endMs: number | null;
+  /** How fast it runs, times the pace set; 1 when left out. */
+  readonly rate?: number;
 }
 
-/** Whoever plays the notes: takes one a little ahead of its time, with its start and end on the song clock, and falls silent when told. */
+/** Whoever plays the notes: takes one a little ahead of its time, with its start and end on the song clock and the rate of the play it is in, and falls silent when told. */
 export interface Players {
-  give(note: Handed, startMs: number, endMs: number): void;
+  give(note: Handed, startMs: number, endMs: number, rate: number): void;
   silence(): void;
 }
 
@@ -80,7 +82,7 @@ export class BandPlayer {
   revise(score: BandScore, from: number): void {
     const last = this.laps.at(-1);
     if (!last) return;
-const reached = Math.max(from, last.score[last.next]?.tick ?? Infinity), next = score.findIndex((note) => note.tick >= reached);
+    const reached = Math.max(from, last.score[last.next]?.tick ?? Infinity), next = score.findIndex((note) => note.tick >= reached);
     this.laps = [...this.laps.slice(0, -1), { ...last, score, then: score, next: next < 0 ? score.length : next }];
   }
 
@@ -128,7 +130,7 @@ const reached = Math.max(from, last.score[last.next]?.tick ?? Infinity), next = 
       if (at >= now + (lead ? LED_LOOKAHEAD_MS : LOOKAHEAD_MS)) return;
       // what is past stays out, on joining in and after a held-up main thread: the play's clock did not wait for it
       const end = time.evenTimeOfTick(note.end)! + later;
-      if (at >= now - LATE_MS && end > now) this.players.give(note, Math.max(now, at), end);
+      if (at >= now - LATE_MS && end > now) this.players.give(note, Math.max(now, at), end, time.rate ?? 1);
     }
   }
 }

@@ -3,7 +3,7 @@
  * stands and at what pace the band goes on from it. Pure; the times are the song clock's.
  */
 import { followRate } from '../judge/timing.ts';
-import { LEAD_RULES } from './following.ts';
+import { LEAD_RULES, type Lead } from './following.ts';
 
 /** `AX-3 provisional:` how long the band waits for the other keys of a chord, unless `enough` are down; how long after its first key one still joins it, and while a key of it is down up to which share of its length (a small hand rolls its chords); and how many times its length a chord may last before it counts as a pause to think. */
 export const CHORD_RULES = { settleMs: 70, enough: 3, gatherMs: 250, held: 0.5, pause: 1.6 } as const;
@@ -22,6 +22,8 @@ export class ChordPlay {
   private next = 0;
   private rate = 1;
   private readonly down = new Set<number>();
+  /** The place whose chord the band has gone on from, before the last one given. */
+  private before: number | null = null;
   private last: { place: number; at: number; told: 'nothing' | 'first' | 'all' } | null = null;
 
   /** `lengths`: how long each place lasts at the pace set, in ms. */
@@ -34,9 +36,10 @@ export class ChordPlay {
     return this.next < this.lengths.length ? this.next : null;
   }
 
-  /** The place of the chord given last; null before the first. */
-  get given(): number | null {
-    return this.last?.place ?? null;
+  /** Where the band stands, in places: a chord it has not taken yet (`take`) is still awaited, or what falls together with it would sound without it. */
+  get lead(): Lead {
+    const { last } = this;
+    return last?.told === 'nothing' ? { played: this.before, awaited: last.place } : { played: last?.place ?? null, awaited: this.awaited };
   }
 
   press(midi: number, at: number): void {
@@ -56,6 +59,7 @@ export class ChordPlay {
       const length = this.lengths[last.place]! / this.rate, took = at - last.at;
       if (took <= length * CHORD_RULES.pause) this.rate = followRate(this.rate, this.lengths[last.place]! / took, LEAD_RULES);
     }
+    this.before = last?.place ?? null;
     this.keys[this.next] = [midi];
     this.last = { place: this.next++, at, told: 'nothing' };
   }

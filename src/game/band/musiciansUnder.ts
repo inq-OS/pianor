@@ -70,6 +70,12 @@ const pianoNotes = (chart: Chart): BandNote[] => playbackNotes(chart).flatMap(({
   return first && last ? [{ job: 'tune', midi, velocity: PIANO_VELOCITY, tick: first.tick, end: last.tick + last.dur }] : [];
 });
 
+/** A student the band follows: where they stand now, and the ticks of their notes, which no breath of the band goes over. */
+export interface StudentLeads {
+  readonly at: () => Lead;
+  readonly ticks: readonly number[];
+}
+
 export interface Together {
   readonly parts: readonly PartTaken[];
   /** The bars played; the whole tune when left out. */
@@ -81,15 +87,16 @@ export interface Together {
   /** The student's part, played on the piano too: for a tune only listened to. */
   readonly own?: Chart;
   /** Where the student stands who gives the beat (ft_1_83 rule 7, step 3); left out where the band keeps it. */
-  readonly lead?: (() => Lead) | undefined;
+  readonly lead?: StudentLeads | undefined;
 }
 
 /** A breath at `rate` times the pace it was written out for. */
 const atPace = (notes: readonly VoiceNote[], rate: number): readonly VoiceNote[] => (rate === 1 ? notes : notes.map((n) => ({ ...n, at: n.at / rate, length: n.length / rate })));
 
 /** What `parts` play together, in the order it begins. */
-export function scoreOf({ parts, section, percent, own }: Pick<Together, 'parts' | 'section' | 'percent' | 'own'>): BandScore {
-  const breaths = parts.flatMap(({ part, chart, instrument, touch, move }) => breathsOf(section ? sliceChart(chart, section.first, section.last) : chart, instrument, percent, move ?? moveOf(chart, instrument), touch, jobOf(part)));
+export function scoreOf({ parts, section, percent, own, lead }: Pick<Together, 'parts' | 'section' | 'percent' | 'own' | 'lead'>): BandScore {
+  const anew = lead && new Set(lead.ticks);
+  const breaths = parts.flatMap(({ part, chart, instrument, touch, move }) => breathsOf(section ? sliceChart(chart, section.first, section.last) : chart, instrument, percent, move ?? moveOf(chart, instrument), touch, jobOf(part), anew));
   return [...breaths, ...(own ? pianoNotes(own) : [])].sort((a, b) => a.tick - b.tick);
 }
 
@@ -98,8 +105,8 @@ export function playTogether(together: Together, transport: Transport, audio: Pi
   const { parts, then = parts, loops, own, lead } = together;
   void loadMusicians(parts, audio);
   const player = before ?? new BandPlayer({
-    give: (what, startMs, endMs) => {
-      if ('notes' in what) audio.musicians.play(what.instrument, atPace(what.notes, transport.rate), startMs);
+    give: (what, startMs, endMs, rate) => {
+      if ('notes' in what) audio.musicians.play(what.instrument, atPace(what.notes, rate), startMs);
       else handNote(audio.piano, what, startMs, endMs);
     },
     silence: () => {
@@ -108,6 +115,6 @@ export function playTogether(together: Together, transport: Transport, audio: Pi
     },
   }, audio.clock);
   const score = scoreOf(together);
-  player.play(score, transport, loops, then === parts ? score : scoreOf({ ...together, parts: then }), lead);
+  player.play(score, transport, loops, then === parts ? score : scoreOf({ ...together, parts: then }), lead?.at);
   return player;
 }

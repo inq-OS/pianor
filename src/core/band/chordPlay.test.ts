@@ -60,7 +60,7 @@ describe('the chords as they are pressed under the tune (ft_1_83 rule 7, step 4)
     const hand = play();
     for (const at of [0, 1000, 2000]) { hand.press(48, at); hand.take(at + settleMs); hand.release(48); }
     hand.goTo(1);
-    expect([hand.awaited, hand.given]).toEqual([1, null]);
+    expect(hand.lead).toEqual({ played: null, awaited: 1 });
     hand.press(53, 9000);
     expect(hand.take(9000 + settleMs)).toMatchObject({ place: 1, first: true, rate: 1 });
     expect(hand.keys).toEqual([[48], [53], [48], []]);

@@ -86,16 +86,16 @@ export interface Breath {
   readonly notes: readonly VoiceNote[];
 }
 
-/** The part of `playedPart` breath by breath, for a play that may begin anywhere, go round or be left. */
-export function breathsOf(chart: Chart, instrument: VoiceInstrument, percent: number, move = moveOf(chart, instrument), touch: Touch = NO_NATURE, job: Job = 'tune'): Breath[] {
+/** The part of `playedPart` breath by breath, for a play that may begin anywhere, go round or be left. No breath goes on over one of the ticks of `anew`, where a student who gives the beat plays a note it has to wait for. */
+export function breathsOf(chart: Chart, instrument: VoiceInstrument, percent: number, move = moveOf(chart, instrument), touch: Touch = NO_NATURE, job: Job = 'tune', anew?: ReadonlySet<number>): Breath[] {
   const written = playbackNotes(chart).filter((note) => note.noteIndexes.length > 0).map((n) => ({ first: chart.notes[n.noteIndexes[0]!]!, last: chart.notes[n.noteIndexes.at(-1)!]! }));
   const breaths: { instrument: VoiceInstrument; tick: number; end: number; notes: VoiceNote[] }[] = [];
   playedPart(chart, instrument, percent, move, touch, job).forEach((note, i) => {
     const { first, last } = written[i]!, end = last.tick + last.dur, open = breaths.at(-1);
-    if (note.slur && open) {
+    if (note.slur && open && !anew?.has(first.tick)) {
       open.notes.push(note);
       open.end = end;
-    } else breaths.push({ instrument, tick: first.tick, end, notes: [note] });
+    } else breaths.push({ instrument, tick: first.tick, end, notes: [note.slur ? { ...note, slur: false } : note] });
   });
   return breaths.map((breath) => ({ ...breath, notes: breath.notes.map((n) => ({ ...n, at: n.at - breath.notes[0]!.at })) }));
 }

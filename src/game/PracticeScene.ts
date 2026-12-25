@@ -2218,7 +2218,7 @@ export class PracticeScene extends PixelScene {
 
   private bandUnder(transport: Transport): void {
     const { musicians, percent } = this, { audio } = contextOf(this), { section } = this.startData, loops = section !== undefined || this.handNow !== undefined;
-    const session = this.playSession, lead = this.leads ? () => session.lead : undefined;
+    const session = this.playSession, lead = this.leads ? { at: () => session.lead, ticks: session.steps } : undefined;
     this.band = musicians ? playTogether({ parts: this.musiciansNow, section, percent, loops, lead }, transport, audio, this.band) : playUnder({
       piece: this.song, kept: this.keptBacking, swaps: this.swapsParts, play: this.playSession.play, firstBar: section?.first ?? 0,
       hand: this.playsPartner ? 'LH' : this.handNow, percent, loops,

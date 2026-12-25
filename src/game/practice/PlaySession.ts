@@ -383,6 +383,11 @@ export class PlaySession {
     return { played: this.stepTicks[stepIndex - 1] ?? null, awaited: this.stepTicks[stepIndex] ?? null };
   }
 
+  /** The ticks of the notes the student plays. */
+  get steps(): readonly number[] {
+    return this.stepTicks;
+  }
+
   /** Wait mode: the keys of this pass so far, for picking it up again on a fresh judge (`resume`); none in Tempo mode. */
   get passKeys(): readonly NoteEvent[] {
     return this.transport ? [] : this.keysOfPass;

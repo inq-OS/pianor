@@ -88,6 +88,34 @@ describe('the musicians under the student (ft_1_83, slice 2)', () => {
     expect(pressed.map(([, at]) => at)).toEqual([0, 1, 2].flatMap((round) => [1000, 2000, 3000, 4000, 5000].map((at) => at + round * 8000)));
   });
 
+  it('ft_1_83.AC8 what a musician joins in one breath waits for the student all the same, and goes at the pace of the round it is in', () => {
+    const { audio, blown, timers } = rig(), slurred = { ...chartFromAbc('E3/4D/4 E3/4D/4 E3/4D/4 E3/4D/4 | E4 |]'), tempoMap: [{ tick: 0, bpm: 60 }] };
+    const parts: PartTaken[] = [{ part: 'second', instrument: 'harmonica', chart: slurred }], lead = { played: 0 as number | null, awaited: 360 as number | null };
+    const at = () => blown.map(([, ms]) => ms), under = (transport: Transport, before: ReturnType<typeof playTogether> | null) => playTogether({ parts, percent: 100, loops: false, lead: { at: () => lead, ticks: [0, 360] } }, transport, audio, before);
+    const transport = new Transport(chart, { countInBars: 0, tempoPercent: 100 });
+    const player = under(transport, null);
+    transport.start(0);
+    timers.advance(3000);
+    // the short note is joined to the one before it, and yet it is the student's to begin
+    expect(at()).toEqual([50]);
+    transport.follow(360, 3000, 2);
+    Object.assign(lead, { played: 360, awaited: null });
+    player.beat();
+    timers.advance(100);
+    expect(at().slice(0, 2)).toEqual([50, 3000]);
+    // the next lap, at another pace, by the same players
+    timers.advance(8000);
+    blown.length = 0;
+    const slow = new Transport(chart, { countInBars: 0, tempoPercent: 100 });
+    slow.start(20_000);
+    slow.follow(480, 21_000, 0.5);
+    Object.assign(lead, { played: null, awaited: null });
+    under(slow, player);
+    timers.advance(20_000);
+    const beat = at().indexOf(21_000);
+    expect(at()[beat + 1]! - at()[beat]!).toBe(1500);
+  });
+
   it('ft_1_83.AC2 a tune only listened to has the student\'s part on the piano, and both fall silent when it is stopped', () => {
     const { audio, blown, pressed, stopped, timers } = rig(), transport = new Transport(chart, { countInBars: 0, tempoPercent: 100 });
     const player = playTogether({ parts: PARTS, own: chart, percent: 100, loops: false }, transport, audio, null);
