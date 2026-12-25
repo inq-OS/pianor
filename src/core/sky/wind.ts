@@ -1,5 +1,4 @@
-import { climateDay, DAY_MS, observedDay } from './climate.ts';
-import { KERI_CLIMATE } from './keriClimate.ts';
+import { climateDay, climateNow, DAY_MS, observedDay } from './climate.ts';
 
 /**
  * The wind over Keri: one number that every moving thing of the scenery reads, so the sea, the clouds, the grass
@@ -23,8 +22,8 @@ export function windFrom(value: string | null): Wind | null {
   return value === '0' || value === '1' || value === '2' || value === '3' ? (Number(value) as Wind) : null;
 }
 
-/** The day's wind (ft_1_14.AC11): every day (UTC) has one, following from the day before as winds off Keri do in its month; the real one where it is known (AC12). */
+/** The day's wind (ft_1_14.AC11): every day (UTC) has one, drawn from the table in use; the real one where it is known (AC12). */
 export function windOfDay(instant: number): Wind {
   const day = Math.floor(instant / DAY_MS);
-  return (observedDay(day) ?? climateDay(KERI_CLIMATE, day)).wind;
+  return (observedDay(day) ?? climateDay(climateNow(), day)).wind;
 }

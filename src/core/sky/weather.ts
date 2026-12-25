@@ -1,5 +1,4 @@
-import { climateDay, DAY_MS, observedDay, wetAfter } from './climate.ts';
-import { KERI_CLIMATE } from './keriClimate.ts';
+import { climateDay, climateNow, DAY_MS, observedDay, wetAfter } from './climate.ts';
 import type { Wind } from './wind.ts';
 
 /** What falls from the sky over Keri. How hard it rains goes with the wind, so there is one number less to agree on. */
@@ -12,12 +11,12 @@ export function weatherFrom(value: string | null): Weather | null {
 }
 
 /**
- * The day's weather (ft_1_14.AC11): rain as often as in the records of its month, after the day before and in `wind`, the day's own
+ * The day's weather (ft_1_14.AC11): rain as often as the table in use has it in `wind`, the day's own
  * (`windOfDay`) or one asked for by a dev switch; the real weather where it is known (AC12). Snow does not count: nothing draws it yet (ft_Y_14).
  */
 export function weatherOfDay(instant: number, wind: Wind): Weather {
-  const day = Math.floor(instant / DAY_MS);
-  const own = observedDay(day) ?? climateDay(KERI_CLIMATE, day), wet = observedDay(day) || own.wind === wind ? own.wet : wetAfter(KERI_CLIMATE, day, climateDay(KERI_CLIMATE, day - 1), wind);
+  const day = Math.floor(instant / DAY_MS), climate = climateNow(), known = observedDay(day), own = known ?? climateDay(climate, day);
+  const wet = known || own.wind === wind ? own.wet : wetAfter(climate, day, climateDay(climate, day - 1), wind);
   return wet ? 'rain' : 'clear';
 }
 
