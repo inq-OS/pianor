@@ -5,6 +5,11 @@ import { LITTLE_STEPS, activeScenes, clickButton, expectNoErrors, letGameRun, op
 type Here = { ids: string[]; saying: string | null; asking: boolean };
 const here = (page: Page, key = 'knoll') => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { wanderersHere: Here }).wanderersHere, key);
 const press = (page: Page, key = 'knoll') => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { pressWanderer(id: string): boolean }).pressWanderer('sailor'), key);
+/** Waits until the board of an ask takes presses: for 600 ms of the scene's own clock it takes none, as a double tap never answers. */
+const boardTakesPresses = (page: Page, key: string) => page.waitForFunction((k) => {
+  const { time, wandererAskedAt } = window.__game.scene.getScene(k) as unknown as { time: { now: number }; wandererAskedAt: number };
+  return time.now - wandererAskedAt >= 600;
+}, key);
 const world = (page: Page) => page.evaluate(async () => {
   const { profiles } = window.__game.registry.get('context');
   return (await profiles.worldOf(profiles.profile.id)) as { items: string[]; wandererGifts?: unknown[] };
@@ -42,14 +47,14 @@ test.describe('a wanderer the teacher sends (ft_1_37)', () => {
     expect(await press(page, key)).toBe(false);
     await page.screenshot({ path: 'test-results/wanderer-asks.png' });
     // the ask waits for an answer: it is still there after its reading time
-    await letGameRun(page, 10, 400);
+    await boardTakesPresses(page, key);
     expect((await here(page, key)).asking).toBe(true);
     // both answers are on the board with their words: Not now closes the ask, and the wanderer stays to be asked again
     await clickButton(page, key, await sceneButton(page, key, 'Not now'));
     await expect.poll(async () => (await here(page, key)).asking).toBe(false);
     expect((await here(page, key)).ids).toEqual(['sailor']);
     expect(await press(page, key)).toBe(true);
-    await letGameRun(page, 10, 400);
+    await boardTakesPresses(page, key);
     const words = await page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { root: { list: { name: string; visible: boolean; x: number; width: number }[] } }).root.list.filter((o) => o.name.endsWith(':word') && o.visible).map((o) => ({ name: o.name, x: o.x, width: o.width })), key);
     expect(words.map((w) => w.name)).toEqual(['wanderer:play:word', 'wanderer:notNow:word']);
     // the two words stand well apart, so they never read as one phrase
