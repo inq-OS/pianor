@@ -28,9 +28,9 @@ const ASK_ICONS: Readonly<Partial<Record<LessonItems['kind'], keyof typeof TOOL_
 /** A scale's name on its first note, "D Dorian". */
 export const scaleName = (scale: ScaleKind, key: string): string => t(`lessons.scale.${scale}`, { key });
 
-/** The name of what is asked and what helps after it; the thumb's keys are asked by its finger, and helped by all the fingers up to it. */
+/** The name of what is asked and what helps after it; the thumb's keys are helped by all the fingers up to them, after the key alone. */
 function namedLine({ named, sign = '', number = 0, helped: help }: Pick<LessonItem, 'sign' | 'helped' | 'named' | 'number'>, helped: boolean): string {
-  if (named === 'scaleThumbs' || named === 'arpeggioThumbs') return t(`lessons.named.${named}`, { key: sign, fingers: (helped ? help : undefined) ?? (named === 'scaleThumbs' ? '1 1' : '1') });
+  if (named === 'scaleThumbs' || named === 'arpeggioThumbs') return helped && help ? `${sign}: ${help}` : t(`lessons.named.${named}`, { key: sign });
   return `${t(`lessons.named.${named!}`, { key: sign, number })}${helped && help ? ` ${help}` : ''}`;
 }
 

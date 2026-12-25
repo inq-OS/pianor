@@ -22,6 +22,11 @@
       {"type": "staff", "notes": [67, 71, 74, 70, 74, 77, 60, 64, 67], "marks": [{"from": 0, "to": 2, "kind": "five"}, {"from": 3, "to": 5, "kind": "borrowedSeven"}, {"from": 6, "to": 8, "kind": "one"}], "names": "G4 B4 D5 Bb4 D5 F5 C4 E4 G4", "chords": [3, 3, 3]},
       {"type": "task", "reason": "neighbour-key"}
     ] },
+    { "id": "sixth", "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.altered.sixth"},
+      {"type": "staff", "notes": [66, 69, 73, 65, 69, 72, 69, 73, 76], "marks": [{"from": 0, "to": 2, "kind": "six"}, {"from": 3, "to": 5, "kind": "borrowedSix"}, {"from": 6, "to": 8, "kind": "one"}], "names": "F#4 A4 C#5 F4 A4 C5 A4 C#5 E5", "chords": [3, 3, 3], "fifths": 3},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
     { "kind": "try", "blocks": [
       {"type": "task", "items": {"kind": "altered", "of": ["borrowedFour", "borrowedSix", "borrowedSeven"]}}
     ] },

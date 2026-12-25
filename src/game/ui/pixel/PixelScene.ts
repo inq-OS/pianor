@@ -2840,20 +2840,20 @@ export abstract class PixelScene extends Phaser.Scene {
 
   /**
    * The "?" where the answer goes, after the last note on the staff, on a layer over the staff: a pale box the height of the
-   * staff with a big "?", red after a wrong key; close by that note when it is of the same chord (`begun`). `left` is the staff's left edge in the main area. Returns what a screen adds
+   * staff with a big "?", red after a wrong key; close by that note when it is of the same chord (`begun`), after the bar line where the next bar is its own; `under`, under the first note, on the lower staff. `left` is the staff's left edge in the main area. Returns what a screen adds
    * to it (Learn's breathing and clean run), or null when the staff has no notes.
    */
-  protected drawAnswerSlot(layout: StaffLayout, top: number, left: number, wrong: boolean, waiting = 1, begun = false): AnswerSlot | null {
-    const last = layout.notes.at(-1);
+  protected drawAnswerSlot(layout: StaffLayout, top: number, left: number, wrong: boolean, waiting = 1, begun = false, under = false): AnswerSlot | null {
+    const last = under ? layout.notes.find((note) => note.index === 0) : layout.notes.at(-1);
     if (!last) return null;
     const layer = this.overStaff();
     const k = 1 / this.px.scale;
     const S = layout.staffSpace * k;
-    const lines = layout.staffLines.map((l) => (l.y + top - this.mainTop) * k);
+    const lines = layout.staffLines.filter((l) => !under || l.staff === 1).map((l) => (l.y + top - this.mainTop) * k);
     const y1 = Math.round(Math.min(...lines) - S), y2 = Math.round(Math.max(...lines) + S);
-    // a new key signature already written for what is asked stands before it
-    const signs = layout.keySignature.filter((sign) => sign.system === last.system && sign.x > last.x).map((sign) => sign.x);
-    const from = signs.length > 0 ? (Math.max(...signs) + left) * k + 1.6 * S : (last.x + left) * k + (begun ? 1 : 3) * S;
+    // a bar line, or a new key signature already written for what is asked, stands before it
+    const before = [...layout.keySignature, ...layout.bars].filter((sign) => !under && sign.system === last.system && sign.x > last.x).map((sign) => sign.x);
+    const from = before.length > 0 ? (Math.max(...before) + left) * k + 1.6 * S : (last.x + left) * k + (begun ? 1 : under ? -1.2 : 3) * S;
     const x = Math.round(from), w = Math.round(2.4 * S);
     const g = this.add.graphics();
     layer.add(g);

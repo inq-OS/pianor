@@ -14,12 +14,12 @@
     ] },
     { "kind": "pitfall", "blocks": [
       {"type": "say", "text": "lessons.transpose.pitfall"},
-      {"type": "staff", "notes": [60, 62, 64, 65, 62, 64, 66, 67], "marks": [{"from": 6, "to": 6, "kind": "sharp"}], "names": "C4 D4 E4 F4 D4 E4 F#4 G4", "change": [4, 2]},
+      {"type": "staff", "notes": [60, 62, 64, 60, 62, 64, 66, 62], "marks": [{"from": 6, "to": 6, "kind": "sharp"}], "names": "C4 D4 E4 C4 D4 E4 F#4 D4", "change": [4, 2]},
       {"type": "task", "reason": "neighbour-key"}
     ] },
     { "id": "down", "kind": "pitfall", "blocks": [
       {"type": "say", "text": "lessons.transpose.down"},
-      {"type": "staff", "notes": [67, 69, 71, 72, 65, 67, 69, 70], "marks": [{"from": 7, "to": 7, "kind": "flat"}], "names": "G4 A4 B4 C5 F4 G4 A4 Bb4", "change": [4, -1], "fifths": 1},
+      {"type": "staff", "notes": [67, 69, 74, 72, 65, 67, 72, 70], "marks": [{"from": 7, "to": 7, "kind": "flat"}], "names": "G4 A4 D5 C5 F4 G4 C5 Bb4", "change": [4, -1], "fifths": 1},
       {"type": "task", "reason": "neighbour-key"}
     ] },
     { "kind": "try", "blocks": [

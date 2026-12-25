@@ -62,17 +62,17 @@ const replyQuestions = ([places, home]: (typeof ASKING)[number]): LessonItem[] =
   const scale = scaleSpellings(fifths, 'major'), shown = places.map((place) => atPlace(scale, place)), answer = [...shown.slice(0, -1), atPlace(scale, home)];
   // the question stays in the right hand, from middle C up
   if (midis(shown).some((midi) => midi < 60)) return [];
-  return [{ shown: midis(shown), answer: midis(answer), spelled: { shown, answer }, fifths, sign: `?${MARK.to}1`, helped: `${places.at(-1) === 0 ? 7 : places.at(-1)}${MARK.to}1` }];
+  return [{ shown: midis(shown), answer: midis(answer), spelled: { shown, answer }, fifths, sign: '= = = 1', helped: `= = = ${places.at(-1) === 0 ? 7 : places.at(-1)}${MARK.to}1` }];
 });
 
 /** The fingers of a major scale over an octave from its first note up, by the hand: the usual ones, for the keys by their signs. */
 const SCALE_FINGERS = {
-  R: { 0: '12312341', 1: '12312341', 2: '12312341', 3: '12312341', 4: '12312341', [-1]: '12341231', [-3]: '31234123', [-4]: '34123123', [-5]: '23123412' },
+  R: { 0: '12312345', 1: '12312345', 2: '12312345', 3: '12312345', 4: '12312345', [-1]: '12341234', [-3]: '31234123', [-4]: '34123123', [-5]: '23123412' },
   L: { 0: '54321321', 1: '54321321', 2: '54321321', 3: '54321321', 4: '54321321', [-1]: '54321321', [-3]: '32143213', [-4]: '32143213', [-5]: '32143213' },
 } as const;
 const FINGERED_KEYS = [0, 1, 2, 3, 4, -1, -3, -4, -5] as const;
-/** Fingers told by the hand's places: a gap where the thumb goes under, or a finger over it ("123 1234 1"). */
-const inPlaces = (fingers: string, hand: 'R' | 'L'): string => (hand === 'R' ? fingers.replace(/(?!^)1/g, ' 1') : fingers.replace(/1(?!$)/g, '1 '));
+/** Fingers told by the hand's places: a gap where the thumb goes under, or a finger over it, and the thumb's keys, which are asked, in brackets ("123 [1]"). */
+const inPlaces = (fingers: string, hand: 'R' | 'L'): string => (hand === 'R' ? fingers.replace(/(?!^)1/g, ' [1]') : fingers.replace(/1(?!$)/g, '[1] ').replace(/1$/, '[1]'));
 
 /** The arpeggios asked, by their first note and kind, with their fingers up to the octave in each hand. */
 const ARPEGGIOS = [
@@ -85,7 +85,7 @@ const ARPEGGIOS = [
 /** How a scale's or an arpeggio's first note lies for each hand: the right from middle C, the left two octaves lower. */
 const HAND_OCTAVES = { R: 0, L: -2 } as const;
 
-/** The keys the thumb takes after the first note of a scale or an arpeggio, going up an octave; `black`, from a black key, where the hand cannot begin with it. */
+/** The keys the thumb takes after the first note of a scale or an arpeggio, going up an octave (an arpeggio from the thumb goes on, so its octave is the thumb's again); `black`, from a black key, where the hand cannot begin with it. */
 function thumbQuestions(figure: ThumbFigure, hand: 'R' | 'L', black: boolean): LessonItem[] {
   const asked = (notes: readonly Spelling[], fingers: string, key: string): LessonItem[] => {
     const at = [...fingers].flatMap((finger, i) => (i > 0 && finger === '1' ? [i] : [])), placed = notes.map((note) => octaves(note, HAND_OCTAVES[hand])), shown = placed.slice(0, 1), answer = at.map((i) => placed[i]!);
@@ -101,24 +101,26 @@ function thumbQuestions(figure: ThumbFigure, hand: 'R' | 'L', black: boolean): L
 
 /** The notes of a chord from outside the key, over the key's first note. */
 const alteredChord = (tonic: Spelling, kind: AlteredKind): Spelling[] => ALTERED[kind].notes.map(([letters, keys]) => above(tonic, letters, keys));
-/** A chord from outside the key by its sign, in each major key where none of its notes is a sharp or a flat on a white key. A sixth is named by its lowest note, so it is asked as it stands; the others in any inversion. */
+/** A chord from outside the key by its sign, in each major key where none of its notes is a sharp or a flat on a white key. A sixth is named by its lowest note, so it is asked as it stands, in any octave; the others in any inversion too. */
 const alteredQuestions = (kind: AlteredKind): LessonItem[] => KEYS_NAMED.flatMap((fifths): LessonItem[] => {
   const tonic = scaleSpellings(fifths, 'major')[0]!, { sign, tells, stands } = ALTERED[kind], high = alteredChord(tonic, kind);
   // a sixth that would leave the staff lies an octave lower, around the key's first note
   const written = stands && Math.max(...midis(high)) > HIGHEST_READ ? high.map((note) => octaves(note, -1)) : high;
   if (written.some((note) => signOnWhite(note) || spellingToMidi(note) > HIGHEST_READ)) return [];
-  return [{ shown: midis([tonic]), answer: midis(written), spelled: { shown: [tonic], answer: written }, chords: [written.length], ...(stands ? {} : { turns: true as const }), fifths, sign: `${letterOf(tonic)}: ${sign}`, helped: `${letterOf(tonic)}: ${sign} = ${tells}` }];
+  return [{ shown: midis([tonic]), answer: midis(written), spelled: { shown: [tonic], answer: written }, chords: [written.length], turns: stands ? 'octaves' : 'anywhere', fifths, sign: `${letterOf(tonic)}: ${sign}`, helped: `${letterOf(tonic)}: ${sign} = ${tells}` }];
 });
 
 /** Bars of melody by their places in the key: on the strong beats, one and three, two notes that only one of I, IV and V has together. */
 const HARMONIZED = { one: [[1, 2, 3, 5], [5, 3, 1, 3], [3, 4, 5, 3]], four: [[4, 6, 8, 6], [6, 5, 4, 6], [4, 5, 6, 8]], five: [[5, 7, 9, 7], [2, 1, 0, 2], [0, 1, 2, 5]] } as const;
-/** Which of I, IV and V goes with a bar of melody: the bar is shown, the chord played in any place of the keyboard. */
+/** The places of the key in each of the three chords. */
+const HARMONY_PLACES = { one: '1 3 5', four: '4 6 1', five: '5 7 2' } as const;
+/** Which of I, IV and V goes with a bar of melody: the bar is shown, the chord played under its first note in any place of the keyboard. */
 const harmonizeQuestions = (numeral: keyof typeof HARMONIZED): LessonItem[] => KEYS_NAMED.flatMap((fifths) => HARMONIZED[numeral].map((places): LessonItem => {
   const scale = scaleSpellings(fifths, 'major'), key = letterOf(scale[0]!), low = places.map((place) => atPlace(scale, place));
   // the melody is the right hand's, from middle C up
   const shown = midis(low).some((midi) => midi < 60) ? low.map((note) => octaves(note, 1)) : low;
   const answer = chordOfKey(scale[0]!, numeral).map((note) => ({ ...note, octave: 3 })).sort((a, b) => spellingToMidi(a) - spellingToMidi(b));
-  return { shown: midis(shown), answer: midis(answer), spelled: { shown, answer }, chords: [3], turns: 'anywhere', fifths, sign: `${key}: I IV V?`, helped: `${key}: ${NUMERALS[numeral]}` };
+  return { shown: midis(shown), answer: midis(answer), spelled: { shown, answer }, chords: [3], turns: 'anywhere', under: true, fifths, sign: `${key}: I IV V?`, helped: `${key}: ${NUMERALS[numeral]} = ${HARMONY_PLACES[numeral]}` };
 }));
 
 /** `AX-3 provisional:` the lowest notes of the ninth chords asked, white keys all, F2 to E3, in the left hand. */

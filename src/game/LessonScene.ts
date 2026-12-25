@@ -461,7 +461,7 @@ export class LessonScene extends PixelScene {
       drawRead(this.staff, now, wrong, step !== 'check');
     } else if (asked) {
       drawGiven(this.staff, chart.notes.length, now.shown.length, now);
-      this.drawQuestion(layout, top, wrong, keysWaiting(now), strikeBegun(now));
+      this.drawQuestion(layout, top, wrong, keysWaiting(now), strikeBegun(now), now.under);
     } else {
       const at = this.showing ?? strikeLeft(now.shown.length, now.chords, now.played);
       this.staff.setLabelled(now.marks.length > 0);
@@ -772,8 +772,8 @@ export class LessonScene extends PixelScene {
   }
 
   /** The "?" where the answer goes, after the notes on the staff. */
-  private drawQuestion(layout: StaffLayout, top: number, wrong: boolean, waiting: number, begun: boolean): void {
-    const slot = this.drawAnswerSlot(layout, top, 0, wrong, waiting, begun);
+  private drawQuestion(layout: StaffLayout, top: number, wrong: boolean, waiting: number, begun: boolean, under?: true): void {
+    const slot = this.drawAnswerSlot(layout, top, 0, wrong, waiting, begun, under);
     // the box breathes while it waits, and stands still red after a wrong key
     if (slot && !wrong) this.pulse = this.tweens.add({ targets: [slot.g, ...slot.marks], alpha: 0.45, duration: PULSE_MS, yoyo: true, repeat: -1 });
   }

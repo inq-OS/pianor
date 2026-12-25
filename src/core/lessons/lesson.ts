@@ -41,8 +41,10 @@ export interface LessonItem {
   given?: readonly number[];
   /** How many of the answer's notes each strike holds (`strikes.ts`); without it each note is struck alone. */
   chords?: readonly number[];
-  /** Each chord may be struck in any inversion from the shown note up: its name does not say which note is lowest. `overRoot`, only with the shown note, its root, lowest: a ninth may then lie beside it. `overBass`, a slash chord: its bass in any octave under the chord. `anywhere`, in any inversion and octave. `open`, spread wider than an octave over the shown root, each note once. */
-  turns?: true | 'overRoot' | 'overBass' | 'anywhere' | 'open';
+  /** Each chord may be struck in any inversion from the shown note up: its name does not say which note is lowest. `overRoot`, only with the shown note, its root, lowest: a ninth may then lie beside it. `overBass`, a slash chord: its bass in any octave under the chord. `anywhere`, in any inversion and octave. `octaves`, in any octave, its lowest note the same. `open`, spread wider than an octave over the shown root, each note once. */
+  turns?: true | 'overRoot' | 'overBass' | 'anywhere' | 'octaves' | 'open';
+  /** The answer is struck with the first note shown, under it, not after the last one. */
+  under?: true;
   /** How the strikes fill the bars where they are no quarters in 4/4 (`StaffWriting`). */
   measure?: 'three' | 'whole';
   /** The number of its first bar, where the bars are counted (`StaffWriting`). */
