@@ -31,8 +31,8 @@ export class PieceReachTally {
     this.step = { index, midi: midis.length === 1 ? midis[0]! : null, atMs, missed: false, done: false };
   }
 
-  /** One judge event at `nowMs`: a wrong key on the awaited step is its miss, its right key its answer, which it returns. */
-  judged(event: JudgeEvent, nowMs: number): ItemAnswer | undefined {
+  /** One judge event at `nowMs`: a wrong key on the awaited step is its miss, its right key its answer, which it returns; kept while `read`, not in a bar known by heart. */
+  judged(event: JudgeEvent, nowMs: number, read = true): ItemAnswer | undefined {
     const s = this.step;
     if (event.type !== 'NoteJudged' || !s || s.done || s.midi === null || event.stepIndex !== s.index) return undefined;
     if (event.verdict === 'wrong') { s.missed = true; return undefined; }
@@ -40,7 +40,7 @@ export class PieceReachTally {
     s.done = true;
     if (event.hints.noteNames) return undefined;
     const answer: ItemAnswer = s.missed ? { item: reachItem(s.midi), firstTry: false } : { item: reachItem(s.midi), firstTry: true, latencyMs: Math.max(0, Math.round(nowMs - s.atMs)) };
-    this.answers.push(answer);
+    if (read) this.answers.push(answer);
     return answer;
   }
 
