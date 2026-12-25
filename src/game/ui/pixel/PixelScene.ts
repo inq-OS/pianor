@@ -2170,6 +2170,16 @@ export abstract class PixelScene extends Phaser.Scene {
     return undefined;
   }
 
+  /** The piano's notes go away where the play stands still under them, and it runs again with the next step; false when they do not. */
+  putPianoNotesAway(): boolean {
+    return this.pianoNavigator?.putAway() ?? false;
+  }
+
+  /** The printed number of the first bar of the piece here, for a report's section: 0 for a pick-up. */
+  reportFirstBar(): 0 | 1 {
+    return 1;
+  }
+
   /** Words on the screen that a report's picture covers besides the players' names: a name being typed (ft_1_16). */
   reportCovers(): readonly string[] {
     return [];

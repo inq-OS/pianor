@@ -59,9 +59,14 @@ export function thingsDrawn(buttons: readonly PixelButton[], canvas: { readonly 
   });
 }
 
-/** The game's canvas after its next step, as a picture with `cover` painted over; null when the browser gives none. */
+/**
+ * The game's canvas after its next step, as a picture with `cover` painted over; null when the browser gives none. The picture
+ * itself comes some steps later: what to cover is asked in the step it is read, while the screen it shows is still there.
+ */
 export function takePicture(game: Phaser.Game, cover: () => readonly Area[]): Promise<HTMLCanvasElement | null> {
   return new Promise((resolve) => {
+    let covered: readonly Area[] = [];
+    game.events.once('postrender', () => { covered = cover(); });
     game.renderer.snapshot((shot) => {
       if (!(shot instanceof HTMLImageElement)) return resolve(null);
       const canvas = document.createElement('canvas');
@@ -72,7 +77,7 @@ export function takePicture(game: Phaser.Game, cover: () => readonly Area[]): Pr
       context.drawImage(shot, 0, 0);
       context.fillStyle = css(C.lock);
       // whole blocks, a little larger than the words: no edge of a letter shows
-      for (const { x, y, w, h } of cover()) context.fillRect(Math.floor(x) - 4, Math.floor(y) - 4, Math.ceil(w) + 8, Math.ceil(h) + 8);
+      for (const { x, y, w, h } of covered) context.fillRect(Math.floor(x) - 4, Math.floor(y) - 4, Math.ceil(w) + 8, Math.ceil(h) + 8);
       resolve(canvas);
     });
   });

@@ -55,6 +55,7 @@ describe('a bug report from the game (ft_1_16)', () => {
 
   it('ft_1_16.AC2 the picture covers a text that shows a name, also one cut short, and leaves the others', () => {
     expect(['TUVI', 'Hello, tuvi!', 'Pää…', 'PÄÄS.'].map((text) => showsName(text, names))).toEqual([true, true, true, true]);
+    expect(['ANNA MA…', 'Hi Mari-Li.', 'Anna…'].map((text) => showsName(text, ['Anna Maria', 'Mari-Liis']))).toEqual([true, true, true]);
     expect(['Little Steps', 'Row your…', 'Tuvike', ''].map((text) => showsName(text, names))).toEqual([false, false, false, false]);
   });
 

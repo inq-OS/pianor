@@ -372,6 +372,13 @@ export class PianoNavigator {
     return this.young !== undefined && youngHelpOn(this.young, 'staffColours');
   }
 
+  /** Puts the notes away on a screen that stands still under them, for a bug report over it (ft_1_16); false when none does. */
+  putAway(): boolean {
+    if (!this.stopped || this.chosen) return false;
+    this.close();
+    return true;
+  }
+
   private close(): void {
     this.point(null);
     this.state = navClosed(this.state);

@@ -2,7 +2,7 @@
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { call, choose, shot } from './pianoKeys';
-import { activeScene, activeScenes, buttonPoint, clickButton, expectNoErrors, menuButton, openGame, openPiece, sceneButton, sceneWords, waitForScene } from './helpers';
+import { activeScene, activeScenes, buttonPoint, clickButton, expectNoErrors, menuButton, openGame, openPiece, playWithVirtualPiano, profileButton, sceneButton, sceneWords, waitForScene } from './helpers';
 
 const API = '/__pianor/report';
 const BEETLE = 'Report a bug (F8)';
@@ -202,4 +202,43 @@ test('ft_1_16.AC5 a report the server did not take says so, and goes along with 
   await expect.poll(async () => (await kept(page)).kinds).toEqual(['stuck']);
   await deleteIt(page);
   await expect.poll(() => activeScene(page)).toBe('menu');
+});
+
+test('ft_1_16.AC6 F8 reports a piece that stands still under the piano\'s notes', async ({ page }) => {
+  const errors = await openGame(page);
+  await openPiece(page, 'Hot Cross Buns');
+  await call(page, 'practice');
+  await page.keyboard.press('F8');
+  await waitForScene(page, 'report');
+  await expect.poll(async () => (await kept(page)).screen).toBe('practice');
+  await deleteIt(page);
+  await expect.poll(() => activeScenes(page)).toEqual(['practice']);
+  // the keys are the piece's again
+  const awaiting = () => page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { playSession: { controller: { getState(): { awaiting: number[] } } } }).playSession.controller.getState().awaiting);
+  const first = await awaiting();
+  await playWithVirtualPiano(page, [64]);
+  await expect.poll(awaiting).not.toEqual(first);
+  expectNoErrors(errors);
+});
+
+test('ft_1_16.AC2 ft_1_16.AC8 over the name screen nothing pressed or typed in the report reaches the name, and the name typed is covered', async ({ page }) => {
+  const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+  await clickButton(page, 'profiles', await profileButton(page, 'New player'));
+  await waitForScene(page, 'name');
+  await page.keyboard.type('Kzx');
+  await page.keyboard.press('F8');
+  await waitForScene(page, 'report');
+  await expect.poll(async () => (await kept(page)).screen).toBe('name');
+  const at = await picture(page);
+  await page.mouse.click(at.x + at.w * 0.02, at.y + at.h * 0.5);
+  await page.keyboard.type('q');
+  await expect.poll(async () => (await kept(page)).text).toBe('q');
+  const typed = () => page.evaluate(() => (window.__game.scene.getScene('name') as unknown as { typed: string }).typed);
+  expect(await typed()).toBe('KZX');
+  await shot(page, 'report-name');
+  await deleteIt(page);
+  await expect.poll(() => activeScene(page)).toBe('name');
+  await page.keyboard.type('a');
+  await expect.poll(typed).toBe('KZXA');
+  expectNoErrors(errors);
 });

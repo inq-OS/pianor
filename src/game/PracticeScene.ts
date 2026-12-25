@@ -2717,6 +2717,10 @@ export class PracticeScene extends PixelScene {
     void openOverlay(this, 'kiurDoor').then((choice) => this.fromDoor(choice));
   }
 
+  override reportFirstBar(): 0 | 1 {
+    return firstPrintedBar(this.fullChart);
+  }
+
   override reportBar(): number | undefined {
     const bar = this.playSession?.barNow ?? null;
     return bar === null ? undefined : bar + (this.startData.section?.first ?? 0) + firstPrintedBar(this.fullChart);

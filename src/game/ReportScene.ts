@@ -63,6 +63,8 @@ export class ReportScene extends PixelScene {
   private frames: Phaser.GameObjects.Graphics | null = null;
   private pointed: ReportBox | null = null;
   private typing = false;
+  /** Another report is on its way from the disk: until it is here nothing changes, neither the old one nor the new. */
+  private reading = false;
   private wordsLater: (() => void) | null = null;
   /** Counts the reports shown, so a picture or a save that comes late never lands on another one. */
   private turn = 0;
@@ -77,6 +79,7 @@ export class ReportScene extends PixelScene {
     this.picture = made?.picture ?? null;
     this.kept = null;
     this.state = made ? 'saving' : 'none';
+    this.reading = false;
     this.typing = made !== undefined && data?.typing === true;
     this.asked = null;
     this.leaveField = null;
@@ -113,12 +116,14 @@ export class ReportScene extends PixelScene {
   /** Shows the report `id` from the disk. */
   private async show(id: string): Promise<void> {
     this.settle();
+    this.reading = true;
     const turn = ++this.turn, { desk } = contextOf(this).reports!;
     const report = await desk.read(id);
     const picture = new Image();
     picture.src = desk.pictureUrl(id);
     const drawn = await picture.decode().then(() => true).catch(() => false);
     if (!this.scene.isActive() || turn !== this.turn) return;
+    this.reading = false;
     this.report = report;
     this.picture = drawn ? picture : null;
     this.state = report ? 'saved' : 'none';
@@ -137,7 +142,7 @@ export class ReportScene extends PixelScene {
 
   /** Changes the report and writes it at once; `marked`: the marks on its picture are others now. */
   private change(changes: Partial<PlayReport>, marked = false): void {
-    if (!this.report) return;
+    if (!this.report || this.reading) return;
     const asked = this.asked !== null;
     this.asked = null;
     const report = this.report = { ...this.report, ...changes };
@@ -292,8 +297,8 @@ export class ReportScene extends PixelScene {
 
   /** A field over the words. What is typed is never lost: Esc and Ctrl+Enter go on with the game, and every way out keeps it. */
   private write(): void {
-    if (this.leaveField) return document.getElementById('text-field')?.focus({ preventScroll: true });
-    if (!this.report) return;
+    if (this.leaveField) return this.field()?.focus({ preventScroll: true });
+    if (!this.report || this.reading) return;
     let typed = this.report.text, timer: ReturnType<typeof setTimeout> | undefined;
     const store = () => { if (typed !== this.report?.text) this.change({ text: typed }); };
     this.wordsLater = store;
@@ -308,13 +313,18 @@ export class ReportScene extends PixelScene {
       value: typed, label: t('report.words'), maxLength: MAX_REPORT_TEXT, row: WORDS_LINE, keepOnLeave: true,
       onDone: (value) => { typed = value; keep(); }, onCancel: () => { keep(); this.back(); },
     });
-    const field = document.getElementById('text-field') as HTMLTextAreaElement | null;
+    const field = this.field();
     field?.addEventListener('input', () => { typed = field.value.trim(); clearTimeout(timer); timer = setTimeout(store, WORDS_MS); });
     field?.addEventListener('keydown', (e) => {
       if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey)) return;
       e.preventDefault();
       this.back();
     });
+  }
+
+  /** The field of the words: one of the screen beneath may be on the page too, hidden. */
+  private field(): HTMLTextAreaElement | null {
+    return document.querySelector<HTMLTextAreaElement>('textarea#text-field:not([hidden])');
   }
 
   private startDrag(p: Phaser.Input.Pointer): void {
@@ -359,6 +369,7 @@ export class ReportScene extends PixelScene {
 
   /** The first press asks, the second deletes: it cannot be undone. */
   private async delete(): Promise<void> {
+    if (this.reading) return;
     this.settle();
     if (this.asked === null) {
       const asked = this.asked = performance.now();
@@ -390,6 +401,7 @@ export class ReportScene extends PixelScene {
 
   /** GitHub's new-issue page filled in, in a browser window: the person reads all of it there, and submits it or not. */
   private send(): void {
+    if (this.reading) return;
     this.settle();
     // written out here so the bundler drops the repository's address from a release build (ft_1_16.AC4)
     if (import.meta.env.VITE_PIANOR_RELEASE === '1') return;

@@ -88,8 +88,11 @@ export function hideNames(text: string, names: readonly string[]): string {
 /** Whether `text` as drawn shows a player's name, also one cut short to fit (`Tuv…`, `Tuv.`): the picture then covers it. */
 export function showsName(text: string, names: readonly string[]): boolean {
   if (hideNames(text, names) !== text) return true;
-  const cut = /(\p{L}{2,})\s*(?:…|\.+)$/u.exec(text.trim())?.[1]?.toLocaleLowerCase();
-  return cut !== undefined && names.some((name) => name.toLocaleLowerCase().startsWith(cut));
+  const cut = /^(.*\p{L}{2,})\s*(?:…|\.+)$/su.exec(text.trim())?.[1]?.toLocaleLowerCase();
+  if (cut === undefined) return false;
+  // the end of what is left, from any of its words on: a name of two words may be cut in the second
+  const ends = [...cut.matchAll(/(?<![\p{L}\p{N}])\p{L}/gu)].map((word) => cut.slice(word.index));
+  return names.some((name) => ends.some((end) => name.trim().toLocaleLowerCase().startsWith(end)));
 }
 
 const escaped = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
