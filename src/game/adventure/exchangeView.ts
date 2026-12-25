@@ -511,8 +511,6 @@ export class ExchangeView {
       this.playingNow = null;
       this.handlers.playing(false);
       this.staff?.view.setCursor(null);
-      // a lost exchange's again button comes with the end of the visitor's part
-      if (this.lostStands) this.draw();
       then();
     });
   }
@@ -749,15 +747,24 @@ export class ExchangeView {
   private showWrongKey(midi: number, awaiting: readonly number[]): void {
     const turn = this.turn();
     if (!this.staff || !turn) return;
-    const { chart, places } = this.onStaff(turn);
-    const mark = playedMark(this.staff.layout, chart, awaiting.map((i) => places[i]!), midi);
+    const { chart } = this.onStaff(turn), waited = this.waitedOn(turn, awaiting);
+    const mark = playedMark(this.staff.layout, chart, waited.here, midi);
     const name = mark ? noteLabel(mark.spelling, this.devices.naming ?? 'B') : '';
     this.staff.view.setPlayed(mark, name);
     // while both answers are open the wrong key shows on both
     const other = this.moved?.other;
-    if (!other || !this.otherStaff || this.choice) return;
-    const there = buildSteps(other.chart)[this.stepOf(awaiting[0])]?.noteIndices ?? [];
-    this.otherStaff.view.setPlayed(playedMark(this.otherStaff.layout, other.chart, there, midi), name);
+    if (other && this.otherStaff && waited.there) this.otherStaff.view.setPlayed(playedMark(this.otherStaff.layout, other.chart, waited.there, midi), name);
+  }
+
+  /**
+   * The notes on the student's staff that wait, of the answer's `awaiting`; while two answers are open the whole step on
+   * both staves, so a chord begun moves nothing on the right one alone.
+   */
+  private waitedOn(turn: TurnCharts, awaiting: readonly number[]): { here: readonly number[]; there?: readonly number[] } {
+    const other = this.moved?.other, step = this.stepOf(awaiting[0]);
+    if (other && this.otherStaff && !this.choice && step >= 0) return { here: buildSteps(turn.answer)[step]!.noteIndices, there: buildSteps(other.chart)[step]?.noteIndices ?? [] };
+    const { places } = this.onStaff(turn);
+    return { here: awaiting.map((i) => places[i]!) };
   }
 
   private afterAnswer(): void {
@@ -791,6 +798,7 @@ export class ExchangeView {
   private next(): void {
     if (!this.state.done) this.ask();
     else if (this.state.done !== 'lost') this.finish();
+    else this.draw();
   }
 
   private finish(again = false): void {
@@ -825,10 +833,9 @@ export class ExchangeView {
     if (this.playingNow !== 'student' || this.warmStage || !this.staff || !turn || !this.played) return;
     const token = tokenNow(this.wrong, this.rules);
     if (token === 'visitor') return;
-    const { places } = this.onStaff(turn);
-    this.tokenOver(this.staff, this.played.awaiting.map((i) => places[i]!), token);
-    const other = this.moved?.other;
-    if (other && this.otherStaff && !this.choice) this.tokenOver(this.otherStaff, buildSteps(other.chart)[this.stepOf(this.played.awaiting[0])]?.noteIndices ?? [], token);
+    const waited = this.waitedOn(turn, this.played.awaiting);
+    this.tokenOver(this.staff, waited.here, token);
+    if (this.otherStaff && waited.there) this.tokenOver(this.otherStaff, waited.there, token);
   }
 
   private tokenOver({ view, layout }: ExchangeStaff, awaited: readonly number[], token: 'whole' | 'cracked'): void {
