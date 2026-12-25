@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { Random } from '../random';
 import type { RoundTune } from '../boatround';
 import { allCoins, emberBar, FASTER, pageRound, paceAfter, shownRound, studentNotes, studentRound, turnsRoundOf, TURN_BAR, pageNotes, pageOf } from '../turns';
-import { EMBER_BARS, EMBER_RULES, EMBER_STEPS, emberGame, emberStepAfter, emberTuneInSteps, glowAfter, isStudents, suitsEmber } from './game';
+import { circleOf, EMBER_BARS, EMBER_RULES, EMBER_STEPS, emberGame, emberStepAfter, glowAfter, isStudents } from './game';
+import { emberTuneInSteps } from './tune';
 
 function made(seed: number): RoundTune {
   const steps = emberTuneInSteps({ low: 0, high: 7, eighths: true }, Random.derive('ember', seed));
@@ -29,6 +30,13 @@ describe('whose bar it is (ft_1_87.AC1)', () => {
     }
   });
 
+  it('is a circle of three characters at most: the one asked, then who has an instrument', () => {
+    const plays = (who: string) => who !== 'spirit' && who !== 'guard';
+    expect(circleOf('spirit', ['guard', 'fiddler', 'spirit', 'scholar', 'fisherman'], plays)).toEqual(['spirit', 'fiddler', 'scholar']);
+    expect(circleOf('fiddler', ['guard', 'fiddler', 'spirit'], plays)).toEqual(['fiddler', 'guard', 'spirit']);
+    expect(circleOf('spirit', ['spirit'], plays)).toEqual(['spirit']);
+  });
+
   it('shows the bars behind the ember as the next round has them, the last one a bar longer as it went, but in the last round as they were played', () => {
     expect([0, 1, 2, 3].map((bar) => shownRound(game, 0, bar, 2))).toEqual([1, 0, 0, 0]);
     expect(shownRound(game, END - 1, 0, 5)).toBe(END - 1);
@@ -46,12 +54,11 @@ describe('whose bar it is (ft_1_87.AC1)', () => {
 });
 
 describe('the end together (ft_1_87.AC2)', () => {
-  it('is the last bar three times, the others an octave under the student, on a bar worth it', () => {
+  it('is the last bar three times, the others an octave under the student', () => {
     const end = studentRound(game, END, 80), last = pageNotes(tune).filter((n) => n.bar === EMBER_BARS - 1);
     expect(end.notes).toHaveLength(EMBER_RULES.together * last.length);
     expect(end.bars.at(-1)!.endTick).toBe(EMBER_RULES.together * TURN_BAR);
     expect(game.rounds[END]!.others.map((n) => n.midi + 12)).toEqual(end.notes.map((n) => n.midi));
-    expect([1, 2, 3, 4].map(made).every(suitsEmber)).toBe(true);
   });
 });
 

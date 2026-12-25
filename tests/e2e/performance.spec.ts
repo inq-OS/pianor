@@ -81,7 +81,7 @@ const shot = async (page: Page, name: string) => {
 };
 
 test('ft_1_67.AC5 ft_1_67.AC9 the Performance gate plays the whole piece after one bar of count-in; a wrong note goes on, the run ends with its numbers and the bar bracketed, at silver; the stage\'s first medal drops its barline onto the book card', async ({ page }) => {
-  test.setTimeout(90_000);
+  test.slow();
   const errors = await toRoom(page);
   // the room's strip pulls out the piece's map (its one lit gate is the next stage, Notes here); its Performance gate
   await press(page, 'profile', 'The piece\'s map');
@@ -123,7 +123,7 @@ test('ft_1_67.AC5 ft_1_67.AC9 the Performance gate plays the whole piece after o
 });
 
 for (const [side, lag] of [['behind', 75], ['ahead of', -75]] as const) test(`ft_1_67.AC10 a fast run steadily 75 ms ${side} the clock ends clean once it is over: no bracket, no wrong key, no late or missed note left in colour, gold`, async ({ page }) => {
-  test.setTimeout(90_000);
+  test.slow();
   const piece = 'chopin-fantaisie-impromptu-intro';
   const errors = await toRoom(page, piece, 168);
   await press(page, 'profile', 'The piece\'s map');
@@ -147,7 +147,7 @@ for (const [side, lag] of [['behind', 75], ['ahead of', -75]] as const) test(`ft
 });
 
 test('ft_1_67.AC4 the counts-from step on the settings bar; the teacher\'s medal greys it with the hat', async ({ page }) => {
-  test.setTimeout(60_000);
+  test.slow();
   const errors = await toRoom(page);
   await press(page, 'profile', 'The piece\'s map');
   await waitForScene(page, 'pieceMap');

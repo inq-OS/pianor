@@ -17,7 +17,7 @@ import { clipToWidth, wrapToWidth } from '../../core/text/clip';
 import { noteLabel, type NoteNaming } from '../../core/text/noteName';
 import type { KeyboardInput } from '../../io/keyboard';
 import { contextOf } from '../context';
-import { notesReadInto } from '../practice/notesRead';
+import { barReader, notesReadInto } from '../practice/notesRead';
 import { PracticeController } from '../practice/PracticeController';
 import { markChipBitmap } from '../ui/pixel/markChip';
 import { PixelImage, PixelText, type RgbaArt } from '../ui/pixel/PixelObjects';
@@ -270,7 +270,7 @@ export class PhraseBookView {
     this.firstTry = 0;
     this.fact = null;
     this.played = null;
-    const notesRead = notesReadInto(this.scene);
+    const notesRead = notesReadInto(this.scene, undefined, barReader(() => contextOf(this.scene).profiles.profile.practice, turn.piece, turn.staff, (bar) => bar + turn.answerInPiece.first - turn.answerBars.from));
     const mark = phraseMark('book');
     this.controller = new PracticeController(turn.staff, this.input.devices.keyboard, {
       onChange: (state) => {

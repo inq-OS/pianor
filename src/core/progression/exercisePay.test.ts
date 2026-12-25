@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { PracticeRecord } from '../trainer/noteBook';
 import { emptyRecord, keepAnswers } from '../trainer/practiceRecord';
 import { EXERCISE_PAY, exerciseHistory, exercisePot, ExerciseSitting, exerciseXp, QUICK_MS, recordExercise, stepAnswer, stepToAskAgain, type ExerciseAnswer } from './exercisePay';
+import { applyTunables } from '../system/tunables';
 import type { TrainerItems } from './trainerReward';
 
 const at = (day: number) => new Date(Date.UTC(1998, 9, 1 + day)).toISOString().slice(0, 10);
@@ -39,6 +40,14 @@ class Student {
 describe('an exercise pays for showing that an item is known (ft_0_10.AC11)', () => {
   it('ft_0_10.AC11 one, two, three right in a row pay 1, 2 and 4 of a note\'s 10 XP in all, and more of the same that day nothing', () => {
     expect(new Student().many(20, RIGHT, 0)).toEqual([1, 1, 2, ...Array(17).fill(0)]);
+  });
+
+  it('ft_1_63.AC4 an item never pays more than it holds, however high a later day is set', () => {
+    applyTunables({ 'pay.exercise.day': 0.8 });
+    const student = new Student();
+    const paid = [0, 1, 2, 3].map((day) => sum(student.many(4, RIGHT, day)));
+    applyTunables({});
+    expect(sum(paid)).toBe(10);
   });
 
   it('ft_0_10.AC17 a tune trainer\'s step pays all its 20 XP to who counts three rounds at once, whatever the tunes, and then nothing', () => {

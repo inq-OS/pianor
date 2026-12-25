@@ -25,3 +25,6 @@ export function weatherOfDay(instant: number, wind: Wind): Weather {
   n = Math.imul(n ^ (n >>> 13), 2246822519) >>> 0;
   return ((n ^ (n >>> 16)) >>> 0) % 100 < WET_IN_HUNDRED[wind]! ? 'rain' : 'clear';
 }
+
+/** What of the weather a character feels as it plays (ft_1_82 rule 4): the storm (the strongest wind), else rain; undefined on any other day. */
+export const feltWeather = ({ wind, weather }: { readonly wind: Wind; readonly weather?: Weather | undefined }): 'storm' | 'rain' | undefined => (wind === 3 ? 'storm' : weather === 'rain' ? 'rain' : undefined);

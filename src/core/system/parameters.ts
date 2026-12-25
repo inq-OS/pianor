@@ -4,8 +4,9 @@
  * source text (`src/system/sweep.ts` finds them with Vite's glob import).
  *
  * A parameter is an exported constant named in capitals whose value is a number, or an object or array of numbers (and
- * flags) at most three levels deep: the `*_RULES`, `*_MS`, windows and tables of the rules. Format versions and storage keys
- * are not parameters. Its note is the doc comment above it.
+ * flags) at most three levels deep: the `*_RULES`, `*_MS`, windows and tables of the rules. A `*_RULES` object may hold words
+ * among its numbers (a play mode, a scene); its own `note` and `schemaVersion` are not shown. Format versions and storage keys
+ * are not parameters. A parameter's note is the doc comment above it.
  */
 import { TUNABLES, type Tunable } from './tunables';
 
@@ -30,18 +31,32 @@ const NOT_PARAMETERS = /(SCHEMA_VERSION|_VERSION|_KEY|_FORMAT|_API)$|_PER_|^DAY_
 /** Arrays longer than this are shown by their length and ends. */
 const LONG_ARRAY = 16;
 
-function isNumbers(value: unknown, depth: number): boolean {
-  if (typeof value === 'number' || typeof value === 'boolean' || value === null) return true;
+function isNumbers(value: unknown, depth: number, words = false): boolean {
+  if (typeof value === 'number' || typeof value === 'boolean' || value === null || (words && typeof value === 'string')) return true;
   if (depth === 0 || typeof value !== 'object') return false;
   const proto = Object.getPrototypeOf(value) as unknown;
   if (!Array.isArray(value) && proto !== Object.prototype) return false;
   const items = Object.values(value);
-  return items.length > 0 && items.every((item) => isNumbers(item, depth - 1));
+  return items.length > 0 && items.every((item) => isNumbers(item, depth - 1, words));
 }
 
-/** Whether an exported value is a parameter by shape. */
-export function isParameterValue(value: unknown): boolean {
-  return isNumbers(value, 3);
+const holdsNumber = (value: unknown): boolean =>
+  typeof value === 'number' || (typeof value === 'object' && value !== null && Object.values(value).some(holdsNumber));
+
+/** A rules object without what is not a rule in it: its format version and its note for people. */
+function rulesOnly(name: string, value: unknown): unknown {
+  if (!name.endsWith('_RULES') || typeof value !== 'object' || value === null || Array.isArray(value)) return value;
+  return Object.fromEntries(Object.entries(value).filter(([key]) => key !== 'note' && key !== 'schemaVersion'));
+}
+
+/** Whether an exported value is a parameter by shape; one named `*_RULES` may hold words among its numbers. */
+export function isParameterValue(value: unknown, name = ''): boolean {
+  return name.endsWith('_RULES') ? isNumbers(value, 3, true) && holdsNumber(value) : isNumbers(value, 3);
+}
+
+/** Whether `holder` is `value` itself or an object somewhere inside it. */
+function holds(value: unknown, holder: object): boolean {
+  return value === holder || (typeof value === 'object' && value !== null && Object.values(value).some((item) => holds(item, holder)));
 }
 
 function round(n: number): string {
@@ -85,10 +100,10 @@ export function areaOf(file: string): string {
 export function parametersOf(file: string, exports: Readonly<Record<string, unknown>>, source: string): ParameterRow[] {
   const rows: ParameterRow[] = [];
   for (const [name, value] of Object.entries(exports)) {
-    if (!NAME.test(name) || NOT_PARAMETERS.test(name) || !isParameterValue(value)) continue;
+    if (!NAME.test(name) || NOT_PARAMETERS.test(name) || !isParameterValue(value, name)) continue;
     if (!new RegExp(`^export const ${name}\\b`, 'm').test(source)) continue;
-    const tunables = TUNABLES.filter((t) => t.holder === value || (typeof value === 'object' && value !== null && Object.values(value).includes(t.holder)));
-    rows.push({ name, file: file.replace(/^\//, ''), area: areaOf(file), value: formatValue(value), note: noteOf(source, name), tunables });
+    const tunables = TUNABLES.filter((t) => holds(value, t.holder));
+    rows.push({ name, file: file.replace(/^\//, ''), area: areaOf(file), value: formatValue(rulesOnly(name, value)), note: noteOf(source, name), tunables });
   }
   return rows;
 }

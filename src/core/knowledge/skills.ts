@@ -1,14 +1,14 @@
 /**
  * The skill axes (core_14 rule 5, contract `SkillAxis`), from `content/curriculum/skills.json`: each axis is the weighted
  * mean of its feeds, 0 to 100, so an axis is added or reweighted as content, without code (program-curriculum choice 7).
- * Feeds: a first-try share over some sources' records on some topics, grown by the items answered up to a full count (more
+ * Feeds: a first-try share over some sources' records on some topics (each topic's newest answers), grown by the items answered up to a full count (more
  * correct repetitions for more, AX-1); the mean ladder rung of some topics; the number of pieces retained. Every value comes
  * from evidence (AX-2.2). The current value can be weighted by each topic's recall strength (core_15); the best value is kept
  * in the knowledge document and never lowered (core_14.AC5). Pure: no DOM, no engine.
  */
 import { z } from 'zod';
 import { EVIDENCE_SOURCES } from './evidence';
-import { MASTERY, totalsByTopic, type Knowledge, type Mastery, type Raise } from './knowledge';
+import { MASTERY, recentByTopic, totalsByTopic, type Knowledge, type Mastery, type Raise } from './knowledge';
 import { ladderOf, loadLadderRules, raiseLadder, type LadderContext } from './ladder';
 import type { TopicId } from './topics';
 
@@ -25,6 +25,8 @@ const feedSchema = z.discriminatedUnion('measure', [
 export const skillTableSchema = z.object({
   schemaVersion: z.literal(1),
   note: z.string().optional(),
+  /** A share reads each topic's newest answers this far back, so the axis tells what the student knows now; pieces' notes are read whole. */
+  recent: z.object({ items: z.int().min(1), records: z.int().min(1) }).strict().default({ items: 100, records: 10 }),
   axes: z.array(z.object({
     id: z.string().regex(/^[a-z][a-z0-9-]*$/),
     /** What a press on the axis opens on the skill chart (ft_1_47 rule 4): a trainer of the room's stand by its id, or `piano`. */
@@ -61,6 +63,9 @@ export interface KnowledgeRules {
 export type RecallStrength = (topic: TopicId) => number;
 const full: RecallStrength = () => 1;
 
+/** The sources that ask answers; a piece's share is of all its notes ever played, as a new piece is no slip back. */
+const ANSWERS = new Set(EVIDENCE_SOURCES.filter((s) => s !== 'piece'));
+
 const picks = (f: { topics?: readonly string[] | undefined; areas?: readonly string[] | undefined }) => {
   const topics = new Set(f.topics ?? []);
   const areas = new Set(f.areas ?? []);
@@ -79,6 +84,7 @@ export function feedsAxis(table: SkillTable, axis: string, topic: TopicId): bool
  */
 export function skillValues(knowledge: Knowledge, rules: KnowledgeRules, strength: RecallStrength = full): SkillValues {
   const totals = totalsByTopic(knowledge);
+  const recent = recentByTopic(knowledge, ANSWERS, (source) => source, rules.skills.recent);
   let rungs: Map<TopicId, Mastery> | undefined;
   const top = MASTERY.length - 1;
 
@@ -92,8 +98,12 @@ export function skillValues(knowledge: Knowledge, rules: KnowledgeRules, strengt
           if (!has(topic)) continue;
           const s = Math.min(1, Math.max(0, strength(topic)));
           for (const source of f.sources) {
-            items += bySource[source]?.items ?? 0;
-            weighted += (bySource[source]?.firstTry ?? 0) * s;
+            const all = bySource[source];
+            if (!all || all.items === 0) continue;
+            // a topic weighs as much as it was asked, at the share right of its newest answers
+            const now = recent.get(topic)?.get(source) ?? all;
+            items += all.items;
+            weighted += (all.items * now.firstTry * s) / now.items;
           }
         }
         return items === 0 ? null : (100 * weighted * Math.min(1, items / f.full)) / items;
