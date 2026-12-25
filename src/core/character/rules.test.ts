@@ -7,7 +7,7 @@ import { castProblems, characterProblems, type CharacterFacts } from './rules';
 const def: CharacterDef = {
   schemaVersion: 1, id: 'tree', kind: 'spirit', name: { kind: 'generic', name: 'character.tree.name' }, styles: ['classical'],
   musicTie: 'character.tree.music', actor: 'tree', conversation: 'tree',
-  phrases: { 1: ['tree-1'], 2: ['tree-2'] }, prizes: ['leaf', 'seed'], meet: { practiceMinutes: 30, cooldownCleanPlays: 3 }, scenes: ['knoll'],
+  phrases: { 1: ['tree-1'], 2: ['tree-2'] }, prizes: ['leaf', 'seed'], meet: { practiceMinutes: 30 }, scenes: ['knoll'],
   lessons: ['character.tree.lesson'],
 };
 const conv: Conversation = {

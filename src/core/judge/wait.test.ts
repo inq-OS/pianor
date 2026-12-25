@@ -399,63 +399,6 @@ describe('PlayMode is not Wait-specific', () => {
   });
 });
 
-describe('WaitMode with moveOnWrong: a tug from memory (level 1)', () => {
-  const chord = chartWith([
-    { tick: 0, dur: 960, midi: 60 }, { tick: 0, dur: 960, midi: 64 }, { tick: 0, dur: 960, midi: 67 },
-    { tick: 960, dur: 960, midi: 62 },
-  ]);
-
-  it('a wrong key is judged wrong with its reason, the note is missed and the cursor moves on', () => {
-    const mode = new WaitMode(chart, { moveOnWrong: true });
-    const events = mode.handle(on(72, 0));
-    expect(events[0]).toMatchObject({ type: 'NoteJudged', verdict: 'wrong', reason: 'wrong-octave', stepIndex: 0 });
-    expect(mode.getState()).toMatchObject({ stepIndex: 1 });
-    expect(mode.getState().noteProgress[0]).toBe('missed');
-    // the next note is judged as the next note
-    expect(mode.handle(on(chart.notes[1]!.midi, 900))[0]).toMatchObject({ verdict: 'correct', stepIndex: 1, firstTry: true });
-  });
-
-  it('a wrong key in a chord ends the chord: keys already pressed stay right, the rest are missed', () => {
-    const mode = new WaitMode(chord, { moveOnWrong: true });
-    mode.handle(on(60, 0));
-    mode.handle(on(61, 10));
-    expect(mode.getState().stepIndex).toBe(1);
-    expect(mode.getState().noteProgress.slice(0, 3)).toEqual(['correct', 'missed', 'missed']);
-  });
-
-  it('ft_0_08.AC1 a chord left by a wrong key settles its tied notes: tied to a key pressed is right, the rest missed', () => {
-    // C and E tied over the bar line, then D
-    const tied = chartWith([
-      { tick: 0, dur: 1920, midi: 60, tieNext: true }, { tick: 0, dur: 1920, midi: 64, tieNext: true },
-      { tick: 1920, dur: 480, midi: 60 }, { tick: 1920, dur: 480, midi: 64 }, { tick: 2400, dur: 480, midi: 62 },
-    ]);
-    const mode = new WaitMode(tied, { moveOnWrong: true });
-    mode.handle(on(60, 0));
-    mode.handle(on(61, 10));
-    expect(mode.getState().noteProgress).toEqual(['correct', 'missed', 'correct', 'missed', 'pending']);
-  });
-
-  it('the piece always ends after one press per step, and its result counts each wrong key once', async () => {
-    await fc.assert(
-      fc.property(fc.array(fc.boolean(), { minLength: 11, maxLength: 11 }), (rightOrWrong) => {
-        const mode = new WaitMode(chart, { moveOnWrong: true });
-        const events = drive(mode, chart.notes.map((n, i) => on(rightOrWrong[i] ? n.midi : n.midi + 1, i * 500)));
-        const result = piece(events)!.result;
-        const wrong = rightOrWrong.filter((r) => !r).length;
-        expect(mode.getState().done).toBe(true);
-        expect(result.mistakes).toBe(wrong);
-        expect(result.firstTryCorrect).toBe(11 - wrong);
-      }),
-    );
-  });
-
-  it('without the option a wrong key still waits (the default Wait mode)', () => {
-    const mode = new WaitMode(chart);
-    mode.handle(on(72, 0));
-    expect(mode.getState().stepIndex).toBe(0);
-  });
-});
-
 describe('WaitMode: an ornament is optional, never wrong (core_09.AC65, d306)', () => {
   // C, G with a turn (upper A 69, lower F 65), E
   const pitch = (midi: number) => graceAt(0, midi).pitch;
@@ -555,13 +498,6 @@ describe('WaitMode: grace notes are never required and never wrong (core_09.AC33
     const mode = new WaitMode(plain);
     drive(mode, toTheE);
     expect(judged(mode.handle(on(65, 940))).map((e) => e.verdict)).toEqual(['wrong']);
-  });
-
-  it('core_09.AC33 a tug from memory (moveOnWrong) does not move on for a grace press', () => {
-    const mode = new WaitMode(graced, { moveOnWrong: true });
-    drive(mode, toTheE);
-    expect(mode.handle(on(65, 940))).toEqual([]);
-    expect(mode.getState().stepIndex).toBe(2);
   });
 });
 

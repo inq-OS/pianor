@@ -11,7 +11,7 @@
   "phrases": { "1": ["traveller-1"] },
   "prizes": ["tuning-fork"],
   "lessons": ["talk.traveller.who"],
-  "meet": { "practiceMinutes": 180, "cooldownCleanPlays": 3 },
+  "meet": { "practiceMinutes": 180 },
   "scenes": ["knoll", "crossroads", "plaza"],
   "likes": { "village": 4, "nature": 2 },
   "habits": [

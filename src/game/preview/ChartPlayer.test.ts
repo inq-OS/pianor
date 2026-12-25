@@ -63,21 +63,6 @@ describe('ChartPlayer', () => {
     expect(gaps[2]).toBe(500);
   });
 
-  it('ft_1_21.AC6 played in time with somebody else, the piece keeps its clock over a long frame: a note still due sounds at once, one that is over is left out', () => {
-    const { piano, player, run, stall } = rig();
-    let ended = 0;
-    player.start(steps(), 2000, () => { ended += 1; }, true);
-    run(100);
-    stall(1300); // to 1400: the second note is over, the third (1200 to 1700) is under way
-    run(300);
-    expect(piano.ons.map((c) => c.midi)).toEqual([60, 64, 65]);
-    expect(piano.ons[1]!.at).toBeGreaterThanOrEqual(1400);
-    expect(piano.ons[1]!.at).toBeLessThan(1500);
-    expect(piano.ons[2]!.at).toBe(1700);
-    run(500); // 2200 on the clock: the piece ends when it would have without the long frame
-    expect(ended).toBe(1);
-  });
-
   it('releases each note a little before the next one, so repeated notes sound again', () => {
     const { piano, player, run } = rig();
     player.start(steps(), 2000);

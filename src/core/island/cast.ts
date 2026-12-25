@@ -1,6 +1,6 @@
 /**
  * The teacher runs the cast (ft_1_37): per player, each character on or off, the weekdays it may come, how often it comes
- * on them, the piece it teaches in place of its own, and how needy it is (the share of a played phrase it needs). Kept in
+ * on them, the piece it teaches in place of its own, and how needy it is (how many wrong keys lose it an answer; the share of a play a wanderer needs). Kept in
  * the player's `curriculum` document as the optional `cast` (d069.3: absent reads as today's behaviour). Under it lie the
  * admin's defaults for every player of the device (ft_1_50, d342): a player meets the layers merged field by field, the
  * teacher's on top (`layeredCast`). Pure.
@@ -9,7 +9,7 @@ import type { CharacterDef } from '../character/character';
 import type { Nature } from '../character/nature';
 import type { CharacterId, DayString, PieceId } from '../contracts';
 import type { Curriculum } from '../curriculum/curriculum';
-import type { TugRules } from '../exchange/tug';
+import type { ExchangeRules } from '../exchange/answer';
 import type { PresenceRules } from './presenceRules';
 import { weekdayOf } from './teacher';
 
@@ -20,9 +20,9 @@ export interface CastSetting {
   readonly weekdays?: readonly number[];
   /** The chance it turns up on one of its days, 0.1 to 1; absent the presence rules' `appearChance`. */
   readonly chance?: number;
-  /** A piece of the player's list it teaches and tugs in place of its own (ft_1_21.AC20). */
+  /** A piece of the player's list it teaches in place of its own (ft_1_37.AC4). */
   readonly piece?: PieceId;
-  /** 1 to 5; 3 keeps the usual shares (ft_1_37.AC8). */
+  /** 1 to 5; 3 keeps the usual rules (ft_1_37.AC8). */
   readonly neediness?: number;
   /**
    * The hours it comes on a weekday (ft_1_50.AC8): per weekday ('0' Sunday to '6'), windows `[from, to)` in whole hours of
@@ -128,10 +128,9 @@ export function neededShare(share: number, neediness: number): number {
   return Math.min(1, Math.max(0, Math.round(moved * 1000) / 1000));
 }
 
-/** The tug's rules for a character of this neediness: every level's share moved (ft_1_37.AC8); the stall raise stays. */
-export function tugRulesFor(rules: TugRules, neediness: number): TugRules {
-  if (neediness === DEFAULT_NEEDINESS) return rules;
-  return { ...rules, levels: rules.levels.map((level) => ({ ...level, share: neededShare(level.share, neediness) })) as unknown as TugRules['levels'] };
+/** The exchange's rules for a character of this neediness (ft_1_37.AC8): each step moves the wrong key that loses an answer by one, never before the first. AX-3 provisional. */
+export function exchangeRulesFor<T extends Pick<ExchangeRules, 'wrongToLose'>>(rules: T, neediness: number): T {
+  return { ...rules, wrongToLose: Math.max(1, rules.wrongToLose + DEFAULT_NEEDINESS - neediness) };
 }
 
 /** The piece a character teaches for a conversation's `teach` of `piece`: the teacher's pick in place of its own (ft_1_37.AC4). */
@@ -155,7 +154,7 @@ export function teachablePieces(def: Pick<CharacterDef, 'id' | 'phrases'>, curri
 
 /**
  * The pieces a conversation reads as taught (`taught`, the player's): a character whose piece the teacher picked has taught
- * its own once the pick is taught, as the pick stands in its own piece's place (ft_1_37.AC4), so the talk goes on to its tug.
+ * its own once the pick is taught, as the pick stands in its own piece's place (ft_1_37.AC4), so the talk goes on.
  */
 export function taughtInTalk(taught: readonly PieceId[], def: Pick<CharacterDef, 'id' | 'phrases'>, curriculum: Curriculum | undefined): PieceId[] {
   const picked = curriculum?.cast?.characters?.[def.id]?.piece;

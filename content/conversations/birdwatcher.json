@@ -13,16 +13,12 @@
       "talk.birdwatcher.recall.newTune"
     ],
     "answers": [
-      "talk.birdwatcher.recall.answers"
+      "talk.birdwatcher.recall.answers",
+      "talk.birdwatcher.recall.answers3"
     ],
     "unfinished": [
-      "talk.birdwatcher.recall.unfinished"
-    ],
-    "tugWon": [
-      "talk.birdwatcher.recall.tugWon"
-    ],
-    "tugLost": [
-      "talk.birdwatcher.recall.tugLost"
+      "talk.birdwatcher.recall.unfinished",
+      "talk.birdwatcher.recall.unfinished3"
     ],
     "away": [
       "talk.birdwatcher.recall.away"
@@ -532,17 +528,10 @@
           "next": "teach"
         },
         {
-          "text": "talk.birdwatcher.askTug",
+          "text": "talk.birdwatcher.askExchange",
           "next": "exchange",
           "when": {
-            "any": [
-              {
-                "taught": "birdwatcher-1"
-              },
-              {
-                "exchange": true
-              }
-            ]
+            "exchange": true
           }
         },
         {
@@ -575,17 +564,10 @@
       "line": "talk.birdwatcher.games",
       "choices": [
         {
-          "text": "talk.birdwatcher.askTug",
+          "text": "talk.birdwatcher.askExchange",
           "next": "exchange",
           "when": {
-            "any": [
-              {
-                "taught": "birdwatcher-1"
-              },
-              {
-                "exchange": true
-              }
-            ]
+            "exchange": true
           }
         },
         {
@@ -619,22 +601,9 @@
     "exchange": {
       "speaker": "character",
       "line": "talk.birdwatcher.exchange",
-      "when": {
-        "exchange": true
-      },
-      "next": "tug",
       "effects": [
         {
           "exchange": true
-        }
-      ]
-    },
-    "tug": {
-      "speaker": "character",
-      "line": "talk.birdwatcher.tug",
-      "effects": [
-        {
-          "tug": 1
         }
       ]
     },
