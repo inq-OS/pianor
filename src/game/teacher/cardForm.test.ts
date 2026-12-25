@@ -24,6 +24,8 @@ describe('the teacher\'s card form (core_15 rule 1)', () => {
     }
     expect(asksFor('G1').map((ask) => ask.items)).toEqual([LESSONS.find((l) => l.topic === 'G1')!.check.items]);
     expect(asksFor('D1')).toBe(CARD_ASKS);
+    // twelve major scales, not only the plain one
+    expect(asksFor('E2').map((ask) => ask.items)).toEqual([{ kind: 'majorScale', keys: 'all' }]);
     const areas = [...new Set(CARD_TOPICS.map((topic) => topic[0]))];
     let topic = CARD_TOPICS[0]!;
     const seen = areas.map(() => (topic = stepArea(topic, 1))[0]);

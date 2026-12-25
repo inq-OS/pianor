@@ -1,4 +1,4 @@
-import { itemsSchema, type LessonItem, type LessonItems } from '../core/lessons/lesson';
+import { itemsSchema, type Lesson, type LessonItem, type LessonItems } from '../core/lessons/lesson';
 import { CADENCES, NUMERALS, type CadenceKind, type ScaleKind } from '../core/lessons/parts';
 import { MARK } from '../core/text/marks';
 import { t, type StringKey } from '../core/text/strings';
@@ -50,10 +50,15 @@ export function askLine(kind: LessonItems['kind'] | null, line: string, item: Pi
 /** The mark of a step card no lesson words: "½▼". */
 const stepSign = ({ semitones, direction }: { semitones: number; direction: string }): string => `${semitones === 1 ? MARK.half : MARK.whole}${direction === 'up' ? MARK.up : MARK.down}`;
 
+/** The lesson a recall card is of: its own, or on a teacher's card the one that asks the same. */
+export function lessonOfCard(card: Pick<RecallCard, 'id' | 'ask'>): Lesson | undefined {
+  const asked = JSON.stringify(itemsSchema.parse({ ...card.ask.args, kind: card.ask.generator }));
+  return LESSONS.find((l) => `${l.id}#check` === card.id) ?? LESSONS.find((l) => JSON.stringify(l.check.items) === asked);
+}
+
 /** What a recall card's line says (ft_1_46): its lesson's check line, and on a teacher's card the same for what it asks, so no card stands with only a "?". */
 export function cardLine(card: Pick<RecallCard, 'id' | 'ask'>, item: LessonItem): (string | Bitmap)[] {
-  const items = itemsSchema.parse({ ...card.ask.args, kind: card.ask.generator }), asked = JSON.stringify(items);
-  const lesson = LESSONS.find((l) => `${l.id}#check` === card.id) ?? LESSONS.find((l) => JSON.stringify(l.check.items) === asked);
+  const items = itemsSchema.parse({ ...card.ask.args, kind: card.ask.generator }), lesson = lessonOfCard(card);
   const line = lesson?.check.line ? t(lesson.check.line as StringKey) : items.kind === 'step' ? stepSign(items) : '';
   return askLine(items.kind, line, item);
 }

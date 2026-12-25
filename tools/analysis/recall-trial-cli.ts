@@ -7,7 +7,8 @@
 // ones, while it is read. The learners are invented, or fitted to a player with --numbers: read it only where the three agree.
 import { LEARNER_THEORIES, trialRecall, withLearnerNumbers, type ByTheory, type RecallTrialOptions, type RecallTrialRow } from '../../src/core/autoplay';
 import { lessonCards } from '../../src/core/recall/cards';
-import { LESSONS, RECALL_CONFIG, RECALL_CREDIT } from '../../src/game/lessonContent';
+import { recallCredit } from '../../src/core/recall/credit';
+import { LESSONS, RECALL_CONFIG, TOPIC_GRAPH } from '../../src/game/lessonContent';
 import { numbersFile, readNumbers } from './learnerFiles';
 import { percent, table, THEORY_NAME } from './learnerTrial';
 
@@ -23,9 +24,10 @@ const cards = LESSONS.flatMap((lesson) => lessonCards(lesson, new Date(0).toISOS
 /** What a plain piece in a sharp and a flat key for both hands asks. */
 const PIECE = ['B1', 'B2', 'B3', 'B4', 'B7', 'B8', 'D3', 'E3', 'E4', 'A6'];
 const inPiece = cards.filter((card) => PIECE.includes(card.topic));
+const config = { ...RECALL_CONFIG, retention: number('retention', RECALL_CONFIG.retention) }, credit = recallCredit(TOPIC_GRAPH.encompasses, config);
 const options: RecallTrialOptions = {
   numbers: withLearnerNumbers(readNumbers(numbersFile(args)), values('set')), learners: number('learners', 25), seed: number('seed', 1), days: number('days', 90),
-  pace: number('pace', 3), visit: number('visit', 3), config: { ...RECALL_CONFIG, retention: number('retention', RECALL_CONFIG.retention) }, apart: true, ...(RECALL_CREDIT ? { credit: RECALL_CREDIT } : {}),
+  pace: number('pace', 3), visit: number('visit', 3), config, apart: true, ...(credit ? { credit } : {}),
 };
 
 const row = (name: string, all: ByTheory<RecallTrialRow>) => [name, ...LEARNER_THEORIES.map((theory) => `${percent(all[theory].right)}, ${all[theory].cards.toFixed(1)} / ${all[theory].cardsLate.toFixed(1)}, ${all[theory].waiting.toFixed(0)}`)];

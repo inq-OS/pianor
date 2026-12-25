@@ -1289,7 +1289,9 @@ export class ProfileService {
   async reviewRecall(answers: readonly { readonly card: string; readonly answer: RecallAnswer }[]): Promise<boolean> {
     if (answers.length === 0) return true;
     return (await this.updateKnowledge((k) => {
-      let next = k;
+      // reviewed as it was asked (`dueCards`): by what its lesson asks today
+      const asked = new Map(askableCards(k.cards ?? [], LESSONS).map((c) => [c.id, c]));
+      let next = k.cards ? { ...k, cards: k.cards.map((c) => asked.get(c.id) ?? c) } : k;
       for (const { card, answer } of answers) {
         if (!(next.cards ?? []).some((c) => c.id === card)) continue;
         next = reviewCard(next, card, answer, RECALL_CONFIG, { raise: RAISE, ...(RECALL_CREDIT ? { credit: RECALL_CREDIT } : {}) }).knowledge;

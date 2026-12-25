@@ -35,6 +35,11 @@ describe('which bars are still read (ft_1_51.AC12)', () => {
     expect(barsReadIn(log, last).map((b) => b.bar)).toEqual([1, 2, 2]);
     expect(barsReadIn(log, [at(1, 0), at(1, 1)]).map((b) => b.bar)).toEqual([0, 1]);
     expect(barsReadIn(log, [])).toEqual([]);
+    // the auto-player reads nothing, a bar whose plays the log dropped is known, and a hand new to a bar still reads it
+    expect(barsReadIn(log, last.map((b) => ({ ...b, auto: true as const })))).toEqual([]);
+    expect(barsReadIn({ bars: last, coldBars: [{ ...cold(1, 2), at: '2000-01-01T10:00:00.000Z' }] }, last).map((b) => b.bar)).toEqual([0, 2, 2]);
+    const right = { hands: { RH: hand } }, left = [at(3, 0, { hands: { LH: hand } })];
+    expect(barsReadIn({ bars: [at(1, 0, right), at(2, 0, right), ...left] }, left).map((b) => b.bar)).toEqual([0]);
   });
 
   it('ft_1_51.AC12 a run stopped in the bar counts by the notes it got to, so the notes after a hard one are still read', () => {

@@ -99,7 +99,7 @@ function student(cards: readonly RecallCard[], pools: ReadonlyMap<string, readon
   const end = o.days;
   const late = asked.filter((a) => a.day >= (2 * o.days) / 3);
   return {
-    right: mean(cards.slice(0, taken).map((c) => mean([...new Set(pools.get(c.id)!)].map((q) => learner.right(thing(c.id, q), end))))),
+    right: mean(cards.slice(0, taken).map((c) => mean([...new Set(pools.get(c.id))].map((q) => learner.right(thing(c.id, q), end))))),
     cards: asked.reduce((sum, a) => sum + a.n, 0) / Math.max(1, came),
     cardsLate: mean(late.map((a) => a.n)),
     waiting: (k.cards ?? []).filter((c) => dayOf(c.fsrs.due) <= dayOf(isoOf(end - 1))).length,

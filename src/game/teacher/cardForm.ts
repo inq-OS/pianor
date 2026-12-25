@@ -34,7 +34,7 @@ export const LESSON_ASK = 'lesson';
 
 /** The lessons whose check a card can ask (`lessonCards`), in the lessons' order. */
 const ASKING = LESSONS.filter((lesson) => lessonCards(lesson, new Date(0).toISOString(), 0).length > 0);
-const pickedOneByOne = (lesson: Lesson): boolean => CARD_ASKS.some((ask) => ask.items.kind === lesson.check.items.kind);
+const pickedOneByOne = (lesson: Lesson): boolean => CARD_ASKS.some((ask) => JSON.stringify(ask.items) === JSON.stringify(lesson.check.items));
 
 /** The topics a teacher's card may be on: every one whose lesson makes a card, so a new lesson joins by itself. */
 export const CARD_TOPICS: readonly string[] = [...new Set(ASKING.map((lesson) => lesson.topic))];

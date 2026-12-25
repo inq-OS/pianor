@@ -31,11 +31,11 @@ export function barsStillRead(log: PracticeLog, pieceId: PieceId): (bar: number,
   return (bar, hands) => (hands.length > 0 ? hands : HANDS).some((hand) => (times.get(`${hand}${bar}`) ?? 0) < TIMES_READ);
 }
 
-/** Of one play's `bars`, already in the log, those that were still read when it began, by the hands that played them. */
+/** Of one play's `bars`, already in the log, those the student still read when it began, by the hands that played them; the auto-player reads none. */
 export function barsReadIn(log: PracticeLog, bars: readonly BarPlay[]): BarPlay[] {
   const began = Math.min(...bars.map((b) => Date.parse(b.at)));
   const first = bars[0];
   if (!first) return [];
   const reads = barsStillRead({ ...log, bars: log.bars.filter((b) => Date.parse(b.at) < began) }, first.pieceId);
-  return bars.filter((b) => reads(b.bar, HANDS.filter((hand) => b.hands?.[hand] !== undefined)));
+  return bars.filter((b) => !b.auto && reads(b.bar, HANDS.filter((hand) => b.hands?.[hand] !== undefined)));
 }

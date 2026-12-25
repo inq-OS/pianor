@@ -1240,6 +1240,21 @@ describe('ProfileService and the knowledge document (core_14, ft_1_39 slice 2)',
     expect((await service.knowledge()).ladder?.B2).toBe('proficient');
   });
 
+  it('core_15 rule 1: a due card asks what its lesson asks today, and is reviewed so; one that cannot be drawn is not asked, but stays held', async () => {
+    const { service, repository } = await setup();
+    const fsrs = { due: '1998-10-01T12:00:00.000Z', stability: 0, difficulty: 0, reps: 0, lapses: 0 };
+    await service.keepLessonMedal('half-step', 'gold', [
+      { id: 'half-step#check', topic: 'D2', ask: { kind: 'name', generator: 'step', args: { semitones: 2, direction: 'up' } }, fsrs },
+      { id: 'gone#check', topic: 'D1', ask: { kind: 'name', generator: 'chordName' }, fsrs },
+    ]);
+    const due = await service.dueCards(new Date('1998-10-05T12:00:00.000Z'));
+    expect(due.map((c) => [c.id, c.topic, c.ask.args])).toEqual([['half-step#check', 'D1', { semitones: 1, direction: 'up' }]]);
+    expect(await service.reviewRecall([{ card: 'half-step#check', answer: { at: '1998-10-05T12:00:00.000Z', firstTry: true, hint: false, latencyMs: 900 } }])).toBe(true);
+    const kept = await repository.loadKnowledge(service.profile.id);
+    expect(kept.evidence.map((e) => e.topics)).toEqual([['D1']]);
+    expect(kept.cards!.map((c) => [c.id, c.fsrs.reps])).toEqual([['half-step#check', 1], ['gone#check', 0]]);
+  });
+
   it('core_15.AC3 a piece pushes its topics\' cards back while it is read, and no more once it is played by heart, though each play stays evidence', async () => {
     const { service, repository } = await setup();
     const chart = chartWith([60, 62, 64, 65].map((midi, i) => ({ tick: i * 480, dur: 480, midi })));

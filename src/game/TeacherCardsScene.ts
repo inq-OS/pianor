@@ -10,7 +10,7 @@ import { isStringKey, t } from '../core/text/strings';
 import { guardTeacher } from './adminGuard';
 import { contextOf } from './context';
 import { startScene } from './scenes';
-import { asksFor, cardDef, CARD_TOPICS, firstItem, heldAlready, newCardDraft, stepArea, stepIn, type CardDraft } from './teacher/cardForm';
+import { asksFor, CARD_ASKS, cardDef, CARD_TOPICS, firstItem, heldAlready, newCardDraft, stepArea, stepIn, type CardDraft } from './teacher/cardForm';
 import { C } from './ui/pixel/palette';
 import type { ToolbarItem } from './ui/pixel/PixelScene';
 import { StaffView } from './ui/staff/StaffView';
@@ -21,8 +21,8 @@ export interface TeacherCardsData {
   player: string;
 }
 
-/** A step button and the room between two (an inked box each, as on the plans page). */
-const STEP = { w: 22, gap: 2 } as const;
+/** A step button, the room between two (an inked box each, as on the plans page) and that before and after the pair that leaps, so the pairs read apart. */
+const STEP = { w: 22, gap: 2, apart: 6 } as const;
 /** A kind button: two a row, so each word fits whole. */
 const KIND = { w: 50, gap: 2 } as const;
 /** The cards listed on the left page above the preview. */
@@ -157,7 +157,7 @@ export class TeacherCardsScene extends TeacherPage {
     const onTopic = (topic: string) => { this.draft = { ...draft, topic, ask: 0 }; this.redraw(); };
     this.steps(right.x, y, (by) => onTopic(stepIn(CARD_TOPICS, draft.topic, by)), (by) => onTopic(stepArea(draft.topic, by)));
     y += REGISTER.row;
-    this.valueLine(right, y, t('teacher.cards.ask'), C.umberDark, t(`teacher.cards.ask.${asksFor(draft.topic)[draft.ask]!.slug}` as 'teacher.cards.ask.half-up'), C.ink);
+    this.valueLine(right, y, t('teacher.cards.ask'), C.umberDark, t(`teacher.cards.ask.${asksFor(draft.topic)[draft.ask]!.slug}` as 'teacher.cards.ask.half-up'), asksFor(draft.topic).length > 1 ? C.ink : C.umberDark);
     y += REGISTER.row;
     const asks = asksFor(draft.topic);
     if (asks.length > 1) this.steps(right.x, y, (by) => { this.draft = { ...draft, ask: (draft.ask + by + asks.length) % asks.length }; this.redraw(); });
@@ -184,7 +184,7 @@ export class TeacherCardsScene extends TeacherPage {
   /** One back and one on; with `leap`, a whole subject back and on outside them. */
   private steps(x: number, y: number, press: (by: number) => void, leap?: (by: number) => void): void {
     const button = (j: number, label: string, onClick: () => void, tooltip?: string) => this.button({
-      x: x + j * (STEP.w + STEP.gap) + STEP.w / 2, y: y + 3, width: STEP.w, height: REGISTER.row - 2, look: 'ink', inkBox: true, label, onClick, ...(tooltip ? { tooltip } : {}),
+      x: x + j * (STEP.w + STEP.gap) + (leap ? Math.ceil(j / 2) * STEP.apart : 0) + STEP.w / 2, y: y + 3, width: STEP.w, height: REGISTER.row - 2, look: 'ink', inkBox: true, label, onClick, ...(tooltip ? { tooltip } : {}),
     });
     const first = leap ? 1 : 0;
     if (leap) button(0, '«', () => leap(-1), t('teacher.cards.area.back'));
@@ -245,7 +245,7 @@ function topicName(topic: string): string {
 
 /** A held card as its list row: the topic, the kind and what it asks. */
 function cardLabel(card: RecallCard): string {
-  const ask = asksFor(card.topic).find((a) => a.items.kind === card.ask.generator && JSON.stringify({ ...a.items, kind: undefined }) === JSON.stringify({ ...card.ask.args, kind: undefined }));
+  const ask = [...asksFor(card.topic), ...CARD_ASKS].find((a) => a.items.kind === card.ask.generator && JSON.stringify({ ...a.items, kind: undefined }) === JSON.stringify({ ...card.ask.args, kind: undefined }));
   const asks = ask ? t(`teacher.cards.ask.${ask.slug}` as 'teacher.cards.ask.half-up') : card.ask.generator;
   return `${topicName(card.topic)}  ${t(`teacher.cards.kind.${card.ask.kind}`)}  ${asks}`;
 }

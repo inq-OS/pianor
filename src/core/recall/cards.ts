@@ -81,7 +81,7 @@ export function askableCards(cards: readonly RecallCard[], lessons: readonly Les
   let changed = false;
   const out = cards.flatMap((card) => {
     const fresh = now.get(card.id);
-    if (fresh && JSON.stringify(fresh.ask) !== JSON.stringify(card.ask)) {
+    if (fresh && (fresh.topic !== card.topic || JSON.stringify(fresh.ask) !== JSON.stringify(card.ask))) {
       changed = true;
       return [{ ...card, topic: fresh.topic, ask: fresh.ask }];
     }

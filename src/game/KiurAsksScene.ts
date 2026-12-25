@@ -10,8 +10,8 @@ import { t } from '../core/text/strings';
 import type { LessonItem } from '../core/lessons/lesson';
 import { playedSoFar, soundsOf, type Heard } from '../core/lessons/sounds';
 import { strikeLeft, strikeBegun, strikeOthers } from '../core/lessons/strikes';
-import { cardLine, keysWaiting, drawGiven, drawRead, LESSON_FINGERS } from './lessonAsk';
-import { LESSONS, shortFormItem } from './lessonContent';
+import { cardLine, keysWaiting, lessonOfCard, drawGiven, drawRead, LESSON_FINGERS } from './lessonAsk';
+import { shortFormItem } from './lessonContent';
 import { startScene } from './scenes';
 import type { KeriScreen } from './visit/islandVisit';
 import { contextOf } from './context';
@@ -164,7 +164,7 @@ export class KiurAsksScene extends PixelScene {
     const height = Math.max(1, (this.mainRows - STAFF_TOP - 4) * scale);
     const options = { viewport: { width: this.scale.width - left, height }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming };
     const layout = layoutForSettings(chart, options, profiles.staffSettings);
-    this.staff = new StaffView(this, layout, undefined, { noteNames: LESSONS.find((l) => `${l.id}#check` === now.card.id)?.letters === 'all', ...LESSON_FINGERS }, { x: left, y: top }, []);
+    this.staff = new StaffView(this, layout, undefined, { noteNames: lessonOfCard(now.card)?.letters === 'all', ...LESSON_FINGERS }, { x: left, y: top }, []);
     this.staff.setStandIns(octavesOff(chart, asWrittenPlan()));
     const wrong = performance.now() < this.wrongUntil;
     if (asked && now.item.read) drawRead(this.staff, { ...now.item, played: now.played }, wrong, false);
@@ -217,6 +217,8 @@ export class KiurAsksScene extends PixelScene {
   /** What a `hear` card asks back: the notes it gives, their keys lit, and then those to play, which light none. */
   private playHeard({ shown, given, answer, chords, read, ...rest }: LessonItem): void {
     if (read) return this.playNotes({ ...rest, answer, ...(chords ? { chords } : {}) }, 0);
+    // a scale begins on the note given: it sounds once
+    if (shown.length === 1 && answer[0] === shown[0] && !chords) return this.playNotes({ answer }, shown.length);
     const alone = (notes: readonly number[]) => notes.map(() => 1);
     this.playNotes({ answer: [...shown, ...answer], chords: [...(given ?? alone(shown)), ...(chords ?? alone(answer))] }, shown.length);
   }
