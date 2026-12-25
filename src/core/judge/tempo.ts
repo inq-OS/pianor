@@ -65,6 +65,8 @@ const LOOP_WRAP_SLACK_MS = 50;
 
 /** A right note whose key is still down and whose hold is not decided yet. */
 interface OpenHold {
+  /** Its place among the open holds: its key, or one of its own where no lift of the key ends it (a note with an ornament sign). */
+  key: number;
   noteIndex: number;
   stepIndex: number;
   pressMs: number;
@@ -126,7 +128,7 @@ export class TempoMode implements PlayMode {
   private readonly links: TieLinks;
   /** Per chart note: the tick where it (its tie chain) ends. */
   private readonly endTicks: number[];
-  /** Open holds by key: MIDI releases a key before it can be pressed again, so one per key. */
+  /** Open holds by key: MIDI releases a key before it can be pressed again, so one per key (`OpenHold.key`). */
   private readonly openHolds = new Map<number, OpenHold>();
   /** Per step: holds not decided yet, and whether its window is over. */
   private readonly holdsLeft: number[];
@@ -286,7 +288,7 @@ export class TempoMode implements PlayMode {
 
   /** The hold of `open` is known at `timeMs`: `full` (held long enough, or its note-off was lost) or released then. */
   private decideHold(open: OpenHold, timeMs: number, full: boolean): JudgeEvent[] {
-    this.openHolds.delete(this.chart.notes[open.noteIndex]!.midi);
+    this.openHolds.delete(open.key);
     const { timing } = open;
     const hold = holdAgainst(full ? Infinity : timeMs - open.pressMs, open.dueMs - open.pressMs, this.holdRules);
     // rounded down, so a hold short of full never shows the full press score
@@ -403,7 +405,13 @@ export class TempoMode implements PlayMode {
     this.ornamentOpen = openOrnament(this.ornamentOpen, this.ornaments[step.index]!, event.midi, step.index, event.timeMs);
     this.progress[match] = 'correct';
     this.tracker.recordCorrect(step.index, firstTry, errorMs, this.hints);
-    this.recordPress(match, step.index, event.timeMs, timing);
+    if (this.gradeHold) {
+      this.timings[match] = { ...timing, pressScore: timing.score };
+      this.openHold(match, step.index, event.timeMs, timing);
+    } else {
+      this.timings[match] = timing;
+      this.tracker.recordTiming(step.index, errorMs, timing.verdict, timing.score);
+    }
     const judged: NoteJudged = {
       ...base, type: 'NoteJudged', verdict: 'correct', midi: event.midi, noteIndex: match, firstTry, intervalErrorMs: errorMs, timing,
     };
@@ -523,17 +531,6 @@ export class TempoMode implements PlayMode {
     return false;
   }
 
-  /** A right press goes into the results: with its hold still to come, or at once where the hold is not graded. */
-  private recordPress(noteIndex: number, stepIndex: number, pressMs: number, timing: NoteTiming): void {
-    // a trill or turn lifts its own key again and again, so its note has no length to grade: played or left out scores the same (core_09.AC65)
-    const signed = this.signOf(noteIndex) !== undefined;
-    if (this.gradeHold) this.timings[noteIndex] = { ...timing, pressScore: timing.score, ...(signed ? { hold: 100 } : {}) };
-    else this.timings[noteIndex] = timing;
-    if (this.gradeHold && !signed) return this.openHold(noteIndex, stepIndex, pressMs, timing);
-    this.tracker.recordTiming(stepIndex, timing.errorMs, timing.verdict, timing.score);
-    if (this.gradeHold) this.tracker.recordHold(stepIndex, true);
-  }
-
   private openHold(noteIndex: number, stepIndex: number, pressMs: number, timing: NoteTiming): void {
     const writtenMs = this.timeOf(stepIndex);
     // the following clock goes on from an early press, so the note's length is counted from that press, not from where the
@@ -551,7 +548,10 @@ export class TempoMode implements PlayMode {
     // lap's first window opens, never before the last window closes), so the scene has wrapped on before that lap's first
     // press; a release before then is graded against that same moment
     if (this.loop) dueMs = Math.min(dueMs, Math.max(this.windowOf(this.steps.length - 1).to, this.nextLapOpensMs() - LOOP_WRAP_SLACK_MS));
-    this.openHolds.set(this.chart.notes[noteIndex]!.midi, { noteIndex, stepIndex, pressMs, dueMs: Math.max(dueMs, pressMs), timing });
+    // a trill or turn lifts its own key again and again, so its note has no length to grade: no lift ends its hold, and played or
+    // left out it scores the same (core_09.AC65). It stays open for its length all the same: a wrong key in it is a stray of it
+    const key = this.signOf(noteIndex) ? -1 - noteIndex : this.chart.notes[noteIndex]!.midi;
+    this.openHolds.set(key, { key, noteIndex, stepIndex, pressMs, dueMs: Math.max(dueMs, pressMs), timing });
     this.holdsLeft[stepIndex]!++;
   }
 

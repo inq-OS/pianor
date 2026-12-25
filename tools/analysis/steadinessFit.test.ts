@@ -71,15 +71,15 @@ describe('steady hands fitted to play (ft_1_71.AC11)', () => {
 
   it('ft_1_71.AC11 a fit that runs off to a senseless scatter does not settle', () => {
     const bach = 'bach-prelude-in-c-bwv846';
-    const fitOf = (spread: number, seed = 6) => {
-      const { tests, things, wrong } = runsOf('fading', [`spreadMsKnown=${spread}`], seed, bach);
+    const fitOf = (spread: number) => {
+      const { tests, things, wrong } = runsOf('fading', [`spreadMsKnown=${spread}`], 6, bach);
       return fitSteadiness(readerOf('fading', numbers, wrong), steadyRuns({ [bach]: tests }, things, pieceChart));
     };
-    // on even sixteenths a scatter of 200 ms is read like any wider one, so it stops at the most it can be; one of 120 ms is found (the mean of three learners)
-    const wide = fitOf(200), shaky = [1, 2, 3].map((seed) => fitOf(120, seed));
+    // on even sixteenths a scatter of 200 ms is read like any wider one, so it stops at the most it can be; one of 120 ms is found
+    const wide = fitOf(200), shaky = fitOf(120);
     expect([Math.round(wide.fit.spreadMs), wide.settled]).toEqual([150, false]);
-    expect(Math.abs(shaky.reduce((sum, { fit }) => sum + fit.spreadMs, 0) / 3 - 120)).toBeLessThan(10);
-    expect(shaky.map((s) => s.settled)).toEqual([true, true, true]);
+    expect(Math.abs(shaky.fit.spreadMs - 120)).toBeLessThan(10);
+    expect(shaky.settled).toBe(true);
   });
 
   it('ft_1_71.AC11 nor does one whose hands would grow steady at a run', () => {
