@@ -1,6 +1,6 @@
 import type { BackingPart, LeadNote, Round, Sounding } from '../../core/backing/round';
 import type { Guitar } from '../../core/backing/track';
-import type { BandInstrument, BandOnKeyboard, HornSound, SongClock } from '../../io/audio';
+import type { BandInstrument, BandOnKeyboard, HornSound, SongClock, TapPlayer } from '../../io/audio';
 import { LOOKAHEAD_MS, SAME_MS, TICK_MS, handNote, type Instrument } from '../band/handNote';
 import { realTimers, type PlayerTimers } from '../preview/ChartPlayer';
 
@@ -8,7 +8,7 @@ import { realTimers, type PlayerTimers } from '../preview/ChartPlayer';
 const SEND_MARGIN_MS = 20;
 
 type Strings = Readonly<Record<'piano' | 'bass', Instrument> & Record<Guitar, Instrument & Pick<BandInstrument, 'playable'>>>;
-export type Players = Strings & { readonly sax: Pick<HornSound, 'playable' | 'blow' | 'allNotesOff'> };
+export type Players = Strings & { readonly sax: Pick<HornSound, 'playable' | 'blow' | 'allNotesOff'>; readonly taps: Pick<TapPlayer, 'tap' | 'allNotesOff'> };
 
 const instrumentOf = (part: BackingPart, round: Round): keyof Strings => (part === 'tune' ? 'piano' : part === 'bass' ? 'bass' : round.sound === 'piano' ? 'piano' : round.guitar);
 
@@ -177,6 +177,11 @@ export class BackingPlayer {
       for (const note of round.notes) {
         const at = base + note.startMs;
         if (at >= from - SAME_MS && at < to - SAME_MS) this.hand(note.part, round, note, base);
+      }
+      // the keyboard's voices play alone: recorded hands from the computer would come from another place (ft_1_81 rule 22)
+      if (round.taps && !this.keysFor(round)) for (const { sound, velocity, startMs } of round.taps) {
+        const at = base + startMs;
+        if (at >= from - SAME_MS && at < to - SAME_MS) this.players.taps.tap(sound, velocity, at);
       }
     }
     if (round.lead) this.sendLead(round, from, to);

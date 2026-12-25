@@ -23,6 +23,13 @@ class Horn {
   allNotesOff() { this.notes.length = 0; }
 }
 
+/** Hands that write down what they beat. */
+class Hands {
+  readonly beats: { sound: string; at: number }[] = [];
+  tap(sound: string, _velocity: number, at: number) { this.beats.push({ sound, at: Math.round(at) }); }
+  allNotesOff() { this.beats.length = 0; }
+}
+
 const track = trackFrom({ id: 'one', mode: 'major', step: 1, bars: 'I' });
 const note = (part: RoundNote['part'], midi: number, startMs: number): RoundNote => ({ part, midi, velocity: 70, startMs, endMs: startMs + 200 });
 /** Bars of one second; the bass plays its bar's number on the first beat. */
@@ -33,7 +40,7 @@ function rig() {
   const timers = new FakeTimers();
   let held = 0;
   const guitar = new Recorder();
-  const players = { nylon: guitar, jazz: new Recorder(), acoustic: new Recorder(), piano: new Recorder(), bass: new Recorder(), sax: new Horn() };
+  const players = { nylon: guitar, jazz: new Recorder(), acoustic: new Recorder(), piano: new Recorder(), bass: new Recorder(), sax: new Horn(), taps: new Hands() };
   const player = new BackingPlayer(players, { nowMs: () => timers.now + held }, timers);
   return { player, guitar, ...players, run: (ms: number) => timers.advance(ms), stall: (ms: number) => { held += ms; } };
 }
@@ -45,6 +52,18 @@ describe('BackingPlayer (ft_1_81 rule 5)', () => {
     run(8000);
     expect(bass.ons.slice(0, 7)).toEqual([0, 1, 2, 0, 1, 2, 0].map((midi, i) => ({ midi, at: 1000 + i * 1000 })));
     expect(bass.offs[0]).toEqual({ midi: 0, at: 1180 });
+  });
+
+  it('ft_1_94.AC5 the hands of a style beat with the band, lap after lap, and leave with it', () => {
+    const { player, taps, run } = rig();
+    player.start({ ...round(1), taps: [{ sound: 'clap', velocity: 90, startMs: 250 }] }, 1000);
+    run(2500);
+    expect(taps.beats).toEqual([1250, 2250].map((at) => ({ sound: 'clap', at })));
+    player.change(round(1));
+    run(3000);
+    expect(taps.beats.length).toBeLessThanOrEqual(3);
+    player.stop();
+    expect(taps.beats).toEqual([]);
   });
 
   it('ft_1_81.AC5 the chords go over to the guitar the track asks for', () => {
@@ -255,7 +274,7 @@ describe('BackingPlayer (ft_1_81 rule 5)', () => {
     const computer = { nylon: new Recorder(), jazz: new Recorder(), acoustic: new Recorder(), piano: new Recorder(), bass: new Recorder() };
     const keys = { piano: new Recorder(), bass: new Recorder(), lead: new Recorder() };
     let there = true;
-    const player = new BackingPlayer({ ...computer, sax: new Horn() }, { nowMs: () => timers.now }, timers, () => (there ? keys : null));
+    const player = new BackingPlayer({ ...computer, sax: new Horn(), taps: new Hands() }, { nowMs: () => timers.now }, timers, () => (there ? keys : null));
     const lead: Round = { ...round(1, 'piano'), lead: { notesAt: () => [{ midi: 72, velocity: 70, startMs: 0, endMs: 400 }] } };
     player.start(lead, 1000);
     timers.advance(1300);
@@ -279,8 +298,15 @@ describe('BackingPlayer (ft_1_81 rule 5)', () => {
     const timers = new FakeTimers();
     const computer = { nylon: new Recorder(), jazz: new Recorder(), acoustic: new Recorder(), piano: new Recorder(), bass: new Recorder() };
     const keys = { piano: new Recorder(), bass: new Recorder(), lead: new Recorder() };
-    const player = new BackingPlayer({ ...computer, sax: new Horn() }, { nowMs: () => timers.now }, timers, () => keys);
+    const player = new BackingPlayer({ ...computer, sax: new Horn(), taps: new Hands() }, { nowMs: () => timers.now }, timers, () => keys);
     const heard = () => [computer, keys].map((where) => [...where.bass.ons, ...where.piano.ons].map((n) => n.at).sort((a, b) => a - b));
+    const hands = new Hands();
+    // the keyboard's voices play without the computer's hands (ft_1_94 rule 8)
+    const alone = new BackingPlayer({ ...computer, sax: new Horn(), taps: hands }, { nowMs: () => timers.now }, timers, () => keys);
+    alone.start({ ...round(1, 'piano'), taps: [{ sound: 'box', velocity: 90, startMs: 0 }] }, 100);
+    expect(hands.beats).toEqual([]);
+    alone.stop();
+    for (const { ons } of [keys.piano, keys.bass]) ons.length = 0;
     player.start({ ...round(1, 'piano'), blown: true }, 1000);
     // the bar that begins at 1000 is on its way, its chord at 1500 not yet
     timers.advance(1000);

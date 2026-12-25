@@ -64,11 +64,11 @@ export const cellsSchema = z.object({
   cells: z.array(z.object({ over: z.enum(COLOURS), role: z.enum(ROLES), notes: z.string().min(1) })).min(1),
 });
 
-/** The vocabulary; a line is one or two half bars long, so that cells meet on a beat. */
+/** The vocabulary; a line is one or two half bars long, or a whole bar of a waltz, so that cells meet on a beat. */
 export function loadCells(json: unknown): Cell[] {
   return cellsSchema.parse(json).cells.map(({ over, role, notes }) => {
     const read = readCell(notes);
-    if (!read || (role === 'line' && ![2 * PPQ, 4 * PPQ].includes(read.ticks))) throw new Error(`no ${role} cell: ${notes}`);
+    if (!read || (role === 'line' && ![2 * PPQ, 3 * PPQ, 4 * PPQ].includes(read.ticks))) throw new Error(`no ${role} cell: ${notes}`);
     return { over, role, ...read };
   });
 }

@@ -78,7 +78,7 @@ export interface Look {
   bottom: 'trousers' | 'skirt' | 'longskirt';
   feet: 'boots' | 'shoes';
   neckwear: 'none' | 'scarf';
-  held: 'none' | 'folder' | 'sax' | 'lantern' | 'rod' | 'reel' | 'cone' | 'fish';
+  held: 'none' | 'folder' | 'sax' | 'lantern' | 'rod' | 'reel' | 'cone' | 'fish' | 'guitar';
   /** girth: 0.85 thin to 1.3 stout */
   build?: number;
   /** height: 0.9 short to 1.08 tall (legs and torso) */
@@ -222,7 +222,7 @@ export function rigOf(B0: Body, k: Look, pose: Pose, g: number) {
   // things, which keep their size; 72 x 104 at size 1
   const size = B0.head / BODY_A.head;
   const below = Math.ceil((pose.room?.below ?? 0) / g) * g;
-  const W = Math.ceil((56 * size + 16 + Math.max(pose.room?.right ?? 0, k.held === 'fish' ? FISH_ROOM : 0)) / g) * g;
+  const W = Math.ceil((56 * size + 16 + Math.max(pose.room?.right ?? 0, k.held === 'fish' ? FISH_ROOM : k.held === 'guitar' ? GUITAR_ROOM : 0)) / g) * g;
   // seated, the frame is as much lower as the person is
   const sunk = (pose.seat === undefined ? 0 : B.foot + B.leg - pose.seat) + (pose.room?.less ?? 0);
   const H = Math.ceil((96 * size + 8 - sunk) / g) * g + below;
@@ -488,11 +488,20 @@ export function fingers(r: Rig, from: P, hand: P, z: number): void {
   }
 }
 
+/** How much further than an empty hand a guitar's neck reaches. */
+const GUITAR_ROOM = 14;
+/** Where a guitar lies on the lap of one who sits: a place `d` along its neck from the middle of its body and `up` over that line, its sound hole, and the neck where the far hand is. */
+function guitarOf({ B, hipY, hp }: Rig): { along: P; at: (d: number, up?: number) => P; hole: P; neck: P } {
+  const size = B.head / BODY_A.head, slope = 0.5, along: P = [Math.cos(slope), Math.sin(slope)], c: P = [hp * 0.55 + 4 * size, hipY + 9.5 * size];
+  const at = (d: number, up = 0): P => [c[0] + along[0] * d - along[1] * up, c[1] + along[1] * d + along[0] * up];
+  return { along, at, hole: at(3.4 * size), neck: at(19 * size, -1 * size) };
+}
+
 /** A rod goes through the near fist: before the sleeve and the far hand, behind the near hand and its fingers. */
 export const ROD_Z = 9.15;
 
 function armShapes(r: Rig): P {
-  const { B, k, pose, b, hipY, shY, sh, hp, T, coat, topMat, playing, sxN, sxB, g, add } = r;
+  const { B, k, pose, b, hipY, shY, sh, hp, T, coat, topMat, playing, sway, sxN, sxB, g, add } = r;
   // --- arms
   const ua = B.upperArm;
   const fa = B.foreArm;
@@ -530,6 +539,13 @@ function armShapes(r: Rig): P {
     near = ik(shN, [sh + 6, hipY + 9 + (pose.sway ?? 0)], ua, fa, -1);
     if (pose.seat !== undefined) far = ik(shF, [sh - 1, hipY + 4], ua, fa, -1);
     if (pose.seat !== undefined) farHandZ = 8.5;
+  } else if (k.held === 'guitar') {
+    // the near hand at the strings, the far one round the neck
+    const { hole, neck } = guitarOf(r);
+    near = ik(shN, [hole[0] - 4 * r.B.head / BODY_A.head, hole[1] + 1.5 - sway * 1.6 * B.head / BODY_A.head], ua, fa, -1);
+    far = ik(shF, [neck[0] + (pose.grip?.[0] ?? 0), neck[1] + (pose.grip?.[1] ?? 0)], ua, fa, -1);
+    // the arm goes behind it, and the hand comes round the neck
+    farHandZ = 8;
   } else if ((k.held === 'reel' || k.held === 'cone') && !pose.near?.at) {
     // shown in front of the chest, as a visitor at a door shows what it brings (ft_Y_17)
     near = ik(shN, k.held === 'reel' ? [sh + 5, shY - 14] : [sh + 6, shY - 10], ua, fa, -1);
@@ -546,7 +562,8 @@ function armShapes(r: Rig): P {
     if (g < LIFE_GRID) fingers(r, a.e, hand, zf + 0.3);
     return hand;
   };
-  arm(shF, far, farZ, farHandZ, -1);
+  const handF = arm(shF, far, farZ, farHandZ, -1);
+  if (k.held === 'guitar') add({ kind: 'ell', z: 8.6, mat: 'skin', c: handF, rx: B.hand * 0.9, ry: B.hand });
   const handN = arm(shN, near, 9, 9, 0);
 
   return handN;
@@ -607,6 +624,16 @@ function heldShapes(r: Rig, handN: P): void {
     // the peeled stick the fish is grilled on; the fish itself is set by hand (`fishOnStick`)
     const c = fishAt(handN);
     add({ kind: 'cap', z: 9.3, mat: 'held', gloss: true, a: [handN[0] - 6, handN[1] - 1.5], b: [c[0] + 15, c[1] + 1], r1: 1.2, r2: 0.9 });
+  }
+  if (k.held === 'guitar') {
+    // on the thigh of one who sits, at the hip of one who stands, its face to us, the neck up and out before him
+    const { along, at, hole } = guitarOf(r), size = r.B.head / BODY_A.head;
+    const bout = (d: number, rx: number, more = 0): void => add({ kind: 'ell', z: 8.1 + more / 10, mat: 'held', band: more ? 3 : 0, flat: true, c: at(d), rx: rx + 0.9 - more, ry: rx + 0.9 - more });
+    for (const more of [0, 0.9]) { bout(-4 * size, 8.8 * size, more); bout(6.5 * size, 6.6 * size, more); }
+    add({ kind: 'ell', z: 8.3, mat: 'feet', band: 0, flat: true, c: hole, rx: 2.1 * size, ry: 2.1 * size });
+    add({ kind: 'cap', z: 8.3, mat: 'feet', band: 1, flat: true, a: at(-6.5 * size, 2 * size), b: at(-6.5 * size, -2 * size), r1: 0.7 * size, r2: 0.7 * size });
+    add({ kind: 'cap', z: 8.4, mat: 'feet', a: at(7 * size), b: at(27 * size), r1: 1.3 * size, r2: 1.1 * size });
+    add({ kind: 'cap', z: 8.45, mat: 'feet', band: 1, a: at(27.5 * size, 0.2), b: at(31 * size, along[1] * size), r1: 1.6 * size, r2: 1.9 * size });
   }
   if (k.held === 'reel') {
     // a film reel held by its rim: a metal disc with six windows round the hub, film hanging from it

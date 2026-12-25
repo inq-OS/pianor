@@ -17,19 +17,19 @@ export const LOG_TOP = 14;
 
 /**
  * A state's poses, seated: the state keeps the head, the mouth and the eyes, the seat takes the legs and the back. Hands
- * that hold a rod or a stick stay on it. `water` is how far below the ledge the float lies.
+ * that hold a rod, a stick or a guitar stay on it. `water` is how far below the ledge the float lies.
  */
 export function seated(poses: readonly Pose[], seat: Seat, look: Look, body: Body, water?: number): Pose[] {
   const size = body.leg / (look.child ? 20 : 36);
   const legs = body.leg / 36;
-  const busy = look.held === 'rod' || look.held === 'fish';
+  const strums = look.held === 'guitar', busy = look.held === 'rod' || look.held === 'fish' || strums;
   return poses.map((pose, i): Pose => {
     const { near, clasp, ...rest } = pose;
     const swing = Math.sin((i / poses.length) * Math.PI * 2);
     const feet: Pose = seat === 'log'
       ? { seat: LOG_TOP * legs + UNDER * size, nearFoot: [19 * legs, 0], farFoot: [12 * legs, 0] }
       : { seat: UNDER * size, nearFoot: [(17 + swing * 1.6) * legs, -18 * legs], farFoot: [(12 - swing * 1.6) * legs, -17 * legs], nearToe: -1, farToe: -1 };
-    const hands: Pose = busy ? { sway: swing > 0.5 ? 2 : 0 } : clasp ? { clasp } : near ? { near } : { near: { at: [6 * legs, -17 * legs], bend: -1 }, far: { at: [9 * legs, -17 * legs], bend: -1 } };
+    const hands: Pose = strums ? (rest.holding === 'play' ? { sway: swing > 0.5 ? 2 : swing < -0.5 ? 1 : 0, grip: [0, swing > 0.5 ? 1 : 0] } : { sway: 0 }) : busy ? { sway: swing > 0.5 ? 2 : 0 } : clasp ? { clasp } : near ? { near } : { near: { at: [6 * legs, -17 * legs], bend: -1 }, far: { at: [9 * legs, -17 * legs], bend: -1 } };
     return {
       ...rest,
       ...hands,
