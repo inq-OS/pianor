@@ -12,7 +12,8 @@ const LETTERS: readonly Step[] = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
 
 /**
  * Where a signature's major tonic stands from C, -7 to 7 fifths: letters and half steps, the nearest one to C (from B
- * below it to F sharp over it). A move is the difference of two of these, so to a key and back a piece is where it was.
+ * below it to F sharp over it). A move is the difference of two of these, so to a key and back a piece is where it was,
+ * unless the keyboard's end sent it to the other octave (`transposePiece`).
  */
 const FROM_C: readonly { letters: number; halfSteps: number }[] = [
   { letters: 0, halfSteps: -1 }, { letters: 4, halfSteps: 6 }, { letters: 1, halfSteps: 1 }, { letters: -2, halfSteps: -4 }, { letters: 2, halfSteps: 3 },

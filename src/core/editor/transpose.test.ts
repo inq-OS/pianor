@@ -53,7 +53,10 @@ describe('a piece moved to another key', () => {
   it('ft_1_36.AC16 goes the near way round the octave, and the other way when a note would leave the keyboard', () => {
     expect(names(inKey(tune([['F', 2, 0]], { fifths: -1 }), 1))).toEqual(['G2']);
     expect(names(inKey(tune([['G', 4, 0]], { fifths: 1 }), -1))).toEqual(['F4']);
-    expect(names(inKey(tune([['C', 2, 0]]), 1))).toEqual(['G2']);
+    const low = inKey(tune([['C', 2, 0]]), 1);
+    expect(names(low)).toEqual(['G2']);
+    // the way back is the near one again, so what changed octave to fit comes back an octave away
+    expect(names(inKey(low, 0))).toEqual(['C3']);
   });
 
   it('ft_1_36.AC16 a note that would leave the keyboard refuses the move and names its bar', () => {

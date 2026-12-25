@@ -34,8 +34,8 @@ export function songLearning(rows: readonly SongRow[], learned: (piece: string) 
 }
 
 /**
- * Whether the whole song, learned at `whole`, is still learned with these pieces: a part learned after it (one written
- * since, or turned on again) was not in what was learned, so the whole is asked once more. Times are ISO 8601; a piece
+ * Whether the whole song, learned at `whole`, is still learned with these pieces: a part first learned after it (one
+ * written since, or never learned while it was off) was not in what was learned, so the whole is asked once more. Times are ISO 8601; a piece
  * learned before its time was kept counts as learned first.
  */
 export function wholeStands(whole: string | undefined, pieces: readonly (string | undefined)[]): boolean {

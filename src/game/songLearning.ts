@@ -20,7 +20,9 @@ export function learningOf(context: Context, song: Song): SongLearning {
   const { rows } = songs.resolved(song), whole = songs.joinedChart(song)?.chart;
   const pieceOf = (id: string) => learned(pieces.find(id)?.chart);
   const learnedAt = (id: string) => profiles.learnProgressOf(id).learnedAt;
-  const parts = songLearning(rows, pieceOf, false).pieces.map((p) => learnedAt(p.piece));
+  // a part learned again was in the whole already: its first time counts
+  const firstLearnedAt = (id: string) => profiles.learnProgressOf(id).firstLearnedAt ?? learnedAt(id);
+  const parts = songLearning(rows, pieceOf, false).pieces.map((p) => firstLearnedAt(p.piece));
   return songLearning(rows, pieceOf, whole !== undefined && learned(whole) && wholeStands(learnedAt(whole.id), parts));
 }
 
