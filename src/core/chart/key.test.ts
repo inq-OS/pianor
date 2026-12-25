@@ -1,6 +1,6 @@
 // Covers core_09.AC2.
 import { describe, expect, it } from 'vitest';
-import { keyAlters, keyAt, printedAccidentals, remindedAccidentals, tonicStep } from './key';
+import { homeClass, homeStep, inMode, keyAlters, keyAt, printedAccidentals, remindedAccidentals, tonicStep } from './key';
 
 const NATURAL = { C: 0, D: 0, E: 0, F: 0, G: 0, A: 0, B: 0 };
 
@@ -133,6 +133,13 @@ describe('the tonic of a key', () => {
     expect([tonicStep(-3, 'major'), tonicStep(-3, 'minor')]).toEqual(['E', 'C']);
     expect([tonicStep(2, 'major'), tonicStep(2, 'minor')]).toEqual(['D', 'B']);
     expect([tonicStep(7, 'major'), tonicStep(-7, 'minor')]).toEqual(['C', 'A']);
+  });
+
+  it('is the first white key of each old mode where the signature is empty', () => {
+    const white = (['lydian', 'major', 'mixolydian', 'dorian', 'minor', 'phrygian', 'locrian'] as const).map((m) => ({ fifths: 0, ...inMode(m) }));
+    expect(white.map(homeStep)).toEqual(['F', 'C', 'G', 'D', 'A', 'E', 'B']);
+    expect(white.map(homeClass)).toEqual([5, 0, 7, 2, 9, 4, 11]);
+    expect(homeClass({ fifths: -2, ...inMode('dorian') })).toBe(0);
   });
 });
 

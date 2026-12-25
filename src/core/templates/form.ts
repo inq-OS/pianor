@@ -4,7 +4,7 @@
  * each phrase, its last two notes in degrees of the scale. Names are the shapes, as for cells and figures.
  */
 import type { Chart } from '../chart';
-import { keyAt, tonicStep } from '../chart/key.ts';
+import { keyAt, homeStep } from '../chart/key.ts';
 import { melodyOf, pairsOf, type Phrase } from '../phrases';
 import type { Cadence, Form } from './schema.ts';
 
@@ -41,7 +41,7 @@ function cadenceOf(chart: Chart, melody: string, phrase: Phrase, role: Role): { 
   if (last.length < 2) return null;
   const degree = (n: Chart['notes'][number]) => {
     const key = keyAt(chart.keyMap, n.tick);
-    return ((STEPS.indexOf(n.spelling.step) - STEPS.indexOf(tonicStep(key.fifths, key.mode)) + 7) % 7) + 1;
+    return ((STEPS.indexOf(n.spelling.step) - STEPS.indexOf(homeStep(key)) + 7) % 7) + 1;
   };
   return { id: cadenceIdOf(role, [degree(last[0]!), degree(last[1]!)]), bar: phrase.bars.to + 1 };
 }

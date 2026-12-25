@@ -20,7 +20,7 @@ The shape below is generated from the zod schema in `src/core/chart/schema.ts`, 
   ppq: 480
   tempoMap: [{ tick: int>=0, bpm: number>0 }]
   meterMap: [{ tick: int>=0, num: int>0, den: int>0, groups?: [int>0], sign?: "common" | "cut" }]
-  keyMap: [{ tick: int>=0, fifths: int>=-7, mode: "major" | "minor" }]
+  keyMap: [{ tick: int>=0, fifths: int>=-7, mode: "major" | "minor", colour?: "lydian" | "mixolydian" | "dorian" | "phrygian" | "locrian" }]
   tracks: [{ id: string, role: "play" | "accompaniment" | "click", hand: "RH" | "LH" | null, clef: "treble" | "bass" }]
   notes: [{ tick: int>=0, dur: int>0, midi: int>=0, spelling: { step: "C" | "D" | "E" | "F" | "G" | "A" | "B", alter: int>=-2, octave: int>=-1 }, track: string, voice: int>=1, bar: int>=0, finger?: int>=1, tieNext?: boolean, dynamic?: "pp" | "p" | "mp" | "mf" | "f" | "ff", sudden?: "sf" | "sfz" | "fp", articulations?: ["staccatissimo" | "staccato" | "tenuto" | "accent" | "marcato" | "fermata"], rolled?: true, courtesy?: true, leaning?: true, gliss?: int>=-9007199254740991, text?: string }]
   rests?: [{ tick: int>=0, dur: int>0, track: string, voice: int>=1, bar: int>=0 }]
@@ -46,6 +46,8 @@ The shape below is generated from the zod schema in `src/core/chart/schema.ts`, 
 <!-- /docs:schema -->
 
 Bars, notes and phrases are **0-based** in the chart (`bar`, `startBar`, `endBar`); the meta file's `phrases[].bars` is 1-based and inclusive for humans, and the compiler converts. `rests` are explicit so the renderer does not have to infer them. `octave` is -1 to 9 so every MIDI number has a spelling. Implemented and validated in `src/core/chart/schema.ts`.
+
+`keyMap[].colour` (optional) names the old mode of a key that is neither plain major nor plain minor: `mode` is then the one of the two with its third (D Dorian is `{ fifths: 0, mode: "minor", colour: "dorian" }`), and `fifths` stays the signature. The home note comes from all three: read it with `homeStep` or `homeClass` (`src/core/chart/key.ts`), never from `fifths` and `mode` alone. The piece maker keeps the plain mode only. No `schemaVersion` bump.
 
 `slurs` (optional, core_09.AC26, d120) lists written slurs as `{ track, voice, startTick, endTick }`: legato from the note starting at `startTick` to the note starting at `endTick`, in one track and voice. Both ends must be notes of that voice, the slur spans two or more different onsets, and slurs of one voice do not overlap. `unrollRepeats` copies a slur into each pass of a repeat, and computer playback holds each slurred note to the next note's onset. The file has no `schemaVersion` bump: older charts without `slurs` read unchanged.
 

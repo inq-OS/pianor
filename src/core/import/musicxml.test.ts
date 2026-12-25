@@ -47,6 +47,14 @@ describe('MusicXML to a chart (ft_Y_04.AC3)', () => {
     expect(chart.range).toEqual({ low: 58, high: 67 });
   });
 
+  it('reads the old modes of a key, and a mode of no signature as major', () => {
+    const key = (mode: string) => read(score([`<attributes><divisions>1</divisions><key><fifths>0</fifths><mode>${mode}</mode></key><time><beats>4</beats><beat-type>4</beat-type></time></attributes>${n('D', 4, 4)}`])).chart.keyMap[0];
+    expect(['dorian', 'mixolydian', 'aeolian', 'ionian', 'none'].map(key)).toEqual([
+      { tick: 0, fifths: 0, mode: 'minor', colour: 'dorian' }, { tick: 0, fifths: 0, mode: 'major', colour: 'mixolydian' },
+      { tick: 0, fifths: 0, mode: 'minor' }, { tick: 0, fifths: 0, mode: 'major' }, { tick: 0, fifths: 0, mode: 'major' },
+    ]);
+  });
+
   it('chords share an onset; backup and forward move the time; a second voice gets voice 2', () => {
     const { chart } = read(score([`${attrs()}${n('C', 4, 2, '<voice>1</voice>')}${n('E', 4, 2, '<chord/><voice>1</voice>')}${n('D', 4, 2, '<voice>1</voice>')}<backup><duration>4</duration></backup><forward><duration>1</duration></forward>${n('G', 3, 3, '<voice>2</voice>')}`]));
     expect(notesOf(chart)).toEqual([

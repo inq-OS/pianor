@@ -3,7 +3,7 @@
  * slip fair is that it cannot be taken for another good note: here every note open to one is found and tested. Pure.
  */
 import type { Chart, ChartNote } from '../chart';
-import { keyAlters, keyAt, tonicStep } from '../chart/key.ts';
+import { homeStep, keyAlters, keyAt, type KeyName } from '../chart/key.ts';
 import { diatonicIndex, spellingToMidi, STEPS, type Spelling } from '../chart/pitch.ts';
 import { MS_PER_MINUTE, meterAt, NOTE_TICKS, PPQ, pulseTicks } from '../chart/time.ts';
 import { Random } from '../random.ts';
@@ -83,11 +83,11 @@ function heardFor(chart: Chart, note: ChartNote, by: SlipBy): { spelling: Spelli
 }
 
 /** The pitch classes at home in a key: its scale, and in the minor its raised sixth and seventh too. */
-function ownKeys(key: { fifths: number; mode: 'major' | 'minor' }): Set<number> {
+function ownKeys(key: KeyName): Set<number> {
   const alters = keyAlters(key.fifths);
   const own = new Set(STEPS.map((step) => pitchClass(spellingToMidi({ step, alter: alters[step], octave: 4 }))));
   if (key.mode === 'minor') {
-    const step = tonicStep(key.fifths, key.mode);
+    const step = homeStep(key);
     const tonic = spellingToMidi({ step, alter: alters[step], octave: 4 });
     own.add(pitchClass(tonic - 1)).add(pitchClass(tonic - 3));
   }
@@ -178,7 +178,7 @@ function makesTriad(chart: Chart, note: ChartNote, midi: number): boolean {
 function darkNinth(chart: Chart, note: ChartNote, midi: number): boolean {
   const key = keyAt(chart.keyMap, note.tick);
   if (key.mode !== 'minor') return false;
-  const step = tonicStep(key.fifths, key.mode);
+  const step = homeStep(key);
   const fifth = pitchClass(spellingToMidi({ step, alter: keyAlters(key.fifths)[step], octave: 4 }) + 7);
   const low = Math.min(...soundingWith(chart, note).map((o) => o.midi));
   return low < midi && pitchClass(low) === fifth && pitchClass(midi - fifth) === 1;
@@ -213,7 +213,7 @@ function letterHeard({ phrase, note }: Place): boolean {
  */
 function offHome({ phrase, note, after }: Place, midi: number, by: Exclude<SlipBy, 'leap'>): boolean {
   const key = keyAt(phrase.chart.keyMap, note.tick);
-  if (after !== undefined || note.dur < NOTE_TICKS.half || note.spelling.step !== tonicStep(key.fifths, key.mode) || !inKey(phrase.chart, note)) return false;
+  if (after !== undefined || note.dur < NOTE_TICKS.half || note.spelling.step !== homeStep(key) || !inKey(phrase.chart, note)) return false;
   return by === 'sign' || pitchClass(note.midi - midi) === 1 || soundingWith(phrase.chart, note).some((o) => pitchClass(o.midi) === pitchClass(note.midi));
 }
 

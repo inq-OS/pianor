@@ -37,11 +37,44 @@ export function keyAt<T extends KeyEntry>(keyMap: readonly T[], tick: number): T
   return found;
 }
 
-/** The letter of a key's tonic, by the MusicXML `fifths` count and the mode: F for one flat major, D for one flat minor. */
-export function tonicStep(fifths: number, mode: 'major' | 'minor'): Step {
-  const major = (((fifths * 4) % 7) + 7) % 7; // each fifth up is four letters up
-  return STEPS[(major + (mode === 'minor' ? 5 : 0)) % 7]!;
+/** The modes by their colour, brightest first: how many flats the signature has more than the major's on the same home note. */
+export const MODE_COLOURS = { lydian: -1, major: 0, mixolydian: 1, dorian: 2, minor: 3, phrygian: 4, locrian: 5 } as const;
+export type ModeName = keyof typeof MODE_COLOURS;
+/** The modes that are neither plain major nor plain minor, each with the one of the two that has its third. */
+export const OLD_MODES = { lydian: 'major', mixolydian: 'major', dorian: 'minor', phrygian: 'minor', locrian: 'minor' } as const satisfies Partial<Record<ModeName, 'major' | 'minor'>>;
+export type OldMode = keyof typeof OLD_MODES;
+/** The degree that tells each old mode from the plain mode with its third, in letters over the home note. */
+export const TELLING_DEGREE: Readonly<Record<OldMode, number>> = { lydian: 3, mixolydian: 6, dorian: 5, phrygian: 1, locrian: 4 };
+
+/** A key: its signature, major or minor by its third, and the old mode it is in where it is neither of the two plain ones. */
+export interface KeyName {
+  readonly fifths: number;
+  readonly mode: 'major' | 'minor';
+  readonly colour?: OldMode | undefined;
 }
+
+/** The mode of a key by its one name. */
+export const modeOf = (key: Pick<KeyName, 'mode' | 'colour'>): ModeName => key.colour ?? key.mode;
+
+/** What a key says of a mode: `{ mode: 'minor', colour: 'dorian' }`, or `{ mode: 'minor' }` for the plain minor. */
+export function inMode(name: ModeName): Pick<KeyName, 'mode' | 'colour'> {
+  return name === 'major' || name === 'minor' ? { mode: name } : { mode: OLD_MODES[name], colour: name };
+}
+
+/** Whether two keys are the same: signature and mode. */
+export const sameKey = (a: KeyName, b: KeyName): boolean => a.fifths === b.fifths && modeOf(a) === modeOf(b);
+
+/** The signature the major on the key's home note has: the home note is this many fifths from C. */
+const homeFifths = (key: KeyName): number => key.fifths + MODE_COLOURS[modeOf(key)];
+
+/** The letter of a key's home note: F for one flat major, D for one flat minor, G for one flat Dorian. */
+export const homeStep = (key: KeyName): Step => STEPS[(((homeFifths(key) * 4) % 7) + 7) % 7]!; // each fifth up is four letters up
+
+/** The pitch class of a key's home note. */
+export const homeClass = (key: KeyName): number => (((homeFifths(key) * 7) % 12) + 12) % 12;
+
+/** The letter of the home note of a plain major or minor key. */
+export const tonicStep = (fifths: number, mode: 'major' | 'minor'): Step => homeStep({ fifths, mode });
 
 export interface PrintableNote {
   step: Step;

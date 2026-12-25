@@ -5,7 +5,7 @@
  */
 import type { ChartNote } from '../chart';
 import { clefsOf } from '../chart/clefs.ts';
-import { keyAt, tonicStep } from '../chart/key.ts';
+import { homeStep, inMode, keyAt, modeOf, type ModeName } from '../chart/key.ts';
 import { diatonicIndex, isBlackKey, spellingToMidi, staffPosition, STEPS, type Spelling } from '../chart/pitch.ts';
 import type { Change, Hand, KnownPhrase, Refusal } from './contract.ts';
 import { notesIn } from './gate.ts';
@@ -31,7 +31,7 @@ export function key(change: Extract<Change, { kind: 'key' }>, phrase: KnownPhras
   const from = keyAt(chart.keyMap, start);
   if (chart.keyMap.some((k) => k.tick > start && k.tick < end)) return refuse('nothing-to-change', 'the phrase changes its key itself');
   if (from.fifths === change.arg) return refuse('bad-argument', `the phrase is already in the key of ${change.arg} fifths`);
-  const tonic = (fifths: number) => STEPS.indexOf(tonicStep(fifths, from.mode));
+  const tonic = (fifths: number) => STEPS.indexOf(homeStep({ ...from, fifths }));
   const up = (tonic(change.arg) - tonic(from.fifths) + 7) % 7;
   const notes = notesIn(phrase);
   // up or down to the new home note: the nearer way, unless it alone leaves the staff; C to C sharp stays on its letters
@@ -48,12 +48,12 @@ export function key(change: Extract<Change, { kind: 'key' }>, phrase: KnownPhras
 }
 
 /** The moved phrase under its new signature, and its mode where that is new too, the piece's own again after it. */
-export function inKeyOf(phrase: KnownPhrase, moved: Changed, fifths: number, mode = keyAt(phrase.chart.keyMap, phrase.chart.bars[phrase.bars.from]!.startTick).mode): Changed {
+export function inKeyOf(phrase: KnownPhrase, moved: Changed, fifths: number, mode: ModeName = modeOf(keyAt(phrase.chart.keyMap, phrase.chart.bars[phrase.bars.from]!.startTick))): Changed {
   const { chart, bars } = phrase;
   const start = chart.bars[bars.from]!.startTick, end = chart.bars[bars.to]!.endTick;
   const keyMap = [
     ...chart.keyMap.filter((k) => k.tick < start),
-    { tick: start, fifths, mode },
+    { tick: start, fifths, ...inMode(mode) },
     ...(end < chart.bars.at(-1)!.endTick ? [{ ...keyAt(chart.keyMap, end), tick: end }] : []),
     ...chart.keyMap.filter((k) => k.tick > end),
   ];
@@ -76,7 +76,7 @@ export function homesOf(phrase: KnownPhrase): Home[] {
   const start = chart.bars[bars.from]!.startTick, end = chart.bars[bars.to]!.endTick;
   if (chart.keyMap.some((k) => k.tick > start && k.tick < end)) return [];
   const from = keyAt(chart.keyMap, start);
-  const tonic = (fifths: number) => STEPS.indexOf(tonicStep(fifths, from.mode));
+  const tonic = (fifths: number) => STEPS.indexOf(homeStep({ ...from, fifths }));
   return HOME_FIFTHS.flatMap((fifths) => {
     const semitones = (((fifths - from.fifths) * 7) % 12 + 12) % 12;
     if (semitones === 0) return [];
