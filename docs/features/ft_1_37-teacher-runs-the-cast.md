@@ -9,7 +9,7 @@ depends_on: ["ft_1_25", "ft_1_26", "ft_1_21", "ft_1_20"]
 ---
 # ft_1_37: The teacher runs the cast
 
-The maintainer asked that the teacher control the characters: switch each on or off, set its days and how often it comes, and give it a piece other than its own; and for a new kind of character the teacher sends, who teaches nothing, asks for one piece, and pays a plain keepsake when the play is clean enough for how needy it is. Decision: [d298](../decisions/game.md#d298). It builds on presence ([ft_1_25](ft_1_25-world-state-and-presence.md)), the teacher's screen ([ft_1_26](ft_1_26-teachers-screen.md)), the tug ([ft_1_21](ft_1_21-challenges-with-characters.md)) and the backpack ([ft_1_20](ft_1_20-action-and-inventory-strip.md)). Index: [FEATURES.md](FEATURES.md).
+The maintainer asked that the teacher control the characters: switch each on or off, set its days and how often it comes, and give it a piece other than its own; and for a new kind of character the teacher sends, who teaches nothing, asks for one piece, and pays a plain keepsake when the play is clean enough for how needy it is. Decision: [d298](../decisions/game.md#d298). It builds on presence ([ft_1_25](ft_1_25-world-state-and-presence.md)), the teacher's screen ([ft_1_26](ft_1_26-teachers-screen.md)), the exchange ([ft_1_21](ft_1_21-challenges-with-characters.md)) and the backpack ([ft_1_20](ft_1_20-action-and-inventory-strip.md)). Index: [FEATURES.md](FEATURES.md).
 
 ## Rules
 

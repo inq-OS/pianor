@@ -440,18 +440,11 @@ export function startAutoplay(options: AutoplayOptions): AutoplayHandle {
         await waitUntil('the try judged', () => (place.teachPhrase === phrase ? undefined : true), 20000);
       } else await sleep(100);
     }
-    // the talk after teaching: the character sends the student to practise
-    if (!(await opened())) throw new Error(`${character.id} has nothing to say after teaching`);
-    await waitUntil('the talk after teaching', () => {
-      if (place.talkState === null) return true;
-      place.pressTalk();
-      return undefined;
-    });
-    if (!(await opened())) throw new Error(`${character.id} has nothing to say`);
-    await choose(place, 'exchange', character.id);
+    // the talks after teaching: the character may send the student to practise first, or ask at once
     await waitUntil('the exchange', () => {
       if (place.exchangeState) return true;
-      place.pressTalk();
+      if (place.talkState === null) void place.talkTo(character.id);
+      else if (!place.choose('exchange')) place.pressTalk();
       return undefined;
     });
     status.run = 1;
