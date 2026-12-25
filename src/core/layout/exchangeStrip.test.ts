@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { chartWith } from '../../../tests/helpers/charts';
-import { conceptPlate, exchangeStrip, madeMark, tallyRings } from './exchangeStrip';
+import { MOVES } from '../exchange/moveIds';
+import { conceptPlate, exchangeStrip, madeMark, tallyRings, turnBlocks } from './exchangeStrip';
 import { layoutStaff } from './staff';
 
 const PARCHMENT = { width: 1920, height: 540 };
@@ -21,6 +22,30 @@ describe('the strip over the exchange (ft_1_21.AC26, ft_1_52 rule 8)', () => {
     expect(states(4)).toBe('●●●●○··········');
     expect(states(0)).toBe('○··············');
     expect(states(15)).toBe('●●●●●●●●●●●●●●●');
+  });
+
+  it('ft_1_21.AC26 the turn in blocks says who plays when: the student first where they lead, two answers one over the other', () => {
+    const order = (move?: (typeof MOVES)[number]) => turnBlocks(PARCHMENT, move).map((b) => `${b.step}${b.who[0]}`).join(' ');
+    expect(order()).toBe('0v 1s');
+    expect(order('lead')).toBe('0s 1v');
+    expect(order('whole')).toBe('0s 1v');
+    expect(order('known')).toBe('0v 1s 1s');
+    const [heard, , answer] = turnBlocks(PARCHMENT, 'heard');
+    expect(heard!.w).toBeCloseTo(2 * answer!.w);
+  });
+
+  it.each([undefined, ...MOVES])('ft_1_21.AC26 the blocks (%s) lie inside the strip, clear of the tally and of the longest ladder\'s plate, on a small screen too', (move) => {
+    for (const parchment of [PARCHMENT, { width: 1280, height: 360 }]) {
+      const blocks = turnBlocks(parchment, move);
+      const from = Math.min(...blocks.map((b) => b.x)), to = Math.max(...blocks.map((b) => b.x + b.w));
+      const ring = tallyRings(parchment, 3).visitor[0]!;
+      expect(to).toBeLessThan(ring.x - ring.r);
+      if (move === undefined) expect(from).toBeGreaterThan(conceptPlate(parchment, 'values', 9, 21).right);
+      for (const b of blocks) {
+        expect(b.y).toBeGreaterThanOrEqual(0);
+        expect(b.y + b.h).toBeLessThanOrEqual(exchangeStrip(parchment.height));
+      }
+    }
   });
 
   it('ft_1_52 rule 8 the dots stand still from one digit to two, and the mark is a note, a step up and a leap up', () => {
