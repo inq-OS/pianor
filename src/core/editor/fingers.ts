@@ -11,6 +11,7 @@ import type { Finger } from '../fingering/costs';
 import { placedPreferences, type PlacedNote } from '../fingering/place';
 import { bestFingering } from '../fingering/search';
 import { handSlices } from '../fingering/slices';
+import { steadyFingering } from '../fingering/steady';
 import { LENGTH_TICKS, soundingMidi, tickOf, type EditorHand, type EditorNote, type EditorPiece } from './model';
 
 /** The part of a level this needs: the fingers of each hand's position, by note name (`C4`) for naturals. */
@@ -62,7 +63,10 @@ export function autoFingers(piece: EditorPiece, level: FingerTable, scope?: Fing
     });
     const preferred = placedPreferences(hand, handNotes);
     const { slices, places } = handSlices(handNotes.map((n, i) => ({ ...n, preferred: preferred[i] })));
-    const best = bestFingering(hand, slices);
+    const bars: number[] = [];
+    places.forEach((p, k) => (bars[p.slice] = notes[indices[k]!]!.bar));
+    // one bar fitted again after the author's change follows that change, not the same bar elsewhere
+    const best = scope ? bestFingering(hand, slices) : steadyFingering(hand, slices, bars);
     indices.forEach((i, k) => {
       const n = notes[i]!;
       if (!free(n)) return;
