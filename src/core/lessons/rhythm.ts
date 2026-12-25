@@ -82,6 +82,8 @@ export function parseRhythm(text: string): WrittenBar[] {
     // the click is what the student goes on from: it comes first, and does not come back
     if (clicked === 0 || measures.some((m, i) => m.silent !== i >= clicked)) throw wrong('is silent before its click');
     if (pickup > 0 && clicked < measures.length) throw wrong('has a pick-up and a silent click');
+    // a pick-up would start the swing off the beat, and the judge counts from the bar's start
+    if (pickup > 0 && feel) throw wrong('has a pick-up in a bar asked for its feel');
     if (lengths.at(-1)!.tie || lengths.some((l, i) => l.tie && lengths[i + 1]!.rest) || !lengths.some((_, i) => isStruck(lengths, i))) throw wrong('cannot be asked');
     return { lengths, ...(meterName(meter) === meterName(COMMON_TIME) ? {} : { meter }), ...(pickup > 0 ? { pickup } : {}), ...(clicked === measures.length ? {} : { clicked }), ...(feel ? { feel } : {}), ...(under ? { left: under } : {}) };
   });

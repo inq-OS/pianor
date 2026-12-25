@@ -716,6 +716,9 @@ describe('five-finger patterns, wide intervals, the whole-tone scale, voicings, 
     expect(bows({ ties: [0] }, [{ from: 1, to: 1, kind: 'tie' }])).toThrow(/tie mark/);
     expect(bows({ slurs: [[0, 1]] }, [{ from: 0, to: 2, kind: 'slur' }])).toThrow(/slur mark/);
     expect(itemsSchema.safeParse({ kind: 'read', of: [{ notes: 'G4 A4', ties: [2] }, { notes: 'A4 G4' }] }).success).toBe(false);
+    // touch is judged of single notes written once
+    const touched = (first: object) => itemsSchema.safeParse({ kind: 'read', touch: true, of: [{ notes: 'G4 G4 A4', ...first }, { notes: 'A4 G4 G4' }] }).success;
+    expect([touched({}), touched({ slurs: [[0, 2]] }), touched({ ties: [0] }), touched({ chords: [1, 2] })]).toEqual([true, true, false, false]);
   });
 });
 

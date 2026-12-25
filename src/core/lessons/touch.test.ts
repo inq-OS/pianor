@@ -68,6 +68,12 @@ describe('how a phrase is touched', () => {
     const slipped = played(slurred, [1.1, 0.5, 0.8, 1.1, 1.1, 0.9]);
     slipped[1]!.slipped = true;
     expect(touchedAs(slurred, slipped, true).right).toBe(true);
+    // neither its hold nor its loudness, which the others are not measured by either
+    const accents: Phrase = { answer: [60, 62, 64, 65], signs: [[0, 'accent'], [2, 'accent']] };
+    const searched = played(accents, [0.9, 0.9, 0.9, 0.9], [0.4, 0.5, 0.65, 0.45]);
+    expect(touchedAs(accents, searched, true).right).toBe(false);
+    searched[0]!.slipped = true;
+    expect(touchedAs(accents, searched, true).right).toBe(true);
     const again: Phrase = { answer: [60, 60, 62], slurs: [[0, 2]] };
     expect(rights(again, [0.7, 1.1, 0.9])).toEqual([true, true, true]);
   });

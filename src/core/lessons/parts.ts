@@ -231,8 +231,9 @@ export const itemsSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('minorScale'), form: z.enum(['natural', 'harmonic', 'melodic']) }),
   /** The first note of the relative minor, three half steps under the major key's first note, which is shown after its key signature. */
   z.object({ kind: z.literal('relativeMinor') }),
-  /** Phrases read from the staff whole, each written out, `chords` how many of the notes each strike holds, with its `ties` and `slurs`, or a `change` of key, its lengths, signs and repeats: the student plays every note shown, in its order. With `touch` how the keys are held and struck is judged too (`touch.ts`). */
-  z.object({ kind: z.literal('read'), touch: z.literal(true).exactOptional(), of: z.array(phraseSchema).min(2).refine((of) => new Set(of.map((p) => spelledNotes(p.notes).map(spellingToMidi).join(' '))).size > 1, { message: 'two different phrases at least' }) }),
+  /** Phrases read from the staff whole, each written out, `chords` how many of the notes each strike holds, with its `ties` and `slurs`, or a `change` of key, its lengths, signs and repeats: the student plays every note shown, in its order. With `touch` how the keys are held and struck is judged too (`touch.ts`), of single notes written once. */
+  z.object({ kind: z.literal('read'), touch: z.literal(true).exactOptional(), of: z.array(phraseSchema).min(2).refine((of) => new Set(of.map((p) => spelledNotes(p.notes).map(spellingToMidi).join(' '))).size > 1, { message: 'two different phrases at least' }) })
+    .refine(({ touch, of }) => !touch || !of.some((p) => p.chords ?? p.ties ?? p.repeats), { message: 'touch is judged of single notes written once: no chords, ties or repeats' }),
   /** Four notes, each as loud as the sign under it says ("p", "ff"): played from the softest to the loudest, or back. */
   z.object({ kind: z.literal('dynamics') }),
   /** A place found in a written tune: the bar where its first bar, the motif, comes back as it was, or the second phrase, which begins at the note `second`. */

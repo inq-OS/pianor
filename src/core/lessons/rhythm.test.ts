@@ -259,6 +259,10 @@ describe('swing and both hands', () => {
     expect(tapped('even: 8 8 4 8 8 4', 2 / 3).marks[1]).toBe('late');
   });
 
+  it('ft_1_39.AC13 refuses a pick-up in a bar asked for its feel, whose swing would start off the beat', () => {
+    expect([isRhythm('swing: 8 8 4 8 8 4'), isRhythm('8 ^ 8 8 4 4 8'), isRhythm('swing: 8 ^ 8 8 4 4 8'), isRhythm('even: 8 ^ 8 8 4 4 8')]).toEqual([true, true, false, false]);
+  });
+
   it('ft_1_39.AC13 a bar of two hands takes each hand on its own side of the keyboard', () => {
     const [item] = rhythmItems('3/4: 4 4 4 // 4. 4.');
     expect(item!.answer).toHaveLength(5);

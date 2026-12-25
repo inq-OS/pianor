@@ -77,8 +77,8 @@ export class KiurAsksScene extends PixelScene {
   private backTo: ShoulderBack = 'profile';
   private staff: StaffView | null = null;
   private unsubscribe: (() => void) | null = null;
-  /** Kiur is playing the answer (or a `hear` card's notes): the note by index, null when he is not. */
-  private playing: number[] | null = null;
+  /** What Kiur is playing of the answer (or of a `hear` card's notes): the notes by index, and their keys; null when he is not. */
+  private playing: { at: readonly number[]; keys: readonly number[] } | null = null;
   private playTimers: Phaser.Time.TimerEvent[] = [];
   private timers: Phaser.Time.TimerEvent[] = [];
   private wrongUntil = 0;
@@ -147,8 +147,7 @@ export class KiurAsksScene extends PixelScene {
     // the key awaited, for the power user's auto-player (ft_1_57.AC5); a key while Kiur plays stops him and counts, as a student's does
     const key = now?.item.answer[now.played];
     contextOf(this).awaited?.(now && key !== undefined ? { keys: [key], strike: strikeOthers({ ...now.item, played: now.played }), id: `${this.cardsBegun}:${now.phase}:${now.played}` } : null);
-    const shownNotes = now ? (now.phase === 'copy' ? now.item.answer : now.item.shown) : [];
-    lights.setLitKeys(this.playing === null ? this.run.lit() : this.playing.map((i) => shownNotes[i]!));
+    lights.setLitKeys(this.playing?.keys ?? this.run.lit());
     // Kiur at the left, by the card's mark
     const kiurW = Math.ceil(KIUR_SIZE.w / ART_DETAIL);
     this.fineImage(4 * ART_DETAIL, (STAFF_TOP - 2) * ART_DETAIL, KIUR_PERCHED).setName('kiurShoulder');
@@ -175,9 +174,9 @@ export class KiurAsksScene extends PixelScene {
       this.drawAnswerSlot(layout, top, left, wrong, keysWaiting({ ...now.item, played: now.played }), strikeBegun({ ...now.item, played: now.played }), now.item.under);
     } else if (now.item.read) {
       // his copy of a lesson's phrase with its own lengths, signs or repeats: the staff stands as it is written
-      drawRead(this.staff, { ...now.item, played: this.playing?.[0] ?? now.played }, wrong, true);
+      drawRead(this.staff, { ...now.item, played: this.playing?.at[0] ?? now.played }, wrong, true);
     } else {
-      const at = (this.playing ?? strikeLeft(now.item.answer.length, now.item.chords, now.played)).map((i) => offset + i);
+      const at = (this.playing?.at ?? strikeLeft(now.item.answer.length, now.item.chords, now.played)).map((i) => offset + i);
       chart.notes.forEach((_, i) => this.staff!.setNoteState(i, i >= offset && i < offset + now.played ? 'correct' : 'pending'));
       // a tied note's second head, after all the others, is held on from the first
       ties.forEach((tie, i) => this.staff!.setNoteState(offset + now.item.answer.length + i, tie < now.played ? 'correct' : 'pending'));
@@ -231,7 +230,7 @@ export class KiurAsksScene extends PixelScene {
     for (const { notes, from, to, velocity } of sounds) {
       this.playTimers.push(
         this.time.delayedCall(START_MS + from * NOTE_MS, () => {
-          this.playing = [...notes];
+          this.playing = { at: notes, keys: notes.map((n) => item.answer[n]!) };
           notes.forEach((n) => piano.noteOn(item.answer[n]!, velocity));
           this.redraw();
         }),

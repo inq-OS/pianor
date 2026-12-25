@@ -89,10 +89,14 @@ function holdsOf(item: Written, keys: readonly KeyHeld[]): Pick<NoteTouched, 'as
 export function touchedAs(item: Written, keys: readonly KeyHeld[], told: boolean): { notes: NoteTouched[]; right: boolean } {
   const accents = item.answer.map((_, i) => hasSign(item, headOf(item, i), 'accent')), loud = keys.map((key) => key.loudness ?? null);
   const holds = told ? holdsOf(item, keys) : keys.map(() => ({ ask: null, held: null, heldRight: true }));
-  // keys with no touch, or all as loud as each other to the last step, say nothing of an accent
-  const heard = accents.includes(true) && accents.includes(false) && !loud.includes(null) && new Set(loud).size > 1;
-  const plain = heard ? loud.filter((_, i) => !accents[i]).map(Number) : [], from = heard ? middle(plain) + LESSON_TOUCH.louder : 0;
-  const softest = heard ? Math.min(...loud.filter((_, i) => accents[i]).map(Number)) : Infinity;
-  const notes = holds.map((hold, i): NoteTouched => ({ ...hold, accent: accents[i]!, loudness: heard ? loud[i]! : null, loudRight: !heard || (accents[i] ? loud[i]! >= from : loud[i]! < Math.max(softest, from)) }));
+  // keys with no touch, or all as loud as each other to the last step, say nothing of an accent; nor does a key before a wrong one
+  const louds = (accent: boolean) => loud.filter((_, i) => accents[i] === accent && !keys[i]!.slipped).map(Number), plains = louds(false), accented = louds(true);
+  const heard = plains.length > 0 && accented.length > 0 && !loud.includes(null) && new Set(loud).size > 1;
+  const from = heard ? middle(plains) + LESSON_TOUCH.louder : 0;
+  const softest = Math.min(...accented);
+  const notes = holds.map((hold, i): NoteTouched => {
+    const asked = heard && !keys[i]!.slipped;
+    return { ...hold, accent: accents[i]!, loudness: asked ? loud[i]! : null, loudRight: !asked || (accents[i] ? loud[i]! >= from : loud[i]! < Math.max(softest, from)) };
+  });
   return { notes, right: notes.every((note) => note.heldRight && note.loudRight) };
 }
