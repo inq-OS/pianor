@@ -11,8 +11,9 @@ import { PERSUADE_RULES } from './persuade.ts';
 
 const EIGHTH = PPQ / 2;
 
-const callSchema = z.strictObject({
-  /** The tune of `content/voices/birdwatcher` it opens. */
+/** The opening of a musician's tune, asked in one of its rounds: a bird's call here, a question of the traveler's in `answerRound.ts`. */
+export const callSchema = z.strictObject({
+  /** The tune of the musician's own book (`content/voices/`) it opens. */
   tune: z.string().min(1),
   /** The round it is asked in, from 1. */
   round: z.int().min(1).max(PERSUADE_RULES.rounds),
@@ -60,11 +61,17 @@ export interface CallRound {
   readonly missing: readonly number[];
 }
 
-/** The call after `counted` counted rounds, drawn by `seed`, never the tune asked `last` while there is another; null when none is written for it. */
-export function callRound(calls: readonly BirdCall[], counted: number, seed: string, last?: string): CallRound | null {
+/** The one of `calls` asked after `counted` counted rounds, drawn by `random`, never the tune asked `last` while there is another; null when none is written for it. */
+export function drawCall(calls: readonly BirdCall[], counted: number, random: Random, last?: string): BirdCall | null {
   const asked = calls.filter((c) => c.round === Math.min(counted + 1, PERSUADE_RULES.rounds)), fresh = asked.filter((c) => c.tune !== last);
   const from = fresh.length > 0 ? fresh : asked;
-  if (from.length === 0) return null;
-  const call = new Random(`call#${seed}`).pick(from), written = callChart(call);
+  return from.length === 0 ? null : random.pick(from);
+}
+
+/** The bird's call after `counted` counted rounds. */
+export function callRound(calls: readonly BirdCall[], counted: number, seed: string, last?: string): CallRound | null {
+  const call = drawCall(calls, counted, new Random(`call#${seed}`), last);
+  if (!call) return null;
+  const written = callChart(call);
   return { piece: call.tune, bars: { from: 0, to: written.bars.length - 1 }, written, missing: written.notes.slice(1).map((_, i) => i + 1) };
 }

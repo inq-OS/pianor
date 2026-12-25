@@ -35,7 +35,7 @@ Reserved ids, no file yet; each file is written by the slice that starts it:
 
 ### What changes in what exists
 
-- **The tug** (ft_1_21): stays for the oak spirit until the exchange passes the home trial (gate 1); then slice 1.6 deletes its rules, screen, tests and its ledger entries' tug parts (d100, d129, d132, d135, d278) in one change, each rewrite on the maintainer's word at gate 1. Kiur's practice tug goes with it.
+- **The tug** (ft_1_21): stays for a student with a thin phrase book until slice 1.6 deletes its rules, screen, tests and its ledger entries' tug parts (d100, d129, d132, d135, d278) in one change, each rewrite on the maintainer's word at gate 1. Kiur's practice tug goes with it.
 - **Teaching** (ft_1_22.AC3, `core/exchange/teach.ts`): stays; a taught phrase still enters the book as heard. In stage 2 a new pair taught inside an exchange uses the same echo.
 - **The shared exchange shape** (`TurnPlan`, `ExchangeResult` in `core/exchange/exchange.ts`, contract A.10): the exchange is one more `ExchangeKind`; the tug's kinds leave in 1.6.
 - **Presence** ([ft_1_25](../features/ft_1_25-world-state-and-presence.md)) and the teacher's cast (ft_1_37, ft_1_50): decide who stands where today, unchanged in stage 1; visitors (ft_1_53) add to the draw in stage 3. <!-- docs:ignore: reserved ids -->
@@ -54,7 +54,7 @@ Kept on a loss: every pair heard, the XP of ft_1_21.AC28, and no wait before try
 
 **The screen** (the maintainer chose the sketched look at gate 0): the scene above and the parchment staff below, as teaching draws it today. The question's notes are in the visitor's colour with a box of that colour on the note it plays; the answer's bars stay empty until the student's turn. The answer's notes are blue; a note right the first time turns green and a wrong key shows faint red with its name, as in Learn; the cursor and its blue arrow are Learn's. The token is a pixel coin over the cursor box, whole, then cracked. The tally stands on a strip along the parchment's top that holds no note, on the right: three rings in the visitor's colour, then three blue rings, a won token as a coin in its ring. A visitor's note colour on the staff is never green, red, orange or blue, which already mean right, wrong, right after a wrong key and the student. AX-3 provisional: violet for a visitor with no ink of its own; sizes and places, until the home trial.
 
-Rules that come later, one at a time with a character (ft_1_21 TODO tags): the lead after a clean answer, a new pair taught for free, two answers to choose from (picked by the first two notes), the fork at the cadence, an accent from a concept already won.
+After an answer with no wrong key a character asks by a move of its own (ft_1_21.AC37): the student leads, plays both halves as one, picks the right one of two written answers, finds the one heard, or reads a note ahead. The tokens stay the same, and Kiur shows each move once. Ideas still open are ft_1_21's `IDEA` tag.
 
 ## 4. Phrases and pairs
 
@@ -84,9 +84,9 @@ type PairState = 'heard' | 'mine';
 type BookPair = { pair: string; state: PairState; heardOn: DayString; mineOn?: DayString };
 
 // ft_1_21: the exchange
-type ExchangeRules = { tokensToWin: number; wrongToLose: number; weekShare: number; minPairs: number };   // EXCHANGE_RULES, tunables on System config (ft_1_63)
+type ExchangeRules = { tokensToWin: number; wrongToLose: number; weekShare: number; minPairs: number; moves: number };   // EXCHANGE_RULES, tunables on System config (ft_1_63)
 type Token = 'whole' | 'cracked';
-type ExchangeTurn = { pair: string; wrong: number; firstTry: number; notes: number; token: 'student' | 'visitor'; cracked: boolean };
+type ExchangeTurn = { pair: string; wrong: number; firstTry: number; notes: number; token: 'student' | 'visitor'; cracked: boolean; move?: Move };   // move: how the character asked it, absent when asked plainly
 type ExchangeState = { visitor: string; seed: string; questions: readonly string[]; turns: readonly ExchangeTurn[]; student: number; visitorTokens: number; done?: 'won' | 'lost' | 'left' };
 type ExchangeRecord = { at: string; visitor: string; outcome: 'won' | 'lost'; turns: readonly ExchangeTurn[]; xp: number };   // profile: `exchanges?`, optional
 ```
@@ -106,7 +106,7 @@ Each slice is one thread and one pull request; each leaves the game working. Siz
 | 0 Paper | 0.1 this plan and the stage 1 feature files; 0.2 three sketches of the exchange screen | nothing new | gate 0, passed: the maintainer chose the sketched look (section 3) |
 | 1 First exchange | 1.1 phrases and pairs with sheets (core_18, S); 1.2 owned pairs (ft_1_22, S); 1.3 exchange rules and picker (ft_1_21, M); 1.4 exchange screen with one visitor (ft_1_21, L); 1.5 the book in the backpack (ft_1_22, M); after gate 1, 1.6 the tug goes (M) | exchange phrases of their own learned pieces with one visitor; the tug is gone | gate 1: the home trial, three exchanges with nobody explaining |
 | 2 First concept character | 2.1 the trial readout (ft_1_21.AC36); 2.2 the piece in hand first and the exchange's numbers on System config; 2.3 variation engine (core_19 slice 1); 2.4 concept character's rules (ft_1_52 slice 1); 2.5 its screen on the oak spirit (ft_1_52 slice 2); 2.6 its warm-up (core_19 slice 2, ft_1_52 slice 3); 2.7 the mistake spots asked first (ft_1_52 slice 4, after ft_1_67 slice 4); later the lead and a new pair taught, the concept map (core_18) | meet a character that asks new music at their level on one concept, beside their own pairs, rising as they play | gate 2: each change's and each band's sample board passed by the board-reviewer agent (d262); the concept form on from its build (the maintainer's word), off per player by the teacher |
-| 3 The world fills | 3.1 visitors (ft_1_53); 3.2 guest book and sails; 3.3 two answers and the fork; 3.4 a third concept | meet different visitors on different days | names for the families (KERI-TODO) <!-- docs:ignore: reserved ids --> |
+| 3 The world fills | 3.1 visitors (ft_1_53); 3.2 guest book and sails; 3.3 two answers to choose from (built, ft_1_21.AC37); 3.4 a third concept | meet different visitors on different days | names for the families (KERI-TODO) <!-- docs:ignore: reserved ids --> |
 | 4 Depth | allies, parties, the sign form (ft_1_54); concept packages on order | win with an ally, face a pair | packages ordered <!-- docs:ignore: reserved ids --> |
 
 Slices 1.1 to 1.3 are pure logic; 1.4 and 1.5 follow them on the look of section 3. Side tracks run beside the main track, one at a time: **A** the teacher's helpers (ft_1_55; A.3 needs stage 1), **B** rhythm without a clock (core_20), **C** the generator (core_21) and the improvised form (ft_1_56, after stage 2). <!-- docs:ignore: reserved ids -->

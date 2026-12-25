@@ -9,6 +9,8 @@ export interface PlayedOver {
   readonly standing?: string;
   /** What a press on the screen does. */
   press(): void;
+  /** What a key of the piano does there, when it is more than going on. */
+  byKey?(): void;
 }
 
 /** A line stands at least this long before a key of the piano goes on, so the last note of the play skips nothing (ms). `AX-3 provisional:` */
@@ -33,7 +35,9 @@ export function goOnByKey(scene: Phaser.Scene, view: () => PlayedOver | null): v
     keyAt = now;
     if (since === null || !quiet || !scene.scene.isActive() || now - since < KEY_GOES_ON_MS) return;
     since = null;
-    view()?.press();
+    const over = view();
+    if (over?.byKey) over.byKey();
+    else over?.press();
   });
   scene.events.once('shutdown', () => {
     scene.events.off('update', watch);

@@ -2,28 +2,26 @@ import type { Chart } from '../core/chart';
 import { diatonicIndex, midiToSpelling } from '../core/chart/pitch';
 import { callRound, type CallRound } from '../core/band/birdCall';
 import { pageNeeds } from '../core/band/evening';
-import { PERSUADE_RULES } from '../core/band/persuade';
 import type { NoteJudged } from '../core/judge';
 import { gapCharts } from '../core/learn/gaps';
 import type { StepRow } from '../core/learn/rowQuest';
 import type { VoiceInstrument } from '../core/sound/sceneVoices';
 import type { RoundFor, TransposeTune } from '../core/transpose';
-import { BIRD_CALLS, MUSICIANS } from './adventure/scenesData';
+import { BIRD_CALLS } from './adventure/scenesData';
 import { contextOf } from './context';
 import { PlaySession } from './practice/PlaySession';
-import { TuneRoundsScene, type AskData, type TrainerKind } from './quests/TuneRoundsScene';
+import { askingKind, askingProgress, askingVoice, type AskingStep, type AskingStepId } from './quests/askingRounds';
+import { TuneRoundsScene, type AskData } from './quests/TuneRoundsScene';
 import type { MissMark } from './ui/sharp/transposeShapes';
 
-const STEPS = [{ id: 'first' }, { id: 'second' }, { id: 'third' }] as const;
-type CallStepId = (typeof STEPS)[number]['id'];
 
 /**
  * The birdwatcher's calls (ft_1_83 rule 1), opened only when they ask: a call sounds on their flute, its first note stands on the
  * staff, and the student finds the others on the keys by ear; each found note is written where it belongs. A wrong key says up or
  * down, near or far. The calls and their order are `core/band/birdCall.ts`.
  */
-export class BirdCallScene extends TuneRoundsScene<CallStepId, (typeof STEPS)[number], CallRound> {
-  protected readonly kind: TrainerKind<(typeof STEPS)[number]> = { pay: 'call', steps: STEPS, row: () => 1, asked: 'birdCall.listen', whole: 'birdCall.whole' };
+export class BirdCallScene extends TuneRoundsScene<AskingStepId, AskingStep, CallRound> {
+  protected readonly kind = askingKind('call', 'birdCall.listen', 'birdCall.whole');
   private place: readonly number[] = [];
   /** The missing notes found so far. */
   private found = 0;
@@ -37,19 +35,18 @@ export class BirdCallScene extends TuneRoundsScene<CallStepId, (typeof STEPS)[nu
 
   override init(data?: Partial<AskData>): void {
     super.init(data);
-    this.who = MUSICIANS.get(data?.ask?.character ?? '')?.instrument ?? null;
+    this.who = askingVoice(data);
   }
 
   protected override get voice(): VoiceInstrument | null {
     return this.who;
   }
 
-  protected get progress(): StepRow<CallStepId> {
-    const counted = Math.min(this.askedBand?.rounds ?? 0, PERSUADE_RULES.rounds);
-    return { cleared: STEPS.slice(0, counted).map((s) => s.id), row: 0, rounds: counted, ...(this.last === undefined ? {} : { last: this.last }) };
+  protected get progress(): StepRow<AskingStepId> {
+    return { ...askingProgress(this.askedBand), ...(this.last === undefined ? {} : { last: this.last }) };
   }
 
-  protected keep({ last }: StepRow<CallStepId>): Promise<boolean> {
+  protected keep({ last }: StepRow<AskingStepId>): Promise<boolean> {
     this.last = last;
     return Promise.resolve(true);
   }

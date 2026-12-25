@@ -218,7 +218,7 @@ test.describe('the boat round (ft_1_86)', () => {
     await page.evaluate(async () => {
       const { profiles } = window.__game.registry.get('context'), { id } = profiles.profile;
       profiles.active = { ...profiles.active, ladderLevels: { ...profiles.active.ladderLevels, 'reading-c4': 4, 'reading-g4': 2, 'reading-c5': 1, values: 10 } };
-      await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters: { traveller: { on: false } } } });
+      await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters: { sailor: { on: false } } } });
       await profiles.saveWorld(id, { ...(await profiles.worldOf(id)), flags: ['met-accordionist', 'known-accordionist'],
         band: { musicians: { fisherman: { rounds: 3, provenOn: '1998-11-20', joinedOn: '1998-11-21', job: 'second' } }, evenings: { fisherman: { on: '1998-11-22', playedOn: '1998-11-22' } } } });
     });

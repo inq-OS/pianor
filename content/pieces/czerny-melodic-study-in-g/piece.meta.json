@@ -1,0 +1,92 @@
+{
+  "id": "czerny-melodic-study-in-g",
+  "title": "Melodic study in G",
+  "titles": {
+    "et": "Meloodiline etüüd G-duur"
+  },
+  "composer": "Carl Czerny",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Cheerful",
+      "bars": [
+        0,
+        8
+      ]
+    },
+    {
+      "name": "A run",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "Further on",
+      "bars": [
+        17,
+        24
+      ]
+    },
+    {
+      "name": "Cheerful again",
+      "bars": [
+        25,
+        32
+      ]
+    },
+    {
+      "name": "In G minor",
+      "bars": [
+        33,
+        40
+      ]
+    },
+    {
+      "name": "Climbing",
+      "bars": [
+        41,
+        48
+      ]
+    },
+    {
+      "name": "Still in G minor",
+      "bars": [
+        49,
+        56
+      ]
+    },
+    {
+      "name": "Cheerful to the end",
+      "bars": [
+        57,
+        64
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "g-major",
+    "two-four",
+    "sixteenths",
+    "two-voices",
+    "key-change",
+    "two-hands"
+  ],
+  "source": "Carl Czerny (1791-1857), Melodic exercises Op. 840 No. 7, public domain; from the public-domain typesetting of the Mutopia Project (CzernyC/O840/op840-7, after the Schott print of 1855), converted by our own script and equal note for note to its MIDI file; its first part comes back at the end, as the print asks, but only its last eight bars; without the repeats; the left hand of bar 16 an octave lower, to stay on its own staff",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "format": "musicxml",
+      "file": "czerny-melodic-study-in-g.xml"
+    }
+  }
+}
