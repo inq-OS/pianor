@@ -305,6 +305,13 @@ export const learnSettingsSchema = z.object({
    */
   performanceCounts: medalSchema.optional(),
   teacherCounts: medalSchema.optional(),
+  /**
+   * The way round the game by the piano's keys (ft_1_90 rule 19), the teacher's choices per player: `pianoKeys` false switches
+   * it off; `pianoStaves` sets on how many staves its notes stand (absent: as many as the student reads). Optional fields, no
+   * version bump (d069.3).
+   */
+  pianoKeys: z.boolean().optional(),
+  pianoStaves: z.int().min(1).max(4).optional(),
 });
 
 /** Whether a learning run shows its live tempo in the top bar: only when the player turned it on (rule 18). */
@@ -402,6 +409,11 @@ export function steadyOn(settings: { readonly steady?: boolean | undefined }): b
 /** Whether the rhythm trainer stands among the stand's pictures (ft_1_78 rule 11): on unless the teacher switched it off. */
 export function rhythmOn(settings: { readonly rhythm?: boolean | undefined }): boolean {
   return settings.rhythm !== false;
+}
+
+/** Whether the piano's keys lead round the game (ft_1_90 rule 19): on unless the teacher switched it off. */
+export function pianoKeysOn(settings: { readonly pianoKeys?: boolean | undefined }): boolean {
+  return settings.pianoKeys !== false;
 }
 
 /** Whether the rhythm trainer may show the beats' numbers (ft_1_78 rule 7): on unless the teacher switched them off. */

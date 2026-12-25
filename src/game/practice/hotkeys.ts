@@ -12,7 +12,7 @@
 
 import { t, type StringKey } from '../../core/text/strings';
 
-export type HotkeyAction = 'section' | 'noteNames' | 'fingers' | 'click' | 'clickFaster' | 'clickSlower' | 'reset' | 'focus';
+export type HotkeyAction = 'section' | 'noteNames' | 'fingers' | 'click' | 'clickFaster' | 'clickSlower' | 'reset' | 'focus' | 'versions';
 
 /** Key code and the letter shown in brackets, by action. */
 export const HOTKEYS: Readonly<Record<HotkeyAction, { code: string; letter: string; shift?: boolean; name?: StringKey }>> = {
@@ -26,6 +26,8 @@ export const HOTKEYS: Readonly<Record<HotkeyAction, { code: string; letter: stri
   reset: { code: 'Space', letter: 'Space', name: 'key.space' },
   /** The staff alone on the screen, and back (ft_0_09 rule 1); K is no piano key. */
   focus: { code: 'KeyK', letter: 'K' },
+  /** The versions of the song, opened and closed (ft_1_80 rule 4); V alone is a piano key. */
+  versions: { code: 'KeyV', letter: 'Shift+V', shift: true },
 };
 
 /** Whether a key starts the play over from the first bar (practice): the space bar, plain. */

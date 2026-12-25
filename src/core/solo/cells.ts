@@ -8,9 +8,9 @@ import type { ChordSuffix } from '../backing/degree.ts';
 
 /**
  * What a cell is played over: a minor seventh, a minor chord at rest (its sixth or major seventh), a dominant, a dominant on
- * its way to a minor chord, a major chord, a half-diminished and a diminished one.
+ * its way to a minor chord, a major chord, a half-diminished and a diminished one, and any seventh chord of a blues.
  */
-export const COLOURS = ['m', 'm6', 'dom', 'dark', 'maj', 'hd', 'dim'] as const;
+export const COLOURS = ['m', 'm6', 'dom', 'dark', 'maj', 'hd', 'dim', 'blue'] as const;
 export type Colour = (typeof COLOURS)[number];
 
 /** Each colour's scale as half steps over the root, and the notes a line can rest on. */
@@ -22,9 +22,11 @@ export const COLOUR_SCALES: Readonly<Record<Colour, { readonly scale: readonly n
   maj: { scale: [0, 2, 4, 5, 7, 9, 11], rests: [0, 4, 7, 9, 2, 11] },
   hd: { scale: [0, 1, 3, 5, 6, 8, 10], rests: [0, 3, 6, 10] },
   dim: { scale: [0, 2, 3, 5, 6, 8, 9, 11], rests: [0, 3, 6, 9] },
+  // the sevenths of a blues take both thirds, and the fifth from below
+  blue: { scale: [0, 2, 3, 4, 5, 6, 7, 9, 10], rests: [0, 4, 7, 10, 9] },
 };
 
-const ROLES = ['line', 'close', 'riff', 'easy'] as const;
+const ROLES = ['line', 'close', 'riff', 'easy', 'turn'] as const;
 
 /** A cell's note: half steps over the root, start and length in ticks from the cell's start. */
 export interface CellNote {
@@ -35,7 +37,7 @@ export interface CellNote {
 
 export interface Cell {
   readonly over: Colour;
-  /** `line` runs on into the next cell; `close` ends a phrase; a `riff` is a phrase of its own, short enough to be known again, an `easy` one a riff in quarters and eighths on the beat, for bars traded with a beginner. */
+  /** `line` runs on into the next cell; `close` ends a phrase; a `riff` is a phrase of its own, short enough to be known again, an `easy` one a riff in quarters and eighths on the beat, for bars traded with a beginner; a `turn` the bar before the last of a twelve-bar blues, on its way to the home chord's fifth. */
   readonly role: (typeof ROLES)[number];
   readonly notes: readonly CellNote[];
   readonly ticks: number;
@@ -102,4 +104,5 @@ export const BORROWED: Readonly<Record<Colour, readonly { readonly from: Colour;
   // the minor sixth chord on its third
   hd: [{ from: 'm6', up: 3, weight: 0.6 }],
   dim: [{ from: 'dim', up: 3, weight: 0.5 }, { from: 'dim', up: 6, weight: 0.5 }, { from: 'dim', up: 9, weight: 0.5 }],
+  blue: [],
 };

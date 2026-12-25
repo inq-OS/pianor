@@ -11,7 +11,7 @@ import { startScene } from './scenes';
 import {
   canStepLapNumber, clearLapNumber, ownLapNumber, shownLapNumber, stepLapNumber,
   canStepTempoNumber, clearTempoNumber, helpChanged, helpOn, learnHelpChanged, learnHelpNote, learnHelpPages, ownTempoNumber, setLearnHelp, setTeacherCounts, shownTempoNumber, stepTempoNumber,
-  TEACHER_COUNTS, teacherCountsOf, tempoNumberShown, tempoNumberText, type LearnHelpLine, type LearnHelpPart,
+  PIANO_STAVES, pianoStavesOf, setPianoStaves, TEACHER_COUNTS, teacherCountsOf, tempoNumberShown, tempoNumberText, type LearnHelpLine, type LearnHelpPart,
 } from './teacher/learnHelpForm';
 import { C } from './ui/pixel/palette';
 import { inkDot } from './ui/pixel/paint/register';
@@ -28,7 +28,7 @@ const CHOICE_GAP = 9;
 /** A step button (an inked box, d130), as on the young-player page. */
 const STEP = { w: 22, gap: 3 } as const;
 /** Each part's heading. */
-const PART_TITLE = { notes: 'teacher.learnHelp', learn: 'teacher.learnHelp', book: 'teacher.learnHelp.book', stand: 'teacher.learnHelp.stand', rhythm: 'teacher.learnHelp.stand', band: 'teacher.learnHelp.band', laps: 'teacher.learnHelp.laps', tempo: 'teacher.learnHelp.tempo', numbers: 'teacher.learnHelp.numbers' } as const satisfies Record<LearnHelpPart, string>;
+const PART_TITLE = { notes: 'teacher.learnHelp', learn: 'teacher.learnHelp', book: 'teacher.learnHelp.book', stand: 'teacher.learnHelp.stand', rhythm: 'teacher.learnHelp.stand', band: 'teacher.learnHelp.band', laps: 'teacher.learnHelp.laps', piano: 'teacher.learnHelp.piano', tempo: 'teacher.learnHelp.tempo', numbers: 'teacher.learnHelp.numbers' } as const satisfies Record<LearnHelpPart, string>;
 /** A number's line: what it shows, and what its buttons do to the draft. */
 interface SteppedLine {
   name: string;
@@ -143,6 +143,7 @@ export class TeacherLearnHelpScene extends TeacherPage {
       const y = first + row * REGISTER.row;
       if ('aid' in entry) this.aidLine(book, y, draft, entry.aid);
       else if ('counts' in entry) this.countsLine(book, y, draft);
+      else if ('staves' in entry) this.stavesLine(book, y, draft);
       else if ('lap' in entry) this.lapLine(book, y, draft, entry.lap);
       else this.numberLine(book, y, draft, entry.number);
     });
@@ -152,7 +153,7 @@ export class TeacherLearnHelpScene extends TeacherPage {
       // what each aid does, in the lines' order, under them down the left page and on down the right one
       let page = left;
       let y = rowsEnd;
-      for (const note of entries.map((e) => ('aid' in e ? learnHelpNote(e.aid) : 'counts' in e ? t('teacher.learnHelp.note.counts') : null))) {
+      for (const note of entries.map((e) => ('aid' in e ? learnHelpNote(e.aid) : 'counts' in e ? t('teacher.learnHelp.note.counts') : 'staves' in e ? t('teacher.learnHelp.note.staves') : null))) {
         if (note === null) continue;
         const foot = (side: typeof left, from: number) => from + (this.textLines(note, side.w).length - 1) * REGISTER.row;
         if (page === left && foot(left, y) >= last) [page, y] = [right, rowsEnd];
@@ -213,6 +214,16 @@ export class TeacherLearnHelpScene extends TeacherPage {
       chosen: medal === now,
       onClick: () => this.change(setTeacherCounts(draft, medal)),
     })));
+  }
+
+  /** On how many staves the notes of the piano navigation stand (ft_1_90 rule 19): as the student reads them, or the first 1 to 4; greyed while it is off. */
+  private stavesLine(book: RegisterLayout, y: number, draft: LearnSettings): void {
+    const { left, right } = book, off = !helpOn(draft, 'pianoKeys');
+    this.label(left.x, y, clipToWidth(t('teacher.learnHelp.line.staves'), left.w, (v) => this.textWidth(v)), off ? C.dim : C.umberDark);
+    const now = pianoStavesOf(draft);
+    this.choiceBoxes(right, right.x + 4, y, PIANO_STAVES.map((staves) => ({
+      label: staves === null ? t('teacher.learnHelp.staves.grow') : String(staves), chosen: staves === now, onClick: () => this.change(setPianoStaves(draft, staves)),
+    })), off);
   }
 
   /**

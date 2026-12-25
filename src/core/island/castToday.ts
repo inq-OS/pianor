@@ -12,6 +12,7 @@ import type { PracticeLog } from '../progression/practiceLog';
 import { practiceMinutes } from '../progression/practiceTime';
 import { helperToday, type Helper } from '../plans/helper';
 import { castSettingOf } from './cast';
+import type { FireBook, FireHere } from './fireEvening';
 import type { Outing } from './habits';
 import type { Haunt } from './haunts';
 import { presentAt } from './castHours';
@@ -41,6 +42,8 @@ export interface CastTodayInput {
   readonly player?: string;
   /** The needs the student can answer (ft_1_73): a wanderer comes by itself only with one of them; absent, only when sent. */
   readonly answers?: ReadonlySet<AilmentNeed> | undefined;
+  /** Who plays and what, for an evening by the fire (ft_1_82 rule 22); absent, there is none. */
+  readonly fireBook?: FireBook | undefined;
 }
 
 export interface CastToday {
@@ -52,6 +55,8 @@ export interface CastToday {
   readonly wanderers: Readonly<Record<string, { readonly scene: string; readonly piece?: PieceId }>>;
   /** The teacher's helper standing in a scene of Keri today (ft_1_55, d354): never in the room. */
   readonly helper: { readonly helper: Helper; readonly scene: string } | null;
+  /** The evening by the fire (ft_1_82 rule 22); absent, there is none. */
+  readonly fire?: FireHere;
 }
 
 /** The picked characters whose hours hold `minute` of `day` (ft_1_50.AC8): who stands in a scene as a window opens and closes. */
@@ -76,6 +81,11 @@ export function standingElsewhere(cast: CastToday, curriculum: Curriculum, read:
   return [...characters, ...wanderers].filter(({ id, scene }) => scene !== here.scene && !here.shown.has(id));
 }
 
+/** Whether `id` is out today by its own draw, wherever that is: the day's unwell one is found among these, so an evening by the fire that brings others changes nothing of it (ft_1_73.AC2). */
+export function comesToday({ picked, fire }: Pick<CastToday, 'picked' | 'fire'>, id: CharacterId): boolean {
+  return picked[id] !== undefined && !fire?.guests.includes(id);
+}
+
 export function castToday(input: CastTodayInput, rules: { readonly presence: PresenceRules; readonly wanderers: WandererRules }): CastToday {
   const minutes = practiceMinutes(input.log, input.day, input.dayOf);
   const clean: Record<CharacterId, number> = {};
@@ -87,7 +97,7 @@ export function castToday(input: CastTodayInput, rules: { readonly presence: Pre
   const today = presence({
     day: input.day, practiceMinutes: minutes.total, practiceMinutesToday: minutes.today, characters: input.characters, openScenes: input.openScenes,
     world: input.world, curriculum: input.curriculum, statuses: [], cleanPlaysSinceLostTug: clean,
-    outing: input.outing,
+    outing: input.outing, fireBook: input.fireBook,
   }, rules.presence);
   const picked: Record<CharacterId, string> = {};
   for (const [id, c] of Object.entries(today.characters)) {
@@ -96,13 +106,13 @@ export function castToday(input: CastTodayInput, rules: { readonly presence: Pre
   const characters = input.minute === undefined ? picked : inHours(picked, input.curriculum, input.day, input.minute, rules.presence);
   const wanderers: Record<string, { scene: string; piece: PieceId }> = {};
   const alone = input.player === undefined || !input.answers ? undefined
-    : wanderersAlone(input.curriculum, input.day, input.characters.filter((c) => picked[c.id] !== undefined), input.world, input.answers, input.player, rules.wanderers);
+    : wanderersAlone(input.curriculum, input.day, input.characters.filter((c) => comesToday({ picked, ...(today.fire ? { fire: today.fire } : {}) }, c.id)), input.world, input.answers, input.player, rules.wanderers);
   for (const [id, scene] of Object.entries(wanderersToday(input.curriculum, input.day, input.openScenes, rules.wanderers, alone, input.outing))) {
     const piece = wandererPiece(input.curriculum, id, input.day, input.learned, alone, playedFor(input.world, id, input.day));
     if (piece !== undefined) wanderers[id] = { scene, piece };
   }
   const helper = input.player === undefined ? null : helperToday(input.curriculum, input.player, input.day, input.openScenes.map((s) => s.id));
-  return { characters, picked, wanderers, helper };
+  return { characters, picked, wanderers, helper, ...(today.fire ? { fire: today.fire } : {}) };
 }
 
 /** The wanderer hears the first whole play of `piece` after `since` (ft_1_37.AC7): notes right first try of its notes; null before one. */

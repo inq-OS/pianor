@@ -137,6 +137,10 @@ export const TUNABLES: readonly Tunable[] = [
     strayMs: { feature: 'ft_1_90', note: 'Only keys that follow one another within this time count as such a row', unit: 'ms', min: 200, max: 5000, step: 100 },
     hintPauseS: { feature: 'ft_1_90', note: 'After this long a pause in the playing, the sign of the calling keys shows', unit: 's', min: 0, max: 30, step: 1 },
     hintS: { feature: 'ft_1_90', note: 'The sign of the calling keys shows for this long', unit: 's', min: 0, max: 30, step: 1 },
+    growShare: { feature: 'ft_1_90', note: 'Another staff (the bass, notes further out) joins once this share of the notes it adds is read', unit: 'share', min: 0.1, max: 1, step: 0.05 },
+    growAsks: { feature: 'ft_1_90', note: 'A note counts as read after at least this many asks of late...', unit: 'count', min: 1, max: 50, step: 1 },
+    growMissed: { feature: 'ft_1_90', note: '...with at most this share of them missed...', unit: 'share', min: 0, max: 1, step: 0.05 },
+    growMs: { feature: 'ft_1_90', note: '...and its middle time to the right key within this', unit: 'ms', min: 500, max: 20000, step: 250 },
   }, { context: ['SHELF_RULES'] }),
   ...fieldsOf('tempo', 'DEFAULT_TEMPO_WINDOWS', 'windows', DEFAULT_TEMPO_WINDOWS, {
     perfectMs: { feature: 'core_01', note: 'A press this close to its time scores 100', unit: 'ms', min: 10, max: 300, step: 5 },

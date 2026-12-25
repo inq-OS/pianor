@@ -1,4 +1,4 @@
-// Covers ft_1_80.AC1, ft_1_80.AC3, ft_1_80.AC4, ft_1_80.AC5, ft_1_80.AC6, ft_1_80.AC8, ft_1_80.AC9, ft_1_80.AC11, ft_1_80.AC12.
+// Covers ft_1_80.AC1, ft_1_80.AC3, ft_1_80.AC4, ft_1_80.AC5, ft_1_80.AC6, ft_1_80.AC8, ft_1_80.AC9, ft_1_80.AC11, ft_1_80.AC12, ft_1_80.AC13.
 // One song, one card (ft_1_80): three made-up versions of one song are one entry of the book, and the button beside the title
 // in practice switches between them.
 import { type Page } from '@playwright/test';
@@ -82,6 +82,45 @@ test('ft_1_80.AC1 ft_1_80.AC4 ft_1_80.AC5 three versions are one card, and the b
   await waitForScene(page, 'menu');
   expect(await cards(page)).toEqual([VERSIONS[2]]);
   await shot(page, '1-book');
+  expectNoErrors(errors);
+});
+
+test('ft_1_80.AC13 Shift+V opens the versions, the arrows walk them, Esc closes them and Enter picks one', async ({ page }) => {
+  await page.clock.setFixedTime(E2E_FIXED_TIME).catch(() => undefined);
+  const errors = await openGame(page);
+  await addVersions(page);
+  await openPiece(page, 'River Song');
+  await waitForScene(page, 'practice');
+  /** The place of the choice the keyboard is on: null with the menu closed, -1 with no focus. */
+  const focused = () => page.evaluate(() => {
+    const scene = window.__game.scene.getScene('practice') as unknown as { menu: { buttons: unknown[] } | null; focusedButton?: unknown };
+    return scene.menu ? scene.menu.buttons.indexOf(scene.focusedButton) : null;
+  });
+  await page.keyboard.press('Shift+V');
+  await expect.poll(focused).toBe(0);
+  await shot(page, '14-key');
+  await page.keyboard.press('Shift+V');
+  await expect.poll(focused).toBeNull();
+  await page.keyboard.press('Shift+V');
+  await page.keyboard.press('ArrowDown');
+  await expect.poll(focused).toBe(1);
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('ArrowUp');
+  await expect.poll(focused).toBe(2);
+  // Esc closes the choice and stays in the piece
+  await page.keyboard.press('Escape');
+  await expect.poll(focused).toBeNull();
+  await waitForScene(page, 'practice');
+  expect(await playing(page)).toBe(VERSIONS[0]);
+  // opened with the mouse, the arrows walk it from the version played, and Space does not start the play over under it
+  await openVersions(page);
+  expect(await focused()).toBe(-1);
+  await page.keyboard.press('Space');
+  expect(await focused()).toBe(-1);
+  await page.keyboard.press('ArrowDown');
+  await expect.poll(focused).toBe(1);
+  await page.keyboard.press('Enter');
+  await expect.poll(() => playing(page)).toBe(VERSIONS[1]);
   expectNoErrors(errors);
 });
 
