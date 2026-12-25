@@ -16,7 +16,7 @@ import { checkPiece } from '../piece/check';
 import { pairsForPlay } from '../phrases';
 import { parseStyleList } from '../properties/styles';
 import { melodiesOf, windowKeys } from '../generate/similarity';
-import { cellWeight, companyOf, leansOnClash, levelsFor, madeSource, motifBarsOf, motifOf, motifSummary, MOTIF_SAMPLES, nearestMedian, texturesAllowed, parseTemplates, poolFor, PoolRequestError, dullProblem, marksOf, standsStill, statedDemand, templateProblems, tuneProblems, type Cadence, type Figure, type HandCell, type Form, type MadePair, type PoolContext, type RhythmCell } from './index';
+import { cellWeight, companyOf, leansOnClash, levelsFor, madeSource, motifBarsOf, motifOf, motifSummary, MOTIF_SAMPLES, nearestMedian, texturesAllowed, parseTemplates, poolFor, PoolRequestError, remake, dullProblem, marksOf, standsStill, statedDemand, templateProblems, tuneProblems, type Cadence, type Figure, type HandCell, type Form, type MadePair, type PoolContext, type RhythmCell } from './index';
 import { shippedLadders } from '../../../tests/helpers/ladders';
 
 // Drawing is the work these tests do, and CI's runners draw about four times slower than a laptop: the time limits
@@ -563,7 +563,7 @@ describe('the hands ladder in the made pairs (core_21 rule 28)', () => {
       const left = made.chart.tracks.find((t) => t.hand === 'LH')!.id;
       const degree = (step: string) => ('CDEFGAB'.indexOf(step) - home + 7) % 7;
       return made.chart.bars.map(({ index }) => {
-        const notes = made.chart.notes.filter((n) => n.bar === index).map((n) => ({ degree: degree(n.spelling.step), midi: n.midi, dur: n.dur, left: n.track === left }));
+        const notes = made.chart.notes.filter((n) => n.bar === index).map((n) => ({ degree: degree(n.spelling.step), midi: n.midi, tick: n.tick, dur: n.dur, left: n.track === left }));
         return { left: notes.filter((n) => n.left), tune: notes.filter((n) => !n.left) };
       });
     };
@@ -586,15 +586,41 @@ describe('the hands ladder in the made pairs (core_21 rule 28)', () => {
       expect(open.filter((d) => d !== 0).length / open.length).toBeGreaterThan(0.75); // a sixth's or fourth's chord may stand on the home note
     });
 
-    it('core_21.AC42 the notes of a left hand\'s bar are of one chord, and that chord holds most of the tune over it', () => {
+    it('core_21.AC42 the notes of a left hand\'s bar are of one chord, which holds half of every bar\'s tune and most of all', () => {
       const shares = following.flatMap((made) => barsOf(made).map(({ left, tune }) => {
         const fits = [0, 1, 3, 4, 5].filter((root) => left.every((n) => [0, 2, 4].includes((n.degree - root + 7) % 7)));
         expect(fits.length, made.abc).toBeGreaterThan(0);
-        const within = (root: number) => tune.filter((n) => [0, 2, 4].includes((n.degree - root + 7) % 7)).reduce((sum, n) => sum + n.dur, 0);
-        return Math.max(...fits.map(within)) / Math.max(1, tune.reduce((sum, n) => sum + n.dur, 0));
+        const [beat, start] = [480, Math.min(...tune.map((n) => n.tick))];
+        const weight = (n: (typeof tune)[number]) => n.dur * (n.tick === start ? 2 : n.tick % beat === 0 ? 1.25 : 0.75);
+        const sum = (of: typeof tune) => of.reduce((total, n) => total + weight(n), 0);
+        return tune.length === 0 ? 1 : Math.max(...fits.map((root) => sum(tune.filter((n) => [0, 2, 4].includes((n.degree - root + 7) % 7))))) / sum(tune);
       }));
-      expect(shares.reduce((a, b) => a + b, 0) / shares.length).toBeGreaterThan(0.73); // with the chords chosen blind to the tune: 0.69
+      expect(Math.min(...shares)).toBeGreaterThanOrEqual(0.5);
+      expect(shares.reduce((a, b) => a + b, 0) / shares.length).toBeGreaterThan(0.75);
     });
+
+    it('core_21.AC42 in a harmonic minor the left hand plays the raised seventh as the tune does', () => {
+      const pairs = poolFor({ ladder: 'reading-c5', level: 9, levels: Object.fromEntries(ladders.filter((l) => l.kind === 'reading').map((l) => [l.id, l.id === 'reading-c5' ? 9 : l.levels.length])), count: 40, seed: 'gap' }, withHands).pairs.filter((p) => p.derivation.signature.harmonic);
+      const made = pairs.flatMap((p) => (['moving-bass', 'broken-chord'] as const).flatMap((texture) => { const r = remake(p, { kind: 'texture', texture }, withHands); return r.ok ? [r.pair] : []; }));
+      const sevenths = made.flatMap((p) => barsOf(p).flatMap((b) => b.left.filter((n) => n.degree === 6).map((n) => ({ midi: n.midi, home: barsOf(p).at(-1)!.left[0]!.midi }))));
+      expect(sevenths.length).toBeGreaterThan(3);
+      expect(sevenths.filter(({ midi, home }) => (home - midi + 120) % 12 !== 1)).toEqual([]);
+    });
+
+    it('core_21.AC42 a held left hand that follows the tune keeps its hands level in another key', () => {
+      const held = following.filter((p) => p.derivation.texture === 'moving-bass');
+      const again = held.flatMap((p) => { const r = remake(p, { kind: 'key', fifths: p.derivation.signature.fifths === 0 ? 1 : 0 }, withHands); return r.ok ? [r.pair.profile.demand['hands']] : []; });
+      expect(again.length).toBeGreaterThan(8);
+      expect(new Set(again)).toEqual(new Set([5]));
+    });
+
+    it('core_21.AC42 a tune the left hand cannot follow costs no two-hand pair', () => {
+      const { pairs } = poolFor({ ladder: 'intervals', level: 7, levels: { ...own, hands: 6 }, count: 150, seed: 'share' }, withHands);
+      expect(pairs).toHaveLength(150);
+      const both = pairs.filter((p) => p.derivation.texture !== null);
+      expect(both.length).toBeGreaterThan(44); // a third is asked; with the choice made anew at every draw: 32
+      expect(both.filter((p) => p.derivation.texture === 'moving-bass' || p.derivation.texture === 'broken-chord').length).toBeGreaterThan(33); // where such a tune is not drawn again: 23
+    }, 60_000);
   });
 
   it('core_21.AC31 a request whose hand or staff the student\'s levels leave out is refused at once with its reason, not drawn until the attempts run out', () => {
