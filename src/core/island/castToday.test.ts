@@ -6,7 +6,7 @@ import type { Curriculum } from '../curriculum/curriculum';
 import type { BarPlay, PracticeLog } from '../progression/practiceLog';
 import { setCast } from './cast';
 import { AILMENT_RULES, helpRound, unwellToday } from '../ailment/ailment';
-import { castToday, comesToday, inHours, keptStanding, standingElsewhere, wandererPlay, type CastTodayInput } from './castToday';
+import { castToday, comesToday, inHours, keptStanding, standingElsewhere, wandererPlay, wanderersOut, type CastTodayInput } from './castToday';
 import { PLAIN_OUTING } from './habits';
 import { DEFAULT_PRESENCE_RULES, daysBetween } from './presenceRules';
 import { DEFAULT_WANDERER_RULES, sendWanderer } from './wanderer';
@@ -51,6 +51,23 @@ describe('who stands where today, for every player (ft_1_37 slice 3)', () => {
     const always = setCast(plain, 'fisherman', { chance: 1 });
     const after = (day: string) => castToday(input({ day, world: lost, curriculum: always, openScenes: haunts(['docks', 'plaza']) }), rules).characters.fisherman;
     expect([after('1998-11-21'), after('1998-11-22')]).toEqual(['plaza', undefined]);
+  });
+
+  it('ft_1_82.AC30 on a stormy evening one plays alone at the docks and everybody else is elsewhere, whoever is unwell', () => {
+    const always = setCast(setCast(plain, 'puuvaim', { chance: 1 }), 'fisherman', { chance: 1 });
+    const at = (wind: 0 | 3, curriculum = always) => castToday(input({ curriculum, ballads: ['air'], outing: { ...PLAIN_OUTING, moment: { move: 0, phase: 'dusk', wind }, minutes: 60 } }), rules);
+    const calm = at(0), storm = at(3);
+    expect(calm.lone).toBeUndefined();
+    expect(storm.lone).toMatchObject({ tune: 'air', who: 'traveller', scene: 'docks', guest: true });
+    expect(storm.wanderers).toEqual({ traveller: { scene: 'docks' } });
+    expect(Object.keys(storm.characters).sort()).toEqual(['fisherman', 'puuvaim']);
+    expect(Object.values(storm.characters)).not.toContain('docks');
+    // only the music brought the one alone, who asks for nothing
+    expect(wanderersOut(storm)).toEqual([]);
+    // sent by the teacher, the one alone keeps the piece to ask for
+    const sent = at(3, sendWanderer(always, 'traveller', '1998-11-18', 'a'));
+    expect(sent.wanderers).toEqual({ traveller: { scene: 'docks', piece: 'a' } });
+    expect(wanderersOut(sent)).toEqual(['traveller']);
   });
 
   it('ft_1_82.AC28 the evening by the fire calls its players there, once it is dusk and unless the teacher keeps them away', () => {

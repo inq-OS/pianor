@@ -47,12 +47,12 @@ import { lineSpot, TALK, thoughtSpot, type LineArea } from '../../core/layout/ta
 import { readingMs } from '../../core/scene/scriptRunner';
 import { scriptInk, spokenLine, spokenPages, talkColour } from '../ui/pixel/talkArt';
 import type { ScriptView } from '../../core/scene/scriptRunner';
-import { ACTORS, CHARACTERS, CONCEPTS, CONVERSATIONS, EXCHANGE_RULES, ITEMS, MUSICIANS, SCRIPTS, TUG_RULES, WANDERER_RULES } from './scenesData';
+import { ACTORS, BIRD_CALLS, CHARACTERS, CONCEPTS, CONVERSATIONS, EXCHANGE_RULES, ITEMS, MUSICIANS, SCRIPTS, TUG_RULES, WANDERER_RULES } from './scenesData';
 import type { Curriculum } from '../../core/curriculum/curriculum';
 import { castCharacter, castSettingOf, castTeachPiece, taughtInTalk, teachablePieces, tugRulesFor } from '../../core/island/cast';
 import { tunesAwaited } from '../../core/island/habits';
 import { characterPlace, mayStandIn, wandererPlace } from '../../core/island/haunts';
-import { comesToday, inHours, keptStanding, standingElsewhere, wandererPlay, type CastToday } from '../../core/island/castToday';
+import { comesToday, inHours, keptStanding, standingElsewhere, wandererPlay, wanderersOut, type CastToday } from '../../core/island/castToday';
 import { FIRE_RULES, placesByFire } from '../../core/island/fireEvening';
 import { FAIR_RULES, fairGoers } from '../../core/island/fairDay';
 import { DEFAULT_PRESENCE_RULES, placeKey } from '../../core/island/presenceRules';
@@ -61,6 +61,7 @@ import { helperTicks } from '../../core/plans/helper';
 import { giveKeepsake, keptToday, playedFor, wandererAsks, wandererVerdict, wandererIdle, wandererWords, wanderersAiling } from '../../core/island/wanderer';
 import { pieceTitle } from '../../core/text/pieceTitle';
 import { castChanges, castHere, changeCast, comingTo, forgetCastChanges, needsAnswered, needsMastered } from '../visit/castHere';
+import { atShelter, wandererSpot } from '../../core/island/stormEvening';
 import { castHereNow, castStates, changed, scenePeople, withChanges, type CastChanges, type CastScene, type CastState } from '../../core/island/sceneCast';
 import { castPanel } from '../../core/layout/castPanel';
 import { TOOL_ICONS } from '../ui/pixel/toolArt';
@@ -97,8 +98,8 @@ import { EMBER_STEPS, emberGame, emberStepAfter, emberTuneInSteps, type EmberSte
 import { firstHalfGame, halfHeldFor, halvesStepAfter, heldHalf, tuneText, twoHalvesGame, type HalvesStep } from '../../core/halves';
 import type { TurnGame } from '../../core/turns';
 import roundsJson from '../../../content/music/rounds.json';
-import { boatStepAfter, sungAsked, sungNext, sungPages, tuneInSteps, tuneRequest, type BoatStep, type RoundPage, type RoundTune } from '../../core/boatround';
-import { askedSong, LAST_WORD_RULES, leftHand, leftsTurn, roundOf, songInSteps, songRequest, stepAfter, type Song, type SongRequest } from '../../core/lastword';
+import { boatStepAfter, sungAsked, sungNext, sungPages, tuneInSteps, tuneRequest, type BoatStep, type RoundKind, type RoundPage, type RoundTune } from '../../core/boatround';
+import { askedSong, callsOf, LAST_WORD_RULES, leftHand, leftsTurn, roundOf, songInSteps, songRequest, stepAfter, type Song, type SongRequest } from '../../core/lastword';
 import { BoatRoundView } from './boatRoundView';
 import { TradeView } from './tradeView';
 import { phraseContent } from '../backing/phraseContent';
@@ -144,7 +145,7 @@ import { meetCharacter, memoriesTold } from '../../core/island/presenceRules';
 import type { WorldState } from '../../core/island/worldState';
 import { recallsOf, type RecallInput } from '../../core/dialogue/recall';
 import type { Plays } from '../../core/voices';
-import { playsLike, toldOf } from '../humming';
+import { movesOf, playsLike, SCENE_VOICES, toldOf } from '../humming';
 import type { TalkFacts } from '../../core/dialogue/talk';
 import type { Conversation } from '../../core/dialogue/conversation';
 import { Random } from '../../core/random';
@@ -545,8 +546,8 @@ export class AdventureScene extends PixelScene {
     this.time.addEvent({ delay: HOURS_LOOK_MS, loop: true, callback: () => this.followHours() });
     // whoever stands here adds a voice to the scene's music (ft_1_41.AC6), silent while somebody talks
     const leaves = contextOf(this).placeSounds?.peopled(() => (this.talk || this.wandererLine || this.helperAsking || this.scripted ? null : [...this.characterSpots.keys(), ...this.wanderersHere.ids]),
-      // of those the ones of the student's band play together (ft_1_82 rule 17), and by the fire whoever plays (rule 22)
-      (...asked) => (this.world ? playedTogether(this, this.world, { fair: this.fairHere, fire: this.sceneData.id === FIRE_RULES.scene ? this.castNow.fire : undefined }, ...asked) : null));
+      // of those the ones of the student's band play together (ft_1_82 rule 17), by the fire whoever plays (rule 22), and in a storm the one in the shelter (rule 23)
+      (...asked) => (this.world ? playedTogether(this, this.world, { fair: this.fairHere, fire: this.sceneData.id === FIRE_RULES.scene ? this.castNow.fire : undefined, lone: this.castScene === this.castNow.lone?.scene ? this.castNow.lone : undefined }, ...asked) : null));
     if (leaves) this.events.once('shutdown', leaves);
     // a tug still playing when the scene closes is silenced and not kept
     this.events.once('shutdown', () => { this.tug?.stop(); this.tug = null; this.teach?.stop(); this.teach = null; this.exchange?.stop(); this.exchange = null; this.book?.stop(); this.book = null; this.evening?.stop(); this.evening = null; });
@@ -1267,8 +1268,9 @@ export class AdventureScene extends PixelScene {
 
   /** Who stands where by the day: `today`, and every character for a power user (ft_Y_20) and the dev switches. */
   private get dayCast(): CastToday {
-    const day = this.today ?? NOBODY_YET;
-    if (!this.everyoneHere) return day;
+    const day = atShelter(this.today ?? NOBODY_YET, this.castIn);
+    // on a stormy evening one is alone here for them too
+    if (!this.everyoneHere || day.lone?.scene === this.castScene) return day;
     const all = [...CHARACTERS.values()].filter((c) => mayStandIn(c, this.castScene)).map((c) => [c.id, this.castScene] as const);
     return { ...day, characters: { ...day.characters, ...Object.fromEntries(all) } };
   }
@@ -1287,7 +1289,7 @@ export class AdventureScene extends PixelScene {
   }
 
   private get castPeople() {
-    return scenePeople(this.sceneData, this.castIn, CHARACTERS.values(), WANDERER_RULES.wanderers);
+    return scenePeople(this.sceneData, this.castIn, CHARACTERS.values(), WANDERER_RULES.wanderers, this.today?.lone);
   }
 
   private get castChanges(): CastChanges {
@@ -1529,11 +1531,9 @@ export class AdventureScene extends PixelScene {
       const known = characterKnown(this.world?.flags ?? [], def.id);
       const label = !known ? t('character.unknown') : def.name.kind === 'generated' ? def.id : lineText(def.name.name);
       let talking = false;
-      // seen from afar in a place one can walk into: the press goes to the way in, and the talk is had there
-      const afar = !this.sceneData.ground && behindWay(place, this.ways());
       const person = this.person(own, actor, place, {
         area, here, label, talking: () => talking, thinks: () => !talking,
-        press: afar || !here ? null : () => {
+        press: this.afar(place) || !here ? null : () => {
           if (this.castOpen) this.showCast(false);
           void this.openTalk(def, this.characterSpots.get(def.id)!());
         },
@@ -1542,6 +1542,11 @@ export class AdventureScene extends PixelScene {
       this.figures.set(def.id, (state) => { talking = state === 'talk'; person.show(this.time.now); });
       if (here) this.characterSpots.set(def.id, person.head);
     }
+  }
+
+  /** Whether one on `place` is seen from afar in a place one can walk into: a press goes to the way in, and the talk is had there. */
+  private afar(place: StandingPlace): boolean {
+    return !this.sceneData.ground && behindWay(place, this.ways());
   }
 
   /** What plays or talks over the scene now: one at a time, and the scene's own things wait meanwhile. */
@@ -1637,7 +1642,7 @@ export class AdventureScene extends PixelScene {
     if ('teach' in outcome) return this.openTeach(def, head, outcome.teach);
     if ('exchange' in outcome) return this.openExchange(def, head);
     if ('lastWord' in outcome) return this.openLastWord(def, head);
-    if ('boatRound' in outcome) return this.openBoatRound(def, head, outcome.boatRound === 'sung');
+    if ('boatRound' in outcome) return this.openBoatRound(def, head, outcome.boatRound);
     if ('ember' in outcome) return this.openEmber(def, head);
     if ('halves' in outcome) return this.openHalves(def, head);
     if ('trade' in outcome) return this.openTrade(def, head);
@@ -1716,7 +1721,7 @@ export class AdventureScene extends PixelScene {
   private unwellNow(): Unwell | null {
     if (!this.world) return null;
     const { today } = this, cast = [...CHARACTERS.values()].filter((c) => (today !== null && comesToday(today, c.id)) || (this.everyoneHere && mayStandIn(c, this.castScene)));
-    const guests = this.curriculum ? wanderersAiling(this.curriculum, this.todayString(), Object.keys(this.today?.wanderers ?? {}), WANDERER_RULES) : [];
+    const guests = this.curriculum ? wanderersAiling(this.curriculum, this.todayString(), this.today ? wanderersOut(this.today) : [], WANDERER_RULES) : [];
     const everyone: Ailing[] = [...cast, ...guests], can = needsAnswered(this), day = this.todayString(), player = contextOf(this).profiles.profile.id;
     const who = everyone.find((c) => c.id === unwellToday(everyone, this.world!, day, can, player));
     const ailment = who ? ailmentToday(who, this.world, day, can, player) : null;
@@ -2088,19 +2093,18 @@ export class AdventureScene extends PixelScene {
   /** The wanderers standing here today (ft_1_37.AC6), each on the scene's first place, pressable; the line one says over its head. */
   private wanderers(at: Rect): void {
     // the first place near enough to stand and talk at: a far one (drawn smaller) is out on the sea
-    const place = wandererPlace(this.sceneData);
-    if (!place) return;
-    const { leaving } = this.walkers;
+    const { leaving } = this.walkers, { lone } = this.castNow;
     for (const def of WANDERER_RULES.wanderers) {
       const { id } = def, ask = this.castNow.wanderers[id], actor = ACTORS.get(def.actor);
-      if (!actor) continue;
+      const place = wandererSpot(this.sceneData, this.castScene, id, lone);
+      if (!actor || !place) continue;
       if (ask?.scene !== this.sceneData.id) {
         // on its way out: seen, no longer spoken to
         if (leaving.includes(id)) this.person({ id }, actor, place, { area: at, here: false, label: '', talking: () => false, thinks: () => false, press: null });
         continue;
       }
       const who: Ailing = { id, ...(def.unwell ? { ailments: def.unwell.ailments.map((a) => a.ailment) } : {}) }, ill = this.unwell?.id === id ? this.unwell.ailment : undefined;
-      const person = this.person(who, actor, place, { area: at, label: lineText(def.name), talking: () => this.wandererLine?.id === id && this.time.now < this.wandererSpeaksUntil, thinks: () => this.wandererLine?.id !== id, press: () => this.pressWanderer(id) });
+      const person = this.person(who, actor, place, { area: at, label: lineText(def.name), talking: () => this.wandererLine?.id === id && this.time.now < this.wandererSpeaksUntil, thinks: () => this.wandererLine?.id !== id, press: this.afar(place) ? null : () => this.pressWanderer(id) });
       if (!person) continue;
       const line = this.wandererLine;
       if (line?.id === id) {
@@ -2728,13 +2732,17 @@ export class AdventureScene extends PixelScene {
   private prepareSong(conversation: Conversation, def: CharacterDef): void {
     this.songMaker?.song.stop();
     this.songMaker = null;
-    const voice = def.voice === undefined ? undefined : SHIPPED_VOICES.get(def.voice);
-    if (!voice || !Object.values(conversation.nodes).some((node) => node.effects?.some((e) => 'lastWord' in e))) return;
+    const asked = Object.values(conversation.nodes).flatMap((node) => node.effects ?? []).find((e) => 'lastWord' in e);
+    if (!asked) return;
+    // one who asks in a voice of its own sings in its moves (ft_1_70), another in those of the tunes it hums
+    const voice = SCENE_VOICES.find((v) => v.character === def.id)?.tunes;
+    const moves = (def.voice === undefined ? undefined : SHIPPED_VOICES.get(def.voice)?.moves) ?? (voice === undefined ? null : movesOf(voice));
+    if (!moves) return;
     const { profiles } = contextOf(this);
     // another song every time; the round log keeps the seed
     const seed = `${def.id}|${new Date().toISOString()}`;
     const left = leftHand(GENERATOR_LADDERS, profiles.ladderLevels).alone && leftsTurn(profiles.profile.rounds ?? []);
-    const ask = songRequest(GENERATOR_LADDERS, profiles.ladderLevels, voice.moves, LAST_WORD_RULES.lines, Random.derive(seed, 'ask'), left);
+    const ask = songRequest(GENERATOR_LADDERS, profiles.ladderLevels, moves, LAST_WORD_RULES.lines, Random.derive(seed, 'ask'), { left, ...(asked.lastWord === 'calls' ? { calls: callsOf(BIRD_CALLS) } : {}) });
     this.songMaker = { ask, seed, song: new MadeInSteps(this, songInSteps(ask, Random.derive(seed, 'song'))) };
   }
 
@@ -2787,10 +2795,10 @@ export class AdventureScene extends PixelScene {
   }
 
   /** The conversation's `boatRound` outcome (ft_1_86): both play one page, one of them a phrase behind; what was played is kept in the round log and pays. */
-  private openBoatRound(def: CharacterDef, head: { x: number; y: number }, always: boolean): boolean {
+  private openBoatRound(def: CharacterDef, head: { x: number; y: number }, kind: RoundKind): boolean {
     const { roundMaker: maker } = this, step = this.boatAsk(), { profiles } = contextOf(this);
     if (!maker) return false;
-    const sung = sungNext(profiles.profile.rounds ?? [], sungPages(roundsJson), step, GENERATOR_LADDERS, profiles.ladderLevels, always);
+    const sung = sungNext(profiles.profile.rounds ?? [], sungPages(roundsJson), step, GENERATOR_LADDERS, profiles.ladderLevels, kind);
     return sung ? this.playBoatRound(def, head, { tune: sung, step }, sungAsked(sung)) : this.playBoatRound(def, head, { tune: maker.tune.made(), step }, maker.seed);
   }
 

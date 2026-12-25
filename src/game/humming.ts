@@ -10,7 +10,7 @@ import { tunesFileSchema } from '../core/sound/music';
 import { voicesFileSchema, type Hum, type PlaceNow } from '../core/sound/sceneVoices';
 import { pieceTitle } from '../core/text/pieceTitle';
 import { TITLE_FITS, type Hummed } from '../core/dialogue/recall';
-import { humFrom, linesHeard, mannerNow, parseManner, parseSayings, playsAs, playsPlainly, type HeardLine, type Plays, type Repertoire } from '../core/voices';
+import { humFrom, linesHeard, mannerNow, movesIn, parseManner, parseSayings, playsAs, playsPlainly, type HeardLine, type Plays, type Repertoire } from '../core/voices';
 import { piecesThatAreOn, tunePieces, type Piece } from './pieceList';
 
 const sayingsFiles = import.meta.glob<unknown>('../../content/voices/*/sayings.json', { eager: true, import: 'default' });
@@ -93,6 +93,12 @@ export function auditionAlike(character: string, a: Dials, b: Dials): boolean {
 export function playsLike(voice: string | undefined, now: PlaceNow, { nature, keepsTime = false }: { nature?: Nature | undefined; keepsTime?: boolean } = {}): Plays {
   const own = voice === undefined ? undefined : repertoires.get(voice);
   return own ? playsAs(mannerNow({ ...own.manner, ...nature }, now), { keepsTime }) : playsPlainly;
+}
+
+/** How the tunes of a character's voice move (`movesIn`); null for one without a voice. */
+export function movesOf(voice: string): number[][] | null {
+  const own = repertoires.get(voice);
+  return own ? movesIn(own.sayings) : null;
 }
 
 /** The title of a tune a character hums, by its id. */

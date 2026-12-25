@@ -651,8 +651,8 @@
           }
         },
         {
-          "text": "talk.scholar.askLater",
-          "next": "bye"
+          "text": "talk.scholar.askRound",
+          "next": "round"
         }
       ]
     },
@@ -666,17 +666,7 @@
         },
         {
           "text": "talk.scholar.askPlay",
-          "next": "games",
-          "when": {
-            "any": [
-              {
-                "taught": "scholar-1"
-              },
-              {
-                "exchange": true
-              }
-            ]
-          }
+          "next": "games"
         },
         {
           "text": "talk.scholar.askLater",
@@ -688,6 +678,16 @@
     "games": {
       "speaker": "character",
       "line": "talk.scholar.games",
+      "when": {
+        "any": [
+          {
+            "taught": "scholar-1"
+          },
+          {
+            "exchange": true
+          }
+        ]
+      },
       "choices": [
         {
           "text": "talk.scholar.askTug",
@@ -698,8 +698,32 @@
           "next": "trade"
         },
         {
+          "text": "talk.scholar.askRound",
+          "next": "round"
+        }
+      ],
+      "next": "games-new"
+    },
+    "games-new": {
+      "speaker": "character",
+      "line": "talk.scholar.games",
+      "choices": [
+        {
+          "text": "talk.scholar.askRound",
+          "next": "round"
+        },
+        {
           "text": "talk.scholar.askLater",
           "next": "bye"
+        }
+      ]
+    },
+    "round": {
+      "speaker": "character",
+      "line": "talk.scholar.round",
+      "effects": [
+        {
+          "boatRound": "made"
         }
       ]
     },
