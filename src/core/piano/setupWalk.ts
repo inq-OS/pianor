@@ -167,8 +167,8 @@ export function setupOf(walk: SetupWalk): PianoSetup | null {
 
 /**
  * How long after a note was sent the same note coming in is the piano's echo, in ms, and how many echoes of one
- * question prove it: a student playing along with the tune may hit one or two of its notes in time. The two times may be
- * read from the audio clock a little apart, so an echo can seem to come up to `slipMs` early.
+ * question prove it: a student playing along with the tune may hit one or two of its notes in time. A key's time
+ * went over the audio clock and back, so an echo can seem to come up to `slipMs` early.
  */
 export const ECHO_RULES = { withinMs: 120, proof: 3, slipMs: 20 };
 

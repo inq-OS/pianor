@@ -154,8 +154,7 @@ export class PianoSetupScene extends PixelScene {
     const offNotes = keyboard.onNote((event) => {
       if (event.kind === 'on' && event.source === MICROPHONE_SOURCE) return this.micHeard(event.midi);
       if (event.kind !== 'on' || (event.source !== MIDI_SOURCE && event.source !== VIRTUAL_SOURCE)) return;
-      // by when it came in, not by when the game got round to it: a busy machine would take our own note for a person's key
-      if (this.ear.heard(event.midi, keyArrivedAt(event.timeMs, event.source !== MIDI_SOURCE))) {
+      if (this.ear.heard(event.midi, this.cameInAt(event))) {
         if (this.ear.proven) this.tell({ kind: 'echo' });
         return;
       }
@@ -302,15 +301,19 @@ export class PianoSetupScene extends PixelScene {
     if (step === 'click') this.playClicks();
   }
 
-  /** The ear keeps our notes on the clock the keys carry. */
-  private sentOut(midi: number, domMs: number): void {
-    this.ear.note(midi, contextOf(this).audio.clock.fromDomTime(domMs));
+  /**
+   * When a key came in, on the page's clock: not when the game got round to it, or a busy machine would take our own note
+   * for a person's key. Turned back from song time at once, since the audio clock may jump or fall behind from one second to the next.
+   */
+  private cameInAt(event: NoteEvent): number {
+    const now = performance.now();
+    return now + keyArrivedAt(event.timeMs, event.source !== MIDI_SOURCE) - contextOf(this).audio.clock.fromDomTime(now);
   }
 
   private light(keys: readonly { midi: number; channel: number }[], velocity: number): void {
     const now = performance.now();
     for (const { midi, channel } of keys) {
-      this.sentOut(midi, now);
+      this.ear.note(midi, now);
       this.send([NOTE_ON | channel, midi, velocity]);
     }
     this.lit = [...keys];
@@ -327,7 +330,7 @@ export class PianoSetupScene extends PixelScene {
     const start = performance.now() + AHEAD_MS;
     TUNE.midis.forEach((midi, i) => {
       const at = start + i * TUNE.everyMs;
-      this.sentOut(midi, at);
+      this.ear.note(midi, at);
       this.send([NOTE_ON | channel, midi, TUNE.velocity], at);
       this.send([NOTE_OFF | channel, midi, 0], at + TUNE.heldMs);
     });

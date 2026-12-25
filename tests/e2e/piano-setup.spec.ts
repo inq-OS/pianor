@@ -154,6 +154,12 @@ test('ft_1_89.AC4 a piano that sends our notes back is found out, and gets nothi
   await play(page, 21);
   await expect.poll(() => step(page)).toBe('high');
   await play(page, 108);
+  // the sound falls behind, as on a machine too busy to fill it: a note sent and its echo stand further apart on that clock
+  await page.evaluate(() => {
+    const { clock } = window.__game.registry.get('context').audio as { clock: { fromDomTime(domMs: number): number } };
+    const real = clock.fromDomTime.bind(clock), from = performance.now();
+    clock.fromDomTime = (domMs) => real(domMs) - (performance.now() - from) / 2;
+  });
   await answer(page, 'No');
   await expect.poll(() => step(page)).toBe('review');
   await answer(page, 'Save');
