@@ -4,7 +4,7 @@
  * view plays and draws it.
  */
 import type { Chart } from '../chart';
-import { buildSteps } from '../judge';
+import { buildSteps, type NoteProgress } from '../judge';
 import type { Hand } from '../learn/plan';
 import type { Pair } from '../phrases';
 import { Random } from '../random';
@@ -32,6 +32,8 @@ export const FORK_WITHIN = 2;
 
 const keysOf = (chart: Chart): number[][] => buildSteps(chart).map((s) => s.noteIndices.map((i) => chart.notes[i]!.midi));
 
+const sameKeys = (a: Chart, b: Chart): boolean => JSON.stringify(keysOf(a)) === JSON.stringify(keysOf(b));
+
 /** Where `right` and `other` part; null when they do not within `FORK_WITHIN` steps, or no key there tells them apart. */
 export function forkOf(right: Chart, other: Chart): Fork | null {
   const [a, b] = [keysOf(right), keysOf(other)];
@@ -48,6 +50,32 @@ export function choiceOf(fork: Fork, step: number, midi: number): 'right' | 'oth
   if (step > fork.step) return 'right';
   if (step < fork.step) return null;
   return fork.right.includes(midi) ? 'right' : fork.other.includes(midi) ? 'other' : null;
+}
+
+/** How the notes of one of two written answers show: each note's state, those a wrong key came before, and the notes waited for. */
+export interface AnswerShown {
+  readonly progress: readonly NoteProgress[];
+  readonly retried: readonly boolean[];
+  readonly awaiting: readonly number[];
+}
+
+/**
+ * Both written answers while the choice is open and the right one waits at `step`: the steps before it are the same in both
+ * and show alike, and a chord begun shows on neither, so nothing on the staves says which answer is the right one.
+ */
+export function openAnswers(right: Chart, other: Chart, step: number, played: Pick<AnswerShown, 'progress' | 'retried'>): { right: AnswerShown; other: AnswerShown } {
+  const steps = buildSteps(right), done = steps.slice(0, step).map((s) => new Map(s.noteIndices.map((i) => [right.notes[i]!.midi, i])));
+  const shown = (chart: Chart): AnswerShown => {
+    const progress: NoteProgress[] = chart.notes.map(() => 'pending'), retried = chart.notes.map(() => false), its = buildSteps(chart);
+    done.forEach((keys, at) => its[at]?.noteIndices.forEach((i) => {
+      const as = keys.get(chart.notes[i]!.midi);
+      if (as === undefined) return;
+      progress[i] = played.progress[as] ?? 'pending';
+      retried[i] = played.retried[as] ?? false;
+    }));
+    return { progress, retried, awaiting: its[step]?.noteIndices ?? [] };
+  };
+  return { right: shown(right), other: shown(other) };
 }
 
 /** A pair with its piece's chart, and the hand the student answers it with when it is one. */
@@ -71,14 +99,15 @@ const signs = (chart: Chart): string => JSON.stringify([chart.meterMap[0], chart
 /**
  * The second answer for `asked`: another pair's of the book, as long, for the same hands, that parts from the right one at
  * the beginning; one in the same meter and key before the others, as those are harder to tell apart (AX-1). None when the
- * book has none.
+ * book has none. A question that is `known` may not be the other pair's too: both answers would belong to it.
  */
-function otherAnswer(right: Chart, asked: MovePair, book: readonly MovePair[], random: Random): { chart: Chart; fork: Fork } | null {
+function otherAnswer(move: Move, { answer: right, question }: TurnCharts, asked: MovePair, book: readonly MovePair[], random: Random): { chart: Chart; fork: Fork } | null {
   const bars = ({ pair }: MovePair) => pair.answer.bars.to - pair.answer.bars.from;
   let farther: { chart: Chart; fork: Fork } | null = null;
   for (const p of random.shuffle(book.filter((b) => b.pair.id !== asked.pair.id && bars(b) === bars(asked)))) {
-    const chart = turnCharts(p.chart, p.pair, p.hand).answer, near = signs(chart) === signs(right);
+    const turn = turnCharts(p.chart, p.pair, p.hand), chart = turn.answer, near = signs(chart) === signs(right);
     if ((farther && !near) || playedHands(chart) !== playedHands(right)) continue;
+    if (move === 'known' && sameKeys(turn.question, question)) continue;
     const fork = forkOf(right, chart);
     if (fork && near) return { chart, fork };
     if (fork) farther = { chart, fork };
@@ -100,7 +129,7 @@ export function moveTurn(move: Move, asked: MovePair, book: readonly MovePair[],
   const turn = turnCharts(chart, pair, hand);
   if (move === 'ahead') return { move, turn };
   const random = new Random(`exchange-move#${seed}#${pair.id}`);
-  const other = otherAnswer(turn.answer, asked, book, random);
+  const other = otherAnswer(move, turn, asked, book, random);
   return other ? { move, turn, other: { ...other, left: random.chance(0.5) } } : null;
 }
 

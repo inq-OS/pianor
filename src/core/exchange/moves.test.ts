@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildSteps } from '../judge';
 import { compilePiece } from '../piece/compile';
-import { choiceOf, forkOf, moveDue, moveTurn, type MovePair } from './moves';
+import { choiceOf, forkOf, moveDue, moveTurn, openAnswers, type MovePair } from './moves';
 
 const tune = (id: string, abc: string, key = 'C') => compilePiece({
   abc: `X:1\nT:T\nM:4/4\nL:1/4\nK:${key}\n${abc}`,
@@ -42,6 +42,10 @@ describe('a character\'s own move in the exchange (ft_1_21.AC37)', () => {
       expect(turn.other!.fork).toEqual({ step: 0, right: [64], other: [67] });
       expect(moveTurn(move, asked, [asked, same], 's')).toBeNull();
     }
+    // two pairs that ask the same question both answer it: only an answer told by ear can part them
+    const twin = pairOf('e', 'C D E F | G2 G2 | G F E D | C4 |]');
+    expect(moveTurn('known', asked, [twin], 's')).toBeNull();
+    expect(moveTurn('heard', asked, [twin], 's')).not.toBeNull();
     // the same day draws the same sides
     expect(moveTurn('known', asked, [other], 's')).toEqual(moveTurn('known', asked, [other], 's'));
   });
@@ -55,5 +59,15 @@ describe('a character\'s own move in the exchange (ft_1_21.AC37)', () => {
     expect(choiceOf(fork, 1, 64)).toBe('right');
     // past the fork the right one was found, whichever keys it took
     expect(choiceOf(fork, 2, 67)).toBe('right');
+  });
+
+  it('ft_1_21.AC37 while the choice is open both answers show the same: a chord begun shows on neither, a step done on both', () => {
+    const right = tune('x', '[CE] [CE] G2 | C4 | C4 | C4 |]'), other = tune('y', '[CE] [CG] G2 | C4 | C4 | C4 |]');
+    const progress = right.notes.map((_, i) => (i < 3 ? 'correct' as const : 'pending' as const));
+    const shown = openAnswers(right, other, 1, { progress, retried: right.notes.map((_, i) => i === 1) });
+    expect(shown.right.progress.slice(0, 4)).toEqual(['correct', 'correct', 'pending', 'pending']);
+    expect(shown.right).toEqual(shown.other);
+    expect(shown.right.retried.slice(0, 4)).toEqual([false, true, false, false]);
+    expect(shown.right.awaiting).toEqual([2, 3]);
   });
 });

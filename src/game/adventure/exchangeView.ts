@@ -3,7 +3,7 @@ import { PLAYBACK_VELOCITY, playbackNotes, type Chart } from '../../core/chart';
 import { playsPlainly, type Plays } from '../../core/voices/playing';
 import { answer, leave, startExchange, tokenNow, type ExchangeRules, type ExchangeState } from '../../core/exchange/answer';
 import type { TurnCharts } from '../../core/exchange/exchangePlay';
-import { choiceOf, moveDue, studentFirst, type Move, type MoveTurn } from '../../core/exchange/moves';
+import { choiceOf, moveDue, openAnswers, studentFirst, type Move, type MoveTurn } from '../../core/exchange/moves';
 import type { ExchangeWarmUp } from '../../core/exchange/warmUp';
 import { showEndable, showSteps, type ShowOnset, type ShowStep } from '../../core/exchange/show';
 import { isEcho } from '../../core/exchange/trial';
@@ -266,12 +266,12 @@ export class ExchangeView {
    */
   press(): void {
     if (this.showing) this.stopShow();
-    else if (this.state.done && !this.lostStands) this.finish();
+    else if (this.atEnd && !this.lostStands) this.finish();
   }
 
-  /** The last line stands and waits for a press (`goOnByKey`). */
+  /** The last line stands and waits for a press (`goOnByKey`); the visitor's part after the student's is heard out first. */
   get atEnd(): boolean {
-    return this.state.done !== undefined && !this.showing;
+    return this.state.done !== undefined && !this.showing && !this.replaying;
   }
 
   /** A key of the piano at the end: a lost exchange starts again, a won one goes on. */
@@ -282,7 +282,7 @@ export class ExchangeView {
 
   /** A lost exchange's result stands until the student goes or tries again. */
   private get lostStands(): boolean {
-    return this.state.done === 'lost' && !this.showing;
+    return this.state.done === 'lost' && this.atEnd;
   }
 
   /** The one press after a lost exchange: another one at once (ft_1_21.AC28). */
@@ -511,6 +511,8 @@ export class ExchangeView {
       this.playingNow = null;
       this.handlers.playing(false);
       this.staff?.view.setCursor(null);
+      // a lost exchange's again button comes with the end of the visitor's part
+      if (this.lostStands) this.draw();
       then();
     });
   }
@@ -672,9 +674,8 @@ export class ExchangeView {
       progress[at] = this.played!.noteProgress[i] ?? 'pending';
       retried[at] = this.played!.retried?.[i] ?? false;
     });
-    this.staff.view.applyProgress(progress, this.played.awaiting.map((i) => places[i]!), retried);
+    if (!this.showOpen(turn)) this.staff.view.applyProgress(progress, this.played.awaiting.map((i) => places[i]!), retried);
     this.darken(turn);
-    this.showOther(turn);
     this.drawToken();
   }
 
@@ -717,15 +718,18 @@ export class ExchangeView {
     this.drawPassed();
   }
 
-  /** The second answer while the choice is open: played as far as the first and waiting at the same place, so nothing on the staves says which is right. */
-  private showOther(turn: TurnCharts): void {
+  /** Two answers with the choice open show alike (`openAnswers`); true while it is. Else the second one waits for nothing. */
+  private showOpen(turn: TurnCharts): boolean {
     const other = this.moved?.other;
-    if (!other || !this.otherStaff || !this.played) return;
-    const steps = buildSteps(other.chart), at = this.choice || this.playingNow !== 'student' ? -1 : this.stepOf(this.played.awaiting[0]);
-    const done = new Set(steps.slice(0, Math.max(0, at)).flatMap((s) => s.noteIndices));
-    const { retried } = this.played, tries = buildSteps(turn.answer).slice(0, Math.max(0, at)).map((s) => s.noteIndices.some((i) => retried?.[i]));
-    const again = new Set(steps.slice(0, tries.length).flatMap((s, i) => (tries[i] ? s.noteIndices : [])));
-    this.otherStaff.view.applyProgress(other.chart.notes.map((_, i) => (done.has(i) ? 'correct' : 'pending')), at < 0 ? [] : steps[at]?.noteIndices ?? [], other.chart.notes.map((_, i) => again.has(i)));
+    if (!other || !this.otherStaff || !this.staff || !this.played) return false;
+    const at = this.choice || this.playingNow !== 'student' ? -1 : this.stepOf(this.played.awaiting[0]);
+    if (at < 0) {
+      this.otherStaff.view.applyProgress(other.chart.notes.map(() => 'pending'), []);
+      return false;
+    }
+    const shown = openAnswers(turn.answer, other.chart, at, { progress: this.played.noteProgress, retried: this.played.retried ?? [] });
+    for (const [staff, { progress, awaiting, retried }] of [[this.staff, shown.right], [this.otherStaff, shown.other]] as const) staff.view.applyProgress(progress, awaiting, retried);
+    return true;
   }
 
   /** The answer not to be played, faded; a cross over it when the student's key chose it. */

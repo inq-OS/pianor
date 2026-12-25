@@ -122,9 +122,12 @@ describe('a finished exchange in the world (ft_1_21.AC28, ft_1_22.AC12)', () => 
   it('ft_1_21.AC37 a pair the student led is heard, not answered clean: its answer was the character\'s', () => {
     const state = answer(startExchange({ visitor: 'puuvaim', seed: 's', questions: qs }, rules), { wrong: 0, firstTry: 5, notes: 5, move: 'lead' }, rules);
     const before = { ...world, pairs: { a: { heardOn: '2000-01-01' } } };
+    const as = (move: 'whole' | undefined) => ({ ...state, turns: state.turns.map((turn) => ({ ...turn, move })) }) as unknown as typeof state;
     const kept = (s: typeof state) => exchangeAfter(before, { character: 'puuvaim', state: { ...s, done: 'left' }, piece: 'au', item: undefined, at: '2000-01-05T10:00:00Z', day: '2000-01-05' }).pairs?.['a'];
     expect(kept(state)).toEqual({ heardOn: '2000-01-01' });
-    expect(kept({ ...state, turns: state.turns.map((turn) => ({ ...turn, move: undefined })) } as unknown as typeof state)).toEqual({ heardOn: '2000-01-01', mineOn: '2000-01-05' });
+    expect(kept(as(undefined))).toEqual({ heardOn: '2000-01-01', mineOn: '2000-01-05' });
+    // both halves played unheard hold the answer too
+    expect(kept(as('whole'))).toEqual({ heardOn: '2000-01-01', mineOn: '2000-01-05' });
   });
 
   it('ft_1_52 rule 2 a made pair is read at sight: it is not kept in the book, the book\'s pairs beside it are', () => {
