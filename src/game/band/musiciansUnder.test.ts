@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { chartFromAbc } from '../../../tests/helpers/charts';
 import { FakeTimers } from '../../../tests/helpers/fakeAudio';
 import { Transport } from '../../core/transport';
-import { playTogether, touchOf, type PartTaken } from './musiciansUnder';
+import { playTogether, scoreOf, touchOf, type PartTaken } from './musiciansUnder';
 import { RoundsHeard } from './RoundsHeard';
 
 /** Two bars of 4/4 at 60: a beat is a second, a bar four. */
@@ -114,6 +114,14 @@ describe('the musicians under the student (ft_1_83, slice 2)', () => {
     timers.advance(20_000);
     const beat = at().indexOf(21_000);
     expect(at()[beat + 1]! - at()[beat]!).toBe(1500);
+  });
+
+  it('ft_1_83.AC8 no breath runs on over a note of the student that falls between two of its own', () => {
+    const joined = { ...chartFromAbc('E3/2D/2 E2 | E4 |]'), tempoMap: [{ tick: 0, bpm: 60 }] }, parts: PartTaken[] = [{ part: 'second', instrument: 'harmonica', chart: joined }];
+    const starts = (ticks: number[]) => scoreOf({ parts, percent: 100, lead: { at: () => ({ played: null, awaited: null }), ticks } }).map((n) => n.tick);
+    // the eighth at 720 is joined to the note at 0, and the student plays at 480
+    expect(starts([0])).not.toContain(720);
+    expect(starts([0, 480, 960])).toContain(720);
   });
 
   it('ft_1_83.AC2 a tune only listened to has the student\'s part on the piano, and both fall silent when it is stopped', () => {

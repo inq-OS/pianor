@@ -56,7 +56,7 @@ describe('who stands where today, for every player (ft_1_37 slice 3)', () => {
 
   it('ft_1_82.AC30 on a stormy evening one plays alone at the docks and everybody else is elsewhere, whoever is unwell', () => {
     const always = setCast(setCast(plain, 'puuvaim', { chance: 1 }), 'fisherman', { chance: 1 });
-    const at = (wind: 0 | 3, curriculum = always, minute?: number) => castToday(input({ curriculum, ballads: ['air'], ...(minute === undefined ? {} : { minute }), outing: { ...PLAIN_OUTING, moment: { move: 0, phase: 'dusk', wind, weather: 'clear' }, minutes: 60 } }), rules);
+    const at = (wind: 0 | 3, curriculum = always, minute?: number) => castToday(input({ curriculum, ballads: ['air'], outing: { ...PLAIN_OUTING, moment: { move: 0, phase: 'dusk', wind, weather: 'clear' }, minutes: 60, ...(minute === undefined ? {} : { minute }) } }), rules);
     const calm = at(0), storm = at(3);
     expect(calm.lone).toBeUndefined();
     expect(storm.lone).toMatchObject({ tune: 'air', who: 'traveller', scene: 'docks', guest: true });
@@ -66,7 +66,7 @@ describe('who stands where today, for every player (ft_1_37 slice 3)', () => {
     // only the music brought the one alone
     expect(comesToday(storm, 'traveller')).toBe(false);
     expect(comesToday(storm, 'fisherman')).toBe(true);
-    // nor is the shelter kept for one whose hours are over
+    // nor is the shelter kept for one whose hours are over as the student sets out
     const early = setCast(always, 'traveller', { hours: Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((d) => [d, [[9, 12]]])) });
     expect(at(3, early, 21 * 60).lone).toBeUndefined();
   });

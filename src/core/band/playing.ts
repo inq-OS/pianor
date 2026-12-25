@@ -88,13 +88,15 @@ export interface Breath {
 }
 
 /** The part of `playedPart` breath by breath, for a play that may begin anywhere, go round or be left. No breath goes on over one of the ticks of `anew`, where a student who gives the beat plays a note it has to wait for. */
-export function breathsOf(chart: Chart, instrument: VoiceInstrument, percent: number, move = moveOf(chart, instrument), touch: Touch = NO_NATURE, job: Job = 'tune', anew?: ReadonlySet<number>): Breath[] {
+export function breathsOf(chart: Chart, instrument: VoiceInstrument, percent: number, move = moveOf(chart, instrument), touch: Touch = NO_NATURE, job: Job = 'tune', anew?: readonly number[]): Breath[] {
   const written = playbackNotes(chart).filter((note) => note.noteIndexes.length > 0).map((n) => ({ first: chart.notes[n.noteIndexes[0]!]!, last: chart.notes[n.noteIndexes.at(-1)!]! }));
   const heard = swingMaps(chart)?.heard ?? ((tick: number) => tick);
   const breaths: { instrument: VoiceInstrument; tick: number; end: number; notes: VoiceNote[] }[] = [];
+  /** Whether one of `anew` falls after the note before `i` has begun, up to where `i` begins. */
+  const parted = (i: number) => anew?.some((tick) => tick > written[i - 1]!.first.tick && tick <= written[i]!.first.tick) ?? false;
   playedPart(chart, instrument, percent, move, touch, job).forEach((note, i) => {
     const { first, last } = written[i]!, end = heard(last.tick + last.dur), open = breaths.at(-1);
-    if (note.slur && open && !anew?.has(first.tick)) {
+    if (note.slur && open && !parted(i)) {
       open.notes.push(note);
       open.end = end;
     } else breaths.push({ instrument, tick: heard(first.tick), end, notes: [note.slur ? { ...note, slur: false } : note] });

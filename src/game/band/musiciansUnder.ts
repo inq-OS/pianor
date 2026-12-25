@@ -96,8 +96,7 @@ const atPace = (notes: readonly VoiceNote[], rate: number): readonly VoiceNote[]
 
 /** What `parts` play together, in the order it begins. */
 export function scoreOf({ parts, section, percent, own, lead }: Pick<Together, 'parts' | 'section' | 'percent' | 'own' | 'lead'>): BandScore {
-  const anew = lead && new Set(lead.ticks);
-  const breaths = parts.flatMap(({ part, chart, instrument, touch, move }) => breathsOf(section ? sliceChart(chart, section.first, section.last) : chart, instrument, percent, move ?? moveOf(chart, instrument), touch, jobOf(part), anew));
+  const breaths = parts.flatMap(({ part, chart, instrument, touch, move }) => breathsOf(section ? sliceChart(chart, section.first, section.last) : chart, instrument, percent, move ?? moveOf(chart, instrument), touch, jobOf(part), lead?.ticks));
   return [...breaths, ...(own ? pianoNotes(own) : [])].sort((a, b) => a.tick - b.tick);
 }
 

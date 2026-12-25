@@ -106,8 +106,8 @@ export function castToday(input: CastTodayInput, rules: { readonly presence: Pre
   const outing = input.outing ?? PLAIN_OUTING, island = { curriculum: input.curriculum, open: input.openScenes };
   const mayJoin = (id: CharacterId, scene: SceneId) => input.characters.some((def) => def.id === id && mayPlayIn(def, scene, input, outing, rules.presence));
   const music = stormEvening(input.day, outing.moment, input.ballads ?? [], island) ?? styleEvening(input.day, outing.moment, input.styles ?? [], { ...island, mayJoin });
-  // nor one who plays on the plaza with the band that day, or whose hours are over by then
-  const evening = music && !fairGoers(input, rules.presence).includes(music.who) && (input.minute === undefined || presentAt(castSettingOf(input.curriculum, music.who, rules.presence), music.who, input.day, input.minute)) ? music : null;
+  // nor one who plays on the plaza with the band that day, or whose hours are over as the student sets out: settled then, so nobody moves while they are out
+  const evening = music && !fairGoers(input, rules.presence).includes(music.who) && (outing.minute === undefined || presentAt(castSettingOf(input.curriculum, music.who, rules.presence), music.who, input.day, outing.minute)) ? music : null;
   // nobody else is where one wants to be alone
   const openScenes = input.openScenes.filter(({ id }) => id !== keptAlone(evening));
   const today = presence({
