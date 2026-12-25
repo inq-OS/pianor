@@ -172,11 +172,12 @@ test.describe('Puuvaim teaches his phrase bar by bar (ft_1_32.AC15)', () => {
       const pick = async () => {
         for (let i = 0; i < 12 && (await talk(page))?.showing !== 'choices'; i++) await page.keyboard.press('Space');
         const { node } = (await talk(page))!;
-        await page.keyboard.press('2'); // "Teach me a tune!", or "Something else." while he is unwell (ft_1_73), as on some days
+        await page.keyboard.press('2'); // "Teach me a tune!", or "Something else." while he wants something himself (ft_1_73), as on some days
         await page.keyboard.press('Space');
         return node;
       };
-      if ((await pick()) === 'unwell') await pick();
+      // what he opens with differs by day: anything but his menu leads there by its second choice
+      for (let i = 0; i < 3 && !['ask', 'menu'].includes(await pick()); i++);
       await expect.poll(async () => (await talk(page))?.node).toBe('teach');
       const { line } = (await talk(page))!;
       for (let i = 0; i < 20 && (await activeScenes(page)).includes(knoll) && (await talk(page)) !== null; i++) await page.keyboard.press('Space');
