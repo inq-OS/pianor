@@ -14,6 +14,24 @@
           "leave": true
         }
       ],
+      "next": "carry-slips"
+    },
+    "carry-slips": {
+      "speaker": "character",
+      "line": "talk.carry.slips",
+      "when": {
+        "carry": "slips"
+      },
+      "choices": [
+        {
+          "text": "talk.carry.again",
+          "next": "carry-plays"
+        },
+        {
+          "text": "talk.puuvaim.askLater",
+          "next": "bye"
+        }
+      ],
       "next": "tune-whole"
     },
     "tune-whole": {
@@ -543,6 +561,9 @@
     "plain": [
       "talk.puuvaim.recall.plain",
       "talk.puuvaim.menu"
+    ],
+    "sent": [
+      "talk.carry.waits"
     ],
     "hummed": [
       "talk.puuvaim.recall.hummed"

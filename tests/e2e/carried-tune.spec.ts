@@ -87,8 +87,8 @@ test.describe('a tune sent from one character to another (ft_1_95)', () => {
     await shot(page, 'carry-3-where');
     await readOn(page, 'knoll');
     await expect.poll(() => carried(page)).toMatchObject([{ piece: 'little-steps', to: 'fisherman' }]);
-    // one tune at a time: he does not ask again
-    expect((await press(page, 'knoll', 'Oak spirit')).node).not.toBe('carry-asks');
+    // one tune at a time: he does not ask again, and says where the fisherman waits
+    expect(await press(page, 'knoll', 'Oak spirit')).toMatchObject({ line: 'talk.carry.waits', words: { name: 'Fisherman', place: 'at the docks' } });
     await page.keyboard.press('Escape');
 
     const there = 'docks-hut-inside';
@@ -105,10 +105,13 @@ test.describe('a tune sent from one character to another (ft_1_95)', () => {
     }
     await expect.poll(() => named(page, there, 'waits:fisherman')).toBe(1);
     await shot(page, 'carry-4-waits');
-    /** He asks for it, and the student plays him `keys`; what he says of it. */
+    expect(await press(page, there, 'Fisherman')).toMatchObject({ node: 'carry-arrives', words: { name: 'Oak spirit', tune: 'Little Steps' } });
+    await shot(page, 'carry-5-arrives');
+    // put off, he still waits: the next press hears him ask again
+    await page.keyboard.press('Escape');
+    expect((await press(page, there, 'Fisherman')).node).toBe('carry-arrives');
+    /** The first of his choices taken, and `keys` played to him; what he says of it. */
     const plays = async (keys: number[]) => {
-      expect(await press(page, there, 'Fisherman')).toMatchObject({ node: 'carry-arrives', words: { name: 'Oak spirit', tune: 'Little Steps' } });
-      await shot(page, 'carry-5-arrives');
       await agree(page, there);
       await expect.poll(async () => { if (await talk(page, there)) await page.keyboard.press('Space'); return activeScenes(page); }).toContain('practice');
       await waitForScene(page, 'practice');
@@ -118,9 +121,9 @@ test.describe('a tune sent from one character to another (ft_1_95)', () => {
       await expect.poll(async () => (await talk(page, there))?.node ?? null, { timeout: 15_000 }).not.toBeNull();
       return (await talk(page, there))!;
     };
-    // a wrong key first: he says how many were right and still waits (AC3)
-    expect(await plays([LITTLE_STEPS[0]! + 1, ...LITTLE_STEPS])).toMatchObject({ node: 'tune-slips' });
-    await readOn(page, there);
+    // a wrong key first: he says how many were right, and hears it again at once (AC3)
+    expect(await plays([LITTLE_STEPS[0]! + 1, ...LITTLE_STEPS])).toMatchObject({ node: 'carry-slips', words: { right: LITTLE_STEPS.length - 1, total: LITTLE_STEPS.length } });
+    await shot(page, 'carry-5b-slips');
     expect((await carried(page))[0]!.heardAt).toBeUndefined();
     expect(await plays(LITTLE_STEPS)).toMatchObject({ node: 'carry-heard' });
     await shot(page, 'carry-6-heard');

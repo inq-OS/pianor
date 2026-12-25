@@ -489,10 +489,13 @@ describe('A tune sent from one character to another (ft_1_95)', async () => {
     }
   });
 
-  it('ft_1_95.AC3 heard whole it says so; with wrong keys it says how many were right, as of any tune played for it', () => {
+  it('ft_1_95.AC3 heard whole it says so; with wrong keys it says how many were right and hears it again', () => {
     for (const { id, conv } of talks) {
       expect(startTalk(conv, { ...knows(id), tunePlayed: { right: 12, total: 12 }, carry: { moment: 'heard', tune, words } })).toMatchObject({ line: `talk.${id}.carry.heard`, end: true });
-      expect(startTalk(conv, { ...knows(id), tunePlayed: { right: 9, total: 12 } })).toMatchObject({ line: `talk.${id}.tuneSlips` });
+      const slips = startTalk(conv, { ...knows(id), tunePlayed: { right: 9, total: 12 }, carry: { moment: 'slips', tune, words: { ...words, right: 9, total: 12 } } })!;
+      expect(slips).toMatchObject({ line: 'talk.carry.slips', words: { right: 9, total: 12 } });
+      expect(continueTalk(conv, slips, 0)!.outcome).toEqual({ carry: 'play' });
+      expect(continueTalk(conv, slips, 1)!.outcome).toEqual({ leave: true });
     }
   });
 });

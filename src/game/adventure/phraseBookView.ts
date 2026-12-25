@@ -181,14 +181,12 @@ export class PhraseBookView {
     return this.playing !== null && this.fact === null;
   }
 
-  /** What can be pressed on the open pages, with its place in layout cells: the tunes and pairs as they stand, then the corners. */
-  places(): { name: string; rect: { x: number; y: number; width: number; height: number }; press: () => void; point: (on: boolean) => void }[] {
+  /** What can be pressed on the open pages, with its place in layout cells and all of what a press on it may hit: the tunes and pairs as they stand, then the corners. */
+  places(): { name: string; rect: { x: number; y: number; width: number; height: number }; hit: { x: number; y: number; width: number; height: number }; press: () => void; point: (on: boolean) => void }[] {
     if (this.playing) return [];
-    const all = [...this.hits.map(({ pair, rect, head }) => ({ name: pair, rect: head ?? rect, press: () => this.open(pair) })), ...this.turnHits.map(({ step, rect }) => ({ name: `page ${step}`, rect, press: () => this.turn(step) }))];
-    return all.map(({ name, rect, press }) => {
-      const from = this.cell(rect.x, rect.y), to = this.cell(rect.x + rect.w, rect.y + rect.h), size = { width: to.x - from.x, height: to.y - from.y };
-      return { name, rect: { ...from, ...size }, press, point: (on) => this.ringOn(on ? { ...from, ...size } : null) };
-    });
+    const all = [...this.hits.map(({ pair, rect, head }) => ({ name: pair, rect: head ?? rect, hit: rect, press: () => this.open(pair) })), ...this.turnHits.map(({ step, rect }) => ({ name: `page ${step}`, rect, hit: rect, press: () => this.turn(step) }))];
+    const inCells = ({ x, y, w, h }: Rect) => { const from = this.cell(x, y), to = this.cell(x + w, y + h); return { ...from, width: to.x - from.x, height: to.y - from.y }; };
+    return all.map(({ name, rect, hit, press }) => ({ name, rect: inCells(rect), hit: inCells(hit), press, point: (on) => this.ringOn(on ? inCells(rect) : null) }));
   }
 
   private ring: Phaser.GameObjects.Graphics | null = null;
@@ -385,7 +383,7 @@ export class PhraseBookView {
     if (this.playing) return this.drawPlaying(this.playing);
     this.drawBook();
     // what a press would open is lit under the pointer (d286)
-    const light = () => this.ringOn(this.places().find(({ rect: r }) => { const at = this.cell(pointer.x, pointer.y); return at.x >= r.x && at.x < r.x + r.width && at.y >= r.y && at.y < r.y + r.height; })?.rect ?? null);
+    const light = () => this.ringOn(this.places().find(({ hit: r }) => { const at = this.cell(pointer.x, pointer.y); return at.x >= r.x && at.x < r.x + r.width && at.y >= r.y && at.y < r.y + r.height; })?.rect ?? null);
     catcher.on('pointermove', light).on('pointerdown', light).on('pointerout', () => this.ringOn(null));
   }
 
@@ -396,6 +394,7 @@ export class PhraseBookView {
     staff.view.setInks(this.inks(entry.turn));
     markStandIns(staff.view, [{ chart: entry.turn.staff }]);
     this.drawParts(staff, entry.turn);
+    if (entry.kind === 'question-answer') this.drawHome(staff, entry.turn);
     this.showPlayed();
     if (this.fact === null) return;
     const chip = markChipBitmap(this.fact);

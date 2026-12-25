@@ -14,6 +14,24 @@
           "leave": true
         }
       ],
+      "next": "carry-slips"
+    },
+    "carry-slips": {
+      "speaker": "character",
+      "line": "talk.carry.slips",
+      "when": {
+        "carry": "slips"
+      },
+      "choices": [
+        {
+          "text": "talk.carry.again",
+          "next": "carry-plays"
+        },
+        {
+          "text": "talk.fisherman.askLater",
+          "next": "bye"
+        }
+      ],
       "next": "tune-whole"
     },
     "tune-whole": {
@@ -1296,6 +1314,9 @@
     "plain": [
       "talk.fisherman.recall.plain",
       "talk.fisherman.menu"
+    ],
+    "sent": [
+      "talk.carry.waits"
     ],
     "hummed": [
       "talk.fisherman.recall.hummed"

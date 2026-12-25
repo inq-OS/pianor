@@ -67,7 +67,7 @@ export type Condition =
   | { readonly tuneMissed: boolean }
   /** The student comes back from playing it: every note right the first time, or not. */
   | { readonly tunePlayed: 'whole' | 'slips' }
-  /** A tune sent from one character to another by the student (ft_1_95): this one has one to send, waits for the one on its way, or has just heard it whole. */
+  /** A tune sent from one character to another by the student (ft_1_95): this one has one to send, waits for the one on its way, or has just heard it, whole or not. */
   | { readonly carry: CarryMoment }
   /** Where the student stands with the character as a musician of their band (ft_1_83), see `BandMoment`. */
   | { readonly band: BandMoment }

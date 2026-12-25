@@ -17,8 +17,8 @@ export const CARRY_RULES = {
   rest: 2,
 };
 
-/** Where a character stands with a tune sent by the student: it has one to send, one is on its way to it, or it has just heard it. */
-export const CARRY_MOMENTS = ['asks', 'arrives', 'heard'] as const;
+/** Where a character stands with a tune sent by the student: it has one to send, one is on its way to it, or it has just heard it, every note right or not. */
+export const CARRY_MOMENTS = ['asks', 'arrives', 'heard', 'slips'] as const;
 export type CarryMoment = (typeof CARRY_MOMENTS)[number];
 
 /** One who could hear a tune now, and the tunes it teaches itself. */

@@ -46,26 +46,32 @@ export function carriedFrom(scene: Phaser.Scene, world: WorldState, id: Characte
   });
 }
 
+/** Who waits for the tune `id` sent, and where, while that one stands on the island (`standing`). */
+export function sentTo(scene: Phaser.Scene, id: CharacterId, { world, curriculum, standing }: Pick<CarryNow, 'world' | 'curriculum' | 'standing'>): { name: string; place: string } | undefined {
+  const under = tuneOnItsWay(scene, world, curriculum), at = under?.from === id ? standing.find((who) => who.id === under.to) : undefined;
+  return at && { name: characterName(at.id), place: at.place };
+}
+
 export interface CarryNow {
   readonly world: WorldState;
   readonly curriculum: Curriculum | null;
   readonly today: DayString;
   /** Who stands on the island now, here or elsewhere, and the words for where. */
   readonly standing: readonly { readonly id: CharacterId; readonly place: string }[];
-  /** Whether it may ask now, and whether it may wait for its tune now: each is said once. */
-  readonly may: (moment: CarryMoment) => boolean;
-  /** The tune it has just heard whole. */
-  readonly heard: CarriedTune | null;
+  /** Whether one may ask now: once a day. */
+  readonly mayAsk: boolean;
+  /** The tune sent to it that it has just heard, and how it went. */
+  readonly heard: { readonly tune: CarriedTune; readonly right: number; readonly total: number } | null;
 }
 
 /** Where `def` stands with a tune sent by the student, and the words of it. */
-export function carryFacts(scene: Phaser.Scene, id: CharacterId, { world, curriculum, today, standing, may, heard }: CarryNow): Pick<TalkFacts, 'carry'> {
-  const told = (moment: CarryMoment, tune: Pick<CarriedTune, 'piece' | 'from' | 'to'>, other: CharacterId, place = ''): Pick<TalkFacts, 'carry'> => (
-    { carry: { moment, tune, words: { name: characterName(other), tune: titleOf(scene, tune.piece) ?? '', place } } });
-  if (heard) return told('heard', heard, heard.from);
+export function carryFacts(scene: Phaser.Scene, id: CharacterId, { world, curriculum, today, standing, mayAsk, heard }: CarryNow): Pick<TalkFacts, 'carry'> {
+  const told = (moment: CarryMoment, tune: Pick<CarriedTune, 'piece' | 'from' | 'to'>, other: CharacterId, more: Readonly<Record<string, string | number>> = {}): Pick<TalkFacts, 'carry'> => (
+    { carry: { moment, tune, words: { name: characterName(other), tune: titleOf(scene, tune.piece) ?? '', ...more } } });
+  if (heard) return told(heard.right === heard.total ? 'heard' : 'slips', heard.tune, heard.tune.from, { right: heard.right, total: heard.total });
   const under = tuneOnItsWay(scene, world, curriculum);
-  if (under) return under.to === id && may('arrives') ? told('arrives', under, under.from) : {};
-  if (!may('asks') || !characterKnown(world.flags, id)) return {};
+  if (under) return under.to === id ? told('arrives', under, under.from) : {};
+  if (!mayAsk || !characterKnown(world.flags, id)) return {};
   const { profiles: { profile }, pieces } = contextOf(scene);
   const mine = phraseBook(world, cleanDaysOf(scene, profile.practice)).filter((p) => p.character === id && p.state === 'mine' && titleOf(scene, p.piece) !== null)
     .map(({ piece }) => ({ piece, playedOn: lastPlayDay(profile.practice, piece, pieces.find(piece)!.chart.bars.length, dayOf) }));
@@ -74,5 +80,5 @@ export function carryFacts(scene: Phaser.Scene, id: CharacterId, { world, curric
     return def ? [{ id: def.id, teaches: [...Object.values(def.phrases).flat(), ...(world.met[def.id]?.taught ?? [])] }] : [];
   });
   const next = carryToAsk({ world, from: id, mine, listeners, today, dayOf, seed: `${profile.id}#${today}#${id}` });
-  return next === null ? {} : told('asks', { ...next, from: id }, next.to, standing.find((who) => who.id === next.to)?.place);
+  return next === null ? {} : told('asks', { ...next, from: id }, next.to, { place: standing.find((who) => who.id === next.to)?.place ?? '' });
 }

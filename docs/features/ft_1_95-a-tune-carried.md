@@ -19,9 +19,9 @@ Why this and not talk between characters: students work harder for a character t
 
 1. **Who asks for what:** a character asks with a tune it taught that is the student's own (*mine* in the phrase book), the one longest not played whole. It goes to somebody who stands on the island at that moment, whom the student knows by name, who neither teaches the tune nor has it; the one with the fewest tunes first, else by the day's draw.
 2. **One at a time:** one tune is on its way, whoever sent it; one is asked for a day, and after one was heard two days go by. A no costs nothing. The asking comes after being unwell and after the character's own tune missed (ft_1_22.AC17), and before the band.
-3. **It says where the friend stands** once the student agrees. Nothing hurries: the friend waits as many days as it takes. A tune whose friend the teacher switches off, or whose piece is turned off, is on its way to nobody, and another may be asked for.
-4. **The one who waits shows it:** a note in a thought over its head, in its place and from afar. Pressed, it asks for the tune, once a visit; another press opens its menu.
-5. **Played from the staff,** once through in wait mode, as a tune asked for again. With a wrong key it says how many notes were right and still waits.
+3. **It says where the friend stands** once the student agrees, and whenever they meet while the tune is on its way. Nothing hurries: the friend waits as many days as it takes. A tune whose friend the teacher switches off, or whose piece is turned off, is on its way to nobody, and another may be asked for.
+4. **The one who waits shows it:** a note in a thought over its head, in its place and from afar. Pressed, it asks for the tune, as long as the note is there; where its band has something to say too, the two take turns, press about.
+5. **Played from the staff,** once through in wait mode, as a tune asked for again. With a wrong key it says how many notes were right and offers to hear it again at once.
 6. **Heard whole, it has the tune:** it says so, hums it from then on beside its own as it does the student's ([ft_1_82](ft_1_82-characters-hum.md) rule 13, the same share for all of them), and says whose it is when pressed. The one who sent it speaks of it first at the next meeting.
 7. **The phrase book** shows small faces beside a taught tune: who has it, and pale who waits for it.
 
@@ -43,7 +43,7 @@ Kept in the world: `carried`, who sent which tune to whom, when asked and when h
 
 - **ft_1_95.AC1** A character asks only with a tune that is the student's own, to one they know by name who is on the island and has not got it: the longest unplayed first, to the friend with the fewest; some days after the last, and never when a grown-up turned it off.
 - **ft_1_95.AC2** From the menu the student is asked, told where the friend stands, sees who waits, and plays the tune there from the staff. Every character that teaches has its lines, with the names in both languages, each on two pages at most.
-- **ft_1_95.AC3** Every note right first try brings the tune; with a wrong key the friend says how many were right and still waits. One tune is on its way at a time.
+- **ft_1_95.AC3** Every note right first try brings the tune; with a wrong key the friend says how many were right and hears it again at once, or another day. One tune is on its way at a time.
 - **ft_1_95.AC4** The one who sent it speaks of it first at the next meeting, once.
 - **ft_1_95.AC5** The friend hums the tune from then on, no other does, and pressed it says whose it is.
 - **ft_1_95.AC6** The phrase book shows who has each taught tune, and who still waits for it.

@@ -48,6 +48,12 @@ describe('what a character remembers of the student (ft_1_22.AC14)', () => {
     expect(kinds({ ...told, met: { ...met, toldAt: '2000-01-10T14:00:00Z' } })).toEqual(['again', 'plain']);
   });
 
+  it('ft_1_95.AC2 while its tune is on its way it tells where the one stands who waits for it, after its memories and before the moment', () => {
+    const sentTo = { name: 'Fisherman', place: 'at the docks' };
+    expect(recallsOf({ ...base, sentTo, hummed: { title: 'A Tune', as: 'hummed' } })[0]).toEqual({ kind: 'sent', words: sentTo });
+    expect(kinds({ sentTo, wellOn: '2000-01-10' }).slice(0, 2)).toEqual(['healed', 'sent']);
+  });
+
   /** Lives through `days` as the scene does: what happened that morning, then a talk at noon that is taken up by help on some days. */
   function live(days: readonly { readonly well?: boolean; readonly mine?: boolean; readonly won?: boolean; readonly ill?: boolean }[], start?: MetRecord): string[][] {
     let world: WorldState = { flags: [], items: [], met: start ? { oak: start } : {}, teacherVisits: [] };

@@ -30,6 +30,9 @@
     "away": [
       "talk.fiddler.recall.away"
     ],
+    "sent": [
+      "talk.carry.waits"
+    ],
     "hummed": [
       "talk.fiddler.recall.hummed"
     ],
@@ -75,6 +78,24 @@
       "effects": [
         {
           "leave": true
+        }
+      ],
+      "next": "carry-slips"
+    },
+    "carry-slips": {
+      "speaker": "character",
+      "line": "talk.carry.slips",
+      "when": {
+        "carry": "slips"
+      },
+      "choices": [
+        {
+          "text": "talk.carry.again",
+          "next": "carry-plays"
+        },
+        {
+          "text": "talk.fiddler.askLater",
+          "next": "bye"
         }
       ],
       "next": "tune-whole"
