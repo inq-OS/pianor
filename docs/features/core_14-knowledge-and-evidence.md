@@ -67,7 +67,7 @@ AX-0: a topic counts only by what was read and played. AX-1: the ladder rises by
   | the same, nine students in ten | 440 to 1116 | 152 to 196 |
   | an axis's share against the true one | 4.5 to 7.7 points too low | 1.4 to 2.5 points off |
 
-  Left as it is: proficient by three recall reviews is reached with a true share mostly under 80 percent, but no rule on so few single answers did better; a retained piece reaches it too. The notes of pieces were not measured. A real player's backup answers for practised with `topic.practised` (core_24).
+  The axis measured is the current value; the best value kept is the highest of these, so it holds on to a lucky stretch and was not measured. Left as it is: proficient by three recall reviews is reached with a true share mostly under 80 percent, but no rule on so few single answers did better; a retained piece reaches it too. The notes of pieces were not measured. A real player's backup answers for practised with `topic.practised` (core_24).
 
 ## Slice 4 as built
 

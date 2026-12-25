@@ -35,7 +35,7 @@ function daily(piece: string, scores: readonly number[]): PlayResult[] {
 }
 
 describe('evaluation rules as content (core_12.AC1)', () => {
-  it('content/curriculum/evaluation.json parses and holds the defaults of d139', () => {
+  it('content/curriculum/evaluation.json parses and holds the defaults in the code', () => {
     expect(parseEvaluationRules(evaluationJson)).toEqual(DEFAULT_EVALUATION_RULES);
     expect(rules.weights.tempo).toEqual({ pitch: 60, timing: 30, tempo: 10 });
     expect(rules.weights.wait).toEqual({ pitch: 100, timing: 0, tempo: 0 });
