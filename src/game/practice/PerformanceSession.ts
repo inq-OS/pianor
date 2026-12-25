@@ -10,6 +10,7 @@ import type { LearnRewards, LearnRun, Medal, RunOutcome } from '../../core/learn
 import { LearnRunJudge, type LearnRunVerdict } from '../../core/learn/run';
 import { runTempo, type RunTempo } from '../../core/learn/tempo';
 import { afterStageRun, performanceOutcomes, withSpots, type Press } from '../../core/learn/spots';
+import { settledRun, type JudgedRun, type RunPlayed } from '../../core/learn/steadyOffset';
 import type { PrizeFocus } from '../../core/learn/view';
 import { PRIZE } from '../../core/layout/learnPrizes';
 import type { LearnProfile } from './LearnSession';
@@ -30,7 +31,7 @@ export interface PerformanceShown {
  * Learn's Performance stage on the practice screen (ft_1_67 slice 2): the whole piece in Tempo mode on the strict clock, one
  * bar counted in and then the click silent, nothing waiting for a wrong key (the screen plays it so; this session keeps the
  * run's events). As `PulseSession` and `AutotrainSession`, it has the members the practice screen reads of a learning layer.
- * After the run its numbers and slipped bars stand by the staff, and the run is kept with the piece's learning progress.
+ * After the run the student's own steady offset is taken off it (rule 14), then its numbers and slipped bars stand by the staff, and the run is kept with the piece's learning progress.
  * Rules live in `src/core/learn/performance.ts`.
  */
 export class PerformanceSession {
@@ -48,6 +49,10 @@ export class PerformanceSession {
   private readonly written: number[];
   /** The run's keys on the played chart's own clock, given by the screen before the run ends: a slip's cause (rule 9). */
   presses: Press[] = [];
+  /** The run's keys to judge it again by once it is over (rule 14), given with `presses`. */
+  keys: Pick<RunPlayed, 'keys' | 'plan'> = { keys: [] };
+  /** The run just ended as judged again without the student's steady offset; null when it stands as judged live. */
+  settled: JudgedRun | null = null;
   /** The run's tempo, percent of the piece's first tempo mark (rule 2), fixed when the stage opens. */
   readonly percent: number;
   carriedBpm: number | null = null;
@@ -208,7 +213,9 @@ export class PerformanceSession {
   /** How the run counts as a play: not with note names shown, else perfect or flawed by its keys (a pass of the piece, d300). */
   outcomeOf(played: Chart, noteNames: boolean): { outcome: RunOutcome; bpm?: number } {
     this.played = played;
-    this.ended = this.performance;
+    const live = this.performance;
+    this.settled = live && settledRun({ chart: played, percent: this.percent, ...this.keys }, live, this.presses);
+    this.ended = this.settled?.run ?? live;
     if (noteNames || this.namesWereShown) return { outcome: 'hinted' };
     return { outcome: this.ended && this.ended.slips === 0 ? 'perfect' : 'flawed' };
   }
@@ -226,7 +233,7 @@ export class PerformanceSession {
     this.raised = (this.progress.medal ?? null) !== this.medalBefore;
     const learning = this.profile.learnProgressOf(this.piece.id);
     // each slip counted at its spot under the stage of its cause, each spot played right cleared (rule 9)
-    const spots = afterStageRun(learning.spots ?? [], 'performance', performanceOutcomes(this.piece, this.play, this.events, this.percent, this.presses));
+    const spots = afterStageRun(learning.spots ?? [], 'performance', performanceOutcomes(this.piece, this.play, this.settled?.events ?? this.events, this.percent, this.settled?.presses ?? this.presses));
     return this.profile.saveLearnProgress(this.piece.id, withSpots({ ...learning, performance: this.progress }, spots)).catch((error: unknown) => {
       console.error('saveLearnProgress failed', error);
       return false;
