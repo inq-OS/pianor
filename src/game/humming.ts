@@ -102,19 +102,22 @@ export function movesOf(voice: string): number[][] | null {
   return own ? movesIn(own.sayings) : null;
 }
 
+/** The title of a tune in a style, by its id (ft_1_94 rule 9). */
+const styleTitle = (tune: string) => STYLE_TUNES.find(({ id }) => id === tune)?.title;
+
 /** The title of a tune a character hums, by its id. */
 function tuneTitle(tune: string): string | null {
   for (const { sayings } of repertoires.values()) {
     const title = sayings.titles?.[tune];
     if (title !== undefined) return title;
   }
-  return STYLE_TUNES.find(({ id }) => id === tune)?.title ?? null;
+  return styleTitle(tune) ?? null;
 }
 
 /** What a character says of a tune it hummed, by its id: one it has from the student, one the student's book shows too (none of `hidden`), by the title written there, one it played with others of the band (`bandTitleOf` its id), or one of its own. */
 export function toldOf(tune: string, pieces: readonly Piece[], hidden: readonly string[], bandTitleOf?: (tune: string) => string | undefined): Hummed | null {
   if (tune.startsWith(BAND_TUNE)) {
-    const title = bandTitleOf?.(tune.slice(BAND_TUNE.length));
+    const id = tune.slice(BAND_TUNE.length), title = bandTitleOf?.(id) ?? styleTitle(id);
     return title === undefined || title.length > TITLE_FITS ? null : { title, as: 'hummed' };
   }
   const yours = tune.startsWith(YOURS) ? pieces.find(({ chart }) => chart.id === tune.slice(YOURS.length)) : undefined;
