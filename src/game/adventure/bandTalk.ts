@@ -39,7 +39,16 @@ export function persuasionOf(scene: Phaser.Scene, world: WorldState, id: Charact
 
 export type BandAsk = Exclude<Extract<Outcome, { band: string }>['band'], 'agree' | UnderTune | 'rehearse' | 'evening' | 'room'>;
 
-/** Opens what the talk with musician `id` led to, and it comes back to `back`: the rounds of its beat, pages read at sight, calls found by ear, a tune played softly, learning or practising its part, or playing that part to it. */
+/** The askings that are rounds on a screen of their own, each with its picture there. */
+const ROUNDS = {
+  call: { scene: 'birdCall', picture: 'call' },
+  soft: { scene: 'soft', picture: 'night' },
+  memory: { scene: 'memory', picture: 'songs' },
+  answer: { scene: 'answer', picture: 'bridge' },
+} as const;
+const hasScreen = (ask: BandAsk): ask is keyof typeof ROUNDS => ask in ROUNDS;
+
+/** Opens what the talk with musician `id` led to, and it comes back to `back`: the rounds of its beat, pages read at sight, calls found by ear, a tune played softly or from memory, questions answered, learning or practising its part, or playing that part to it. */
 export function startBandAsk(scene: Phaser.Scene, ask: BandAsk, { id, world, day, back }: { readonly id: CharacterId; readonly world: WorldState; readonly day: DayString; readonly back: KeriScreen }): boolean {
   const musician = MUSICIANS.get(id);
   if (!musician) return false;
@@ -47,10 +56,11 @@ export function startBandAsk(scene: Phaser.Scene, ask: BandAsk, { id, world, day
     startScene(scene, 'steady', { ask: { character: id, picture: 'net', helped: askedRounds(world, id), day, scene: back, band: musician.tune } });
     return true;
   }
-  if (ask === 'call' || ask === 'soft') {
+  if (hasScreen(ask)) {
+    const { scene: screen, picture } = ROUNDS[ask];
     // fetched on the way, so what sounds first does not wait for it
     void contextOf(scene).audio.musicians.load(musician.instrument);
-    startScene(scene, ask === 'call' ? 'birdCall' : 'soft', { ask: { character: id, picture: ask === 'call' ? 'call' : 'night', helped: askedRounds(world, id), day, scene: back, band: musician.tune } });
+    startScene(scene, screen, { ask: { character: id, picture, helped: askedRounds(world, id), day, scene: back, band: musician.tune } });
     return true;
   }
   if (ask === 'sight') {

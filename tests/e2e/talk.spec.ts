@@ -163,7 +163,7 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
       await profiles.updateMusicVolume(0);
       await profiles.completeExchange({ at: '1998-11-19T12:00:00.000Z', visitor: 'puuvaim', outcome: 'won', xp: 0, turns: [{ ...turn, token: 'student' }, { ...turn, token: 'visitor' }, { ...turn, token: 'student' }, { ...turn, token: 'student' }] });
       const world = (await profiles.worldOf(id))!;
-      await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters: { traveller: { on: false } } } });
+      await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters: { sailor: { on: false } } } });
       await profiles.saveWorld(id, { ...world, flags: ['met-puuvaim', 'known-puuvaim'], met: { puuvaim: { firstDay: '1998-11-19', lastDay: '1998-11-19', taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 } } } });
     });
     // from the menu: the room, its door, the map, the knoll
@@ -198,7 +198,7 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
     const errors = await openGame(page, '?device=virtual&actors=1&now=1998-11-20T12:00:00&wind=1');
     await page.evaluate(async () => {
       const { profiles } = window.__game.registry.get('context'), id = profiles.profile.id, world = (await profiles.worldOf(id))!;
-      await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters: { traveller: { on: false } } } });
+      await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters: { sailor: { on: false } } } });
       await profiles.saveWorld(id, {
         ...world, flags: ['met-puuvaim', 'known-puuvaim', 'puuvaim-taught-said'],
         met: { puuvaim: { firstDay: '1998-11-10', lastDay: '1998-11-10', taught: ['little-steps', 'both-hands'], taughtOn: { 'little-steps': '1998-11-10', 'both-hands': '1998-11-12' }, tugs: { won: 0, lost: 0, bestLevel: 0 } } },

@@ -57,6 +57,14 @@ describe('an answer that repeats its question (AX-0: the student reads the answe
     expect(answerable(tune('C D E F | G2 G2 | C D E F | G4 |]'), span)).toBe(false);
     expect(answerable(tune('C D E F | G2 G2 | C D E F | G2 E2 |]'), span)).toBe(true);
   });
+
+  it('ft_1_21.AC24 is not asked where the question holds only keys of the answer\'s first chord: played back, it presses no wrong key', () => {
+    expect(answerable(tune('[CEG]2 [CEG]2 | [CEG]4 | [CEGc]2 F2 | G4 |]'), span)).toBe(false);
+    expect(answerable(tune('[CEG]2 [CEG]2 | [CFG]4 | [CEGc]2 F2 | G4 |]'), span)).toBe(true);
+    // one key again and again plays the answer's first note, then is wrong; and a question that rests in the learned hand is no echo
+    expect(answerable(tune('C C C C | C4 | C D E F | G4 |]'), span)).toBe(true);
+    expect(answerable(tune('z4 | z4 | C D E F | G4 |]'), span)).toBe(true);
+  });
 });
 
 describe('a turn of the exchange on the staff (ft_1_21.AC26)', () => {

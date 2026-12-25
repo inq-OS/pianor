@@ -120,6 +120,13 @@ describe('a made pair made again with one argument changed (core_21 rule 30)', (
     expect(added.flatMap((r) => (r.ok ? [] : [r.reason]))).toContain('a bar leans on a clash with the held left hand');
   });
 
+  it('core_21.AC33 a left hand asked to move to the fifth moves there, or is refused', () => {
+    const asked = pairs.map((p) => remake(p, { kind: 'texture', texture: 'home-fifth' }, context));
+    const made = asked.flatMap((r) => (r.ok ? [r.pair.derivation.texture] : []));
+    expect(made.length).toBeGreaterThan(0);
+    expect(new Set(made)).toEqual(new Set(['home-fifth']));
+  });
+
   it('core_21.AC33 a left hand added holding the home note raises the hands ladder', () => {
     const withLeft = pairs.map((p) => remake(p, { kind: 'texture', texture: 'held-home' }, context)).find((r) => r.ok);
     expect(withLeft, pairs.map((p) => { const r = remake(p, { kind: 'texture', texture: 'held-home' }, context); return r.ok ? 'ok' : r.reason; }).join('; ')).toBeDefined();
