@@ -9,7 +9,7 @@
 import { z } from 'zod';
 import { EVIDENCE_SOURCES } from './evidence';
 import { MASTERY, recentByTopic, totalsByTopic, type Knowledge, type Mastery, type Raise } from './knowledge';
-import { ladderOf, loadLadderRules, raiseLadder, type LadderContext } from './ladder';
+import { ladderOf, loadLadderRules, PRACTISED_RULES, raiseLadder, type LadderContext } from './ladder';
 import type { TopicId } from './topics';
 
 const AREA = /^[A-R]$/;
@@ -39,6 +39,9 @@ export type SkillTable = z.infer<typeof skillTableSchema>;
 export type SkillFeed = SkillTable['axes'][number]['feeds'][number];
 /** An axis's value by its id, each 0 to 100. */
 export type SkillValues = Record<string, number>;
+
+/** How far back an axis reads each topic's answers; `content/curriculum/skills.json` holds the same (a test keeps them equal), and the game reads these (ft_1_63). */
+export const RECENT_RULES = { items: 100, records: 10 };
 
 /** Validate the table: its shape, one row per axis, and every topic a known one (the unknown ones named). */
 export function loadSkillTable(json: unknown, topics: ReadonlySet<TopicId>): SkillTable {
@@ -155,11 +158,19 @@ export function raiseSkills(knowledge: Knowledge, rules: KnowledgeRules): Knowle
   return rose ? { ...knowledge, skillBest: best } : knowledge;
 }
 
-/** The rules as the game uses them: the two content tables, the known topics and each lesson's topic, checked. */
+/**
+ * The rules as the game uses them: the two content tables, the known topics and each lesson's topic, checked. The numbers of
+ * the System config page are read from their objects at every use, so a tried value counts at once.
+ */
 export function loadKnowledgeRules(ladderJson: unknown, skillsJson: unknown, topics: readonly TopicId[], lessons: readonly { readonly id: string; readonly topic: TopicId }[]): KnowledgeRules {
+  const ladder = loadLadderRules(ladderJson);
+  const { sources } = ladder.practised.answers;
   return {
-    ladder: { rules: loadLadderRules(ladderJson), lessonTopics: Object.fromEntries(lessons.map((l) => [l.id, l.topic])) },
-    skills: loadSkillTable(skillsJson, new Set(topics)),
+    ladder: {
+      rules: { ...ladder, practised: { ...ladder.practised, get answers() { return { sources, ...PRACTISED_RULES }; } } },
+      lessonTopics: Object.fromEntries(lessons.map((l) => [l.id, l.topic])),
+    },
+    skills: { ...loadSkillTable(skillsJson, new Set(topics)), recent: RECENT_RULES },
     topics,
   };
 }

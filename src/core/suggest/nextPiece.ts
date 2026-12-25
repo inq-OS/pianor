@@ -43,9 +43,9 @@ export interface Standing {
  * Where the student stands from their held `levels` and the pieces they `known`: a known piece shows everything it holds. The
  * ladders in `levelled` are those a piece is read by; of the others (the hands) and of the points, a piece whose every
  * levelled ladder the student reads says `readShare`, beside a level held there, so a reader new to the game does not begin with the
- * first tune.
+ * first tune. `beside` are pieces they know that are not offered (switched off, a part of a song, their own): they show as much.
  */
-export function standingOf(input: { readonly levels: Readonly<Record<string, number>>; readonly levelled: ReadonlySet<string>; readonly offered: readonly OfferedPiece[]; readonly known: ReadonlySet<string> }, rules: SuggestRules = SUGGEST_RULES): Standing {
+export function standingOf(input: { readonly levels: Readonly<Record<string, number>>; readonly levelled: ReadonlySet<string>; readonly offered: readonly OfferedPiece[]; readonly known: ReadonlySet<string>; readonly beside?: readonly OfferedPiece[] | undefined }, rules: SuggestRules = SUGGEST_RULES): Standing {
   const levels: Record<string, number> = { ...input.levels };
   let points = 0;
   const shows = (piece: OfferedPiece, share: number) => {
@@ -56,7 +56,8 @@ export function standingOf(input: { readonly levels: Readonly<Record<string, num
     if (input.known.has(piece.id)) shows(piece, 1);
     else if (Object.entries(piece.demand).every(([ladder, level]) => !input.levelled.has(ladder) || level <= (input.levels[ladder] ?? 0))) shows(piece, rules.readShare);
   }
-  const known = input.offered.filter((p) => input.known.has(p.id));
+  const beside = input.beside ?? [], known = [...input.offered.filter((p) => input.known.has(p.id)), ...beside];
+  for (const piece of beside) shows(piece, 1);
   return { levels, points, pieces: known.length, together: known.some((p) => p.together) };
 }
 

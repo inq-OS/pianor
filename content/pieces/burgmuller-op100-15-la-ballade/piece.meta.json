@@ -1,0 +1,85 @@
+{
+  "id": "burgmuller-op100-15-la-ballade",
+  "title": "La ballade, Op. 100 No. 15",
+  "titles": {
+    "et": "Ballaad, op. 100 nr 15"
+  },
+  "composer": "Friedrich Burgmüller",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Creeping",
+      "bars": [
+        1,
+        18
+      ]
+    },
+    {
+      "name": "It comes closer",
+      "bars": [
+        19,
+        30
+      ]
+    },
+    {
+      "name": "A sweet song",
+      "bars": [
+        31,
+        46
+      ]
+    },
+    {
+      "name": "Fading",
+      "bars": [
+        47,
+        56
+      ]
+    },
+    {
+      "name": "Creeping again",
+      "bars": [
+        57,
+        74
+      ]
+    },
+    {
+      "name": "Closer again",
+      "bars": [
+        75,
+        86
+      ]
+    },
+    {
+      "name": "Both hands run",
+      "bars": [
+        87,
+        96
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "c-minor",
+    "three-eight",
+    "sixteenths",
+    "key-change",
+    "fast",
+    "two-hands"
+  ],
+  "source": "Friedrich Burgmüller (1806-1874), 25 Études faciles et progressives Op. 100 (1851), No. 15, public domain; from the public-domain typesetting of the Mutopia Project (BurgmullerJFF/O100/25EF-15, after the Collection Litolff), converted by our own script and equal note for note to its MIDI file; the left hand's chords of bars 93 and 94 kept in one place, one and two octaves lower; without the repeats",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "format": "musicxml",
+      "file": "burgmuller-op100-15-la-ballade.xml"
+    }
+  }
+}

@@ -70,11 +70,13 @@ export function readSuggestion(context: Context, inHand: Chart | null, now: Date
   const { profiles, pieces } = context;
   const today = dayString(now);
   if (!suggestOn(profiles.learnSettings)) return null;
-  const offered = piecesThatAreOn(pieces.list(), profiles.hiddenPieces).filter((p) => p.status === 'approved' && suggestable(p));
+  const all = pieces.list(), offered = piecesThatAreOn(all, profiles.hiddenPieces).filter((p) => p.status === 'approved' && suggestable(p)), isOffered = new Set(offered);
+  // a phrase a character taught is no piece, and tells through the reading levels what it holds
+  const beside = all.filter((p) => !isOffered.has(p) && !p.tags?.includes('phrase') && p.chart.notes.length > 0 && knownTo(context, p.chart)).map(offeredOf);
   const known = new Set(offered.map((p) => p.chart).filter((c) => knownTo(context, c)).map((c) => c.id));
   const won = new Set(offered.map((p) => p.chart).filter((c) => known.has(c.id) && allWon(context, c)).map((c) => c.id));
   const follows = nextPart(context, inHand, offered);
-  const found = suggestToday({ offered: offered.map(offeredOf), levels: profiles.ladderLevels, levelled: LEVELLED_IDS, known, won, inHand: inHand?.id, follows: follows && offeredOf(follows), log: profiles.suggestions, today });
+  const found = suggestToday({ offered: offered.map(offeredOf), levels: profiles.ladderLevels, levelled: LEVELLED_IDS, known, won, beside, inHand: inHand?.id, follows: follows && offeredOf(follows), log: profiles.suggestions, today });
   if (found === null) return null;
   // a save that fails costs only the record: the same piece is chosen again on the next visit
   void profiles.keepSuggestions(found.log);

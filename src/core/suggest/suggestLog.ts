@@ -57,6 +57,8 @@ export interface SuggestInput {
   /** The pieces learned, or played whole well enough (`knownShare`), and those with every stage won. */
   readonly known: ReadonlySet<string>;
   readonly won: ReadonlySet<string>;
+  /** The pieces they know that are not offered: they tell where the student stands, and are never suggested. */
+  readonly beside?: readonly OfferedPiece[] | undefined;
   readonly inHand?: string | undefined;
   /** The next part of the song the piece in hand belongs to, once that piece is won (ft_1_36 rule 15): it goes before every other piece. */
   readonly follows?: OfferedPiece | undefined;
@@ -73,7 +75,7 @@ export function suggestToday(input: SuggestInput, rules: SuggestRules = SUGGEST_
   const last = log.at(-1);
   // a song begun goes on part by part, unless the student left that part lying for days
   const { follows } = input, rest = resting(log, today, rules);
-  const standing = standingOf({ levels: input.levels, levelled: input.levelled, offered, known }, rules);
+  const standing = standingOf({ levels: input.levels, levelled: input.levelled, offered, known, beside: input.beside }, rules);
   if (follows !== undefined && !rest.has(follows.id)) {
     if (last?.day === today && last.piece === follows.id) return { shown: last, log };
     const shown: Suggested = { day: today, piece: follows.id, step: roundedStep(follows, standing, rules) };

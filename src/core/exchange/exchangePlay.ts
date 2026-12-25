@@ -6,7 +6,7 @@
 import { sliceChart, type Chart } from '../chart';
 import type { CharacterId, DayString, ItemId, PieceId } from '../contracts';
 import { applyTalkEffects } from '../dialogue/talkWorld';
-import { recordTug } from '../island/presenceRules';
+import { recordTug, withLostTug } from '../island/presenceRules';
 import { handChart, handsOf, type Hand } from '../learn/plan';
 import type { WorldState } from '../island/worldState';
 import { buildSteps, type JudgeEvent } from '../judge';
@@ -70,12 +70,16 @@ export function spanCharts(whole: Chart, turn: { readonly piece: PieceId; readon
 
 /**
  * Whether the answer only repeats its question (ft_1_21.AC24): its keys, in order, are the question's first ones, so a player
- * who plays back what was heard plays it right without reading the staff.
+ * who plays back what was heard plays it right without reading the staff. So does a question of some, never all, of the keys of the
+ * answer's first chord: played back it presses no wrong key, for that chord stays open.
  */
 export function echoesQuestion(turn: Pick<TurnCharts, 'question' | 'answer'>): boolean {
-  const keys = (chart: Chart) => buildSteps(chart).map((s) => s.noteIndices.map((i) => chart.notes[i]!.midi).sort((a, b) => a - b).join('+'));
+  const keys = (chart: Chart) => buildSteps(chart).map((s) => s.noteIndices.map((i) => chart.notes[i]!.midi).sort((a, b) => a - b));
   const question = keys(turn.question);
-  return keys(turn.answer).every((k, i) => question[i] === k);
+  const answer = keys(turn.answer);
+  const played = question.flat();
+  const partOfFirst = played.length > 0 && played.every((key) => answer[0]?.includes(key)) && answer[0]!.some((key) => !played.includes(key));
+  return answer.every((k, i) => question[i]?.join('+') === k.join('+')) || partOfFirst;
 }
 
 /**
@@ -106,7 +110,7 @@ export function pairBarPlays(events: readonly JudgeEvent[], turn: TurnCharts, at
 /**
  * A finished exchange kept in the world: every pair asked is heard, one answered clean on a later day is mine (ft_1_22.AC12);
  * a won one counts with the character as a won tug did and gives the rung of its ladder (`item`, AC18). A lost or left one
- * takes nothing away (AX-1.1). `heardOn` gives the book's heard day of a pair already in it (a taught piece). A `made` pair
+ * takes nothing away (AX-1.1): it is counted, but the character does not stay away for it as after a lost tug. `heardOn` gives the book's heard day of a pair already in it (a taught piece). A `made` pair
  * was read at sight and is not kept in the book (ft_1_52 rule 2).
  */
 export function exchangeAfter(
@@ -117,10 +121,14 @@ export function exchangeAfter(
   // the pairs answered; a question left before its answer ended is not kept (the harder reading, AX-1)
   const answered = state.turns.filter((turn) => !input.made?.has(turn.pair)).map((turn) => {
     const heardOn = input.heardOn?.(turn.pair);
-    return { pair: turn.pair, wrong: turn.wrong, ...(heardOn ? { heardOn } : {}) };
+    // the student who led played its question alone: heard, not answered clean
+    const wrong = turn.move === 'lead' ? Math.max(1, turn.wrong) : turn.wrong;
+    return { pair: turn.pair, wrong, ...(heardOn ? { heardOn } : {}) };
   });
   let next = recordAnswers(world, answered, input.day);
   if (state.done !== 'won' && state.done !== 'lost') return next;
+  const cooling = next.met[input.character]?.lastLostTug;
   next = recordTug(next, input.character, { outcome: state.done, level: 1, piece: input.piece, at: input.at });
+  if (state.done === 'lost') next = withLostTug(next, input.character, cooling);
   return state.done === 'won' && input.item !== undefined ? applyTalkEffects(next, [{ give: input.item }]) : next;
 }
