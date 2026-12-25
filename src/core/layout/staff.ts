@@ -493,6 +493,8 @@ interface Rooms {
 const ENDING_ROOM = 1.6;
 /** Staff spaces a line keeps at its top for the names of the song's chords; what the names leave of it parts them from the line before, whose names they are not. */
 const CHORD_ROOM = 2.3;
+/** Staff spaces a line keeps over its top line for a song's part names: the lane's dots, a name over them and the paper's torn edge. */
+const NAME_ROOM = 3.6;
 /** The middle of the names over the foot of their row. */
 const CHORD_MIDDLE = 0.8;
 /** The row's foot over the room the notes under it need: between them stand the beat lane, a mistake's ring and the mark of a section over both, or the cursor's arrow. */
@@ -887,6 +889,10 @@ function rowsOver(chart: Chart, staves: readonly StaffSpec[], room: { aboveBars(
   return { above: endings.length > 0 ? Math.max(own + ENDING_ROOM, 2 + ENDING_ROOM) : own, feet: {} };
 }
 
+/** The least room over the top staff for the words that stand there: the swing mark, a song's part names. */
+const marksOver = (chart: Chart, options: Pick<StaffLayoutOptions, 'swingRoom' | 'nameRoom'>): number =>
+  Math.max(options.swingRoom === true && chart.swing ? SWING_MARK_RISE + SWING_MARK_HEIGHT - MARGIN_Y : 0, options.nameRoom === true ? NAME_ROOM : 0);
+
 /** Rooms per staff and the staff size: the largest that fits the viewport, or the one asked for. */
 function planFrame(chart: Chart, staves: readonly StaffSpec[], keys: KeyPlan, meters: MeterPlan, options: StaffLayoutOptions): Frame {
   const barCount = chart.bars.length;
@@ -960,7 +966,7 @@ function planFrame(chart: Chart, staves: readonly StaffSpec[], keys: KeyPlan, me
   const last = staves.length - 1;
   const above = rooms.map((r, i) => r.above + (grand && i === 0 ? ARROW_ROOM : 0));
   const rows = rowsOver(chart, staves, rooms[0]!, above[0]!, options.chordRoom === true);
-  above[0] = Math.max(rows.above, options.swingRoom === true && chart.swing ? SWING_MARK_RISE + SWING_MARK_HEIGHT - MARGIN_Y : 0);
+  above[0] = Math.max(rows.above, marksOver(chart, options));
   const signsUnder = options.dynamicRoom === true && marksUnder(chart, staves[last]!) ? DYNAMIC_DROP : 0;
   const below = rooms.map((r, i) => r.below + (i === last ? ARROW_ROOM + signsUnder : 0));
   if (grand && options.staffGap === 'short') {

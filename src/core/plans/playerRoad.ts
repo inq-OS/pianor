@@ -8,6 +8,7 @@ import { helperSeal } from './helper';
 import type { DayString } from '../contracts';
 import type { Curriculum } from '../curriculum/curriculum';
 import { assignedNodes, DEFAULT_PLAN_ID, defaultPlan, dueDays, roadPlanIds, type AssignedPlayer } from './assignment';
+import { openLessonsPlan, OWN_LESSONS_PLAN } from './ownLessons';
 import type { Plan, PlanTrainer } from './plan';
 import { reviewTopics } from './review';
 import { road, type Road } from './road';
@@ -48,12 +49,19 @@ export interface PlayerRoad {
   readonly seals?: Readonly<Record<string, 'plain' | 'glowing'>>;
 }
 
+/** The plan `id` as the player has it: the pieces, the teacher's own copy, or the shipped one. */
+function planOnRoad(input: PlayerRoadInput, curriculum: NonNullable<PlayerRoadInput['curriculum']>, id: string): Plan | undefined {
+  if (id === DEFAULT_PLAN_ID) return defaultPlan(curriculum);
+  const plan = curriculum.plans?.find((p) => p.plan === id)?.own ?? input.shipped.get(id);
+  return plan && id === OWN_LESSONS_PLAN ? openLessonsPlan(plan, curriculum, input.who, input.today) : plan;
+}
+
 /** The plans on the player's road, in `roadPlanIds`'s order, each with its road. */
 export function playerRoads(input: PlayerRoadInput): PlayerRoad[] {
   const curriculum = input.curriculum;
   if (curriculum === null) return [];
   return roadPlanIds(curriculum, input.who, input.today).flatMap((id): PlayerRoad[] => {
-    const plan = id === DEFAULT_PLAN_ID ? defaultPlan(curriculum) : curriculum.plans?.find((p) => p.plan === id)?.own ?? input.shipped.get(id);
+    const plan = planOnRoad(input, curriculum, id);
     if (plan === undefined || plan.nodes.length === 0) return [];
     const due = dueDays(plan, curriculum, input.who, input.today);
     // a piece node is done when its piece is retained, whatever the node is named

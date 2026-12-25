@@ -55,6 +55,8 @@ export function askExercise(lesson: LessonSource, step: number, exercise: Exerci
   if (!task) return lesson;
   const before = exerciseOf(task, exercises)?.line;
   const asked: Task = { ...task };
+  delete asked.ask;
+  delete asked.pick;
   if (exercise) {
     asked.items = exercise.items;
     if (at.kind === 'check') asked.count ??= CHECK_COUNT;

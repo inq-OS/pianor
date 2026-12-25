@@ -5,7 +5,7 @@ import { BUTTON_ICONS } from './buttonIcons';
 import { EDITOR_ICONS } from './editorIcons';
 import { ICON_SHAPES } from './iconShapes';
 import { ITEM_ICONS, itemSignCut } from './itemShapes';
-import { PRACTICE_ICON_SHAPES } from './practiceIcons';
+import { PRACTICE_ICON_SHAPES, barsAgainPicture } from './practiceIcons';
 import { TRAINER_ICON_SHAPES } from './trainerIcons';
 import {
   accidentalShape, ambienceShape, barNumbersShape, barsShape, beatLaneShape, chordLabelsShape, durationShape, effectsShape, fingersShape, followShape, keyLightsAfterShape,
@@ -63,11 +63,11 @@ export const SHARP_ICON_IDS: readonly string[] = [...SHAPES.keys()];
 
 const made = new Map<string, SharpIcon>();
 
-/** The sharp icon named `id`, or null where the icon is still only pixel art. An item's sign cut (`itemSignCut`) and the book's sized pictures (`bookPicture`) are made for their box. */
+/** The sharp icon named `id`, or null where the icon is still only pixel art. An item's sign cut (`itemSignCut`) and the book's sized pictures (`bookPicture`) are made for their box, the bars marked last (`barsAgainPicture`) for their numbers. */
 export function sharpIcon(id: string): SharpIcon | null {
   const cached = made.get(id);
   if (cached) return cached;
-  const shape = SHAPES.get(id)?.() ?? itemSignCut(id) ?? bookPicture(id);
+  const shape = SHAPES.get(id)?.() ?? itemSignCut(id) ?? bookPicture(id) ?? barsAgainPicture(id);
   if (!shape) return null;
   made.set(id, shape);
   return shape;

@@ -14,6 +14,10 @@ const LIT_STEPS: ReadonlySet<StepKind> = new Set(['show', 'copy', 'pitfall', 'tr
 
 /** Whether the keyboard stands under the staff on this step. */
 export function keyboardOn(step: PlayedStep): boolean {
+  // a question of the teacher's own is answered, and in the end lit, on the keys
+  if (step.task?.ask || step.spotlight?.on === 'keys') return true;
+  // over the three answers of a pick only the step's own keys are lit
+  if (step.task?.pick) return step.keys.length > 0;
   // a rhythm is tapped on any key, so none is shown
   if (step.staff?.rhythm !== undefined || step.task?.items?.kind === 'rhythm') return false;
   return LIT_STEPS.has(step.kind) ? step.staff !== null || step.keys.length > 0 : step.keys.length > 0;
@@ -26,7 +30,7 @@ export function keyboardOn(step: PlayedStep): boolean {
 export function keyboardRange(steps: readonly PlayedStep[]): { low: number; high: number } {
   const keys = steps.flatMap((s) => {
     const items = s.task?.items ? itemsRange(s.task.items) : null;
-    return [...(s.staff?.notes ?? []), ...s.keys, ...(s.sound?.notes ?? []), ...(items ? [items.low, items.high] : [])];
+    return [...(s.staff?.notes ?? []), ...s.keys, ...(s.task?.ask?.notes ?? []), ...(s.task?.pick?.of === 'keys' ? s.task.pick.options.flatMap((o) => o.notes!) : []), ...(s.sound?.notes ?? []), ...(s.spotlight?.on === 'keys' ? s.spotlight.span ?? [] : []), ...(items ? [items.low, items.high] : [])];
   });
   if (keys.length === 0) return { low: 48, high: 72 };
   const lowest = Math.min(...keys), highest = Math.max(...keys);

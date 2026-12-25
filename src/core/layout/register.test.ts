@@ -30,6 +30,11 @@ describe('flowLine', () => {
     expect(flowLine([40, 40, 40], 100, 6)).toEqual([{ x: 0, line: 0 }, { x: 46, line: 0 }, { x: 0, line: 1 }]);
   });
 
+  it('starts its first line further in, and the next ones at the line\'s start', () => {
+    expect(flowLine([40, 40, 40], 100, 6, 50)).toEqual([{ x: 50, line: 0 }, { x: 0, line: 1 }, { x: 46, line: 1 }]);
+    expect(flowLine([60, 30], 100, 6, 50)).toEqual([{ x: 0, line: 1 }, { x: 66, line: 1 }]);
+  });
+
   it('puts a name wider than the line on a line of its own', () => {
     expect(flowLine([10, 150, 10], 100, 6)).toEqual([{ x: 0, line: 0 }, { x: 0, line: 1 }, { x: 0, line: 2 }]);
     expect(flowLine([], 100, 6)).toEqual([]);

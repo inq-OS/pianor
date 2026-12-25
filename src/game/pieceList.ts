@@ -115,6 +115,16 @@ export function piecesByComposer(pieces: readonly Piece[], composer: string | nu
   return composer === null ? [...pieces] : pieces.filter((p) => p.composer === composer);
 }
 
+/** The ids of `styles` (the closed list, in its order) that some piece of `pieces` has: the choices of the book's style filter (core_05.AC6). */
+export function stylesIn(pieces: readonly Pick<Piece, 'styles'>[], styles: readonly string[]): string[] {
+  return styles.filter((id) => pieces.some((p) => p.styles?.includes(id)));
+}
+
+/** The pieces of one style (a piece may have several), or every piece when `style` is null (core_05.AC6). */
+export function piecesByStyle(pieces: readonly Piece[], style: string | null): Piece[] {
+  return style === null ? [...pieces] : pieces.filter((p) => p.styles?.includes(style));
+}
+
 /** The pieces the book shows at a bookmark: every piece at `all`, else the pieces in that group (a piece may be in two). */
 export function piecesUnderBookmark(pieces: readonly Piece[], groups: (piece: Piece) => readonly PieceGroup[], mark: Bookmark): Piece[] {
   return mark === 'all' || mark === 'drafts' ? [...pieces] : pieces.filter((p) => groups(p).includes(mark));

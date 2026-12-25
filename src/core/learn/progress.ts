@@ -72,6 +72,8 @@ export interface LearnProgress {
   hands?: LearnHands;
   /** When the piece was learned (ISO 8601): only plays after it raise a bar to gold (`goldenBars`). Absent before, and in progress kept before the field. */
   learnedAt?: string;
+  /** When it was learned the first time, kept once a piece learned again is finished anew (ft_1_36 rule 15). Absent: `learnedAt` is the first. No version bump (d069.3). */
+  firstLearnedAt?: string;
   /**
    * The clef the piece had won when its learning began again (`relearn`, ft_1_32.AC24): the book keeps it while the piece is
    * learned again, and the clef never goes lower than it. Absent: the piece was never learned again.
@@ -173,6 +175,7 @@ export const learnProgressSchema = z.object({
   tests: z.array(learnTestSchema).exactOptional(),
   stepBars: z.union([z.literal(1), z.literal(2)]).exactOptional(),
   learnedAt: z.string().min(1).exactOptional(),
+  firstLearnedAt: z.string().min(1).exactOptional(),
   handsApart: z.boolean().exactOptional(),
   hands: z.enum(LEARN_HANDS as [LearnHands, ...LearnHands[]]).exactOptional(),
   clef: medalSchema.exactOptional(),
@@ -621,7 +624,7 @@ function countPlay(plan: readonly LearnStep[], counted: LearnProgress, progress:
   return {
     ...advanced, step, wholeStreak: 0, misses: 0, medals: [...progress.medals, medalOf(progress.misses + (progress.unsteady ?? 0))],
     medalDays: [...days, counted.lastDay],
-    ...(step >= plan.length ? { learnedAt: at } : {}),
+    ...(step >= plan.length ? { learnedAt: at, ...(progress.learnedAt === undefined ? {} : { firstLearnedAt: progress.firstLearnedAt ?? progress.learnedAt }) } : {}),
   };
 }
 
@@ -740,7 +743,9 @@ export function learnRewards(
     return shines(u) ? 'gold' : progress.medals[at] ?? 'bronze';
   };
   const chunks: ChunkReward[] = [];
-  for (let start = 0; start <= whole.lastUnit; start += LEARN_RULES.chunkUnits) {
+  // a whole song is learned from pieces already learned (ft_1_36 rule 15): no bars or chunks to earn, only its clef
+  const byChunks = plan.some((s) => s.kind !== 'whole');
+  for (let start = 0; byChunks && start <= whole.lastUnit; start += LEARN_RULES.chunkUnits) {
     const end = Math.min(start + LEARN_RULES.chunkUnits - 1, whole.lastUnit);
     const quarters: Medal[] = [];
     for (let u = start; u <= end; u++) {
@@ -775,7 +780,7 @@ export function startOver(progress: LearnProgress, settings: LearnSettings, toda
     ...START_PROGRESS, lastDay: today, stepBars: settings.stepBars, hands: settingHands(settings),
     ...(progress.bpm ? { bpm: progress.bpm } : {}), ...(progress.tests ? { tests: progress.tests } : {}),
     // a piece learned before and being learned again stays learned, with its clef (ft_1_32.AC24)
-    ...(progress.learnedAt === undefined ? {} : { learnedAt: progress.learnedAt }), ...(progress.clef ? { clef: progress.clef } : {}),
+    ...(progress.learnedAt === undefined ? {} : { learnedAt: progress.learnedAt }), ...(progress.firstLearnedAt === undefined ? {} : { firstLearnedAt: progress.firstLearnedAt }), ...(progress.clef ? { clef: progress.clef } : {}),
     // the Pulse, Tempo and Performance stages are their own: starting Notes over keeps them (ft_1_64, ft_1_35 rule 17, ft_1_67)
     ...(progress.pulse ? { pulse: progress.pulse } : {}),
     ...(progress.tempo ? { tempo: progress.tempo } : {}),
