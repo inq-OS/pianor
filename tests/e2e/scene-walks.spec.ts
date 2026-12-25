@@ -22,8 +22,25 @@ async function openPlaza(page: Page, more = ''): Promise<PageErrors> {
   return errors;
 }
 
+type Hours = Scene & { today: { picked: Record<string, string>; characters: Record<string, string>; wanderers: object }; redraw(): void; followHours(): void };
+
+/** The plaza with the fisherman alone on it, without the day's draw: nobody stands on a place he may go to, whoever has joined the cast. */
+async function openHisPlaza(page: Page): Promise<PageErrors> {
+  const errors = await openGame(page);
+  await page.evaluate(() => { window.__game.scene.stop('menu'); window.__game.scene.start('plaza'); });
+  await waitForScene(page, 'plaza');
+  await page.waitForFunction(() => (window.__game.scene.getScene('plaza') as unknown as { today: unknown }).today !== null);
+  await page.evaluate(() => {
+    const scene = window.__game.scene.getScene('plaza') as unknown as Hours;
+    scene.today = { picked: { fisherman: 'plaza' }, characters: { fisherman: 'plaza' }, wanderers: {} };
+    scene.redraw();
+  });
+  await expect.poll(() => pressOf(page, 'plaza', 'fisherman')).toBeGreaterThanOrEqual(0);
+  return errors;
+}
+
 test('ft_1_24.AC10 a character strolls to another place, waits for the pointer, talks where it stands and goes on', async ({ page }) => {
-  const errors = await openPlaza(page);
+  const errors = await openHisPlaza(page);
   const home = await him(page);
   expect(home).toMatchObject({ x: 400, y: 296, walking: false });
   await page.waitForFunction(() => (window.__game.scene.getScene('plaza') as unknown as Scene).warm.has('fisherman'));
@@ -59,18 +76,7 @@ test('ft_1_24.AC10 a character strolls to another place, waits for the pointer, 
 });
 
 test('ft_1_24.AC10 a character whose hours close is seen leaving, and cannot be pressed as it goes', async ({ page }) => {
-  const errors = await openGame(page);
-  await page.evaluate(() => { window.__game.scene.stop('menu'); window.__game.scene.start('plaza'); });
-  await waitForScene(page, 'plaza');
-  await page.waitForFunction(() => (window.__game.scene.getScene('plaza') as unknown as { today: unknown }).today !== null);
-  type Hours = Scene & { today: { picked: Record<string, string>; characters: Record<string, string>; wanderers: object }; redraw(): void; followHours(): void };
-  // he is the one here today, without the day's draw
-  await page.evaluate(() => {
-    const scene = window.__game.scene.getScene('plaza') as unknown as Hours;
-    scene.today = { picked: { fisherman: 'plaza' }, characters: { fisherman: 'plaza' }, wanderers: {} };
-    scene.redraw();
-  });
-  await expect.poll(() => pressOf(page, 'plaza', 'fisherman')).toBeGreaterThanOrEqual(0);
+  const errors = await openHisPlaza(page);
   await page.evaluate(() => {
     const scene = window.__game.scene.getScene('plaza') as unknown as Hours;
     scene.today = { ...scene.today, picked: {} };
