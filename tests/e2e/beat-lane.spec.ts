@@ -160,6 +160,8 @@ const beatHelp = (page: Page) => page.evaluate(() => {
   const scene = window.__game.scene.getScene('practice') as unknown as { playSession: { staffView: { beatHelpShown(): { line: number | null; system: number | null; flash: number } } | null } };
   return scene.playSession.staffView?.beatHelpShown() ?? { line: null, system: null, flash: 0 };
 });
+/** A bar of Little Steps lasts 3430 ms at its 70 bpm: a shorter watch can fall between two first beats. */
+const WHOLE_BAR_MS = 3800;
 /** The brightest the frame shines and the places the line stands at over the next `ms`, at every frame of the game (the page paints fewer, and misses a short light). */
 const watchHelp = (page: Page, ms: number) => page.evaluate((wait) => new Promise<{ flash: number; lines: number[] }>((resolve) => {
   const seen = { flash: 0, lines: [] as number[] };
@@ -191,7 +193,7 @@ test.describe('the line and the first-beat flash (core_13 rules 3 and 5)', () =>
     await keysApart(page, [60], 0); // the first key starts the count
     await expect.poll(() => running(page)).toBe(true);
     // off until switched on: nothing of either through a whole bar and more
-    expect(await watchHelp(page, 3000)).toEqual({ flash: 0, lines: [] });
+    expect(await watchHelp(page, WHOLE_BAR_MS)).toEqual({ flash: 0, lines: [] });
     await press(page, 'Moving line');
     await expect.poll(() => switches(page)).toEqual({ line: true, flash: false });
     await expect.poll(async () => (await beatHelp(page)).line, { timeout: 8000 }).not.toBeNull();
@@ -200,7 +202,7 @@ test.describe('the line and the first-beat flash (core_13 rules 3 and 5)', () =>
     expect(run.flash).toBe(0); // the other switch is still off
     await press(page, 'Light on the first beat');
     await expect.poll(() => switches(page)).toEqual({ line: true, flash: true });
-    expect((await watchHelp(page, 3500)).flash).toBeGreaterThan(0.3);
+    expect((await watchHelp(page, WHOLE_BAR_MS)).flash).toBeGreaterThan(0.3);
     // kept for the player
     await page.reload();
     await page.waitForFunction(() => window.__game?.scene.getScenes(true).some((s: { scene: { key: string } }) => s.scene.key === 'profiles'));
@@ -211,11 +213,11 @@ test.describe('the line and the first-beat flash (core_13 rules 3 and 5)', () =>
     if (!(await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { clickOn: boolean }).clickOn))) await press(page, 'Click');
     await keysApart(page, [60], 0);
     await expect.poll(async () => (await beatHelp(page)).line, { timeout: 8000 }).not.toBeNull();
-    expect((await watchHelp(page, 3000)).flash).toBeGreaterThan(0.3);
+    expect((await watchHelp(page, WHOLE_BAR_MS)).flash).toBeGreaterThan(0.3);
     // the click off: both gone though their switches are on
     await press(page, 'Click');
     await expect.poll(() => running(page)).toBe(false);
-    expect(await watchHelp(page, 2500)).toEqual({ flash: 0, lines: [] });
+    expect(await watchHelp(page, WHOLE_BAR_MS)).toEqual({ flash: 0, lines: [] });
     expectNoErrors(errors);
   });
 
