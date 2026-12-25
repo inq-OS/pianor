@@ -75,6 +75,31 @@ describe('the likely ways of playing a Pulse run, element by element', () => {
     }
   });
 
+  it('ft_1_64.AC6 a stop in the lock-on is told as a stop once the pace is known, and stays out of the pace and the drift', () => {
+    // the pace it starts at is 60, so 1700 ms more on a quarter of 750 is not yet a stop there
+    const long = chartFromAbc(Array(6).fill('C D E F | G A B c |').join(' '));
+    const run = pulseRun(long, play(long, (ms, i) => ms + (i > 1 ? 1700 : 0)), 60);
+    expect([run.stops, run.bars[0]?.stopped, run.bpm]).toEqual([1, true, 80]);
+    const oneBar = chartFromAbc('C D E F |');
+    expect(pulseRun(oneBar, play(oneBar, (ms, i) => ms + (i > 0 ? 1700 : 0)), null)).toMatchObject({ drift: 0, stops: 1, bpm: 80 });
+  });
+
+  it('ft_1_64.AC6 a search for the second key is told by the pace the clock reached, not by its first guess', () => {
+    const key = (midi: number, timeMs: number): NoteEvent => ({ kind: 'on', midi, velocity: 80, timeMs, source: 'test' });
+    const midis = buildSteps(melody).map((s) => melody.notes[s.noteIndices[0]!]!.midi);
+    // the search takes four quarters, the gap after it one and a half; the rest is steady
+    let at = 4000;
+    const later = midis.slice(2).map((midi, i) => key(midi, (at += i === 0 ? 1125 : 750)));
+    const run = pulseRun(melody, judged(melody, [key(midis[0]!, 1000), key(66, 1500), key(midis[1]!, 4000), ...later]), null);
+    expect(run.searches).toBe(1);
+  });
+
+  it('ft_1_64.AC6 a first gap far too short to be the pace costs its bar, not the run', () => {
+    const run = pulseRun(melody, play(melody, (ms, i) => ms - (i > 0 ? 550 : 0)), null);
+    expect(run.bars.map((b) => b?.even)).toEqual([false, true, true, true]);
+    expect(run.stops).toBe(0);
+  });
+
   it('ft_1_64.AC6 a piece that opens on a long held chord, played 30% fast with its next notes a little early, still counts', () => {
     // as the Fantaisie-Impromptu's opening: the long gap sets the pace, not the two short ones after it
     const held = chartFromAbc('C4- | C4 | C D E F | G A B c | c B A G | F E D C |');
