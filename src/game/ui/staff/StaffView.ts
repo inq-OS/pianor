@@ -23,7 +23,8 @@ import { dotLook, laneArrow, laneLift, liftedY, paceColour, type LaneDot, type L
 import { markHeight } from '../../../core/layout/markHeight';
 import { barShapes } from '../../../core/layout/barlines';
 import { beamsApart } from '../../../core/layout/beams';
-import { FLAGS_OF, LABEL_LINE, accidentalKind, pageOfNotes, type AccidentalGlyph, type BeamGlyph, type NoteGlyph, type NoteValue, type RollGlyph, type SlideGlyph, type SlurGlyph, type StaffLayout, type TieGlyph, type TupletGlyph } from '../../../core/layout/staff';
+import { FLAGS_OF, LABEL_LINE, METER_SIGN_WIDTH, accidentalKind, pageOfNotes, type AccidentalGlyph, type BeamGlyph, type NoteGlyph, type NoteValue, type RollGlyph, type SlideGlyph, type SlurGlyph, type StaffLayout, type TieGlyph, type TupletGlyph } from '../../../core/layout/staff';
+import type { MeterSign } from '../../../core/chart/time';
 import type { ArticulationGlyph, BarRepeatGlyph, GraceGlyph, HairpinGlyph, OrnamentGlyph, PedalGlyph, RestRunGlyph } from '../../../core/layout/staffTypes';
 import { ROAD_SIGN_WIDTH } from '../../../core/layout/roadSigns';
 import { PEDAL_HOOK } from '../../../core/layout/pedal';
@@ -1957,6 +1958,10 @@ export class StaffView {
     for (const clef of here(layout.percussion ?? [])) for (const x of [-0.55, 0.15]) g.fillRect(clef.x + x * S, clef.y - clef.h / 2, 0.4 * S, clef.h);
     for (const k of here(layout.keySignature)) this.drawAccidental(g, k.alter, k.x, k.y, theme.ink);
     for (const ts of here(layout.timeSignatures)) {
+      if (ts.sign) {
+        this.drawMeterSign(g, ts.sign, ts.x, (ts.yNum + ts.yDen) / 2);
+        continue;
+      }
       this.drawNumber(g, ts.num, ts.x, ts.yNum, ts.digitHeight);
       this.drawNumber(g, ts.den, ts.x, ts.yDen, ts.digitHeight);
     }
@@ -2032,6 +2037,18 @@ export class StaffView {
     g.lineStyle(width, color, 1).beginPath();
     path.forEach((p, i) => (i === 0 ? g.moveTo(x0 + p.x * S, y0 + p.y * S) : g.lineTo(x0 + p.x * S, y0 + p.y * S)));
     g.strokePath();
+  }
+
+  /** The C of common time, thick on its left and ending in a dot, or with the stroke of cut time through it (core_09.AC102). */
+  private drawMeterSign(g: Phaser.GameObjects.Graphics, sign: MeterSign, x: number, y: number): void {
+    const S = this.layout.staffSpace, w = METER_SIGN_WIDTH * S, STEPS = 24, open = 0.72;
+    const edge = (rx: number, ry: number, dx: number) => Array.from({ length: STEPS + 1 }, (_, i) => {
+      const at = open + ((2 * Math.PI - 2 * open) * i) / STEPS;
+      return new Phaser.Math.Vector2(x + dx + rx * Math.cos(at), y + ry * Math.sin(at));
+    });
+    g.fillStyle(this.theme.ink, 1).fillPoints([...edge(w / 2, S, 0), ...edge(w * 0.4, S * 0.86, w * 0.09).reverse()], true);
+    g.fillCircle(x + w * 0.33, y - S * 0.52, S * 0.24);
+    if (sign === 'cut') g.lineStyle(Math.max(1.5, S * 0.14), this.theme.ink, 1).lineBetween(x, y - 1.6 * S, x, y + 1.6 * S);
   }
 
   private drawNumber(g: Phaser.GameObjects.Graphics, value: number, cx: number, cy: number, height: number, colour = this.theme.ink): void {

@@ -11,7 +11,7 @@
  */
 import { changesTempo, tempoFromWords, tempoMapWith, wordKind } from '../chart/words.ts';
 import { chordFingersUpright } from './chordFingers.ts';
-import { groupedMeter, PPQ, sameMeter, type Meter } from '../chart/time.ts';
+import { groupedMeter, METER_SIGNS, meterName, PPQ, sameMeter, type Meter } from '../chart/time.ts';
 import { spellingToMidi, type Spelling, type Step, STEPS } from '../chart/pitch.ts';
 import { keyAlters, keyAt, type KeyEntry } from '../chart/key.ts';
 import { neighbourLetter, usesLower, usesUpper, type OrnamentKind } from '../chart/ornaments.ts';
@@ -621,7 +621,10 @@ class ScoreReader {
   private readTime(time: XmlElement): void {
     const groups = textOf(child(time, 'beats')).split('+').map(Number), beats = groups.reduce((a, b) => a + b, 0);
     const beatType = num(child(time, 'beat-type'));
-    if (Number.isInteger(beats) && beats > 0 && beatType !== undefined && Number.isInteger(beatType) && beatType > 0) this.meters.push({ measure: this.measure, at: 0, value: groupedMeter(groups, beatType) });
+    if (Number.isInteger(beats) && beats > 0 && beatType !== undefined && Number.isInteger(beatType) && beatType > 0) {
+      const value = groupedMeter(groups, beatType), sign = METER_SIGNS.find((s) => s.meter.sign === time.attrs.symbol && meterName(s.meter) === meterName(value))?.meter;
+      this.meters.push({ measure: this.measure, at: 0, value: sign ? { ...sign } : value });
+    }
     else this.warn.add('time signatures that are not a number over a number ignored');
   }
 

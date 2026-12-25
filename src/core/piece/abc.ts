@@ -1,4 +1,5 @@
-import { METERS, PPQ, groupedMeter, inMeterNotes, meterName, meterNotes, meterText, sameMeter, spellingToMidi, ticksPerBar, type Clef, type Meter, type MeterChange, type Spelling } from '../chart/index.ts';
+import { METERS, METER_SIGNS, PPQ, groupedMeter, inMeterNotes, isCompound, meterName, meterNotes, meterText, sameMeter, spellingToMidi, ticksPerBar, type Clef, type Meter, type MeterChange, type Spelling } from '../chart/index.ts';
+import { startsTuplet } from '../chart/tuplets.ts';
 import { keyAlters } from '../chart/key.ts';
 import { isDynamic, isSudden, type Dynamic, type Sudden } from '../chart/dynamics.ts';
 import { tempoFromWords, wordKind } from '../chart/words.ts';
@@ -230,7 +231,7 @@ interface VoiceState extends AbcVoice, Layer {
   /** The glissando a `!~(!` opened, from the note after it to the next, which `!~)!` marks (core_09.AC98); `from` once that note is read. */
   openGliss: { line: number; column: number; from?: AbcNote } | null;
   /** Each triplet read, where it starts in its bar, to check once the pick-up is known that it starts on a beat. */
-  tupletStarts: { bar: number; offset: number; line: number; column: number; span: number }[];
+  tupletStarts: { bar: number; offset: number; meter: Meter; line: number; column: number; span: number }[];
   /** The key changes this voice wrote, each at a bar line (core_09.AC56), with the K: name and where it was written. */
   keyChanges: KeyChange[];
   /** The meter changes this voice wrote, each at a bar line (core_09.AC78), with where it was written. */
@@ -259,6 +260,9 @@ const COUNT_WORDS: Readonly<Record<number, string>> = { 2: 'two', 3: 'three', 4:
 const countWord = (n: number): string => COUNT_WORDS[n] ?? String(n);
 /** The time a tuplet of p notes is usually played in, for the ratio a refusal suggests (five sixteenths in the time of four). */
 const USUAL_NORMAL: Readonly<Record<number, number>> = { 2: 3, 3: 2, 4: 3, 5: 4, 6: 4, 7: 4, 8: 6, 9: 8 };
+
+/** The time ABC gives a bare count in any meter: `(2` and `(4` in the time of three, `(3` in the time of two. */
+const FIXED_NORMAL: Readonly<Record<number, number>> = { 2: 3, 3: 2, 4: 3 };
 
 const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
 
@@ -907,8 +911,8 @@ class MusicLine {
   /**
    * `(3` opens a triplet over the next three notes, chords or rests (core_09.AC49, d163); `(p:q:r` opens a tuplet of r
    * members played as p in the time of q (r is p when left out), such as `(5:4:5` for five sixteenths in a beat or
-   * `(3:2:2` for a triplet of a quarter and an eighth (core_09.AC81). A bare number other than 3 is refused: ABC's own
-   * default for it depends on the meter, so its ratio must be written. A tuplet inside a tuplet is refused.
+   * `(3:2:2` for a triplet of a quarter and an eighth (core_09.AC81). `(2` and `(4` are played in the time of three
+   * (core_09.AC101); any other bare number is refused: ABC's own default for it depends on the meter, so its ratio must be written. A tuplet inside a tuplet is refused.
    */
   private readTuplet(): void {
     const { s, voice } = this;
@@ -919,8 +923,8 @@ class MusicLine {
     this.i = j;
     const [p, q, r] = text.slice(1).split(':').map((x) => (x === '' ? undefined : Number(x)));
     if (p === undefined || p < 2 || p > 9) return this.error(column, `the tuplet "${text}" is not supported (a tuplet holds 2 to 9 notes)`);
-    if (q === undefined && p !== 3) return this.error(column, `the tuplet "${text}" needs its ratio: write "(${p}:${USUAL_NORMAL[p]}:${p}" (${countWord(p)} notes in the time of the number after the colon)`);
-    const normal = q ?? 2;
+    if (q === undefined && !(p in FIXED_NORMAL)) return this.error(column, `the tuplet "${text}" needs its ratio: write "(${p}:${USUAL_NORMAL[p]}:${p}" (${countWord(p)} notes in the time of the number after the colon)`);
+    const normal = q ?? FIXED_NORMAL[p]!;
     const members = r ?? p;
     if (normal < 1 || normal > 9 || normal === p || members < 1 || members > 12) return this.error(column, `the tuplet "${text}" is not supported`);
     if (voice.openTuplet) {
@@ -1140,7 +1144,9 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
   const readMeter = (value: string, line: number, column: number): Meter | undefined => {
     const grouped = /^(\()?([1-9]\d?(?:\+[1-9]\d?)+)(\))?\/(\d+)$/.exec(value);
     const written = grouped && !grouped[1] === !grouped[3] ? groupedMeter(grouped[2]!.split('+').map(Number), Number(grouped[4])) : undefined;
-    const normalised = written ? meterName(written) : value === 'C' ? '4/4' : value === 'C|' ? '2/2' : value;
+    const sign = METER_SIGNS.find((s) => s.abc === value);
+    if (sign) return { ...sign.meter };
+    const normalised = written ? meterName(written) : value;
     if (!SUPPORTED_METERS.includes(normalised)) {
       error(line, column, `meter "${value}" is not supported yet (use ${SUPPORTED_METERS.join(', ')})`);
       return undefined;
@@ -1428,7 +1434,7 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
         return item;
       }
       voice.tuplets.push({ startTick: t.startTick, endTick: voice.tick, actual: t.actual, normal: t.normal, ...(voice.layer === 2 ? { voice: 2 as const } : {}) });
-      voice.tupletStarts.push({ bar: voice.bars, offset: t.startTick - voice.barStart, line: t.line, column: t.column, span });
+      voice.tupletStarts.push({ bar: voice.bars, offset: t.startTick - voice.barStart, meter: meterNowOf(voice), line: t.line, column: t.column, span });
     }
     return { ...item, dur: (item.dur * t.normal) / t.actual };
   };
@@ -1622,7 +1628,7 @@ function checkMeterChanges(written: readonly VoiceState[], error: (line: number,
     }
   }
   if (!agree || all.size === 0) return {};
-  return { meterChanges: [...all.values()].sort((a, b) => a.tick - b.tick).map(({ tick, num, den, groups }) => ({ tick, num, den, ...(groups ? { groups } : {}) })) };
+  return { meterChanges: [...all.values()].sort((a, b) => a.tick - b.tick).map(({ tick, num, den, groups, sign }) => ({ tick, num, den, ...(groups ? { groups } : {}), ...(sign ? { sign } : {}) })) };
 }
 
 /** AX-3 provisional (d164): one key cannot be held and pressed again, so a pitch the other voice still holds (or starts on the same tick) is refused. */
@@ -1669,11 +1675,14 @@ function checkBarLengths(voice: VoiceState, first: Meter, error: (line: number, 
 
 /**
  * A tuplet is a beat group (core_09.AC49, AC81, d163): it starts on a beat of its bar, counted in a pick-up from the bar's end
- * (d120), or half-way through one when it fills half a beat. Runs after `checkBarLengths`, which knows the pick-up.
+ * (d120), or half-way through one when it fills half a beat; in a compound meter one that fills
+ * a dotted-quarter beat starts on such a beat (core_09.AC101). Runs after `checkBarLengths`, which knows the pick-up.
  */
 function checkTupletBeats(voice: VoiceState, barTicks: number, error: (line: number, column: number, message: string) => void): void {
   for (const t of voice.tupletStarts) {
     const fromBeat = t.bar === 0 && voice.pickup > 0 ? t.offset + barTicks - voice.pickup : t.offset;
-    if (fromBeat % Math.min(PPQ, t.span) !== 0) error(t.line, t.column, t.span < PPQ ? 'a tuplet in half a beat must start on a beat or half-way through one (three sixteenths fill an eighth)' : 'a tuplet must start on a beat (three eighths fill one beat, three quarters two)');
+    if (startsTuplet(fromBeat, t.span, t.meter)) continue;
+    error(t.line, t.column, isCompound(t.meter) ? 'a tuplet must start on a beat (in this meter a beat is three eighths, which the two notes of a "(2" fill)'
+      : t.span < PPQ ? 'a tuplet in half a beat must start on a beat or half-way through one (three sixteenths fill an eighth)' : 'a tuplet must start on a beat (three eighths fill one beat, three quarters two)');
   }
 }

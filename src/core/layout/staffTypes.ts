@@ -1,3 +1,4 @@
+import type { MeterSign } from '../chart/time.ts';
 import type { RoadSign } from '../chart/roadMap.ts';
 import type { Dynamic, Sudden } from '../chart/dynamics.ts';
 import type { Hairpin } from '../chart/directions.ts';
@@ -539,6 +540,8 @@ export interface TimeSignatureLayout {
   staff: number;
   num: number;
   den: number;
+  /** Drawn as this sign, not as the two numbers (core_09.AC102). */
+  sign?: MeterSign;
   x: number;
   yNum: number;
   yDen: number;

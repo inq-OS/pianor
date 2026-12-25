@@ -151,10 +151,15 @@ const timeSignatureX = (fifths: number) => {
   return lastSign + ACCIDENTAL_BOX.sharp.width / 2 + KEY_TIME_GAP + digitHalf;
 };
 
+/** How wide the sign of common or cut time is, in staff spaces (core_09.AC102). */
+export const METER_SIGN_WIDTH = 1.6;
+/** How far it stands to the right of where the digits, which are narrower, have their middle. */
+const METER_SIGN_SHIFT = 0.25;
+
 /** A time signature on one staff of a system, its digits centred on `x`. */
 function timeSignatureAt(system: number, st: StaffInfo, meter: Meter, x: number, S: number): TimeSignatureLayout {
   return {
-    system, staff: st.index, num: meter.num, den: meter.den, x,
+    system, staff: st.index, num: meter.num, den: meter.den, ...(meter.sign ? { sign: meter.sign } : {}), x: meter.sign ? x + METER_SIGN_SHIFT * S : x,
     yNum: st.topLineY + GLYPH.timeSignature.numY * S, yDen: st.topLineY + GLYPH.timeSignature.denY * S, digitHeight: GLYPH.timeSignature.digitHeight * S,
   };
 }
@@ -779,14 +784,14 @@ function meterPlanOf(chart: Chart): MeterPlan {
   for (const entry of chart.meterMap.slice(1)) {
     if (entry.num === now.num && entry.den === now.den) continue;
     const bar = chart.bars.find((b) => b.startTick === entry.tick);
-    if (bar) changes.set(bar.index, { num: entry.num, den: entry.den });
+    if (bar) changes.set(bar.index, { num: entry.num, den: entry.den, sign: entry.sign });
     now = entry;
   }
   return { changes };
 }
 
 /** A time signature's width in staff spaces: its wider number's digits, as the view draws them (3 cells of a 5-cell height each). */
-const timeSignatureWidth = (meter: Meter) => Math.max(String(meter.num).length, String(meter.den).length) * (GLYPH.timeSignature.digitHeight * 3) / 5;
+const timeSignatureWidth = (meter: Meter) => meter.sign ? METER_SIGN_WIDTH : Math.max(String(meter.num).length, String(meter.den).length) * (GLYPH.timeSignature.digitHeight * 3) / 5;
 /** The gap after a time signature that changes the meter inside a line, before the bar's notes (core_09.AC78). */
 const METER_CHANGE_GAP = 1;
 

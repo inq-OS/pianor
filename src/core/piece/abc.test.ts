@@ -37,7 +37,7 @@ describe('headers', () => {
   });
 
   it('accepts common time as 4/4 and the supported meters, in either default length', () => {
-    expect(parse('C4 |]', HEADER.replace('M:4/4', 'M:C')).meter).toEqual({ num: 4, den: 4 });
+    expect(parse('C4 |]', HEADER.replace('M:4/4', 'M:C')).meter).toEqual({ num: 4, den: 4, sign: 'common' });
     expect(parse('C D E |]', HEADER.replace('M:4/4', 'M:3/4')).meter).toEqual({ num: 3, den: 4 });
     expect(parse('C D |]', HEADER.replace('M:4/4', 'M:2/4')).meter).toEqual({ num: 2, den: 4 });
   });
@@ -49,7 +49,7 @@ describe('headers', () => {
       return { meter: out.chart!.meterMap[0], bars: out.chart!.bars.map((b) => b.endTick - b.startTick) };
     };
     expect(bar('2/2', 'C4 D4 | E8 |]')).toEqual({ meter: { tick: 0, num: 2, den: 2 }, bars: [1920, 1920] });
-    expect(bar('C|', 'C4 D4 |]').meter).toEqual({ tick: 0, num: 2, den: 2 });
+    expect(bar('C|', 'C4 D4 |]').meter).toEqual({ tick: 0, num: 2, den: 2, sign: 'cut' });
     expect(bar('3/8', 'C D E | F3 |]')).toEqual({ meter: { tick: 0, num: 3, den: 8 }, bars: [720, 720] });
     expect(bar('6/8', 'C D E F G A | c6 |]')).toEqual({ meter: { tick: 0, num: 6, den: 8 }, bars: [1440, 1440] });
     expect(bar('9/8', 'C3 D3 E3 | F6- F3 |]')).toEqual({ meter: { tick: 0, num: 9, den: 8 }, bars: [2160, 2160] });
@@ -380,7 +380,7 @@ describe('slurs (core_09.AC26)', () => {
   });
 
   it('reads ( followed by a digit as a tuplet, never as a slur', () => {
-    expect(only('(2CD E F |]')).toMatchObject({ column: 1, message: expect.stringContaining('needs its ratio') });
+    expect(only('(5CD E F |]')).toMatchObject({ column: 1, message: expect.stringContaining('needs its ratio') });
   });
 });
 
@@ -718,9 +718,9 @@ describe('triplets (core_09.AC49, d163)', () => {
     expect(errors('(3ABc | d2 e2 f2 g2 | f2 e2 d2 |]', E8)).toEqual([]);
   });
 
-  it('core_09.AC49 refuses a bare tuplet number other than 3 with its position, asking for the ratio', () => {
-    expect(only('C (2DE F |]')).toMatchObject({ line: 7, column: 3, message: expect.stringContaining('"(2"') });
-    expect(only('(4C/C/C/C/ E F |]')).toMatchObject({ column: 1, message: expect.stringContaining('(4:3:4') });
+  it('core_09.AC49 refuses a bare tuplet number other than 2, 3 and 4 with its position, asking for the ratio', () => {
+    expect(only('C (6DE F |]')).toMatchObject({ line: 7, column: 3, message: expect.stringContaining('"(6"') });
+    expect(only('(7C/C/C/C/ E F |]')).toMatchObject({ column: 1, message: expect.stringContaining('(7:4:7') });
   });
 
   it('core_09.AC81 (5:4:5 and (6:4:6 play five or six sixteenths in one beat and record the ratio', () => {

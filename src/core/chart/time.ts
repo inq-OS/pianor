@@ -48,7 +48,11 @@ export interface Meter {
   readonly den: number;
   /** How the bar's notes are grouped where the score says so, or not the usual way (core_09.AC99): 3+2+2 in 7/8 is [3, 2, 2]. */
   readonly groups?: number[] | undefined;
+  /** Printed as a sign in place of its numbers (core_09.AC102): the C of common time or the C with a stroke of cut time. */
+  readonly sign?: MeterSign | undefined;
 }
+
+export type MeterSign = 'common' | 'cut';
 
 export interface MeterChange extends Meter {
   readonly tick: number;
@@ -77,13 +81,18 @@ export const METERS: readonly Meter[] = [
   { num: 5, den: 4 }, { num: 5, den: 8 }, { num: 7, den: 8 },
 ];
 
+/** The two meters printed as a sign (core_09.AC102), and how ABC writes each. */
+export const METER_SIGNS: readonly { readonly abc: string; readonly meter: Meter & { readonly sign: MeterSign } }[] = [
+  { abc: 'C', meter: { num: 4, den: 4, sign: 'common' } }, { abc: 'C|', meter: { num: 2, den: 2, sign: 'cut' } },
+];
+
 /** The usual groups of the odd meters (core_09.AC99). AX-3 provisional: 5 as 3+2, 7 as 2+2+3, unless the score writes them. */
 const ODD_GROUPS: Readonly<Record<string, readonly number[]>> = { '5/4': [3, 2], '5/8': [3, 2], '7/8': [2, 2, 3] };
 
 /** The uneven groups a bar is felt in, in the meter's own notes, or undefined where every pulse is alike (core_09.AC99). */
 export const meterGroups = (meter: Meter): readonly number[] | undefined => meter.groups ?? ODD_GROUPS[meterName(meter)];
 
-/** Whether two meters are written and grouped alike. */
+/** Whether two meters count and group alike; a sign says the same as its numbers. */
 export const sameMeter = (a: Meter, b: Meter): boolean => meterName(a) === meterName(b) && String(meterGroups(a)) === String(meterGroups(b));
 
 /** A meter written with its groups ("3+2+2/8"), which are kept only where they say something the meter's name does not. */
@@ -106,8 +115,8 @@ export function meterName(meter: Meter): string {
   return `${meter.num}/${meter.den}`;
 }
 
-/** "7/8", or "(3+2+2)/8" where the chart holds its groups (core_09.AC99), as ABC writes it. */
-export const meterText = (meter: Meter): string => (meter.groups ? `(${meter.groups.join('+')})/${meter.den}` : meterName(meter));
+/** "7/8", or "(3+2+2)/8" where the chart holds its groups (core_09.AC99), or "C|" where it holds a sign, as ABC writes it. */
+export const meterText = (meter: Meter): string => METER_SIGNS.find((s) => s.meter.sign === meter.sign)?.abc ?? (meter.groups ? `(${meter.groups.join('+')})/${meter.den}` : meterName(meter));
 
 /** A compound meter: its beat is three of its notes (6/8, 9/8, 12/8), never 3/8, which counts its three eighths (d332), nor one in uneven groups (2+2+2+3/8). */
 export function isCompound(meter: Meter): boolean {

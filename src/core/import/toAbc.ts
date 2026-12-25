@@ -13,13 +13,13 @@
  * sign) is written as a whole bar with rests; each with a warning (ft_Y_04.AC31).
  */
 import { bpmAt, tempoMapWith, wordKind } from '../chart/words.ts';
-import { METERS, PPQ, meterAt, meterName, meterText, ticksPerBar } from '../chart/time';
+import { METERS, PPQ, meterAt, meterName, meterText, ticksPerBar, type Meter } from '../chart/time';
 import { printedAccidentals, type KeyEntry } from '../chart/key';
 import { abcPitch, type Clef } from '../chart/pitch';
 import { MAX_GRACE_GROUP, type Chart, type ChartNote, type ChartTuplet } from '../chart/schema';
 import { slidesTo } from '../chart/glissando';
 import { foldLeaning } from '../chart/leaning';
-import { tupletOf } from '../chart/tuplets';
+import { startsTuplet, tupletOf } from '../chart/tuplets';
 import { isPedal } from '../chart/pedal';
 import { isHairpin, SPAN_DECORATION, type Direction, type Hairpin } from '../chart/directions';
 import { ORNAMENT_DECORATION } from '../chart/ornaments';
@@ -132,6 +132,7 @@ interface Frame {
   meter: { num: number; den: number };
   /** A whole bar of each bar's own meter (core_09.AC78). */
   fullOf: number[];
+  meterOf: Meter[];
   bars: BarFrame[];
   /** The bar numbers as the score prints them: the pick-up is 0. */
   printedOffset: number;
@@ -238,7 +239,7 @@ function frameOf(chart: Chart, options: ChartAbcOptions, warnings: string[]): Fr
   const tracks = pickTracks(chart, options, warnings);
   if (typeof tracks === 'string') return tracks;
   const ids = new Set([...tracks.values()].map((t) => t.id));
-  const fullOf = chart.bars.map((b) => ticksPerBar(meterAt(chart.meterMap, b.startTick)));
+  const meterOf = chart.bars.map((b) => meterAt(chart.meterMap, b.startTick)), fullOf = meterOf.map((m) => ticksPerBar(m));
   const bars = frameBars(chart, fullOf, chart.notes.filter((n) => ids.has(n.track)), warnings, options.gaps ?? false);
   if (typeof bars === 'string') return bars;
   const keyChanges = new Map<number, string>();
@@ -255,7 +256,7 @@ function frameOf(chart: Chart, options: ChartAbcOptions, warnings: string[]): Fr
     if (bar > 0) meterChanges.set(bar, meterText(m));
   }
   if (chart.repeats?.some((r) => r.endings)) warnings.push('first and second endings are written as bars of the repeat');
-  return { meter, fullOf, ...bars, tracks, repeats: chart.repeats ?? [], roadMap: chart.roadMap ?? [], barRepeats: repeatedBars(chart), restRuns: drawnRestRuns(chart), keyChanges, meterChanges, ...(options.gaps ? { gaps: [] } : {}), tuplets: chart.tuplets ?? [], rests: chart.rests };
+  return { meter, fullOf, meterOf, ...bars, tracks, repeats: chart.repeats ?? [], roadMap: chart.roadMap ?? [], barRepeats: repeatedBars(chart), restRuns: drawnRestRuns(chart), keyChanges, meterChanges, ...(options.gaps ? { gaps: [] } : {}), tuplets: chart.tuplets ?? [], rests: chart.rests };
 }
 
 /** The written position of a tick in its bar (rests put in front of a pick-up count). */
@@ -329,7 +330,7 @@ function groupsOf(onsets: Onset[], frame: Frame, problem: (o: Onset, what: strin
     const end = Math.max(...members.map((x) => x.tick + x.dur), restAtEnd ? restAtEnd.tick + restAtEnd.dur : 0);
     const start = offsetIn(frame, o.bar, t.startTick);
     const group = { start, span: end - t.startTick, actual: t.actual, normal: t.normal };
-    const fits = group.span % (PPQ / 2) === 0 && start % Math.min(PPQ, group.span) === 0 && start + group.span <= frame.bars[o.bar]!.length;
+    const fits = group.span % (PPQ / 2) === 0 && startsTuplet(start, group.span, frame.meterOf[o.bar]!) && start + group.span <= frame.bars[o.bar]!.length;
     if (!fits) {
       problem(o, 'a tuplet that does not fill half a beat or whole beats from a beat, or runs past the bar line');
       continue;
