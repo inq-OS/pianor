@@ -16,6 +16,7 @@ import { rowUnderSystem } from '../../../core/layout/passScore';
 import { MARKER_RING, markerRingY } from '../../../core/learn/markers';
 import { wordFits, wordWidth } from '../../../core/layout/dynamicWords';
 import type { PlayedMark } from '../../../core/layout/playedMark';
+import { frameOf } from '../../../core/layout/beatHelpers';
 import { dotLook, laneArrow, laneLift, liftedY, paceColour, type LaneDot, type LaneLook, type LaneMark } from '../../../core/layout/beatLane';
 import { markHeight } from '../../../core/layout/markHeight';
 import { barShapes } from '../../../core/layout/barlines';
@@ -30,7 +31,9 @@ import { t } from '../../../core/text/strings';
 import { MARK, shiftMark, timesMark } from '../../../core/text/marks';
 import type { LoopSpans } from '../../../core/layout/loopSpan';
 import { RUN_MARK, runMarkPlace } from '../../../core/layout/runMark';
+import { AGAIN_PLACE, againPlace, type PlaceBox } from '../../../core/layout/againPlace';
 import { spotMarks, spotTagHeight } from '../../../core/layout/spotMarks';
+import type { AskedAgain } from '../../../core/learn/askedAgain';
 import type { SpotStage } from '../../../core/learn/spots';
 import type { Dynamic } from '../../../core/chart/dynamics';
 import { ACCIDENTAL_STROKES, ORNAMENT_STROKES, BASS_CLEF_BALL, BASS_CLEF_DOTS, BASS_CLEF_STROKE, BRACE_PATH, DIGITS, QUARTER_REST_STROKE, TREBLE_CLEF_STROKE, type Pt } from './glyphs';
@@ -40,6 +43,7 @@ import { CAP_HEIGHT, drawnText, renderMarks } from '../pixel/font';
 import { C, PALETTE } from '../pixel/palette';
 import { PixelImage } from '../pixel/PixelObjects';
 import { SharpImage } from '../sharp/SharpImage';
+import { againShape } from '../sharp/againShapes';
 import { STAGE_COLOUR, tagShape, tagWidth } from '../sharp/grindShapes';
 import { motionAllowed } from '../../motion';
 import { drawnLines, followScroll, lineInSight, linesNeedDrawing, lineTop, pageScroll, scrollRange, type DrawnLines, type ScrollFollow } from '../../../core/layout/sheetScroll';
@@ -97,6 +101,9 @@ export interface StaffTheme {
 
 /** The light of a note's head as a blinking lane's wave passes it (core_13 rule 10): a warm gold. */
 const LANE_BLINK = 0xf5b700;
+/** The line and the first-beat flash (core_13 rules 3 and 5). `AX-3 provisional:` colours, widths and strengths. */
+const BEAT_LINE = { colour: 0x2f6fed, alpha: 0.55, width: 0.14 } as const;
+const BEAT_FLASH = { colour: 0xd98a00, alpha: 0.75, width: 0.26, corner: 0.7 } as const;
 
 /** High-contrast defaults for a small student on a laptop screen. */
 export const DEFAULT_THEME: StaffTheme = {
@@ -159,6 +166,8 @@ export interface SectionMarks {
    * end (`runMarkPlace`), clear of the lane's dots and the notes; no pill with an empty mark (the grind's loop, ft_1_67 rule 11).
    */
   run?: { first: number; last: number; text: string };
+  /** Why the learning run that starts at `bar` is asked again (ft_1_32 rule 22): its picture on a pill by the run's first note (`againPlace`). */
+  again?: { bar: number; why: AskedAgain };
 }
 
 /** A chip of the grind screen on the staff (ft_1_67 rule 11): its steps, each the chart's note indexes in it, its stage and count. */
@@ -442,6 +451,7 @@ export class StaffView {
   private spotObjects: { object: Phaser.GameObjects.Image | Phaser.GameObjects.Graphics; system: number }[] = [];
   private runObjects: { object: Phaser.GameObjects.Image | Phaser.GameObjects.Graphics; system: number }[] = [];
   private runValue: string | null = null;
+  private againValue: AskedAgain['kind'] | null = null;
   /** A song's part names over their first bars and its folds (ft_1_36 rule 7); drawn with the marks, kept apart from a section's. */
   private partMarks: PartMarks | null = null;
   private readonly chordTexts: { text: Phaser.GameObjects.Text; system: number }[] = [];
@@ -734,9 +744,51 @@ export class StaffView {
   private drawRunMark(): void {
     for (const o of this.runObjects) o.object.destroy();
     this.runObjects = [];
+    this.drawAgain(this.drawRun());
+    for (const o of this.runObjects) o.object.setVisible(this.onPage(o.system));
+  }
+
+  /** The rings over missed notes (`setMarkers`), as boxes in layout pixels. */
+  private ringBoxes(): PlaceBox[] {
+    const r = MARKER_RING.radius * this.layout.staffSpace;
+    return this.markers.map((m) => ({ left: m.x - r, right: m.x + r, top: m.y - r, bottom: m.y + r }));
+  }
+
+  /** The sign of why the run is asked again (`SectionMarks.again`), clear of `drawn`, the frame and mark of the run itself. */
+  private drawAgain(drawn: readonly PlaceBox[]): void {
+    const again = this.section?.again;
+    this.againValue = null;
+    if (!again) return;
+    const { layout, loop } = this;
+    const S = layout.staffSpace;
+    const notes = layout.notes.filter((n) => n.bar === again.bar);
+    const system = notes[0]?.system ?? 0;
+    const inLoop = loop?.inside.find((s) => s.system === system);
+    const from = Math.min(...notes.map((n) => n.column).filter((x) => !inLoop || x > inLoop.left));
+    if (!Number.isFinite(from)) return;
+    const picture = againShape(again.why);
+    const place = againPlace(layout, { system, from }, picture.width / picture.height, this.lanes.flatMap((lane) => lane.dots), [...drawn, ...this.ringBoxes()], layout.height);
+    if (!place) return;
+    const x = this.origin.x + place.x, y = this.origin.y + place.y;
+    const pill = this.pill(x, y, place.w, place.h);
+    const image = this.own(new SharpImage(this.scene, x + AGAIN_PLACE.pad * S, y + AGAIN_PLACE.pad * S, picture, new Map(), 1, place.height / picture.height).setDepth(3));
+    this.runObjects.push({ object: pill, system }, { object: image, system });
+    this.againValue = again.why.kind;
+  }
+
+  /** A light pill with an ink rim, on which a mark stands. */
+  private pill(x: number, y: number, w: number, h: number): Phaser.GameObjects.Graphics {
+    const pill = this.own(this.scene.add.graphics().setDepth(2));
+    pill.fillStyle(CHIP_PAPER, 1).fillRoundedRect(x, y, w, h, h / 2);
+    return pill.lineStyle(Math.max(1, Math.round(this.layout.staffSpace / 8)), STAFF_INK, 1).strokeRoundedRect(x, y, w, h, h / 2);
+  }
+
+  /** The run's frame and mark drawn; the boxes they take, in layout pixels. */
+  private drawRun(): PlaceBox[] {
     const run = this.section?.run;
     this.runValue = run?.text || null;
-    if (!run) return;
+    if (!run) return [];
+    const drawn: PlaceBox[] = [];
     const { layout } = this;
     const S = layout.staffSpace;
     const ink = Math.max(1, Math.round(S / 8));
@@ -751,11 +803,11 @@ export class StaffView {
       const y1 = Math.min(line.topLineY - RUN_FRAME_GAP * S, (loop?.top ?? Infinity) - LOOP_FRAME_GAP * S);
       const y2 = Math.max(line.bottomLineY + RUN_FRAME_GAP * S, (loop?.bottom ?? -Infinity) + LOOP_FRAME_GAP * S);
       frame.lineStyle(ink, STAFF_INK, 0.55).strokeRoundedRect(this.origin.x + x1, this.origin.y + y1, x2 - x1, y2 - y1, 0.5 * S);
+      drawn.push({ left: x1, right: x2, top: y1, bottom: y2 });
     }
     const system = layout.bars.find((b) => b.index === run.first)?.system ?? 0;
     this.runObjects.push({ object: frame, system });
-    frame.setVisible(this.onPage(system));
-    if (run.text === '') return;
+    if (run.text === '') return drawn;
     const dots = this.lanes.flatMap((lane) => lane.dots);
     const measure = (size: number) => {
       const zoom = Math.max(1, Math.round((MARK_CAP * S * size) / CAP_HEIGHT));
@@ -763,15 +815,14 @@ export class StaffView {
       return { w: image.width * zoom, h: image.height * zoom };
     };
     const place = runMarkPlace(layout, dots, run.first, run.last, measure, framed?.find((s) => s.system === system));
-    if (!place) return;
-    const pill = this.own(this.scene.add.graphics().setDepth(2));
+    if (!place) return drawn;
     const x = this.origin.x + place.x;
     const y = this.origin.y + place.y;
-    pill.fillStyle(CHIP_PAPER, 1).fillRoundedRect(x, y, place.w, place.h, place.h / 2);
-    pill.lineStyle(ink, STAFF_INK, 1).strokeRoundedRect(x, y, place.w, place.h, place.h / 2);
+    const pill = this.pill(x, y, place.w, place.h);
     const label = this.markImage(x + RUN_MARK.padX * S, y + place.h / 2, run.text, C.brownDark, place.size, { [MARK.up]: C.goldDark }).setDepth(3);
     this.runObjects.push({ object: pill, system }, { object: label, system });
-    for (const o of this.runObjects) o.object.setVisible(this.onPage(o.system));
+    drawn.push({ left: place.x, right: place.x + place.w, top: place.y, bottom: place.y + place.h });
+    return drawn;
   }
 
   /**
@@ -949,6 +1000,11 @@ export class StaffView {
   private markImage(x: number, y: number, text: string, colour: number, size = 1, accents: Readonly<Record<string, number>> = {}): Phaser.GameObjects.Image {
     const zoom = Math.max(1, Math.round((MARK_CAP * this.layout.staffSpace * size) / CAP_HEIGHT));
     return this.own(new PixelImage(this.scene, x, y, renderMarks(drawnText(text), colour, accents)).setOrigin(0, 0.5).setScale(zoom));
+  }
+
+  /** Why the run is asked again, as the staff shows it now (ft_1_32 rule 22), for tests. */
+  get againShown(): AskedAgain['kind'] | null {
+    return this.againValue;
   }
 
   /** The marks over the bars as they read, for tests: "A ♩70 ↻1", "B". */
@@ -1321,6 +1377,34 @@ export class StaffView {
     this.drawLane(false);
   }
 
+  /**
+   * The two other helpers of the beat (core_13 rules 3 and 5): the line where it stands now (null hides it), and how brightly
+   * the frame of its line of music shines (null: not lit). Drawn with the lanes, under the staff lines and the notes.
+   */
+  setBeatHelp(line: Playhead | null, flash: { system: number; light: number } | null): void {
+    this.beatLineAt = line;
+    this.beatFlash = flash && flash.light > 0 ? flash : null;
+    this.drawLane(false);
+  }
+  private beatLineAt: Playhead | null = null;
+  private beatFlash: { system: number; light: number } | null = null;
+
+  /** Where the line stands on the page shown and how brightly the frame shines (end-to-end tests). */
+  beatHelpShown(): { line: number | null; system: number | null; flash: number } {
+    const line = this.beatLineAt && this.onPage(this.beatLineAt.system) ? this.beatLineAt : null;
+    return { line: line?.x ?? null, system: line?.system ?? null, flash: this.beatFlash && this.onPage(this.beatFlash.system) ? this.beatFlash.light : 0 };
+  }
+
+  private drawBeatHelp(g: Phaser.GameObjects.Graphics): void {
+    const S = this.layout.staffSpace;
+    const { beatFlash: flash, beatLineAt: line } = this;
+    if (flash && this.onPage(flash.system)) {
+      const frame = frameOf(this.layout, flash.system);
+      g.lineStyle(Math.max(2, BEAT_FLASH.width * S), BEAT_FLASH.colour, BEAT_FLASH.alpha * flash.light).strokeRoundedRect(frame.x, frame.y, frame.w, frame.h, BEAT_FLASH.corner * S);
+    }
+    if (line && this.onPage(line.system)) g.lineStyle(Math.max(1.5, BEAT_LINE.width * S), BEAT_LINE.colour, BEAT_LINE.alpha).lineBetween(line.x, line.y1, line.x, line.y2);
+  }
+
   /** How many lane dots this page shows, how many the wave lifts now and how many keys are coloured (end-to-end tests). */
   laneShown(): { lanes: number; dots: number; lifted: number; coloured: number; blinking: number } {
     const here = this.lanes.flatMap((lane) => lane.dots.filter((d) => this.onPage(d.system) && dotLook(d, lane.look).strength > 0).map((d) => ({ d, look: lane.look })));
@@ -1356,11 +1440,12 @@ export class StaffView {
    */
   private drawLane(force: boolean): void {
     const round = (w: number | null | undefined) => (w === null || w === undefined ? '' : Math.round(w));
-    const shows = `${this.page}|${round(this.laneWave)}|${round(this.clickWave)}|${this.laneMarks.size}`;
+    const shows = `${this.page}|${round(this.laneWave)}|${round(this.clickWave)}|${this.laneMarks.size}|${this.beatLineAt ? `${this.beatLineAt.system}:${this.beatLineAt.x.toFixed(1)}` : ''}|${this.beatFlash ? `${this.beatFlash.system}:${this.beatFlash.light.toFixed(2)}` : ''}`;
     if (!force && shows === this.laneDrawn) return;
     this.laneDrawn = shows;
     const g = this.laneGfx;
     g.clear();
+    this.drawBeatHelp(g);
     const S = this.layout.staffSpace;
     // the words over a bar (a section's A with its tempo and lap, B, a part's name) sit on the lane's row: no dot under them
     const words = [...this.markTexts, ...this.partTexts, ...this.chordTexts].map(({ text, system }) => ({ system, x1: text.x - this.origin.x - 0.2 * S, x2: text.x - this.origin.x + text.displayWidth + 0.2 * S, y1: text.y - this.origin.y - text.displayHeight / 2, y2: text.y - this.origin.y + text.displayHeight / 2 }));

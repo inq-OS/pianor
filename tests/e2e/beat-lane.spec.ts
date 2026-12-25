@@ -1,7 +1,7 @@
 // Covers core_13.AC1, core_13.AC2, core_13.AC5, core_13.AC6, core_13.AC7, core_13.AC8, core_13.AC9.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { bubbleOpen, buttonPoint, clickButton, expectNoErrors, lastButton, openGame, openPiece, pressPracticeButton as press, sceneButton, sceneTexts, waitForScene } from './helpers';
+import { bubbleOpen, buttonPoint, clickButton, expectNoErrors, lastButton, openGame, openPiece, pressPracticeButton as press, sceneButton, sceneTexts, toPieceList, waitForScene } from './helpers';
 
 /** The beat lane on the staff (core_13 rule 2): its dots on the page, how many the wave lifts now, how many keys are coloured. */
 const lane = (page: Page) => page.evaluate(() => {
@@ -151,6 +151,84 @@ test.describe('the beat lane (core_13)', () => {
     await press(page, 'Click');
     await expect.poll(() => running(page)).toBe(true);
     expect((await lane(page)).dots).toBe(0);
+    expectNoErrors(errors);
+  });
+});
+
+/** The line's place on the staff (null: not shown) and how brightly the frame shines (core_13 rules 3 and 5). */
+const beatHelp = (page: Page) => page.evaluate(() => {
+  const scene = window.__game.scene.getScene('practice') as unknown as { playSession: { staffView: { beatHelpShown(): { line: number | null; system: number | null; flash: number } } | null } };
+  return scene.playSession.staffView?.beatHelpShown() ?? { line: null, system: null, flash: 0 };
+});
+/** The brightest the frame shines and the places the line stands at over the next `ms`, frame by frame. */
+const watchHelp = (page: Page, ms: number) => page.evaluate((wait) => new Promise<{ flash: number; lines: number[] }>((resolve) => {
+  const seen = { flash: 0, lines: [] as number[] };
+  const from = performance.now();
+  const look = () => {
+    const view = (window.__game.scene.getScene('practice') as unknown as { playSession: { staffView: { beatHelpShown(): { line: number | null; flash: number } } | null } }).playSession.staffView;
+    const now = view?.beatHelpShown();
+    if (now) {
+      seen.flash = Math.max(seen.flash, now.flash);
+      if (now.line !== null) seen.lines.push(now.line);
+    }
+    if (performance.now() - from < wait) requestAnimationFrame(look);
+    else resolve(seen);
+  };
+  look();
+}), ms);
+const switches = (page: Page) => page.evaluate(() => {
+  const { beatLine, beatFlash } = window.__game.registry.get('context').profiles.learnSettings as { beatLine?: boolean; beatFlash?: boolean };
+  return { line: beatLine === true, flash: beatFlash === true };
+});
+
+test.describe('the line and the first-beat flash (core_13 rules 3 and 5)', () => {
+  test('core_13.AC2 in Tempo mode each shows only while its switch in the Beat group is on and the click runs, and the switches survive a reload', async ({ page }) => {
+    test.slow(); // whole bars of the click, before and after a reload
+    const errors = await openGame(page);
+    await page.evaluate(() => window.__game.registry.get('context').profiles.updatePlaySettings({ mode: 'tempo' }));
+    await openPiece(page, 'Little Steps');
+    if (!(await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { clickOn: boolean }).clickOn))) await press(page, 'Click');
+    await keysApart(page, [60], 0); // the first key starts the count
+    await expect.poll(() => running(page)).toBe(true);
+    // off until switched on: nothing of either through a whole bar and more
+    expect(await watchHelp(page, 3000)).toEqual({ flash: 0, lines: [] });
+    await press(page, 'Moving line');
+    await expect.poll(() => switches(page)).toEqual({ line: true, flash: false });
+    await expect.poll(async () => (await beatHelp(page)).line, { timeout: 8000 }).not.toBeNull();
+    const run = await watchHelp(page, 700);
+    expect(run.lines.at(-1)!).not.toBe(run.lines[0]); // it moves
+    expect(run.flash).toBe(0); // the other switch is still off
+    await press(page, 'Light on the first beat');
+    await expect.poll(() => switches(page)).toEqual({ line: true, flash: true });
+    expect((await watchHelp(page, 3500)).flash).toBeGreaterThan(0.3);
+    // kept for the player
+    await page.reload();
+    await page.waitForFunction(() => window.__game?.scene.getScenes(true).some((s: { scene: { key: string } }) => s.scene.key === 'profiles'));
+    await toPieceList(page);
+    expect(await switches(page)).toEqual({ line: true, flash: true });
+    await openPiece(page, 'Little Steps');
+    expect(await beatHelp(page)).toMatchObject({ line: null, flash: 0 }); // the click does not run yet
+    if (!(await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { clickOn: boolean }).clickOn))) await press(page, 'Click');
+    await keysApart(page, [60], 0);
+    await expect.poll(async () => (await beatHelp(page)).line, { timeout: 8000 }).not.toBeNull();
+    expect((await watchHelp(page, 3000)).flash).toBeGreaterThan(0.3);
+    // the click off: both gone though their switches are on
+    await press(page, 'Click');
+    await expect.poll(() => running(page)).toBe(false);
+    expect(await watchHelp(page, 2500)).toEqual({ flash: 0, lines: [] });
+    expectNoErrors(errors);
+  });
+
+  test('core_13.AC2 in Wait mode the frame lights with the click before any key, and no line runs', async ({ page }) => {
+    const errors = await openGame(page);
+    await page.evaluate(() => window.__game.registry.get('context').profiles.updateLearnSettings({ beatLine: true, beatFlash: true }));
+    await openPiece(page, 'Little Steps');
+    expect(await watchHelp(page, 1500)).toEqual({ flash: 0, lines: [] }); // no click, no light
+    await press(page, 'Click');
+    await expect.poll(() => running(page)).toBe(true);
+    const seen = await watchHelp(page, 5000);
+    expect(seen.flash).toBeGreaterThan(0.3);
+    expect(seen.lines).toEqual([]);
     expectNoErrors(errors);
   });
 });

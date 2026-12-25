@@ -4,6 +4,7 @@
  * the metronome and note playback are all placed on it.
  */
 import type { Dials } from '../core/character/nature';
+import type { TapSound } from '../core/backing/figures';
 import type { Guitar } from '../core/backing/track';
 import type { MeetingTune } from '../core/band/meeting';
 import type { BirdNote } from '../core/sound/kiurSong';
@@ -167,6 +168,16 @@ export interface HornSound {
   allNotesOff(): void;
 }
 
+/** Hand percussion: each beat is struck once and rings out by itself. */
+export interface TapPlayer {
+  /** Fetches the recordings the first time; resolves when they can sound. Never rejects. */
+  load(): Promise<void>;
+  /** Beats `sound` so that its stroke is heard at `atMs`; silent while its recordings are still being fetched. */
+  tap(sound: TapSound, velocity: number, atMs: number): void;
+  /** Stops what sounds and drops what is still to come. */
+  allNotesOff(): void;
+}
+
 /**
  * The instruments of a backing track (ft_1_81): one of its guitars or a piano for its chords, a double bass, and that piano for a song's
  * tune. They are not the student's own piano, so a note the band lets go never cuts one the student holds.
@@ -182,6 +193,8 @@ export interface BandSound {
   readonly bass: PianoSound;
   /** The border guard's saxophone, fetched when it is first asked for. */
   readonly sax: HornSound;
+  /** The hands beside the band (ft_1_94), fetched when first asked for. */
+  readonly taps: TapPlayer;
   /** Fetches the piano, the bass and this one guitar, each the first time it is asked for; resolves when all can play. Never rejects. */
   load(guitar: Guitar): Promise<void>;
   /** How loud the whole band is, 1 as it was balanced; heard at once, what sounds now too. */
