@@ -74,6 +74,7 @@ All AX-3 provisional (d129) until it has been playtested.
 
 ## TODO
 
+- TODO(R2): the traveler asks plainly so far; a move of its own (AC37), one no other character has.
 - TODO(painter, R3): the ✓ and ✗ of the exchange tables drawn with one weight (they are the text font's).
 - NEEDS-HUMAN: the home trial of the exchange (AC30, AC22), with no word of help; then the Trial page.
 - IDEA(Later): two more questions for the exchange: a pair the student never met, taught for free inside it; and an accent from a concept already won.
