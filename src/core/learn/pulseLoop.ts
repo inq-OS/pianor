@@ -31,7 +31,7 @@ export interface PulseLoop {
   laps: number;
 }
 
-/** The runs in a row of the current step that did not count since its last loop, and in how many of them each bar of the piece was not even. */
+/** The runs in a row of the current step, or of the recall check before it, that did not count since its last loop, and in how many of them each bar of the piece was not even. */
 export interface UnevenRuns {
   runs: number;
   bars: { bar: number; runs: number }[];
@@ -65,12 +65,13 @@ function hardestBars(at: PulseAt, run: PulseRun, failed: UnevenRuns): PulseLoop 
 }
 
 /**
- * The progress after a run of `at`, `after` being what the run itself made of `before` (`afterPulseRun`): one more run against the step when it
- * did not count, with its bars that were not even; enough of them bring the loop. A run that counts, and a layer won, count none.
+ * The progress after a run of `at`, `after` being what the run itself made of `before` (`afterPulseRun`): one more run against the step, or its
+ * recall check, when it did not count, with its bars that were not even; enough of them bring the loop. A run that counts, and a layer won, count none.
  */
 export function afterUnevenRun(plan: readonly LearnStep[], at: PulseAt, before: PulseProgress, after: PulseProgress, run: PulseRun): PulseProgress {
   if (!run.complete) return after;
-  if (before.step >= plan.length || after.uneven <= before.uneven) return at.kind === 'recall' ? after : withoutPulseLoop(after);
+  const missed = at.kind === 'recall' ? after.recall : after.uneven > before.uneven;
+  if (before.step >= plan.length || !missed) return withoutPulseLoop(after);
   const bars = new Map(before.failed?.bars.map((b) => [b.bar, b.runs]));
   run.bars.forEach((b, i) => {
     if (b && !b.even) bars.set(at.firstBar + i, (bars.get(at.firstBar + i) ?? 0) + 1);
@@ -94,5 +95,5 @@ export function afterPulseLap(progress: PulseProgress, run: PulseRun, today: str
 
 /** The run with the loop going on in its place, for the same step; the run itself with no loop, or one outside its bars (the piece was edited since). */
 export function loopedPulseRun(at: PulseAt, loop: PulseLoop | undefined): PulseAt {
-  return at.kind === 'step' && loop && loop.firstBar >= at.firstBar && loop.lastBar <= at.lastBar && loop.firstBar <= loop.lastBar ? { ...at, firstBar: loop.firstBar, lastBar: loop.lastBar, loop } : at;
+  return loop && loop.firstBar >= at.firstBar && loop.lastBar <= at.lastBar && loop.firstBar <= loop.lastBar ? { ...at, firstBar: loop.firstBar, lastBar: loop.lastBar, loop } : at;
 }

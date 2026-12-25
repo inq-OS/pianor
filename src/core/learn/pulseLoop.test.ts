@@ -60,6 +60,19 @@ describe('the hardest bars of a Pulse step (ft_1_64 rule 19)', () => {
     expect(often(piece, after, PULSE_LOOP_RULES.after - 1, [10]).loop).toBeUndefined();
   });
 
+  it('ft_1_64.AC17 the recall check of a new day that fails again and again brings its hardest bars too, then the recall again, as strict as before', () => {
+    const recall = { ...START_PULSE, step: 1, recall: true, lastDay: DAY };
+    const looped = often(piece, recall, PULSE_LOOP_RULES.after, [10]);
+    expect(looped).toMatchObject({ step: 1, recall: true, uneven: 0, loop: { firstBar: 1, lastBar: 2 } });
+    const again = play(piece, looped);
+    expect(again.loop).toBeUndefined();
+    expect(currentPulseRun(pulsePlan(piece), again)).toMatchObject({ kind: 'recall', firstBar: 0, lastBar: 3 });
+    // a recall that counts forgets the failed ones, and the step after it starts from none
+    const done = play(piece, often(piece, recall, PULSE_LOOP_RULES.after - 1, [10]));
+    expect(done).toMatchObject({ step: 1, recall: false });
+    expect(done.failed).toBeUndefined();
+  });
+
   it('ft_1_64.AC17 the loop ends after its most laps, even or not', () => {
     const looped = often(piece, START_PULSE, PULSE_LOOP_RULES.after, [10]);
     expect(often(piece, looped, PULSE_LOOP_RULES.most - 1, [5]).loop).toMatchObject({ laps: PULSE_LOOP_RULES.most - 1 });
