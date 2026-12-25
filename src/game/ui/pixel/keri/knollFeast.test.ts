@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import knollJson from '../../../../../content/scenes/knoll.json';
 import { KNOLL_FIRE } from '../../../../core/layout/knoll';
-import { BLAZE_BOX, blazeGlow, layBlaze, paintRack, RACK } from './knollFeast';
+import { BLAZE_BOX, blazeGlow, blazeLight, layBlaze, paintRack, RACK } from './knollFeast';
 
 describe('the knoll on a jolly evening (ft_1_82 rule 22)', () => {
   const EMBER = [101, 102, 103, 104, 105, 106, 107, 108];
@@ -33,5 +33,15 @@ describe('the knoll on a jolly evening (ft_1_82 rule 22)', () => {
       seen.add(rows.join());
     }
     expect(seen.size).toBe(5);
+  });
+
+  it('ft_1_19.AC16 the fire sinks to nothing and its light with it, as those around it leave', () => {
+    const top = (high: number): number => { const out = new Uint8Array(BLAZE_BOX.w * BLAZE_BOX.h); layBlaze(out, EMBER, 1, 1700, high); const at = out.findIndex((c) => c !== 0); return at < 0 ? BLAZE_BOX.h : Math.floor(at / BLAZE_BOX.w); };
+    expect(top(0.5)).toBeGreaterThan(top(1));
+    expect(top(0.2)).toBeGreaterThan(top(0.5));
+    expect(top(0)).toBe(BLAZE_BOX.h);
+    expect(layBlaze(new Uint8Array(BLAZE_BOX.w * BLAZE_BOX.h), EMBER, 1, 1700, 0)).toEqual([]);
+    expect(blazeLight('night', 0).strength).toBe(0);
+    expect(blazeLight('day').strength).toBe(0);
   });
 });

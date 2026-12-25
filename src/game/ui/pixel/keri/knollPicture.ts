@@ -231,7 +231,7 @@ export interface KnollPicture {
   embers: Overlay;
   /** The smoke's tones (`paint/smoke.ts`): its lit side, its middle, where it leaves the embers, its shaded side. */
   smoke: SmokeTones;
-  /** What a jolly evening adds (`knollFeast.ts`). */
+  /** The high fire's light, and what a jolly evening adds (`knollFeast.ts`). */
   feast: KnollFeast;
   /** What moves on the sea (its strokes, the glints, the surf), lit as the game runs (`paint/live.ts`). */
   water: LiveWater;
@@ -1027,7 +1027,9 @@ class KnollPainter {
     const { w, h, hour, px } = this, out = createBitmap(w, h), at = KNOLL_FIRE;
     const place = new Map<number, number>();
     for (const run of [F.dry, F.far, F.grass]) run.forEach((c, k) => place.set(c, k / (run.length - 1)));
-    const reach = hour.night ? 1 : 0.6;
+    // by day the sun outshines it
+    const reach = hour.night ? 1 : hour.glow > 0.3 ? 0.6 : 0;
+    if (reach === 0) return { x: at.x, y: at.y, frames: [createBitmap(1, 1)] };
     for (let y = at.y - 14; y < Math.min(h, at.y + 70); y++) for (let x = Math.max(0, at.x - 170); x < Math.min(w, at.x + 170); x++) {
       const light = place.get(px[y * w + x]!);
       if (light === undefined || light < 0.45 || this.front[y * w + x]) continue;

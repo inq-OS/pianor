@@ -8,8 +8,8 @@ import { lampsOf, type Lamp } from './fireLight.ts';
 import { breeze, fireGrid, FIREPAN_LOOK, laySparks, windFireAt, type FireLook } from './windFire.ts';
 
 /**
- * What a jolly evening brings to the knoll (ft_1_82 rule 22): the fire burns high in its ring of stones, and herrings smoked over it
- * hang on a rack of driftwood on the grass. The rack is painted with the picture, in its hour's light; the fire is
+ * The knoll's bonfire with somebody around it (ft_1_19.AC16): it burns high in its ring of stones and lights the grass and the people. On a jolly
+ * evening (ft_1_82 rule 22) herrings smoked over it hang on a rack of driftwood on the grass. The rack is painted with the picture, in its hour's light; the fire is
  * the house's own (`windFire.ts`), drawn as the game runs. Pure.
  */
 
@@ -59,7 +59,7 @@ export function paintRack({ earth, shingle, ember, ink }: RackRuns): Overlay {
   return { x: RACK.x - Math.floor(w / 2), y: RACK.y - foot, frames: [out] };
 }
 
-/** The fire of a jolly evening: a campfire's tongues stand up and lick, where the firepan's run round their bowl. AX-3 provisional: every number. */
+/** The fire: a campfire's tongues stand up and lick, where the firepan's run round their bowl. AX-3 provisional: every number. */
 const BLAZE: FireLook = { ...FIREPAN_LOOK, tall: 2.3, wrap: 0.25, wind: 0.45, curl: 1.1, torn: 0.3, sparks: 16 };
 const GRID = fireGrid(21);
 /** Where the middle of its foot is: among the logs in the ring. */
@@ -68,16 +68,28 @@ const AT = { x: KNOLL_FIRE.x, y: KNOLL_FIRE.y + 3 } as const;
 const GLOW: Readonly<Record<SkyPhase, number>> = { dawn: 0.5, day: 0, dusk: 0.5, night: 0.65 };
 
 /** Its light on whoever is near (`FigureStage.fire`): where from, how far, and how strong by the hour. AX-3 provisional. */
-export const blazeLight = (phase: SkyPhase): { x: number; y: number; reach: number; strength: number } => ({ x: AT.x, y: AT.y, reach: 170, strength: phase === 'night' ? 1 : phase === 'day' ? 0 : 0.5 });
+export const blazeLight = (phase: SkyPhase, high = 1): { x: number; y: number; reach: number; strength: number } => ({ x: AT.x, y: AT.y, reach: 170, strength: high * (phase === 'night' ? 1 : phase === 'day' ? 0 : 0.5) });
 
 /** The box of the picture the fire plays in (fine pixels). */
 export const BLAZE_BOX = { x: AT.x - GRID.cx, y: AT.y - GRID.rim, w: GRID.w, h: GRID.h } as const;
 
-/** Lays the fire as it burns at `t` ms into `out` (its box's pixels), leaning a little the wind's `way`; tells the lamps it is made of, for its glow. */
-export function layBlaze(out: Uint8Array, ember: readonly number[], way: number, t: number): readonly Lamp[] {
-  const { tones, sparks } = windFireAt(t, GRID, BLAZE, way < 0 ? WIND.left : WIND.right, 7);
+/** A fire's tones let down to `tall` (0 to 1) of their height over its foot, and in toward its middle a little less. */
+function sunk(tones: Uint8Array, tall: number): Uint8Array {
+  const { w, h, rim, cx } = GRID, out = new Uint8Array(tones.length), wide = 0.4 + 0.6 * tall;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const fy = y > rim ? y : Math.round(rim - (rim - y) / tall), fx = Math.round(cx + (x - cx) / wide);
+    if (fy >= 0 && fx >= 0 && fx < w) out[y * w + x] = tones[fy * w + fx]!;
+  }
+  return out;
+}
+
+/** Lays the fire as it burns at `t` ms into `out` (its box's pixels), `high` (0 to 1) of its full height, leaning a little the wind's `way`; tells the lamps it is made of, for its glow. */
+export function layBlaze(out: Uint8Array, ember: readonly number[], way: number, t: number, high = 1): readonly Lamp[] {
+  if (high < 0.05) return [];
+  const { tones: full, sparks } = windFireAt(t, GRID, BLAZE, way < 0 ? WIND.left : WIND.right, 7);
+  const tones = high >= 1 ? full : sunk(full, 0.15 + 0.85 * high);
   tones.forEach((v, i) => { if (v) out[i] = ember[v - 1]!; });
-  laySparks(sparks, GRID.rim, (x, y, tone) => { if (x >= 0 && y >= 0 && x < GRID.w && y < GRID.h) out[y * GRID.w + x] = ember[tone - 1]!; });
+  if (high > 0.6) laySparks(sparks, GRID.rim, (x, y, tone) => { if (x >= 0 && y >= 0 && x < GRID.w && y < GRID.h) out[y * GRID.w + x] = ember[tone - 1]!; });
   return lampsOf(tones, GRID);
 }
 const WIND = { left: breeze(-0.3, 0.5, 9), right: breeze(0.3, 0.5, 9) } as const;

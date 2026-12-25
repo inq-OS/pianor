@@ -107,6 +107,9 @@ const firefliesOut = ({ phase, weather }: Pick<SceneLook, 'phase' | 'weather'>):
  * on the screen, its wind and clouds, the layers that move over it (embers, smoke, a lamp).
  * `AdventureScene` draws any scene with its life; a new place adds one entry here and a `content/scenes/<id>.json`.
  */
+/** An open fire of a place as it is kept (`TendedFire`): how high it burns now (0 to 1), whether nothing moves (reduced motion), and whether a jolly evening is held by it (ft_1_82 rule 22). */
+export interface SceneFire { readonly high: () => number; readonly still: boolean; readonly feast: boolean }
+
 export interface SceneLife<P extends ScenePicture = ScenePicture> {
   readonly pictures: LoadedPictures<SkyPhase, P>;
   /** The picture's box and the strip under it, in layout cells, for the screen and the strip's rows (0 under the band). */
@@ -126,12 +129,12 @@ export interface SceneLife<P extends ScenePicture = ScenePicture> {
    * every place, so no new one is left a still picture.
    */
   readonly living: Living;
-  /** The layers over what stands before the sky, back to front. `feast`, here and below: a jolly evening is held here (ft_1_82 rule 22). */
-  layers(picture: P, look: SceneLook, seed: number, feast?: boolean): LifeLayer[];
+  /** The layers over what stands before the sky, back to front. `fire`, here and below: the place's open fire as it is kept now. */
+  layers(picture: P, look: SceneLook, seed: number, fire?: SceneFire): LifeLayer[];
   /** What the scene draws afresh as it runs, over the layers (a thread of smoke the gusts bend), on the place's wind. */
-  live?(picture: P, look: SceneLook, air: Air, seed: number, feast?: boolean): LiveLayer[];
+  live?(picture: P, look: SceneLook, air: Air, seed: number, fire?: SceneFire): LiveLayer[];
   /** Motes that glow over the picture (`motes.ts`: sparks, fireflies), each source with the most it shows at once. */
-  motes?(picture: P, look: SceneLook, air: Air, seed: number, feast?: boolean): { source: (time: number) => readonly Mote[]; most: number }[];
+  motes?(picture: P, look: SceneLook, air: Air, seed: number, fire?: SceneFire): { source: (time: number) => readonly Mote[]; most: number }[];
   /** The gulls over the sea by day (`flock.ts`): how many, how wide their wings, and the box of sky they keep to (fine pixels). */
   readonly gulls?: { readonly n: number; readonly span: number; readonly box: { x: number; y: number; w: number; h: number } };
   /** A second view under this one, where the place has one. */
@@ -196,18 +199,27 @@ const KNOLL_LIFE: SceneLife<NonNullable<ReturnType<typeof PAINTED.knoll.ready>>>
   leastClouds: 5,
   // at night the clouds start off the moon
   clearAt: offMoon(KNOLL_MOON),
-  layers: (picture, _look, _seed, feast) => [
-    // the embers glow up and down in no set rhythm (`flicker.ts`), and lie hot under a high fire
-    { overlay: picture.embers, ms: 0, level: (time) => (feast ? 0.6 + 0.4 * glowAt(time, 2, 3) : 1) * (feast ? picture.embers.frames.length - 1 : glowAt(time, picture.embers.frames.length, 3)) },
-    ...(feast ? [{ overlay: picture.feast.ground, ms: 0 }, { overlay: picture.feast.rack, ms: 0 }] : []),
-  ],
+  layers: (picture, _look, _seed, fire) => {
+    const n = picture.embers.frames.length, { ground, rack } = picture.feast, dark: Overlay = { ...ground, frames: [createBitmap(ground.frames[0]!.width, ground.frames[0]!.height), ground.frames[0]!] };
+    const high = (): number => fire?.high() ?? 0, still = fire?.still === true && high() > 0;
+    return [
+      // the embers glow up and down in no set rhythm (`flicker.ts`), and lie hot under a high fire
+      still ? { overlay: { ...picture.embers, frames: [picture.embers.frames[n - 1]!] }, ms: 0 }
+        : { overlay: picture.embers, ms: 0, level: (time) => glowAt(time, n, 3) * (1 - high()) + (0.6 + 0.4 * glowAt(time, 2, 3)) * (n - 1) * high() },
+      still ? { overlay: ground, ms: 0 } : { overlay: dark, ms: 0, level: high },
+      ...(fire?.feast ? [{ overlay: rack, ms: 0 }] : []),
+    ];
+  },
   // the smoke shows by day and in the half light, not at night (no smoke at night); a fire that burns high has none
-  live: (picture, look, air, _seed, feast) => [
-    ...(feast ? [{ ...BLAZE_BOX, draw: (time: number, out: Uint8Array) => { blazeLamps = layBlaze(out, picture.feast.ember, air.way, time); } }] : []),
-    ...(look.phase === 'night' || feast ? [] : [smokeLayer(air, knoll.fire, picture.smoke)]),
-  ],
-  motes: (picture, look, air, seed, feast) => [
-    ...(feast ? [{ source: () => blazeGlow(blazeLamps, look.phase), most: 3 }] : []),
+  live: (picture, look, air, _seed, fire) => {
+    const high = (): number => fire?.high() ?? 0, smoke = smokeLayer(air, knoll.fire, picture.smoke);
+    return [
+      { ...BLAZE_BOX, draw: (time, out) => { blazeLamps = layBlaze(out, picture.feast.ember, air.way, time, high()); } },
+      ...(look.phase === 'night' ? [] : [{ ...smoke, draw: (time: number, out: Uint8Array) => { if (high() < 0.3) smoke.draw(time, out); } }]),
+    ];
+  },
+  motes: (picture, look, air, seed) => [
+    { source: () => blazeGlow(blazeLamps, look.phase), most: 3 },
     // sparks off the whole bed of embers, more when they flare, swirling up; steady, never a burst
     { source: (time) => sparksAt(time, knoll.fire, air, (t) => glowAt(t, picture.embers.frames.length, 3) / (picture.embers.frames.length - 1), seed, 48, KNOLL_COALS), most: 96 },
     // fireflies over the grass from dusk to dawn

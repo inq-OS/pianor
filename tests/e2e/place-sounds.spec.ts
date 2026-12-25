@@ -149,8 +149,9 @@ test.describe('place sounds (ft_1_40)', () => {
     await waitForScene(page, 'knoll');
     await expect.poll(() => page.evaluate(() => (window.__game.registry.get('context').audio.music.whoIsHere as string[] | null)?.length)).toBeGreaterThanOrEqual(3);
     if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/fire.png` });
-    // the fire burns high, over the smoked herrings' rack
+    // the smoked herrings hang by the fire, and it burns high with people around it (ft_1_19.AC16)
     expect(await page.evaluate(() => (window.__game.scene.getScene('knoll') as unknown as { feast: boolean }).feast)).toBe(true);
+    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('knoll') as unknown as { bonfire: { high: number } }).bonfire.high)).toBe(1);
     // the fisherman sits on a log, over his herring
     expect(await page.evaluate(() => (window.__game.scene.getScene('knoll') as unknown as { walkers: { stance(id: string): { seat?: string; walking: boolean } | null } }).walkers.stance('fisherman'))).toMatchObject({ seat: 'log', walking: false });
     await expect.poll(() => page.evaluate(() => {

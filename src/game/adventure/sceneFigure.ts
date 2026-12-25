@@ -18,7 +18,7 @@ export interface FigureStage {
   readonly area: Rect;
   readonly hour: SkyPhase;
   /** A fire that burns high in the picture: where it is and how far its light reaches (fine pixels), and how strong it is at the hour. */
-  readonly fire?: { readonly x: number; readonly y: number; readonly reach: number; readonly strength: number };
+  readonly fire?: () => { readonly x: number; readonly y: number; readonly reach: number; readonly strength: number };
   readonly image: (art: Bitmap | RgbaArt) => PixelImage;
   /** What stands for an actor with no art yet. */
   readonly box: (actor: ActorDef) => Bitmap;
@@ -43,10 +43,10 @@ export class SceneFigure {
 
   /** The fire's light on it where it stands: from which side of its art, and how strong, in quarters. */
   private litAt(stance: Stance, mirrored: boolean): { fromRight: boolean; strength: number } | null {
-    const { fire } = this.stage;
-    if (!fire) return null;
-    const away = Math.hypot(stance.x - fire.x, (stance.y - fire.y) * 1.6) / fire.reach, strength = Math.round((1 - away) * 4 + 1) / 4;
-    return strength <= 0 ? null : { fromRight: (fire.x > stance.x) !== mirrored, strength: Math.min(1, strength) * fire.strength };
+    const fire = this.stage.fire?.();
+    if (!fire || fire.strength <= 0) return null;
+    const away = Math.hypot(stance.x - fire.x, (stance.y - fire.y) * 1.6) / fire.reach, strength = Math.round(Math.min(1, 1.25 - away) * fire.strength * 4) / 4;
+    return strength <= 0 ? null : { fromRight: (fire.x > stance.x) !== mirrored, strength };
   }
 
   /** Shows it at `stance` in `state` at `time`; nowhere without a stance. */
