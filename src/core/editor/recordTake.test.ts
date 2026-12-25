@@ -1,6 +1,7 @@
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { emptyPiece, LENGTH_TICKS, MAX_BARS, placeNote, setMeter, setPickup, type EditorPiece } from './model';
-import { runLengths, silenceLeft, takeStartBar, takeTick, writeTake, type TakeKey, type TakeOptions } from './recordTake';
+import { emptyPiece, LENGTH_TICKS, MAX_BARS, pieceProblem, placeNote, setMeter, setPickup, type EditorPiece } from './model';
+import { playOn, rangeTicks, runLengths, silenceLeft, takeBpm, takeStartBar, takeTick, writePunch, writeTake, type PlayingOn, type TakeKey, type TakeOptions } from './recordTake';
 
 const Q = 480;
 const piece = (beats: 2 | 3 | 4 = 4, bars = 4): EditorPiece => emptyPiece({ title: 'T', hands: 'both', beats, bars });
@@ -163,5 +164,101 @@ describe('silenceLeft (ft_1_02f.AC6)', () => {
     expect(left([key(60, 0, Q)], Q * 20)).toBe(0);
     expect(left([key(60, 0, null)], Q * 9)).toBe(8);
     expect(left([], Q * 4)).toBe(4);
+  });
+});
+
+describe('bars played again (ft_1_02f.AC11)', () => {
+  /** Four bars of quarters C D E F over a whole C3. */
+  const written = (): EditorPiece => {
+    let p = piece();
+    for (let bar = 0; bar < 4; bar++) {
+      for (const [i, step] of (['C', 'D', 'E', 'F'] as const).entries()) {
+        const placed = placeNote(p, { hand: 'RH', bar, start: i * Q, length: 'quarter', step, octave: 4 });
+        if (!placed.ok) throw new Error(placed.reason);
+        p = placed.piece;
+      }
+      const bass = placeNote(p, { hand: 'LH', bar, start: 0, length: 'whole', step: 'C', octave: 3 });
+      if (!bass.ok) throw new Error(bass.reason);
+      p = bass.piece;
+    }
+    return p;
+  };
+  const inBar = (p: EditorPiece, bar: number) => shape({ ...p, notes: p.notes.filter((n) => n.bar === bar) });
+  const one = { from: 1, to: 1 };
+
+  it('ft_1_02f.AC11 the bar takes what was played, the bars round it and the hand not played stay', () => {
+    const base = written();
+    const { piece: p, dropped } = writePunch(base, one, [key(67, 0, 2 * Q), key(69, 2 * Q, 4 * Q)], opts({ grid: 'quarter', now: 4 * Q }));
+    expect(inBar(p, 1)).toEqual(['RH 1:0 G4 half', 'LH 1:0 C3 whole', 'RH 1:960 A4 half']);
+    for (const bar of [0, 2, 3]) expect(inBar(p, bar)).toEqual(inBar(base, bar));
+    expect(dropped).toEqual([]);
+  });
+
+  it('ft_1_02f.AC11 stopped early, the bars the take has not reached stay as they were', () => {
+    const base = written();
+    const { piece: p } = writePunch(base, { from: 1, to: 2 }, [key(67, 0, Q)], opts({ grid: 'quarter', now: Q }));
+    expect(inBar(p, 1)).toEqual(['RH 1:0 G4 quarter', 'LH 1:0 C3 whole']);
+    expect(inBar(p, 2)).toEqual(inBar(base, 2));
+  });
+
+  it('ft_1_02f.AC11 a note held over the end is cut there, a key after it is no part of the take, and no key changes nothing', () => {
+    const base = written();
+    const { piece: p, dropped } = writePunch(base, one, [key(67, 0, 5 * Q), key(69, 4 * Q, 5 * Q)], opts({ grid: 'quarter', now: 5 * Q }));
+    expect(inBar(p, 1)).toEqual(['RH 1:0 G4 whole', 'LH 1:0 C3 whole']);
+    expect(inBar(p, 2)).toEqual(inBar(base, 2));
+    expect(dropped).toEqual([]);
+    expect(writePunch(base, one, [], opts({ now: 4 * Q })).piece).toBe(base);
+  });
+
+  it('ft_1_02f.AC11 a tie into the bar goes, since its note was struck again', () => {
+    const base = written();
+    const tied = { ...base, notes: base.notes.map((n) => (n.hand === 'LH' && n.bar === 0 ? { ...n, tieNext: true } : n)) };
+    const low = writePunch(tied, one, [key(48, 0, 4 * Q)], opts({ grid: 'quarter', now: 4 * Q })).piece;
+    expect(inBar(low, 0)).toEqual(inBar(base, 0));
+    const high = writePunch(tied, one, [key(67, 0, 4 * Q)], opts({ grid: 'quarter', now: 4 * Q })).piece;
+    expect(inBar(high, 0)).toEqual(inBar(tied, 0));
+  });
+
+  it('ft_1_02f.AC11 whatever is played, nothing outside the bars changes and every bar still holds together', () => {
+    const base = written();
+    const keyOf = fc.record({ midi: fc.integer({ min: 40, max: 80 }), down: fc.integer({ min: -100, max: 9 * Q }), held: fc.integer({ min: 10, max: 4 * Q }) });
+    fc.assert(fc.property(fc.array(keyOf, { maxLength: 12 }), fc.constantFrom('quarter' as const, 'eighth' as const, 'sixteenth' as const), fc.integer({ min: 0, max: 9 * Q }), (keys, grid, now) => {
+      const { piece: p } = writePunch(base, { from: 1, to: 2 }, keys.map((k) => key(k.midi, k.down, k.down + k.held)), opts({ grid, now }));
+      expect(pieceProblem(p)).toBeNull();
+      for (const bar of [0, 3]) expect(inBar(p, bar)).toEqual(inBar(base, bar));
+      expect(p.bars).toBe(base.bars);
+    }));
+  });
+
+  it('lasts as long as its bars, a pick-up counted short', () => {
+    expect(rangeTicks(piece(), { from: 1, to: 2 })).toBe(8 * Q);
+    const picked = setPickup(piece(), 1);
+    if (!picked.ok) throw new Error(picked.reason);
+    expect(rangeTicks(picked.piece, { from: 0, to: 0 })).toBe(Q);
+  });
+});
+
+describe('takeBpm (ft_1_02f.AC12)', () => {
+  it('ft_1_02f.AC12 a take runs at its percent of the tempo, never below the slowest click', () => {
+    expect(takeBpm(80, 100)).toBe(80);
+    expect(takeBpm(80, 75)).toBe(60);
+    expect(takeBpm(40, 50)).toBe(30);
+  });
+});
+
+describe('playOn (ft_1_02f.AC13)', () => {
+  const after: PlayingOn = { held: [60], lastMs: 1000, restMs: 500 };
+  it('ft_1_02f.AC13 keys played on past the bars start nothing, until a beat with no key down', () => {
+    // the next bar's first note follows at once, the held one let go after it
+    let on = playOn(after, { midi: 62, down: true, atMs: 1010 });
+    on = playOn(on!, { midi: 60, down: false, atMs: 1050 });
+    on = playOn(on!, { midi: 62, down: false, atMs: 1400 });
+    expect(on).toEqual({ held: [], lastMs: 1400, restMs: 500 });
+    expect(playOn(on!, { midi: 64, down: true, atMs: 1700 })).not.toBeNull();
+    expect(playOn(on!, { midi: 64, down: true, atMs: 1900 })).toBeNull();
+  });
+
+  it('a key held long is not silence', () => {
+    expect(playOn(after, { midi: 62, down: true, atMs: 9000 })).not.toBeNull();
   });
 });

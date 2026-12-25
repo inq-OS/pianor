@@ -1,10 +1,10 @@
 ---
 id: "ft_1_02d"
 title: "Editor extras"
-scope: "Dotted notes; entering notes from the piano; automatic note length; wheel changes the length; finger numbers; BPM on every piece and in the editor"
+scope: "Dotted notes and rests; entering notes from the piano; automatic note length; wheel changes the length; finger numbers; BPM on every piece and in the editor"
 effort: "large"
-status: "partly built: piano entry, automatic length, wheel, BPM, finger numbers, keyboard-only writing, bar editing, dotted half, quarter and eighth; dotted rests, per-player helper-mark strength and touch open"
-completeness: 72
+status: "built: dotted notes and rests, piano entry, automatic length, wheel, BPM, finger numbers, keyboard-only writing, bar editing by key and mouse, reading helps that fade; open: a second written by touch"
+completeness: 95
 ---
 # ft_1_02d: Editor extras
 
@@ -12,9 +12,9 @@ Part of ft_1_02 (item 7). An author writes dotted notes, enters notes from the E
 
 ## Rules
 
-1. **Dotted notes.** `LENGTHS` has the dotted half, quarter and eighth (core_09.AC55), each drawn with its dot. Dotted rests are not built.
+1. **Dotted notes.** `LENGTHS` has the dotted half, quarter and eighth (core_09.AC55), each drawn with its dot. A rest takes any of the same lengths; one cut to the room there is becomes the plain rest inside it (`restLengthFor`). Free time is filled with plain rests, in 6/8, 9/8 and 12/8 beat by beat, a whole silent beat as one dotted quarter rest (`restsFor`).
 2. **Automatic length (d078).** Every note, the first in a bar too, gets the selected length and is only shortened to the longest length that fits before the next note or the barline (`autoLength`). A note never crosses a barline or runs into the next note.
-3. **Wheel.** With no note under the pointer the wheel cycles the length through `WHEEL_LENGTHS` (whole, half, quarter, eighth; `cycleLength`), stopping at the ends (in 3/4 at the half). Over a note the wheel moves it up or down and Ctrl + wheel changes its length (it was the other way round). Number keys and the tablet length buttons still work.
+3. **Wheel.** With no note under the pointer the wheel cycles the length through `WHEEL_LENGTHS` (whole, half, quarter, eighth; `cycleLength`), stopping at the ends (in 3/4 at the half). Over a note the wheel moves it up or down and Ctrl + wheel changes its length, or the other way round when set so (AC60). Number keys and the tablet length buttons still work.
 4. **Fingers.** An optional `finger` (1 to 5) on a note, set with the F key (none, 1 to 5, none) or the 1 to 5 buttons and AUTO on the copy row. The ABC uses `!1!` to `!5!` before the note (inside the brackets for a chord head); no schema bump (additive, d069). The staff draws it right of the head, past its ledger line or dot (`fingerX`); on the practice screen a chord shows the top head's finger unless every head's is on (`headFinger`); the piece maker always shows every head's finger. AUTO is the pure `autoFingers` (`src/core/editor/fingers.ts`), the fingering search of [ft_1_30](ft_1_30-auto-fingering.md).
 5. **Finger numbers on the practice screen.** The gear screen has one three-state switch, Finger numbers OFF (default), TOP or ALL, saved per player (`fingerNumbers`, `showFingers`, `chordFingers`). Showing them counts as a hint and reduces XP (`hintDiscount`).
 6. **BPM.** One source: `chart.tempoMap[0].bpm`, from the ABC `Q:1/4=N`. An editor piece has an optional `bpm` (30 to 500, absent means 80), set with a field and minus and plus buttons on the second options row (`bpmOf`, `setBpm`, `stepBpm`). `tempoLabel` (`src/core/chart/tempoLabel.ts`) shows it on the menu info card and the Practice tools strip, in Wait mode too; in Tempo mode at another percent it also shows the effective BPM. Out of scope: metronome hotkey, tempo changes inside a piece.
@@ -34,7 +34,7 @@ Part of ft_1_02 (item 7). An author writes dotted notes, enters notes from the E
 - **ft_1_02d.AC4** A finger set in the editor survives save, load and the ABC round trip, and is drawn on the staff beside its note (right of the head).
 - **ft_1_02d.AC5** An own piece has a BPM (30 to 500, 80 when absent) that is set in the editor and survives the ABC (`Q:`), the compiled chart's tempo map and a piece file; an old piece or file without one loads unchanged and plays at 80, with no file version bump.
 - **ft_1_02d.AC7** The wheel over a note moves it one staff position up (wheel up) or down (wheel down): the next letter, with the octave at B and C. The key signature decides the sharp or flat, so the note keeps its key. Stepping past the keyboard range is refused.
-- **ft_1_02d.AC8** The wheel over a note, or anywhere in the column of a chord on its staff, moves every note of the chord one staff position: all of them or none (a step past the keyboard range is refused for the whole chord). Ctrl + wheel there changes the chord's length, as over a note. Ctrl + wheel on a placed rest changes the rest's length the same way, through the plain rest lengths (sixteenth to whole; no dotted rests are placed), and the plain wheel there still cycles the current length.
+- **ft_1_02d.AC8** The wheel over a note, or anywhere in the column of a chord on its staff, moves every note of the chord one staff position: all of them or none (a step past the keyboard range is refused for the whole chord). Ctrl + wheel there changes the chord's length, as over a note. Ctrl + wheel on a placed rest changes the rest's length the same way, through the steps a note's length goes through, and the plain wheel there still cycles the current length.
 - **ft_1_02d.AC6** The BPM of a piece is shown on the info card and in Practice in Wait mode too, from one pure helper (`tempoLabel`); in Tempo mode at another percent it also shows the effective BPM.
 - **ft_1_02d.AC13** AUTO fingers: fills the finger of every note that has none with the cheapest fingering of its hand (ft_1_30), the hand position of the piece's level (the lowest level it fits, as its meta file says; `fingerings` in `content/curriculum/levels.json`) preferred; a finger the author set is kept; a note no hand can finger (a chord of more than five keys) is left and counted. Pure function `autoFingers`.
 - **ft_1_02d.AC9** Playing a key on any keyboard (EZ-220, on-screen; not the computer keyboard since ft_1_02d.AC14) writes a note at the cursor of its staff: in Auto a key from middle C (C4) up goes on the right-hand staff, a key below it on the left-hand staff; the staff button fixes it to one staff. Each staff has its own cursor.
@@ -76,6 +76,12 @@ Part of ft_1_02 (item 7). An author writes dotted notes, enters notes from the E
 - **ft_1_02d.AC55** The length option in the bubble of a note shows that note's length, its menu lights that length, and opening it leaves notes or rests as they were.
 - **ft_1_02d.AC56** The time of a written piece changes (`src/core/editor/rebar.ts`): every note and placed rest stays where it sounds and as long; a note a new bar line cuts, or a length with no single note, becomes tied notes; the finger, dynamic and pre-note stay on the first, a tie out of the note on the last; slurs keep their notes, repeats move to the bars their signs fall in, a pick-up keeps its beats where the new bar has room. The piece keeps at least its length; what goes past MAX_BARS is lost. The change is always allowed, however messy. In the time panel, - and +, a digit or the wheel on a written piece only try the time: the staff shows the re-barred piece, the time is lit, and the rest of the panel shows a note with the share of notes kept as written, a tie with the notes split, a red bin with the notes lost (each only when there are any), the tick (Enter) that takes it as one undo step and the cross (Esc) that drops it; the staff takes no click meanwhile (`src/core/editor/rebar.test.ts`, the e2e test in `tests/e2e/editor.spec.ts`). AX-3 provisional: the kept share is rounded down.
 - **ft_1_02d.AC57** A tie or slur is taken away from either of its notes, the notes kept (`removeArc`, `src/core/editor/arcs.ts`): on a note a curve touches (a tie out of its chord or into it, a slur over it) the curve menu (T) starts with the crossed-out curve, which takes every curve on the note away and, while the pointer rests on it, draws them over in red (d286); the add item (a tie to the same key next, else a slur onward) stays offered on the second note of a tie. The menu's choices are numbered by place (`src/core/editor/arcs.test.ts`, the e2e test in `tests/e2e/editor.spec.ts`).
+- **ft_1_02d.AC59** A rest is written at any length a note has, dotted ones too: by a click, by a held key, by the wheel, and kept when the time changes where it fits its bar; an older piece reads as before. In 6/8, 9/8 and 12/8 a silent beat is one dotted quarter rest and no filled-in rest crosses a beat.
+- **ft_1_02d.AC60** What the plain wheel changes on a note or chord is a choice in the mouse's column of the settings bar, pitch (the default) or length, kept per device; Ctrl + wheel changes the other (`wheelAction`); over an empty place the wheel still cycles the length.
+- **ft_1_02d.AC61** The reading helps on the practice staff (note names, finger numbers, bar numbers) stand full, softer or faint, one step in the Hints group, saved per player (`helperInk`, `src/core/layout/helperInk.ts`; absent reads as full, no version bump), so they fade before they are switched off. The music's own marks never fade, and the XP of a hint does not change. `AX-3 provisional:` the shares 100, 60 and 30 percent.
+- **ft_1_02d.AC62** A bar number is pressed within a staff space to each side of its digits and two spaces above them, never on the staff under it.
+- **ft_1_02d.AC63** Empty bars go in by mouse as by the Insert key: slot 5 of the bubble of an empty place (one bar before it) and of selected bars (as many as are selected, before them); the bar line they come in at is marked while the pointer rests on the option, and it is greyed after the last written bar. `AX-3 provisional:` the slot.
+
 ## TODO
 
 - `AX-3 provisional:` the message over the strip (AC54): ft_1_20.AC3 keeps the strip free of a line of text, and a message standing over its buttons for a moment is the nearest spot off the staff.
@@ -86,17 +92,14 @@ Part of ft_1_02 (item 7). An author writes dotted notes, enters notes from the E
 
 Work tags ([how-we-work.md](../how-we-work.md)).
 
+- TODO(R3): from the ergonomics review of the newest controls: the helps' strength step wears a letter in the ink it sets instead of a note with a number; the empty bars option shows how many go in; the wheel choice is hidden where there is no mouse.
 - NEEDS-HUMAN: the middle button and Alt + left click on a Windows laptop (the autoscroll guard, and that a lone Alt does not open the browser's menu).
 - NEEDS-HUMAN: the feel of the cursor keys and of the shortcut letters on a laptop keyboard.
 - NEEDS-HUMAN: the feel of the 1 s and 2 s hold steps and of the 150 ms tap on the real EZ-220 (timing unverified, `docs/hardware-notes.md`); also the tablet wheel and touch.
 - NEEDS-HUMAN: how the lasso and the drag-repeat handle feel with a real mouse.
 - IDEA(Later): a bar map for each bar operation (old bar index to new, or removed), a small pure helper beside `bars.ts`, so phrases and tricky spots follow bars through an edit instead of being reset.
 - IDEA(Later): a per-hand bar selection (treble or bass only), and copy and paste buttons for tablets.
-- TODO(R2): a mouse way to insert empty bars (only the Insert key now, `insertBlank` in `EditorScene`). It is a new control, fit for the bubble of a bar or of a bar selection; it waits on the maintainer's word on a picture (d282).
 - NEEDS-HUMAN: the piece maker by touch on an Android tablet: a tap writes on an empty place and selects a note (AC50), a long press opens the bubble, whose Length changes the note.
 - IDEA(Later): the rest of the key table: [ and ] move the note or chord under the cursor an eighth (joining a chord of the same length where it lands), Shift + [ and ] swap it with its neighbour, and a note-level selection (Shift + left or right goes to the length).
-- TODO(R2): a per-player setting for what the mouse wheel changes on a note, pitch (the default) or length; Ctrl + wheel always does the other one, the wheel over an empty place still cycles the length; a pure `wheelAction(setting, ctrl, overNote)` in `core/editor`; the profile field joins the next shared save bump.
-- TODO(R2): a per-player strength for helper marks on the staff (finger numbers, bar numbers, the grey of played notes), in a few fixed steps such as 100, 60, 30 % and off, so they fade as the student learns to read; layout stays pure and the strength is a view style; possibly on the admin page; joins the next shared save bump.
-- TODO(R2): a bar number's press area (it opens the time panel) is about 25 px square at 1080p and opens by a right click or a long press only: widen it upwards, away from the staff.
 - IDEA: a faint shadow per beat for where the next note would go; deferred until the pick-up setting has been tried.
 - IDEA(Later): a tempo mark drawn on the staff.

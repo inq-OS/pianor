@@ -81,13 +81,16 @@ export const editorNoteSchema = z.object({
   }).optional(),
 });
 
-/** The lengths a placed rest can have: no dotted rests are placed (a dotted length places its plain rest). */
-export const REST_LENGTHS = ['whole', 'half', 'quarter', 'eighth', 'sixteenth'] as const;
-export type RestLength = (typeof REST_LENGTHS)[number];
+/** The rests without a dot, longest first: what free time is filled with, and what a rest that had to be shortened becomes. */
+export const PLAIN_RESTS = ['whole', 'half', 'quarter', 'eighth', 'sixteenth'] as const satisfies readonly EditorLength[];
 
-/** The length a placed rest gets for a note length: no dotted rests are placed, so a dotted length places its plain rest. */
-export function restLengthFor(length: EditorLength): RestLength {
-  return length === 'dottedHalf' ? 'half' : length === 'dottedQuarter' ? 'quarter' : length === 'dottedEighth' ? 'eighth' : length;
+/**
+ * The length a placed rest gets (ft_1_02d rule 1): the length the author `picked` where it fits, dotted ones too. A pick cut
+ * to the room there is (`fitted`) never becomes a dotted rest nobody asked for, but the plain one inside it.
+ */
+export function restLengthFor(fitted: EditorLength, picked: EditorLength): EditorLength {
+  if (fitted === picked) return fitted;
+  return PLAIN_RESTS.find((l) => LENGTH_TICKS[l] <= LENGTH_TICKS[fitted]) ?? 'sixteenth';
 }
 
 /** A rest the author placed: it takes its time like a note, and the next note goes after it. */
@@ -95,7 +98,8 @@ export const placedRestSchema = z.object({
   hand: z.enum(['RH', 'LH']),
   bar: z.int().min(0),
   start: z.int().min(0),
-  length: z.enum(REST_LENGTHS),
+  /** Any note length; before the dotted rests (ft_1_02d.AC59) only the plain ones were written, which still read. */
+  length: z.enum(EDITOR_LENGTHS),
 });
 
 /** An onset of a hand: a bar and a start inside it (ticks). A chord has one onset (core_09.AC30). */
@@ -594,11 +598,8 @@ export function removeRest(piece: EditorPiece, ref: RestRef): Edit {
   return { ok: true, piece: { ...piece, rests: placedRests(piece).filter((r) => !sameRest(r, ref)) } };
 }
 
-/** The plain rest lengths, shortest first: a placed rest steps through these (no dotted rests are placed). */
-const REST_STEPS: readonly RestLength[] = [...REST_LENGTHS].reverse();
-
 /** Sets the length of a placed rest, if the bar and the next note or rest leave room. */
-function setRestLength(piece: EditorPiece, ref: RestRef, length: RestLength): Edit {
+function setRestLength(piece: EditorPiece, ref: RestRef, length: EditorLength): Edit {
   const rest = placedRests(piece).find((r) => sameRest(r, ref));
   if (!rest) return refuse('no-note');
   const next = { ...rest, length };
@@ -607,20 +608,20 @@ function setRestLength(piece: EditorPiece, ref: RestRef, length: RestLength): Ed
   return { ok: true, piece: { ...piece, rests: orderedRests([...placedRests(piece).filter((r) => !sameRest(r, ref)), next]) } };
 }
 
-/** Ctrl + wheel on a placed rest, as `lengthen` on a note: one plain rest length longer, if the meter and the room allow. */
+/** Ctrl + wheel on a placed rest, as `lengthen` on a note: the next of the same steps, if the meter and the room allow. */
 export function lengthenRest(piece: EditorPiece, ref: RestRef): Edit {
   const rest = placedRests(piece).find((r) => sameRest(r, ref));
   if (!rest) return refuse('no-note');
   const bar = barTicks(piece);
-  const next = REST_STEPS.find((l) => LENGTH_TICKS[l] <= bar && LENGTH_TICKS[l] > LENGTH_TICKS[rest.length]);
+  const next = STEP_LENGTHS.find((l) => LENGTH_TICKS[l] <= bar && LENGTH_TICKS[l] > LENGTH_TICKS[rest.length]);
   return next ? setRestLength(piece, ref, next) : refuse('longest');
 }
 
-/** One plain rest length shorter, down to the sixteenth, as `shorten` on a note. */
+/** One length shorter, down to the sixteenth, as `shorten` on a note. */
 export function shortenRest(piece: EditorPiece, ref: RestRef): Edit {
   const rest = placedRests(piece).find((r) => sameRest(r, ref));
   if (!rest) return refuse('no-note');
-  const next = [...REST_STEPS].reverse().find((l) => LENGTH_TICKS[l] < LENGTH_TICKS[rest.length]);
+  const next = [...STEP_LENGTHS].reverse().find((l) => LENGTH_TICKS[l] < LENGTH_TICKS[rest.length]);
   return next ? setRestLength(piece, ref, next) : refuse('shortest');
 }
 
@@ -819,11 +820,12 @@ export interface EditorRest {
 /**
  * The rests of one hand: a whole bar with no note of the hand is one whole-bar rest; otherwise each gap is filled with
  * the longest plain rest that starts on a multiple of its own length and fits (a sixteenth or an eighth up to the next
- * beat). A pick-up and the short last bar after it get no whole-bar rest (the compiler refuses one there), and a pick-up
+ * beat). In 6/8, 9/8 and 12/8 a whole silent beat is one dotted quarter rest, and no rest crosses into the next beat. A pick-up and the short last bar after it get no whole-bar rest (the compiler refuses one there), and a pick-up
  * counts its multiples from the start of the whole bar it ends (core_09.AC30).
  */
 export function restsFor(piece: EditorPiece, hand: EditorHand): EditorRest[] {
   const rests: EditorRest[] = [];
+  const inThrees = piece.unit === 8 && piece.beats > 3;
   for (let b = 0; b < piece.bars; b++) {
     const bar = barLength(piece, b);
     const offset = barOffset(piece, b);
@@ -837,8 +839,12 @@ export function restsFor(piece: EditorPiece, hand: EditorHand): EditorRest[] {
     let at = 0;
     const fill = (until: number) => {
       while (at < until) {
-        // no dotted rests are written: the plain ones read more easily
-        const length = [...REST_LENGTHS].find((l) => (at + offset) % LENGTH_TICKS[l] === 0 && at + LENGTH_TICKS[l] <= until) ?? 'sixteenth';
+        // in quarters no dotted rests are written: the plain ones read more easily
+        const into = (at + offset) % LENGTH_TICKS.dottedQuarter;
+        const beatEnd = inThrees ? at + LENGTH_TICKS.dottedQuarter - into : until;
+        const length = inThrees && into === 0 && beatEnd <= until
+          ? 'dottedQuarter'
+          : PLAIN_RESTS.find((l) => (inThrees ? into : at + offset) % LENGTH_TICKS[l] === 0 && at + LENGTH_TICKS[l] <= Math.min(until, beatEnd)) ?? 'sixteenth';
         rests.push({ bar: b, start: at, length });
         at += LENGTH_TICKS[length];
       }

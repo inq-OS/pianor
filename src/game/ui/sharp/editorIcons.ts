@@ -46,6 +46,12 @@ const undo = (): Parts => [
 /** The mouse's arrow with its tip at (x, y): an outline, white inside the buttons' ink. */
 const pointer = (x: number, y: number, width = THIN): SharpPart => loop([pt(x + 0.5, y + 0.5), pt(x + 0.5, y + 6), pt(x + 1.9, y + 4.7), pt(x + 3.1, y + 6.4), pt(x + 3.9, y + 6), pt(x + 2.8, y + 4.4), pt(x + 4.6, y + 4.4)], width, W);
 
+/** A mouse seen from above, its wheel in the middle: the left 7 x 10 of the wheel's two icons. */
+const wheelMouse = (): Parts => [
+  loop([pt(2.4, 0.5), pt(4.6, 0.5), pt(6.1, 1.6), pt(6.5, 3), pt(6.5, 7), pt(6.1, 8.4), pt(4.6, 9.5), pt(2.4, 9.5), pt(0.9, 8.4), pt(0.5, 7), pt(0.5, 3), pt(0.9, 1.6)], THIN, W),
+  line([pt(3.5, 2.4), pt(3.5, 4.8)], 1.2, W),
+];
+
 export const EDITOR_ICONS: Readonly<Record<string, () => SharpIcon>> = {
   'tool.undo': () => icon(10, 8, undo()),
   'tool.redo': () => icon(10, 8, mirrored(10, undo())),
@@ -77,6 +83,11 @@ export const EDITOR_ICONS: Readonly<Record<string, () => SharpIcon>> = {
   // the mouse's arrow; with the cursor's ring trailing it
   'tool.pointerStill': () => icon(6, 7, [pointer(0, 0)]),
   'tool.pointerFollow': () => icon(10, 9, [pointer(0, 0), ellipse(7.5, 6.9, 1.7, 1.55, { stroke: W, width: THIN })]),
+  // what the wheel changes on a note: higher or lower, longer or shorter
+  'tool.wheelPitch': () => icon(13, 10, [...wheelMouse(), polygon([pt(10.5, 0.8), pt(13, 4.2), pt(8, 4.2)], W), polygon([pt(10.5, 9.2), pt(13, 5.8), pt(8, 5.8)], W)]),
+  'tool.wheelLength': () => icon(15, 10, [...wheelMouse(), line([pt(9.5, 5.5), pt(13.5, 5.5)], LINE, W, 'butt'), polygon([pt(8, 5.5), pt(10.4, 3.2), pt(10.4, 7.8)], W), polygon([pt(15, 5.5), pt(12.6, 3.2), pt(12.6, 7.8)], W)]),
+  // empty bars put in: a bar with a plus in it
+  'tool.insertBars': () => icon(11, 9, [box(0, 0, 10, 8), line([pt(5.5, 2), pt(5.5, 7)], LINE, W, 'butt'), line([pt(3, 4.5), pt(8, 4.5)], LINE, W, 'butt')]),
   // the circle of fifths: a ring round a sharp sign
   'tool.circle': () => icon(11, 10, [
     ellipse(5.5, 5, 4.9, 4.4, { stroke: W, width: 1 }),

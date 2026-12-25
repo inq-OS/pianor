@@ -14,6 +14,7 @@ import { DEFAULT_PLAY_SETTINGS, playSettingsSchema } from '../judge/playSettings
 import { HELP_IDS, type HelpId } from './modifiers';
 import { EMPTY_PRACTICE_LOG, practiceLogSchema } from './practiceLog';
 import type { PieceResult } from '../judge/types';
+import { helperInkSchema } from '../layout/helperInk';
 import { durationHelpSchema } from '../layout/durationHelp';
 import { DEFAULT_STAFF_SETTINGS, staffSettingsSchema } from '../layout/staffSettings';
 import { LETTER_CASES } from '../text/language';
@@ -246,6 +247,8 @@ export const profileSettingsSchema = z.object({
   chordLabels: z.enum(['notes', 'name', 'both']).optional(),
   /** Show the finger numbers on the practice screen from the start. Off, or absent in older saves. Counts as a hint (XP). */
   showFingers: z.boolean().optional(),
+  /** How strong the note names, finger numbers and bar numbers stand on the staff. Optional, no version bump (d069.3): absent reads as full. */
+  helperInk: helperInkSchema.optional(),
   /** Learning a piece bar by bar (ft_1_32): the step size and the mistake markers. Optional, no version bump (d069.3): absent reads as the defaults. */
   learn: learnSettingsSchema.optional(),
   /** How loud the place sounds are (ft_1_40): 0 off, then three steps. Optional, no version bump (d069.3): absent reads as the default. */

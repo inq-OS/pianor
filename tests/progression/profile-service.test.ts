@@ -464,6 +464,19 @@ describe('ProfileService', () => {
     expect(restarted.staffGap).toBe('short');
   });
 
+  it('ft_1_02d.AC61 the reading helps stand full for a new player and an old save, and their strength is saved per player', async () => {
+    const store = new MemoryStore();
+    const { service } = await setup(store);
+    expect(service.helperInk).toBe('full');
+    expect('helperInk' in service.profile.settings).toBe(false);
+    expect(await service.updateHelperInk('faint')).toBe(true);
+    await expect(service.updateHelperInk('gone' as never)).rejects.toThrow();
+    const restarted = (await setup(store)).service;
+    expect(restarted.helperInk).toBe('faint');
+    await restarted.createPlayer();
+    expect(restarted.helperInk).toBe('full');
+  });
+
   it('ft_1_11.AC1: the note duration helper is off in both hands for a new player and an old save, is saved per hand and player, and survives a restart', async () => {
     const store = new MemoryStore();
     const { service } = await setup(store);

@@ -1,4 +1,4 @@
-// Covers ft_1_02f.AC1, ft_1_02f.AC2, ft_1_02f.AC4, ft_1_02f.AC5, ft_1_02f.AC6, ft_1_02f.AC8, ft_1_02f.AC9.
+// Covers ft_1_02f.AC1, ft_1_02f.AC2, ft_1_02f.AC4, ft_1_02f.AC5, ft_1_02f.AC6, ft_1_02f.AC8, ft_1_02f.AC9, ft_1_02f.AC11, ft_1_02f.AC12, ft_1_02f.AC13, ft_1_02d.AC63.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { expectNoErrors, openGame, waitForScene } from './helpers';
@@ -110,5 +110,47 @@ test('ft_1_02f.AC9 with the click off a take is silent and still written on the 
   await expect.poll(() => editor(page, (s) => s.take === null)).toBe(true);
   expect(await editor(page, (s) => s.history.present.notes.map((n) => `${n.hand} ${n.bar}:${n.start} ${n.step}${n.octave}`))).toEqual(['RH 0:0 C4']);
   expect(await page.evaluate(() => (window as unknown as { clicks: number }).clicks)).toBe(0);
+  expectNoErrors(errors);
+});
+
+test('ft_1_02f.AC11 ft_1_02f.AC12 ft_1_02f.AC13 ft_1_02d.AC63 a selected bar is played again at half the tempo, keys played on past it write nothing, and empty bars go in by the bubble', async ({ page }) => {
+  await page.addInitScript((key) => localStorage.setItem(key, JSON.stringify({ schemaVersion: 1, shortTapEighth: false, writeMode: 'played', takeGrid: 'quarter', takePercent: 50 })), PREFS);
+  const errors = await openGame(page);
+  await newPiece(page);
+  // three bars of a whole C over a whole C3 at a quick 240, so a bar at half the tempo lasts two seconds
+  await page.evaluate(() => {
+    const scene = window.__game.scene.getScene('editor') as unknown as { piece: { notes: unknown[] }; change(piece: unknown): void; barSel: unknown; refreshStaff(): void };
+    const notes = [0, 1, 2].flatMap((bar) => [{ hand: 'RH', bar, start: 0, length: 'whole', step: 'C', octave: 4, alter: 0 }, { hand: 'LH', bar, start: 0, length: 'whole', step: 'C', octave: 3, alter: 0 }]);
+    scene.change({ ...scene.piece, bpm: 240, notes });
+    scene.barSel = { from: 1, to: 1 };
+    scene.refreshStaff();
+  });
+  // the bars show that a key would write them again
+  expect(await page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { punchArmed(): boolean }).punchArmed())).toBe(true);
+  const before = await editor(page, (s) => s.history.past.length);
+  await page.evaluate(() => {
+    const beat = 500;
+    [67, 69, 71, 72, 74].forEach((midi, i) => {
+      setTimeout(() => window.__virtualDevice!.press(midi, 80), i * beat);
+      setTimeout(() => window.__virtualDevice!.release(midi), (i + 0.9) * beat);
+    });
+  });
+  await expect.poll(() => editor(page, (s) => s.take !== null)).toBe(true);
+  await expect.poll(() => editor(page, (s) => s.take === null), { timeout: 15_000 }).toBe(true);
+  // the fifth key falls after the bar: it starts no new take
+  await page.waitForTimeout(700);
+  expect(await editor(page, (s) => s.take)).toBeNull();
+  const notes = () => editor(page, (s) => s.history.present.notes.map((n) => `${n.hand} ${n.bar}:${n.start} ${n.step}${n.octave} ${n.length}`));
+  expect(await notes()).toEqual([
+    'RH 0:0 C4 whole', 'LH 0:0 C3 whole', 'RH 1:0 G4 quarter', 'LH 1:0 C3 whole', 'RH 1:480 A4 quarter', 'RH 1:960 B4 quarter', 'RH 1:1440 C5 quarter', 'RH 2:0 C4 whole', 'LH 2:0 C3 whole',
+  ]);
+  expect(await editor(page, (s) => s.history.past.length)).toBe(before + 1);
+  expect(await editor(page, (s) => s.history.present.bpm)).toBe(240);
+  // the bubble of the selected bar puts an empty bar in before it
+  await page.evaluate(() => {
+    const scene = window.__game.scene.getScene('editor') as unknown as { noteOptions(): ({ label: string; onClick(): void } | null)[] };
+    scene.noteOptions()[5]!.onClick();
+  });
+  expect((await notes()).filter((n) => n.includes('RH')).map((n) => n.split(':')[0])).toEqual(['RH 0', 'RH 2', 'RH 2', 'RH 2', 'RH 2', 'RH 3']);
   expectNoErrors(errors);
 });

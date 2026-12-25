@@ -38,7 +38,7 @@ const PRACTICE_TOOLS: readonly ToolIconId[] = [
   'softer1', 'softer2', 'softer3', 'softer4', 'softer5', 'louder1', 'louder2', 'louder3', 'louder4', 'louder5',
 ];
 /** The practice bubble's settings that show their value under their picture (`valueIcon`). */
-const VALUED: readonly ToolIconId[] = ['handsPair', 'staff', 'barNumbers', 'scoreNumber', 'follow', 'steps', 'markers', 'speed', 'click'];
+const VALUED: readonly ToolIconId[] = ['handsPair', 'staff', 'barNumbers', 'scoreNumber', 'follow', 'steps', 'markers', 'speed', 'click', 'noteNames', 'clickSound'];
 
 /**
  * The pixel icons the screens of the application layer show today (settings, credits, the password screens, the circle of

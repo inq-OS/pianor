@@ -58,9 +58,10 @@ describe('rest mode and placed rests', () => {
     ({ kind: 'place', staff: 0, trackId: 'rh', clef: 'treble', bar: 0, start: 0, position: 0, step: 'E', octave: 4, ...over });
   const empty = () => emptyPiece({ title: 'T', hands: 'RH', beats: 4, bars: 1 });
 
-  it('in rest mode a click on a free place adds a rest of the selected length, shortened to fit and never dotted', () => {
+  it('in rest mode a click on a free place adds a rest of the selected length, dotted only when a dotted one is picked and fits', () => {
     expect(placeClick(empty(), place(), 'quarter', 'rest')).toEqual({ kind: 'addRest', rest: { hand: 'RH', bar: 0, start: 0, length: 'quarter' } });
     expect(placeClick(empty(), place({ start: 480 }), 'whole', 'rest')).toEqual({ kind: 'addRest', rest: { hand: 'RH', bar: 0, start: 480, length: 'half' } });
+    expect(placeClick(empty(), place(), 'dottedQuarter', 'rest')).toEqual({ kind: 'addRest', rest: { hand: 'RH', bar: 0, start: 0, length: 'dottedQuarter' } });
   });
 
   it('a note put on a placed rest takes its place, with the room the rest leaves', () => {
