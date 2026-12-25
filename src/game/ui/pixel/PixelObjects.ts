@@ -128,7 +128,7 @@ export class LiveImage extends Phaser.GameObjects.Image {
 export class TiledImage extends Phaser.GameObjects.TileSprite {
   private readonly ownTexture: string;
 
-  constructor(scene: Phaser.Scene, x: number, y: number, width: number, height: number, tile: RgbaArt) {
+  constructor(scene: Phaser.Scene, x: number, y: number, width: number, height: number, private readonly tile: RgbaArt) {
     const key = makeTexture(scene, tile);
     super(scene, x, y, width, height, key);
     this.ownTexture = key;
@@ -137,7 +137,8 @@ export class TiledImage extends Phaser.GameObjects.TileSprite {
   }
 
   slideTo(x: number, y: number): this {
-    return this.setTilePosition(-x, -y);
+    // kept within one tile, so that it stays exact however long the screen is open
+    return this.setTilePosition(-x % this.tile.width, -y % this.tile.height);
   }
 
   override destroy(fromScene?: boolean): void {

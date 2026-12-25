@@ -27,7 +27,7 @@ const LEAN: readonly number[] = [0.04, 0.14, 0.32, 0.62];
 /** A drop's colour in each hour: it only holds what light the sky has. */
 export const RAIN_COLOUR: Readonly<Record<SkyPhase, number>> = { day: 0xe4ecf2, dawn: 0xc8c4d4, dusk: 0xc0b0bc, night: 0x8c9cc0 };
 
-/** The lean of the rain in `wind` blowing its `way`, made a whole number of tiles across for one tile down so that the slide has no seam; steps of 1/32. */
+/** The lean of the rain in `wind` blowing its `way` in steps of 1/32. */
 export const rainLean = (wind: Wind, way: WindWay): number => way * Math.round(LEAN[wind]! * 32) / 32;
 
 /** One tile of `sheet`: RGBA, clear but for its streaks, each thinner at its tail; what runs out of one side comes in at the other. */

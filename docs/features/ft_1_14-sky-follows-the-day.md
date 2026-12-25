@@ -52,5 +52,6 @@ The painted room, the map of Keri and its scenes show the real time of day on Ke
 
 Work tags ([how-we-work.md](../how-we-work.md)); the closed issue in brackets keeps the earlier discussion.
 
+- TODO(R2): show the rain (AC10) in the room's window and over the map of Keri too: both sound of it and look dry.
 - IDEA(Later): a per-player setting that locks the sky to dawn, day, dusk or night in place of the real time, through the one `sceneLook` seam (`src/core/sky/`).
 - TODO(R2): the Keri sunrise and sunset references in `src/core/sky/sun.test.ts` (AC1) were computed from the code, not read from the NOAA solar calculator; check one date against NOAA (or the USNO's one-day table) and fix the references if they differ. It needs a computer with the open internet: a cloud session's network refuses both.
