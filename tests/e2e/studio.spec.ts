@@ -910,6 +910,19 @@ test.describe('the lesson studio (ft_1_43)', () => {
     await studio.mouse.click(...await head(2));
     await expect.poll(async () => (await studio.locator('[data-part="light"]').boundingBox())?.width ?? Infinity).toBeLessThan(whole.width * 0.7);
     await studio.screenshot({ path: 'test-results/studio-spotlight.png' });
+    // the ear under the picture lit instead, and the notes again
+    const notesLit = (await studio.locator('[data-part="light"]').boundingBox())!;
+    await studio.locator('[data-spot-on="ear"]').click();
+    await expect.poll(async () => (await studio.locator('[data-part="light"]').boundingBox())?.y ?? 0).toBeGreaterThan(notesLit.y + notesLit.height);
+    await studio.screenshot({ path: 'test-results/studio-spotlight-ear.png' });
+    await studio.keyboard.press('Control+z');
+    await expect.poll(async () => (await studio.locator('[data-part="light"]').boundingBox())?.y ?? Infinity).toBeLessThan(notesLit.y + 1);
+    // the next step's light is on the ear
+    await studio.locator('[data-step="1"]').click();
+    await studio.locator('[data-block-type="spotlight"]').click();
+    await studio.locator('[data-spot-on="ear"]').click();
+    await expect(studio.locator('[data-spot-on="ear"]')).toHaveAttribute('aria-pressed', 'true');
+    await studio.locator('[data-step="0"]').click();
     // the student plays the notes back, from two more roots
     await studio.locator('[data-block-type="task"]').click();
     await expect(studio.getByLabel('The student plays')).toHaveCount(1);
@@ -949,6 +962,13 @@ test.describe('the lesson studio (ft_1_43)', () => {
       await game.evaluate((keys) => { for (const m of keys) { window.__virtualDevice!.press(m, 80); window.__virtualDevice!.release(m); } }, notes);
     }
     await expect.poll(async () => (await seen()).at).toBe(1);
+    await expect.poll(async () => (await seen()).lit).toBe(true);
+    const ear = await game.evaluate(() => {
+      const scene = window.__game.scene.getScene('lesson') as unknown as { shownSpot: { y: number; h: number }; mainRows: number };
+      return { y: scene.shownSpot.y, foot: scene.mainRows };
+    });
+    expect(ear.y).toBeGreaterThanOrEqual(ear.foot);
+    await game.screenshot({ path: 'test-results/lesson-spotlight-ear.png' });
     expectNoErrors(errors);
   });
 
@@ -989,6 +1009,28 @@ test.describe('the lesson studio (ft_1_43)', () => {
     await expect(studio.locator('[data-part="stale"]')).toContainText('Look at two keys.');
     await studio.locator('[data-action="keep-mine"]').click();
     await expect(studio.locator('[data-part="stale"]')).toHaveCount(0);
+    // a version built on that one starts as it, and follows a change made there; taken out, nothing is left of it
+    await expect(studio.locator('[data-action="add-version"]')).toHaveAttribute('aria-label', new RegExp(`built on ${player}`));
+    await studio.locator('[data-action="add-version"]').click();
+    await expect(studio.locator('[data-part="built-on"]')).toContainText(player);
+    await expect(cards.first()).toContainText('Find two neighbours.');
+    await studio.locator('[data-block-type="say"]').click();
+    await write('One hand only.');
+    await studio.locator('[data-version="my-half-step-v1"]').click();
+    await cards.first().click();
+    await write('Find two close keys.');
+    await studio.locator('[data-version="my-half-step-v2"]').click();
+    await expect(cards.first()).toContainText('Find two close keys.');
+    await expect(cards.nth(1)).toContainText('One hand only.');
+    await cards.first().click();
+    await studio.screenshot({ path: 'test-results/studio-version-on-version.png' });
+    await studio.locator('[data-version="my-half-step-v1"]').click();
+    await cards.first().click();
+    await write('Find two neighbours.');
+    await studio.locator('[data-version="my-half-step-v2"]').click();
+    await studio.locator('[data-action="remove-version"]').click();
+    await expect(studio.locator('[data-version="my-half-step-v2"]')).toHaveCount(0);
+    await studio.locator('[data-version="my-half-step-v1"]').click();
     // seen as the player: their words, nothing of the teacher's, and no way to change it
     await studio.getByLabel('See it as').selectOption({ label: player });
     await expect(studio.locator('[data-version="my-half-step-v1"]')).toHaveAttribute('aria-pressed', 'true');

@@ -4,7 +4,8 @@
  * other words replace the master's, a master block changed in any other way is hidden with the version's own copy after it,
  * and what is put in or taken out is added or hidden. An edit of the master (`editMaster`) keeps every version on the blocks
  * it was written for. Each returns a new studio (undo keeps the old one). Pure: no DOM.
- * `AX-3 provisional:` a version is always built on the master; one built on another (`basedOn`) is not made here yet.
+ * A version may be built on another (`basedOn`): the lesson that one makes is then its master (`writtenOn`), and an edit of
+ * that one is carried on to it as an edit of the master is.
  */
 import { midiToSpelling, noteName } from '../chart/pitch';
 import { LESSON_TITLE_MAX, blockSchema, stepWithWay, type Block, type LessonSource, type LessonStep } from '../lessons/source';
@@ -94,9 +95,10 @@ function blockOps(step: string, blocks: readonly Held[]): Op[] {
   return [...ops, ...own];
 }
 
-/** For each of `after`, its place in `before`, or null for a new one: the same object, else a changed one, in order, `alike` it. */
-function matched<T>(before: readonly T[], after: readonly T[], alike: (a: T, b: T) => boolean): (number | null)[] {
+/** For each of `after`, its place in `before`, or null for a new one: the same object (or one `known` to be), else a changed one, in order, `alike` it. */
+function matched<T>(before: readonly T[], after: readonly T[], alike: (a: T, b: T) => boolean, known?: (a: T, b: T) => boolean): (number | null)[] {
   const kept = after.map((x) => before.indexOf(x));
+  if (known) after.forEach((x, i) => { if (kept[i]! < 0) kept[i] = before.findIndex((b, at) => !kept.includes(at) && known(b, x)); });
   const loose = before.flatMap((_, i) => (kept.includes(i) ? [] : [i]));
   return kept.map((at, i) => {
     if (at >= 0) return at;
@@ -106,11 +108,14 @@ function matched<T>(before: readonly T[], after: readonly T[], alike: (a: T, b: 
 }
 const sameType = (a: Block, b: Block) => a.type === b.type;
 const sameKind = (a: LessonStep, b: LessonStep) => a.kind === b.kind;
+const sameId = (a: LessonStep, b: LessonStep) => a.id !== undefined && a.id === b.id;
 
 /** A step's blocks after an edit on the shown ones (`shown`, places in `blocks`): `after` is what the step then shows. */
 function editBlocks(master: LessonStep | null, blocks: readonly Held[], after: readonly Block[]): Held[] {
   const shown = blocks.filter((b) => !b.hidden);
-  const from = matched(shown.map((b) => b.block), after, sameType);
+  // the blocks keep the master's order: one that would stand before an earlier one is new instead
+  let highest = -1;
+  const from = matched(shown.map((b) => b.block), after, sameType).map((at) => (at === null || at < highest ? null : (highest = at)));
   const next: Held[] = [];
   // what each shown block becomes, and what is new after it
   const becomes = new Map<Held, Held[]>();
@@ -201,8 +206,25 @@ export const versionsOf = (studio: Studio, lesson: string): Variant[] => studio.
 
 const withVersion = (studio: Studio, version: Variant): Studio => ({ ...studio, variants: studio.variants.map((v) => (v.id === version.id ? variantSchema.parse(version) : v)) });
 
-/** A new version of the lesson, last in the list, the same as the master until it is changed. */
-export function newVersion(studio: Studio, lesson: string): Studio {
+/** The version `version` is built on, or null when it is built on the master. */
+export const baseOf = (studio: Studio, version: Variant): Variant | null =>
+  studio.variants.find((v) => version.basedOn !== undefined && v.id === version.basedOn && v.lesson === version.lesson) ?? null;
+
+/** The versions from the furthest base to `version` itself, as `resolveLesson` takes them; a ring of bases ends where it closes. */
+export function chainOf(studio: Studio, version: Variant): Variant[] {
+  const chain = [version];
+  for (let base = baseOf(studio, version); base && !chain.includes(base); base = baseOf(studio, base)) chain.unshift(base);
+  return chain;
+}
+
+/** The lesson a version's changes are written on: what its base makes, or the master; null when the studio has no such lesson. */
+export function writtenOn(studio: Studio, version: Variant): LessonSource | null {
+  const master = studioLesson(studio, version.lesson)?.source;
+  return master ? resolveLesson(master, chainOf(studio, version).slice(0, -1), { role: 'teacher' }) : null;
+}
+
+/** A new version of the lesson, last in the list, the same as the master (or as `basedOn`) until it is changed. */
+export function newVersion(studio: Studio, lesson: string, basedOn: string | null = null): Studio {
   const held = studioLesson(studio, lesson);
   if (!held) return studio;
   const source = withStepIds(held.source);
@@ -211,11 +233,26 @@ export function newVersion(studio: Studio, lesson: string): Studio {
   return {
     ...studio,
     lessons: source === held.source ? studio.lessons : studio.lessons.map((l) => (l === held ? { ...l, source } : l)),
-    variants: [...studio.variants, { id: `${lesson}-v${n}`, lesson, version: source.version, ops: [] }],
+    variants: [...studio.variants, { id: `${lesson}-v${n}`, lesson, ...(basedOn === null ? {} : { basedOn }), version: source.version, ops: [] }],
   };
 }
 
-export const removeVersion = (studio: Studio, id: string): Studio => ({ ...studio, variants: studio.variants.filter((v) => v.id !== id) });
+/** The studio without the version `id`; one built on it goes on showing what it showed, built on what `id` was built on. */
+export function removeVersion(studio: Studio, id: string): Studio {
+  const gone = studio.variants.find((v) => v.id === id);
+  if (!gone) return studio;
+  const moved = studio.variants.filter((v) => baseOf(studio, v) === gone).reduce((s, version) => {
+    const was = writtenOn(s, version), bare: Variant = { ...version, ops: [] };
+    if (gone.basedOn === undefined) delete bare.basedOn; else bare.basedOn = gone.basedOn;
+    const master = writtenOn(s, bare);
+    if (!was || !master) return s;
+    const shown = shownLesson(was, read(was, version)), steps = edited(master, bare, () => shown, () => false) ?? read(master, bare);
+    // it shows the same as before, step for step, so what is built on it in turn moves one to one
+    const same = { from: shown.steps.map((_, i) => i), blocksFrom: shown.steps.map((step) => step.blocks.map((_, b) => b)) };
+    return carry(withVersion(s, { ...bare, ops: write(master, steps) }), version.id, shown, shownLesson(master, steps), same);
+  }, studio);
+  return { ...moved, variants: moved.variants.filter((v) => v.id !== id) };
+}
 
 /** The version under a name of the teacher's; an empty name calls it by its players again. */
 export function nameVersion(studio: Studio, id: string, name: string): Studio {
@@ -252,15 +289,26 @@ export function lacks(master: LessonSource, version: Variant): 'played' | 'check
   return why === null ? null : why.includes('check') ? 'check' : 'played';
 }
 
+/** What the version lacks that the lesson has, by its own changes or its base's: its players then get the master. */
+export function lacksNow(studio: Studio, version: Variant): 'played' | 'check' | null {
+  const master = studioLesson(studio, version.lesson)?.source, on = writtenOn(studio, version);
+  if (!master || !on || checkVariant(master, []) !== null) return null;
+  const why = checkVariant(on, [version]);
+  return why === null ? null : why.includes('check') ? 'check' : 'played';
+}
+
 /** Keeps `steps` as the version, unless the version would then leave the student nothing to play or no check (core_17.AC3). */
 function keepSteps(studio: Studio, master: LessonSource, version: Variant, steps: readonly HeldStep[]): VersionEdit {
-  const next: Variant = { ...version, version: master.version, ops: write(master, steps.map((s) => ({ ...s, blocks: settled(s.blocks) }))) };
+  const now = steps.map((s) => ({ ...s, blocks: settled(s.blocks) }));
+  const next: Variant = { ...version, version: master.version, ops: write(master, now) };
   const refused = lacks(master, next);
-  return refused !== null && lacks(master, version) === null ? { studio, refused } : { studio: withVersion(studio, next), refused: null };
+  if (refused !== null && lacks(master, version) === null) return { studio, refused };
+  const was = read(master, version), kept = { from: master.steps.map((_, i) => i), blocksFrom: master.steps.map((s) => s.blocks.map((_, b) => b)) };
+  return { studio: carry(withVersion(studio, next), version.id, shownLesson(master, was), shownLesson(master, now), shownPlaces(was, now, kept)), refused: null };
 }
 
 function held(studio: Studio, id: string): { master: LessonSource; version: Variant } | null {
-  const version = studio.variants.find((v) => v.id === id), master = version && studioLesson(studio, version.lesson)?.source;
+  const version = studio.variants.find((v) => v.id === id), master = version && writtenOn(studio, version);
   return version && master ? { master, version } : null;
 }
 
@@ -274,20 +322,28 @@ function withWay(step: LessonStep, way: LessonStep['way'], renamed: ReadonlyMap<
 export function editVersion(studio: Studio, id: string, change: (lesson: LessonSource) => LessonSource): VersionEdit {
   const kept = held(studio, id);
   if (!kept) return { studio, refused: null };
-  const { master, version } = kept, steps = read(master, version);
+  const steps = edited(kept.master, kept.version, change);
+  return steps ? keepSteps(studio, kept.master, kept.version, steps) : { studio, refused: null };
+}
+
+/** The steps of `version` after `change` of the lesson it shows (a changed step is known by its id, else by being `alike`); null when nothing changed, or the steps left the master's order. */
+function edited(master: LessonSource, version: Variant, change: (lesson: LessonSource) => LessonSource, alike = sameKind): HeldStep[] | null {
+  const steps = read(master, version);
   const shown = steps.filter((s) => !s.hidden), before = shownLesson(master, steps), after = change(before);
-  if (after === before) return { studio, refused: null };
-  const from = matched(before.steps, after.steps, sameKind);
+  if (after === before) return null;
+  const from = matched(before.steps, after.steps, alike, sameId);
   const order = from.filter((at) => at !== null);
-  if (order.some((at, i) => i > 0 && at < order[i - 1]!)) return { studio, refused: null };
+  if (order.some((at, i) => i > 0 && at < order[i - 1]!)) return null;
   const taken = new Set(steps.map((s) => s.step.id));
+  // a version built on another names its steps after itself: its base may add some later
+  const own = version.basedOn === undefined ? 'own' : `own-${version.id.slice(version.lesson.length + 1)}`;
   // the version names what it adds itself: the ways to a step added now follow its new name
   const renamed = new Map<string, string>();
   const named = after.steps.map((step, at) => {
     if (from[at] !== null) return step;
     let n = 1;
-    while (taken.has(`own-${n}`)) n++;
-    const id = `own-${n}`;
+    while (taken.has(`${own}-${n}`)) n++;
+    const id = `${own}-${n}`;
     taken.add(id);
     if (step.id !== undefined) renamed.set(step.id, id);
     return { ...step, id };
@@ -307,9 +363,12 @@ export function editVersion(studio: Studio, id: string, change: (lesson: LessonS
       next.push({ ...step, step: step.origin === null ? withWay({ ...after.steps[i]!, id: step.step.id! }, after.steps[i]!.way, renamed) : step.step, blocks: editBlocks(step.origin === null ? null : master.steps[step.origin]!, step.blocks, after.steps[i]!.blocks) });
       i++;
       news();
-    } else if (step.origin !== null) next.push({ ...step, hidden: true });
+    } else {
+      if (step.origin !== null) next.push({ ...step, hidden: true });
+      news();
+    }
   }
-  return keepSteps(studio, master, version, next);
+  return next.map((s) => ({ ...s, blocks: settled(s.blocks) }));
 }
 
 /** A master step the version hides, or a master block it hides, changed or gave other words, as the master has it again. */
@@ -344,27 +403,110 @@ export function keepWords(studio: Studio, id: string, step: string, block: numbe
 export function editMaster(studio: Studio, id: string, change: (lesson: LessonSource) => LessonSource): Studio {
   const before = studioLesson(studio, id)?.source;
   if (!before) return studio;
-  const versions = versionsOf(studio, id), after = change(before);
-  if (versions.length === 0) return draftLesson(studio, after);
+  const after = change(before);
+  if (versionsOf(studio, id).length === 0) return draftLesson(studio, after);
   const source = withStepIds(after);
   const from = matched(before.steps, after.steps, sameKind);
   const blocksFrom = after.steps.map((s, i) => (from[i] == null ? [] : matched(before.steps[from[i]]!.blocks, s.blocks, sameType)));
+  return carry(draftLesson(studio, source), null, before, source, { from, blocksFrom });
+}
+
+/** Where the steps of a lesson after an edit, and the blocks in each, stood before it; null for a new one. */
+interface Places { readonly from: readonly (number | null)[]; readonly blocksFrom: readonly (readonly (number | null)[])[] }
+
+/** The places of what a version shows (`now`) in what it showed (`was`), `on` giving those of the lesson it is written on. */
+function shownPlaces(was: readonly HeldStep[], now: readonly HeldStep[], on: Places): Places {
+  const seen = was.filter((s) => !s.hidden), steps = now.filter((s) => !s.hidden);
+  const placed = steps.map((step) => seen.findIndex((s) => (step.origin === null ? s.origin === null && s.step.id === step.step.id : s.origin !== null && s.origin === on.from[step.origin])));
+  return {
+    from: placed.map((at) => (at < 0 ? null : at)),
+    blocksFrom: steps.map((step, i) => {
+      const before = (seen[placed[i]!]?.blocks ?? []).filter((b) => !b.hidden), after = step.blocks.filter((b) => !b.hidden);
+      const stood = (b: Held) => (step.origin === null || b.origin === null ? null : on.blocksFrom[step.origin]![b.origin] ?? null);
+      // one of the master's by its place there, the version's own as the same block, or as one changed in its place
+      const known = (a: Held, b: Held) => (b.origin === null ? a.origin === null && a.block === b.block : a.origin !== null && a.origin === stood(b));
+      return matched(before, after, (a, b) => sameType(a.block, b.block), known);
+    }),
+  };
+}
+
+/**
+ * The versions built on the version `on` (null: on the master) after the lesson they are written on went from `before` to
+ * `source`: each stays on the blocks it was written for, and so do the ones built on it in turn.
+ */
+function carry(studio: Studio, on: string | null, before: LessonSource, source: LessonSource, places: Places): Studio {
+  const { from, blocksFrom } = places;
+  const under = studio.variants.filter((v) => v.lesson === source.id && (baseOf(studio, v)?.id ?? null) === on);
   const renamed = new Map(before.steps.map((_, was) => { const now = from.indexOf(was); return [refOf(before, was), now < 0 ? null : refOf(source, now)] as const; }));
-  const moved = versions.map((version): Variant => {
-    const steps = follow(read(before, version), from, (i, was) => {
-      const step = source.steps[i]!;
-      const blocks = follow<Held>(was ? stillCopies(was.blocks, blocksFrom[i]!) : [], was ? blocksFrom[i]! : step.blocks.map(() => null), (b, held) => {
-        const block = step.blocks[b]!;
-        return held?.was !== undefined && 'text' in held.block && 'text' in block
-          ? { block: { ...block, text: held.block.text }, origin: b, hidden: held.hidden, was: held.was }
-          : { block, origin: b, hidden: held?.hidden ?? false };
-      });
-      return { step, origin: i, hidden: was?.hidden ?? false, blocks: was ? withStaff(before.steps[from[i]!]!, step, blocksFrom[i]!, blocks) : blocks };
-    }).map((held) => (held.origin === null && held.step.way ? { ...held, step: withWay(held.step, held.step.way, renamed) } : held));
-    // the last step it showed may be gone from the master: then it shows the master's again
-    return { ...version, ops: write(source, steps.every((s) => s.hidden) ? steps.map((s) => ({ ...s, hidden: false })) : steps) };
+  return under.reduce((made, version) => {
+    const moved = { before, source, from, blocksFrom, renamed }, was = read(before, version);
+    const back = broughtBack(version.aside ?? [], moved), left = on === null ? [] : leftOut(was, moved);
+    const next: Variant = { ...version, ops: [...write(source, carried(was, moved)), ...back.ops], aside: [...back.still, ...left] };
+    if (next.aside!.length === 0) delete next.aside;
+    const steps = read(source, next);
+    return carry(withVersion(made, next), version.id, shownLesson(before, was), shownLesson(source, steps), shownPlaces(was, steps, places));
+  }, studio);
+}
+
+interface Moved extends Places { readonly before: LessonSource; readonly source: LessonSource; readonly renamed: ReadonlyMap<string, string | null> }
+
+type Aside = NonNullable<Variant['aside']>;
+const hashOf = (blocks: readonly Block[]) => textHash(blocks.map(written).join());
+
+/** What a version (`was`) changed in the steps and blocks its base has just left out. */
+function leftOut(was: readonly HeldStep[], { before, source, from, blocksFrom }: Moved): Aside {
+  return was.flatMap(({ origin, hidden, blocks }): Aside => {
+    if (origin === null) return [];
+    const now = from.indexOf(origin), of = before.steps[origin]!;
+    if (now < 0) {
+      const step = refOf(before, origin), ops: Op[] = [...(hidden ? [{ op: 'hide' as const, step }] : []), ...blockOps(step, blocks)];
+      return ops.length === 0 ? [] : [{ step, of: hashOf(of.blocks), whole: true, ops }];
+    }
+    const step = refOf(source, now);
+    return blocks.flatMap((b, i): Aside => {
+      // a changed copy stays in sight as the version's own, so nothing of it is put aside
+      if (b.origin === null || blocksFrom[now]!.includes(b.origin) || isCopied(blocks, i)) return [];
+      const ops = blockOps(step, [b]);
+      return ops.length === 0 ? [] : [{ step, of: hashOf([of.blocks[b.origin]!]), whole: false, ops }];
+    });
   });
-  return moved.reduce(withVersion, draftLesson(studio, source));
+}
+
+/** What was put aside for things the base shows again, as operations on them, and what still waits. */
+function broughtBack(aside: Aside, { source, from, blocksFrom, renamed }: Moved): { ops: Op[]; still: Aside } {
+  const ops: Op[] = [], used = new Set<string>();
+  const still = aside.flatMap((one): Aside => {
+    const step = one.whole ? one.step : renamed.get(one.step) ?? one.step, at = source.steps.findIndex((_, i) => refOf(source, i) === step);
+    const named = one.ops.map((op) => ({ ...op, step })), waits = [{ ...one, step, ops: named }];
+    if (at < 0) return waits;
+    if (one.whole) {
+      if (from[at] !== null || hashOf(source.steps[at]!.blocks) !== one.of) return waits;
+      ops.push(...named);
+      return [];
+    }
+    const block = source.steps[at]!.blocks.findIndex((b, i) => blocksFrom[at]![i] == null && !used.has(`${at}/${i}`) && hashOf([b]) === one.of);
+    if (block < 0) return waits;
+    used.add(`${at}/${block}`);
+    ops.push(...named.map((op) => ({ ...op, block })));
+    return [];
+  });
+  return { ops, still };
+}
+
+/** A version's steps (`was`) on the lesson as it is now. */
+function carried(was: readonly HeldStep[], { before, source, from, blocksFrom, renamed }: Moved): HeldStep[] {
+  const steps = follow(was, from, (i, held): HeldStep => {
+    const step = source.steps[i]!;
+    const blocks = follow<Held>(held ? stillCopies(held.blocks, blocksFrom[i]!) : [], held ? blocksFrom[i]! : step.blocks.map(() => null), (b, one) => {
+      const block = step.blocks[b]!;
+      return one?.was !== undefined && 'text' in one.block && 'text' in block
+        ? { block: { ...block, text: one.block.text }, origin: b, hidden: one.hidden, was: one.was }
+        : { block, origin: b, hidden: one?.hidden ?? false };
+    });
+    return { step, origin: i, hidden: held?.hidden ?? false, blocks: held ? withStaff(before.steps[from[i]!]!, step, blocksFrom[i]!, blocks) : blocks };
+  }).map((held) => (held.origin === null && held.step.way ? { ...held, step: withWay(held.step, held.step.way, renamed) } : held));
+  // the last step it showed may be gone from the master: then it shows the master's again
+  return steps.every((s) => s.hidden) ? steps.map((s) => ({ ...s, hidden: false })) : steps;
 }
 
 /**
@@ -409,6 +551,6 @@ function follow<T extends { origin: number | null }>(held: readonly T[], from: r
 export function lessonFor(studio: Studio, id: string, player: string): LessonSource | null {
   const master = studioLesson(studio, id)?.source;
   if (!master) return null;
-  const version = versionsOf(studio, id).find((v) => v.players?.includes(player) && lacks(master, v) === null);
-  return resolveLesson(master, version ? [version] : [], { role: 'student', player });
+  const version = versionsOf(studio, id).find((v) => v.players?.includes(player) && lacksNow(studio, v) === null);
+  return resolveLesson(master, version ? chainOf(studio, version) : [], { role: 'student', player });
 }

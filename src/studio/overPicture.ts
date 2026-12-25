@@ -8,6 +8,7 @@ import { keysSpot, pressSpan, staffSpot } from '../core/layout/lessonSpot';
 import type { Rect } from '../core/layout/rect';
 import { lightIn } from '../core/layout/spotlight';
 import type { StaffLayout } from '../core/layout/staff';
+import { earAt } from '../core/lessons/keyboard';
 import type { Block, LessonSource } from '../core/lessons/source';
 import { setBlock } from '../core/studio/edit';
 import { spotOn, type Spotlight } from '../core/studio/spotEdit';
@@ -24,6 +25,8 @@ export type KeptDrawing = Extract<Block, { type: 'drawing' }>;
 
 /** The step's paper: what the light darkens, between the step's name and the teacher's cards. */
 const PAGE: Rect = { x: 8, y: 30, w: STAGE.width - 16, h: 136 };
+/** Where the lesson screen's ear stands on the picture, left of the cards under the keyboard, and how far down the dark then goes. */
+const EAR: Rect = { x: 14, y: 168, w: 20, h: 15 }, EAR_FOOT = 186;
 /** How dark it is round the light, as in the lesson screen; while the light is chosen its notes and keys can still be read. */
 const DARK = 0.55, DARK_CHOSEN = 0.3;
 
@@ -67,13 +70,15 @@ export function drawOver({ lesson, at, chosen, keys, reminders, edit, choose }: 
   function drawLight(light: Spotlight, isChosen: boolean): SVGElement {
     const g = svg('g', { 'pointer-events': 'none', 'data-part': 'spotlight' }), box = boxOf(light);
     if (!box) return g;
-    const { light: lit, shades } = lightIn(PAGE, box);
+    if (light.on === 'ear') g.append(svg('rect', { x: EAR.x, y: EAR.y, width: EAR.w, height: EAR.h, rx: 2, fill: '#fffaf0', stroke: '#683212' }), svg('text', { x: EAR.x + EAR.w / 2, y: EAR.y + 11, 'text-anchor': 'middle', class: 'card' }, '👂'));
+    const { light: lit, shades } = lightIn(light.on === 'ear' ? { ...PAGE, y: 0, h: EAR_FOOT } : PAGE, box);
     for (const { x, y, w, h: high } of shades) g.append(svg('rect', { x, y, width: w, height: high, fill: '#000', opacity: isChosen ? DARK_CHOSEN : DARK }));
     g.append(svg('rect', { x: lit.x, y: lit.y, width: lit.w, height: lit.h, fill: 'none', stroke: '#f2b632', 'stroke-width': 1.5, 'data-part': 'light' }));
     return g;
   }
 
   function boxOf(light: Spotlight): Rect | null {
+    if (light.on === 'ear') return earAt(lesson, at) ? EAR : null;
     if (light.on === 'keys') return keys && keysSpot(keys, light.span);
     const box = layout && staffSpot(layout, light.span);
     return box && { x: PAPER.x + box.x * k, y: PAPER.y + box.y * k, w: box.w * k, h: box.h * k };
@@ -115,18 +120,18 @@ export function drawOver({ lesson, at, chosen, keys, reminders, edit, choose }: 
   }
 }
 
-/** What the light is on: the staff or the keys, all of it or the notes pressed on the picture. */
+/** What the light is on: the staff or the keys, all of it or the notes pressed on the picture; or the ear. */
 export function spotTools({ lesson, at, edit }: Desk, spot: Spotlight, i: number): Child[] {
   const put = (change: (kept: Spotlight) => Spotlight) => edit((l) => {
     const kept = l.steps[at]?.blocks[i];
     return kept?.type === 'spotlight' ? setBlock(l, at, i, change(kept)) : l;
   }, { chosen: i });
-  const hasStaff = lesson.steps[at]!.blocks.some((b) => b.type === 'staff');
+  const there = { staff: lesson.steps[at]!.blocks.some((b) => b.type === 'staff'), keys: true, ear: earAt(lesson, at) };
   return [
-    h('div', { class: 'choices' }, ...(['staff', 'keys'] as const).map((on) => h('button', { 'aria-pressed': String(spot.on === on), 'data-spot-on': on, disabled: on === 'staff' && !hasStaff, onclick: () => put((kept) => (kept.on === on ? kept : spotOn(kept, on))) }, t(`studio.block.${on}`)))),
-    spot.on === 'staff' && !hasStaff && h('p', { class: 'note', role: 'status' }, `⚠ ${t('studio.spot.noStaff')}`),
+    h('div', { class: 'choices' }, ...(['staff', 'keys', 'ear'] as const).map((on) => h('button', { 'aria-pressed': String(spot.on === on), 'data-spot-on': on, disabled: !there[on], onclick: () => put((kept) => (kept.on === on ? kept : spotOn(kept, on))) }, on === 'ear' ? `👂 ${t('ear.playAgain')}` : t(`studio.block.${on}`)))),
+    spot.on !== 'keys' && !there[spot.on] && h('p', { class: 'note', role: 'status' }, `⚠ ${t(spot.on === 'ear' ? 'studio.spot.noEar' : 'studio.spot.noStaff')}`),
     h('p', { class: 'note' }, t(`studio.spot.help.${spot.on}`)),
-    h('button', { 'aria-pressed': String(!spot.span), 'data-action': 'spot-all', onclick: () => put((kept) => spotOn(kept, kept.on)) }, t(`studio.spot.all.${spot.on}`)),
+    spot.on !== 'ear' && h('button', { 'aria-pressed': String(!spot.span), 'data-action': 'spot-all', onclick: () => put((kept) => spotOn(kept, kept.on)) }, t(`studio.spot.all.${spot.on}`)),
   ];
 }
 

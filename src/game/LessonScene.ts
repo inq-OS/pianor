@@ -2,7 +2,7 @@ import { asWrittenPlan, octavesOff } from '../core/piano/standIn';
 import { knownMarks, saysTerm } from '../core/lessons/knownMarks';
 import { midiToSpelling, type Spelling } from '../core/chart/pitch';
 import { isCadence, isChord, isNumeral, isScale, isTone, type MarkKind } from '../core/lessons/parts';
-import { blackGroups, keyboardOn, keyboardRange } from '../core/lessons/keyboard';
+import { blackGroups, earOn, keyboardOn, keyboardRange } from '../core/lessons/keyboard';
 import { headOf, isLoudness } from '../core/lessons/phrase';
 import { playedSoFar, soundsOf, type Heard } from '../core/lessons/sounds';
 import { strikeLeft, strikeBegun, strikeOthers } from '../core/lessons/strikes';
@@ -626,8 +626,20 @@ export class LessonScene extends PixelScene {
       spot = box && { x: staff.x + box.x * staff.k, y: staff.y + box.y * staff.k, w: box.w * staff.k, h: box.h * staff.k };
     }
     this.shownSpot = spot;
-    if (!spot) return;
-    const { light, shades } = lightIn(page, spot), g = this.add.graphics();
+    if (spot) this.darkRound(spot, page);
+  }
+
+  /** The step's light on the ear in the strip, drawn once the strip is: the whole screen goes dark round it, the step's line too. */
+  private lightEar(ear: PixelButton): void {
+    const on = this.picture;
+    if (!on || this.run.playing()?.spotlight?.on !== 'ear') return;
+    const { x, y, width: w, height: h } = ear.rect;
+    this.shownSpot = { x, y, w, h };
+    this.darkRound(this.shownSpot, { x: 0, y: 0, w: on.page.w, h: Math.max(on.page.y + on.page.h, y + h) });
+  }
+
+  private darkRound(spot: Rect, area: Rect): void {
+    const { light, shades } = lightIn(area, spot), g = this.add.graphics();
     g.fillStyle(0x000000, SPOT.dark);
     for (const r of shades) g.fillRect(r.x, r.y, r.w, r.h);
     g.lineStyle(1, SPOT.frame, 1).strokeRect(light.x, light.y, light.w, light.h);
@@ -1213,11 +1225,9 @@ export class LessonScene extends PixelScene {
 
   protected override toolbarItems(): ToolbarItem[] {
     if (this.asking) return [];
-    const items: ToolbarItem[] = [{ label: t('ear.playAgain'), icon: ICONS.ear, iconOnly: true, tooltip: t('ear.playAgain'), onClick: () => this.listenAgain() }];
-    // a bar to read is not heard first; the show plays again
-    if ((this.rhythmNow() || this.lesson?.check.items.kind === 'rhythm') && !this.watched()) items.length = 0;
-    const { task, sound } = this.run.playing() ?? {};
-    if ((task?.ask || task?.pick) && !sound) items.length = 0;
+    const playing = this.run.playing(), rhythm = this.rhythmNow() || this.lesson?.check.items.kind === 'rhythm';
+    const items: ToolbarItem[] = [];
+    if (playing ? earOn(playing, rhythm) : !rhythm) items.push({ label: t('ear.playAgain'), icon: ICONS.ear, iconOnly: true, tooltip: t('ear.playAgain'), ref: (ear) => this.lightEar(ear), onClick: () => this.listenAgain() });
     if (this.run.step() === 'show' && this.rhythmNow()) items.push({ label: t('lessons.next'), icon: TOOL_ICONS.play, iconOnly: true, tooltip: t('lessons.next'), main: true, onClick: () => this.endShow() });
     if (this.watched() && this.run.step() !== 'show') items.push({ label: t('lessons.next'), icon: TOOL_ICONS.play, iconOnly: true, tooltip: t('lessons.next'), main: true, onClick: () => this.goOn() });
     if (this.run.step() === 'done') {

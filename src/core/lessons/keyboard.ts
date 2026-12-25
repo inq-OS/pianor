@@ -1,13 +1,13 @@
 /**
  * The keyboard under a lesson's staff (ft_1_39 rule 5): the keys it spans, the same in every step so it never moves, on which
- * steps it stands (those whose keys may be lit; the play-along and the check are read from the staff alone), and the groups
- * of its black keys. Pure: no DOM, no engine. Never saved.
+ * steps it stands (those whose keys may be lit; the play-along and the check are read from the staff alone), the groups
+ * of its black keys, and on which steps the ear beside it sounds the step again. Pure: no DOM, no engine. Never saved.
  */
 import { isBlackKey, pitchClass } from '../chart/pitch';
 import { itemsRange } from './lesson';
 import { KEY_RANGE } from './parts';
-import type { PlayedStep } from './run';
-import type { StepKind } from './source';
+import { playedSteps, type PlayedStep } from './run';
+import type { LessonSource, StepKind } from './source';
 
 /** The steps whose keys are lit, at once or as the help fades. */
 const LIT_STEPS: ReadonlySet<StepKind> = new Set(['show', 'copy', 'pitfall', 'try']);
@@ -21,6 +21,21 @@ export function keyboardOn(step: PlayedStep): boolean {
   // a rhythm is tapped on any key, so none is shown
   if (step.staff?.rhythm !== undefined || step.task?.items?.kind === 'rhythm') return false;
   return LIT_STEPS.has(step.kind) ? step.staff !== null || step.keys.length > 0 : step.keys.length > 0;
+}
+
+/** Whether the lesson screen shows its ear, the button that sounds the step again; `rhythm`: the student taps a rhythm, or the lesson checks one. */
+export function earOn({ task, sound }: PlayedStep, rhythm: boolean): boolean {
+  if (task === null) return true;
+  // a bar to read is not heard first, and of a question of the teacher's own only its example is heard again
+  return !rhythm && (!(task.ask || task.pick) || sound !== null);
+}
+
+/** The same for step `at` of a teacher's lesson as written. */
+export function earAt(lesson: LessonSource, at: number): boolean {
+  const step = playedSteps(lesson)[at]!, { task, staff } = step;
+  // the notes asked back are the step's own staff's, else its keys' or its sound's, else the staff's before it (`LessonRun`)
+  const staffAsked = task !== null && !task.items && !task.ask && !task.pick && (step.ownStaff || (step.keys.length === 0 && step.sound === null));
+  return earOn(step, task?.items?.kind === 'rhythm' || (staffAsked && staff?.rhythm !== undefined));
 }
 
 /**

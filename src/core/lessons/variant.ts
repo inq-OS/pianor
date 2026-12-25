@@ -36,6 +36,8 @@ export const variantSchema = z.object({
   version: z.number().int().min(1),
   pinned: z.boolean().optional(),
   ops: z.array(opSchema),
+  /** What it changed in a step or a block its base leaves out now, made again when the base brings that back; `of` is the hash of the thing as it was. */
+  aside: z.array(z.object({ step: stepRef, of: z.string().min(1), whole: z.boolean(), ops: z.array(opSchema).min(1) }).strict()).exactOptional(),
 }).strict();
 export type Variant = z.infer<typeof variantSchema>;
 
@@ -136,13 +138,15 @@ function meets(when: BlockWhen | undefined, who: LessonViewer): boolean {
  * then the conditions; for a student, teacher-only blocks and the teacher's notes are dropped.
  */
 export function resolveLesson(master: LessonSource, chain: readonly Variant[], who: LessonViewer): LessonSource {
+  // a variant names the steps and blocks of the lesson its base makes, so the bases are made first, whole
+  if (chain.length > 1) return resolveLesson(resolveLesson(master, chain.slice(0, -1), { role: 'teacher' }), chain.slice(-1), who);
   const shown = overlay(master, chain).filter((s) => !s.hidden);
   const steps = shown.map((s) => ({
-      ...(chain.length === 0 ? s.step : namedByKind(master, s.step)),
-      blocks: s.blocks
-        .filter((b) => !b.hidden && meets(b.block.when, who) && (who.role === 'teacher' || (!b.block.teacherOnly && b.block.type !== 'note')))
-        .map((b) => b.block),
-    }));
+    ...(chain.length === 0 ? s.step : namedByKind(master, s.step)),
+    blocks: s.blocks
+      .filter((b) => !b.hidden && meets(b.block.when, who) && (who.role === 'teacher' || (!b.block.teacherOnly && b.block.type !== 'note')))
+      .map((b) => b.block),
+  }));
   return { ...master, steps: chain.length === 0 ? steps : regroupedAs(master, steps, shown.map((s) => s.step)) };
 }
 

@@ -21,6 +21,8 @@ export interface VersionDesk {
   readonly players: readonly Player[];
   /** The version edited, and how it stands to the master; null for the master. */
   readonly open: Variant | null;
+  /** The version the open one is built on; null when that is the master. */
+  readonly base: Variant | null;
   readonly view: VersionView | null;
   /** The player the lesson is looked at as: it is then only looked at. */
   readonly seenAs: string | null;
@@ -48,18 +50,33 @@ export function versionName(version: Variant, all: readonly Variant[], players: 
   return version.title ?? (given.length > 0 ? given.join(', ') : t('studio.version.numbered', { n: all.indexOf(version) + 1 }));
 }
 
+/** What the open version is built on, by its name; null for the master. */
+const baseName = ({ base, all, players }: VersionDesk) => base && versionName(base, all, players);
+
+/** The versions as the bar shows them: each after the one it is built on. */
+function inTree(all: readonly Variant[]): Variant[] {
+  const under = (on: string | undefined): Variant[] => all.filter((v) => v.basedOn === on).flatMap((v) => [v, ...under(v.id)]);
+  const tree = under(undefined);
+  return [...tree, ...all.filter((v) => !tree.includes(v))];
+}
+
 export function drawVersionBar(desk: VersionDesk): HTMLElement {
   const { all, players, open, seenAs } = desk;
-  const add = h('button', { 'data-action': 'add-version', title: t('studio.version.add.help'), 'aria-label': t('studio.version.add'), onclick: () => desk.add() }, all.length === 0 ? `＋ ${t('studio.version.add')}` : '＋');
+  // on a version open, the new one is built on it
+  const on = open && seenAs === null ? { name: versionName(open, all, players) } : null;
+  const add = h('button', { 'data-action': 'add-version', title: on ? t('studio.version.addOn.help', on) : t('studio.version.add.help'), 'aria-label': on ? t('studio.version.addOn', on) : t('studio.version.add'), onclick: () => desk.add() }, '＋ ', all.length === 0 ? t('studio.version.add') : on !== null && '↳');
   // the first version is asked for before the rest shows (rule 1)
   if (all.length === 0) return h('div', { class: 'versionBar', 'data-part': 'versions' }, add);
   const name = (v: Variant) => versionName(v, all, players);
   // seen as a player, the one that player gets is lit
   const lit = (seenAs === null ? open : all.find((v) => v.players?.includes(seenAs) && !desk.lacking.has(v.id)))?.id ?? null;
-  const layer = (label: string, id: string | null) => h('button', { 'aria-pressed': String(lit === id), 'data-version': id ?? 'master', onclick: () => desk.choose(id) },
+  const layer = (label: string, id: string | null, on: string | null = null) => h('button', { 'aria-pressed': String(lit === id), 'data-version': id ?? 'master', ...(on ? { title: t('studio.version.on', { name: on }) } : {}), onclick: () => desk.choose(id) },
     label, ((desk.stale.get(id ?? '')?.length ?? 0) > 0 || desk.lacking.has(id ?? '')) && ' ⚠');
   return h('div', { class: 'versionBar', 'data-part': 'versions' },
-    h('div', { class: 'choices' }, layer(t('studio.version.master'), null), ...all.map((v) => layer(name(v), v.id)), add,
+    h('div', { class: 'choices' }, layer(t('studio.version.master'), null), ...inTree(all).map((v) => {
+      const base = all.find((b) => b.id === v.basedOn);
+      return layer(base ? `↳ ${name(v)}` : name(v), v.id, base ? name(base) : null);
+    }), add,
       h('label', { class: 'seeAs' }, `👁 ${t('studio.version.seeAs')}`, h('select', { 'aria-label': t('studio.version.seeAs'), onchange: (e) => desk.seeAs((e.target as HTMLSelectElement).value || null) },
         h('option', { value: '' }, `✎ ${t('studio.version.editing')}`), ...players.map((p) => h('option', { value: p.id, selected: p.id === seenAs }, p.name)))),
       seenAs !== null && h('button', { 'data-action': 'back-to-editing', onclick: () => desk.seeAs(null) }, `✎ ${t('studio.version.edit')}`)));
@@ -69,9 +86,10 @@ export function drawVersionBar(desk: VersionDesk): HTMLElement {
 export function versionCard(desk: VersionDesk): Child[] {
   const { all, players, open } = desk;
   if (!open || desk.readOnly) return [];
-  const lack = desk.lacking.get(open.id);
+  const lack = desk.lacking.get(open.id), on = baseName(desk);
   return [h('div', { class: 'card tools', 'data-part': 'version' },
     lack !== undefined && h('p', { class: 'trouble', role: 'status' }, `⚠ ${t(`studio.version.lacks.${lack}`)}`),
+    on !== null && h('p', { class: 'note', 'data-part': 'built-on' }, `↳ ${t('studio.version.on', { name: on })}`),
     h('label', {}, t('studio.version.name'), h('input', { type: 'text', maxlength: String(LESSON_TITLE_MAX), value: open.title ?? '', placeholder: versionName(open, all, players), 'aria-label': t('studio.version.name'), onchange: (e) => desk.rename((e.target as HTMLInputElement).value) })),
     h('span', {}, t('studio.version.for')),
     h('div', { role: 'group', class: 'choices', 'aria-label': t('studio.version.for') }, ...players.map((p) => {
@@ -92,10 +110,11 @@ export function standingTools(desk: VersionDesk, at: number, i: number): Child[]
   const step = desk.view?.steps[at], held = step?.blocks[i];
   if (!step || !held || held.standing === 'master') return [];
   if (held.standing === 'own') return [h('p', { class: 'note', 'data-standing-is': 'own' }, `◆ ${t('studio.version.own')}`)];
+  const on = baseName(desk);
   return [h('div', { class: 'standing' }, h('p', { class: 'note', 'data-standing-is': held.standing }, `◆ ${t('studio.version.changed')}`),
     // what the press would bring back is shown beside it (d286)
-    h('div', { class: 'mastersOwn', 'data-part': 'masters-own' }, h('strong', {}, `${t('studio.version.master')}: `), held.master && masterPicture(held.master)),
-    h('button', { 'data-action': 'take-master', onclick: () => desk.takeMaster(step.origin!, held.at) }, '↶ ', t('studio.version.takeMaster')))];
+    h('div', { class: 'mastersOwn', 'data-part': 'masters-own' }, h('strong', {}, `${on ?? t('studio.version.master')}: `), held.master && masterPicture(held.master)),
+    h('button', { 'data-action': 'take-master', onclick: () => desk.takeMaster(step.origin!, held.at) }, '↶ ', on === null ? t('studio.version.takeMaster') : t('studio.version.takeFrom', { name: on })))];
 }
 
 /** A master block in small: its staff drawn, its words, or its notes by name. */
@@ -122,14 +141,14 @@ export function hiddenHere(desk: VersionDesk, at: number): Child[] {
 export function staleWords(desk: VersionDesk, show: (step: number) => void): Child[] {
   const texts = (desk.open && desk.stale.get(desk.open.id)) ?? [];
   if (texts.length === 0 || !desk.view) return [];
-  const { steps, lesson } = desk.view;
-  return [h('div', { class: 'card tools danger', 'data-part': 'stale' }, h('h3', {}, `⚠ ${t('studio.version.stale')}`), ...texts.map((text) => {
+  const { steps, lesson } = desk.view, on = baseName(desk);
+  return [h('div', { class: 'card tools danger', 'data-part': 'stale' }, h('h3', {}, `⚠ ${on === null ? t('studio.version.stale') : t('studio.version.staleOn', { name: on })}`), ...texts.map((text) => {
     const found = lesson.steps.findIndex((s) => s.id === text.step), at = found >= 0 ? found : lesson.steps.findIndex((s) => s.kind === text.step);
     const origin = steps[at]?.origin ?? null;
     return h('div', { class: 'stale' },
       at >= 0 && h('button', { onclick: () => show(at) }, `${at + 1} ${t(`studio.step.${lesson.steps[at]!.kind}` as StringKey)}`),
-      h('p', {}, h('strong', {}, `${t('studio.version.master')}: `), text.master), h('p', {}, h('strong', {}, `${t('studio.version.here')}: `), text.variant),
+      h('p', {}, h('strong', {}, `${on ?? t('studio.version.master')}: `), text.master), h('p', {}, h('strong', {}, `${t('studio.version.here')}: `), text.variant),
       h('div', { class: 'choices' }, h('button', { 'data-action': 'keep-mine', onclick: () => desk.keepWords(text) }, t('studio.version.keepMine')),
-        origin !== null && h('button', { 'data-action': 'take-master', onclick: () => desk.takeMaster(origin, text.block) }, t('studio.version.takeMaster'))));
+        origin !== null && h('button', { 'data-action': 'take-master', onclick: () => desk.takeMaster(origin, text.block) }, on === null ? t('studio.version.takeMaster') : t('studio.version.takeFrom', { name: on }))));
   }))];
 }
