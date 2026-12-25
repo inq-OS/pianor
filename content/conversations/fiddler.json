@@ -15,6 +15,9 @@
     "newTune": [
       "talk.fiddler.recall.newTune"
     ],
+    "healed": [
+      "talk.fiddler.recall.healed"
+    ],
     "answers": [
       "talk.fiddler.recall.answers",
       "talk.fiddler.recall.answers3"
@@ -242,6 +245,26 @@
           "next": "bye"
         }
       ],
+      "next": "string-new"
+    },
+    "string-new": {
+      "speaker": "character",
+      "line": "talk.fiddler.stringNew",
+      "when": {
+        "all": [
+          {
+            "helped": true
+          },
+          {
+            "ails": "snapped-string"
+          }
+        ]
+      },
+      "effects": [
+        {
+          "leave": true
+        }
+      ],
       "next": "taught"
     },
     "taught": {
@@ -265,7 +288,89 @@
           "leave": true
         }
       ],
+      "next": "pleasure-strings"
+    },
+    "pleasure-strings": {
+      "speaker": "character",
+      "line": "talk.fiddler.pleasureStrings",
+      "when": {
+        "all": [
+          {
+            "pleasure": true
+          },
+          {
+            "ails": "snapped-string"
+          },
+          {
+            "flag": "met-fiddler"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.fiddler.askPleasure",
+          "next": "pleasure-help"
+        },
+        {
+          "text": "talk.fiddler.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.fiddler.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "string-snapped"
+    },
+    "string-snapped": {
+      "speaker": "character",
+      "line": "talk.fiddler.stringSnapped",
+      "when": {
+        "all": [
+          {
+            "unwell": true
+          },
+          {
+            "ails": "snapped-string"
+          },
+          {
+            "flag": "met-fiddler"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.fiddler.askHelp",
+          "next": "other-strings"
+        },
+        {
+          "text": "talk.fiddler.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.fiddler.askLater",
+          "next": "bye"
+        }
+      ],
       "next": "tune"
+    },
+    "other-strings": {
+      "speaker": "character",
+      "line": "talk.fiddler.otherStrings",
+      "effects": [
+        {
+          "help": true
+        }
+      ]
+    },
+    "pleasure-help": {
+      "speaker": "character",
+      "line": "talk.fiddler.pleasureHelp",
+      "effects": [
+        {
+          "help": true
+        }
+      ]
     },
     "tune": {
       "speaker": "character",

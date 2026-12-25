@@ -12,6 +12,7 @@
   "prizes": ["rosin"],
   "lessons": ["talk.fiddler.who"],
   "meet": { "practiceMinutes": 120 },
+  "ailments": [{ "need": "reach", "picture": "snapped-string" }],
   "scenes": ["knoll", "crossroads", "plaza"],
   "likes": { "water": 4, "village": 3 },
   "habits": [

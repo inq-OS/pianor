@@ -31,12 +31,13 @@ import { baselineBpm, TEMPO_RULES } from './tempo';
  * `AX-3 provisional` (ft_1_64 rule 16), tunables of the System config page: a note within `bandGold` of a beat is gold,
  * `bandSilver` silver, `bandBronze` bronze and in time, or within `floorMs` whatever the beat (the keyboard's jitter), and for
  * bronze within `floorBronzeMs` (on a quick beat two hands 30 ms apart, each key 15 ms off, are that far out and still in time); a run
- * counts with its tempo changed less than `driftMax` from start to end; the whole piece counts `wholeRuns` times; the click
+ * counts with its tempo changed less than `driftMax` from start to end, or by less than `driftNoise` times what the
+ * unevenness of its notes makes of itself; the whole piece counts `wholeRuns` times; the click
  * helps after `helpAfter` runs of a step that did not count; a step met inside Notes gives way for the day after `chunkTries`
  * runs in a row that did not count (rule 17), and at 0 Pulse comes only after the whole of Notes; `longOff` of a long run's
  * notes may be off the beat where the silver line allows fewer (rule 8).
  */
-export const PULSE_RULES = { bandGold: 0.1, bandSilver: 0.15, bandBronze: 0.2, floorMs: 30, floorBronzeMs: 60, driftMax: 0.1, wholeRuns: 2, helpAfter: 3, chunkTries: 6, longOff: 0.05 };
+export const PULSE_RULES = { bandGold: 0.1, bandSilver: 0.15, bandBronze: 0.2, floorMs: 30, floorBronzeMs: 60, driftMax: 0.1, driftNoise: 2, wholeRuns: 2, helpAfter: 3, chunkTries: 6, longOff: 0.05 };
 
 /**
  * The clock's lock-on (`AX-3 provisional`, ft_1_64 rule 4): for the run's first `lockBars` bars, and its first `lockGaps`
@@ -98,6 +99,8 @@ export interface PulseRun {
   wrongSteps: readonly { step: number; bar: number }[];
   /** The tempo's change from the run's first gap to its last (Theil-Sen, as `RunTempo.drift`): above 0 the student sped up. */
   drift: number;
+  /** The tempo truly changed (rule 8): by `driftMax` or more, and by more than the unevenness of the playing makes of itself. */
+  drifted: boolean;
   /** The root mean square of the judged deviations, shares of a beat. */
   spread: number;
   /** Stops in the run; the wait for a right key after a wrong one is the wrong key's (rule 7), no stop. */
@@ -108,7 +111,7 @@ export interface PulseRun {
   quarterMs: number | null;
   /** The student's pace, quarter notes a minute at the piece's first tempo mark (as `RunTempo.bpm`); null with no gap. */
   bpm: number | null;
-  /** The run counts at any step (rule 8): complete, clean, every bar even and the drift within `driftMax`; a long step's counts by `pulseByLine` too. */
+  /** The run counts at any step (rule 8): complete, clean, every bar even and not `drifted`; a long step's counts by `pulseByLine` too. */
   counts: boolean;
   /** The tightest band every note met, when the run counts. */
   medal: Medal | null;
@@ -405,6 +408,20 @@ class PulseClock {
   }
 }
 
+/**
+ * How far off the slope of a trend through a run's paces may lie by the unevenness of its notes alone (its standard error, the
+ * scatter around the trend, by its middle: a hesitation does not hide a change). Over a dozen notes somebody who plays evenly, but as unevenly as a child does,
+ * seems to speed up or slow down by a tenth in every fourth run.
+ */
+function noiseOf(paces: readonly { x: number; pace: number }[], trend: { slope: number; intercept: number }): number {
+  if (paces.length < 3) return 0;
+  const middle = paces.reduce((sum, p) => sum + p.x, 0) / paces.length, wide = Math.sqrt(paces.reduce((sum, p) => sum + (p.x - middle) ** 2, 0));
+  const off = paces.map((p) => Math.abs(Math.log(p.pace) - trend.intercept - trend.slope * p.x));
+  // as the standard deviation of a normal spread
+  const scatter = 1.4826 * median(off);
+  return (scatter * Math.sqrt(paces.length / (paces.length - 2))) / wide;
+}
+
 /** The run's verdict from its notes and bars (rule 8). */
 function summary(chart: Chart, notes: PulseNote[], bars: (PulseBar | null)[], run: { complete: boolean; clean: boolean; wrongSteps: PulseRun['wrongSteps']; paces: readonly { x: number; pace: number }[]; earlySearches: number; quarterMs: number | null }): PulseRun {
   const { paces } = run;
@@ -413,10 +430,11 @@ function summary(chart: Chart, notes: PulseNote[], bars: (PulseBar | null)[], ru
   const span = paces.length > 1 ? paces[paces.length - 1]!.x - paces[0]!.x : 0;
   const raw = trend ? Math.exp(-trend.slope * span) - 1 : 0;
   const drift = Number.isFinite(raw) ? raw : 0;
+  const drifted = Math.abs(drift) >= PULSE_RULES.driftMax && trend !== null && Math.abs(trend.slope * span) > PULSE_RULES.driftNoise * noiseOf(paces, trend) * span;
   const slipped = new Set(run.wrongSteps.map((w) => w.step));
-  const counts = run.complete && run.clean && bars.some((b) => b !== null) && bars.every((b) => b === null || b.even) && Math.abs(drift) < PULSE_RULES.driftMax;
+  const counts = run.complete && run.clean && bars.some((b) => b !== null) && bars.every((b) => b === null || b.even) && !drifted;
   return {
-    notes, bars, complete: run.complete, clean: run.clean, wrongSteps: run.wrongSteps, drift,
+    notes, bars, complete: run.complete, clean: run.clean, wrongSteps: run.wrongSteps, drift, drifted,
     spread: judged.length === 0 ? 0 : Math.sqrt(judged.reduce((sum, n) => sum + n.deviation! ** 2, 0) / judged.length),
     stops: notes.filter((n) => n.band === 'stop' && !slipped.has(n.step)).length,
     searches: notes.filter((n) => n.band === 'stop' && slipped.has(n.step)).length + run.earlySearches,
@@ -639,7 +657,7 @@ function unitBars(plan: readonly LearnStep[]): (unit: number) => { first: number
  * better than the notes that were in time.
  */
 export function pulseByLine(at: Pick<PulseAt, 'kind' | 'step'>, run: PulseRun): PulseRun {
-  if (run.counts || at.kind === 'recall' || !isLongStep(at.step) || !run.complete || run.stops + run.searches > 0 || Math.abs(run.drift) >= PULSE_RULES.driftMax) return run;
+  if (run.counts || at.kind === 'recall' || !isLongStep(at.step) || !run.complete || run.stops + run.searches > 0 || run.drifted) return run;
   const allowed = slipLines(run.notes.length).silver;
   const offAllowed = Math.max(allowed, Math.floor(PULSE_RULES.longOff * run.notes.length));
   const off = run.notes.filter((n) => n.band === 'out').length;

@@ -173,7 +173,7 @@ const NAME_ABOVE = 9;
 /** Rows under the pictures of the wanderer's board for their words. */
 const WANDERER_WORD_ROWS = 11;
 /** The screen whose rounds answer each need (ft_1_73 rule 4). */
-const ROUNDS_OF = { reach: 'transpose', home: 'ending', colour: 'modes', pulse: 'steady' } as const satisfies Record<AilmentNeed, string>;
+const ROUNDS_OF = { reach: 'transpose', home: 'ending', colour: 'modes', pulse: 'steady', join: 'joined', ear: 'byEar', pace: 'slow' } as const satisfies Record<AilmentNeed, string>;
 /** How long an unwell character's thought stands before it rises or sinks. */
 const THOUGHT_BOB_MS = 700;
 /** How often a place looks whether a character's hours opened or closed (ft_1_50.AC8). */
@@ -1817,7 +1817,7 @@ export class AdventureScene extends PixelScene {
     const mineOn = phraseBook(world, cleanDaysOf(this, profile.practice)).flatMap((p) => (p.character === def.id && p.mineOn && met?.taughtOn?.[p.piece] ? [p.mineOn] : []));
     const { phase, wind } = this.lookNow();
     return {
-      recalls: recallsOf({ character: def.id, met, today, phase, wind, exchanges: profile.exchanges ?? [], learned, carried: carriedFrom(this, world, def.id), sentTo: sentTo(this, def.id, { world, curriculum: this.curriculum, standing: this.standingNow() }), mineOn, wellOn: world.helped?.[def.id]?.wellOn, tunesLeft: this.learnedNow === null ? null : tunesAwaited(def, this.learnedNow), elsewhere: this.elsewhere(), hummed: this.hummedBy(def.id), dayOf }),
+      recalls: recallsOf({ character: def.id, met, today, phase, wind, exchanges: profile.exchanges ?? [], learned, carried: carriedFrom(this, world, def.id), sentTo: sentTo(this, def.id, { world, curriculum: this.curriculum, standing: this.standingNow() }), mineOn, wellOn: world.helped?.[def.id]?.wellOn, unwell: this.healthFacts(def.id).unwell, tunesLeft: this.learnedNow === null ? null : tunesAwaited(def, this.learnedNow), elsewhere: this.elsewhere(), hummed: this.hummedBy(def.id), dayOf }),
       said: met?.said ?? [],
       recallSeed: `${def.id}#${today}#${Math.floor(this.minuteOfDay() / 60)}`,
     };

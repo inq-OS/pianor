@@ -215,6 +215,26 @@
           "leave": true
         }
       ],
+      "next": "voice-back"
+    },
+    "voice-back": {
+      "speaker": "character",
+      "line": "talk.fisherman.voiceBack",
+      "when": {
+        "all": [
+          {
+            "helped": true
+          },
+          {
+            "ails": "sore-throat"
+          }
+        ]
+      },
+      "effects": [
+        {
+          "leave": true
+        }
+      ],
       "next": "taught"
     },
     "taught": {
@@ -302,6 +322,38 @@
           "next": "bye"
         }
       ],
+      "next": "pleasure-voice"
+    },
+    "pleasure-voice": {
+      "speaker": "character",
+      "line": "talk.fisherman.pleasureVoice",
+      "when": {
+        "all": [
+          {
+            "pleasure": true
+          },
+          {
+            "ails": "sore-throat"
+          },
+          {
+            "flag": "met-fisherman"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.fisherman.askPleasure",
+          "next": "rest-voice"
+        },
+        {
+          "text": "talk.fisherman.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.fisherman.askLater",
+          "next": "bye"
+        }
+      ],
       "next": "lonely"
     },
     "lonely": {
@@ -360,6 +412,38 @@
         {
           "text": "talk.fisherman.askOther",
           "next": "other"
+        },
+        {
+          "text": "talk.fisherman.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "hoarse"
+    },
+    "hoarse": {
+      "speaker": "character",
+      "line": "talk.fisherman.hoarse",
+      "when": {
+        "all": [
+          {
+            "unwell": true
+          },
+          {
+            "ails": "sore-throat"
+          },
+          {
+            "flag": "met-fisherman"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.fisherman.askHelp",
+          "next": "rest-voice"
+        },
+        {
+          "text": "talk.fisherman.askOther",
+          "next": "ask"
         },
         {
           "text": "talk.fisherman.askLater",
@@ -992,6 +1076,15 @@
     "cheer-up": {
       "speaker": "character",
       "line": "talk.fisherman.cheerUp",
+      "effects": [
+        {
+          "help": true
+        }
+      ]
+    },
+    "rest-voice": {
+      "speaker": "character",
+      "line": "talk.fisherman.restVoice",
       "effects": [
         {
           "help": true

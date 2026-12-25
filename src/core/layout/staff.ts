@@ -2182,7 +2182,10 @@ function articulationsOf(
     for (const kind of marks) {
       if (OVER_STAFF.includes(kind)) continue;
       const box = ARTICULATION_BOX[kind];
-      const near = up ? edge + ARTICULATION_GAP * S + (box.height * S) / 2 : edge - ARTICULATION_GAP * S - (box.height * S) / 2;
+      const first = edge === (up ? anchor.y + anchor.headRy : anchor.y - anchor.headRy);
+      const free = up ? edge + ARTICULATION_GAP * S + (box.height * S) / 2 : edge - ARTICULATION_GAP * S - (box.height * S) / 2;
+      // a dot by a head in a space stands in the very next one
+      const near = kind === 'staccato' && first ? anchor.y + (up ? S : -S) : free;
       const y = IN_A_SPACE.includes(kind) ? intoSpace(near, systems[stemmed.system]!.staves[stemmed.staff]!, S, up) : near;
       out.push({ ...base, kind, y, width: box.width * S, height: box.height * S, below: up });
       edge = up ? y + (box.height * S) / 2 : y - (box.height * S) / 2;

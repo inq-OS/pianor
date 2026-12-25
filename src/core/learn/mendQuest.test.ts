@@ -124,9 +124,9 @@ describe('a round of the Mend quest (ft_1_68 rule 6)', () => {
   it('is the same for the same seed, and never asks the gap of the round before', () => {
     let last = mendRound(one, 'heard', 'a')!.gap;
     for (const seed of seeds) {
-      const round = mendRound(one, 'heard', seed, last)!;
+      const round = mendRound(one, 'heard', seed, { last })!;
       expect(round.gap).not.toBe(last);
-      expect(mendRound(one, 'heard', seed, last)).toEqual(round);
+      expect(mendRound(one, 'heard', seed, { last })).toEqual(round);
       last = round.gap;
     }
   });

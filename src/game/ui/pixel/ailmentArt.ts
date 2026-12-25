@@ -128,6 +128,65 @@ function net(pen: Pen, depth: number, fish: boolean): void {
   }
 }
 
+/** An accordion drawn out wide: a case at either end with its keys and its buttons, the folds of the bellows between them. */
+function accordion(pen: Pen): void {
+  for (let x = 8; x <= 27; x++) for (let y = 7; y <= 21; y++) {
+    const fold = (x - 8) % 4, edge = fold === 0 || fold === 3 ? 1 : 0;
+    if (y >= 7 + edge && y <= 21 - edge) pen(x, y, y === 7 + edge || y === 21 - edge ? C.redDark : fold === 0 ? C.redDark : fold === 1 ? C.redLight : C.red);
+  }
+  for (const [x0, x1] of [[1, 7], [28, 34]] as readonly (readonly [number, number])[]) for (let y = 4; y <= 24; y++) for (let x = x0; x <= x1; x++) pen(x, y, x === x0 || x === x1 || y === 4 || y === 24 ? C.umberDark : C.brown);
+  // the keys on one side, the buttons on the other
+  for (let y = 6; y <= 22; y++) for (let x = 30; x <= 33; x++) pen(x, y, (y - 6) % 3 === 2 ? C.ink : C.cream);
+  for (const y of [7, 11, 15, 19]) for (const x of [3, 5]) { pen(x, y, C.cream); pen(x, y + 1, C.cream); }
+}
+
+/** A bed with somebody in it: a pillow, a head on it with its eyes open or shut, a blanket up to the chin. */
+function bed(pen: Pen, awake: boolean): void {
+  for (let y = 9; y <= 21; y++) for (let x = 1; x <= 11; x++) pen(x, y, x === 1 || y === 9 || y === 21 ? C.silver : C.white);
+  blob(pen, 11, 15, 6, 5.4, C.skin, C.skinShade);
+  for (let x = 16; x <= 34; x++) for (let y = 11; y <= 22; y++) pen(x, y, y === 11 ? C.blueLight : y === 22 ? C.blueDark : x === 16 ? C.white : C.blue);
+  for (let x = 0; x <= 35; x++) for (const y of [23, 24]) pen(x, y, C.umberDark);
+  for (const y of [12, 17]) {
+    if (awake) { for (let dx = -2; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) pen(12 + dx, y + dy, C.white); for (const dy of [0, 1]) pen(12, y + dy - 1, C.ink); } else for (let i = -1; i <= 1; i++) pen(12 + (i === 0 ? 1 : 0), y + i, C.umberDark);
+  }
+}
+
+/** A nest of twigs, `x, y` the middle of its rim. */
+function nest(pen: Pen, x: number, y: number): void {
+  for (let dy = 0; dy <= 5; dy++) for (let dx = -8 + dy; dx <= 8 - dy; dx++) pen(x + dx, y + dy, (dx * 2 + dy * 3) % 4 === 0 ? C.umberDark : (dx + dy) % 3 === 0 ? C.brownLight : C.brown);
+}
+
+/** A nestling, all beak and down, `x, y` the middle of its body. */
+function nestling(pen: Pen, x: number, y: number): void {
+  blob(pen, x, y, 5, 4.6, C.buffLight, C.brown);
+  for (const dy of [-2, -1]) pen(x - 1, y + dy, C.ink);
+  for (const [dx, dy] of [[-5, -1], [-6, -2], [-7, -3], [-6, -1], [-6, 1], [-7, 2], [-5, 0], [-5, 1]] as const) pen(x + dx, y + dy, C.gold);
+}
+
+/** A fiddle lying with its neck to the right, its strings over it; the top one whole or snapped. */
+function fiddle(pen: Pen, whole: boolean): void {
+  blob(pen, 7, 15, 6.4, 7.4, C.brownLight, C.umberDark);
+  blob(pen, 16, 15, 5, 5.8, C.brownLight, C.umberDark);
+  for (let y = 12; y <= 18; y++) for (let x = 8; x <= 14; x++) pen(x, y, C.brownLight);
+  for (let x = 17; x <= 32; x++) for (let y = 13; y <= 17; y++) pen(x, y, y === 13 || y === 17 ? C.umberDark : C.ink);
+  for (let y = 11; y <= 19; y++) for (let x = 32; x <= 34; x++) pen(x, y, C.umberDark);
+  for (let y = 11; y <= 19; y++) pen(10, y, C.umberDark);
+  for (const y of [15, 17]) for (let x = 4; x <= 32; x++) pen(x, y - 1, C.silver);
+  if (whole) for (let x = 4; x <= 32; x++) pen(x, 12, C.goldLight);
+  // two ends sprung away from the break, curling
+  else for (const [x, y] of [[4, 12], [5, 11], [6, 10], [7, 8], [8, 6], [9, 5], [10, 4], [11, 4], [12, 5], [12, 6], [11, 7], [32, 12], [31, 11], [30, 10], [29, 8], [28, 6], [27, 5], [26, 4], [25, 4], [24, 5], [24, 6], [25, 7]] as const) for (const d of [0, 1]) pen(x, y + d, C.goldDark);
+}
+
+/** An open notebook with two staves on each page, and the notes that stand on them. */
+function notebook(pen: Pen, heads: readonly (readonly [number, number])[]): void {
+  for (let y = 3; y <= 24; y++) for (let x = 1; x <= 34; x++) {
+    const rim = y === 3 || y === 24 || x === 1 || x === 34;
+    pen(x, y, rim ? C.brownDark : x === 17 || x === 18 ? C.buff : C.cream);
+  }
+  for (const top of [7, 16]) for (let line = 0; line < 3; line++) for (let x = 3; x <= 32; x++) if (x < 16 || x > 19) pen(x, top + 2 * line, C.dim);
+  notes(pen, heads);
+}
+
 /** A small bird on a twig, looking left; its beak open or shut. */
 function bird(pen: Pen, x: number, y: number, sings: boolean): void {
   limb(pen, [0, y + 8], [35, y + 5], 2);
@@ -212,6 +271,35 @@ const PICTURES: Readonly<Record<AskPicture, (pen: Pen) => void>> = {
     waves(pen, C.silver, (x) => 17 - 7 * Math.sin(((x - 6) / 24) * 2 * Math.PI));
     boat(pen, 6, 9, -0.55);
   },
+  // a tear in the bellows, and the air blowing out of it
+  'leaking-bellows': (pen) => {
+    accordion(pen);
+    for (const [x, y, n] of [[17, 7, 3], [16, 8, 5], [17, 9, 3], [17, 10, 3], [18, 11, 2], [18, 12, 1]] as const) for (let i = 0; i < n; i++) pen(x + i, y, C.umberDark);
+    for (const [cx, cy, rx] of [[18, 4, 1.8], [14, 2, 2.4], [22, 1.6, 2.6]] as const) blob(pen, cx, cy, rx, rx * 0.8, C.silver, C.silverDark);
+  },
+  // the ink of two notes run down the page, and drops of rain on it
+  'washed-notebook': (pen) => {
+    notebook(pen, [[4, 10], [27, 18]]);
+    for (const [cx, cy] of [[12, 11], [24, 10]] as const) {
+      blob(pen, cx, cy, 3.4, 2.4, C.blueLight, C.blue);
+      for (const [dx, long] of [[-2, 5], [0, 8], [2, 4]] as const) for (let i = 1; i <= long; i++) pen(cx + dx, cy + 1 + i, i < long ? C.blueLight : C.blue);
+    }
+    for (const [x, y] of [[6, 1], [15, 0], [21, 2], [30, 0], [10, 21], [31, 13]] as const) for (let i = 0; i < 3; i++) pen(x, y + i, C.blue);
+  },
+  // awake in bed, and a tune's notes chasing round overhead
+  'wide-awake': (pen) => {
+    bed(pen, true);
+    for (const [x, y] of [[16, 7], [22, 4], [28, 6]] as const) noteIn(pen, x, y, C.blueLight);
+  },
+  // a nestling on the ground far under its nest
+  'lost-nestling': (pen) => {
+    rise(pen, () => 22);
+    limb(pen, [15, 10], [35, 8], 2);
+    nest(pen, 26, 3);
+    nestling(pen, 9, 17);
+  },
+  // the top string snapped, its two ends in the air
+  'snapped-string': (pen) => fiddle(pen, false),
   // the bird silent, and nothing to be heard
   call: (pen) => bird(pen, 21, 12, false),
   // a house at night, a window lit: somebody was woken
@@ -258,6 +346,30 @@ const WELL: Readonly<Record<AskPicture, (pen: Pen) => void>> = {
   'rough-sea': (pen) => {
     waves(pen, C.blueLight, () => 17);
     boat(pen, 11, 14);
+  },
+  // a patch over the tear
+  'leaking-bellows': (pen) => {
+    accordion(pen);
+    for (let y = 8; y <= 14; y++) for (let x = 15; x <= 21; x++) pen(x, y, (x === 15 || x === 21 || y === 8 || y === 14) && (x + y) % 2 === 0 ? C.umberDark : C.goldLight);
+  },
+  // every note back on its page
+  'washed-notebook': (pen) => notebook(pen, [[4, 10], [11, 9], [22, 10], [29, 8], [5, 18], [11, 19], [21, 17], [27, 18]]),
+  // asleep, and one long note under the moon
+  'wide-awake': (pen) => {
+    bed(pen, false);
+    blob(pen, 30, 5, 3.6, 3.6, C.moonLight, C.gold);
+    noteIn(pen, 21, 7, C.blueLight);
+  },
+  // the nestling home in its nest
+  'lost-nestling': (pen) => {
+    limb(pen, [0, 17], [35, 14], 3);
+    nestling(pen, 18, 7);
+    nest(pen, 18, 10);
+  },
+  // every string whole, and a note over them
+  'snapped-string': (pen) => {
+    fiddle(pen, true);
+    noteIn(pen, 25, 7, C.blueLight);
   },
   // the bird sings, and its call is on the air
   call: (pen) => {

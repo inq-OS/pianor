@@ -47,7 +47,7 @@ export class MendScene extends MendQuestScene<GapStep, MendRound> {
   }
 
   protected makeRound(step: GapStep, seed: string, last: string | undefined): MendRound {
-    return mendRound(this.piece, step, seed, last)!;
+    return mendRound(this.piece, step, seed, { last })!;
   }
 
   protected override startFind(): void {

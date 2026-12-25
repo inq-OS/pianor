@@ -131,6 +131,7 @@ const NAMED_AREAS: E2eArea[] = [
       'src/core/lastword/',
       'src/core/layout/pieceMap.ts',
       'src/core/learn/touchQuest.ts',
+      'src/core/slow/',
       'src/core/steady/',
       'src/core/trainer/',
       'src/game/adventure/',
@@ -144,6 +145,7 @@ const NAMED_AREAS: E2eArea[] = [
     ],
     sources: [
       'content/story/',
+      'src/core/slow/',
       'src/core/steady/',
       'src/core/story/',
       'src/game/StoryPuzzleScene.ts',

@@ -9,6 +9,11 @@ export interface TempoWindows {
   perfectMs: number;
   /** Within this a note counts as on time; beyond it, early or late (shown as mistimed). */
   goodMs: number;
+  /**
+   * A press this share of a beat off is on time too, where that is longer than `goodMs` (`windowsAt`): people stray by a share
+   * of the time they wait, so a band in ms alone judges a slow tempo more strictly than a quick one.
+   */
+  goodBeats?: number;
   /** Beyond this a press is not for this note any more: the note is missed. Also capped to half the gap to its neighbours. */
   windowMs: number;
 }
@@ -19,15 +24,20 @@ export interface TempoWindows {
  */
 export const RELEASES = { told: true };
 
-export const DEFAULT_TEMPO_WINDOWS: TempoWindows = { perfectMs: 60, goodMs: 150, windowMs: 400 };
+export const DEFAULT_TEMPO_WINDOWS: TempoWindows = { perfectMs: 60, goodMs: 150, goodBeats: 0.24, windowMs: 400 };
+
+/** The windows of a note whose beat lasts `beatMs`. */
+export function windowsAt(beatMs: number, windows: TempoWindows = DEFAULT_TEMPO_WINDOWS): TempoWindows {
+  return { ...windows, goodMs: Math.max(windows.goodMs, (windows.goodBeats ?? 0) * beatMs) };
+}
 
 /**
  * How a press `errorMs` off its time (positive is late) counts: its verdict and a score from 100 down to 0.
  * `sideMs` is how far the note's window really reaches on that side (cut to half the gap to its neighbour at speed). The
  * score falls to 0 at that edge, and the bands keep their size in ms but fit inside it: the perfect band takes at most
- * half of it, the on-time band at most halfway from there to the edge. AX-3 provisional: the bands stay in ms, not a
- * share of the gap, until the latency is calibrated (slice d), since an uncalibrated delay of about 100 ms is not the
- * student's.
+ * half of it, the on-time band at most halfway from there to the edge. AX-3 provisional: at a quick tempo the bands stay in
+ * ms, not a share of the gap, until the latency is calibrated (slice d), since an uncalibrated delay of about 100 ms is not
+ * the student's; at a slow one the on-time band grows with the beat (`windowsAt`).
  */
 export function timingOf(errorMs: number, windows: TempoWindows = DEFAULT_TEMPO_WINDOWS, sideMs: number = windows.windowMs): NoteTiming {
   const edge = Math.max(1, Math.min(windows.windowMs, sideMs));

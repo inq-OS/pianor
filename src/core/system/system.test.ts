@@ -154,7 +154,7 @@ describe('the parameter sweep (ft_1_63)', () => {
 
   it('ties a rules object to its tunables', () => {
     const rows = parametersOf('/src/core/judge/timing.ts', { DEFAULT_TEMPO_WINDOWS }, 'export const DEFAULT_TEMPO_WINDOWS = {};');
-    expect(rows[0]!.tunables.map((t) => t.key)).toEqual(['perfectMs', 'goodMs', 'windowMs']);
+    expect(rows[0]!.tunables.map((t) => t.key)).toEqual(['perfectMs', 'goodMs', 'goodBeats', 'windowMs']);
     const nested = parametersOf('/src/core/velocity/velocity.ts', { KEYBOARD_VELOCITY }, 'export const KEYBOARD_VELOCITY = {};');
     expect(nested[0]!.tunables).toHaveLength(6);
   });

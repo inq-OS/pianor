@@ -93,7 +93,7 @@ describe('steady hands fitted to play (ft_1_71.AC11)', () => {
 
   it('ft_1_71.AC11 nor does one whose hands would grow steady at a run', () => {
     // a wide scatter was read as one that shrinks at many times the planted rate, and a trial with it took far too few days
-    const { tests, things, wrong } = runsOf('fading', ['spreadMsKnown=150'], 7);
+    const { tests, things, wrong } = runsOf('fading', ['spreadMsKnown=150'], 4);
     const { fit, settled } = fitSteadiness(readerOf('fading', numbers, wrong), steadyRuns({ [PIECE]: tests }, things, pieceChart));
     // the rate ran to its end; the scatter did not, so it is the rate that is refused
     expect(fit.rate).toBeCloseTo(5);

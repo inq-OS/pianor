@@ -56,7 +56,7 @@ it('ft_1_68.AC7 ft_1_68.AC9 ft_1_68.AC10 ft_1_68.AC11 every step of every shippe
       const gaps = new Set<string>();
       let last: string | undefined;
       for (let seed = 0; seed < SEEDS; seed++) {
-        const round = mendRound(chart, step, `${id}-${seed}`, last)!;
+        const round = mendRound(chart, step, `${id}-${seed}`, { last })!;
         const where = `${id} ${step} ${seed}`;
         expect(round, where).not.toBeNull();
         expect(round.gap, where).not.toBe(last);

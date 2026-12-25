@@ -161,6 +161,11 @@ function othersFor(chart: Chart, note: ChartNote, away: NonNullable<(typeof AWAY
 
 const markOf = (gap: Gap) => gap.missing.map(noteMark).join('+');
 
+/** The four bars of `chart` that have a gap for `step`. */
+export function gapBars(chart: Chart, step: GapStep): Bars[] {
+  return [...new Map(gapsOf(chart)[step].map(({ bars }) => [bars.from, bars])).values()];
+}
+
 /** What a gap asks: its keys in order. */
 const answerOf = (gap: Gap) => gap.missing.map((n) => n.midi).join('+');
 
@@ -186,10 +191,10 @@ export function mendLit(steps: readonly MendStep[], step: GapStep): boolean {
 /**
  * A round of `step` on `chart`, the same for the same seed; never the gap of the round before (`last`) while there is another.
  * Whether the missing note is the lowest, the middle or the highest of the three fallen ones is drawn first, evenly, and they
- * lie in any order, so neither tells which it is. Null when the piece serves no gap of the step.
+ * lie in any order, so neither tells which it is. `within`: only these four bars. Null when the piece serves no gap of the step.
  */
-export function mendRound(chart: Chart, step: GapStep, seed: string, last?: string): MendRound | null {
-  const all = gapsOf(chart)[step];
+export function mendRound(chart: Chart, step: GapStep, seed: string, { last, within }: { readonly last?: string | undefined; readonly within?: readonly Bars[] } = {}): MendRound | null {
+  const all = gapsOf(chart)[step].filter(({ bars }) => !within || within.some((b) => b.from === bars.from && b.to === bars.to));
   const others = all.filter((g) => markOf(g) !== last);
   const open = others.length > 0 ? others : all;
   if (open.length === 0) return null;

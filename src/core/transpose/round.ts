@@ -47,7 +47,7 @@ export interface TransposeRound {
   readonly starts: readonly Start[];
 }
 
-/** The stretches of `chart` a round can take: a phrase of four bars, or two of two that follow each other, with a melody of single notes. */
+/** The stretches of `chart` a round can take: a phrase of four bars, or two of two that follow each other, with a melody of single notes and no bars a repeat sign plays twice. */
 export function transposeBars(chart: Chart): BarSpan[] {
   const phrases = phrasesOf(chart, chart.id).map((p) => p.bars);
   const long = (b: BarSpan) => b.to - b.from + 1;
@@ -57,10 +57,10 @@ export function transposeBars(chart: Chart): BarSpan[] {
     return next && long(p) === ROUND_BARS / 2 && long(next) === ROUND_BARS / 2 && next.from === p.to + 1 ? [{ from: p.from, to: next.to }] : [];
   });
   return spans.filter((span) => {
-    const line = melodyIn(sliceChart(chart, span.from, span.to));
+    const four = sliceChart(chart, span.from, span.to), line = melodyIn(four);
     // each note has ended when the next begins
     const single = line.every((n, i) => i === 0 || line[i - 1]!.tick + line[i - 1]!.dur <= n.tick);
-    return single && line.length >= NOTES.least && line.length <= NOTES.most && new Set(line.map((n) => n.midi)).size >= NOTES.keys;
+    return single && !four.repeats?.length && line.length >= NOTES.least && line.length <= NOTES.most && new Set(line.map((n) => n.midi)).size >= NOTES.keys;
   });
 }
 

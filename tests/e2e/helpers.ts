@@ -725,6 +725,24 @@ export async function playAtPace(page: Page, notes: readonly { readonly midi: nu
   }), { due: notes.map(({ midi, tick }, i) => ({ midi, at: tick / 480 + (off[i] ?? 0) })), ms: quarterMs });
 }
 
+export type HeldNote = { midi: number; tick: number; dur: number };
+/** Each note at 400 ms a quarter, its key held for `share` of its length. */
+export const playHeld = (page: Page, notes: readonly HeldNote[], share: (i: number) => number) => page.evaluate((keys) => new Promise<void>((done) => {
+  const { keyboard, audio } = window.__game.registry.get('context') as unknown as { keyboard: { notes: { emit(e: object): void } }; audio: { clock: { nowMs(): number } } };
+  const from = audio.clock.nowMs(), left = [...keys].sort((a, b) => a.ms - b.ms);
+  const step = () => {
+    while (left.length > 0 && from + left[0]!.ms <= audio.clock.nowMs()) {
+      const { kind, midi, ms } = left.shift()!;
+      keyboard.notes.emit({ kind, midi, velocity: kind === 'on' ? 80 : 0, timeMs: from + ms, source: 'midi' });
+    }
+    if (left.length === 0) done();
+    else setTimeout(step, 5);
+  };
+  step();
+}), notes.flatMap(({ midi, tick, dur }, i) => [{ kind: 'on', midi, ms: (tick * 400) / 480 }, { kind: 'off', midi, ms: ((tick + dur * share(i)) * 400) / 480 }]));
+/** Held as the marks ask: a joined note a little into the next, a short one for less than half its time. */
+export const heldAsWritten = (asked: readonly (string | null)[]) => (i: number) => (asked[i] === 'staccato' ? 0.4 : asked[i] === 'legato' ? 1.05 : 0.9);
+
 /** Little Steps: C D E F | G F | F E D C | C */
 export const LITTLE_STEPS = [60, 62, 64, 65, 67, 65, 65, 64, 62, 60, 60];
 

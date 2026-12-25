@@ -40,6 +40,12 @@ export function signMark(alter: number, size: number): SharpIcon {
   return { width: size, height: size, parts: [ellipse(c, c, c, c, { fill: C.umberDark }), ellipse(c, c, c - 0.5, c - 0.5, { fill: C.cream }), ...signParts(alter, size, 0, C.ink)] };
 }
 
+/** The way to a missing note from the one before it, `size` cells across, told before it is played: as in a miss, but in ink. */
+export function wayMark(way: { readonly up: boolean; readonly far: boolean }, size: number): SharpIcon {
+  const c = size / 2;
+  return { width: size, height: size, parts: [ellipse(c, c, c, c, { fill: C.umberDark }), ellipse(c, c, c - 0.5, c - 0.5, { fill: C.cream }), ...wayParts(false, way.up, way.far, size, C.ink)] };
+}
+
 /** Home, `size` cells across: a small house over the place where a tune is to end, on the disc of a mark. */
 export function homeMark(size: number): SharpIcon {
   const c = size / 2, at = (x: number, y: number) => pt(x * size, y * size);
@@ -79,10 +85,10 @@ function bothWays(size: number): SharpPart[] {
   });
 }
 
-function wayParts(fromNote: boolean, up: boolean, far: boolean, size: number): SharpPart[] {
+function wayParts(fromNote: boolean, up: boolean, far: boolean, size: number, colour: number = C.redDark): SharpPart[] {
   const c = size / 2, way = up ? -1 : 1, half = size * 0.2, tall = size * 0.24;
   const reach = fromNote || far ? 0.38 : 0.2, tip = c + way * size * reach, back = tip - way * tall;
   const from = c - way * size * (fromNote ? 0.12 : reach);
-  const arrow = [polygon([pt(c, tip), pt(c - half, back), pt(c + half, back)], C.redDark), line([pt(c, back), pt(c, from)], size * 0.13, C.redDark, 'butt')];
+  const arrow = [polygon([pt(c, tip), pt(c - half, back), pt(c + half, back)], colour), line([pt(c, back), pt(c, from)], size * 0.13, colour, 'butt')];
   return fromNote ? [...arrow, ellipse(c, c - way * size * 0.22, size * 0.21, size * 0.14, { fill: C.umberDark })] : arrow;
 }

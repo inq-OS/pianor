@@ -95,7 +95,7 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   private again = false;
   private askedAgain = false;
   protected session: PlaySession | null = null;
-  private listenAlong: ListenAlong | null = null;
+  protected listenAlong: ListenAlong | null = null;
   /** The musician's instrument `listenAlong` sounds on; null: the piano. */
   private playedOn: VoiceInstrument | null = null;
   protected phase: 'play' | 'over' = 'play';
@@ -166,6 +166,10 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   protected get percent(): number {
     return 100;
   }
+  /** What is asked sounds again this long after a wrong key, unless another comes (ms). */
+  protected get againAfterMissMs(): number {
+    return REMIND.afterMs;
+  }
   protected get lineBars(): number {
     return 4;
   }
@@ -206,6 +210,8 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   /** A key about to be judged, and one that was. */
   protected beforeJudged?(event: NoteEvent): void;
   protected afterJudged?(event: NoteEvent): void;
+  /** The notes `lit` of what sounds began or ended just now, by their index in it. */
+  protected sounded?(sounds: 'asked' | 'whole', lit: readonly number[]): void;
   /** What stands under the empty places, and what else the staff shows. */
   protected drawUnder?(layer: Phaser.GameObjects.Container, image: (x: number, y: number, icon: SharpIcon, name: string) => void): void;
 
@@ -341,10 +347,10 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   }
 
   /** Nothing sounds and no key comes: what is asked again, a few times. */
-  private remind(): void {
+  private remind(afterMs: number = REMIND.afterMs): void {
     if (this.phase !== 'play' || this.silent || this.reminded >= REMIND.times) return;
     this.reminded += 1;
-    this.hearSoon(REMIND.afterMs);
+    this.hearSoon(afterMs);
   }
 
   /** A key for the note asked now: the right one writes it; a wrong one stands in its place with the sign of what it missed. */
@@ -360,14 +366,14 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
       this.miss = this.inTime ? null : mark && { mark, note };
       this.keepMiss(before);
     }
-    if (!this.inTime) this.keyHeard(event.midi);
+    if (!this.inTime) this.keyHeard(event.midi, event.verdict === 'correct' ? undefined : this.againAfterMissMs);
   }
 
   /** A key ends what sounds, and what is asked sounds again after a while. */
-  private keyHeard(midi: number): void {
+  private keyHeard(midi: number, againAfterMs?: number): void {
     this.stopSound(midi);
     this.reminded = 0;
-    this.remind();
+    this.remind(againAfterMs);
   }
 
   /** A note went wrong in a round that counted `before`: if it does not now, leaving the round does not save the row. */
@@ -489,7 +495,9 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   /** The notes light up where they stand as they sound. */
   override update(): void {
     const lit = this.listenAlong?.changed();
-    if (lit) this.session?.staffView?.setCursor(lit.length > 0 ? lit.map((i) => this.placeOf(this.sounds, i)) : null);
+    if (!lit) return;
+    this.session?.staffView?.setCursor(lit.length > 0 ? lit.map((i) => this.placeOf(this.sounds, i)) : null);
+    this.sounded?.(this.sounds, lit);
   }
 
   protected draw(): void {
@@ -538,7 +546,7 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   }
 
   /** What is asked sounds, or is about to. */
-  private get listening(): boolean {
+  protected get listening(): boolean {
     return !this.heard || this.listenAlong?.isPlaying === true;
   }
 

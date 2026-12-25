@@ -32,6 +32,9 @@ import { VOICE_RULES } from '../voices/rules';
 import { ENDING_RULES } from '../ending/progress';
 import { RHYTHM_TRAINER } from '../rhythm/progress';
 import { STEADY_RULES } from '../steady/progress';
+import { BY_EAR_RULES } from '../byear/progress';
+import { JOINED_RULES } from '../joined/progress';
+import { SLOW_RULES } from '../slow/progress';
 import { STUCK_RULES } from '../learn/stepRows';
 import { MODE_RULES } from '../mode/progress';
 import { TRANSPOSE_RULES } from '../transpose/judge';
@@ -103,6 +106,7 @@ export const TUNABLES: readonly Tunable[] = [
   ...fieldsOf('tempo', 'DEFAULT_TEMPO_WINDOWS', 'windows', DEFAULT_TEMPO_WINDOWS, {
     perfectMs: { feature: 'core_01', note: 'A press this close to its time scores 100', unit: 'ms', min: 10, max: 300, step: 5 },
     goodMs: { feature: 'core_01', note: 'A press this close counts as on time; beyond, early or late', unit: 'ms', min: 20, max: 400, step: 5 },
+    goodBeats: { feature: 'core_01', note: 'At a slow tempo a press this share of a beat off is on time too, where that is longer', unit: 'beats', min: 0, max: 0.4, step: 0.01 },
     windowMs: { feature: 'core_01', note: 'Beyond this the note is missed (also cut to half the gap to its neighbours)', unit: 'ms', min: 100, max: 1000, step: 10 },
   }, { context: ['MIDI_LATENCY', 'PRESS_RULES'], measured: 'delay' }),
   ...fieldsOf('tempo', 'DEFAULT_HOLD_RULES', 'hold', DEFAULT_HOLD_RULES, {
@@ -116,6 +120,7 @@ export const TUNABLES: readonly Tunable[] = [
   }, { context: ['DEFAULT_TEMPO_WINDOWS'] }),
   ...fieldsOf('touch', 'TOUCH_RULES', 'bands', TOUCH_RULES, {
     staccatoFrom: { feature: 'ft_1_60', note: 'Held share of the time to the next press under which a note is staccatissimo', unit: 'share', min: 0, max: 1, step: 0.01 },
+    staccatoMs: { feature: 'ft_1_60', note: 'Where a staccato is asked, a key down this long is long enough for it at any pace', unit: 'ms', min: 0, max: 300, step: 5 },
     portatoFrom: { feature: 'ft_1_60', note: 'Under this (from staccatoFrom) a staccato', unit: 'share', min: 0, max: 1, step: 0.01 },
     tenutoFrom: { feature: 'ft_1_60', note: 'Under this (from portatoFrom) a portato, unless its gap is under portatoGapMs', unit: 'share', min: 0, max: 1, step: 0.01 },
     legatoFrom: { feature: 'ft_1_60', note: 'From this on (or a gap under legatoGapMs) a legato', unit: 'share', min: 0, max: 1, step: 0.01 },
@@ -189,6 +194,7 @@ export const TUNABLES: readonly Tunable[] = [
     floorMs: { feature: 'ft_1_64', note: 'Pulse: no band is narrower than this, for the keyboard\'s jitter', unit: 'ms', min: 0, max: 100, step: 1 },
     floorBronzeMs: { feature: 'ft_1_64', note: 'Pulse: the bronze band is no narrower than this, for two hands a little apart on a quick beat', unit: 'ms', min: 0, max: 150, step: 1 },
     driftMax: { feature: 'ft_1_64', note: 'Pulse: largest tempo change from a run\'s start to its end that still counts', unit: 'share', min: 0, max: 0.5, step: 0.01 },
+    driftNoise: { feature: 'ft_1_64', note: 'Pulse: a larger change counts too while it is less than this many times what the unevenness of the notes makes of itself (0: never)', unit: 'count', min: 0, max: 4, step: 0.1 },
     wholeRuns: { feature: 'ft_1_64', note: 'Pulse: counted whole-piece runs that win the layer', unit: 'count', min: 1, max: 10, step: 1 },
     helpAfter: { feature: 'ft_1_64', note: 'Pulse: runs of a step that did not count before the click helps the next one', unit: 'count', min: 1, max: 10, step: 1 },
     chunkTries: { feature: 'ft_1_64', note: 'Pulse: runs in a row that do not count before a chunk\'s Pulse step lets Notes go on for the day (0: Pulse only after all of Notes)', unit: 'count', min: 0, max: 20, step: 1 },
@@ -264,6 +270,17 @@ export const TUNABLES: readonly Tunable[] = [
   ...fieldsOf('learn', 'STEADY_RULES', 'steady', STEADY_RULES, {
     row: { feature: 'ft_1_77', note: 'A steady beat: counted rounds in a row that clear a step', unit: 'count', min: 1, max: 10, step: 1 },
   }, { context: ['PULSE_RULES'] }),
+  ...fieldsOf('learn', 'BY_EAR_RULES', 'byEar', BY_EAR_RULES, {
+    row: { feature: 'ft_1_92', note: 'Notes by ear: counted rounds in a row that clear a step', unit: 'count', min: 1, max: 10, step: 1 },
+    firstTry: { feature: 'ft_1_92', note: 'Notes by ear: share of the missing notes right at the first key for a round to count', unit: 'share', min: 0.5, max: 1, step: 0.05 },
+    help: { feature: 'ft_1_92', note: 'Notes by ear: wrong keys for one note before an arrow shows the way', unit: 'count', min: 1, max: 10, step: 1 },
+  }, { context: ['TRANSPOSE_RULES'] }),
+  ...fieldsOf('learn', 'SLOW_RULES', 'slow', SLOW_RULES, {
+    row: { feature: 'ft_1_96', note: 'A slow pace: counted rounds in a row that clear a step', unit: 'count', min: 1, max: 10, step: 1 },
+  }, { context: ['PULSE_RULES'] }),
+  ...fieldsOf('learn', 'JOINED_RULES', 'joined', JOINED_RULES, {
+    row: { feature: 'ft_1_91', note: 'Joining notes: counted rounds in a row that clear a step', unit: 'count', min: 1, max: 10, step: 1 },
+  }, { context: ['TOUCH_RULES'] }),
   ...fieldsOf('learn', 'RHYTHM_TRAINER', 'rhythm', RHYTHM_TRAINER, {
     bpm: { feature: 'ft_1_78', note: 'The rhythm trainer: the tempo a new player starts at', unit: 'count', min: 50, max: 120, step: 10 },
     numbersFor: { feature: 'ft_1_78', note: 'The numbers under the beats go once so many rounds of a level had no miss', unit: 'count', min: 1, max: 10, step: 1 },

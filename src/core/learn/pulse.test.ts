@@ -190,6 +190,21 @@ describe('the bar and the run (ft_1_64 rules 6 and 8)', () => {
     expect(run.counts).toBe(false);
   });
 
+  it('ft_1_64.AC3 does not take the unevenness of a short run for a change of its tempo', () => {
+    const chart = quarters(3);
+    // an even pace whose gaps lie to either side of it, by chance the longer ones first
+    const gaps = [1.14, 0.94, 1.12, 0.96, 1.13, 0.93, 1.08, 0.87, 1.08, 0.86, 1.02];
+    const times = gaps.reduce<number[]>((at, gap) => [...at, at.at(-1)! + 600 * gap], [1000]);
+    const run = pulseRun(chart, played(chart, times), 100);
+    expect(Math.abs(run.drift)).toBeGreaterThanOrEqual(PULSE_RULES.driftMax);
+    expect([run.drifted, run.counts]).toEqual([false, true]);
+  });
+
+  it('ft_1_64.AC3 a run of three notes has no unevenness to tell a change of tempo from: the limit alone holds it', () => {
+    const chart = chartWith([60, 62, 64].map((midi, i) => ({ tick: i * 480, dur: 480, midi })));
+    expect(pulseRun(chart, played(chart, [1000, 1600, 2080]), 100)).toMatchObject({ drifted: true, counts: false });
+  });
+
   it('ft_1_64.AC6 locks onto a steady pace 30% above the start and has every note in time', () => {
     const chart = quarters(4);
     const run = pulseRun(chart, played(chart, steady(chart, 600 / 1.3)), 100);

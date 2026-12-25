@@ -31,7 +31,7 @@
       "mode": "tempo",
       "scoreView": "number",
       "activity": "practice",
-      "player": { "style": "messy", "wrongKeys": 3, "skips": 1, "jitterMs": 220 },
+      "player": { "style": "messy", "wrongKeys": 3, "skips": 1, "jitterMs": 300 },
       "speed": 1,
       "seed": 19,
       "after": "stop"
