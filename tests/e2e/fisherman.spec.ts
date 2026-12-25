@@ -57,7 +57,7 @@ test.describe('the fisherman on the open island (ft_1_25.AC7)', () => {
     await page.evaluate(async () => {
       const { profiles } = window.__game.registry.get('context'), player = profiles.profiles[0].id;
       // he comes today for sure, and nobody else does
-      if (!(await profiles.saveCurriculum(player, { base: 85, pieces: [], calendar: [], cast: { characters: { fisherman: { chance: 1 }, ...Object.fromEntries(['puuvaim', 'traveller', 'accordionist', 'scholar', 'birdwatcher', 'fiddler', 'technician'].map((id) => [id, { on: false }])) } } }))) throw new Error('the curriculum was not saved');
+      if (!(await profiles.saveCurriculum(player, { base: 85, pieces: [], calendar: [], cast: { characters: { fisherman: { chance: 1 }, ...Object.fromEntries(['puuvaim', 'traveller', 'accordionist', 'scholar', 'birdwatcher', 'fiddler', 'technician', 'sailor'].map((id) => [id, { on: false }])) } } }))) throw new Error('the curriculum was not saved');
     });
     await clickButton(page, 'profiles', 0);
     await waitForScene(page, 'profile');
@@ -125,7 +125,7 @@ test.describe('the fisherman moves on (ft_1_25.AC8)', () => {
     const errors = await openGame(page, '?device=virtual&now=1998-06-21T15:00:00', 'en', 'profiles');
     await page.evaluate(async () => {
       const { profiles } = window.__game.registry.get('context'), player = profiles.profiles[0].id;
-      if (!(await profiles.saveCurriculum(player, { base: 85, pieces: [], calendar: [], cast: { characters: { fisherman: { chance: 1 }, ...Object.fromEntries(['puuvaim', 'traveller', 'accordionist', 'scholar', 'birdwatcher', 'fiddler', 'technician'].map((id) => [id, { on: false }])) } } }))) throw new Error('the curriculum was not saved');
+      if (!(await profiles.saveCurriculum(player, { base: 85, pieces: [], calendar: [], cast: { characters: { fisherman: { chance: 1 }, ...Object.fromEntries(['puuvaim', 'traveller', 'accordionist', 'scholar', 'birdwatcher', 'fiddler', 'technician', 'sailor'].map((id) => [id, { on: false }])) } } }))) throw new Error('the curriculum was not saved');
     });
     await clickButton(page, 'profiles', 0);
     await waitForScene(page, 'profile');
@@ -182,19 +182,19 @@ test.describe('the Prangli fisherman at the docks', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_22.AC15 met again, he may tell where the traveler stands today', async ({ page }) => {
+  test('ft_1_22.AC15 met again, he may tell where the sailor stands today', async ({ page }) => {
     const errors = await openHut(page, '&wind=1&now=1998-06-08T12:00:00', () => page.evaluate(async () => {
       const { profiles } = window.__game.registry.get('context'), id = profiles.profile.id, met = { firstDay: '1998-06-07', lastDay: '1998-06-07', taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 } };
-      // the traveler comes to ask for a piece the student has learned
+      // the sailor comes to ask for a piece the student has learned
       await profiles.saveLearnProgress('au-clair-de-la-lune', { step: 0, wholeStreak: 0, recall: false, confirm: false, misses: 0, medals: [], lastDay: '1998-05-01', learnedAt: '1998-05-01T10:00:00.000Z' });
-      await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { sent: [{ wanderer: 'traveller', day: '1998-06-08' }] } });
+      await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { sent: [{ wanderer: 'sailor', day: '1998-06-08' }] } });
       await profiles.saveWorld(id, { ...(await profiles.worldOf(id))!, flags: ['met-fisherman', 'known-fisherman'], met: { fisherman: met } });
     }));
     await page.waitForFunction((k) => (window.__game.scene.getScene(k) as unknown as { today: unknown }).today !== null, HUT);
     await expect.poll(() => sceneButton(page, HUT, 'Fisherman')).toBeGreaterThanOrEqual(0);
     await clickButton(page, HUT, await sceneButton(page, HUT, 'Fisherman'));
-    const scene = await page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { today: { wanderers: Record<string, { scene: string }> } }).today.wanderers['traveller']!.scene, HUT);
-    await expect.poll(() => talk(page)).toMatchObject({ showing: 'line', line: 'talk.fisherman.sees.traveller', words: { place: strings[`map.scene.${scene}.at` as StringKey] } });
+    const scene = await page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { today: { wanderers: Record<string, { scene: string }> } }).today.wanderers['sailor']!.scene, HUT);
+    await expect.poll(() => talk(page)).toMatchObject({ showing: 'line', line: 'talk.fisherman.sees.sailor', words: { place: strings[`map.scene.${scene}.at` as StringKey] } });
     if (process.env.SHOT_DIR) {
       await letGameRun(page, 5, 100);
       await page.screenshot({ path: `${process.env.SHOT_DIR}/sees.png` });

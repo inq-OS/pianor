@@ -400,7 +400,7 @@ test.describe('young player (ft_1_61)', () => {
       await page.evaluate((midis) => new Promise<void>((resolve) => {
         const { transport, chart } = window.__game.scene.getScene('practice') as unknown as { transport: { timeOfTick(tick: number): number }; chart: { notes: { tick: number }[] } };
         const clock = window.__game.registry.get('context').audio.clock;
-        const off = [0, -230, 230];
+        const off = [0, -300, 300]; // past the on-time band, about 206 ms at this tempo, also where the machine is slow
         let next = 0;
         const timer = setInterval(() => {
           if (clock.nowMs() < transport.timeOfTick(chart.notes[next]!.tick) + off[next]!) return;

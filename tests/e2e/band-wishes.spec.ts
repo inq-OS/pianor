@@ -26,7 +26,7 @@ async function start(page: Page, scene: string, evenings: Record<string, Evening
   await page.evaluate(async ({ key, asked, set }) => {
     const { profiles } = window.__game.registry.get('context'), { id } = profiles.profile;
     await profiles.updateLearnSettings({ modes: false, transpose: false, ending: false });
-    await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters: { traveller: { on: false } } } });
+    await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters: { sailor: { on: false } } } });
     for (const part of ['up-she-rises-second', 'dear-augustin-tune']) await profiles.saveLearnProgress(part, { step: 0, wholeStreak: 0, recall: false, confirm: false, misses: 0, medals: [], lastDay: '1998-11-20', bpm: [100], ...(part === 'up-she-rises-second' ? { learnedAt: '1998-11-20T10:00:00.000Z' } : {}) });
     const won = (job: string) => ({ rounds: 3, provenOn: '1998-11-20', joinedOn: '1998-11-21', job });
     const met = (one: string) => ({ firstDay: '1998-11-19', lastDay: '1998-11-19', taught: [`${one}-1`], tugs: { won: 0, lost: 0, bestLevel: 0 } }), band = ['fisherman', 'accordionist', 'fiddler'];

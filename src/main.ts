@@ -48,6 +48,7 @@ import { NoteTrainerScene } from './game/NoteTrainerScene';
 import { EarTrainerScene } from './game/EarTrainerScene';
 import { BackingScene } from './game/BackingScene';
 import { BandScene } from './game/BandScene';
+import { OwnChordsScene } from './game/OwnChordsScene';
 import { ShapeTrainerScene } from './game/ShapeTrainerScene';
 import { TouchTrainerScene } from './game/TouchTrainerScene';
 import { ColourRowScene } from './game/ColourRowScene';
@@ -56,6 +57,8 @@ import { FirstSightScene } from './game/FirstSightScene';
 import { MendScene } from './game/MendScene';
 import { BirdCallScene } from './game/BirdCallScene';
 import { SoftScene } from './game/SoftScene';
+import { AnswerScene } from './game/AnswerScene';
+import { MemoryScene } from './game/MemoryScene';
 import { EndingScene } from './game/EndingScene';
 import { SteadyScene } from './game/SteadyScene';
 import { ByEarScene } from './game/ByEarScene';
@@ -380,6 +383,8 @@ async function startGame(): Promise<void> {
       EndingScene,
       BirdCallScene,
       SoftScene,
+      MemoryScene,
+      AnswerScene,
       ModeScene,
       SteadyScene,
       JoinedScene,
@@ -388,6 +393,7 @@ async function startGame(): Promise<void> {
       RhythmScene,
       BackingScene,
       BandScene,
+      OwnChordsScene,
       LessonBookScene,
       RoadScene,
       TestScene,

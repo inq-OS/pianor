@@ -7,6 +7,7 @@
   "musicTie": "character.technician.music",
   "actor": "technician",
   "conversation": "technician",
+  "move": "known",
   "phrases": { "1": ["technician-1"] },
   "prizes": ["lamp-prism"],
   "lessons": ["talk.technician.who"],

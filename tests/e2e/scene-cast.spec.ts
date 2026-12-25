@@ -33,24 +33,24 @@ async function toKnoll(page: Page, power: boolean) {
 
 test('ft_Y_20.AC9 a power user sends a character away and brings another, who is seen, heard and spoken to; one press gives the day\'s cast back', async ({ page }) => {
   const errors = await toKnoll(page, true);
-  await expect.poll(() => states(page)).toMatchObject({ fisherman: 'here', puuvaim: 'here', traveller: 'free' });
+  await expect.poll(() => states(page)).toMatchObject({ fisherman: 'here', puuvaim: 'here', sailor: 'free' });
   const saved = () => page.evaluate(async () => { const { profiles } = window.__game.registry.get('context'); return JSON.stringify([await profiles.worldOf(profiles.profile.id), await profiles.curriculumOf(profiles.profile.id)]); });
   const before = await saved();
   // whoever else the day brought is heard throughout
-  const others = Object.entries(await states(page)).filter(([id, state]) => state === 'here' && !['fisherman', 'puuvaim', 'traveller'].includes(id)).map(([id]) => id);
+  const others = Object.entries(await states(page)).filter(([id, state]) => state === 'here' && !['fisherman', 'puuvaim', 'sailor'].includes(id)).map(([id]) => id);
   await press(page, 'knoll', WHO);
   await shot(page, 'cast-open');
-  await press(page, 'knoll', 'Traveler');
-  await expect.poll(() => states(page)).toMatchObject({ fisherman: 'here', puuvaim: 'here', traveller: 'here' });
-  await expect.poll(() => heard(page)).toEqual([...others, 'fisherman', 'puuvaim', 'traveller'].sort());
+  await press(page, 'knoll', 'Sailor');
+  await expect.poll(() => states(page)).toMatchObject({ fisherman: 'here', puuvaim: 'here', sailor: 'here' });
+  await expect.poll(() => heard(page)).toEqual([...others, 'fisherman', 'puuvaim', 'sailor'].sort());
   await shot(page, 'cast-all');
   await press(page, 'knoll', 'Oak spirit');
-  await expect.poll(() => states(page)).toMatchObject({ fisherman: 'here', puuvaim: 'free', traveller: 'here' });
-  expect(await heard(page)).toEqual([...others, 'fisherman', 'traveller'].sort());
+  await expect.poll(() => states(page)).toMatchObject({ fisherman: 'here', puuvaim: 'free', sailor: 'here' });
+  expect(await heard(page)).toEqual([...others, 'fisherman', 'sailor'].sort());
   await shot(page, 'cast-changed');
   expect(await saved()).toBe(before);
   // the one brought here asks for nothing: it says what it waits for (ft_1_25.AC10), then that it passes by
-  const speak = () => page.evaluate(() => (window.__game.scene.getScene('knoll') as unknown as { pressWanderer(id: string): void }).pressWanderer('traveller'));
+  const speak = () => page.evaluate(() => (window.__game.scene.getScene('knoll') as unknown as { pressWanderer(id: string): void }).pressWanderer('sailor'));
   await speak();
   await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('knoll') as unknown as Knoll).wanderersHere)).toMatchObject({ saying: 'Learn 3 more tunes, and I will come to the bonfire place more often.', asking: false });
   await speak();
@@ -62,11 +62,11 @@ test('ft_Y_20.AC9 a power user sends a character away and brings another, who is
   await waitForScene(page, 'keriMap');
   await press(page, 'keriMap', 'Grassy knoll');
   await waitForScene(page, 'knoll');
-  await expect.poll(() => states(page)).toMatchObject({ fisherman: 'here', puuvaim: 'free', traveller: 'here' });
+  await expect.poll(() => states(page)).toMatchObject({ fisherman: 'here', puuvaim: 'free', sailor: 'here' });
   // Esc closes the panel and leaves the scene open
   await press(page, 'knoll', WHO);
   await press(page, 'knoll', UNDO);
-  await expect.poll(() => states(page)).toMatchObject({ fisherman: 'here', puuvaim: 'here', traveller: 'free' });
+  await expect.poll(() => states(page)).toMatchObject({ fisherman: 'here', puuvaim: 'here', sailor: 'free' });
   await page.keyboard.press('Escape');
   await expect.poll(() => sceneButton(page, 'knoll', UNDO)).toBe(-1);
   expect(await sceneButton(page, 'knoll', WHO)).toBeGreaterThanOrEqual(0);
@@ -76,13 +76,13 @@ test('ft_Y_20.AC9 a power user sends a character away and brings another, who is
 test('ft_Y_20.AC9 it works on the student\'s cast too, and turning the student\'s face or going to the room ends it', async ({ page }) => {
   const errors = await toKnoll(page, true);
   await press(page, 'knoll', 'Only who a student meets now');
-  await expect.poll(() => states(page)).toMatchObject({ fisherman: 'free', puuvaim: 'free', traveller: 'free' });
+  await expect.poll(() => states(page)).toMatchObject({ fisherman: 'free', puuvaim: 'free', sailor: 'free' });
   await press(page, 'knoll', WHO);
   await press(page, 'knoll', 'Fisherman');
-  await expect.poll(() => states(page)).toMatchObject({ fisherman: 'here', puuvaim: 'free', traveller: 'free' });
+  await expect.poll(() => states(page)).toMatchObject({ fisherman: 'here', puuvaim: 'free', sailor: 'free' });
   await shot(page, 'cast-as-student');
   await press(page, 'knoll', 'See everyone again');
-  await expect.poll(() => states(page)).toMatchObject({ fisherman: 'here', puuvaim: 'here', traveller: 'free' });
+  await expect.poll(() => states(page)).toMatchObject({ fisherman: 'here', puuvaim: 'here', sailor: 'free' });
   await press(page, 'knoll', 'Fisherman');
   await expect.poll(async () => (await states(page)).fisherman).toBe('free');
   await page.evaluate(() => { window.__game.scene.stop('knoll'); window.__game.scene.start('profile'); });
@@ -94,7 +94,7 @@ test('ft_Y_20.AC9 it works on the student\'s cast too, and turning the student\'
   await page.evaluate(() => { window.__game.scene.stop('knoll'); window.__game.scene.start('docks'); });
   await waitForScene(page, 'docks');
   await press(page, 'docks', WHO);
-  await expect.poll(() => states(page, 'docks')).toMatchObject({ fisherman: 'here', puuvaim: 'never', traveller: 'free' });
+  await expect.poll(() => states(page, 'docks')).toMatchObject({ fisherman: 'here', puuvaim: 'never', sailor: 'free' });
   await shot(page, 'cast-docks');
   expectNoErrors(errors);
 });

@@ -31,6 +31,7 @@ import { SKILL_AXES } from './skillChart';
 import { skillOfItem, skillRises, skillStandings, skillXp, trainedXp, type Skill, type SkillRise, type SkillStandings } from './skillLevels';
 import { firstReachesConsistency } from './consistency';
 import { answersToday, exchangeXp } from '../exchange/answer';
+import { MOVES } from '../exchange/moveIds';
 import { exerciseXp, recordExercise, type ExerciseAnswer } from './exercisePay';
 import { familiarity, recordTrainerItem, trainerItemSeenSchema } from './trainerReward';
 import { riseLevel, type Ladder } from '../concepts';
@@ -191,7 +192,7 @@ export const tugRecordSchema = z.object({
 /**
  * One finished exchange (ft_1_21.AC28, program-concepts section 5): the visitor, won, lost or left, its turns and the XP it
  * paid. `left`, each turn's `outOfTurn` and `echoes` (the trial readout, ft_1_21.AC36) and the level a made question was made
- * at (`made`, core_22 rule 22) came later: an older save holds none and reads as before (d069.3).
+ * at (`made`, core_22 rule 22) and the character's move (`move`, ft_1_21.AC37) came later: an older save holds none and reads as before (d069.3).
  */
 export const exchangeRecordSchema = z.object({
   at: z.string().min(1),
@@ -201,6 +202,7 @@ export const exchangeRecordSchema = z.object({
     pair: z.string().min(1), wrong: count, firstTry: count, notes: count, token: z.enum(['student', 'visitor']), cracked: z.boolean(),
     outOfTurn: count.optional(), echoes: count.optional(),
     made: z.object({ ladder: z.string().min(1), level: z.int().positive(), voice: z.string().min(1).optional(), voiceShare: z.number().min(0).max(1).optional() }).optional(),
+    move: z.enum(MOVES).optional(),
   })),
   xp: count,
   /** From its start to its end, ms (core_24 rule 6); absent in older saves. */

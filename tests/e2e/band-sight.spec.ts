@@ -62,7 +62,7 @@ test.describe('The Tartu student (ft_1_83)', () => {
       const { profiles } = window.__game.registry.get('context'), { id } = profiles.profile, world = (await profiles.worldOf(id))!;
       // the shortest, fastest frame keeps the test short, and tells that the pages are at the student's own
       await profiles.saveSight({ ...profiles.sightLog, frame: { level: 1, bars: 4, bpm: 144, climb: 0 } });
-      await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], sight: { focus: { kind: 'rhythm' }, perDay: 3 }, cast: { characters: { scholar: { chance: 1 }, puuvaim: { on: false }, traveller: { on: false }, fisherman: { on: false } } } });
+      await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], sight: { focus: { kind: 'rhythm' }, perDay: 3 }, cast: { characters: { scholar: { chance: 1 }, puuvaim: { on: false }, sailor: { on: false }, fisherman: { on: false } } } });
       // made well today, so its ailment is not what it talks of
       await profiles.saveWorld(id, { ...world, helped: { scholar: { rounds: 0, wellOn: new Date().toLocaleDateString('sv') } }, flags: [...world.flags, 'met-scholar', 'scholar-taught-said', 'known-scholar'], met: { ...world.met, scholar: { firstDay: '1998-11-19', lastDay: '1998-11-19', taught: ['scholar-1'], tugs: { won: 0, lost: 0, bestLevel: 0 } } } });
       window.__game.scene.stop('menu');
