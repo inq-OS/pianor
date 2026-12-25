@@ -2,7 +2,7 @@
 id: "ft_1_95"
 title: "A tune carried to a friend: characters send each other their tunes by the student"
 scope: "A character asks the student to take one of its tunes, which the student has made their own, to another character who has never heard it. The student goes there and plays it from the staff; heard with every note right, it is that one's too: it hums it, the first one knows, and the phrase book shows who has the tune"
-effort: "medium"
+effort: "done (preliminary)"
 status: "built: all nine characters who teach a tune, from the asking to the humming, and the two who share a tune playing it together; a later character brings its own four lines; nobody has played it on the real keyboard, listened to the two or read the Estonian lines"
 completeness: 100
 depends_on: ["ft_1_22", "ft_1_25", "ft_1_82"]
