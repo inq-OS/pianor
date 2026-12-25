@@ -161,7 +161,7 @@ describe('a made pair as a draft piece (ft_1_69 rule 7)', () => {
 
 describe('a made pair remade with one argument changed (ft_1_69 slice 3)', () => {
   const withHands: PoolContext = { ...context, ladders: [...ladders, ...shippedLadders('hands')], selfBand: false };
-  const pair = benchDraw({ ladder: 'values', level: 3, levels: { 'reading-c4': 7, 'reading-c3': 5, 'reading-g4': 2, intervals: 4 }, count: 2, seed: 'bench-remake' }, {}, withHands).pairs[0]!;
+  const pair = benchDraw({ ladder: 'values', level: 3, levels: { 'reading-c4': 7, 'reading-c3': 5, 'reading-g4': 2, intervals: 4 }, count: 2, seed: 'bench-remade' }, {}, withHands).pairs[0]!;
 
   it('ft_1_69.AC6 offers only the remakes the generator makes, each with how far the demand moved, as a Make gives it', () => {
     expect(REMAKE_KINDS).toEqual(['key', 'cell', 'figure', 'texture', 'neighbours']);

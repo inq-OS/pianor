@@ -33,6 +33,11 @@ export class SheetArt {
     this.objects.length = 0;
   }
 
+  /** Screen pixels to one of the layer's. */
+  get zoom(): number {
+    return this.layer.scaleX || 1;
+  }
+
   /** A point of the screen in the layer's pixels. */
   at(x: number, y: number): { x: number; y: number } {
     const scale = this.layer.scaleX || 1;

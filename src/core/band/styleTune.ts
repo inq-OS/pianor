@@ -77,7 +77,7 @@ export const canLead = (tune: StyleTune, instrument: VoiceInstrument): boolean =
 /** Whether it can play the chords and the bass under another: strings that ring; an accordion's chords would blur its neighbour's tune. */
 export const canGround = (instrument: VoiceInstrument): boolean => ringsOn(instrument);
 /** Whether one can play it with nobody else: a guitar's thumb and fingers, where the style leaves the tune the room. */
-export const canAlone = (tune: StyleTune, instrument: VoiceInstrument): boolean => instrument === 'nylon' && canLead(tune, instrument) && tune.style === 'rumba';
+export const canAlone = (tune: StyleTune, instrument: VoiceInstrument): boolean => instrument === 'nylon' && canLead(tune, instrument) && (tune.style === 'rumba' || tune.style === 'bossa');
 
 /** The tune as a backing track, each part a section. */
 export function trackOf(tune: StyleTune): BackingTrack {

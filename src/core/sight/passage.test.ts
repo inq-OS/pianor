@@ -130,6 +130,18 @@ describe('composing a First sight passage', () => {
     }
   });
 
+  it('the left hand takes a bass and its chord apart from the sixth level of the frame, and holds four notes at the seventh', () => {
+    const left = (level: number) => Array.from({ length: 25 }, (_, s) => {
+      const { chart } = composePassage({ seed: `whole-${s}`, frame: frame(level), focus: { kind: 'staves' } }, context);
+      const notes = chart.notes.filter((n) => chart.tracks.find((t) => t.id === n.track)!.hand === 'LH');
+      return chart.bars.map(({ index }) => [...new Set(notes.filter((n) => n.bar === index).map((n) => n.tick))].sort((a, b) => a - b).map((tick) => notes.filter((n) => n.tick === tick).length));
+    }).flat();
+    const apart = (level: number) => left(level).filter((bar) => bar.length > 1 && bar[0] === 1 && bar[1]! > 1).length;
+    const most = (level: number) => Math.max(...left(level).flat());
+    expect([apart(5), most(6), most(7)]).toEqual([0, 3, 4]);
+    expect(apart(6)).toBeGreaterThan(0);
+  }, 60_000);
+
   it.each(['manouche', 'cool'] as const)('ft_1_58.AC14 a passage in the %s style is swung, or a waltz, at the tempo and length asked, from level 5 up', (style) => {
     for (const [level, bars] of [[1, 4], [5, 8], [6, 4], [7, 8]] as const) {
       const made = composePassage({ seed: 'st', frame: frame(level, bars, 90), focus: { kind: 'style', style } }, context);

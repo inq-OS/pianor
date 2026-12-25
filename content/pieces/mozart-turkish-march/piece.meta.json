@@ -1,0 +1,142 @@
+{
+  "id": "mozart-turkish-march",
+  "title": "Turkish March",
+  "titles": {
+    "et": "Türgi marss"
+  },
+  "composer": "Wolfgang Amadeus Mozart",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The runs",
+      "bars": [
+        0,
+        8
+      ]
+    },
+    {
+      "name": "Steps in thirds",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "The runs again",
+      "bars": [
+        17,
+        24
+      ]
+    },
+    {
+      "name": "Drums and cymbals",
+      "bars": [
+        25,
+        32
+      ]
+    },
+    {
+      "name": "A river of notes",
+      "bars": [
+        33,
+        40
+      ]
+    },
+    {
+      "name": "The river in the sun",
+      "bars": [
+        41,
+        48
+      ]
+    },
+    {
+      "name": "The river again",
+      "bars": [
+        49,
+        56
+      ]
+    },
+    {
+      "name": "Drums again",
+      "bars": [
+        57,
+        64
+      ]
+    },
+    {
+      "name": "The runs once more",
+      "bars": [
+        65,
+        72
+      ]
+    },
+    {
+      "name": "Thirds once more",
+      "bars": [
+        73,
+        80
+      ]
+    },
+    {
+      "name": "Runs, and a trill",
+      "bars": [
+        81,
+        88
+      ]
+    },
+    {
+      "name": "Broken octaves",
+      "bars": [
+        89,
+        96
+      ]
+    },
+    {
+      "name": "The parade",
+      "bars": [
+        97,
+        109
+      ]
+    },
+    {
+      "name": "Softer",
+      "bars": [
+        110,
+        115
+      ]
+    },
+    {
+      "name": "The parade goes home",
+      "bars": [
+        116,
+        127
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "a-minor",
+    "two-four",
+    "sixteenths",
+    "octaves",
+    "key-change",
+    "fast",
+    "two-hands"
+  ],
+  "source": "Wolfgang Amadeus Mozart (1756-1791), Rondo alla Turca, third movement of the Piano Sonata K. 331 (about 1783), public domain; from the public-domain typesetting of the Mutopia Project (MozartWA/KV331/KV331_3_RondoAllaTurca, after a print on IMSLP), converted by our own script and equal note for note to its MIDI file; played through once, without the repeats; the loud and soft marks ours; the rolled chords near the end written as plain chords; many finger numbers ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "format": "musicxml",
+      "file": "mozart-turkish-march.xml"
+    }
+  }
+}

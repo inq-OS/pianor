@@ -272,11 +272,9 @@ describe('the lap', () => {
 
   // both hands at every loop; one hand alone, which is slower to make, at the loops near a grace or a sign (it may be the
   // resting hand's) and one in 32 of the others
-  it.each([
-    ['both hands', 'odd'], ['both hands', 'even'], ['RH', 'odd'], ['RH', 'even'], ['LH', 'odd'], ['LH', 'even'],
-  ] as const)('asks the piece\'s own steps at any note of every bundled piece, in the order the staff has them: %s, the %s pieces', (hands, half) => {
-    // in two halves, so that each stays far from the time limit as the book grows
-    const charts = Object.keys(abcs).filter((_, i) => i % 2 === (half === 'odd' ? 1 : 0)).flatMap((path) => compilePiece({ abc: abcs[path]!, meta: metas[path.replace('piece.abc', 'piece.meta.json')]! }).chart ?? []);
+  it.each((['both hands', 'RH', 'LH'] as const).flatMap((hands) => [1, 2, 3, 4].map((part) => [hands, part] as const)))('asks the piece\'s own steps at any note of every bundled piece, in the order the staff has them: %s, part %i of 4', (hands, part) => {
+    // in four parts, so that each stays far from the time limit as the book grows
+    const charts = Object.keys(abcs).filter((_, i) => i % 4 === part - 1).flatMap((path) => compilePiece({ abc: abcs[path]!, meta: metas[path.replace('piece.abc', 'piece.meta.json')]! }).chart ?? []);
     expect(charts.length).toBeGreaterThan(50);
     for (const chart of charts) {
       const last = learnPlan(chart).at(-1);
@@ -301,5 +299,5 @@ describe('the lap', () => {
         expect(asked.notes.map((n) => [n.tick + offset, n.midi, n.track]), `${chart.id} at ${tick}`).toEqual(staff.notes.slice(0, asked.notes.length).map((n) => [n.tick, n.midi, n.track]));
       }
     }
-  });
+  }, 180_000);
 });

@@ -1,0 +1,64 @@
+{
+  "id": "bach-invention-13-bwv784",
+  "title": "Invention 13 in A minor",
+  "titles": {
+    "et": "Inventsioon nr 13 a-moll"
+  },
+  "composer": "Johann Sebastian Bach",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "One leads, one follows",
+      "bars": [
+        1,
+        5
+      ]
+    },
+    {
+      "name": "In C",
+      "bars": [
+        6,
+        13
+      ]
+    },
+    {
+      "name": "Falling chords",
+      "bars": [
+        14,
+        17
+      ]
+    },
+    {
+      "name": "The chase comes home",
+      "bars": [
+        18,
+        25
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "a-minor",
+    "four-four",
+    "sixteenths",
+    "broken-chords",
+    "left-hand-melody",
+    "two-hands"
+  ],
+  "source": "Johann Sebastian Bach (1685-1750), Two-part Invention No. 13, BWV 784 (1723), public domain; from the public-domain typesetting of the Mutopia Project (BachJS/BWV784/bach-invention-13, after the Bach-Gesellschaft edition), converted by our own script and equal note for note to its MIDI file; the finger numbers ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "format": "musicxml",
+      "file": "bach-invention-13-bwv784.xml"
+    }
+  }
+}
