@@ -85,7 +85,7 @@ function wrongSigns(count: number, { signs, rhythm }: Written): string | null {
   if (rhythm) return 'signs on a rhythm';
   const said = signs.map(([at, sign]) => `${at} ${isLoudness(sign) || isSuddenSign(sign) ? 'loudness' : sign}`);
   if (signs.some(([at], i) => at < (signs[i - 1]?.[0] ?? 0))) return 'signs out of the order of their notes';
-  const touches = (at: number) => new Set(signs.flatMap(([on, sign]) => (on === at && !isLoudness(sign) && !isSuddenSign(sign) ? [sign as Articulation] : [])));
+  const touches = (at: number) => new Set(signs.flatMap(([on, sign]) => (on === at && !isLoudness(sign) && !isSuddenSign(sign) ? [sign] : [])));
   if (signs.some(([at, sign]) => opposedMark(sign as Articulation, touches(at)))) return 'two signs on one note that say opposite things';
   return signs.some(([at]) => at >= count) || new Set(said).size !== said.length ? 'a sign past its notes, or one written twice' : null;
 }
