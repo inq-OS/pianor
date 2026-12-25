@@ -86,9 +86,9 @@ export const handsAsked = (page: Page) => page.evaluate((k) => {
 export interface Kept { kind: string; step: string; of: number; right: number; wrong: number; counted: boolean; left?: boolean; by?: string; xp?: number; asked?: string }
 export const rounds = (page: Page) => page.evaluate(() => (window.__game.registry.get('context').profiles.profile.rounds ?? []) as Kept[]);
 
-/** The student's own way: the menu, the room, its door, the map of Keri, the knoll, both characters known and well, and the rounds `done` before; with a `visitor` known and there today, in the place of the others who come and go. */
-export async function walkToKnoll(page: Page, done: readonly Kept[] = [], visitor?: string, onTheWay?: (scene: string) => Promise<void>): Promise<void> {
-  await page.evaluate(async ({ kept, visitor }) => {
+/** The student's own way: the menu, the room, its door, the map of Keri, the knoll, both characters known and well, and the rounds `done` before; with the `visitors` known and there today, in the place of the others who come and go. */
+export async function walkToKnoll(page: Page, done: readonly Kept[] = [], visitors: string | readonly string[] = [], onTheWay?: (scene: string) => Promise<void>): Promise<void> {
+  await page.evaluate(async ({ kept, visitors }) => {
     const { profiles } = window.__game.registry.get('context');
     const world = await profiles.worldOf(profiles.profile.id), today = new Date().toLocaleDateString('sv');
     const met = { firstDay: '1998-11-19', lastDay: '1998-11-19', taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 } };
@@ -96,13 +96,13 @@ export async function walkToKnoll(page: Page, done: readonly Kept[] = [], visito
       ...world, flags: ['met-puuvaim', 'known-puuvaim', 'met-fisherman', 'known-fisherman'], met: { puuvaim: met, fisherman: met },
       helped: { puuvaim: { rounds: 0, wellOn: today }, fisherman: { rounds: 0, wellOn: today } },
     });
-    if (visitor !== undefined) {
+    if (visitors.length > 0) {
       const { id } = profiles.profile, now = await profiles.worldOf(id);
-      await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters: { [visitor]: { chance: 1 }, traveller: { on: false }, fisherman: { on: false } } } });
-      await profiles.saveWorld(id, { ...now, flags: [...now.flags, `met-${visitor}`, `known-${visitor}`], met: { ...now.met, [visitor]: met } });
+      await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters: { traveller: { on: false }, fisherman: { on: false }, ...Object.fromEntries(visitors.map((v) => [v, { chance: 1 }])) } } });
+      await profiles.saveWorld(id, { ...now, flags: [...now.flags, ...visitors.flatMap((v) => [`met-${v}`, `known-${v}`])], met: { ...now.met, ...Object.fromEntries(visitors.map((v) => [v, met])) } });
     }
     for (const round of kept) await profiles.logRound(round);
-  }, { kept: done, visitor });
+  }, { kept: done, visitors: typeof visitors === 'string' ? [visitors] : visitors });
   await clickButton(page, 'menu', await menuButton(page, 'Back'));
   await waitForScene(page, 'profile');
   await expect.poll(() => sceneButton(page, 'profile', 'Door')).toBeGreaterThanOrEqual(0);

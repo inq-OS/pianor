@@ -504,9 +504,10 @@ describe('The fisherman takes turns playing (ft_1_70.AC9)', async () => {
   });
 });
 
-describe('the games of the fiddler, the birdwatcher and the Tartu student', async () => {
+describe('the games of the fiddler, the traveler, the birdwatcher and the Tartu student', async () => {
   const games = [
     { id: 'fiddler', ask: 'askHalves', outcome: { halves: true } },
+    { id: 'traveller', ask: 'askHalves', outcome: { halves: true } },
     { id: 'birdwatcher', ask: 'askSong', outcome: { lastWord: 'calls' } },
     { id: 'scholar', ask: 'askRound', outcome: { boatRound: 'made' } },
   ] as const;
@@ -520,15 +521,15 @@ describe('the games of the fiddler, the birdwatcher and the Tartu student', asyn
   });
 
   it('ft_1_86.AC14 who has no tug with the Tartu student yet is offered the round and a way to leave', () => {
-    const { talk } = talks[2]!, known = { ...facts, flags: ['met-scholar', 'known-scholar'], met: ['scholar'] };
+    const { talk } = talks[3]!, known = { ...facts, flags: ['met-scholar', 'known-scholar'], met: ['scholar'] };
     const games = (from: TalkFacts) => { const menu = startTalk(talk, from)!; return continueTalk(talk, menu, menu.choices.findIndex((c) => c.text === 'talk.scholar.askPlay'))!.choices.map((c) => c.text); };
     expect(games(known)).toEqual(['talk.scholar.askRound', 'talk.scholar.askLater']);
     expect(games({ ...known, exchange: true })).toEqual(['talk.scholar.askTug', 'talk.scholar.askTrade', 'talk.scholar.askRound']);
   });
 
-  it('ft_1_88.AC8 the fiddler puts their half to another\'s, and plays their own once more for who carries it already', () => {
-    const { talk } = talks[0]!, known = { ...facts, flags: ['met-fiddler', 'known-fiddler'], met: ['fiddler'] };
-    const said = (half: 'none' | 'mine' | 'other') => ['askPlay', 'askHalves'].reduce((step, text) => continueTalk(talk, step, step.choices.findIndex((c) => c.text === `talk.fiddler.${text}`))!, startTalk(talk, { ...known, half })!).node;
+  it.each(talks.slice(0, 2))('ft_1_88.AC8 $id puts their half to the other\'s, and plays their own once more for who carries it already', ({ id, talk }) => {
+    const known = { ...facts, flags: [`met-${id}`, `known-${id}`], met: [id] };
+    const said = (half: 'none' | 'mine' | 'other') => ['askPlay', 'askHalves'].reduce((step, text) => continueTalk(talk, step, step.choices.findIndex((c) => c.text === `talk.${id}.${text}`))!, startTalk(talk, { ...known, half })!).node;
     expect([said('none'), said('mine'), said('other')]).toEqual(['halves-first', 'halves-mine', 'halves-other']);
   });
 });

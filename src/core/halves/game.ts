@@ -106,16 +106,27 @@ type Kept = { readonly kind: string; readonly step: string; readonly counted: bo
 /** The half the student carries: whose it is, the tune and its step. */
 export interface HeldHalf { readonly by: string; readonly tune: TurnTune; readonly text: string; readonly step: HalvesStep }
 
-/** The half carried now, from the rounds kept: the last one learned, until the tune was made whole with enough coins; a game lost or left keeps it. */
-export function heldHalf(rounds: readonly Kept[]): HeldHalf | null {
-  const last = rounds.filter((r) => (r.kind === FIRST_HALF && r.counted) || (r.kind === TWO_HALVES && r.counted)).at(-1);
-  if (last?.kind !== FIRST_HALF || last.by === undefined || last.asked === undefined) return null;
-  const tune = tuneOfText(last.asked), step = HALVES_STEPS.find((s) => s.id === last.step);
-  return tune && step ? { by: last.by, tune, text: last.asked, step } : null;
+/** Who has the other half of the tunes each of them knows: two and two shared them. */
+export const OTHER_HALF: Readonly<Record<string, string>> = { puuvaim: 'fisherman', fisherman: 'puuvaim', fiddler: 'traveller', traveller: 'fiddler' };
+
+/**
+ * The halves carried now, from the rounds kept, one at most from each two who share their tunes: the last one learned from
+ * either, until that tune was made whole with enough coins; a game lost or left keeps it.
+ */
+export function heldHalves(rounds: readonly Kept[]): HeldHalf[] {
+  const held = new Map<string, HeldHalf>();
+  for (const { kind, counted, by, asked, step: id } of rounds) {
+    if (!counted || asked === undefined) continue;
+    if (kind === TWO_HALVES) for (const [pair, { text }] of held) if (text === asked) held.delete(pair);
+    if (kind !== FIRST_HALF || by === undefined) continue;
+    const tune = tuneOfText(asked), step = HALVES_STEPS.find((s) => s.id === id);
+    if (tune && step) held.set([by, OTHER_HALF[by] ?? ''].sort().join('|'), { by, tune, text: asked, step });
+  }
+  return [...held.values()];
 }
 
-/** Who remembers the other half of the tune each of them knows, as they say it. */
-export const OTHER_HALF: Readonly<Record<string, string>> = { puuvaim: 'fisherman', fisherman: 'puuvaim', fiddler: 'puuvaim' };
+/** The half `character` gave or has the other of. */
+export const heldWith = (rounds: readonly Kept[], character: string): HeldHalf | null => heldHalves(rounds).find(({ by }) => by === character || OTHER_HALF[by] === character) ?? null;
 
 /** How many tunes the student has made whole with enough coins. */
 export const wholeTunes = (rounds: readonly Kept[]): number => rounds.filter((r) => r.kind === TWO_HALVES && r.counted).length;
@@ -129,6 +140,6 @@ export function halvesStepAfter(rounds: readonly Kept[], twoHands = false): Halv
 
 /** The half carried now as `character` sees it. */
 export const halfHeldFor = (rounds: readonly Kept[], character: string): HalfHeld => {
-  const held = heldHalf(rounds);
+  const held = heldWith(rounds, character);
   return held === null ? 'none' : held.by === character ? 'mine' : 'other';
 };

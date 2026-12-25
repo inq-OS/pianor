@@ -546,8 +546,8 @@
           }
         },
         {
-          "text": "talk.traveller.askLater",
-          "next": "bye"
+          "text": "talk.traveller.askHalves",
+          "next": "halves-other"
         }
       ]
     },
@@ -559,6 +559,21 @@
           "text": "talk.traveller.askTeach",
           "next": "teach"
         },
+        {
+          "text": "talk.traveller.askPlay",
+          "next": "games"
+        },
+        {
+          "text": "talk.traveller.askLater",
+          "next": "bye"
+        }
+      ],
+      "recall": true
+    },
+    "games": {
+      "speaker": "character",
+      "line": "talk.traveller.games",
+      "choices": [
         {
           "text": "talk.traveller.askTug",
           "next": "exchange",
@@ -574,11 +589,49 @@
           }
         },
         {
+          "text": "talk.traveller.askHalves",
+          "next": "halves-other"
+        },
+        {
           "text": "talk.traveller.askLater",
           "next": "bye"
         }
+      ]
+    },
+    "halves-other": {
+      "speaker": "character",
+      "line": "talk.traveller.halvesOther",
+      "when": {
+        "half": "other"
+      },
+      "effects": [
+        {
+          "halves": true
+        }
       ],
-      "recall": true
+      "next": "halves-mine"
+    },
+    "halves-mine": {
+      "speaker": "character",
+      "line": "talk.traveller.halvesMine",
+      "when": {
+        "half": "mine"
+      },
+      "effects": [
+        {
+          "halves": true
+        }
+      ],
+      "next": "halves-first"
+    },
+    "halves-first": {
+      "speaker": "character",
+      "line": "talk.traveller.halvesFirst",
+      "effects": [
+        {
+          "halves": true
+        }
+      ]
     },
     "teach": {
       "speaker": "character",

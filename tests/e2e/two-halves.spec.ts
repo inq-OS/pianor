@@ -1,6 +1,6 @@
 // Covers ft_1_88.AC5 and AC6: half a tune learned from the oak spirit on the knoll, reached from the menu, and put to the
 // fisherman's half; left early, the half learned is still carried. AC7: a half for each hand.
-// AC8: the fiddler's half. AC9: the half in the backpack.
+// AC8: the fiddler's half and the traveler's. AC9: the half in the backpack.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { expectNoErrors, openGame } from './helpers';
@@ -97,19 +97,26 @@ test.describe('a tune in two halves (ft_1_88)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_88.AC8 the fiddler gives half a tune too, says who has the rest, and the oak spirit puts his to it', async ({ page }) => {
+  test('ft_1_88.AC8 the fiddler gives half a tune too, the traveler has the rest of it, and the oak spirit\'s own half is carried beside it', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual&actors=1');
-    await walkToKnoll(page, [], 'fiddler');
+    await walkToKnoll(page, [], ['fiddler', 'traveller']);
     expect(await askHalves(page, 'fiddler')).toBe('halves-first');
     await playOnTime(page);
     await expect.poll(async () => (await talkState(page))?.node).toBe('go');
     await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ kind: 'first-half', counted: true, by: 'fiddler' });
     await page.keyboard.press('Space');
     await expect.poll(() => talkState(page)).toBeNull();
-    expect(await askHalves(page, 'puuvaim')).toBe('halves-other');
+    expect(await askHalves(page, 'traveller')).toBe('halves-other');
     expect(await playOnTime(page, 3)).toBe(3);
     await page.keyboard.press('Escape');
-    await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ kind: 'two-halves', left: true, by: 'puuvaim', xp: 3 });
+    await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ kind: 'two-halves', left: true, by: 'traveller', xp: 3 });
+    // the oak spirit's tune is another one
+    expect(await askHalves(page, 'puuvaim')).toBe('halves-first');
+    await playOnTime(page);
+    await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ kind: 'first-half', counted: true, by: 'puuvaim' });
+    await page.keyboard.press('Space');
+    await expect.poll(() => talkState(page)).toBeNull();
+    expect(await carried(page)).toEqual(expect.arrayContaining(['Half a tune. Who knows the rest: Traveler', 'Half a tune. Who knows the rest: Fisherman']));
     // still carried: its giver only plays it once more
     expect(await askHalves(page, 'fiddler')).toBe('halves-mine');
     expectNoErrors(errors);

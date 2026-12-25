@@ -34,11 +34,11 @@ describe('the things in the backpack', () => {
   it('ft_1_88.AC9 half a tune lies there until it is made whole, and says who knows the rest; the whole ones are one page with how many', () => {
     const asked = '2:2 3:2 4:2 3:2 2:2 1:2 2:4|4:2 5:2 4:2 2:2 1:4 0:4|2:2 3:2 4:2 3:2 2:2 1:2 2:4|4:2 2:2 3:2 1:2 0:2 2:2 0:4';
     const round = (kind: string, by: string, counted = true) => ({ kind, step: 'half-bars', of: 8, right: 8, wrong: 0, counted, by, asked, at: '2000-01-01T10:00:00.000Z' });
-    const half = round('first-half', 'fiddler'), whole = round('two-halves', 'puuvaim'), said = (...rounds: ReturnType<typeof round>[]) => tunePages(rounds).map((item) => item.tooltip);
+    const half = round('first-half', 'fiddler'), whole = round('two-halves', 'traveller'), said = (...rounds: ReturnType<typeof round>[]) => tunePages(rounds).map((item) => item.tooltip);
     expect(tunePages()).toEqual([]);
     expect(said(round('first-half', 'fiddler', false))).toEqual([]);
-    expect(said(half)).toEqual(['Half a tune. Who knows the rest: Oak spirit']);
-    expect(said(half, round('two-halves', 'puuvaim', false))).toEqual(said(half));
+    expect(said(half)).toEqual(['Half a tune. Who knows the rest: Traveler']);
+    expect(said(half, round('two-halves', 'traveller', false))).toEqual(said(half));
     expect(said(half, whole)).toEqual(['A tune made whole']);
     expect(said(half, whole, half, whole, { ...half, by: 'puuvaim' })).toEqual(['Half a tune. Who knows the rest: Fisherman', 'A tune made whole x2']);
     // a giver nobody knows, and a log that cannot be read

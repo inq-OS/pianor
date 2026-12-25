@@ -97,7 +97,7 @@ import { exchangeStrip } from '../../core/layout/exchangeStrip';
 import { ExchangeView, type ExchangeConcept, type ExchangeQuestion, type ExchangeStaff } from './exchangeView';
 import { madeQuestionsHere } from './madeQuestions';
 import { circleOf, EMBER_STEPS, emberGame, emberStepAfter, emberTuneInSteps, type EmberStep } from '../../core/ember';
-import { firstHalfGame, halfHeldFor, halvesStepAfter, heldHalf, tuneText, twoHalvesGame, type HalvesStep } from '../../core/halves';
+import { firstHalfGame, halfHeldFor, halvesStepAfter, heldWith, tuneText, twoHalvesGame, type HalvesStep } from '../../core/halves';
 import type { TurnGame } from '../../core/turns';
 import type { Player } from '../../core/turns/players';
 import roundsJson from '../../../content/music/rounds.json';
@@ -2925,7 +2925,7 @@ export class AdventureScene extends PixelScene {
 
   /** The conversation's `halves` outcome (ft_1_88): the half `def` knows, or, with the other's half carried here, both; the log keeps the tune itself, for the other to go on with. */
   private openHalves(def: CharacterDef, head: { x: number; y: number }): boolean {
-    const held = heldHalf(contextOf(this).profiles.profile.rounds ?? []);
+    const held = heldWith(contextOf(this).profiles.profile.rounds ?? [], def.id);
     if (held && held.by !== def.id) return this.openTurns(def, head, twoHalvesGame(held.tune, held.step), [def.id], held.text);
     const tune = held?.tune ?? this.roundMaker?.ember?.made();
     // a half just learned: it says whose the other one is

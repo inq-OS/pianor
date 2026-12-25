@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "traveller-half",
+  "start": "go",
+  "nodes": {
+    "go": {
+      "speaker": "character",
+      "line": "talk.traveller.halvesGo",
+      "effects": [
+        {
+          "leave": true
+        }
+      ]
+    }
+  }
+}

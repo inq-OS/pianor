@@ -1,4 +1,4 @@
-import { heldHalf, OTHER_HALF, wholeTunes } from '../../core/halves';
+import { heldHalves, OTHER_HALF, wholeTunes } from '../../core/halves';
 import { bandInventory } from '../../core/item/item';
 import type { ProfileData } from '../../core/progression/profile';
 import { TOOL_LEVELS, TOOLS, toolStep } from '../../core/story';
@@ -34,12 +34,15 @@ export function backpackOf(world: WorldState | null, earnedBy: ReadonlyMap<strin
   });
 }
 
-/** Half a tune on its way to who remembers the rest, and the tunes made whole, how many of them (ft_1_88 rule 8). Pressing one does nothing: they are played with the characters. */
+/** The halves of tunes on their way to who remembers the rest, and the tunes made whole, how many of them (ft_1_88 rule 8). Pressing one does nothing: they are played with the characters. */
 export function tunePages(rounds: ProfileData['rounds'] = []): ToolbarItem[] {
-  const held = heldHalf(rounds), n = wholeTunes(rounds), other = held ? CHARACTERS.get(OTHER_HALF[held.by] ?? '')?.name : undefined;
+  const n = wholeTunes(rounds);
   const page = (whole: boolean, label: string, tooltip = label): ToolbarItem => ({ label, icon: tunePagePicture(whole), fineIcon: true, tooltip, onClick: () => undefined });
   return [
-    ...(held ? [page(false, t('item.halfTune'), other?.kind === 'generic' ? t('item.halfTune.other', { name: t(other.name as StringKey) }) : undefined)] : []),
+    ...heldHalves(rounds).map(({ by }) => {
+      const name = CHARACTERS.get(OTHER_HALF[by] ?? '')?.name;
+      return page(false, t('item.halfTune'), name?.kind === 'generic' ? t('item.halfTune.other', { name: t(name.name as StringKey) }) : undefined);
+    }),
     ...(n > 0 ? [page(true, n > 1 ? t('item.count', { name: t('item.wholeTune'), n }) : t('item.wholeTune'))] : []),
   ];
 }

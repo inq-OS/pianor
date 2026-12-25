@@ -4,7 +4,7 @@ import type { RoundTune } from '../boatround';
 import { emberTuneInSteps } from '../ember';
 import { allCoins, chartOf, coinsOf, facesOver, pageNotes, pageOf, restShown, studentNotes, studentRound, TURN_BAR, turnsRoundOf } from '../turns';
 import { layoutStaff } from '../layout/staff';
-import { FIRST_HALF, firstHalfGame, halfHeldFor, HALVES_RULES, HALVES_STEPS, halvesOf, halvesStepAfter, heldHalf, restsOf, tuneOfText, tuneText, TWO_HALVES, twoHalvesGame } from './game';
+import { FIRST_HALF, firstHalfGame, halfHeldFor, HALVES_RULES, HALVES_STEPS, halvesOf, halvesStepAfter, heldHalves, OTHER_HALF, restsOf, tuneOfText, tuneText, TWO_HALVES, twoHalvesGame } from './game';
 
 function made(seed: number, eighths = true): RoundTune {
   const steps = emberTuneInSteps({ low: 0, high: eighths ? 7 : 5, eighths }, Random.derive('halves', seed));
@@ -114,14 +114,27 @@ describe('the half carried over the island (ft_1_88.AC3)', () => {
 
   it('is the same tune with the other character, whatever the student has learned meanwhile', () => {
     expect(tuneOfText(tuneText(tune))).toEqual({ phrases: tune.phrases.map(({ steps, lengths }) => ({ steps, lengths })) });
-    expect(heldHalf([learned])).toMatchObject({ by: 'puuvaim', step: halfBars, tune: tuneOfText(tuneText(tune)) });
+    expect(heldHalves([learned])[0]).toMatchObject({ by: 'puuvaim', step: halfBars, tune: tuneOfText(tuneText(tune)) });
     for (const text of ['', '1:2', 'a:b|1:16|1:16|1:16', '1:16|1:16|1:16|1:15']) expect(tuneOfText(text)).toBeNull();
   });
 
   it('is carried until the tune was made whole: a half not held, or a game lost or left, changes nothing', () => {
-    expect([[], [learned], [learned, whole], [learned, { ...whole, left: true as const, counted: false }], [learned, { ...whole, right: 0, counted: false }], [{ ...learned, counted: false }]].map((r) => heldHalf(r) !== null)).toEqual([false, true, false, true, true, false]);
+    expect([[], [learned], [learned, whole], [learned, { ...whole, left: true as const, counted: false }], [learned, { ...whole, right: 0, counted: false }], [{ ...learned, counted: false }]].map((r) => heldHalves(r).length > 0)).toEqual([false, true, false, true, true, false]);
     expect(['puuvaim', 'fisherman'].map((who) => halfHeldFor([learned], who))).toEqual(['mine', 'other']);
     expect(halfHeldFor([], 'puuvaim')).toBe('none');
+  });
+
+  it('is of two who share their tunes: the fiddler\'s goes to the traveler and to nobody else, and is carried beside the oak spirit\'s (ft_1_88.AC8)', () => {
+    const other = tuneText(tunes[1]!), fiddlers = { ...learned, by: 'fiddler', asked: other };
+    for (const [one, two] of Object.entries(OTHER_HALF)) expect(OTHER_HALF[two]).toBe(one);
+    const seen = (rounds: Parameters<typeof halfHeldFor>[0]) => ['puuvaim', 'fisherman', 'fiddler', 'traveller'].map((who) => halfHeldFor(rounds, who));
+    expect(seen([fiddlers])).toEqual(['none', 'none', 'mine', 'other']);
+    expect(seen([learned, fiddlers])).toEqual(['mine', 'other', 'mine', 'other']);
+    expect(heldHalves([learned, fiddlers]).map((h) => h.text)).toEqual([learned.asked, other]);
+    // making one whole leaves the other; a new half of the same two takes the old one's place
+    expect(seen([learned, fiddlers, whole])).toEqual(['none', 'none', 'mine', 'other']);
+    expect(seen([learned, fiddlers, { ...whole, by: 'traveller', asked: other }])).toEqual(['mine', 'other', 'none', 'none']);
+    expect(heldHalves([fiddlers, { ...learned, by: 'traveller' }])).toMatchObject([{ by: 'traveller', text: learned.asked }]);
   });
 
   it('goes one step further with eight coins of twelve, never back', () => {
