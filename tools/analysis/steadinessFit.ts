@@ -53,7 +53,7 @@ interface SteadyBar {
 /** A Pulse run of a player, with the bars as played and what each was practised by then. */
 export interface SteadyRun {
   readonly chart: Chart;
-  /** The bar of each step, and the gaps that end in each bar. */
+  /** The bar as written of each step (a repeat is played out), and the gaps that end in each bar. */
   readonly barOfStep: readonly number[];
   readonly gaps: readonly number[];
   readonly beatMs: number;
@@ -78,17 +78,22 @@ export function steadyRuns(tests: Readonly<Record<string, readonly PulseTest[]>>
     const plan = pulsePlan(whole);
     const sections = new Map(plan.map((step) => {
       const { chart, writtenBar } = unrollRepeats(sliceChart(whole, step.firstBar, step.lastBar)), steps = buildSteps(chart);
-      const gaps = chart.bars.map((_, bar) => steps.filter((s, i) => i > 0 && s.bar === bar).length);
-      return [`${step.kind} ${step.firstBar}`, { chart, barOfStep: steps.map((s) => s.bar), gaps, written: writtenBar.map((bar) => bar + step.firstBar) }] as const;
+      const barOfStep = steps.map((s) => writtenBar[s.bar]!), bars = Array.from({ length: step.lastBar - step.firstBar + 1 }, (_, bar) => bar);
+      const gaps = bars.map((bar) => barOfStep.filter((b, i) => i > 0 && b === bar).length);
+      return [`${step.kind} ${step.firstBar}`, { chart, barOfStep, gaps, bars, writtenBar }] as const;
     }));
     return runs.flatMap((test): SteadyRun[] => {
       const section = sections.get(`${test.kind} ${test.firstBar}`);
-      if (!section || test.bpm === NO_PACE || test.bars.length !== section.chart.bars.length) return [];
-      const { chart, written } = section, day = dayNumberOf(test.day), beat = pulseTicks(meterAt(chart.meterMap, 0), chart.ppq);
+      if (!section || test.bpm === NO_PACE) return [];
+      const { chart, bars, writtenBar } = section;
+      // a run kept before bars were kept as written has one for each bar played: of a repeat, the worse play
+      const off = test.bars.length === bars.length ? test.bars : test.bars.length === writtenBar.length ? bars.map((bar) => Math.max(...test.bars.filter((_, i) => writtenBar[i] === bar))) : null;
+      if (!off) return [];
+      const day = dayNumberOf(test.day), beat = pulseTicks(meterAt(chart.meterMap, 0), chart.ppq);
       return [{
-        chart, barOfStep: section.barOfStep, gaps: section.gaps, bpm: test.bpm, day, off: test.bars,
+        chart, barOfStep: section.barOfStep, gaps: section.gaps, bpm: test.bpm, day, off,
         beatMs: (tickToMs(chart.tempoMap, beat, chart.ppq) * chart.tempoMap[0]!.bpm) / test.bpm,
-        practice: written.map((bar) => until(`${piece} ${bar}`, day)),
+        practice: bars.map((bar) => until(`${piece} ${bar + test.firstBar}`, day)),
       }];
     });
   }).sort((a, b) => a.day - b.day).slice(-STEADY_RULES.mostRuns);
@@ -135,9 +140,9 @@ export function fileSteadiness(theory: LearnerTheory, numbers: LearnerNumbers): 
   return { spreadMs: spreadMsKnown.value, think: thinkShareKnown.value, rate: steadyRate.value };
 }
 const pointOf = ({ spreadMs, think, rate }: SteadyFit): Point => [Math.log(spreadMs), logit(think), Math.log(rate)];
-/** How far from the file each is still likely, and the least and most it can be: hands still this shaky on what they know well (a thing just met strays 220 ms) are not told from hands that learn slowly, nor from ones that grow steady four times as fast as the file says. */
+/** How far from the file each is still likely, and the least and most it can be: hands still this shaky on what they know well (a thing just met strays 220 ms) are not told from hands that learn slowly, nor from ones that grow steady faster than the numbers may say. */
 const LIKELY: Point = [0.7, 1.2, 0.8];
-const LEAST: Point = [Math.log(10), logit(0.005), -3], MOST: Point = [Math.log(150), 0, Math.log(2)];
+const LEAST: Point = [Math.log(10), logit(0.005), -3], MOST: Point = [Math.log(150), 0, Math.log(5)];
 /** The search begins at each of these scatters (ms) beside the file's, as one step alone does not lead from a wide scatter to a narrow one with more stops. */
 const BEGIN_MS = [20, 120];
 /** A wait after a wrong key is anything up to this long (ms). */
@@ -190,7 +195,7 @@ function playedAgain(who: Reader, fit: SteadyFit, runs: readonly SteadyRun[], se
     const { events } = playPiece(chart, abilityGrade(4), { seed: seed * 7919 + i, mode: 'wait', tempoPercent: (100 * bpm) / chart.tempoMap[0]!.bpm, playerAt: (step) => hands[barOfStep[step]!] });
     const { notes } = pulseRun(chart, events, bpm);
     // rounded and capped as a run is kept (`withPulseTest`)
-    return { ...run, off: run.off.map((_, bar) => Math.min(1000, Math.round(100 * Math.max(0, ...notes.flatMap((n) => (n.bar === bar && n.deviation !== null ? [Math.abs(n.deviation)] : [])))))) };
+    return { ...run, off: run.off.map((_, bar) => Math.min(1000, Math.round(100 * Math.max(0, ...notes.flatMap((n) => (barOfStep[n.step] === bar && n.deviation !== null ? [Math.abs(n.deviation)] : [])))))) };
   });
 }
 

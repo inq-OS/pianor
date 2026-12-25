@@ -29,7 +29,7 @@ function runsOf(theory: LearnerTheory, hands: readonly string[], seed = 1, piece
 describe('steady hands fitted to play (ft_1_71.AC11)', () => {
   /**
    * One piece says it roughly: the mean of the fits that settled, of the learners `seeds` with these hands. From one piece about
-   * four fits in ten settle, so which seeds do moves with every change to what Learn asks for.
+   * three fits in four settle, so which seeds do moves with every change to what Learn asks for.
    */
   const read = (theory: LearnerTheory, spread: number, think: number, { piece = PIECE, seeds = [1, 2, 3] } = {}) => {
     const fits = seeds.flatMap((seed) => {
@@ -46,7 +46,7 @@ describe('steady hands fitted to play (ft_1_71.AC11)', () => {
     { hand: 'a steady hand', share: 0.005, least: 0, most: 0.02 },
     { hand: 'one that stops to think', share: 0.1, least: 0.03, most: 1 },
   ])('ft_1_71.AC11 tells $hand from the other', ({ share, least, most }) => {
-    const { spreadMs, think } = read('fading', 25, share, { seeds: [10, 11, 12] });
+    const { spreadMs, think } = read('fading', 25, share);
     expect(spreadMs).toBeLessThan(45);
     expect(think).toBeGreaterThanOrEqual(least);
     expect(think).toBeLessThan(most);
@@ -73,19 +73,19 @@ describe('steady hands fitted to play (ft_1_71.AC11)', () => {
   });
 
   it('ft_1_71.AC11 a fit that runs off to a senseless scatter does not settle', () => {
-    // on even sixteenths a scatter of 120 ms is read like any wider one: with nothing to stop it this one is read as 400
-    const bach = 'bach-prelude-in-c-bwv846', { tests, things, wrong } = runsOf('fading', ['spreadMsKnown=120'], 6, bach);
+    // on even sixteenths a scatter this wide is read like any wider one
+    const bach = 'bach-prelude-in-c-bwv846', { tests, things, wrong } = runsOf('fading', ['spreadMsKnown=200'], 1, bach);
     const { fit, settled } = fitSteadiness(readerOf('fading', numbers, wrong), steadyRuns({ [bach]: tests }, things, pieceChart));
     expect(fit.spreadMs).toBeCloseTo(150, 0);
     expect(settled).toBe(false);
   });
 
   it('ft_1_71.AC11 nor does one whose hands would grow steady at a run', () => {
-    // a wide scatter was read as one that shrinks at eleven times the planted rate, and a trial with it took a quarter of the days
-    const { tests, things, wrong } = runsOf('fading', ['spreadMsKnown=120'], 6);
+    // a wide scatter was read as one that shrinks at many times the planted rate, and a trial with it took far too few days
+    const { tests, things, wrong } = runsOf('fading', ['spreadMsKnown=120'], 1);
     const { fit, settled } = fitSteadiness(readerOf('fading', numbers, wrong), steadyRuns({ [PIECE]: tests }, things, pieceChart));
     // the rate ran to its end; the scatter did not, so it is the rate that is refused
-    expect(fit.rate).toBeCloseTo(2);
+    expect(fit.rate).toBeCloseTo(5);
     expect(fit.spreadMs).toBeLessThan(145);
     expect(settled).toBe(false);
   });

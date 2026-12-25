@@ -42,6 +42,17 @@ export interface PlayedBar {
 const atTempo = (paceBpm: number | null, passBpm: number, rules: Pick<AutotrainRules, 'slowBy' | 'rushBy'>): boolean =>
   paceBpm === null || (paceBpm <= passBpm * (1 + rules.rushBy) + 1e-9 && paceBpm >= passBpm * (1 - rules.slowBy) - 1e-9);
 
+/** A bar's pace by its gaps in time alone, `bpm` the chart's first tempo mark; null with none. */
+function paceInTime(run: PulseRun, bar: number, bpm: number): number | null {
+  let written = 0, played = 0;
+  run.notes.forEach((n, k) => {
+    if (k === 0 || n.bar !== bar || n.writtenMs <= 0 || (n.band !== 'gold' && n.band !== 'silver' && n.band !== 'bronze')) return;
+    written += n.writtenMs;
+    played += n.timeMs - run.notes[k - 1]!.timeMs;
+  });
+  return played > 0 ? (bpm * written) / played : null;
+}
+
 /** A run's error tally (rules 5 and 9, d372): steps played, those with a wrong key, those off the beat, and whether it stopped. */
 export interface RunTally {
   steps: number;
@@ -68,7 +79,9 @@ export function playedBars(chart: Chart, run: PulseRun, percent: number, written
   for (let bar = 0; bar <= last; bar++) {
     const b = run.bars[bar] ?? null;
     const notes = run.notes.filter((n) => n.bar === bar);
-    const slow = !atTempo(b?.paceBpm ?? null, passBpm, rules);
+    // a bar is off the beat as a whole when it was played at another pace, not when one pause made it long (rule 9)
+    const inTime = paceInTime(run, bar, chart.tempoMap[0]!.bpm);
+    const slow = !atTempo(b?.paceBpm ?? null, passBpm, rules) && (inTime === null || !atTempo(inTime, passBpm, rules));
     out.push({
       bar: writtenBar[bar] ?? bar, verdict: b ? tempoVerdict(b, passBpm, rules) : null, medal: b?.medal ?? null, done: run.complete || awaitedBar === null || bar < awaitedBar,
       notes: notes.length, wrongNotes: run.wrongSteps.filter((w) => w.bar === bar).length,

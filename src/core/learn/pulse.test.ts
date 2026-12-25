@@ -161,6 +161,15 @@ describe('the bar and the run (ft_1_64 rules 6 and 8)', () => {
     // no steadier than its notes in time: a bronze run stays bronze
     expect(after(at('join'), { 20: 0.18, 21: -0.18 }, [6]).tests!.at(-1)).toMatchObject({ counts: true, medal: 'bronze' });
     expect(after(at('join', { recall: true }), {}, [6])).toMatchObject({ recall: true });
+    // `longOff` allows a share of the notes off the beat, never more wrong keys, and a chunk's own run stays strict
+    PULSE_RULES.longOff = 0.1;
+    try {
+      expect(after(at('join'), { 12: 0.4, 20: 0.4 })).toMatchObject({ step: at('join').step + 1, uneven: 0 });
+      expect(after(at('join'), {}, [6, 12])).toMatchObject({ step: at('join').step, uneven: 1 });
+      expect(after(at('confirm'), { 9: 0.4 })).toMatchObject({ step: at('confirm').step, uneven: 1 });
+    } finally {
+      PULSE_RULES.longOff = 0;
+    }
   });
 
   it('ft_1_64.AC3 does not count a run that drifts more than the limit, even when the clock follows every note', () => {

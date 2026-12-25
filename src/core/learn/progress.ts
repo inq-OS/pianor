@@ -250,6 +250,8 @@ export const learnSettingsSchema = z.object({
    * Absent or true: on. An optional field, no version bump (d069.3).
    */
   pulseHelp: z.boolean().optional(),
+  /** Pulse's loop of the hardest bars of a step that will not come (ft_1_64 rule 19): the teacher's switch per player. Absent or true: on (d069.3). */
+  pulseLoop: z.boolean().optional(),
   /**
    * The loop of a note missed in two runs of a step (ft_1_32 rule 24): the teacher's switch per player. Absent or true: on. An
    * optional field, no version bump (d069.3).
@@ -358,6 +360,11 @@ export function learnBeatFlash(settings: LearnSettings): boolean {
 /** Whether Pulse's help click may come (ft_1_64 rule 10): unless the teacher switched it off for the player. */
 export function learnPulseHelp(settings: LearnSettings): boolean {
   return settings.pulseHelp !== false;
+}
+
+/** Whether the hardest bars of a Pulse step that will not come are looped (ft_1_64 rule 19): unless the teacher switched it off for the player. */
+export function learnPulseLoop(settings: LearnSettings): boolean {
+  return settings.pulseLoop !== false;
 }
 
 /** Whether a note missed in two runs of a step is looped (ft_1_32 rule 24): unless the teacher switched it off for the player. */
