@@ -1,7 +1,7 @@
 /**
- * The bug report button (ft_1_16, slice A): a link to GitHub's "new issue" page with the title and text filled in from
- * where the report was made. Nothing is sent by the game: the person reads the text in the browser, edits it and submits
- * it there, so no token lives in the game and no child data leaves the machine unseen (CLAUDE.md, d068).
+ * Where a report was made, in the words of an issue, and the link to GitHub's "new issue" page filled in with it (ft_1_16).
+ * Nothing is sent by the game: the person reads the text in the browser, edits it and submits it there, so no token lives in
+ * the game and no child data leaves the machine unseen (CLAUDE.md, d068).
  */
 
 /** The repository the issue goes to; the person submits the issue there, signed in to GitHub. */
@@ -69,56 +69,30 @@ export function whereLines(context: Omit<BugReportContext, 'screen'> & { screen?
   ];
 }
 
-/**
- * The text of the issue. The questions are for the grown-up who submits it, so they are English like every issue; the
- * facts under "Where" come from the game. Reads `data` of the screen loosely, since every screen has its own.
- */
-export function bugReportBody(context: BugReportContext): string {
-  const where = whereLines(context);
-  return [
-    '## What happened',
-    '',
-    '',
-    '## What should have happened',
-    '',
-    '',
-    '## Steps (if known)',
-    '',
-    '1. ',
-    '',
-    '## Where (filled in by the game)',
-    '',
-    ...where,
-    '',
-    '_Reported from the game\'s bug button (ft_1_16). Check that no child data (names, progress) is in the text before submitting._',
-  ].join('\n');
+/** GitHub's "new issue" page with the title, the text and the `bug` label filled in. */
+export function bugReportUrl(issue: { readonly title: string; readonly body: string }, repository: string = BUG_REPORT_REPOSITORY): string {
+  return `https://github.com/${repository}/issues/new?${new URLSearchParams({ title: issue.title, body: issue.body, labels: 'bug' }).toString()}`;
 }
 
-/** The "new issue" link for `context`: title, body and the `bug` label, all URL-encoded. */
-export function bugReportUrl(context: BugReportContext, repository: string = BUG_REPORT_REPOSITORY): string {
-  const params = new URLSearchParams({
-    title: `Bug: ${cut(context.screen)}${context.pieceId ? ` (${cut(context.pieceId)})` : ''}`,
-    body: bugReportBody(context),
-    labels: 'bug',
-  });
-  return `https://github.com/${repository}/issues/new?${params.toString()}`;
-}
+/** Screens whose data names what they show by its `id` alone: a lesson, a written piece, a song. On any other an `id` may be a player's. */
+const NAMED_BY_ID: readonly string[] = ['lesson', 'editor', 'song'];
 
 /**
- * What the report can say about a screen from the data it was started with: a piece id (`chartId`, or the `id` of a
- * `chart`) and a section, when they have the expected shape. Anything else in the data is left out.
+ * What a report can say about a screen from the data it was started with: the piece (`chartId`, the `id` of a `chart`, a
+ * quest's `piece`, or the lesson, piece or song `screen` was opened with) and a section, when they have the expected shape. Anything
+ * else in the data is left out.
  */
-export function screenFacts(data: unknown): Pick<BugReportContext, 'pieceId' | 'section'> {
+export function screenFacts(data: unknown, screen = ''): Pick<BugReportContext, 'pieceId' | 'section'> {
   if (typeof data !== 'object' || data === null) return {};
   const record = data as Record<string, unknown>;
   const chart = record['chart'];
-  const chartId = typeof record['chartId'] === 'string' ? record['chartId']
-    : typeof chart === 'object' && chart !== null && typeof (chart as Record<string, unknown>)['id'] === 'string' ? (chart as Record<string, string>)['id'] : undefined;
+  const named = [record['chartId'], typeof chart === 'object' && chart !== null ? (chart as Record<string, unknown>)['id'] : undefined, record['piece'], NAMED_BY_ID.includes(screen) ? record['id'] : undefined];
+  const pieceId = named.find((id): id is string => typeof id === 'string' && id !== '');
   const section = record['section'];
   const isSection = typeof section === 'object' && section !== null
     && Number.isInteger((section as Record<string, unknown>)['first']) && Number.isInteger((section as Record<string, unknown>)['last']);
   return {
-    ...(chartId ? { pieceId: chartId } : {}),
+    ...(pieceId ? { pieceId } : {}),
     ...(isSection ? { section: section as { first: number; last: number } } : {}),
   };
 }

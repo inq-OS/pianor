@@ -1737,7 +1737,29 @@ export const strings = {
   'settings.saveFailed': 'Could not save the settings on this device.',
   'settings.diskFailed': 'The game has stopped keeping its copies on disk; ask a grown-up to check that it is running.',
   'settings.pieces': 'Choose pieces',
-  'settings.reportBug': 'Report a bug',
+  'settings.reports': 'Bug reports kept here',
+  'report.button': 'Report a bug (F8)',
+  'report.kind.notes': 'Notes',
+  'report.kind.sound': 'Sound',
+  'report.kind.look': 'Picture',
+  'report.kind.stuck': 'Stuck',
+  'report.words': 'What happened?',
+  'report.keep': 'Go on',
+  'report.older': 'Older report',
+  'report.newer': 'Newer report',
+  'report.undo': 'Take back the last mark',
+  'report.delete': 'Delete this report',
+  'report.deleteSure': 'Press again to delete',
+  'report.github': 'GitHub',
+  'report.send': 'Fill in a GitHub issue with it; you submit it there',
+  'report.none': 'No reports yet.',
+  'report.saving': 'Saving...',
+  'report.saved': 'Saved on this computer, in logs/reports.',
+  'report.failed': 'Not saved: the game\'s server did not answer. It is tried again with the next change.',
+  'report.sent': 'Read it through on GitHub and submit it there. Its pictures are in logs/reports.',
+  'report.deleteAsk': 'Press the bin again to delete it. It cannot be brought back.',
+  'report.hint': 'Drag over it, or press a button in it.',
+  'report.notSaved': 'A bug report was not saved.',
   'settings.durationHelpRH': 'Note length, right hand',
   'settings.helperInk': 'Names and numbers on the staff',
   'settings.helperInk.full': 'strong',
@@ -4336,3 +4358,11 @@ export const inEveryLanguage = (key: StringKey): readonly string[] => [strings[k
 
 /** True when `key` is a string key (content names its lines by key, checked when it loads). */
 export const isStringKey = (key: string): key is StringKey => key in strings;
+
+let fixed: ReadonlyMap<string, StringKey> | null = null;
+
+/** The key of a fixed text of the game as written in either language, or undefined for any other words (a name, a title, a text with a number in it). */
+export function fixedTextKey(text: string): StringKey | undefined {
+  fixed ??= new Map([strings, stringsEt].flatMap((catalog) => (Object.entries(catalog) as [StringKey, string][]).filter(([, words]) => !words.includes('{')).map(([key, words]) => [words, key] as const)));
+  return fixed.get(text);
+}

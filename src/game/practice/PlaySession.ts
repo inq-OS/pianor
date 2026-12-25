@@ -816,6 +816,13 @@ export class PlaySession {
     return keyAt(keyMap, this.cursorTick ?? keyMap[0]!.tick);
   }
 
+  /** The bar of the staff the play stands in (0-based, of the chart played), by the next note asked; null once all are played. */
+  get barNow(): number | null {
+    const next = this.controllerNow.getState().awaiting[0], note = next === undefined ? undefined : this.chart.notes[next];
+    const bar = note === undefined ? -1 : barIndexAtTick(this.written.bars, this.staffTick(note.tick));
+    return bar < 0 ? null : bar;
+  }
+
   /** The next note awaited after a key: the bar where a lane that follows the click runs its wave. */
   private followCursor(state: PlayState): void {
     const next = state.awaiting[0];
