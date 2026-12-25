@@ -3,9 +3,9 @@ import file from '../../../content/music/rounds.json';
 import { SHIPPED_LADDERS } from '../../../tests/helpers/ladders';
 import { sungAsked, sungNext, sungPages, suitsStudent } from './sung';
 import { rubs } from './tune';
-import { aloneChart, BOAT_STEPS, boatNotes, clicksOf, countAt, pageChart, paceOf, phraseTicks, roundTicks, studentChart, type BoatStep } from './voyage';
+import { aloneChart, barsALine, BOAT_STEPS, boatNotes, clicksOf, countAt, enoughOf, linesOf, pageChart, paceOf, phraseTicks, roundPhrases, roundTicks, studentChart, type BoatStep } from './voyage';
 
-const sung = sungPages(file), row = sung.find((s) => s.id === 'row-your-boat')!, john = sung.find((s) => s.id === 'brother-john')!;
+const sung = sungPages(file), row = sung.find((s) => s.id === 'row-your-boat')!, john = sung.find((s) => s.id === 'brother-john')!, evening = sung.find((s) => s.id === 'lovely-evening')!;
 const [waits, behind, hands] = ['waits', 'behind', 'both-hands'].map((id) => BOAT_STEPS.find((s) => s.id === id)!) as [BoatStep, BoatStep, BoatStep];
 const all = Object.fromEntries(SHIPPED_LADDERS.map((l) => [l.id, 99]));
 const kept = (asked: string) => ({ kind: 'boat-round', asked });
@@ -15,13 +15,13 @@ describe('the rounds people sing (ft_1_86.AC12)', () => {
     expect(sung.length).toBeGreaterThanOrEqual(2);
     for (const page of sung) {
       const chart = pageChart(page, 60);
-      expect(chart.bars).toHaveLength(8);
+      expect(chart.bars).toHaveLength(page === evening ? 18 : 8);
       expect(chart.notes.at(-1)!.midi % 12).toBe(((page.fifths ?? 0) * 7) % 12);
       expect(Math.min(...chart.notes.map((n) => n.midi))).toBeGreaterThanOrEqual(60);
     }
   });
 
-  it('refuses phrases of different lengths, a black key, a key the signature raises, a phrase that is not whole bars and any number of phrases but four', () => {
+  it('refuses phrases of different lengths, a black key, a key the signature raises, a phrase that is not whole bars and any number of phrases but three or four', () => {
     const read = (first: string, fifths = 0, others = Array<string>(3).fill('G4:6 G4:6')) => () => sungPages({ ...file, rounds: [{ ...file.rounds[0], fifths, phrases: [first, ...others] }] });
     expect(read('G4:6 F4:6')).not.toThrow();
     expect(read('C4:6')).toThrow();
@@ -29,7 +29,9 @@ describe('the rounds people sing (ft_1_86.AC12)', () => {
     expect(read('G4:6 F4:6', 1)).toThrow();
     expect(read('G4:6 B4:6', -1)).toThrow();
     expect(read('G4:4 G4:4', 0, Array<string>(3).fill('G4:4 G4:4'))).toThrow();
+    expect(read('G4:6 F4:6', 0, Array<string>(2).fill('G4:6 G4:6'))).not.toThrow();
     expect(read('G4:6 F4:6', 0, ['G4:6 G4:6'])).toThrow();
+    expect(read('G4:6 F4:6', 0, Array<string>(4).fill('G4:6 G4:6'))).toThrow();
   });
 
   it.each(sung.map((s) => [s.id, s] as const))('%s: the second voice comes a phrase later and never rubs where a bar begins', (_, page) => {
@@ -64,20 +66,36 @@ describe('the rounds people sing (ft_1_86.AC12)', () => {
     expect(suitsStudent(row, hands, SHIPPED_LADDERS, { ...all, 'reading-c3': 0 })).toBe(false);
   });
 
+  it('has one for a beginner: quarters and halves up to A4, a phrase a line, five of its six phrases to move on', () => {
+    const chart = pageChart(evening, 60);
+    expect([Math.max(...chart.notes.map((n) => n.midi)), barsALine(evening), linesOf(evening), barsALine(row), linesOf(row), linesOf(john)]).toEqual([69, 6, 3, 4, 2, 2]);
+    expect([roundPhrases(evening), enoughOf(6), enoughOf(8)]).toEqual([6, 5, 6]);
+    const beginner = { ...all, 'reading-c5': 0, 'reading-g4': 1, values: 6 };
+    expect(sung.filter((page) => suitsStudent(page, waits, SHIPPED_LADDERS, beginner))).toEqual([evening]);
+    // three lines of two staves would be too small to read from the keys
+    expect(suitsStudent(evening, hands, SHIPPED_LADDERS, all)).toBe(false);
+  });
+
+  it('rests for two rounds when it is the only one that suits, where made tunes are played too', () => {
+    const next = (...since: string[]) => sungNext([kept(sungAsked(evening)), ...since.map(kept)], [evening], waits, SHIPPED_LADDERS, all)?.id ?? null;
+    expect([next('fisherman|1'), next('fisherman|1', 'fisherman|2')]).toEqual([null, evening.id]);
+  });
+
   it('comes by turns with the made tunes, never first, the one played longest ago', () => {
     const next = (rounds: Parameters<typeof sungNext>[0]) => sungNext(rounds, sung, waits, SHIPPED_LADDERS, all)?.id ?? null;
     expect(next([])).toBeNull();
     expect(next([kept('fisherman|1')])).toBe(sung[0]!.id);
     expect(next([kept('fisherman|1'), kept(sungAsked(sung[0]!))])).toBeNull();
     expect(next([kept(sungAsked(sung[0]!)), kept('fisherman|2')])).toBe(sung[1]!.id);
-    expect(next([kept(sungAsked(sung[0]!)), kept(sungAsked(sung[1]!)), kept('fisherman|3')])).toBe(sung[0]!.id);
+    expect(next([kept(sungAsked(sung[0]!)), kept(sungAsked(sung[1]!)), kept('fisherman|3')])).toBe(sung[2]!.id);
+    expect(next([kept(sungAsked(sung[0]!)), kept(sungAsked(sung[1]!)), kept(sungAsked(sung[2]!)), kept('fisherman|3')])).toBe(sung[0]!.id);
     expect(next([kept('fisherman|1'), { kind: 'last-word', asked: sungAsked(sung[0]!) }])).toBe(sung[0]!.id);
     expect(sungNext([kept('fisherman|1')], sung, waits, SHIPPED_LADDERS, {})).toBeNull();
   });
 
   it('comes every time with a character who knows no made ones, never the same twice running while another suits', () => {
     const next = (rounds: Parameters<typeof sungNext>[0], levels = all) => sungNext(rounds, sung, waits, SHIPPED_LADDERS, levels, 'sung')?.id ?? null;
-    expect([next([]), next([kept(sungAsked(sung[0]!))]), next([kept(sungAsked(sung[0]!)), kept(sungAsked(sung[1]!))])]).toEqual([sung[0]!.id, sung[1]!.id, sung[0]!.id]);
+    expect([next([]), next([kept(sungAsked(sung[0]!))]), next(sung.map((s) => kept(sungAsked(s))))]).toEqual([sung[0]!.id, sung[1]!.id, sung[0]!.id]);
     expect(next([], {})).toBeNull();
   });
 

@@ -91,7 +91,7 @@ import { TalkView } from './talkView';
 import { TugView } from './tugView';
 import { goOnByKey } from './goOnByKey';
 import { ExerciseLight } from '../young/ExerciseLight';
-import { backpackOf, keptEntries, toolsCarried } from './backpack';
+import { backpackOf, keptEntries, toolsCarried, tunePages } from './backpack';
 import { TeachView } from './teachView';
 import { exchangeStrip } from '../../core/layout/exchangeStrip';
 import { ExchangeView, type ExchangeConcept, type ExchangeQuestion, type ExchangeStaff } from './exchangeView';
@@ -134,6 +134,7 @@ import { pieceLearned } from '../../core/learn/route';
 import { withSpots } from '../../core/learn/spots';
 import type { JudgeEvent } from '../../core/judge';
 import { StaffView } from '../ui/staff/StaffView';
+import { layoutStaff } from '../../core/layout/staff';
 import { layoutForSettings } from '../../core/layout/staffSettings';
 import { staffSpaceLimits } from '../../core/layout/canvasSize';
 import { talkTeaching, type Outcome } from '../../core/dialogue/talk';
@@ -2360,7 +2361,7 @@ export class AdventureScene extends PixelScene {
       ? [{ label: t('book.name'), icon: phraseBookPicture(), fineIcon: true, tooltip: t('book.name'), onClick: () => this.openPhraseBook() }]
       : [];
     const tools = storyBegun(seesAllOfKeri(this)) ? toolsCarried(contextOf(this).profiles.progress.skills) : [];
-    return [...book, ...tools, ...backpackOf(this.world)];
+    return [...book, ...tools, ...tunePages(contextOf(this).profiles.profile.rounds), ...backpackOf(this.world)];
   }
 
   /** The save read half a second after the student arrived draws the place again: a backpack opened before that stays open. */
@@ -2846,7 +2847,7 @@ export class AdventureScene extends PixelScene {
       area: this.gameArea(door),
       place: { area: this.lineArea(), head },
       devices: { piano: context.audio.piano, clock: context.audio.clock, keyboard: context.keyboard, metronome: context.audio.metronome, naming: profiles.noteNaming },
-      page: (chart, rect) => this.pageStaff(chart, rect),
+      page: (chart, rect, barsALine) => this.pageStaff(chart, rect, barsALine),
       ...(door ? { door } : {}),
       ...(third ? { third: this.thirdVoice(third) } : {}),
     }, {
@@ -2981,10 +2982,10 @@ export class AdventureScene extends PixelScene {
     return { x: 0, y: top, w: this.scale.width, h: this.scale.height - top };
   }
 
-  /** A whole page in its rectangle, four bars a line. */
-  private pageStaff(chart: Chart, rect: Rect): ExchangeStaff {
+  /** A whole page in its rectangle, four bars a line or as many as said. */
+  private pageStaff(chart: Chart, rect: Rect, barsPerLine = 4): ExchangeStaff {
     const { profiles } = contextOf(this);
-    const layout = layoutForSettings(chart, { viewport: { width: rect.w, height: rect.h }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming }, { ...profiles.staffSettings, barsPerLine: 4, lines: 'all' });
+    const layout = layoutStaff(chart, { viewport: { width: rect.w, height: rect.h }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming, barsPerLine });
     return { view: new StaffView(this, layout, undefined, { noteNames: false, fingers: false }, { x: rect.x, y: rect.y }), layout, area: rect };
   }
 

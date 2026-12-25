@@ -3,8 +3,8 @@ id: "ft_1_87"
 title: "Pass the ember: a tune goes round the fire, two bars the student's and one somebody else's"
 scope: "Whoever is at the fire on the knoll passes an ember round, and a tune with it: the student plays two bars of three in time from the staff, the others the third, and the turns move by a bar each round, so the student plays every bar of the page four times. A clean round goes faster, a clean bar feeds the ember, and at the end the last bar comes three times, played with the others by turns. First the whole page is written, then only the student's bars, then without the ember"
 effort: "medium"
-status: "built: from the fire on the knoll to the end together, three steps, the later rounds the left hand's for who reads the bass staff; left: eighths by turns inside a bar, the numbers on System config, the painter's ember; nobody has played it on the real keyboard"
-completeness: 84
+status: "built: from the fire on the knoll to the end together, three steps, the later rounds the left hand's for who reads the bass staff; left: eighths by turns inside a bar, the painter's ember; nobody has played it on the real keyboard"
+completeness: 88
 depends_on: ["ft_1_22", "core_01", "core_22", "core_24", "ft_1_86"]
 ---
 # ft_1_87: Pass the ember
@@ -59,7 +59,7 @@ Read blind as notes by reviewer agents, one to a board, five boards, mixed with 
 | 2 | (built) The others play their own instruments | medium |
 | 3 | A bar shared note by note between two players, for who reads eighths | medium |
 | 4 | (built) The left hand has the later rounds, on the bass staff | medium |
-| 5 | The numbers on System config | simple |
+| 5 | (built) The numbers on System config | simple |
 | 6 | (built) A small face over each of the others' bars | simple |
 
 - TODO(painter, R2): the ember in five glows (`src/game/ui/pixel/emberArt.ts` draws it from shapes).

@@ -3,8 +3,8 @@ id: "ft_1_85"
 title: "The last word: a song sung by turns with the oak spirit, found line by line"
 scope: "The oak spirit sings a line; among three cards the student finds the line that begins with the three notes the spirit ended on, by playing them from the staff, and plays it to its end; the spirit goes on from the student's last three notes, and after eight lines the whole song sounds. The song is made anew each time from what the student reads; the line to remember stays written, then goes, then is only heard"
 effort: "medium"
-status: "built: from the oak spirit's talk to the end of the song, six steps, songs that blind readers find well made on six keys and more, the birdwatcher's opening on a bird tune's call; left: cards where none fits, lines of the student's own pieces, the numbers on System config; nobody has played it on the real keyboard"
-completeness: 84
+status: "built: from the oak spirit's talk to the end of the song, six steps, songs that blind readers find well made on six keys and more, the birdwatcher's opening on a bird tune's call; left: cards where none fits, lines of the student's own pieces; nobody has played it on the real keyboard"
+completeness: 86
 depends_on: ["ft_1_22", "ft_1_52", "core_22", "core_24"]
 ---
 # ft_1_85: The last word
@@ -60,7 +60,7 @@ Read blind as notes by reviewer agents, two to a song, new songs among real folk
 | 2 | None of the cards fits: a fourth way out, the student plays the word and makes the line's end up | medium |
 | 3 | Lines cut from pieces the student has learned, where a chain of them can be found | medium |
 | 4 | (built) A second character with other tunes in its ear: the birdwatcher | simple |
-| 5 | The numbers on System config | simple |
+| 5 | (built) The numbers on System config | simple |
 | 6 | (built) Songs for the left hand on the bass staff | medium |
 
 - NEEDS-HUMAN: play one song on the EZ-220 and say whether finding the card by its first keys is clear without being told.

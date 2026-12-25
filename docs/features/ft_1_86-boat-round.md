@@ -2,9 +2,9 @@
 id: "ft_1_86"
 title: "The boat round: one page played by two, the fisherman two bars behind"
 scope: "The student plays a tune of eight bars from the staff alone, then twice round with the fisherman, who plays the same page two bars behind and an octave lower while his boat sails under the notes he plays. The tune is made anew each time so that it is good with itself. First the boat waits for the student, then it sails on, then it sails first and the student comes in behind it, then another character joins in as a third voice, and at last the student plays both voices, one in each hand"
-effort: "medium"
-status: "built: from the fisherman's talk to the end of the round, five steps, one with a third voice on another character's instrument, the last with a voice in each hand, tunes that blind readers find well made, by turns with two rounds people sing; left: more sung rounds, the numbers on System config; nobody has played it on the real keyboard"
-completeness: 88
+effort: "done"
+status: "built: from the fisherman's talk to the end of the round, five steps, one with a third voice on another character's instrument, the last with a voice in each hand, tunes that blind readers find well made, by turns with three rounds people sing, one of them for a beginner; nobody has played it on the real keyboard"
+completeness: 100
 depends_on: ["ft_1_22", "core_01", "core_22", "core_24", "ft_1_85"]
 ---
 # ft_1_86: The boat round
@@ -29,7 +29,7 @@ AX-0: the student reads eight bars three times and holds a part of their own aga
 7. **Pay:** a note right at the first key pays as in a lesson, those of the page alone too, also in a round left early, which never counts for a step.
    **Once more:** after its end the page is there again, to be played with no talk, and goes by itself after fifteen seconds without a key; a press or Esc at the end leaves at once. What is still played after the end begins nothing: a game that starts by any key wants a second of silence before it.
 8. **Where:** the fisherman offers it to everyone under "Let's play something!", from the talk where he tells who he is. The accordionist, who came over in his boat, offers it by the fire and wherever they stand: with them it is one people sing (rule 9) every time one suits the student. The Tartu student, who reads for the pleasure of a page they never saw, plays it on a made tune every time; once a tug can be played the list of games there is full, and leaving is in the list before it, or Esc. The steps are the same with all three.
-9. **By turns with a made tune, a round people sing** (`content/music/rounds.json`: "Row, Row, Row Your Boat" and "Brother John", public domain), for who reads all its keys and note values, the one played longest ago; both hands get it only where they never want one key or cross. Made tunes come first and every other time, for a tune the ear knows is read less. Its meter is its own: 6/8 is counted in its two beats, never slower than 40 a minute. Its name stands over the count at the end and never before, so the student finds out by reading. Another one is an entry in the file: four phrases of whole bars, all as long, a voice entering with each, no black key.
+9. **By turns with a made tune, a round people sing** (`content/music/rounds.json`: "Row, Row, Row Your Boat", "Brother John" and, in quarters and halves up to A4 for a beginner, "Oh, How Lovely Is the Evening", public domain), for who reads all its keys and note values, the one played longest ago, and none again before two others were played; both hands get it only where they never want one key or cross. Made tunes come first and every other time, for a tune the ear knows is read less. Its meter is its own: 6/8 is counted in its two beats, never slower than 40 a minute. Its name stands over the count at the end and never before, so the student finds out by reading. Another one is an entry in the file: three or four phrases of whole bars, all as long, a voice entering with each, no black key. A phrase of more than four bars has a line of its own, so the boat goes right over the student's note, and the sheet of three lines stands higher; both hands do not get it, for its two staves would be too small. With six phrases to a round instead of eight, the same share of them moves on.
 
 `AX-3 provisional:` made tunes first and every other time, the numbers in `BOAT_RULES`, the boat's picture and water, how strongly it plays. When Kiur comes to the door the page, or the round, is begun again; what was right before is paid, but not twice.
 
@@ -57,10 +57,10 @@ Read blind as notes by reviewer agents, two to a tune, made rounds among real on
 | Slice | What | Effort |
 |---|---|---|
 | 1 | (built) The tune, the three steps, the screen, the way in from the talk | medium |
-| 2 | (built, two of them) Rounds people sing, public domain, by turns with the made ones. More are wanted, above all one in quarters and halves up to A4 for a beginner, each from a printed source and not from memory | medium |
+| 2 | (built, three of them) Rounds people sing, public domain, by turns with the made ones; another one is an entry in the file, from a printed source and not from memory | medium |
 | 3 | (built) A third voice, another character two bars behind the boat | medium |
 | 4 | (built) The student alone in both hands, one two bars behind the other | medium |
-| 5 | The numbers on System config | simple |
+| 5 | (built) The numbers on System config | simple |
 
 - NEEDS-HUMAN: play one round on the EZ-220 and say whether the boat that waits feels like company, and whether both voices, and a third one, are heard apart.
 
@@ -81,3 +81,4 @@ Read blind as notes by reviewer agents, two to a tune, made rounds among real on
 - **ft_1_86.AC13** The accordionist offers the round from their talk, with one people sing each time, the first time too.
 - **ft_1_86.AC14** The Tartu student offers the round to everyone, on a made tune each time, also where one people sing would come next.
 - **ft_1_86.AC15** With a musician standing by, the round after the boat that sails first is in three voices: theirs comes in two phrases behind the student, on their own instrument, on a made tune never rubs on a strong beat, and ends the round; without one the step is passed over, never lost.
+- **ft_1_86.AC16** Who reads no further than A4 gets a round people sing too, its page a line to each voice's entry.
