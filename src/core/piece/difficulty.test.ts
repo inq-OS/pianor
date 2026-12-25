@@ -1,7 +1,7 @@
 // Covers core_08.AC18, core_08.AC1, core_08.AC2, core_08.AC3, core_08.AC6, core_08.AC7, core_08.AC9.
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { chartWith, graceAt } from '../../../tests/helpers/charts';
+import { chartFromAbc, chartWith, graceAt } from '../../../tests/helpers/charts';
 import { PPQ } from '../chart/time';
 import { complexityOf } from '../properties/complexity';
 import { changesLoad, DIFFICULTY_WEIGHTS, DIMENSIONS, confirmedPoints, difficultyOf, featureLoad, shownPoints, difficultyOfPassage, difficultySummary, lengthKind, partDifficulties, pointsOf, scaleOf } from '../difficulty';
@@ -69,10 +69,10 @@ describe('difficultyOf, per bar', () => {
   });
 
   it('core_08.AC35 a key signature costs less than the black keys it brings: they are charged where they are played', () => {
-    const inEFlat = { keyMap: [{ tick: 0, fifths: -3, mode: 'major' }] };
-    const inC = difficultyOf(chartWith(run([60, 62, 65, 67])));
-    const signOnly = difficultyOf(chartWith(run([60, 62, 65, 67]), inEFlat));
-    const played = difficultyOf(chartWith(run([60, 63, 65, 68]), inEFlat));
+    const inC = difficultyOf(chartFromAbc('C D F G|'));
+    const signOnly = difficultyOf(chartFromAbc('C D F G|', { key: 'Eb' }));
+    const played = difficultyOf(chartFromAbc('C E F A|', { key: 'Eb' })); // E flat and A flat, from the signature
+    expect([signOnly, played].map((d) => [d.bars[0]!.features.accidentals, d.bars[0]!.features.blackKeys])).toEqual([[0, 0], [0, 0.5]]);
     const sign = signOnly.score - inC.score;
     expect(sign).toBeGreaterThan(0);
     expect(played.parts.reading - signOnly.parts.reading).toBeGreaterThan(3 * sign);
