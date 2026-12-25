@@ -21,7 +21,8 @@ const placements = new Map([1, 2, 3, 4].map((count) => [count, all(count).flatMa
 const degree = (n: number) => (n % 7) + 1;
 const request: IdeaRequest = {
   half: 4, repeated: false, beat: BEAT, bar: 4 * BEAT, cells: CELLS, whole: placements, beats: placements, placed, degree,
-  canMove: (from, to) => Math.abs(to - from) <= 4, question: [3, 2], answer: [2, 1], showAt: -1, problem: () => null, dislike: () => 0,
+  canMove: (from, to) => Math.abs(to - from) <= 4, asks: () => false, jars: () => false,
+  question: [3, 2], answer: [2, 1], showAt: -1, problem: () => null, dislike: () => 0,
 };
 const compose = (seed: string, more: Partial<IdeaRequest> = {}) => new IdeaComposer({ ...request, ...more }, new Random(seed)).compose();
 const SEEDS = Array.from({ length: 100 }, (_, i) => `idea-${i}`);
@@ -81,6 +82,45 @@ describe('a question and answer made from an idea (core_21 rule 40)', () => {
       const high = compose(seed, { dislike: (bars) => 5 * bars.flatMap((b) => b.pitches).filter((p) => p !== null && p > 7).length })!;
       expect(Math.max(...high.bars.flatMap(notesOf))).toBeLessThanOrEqual(7);
     }
+  });
+
+  it('core_21.AC41 a move that jars is seldom kept, and the level\'s new step, however wide, stands in the tune', () => {
+    const jars = (from: number, to: number) => Math.abs(to - from) === 3;
+    const count = (all: readonly (IdeaTune | null)[], bad: (from: number, to: number) => boolean) =>
+      all.reduce((sum, tune) => sum + tune!.bars.flatMap(notesOf).filter((n, i, notes) => i > 0 && bad(notes[i - 1]!, n)).length, 0);
+    const fewer = SEEDS.slice(0, 40).map((seed) => compose(seed, { jars }));
+    expect(count(fewer, jars)).toBeLessThan(count(tunes.slice(0, 40), jars) / 3);
+    // a sixth, which no figure here holds: it stands between two bars
+    const sixth = (from: number, to: number) => Math.abs(to - from) === 5;
+    const wide = { canMove: (from: number, to: number) => Math.abs(to - from) <= 5 };
+    const asked = SEEDS.slice(0, 40).map((seed) => compose(seed, { ...wide, asks: sixth }));
+    const unasked = SEEDS.slice(0, 40).map((seed) => compose(seed, wide));
+    expect(count(asked, sixth)).toBeGreaterThan(1.5 * count(unasked, sixth));
+  });
+
+  it('core_21.AC41 a rhythm drawn more often inside a phrase fills more of its bars', () => {
+    const share = (inside: number) => {
+      const cells = CELLS.map((c) => (c.cell.id === 'quarters' ? { ...c, inside } : c));
+      const bars = SEEDS.slice(0, 40).flatMap((seed) => compose(seed, { cells })!.bars.filter((_, i) => i % 4 !== 3));
+      return bars.filter((b) => b.cell.id === 'quarters').length / bars.length;
+    };
+    expect(share(8)).toBeGreaterThan(share(1) + 0.2);
+  });
+
+  it('core_21.AC41 a note tied over the bar line keeps its pitch and is struck once, a rest has none, and a phrase does not close on a rest', () => {
+    const tied = cell('tied', [2, 2], { tied: true }), rest = cell('rest', [1, -1, 2]), late = cell('late', [2, 1, -1]);
+    const made = SEEDS.slice(0, 40).map((seed) => compose(seed, { cells: [...CELLS, tied, rest, late] })!);
+    let over = 0;
+    for (const { bars } of made) {
+      bars.forEach((b, i) => {
+        expect(b.tiedIn ?? false).toBe(bars[i - 1]?.cell.id === 'tied');
+        if (b.tiedIn) expect(b.pitches[0]).toBe(bars[i - 1]!.pitches.at(-1));
+        if (b.tiedIn) over++;
+        b.cell.lengths.forEach((l, at) => expect(b.pitches[at] === null).toBe(l.rest));
+      });
+      expect(bars.at(-1)!.cell.lengths.at(-1)!.rest).toBe(false);
+    }
+    expect(over).toBeGreaterThan(5);
   });
 
   it('core_21.AC41 no tune comes back where every draft has a problem', () => {

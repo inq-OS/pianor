@@ -147,6 +147,8 @@ export interface Derivation {
    */
   readonly bars: readonly DerivedBar[];
   readonly cadences: readonly [string, string];
+  /** Its tune was made from an idea (rule 40); without it the chain drew it. */
+  readonly idea?: true;
   /** How a second hand joins: `held-home` (the left hand holds the home note), `home-fifth` (it moves to the fifth under the question's last bar), or none. */
   readonly texture: TextureKind | null;
   /** The key by its signature, as the notes are placed in it. */
@@ -1467,7 +1469,7 @@ interface ChainCache {
 const IDEA_MISSES = 40;
 
 /** What the tunes from ideas (rule 40) are made of in one key, meter and new thing. */
-type IdeaStock = Pick<IdeaRequest, 'beat' | 'bar' | 'cells' | 'whole' | 'beats' | 'placed' | 'degree' | 'canMove'>;
+type IdeaStock = Pick<IdeaRequest, 'beat' | 'bar' | 'cells' | 'whole' | 'beats' | 'placed' | 'degree' | 'canMove' | 'asks' | 'jars'>;
 
 function ideaStock({ repo, taste }: Pick<PoolContext, 'repo' | 'taste'>, allowed: Allowed, fresh: NewThing, cells: readonly Cell[]): IdeaStock {
   const { meter } = cells[0]!;
@@ -1497,6 +1499,8 @@ function ideaStock({ repo, taste }: Pick<PoolContext, 'repo' | 'taste'>, allowed
     },
     degree: allowed.degree,
     canMove: (from, to) => canMove(allowed, from, to),
+    asks: (from, to) => fresh.steps.has(Math.abs(to - from)),
+    jars: (from, to) => Math.abs(to - from) === 6 || Math.abs(semitoneIn(to, allowed) - semitoneIn(from, allowed)) === 6,
   };
 }
 
@@ -1811,6 +1815,7 @@ export function poolFor(request: PoolRequest, context: PoolContext): PoolResult 
         levels,
         bars: derivedBars(drawn.bars),
         cadences: drawn.cadences,
+        ...(drawn.chords ? { idea: true as const } : {}),
         texture: hands.kind,
         signature: { fifths: allowed.fifths, minor: allowed.minor, harmonic: allowed.harmonic },
       },

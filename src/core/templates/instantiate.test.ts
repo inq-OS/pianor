@@ -72,6 +72,25 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
     }
   }, 180_000);
 
+  it('core_21.AC41 the pairs of every kind of level are made from an idea, wide steps too, and where no idea fits the chain draws', () => {
+    for (const [ladder, level, least] of [['reading-c4', 9, 10], ['values', 8, 10], ['intervals', 4, 10], ['intervals', 9, 8], ['intervals', 12, 8]] as const) {
+      const { pairs } = poolFor({ ladder, level, count: 12, seed: 'ac41' }, context);
+      expect(pairs.length, `${ladder} ${level}`).toBe(12);
+      expect(pairs.filter((p) => p.derivation.idea).length, `${ladder} ${level}`).toBeGreaterThanOrEqual(least);
+    }
+    // the widest steps leave some tunes without room for an idea
+    const { pairs } = poolFor({ ladder: 'intervals', level: 15, count: 12, seed: 'ac41' }, context);
+    expect(pairs.length).toBe(12);
+    expect(pairs.some((p) => !p.derivation.idea)).toBe(true);
+  }, 60_000);
+
+  it('core_21.AC41 a tritone is seldom kept in a minor key, where its degrees are not the major\'s', () => {
+    const pairs = [4, 5].flatMap((level) => poolFor({ ladder: 'intervals', level, levels: { 'reading-c4': 10, 'reading-c5': 4, 'reading-g4': 3 }, count: 60, seed: 'tritone' }, { ...context, keys: [0] }).pairs.filter((p) => p.derivation.signature.minor));
+    const moves = pairs.flatMap((p) => p.chart.notes.filter((n) => n.track === p.chart.tracks[0]!.id).map((n, i, notes) => (i === 0 ? 0 : Math.abs(n.midi - notes[i - 1]!.midi))));
+    expect(moves.filter((m) => m === 5).length).toBeGreaterThan(15); // the fourths beside it stay
+    expect(moves.filter((m) => m === 6).length).toBeLessThanOrEqual(3); // told by the major's degrees: 11
+  }, 60_000);
+
   it('core_21.AC40 forms of two and of four bars drawn for one pool keep their own chances, so every pool fills', () => {
     for (const [level, seed] of [[10, 'a'], [11, 'a'], [12, 'b']] as const) {
       expect(poolFor({ ladder: 'intervals', level, count: 12, seed }, context).pairs, `intervals ${level}, ${seed}`).toHaveLength(12);
@@ -249,7 +268,7 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
       return bars.filter((b) => b.cell === quarters!.id).length / bars.length;
     };
     expect(pairs.length).toBe(60);
-    expect(share(false)).toBeGreaterThan(0.65); // by the pieces alone: 0.62
+    expect(share(false)).toBeGreaterThan(0.65); // the cost of a tune in one rhythm (rule 40) holds it below what the weights alone give; ideas.test.ts tests the weights
     expect(share(true)).toBeLessThan(0.38); // weighed by its notes too: 0.49
   });
 

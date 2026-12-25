@@ -46,6 +46,10 @@ export interface IdeaRequest {
   readonly placed: (notes: readonly number[]) => IdeaNotes | null;
   readonly degree: (note: number) => number;
   readonly canMove: (from: number, to: number) => boolean;
+  /** The move is the level's new step. */
+  readonly asks: (from: number, to: number) => boolean;
+  /** The move is a seventh or a tritone. */
+  readonly jars: (from: number, to: number) => boolean;
   readonly question: readonly [number, number] | null;
   readonly answer: readonly [number, number];
   /** The bar of each phrase that shows the new value, or -1. */
@@ -92,6 +96,8 @@ const DRAFTS = 16;
 const GOOD = 0.8;
 /** How likely a tune goes on by so many letters from one bar or beat to the next. */
 const JOINT = [0.5, 1.6, 1.2, 0.7, 0.5, 0.25, 0.05, 0.2];
+/** The same where the move is the level's new step: few figures hold a wide one, so it often stands between two bars or beats. */
+const ASKED = 1.5;
 /** How likely an idea is said again so many letters away; and with another last note. */
 const MOVED = [0.5, 3, 2, 1.2, 0.8, 0.3, 0.1, 0.2];
 const CHANGED = 0.25;
@@ -150,7 +156,7 @@ export class IdeaComposer {
   }
 
   private joint(before: number | null, first: number): number {
-    return before === null ? 1 : this.r.canMove(before, first) ? (JOINT[Math.abs(first - before)] ?? 0.05) : 0;
+    return before === null ? 1 : !this.r.canMove(before, first) ? 0 : this.r.asks(before, first) ? ASKED : (JOINT[Math.abs(first - before)] ?? 0.05);
   }
 
   private endsOn(notes: readonly number[], before: number | null, target: readonly [number | null, number] | null): boolean {
@@ -294,8 +300,7 @@ export class IdeaComposer {
     moves.forEach((m, i) => {
       const next = moves[i + 1];
       if (Math.abs(m) >= 3 && next !== undefined && Math.sign(next) !== -Math.sign(m)) cost += 0.6;
-      if (Math.abs(m) === 6) cost += 1.5;
-      if (Math.abs(m) === 3 && [this.r.degree(notes[i]!), this.r.degree(notes[i + 1]!)].sort().join() === '4,7') cost += 1.5;
+      if (this.r.jars(notes[i]!, notes[i + 1]!)) cost += 1.5;
     });
     let run = 0;
     moves.forEach((m, i) => {
@@ -321,8 +326,8 @@ export class IdeaComposer {
     for (const [b, much] of [[bars[half - 1]!, 0.6], [bars[2 * half - 1]!, 1.5]] as const) {
       const { lengths } = b.cell;
       const last = lengths.at(-1)!;
-      if (last.rest) continue;
-      if (last.ticks < Math.max(...lengths.map((l) => l.ticks)) || (last.ticks < 2 * this.r.beat && this.r.bar > 2 * this.r.beat)) cost += much;
+      // a rest at the end is no rest on the note before it
+      if (last.rest || last.ticks < Math.max(...lengths.map((l) => l.ticks)) || (last.ticks < 2 * this.r.beat && this.r.bar > 2 * this.r.beat)) cost += much;
       if (lengths[0]!.rest) cost += much;
     }
     // the answer keeps its home note for the end: a bar that rests on it before then comes home too soon
