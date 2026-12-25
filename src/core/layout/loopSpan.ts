@@ -37,7 +37,7 @@ export function loopSpans(layout: StaffLayout, chart: Chart, loop: { from: numbe
     const before = Math.max(start, ...others.filter((x) => x < first).map((x) => (x + first) / 2));
     const after = Math.min(end, ...others.filter((x) => x > last).map((x) => (x + last) / 2));
     const left = Math.max(before, first - room);
-    // the last note of its bar is held to the bar line, so its beats are never cut off (ft_1_64.AC17)
+    // the last note of its bar is held to the bar line, so its beats are never cut off (ft_1_32.AC28)
     const right = others.some((x) => x > last && x < end) ? Math.min(after, last + room) : end;
     inside.push({ system, left, right, top: Math.min(...heads.map((n) => n.y - n.headRy)), bottom: Math.max(...heads.map((n) => n.y + n.headRy)) });
     if (left > start) outside.push({ system, left: start, right: left });
