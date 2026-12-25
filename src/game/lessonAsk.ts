@@ -1,7 +1,9 @@
-import type { LessonItem, LessonItems } from '../core/lessons/lesson';
+import { itemsSchema, type LessonItem, type LessonItems } from '../core/lessons/lesson';
 import { CADENCES, NUMERALS, type CadenceKind, type ScaleKind } from '../core/lessons/parts';
 import { MARK } from '../core/text/marks';
-import { t } from '../core/text/strings';
+import { t, type StringKey } from '../core/text/strings';
+import type { RecallCard } from '../core/recall/cards';
+import { LESSONS } from './lessonContent';
 import { doneHeads } from '../core/lessons/phrase';
 import { strikeLeft } from '../core/lessons/strikes';
 import { awaitsShown } from '../core/lessons/run';
@@ -43,6 +45,17 @@ export function askLine(kind: LessonItems['kind'] | null, line: string, item: Pi
   const icon = kind !== null && ASK_ICONS[kind] ? [TOOL_ICONS[ASK_ICONS[kind]]] : item?.hand ? [item.hand === 'L' ? TOOL_ICONS.handLeft : TOOL_ICONS.handRight] : [];
   const said = item?.named ? namedLine(item, helped) : item?.scale ? `${scaleName(item.scale, item.sign!)}${!helped ? MARK.up : item.helped ? ` ${item.helped}` : ''}` : item?.cadence ? `${item.sign} ${t(`lessons.cadence.${item.cadence}`)}${helped ? ` ${cadenceSign(item.cadence)}` : ''}` : (helped ? item?.helped : undefined) ?? item?.sign ?? line;
   return said === '' ? icon : [...icon, said];
+}
+
+/** The mark of a step card no lesson words: "½▼". */
+const stepSign = ({ semitones, direction }: { semitones: number; direction: string }): string => `${semitones === 1 ? MARK.half : MARK.whole}${direction === 'up' ? MARK.up : MARK.down}`;
+
+/** What a recall card's line says (ft_1_46): its lesson's check line, and on a teacher's card the same for what it asks, so no card stands with only a "?". */
+export function cardLine(card: Pick<RecallCard, 'id' | 'ask'>, item: LessonItem): (string | Bitmap)[] {
+  const items = itemsSchema.parse({ ...card.ask.args, kind: card.ask.generator }), asked = JSON.stringify(items);
+  const lesson = LESSONS.find((l) => `${l.id}#check` === card.id) ?? LESSONS.find((l) => JSON.stringify(l.check.items) === asked);
+  const line = lesson?.check.line ? t(lesson.check.line as StringKey) : items.kind === 'step' ? stepSign(items) : '';
+  return askLine(items.kind, line, item);
 }
 
 /**

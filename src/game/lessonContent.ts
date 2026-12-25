@@ -122,7 +122,7 @@ import { loadPieceTopics, PieceTopicCache } from '../core/knowledge/pieceTopics'
 import { loadPlan, loadTestSpecs } from '../core/plans/plan';
 import { lessonGenerators } from '../core/plans/testRun';
 import { recallCredit } from '../core/recall/credit';
-import { loadRecallConfig } from '../core/recall/recall';
+import { loadRecallConfig, tunedRecall } from '../core/recall/recall';
 import { isStringKey } from '../core/text/strings';
 
 /**
@@ -178,7 +178,7 @@ export const TEST_SPECS = loadTestSpecs(testsJson, TOPIC_GRAPH.topics);
 export const TEST_GENERATORS = lessonGenerators(LESSONS);
 export const LESSON_BOOK_PLAN = loadPlan(lessonBookJson, { lessons: new Set(LESSONS.map((l) => l.id)), tests: new Set(TEST_SPECS.map((t) => t.id)) });
 /** The recall numbers (core_15): cards a day, the recall target, the first review's delay and the rating's factors. */
-export const RECALL_CONFIG = loadRecallConfig(recallJson);
+export const RECALL_CONFIG = tunedRecall(loadRecallConfig(recallJson));
 /** The credit a record gives the recall cards its topics encompass (core_15 rule 4), from the graph's links. */
 export const RECALL_CREDIT = recallCredit(TOPIC_GRAPH.encompasses, RECALL_CONFIG);
 /** The mastery ladder and the skill axes (core_14 rules 3 and 5): what the knowledge document keeps raised as evidence comes. */

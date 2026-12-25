@@ -71,9 +71,33 @@ export function lessonCards(lesson: Lesson, medalAt: string, firstReviewDays: nu
   }];
 }
 
+/**
+ * The cards as they can be asked today: a lesson's card asks what its lesson's check asks now, not what it asked when the
+ * medal was kept, so a lesson mended or widened is asked as mended; its schedule stays. A card no generator can draw any more
+ * is left out, so Kiur never stands on one. The same list when nothing differs.
+ */
+export function askableCards(cards: readonly RecallCard[], lessons: readonly Lesson[]): readonly RecallCard[] {
+  const now = new Map(lessons.flatMap((lesson) => lessonCards(lesson, new Date(0).toISOString(), 0)).map((card) => [card.id, card]));
+  let changed = false;
+  const out = cards.flatMap((card) => {
+    const fresh = now.get(card.id);
+    if (fresh && JSON.stringify(fresh.ask) !== JSON.stringify(card.ask)) {
+      changed = true;
+      return [{ ...card, topic: fresh.topic, ask: fresh.ask }];
+    }
+    if (fresh || itemsOf(card).success) return [card];
+    changed = true;
+    return [];
+  });
+  return changed ? out : cards;
+}
+
+/** What a card asks, as its generator reads it. */
+const itemsOf = (card: Pick<RecallCard, 'ask'>) => itemsSchema.safeParse({ ...card.ask.args, kind: card.ask.generator });
+
 /** The item a card asks, drawn by `seed` (the same seed asks the same item); throws, naming the card, when its generator is unknown. */
 export function recallItem(card: RecallCard, seed: string): LessonItem {
-  const items = itemsSchema.safeParse({ ...card.ask.args, kind: card.ask.generator });
+  const items = itemsOf(card);
   if (!items.success) throw new Error(`recall card ${card.id}: no generator ${card.ask.generator} with these args`);
   return lessonItems(items.data, seed, 1)[0]!;
 }

@@ -98,6 +98,25 @@ test.describe('Kiur asks on the shoulder (ft_1_46)', () => {
     expectNoErrors(errors);
   });
 
+  test('core_15 rule 1: a card to answer by ear sounds what is to be played, and lights only the notes it gives', async ({ page }) => {
+    const errors = await openRoomWithDueCards(page, 1, { id: 'teacher#d1-hear-half-up', topic: 'D1', ask: { kind: 'hear', generator: 'step', args: { semitones: 1, direction: 'up' } } });
+    await waitForScene(page, 'kiurAsks');
+    const { item } = (await now(page)).current!;
+    const heard = page.evaluate(() => new Promise<{ sounds: number[]; lit: number[] }>((done) => {
+      const { lights, audio } = window.__game.registry.get('context') as { lights: { setLitKeys(keys: readonly number[]): void }; audio: { piano: { noteOn(midi: number, velocity: number): void } } };
+      const set = lights.setLitKeys.bind(lights), on = audio.piano.noteOn.bind(audio.piano), sounds: number[] = [], lit: number[] = [];
+      lights.setLitKeys = (keys) => { set(keys); lit.push(...keys); };
+      audio.piano.noteOn = (midi, velocity) => {
+        on(midi, velocity);
+        sounds.push(midi);
+        if (sounds.length === 2) setTimeout(() => done({ sounds, lit: [...new Set(lit)] }), 300);
+      };
+    }));
+    await page.evaluate(() => (window.__game.scene.getScene('kiurAsks') as unknown as { listenAgain(): void }).listenAgain());
+    expect(await heard).toEqual({ sounds: [...item.shown, ...item.answer], lit: item.shown });
+    expectNoErrors(errors);
+  });
+
   test('ft_1_79.AC7 a skill level the answers reach stands on the screen after the last card, never beside a question', async ({ page }) => {
     const errors = await openRoomWithDueCards(page);
     await waitForScene(page, 'kiurAsks');

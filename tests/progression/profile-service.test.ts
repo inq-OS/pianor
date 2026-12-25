@@ -1240,6 +1240,24 @@ describe('ProfileService and the knowledge document (core_14, ft_1_39 slice 2)',
     expect((await service.knowledge()).ladder?.B2).toBe('proficient');
   });
 
+  it('core_15.AC3 a piece pushes its topics\' cards back while it is read, and no more once it is played by heart, though each play stays evidence', async () => {
+    const { service, repository } = await setup();
+    const chart = chartWith([60, 62, 64, 65].map((midi, i) => ({ tick: i * 480, dur: 480, midi })));
+    const bars = (day: number): BarPlay[] => [{ at: `1998-10-${day}T16:00:00.000Z`, pieceId: chart.id, bar: 0, notes: 4, firstTry: 4, timing: null, mode: 'wait', tempoPercent: 100, section: null, misses: [] }];
+    const fsrs = { due: '1998-10-20T12:00:00.000Z', stability: 10, difficulty: 5.28, reps: 2, lapses: 0, last: '1998-10-10T12:00:00.000Z' };
+    await service.keepLessonMedal('treble-staff', 'gold', [{ id: 'treble-staff#check', topic: 'B2', ask: { kind: 'name', generator: 'read', args: { of: [{ notes: 'G4' }] } }, fsrs }]);
+    const due: string[] = [];
+    for (const day of [11, 12, 13, 14]) {
+      await service.recordBarPlays(bars(day));
+      expect(await service.addPlayEvidence(chart, bars(day))).toBe(true);
+      due.push((await repository.loadKnowledge(service.profile.id)).cards![0]!.fsrs.due);
+    }
+    expect(Date.parse(due[0]!)).toBeGreaterThan(Date.parse(fsrs.due));
+    expect(Date.parse(due[1]!)).toBeGreaterThan(Date.parse(due[0]!));
+    expect(due.slice(2)).toEqual([due[1], due[1]]);
+    expect((await service.knowledge()).evidence).toHaveLength(4);
+  });
+
   it('core_14.AC3 a retained piece whose first retained play kept no record is marked by the next play kept, and only once', async () => {
     const { service, repository } = await setup();
     const chart = chartWith([60, 62, 64, 65].map((midi, i) => ({ tick: i * 480, dur: 480, midi })));

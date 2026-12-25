@@ -1,6 +1,6 @@
 import type { PieceId } from '../contracts';
 import type { Hand } from '../learn/plan';
-import type { PracticeLog } from './practiceLog';
+import type { BarPlay, PracticeLog } from './practiceLog';
 
 /**
  * Whether the notes of a bar are still read, or played by heart (ft_1_51 rule 1). A piece played again and again is kept by the
@@ -29,4 +29,13 @@ export function barsStillRead(log: PracticeLog, pieceId: PieceId): (bar: number,
     played(play.bar, by.length > 0 ? by : HANDS, Math.min(1, (play.firstTry + play.misses.length) / play.notes));
   }
   return (bar, hands) => (hands.length > 0 ? hands : HANDS).some((hand) => (times.get(`${hand}${bar}`) ?? 0) < TIMES_READ);
+}
+
+/** Of one play's `bars`, already in the log, those that were still read when it began, by the hands that played them. */
+export function barsReadIn(log: PracticeLog, bars: readonly BarPlay[]): BarPlay[] {
+  const began = Math.min(...bars.map((b) => Date.parse(b.at)));
+  const first = bars[0];
+  if (!first) return [];
+  const reads = barsStillRead({ ...log, bars: log.bars.filter((b) => Date.parse(b.at) < began) }, first.pieceId);
+  return bars.filter((b) => reads(b.bar, HANDS.filter((hand) => b.hands?.[hand] !== undefined)));
 }

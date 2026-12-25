@@ -6,11 +6,11 @@ import { layoutForSettings } from '../core/layout/staffSettings';
 import { staffSpaceLimits } from '../core/layout/canvasSize';
 import { ART_DETAIL } from '../core/layout/frame';
 import { MARK } from '../core/text/marks';
-import { t, type StringKey } from '../core/text/strings';
+import { t } from '../core/text/strings';
 import type { LessonItem } from '../core/lessons/lesson';
 import { playedSoFar, soundsOf, type Heard } from '../core/lessons/sounds';
 import { strikeLeft, strikeBegun, strikeOthers } from '../core/lessons/strikes';
-import { askLine, keysWaiting, drawGiven, drawRead, LESSON_FINGERS } from './lessonAsk';
+import { cardLine, keysWaiting, drawGiven, drawRead, LESSON_FINGERS } from './lessonAsk';
 import { LESSONS, shortFormItem } from './lessonContent';
 import { startScene } from './scenes';
 import type { KeriScreen } from './visit/islandVisit';
@@ -197,23 +197,28 @@ export class KiurAsksScene extends PixelScene {
   }
 
   /**
-   * The card's mark line (d312): a lesson's card its check line (½▲, 1▲, the scale icon before ▲), a `hear` card the ear;
+   * The card's mark line (d312): what it asks (½▲, 1▲, the scale icon before ▲), a `hear` card the ear;
    * while the answer is copied, listen again.
    */
   private lineParts({ card, phase, item }: { card: RecallCard; phase: 'ask' | 'copy'; item: LessonItem }): (string | Bitmap)[] {
     if (phase === 'copy') return [TOOL_ICONS.listenRepeat];
     if (card.ask.kind === 'hear') return [ICONS.ear];
-    const lesson = LESSONS.find((l) => `${l.id}#check` === card.id);
-    if (!lesson) return ['?'];
-    return askLine(lesson.check.items.kind, lesson.check.line ? t(lesson.check.line as StringKey) : '', item);
+    return cardLine(card, item);
   }
 
   /** A new card: a `hear` card's notes are played to it (rule 3); others wait for the answer. */
   private startCard(): void {
     this.cardsBegun += 1;
     const now = this.run.current();
-    if (now?.card.ask.kind === 'hear') this.playNotes({ answer: now.item.shown });
+    if (now?.card.ask.kind === 'hear') this.playHeard(now.item);
     this.redraw();
+  }
+
+  /** What a `hear` card asks back: the notes it gives, their keys lit, and then those to play, which light none. */
+  private playHeard({ shown, given, answer, chords, read, ...rest }: LessonItem): void {
+    if (read) return this.playNotes({ ...rest, answer, ...(chords ? { chords } : {}) }, 0);
+    const alone = (notes: readonly number[]) => notes.map(() => 1);
+    this.playNotes({ answer: [...shown, ...answer], chords: [...(given ?? alone(shown)), ...(chords ?? alone(answer))] }, shown.length);
   }
 
   /** Kiur plays the answer to copy (the short form, `AX-3 provisional:` the item's own answer). */
@@ -222,15 +227,15 @@ export class KiurAsksScene extends PixelScene {
     if (now?.phase === 'copy') this.playNotes(now.item);
   }
 
-  /** Kiur plays `notes` one after another, each lighting its key and taking the staff's cursor. */
-  private playNotes(item: Heard): void {
+  /** Kiur plays `item`'s notes one after another, each lighting its key (the first `lit` of them; the others are for the student to find) and taking the staff's cursor. */
+  private playNotes(item: Heard, lit = Infinity): void {
     const { piano } = contextOf(this).audio;
     this.stopPlaying();
     const { sounds, beats } = soundsOf(item);
     for (const { notes, from, to, velocity } of sounds) {
       this.playTimers.push(
         this.time.delayedCall(START_MS + from * NOTE_MS, () => {
-          this.playing = { at: notes, keys: notes.map((n) => item.answer[n]!) };
+          this.playing = { at: notes, keys: notes.filter((n) => n < lit).map((n) => item.answer[n]!) };
           notes.forEach((n) => piano.noteOn(item.answer[n]!, velocity));
           this.redraw();
         }),
@@ -257,6 +262,7 @@ export class KiurAsksScene extends PixelScene {
     if (!now) return;
     // a phrase read from the staff sounds only as far as it was played: hearing it would answer it
     if (now.phase === 'copy') this.playNotes(now.item);
+    else if (now.card.ask.kind === 'hear') this.playHeard(now.item);
     else if (now.item.read) this.playNotes(playedSoFar(now.item, now.played));
     else this.playNotes({ answer: now.item.shown, ...(now.item.given ? { chords: now.item.given } : {}) });
   }
