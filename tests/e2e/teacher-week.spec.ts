@@ -35,7 +35,7 @@ async function practised(page: Page, name: string) {
 
 /** From the main menu through the gate to the teacher's screen. */
 async function toTeacher(page: Page) {
-  await page.evaluate(() => (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string): void } }).scene.start('profiles'));
+  await page.evaluate(() => { (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string): void } }).scene.start('profiles'); });
   await waitForScene(page, 'profiles');
   await clickButton(page, 'profiles', await profileButton(page, 'Teacher'));
   await waitForScene(page, 'teacherGate');
@@ -93,7 +93,7 @@ test.describe('the teacher\'s This week page (ft_1_26.AC12)', () => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await practised(page, 'TUVI');
     // another player is the active one when the teacher comes
-    await page.evaluate(() => (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string): void } }).scene.start('profiles'));
+    await page.evaluate(() => { (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string): void } }).scene.start('profiles'); });
     await waitForScene(page, 'profiles');
     await clickButton(page, 'profiles', await profileButton(page, 'VINT'));
     await waitForScene(page, 'profile');
@@ -134,7 +134,7 @@ test.describe('the teacher\'s This week page (ft_1_26.AC12)', () => {
       await window.__game.registry.get('context').teacher.lock.check('pianor');
       return id;
     }, last);
-    await page.evaluate((id) => (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: object): void } }).scene.start('analyze', { chartId: 'little-steps', teacher: id }), tuvi);
+    await page.evaluate((id) => { (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: object): void } }).scene.start('analyze', { chartId: 'little-steps', teacher: id }); }, tuvi);
     await waitForScene(page, 'analyze');
     const practise = () => page.evaluate(() => (window.__game.scene.getScene('analyze').buttons as { options: { label: string } }[]).findIndex((b) => b.options.label.startsWith('Practice')));
     await expect.poll(practise).toBeGreaterThan(-1);

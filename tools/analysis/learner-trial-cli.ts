@@ -1,8 +1,9 @@
 // Simulated learners who learn and forget, living weeks with the game's own rules (ft_1_71). Usage:
-//   npx tsx tools/analysis/learner-trial-cli.ts [--ladder id[,id]] [--learners 8] [--days 40] [--away 21] [--back 14] [--seed 1] [--jobs N] [--json file] [--pool N] [--numbers file] [--against origin/main]
+//   npx tsx tools/analysis/learner-trial-cli.ts [--ladder id[,id]] [--learners 8] [--days 40] [--away 21] [--back 14] [--seed 1] [--jobs N] [--json file] [--pool N] [--numbers file] [--at 4] [--above 2] [--against origin/main]
 // Every reading, values and intervals ladder is served to a crowd under each of three theories of memory, then the note drill
 // is held against other ways of asking. --against <ref> runs the same learners on that ref too and says what moved; --pool N
 // draws other phrases for the same learners, which shows how much of a number is the luck of the draw.
+// --at and --above: made phrases a day at the student's level and one above it; the characters ask 1 and 1, or 0 and 2 (ft_1_52).
 // --numbers takes the learner's numbers from another file, such as those learner-fit-cli fits to a player.
 // An answer is given only where the three agree; `split` needs real play.
 import { execFileSync } from 'node:child_process';
@@ -38,7 +39,7 @@ function part(id: string): LevelTrial | DrillTrial {
   if (id === 'drill') return trialDrill({ numbers, learners: DRILL_LEARNERS, seed: setup.seed, notes: 30, days: 60, addEvery: 3, away: 30 });
   const ladder = ladders.find((l) => l.id === id);
   if (!ladder) throw new Error(`no ladder ${id}: ${ladders.map((l) => l.id).join(', ')}`);
-  return trialLevels(pooledSource(ladders, count('pool', setup.seed)), ladder, ladders, { ...setup, numbers, atLevel: 4, above: 2 });
+  return trialLevels(pooledSource(ladders, count('pool', setup.seed)), ladder, ladders, { ...setup, numbers, atLevel: count('at', 4), above: count('above', 2) });
 }
 
 const git = (...a: string[]) => execFileSync('git', a, { encoding: 'utf-8', stdio: ['ignore', 'pipe', 'pipe'] });

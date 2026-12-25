@@ -1,6 +1,6 @@
 /**
  * Fingering on a compiled chart (ft_1_30): each play track with a hand is searched on its own, so the linter can compare a
- * written finger with the best one and the difficulty estimator can read the hand's cost per note. Pure.
+ * written finger with the best one. Pure.
  */
 import { diatonicIndex, noteName, type Chart, type LevelDefinition } from '../chart/index.ts';
 import type { Finger, FingerHand } from './costs.ts';
@@ -97,7 +97,7 @@ export interface CostlyFinger {
 }
 
 /** Points over the best before a written finger is reported. AX-3 provisional: about a thumb passing too many (`THUMB_PASS` and rule 12). */
-export const COSTLY_FINGER = 6;
+export const COSTLY_FINGER = 10;
 
 /**
  * Each written finger whose slice, searched freely with every other written finger kept, comes out `COSTLY_FINGER` or more

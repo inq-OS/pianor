@@ -66,6 +66,7 @@ import { localDay } from '../core/sight/log';
 import { teacherMay } from './adminGuard';
 import { contextOf, MIDI_CHANGED } from './context';
 import { BarRecorder } from './practice/BarRecorder';
+import { barReader } from './practice/notesRead';
 import type { BarPlay } from '../core/progression/practiceLog';
 import { NowPlayingWriter, playFor } from './teacher/nowPlayingWriter';
 import { draftFromPractice, type HelperDraft } from './teacher/helperForm';
@@ -614,6 +615,8 @@ export class PracticeScene extends PixelScene {
   private barRecorder: BarRecorder | null = null;
   /** The bars of a Performance run so far: they are logged once it is over and settled (ft_1_67 rule 14), or left halfway. */
   private heldBars: BarPlay[] = [];
+  /** Whether a bar of this play is still read and not known by heart (ft_1_51 rule 1). */
+  private barRead: ((bar: number) => boolean) | null = null;
   /** The play written for the phone's playing-now line (ft_Y_18 step 10); none for a draft's preview. */
   private nowPlaying: NowPlayingWriter | null = null;
   /** The bars of this play as logged, for its evidence when it ends (core_14.AC3). */
@@ -1115,7 +1118,7 @@ export class PracticeScene extends PixelScene {
     const output = {
       settings: () => lightSettingsFor(context.profiles.keyLights, this.young, this.lightWait ? lightWaitSeconds(this.lightWait) : undefined),
       output: context.lights, seen: () => context.keyboardSwitch.shown() || context.lights.onDevice?.() === true,
-      waitNote: (reachMs: number | null) => this.waitNote(reachMs),
+      waitNote: (reachMs: number | null, heldMs: number) => this.waitNote(reachMs, heldMs),
     };
     if (kind === 'standalone') return { keyLights: output };
     // a Performance run is read alone from the staff (ft_1_67 rule 4): no key lights
@@ -1155,12 +1158,12 @@ export class PracticeScene extends PixelScene {
   private waitRun: YoungWaitRun | null = null;
 
   /** One awaited note of a young player's lit run (ft_1_61 rule 4): the wait grows or comes back by it, kept at the next save of answers. */
-  private waitNote(reachMs: number | null): void {
+  private waitNote(reachMs: number | null, heldMs: number): void {
     // a lap of a missed note's loop is no reading of it, and earns nothing (ft_1_32 rule 24)
     if (!this.lightWait || !this.young || this.looping) return;
     this.waitRun ??= { notes: [], startS: this.lightWait.startS, fromS: this.lightWait.waitS, toS: this.lightWait.waitS, lamps: false };
     // the teacher's switches decide what the note does (rule 6, `youngWaitNote`); the notes always count for the score screen
-    const step = youngWaitNote(this.young, this.lightWait, reachMs);
+    const step = youngWaitNote(this.young, this.lightWait, reachMs, heldMs);
     this.waitRun.notes.push({ reachMs, beat: step.beat });
     if (!youngHelpOn(this.young, 'grows')) return;
     this.lightWait = step.wait;
@@ -1285,6 +1288,8 @@ export class PracticeScene extends PixelScene {
         this.keepFades();
       },
       settles: this.learn instanceof PerformanceSession,
+      // a bar played time and again is known by heart: its notes are no reading any more (ft_1_51 rule 1)
+      barRead: (bar) => this.barRead?.(bar) ?? true,
       ...(this.startData.sanctuary ? { sanctuaryCount: this.startData.sanctuary } : {}),
       callbacks: {
         onJudged: (event, state) => this.onJudged(event, state),
@@ -1311,7 +1316,10 @@ export class PracticeScene extends PixelScene {
     this.autoSinceLogged = false;
     this.heldBars = [];
     // a left hand written from the chords is not the piece's own: its bars say nothing about the piece
-    this.barRecorder = this.preview || this.playsPartner ? null : new BarRecorder(this.playSession.chart, { pieceId: this.fullChart.id, mode: play.mode, tempoPercent: this.percent, section: logged }, () => new Date(), this.playSession.play.writtenBar);
+    const ownBars = !this.preview && !this.playsPartner;
+    const { chart: played, play: { writtenBar } } = this.playSession;
+    this.barRead = !ownBars ? null : barReader(() => contextOf(this).profiles.profile.practice, this.fullChart.id, played, (bar) => (writtenBar?.[bar] ?? bar) + (logged?.first ?? 0));
+    this.barRecorder = !ownBars ? null : new BarRecorder(this.playSession.chart, { pieceId: this.fullChart.id, mode: play.mode, tempoPercent: this.percent, section: logged }, () => new Date(), this.playSession.play.writtenBar);
     // the space bar: Tempo mode counts in at once (the click starts with the count-in in `update`); a start on the first
     // note, and the auto reset, wait for the start instead (core_01.AC10, AC11)
     if (this.resetStart && !this.waitForStart && !this.listening && play.tempoStart !== 'firstNote') this.transport?.start(context.audio.clock.nowMs());

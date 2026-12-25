@@ -358,10 +358,10 @@ test.describe('theory lessons (ft_1_39)', () => {
         else await playItem(page);
       }
     };
-    for (const [id, shown, sign] of [['lines-and-spaces', 'Line 1', /^(Line [2-5]|Space [1-4])$/], ['hand-positions', 'C position', /^[ACDFG] position: finger [1-5]$/], ['consonance-and-dissonance', 'Consonant', /^(Consonant|Dissonant)\?$/], ['thumb-under', 'Under: 3→1', /^[134]→[134]→[1-5][▲▼]$/], ['chord-symbols', undefined, /^[ACDEFG](m|dim|\+|sus4|7|maj7|m7)?$/]] as const) {
+    for (const [id, shown, sign] of [['lines-and-spaces', 'Line 1', /^(Line [2-5]|Space [1-4])$/], ['hand-positions', 'C position', /^[ACDFG] position: finger [1-5]$/], ['consonance-and-dissonance', 'Consonant', /^(Consonant|Dissonant)\?$/], ['thumb-under', 'Under: 3→1', /^[134]→[134]→[1-5][▲▼]$/], ['sequences', 'Motif', /^→\?$/], ['scale-fingerings', 'Under: 4→1', /^Thumb: [A-G]♭? scale▲$/], ['ninth-chords', undefined, /^[A-G](9|maj9|m9)$/], ['chord-symbols', undefined, /^[ACDEFG](m|dim|\+|sus4|7|maj7|m7)?$/]] as const) {
       await toCheck(id, shown);
       await expect.poll(async () => (await texts()).some((text) => sign.test(text))).toBe(true);
-      expect(await texts()).toContain('(1/8)');
+      expect((await texts()).some((text) => /^\(1\/[68]\)$/.test(text))).toBe(true);
     }
     await toCheck('chords-on-the-staff');
     while ((await run(page)).step !== 'done') await playItem(page);
@@ -401,7 +401,7 @@ test.describe('theory lessons (ft_1_39)', () => {
   });
 
   test('ft_1_39.AC13 a lesson on rhythm: the game plays a bar, a bar cut short is asked again, the check is tapped to its medal, and its end leads into the rhythm trainer', async ({ page }) => {
-    test.setTimeout(120_000);
+    test.slow();
     const errors = await openBook(page, ORDER.slice(0, ORDER.indexOf('note-values')));
     await page.keyboard.press('Enter');
     await waitForScene(page, 'lesson');

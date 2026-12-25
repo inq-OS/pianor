@@ -134,6 +134,14 @@ About 40 minutes in all. Each step stands alone, the ones that free most are fir
 - Ask: The pace grows: [too slowly / right / too fast]
 - Covers: ft_1_87 "play one game on the EZ-220"
 
+### fingers: The finger numbers under a small hand (4 min)
+
+- Press: The piece "Ööliblikas", F for the finger numbers ("Sõrmed"). The student plays the first eight bars with the fingers shown, or a teacher reads them. Then the same in another piece of the student's level.
+- Ask: Did the numbers fit the hand? [all / most / few]
+- Ask: Which piece, bar and hand had a finger you would change, and to what?
+- Frees: what the finger search has still to learn, from a real hand.
+- Covers: ft_1_30 "tried by a small hand or read by a teacher"
+
 ### shapes: Scales and chords (3 min)
 
 - Press: "Harjutused", "Gammad ja akordid". One scale and one triad with each hand, then a few chords from their names. Change the scale with its own button, and hold a chord to read its name.
@@ -175,6 +183,15 @@ About 40 minutes in all. Each step stands alone, the ones that free most are fir
 - Press: One or two of the smooth jazz pieces, played by hand.
 - Ask: Do they lie well under the hands? [yes / no]
 - Covers: ft_1_58 "how the ten arrangements sound"
+
+### system-values: The delay and the touch range by hand (4 min)
+
+- Press: "Haldus", the gear on the bottom row ("Süsteemi seaded"), type "delay" in the filter. If a button "Try N ms" stands by the delay, press it. Play a piece in Tempo mode in the other window. Back on the page, under "Players' touch", press "Measure" by a player and follow it.
+- Expect: Notes played on the beat count as on the beat. The page asks for soft presses, then hard ones, and shows the range.
+- Ask: Does Tempo mode feel fair with it? [yes / counts me early / counts me late]
+- Ask: The two numbers of the range?
+- Frees: the delay and the loudness range every student starts with.
+- Covers: ft_1_63 "the delay and the velocity range on the real EZ-220"
 
 ### other-piano: Any other piano (5 min, only if there is one)
 
@@ -228,6 +245,13 @@ A phone or headphones will do. A word is enough: does it please, is it too loud,
 - Sound: band-evening/1-student-second-voice-harmonica-tune.mp3 | you hold the second voice, the harmonica has the tune
 - Sound: band-evening/2-student-tune-harmonica-second-voice.mp3 | the other way round
 - Ask: Are both voices in balance? [yes / tune too soft / second voice too soft]
+
+### balance: The tune over the band's chords
+
+- Sound: instrument-audit/3-fiddle-over-accordion-before-then-after.mp3 | a fiddle's tune over an accordion's chords, before and then now
+- Sound: instrument-audit/1-band-piano-before-then-after.mp3 | the band's piano, before and then now
+- Ask: Does the fiddle stand out enough in the second half? [yes / still covered / accordion now too soft]
+- Ask: Is the piano more even from key to key in the second half? [yes / no difference / worse]
 
 ### guitar: The backing band's strum
 

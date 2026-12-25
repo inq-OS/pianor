@@ -29,6 +29,8 @@ export interface PresenceInput {
   readonly cleanPlaysSinceLostTug: Readonly<Record<CharacterId, number>>;
   /** Who plays and what, for an evening by the fire (ft_1_82 rule 22); absent, there is none. */
   readonly fireBook?: FireBook | undefined;
+  /** Who an evening in a style calls to its scene to play with the traveler (ft_1_82 rule 24); absent, nobody. */
+  readonly partner?: { readonly id: CharacterId; readonly scene: SceneId } | undefined;
 }
 
 export type Whereabouts =
@@ -44,6 +46,8 @@ export interface Presence {
   readonly teacherBoat: { readonly progress: number } | null;
   /** The evening by the fire, when there is one. */
   readonly fire: FireHere | null;
+  /** Whether only that evening in a style brings its partner. */
+  readonly partnerGuest: boolean;
   /** Kiur's hints. */
   readonly headsUps: readonly { readonly character: CharacterId; readonly line: StringKey; readonly scene?: SceneId }[];
 }

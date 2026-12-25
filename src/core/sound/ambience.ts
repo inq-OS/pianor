@@ -3,6 +3,7 @@
  * themselves are made live by `src/io/audio/ambience/`; nothing here is a recording.
  */
 import type { SkyPhase } from '../sky/skyPhase';
+import type { Weather } from '../sky/weather';
 import type { Wind } from '../sky/wind';
 
 /** How a fire sounds: the room's stove behind its glass door, or the knoll's bed of embers in the open. */
@@ -18,11 +19,15 @@ export interface AmbienceSet {
   surf: number;
   /** Gull calls per minute, on average; 0 for none. */
   gullsPerMinute: number;
+  /** Rain falling in the open. */
+  rain: number;
+  /** Rain on the roof and the panes, heard from under it. */
+  rainIndoors: number;
   /** A fire, or null. */
   fire: FireKind | null;
 }
 
-export const SILENCE: AmbienceSet = { wind: 0, windIndoors: 0, surf: 0, gullsPerMinute: 0, fire: null };
+export const SILENCE: AmbienceSet = { wind: 0, windIndoors: 0, surf: 0, gullsPerMinute: 0, rain: 0, rainIndoors: 0, fire: null };
 
 /** The screens that have sounds of their own, by scene key; every other screen is silent. */
 export type AmbientPlace = 'lantern' | 'knoll' | 'room' | 'map' | 'shore' | 'hut' | 'tower' | 'village';
@@ -93,14 +98,22 @@ const OPEN: Readonly<Record<Exclude<AmbientPlace, 'room' | 'hut'>, readonly [win
 /** The weather through a wall: nothing until it blows. */
 const windIndoors = (wind: Wind): number => (wind < 2 ? 0 : wind === 2 ? 0.35 : 0.7);
 
-/** What place `place` sounds like at this wind and hour. */
-export function ambienceOf(place: AmbientPlace, wind: Wind, phase: SkyPhase): AmbienceSet {
+/** The rain at each wind of the day: soft in a calm, driven in a storm. */
+const RAIN: readonly number[] = [0.5, 0.6, 0.8, 1];
+/** Over the map as from high up the rain is far below; most gulls sit it out. */
+const RAIN_OVER_MAP = 0.5;
+const GULLS_IN_RAIN = 0.4;
+
+/** What place `place` sounds like at this wind and hour, and in this weather. */
+export function ambienceOf(place: AmbientPlace, wind: Wind, phase: SkyPhase, weather: Weather = 'clear'): AmbienceSet {
+  const rain = weather === 'rain' ? RAIN[wind]! : 0;
   // the stove always; the weather outside only once it blows
-  if (place === 'room') return { ...SILENCE, fire: 'stove', windIndoors: windIndoors(wind) };
+  if (place === 'room') return { ...SILENCE, fire: 'stove', windIndoors: windIndoors(wind), rainIndoors: rain };
   // by the water: the sea is heard through the planks
-  if (place === 'hut') return { ...SILENCE, windIndoors: windIndoors(wind), surf: FAR_SURF[wind]! };
+  if (place === 'hut') return { ...SILENCE, windIndoors: windIndoors(wind), surf: FAR_SURF[wind]!, rainIndoors: rain };
   const [winds, surf, gulls] = OPEN[place];
-  return { ...SILENCE, wind: winds[wind]!, surf: surf[wind]!, gullsPerMinute: phase === 'night' ? 0 : gulls[wind]!, fire: place === 'knoll' ? 'embers' : null };
+  return { ...SILENCE, wind: winds[wind]!, surf: surf[wind]!, rain: place === 'map' ? rain * RAIN_OVER_MAP : rain,
+    gullsPerMinute: phase === 'night' ? 0 : gulls[wind]! * (rain > 0 ? GULLS_IN_RAIN : 1), fire: place === 'knoll' ? 'embers' : null };
 }
 
 /** The player's choice of how loud the place sounds are: 0 off, then three steps. */

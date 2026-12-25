@@ -57,7 +57,7 @@ export const DEFAULT_EVALUATION_RULES: EvaluationRules = {
   weights: { tempo: { pitch: 60, timing: 30, tempo: 10 }, wait: { pitch: 100, timing: 0, tempo: 0 } },
   base: 85,
   lastPlays: 10,
-  retain: { atLeast: 3, belowAtMost: 2, byAtMost: 15 },
+  retain: { atLeast: 3, belowAtMost: 3, byAtMost: 30 },
   minPlays: 3,
   trendDays: 14,
   minPracticeDays: 3,

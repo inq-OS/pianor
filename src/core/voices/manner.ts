@@ -1,9 +1,10 @@
 /**
  * A character's nature as it plays (ft_1_82 rule 3): a few dials set by hand, `content/voices/<id>/manner.json`. They say
- * nothing of its style, which is its tunes'. The hour and the wind turn the same dials (rule 4), each character in its own
+ * nothing of its style, which is its tunes'. The hour and the weather turn the same dials (rule 4), each character in its own
  * way (`feels`); a mood (ft_1_73) may do so for a day. Pure.
  */
 import { z } from 'zod';
+import { feltWeather } from '../sky/weather.ts';
 import type { PlaceNow } from '../sound/sceneVoices.ts';
 
 export const MANNER_SCHEMA_VERSION = 1;
@@ -14,8 +15,8 @@ const turn = z.number().min(-1).max(1).optional();
 /** How far each dial is turned, up or down. */
 const turnSchema = z.object({ pace: turn, talk: turn, firm: turn, high: turn, wander: turn }).strict();
 
-/** The hours and the weather a character feels: the storm is the strongest wind; day, and any lighter wind, is how it always is. */
-const FEELS = ['dawn', 'dusk', 'night', 'storm'] as const;
+/** The hours and the weather a character feels: day, and a dry day of any lighter wind, is how it always is (`feltWeather`). */
+const FEELS = ['dawn', 'dusk', 'night', 'storm', 'rain'] as const;
 
 const mannerSchema = z
   .object({
@@ -32,7 +33,7 @@ const mannerSchema = z
     high: dial,
     /** Keeps to its tunes as they are, to making up its own. */
     wander: dial,
-    /** How it changes at an hour or in a storm; what is not named here changes nothing. */
+    /** How it changes at an hour, in a storm or in rain; what is not named here changes nothing. */
     feels: z.partialRecord(z.enum(FEELS), turnSchema).optional(),
   })
   .strict();
@@ -42,9 +43,10 @@ export type Manner = Omit<z.infer<typeof mannerSchema>, 'schemaVersion'>;
 export type Dial = keyof z.infer<typeof turnSchema>;
 export const DIALS: readonly Dial[] = ['pace', 'talk', 'firm', 'high', 'wander'];
 
-/** The character's dials at this hour and in this wind: its nature, turned by what it feels, never beyond the dial's ends. */
-export function mannerNow(manner: Manner, { phase, wind }: PlaceNow): Manner {
-  const felt = [phase === 'day' ? undefined : manner.feels?.[phase], wind === 3 ? manner.feels?.storm : undefined];
+/** The character's dials at this hour and in this weather: its nature, turned by what it feels, never beyond the dial's ends. */
+export function mannerNow(manner: Manner, now: PlaceNow): Manner {
+  const { phase } = now, weather = feltWeather(now);
+  const felt = [phase === 'day' ? undefined : manner.feels?.[phase], weather && manner.feels?.[weather]];
   const turned = DIALS.map((d) => [d, Math.min(1, Math.max(0, felt.reduce((at, by) => at + (by?.[d] ?? 0), manner[d])))] as const);
   return { ...manner, ...Object.fromEntries(turned) };
 }

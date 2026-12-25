@@ -75,3 +75,11 @@ describe('the lint rule for changing screens', () => {
     }
   }, 60_000);
 });
+
+describe('the lint rule for page functions of the browser tests', () => {
+  it('one that opens a screen is in braces, so the whole game is not copied out of the page with its answer', async () => {
+    const probe = (body: string) => `export const open = (page: { evaluate(f: () => unknown): unknown }, game: { scene: { start(k: string): unknown } }) => page.evaluate(() => ${body});\n`;
+    expect(await rules('tests/e2e/screenProbe.ts', probe("game.scene.start('menu')"))).toEqual(['no-restricted-syntax']);
+    expect(await rules('tests/e2e/screenProbe.ts', probe("{ game.scene.start('menu'); }"))).toEqual([]);
+  }, 60_000);
+});

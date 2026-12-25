@@ -3,10 +3,10 @@
  * exact times. The left hand a little ahead or behind, each press off by up to `jitterMs`, a chord's keys one after the
  * other, keys held into the next note (legato), and now and then a key the keyboard sends twice. Deterministic by seed.
  */
+import { PRESS_RULES } from '../../src/core/judge/pressRules';
 import { tickToMs, type Chart } from '../../src/core/chart';
 import { buildSteps } from '../../src/core/judge/steps';
 import type { NoteEvent } from '../../src/core/judge/types';
-import { REPEAT_SHARE } from '../../src/core/judge/wait';
 
 export interface HumanStyle {
   /** The left hand's keys this much later (negative: earlier), ms. */
@@ -40,8 +40,8 @@ export function humanPerformance(chart: Chart, style: HumanStyle, random: () => 
     // as the auto-player's `humanKeys` (d349): no press strays more than a third of the gap to its neighbouring steps, since a
     // person who plays the notes right plays them in order, so at speed (Chopin's four against three) the hands come closer
     const gap = Math.min(s > 0 ? at - ms(steps[s - 1]!.tick) : Infinity, s + 1 < steps.length ? ms(steps[s + 1]!.tick) - at : Infinity);
-    // and no closer, so a fast repeated key still comes `REPEAT_SHARE` of its gap after the last press (Wait mode's double-press guard)
-    const cap = (v: number) => Math.sign(v) * Math.min(Math.abs(v), Math.min(1 / 3, (1 - REPEAT_SHARE) / 2) * gap);
+    // and no closer, so a fast repeated key still comes `PRESS_RULES.repeatShare` of its gap after the last press (Wait mode's double-press guard)
+    const cap = (v: number) => Math.sign(v) * Math.min(Math.abs(v), Math.min(1 / 3, (1 - PRESS_RULES.repeatShare) / 2) * gap);
     const order = [...step.noteIndices].sort(() => random() - 0.5);
     order.forEach((i, k) => {
       const note = chart.notes[i]!;

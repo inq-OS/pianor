@@ -203,7 +203,7 @@ export function loopChart(piece: Chart, run: LearnRun): Chart {
     notes: notes.map((n) => (n.tieNext && n.tick + n.dur > to ? { ...n, tieNext: false } : n)),
     rests: section.rests.filter((r) => inside(r.tick)),
     // what is drawn over several notes may lose one of its ends here; the staff draws the whole piece (`loopShown`)
-    repeats: [], slurs: [], tuplets: [],
+    repeats: [], roadMap: undefined, slurs: [], tuplets: [],
     ...(section.graces ? { graces: section.graces.filter(onNote) } : {}),
     ...(section.ornaments ? { ornaments: section.ornaments.filter(onNote) } : {}),
   });

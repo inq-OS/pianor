@@ -112,3 +112,15 @@ describe('what the hands do in a played piece (core_22.AC25)', () => {
     expect(hands(chord.take())).toEqual(['hands:right-hand ✓', 'hands:two-at-once ✓']);
   });
 });
+
+describe('a bar known by heart (ft_1_51 rule 1)', () => {
+  it('ft_1_51.AC12 answers what the hands do and nothing that is read: no step, no note value', () => {
+    const answers = (read: boolean) => {
+      const tally = new PieceLadderTally(chartOf(piece));
+      [0, 1000, 2000, 5000, 6000].forEach((ms, i) => tally.judged(right(i, 60, ms), read));
+      return tally.take().map((a) => a.item.split(':')[0]);
+    };
+    expect(new Set(answers(true))).toEqual(new Set(['step', 'value', 'rest', 'hands']));
+    expect(new Set(answers(false))).toEqual(new Set(['hands']));
+  });
+});

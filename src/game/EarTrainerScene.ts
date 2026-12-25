@@ -1,10 +1,7 @@
 import { asWrittenPlan, octavesOff } from '../core/piano/standIn';
 import earLevelsJson from '../../content/trainer/ear-levels.json';
 import { earAnswerChart } from '../core/trainer/earChart';
-import {
-  EAR_ANSWER_MIN_MS, EAR_NEXT_PAUSE_MS, EAR_ROUND_STARS, chooseEarStep, earKeyAction, earAnswer, earRowFor, earStepOf, earStepReached, earWorth, isRepeatDue, pickQuestion, pointsForMisses, pressEar, roundStars,
-  rowQuestions, startQuestion, type EarQuestion, type EarRow,
-} from '../core/trainer/earTrainer';
+import { EAR_TIMES, EAR_ROUND_STARS, chooseEarStep, earKeyAction, earAnswer, earRowFor, earStepOf, earStepReached, earWorth, isRepeatDue, pickQuestion, pointsForMisses, pressEar, roundStars, rowQuestions, startQuestion, type EarQuestion, type EarRow } from '../core/trainer/earTrainer';
 import { loadEarLevels } from '../core/trainer/earLevels';
 import {
   QUIZ_POINTS, activeCount, intervalNumber, pickSessionQuestion, questionSemitones, quizAnswerOf, quizApplies, quizRight, sessionQuestions, type EarSession,
@@ -12,7 +9,8 @@ import {
 import { createQueue, drillItems, dueCount, ItemTally, nextInDrill, type DrillQueue, type PracticeRecord } from '../core/trainer/practiceRecord';
 import { earItem, earNotesOf, earPairItem, intervalLabel, quizItem } from '../core/trainer/trainerItems';
 import { dayString } from '../io/teacher/teacherDesk';
-import type { ExercisePay } from '../core/progression/exercisePay';
+import { QUICK_MS, type ExercisePay } from '../core/progression/exercisePay';
+import { AskByNeed } from '../core/trainer/askByNeed';
 import { earAnswerLayout } from '../core/trainer/staffFrame';
 import { displayText } from '../core/text/language';
 import { t } from '../core/text/strings';
@@ -158,6 +156,8 @@ export class EarTrainerScene extends PixelScene {
   private readonly asked = new ItemTally();
   /** The player's record and drill as last read; null before it is read. */
   private book: PracticeRecord | null = null;
+  /** What this visit asks next, by the student's need (ft_1_10.AC21). */
+  private needs = new AskByNeed('ear', QUICK_MS.earTwo);
   /** The ear drill being played (ft_1_51 rule 5): the notes and intervals still to find; null outside a drill. */
   private drill: DrillQueue<string> | null = null;
   /** A drill being made: a second press while the record is read makes none. */
@@ -183,7 +183,9 @@ export class EarTrainerScene extends PixelScene {
     this.leaving = false; // the scene object is kept between visits
     this.input.keyboard?.on('keydown-ESC', () => this.leave());
     this.keeper = new SessionKeeper(contextOf(this).profiles, 'ear');
-    this.pay = this.exercisePay(() => this.asked.waited(keyClock()));
+    this.needs = new AskByNeed('ear', QUICK_MS.earTwo);
+    const waited = () => this.asked.waited(keyClock());
+    this.pay = this.needs.hears(this.exercisePay(waited), waited);
     this.book = null;
     this.drill = null;
     // each visit starts on the step reached (ft_1_10.AC13)
@@ -307,6 +309,7 @@ export class EarTrainerScene extends PixelScene {
     return contextOf(this).profiles.practiceRecordOf().then((book) => {
       if (!this.scene.isActive()) return;
       this.book = book;
+      this.needs.start(book);
       this.redraw();
     });
   }
@@ -501,7 +504,7 @@ export class EarTrainerScene extends PixelScene {
     const previous = this.notes.length > 0 ? this.notes : null;
     // in a drill its head is asked, an interval from a key of the step; else the step's own question
     const head = this.drill?.queue[0];
-    this.notes = (head !== undefined ? earNotesOf(head, this.row.keys, `${this.seed}-${this.questionNumber}`) : null) ?? (this.session ? pickSessionQuestion(this.seed, this.questionNumber, this.session, this.good, previous) : pickQuestion(this.seed, this.questionNumber, this.row, previous));
+    this.notes = (head !== undefined ? earNotesOf(head, this.row.keys, `${this.seed}-${this.questionNumber}`) : null) ?? (this.session ? pickSessionQuestion(this.seed, this.questionNumber, this.session, this.good, previous, this.needs) : pickQuestion(this.seed, this.questionNumber, this.row, previous, this.needs));
     this.question = startQuestion(this.notes, this.session?.rootGiven && this.notes.length === 2 ? 1 : 0);
     this.quiz = 'off';
     this.quizGiven = null;
@@ -550,7 +553,7 @@ export class EarTrainerScene extends PixelScene {
   private onKey(midi: number | null, answerKey: number | null = null): void {
     const action = earKeyAction({ done: this.question.done, doneAtMs: this.doneAtMs, soundsAtMs: this.soundsAtMs, quiz: this.quiz }, keyClock(), answerKey !== null);
     if (action === 'quiz' && answerKey !== null) this.answerQuiz(answerKey);
-    else if (action === 'continue') this.nextQuestion(EAR_NEXT_PAUSE_MS);
+    else if (action === 'continue') this.nextQuestion(EAR_TIMES.nextPauseMs);
     else if (action === 'answer' && midi !== null) this.press(midi);
   }
 
@@ -583,10 +586,10 @@ export class EarTrainerScene extends PixelScene {
     if (!awaited) return;
     const id = `${this.questionNumber}:${this.question.index}`;
     if (this.question.done) {
-      awaited({ keys: [this.notes[0]!], id: `${id}:next`, gapMs: EAR_ANSWER_MIN_MS * 2 });
+      awaited({ keys: [this.notes[0]!], id: `${id}:next`, gapMs: EAR_TIMES.answerMinMs * 2 });
       return;
     }
-    const sounding = this.question.index === 0 ? Math.max(0, this.soundsAtMs - keyClock()) + this.notes.length * this.seconds * 1000 : EAR_ANSWER_MIN_MS;
+    const sounding = this.question.index === 0 ? Math.max(0, this.soundsAtMs - keyClock()) + this.notes.length * this.seconds * 1000 : EAR_TIMES.answerMinMs;
     awaited({ keys: [this.question.notes[this.question.index]!], id, gapMs: sounding });
   }
 
