@@ -287,7 +287,7 @@ describe('the cost as a measure (ft_1_30.AC6)', () => {
 
 describe('notes to slices (ft_1_30.AC5)', () => {
   it('groups notes struck together into one slice, lowest first, and remembers where each went', () => {
-    const { slices, places } = handSlices([
+    const { slices, places } = handSlices('RH', [
       { midi: 67, start: 0, end: 480 }, { midi: 60, start: 0, end: 960 }, { midi: 62, start: 960, end: 1440, finger: 2 },
     ]);
     expect(slices.map((s) => s.pitches)).toEqual([[60, 67], [62]]);
@@ -297,7 +297,7 @@ describe('notes to slices (ft_1_30.AC5)', () => {
   });
 
   it('a tied key keeps the finger it was struck with', () => {
-    const { slices } = handSlices([
+    const { slices } = handSlices('RH', [
       { midi: 60, start: 0, end: 480, finger: 1 }, { midi: 64, start: 480, end: 960, tieNext: true, finger: 3 }, { midi: 64, start: 960, end: 1440 }, { midi: 62, start: 1440, end: 1920 },
     ]);
     expect(slices[2]!.tied).toEqual([true]);

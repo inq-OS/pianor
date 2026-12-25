@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import { PLAYBACK_VELOCITY, playbackNotes, type Chart } from '../../core/chart';
 import { playsPlainly, type Plays } from '../../core/voices/playing';
+import type { DotState } from '../../core/exchange/concept';
 import { answer, leave, startExchange, tokenNow, type ExchangeRules, type ExchangeState } from '../../core/exchange/answer';
 import type { TurnCharts } from '../../core/exchange/exchangePlay';
 import { characterEnds, choiceOf, moveDue, openAnswers, studentFirst, type Move, type MoveTurn } from '../../core/exchange/moves';
@@ -27,6 +28,7 @@ import { PixelImage } from '../ui/pixel/PixelObjects';
 import { SharpImage } from '../ui/sharp/SharpImage';
 import { sharpIcon } from '../ui/sharp/sharpIcons';
 import { STAFF_FONT } from '../ui/staff/staffFont';
+import { TREBLE_CLEF_STROKE } from '../ui/staff/glyphs';
 import { DEFAULT_THEME, type StaffView } from '../ui/staff/StaffView';
 import { overlayCatcher } from './overlayExit';
 import type { TalkPlace } from './talkView';
@@ -109,7 +111,8 @@ export interface ExchangeConcept {
   readonly ladder: string;
   /** The student's level on the ladder now: read at every drawing, so a level risen in the exchange shows at once. */
   level(): number;
-  readonly top: number;
+  /** The dots after it (`conceptDots`), now. */
+  dots(): readonly DotState[];
 }
 
 /**
@@ -877,7 +880,7 @@ export class ExchangeView {
     if (!this.staff || !area || !this.concept) return;
     const { layout, view } = this.staff;
     const level = this.concept.level();
-    const plate = conceptPlate({ width: area.w, height: area.h }, this.concept.ladder, level, this.concept.top);
+    const plate = conceptPlate({ width: area.w, height: area.h }, this.concept.ladder, this.concept.dots());
     const g = this.sharp(area.x, area.y, 'conceptPlate');
     g.lineStyle(2, DEFAULT_THEME.ink, 1);
     for (const l of plate.lines) g.lineBetween(l.x1, l.y, l.x2, l.y);
@@ -888,6 +891,11 @@ export class ExchangeView {
       else g.fillEllipse(h.x, h.y, h.rx * 2, h.ry * 2);
     }
     for (const s of plate.stems) g.lineBetween(s.x - MARK_LINE / 2, s.y1, s.x - MARK_LINE / 2, s.y2);
+    if (plate.clef) {
+      const { x, y, space } = plate.clef;
+      TREBLE_CLEF_STROKE.forEach((p, i) => (i === 0 ? g.beginPath().moveTo(x + p.x * space, y + p.y * space) : g.lineTo(x + p.x * space, y + p.y * space)));
+      g.strokePath();
+    }
     for (const d of plate.dots) {
       if (d.state === 'next') g.lineStyle(Math.max(3, d.r * 0.4), VISITOR_INK, 1).strokeCircle(d.x, d.y, d.r * 0.9);
       else g.fillStyle(d.state === 'reached' ? VISITOR_INK : LEVEL_AHEAD, 1).fillCircle(d.x, d.y, d.r * (d.state === 'reached' ? 1 : 0.85));

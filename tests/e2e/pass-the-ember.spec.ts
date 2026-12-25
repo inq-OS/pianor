@@ -1,5 +1,5 @@
 // Covers ft_1_87.AC4 to AC7: the ember passed round the fire on the knoll, reached from the menu by a press on the fire, played
-// to its end with a wrong key on the way, its round kept and paid; left early; and gone round without the student. AC8: the later rounds for the left hand. AC10: the others' own instruments.
+// to its end with a wrong key on the way, its round kept and paid; left early; and gone round without the student. AC8: the later rounds for the left hand. AC10: the others' own instruments. AC12: a bar shared note by note.
 import { type Page } from '@playwright/test';
 import { EMBER_RULES } from '../../src/core/ember/game';
 import { FASTER } from '../../src/core/turns';
@@ -101,6 +101,27 @@ test.describe('pass the ember (ft_1_87)', () => {
     expect(await handsAsked(page)).toEqual(['RH', 'RH', 'RH', 'LH', 'LH', 'LH', 'LH']);
     await page.keyboard.press('Escape');
     await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ kind: 'pass-the-ember', step: 'own', right: 7, counted: true });
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_87.AC12 who reads eighths comes to a step where a bar of the others is shared note by note, played to its end', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual&actors=1');
+    await page.evaluate(() => {
+      const { profiles } = window.__game.registry.get('context');
+      profiles.active = { ...profiles.active, ladderLevels: { ...profiles.active.ladderLevels, values: 20 } };
+    });
+    await openEmber(page, ['whole', 'own', 'by-ear']);
+    expect(await state(page)).toMatchObject({ step: 'shared' });
+    // the bars the student has some notes of and not all, by round: on the beats at first, between them later
+    const shared = await page.evaluate((k) => {
+      const { rounds } = (window.__game.scene.getScene(k) as unknown as { exchange: { input: { game: { rounds: { notes: { tick: number; bar: number }[]; whose(i: number): number | null }[] } } } }).exchange.input.game;
+      return rounds.map(({ notes, whose }) => notes.filter((n, i) => whose(i) === null && notes.some((o, j) => o.bar === n.bar && whose(j) !== null)).map((n) => n.tick % 480 === 0));
+    }, KNOLL);
+    expect(shared.map((of) => [...new Set(of)])).toEqual([[true], [true], [true], [false], [false], [false], []]);
+    await playOnTime(page);
+    await expect.poll(async () => (await state(page))?.fact ?? null).toBe('7/7');
+    await page.keyboard.press('Escape');
+    await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ kind: 'pass-the-ember', step: 'shared', right: 7, counted: true });
     expectNoErrors(errors);
   });
 

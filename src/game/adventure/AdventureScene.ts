@@ -91,7 +91,7 @@ import { TalkView } from './talkView';
 import { TugView } from './tugView';
 import { goOnByKey } from './goOnByKey';
 import { ExerciseLight } from '../young/ExerciseLight';
-import { backpackOf, keptEntries, toolsCarried } from './backpack';
+import { backpackOf, keptEntries, toolsCarried, tunePages } from './backpack';
 import { TeachView } from './teachView';
 import { exchangeStrip } from '../../core/layout/exchangeStrip';
 import { ExchangeView, type ExchangeConcept, type ExchangeQuestion, type ExchangeStaff } from './exchangeView';
@@ -102,7 +102,7 @@ import type { TurnGame } from '../../core/turns';
 import type { Player } from '../../core/turns/players';
 import roundsJson from '../../../content/music/rounds.json';
 import { boatStepAfter, sungAsked, sungNext, sungPages, tuneInSteps, tuneRequest, type BoatStep, type RoundKind, type RoundPage, type RoundTune } from '../../core/boatround';
-import { askedSong, callsOf, LAST_WORD_RULES, leftHand, leftsTurn, roundOf, songInSteps, songRequest, stepAfter, type Song, type SongRequest } from '../../core/lastword';
+import { askedSong, callsOf, LAST_WORD_RULES, leftHand, leftsTurn, ownsTurn, roundOf, songInSteps, songRequest, stepAfter, type Song, type SongRequest } from '../../core/lastword';
 import { BoatRoundView, type ThirdVoice } from './boatRoundView';
 import { TradeView } from './tradeView';
 import { phraseContent } from '../backing/phraseContent';
@@ -126,7 +126,7 @@ import { notesMistakes, spotsAfterAnswer } from '../../core/exchange/mistakeSpot
 import { PhraseBookView, type BookPairEntry, type BookTuneEntry } from './phraseBookView';
 import { phraseBookPicture } from '../ui/pixel/phraseBookArt';
 import { studentBook, type StudentBook } from '../../core/exchange/studentBook';
-import { askedLevel, CONCEPT_RULES, conceptFormOn, conceptPrize, conceptQuestions, madeLevelsOf, madeRequests, type MadeAsk } from '../../core/exchange/concept';
+import { CONCEPT_RULES, conceptClimbs, conceptDots, conceptFormOn, conceptPrize, conceptQuestions, laddersOf, madeLevelsOf, madeRequests, type MadeAsk } from '../../core/exchange/concept';
 import { VOICE_RULES } from '../../core/voices/rules';
 import { warmUpAsked, warmUpDue, type ExchangeWarmUp, type WarmUpBook } from '../../core/exchange/warmUp';
 import { pickQuestions, pieceDues, weekPiece } from '../../core/exchange/picker';
@@ -138,6 +138,7 @@ import { pieceLearned } from '../../core/learn/route';
 import { withSpots } from '../../core/learn/spots';
 import type { JudgeEvent } from '../../core/judge';
 import { StaffView } from '../ui/staff/StaffView';
+import { layoutStaff } from '../../core/layout/staff';
 import { layoutForSettings } from '../../core/layout/staffSettings';
 import { staffSpaceLimits } from '../../core/layout/canvasSize';
 import { talkTeaching, type Outcome } from '../../core/dialogue/talk';
@@ -2371,7 +2372,7 @@ export class AdventureScene extends PixelScene {
       ? [{ label: t('book.name'), icon: phraseBookPicture(), fineIcon: true, tooltip: t('book.name'), onClick: () => this.openPhraseBook() }]
       : [];
     const tools = storyBegun(seesAllOfKeri(this)) ? toolsCarried(contextOf(this).profiles.progress.skills) : [];
-    return [...book, ...tools, ...backpackOf(this.world)];
+    return [...book, ...tools, ...tunePages(contextOf(this).profiles.profile.rounds), ...backpackOf(this.world)];
   }
 
   /** The save read half a second after the student arrived draws the place again: a backpack opened before that stays open. */
@@ -2541,13 +2542,13 @@ export class AdventureScene extends PixelScene {
     if (!asked) return null;
     const byId = new Map(askable.map((p) => [p.pair.id, p]));
     const questions = asked.map((q): ExchangeQuestion => {
-      if (q.kind === 'made') return { pair: q.made.id, turn: turnCharts(q.made.chart, q.made.pair), made: concept && q.made.level > askedLevel(concept.level, concept.top) ? 'next' : 'level' };
+      if (q.kind === 'made') return { pair: q.made.id, turn: turnCharts(q.made.chart, q.made.pair), made: q.next ? 'next' : 'level' };
       const { chart, pair } = byId.get(q.id)!;
       return { pair: q.id, turn: turnCharts(chart, pair, handOf(pair.piece)) };
     });
     const first = questions.find((q) => !q.made) ?? questions[0]!;
     const movePairs = askable.map(({ pair, chart }): MovePair => ({ pair, chart, hand: handOf(pair.piece) }));
-    return { questions, movePairs, piece: first.turn.piece, heardOn: new Map(book.map((b) => [b.pair, b.heardOn])), ...(concept ? { concept, made: madeLevelsOf(concept.concept, asked), warmUpBook: askable.map(({ pair, chart }) => { const hand = handOf(pair.piece); return { pair, chart, ...(hand ? { hand } : {}) }; }) } : {}) };
+    return { questions, movePairs, piece: first.turn.piece, heardOn: new Map(book.map((b) => [b.pair, b.heardOn])), ...(concept ? { concept, made: madeLevelsOf(asked), warmUpBook: askable.map(({ pair, chart }) => { const hand = handOf(pair.piece); return { pair, chart, ...(hand ? { hand } : {}) }; }) } : {}) };
   }
 
   /** The seed of today's exchange with `visitor`: the same questions for the same player and day (ft_1_21.AC24). */
@@ -2559,10 +2560,10 @@ export class AdventureScene extends PixelScene {
   private conceptAsk(visitor: string): MadeAsk | null {
     const { profiles } = contextOf(this);
     const concept = CONCEPTS.get(visitor);
-    const ladder = GENERATOR_LADDERS.find((l) => l.id === concept?.ladder);
-    if (!concept || !ladder || !conceptFormOn(profiles.learnSettings.conceptExchange)) return null;
+    const asks = concept && conceptClimbs(concept, GENERATOR_LADDERS, profiles.ladderLevels);
+    if (!concept || !asks || !conceptFormOn(profiles.learnSettings.conceptExchange)) return null;
     const voice = CHARACTERS.get(visitor)?.voice;
-    return { concept, ...(voice ? { voice: { id: voice, share: VOICE_RULES.share } } : {}), level: profiles.ladderLevel(ladder.id), top: Math.max(...ladder.levels.map((l) => l.level)), rules: EXCHANGE_RULES, seed: this.exchangeSeed(visitor), levels: companyOf(profiles.ladderLevels) };
+    return { concept, ...(voice ? { voice: { id: voice, share: VOICE_RULES.share } } : {}), ...asks, rules: EXCHANGE_RULES, seed: this.exchangeSeed(visitor), levels: companyOf(profiles.ladderLevels) };
   }
 
   /** The day's warm-up with a concept character (ft_1_52 rule 4); none after today's first answered exchange, or while Kiur shows the exchange. */
@@ -2571,7 +2572,7 @@ export class AdventureScene extends PixelScene {
     if (!asked.concept || !asked.warmUpBook || show || CONCEPT_RULES.warmUp < 1) return null;
     if (!warmUpDue({ exchanges: profiles.profile.exchanges ?? [], visitor, today: this.todayString(), dayOf: (iso) => dayString(new Date(iso)) })) return null;
     const { concept, levels = {}, seed } = asked.concept;
-    return warmUpAsked({ kind: concept.change.kind, book: asked.warmUpBook, seed, levels: { ladder: concept.ladder, of: levels, content: gateContent() } });
+    return warmUpAsked({ kind: concept.change.kind, book: asked.warmUpBook, seed, levels: { ladders: laddersOf(concept, GENERATOR_LADDERS), of: levels, content: gateContent() } });
   }
 
   /** The page's made questions; a piece written by hand is never copied. */
@@ -2810,10 +2811,10 @@ export class AdventureScene extends PixelScene {
     const { songMaker: maker, talkLayer } = this;
     if (!maker || !talkLayer) return false;
     const context = contextOf(this), { profiles } = context, player = profiles.profile.id;
-    const step = stepAfter(profiles.profile.rounds ?? []), startedMs = performance.now(), door = this.cornerDoor;
+    const step = stepAfter(profiles.profile.rounds ?? []), own = ownsTurn(profiles.profile.rounds ?? []), startedMs = performance.now(), door = this.cornerDoor;
     context.placeSounds?.setPlaying(true);
     this.exchange = LastWordView.open(this, talkLayer, {
-      ask: maker.ask, song: maker.song.made(), step, seed: maker.seed,
+      ask: maker.ask, song: maker.song.made(), step, seed: maker.seed, own,
       area: this.gameArea(door),
       place: { area: this.lineArea(), head },
       devices: { piano: context.audio.piano, clock: context.audio.clock, keyboard: context.keyboard, naming: profiles.noteNaming },
@@ -2826,7 +2827,7 @@ export class AdventureScene extends PixelScene {
         context.placeSounds?.setPlaying(false);
         this.talkLayer?.destroy();
         this.talkLayer = null;
-        if (profiles.profile.id === player && finds.length > 0) this.keeping = this.keepGame(def, roundOf(step, finds, left), askedSong(maker.seed, maker.ask), firstTry, startedMs);
+        if (profiles.profile.id === player && finds.length > 0) this.keeping = this.keepGame(def, roundOf(step, finds, left), askedSong(maker.seed, maker.ask, own), firstTry, startedMs);
       },
     });
     return true;
@@ -2857,7 +2858,7 @@ export class AdventureScene extends PixelScene {
     const ask = (hands: Parameters<typeof tuneRequest>[2]) => tuneRequest(GENERATOR_LADDERS, contextOf(this).profiles.ladderLevels, hands);
     const lower = (ember && this.emberAsk().left) || (halves && this.halvesAsk().hands !== undefined);
     const round = rounds ? new MadeInSteps(this, tuneInSteps(ask({ lower: apart, apart }), Random.derive(seed, 'round'))) : null;
-    this.roundMaker = { seed, boat, circle, round, ember: ember || halves ? new MadeInSteps(this, emberTuneInSteps(ask({ lower }), Random.derive(seed, 'ember')), round ?? undefined) : null };
+    this.roundMaker = { seed, boat, circle, round, ember: ember || halves ? new MadeInSteps(this, emberTuneInSteps(ask({ lower }), Random.derive(seed, 'ember'), ember && this.emberAsk().step.shared), round ?? undefined) : null };
   }
 
   /** The step of the boat round with `def` now, and in the one for three who joins in: the first musician of those here and well. */
@@ -2886,7 +2887,7 @@ export class AdventureScene extends PixelScene {
       area: this.gameArea(door),
       place: { area: this.lineArea(), head },
       devices: { piano: context.audio.piano, clock: context.audio.clock, keyboard: context.keyboard, metronome: context.audio.metronome, naming: profiles.noteNaming },
-      page: (chart, rect) => this.pageStaff(chart, rect),
+      page: (chart, rect, barsALine) => this.pageStaff(chart, rect, barsALine),
       ...(door ? { door } : {}),
       ...(third ? { third: this.thirdVoice(third) } : {}),
     }, {
@@ -2914,7 +2915,7 @@ export class AdventureScene extends PixelScene {
 
   /** The ember's step now, and whether its later rounds are the left hand's: not in the first game, which has enough that is new. */
   private emberAsk(): { step: EmberStep; left: boolean } {
-    const { profiles } = contextOf(this), step = emberStepAfter(profiles.profile.rounds ?? []);
+    const { profiles } = contextOf(this), step = emberStepAfter(profiles.profile.rounds ?? [], tuneRequest(GENERATOR_LADDERS, profiles.ladderLevels).eighths);
     return { step, left: step !== EMBER_STEPS[0] && leftHand(GENERATOR_LADDERS, profiles.ladderLevels).alone };
   }
 
@@ -3031,10 +3032,10 @@ export class AdventureScene extends PixelScene {
     return { x: 0, y: top, w: this.scale.width, h: this.scale.height - top };
   }
 
-  /** A whole page in its rectangle, four bars a line. */
-  private pageStaff(chart: Chart, rect: Rect): ExchangeStaff {
+  /** A whole page in its rectangle, four bars a line or as many as said. */
+  private pageStaff(chart: Chart, rect: Rect, barsPerLine = 4): ExchangeStaff {
     const { profiles } = contextOf(this);
-    const layout = layoutForSettings(chart, { viewport: { width: rect.w, height: rect.h }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming }, { ...profiles.staffSettings, barsPerLine: 4, lines: 'all' });
+    const layout = layoutStaff(chart, { viewport: { width: rect.w, height: rect.h }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming, barsPerLine });
     return { view: new StaffView(this, layout, undefined, { noteNames: false, fingers: false }, { x: rect.x, y: rect.y }), layout, area: rect };
   }
 
@@ -3056,9 +3057,13 @@ export class AdventureScene extends PixelScene {
   }
 
   /** The concept as its exchange shows it (ft_1_52 rule 8). */
-  private conceptShown({ concept, top }: MadeAsk): ExchangeConcept {
+  private conceptShown({ concept }: MadeAsk): ExchangeConcept {
     const { profiles } = contextOf(this);
-    return { ladder: concept.ladder, level: () => profiles.ladderLevel(concept.ladder), top };
+    return {
+      ladder: concept.ladder,
+      level: () => conceptClimbs(concept, GENERATOR_LADDERS, profiles.ladderLevels)?.level ?? 0,
+      dots: () => conceptDots(concept, GENERATOR_LADDERS, profiles.ladderLevels),
+    };
   }
 
   /** The exchange's staff: the teaching's, with its layout and its parchment's rectangle; `stripOf` its height is kept free over the staff; with `level`, its top line stands where that chart's would. */
