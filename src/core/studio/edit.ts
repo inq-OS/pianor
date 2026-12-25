@@ -3,7 +3,7 @@
  * blocks added, changed and removed, notes put on a staff and taken off. Each returns a new lesson (undo keeps the old one,
  * rule 8) and leaves it valid in format 2; an edit that cannot apply returns the lesson as it was. Pure: no DOM.
  */
-import type { Block, FingerMarkBlock, LessonSource, LessonStep, StepKind } from '../lessons/source';
+import { stepWithWay, type Block, type FingerMarkBlock, type LessonSource, type LessonStep, type StepKind } from '../lessons/source';
 
 const withSteps = (lesson: LessonSource, steps: LessonStep[]): LessonSource => ({ ...lesson, steps });
 const withBlocks = (lesson: LessonSource, step: number, blocks: (blocks: readonly Block[]) => Block[]): LessonSource =>
@@ -16,10 +16,15 @@ export function addStep(lesson: LessonSource, after: number, kind: StepKind): Le
   return withSteps(lesson, steps);
 }
 
-/** Step `at` taken out; a lesson keeps at least one step. */
+/** Step `at` taken out, with the ways that led to it; a lesson keeps at least one step. */
 export function removeStep(lesson: LessonSource, at: number): LessonSource {
   if (lesson.steps.length <= 1 || !lesson.steps[at]) return lesson;
-  return withSteps(lesson, lesson.steps.filter((_, i) => i !== at));
+  const { id } = lesson.steps[at];
+  return withSteps(lesson, lesson.steps.filter((_, i) => i !== at).map((step): LessonStep => {
+    const { right, wrong } = step.way ?? {};
+    if (id === undefined || (right !== id && wrong !== id)) return step;
+    return stepWithWay(step, { right: right === id ? undefined : right, wrong: wrong === id ? undefined : wrong });
+  }));
 }
 
 /** Step `at` moved one place earlier (-1) or later (+1); at an end, nothing moves. */
@@ -31,10 +36,11 @@ export function moveStep(lesson: LessonSource, at: number, by: -1 | 1): LessonSo
   return withSteps(lesson, steps);
 }
 
-/** The step where `after` first differs from `before`, or null when no step does: where an undo or a redo has something to show. */
+/** The step where `after` first differs from `before`, or null when no step does: where an undo or a redo has something to show. A step that only got a name for a way to it is not the one that changed. */
 export function changedStep(before: LessonSource, after: LessonSource): number | null {
-  const same = (at: number) => JSON.stringify(before.steps[at]) === JSON.stringify(after.steps[at]);
-  const at = Array.from({ length: Math.max(before.steps.length, after.steps.length) }, (_, i) => i).find((i) => !same(i));
+  const places = Array.from({ length: Math.max(before.steps.length, after.steps.length) }, (_, i) => i);
+  const seen = (step: LessonStep | undefined) => JSON.stringify(step && { ...step, id: undefined });
+  const at = places.find((i) => seen(before.steps[i]) !== seen(after.steps[i])) ?? places.find((i) => before.steps[i]?.id !== after.steps[i]?.id);
   return at === undefined ? null : Math.min(at, after.steps.length - 1);
 }
 

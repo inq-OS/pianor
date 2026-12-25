@@ -90,7 +90,7 @@ Full studies: [ft_Y_23](../features/ft_Y_23-piece-from-audio.md) for models that
 | Tool | What it is | Verdict | Why | Look again when |
 |---|---|---|---|---|
 | ts-fsrs | the FSRS review schedule, MIT | in use | d327; its fitting packages are beta, so a small part is ported from the Rust crate | the fitting package is stable |
-| perfect-freehand, dagre | pen strokes; laying out a graph, MIT | chosen for the lesson studio (d328) | small, one job each | |
+| perfect-freehand, dagre | pen strokes; laying out a graph, MIT | dagre in use on the plans desk (`@dagrejs/dagre` 3; it lays boxes side by side in the reverse of the order they are given); perfect-freehand in use for live mode's pen (d328) | small, one job each | |
 | tldraw, JointJS, elkjs | whiteboard, diagrams, graph layout | looked at | own licence with a watermark; MPL; EPL (d328) | their licences change |
 | Rete.js, LiteGraph.js | node editors, MIT | looked at | a small board of our own with dagre is simpler | that board grows beyond boxes and lines |
 | Tiptap | rich text editor, MIT | open | plain text boxes come first | teachers miss formatting |
