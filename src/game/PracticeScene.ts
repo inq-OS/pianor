@@ -2819,24 +2819,31 @@ export class PracticeScene extends PixelScene {
     const { settings, keys, items } = this.toolbarButtons;
     const first = [items[0]?.labelText, t('practice.restart'), '-', '+'], last = [settings?.labelText, keys?.labelText];
     const rank = ({ name, twice }: PianoTarget): number => (twice || first.includes(name) ? 0 : last.includes(name) ? 2 : 1);
-    return all.map((target) => (target.name === '-' || target.name === '+' ? { ...target, stays: true } : target)).sort((a, b) => rank(a) - rank(b));
+    const buttons = all.map((target) => (target.name === '-' || target.name === '+' ? { ...target, stays: true } : target)).sort((a, b) => rank(a) - rank(b));
+    // the bars after them: a bar's note starts the play from it, as two presses on it do (core_03 rule 8)
+    return [...buttons, ...this.barTargets()];
   }
 
-  /** The bars in sight while a section is being marked, each tinted while its key is down. */
+  /** The bars in sight: each a start of the play, or an end of the section being marked; tinted while its key is down. */
   private barTargets(): PianoTarget[] {
     const { layout, staffView } = this.playSession;
     if (!layout || !staffView) return [];
-    const { scale } = this.px, top = this.staffTop(), view = layout.scroll?.view ?? Infinity, last = this.picking === 'last';
+    const { scale } = this.px, top = this.staffTop(), view = layout.scroll?.view ?? Infinity, last = this.picking === 'last', starts = this.picking === null;
     return layout.bars.flatMap((bar) => {
       const system = layout.systems[bar.system]!, y = system.topLineY - staffView.scrollY, height = system.bottomLineY - system.topLineY;
-      if (system.page !== staffView.currentPage || y < 0 || y + height > view) return [];
+      if (system.page !== staffView.currentPage || y < 0 || y + height > view || (starts && !this.startsAt(bar.index))) return [];
+      const middle = bar.x + bar.width / 2;
       const from = last ? Math.min(this.firstPicked, bar.index) : bar.index, to = last ? Math.max(this.firstPicked, bar.index) : bar.index;
       return [{
-        name: String(bar.index + 1), order: bar.index - layout.bars.length, press: () => this.pickBar(bar.index),
+        name: String(bar.index + 1), order: bar.index - layout.bars.length, press: () => (starts ? this.startFrom(bar.index) : this.pickBar(bar.index)),
         rect: { x: bar.x / scale, y: (top + y) / scale, width: bar.width / scale, height: height / scale },
-        // where its number would stand, clear of the notes
-        smallTagAt: { x: (bar.x + bar.width / 2) / scale, y: (top + y) / scale - 9 },
+        // where its number would stand, clear of the notes; a start over its first note
+        smallTagAt: { x: Math.min(middle, ...(starts ? layout.notes.filter((n) => n.bar === bar.index).map((n) => n.x) : [])) / scale, y: (top + y) / scale - 9 },
         point: (on: boolean) => {
+          if (starts) {
+            this.armedBar = on ? bar.index : null;
+            return this.markSection();
+          }
           if (!on) return this.markSection();
           staffView.setSectionMarks({ tint: Array.from({ length: to - from + 1 }, (_, i) => from + i), letters: [{ bar: from, text: t('practice.markStart') }, ...(last ? [{ bar: to, text: t('practice.markEnd') }] : [])] });
         },
@@ -4823,8 +4830,13 @@ export class PracticeScene extends PixelScene {
 
   /** Whether a tap on this bar (counted on the staff shown) can start the play there (`startFrom`). */
   private canStartFrom(tapped: number): boolean {
+    return !this.atDoor && this.startsAt(tapped);
+  }
+
+  /** The same while the play stands still. */
+  private startsAt(tapped: number): boolean {
     const section = this.startData.section;
-    if (this.leaving || this.atDoor || this.listening || this.checkup || this.learn || (section && !section.from)) return false;
+    if (this.leaving || this.listening || this.checkup || this.learn || (section && !section.from)) return false;
     if (section && tapped === 0) return true;
     const bar = tapped + (section?.first ?? 0);
     return bar === 0 || sectionHasNotes(this.fullChart, bar, this.fullChart.bars.length - 1);

@@ -30,12 +30,29 @@ export function placeTags(things: readonly Rect[], size: { readonly w: number; r
 }
 
 /**
- * The tail from a tag to its thing: from the tag's edge to a spot well inside the thing. Null for a tag that stands on its
+ * Where an end key's sign stands: at the foot of its side (`at`), or as little over it as leaves the things there in sight
+ * (a list's pager in the corner). A thing is hidden when the sign covers a third of it; a large one never is.
+ */
+export function signSpot(at: Rect, area: Rect, things: readonly Rect[]): Rect {
+  const hides = (r: Rect): boolean => things.some((t) => overlap(r, t) * 3 > t.w * t.h);
+  // no higher than the middle, where the low key's sign would no longer read as a corner's
+  for (let y = at.y; y >= area.y + area.h / 2; y--) if (!hides({ ...at, y })) return { ...at, y };
+  return at;
+}
+
+/** A thing smaller than this, in cells, is a button with a mark in its middle. */
+const SMALL = 20;
+
+/**
+ * The tail from a tag to its thing: from the tag's edge to a spot well inside the thing, or just inside the edge of a small one, whose mark stays in sight. Null for a tag that stands on its
  * thing there already.
  */
 export function tagTail(tag: Rect, thing: Rect): { readonly from: { x: number; y: number }; readonly to: { x: number; y: number } } | null {
   const cx = tag.x + tag.w / 2, cy = tag.y + tag.h / 2;
-  const into = (v: number, start: number, size: number): number => Math.max(start + size * 0.3, Math.min(start + size * 0.7, v));
+  const into = (v: number, start: number, size: number): number => {
+    const margin = size < SMALL ? Math.min(1.5, size / 2) : size * 0.3;
+    return Math.max(start + margin, Math.min(start + size - margin, v));
+  };
   const to = { x: into(cx, thing.x, thing.w), y: into(cy, thing.y, thing.h) };
   const dx = to.x - cx, dy = to.y - cy;
   // how far along the way from the tag's middle to the spot its edge lies

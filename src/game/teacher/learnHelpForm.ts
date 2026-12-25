@@ -9,6 +9,7 @@ import { PULSE_RULES } from '../../core/learn/pulse';
 import { TIDY_RULES } from '../../core/progression/worksets';
 import { LAP_BOUNDS, LAP_RULES, lapRulesFor, type LapNumber, type LapSettings } from '../../core/transport/lapStreak';
 import { NAV_STAVES } from '../../core/navigation/navStaves';
+import { backKey, callKeys, nextKey, withNavKey, type EndKeys, type NavKeys } from '../../core/navigation/pianoNavigation';
 import { t } from '../../core/text/strings';
 
 /**
@@ -186,6 +187,32 @@ export function setPianoStaves(settings: LearnSettings, staves: number | null): 
   return staves === null ? next : { ...next, pianoStaves: staves };
 }
 
+/** What keys of the player's own can do (ft_1_90 rule 22), a line each: call the notes up, go back, turn to the next notes. */
+export const NAV_KEY_LINES = ['call', 'back', 'next'] as const satisfies readonly (keyof NavKeys)[];
+export type NavKeyLine = (typeof NAV_KEY_LINES)[number];
+
+/** The keys that do it now, on the piano `range`. */
+export function navKeysOf(settings: LearnSettings, key: NavKeyLine, range: EndKeys): number[] {
+  const ends = { ...range, own: settings.navKeys };
+  return key === 'call' ? callKeys(ends) : [key === 'back' ? backKey(ends) : nextKey(ends)];
+}
+
+const withKeys = (settings: LearnSettings, own: NavKeys): LearnSettings => {
+  const next: LearnSettings = { ...settings };
+  delete next.navKeys;
+  return Object.values(own).some((v) => v !== undefined) ? { ...next, navKeys: { ...(own.call ? { call: [...own.call] } : {}), ...(own.back === undefined ? {} : { back: own.back }), ...(own.next === undefined ? {} : { next: own.next }) } } : next;
+};
+
+/** `pressed` made the keys of this line; null when they cannot be. */
+export function setNavKeys(settings: LearnSettings, key: NavKeyLine, range: EndKeys, pressed: readonly number[]): LearnSettings | null {
+  const own = withNavKey({ ...range, own: settings.navKeys }, key, pressed);
+  return own && withKeys(settings, own);
+}
+
+/** The standard keys of this line again. */
+export const clearNavKeys = (settings: LearnSettings, key: NavKeyLine, range: EndKeys): LearnSettings =>
+  setNavKeys(settings, key, range, navKeysOf({ ...settings, navKeys: undefined }, key, range)) ?? settings;
+
 /** The teacher's own value of a Tempo number for the player, or undefined when blank (the System config value holds). */
 export function ownTempoNumber(settings: LearnSettings, key: AutotrainNumber): number | undefined {
   return settings.autotrain?.numbers?.[key];
@@ -262,7 +289,8 @@ export function learnHelpChanged(saved: LearnSettings, draft: LearnSettings): bo
     || TEMPO_NUMBERS.some((key) => ownTempoNumber(saved, key) !== ownTempoNumber(draft, key))
     || LAP_NUMBERS.some((key) => ownLapNumber(saved, key) !== ownLapNumber(draft, key))
     || teacherCountsOf(saved) !== teacherCountsOf(draft)
-    || pianoStavesOf(saved) !== pianoStavesOf(draft);
+    || pianoStavesOf(saved) !== pianoStavesOf(draft)
+    || NAV_KEY_LINES.some((key) => String(saved.navKeys?.[key]) !== String(draft.navKeys?.[key]));
 }
 
 /** What the aid of `line` does, under its line: its numbers read from the rules at call time (System config can change them); none for the Tempo aids, whose names say it. */
@@ -306,11 +334,11 @@ export function learnHelpNote(line: LearnHelpLine): string | null {
   }
 }
 
-/** A line of the page: an aid's Yes and No, a Tempo number's steps, a lap number's steps, Performance's lowest counting medal (ft_1_67 rule 5), or the staves of the piano navigation. */
-export type LearnHelpEntry = { readonly aid: LearnHelpLine } | { readonly number: AutotrainNumber } | { readonly lap: LapNumber } | { readonly counts: true } | { readonly staves: true };
+/** A line of the page: an aid's Yes and No, a Tempo number's steps, a lap number's steps, Performance's lowest counting medal (ft_1_67 rule 5), the staves of the piano navigation, or one of its keys (ft_1_90 rule 22). */
+export type LearnHelpEntry = { readonly aid: LearnHelpLine } | { readonly number: AutotrainNumber } | { readonly lap: LapNumber } | { readonly counts: true } | { readonly staves: true } | { readonly key: NavKeyLine };
 
-/** The page's parts, each starting a page of its own: the new piece heard first and Notes' aid, Pulse's aids, Performance's lowest counting medal (apart, so each page has room to say what its lines do), the book's and the oak spirit's aids, the stand's exercises, the rhythm trainer with its numbers, the band, the laps of marked bars, the way round the game by the piano's keys, the Tempo layer's aids, its numbers. */
-export const LEARN_HELP_PARTS = ['notes', 'learn', 'counts', 'book', 'stand', 'rhythm', 'band', 'laps', 'piano', 'tempo', 'numbers'] as const;
+/** The page's parts, each starting a page of its own: the new piece heard first and Notes' aid, Pulse's aids, Performance's lowest counting medal (apart, so each page has room to say what its lines do), the book's and the oak spirit's aids, the stand's exercises, the rhythm trainer with its numbers, the band, the laps of marked bars, the way round the game by the piano's keys, those keys themselves, the Tempo layer's aids, its numbers. */
+export const LEARN_HELP_PARTS = ['notes', 'learn', 'counts', 'book', 'stand', 'rhythm', 'band', 'laps', 'piano', 'keys', 'tempo', 'numbers'] as const;
 export type LearnHelpPart = (typeof LEARN_HELP_PARTS)[number];
 
 /**
@@ -329,6 +357,7 @@ export function learnHelpPages(rows: number): { part: LearnHelpPart; entries: Le
     band: [{ aid: 'backing' }],
     laps: [{ aid: 'lapCount' }, { lap: 'inRow' }, { aid: 'lapSlower' }, { lap: 'slowerAfter' }],
     piano: [{ aid: 'pianoKeys' }, { staves: true }],
+    keys: NAV_KEY_LINES.map((key) => ({ key })),
     tempo: AUTOTRAIN_AIDS.map((aid) => ({ aid })),
     numbers: TEMPO_NUMBERS.map((number) => ({ number })),
   };
