@@ -1,7 +1,8 @@
 import { bandGain } from '../core/backing/book';
+import { hasOwnChords } from '../core/band/ownChords';
 import { ROUNDS, flipRound, restsIn, roundsOf, seatsInRound, type Rests } from '../core/band/rounds';
 import { STUDENT, jobAt, keepRoom, seat, sittersFor, type Member, type Seats, type Sitter } from '../core/band/seats';
-import { jobOf, partPieceId, type Job, type PartId } from '../core/band/tune';
+import { jobOf, partPieceId, type Job } from '../core/band/tune';
 import { characterKnown } from '../core/character/character';
 import type { Chart } from '../core/chart';
 import type { WorldState } from '../core/island/worldState';
@@ -11,11 +12,11 @@ import { pieceLearned } from '../core/learn/route';
 import { MARK, lapMark } from '../core/text/marks';
 import { t } from '../core/text/strings';
 import { bandPace } from './adventure/bandTalk';
-import { eveningAhead, kindOfTune, roomSet } from './adventure/bandWishes';
+import { eveningAhead, kindOfTune, ownKeys, roomSet } from './adventure/bandWishes';
 import { CHARACTERS } from './adventure/scenesData';
 import { lineText } from './adventure/sceneScript';
 import { bandTitle } from './band/bandTitle';
-import { loadMusicians, partsTaken, type PartTaken } from './band/musiciansUnder';
+import { loadMusicians, partsTaken, type OwnKeys, type PartTaken } from './band/musiciansUnder';
 import { RoundsHeard } from './band/RoundsHeard';
 import { contextOf } from './context';
 import { dayString } from '../io/teacher/teacherDesk';
@@ -77,6 +78,8 @@ export class BandScene extends PixelScene {
   private full = false;
   /** The student gives the beat (rule 7, step 3); else the band keeps it. */
   private leads = false;
+  /** The band goes by the chords the student gave a tune, where it can (step 4). */
+  private ownChords = false;
   /** The band as it plays the rounds of the tune to be heard; null in silence. */
   private heard: RoundsHeard | null = null;
   /** The notes on the lines, painted anew as a round begins. */
@@ -96,7 +99,7 @@ export class BandScene extends PixelScene {
     this.members = [];
     this.seats = {};
     this.rests = {};
-    this.leads = false;
+    this.leads = this.ownChords = false;
   }
 
   override create(): void {
@@ -115,6 +118,7 @@ export class BandScene extends PixelScene {
       this.full = room.full;
       this.rests = room.rests;
       this.leads = room.leads;
+      this.ownChords = room.ownChords;
       void loadMusicians(this.taken, contextOf(this).audio);
       this.redraw();
     });
@@ -133,8 +137,8 @@ export class BandScene extends PixelScene {
   }
 
   /** The page as it stands, for the tests. */
-  get page(): { tune: string; seats: Seats; full: boolean; rests: Rests; leads: boolean; playing: boolean; round: number | null } {
-    return { tune: this.tune, seats: this.seats, full: this.full, rests: this.rests, leads: this.leads, playing: this.heard !== null, round: this.heard?.round ?? null };
+  get page(): { tune: string; seats: Seats; full: boolean; rests: Rests; leads: boolean; ownChords: boolean; playing: boolean; round: number | null } {
+    return { tune: this.tune, seats: this.seats, full: this.full, rests: this.rests, leads: this.leads, ownChords: this.ownKeys !== undefined, playing: this.heard !== null, round: this.heard?.round ?? null };
   }
 
   private get job(): Job {
@@ -147,7 +151,12 @@ export class BandScene extends PixelScene {
   }
 
   private get taken(): PartTaken[] {
-    return partsTaken(this, this.tune, this.seats);
+    return partsTaken(this, this.tune, this.seats, undefined, this.ownKeys);
+  }
+
+  /** The student's own chords the band goes by now. */
+  private get ownKeys(): OwnKeys | undefined {
+    return ownKeys(this.world, this.tune, this.seats, this.ownChords);
   }
 
   private chartOf(part: string): Chart | undefined {
@@ -178,13 +187,14 @@ export class BandScene extends PixelScene {
   }
 
   /** Another tune, another arrangement or part: drawn, kept, and heard anew where it was sounding. */
-  private change(next: { tune?: string; seats?: Seats; full?: boolean; rests?: Rests }): void {
+  private change(next: { tune?: string; seats?: Seats; full?: boolean; rests?: Rests; ownChords?: boolean }): void {
     const sounding = this.heard !== null;
     this.silence();
     this.tune = next.tune ?? this.tune;
     this.seats = next.seats ?? this.seats;
     this.full = next.full ?? this.full;
     this.rests = next.rests ?? this.rests;
+    this.ownChords = next.ownChords ?? this.ownChords;
     this.keepPage();
     if (sounding) this.listen();
     this.redraw();
@@ -200,7 +210,7 @@ export class BandScene extends PixelScene {
   private keepPage(): void {
     if (this.world) {
       const { profiles } = contextOf(this), { id } = profiles.profile;
-      this.world = keepRoom(this.world, { tune: this.tune, seats: this.seats, ...(this.full ? { full: true } : {}), ...(Object.keys(this.rests).length > 0 ? { rests: this.rests } : {}), ...(this.leads ? { leads: true } : {}) });
+      this.world = keepRoom(this.world, { tune: this.tune, seats: this.seats, ...(this.full ? { full: true } : {}), ...(Object.keys(this.rests).length > 0 ? { rests: this.rests } : {}), ...(this.leads ? { leads: true } : {}), ...(this.ownChords ? { ownChords: true } : {}) });
       void this.watchSave(`world:${id}`, profiles.saveWorld(id, this.world));
     }
   }
@@ -215,7 +225,7 @@ export class BandScene extends PixelScene {
   private listen(): void {
     const chart = this.chartOf(this.ownPart), { audio } = contextOf(this);
     if (!chart) return;
-    const rounds = Array.from({ length: roundsOf(this.seats, this.rests) }, (_, round) => partsTaken(this, this.tune, seatsInRound(this.seats, this.rests, round)));
+    const rounds = Array.from({ length: roundsOf(this.seats, this.rests) }, (_, round) => partsTaken(this, this.tune, seatsInRound(this.seats, this.rests, round), undefined, this.ownKeys));
     const heard = this.heard = new RoundsHeard({ own: chart, percent: this.pace, rounds }, audio);
     void loadMusicians(this.taken, audio).then(() => {
       if (this.heard === heard) heard.begin(audio.clock.nowMs() + LEAD_IN_MS);
@@ -246,7 +256,7 @@ export class BandScene extends PixelScene {
 
   protected override toolbarItems(): ToolbarItem[] {
     if (!this.ready || this.tunes.length === 0) return [];
-    const own = this.ownPart, { host } = this.opened, fromSong = { bandTune: this.tune, seats: this.seats, rests: this.rests, ...(this.leads ? { leads: true as const } : {}), ...(host === undefined ? {} : { host }) };
+    const own = this.ownPart, { host } = this.opened, { ownKeys: chords } = this, fromSong = { bandTune: this.tune, seats: this.seats, rests: this.rests, ...(this.leads ? { leads: true as const } : {}), ...(chords ? { chords } : {}), ...(host === undefined ? {} : { host }) };
     const tunes = (): MenuItem[] => this.tunes.map((tune) => ({ label: this.titleOf(tune), ...this.kindOf(tune), keepCase: true, active: tune === this.tune, onPick: () => this.change({ tune }) }));
     return [
       { label: t('band.tunes'), icon: TOOL_ICONS.songs, iconOnly: true, tooltip: t('band.tunes'), menu: { cell: TUNE_CELL, columns: TUNE_COLUMNS, items: tunes }, onClick: () => undefined },
@@ -255,6 +265,8 @@ export class BandScene extends PixelScene {
       ...(this.taken.length > 0 ? [{ label: t('band.leads'), icon: TOOL_ICONS.bandFollows, iconOnly: true, tooltip: t('band.leads'), active: this.leads, onClick: () => this.lead(!this.leads) }] : []),
       // the student has the chords and somebody the tune: they may be chords of their own (rule 7, step 4)
       ...(this.job === 'chords' && this.taken.some((part) => jobOf(part.part) === 'tune') ? [{ label: t('ownChords.open'), icon: TOOL_ICONS.chordLine, iconOnly: true, tooltip: t('ownChords.open'), offered: this.world?.band?.chords === undefined, onClick: () => startScene(this, 'ownChords', { tune: this.tune, seats: this.seats, ...(host === undefined ? {} : { host }) }) }] : []),
+      // the student has the tune, and gave it chords before: the others play those, or the written ones
+      ...(this.job === 'tune' && this.taken.length > 0 && hasOwnChords(this.world, this.tune) ? [{ label: t('band.ownChords'), icon: TOOL_ICONS.chordLine, iconOnly: true, tooltip: t('band.ownChords'), active: this.ownChords, onClick: () => this.change({ ownChords: !this.ownChords }) }] : []),
       ...(contextOf(this).flags.learn ? [{ label: t('band.learn'), icon: TOOL_ICONS.learn, iconOnly: true, offered: !this.learned(own), onClick: () => startScene(this, 'practice', { chartId: own, learn: true, oneOff: true, fromSong }) }] : []),
       { label: t('band.play'), icon: TOOL_ICONS.play, main: true, onClick: () => startScene(this, 'practice', { chartId: own, percent: this.pace, fromSong }) },
     ];
@@ -324,10 +336,10 @@ export class BandScene extends PixelScene {
 
   /** The notes of each line, in the color of whoever has it: faint where nobody does, and while its musician rests in the round heard. */
   private paintNotes(ink: Phaser.GameObjects.Graphics): void {
-    const parts = new Map<Job, PartId>(this.taken.map(({ part }) => [jobOf(part), part]));
+    const parts = new Map(this.taken.map(({ part, chart }) => [jobOf(part), chart]));
     ink.clear();
     for (const { job, roll } of this.lines) {
-      const sitter = this.seats[job] ?? null, own = sitter === STUDENT, chart = this.chartOf(own ? this.ownPart : partPieceId(this.tune, parts.get(job) ?? job));
+      const sitter = this.seats[job] ?? null, own = sitter === STUDENT, chart = own ? this.chartOf(this.ownPart) : (parts.get(job) ?? this.chartOf(partPieceId(this.tune, job)));
       if (!chart) continue;
       const silent = sitter === null || (!own && this.heard !== null && restsIn(this.rests, job, this.heard.round)), light = !own && !silent;
       ink.fillStyle(PALETTE[light ? talkColour('character', sitter) : C.ink]!, silent ? NOBODY_ALPHA : 1).lineStyle(0.6, PALETTE[C.ink]!, 1);

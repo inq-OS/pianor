@@ -14,7 +14,7 @@ const shot = async (page: Page, name: string) => {
 const STAND = 'Your band: who plays what';
 /** A picture every player has on the stand. */
 const EAR = 'Ear training';
-const page_ = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('band') as unknown as { page: { tune: string; seats: Record<string, string | null>; full: boolean; leads: boolean; rests: Record<string, number[]>; playing: boolean; round: number | null } }).page);
+const page_ = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('band') as unknown as { page: { tune: string; seats: Record<string, string | null>; full: boolean; leads: boolean; ownChords: boolean; rests: Record<string, number[]>; playing: boolean; round: number | null } }).page);
 const kept = (page: Page) => page.evaluate(async () => {
   const { profiles } = window.__game.registry.get('context');
   return (await profiles.worldOf(profiles.profile.id))?.band?.room ?? null;
@@ -296,6 +296,44 @@ test.describe("the student's band in their room (ft_1_83, slice 2)", () => {
     await shot(page, 'chords-4-again');
     await page.keyboard.press('Escape');
     await waitForScene(page, 'band');
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_83.AC11 the student has the tune, and the band plays the chords they gave it, on its page and under their play, until the switch says otherwise', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual');
+    await page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context'), { id } = profiles.profile, on = { rounds: 3, provenOn: '1998-11-20', joinedOn: '1998-11-21' };
+      const chords = [[48, 52, 55], [55], [53, 57, 60], [55, 59, 62], [53, 57, 60]];
+      await profiles.saveWorld(id, {
+        ...(await profiles.worldOf(id))!, flags: ['met-traveller', 'known-traveller'],
+        band: { musicians: { traveller: { ...on, job: 'chords' } }, chords: { 'ode-to-joy': chords }, room: { tune: 'ode-to-joy', seats: { tune: 'student', chords: 'traveller' } } },
+      });
+      window.__game.scene.stop('menu');
+      window.__game.scene.start('band', { tune: 'ode-to-joy' });
+    });
+    await waitForScene(page, 'band');
+    /** The pitch classes under the first note of the third chord, a C in the tune's own harmony and an F in the student's. */
+    const under = (scene: 'band' | 'practice') => page.evaluate((key) => {
+      const at = window.__game.scene.getScene(key) as unknown as Record<'taken' | 'musicians', { chart: { notes: { tick: number; midi: number }[] } }[]>;
+      const { notes } = (key === 'band' ? at.taken : at.musicians)[0]!.chart, first = notes.filter((n) => n.tick >= 3 * 480 && n.tick < 4 * 480);
+      return [...new Set(first.map((n) => n.midi % 12))].sort((a, b) => a - b);
+    }, scene);
+    await press(page, 'The band plays your chords');
+    await expect.poll(async () => (await page_(page)).ownChords).toBe(true);
+    await expect.poll(() => kept(page)).toMatchObject({ ownChords: true });
+    expect(await under('band')).toEqual([0, 5, 9]);
+    await shot(page, 'own-1-page');
+    await press(page, 'Hear the band');
+    await expect.poll(async () => (await page_(page)).playing).toBe(true);
+    await press(page, 'Play with the band');
+    await waitForScene(page, 'practice');
+    expect(await under('practice')).toEqual([0, 5, 9]);
+    await shot(page, 'own-2-played');
+    await page.keyboard.press('Escape');
+    await waitForScene(page, 'band');
+    await press(page, 'The band plays your chords');
+    await expect.poll(async () => (await page_(page)).ownChords).toBe(false);
+    expect(await under('band')).not.toEqual([0, 5, 9]);
     expectNoErrors(errors);
   });
 

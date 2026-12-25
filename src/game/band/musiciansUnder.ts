@@ -1,4 +1,5 @@
 import type { Lead } from '../../core/band/following';
+import { chordPlaces, givenChords, movedPart, type ChordPlace, type GivenChord } from '../../core/band/ownChords';
 import { breathsOf, moveOf, type Touch } from '../../core/band/playing';
 import type { BandNote, BandScore } from '../../core/band/score';
 import { STUDENT, type Seats } from '../../core/band/seats';
@@ -37,17 +38,26 @@ export interface PartTaken {
   readonly move?: number;
 }
 
-/** The parts the musicians of `seats` play of `tune`: the fuller one of a job once the student has learned it, else the plain one (ft_1_83 rule 6). */
-export function partsTaken(scene: Phaser.Scene, tune: string, seats: Seats, now: PlaceNow = IN_THE_ROOM): PartTaken[] {
+/** The keys the student gave at each place of a chord. */
+export type OwnKeys = readonly (readonly number[])[];
+
+/** The parts the musicians of `seats` play of `tune`: the fuller one of a job once the student has learned it, else the plain one (ft_1_83 rule 6), under the student's chords where `own` gives them. */
+export function partsTaken(scene: Phaser.Scene, tune: string, seats: Seats, now: PlaceNow = IN_THE_ROOM, own?: OwnKeys): PartTaken[] {
   const { pieces, profiles } = contextOf(scene);
-  return JOBS.flatMap((job) => {
+  const parts = JOBS.flatMap((job) => {
     const who = seats[job], musician = who === undefined || who === STUDENT ? undefined : MUSICIANS.get(who);
     if (who === undefined || !musician) return [];
     const full = profiles.learnProgressOf(partPieceId(tune, `${job}-full`)).learnedAt !== undefined;
     const part: PartId = full ? `${job}-full` : job, chart = pieces.find(partPieceId(tune, part))?.chart;
     return chart ? [{ character: who, part, instrument: musician.instrument, chart, touch: touchOf(scene, who, now) }] : [];
   });
+  const chart = own && pieces.find(partPieceId(tune, 'tune'))?.chart, places = chart && chordPlaces(chart, chart.chords ?? '');
+  return places ? movedParts(parts, chart, places, givenChords(chart, places, own)) : parts;
 }
+
+/** The parts as they go with the student's chords, on the octave the written ones ask their instruments for; the tune is the tune. */
+export const movedParts = (parts: readonly PartTaken[], tune: Chart, places: readonly ChordPlace[], given: readonly (GivenChord | null)[]): PartTaken[] =>
+  parts.map((part) => (jobOf(part.part) === 'tune' ? part : { ...part, move: part.move ?? moveOf(part.chart, part.instrument), chart: movedPart(part.chart, tune, places, given, part.part) }));
 
 /** Fetches the instruments, before the student begins. Never rejects. */
 export async function loadMusicians(parts: readonly PartTaken[], audio: Pick<GameAudio, 'musicians'>): Promise<void> {

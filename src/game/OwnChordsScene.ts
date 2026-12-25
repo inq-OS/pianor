@@ -1,10 +1,9 @@
 import { chordText } from '../core/backing/chordNames';
 import { ChordPlay } from '../core/band/chordPlay';
 import type { Lead } from '../core/band/following';
-import { chordOf, chordPlaces, fitOf, keepChords, movedPart, ownChordsChart, rubsAt, type ChordPlace, type GivenChord } from '../core/band/ownChords';
+import { chordPlaces, fitOf, givenChords, keepChords, ownChordsChart, rubsAt, type ChordPlace, type GivenChord } from '../core/band/ownChords';
 import type { Seats } from '../core/band/seats';
-import { jobOf, partPieceId } from '../core/band/tune';
-import { moveOf } from '../core/band/playing';
+import { partPieceId } from '../core/band/tune';
 import type { Chart } from '../core/chart';
 import { barIndexAtTick } from '../core/chart/time';
 import type { WorldState } from '../core/island/worldState';
@@ -19,7 +18,7 @@ import { Transport } from '../core/transport';
 import { bandPace } from './adventure/bandTalk';
 import { bandTitle } from './band/bandTitle';
 import type { BandPlayer } from './band/BandPlayer';
-import { loadMusicians, partsTaken, playTogether, scoreOf, type PartTaken } from './band/musiciansUnder';
+import { loadMusicians, movedParts, partsTaken, playTogether, scoreOf, type PartTaken } from './band/musiciansUnder';
 import { RoundsHeard } from './band/RoundsHeard';
 import { contextOf } from './context';
 import { startScene } from './scenes';
@@ -88,7 +87,7 @@ export class OwnChordsScene extends PixelScene {
     const { pieces } = contextOf(this), piece = pieces.find(partPieceId(data.tune, 'tune'))!;
     this.tune = piece.chart;
     this.places = chordPlaces(piece.chart, piece.chart.chords ?? '') ?? [];
-    this.parts = partsTaken(this, data.tune, data.seats).map((part) => ({ ...part, move: moveOf(part.chart, part.instrument) }));
+    this.parts = partsTaken(this, data.tune, data.seats);
     this.hand = this.newHand([]);
     this.transport = this.newTransport();
   }
@@ -164,7 +163,7 @@ export class OwnChordsScene extends PixelScene {
     this.over = false;
     this.hand.goTo(place);
     this.transport = this.newTransport();
-    this.band = playTogether({ parts: this.movedParts, percent: this.percent, loops: false, lead: () => this.lead }, this.transport, contextOf(this).audio, null);
+    this.band = playTogether({ parts: this.moved, percent: this.percent, loops: false, lead: () => this.lead }, this.transport, contextOf(this).audio, null);
     this.redraw();
   }
 
@@ -183,15 +182,13 @@ export class OwnChordsScene extends PixelScene {
     return { played: at(this.hand.given), awaited: at(this.hand.awaited) };
   }
 
-  /** The student's chords so far; null where none was ever given. */
+  /** The student's chords so far. */
   private get given(): (GivenChord | null)[] {
-    return this.places.map((place, i) => chordOf(this.tune.keyMap[0]!, this.hand.keys[i]!, place.leans));
+    return givenChords(this.tune, this.places, this.hand.keys);
   }
 
-  /** The musicians' parts as they go with the student's chords; the tune is the tune. */
-  private get movedParts(): PartTaken[] {
-    const { given, places, tune } = this;
-    return this.parts.map((part) => (jobOf(part.part) === 'tune' ? part : { ...part, chart: movedPart(part.chart, tune, places, given, part.part) }));
+  private get moved(): PartTaken[] {
+    return movedParts(this.parts, this.tune, this.places, this.given);
   }
 
   private pressed(midi: number): void {
@@ -218,7 +215,7 @@ export class OwnChordsScene extends PixelScene {
       else this.transport.startAtTick(from, now);
     }
     this.changed = true;
-    this.band?.revise(scoreOf({ parts: this.movedParts, percent: this.percent }), from);
+    this.band?.revise(scoreOf({ parts: this.moved, percent: this.percent }), from);
     this.band?.beat();
     this.redraw();
   }
@@ -271,7 +268,7 @@ export class OwnChordsScene extends PixelScene {
     const { audio } = contextOf(this);
     this.silence();
     this.keep();
-    const heard = this.heard = new RoundsHeard({ own: this.ownChart, percent: this.percent, rounds: [this.movedParts] }, audio);
+    const heard = this.heard = new RoundsHeard({ own: this.ownChart, percent: this.percent, rounds: [this.moved] }, audio);
     void loadMusicians(this.parts, audio).then(() => {
       if (this.heard === heard) heard.begin(audio.clock.nowMs() + LEAD_IN_MS);
     });

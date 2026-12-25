@@ -13,6 +13,8 @@ export interface BandReturn {
   readonly rests?: Rests;
   /** The student gives the beat, and the band follows (ft_1_83 rule 7, step 3). */
   readonly leads?: true;
+  /** The chords the student gave the tune, the keys at each place of one, where the band goes by them (step 4). */
+  readonly chords?: readonly (readonly number[])[];
   /** The student sent the musicians out on the practice screen, or they wait outside while its Wait mode is on; kept with the way back, so it holds through its details and results. */
   readonly out?: 'sent' | 'waits';
   /** Whose evening the band's page was open for (`BandData.host`). */

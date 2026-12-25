@@ -3949,6 +3949,7 @@ export const stringsEt: Record<StringKey, string> = {
   'band.hear': 'Kuula bändi',
   'band.stop': 'Peata',
   'band.learn': 'Õpi oma partii',
+  'band.ownChords': 'Bänd mängib sinu akorde',
   'band.leads': 'Bänd järgib sinu takti',
   'band.play': 'Mängi bändiga',
   'ownChords.open': 'Sinu enda akordid viisi alla',

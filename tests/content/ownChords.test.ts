@@ -13,7 +13,7 @@ const tunes = listBandTunes().map((id) => {
   const chart = (part: PartId) => pieces.find((p) => p.meta.id === partPieceId(id, part))!.chart;
   return { id, chart, chords: pieces[0]!.meta.chords! };
 });
-const UNDER: readonly PartId[] = ['second', 'second-full', 'bass', 'bass-full'];
+const UNDER: readonly PartId[] = ['second', 'second-full', 'chords', 'chords-full', 'bass', 'bass-full'];
 
 describe("the student's chords under the tunes of the band", () => {
   it.each(tunes)('ft_1_83.AC10 the written chords of $id never rub, and with them every part is as written', ({ chart, chords }) => {
@@ -37,6 +37,24 @@ describe("the student's chords under the tunes of the band", () => {
           // where the written chord is given the part stays as written, its passing notes too
           const other = at >= 0 && [...given[at]!.tones].sort().join() !== [...places[at]!.chord.tones].sort().join();
           if (other) expect(given[at]!.tones, `${part} at ${n.tick}`).toContain(pitchClass(n.midi));
+        }
+      }
+    }
+  });
+
+  it.each(tunes)('ft_1_83.AC11 the musician who has the chords of $id plays the whole chord given, no key of it twice at once', ({ chart, chords }) => {
+    const tune = chart('tune'), key = tune.keyMap[0]!, places = chordPlaces(tune, chords)!;
+    for (const degree of chordChoices(key.mode)[0]!) {
+      const { tones } = chordInKey(key, degree), given = places.map((p) => chordOf(key, tones.map((pc) => 48 + pc), p.leans));
+      for (const part of ['chords', 'chords-full'] as const) {
+        const was = chart(part), moved = movedPart(was, tune, places, given, part);
+        places.forEach((place, i) => {
+          const there = (c: typeof was) => c.notes.filter((n) => n.tick >= place.from && n.tick < place.to), before = new Set(there(was).map((n) => pitchClass(n.midi)));
+          if (before.size >= tones.length) expect(new Set(there(moved).map((n) => pitchClass(n.midi))), `${part}, place ${i}`).toEqual(new Set(given[i]!.tones));
+        });
+        for (const lone of [given, places.map((p) => chordOf(key, [48, 49], p.leans))]) {
+          const struck = movedPart(was, tune, places, lone, part).notes.map((n) => `${n.tick}:${n.midi}`);
+          expect(new Set(struck).size).toBe(struck.length);
         }
       }
     }

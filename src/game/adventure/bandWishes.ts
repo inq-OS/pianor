@@ -9,7 +9,8 @@ import { pieceLearned } from '../../core/learn/route';
 import { dayNumber } from '../../core/curriculum/evaluate';
 import type { PlaceNow } from '../../core/sound/sceneVoices';
 import { playedPart } from '../../core/band/playing';
-import { partsTaken } from '../band/musiciansUnder';
+import { hasOwnChords } from '../../core/band/ownChords';
+import { partsTaken, type OwnKeys } from '../band/musiciansUnder';
 import { contextOf } from '../context';
 import { talkColour } from '../ui/pixel/talkArt';
 import type { WishTold } from '../ui/pixel/wishArt';
@@ -42,7 +43,13 @@ export interface RoomSet {
   readonly rests: Rests;
   readonly full: boolean;
   readonly leads: boolean;
+  /** The student wants the band to go by their own chords, where it can. */
+  readonly ownChords: boolean;
 }
+
+/** The student's chords of `tune` the band goes by: where they are wanted, given, and the student has the tune, for a second voice or a bass of theirs is read as it is written. */
+export const ownKeys = (world: WorldState | null, tune: string, seats: Seats, wanted: boolean): OwnKeys | undefined =>
+  (wanted && seats.tune === STUDENT && hasOwnChords(world, tune) ? world?.band?.chords?.[tune] : undefined);
 
 export function roomSet(scene: Phaser.Scene, world: WorldState | null): RoomSet {
   const tunes = contextOf(scene).pieces.bandTunes(), room = world?.band?.room;
@@ -50,7 +57,7 @@ export function roomSet(scene: Phaser.Scene, world: WorldState | null): RoomSet 
     const musician = MUSICIANS.get(character);
     return musician ? [{ character, jobs: musician.jobs, job }] : [];
   });
-  return { members, tune: room && tunes.includes(room.tune) ? room.tune : (tunes[0] ?? ''), seats: seatsOf(room?.seats, members), rests: room?.rests ?? {}, full: room?.full === true, leads: room?.leads === true };
+  return { members, tune: room && tunes.includes(room.tune) ? room.tune : (tunes[0] ?? ''), seats: seatsOf(room?.seats, members), rests: room?.rests ?? {}, full: room?.full === true, leads: room?.leads === true, ownChords: room?.ownChords === true };
 }
 
 /** Who comes to the evening of `host`, of the band as it is set in the room. */
@@ -78,14 +85,14 @@ export function wishTold(scene: Phaser.Scene, world: WorldState, host: Character
 
 /** The band at the evening of `host`, as the student set it in the room (tune, jobs, rounds), with as many musicians as there are seats; null when the student has no part in it. */
 export function wishBand(scene: Phaser.Scene, world: WorldState, host: CharacterId, day: DayString, now: PlaceNow): Pick<BandInput, 'chart' | 'percent' | 'laps'> | null {
-  const wish = world.band?.evenings?.[host]?.wish, { tune, rests, full } = roomSet(scene, world);
+  const wish = world.band?.evenings?.[host]?.wish, { tune, rests, full, ownChords } = roomSet(scene, world);
   if (!wish) return null;
   const seats = whoComes(scene, world, host, day, wish), job = jobAt(seats, STUDENT) ?? 'tune', part = partPieceId(tune, full ? `${job}-full` : job);
   const chart = contextOf(scene).pieces.find(part)?.chart;
   if (!chart) return null;
-  const percent = bandPace(scene, part);
-  const laps = Array.from({ length: WISH_ROUNDS }, (_, round) => partsTaken(scene, tune, seatsInRound(seats, rests, round), now)
-    .map(({ character, part: plays, instrument, chart: played, touch }) => ({ character: character!, instrument, notes: playedPart(played, instrument, percent, undefined, touch, jobOf(plays)) })));
+  const percent = bandPace(scene, part), own = ownKeys(world, tune, seats, ownChords);
+  const laps = Array.from({ length: WISH_ROUNDS }, (_, round) => partsTaken(scene, tune, seatsInRound(seats, rests, round), now, own)
+    .map(({ character, part: plays, instrument, chart: played, touch, move }) => ({ character: character!, instrument, notes: playedPart(played, instrument, percent, move, touch, jobOf(plays)) })));
   return { chart, percent, laps };
 }
 

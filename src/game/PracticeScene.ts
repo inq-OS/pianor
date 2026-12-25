@@ -38,6 +38,7 @@ import { baselinePercent } from '../core/learn/tempo';
 import type { BandPlayer } from './band/BandPlayer';
 import { roundsOf, seatsInRound } from '../core/band/rounds';
 import { loadMusicians, partsTaken, playTogether, type PartTaken } from './band/musiciansUnder';
+import { ownChordNames } from './band/ownChordNames';
 import { loadBand, playUnder } from './band/songBandUnder';
 import { VISITOR_INK } from './adventure/exchangeView';
 import { CHARACTER_PIECES } from './adventure/scenesData';
@@ -2145,6 +2146,8 @@ export class PracticeScene extends PixelScene {
   private chordLine(first: number): NamedChord[] {
     const { profiles } = contextOf(this);
     if (profiles.staffSettings.chords !== true || !this.chordLineOffered) return [];
+    const own = this.musicians ? bandOf(this.startData.fromSong)?.chords : undefined;
+    if (own) return ownChordNames(this.song, own, profiles.noteNaming).map(({ tick, name }) => ({ tick: tick - this.song.bars[first]!.startTick, name }));
     const { song, keptBacking: kept } = this;
     if (this.songChords?.song !== song || this.songChords.kept !== kept) this.songChords = { song, kept, read: songChords(song, kept) };
     const { read } = this.songChords;
@@ -2167,7 +2170,7 @@ export class PracticeScene extends PixelScene {
 
   /** The musicians on the other parts of the tune, when it is played with the student's band (ft_1_83, slice 2); null for any other piece, and with nobody on them. */
   private get musicians(): readonly PartTaken[] | null {
-    const band = bandOf(this.startData.fromSong), parts = band ? partsTaken(this, band.bandTune, band.seats) : [];
+    const band = bandOf(this.startData.fromSong), parts = band ? partsTaken(this, band.bandTune, band.seats, undefined, band.chords) : [];
     return parts.length > 0 ? parts : null;
   }
 
@@ -2175,7 +2178,7 @@ export class PracticeScene extends PixelScene {
   private get musiciansNow(): readonly PartTaken[] {
     const band = bandOf(this.startData.fromSong);
     if (!band?.rests || this.startData.section) return this.musicians ?? [];
-    return partsTaken(this, band.bandTune, seatsInRound(band.seats, band.rests, this.startData.lap ?? 0));
+    return partsTaken(this, band.bandTune, seatsInRound(band.seats, band.rests, this.startData.lap ?? 0), undefined, band.chords);
   }
 
   /** The round played, of how many ("↻2/3"), while the student's band plays the whole tune and somebody rests in a round; null else. */

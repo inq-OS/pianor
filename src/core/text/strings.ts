@@ -3980,6 +3980,7 @@ export const strings = {
   'band.hear': 'Hear the band',
   'band.stop': 'Stop',
   'band.learn': 'Learn my part',
+  'band.ownChords': 'The band plays your chords',
   'band.leads': 'The band follows your beat',
   'band.play': 'Play with the band',
   'ownChords.open': 'Your own chords under the tune',
