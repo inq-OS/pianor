@@ -660,7 +660,10 @@ export async function playWithVirtualPiano(page: Page, midis: number[]): Promise
   }, midis);
 }
 
-/** Each key at its written time on the clock that runs in the scene `key` (its session's transport): those of one tick together. */
+/**
+ * Each key at its written time on the clock that runs in the scene `key` (its session's transport): those of one tick together.
+ * Each press is stamped with that time, so a busy machine is not the student's lateness.
+ */
 export async function playOnTheClock(page: Page, key: string, notes: readonly { readonly midi: number; readonly tick: number }[]): Promise<void> {
   await page.evaluate(({ scene, due }) => new Promise<void>((done) => {
     const left = [...due].sort((a, b) => a.tick - b.tick);
@@ -669,8 +672,8 @@ export async function playOnTheClock(page: Page, key: string, notes: readonly { 
       const transport = session?.transport ?? playSession?.transport; // the practice screen's own `session` is its score so far
       const now = window.__game.registry.get('context').audio.clock.nowMs();
       while (left.length > 0 && (transport?.timeOfTick(left[0]!.tick) ?? Infinity) <= now) {
-        const { midi } = left.shift()!;
-        window.__virtualDevice!.press(midi, 80);
+        const { midi, tick } = left.shift()!;
+        window.__virtualDevice!.press(midi, 80, performance.now() - (now - transport!.timeOfTick(tick)!));
         window.__virtualDevice!.release(midi);
       }
       if (left.length === 0) done();

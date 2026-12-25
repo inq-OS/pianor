@@ -55,7 +55,7 @@ async function goOn(page: Page): Promise<void> {
 }
 
 test.describe('The Tartu student (ft_1_83)', () => {
-  test('ft_1_83.AC1 with their song taught they ask for three new pages: one let go by does not count, the same one again neither, those read are kept when the student leaves, and the third brings the offer of a part', async ({ page }) => {
+  test('ft_1_83.AC1 with their song taught they ask for three new pages: one let go by does not count, the same one again neither, those read are kept when the student leaves, and the third brings the offer of a part', { tag: '@alone' }, async ({ page }) => {
     test.slow();
     const errors = await openGame(page, '?device=virtual&actors=1&learn=1');
     await page.evaluate(async () => {
