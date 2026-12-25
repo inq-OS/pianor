@@ -395,12 +395,14 @@ test.describe('theory lessons (ft_1_39)', () => {
     await page.evaluate(() => { const lesson = window.__game.scene.getScene('lesson') as unknown as { endShow(): void; run: { startAt(index: number): void }; redraw(): void }; lesson.endShow(); lesson.run.startAt(2); lesson.redraw(); });
     // the pitfall: a long plain note, a dotted one, a long plain one, a dotted one; the pace is the page's own clock
     const play = (dotted: number) => page.evaluate(async (hold) => {
-      const wait = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
+      // each key says when it was meant, so a late timer does not change how long it was held
+      const until = (at: number) => new Promise((ok) => setTimeout(ok, at - performance.now()));
+      let at = performance.now();
       for (const [midi, slot, held] of [[64, 900, 800], [62, 300, hold], [60, 900, 800], [62, 300, hold]] as const) {
-        window.__virtualDevice!.press(midi, 80);
-        await wait(held);
-        window.__virtualDevice!.release(midi);
-        await wait(slot - held);
+        window.__virtualDevice!.press(midi, 80, at);
+        await until(at + held);
+        window.__virtualDevice!.release(midi, at + held);
+        await until(at += slot);
       }
     }, dotted);
     const touched = () => page.evaluate(() => (window.__game.scene.getScene('lesson') as unknown as { run: { touched(): { heldRight: boolean }[] | null } }).run.touched()?.map((n) => n.heldRight) ?? null);
