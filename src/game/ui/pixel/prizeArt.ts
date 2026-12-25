@@ -130,25 +130,25 @@ export const ACORN_INK = { nut: [C.orangeDark, C.buffDark, C.buff], cup: [C.umbe
 export function acorn(): Bitmap {
   const out = createBitmap(ITEM_SIZE.width, ITEM_SIZE.height);
   const [nutDark, nut, nutLight] = ACORN_INK.nut, [cupDark, cup, cupLight] = ACORN_INK.cup;
-  const long = { from: { x: 24, y: 10 }, to: { x: 41, y: 38.5 } } as const;
-  aslant(out, long.from, long.to, ACORN_INK.line, (u) => (u > 0.93 ? 1.4 : 11.5 * Math.sqrt(Math.max(0, 1 - Math.max(0, (u - 0.3) / 0.66) ** 2.4))), (u, v) => {
+  const long = { from: { x: 23, y: 11 }, to: { x: 38.5, y: 36.5 } } as const;
+  aslant(out, long.from, long.to, ACORN_INK.line, (u) => (u > 0.93 ? 1.4 : 10.5 * Math.sqrt(Math.max(0, 1 - Math.max(0, (u - 0.3) / 0.66) ** 2.4))), (u, v) => {
     // `side` runs from the shaded side to the lit one
     const side = v / 11.5;
     if (side > 0.42 && side < 0.6 && u > 0.38 && u < 0.62) return ACORN_INK.glint;
     return side > 0.3 ? nutLight : side > -0.35 ? nut : nutDark;
   });
   // the cup: a deep bowl over the nut's upper third, its scales in rows that shift by half a scale
-  aslant(out, { x: 19, y: 3 }, { x: 29, y: 19 }, ACORN_INK.line, (u) => 13.5 * Math.pow(Math.sin(Math.min(1, u * 1.15 + 0.08) * Math.PI * 0.5), 0.6) * (u > 0.88 ? 0.93 : 1), (u, v) => {
+  aslant(out, { x: 19, y: 5 }, { x: 28, y: 19.5 }, ACORN_INK.line, (u) => 12.5 * Math.pow(Math.sin(Math.min(1, u * 1.15 + 0.08) * Math.PI * 0.5), 0.6) * (u > 0.88 ? 0.93 : 1), (u, v) => {
     const row = Math.floor(u * 5), across = v + (row % 2) * 2.2 + 44, step = across % 4.4;
     if (u * 5 - row > 0.72 || step < 1) return cupDark;
     return v > 4 ? cupLight : v > -6 ? cup : cupDark;
   });
-  for (const [x, y] of [[19, 4], [18, 3], [17, 2], [16, 2], [15, 1], [14, 1]] as const) { out.pixels[y * out.width + x] = C.brownLight; out.pixels[(y + 1) * out.width + x] = ACORN_INK.stalk; }
+  for (const [x, y] of [[19, 6], [18, 5], [17, 4], [16, 4], [15, 3]] as const) { out.pixels[y * out.width + x] = C.brownLight; out.pixels[(y + 1) * out.width + x] = ACORN_INK.stalk; }
   return out;
 }
 
 /** The singing branch's inks: the bark dark to light, its line, its leaves, and the notes it hums. */
-export const BRANCH_INK = { bark: [C.brownDark, C.brown, C.brownLight], line: C.umberDeep, leaf: [C.leafDark, C.leaf, C.leafLight], note: C.goldLight } as const;
+export const BRANCH_INK = { bark: [C.brownDark, C.brown, C.brownLight], line: C.umberDeep, leaf: [C.leafDark, C.leaf, C.leafLight], note: C.redDark, noteEdge: C.cream } as const;
 
 /** An oak's leaf in small, from its stalk at `base` to its `tip`, `half` wide to each side: round lobes, a midrib, its half toward the light pale. */
 function smallLeaf(out: Bitmap, base: { x: number; y: number }, tip: { x: number; y: number }, half: number, ink: { leaf: readonly [number, number, number]; line: number }): void {
@@ -156,8 +156,8 @@ function smallLeaf(out: Bitmap, base: { x: number; y: number }, tip: { x: number
   aslant(out, base, tip, ink.line, (u, side) => Math.max(1.2, half * leafReach(Math.min(0.99, u), side)), (u, v) => (Math.abs(v) < 0.6 && u < 0.85 ? dark : v * up > 0 ? light : mid));
 }
 
-/** A golden note with a dark line round it, its head's middle at (`x`, `y`). */
-function goldNote(out: Bitmap, x: number, y: number, ink: { note: number; line: number }): void {
+/** A note with a light line round it, its head's middle at (`x`, `y`). */
+function hummed(out: Bitmap, x: number, y: number, ink: { note: number; line: number }): void {
   const body = [[-1, -1], [0, -1], [1, -1], [-2, 0], [-1, 0], [0, 0], [1, 0], [-2, 1], [-1, 1], [0, 1], ...Array.from({ length: 8 }, (_, i) => [1, -2 - i]), [2, -9], [2, -8], [3, -8], [3, -7], [4, -6]] as const;
   const at = (dx: number, dy: number) => (y + dy) * out.width + x + dx;
   for (const [dx, dy] of body) for (const [ex, ey] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) if (x + dx! + ex < out.width && y + dy! + ey >= 0) out.pixels[at(dx! + ex, dy! + ey)] = ink.line;
@@ -166,7 +166,7 @@ function goldNote(out: Bitmap, x: number, y: number, ink: { note: number; line: 
 
 /**
  * Puuvaim's singing branch (`singing-branch`, the fourth rung): a crooked twig of his own tree, aslant, its broken end
- * pale, with oak leaves and an acorn on it, and golden notes among the leaves, for it hums the tree's tunes.
+ * pale, with oak leaves and an acorn on it, and notes among the leaves, for it hums the tree's tunes.
  */
 export function singingBranch(): Bitmap {
   const out = createBitmap(ITEM_SIZE.width, ITEM_SIZE.height);
@@ -174,23 +174,23 @@ export function singingBranch(): Bitmap {
   const wood = (a: { x: number; y: number }, b: { x: number; y: number }, from: number, to: number) => aslant(out, a, b, BRANCH_INK.line, (u) => from + (to - from) * u, (u, v) => (v < -0.6 ? barkLight : v < from * 0.35 ? (Math.floor(u * 30) % 7 === 0 ? barkDark : bark) : barkDark));
   // the leaves behind the wood first
   smallLeaf(out, { x: 22, y: 25 }, { x: 14, y: 6 }, 7, ink);
-  smallLeaf(out, { x: 41, y: 17 }, { x: 55, y: 26 }, 6, ink);
+  smallLeaf(out, { x: 41, y: 17 }, { x: 52, y: 26 }, 6, ink);
   // a side twig, then the twig itself in two bends
-  wood({ x: 27, y: 23 }, { x: 32, y: 8 }, 1.8, 1.2);
+  wood({ x: 27, y: 23 }, { x: 31, y: 10 }, 1.8, 1.2);
   wood({ x: 25, y: 25 }, { x: 47, y: 13 }, 2.6, 1.5);
-  wood({ x: 2, y: 35 }, { x: 27, y: 23.5 }, 3.6, 2.8);
-  for (const [x, y] of [[3, 33], [3, 34], [3, 35], [4, 35], [4, 34], [4, 36]] as const) out.pixels[y * out.width + x] = C.buffLight;
-  smallLeaf(out, { x: 30, y: 23 }, { x: 41, y: 38 }, 6.5, ink);
+  wood({ x: 4, y: 32 }, { x: 27, y: 23.5 }, 3.4, 2.8);
+  for (const [x, y] of [[5, 30], [5, 31], [5, 32], [6, 32], [6, 31], [6, 33]] as const) out.pixels[y * out.width + x] = C.buffLight;
+  smallLeaf(out, { x: 30, y: 23 }, { x: 41, y: 36 }, 6, ink);
   // an acorn on its stalk under the twig
-  blob(out, { x: 19, y: 33.5 }, { x: 4, y: 5 }, BRANCH_INK.line, (u, v) => (u + v < -0.3 ? C.buffLight : u + v > 0.7 ? C.buffDark : C.buff));
-  blob(out, { x: 19, y: 30 }, { x: 5, y: 2.6 }, BRANCH_INK.line, (u) => (u < 0 ? C.umberLight : C.umber));
-  goldNote(out, 36, 11, { note: BRANCH_INK.note, line: BRANCH_INK.line });
-  goldNote(out, 48, 10, { note: BRANCH_INK.note, line: BRANCH_INK.line });
+  blob(out, { x: 20, y: 32 }, { x: 4, y: 4.6 }, BRANCH_INK.line, (u, v) => (u + v < -0.3 ? C.buffLight : u + v > 0.7 ? C.buffDark : C.buff));
+  blob(out, { x: 20, y: 28.8 }, { x: 5, y: 2.6 }, BRANCH_INK.line, (u) => (u < 0 ? C.umberLight : C.umber));
+  hummed(out, 36, 13, { note: BRANCH_INK.note, line: BRANCH_INK.noteEdge });
+  hummed(out, 47, 13, { note: BRANCH_INK.note, line: BRANCH_INK.noteEdge });
   return out;
 }
 
 /** The seed of life's inks: the seed dark to light, its line, the sprout's green, and the light around it. */
-export const SEED_INK = { seed: [C.goldDark, C.gold, C.goldLight], line: C.orangeDark, sprout: [C.leafDark, C.leaf, C.leafLight], light: [C.goldLight, C.downLight] } as const;
+export const SEED_INK = { seed: [C.goldDark, C.gold, C.goldLight], line: C.orangeDark, sprout: [C.leafDark, C.leaf, C.leafLight], root: [C.umberDark, C.buffDark, C.buffLight], light: [C.goldLight, C.downLight] } as const;
 
 /**
  * Puuvaim's seed of life (`seed-of-life`, the top rung: the whole song, ft_1_32 slice 4): a golden seed split by the
@@ -202,30 +202,30 @@ export function seedOfLife(): Bitmap {
   const [seedDark, seed, seedLight] = SEED_INK.seed, [leafDark, leaf] = SEED_INK.sprout, [glow, spark] = SEED_INK.light;
   const set = (x: number, y: number, c: number) => { out.pixels[y * out.width + x] = c; };
   // the roots, thin and pale, behind the seed
-  for (const points of [[[26, 34], [24, 36], [22, 37], [19, 38], [17, 38]], [[29, 35], [29, 37], [30, 38], [31, 39]], [[31, 34], [34, 36], [37, 36], [39, 38]]] as const) {
-    points.slice(1).forEach(([x, y], i) => { for (const [px, py] of run([points[i]![0], points[i]![1]], [x, y])) { set(px, py, C.buffLight); if (py + 1 < out.height && out.pixels[(py + 1) * out.width + px] === 0) set(px, py + 1, C.buffDeep); } });
-  }
+  const roots = [[[26, 32], [23, 34], [20, 35], [16, 35]], [[29, 33], [29, 35]], [[31, 32], [34, 34], [37, 34], [40, 35]]].flatMap((points) => points.slice(1).flatMap(([x, y], i) => run([points[i]![0]!, points[i]![1]!], [x!, y!])));
+  for (const [x, y] of roots) for (let dy = -1; dy <= 2; dy++) for (const dx of [-1, 0, 1]) set(x + dx, y + dy, SEED_INK.root[0]);
+  for (const [x, y] of roots) { set(x, y, SEED_INK.root[2]); set(x, y + 1, SEED_INK.root[1]); }
   // the seed: broad at its foot, drawn in to its split top
-  aslant(out, { x: 28, y: 15 }, { x: 28, y: 37 }, SEED_INK.line, (u) => 11.5 * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.75)), 0.62), (u, v) => {
+  aslant(out, { x: 28, y: 14 }, { x: 28, y: 34.5 }, SEED_INK.line, (u) => 11.5 * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.75)), 0.62), (u, v) => {
     // `v` runs from the right side (below 0) to the left
     const side = v / 11.5, round = side - (u - 0.45) * 0.7;
     if (side > 0.42 && side < 0.6 && u > 0.36 && u < 0.62) return spark;
     return round > 0.35 ? seedLight : round > -0.35 ? seed : seedDark;
   });
   // the split and the light in it
-  for (let y = 17; y <= 30; y++) {
-    const half = Math.round((30 - y) * 0.42), mid = 28 + (y % 4 < 2 ? 0 : 1);
+  for (let y = 16; y <= 28; y++) {
+    const half = Math.round((28 - y) * 0.42), mid = 28 + (y % 4 < 2 ? 0 : 1);
     for (let x = mid - half - 1; x <= mid + half + 1; x++) set(x, y, x === mid - half - 1 || x === mid + half + 1 ? SEED_INK.line : Math.abs(x - mid) < 2 ? spark : glow);
   }
   // the sprout in one bend, a leaf to each side
-  smallLeaf(out, { x: 28, y: 12 }, { x: 9, y: 7 }, 5.6, { leaf: SEED_INK.sprout, line: C.halo });
-  smallLeaf(out, { x: 29, y: 10 }, { x: 47, y: 2 }, 5.6, { leaf: SEED_INK.sprout, line: C.halo });
-  for (let y = 9; y <= 20; y++) { const x = 28 + (y < 13 ? 1 : 0); set(x - 1, y, C.halo); set(x, y, leaf); set(x + 1, y, leafDark); set(x + 2, y, C.halo); }
+  smallLeaf(out, { x: 28, y: 12 }, { x: 10, y: 7 }, 5.2, { leaf: SEED_INK.sprout, line: C.halo });
+  smallLeaf(out, { x: 29, y: 10 }, { x: 46, y: 5 }, 5, { leaf: SEED_INK.sprout, line: C.halo });
+  for (let y = 9; y <= 19; y++) { const x = 28 + (y < 13 ? 1 : 0); set(x - 1, y, C.halo); set(x, y, leaf); set(x + 1, y, leafDark); set(x + 2, y, C.halo); }
   // the light round it: small crosses and dots
-  for (const at of [{ x: 9, y: 22 }, { x: 47, y: 19 }, { x: 25, y: 3 }, { x: 45, y: 32 }] as const) {
+  for (const at of [{ x: 9, y: 22 }, { x: 47, y: 19 }, { x: 24, y: 4 }, { x: 48, y: 30 }] as const) {
     for (const [x, y] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]] as const) set(at.x + x, at.y + y, x === 0 && y === 0 ? spark : glow);
   }
-  for (const [x, y] of [[13, 30], [51, 26], [42, 14], [14, 16], [5, 14], [52, 10]] as const) set(x, y, glow);
+  for (const [x, y] of [[9, 31], [52, 24], [42, 14], [14, 16], [5, 14], [52, 10]] as const) set(x, y, glow);
   return out;
 }
 
@@ -687,8 +687,10 @@ export function onBacking(picture: Bitmap, kind: BackingKind): Bitmap {
   return out;
 }
 
-/** The light round a prize won with no token lost, from the thing outward: how far each ring lies, its paint, and whether it covers its ring or every other pixel of it. */
-const GLOW = [{ paint: C.goldLight, whole: true }, { paint: C.gold, whole: true }, { paint: C.gold, whole: false }, { paint: C.goldDark, whole: false }] as const;
+/** The light round a prize won with no token lost, from the thing outward: each ring's paint, and how much of the way round it goes; the last ones stand out as rays. */
+const GLOW = [{ paint: C.cream, share: 1 }, { paint: C.goldLight, share: 1 }, { paint: C.gold, share: 0.55 }] as const;
+/** How many rays the light has. */
+const RAYS = 13;
 /** The fewest pixels of a thing that throws light: the sparks round a treasure throw none. */
 const THROWS = 40;
 
@@ -711,17 +713,19 @@ function solidParts(picture: Bitmap): Uint8Array {
   return part;
 }
 
-/** A prize won with no token lost (ft_1_52 rule 5): the same picture in its own light, bright at its edge and thinning out round it, with two glints. The rings past the picture's own edge are cut off. */
+/** A prize won with no token lost (ft_1_52 rule 5): the same picture in its own light, bright at its edge and going out in rays, with two glints. */
 export function glowing(picture: Bitmap): Bitmap {
   const { width, height } = picture, out = createBitmap(width, height), solid = solidParts(picture);
   let reached = solid;
-  GLOW.forEach(({ paint, whole }) => {
+  GLOW.forEach(({ paint, share }) => {
     const next = reached.slice();
     for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
       const i = y * width + x;
       if (reached[i] || ![[-1, 0], [1, 0], [0, -1], [0, 1]].some(([dx, dy]) => x + dx! >= 0 && x + dx! < width && y + dy! >= 0 && y + dy! < height && reached[i + dy! * width + dx!])) continue;
+      const turn = ((Math.atan2(y - height / 2, x - width / 2) / (2 * Math.PI) + 1) * RAYS) % 1;
+      if (turn >= share) continue;
       next[i] = 1;
-      if (whole || (x + y) % 2 === 0) out.pixels[i] = paint;
+      out.pixels[i] = paint;
     }
     reached = next;
   });
