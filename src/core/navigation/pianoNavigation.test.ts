@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { callKeys, chooseKeys, NAV_CLOSED, navIdle, navKey, navOpened, PIANO_NAV_RULES, tagPages, type NavAsk, type NavScreen, type NavState, samePage, spaced, spreadRow } from './pianoNavigation';
+import { backKey, callKeys, canCall, chooseKeys, NAV_CLOSED, nextKey, navIdle, navKey, navOpened, PIANO_NAV_RULES, tagPages, type NavAsk, type NavScreen, type NavState, samePage, spaced, spreadRow, withNavKey, type EndKeys } from './pianoNavigation';
 
 const EZ = { low: 36, high: 96 };
 const screen = (over: Partial<NavScreen> = {}): NavScreen => ({ ends: EZ, keys: chooseKeys(EZ), pages: 1, ...over });
@@ -133,5 +133,52 @@ describe('ft_1_90.AC16 a row of tags over things close together', () => {
     expect(samePage(['Off', 'Hours', '-1', '+1'], ['On', 'Hours', '-1', '+1'])).toBe(true);
     expect(samePage(['a', 'b', 'c'], ['d', 'e', 'c'])).toBe(false);
     expect(samePage(['a', 'b'], ['a', 'b', 'c'])).toBe(false);
+  });
+});
+
+describe('keys of the player\'s own (ft_1_90.AC26)', () => {
+  const own = (keys: EndKeys['own']): EndKeys => ({ ...EZ, own: keys });
+
+  it('the lowest black keys, or the lowest and the highest, call the notes up, and the standard ones no longer do', () => {
+    for (const call of [[37, 39], [36, 96]] as const) {
+      const on = screen({ ends: own({ call }) });
+      expect(play(NAV_CLOSED, [[call[0], 1000, 1200], [call[1], 1050, 1300]], on).state.open).toBe(true);
+      expect(play(NAV_CLOSED, [[call[0], 1000, 1200]], on).state.open).toBe(false);
+      expect(play(NAV_CLOSED, [[36, 1000, 1200], [38, 1050, 1300]], on).state.open).toBe(false);
+    }
+  });
+
+  it('three keys call only when all three are down', () => {
+    const on = screen({ ends: own({ call: [37, 39, 42] }) });
+    expect(play(NAV_CLOSED, [[37, 1000, 1200], [39, 1050, 1300]], on).state.open).toBe(false);
+    expect(play(NAV_CLOSED, [[37, 1000, 1200], [39, 1050, 1300], [42, 1060, 1300]], on).state.open).toBe(true);
+  });
+
+  it('the keys chosen go back and turn the page, and carry no note of their own', () => {
+    const ends = own({ back: 60, next: 94 }), keys = chooseKeys(ends);
+    expect(keys).toEqual([62, 64, 65, 67, 69, 71, 72, 74]);
+    expect(play(OPEN, [[60, 1000, 1100], [94, 2000, 2100]], screen({ ends, keys, pages: 2 })).asks).toEqual([{ kind: 'back' }, { kind: 'page' }]);
+    // the ends of the piano do nothing then
+    expect(play(OPEN, [[36, 1000, 1100]], screen({ ends, keys, pages: 2 })).asks).toEqual([]);
+  });
+
+  it('keys this piano does not have fall back to the standard ones, so there is always a way back', () => {
+    const ends: EndKeys = { low: 48, high: 72, own: { call: [22, 25], back: 22, next: 107 } };
+    expect([callKeys(ends), backKey(ends), nextKey(ends)]).toEqual([[48, 50], 48, 72]);
+  });
+
+  it('one key alone calls only near an end of the piano, and at most four together', () => {
+    expect([[36], [37], [41], [96], [90], [43], [60], [89], [], [60, 64], [36, 37, 38, 39], [36, 37, 38, 39, 40], [30, 36]].map((keys) => canCall(EZ, keys)))
+      .toEqual([true, true, true, true, false, false, false, false, false, true, true, false, false]);
+  });
+
+  it('a key that did the other thing swaps with it, and the standard keys leave nothing to save', () => {
+    const swapped = withNavKey(EZ, 'back', [96])!;
+    expect(swapped).toEqual({ back: 96, next: 36 });
+    expect([backKey(own(swapped)), nextKey(own(swapped))]).toEqual([96, 36]);
+    expect(withNavKey(own(swapped), 'back', [36])).toEqual({});
+    expect(withNavKey(own({ back: 37 }), 'call', [39, 37])).toEqual({ back: 37, call: [37, 39] });
+    expect(withNavKey(own({ back: 37, call: [37, 39] }), 'call', [36, 38])).toEqual({ back: 37 });
+    expect([withNavKey(EZ, 'back', [36, 38]), withNavKey(EZ, 'next', []), withNavKey(EZ, 'call', [60])]).toEqual([null, null, null]);
   });
 });

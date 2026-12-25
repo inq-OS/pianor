@@ -1,3 +1,5 @@
+import { pianoPicture } from '../../../core/layout/pianoPicture';
+import { whiteKeysUp, type EndKeys } from '../../../core/navigation/pianoNavigation';
 import { C } from '../pixel/palette';
 import { BASS_CLEF_BALL, BASS_CLEF_DOTS, BASS_CLEF_STROKE, TREBLE_CLEF_STROKE } from '../staff/glyphs';
 import { ellipse, line, polygon, pt, rect, type SharpIcon, type SharpPart } from './shapes';
@@ -64,16 +66,36 @@ function clefParts(clef: Clef): SharpPart[] {
 }
 
 /** What an end key does now: bring the notes up, go back, put them away, go on with the play that waits, skip the question, or turn to the next notes (`page` of `pages`). */
-export type EndSign = { readonly does: 'open'; readonly keys: number } | { readonly does: 'back' } | { readonly does: 'away' } | { readonly does: 'on' } | { readonly does: 'skip' } | { readonly does: 'next'; readonly page: number; readonly pages: number };
+export type EndSign = { readonly does: 'open' } | { readonly does: 'back' } | { readonly does: 'away' } | { readonly does: 'on' } | { readonly does: 'skip' } | { readonly does: 'next'; readonly page: number; readonly pages: number };
 
-/** An end of the keyboard with its last key in gold (the calling keys, for `open`), and beside it what that key does. */
-export function endSign(end: 'low' | 'high', sign: EndSign): SharpIcon {
-  const { w, h } = END_SIGN, key = 3.6, top = 2.4, tall = h - 2 * top, left = end === 'low' ? 2.4 : w - 2.4 - 4 * key;
-  const gold = (i: number) => (end === 'high' ? i === 3 : i < (sign.does === 'open' ? sign.keys : 1));
-  const whites = [0, 1, 2, 3].map((i) => rect(left + i * key + 0.2, top, key - 0.4, tall, gold(i) ? C.gold : C.white, 0.5));
-  const blacks = [1, 2].map((i) => rect(left + i * key - 0.9, top, 1.8, tall * 0.58, C.ink, 0.3));
+/** So many white keys of an end are drawn. */
+const END_WHITES = 4;
+
+/**
+ * The `keys` in gold on a piece of the piano, and beside it what they do, for the corner `end`. Keys at one end of the piano
+ * are shown on that end, large; any others on the whole piano, where only their places can be told.
+ */
+export function endSign(end: 'low' | 'high', sign: EndSign, ends: EndKeys, keys: readonly number[]): SharpIcon {
+  const { w, h } = END_SIGN, wide = 14.4, top = 2.4, box = { x: end === 'low' ? 2.4 : w - 2.4 - wide, y: top, w: wide, h: h - 2 * top };
   const cx = end === 'low' ? w - 7.4 : 7.4, cy = h / 2;
-  return { width: w, height: h, parts: [rect(0, 0, w, h, C.ink, 2), rect(0.6, 0.6, w - 1.2, h - 1.2, C.umberDark, 1.6), ...whites, ...blacks, ...does(sign, cx, cy)] };
+  return { width: w, height: h, parts: [rect(0, 0, w, h, C.ink, 2), rect(0.6, 0.6, w - 1.2, h - 1.2, C.umberDark, 1.6), ...keysShown(ends, keys, box), ...does(sign, cx, cy)] };
+}
+
+function keysShown(ends: EndKeys, keys: readonly number[], box: { x: number; y: number; w: number; h: number }): SharpPart[] {
+  const whites = whiteKeysUp(ends.low, ends.high + 1, Infinity);
+  const piece = [[ends.low, whites[END_WHITES - 1]!], [whites.at(-END_WHITES)!, ends.high]].find(([from, to]) => keys.every((midi) => midi >= from! && midi <= to!));
+  if (piece) {
+    return pianoPicture(piece[0]!, piece[1]!, box).map(({ midi, white, rect: r }) => (white
+      ? rect(r.x + 0.2, r.y, r.w - 0.4, r.h, keys.includes(midi) ? C.gold : C.white, 0.5)
+      : rect(r.x, r.y, r.w, r.h, keys.includes(midi) ? C.gold : C.ink, 0.3)));
+  }
+  const all = pianoPicture(ends.low, ends.high, box), mark = 1.6;
+  return [
+    rect(box.x, box.y, box.w, box.h, C.white, 0.5),
+    // the octaves, a line at each C
+    ...all.filter(({ midi }) => midi % 12 === 0 && midi > ends.low).map(({ rect: r }) => line([pt(r.x, box.y), pt(r.x, box.y + box.h)], 0.25, C.ink, 'butt')),
+    ...all.filter(({ midi }) => keys.includes(midi)).map(({ rect: r }) => rect(Math.max(box.x, Math.min(box.x + box.w - mark, r.x + r.w / 2 - mark / 2)), box.y, mark, box.h, C.goldDark, 0.3)),
+  ];
 }
 
 function does(sign: EndSign, cx: number, cy: number): SharpPart[] {

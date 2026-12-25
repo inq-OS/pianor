@@ -1,16 +1,26 @@
+import { isWhiteKey } from '../chart/pitch';
+
 /**
  * Getting around the game with the piano's own keys (ft_1_90), as a small state machine: key events in, one ask out. Pure.
  *
  * Two states. `closed`: the keys are only music; the two lowest keys pressed together, and nothing else, open. `open`: everything the player can
  * press on the screen carries a note on a small staff (`tagPages`), and a key is a mouse button: down points at the thing
  * (its ring and name show), up presses it, and a second key before that takes it back. The lowest key goes back, the
- * highest one turns to the next notes when there are more things than notes.
+ * highest one turns to the next notes when there are more things than notes. A player may have keys of their own for all three (`NavKeys`).
  */
 
-/** The two end keys of the piano being played, as MIDI numbers. */
+/** The three things keys of their own do (rule 22): those that call the notes up together, the one that goes back, and the one that turns to the next notes. Each absent: the standard one. */
+export interface NavKeys {
+  readonly call?: readonly number[] | undefined;
+  readonly back?: number | undefined;
+  readonly next?: number | undefined;
+}
+
+/** The two end keys of the piano being played, as MIDI numbers, and the player's own keys on it. */
 export interface EndKeys {
   readonly low: number;
   readonly high: number;
+  readonly own?: NavKeys | undefined;
 }
 
 /** `AX-3 provisional:` all of them. Read at call time (System config, ft_1_63). */
@@ -91,7 +101,7 @@ function down(state: NavState, { midi, ms }: { midi: number; ms: number }, { end
   if (others.length > 0) return { state: seen, ask: pointed ? { kind: 'point', at: null } : NONE };
   if (ms - state.shownMs < PIANO_NAV_RULES.settleMs) return { state: seen, ask: NONE };
   const at = keys.indexOf(midi);
-  if (midi === ends.low || (midi === ends.high && pages > 1)) return { state: { ...seen, pressed: midi, strays: 0 }, ask: NONE };
+  if (midi === backKey(ends) || (midi === nextKey(ends) && pages > 1)) return { state: { ...seen, pressed: midi, strays: 0 }, ask: NONE };
   if (at >= 0) return { state: { ...seen, pressed: midi, strays: 0 }, ask: { kind: 'point', at } };
   const strays = ms - state.lastMs < PIANO_NAV_RULES.strayMs ? state.strays + 1 : 1;
   if (strays >= PIANO_NAV_RULES.strays) return { state: navClosed(seen), ask: { kind: 'close' } };
@@ -102,36 +112,80 @@ function up(state: NavState, { midi, ms }: { midi: number; ms: number }, { ends,
   const held = new Map(state.held);
   held.delete(midi);
   const seen: NavState = { ...state, held, lastMs: ms, musicMs: callKeys(ends).includes(midi) ? state.musicMs : ms, pressed: null };
-  // a hand that rests on the two low keys calls nothing
+  // a hand that rests on the calling keys calls nothing
   const short = ms - Math.min(...state.held.values()) <= PIANO_NAV_RULES.callMs;
   if (!state.open) return state.called && short && held.size === 0 ? { state: navOpened(seen, ms), ask: { kind: 'open' } } : { state: seen, ask: NONE };
   if (state.pressed !== midi) return { state: { ...seen, pressed: state.pressed }, ask: NONE };
-  if (midi === ends.low) return { state: seen, ask: { kind: 'back' } };
+  if (midi === backKey(ends)) return { state: seen, ask: { kind: 'back' } };
   const at = keys.indexOf(midi);
   if (at >= 0) return { state: seen, ask: { kind: 'press', at } };
-  // the highest key: the next notes, round to the first again
+  // the next notes, round to the first again
   return { state: { ...seen, page: (state.page + 1) % Math.max(1, pages), shownMs: ms }, ask: { kind: 'page' } };
 }
 
-const WHITE = [0, 2, 4, 5, 7, 9, 11];
+/** At most so many keys call together: what one hand, or a finger of each and a thumb, holds. */
+export const CALL_MOST = 4;
+/** A key alone may call only from the so many white keys at an end of the piano: in the middle it would be every tune's. */
+const LONE_CALL_WHITES = 4;
 
-/** The keys that call the notes up when pressed together: the lowest one and the next white one above it (`callKeys` 1: the lowest alone). */
+const onPiano = (ends: EndKeys, midi: number) => midi >= ends.low && midi <= ends.high;
+
+/** Whether `keys` can call the notes up on this piano. */
+export function canCall(ends: EndKeys, keys: readonly number[]): boolean {
+  if (keys.length === 0 || keys.length > CALL_MOST || !keys.every((midi) => onPiano(ends, midi))) return false;
+  const [lone] = keys, whites = whiteKeysUp(ends.low, ends.high + 1, Infinity);
+  return keys.length > 1 || lone! <= whites[LONE_CALL_WHITES - 1]! || lone! >= whites.at(-LONE_CALL_WHITES)!;
+}
+
+/** The key that goes back: the player's own, else the lowest. Keys of a longer piano fall back to the standard ones here, so a way back never goes missing. */
+export const backKey = (ends: EndKeys): number => endPair(ends).back;
+/** The key that turns to the next notes: the player's own, else the highest. */
+export const nextKey = (ends: EndKeys): number => endPair(ends).next;
+
+function endPair(ends: EndKeys): { back: number; next: number } {
+  const own = (midi: number | undefined, standard: number) => (midi !== undefined && onPiano(ends, midi) ? midi : standard);
+  const back = own(ends.own?.back, ends.low), next = own(ends.own?.next, ends.high);
+  return back === next ? { back: ends.low, next: ends.high } : { back, next };
+}
+
+/**
+ * The player's own keys with `keys`, as just pressed together, for `which`; null when they cannot be that. The key that did
+ * the other thing takes this one's place, so the two never fall on one key. A standard one is left out.
+ */
+export function withNavKey(ends: EndKeys, which: keyof NavKeys, keys: readonly number[]): NavKeys | null {
+  const sorted = [...new Set(keys)].sort((a, b) => a - b);
+  if (which === 'call') {
+    if (!canCall(ends, sorted)) return null;
+    const rest = { ...ends.own };
+    delete rest.call;
+    return sorted.join() === callKeys({ low: ends.low, high: ends.high }).join() ? rest : { ...rest, call: sorted };
+  }
+  const [midi] = sorted;
+  if (midi === undefined || sorted.length > 1 || !onPiano(ends, midi)) return null;
+  const now = endPair(ends), other = which === 'back' ? 'next' : 'back';
+  const pair = { ...now, [which]: midi, ...(now[other] === midi ? { [other]: now[which] } : {}) };
+  const { call } = ends.own ?? {};
+  return { ...(call ? { call } : {}), ...(pair.back === ends.low ? {} : { back: pair.back }), ...(pair.next === ends.high ? {} : { next: pair.next }) };
+}
+
+/** The keys that call the notes up when pressed together: the player's own, else the lowest one and the next white one above it (`callKeys` 1: the lowest alone). */
 export function callKeys(ends: EndKeys): number[] {
+  if (ends.own?.call && canCall(ends, ends.own.call)) return [...ends.own.call];
   let next = ends.low + 1;
-  while (!WHITE.includes(next % 12)) next++;
+  while (!isWhiteKey(next)) next++;
   return PIANO_NAV_RULES.callKeys > 1 ? [ends.low, next] : [ends.low];
 }
 
-/** The keys that choose: up to `notes` white keys up from middle C, between the two end keys (a short keyboard has fewer). */
+/** The keys that choose: up to `notes` white keys up from middle C, between the two end keys (a short keyboard has fewer), less those that go back or on. */
 export function chooseKeys(ends: EndKeys, notes = PIANO_NAV_RULES.notes): number[] {
   const middle = ends.low < 60 && ends.high > 60 ? 60 : ends.low + 1;
-  return whiteKeysUp(middle, ends.high, notes);
+  return whiteKeysUp(middle, ends.high, notes, [backKey(ends), nextKey(ends)]);
 }
 
-/** `count` white keys from `from` up, below `high`. */
-export function whiteKeysUp(from: number, high: number, count: number): number[] {
+/** `count` white keys from `from` up, below `high`, without those of `but`. */
+export function whiteKeysUp(from: number, high: number, count: number, but: readonly number[] = []): number[] {
   const keys: number[] = [];
-  for (let midi = from; midi < high && keys.length < count; midi++) if (WHITE.includes(midi % 12)) keys.push(midi);
+  for (let midi = from; midi < high && keys.length < count; midi++) if (isWhiteKey(midi) && !but.includes(midi)) keys.push(midi);
   return keys;
 }
 

@@ -449,13 +449,14 @@ export class PianoSetupScene extends PixelScene {
     this.drawPiano({ x: MARGIN, y: PICTURE.y, w: width - 2 * MARGIN, h: PICTURE.h });
     if (setup) this.drawReview(setup);
     else this.drawQuestion();
-    if (this.endKeys()) this.drawEndKeys();
+    const ends = this.endKeys();
+    if (ends) this.drawEndKeys(ends);
   }
 
   /** What the two end keys do at a question that hears the keys itself: back, where its sign stands at any other, and the last answer, beside it. */
-  private drawEndKeys(): void {
+  private drawEndKeys(ends: EndKeys): void {
     for (const [end, x, y, does] of [['low', 2, PICTURE.y + PICTURE.h - END_SIGN.h - 2, 'back'], ['high', this.answersEnd, ANSWER.y + (ANSWER.h - END_SIGN.h) / 2, 'skip']] as const) {
-      this.root.add(new SharpImage(this, x, y, endSign(end, { does }), new Map(), this.px.scale).setName(`pianoNav:${does}`));
+      this.root.add(new SharpImage(this, x, y, endSign(end, { does }, ends, [ends[end]]), new Map(), this.px.scale).setName(`pianoNav:${does}`));
     }
   }
 

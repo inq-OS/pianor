@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import { placeTags, signSpot, tagTail } from '../../../core/layout/navTags';
 import type { Rect } from '../../../core/layout/rect';
-import { callKeys, chooseKeys, navClosed, navIdle, navKey, navOpened, NAV_CLOSED, PIANO_NAV_RULES, samePage, tagPages, type EndKeys, type NavAsk, type NavScreen, type NavState } from '../../../core/navigation/pianoNavigation';
+import { backKey, callKeys, chooseKeys, navClosed, navIdle, navKey, navOpened, NAV_CLOSED, nextKey, PIANO_NAV_RULES, samePage, tagPages, type EndKeys, type NavAsk, type NavScreen, type NavState } from '../../../core/navigation/pianoNavigation';
 import { navStaves, staffKeys, staffOf, type NavStaff } from '../../../core/navigation/navStaves';
 import type { PracticeRecord } from '../../../core/trainer/noteBook';
 import { whiteKeyLetter } from '../../../core/young/colours';
@@ -200,6 +200,16 @@ export class PianoNavigator {
       this.turn();
       this.state = navOpened(this.state, performance.now());
     }
+  }
+
+  /** A screen that asked for keys of the piano for itself, after a note was chosen (`up`), gives them back. */
+  comeUp(): void {
+    this.turn();
+    this.state = navOpened(this.state, performance.now());
+  }
+
+  get up(): boolean {
+    return this.state.open;
   }
 
   /** Whether the notes are up, on which keys the things stand, and the page: for the tests. */
@@ -478,18 +488,18 @@ export class PianoNavigator {
     return this.layer;
   }
 
-  private sign(end: 'low' | 'high', sign: EndSign): Rect {
+  private sign(end: 'low' | 'high', sign: EndSign, ends: EndKeys, keys: readonly number[]): Rect {
     const { area, scale, signFoot } = this.screen.view();
     const things = this.targets.filter((t) => t.cell === undefined).map(({ rect: { x, y, width: w, height: h } }): Rect => ({ x, y, w, h }));
     const at = signSpot({ x: end === 'low' ? area.x + EDGE : area.x + area.w - EDGE - END_SIGN.w, y: signFoot - EDGE - END_SIGN.h, ...END_SIGN }, area, things);
-    this.layer!.add(new SharpImage(this.screen.scene, at.x, at.y, endSign(end, sign), new Map(), scale).setName(`pianoNav:${sign.does}`));
+    this.layer!.add(new SharpImage(this.screen.scene, at.x, at.y, endSign(end, sign, ends, keys), new Map(), scale).setName(`pianoNav:${sign.does}`));
     return at;
   }
 
   private drawHint(ends: EndKeys): void {
     this.newLayer();
     const keys = callKeys(ends);
-    this.sign('low', { does: 'open', keys: keys.length });
+    this.sign('low', { does: 'open' }, ends, keys);
     this.light(keys);
   }
 
@@ -502,8 +512,8 @@ export class PianoNavigator {
     this.dimAround(layer);
     this.drawBoard(layer, page);
     layer.add(this.tails = scene.add.graphics().setScale(1 / scale));
-    const taken = [this.sign('low', { does: !this.screen.home() ? 'back' : this.paused ? 'on' : 'away' })];
-    if (this.pages.length > 1) taken.push(this.sign('high', { does: 'next', page: this.state.page, pages: this.pages.length }));
+    const taken = [this.sign('low', { does: !this.screen.home() ? 'back' : this.paused ? 'on' : 'away' }, ends, [backKey(ends)])];
+    if (this.pages.length > 1) taken.push(this.sign('high', { does: 'next', page: this.state.page, pages: this.pages.length }, ends, [nextKey(ends)]));
     const boxes = page.map((at): Rect => { const { x, y, width: w, height: h } = this.targets[at]!.rect; return { x, y, w, h }; });
     const coloured = this.coloured();
     const spots = placeTags(boxes, NAV_TAG, area, taken);
@@ -518,7 +528,7 @@ export class PianoNavigator {
       return { box, at, note, midi, dx: place.x - boxes[i]!.x - boxes[i]!.w / 2, dy: place.y - boxes[i]!.y - boxes[i]!.h / 2 };
     });
     // the keys that do something now, all alike, so the light tells where to play but not which thing a key is
-    this.light([ends.low, ...keys.filter((_, i) => !this.targets[page[i]!]!.idle), ...(this.pages.length > 1 ? [ends.high] : [])]);
+    this.light([backKey(ends), ...keys.filter((_, i) => !this.targets[page[i]!]!.idle), ...(this.pages.length > 1 ? [nextKey(ends)] : [])]);
   }
 
   /** The letters a text field is written with, a cell each, on a board of their own. */

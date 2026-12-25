@@ -1,6 +1,6 @@
 import type { NoteEvent } from '../core/judge/types';
 import { CallHold } from '../core/navigation/callHold';
-import type { EndKeys } from '../core/navigation/pianoNavigation';
+import { callKeys, type EndKeys } from '../core/navigation/pianoNavigation';
 import { Emitter } from './emitter';
 import type { KeyboardInput, KeyboardStatus, Unsubscribe } from './keyboard';
 
@@ -62,7 +62,7 @@ export class KeyGate implements KeyboardInput, KeyWatch {
     else if (this.kept.delete(event.midi)) return;
     const key = { down, midi: event.midi, ms: performance.now(), event };
     if (!plays || !ends) this.pass(this.hold.through(key, ends));
-    else this.pass(this.hold.key(key, ends, this.asked.some((midi) => midi <= ends.low + 2)));
+    else this.pass(this.hold.key(key, ends, callKeys(ends).some((midi) => this.asked.includes(midi))));
     this.wait();
   }
 
