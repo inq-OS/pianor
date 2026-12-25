@@ -810,7 +810,8 @@ test.describe('songs made of pieces', () => {
     await learnToEnd();
     // every piece learned: the whole song, three plays, with its parts named and its map over the staff
     expect(await page_()).toMatchObject({ selected: null, play: ['Learn Morning Song', 'Learn Intro', 'Learn Outro', 'Learn Morning Song'] });
-    expect(await learned('song')).toEqual(['0/3']);
+    expect(await learned('song')).toEqual(['2/2']);
+    expect(await page.evaluate(() => (window.__game.scene.getScene('song').root.list as { name: string }[]).filter((o) => o.name.startsWith('songPlay')).map((o) => o.name.slice(9)))).toEqual(['left', 'left', 'left']);
     await shot('song-whole-next');
     await clickButton(page, 'song', await lastButton(page, 'song', 'Learn Morning Song'));
     await waitForScene(page, 'practice');

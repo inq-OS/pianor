@@ -64,6 +64,8 @@ const OFF_FADE = 0.45;
 /** A row's values in the order they stand, and the gap between two of the whole song's. */
 const FIELDS = ['bpm', 'key', 'meter'] as const;
 const VALUE_GAP = 5;
+/** The smallest a value is drawn while it is tried. */
+const PREVIEW_MIN = 0.7;
 /** The five grade stars, one pixel apart. */
 const STARS = GRADE_STARS * (STAR_FULL.width + 1) - 1;
 /** How long "One part must stay on." stays. */
@@ -282,7 +284,7 @@ export class SongScene extends PixelScene {
   protected override screenKey(e: KeyboardEvent): boolean {
     const outline = this.outline();
     if (this.undoKey(e) || this.moveKey(e)) return true;
-    if (e.key === 'Delete' && this.history) {
+    if (e.key === 'Delete' && this.history && this.hasBubbleAt()) {
       const node = this.selectedNode(this.history.present.song);
       if (node) this.remove(this.history.present.song, node);
       return node !== undefined;
@@ -605,7 +607,33 @@ export class SongScene extends PixelScene {
   /** How long a blank is planned to be, with its meter's choices or on a press on its bars. */
   private barChoices(song: Song, id: string, bars: number): MenuItem[] {
     const offered = BLANK_BARS.includes(bars) ? BLANK_BARS : [...BLANK_BARS, bars].sort((a, b) => a - b);
-    return offered.map((n) => ({ label: t('song.blankBars', { bars: n }), active: n === bars, onPick: () => n !== bars && this.commit(setBlankBars(song, id, n)) }));
+    return offered.map((n) => ({ label: t('song.blankBars', { bars: n }), active: n === bars, preview: (on) => this.showBars(on ? { id, by: n - bars } : null), onPick: () => n !== bars && this.commit(setBlankBars(song, id, n)) }));
+  }
+
+  /** The bars a blank and the whole song would have with the blank `by` bars longer, drawn over those they have now; null takes them away. */
+  private showBars(change: { id: string; by: number } | null): void {
+    this.showChange(null);
+    const outline = this.outline();
+    const row = change && outline?.rows.find((r) => r.id === change.id);
+    if (!row || !outline) return;
+    this.showValue(':bars', t('song.barRange', { first: 1, last: outline.bars + change.by }));
+    this.showValue(`${row.id}:bars`, t('song.barRange', { first: row.startBar, last: row.endBar + change.by }));
+  }
+
+  /** Draws `value` in red on a pale ground over the value that stands there now (`valueRects`); nothing when it is not on this page. */
+  private showValue(key: string, value: string): void {
+    const at = this.valueRects.get(key);
+    if (!at) return;
+    const text = this.sceneText(at.x + 2, at.y, value, { color: C.redDark }).setName('changePreview');
+    // a little smaller rather than over the next value
+    const scale = Math.max(PREVIEW_MIN, Math.min(1, (at.width + VALUE_GAP - 3) / text.width));
+    const width = Math.ceil(Math.max(at.width, text.width * scale + 4));
+    text.setScale(scale).setY(at.y + ((1 - scale) * CAP_HEIGHT) / 2);
+    const ground = createBitmap(width, 11);
+    ground.pixels.fill(C.cream);
+    const patch = new PixelImage(this, at.x, at.y - 2, ground);
+    this.root.add([patch, text]);
+    this.shownChange.push(patch, text);
   }
 
   /** A row (the song itself with no node) with a value set, and the own pieces that change with it (rule 4). */
@@ -677,17 +705,7 @@ export class SongScene extends PixelScene {
     if (!change) return;
     const { id, field, song } = change;
     const rows = followers(contextOf(this).songs.resolved(song).rows, id, field).map((r) => r.id);
-    for (const row of id === null ? ['', ...rows] : rows) {
-      const at = this.valueRects.get(`${row}:${field}`);
-      if (!at) continue;
-      const text = this.sceneText(at.x + 2, at.y, change.text, { color: C.redDark }).setName('changePreview');
-      const width = Math.max(at.width, text.width + 4);
-      const ground = createBitmap(width, 11);
-      ground.pixels.fill(C.cream);
-      const patch = new PixelImage(this, at.x, at.y - 2, ground);
-      this.root.add([patch, text]);
-      this.shownChange.push(patch, text);
-    }
+    for (const row of id === null ? ['', ...rows] : rows) this.showValue(`${row}:${field}`, change.text);
     if (change.piece) this.showFirstBar(...change.piece);
   }
 
@@ -1060,7 +1078,9 @@ export class SongScene extends PixelScene {
       return;
     }
     let x = left + 6;
-    x = this.text(x, line, t('song.barRange', { first: 1, last: outline.bars }), C.umberDark) + 5;
+    const barsEnd = this.text(x, line, t('song.barRange', { first: 1, last: outline.bars }), C.umberDark);
+    this.valueRects.set(':bars', { x, y: line, width: barsEnd - x });
+    x = barsEnd + 5;
     // in Kiur's book how far the learning is, in place of the stars of playing it
     if (this.opened.book && song) {
       this.learnedSoFar(song, left + width - 2, line);
@@ -1093,17 +1113,29 @@ export class SongScene extends PixelScene {
     return sign;
   }
 
-  /** The pieces learned of those to learn, then, once they all are, the plays of the whole song that counted: "3/11", "1/3". */
+  /**
+   * The pieces learned of those to learn ("3/11"); once they all are, beside it, the plays the whole song is learned by, a
+   * triangle each: dark when it counted, pale while still to play.
+   */
   private learnedSoFar(song: Song, right: number, line: number): void {
     const context = contextOf(this);
     const { learned, pieces, next } = learningOf(context, song);
     const whole = next?.kind === 'whole' ? context.songs.joinedChart(song)?.chart : undefined;
-    const { done, of } = whole ? wholePlays(context, whole) : { done: learned, of: pieces.length };
-    const icon = whole ? tinted(TOOL_ICONS.play, C.umberDark) : clefPrize('gold');
-    const text = this.sceneText(0, line, t('song.count', { done, of }), { color: C.umberDark }).setName('songLearned');
-    text.setX(right - text.width);
+    let end = right;
+    if (whole) {
+      const { done, of } = wholePlays(context, whole);
+      for (let i = of - 1; i >= 0; i--) {
+        const mark = tinted(TOOL_ICONS.play, i < done ? C.umberDeep : C.umberLight);
+        end -= mark.width + 1;
+        this.root.add(new PixelImage(this, end, Math.round(line + CAP_HEIGHT / 2 - mark.height / 2), mark).setName(i < done ? 'songPlay:done' : 'songPlay:left'));
+      }
+      end -= GAP + 1;
+    }
+    const icon = clefPrize('gold');
+    const text = this.sceneText(0, line, t('song.count', { done: learned, of: pieces.length }), { color: C.umberDark }).setName('songLearned');
+    text.setX(end - text.width);
     this.root.add(text);
-    this.root.add(new PixelImage(this, Math.floor(right - text.width - icon.width - 3), Math.round(line + CAP_HEIGHT / 2 - icon.height / 2), icon));
+    this.root.add(new PixelImage(this, Math.floor(end - text.width - icon.width - 3), Math.round(line + CAP_HEIGHT / 2 - icon.height / 2), icon));
   }
 
   /** A notice on a row, from under its switch so a whole sentence fits the row. */
@@ -1338,7 +1370,9 @@ export class SongScene extends PixelScene {
     const node = row ? walkSong(song.nodes).find(({ node: n }) => n.id === row.id)?.node : undefined;
     if (row && !node) return;
     if (field !== 'bars' && !this.setsValue(node, field)) return;
-    const zone = this.add.zone(from - 2, line - 4, to - from + 4, SMALL + 3).setOrigin(0).setInteractive({ useHandCursor: true });
+    // a finger wide at the least, a short key's letter too
+    const width = Math.max(SMALL, to - from + 4);
+    const zone = this.add.zone((from + to - width) / 2, line - 4, width, SMALL + 3).setOrigin(0).setInteractive({ useHandCursor: true });
     zone.setName(`value:${row?.id ?? ''}:${field}`);
     zone.on('pointerup', (p: Phaser.Input.Pointer) => {
       if (p.button !== 0 || this.menuOpen) return;
