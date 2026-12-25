@@ -46,11 +46,6 @@ describe('who stands where today, for every player (ft_1_37 slice 3)', () => {
     expect(on('1998-11-21')).toEqual({ puuvaim: 'plaza', fisherman: 'plaza' });
     expect(on('1998-11-28')).toEqual({ puuvaim: 'plaza', fisherman: 'plaza' });
     expect(on('1998-11-20')).not.toEqual({ puuvaim: 'plaza', fisherman: 'plaza' });
-    // a lost tug keeps one of them away on other days only
-    const lost: WorldState = { ...world, met: { fisherman: { firstDay: '1998-11-02', lastDay: '1998-11-20', taught: [], tugs: { won: 0, lost: 1, bestLevel: 0 }, lastLostTug: { piece: 'a', at: '1998-11-20T10:00:00.000Z' } } } };
-    const always = setCast(plain, 'fisherman', { chance: 1 });
-    const after = (day: string) => castToday(input({ day, world: lost, curriculum: always, openScenes: haunts(['docks', 'plaza']) }), rules).characters.fisherman;
-    expect([after('1998-11-21'), after('1998-11-22')]).toEqual(['plaza', undefined]);
   });
 
   it('ft_1_82.AC30 on a stormy evening one plays alone at the docks and everybody else is elsewhere, whoever is unwell', () => {
@@ -109,8 +104,6 @@ describe('who stands where today, for every player (ft_1_37 slice 3)', () => {
       if (!dusk.fire) continue;
       evenings++;
       brought += dusk.fire.guests.length;
-      const lost: WorldState = { ...empty, met: { [dusk.fire.who[0]!]: { firstDay: day, lastDay: day, taught: [], tugs: { won: 0, lost: 1, bestLevel: 0 }, lastLostTug: { piece: 'a', at: `${day}T17:30:00.000Z` } } } };
-      expect(at(day, 'dusk', lost).fire?.who).toEqual(dusk.fire.who);
       expect(at(day, 'dusk', empty, long).fire?.who).toEqual(dusk.fire.who);
       expect(ids.filter((id) => comesToday(dusk, id))).toEqual(ids.filter((id) => comesToday(at(day, 'day'), id)));
     }

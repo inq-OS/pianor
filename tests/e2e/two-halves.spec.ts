@@ -11,7 +11,7 @@ async function askHalves(page: Page, who: string): Promise<string> {
   await expect.poll(() => page.evaluate(([k, id]) => (window.__game.scene.getScene(k!) as unknown as TurnsPlace).talkTo(id!), [KNOLL, who])).toBe(true);
   await expect.poll(async () => {
     if ((await talkState(page))?.node.startsWith('halves-')) return true;
-    if (!(await page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as TurnsPlace).chooseTug('halves'), KNOLL))) await page.keyboard.press('Space');
+    if (!(await page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as TurnsPlace).choose('halves'), KNOLL))) await page.keyboard.press('Space');
     return false;
   }).toBe(true);
   const { node } = (await talkState(page))!;

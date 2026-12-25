@@ -1,5 +1,5 @@
 /**
- * The tunables of the trainers, what they pay, the student's levels, the next piece, the tug and the island's games (ft_1_63).
+ * The tunables of the trainers, what they pay, the student's levels, the next piece, the exchange and the island's games (ft_1_63).
  *
  * Left read-only on purpose (the sweep shows them): numbers whose change would lose or reread what a player's save holds (how
  * long a record is kept, what an ear star is worth, the rounds a saved count is checked against), a level's or curriculum's
@@ -13,7 +13,6 @@ import { DEFAULT_EVALUATION_RULES } from '../curriculum/evaluate';
 import { EMBER_RULES } from '../ember/game';
 import { MADE_PAY } from '../exchange/answer';
 import { TEACH_RULES } from '../exchange/teach';
-import { DEFAULT_TUG_RULES } from '../exchange/tug';
 import { HALVES_RULES } from '../halves/game';
 import { DEFAULT_KIUR_RULES } from '../island/kiur';
 import { DEFAULT_PRESENCE_RULES } from '../island/presenceRules';
@@ -231,19 +230,7 @@ export const PLAY_TUNABLES: readonly Tunable[] = [
     knownShare: { feature: 'core_26', note: 'A piece played whole with this share right the first time is known', unit: 'share', min: 0.5, max: 1, step: 0.01 },
   }, { context: ['EXERCISE_RULES'] }),
 
-  // --- the tug and the exchange
-  ...fieldsOf('exchange', 'DEFAULT_TUG_RULES', 'tug', DEFAULT_TUG_RULES, {
-    steps: { feature: 'ft_1_21', note: 'Tug: steps to either side that decide it', unit: 'count', min: 1, max: 6, step: 1 },
-    practiceSteps: { feature: 'ft_1_21', note: 'Tug with Kiur, for practice: the same', unit: 'count', min: 1, max: 6, step: 1 },
-  }, { context: ['GATE_MIN_PLAYS'] }),
-  ...DEFAULT_TUG_RULES.levels.flatMap((level, i) => fieldsOf('exchange', `DEFAULT_TUG_RULES.levels[${i}]`, `tug.level${i + 1}`, level, {
-    share: { feature: 'ft_1_21', note: `Tug, level ${i + 1}: share of the student's phrase right that wins a turn (a character's neediness moves it)`, unit: 'share', min: 0.1, max: 1, step: 0.05 },
-    prize: xp('ft_1_21', `Tug, level ${i + 1}: a won tug pays`, 300),
-  }, { context: ['DEFAULT_TUG_RULES'] })),
-  ...fieldsOf('exchange', 'DEFAULT_TUG_RULES.stall', 'tug.stall', DEFAULT_TUG_RULES.stall, {
-    after: { feature: 'ft_1_21', note: 'Tug: after this many of the student\'s phrases with no winner...', unit: 'count', min: 0, max: 20, step: 1 },
-    raise: { feature: 'ft_1_21', note: '...each further one needs this much more right', unit: 'share', min: 0, max: 0.5, step: 0.01 },
-  }, { context: ['DEFAULT_TUG_RULES'] }),
+  // --- the exchange
   ...fieldsOf('exchange', 'TEACH_RULES', 'teach', TEACH_RULES, {
     tries: { feature: 'ft_1_22', note: 'Tries the student has at a phrase a character teaches', unit: 'count', min: 1, max: 10, step: 1 },
   }, { context: ['TUNE_ASK_RULES'] }),

@@ -480,16 +480,14 @@ describe('ProfileService', () => {
     expect(restarted.durationHelp).toEqual({ RH: 'off', LH: 'off' });
   });
 
-  it('ft_1_21.AC9 a finished tug adds its XP, is saved, and shows in progress after a restart', async () => {
+  it('ft_1_21.AC9 a finished exchange adds its XP, is saved, and shows in progress after a restart', async () => {
     const store = new MemoryStore();
     const { service } = await setup(store);
-    const outcome = await service.completeTug({ characterId: 'puuvaim', pieceId: 'a', won: false, potentialXp: 30, exchanges: 1, xp: 8 });
-    expect(outcome.saved).toBe(true);
-    expect(outcome.events.map((e) => e.type)).toEqual(['TugFinished']);
+    expect((await service.completeExchange({ at: '1998-10-26T10:00:00Z', visitor: 'puuvaim', outcome: 'lost', turns: [{ pair: 'p@0-1+2-3', wrong: 2, firstTry: 8, notes: 9, token: 'visitor', cracked: true }], xp: 8 })).saved).toBe(true);
     expect(service.progress.totalXp).toBe(8);
     const restarted = (await setup(store)).service;
     expect(restarted.progress.totalXp).toBe(8);
-    expect(restarted.profile.tugs).toHaveLength(1);
+    expect(restarted.profile.exchanges).toHaveLength(1);
   });
 
   it('reports why an import failed and leaves the active player alone', async () => {

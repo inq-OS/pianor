@@ -7,7 +7,7 @@ import { lastWordPlan, type LastWordPlan } from '../../core/layout/lastWordPlan'
 import { playedMark } from '../../core/layout/playedMark';
 import type { Rect } from '../../core/layout/rect';
 import { Random } from '../../core/random';
-import { noteLabel, type NoteNaming } from '../../core/text/noteName';
+import { noteLabel } from '../../core/text/noteName';
 import type { KeyboardInput } from '../../io/keyboard';
 import { contextOf } from '../context';
 import { notesReadInto } from '../practice/notesRead';
@@ -15,12 +15,12 @@ import { PracticeController } from '../practice/PracticeController';
 import { ChartPlayer } from '../preview/ChartPlayer';
 import { ICONS } from '../ui/pixel/iconArt';
 import { markStandIns, phraseMark, tellAwaited } from './awaitedKeys';
-import { STUDENT_INK, VISITOR_INK, type ExchangeStaff } from './exchangeView';
+import { STUDENT_INK, VISITOR_BOX, VISITOR_INK, type ExchangeStaff } from './exchangeView';
 import { onceSent } from './onceSent';
 import { overlayCatcher } from './overlayExit';
 import { SheetArt } from './sheetArt';
 import type { TalkPlace } from './talkView';
-import type { TugDevices } from './tugView';
+import type { SceneDevices } from './sceneDevices';
 
 /** How often the box follows the note that sounds. */
 const FOLLOW_MS = 40;
@@ -31,8 +31,7 @@ const REMIND = { afterMs: 8000, doublings: 3 } as const;
 /** After a wrong key the last word sounds again. */
 const AGAIN_MS = 700;
 const END_MS = 3000;
-/** The character's box, the table, a card's paper and edge, a card that no longer fits, one crossed out, a ring's coin. AX-3 provisional. */
-const VISITOR_BOX = 0xe8def5;
+/** The table, a card's paper and edge, a card that no longer fits, one crossed out, a ring's coin. AX-3 provisional. */
 const LOOK = { table: 0x4a3320, edge: 0x2c1d10, back: 0x4a3320, backAlpha: 0.62, cross: 0xc0392b } as const;
 /** The three notes fly from the character's line to the beginning of every card. */
 const FLY = { ms: 700, alpha: 0.75 } as const;
@@ -52,7 +51,7 @@ interface Input {
   /** Where it may draw: the scene under its top bar, in screen pixels. */
   readonly area: Rect;
   readonly place: TalkPlace;
-  readonly devices: Pick<TugDevices, 'piano' | 'clock' | 'keyboard'> & { readonly naming?: NoteNaming };
+  readonly devices: Pick<SceneDevices, 'piano' | 'clock' | 'keyboard' | 'naming'>;
   /** One-line staves in their rectangles, their top lines at one height. */
   readonly staves: (charts: readonly Chart[], rects: readonly Rect[]) => ExchangeStaff[];
   readonly door?: Rect;

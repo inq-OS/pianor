@@ -5,7 +5,7 @@ import { DEFAULT_WANDERER_RULES } from '../../core/island/wanderer';
 import { castChanged, changedMembers, castLines, castValues, paintCastHour, sentToday, stepChance, stepJitter, stepNeediness, toggleCastDay, toggleOn, toggleSend, withDial, withNature, withPiece } from './castForm';
 
 const plain: Curriculum = { base: 85, pieces: [], calendar: [] };
-const rules = { presence: DEFAULT_PRESENCE_RULES, wanderers: DEFAULT_WANDERER_RULES, tugShares: [0.6, 0.8, 0.95] };
+const rules = { presence: DEFAULT_PRESENCE_RULES, wanderers: DEFAULT_WANDERER_RULES, wrongToLose: 2 };
 const today = '1998-11-18';
 
 describe("the teacher's cast page (ft_1_37)", () => {
@@ -17,9 +17,9 @@ describe("the teacher's cast page (ft_1_37)", () => {
   it('ft_1_37.AC5 shows the defaults for a player the teacher never set: on, every day, 50 per cent, its own piece, 3', () => {
     expect(castValues(plain, 'puuvaim', 'character', today, rules)).toEqual({
       on: true, days: [1, 2, 3, 4, 5, 6, 0], hours: Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((d) => [d, [[0, 24]]])), jitter: 0,
-      often: 50, piece: undefined, needy: 3, shares: [60, 80, 95], sent: false,
+      often: 50, piece: undefined, needy: 3, needs: '✗2', sent: false,
     });
-    expect(castValues(plain, 'traveller', 'wanderer', today, rules).shares).toEqual([80]);
+    expect(castValues(plain, 'traveller', 'wanderer', today, rules).needs).toBe('80%');
   });
 
   it('ft_1_37.AC1 ft_1_37.AC2 ft_1_37.AC3 a press turns it on or off, a weekday on or off, and steps how often by 10 within 10 to 100', () => {
@@ -36,16 +36,16 @@ describe("the teacher's cast page (ft_1_37)", () => {
     expect(castValues(high, 'puuvaim', 'character', today, rules).often).toBe(100);
   });
 
-  it('ft_1_37.AC4 ft_1_37.AC8 picks a piece and back to its own, and steps neediness 1 to 5 with the shares it needs', () => {
+  it('ft_1_37.AC4 ft_1_37.AC8 picks a piece and back to its own, and steps neediness 1 to 5 with what it needs', () => {
     const given = withPiece(plain, 'puuvaim', 'twinkle');
     expect(castValues(given, 'puuvaim', 'character', today, rules).piece).toBe('twinkle');
     expect(castValues(withPiece(given, 'puuvaim', undefined), 'puuvaim', 'character', today, rules).piece).toBeUndefined();
     let needy = plain;
     for (let i = 0; i < 4; i++) needy = stepNeediness(needy, 'puuvaim', 1);
-    expect(castValues(needy, 'puuvaim', 'character', today, rules)).toMatchObject({ needy: 5, shares: [80, 100, 100] });
+    expect(castValues(needy, 'puuvaim', 'character', today, rules)).toMatchObject({ needy: 5, needs: '✗1' });
     let easy = plain;
     for (let i = 0; i < 4; i++) easy = stepNeediness(easy, 'traveller', -1);
-    expect(castValues(easy, 'traveller', 'wanderer', today, rules)).toMatchObject({ needy: 1, shares: [60] });
+    expect(castValues(easy, 'traveller', 'wanderer', today, rules)).toMatchObject({ needy: 1, needs: '60%' });
   });
 
   it('ft_1_37.AC6 sends a wanderer for today with its piece, and a second press takes it back', () => {

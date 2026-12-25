@@ -31,7 +31,7 @@ interface E2eFixtures {
 
 /**
  * Runs in the page from its first moment: four times a second it notes the active scenes and what the room shows (a talk,
- * a tug, the stand, the intro), and keeps each change with the time since the page opened and the frame rate.
+ * an exchange, the stand, the intro), and keeps each change with the time since the page opened and the frame rate.
  */
 const TIMELINE_SCRIPT = `(() => {
   const start = performance.now(), log = [];
@@ -43,7 +43,7 @@ const TIMELINE_SCRIPT = `(() => {
     const parts = g.scene.getScenes(true).map((s) => {
       const r = [s.scene.key];
       if (s.talkState) r.push('talk:' + (s.talkState.who ?? '?'));
-      if (s.tugState) r.push('tug:' + (s.tugState.who ?? '?'));
+      if (s.trainerState) r.push('questions:' + (s.trainerState.who ?? '?'));
       if (s.standOpen) r.push('stand');
       if (s.introState) r.push('intro:' + s.introState);
       if (s.leaving) r.push('leaving');

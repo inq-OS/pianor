@@ -31,7 +31,7 @@ function shares(where: (day: string) => string | undefined): Record<string, numb
 }
 const fisherman = characters.find((c) => c.id === 'fisherman')!;
 const fishermanOn = (day: string, scenesOpen: readonly Haunt[]) => {
-  const { where } = presence({ day, practiceMinutes: 60, practiceMinutesToday: 0, characters: [fisherman], openScenes: scenesOpen, world: { flags: [], items: [], met: {}, teacherVisits: [] }, curriculum: plain, statuses: [], cleanPlaysSinceLostTug: {} }, DEFAULT_PRESENCE_RULES).characters['fisherman']!;
+  const { where } = presence({ day, practiceMinutes: 60, practiceMinutesToday: 0, characters: [fisherman], openScenes: scenesOpen, world: { flags: [], items: [], met: {}, teacherVisits: [] }, curriculum: plain, statuses: [], }, DEFAULT_PRESENCE_RULES).characters['fisherman']!;
   return where.at === 'scene' ? where.scene : undefined;
 };
 

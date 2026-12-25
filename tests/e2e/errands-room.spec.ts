@@ -852,7 +852,7 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_Y_17.AC35 a list that takes over, sent during a tug with Kiur, is handed over once the tug is over', async ({ page }) => {
+  test('ft_Y_17.AC35 a list that takes over, sent during Kiur\'s questions, is handed over once they are over', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await clickButton(page, 'profiles', 0);
     await waitForScene(page, 'profile');
@@ -866,12 +866,12 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     const talking = () => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { talkState: unknown }).talkState !== null);
     for (let i = 0; i < 10 && (await talking()); i++) await page.keyboard.press('Space');
     await page.evaluate(() => {
-      const piece = window.__game.registry.get('context').pieces.list()[0].chart.id as string;
+      const piece = window.__game.registry.get('context').pieces.find('au-clair-de-la-lune').chart.id as string;
       (window.__game.scene.getScene('profile') as unknown as { openPractice: (head: { x: number; y: number }, piece: string) => void }).openPractice({ x: 100, y: 40 }, piece);
     });
-    const tug = () => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { tug: unknown }).tug !== null);
-    expect(await tug()).toBe(true);
-    const id = `take-tug-${Date.now().toString(36)}`;
+    const asking = () => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { trainer: unknown }).trainer !== null);
+    expect(await asking()).toBe(true);
+    const id = `take-turns-${Date.now().toString(36)}`;
     await page.evaluate(async ({ player, id }) => {
       const done = await window.__game.registry.get('context').teacher.home.change((book: Book) => ({ ok: true, book: { ...book, lists: [...book.lists, {
         id, player, carrier: { kind: 'kiur' }, prize: { kind: 'none' }, state: 'sent', takeover: true,
@@ -883,18 +883,18 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
       const read = await window.__game.registry.get('context').teacher.home.readBook();
       return read.ok ? (read.book as Book).lists.find((l) => l.id === id)?.state : null;
     }, id);
-    // the tug goes on: the list waits, sent
+    // the exchange goes on: the list waits, sent
     await letGameRun(page, 10, 6000);
     expect(await state()).toBe('sent');
-    expect(await tug()).toBe(true);
-    // the tug is left, and the book has not changed since: the list is handed over and holds the room
+    expect(await asking()).toBe(true);
+    // the exchange is left, and the book has not changed since: the list is handed over and holds the room
     await page.keyboard.press('Escape');
     await expect.poll(state, { timeout: 20_000 }).toBe('delivered');
     await expect.poll(() => room(page), { timeout: 20_000 }).toMatchObject({ sheet: true });
     expectNoErrors(errors);
   });
 
-  test('ft_Y_17.AC29 an errand that comes during a tug with Kiur waits, and the telephone rings once the tug is over', async ({ page }) => {
+  test('ft_Y_17.AC29 an errand that comes during Kiur\'s questions waits, and the telephone rings once they are over', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await clickButton(page, 'profiles', 0);
     await waitForScene(page, 'profile');
@@ -911,17 +911,17 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     });
     const talking = () => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { talkState: unknown }).talkState !== null);
     for (let i = 0; i < 10 && (await talking()); i++) await page.keyboard.press('Space');
-    // a tug with Kiur over the room
+    // an exchange with Kiur over the room
     await page.evaluate(() => {
-      const piece = window.__game.registry.get('context').pieces.list()[0].chart.id as string;
+      const piece = window.__game.registry.get('context').pieces.find('au-clair-de-la-lune').chart.id as string;
       (window.__game.scene.getScene('profile') as unknown as { openPractice: (head: { x: number; y: number }, piece: string) => void }).openPractice({ x: 100, y: 40 }, piece);
     });
     const room = () => page.evaluate(() => {
-      const scene = window.__game.scene.getScene('profile') as unknown as { errandRinging: boolean; errandRingHeld: boolean; tug: unknown };
-      return { ringing: scene.errandRinging, held: scene.errandRingHeld, tug: scene.tug !== null };
+      const scene = window.__game.scene.getScene('profile') as unknown as { errandRinging: boolean; errandRingHeld: boolean; trainer: unknown };
+      return { ringing: scene.errandRinging, held: scene.errandRingHeld, asking: scene.trainer !== null };
     });
-    expect((await room()).tug).toBe(true);
-    // a list comes while the tug is on: no ring, it waits
+    expect((await room()).asking).toBe(true);
+    // a list comes while it is on: no ring, it waits
     await page.evaluate(async (player) => {
       const done = await window.__game.registry.get('context').teacher.home.change((book: Book) => ({ ok: true, book: { ...book, lists: [...book.lists, {
         id: `l-play-${Date.now().toString(16)}`, player, carrier: { kind: 'kiur' }, prize: { kind: 'none' }, state: 'sent',
@@ -929,10 +929,10 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
       }] } }));
       if (!done.ok) throw new Error(`the book was not written: ${done.why}`);
     }, player);
-    await expect.poll(room, { timeout: 15_000 }).toEqual({ ringing: false, held: true, tug: true });
-    // the tug is left: the telephone rings now
+    await expect.poll(room, { timeout: 15_000 }).toEqual({ ringing: false, held: true, asking: true });
+    // the exchange is left: the telephone rings now
     await page.keyboard.press('Escape');
-    await expect.poll(room, { timeout: 15_000 }).toMatchObject({ ringing: true, held: false, tug: false });
+    await expect.poll(room, { timeout: 15_000 }).toMatchObject({ ringing: true, held: false, asking: false });
     expectNoErrors(errors);
   });
 

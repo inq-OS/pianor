@@ -10,7 +10,7 @@ interface Teach { who: 'character' | 'student' | null; piece: string; level: num
 const knoll = 'knoll';
 const teach = (page: Page) => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { teachState: Teach | null }).teachState, knoll);
 const talk = (page: Page) => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { talkState: TalkState | null }).talkState, knoll);
-const endPhrase = (page: Page) => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { endTugPhrase(): void }).endTugPhrase(), knoll);
+const endPhrase = (page: Page) => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { endPhrase(): void }).endPhrase(), knoll);
 const taughtOn = (page: Page) => page.evaluate(async () => {
   const { profiles } = window.__game.registry.get('context');
   const world = (await profiles.worldOf(profiles.profile.id)) as { met: Record<string, { taughtOn?: Record<string, string> }> };

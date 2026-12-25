@@ -14,7 +14,7 @@ export interface TurnsPlace {
   } | null;
   talkState: { showing: string; node: string } | null;
   talkTo(id: string): Promise<boolean>;
-  chooseTug(o: string): boolean;
+  choose(o: string): boolean;
 }
 export const KNOLL = 'knoll';
 export const turnsState = (page: Page) => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as TurnsPlace).turnsState, KNOLL);
@@ -22,7 +22,7 @@ export const talkState = (page: Page) => page.evaluate((k) => (window.__game.sce
 
 /** From an open talk to the game it leads to: each line pressed on, the choice that leads there picked. */
 export async function talkToGame(page: Page, outcome: string): Promise<void> {
-  const choose = () => page.evaluate(([k, o]) => (window.__game.scene.getScene(k!) as unknown as TurnsPlace).chooseTug(o!), [KNOLL, outcome]);
+  const choose = () => page.evaluate(([k, o]) => (window.__game.scene.getScene(k!) as unknown as TurnsPlace).choose(o!), [KNOLL, outcome]);
   for (let i = 0; i < 20 && (await talkState(page)) !== null; i++) if (!(await choose())) await page.keyboard.press('Space');
 }
 

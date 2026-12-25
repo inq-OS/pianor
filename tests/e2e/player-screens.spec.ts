@@ -1123,7 +1123,7 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     await expect.poll(() => sceneButton(page, 'teacher', 'Characters')).toBeGreaterThan(-1);
     await clickButton(page, 'teacher', await sceneButton(page, 'teacher', 'Characters'));
     await waitForScene(page, 'teacherCast');
-    // the defaults: on, every day, 50 per cent, its own piece, neediness 3 with the tug's level shares
+    // the defaults: on, every day, 50 per cent, its own piece, neediness 3 with the wrong keys that lose a question
     await expect.poll(() => sceneTexts(page, 'teacherCast')).toEqual(expect.arrayContaining(['Comes', 'yes', 'days 7/7, 50%, ±0 min', 'its own', '3: 60 80 95%']));
     const saved = () => page.evaluate(async () => {
       const { profiles } = window.__game.registry.get('context');

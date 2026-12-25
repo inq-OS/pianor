@@ -57,6 +57,7 @@ import { motionAllowed } from './motion';
 import { pinnedFirst } from '../core/progression/pieceSwitch';
 import { TIDY_RULES, WORKSETS, firstFill, tidyCandidates, tidySongs, type Workset } from '../core/progression/worksets';
 import { tidyCardOn } from '../core/learn/progress';
+import { TRAINER_RULES } from '../core/exchange/trainer';
 import { drawTidyCard, type TidyRow } from './menu/TidyCard';
 import { WORKSET_ICON } from './menu/worksetIcons';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
@@ -74,11 +75,11 @@ export function learnPick(holds: boolean): { learn: true; oneOff?: true } {
 
 /**
  * `forKiur`: the piece picked goes to Kiur, not to the piano: `learn` opens it to be learned bar by bar (ft_1_32 rule 14),
- * `tug` takes it to the room for his tug (ft_1_21.AC14), `hand` makes it the piece in hand and goes back to its map (the
+ * `turns` takes it to the room for his questions (ft_1_21.AC14), `hand` makes it the piece in hand and goes back to its map (the
  * piece map's swap, ft_1_62 rule 8).
  */
 export interface MenuData {
-  forKiur?: 'learn' | 'tug' | 'hand';
+  forKiur?: 'learn' | 'turns' | 'hand';
   /**
    * With `forKiur: 'learn'`: the piece picked becomes the piece in hand (the room's empty sheet, ft_1_62 rule 1); absent, it is
    * a one-off learning from Kiur's board that leaves the piece in hand as it is.
@@ -283,12 +284,12 @@ export class MenuScene extends PixelScene {
    */
   private forKiurTitle(x: number, y: number, width: number): void {
     if (this.forKiur === null) return;
-    const title = this.label(x, y, t(this.forKiur === 'tug' ? 'menu.forKiurTug' : this.forKiur === 'hand' ? 'menu.forHand' : 'menu.forKiurLearn'), C.gold, { maxWidth: width, sharp: false }).setName('forKiur');
+    const title = this.label(x, y, t(this.forKiur === 'turns' ? 'menu.forKiurTurns' : this.forKiur === 'hand' ? 'menu.forHand' : 'menu.forKiurLearn'), C.gold, { maxWidth: width, sharp: false }).setName('forKiur');
     if (this.inkWriting) title.x = Math.round(x + (width - title.width) / 2);
   }
 
-  /** Picking for Kiur (`MenuData.forKiur`): a piece picked is learned with him, or taken to the room for his tug. */
-  private forKiur: 'learn' | 'tug' | 'hand' | null = null;
+  /** Picking for Kiur (`MenuData.forKiur`): a piece picked is learned with him, or taken to the room for his questions. */
+  private forKiur: 'learn' | 'turns' | 'hand' | null = null;
   /** Picking to learn, the piece picked becomes the piece in hand (`MenuData.holds`). */
   private holds = false;
 
@@ -668,7 +669,7 @@ export class MenuScene extends PixelScene {
   }
 
   /**
-   * Kiur's Tug with no piece learned (ft_1_32 rule 15): under the line, Kiur's own Learn picture, which opens his Learn book
+   * Kiur's questions with no piece learned (ft_1_32 rule 15): under the line, Kiur's own Learn picture, which opens his Learn book
    * here, so the student need not go back to the room for it.
    */
   private learnInstead(x: number, y: number): void {
@@ -682,9 +683,9 @@ export class MenuScene extends PixelScene {
     const picture = this.workset === null ? BOOKMARK_ICON[this.bookmark]() : TOOL_ICONS.toWorkset;
     this.iconImage(x, top + 10, picture).setName('emptyBookmark');
     this.inkWriting = true;
-    const line = this.label(x, top + 16 + picture.height, t(this.forKiur === 'tug' ? 'menu.noneLearned' : this.workset !== null ? 'menu.worksetEmpty' : 'menu.noneHere'), C.umberDark, { maxWidth });
+    const line = this.label(x, top + 16 + picture.height, t(this.forKiur === 'turns' ? 'menu.noneLearned' : this.workset !== null ? 'menu.worksetEmpty' : 'menu.noneHere'), C.umberDark, { maxWidth });
     this.inkWriting = false;
-    if (this.forKiur === 'tug') this.learnInstead(x, line.y + line.height + 6);
+    if (this.forKiur === 'turns') this.learnInstead(x, line.y + line.height + 6);
   }
 
   /**
@@ -739,7 +740,7 @@ export class MenuScene extends PixelScene {
     if (this.maker || (this.bookmark === 'drafts' && this.workset === null)) return [...pieces];
     return oneEntryPieces(contextOf(this), pieces, {
       groups: this.versions,
-      strict: this.forKiur === 'tug' || (this.workset === null && this.bookmark !== 'all'),
+      strict: this.forKiur === 'turns' || (this.workset === null && this.bookmark !== 'all'),
       assigned: (id) => this.curriculumMarks.get(id)?.finished === false,
       shown: this.flight?.chartId,
     });
@@ -760,8 +761,8 @@ export class MenuScene extends PixelScene {
       menu: { items: () => this.composerItems(), cell: COMPOSER_CELL, columns: 1 },
     }];
     const all: ToolbarItem = { label: t('menu.allPieces'), icon: TOOL_ICONS.pieces, iconOnly: true, onClick: () => startScene(this, 'pieces', { back: this.book().book ?? {} }) };
-    // picking a piece to learn or to hold, a song's pieces are picked on its song page (ft_1_32 rule 14); never for the tug
-    const songs: ToolbarItem[] = this.forKiur !== 'tug' && contextOf(this).songs.list().length > 0
+    // picking a piece to learn or to hold, a song's pieces are picked on its song page (ft_1_32 rule 14); never for his questions
+    const songs: ToolbarItem[] = this.forKiur !== 'turns' && contextOf(this).songs.list().length > 0
       ? [{ label: t('menu.songs'), icon: TOOL_ICONS.songs, iconOnly: true, onClick: () => startScene(this, 'songs', this.book()) }]
       : [];
     return [order, ...composer, all, ...songs];
@@ -991,9 +992,9 @@ export class MenuScene extends PixelScene {
     const editable = context.flags.editor;
     this.versions = this.maker ? new Map() : songVersions(context);
     const listed = this.listed(offered);
-    // picking for Kiur's tug: only the pieces that may be tugged, the learned ones (ft_1_32 rule 15; all with learning off)
-    const tuggable = (p: Piece) => !context.flags.learn || pieceLearned(p.chart, profiles.learnProgressOf(p.chart.id), profiles.learnSettings);
-    const on = this.ordered(this.songsOnce(this.forKiur === 'tug' ? listed.filter(tuggable) : listed));
+    // picking for Kiur's questions: only the learned pieces (ft_1_32 rule 15; all with learning off) long enough to ask about
+    const askable = (p: Piece) => p.chart.bars.length >= TRAINER_RULES.minBars && (!context.flags.learn || pieceLearned(p.chart, profiles.learnProgressOf(p.chart.id), profiles.learnSettings));
+    const on = this.ordered(this.songsOnce(this.forKiur === 'turns' ? listed.filter(askable) : listed));
     this.shown = on;
     // a new piece is made from the piano's book only, never while picking for Kiur
     // at the bookmarks of the teacher's and the characters' pieces there is no new piece to make
@@ -1007,7 +1008,7 @@ export class MenuScene extends PixelScene {
     // a bookmark with no pieces still shows the book and its bookmarks, so another can be opened
     const marked = this.marked();
     if (pieces.length === 0 && !marked) {
-      const why = this.forKiur === 'tug' && listed.length > 0 ? 'menu.noneLearned' : offered.length > 0 ? 'menu.allOff' : 'menu.noPieces';
+      const why = this.forKiur === 'turns' && listed.length > 0 ? 'menu.noneLearned' : offered.length > 0 ? 'menu.allOff' : 'menu.noPieces';
       this.forKiurTitle(this.titleX(MARGIN), listTop + 3, this.cornerStrip.right - this.titleX(MARGIN));
       const line = this.label(MARGIN, listTop + 16, t(why), C.dim, { maxWidth: width - 2 * MARGIN });
       if (why === 'menu.noneLearned') this.learnInstead(MARGIN, line.y + line.height + 6);
@@ -1438,7 +1439,7 @@ export class MenuScene extends PixelScene {
       ...(cut ? { tooltip: whole } : {}),
       onClick: this.orGoOn(() => {
         if (this.maker) startScene(this, 'editor', { id: piece.chart.id });
-        else if (this.forKiur === 'tug') startScene(this, 'profile', { kiurTug: piece.chart.id });
+        else if (this.forKiur === 'turns') startScene(this, 'profile', { kiurAsks: piece.chart.id });
         else if (this.forKiur === 'learn') startScene(this, 'practice', { chartId: piece.chart.id, ...learnPick(this.holds) });
         else if (this.forKiur === 'hand') this.takeInHand(piece.chart.id);
         else startScene(this, 'practice', { chartId: piece.chart.id });
