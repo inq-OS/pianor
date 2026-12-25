@@ -1,6 +1,6 @@
 // Covers ft_1_88.AC5 and AC6: half a tune learned from the oak spirit on the knoll, reached from the menu, and put to the
 // fisherman's half; left early, the half learned is still carried. AC7: a half for each hand.
-// AC8: the fiddler's half.
+// AC8: the fiddler's half. AC9: the half in the backpack.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { expectNoErrors, openGame } from './helpers';
@@ -20,6 +20,9 @@ async function askHalves(page: Page, who: string): Promise<string> {
   return node;
 }
 
+/** What lies in the backpack, by its tooltips. */
+const carried = (page: Page, scene = KNOLL) => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { backpackItems(): { tooltip: string }[] }).backpackItems().map((item) => item.tooltip), scene);
+
 /** A tune as the log keeps it. */
 const ASKED = '2:2 3:2 4:2 3:2 2:2 1:2 2:4|4:2 5:2 4:2 2:2 1:4 0:4|2:2 3:2 4:2 3:2 2:2 1:2 2:4|4:2 2:2 3:2 1:2 0:2 2:2 0:4';
 
@@ -36,6 +39,8 @@ test.describe('a tune in two halves (ft_1_88)', () => {
     await expect.poll(async () => (await talkState(page))?.node).toBe('go');
     await page.keyboard.press('Space');
     await expect.poll(() => talkState(page)).toBeNull();
+    // ft_1_88.AC9: the half lies in the backpack and says who knows the rest
+    expect(await carried(page)).toContain('Half a tune. Who knows the rest: Fisherman');
     expect(await askHalves(page, 'fisherman')).toBe('halves-other');
     const whole = await playOnTime(page);
     await expect.poll(async () => (await state(page))?.fact ?? null).toBe('12/12');
@@ -44,6 +49,8 @@ test.describe('a tune in two halves (ft_1_88)', () => {
     await expect.poll(async () => (await rounds(page)).at(-1)?.kind).toBe('two-halves');
     const [first, last] = (await rounds(page)).slice(-2) as [Awaited<ReturnType<typeof rounds>>[number], Awaited<ReturnType<typeof rounds>>[number]];
     expect(last).toMatchObject({ kind: 'two-halves', step: 'half-bars', of: 12, right: 12, wrong: 0, counted: true, by: 'fisherman', xp: whole, asked: first.asked });
+    await expect.poll(() => carried(page)).toContain('A tune made whole');
+    expect((await carried(page)).filter((name) => name.startsWith('Half a tune'))).toEqual([]);
     // the two parts, then all of it
     expect(whole % 2).toBe(0);
     expectNoErrors(errors);
@@ -51,7 +58,12 @@ test.describe('a tune in two halves (ft_1_88)', () => {
 
   test('ft_1_88.AC6 left with Esc the notes played are paid and the half learned before is still carried', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual&actors=1');
-    await walkToKnoll(page, [{ kind: 'first-half', step: 'half-bars', of: 8, right: 8, wrong: 0, counted: true, by: 'fisherman', asked: ASKED }]);
+    // ft_1_88.AC9: it is in the backpack in the room and on the map too
+    const seen: string[] = [];
+    await walkToKnoll(page, [{ kind: 'first-half', step: 'half-bars', of: 8, right: 8, wrong: 0, counted: true, by: 'fisherman', asked: ASKED }], undefined, async (scene) => {
+      if ((await carried(page, scene)).includes('Half a tune. Who knows the rest: Oak spirit')) seen.push(scene);
+    });
+    expect(seen).toEqual(['profile', 'keriMap']);
     expect(await askHalves(page, 'puuvaim')).toBe('halves-other');
     expect(await playOnTime(page, 3)).toBe(3);
     await page.keyboard.press('Escape');

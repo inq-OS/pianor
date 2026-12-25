@@ -25,7 +25,7 @@ import { ladderDots, symbolBitmap } from './ui/pixel/skillArt';
 import type { CornerSymbol } from './ui/pixel/cornerArt';
 import type { PianoPlay, PianoTarget } from './ui/piano/PianoNavigator';
 import type { ToolbarItem } from './ui/pixel/PixelScene';
-import { backpackOf } from './adventure/backpack';
+import { backpackOf, tunePages } from './adventure/backpack';
 import { createBitmap, recolor, type Bitmap } from './ui/pixel/bitmap';
 import { contextOf } from './context';
 import { tunePieces } from './pieceList';
@@ -646,7 +646,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
 
   /** The student's items, in the backpack in the top right corner (ft_1_21.AC15, ft_1_20, d282). */
   protected override backpackItems(): ToolbarItem[] {
-    return [...backpackOf(this.world, this.road ? prizesEarnedBy(this.road.roads, contextOf(this).pieces, this.road.ownLessons) : undefined), ...this.errandItems()];
+    return [...tunePages(contextOf(this).profiles.profile.rounds), ...backpackOf(this.world, this.road ? prizesEarnedBy(this.road.roads, contextOf(this).pieces, this.road.ownLessons) : undefined), ...this.errandItems()];
   }
 
   /** A scene object is reused on every visit: each visit to the room decides its sky again (ft_1_14 AC8). */

@@ -32,8 +32,8 @@ export interface SheetInput {
   readonly area: Rect;
   readonly place: TalkPlace;
   readonly devices: SceneDevices;
-  /** The page fitted into its rectangle, four bars a line. */
-  readonly page: (chart: Chart, rect: Rect) => ExchangeStaff;
+  /** The page fitted into its rectangle, four bars a line or as many as said. */
+  readonly page: (chart: Chart, rect: Rect, barsALine?: number) => ExchangeStaff;
   readonly door?: Rect;
   /** Played to its end just now: its page is there once more, and goes by itself when nobody plays. */
   readonly again?: boolean;
