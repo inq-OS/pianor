@@ -1,10 +1,11 @@
 // Covers core_26.AC9, ft_1_29.AC2, ft_1_29.AC5, ft_1_29.AC6, ft_1_29.AC10, ft_1_29.AC11.
+import { TRAINER_LIVES } from './lives';
 import { describe, expect, it } from 'vitest';
 import chordsJson from '../../../content/trainer/chords.json';
 import chordsV1 from '../../../tests/fixtures/content/chords.v1.json';
 import type { NoteEvent } from '../judge/types.ts';
 import { keyFor } from '../piano/standIn.ts';
-import { CHORD_LIVES, CHORD_REWARD, ChordRound, chordLabel, chordWorth, chordXp, itemOfChord, loadChordContent, migrateChordContent, parseChord, wrongKeySpelling, type ChordContent } from './chordTrainer.ts';
+import { CHORD_REWARD, ChordRound, chordLabel, chordWorth, chordXp, itemOfChord, loadChordContent, migrateChordContent, parseChord, wrongKeySpelling, type ChordContent } from './chordTrainer.ts';
 
 const content: ChordContent = loadChordContent(chordsJson);
 const on = (midi: number): NoteEvent => ({ kind: 'on', midi, velocity: 90, timeMs: 0, source: 'test' });
@@ -132,7 +133,7 @@ describe('ChordRound (ft_1_29.AC2)', () => {
       const results = press(round, keys);
       expect(results.slice(0, -1).map((r) => r.verdict)).toEqual(['held', 'held']);
       expect(results.at(-1)!.verdict).toBe('correct');
-      expect(round.state()).toMatchObject({ solved: 1, xp: CHORD_REWARD.triad, lives: CHORD_LIVES });
+      expect(round.state()).toMatchObject({ solved: 1, xp: CHORD_REWARD.triad, lives: TRAINER_LIVES.chord });
     }
   });
 
@@ -177,7 +178,7 @@ describe('ChordRound (ft_1_29.AC2)', () => {
     const target = round.target();
     const outside = [61, 63, 66, 68, 70].find((k) => !target.pitchClasses.includes(k % 12))!;
     expect(round.press(on(outside))).toMatchObject({ verdict: 'wrong', midi: outside });
-    expect(round.state().lives).toBe(CHORD_LIVES - 1);
+    expect(round.state().lives).toBe(TRAINER_LIVES.chord - 1);
     round.press(off(outside));
     round.press(on(outside));
     round.press(off(outside));
@@ -203,7 +204,7 @@ describe('ChordRound (ft_1_29.AC2)', () => {
     // C is kept (it is in F), E and G stay down too; F and A complete the chord
     expect(round.press(on(65)).verdict).toBe('held');
     expect(round.press(on(69)).verdict).toBe('correct');
-    expect(round.state().lives).toBe(CHORD_LIVES);
+    expect(round.state().lives).toBe(TRAINER_LIVES.chord);
   });
 
   it('never asks the same chord twice in a row when the step has another, and the same seed asks the same chords', () => {
@@ -275,7 +276,7 @@ describe('a chord with one of its notes on the staff (ft_1_29.AC6)', () => {
     const others = round.target().pitchClasses.filter((pc) => pc !== key % 12).map((pc) => 36 + pc);
     // every note of the chord, but the staff's one an octave up: held, not yet right, and no life lost
     expect(press(round, [...others, key + 12]).map((r) => r.verdict)).toEqual(['held', 'held', 'held']);
-    expect(round.state()).toMatchObject({ solved: 0, lives: CHORD_LIVES });
+    expect(round.state()).toMatchObject({ solved: 0, lives: TRAINER_LIVES.chord });
     expect(round.press(on(key)).verdict).toBe('correct');
     expect(round.state().solved).toBe(1);
   });
@@ -363,7 +364,7 @@ describe('two chords in a row (ft_1_29.AC11)', () => {
     play(round, first, 0);
     const done = play(round, second, 2001);
     expect(done).toMatchObject({ verdict: 'correct', transition: { ms: 2001, inTime: false, bonus: 0 } });
-    expect(round.state()).toMatchObject({ solved: 2, xp: 2 * CHORD_REWARD.triad, lives: CHORD_LIVES });
+    expect(round.state()).toMatchObject({ solved: 2, xp: 2 * CHORD_REWARD.triad, lives: TRAINER_LIVES.chord });
   });
 
   it('ft_1_29.AC11 the bonus is paid by the pair\'s own item key, all of it the first time', () => {
@@ -383,7 +384,7 @@ describe('two chords in a row (ft_1_29.AC11)', () => {
     expect(round.press({ ...on(outside), timeMs: 500 }).verdict).toBe('wrong');
     round.press({ ...off(outside), timeMs: 500 });
     expect(play(round, second, 1500)).toMatchObject({ transition: { ms: 1500, inTime: true } });
-    expect(round.state().lives).toBe(CHORD_LIVES - 1);
+    expect(round.state().lives).toBe(TRAINER_LIVES.chord - 1);
     expect(round.pair()).toMatchObject({ phase: 0 });
     expect(round.target().name).not.toBe(second.name);
   });
@@ -403,7 +404,7 @@ describe('a chord whose keys were lit (ft_1_61 rule 20)', () => {
     const round = startingWith(['C', 'F'], 'C');
     round.giveKeys();
     press(round, [60, 64, 67]);
-    expect(round.state()).toMatchObject({ solved: 1, lives: CHORD_LIVES, xp: 0 });
+    expect(round.state()).toMatchObject({ solved: 1, lives: TRAINER_LIVES.chord, xp: 0 });
     for (const key of [60, 64, 67]) round.press(off(key));
     press(round, [65, 69, 72]);
     expect(round.state().xp).toBeGreaterThan(0);

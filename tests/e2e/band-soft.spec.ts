@@ -55,7 +55,7 @@ async function playThrough(page: Page, soft: number, name?: string): Promise<voi
 
 test.describe('The lamp technician (ft_1_83)', () => {
   test('ft_1_83.AC1 with their song taught they ask for a lullaby softly: played as loud as ever it does not count, softer it does, and the third time brings the offer of a part', async ({ page }) => {
-    test.setTimeout(240_000);
+    test.slow();
     const errors = await openGame(page, '?device=virtual&actors=1&learn=1');
     await page.evaluate(async () => {
       const { profiles } = window.__game.registry.get('context'), { id } = profiles.profile, world = (await profiles.worldOf(id))!;

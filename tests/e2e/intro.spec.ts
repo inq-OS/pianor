@@ -162,7 +162,7 @@ async function learnLesson(page: Page): Promise<void> {
 
 test.describe('the first-run intro (ft_1_31)', () => {
   test('ft_1_31.AC1 ft_1_31.AC2 ft_1_31.AC3 ft_1_31.AC4 ft_1_31.AC6 ft_1_31.AC8 a new player is shown the room and the map and walked through learning bar by bar, practise and the tug on Twinkle', async ({ page }) => {
-    test.setTimeout(240_000);
+    test.slow();
     const errors = await newPlayer(page);
     const spotlight = spotlights(page);
 
@@ -266,7 +266,7 @@ test.describe('the first-run intro (ft_1_31)', () => {
   });
 
   test('ft_1_31.AC5 the skip button over the teacher\'s talk in the room ends the intro, and no lesson follows', async ({ page }) => {
-    test.setTimeout(60_000);
+    test.slow();
     const errors = await newPlayer(page);
     await toTheKnock(page, spotlights(page));
     await clickSkip(page, 'profile');
@@ -277,7 +277,7 @@ test.describe('the first-run intro (ft_1_31)', () => {
   });
 
   test('ft_1_31.AC5 the lesson on the practice screen has the skip button in its band, back to the room with the intro ended', async ({ page }) => {
-    test.setTimeout(60_000);
+    test.slow();
     const errors = await newPlayer(page);
     const spotlight = spotlights(page);
     await toTheKnock(page, spotlight);
@@ -293,7 +293,7 @@ test.describe('the first-run intro (ft_1_31)', () => {
   });
 
   test('ft_1_31.AC5 the skip button over the tug ends the intro there, with no end stage after it', async ({ page }) => {
-    test.setTimeout(240_000);
+    test.slow();
     const errors = await newPlayer(page);
     const spotlight = spotlights(page);
     await toTheKnock(page, spotlight);
@@ -321,7 +321,7 @@ test.describe('the first-run intro (ft_1_31)', () => {
     expectNoErrors(errors);
   });
   test('ft_1_31.AC4 Kiur\'s door out of the lesson goes back to the room at the lesson, not to the start of the tour', async ({ page }) => {
-    test.setTimeout(60_000);
+    test.slow();
     const errors = await newPlayer(page);
     const spotlight = spotlights(page);
     await toTheKnock(page, spotlight);

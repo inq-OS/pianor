@@ -37,9 +37,11 @@ describe('the village plaza: its plan (ft_1_19)', () => {
       expect(area.y + area.h).toBeLessThanOrEqual(plan.fine.h);
     }
     // whoever stands here stands on the paving round the bed, never in it
-    for (const { x, y } of scene.places) {
+    for (const { x, y, seat } of scene.places) {
       expect(Math.hypot((x - plan.bed.x) / 150, (y - plan.bed.y) / 62)).toBeLessThan(1);
-      expect(Math.hypot((x - plan.bed.x) / 40, (y - plan.bed.y) / 20)).toBeGreaterThan(1);
+      // one who sits has the hip on its rim
+      if (seat) expect(Math.abs(Math.hypot((x - plan.bed.x) / 36, (y - plan.bed.y) / 18) - 1)).toBeLessThan(0.2);
+      else expect(Math.hypot((x - plan.bed.x) / 40, (y - plan.bed.y) / 20)).toBeGreaterThan(1);
     }
   });
 });

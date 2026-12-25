@@ -82,7 +82,7 @@ test.describe("the teacher's helpers (ft_1_55)", () => {
     });
     await clickButton(page, 'profiles', 0);
     await waitForScene(page, 'profile');
-    await page.evaluate(() => window.__game.scene.start('road'));
+    await page.evaluate(() => { window.__game.scene.start('road'); });
     await waitForScene(page, 'road');
     await page.evaluate(() => (window.__game.scene.getScene('road') as unknown as { open(n: { id: string; kind: string }): void }).open({ id: 'helper-1', kind: 'helper' }));
     await waitForScene(page, 'practice');

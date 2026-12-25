@@ -3,8 +3,8 @@ id: "ft_1_87"
 title: "Pass the ember: a tune goes round the fire, two bars the student's and one somebody else's"
 scope: "Whoever is at the fire on the knoll passes an ember round, and a tune with it: the student plays two bars of three in time from the staff, the others the third, and the turns move by a bar each round, so the student plays every bar of the page four times. A clean round goes faster, a clean bar feeds the ember, and all play the last bar three times together. First the whole page is written, then only the student's bars, then without the ember"
 effort: "medium"
-status: "built: from the fire on the knoll to the end together, three steps, the later rounds the left hand's for who reads the bass staff; left: other instruments for the others, eighths by turns inside a bar, the numbers on System config, the painter's ember; nobody has played it on the real keyboard"
-completeness: 68
+status: "built: from the fire on the knoll to the end together, three steps, the later rounds the left hand's for who reads the bass staff; left: eighths by turns inside a bar, the numbers on System config, the painter's ember; nobody has played it on the real keyboard"
+completeness: 80
 depends_on: ["ft_1_22", "core_01", "core_22", "core_24", "ft_1_86"]
 ---
 # ft_1_87: Pass the ember
@@ -15,11 +15,15 @@ AX-0: the student comes in on the beat again and again, from a place on the page
 
 ## Rules
 
-1. **The tune** is one of the boat round's ([ft_1_86](ft_1_86-boat-round.md) rules 1 and 2), made anew each time to suit the student, with a last bar worth playing three times and no note as long as a bar.
-2. **Whose bar it is:** every third bar is somebody else's, and with each round the turns move by one. In six rounds the student plays every bar four times. The characters at the fire who are well take their bars by turns; one is enough.
+1. **The tune** is made anew each time, on the keys and note values the boat round would ask of the student ([ft_1_86](ft_1_86-boat-round.md) rule 2), in one of the plainest forms of a folk tune (`src/core/ember/tune.ts`):
+   - the same bar said three times with other ends, and between them something else, said twice, the second time a step lower;
+   - a question of four bars and its answer, which begins as the question did; the question's third bar is new, or its first a step higher.
+
+   The first half ends away from home, the last bar comes home by step. The highest note is best in the second half, once. Three rhythms only; bars 2, 4 and 8 end on a half note to breathe on; a last bar worth playing three times and no note as long as a bar.
+2. **Whose bar it is:** every third bar is somebody else's, and with each round the turns move by one. In six rounds the student plays every bar four times. The characters at the fire who are well take their bars by turns, three at most; one is enough. A musician of the band ([ft_1_83](ft_1_83-students-band.md)) plays them on their own instrument, by their own nature, in the octave where it sounds like itself; everybody else, and an instrument not fetched yet, is heard on the piano. So the ear tells whose bar it is, also in the third step.
 3. **The clock never waits.** The student reads the page for as long as they like; any key, or a press, starts it with one bar counted in, and the click goes on to the end.
 4. **The pace** starts at 60 beats a minute; a clean round makes the next one a little faster, one with more than one bar amiss as much slower, never under the start.
-5. **The end:** all play the last bar three times together, the others an octave lower.
+5. **The end:** all play the last bar three times together, the others an octave lower on the piano, a musician where their instrument lies (rule 2), softer than the student.
 6. **Three steps,** kept as rounds in the log (core_24), never a level that locks:
    - **the whole page:** the others' bars are written too, each in its player's ink, the student's in blue;
    - **the student's own bars:** the others' are empty, so the student counts;
@@ -33,27 +37,43 @@ AX-0: the student comes in on the beat again and again, from a place on the page
 
 `AX-3 provisional:` the numbers in `EMBER_RULES`, the ember's picture and flight, how strongly the others play. When Kiur comes to the door the round is begun again; what was right before is paid, but not twice.
 
+## How good the tunes are
+
+Read blind as notes by reviewer agents, one to a board, five boards, mixed with tunes made to be sung as a round, whose every two bars stand on the same chords:
+
+| | Marked fine | Weak | Mean of 1 to 5 |
+|---|---|---|---|
+| Tunes in a form | 45 of 46 | 1 | 3.9 |
+| Tunes made for a round | 12 of 32 | 20 | 2.7 |
+
+- The readers' reasons were nearly always the form: the beginning comes back, or nothing does. The one weak tune had the same rhythm in seven bars of eight, which is ruled out since.
+- What they asked for on the way is in the maker: a breath in the second bar, a calmer end, a stop on B that goes on to C or steps back, three rhythms also for who reads no eighths. The last board, ten tunes without eighths, was read after all of it.
+- Six bars of the eight are different ones.
+- One tune takes about 250 ms on the cloud machine, spread over the frames of the talk.
+
 ## Slices
 
 | Slice | What | Effort |
 |---|---|---|
 | 1 | (built) The rounds, the three steps, the screen, the way in from the fire | medium |
-| 2 | The others play their own instruments ([ft_1_82](ft_1_82-characters-hum.md)) | medium |
+| 2 | (built) The others play their own instruments | medium |
 | 3 | A bar shared note by note between two players, for who reads eighths | medium |
 | 4 | (built) The left hand has the later rounds, on the bass staff | medium |
 | 5 | The numbers on System config | simple |
 | 6 | A small face over each of the others' bars | simple |
 
 - TODO(painter, R2): the ember in five glows (`src/game/ui/pixel/emberArt.ts` draws it from shapes).
-- NEEDS-HUMAN: play one game on the EZ-220 and say whether the start of each bar feels like taking over from somebody, and whether the pace grows too fast.
+- NEEDS-HUMAN: play one game on the EZ-220 and say whether the start of each bar feels like taking over from somebody, and whether the pace grows too fast, and whether the instruments are heard as other players.
 
 ## Acceptance criteria
 
 - **ft_1_87.AC1** The student has two bars of three, every bar of the page as often, never the first bar of the game; every other bar is a character's, by turns; the page shows each bar as it comes next.
-- **ft_1_87.AC2** The end is the last bar three times, the others an octave under the student.
+- **ft_1_87.AC2** The end is the last bar three times, the others an octave under the student on the piano, a musician where their instrument lies.
 - **ft_1_87.AC3** A clean round goes faster, one with more than one bar amiss slower, never under the first pace; the ember never goes out; five coins of seven move on one step, never back; a game left early does not count.
 - **ft_1_87.AC4** From the menu, by the room, the map and the knoll, a press on the fire gets the student to the game; with nobody there it is only looked at.
 - **ft_1_87.AC5** The game is played to its end: a wrong key costs its round the coin, the clean ones go faster, the game is kept with its count and pays, and its page is there once more for any key.
 - **ft_1_87.AC6** Escape leaves at any moment, what was played is paid, and the place is as before.
 - **ft_1_87.AC7** The clock waits for nobody: with no key pressed the notes are missed, the ember dims, and the next round comes on time.
 - **ft_1_87.AC8** From the second step on, who plays with the left hand and reads C3 to A3 has the later rounds and the end in it, an octave lower on the bass staff, with two bars to change in; nobody else is asked for it.
+- **ft_1_87.AC9** The tune stays on the keys and note values the student reads, brings its beginning back past the half, ends its first half away from home and its last bar at home by step, and is another one each time.
+- **ft_1_87.AC10** Every note of the others sounds once, a musician's on their own instrument, every bar of a page in one octave, softer where the student plays the same; at most three characters are in the circle; left, all fall silent.

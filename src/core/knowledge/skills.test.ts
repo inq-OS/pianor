@@ -40,6 +40,17 @@ describe('the skill axes (core_14 rule 5)', () => {
     expect(values([rec('lesson', ['O1'], 200, 200)]).ear).toBe(0); // a lesson does not feed the ear
   });
 
+  it('core_14.AC5 a share axis reads each topic\'s newest answers, so it notices when the student gets better', () => {
+    const early = Array.from({ length: 20 }, () => rec('trainer', ['O1'], 20, 10));
+    const late = Array.from({ length: 10 }, () => rec('trainer', ['O1'], 20, 19));
+    expect(values([...early, ...late]).ear).toBe(95);
+    // a new topic weighs as much as it was asked: it does not wipe out what is known of the others
+    expect(values([...early, ...late, rec('trainer', ['O2'], 100, 50)]).ear).toBe(88.6);
+    // a piece's notes are read whole: a new piece's first plays are no slip back
+    const pieces = [rec('piece', ['C1'], 200, 200), ...Array.from({ length: 10 }, () => rec('piece', ['C1'], 20, 10))];
+    expect(values(pieces).rhythm).toBe(75);
+  });
+
   it('ft_1_49.AC9 First sight\'s passages and the first plays of pieces feed the sight-reading axis alone', () => {
     const v = values([rec('trainer', ['Q3'], 200, 180), rec('piece', ['Q3'], 100, 60)]);
     expect(v).toEqual({ reading: 0, sight: 80, rhythm: 0, technique: 0, ear: 0, theory: 0, repertoire: 0 });

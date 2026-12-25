@@ -196,7 +196,7 @@ test.describe('Puuvaim teaches his phrase bar by bar (ft_1_32.AC15)', () => {
       const { profiles } = window.__game.registry.get('context');
       await profiles.saveCurriculum(profiles.profile.id, { base: 85, pieces: [], calendar: [], cast: { characters: { puuvaim: { piece: 'little-steps' } } } });
     });
-    await page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { scene: { restart(): void } }).scene.restart(), knoll);
+    await page.evaluate((k) => { (window.__game.scene.getScene(k) as unknown as { scene: { restart(): void } }).scene.restart(); }, knoll);
     await waitForScene(page, knoll);
     expect(await askTune()).toEqual({ line: 'talk.tuneChosen', piece: 'little-steps' });
     expectNoErrors(errors);

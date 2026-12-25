@@ -20,15 +20,30 @@ export const STORM_RULES = { who: 'traveller' as CharacterId, scene: 'docks' as 
 /** What the one in the shelter is called among those Kiur tells of. */
 export const LONE_MUSIC: CharacterId = 'lone';
 
-/** The evening as it is on the island: `guest`, whether only the music brings them. */
-export interface LoneEvening { readonly tune: string; readonly who: CharacterId; readonly scene: SceneId; readonly guest: boolean }
+/**
+ * The evening as it is on the island: `guest`, whether only the music brings them. One in a style (`styleEvening.ts`) is `told` of by another name and
+ * may have a `partner`, who joins them where others may stand too; `partnerGuest`, whether only the music brings that one.
+ */
+export interface LoneEvening {
+  readonly tune: string; readonly who: CharacterId; readonly scene: SceneId; readonly guest: boolean;
+  readonly told?: CharacterId; readonly partner?: CharacterId; readonly partnerGuest?: boolean;
+}
+
+/** The scene somebody has to themselves this evening: nobody else is where one plays alone. */
+export const keptAlone = (lone: Pick<LoneEvening, 'scene' | 'partner'> | null | undefined): SceneId | undefined => (lone && lone.partner === undefined ? lone.scene : undefined);
+
+/** What an evening is settled by besides its day: the teacher's cast and the scenes open. */
+export interface Shelter { readonly curriculum: Curriculum; readonly open: readonly { readonly id: SceneId }[] }
+
+/** Whether `who` can play in `scene` at all: not kept away by the teacher, and with another scene open for everybody else. */
+export const mayBeAlone = (who: CharacterId, scene: SceneId, { curriculum, open }: Shelter): boolean =>
+  curriculum.cast?.characters?.[who]?.on !== false && open.some(({ id }) => id === scene) && open.length >= 2;
 
 /** The ballad evening on `day`, or null: at dusk or night, in rain or enough wind, unless the teacher keeps the player away, and with another scene open for everybody else. */
-export function stormEvening(day: DayString, { phase, wind, weather }: Pick<Moment, 'phase' | 'wind' | 'weather'>, ballads: readonly string[], { curriculum, open }: { readonly curriculum: Curriculum; readonly open: readonly { readonly id: SceneId }[] }): Omit<LoneEvening, 'guest'> | null {
+export function stormEvening(day: DayString, { phase, wind, weather }: Pick<Moment, 'phase' | 'wind' | 'weather'>, ballads: readonly string[], island: Shelter): Omit<LoneEvening, 'guest'> | null {
   const { who, scene, phases, chance, wet } = STORM_RULES, random = Random.derive('storm', dayNumber(day)), lonely = random.chance(Math.max(chance[wind], weather === 'rain' ? wet : 0));
   if (!lonely || ballads.length === 0 || !phases.includes(phase)) return null;
-  if (curriculum.cast?.characters?.[who]?.on === false || !open.some(({ id }) => id === scene) || open.length < 2) return null;
-  return { tune: random.pick(ballads), who, scene };
+  return mayBeAlone(who, scene, island) ? { tune: random.pick(ballads), who, scene } : null;
 }
 
 /** `cast` as a scene of the shelter has it: the one alone is in whichever of them is looked at (the docks, the hut there, inside it). */
@@ -40,6 +55,6 @@ export function atShelter<T extends { readonly lone?: LoneEvening; readonly wand
 /** Where they sit in `scene`, the shelter's own or one it is a part of: the ledge. */
 export const shelterIn = (scene: Pick<SceneData, 'places'>): StandingPlace | undefined => scene.places.find((p) => p.seat === 'ledge');
 
-/** Where the wanderer `id` is in `scene`, whose characters are those of `characters`: alone there on such an evening, in the shelter; else on the wanderers' place. */
+/** Where the wanderer `id` is in `scene`, whose characters are those of `characters`: playing there on such an evening, in the shelter where the scene has one; else on the wanderers' place. */
 export const wandererSpot = (scene: Pick<SceneData, 'places'>, characters: string, id: string, lone: Pick<LoneEvening, 'who' | 'scene'> | undefined): StandingPlace | undefined =>
-  lone?.who === id && lone.scene === characters ? shelterIn(scene) : wandererPlace(scene);
+  lone?.who === id && lone.scene === characters ? shelterIn(scene) ?? wandererPlace(scene) : wandererPlace(scene);

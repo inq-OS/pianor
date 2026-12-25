@@ -439,7 +439,7 @@ test.describe('theory lessons (ft_1_39)', () => {
   });
 
   test('ft_1_39.AC13 a lesson on rhythm: the game plays a bar, a bar cut short is asked again, the check is tapped to its medal, and its end leads into the rhythm trainer', async ({ page }) => {
-    test.setTimeout(120_000);
+    test.slow();
     const errors = await openBook(page, ORDER.slice(0, ORDER.indexOf('note-values')));
     await page.keyboard.press('Enter');
     await waitForScene(page, 'lesson');

@@ -346,7 +346,7 @@ test.describe('the lesson studio (ft_1_43)', () => {
     expect(await sceneButton(page, 'teacherPlans', 'Half steps  Due -')).toBeGreaterThanOrEqual(0);
 
     // the student's room: the wall chart opens the road, and the lesson's node opens it
-    await page.evaluate(() => (window.__game.scene.getScene('teacherPlans') as unknown as { scene: { start(k: string): void } }).scene.start('profiles'));
+    await page.evaluate(() => { (window.__game.scene.getScene('teacherPlans') as unknown as { scene: { start(k: string): void } }).scene.start('profiles'); });
     await waitForScene(page, 'profiles');
     await clickButton(page, 'profiles', 0);
     await waitForScene(page, 'profile');
