@@ -1,4 +1,4 @@
-// Covers ft_1_40.AC1, ft_1_40.AC4 (the place sounds and their setting), ft_1_41.AC2, ft_1_41.AC4 (the music and its setting), ft_1_82.AC8, ft_1_82.AC23, ft_1_82.AC28, ft_1_82.AC29, ft_1_82.AC30, ft_1_82.AC32 (the characters' own figures, the band on the plaza, the evening by the fire, the one alone in a storm), ft_1_42.AC4 (the effects' setting).
+// Covers ft_1_14.AC10, ft_1_40.AC1, ft_1_40.AC7, ft_1_40.AC4 (the place sounds and their setting), ft_1_41.AC2, ft_1_41.AC4 (the music and its setting), ft_1_82.AC8, ft_1_82.AC23, ft_1_82.AC28, ft_1_82.AC29, ft_1_82.AC30, ft_1_82.AC32 (the characters' own figures, the band on the plaza, the evening by the fire, the one alone in a storm), ft_1_42.AC4 (the effects' setting).
 import { readFileSync } from 'node:fs';
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
@@ -160,6 +160,28 @@ test.describe('place sounds (ft_1_40)', () => {
       const jolly = heard.map((tune) => /^(up-she-rises|blow-the-man-down|bobby-shaftoe|dear-augustin|the-black-nag|washerwomens-branle)$/.test(tune));
       return jolly.some((is, i) => is && jolly[i + 1] === true);
     }), { timeout: 90_000 }).toBe(true);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_14.AC10 ft_1_40.AC7 ft_1_82.AC30 on a rainy evening it rains over the docks and on the roof of the hut, where the traveler plays a ballad', async ({ page }) => {
+    const errors = await openGame(page, '?sky=dusk&now=1998-11-26T12:00:00&wind=0&weather=rain');
+    const sheets = (key: string) => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { root: { list: { name: string }[] } }).root.list.map(({ name }) => name).filter((name) => name.startsWith('rain:')), key);
+    const set = () => page.evaluate(() => window.__game.registry.get('context').audio.ambience.set as { rain: number; rainIndoors: number });
+    await clickButton(page, 'menu', await menuButton(page, 'Back'));
+    await waitForScene(page, 'profile');
+    await expect.poll(async () => (await set()).rainIndoors).toBeGreaterThan(0);
+    await expect.poll(() => sceneButton(page, 'profile', 'Door')).toBeGreaterThanOrEqual(0);
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Door'));
+    for (const [from, way, to, drawn] of [['keriMap', 'The jetty', 'docks', ['rain:far', 'rain:near']], ['docks', 'The thatched hut', 'docks-hut', ['rain:far', 'rain:near']], ['docks-hut', 'Inside the hut', 'docks-hut-inside', ['rain:far']]] as const) {
+      await waitForScene(page, from);
+      await expect.poll(() => sceneButton(page, from, way)).toBeGreaterThanOrEqual(0);
+      await clickButton(page, from, await sceneButton(page, from, way));
+      await waitForScene(page, to);
+      await expect.poll(() => sheets(to)).toEqual(drawn);
+      const { rain, rainIndoors } = await set();
+      expect([rain > 0, rainIndoors > 0]).toEqual(to === 'docks-hut-inside' ? [false, true] : [true, false]);
+      await expect.poll(() => page.evaluate(() => window.__game.registry.get('context').audio.music.whoIsHere as string[] | null)).toEqual(['traveller']);
+    }
     expectNoErrors(errors);
   });
 

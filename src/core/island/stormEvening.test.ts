@@ -10,19 +10,29 @@ import { placeAlone, shelterIn, STORM_RULES, stormEvening } from './stormEvening
 
 const plain: Curriculum = { base: 85, pieces: [], calendar: [] };
 const ballads = ['air', 'lament', 'song'], open = [{ id: 'knoll' }, { id: 'docks' }];
-const year = daysBetween('1998-01-01', '1998-12-31'), stormy = { phase: 'dusk', wind: 3 } as const;
+const year = daysBetween('1998-01-01', '1998-12-31'), stormy = { phase: 'dusk', wind: 3, weather: 'clear' } as const;
 const on = (day: string, moment: Parameters<typeof stormEvening>[1] = stormy, curriculum = plain, scenes = open) => stormEvening(day, moment, ballads, { curriculum, open: scenes });
 
 describe('a stormy evening with one who plays alone (ft_1_82 rule 23)', () => {
   it('ft_1_82.AC30 comes on every stormy evening, on some windy ones, and never by day or in less wind', () => {
-    const windy = year.filter((day) => on(day, { phase: 'night', wind: 2 }) !== null).length / year.length;
+    const windy = year.filter((day) => on(day, { phase: 'night', wind: 2, weather: 'clear' }) !== null).length / year.length;
     expect(windy).toBeGreaterThan(STORM_RULES.chance[2] - 0.1);
     expect(windy).toBeLessThan(STORM_RULES.chance[2] + 0.1);
     for (const day of year) {
-      expect(on(day)).toEqual(on(day, { phase: 'night', wind: 3 }));
+      expect(on(day)).toEqual(on(day, { phase: 'night', wind: 3, weather: 'clear' }));
       expect(on(day)).not.toBeNull();
-      expect(on(day, { phase: 'day', wind: 3 })).toBeNull();
-      expect(on(day, { phase: 'dusk', wind: 1 })).toBeNull();
+      expect(on(day, { phase: 'day', wind: 3, weather: 'clear' })).toBeNull();
+      expect(on(day, { phase: 'dusk', wind: 1, weather: 'clear' })).toBeNull();
+    }
+  });
+
+  it('ft_1_82.AC30 comes on most rainy evenings too, however little it blows', () => {
+    const wet = year.filter((day) => on(day, { phase: 'dusk', wind: 0, weather: 'rain' }) !== null).length / year.length;
+    expect(wet).toBeGreaterThan(STORM_RULES.wet - 0.1);
+    expect(wet).toBeLessThan(STORM_RULES.wet + 0.1);
+    for (const day of year) {
+      expect(on(day, { phase: 'night', wind: 3, weather: 'rain' })).not.toBeNull();
+      expect(on(day, { phase: 'day', wind: 1, weather: 'rain' })).toBeNull();
     }
   });
 
