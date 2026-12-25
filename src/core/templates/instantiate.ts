@@ -700,13 +700,13 @@ export const UNISON_SHARE = 1 / 4;
 /** AX-3 provisional: the share of two-hand pairs whose left hand holds notes together, where the hands level allows. */
 export const CHORD_SHARE = 1 / 3;
 
-/** AX-3 provisional: the share of two-hand pairs with one left-hand note at a time whose left hand follows the tune's chords, where it can (rule 41). */
+/** AX-3 provisional: the share of two-hand pairs whose left hand follows the tune's chords, where it can (rule 41). */
 export const FOLLOWS_SHARE = 9 / 10;
 /** AX-3 provisional: draws refused in a row before a tune whose chords the left hand cannot follow gets a held or broken fifth after all. */
 const FOLLOW_MISSES = 12;
-/** The same where a level asks two notes together, whose fit is stricter. */
+/** The same where notes are to be held together, whose fit is stricter. */
 const TOGETHER_MISSES = 36;
-const insistsOn = (focus: { readonly misses: number }, forced: TextureKind | null) => focus.misses < (forced === 'open-fifth' ? TOGETHER_MISSES : FOLLOW_MISSES);
+const missesOf = (focus: { readonly together: boolean | null }, forced: TextureKind | null) => (forced === 'open-fifth' || focus.together ? TOGETHER_MISSES : FOLLOW_MISSES);
 
 /** The textures that follow the tune's chords (rule 41). */
 type Following = 'moving-bass' | 'two-of-chord' | 'broken-chord' | 'chords';
@@ -716,15 +716,14 @@ const FOLLOWS: Readonly<Partial<Record<TextureKind, Following>>> = {
   'moving-bass': 'moving-bass', 'two-of-chord': 'two-of-chord', 'broken-chord': 'broken-chord', chords: 'chords',
 };
 
-/** The texture that follows the tune's chords (rule 41) a pair is to have, or null for one of the others: `only` asks for a texture, which a hands level (not `exact`) lets a following one stand in for; a chord is broken only in bars of `quarters`. */
-function followingKind(random: Random, quarters: boolean, kinds: ReadonlySet<TextureKind>, only: TextureKind | null, exact: boolean): Following | null {
+/** The texture that follows the tune's chords (rule 41) a pair is to have, or null for one of the others: `only` asks for a texture, which a hands level (not `exact`) lets a following one stand in for; a chord is broken only in bars of `quarters`; `together` asks notes held together. */
+function followingKind(random: Random, quarters: boolean, kinds: ReadonlySet<TextureKind>, only: TextureKind | null, exact: boolean, together: boolean): Following | null {
   if (only !== null) {
     const kind = FOLLOWS[only] ?? null;
     if (kind === only) return kind;
     return kind && !exact && kinds.has(kind) && (quarters || kind !== 'broken-chord') && random.chance(FOLLOWS_SHARE) ? kind : null;
   }
-  const together = kinds.has('chords') ? 'chords' : 'two-of-chord';
-  const kind = kinds.has(together) && random.chance(CHORD_SHARE) ? together : quarters && kinds.has('broken-chord') && random.chance(BROKEN_FIFTH_SHARE) ? 'broken-chord' : 'moving-bass';
+  const kind = together ? (kinds.has('chords') ? 'chords' : 'two-of-chord') : quarters && kinds.has('broken-chord') && random.chance(BROKEN_FIFTH_SHARE) ? 'broken-chord' : 'moving-bass';
   return kinds.has(kind) && random.chance(FOLLOWS_SHARE) ? kind : null;
 }
 
@@ -951,24 +950,26 @@ function chordsUnder(ladders: readonly Ladder[], levels: Readonly<Record<string,
   }), (from, to) => (0.2 * moved(from, to)) / from.length, true);
 }
 
-/** How the second hand joins, where `both`: by turns, an octave under, or under the tune, of the textures the hands level allows (`forced` the one a hands level asks, `exact` that one alone; `insists` gives up a tune whose chords the left hand is to follow and cannot, `contrary` says whether it may move against the tune, by the hands level where not given); null where it cannot. */
-function handsOf(random: Random, ladders: readonly Ladder[], levels: Readonly<Record<string, number>>, allowed: Allowed, drawn: Draw, both: boolean, forced: TextureKind | null, { exact = false, insists = false, contrary = null as boolean | null } = {}): Hands | null {
+/** How the second hand joins, where `both`: by turns, an octave under, or under the tune, of the textures the hands level allows (`forced` the one a hands level asks, `exact` that one alone; `insists` gives up a tune whose chords the left hand is to follow and cannot, `together` asks notes held together, `contrary` says whether it may move against the tune, by the hands level where not given); null where it cannot. */
+function handsOf(random: Random, ladders: readonly Ladder[], levels: Readonly<Record<string, number>>, allowed: Allowed, drawn: Draw, both: boolean, forced: TextureKind | null, { exact = false, insists = false, together = false, contrary = null as boolean | null } = {}): Hands | null {
   if (!both && forced === null) return ONE_HAND;
   const kinds = texturesAllowed(ladders, levels);
-  if (forced === 'hands-by-turns' || (forced === null && kinds.has('hands-by-turns') && random.chance(HANDS_TURN_SHARE))) {
+  /** Those free to be drawn: none where one is forced or notes together are asked. */
+  const free = forced !== null || together ? new Set<TextureKind>() : kinds;
+  if (forced === 'hands-by-turns' || (free.has('hands-by-turns') && random.chance(HANDS_TURN_SHARE))) {
     const turnAt = turnOf(ladders, levels, allowed, drawn);
     if (turnAt >= 0) return { kind: 'hands-by-turns', held: null, turnAt };
     if (forced !== null) return null;
   }
   const unison = unisonFits(ladders, levels, allowed, drawn);
-  if (forced === 'unison' || (forced === null && unison && kinds.has('unison') && random.chance(UNISON_SHARE))) return unison ? { kind: 'unison', held: null, turnAt: -1 } : null;
-  const following = followingKind(random, drawn.meter.den === 4 && allowed.lengths.has(PPQ), kinds, forced, exact);
+  if (forced === 'unison' || (unison && free.has('unison') && random.chance(UNISON_SHARE))) return unison ? { kind: 'unison', held: null, turnAt: -1 } : null;
+  const following = followingKind(random, drawn.meter.den === 4 && allowed.lengths.has(PPQ), kinds, forced, exact, together);
   const follows = following && followingTexture(ladders, levels, allowed, drawn, following, contrary ?? kinds.has('broken-chord'));
   if (follows) return { kind: follows.kind, held: follows, turnAt: -1 };
   if (following && (insists || following === forced)) return null;
   const held = heldTextureOf(random, ladders, levels, allowed, drawn, kinds, forced);
   if (held) return { kind: held.kind, held, turnAt: -1 };
-  return forced === null && unison && kinds.has('unison') ? { kind: 'unison', held: null, turnAt: -1 } : null;
+  return unison && free.has('unison') ? { kind: 'unison', held: null, turnAt: -1 } : null;
 }
 
 /** Whether the left hand can double the tune an octave lower: every note of it readable on the bass staff. */
@@ -1100,12 +1101,20 @@ interface Focus {
   misses: number;
   /** Whether its next pair is to have two hands, chosen once and kept while draws are refused, so a tune the left hand cannot follow costs no two-hand pair; null for not chosen. */
   both: boolean | null;
+  /** The same for a left hand that holds notes together. */
+  together: boolean | null;
 }
 
 /** Whether the next pair of a focus is to have two hands: chosen once, and anew at every draw after too many are refused. */
 function wantsBoth(focus: Focus, random: Random): boolean {
-  if (focus.both === null || focus.misses >= FOLLOW_MISSES) focus.both = random.chance(TWO_HANDS_SHARE);
+  if (focus.both === null || focus.misses >= missesOf(focus, null)) focus.both = random.chance(TWO_HANDS_SHARE);
   return focus.both;
+}
+
+/** Whether its left hand is to hold notes together, where the hands level has them: chosen as `wantsBoth` is, or the easier textures would take the place of every tune no chords fit. */
+function wantsTogether(focus: Focus, random: Random, kinds: ReadonlySet<TextureKind>): boolean {
+  if (focus.together === null || focus.misses >= missesOf(focus, null)) focus.together = kinds.has('two-of-chord') && random.chance(CHORD_SHARE);
+  return focus.together;
 }
 
 /** In a wider key this many tunes in a row are drawn on one key, meter, form and cadences: summing the ways through a new choice of them is what takes the time. */
@@ -1891,6 +1900,7 @@ export function poolFor(request: PoolRequest, context: PoolContext): PoolResult 
   const focuses = focusesFor(request, context, levels, hand, fresh);
   const bothAllowed = hand === 'RH' && readingAllowed(readingBranches(context.ladders), levels).bothStaves;
   const mayJoin = bothAllowed && !oneHand;
+  const kinds = texturesAllowed(context.ladders, levels);
   const tableLevel = Math.max(...context.levels.map((l) => l.level));
   const refused = new Map<string, number>();
   const refuse = (reason: string) => refused.set(reason, (refused.get(reason) ?? 0) + 1);
@@ -1920,7 +1930,7 @@ export function poolFor(request: PoolRequest, context: PoolContext): PoolResult 
       refuse(tune);
       continue;
     }
-    const hands = handsOf(random, context.ladders, levels, allowed, drawn, fresh.bothStaves || (mayJoin && wantsBoth(focus, random)), forced, { insists: insistsOn(focus, forced) });
+    const hands = handsOf(random, context.ladders, levels, allowed, drawn, fresh.bothStaves || (mayJoin && wantsBoth(focus, random)), forced, { together: wantsTogether(focus, random, kinds), insists: focus.misses < missesOf(focus, forced) });
     if (!hands) {
       refuse(noTexture);
       continue;
@@ -1958,6 +1968,7 @@ export function poolFor(request: PoolRequest, context: PoolContext): PoolResult 
     focus.made++;
     focus.misses = 0;
     focus.both = null;
+    focus.together = null;
     shownBy.push(focus.name);
     pairs.push({
       id,
@@ -1996,7 +2007,7 @@ function focusesFor(request: PoolRequest, context: PoolContext, levels: Readonly
     const near = keysAt(ladders, levels, hand, one.fresh, context.keys ?? MADE_KEYS);
     const wide = near.length === 0 && !context.keys;
     const keys = wide ? widerKeysAt(ladders, levels, hand, one.fresh) : near;
-    return keys.length === 0 ? [] : [{ ...one, keys, wide, made: 0, misses: 0, both: null }];
+    return keys.length === 0 ? [] : [{ ...one, keys, wide, made: 0, misses: 0, both: null, together: null }];
   });
   if (focuses.length < 2) return focuses;
   const start = Random.derive(request.seed, 'made-focus', request.ladder, request.level).int(0, focuses.length - 1);

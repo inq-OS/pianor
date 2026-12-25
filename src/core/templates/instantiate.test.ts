@@ -568,6 +568,12 @@ describe('the hands ladder in the made pairs (core_21 rule 28)', () => {
       });
     };
 
+    /** Pairs in a harmonic minor: the notes of `reading-c5` 9 bring those keys in. */
+    const inHarmonic = (more: Record<string, number> = {}) => {
+      const reads = Object.fromEntries(ladders.filter((l) => l.kind === 'reading').map((l) => [l.id, l.id === 'reading-c5' ? 9 : l.levels.length]));
+      return poolFor({ ladder: 'reading-c5', level: 9, levels: { ...reads, ...more }, count: 40, seed: 'gap' }, withHands).pairs.filter((p) => p.derivation.signature.harmonic);
+    };
+
     it('core_21.AC42 at the hands levels of a held note and of a broken chord most left hands follow the tune, and move', () => {
       for (const pairs of drawn) {
         expect(pairs).toHaveLength(16);
@@ -620,12 +626,31 @@ describe('the hands ladder in the made pairs (core_21 rule 28)', () => {
     });
 
     it('core_21.AC42 in a harmonic minor the left hand plays the raised seventh as the tune does', () => {
-      const pairs = poolFor({ ladder: 'reading-c5', level: 9, levels: Object.fromEntries(ladders.filter((l) => l.kind === 'reading').map((l) => [l.id, l.id === 'reading-c5' ? 9 : l.levels.length])), count: 40, seed: 'gap' }, withHands).pairs.filter((p) => p.derivation.signature.harmonic);
+      const pairs = inHarmonic();
       const made = pairs.flatMap((p) => (['moving-bass', 'broken-chord', 'two-of-chord', 'chords'] as const).flatMap((texture) => { const r = remake(p, { kind: 'texture', texture }, withHands); return r.ok ? [r.pair] : []; }));
       const sevenths = made.flatMap((p) => barsOf(p).flatMap((b) => b.left.filter((n) => n.degree === 6).map((n) => ({ midi: n.midi, home: barsOf(p).at(-1)!.left[0]!.midi }))));
       expect(sevenths.length).toBeGreaterThan(3);
       expect(sevenths.filter(({ midi, home }) => (home - midi + 120) % 12 !== 1)).toEqual([]);
     });
+
+    it('core_21.AC42 the chords on the third and seventh degree stand in the natural minor only, and never in the first bar', () => {
+      const request = { ladder: 'hands', level: 8, levels: own, count: 60, seed: 'minor' } as const;
+      const asked = poolFor(request, withHands).pairs;
+      const harmonic = inHarmonic({ values: 8, intervals: 7 }).flatMap((p) => (['chords', 'two-of-chord', 'broken-chord'] as const).flatMap((texture) => { const r = remake(p, { kind: 'texture', texture }, withHands); return r.ok ? [r.pair] : []; }));
+      expect(harmonic.length).toBeGreaterThan(15);
+      const rootsOf = (made: MadePair) => barsOf(made).map(({ left }) => [0, 1, 2, 3, 4, 5, 6].find((root) => new Set(left.map((n) => n.degree)).size > 1 && left.some((n) => n.degree === root) && left.every((n) => [0, 2, 4].includes((n.degree - root + 7) % 7))));
+      const far = (made: MadePair) => rootsOf(made).filter((root) => root === 2 || root === 6).length;
+      const natural = asked.filter((p) => p.derivation.signature.minor && !p.derivation.signature.harmonic);
+      expect(natural.reduce((sum, p) => sum + far(p), 0)).toBeGreaterThan(2);
+      for (const made of asked) expect([2, 6], made.abc).not.toContain(rootsOf(made)[0]);
+      const others = [...asked.filter((p) => !natural.includes(p)), ...harmonic];
+      expect(others.filter((p) => far(p) > 0).map((p) => p.abc)).toEqual([]);
+    }, 60_000);
+
+    it('core_21.AC42 a student who reads chords gets them in a fair share of the two-hand pairs', () => {
+      const both = poolFor({ ladder: 'intervals', level: 7, levels: { ...own, hands: 8 }, count: 100, seed: 'share' }, withHands).pairs.filter((p) => p.derivation.texture !== null);
+      expect(both.filter((p) => p.derivation.texture === 'chords').length).toBeGreaterThan(both.length / 8); // with the choice made anew at every draw: one in thirty
+    }, 60_000);
 
     it('core_21.AC42 a held left hand that follows the tune keeps its hands level in another key', () => {
       const held = following.filter((p) => p.derivation.texture === 'moving-bass');
