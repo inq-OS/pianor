@@ -1,6 +1,6 @@
 // Covers ft_1_20 (actions in a bubble, a pinned strip and a backpack, d282).
 import { describe, expect, it } from 'vitest';
-import { BUBBLE_SLOTS, PLATE_REACH, SAUSAGE_REACH, SLIDER_CELLS, PIN_COLUMNS, PIN_DENSE, nextChoice, settingsBar, settingsColumn, sliderArc, sliderFraction, sliderPoint, sliderStep, PINCH_SLIDE, PIN_ROWS, TAP_SLIP, TWO_FINGER_TOGETHER_MS, bubbleLayout, bubblePage, bubblePress, bubbleTooltipBox, cellSpan, crosshairLines, sausageOutline, keyBadgeBox, pinFlow, pinRows, twoFingerTap, twoFingersSlid, wheelChoice } from './bubble';
+import { BUBBLE_SLOTS, PLATE_REACH, SAUSAGE_REACH, SLIDER_CELLS, PIN_COLUMNS, PIN_DENSE, nextChoice, settingsBar, settingsColumn, settingsTooltipBox, sliderArc, sliderFraction, sliderPoint, sliderStep, PINCH_SLIDE, PIN_ROWS, TAP_SLIP, TWO_FINGER_TOGETHER_MS, bubbleLayout, bubblePage, bubblePress, bubbleTooltipBox, cellSpan, crosshairLines, sausageOutline, keyBadgeBox, pinFlow, pinRows, twoFingerTap, twoFingersSlid, wheelChoice } from './bubble';
 import { rectBottom, rectRight, type Rect } from './rect';
 
 const SCREEN = { w: 320, h: 180 };
@@ -500,5 +500,21 @@ describe('a press on the bubble off its buttons (ft_1_20.AC19)', () => {
     expect(bubblePress(open, at(open, 80, 0))).toEqual({ kind: 'close' });
     // near the centre the options still answer
     expect(bubblePress(open, at(open, 20, Math.PI + 0.35))).toMatchObject({ kind: 'option' });
+  });
+});
+
+describe('the name of a setting\'s choice (ft_1_20.AC31)', () => {
+  it('ft_1_20.AC31 stands beside the column, level with its choice, over no other choice, on either side of the screen', () => {
+    const screen = { x: 0, y: 24, w: 320, h: 140 };
+    for (const x of [4, 290]) for (const count of [2, 5, 9]) {
+      const boxes = settingsColumn({ anchor: { x, y: 162, w: 18, h: 15 }, count, screen });
+      boxes.forEach((_, at) => {
+        const name = settingsTooltipBox(boxes, at, { w: 155, h: 12 }, { w: 320, h: 180 });
+        for (const b of boxes) expect(name.x >= b.x + b.w || name.x + name.w <= b.x).toBe(true);
+        expect(name.x).toBeGreaterThanOrEqual(0);
+        expect(name.x + name.w).toBeLessThanOrEqual(320);
+        expect(Math.abs(name.y + name.h / 2 - (boxes[at]!.y + boxes[at]!.h / 2))).toBeLessThanOrEqual(1);
+      });
+    }
   });
 });

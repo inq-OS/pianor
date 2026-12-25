@@ -3,8 +3,8 @@ id: "ft_1_85"
 title: "The last word: a song sung by turns with the oak spirit, found line by line"
 scope: "The oak spirit sings a line; among three cards the student finds the line that begins with the three notes the spirit ended on, by playing them from the staff, and plays it to its end; the spirit goes on from the student's last three notes, and after eight lines the whole song sounds. The song is made anew each time from what the student reads; the line to remember stays written, then goes, then is only heard"
 effort: "medium"
-status: "built: from the oak spirit's talk to the end of the song, six steps, songs that blind readers find well made on six keys and more; left: cards where none fits, lines of the student's own pieces, a second character, the numbers on System config; nobody has played it on the real keyboard"
-completeness: 76
+status: "built: from the oak spirit's talk to the end of the song, six steps, songs that blind readers find well made on six keys and more, the birdwatcher's opening on a bird tune's call; left: cards where none fits, lines of the student's own pieces, the numbers on System config; nobody has played it on the real keyboard"
+completeness: 82
 depends_on: ["ft_1_22", "ft_1_52", "core_22", "core_24"]
 ---
 # ft_1_85: The last word
@@ -23,7 +23,8 @@ AX-0: the student reads four times three beginnings to find a line, and plays ev
 6. **The screen:** the character stays seen, notes rising from it while it sings; under it a table with the sheet, and the cards only while a line is looked for. A row of rings is the song so far, one a line in the ink of who sings it; a line found at the first try holds a coin. The three notes fly from the character's line to the beginning of every card, where a frame waits for each; an ear says that a press sounds the word again, large on the empty staff where the line is not read. A wrong key is marked in every step. While the student plays there is no sentence (d312). At the end the whole song sounds and the count is shown (`3/4`).
 7. **Six steps,** kept as rounds in the log (core_24), never a level that locks: the line stays written, goes once it is sung, or is only heard; each first with beginnings that differ in two notes or more, then in one. Three lines of four found at the first try move on; no song moves back.
 8. **Pay:** a note right at the first key pays as in a lesson, a song left early too; an unfinished song never counts for a step.
-9. **Where:** the oak spirit offers it to everyone, from the talk where he tells who he is, under "Let's play something!" from then on.
+9. **Where:** the oak spirit offers it to everyone, from the talk where he tells who he is, under "Let's play something!" from then on. So does the birdwatcher.
+10. **The birdwatcher's songs** open on a call: the first notes of one of the bird tunes (`content/band/bird-calls.json`) that suits the student, for a beginner the cuckoo's falling thirds, an eagle's whistle or "À la claire fontaine". In the sixth line the call comes back, its first three notes the word whose card the student looks for, so how a tune begins is what they come to know. These songs are at home on C, in major, and move as the bird tunes do; the oak spirit's stand on D or A.
 
 `AX-3 provisional:` the numbers in `LAST_WORD_RULES` and `RULES`, the pay, eight seconds.
 
@@ -37,9 +38,14 @@ Read blind as notes by reviewer agents, two to a song, new songs among real folk
 | The same after four rules were changed | 21 of 24 | 3 | 0 |
 | A song with another card's line in the place of its own | 20 of 28 | 8 | 0 |
 | Real folk tunes | 11 of 12 | 1 | 0 |
+| The birdwatcher's songs as first made (one reader each) | 15 of 18 | 3 | 0 |
+| The same with the whole call coming back | 8 of 9 | 1 | 0 |
+| Some of them spoiled on purpose | 1 of 3 | 0 | 2 |
+| Real tunes among them | 9 of 9 | 0 | 0 |
 
 - The refused one leapt from F to B between two long notes; that step, a word that only turns round (E F E), and an opening that never returns weigh more since.
 - About half of the weak ones are in quarters on six keys, right but dull; the others are waltzes that wander. Songs with eighths are the best liked; the first rough lines, made one at a time without a plan, were fine 0 times in 12.
+- The birdwatcher's weak ones lacked a line that comes back, the last of them a waltz where the call came back in another rhythm; it keeps its rhythm since, not read again.
 - One song takes about 400 ms on the cloud machine, spread over the frames of the talk.
 
 ## Slices
@@ -49,7 +55,7 @@ Read blind as notes by reviewer agents, two to a song, new songs among real folk
 | 1 | (built) The song, the cards, the six steps, the screen, the way in from the talk | medium |
 | 2 | None of the cards fits: a fourth way out, the student plays the word and makes the line's end up | medium |
 | 3 | Lines cut from pieces the student has learned, where a chain of them can be found | medium |
-| 4 | A second character with other tunes in its ear, its songs told apart by blind readers | simple |
+| 4 | (built) A second character with other tunes in its ear: the birdwatcher | simple |
 | 5 | The numbers on System config | simple |
 | 6 | (built) Songs for the left hand on the bass staff | medium |
 
@@ -67,3 +73,5 @@ Read blind as notes by reviewer agents, two to a song, new songs among real folk
 - **ft_1_85.AC8** A song is played to its end with a wrong card on the way: the card is crossed out, the found line is played, the whole song sounds, the round is kept with its count and pays.
 - **ft_1_85.AC9** Escape leaves at any moment, what was found is kept, and the place is as before.
 - **ft_1_85.AC10** Who plays with the left hand and reads C3 to A3 gets every other song for it, on the bass staff an octave lower; nobody else is asked for it.
+- **ft_1_85.AC11** The birdwatcher's song opens on the call of a bird tune the student can read, a beginner too, calls it once more as a word to find past the half, and ends on C.
+- **ft_1_85.AC12** From the menu, by the room, the map and the birdwatcher's talk, the student gets to such a song; it is offered to everyone.

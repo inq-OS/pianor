@@ -35,7 +35,7 @@ export type HeardLine = Line & { readonly exact?: boolean };
 export const LINE_RULES = { fewest: 4, most: 12, restBeats: 2 } as const;
 
 /** A tune's top notes with ties joined: when each is struck, and for how long it sounds. */
-function struck(chart: Chart): (ChartNote & { end: number })[] {
+export function struck(chart: Chart): (ChartNote & { end: number })[] {
   const out: (ChartNote & { end: number; ties: boolean })[] = [];
   // the tune is the right hand's in a piece for two hands
   const tune = chart.tracks.find((t) => t.role === 'play' && t.hand === 'RH')?.id ?? chart.notes[0]?.track;
