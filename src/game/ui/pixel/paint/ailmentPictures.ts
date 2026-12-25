@@ -257,9 +257,9 @@ function fiddle(on: Easel, strings: number): void {
   on.rect(22, 10, 32, 14, P.bark[1]);
   on.ball(33, 12, 2.2, 3, P.bark);
   for (const x of [28, 31]) { on.rect(x, 8, x, 9, P.ink); on.rect(x, 15, x, 16, P.ink); }
-  const body: readonly number[] = [P.roof[0], P.warm[0], P.roof[2], P.warm[1]];
+  const body: readonly number[] = [P.roof[0], P.roof[1], P.roof[2], P.skin[1]];
   const half = (x: number) => (x < 9 ? 9 * Math.sqrt(Math.max(0, 1 - ((x - 8) / 7) ** 2)) : x < 12 ? 9 - (x - 8) * 0.8 : x < 15 ? 5.4 : x < 17 ? 5.4 + (x - 14) * 0.7 : 7.4 * Math.sqrt(Math.max(0, 1 - ((x - 17.5) / 5.5) ** 2)));
-  const inside = (x: number, y: number) => x >= 1 && x <= 23 && Math.abs(y - 12) <= half(x) && half(x) > 1.5;
+  const inside = (x: number, y: number) => x >= 1 && x <= 23 && Math.abs(y - 12) <= Math.min(8.5, half(x)) && half(x) > 1.5;
   for (let y = 2; y <= 22; y++) for (let x = 0; x <= 24; x++) {
     if (!inside(x, y)) { if (inside(x - 1, y) || inside(x + 1, y) || inside(x, y - 1) || inside(x, y + 1)) on.put(x, y, P.ink); continue; }
     const k = (y - 12) / half(x);
