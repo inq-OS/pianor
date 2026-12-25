@@ -1,12 +1,13 @@
 import { asWrittenPlan, octavesOff } from '../core/piano/standIn';
-import { knownMarks, packedNumerals, saysTerm } from '../core/lessons/knownMarks';
+import { knownMarks, saysTerm } from '../core/lessons/knownMarks';
 import { midiToSpelling, type Spelling } from '../core/chart/pitch';
-import { CADENCES, COMPOUNDS, compoundSum, intervalOf, isCompound, isCadence, isChord, isNumeral, type FigureKind, isFigure, isPlace, isScale, isSecondary, isTone, SECONDARY, NUMERALS, PLACES, type MarkKind } from '../core/lessons/parts';
+import { isCadence, isChord, isNumeral, isScale, isTone, type MarkKind } from '../core/lessons/parts';
 import { blackGroups, keyboardOn, keyboardRange } from '../core/lessons/keyboard';
 import { beatsOf, startsOf, strikeLeft, strikesOf, strikeBegun, strikeOthers } from '../core/lessons/strikes';
 import { rhythmItems } from '../core/lessons/rhythm';
 import { LessonBar } from './lessonRhythm';
-import { askLine, cadenceSign, scaleName, keysWaiting, drawGiven, drawRead, LESSON_FINGERS } from './lessonAsk';
+import { inkOf, MARK_INK, markText, signOf, underMark } from './markText';
+import { askLine, keysWaiting, drawGiven, drawRead, LESSON_FINGERS } from './lessonAsk';
 import { lessonChart, remindsOfSigns } from '../core/lessons/chart';
 import { LessonRun, staffItem, type LessonPress, type LessonStep } from '../core/lessons/run';
 import type { LessonSource } from '../core/lessons/source';
@@ -14,7 +15,7 @@ import { resolveLesson } from '../core/lessons/variant';
 import { flatPay } from '../core/progression/playXp';
 import { suggestedLesson } from '../core/lessons/path';
 import { lessonCards } from '../core/recall/cards';
-import { chordSymbol, isMode, letterOf, patternChord, scaleTells, slashSymbol, staffPlaceOf, signsOfKey, turnedNumbers, numeralKind, spellingsOf, type Lesson, type LessonMark } from '../core/lessons/lesson';
+import { spellingsOf, type Lesson, type LessonMark } from '../core/lessons/lesson';
 import { rhythmOn, type Medal } from '../core/learn/progress';
 import { rectCentre } from '../core/layout/rect';
 import { layoutOnPaper } from '../core/layout/staffSettings';
@@ -34,7 +35,6 @@ import { BAR_BUTTON_HEIGHT } from './ui/pixel/playBars';
 import { PixelImage, type PixelButton } from './ui/pixel/PixelObjects';
 import { createBitmap, type Bitmap } from './ui/pixel/bitmap';
 import { keyPictogram, type KeyPictogram } from '../core/layout/keyPictogram';
-import { MARK } from '../core/text/marks';
 import { markLabelX, markSides } from '../core/layout/lessonMarks';
 import { HAND_UNITS, handPicture } from '../core/layout/handPicture';
 import { FINGER_COLOURS, fingerView } from '../core/layout/fingerMarks';
@@ -79,12 +79,7 @@ const VELOCITY = 90;
 const WRONG_FLASH_MS = 700;
 /** The "?" breathes while it waits for the answer: one breath this long (ms of wall time). */
 const PULSE_MS = 600;
-/** Colours with one meaning in every lesson (rule 4): a half step's mark, a whole step's mark, an interval's number. */
-const MARK_INK = { half: 0xc0392b, whole: 0x2e6fb0, interval: 0x4b2a8c, sign: 0x4b2a8c } as const;
 const MARK_LABEL = { half: C.red, whole: C.blue, interval: C.purpleDark, sign: C.purpleDark } as const;
-const inkOf = (kind: MarkKind): keyof typeof MARK_INK => (kind === 'half' || kind === 'whole' ? kind : kind === 'sharp' || kind === 'flat' || isChord(kind) || isNumeral(kind) || isPlace(kind) || kind === 'signature' || kind === 'flatFifth' ? 'sign' : 'interval');
-/** A mark written alone: ½, 1, or an interval's number. */
-const signOf = (kind: MarkKind): string => (kind === 'half' ? MARK.half : kind === 'whole' ? MARK.whole : kind === 'sharp' ? '♯' : kind === 'flat' ? '♭' : kind === 'same' ? '=' : kind === 'flatFifth' ? '♭5' : isPlace(kind) ? String(PLACES[kind]) : kind === 'augmentedSecond' ? '½ ½ ½' : kind === 'majorThird' ? '½ ½ ½ ½' : kind === 'minorThird' ? '½ ½ ½' : kind === 'perfectFourth' ? '4: ½ ½ ½ ½ ½' : kind === 'perfectFifth' ? '5: ½ ½ ½ ½ ½ ½ ½' : kind === 'augmentedFourth' ? '4+: ½ ½ ½ ½ ½ ½' : kind === 'diminishedFifth' ? '5°: ½ ½ ½ ½ ½ ½' : isCadence(kind) ? cadenceSign(kind) : isCompound(kind) ? compoundSum(COMPOUNDS[kind]) : String(intervalOf(kind)));
 const WRONG_RUN_FILL = 0xc0392b;
 const RUN_FILL = 0x2f7d32;
 const INK = 0x1a1a2a;
@@ -617,64 +612,10 @@ export class LessonScene extends PixelScene {
     });
   }
 
-  /** What stands under the staff while a mark over it says its term alone: each chord's numeral of a cadence, the sign of a tritone, for name and sign together do not fit over it. */
-  private underMark({ kind, from, to }: LessonMark): { text: string; from: number; to: number }[] {
-    if (isCadence(kind)) return CADENCES[kind].map((numeral, i) => ({ text: NUMERALS[numeral], from: from + 3 * i, to: from + 3 * i }));
-    return kind === 'augmentedFourth' || kind === 'diminishedFifth' ? [{ text: signOf(kind), from, to }] : [];
-  }
-
   /** The names of the notes on the step's staff: as they are written there, else sharps for the black keys. */
   private staffNames(): readonly Spelling[] {
     const { notes, names } = this.run.playing()!.staff!;
     return spellingsOf(notes, names) ?? notes.map((midi) => midiToSpelling(midi));
-  }
-
-  /** What a mark over a figure, a slash chord or a tone out of the chord says: its name, with the chord's symbol where the notes tell it. */
-  private figureText(kind: FigureKind, from: number, to: number): string {
-    if (isTone(kind)) return t(`lessons.mark.${kind}`);
-    const naming = contextOf(this).profiles.noteNaming;
-    const written = this.staffNames().slice(from, to + 1);
-    if (kind === 'line' || kind === 'space') {
-      const number = staffPlaceOf(written[0]!, this.staffNames())!.number;
-      // line 1 and space 1 are two places: a number alone does not say which
-      return t(`lessons.named.${kind}`, { number });
-    }
-    if (kind === 'consonant' || kind === 'dissonant') return t(`lessons.mark.${kind}`);
-    if (kind === 'thumbUnder' || kind === 'crossOver') return t(`lessons.mark.${kind}`, { fingers: (this.run.playing()?.staff?.fingers ?? []).slice(from, to + 1).join(MARK.to) });
-    if (isSecondary(kind)) return `${SECONDARY[kind].sign} = ${chordSymbol(written, 'major', naming)?.symbol ?? ''}`;
-    if (kind === 'tie') return t('lessons.mark.tie');
-    if (kind === 'slur') return t('lessons.mark.slur', { number: to - from + 1 });
-    if (kind === 'position') return t('lessons.mark.position', { key: letterOf(written[0]!, naming) });
-    return kind === 'slash' ? slashSymbol(written, naming) ?? '' : t(`lessons.named.${kind}`, { key: patternChord(written, kind, naming) ?? '' });
-  }
-
-  /** What a mark says: the term in `words`, else its sign; a chord's kind ends in the chord's symbol. */
-  private markText({ kind, from, to }: LessonMark, words: boolean): string {
-    if (kind === 'turned') return turnedNumbers(this.staffNames().slice(from, to + 1));
-    if (isFigure(kind)) return this.figureText(kind, from, to);
-    if (isScale(kind)) {
-      const first = letterOf(this.staffNames()[from]!, contextOf(this).profiles.noteNaming);
-      const name = scaleName(kind, kind === 'minorPentatonic' || kind === 'minorFive' ? first.toLowerCase() : first);
-      return isMode(kind) ? `${name} ${scaleTells(kind, first)}` : name;
-    }
-    if (kind === 'signature') return signsOfKey(this.staffNames()[from]!) ?? '';
-    if (isChord(kind) || isNumeral(kind)) {
-      const staff = this.run.playing()!.staff!;
-      const found = chordSymbol(this.staffNames().slice(from, to + 1), isNumeral(kind) ? numeralKind(kind) : kind, contextOf(this).profiles.noteNaming);
-      // a teacher may have changed the notes under the mark: then it says nothing
-      if (!found) return '';
-      const { root, symbol } = found;
-      if (isNumeral(kind)) {
-        const named = t(`lessons.mark.${kind}`, { chord: symbol });
-        return !words ? NUMERALS[kind] : packedNumerals(staff.marks) ? named.replaceAll(' ', '') : named;
-      }
-      // a chord on its third or fifth says its symbol alone; a minor key's own name is in small letters, as everywhere in the game (d087)
-      // beside numbered notes a chord says its symbol alone too: its name would run into them
-      return words && !symbol.includes('/') && !staff.marks.some((mark) => isPlace(mark.kind)) ? t(`lessons.mark.${kind}`, { chord: symbol, key: kind === 'minor' ? root.toLowerCase() : root }) : symbol;
-    }
-    // beside a chord's own name its thirds say only their half steps, packed: longer labels would run into each other
-    if (this.run.playing()!.staff!.marks.some((mark) => isChord(mark.kind) || isNumeral(mark.kind))) return signOf(kind).replaceAll(' ', '');
-    return words && !isPlace(kind) && !isCompound(kind) && kind !== 'sharp' && kind !== 'flat' && kind !== 'flatFifth' ? t(`lessons.mark.${kind}`) : signOf(kind);
   }
 
   /** The number of each bar over its beginning, where the bars are counted (the twelve-bar blues): small and dim, beside the chords' signs. */
@@ -711,9 +652,9 @@ export class LessonScene extends PixelScene {
       // the term in words in Show until its own lesson has a medal, its mark after: ½ or 1 (d312, ft_1_39.AC8)
       // a cadence's in every step that marks it: Try asks it by that name
       const inWords = (words || isCadence(mark.kind)) && saysTerm(mark.kind, marks, this.known);
-      const label = this.sceneText(0, 0, this.markText(mark, inWords), { color: MARK_LABEL[inkOf(mark.kind)] });
+      const label = this.sceneText(0, 0, markText(mark, { written: this.staffNames(), marks: this.run.playing()!.staff!.marks, fingers: this.run.playing()!.staff!.fingers }, inWords, contextOf(this).profiles.noteNaming), { color: MARK_LABEL[inkOf(mark.kind)] });
       // a name with its sign under the staff is long: it is over the staff while its own notes are played, so it meets no other
-      const beneath = inWords ? this.underMark(mark) : [];
+      const beneath = inWords ? underMark(mark) : [];
       if (beneath.length > 0 && !now.some((i) => i >= mark.from && i <= mark.to)) label.setText('');
       return [{ mark, a, b, label, line: a.system, under: scaled && !isScale(mark.kind), beneath, from: Math.round(a.x * k - S * 0.3), to: Math.round(b.x * k + S * 0.3), width: label.width }];
     });

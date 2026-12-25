@@ -1,6 +1,6 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { SAMPLE_MIDIS, beatIntervalMs, nearestSample, playbackRate, sampleName, velocityToGain } from './mapping';
+import { SAMPLE_MIDIS, beatIntervalMs, nearestSample, pianoTrim, playbackRate, sampleName, velocityToGain } from './mapping';
 
 describe('samples', () => {
   it('has 21 sample notes from C2 to C7, every minor third', () => {
@@ -24,6 +24,13 @@ describe('samples', () => {
         expect(Math.abs(midi - sample)).toBeLessThanOrEqual(1.5);
       }),
     );
+  });
+
+  it('ft_0_07.AC8 no two neighbouring piano recordings differ by 2 dB or more once evened', () => {
+    // each file as recorded, in dB: both channels, weighted as the ear hears, the mean of its first 0.1, 0.5 and 1 s
+    const recorded = [-29.6, -28.5, -28.2, -29.4, -30.1, -27.1, -26.9, -28.8, -24.5, -25.9, -26.3, -25.3, -25.4, -26.1, -23.3, -26.7, -28.6, -23.3, -28.7, -28.4, -29.7];
+    const heard = SAMPLE_MIDIS.map((midi, i) => recorded[i]! + 20 * Math.log10(pianoTrim(midi)));
+    expect(Math.max(...heard.slice(1).map((level, i) => Math.abs(level - heard[i]!)))).toBeLessThan(2);
   });
 
   it('uses the sample itself for sampled notes and the lower sample on a tie', () => {
