@@ -3,8 +3,8 @@ id: "ft_1_95"
 title: "A tune carried to a friend: characters send each other their tunes by the student"
 scope: "A character asks the student to take one of its tunes, which the student has made their own, to another character who has never heard it. The student goes there and plays it from the staff; heard with every note right, it is that one's too: it hums it, the first one knows, and the phrase book shows who has the tune"
 effort: "medium"
-status: "built: all nine characters who teach a tune, from the asking to the humming, and the two who share a tune playing it together; left: the later characters; nobody has played it on the real keyboard, listened to the two or read the Estonian lines"
-completeness: 90
+status: "built: all nine characters who teach a tune, from the asking to the humming, and the two who share a tune playing it together; a later character brings its own four lines; nobody has played it on the real keyboard, listened to the two or read the Estonian lines"
+completeness: 100
 depends_on: ["ft_1_22", "ft_1_25", "ft_1_82"]
 ---
 # ft_1_95: A tune carried to a friend
@@ -34,7 +34,8 @@ Kept in the world: `carried`, who sent which tune to whom, when asked and when h
 |---|---|---|
 | 1 | (built) The asking, the playing, the sign, the humming, the phrase book, in nine talks | medium |
 | 2 | (built) Two who share a carried tune strike it up together in a scene | medium |
-| 3 | Any later character: the four lines each | simple |
+
+A later character brings its own four lines with it.
 
 - IDEA: a tune that has reached everybody is the island's own, and is played at the plaza's fair.
 - IDEA: one who has heard a tune asks for it slower, softer or in its own mood, so the second play is another task than the first.
