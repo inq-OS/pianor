@@ -1,11 +1,11 @@
 // Covers ft_0_08.AC4: a repeated note played before the other hand's key of its step came in, a key sent twice, and a
 // key written for both hands at once.
+import { PRESS_RULES } from './pressRules';
 import { describe, expect, it } from 'vitest';
 import { chartWith } from '../../../tests/helpers/charts';
 import type { JudgeEvent, NoteJudged } from './types';
 import { Transport } from '../transport';
 import { TempoMode } from './tempo';
-import { DOUBLE_PRESS_MS } from './sentTwice';
 import { WaitMode } from './wait';
 
 // RH: B4 B4 G4(8th) G4(8th) F4; LH: C3 half, E3 quarter under the first eighth
@@ -33,7 +33,7 @@ describe('Wait mode: a repeated note before the other hand', () => {
   });
 
   it('ft_0_08.AC4 a key sent twice within a moment is still one press', () => {
-    const verdicts = play([[71, 0], [48, 10], [71, 500], [67, 1000], [67, 1000 + DOUBLE_PRESS_MS - 1], [52, 1100], [67, 1300], [65, 1500]]);
+    const verdicts = play([[71, 0], [48, 10], [71, 500], [67, 1000], [67, 1000 + PRESS_RULES.doubleMs - 1], [52, 1100], [67, 1300], [65, 1500]]);
     expect(verdicts.every((v) => v.verdict === 'correct')).toBe(true);
     expect(verdicts.map((v) => v.midi)).toEqual([71, 48, 71, 67, 52, 67, 65]);
   });

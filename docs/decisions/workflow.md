@@ -181,7 +181,7 @@ Check: `src/game/ui/staff/staffFont.test.ts` "every text of the game in a screen
 
 `playwright.config.ts` (port 5180, a development bundle, viewport 1366x768) drives computer keys, the virtual EZ-220's bytes and real clicks, reads canvas text from scene objects and asserts no page or console errors. `tools/e2e/areas.ts` puts every spec in one area with the source paths it guards; `npm run test:e2e:affected` runs the touched areas plus smoke, and each run writes a log under `test-logs/`. Every screenshot job runs on Linux and the `visual` project draws without a GPU, so one baseline per screen serves every machine; baselines come from the workflow "Update screenshot baselines" (by hand, to the branch it ran on, never `main`) or a local `--update-snapshots`, and changed ones are shown to the maintainer.
 
-Check: `playwright.config.ts` "Number(process.env.PW_PORT) || 5180"; `tools/e2e/areas.test.ts` "puts every spec file in exactly one area"; `tools/e2e/affected.test.ts` "runs the area whose source changed"; `tools/ci/workflows.test.ts` "runs every screenshot job on Linux, the baselines committed to the branch, never to main"; `tools/ci/workflows.test.ts` "draws the screenshot area without a GPU on every machine"
+Check: `tests/e2e/servers.ts` "Number(process.env.PW_PORT) || 5180"; `tools/e2e/areas.test.ts` "puts every spec file in exactly one area"; `tools/e2e/affected.test.ts` "runs the area whose source changed"; `tools/ci/workflows.test.ts` "runs every screenshot job on Linux, the baselines committed to the branch, never to main"; `tools/ci/workflows.test.ts` "draws the screenshot area without a GPU on every machine"
 
 ## d293
 

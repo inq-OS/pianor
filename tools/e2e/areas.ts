@@ -283,6 +283,7 @@ export const SHARED_PATHS: string[] = [
   'src/virtual-pieces.d.ts',
   'src/vite-env.d.ts',
   'tests/e2e/helpers.ts',
+  'tests/e2e/servers.ts',
   'tests/e2e/targetView.ts',
   'tools/e2e/',
   'tools/keri-painters.ts',

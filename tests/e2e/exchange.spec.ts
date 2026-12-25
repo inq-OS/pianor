@@ -268,7 +268,7 @@ test.describe('the backpack in a place (ft_1_20 rule 2)', () => {
 
 test.describe('the exchange in the knoll (ft_1_21)', () => {
   test('ft_1_21.AC26 the exchange opens from Puuvaim\'s talk, is lost with two wrong keys an answer and won with clean ones; ft_1_21.AC28 both are kept', async ({ page }) => {
-    test.setTimeout(120_000);
+    test.slow();
     const errors = await openGame(page, '?device=virtual&actors=1');
     await openExchange(page);
     // a lost one: every answer with two wrong keys sends the token to the visitor
@@ -302,7 +302,7 @@ test.describe('the exchange in the knoll (ft_1_21)', () => {
   });
 
   test('ft_1_21.AC27 Kiur shows the exchange, playing both sides: a wrong key cracks the token, a second gives it away; a key ends the showing after its first moment, and only one played out is marked shown', async ({ page }) => {
-    test.setTimeout(60_000);
+    test.slow();
     const errors = await openGame(page, '?device=virtual&actors=1');
     const shown = () => page.evaluate(async () => {
       const { profiles } = window.__game.registry.get('context');
@@ -403,8 +403,8 @@ test.describe('the exchange in the knoll (ft_1_21)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_52.AC7 ft_1_52.AC8 from the menu to the oak spirit\'s exchange: a warm-up first, once a day; made questions at the student\'s level and the next one, lost once, won once, the level shown', async ({ page }) => {
-    test.setTimeout(180_000);
+  test('ft_1_52.AC7 ft_1_52.AC8 from the menu to the oak spirit\'s exchange: a warm-up first, once a day; both made questions one level ahead of the student, lost once, won once, the level shown', async ({ page }) => {
+    test.slow();
     const errors = await openGame(page, '?device=virtual&actors=1');
     await seedStudent(page, true, LEARNED, { intervals: 4, 'reading-c4': 4, 'reading-g4': 2, values: 3 });
     // the student's own way: the menu's door to Keri, the knoll on the map
@@ -428,9 +428,9 @@ test.describe('the exchange in the knoll (ft_1_21)', () => {
     expect((await exchange(page))!.warmUp).toBeNull();
     for (const wrong of [2, 2, 0, 0, 0]) await play(wrong);
     await expect.poll(() => exchange(page)).toBeNull();
-    // the student starts on a pair of their own; of the five, one is made at the level and one at the next, the next one last
+    // the student starts on a pair of their own; of the five, two are made, both at the next level
     expect(seen.slice(0, 3)).toEqual(seen.slice(3, 6));
-    expect([seen[3], seen.slice(3).filter((m) => m !== null)]).toEqual([null, ['level', 'next']]);
+    expect([seen[3], seen.slice(3).filter((m) => m !== null)]).toEqual([null, ['next', 'next']]);
     const kept = await page.evaluate(async () => {
       const { profiles } = window.__game.registry.get('context');
       const world = await profiles.worldOf(profiles.profile.id);
@@ -440,7 +440,7 @@ test.describe('the exchange in the knoll (ft_1_21)', () => {
     expect(kept.outcomes).toEqual(['lost', 'won']);
     // each made question is kept with what it was made at (core_22 rule 22) and in whose voice (ft_1_70 rule 2)
     const voiced = { voice: 'oak-spirit', voiceShare: VOICE_RULES.share };
-    expect(kept.made).toEqual([{ ladder: 'intervals', level: 4, ...voiced }, { ladder: 'intervals', level: 5, ...voiced }]);
+    expect(kept.made).toEqual([{ ladder: 'intervals', level: 5, ...voiced }, { ladder: 'intervals', level: 5, ...voiced }]);
     // the rung of level 4 is the second (rule 5); made pairs are practice, never in the book (rule 2)
     expect(kept.items).toEqual(['acorn']);
     expect(kept.pairs.length).toBeGreaterThan(0);
@@ -453,7 +453,7 @@ test.describe('the exchange in the knoll (ft_1_21)', () => {
   });
 
   test('ft_1_70.AC9 the fisherman met on the knoll asks note values in his own voice, with a shape to them (ft_1_82.AC15): made questions at the level of the student and the next one, won and kept', async ({ page }) => {
-    test.setTimeout(120_000);
+    test.slow();
     const errors = await openGame(page, '?device=virtual&actors=1');
     await seedStudent(page, true, LEARNED, { intervals: 4, 'reading-c4': 4, 'reading-g4': 2, values: 3 }, 'fisherman');
     await walkToKnoll(page);
@@ -534,7 +534,7 @@ test.describe('the exchange in the knoll (ft_1_21)', () => {
   });
 
   test('ft_1_57.AC5 a power user\'s grade 5 answers every question of the exchange, clean, and wins it', async ({ page }) => {
-    test.setTimeout(120_000);
+    test.slow();
     const errors = await openGame(page, '?device=virtual&actors=1');
     await becomePowerUser(page);
     await openExchange(page);

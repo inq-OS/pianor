@@ -85,7 +85,7 @@ const openRhythm = async (page: Page, lang: 'en' | 'et' = 'en') => {
 
 test.describe('The rhythm trainer (ft_1_78)', () => {
   test('ft_1_78.AC6 from the stand a bar is heard and tapped back, one read and tapped, one played; a late bar comes back, and the round is paid and kept once', async ({ page }) => {
-    test.setTimeout(150_000);
+    test.slow();
     const errors = await openRhythm(page);
     await openFromStand(page, NAME);
     await waitForScene(page, SCENE);
@@ -135,7 +135,7 @@ test.describe('The rhythm trainer (ft_1_78)', () => {
   });
 
   test('ft_1_78.AC6 the strip hides the beats\' numbers, and picks the hand and the level; a round that ends under open choices is still paid', async ({ page }) => {
-    test.setTimeout(150_000);
+    test.slow();
     const errors = await openRhythm(page);
     await openFromStand(page, NAME);
     await waitForScene(page, SCENE);
@@ -186,7 +186,7 @@ test.describe('The rhythm trainer (ft_1_78)', () => {
   });
 
   test('ft_1_78.AC10 the strip asks for rhythms of four bars and for another meter; a rhythm of four bars in 3/4 and one in 6/8 are tapped to their end', async ({ page }) => {
-    test.setTimeout(150_000);
+    test.slow();
     const errors = await openRhythm(page);
     await openFromStand(page, NAME);
     await waitForScene(page, SCENE);
@@ -233,7 +233,7 @@ test.describe('The rhythm trainer (ft_1_78)', () => {
   });
 
   test('ft_1_78.AC12 both hands: a line and a lane for each, a key on either side is that hand\'s; the round is kept and leads to the next way', async ({ page }) => {
-    test.setTimeout(150_000);
+    test.slow();
     const errors = await openRhythm(page);
     await page.evaluate(() => window.__game.registry.get('context').profiles.saveRhythm({ rounds: 9, clean: {}, bpm: 120, both: 3 }));
     await openFromStand(page, NAME);
@@ -284,7 +284,7 @@ test.describe('The rhythm trainer (ft_1_78)', () => {
   });
 
   test('ft_1_78.AC13 with a piece in hand its rhythms are one press away: its own bars are asked, the round is kept as the piece\'s, and a level leads back', async ({ page }) => {
-    test.setTimeout(150_000);
+    test.slow();
     const errors = await openRhythm(page);
     const PIECE = 'london-bridge-rolling', TIP = 'Rhythms of the piece: London Bridge';
     await page.evaluate((id) => window.__game.registry.get('context').profiles.holdPiece(id), PIECE);

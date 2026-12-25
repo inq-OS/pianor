@@ -272,6 +272,15 @@ describe('a character\'s nature (ft_1_82 rule 3)', () => {
     const stormyNight = mannerNow(feeling, { phase: 'night', wind: 3 });
     expect([stormyNight.pace, stormyNight.firm, stormyNight.talk].map((x) => Math.round(x * 100))).toEqual([20, 70, 100]);
     expect(stormyNight.call).toBe('call');
-    expect(() => parseManner({ schemaVersion: 1, ...manner, feels: { rain: { pace: 0.1 } } })).toThrow();
+    expect(() => parseManner({ schemaVersion: 1, ...manner, feels: { fog: { pace: 0.1 } } })).toThrow();
+  });
+
+  it('ft_1_82.AC34 is turned by rain too, beside the hour; in a storm the storm alone is felt', () => {
+    const feeling = parseManner({ schemaVersion: 1, ...manner, feels: { night: { pace: -0.1 }, storm: { firm: 0.2 }, rain: { pace: -0.1, talk: 0.1 } } });
+    const dials = (now: Parameters<typeof mannerNow>[1]) => { const { pace, talk, firm } = mannerNow(feeling, now); return [pace - feeling.pace, talk - feeling.talk, firm - feeling.firm].map((x) => Math.round(x * 100) + 0); };
+    expect(dials({ phase: 'day', wind: 1, weather: 'rain' })).toEqual([-10, 10, 0]);
+    expect(dials({ phase: 'night', wind: 1, weather: 'rain' })).toEqual([-20, 10, 0]);
+    expect(dials({ phase: 'day', wind: 3, weather: 'rain' })).toEqual([0, 0, 20]);
+    expect(dials({ phase: 'day', wind: 1, weather: 'clear' })).toEqual([0, 0, 0]);
   });
 });

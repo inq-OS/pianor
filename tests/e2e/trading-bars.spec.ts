@@ -47,7 +47,7 @@ async function askTrade(page: Page): Promise<void> {
 
 test.describe('bars traded with a character (ft_1_93)', () => {
   test('ft_1_93.AC4 from the menu to the Tartu student: the chords\' notes stand in the student\'s bars, what is played takes their place, and the last chord ends it with no XP', async ({ page }) => {
-    test.setTimeout(150_000);
+    test.slow();
     const errors = await openGame(page, '?device=virtual&actors=1');
     await askTrade(page);
     const before = await xp(page);
@@ -97,7 +97,7 @@ test.describe('bars traded with a character (ft_1_93)', () => {
   });
 
   test('ft_1_93.AC4 the accordionist trades in three beats, and the fisherman of the band in his old mode, each to its own home', async ({ page }) => {
-    test.setTimeout(150_000);
+    test.slow();
     const errors = await openGame(page, '?device=virtual&actors=1&learn=1&now=1998-11-25T12:00:00');
     await page.evaluate(async (k) => {
       const { profiles } = window.__game.registry.get('context'), { id } = profiles.profile, world = (await profiles.worldOf(id))!;
@@ -152,7 +152,7 @@ test.describe('bars traded with a character (ft_1_93)', () => {
   });
 
   test('ft_1_90.AC13 the notes come up over bars traded while the band plays on, their keys are no part of the answer, and the way out is chosen by its note', async ({ page }) => {
-    test.setTimeout(150_000);
+    test.slow();
     const errors = await openGame(page, '?device=virtual&actors=1');
     await askTrade(page);
     await down(page, 60);
