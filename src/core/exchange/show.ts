@@ -6,7 +6,7 @@
  * three) is shown by the tally's three rings, not played; one showing for every visitor, marked by one world flag.
  * `AX-3 provisional:` a key or a press ends the showing only once it has run `SHOW_GUARD_MS`, and only a showing played to its
  * end is marked shown, so a stray key never takes the rules away for good.
- * TODO(R2) in ft_1_21: a later rule is shown once when its character first brings it.
+ * A character's own move (`moves.ts`) is shown once in the same way when its turn first comes, played right through.
  */
 import { wrongKey } from '../autoplay/wrongKey';
 import type { ExchangeRules } from './answer';
@@ -56,7 +56,7 @@ export function showWanted(world: { readonly flags: readonly string[] }): boolea
   return !world.flags.includes(SHOWN_FLAG);
 }
 
-/** The world once Kiur has shown the exchange. */
-export function markShown<W extends { readonly flags: readonly string[] }>(world: W): W {
-  return world.flags.includes(SHOWN_FLAG) ? world : { ...world, flags: [...world.flags, SHOWN_FLAG] };
+/** The world once Kiur has shown the exchange, or with `flag` a character's move (`moveFlag`). */
+export function markShown<W extends { readonly flags: readonly string[] }>(world: W, flag = SHOWN_FLAG): W {
+  return world.flags.includes(flag) ? world : { ...world, flags: [...world.flags, flag] };
 }
