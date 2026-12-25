@@ -53,7 +53,7 @@ import { scriptInk, spokenLine, spokenPages, talkColour } from '../ui/pixel/talk
 import type { ScriptView } from '../../core/scene/scriptRunner';
 import { ACTORS, BIRD_CALLS, CHARACTERS, CONCEPTS, CONVERSATIONS, EXCHANGE_RULES, ITEMS, MUSICIANS, SCRIPTS, TUG_RULES, WANDERER_RULES } from './scenesData';
 import type { Curriculum } from '../../core/curriculum/curriculum';
-import { castCharacter, castSettingOf, castTeachPiece, taughtInTalk, teachablePieces, tugRulesFor } from '../../core/island/cast';
+import { castCharacter, castSettingOf, castTeachPiece, onAtFirst, taughtInTalk, teachablePieces, tugRulesFor } from '../../core/island/cast';
 import { tunesAwaited } from '../../core/island/habits';
 import { characterPlace, mayStandIn, wandererPlace } from '../../core/island/haunts';
 import { comesToday, inHours, keptStanding, standingElsewhere, wandererPlay, type CastToday } from '../../core/island/castToday';
@@ -84,7 +84,7 @@ import { ailmentPicture, ailmentThought, THOUGHT_SIZE } from '../ui/pixel/ailmen
 import { TurnsView } from './turnsView';
 import { agreeEvening, eveningStage, heldTogether, playedEvening, type BandMoment } from '../../core/band/evening';
 import { agreeWish, allMet, playedWish, wishOf, wishStage } from '../../core/band/wishes';
-import { PERSUADE_RULES, askedRound, askedRounds, isUnderTune, joinBand, type UnderTune } from '../../core/band/persuade';
+import { PERSUADE_RULES, askedRound, askedRounds, isOverScene, isUnderTune, joinBand, type OverScene, type UnderTune } from '../../core/band/persuade';
 import { bandKeeper, bandWith, persuasionOf, startBandAsk, underTuneKeeper, underTuneOf, type BandAsk } from './bandTalk';
 import { BandView } from './bandView';
 import { metBy, musiciansOf, whoComes, wishBand, wishBook, wishTold } from './bandWishes';
@@ -111,6 +111,9 @@ import { phraseContent } from '../backing/phraseContent';
 import { touchOf } from '../band/musiciansUnder';
 import { musicianPart } from '../../core/band/persuade';
 import { answerLineLayout } from '../../core/trainer/staffFrame';
+import { canSolo } from '../../core/solo/saxLead';
+import { loadCells } from '../../core/solo/cells';
+import soloCellsJson from '../../../content/solo/jazz-cells.json';
 import { tradeSong } from '../../core/trading';
 import { LastWordView } from './lastWordView';
 import { MadeInSteps } from './madeInSteps';
@@ -1382,7 +1385,8 @@ export class AdventureScene extends PixelScene {
     const day = this.today ?? NOBODY_YET;
     // where one plays alone this evening nobody else is for them either
     if (!this.everyoneHere || keptAlone(day.lone) === this.castScene) return day;
-    const all = [...CHARACTERS.values()].filter((c) => mayStandIn(c, this.castScene)).map((c) => [c.id, this.castScene] as const);
+    // one who is ready but not on the island yet is brought here by hand alone (ft_1_25.AC11)
+    const all = [...CHARACTERS.values()].filter((c) => mayStandIn(c, this.castScene) && onAtFirst(DEFAULT_PRESENCE_RULES, c.id)).map((c) => [c.id, this.castScene] as const);
     return { ...day, characters: { ...day.characters, ...Object.fromEntries(all) } };
   }
 
@@ -1632,7 +1636,7 @@ export class AdventureScene extends PixelScene {
   private characters(area: Rect, only: ReadonlySet<string>): void {
     const leaving = this.walkers.leaving, { fire, lone } = this.castNow, called = new Map([...(fire ? placesByFire(fire, this.sceneData) : []), ...placeAlone(this.sceneData, this.castScene, lone)]);
     for (const own of CHARACTERS.values()) {
-      const place = called.get(own.id) ?? characterPlace(own, this.sceneData), here = only.has(own.id);
+      const place = called.get(own.id) ?? characterPlace(own, this.sceneData, this.castScene), here = only.has(own.id);
       if (!place || !(here || leaving.includes(own.id))) continue;
       // the teacher's piece in place of its own (ft_1_37.AC4)
       const def = this.curriculum ? castCharacter(own, this.curriculum) : own;
@@ -1878,7 +1882,7 @@ export class AdventureScene extends PixelScene {
     if (now.stage === 'joins' && now.job !== undefined) this.world = joinBand(this.world, id, now.job, day);
     // it heard its part to the end a moment ago, and there was a wrong key in it
     const again = now.stage === 'play' && !this.bandTold && this.bandBack?.character === id && this.bandBack.played === true;
-    if (isUnderTune(now.stage)) return { band: this.toldOver() ?? now.stage };
+    if (isOverScene(now.stage)) return { band: this.toldOver() ?? now.stage };
     if (again || now.stage !== 'member' || MUSICIANS.get(id)?.evening === undefined) return { band: again ? 'again' : now.stage };
     const { own } = MUSICIANS.get(id)!.evening!;
     return { band: this.toldOver() ?? (own ? eveningStage(this.world, id, day) : null) ?? wishStage(this.world, id, day, own) ?? 'member' };
@@ -1898,7 +1902,11 @@ export class AdventureScene extends PixelScene {
   }
 
   /** What the talk with a musician led to, then back here. */
-  private openBand(id: CharacterId, ask: BandAsk | 'agree' | UnderTune | 'rehearse' | 'evening' | 'room'): boolean {
+  private openBand(id: CharacterId, ask: BandAsk | 'agree' | OverScene | 'rehearse' | 'evening' | 'room'): boolean {
+    if (ask === 'form') {
+      const def = CHARACTERS.get(id), head = this.characterSpots.get(id)?.();
+      return def !== undefined && head !== undefined && this.openTrade(def, head, true);
+    }
     if (ask === 'rehearse' || isUnderTune(ask)) return this.openEvening(id, ask);
     if (ask === 'agree') {
       const { world } = this, day = this.todayString(), own = MUSICIANS.get(id)?.evening?.own;
@@ -1950,8 +1958,10 @@ export class AdventureScene extends PixelScene {
         this.talkLayer = null;
         // left before the end, what was asked still stands and nobody has anything to say about it
         if (what === 'rehearse' || rounds.length < laps.length || !this.world || context.profiles.profile.id !== player) return;
-        const day = this.todayString(), next = wish ? playedWish(this.world, id, day, rounds, full) : what === 'evening' ? playedEvening(this.world, id, day, rounds) : heldTogether(rounds) ? askedRound(this.world, id, day) : this.world;
-        this.eveningOver = wish ? (next === this.world ? 'wishApart' : full ? 'wishFull' : 'wishPlayed') : next === this.world ? 'apart' : what === 'evening' ? 'played' : askedRounds(next, id) < PERSUADE_RULES.rounds ? 'more' : null;
+        const day = this.todayString();
+        if (what !== 'evening') return this.tellAsked(id, heldTogether(rounds) ? askedRound(this.world, id, day) : this.world);
+        const next = wish ? playedWish(this.world, id, day, rounds, full) : playedEvening(this.world, id, day, rounds);
+        this.eveningOver = wish ? (next === this.world ? 'wishApart' : full ? 'wishFull' : 'wishPlayed') : next === this.world ? 'apart' : 'played';
         this.keepWorld(next);
         void this.talkTo(id);
       },
@@ -3063,17 +3073,18 @@ export class AdventureScene extends PixelScene {
     return true;
   }
 
-  /** The conversation's `trade` outcome (ft_1_93): four bars the character's, four the student's, over the tune it plays in the band. */
-  private openTrade(def: CharacterDef, head: { x: number; y: number }): boolean {
+  /** The conversation's `trade` outcome (ft_1_93): four bars the character's, four the student's, over the tune it plays in the band; `form`, as what wins it for the band (ft_1_83 rule 1). */
+  private openTrade(def: CharacterDef, head: { x: number; y: number }, form = false): boolean {
     const musician = MUSICIANS.get(def.id), context = contextOf(this), { profiles, audio, pieces } = context;
     const chart = musician && pieces.find(musicianPart(musician, 'tune'))?.chart, song = chart ? tradeSong(chart) : null;
     if (!musician || !song) return false;
-    const door = this.cornerDoor;
+    const door = this.cornerDoor, player = profiles.profile.id;
     context.placeSounds?.setPlaying(true);
     audio.band.setVolume(bandGain(profiles.backings));
     this.exchange = TradeView.open(this, (this.talkLayer ??= this.overlayLayer()), {
       song, seed: `${def.id}|${new Date().toISOString()}`,
-      phrases: phraseContent(profiles.ladderLevels, song.track.meter),
+      phrases: phraseContent(profiles.ladderLevels, song.track.meter, canSolo(song.track) ? loadCells(soloCellsJson) : []),
+      ...(form ? { form } : {}),
       instrument: musician.instrument, touch: touchOf(this, def.id, this.lookNow()), audio,
       area: this.gameArea(door),
       place: { area: this.lineArea(), head },
@@ -3086,14 +3097,23 @@ export class AdventureScene extends PixelScene {
       ...(door ? { door } : {}),
     }, {
       playing: (on) => this.figures.get(def.id)?.(on ? 'talk' : 'idle'),
-      ended: () => {
+      ended: (held) => {
         this.exchange = null;
         context.placeSounds?.setPlaying(false);
         this.talkLayer?.destroy();
         this.talkLayer = null;
+        if (held === null || !this.world || profiles.profile.id !== player) return;
+        this.tellAsked(def.id, held ? askedRound(this.world, def.id, this.todayString()) : this.world);
       },
     });
     return true;
+  }
+
+  /** A round of what `id` asks over the scene is over, `next` the world after it, the same where it did not count: kept, and `id` says how it went. */
+  private tellAsked(id: CharacterId, next: WorldState): void {
+    this.eveningOver = next === this.world ? 'apart' : askedRounds(next, id) < PERSUADE_RULES.rounds ? 'more' : null;
+    this.keepWorld(next);
+    void this.talkTo(id);
   }
 
   /** What a game drawn on a sheet over the scene may cover: all under the top bar or the corner door. */

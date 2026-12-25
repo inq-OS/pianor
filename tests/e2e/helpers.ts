@@ -662,18 +662,18 @@ export async function playWithVirtualPiano(page: Page, midis: number[]): Promise
   }, midis);
 }
 
-/** Each key at its written time on the clock that runs in the scene `key` (its session's transport): those of one tick together. */
+/** Each key at its written time on the clock that runs in the scene `key` (its session's transport): those of one tick together. A key carries that time, so a busy machine does not make it late. */
 export async function playOnTheClock(page: Page, key: string, notes: readonly { readonly midi: number; readonly tick: number }[]): Promise<void> {
   await page.evaluate(({ scene, due }) => new Promise<void>((done) => {
     const left = [...due].sort((a, b) => a.tick - b.tick);
     const step = () => {
       const { session, playSession } = window.__game.scene.getScene(scene) as unknown as Record<'session' | 'playSession', { transport?: { timeOfTick(tick: number): number | null } | null } | null | undefined>;
       const transport = session?.transport ?? playSession?.transport; // the practice screen's own `session` is its score so far
-      const now = window.__game.registry.get('context').audio.clock.nowMs();
+      const { clock } = window.__game.registry.get('context').audio, now = clock.nowMs();
       while (left.length > 0 && (transport?.timeOfTick(left[0]!.tick) ?? Infinity) <= now) {
-        const { midi } = left.shift()!;
-        window.__virtualDevice!.press(midi, 80);
-        window.__virtualDevice!.release(midi);
+        const { midi, tick } = left.shift()!, at = clock.toDomTime(transport!.timeOfTick(tick)!);
+        window.__virtualDevice!.press(midi, 80, at);
+        window.__virtualDevice!.release(midi, at);
       }
       if (left.length === 0) done();
       else setTimeout(step, 5);

@@ -3,7 +3,7 @@ import { EVENING_RULES, jobBeside } from '../../core/band/evening';
 import { danceRound } from '../../core/band/danceRound';
 import { duetRound } from '../../core/band/duetRound';
 import { moveOf, playedPart } from '../../core/band/playing';
-import { UNDER_TUNE, askedRounds, isUnderTune, musicianPart, persuasion, type Persuasion, type UnderTune } from '../../core/band/persuade';
+import { UNDER_TUNE, askedRounds, isUnderTune, musicianPart, persuasion, type OverScene, type Persuasion } from '../../core/band/persuade';
 import { cleanPlayDays } from '../../core/curriculum/fromLog';
 import type { Outcome } from '../../core/dialogue/talk';
 import type { WorldState } from '../../core/island/worldState';
@@ -37,7 +37,7 @@ export function persuasionOf(scene: Phaser.Scene, world: WorldState, id: Charact
   }, musician.asks === 'beat' && !steadyOn(learnSettings));
 }
 
-export type BandAsk = Exclude<Extract<Outcome, { band: string }>['band'], 'agree' | UnderTune | 'rehearse' | 'evening' | 'room'>;
+export type BandAsk = Exclude<Extract<Outcome, { band: string }>['band'], 'agree' | OverScene | 'rehearse' | 'evening' | 'room'>;
 
 /** The askings that are rounds on a screen of their own, each with its picture there. */
 const ROUNDS = {

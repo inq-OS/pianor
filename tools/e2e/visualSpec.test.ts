@@ -13,7 +13,7 @@ describe('the screenshot tests (d165)', () => {
     expect(helper).toContain('page.clock.setFixedTime(E2E_FIXED_TIME)');
     expect(helper).toContain('expectE2EPlayer(page)');
     expect(helper.indexOf('setFixedTime')).toBeLessThan(helper.indexOf('openGame('));
-    const shots = tests.filter((t) => t.includes('toHaveScreenshot'));
+    const shots = tests.filter((t) => /matchesPicture\(|toHaveScreenshot/.test(t));
     expect(shots.length).toBeGreaterThan(0);
     for (const t of shots) {
       expect(t).toContain('openForPicture(page');
