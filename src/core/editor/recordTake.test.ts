@@ -219,10 +219,10 @@ describe('bars played again (ft_1_02f.AC11)', () => {
     expect(inBar(high, 0)).toEqual(inBar(tied, 0));
   });
 
-  it('ft_1_02f.AC11 whatever is played, nothing outside the bars changes and every bar still holds together', () => {
+  it('ft_1_02f.AC11 whatever is played, nothing outside the bars changes and every bar still holds together', async () => {
     const base = written();
     const keyOf = fc.record({ midi: fc.integer({ min: 40, max: 80 }), down: fc.integer({ min: -100, max: 9 * Q }), held: fc.integer({ min: 10, max: 4 * Q }) });
-    fc.assert(fc.property(fc.array(keyOf, { maxLength: 12 }), fc.constantFrom('quarter' as const, 'eighth' as const, 'sixteenth' as const), fc.integer({ min: 0, max: 9 * Q }), (keys, grid, now) => {
+    await fc.assert(fc.property(fc.array(keyOf, { maxLength: 12 }), fc.constantFrom('quarter' as const, 'eighth' as const, 'sixteenth' as const), fc.integer({ min: 0, max: 9 * Q }), (keys, grid, now) => {
       const { piece: p } = writePunch(base, { from: 1, to: 2 }, keys.map((k) => key(k.midi, k.down, k.down + k.held)), opts({ grid, now }));
       expect(pieceProblem(p)).toBeNull();
       for (const bar of [0, 3]) expect(inBar(p, bar)).toEqual(inBar(base, bar));
