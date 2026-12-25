@@ -60,22 +60,27 @@ async function toDocks(page: Page) {
   return errors;
 }
 
+/** The guard brought to the docks by hand, as a power user may, and spoken to: he asks for the form. */
+async function toForm(page: Page) {
+  // ready, but on the island for nobody yet
+  await expect.poll(async () => (await of(page, 'castStates'))[GUARD]).toBe('free');
+  await press(page, DOCKS, 'Who is here');
+  await shot(page, 'form-0-cast');
+  await press(page, DOCKS, 'Border guard');
+  await expect.poll(async () => (await of(page, 'castStates'))[GUARD]).toBe('here');
+  await page.keyboard.press('Escape');
+  await shot(page, 'form-1-docks');
+  await expect.poll(() => pressOf(page, DOCKS, GUARD)).toBeGreaterThanOrEqual(0);
+  await clickButton(page, DOCKS, await pressOf(page, DOCKS, GUARD));
+  await expect.poll(async () => (await of(page, 'talkState'))?.node ?? null).toBe('band-form');
+  await shot(page, 'form-2-asks');
+}
+
 test.describe('The border guard (ft_1_83)', () => {
-  test('ft_1_83.AC1 brought to the docks by a power user the guard trades bars: a form not kept is asked again, one kept in three answers of four counts, and the last bar\'s rings say what was missing', async ({ page }) => {
+  test('ft_1_83.AC1 brought to the docks by a power user the guard trades bars: a form not kept is asked again, the rings say what was missing, and one left half way counts for nothing', async ({ page }) => {
     test.slow();
     const errors = await toDocks(page);
-    // ready, but on the island for nobody yet
-    await expect.poll(async () => (await of(page, 'castStates'))[GUARD]).toBe('free');
-    await press(page, DOCKS, 'Who is here');
-    await shot(page, 'form-0-cast');
-    await press(page, DOCKS, 'Border guard');
-    await expect.poll(async () => (await of(page, 'castStates'))[GUARD]).toBe('here');
-    await page.keyboard.press('Escape');
-    await shot(page, 'form-1-docks');
-    await expect.poll(() => pressOf(page, DOCKS, GUARD)).toBeGreaterThanOrEqual(0);
-    await clickButton(page, DOCKS, await pressOf(page, DOCKS, GUARD));
-    await expect.poll(async () => (await of(page, 'talkState'))?.node ?? null).toBe('band-form');
-    await shot(page, 'form-2-asks');
+    await toForm(page);
     await choose(page, 1);
     await shot(page, 'form-3-ready');
 
@@ -93,6 +98,21 @@ test.describe('The border guard (ft_1_83)', () => {
     await expect.poll(async () => (await of(page, 'talkState'))?.node ?? null).toBe('band-apart');
     expect((await world(page)).band?.musicians ?? {}).not.toHaveProperty(GUARD);
 
+    // left half way, nothing is counted and nobody speaks of it
+    await choose(page, 1);
+    await strike(page, 67);
+    await toBar(page, 0.1);
+    await page.keyboard.press('Escape');
+    await expect.poll(() => of(page, 'tradeState')).toBeNull();
+    expect(await of(page, 'talkState')).toBeNull();
+    expect((await world(page)).band?.musicians ?? {}).not.toHaveProperty(GUARD);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_83.AC1 the form kept in three answers of four counts, the last one home on the beat after the bars', async ({ page }) => {
+    test.slow();
+    const errors = await toDocks(page);
+    await toForm(page);
     // in on time and home on a note of G; the second answer ends beside it, the last on the beat after the bars
     await choose(page, 1);
     await strike(page, 67);
@@ -125,15 +145,6 @@ test.describe('The border guard (ft_1_83)', () => {
     await page.waitForTimeout(3500);
     await page.keyboard.press('Space');
     await expect.poll(async () => (await of(page, 'talkState'))?.node ?? null).toBe('band-more');
-    expect((await world(page)).band?.musicians[GUARD]).toMatchObject({ rounds: 1 });
-
-    // left half way, nothing is counted and nobody speaks of it
-    await choose(page, 1);
-    await strike(page, 67);
-    await toBar(page, 0.1);
-    await page.keyboard.press('Escape');
-    await expect.poll(() => of(page, 'tradeState')).toBeNull();
-    expect(await of(page, 'talkState')).toBeNull();
     expect((await world(page)).band?.musicians[GUARD]).toMatchObject({ rounds: 1 });
     expectNoErrors(errors);
   });

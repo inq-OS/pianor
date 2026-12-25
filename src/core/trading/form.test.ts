@@ -1,7 +1,7 @@
 // Covers ft_1_83.AC1: whether the student keeps the form while bars are traded: comes in in their first bar, ends on a note of
 // the chord that sounds, and leaves the other's bars to the other.
 import { describe, expect, it } from 'vitest';
-import { endKey, formHeld, formOf, FORM_RULES, type FormKey } from './form';
+import { endKey, formHeld, formOf, FORM_RULES, landsAfter, writtenEnd, type FormKey } from './form';
 
 /** Chords by the bar: C in the even ones, G in the odd ones; four beats a bar. */
 const song = { beats: 4, tonesAt: (at: number) => (Math.floor(at) % 2 === 0 ? [0, 4, 7] : [7, 11, 2]) };
@@ -59,6 +59,19 @@ describe('keeping the form of a trade (ft_1_83)', () => {
     expect(first([], 5)).toBe('late');
     // what was kept is lost again by playing into the other's bars
     expect(first(keys([4, C], [9, C]), 9.1)).toBe('over');
+  });
+
+  it('ft_1_83.AC1 after the end only the next beat still belongs to the last answer; a key past it takes nothing away', () => {
+    expect(landsAfter(32.24, 32, 4)).toBe(true);
+    expect(landsAfter(32.25, 32, 4)).toBe(false);
+  });
+
+  it('ft_1_83.AC1 the end is marked where it stands on the staff, never an earlier note of the same key', () => {
+    const line = [{ midi: 69, tick: 0 }, { midi: 71, tick: 3840 }, { midi: 69, tick: 7200 }];
+    expect(writtenEnd(line, { midi: 69 }, 7290)).toBe(2);
+    // pressed a moment before the bar line, it was not written
+    expect(writtenEnd(line.slice(0, 2), { midi: 69 }, 7600)).toBe(-1);
+    expect(writtenEnd(line, { midi: 69 }, 7680)).toBe(-1);
   });
 
   it('ft_1_83.AC1 a round is held with all answers but one', () => {
