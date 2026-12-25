@@ -613,6 +613,7 @@ export class MenuScene extends PixelScene {
       onPick: () => {
         this.order = order;
         this.page = 0;
+        this.putBackOf = null;
         this.setsOpenFor = null;
         this.redraw();
       },
@@ -682,6 +683,7 @@ export class MenuScene extends PixelScene {
     if (change.composer !== undefined) this.composer = change.composer;
     if (change.style !== undefined) this.style = change.style;
     this.page = 0;
+    this.putBackOf = null;
     this.setsOpenFor = null;
     this.redraw();
   }

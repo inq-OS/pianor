@@ -62,9 +62,14 @@ test('ft_1_65.AC1 ft_1_65.AC5 a piece is put into workset 2 from All, listed alo
   await press(page, 'hideButtons', id);
   await expect.poll(() => inWorkset(page, 2)).toEqual([id]);
   await expect.poll(() => page.evaluate((k) => ((window.__game.scene.getScene('menu') as unknown as { hideButtons: Map<string, { options: { label: string } }> }).hideButtons.get(k)?.options.label), id)).toBe('Take out of workset 2');
-  // out again: once the book opens elsewhere and comes back, the card is gone
+  // out again: the book opening at another page lets the card go
   await press(page, 'hideButtons', id);
   await expect.poll(() => inWorkset(page, 2)).toEqual([]);
+  await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('menu') as unknown as { putBackOf: { card: string } | null }).putBackOf?.card)).toBe(id);
+  await page.evaluate(() => (window.__game.scene.getScene('menu') as unknown as { filterBook: (c: { composer: null }) => void }).filterBook({ composer: null }));
+  await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('menu') as unknown as { putBackOf: unknown }).putBackOf)).toBeNull();
+  await expect.poll(async () => (await menu(page)).ids).toEqual([]);
+  // and once the book opens elsewhere and comes back, it stays gone
   await press(page, 'bookmarkButtons', 'all');
   await expect.poll(async () => (await menu(page)).workset).toBeNull();
   expect(await allMenuTitles(page)).toEqual(all);
