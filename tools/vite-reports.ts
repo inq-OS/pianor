@@ -85,7 +85,8 @@ export function reportHandler(dir: string) {
   };
 }
 
-export function reportsPlugin(dir = join('logs', 'reports')): Plugin {
+/** `PIANOR_REPORTS` names another folder: a browser test's reports never stand among a person's. */
+export function reportsPlugin(dir = process.env['PIANOR_REPORTS'] ?? join('logs', 'reports')): Plugin {
   return {
     name: 'pianor-reports',
     configureServer: (dev) => void dev.middlewares.use(reportHandler(dir)),

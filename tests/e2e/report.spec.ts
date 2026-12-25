@@ -1,8 +1,8 @@
 // Covers ft_1_16.AC1, AC2, AC5 to AC9: a bug report from any screen, by the pointer, F8 and the piano, kept by the game's own server.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { call, choose } from './pianoKeys';
-import { activeScene, activeScenes, buttonPoint, clickButton, expectNoErrors, goToMainMenu, menuButton, openGame, openPiece, sceneButton, sceneWords, waitForScene } from './helpers';
+import { call, choose, shot } from './pianoKeys';
+import { activeScene, activeScenes, buttonPoint, clickButton, expectNoErrors, menuButton, openGame, openPiece, sceneButton, sceneWords, waitForScene } from './helpers';
 
 const API = '/__pianor/report';
 const BEETLE = 'Report a bug (F8)';
@@ -12,7 +12,8 @@ interface Kept { id: string; text: string; kinds: string[]; marks: unknown[]; pi
 /** The report open now, as the server has it on the disk. */
 const kept = async (page: Page): Promise<Kept> => {
   const id = await page.evaluate(() => (window.__game.scene.getScene('report') as unknown as { report: { id: string } | null }).report?.id ?? '');
-  return page.evaluate(async (url) => { const r = await fetch(url); return r.ok ? r.json() : { id: '', text: '', kinds: [], marks: [], picked: [], things: [] }; }, `${API}?id=${id}`);
+  if (id === '') return { id, screen: '', text: '', kinds: [], marks: [], picked: [], things: [] };
+  return page.evaluate(async (url) => { const r = await fetch(url); return r.json(); }, `${API}?id=${id}`);
 };
 
 /** Deletes the report open now, so a test leaves nothing in the folder: the first press asks. */
@@ -54,11 +55,13 @@ test('ft_1_16.AC5 ft_1_16.AC6 ft_1_16.AC7 the beetle over a piece keeps the pict
   await expect.poll(async () => (await kept(page)).picked.map((p) => p.name)).toEqual([back.name]);
   await clickButton(page, 'report', await sceneButton(page, 'report', 'Notes'));
   await expect.poll(async () => (await kept(page)).kinds).toEqual(['notes']);
+  await shot(page, 'report-filled');
   // a change lets go of the bin, and the person types on after a press
   await clickButton(page, 'report', await sceneButton(page, 'report', 'Delete this report'));
+  await expect.poll(() => sceneButton(page, 'report', 'Press again to delete')).toBeGreaterThan(-1);
   await page.keyboard.type('!');
   await expect.poll(async () => (await kept(page)).text).toBe('TUVI hears the a twice!');
-  expect(await sceneButton(page, 'report', 'Press again to delete')).toBe(-1);
+  await expect.poll(() => sceneButton(page, 'report', 'Press again to delete')).toBe(-1);
   const report = await kept(page);
   expect(report.pieceId).toBe('hot-cross-buns');
   expect(report.bar).toBe(1);
@@ -73,7 +76,7 @@ test('ft_1_16.AC5 ft_1_16.AC6 ft_1_16.AC7 the beetle over a piece keeps the pict
   await page.context().route(/^https:\/\/github\.com\//, (route) => route.fulfill({ status: 200, contentType: 'text/html', body: 'issue form' }));
   await clickButton(page, 'practice', await sceneButton(page, 'practice', 'Settings'));
   await waitForScene(page, 'settings');
-  await clickButton(page, 'settings', await sceneButton(page, 'settings', 'Bug reports'));
+  await clickButton(page, 'settings', await sceneButton(page, 'settings', 'Bug reports kept here'));
   await waitForScene(page, 'report');
   await expect.poll(async () => (await kept(page)).id).toBe(report.id);
   await expect.poll(() => sceneButton(page, 'report', 'GitHub')).toBeGreaterThan(-1);
@@ -85,7 +88,7 @@ test('ft_1_16.AC5 ft_1_16.AC6 ft_1_16.AC7 the beetle over a piece keeps the pict
   expect(url.searchParams.get('body')).toContain('- Piece: `hot-cross-buns`');
   expect(url.href.toLowerCase()).not.toContain('tuvi');
   await deleteIt(page);
-  await expect.poll(() => page.evaluate(async ([api, id]) => (await fetch(`${api}?id=${id}`)).status, [API, report.id])).toBe(404);
+  await expect.poll(async () => (await page.request.get(`${new URL(page.url()).origin}${API}?id=${report.id}`)).status()).toBe(404);
   expectNoErrors(errors);
 });
 
@@ -176,12 +179,10 @@ test('ft_1_16.AC6 the beetle stands in one place, last of the buttons, on every 
   await see('menu');
   await clickButton(page, 'menu', await menuButton(page, 'Settings'));
   await see('settings');
-  await goToMainMenu(page);
-  await page.keyboard.press('Escape');
-  await see('profile');
-  for (const screen of ['keriMap', 'noteTrainer', 'editor', 'adminGate', 'teacherGate']) {
+  for (const screen of ['profile', 'keriMap', 'noteTrainer', 'editor', 'adminGate', 'teacherGate']) {
     await page.evaluate((key) => { const g = window.__game; for (const s of g.scene.getScenes(true)) g.scene.stop(s.scene.key); g.scene.start(key); }, screen);
     await see(screen);
+    await shot(page, `beetle-${screen}`);
   }
   for (const { screen, x, y } of places) {
     expect(Math.abs(x - places[0]!.x), screen).toBeLessThanOrEqual(2);

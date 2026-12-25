@@ -138,10 +138,12 @@ export class ReportScene extends PixelScene {
   /** Changes the report and writes it at once; `marked`: the marks on its picture are others now. */
   private change(changes: Partial<PlayReport>, marked = false): void {
     if (!this.report) return;
+    const asked = this.asked !== null;
     this.asked = null;
     const report = this.report = { ...this.report, ...changes };
     const files: ReportFiles = { page: reportPage(report), ...(marked && this.picture ? { marked: markPicture(this.picture, report.marks, report.picked.map((p) => p.box)) } : {}) };
     this.told(contextOf(this).reports!.desk.save(report, files));
+    if (asked) this.redraw();
   }
 
   /** Follows a save: the line under the picture says what came of it, and after the report is closed the lost-save sign does. */
@@ -149,8 +151,12 @@ export class ReportScene extends PixelScene {
     const { turn } = this;
     void this.watchSave('report', saving, 'report.notSaved').then((saved) => {
       if (!this.scene.isActive() || turn !== this.turn || (saved && this.state === 'sent')) return;
-      this.state = saved ? 'saved' : 'failed';
-      this.redraw();
+      const state = saved ? 'saved' : 'failed';
+      if (state === this.state) return;
+      this.state = state;
+      // never in the middle of a press: its button would be gone before the finger is up
+      if (this.input.activePointer.isDown) this.input.once('pointerup', () => this.redraw());
+      else this.redraw();
     });
   }
 
@@ -196,7 +202,6 @@ export class ReportScene extends PixelScene {
     if (report) {
       REPORT_KINDS.forEach((kind, i) => button(i + 1.25, t(`report.kind.${kind}`), { icon: KIND_ICONS[kind] }, () => {
         const kinds = report.kinds.includes(kind) ? this.report!.kinds.filter((k) => k !== kind) : [...this.report!.kinds, kind];
-        this.settle();
         this.change({ kinds });
         this.goOnTyping();
       }).setActive(report.kinds.includes(kind)));
@@ -248,7 +253,6 @@ export class ReportScene extends PixelScene {
         onHover: (over) => { this.pointed = over ? box : null; this.drawFrames(); },
         onClick: () => {
           if (this.dragged()) return;
-          this.settle();
           const { picked } = this.report!, had = picked.some((p) => sameBox(p.box, box));
           this.change({ picked: had ? picked.filter((p) => !sameBox(p.box, box)) : [...picked, thing] }, true);
           this.goOnTyping();
@@ -266,10 +270,10 @@ export class ReportScene extends PixelScene {
     lines.slice(0, fit).forEach((words, i) => { if (words) this.label(box.x + 4, box.y + 3 + i * WORDS_LINE, i === fit - 1 && lines.length > fit ? `${words.slice(0, -1)}…` : words, text ? C.ink : C.buffDeep, { shadow: false }).setScale(SMALLEST_BUTTON_SCALE); });
   }
 
-  /** Draws the change; at the laptop the field is open again, so the person types on after a press or a mark. */
+  /** Draws the change; at the laptop the field has the keys again, so the person types on after a press or a mark. */
   private goOnTyping(): void {
     this.redraw();
-    if (this.typing) this.write();
+    if (this.typing || this.leaveField) this.write();
   }
 
   /** A closed page keeps the words typed last, and a letter typed with no field open begins them. */
@@ -288,7 +292,8 @@ export class ReportScene extends PixelScene {
 
   /** A field over the words. What is typed is never lost: Esc and Ctrl+Enter go on with the game, and every way out keeps it. */
   private write(): void {
-    if (this.leaveField || !this.report) return;
+    if (this.leaveField) return document.getElementById('text-field')?.focus({ preventScroll: true });
+    if (!this.report) return;
     let typed = this.report.text, timer: ReturnType<typeof setTimeout> | undefined;
     const store = () => { if (typed !== this.report?.text) this.change({ text: typed }); };
     this.wordsLater = store;
@@ -315,7 +320,6 @@ export class ReportScene extends PixelScene {
   private startDrag(p: Phaser.Input.Pointer): void {
     const { x, y } = this.artPoint(p), at = this.pictureAt;
     if (!this.report || x < at.x || y < at.y || x > at.x + at.w || y > at.y + at.h) return;
-    this.settle();
     this.drag = { x, y, toX: x, toY: y };
   }
 
@@ -349,7 +353,6 @@ export class ReportScene extends PixelScene {
   /** The last frame drawn goes first, then the buttons picked. */
   private undoMark(): void {
     const { marks, picked } = this.report!;
-    this.settle();
     this.change(marks.length > 0 ? { marks: marks.slice(0, -1) } : { picked: picked.slice(0, -1) }, true);
     this.goOnTyping();
   }
