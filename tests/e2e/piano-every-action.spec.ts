@@ -43,7 +43,7 @@ test('ft_1_90.AC21 a new player writes the name by the piano, takes a letter bac
 });
 
 test('ft_1_90.AC21 a tune gets its title by the piano', async ({ page }) => {
-  test.setTimeout(120_000);
+  test.slow();
   const errors = await openGame(page);
   await page.evaluate(() => { window.__game.scene.stop('menu'); window.__game.scene.start('editor', {}); });
   await waitForScene(page, 'editor');
@@ -163,7 +163,7 @@ test('ft_1_90.AC24 the clock of a trainer stands still under the notes, and a pa
 });
 
 test("ft_1_90.AC21 a new piece's card has its own things on the notes first, the title among them, and Save asks for a missing title with the letters up", async ({ page }) => {
-  test.setTimeout(120_000);
+  test.slow();
   const errors = await openGame(page);
   await page.evaluate(() => { window.__game.registry.get('context').flags.newPieceCard = true; window.__game.scene.stop('menu'); window.__game.scene.start('editor', {}); });
   await waitForScene(page, 'editor');
