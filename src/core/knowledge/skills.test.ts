@@ -6,8 +6,9 @@ import skillsJson from '../../../content/curriculum/skills.json';
 import { catalogTopicIds, loadCatalog } from '../lessons/catalog.ts';
 import type { Evidence } from './evidence.ts';
 import { addEvidence, emptyKnowledge, keepMedal, type Knowledge } from './knowledge.ts';
-import { loadLadderRules } from './ladder.ts';
-import { feedsAxis, loadSkillTable, raiseKnowledge, skillBest, skillValues, type KnowledgeRules } from './skills.ts';
+import { applyTunables } from '../system/tunables.ts';
+import { loadLadderRules, PRACTISED_RULES, rungOf } from './ladder.ts';
+import { feedsAxis, loadKnowledgeRules, loadSkillTable, RECENT_RULES, raiseKnowledge, skillBest, skillValues, type KnowledgeRules } from './skills.ts';
 
 const topics = catalogTopicIds(loadCatalog(catalogJson));
 const table = loadSkillTable(skillsJson, new Set(topics));
@@ -121,5 +122,27 @@ describe('the skill axes (core_14 rule 5)', () => {
     expect(feedsAxis(table, 'reading', 'D1')).toBe(false);
     expect(feedsAxis(table, 'repertoire', 'D1')).toBe(false);
     expect(feedsAxis(table, 'none', 'D1')).toBe(false);
+  });
+});
+
+describe('the numbers of the System config page (ft_1_63)', () => {
+  const game = loadKnowledgeRules(knowledgeJson, skillsJson, topics, []);
+
+  it('ft_1_63.AC4 the code holds the content tables\' numbers, so the game reads the same', () => {
+    expect(knowledgeJson.ladder.practised.answers).toMatchObject(PRACTISED_RULES);
+    expect(RECENT_RULES).toEqual(skillsJson.recent);
+    expect(game.ladder.rules).toEqual(loadLadderRules(knowledgeJson));
+    expect(game.skills).toEqual(table);
+  });
+
+  it('ft_1_63.AC4 a changed value counts at once for a topic practised and for a skill', () => {
+    const k = addEvidence(emptyKnowledge(), [rec('trainer', ['O1'], 100, 0), ...Array.from({ length: 10 }, () => rec('trainer', ['O1'], 10, 8))]);
+    const before = skillValues(k, game)['ear'];
+    expect(rungOf(k, 'O1', game.ladder)).toBe('seen');
+    applyTunables({ 'levels.practised.share': 0.75, 'levels.recent.items': 200 });
+    expect(rungOf(k, 'O1', game.ladder)).toBe('practised');
+    expect(skillValues(k, game)['ear']).toBeLessThan(before!);
+    applyTunables({});
+    expect(rungOf(k, 'O1', game.ladder)).toBe('seen');
   });
 });

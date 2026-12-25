@@ -26,6 +26,8 @@ import { PLACING_RULES } from '../placing/round';
 import { EXERCISE_PAY, QUICK_MS } from '../progression/exercisePay';
 import { MEASURED_RULES } from '../progression/measuredDifficulty';
 import { SHAPE_REWARD, TRAINER_REWARD } from '../progression/trainerReward';
+import { PRACTISED_RULES } from '../knowledge/ladder';
+import { RECENT_RULES } from '../knowledge/skills';
 import { SUGGEST_RULES } from '../suggest/nextPiece';
 import { TRADING } from '../trading';
 import { NEED_RULES } from '../trainer/askByNeed';
@@ -185,6 +187,15 @@ export const PLAY_TUNABLES: readonly Tunable[] = [
     silverFrom: { feature: 'core_12', note: 'Silver from', unit: 'percent', min: 10, max: 200, step: 1 },
     goldAbove: { feature: 'core_12', note: 'Gold above (a level of 100 is always gold)', unit: 'percent', min: 10, max: 200, step: 1 },
   }, { context: ['MEDAL_RULES'] }),
+  ...fieldsOf('levels', 'PRACTISED_RULES', 'practised', PRACTISED_RULES, {
+    firstTry: { feature: 'core_14', note: 'A topic is practised with this many answers right at the first try... (a topic once practised stays so, a tried value\'s too)', unit: 'count', min: 5, max: 100, step: 1 },
+    share: { feature: 'core_14', note: '...that are at least this share...', unit: 'share', min: 0.5, max: 1, step: 0.01 },
+    last: { feature: 'core_14', note: '...of its newest answers, this many', unit: 'count', min: 10, max: 400, step: 5 },
+  }, { context: ['RECENT_RULES'] }),
+  ...fieldsOf('levels', 'RECENT_RULES', 'recent', RECENT_RULES, {
+    items: { feature: 'core_14', note: 'A skill\'s value reads at least this many of a topic\'s newest answers (its best value is kept, a tried value\'s too)...', unit: 'count', min: 10, max: 400, step: 5 },
+    records: { feature: 'core_14', note: '...and at least this many rounds', unit: 'count', min: 1, max: 50, step: 1 },
+  }, { context: ['PRACTISED_RULES'] }),
   ...fieldsOf('levels', 'MEASURED_RULES', 'measured', MEASURED_RULES, {
     window: { feature: 'core_08', note: 'Hard bars of a piece: latest plays of a bar read', unit: 'count', min: 1, max: 50, step: 1 },
     minPlays: { feature: 'core_08', note: 'Hard bars: plays a bar needs before it is measured', unit: 'count', min: 1, max: 20, step: 1 },
@@ -299,6 +310,7 @@ export const PLAY_ORDERS: readonly (readonly string[])[] = [
   ['levels.rise.newAnswers', 'levels.rise.answers'],
   ['levels.piece.minPracticeDays', 'levels.piece.trendDays'],
   ['levels.piece.minPlays', 'levels.piece.lastPlays'],
+  ['levels.practised.firstTry', 'levels.practised.last'],
   ['levels.medals.bronzeFrom', 'levels.medals.silverFrom', 'levels.medals.goldAbove'],
   ['island.kiur.dailyFromGap', 'island.kiur.everyVisitAboveGap'],
   ['island.boatRound.slowest', 'island.boatRound.fastest'],

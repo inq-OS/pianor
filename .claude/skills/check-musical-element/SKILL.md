@@ -20,7 +20,8 @@ The auto-player's check (ft_1_57 rule 9, d349) imports each piece as the game wo
    - `crash`: the rules threw, or a learning step would not slice.
    - "files not played": the piece did not import. That is the importer's to fix, not a play finding.
 4. **Start from the repro:** the check writes its first findings, each cut to the smallest section that still shows it, as ready unit tests in `test-logs/autoplay-repro/`. Copy one into `src/core/autoplay/`, name it for the behaviour, and fix until it passes.
-5. **Fix the cause, never the finding:** a fault in the player model is fixed in `src/core/autoplay` with its own test, so every later check stands on it.
-6. **Say it in the PR:** the command run, the number of pieces and charts, and the findings or "no findings".
+5. **A change to judging, scoring or XP:** `npm run autoplay:grades` prints how the players of every grade fare on `origin/main` beside your branch (about a minute); say in the PR whether each marked move is meant.
+6. **Fix the cause, never the finding:** a fault in the player model is fixed in `src/core/autoplay` with its own test, so every later check stands on it.
+7. **Say it in the PR:** the command run, the number of pieces and charts, and the findings or "no findings".
 
 What it does not see: how the staff draws the element (screenshots and the staff's own tests), and real hands on the EZ-220 (needs human).
