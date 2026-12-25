@@ -482,10 +482,10 @@ for (const lang of ['en', 'et'] as const) {
     expect(first.out).toEqual([]);
     // every word on the book's pages, none under the Back box (ft_1_20 rule 3), on the learning page too
     expect(await misplacedWriting(page, 'settings')).toEqual([]);
-    await page.evaluate(() => (window.__game.scene.getScene('settings') as unknown as { scene: { restart(d: object): void } }).scene.restart({ page: 1 }));
+    await page.evaluate(() => { (window.__game.scene.getScene('settings') as unknown as { scene: { restart(d: object): void } }).scene.restart({ page: 1 }); });
     await waitForScene(page, 'settings');
     expect(await misplacedWriting(page, 'settings')).toEqual([]);
-    await page.evaluate(() => (window.__game.scene.getScene('settings') as unknown as { scene: { restart(d: object): void } }).scene.restart({ page: 0 }));
+    await page.evaluate(() => { (window.__game.scene.getScene('settings') as unknown as { scene: { restart(d: object): void } }).scene.restart({ page: 0 }); });
     await waitForScene(page, 'settings');
 
     // the longest things the screen can show: the Space between staves hint, and the saving-failed line
@@ -545,7 +545,7 @@ test.describe('the settings\' rows on a taller main area (ft_1_20)', () => {
   test('both pages share one grid of rows down the page, with a gap between two buttons, ending above the band', async ({ page }) => {
     const errors = await openGame(page);
     const grid = async (n: 0 | 1) => {
-      await page.evaluate((p) => window.__game.scene.start('settings', { page: p }), n);
+      await page.evaluate((p) => { window.__game.scene.start('settings', { page: p }); }, n);
       await waitForScene(page, 'settings');
       return page.evaluate(() => {
         const scene = window.__game.scene.getScene('settings') as unknown as { buttons: { options: { y: number; height: number; inkBox?: boolean } }[]; bookShown: { pages: { y: number; h: number }[] }; px: { height: number } };

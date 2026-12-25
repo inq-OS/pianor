@@ -38,7 +38,7 @@ const buttons = (page: Page) => page.evaluate(() => (window.__game.scene.getScen
 async function openNotes(page: Page, lang: 'en' | 'et' = 'en') {
   const errors = await openGame(page, '?device=virtual', lang);
   const player = await missedNotes(page);
-  await page.evaluate((id) => (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: object): void } }).scene.start('teacherNotes', { player: id }), player);
+  await page.evaluate((id) => { (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: object): void } }).scene.start('teacherNotes', { player: id }); }, player);
   await waitForScene(page, 'teacherNotes');
   await expect.poll(async () => (await sceneTexts(page, 'teacherNotes')).includes('F4')).toBe(true);
   return errors;

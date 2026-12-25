@@ -6,11 +6,11 @@ import { allCoins, chartOf, coinsOf, pageNotes, pageOf, restShown, studentNotes,
 import { layoutStaff } from '../layout/staff';
 import { FIRST_HALF, firstHalfGame, halfHeldFor, HALVES_RULES, HALVES_STEPS, halvesOf, halvesStepAfter, heldHalf, restsOf, tuneOfText, tuneText, TWO_HALVES, twoHalvesGame } from './game';
 
-function made(seed: number): RoundTune {
-  const steps = emberTuneInSteps({ low: 0, high: 7, eighths: true }, Random.derive('halves', seed));
+function made(seed: number, eighths = true): RoundTune {
+  const steps = emberTuneInSteps({ low: 0, high: eighths ? 7 : 5, eighths }, Random.derive('halves', seed));
   for (;;) { const { done, value } = steps.next(); if (done) return value; }
 }
-const tunes = [1, 2, 3, 4].map(made), tune = tunes[0]!;
+const tunes = Array.from({ length: 16 }, (_, i) => made(i + 1, i % 2 === 0)), tune = tunes[0]!;
 const [halfBars, beats, own] = HALVES_STEPS as [typeof HALVES_STEPS[number], typeof HALVES_STEPS[number], typeof HALVES_STEPS[number]];
 
 describe('the two halves (ft_1_88.AC1)', () => {

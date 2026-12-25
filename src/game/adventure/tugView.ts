@@ -443,6 +443,10 @@ export class TugView {
       },
     }, undefined, mode);
     this.tellAwaited(awaitedStep(phrase, this.controller.getState(), mark, timeOfTick), plan);
+    if (this.playingNow === 'student') {
+      this.awaitFirst();
+      this.showJudged();
+    }
     // Wait mode waits for the student for ever: after a while with no note, the student's token pulses (no line, d312)
     if (mode instanceof WaitMode && !this.nudged) {
       this.nudge = this.scene.time.delayedCall(NUDGE_MS, () => {
@@ -479,6 +483,7 @@ export class TugView {
     // Tempo mode: the student's phrase is already on the clock, right after the character's
     if (this.controller && this.mode === 'tempo') {
       this.playingNow = 'student';
+      this.awaitFirst();
       this.draw();
       return;
     }
@@ -681,6 +686,11 @@ export class TugView {
     this.showJudged();
   }
 
+  /** The student's turn begins: the arrow stands on the phrase's first note before any key. */
+  private awaitFirst(): void {
+    this.judged ??= this.controller?.getState() ?? null;
+  }
+
   /** The student's phrase as judged so far, on the staff's own notes (AC35): right, wrong and the note awaited. */
   private showJudged(): void {
     const at = this.shown?.span.indexOf(this.judgedTurn) ?? -1;
@@ -696,11 +706,9 @@ export class TugView {
     this.staff.view.applyProgress(progress, this.judged.awaiting.map((i) => onStaff[i]!), retried);
   }
 
-  /** The key light's wait as a ring by the awaited note; the phrase's first note has no arrow yet, so it stands by the note itself. */
+  /** The key light's wait as a ring by the awaited note's arrow. */
   private showWait(fraction: number | null): void {
-    const at = this.shown?.span.indexOf(this.judgedTurn) ?? -1;
-    const first = this.judged ? undefined : this.controller?.getState().awaiting[0];
-    this.staff?.view.setWaitRing(fraction, first === undefined ? undefined : this.shown?.charts.onStaff[at]?.[first]);
+    this.staff?.view.setWaitRing(fraction);
   }
 
   /** A wrong key: the key played, faint, with its name beside the awaited note (Learn's mark). */

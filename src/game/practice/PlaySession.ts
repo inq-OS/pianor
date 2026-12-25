@@ -189,7 +189,7 @@ export interface PlaySessionOptions {
      * Told each awaited single note of a step that offered the light (ft_1_61 rule 4): its time to the right key, `null` after
      * a wrong key first. A young player's wait grows by it.
      */
-    waitNote?: (reachMs: number | null) => void;
+    waitNote?: (reachMs: number | null, heldMs: number) => void;
   };
   /**
    * Told each awaited single note of a Wait-mode run that tells whether it was read (ft_1_61 rule 17, `noteWasRead`): its
@@ -548,7 +548,7 @@ export class PlaySession {
         const answer = now && !this.transport ? this.reach.judged(event, now(), this.readNow(event)) : undefined;
         if (answer && event.type === 'NoteJudged') {
           const reachMs = answer.firstTry ? answer.latencyMs ?? null : null;
-          if (event.stepIndex === this.offeredStep) this.options.keyLights?.waitNote?.(reachMs);
+          if (event.stepIndex === this.offeredStep) this.options.keyLights?.waitNote?.(reachMs, this.awaitedAfterMs ?? 0);
           const place = this.awaitedShown[0] === undefined || !this.layoutNow ? undefined : placeOfNote(this.layoutNow, this.awaitedShown[0]);
           const read = noteWasRead({ firstTry: answer.firstTry, reachMs: reachMs ?? 0, afterMs: this.awaitedAfterMs, helpAtMs: this.helpAtMs });
           if (place !== undefined && read !== null) this.options.noteRead?.(place, read);
@@ -619,11 +619,13 @@ export class PlaySession {
     if (this.keyLightPlay.awaited?.step !== state.stepIndex) {
       const { tempoMap, ppq } = this.chart;
       const tick = this.chart.notes[state.awaiting[0]!]!.tick;
-      this.awaitedAfterMs = this.awaitedTick === null || tick < this.awaitedTick ? null : tickToMs(tempoMap, tick, ppq) - tickToMs(tempoMap, this.awaitedTick, ppq);
+      // a slowed Tempo run holds its notes longer
+      const pace = (this.options.tempo?.percent ?? 100) / 100;
+      this.awaitedAfterMs = this.awaitedTick === null || tick < this.awaitedTick ? null : (tickToMs(tempoMap, tick, ppq) - tickToMs(tempoMap, this.awaitedTick, ppq)) / pace;
       this.awaitedTick = tick;
       this.helpAtMs = null;
     }
-    this.keyLightPlay = keyLightAwaited(this.keyLightPlay, state.stepIndex, at);
+    this.keyLightPlay = keyLightAwaited(this.keyLightPlay, state.stepIndex, at, this.awaitedAfterMs ?? 0);
     if (!this.transport) this.reach.awaited(state.stepIndex, state.awaiting.map((i) => this.chart.notes[i]!.midi), at);
   }
 
@@ -665,14 +667,14 @@ export class PlaySession {
   }
 
   /**
-   * Every frame of a young player's Wait-mode run: a note awaited for `afterMs` shows the colours it had lost again, until it
+   * Every frame of a young player's Wait-mode run: a note awaited for `afterMs` past the note before it shows the colours it had lost again, until it
    * is played (ft_1_61 rule 17).
    */
   tickColours(nowMs: number, afterMs: number): void {
     if (this.destroyed || this.transport || !this.colourLook?.fades) return;
     const state = this.controllerNow.getState();
     const { awaited } = this.keyLightPlay;
-    const back = awaited?.step === state.stepIndex && !state.done && nowMs - awaited.atMs >= afterMs;
+    const back = awaited?.step === state.stepIndex && !state.done && nowMs - awaited.atMs - awaited.heldMs >= afterMs;
     if (back) this.helped(nowMs);
     this.view?.setColoursBack(back ? this.awaitedShown : []);
   }
@@ -711,7 +713,7 @@ export class PlaySession {
 
   /**
    * How far the wait before the awaited key lights has run at `nowMs`, 0 to 1 (ft_1_61 rule 6: the ring by the note fills
-   * with it); null while no wait runs: no light offered, no wait, the key already lit, or the light gone off.
+   * with it); null while no wait runs: the note before still lasts, no light offered, no wait, the key already lit, or the light gone off.
    */
   lightWaitFraction(nowMs: number): number | null {
     const lights = this.options.keyLights;
@@ -719,8 +721,9 @@ export class PlaySession {
     const state = this.controllerNow.getState();
     if (this.offeredStep !== state.stepIndex || this.litStep === state.stepIndex) return null;
     const due = keyLightDueMs(this.keyLightPlay, lights.settings(), state.stepIndex);
-    const from = this.keyLightPlay.awaited?.atMs;
-    if (due === null || from === undefined || !Number.isFinite(due) || due <= from) return null;
+    const { awaited } = this.keyLightPlay;
+    const from = awaited ? awaited.atMs + awaited.heldMs : Infinity;
+    if (due === null || !Number.isFinite(due) || due <= from || nowMs < from) return null;
     return Math.min(1, Math.max(0, (nowMs - from) / (due - from)));
   }
 

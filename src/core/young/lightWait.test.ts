@@ -108,4 +108,10 @@ describe('the teacher\'s switches decide what a counted note does (ft_1_61.AC6)'
   it('ft_1_61.AC6 a wrong key first does not beat the light', () => {
     expect(youngWaitNote({ lightAfterS: 5 }, fresh(), null).beat).toBe(false);
   });
+
+  it('ft_1_61.AC31 a note after a long one beats the light by the time past the long one, not from its key', () => {
+    expect(youngWaitNote({ lightAfterS: 5 }, fresh(), 8000).beat).toBe(false);
+    expect(youngWaitNote({ lightAfterS: 5 }, fresh(), 8000, 4000).beat).toBe(true);
+    expect(youngWaitNote({ lightAfterS: 5 }, fresh(), 9000, 4000).beat).toBe(false);
+  });
 });

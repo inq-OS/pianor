@@ -180,7 +180,7 @@ test.describe('sharp labels on the application layer (d338)', () => {
 
   for (const lang of ['en', 'et'] as const) {
     test(`every label fits inside its button on the learning stats, analysis, lessons, beat lanes and trainers in ${lang}`, async ({ page }) => {
-      test.setTimeout(120_000);
+      test.slow();
       const errors = await openGame(page, '?device=virtual', lang);
       const found: string[] = [];
       const screens: [string, object][] = [
@@ -197,7 +197,7 @@ test.describe('sharp labels on the application layer (d338)', () => {
 test.describe('sharp labels on the admin, teacher and name screens (d338)', () => {
   for (const lang of ['en', 'et'] as const) {
     test(`every label fits inside its button and no two texts overlap on the admin, teacher and name screens in ${lang}`, async ({ page }) => {
-      test.setTimeout(180_000);
+      test.slow();
       const errors = await openGame(page, '?device=virtual', lang);
       const id: string = await page.evaluate(async () => {
         const context = window.__game.registry.get('context');
@@ -275,7 +275,7 @@ async function notePoint(page: Page, place: { bar: number; start: number; step: 
 test.describe('sharp labels on the piece maker and the piece lists (d338)', () => {
   for (const lang of ['en', 'et'] as const) {
     test(`every label fits inside its button and no two texts overlap on the piece maker, its leave panel, the pieces, the song book and a song in ${lang}`, async ({ page }) => {
-      test.setTimeout(120_000);
+      test.slow();
       const errors = await openGame(page, '?device=virtual', lang);
       const found: string[] = [];
       for (const key of ['pieces', 'songs']) {
@@ -293,7 +293,7 @@ test.describe('sharp labels on the piece maker and the piece lists (d338)', () =
       await page.mouse.click(note.x, note.y, { button: 'right' });
       found.push(...(await overflowing(page, 'editor')), ...(await offScreen(page, 'editor')));
       await page.keyboard.press('Escape');
-      await page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { scene: { launch(key: string): void } }).scene.launch('editorLeave'));
+      await page.evaluate(() => { (window.__game.scene.getScene('editor') as unknown as { scene: { launch(key: string): void } }).scene.launch('editorLeave'); });
       await waitForScene(page, 'editorLeave');
       found.push(...(await overflowing(page, 'editorLeave')), ...(await offScreen(page, 'editorLeave')));
       expect(found).toEqual([]);
@@ -305,7 +305,7 @@ test.describe('sharp labels on the piece maker and the piece lists (d338)', () =
 test.describe('sharp words on the piece list and in the room (d338 piece 6)', () => {
   for (const lang of ['en', 'et'] as const) {
     test(`every label fits and none overlaps on the piece list, the room's player card and leave question, and the no-save notices in ${lang}`, async ({ page }) => {
-      test.setTimeout(180_000);
+      test.slow();
       const errors = await openGame(page, '?device=virtual', lang);
       const found: string[] = [...(await menuModes(page)), ...(await overlapping(page, 'menu'))];
       // the notices of a profile that cannot be saved, on the main menu and on the piece list

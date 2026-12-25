@@ -262,7 +262,7 @@ test.describe('deleting an own piece (ft_1_02b.AC9)', () => {
       await ctx.powerUsers.setMarked(id, true);
       await ctx.powerUsers.refresh(id);
     });
-    await page.evaluate(() => (window.__game.scene.getScene('pieces') as unknown as { scene: { restart(): void } }).scene.restart());
+    await page.evaluate(() => { (window.__game.scene.getScene('pieces') as unknown as { scene: { restart(): void } }).scene.restart(); });
     await waitForScene(page, 'pieces');
     await openDrawerWith(page, TITLE);
     await expect.poll(() => buttonIndex(page, 'pieces', 'Delete')).toBeGreaterThanOrEqual(0);
