@@ -255,7 +255,7 @@ export abstract class CastPage<T extends CastHolder> extends TeacherPage {
       const box = (i: number, label: string, onClick: () => void, w: number = STEP.w, disabled = false) => this.button({
         x: right.x + i * (w + STEP.gap) + w / 2, y: y + 3, width: w, height: REGISTER.row, look: 'ink', inkBox: true, label, onClick, disabled,
       });
-      if (line === 'on') box(0, t(values.on ? 'teacher.cast.off' : 'teacher.cast.on'), () => change(toggleOn(draft, id, base)), 40);
+      if (line === 'on') box(0, t(values.on ? 'teacher.cast.off' : 'teacher.cast.on'), () => change(toggleOn(draft, id, FORM_RULES, base)), 40);
       if (line === 'when') box(0, t('teacher.cast.hours'), () => { this.timing = true; this.redraw(); }, 40);
       if (line === 'nature') box(0, t('admin.cast.dials'), () => this.openNature(), 40);
       if (line === 'needy') [-1, 1].forEach((by, i) => box(i, by > 0 ? '+1' : '-1', () => change(stepNeediness(draft, id, by, base))));
