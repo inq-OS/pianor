@@ -63,17 +63,32 @@ function rewritten(block: StaffBlock, strikes: readonly (readonly Written[])[], 
   if (block.fingers) next.fingers = flat.map((note) => note.finger ?? 1);
   if (block.ties) next.ties = block.ties.map(now).filter((tie) => tie >= 0);
   if (block.slurs) next.slurs = block.slurs.flatMap(([from, to]) => over({ from, to }).map((slur): [number, number] => [slur.from, slur.to]));
-  // what goes along the notes goes with them: a hairpin or an octave line while both its ends are there, words and a clef while their note is
+  // what goes along the notes goes with them: a hairpin or an octave line while both its ends are there, a word and a clef to the next note left when theirs is taken off
   const along = <T>(spans: readonly (readonly [number, number, T])[]) => spans.flatMap(([from, to, kind]) => over({ from, to }).map((span): [number, number, T] => [span.from, span.to, kind]));
   const placed = <T>(signs: readonly (readonly [number, T])[]) => signs.flatMap(([was, sign]): [number, T][] => (now(was) < 0 ? [] : [[now(was), sign]]));
   if (block.hairpins) next.hairpins = along(block.hairpins);
   if (block.octaves) next.octaves = along(block.octaves);
   if (block.signs) next.signs = placed(block.signs);
-  if (block.words) next.words = placed(block.words);
-  if (block.clefChanges) next.clefChanges = placed(block.clefChanges);
+  const moved = <T>(signs: readonly (readonly [number, T])[]) => [...new Map(signs.flatMap(([was, sign]): [number, T][] => {
+    const to = flat.findIndex((note) => note.was !== null && note.was >= was);
+    return to < 0 ? [] : [[to, sign]];
+  }))];
+  if (block.words) next.words = moved(block.words);
+  if (block.clefChanges) next.clefChanges = realChanges(moved(block.clefChanges), block.clefChanges[0]?.[1] === 'bass' ? 'treble' : 'bass');
   const made = writable(next);
   madeFrom.set(made, { of: block, places: flat.map((note) => note.was) });
   return { block: made, at: touched ? flat.indexOf(touched) : Math.min(at, flat.length - 1) };
+}
+
+type ClefChanges = NonNullable<StaffBlock['clefChanges']>;
+/** The changes that change the clef, on a staff that opens with `opening`; one that came to stand at the first note is its opening clef. */
+function realChanges(changes: ClefChanges, opening: ClefChanges[number][1]): ClefChanges {
+  let clef = opening;
+  return changes.filter(([at, to]) => {
+    const changed = to !== clef;
+    clef = to;
+    return changed && at > 0;
+  });
 }
 
 /** `block` without the ties, slurs, new key, lengths, signs, repeats or what goes along its notes that they no longer have a place for. */

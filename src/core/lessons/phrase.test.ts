@@ -4,7 +4,7 @@ import { lessonChart } from './chart';
 import { lessonItems, type LessonItem } from './lesson';
 import { doneHeads, motifAgain, playedPath, wrongPhrase } from './phrase';
 import { staffItem } from './run';
-import { soundsOf } from './sounds';
+import { playedSoFar, soundsOf } from './sounds';
 
 const three = { measure: 'three' as const };
 const item = (rest: Partial<LessonItem>): LessonItem => ({ shown: [60, 62, 64, 65], answer: [60, 62, 64, 65], ...rest });
@@ -152,7 +152,22 @@ describe('what goes along the notes of a lesson staff', () => {
     const rit = lengths({ words: [[3, 'rit.'], [6, 'a tempo']], ...three, beats: Array.from({ length: 9 }, () => 1) }, 9);
     expect(rit[5]!).toBeGreaterThan(rit[2]! * 1.15);
     expect(rit[8]!).toBeCloseTo(rit[0]!);
+    // the first notes alone, as the check's ear plays them, go as they go in the whole
+    const answer = Array.from({ length: 9 }, (_, i) => 60 + i), whole: LessonItem = { shown: answer, answer, words: [[3, 'rit.'], [6, 'a tempo']], ...three };
+    const from = soundsOf(whole).sounds.map((s) => s.from);
+    for (const count of [2, 4, 5, 6, 7]) expect(soundsOf(playedSoFar(whole, count)).sounds.map((s) => s.from)).toEqual(from.slice(0, count));
     const words = lengths({ words: [[0, 'Largo'], [1, 'Presto']] }, 2);
     expect(words[0]!).toBeGreaterThan(words[1]! * 2);
   });
+});
+
+it('ft_1_39.AC15 asks four notes from the slowest tempo word to the fastest, or back', () => {
+  const speed = ['Largo', 'Adagio', 'Andante', 'Moderato', 'Allegro', 'Presto'], ways = new Set<string>();
+  for (const q of lessonItems({ kind: 'tempos' }, 'speeds', 12)) {
+    const order = q.path!.map((head) => speed.indexOf(q.words!.find(([at]) => at === head)![1]));
+    ways.add(q.named!);
+    expect(order).toEqual([...order].sort((a, b) => (q.named === 'slowToFast' ? a - b : b - a)));
+    expect(q.answer).toEqual(q.path!.map((head) => q.shown[head]));
+  }
+  expect([...ways].sort()).toEqual(['fastToSlow', 'slowToFast']);
 });

@@ -149,9 +149,9 @@ function pacesOf(item: Written, keys: readonly KeyHeld[]): Pace[] {
     const to = words[w + 1]?.[0] ?? keys.length, places = Array.from({ length: to - from }, (_, i) => from + i).filter((i) => paces[i] !== null), end = places.slice(Math.floor(places.length / 2));
     if (places.length < 2) return;
     const kind = wordKind(text), now = middle(end.map((i) => paces[i]!));
-    const slower = kind === 'slower' ? now < LESSON_TOUCH.slower : kind !== 'faster' && left < 1, far = (pace: number) => Math.abs(Math.log(pace));
+    const slower = kind === 'slower' ? now / left < LESSON_TOUCH.slower : kind !== 'faster' && left < 1, far = (pace: number) => Math.abs(Math.log(pace));
     // back again is nearer to the first pace than to the one it was left at; where that was the first one, there is nothing to come back from
-    const right = kind === 'slower' ? !slower : kind === 'faster' ? now <= 1 / LESSON_TOUCH.slower : left === 1 || far(now) < far(now / left);
+    const right = kind === 'slower' ? !slower : kind === 'faster' ? now / left <= 1 / LESSON_TOUCH.slower : left === 1 || far(now) < far(now / left);
     if (!right) end.forEach((i) => missed.set(i, slower));
     left = kind === 'slower' || kind === 'faster' ? (right ? now : 1) : 1;
   });

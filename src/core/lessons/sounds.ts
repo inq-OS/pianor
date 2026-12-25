@@ -34,6 +34,8 @@ export type Heard = Pick<LessonItem, 'answer' | 'chords' | 'ties' | 'slurs' | 's
 /** An item's answer as far as its first `count` notes. */
 export const playedSoFar = (item: Heard, count: number): Heard => ({
   ...item, answer: item.answer.slice(0, count),
+  // the pace goes by the bars of the whole staff, not of what was played
+  ...(item.words && !item.beats ? { beats: beatsOf(strikesOf(item.answer.length, item.chords), item.ties) } : {}),
   ...(item.chords ? { chords: strikesOf(item.answer.length, item.chords).map((strike) => strike.filter((i) => i < count).length).filter((n) => n > 0) } : {}),
 });
 

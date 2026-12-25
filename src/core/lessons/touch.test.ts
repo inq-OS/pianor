@@ -90,6 +90,8 @@ describe('how a phrase is touched', () => {
     expect(paces(back, [1, 1, 1, 1.1, 1.3, 1.5, 1.5, 1.5, 1])).toBe('.......>.');
     expect(paces([[3, 'accel.']], [1, 1, 1, 0.9, 0.8, 0.8, 0.7, 0.7, 1])).toBe('.........');
     expect(paces([[3, 'accel.']], [1, 1, 1, 1, 1, 1.2, 1.2, 1.2, 1])).toContain('>');
+    // a rit. after an accel. is slower than that, not than the start
+    expect(paces([[3, 'accel.'], [6, 'rit.']], [1, 1, 1, 0.8, 0.7, 0.7, 0.8, 0.95, 1])).toBe('.........');
   });
 
   it('asks nothing a keyboard cannot tell', () => {
