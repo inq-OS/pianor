@@ -287,6 +287,21 @@ describe('a version built on another version (ft_1_43 rule 4)', () => {
     expect(shows(s, W).filter((step) => step.includes('My play.'))).toEqual([['My play.', 'task']]);
   });
 
+  it('has its changes back when the one under it brings back a step or a block it had left out', () => {
+    let s = on(two(), W, (l) => addBlock(setBlock(l, 1, 0, say('My play.')), 1, say('Mine.')));
+    const was = shows(s, W);
+    s = on(s, V, (l) => removeStep(l, 1));
+    expect(shows(s, W)).toHaveLength(3);
+    s = takeMaster(s, V, 1, null);
+    expect(shows(s, W)).toEqual(was);
+    s = on(s, V, (l) => removeBlock(l, 1, 0));
+    expect(shows(s, W)[1]).toEqual(['task', 'Mine.']);
+    s = takeMaster(s, V, 1, 0);
+    expect(shows(s, W)).toEqual(was);
+    expect(version(s, W)).not.toHaveProperty('aside');
+    expect(studioSchema.safeParse(s).success).toBe(true);
+  });
+
   it('goes on showing the same, and so does one built on it, when the one under it is taken out', () => {
     let s = on(on(two(), V, (l) => addStep(l, 0, 'try')), W, (l) => addBlock(l, 1, say('Mine.')));
     s = editVersion(newVersion(s, 'my-lesson', W), 'my-lesson-v3', (l) => addBlock(l, 1, say('Last.'))).studio;

@@ -21,7 +21,10 @@ describe('the keyboard under a lesson\'s staff', () => {
     const rhythm = { ...task, items: { kind: 'rhythm' as const, bars: ['1/4 1/4', '1/2'] } }, ask = { ...task, ask: { notes: [60] } };
     const at = (steps: LessonSource['steps']) => steps.map((_, i) => earAt({ schemaVersion: 2, id: 'x', version: 1, topic: 'A1', needs: [], steps }, i));
     expect(at([{ kind: 'show', blocks: [staff] }, { kind: 'copy', blocks: [staff, task] }, { kind: 'try', blocks: [ask] }, { kind: 'try', blocks: [ask, { type: 'sound', notes: [60], shown: false }] }])).toEqual([true, true, false, true]);
-    expect(at([{ kind: 'show', blocks: [staff] }, { kind: 'try', blocks: [staff, task] }, { kind: 'check', blocks: [{ ...rhythm, count: 4 }] }])).toEqual([true, false, false]);
+    expect(at([{ kind: 'show', blocks: [staff] }, { kind: 'try', blocks: [staff, task] }, { kind: 'check', blocks: [{ ...rhythm, count: 4 }] }])).toEqual([true, true, false]);
+    // a sound asked back after a staff of rhythm is heard again; the rhythm itself is not
+    const tapped = { ...staff, rhythm: '1' };
+    expect(at([{ kind: 'try', blocks: [tapped, task] }, { kind: 'try', blocks: [{ type: 'sound', notes: [60], shown: false }, task] }])).toEqual([false, true]);
   });
 
   it('spans whole octaves round every note shown or asked, two at least', () => {

@@ -64,16 +64,19 @@ export function drawVersionBar(desk: VersionDesk): HTMLElement {
   const { all, players, open, seenAs } = desk;
   // on a version open, the new one is built on it
   const on = open && seenAs === null ? { name: versionName(open, all, players) } : null;
-  const add = h('button', { 'data-action': 'add-version', title: on ? t('studio.version.addOn.help', on) : t('studio.version.add.help'), 'aria-label': on ? t('studio.version.addOn', on) : t('studio.version.add'), onclick: () => desk.add() }, all.length === 0 ? `＋ ${t('studio.version.add')}` : '＋');
+  const add = h('button', { 'data-action': 'add-version', title: on ? t('studio.version.addOn.help', on) : t('studio.version.add.help'), 'aria-label': on ? t('studio.version.addOn', on) : t('studio.version.add'), onclick: () => desk.add() }, '＋ ', all.length === 0 ? t('studio.version.add') : on !== null && '↳');
   // the first version is asked for before the rest shows (rule 1)
   if (all.length === 0) return h('div', { class: 'versionBar', 'data-part': 'versions' }, add);
   const name = (v: Variant) => versionName(v, all, players);
   // seen as a player, the one that player gets is lit
   const lit = (seenAs === null ? open : all.find((v) => v.players?.includes(seenAs) && !desk.lacking.has(v.id)))?.id ?? null;
-  const layer = (label: string, id: string | null) => h('button', { 'aria-pressed': String(lit === id), 'data-version': id ?? 'master', onclick: () => desk.choose(id) },
+  const layer = (label: string, id: string | null, on: string | null = null) => h('button', { 'aria-pressed': String(lit === id), 'data-version': id ?? 'master', ...(on ? { title: t('studio.version.on', { name: on }) } : {}), onclick: () => desk.choose(id) },
     label, ((desk.stale.get(id ?? '')?.length ?? 0) > 0 || desk.lacking.has(id ?? '')) && ' ⚠');
   return h('div', { class: 'versionBar', 'data-part': 'versions' },
-    h('div', { class: 'choices' }, layer(t('studio.version.master'), null), ...inTree(all).map((v) => layer(v.basedOn === undefined ? name(v) : `↳ ${name(v)}`, v.id)), add,
+    h('div', { class: 'choices' }, layer(t('studio.version.master'), null), ...inTree(all).map((v) => {
+      const base = all.find((b) => b.id === v.basedOn);
+      return layer(base ? `↳ ${name(v)}` : name(v), v.id, base ? name(base) : null);
+    }), add,
       h('label', { class: 'seeAs' }, `👁 ${t('studio.version.seeAs')}`, h('select', { 'aria-label': t('studio.version.seeAs'), onchange: (e) => desk.seeAs((e.target as HTMLSelectElement).value || null) },
         h('option', { value: '' }, `✎ ${t('studio.version.editing')}`), ...players.map((p) => h('option', { value: p.id, selected: p.id === seenAs }, p.name)))),
       seenAs !== null && h('button', { 'data-action': 'back-to-editing', onclick: () => desk.seeAs(null) }, `✎ ${t('studio.version.edit')}`)));

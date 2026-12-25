@@ -36,6 +36,8 @@ export const variantSchema = z.object({
   version: z.number().int().min(1),
   pinned: z.boolean().optional(),
   ops: z.array(opSchema),
+  /** What it changed in a step or a block its base leaves out now, made again when the base brings that back; `of` is the hash of the thing as it was. */
+  aside: z.array(z.object({ step: stepRef, of: z.string().min(1), whole: z.boolean(), ops: z.array(opSchema).min(1) }).strict()).exactOptional(),
 }).strict();
 export type Variant = z.infer<typeof variantSchema>;
 

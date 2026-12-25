@@ -3969,7 +3969,7 @@ export const stringsEt: Record<StringKey, string> = {
   'studio.spot.help.keys': 'Vajuta pildil esimest ja viimast klahvi, mida valgustada. Kõik muu sammus läheb pimedaks. Vajuta valguse sisse, et alustada uuesti.',
   'studio.spot.all.staff': 'Kogu noodijoonestik',
   'studio.spot.all.keys': 'Kogu klaviatuur',
-  'studio.spot.help.ear': 'Pildi all põleb kõrv: õpilane vajutab seda, et sammu uuesti kuulata. Kõik muu läheb pimedaks.',
+  'studio.spot.help.ear': 'All vasakul põleb kõrv: õpilane vajutab seda, et sammu uuesti kuulata. Kõik muu läheb pimedaks.',
   'studio.spot.noEar': 'Selles sammus õpilasel kõrva pole, seega ei valgustata midagi.',
   'studio.spot.noStaff': 'Selles sammus pole noodijoonestikku, seega ei valgustata midagi.',
   'studio.drawing.help': 'Joonistatud pliiatsiga õpilast õpetades ja alles jäetud. See seisab igal ekraanil oma nootide või klahvide juures.',

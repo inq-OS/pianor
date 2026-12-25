@@ -71,7 +71,7 @@ export function drawOver({ lesson, at, chosen, keys, reminders, edit, choose }: 
     const g = svg('g', { 'pointer-events': 'none', 'data-part': 'spotlight' }), box = boxOf(light);
     if (!box) return g;
     if (light.on === 'ear') g.append(svg('rect', { x: EAR.x, y: EAR.y, width: EAR.w, height: EAR.h, rx: 2, fill: '#fffaf0', stroke: '#683212' }), svg('text', { x: EAR.x + EAR.w / 2, y: EAR.y + 11, 'text-anchor': 'middle', class: 'card' }, '👂'));
-    const { light: lit, shades } = lightIn(light.on === 'ear' ? { ...PAGE, h: EAR_FOOT - PAGE.y } : PAGE, box);
+    const { light: lit, shades } = lightIn(light.on === 'ear' ? { ...PAGE, y: 0, h: EAR_FOOT } : PAGE, box);
     for (const { x, y, w, h: high } of shades) g.append(svg('rect', { x, y, width: w, height: high, fill: '#000', opacity: isChosen ? DARK_CHOSEN : DARK }));
     g.append(svg('rect', { x: lit.x, y: lit.y, width: lit.w, height: lit.h, fill: 'none', stroke: '#f2b632', 'stroke-width': 1.5, 'data-part': 'light' }));
     return g;

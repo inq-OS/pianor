@@ -30,11 +30,12 @@ export function earOn({ task, sound }: PlayedStep, rhythm: boolean): boolean {
   return !rhythm && (!(task.ask || task.pick) || sound !== null);
 }
 
-/** The same for step `at` of a lesson as written. */
+/** The same for step `at` of a teacher's lesson as written. */
 export function earAt(lesson: LessonSource, at: number): boolean {
-  const steps = playedSteps(lesson), step = steps[at]!;
-  const asks = (s: PlayedStep) => s.task?.items?.kind === 'rhythm';
-  return earOn(step, asks(step) || (step.staff?.rhythm !== undefined && !step.task?.items) || steps.some((s) => s.kind === 'check' && asks(s)));
+  const step = playedSteps(lesson)[at]!, { task, staff } = step;
+  // the notes asked back are the step's own staff's, else its keys' or its sound's, else the staff's before it (`LessonRun`)
+  const staffAsked = task !== null && !task.items && !task.ask && !task.pick && (step.ownStaff || (step.keys.length === 0 && step.sound === null));
+  return earOn(step, task?.items?.kind === 'rhythm' || (staffAsked && staff?.rhythm !== undefined));
 }
 
 /**

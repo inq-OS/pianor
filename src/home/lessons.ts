@@ -314,7 +314,7 @@ export function liveCard({ h }: Pick<LessonsPage, 'h'>, book: ErrandBook, phoneM
   return h('section', { class: 'now card live teaching' },
     h('p', { class: 'what' }, `🎓 ${live.lesson} · ${Math.min(live.step, live.of)}/${live.of}`),
     ...(live.now ? [h('p', { class: 'words' }, live.now.title), ...notes(live.now)] : [h('p', { class: 'words' }, `✓ ${t('studio.live.done')}`)]),
-    live.next && h('div', { class: 'thenStep' }, h('p', {}, `${t('studio.live.then')}: ${live.next.title}`), ...notes(live.next)));
+    live.next && h('div', { class: 'thenStep' }, h('p', {}, `${t('studio.live.then')}: ${live.next.title}`), ...(live.next.notes.length > 0 ? notes(live.next) : [])));
 }
 
 /** The helpers of a player as the game last wrote them: ticks to earn, and for one gone home a button that sends it again. */

@@ -40,7 +40,7 @@ import { changeCurricula, readStudent, turnGiving, type Changed, type Giving } f
 import { changeDays, giveDraft, heldNow, takeBackGiven } from '../game/teacher/plansForm';
 import type { RoadInput } from '../game/road/roadData';
 import { drawStartPage, type StartPage } from './startPage';
-import { LivePhone } from './livePhone';
+import { LivePhone, clearLeftNotes } from './livePhone';
 import { createHomeClient } from '../io/home/homeClient';
 import { startLiveDesk, type LiveDesk } from './liveDesk';
 import type { DeskState } from './tools';
@@ -65,6 +65,8 @@ async function start(): Promise<void> {
   if (!studioOpen(sessionStorage, Date.now())) return closed();
   await loadStaffFont();
   const { store } = await chooseStore();
+  const home = createHomeClient({ kind: 'game' });
+  void clearLeftNotes(home).catch(() => undefined);
   const read = await readStudio(store);
   if (!read.ok) {
     page.replaceChildren(h('p', { class: 'trouble', role: 'alert' }, t('studio.damaged', { reason: read.errors.join('; ') })));
@@ -289,7 +291,7 @@ async function start(): Promise<void> {
         const change = (l: LessonSource) => keepDrawing(l, at, strokes);
         keep(version === null ? editMaster(history.current, id, change) : editVersion(history.current, version, change).studio);
       },
-      phone: new LivePhone(createHomeClient({ kind: 'game' })),
+      phone: (found) => new LivePhone(home, found),
       leave: () => { if (live) clearInterval(live.clock); live = null; open(); draw(); },
     });
     live = { desk, clock: window.setInterval(open, 60_000) };

@@ -12,7 +12,7 @@ The design is public (the repository is), so nothing relies on being hidden.
 | The pairing keys (one per role) | Whoever holds one acts as the parent or the teacher |
 | The power user's own password | It guards the errand manager (ft_Y_20, d317), which turns the port on and makes keys |
 | The children's numbers on the teacher's page: names, minutes a day, level, curriculum progress, playing now | Child data (CLAUDE.md: never in an issue or a doc) |
-| The teacher's notes of the lesson being taught, on the phone (ft_1_43 rule 7) | The teacher's own words, sealed on the way like the rest of the book (SEC-08) and out of it when the lesson ends |
+| The teacher's notes of the lesson being taught, on the phone (ft_1_43 rule 7) | The teacher's own words, sealed on the way like the rest of the book (SEC-08) and out of it when the lesson ends, or, after a window closed in the middle, when the studio next opens |
 | The players' curricula, changed from the phone (ft_Y_18 step 9) | A change the student did not make should come only from the teacher |
 | Photos of sheets sent from the phone | Mostly copyrighted: they stay private (`private/photo/`), never committed |
 | The laptop itself | A port open on the Wi-Fi is a way in; a hostile file is a way in |

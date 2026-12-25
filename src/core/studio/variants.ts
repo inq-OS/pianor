@@ -439,12 +439,59 @@ function carry(studio: Studio, on: string | null, before: LessonSource, source: 
   const under = studio.variants.filter((v) => v.lesson === source.id && (baseOf(studio, v)?.id ?? null) === on);
   const renamed = new Map(before.steps.map((_, was) => { const now = from.indexOf(was); return [refOf(before, was), now < 0 ? null : refOf(source, now)] as const; }));
   return under.reduce((made, version) => {
-    const was = read(before, version), steps = carried(was, { before, source, from, blocksFrom, renamed });
-    return carry(withVersion(made, { ...version, ops: write(source, steps) }), version.id, shownLesson(before, was), shownLesson(source, steps), shownPlaces(was, steps, places));
+    const moved = { before, source, from, blocksFrom, renamed }, was = read(before, version);
+    const back = broughtBack(version.aside ?? [], moved), left = on === null ? [] : leftOut(was, moved);
+    const next: Variant = { ...version, ops: [...write(source, carried(was, moved)), ...back.ops], aside: [...back.still, ...left] };
+    if (next.aside!.length === 0) delete next.aside;
+    const steps = read(source, next);
+    return carry(withVersion(made, next), version.id, shownLesson(before, was), shownLesson(source, steps), shownPlaces(was, steps, places));
   }, studio);
 }
 
 interface Moved extends Places { readonly before: LessonSource; readonly source: LessonSource; readonly renamed: ReadonlyMap<string, string | null> }
+
+type Aside = NonNullable<Variant['aside']>;
+const hashOf = (blocks: readonly Block[]) => textHash(blocks.map(written).join());
+
+/** What a version (`was`) changed in the steps and blocks its base has just left out. */
+function leftOut(was: readonly HeldStep[], { before, source, from, blocksFrom }: Moved): Aside {
+  return was.flatMap(({ origin, hidden, blocks }): Aside => {
+    if (origin === null) return [];
+    const now = from.indexOf(origin), of = before.steps[origin]!;
+    if (now < 0) {
+      const step = refOf(before, origin), ops: Op[] = [...(hidden ? [{ op: 'hide' as const, step }] : []), ...blockOps(step, blocks)];
+      return ops.length === 0 ? [] : [{ step, of: hashOf(of.blocks), whole: true, ops }];
+    }
+    const step = refOf(source, now);
+    return blocks.flatMap((b, i): Aside => {
+      // a changed copy stays in sight as the version's own, so nothing of it is put aside
+      if (b.origin === null || blocksFrom[now]!.includes(b.origin) || isCopied(blocks, i)) return [];
+      const ops = blockOps(step, [b]);
+      return ops.length === 0 ? [] : [{ step, of: hashOf([of.blocks[b.origin]!]), whole: false, ops }];
+    });
+  });
+}
+
+/** What was put aside for things the base shows again, as operations on them, and what still waits. */
+function broughtBack(aside: Aside, { source, from, blocksFrom, renamed }: Moved): { ops: Op[]; still: Aside } {
+  const ops: Op[] = [], used = new Set<string>();
+  const still = aside.flatMap((one): Aside => {
+    const step = one.whole ? one.step : renamed.get(one.step) ?? one.step, at = source.steps.findIndex((_, i) => refOf(source, i) === step);
+    const named = one.ops.map((op) => ({ ...op, step })), waits = [{ ...one, step, ops: named }];
+    if (at < 0) return waits;
+    if (one.whole) {
+      if (from[at] !== null || hashOf(source.steps[at]!.blocks) !== one.of) return waits;
+      ops.push(...named);
+      return [];
+    }
+    const block = source.steps[at]!.blocks.findIndex((b, i) => blocksFrom[at]![i] == null && !used.has(`${at}/${i}`) && hashOf([b]) === one.of);
+    if (block < 0) return waits;
+    used.add(`${at}/${block}`);
+    ops.push(...named.map((op) => ({ ...op, block })));
+    return [];
+  });
+  return { ops, still };
+}
 
 /** A version's steps (`was`) on the lesson as it is now. */
 function carried(was: readonly HeldStep[], { before, source, from, blocksFrom, renamed }: Moved): HeldStep[] {

@@ -25,9 +25,11 @@ export interface LiveDesk {
 /**
  * Teaches `lesson` (with the teacher's own notes in it) from step `start`; `openScreen` opens the student's window at a step
  * of run `run`, null when the browser did not let it; `keep` writes the drawing of a step into the lesson; `leave` goes back to the desk;
- * `phone` gets the notes of the step.
+ * `phone` makes what gets the notes of the step, and tells when a phone is there to show them.
  */
-export function startLiveDesk({ lesson, name, run, start, openScreen, keep, leave, phone }: { lesson: LessonSource; name: string; run: string; start: number; openScreen: (step: number) => Window | null; keep: (step: number, strokes: readonly KeptStroke[]) => void; leave: () => void; phone: Pick<LivePhone, 'show' | 'end'> }): LiveDesk {
+export function startLiveDesk({ lesson, name, run, start, openScreen, keep, leave, phone }: { lesson: LessonSource; name: string; run: string; start: number; openScreen: (step: number) => Window | null; keep: (step: number, strokes: readonly KeptStroke[]) => void; leave: () => void; phone: (found: () => void) => Pick<LivePhone, 'show' | 'end'> }): LiveDesk {
+  let onPhone = false;
+  const toPhone = phone(() => { onPhone = true; draw(); });
   const board = new LiveBoard(), count = lesson.steps.length;
   /** What each step held before this lesson: a drawing kept again takes the place of the one kept in it. */
   const before = lesson.steps.map((_, i) => keptIn(lesson, i));
@@ -78,7 +80,7 @@ export function startLiveDesk({ lesson, name, run, start, openScreen, keep, leav
   // a window closed while it still loads says nothing itself
   const look = window.setInterval(() => { if (opened?.closed && (screen === 'opening' || screen === 'there')) { screen = 'closed'; draw(); } }, 1000);
   // this window reloaded or closed ends the lesson: the student's could not be found again
-  const gone = () => { channel.send({ type: 'end' }); void phone.end(); };
+  const gone = () => { channel.send({ type: 'end' }); void toPhone.end(); };
   document.addEventListener('visibilitychange', watching);
   window.addEventListener('pagehide', gone);
   function end(): void {
@@ -100,7 +102,7 @@ export function startLiveDesk({ lesson, name, run, start, openScreen, keep, leav
   };
   /** The step the phone was last told of. */
   let told = -1;
-  const tell = () => { if (told === step) return; const now = told = step; phone.show((at) => phoneNotes(lesson, name, now, stepName, at)); };
+  const tell = () => { if (told === step) return; const now = told = step; toPhone.show((at) => phoneNotes(lesson, name, now, stepName, at)); };
   function draw(): void {
     tell();
     element.dataset['liveStep'] = String(step);
@@ -116,7 +118,7 @@ export function startLiveDesk({ lesson, name, run, start, openScreen, keep, leav
     notes.replaceChildren(
       ...(step < count ? [noteCard(`📝 ${stepName(step)}`, step, true)] : [h('div', { class: 'card' }, h('h3', {}, `✓ ${t('studio.live.done')}`))]),
       ...(step + 1 < count ? [noteCard(`${t('studio.live.then')}: ${stepName(step + 1)}`, step + 1, false)] : []),
-      h('p', { class: 'note' }, t('studio.live.screens')), h('p', { class: 'note' }, `📱 ${t('studio.live.phone')}`));
+      h('p', { class: 'note' }, t('studio.live.screens')), ...(onPhone ? [h('p', { class: 'note' }, `📱 ${t('studio.live.phone')}`)] : []));
     const card = steps.querySelector<HTMLElement>('.stepCard.on');
     card?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }

@@ -3999,7 +3999,7 @@ export const strings = {
   'studio.spot.help.keys': 'Press the first and the last key to light on the picture. All else on the step goes dark. Press inside the light to begin it anew.',
   'studio.spot.all.staff': 'The whole staff',
   'studio.spot.all.keys': 'The whole keyboard',
-  'studio.spot.help.ear': 'The ear under the picture is lit: the student presses it to hear the step again. All else goes dark.',
+  'studio.spot.help.ear': 'The ear at the bottom left is lit: the student presses it to hear the step again. All else goes dark.',
   'studio.spot.noEar': 'This step shows no ear to the student, so nothing is lit.',
   'studio.spot.noStaff': 'This step has no staff, so nothing is lit.',
   'studio.drawing.help': 'Drawn with the pen while teaching a student, and kept. It stands by its notes or keys on every screen.',
