@@ -154,10 +154,10 @@ export function madePairBoardData(asking: readonly Ladder[], repo: MakingReposit
   return boardPairs(spreadOver(madePairsAtEveryLevel(asking, repo, levels, styles, options, ladders), options.size).picked);
 }
 
-/** The tune as heard, in seconds, for the page's own player. */
+/** The tune as heard, in seconds, for the page's own player: in one order, for a changed copy's notes may stand in another. */
 export function soundOf(chart: Chart): { t: number; d: number; midi: number }[] {
   const secondsPerTick = 60 / (chart.tempoMap[0]?.bpm ?? 72) / chart.ppq;
-  return soundsOf(chart.notes).map((n) => ({ t: round(n.tick * secondsPerTick), d: round(n.dur * secondsPerTick), midi: n.midi }));
+  return soundsOf(chart.notes).map((n) => ({ t: round(n.tick * secondsPerTick), d: round(n.dur * secondsPerTick), midi: n.midi })).sort((a, b) => a.t - b.t || a.midi - b.midi || a.d - b.d);
 }
 
 /** The board's tunes as the page shows them, named by their place (`p01`, ...), every one written the same way. */
@@ -174,7 +174,7 @@ export function renderMadePairBoard(pairs: readonly BoardPair[], seed: string, a
     title: 'Made pairs by ear',
     search: 'A listening board of twenty short question-and-answer tunes made by the phrase generator. Play each and mark it fine or refuse; the tally says whether the made tunes pass, and the picks can be copied back.',
     ask: `${pairs.length} little tunes, each a question and its answer, across all the levels. You don't need to read the notes: press Play and ask only "does this sound like a little tune worth playing?" Mark each one. The tunes pass if no more than ${maxRefused} are refused. When done, press Copy picks and paste them in the thread.`,
-    fine: 'Sounds fine', refuse: 'Refuse', maxRefused, note: null,
+    fine: 'Sounds fine', refuse: 'Refuse', marked: ['fine', 'refused'], copied: 'paste it in the thread', maxRefused, note: null, store: `made-pair-board:${seed}`,
   }, abcjsUrl);
 }
 
@@ -185,8 +185,14 @@ export interface EarWords {
   readonly ask: string;
   readonly fine: string;
   readonly refuse: string;
+  /** The two marks as the tally counts them. */
+  readonly marked: readonly [string, string];
+  /** What to do with the copied picks. */
+  readonly copied: string;
   readonly maxRefused: number | null;
   readonly note: string | null;
+  /** Where the browser keeps the picks: one name for one set of tunes. */
+  readonly store: string;
 }
 
 /** A page that plays tunes one by one and takes a mark for each; the picks are copied back (`parseMarks` reads them). */
@@ -326,7 +332,7 @@ __ABCJS__
 <script>
 {
   const data = JSON.parse(document.getElementById('data').textContent);
-  const key = 'made-pair-board:' + data.seed;
+  const key = data.store;
   let picks = {};
   try { picks = JSON.parse(localStorage.getItem(key) || '{}'); } catch (e) { picks = {}; }
   const save = () => { try { localStorage.setItem(key, JSON.stringify(picks)); } catch (e) {} };
@@ -354,7 +360,7 @@ __ABCJS__
     const t = document.getElementById('tally');
     const over = data.maxRefused !== null && refused > data.maxRefused;
     const verdict = over ? ' · too many refused' : left > 0 ? '' : data.maxRefused === null ? ' · done, copy the picks' : ' · they pass';
-    t.textContent = fine + ' fine · ' + refused + ' refused · ' + left + ' to hear' + verdict;
+    t.textContent = fine + ' ' + data.marked[0] + ' · ' + refused + ' ' + data.marked[1] + ' · ' + left + ' to hear' + verdict;
     t.className = 'tally' + (over ? ' fail' : left === 0 ? ' pass' : '');
   };
   const box = document.getElementById('pairs');
@@ -374,10 +380,10 @@ __ABCJS__
     box.appendChild(a); show();
   });
   document.getElementById('copy').onclick = () => {
-    const text = JSON.stringify({ board: data.seed, picks: data.pairs.map((p) => ({ id: p.id, pick: picks[p.id] || 'unheard', ...(picks['note-' + p.id] ? { note: picks['note-' + p.id] } : {}) })) });
+    const text = JSON.stringify({ board: data.seed, picks: data.pairs.map((p) => ({ id: p.id, pick: picks[p.id] || 'unheard', ...(picks[p.id] === 'refuse' && picks['note-' + p.id] ? { note: picks['note-' + p.id] } : {}) })) });
     const out = document.getElementById('out'); out.value = text; out.hidden = false; out.select();
     const note = document.getElementById('copied');
-    if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => { note.textContent = 'Copied: paste it in the thread'; }, () => { note.textContent = 'Select the text below and copy it'; });
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => { note.textContent = 'Copied: ' + data.copied; }, () => { note.textContent = 'Select the text below and copy it'; });
     else note.textContent = 'Select the text below and copy it';
   };
   tally();

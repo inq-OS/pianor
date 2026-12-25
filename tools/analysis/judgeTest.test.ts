@@ -115,10 +115,16 @@ describe('the boards (core_25 rule 7)', () => {
     const [{ key, parts }] = judgeBoards(passages.map((p) => ({ ...p, cut: true })), { book: 13 }, SPOIL_KINDS, 'ear');
     expect(parts.map((p) => p.length)).toEqual([READ_AT_ONCE]);
     const page = judgePage(parts[0]!, `${key.board}1`);
-    const data = JSON.parse(/<script type="application\/json" id="data">([\s\S]*?)<\/script>/.exec(page)![1]!) as { pairs: { id: string; label: string; notes: unknown[] }[]; maxRefused: number | null };
+    const data = JSON.parse(/<script type="application\/json" id="data">([\s\S]*?)<\/script>/.exec(page)![1]!) as { pairs: { id: string; label: string; abc: string; notes: { t: number; midi: number }[] }[]; maxRefused: number | null; store: string };
     expect(data.pairs.map((p) => p.id)).toEqual(key.tunes.map((t) => t.id));
     expect(data.pairs.every((p) => p.notes.length > 0 && p.label.includes('stops'))).toBe(true);
     expect(data.maxRefused).toBeNull();
+    // a changed copy's notes stand in another order in its chart: the page must not show it
+    for (const { notes: n } of data.pairs) expect(n).toEqual([...n].sort((a, b) => a.t - b.t || a.midi - b.midi));
+    // printed as played, with no whole-bar rest of another width
+    parts[0]!.forEach((t, i) => expect(data.pairs[i]!.abc).toContain(`Q:1/4=${Math.round(t.chart.tempoMap[0]!.bpm)}\n`));
+    expect(data.pairs.some((p) => /\bZ\b/.test(p.abc))).toBe(false);
+    expect(data.store).not.toBe((JSON.parse(/id="data">([\s\S]*?)<\/script>/.exec(judgePage(parts[0]!.slice(1), `${key.board}1`))![1]!) as { store: string }).store);
     for (const t of key.tunes) expect(page).not.toContain(t.from.split(' ')[0]!);
     const picks = JSON.stringify({ board: `${key.board}1`, picks: key.tunes.map((t) => ({ id: t.id, pick: t.done === 'real' ? 'fine' : 'refuse', note: 'bar 3' })) });
     const marked = scoreJudge([{ key, marks: parseMarks(picks) }]);
