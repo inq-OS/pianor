@@ -83,6 +83,20 @@ describe('two voices in one hand (ft_1_30.AC18)', () => {
     expect(slices.map((s) => s.pitches)).toEqual([[36, 48], [48, 50], [48, 52]]);
   });
 
+  it('a key the hand has let go does not come back under it', () => {
+    const { slices } = handSlices('LH', [note(36, 0, 4), note(52, 1), note(55, 2), note(48, 3)]);
+    expect(slices.map((s) => s.pitches)).toEqual([[36], [52], [55], [48]]);
+  });
+
+  it('a finger holds its key though another on it would suit the notes above better', () => {
+    const notes = [note(53, 0, 2), note(45, 2, 4), note(58, 0, 0.5), note(54, 0.5), note(49, 1.5), note(41, 2.5, 0.5), note(38, 3, 0.5), note(39, 3.5)];
+    const { slices } = handSlices('LH', notes);
+    const { fingers } = bestFingering('LH', slices);
+    const on53 = slices.flatMap((s, i) => (s.pitches.includes(53) ? [fingers[i]![s.pitches.indexOf(53)]] : []));
+    expect(on53.length).toBeGreaterThan(1);
+    expect(new Set(on53).size).toBe(1);
+  });
+
   it('a held key gives way to a written finger that needs its place, so every note keeps a finger', () => {
     const clash = [note(60, 0, 4), note(64, 0), note(65, 1, 1, { finger: 1 }), note(69, 1), note(67, 2)];
     const fingers = fingersOf('RH', clash);

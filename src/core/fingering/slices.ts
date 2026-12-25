@@ -90,7 +90,8 @@ export function handSlices(hand: FingerHand, notes: readonly HandNote[]): HandSl
       tied: pitches.map((midi) => prev !== undefined && prev.pitches.includes(midi) && (at(midi).length === 0 || into.some((n) => n.midi === midi))),
       held: pitches.map((midi) => at(midi).length === 0),
     });
-    sounding = [...sounding, ...list];
+    // a key the hand has let go is the pedal's from then on
+    sounding = [...sounding.filter((n) => pitches.includes(n.midi)), ...list];
   });
   return { slices, places };
 }

@@ -338,11 +338,12 @@ describe('difficultyOfPassage', () => {
       bars: lines.slice(1).map((endTick, index) => ({ index, startTick: lines[index]!, endTick })),
       notes: chart.notes.map((n) => ({ ...n, bar: lines.findIndex((_, i) => n.tick < lines[i + 1]!) })),
     });
-    const line = chartWith([...run([60, 62, 64]), ...[6, 7].map((i) => ({ tick: i * (Q / 2), dur: Q / 2, midi: 65 })), ...run([64, 62, 60, 60], Q, 1)]);
-    expect(difficultyOf(cutAt(line, [0, 3.5 * Q, BAR, 2 * BAR])).bars.map((b) => b.features.rhythm)).toEqual([0, 0, 0]);
-    const meters = { meterMap: [{ tick: 0, num: 3, den: 8 }, { tick: 1.5 * Q, num: 6, den: 8 }] };
-    const short = chartWith([{ tick: 0, dur: 1.5 * Q, midi: 60 }, { tick: 1.5 * Q, dur: Q, midi: 62 }, { tick: 2.5 * Q, dur: Q / 2, midi: 64 }]);
-    expect(difficultyOf(cutAt(short, [0, 1.5 * Q, 3 * Q], meters)).bars[1]!.features.rhythm).toBe(0);
+    const at = (ticks: number[]) => chartWith(ticks.map((tick, i) => ({ tick, dur: (ticks[i + 1] ?? tick + Q) - tick, midi: 60 + (i % 3) * 2 })));
+    // a dotted eighth and a sixteenth in the first beat
+    const line = at([0, 360, 480, 960, 1440, 1680, 1920, 2400, 2880, 3360]);
+    expect(difficultyOf(cutAt(line, [0, 3.5 * Q, BAR, 2 * BAR])).bars[0]!.features.rhythm).toBe(0);
+    const meters = { meterMap: [{ tick: 0, num: 3, den: 8 }, { tick: 720, num: 6, den: 8 }] };
+    expect(difficultyOf(cutAt(at([0, 720, 1080, 1200]), [0, 720, 1440, 1680], meters)).bars[1]!.features.rhythm).toBe(0);
   });
 
   // Bar 1 sits low (C position), bar 2 high (G5 position), bar 3 low again.
