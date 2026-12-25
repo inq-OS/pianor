@@ -160,8 +160,8 @@ function smallLeaf(out: Bitmap, base: { x: number; y: number }, tip: { x: number
 function hummed(out: Bitmap, x: number, y: number, ink: { note: number; line: number }): void {
   const body = [[-1, -1], [0, -1], [1, -1], [-2, 0], [-1, 0], [0, 0], [1, 0], [-2, 1], [-1, 1], [0, 1], ...Array.from({ length: 8 }, (_, i) => [1, -2 - i]), [2, -9], [2, -8], [3, -8], [3, -7], [4, -6]] as const;
   const at = (dx: number, dy: number) => (y + dy) * out.width + x + dx;
-  for (const [dx, dy] of body) for (const [ex, ey] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) if (x + dx! + ex < out.width && y + dy! + ey >= 0) out.pixels[at(dx! + ex, dy! + ey)] = ink.line;
-  for (const [dx, dy] of body) out.pixels[at(dx!, dy!)] = ink.note;
+  for (const [dx, dy] of body) for (const [ex, ey] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) if (x + dx + ex < out.width && y + dy + ey >= 0) out.pixels[at(dx + ex, dy + ey)] = ink.line;
+  for (const [dx, dy] of body) out.pixels[at(dx, dy)] = ink.note;
 }
 
 /**
