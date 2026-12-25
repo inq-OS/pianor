@@ -141,7 +141,8 @@ export async function toPieceList(page: Page): Promise<void> {
 }
 
 /**
- * The index of the button with this label on a scene shown now, or -1. A label that is not on the screen may be an option
+ * The index of the button with this label on a scene shown now, or soon after (`BUTTON_COMES_MS`); -1 when it does not come.
+ * A label that is not on the screen may be an option
  * of the bubble (ft_1_20, d282): the bubble is opened from More (as a player would press it) and its options are looked at too.
  */
 export async function sceneButton(page: Page, sceneKey: string, label: string): Promise<number> {
@@ -174,7 +175,8 @@ export async function sceneButton(page: Page, sceneKey: string, label: string): 
   const set = await inSettings(page, sceneKey, label);
   if (set >= 0) return set;
   const opened = await openBubbleFromMore(page, sceneKey);
-  if (!opened) return -1;
+  // a screen that reads a save first draws its buttons a moment after it opens
+  if (!opened) return comesLater(page, find);
   const inRing = await find();
   if (inRing >= 0) return inRing;
   // the rare options of a ring are grouped under one slot (d282): open each group in turn
@@ -187,6 +189,21 @@ export async function sceneButton(page: Page, sceneKey: string, label: string): 
   }
   return -1;
 }
+
+/** How long a button may take to come on a slow machine before a test is told that it is not there (ms). */
+const BUTTON_COMES_MS = 1500;
+
+/** The index `find` gives once it finds something, or -1 when nothing has come in `BUTTON_COMES_MS`. */
+async function comesLater(page: Page, find: () => Promise<number>): Promise<number> {
+  const until = Date.now() + BUTTON_COMES_MS;
+  for (let found = await find(); ; found = await find()) {
+    if (found >= 0 || Date.now() > until) return found;
+    await page.waitForTimeout(50);
+  }
+}
+
+/** The first piece the teacher's page offers to add: the pieces are read from the player's save, and written in her register (d145). */
+export const firstPieceOffered = (page: Page) => comesLater(page, () => page.evaluate(() => (window.__game.scene.getScene('teacherPiece').buttons as { options: { look?: string } }[]).findIndex((b) => b.options.look === 'ink')));
 
 /** The last button `label` on the scene, opening the open bubble's groups in turn when it is not shown (d282); -1 when it is nowhere. */
 async function inGroups(page: Page, key: string, label: string): Promise<number> {
@@ -349,7 +366,8 @@ export async function openFromStand(page: Page, name: string): Promise<void> {
  */
 export async function pressInPanel(page: Page, sceneKey: string, opener: string, name: string): Promise<void> {
   await expect(async () => {
-    if ((await sceneButton(page, sceneKey, name)) < 0) await clickButton(page, sceneKey, await sceneButton(page, sceneKey, opener));
+    // a first look, which does not wait: the panel is shut nearly every time
+    if ((await lastButton(page, sceneKey, name)) < 0) await clickButton(page, sceneKey, await sceneButton(page, sceneKey, opener));
     await expect.poll(() => sceneButton(page, sceneKey, name), { timeout: 2_000 }).toBeGreaterThanOrEqual(0);
   }).toPass();
   await clickButton(page, sceneKey, await sceneButton(page, sceneKey, name));
@@ -366,7 +384,7 @@ export async function goToMainMenu(page: Page): Promise<void> {
 export async function leaveRoom(page: Page): Promise<void> {
   // a line of Kiur's (a curriculum piece's advice) can open as the room is read and take the first Back, and while it is
   // read the corner shows no Back: Escape closes it, then Back asks
-  for (let tries = 0; tries < 4 && (await sceneButton(page, 'profile', 'Yes')) < 0; tries++) {
+  for (let tries = 0; tries < 4 && (await lastButton(page, 'profile', 'Yes')) < 0; tries++) {
     const back = await sceneButton(page, 'profile', 'Change player');
     if (back >= 0) await clickButton(page, 'profile', back);
     else await page.keyboard.press('Escape');

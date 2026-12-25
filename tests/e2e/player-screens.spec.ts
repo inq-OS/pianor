@@ -4,7 +4,7 @@
 // buttons and the paths it did not reach.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { activeScene, addPlayer, adminConfirmed, openAdminPlayer, allMenuTitles, firstMenuTitles, showMenuPageWith, bookTool, buttonPoint, clickButton, clickToolbar, expectNoErrors, lastButton, lookDone, goToMainMenu, letGameRun, letteredTexts, letteringPainted, menuButton, nameDone, openAdminPage, openGame, openPiece, pickUnderGear, playerName, profileButton, sceneButton, sceneTexts, typeName, waitForScene, leaveRoom } from './helpers';
+import { activeScene, addPlayer, adminConfirmed, openAdminPlayer, allMenuTitles, firstMenuTitles, showMenuPageWith, bookTool, buttonPoint, clickButton, clickToolbar, expectNoErrors, firstPieceOffered, lastButton, lookDone, goToMainMenu, letGameRun, letteredTexts, letteringPainted, menuButton, nameDone, openAdminPage, openGame, openPiece, pickUnderGear, playerName, profileButton, sceneButton, sceneTexts, typeName, waitForScene, leaveRoom } from './helpers';
 
 /** The main menu: from the piece list, the room's Quit goes there (`goToMainMenu`). */
 const openProfiles = async (page: Page) => {
@@ -840,8 +840,7 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     await waitForScene(page, 'teacher');
     await clickButton(page, 'teacher', await sceneButton(page, 'teacher', 'Add a piece'));
     await waitForScene(page, 'teacherPiece');
-    // the first piece offered (the toolbar's Back is button 0 or later; the pieces are written in her register, d145)
-    const first = await page.evaluate(() => (window.__game.scene.getScene('teacherPiece').buttons as { options: { look?: string } }[]).findIndex((b) => b.options.look === 'ink'));
+    const first = await firstPieceOffered(page);
     await clickButton(page, 'teacherPiece', first);
     await expect.poll(() => sceneTexts(page, 'teacherPiece')).toContain('Priority (1 to 10)');
     const piece: string = await page.evaluate(() => (window.__game.scene.getScene('teacherPiece') as unknown as { draft: { piece: string } }).draft.piece);
