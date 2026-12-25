@@ -1,0 +1,64 @@
+{
+  "id": "burgmuller-op100-17-la-babillarde",
+  "title": "La babillarde, Op. 100 No. 17",
+  "titles": {
+    "et": "Lobiseja, op. 100 nr 17"
+  },
+  "composer": "Friedrich Burgmüller",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Before the talk",
+      "bars": [
+        1,
+        6
+      ]
+    },
+    {
+      "name": "Chatter",
+      "bars": [
+        7,
+        14
+      ]
+    },
+    {
+      "name": "Muttering",
+      "bars": [
+        15,
+        22
+      ]
+    },
+    {
+      "name": "Chatter to the top",
+      "bars": [
+        23,
+        34
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "f-major",
+    "three-eight",
+    "sixteenths",
+    "repeated-notes",
+    "fast",
+    "two-hands"
+  ],
+  "source": "Friedrich Burgmüller (1806-1874), 25 Études faciles et progressives Op. 100 (1851), No. 17, public domain; from the public-domain typesetting of the Mutopia Project (BurgmullerJFF/O100/25EF-17, after the Collection Litolff), converted by our own script and equal note for note to its MIDI file; without the repeats, the second ending kept",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "format": "musicxml",
+      "file": "burgmuller-op100-17-la-babillarde.xml"
+    }
+  }
+}

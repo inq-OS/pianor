@@ -57,6 +57,14 @@ describe('an answer that repeats its question (AX-0: the student reads the answe
     expect(answerable(tune('C D E F | G2 G2 | C D E F | G4 |]'), span)).toBe(false);
     expect(answerable(tune('C D E F | G2 G2 | C D E F | G2 E2 |]'), span)).toBe(true);
   });
+
+  it('ft_1_21.AC24 is not asked where the question holds only keys of the answer\'s first chord: played back, it presses no wrong key', () => {
+    expect(answerable(tune('[CEG]2 [CEG]2 | [CEG]4 | [CEGc]2 F2 | G4 |]'), span)).toBe(false);
+    expect(answerable(tune('[CEG]2 [CEG]2 | [CFG]4 | [CEGc]2 F2 | G4 |]'), span)).toBe(true);
+    // one key again and again plays the answer's first note, then is wrong; and a question that rests in the learned hand is no echo
+    expect(answerable(tune('C C C C | C4 | C D E F | G4 |]'), span)).toBe(true);
+    expect(answerable(tune('z4 | z4 | C D E F | G4 |]'), span)).toBe(true);
+  });
 });
 
 describe('a turn of the exchange on the staff (ft_1_21.AC26)', () => {
@@ -107,6 +115,27 @@ describe('a finished exchange in the world (ft_1_21.AC28, ft_1_22.AC12)', () => 
     expect(after.items).toEqual(['oak-leaf']);
     expect(after.met['puuvaim']?.tugs.won).toBe(1);
     expect(Object.keys(after.pairs ?? {})).toEqual(['a', 'b', 'c']);
+  });
+
+  it('ft_1_21.AC28 a lost exchange is counted and never keeps the character away; the wait of a tug lost before stays as it was', () => {
+    const lost = [2, 2, 2].reduce((s, w) => answer(s, { wrong: w, firstTry: 3, notes: 5 }, rules), startExchange({ visitor: 'puuvaim', seed: 's', questions: qs }, rules));
+    const end = { character: 'puuvaim', state: lost, piece: 'au', item: 'oak-leaf', at: '2000-01-05T10:00:00Z', day: '2000-01-05' };
+    const after = exchangeAfter(world, end);
+    expect(after.met['puuvaim']?.tugs.lost).toBe(1);
+    expect(after.met['puuvaim']).not.toHaveProperty('lastLostTug');
+    const tug = { piece: 'both-hands', at: '2000-01-02T10:00:00Z' };
+    expect(exchangeAfter({ ...world, met: { puuvaim: { ...world.met.puuvaim, lastLostTug: tug } } }, end).met['puuvaim']?.lastLostTug).toEqual(tug);
+  });
+
+  it('ft_1_21.AC37 a pair the student led is heard, not answered clean: its answer was the character\'s', () => {
+    const state = answer(startExchange({ visitor: 'puuvaim', seed: 's', questions: qs }, rules), { wrong: 0, firstTry: 5, notes: 5, move: 'lead' }, rules);
+    const before = { ...world, pairs: { a: { heardOn: '2000-01-01' } } };
+    const as = (move: 'whole' | undefined) => ({ ...state, turns: state.turns.map((turn) => ({ ...turn, move })) }) as unknown as typeof state;
+    const kept = (s: typeof state) => exchangeAfter(before, { character: 'puuvaim', state: { ...s, done: 'left' }, piece: 'au', item: undefined, at: '2000-01-05T10:00:00Z', day: '2000-01-05' }).pairs?.['a'];
+    expect(kept(state)).toEqual({ heardOn: '2000-01-01' });
+    expect(kept(as(undefined))).toEqual({ heardOn: '2000-01-01', mineOn: '2000-01-05' });
+    // both halves played unheard hold the answer too
+    expect(kept(as('whole'))).toEqual({ heardOn: '2000-01-01', mineOn: '2000-01-05' });
   });
 
   it('ft_1_52 rule 2 a made pair is read at sight: it is not kept in the book, the book\'s pairs beside it are', () => {

@@ -1,20 +1,17 @@
 import type { Chart } from '../core/chart';
-import { PERSUADE_RULES } from '../core/band/persuade';
 import { softness, softRound, type Softness, type SoftRound, type Struck } from '../core/band/softRound';
 import { partPieceId } from '../core/band/tune';
 import type { NoteEvent, NoteJudged } from '../core/judge';
 import type { StepRow } from '../core/learn/rowQuest';
 import type { VoiceInstrument } from '../core/sound/sceneVoices';
-import { MUSICIANS } from './adventure/scenesData';
 import { contextOf } from './context';
 import { PlaySession } from './practice/PlaySession';
 import { STAFF_TOP } from './quests/FourBarsScene';
-import { TuneRoundsScene, type AskData, type TrainerKind } from './quests/TuneRoundsScene';
+import { askingKind, askingProgress, askingVoice, type AskingStep, type AskingStepId } from './quests/askingRounds';
+import { TuneRoundsScene, type AskData } from './quests/TuneRoundsScene';
 import { loudBar, loudLimit, loudShare } from './ui/sharp/loudShapes';
 import type { SharpIcon } from './ui/sharp/shapes';
 
-const STEPS = [{ id: 'first' }, { id: 'second' }, { id: 'third' }] as const;
-type SoftStepId = (typeof STEPS)[number]['id'];
 
 /** A loudness bar over its line of the staff, in staff spaces: its width, the height of the loudest press, and how far over the line's highest ink it stands. */
 const BAR = { width: 0.9, height: 2.6, over: 0.7 } as const;
@@ -26,8 +23,8 @@ const EDGE = 3;
  * softly, at their own pace; over each note a bar tells how loud it was, and a line across how loud a soft one may be. The rules
  * are `core/band/softRound.ts`.
  */
-export class SoftScene extends TuneRoundsScene<SoftStepId, (typeof STEPS)[number], SoftRound> {
-  protected readonly kind: TrainerKind<(typeof STEPS)[number]> = { pay: 'soft', steps: STEPS, row: () => 1, asked: 'soft.listen', whole: 'soft.whole' };
+export class SoftScene extends TuneRoundsScene<AskingStepId, AskingStep, SoftRound> {
+  protected readonly kind = askingKind('soft', 'soft.listen', 'soft.whole');
   private struck = new Map<number, Struck>();
   private softness!: Softness;
   /** How loud the key now judged was struck; null for keys that have no touch. */
@@ -40,7 +37,7 @@ export class SoftScene extends TuneRoundsScene<SoftStepId, (typeof STEPS)[number
 
   override init(data?: Partial<AskData>): void {
     super.init(data);
-    this.who = MUSICIANS.get(data?.ask?.character ?? '')?.instrument ?? null;
+    this.who = askingVoice(data);
   }
 
   protected override get voice(): VoiceInstrument | null {
@@ -48,9 +45,8 @@ export class SoftScene extends TuneRoundsScene<SoftStepId, (typeof STEPS)[number
   }
 
   /** Where the student stands is the asking's own count. */
-  protected get progress(): StepRow<SoftStepId> {
-    const counted = Math.min(this.askedBand?.rounds ?? 0, PERSUADE_RULES.rounds);
-    return { cleared: STEPS.slice(0, counted).map((s) => s.id), row: 0, rounds: counted };
+  protected get progress(): StepRow<AskingStepId> {
+    return askingProgress(this.askedBand);
   }
 
   protected keep(): Promise<boolean> {

@@ -49,6 +49,7 @@ Read blind as notes by reviewer agents, one to a board, five boards, mixed with 
 
 - The readers' reasons were nearly always the form: the beginning comes back, or nothing does. The one weak tune had the same rhythm in seven bars of eight, which is ruled out since.
 - What they asked for on the way is in the maker: a breath in the second bar, a calmer end, a stop on B that goes on to C or steps back, three rhythms also for who reads no eighths. The last board, ten tunes without eighths, was read after all of it.
+- Tunes made for shared bars, with eighths, are as good as the others: 7 of 8 fine and 3.4, against 7 of 8 and 3.6 on one board. Both weak tunes stop a phrase on a long F that the next bar leaves by a leap.
 - Six bars of the eight are different ones.
 - One tune takes about 250 ms on the cloud machine, spread over the frames of the talk.
 

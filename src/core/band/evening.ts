@@ -56,8 +56,8 @@ export function heldTogether(rounds: readonly TogetherRound[], least: number = E
   return rounds.length >= least && right >= of * EVENING_RULES.share;
 }
 
-/** `right` notes of `of`, for the player to read: with a tick where that was enough, else how many would have been. */
-export const shareMark = (right: number, of: number, enough: boolean): string => (enough ? `${MARK.right} ${countMark(right, of)}` : `${countMark(right, of)} ${MARK.atLeast}${pageNeeds(of)}`);
+/** `right` notes of `of`, for the player to read: with a tick where that was enough, else how many would have been (`need`). */
+export const shareMark = (right: number, of: number, enough: boolean, need = pageNeeds(of)): string => (enough ? `${MARK.right} ${countMark(right, of)}` : `${countMark(right, of)} ${MARK.atLeast}${need}`);
 
 /** The notes that came in time over all rounds, told so (`shareMark`). */
 export function togetherMark(rounds: readonly TogetherRound[]): string {
