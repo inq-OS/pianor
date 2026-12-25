@@ -6,7 +6,7 @@ import { spellingToMidi, STEPS, type Spelling } from '../chart/pitch.ts';
 import { levelsByThing, type Ladder } from '../concepts/index.ts';
 import type { Random } from '../random.ts';
 import { RHYTHMS } from './rhythms.ts';
-import { startOf, WORD, type Line, type SongRequest } from './song.ts';
+import { calledAgain, startOf, WORD, type Line, type SongRequest } from './song.ts';
 
 /** `AX-3 provisional:` a song needs six keys, C4 to A4, or the readers of the blind boards call it weak; it reaches up to E5. */
 const REACH = { least: 5, most: 9 } as const;
@@ -77,7 +77,11 @@ export function songRequest(ladders: readonly Ladder[], levels: Levels, moves: S
   while (widest < 4 && knows(`interval ${widest + 1}`)) widest += 1;
   const sung = { rhythm, high: top, moves, widest, lines, ...(left ? { left: true as const } : {}) };
   const heads = calls.filter((call) => Math.max(...call) <= top && call.every((step, i) => i === 0 || Math.abs(step - call[i - 1]!) <= widest));
-  if (heads.length > 0) return { ...sung, home: HOME.c, low: 0, head: random.pick(heads) };
+  if (heads.length > 0) {
+    // the call comes back in the rhythm it had
+    const order = Array.from({ length: lines }, (_, i) => rhythm.order[i === calledAgain(lines) ? 0 : i % rhythm.order.length]!);
+    return { ...sung, rhythm: { ...rhythm, order }, home: HOME.c, low: 0, head: random.pick(heads) };
+  }
   const onA = top >= REACH.most && random.chance(0.5);
   return { ...sung, home: onA ? HOME.a : HOME.d, low: onA ? HOME.lowOnA : 0 };
 }

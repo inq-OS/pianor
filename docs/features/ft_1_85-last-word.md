@@ -24,7 +24,7 @@ AX-0: the student reads four times three beginnings to find a line, and plays ev
 7. **Six steps,** kept as rounds in the log (core_24), never a level that locks: the line stays written, goes once it is sung, or is only heard; each first with beginnings that differ in two notes or more, then in one. Three lines of four found at the first try move on; no song moves back.
 8. **Pay:** a note right at the first key pays as in a lesson, a song left early too; an unfinished song never counts for a step.
 9. **Where:** the oak spirit offers it to everyone, from the talk where he tells who he is, under "Let's play something!" from then on. So does the birdwatcher.
-10. **The birdwatcher's songs** open on a call: the first notes of one of the bird tunes (`content/band/bird-calls.json`) that suits the student, for a beginner the cuckoo's falling thirds, an eagle's whistle or "À la claire fontaine". In the sixth line the call comes back as the word whose card the student looks for, so how a tune begins is what they come to know. These songs are at home on C, in major, and move as the bird tunes do; the oak spirit's stand on D or A.
+10. **The birdwatcher's songs** open on a call: the first notes of one of the bird tunes (`content/band/bird-calls.json`) that suits the student, for a beginner the cuckoo's falling thirds, an eagle's whistle or "À la claire fontaine". In the sixth line the call comes back, its first three notes the word whose card the student looks for, so how a tune begins is what they come to know. These songs are at home on C, in major, and move as the bird tunes do; the oak spirit's stand on D or A.
 
 `AX-3 provisional:` the numbers in `LAST_WORD_RULES` and `RULES`, the pay, eight seconds.
 
@@ -38,13 +38,14 @@ Read blind as notes by reviewer agents, two to a song, new songs among real folk
 | The same after four rules were changed | 21 of 24 | 3 | 0 |
 | A song with another card's line in the place of its own | 20 of 28 | 8 | 0 |
 | Real folk tunes | 11 of 12 | 1 | 0 |
-| The birdwatcher's songs (one reader) | 8 of 9 | 1 | 0 |
-| One of them spoiled on purpose | 0 of 1 | 0 | 1 |
-| Real folk tunes among them | 3 of 3 | 0 | 0 |
+| The birdwatcher's songs as first made (one reader each) | 15 of 18 | 3 | 0 |
+| The same with the whole call coming back | 8 of 9 | 1 | 0 |
+| Some of them spoiled on purpose | 1 of 3 | 0 | 2 |
+| Real tunes among them | 9 of 9 | 0 | 0 |
 
 - The refused one leapt from F to B between two long notes; that step, a word that only turns round (E F E), and an opening that never returns weigh more since.
 - About half of the weak ones are in quarters on six keys, right but dull; the others are waltzes that wander. Songs with eighths are the best liked; the first rough lines, made one at a time without a plan, were fine 0 times in 12.
-- The birdwatcher's weak one climbed to B and leapt down from it without its C; that weighs more since.
+- The birdwatcher's weak ones lacked a line that comes back, the last of them a waltz where the call came back in another rhythm; it keeps its rhythm since, not read again.
 - One song takes about 400 ms on the cloud machine, spread over the frames of the talk.
 
 ## Slices

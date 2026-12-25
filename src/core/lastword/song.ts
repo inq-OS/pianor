@@ -35,7 +35,7 @@ export interface SongRequest {
   readonly widest: number;
   /** An even number: the character and the student by turns. */
   readonly lines: number;
-  /** What the first line begins with, a bird's call, and line `calledAgain` with its first notes; without it the song begins as it likes. */
+  /** What the first line begins with, a bird's call, and line `calledAgain` too; without it the song begins as it likes. */
   readonly head?: Line;
   /** For the left hand: written, sung and played an octave lower, on the bass staff. */
   readonly left?: true;
@@ -77,8 +77,8 @@ const PLANS: Ground['plans'] = [
 ];
 /** The chords a bar can stand on, by degrees: the home chord, the one a step below, the third, the fifth, the fourth; the last two count a little less. */
 const CHORDS: Ground['chords'] = [[0, 2, 4], [6, 1, 3], [2, 4, 6], [4, 6, 1], [3, 5, 0]];
-/** At home on C, in major: no line rests on the seventh degree, which pulls on; the home chord, the fifth and the fourth, then the two small ones. */
-const MAJOR: Ground = { plans: PLANS.filter((plan) => !plan.includes(6)), chords: [[0, 2, 4], [4, 6, 1], [3, 5, 0], [5, 0, 2], [1, 3, 5]] };
+/** At home on C, in major: no line rests on the fourth or the seventh degree, which pull on; the home chord, the fifth and the fourth, then the two small ones. */
+const MAJOR: Ground = { plans: [[4, 1, 4, 0, 4, 2, 1, 0], [2, 1, 2, 0, 4, 2, 1, 0], [4, 2, 1, 0, 4, 1, 4, 0], [2, 4, 1, 0, 2, 4, 1, 0]], chords: [[0, 2, 4], [4, 6, 1], [3, 5, 0], [5, 0, 2], [1, 3, 5]] };
 const groundOf = ({ home }: SongRequest): Ground => (home % 7 === 0 ? MAJOR : { plans: PLANS, chords: CHORDS });
 const LESSER_CHORD = 0.08;
 const CHORD_SHARE = 0.75;
@@ -236,12 +236,13 @@ export function* songInSteps(ask: SongRequest, random: Random): Generator<undefi
   const lengths = Array.from({ length: ask.lines }, (_, i) => lengthsOf(ask.rhythm, i));
   const free = lengths.map((l) => l.length - 2 * WORD);
   // the head stays as it is, whatever is changed, and is called again past the half, for the student to find
-  const headed = (w: number[][], b: number[][]) => head.forEach((step, i) => {
-    const at = i - WORD - b[0]!.length;
-    if (i < WORD) w[0]![i] = w[calledAgain(ask.lines)]![i] = step;
-    else if (at < 0) b[0]![i - WORD] = step;
-    else w[1]![at] = step;
-  });
+  const calls = head.length > 0 ? [0, calledAgain(ask.lines)] : [];
+  const headed = (w: number[][], b: number[][]) => calls.forEach((line) => head.forEach((step, i) => {
+    const at = i - WORD - b[line]!.length;
+    if (i < WORD) w[line]![i] = step;
+    else if (at < 0) b[line]![i - WORD] = step;
+    else w[line + 1]![at] = step;
+  }));
   let best: Song | null = null;
   for (let start = 0; start < SEARCH.starts; start++) {
     let words = Array.from({ length: ask.lines + 1 }, () => [any(), any(), any()]);

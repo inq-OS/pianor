@@ -8,7 +8,7 @@ import { Random } from '../random';
 import { movesIn, parseSayings, parseVoicePack } from '../voices';
 import { birdCallsSchema } from '../band/birdCall';
 import {
-  askedSong, atFirstTry, callsOf, chartAfter, deal, isChain, isFound, keyOf, LAST_WORD, LAST_WORD_RULES, LAST_WORD_STEPS, leftsTurn, linesChart, makeSong, midiOf, playWord, RHYTHMS, roundOf, songRequest, startFind,
+  askedSong, atFirstTry, callsOf, chartAfter, deal, isChain, isFound, keyOf, LAST_WORD, LAST_WORD_RULES, LAST_WORD_STEPS, leftsTurn, lengthsOf, linesChart, makeSong, midiOf, playWord, RHYTHMS, roundOf, songRequest, startFind,
   startOf, stepAfter, stepOf, stillOpen, WORD, wordOf, type Find, type Line, type SongRequest,
 } from '.';
 
@@ -226,7 +226,8 @@ describe('the birdwatcher\'s songs (ft_1_85.AC11)', () => {
       expect(new Set(lines.slice(0, -1).map((l) => String(wordOf(l)))).size).toBe(7);
       expect(Math.max(...lines.flat())).toBeLessThanOrEqual(asked.high);
       // lines 1, 3, 5 and 7 are the student's
-      expect(startOf(lines[5]!)).toEqual([...startOf(head)]);
+      expect(lines[5]!.slice(0, head.length)).toEqual([...head]);
+      expect(lengthsOf(asked.rhythm, 5)).toEqual(lengthsOf(asked.rhythm, 0));
     }
   });
 });
