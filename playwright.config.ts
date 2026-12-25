@@ -45,7 +45,7 @@ export default defineConfig({
   // CI: one per runner, and more runners (browser-tests.yml shards). A hosted runner is several times slower than a cloud
   // session: with two or three browsers on one, about 20 tests that wait on the game's clock ran out of time in every run
   // (its audio clock was measured to run true); with one, none did (how long the ten shards take: docs/testing.md section 10).
-  workers: process.env.CI ? 1 : E2E_GPU ? 2 : Math.min(4, Math.max(2, availableParallelism() - 1)),
+  workers: process.env.PW_WORKERS ? Number(process.env.PW_WORKERS) : process.env.CI ? 1 : E2E_GPU ? 2 : Math.min(4, Math.max(2, availableParallelism() - 1)),
   forbidOnly: !!process.env.CI,
   // One retry everywhere: a test that times out on a slow machine and passes the second time is reported as flaky, one that
   // fails twice still fails.

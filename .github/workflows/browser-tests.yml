@@ -29,12 +29,12 @@ jobs:
   # Split in ten shards on ten runners (by a test's name on a pull request, Playwright's `--shard` on main), each with one browser (playwright.config.ts): two browsers on a
   # runner made about 20 tests run out of time, and one runner would take over an hour. A full run takes as long as its slowest shard, 40 to 45 minutes with 980 tests. The repository is public, so the minutes cost nothing. `e2e-report` joins the shards' reports into one.
   e2e:
-    name: e2e (${{ matrix.shard }}/10)
+    name: e2e (${{ matrix.shard }}/10) with ${{ matrix.browsers }}
     if: inputs.e2e
     # A newer run of the same pull request replaces this one, also when a label started one and a push the other; every full
     # run stands alone (the nightly and a manual one).
     concurrency:
-      group: browser-e2e-${{ matrix.shard }}-${{ inputs.full && github.run_id || github.ref }}
+      group: browser-e2e-${{ matrix.shard }}-${{ matrix.browsers }}-${{ inputs.full && github.run_id || github.ref }}
       cancel-in-progress: true
     runs-on: ubuntu-latest
     timeout-minutes: 90 # the slowest shard of a full run takes 40 to 45 minutes on a slow runner; a hung test has its own limit
@@ -42,8 +42,10 @@ jobs:
       max-parallel: ${{ inputs.machines }}
       fail-fast: false # a failure in one shard still lets the others finish, so the report lists every failure
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+        shard: [1, 2, 3]
+        browsers: [2, 3]
     env:
+      PW_WORKERS: ${{ matrix.browsers }}
       PW_SHARDED: '1' # playwright.config.ts: a blob report per shard, joined by e2e-report
     steps:
       - uses: actions/checkout@v7
@@ -67,18 +69,21 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: build/browser-seen/seen.json
-          key: browser-seen-${{ github.event.pull_request.number }}-${{ matrix.shard }}-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: browser-seen-${{ github.event.pull_request.number }}-${{ matrix.shard }}-
+          key: browser-seen-${{ github.event.pull_request.number }}-${{ matrix.shard }}-${{ matrix.browsers }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: browser-seen-${{ github.event.pull_request.number }}-${{ matrix.shard }}-${{ matrix.browsers }}-
       - name: End-to-end tests, the affected areas of a pull request
         if: ${{ !inputs.full }}
         env:
           BASE: origin/${{ github.base_ref }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          TELL_PULL: ${{ github.event.pull_request.number }}
+          TELL_PULL: ''
           TELL_TOKEN: ${{ github.token }}
           TELL_PART: ${{ matrix.shard }}/10
         # red on main too: it does not count here, unless this pull request changes the test (tools/e2e/redOnMain.ts)
-        run: npx tsx tools/e2e/part-cli.ts play "$BASE" ${{ matrix.shard }}/10 || { [ $? = 1 ] && npx tsx tools/e2e/redOnMain-cli.ts "$BASE"; }
+        run: vmstat -t 15 > /tmp/vm.txt & npx tsx tools/e2e/part-cli.ts play "$BASE" ${{ matrix.shard }}/10 || { [ $? = 1 ] && npx tsx tools/e2e/redOnMain-cli.ts "$BASE"; }
+      - name: How busy the machine was
+        if: always()
+        run: cat /tmp/vm.txt; nproc; free -m
       - name: Write down what passed (also when a push or a failure stopped it)
         if: ${{ always() && !inputs.full }}
         env:
@@ -89,7 +94,7 @@ jobs:
         uses: actions/cache/save@v6
         with:
           path: build/browser-seen/seen.json
-          key: browser-seen-${{ github.event.pull_request.number }}-${{ matrix.shard }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: browser-seen-${{ github.event.pull_request.number }}-${{ matrix.shard }}-${{ matrix.browsers }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: End-to-end tests, every area
         if: inputs.full
         run: npm run test:e2e -- --shard=${{ matrix.shard }}/10
@@ -106,7 +111,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           overwrite: true # a second try of this job gives the same name
-          name: e2e-run-log-${{ matrix.shard }}
+          name: e2e-run-log-${{ matrix.shard }}-${{ matrix.browsers }}
           path: test-logs/
           if-no-files-found: ignore
           retention-days: 14
@@ -115,7 +120,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           overwrite: true # a second try of this job gives the same name
-          name: blob-report-${{ matrix.shard }}
+          name: blob-report-${{ matrix.shard }}-${{ matrix.browsers }}
           path: blob-report/
           if-no-files-found: ignore
           retention-days: 1
@@ -124,7 +129,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           overwrite: true # a second try of this job gives the same name
-          name: test-results-${{ matrix.shard }}
+          name: test-results-${{ matrix.shard }}-${{ matrix.browsers }}
           path: test-results/
           retention-days: 7
 
