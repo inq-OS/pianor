@@ -1,4 +1,4 @@
-import { METERS, PPQ, inMeterNotes, meterName, meterNotes, spellingToMidi, ticksPerBar, type Clef, type Meter, type Spelling } from '../chart/index.ts';
+import { METERS, PPQ, groupedMeter, inMeterNotes, meterName, meterNotes, meterText, sameMeter, spellingToMidi, ticksPerBar, type Clef, type Meter, type MeterChange, type Spelling } from '../chart/index.ts';
 import { keyAlters } from '../chart/key.ts';
 import { isDynamic, isSudden, type Dynamic, type Sudden } from '../chart/dynamics.ts';
 import { tempoFromWords, wordKind } from '../chart/words.ts';
@@ -141,7 +141,7 @@ export interface TempoWritten {
 
 export interface ParsedAbc {
   title?: string;
-  meter?: { num: number; den: number };
+  meter?: Meter;
   /** Quarter-note beats per minute. */
   bpm?: number;
   /** The word of the header's `Q:` (core_09.AC88): `Q:"Allegro" 1/4=120`. */
@@ -155,7 +155,7 @@ export interface ParsedAbc {
   /** The keys a K: line in the music changes to, each from a bar line, in time order (core_09.AC56); absent when the key never changes. */
   keyChanges?: { tick: number; fifths: number; mode: 'major' | 'minor' }[];
   /** The meters an M: line in the music changes to, each from a bar line, in time order (core_09.AC78); absent when the meter never changes. */
-  meterChanges?: { tick: number; num: number; den: number }[];
+  meterChanges?: MeterChange[];
   voices: AbcVoice[];
   diagnostics: Diagnostic[];
 }
@@ -1081,7 +1081,7 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
   });
 
   let title: string | undefined;
-  let meter: { num: number; den: number } | undefined;
+  let meter: Meter | undefined;
   let bpm: number | undefined;
   let tempoWord: string | undefined;
   const swingMark: { at?: { line: number; column: number } } = {};
@@ -1124,13 +1124,16 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
     return perMinute;
   };
 
-  /** "3/4", "C" or "C|" as a meter the game reads, or undefined after reporting it. */
+  /** "3/4", "C", "C|" or, with its groups written out (core_09.AC99), "3+2+2/8" or "(3+2+2)/8" as a meter the game reads, or undefined after reporting it. */
   const readMeter = (value: string, line: number, column: number): Meter | undefined => {
-    const normalised = value === 'C' ? '4/4' : value === 'C|' ? '2/2' : value;
+    const grouped = /^(\()?([1-9]\d?(?:\+[1-9]\d?)+)(\))?\/(\d+)$/.exec(value);
+    const written = grouped && !grouped[1] === !grouped[3] ? groupedMeter(grouped[2]!.split('+').map(Number), Number(grouped[4])) : undefined;
+    const normalised = written ? meterName(written) : value === 'C' ? '4/4' : value === 'C|' ? '2/2' : value;
     if (!SUPPORTED_METERS.includes(normalised)) {
       error(line, column, `meter "${value}" is not supported yet (use ${SUPPORTED_METERS.join(', ')})`);
       return undefined;
     }
+    if (written) return written;
     const [num, den] = normalised.split('/').map(Number) as [number, number];
     return { num, den };
   };
@@ -1154,7 +1157,7 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
       return;
     }
     const now = meterNowOf(voice);
-    if (now.num === named.num && now.den === named.den) return;
+    if (sameMeter(now, named)) return;
     voice.meterChanges.push({ tick: voice.tick, bar: voice.bars, ...named, line, column });
   };
 
@@ -1591,14 +1594,14 @@ function checkMeterChanges(written: readonly VoiceState[], error: (line: number,
   for (const change of [...all.values()].sort((a, b) => a.tick - b.tick)) {
     for (const voice of voices) {
       const own = voice.meterChanges.find((c) => c.tick === change.tick);
-      if (own && own.num === change.num && own.den === change.den) continue;
+      if (own && sameMeter(own, change)) continue;
       agree = false;
       const where = own ?? change;
-      error(where.line, where.column, `every voice changes meter at the same bar: voice ${voice.id} has no M:${meterName(change)} at bar ${printedIn(voice, change.bar)}`);
+      error(where.line, where.column, `every voice changes meter at the same bar: voice ${voice.id} has no M:${meterText(change)} at bar ${printedIn(voice, change.bar)}`);
     }
   }
   if (!agree || all.size === 0) return {};
-  return { meterChanges: [...all.values()].sort((a, b) => a.tick - b.tick).map(({ tick, num, den }) => ({ tick, num, den })) };
+  return { meterChanges: [...all.values()].sort((a, b) => a.tick - b.tick).map(({ tick, num, den, groups }) => ({ tick, num, den, ...(groups ? { groups } : {}) })) };
 }
 
 /** AX-3 provisional (d164): one key cannot be held and pressed again, so a pitch the other voice still holds (or starts on the same tick) is refused. */

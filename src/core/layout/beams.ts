@@ -3,7 +3,7 @@
  * glyphs. The rules follow common engraving (d332):
  *
  * - Eighths, dotted eighths and sixteenths (single notes or chords) are beamed in runs inside one beam group of the meter
- *   (`beamTicks`: a quarter in x/4 and 2/2, three eighths in 3/8, 6/8, 9/8 and 12/8, d332), with no rest or longer note
+ *   (`beamTicks`: a quarter in x/4 and 2/2, three eighths in 3/8, 6/8, 9/8 and 12/8, d332; 3+2 in 5/8 and 2+2+3 in 7/8, core_09.AC99), with no rest or longer note
  *   between them; a run of one keeps its flags. AX-3 provisional: beams group by the beat, so every beat the student
  *   counts is one visible group.
  * - One stem direction for the whole run: up when the mean of all its heads is below the middle line, down otherwise
@@ -53,6 +53,18 @@ export interface BeamBar {
   index: number;
   beatOrigin: number;
   beatTicks?: number;
+  /** Where the bar's groups start from `beatOrigin` when they are of unlike length (5/8, 7/8, core_09.AC99). */
+  starts?: readonly number[] | undefined;
+}
+
+/** The beam group `offset` ticks into a bar lies in, and where that group starts. */
+function groupAt(offset: number, bar: BeamBar, beatTicks: number): { index: number; start: number } {
+  if (bar.starts) {
+    const index = Math.max(0, bar.starts.filter((s) => s <= offset).length - 1);
+    return { index, start: bar.starts[index]! };
+  }
+  const group = bar.beatTicks ?? beatTicks, index = Math.floor(offset / group);
+  return { index, start: index * group };
 }
 
 export function planBeams(inputs: readonly BeamInput[], beatTicks: number, barOf: (tick: number) => BeamBar): BeamRun[] {
@@ -70,9 +82,8 @@ export function planBeams(inputs: readonly BeamInput[], beatTicks: number, barOf
       return;
     }
     const bar = barOf(input.tick);
-    const group = bar.beatTicks ?? beatTicks;
-    const beat = Math.floor((input.tick - bar.beatOrigin) / group);
-    const endBeat = Math.floor((input.tick + input.dur - 1 - bar.beatOrigin) / group);
+    const beat = groupAt(input.tick - bar.beatOrigin, bar, beatTicks).index;
+    const endBeat = groupAt(input.tick + input.dur - 1 - bar.beatOrigin, bar, beatTicks).index;
     const here = `${bar.index}/${beat}/${input.tuplet ?? ''}`;
     const previous = run.length > 0 ? inputs[run[run.length - 1]!]! : null;
     const joins = previous !== null && here === key && previous.tick + previous.dur === input.tick && endBeat === beat;
@@ -106,7 +117,7 @@ function beamsAt(level: 2 | 3, members: readonly number[], inputs: readonly Beam
     const joinedAfter = next !== undefined && hasSecondBeam(writtenOf(inputs[next]!));
     if (joinedBefore || joinedAfter) return;
     const bar = barOf(inputs[m]!.tick);
-    const offset = (inputs[m]!.tick - bar.beatOrigin) % (bar.beatTicks ?? beatTicks);
+    const at = inputs[m]!.tick - bar.beatOrigin, offset = at - groupAt(at, bar, beatTicks).start;
     const toward = k === 0 ? 'right' : k === members.length - 1 ? 'left' : offset % (PPQ / 2 ** (level - 1)) === 0 ? 'right' : 'left';
     out.push({ at: m, toward });
   });

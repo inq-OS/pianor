@@ -1,0 +1,93 @@
+// Covers core_09.AC99: 5/4, 5/8 and 7/8, and the groups their bars fall into.
+import { describe, expect, it } from 'vitest';
+import { timingTruthRun } from '../autoplay/timingTruth';
+import { musicXmlToChart } from '../import/musicxml';
+import { chartToAbc } from '../import/toAbc';
+import { laneDots } from '../layout/beatLane';
+import { layoutStaff } from '../layout/staff';
+import { compilePiece } from '../piece/compile';
+import { Transport } from '../transport';
+import { chartSchema, type Chart } from './schema';
+import { beamStarts, groupedMeter, groupPulses, isCompound, meterText, pulsesPerBar } from './time';
+
+const meta = JSON.stringify({ id: 'x', title: 'X', level: 7, status: 'draft', hands: ['RH'], phrases: [], styles: [], tags: [], source: 'synthetic', license: 'CC0-1.0', generator: { kind: 'manual' } });
+const compile = (meter: string, body: string) => compilePiece({ abc: `X:1\nM:${meter}\nL:1/8\nQ:1/4=100\nK:C\n${body}\n`, meta });
+const chartOf = (meter: string, body: string): Chart => {
+  const { chart, diagnostics } = compile(meter, body);
+  if (!chart) throw new Error(JSON.stringify(diagnostics));
+  return chart;
+};
+const staffOf = (chart: Chart) => layoutStaff(chart, { viewport: { width: 1920, height: 1080 } });
+const beamed = (chart: Chart) => staffOf(chart).beams.map((b) => b.notes.length);
+const strongDots = (chart: Chart) => laneDots(staffOf(chart), chart, 'above').filter((d) => d.kind === 'group' || d.kind === 'downbeat').map((d) => d.tick);
+
+const chartRead = (read: ReturnType<typeof musicXmlToChart>): Chart => {
+  if (!read.ok) throw new Error(read.reason);
+  return read.chart;
+};
+
+describe('odd meters (core_09.AC99)', () => {
+  it('count and group a bar as printed music usually does', () => {
+    expect([[5, 4], [5, 8], [7, 8]].map(([num, den]) => [pulsesPerBar({ num: num!, den: den! }), groupPulses({ num: num!, den: den! })])).toEqual([[5, [3]], [5, [3]], [7, [2, 4]]]);
+    expect(beamStarts({ num: 7, den: 8 })).toEqual([0, 480, 960]);
+    expect(beamStarts({ num: 5, den: 4 })).toBeUndefined();
+    expect(groupPulses({ num: 4, den: 4 })).toEqual([]);
+  });
+
+  it('beam by their groups: 2+2+3 in 7/8, 3+2 in 5/8, by the quarter in 5/4', () => {
+    expect(beamed(chartOf('7/8', 'cdefgfe | c2 dedcd |]'))).toEqual([2, 2, 3, 2, 3]);
+    expect(beamed(chartOf('5/8', 'cdefg |]'))).toEqual([3, 2]);
+    expect(beamed(chartOf('5/4', 'cdefgfedcd |]'))).toEqual([2, 2, 2, 2, 2]);
+  });
+
+  it('beam a pick-up by the end of the bar it completes', () => {
+    expect(beamed(chartOf('7/8', 'cdef | gfedcde | c3 |]'))).toEqual([3, 2, 2, 3]);
+    expect(strongDots(chartOf('7/8', 'cdef | gfedcde | c3 |]'))).toEqual([240, 960, 1440, 1920, 2640, 3120]);
+  });
+
+  it('take the groups a piece writes, also in nine eighths, and change them at a bar line', () => {
+    const chart = chartOf('(3+2+2)/8', 'cdefgfe |\nM:2+2+3/8\ncdefgfe |\nM:2+2+2+3/8\ncdefgfedc |]');
+    expect(chart.meterMap).toEqual([{ tick: 0, num: 7, den: 8, groups: [3, 2, 2] }, { tick: 1680, num: 7, den: 8 }, { tick: 3360, num: 9, den: 8, groups: [2, 2, 2, 3] }]);
+    expect(beamed(chart)).toEqual([3, 2, 2, 2, 2, 3, 2, 2, 2, 3]);
+    expect(isCompound(chart.meterMap[2]!)).toBe(false);
+    // the staff prints a time signature only where its numbers change
+    expect(staffOf(chart).timeSignatures.map((t) => [t.num, t.den])).toEqual([[7, 8], [9, 8]]);
+    expect(chartSchema.safeParse({ ...chart, meterMap: [{ tick: 0, num: 7, den: 8, groups: [3, 3] }] }).success).toBe(false);
+  });
+
+  it('keep no groups that say nothing new', () => {
+    for (const [groups, den] of [[[2, 2, 3], 8], [[3, 2], 4], [[3, 3], 8], [[2, 1], 4]] as const) expect(groupedMeter(groups, den)).toEqual({ num: groups.reduce<number>((a, b) => a + b, 0), den });
+    expect(meterText(groupedMeter([2, 3], 4))).toBe('(2+3)/4');
+  });
+
+  it('are refused when the groups make no meter the game reads, or are written badly', () => {
+    for (const meter of ['3+3+2/8', '(2+3/8', '2+3)/8', '7/4']) expect(compile(meter, 'c4 |]').diagnostics.map((d) => d.message).join()).toContain(`meter "${meter}" is not supported yet`);
+  });
+
+  it('click high where a group starts, also after a change', () => {
+    const transport = new Transport(chartOf('7/8', 'cdefgfe |\nM:5/4\nc4 d4 e2 |\nM:4/4\nc8 |]'), { countInBars: 1 });
+    transport.start(0);
+    const plan = transport.metronomeFrom(0)!;
+    expect(plan.groupBeats).toEqual([2, 4]);
+    expect(plan.changes!.map((c) => c.groupBeats)).toEqual([[3], undefined]);
+  });
+
+  it('come from MusicXML and go back out as ABC with their groups', () => {
+    const notes = 'CDEFGAB'.split('').map((s) => `<note><pitch><step>${s}</step><octave>4</octave></pitch><duration>1</duration><voice>1</voice><type>eighth</type></note>`).join('');
+    const read = (beats: string) => musicXmlToChart(`<score-partwise><part-list><score-part id="P1"><part-name>P</part-name></score-part></part-list><part id="P1"><measure number="1"><attributes><divisions>2</divisions><time><beats>${beats}</beats><beat-type>8</beat-type></time></attributes>${notes}</measure></part></score-partwise>`, 'x');
+    expect(chartRead(read('7')).meterMap).toEqual([{ tick: 0, num: 7, den: 8 }]);
+    const chart = chartRead(read('3+2+2'));
+    expect(chart.meterMap).toEqual([{ tick: 0, num: 7, den: 8, groups: [3, 2, 2] }]);
+    for (const from of [chart, chartOf('7/8', 'cdefgfe |\nM:(2+3)/8\ncdefg |\nM:(3+2)/8\ncdefg |]')]) {
+      const written = chartToAbc(from);
+      if (!written.ok) throw new Error(written.reason);
+      const back = compilePiece({ abc: written.abc, meta });
+      expect(back.chart?.meterMap).toEqual(from.meterMap);
+    }
+  });
+
+  it('are judged right when played in time', () => {
+    const chart = chartOf('7/8', 'cdefgfe | c2 d2 e3 |\nM:5/4\nc4 d4 e2 |]');
+    expect(timingTruthRun('odd', chart).findings).toEqual([]);
+  });
+});

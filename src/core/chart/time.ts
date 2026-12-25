@@ -46,6 +46,8 @@ export function msPerBeat(bpm: number): number {
 export interface Meter {
   readonly num: number;
   readonly den: number;
+  /** How the bar's notes are grouped where the score says so, or not the usual way (core_09.AC99): 3+2+2 in 7/8 is [3, 2, 2]. */
+  readonly groups?: number[] | undefined;
 }
 
 export interface MeterChange extends Meter {
@@ -72,22 +74,50 @@ export function ticksPerBar(meter: Meter, ppq = PPQ): number {
 export const METERS: readonly Meter[] = [
   { num: 4, den: 4 }, { num: 3, den: 4 }, { num: 2, den: 4 }, { num: 2, den: 2 },
   { num: 3, den: 8 }, { num: 6, den: 8 }, { num: 9, den: 8 }, { num: 12, den: 8 },
+  { num: 5, den: 4 }, { num: 5, den: 8 }, { num: 7, den: 8 },
 ];
+
+/** The usual groups of the odd meters (core_09.AC99). AX-3 provisional: 5 as 3+2, 7 as 2+2+3, unless the score writes them. */
+const ODD_GROUPS: Readonly<Record<string, readonly number[]>> = { '5/4': [3, 2], '5/8': [3, 2], '7/8': [2, 2, 3] };
+
+/** The uneven groups a bar is felt in, in the meter's own notes, or undefined where every pulse is alike (core_09.AC99). */
+export const meterGroups = (meter: Meter): readonly number[] | undefined => meter.groups ?? ODD_GROUPS[meterName(meter)];
+
+/** Whether two meters are written and grouped alike. */
+export const sameMeter = (a: Meter, b: Meter): boolean => meterName(a) === meterName(b) && String(meterGroups(a)) === String(meterGroups(b));
+
+/** A meter written with its groups ("3+2+2/8"), which are kept only where they say something the meter's name does not. */
+export function groupedMeter(groups: readonly number[], den: number): Meter {
+  const num = groups.reduce((a, b) => a + b, 0), plain = { num, den };
+  const uneven = groups.length > 1 && new Set(groups).size > 1 && (den >= 8 || meterName(plain) in ODD_GROUPS);
+  return uneven && String(groups) !== String(ODD_GROUPS[meterName(plain)]) ? { ...plain, groups: [...groups] } : plain;
+}
+
+/** The pulses of a bar, counted from 0, that start a group after the first (core_09.AC99): [2, 4] in 7/8; none in an even meter. */
+export function groupPulses(meter: Meter): number[] {
+  return groupStarts(meterGroups(meter) ?? [meter.num]).slice(1);
+}
+
+/** Where each group starts, in the groups' own notes. */
+const groupStarts = (groups: readonly number[]): number[] => groups.map((_, i) => groups.slice(0, i).reduce((a, b) => a + b, 0));
 
 /** "6/8". */
 export function meterName(meter: Meter): string {
   return `${meter.num}/${meter.den}`;
 }
 
-/** A compound meter: its beat is three of its notes (6/8, 9/8, 12/8), never 3/8, which counts its three eighths (d332). */
+/** "7/8", or "(3+2+2)/8" where the chart holds its groups (core_09.AC99), as ABC writes it. */
+export const meterText = (meter: Meter): string => (meter.groups ? `(${meter.groups.join('+')})/${meter.den}` : meterName(meter));
+
+/** A compound meter: its beat is three of its notes (6/8, 9/8, 12/8), never 3/8, which counts its three eighths (d332), nor one in uneven groups (2+2+2+3/8). */
 export function isCompound(meter: Meter): boolean {
-  return meter.num > 3 && meter.num % 3 === 0 && meter.den >= 8;
+  return meter.groups === undefined && meter.num > 3 && meter.num % 3 === 0 && meter.den >= 8;
 }
 
 /**
  * The pulse of a meter in ticks (d332): the beat the click, the count-in, the beat lane and a learning run's pace count. The
  * time signature's own note (a quarter in x/4, a half in 2/2, an eighth in 3/8), or three of them in a compound meter (a
- * dotted quarter in 6/8, 9/8 and 12/8). AX-3 provisional: 3/8 counts eighths, 2/2 halves.
+ * dotted quarter in 6/8, 9/8 and 12/8). AX-3 provisional: 3/8, 5/8 and 7/8 count eighths, 2/2 halves.
  */
 export function pulseTicks(meter: Meter, ppq = PPQ): number {
   const note = (ppq * 4) / meter.den;
@@ -122,10 +152,17 @@ export function inMeterNotes(ticks: number, meter: Meter, ppq = PPQ): string {
 
 /**
  * The beam group of a meter in ticks (d332, core_09.AC71): eighths and shorter notes are beamed inside it. The quarter in x/4
- * and in 2/2 (AX-3 provisional), three eighths in x/8 (3/8, 6/8, 9/8, 12/8), as printed music beams them.
+ * and in 2/2 (AX-3 provisional), three eighths in x/8 (3/8, 6/8, 9/8, 12/8), as printed music beams them. 5/8 and 7/8 have
+ * groups of unlike length instead (`beamStarts`).
  */
 export function beamTicks(meter: Meter, ppq = PPQ): number {
   return meter.den >= 8 && meter.num % 3 === 0 ? (ppq * 4 * 3) / meter.den : meter.den <= 4 ? ppq : (ppq * 4) / meter.den;
+}
+
+/** Where the beam groups of a bar in uneven eighths start, in ticks (core_09.AC99): 0, 480 and 960 in 7/8; undefined where all are `beamTicks` long. */
+export function beamStarts(meter: Meter, ppq = PPQ): number[] | undefined {
+  const groups = meter.den >= 8 ? meterGroups(meter) : undefined;
+  return groups && groupStarts(groups).map((at) => (at * ppq * 4) / meter.den);
 }
 
 /**

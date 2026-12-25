@@ -1522,8 +1522,8 @@ export class StaffView {
         if (strength <= 0) continue;
         const lift = this.liftOf(dot, look);
         const mark = this.markOf(dot);
-        const size = role === 'downbeat' ? 0.3 : role === 'ghost' ? 0.09 : 0.22;
-                const alpha = mark ? 1 : (role === 'downbeat' ? 0.55 : role === 'ghost' ? 0.22 : 0.4) * strength;
+        const size = role === 'downbeat' ? 0.3 : role === 'group' ? 0.26 : role === 'ghost' ? 0.09 : 0.22;
+                const alpha = mark ? 1 : (role === 'downbeat' || role === 'group' ? 0.55 : role === 'ghost' ? 0.22 : 0.4) * strength;
         g.fillStyle(mark ? paceColour(mark) : this.theme.ink, Math.min(1, alpha + lift * 0.4 * strength));
         const r = size * S * (1 + 0.35 * lift);
         const y = liftedY(dot.y, lift * (role === 'ghost' ? 0.55 : 1) * look.wave.height * S, r, this.sheet.edges.top);

@@ -130,7 +130,8 @@ export const chartSchema = z
     level: z.int().positive(),
     ppq: z.literal(PPQ),
     tempoMap: z.array(z.object({ tick, bpm: z.number().positive() })).min(1),
-    meterMap: z.array(z.object({ tick, num: z.int().positive(), den: z.int().positive() })).min(1),
+    /** `groups`: how the bar is grouped where the score writes it otherwise than usual (core_09.AC99). */
+    meterMap: z.array(z.object({ tick, num: z.int().positive(), den: z.int().positive(), groups: z.array(z.int().positive()).min(2).optional() })).min(1),
     keyMap: z.array(z.object({ tick, fifths: z.int().min(-7).max(7), mode: z.enum(['major', 'minor']) })).min(1),
     tracks: z.array(trackSchema).min(1),
     notes: z.array(noteSchema),
@@ -208,6 +209,7 @@ export const chartSchema = z
     });
     for (const [i, m] of chart.meterMap.entries()) {
       if (!chart.bars.some((b) => b.startTick === m.tick)) issue('meter change must fall on a bar line', ['meterMap', i, 'tick']);
+      if (m.groups && m.groups.reduce((a, b) => a + b, 0) !== m.num) issue('the groups of a meter must fill its bar', ['meterMap', i, 'groups']);
       if (chart.swing && !SWING_METERS.includes(m.den)) issue('swing is played in x/4 and 2/2 only', ['meterMap', i, 'den']);
     }
 

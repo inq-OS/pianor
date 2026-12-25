@@ -20,7 +20,7 @@ import { keyAt, printedAccidentals, remindedAccidentals } from '../chart/key.ts'
 import { ledgerLinePositions, staffPosition, type Clef } from '../chart/pitch.ts';
 import type { Chart, ChartGrace, ChartNote, ChartRest, ChartTrack, ChartTuplet } from '../chart/schema.ts';
 import { tupletOf, writtenDurOf } from '../chart/tuplets.ts';
-import { NOTE_TICKS, PPQ, beamTicks, fullBarTicks, meterAt, noteLengthOf, ticksPerBar, type Meter } from '../chart/time.ts';
+import { NOTE_TICKS, PPQ, beamStarts, beamTicks, fullBarTicks, meterAt, noteLengthOf, ticksPerBar, type Meter } from '../chart/time.ts';
 import { isJump } from '../chart/roadMap.ts';
 import { cellRooms, layoutBarRepeats, layoutRestRuns, lineCells, restRunOf, shareRestRuns } from './barSigns.ts';
 import { tieLinks } from '../chart/ties.ts';
@@ -1275,7 +1275,8 @@ function staffBeams(chart: Chart, groups: readonly (readonly { note: ChartNote; 
     const bar = chart.bars.find((b) => tick >= b.startTick && tick < b.endTick) ?? chart.bars[chart.bars.length - 1]!;
     const pickup = bar.index === 0 && bar.endTick - bar.startTick < full;
     // each bar beams by its own meter's group (core_09.AC78)
-    return { index: bar.index, beatOrigin: pickup ? bar.endTick - full : bar.startTick, beatTicks: beamTicks(meterAt(chart.meterMap, bar.startTick)) };
+    const meter = meterAt(chart.meterMap, bar.startTick);
+    return { index: bar.index, beatOrigin: pickup ? bar.endTick - full : bar.startTick, beatTicks: beamTicks(meter), starts: beamStarts(meter) };
   };
   // Each voice is beamed on its own (d164); in a bar of two voices its beams take the voice's stem direction.
   const runs: BeamRun[] = [];

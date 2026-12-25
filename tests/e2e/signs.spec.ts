@@ -132,6 +132,25 @@ test.describe('signs on the staff (core_09)', () => {
     expectNoErrors(errors);
   });
 
+  test('(core_09.AC99) odd meters are drawn, beamed in their groups and played to the end', async ({ page }) => {
+    const errors = await openGame(page);
+    await openPiece(page, 'Odd Sampler');
+    const { beams, meters } = await page.evaluate(() => {
+      const { layout } = window.__game.scene.getScene('practice').playSession.staffView;
+      return {
+        beams: (layout.beams as { notes: number[] }[]).map((b) => b.notes.length),
+        meters: (layout.timeSignatures as { staff: number; num: number; den: number }[]).filter((t) => t.staff === 0).map((t) => `${t.num}/${t.den}`),
+      };
+    });
+    expect(meters).toEqual(['7/8', '5/8', '5/4']);
+    expect(beams).toEqual([2, 2, 3, 3, 2, 2, 3, 2]);
+    const at = await page.evaluate(() => window.__game.scene.getScene('practice').playSession.chart.notes.map((n: { midi: number; tick: number }) => [n.tick, n.midi]) as [number, number][]);
+    for (const tick of [...new Set(at.map(([t]) => t))]) await playWithVirtualPiano(page, at.filter(([t]) => t === tick).map(([, midi]) => midi));
+    await toScoreScreen(page);
+    expect(await results(page)).toMatchObject({ mistakes: 0 });
+    expectNoErrors(errors);
+  });
+
   test('(core_09.AC90) a clef that changes inside a staff is drawn, and the next line starts in it', async ({ page }) => {
     const errors = await openGame(page);
     await openPiece(page, 'Clef Sampler');

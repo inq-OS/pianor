@@ -104,7 +104,7 @@ export function compilePiece(input: CompileInput): CompileResult {
   if (!voices || hasErrors(diagnostics)) return failedMeta;
   const meter = parsed.meter!;
   // core_09.AC78: the meter of the header, then each change an M: line in the music made, at its bar line
-  const meterMap = [{ tick: 0, num: meter.num, den: meter.den }, ...(parsed.meterChanges ?? [])];
+  const meterMap = [{ tick: 0, ...meter }, ...(parsed.meterChanges ?? [])];
 
   const barCounts = new Set(voices.map((v) => v.voice.bars));
   if (barCounts.size > 1) {

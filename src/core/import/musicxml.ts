@@ -11,7 +11,7 @@
  */
 import { changesTempo, tempoFromWords, tempoMapWith, wordKind } from '../chart/words.ts';
 import { chordFingersUpright } from './chordFingers.ts';
-import { PPQ } from '../chart/time.ts';
+import { groupedMeter, PPQ, sameMeter, type Meter } from '../chart/time.ts';
 import { spellingToMidi, type Spelling, type Step, STEPS } from '../chart/pitch.ts';
 import { keyAlters, keyAt, type KeyEntry } from '../chart/key.ts';
 import { neighbourLetter, usesLower, usesUpper, type OrnamentKind } from '../chart/ornaments.ts';
@@ -162,7 +162,6 @@ interface Mark<T> {
   at: number;
   value: T;
 }
-type Meter = { num: number; den: number };
 type Key = { fifths: number; mode: 'major' | 'minor' };
 
 /** The words a score writes for the signs of the road (core_09.AC91). */
@@ -618,12 +617,9 @@ class ScoreReader {
   }
 
   private readTime(time: XmlElement): void {
-    const beats = textOf(child(time, 'beats'))
-      .split('+')
-      .map(Number)
-      .reduce((a, b) => a + b, 0);
+    const groups = textOf(child(time, 'beats')).split('+').map(Number), beats = groups.reduce((a, b) => a + b, 0);
     const beatType = num(child(time, 'beat-type'));
-    if (Number.isInteger(beats) && beats > 0 && beatType !== undefined && Number.isInteger(beatType) && beatType > 0) this.meters.push({ measure: this.measure, at: 0, value: { num: beats, den: beatType } });
+    if (Number.isInteger(beats) && beats > 0 && beatType !== undefined && Number.isInteger(beatType) && beatType > 0) this.meters.push({ measure: this.measure, at: 0, value: groupedMeter(groups, beatType) });
     else this.warn.add('time signatures that are not a number over a number ignored');
   }
 
@@ -1972,7 +1968,7 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
     meterMap: changeMap(
       r.meters.map((mk) => ({ tick: at(mk), value: mk.value })),
       meterAt(0),
-      (a, b) => a.num === b.num && a.den === b.den,
+      sameMeter,
     ),
     keyMap,
     ...withClefs(tracks, chartClefs(r, ids, bars.at(-1)!.endTick, at)),

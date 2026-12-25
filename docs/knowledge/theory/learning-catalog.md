@@ -66,7 +66,7 @@ Ids are `<area letter><number>` and stay fixed once given; a lesson in the conte
 | C15 | Other tuplets (duplets, quintuplets) | needs drawing | five, six and more notes to a beat group are drawn (core_09); duplets are not |
 | C16 | Swing feel | drawn | heard, marked and judged in a piece marked for swing (core_09), [ft_1_58](../../features/ft_1_58-smooth-jazz.md) |
 | C17 | Two against three | drawn | |
-| C18 | Odd meters (5/4, 7/8) | needs drawing | |
+| C18 | Odd meters (5/4, 7/8) | drawn | |
 | C19 | Meter changes inside a piece | drawn | |
 | C20 | Beaming | drawn | |
 

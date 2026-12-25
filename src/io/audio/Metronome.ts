@@ -53,6 +53,16 @@ export interface MetronomeOptions {
   output?: AudioNode;
 }
 
+/** A stretch of one meter (core_09.AC78): from click `beat` on, bars of these clicks, the first numbered `bar`. */
+interface ClickStretch {
+  beat: number;
+  bar: number;
+  beatsPerBar: number;
+  beatQuarters: number;
+  /** The clicks that start a group in an odd meter (core_09.AC99). */
+  groupBeats: readonly number[];
+}
+
 /**
  * A metronome that is sample-accurate: a short timer wakes up often, but every click is placed on the audio clock
  * a little ahead of time, so main-thread jitter never moves a beat. Beat times are a perfect grid
@@ -81,7 +91,7 @@ export class Metronome implements MetronomeSound {
   /** Beat times that are not clicked (a grace note sounds there, d121). */
   private silentAtMs: readonly number[] = [];
   /** The meter's stretches (core_09.AC78): from click `beat` on, bars of `beatsPerBar` clicks of `beatQuarters`, the first numbered `bar`. */
-  private segments: { beat: number; bar: number; beatsPerBar: number; beatQuarters: number }[] = [];
+  private segments: ClickStretch[] = [];
   /** The music's own tempo changes (core_09.AC89), against `bpm`. */
   private tempos: readonly ClickTempo[] = [];
   private interval: unknown = null;
@@ -122,12 +132,12 @@ export class Metronome implements MetronomeSound {
     this.beatQuarters = options.beatQuarters !== undefined && options.beatQuarters > 0 ? options.beatQuarters : 1;
     this.nextBeatMs = options.startAtMs ?? this.nowMs() + START_LEAD_MS;
     this.index = Math.max(0, Math.floor(options.firstBeat ?? 0));
-    this.segments = [{ beat: 0, bar: 0, beatsPerBar: this.beatsPerBar, beatQuarters: this.beatQuarters }];
+    this.segments = [{ beat: 0, bar: 0, beatsPerBar: this.beatsPerBar, beatQuarters: this.beatQuarters, groupBeats: options.groupBeats ?? [] }];
     for (const c of options.changes ?? []) {
       const last = this.segments[this.segments.length - 1]!;
       if (c.beat <= last.beat) continue;
       const bar = last.bar + Math.ceil((c.beat - last.beat) / last.beatsPerBar);
-      this.segments.push({ beat: c.beat, bar, beatsPerBar: Math.max(1, Math.round(c.beatsPerBar)), beatQuarters: c.beatQuarters > 0 ? c.beatQuarters : 1 });
+      this.segments.push({ beat: c.beat, bar, beatsPerBar: Math.max(1, Math.round(c.beatsPerBar)), beatQuarters: c.beatQuarters > 0 ? c.beatQuarters : 1, groupBeats: c.groupBeats ?? [] });
     }
     this.beatsLeft = options.beats === undefined ? Number.POSITIVE_INFINITY : Math.max(0, Math.floor(options.beats));
   }
@@ -179,7 +189,7 @@ export class Metronome implements MetronomeSound {
       // and one the click before has placed already (a lap told of late) is passed over
       if (beat.atMs > this.placedToMs + SAME_BEAT_MS) {
         this.placedToMs = beat.atMs;
-        if (!this.silentAtMs.some((ms) => Math.abs(ms - beat.atMs) < SILENT_MATCH_MS)) this.click(beat);
+        if (!this.silentAtMs.some((ms) => Math.abs(ms - beat.atMs) < SILENT_MATCH_MS)) this.click(beat, segment.groupBeats.includes(beat.beatInBar));
         const handle = this.timers.setTimeout(() => {
           this.pending.delete(handle);
           this.beats.emit(beat);
@@ -193,7 +203,7 @@ export class Metronome implements MetronomeSound {
   }
 
   /** The meter's stretch click `index` is in. */
-  private segmentAt(index: number): { beat: number; bar: number; beatsPerBar: number; beatQuarters: number } {
+  private segmentAt(index: number): ClickStretch {
     let found = this.segments[0]!;
     for (const s of this.segments) if (s.beat <= index) found = s;
     return found;
@@ -206,12 +216,12 @@ export class Metronome implements MetronomeSound {
     this.interval = null;
   }
 
-  /** The click on the keyboard, else a short synthesized one: higher and louder on the first beat of the bar. */
-  private click(beat: BeatInfo): void {
+  /** The click on the keyboard, else a short synthesized one: higher and louder on the first beat of the bar, higher where a group starts. */
+  private click(beat: BeatInfo, group: boolean): void {
     const accent = beat.beatInBar === 0;
     if (!this.onComputer && this.keyboardClick?.(accent, beat.atMs)) return;
     const at = Math.max(this.context.currentTime, beat.atMs / MS_PER_SECOND);
-    const hz = accent ? CLICK.accentHz : CLICK.beatHz;
+    const hz = accent || group ? CLICK.accentHz : CLICK.beatHz;
     this.clicked?.(at * MS_PER_SECOND, hz);
     const osc = this.context.createOscillator();
     osc.type = 'square';

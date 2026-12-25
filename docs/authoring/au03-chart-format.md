@@ -19,7 +19,7 @@ The shape below is generated from the zod schema in `src/core/chart/schema.ts`, 
   level: int>0
   ppq: 480
   tempoMap: [{ tick: int>=0, bpm: number>0 }]
-  meterMap: [{ tick: int>=0, num: int>0, den: int>0 }]
+  meterMap: [{ tick: int>=0, num: int>0, den: int>0, groups?: [int>0] }]
   keyMap: [{ tick: int>=0, fifths: int>=-7, mode: "major" | "minor" }]
   tracks: [{ id: string, role: "play" | "accompaniment" | "click", hand: "RH" | "LH" | null, clef: "treble" | "bass" }]
   notes: [{ tick: int>=0, dur: int>0, midi: int>=0, spelling: { step: "C" | "D" | "E" | "F" | "G" | "A" | "B", alter: int>=-2, octave: int>=-1 }, track: string, voice: int>=1, bar: int>=0, finger?: int>=1, tieNext?: boolean, dynamic?: "pp" | "p" | "mp" | "mf" | "f" | "ff", sudden?: "sf" | "sfz" | "fp", articulations?: ["staccatissimo" | "staccato" | "tenuto" | "accent" | "marcato" | "fermata"], rolled?: true, courtesy?: true, leaning?: true, gliss?: int>=-9007199254740991, text?: string }]

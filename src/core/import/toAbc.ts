@@ -13,7 +13,7 @@
  * sign) is written as a whole bar with rests; each with a warning (ft_Y_04.AC31).
  */
 import { bpmAt, tempoMapWith, wordKind } from '../chart/words.ts';
-import { METERS, PPQ, meterAt, meterName, ticksPerBar } from '../chart/time';
+import { METERS, PPQ, meterAt, meterName, meterText, ticksPerBar } from '../chart/time';
 import { printedAccidentals, type KeyEntry } from '../chart/key';
 import { abcPitch, type Clef } from '../chart/pitch';
 import { MAX_GRACE_GROUP, type Chart, type ChartNote, type ChartTuplet } from '../chart/schema';
@@ -249,7 +249,7 @@ function frameOf(chart: Chart, options: ChartAbcOptions, warnings: string[]): Fr
   for (const m of chart.meterMap.slice(1)) {
     const bar = chart.bars.findIndex((b) => b.startTick <= m.tick && m.tick < b.endTick);
     if (chart.bars[bar]?.startTick !== m.tick) return `the meter changes inside bar ${bar + bars.printedOffset}: the game changes meter at a bar line`;
-    if (bar > 0) meterChanges.set(bar, meterName(m));
+    if (bar > 0) meterChanges.set(bar, meterText(m));
   }
   if (chart.repeats?.some((r) => r.endings)) warnings.push('first and second endings are written as bars of the repeat');
   return { meter, fullOf, ...bars, tracks, repeats: chart.repeats ?? [], roadMap: chart.roadMap ?? [], barRepeats: repeatedBars(chart), restRuns: drawnRestRuns(chart), keyChanges, meterChanges, ...(options.gaps ? { gaps: [] } : {}), tuplets: chart.tuplets ?? [], rests: chart.rests };
@@ -1051,7 +1051,7 @@ export function chartToAbc(source: Chart, options: ChartAbcOptions = {}): ChartA
   const tempoLines = tempoLinesOf(chart, words, warnings);
   const key = chart.keyMap[0]!;
   const lines = [
-    'X:1', `T:${cleanTitle(options.title ?? chart.title)}`, `M:${frame.meter.num}/${frame.meter.den}`, 'L:1/8',
+    'X:1', `T:${cleanTitle(options.title ?? chart.title)}`, `M:${meterText(frame.meter)}`, 'L:1/8',
     `Q:${tempoLines.get(0)!}`, ...(chart.swing ? ['R:swing'] : []), `K:${abcKey(key.fifths, key.mode)}`,
   ];
   for (const hand of hands) lines.push(`V:${hand} clef=${frame.tracks.get(hand)!.clef}`);
