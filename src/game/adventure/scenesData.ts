@@ -1,5 +1,7 @@
 import birdCallsJson from '../../../content/band/bird-calls.json';
+import questionsJson from '../../../content/band/questions.json';
 import musiciansJson from '../../../content/band/musicians.json';
+import { questionsSchema, type Question } from '../../core/band/answerRound';
 import { birdCallsSchema, type BirdCall } from '../../core/band/birdCall';
 import { parseMusicians, type Musician } from '../../core/band/persuade';
 import { sceneDataSchema, type SceneData } from '../../core/scene/scene';
@@ -60,6 +62,8 @@ export const CONVERSATIONS: ReadonlyMap<string, Conversation> = new Map(Object.v
 /** The characters who can be won for the student's band (ft_1_83), by id, validated once. */
 export const MUSICIANS: ReadonlyMap<string, Musician> = parseMusicians(musiciansJson);
 
+/** The traveler's questions (ft_1_83), validated once. */
+export const QUESTIONS: readonly Question[] = questionsSchema.parse(questionsJson).questions;
 /** The birdwatcher's calls (ft_1_83), validated once. */
 export const BIRD_CALLS: readonly BirdCall[] = birdCallsSchema.parse(birdCallsJson).calls;
 

@@ -71,7 +71,7 @@ describe('where a character is drawn to (ft_1_25.AC7)', () => {
   });
 
   it('ft_1_25.AC7 the traveler is met most often in the village', () => {
-    const share = shares((day) => wanderersToday(sendWanderer(plain, 'traveller', day), day, open, wanderers)['traveller']);
+    const share = shares((day) => wanderersToday(sendWanderer(plain, 'sailor', day), day, open, wanderers)['sailor']);
     expect(share['plaza']!).toBeGreaterThan(0.5);
     expect(Object.keys(share).sort()).toEqual(ids(open));
   });

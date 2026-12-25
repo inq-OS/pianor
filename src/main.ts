@@ -56,6 +56,7 @@ import { FirstSightScene } from './game/FirstSightScene';
 import { MendScene } from './game/MendScene';
 import { BirdCallScene } from './game/BirdCallScene';
 import { SoftScene } from './game/SoftScene';
+import { AnswerScene } from './game/AnswerScene';
 import { MemoryScene } from './game/MemoryScene';
 import { EndingScene } from './game/EndingScene';
 import { SteadyScene } from './game/SteadyScene';
@@ -379,6 +380,7 @@ async function startGame(): Promise<void> {
       BirdCallScene,
       SoftScene,
       MemoryScene,
+      AnswerScene,
       ModeScene,
       SteadyScene,
       RhythmScene,

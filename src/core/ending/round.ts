@@ -24,6 +24,8 @@ export interface EndingRound {
   readonly missing: readonly number[];
   /** How many letters a missing note may lie from the one before it; null: any home note. */
   readonly move: number | null;
+  /** No note stands three times running, so what the student makes up is a tune (ft_1_83's answers). */
+  readonly varied?: true;
 }
 
 /** The stretches of `chart` a round can take: four bars of single notes that end on the home note of their one major key, no note held over the last bars. */
@@ -108,7 +110,14 @@ function homeAway(written: Chart, index: number, places = readablePlaces(written
 export function openPlaces(round: EndingRound, placed: readonly Spelling[]): number[] {
   const { written, missing, move } = round, places = readablePlaces(written);
   const from = diatonicIndex(placed.at(-1) ?? beforeEnd(round).spelling), left = missing.length - placed.length - 1;
-  return places.filter((i) => (move === null || Math.abs(i - from) <= move) && homeAway(written, i, places) <= left * (move ?? 0));
+  const near = places.filter((i) => (move === null || Math.abs(i - from) <= move) && homeAway(written, i, places) <= left * (move ?? 0));
+  return round.varied ? near.filter((i) => !tooOften(round, placed, i, left)) : near;
+}
+
+/** Whether a note at `i` would stand a third time running, or, with one note left, would leave only a third home note to end on. */
+function tooOften({ written, missing }: EndingRound, placed: readonly Spelling[], i: number, left: number): boolean {
+  const before = [...melodyIn(written).slice(0, -missing.length).map((n) => n.spelling), ...placed].slice(-2).map(diatonicIndex);
+  return before.at(-1) === i && ((before.length === 2 && before[0] === i) || (left === 1 && homeAway(written, i) === 0));
 }
 
 /** Those places as the notes a key there writes. */

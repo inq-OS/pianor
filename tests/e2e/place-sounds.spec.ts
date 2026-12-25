@@ -108,7 +108,7 @@ test.describe('place sounds (ft_1_40)', () => {
     await page.evaluate(async () => {
       const { profiles } = window.__game.registry.get('context'), { id } = profiles.profile;
       const won = (job: string) => ({ rounds: 3, provenOn: '1998-11-20', joinedOn: '1998-11-21', job });
-      await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters: { traveller: { on: false }, puuvaim: { on: false } } } });
+      await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters: { sailor: { on: false }, puuvaim: { on: false } } } });
       await profiles.saveWorld(id, { ...(await profiles.worldOf(id))!, flags: ['met-fisherman', 'known-fisherman', 'met-accordionist', 'known-accordionist'], band: { musicians: { fisherman: won('second'), accordionist: won('chords') }, evenings: { fisherman: { on: '1998-11-22', playedOn: '1998-11-22' } } } });
     });
     await open(page, 'knoll');
@@ -135,7 +135,7 @@ test.describe('place sounds (ft_1_40)', () => {
     const errors = await openGame(page, '?sky=dusk&now=1998-11-26T12:00:00&wind=1');
     await page.evaluate(async () => {
       const { profiles } = window.__game.registry.get('context'), { id } = profiles.profile;
-      await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters: { traveller: { on: false }, puuvaim: { on: false } } } });
+      await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters: { sailor: { on: false }, puuvaim: { on: false } } } });
       // enough practice that everybody may be met
       profiles.practiceLogOf = () => Promise.resolve({ bars: [], droppedMs: { '1998-11-20': 3 * 3_600_000 } });
     });
@@ -179,7 +179,7 @@ test.describe('place sounds (ft_1_40)', () => {
     await page.evaluate(async () => {
       const { profiles } = window.__game.registry.get('context'), { id } = profiles.profile;
       const won = (job: string) => ({ rounds: 3, provenOn: '1998-11-20', joinedOn: '1998-11-21', job });
-      await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters: { traveller: { on: false }, puuvaim: { on: false } } } });
+      await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters: { sailor: { on: false }, puuvaim: { on: false } } } });
       await profiles.saveWorld(id, { ...(await profiles.worldOf(id))!, flags: ['met-fisherman', 'known-fisherman', 'met-accordionist', 'known-accordionist'], band: { musicians: { fisherman: won('second'), accordionist: won('chords'), scholar: won('tune') } } });
     });
     await clickButton(page, 'menu', await menuButton(page, 'Back'));

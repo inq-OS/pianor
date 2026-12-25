@@ -105,14 +105,14 @@ describe('who stands where today, for every player (ft_1_37 slice 3)', () => {
   describe('a homesick wanderer comes by itself on some days (ft_1_73.AC7)', () => {
     const home = new Set(['home'] as const), DAYS = Array.from({ length: 200 }, (_, i) => new Date(Date.UTC(1998, 0, 1 + i)).toISOString().slice(0, 10));
     const none = { log: { bars: [] }, player: 'p', answers: home };
-    const comes = (day: string, over: Partial<CastTodayInput> = {}) => castToday(input({ ...none, day, ...over }), rules).wanderers.traveller !== undefined;
+    const comes = (day: string, over: Partial<CastTodayInput> = {}) => castToday(input({ ...none, day, ...over }), rules).wanderers.sailor !== undefined;
     const first = DAYS.find((d) => comes(d))!;
 
     it('ft_1_73.AC7 on about one day in four, the same all day, with a learned piece to ask for once it is well', () => {
       const share = DAYS.filter((d) => comes(d)).length / DAYS.length;
       expect(share).toBeGreaterThan(0.15);
       expect(share).toBeLessThan(0.35);
-      expect(castToday(input({ ...none, day: first }), rules).wanderers).toEqual({ traveller: { scene: expect.any(String), piece: 'a' } });
+      expect(castToday(input({ ...none, day: first }), rules).wanderers).toEqual({ sailor: { scene: expect.any(String), piece: 'a' } });
     });
 
     it('ft_1_73.AC7 never for a student who cannot help it, nor when the teacher switched it off or gave it a piece', () => {
@@ -120,16 +120,16 @@ describe('who stands where today, for every player (ft_1_37 slice 3)', () => {
         expect(comes(day, { answers: new Set(['reach']) })).toBe(false);
         expect(comes(day, { answers: undefined })).toBe(false);
         expect(comes(day, { learned: [] })).toBe(false);
-        expect(comes(day, { curriculum: setCast(plain, 'traveller', { on: false }) })).toBe(false);
-        expect(comes(day, { curriculum: setCast(plain, 'traveller', { piece: 'b' }) })).toBe(false);
+        expect(comes(day, { curriculum: setCast(plain, 'sailor', { on: false }) })).toBe(false);
+        expect(comes(day, { curriculum: setCast(plain, 'sailor', { piece: 'b' }) })).toBe(false);
       }
     });
 
     it('ft_1_73.AC7 ft_1_73.AC9 helped in part it comes every day for some days, then on its share of days again; made well it stays that day, and then is away', () => {
-      const begun = helpRound(empty, 'traveller', true, DAYS[0]!, 'far-home'), came = DAYS.map((day) => comes(day, { world: begun }));
+      const begun = helpRound(empty, 'sailor', true, DAYS[0]!, 'far-home'), came = DAYS.map((day) => comes(day, { world: begun }));
       expect(came.slice(0, AILMENT_RULES.waitDays)).toEqual(Array.from({ length: AILMENT_RULES.waitDays }, () => true));
       expect(came.slice(AILMENT_RULES.waitDays)).toEqual(DAYS.slice(AILMENT_RULES.waitDays).map((day) => comes(day)));
-      const well = Array.from({ length: AILMENT_RULES.rounds }).reduce<WorldState>((w) => helpRound(w, 'traveller', true, first, 'far-home'), empty);
+      const well = Array.from({ length: AILMENT_RULES.rounds }).reduce<WorldState>((w) => helpRound(w, 'sailor', true, first, 'far-home'), empty);
       const after = DAYS.slice(DAYS.indexOf(first));
       expect(after.slice(0, AILMENT_RULES.wellDays).map((day) => comes(day, { world: well }))).toEqual([true, ...Array.from({ length: AILMENT_RULES.wellDays - 1 }, () => false)]);
       expect(after.some((day, i) => i >= AILMENT_RULES.wellDays && comes(day, { world: well }))).toBe(true);
@@ -163,17 +163,17 @@ describe('who stands where today, for every player (ft_1_37 slice 3)', () => {
 
   describe('who stands in another place now (ft_1_22.AC15)', () => {
     const day = '1998-11-18', always = setCast(setCast(plain, 'puuvaim', { chance: 1, hours: { 3: [[16, 18]] } }), 'fisherman', { chance: 1 });
-    const cast = { ...castToday(input({ curriculum: always, minute: 17 * 60 }), rules), wanderers: { traveller: { scene: 'port', piece: 'a' } } };
+    const cast = { ...castToday(input({ curriculum: always, minute: 17 * 60 }), rules), wanderers: { sailor: { scene: 'port', piece: 'a' } } };
     const from = (scene: string, now: { day?: string; minute?: number } = {}, shown: string[] = []) =>
       standingElsewhere(cast, always, day, { day, minute: 17 * 60, ...now }, { scene, shown: new Set(shown) }, rules.presence);
 
     it('ft_1_22.AC15 tells of characters and wanderers by their scene, and of nobody who stands here', () => {
-      expect(from('knoll')).toEqual([{ id: 'fisherman', scene: 'docks' }, { id: 'traveller', scene: 'port' }]);
-      expect(from('docks')).toEqual([{ id: 'puuvaim', scene: 'knoll' }, { id: 'traveller', scene: 'port' }]);
+      expect(from('knoll')).toEqual([{ id: 'fisherman', scene: 'docks' }, { id: 'sailor', scene: 'port' }]);
+      expect(from('docks')).toEqual([{ id: 'puuvaim', scene: 'knoll' }, { id: 'sailor', scene: 'port' }]);
     });
 
     it('ft_1_22.AC15 leaves out one whose hours closed since the cast was read', () => {
-      expect(from('docks', { minute: 18 * 60 })).toEqual([{ id: 'traveller', scene: 'port' }]);
+      expect(from('docks', { minute: 18 * 60 })).toEqual([{ id: 'sailor', scene: 'port' }]);
     });
 
     it('ft_1_22.AC15 tells of nobody once the day has turned', () => {
@@ -181,23 +181,23 @@ describe('who stands where today, for every player (ft_1_37 slice 3)', () => {
     });
 
     it('ft_1_22.AC15 leaves out one who is shown here whatever the day says, as to a power user', () => {
-      expect(from('knoll', {}, ['fisherman', 'puuvaim'])).toEqual([{ id: 'traveller', scene: 'port' }]);
+      expect(from('knoll', {}, ['fisherman', 'puuvaim'])).toEqual([{ id: 'sailor', scene: 'port' }]);
     });
   });
 
   it('ft_1_37.AC6 a wanderer sent for today stands in an open scene and asks for a learned piece; with none learned it does not come', () => {
-    const sent = sendWanderer(plain, 'traveller', '1998-11-18');
+    const sent = sendWanderer(plain, 'sailor', '1998-11-18');
     const today = castToday(input({ curriculum: sent }), rules).wanderers;
-    expect(today['traveller']?.piece).toBe('a');
-    expect(['knoll', 'port']).toContain(today['traveller']?.scene);
+    expect(today['sailor']?.piece).toBe('a');
+    expect(['knoll', 'port']).toContain(today['sailor']?.scene);
     expect(castToday(input({ curriculum: sent, learned: [] }), rules).wanderers).toEqual({});
     expect(castToday(input({ curriculum: sent, day: '1998-11-19' }), rules).wanderers).toEqual({});
   });
 
   it('ft_1_22.AC16 a wanderer asks for another piece than it was last played on an earlier day, and what it hears today changes nothing today', () => {
     for (const day of Array.from({ length: 12 }, (_, i) => `1998-11-${String(i + 10)}`)) {
-      const piece = (gifts: WorldState['wandererGifts']) => castToday(input({ day, curriculum: sendWanderer(plain, 'traveller', day), learned: ['a', 'b'], world: { ...empty, ...(gifts ? { wandererGifts: gifts } : {}) } }), rules).wanderers.traveller?.piece;
-      const gift = (on: string) => [{ day: on, wanderer: 'traveller', item: 'copper-coin', piece: 'b' }];
+      const piece = (gifts: WorldState['wandererGifts']) => castToday(input({ day, curriculum: sendWanderer(plain, 'sailor', day), learned: ['a', 'b'], world: { ...empty, ...(gifts ? { wandererGifts: gifts } : {}) } }), rules).wanderers.sailor?.piece;
+      const gift = (on: string) => [{ day: on, wanderer: 'sailor', item: 'copper-coin', piece: 'b' }];
       expect(piece(gift('1998-11-01'))).toBe('a');
       expect(piece(gift(day))).toBe(piece(undefined));
     }

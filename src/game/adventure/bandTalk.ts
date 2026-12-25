@@ -44,10 +44,11 @@ const ROUNDS = {
   call: { scene: 'birdCall', picture: 'call' },
   soft: { scene: 'soft', picture: 'night' },
   memory: { scene: 'memory', picture: 'songs' },
+  answer: { scene: 'answer', picture: 'bridge' },
 } as const;
 const hasScreen = (ask: BandAsk): ask is keyof typeof ROUNDS => ask in ROUNDS;
 
-/** Opens what the talk with musician `id` led to, and it comes back to `back`: the rounds of its beat, pages read at sight, calls found by ear, a tune played softly or from memory, learning or practising its part, or playing that part to it. */
+/** Opens what the talk with musician `id` led to, and it comes back to `back`: the rounds of its beat, pages read at sight, calls found by ear, a tune played softly or from memory, questions answered, learning or practising its part, or playing that part to it. */
 export function startBandAsk(scene: Phaser.Scene, ask: BandAsk, { id, world, day, back }: { readonly id: CharacterId; readonly world: WorldState; readonly day: DayString; readonly back: KeriScreen }): boolean {
   const musician = MUSICIANS.get(id);
   if (!musician) return false;

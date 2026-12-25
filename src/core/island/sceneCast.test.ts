@@ -14,33 +14,33 @@ const characters = [characterDefSchema.parse(fishermanJson), characterDefSchema.
 const knoll = sceneDataSchema.parse(knollJson), docks = sceneDataSchema.parse(docksJson);
 const atKnoll = { own: 'knoll', characters: 'knoll' }, atDocks = { own: 'docks', characters: 'docks' };
 const people = scenePeople(knoll, atKnoll, characters, DEFAULT_WANDERER_RULES.wanderers);
-const day: CastToday = { characters: { puuvaim: 'knoll', fisherman: 'docks' }, picked: { puuvaim: 'knoll', fisherman: 'docks' }, wanderers: { traveller: { scene: 'plaza', piece: 'a' } }, helper: null };
+const day: CastToday = { characters: { puuvaim: 'knoll', fisherman: 'docks' }, picked: { puuvaim: 'knoll', fisherman: 'docks' }, wanderers: { sailor: { scene: 'plaza', piece: 'a' } }, helper: null };
 
 describe('a power user changes the cast of a scene (ft_Y_20.AC9)', () => {
   it('ft_Y_20.AC9 one brought here stands here and nowhere else, one sent away stands nowhere, and the day itself is untouched', () => {
     const before = structuredClone(day);
-    const cast = withChanges(day, atKnoll, people, new Map([['fisherman', true], ['puuvaim', false], ['traveller', true]]));
+    const cast = withChanges(day, atKnoll, people, new Map([['fisherman', true], ['puuvaim', false], ['sailor', true]]));
     expect(cast.characters).toEqual({ fisherman: 'knoll' });
     expect(cast.picked).toEqual({ fisherman: 'knoll' });
-    expect(cast.wanderers).toEqual({ traveller: { scene: 'knoll', piece: 'a' } });
-    expect([...castHereNow(cast, atKnoll, people)].sort()).toEqual(['fisherman', 'traveller']);
+    expect(cast.wanderers).toEqual({ sailor: { scene: 'knoll', piece: 'a' } });
+    expect([...castHereNow(cast, atKnoll, people)].sort()).toEqual(['fisherman', 'sailor']);
     expect(day).toEqual(before);
     expect(withChanges(day, atKnoll, people, new Map())).toBe(day);
   });
 
   it('ft_Y_20.AC9 a wanderer who does not come today is brought with nothing to ask; one in another scene is not sent away from here', () => {
-    expect(withChanges({ ...day, wanderers: {} }, atKnoll, people, new Map([['traveller', true]])).wanderers).toEqual({ traveller: { scene: 'knoll' } });
-    expect(withChanges(day, atKnoll, people, new Map([['traveller', false], ['fisherman', false]]))).toEqual(day);
+    expect(withChanges({ ...day, wanderers: {} }, atKnoll, people, new Map([['sailor', true]])).wanderers).toEqual({ sailor: { scene: 'knoll' } });
+    expect(withChanges(day, atKnoll, people, new Map([['sailor', false], ['fisherman', false]]))).toEqual(day);
   });
 
   it('ft_Y_20.AC9 one who never comes to a scene has no place in it, and a taken place with no other as near is full', () => {
     const there = scenePeople(docks, atDocks, characters, DEFAULT_WANDERER_RULES.wanderers);
-    expect(Object.fromEntries(castStates(docks, there, new Set(['fisherman'])))).toEqual({ fisherman: 'here', puuvaim: 'never', traveller: 'free' });
+    expect(Object.fromEntries(castStates(docks, there, new Set(['fisherman'])))).toEqual({ fisherman: 'here', puuvaim: 'never', sailor: 'free' });
     const second: ScenePerson = { ...there.find((p) => p.id === 'fisherman')!, id: 'second' };
     expect(castStates(docks, [...there, second], new Set(['fisherman'])).get('second')).toBe('full');
     // the traveler's place is one of several as near, so a second visitor finds another
-    const visitor: ScenePerson = { ...there.find((p) => p.id === 'traveller')!, id: 'visitor' };
-    expect(castStates(docks, [...there, visitor], new Set(['traveller'])).get('visitor')).toBe('free');
+    const visitor: ScenePerson = { ...there.find((p) => p.id === 'sailor')!, id: 'visitor' };
+    expect(castStates(docks, [...there, visitor], new Set(['sailor'])).get('visitor')).toBe('free');
   });
 
   it('ft_Y_20.AC9 a scene with a ground takes as many as it has places to walk to', () => {

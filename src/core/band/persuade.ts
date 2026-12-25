@@ -11,8 +11,8 @@ import { SKY_PHASES, type SkyPhase } from '../sky/skyPhase';
 import { VOICE_SAMPLES, type VoiceInstrument } from '../sound/sceneVoices';
 import { JOBS, partPieceId, type Job } from './tune.ts';
 
-/** What a character may ask before it shows its part, each music of another kind: a `beat` steady enough to work to; the chords kept going under its `dance`; new pages read at `sight`; a `call` found by ear; a second voice held against its tune, a `duet`; a tune played `soft`; an old one from `memory`. */
-export const ASKINGS = ['beat', 'dance', 'sight', 'call', 'duet', 'soft', 'memory'] as const;
+/** What a character may ask before it shows its part, each music of another kind: a `beat` steady enough to work to; the chords kept going under its `dance`; new pages read at `sight`; a `call` found by ear; a second voice held against its tune, a `duet`; a tune played `soft`; an old one from `memory`; an `answer` made up to its question. */
+export const ASKINGS = ['beat', 'dance', 'sight', 'call', 'duet', 'soft', 'memory', 'answer'] as const;
 export type Asking = (typeof ASKINGS)[number];
 
 /** The askings played in time over the scene while the musician plays its tune, each with the job whose part the student has. */

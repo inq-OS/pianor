@@ -1,5 +1,4 @@
 import { breathsOf, moveOf, type Touch } from '../../core/band/playing';
-import type { Musician } from '../../core/band/persuade';
 import type { BandNote } from '../../core/band/score';
 import { STUDENT, type Seats } from '../../core/band/seats';
 import { JOBS, partPieceId, type PartId } from '../../core/band/tune';
@@ -36,10 +35,10 @@ export interface PartTaken {
 }
 
 /** The parts the musicians of `seats` play of `tune`: the fuller one of a job once the student has learned it, else the plain one (ft_1_83 rule 6). */
-export function partsTaken(scene: Phaser.Scene, tune: string, seats: Seats, now: PlaceNow = IN_THE_ROOM, players: ReadonlyMap<string, Pick<Musician, 'instrument'>> = MUSICIANS): PartTaken[] {
+export function partsTaken(scene: Phaser.Scene, tune: string, seats: Seats, now: PlaceNow = IN_THE_ROOM): PartTaken[] {
   const { pieces, profiles } = contextOf(scene);
   return JOBS.flatMap((job) => {
-    const who = seats[job], musician = who === undefined || who === STUDENT ? undefined : players.get(who);
+    const who = seats[job], musician = who === undefined || who === STUDENT ? undefined : MUSICIANS.get(who);
     if (who === undefined || !musician) return [];
     const full = profiles.learnProgressOf(partPieceId(tune, `${job}-full`)).learnedAt !== undefined;
     const part: PartId = full ? `${job}-full` : job, chart = pieces.find(partPieceId(tune, part))?.chart;

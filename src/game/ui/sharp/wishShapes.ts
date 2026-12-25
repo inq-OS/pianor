@@ -55,6 +55,13 @@ const INSTRUMENTS: Partial<Record<VoiceInstrument, SharpIcon>> = {
     ...tube([[4.4, 2.8], [8, 3.6], [12, 1.8], [17, 3.2]], 1.3, C.gold),
     ...tube([[4.6, 15.6], [17.4, 4.4]], 2, C.brown),
   ),
+  nylon: icon(
+    ...tube([[11.4, 7.6], [18.4, 3]], 1.3, C.brownDark), ...tube([[18.4, 3], [20.6, 1.6]], 2, C.umberDark),
+    ellipse(6, 11.6, 4.6, 4.3, { fill: C.gold, stroke: C.ink, width: RIM }), ellipse(10.2, 8.8, 3.3, 3.1, { fill: C.gold, stroke: C.ink, width: RIM }),
+    ellipse(6.8, 11, 3.2, 2.8, { fill: C.gold }), ellipse(9.4, 9.3, 2.5, 2.2, { fill: C.gold }),
+    ellipse(8.4, 9.9, 1.5, 1.5, { fill: C.umberDark }),
+    stroke([[4.6, 12.4], [18.4, 3]], 0.5, C.white), stroke([[3.6, 11.4], [5.8, 14]], 0.9, C.umberDark),
+  ),
   trumpet: icon(
     ...tube([[1.6, 7], [16, 7]], 1.1, C.gold),
     ...tube([[5.4, 7], [4.6, 9.8], [5.6, 12.6], [12.6, 12.6], [13.6, 9.8], [12.8, 7]], 1.1, C.gold),

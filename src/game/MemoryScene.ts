@@ -3,19 +3,16 @@ import { diatonicIndex, midiToSpelling } from '../core/chart/pitch';
 import { heldFrom } from '../core/learn/gaps';
 import { pageNeeds } from '../core/band/evening';
 import { memoryRound, type MemoryRound } from '../core/band/memoryRound';
-import { PERSUADE_RULES } from '../core/band/persuade';
 import { partPieceId } from '../core/band/tune';
 import type { NoteJudged } from '../core/judge';
 import type { StepRow } from '../core/learn/rowQuest';
 import type { VoiceInstrument } from '../core/sound/sceneVoices';
-import { MUSICIANS } from './adventure/scenesData';
 import { contextOf } from './context';
 import { PlaySession } from './practice/PlaySession';
-import { TuneRoundsScene, type AskData, type TrainerKind } from './quests/TuneRoundsScene';
+import { askingKind, askingProgress, askingVoice, type AskingStep, type AskingStepId } from './quests/askingRounds';
+import { TuneRoundsScene, type AskData } from './quests/TuneRoundsScene';
 import type { MissMark } from './ui/sharp/transposeShapes';
 
-const STEPS = [{ id: 'first' }, { id: 'second' }, { id: 'third' }] as const;
-type MemoryStepId = (typeof STEPS)[number]['id'];
 
 /** The line read to its end stands so long before its notes go. */
 const GONE_AFTER_MS = 900;
@@ -25,8 +22,8 @@ const GONE_AFTER_MS = 900;
  * their own pace; then its notes are gone and they play it again from memory, each found note coming back to its place. A wrong
  * key says up or down, near or far. The rules are `core/band/memoryRound.ts`.
  */
-export class MemoryScene extends TuneRoundsScene<MemoryStepId, (typeof STEPS)[number], MemoryRound> {
-  protected readonly kind: TrainerKind<(typeof STEPS)[number]> = { pay: 'memory', steps: STEPS, row: () => 1, asked: 'memory.listen', whole: 'memory.whole' };
+export class MemoryScene extends TuneRoundsScene<AskingStepId, AskingStep, MemoryRound> {
+  protected readonly kind = askingKind('memory', 'memory.listen', 'memory.whole');
   /** The line is read; else it is played from memory. */
   private reading = true;
   /** The notes that are gone, not found again yet. */
@@ -39,7 +36,7 @@ export class MemoryScene extends TuneRoundsScene<MemoryStepId, (typeof STEPS)[nu
 
   override init(data?: Partial<AskData>): void {
     super.init(data);
-    this.who = MUSICIANS.get(data?.ask?.character ?? '')?.instrument ?? null;
+    this.who = askingVoice(data);
   }
 
   protected override get voice(): VoiceInstrument | null {
@@ -47,9 +44,8 @@ export class MemoryScene extends TuneRoundsScene<MemoryStepId, (typeof STEPS)[nu
   }
 
   /** Where the student stands is the asking's own count. */
-  protected get progress(): StepRow<MemoryStepId> {
-    const counted = Math.min(this.askedBand?.rounds ?? 0, PERSUADE_RULES.rounds);
-    return { cleared: STEPS.slice(0, counted).map((s) => s.id), row: 0, rounds: counted };
+  protected get progress(): StepRow<AskingStepId> {
+    return askingProgress(this.askedBand);
   }
 
   protected keep(): Promise<boolean> {
