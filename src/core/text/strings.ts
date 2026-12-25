@@ -2783,6 +2783,7 @@ export const strings = {
   'kiur.headsUp.birdwatcher': 'Somebody sits quite still {place}, with a flute.',
   'kiur.headsUp.scholar': 'Somebody writes the wind down {place}, and plays a clarinet.',
   'kiur.headsUp.accordionist': 'Somebody is playing an accordion {place}. Shall we dance?',
+  'kiur.headsUp.traveller': 'Somebody with a guitar is {place}. They must have come a long way.',
   'kiur.headsUp.band.plaza': 'Your band is playing on the plaza today. Shall we go and listen?',
   'kiur.headsUp.fire.knoll': 'Somebody is making merry music by the bonfire tonight. Shall we go and listen?',
   'kiur.headsUp.lone.docks': 'How it blows! Somebody is sheltering in the hut at the docks and playing the guitar.',
