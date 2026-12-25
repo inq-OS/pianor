@@ -62,7 +62,7 @@ test.describe('turning pieces on and off', () => {
     await openPieces(page);
     expect(await sceneTexts(page, 'pieces')).toEqual(expect.arrayContaining(['Pieces']));
     // the drawers' labels are sharp text (d338), not display lettering
-    expect((await sceneTexts(page, 'pieces')).filter((text) => /^A[a-z]{0,2}$/.test(text))).not.toEqual([]); // A, or Al and Au as the book grows
+    expect((await sceneTexts(page, 'pieces')).filter((text) => /^A[a-z]{0,2}(-A[a-z]{0,2})?$/.test(text))).not.toEqual([]); // A, or Al, or Al-An as the book grows
     expect(await letteredTexts(page, 'pieces')).toEqual([]);
     const card = await openDrawerWith(page, PIECE);
     // and the piece's title on its index card, sharp too
