@@ -634,10 +634,11 @@ test.describe('the lesson studio (ft_1_43)', () => {
     // a due day typed on the keys, for this student alone
     const due = studio.getByLabel('Due: First weeks');
     await due.focus();
-    await studio.keyboard.type('01202099');
+    const year = new Date().getFullYear() + 1; // a due day comes after today, the opening day
+    await studio.keyboard.type(`0120${year}`);
     await studio.keyboard.press('Enter');
     await expect(studio.locator('[data-part="said"]')).toContainText('the days are changed');
-    await expect(due).toHaveValue('2099-01-20');
+    await expect(due).toHaveValue(`${year}-01-20`);
     await studio.getByRole('button', { name: 'Undo' }).click();
     await expect(due).toHaveValue('');
     // undone and made again, and taken back
