@@ -293,13 +293,14 @@ class PulseClock {
       return;
     }
     const speed = (scale * written) / played;
-    if (this.locked === null && b.bar >= this.firstBar + PULSE_FOLLOW.lockBars && this.lockGaps >= PULSE_FOLLOW.lockGaps) this.finish();
+    if (this.locked === null && b.bar >= this.firstBar + PULSE_FOLLOW.lockBars && this.lockGaps >= PULSE_FOLLOW.lockGaps && !this.guessed) this.finish();
     if (this.locked === null) {
       this.pending.push(p);
       b.band = 'pending';
       if (slipped) return;
       this.rate = followRate(this.rate, speed, { gain: PULSE_FOLLOW.lockGain, band: PULSE_FOLLOW.lockBand });
       this.lockGaps += 1;
+      if (this.guessed && b.bar >= this.firstBar + PULSE_FOLLOW.lockBars && this.agreed()) this.finish();
       return;
     }
     this.judge(p, this.rate);
@@ -311,6 +312,12 @@ class PulseClock {
     this.doubted.push(p);
     const paced = this.doubted.filter((d) => d.pace !== null).length;
     if (paced >= PULSE_FOLLOW.lockGaps && paced > this.lockGaps) this.finish();
+  }
+
+  /** From a guessed start: whether most of the gaps, more than a lock takes, are in time at one pace, or there are so many that they never will be. */
+  private agreed(): boolean {
+    const paced = [...this.pending, ...this.doubted].filter((p) => p.pace !== null);
+    return paced.length > PULSE_FOLLOW.lockGaps && (paced.length >= 3 * PULSE_FOLLOW.lockGaps || 2 * fitting(paced, lockPace(paced)) > paced.length);
   }
 
   /** The student's pace on the clock, played ms per written ms; 1 before it has one. */
