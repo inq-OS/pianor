@@ -505,7 +505,7 @@ Read as search summaries for [music-styles.md](music-styles.md) (ft_1_94), unles
 - **Tango accompaniment.** A thesis of Leiden University, https://scholarlypublications.universiteitleiden.nl/access/item%3A2930760/view, and Adam Tully's introduction, https://adamtully.com/single-post/2017/04/27/intro-to-accompaniment-rhythm. Read: abstract. Found: 3+3+2 is marcato on the first, fourth and seventh eighth; plain marcato is about four fifths of it. For: ft_1_94. Outcome: used.
 - **Polska (dance).** Wikipedia. https://en.wikipedia.org/wiki/Polska_(dance). Read: abstract. Found: the Norwegian pols leans on one and three. For: the labajalg, for want of an Estonian source. Outcome: used.
 - **Labajalg** in Sõnaveeb, https://sonaveeb.ee/search/unif/dlall/dsall/labajalg, and a Tartu thesis on accordion players of Läänemaa, 2025 (dspace.ut.ee). Read: abstract. Found: a moderate dance in 3/4, from fiddle and bagpipe. For: ft_1_94. Outcome: background.
-- **Freepats: World and rare percussion.** https://freepats.zenvoid.org/Percussion/world-and-rare-percussion.html. Read: abstract. Found: cajón, hand clap, claves, egg shaker, CC0. For: ft_1_94 slice 2. Outcome: planned there; the site is closed to the cloud.
+- **Freepats: World and rare percussion.** https://freepats.zenvoid.org/Percussion/world-and-rare-percussion.html. Read: whole, and downloaded. Found: cajón, hand clap, claves, egg shaker, CC0. For: ft_1_94 slice 2. Outcome: used (22 of its recordings; no brushes in it).
 
 ### Solos joined from phrases
 

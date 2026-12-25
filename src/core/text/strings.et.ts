@@ -3709,7 +3709,7 @@ export const stringsEt: Record<StringKey, string> = {
   'backing.removeBar': 'Võta see takt ära',
   'backing.blues': '12-taktiline bluus',
   'backing.swing': 'Minoorne sving, 16 takti',
-  'credits.band': 'Kitarrid ja kontrabass: Shinyguitar ja Meatbass, Karoryfer Lecolds; nailonkitarr, FreePats; saksofon, VCSL (CC0)',
+  'credits.band': 'Kitarrid ja kontrabass: Shinyguitar ja Meatbass, Karoryfer Lecolds; nailonkitarr ja käsilöökpillid, FreePats; saksofon, VCSL (CC0)',
   'band.job.tune': 'viis',
   'band.job.second': 'teine hääl',
   'band.job.chords': 'akordid',

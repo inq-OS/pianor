@@ -3,8 +3,8 @@ id: "ft_1_94"
 title: "Styles: flamenco, bossa nova, tango, musette and others"
 scope: "Twelve styles of music the band can play in: flamenco rumba and soleá, bossa nova, tango, klezmer, valse musette, French chanson, labajalg, choro, blues, ragtime and noir jazz, each with its rhythm, bass, meter, tempo and chords; chosen in the backing tracks, later with hand percussion, in the island's evenings, and in passages and pieces the student reads"
 effort: "large"
-status: "built: the twelve styles as ways of playing in the backing tracks, over their own chords, the player's or a song's; the maintainer liked a clip of each; left: claps, shaker and foot stamps, the styles on the island, passages and pieces to read"
-completeness: 22
+status: "built: the twelve styles as ways of playing in the backing tracks, over their own chords, the player's or a song's; the maintainer liked a clip of each; hand claps, shaker, box drum and sticks beat with seven of them; left: brushes for noir, the styles on the island, passages and pieces to read"
+completeness: 30
 depends_on: ["ft_1_81"]
 ---
 # ft_1_94: Styles
@@ -22,19 +22,20 @@ AX-0: a style is learned by playing in it: its rhythm in the left hand, its scal
 5. **A song keeps its meter, tempo and chords,** so it is offered only the styles in its meter: a waltz can be a musette, no rumba.
 6. **The style's own chords** stand in the menu of progressions while the track is played in it.
 7. **The title names the way of playing and the meter,** "My tracks: Tango, 4/4": the styles share one picture on the settings bar. In the menu they stand apart from the plain ways. Soleá is written "Soleares" there, its other name, for the pixel font has no "á".
+8. **Hands beat beside the band** in the styles that have them (`taps` in `FIGURES`; `src/io/audio/Taps.ts`): claps and a box drum in the rumba, claps on the soleares' five accents, shaker and sticks in the bossa, a shaker in choro and blues, the box drum in klezmer and as the foot on the floor in the labajalg. Tango, musette, chanson and ragtime are played without. A beat is placed by the moment it is loudest, for a shaker takes 40 to 80 ms to get there. While the attached keyboard plays the band they are silent (ft_1_81 rule 22), and under a song's page in practice there are none: the student counts there.
 
-`AX-3 provisional:` the rows, tempos and instruments of `FIGURES`; that the labajalg leans on one and three.
+`AX-3 provisional:` the rows, tempos, instruments and hands of `FIGURES`; that the labajalg leans on one and three.
 
 ## Slices
 
 | Slice | What | Effort |
 |---|---|---|
 | 1 | (built) Twelve styles in the backing tracks | medium |
-| 2 | Hand percussion: claps for flamenco, a shaker for bossa and choro, brushes for noir, a foot on the floor for the labajalg, from free recordings | simple |
+| 2 | (built) Hand percussion from free recordings: claps, shaker, box drum, sticks; brushes for noir wait for a free recording | simple |
 | 3 | The styles on the island: a character or an evening plays in one, with a tune of its own (with [ft_1_82](ft_1_82-characters-hum.md)) | medium |
 | 4 | Read and play in a style: the tunes of the sketches as pieces, First sight passages, the left hand of each style by steps | large |
 
-- TODO(R2): slice 2, from FreePats' "World and rare percussion" (CC0: cajón, hand clap, claves, egg shaker); waits for its site to be allowed in the cloud, or for the files.
+- IDEA: brushes on a snare for noir jazz; FreePats' set has none.
 - TODO(R2): the labajalg's accents from an Estonian source.
 - NEEDS-HUMAN: how the twelve sound in the game, on the computer's guitar and on the EZ-220's piano.
 
@@ -44,3 +45,4 @@ AX-0: a style is learned by playing in it: its rhythm in the left hand, its scal
 - **ft_1_94.AC2** Every style plays its own chords as a track that is kept and heard, a new chord on its root, and no two styles are the same.
 - **ft_1_94.AC3** Chords set by hand stay under a style, in its meter; a progression nobody changed gives way to the style's own; undo brings both back.
 - **ft_1_94.AC4** From the menu a student opens their own tracks, picks a style by name, hears it and finds it again later; a song offers only the styles of its meter.
+- **ft_1_94.AC5** Claps, shaker, box drum and sticks beat in whole bars with the styles that have them, each heard on its time, no two strokes in a row the same recording, and stop with the band.
