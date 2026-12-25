@@ -276,9 +276,10 @@ function renderResults(): void {
       el('tr', {}, el('td', {}, 'Keyboard later than the speakers (keyboard out − speakers)'), el('td', { className: 'num', id: 'derived-keyboard' }, ms(derived.keyboardAfterSpeakersMs))),
       el('tr', {}, el('td', {}, 'MIDI there and back (keyboard out + key)'), el('td', { className: 'num', id: 'derived-roundtrip' }, ms(derived.midiRoundTripMs))),
       el('tr', {}, el('td', {}, 'A press exactly on the click is judged late by (speakers + key)'), el('td', { className: 'num', id: 'derived-judged' }, ms(derived.judgedLateByMs)))),
-    el('p', { className: 'hint', id: 'proposal' }, proposal
-      ? `Proposed offset for Tempo mode: ${proposal.ms.toFixed(1)} ms (from the ${proposal.from === 'microphone' ? 'microphone tests' : 'metronome match'}). Not applied: the judge stays as it is until the maintainer decides (core_01 slice d). The keyboard's own key-to-sound time is not in it; no test here can see it.`
-      : 'No offset to propose yet: run the speakers test and the key test, or the metronome match.'),
+    el('p', { className: 'hint', id: 'proposal' }, ...(proposal
+      ? [`Proposed offset for Tempo mode: ${proposal.ms.toFixed(1)} ms (from the ${proposal.from === 'microphone' ? 'microphone tests' : 'metronome match'}). Not applied from here: `,
+        el('a', { href: 'system.html', target: '_blank' }, 'System config'), ' has a button that tries it (input, input.midi.lateMs). The keyboard\'s own key-to-sound time is not in it; no test here can see it.']
+      : ['No offset to propose yet: run the speakers test and the key test, or the metronome match.'])),
   );
 }
 

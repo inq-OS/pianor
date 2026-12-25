@@ -23,6 +23,7 @@ import type { PieceCatalogue } from './pieceCatalogue';
 import type { SongCatalogue } from './songCatalogue';
 import type { ProfileService } from './profile/ProfileService';
 import type { SkyPhase } from '../core/sky/skyPhase';
+import type { Weather } from '../core/sky/weather';
 import type { Wind } from '../core/sky/wind';
 import type { SaveSign } from './saveSign';
 
@@ -55,7 +56,7 @@ export interface GameFlags {
   /** The staff demo's view settings. */
   staffDemo: StaffDemoView;
   /** Dev-only sky switches (ft_1_14 AC6): a forced phase and an instant; both null in a production build. */
-  sky: { phase: SkyPhase | null; now: number | null; wind: Wind | null };
+  sky: { phase: SkyPhase | null; now: number | null; wind: Wind | null; weather: Weather | null };
   /** True in a dev server: the admin screen lists the dev pages and the draft switch. False in a production build. */
   devTools: boolean;
   /** Dev-only autoplay (`?autoplay=1`): the game starts on the piece list, where the director expects it. False in a production build. */

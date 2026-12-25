@@ -11,7 +11,7 @@ const book: FireBook = {
   ]),
   tunes: [{ id: 'haul', kind: 'sea' }, { id: 'waltz', kind: 'dance' }, { id: 'branle', kind: 'dance' }, { id: 'air', kind: 'quiet' }, { id: 'ode', kind: 'feast' }],
 };
-const all = [...book.musicians.keys()], calm = { phase: 'dusk', wind: 0 } as const;
+const all = [...book.musicians.keys()], calm = { phase: 'dusk', wind: 0, weather: 'clear' } as const;
 const year = daysBetween('1998-01-01', '1998-12-31'), evenings = year.map((day) => fireEvening(day, calm, book, all));
 const jolly = year.filter((_, i) => evenings[i] !== null);
 
@@ -20,10 +20,11 @@ describe('an evening of music by the fire (ft_1_82 rule 22)', () => {
     expect(jolly.length / year.length).toBeGreaterThan(FIRE_RULES.chance - 0.1);
     expect(jolly.length / year.length).toBeLessThan(FIRE_RULES.chance + 0.1);
     for (const day of jolly) {
-      for (const phase of ['dawn', 'day'] as const) expect(fireEvening(day, { phase, wind: 0 }, book, all)).toBeNull();
-      expect(fireEvening(day, { phase: 'dusk', wind: 2 }, book, all)).toBeNull();
+      for (const phase of ['dawn', 'day'] as const) expect(fireEvening(day, { phase, wind: 0, weather: 'clear' }, book, all)).toBeNull();
+      expect(fireEvening(day, { phase: 'dusk', wind: 2, weather: 'clear' }, book, all)).toBeNull();
+      expect(fireEvening(day, { ...calm, weather: 'rain' }, book, all)).toBeNull();
       // the same people and tune from dusk into the night
-      expect(fireEvening(day, { phase: 'night', wind: 1 }, book, all)).toEqual(fireEvening(day, calm, book, all));
+      expect(fireEvening(day, { phase: 'night', wind: 1, weather: 'clear' }, book, all)).toEqual(fireEvening(day, calm, book, all));
     }
   });
 

@@ -17,7 +17,7 @@ import { noteLabel, type NoteNaming } from '../../core/text/noteName';
 import { contextOf } from '../context';
 import { motionAllowed } from '../motion';
 import { markStandIns, phraseMark, tellAwaited } from './awaitedKeys';
-import { notesReadInto } from '../practice/notesRead';
+import { barReader, notesReadInto } from '../practice/notesRead';
 import { PracticeController } from '../practice/PracticeController';
 import { ChartPlayer } from '../preview/ChartPlayer';
 import { exchangeToken } from '../ui/pixel/errandArt';
@@ -613,7 +613,7 @@ export class ExchangeView {
     this.stopTurnKeys?.();
     this.stopTurnKeys = null;
     this.playingNow = 'student';
-    const notesRead = notesReadInto(this.scene, turn.answer);
+    const notesRead = notesReadInto(this.scene, turn.answer, barReader(() => contextOf(this.scene).profiles.profile.practice, turn.piece, turn.answer, (bar) => bar + turn.answerInPiece.first));
     const heard: JudgeEvent[] = [];
     this.heard = { events: heard, turn };
     const mark = phraseMark('exchange');

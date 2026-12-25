@@ -160,7 +160,7 @@ const beatHelp = (page: Page) => page.evaluate(() => {
   const scene = window.__game.scene.getScene('practice') as unknown as { playSession: { staffView: { beatHelpShown(): { line: number | null; system: number | null; flash: number } } | null } };
   return scene.playSession.staffView?.beatHelpShown() ?? { line: null, system: null, flash: 0 };
 });
-/** The brightest the frame shines and the places the line stands at over the next `ms`, frame by frame. */
+/** The brightest the frame shines and the places the line stands at over the next `ms`, at every frame of the game (the page paints fewer, and misses a short light). */
 const watchHelp = (page: Page, ms: number) => page.evaluate((wait) => new Promise<{ flash: number; lines: number[] }>((resolve) => {
   const seen = { flash: 0, lines: [] as number[] };
   const from = performance.now();
@@ -171,7 +171,7 @@ const watchHelp = (page: Page, ms: number) => page.evaluate((wait) => new Promis
       seen.flash = Math.max(seen.flash, now.flash);
       if (now.line !== null) seen.lines.push(now.line);
     }
-    if (performance.now() - from < wait) requestAnimationFrame(look);
+    if (performance.now() - from < wait) window.__game.events.once('poststep', look);
     else resolve(seen);
   };
   look();

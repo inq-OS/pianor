@@ -6,12 +6,13 @@
 import { z } from 'zod';
 import type { CharacterId } from '../contracts';
 import { SKY_PHASES, type SkyPhase } from '../sky/skyPhase';
+import type { Weather } from '../sky/weather';
 import type { Wind } from '../sky/wind';
 import type { WorldState } from './worldState';
 import { placeKindSchema, type PlaceKind } from '../world/placeKind';
 
 /** The moment an outing starts: the sky and the wind on the picture, and how many times today the characters have moved. */
-export interface Moment { readonly move: number; readonly phase: SkyPhase; readonly wind: Wind }
+export interface Moment { readonly move: number; readonly phase: SkyPhase; readonly wind: Wind; readonly weather: Weather }
 
 /** What the student has done by playing: in all, and for this character. */
 export interface Deeds {
@@ -26,7 +27,7 @@ export interface Deeds {
 /** What a walk out on the island is settled by, all of it as it stood when the student set out, so nobody moves while they are out. */
 export interface Outing extends Omit<Deeds, 'taught' | 'well'> { readonly moment: Moment; readonly world: Pick<WorldState, 'met' | 'helped'>; /** The minute of the day it began at; absent, any. */ readonly minute?: number }
 /** The first outing of a plain day of a student who has done nothing yet. */
-export const PLAIN_OUTING: Outing = { moment: { move: 0, phase: 'day', wind: 1 }, world: { met: {} }, minutes: 0, learned: 0 };
+export const PLAIN_OUTING: Outing = { moment: { move: 0, phase: 'day', wind: 1, weather: 'clear' }, world: { met: {} }, minutes: 0, learned: 0 };
 /** The minutes played in a day after which the characters move on (once for each). */
 export const MOVE_MINUTES = 10;
 

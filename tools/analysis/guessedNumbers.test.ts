@@ -24,6 +24,7 @@ import { pieceChart } from './labelledSet';
 import { measureNumber, realPlayOf, type RealPlay } from './realPlay';
 
 const PIECE = 'twinkle-twinkle';
+const SONGS = ['twinkle-twinkle', 'au-clair-de-la-lune', 'aunt-rhody', 'auld-lang-syne'];
 /** Long enough to tell a share near all right from one a little under it: bad days are rare, so few days prove little. */
 const DAYS = 90;
 const dayOf = (iso: string) => iso.slice(0, 10);
@@ -130,6 +131,15 @@ const PLANTED: Record<string, (truth: number, random: Dealt) => RealPlay> = {
     // XP a play so that the steps from level 2 on, 100 to 300 XP wide, take `truth` plays in the middle
     return Array.from({ length: Math.ceil((900 * truth) / 200) }, (_, i) => ({ ...attempt(0, i), pieceId: piece, result: { ...result, chartId: piece }, pieceXp: Math.round(200 / truth) }));
   }).map((a, i) => ({ ...a, n: i + 1 })) } }),
+  'piece.retained': (truth, random) => {
+    // three clean plays on a day have the piece learned; from the next day on the day's first play is as planted, those after it and those of later weeks are clean
+    const play = (pieceId: string, day: number, minute: number, share: number) => pieceChart(pieceId)!.bars.map((_, index) => bar(day, index, { pieceId, at: at(day, minute, index), notes: 20, firstTry: right(20, share, random) }));
+    return backup({ bars: SONGS.flatMap((song) => [0, 1, 2, 3, 4, 5, 6, 7, 8].flatMap((day) => [0, 1, 2].flatMap((n) => play(song, day, 5 * n, n === 0 && day > 0 && day < 6 ? truth : 1)))) });
+  },
+  'topic.practised': (truth, random) => {
+    const record = (topic: string, day: number, minute: number, share: number) => ({ at: at(day, minute), topics: [topic], source: 'trainer' as const, ref: 'note', items: 20, firstTry: right(20, share, random) });
+    return backup({ knowledge: { evidence: days(1, (day) => day).filter((day) => day < 9).flatMap((day) => ['B1', 'B2', 'B3', 'B4', 'B5', 'B6'].flatMap((topic) => [record(topic, day, 0, day > 0 && day < 6 ? truth : 1), record(topic, day, 5, 1)])) } });
+  },
   'helper.done': (truth, random) => {
     let curriculum: Curriculum = { base: 85, pieces: [], calendar: [] };
     for (let day = 0; day < DAYS; day += 1) {
@@ -286,6 +296,16 @@ describe('the guessed numbers against planted play (core_24.AC1)', () => {
     const from = (day: number, to: number) => backup({ profile: { placing }, knowledge: { record: Array.from({ length: to - day }, (_, i) => day + i).reduce((kept, d) => keepAnswers(kept, items.map((item) => ({ item, firstTry: false })), at(d), dayOf), emptyRecord()) } });
     expect(measureNumber(number('placing.held'), [from(15, 60)])).toMatchObject([{ answers: 0, verdict: 'few' }]);
     expect(measureNumber(number('placing.held'), [from(1, 3)])).toMatchObject([{ verdict: 'few', groups: 2 }]);
+  });
+
+  it('core_24.AC1 a topic called practised before the oldest record kept, or a piece never called learned, says nothing', () => {
+    const round = (day: number, firstTry: number) => ({ at: at(day), topics: ['B2'], source: 'trainer' as const, ref: 'note', items: 20, firstTry });
+    const folded = { records: 9, items: 180, firstTry: 180, from: at(0), to: at(1), bestShare: 1 };
+    const evidence = [2, 3, 4, 5, 6, 7].map((day) => round(day, 12));
+    expect(measureNumber(number('topic.practised'), [backup({ knowledge: { evidence, summaries: { B2: { trainer: folded } } } })])).toMatchObject([{ answers: 0, verdict: 'few' }]);
+    expect(measureNumber(number('topic.practised'), [backup({ knowledge: { evidence } })])).toMatchObject([{ answers: 0, verdict: 'few' }]);
+    const bars = [1, 2, 3, 4, 5].flatMap((day) => pieceChart(PIECE)!.bars.map((_, index) => bar(day, index, { firstTry: 2 })));
+    expect(measureNumber(number('piece.retained'), [backup({ bars })])).toMatchObject([{ answers: 0, verdict: 'few' }]);
   });
 
   it('core_24.AC1 a loop older than the log of its piece says nothing', () => {

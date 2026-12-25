@@ -1,7 +1,7 @@
 // Covers ft_0_17.AC14.
 import { describe, expect, it } from 'vitest';
 import { Random } from '../random';
-import { NEW_KEY_SHARE, pickTarget } from './noteTrainer';
+import { NOTE_ROUND_RULES, pickTarget } from './noteTrainer';
 import { nextNoteLevel, readingRange } from './readingRound';
 import { shippedLadders } from '../../../tests/helpers/ladders';
 
@@ -55,7 +55,7 @@ describe('the note-name trainer on the reading ladder (ft_0_17.AC14)', () => {
       previous = target;
     }
     // a third drawn from the new notes, plus E4's share of the draws from all three keys
-    expect(fresh / n).toBeGreaterThan(1 / NEW_KEY_SHARE);
+    expect(fresh / n).toBeGreaterThan(1 / NOTE_ROUND_RULES.newKeyEvery);
     expect(fresh / n).toBeLessThan(0.6);
   });
 

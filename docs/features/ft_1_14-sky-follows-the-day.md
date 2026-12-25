@@ -17,14 +17,14 @@ The painted room, the map of Keri and its scenes show the real time of day on Ke
 
 1. **Sun** (`src/core/sky/sun.ts`): the sun's elevation from a UTC instant and a place (NOAA low-precision formulas, about one minute of error). No dependency, no network. Time zone and summer time play no part; only a wrong PC clock gives a wrong sky.
 2. **Phase** (`src/core/sky/skyPhase.ts`): `night` below -6 degrees, `dawn` or `dusk` from -6 to +3 (dawn while the sun rises), `day` above +3. Place (Keri's lighthouse, 59.698722 N, 25.0227421 E, `KERI`) and thresholds are one options object with these defaults.
-3. **Look** (`src/core/sky/sceneLook.ts`): `sceneLook(instant, options)` returns `{ phase, season: null, weather: null, holidays: [] }`. Scenes read only this, so ft_Y_14 (seasons, weather, holidays) fills the rest without rewiring.
+3. **Look** (`src/core/sky/sceneLook.ts`): `sceneLook(instant, options)` returns `{ phase, season: null, weather, wind, holidays: [] }`. Scenes read only this, so ft_Y_14 (seasons, holidays, the real weather) fills the rest without rewiring.
 4. **Palettes** (`src/game/ui/pixel/sky/skyLooks.ts`): dawn, day and dusk each replace the four sky ramps of the night palette (sky 4, cloud 5, moon 3, halo 3), same lengths and dark-to-light order; night is the base palette. `paletteFor(look)` returns the full palette. Colours below are mock values (AX-3 provisional).
 5. **Flags per phase** (polish slice, R3, not built): stars and specks off in day (built), faint (half) at dawn and dusk; in dawn, day and dusk the moon is drawn in the sun colours without craters; a campfire glow only at dusk and night.
 6. **When it changes:** the phase is decided when a scene opens and does not change while it is open (AX-3 provisional).
 7. **Dev switches:** `?sky=dawn|day|dusk|night` forces a phase (built); `?now=<ISO time>` sets the instant (built); `docs/url-switches.md`. Nothing is saved.
 8. **The room's window** shows the sea view in the same phase: sky, sun or moon, a cloud or two, the sea with a horizon and a strip of far shore (`outside` in `src/game/ui/pixel/keri/roomSet.ts`, d111); the whole room is lit for the phase (daylight by day, lamps and fire from dusk to dawn). Same sky, cloud, moon and halo slots as item 4; stars only where item 5 allows.
 9. **Polish slice (R3):** item 5 in full, one end-to-end screenshot per phase (baselines from the baseline workflow).
-10. No save change, no new dependency. Not in this feature: seasons, weather, holidays, a fade between phases, the sun moving across the sky, a place other than Keri in settings.
+10. No save change, no new dependency. Not in this feature: seasons, holidays, the real weather, a fade between phases, the sun moving across the sky, a place other than Keri in settings.
 
 ## Acceptance criteria
 
@@ -36,6 +36,7 @@ The painted room, the map of Keri and its scenes show the real time of day on Ke
 - **ft_1_14.AC6** `?sky=` and `?now=` set the phase and the instant; nothing is saved.
 - **ft_1_14.AC8** The room's window shows a sea view (sky, sun or moon, sea, far shore) in the same phase as the map of Keri and its scenes, and the same `?sky=` switch sets it.
 - **ft_1_14.AC9** AX-3 provisional: one wind for the whole scenery (weather effects must be consistent over all scenery details). `sceneLook` carries a `wind` from 0 (calm) to 3 (storm), and everything that moves in a picture of Keri reads that one number (in the knoll: the grass, the sea and the smoke; ft_1_19.AC5). Until the real weather sets it ([ft_Y_14](ft_Y_14-seasonal-and-holiday-looks.md)), each day has its own wind from the day's number; the dev switch `?wind=0..3` (or `calm`, `waves`, `restless`, `stormy`) shows any strength. Decoration only, nothing saved (`src/core/sky/wind.ts`).
+- **ft_1_14.AC10** AX-3 provisional: it rains on about one day in four, oftener the harder it blows, the whole day, picked from the day's number with nothing asked of the network (`src/core/sky/weather.ts`). In every scene outdoors and on the main menu the student then sees rain fall, leaning with the wind, drops bursting on the ground, more clouds, the colours dull and only what burns still glowing, and no fireflies; from inside the docks' hut it falls beyond the posts (`src/game/ui/pixel/rain.ts`). `?weather=clear` or `rain` shows either; with reduced motion the streaks hang still.
 - **ft_1_14.AC7** The four phases look calm and right on the target laptop, in the room, on the map and in the scenes. [human]
 
 ## Phase colours (mock values, dark to light)
@@ -51,5 +52,6 @@ The painted room, the map of Keri and its scenes show the real time of day on Ke
 
 Work tags ([how-we-work.md](../how-we-work.md)); the closed issue in brackets keeps the earlier discussion.
 
+- TODO(R2): show the rain (AC10) in the room's window and over the map of Keri too: both sound of it and look dry.
 - IDEA(Later): a per-player setting that locks the sky to dawn, day, dusk or night in place of the real time, through the one `sceneLook` seam (`src/core/sky/`).
 - TODO(R2): the Keri sunrise and sunset references in `src/core/sky/sun.test.ts` (AC1) were computed from the code, not read from the NOAA solar calculator; check one date against NOAA (or the USNO's one-day table) and fix the references if they differ. It needs a computer with the open internet: a cloud session's network refuses both.
