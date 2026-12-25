@@ -22,7 +22,7 @@ import { rhythmItems, strikes } from './rhythm';
 import { asWritten, startsShown, strikeLeft, strikesOf, takeKey } from './strikes';
 import { KEY_RANGE, type PitfallReason, type StaffWriting, wrongArcs, wrongChange } from './parts';
 import { waysOf, type StepWay } from './flow';
-import { onRoot, rootGroups, type RootGroup } from './roots';
+import { onRoot, rootGroups, strokesAsWritten, type RootGroup } from './roots';
 import { PlayedPick, pickOrder } from './pick';
 import { headOf, playedPath, wrongPhrase } from './phrase';
 import { FERMATA_FACTOR } from './sounds';
@@ -278,6 +278,12 @@ export class LessonRun {
   round(): { at: number; of: number } | null {
     const group = this.groupNow();
     return group && group.roots.length > 1 ? { at: (this.rounds.get(group) ?? 0) + 1, of: group.roots.length } : null;
+  }
+
+  /** Strokes drawn over the step now, as they stand on the step as written. */
+  asWritten(strokes: readonly KeptStroke[]): KeptStroke[] {
+    const group = this.groupNow();
+    return group ? strokesAsWritten(this.lesson, group, this.rounds.get(group) ?? 0, strokes) : [...strokes];
   }
 
   /** Where a right answer leads: out of steps with a root left, to the first of them on the next root (core_17 rule 11). */

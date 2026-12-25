@@ -26,8 +26,8 @@ export class LivePen {
   private pointer: number | null = null;
   private told = 0;
 
-  /** `changed` is called with the drawing over the step as it stands, a stroke still being drawn with it. */
-  constructor(private readonly board: LiveBoard, private readonly changed: (step: number) => void, private readonly redrawTools: () => void) {
+  /** `keep` is called when the drawing over the step is to be kept in the lesson; `changed` with the drawing over the step as it stands, a stroke still being drawn with it. */
+  constructor(private readonly board: LiveBoard, private readonly changed: (step: number) => void, private readonly redrawTools: () => void, private readonly keep: (step: number) => void) {
     this.glass.addEventListener('pointerdown', (e) => this.press(e));
     this.glass.addEventListener('pointermove', (e) => this.move(e));
     for (const end of ['pointerup', 'pointercancel'] as const) this.glass.addEventListener(end, (e) => { if (e.pointerId === this.pointer) this.lift(); });
@@ -68,13 +68,15 @@ export class LivePen {
     this.kept();
   }
 
-  /** The inks, Undo and Clear. */
+  /** The inks, Undo, Clear and Keep. */
   tools(): HTMLElement[] {
-    const { strokes } = this.board.on(this.step);
+    const { strokes } = this.board.on(this.step), fresh = this.board.canKeep(this.step), kept = !fresh && strokes.length > 0;
+    const name = t(kept ? 'studio.live.keptNow' : 'studio.live.keep');
     return [
       ...PEN_INKS.map((ink) => h('button', { class: 'ink', 'data-ink': ink, title: t(`studio.live.ink.${ink}`), 'aria-label': t(`studio.live.ink.${ink}`), 'aria-pressed': String(ink === this.ink), onclick: () => { this.ink = ink; this.redrawTools(); } }, h('i', { style: `background:${hex(PEN_COLOURS[ink])}` }))),
       h('button', { title: t('studio.live.undoStroke'), 'aria-label': t('studio.live.undoStroke'), 'data-action': 'pen-undo', disabled: !this.board.canUndo(this.step), onclick: () => this.undo() }, '↶'),
       h('button', { title: t('studio.live.clear'), 'aria-label': t('studio.live.clear'), 'data-action': 'pen-clear', disabled: strokes.length === 0, onclick: () => { this.board.clear(this.step); this.kept(); } }, '🗑'),
+      h('button', { title: name, 'aria-label': name, 'data-action': 'pen-keep', disabled: !fresh, onclick: () => this.keep(this.step) }, kept ? '✓' : '📌'),
     ];
   }
 

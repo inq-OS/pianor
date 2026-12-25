@@ -7,7 +7,7 @@
 import { diatonicIndex, isBlackKey, midiToSpelling, noteName, spellingToMidi, type Spelling } from '../chart/pitch';
 import { spellingsOf } from './lesson';
 import { KEY_RANGE } from './parts';
-import type { Block, LessonSource, LessonStep } from './source';
+import type { Block, KeptStroke, LessonSource, LessonStep } from './source';
 
 /** Steps that go round the same roots: their first and last place in the lesson. */
 export interface RootGroup {
@@ -83,6 +83,10 @@ function movedStaff(block: StaffBlock, by: number): StaffBlock {
   };
 }
 
+/** A drawing follows the notes or the keys it stands by, by letters. */
+const movedStrokes = (strokes: readonly KeptStroke[], letters: number): KeptStroke[] =>
+  strokes.map((s) => (s.on === 'page' ? s : { ...s, points: s.points.map(([x, y]): [number, number] => (s.on === 'keys' ? [x + letters, y] : [x, y - letters / 2])) }));
+
 function movedBlock(block: Block, by: number): Block {
   const up = (notes: readonly number[]) => notes.map((n) => n + by);
   switch (block.type) {
@@ -95,18 +99,24 @@ function movedBlock(block: Block, by: number): Block {
       ...(block.pick ? { pick: { ...block.pick, options: block.pick.options.map((o) => (o.notes ? { ...o, notes: up(o.notes) } : o)) } } : {}),
     };
     case 'spotlight': return block.on === 'keys' && block.span ? { ...block, span: [block.span[0] + by, block.span[1] + by] } : block;
-    // a drawing follows the notes or the keys it stands by, by letters
-    case 'drawing': {
-      const letters = Math.round((by * 7) / 12);
-      return { ...block, strokes: block.strokes.map((s) => (s.on === 'page' ? s : { ...s, points: s.points.map(([x, y]): [number, number] => (s.on === 'keys' ? [x + letters, y] : [x, y - letters / 2])) })) };
-    }
+    case 'drawing': return { ...block, strokes: movedStrokes(block.strokes, Math.round((by * 7) / 12)) };
     default: return block;
   }
 }
 
+/** How far the steps of `group` stand on its root `round` from how they are written; 0 where that root does not fit the keyboard. */
+const movedBy = (lesson: Pick<LessonSource, 'steps'>, group: RootGroup, round: number): number => fitted(lesson.steps.slice(group.first, group.last + 1), group.roots[round] ?? 0) ?? 0;
+
+/** Whether the notes of step `first` to `last` fit the keyboard `by` half steps away, there or an octave off. */
+export const rootFits = (lesson: Pick<LessonSource, 'steps'>, first: number, last: number, by: number): boolean => fitted(lesson.steps.slice(first, last + 1), by) !== null;
+
+/** Strokes drawn while `group` was on its root `round`, as they stand on the steps as written. */
+export const strokesAsWritten = (lesson: Pick<LessonSource, 'steps'>, group: RootGroup, round: number, strokes: readonly KeptStroke[]): KeptStroke[] =>
+  movedStrokes(strokes, 0 - Math.round((movedBy(lesson, group, round) * 7) / 12));
+
 /** The lesson with the steps of `group` on its root `round` (counted from 0); as written where that root does not fit the keyboard. */
 export function onRoot(lesson: LessonSource, group: RootGroup, round: number): LessonSource {
-  const own = lesson.steps.slice(group.first, group.last + 1), by = fitted(own, group.roots[round] ?? 0) ?? 0;
+  const by = movedBy(lesson, group, round);
   if (by === 0) return lesson;
   return { ...lesson, steps: lesson.steps.map((s, i) => (i < group.first || i > group.last ? s : { ...s, blocks: s.blocks.map((b) => movedBlock(b, by)) })) };
 }

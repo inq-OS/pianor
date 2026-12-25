@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { keepDrawing, LiveBoard, liveMessage, notesFor, thinned, type PenStroke } from './live';
+import { keepDrawing, keptIn, LiveBoard, liveMessage, notesFor, thinned, type PenStroke } from './live';
 import { lessonSourceSchema, type LessonSource } from '../lessons/source';
 
 const stroke = (x: number): PenStroke => ({ ink: 'red', points: [[x, 0.5], [x + 0.1, 0.5]] });
@@ -72,10 +72,11 @@ describe('the teacher\'s own notes in live mode', () => {
   });
 });
 
-it('ft_1_43 rule 7: a drawing is kept in its step after what was kept there, with only the points its lines need', () => {
+it('ft_1_43 rule 7: a drawing is kept in its step in place of the one there, and taken out with its last stroke, with only the points its lines need', () => {
   const lesson = lessonSourceSchema.parse({ schemaVersion: 2, id: 'mine', version: 1, topic: 'D1', needs: [], steps: [{ kind: 'show', blocks: [{ type: 'say', text: 'Look' }] }] });
   const stroke = { ink: 'red', on: 'page', points: [[0, 0], [1, 1]] } as const, kept = { ...stroke, points: [[0, 0], [1, 1]] as [number, number][] };
-  const once = keepDrawing(lesson, 0, [kept]), twice = keepDrawing(once, 0, [{ ...kept, ink: 'blue' }]);
+  const once = keepDrawing(lesson, 0, [kept]), twice = keepDrawing(once, 0, [...keptIn(once, 0), { ...kept, ink: 'blue' }]);
+  expect(keepDrawing(twice, 0, [])).toEqual(lesson);
   expect(lessonSourceSchema.parse(twice)).toEqual(twice);
   expect(twice.steps[0]!.blocks.map((b) => (b.type === 'drawing' ? b.strokes.map((s) => s.ink) : b.type))).toEqual(['say', ['red', 'blue']]);
   expect(keepDrawing(lesson, 0, [])).toBe(lesson);

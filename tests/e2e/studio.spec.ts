@@ -331,6 +331,10 @@ test.describe('the lesson studio (ft_1_43)', () => {
     await game.keyboard.press('Escape');
     await expect(game.getByRole('button', { name: 'Take up the pen' })).toHaveCount(1);
     await waitForScene(game, 'lesson');
+    // kept in the lesson from here, held to its notes by the student's window; one more stroke can be kept too
+    await studio.locator('[data-action="pen-keep"]').click();
+    await expect(studio.locator('[data-action="pen-keep"]')).toBeDisabled();
+    await expect(studio.locator('[data-action="pen-keep"]')).toHaveText('✓');
     // cleared, brought back, and another step has a clean picture
     await studio.locator('[data-action="pen-clear"]').click();
     await expect(strokes(game)).toHaveCount(0);
@@ -359,6 +363,14 @@ test.describe('the lesson studio (ft_1_43)', () => {
     await studio.locator('[data-action="end-live"]').click();
     await gone;
     await expect(studio.locator('[data-part="desk"]')).toHaveCount(1);
+    // the drawing kept stands on the step's picture, and Undo takes it out of the lesson again
+    await studio.locator('[data-step="2"]').click();
+    await expect(studio.locator('[data-kept]')).toHaveCount(2);
+    await studio.locator('[data-kept]').first().click();
+    await expect(studio.locator('[data-action="stroke-back"]')).toHaveCount(1);
+    await studio.screenshot({ path: 'test-results/studio-kept.png' });
+    await studio.getByRole('button', { name: 'Undo', exact: true }).click();
+    await expect(studio.locator('[data-kept]')).toHaveCount(0);
     expectNoErrors(errors);
   });
 
@@ -868,6 +880,68 @@ test.describe('the lesson studio (ft_1_43)', () => {
     await game.screenshot({ path: 'test-results/lesson-pick-notes.png' });
     await game.evaluate(() => { for (const m of [60, 63, 67]) { window.__virtualDevice!.press(m, 80); window.__virtualDevice!.release(m); } });
     await expect.poll(async () => (await run()).at).toBe(2);
+    expectNoErrors(errors);
+  });
+
+  test('core_17 rule 11: a step\'s light is pressed on the picture and its roots by name, and the lesson screen lights it and asks it from each', async ({ page }) => {
+    test.slow();
+    const { errors, studio } = await toStudio(page);
+    await studio.locator('#topic').selectOption('D1');
+    await studio.getByRole('button', { name: /New lesson/ }).click();
+    // step 1: three notes, the last two lit
+    await studio.locator('[data-block-type="staff"]').click();
+    await pressStaff(studio, 60, 2, 5);
+    await expect(studio.locator('svg.stage [data-note]')).toHaveCount(2);
+    await pressStaff(studio, 64, 2, 5);
+    await expect(studio.locator('svg.stage [data-note]')).toHaveCount(3);
+    await studio.locator('[data-block-type="spotlight"]').click();
+    await expect(studio.locator('[data-action="spot-all"]')).toHaveAttribute('aria-pressed', 'true');
+    const whole = (await studio.locator('[data-part="light"]').boundingBox())!;
+    const head = async (n: number) => { const b = (await studio.locator(`svg.stage [data-note-at="${n}"]`).boundingBox())!; return [b.x + b.width / 2, b.y + b.height / 2] as const; };
+    await studio.mouse.click(...await head(1));
+    await expect(studio.locator('[data-action="spot-all"]')).toHaveAttribute('aria-pressed', 'false');
+    await studio.mouse.click(...await head(2));
+    await expect.poll(async () => (await studio.locator('[data-part="light"]').boundingBox())?.width ?? Infinity).toBeLessThan(whole.width * 0.7);
+    await studio.screenshot({ path: 'test-results/studio-spotlight.png' });
+    // the student plays the notes back, from two more roots
+    await studio.locator('[data-block-type="task"]').click();
+    await expect(studio.getByLabel('The student plays')).toHaveCount(1);
+    await studio.locator('[data-step="0"]').click();
+    await studio.locator('[data-root="5"]').click();
+    await expect(studio.locator('[data-root="5"]')).toHaveAttribute('aria-pressed', 'true');
+    await studio.locator('[data-root="-5"]').focus();
+    await studio.keyboard.press('Enter');
+    await expect(studio.locator('[data-look-root]')).toHaveCount(3);
+    await expect(studio.locator('[data-step="0"]')).toContainText('↻3');
+    await studio.locator('[data-look-root="1"]').click();
+    await expect(studio.locator('.lookNote')).toContainText('F');
+    await studio.screenshot({ path: 'test-results/studio-roots.png' });
+    await studio.locator('[data-action="as-written"]').click();
+    await expect(studio.locator('.lookNote')).toHaveCount(0);
+    await expect(studio.locator('[data-saved="yes"]')).toHaveCount(1);
+
+    const opened = studio.waitForEvent('popup');
+    await studio.locator('[data-action="play-step"]').click();
+    const game = await opened;
+    await game.waitForLoadState();
+    await game.goto(`${game.url()}&device=virtual&loop=timer&players=test&intro=0&learn=0`);
+    await game.waitForFunction(() => (window as { __game?: unknown }).__game !== undefined);
+    await waitForScene(game, 'lesson');
+    const seen = () => game.evaluate(() => {
+      const scene = window.__game.scene.getScene('lesson') as unknown as { shownSpot: { x: number; w: number } | null; run: { at(): number; round(): { at: number; of: number } | null; playing(): { staff: { notes: number[] } | null } | null } };
+      return { at: scene.run.at(), round: scene.run.round()?.at ?? null, notes: scene.run.playing()?.staff?.notes ?? [], lit: scene.shownSpot !== null };
+    });
+    await expect.poll(async () => (await seen()).lit).toBe(true);
+    const written = (await seen()).notes;
+    expect(written).toHaveLength(3);
+    await game.screenshot({ path: 'test-results/lesson-spotlight.png' });
+    for (const [round, by] of [[1, 0], [2, 5], [3, -5]] as const) {
+      await expect.poll(async () => (await seen()).round).toBe(round);
+      const { notes } = await seen();
+      expect(notes).toEqual(written.map((n) => n + by));
+      await game.evaluate((keys) => { for (const m of keys) { window.__virtualDevice!.press(m, 80); window.__virtualDevice!.release(m); } }, notes);
+    }
+    await expect.poll(async () => (await seen()).at).toBe(1);
     expectNoErrors(errors);
   });
 

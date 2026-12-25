@@ -25,10 +25,12 @@ import { FINGER_COLOURS } from '../core/layout/fingerMarks';
 import { presetFingers } from '../core/fingering/preset';
 import { midiToSpelling, noteName, type Spelling } from '../core/chart/pitch';
 import { isStringKey, t, type StringKey } from '../core/text/strings';
+import { setStaff } from '../core/studio/spotEdit';
 import { h, hex, type Child } from './dom';
+import { drawingTools, spotTools } from './overPicture';
 
 /** What is chosen on the desk: the step, its block, and a staff's note. */
-export interface DeskState { step: number; chosen: number | null; /** The note chosen on the chosen staff. */ note?: number | null; /** The note a mark from it goes to, where the teacher chose one. */ upTo?: number | null; /** A staff put on with no notes yet: the first key played takes the place of its first note. A question's answer is played in anew. */ fresh?: boolean; /** The answer chosen of a question to pick from. */ option?: number; /** The answer one after another that the chord was made of, for the way back. */ line?: AskedKeys | null; /** The flow is shown in place of the picture (rule 10). */ flow?: boolean; /** The last way asked, not made: right answers would go round its ring of steps for ever. */ refused?: { readonly from: number; readonly to: number; readonly ring: readonly number[] } | null }
+export interface DeskState { step: number; chosen: number | null; /** The note chosen on the chosen staff. */ note?: number | null; /** The note a mark from it goes to, where the teacher chose one. */ upTo?: number | null; /** A staff put on with no notes yet: the first key played takes the place of its first note. A question's answer is played in anew. */ fresh?: boolean; /** The answer chosen of a question to pick from. */ option?: number; /** The root the picture shows the step on, by its place among them, instead of as written. */ root?: number | null; /** The answer one after another that the chord was made of, for the way back. */ line?: AskedKeys | null; /** The flow is shown in place of the picture (rule 10). */ flow?: boolean; /** The last way asked, not made: right answers would go round its ring of steps for ever. */ refused?: { readonly from: number; readonly to: number; readonly ring: readonly number[] } | null }
 
 /** What the tools need of the desk: the lesson, its step at `at`, the questions a task can ask and the finger marks of the steps before. */
 export interface Desk {
@@ -50,17 +52,19 @@ export interface Desk {
   preview: (mark: LessonMark | null) => void;
 }
 
-/** The blocks on the rail, in its order; staff marks and free strokes come with ft_1_44's later slices. */
+/** The blocks on the rail, in its order; free strokes come with ft_1_44's later slices, a kept drawing from live mode. */
 export const RAIL: readonly { type: Block['type']; symbol: string }[] = [
-  { type: 'say', symbol: '💬' }, { type: 'note', symbol: '📝' }, { type: 'staff', symbol: '𝄞' }, { type: 'keys', symbol: '🎹' }, { type: 'fingers', symbol: '🖐' }, { type: 'sound', symbol: '🔊' }, { type: 'task', symbol: '▶' },
+  { type: 'say', symbol: '💬' }, { type: 'note', symbol: '📝' }, { type: 'staff', symbol: '𝄞' }, { type: 'keys', symbol: '🎹' }, { type: 'fingers', symbol: '🖐' }, { type: 'sound', symbol: '🔊' }, { type: 'task', symbol: '▶' }, { type: 'spotlight', symbol: '🔦' },
 ];
+export const DRAWING = { type: 'drawing', symbol: '✎' } as const;
+export const blockSymbol = (type: Block['type']): string => [...RAIL, DRAWING].find((r) => r.type === type)!.symbol;
 export type Fingers = Extract<Block, { type: 'fingers' }>;
 export const blockName = (type: Block['type']) => t(`studio.block.${type}` as StringKey);
 
 /** Staff block `i` of step `at` changed as kept: an edit just made may be newer than what is drawn. */
 export function editStaff(lesson: LessonSource, at: number, i: number, change: (block: StaffBlock) => Edited): LessonSource {
   const kept = lesson.steps[at]?.blocks[i];
-  return kept?.type === 'staff' ? setBlock(lesson, at, i, change(kept).block) : lesson;
+  return kept?.type === 'staff' ? setStaff(lesson, at, i, change(kept).block) : lesson;
 }
 
 /** The tools of `chosen`, block `i` of the desk's step. */
@@ -68,7 +72,7 @@ export function blockTools(desk: Desk, chosen: Block, i: number): Child[] {
   const { lesson, at, edit, chordsBefore } = desk;
   const { blocks } = lesson.steps[at]!;
   const tools: Child[] = [];
-  tools.push(h('h3', {}, `${RAIL.find((r) => r.type === chosen.type)!.symbol} ${blockName(chosen.type)}`));
+  tools.push(h('h3', {}, `${blockSymbol(chosen.type)} ${blockName(chosen.type)}`));
   if (chosen.type === 'say') tools.push(h('textarea', { 'aria-label': blockName('say'), placeholder: '…', onchange: (e) => edit((l) => setBlock(l, at, i, { ...chosen, text: (e.target as HTMLTextAreaElement).value.trim() || '…' }), { chosen: i }) }, chosen.text === '…' ? '' : chosen.text));
   if (chosen.type === 'staff') tools.push(...staffTools(desk, chosen, i));
   if (chosen.type === 'keys' || chosen.type === 'sound') {
@@ -101,6 +105,8 @@ export function blockTools(desk: Desk, chosen: Block, i: number): Child[] {
     if (staffNotes.length === 0) tools.push(h('p', { class: 'note' }, t('studio.fingers.preset.none')));
   }
   if (chosen.type === 'task') tools.push(...taskTools(desk, chosen, i));
+  if (chosen.type === 'spotlight') tools.push(...spotTools(desk, chosen, i));
+  if (chosen.type === 'drawing') tools.push(...drawingTools(desk, chosen, i));
   if (chosen.type === 'sound') tools.push(h('button', { 'aria-pressed': chosen.shown ? 'true' : 'false', onclick: () => edit((l) => setBlock(l, at, i, { ...chosen, shown: !chosen.shown }), { chosen: i }) }, chosen.shown ? '👁 ' : '🙈 ', t(chosen.shown ? 'studio.sound.shown' : 'studio.sound.hidden')));
   tools.push(h('button', { class: 'danger', title: t('studio.undoBrings'), onclick: () => edit((l) => removeBlock(l, at, i), { chosen: null }) }, '🗑 ', t('studio.removeBlock')));
   return tools;

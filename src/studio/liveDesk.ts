@@ -2,8 +2,8 @@
  * The teacher's window in live mode (ft_1_43 rule 7): a live picture of the student's lesson screen with the pen over it, the
  * lesson's steps to press, and the teacher's own notes of this step and the next, which the student's window never gets.
  */
-import type { LessonSource, StepKind } from '../core/lessons/source';
-import { LiveBoard, notesFor } from '../core/studio/live';
+import type { KeptStroke, LessonSource, StepKind } from '../core/lessons/source';
+import { LiveBoard, keptIn, notesFor } from '../core/studio/live';
 import { t, type StringKey } from '../core/text/strings';
 import { openLiveChannel } from '../io/studio/liveChannel';
 import { h } from './dom';
@@ -22,10 +22,12 @@ export interface LiveDesk {
 
 /**
  * Teaches `lesson` (with the teacher's own notes in it) from step `start`; `openScreen` opens the student's window at a step
- * of run `run`, null when the browser did not let it; `leave` goes back to the desk.
+ * of run `run`, null when the browser did not let it; `keep` writes the drawing of a step into the lesson; `leave` goes back to the desk.
  */
-export function startLiveDesk({ lesson, name, run, start, openScreen, leave }: { lesson: LessonSource; name: string; run: string; start: number; openScreen: (step: number) => Window | null; leave: () => void }): LiveDesk {
+export function startLiveDesk({ lesson, name, run, start, openScreen, keep, leave }: { lesson: LessonSource; name: string; run: string; start: number; openScreen: (step: number) => Window | null; keep: (step: number, strokes: readonly KeptStroke[]) => void; leave: () => void }): LiveDesk {
   const board = new LiveBoard(), count = lesson.steps.length;
+  /** What each step held before this lesson: a drawing kept again takes the place of the one kept in it. */
+  const before = lesson.steps.map((_, i) => keptIn(lesson, i));
   let step = start, shape = 9 / 16;
   /** The student's window: being opened, there, closed, or not let open by the browser. */
   let screen: 'opening' | 'there' | 'closed' | 'blocked' = 'opening';
@@ -40,6 +42,7 @@ export function startLiveDesk({ lesson, name, run, start, openScreen, leave }: {
         channel.send({ type: 'step', step: Math.min(step, count - 1) });
       }
       else if (message.type === 'screen') { screen = 'there'; step = message.step; shape = message.shape; pen.show(step, shape); }
+      else if (message.type === 'kept') { board.keep(message.step); keep(message.step, [...(before[message.step] ?? []), ...message.strokes]); }
       else if (message.type === 'drawing') { board.take(message.step, message.drawing); if (message.step === step) pen.show(step); }
       else return;
       draw();
@@ -52,7 +55,8 @@ export function startLiveDesk({ lesson, name, run, start, openScreen, leave }: {
       if (old) URL.revokeObjectURL(old);
     },
   });
-  const pen = new LivePen(board, (on) => channel.send({ type: 'drawing', step: on, drawing: pen.now() }), () => draw());
+  // the student's window knows where its notes and keys stand, so it says how the drawing is held to them
+  const pen = new LivePen(board, (on) => channel.send({ type: 'drawing', step: on, drawing: pen.now() }), () => draw(), (on) => { if (screen === 'there') channel.send({ type: 'keep', step: on }); });
   // the frame holds only a picture, so a press on it can mean nothing but the pen
   pen.hold(true);
   pen.show(step, shape);
