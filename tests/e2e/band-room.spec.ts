@@ -1,7 +1,7 @@
 // Covers ft_1_83.AC5 and slice 2: the student's band in their room, from the menu to playing with it and back.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { clickButton, expectNoErrors, lastButton, menuButton, openFromStand, openGame, playAtPace, sceneButton, waitForScene } from './helpers';
+import { clickButton, expectNoErrors, lastButton, menuButton, openFromStand, openGame, pickChoice, playAtPace, sceneButton, waitForScene } from './helpers';
 
 const SHOTS = process.env.SHOT_DIR;
 if (SHOTS) test.use({ deviceScaleFactor: 2 });
@@ -175,6 +175,16 @@ test.describe("the student's band in their room (ft_1_83, slice 2)", () => {
     const strike = (midi: number) => page.evaluate((key) => { window.__virtualDevice!.press(key, 70); window.setTimeout(() => window.__virtualDevice!.release(key), 200); }, midi);
     await page.waitForTimeout(1000);
     expect(await heard()).toEqual([]);
+    // a look at Wait mode sends nobody home: the band is back with the next way to play
+    const band = () => page.evaluate(() => { const { bandOn, leads } = window.__game.scene.getScene('practice') as unknown as { bandOn: boolean; leads: boolean }; return { bandOn, leads }; });
+    expect(await band()).toEqual({ bandOn: true, leads: true });
+    await pickChoice(page, 'practice', 'Tempo that follows you', 'Wait');
+    await expect.poll(band).toEqual({ bandOn: false, leads: false });
+    await pickChoice(page, 'practice', 'Wait', 'Tempo');
+    await expect.poll(band).toEqual({ bandOn: true, leads: false });
+    await pickChoice(page, 'practice', 'Tempo', 'Tempo that follows you');
+    await expect.poll(band).toEqual({ bandOn: true, leads: true });
+    await page.waitForTimeout(500);
     for (const midi of midis.slice(0, 4)) {
       await strike(midi);
       await page.waitForTimeout(700);
@@ -194,6 +204,9 @@ test.describe("the student's band in their room (ft_1_83, slice 2)", () => {
     expect(after.length).toBeGreaterThan(0);
     expect(after[0]).toBeGreaterThanOrEqual(from - 5);
     expect(after[0]).toBeLessThan(from + 400);
+    await page.keyboard.press('Escape');
+    // the score first, as after any play, then the band's page as it was left
+    await waitForScene(page, 'results');
     await page.keyboard.press('Escape');
     await waitForScene(page, 'band');
     await expect.poll(async () => (await page_(page)).leads).toBe(true);

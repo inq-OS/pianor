@@ -13,8 +13,8 @@ export interface BandReturn {
   readonly rests?: Rests;
   /** The student gives the beat, and the band follows (ft_1_83 rule 7, step 3). */
   readonly leads?: true;
-  /** The student sent the musicians out on the practice screen; kept with the way back, so it holds through its details and results. */
-  readonly out?: boolean;
+  /** The student sent the musicians out on the practice screen, or they wait outside while its Wait mode is on; kept with the way back, so it holds through its details and results. */
+  readonly out?: 'sent' | 'waits';
   /** Whose evening the band's page was open for (`BandData.host`). */
   readonly host?: string;
 }
@@ -37,10 +37,19 @@ export const bandOf = (from: SongReturn | undefined): BandReturn | null => (type
 /** The place on Keri whose phrase book a play was opened from; null for any other play. */
 export const placeOf = (from: SongReturn | undefined): PlaceReturn | null => (typeof from === 'object' && 'place' in from ? from : null);
 
+type Loose = { -readonly [K in keyof BandReturn]: BandReturn[K] };
+
 /** The same, the band keeping the beat itself. */
 export function withoutLead(band: BandReturn): BandReturn {
-  const rest: { -readonly [K in keyof BandReturn]: BandReturn[K] } = { ...band };
+  const rest: Loose = { ...band };
   delete rest.leads;
+  return rest;
+}
+
+/** The same, the musicians there. */
+export function withoutOut(band: BandReturn): BandReturn {
+  const rest: Loose = { ...band };
+  delete rest.out;
   return rest;
 }
 

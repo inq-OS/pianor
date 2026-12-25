@@ -178,21 +178,31 @@ export class BandScene extends PixelScene {
   }
 
   /** Another tune, another arrangement or part: drawn, kept, and heard anew where it was sounding. */
-  private change(next: { tune?: string; seats?: Seats; full?: boolean; rests?: Rests; leads?: boolean }): void {
+  private change(next: { tune?: string; seats?: Seats; full?: boolean; rests?: Rests }): void {
     const sounding = this.heard !== null;
     this.silence();
     this.tune = next.tune ?? this.tune;
     this.seats = next.seats ?? this.seats;
     this.full = next.full ?? this.full;
     this.rests = next.rests ?? this.rests;
-    this.leads = next.leads ?? this.leads;
+    this.keepPage();
+    if (sounding) this.listen();
+    this.redraw();
+  }
+
+  /** Who gives the beat; what sounds here goes on, for it is heard without the student. */
+  private lead(on: boolean): void {
+    this.leads = on;
+    this.keepPage();
+    this.redraw();
+  }
+
+  private keepPage(): void {
     if (this.world) {
       const { profiles } = contextOf(this), { id } = profiles.profile;
       this.world = keepRoom(this.world, { tune: this.tune, seats: this.seats, ...(this.full ? { full: true } : {}), ...(Object.keys(this.rests).length > 0 ? { rests: this.rests } : {}), ...(this.leads ? { leads: true } : {}) });
       void this.watchSave(`world:${id}`, profiles.saveWorld(id, this.world));
     }
-    if (sounding) this.listen();
-    this.redraw();
   }
 
   private toggle(): void {
@@ -242,7 +252,7 @@ export class BandScene extends PixelScene {
       { label: t('band.tunes'), icon: TOOL_ICONS.songs, iconOnly: true, tooltip: t('band.tunes'), menu: { cell: TUNE_CELL, columns: TUNE_COLUMNS, items: tunes }, onClick: () => undefined },
       { label: t(this.heard ? 'band.stop' : 'band.hear'), icon: this.heard ? TOOL_ICONS.stop : TOOL_ICONS.sound, iconOnly: true, active: this.heard !== null, onClick: () => this.toggle() },
       // with nobody on the other parts there is nobody to follow
-      { label: t('band.leads'), icon: TOOL_ICONS.follow, iconOnly: true, tooltip: t('band.leads'), active: this.leads, offered: this.taken.length > 0, onClick: () => this.change({ leads: !this.leads }) },
+      ...(this.taken.length > 0 ? [{ label: t('band.leads'), icon: TOOL_ICONS.bandFollows, iconOnly: true, tooltip: t('band.leads'), active: this.leads, onClick: () => this.lead(!this.leads) }] : []),
       ...(contextOf(this).flags.learn ? [{ label: t('band.learn'), icon: TOOL_ICONS.learn, iconOnly: true, offered: !this.learned(own), onClick: () => startScene(this, 'practice', { chartId: own, learn: true, oneOff: true, fromSong }) }] : []),
       { label: t('band.play'), icon: TOOL_ICONS.play, main: true, onClick: () => startScene(this, 'practice', { chartId: own, percent: this.pace, fromSong }) },
     ];

@@ -97,7 +97,7 @@ import { LANE_ICONS } from './ui/pixel/laneArt';
 import { beatQuarters, msPerBeat } from '../core/chart/time';
 import { stripeBeat } from '../core/young/heldStripes';
 import { openOverlay, restartScene, startScene, type OverlayOutcome } from './scenes';
-import { bandOf, goBackFrom, placeOf, withoutLead, type SongReturn } from './songReturn';
+import { bandOf, goBackFrom, placeOf, withoutLead, withoutOut, type SongReturn } from './songReturn';
 import { allSettled } from './saveSign';
 import { songIdOfChart, songStaffMarks } from '../core/song/songChart';
 import { HAT_NOD_MS, type PartMarks, type SectionMarks, type StaffView } from './ui/staff/StaffView';
@@ -2161,7 +2161,7 @@ export class PracticeScene extends PixelScene {
   /** Who plays under the student from now on: the song's band for this visit, the student's own for as long as they come from its page. */
   private setBand(on: boolean): void {
     const own = this.musicians && bandOf(this.startData.fromSong);
-    if (own) this.startData.fromSong = { ...own, out: !on };
+    if (own) this.startData.fromSong = { ...withoutOut(own), ...(on ? {} : { out: 'sent' as const }) };
     else this.startData.band = on;
   }
 
@@ -4449,8 +4449,9 @@ export class PracticeScene extends PixelScene {
     const profiles = contextOf(this).profiles;
     if (playChoiceOf(this.modeShown) === choice) return;
     // the student's band goes with the student or keeps the beat, for as long as they come from its page
-    const own = this.musicians && this.bandOn ? bandOf(this.startData.fromSong) : null;
-    if (own && choice !== 'wait') this.startData.fromSong = { ...withoutLead(own), ...(choice === 'follow' ? { leads: true } : {}) };
+    // (in Wait mode they are out, and come back with the next mode, unless the student sent them out)
+    const from = this.musicians ? bandOf(this.startData.fromSong) : null, own = from?.out === 'sent' ? null : from;
+    if (own) this.startData.fromSong = { ...withoutLead(withoutOut(own)), ...(choice === 'follow' ? { leads: true } : {}), ...(choice === 'wait' ? { out: 'waits' as const } : {}) };
     // a mode that waits has no band, and nobody to take turns with (ft_1_81 rules 16, 18)
     else if (choice === 'wait' || choice === 'follow') {
       this.startData = withoutTurns(this.startData);
