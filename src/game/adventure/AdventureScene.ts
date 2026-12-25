@@ -1,4 +1,4 @@
-import { wetPalette } from '../ui/pixel/rain';
+import { inWeather } from '../ui/pixel/rain';
 import { bandTitle } from '../band/bandTitle';
 import { partPieceId } from '../../core/band/tune';
 import { playedTogether } from '../band/playedTogether';
@@ -703,10 +703,8 @@ export class AdventureScene extends PixelScene {
     this.look ??= currentLook(now, this.bandBack?.evening?.hour ?? sky.phase, sky.wind, sky.weather);
     const dry = this.loaded(this.life.pictures, this.look.phase);
     if (!dry) return;
-    const { wind, weather } = this.look, wet = weather === 'rain';
-    const picture = wet ? { ...dry, palette: wetPalette(dry.palette) } : dry, { palette } = picture;
-    // what burns is on the layers over the picture, and goes on glowing
-    const lit = wet ? { ...dry, palette: wetPalette(dry.palette, true) } : dry;
+    // what burns is on the layers over the picture (`lit`), and goes on glowing in the rain
+    const { wind, weather } = this.look, { picture, lit } = inWeather(dry, weather), { palette } = picture;
     const { tower } = this.life;
     // the whole picture's corner: a tall one starts far above the screen until one looks up
     const origin = { x: at.x * ART_DETAIL, y: at.y * ART_DETAIL - (tower ? tower[this.deep ? 'top' : 'foot'] : 0) };
@@ -743,17 +741,16 @@ export class AdventureScene extends PixelScene {
     const courses = cloudCourses(painted, width, wind, daySky(now, wind, weather), this.life.leastClouds, this.life.clearAt?.(this.look.phase) ?? []);
     this.drift(picture.clouds.map((c, i) => ({ bitmap: c.bitmap, course: courses[i]! })), { ...origin, w: width }, this.life.way, palette, air);
     this.flight(picture, origin, air, seed);
-    // from under a roof the rain is out there, over the sea and behind the posts
-    const { phase } = this.look, whole = { ...origin, w: width, h: picture.frames[0]!.height }, { horizon, roofed } = this.life;
-    if (wet && roofed) this.rain('far', { ...whole, h: horizon }, air, phase, seed);
+    const whole = { ...origin, w: width, h: picture.frames[0]!.height };
+    this.rainOver('beyond', whole, air, seed);
     this.beyond = this.add.container();
     this.root.add(this.beyond);
     this.cycle(laid(picture.fore), sway, undefined, gusting);
     const behind = this.layers(this.life.layers(lit, this.look, seed), (o) => laid(o, lit.palette), origin, lit.palette, air);
     this.living(lit, origin, air, seed);
-    if (wet && !roofed) this.rain('far', whole, air, phase, seed, { ...whole, y: origin.y + horizon, h: whole.h - horizon });
+    this.rainOver('far', whole, air, seed);
     if (tower) {
-      if (wet) this.rain('near', whole, air, phase, seed);
+      this.rainOver('near', whole, air, seed);
       this.standBefore(root, tower, at, strip);
       this.drawOverScene();
       return;
@@ -765,12 +762,23 @@ export class AdventureScene extends PixelScene {
     if (this.scripted) this.stage(this.scripted, origin, at, { figures: this.life.figures?.(picture) ?? {}, palette, behind });
     else if (context.flags.actors) this.cast(origin);
     if (!this.scripted) this.standing(origin, at);
-    if (wet && !roofed) this.rain('near', whole, air, phase, seed);
+    this.rainOver('near', whole, air, seed);
     // the look line is said over the figures standing in front of the spot
     if (!this.scripted) this.lookLine(origin, at);
     this.drawOverScene();
     // a script is watched where it plays: the view does not dive away from it
     if (dive && !this.scripted) this.hotspot(at, dive.diveAt, t('scene.dive'), () => this.pan(true));
+  }
+
+  /**
+   * On a day of rain, its part at this depth over the `whole` picture: behind the people and bursting on the ground, or before them. From
+   * under a roof there is only what falls `beyond`, over the sea and behind the posts.
+   */
+  private rainOver(depth: 'beyond' | 'far' | 'near', whole: Rect, air: Air, seed: number): void {
+    const { look, life: { horizon, roofed = false } } = this;
+    if (look?.weather !== 'rain' || roofed !== (depth === 'beyond')) return;
+    if (depth === 'beyond') this.rain('far', { ...whole, h: horizon }, air, look.phase, seed);
+    else this.rain(depth, whole, air, look.phase, seed, depth === 'far' ? { ...whole, y: whole.y + horizon, h: whole.h - horizon } : undefined);
   }
 
   /** Draws again, over every view of the scene, what plays or talks over it: the phrase book opens anywhere, high up a tower too. */

@@ -16,7 +16,7 @@ const FIRE = { stove: 2.6, embers: 1 } as const;
 /** The stove's glass door and the embers' distance: the top of the recording softened. */
 const FIRE_TOP_HZ = { stove: 5000, embers: 3500 } as const;
 /** The recorded rain at full level: falling in the open, and on the roof over one's head, where only its low half comes through. */
-const RAIN = { open: { level: 0.55, topHz: 9000 }, roof: { level: 0.9, topHz: 1100 } } as const;
+const RAIN = { open: { level: 0.4, topHz: 7000 }, roof: { level: 0.75, topHz: 1500 } } as const;
 /** The loudness of all place sounds at the player's loudest step. */
 const MASTER = 1;
 /** Seconds a change of place takes to fade over, and a change of loudness. */

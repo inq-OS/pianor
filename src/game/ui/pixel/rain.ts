@@ -1,4 +1,5 @@
 import type { SkyPhase } from '../../../core/sky/skyPhase.ts';
+import type { Weather } from '../../../core/sky/weather.ts';
 import type { Wind } from '../../../core/sky/wind.ts';
 import { ART_DETAIL } from '../../../core/layout/frame.ts';
 import type { Mote } from './motes.ts';
@@ -81,4 +82,10 @@ export function wetPalette(palette: readonly number[], glows = false): readonly 
     const out = [r, g, b].map((c, i) => Math.min(255, Math.round((c * (1 - dull) + lead[i]! * dull) * dark)));
     return (out[0]! << 16) | (out[1]! << 8) | out[2]!;
   });
+}
+
+/** A painted place as `weather` shows it: `picture`, and `lit` for the layers something burns on. */
+export function inWeather<P extends { readonly palette: readonly number[] }>(dry: P, weather: Weather): { readonly picture: P; readonly lit: P } {
+  if (weather !== 'rain') return { picture: dry, lit: dry };
+  return { picture: { ...dry, palette: wetPalette(dry.palette) }, lit: { ...dry, palette: wetPalette(dry.palette, true) } };
 }

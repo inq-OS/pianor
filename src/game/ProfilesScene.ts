@@ -1,4 +1,4 @@
-import { wetPalette } from './ui/pixel/rain';
+import { inWeather } from './ui/pixel/rain';
 import { ART_DETAIL } from '../core/layout/frame';
 import { lanternPlan } from '../core/layout/lantern';
 import { MAIN_MENU, mainMenuLayout } from '../core/layout/mainMenu';
@@ -266,8 +266,7 @@ export class ProfilesScene extends PixelScene {
     this.look ??= currentLook(now, sky.phase, sky.wind, sky.weather);
     const dry = this.loaded(PAINTED.lantern, this.look.phase, at);
     if (!dry) return;
-    const { wind, weather, phase } = this.look, wet = weather === 'rain';
-    const picture = wet ? { ...dry, palette: wetPalette(dry.palette) } : dry;
+    const { wind, weather, phase } = this.look, { picture, lit } = inWeather(dry, weather);
     // the player's room is the next screen on the way to the piano: its picture loads while the menu is shown
     PAINTED.room.load(this.look.phase).catch(() => undefined);
     const { palette } = picture;
@@ -285,8 +284,8 @@ export class ProfilesScene extends PixelScene {
     this.drift(picture.clouds.map((c, i) => ({ bitmap: c.bitmap, course: courses[i]! })), { ...origin, w: width }, LANTERN_WAY, palette, air);
     this.cycle(laid(picture.fore), sway, undefined, gusting);
     // the flame in the lens wanders up and down in strength, never on a beat (`flicker.ts`)
-    this.blend(laid(picture.light, dry.palette), (time) => glowAt(time, picture.light.frames.length, 9 + (seed % 100)));
-    if (wet) for (const sheet of ['far', 'near'] as const) this.rain(sheet, { ...origin, w: width, h: picture.frames[0]!.height }, air, phase, seed);
+    this.blend(laid(picture.light, lit.palette), (time) => glowAt(time, picture.light.frames.length, 9 + (seed % 100)));
+    if (weather === 'rain') for (const sheet of ['far', 'near'] as const) this.rain(sheet, { ...origin, w: width, h: picture.frames[0]!.height }, air, phase, seed);
   }
 }
 
