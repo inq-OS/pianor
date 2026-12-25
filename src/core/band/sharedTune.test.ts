@@ -44,8 +44,7 @@ describe('two who share a tune play it together (ft_1_95.AC7)', () => {
   });
 
   it('ft_1_95.AC7 without chords, or with chords that cannot be read, there is nothing to play under one hand', () => {
-    const { chords: _, ...bare } = row;
-    expect(sharedTune('x', bare, oak, fisherman)).toBeNull();
+    expect(sharedTune('x', chartFromAbc('C C C D | E2 E D | E F G2 | C4 |]'), oak, fisherman)).toBeNull();
     expect(secondUnder({ ...row, chords: 'C | C' })).toBeNull();
   });
 });

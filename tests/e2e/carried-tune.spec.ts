@@ -18,7 +18,7 @@ const named = (page: Page, place: Place, name: string) => page.evaluate(({ k, na
 }, { k: place, name });
 const shot = async (page: Page, name: string) => { if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/${name}.png` }); };
 
-/** The oak spirit and the fisherman out all day, nobody else and nobody unwell; the oak spirit's tune is the student's own, and the fisherman's too if `heardAt`, with the music on. */
+/** The oak spirit and the fisherman out all day, nobody else and nobody unwell; the oak spirit's tune is the student's own. With `heardAt` the fisherman has Greensleeves from the oak spirit, and the music is on. */
 async function seed(page: Page, today: string, heardAt?: string): Promise<void> {
   const others = readdirSync('content/characters').map((f) => f.replace('.json', '')).filter((id) => id !== 'puuvaim' && id !== 'fisherman');
   await page.evaluate(async ({ others, today, heardAt }) => {
