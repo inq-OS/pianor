@@ -57,7 +57,7 @@ describe('touch over a piece (ft_1_60.AC8)', () => {
     const chord = chartWith([{ tick: 0, dur: 480, midi: 72 }, { tick: 0, dur: 480, midi: 76 }, { tick: 480, dur: 480, midi: 74 }, { tick: 960, dur: 480, midi: 72 }]);
     const start = [on(72, 0), off(72, 210), on(79, 300), off(79, 350), on(76, 600)];
     const short = [...start, off(76, 900), on(74, 1200), off(74, 1620), on(72, 1800)];
-    expect(play(chord, short).touches('portato')[0]).toMatchObject({ touch: 'staccatissimo', verdict: 'short' });
+    expect(play(chord, short).touches('portato')[0]).toMatchObject({ touch: 'staccato', verdict: 'short' });
     // C and E held to 700 of the 1000 to the wrong key for the D
     const held = [on(72, 0), on(79, 300), off(79, 350), on(76, 600), off(72, 700), off(76, 700), on(81, 1000), off(81, 1050), on(74, 2000), off(74, 2420), on(72, 2600)];
     expect(play(chord, held).touches('portato').slice(0, 2)).toMatchObject([{ touch: 'portato', verdict: 'right' }, { touch: 'portato', verdict: 'right' }]);

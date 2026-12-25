@@ -262,12 +262,17 @@ describe('a bar tapped (ft_1_78 rules 3 to 5 and 8)', () => {
   });
 
   it.each([
-    ['early', { late: (i: number) => (i === 1 ? -220 : 0) }, ['right', 'early', 'right', 'right']],
-    ['late', { late: (i: number) => (i === 2 ? 220 : 0) }, ['right', 'right', 'late', 'right']],
+    ['early', { late: (i: number) => (i === 1 ? -300 : 0) }, ['right', 'early', 'right', 'right']],
+    ['late', { late: (i: number) => (i === 2 ? 300 : 0) }, ['right', 'right', 'late', 'right']],
     ['left out', { late: (i: number) => (i === 3 ? null : 0) }, ['right', 'right', 'right', 'missed']],
   ] as const)('ft_1_78.AC2 a tap %s keeps the bar from counting, and is told on its own note', (_name, how, marks) => {
     const run = tapped(bar(FOUR), how);
     expect([run.counts, run.marks()]).toEqual([false, marks]);
+  });
+
+  it('ft_1_78.AC2 a tap a fifth of a slow beat off is on time, for people stray by a share of the time they wait; at a quick tempo it is late', () => {
+    const at = (bpm: number) => tapped(atTempo(bar(FOUR), bpm), { late: (i) => (i === 2 ? 200 : 0) }).marks()[2];
+    expect([50, 60, 90, 120].map(at)).toEqual(['right', 'right', 'late', 'late']);
   });
 
   it('ft_1_78.AC2 a half note let go after a beat is short; let go a little soon it is held', () => {

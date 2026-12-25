@@ -81,7 +81,7 @@ export class RhythmRun {
     // the clicks, and in `hear` the game's own playing, whose pick-up and short last bar make one
     this.counted = pulsesPerBar(meter) < FEWEST_CLICKS && question.bar.pickup === undefined ? 2 : 1;
     this.transport = new Transport(chart, { countInBars: this.counted + (step === 'hear' ? Math.round(this.length / fullBarTicks(chart.meterMap)) : 0) });
-    this.mode = new TempoMode(chart, this.transport, { gradeHold: false });
+    this.mode = new TempoMode(chart, this.transport, { gradeHold: false, windows: { ...DEFAULT_TEMPO_WINDOWS, goodMs: Math.max(DEFAULT_TEMPO_WINDOWS.goodMs, RHYTHM_TRAINER.onTime * 60_000 / bpmOf(chart)) } });
     ({ sounds: this.sounds, rests: this.rests } = placesOf(chart));
     this.sounds.forEach((sound, i) => sound.notes.forEach((note) => this.soundOf.set(note, i)));
   }

@@ -90,7 +90,7 @@ export function touchPicture(rules: TouchRules, playback: PlaybackMarks): Pictur
       const start = n / 3;
       rects.push({ x: x(start), y, w: (held * SCALE) / 3, h: 14, fill: touch });
     }
-    const gapNote = touch === 'portato' ? `gap ≥ ${rules.portatoGapMs} ms` : touch === 'legato' ? `or gap < ${rules.legatoGapMs} ms` : touch === 'tenuto' ? `or portato with gap < ${rules.portatoGapMs} ms` : '';
+    const gapNote = touch === 'portato' ? `gap ≥ ${rules.portatoGapMs} ms` : touch === 'legato' ? `or gap < ${rules.legatoGapMs} ms` : touch === 'tenuto' ? `or portato with gap < ${rules.portatoGapMs} ms` : touch === 'staccato' ? `or held ≥ ${rules.staccatoMs} ms` : '';
     texts.push({ x: NOTES_X, y: y + 11, text: `${pct(from)}–${pct(to)}${gapNote ? `, ${gapNote}` : ''}` });
     y += ROW - 4;
   }

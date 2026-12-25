@@ -9,7 +9,7 @@ function line(shares: readonly number[], slotMs = 600): TouchNote[] {
 
 describe('touchOf (ft_1_60.AC1)', () => {
   it('reads each touch from the held share, shortest to longest', () => {
-    expect(touchOf(0.15, 510)).toBe('staccatissimo');
+    expect(touchOf(0.1, 540)).toBe('staccatissimo');
     expect(touchOf(0.4, 360)).toBe('staccato');
     expect(touchOf(0.72, 168)).toBe('portato');
     expect(touchOf(0.92, 48)).toBe('tenuto');
@@ -22,6 +22,12 @@ describe('touchOf (ft_1_60.AC1)', () => {
     expect(touchOf(0.8, 50)).toBe('tenuto');
     expect(touchOf(0.8, TOUCH_RULES.portatoGapMs)).toBe('portato');
     expect(touchOf(0.9, 15)).toBe('legato');
+  });
+
+  it('a short tap is a staccato at a slow pace too, where it is a small share of the beat', () => {
+    // 120 ms in a beat of 400, 1000 and 2000 ms
+    for (const slot of [400, 1000, 2000]) expect(touchOf(120 / slot, slot - 120), `${slot}`).toBe('staccato');
+    expect(touchOf(40 / 1000, 960)).toBe('staccatissimo');
   });
 
   it('a touch against the one asked is right, short or long', () => {

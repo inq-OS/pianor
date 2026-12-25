@@ -23,7 +23,7 @@ A beginner lets go of each key before finding the next, and the tune falls into 
 6. **The count:** three counted rounds in a row clear a step; a round not counted starts the row again and takes no step away.
 7. **Where it is met:** a boxed trainer on the stand with a technical symbol (two notes under a slur over bars that meet, and a short one), and no character or story; a teacher can switch it off per player on the Learn help page (`joined` in the learning settings, absent reads as on).
 
-`AX-3 provisional:` the order of the steps, each step's `off` (a guess until rounds of real playing are read), `JOINED_RULES.row` (3; in the Learn group of the System config page), how much of a note is left in the chopped tune (`CHOPPED`), and a pause inside a slur, which is off as in the Touch quest.
+`AX-3 provisional:` the order of the steps, each step's `off` (held by `tests/content/evenness.test.ts`: simulated players with a child's unevenness are counted most times, those who leave gaps or hold the short notes are not; a guess until rounds of real playing are read), `JOINED_RULES.row` (3; in the Learn group of the System config page), how much of a note is left in the chopped tune (`CHOPPED`), and a pause inside a slur, which is off as in the Touch quest.
 
 ## Slices
 

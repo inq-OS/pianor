@@ -162,7 +162,8 @@ export const TUNABLES: readonly Tunable[] = [
     gain: { feature: 'core_01', note: 'Share of the difference to the pace just played the clock takes at each note', unit: 'share', min: 0, max: 1, step: 0.05 },
   }, { context: ['DEFAULT_TEMPO_WINDOWS'] }),
   ...fieldsOf('touch', 'TOUCH_RULES', 'bands', TOUCH_RULES, {
-    staccatoFrom: { feature: 'ft_1_60', note: 'Held share of the time to the next press under which a note is staccatissimo', unit: 'share', min: 0, max: 1, step: 0.01 },
+    staccatoFrom: { feature: 'ft_1_60', note: 'Held share of the time to the next press under which a note is staccatissimo, unless its key was down for staccatoMs', unit: 'share', min: 0, max: 1, step: 0.01 },
+    staccatoMs: { feature: 'ft_1_60', note: 'A key down this long is a staccato at any pace, never a staccatissimo', unit: 'ms', min: 0, max: 300, step: 5 },
     portatoFrom: { feature: 'ft_1_60', note: 'Under this (from staccatoFrom) a staccato', unit: 'share', min: 0, max: 1, step: 0.01 },
     tenutoFrom: { feature: 'ft_1_60', note: 'Under this (from portatoFrom) a portato, unless its gap is under portatoGapMs', unit: 'share', min: 0, max: 1, step: 0.01 },
     legatoFrom: { feature: 'ft_1_60', note: 'From this on (or a gap under legatoGapMs) a legato', unit: 'share', min: 0, max: 1, step: 0.01 },
@@ -313,6 +314,7 @@ export const TUNABLES: readonly Tunable[] = [
     numbersFor: { feature: 'ft_1_78', note: 'The numbers under the beats go once so many rounds of a level had no miss', unit: 'count', min: 1, max: 10, step: 1 },
     mayReturn: { feature: 'ft_1_78', note: 'The most bars that may come back in a round that still counts for its XP', unit: 'count', min: 0, max: 6, step: 1 },
     oneTapMs: { feature: 'ft_1_78', note: 'Two keys struck within this are one tap', unit: 'ms', min: 0, max: 120, step: 10 },
+    onTime: { feature: 'ft_1_78', note: 'A tap this share of a beat off its sound is still on time, where the on-time band of Tempo mode is narrower', unit: 'beats', min: 0, max: 0.4, step: 0.01 },
     holdSlack: { feature: 'ft_1_78', note: 'How much of a beat a long note may be let go too soon, or held on over a rest', unit: 'beats', min: 0.1, max: 1, step: 0.1 },
     twoBarsFrom: { feature: 'ft_1_78', note: 'The level of the values ladder from which half of a round\'s rhythms are two bars long', unit: 'count', min: 1, max: 18, step: 1 },
     fourBarsFrom: { feature: 'ft_1_78', note: 'The level of the values ladder from which they are four bars long', unit: 'count', min: 1, max: 18, step: 1 },
