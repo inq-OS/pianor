@@ -491,6 +491,44 @@ test.describe('the lesson studio (ft_1_43)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_43 rule 6: the students desk gives a plan to the students ticked, shows its road first, how far each is, and takes it back; it stands on the student\'s road', async ({ page }) => {
+    const { errors, studio } = await toStudio(page);
+    const rows = studio.locator('[data-student]');
+    await expect(rows.first()).toContainText('No plan yet');
+    await rows.first().getByRole('button').click();
+    const given = studio.locator('[data-part="given"]');
+    await expect(given).toContainText('No plan given yet');
+    await studio.getByRole('combobox', { name: 'What to give' }).selectOption('plan:first-weeks');
+    // the road the student will see, its first step marked, before Give keeps it (d286)
+    await expect(studio.locator('[data-part="give-preview"] .next')).toHaveText('Black keys in twos and threes');
+    await expect(studio.locator('[data-given]')).toHaveCount(0);
+    await studio.locator('[data-action="give"]').click();
+    await expect(studio.locator('[data-given="first-weeks"]')).toContainText('0/14');
+    await expect(studio.locator('[data-part="said"]')).toContainText('First weeks given to');
+    // undone and made again, and taken back
+    await studio.getByRole('button', { name: 'Undo' }).click();
+    await expect(studio.locator('[data-given]')).toHaveCount(0);
+    await studio.getByRole('button', { name: 'Redo' }).click();
+    await expect(studio.locator('[data-given="first-weeks"]')).toHaveCount(1);
+    await studio.getByRole('button', { name: /Take back/ }).click();
+    await expect(studio.locator('[data-given]')).toHaveCount(0);
+    await studio.keyboard.press('Control+z');
+    await expect(studio.locator('[data-given="first-weeks"]')).toHaveCount(1);
+    await studio.getByRole('button', { name: 'Students' }).click();
+    await expect(rows.first()).toContainText('0/14');
+    await studio.close();
+
+    await page.evaluate(() => (window.__game.scene.getScene('teacher') as unknown as { scene: { start(k: string): void } }).scene.start('profiles'));
+    await waitForScene(page, 'profiles');
+    await clickButton(page, 'profiles', 0);
+    await waitForScene(page, 'profile');
+    await expect.poll(async () => (await sceneButton(page, 'profile', 'Your road')) >= 0).toBe(true);
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Your road'));
+    await waitForScene(page, 'road');
+    await expect.poll(async () => (await sceneButton(page, 'road', 'Black keys in twos and threes')) >= 0).toBe(true);
+    expectNoErrors(errors);
+  });
+
   test('ft_1_43 rule 3: a staff is written by playing the piano, on the staff the teacher chooses', async ({ page }) => {
     const { errors, studio } = await toStudio(page);
     await studio.goto(`${studio.url()}&device=virtual`);

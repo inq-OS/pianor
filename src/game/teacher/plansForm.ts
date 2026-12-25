@@ -1,9 +1,9 @@
 import type { DayString } from '../../core/contracts';
 import type { Assignment, Grading } from '../../core/plans/assignment';
 import type { Curriculum } from '../../core/curriculum/curriculum';
-import { giveAssignment, keepOwnPlan, shiftDay } from '../../core/plans/give';
+import { dropOwnPlan, giveAssignment, keepOwnPlan, playerAssignments, shiftDay, takeBackAssignment } from '../../core/plans/give';
 import { planSchema, type Plan } from '../../core/plans/plan';
-import { giveOwnLesson, OWN_LESSONS_PLAN } from '../../core/plans/ownLessons';
+import { giveOwnLesson, OWN_LESSONS_PLAN, takeBackOwnLesson } from '../../core/plans/ownLessons';
 
 /**
  * The assignment the teacher's Plans page is writing (core_16 rule 6): the plan, the day it opens, the due day, the priority
@@ -88,4 +88,15 @@ export function draftAssignment(draft: PlanDraft, player: string): Assignment {
 export function giveDraft(curriculum: Curriculum, draft: PlanDraft, player: string): Curriculum {
   if (draft.lesson === undefined) return giveAssignment(draft.own ? keepOwnPlan(curriculum, draft.own) : curriculum, draftAssignment(draft, player));
   return giveOwnLesson(curriculum, draft.lesson, { players: [player], opens: draft.opens, ...(draft.due !== null ? { due: draft.due } : {}), priority: draft.priority, grading: draft.grading });
+}
+
+/**
+ * The curriculum with a plan taken back from `player`: the assignment asked (null for an own plan kept without one), and with
+ * an own plan every assignment of it, so the road no longer shows it. A teacher's own lesson goes alone; the others stay.
+ */
+export function takeBackGiven(curriculum: Curriculum, plan: string, assignment: Assignment | null, player: string): Curriculum {
+  if (plan === OWN_LESSONS_PLAN && assignment?.node !== undefined) return takeBackOwnLesson(curriculum, assignment.node, player);
+  const next = assignment ? takeBackAssignment(curriculum, assignment, player) : curriculum;
+  if (!curriculum.plans?.some((p) => p.plan === plan && p.own !== undefined)) return next;
+  return dropOwnPlan(playerAssignments(next, player).filter((a) => a.plan === plan).reduce((c, a) => takeBackAssignment(c, a, player), next), plan);
 }

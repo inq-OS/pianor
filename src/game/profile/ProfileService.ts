@@ -15,6 +15,7 @@ import { DEFAULT_AMBIENCE_VOLUME, type AmbienceVolume } from '../../core/sound/a
 import { DEFAULT_MUSIC_VOLUME, type MusicVolume } from '../../core/sound/music';
 import { DEFAULT_EFFECTS_VOLUME, type EffectsVolume } from '../../core/sound/effects';
 import { earTrainerSettingsSchema, type EarTrainerSettings } from '../../core/trainer/earSettings';
+import { trainerRounds } from '../road/trainerRounds';
 import type { PlanTrainer } from '../../core/plans/plan';
 import { earSessionSchema, type EarSession } from '../../core/trainer/earSession';
 import { DEFAULT_LEARN_SETTINGS, START_PROGRESS, learnProgressSchema, learnSettingsSchema, withGold, type LearnProgress, type LearnSettings } from '../../core/learn/progress';
@@ -1075,7 +1076,7 @@ export class ProfileService {
   /** The rounds any player has played of the trainers a plan may ask for (core_16 rule 1), read only: First sight's counted passages, the ear trainer's sessions, the rhythm trainer's rounds played to the end. */
   async trainerRoundsOf(id: string): Promise<Record<PlanTrainer, number>> {
     const profile = id === this.active.id ? this.active : await this.keeper.read(id);
-    return { sight: profile?.sight?.passages.length ?? 0, ear: (profile?.trainerSessions ?? []).filter((s) => s.trainer === 'ear').length, rhythm: profile?.rhythm?.rounds ?? 0 };
+    return trainerRounds(profile);
   }
 
   /**

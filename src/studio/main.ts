@@ -15,7 +15,8 @@ import { editMaster, editVersion, giveVersion, keepWords, lacks, lessonFor, name
 import { lessonChanged, rememberGone, saveDrafts, saveLesson, studioLesson, type Studio } from '../core/studio/studio';
 import { editPlan, namePlan, studioPlan } from '../core/studio/planBoard';
 import { drawDesk } from './desk';
-import { drawPlanDesk, newPlanState, type PlanParts, type PlanState } from './planDesk';
+import { planLacks } from '../core/studio/planBoard';
+import { drawPlanDesk, planRefs, newPlanState, type PlanParts, type PlanState } from './planDesk';
 import { PLAN_PRIZE, readPieces } from './planParts';
 import { h } from './dom';
 import { readStudio, writeStudio } from '../core/studio/studioStore';
@@ -24,6 +25,7 @@ import { t, type StringKey } from '../core/text/strings';
 import { LESSON_CATALOG, LESSON_SOURCES, TEST_SPECS } from '../game/lessonContent';
 import { OFFERED_PLANS } from '../game/road/shippedPlans';
 import { loadStaffFont } from '../game/ui/staff/staffFont';
+import { dayString } from '../io/teacher/teacherDesk';
 import { chooseStore, progressionConfig } from '../profileSetup';
 import { KNOWN_KEYBOARD_NAME } from '../io/midi/keyboardProfiles';
 import { MidiUnavailableError, WebMidiKeyboard } from '../io/midi/WebMidiKeyboard';
@@ -31,6 +33,10 @@ import { VirtualEz220 } from '../io/mock/VirtualEz220';
 import { playKey } from './playIn';
 import { STUDIO_OPEN, markStudioOpen, studioOpen } from './gate';
 import { previewAddress } from './preview';
+import { drawStudentPage, drawStudents, newGiveForm, type GiveForm, type StudentPageProps, type StudentsDesk } from './studentsDesk';
+import { changeCurricula, readStudent, turnGiving, type Giving } from './studentStore';
+import { giveDraft, takeBackGiven } from '../game/teacher/plansForm';
+import type { RoadInput } from '../game/road/roadData';
 import { drawStartPage, type StartPage } from './startPage';
 import type { DeskState } from './tools';
 import type { VersionDesk } from './versions';
@@ -59,7 +65,8 @@ async function start(): Promise<void> {
     page.replaceChildren(h('p', { class: 'trouble', role: 'alert' }, t('studio.damaged', { reason: read.errors.join('; ') })));
     return;
   }
-  const players = await new ProfileRepository(store, progressionConfig).listPlayers().then((all) => all.players).catch(() => []);
+  const saves = new ProfileRepository(store, progressionConfig);
+  const players = await saves.listPlayers().then((all) => all.players).catch(() => []);
   // a lesson left open when the tab was closed gets its next version now (core_17 rule 5), before anything is shown
   const started = saveDrafts(read.studio);
   const history = new History(started);
@@ -175,20 +182,76 @@ async function start(): Promise<void> {
     if (piano.on && !piano.asked) void listen();
     draw();
   };
-  const openPlan = (id: string) => {
-    plan = { id, state: newPlanState() };
+  const wantPieces = () => {
     if (pieces === null) void readPieces().then((read) => {
       pieces = read;
-      if (!plan) return;
+      // the pieces learnt are known only with their pieces
+      void readStudents();
+      if (open) return;
       // a name being typed is kept first, as leaving its box does
       const back = focused();
       if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur();
       draw();
       back();
     });
+  };
+  const openPlan = (id: string) => {
+    plan = { id, state: newPlanState() };
+    wantPieces();
     draw();
   };
+  /** The students' saves as last read (rule 6), read again whenever their rows or page open, for the game writes them too. */
+  const students = new Map<string, RoadInput>();
+  let reading = 0;
+  const readStudents = async () => {
+    const turn = ++reading, find = (id: string) => pieces?.find(id);
+    const read = await Promise.all(players.map((p) => readStudent(saves, p.id, { find }).catch(() => null)));
+    if (turn !== reading) return;
+    read.forEach((input) => { if (input) students.set(input.id, input); });
+    if (!open && !plan) { const back = focused(); draw(); back(); }
+  };
+  /** The student open on the students desk, its form, what its last press did, and its own way back and forth: a giving is no edit of the studio's document. */
+  let student: { id: string; form: GiveForm; said: StudentPageProps['said']; busy: boolean } | null = null;
+  const givings: { back: Giving[][]; forward: Giving[][] } = { back: [], forward: [] };
+  const namesOf = (ids: readonly string[]) => ids.map((id) => players.find((p) => p.id === id)?.name ?? '').join(', ');
+  const openStudent = (id: string) => {
+    student = { id, form: newGiveForm(id, dayString(new Date())), said: null, busy: false };
+    draw();
+    void readStudents();
+  };
+  /** One press of the students desk at a time: kept in the saves, read again, and told. */
+  const onStudents = async (act: () => Promise<StudentPageProps['said']>) => {
+    if (!student || student.busy) return;
+    if (!studioOpen(sessionStorage, Date.now())) return closed();
+    markStudioOpen(sessionStorage, Date.now());
+    student.busy = true;
+    draw();
+    const said = await act();
+    if (student) { student.busy = false; student.said = said; }
+    await readStudents();
+  };
+  const changeStudents = (ids: readonly string[], change: Parameters<typeof changeCurricula>[2], done: string) => onStudents(async () => {
+    const { done: kept, failed } = await changeCurricula(saves, ids, change);
+    if (kept.length > 0) { givings.back.push(kept); givings.forward.length = 0; if (student) student.form.what = ''; }
+    return failed.length > 0 ? { text: t('studio.students.notKept', { names: namesOf(failed) }), bad: true } : { text: done, bad: false };
+  });
+  const turnStudents = (back: boolean) => {
+    const last = (back ? givings.back : givings.forward).at(-1);
+    if (last) void onStudents(async () => {
+      (back ? givings.back : givings.forward).pop();
+      const left = await turnGiving(saves, last, back), turned = last.filter((g) => !left.includes(g.player));
+      if (turned.length > 0) (back ? givings.forward : givings.back).push(turned);
+      return left.length > 0 ? { text: t('studio.students.changedSince', { names: namesOf(left) }), bad: true } : { text: back ? t('studio.students.undone') : '', bad: false };
+    });
+  };
+  const studentsDesk = (): StudentsDesk => {
+    const lessons = history.current.lessons.map((l) => l.source), all = history.current.plans ?? [];
+    const refs = planRefs({ shipped: SHIPPED, mine: lessons, catalog: LESSON_CATALOG, tests: TEST_SPECS, prize: PLAN_PRIZE, pieces });
+    const whole = (p: Plan) => planLacks(p, refs).length === 0;
+    return { students: players, read: students, shipped: [...OFFERED_PLANS.values()], own: all.filter(whole), unfinished: all.filter((p) => !whole(p)), lessons, pieces: { find: (id) => pieces?.find(id) } };
+  };
   const step = (back: boolean) => {
+    if (student && !open && !plan) return turnStudents(back);
     const before = history.current;
     if (back) history.undo(); else history.redo();
     history.current = rememberGone(before, history.current);
@@ -268,7 +331,7 @@ async function start(): Promise<void> {
       },
       choose: (next) => { go(next); draw(); },
       rename: (name) => keep(namePlan(history.current, at.id, name)),
-      leave: () => { plan = null; draw(); },
+      leave: () => { plan = null; draw(); void readStudents(); },
       openLesson,
     }));
     back();
@@ -306,13 +369,28 @@ async function start(): Promise<void> {
     };
   }
 
+  const onStudentPage = () => student !== null && !open && !plan;
+  function drawStudent(at: NonNullable<typeof student>): void {
+    const back = focused();
+    page.replaceChildren(drawStudentPage({
+      ...studentsDesk(), student: at.id, form: at.form, said: at.said, busy: at.busy,
+      open: openStudent,
+      leave: () => { student = null; draw(); void readStudents(); },
+      change: (next) => { Object.assign(at.form, next); at.said = null; draw(); },
+      tick: (id, on) => { if (on) at.form.to.add(id); else at.form.to.delete(id); draw(); },
+      give: (draft, what) => { const to = players.map((p) => p.id).filter((id) => at.form.to.has(id)); void changeStudents(to, (c, player) => giveDraft(c, draft, player), t('studio.students.gave', { what, names: namesOf(to) })); },
+      takeBack: (id, assignment, name) => { void changeStudents([at.id], (c, player) => takeBackGiven(c, id, assignment === null ? null : (c.assignments ?? []).find((a) => JSON.stringify(a) === JSON.stringify(assignment)) ?? null, player), t('teacher.plans.takenBack', { plan: name })); },
+    }));
+    back();
+  }
+
   function draw(): void {
     drawAfter = pressing;
     if (pressing) return showSaved();
     top.replaceChildren(
       h('h1', {}, t('studio.title')),
-      h('button', { class: 'ghost', title: t('studio.undo'), 'aria-label': t('studio.undo'), disabled: !history.canUndo, onclick: undo }, '↶'),
-      h('button', { class: 'ghost', title: t('studio.redo'), 'aria-label': t('studio.redo'), disabled: !history.canRedo, onclick: redo }, '↷'),
+      h('button', { class: 'ghost', title: t('studio.undo'), 'aria-label': t('studio.undo'), disabled: onStudentPage() ? givings.back.length === 0 : !history.canUndo, onclick: undo }, '↶'),
+      h('button', { class: 'ghost', title: t('studio.redo'), 'aria-label': t('studio.redo'), disabled: onStudentPage() ? givings.forward.length === 0 : !history.canRedo, onclick: redo }, '↷'),
       savedSign,
       h('button', { class: 'ghost', title: t('studio.lock'), 'aria-label': t('studio.lock'), onclick: () => { if (open) leaveLesson(); sessionStorage.removeItem(STUDIO_OPEN); closed(); } }, '🔒'),
     );
@@ -341,10 +419,13 @@ async function start(): Promise<void> {
     const board = plan && studioPlan(history.current, plan.id);
     if (plan && board) return drawPlan(plan, board);
     plan = null;
-    page.replaceChildren(...drawStartPage({ studio: history.current, shipped: SHIPPED, catalog: LESSON_CATALOG, added, removed, undo, look, edit: (change) => { const next = change(history.current); keep(next); return next; }, open: openLesson, plans: [...OFFERED_PLANS.values()].map((p) => ({ plan: p, name: t(`plan.${p.id}` as StringKey) })), openPlan }));
+    if (student) return drawStudent(student);
+    page.replaceChildren(...drawStartPage({ students: drawStudents(studentsDesk(), openStudent), studio: history.current, shipped: SHIPPED, catalog: LESSON_CATALOG, added, removed, undo, look, edit: (change) => { const next = change(history.current); keep(next); return next; }, open: openLesson, plans: [...OFFERED_PLANS.values()].map((p) => ({ plan: p, name: t(`plan.${p.id}` as StringKey) })), openPlan }));
     if (added) page.querySelector('.row.new')?.scrollIntoView({ block: 'nearest' });
   }
   keepStart();
+  if (players.length > 0) wantPieces();
+  void readStudents();
 }
 
 void start();

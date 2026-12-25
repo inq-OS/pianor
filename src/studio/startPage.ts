@@ -30,6 +30,8 @@ export interface StartPage {
   /** The shipped plans one of the teacher's may start from, each with its name. */
   plans: readonly { plan: Plan; name: string }[];
   openPlan: (id: string) => void;
+  /** The students' rows (rule 6). */
+  students: HTMLElement | null;
 }
 
 const areaName = (area: string) => t(areaNameKey(area) as StringKey);
@@ -38,7 +40,7 @@ const stepWord = (kind: LessonRow['steps'][number]) => t(`studio.step.${kind}` a
 const signs = (row: LessonRow) => h('span', { class: 'signs', title: row.steps.map(stepWord).join(', ') }, row.steps.map((kind) => STEP_SYMBOL[kind]).join(' '));
 
 export function drawStartPage(page: StartPage): HTMLElement[] {
-  return [myLessons(page), myPlans(page), shippedLessons(page)];
+  return [...(page.students ? [page.students] : []), myLessons(page), myPlans(page), shippedLessons(page)];
 }
 
 /** The teacher's plans (rule 5): a new one from an empty board or a shipped plan, and each opened, renamed or removed on its row. */
