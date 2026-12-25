@@ -3,19 +3,23 @@ import { extname } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const pack = readFileSync('tools/release/pack.sh', 'utf8');
-const settings = readFileSync('src/game/SettingsScene.ts', 'utf8');
+const reportScreen = readFileSync('src/game/ReportScene.ts', 'utf8');
+const main = readFileSync('src/main.ts', 'utf8');
 const requests = readFileSync('src/game/TeacherRequestScene.ts', 'utf8');
 const launcher = readFileSync('tools/release/windows/pianor.ps1', 'utf8');
 
 describe('the release zip (tools/release/pack.sh)', () => {
-  it('ft_1_16.AC4 builds with VITE_PIANOR_RELEASE, which the settings screen tests inline so the report code is dropped', () => {
+  it('ft_1_16.AC4 builds with VITE_PIANOR_RELEASE, tested inline where the report code hangs so it is dropped', () => {
     expect(pack).toMatch(/VITE_PIANOR_RELEASE=1 npm run build/);
     // written out at both places, not through a helper: the bundler drops only a branch it can see is dead
     expect(requests.match(/import\.meta\.env\.VITE_PIANOR_RELEASE === '1'/g)).toHaveLength(2);
+    // the System config page loads whole modules, and shares them with the game
+    expect(readFileSync('src/sysconfig/sweep.ts', 'utf8').match(/'!\/src\/\{core,io\}\/report\/\*\*'/g)).toHaveLength(2);
     // the teacher's desk is loaded with the game: through it the links would come into every page's code
     expect(readFileSync('src/io/teacher/teacherDesk.ts', 'utf8')).not.toMatch(/report\/(request|bugReportLink)/);
     expect(readFileSync('src/core/report/contact.ts', 'utf8')).not.toMatch(/^import/m);
-    expect(settings.match(/import\.meta\.env\.VITE_PIANOR_RELEASE === '1'/g)).toHaveLength(2);
+    expect(reportScreen).toMatch(/import\.meta\.env\.VITE_PIANOR_RELEASE === '1'/);
+    expect(main.match(/import\.meta\.env\.VITE_PIANOR_RELEASE [!=]== '1'/g)).toHaveLength(3);
   });
 
   it('refuses a checkout with a private folder and builds without private pieces', () => {
