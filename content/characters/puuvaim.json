@@ -13,5 +13,6 @@
   "meet": { "practiceMinutes": 30, "cooldownCleanPlays": 3 },
   "ailments": [{ "need": "reach", "picture": "broken-branch" }],
   "voice": "oak-spirit",
+  "mood": { "colour": 1 },
   "scenes": ["knoll"]
 }

@@ -4,7 +4,7 @@ title: "Ailments and moods: characters who ask the student for help"
 scope: "The world and its lore: a character is unwell in a way that comes from its own life (a fisherman's sore throat, a tree's broken branch, homesickness, a grey day) and asks the student for help; each ailment is a tune that lost one musical property, which the student gives back by reading and playing; a character's mood is a trait, set on dials (energy, colour, later gesture), that colours how it stands, talks and plays, from pace first to the seven modes last"
 effort: "large"
 status: "in progress: the first ailment (slice 1): the oak spirit on the knoll has a broken branch, thinks of it, asks for help in its talk and is made well by transposing (ft_1_72, at the student's own step); the second (slice 2): a traveler, sent by the teacher or come by itself, is homesick, asks, and is made well by bringing tunes home (ft_1_75); the third (slice 3): the fisherman has grey days under a grey sky, some for company in minor and some for cheering up into major (ft_1_76), met round the island and on the docks (ft_1_25), and on others a sore throat, made well by transposing as the oak's branch is; the fourth (half of slice 5): on some visits the traveler comes off a rough boat, seasick, and is made well by playing swaying tunes evenly (ft_1_77); the fifth (half of slice 7): the accordionist's bellows leak, and are patched by joined notes (ft_1_91); the sixth: rain washed notes off the Tartu student's notebook, and they are found by ear (ft_1_92); the seventh: the lamp technician cannot sleep for a tune that runs round and round, and it is held slow (ft_1_96); the birdwatcher's lost nestling is brought home by endings and the fiddler's snapped string got round by transposing; left: the painted looks, every later ailment, mood"
-completeness: 55
+completeness: 62
 depends_on: ["ft_1_72", "ft_1_75", "ft_1_76", "ft_1_77", "ft_1_91", "ft_1_92", "ft_1_96", "ft_1_22", "ft_1_70", "core_19"]
 ---
 # ft_1_73: Ailments and moods
@@ -76,7 +76,7 @@ It makes the world and its lore, and characters the student can relate to; it is
 | 3 | (built) Grey day: `mode` in core_19 with its board, its rounds (ft_1_76), then the fisherman who asks for them | medium |
 | 4 | Mood's energy: pace, register and touch in the characters' own playing, talk and stance | small |
 | 5 | (built) Seasickness and sleeplessness on the pulse's judge (ft_1_64) | medium |
-| 6 | Mood's colour: the seven modes in the chart's key and the first two old ones in the trainer (built); the colour in what the characters play (ft_1_70 slice 2), then gesture | large |
+| 6 | Mood's colour: the seven modes in the chart's key, the first two old ones in the trainer, and the day's colour in the phrases a character with a voice makes up (built); then gesture | large |
 | 7 | Joined notes (built: the accordionist's leaking bellows), the round with one voice | medium |
 
 - Built (slice 1): `src/core/ailment/ailment.ts` (who is unwell, the help kept in the world save), `ailments` in `content/characters/`, `unwell`, `helped` and `help` in a conversation, `src/game/ui/pixel/ailmentArt.ts` (the pictures and the thought); the rounds in `src/game/TransposeScene.ts`.
@@ -85,6 +85,8 @@ It makes the world and its lore, and characters the student can relate to; it is
 - Built (after slice 3): the fisherman's sore throat, the need `reach` a second time: only his data, words and picture.
 - Built (slice 5, seasickness): the need `pulse`; a wanderer has several `ailments`, each with its two lines, one of them on a visit; the rounds in `src/game/SteadyScene.ts`.
 - Built (slice 5, sleeplessness): the need `pace`, its rounds in `src/game/SlowScene.ts`. The birdwatcher (`home`) and the fiddler (`reach`) are only data, words and pictures.
+- Built (slice 6, colour): `mood` in `content/characters/` says how many notches a character's colour may stand from its usual music on a day (the fisherman and the oak spirit, one); `colourToday` in `src/core/character/mood.ts` draws the day's place, the usual one as often as the two beside it together; half of the voice's music then goes a notch over (`modeShares`), so on a darker day the fisherman asks half his sea-song phrases in Mixolydian and the oak spirit more of its in minor and Phrygian. `AX-3 provisional:` the reach, the half, and that no mood goes to Lydian (made Lydian tunes read worst on the blind boards).
+- TODO(R2): the day's colour is only heard and read in the key; it shows in how the character stands once the painter's four poses are there.
 - NEEDS-HUMAN: read the Estonian of what the technician, the birdwatcher and the fiddler say about their ailments (`talk.technician.cannotSleep` and the like).
 - IDEA: a talk's choice carries its own small picture (the ailment beside the offer to help), for a student who does not read yet.
 - TODO(painter, R2): the oak spirit's broken branch, the fisherman's scarf and boats, the accordionist's bellows, the Tartu student's notebook, the technician's bed, the birdwatcher's nestling, the fiddler's fiddle, the traveler's house and wave and the thought they stand in are plain shapes (`ailmentArt.ts`), too bright at night; paint them, with a pose for unwell and for better.
@@ -98,7 +100,7 @@ It makes the world and its lore, and characters the student can relate to; it is
 - **ft_1_73.AC3** (built, `tests/e2e/ailments.spec.ts`) A tune that stopped away from home is ended by the student on its home note (slice 2).
 - **ft_1_73.AC7** (built, `src/core/island/castToday.test.ts`, `tests/e2e/ailments.spec.ts`) The traveler comes by itself on some days, only to a student who can help it, and never when the teacher switched it off (slice 2).
 - **ft_1_73.AC8** (built, `tests/e2e/ailments.spec.ts`) The traveler is homesick on some visits and seasick on others, says which in its own words, and is made well by that need's rounds (slice 5).
-- **ft_1_73.AC4** A mood changes how a phrase is played and never raises its demand on any ladder (slice 4).
+- **ft_1_73.AC4** A mood changes how a phrase is played and never raises its demand on any ladder (its colour built, `tests/content/voices.test.ts`; its energy slice 4).
 - **ft_1_73.AC5** (built, `src/core/ailment/ailment.test.ts`, `tests/e2e/ailments.spec.ts`) A grey day asks for minor on some days and major on others, the character names which, and either is trained by the same steps (slice 3).
 - **ft_1_73.AC9** (built, `src/core/ailment/ailment.test.ts`, `src/core/island/castToday.test.ts`) A character helped in part and then left holds the others back for some days only; its count is kept for its next turn.
 - **ft_1_73.AC10** (built, `tests/e2e/ailments.spec.ts`) While the traveler is unwell its piece can still be played for it: Not now to its ask for help, and the next press asks for the piece.
@@ -107,3 +109,4 @@ It makes the world and its lore, and characters the student can relate to; it is
 - **ft_1_73.AC13** (built, `src/core/dialogue/talk.test.ts`, `tests/e2e/ailments.spec.ts`) The Tartu student, whose notebook the rain washed, asks for the missing notes of known tunes to be found by ear, and reads on after the rounds.
 - **ft_1_73.AC14** (built, `src/core/dialogue/talk.test.ts`, `tests/e2e/ailments.spec.ts`) The lamp technician, who cannot sleep, asks for a tune that runs away to be held slow, and sleeps after the rounds (slice 5).
 - **ft_1_73.AC15** (built, `src/core/dialogue/talk.test.ts`, `tests/e2e/ailments.spec.ts`) The birdwatcher's lost nestling and the fiddler's snapped string bring needs others have too, each for its own reason, in its own words and picture.
+- **ft_1_73.AC16** (built, `src/core/character/mood.test.ts`, `src/core/voices/voiced.test.ts`, `tests/content/voices.test.ts`) A character's colour stays all day, mostly at its usual place, and on a darker day its phrases stand a notch further along the modes.

@@ -53,6 +53,14 @@ describe('a repository in a character\'s voice (ft_1_70 rule 2)', () => {
     expect(modeShares({ colours: {} })).toEqual({});
   });
 
+  it('ft_1_73.AC16 a mood moves half of a voice\'s music along the modes, never brighter than the major nor to Locrian', () => {
+    const colours = { ionian: 3, phrygian: 1 };
+    expect(modeShares({ colours }, 1)).toEqual({ major: 0.375, mixolydian: 0.375, phrygian: 0.25 });
+    expect(modeShares({ colours }, -1)).toEqual({ major: 0.75, phrygian: 0.125, minor: 0.125 });
+    expect(modeShares({ colours: { lydian: 1 } }, -1)).toEqual({ lydian: 1 });
+    expect(modeShares({ colours: { locrian: 1 } }, 1)).toEqual({ locrian: 1 });
+  });
+
   it('refuses a pack of another version or with music in it', () => {
     expect(parseVoicePack(pack)).toEqual(pack);
     expect(() => parseVoicePack({ ...pack, schemaVersion: 2 })).toThrow();

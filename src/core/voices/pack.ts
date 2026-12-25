@@ -60,9 +60,26 @@ export function readVoices(files: readonly unknown[]): Voices {
   }));
 }
 
-/** How the voice's tunes are shared among the modes, by the names a key has. */
-export function modeShares(pack: Pick<VoicePack, 'colours'>): Partial<Record<ModeName, number>> {
+/** AX-3 provisional: how much of a voice's music goes a notch over with its mood; the rest stays as it is usually. */
+const MOODY = 0.5;
+
+/**
+ * How the voice's tunes are shared among the modes, by the names a key has; `darker` notches from its usual colour (ft_1_73
+ * rule 6) half of each mode's share goes that far over, at the darkest to Phrygian and at the brightest to the major: made
+ * Lydian tunes read worst on the blind boards.
+ */
+export function modeShares(pack: Pick<VoicePack, 'colours'>, darker = 0): Partial<Record<ModeName, number>> {
   const all = Object.values(pack.colours).reduce((a, b) => a + b, 0) || 1;
-  const named = { ionian: 'major', aeolian: 'minor' } as const;
-  return Object.fromEntries(COLOURS.flatMap((c) => (pack.colours[c] ? [[c === 'ionian' || c === 'aeolian' ? named[c] : c, pack.colours[c] / all]] : [])));
+  const named = (c: Colour): ModeName => (c === 'ionian' ? 'major' : c === 'aeolian' ? 'minor' : c);
+  const [brightest, darkest] = [COLOURS.indexOf('ionian'), COLOURS.indexOf('phrygian')];
+  const shares: Partial<Record<ModeName, number>> = {};
+  const add = (at: number, share: number) => { const name = named(COLOURS[at]!); shares[name] = (shares[name] ?? 0) + share; };
+  for (const [at, c] of COLOURS.entries()) {
+    const share = (pack.colours[c] ?? 0) / all;
+    if (share === 0) continue;
+    const to = darker > 0 ? Math.max(at, Math.min(darkest, at + darker)) : Math.min(at, Math.max(brightest, at + darker));
+    if (to === at) add(at, share);
+    else { add(at, share * (1 - MOODY)); add(to, share * MOODY); }
+  }
+  return shares;
 }
