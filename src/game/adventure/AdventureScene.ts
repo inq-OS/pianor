@@ -36,7 +36,7 @@ import { SCHOOL, bubblesAt, fishAt, jellyAt, schoolAt, type SwimPlace } from '..
 import type { CornerSymbol } from '../ui/pixel/cornerArt';
 import { PixelScene } from '../ui/pixel/PixelScene';
 import type { PianoPlay, PianoTarget } from '../ui/piano/PianoNavigator';
-import { currentLook } from '../ui/pixel/sky/skyLooks';
+import { lookNow } from '../visit/lookNow';
 import { GUST_MS, cloudCourses, daySky, lookMs } from '../ui/pixel/windMotion';
 import { blownAt, blownBox } from '../ui/pixel/sway';
 import { STILL_AIR, airOf, type Air } from '../ui/pixel/windField';
@@ -805,7 +805,7 @@ export class AdventureScene extends PixelScene {
     const sky = context.flags.sky;
     const now = sky.now ?? Date.now();
     // an evening has its own hour, whenever it is played
-    this.look ??= currentLook(now, this.bandBack?.evening?.hour ?? sky.phase, sky.wind, sky.weather);
+    this.look ??= lookNow(this);
     const dry = this.loaded(this.life.pictures, this.look.phase);
     if (!dry) return;
     // what burns is on the layers over the picture (`lit`), and goes on glowing in the rain
@@ -1843,8 +1843,7 @@ export class AdventureScene extends PixelScene {
 
   /** The hour, the wind and the weather the scene shows. */
   private lookNow(): Pick<SceneLook, 'phase' | 'wind' | 'weather'> {
-    const { sky } = contextOf(this).flags;
-    return this.look ?? currentLook(sky.now ?? Date.now(), sky.phase, sky.wind, sky.weather);
+    return this.look ?? lookNow(this);
   }
 
   /** How a character plays its written music now, by the dials the admin turned for it too (ft_1_82 rule 11). */
