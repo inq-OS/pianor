@@ -1,7 +1,7 @@
 // Covers ft_1_32.AC4, ft_1_32.AC5, ft_1_32.AC6, ft_1_32.AC11, ft_1_32.AC12, ft_1_32.AC13, ft_1_32.AC14, ft_1_32.AC16, ft_1_32.AC17, ft_1_32.AC18, ft_1_32.AC22, ft_1_32.AC23, ft_1_32.AC28, ft_1_32.AC30, ft_1_32.AC32.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { activeScenes, clickButton, clickToolbar, expectNoErrors, sceneTexts, isPieceLabel, menuLabels, letGameRun, menuButton, openGame, openPiece, pieceXp, playWithKeys, playWithVirtualPiano, sceneButton, showMenuPageWith, waitForScene } from './helpers';
+import { activeScenes, answerInRoom, clickButton, clickToolbar, expectNoErrors, isPieceLabel, letGameRun, menuButton, menuLabels, openGame, openPiece, pieceXp, playWithKeys, playWithVirtualPiano, sceneButton, sceneTexts, showMenuPageWith, trainerState, waitForScene } from './helpers';
 
 /** The bars the practice screen shows now (0-based, of the whole piece), and the notes to play in them in order. */
 async function shown(page: Page): Promise<{ bars: number; first: number; midis: number[] }> {
@@ -74,7 +74,7 @@ test('ft_1_32.AC13 the piano is a sandbox: a piece picked there plays in full wi
   expectNoErrors(errors);
 });
 
-test('the piece book opened by Kiur\'s Learn or Tug says over it which one it is for, and the piano\'s book does not', async ({ page }) => {
+test('the piece book opened by Kiur\'s Learn or Take turns says over it which one it is for, and the piano\'s book does not', async ({ page }) => {
   const errors = await openGame(page, '?device=virtual&learn=1');
   expect(await sceneTexts(page, 'menu')).not.toEqual(expect.arrayContaining([expect.stringMatching(/Kiur/)]));
   await askKiur(page);
@@ -82,22 +82,22 @@ test('the piece book opened by Kiur\'s Learn or Tug says over it which one it is
   await waitForScene(page, 'menu');
   expect(await sceneTexts(page, 'menu')).toContain('Learn with Kiur');
   await askKiur(page);
-  await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Tug'));
+  await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Take turns'));
   await waitForScene(page, 'menu');
-  expect(await sceneTexts(page, 'menu')).toContain('Tug with Kiur');
+  expect(await sceneTexts(page, 'menu')).toContain('Take turns with Kiur');
   expectNoErrors(errors);
 });
 
-test('ft_1_32.AC14 Kiur\'s Tug lists only the learned pieces, and his tug opens on one picked', async ({ page }) => {
+test('ft_1_32.AC14 ft_1_21.AC14 Kiur\'s Take turns lists only the learned pieces, and he asks about the one picked, two answers winning', async ({ page }) => {
   const errors = await openGame(page, '?device=virtual&learn=1');
-  const tugBook = async () => {
+  const askBook = async () => {
     await askKiur(page);
-    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Tug'));
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Take turns'));
     await waitForScene(page, 'menu');
     return (await menuLabels(page)).filter(isPieceLabel);
   };
   // nothing learned yet: the book lists no piece, and Kiur's Learn picture opens his Learn book from there
-  expect(await tugBook()).toEqual([]);
+  expect(await askBook()).toEqual([]);
   await clickButton(page, 'menu', await sceneButton(page, 'menu', 'Learn'));
   await expect.poll(async () => (await menuLabels(page)).filter(isPieceLabel)).toContain('Little Steps');
   expect(await page.evaluate(() => (window.__game.scene.getScene('menu') as unknown as { forKiur: string | null }).forKiur)).toBe('learn');
@@ -105,10 +105,28 @@ test('ft_1_32.AC14 Kiur\'s Tug lists only the learned pieces, and his tug opens 
   await page.evaluate(() => window.__game.registry.get('context').profiles.saveLearnProgress('little-steps', {
     step: 999, wholeStreak: 0, recall: false, confirm: false, misses: 0, medals: [], lastDay: '1998-11-21', stepBars: 1, handsApart: true,
   }));
-  expect(await tugBook()).toEqual(['Little Steps']);
+  expect(await askBook()).toEqual(['Little Steps']);
   await clickButton(page, 'menu', await showMenuPageWith(page, 'Little Steps'));
   await waitForScene(page, 'profile');
-  await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { tug: unknown }).tug !== null)).toBe(true);
+  for (let asked = 0; asked < 2; asked++) await answerInRoom(page, asked);
+  await expect.poll(async () => (await trainerState(page))?.done).toBe('won');
+  await letGameRun(page, 3, 50);
+  await page.screenshot({ path: 'test-results/kiur-turns-won.png' });
+  await expect.poll(async () => { await page.keyboard.press('Space'); return trainerState(page); }, { intervals: [1000] }).toBeNull();
+  // a game about one piece is practice: its bars are kept as played, and nothing is won
+  const kept = () => page.evaluate(async () => {
+    const { profiles } = window.__game.registry.get('context');
+    const world = (await profiles.worldOf(profiles.profile.id)) as { items: string[] };
+    return { exchanges: (profiles.profile.exchanges ?? []) as unknown[], items: world.items, played: (profiles.profile.practice.bars as { pieceId: string }[]).some((b) => b.pieceId === 'little-steps') };
+  });
+  await expect.poll(kept).toEqual({ exchanges: [], items: [], played: true });
+  // the teacher asks once (ft_1_31): lost to her, it ends by itself with no press, so the intro goes on
+  await page.evaluate(() => {
+    const scene = window.__game.scene.getScene('profile') as unknown as { openTrainer(ask: object, over: () => void): boolean };
+    scene.openTrainer({ who: 'teacher', chart: window.__game.registry.get('context').pieces.find('little-steps').chart, head: { x: 100, y: 40 } }, () => undefined);
+  });
+  for (let asked = 0; asked < 2; asked++) await answerInRoom(page, asked, 2);
+  await expect.poll(() => trainerState(page), { timeout: 15_000 }).toBeNull();
   expectNoErrors(errors);
 });
 
@@ -401,7 +419,7 @@ test('ft_1_32.AC15 ft_1_32.AC22 a piece learned keeps its reward until a key, it
   await expect.poll(clefs).toContain('clefFlight');
   await expect.poll(clefs, { timeout: 5_000 }).not.toContain('clefFlight');
   expect((await clefs()).filter((n) => /^clefPrize:(gold|silver|bronze)$/.test(n))).toHaveLength(1);
-  // a piece Kiur was asked to teach then goes back to the room, where Kiur waits with the tug
+  // a piece Kiur was asked to teach then goes back to the room, where Kiur waits
   await waitForScene(page, 'profile');
   expectNoErrors(errors);
 });

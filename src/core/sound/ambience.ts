@@ -139,7 +139,7 @@ export const NOTE_HUSH_LEVEL = 0.25;
 
 export interface AmbienceMoment {
   volume: AmbienceVolume;
-  /** True while something is played over the place (a tug, a character teaching a phrase): then the place is silent. */
+  /** True while something is played over the place (an exchange, a character teaching a phrase): then the place is silent. */
   playing: boolean;
   /** Ms since the last note on the piano, or null if none was played on this screen. */
   sinceNoteMs: number | null;
