@@ -23,8 +23,8 @@ describe('the unit test projects (vite.config.ts)', () => {
     expect(files.filter((f) => f.startsWith('[isolated] ')).map((f) => f.slice('[isolated] '.length)).sort()).toEqual([...ISOLATED_TESTS].sort());
   });
 
-  it('leave out the files the coverage run excludes on its command line', () => {
-    const script = (JSON.parse(readFileSync('package.json', 'utf8')) as { scripts: Record<string, string> }).scripts['test:coverage']!;
+  it('leave out the files the unit test run excludes on its command line', () => {
+    const script = (JSON.parse(readFileSync('package.json', 'utf8')) as { scripts: Record<string, string> }).scripts['test:unit']!;
     const excluded = [...script.matchAll(/--exclude \\?"?([^\s"\\]+)/g)].map((m) => m[1]!);
     expect(excluded.length).toBeGreaterThan(0);
     const files = list(excluded.flatMap((e) => ['--exclude', e]));
