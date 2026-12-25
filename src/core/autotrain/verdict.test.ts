@@ -121,6 +121,18 @@ describe('a bar clean, even and at tempo (ft_1_35 rule 4)', () => {
     expect(read((i) => i * 48).slice(1)).toEqual([['slow', 3], ['slow', 3], ['slow', 3]]);
   });
 
+  it('ft_1_35.AC6 a slightly late last note, still in the band, costs nothing in the final pass, whose clock it moves', () => {
+    const verdicts = (meter: string, bars: string, bpm: number, step: number, lateMs: number) => {
+      const chart = chartFromAbc(bars, { meter, length: '1/8' });
+      const count = chart.bars.length;
+      const run = pulseRun(chart, played(chart, at(chart, 60000 / bpm, (i) => (i === step ? lateMs : 0))), bpm);
+      return playedBars(chart, run, (100 * bpm) / chart.tempoMap[0]!.bpm, Array.from({ length: count }, (_, i) => i), rules, null).map((b) => [b.verdict, b.offNotes]);
+    };
+    // a quick beat, where two hands 50 ms apart are in time, and a slow one at the band's edge
+    expect(verdicts('3/8', 'CDE|FGA|Bcd|cBA|GFE|DEF|', 160, 5, 53)).toEqual(Array.from({ length: 6 }, () => ['clean', 0]));
+    expect(verdicts('6/8', 'CDEFGA|BcdcBA|GFEDEF|GABcBA|GFEDEF|EDCDEC|', 60, 11, 290)).toEqual(Array.from({ length: 6 }, () => ['clean', 0]));
+  });
+
   it('ft_1_35.AC6 counts one pause as the one step it held back, not as every step of its bar', () => {
     const chart = quarters(3);
     const counted = (extra: (i: number) => number) => playedBars(chart, pulseRun(chart, played(chart, at(chart, 600, extra)), null, { fixedBpm: 100 }), 100 / 1.2, [0, 1, 2], rules, null).map((b) => b.offNotes);
