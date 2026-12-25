@@ -102,7 +102,7 @@ import type { TurnGame } from '../../core/turns';
 import type { Player } from '../../core/turns/players';
 import roundsJson from '../../../content/music/rounds.json';
 import { boatStepAfter, sungAsked, sungNext, sungPages, tuneInSteps, tuneRequest, type BoatStep, type RoundKind, type RoundPage, type RoundTune } from '../../core/boatround';
-import { askedSong, callsOf, LAST_WORD_RULES, leftHand, leftsTurn, roundOf, songInSteps, songRequest, stepAfter, type Song, type SongRequest } from '../../core/lastword';
+import { askedSong, callsOf, LAST_WORD_RULES, leftHand, leftsTurn, ownsTurn, roundOf, songInSteps, songRequest, stepAfter, type Song, type SongRequest } from '../../core/lastword';
 import { BoatRoundView, type ThirdVoice } from './boatRoundView';
 import { TradeView } from './tradeView';
 import { phraseContent } from '../backing/phraseContent';
@@ -2771,10 +2771,10 @@ export class AdventureScene extends PixelScene {
     const { songMaker: maker, talkLayer } = this;
     if (!maker || !talkLayer) return false;
     const context = contextOf(this), { profiles } = context, player = profiles.profile.id;
-    const step = stepAfter(profiles.profile.rounds ?? []), startedMs = performance.now(), door = this.cornerDoor;
+    const step = stepAfter(profiles.profile.rounds ?? []), own = ownsTurn(profiles.profile.rounds ?? []), startedMs = performance.now(), door = this.cornerDoor;
     context.placeSounds?.setPlaying(true);
     this.exchange = LastWordView.open(this, talkLayer, {
-      ask: maker.ask, song: maker.song.made(), step, seed: maker.seed,
+      ask: maker.ask, song: maker.song.made(), step, seed: maker.seed, own,
       area: this.gameArea(door),
       place: { area: this.lineArea(), head },
       devices: { piano: context.audio.piano, clock: context.audio.clock, keyboard: context.keyboard, naming: profiles.noteNaming },
@@ -2787,7 +2787,7 @@ export class AdventureScene extends PixelScene {
         context.placeSounds?.setPlaying(false);
         this.talkLayer?.destroy();
         this.talkLayer = null;
-        if (profiles.profile.id === player && finds.length > 0) this.keeping = this.keepGame(def, roundOf(step, finds, left), askedSong(maker.seed, maker.ask), firstTry, startedMs);
+        if (profiles.profile.id === player && finds.length > 0) this.keeping = this.keepGame(def, roundOf(step, finds, left), askedSong(maker.seed, maker.ask, own), firstTry, startedMs);
       },
     });
     return true;
@@ -2818,7 +2818,7 @@ export class AdventureScene extends PixelScene {
     const ask = (hands: Parameters<typeof tuneRequest>[2]) => tuneRequest(GENERATOR_LADDERS, contextOf(this).profiles.ladderLevels, hands);
     const lower = (ember && this.emberAsk().left) || (halves && this.halvesAsk().hands !== undefined);
     const round = rounds ? new MadeInSteps(this, tuneInSteps(ask({ lower: apart, apart }), Random.derive(seed, 'round'))) : null;
-    this.roundMaker = { seed, boat, circle, round, ember: ember || halves ? new MadeInSteps(this, emberTuneInSteps(ask({ lower }), Random.derive(seed, 'ember')), round ?? undefined) : null };
+    this.roundMaker = { seed, boat, circle, round, ember: ember || halves ? new MadeInSteps(this, emberTuneInSteps(ask({ lower }), Random.derive(seed, 'ember'), ember && this.emberAsk().step.shared), round ?? undefined) : null };
   }
 
   /** The step of the boat round with `def` now, and in the one for three who joins in: the first musician of those here and well. */
@@ -2875,7 +2875,7 @@ export class AdventureScene extends PixelScene {
 
   /** The ember's step now, and whether its later rounds are the left hand's: not in the first game, which has enough that is new. */
   private emberAsk(): { step: EmberStep; left: boolean } {
-    const { profiles } = contextOf(this), step = emberStepAfter(profiles.profile.rounds ?? []);
+    const { profiles } = contextOf(this), step = emberStepAfter(profiles.profile.rounds ?? [], tuneRequest(GENERATOR_LADDERS, profiles.ladderLevels).eighths);
     return { step, left: step !== EMBER_STEPS[0] && leftHand(GENERATOR_LADDERS, profiles.ladderLevels).alone };
   }
 
