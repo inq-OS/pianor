@@ -3,11 +3,11 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { PULSE_RULES } from '../../core/learn/pulse';
 import { setLanguage } from '../../core/text/language';
 import { CONCEPT_RULES } from '../../core/exchange/concept';
-import { DEFAULT_LEARN_SETTINGS } from '../../core/learn/progress';
+import { DEFAULT_LEARN_SETTINGS, learnSettingsSchema } from '../../core/learn/progress';
 import { AUTOTRAIN_AIDS, AUTOTRAIN_BOUNDS, AUTOTRAIN_RULES, autotrainRulesFor } from '../../core/autotrain/rules';
 import {
   canStepLapNumber, clearLapNumber, LAP_NUMBERS, stepLapNumber, canStepTempoNumber, clearTempoNumber, helpChanged, helpOn, learnHelpChanged, learnHelpNote, learnHelpPages, LEARN_HELP_LINES, shownTempoNumber, setLearnHelp,
-  PIANO_STAVES, pianoStavesOf, setPianoStaves, setTeacherCounts, stepTempoNumber, TEACHER_COUNTS, teacherCountsOf, TEMPO_NUMBERS, tempoNumberShown, tempoNumberText,
+  clearNavKeys, navKeysOf, setNavKeys, PIANO_STAVES, pianoStavesOf, setPianoStaves, setTeacherCounts, stepTempoNumber, TEACHER_COUNTS, teacherCountsOf, TEMPO_NUMBERS, tempoNumberShown, tempoNumberText,
 } from './learnHelpForm';
 
 const HELP_AFTER = PULSE_RULES.helpAfter;
@@ -74,6 +74,17 @@ describe('the teacher\'s Learn help page', () => {
     const two = setPianoStaves(DEFAULT_LEARN_SETTINGS, 2);
     expect(two).toEqual({ ...DEFAULT_LEARN_SETTINGS, pianoStaves: 2 });
     expect([learnHelpChanged(DEFAULT_LEARN_SETTINGS, two), setPianoStaves(two, null)]).toEqual([true, DEFAULT_LEARN_SETTINGS]);
+  });
+
+  it('ft_1_90.AC26 the keys for the menus are the standard ones until the teacher sets others, and can be the standard ones again', () => {
+    const ez = { low: 36, high: 96 };
+    expect((['call', 'back', 'next'] as const).map((key) => navKeysOf(DEFAULT_LEARN_SETTINGS, key, ez))).toEqual([[36, 38], [36], [96]]);
+    const own = setNavKeys(setNavKeys(DEFAULT_LEARN_SETTINGS, 'call', ez, [39, 37])!, 'back', ez, [96])!;
+    expect(own).toEqual({ ...DEFAULT_LEARN_SETTINGS, navKeys: { call: [37, 39], back: 96, next: 36 } });
+    expect(learnSettingsSchema.parse(own)).toEqual(own);
+    expect(learnHelpChanged(DEFAULT_LEARN_SETTINGS, own)).toBe(true);
+    expect(setNavKeys(own, 'call', ez, [60])).toBeNull();
+    expect(clearNavKeys(clearNavKeys(own, 'back', ez), 'call', ez)).toEqual(DEFAULT_LEARN_SETTINGS);
   });
 
   it('core_26.AC6 the next piece is suggested unless the teacher turns it off for the player', () => {
@@ -220,12 +231,12 @@ describe('the Tempo layer on the teacher\'s Learn help page (ft_1_35 rule 18)', 
     expect(tempoNumberShown('slowBy', 0.05)).toBe('5%');
     expect(helpChanged({} as never, 'walk')).toBe(false);
     expect(helpChanged(setLearnHelp({} as never, 'walk', false), 'walk')).toBe(true);
-    expect(learnHelpPages(20).map((p) => p.part)).toEqual(['notes', 'learn', 'book', 'stand', 'rhythm', 'band', 'laps', 'piano', 'tempo', 'numbers']);
+    expect(learnHelpPages(20).map((p) => p.part)).toEqual(['notes', 'learn', 'book', 'stand', 'rhythm', 'band', 'laps', 'piano', 'keys', 'tempo', 'numbers']);
     // Performance's lowest counting medal is a line beside Pulse's aid (ft_1_67 rule 5)
     expect(learnHelpPages(20)[1]!.entries).toContainEqual({ counts: true });
     const short = learnHelpPages(8);
-    expect(short.map((p) => p.part)).toEqual(['notes', 'learn', 'book', 'stand', 'rhythm', 'band', 'laps', 'piano', 'tempo', 'numbers', 'numbers']);
-    expect(short.slice(9).map((p) => p.entries.length)).toEqual([6, 6]);
+    expect(short.map((p) => p.part)).toEqual(['notes', 'learn', 'book', 'stand', 'rhythm', 'band', 'laps', 'piano', 'keys', 'tempo', 'numbers', 'numbers']);
+    expect(short.slice(10).map((p) => p.entries.length)).toEqual([6, 6]);
     expect(short.flatMap((p) => p.entries).filter((e) => 'number' in e)).toHaveLength(TEMPO_NUMBERS.length);
   });
 });

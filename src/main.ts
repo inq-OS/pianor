@@ -323,7 +323,11 @@ async function startGame(): Promise<void> {
     keyboard: played, lights: inputs.lights, microphone: inputs.microphone, awaited: (step) => { gate.setAsked([...(step?.keys ?? []), ...(step?.strike ?? []), ...(step?.others ?? [])].map((midi) => keyFor(midi))); played.awaits(step); inputs.awaited(step); }, autoPlay, midi: null, audio, profiles, flags: { actors, editor, learn, hearFirst: appConfig.flags.hearFirst, demo, staffDemo, sky, devTools: import.meta.env.DEV, autoplay: autoplay !== null, draftsShown: appConfig.flags.showDraftContent, pageBase: window.location.href, intro: appConfig.flags.intro, newPieceCard: appConfig.flags.newPieceCard, worksetFill: appConfig.flags.worksetFill, kiurAbed: appConfig.flags.kiurAbed }, pieces, songs, ownPieces, ownSongs, files: browserTextFiles, savesPersist: persistent, saveSign, admin, profileLocks, powerUsers, pieceApprovals, versionsByHand: await createVersionsRecord(store), powerLock, castDefaults, generatorMarks: createGeneratorMarks(store), teacher: createTeacherDesk(store), adminSettings, timingLog, connectedLights: () => (context.midi === null || !inputs.keyboardProfile().known ? undefined : inputs.keyboardProfile().lightsKeys), pianos,
     // the on-screen piano's end keys while no piano is connected (the EZ-220's); else those of the piano, null until they are known (ft_1_90)
     // off for a player whose teacher says so (ft_1_90 rule 19)
-    pianoEnds: () => (!pianoKeysOn(profiles.learnSettings) ? null : inputs.midi?.getStatus().state !== 'connected' ? { low: 36, high: 96 } : context.pianos?.keys() ?? null),
+    pianoEnds: () => {
+      const { learnSettings } = profiles, range = pianoKeysOn(learnSettings) ? context.pianoRange?.() : null;
+      return range ? { ...range, own: learnSettings?.navKeys } : null;
+    },
+    pianoRange: () => (inputs.midi?.getStatus().state !== 'connected' ? { low: 36, high: 96 } : context.pianos?.keys() ?? null),
     keyboardSwitch: {
       shown: () => keyboardHost.style.display !== 'none',
       toggle: () => toggleKeyboard(),
