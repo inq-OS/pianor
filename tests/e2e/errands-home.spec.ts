@@ -70,7 +70,7 @@ async function phone(browser: Browser, port: number): Promise<BrowserContext> {
 
 /**
  * Pairs a phone for the power user at the screen (ft_Y_17.AC20) and waits for its key. The test server's home file outlives a
- * run, so a file near its 8 phones (or any, with `fresh`: no coin record of an earlier run's phone) is first emptied with Unpair all.
+ * test, so a file near its 8 phones (or any, with `fresh`: no coin record of an earlier test's phone) is first emptied with Unpair all.
  */
 async function pairMine(page: Page, fresh = false): Promise<void> {
   const shown = () => page.evaluate(() => window.__game.scene.getScene('teacherHome').shown);
@@ -88,7 +88,7 @@ async function pairMine(page: Page, fresh = false): Promise<void> {
 }
 
 test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
-  // one home file on the test server for every page: a test that turns the helper on must not run beside one in a room
+  // one home file for the tests of one browser: one that turns the helper on must not run beside one in a room
   test.describe.configure({ mode: 'serial' });
 
   test('ft_Y_20.AC6 the teacher\'s screen has no errands any more', async ({ page }) => {
@@ -609,7 +609,7 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     // one with a pick-up, whose first bar the staff prints as 0
     const offered = await page.evaluate(async (player) => {
       const { teacher } = window.__game.registry.get('context');
-      // the test server's file outlives a run: this player's lists of an earlier run go
+      // the test server's file outlives a test: this player's lists of an earlier test go
       await teacher.home.change((book: Book) => ({ ok: true, book: { ...book, players: [...book.players.filter((p) => p.id !== player).slice(-8), { id: player, name: 'Pia' }], lists: book.lists.filter((l) => l.player !== player) } }));
       const read = await teacher.home.readBook();
       return ((read.book as Book).pieces ?? []).find((p) => (p.bars ?? 0) >= 4 && p.bpm !== undefined && p.first === 0)!;
@@ -670,7 +670,7 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     const player = 'e2e-block';
     type Book = { players: { id: string }[]; lists: { player: string; state: string; takeover?: boolean; block?: { button?: string }; clock?: unknown; errands: { words: string; tick?: string }[] }[] };
     await page.evaluate(async (player) => {
-      // the test server's file outlives a run: this player's lists of an earlier run go
+      // the test server's file outlives a test: this player's lists of an earlier test go
       await window.__game.registry.get('context').teacher.home.change((book: Book) => ({ ok: true, book: { ...book, players: [...book.players.filter((p) => p.id !== player).slice(-8), { id: player, name: 'Bo' }], lists: book.lists.filter((l) => l.player !== player) } }));
     }, player);
     const list = () => page.evaluate(async (player) => {
@@ -724,7 +724,7 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     const id = `remove-${Date.now().toString(36)}`;
     type Book = { players: { id: string }[]; lists: { id: string; player: string; state: string; errands: { id: string; words: string; steps?: { id: string }[] }[] }[] };
     await page.evaluate(async ({ player, id }) => {
-      // the test server's file outlives a run: this player's lists of an earlier run go
+      // the test server's file outlives a test: this player's lists of an earlier test go
       const done = await window.__game.registry.get('context').teacher.home.change((book: Book) => ({ ok: true, book: {
         ...book, players: [...book.players.filter((p) => p.id !== player).slice(-8), { id: player, name: 'Cy' }],
         lists: [...book.lists.filter((l) => l.player !== player), {
@@ -796,7 +796,7 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
       return read.ok ? ((read.book as Book).board ?? []).map((t) => t.errands.map((e) => e.words).join(', ')) : null;
     });
     await page.evaluate(async (player) => {
-      // the test server's file outlives a run: this player's lists and the board of an earlier run go
+      // the test server's file outlives a test: this player's lists and the board of an earlier test go
       const done = await window.__game.registry.get('context').teacher.home.change((book: Book) => ({ ok: true, book: {
         ...book, players: [...book.players.filter((p) => p.id !== player).slice(-8), { id: player, name: 'Di' }], lists: book.lists.filter((l) => l.player !== player), board: [],
       } }));
@@ -856,7 +856,7 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     const player = 'e2e-steps';
     await page.evaluate(async (player) => {
       type Book = { players: { id: string }[]; lists: { player: string }[]; offers?: { player: string }[]; schedules?: { player: string }[] };
-      // the test server's file outlives a run: this player's lists, offers and repeating lists of an earlier run go
+      // the test server's file outlives a test: this player's lists, offers and repeating lists of an earlier test go
       await window.__game.registry.get('context').teacher.home.change((book: Book) => ({
         ok: true, book: {
           ...book, players: [...book.players.filter((p) => p.id !== player).slice(-8), { id: player, name: 'Yen' }], lists: book.lists.filter((l) => l.player !== player),

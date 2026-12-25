@@ -27,6 +27,7 @@ async function serve(at: number): Promise<void> {
   rmSync(book, { force: true });
   const child = spawn(process.execPath, [vite, 'preview', '--mode', 'development', '--outDir', folder, '--port', String(at), '--strictPort', '--bypass-lock'], { stdio: 'inherit', env: { ...process.env, PIANOR_HOME_FILE: book } });
   children.add(child);
+  // a port somebody holds ends that server, and with it the run
   child.once('exit', (code) => stop(code || 1));
   while (!(await fetch(`http://localhost:${at}/`).then((r) => r.ok).catch(() => false))) await new Promise((done) => setTimeout(done, 100));
 }
