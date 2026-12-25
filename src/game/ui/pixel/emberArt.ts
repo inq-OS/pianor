@@ -2,18 +2,51 @@ import { EMBER_RULES } from '../../../core/ember';
 import { createBitmap, type Bitmap } from './bitmap';
 import { C } from './palette';
 
-/** The ember that goes round the fire (ft_1_87), from nearly out to its brightest: a coal, a hotter heart, sparks over it. AX-3 provisional: a first sketch from shapes; the painter draws the real one (TODO(painter, R2) in ft_1_87). */
+/**
+ * The ember that goes round the fire (ft_1_87), painted once for each glow: a rough coal, light from its cracks; the more
+ * it glows, the more of it is alight and the higher the flame on it, up to a coal white in its middle.
+ */
+
+/** The coal, 13 across: how hot each place of it is, from 1 (the crust, alight last) to 5 (its heart, never out); a dot is nothing. */
+const COAL = [
+  '....112211...',
+  '..11243321...',
+  '.1224543211..',
+  '113455432421.',
+  '124355445321.',
+  '1123443534211',
+  '.112234443211',
+  '..1112232211.',
+  '....11111....',
+] as const;
+/** The flame on it by its glow, from 2 up, over the coal's top row: outer flame, inner, heart. */
+const FLAMES: Readonly<Record<number, readonly string[]>> = {
+  2: ['......o......', '.....oo......'],
+  3: ['......o......', '.....oo......', '.....oio.....'],
+  4: ['.......o.....', '......oo.....', '...o..oio....', '...oo.oiio...', '....oioiio...'],
+  5: ['......o......', '......oo.....', '...o.ooio....', '...ooiiio.o..', '...oihhiooo..', '...oihhhiio..'],
+};
+const FLAME_INK: Readonly<Record<string, number>> = { o: C.orange, i: C.gold, h: C.cream };
+/** How much hotter than its place a glow makes the coal. */
+const HOTTER = [-4, -3, -1, 0, 0, 1] as const;
+/** From dead crust to white heat. */
+const HEAT = [C.umberDeep, C.redDark, C.red, C.orange, C.gold, C.goldLight, C.cream] as const;
+/** The sparks, one more at each glow from 1 on. */
+const SPARKS = [[11, 4], [2, 3], [9, 2], [4, 1], [12, 0]] as const;
 const SIZE = { w: 15, h: 15 } as const;
 
 function ember(glow: number): Bitmap {
-  const bitmap = createBitmap(SIZE.w, SIZE.h), cx = 7, cy = 10, rx = 3.2 + 0.7 * glow, ry = 2.4 + 0.4 * glow;
-  const pen = (x: number, y: number, colour: number) => { if (x >= 0 && y >= 0 && x < SIZE.w && y < SIZE.h) bitmap.pixels[y * SIZE.w + x] = colour; };
-  for (let y = 0; y < SIZE.h; y++) for (let x = 0; x < SIZE.w; x++) {
-    const d = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2, heart = 0.12 * glow;
-    if (d <= 1) pen(x, y, d <= heart * 0.5 ? C.cream : d <= heart ? C.goldLight : d <= 0.35 + 0.1 * glow ? C.red : C.redDark);
-  }
-  const sparks = [[7, 5], [4, 4], [10, 3], [6, 1], [11, 0]] as const;
-  sparks.slice(0, glow).forEach(([x, y]) => pen(x, y, C.goldLight));
+  const bitmap = createBitmap(SIZE.w, SIZE.h), top = SIZE.h - COAL.length, flame = FLAMES[glow] ?? [];
+  const pen = (x: number, y: number, colour: number) => { bitmap.pixels[y * SIZE.w + x] = colour; };
+  COAL.forEach((row, j) => [...row].forEach((c, i) => {
+    if (c !== '.') pen(i + 1, top + j, HEAT[Math.max(0, Math.min(HEAT.length - 1, Number(c) + HOTTER[glow]!))]!);
+  }));
+  // a coal nearly out has ash along its upper edge
+  if (glow < 2) for (let x = 2; x < 12; x++) { const y = [...Array(SIZE.h).keys()].find((row) => bitmap.pixels[row * SIZE.w + x]); if (y !== undefined) pen(x, y, x < 8 ? C.silver : C.silverDark); }
+  flame.forEach((row, j) => [...row].forEach((c, i) => {
+    if (c !== '.') pen(i + 1, top - flame.length + j + 1, FLAME_INK[c]!);
+  }));
+  for (const [x, y] of SPARKS.slice(0, glow)) if (!bitmap.pixels[y * SIZE.w + x]) pen(x, y, C.goldLight);
   return bitmap;
 }
 

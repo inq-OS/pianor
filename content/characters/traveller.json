@@ -8,7 +8,7 @@
   "actor": "traveller",
   "conversation": "traveller",
   "move": "onward",
-  "phrases": { "1": ["traveller-1"] },
+  "phrases": { "1": ["traveller-1", "traveller-2", "traveller-3"] },
   "prizes": ["tuning-fork"],
   "lessons": ["talk.traveller.who"],
   "meet": { "practiceMinutes": 180 },

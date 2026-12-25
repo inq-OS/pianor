@@ -93,7 +93,7 @@ export const blockSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('sound'), notes, shown: z.boolean(), ...flags }).strict(),
   z.object({ type: z.literal('fingers'), marks: z.array(fingerMarkSchema).min(1), mode: z.enum(MARKS_MODES).optional(), ...flags }).strict(),
   z.object({ type: z.literal('task'), items: itemsSchema.optional(), count: z.number().int().min(1).max(20).optional(), reason: z.enum(PITFALL_REASONS).optional(), ask: askSchema.exactOptional(), pick: pickSchema.exactOptional(), ...flags }).strict(),
-  z.object({ type: z.literal('spotlight'), on: z.enum(['staff', 'keys']), span: z.tuple([z.number().int().min(0), z.number().int().min(0)]).exactOptional(), ...flags }).strict(),
+  z.object({ type: z.literal('spotlight'), on: z.enum(['staff', 'keys', 'ear']), span: z.tuple([z.number().int().min(0), z.number().int().min(0)]).exactOptional(), ...flags }).strict(),
   z.object({ type: z.literal('drawing'), strokes: z.array(keptStrokeSchema).min(1), ...flags }).strict(),
 ]);
 export type Block = z.infer<typeof blockSchema>;

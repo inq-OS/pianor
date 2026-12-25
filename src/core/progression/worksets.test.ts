@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PIECES_SETTINGS, piecesSettingsSchema, type PiecesSettings } from './pieceSwitch';
-import { TIDY_RULES, WORKSET_RULES, firstFill, isInWorkset, lastWorkset, tidyCandidates, tidyDueToday, withFirstFill, withInWorkset, withOutOfWorkset, withTidyShown, withWorksetOpened, worksetIds, worksetsMade, type TidyFrom, tidySongs } from './worksets';
+import { TIDY_RULES, WORKSET_RULES, firstFill, isInWorkset, lastWorkset, takenOut, tidyCandidates, tidyDueToday, withPutBack, withFirstFill, withInWorkset, withOutOfWorkset, withTidyShown, withWorksetOpened, worksetIds, worksetsMade, type TidyFrom, tidySongs } from './worksets';
 
 const at = (day: number) => new Date(Date.UTC(2000, 0, day)).toISOString();
 
@@ -121,5 +121,18 @@ describe('the tidy card and the versions of a song', () => {
     expect([...songs.kept]).toEqual(['a-easy']);
     expect([...songs.mastered]).toEqual(['b']);
     expect(songs.added).toEqual({ 'a-easy': '2000-02-01T12:00:00Z' });
+  });
+
+  it('ft_1_65.AC5 a piece taken out is put back at its old place with its old put-in time', () => {
+    let s: PiecesSettings = withFirstFill(DEFAULT_PIECES_SETTINGS, ['a', 'b', 'c'], at(1));
+    const out = takenOut(s, 1, ['b'])!;
+    expect(out).toEqual({ n: 1, ids: ['b'], index: 1, added: { b: at(1) } });
+    s = withOutOfWorkset(s, 1, ['b']);
+    s = withInWorkset(s, 1, 'd', true, at(4));
+    s = withPutBack(s, out);
+    expect(worksetIds(s, 1)).toEqual(['a', 'b', 'c', 'd']);
+    expect(s.worksetAdded?.b).toBe(at(1));
+    expect(takenOut(s, 2, ['b'])).toBeNull();
+    expect(piecesSettingsSchema.safeParse(s).success).toBe(true);
   });
 });

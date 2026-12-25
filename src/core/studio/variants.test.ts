@@ -8,7 +8,7 @@ import { addBlock, addStep, moveStep, removeBlock, removeStep, setBlock } from '
 import { setStaff } from './spotEdit';
 import { addNote, moveNote, removeNote, type StaffBlock } from './staffEdit';
 import { emptyStudio, studioLesson, studioSchema, type Studio } from './studio';
-import { editMaster, editVersion, giveVersion, keepWords, lacks, lessonFor, nameVersion, newVersion, removeVersion, takeMaster, versionView, versionsOf, withStepIds } from './variants';
+import { chainOf, editMaster, editVersion, giveVersion, keepWords, lacks, lacksNow, lessonFor, nameVersion, newVersion, removeVersion, takeMaster, versionView, versionsOf, withStepIds, writtenOn } from './variants';
 
 const say = (text: string): Block => ({ type: 'say', text });
 const staff = (...notes: number[]): Block => ({ type: 'staff', notes, marks: [] });
@@ -214,6 +214,29 @@ describe('any run of edits, on the master and on two versions of it', () => {
     }
   };
 
+  it('one built on another shows what it was made to show, never changes the one under it, and outlives it', () => {
+    const ids = [V, 'my-lesson-v2', 'my-lesson-v3'];
+    const shows = (s: Studio, id: string) => texts(versionView(writtenOn(s, version(s, id))!, version(s, id)).lesson);
+    for (let seed = 0; seed < 250; seed++) {
+      const rng = Random.derive('chains', String(seed));
+      let s = newVersion(newVersion(start(), 'my-lesson', V), 'my-lesson', ids[1]);
+      for (let n = 0; n < 12; n++) {
+        const change = anyEdit(rng, n), who = at(rng, 4);
+        if (who === 3) { s = editMaster(s, 'my-lesson', change); } else {
+          const was = shows(s, ids[who]!), under = ids.slice(0, who).map((id) => version(s, id));
+          let asked: string[][] = was;
+          s = editVersion(s, ids[who]!, (l) => { const made = change(l); asked = texts(made); return made; }).studio;
+          expect([asked, was], `seed ${seed}, edit ${n}`).toContainEqual(shows(s, ids[who]!));
+          expect(ids.slice(0, who).map((id) => version(s, id))).toEqual(under);
+        }
+        for (const id of ids) expect(shows(s, id).length, `seed ${seed}, edit ${n}`).toBeGreaterThan(0);
+        expect(studioSchema.safeParse(s).success).toBe(true);
+      }
+      const was = [shows(s, ids[1]!), shows(s, ids[2]!)], out = removeVersion(s, V);
+      expect([shows(out, ids[1]!), shows(out, ids[2]!)], `seed ${seed}`).toEqual(was);
+    }
+  });
+
   it('each shows what it was made to show, and an edit of one never changes the other', () => {
     for (let seed = 0; seed < 250; seed++) {
       const rng = Random.derive('versions', String(seed));
@@ -234,6 +257,71 @@ describe('any run of edits, on the master and on two versions of it', () => {
         expect(studioSchema.safeParse(s).success).toBe(true);
       }
     }
+  });
+});
+
+describe('a version built on another version (ft_1_43 rule 4)', () => {
+  const W = 'my-lesson-v2';
+  const shows = (s: Studio, id: string) => { const v = version(s, id); return texts(versionView(writtenOn(s, v)!, v).lesson); };
+  const on = (s: Studio, id: string, change: (l: LessonSource) => LessonSource) => editVersion(s, id, change).studio;
+  const two = () => newVersion(edit(start(), (l) => setBlock(l, 0, 0, say('Short.'))), 'my-lesson', V);
+
+  it('ft_1_43.AC6 starts as that one shows, follows its edits and the master\'s, and keeps its own', () => {
+    let s = on(two(), W, (l) => addBlock(l, 0, say('Mine.')));
+    expect(shows(s, W)[0]).toEqual(['Short.', '60 61', 'Slowly.', 'Mine.']);
+    s = on(s, V, (l) => setBlock(l, 0, 0, say('Shorter.')));
+    expect([shows(s, V)[0], shows(s, W)[0]]).toEqual([['Shorter.', '60 61', 'Slowly.'], ['Shorter.', '60 61', 'Slowly.', 'Mine.']]);
+    s = editMaster(s, 'my-lesson', (l) => setStaff(l, 0, 1, staff(64) as StaffBlock));
+    expect(shows(s, W)[0]).toEqual(['Shorter.', '64', 'Slowly.', 'Mine.']);
+    expect(texts(lessonFor(giveVersion(s, W, 'p1', true), 'my-lesson', 'p1')!)[0]).toEqual(['Shorter.', '64', 'Mine.']);
+    // and its own edits never reach the one under it
+    expect(shows(s, V)[0]).toEqual(['Shorter.', '64', 'Slowly.']);
+  });
+
+  it('stays on its steps and blocks when the one under it adds, hides and changes some', () => {
+    let s = on(two(), W, (l) => setBlock(l, 1, 0, say('My play.')));
+    s = on(s, V, (l) => addStep(l, 0, 'try'));
+    s = on(s, V, (l) => removeBlock(l, 0, 0));
+    expect(shows(s, W).slice(0, 3)).toEqual([['60 61', 'Slowly.'], [], ['My play.', 'task']]);
+    s = editMaster(s, 'my-lesson', (l) => addStep(l, 0, 'try'));
+    expect(shows(s, W).filter((step) => step.includes('My play.'))).toEqual([['My play.', 'task']]);
+  });
+
+  it('has its changes back when the one under it brings back a step or a block it had left out', () => {
+    let s = on(two(), W, (l) => addBlock(setBlock(l, 1, 0, say('My play.')), 1, say('Mine.')));
+    const was = shows(s, W);
+    s = on(s, V, (l) => removeStep(l, 1));
+    expect(shows(s, W)).toHaveLength(3);
+    s = takeMaster(s, V, 1, null);
+    expect(shows(s, W)).toEqual(was);
+    s = on(s, V, (l) => removeBlock(l, 1, 0));
+    expect(shows(s, W)[1]).toEqual(['task', 'Mine.']);
+    s = takeMaster(s, V, 1, 0);
+    expect(shows(s, W)).toEqual(was);
+    expect(version(s, W)).not.toHaveProperty('aside');
+    expect(studioSchema.safeParse(s).success).toBe(true);
+  });
+
+  it('goes on showing the same, and so does one built on it, when the one under it is taken out', () => {
+    let s = on(on(two(), V, (l) => addStep(l, 0, 'try')), W, (l) => addBlock(l, 1, say('Mine.')));
+    s = editVersion(newVersion(s, 'my-lesson', W), 'my-lesson-v3', (l) => addBlock(l, 1, say('Last.'))).studio;
+    const was = [shows(s, W), shows(s, 'my-lesson-v3')];
+    s = removeVersion(s, V);
+    expect([shows(s, W), shows(s, 'my-lesson-v3')]).toEqual(was);
+    expect([version(s, W).basedOn, version(s, 'my-lesson-v3').basedOn]).toEqual([undefined, W]);
+  });
+
+  it('its players get the master when the one under it has nothing left to play', () => {
+    let s = giveVersion(on(start(), V, (l) => removeStep(l, 1)), V, 'p2', true);
+    s = giveVersion(newVersion(s, 'my-lesson', V), W, 'p1', true);
+    s = editMaster(s, 'my-lesson', (l) => removeStep(l, 2));
+    expect(lacksNow(s, version(s, W))).toBe('played');
+    expect(lessonFor(s, 'my-lesson', 'p1')!.steps).toHaveLength(3);
+  });
+
+  it('a ring of bases ends', () => {
+    const s = two(), ring = { ...s, variants: s.variants.map((v) => (v.id === V ? { ...v, basedOn: W } : v)) };
+    expect(chainOf(ring, version(ring, W)).map((v) => v.id)).toEqual([V, W]);
   });
 });
 

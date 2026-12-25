@@ -4,10 +4,12 @@
  */
 import type { KeptStroke, LessonSource, StepKind } from '../core/lessons/source';
 import { LiveBoard, keptIn, notesFor } from '../core/studio/live';
+import { phoneNotes } from '../core/studio/livePhone';
 import { t, type StringKey } from '../core/text/strings';
 import { openLiveChannel } from '../io/studio/liveChannel';
 import { h } from './dom';
 import { LivePen } from './livePen';
+import type { LivePhone } from './livePhone';
 import { STEP_SYMBOL } from './view';
 
 export interface LiveDesk {
@@ -22,9 +24,12 @@ export interface LiveDesk {
 
 /**
  * Teaches `lesson` (with the teacher's own notes in it) from step `start`; `openScreen` opens the student's window at a step
- * of run `run`, null when the browser did not let it; `keep` writes the drawing of a step into the lesson; `leave` goes back to the desk.
+ * of run `run`, null when the browser did not let it; `keep` writes the drawing of a step into the lesson; `leave` goes back to the desk;
+ * `phone` makes what gets the notes of the step, and tells when a phone is there to show them.
  */
-export function startLiveDesk({ lesson, name, run, start, openScreen, keep, leave }: { lesson: LessonSource; name: string; run: string; start: number; openScreen: (step: number) => Window | null; keep: (step: number, strokes: readonly KeptStroke[]) => void; leave: () => void }): LiveDesk {
+export function startLiveDesk({ lesson, name, run, start, openScreen, keep, leave, phone }: { lesson: LessonSource; name: string; run: string; start: number; openScreen: (step: number) => Window | null; keep: (step: number, strokes: readonly KeptStroke[]) => void; leave: () => void; phone: (found: () => void) => Pick<LivePhone, 'show' | 'end'> }): LiveDesk {
+  let onPhone = false;
+  const toPhone = phone(() => { onPhone = true; draw(); });
   const board = new LiveBoard(), count = lesson.steps.length;
   /** What each step held before this lesson: a drawing kept again takes the place of the one kept in it. */
   const before = lesson.steps.map((_, i) => keptIn(lesson, i));
@@ -75,14 +80,14 @@ export function startLiveDesk({ lesson, name, run, start, openScreen, keep, leav
   // a window closed while it still loads says nothing itself
   const look = window.setInterval(() => { if (opened?.closed && (screen === 'opening' || screen === 'there')) { screen = 'closed'; draw(); } }, 1000);
   // this window reloaded or closed ends the lesson: the student's could not be found again
-  const gone = () => channel.send({ type: 'end' });
+  const gone = () => { channel.send({ type: 'end' }); void toPhone.end(); };
   document.addEventListener('visibilitychange', watching);
   window.addEventListener('pagehide', gone);
   function end(): void {
     clearInterval(look);
     document.removeEventListener('visibilitychange', watching);
     window.removeEventListener('pagehide', gone);
-    channel.send({ type: 'end' });
+    gone();
     opened?.close();
     channel.close();
     if (shown) URL.revokeObjectURL(shown);
@@ -95,7 +100,11 @@ export function startLiveDesk({ lesson, name, run, start, openScreen, keep, leav
     return h('div', { class: loud ? 'card teacherOnly now' : 'card teacherOnly', 'data-part': loud ? 'notes-now' : 'notes-next' }, h('h3', {}, title),
       ...texts.map((text) => h('p', {}, text)), texts.length === 0 && h('p', { class: 'note' }, t('studio.live.noNotes')));
   };
+  /** The step the phone was last told of. */
+  let told = -1;
+  const tell = () => { if (told === step) return; const now = told = step; toPhone.show((at) => phoneNotes(lesson, name, now, stepName, at)); };
   function draw(): void {
+    tell();
     element.dataset['liveStep'] = String(step);
     frame.dataset['screen'] = screen;
     frame.style.aspectRatio = String(1 / shape);
@@ -109,7 +118,7 @@ export function startLiveDesk({ lesson, name, run, start, openScreen, keep, leav
     notes.replaceChildren(
       ...(step < count ? [noteCard(`📝 ${stepName(step)}`, step, true)] : [h('div', { class: 'card' }, h('h3', {}, `✓ ${t('studio.live.done')}`))]),
       ...(step + 1 < count ? [noteCard(`${t('studio.live.then')}: ${stepName(step + 1)}`, step + 1, false)] : []),
-      h('p', { class: 'note' }, t('studio.live.screens')));
+      h('p', { class: 'note' }, t('studio.live.screens')), ...(onPhone ? [h('p', { class: 'note' }, `📱 ${t('studio.live.phone')}`)] : []));
     const card = steps.querySelector<HTMLElement>('.stepCard.on');
     card?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }

@@ -3,7 +3,7 @@
  * reading is, its phrases as the sections of the form, and its tune to lay over the backing. Pure.
  */
 import type { Chart } from '../chart/schema.ts';
-import { keyAt } from '../chart/key.ts';
+import { keyAt, plainKey } from '../chart/key.ts';
 import { PIECE_BPM, PPQ, meterAt, pulsesPerBar, ticksPerBar } from '../chart/time.ts';
 import { readMusic, type Harmony, type Heard } from '../musicality/index.ts';
 import { writtenBars } from './chordNames.ts';
@@ -116,8 +116,7 @@ export function songBacking(chart: Chart, limit: number = BACKING_LIMITS.bars): 
   const full = ticksPerBar(meter, PPQ);
   const { sounding, harmony } = readMusic(chart);
   const shown = chart.bars.slice(first, first + limit);
-  const { fifths, mode } = keyAt(chart.keyMap, 0);
-  const key = { fifths, mode };
+  const key = plainKey(keyAt(chart.keyMap, 0));
   const readBars = () => {
     const read = chordsOf(harmony, tuneChords(chart, sounding));
     return shown.map((bar) => readBar(key, read.filter((_, i) => sounding.pulses[i]!.bar === bar.index), beats));

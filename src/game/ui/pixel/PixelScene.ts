@@ -81,7 +81,7 @@ const WRONG_FILL = 0xf4c7c3;
 /** Between two parts of a line of marks. */
 const MARK_GAP = 2;
 /** A part of a line of marks (`markLine`): text, an icon, or art on the fine grid. */
-export type MarkPart = string | Bitmap | { fine: Bitmap };
+export type MarkPart = string | Bitmap | { fine: Bitmap | RgbaArt };
 
 /** What `drawAnswerSlot` drew, in the over-staff layer's pixels: the box's left edge and width, its bottom, one staff space. */
 export interface AnswerSlot {

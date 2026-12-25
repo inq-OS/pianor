@@ -6,6 +6,7 @@
 import type { KeyValueStore } from '../core/progression/repository';
 import type { LessonSource } from '../core/lessons/source';
 import { resolveLesson } from '../core/lessons/variant';
+import { chainOf } from '../core/studio/variants';
 import { studioLesson } from '../core/studio/studio';
 import { readStudio } from '../core/studio/studioStore';
 import { studioOpen } from './gate';
@@ -30,5 +31,5 @@ export async function studioPreview(store: KeyValueStore, params: URLSearchParam
   const step = Number(params.get('step'));
   const version = read.ok ? read.studio.variants.find((v) => v.lesson === id && v.id === params.get('version')) : undefined;
   const player = version?.players?.[0];
-  return { source: version ? resolveLesson(held.source, [version], { role: 'student', ...(player === undefined ? {} : { player }) }) : held.source, step: Number.isInteger(step) && step >= 0 ? step : 0 };
+  return { source: version ? resolveLesson(held.source, read.ok ? chainOf(read.studio, version) : [version], { role: 'student', ...(player === undefined ? {} : { player }) }) : held.source, step: Number.isInteger(step) && step >= 0 ? step : 0 };
 }

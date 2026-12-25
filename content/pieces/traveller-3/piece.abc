@@ -1,0 +1,15 @@
+X:1
+T:Loch Lomond
+M:4/4
+L:1/8
+Q:1/4=80
+K:G
+% The traveler's song for two hands: the refrain of the two roads, a left hand that walks two steps to the bar.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!1!D2 | !3!G2 G A !5!B2 B A | !3!G2 G E !1!D2 D D | !3!G2 G G !1!G2 !2!B !4!d | !5!e4 d2 d2 |
+!5!e2 e d !3!B2 B !5!d | !4!c B A !1!G !2!E2 !1!D !2!E | !3!G !1!G !2!B !4!d !5!e2 !4!d !3!B | !2!A4 G2 |]
+V:LH
+z2 | !1!G,4 !3!E,4 | !5!C,4 !1!G,4 | G,4 !3!E,4 | !5!C,4 !1!G,4 |
+!5!C,4 !1!G,4 | !1!A,4 !5!C,4 | !1!G,4 !3!E,4 | !4!D,4 !1!G,2 |]

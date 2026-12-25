@@ -89,7 +89,7 @@ describe('every character keeps the character rules (content/characters)', () =>
   });
 
   /** The teachers with one tune so far (the TODO in ft_1_22): a name goes from here once its tunes are in. */
-  const ONE_TUNE = ['border-guard', 'traveller'];
+  const ONE_TUNE = ['border-guard'];
 
   it('ft_1_22.AC23 whoever teaches has three tunes or more, one of them for both hands, so there is something new to ask for', () => {
     const teachers = characters.filter((c) => Object.values(c.phrases).flat().length > 0);

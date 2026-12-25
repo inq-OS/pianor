@@ -10,6 +10,7 @@ import { z } from 'zod';
 import { MAX_WEEKS, weekSchema } from './week.ts';
 import { lessonAsksSchema, pieceChoicesSchema } from './lessons.ts';
 import { nowListSchema } from './nowPlaying.ts';
+import { liveNotesSchema } from './liveNotes.ts';
 import { idSchema } from '../contracts.ts';
 import { goalReached, snippetAfterLap, snippetProgressSchema, snippetSchema, startProgress, type Snippet } from './snippet.ts';
 
@@ -326,6 +327,8 @@ export const errandBookSchema = z.strictObject({
   asks: z.exactOptional(lessonAsksSchema),
   /** Each player's play now or last, written by the game while they practice (ft_Y_18 step 10). */
   now: z.exactOptional(nowListSchema),
+  /** The teacher's notes of the lesson taught now in live mode, written by the teacher's window until it ends (ft_1_43 rule 7). */
+  live: z.exactOptional(liveNotesSchema),
   /**
    * The coin check handed to the desk by a phone that has it (ft_Y_17.AC27, the maintainer's choice): the power user's
    * desk on the laptop then signs coin changes too. Anyone at the laptop who can read the book can then too (SEC-12).

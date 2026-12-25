@@ -73,6 +73,9 @@ export const homeStep = (key: KeyName): Step => STEPS[(((homeFifths(key) * 4) % 
 /** The pitch class of a key's home note. */
 export const homeClass = (key: KeyName): number => (((homeFifths(key) * 7) % 12) + 12) % 12;
 
+/** The major or minor key on the same home note, for what knows only those two: D minor for D Dorian. A plain key is its own. */
+export const plainKey = (key: KeyName): { fifths: number; mode: 'major' | 'minor' } => ({ fifths: homeFifths(key) - MODE_COLOURS[key.mode], mode: key.mode });
+
 /** The letter of the home note of a plain major or minor key. */
 export const tonicStep = (fifths: number, mode: 'major' | 'minor'): Step => homeStep({ fifths, mode });
 

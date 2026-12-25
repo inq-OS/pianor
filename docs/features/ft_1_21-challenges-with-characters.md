@@ -81,7 +81,6 @@ All AX-3 provisional (d129) until it has been playtested.
 - IDEA(Later): two more questions for the exchange: a pair the student never met, taught for free inside it; and an accent from a concept already won.
 - The teacher's helpers: built as [ft_1_55](ft_1_55-teachers-helpers.md); the bars returning as a question in an exchange is its TODO.
 - IDEA(Later): the character plays a simple bass under the student's phrase, deduced by a pure core function from the piece's key and the melody, for the exchange; it never sets the beat for the student, and is silent when the phrase has its own left hand.
-- TODO(painter, R2): the tree spirit's prize ladder (AC18) in `prizeArt.ts`: the oak leaf, acorn, golden leaf, singing branch and seed of life are plain first pictures; paint each rung a step finer than the last, the seed of life as the top prize.
 - The fisherman's five prizes (net float, net needle, gull feather, holed stone, ship's bell) are drawn in `prizeArt.ts`, each rung a step finer than the last; the plain rungs have no glint, the bell has points of light.
 - TODO(R2): the fisherman teaches levels 1 and 2 for now, `fisherman-3` (the sea shanty verse) his level 2; his level 3 waits until a tune that fits is found.
 - TODO(painter, R3): the border guard: the four rungs of his prize ladder after the whistle (AC18, [cast-and-phrases.md](../architect/cast-and-phrases.md) section 1) in `prizeArt.ts`.

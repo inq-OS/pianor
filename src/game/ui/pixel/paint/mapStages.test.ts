@@ -1,7 +1,7 @@
-// Covers ft_1_62.AC5, ft_1_62.AC7, ft_1_62.AC12, ft_1_35.AC6.
+// Covers ft_1_62.AC5, ft_1_62.AC7, ft_1_62.AC12, ft_1_35.AC6, ft_1_68.AC1.
 import { describe, expect, it } from 'vitest';
 import { ART_DETAIL } from '../../../../core/layout/frame';
-import { ROOM_MAP, roomMapLayout, roomMapPaper } from '../../../../core/layout/pieceMap';
+import { questPlace, ROOM_MAP, roomMapLayout, roomMapPaper } from '../../../../core/layout/pieceMap';
 import { BEACON, CLEF, hillTop, inkStages, STAGE_INK, totemFoot, type StagePlace } from './mapStages';
 
 const GOLD = { light: 4, mid: 5, dark: 6 } as const, SILVER = { light: 7, mid: 8, dark: 9 } as const, BRONZE = { light: 10, mid: 11, dark: 12 } as const;
@@ -30,6 +30,18 @@ describe('the stages inked on the room\'s one map (ft_1_62, look A)', () => {
     const { gates, title } = roomMapLayout(roomMapPaper({ w: 320, h: 180 }), 4);
     const tall = (Math.max(BEACON.length, CLEF.length) * STAGE_INK.cell.y) / ART_DETAIL;
     expect(hillTop(gates[1]!.gate).y - tall).toBeGreaterThanOrEqual(title.y + ROOM_MAP.title.baseline);
+  });
+
+  it.each([false, true])('ft_1_68.AC1 keeps a side quest\'s count clear of the prize on a low stage, the totem beside it: %s', (totem) => {
+    const { gates } = roomMapLayout(roomMapPaper({ w: 320, h: 180 }), 4);
+    // Tempo, the low stage that has a side quest and the widest prize, the metronome mark
+    const { gate } = gates[2]!, { count } = questPlace(gates[2]!, true, 0);
+    const at = { x: Math.round((gate.x + gate.w / 2) * ART_DETAIL), y: Math.round((gate.y + gate.h / 2) * ART_DETAIL) };
+    for (const look of ['outline', 'won'] as const) {
+      const marks = inked([stage(at.x, look, { y: at.y, prize: 'mark', totem, ...(look === 'won' ? { medal: 'gold' as const } : {}) })]);
+      expect(within(marks, at.x - 60, at.x + 60, count.y * ART_DETAIL - 20, at.y)).toBeGreaterThan(60);
+      expect(within(marks, count.x * ART_DETAIL, (count.x + count.w) * ART_DETAIL, count.y * ART_DETAIL, (count.y + count.h) * ART_DETAIL)).toBe(0);
+    }
   });
 
   it('draws a stage not reached as an empty circle: no hill, nothing standing over it', () => {

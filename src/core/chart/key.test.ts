@@ -1,6 +1,6 @@
 // Covers core_09.AC2.
 import { describe, expect, it } from 'vitest';
-import { homeClass, homeStep, inMode, keyAlters, keyAt, printedAccidentals, remindedAccidentals, tonicStep } from './key';
+import { homeClass, homeStep, inMode, keyAlters, keyAt, plainKey, printedAccidentals, remindedAccidentals, tonicStep } from './key';
 
 const NATURAL = { C: 0, D: 0, E: 0, F: 0, G: 0, A: 0, B: 0 };
 
@@ -160,4 +160,10 @@ describe('remindedAccidentals (ft_1_39.AC9): the signs a beginner forgets, writt
     expect(signs([note('G', 1, 480), note('G', 0, 1920), note('G', 0, 2400)])).toEqual([1, 0, null]);
     expect(signs([note('F', 1, 480), note('E', 0, 1920), note('F', 0, 3840)])).toEqual([1, null, null]);
   });
+});
+
+it('the plain key beside an old mode stands on the same home note: D minor for D Dorian, G major for G Mixolydian', () => {
+  expect(plainKey({ fifths: 0, mode: 'minor', colour: 'dorian' })).toEqual({ fifths: -1, mode: 'minor' });
+  expect(plainKey({ fifths: 0, mode: 'major', colour: 'mixolydian' })).toEqual({ fifths: 1, mode: 'major' });
+  expect(plainKey({ fifths: 3, mode: 'minor' })).toEqual({ fifths: 3, mode: 'minor' });
 });
