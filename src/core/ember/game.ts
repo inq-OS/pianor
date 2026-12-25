@@ -55,6 +55,9 @@ export function circleOf<T>(asked: T, atTheFire: readonly T[], hasInstrument: (w
   return [asked, ...others.filter(hasInstrument), ...others.filter((who) => !hasInstrument(who))].slice(0, EMBER_RULES.circle);
 }
 
+/** Who of those at the fire asks to pass it round when the fire is pressed: the first one the student has met, for a stranger would only say hello; with strangers alone the first of them. */
+export const askerOf = <T>(atTheFire: readonly T[], met: readonly T[]): T | undefined => atTheFire.find((who) => met.includes(who)) ?? atTheFire[0];
+
 /** Every third bar is somebody else's: the student plays two of three, and the third is time to read on. */
 const TURN = 3;
 export const isStudents = (bar: number, round: number): boolean => (bar + round) % TURN !== 0;

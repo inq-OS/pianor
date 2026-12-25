@@ -579,10 +579,11 @@ export async function buttonPoint(page: Page, sceneKey: string, index: number): 
       if (!scene.buttons[i]) throw new Error(`no button ${i} on ${key}: ${scene.buttons.length} buttons`);
       const center = scene.buttons[i].screenCenter() as { x: number; y: number };
       // where people stand before one another or before a thing, as the day has it, a player presses the part of it that shows
-      const { presses, root } = scene as unknown as { presses?: Map<string, { rect: { x: number; y: number; width: number; height: number } }>; root?: { scaleX: number } };
+      const { presses, flames, root } = scene as unknown as { flames?: { area: { x: number; y: number; w: number; h: number } } | null; presses?: Map<string, { rect: { x: number; y: number; width: number; height: number } }>; root?: { scaleX: number } };
       const people = [...(presses instanceof Map ? presses.values() : [])], button = scene.buttons[i] as unknown as (typeof people)[number], own = button.rect;
       if (people.length > 0 && root) {
-        const others = people.filter((b) => b !== button).map((b) => b.rect), middle = { x: own.x + own.width / 2, y: own.y + own.height / 2 };
+        const fire = flames && people.includes(button) ? [{ x: flames.area.x, y: flames.area.y, width: flames.area.w, height: flames.area.h }] : [];
+        const others = [...people.filter((b) => b !== button).map((b) => b.rect), ...fire], middle = { x: own.x + own.width / 2, y: own.y + own.height / 2 };
         const free = [0, -0.35, 0.35, -0.2, 0.2].flatMap((v) => [0, -0.15, 0.15, -0.3, 0.3, -0.42, 0.42].map((h) => ({ x: middle.x + h * own.width, y: middle.y + v * own.height })))
           .find((at) => others.every((o) => at.x < o.x - 1 || at.x > o.x + o.width + 1 || at.y < o.y - 1 || at.y > o.y + o.height + 1));
         if (free) {

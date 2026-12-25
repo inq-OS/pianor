@@ -15,11 +15,11 @@ async function openEmber(page: Page, done: readonly string[] = [], visitor?: str
   await walkToKnoll(page, done.map((step) => ({ kind: 'pass-the-ember', step, of: 7, right: 7, wrong: 0, counted: true })), visitor);
   await expect.poll(() => sceneButton(page, KNOLL, 'Fire place')).toBeGreaterThanOrEqual(0);
   await page.waitForTimeout(500);
-  // whoever stands beside the fire, its flames are pressed before them
+  // whoever stands beside the fire, its flames are pressed before them, and who walks past before the flames
   expect(await page.evaluate((k) => {
     type Press = { panel: { parentContainer: { getIndex(o: object): number } } };
-    const { flames, presses } = window.__game.scene.getScene(k) as unknown as { flames: { press: Press }; presses: Map<string, Press> }, at = ({ panel }: Press) => panel.parentContainer.getIndex(panel);
-    return [...presses.values()].every((press) => at(press) < at(flames.press));
+    const { flames, presses, walkers } = window.__game.scene.getScene(k) as unknown as { flames: { press: Press }; presses: Map<string, Press>; walkers: { stance(id: string): { walking: boolean } | null } }, at = ({ panel }: Press) => panel.parentContainer.getIndex(panel);
+    return [...presses].every(([id, press]) => (at(press) > at(flames.press)) === (walkers.stance(id)?.walking === true));
   }, KNOLL)).toBe(true);
   await clickButton(page, KNOLL, await sceneButton(page, KNOLL, 'Fire place'));
   await expect.poll(async () => (await talkState(page))?.node).toBe('ask');

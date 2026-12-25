@@ -103,7 +103,7 @@ import { backpackOf, keptEntries, toolsCarried, tunePages } from './backpack';
 import { TeachView } from './teachView';
 import { ExchangeView, type ExchangeConcept, type ExchangeQuestion, type ExchangeStaff } from './exchangeView';
 import { madeQuestionsHere } from './madeQuestions';
-import { circleOf, EMBER_STEPS, emberGame, emberStepAfter, emberTuneInSteps, type EmberStep } from '../../core/ember';
+import { askerOf, circleOf, EMBER_STEPS, emberGame, emberStepAfter, emberTuneInSteps, type EmberStep } from '../../core/ember';
 import { firstHalfGame, halfHeldFor, halvesStepAfter, heldHalf, tuneText, twoHalvesGame, type HalvesStep } from '../../core/halves';
 import type { TurnGame } from '../../core/turns';
 import type { Player } from '../../core/turns/players';
@@ -1550,15 +1550,17 @@ export class AdventureScene extends PixelScene {
     if (motionAllowed()) this.noticing.tick(ms, this.noticed(live, held), this.heard);
     this.keepFire(ms);
     for (const [id, show] of this.people) show(time, live && !held.has(id));
-    const feet = (id: string) => this.walkers.stance(id)?.y ?? 0, front = [...this.presses.keys()].sort((a, b) => feet(b) - feet(a)), order = front.join();
+    const feet = (id: string) => this.walkers.stance(id)?.y ?? 0, front = [...this.presses.keys()].sort((a, b) => feet(b) - feet(a));
+    // people side by side by the fire would cover all of it, so its flames come before them; who walks past it is pressed before the flames
+    const passing = this.flames ? front.filter((id) => this.walkers.stance(id)?.walking) : [], stand = front.filter((id) => !passing.includes(id)), order = `${passing.join()};${stand.join()}`;
     if (order === this.pressOrder || !this.figureStage) return;
     this.pressOrder = order;
-    // people side by side by the fire would cover all of it
+    for (const id of passing) this.presses.get(id)!.layOver(this.figureStage.layer);
     if (front.length > 0 && this.flames) {
       this.flames.press.setArea(this.flames.area);
       this.flames.press.layOver(this.figureStage.layer);
     }
-    for (const id of front) this.presses.get(id)!.layOver(this.figureStage.layer);
+    for (const id of stand) this.presses.get(id)!.layOver(this.figureStage.layer);
   }
 
   /** How `id` moves by its nature, the hour and the wind as the visit began. */
@@ -1816,7 +1818,7 @@ export class AdventureScene extends PixelScene {
   openFire(): boolean {
     // pressed twice: the talk is on its way
     if (this.opening) return true;
-    const near = this.fireside, first = near.find(({ def }) => this.world?.met[def.id] !== undefined) ?? near[0];
+    const near = this.fireside, asks = askerOf(near.map(({ def }) => def.id), Object.keys(this.world?.met ?? {})), first = near.find(({ def }) => def.id === asks);
     if (!first || !this.free) return false;
     void this.openTalk(first.def, first.head, 'fire');
     return true;
