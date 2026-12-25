@@ -63,6 +63,8 @@ export interface IdeaRequest {
   readonly problem: (bars: readonly PlacedBar[]) => string | null;
   /** How little a voice likes a tune, 0 where nobody's is asked. */
   readonly dislike: (bars: readonly PlacedBar[]) => number;
+  /** Drafts in one rhythm where `dislike` rules many out (`MORE_DRAFTS`); without it `DRAFTS`. */
+  readonly drafts?: number;
 }
 
 /** What a bar does: says the idea, says it again moved or changed, the same notes, its rhythm on other notes, runs on, or closes. */
@@ -103,7 +105,9 @@ const OPEN_CHORDS = [5, 1, 4, 2] as const;
 
 /** `AX-3 provisional:` rhythms tried for a tune, the drafts made in each, and the cost under which the best of one is good enough: a full rhythm has more to go wrong, so it is not held against a bare one. */
 const RHYTHMS = 16;
-const DRAFTS = 16;
+export const DRAFTS = 16;
+/** The same where the tune must also fit chords the left hand holds: among as few, the best that fits was a poorer tune (mean cost 0.70 against 0.55). */
+export const MORE_DRAFTS = 40;
 const GOOD = 0.8;
 /** How likely a tune goes on by so many letters from one bar or beat to the next. */
 const JOINT = [0.5, 1.6, 1.2, 0.7, 0.5, 0.25, 0.05, 0.2];
@@ -393,7 +397,7 @@ export class IdeaComposer {
     for (let i = 0; i < RHYTHMS && !(best && best.cost < GOOD); i++) {
       const plan = this.planned(best !== null || i < FORM_RHYTHMS);
       const rhythm = this.rhythm(plan);
-      for (let j = 0; rhythm && j < DRAFTS; j++) {
+      for (let j = 0; rhythm && j < (this.r.drafts ?? DRAFTS); j++) {
         const bars = this.draft(plan, rhythm);
         const cost = bars ? this.cost(bars) : Infinity;
         if (bars && cost < (best?.cost ?? Infinity)) best = { cost, bars };

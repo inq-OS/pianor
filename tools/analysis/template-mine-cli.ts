@@ -2,7 +2,9 @@
  * `npx tsx tools/analysis/template-mine-cli.ts [--check]`: reads every piece in content/pieces and content/corpus, writes the rhythm cells,
  * figures and one beat's figures met in at least three pieces, and the question-and-answer forms and cadences of their pairs, to content/templates/
  * (core_21 rules 4 and 6), and prints the share of bars and of pairs they match per book. `--check` writes nothing and
- * fails when the files are not what the pieces give.
+ * fails when the files are not what the pieces give. The game's files are older than the pieces on purpose: blind readers
+ * liked the tunes less that were made from twice the patterns, the corpus's open score files read too (core_21, what was tried), so
+ * newly written files go in only with a board that says so.
  */
 import { existsSync, readFileSync, readdirSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
