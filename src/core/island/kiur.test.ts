@@ -5,7 +5,7 @@ import { strings } from '../text/strings';
 import { assignedNodes, type Assignment } from '../plans/assignment';
 import { checkPlan, type Plan } from '../plans/plan';
 import { road } from '../plans/road';
-import { DEFAULT_KIUR_RULES, assignedReminder, gapOf, kiurAdvice, kiurSays, parseKiurRules, type KiurAdvice, type KiurMoment } from './kiur';
+import { DEFAULT_KIUR_RULES, assignedReminder, gapOf, kiurAdvice, kiurOffers, kiurSays, parseKiurRules, type KiurAdvice, type KiurMoment } from './kiur';
 
 const rules = DEFAULT_KIUR_RULES;
 
@@ -168,5 +168,19 @@ describe('Kiur reminds of assignments (core_16 rule 6, ft_1_27)', () => {
       { plan: 'steps', node: 'r1', players: ['p-1'], due: '1998-12-01' },
     ];
     expect(remind(odd, '1998-11-10')).toMatchObject({ node: 'r1', days: 21 });
+  });
+});
+
+describe('Kiur offers the piano in a scene (ft_1_27.AC4)', () => {
+  const advice = kiurAdvice([status('a', 90, 70)], rules);
+  const offers = (over: Partial<Parameters<typeof kiurOffers>[0]> = {}) => kiurOffers({ advice, offeredToday: false, playedToday: new Set(), busy: false, ...over });
+
+  it('ft_1_27.AC4 only with a piece out of reach, once a day, not one already played today, never while something goes on', () => {
+    expect(offers()).toBe(true);
+    expect(offers({ advice: kiurAdvice([status('a', 90, 89)], rules) })).toBe(false);
+    expect(offers({ offeredToday: true })).toBe(false);
+    expect(offers({ playedToday: new Set(['a']) })).toBe(false);
+    expect(offers({ playedToday: new Set(['b']) })).toBe(true);
+    expect(offers({ busy: true })).toBe(false);
   });
 });

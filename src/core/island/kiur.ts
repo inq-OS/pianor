@@ -193,3 +193,13 @@ export function kiurSays(m: KiurMoment): KiurLine[] {
   }
   return lines;
 }
+
+/**
+ * Whether Kiur comes to the shoulder in a scene now to offer the piano (AC4): with a piece clearly out of reach, once a day,
+ * not for a piece already played today (the student is at it), and never while something goes on in the scene. AX-3
+ * provisional: once a day, so the island stays a place to walk in and not a second reminder at every turn.
+ */
+export function kiurOffers(input: { readonly advice: KiurAdvice; readonly offeredToday: boolean; readonly playedToday: ReadonlySet<PieceId>; readonly busy: boolean }): boolean {
+  const { shoulder } = input.advice;
+  return shoulder !== null && !input.offeredToday && !input.busy && !input.playedToday.has(shoulder.piece);
+}

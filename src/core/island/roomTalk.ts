@@ -14,12 +14,10 @@ import { MEETING_RULES } from '../band/meeting';
 import { FAIR_BAND, FAIR_RULES, fairGoers } from './fairDay';
 import { FIRE_MUSIC, FIRE_RULES } from './fireEvening';
 import { LONE_MUSIC } from './stormEvening';
-import { headsUpLine, headsUps, teacherBoat, type PresenceRules } from './presenceRules';
-import { arrivalLine, checkupsDue, checkupVerdict, nextTestTime, passedPieces, recordCheckup, teacherDays, type CheckupVerdict, type TeacherLine } from './teacher';
+import { headsUpLine, headsUps, type PresenceRules } from './presenceRules';
+import { arrivalLine, checkupVerdict, passedPieces, recordCheckup, type CheckupVerdict, type TeacherLine } from './teacher';
+import { teacherToday } from './teacherToday';
 import type { WorldState } from './worldState';
-
-/** The boat on the day she comes, before her time: not landed yet. */
-const TODAY_COMING = 0.99;
 
 export interface RoomTalkInput {
   /** `open`: the first visit to the room after the player was chosen, as the game opens; `room`: every later visit. */
@@ -71,19 +69,12 @@ export function roomTalk(input: RoomTalkInput): RoomTalk {
   const { day, curriculum, statuses, world } = input;
   const passed = passedPieces(world, curriculum);
   const advice = kiurAdvice(statuses, input.kiurRules, passed);
-  // her boat comes for the deadlines of the pieces she has not passed, and for every test day
-  const owed: Curriculum = { ...curriculum, pieces: curriculum.pieces.filter((p) => !passed.has(p.piece)) };
-  const piece = checkupsDue(day, curriculum, statuses, world, input.minutes)[0];
-  const deadline = curriculum.pieces.find((p) => p.piece === piece)?.deadline;
-  const checkup = piece === undefined || deadline === undefined ? null : { piece, arrival: arrivalLine(piece, deadline, day) };
-  const next = checkup === null ? nextTestTime(day, owed, input.minutes) : null;
-  // on her day the boat has landed only while she waits at the piano; before her time it is still coming, after her check-up gone
-  const boat = teacherBoat(day, teacherDays(owed, day), input.presenceRules);
-  const today = boat?.progress === 1 ? (checkup !== null ? boat : next !== null ? { progress: TODAY_COMING } : null) : boat;
+  const teacher = teacherToday(input, input.presenceRules), { boat, next } = teacher;
+  const checkup = teacher.checkup && { piece: teacher.checkup.piece, arrival: arrivalLine(teacher.checkup.piece, teacher.checkup.deadline, day) };
   // who stands on Keri now is told before the boat that is still coming, but not once she waits at the piano
-  const tellsOf = today?.progress === 1 ? null : characterHere(input);
+  const tellsOf = boat?.progress === 1 ? null : characterHere(input);
   const met: KiurLine[] = tellsOf ? [{ ...headsUpLine(tellsOf.id, tellsOf.scene), params: {} }] : [];
-  const heads = met.length > 0 ? [] : headsUps({}, today);
+  const heads = met.length > 0 ? [] : headsUps({}, boat);
   const said = kiurSays({ occasion: input.occasion, advice, remindedToday: input.remindedToday, headsUps: heads, visit: input.visit, minPlays: input.minPlays });
   const reminder = input.assigned && !input.remindedToday ? [assignedLine(input.assigned)] : [];
   return { kiur: [...overdue(said, curriculum, day), ...reminder, ...met, ...helperLines(input.helper, input.remindedToday)], checkup, tellsOf, next };

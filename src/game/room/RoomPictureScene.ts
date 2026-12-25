@@ -8,9 +8,11 @@ import type { Carrier } from '../../core/errands/errands';
 import type { SceneLook } from '../../core/sky/sceneLook';
 import { contextOf } from '../context';
 import { motionAllowed } from '../motion';
-import { hallwayFrames, VISITOR_IDS, type VisitorId } from '../ui/pixel/actors/visitors';
+import type { SkyPhase } from '../../core/sky/skyPhase';
+import type { FigureFrame } from '../ui/pixel/actors/figure';
+import { TEMPLATE_STATES } from '../ui/pixel/actors/states';
+import { hallwayFrames, inHallway, VISITOR_IDS, type VisitorId } from '../ui/pixel/actors/visitors';
 import { createBitmap } from '../ui/pixel/bitmap';
-import { C } from '../ui/pixel/palette';
 import { flameAt, glowAt } from '../ui/pixel/flicker';
 import { PAINTED } from '../ui/pixel/keri/keriPictures';
 import { KIUR_ZZZ_FROM, plantStage } from '../ui/pixel/keri/roomLife';
@@ -86,6 +88,17 @@ function sittingStill(perch: PerchId, awake: boolean): KiurAct {
   return { doing: awake ? 'attend' : 'asleep', from: -1000, until: Infinity, start: at, end: at, perch, yaw, toYaw: yaw, seed: 1 };
 }
 
+/** The teacher's looks in the hallway by the hour, cast once: waiting and speaking. */
+const TEACHER_LOOKS = new Map<SkyPhase, { readonly idle: readonly FigureFrame[]; readonly talk: readonly FigureFrame[] }>();
+function teacherLooks(hour: SkyPhase): { readonly idle: readonly FigureFrame[]; readonly talk: readonly FigureFrame[] } {
+  const known = TEACHER_LOOKS.get(hour);
+  if (known) return known;
+  const features = ACTORS.get('teacher')?.template?.features ?? {};
+  const looks = { idle: inHallway(features, hour, 'idle'), talk: inHallway(features, hour, 'talk') };
+  TEACHER_LOOKS.set(hour, looks);
+  return looks;
+}
+
 /** The painted visitor `who` is, or null: Kiur and a wanderer have no hallway figure yet. */
 function paintedVisitor(who: Carrier | null): VisitorId | null {
   return who?.kind === 'visitor' && (VISITOR_IDS as readonly string[]).includes(who.id) ? (who.id as VisitorId) : null;
@@ -140,7 +153,7 @@ export abstract class RoomPictureScene extends PixelScene {
     }
     // the desk at work while a list from home lies on it (ft_Y_17 step 6), under the objects' second looks, in the fire's light
     if (shown.errands.busy) this.blend(this.laid(picture.busy, at, palette).map((frame, i) => frame.setName(`busy:${i}`)), glow);
-    const wake = this.secondLooks(picture, at, glow, paintedVisitor(shown.errands.door) !== null);
+    const wake = this.secondLooks(picture, at, glow, shown.teacher || paintedVisitor(shown.errands.door) !== null);
     // the flames jump from drawing to drawing in no set order (`flicker.ts`)
     this.flames(this.laid(picture.flames, at, palette), seed);
     const glint = this.laid(picture.shimmer, at, palette)[0]!;
@@ -177,7 +190,7 @@ export abstract class RoomPictureScene extends PixelScene {
       for (const part of shieldName(contextOf(this).profiles.profile.name, shield, this.px.width * ART_DETAIL)) this.fineImage(part.x, part.y, part.picture).setName(part.name);
     }
     if (shown.call || shown.errands.ringing) this.ringingPhone(at, plan.phone);
-    const teacher = shown.teacher ? this.teacherStands(at, plan.objects.door) : null;
+    const teacher = shown.teacher ? this.teacherStands(at, picture.hall, look) : null;
     const door = shown.errands.door && !teacher && !doorKept ? this.waiting(shown.errands.door, at, plan.objects.door, picture.hall, look) : null;
     this.roomParts = this.root.length;
     return { at, wake, contour, kiur, door, teacher };
@@ -191,7 +204,7 @@ export abstract class RoomPictureScene extends PixelScene {
   /**
    * Each object's second look, laid on the room while the pointer is on it (ft_1_20.AC15; the piano lid is normally closed
    * and opens on hover): its frames breathe with the fire as the room's do, and all are clear until the object wakes. The
-   * door stands open while a visitor waits in the hallway behind it (`doorOpen`, ft_Y_17.AC3).
+   * door stands open while a visitor or the teacher waits in the hallway behind it (`doorOpen`, ft_Y_17.AC3).
    */
   private secondLooks(picture: RoomPicture, at: Rect, glow: (time: number) => number, doorOpen: boolean): (thing: RoomObject, over: boolean) => void {
     const woken = new Set<RoomObject>();
@@ -345,14 +358,33 @@ export abstract class RoomPictureScene extends PixelScene {
     this.cycle(looks.map((look, i) => this.fineImage(x, y, look).setName(`phone:ringing:${i}`)), RING_MS);
   }
 
-  /** The teacher in the doorway (ft_1_27.AC2): a placeholder box standing on the door's foot until her look is painted (`TODO(painter)` in ft_1_27); her place, in layout cells. */
-  private teacherStands(at: Rect, door: Rect): Rect {
-    const figure = doorwayFigure(door), r = { x: at.x + figure.x, y: at.y + figure.y, w: figure.w, h: figure.h };
-    const box = createBitmap(r.w, r.h);
-    for (let i = 0; i < r.w; i++) { box.pixels[i] = C.teal; box.pixels[(r.h - 1) * r.w + i] = C.teal; }
-    for (let i = 0; i < r.h; i++) { box.pixels[i * r.w] = C.teal; box.pixels[i * r.w + r.w - 1] = C.teal; }
-    this.root.add(new PixelImage(this, r.x, r.y, box).setName('teacher'));
-    return r;
+  /** How long the teacher speaks from now, in ms: her mouth and her hand move for it, then she waits; 0 while she is silent. */
+  protected teacherSpeaks(): number {
+    return 0;
+  }
+
+  /**
+   * The teacher in the hallway behind the open door (ft_1_27.AC2), as a visitor stands there, by her actor's look: she
+   * breathes and blinks as she waits and moves as she speaks. Her place, in layout cells.
+   */
+  private teacherStands(at: Rect, hall: Overlay, look: SceneLook): Rect {
+    const spot = hallSpot(roomCamera()), feet = lensPlace(spot.x, spot.y), { idle, talk } = teacherLooks(look.phase);
+    const laid = (frames: readonly FigureFrame[], name: string) => frames.map((frame) => {
+      const { poses: [pose], box } = hallwayPoses(frame, feet, hall);
+      return { box, image: this.fineImage(at.x * ART_DETAIL + pose!.x, at.y * ART_DETAIL + pose!.y, pose!.art).setName(name) };
+    });
+    const waits = laid(idle, 'teacher'), speaks = laid(talk, 'teacher:talk'), { box } = waits[0]!;
+    const ms = this.teacherSpeaks(), from = this.game.loop.time;
+    const show = (time: number): void => {
+      const now = time - from < ms ? speaks : waits, step = Math.floor((time * (now === speaks ? TEMPLATE_STATES.talk : TEMPLATE_STATES.idle).fps) / 1000) % now.length;
+      for (const frames of [waits, speaks]) frames.forEach(({ image }, i) => image.setVisible(frames === now && i === step));
+    };
+    const still = (): void => [...waits, ...speaks].forEach(({ image }, i) => image.setVisible(i === 0));
+    if (motionAllowed()) {
+      show(from);
+      this.animators.push(show);
+    } else still();
+    return { x: at.x + Math.floor(box.x / ART_DETAIL), y: at.y + Math.floor(box.y / ART_DETAIL), w: Math.ceil(box.w / ART_DETAIL), h: Math.ceil(box.h / ART_DETAIL) };
   }
 
   /** `who` waiting in the doorway (ft_Y_17.AC3): the painted visitor in the hallway, or a placeholder box on the door's foot until its look is painted (TODO(painter, R3) in ft_Y_17); its place, in layout cells. */
