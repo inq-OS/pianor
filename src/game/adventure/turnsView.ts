@@ -6,12 +6,13 @@ import { EMBER_RULES, glowAfter } from '../../core/ember';
 import { TempoMode, type NoteProgress, type PlayState } from '../../core/judge';
 import { boatRoundPlan, type BoatRoundPlan } from '../../core/layout/boatRoundPlan';
 import { Transport } from '../../core/transport';
-import { allCoins, coinsOf, emberBar, pageOf, pageRound, paceAfter, playsIn, restShown, shownRound, studentNotes, studentRound, turnsRoundOf, TURN_BAR, type TurnGame } from '../../core/turns';
+import { allCoins, coinsOf, emberBar, facesOver, pageOf, pageRound, paceAfter, playsIn, restShown, shownRound, studentNotes, studentRound, turnsRoundOf, TURN_BAR, type TurnGame } from '../../core/turns';
 import { breathsIn, pianoNotes, type Player } from '../../core/turns/players';
 import type { MusiciansSound } from '../../io/audio';
 import { EMBER_PICTURES } from '../ui/pixel/emberArt';
 import { ICONS } from '../ui/pixel/iconArt';
-import type { PixelImage } from '../ui/pixel/PixelObjects';
+import { ART_DETAIL } from '../../core/layout/frame';
+import { PixelImage, type RgbaArt } from '../ui/pixel/PixelObjects';
 import { STUDENT_INK, VISITOR_INK } from './exchangeView';
 import { markStandIns } from './awaitedKeys';
 import { AGAIN_MS, AHEAD_MS, COUNT_SIZE, LEAD_MS, SheetGame, TICK_MS, type SheetInput } from './sheetGame';
@@ -28,6 +29,8 @@ const OTHERS_INKS = [0x8a4b1f, 0x5b5b66, VISITOR_INK] as const;
 const COUNT_INK = `#${STUDENT_INK.toString(16).padStart(6, '0')}`;
 /** The ember over its bar: staff spaces over the staff, its size, how long it flies to the next bar. AX-3 provisional. */
 const FLY = { over: 2.4, times: 1, ms: 220 } as const;
+/** The face of who plays a bar, in fine pixels, at the bar's end over the staff: staff spaces from the bar line and over the staff, and how far it rises while they play. AX-3 provisional. */
+const FACE = { side: 20, in: 0.3, over: 0.3, rises: 0.5 } as const;
 
 /** What was played, and whether the student went to the end and did not press to leave there: then the page comes once more. */
 export interface TurnsEnd { readonly round: ReturnType<typeof turnsRoundOf>; readonly firstTry: number; readonly again: boolean }
@@ -43,6 +46,8 @@ interface Input extends SheetInput {
   /** The others by their place in the circle, each with their instrument; null: none, they play the piano. */
   readonly players: readonly (Player | null)[];
   readonly musicians: MusiciansSound;
+  /** The face of each of the others in a square of `side` fine pixels; null: they have no art. */
+  readonly face: (who: number, side: number) => RgbaArt | null;
 }
 
 /** One round: what the student plays, what the others do, on a clock of its own. */
@@ -94,6 +99,8 @@ export class TurnsView extends SheetGame {
   private readonly plan: BoatRoundPlan;
   private ember: PixelImage | null = null;
   private rings: Phaser.GameObjects.Graphics | null = null;
+  private readonly faces: PixelImage[] = [];
+  private facesAt = '';
 
   private constructor(scene: Phaser.Scene, layer: Phaser.GameObjects.Container, private readonly input: Input, private readonly handlers: TurnsHandlers) {
     super(scene, layer, input);
@@ -165,6 +172,8 @@ export class TurnsView extends SheetGame {
     super.clear();
     this.ember = null;
     this.rings = null;
+    this.faces.length = 0;
+    this.facesAt = '';
   }
 
   protected override halt(): void {
@@ -459,6 +468,23 @@ export class TurnsView extends SheetGame {
     view.setHiddenRests(rests.flatMap((rest, i) => (restShown(rest, game.rounds[this.phase === 'over' ? round : shownRound(game, round, Math.floor(rest.tick / TURN_BAR), sounds)]!) ? [] : [i])));
     markStandIns(view, [...new Set(shown)].map((r) => ({ chart: studentRound(game, r, this.bpm), onStaff: studentNotes(game, r).map((i) => (shown[i] === r ? i : -1)) })));
     view.applyProgress(progress, game.guided ? lit : [], retried);
+    this.showFaces(round, this.phase === 'over' ? 0 : sounds);
+  }
+
+  /** The face of each of the others over the bars that are theirs; whose bar sounds rises a little, but not by ear: there the student keeps the place. */
+  private showFaces(round: number, sounds: number): void {
+    const { game, face } = this.input, { view, layout } = this.sheet!, over = facesOver(game, round, sounds);
+    const plays = game.guided && this.counted && this.phase === 'round' && this.now?.round === round ? sounds : -1, key = `${plays}:${over.join()}`;
+    if (key === this.facesAt) return;
+    this.facesAt = key;
+    this.faces.splice(0).forEach((old) => old.destroy());
+    over.forEach((who, i) => {
+      const art = who === null ? null : face(who, FACE.side), bar = layout.bars[i]!;
+      if (!art) return;
+      const rises = plays >= 0 && (over[plays] === null ? 0 : plays) === i && game.rounds[round]!.whoSounds(plays) === who ? FACE.rises : 0;
+      const to = this.art.at(view.origin.x + bar.x + bar.width - FACE.in * layout.staffSpace, view.origin.y + layout.systems[bar.system]!.topLineY - (FACE.over + rises) * layout.staffSpace), side = FACE.side / ART_DETAIL;
+      this.faces.push(this.art.add(new PixelImage(this.scene, Math.round((to.x - side) * ART_DETAIL) / ART_DETAIL, Math.round((to.y - side) * ART_DETAIL) / ART_DETAIL, art).setScale(1 / ART_DETAIL).setName('turnsFace')));
+    });
   }
 
   /** Where the ember lies: over the middle of its bar, or over the clef while it waits beside the page. */

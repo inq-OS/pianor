@@ -104,7 +104,7 @@ test.describe('pass the ember (ft_1_87)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_87.AC10 the musicians by the fire play their bars on their own instruments, and fall silent when it is left', async ({ page }) => {
+  test('ft_1_87.AC10 ft_1_87.AC11 the musicians by the fire play their bars on their own instruments, their faces over them, and fall silent when it is left', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual&actors=1');
     await page.evaluate(() => {
       const { musicians } = window.__game.registry.get('context').audio, noted = window as unknown as { __own: string[] };
@@ -114,6 +114,12 @@ test.describe('pass the ember (ft_1_87)', () => {
       musicians.stop = () => { noted.__own.push('stop'); stop(); };
     });
     await openEmber(page, [], 'scholar');
+    // ft_1_87.AC11: a face over each of the three bars that are not the student's
+    const faces = () => page.evaluate((k) => {
+      const count = (o: { name?: string; list?: unknown[] }): number => (o.name === 'turnsFace' ? 1 : 0) + (o.list ?? []).reduce<number>((sum, c) => sum + count(c as typeof o), 0);
+      return window.__game.scene.getScene(k).children.list.reduce((sum: number, o: unknown) => sum + count(o as { name?: string }), 0);
+    }, KNOLL);
+    expect(await faces()).toBe(3);
     const own = () => page.evaluate(() => (window as unknown as { __own: string[] }).__own);
     // fetched while the talk goes on
     const fetched = () => page.evaluate((all) => all.filter((one) => window.__game.registry.get('context').audio.musicians.has(one)), INSTRUMENTS);

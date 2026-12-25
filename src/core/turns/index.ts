@@ -122,6 +122,13 @@ export function shownRound(game: TurnGame, round: number, bar: number, sounds: n
   return bar < sounds - 1 && next?.page === game.rounds[round]!.page ? round + 1 : round;
 }
 
+/** Whose face stands over each bar of the page of round `round` while bar `sounds` of it sounds: who of the others has the bar as it is shown, or over the first bar only who plays all through the round; null: nobody's. */
+export function facesOver(game: TurnGame, round: number, sounds: number): (number | null)[] {
+  const { bars, whoSounds } = game.rounds[round]!, all = Array.from({ length: bars }, (_, bar) => bar);
+  if (all.every((bar) => whoSounds(bar) === whoSounds(0))) return all.map((bar) => (bar === 0 ? whoSounds(0) : null));
+  return all.map((bar) => game.rounds[shownRound(game, round, bar, sounds)]!.whoSounds(bar));
+}
+
 /** The round whose page is on the sheet: the next one's a bar early, when the last bar is not the student's, so it can be read before it is played. */
 export function pageRound(game: TurnGame, round: number, sounds: number): number {
   const { page, bars } = game.rounds[round]!, next = game.rounds[round + 1];

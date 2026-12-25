@@ -4,7 +4,7 @@ title: "A tune in two halves: every other note from one character, the rest from
 scope: "Two characters each remember only half of one tune, note by note. The student learns the first one's half from the staff with its rests, carries it over the island to the other, and the two parts make the tune whole; then they change parts, and at last the student plays all of it. First the parts change at half bars, then at every beat, then the student sees only their own part; who plays in both hands gets a half for each, and at last plays both alone"
 effort: "medium"
 status: "built: from the talks of the oak spirit, the fisherman and the fiddler to the tune made whole, four steps, the last with a half for each hand; left: the half as a torn page in the backpack, more characters who know halves, the numbers on System config; nobody has played it on the real keyboard"
-completeness: 75
+completeness: 77
 depends_on: ["ft_1_22", "core_01", "core_22", "core_24", "ft_1_87"]
 ---
 # ft_1_88: A tune in two halves
@@ -20,7 +20,7 @@ AX-0: no other game asks for rests. A part with holes in it must be counted, and
 3. **The first half** is learned with the character asked first, from a page of its own with its rests written: once with the character an octave lower, once alone with the click. Five coins of eight hold it; a half not held is there once more after the end, as in the boat round (ft_1_86 rule 7). Once it is held, the character says who has the other.
 4. **The other character** then puts its half to it on the whole page: the student plays the half they carry, then the other one, then the whole tune with the character an octave lower (alone, where each hand has a half: rule 5). The half is carried until the tune was made whole with enough coins, past a game lost or left; the character who gave it plays it once more on asking.
 5. **Four steps,** kept as rounds in the log (core_24), never a level that locks: the parts change **at half bars**; **at every beat** a note begins on; the same, but where the halves meet **only the student's own part** is written, with its rests; **a half for each hand**, once the student reads both staves and plays by turns in both: at half bars again, the first half the right hand's, the other the left's, an octave lower on the bass staff, each staff with all its rests, and the whole at the end is the student's alone. On to the next with eight coins of twelve.
-6. **Time, pace, screen and pay** are the ember's ([ft_1_87](ft_1_87-pass-the-ember.md) rules 3, 4, 8 and 10) without the ember; a character who is a musician plays their own instrument as there (rule 2), where it lies, in place of the octave lower on the piano: one machine plays both (`src/core/turns`, `turnsView.ts`). A coin is two bars with nothing amiss; the coins of a round stand together. The note looked for is lit one beat ahead only, so the rests before it are counted, not waited through.
+6. **Time, pace, screen and pay** are the ember's ([ft_1_87](ft_1_87-pass-the-ember.md) rules 3, 4, 8 and 10) without the ember; a character who is a musician plays their own instrument as there (rule 2), where it lies, in place of the octave lower on the piano; their face stands once on the page, over its first bar, in the rounds they play in: one machine plays both (`src/core/turns`, `turnsView.ts`). A coin is two bars with nothing amiss; the coins of a round stand together. The note looked for is lit one beat ahead only, so the rests before it are counted, not waited through.
 7. **Where:** "Let's play something!" with the oak spirit or the fisherman, in either order; each says who has the other half. The fiddler, who at home plays every tune with somebody else, knows a half too: theirs goes to the oak spirit, and whoever's half the student brings, the fiddler has the other.
 
 `AX-3 provisional:` the numbers in `HALVES_RULES`; only these three characters know halves. The first two's list of games holds three, as a list of lines may, so leaving is in the list before it, or Esc.
@@ -35,7 +35,6 @@ AX-0: no other game asks for rests. A part with holes in it must be counted, and
 | 4 | (built) The left hand has the other half: the student alone plays both parts | medium |
 | 5 | The numbers on System config | simple |
 
-- TODO(R2): who stands low in a picture (the fiddler down the path on the knoll) is seen only to the eyes above the sheet of these games; let them come nearer before it opens, or move the picture up.
 - NEEDS-HUMAN: play both halves on the EZ-220 and say whether it feels like one tune shared, and whether 60 beats a minute is slow enough for the rests.
 
 ## Acceptance criteria

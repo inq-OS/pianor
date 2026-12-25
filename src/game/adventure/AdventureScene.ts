@@ -2865,10 +2865,9 @@ export class AdventureScene extends PixelScene {
 
   /** How `id` joins the boat round: on its instrument, by its nature, its face over its boat. */
   private thirdVoice({ id, instrument }: NonNullable<BoatAsk['third']>): ThirdVoice {
-    const actor = this.actorOf(id);
     return {
       instrument, touch: touchOf(this, id, this.lookNow()), musicians: contextOf(this).audio.musicians,
-      face: (side) => (actor ? actorFace(actor, side) : null),
+      face: (side) => this.faceOf(id, side),
       playing: (on) => this.figures.get(id)?.(on ? 'talk' : 'idle'),
     };
   }
@@ -2903,6 +2902,12 @@ export class AdventureScene extends PixelScene {
     return tune !== undefined && this.openTurns(def, head, firstHalfGame(tune, held?.step ?? this.halvesAsk()), [def.id], tuneText(tune), learned);
   }
 
+  /** The face of `id` in a square of `side` fine pixels; null: no art. */
+  private faceOf(id: CharacterId, side: number): RgbaArt | null {
+    const actor = this.actorOf(id);
+    return actor ? actorFace(actor, side) : null;
+  }
+
   /** How `id` plays in a game: on their instrument, by their nature; null: they have none. */
   private playerOf(id: CharacterId): Player | null {
     const musician = MUSICIANS.get(id);
@@ -2915,7 +2920,7 @@ export class AdventureScene extends PixelScene {
     const startedMs = performance.now(), door = this.cornerDoor;
     context.placeSounds?.setPlaying(true);
     this.exchange = TurnsView.open(this, (this.talkLayer ??= this.overlayLayer()), {
-      game, again, players: others.map((id) => this.playerOf(id)), musicians: context.audio.musicians,
+      game, again, players: others.map((id) => this.playerOf(id)), musicians: context.audio.musicians, face: (who, side) => this.faceOf(others[who]!, side),
       area: this.gameArea(door),
       place: { area: this.lineArea(), head },
       devices: { piano: context.audio.piano, clock: context.audio.clock, keyboard: context.keyboard, metronome: context.audio.metronome, naming: profiles.noteNaming },

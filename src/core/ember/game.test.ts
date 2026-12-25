@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Random } from '../random';
 import type { RoundTune } from '../boatround';
-import { allCoins, emberBar, FASTER, pageRound, paceAfter, shownRound, studentNotes, studentRound, turnsRoundOf, TURN_BAR, pageNotes, pageOf } from '../turns';
+import { allCoins, emberBar, facesOver, FASTER, pageRound, paceAfter, shownRound, studentNotes, studentRound, turnsRoundOf, TURN_BAR, pageNotes, pageOf } from '../turns';
 import { circleOf, EMBER_BARS, EMBER_RULES, EMBER_STEPS, emberGame, emberStepAfter, glowAfter, isStudents } from './game';
 import { emberTuneInSteps } from './tune';
 
@@ -40,6 +40,14 @@ describe('whose bar it is (ft_1_87.AC1)', () => {
   it('shows the bars behind the ember as the next round has them, the last one a bar longer as it went, but in the last round as they were played', () => {
     expect([0, 1, 2, 3].map((bar) => shownRound(game, 0, bar, 2))).toEqual([1, 0, 0, 0]);
     expect(shownRound(game, END - 1, 0, 5)).toBe(END - 1);
+  });
+
+  it('has a face over every bar of somebody else\'s, the bars gone by as they come next, and over each bar of the end (ft_1_87.AC11)', () => {
+    expect(facesOver(game, 0, 0)).toEqual([0, null, null, 1, null, null, 0, null]);
+    expect(facesOver(game, 0, 5)).toEqual([null, null, 0, null, null, null, 0, null]);
+    expect(facesOver(game, END, 0)).toEqual([0, 1, 0]);
+    // one who plays on is there once
+    expect(facesOver(emberGame(tune, EMBER_STEPS[0]!, 1), END, 0)).toEqual([0, null, null]);
   });
 
   it('gives every note of the page to one of them', () => {
