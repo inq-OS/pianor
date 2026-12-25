@@ -72,14 +72,14 @@ export function dueSchedules(book: ErrandBook, today: Today): Schedule[] {
  * Sends what is due: each schedule's errands as a list to its player (its id from `newId`), or added to the player's open
  * list; a full open list takes none this time. Each due schedule is marked sent today either way.
  */
-export function applySchedules(book: ErrandBook, today: Today, newId: () => string): Step {
+export function applySchedules(book: ErrandBook, today: Today, newId: () => string, now?: number): Step {
   let next = book;
   for (const s of dueSchedules(book, today)) {
     const errands = s.errands.map((e) => ({ ...e, ...(s.by ? { by: s.by } : {}), colour: s.colour ?? 0 }));
     const open = openListOf(next, s.player);
     const step = !open
       ? sendList(next, { id: newId(), player: s.player, carrier: s.carrier, prize: s.prize, ...(s.takeover ? { takeover: true } : {}), errands })
-      : open.errands.length + errands.length <= MAX_ERRANDS ? addErrands(next, open.id, errands) : done(next);
+      : open.errands.length + errands.length <= MAX_ERRANDS ? addErrands(next, open.id, errands, now) : done(next);
     if (step.ok) next = step.book;
     next = { ...next, schedules: next.schedules.map((x) => (x.id === s.id ? { ...x, last: today.day } : x)) };
   }

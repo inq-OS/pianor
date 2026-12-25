@@ -27,7 +27,7 @@ describe('the things in the backpack', () => {
   });
 
   it('ft_1_52.AC4 a prize won with no token lost has a rim of light and says so; the thing itself is the same', () => {
-    const kept = (glowing?: string[]) => backpackOf({ ...world(['oak-leaf', 'glass-bead']), ...(glowing ? { glowing } : {}) } as WorldState);
+    const kept = (glowing?: string[]) => backpackOf({ ...world(['oak-leaf', 'glass-bead']), ...(glowing ? { glowing } : {}) });
     const [plain, bead] = kept(), [lit, other] = kept(['oak-leaf']);
     expect(lit!.tooltip).toBe(`${plain!.tooltip}: every token yours`);
     expect(other!.tooltip).toBe(bead!.tooltip);

@@ -6,6 +6,7 @@
  * it was written for. Each returns a new studio (undo keeps the old one). Pure: no DOM.
  * `AX-3 provisional:` a version is always built on the master; one built on another (`basedOn`) is not made here yet.
  */
+import { midiToSpelling, noteName } from '../chart/pitch';
 import { LESSON_TITLE_MAX, blockSchema, stepWithWay, type Block, type LessonSource, type LessonStep } from '../lessons/source';
 import { checkVariant, namedByKind, overlay, regroupedAs, resolveLesson, textHash, variantSchema, type Variant } from '../lessons/variant';
 import { followStaff } from './spotEdit';
@@ -49,8 +50,13 @@ function read(master: LessonSource, version: Variant): HeldStep[] {
   });
 }
 
-// parsed first: an edit back to what the master has may leave its fields in another order
-const written = (block: Block | undefined) => JSON.stringify(block && blockSchema.parse(block));
+/** A block as it reads: its fields in one order, and no names where they only say what the notes are called anyway. */
+function written(block: Block | undefined): string {
+  if (!block) return '';
+  const read = blockSchema.parse(block);
+  if (read.type === 'staff' && read.names === read.notes.map((midi) => noteName(midiToSpelling(midi))).join(' ')) delete read.names;
+  return JSON.stringify(read);
+}
 const same = (a: Block | undefined, b: Block | undefined) => a === b || written(a) === written(b);
 
 /** The version's operations that make `steps` of the master; one after the same anchor is added before the one it follows. */

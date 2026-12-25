@@ -569,7 +569,7 @@ function taskField(book: ErrandBook, list: ErrandList | undefined, board: boolea
         const me = whoAmI();
         return postTask(b, { id: newListId(), errands: [laterErrandOut(e)], carrier: q.carrier, prize: q.prize, ...(me ? { by: me } : {}) });
       }
-      if (list) return addErrands(b, list.id, [withoutKeep(errandOut(e))]);
+      if (list) return addErrands(b, list.id, [withoutKeep(errandOut(e))], Date.now());
       if (!player) return { ok: false, why: 'no-player' };
       const one = (to: string) => ({ id: newListId(), player: to, carrier: q.carrier, prize: q.prize, ...(q.takeover ? { takeover: true } : {}), errands: [withoutKeep(errandOut(e))] });
       if (q.also && q.also.length > 0) return sendShared(b, newListId(), [player, ...q.also].map(one));
@@ -1055,7 +1055,7 @@ function draftPreview(book: ErrandBook, draft: Draft, list?: ErrandList): HTMLEl
     const errands = draft.errands.map(errandOut);
     const { editing, adding } = draft;
     void apply((b) => {
-      if (adding) return addErrands(b, adding, errands.map(withoutKeep));
+      if (adding) return addErrands(b, adding, errands.map(withoutKeep), Date.now());
       if (editing) return changeList(b, editing, { carrier: draft.carrier, prize: draft.prize, ...(draft.takeover ? { takeover: true } : {}), errands });
       const one = (to: string) => ({ id: newListId(), player: to, carrier: draft.carrier, prize: draft.prize, ...(draft.takeover ? { takeover: true } : {}), errands: errands.map(withoutKeep) });
       if (draft.also && draft.also.length > 0) return sendShared(b, newListId(), [player, ...draft.also].map(one));

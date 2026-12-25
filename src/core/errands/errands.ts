@@ -662,13 +662,15 @@ export function sendBack(book: ErrandBook, listId: string, errandId: string, rea
     ...owe(e, ready), ...(e.snippet ? { progress: startProgress(e.snippet) } : {}),
   }));
   if (!step.ok || now === undefined) return step;
-  return withList(step.book, listId, (list) => {
-    // a block's own time always ends it (ft_Y_17.AC38)
-    if (list.block || !list.clock?.autoReject || now < clockEnds(list.clock)) return list;
-    const clock = { ...list.clock };
-    delete clock.autoReject;
-    return { ...list, clock };
-  });
+  return withList(step.book, listId, (list) => waiting(list, now));
+}
+
+/** `list` with something to do again: once its time is up it waits for the parent (ft_Y_17.AC26); a block's time always ends it (AC38). */
+function waiting(list: ErrandList, now: number): ErrandList {
+  if (list.block || !list.clock?.autoReject || now < clockEnds(list.clock)) return list;
+  const clock = { ...list.clock };
+  delete clock.autoReject;
+  return { ...list, clock };
 }
 
 /** The parent reminds an errand not ticked (open or sent back): it stays as it is, and the carrier owes a line once. */
@@ -784,13 +786,14 @@ export function removeErrand(book: ErrandBook, listId: string, errandId: string,
  * The parent sends more errands for the open list (ft_Y_17.AC24): they come open with the next ids, after the others,
  * which stay as they are; within the list's limit, while it is not yet complete.
  */
-export function addErrands(book: ErrandBook, listId: string, errands: readonly ErrandDraft[]): Step {
+export function addErrands(book: ErrandBook, listId: string, errands: readonly ErrandDraft[], now?: number): Step {
   if (errands.length === 0) return refuse('bad-list');
   return withList(book, listId, (list) => {
     if (list.state !== 'sent' && list.state !== 'delivered') return 'wrong-state';
     let next = lastErrandNumber(list);
     const parsed = errandListSchema.safeParse({ ...list, errands: [...list.errands, ...errands.map((e) => newErrand(e, `e${++next}`))] });
-    return parsed.success ? parsed.data : 'bad-list';
+    if (!parsed.success) return 'bad-list';
+    return now === undefined ? parsed.data : waiting(parsed.data, now);
   });
 }
 
