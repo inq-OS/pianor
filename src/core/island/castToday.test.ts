@@ -24,7 +24,7 @@ const bar = (n: number, at: string, over: Partial<BarPlay> = {}): BarPlay => ({
 const practised: PracticeLog = { bars: Array.from({ length: 121 }, (_, i) => bar(i % 3, new Date(Date.UTC(1998, 10, 17, 9, 0, i * 30)).toISOString())) };
 const haunts = (ids: string[]) => ids.map((id) => ({ id }));
 const input = (over: Partial<CastTodayInput> = {}): CastTodayInput => ({
-  day: '1998-11-18', log: practised, dayOf: (iso) => iso.slice(0, 10), barCount: () => 3, characters: [puuvaim, fisherman],
+  day: '1998-11-18', log: practised, dayOf: (iso) => iso.slice(0, 10), characters: [puuvaim, fisherman],
   world: empty, curriculum: plain, openScenes: haunts(['knoll', 'docks', 'port']), learned: ['a'], ...over,
 });
 

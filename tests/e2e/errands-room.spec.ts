@@ -1,6 +1,6 @@
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { LITTLE_STEPS, buttonPoint, clickButton, clickToolbar, expectNoErrors, letGameRun, openGame, playWithVirtualPiano, sceneButton, sceneTexts, waitForScene } from './helpers';
+import { LITTLE_STEPS, answerInRoom, buttonPoint, clickButton, clickToolbar, expectNoErrors, letGameRun, openGame, playWithVirtualPiano, sceneButton, sceneTexts, trainerState, waitForScene } from './helpers';
 
 type Shown = { call: string | null; saying: string | null; asking: boolean; sheet: boolean };
 type Errand = { id: string; picture: string; words: string; line?: string; state: string; lineOwed: boolean };
@@ -930,6 +930,11 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
       if (!done.ok) throw new Error(`the book was not written: ${done.why}`);
     }, player);
     await expect.poll(room, { timeout: 15_000 }).toEqual({ ringing: false, held: true, asking: true });
+    // lost and asked again at once: it waits on through the next one
+    for (let asked = 0; asked < 2; asked++) await answerInRoom(page, asked, 2);
+    await expect.poll(async () => (await trainerState(page))?.done).toBe('lost');
+    await expect.poll(async () => { await page.keyboard.press('Space'); return (await trainerState(page))?.done; }, { intervals: [500] }).toBeUndefined();
+    expect(await room()).toEqual({ ringing: false, held: true, asking: true });
     // the exchange is left: the telephone rings now
     await page.keyboard.press('Escape');
     await expect.poll(room, { timeout: 15_000 }).toMatchObject({ ringing: true, held: false, asking: false });

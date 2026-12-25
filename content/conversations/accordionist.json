@@ -614,7 +614,14 @@
           "text": "talk.accordionist.askTrade",
           "next": "trade",
           "when": {
-            "exchange": true
+            "any": [
+              {
+                "taught": "accordionist-1"
+              },
+              {
+                "exchange": true
+              }
+            ]
           }
         }
       ]

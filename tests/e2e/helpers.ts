@@ -992,11 +992,12 @@ export const endTrainerPhrase = (page: Page) => page.evaluate(() => (window.__ga
 /** The keys of the answer the student plays now over the room. */
 export const trainerKeys = (page: Page) =>
   page.evaluate(() => ((window.__game.scene.getScene('profile') as unknown as { trainerPhrase: { notes: { midi: number }[] } | null }).trainerPhrase?.notes ?? []).map((n) => n.midi));
-/** One question over the room, the `turn`th from 0: cut short, then answered with no wrong key. */
-export async function answerInRoom(page: Page, turn: number): Promise<void> {
+/** One question over the room, the `turn`th from 0: cut short, then answered with `wrong` wrong keys first. */
+export async function answerInRoom(page: Page, turn: number, wrong = 0): Promise<void> {
   await expect.poll(async () => { const now = await trainerState(page); return [now?.who, now?.turn]; }, { timeout: 15_000 }).toEqual(['visitor', turn]);
   await endTrainerPhrase(page);
   await expect.poll(async () => (await trainerState(page))?.who).toBe('student');
-  await playWithVirtualPiano(page, await trainerKeys(page));
+  const keys = await trainerKeys(page);
+  await playWithVirtualPiano(page, [...Array.from({ length: wrong }, () => (keys.includes(61) ? 63 : 61)), ...keys]);
   await expect.poll(async () => (await trainerState(page))?.turn).toBe(turn + 1);
 }

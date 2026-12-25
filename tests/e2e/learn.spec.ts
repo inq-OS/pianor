@@ -120,6 +120,13 @@ test('ft_1_32.AC14 ft_1_21.AC14 Kiur\'s Take turns lists only the learned pieces
     return { exchanges: (profiles.profile.exchanges ?? []) as unknown[], items: world.items, played: (profiles.profile.practice.bars as { pieceId: string }[]).some((b) => b.pieceId === 'little-steps') };
   });
   await expect.poll(kept).toEqual({ exchanges: [], items: [], played: true });
+  // the teacher asks once (ft_1_31): lost to her, it ends by itself with no press, so the intro goes on
+  await page.evaluate(() => {
+    const scene = window.__game.scene.getScene('profile') as unknown as { openTrainer(ask: object, over: () => void): boolean };
+    scene.openTrainer({ who: 'teacher', chart: window.__game.registry.get('context').pieces.find('little-steps').chart, head: { x: 100, y: 40 } }, () => undefined);
+  });
+  for (let asked = 0; asked < 2; asked++) await answerInRoom(page, asked, 2);
+  await expect.poll(() => trainerState(page), { timeout: 15_000 }).toBeNull();
   expectNoErrors(errors);
 });
 

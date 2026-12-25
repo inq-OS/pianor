@@ -201,6 +201,7 @@ export class ExchangeView {
     private readonly plays: Plays,
     private readonly move: ExchangeMove | undefined,
     private readonly makeAnswers: ((charts: readonly Chart[]) => ExchangeStaff[]) | undefined,
+    private readonly once: boolean,
   ) {
     this.state = startExchange({ visitor, seed, questions: order }, rules);
     this.player = new ChartPlayer(devices.piano, devices.clock);
@@ -230,11 +231,13 @@ export class ExchangeView {
       /** The visitor's own move, and the staves of two answers side by side on one parchment (ft_1_21.AC37). */
       move?: ExchangeMove;
       answers?: (charts: readonly Chart[]) => ExchangeStaff[];
+      /** Asked once: a lost one ends by itself as a won one does, with no again button (the teacher in the intro, ft_1_31). */
+      once?: boolean;
     },
     handlers: ExchangeHandlers,
   ): ExchangeView {
     const charts = new Map(input.questions.map((q) => [q.pair, q]));
-    const view = new ExchangeView(scene, layer, charts, input.concept, input.rules, input.place, input.devices, input.staff, handlers, input.door, input.visitor, input.seed, input.questions.map((q) => q.pair), input.show ?? false, input.warmUp, input.plays ?? playsPlainly, input.move, input.answers);
+    const view = new ExchangeView(scene, layer, charts, input.concept, input.rules, input.place, input.devices, input.staff, handlers, input.door, input.visitor, input.seed, input.questions.map((q) => q.pair), input.show ?? false, input.warmUp, input.plays ?? playsPlainly, input.move, input.answers, input.once ?? false);
     if (view.showing) view.beginShow();
     view.ask();
     return view;
@@ -287,7 +290,7 @@ export class ExchangeView {
 
   /** A lost exchange's result stands until the student goes or tries again. */
   private get lostStands(): boolean {
-    return this.state.done === 'lost' && this.atEnd;
+    return this.state.done === 'lost' && !this.once && this.atEnd;
   }
 
   /** The one press after a lost exchange: another one at once (ft_1_21.AC28). */
@@ -812,7 +815,7 @@ export class ExchangeView {
   /** After a count: the next question, or the end; a lost exchange stands with its again button until a press. */
   private next(): void {
     if (!this.state.done) this.ask();
-    else if (this.state.done !== 'lost') this.finish();
+    else if (this.state.done !== 'lost' || this.once) this.finish();
     else this.draw();
   }
 

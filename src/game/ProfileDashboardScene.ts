@@ -2778,7 +2778,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
     // the place and its effects fall silent while the student plays (ft_1_40.AC3, ft_1_42.AC3)
     context.placeSounds?.setPlaying(true);
     this.trainer = ExchangeView.open(this, this.overlayLayer(), {
-      visitor: who, seed, questions, rules: trainerRules(),
+      visitor: who, seed, questions, rules: trainerRules(), once: who === 'teacher',
       place: { area: { w: this.px.width, h: this.mainRows }, head },
       devices: { piano: audio.piano, clock: audio.clock, keyboard: context.keyboard, naming: profiles.noteNaming, light: (showWait) => new ExerciseLight(this, { showWait, teaching: { character: who, piece } }) },
       staff: (c, level) => exchangeStaff(this, c, frame, level),
@@ -2792,8 +2792,10 @@ export class ProfileDashboardScene extends RoomPictureScene {
         this.trainer = null;
         context.placeSounds?.setPlaying(false);
         if (!this.sys.isActive()) return;
+        // asked again at once, the ring held meanwhile waits on
+        if (again && this.openTrainer(ask, over)) return;
         this.afterTrainer();
-        if (!again || !this.openTrainer(ask, over)) over();
+        over();
       },
     });
     this.redraw();

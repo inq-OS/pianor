@@ -27,8 +27,6 @@ export interface CastTodayInput {
   readonly log: PracticeLog;
   /** The player's local calendar day of an ISO time. */
   readonly dayOf: (iso: string) => DayString;
-  /** A piece's bar count, or undefined when it is not in the game. */
-  readonly barCount: (piece: PieceId) => number | undefined;
   readonly characters: readonly CharacterDef[];
   readonly world: WorldState;
   readonly curriculum: Curriculum;

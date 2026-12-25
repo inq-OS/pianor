@@ -9,7 +9,7 @@ import { TUNABLES } from './tunables';
 const SOURCES = import.meta.glob<string>(['/src/**/*.ts', '!**/*.test.ts', '!/src/core/system/**'], { eager: true, query: '?raw', import: 'default' });
 
 /** The game's own names for a rules object. */
-const ALIASES: Readonly<Record<string, string>> = { TUG_RULES: 'DEFAULT_TUG_RULES', NOTE_RULES: 'RECORD_RULES' };
+const ALIASES: Readonly<Record<string, string>> = { NOTE_RULES: 'RECORD_RULES' };
 
 const FIELDS = new Set(TUNABLES.map((t) => t.source));
 const ROOTS = new Set(TUNABLES.map((t) => /^\w+/.exec(t.source)![0]));
@@ -30,7 +30,7 @@ function copiesIn(source: string): string[] {
       const name = ALIASES[root!] ?? root!;
       if (!ROOTS.has(name)) continue;
       const fields = [...FIELDS].filter((f) => f.startsWith(name));
-      if (fields.some((f) => f === name + rest! || f.startsWith(`${name}${rest!}[`)) || /\.levels$/.test(rest!)) found.push(`${i + 1}: ${name}${rest!}`);
+      if (fields.some((f) => f === name + rest! || f.startsWith(`${name}${rest!}[`))) found.push(`${i + 1}: ${name}${rest!}`);
     }
     for (const [, root] of atLoad.matchAll(/\.\.\.([A-Z][A-Z0-9_]*)\b(?![.[])/g)) if (ROOTS.has(ALIASES[root!] ?? root!)) found.push(`${i + 1}: ...${root!}`);
   });
@@ -41,7 +41,6 @@ describe('tunables read at call time (ft_1_63 rule 5)', () => {
   it('finds a copy, and lets a function, a getter and a field that is no tunable be', () => {
     expect(copiesIn('const A = 2 * EMBER_RULES.pace;')).toEqual(['1: EMBER_RULES.pace']);
     expect(copiesIn('const A = {\n  pace: EMBER_RULES.pace,\n};')).toEqual(['2: EMBER_RULES.pace']);
-    expect(copiesIn('const A = TUG_RULES.levels;')).toHaveLength(1);
     expect(copiesIn('const A = { ...EMBER_RULES };')).toHaveLength(1);
     expect(copiesIn('const a = (pace = EMBER_RULES.pace) => pace;\nconst a = () => EMBER_RULES.pace;\nconst B = EMBER_RULES.rounds;\nfunction f() {\n  return EMBER_RULES.pace;\n}')).toEqual([]);
   });

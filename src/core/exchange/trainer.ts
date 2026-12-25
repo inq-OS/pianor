@@ -11,8 +11,8 @@ import { EXCHANGE_RULES, type ExchangeRules } from './answer';
 import { answerable, turnCharts, type AskedBars, type TurnCharts } from './exchangePlay';
 import { pairsNeeded, pickQuestions } from './picker';
 
-/** The trainer's numbers. `AX-3 provisional:` first to two, a shorter exchange than a visitor's (d278); `minBars`: enough for the two pairs it needs; `minNotes`: an answer of fewer notes is asked only where the piece has no others (AX-1). */
-export const TRAINER_RULES = { tokensToWin: 2, minBars: 3, minNotes: 3 };
+/** The trainer's numbers. `AX-3 provisional:` first to two, a shorter exchange than a visitor's (d278); `minNotes`: an answer of fewer notes is asked only where the piece has no others (AX-1). */
+export const TRAINER_RULES = { tokensToWin: 2, minNotes: 3 };
 
 /** The exchange's rules in a trainer's: first to `TRAINER_RULES.tokensToWin`, from as few pairs as its turns need, always asked plainly. */
 export const trainerRules = (rules: ExchangeRules = EXCHANGE_RULES): ExchangeRules => ({ ...rules, tokensToWin: TRAINER_RULES.tokensToWin, minPairs: 1, moves: 0 });
@@ -47,4 +47,15 @@ export function trainerQuestions(chart: Chart, piece: PieceId, seed: string, ask
   if (pairs.size < pairsNeeded(rules)) thin.forEach((p, id) => pairs.set(id, p));
   const ids = pickQuestions({ askable: [...pairs.values()], weekPiece: piece, rules, seed });
   return ids?.map((id) => ({ pair: id, turn: turnCharts(chart, pairs.get(id)!, hand) })) ?? null;
+}
+
+const asks = new WeakMap<Chart, Map<Hand | 'both', boolean>>();
+
+/** Whether a trainer finds questions in the whole of `chart` for a student who plays it with `hand`; found once a chart. */
+export function trainerAsks(chart: Chart, hand?: Hand): boolean {
+  const known = asks.get(chart) ?? new Map<Hand | 'both', boolean>();
+  asks.set(chart, known);
+  const key = hand ?? 'both';
+  if (!known.has(key)) known.set(key, trainerQuestions(chart, chart.id, '', { hand }) !== null);
+  return known.get(key)!;
 }

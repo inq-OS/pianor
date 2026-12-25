@@ -56,8 +56,8 @@ import type { KeriScreen } from './visit/islandVisit';
 import { motionAllowed } from './motion';
 import { pinnedFirst } from '../core/progression/pieceSwitch';
 import { TIDY_RULES, WORKSETS, firstFill, tidyCandidates, tidySongs, type Workset } from '../core/progression/worksets';
-import { tidyCardOn } from '../core/learn/progress';
-import { TRAINER_RULES } from '../core/exchange/trainer';
+import { learnedHand, tidyCardOn } from '../core/learn/progress';
+import { trainerAsks } from '../core/exchange/trainer';
 import { drawTidyCard, type TidyRow } from './menu/TidyCard';
 import { WORKSET_ICON } from './menu/worksetIcons';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
@@ -992,8 +992,8 @@ export class MenuScene extends PixelScene {
     const editable = context.flags.editor;
     this.versions = this.maker ? new Map() : songVersions(context);
     const listed = this.listed(offered);
-    // picking for Kiur's questions: only the learned pieces (ft_1_32 rule 15; all with learning off) long enough to ask about
-    const askable = (p: Piece) => p.chart.bars.length >= TRAINER_RULES.minBars && (!context.flags.learn || pieceLearned(p.chart, profiles.learnProgressOf(p.chart.id), profiles.learnSettings));
+    // picking for Kiur's questions: only the learned pieces (ft_1_32 rule 15; all with learning off) he finds questions in
+    const askable = (p: Piece) => (!context.flags.learn || pieceLearned(p.chart, profiles.learnProgressOf(p.chart.id), profiles.learnSettings)) && trainerAsks(p.chart, learnedHand(profiles.learnProgressOf(p.chart.id)));
     const on = this.ordered(this.songsOnce(this.forKiur === 'turns' ? listed.filter(askable) : listed));
     this.shown = on;
     // a new piece is made from the piano's book only, never while picking for Kiur

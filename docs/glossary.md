@@ -12,7 +12,6 @@ exception is code that reads an old save to migrate it.
 | exchange | the challenge as played: a character asks with a phrase, the student reads and plays the one that answers it, first to three tokens (ft_1_21) |
 | token | what one question of an exchange is worth: cracked by the first wrong key, the character's at the second |
 | learn, practise, show | the three steps of a character's piece, the student's route with that character; the show is the exchange (d135) |
-| practice gate | the practice evidence that opens the show (ft_1_21.AC19) |
 | tug record | an older save's finished challenge, from before the exchange: read, its XP kept, never written |
 | prize, prize ladder | the item a won exchange gives, by level (ft_1_21.AC18) |
 | item, backpack | what the student carries, shown in the backpack (d282) |

@@ -279,7 +279,6 @@ interface PresenceInput {
   readonly day: DayString;
   readonly practiceMinutes: number;               // total, from the practice log
   readonly practiceMinutesToday: number;
-  readonly cleanPlaysSinceLostTug: Readonly<Record<CharacterId, number>>;  // from the practice log: clean plays of `lastLostTug.piece` after `lastLostTug.at`, per character with one
   readonly characters: readonly CharacterDef[];
   readonly openScenes?: readonly Haunt[];         // the scenes open to the player: id, area, kinds (d376); absent, a character's own
   readonly world: WorldState;

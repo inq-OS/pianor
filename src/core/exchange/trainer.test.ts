@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { compilePiece } from '../piece/compile';
-import { TRAINER_RULES, trainerQuestions, trainerRules } from './trainer';
+import { TRAINER_RULES, trainerAsks, trainerQuestions, trainerRules } from './trainer';
 
 const tune = (id: string, notes: string) => compilePiece({
   abc: `X:1\nT:T\nM:4/4\nL:1/4\nK:C\n${notes}`,
@@ -30,7 +30,12 @@ describe('a trainer asks about one piece (ft_1_21.AC14)', () => {
     for (const { pair } of asked(chart, { from: 0, to: 3 })!) expect(Math.max(...pair.split('@')[1]!.split(/[-+]/).map(Number))).toBeLessThanOrEqual(3);
   });
 
-  it('a piece of one bar has nothing to ask', () => {
-    expect(asked(tune('one', 'C D E F |]'))).toBeNull();
+  it('ft_1_21.AC14 a piece too short or all the same has nothing to ask, so the book does not offer it', () => {
+    for (const notes of ['C D E F |]', 'C D E F | C D E F | C D E F | C D E F |]']) {
+      const chart = tune('same', notes);
+      expect(asked(chart)).toBeNull();
+      expect(trainerAsks(chart)).toBe(false);
+    }
+    expect(trainerAsks(tune('walk', 'C D E F | G F E D | E F G A | G E D C |]'))).toBe(true);
   });
 });

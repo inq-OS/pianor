@@ -9,7 +9,8 @@ import { answerable } from '../../src/core/exchange/exchangePlay';
 import { MOVES, moveTurn, type MovePair } from '../../src/core/exchange/moves';
 import { pairBook, recordAnswers } from '../../src/core/exchange/pairBook';
 import { pickQuestions } from '../../src/core/exchange/picker';
-import { trainerQuestions, trainerRules } from '../../src/core/exchange/trainer';
+import { handsOf } from '../../src/core/learn/plan';
+import { trainerAsks, trainerQuestions, trainerRules } from '../../src/core/exchange/trainer';
 import { conceptQuestions, type ConceptDef } from '../../src/core/exchange/concept';
 import { referenceWindows } from '../../src/core/generate/similarity';
 import { madeSource, type MadeQuestion, type MadeSource } from '../../src/core/templates';
@@ -192,5 +193,11 @@ describe('the exchange about one piece (ft_1_21.AC14)', () => {
       expect(state.done, piece).toBe('won');
     }
     expect(silent).toEqual([]);
+  });
+
+  it('ft_1_21.AC14 a piece learned with one hand is asked about in that hand, or left out of the book', () => {
+    const left = [...charts].flatMap(([piece, chart]) => (['RH', 'LH'] as const)
+      .filter((hand) => handsOf(chart).length === 2 && !trainerAsks(chart, hand)).map((hand) => `${piece} ${hand}`));
+    expect(left).toEqual(['standchen-lass-auch-dir LH', 'standchen-postlude RH']);
   });
 });

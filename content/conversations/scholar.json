@@ -563,12 +563,22 @@
       "speaker": "character",
       "line": "talk.scholar.games",
       "when": {
-        "exchange": true
+        "any": [
+          {
+            "taught": "scholar-1"
+          },
+          {
+            "exchange": true
+          }
+        ]
       },
       "choices": [
         {
           "text": "talk.scholar.askExchange",
-          "next": "exchange"
+          "next": "exchange",
+          "when": {
+            "exchange": true
+          }
         },
         {
           "text": "talk.scholar.askTrade",

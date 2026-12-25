@@ -43,8 +43,7 @@ student back to reading (AX-0).
    run as a wrong key; a bash in the moment before the same step starts again brings Kiur too, and Back starts that step.
    - A character's exchange and teaching in a scene (`exchangeView`, `teachView`) stop as Kiur comes; Back starts the turn
      or the phrase again from its beginning, and the door ends it as leaving does, keeps what was answered and goes to the
-     room. AX-3 provisional: the turn starts again, so what was played of it is not counted. The exchange is left out, as
-     it goes (ft_1_21.AC31).
+     room. AX-3 provisional: the turn starts again, so what was played of it is not counted.
 7. Not now: detecting random notes far from the awaited ones (needs a fair, tested threshold; could hit beginners).
 
 ## Acceptance criteria

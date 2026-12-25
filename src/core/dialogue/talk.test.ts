@@ -489,6 +489,16 @@ describe('The fisherman takes turns playing (ft_1_70.AC9)', async () => {
     }
   });
 
+  it('ft_1_93.AC4 the accordionist and the scholar trade bars once their tune is learned, with no pairs to ask yet', async () => {
+    for (const id of ['accordionist', 'scholar'] as const) {
+      const talk = conversationSchema.parse((await import(`../../../content/conversations/${id}.json`)).default);
+      const games = (from: TalkFacts) => startTalk({ ...talk, start: 'games' }, from)!.choices.map((c) => c.text);
+      expect(games({ ...known, taught: [`${id}-1`], exchange: false })).toContain(`talk.${id}.askTrade`);
+      expect(games({ ...known, taught: [`${id}-1`], exchange: false })).not.toContain(`talk.${id}.askExchange`);
+      expect(games({ ...known, taught: [], exchange: false })).not.toContain(`talk.${id}.askTrade`);
+    }
+  });
+
   it('ft_1_86.AC7 "Let\'s play something!" offers the round to everyone, also to who only now asks who he is', () => {
     const round = (from: TalkFacts, ...choices: string[]) => choices.reduce((step, text) => continueTalk(fisherman, step, step.choices.findIndex((c) => c.text === text))!, startTalk(fisherman, from)!);
     const outcome = { node: 'round', end: true, outcome: { boatRound: true } };
