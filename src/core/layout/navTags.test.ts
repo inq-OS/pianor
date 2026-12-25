@@ -25,7 +25,10 @@ describe('the tags of the piano navigation', () => {
   });
 
   it('ft_1_90.AC6 a tail leads from a tag into its thing, and there is none when the tag stands on it', () => {
-    expect(tagTail({ x: 0, y: 0, w: 20, h: 20 }, { x: 50, y: 0, w: 10, h: 20 })).toEqual({ from: { x: 20, y: 10 }, to: { x: 53, y: 10 } });
+    expect(tagTail({ x: 0, y: 0, w: 20, h: 20 }, { x: 50, y: 0, w: 10, h: 20 })).toEqual({ from: { x: 20, y: 10 }, to: { x: 51.5, y: 10 } });
+    // well inside a large thing, just inside the edge of a button, whose mark stays in sight
+    expect(tagTail({ x: 0, y: 0, w: 20, h: 20 }, { x: 0, y: 40, w: 20, h: 40 })!.to.y).toBe(52);
+    expect(tagTail({ x: 0, y: 0, w: 20, h: 20 }, { x: 2, y: 40, w: 16, h: 16 })!.to).toEqual({ x: 10, y: 41.5 });
     expect(tagTail({ x: 10, y: 10, w: 20, h: 20 }, { x: 0, y: 0, w: 40, h: 40 })).toBeNull();
   });
 

@@ -122,7 +122,7 @@ export class ChordTrainerScene extends PixelScene {
   override create(): void {
     this.leaving = false; // the scene object is kept between visits
     this.input.keyboard?.on('keydown-ESC', () => this.leave());
-    this.keeper = new SessionKeeper(contextOf(this).profiles, 'chord');
+    this.keeper = new SessionKeeper(contextOf(this).profiles, 'chord', () => this.playNow());
     this.light = new ExerciseLight(this, { showWait: (fraction) => this.showWait(fraction) });
     this.events.once('shutdown', () => {
       this.light.stop();
@@ -302,7 +302,7 @@ export class ChordTrainerScene extends PixelScene {
     this.round = drill ? new ChordRound(content, { queue: drill, returns: {} }, seed, pay) : new ChordRound(content, index, seed, pay, index === this.wantedOn ? this.wanted : []);
     this.chords.show(itemOfChord(content, this.round.target()), this.playNow());
     // a drill's answers are its cards' reviews; a step's round is the step's evidence (core_14.AC2)
-    const evidence = drill ? null : new RoundEvidence(contextOf(this).profiles, { kind: 'chords', step: content.steps[index]!.id });
+    const evidence = drill ? null : new RoundEvidence(contextOf(this).profiles, { kind: 'chords', step: content.steps[index]!.id }, () => this.playNow());
     this.evidence = evidence;
     this.unsubscribe = contextOf(this).keyboard.onNote((event) => {
       if (!this.scene.isActive()) return;

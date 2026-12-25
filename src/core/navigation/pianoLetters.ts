@@ -24,7 +24,8 @@ const write = (letter: string): BoardStep => ({ does: 'write', letter });
 /** The board's steps, a page of eight first: the groups and what every word needs; with a group chosen, its letters. */
 export function boardSteps(kind: WritingKind, chosen: string | null): readonly BoardStep[] {
   if (chosen !== null) return Array.from(chosen, write);
-  const every: BoardStep[] = [write(' '), { does: 'erase' }, { does: 'done' }];
+  // a slip beside `done` only adds a space
+  const every: BoardStep[] = [{ does: 'erase' }, write(' '), { does: 'done' }];
   return kind === 'name' ? [...GROUPS.map(group), write('-'), ...every] : [...GROUPS.map(group), group(DIGITS), ...every, group(MARKS)];
 }
 

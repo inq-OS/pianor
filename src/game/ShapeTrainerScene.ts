@@ -122,7 +122,7 @@ export class ShapeTrainerScene extends PixelScene {
   override create(): void {
     this.leaving = false; // the scene object is kept between visits
     this.input.keyboard?.on('keydown-ESC', () => this.leave());
-    this.keeper = new SessionKeeper(contextOf(this).profiles, 'shape');
+    this.keeper = new SessionKeeper(contextOf(this).profiles, 'shape', () => this.playNow());
     this.light = new ExerciseLight(this, { showWait: (fraction) => this.staff?.setWaitRing(fraction) });
     this.events.once('shutdown', () => {
       this.light.stop();
@@ -218,7 +218,7 @@ export class ShapeTrainerScene extends PixelScene {
       this.switcher = false;
     }
     const { fifths, mode, shape, hand } = this.choice;
-    const evidence = new RoundEvidence(contextOf(this).profiles, this.switcher ? { kind: 'switcher', hand } : { kind: 'shape', shape, mode, fifths, hand });
+    const evidence = new RoundEvidence(contextOf(this).profiles, this.switcher ? { kind: 'switcher', hand } : { kind: 'shape', shape, mode, fifths, hand }, () => this.playNow());
     this.evidence = evidence;
     if (this.switcher) {
       const { chart, keys } = switcherChart(`${Date.now()}-${this.roundCount}`, this.choice.hand);

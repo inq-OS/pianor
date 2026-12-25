@@ -2716,12 +2716,13 @@ export class PracticeScene extends PixelScene {
     return layout.bars.flatMap((bar) => {
       const system = layout.systems[bar.system]!, y = system.topLineY - staffView.scrollY, height = system.bottomLineY - system.topLineY;
       if (system.page !== staffView.currentPage || y < 0 || y + height > view || (starts && !this.startsAt(bar.index))) return [];
+      const middle = bar.x + bar.width / 2;
       const from = last ? Math.min(this.firstPicked, bar.index) : bar.index, to = last ? Math.max(this.firstPicked, bar.index) : bar.index;
       return [{
         name: String(bar.index + 1), order: bar.index - layout.bars.length, press: () => (starts ? this.startFrom(bar.index) : this.pickBar(bar.index)),
         rect: { x: bar.x / scale, y: (top + y) / scale, width: bar.width / scale, height: height / scale },
-        // where its number would stand, clear of the notes
-        smallTagAt: { x: (bar.x + bar.width / 2) / scale, y: (top + y) / scale - 9 },
+        // where its number would stand, clear of the notes; a start over its first note
+        smallTagAt: { x: Math.min(middle, ...(starts ? layout.notes.filter((n) => n.bar === bar.index).map((n) => n.x) : [])) / scale, y: (top + y) / scale - 9 },
         point: (on: boolean) => {
           if (starts) {
             this.armedBar = on ? bar.index : null;

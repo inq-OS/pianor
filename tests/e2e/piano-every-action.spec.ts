@@ -125,7 +125,26 @@ test('ft_1_90.AC24 the clock of a trainer stands still under the notes, and a pa
   await key(page, LOW);
   await expect.poll(async () => (await nav(page, 'noteTrainer')).open).toBe(false);
   expect(await now('noteTrainer') - stood).toBeLessThan(1500);
-  await page.evaluate(() => { window.__game.scene.stop('noteTrainer'); window.__game.scene.start('firstSight', {}); });
+  // nor is it in the answer kept, in this visit or in the first answer of the next one
+  const answersMs = () => page.evaluate(() => (window.__game.scene.getScene('noteTrainer') as unknown as { evidence: { tally: { times: number[] } } }).evidence.tally.times);
+  await call(page, 'noteTrainer');
+  await page.waitForTimeout(12_000);
+  await key(page, LOW);
+  for (const visit of [1, 2]) {
+    await expect.poll(async () => (await nav(page, 'noteTrainer')).open).toBe(false);
+    await page.waitForTimeout(400);
+    await key(page, await page.evaluate(() => (window.__game.scene.getScene('noteTrainer') as unknown as { round: { target: number } }).round.target));
+    await expect.poll(async () => (await answersMs()).length).toBe(1);
+    const [ms] = await answersMs();
+    expect(ms).toBeGreaterThan(0);
+    expect(ms).toBeLessThan(12_000);
+    await page.evaluate(() => { window.__game.scene.stop('noteTrainer'); });
+    if (visit === 1) {
+      await page.evaluate(() => { window.__game.scene.start('noteTrainer', {}); });
+      await waitForScene(page, 'noteTrainer');
+    }
+  }
+  await page.evaluate(() => { window.__game.scene.start('firstSight', {}); });
   await waitForScene(page, 'firstSight');
   await letGameRun(page, 5, 50);
   const run = () => page.evaluate(() => { const s = window.__game.scene.getScene('firstSight') as unknown as { passage: { seed: string }; session: { transport: { started: boolean } } }; return { seed: s.passage.seed, started: s.session.transport.started }; });
@@ -136,6 +155,7 @@ test('ft_1_90.AC24 the clock of a trainer stands still under the notes, and a pa
   await call(page, 'firstSight');
   await expect.poll(async () => (await run()).started).toBe(false);
   expect((await run()).seed).not.toBe(first.seed);
+  expect(await page.evaluate(() => (window.__game.registry.get('context') as unknown as { profiles: { sightLog: { passages: unknown[] } } }).profiles.sightLog.passages.length)).toBe(0);
   await key(page, LOW);
   await expect.poll(async () => (await nav(page, 'firstSight')).open).toBe(false);
   expect((await run()).started).toBe(false);

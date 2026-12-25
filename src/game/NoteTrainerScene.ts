@@ -121,7 +121,7 @@ export class NoteTrainerScene extends PixelScene {
   override create(): void {
     this.leaving = false; // the scene object is kept between visits
     this.input.keyboard?.on('keydown-ESC', () => this.leave());
-    this.keeper = new SessionKeeper(contextOf(this).profiles, 'note');
+    this.keeper = new SessionKeeper(contextOf(this).profiles, 'note', () => this.playNow());
     this.light = new ExerciseLight(this, { showWait: (fraction) => this.staff?.setWaitRing(fraction, 0) });
     this.events.once('shutdown', () => {
       this.stopListening();
@@ -245,7 +245,7 @@ export class NoteTrainerScene extends PixelScene {
     void this.keepNotes();
     this.round = drill ?? createRound(this.rangeFor(index), `${Date.now()}-${this.roundCount}`, this.notePay());
     this.notes.show(this.round.target, this.playNow());
-    this.evidence = new RoundEvidence(contextOf(this).profiles, { kind: 'noteNames', step: this.staffStep === LEVEL_STEP ? `reading-${this.levelAt}` : steps[this.staffStep]!.id });
+    this.evidence = new RoundEvidence(contextOf(this).profiles, { kind: 'noteNames', step: this.staffStep === LEVEL_STEP ? `reading-${this.levelAt}` : steps[this.staffStep]!.id }, () => this.playNow());
     this.unsubscribe = contextOf(this).keyboard.onNote((event) => {
       // nothing is judged while the circle of fifths is open over the trainer (ft_1_28)
       if (event.kind !== 'on' || event.velocity === 0 || !this.scene.isActive()) return;

@@ -180,7 +180,7 @@ export class EarTrainerScene extends PixelScene {
   override create(): void {
     this.leaving = false; // the scene object is kept between visits
     this.input.keyboard?.on('keydown-ESC', () => this.leave());
-    this.keeper = new SessionKeeper(contextOf(this).profiles, 'ear');
+    this.keeper = new SessionKeeper(contextOf(this).profiles, 'ear', () => this.playNow());
     this.pay = this.exercisePay(() => this.asked.waited(this.playNow()));
     this.book = null;
     this.drill = null;
@@ -512,7 +512,7 @@ export class EarTrainerScene extends PixelScene {
     this.doneAtMs = null;
     this.soundsAtMs = this.playNow() + pauseMs;
     this.evidence?.keep();
-    this.evidence = new RoundEvidence(contextOf(this).profiles, { kind: 'ear', mode: this.row.mode }, this.soundsAtMs);
+    this.evidence = new RoundEvidence(contextOf(this).profiles, { kind: 'ear', mode: this.row.mode }, () => this.playNow(), this.soundsAtMs);
     // the answer time runs from the last note's sound (ft_1_51 rule 1)
     const pair = earPairItem(this.notes);
     this.asked.show(earItem(this.notes), this.soundsAtMs + (this.notes.length - 1) * this.seconds * MS_PER_SECOND, pair === null ? [] : [pair]);

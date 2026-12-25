@@ -1089,15 +1089,7 @@ export abstract class PixelScene extends Phaser.Scene {
   create(): void {
     this.screenOpenedAt = performance.now();
     this.pianoLine = null;
-    this.stoodMs = 0;
-    this.stoodSince = null;
-    const stands = () => { this.stoodSince ??= performance.now(); };
-    const goesOn = () => {
-      if (this.stoodSince !== null) this.stoodMs += performance.now() - this.stoodSince;
-      this.stoodSince = null;
-    };
-    this.events.on('pause', stands).on('resume', goesOn);
-    this.events.once('shutdown', () => this.events.off('pause', stands).off('resume', goesOn));
+    this.keepScreenTime();
     const visit = ++this.visit;
     // the MIDI timing log keeps each screen's keys as a session of its own (ft_Y_27 rule 1)
     const timingLog = (this.registry as Phaser.Data.DataManager | undefined) ? contextOf(this)?.timingLog : undefined;
@@ -1172,6 +1164,22 @@ export abstract class PixelScene extends Phaser.Scene {
   /** How long this run of the screen stood still, and since when it does now. */
   private stoodMs = 0;
   private stoodSince: number | null = null;
+  private timeKept = false;
+
+  /** Once in the scene's life, since it is used again: each run begins its time anew before its `init`, so a question asked before `super.create()` is on this run's time. */
+  private keepScreenTime(): void {
+    if (this.timeKept) return;
+    this.timeKept = true;
+    this.events.on('pause', () => { this.stoodSince ??= performance.now(); });
+    this.events.on('resume', () => {
+      if (this.stoodSince !== null) this.stoodMs += performance.now() - this.stoodSince;
+      this.stoodSince = null;
+    });
+    this.events.on('start', () => {
+      this.stoodMs = 0;
+      this.stoodSince = null;
+    });
+  }
 
   /**
    * The time on this screen in ms, which stands still with it: under the piano's notes, Kiur at the door or any other layer
