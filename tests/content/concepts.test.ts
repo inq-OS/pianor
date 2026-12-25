@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { maxTurns, EXCHANGE_RULES } from '../../src/core/exchange/answer';
 import { CONCEPT_MARKS, conceptPlate, tallyRings } from '../../src/core/layout/exchangeStrip';
-import { parseConcept } from '../../src/core/exchange/concept';
+import { madeRequests, parseConcept } from '../../src/core/exchange/concept';
 import { charactersAvailable } from '../../src/core/island/available';
 
 const root = join(import.meta.dirname, '../..');
@@ -35,6 +35,11 @@ describe('the shipped concepts (ft_1_52 rule 9)', () => {
     const carrier = read(`content/characters/${concept.carrier}.json`) as { prizes?: string[] };
     expect(carrier.prizes?.length ?? 0).toBeGreaterThan(0);
     expect(concept.madeQuestions).toBeLessThanOrEqual(maxTurns(EXCHANGE_RULES));
+  });
+
+  it('ft_1_52.AC2 steps and leaps asks both its made questions one level ahead, note values one of its two', () => {
+    const asked = (id: string) => madeRequests({ concept: parseConcept(read(`content/concepts/${id}.json`)), level: 4, top: 15, rules: EXCHANGE_RULES, seed: 's' }).map((r) => [r.level, r.count]);
+    expect([asked('steps-and-leaps'), asked('note-values')]).toEqual([[[5, 2]], [[4, 1], [5, 1]]]);
   });
 
   it.each(files)('ft_1_52.AC5 the character of %s counts as available while it stands in an open scene, so whenever its exchange can be offered', (file) => {
