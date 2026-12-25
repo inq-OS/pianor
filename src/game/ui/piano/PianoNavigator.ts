@@ -138,7 +138,7 @@ export class PianoNavigator {
   constructor(private readonly screen: PianoScreen) {
     const { scene } = screen, context = contextOf(scene);
     const { keyboard } = context;
-    const off = keyboard.onEveryKey?.((event) => this.hear(event)) ?? keyboard.onNote((event) => void this.hear(event));
+    const off = keyboard.onEveryKey?.((event, asked) => this.hear(event, asked)) ?? keyboard.onNote((event) => void this.hear(event));
     const update = () => this.update();
     // the game's step, not the screen's: a paused screen has none
     scene.game.events.on('poststep', update);
@@ -229,7 +229,7 @@ export class PianoNavigator {
   }
 
   /** Answers whether this screen plays and may be called (`KeyWatch`). */
-  private hear(event: NoteEvent): boolean {
+  private hear(event: NoteEvent, asked = false): boolean {
     const ends = this.ends();
     if (!ends || DEAF_SOURCES.includes(event.source)) return false;
     if (!this.usable()) {
@@ -241,6 +241,8 @@ export class PianoNavigator {
     const next = navKey(this.state, { down: event.kind === 'on' && event.velocity > 0, midi: event.midi, ms: performance.now() }, this.keysOf(ends));
     ({ state: this.state } = next);
     const plays = this.screen.plays() !== null;
+    // the chord the piece waits for, though it is the call
+    if (asked && plays) this.state = { ...this.state, called: false };
     this.answer(next.ask);
     return plays;
   }

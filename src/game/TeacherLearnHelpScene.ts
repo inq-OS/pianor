@@ -1,7 +1,7 @@
 import { midiToSpelling } from '../core/chart/pitch';
 import { AUTOPLAY_SOURCE, type NoteEvent } from '../core/judge/types';
 import { pianoPicture } from '../core/layout/pianoPicture';
-import type { EndKeys } from '../core/navigation/pianoNavigation';
+import { LOST_MS, type EndKeys } from '../core/navigation/pianoNavigation';
 import { noteLabel } from '../core/text/noteName';
 import { pagerBoxes } from '../core/layout/cardGrid';
 import { AUTOTRAIN_RULES, type AutotrainNumber } from '../core/autotrain/rules';
@@ -87,7 +87,7 @@ export class TeacherLearnHelpScene extends TeacherPage {
   /** Why the keys just pressed were not taken, in place of the page's note. */
   private refusal = '';
   /** A line waits for its keys: those down now, all that were, and whether a note chose the line. */
-  private listening: { readonly key: NavKeyLine; readonly down: Set<number>; readonly pressed: Set<number>; readonly byNote: boolean } | null = null;
+  private listening: { readonly key: NavKeyLine; readonly down: Map<number, number>; readonly pressed: Set<number>; readonly byNote: boolean } | null = null;
 
   constructor() {
     super('teacherLearnHelp');
@@ -133,7 +133,7 @@ export class TeacherLearnHelpScene extends TeacherPage {
 
   private listenFor(key: NavKeyLine): void {
     const again = this.listening?.key === key;
-    this.listening = again ? null : { key, down: new Set(), pressed: new Set(), byNote: this.pianoNavigator?.up === true };
+    this.listening = again ? null : { key, down: new Map(), pressed: new Set(), byNote: this.pianoNavigator?.up === true };
     this.refusal = '';
     this.redraw();
   }
@@ -143,23 +143,26 @@ export class TeacherLearnHelpScene extends TeacherPage {
     const { listening, draft } = this;
     if (!listening || !draft || event.source === AUTOPLAY_SOURCE || event.source === MICROPHONE_SOURCE) return;
     if (event.kind === 'on' && event.velocity > 0) {
-      listening.down.add(event.midi);
+      // one never seen let go (a cable pulled) is no part of what is pressed now
+      for (const [midi, at] of listening.down) if (performance.now() - at >= LOST_MS) { listening.down.delete(midi); listening.pressed.delete(midi); }
+      listening.down.set(event.midi, performance.now());
       listening.pressed.add(event.midi);
       return this.redraw();
     }
     if (!listening.down.delete(event.midi) || listening.down.size > 0) return;
-    this.listening = null;
     const next = setNavKeys(draft, listening.key, this.range, [...listening.pressed]);
     if (next) this.change(next);
     else {
+      // it goes on listening: the hands are at the piano
+      this.listening = { ...listening, down: new Map(), pressed: new Set() };
       this.refusal = t(listening.key === 'call' ? 'teacher.learnHelp.key.badCall' : 'teacher.learnHelp.key.badOne');
       this.redraw();
     }
-    if (listening.byNote) this.pianoNavigator?.comeUp();
+    if (next && listening.byNote) this.pianoNavigator?.comeUp();
   }
 
   protected override back(): void {
-    if (this.listening) { this.listening = null; this.redraw(); return; }
+    if (this.listening) { this.listening = null; this.refusal = ''; this.redraw(); return; }
     if (this.unsaved() && !this.leaving) { this.leaving = true; this.redraw(); return; }
     startScene(this, 'teacher', { player: this.player });
   }
@@ -217,7 +220,7 @@ export class TeacherLearnHelpScene extends TeacherPage {
     const rowsEnd = first + entries.length * REGISTER.row;
     if (part === 'keys') {
       this.keysPicture({ x: left.x, y: rowsEnd + 6, w: right.x + right.w - left.x, h: PIANO_H }, draft);
-      this.ruledText({ x: left.x, w: right.x + right.w - left.x }, rowsEnd + PIANO_H + 6 + REGISTER.row, this.refusal || t('teacher.learnHelp.keysNote'), this.refusal ? C.redDark : C.umberDark);
+      this.ruledText({ x: left.x, w: right.x + right.w - left.x }, rowsEnd + PIANO_H + 6 + REGISTER.row, this.refusal || t(!this.listening ? 'teacher.learnHelp.keysNote' : this.listening.key === 'call' ? 'teacher.learnHelp.key.pressCall' : 'teacher.learnHelp.key.pressOne'), this.refusal ? C.redDark : C.umberDark);
     } else if (part !== 'tempo' && part !== 'numbers') {
       // what each aid does, in the lines' order, under them down the left page and on down the right one
       let page = left;
@@ -304,7 +307,7 @@ export class TeacherLearnHelpScene extends TeacherPage {
     const x = right.x + 4;
     this.button({ x: x + KEY_BOX_W / 2, y: y + 3, width: KEY_BOX_W, height: REGISTER.row, look: 'ink', inkBox: true, inkFilled: true, label: t(waits ? 'teacher.learnHelp.key.listen' : 'teacher.learnHelp.key.set'), labelWidth: KEY_BOX_W - 4, onClick: () => this.listenFor(key) }).setActive(waits);
     // always there, so every line is one of two boxes for the notes (rule 17)
-    this.button({ disabled: !own || waits, x: x + KEY_BOX_W + STEP.gap + STEP.w / 2, y: y + 3, width: STEP.w, height: REGISTER.row, look: 'ink', inkBox: true, label: 'x', labelWidth: STEP.w - 4, tooltip: t('teacher.learnHelp.blank'), onClick: () => this.change(clearNavKeys(draft, key, this.range)) });
+    this.button({ disabled: !own || waits, x: x + KEY_BOX_W + STEP.gap + STEP.w / 2, y: y + 3, width: STEP.w, height: REGISTER.row, look: 'ink', inkBox: true, label: 'x', labelWidth: STEP.w - 4, tooltip: t('teacher.learnHelp.key.usual'), onClick: () => this.change(clearNavKeys(draft, key, this.range)) });
     if (waits) return;
     // its sign as the game will show it
     const sign = endSign(key === 'next' ? 'high' : 'low', key === 'call' ? { does: 'open' } : key === 'back' ? { does: 'back' } : { does: 'next', page: 0, pages: 3 }, this.range, keys);

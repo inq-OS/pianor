@@ -167,9 +167,9 @@ describe('keys of the player\'s own (ft_1_90.AC26)', () => {
     expect([callKeys(ends), backKey(ends), nextKey(ends)]).toEqual([[48, 50], 48, 72]);
   });
 
-  it('one key alone calls only near an end of the piano, and at most four together', () => {
+  it('one to four keys call, one of them at least near an end of the piano', () => {
     expect([[36], [37], [41], [96], [90], [43], [60], [89], [], [60, 64], [36, 37, 38, 39], [36, 37, 38, 39, 40], [30, 36]].map((keys) => canCall(EZ, keys)))
-      .toEqual([true, true, true, true, false, false, false, false, false, true, true, false, false]);
+      .toEqual([true, true, true, true, false, false, false, false, false, false, true, false, false]);
   });
 
   it('a key that did the other thing swaps with it, and the standard keys leave nothing to save', () => {
@@ -179,6 +179,8 @@ describe('keys of the player\'s own (ft_1_90.AC26)', () => {
     expect(withNavKey(own(swapped), 'back', [36])).toEqual({});
     expect(withNavKey(own({ back: 37 }), 'call', [39, 37])).toEqual({ back: 37, call: [37, 39] });
     expect(withNavKey(own({ back: 37, call: [37, 39] }), 'call', [36, 38])).toEqual({ back: 37 });
+    // what a longer piano has stays when another key is set on a shorter one
+    expect(withNavKey({ low: 48, high: 72, own: { call: [37, 39], back: 37 } }, 'next', [71])).toEqual({ call: [37, 39], back: 37, next: 71 });
     expect([withNavKey(EZ, 'back', [36, 38]), withNavKey(EZ, 'next', []), withNavKey(EZ, 'call', [60])]).toEqual([null, null, null]);
   });
 });

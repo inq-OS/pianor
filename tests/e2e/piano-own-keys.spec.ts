@@ -65,11 +65,13 @@ test('ft_1_90.AC26 the lowest black keys are made the calling keys by pressing t
   // two keys cannot go back, and one in the middle cannot call: nothing changes
   await press(page, 'Change', 1);
   await together(page, 40, 41);
-  expect(await sceneTexts(page, HELP)).toContain('This takes one key.');
+  expect(await sceneTexts(page, HELP)).toContain('Not these: one key only. Try again.');
+  // it still listens: another line is asked instead
   await press(page, 'Change', 0);
-  await together(page, 60);
+  await together(page, 60, 64);
   await shot(page, '83-keys-refused');
   expect(await chosen(page)).toEqual({ call: [37, 39], back: 37 });
+  await clickButton(page, HELP, await page.evaluate(() => (window.__game.scene.getScene('teacherLearnHelp') as unknown as { buttons: { options: { label: string } }[] }).buttons.findIndex((b) => b.options.label === 'Press…')));
   await save(page);
 
   await room(page);
@@ -117,5 +119,32 @@ test('ft_1_90.AC26 the lowest and the highest key together call the notes up in 
   await key(page, 36);
   await expect.poll(() => isOpen(page, 'practice')).toBe(false);
   expect(await practice(page)).toEqual(before);
+  expectNoErrors(errors);
+});
+
+test('ft_1_90.AC26 a chord the piece asks for is music though it is the call, and calls again where it is not asked for', async ({ page }) => {
+  const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+  await profile(page);
+  await page.evaluate(async () => {
+    const { profiles } = window.__game.registry.get('context');
+    await profiles.setLearnSettingsOf(profiles.profile.id, { ...profiles.learnSettings, navKeys: { call: [36, 60] } });
+    window.__game.scene.stop('profile');
+    window.__game.scene.start('practice', { chartId: 'little-steps' });
+  });
+  await waitForScene(page, 'practice');
+  await letGameRun(page, 5, 50);
+// what a piece asks for, set by hand: no beginner's piece asks for these two together
+  const asks = (keys: number[]) => page.evaluate((k) => {
+    const context = window.__game.registry.get('context') as { awaited: (step: unknown) => void; asksByHand?: (step: unknown) => void };
+    context.asksByHand ??= context.awaited;
+    context.awaited = () => undefined;
+    context.asksByHand({ keys: k, id: 'test', gapMs: 1000 });
+  }, keys);
+  await asks([36, 60]);
+  await together(page, 36, 60);
+  expect(await isOpen(page, 'practice')).toBe(false);
+  await asks([72]);
+  await together(page, 36, 60);
+  await expect.poll(() => isOpen(page, 'practice')).toBe(true);
   expectNoErrors(errors);
 });

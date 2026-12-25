@@ -28,7 +28,7 @@ export class StandInKeyboard implements KeyboardInput, KeyWatch {
   }
 
   /** The piano's own keys, for the navigation (ft_1_90): its calling keys are the lowest there are, not what they stand for. */
-  onEveryKey(listener: (event: NoteEvent) => boolean): Unsubscribe {
+  onEveryKey(listener: (event: NoteEvent, asked: boolean) => boolean): Unsubscribe {
     return this.source.onEveryKey(listener);
   }
 

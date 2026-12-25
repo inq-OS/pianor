@@ -97,5 +97,12 @@ describe('the keyboard as the screens hear it', () => {
     gate.setAsked([39]);
     key('on', 39);
     expect(heard).toContain('on 39');
+    // the watcher is told when the piece asks for the whole call, so it opens nothing
+    const asked: boolean[] = [];
+    gate.onEveryKey((_event, all) => { asked.push(all); return true; });
+    key('off', 39);
+    gate.setAsked([37, 39, 60]);
+    key('on', 37);
+    expect(asked).toEqual([false, true]);
   });
 });

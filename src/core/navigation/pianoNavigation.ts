@@ -125,16 +125,22 @@ function up(state: NavState, { midi, ms }: { midi: number; ms: number }, { ends,
 
 /** At most so many keys call together: what one hand, or a finger of each and a thumb, holds. */
 export const CALL_MOST = 4;
-/** A key alone may call only from the so many white keys at an end of the piano: in the middle it would be every tune's. */
-const LONE_CALL_WHITES = 4;
+/** One of the calling keys at least stands within so many white keys of an end of the piano: in the middle they would be every tune's. */
+export const END_WHITES = 4;
+
+/** The keys of the two ends: from the lowest to its last one, and from the first to the highest. */
+export function pianoEndsOf(ends: EndKeys, count = END_WHITES): { readonly low: readonly [number, number]; readonly high: readonly [number, number] } {
+  const whites = whiteKeysUp(ends.low, ends.high + 1, Infinity);
+  return { low: [ends.low, whites[count - 1] ?? ends.high], high: [whites.at(-count) ?? ends.low, ends.high] };
+}
 
 const onPiano = (ends: EndKeys, midi: number) => midi >= ends.low && midi <= ends.high;
 
 /** Whether `keys` can call the notes up on this piano. */
 export function canCall(ends: EndKeys, keys: readonly number[]): boolean {
   if (keys.length === 0 || keys.length > CALL_MOST || !keys.every((midi) => onPiano(ends, midi))) return false;
-  const [lone] = keys, whites = whiteKeysUp(ends.low, ends.high + 1, Infinity);
-  return keys.length > 1 || lone! <= whites[LONE_CALL_WHITES - 1]! || lone! >= whites.at(-LONE_CALL_WHITES)!;
+  const { low, high } = pianoEndsOf(ends);
+  return keys.some((midi) => midi <= low[1] || midi >= high[0]);
 }
 
 /** The key that goes back: the player's own, else the lowest. Keys of a longer piano fall back to the standard ones here, so a way back never goes missing. */
@@ -162,10 +168,13 @@ export function withNavKey(ends: EndKeys, which: keyof NavKeys, keys: readonly n
   }
   const [midi] = sorted;
   if (midi === undefined || sorted.length > 1 || !onPiano(ends, midi)) return null;
-  const now = endPair(ends), other = which === 'back' ? 'next' : 'back';
-  const pair = { ...now, [which]: midi, ...(now[other] === midi ? { [other]: now[which] } : {}) };
-  const { call } = ends.own ?? {};
-  return { ...(call ? { call } : {}), ...(pair.back === ends.low ? {} : { back: pair.back }), ...(pair.next === ends.high ? {} : { next: pair.next }) };
+  const now = endPair(ends), other = which === 'back' ? 'next' : 'back', standard = { back: ends.low, next: ends.high };
+  // what is kept for a longer piano stays, unless it is changed here
+  const own: { -readonly [K in keyof NavKeys]: NavKeys[K] } = { ...ends.own };
+  const set = (key: 'back' | 'next', to: number) => { if (to === standard[key]) delete own[key]; else own[key] = to; };
+  set(which, midi);
+  if (now[other] === midi) set(other, now[which]);
+  return own;
 }
 
 /** The keys that call the notes up when pressed together: the player's own, else the lowest one and the next white one above it (`callKeys` 1: the lowest alone). */
