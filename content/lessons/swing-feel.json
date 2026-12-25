@@ -3,8 +3,8 @@
   "id": "swing-feel",
   "version": 1,
   "topic": "C16",
-  "needs": ["C20"],
-  "encompasses": [{"from": "C16", "to": "C20", "weight": 0.5}],
+  "needs": ["C14"],
+  "encompasses": [{"from": "C16", "to": "C14", "weight": 0.5}],
   "steps": [
     { "kind": "show", "blocks": [
       {"type": "staff", "notes": [71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71], "marks": [], "names": "B4 B4 B4 B4 B4 B4 B4 B4 B4 B4 B4 B4", "rhythm": "even: 8 8 8 8 4 4 | swing: 8 8 8 8 4 4"}

@@ -3,8 +3,8 @@
   "id": "accent",
   "version": 1,
   "topic": "I4",
-  "needs": ["C8", "I3"],
-  "encompasses": [{"from": "I4", "to": "I3", "weight": 0.5}],
+  "needs": ["C8"],
+  "encompasses": [{"from": "I4", "to": "C8", "weight": 0.5}],
   "steps": [
     { "kind": "show", "blocks": [
       {"type": "staff", "notes": [60, 62, 64, 65, 67, 65, 64, 62], "marks": [{"from": 0, "to": 0, "kind": "accent"}, {"from": 5, "to": 5, "kind": "accent"}], "names": "C4 D4 E4 F4 G4 F4 E4 D4", "signs": [[0, "accent"], [5, "accent"]]}

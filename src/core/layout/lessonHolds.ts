@@ -1,7 +1,7 @@
 /**
  * How long each key of a lesson's phrase was held, over the staff (ft_1_39 slice 4): the touch trainer's bars (`touchMarks.ts`), each as
  * long as its note, with the band the writing asks for: the start of it for a dot or a lift, most of it for a plain note, its end
- * under a slur; a fermata's bar is twice its length. Pure: views only draw what this returns.
+ * under a slur, wide enough to see; a fermata's bar is twice its length. Pure: views only draw what this returns.
  */
 import type { Chart } from '../chart/schema';
 import { FERMATA_FACTOR } from '../lessons/sounds';
@@ -11,15 +11,18 @@ import type { StaffLayout } from './staffTypes';
 import { touchMarks, type TouchMark } from './touchMarks';
 
 const BANDS: Readonly<Record<HoldAsk, TouchMark['band']>> = {
-  short: { from: 0, to: TOUCH_RULES.portatoFrom }, held: { from: TOUCH_RULES.portatoFrom, to: 1 }, joined: { from: TOUCH_RULES.legatoFrom, to: 1 }, lifted: { from: 0, to: TOUCH_RULES.legatoFrom },
+  short: { from: 0, to: TOUCH_RULES.portatoFrom }, held: { from: TOUCH_RULES.portatoFrom, to: 1 }, joined: { from: TOUCH_RULES.tenutoFrom, to: 1 }, lifted: { from: 0, to: TOUCH_RULES.legatoFrom },
   long: { from: LESSON_TOUCH.fermata / FERMATA_FACTOR, to: 1 },
 };
+
+/** What went wrong with a hold that was not as asked. */
+const MISSED: Readonly<Record<HoldAsk, 'short' | 'long'>> = { short: 'long', lifted: 'long', held: 'short', joined: 'short', long: 'short' };
 
 /** A bar over each note that was asked a hold, by its place on the staff. */
 export function holdBars(layout: StaffLayout, chart: Chart, notes: readonly NoteTouched[]): TouchMark[] {
   return touchMarks(layout, chart, [], notes.map((note) => (note.ask === null ? null : 'staccato'))).map((mark) => {
     const { ask, held, heldRight } = notes[mark.note]!, band = BANDS[ask!];
     const share = held === null ? null : Math.min(1, ask === 'long' ? held / FERMATA_FACTOR : held);
-    return { ...mark, band, held: share, unjudged: held === null, verdict: share === null ? null : heldRight ? 'right' : share < band.from ? 'short' : 'long' };
+    return { ...mark, band, held: share, unjudged: held === null, verdict: share === null ? null : heldRight ? 'right' : MISSED[ask!] };
   });
 }

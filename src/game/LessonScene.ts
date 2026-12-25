@@ -3,7 +3,7 @@ import { knownMarks, saysTerm } from '../core/lessons/knownMarks';
 import { midiToSpelling, type Spelling } from '../core/chart/pitch';
 import { isCadence, isChord, isNumeral, isScale, isTone, type MarkKind } from '../core/lessons/parts';
 import { blackGroups, keyboardOn, keyboardRange } from '../core/lessons/keyboard';
-import { headOf } from '../core/lessons/phrase';
+import { headOf, isLoudness } from '../core/lessons/phrase';
 import { playedSoFar, soundsOf, type Heard } from '../core/lessons/sounds';
 import { strikeLeft, strikeBegun, strikeOthers } from '../core/lessons/strikes';
 import { drawTouched } from './lessonTouch';
@@ -46,7 +46,7 @@ import { PixelScene, QUESTION_FILL, type ToolbarItem } from './ui/pixel/PixelSce
 import { ICONS } from './ui/pixel/iconArt';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { RhythmBarView } from './ui/staff/RhythmBarView';
-import { StaffView } from './ui/staff/StaffView';
+import { DEFAULT_THEME, StaffView } from './ui/staff/StaffView';
 
 export interface LessonData {
   /** The lesson's id (`content/lessons/<id>.json`). */
@@ -96,6 +96,9 @@ const GROUPS_ROWS = 10;
 const HANDS_ROWS = 44;
 /** Room between a watched or asked phrase's cursor arrow and the clean run under it (art pixels). */
 const RUN_GAP = 4;
+/** A label over the staff keeps this far from the paper's worn sides (art pixels). */
+const PAPER_EDGE = 6;
+const SIGN_INK = '#1b1b2f';
 /** Try's clean run stands this far from the foot, on the sheet under the lanes. */
 const BAR_RUN_ROWS = 15;
 /** A clean-run box's side for a staff space of `S` cells. */
@@ -450,9 +453,17 @@ export class LessonScene extends PixelScene {
     const chart = lessonChart(now, asked);
     const top = this.mainTop + STAFF_TOP * scale;
     const height = Math.max(1, (this.mainRows - STAFF_TOP - 4 - keysRows) * scale);
-    const options = { viewport: { width: this.scale.width, height }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming, reminders: remindsOfSigns(this.source), allPlayTracks: true, ...(now.touch ? { touchRoom: true } : {}) };
-    const layout = layoutOnPaper(chart, options, profiles.staffSettings);
-    this.staff = new StaffView(this, layout, undefined, { noteNames: this.run.letters(), ...LESSON_FINGERS }, { x: 0, y: top }, []);
+    const limits = staffSpaceLimits(this.scale.zoom), minStaffSpace = limits.minStaffSpace + 1;
+    const options = { viewport: { width: this.scale.width, height }, ...limits, staffGap: profiles.staffGap, noteNaming: profiles.noteNaming, reminders: remindsOfSigns(this.source), allPlayTracks: true, ...(now.touch ? { touchRoom: true } : {}), dynamicRoom: true };
+    let layout = layoutOnPaper(chart, options, profiles.staffSettings);
+    // the clean run stands clear under the cursor's arrow: the staff is a little smaller where there is no room for both
+    const runs = asked && step === 'try', runFloor = this.mainRows - keysRows - 12;
+    for (let tries = 0; runs && tries < 6 && layout.staffSpace > minStaffSpace && this.runUnder(layout, top) > runFloor - runBox(layout.staffSpace / scale); tries++) {
+      layout = layoutOnPaper(chart, { ...options, maxStaffSpace: Math.floor(layout.staffSpace) - 1 }, profiles.staffSettings);
+    }
+    // loudness signs are what is read here, so they are as dark as the notes
+    const theme = now.signs?.some(([, sign]) => isLoudness(sign)) ? { ...DEFAULT_THEME, hint: SIGN_INK } : undefined;
+    this.staff = new StaffView(this, layout, theme, { noteNames: this.run.letters(), ...LESSON_FINGERS }, { x: 0, y: top }, []);
     this.staff.setStandIns(octavesOff(chart, asWrittenPlan()));
     const wrong = performance.now() < this.wrongUntil;
     const touched = watched ? null : this.run.touched();
@@ -473,7 +484,7 @@ export class LessonScene extends PixelScene {
       if (now.firstBar !== undefined) this.drawBarNumbers(layout, top, now.firstBar);
       this.drawMarks(layout, top, now.marks, watched, watched ? this.showing ?? [] : at, this.mainRows - keysRows - 8);
     }
-    if (asked && step === 'try') this.drawRunUnder(layout, top, wrong, this.mainRows - keysRows - 12);
+    if (runs) this.drawRunUnder(layout, top, wrong, runFloor);
     if (performance.now() < this.cardUntil) this.drawPitfallCard();
   }
 
@@ -673,7 +684,7 @@ export class LessonScene extends PixelScene {
     const apart = (a: { x: number }, b: { x: number }) => Math.abs(a.x - b.x) > 2 * layout.staffSpace;
     placed.forEach((p, i) => {
       const { mark, a, b, label, beneath } = p, { page, topLine, bottomLine, above, arrow } = lines[p.line]!;
-      const x1 = p.from, x2 = p.to, labelX = markLabelX(p);
+      const x1 = p.from, x2 = p.to, labelX = Math.max(PAPER_EDGE, Math.min(this.px.width - PAPER_EDGE - p.width, markLabelX(p)));
       const below = sides[i] === 'below';
       const leg = Math.max(2, Math.round(S * 0.6));
       g.fillStyle(MARK_INK[inkOf(mark.kind)], 1);
@@ -695,7 +706,9 @@ export class LessonScene extends PixelScene {
         const highest = Math.min(tip(a), tip(b), ...layout.notes.filter((n) => (n.index > mark.from && n.index < mark.to) || (n.system === a.system && n.column === a.column && n.staff === a.staff)).map(tip));
         // nor on the cursor's arrow of the line of music before
         const ceiling = lines[p.line - 1]?.page === page ? lines[p.line - 1]!.arrow + label.height + 3 : STAFF_TOP + label.height + 8;
-        const y = Math.max(ceiling, Math.round(Math.min(above, Math.min(topLine, (highest + top - this.mainTop) * k) - 1.2 * S)));
+        // and over the bracket of a first or second ending it stands on
+        const ending = Math.min(Infinity, ...(layout.endings ?? []).filter((e) => e.system === p.line && e.x1 <= b.x && e.x2 >= a.x).map((e) => (e.y + top - this.mainTop) * k - (apart(a, b) ? leg : 0)));
+        const y = Math.max(ceiling, Math.round(Math.min(above, ending, Math.min(topLine, (highest + top - this.mainTop) * k) - 1.2 * S)));
         // a sign over one note, or the name of a chord, has nothing to tie together, so no bracket
         if (apart(a, b)) {
           g.fillRect(x1, y, x2 - x1 + 1, 1);
@@ -721,14 +734,19 @@ export class LessonScene extends PixelScene {
     if (slot && !wrong) this.pulse = this.tweens.add({ targets: [slot.g, ...slot.marks], alpha: 0.45, duration: PULSE_MS, yoyo: true, repeat: -1 });
   }
 
+  /** Where the clean run stands clear under the staff and the cursor's arrow. */
+  private runUnder(layout: StaffLayout, top: number): number {
+    const k = 1 / this.px.scale, y = Math.max(...layout.systems.map((sys) => sys.cursorTipY));
+    return Math.round((y + top - this.mainTop) * k + layout.staffSpace * k) + RUN_GAP;
+  }
+
   /** In Try: the clean run in the middle, under the staff and the cursor's arrow. */
   private drawRunUnder(layout: StaffLayout, top: number, wrong: boolean, floor: number): void {
     const k = 1 / this.px.scale;
     const g = this.add.graphics();
     this.overStaff().add(g);
-    const y = Math.max(...layout.systems.map((sys) => sys.cursorTipY));
     const S = layout.staffSpace * k;
-    const by = Math.min(Math.round((y + top - this.mainTop) * k + S) + RUN_GAP, floor - runBox(S));
+    const by = Math.min(this.runUnder(layout, top), floor - runBox(S));
     this.drawCleanRun(g, this.px.width / 2, by, S, wrong);
   }
 

@@ -28,6 +28,11 @@ describe('how a phrase is touched', () => {
     expect(rights(slurred, [1.1, 1, 1.1, 1.05, 1, 0.9])).toEqual([true, true, false, true, true, true]);
   });
 
+  it('ft_1_39.AC14 takes notes as joined over a gap hardly heard, and the bar over a gap heard says too short', () => {
+    // 600 ms a note: gaps of 50 and of 70 ms
+    expect(rights(slurred, [1 - 50 / 600, 1, 0.8, 1 - 70 / 600, 1, 0.9])).toEqual([true, true, true, false, true, true]);
+  });
+
   it('ft_1_39.AC14 lets a dotted note go early and holds a plain one beside it', () => {
     const dotted: Phrase = { answer: [60, 62, 64, 65], signs: [[0, 'staccato'], [1, 'staccato'], [3, 'staccato']] };
     expect(rights(dotted, [0.3, 0.5, 0.9, 0.3])).toEqual([true, true, true, true]);

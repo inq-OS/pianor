@@ -11,8 +11,8 @@ import { hasSign, headOf, isJoined } from './phrase';
 /** What a note's writing asks of its key: `joined` to the next one, `lifted` before it, `short`, `held` nearly its length, or `long` past it. */
 export type HoldAsk = 'joined' | 'lifted' | 'short' | 'held' | 'long';
 
-/** `AX-3 provisional:` how far past its length a fermata is held, by the pace of the other notes, and how much louder than the plain notes' middle an accented one is (of the loudness from 0 to 1). */
-export const LESSON_TOUCH = { fermata: 1.5, louder: 0.08 } as const;
+/** `AX-3 provisional:` how far past its length a fermata is held, by the pace of the other notes, how much louder than the plain notes' middle an accented one is (of the loudness from 0 to 1), and the gap a beginner may leave between joined notes (ms), hardly heard at a slow pace. */
+export const LESSON_TOUCH = { fermata: 1.5, louder: 0.08, joinedGapMs: 60 } as const;
 
 /** A key of the phrase as played: down, up (null while it is down), how loud where the keyboard tells it, and whether a wrong key came after it. */
 export interface KeyHeld {
@@ -59,7 +59,8 @@ export const waitsForRelease = (item: Written): boolean => {
 function heldAsAsked(ask: Exclude<HoldAsk, 'long'>, share: number, gapMs: number): boolean {
   if (ask === 'short') return share < TOUCH_RULES.portatoFrom;
   if (ask === 'held') return share >= TOUCH_RULES.portatoFrom;
-  return (touchOf(share, gapMs) === 'legato') === (ask === 'joined');
+  const legato = touchOf(share, gapMs) === 'legato';
+  return ask === 'joined' ? legato || gapMs <= LESSON_TOUCH.joinedGapMs : !legato;
 }
 
 const middle = (values: readonly number[]): number => {

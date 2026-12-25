@@ -7,13 +7,13 @@
   "encompasses": [{"from": "K1", "to": "B2", "weight": 0.5}],
   "steps": [
     { "kind": "show", "blocks": [
-      {"type": "staff", "notes": [60, 62, 64, 65, 67, 69], "marks": [{"from": 0, "to": 0, "kind": "pianissimo"}, {"from": 1, "to": 1, "kind": "piano"}, {"from": 2, "to": 2, "kind": "mezzoPiano"}, {"from": 3, "to": 3, "kind": "mezzoForte"}, {"from": 4, "to": 4, "kind": "forte"}, {"from": 5, "to": 5, "kind": "fortissimo"}], "names": "C4 D4 E4 F4 G4 A4", "beats": [2, 2, 2, 2, 2, 2], "signs": [[0, "pp"], [1, "p"], [2, "mp"], [3, "mf"], [4, "f"], [5, "ff"]]}
+      {"type": "staff", "notes": [67, 67, 67, 67, 67, 67], "marks": [{"from": 0, "to": 0, "kind": "pianissimo"}, {"from": 1, "to": 1, "kind": "piano"}, {"from": 2, "to": 2, "kind": "mezzoPiano"}, {"from": 3, "to": 3, "kind": "mezzoForte"}, {"from": 4, "to": 4, "kind": "forte"}, {"from": 5, "to": 5, "kind": "fortissimo"}], "names": "G4 G4 G4 G4 G4 G4", "beats": [2, 2, 2, 2, 2, 2], "signs": [[0, "pp"], [1, "p"], [2, "mp"], [3, "mf"], [4, "f"], [5, "ff"]]}
     ] },
     { "kind": "copy", "blocks": [
       {"type": "task"}
     ] },
     { "kind": "pitfall", "blocks": [
-      {"type": "staff", "notes": [62, 65, 69, 72], "marks": [{"from": 1, "to": 1, "kind": "mezzoPiano"}, {"from": 2, "to": 2, "kind": "mezzoForte"}], "names": "D4 F4 A4 C5", "beats": [2, 2, 2, 2], "signs": [[0, "p"], [1, "mp"], [2, "mf"], [3, "f"]]},
+      {"type": "staff", "notes": [67, 65, 64, 60], "marks": [{"from": 1, "to": 1, "kind": "mezzoPiano"}, {"from": 2, "to": 2, "kind": "mezzoForte"}], "names": "G4 F4 E4 C4", "beats": [2, 2, 2, 2], "signs": [[0, "p"], [1, "mp"], [2, "mf"], [3, "f"]]},
       {"type": "task", "reason": "length"}
     ] },
     { "kind": "try", "blocks": [

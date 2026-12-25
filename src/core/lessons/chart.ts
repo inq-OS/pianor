@@ -4,12 +4,13 @@
  * staff never gives the answer away. Pure: no DOM, no engine. Never saved.
  */
 import type { Chart, ChartNote } from '../chart/schema.ts';
-import { sortedMarks, type Articulation } from '../chart/articulations.ts';
+import { sortedMarks } from '../chart/articulations.ts';
 import { midiToSpelling, type Spelling } from '../chart/pitch.ts';
 import { PPQ } from '../chart/time.ts';
 import type { LessonItem } from './lesson.ts';
 import type { LessonSource } from './source.ts';
-import { isLoudness } from './phrase.ts';
+import type { Dynamic } from '../chart/dynamics.ts';
+import { isLoudness, type StaffSign } from './phrase.ts';
 import { startsOf, startsShown, strikeBegun, strikesOf } from './strikes.ts';
 
 /** Of a grand staff, the notes below this go on the bass staff. */
@@ -65,7 +66,7 @@ export function lessonChart(now: LessonItem & { played: number }, asked: boolean
     : [{ id: 'play', role: 'play', hand: now.hand === 'L' ? 'LH' : 'RH', clef: high < MIDDLE_C ? 'bass' : 'treble' }];
   const signs = question ? [] : now.signs ?? [];
   const signed = (i: number): Pick<ChartNote, 'articulations' | 'dynamic'> => {
-    const own = signs.filter(([at]) => at === i).map(([, sign]) => sign), touches = own.filter((sign): sign is Articulation => !isLoudness(sign)), dynamic = own.find(isLoudness);
+    const own = signs.filter(([at]) => at === i).map(([, sign]) => sign), touches = own.filter((sign): sign is Exclude<StaffSign, Dynamic> => !isLoudness(sign)), dynamic = own.find(isLoudness);
     return { ...(touches.length > 0 ? { articulations: sortedMarks(touches) } : {}), ...(dynamic ? { dynamic } : {}) };
   };
   const heads: ChartNote[] = drawn.map(({ midi, spelling, finger }, i) => ({ i, k: beatAt(i), midi, spelling, finger })).map(({ i, k, midi, spelling, finger }) => ({
