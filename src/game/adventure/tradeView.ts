@@ -132,6 +132,11 @@ export class TradeView extends SheetGame {
     else if (this.closed) this.finish();
   }
 
+  /** The page lies there to be read, and a key goes on. */
+  get atEnd(): boolean {
+    return this.closed;
+  }
+
   /** The tests: the student's turn that comes is the last. */
   override endPhrase(): void {
     this.bars = (Math.floor(Math.max(0, this.at) / (2 * TRADE_BARS)) + 1) * 2 * TRADE_BARS;

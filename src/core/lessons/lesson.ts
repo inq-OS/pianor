@@ -171,8 +171,11 @@ function isBetween(kind: 'passing' | 'neighbour', notes: readonly Spelling[]): b
 /** The notes of a scale from its first one up to the octave. */
 const scaleOn = (first: Spelling, kind: ScaleKind): Spelling[] => SCALES[kind].letters.map((letters, i) => above(first, letters, SCALES[kind].keys[i]!));
 
-/** Whether these notes are the whole scale, from the first of them up to its octave. */
-const isWhole = (notes: readonly Spelling[], kind: ScaleKind): boolean => notes.map(noteName).join(' ') === scaleOn(notes[0]!, kind).map(noteName).join(' ');
+/** Whether these notes are the whole scale, from the first of them up to its octave; one that would need a triple sign has no name to compare, so the notes are compared. */
+const isWhole = (notes: readonly Spelling[], kind: ScaleKind): boolean => {
+  const scale = scaleOn(notes[0]!, kind);
+  return notes.length === scale.length && scale.every((note, i) => sameName(note, notes[i]!) && note.octave === notes[i]!.octave);
+};
 
 /** Whether four notes are an interval, low to high, and the same one with its lower note an octave up. */
 function isTurned([low, high, below, top, ...more]: readonly Spelling[]): boolean {
@@ -218,7 +221,7 @@ function figureRight(kind: FigureKind, { from, to }: LessonMark, written: readon
 }
 
 /** The key signature a note of a staff stands under. */
-const fifthsAt = ({ fifths = 0, change }: StaffWriting, at: number): number => (change && at >= change[0] ? change[1] : fifths);
+export const fifthsAt = ({ fifths = 0, change }: StaffWriting, at: number): number => (change && at >= change[0] ? change[1] : fifths);
 
 /** Whether these notes are the major chord a fifth over the chord of the key that a secondary dominant's name says. */
 function isSecondaryOf(kind: SecondaryKind, notes: readonly Spelling[], fifths: number): boolean {
