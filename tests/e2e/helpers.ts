@@ -543,8 +543,12 @@ async function buttonDrawn(page: Page, sceneKey: string, index: number): Promise
   }), { key: sceneKey, i: index });
 }
 
-/** The middle of a scene's button on the page, for the real mouse: the canvas starts below the toolbar. */
-export function buttonPoint(page: Page, sceneKey: string, index: number): Promise<{ x: number; y: number }> {
+/**
+ * The middle of a scene's button on the page, for the real mouse: the canvas starts below the toolbar. The button has been drawn by
+ * then: a pointer moved onto one that was not would light nothing until it moves again.
+ */
+export async function buttonPoint(page: Page, sceneKey: string, index: number): Promise<{ x: number; y: number }> {
+  await buttonDrawn(page, sceneKey, index);
   return page.evaluate(
     ({ key, i }) => {
       const scene = window.__game.scene.getScene(key);
@@ -582,7 +586,6 @@ export async function bookTool(page: Page, label: string): Promise<number> {
 }
 
 export async function clickButton(page: Page, sceneKey: string, index: number): Promise<void> {
-  await buttonDrawn(page, sceneKey, index);
   const point = await buttonPoint(page, sceneKey, index);
   const frame = await page.evaluate(() => window.__game.loop.frame);
   await page.mouse.click(point.x, point.y);

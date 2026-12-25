@@ -14,8 +14,11 @@ interface FakePiano {
   plug(into: boolean): void;
 }
 
+/** How much later than its stamp a note that comes back is heard, as on a machine that is busy: longer than `ECHO_RULES` waits. */
+const HEARD_LATE_MS = 200;
+
 async function attachPiano(page: Page, name: string, options: { echo?: boolean } = {}): Promise<void> {
-  await page.addInitScript(({ portName, echo }) => {
+  await page.addInitScript(({ portName, echo, HEARD_LATE_MS }) => {
     const port = (type: string) => ({ id: type, type, name: portName, manufacturer: 'Maker', state: 'connected' });
     const input = { ...port('input'), onmidimessage: null as ((e: unknown) => void) | null };
     const sent: number[][] = [];
@@ -25,7 +28,9 @@ async function attachPiano(page: Page, name: string, options: { echo?: boolean }
       send(data: number[], at?: number) {
         sent.push([...data]);
         if (data[0] === 0x99) piano.onDrum?.(at ?? performance.now());
-        if (echo) setTimeout(() => deliver(data), Math.max(0, (at ?? 0) - performance.now()) + 2);
+        // stamped as it reaches the computer; a busy game hears of it only later
+        const back = Math.max(at ?? 0, performance.now()) + 2;
+        if (echo) setTimeout(() => deliver(data, back), back + HEARD_LATE_MS - performance.now());
       },
     };
     const access = { inputs: new Map([['input', input]]), outputs: new Map([['output', output]]), onstatechange: null as (() => void) | null };
@@ -40,7 +45,7 @@ async function attachPiano(page: Page, name: string, options: { echo?: boolean }
     };
     const piano: FakePiano = { sent, plug, press: (midi, at) => { deliver([0x90, midi, 70], at); deliver([0x90, midi, 0], at); } };
     Object.assign(window, { __piano: piano });
-  }, { portName: name, echo: options.echo ?? false });
+  }, { portName: name, echo: options.echo ?? false, HEARD_LATE_MS });
 }
 
 const sent = (page: Page) => page.evaluate(() => (window as unknown as { __piano: FakePiano }).__piano.sent);
@@ -149,6 +154,12 @@ test('ft_1_89.AC4 a piano that sends our notes back is found out, and gets nothi
   await play(page, 21);
   await expect.poll(() => step(page)).toBe('high');
   await play(page, 108);
+  // the sound falls behind, as on a machine too busy to fill it: a note sent and its echo stand further apart on that clock
+  await page.evaluate(() => {
+    const { clock } = window.__game.registry.get('context').audio as { clock: { fromDomTime(domMs: number): number } };
+    const real = clock.fromDomTime.bind(clock), from = performance.now();
+    clock.fromDomTime = (domMs) => real(domMs) - (performance.now() - from) / 2;
+  });
   await answer(page, 'No');
   await expect.poll(() => step(page)).toBe('review');
   await answer(page, 'Save');
