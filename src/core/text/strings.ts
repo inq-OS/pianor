@@ -2705,7 +2705,7 @@ export const strings = {
   'piece.fiddler-3.about': 'This is "Visa från Utanmyra", an old song from Dalarna in Sweden. A singer had it by heart, and somebody wrote it down from her. The left hand holds long notes under it.',
   'piece.birdwatcher-1.about': 'This is "Cuckoo, Cuckoo", a spring song from Austria, about two hundred years old. It begins as the bird does: two notes, the second lower.',
   'piece.birdwatcher-2.about': 'This is an old German song. It says: if I were a little bird and had two wings, I would fly to you. The tune goes up like that, step by step.',
-  'piece.birdwatcher-3.about': 'This is a spring song from Germany: all the birds are back, blackbird, thrush, finch and starling. The birds fly up in your right hand while your left hand walks down.',
+  'piece.birdwatcher-3.about': 'This is a spring song from Germany: all the birds are back, blackbird, thrush, finch and starling. The birds fly up in your right hand, and your left hand walks slowly under them.',
   'piece.scholar-1.about': 'This is "Gaudeamus igitur", the old song of students, more than two hundred years old. Its first words are Latin for: let us be glad. The first line is sung twice.',
   'piece.scholar-2.about': 'This is "Freut euch des Lebens", a song from Switzerland, more than two hundred years old. It says: enjoy life while the little lamp still burns. It swings in two big beats.',
   'piece.scholar-3.about': 'This is "Die Gedanken sind frei", an old German song. It says: thoughts are free, nobody can guess them. The left hand plays one low note to every bar.',
