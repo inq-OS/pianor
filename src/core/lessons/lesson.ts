@@ -15,6 +15,7 @@ import { topicGraph, type TopicGraph } from '../knowledge/topics';
 import { catalogTopicIds, type Catalog } from './catalog';
 
 import { rhythmItems, strikes, type WrittenBar } from './rhythm';
+import { ledBy, wrongLead, type AlongAsked } from './along';
 import { isPlaced, placedGroups } from './findQuestions';
 import { performed, wrongOrnamentKeys } from './ornament';
 import { phraseWriting, playedPath, wrongPhrase, type BarsTwice, type StaffSign } from './phrase';
@@ -49,7 +50,7 @@ export interface LessonItem {
   /** How many of the answer's notes each strike holds (`strikes.ts`); without it each note is struck alone. */
   chords?: readonly number[];
   /** Each chord may be struck in any inversion from the shown note up: its name does not say which note is lowest. `overRoot`, only with the shown note, its root, lowest: a ninth may then lie beside it. `overBass`, a slash chord: its bass in any octave under the chord. `anywhere`, in any inversion and octave. `octaves`, in any octave, its lowest note the same. `open`, spread wider than an octave over the shown root, each note once. */
-  turns?: true | 'overRoot' | 'overBass' | 'anywhere' | 'octaves' | 'open';
+  turns?: true | 'overRoot' | 'overBass' | 'anywhere' | 'octaves' | 'open' | 'underTune';
   /** The answer is struck with the first note shown, under it, not after the last one. */
   under?: true;
   /** How the strikes fill the bars where they are no quarters in 4/4 (`StaffWriting`). */
@@ -75,6 +76,9 @@ export interface LessonItem {
   clefChanges?: readonly (readonly [number, 'treble' | 'bass'])[];
   /** The small notes before a note, by their names. */
   graces?: readonly (readonly [number, string])[];
+  /** The first and last note of each stretch the pedal is down, and the chord symbols over the notes: with those a tune's answer has the chords under it (`along.ts`). */
+  pedals?: readonly (readonly [number, number])[];
+  symbols?: readonly (readonly [number, string])[];
   /** The places of the answer's notes among the ones shown, where they are not played once each from the first to the last. */
   path?: readonly number[];
   /** How long each strike of the answer lasts, in quarters, where ornaments make more of it than the staff writes (`ornament.ts`); `given` is then how the notes shown stand together. */
@@ -92,7 +96,7 @@ export interface LessonItem {
   /** The scale it asks, by name: the words are the screen's, the sign its first note's letter, small for a minor one. */
   scale?: ScaleKind;
   /** What it asks by name, for the screen's words: a figure, a tone that is not in the chord, a bar of the blues; the sign is then the chord's symbol or the key. */
-  named?: PatternKind | ToneKind | 'blues' | 'position' | 'line' | 'space' | Harmony | `${ThumbFigure}Thumbs` | 'softToLoud' | 'loudToSoft' | 'slowToFast' | 'fastToSlow' | 'motifAgain' | 'secondPhrase';
+  named?: PatternKind | ToneKind | 'blues' | 'position' | 'line' | 'space' | Harmony | `${ThumbFigure}Thumbs` | 'softToLoud' | 'loudToSoft' | 'slowToFast' | 'fastToSlow' | 'motifAgain' | 'secondPhrase' | AlongAsked;
   /** The number of what it asks by name: a bar of the blues, a finger, a line or a space of the staff. */
   number?: number;
   /** The sign while the lesson still helps, with what is asked filled in ("4→3"). */
@@ -112,9 +116,9 @@ export function spellingsOf(notes: readonly number[], names: string | undefined)
 }
 
 
-/** What a staff's notes ask to be played, in order: as they stand, or by its repeats and the signs that send the player round it, or by its ornaments. */
+/** What a staff's notes ask to be played, in order: as they stand, or by its repeats and the signs that send the player round it, or by its ornaments, or with the chords its symbols name under it. */
 export function playedAs(written: readonly Spelling[], staff: StaffWriting): Pick<LessonItem, 'answer' | 'path' | 'lengths' | 'chords' | 'given'> & { spelled: NonNullable<LessonItem['spelled']> } {
-  const { chords } = staff, more = performed(written, staff), path = more?.path ?? playedPath(written.length, staff), answer = more?.written ?? path?.map((at) => written[at]!) ?? [...written];
+  const { chords } = staff, more = performed(written, staff) ?? ledBy(written, staff), path = more?.path ?? playedPath(written.length, staff), answer = more?.written ?? path?.map((at) => written[at]!) ?? [...written];
   const struck = more ? more.chords : chords;
   return { answer: answer.map(spellingToMidi), spelled: { shown: [...written], answer }, ...(path ? { path } : {}), ...(more ? { lengths: more.lengths } : {}), ...(struck ? { chords: struck } : {}), ...(more && chords ? { given: chords } : {}) };
 }
@@ -324,7 +328,7 @@ export function standingMarks(staff: StaffWriting & { notes: readonly number[]; 
 
 /** What is wrong with what is written over a step's notes, or null. */
 const wrongWriting = (written: readonly Spelling[], step: StaffWriting): string | null =>
-  wrongArcs(written.length, step) ?? wrongChange(written.length, step) ?? wrongPhrase(written.length, step) ?? wrongOrnamentKeys(written, step);
+  wrongArcs(written.length, step) ?? wrongChange(written.length, step) ?? wrongPhrase(written.length, step) ?? wrongOrnamentKeys(written, step) ?? wrongLead(written, step);
 
 /**
  * Validate lessons against the catalog: each lesson's shape, a topic and needs the catalog knows, one lesson per topic,
@@ -756,8 +760,8 @@ function questions(items: LessonItems): LessonItem[] {
     case 'read':
       return items.of.map((phrase) => {
         const written = spelledNotes(phrase.notes);
-        const notes = written.map(spellingToMidi), { measure } = phrase;
-        return { shown: notes, ...playedAs(written, phrase), read: true, ...(measure ? { measure } : {}), ...phraseWriting(phrase), ...(items.touch ? { touch: true } : {}), ...(phrase.ties ? { ties: phrase.ties } : {}), ...(phrase.slurs ? { slurs: phrase.slurs } : {}), ...(phrase.change ? { change: phrase.change } : {}), ...(phrase.fifths === undefined ? {} : { fifths: phrase.fifths }) };
+        const notes = written.map(spellingToMidi), { measure } = phrase, asked = playedAs(written, phrase);
+        return { shown: notes, ...asked, read: true, ...(measure ? { measure } : {}), ...phraseWriting(phrase), ...(asked.path && phrase.symbols ? { turns: 'underTune' as const } : {}), ...(items.touch ? { touch: true } : {}), ...(phrase.ties ? { ties: phrase.ties } : {}), ...(phrase.slurs ? { slurs: phrase.slurs } : {}), ...(phrase.change ? { change: phrase.change } : {}), ...(phrase.fifths === undefined ? {} : { fifths: phrase.fifths }) };
       });
     case 'interval':
       return items.numbers.flatMap((number) => INTERVAL_KEYS.slice(0, INTERVAL_KEYS.length - (number - 1)).flatMap((low, i) => {

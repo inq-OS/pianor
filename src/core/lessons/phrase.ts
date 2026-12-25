@@ -13,6 +13,7 @@ import { playedRanges, ROAD_SIGNS, roadProblem } from '../chart/roadMap';
 import type { Chart } from '../chart/schema';
 import { tempoFromWords, wordKind, type WordKind } from '../chart/words';
 import type { LessonItem } from './lesson';
+import { isLeadSymbol, saysSimile, wrongPedals, wrongSymbols } from './along';
 import { isOrnamentSign, ORNAMENT_SIGNS, wrongOrnaments } from './ornament';
 import type { StaffWriting } from './parts';
 import { beatsInBar, startBars } from './strikes';
@@ -36,7 +37,11 @@ export type BarsTwice = z.infer<typeof repeatsSchema>[number];
 const place = z.number().int().min(0);
 /** The first and the last note of each hairpin, and which way it goes. */
 export const hairpinsSchema = z.array(z.tuple([place, place, z.enum(HAIRPINS)])).min(1);
-/** The words over a note: how fast from there on, or what the tempo does. */
+/** The first and the last note of each stretch the pedal is held down. */
+export const pedalsSchema = z.array(z.tuple([place, place])).min(1);
+/** The chord symbols over the notes ("C", "G7"). */
+export const symbolsSchema = z.array(z.tuple([place, z.string().refine(isLeadSymbol, { message: 'a chord symbol a lesson does not know' })])).min(1);
+/** The words over a note: how fast from there on, or what the tempo does; how to play, with which hand, the left pedal. */
 export const wordsSchema = z.array(z.tuple([place, z.string()])).min(1);
 /** The signs that send the player round the piece, by their bars from 0 (`chart/roadMap.ts`). */
 export const roadSchema = z.array(z.object({ sign: z.enum(ROAD_SIGNS), bar: place }).strict()).min(1);
@@ -49,7 +54,7 @@ export const octavesSchema = z.array(z.tuple([place, place, z.enum(OCTAVE_LINES)
 export const gracesSchema = (names: z.ZodType<string>) => z.array(z.tuple([place, names])).min(1);
 
 /** What is written over a phrase's notes, by its fields. */
-export const PHRASE_FIELDS = ['beats', 'signs', 'repeats', 'hairpins', 'words', 'road', 'clefChanges', 'octaves', 'graces'] as const;
+export const PHRASE_FIELDS = ['beats', 'signs', 'repeats', 'hairpins', 'words', 'road', 'clefChanges', 'octaves', 'graces', 'pedals', 'symbols'] as const;
 type PhraseField = (typeof PHRASE_FIELDS)[number];
 /** Only what is written over the notes, and of that only what is there. */
 export const phraseWriting = <T extends object>(staff: T): Pick<T, PhraseField & keyof T> =>
@@ -58,6 +63,8 @@ export const phraseWriting = <T extends object>(staff: T): Pick<T, PhraseField &
 export const hasPhraseWriting = (staff: object): boolean => Object.keys(phraseWriting(staff)).length > 0;
 
 type Written = Pick<StaffWriting, PhraseField | 'chords' | 'ties' | 'rhythm' | 'measure' | 'change' | 'clefs' | 'fifths'>;
+/** What the words over a staff may say: its tempo, how to play, which hand, the left pedal. */
+const WORD_KINDS: readonly (WordKind | undefined)[] = ['tempo', 'slower', 'faster', 'held', 'back', 'first', 'character', 'hand', 'pedal'];
 
 /** The lengths of the strikes, a quarter each where none are written. */
 const lengthsOf = (count: number, { beats, chords }: Pick<Written, 'beats' | 'chords'>): readonly number[] => beats ?? Array.from({ length: chords?.length ?? count }, () => 1);
@@ -90,7 +97,7 @@ function wrongAlong(count: number, { hairpins, signs, words, octaves, clefChange
   for (const spans of [hairpins, octaves]) if (spans?.some(([from, to], i) => to <= from || to >= count || from < (spans[i - 1]?.[1] ?? 0) || (spans === octaves && from === spans[i - 1]?.[1]))) return 'a hairpin or an octave line that is over no two of its notes, or meets another';
   // the staff draws a loudness after its hairpin, and none fits inside one
   if (hairpins?.some(([from, to]) => signs?.some(([at, sign]) => at > from && at <= to && (isLoudness(sign) || isSuddenSign(sign))))) return 'a loudness inside a hairpin: write it on the note after';
-  if (words?.some(([at, text], i) => at >= count || at <= (words[i - 1]?.[0] ?? -1) || (metronomeOf(text) === null && !TEMPO_KINDS.includes(wordKind(text))))) return 'words that say nothing of the tempo, past their notes or out of their order';
+  if (words?.some(([at, text], i) => at >= count || at <= (words[i - 1]?.[0] ?? -1) || (metronomeOf(text) === null && !WORD_KINDS.includes(wordKind(text))))) return 'words the game does not know, past their notes or out of their order';
   if (clefChanges && (clefs || octaves)) return 'a staff whose clef changes names its clefs itself';
   return clefChanges?.some(([at, clef], i) => at >= count || at <= (clefChanges[i - 1]?.[0] ?? 0) || clef === clefChanges[i - 1]?.[1]) ? 'a clef that does not change, or not before one of its later notes' : null;
 }
@@ -111,7 +118,7 @@ function wrongTwice(repeats: readonly BarsTwice[], bars: number): string | null 
   return wrong ? 'a repeat that is not over its bars, or meets another' : null;
 }
 /** What is wrong with the lengths, the signs or the repeats written over `count` notes, or null. */
-export const wrongPhrase = (count: number, staff: Written): string | null => wrongLengths(count, staff) ?? wrongSigns(count, staff) ?? wrongAlong(count, staff) ?? wrongRepeats(count, staff) ?? wrongOrnaments(count, staff);
+export const wrongPhrase = (count: number, staff: Written): string | null => wrongLengths(count, staff) ?? wrongSigns(count, staff) ?? wrongAlong(count, staff) ?? wrongRepeats(count, staff) ?? wrongOrnaments(count, staff) ?? wrongPedals(count, staff) ?? wrongSymbols(count, staff);
 
 /** The notes of a staff with repeats or with signs that send the player round it by their places, in the order they are played; undefined where they are played as they stand. */
 export function playedPath(count: number, { repeats, road, beats, measure }: Pick<Written, 'repeats' | 'road' | 'beats' | 'measure'>): number[] | undefined {
@@ -125,12 +132,15 @@ export function playedPath(count: number, { repeats, road, beats, measure }: Pic
 export const metronomeOf = (text: string): number | null => { const said = /^♩ = (\d{2,3})$/.exec(text)?.[1]; return said === undefined ? null : Number(said); };
 /** The tempo a word or a metronome mark names, in quarters a minute. */
 export const tempoOf = (text: string): number | undefined => metronomeOf(text) ?? tempoFromWords(text);
-/** The words that say how fast the music goes, or what it does to its tempo. */
-const TEMPO_KINDS: readonly (WordKind | undefined)[] = ['tempo', 'slower', 'faster', 'held', 'back', 'first'];
+/** Of the words over a staff the ones that say how fast it goes, or what it does to its tempo. */
+export const paceWords = <T extends readonly [number, string]>(words: readonly T[]): T[] => words.filter(([, text]) => metronomeOf(text) !== null || !['character', 'hand', 'pedal'].includes(wordKind(text) ?? ''));
 /** `AX-3 provisional:` the fewest notes a change of loudness or of pace is told by, and a pace before it. */
 const FEWEST_TOLD = 3;
 /** What of the writing over `count` notes a judge of touch could not tell, or null: a hairpin, a change of pace, the pace before it or one a metronome mark says over too few notes. */
-export function untoldTouch(count: number, { hairpins = [], words = [], signs = [], graces }: Pick<Written, 'hairpins' | 'words' | 'signs' | 'graces'>): string | null {
+export function untoldTouch(count: number, { hairpins = [], words: written = [], signs = [], graces, symbols }: Pick<Written, 'hairpins' | 'words' | 'signs' | 'graces' | 'symbols'>): string | null {
+  const words = paceWords(written);
+  if (symbols) return 'chords under a tune';
+  if (!saysSimile({ signs, words: written })) return 'a simile with nothing before it to go on with';
   if (words.length > 0 && (graces || signs.some(([, sign]) => isOrnamentSign(sign) && sign !== 'courtesy'))) return 'an ornament beside a change of pace, by which it is told';
   if (hairpins.some(([from, to]) => to - from < FEWEST_TOLD)) return 'a hairpin over too few notes to be heard';
   if (words.length === 0) return null;

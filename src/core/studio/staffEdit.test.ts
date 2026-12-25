@@ -144,3 +144,16 @@ describe('the notes of a lesson\'s staff (ft_1_43 rule 3)', () => {
     expect(block(addNote(trill, { with: 2 }, { step: 'A', alter: 0, octave: 4 })).signs).toEqual([[0, 'accent']]);
   });
 });
+
+describe('chord symbols and the pedal along the notes changed', () => {
+  const lead: StaffBlock = { type: 'staff', notes: [64, 67, 65], marks: [], symbols: [[0, 'C'], [2, 'F']], beats: [1, 1, 2] };
+  it('a note added under one with a symbol leaves the lengths, and the symbol goes', () => {
+    const { block } = addNote(lead, { with: 0 }, midiToSpelling(60));
+    expect(block.beats).toEqual([1, 1, 2]);
+    expect(block.symbols).toBeUndefined();
+  });
+  it('a pedal starts with the whole chord, whichever of its notes went lowest', () => {
+    const chord: StaffBlock = { type: 'staff', notes: [60, 64, 67, 72], chords: [2, 1, 1], marks: [], pedals: [[0, 3]] };
+    expect(moveNote(chord, 0, 3).block.pedals).toEqual([[0, 3]]);
+  });
+});

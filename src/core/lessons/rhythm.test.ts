@@ -13,7 +13,7 @@ import { isStringKey } from '../text/strings';
 import { loadCatalog } from './catalog';
 import { keyboardOn } from './keyboard';
 import { lessonItems, loadLessons } from './lesson';
-import { isRhythm, parseRhythm, rhythmItems, rhythmQuestion, strikes } from './rhythm';
+import { beatsFor, isRhythm, parseRhythm, rhythmItems, rhythmQuestion, strikes } from './rhythm';
 import { LESSON_RULES, LessonRun, playedSteps } from './run';
 import { lessonSourceSchema } from './source';
 
@@ -68,6 +68,46 @@ describe('rhythm as text', () => {
     const [item] = rhythmItems('8t 8t 8t 4 8t 8t 8t 4');
     expect(rhythmQuestion(item!, 60).chart.tuplets).toMatchObject([{ startTick: 0, actual: 3 }, { startTick: 960, actual: 3 }]);
     for (const text of ['8t 8t 4 2 8', '8 8t 8t 8t 8 2', '8t 8t 8 8t 8 2', '8t. 8t 2 4']) expect(isRhythm(text), text).toBe(false);
+  });
+
+  it('ft_1_39.AC13 reads two eighths in the time of three, and five or six sixteenths on a beat, as one group each', () => {
+    const tuplets = (text: string) => rhythmQuestion(rhythmItems(text)[0]!, 60).chart.tuplets?.map((t) => [t.startTick, t.actual, t.normal]);
+    expect(tuplets('6/8: 8d 8d 8 8 8')).toEqual([[0, 2, 3]]);
+    expect(tuplets('4 16q 16q 16q 16q 16q 2')).toEqual([[480, 5, 4]]);
+    expect(tuplets('16s 16s 16s 16s 16s 16s 8t 8t 8t 2')).toEqual([[0, 6, 4], [480, 3, 2]]);
+    for (const text of ['8d 8d 2 8', '6/8: 8d 8 8d 8', '6/8: 8t 8t 8t 8 4.', '16q 16q 16q 16q 4 2', '6/8: 8 8d 8d 4']) expect(isRhythm(text), text).toBe(false);
+  });
+
+  it('ft_1_39.AC13 reads a meter with its groups named, and asks quick notes slower and beats of an eighth faster', () => {
+    const [plain, turned] = rhythmItems('7/8: 4 4 4. | 3+2+2/8: 4. 4 4');
+    expect(rhythmQuestion(plain!, 60).chart.meterMap[0]).toMatchObject({ num: 7, den: 8 });
+    expect(rhythmQuestion(turned!, 60).chart.meterMap[0]).toMatchObject({ num: 7, den: 8, groups: [3, 2, 2] });
+    const beats = (text: string) => beatsFor(rhythmItems(text)[0]!, 72);
+    expect([beats('4 4 2'), beats('7/8: 4 4 4.'), beats('6/8: 4. 4.')]).toEqual([72, 144, 72]);
+    expect(beats('32 32 32 32 32 32 32 32 4 2')).toBeLessThan(45);
+  });
+
+  it('ft_1_39.AC13 reads a repeated bar and rests of many bars, written as their signs', () => {
+    const { chart } = rhythmQuestion(rhythmItems('4 8 8 2 + % + % + 1')[0]!, 60);
+    expect([chart.notes.length, chart.barRepeats]).toEqual([13, [{ track: 'play', bar: 1 }, { track: 'play', bar: 2 }]]);
+    expect(rhythmQuestion(rhythmItems('4 4 2 + r1 + r1 + 1')[0]!, 60).chart.restRuns).toEqual([{ startBar: 1, endBar: 2 }]);
+    expect(rhythmQuestion(rhythmItems('4 4 2 + r1 + 1')[0]!, 60).chart.restRuns).toBeUndefined();
+    for (const text of ['% + 1', '%', '4 4 2 | %']) expect(isRhythm(text), text).toBe(false);
+  });
+
+  it('ft_1_39.AC13 judges the quickest notes in their time', () => {
+    for (const text of ['32 32 32 32 8 4 2', '4 16q 16q 16q 16q 16q 2', '16s 16s 16s 16s 16s 16s 4 2', '6/8: 8d 8d 4.', '2+3/4: 2 2.', '7/8: 8 8 4 4.']) {
+      const [item] = rhythmItems(text), beats = beatsFor(item!, 72), play = (late: (i: number) => number) => {
+        const run = new RhythmRun(rhythmQuestion(item!, beats));
+        run.key(on(TAP_MIDI, 0));
+        const { chart } = run.question, ms = (tick: number) => run.transport.timeOfTick(tick)!;
+        chart.notes.forEach((note, i) => { run.key(on(TAP_MIDI, ms(note.tick) + late(i))); run.key({ ...on(TAP_MIDI, ms(note.tick + note.dur * 0.9)), kind: 'off' }); });
+        run.advance(ms(chart.bars.at(-1)!.endTick) + 2000);
+        return run.counts;
+      };
+      expect(play(() => 0), text).toBe(true);
+      expect(play((i) => (i % 2 === 0 ? 0 : 30)), text).toBe(true);
+    }
   });
 
   it('ft_1_39.AC13 reads 2/2 and the meters of three eighths to a beat, and asks each at the same beats a minute', () => {
@@ -284,4 +324,8 @@ describe('swing and both hands', () => {
     for (const text of ['4 4 4 4 // 4 4', '4 ^ 4 4 4 // 1', '4 4 4 4 // r1', '1 // 1 // 1']) expect(isRhythm(text)).toBe(false);
     expect(strikes('3/4: 4 4 4 // 4. 4. | 2. // 4 4 4', [60, 62, 64, 48, 50, 60, 48, 50, 52])).toBe(true);
   });
+});
+
+it('refuses a swing in a meter of eighths, and a group of none', () => {
+  for (const text of ['swing: 7/8: 4 4 4.', 'swing: 6/8: 4. 4.', '0+5/4: 4 4 4 2', '5+0/8: 4 4.']) expect(isRhythm(text), text).toBe(false);
 });

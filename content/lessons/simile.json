@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 2,
+  "id": "simile",
+  "version": 1,
+  "topic": "M6",
+  "needs": ["I3", "I4", "M5"],
+  "encompasses": [{"from": "M6", "to": "I3", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [60, 64, 67, 64, 65, 62, 64, 60], "marks": [{"from": 4, "to": 4, "kind": "simile"}], "names": "C4 E4 G4 E4 F4 D4 E4 C4", "signs": [[0, "staccato"], [1, "staccato"], [2, "staccato"], [3, "staccato"]], "words": [[4, "sim."]]}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "id": "accents", "kind": "show", "blocks": [
+      {"type": "staff", "notes": [60, 64, 67, 64, 65, 62, 64, 60], "marks": [{"from": 4, "to": 4, "kind": "simile"}], "names": "C4 E4 G4 E4 F4 D4 E4 C4", "signs": [[0, "accent"]], "words": [[4, "sim."]]}
+    ] },
+    { "id": "accents-copy", "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "staff", "notes": [67, 65, 64, 62, 64, 65, 62, 60], "marks": [{"from": 4, "to": 4, "kind": "simile"}], "names": "G4 F4 E4 D4 E4 F4 D4 C4", "signs": [[0, "staccato"], [1, "staccato"], [2, "staccato"], [3, "staccato"]], "words": [[4, "sim."]]},
+      {"type": "task", "reason": "length"}
+    ] },
+    { "id": "accents", "kind": "pitfall", "blocks": [
+      {"type": "staff", "notes": [64, 62, 60, 65, 64, 62, 67, 65, 64, 62, 64, 60], "marks": [{"from": 6, "to": 6, "kind": "simile"}], "names": "E4 D4 C4 F4 E4 D4 G4 F4 E4 D4 E4 C4", "measure": "three", "signs": [[0, "accent"], [3, "accent"]], "words": [[6, "sim."]]},
+      {"type": "task", "reason": "length"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "read", "touch": true, "of": [{"notes": "E4 F4 G4 E4 D4 F4 E4 C4", "signs": [[0, "staccato"], [1, "staccato"], [2, "staccato"], [3, "staccato"]], "words": [[4, "sim."]]}, {"notes": "G4 E4 F4 D4 E4 C4 D4 E4", "signs": [[0, "accent"]], "words": [[4, "sim."]]}, {"notes": "A4 G4 F4 A4 G4 E4 F4 D4", "signs": [[0, "staccato"], [1, "staccato"], [2, "staccato"], [3, "staccato"]], "words": [[4, "sim."]]}, {"notes": "C4 D4 E4 F4 E4 D4 E4 D4 C4", "measure": "three", "signs": [[0, "accent"]], "words": [[3, "sim."]]}, {"notes": "D4 E4 F4 D4 G4 F4 E4 D4", "signs": [[0, "staccato"], [1, "staccato"], [2, "staccato"], [3, "staccato"]], "words": [[4, "sim."]]}, {"notes": "C5 A4 B4 G4 A4 F4 G4 E4", "signs": [[0, "accent"]], "words": [[4, "sim."]]}, {"notes": "F4 G4 A4 F4 G4 E4 F4 D4", "signs": [[1, "accent"]], "words": [[4, "sim."]]}, {"notes": "G4 E4 C4 F4 D4 B3 E4 D4 C4", "measure": "three", "signs": [[0, "staccato"], [1, "staccato"], [2, "staccato"]], "words": [[3, "sim."]]}]}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [60, 62, 64, 60, 62, 64, 65, 62, 64, 65, 67, 64, 65, 62, 60], "marks": [], "names": "C4 D4 E4 C4 D4 E4 F4 D4 E4 F4 G4 E4 F4 D4 C4", "beats": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2], "signs": [[0, "staccato"], [1, "staccato"], [2, "staccato"], [3, "staccato"]], "words": [[4, "sim."]]},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "read", "touch": true, "of": [{"notes": "E4 F4 G4 E4 D4 F4 E4 C4", "signs": [[0, "staccato"], [1, "staccato"], [2, "staccato"], [3, "staccato"]], "words": [[4, "sim."]]}, {"notes": "G4 E4 F4 D4 E4 C4 D4 E4", "signs": [[0, "accent"]], "words": [[4, "sim."]]}, {"notes": "A4 G4 F4 A4 G4 E4 F4 D4", "signs": [[0, "staccato"], [1, "staccato"], [2, "staccato"], [3, "staccato"]], "words": [[4, "sim."]]}, {"notes": "C4 D4 E4 F4 E4 D4 E4 D4 C4", "measure": "three", "signs": [[0, "accent"]], "words": [[3, "sim."]]}, {"notes": "D4 E4 F4 D4 G4 F4 E4 D4", "signs": [[0, "staccato"], [1, "staccato"], [2, "staccato"], [3, "staccato"]], "words": [[4, "sim."]]}, {"notes": "C5 A4 B4 G4 A4 F4 G4 E4", "signs": [[0, "accent"]], "words": [[4, "sim."]]}, {"notes": "F4 G4 A4 F4 G4 E4 F4 D4", "signs": [[1, "accent"]], "words": [[4, "sim."]]}, {"notes": "G4 E4 C4 F4 D4 B3 E4 D4 C4", "measure": "three", "signs": [[0, "staccato"], [1, "staccato"], [2, "staccato"]], "words": [[3, "sim."]]}]}, "count": 7}
+    ] }
+  ]
+}

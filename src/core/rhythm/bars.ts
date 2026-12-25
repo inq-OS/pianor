@@ -9,7 +9,8 @@ import type { PracticeRecord } from '../trainer/noteBook';
 import { RHYTHM_METERS, type RhythmMeter } from './meters.ts';
 import { HOLDS_LEAST, RHYTHM_TRAINER } from './progress.ts';
 
-export type RhythmLength = RhythmCell['lengths'][number];
+/** One length of a rhythm; `tuplet`, of notes that share a beat unusually, how many of them stand in the time of how many: [5, 4] five sixteenths in the time of four. Triplet eighths need none. No rhythm the trainer draws has one. */
+export type RhythmLength = RhythmCell['lengths'][number] & { readonly tuplet?: readonly [actual: number, normal: number] };
 
 /**
  * A rhythm: one bar, or some in a row asked as one (`phraseOf`). Its name (the cell's), its meter, its lengths from bar to bar,

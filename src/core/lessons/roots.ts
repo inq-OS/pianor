@@ -4,6 +4,7 @@
  * how many half steps the notes stand from how they are written; letters, signs, the key signature and the finger marks follow.
  * The step with the medal and generated questions never move. Pure: no DOM, no engine.
  */
+import { movedSymbol, wrongLead } from './along';
 import { movedGraces } from './ornament';
 import { diatonicIndex, isBlackKey, midiToSpelling, noteName, spellingToMidi, type Spelling } from '../chart/pitch';
 import { spellingsOf } from './lesson';
@@ -72,10 +73,12 @@ function notesOf(block: Block): readonly number[] {
   }
 }
 
-/** The root as it fits the keyboard: an octave lower or higher where the notes of its steps would leave it, or null where neither fits. */
+/** The root as it fits the keyboard: an octave lower or higher where the notes of its steps or the chords under them would leave it, or null where neither fits. */
 function fitted(steps: readonly LessonStep[], by: number): number | null {
   const notes = steps.flatMap((s) => s.blocks.flatMap(notesOf));
-  return [by, by - 12, by + 12].find((to) => notes.every((n) => n + to >= KEY_RANGE.low && n + to <= KEY_RANGE.high)) ?? null;
+  const leads = steps.flatMap((s) => s.blocks.flatMap((b) => (b.type === 'staff' && b.symbols ? [b] : [])));
+  const hasRoom = (to: number) => leads.every((staff) => { const there = movedStaff(staff, to); return wrongLead(writtenAs(there), there) === null; });
+  return [by, by - 12, by + 12].find((to) => notes.every((n) => n + to >= KEY_RANGE.low && n + to <= KEY_RANGE.high) && hasRoom(to)) ?? null;
 }
 
 const LETTERS = 'CDEFGAB';
@@ -108,16 +111,17 @@ const staffLetters = (block: StaffBlock, by: number): number | null =>
 function movedStaff(block: StaffBlock, by: number): StaffBlock {
   const written = writtenAs(block), letters = staffLetters(block, by), notes = block.notes.map((n) => n + by);
   if (letters === null) {
-    const plain = { ...block, notes };
+    const plain = { ...block, notes, ...(block.symbols ? { symbols: block.symbols.map(([at, text]): [number, string] => [at, movedSymbol(text, by, () => null)]) } : {}) };
     delete plain.names;
     return plain;
   }
   const more = signsMore(by, letters), graces = block.graces?.flatMap(([at, names]): [number, string][] => { const up = movedGraces(names, (note) => movedNote(note, by, letters)); return up === null ? [] : [[at, up]]; });
   const plain = { ...block };
   delete plain.graces;
+  const symbols = block.symbols?.map(([at, text]): [number, string] => [at, movedSymbol(text, by, (note) => movedNote(note, by, letters))]);
   return {
     ...plain, notes, names: written.map((n) => noteName(movedNote(n, by, letters)!)).join(' '),
-    ...(graces && graces.length > 0 ? { graces } : {}),
+    ...(graces && graces.length > 0 ? { graces } : {}), ...(symbols ? { symbols } : {}),
     ...(block.fifths === undefined ? {} : { fifths: block.fifths + more }), ...(block.change ? { change: [block.change[0], block.change[1] + more] } : {}),
   };
 }

@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 2,
+  "id": "una-corda",
+  "version": 1,
+  "topic": "L2",
+  "needs": ["L1", "K1"],
+  "encompasses": [{"from": "L2", "to": "K1", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [60, 64, 67, 64, 62, 65, 69, 65, 64, 62, 60], "marks": [{"from": 0, "to": 0, "kind": "unaCorda"}, {"from": 4, "to": 4, "kind": "treCorde"}], "names": "C4 E4 G4 E4 D4 F4 A4 F4 E4 D4 C4", "beats": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2], "words": [[0, "una corda"], [4, "tre corde"]]}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "staff", "notes": [67, 64, 65, 62, 64, 60, 62, 67, 64, 62, 60], "marks": [{"from": 0, "to": 0, "kind": "treCorde"}, {"from": 4, "to": 4, "kind": "unaCorda"}], "names": "G4 E4 F4 D4 E4 C4 D4 G4 E4 D4 C4", "beats": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2], "words": [[0, "tre corde"], [4, "una corda"]]},
+      {"type": "task", "reason": "length"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "find", "of": [{"notes": "E4 G4 F4 E4 D4 F4 E4 C4", "beats": [1, 1, 1, 1, 1, 1, 1, 1], "words": [[0, "una corda"], [4, "tre corde"]], "asks": "unaCorda"}, {"notes": "G4 F4 E4 F4 G4 B4 A4 G4", "beats": [1, 1, 1, 1, 1, 1, 1, 1], "words": [[0, "una corda"], [4, "tre corde"]], "asks": "treCorde"}, {"notes": "C4 D4 E4 G4 F4 E4 D4 E4", "beats": [1, 1, 1, 1, 1, 1, 1, 1], "words": [[4, "una corda"]], "asks": "unaCorda"}, {"notes": "A4 G4 F4 A4 G4 E4 D4 C4", "beats": [1, 1, 1, 1, 1, 1, 1, 1], "words": [[0, "una corda"], [4, "tre corde"]], "asks": "treCorde"}, {"notes": "D4 F4 A4 G4 F4 E4 F4 D4", "beats": [1, 1, 1, 1, 1, 1, 1, 1], "words": [[2, "una corda"], [6, "tre corde"]], "asks": "unaCorda"}, {"notes": "F4 A4 G4 E4 F4 G4 A4 F4", "beats": [1, 1, 1, 1, 1, 1, 1, 1], "words": [[0, "tre corde"], [4, "una corda"]], "asks": "treCorde"}, {"notes": "C5 A4 B4 G4 A4 F4 G4 E4", "beats": [1, 1, 1, 1, 1, 1, 1, 1], "words": [[0, "tre corde"], [4, "una corda"]], "asks": "unaCorda"}]}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [64, 65, 67, 64, 62, 64, 65, 64, 67, 65, 62, 60], "marks": [], "names": "E4 F4 G4 E4 D4 E4 F4 E4 G4 F4 D4 C4", "beats": [1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 4], "words": [[0, "una corda"], [7, "tre corde"]]},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "find", "of": [{"notes": "E4 G4 F4 E4 D4 F4 E4 C4", "beats": [1, 1, 1, 1, 1, 1, 1, 1], "words": [[0, "una corda"], [4, "tre corde"]], "asks": "unaCorda"}, {"notes": "G4 F4 E4 F4 G4 B4 A4 G4", "beats": [1, 1, 1, 1, 1, 1, 1, 1], "words": [[0, "una corda"], [4, "tre corde"]], "asks": "treCorde"}, {"notes": "C4 D4 E4 G4 F4 E4 D4 E4", "beats": [1, 1, 1, 1, 1, 1, 1, 1], "words": [[4, "una corda"]], "asks": "unaCorda"}, {"notes": "A4 G4 F4 A4 G4 E4 D4 C4", "beats": [1, 1, 1, 1, 1, 1, 1, 1], "words": [[0, "una corda"], [4, "tre corde"]], "asks": "treCorde"}, {"notes": "D4 F4 A4 G4 F4 E4 F4 D4", "beats": [1, 1, 1, 1, 1, 1, 1, 1], "words": [[2, "una corda"], [6, "tre corde"]], "asks": "unaCorda"}, {"notes": "F4 A4 G4 E4 F4 G4 A4 F4", "beats": [1, 1, 1, 1, 1, 1, 1, 1], "words": [[0, "tre corde"], [4, "una corda"]], "asks": "treCorde"}, {"notes": "C5 A4 B4 G4 A4 F4 G4 E4", "beats": [1, 1, 1, 1, 1, 1, 1, 1], "words": [[0, "tre corde"], [4, "una corda"]], "asks": "unaCorda"}]}, "count": 6}
+    ] }
+  ]
+}

@@ -8,6 +8,9 @@ import { TRIPLET_EIGHTH } from '../templates';
 import type { Random } from '../random';
 import { isStruck, tapsIn, type RhythmBar } from './bars.ts';
 
+/** Three eighths in the time of two. */
+const TRIPLET = [3, 2] as const;
+
 export const RHYTHM_STEPS = ['hear', 'read', 'play'] as const;
 /** `hear`: the game plays the bar, then the student taps it; `read`: nothing is heard first; `play`: on the staff, with its notes. */
 export type RhythmStep = (typeof RHYTHM_STEPS)[number];
@@ -92,7 +95,7 @@ export function barChart(bar: RhythmBar, hand: BarHand, bpm: number, keys: reado
   const track = 'play', clef = hand === 'RH' ? 'treble' : 'bass';
   const notes: Chart['notes'] = [], rests: Chart['rests'] = [], tuplets: NonNullable<Chart['tuplets']> = [];
   const bars = measuresOf(bar);
-  let tick = 0, struck = -1, triplet: number | null = null;
+  let tick = 0, struck = -1, group: { from: number; left: number } | null = null;
   bar.lengths.forEach((l, i) => {
     const index = barIndexAtTick(bars, tick);
     if (l.rest) rests.push({ tick, dur: l.ticks, track, voice: 1, bar: index });
@@ -101,12 +104,16 @@ export function barChart(bar: RhythmBar, hand: BarHand, bpm: number, keys: reado
       const midi = keys[struck % keys.length]!;
       notes.push({ tick, dur: l.ticks, midi, spelling: midiToSpelling(midi), track, voice: 1, bar: index, ...(l.tie ? { tieNext: true } : {}) });
     }
-    // three triplet eighths are one group
-    if (l.ticks !== TRIPLET_EIGHTH) triplet = null;
-    else if (triplet === null) triplet = tick;
-    else if (tick + l.ticks - triplet === PPQ) {
-      tuplets.push({ track, voice: 1, startTick: triplet, endTick: tick, actual: 3, normal: 2 });
-      triplet = null;
+    // as many notes as the tuplet has are one group
+    const [actual, normal] = l.tuplet ?? (l.ticks === TRIPLET_EIGHTH ? TRIPLET : [0, 0]);
+    if (actual === 0) group = null;
+    else {
+      group ??= { from: tick, left: actual };
+      group.left -= 1;
+      if (group.left === 0) {
+        tuplets.push({ track, voice: 1, startTick: group.from, endTick: tick, actual, normal });
+        group = null;
+      }
     }
     tick += l.ticks;
   });

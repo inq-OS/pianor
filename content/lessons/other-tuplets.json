@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 2,
+  "id": "other-tuplets",
+  "version": 1,
+  "topic": "C15",
+  "needs": ["C14", "C10"],
+  "encompasses": [{"from": "C15", "to": "C14", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71], "marks": [], "rhythm": "2/4: 16 16 16 16 4 + 16q 16q 16q 16q 16q 4 | 16 16 16 16 4 + 16s 16s 16s 16s 16s 16s 4"}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "id": "two", "kind": "show", "blocks": [
+      {"type": "staff", "notes": [71, 71, 71, 71, 71, 71, 71], "marks": [], "rhythm": "6/8: 4. 8 8 8 | 4. 8d 8d"}
+    ] },
+    { "id": "two-copy", "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "staff", "notes": [71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71], "marks": [], "rhythm": "2/4: 16 16 16 16 4 + 16q 16q 16q 16q 16q 4"},
+      {"type": "task", "reason": "length"}
+    ] },
+    { "id": "two", "kind": "pitfall", "blocks": [
+      {"type": "staff", "notes": [71, 71, 71, 71, 71, 71], "marks": [], "rhythm": "6/8: 4 8 4. | 8d 8d 4."},
+      {"type": "task", "reason": "length"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "rhythm", "bars": ["2/4: 16q 16q 16q 16q 16q 4", "2/4: 4 16q 16q 16q 16q 16q", "2/4: 8 8 16q 16q 16q 16q 16q", "2/4: 16s 16s 16s 16s 16s 16s 4", "2/4: 4 16s 16s 16s 16s 16s 16s", "6/8: 8d 8d 4.", "6/8: 4. 8d 8d", "6/8: 8 8 8 8d 8d", "6/8: 8d 8d 8 8 8"]}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [64, 65, 67, 65, 62, 62, 64, 65, 64, 60, 64, 65, 62, 60], "marks": [], "rhythm": "6/8: 8 8 8 8d 8d + 8 8 8 8d 8d | 4. 8d 8d + 2."},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "rhythm", "bars": ["2/4: 16q 16q 16q 16q 16q 4", "2/4: 4 16q 16q 16q 16q 16q", "2/4: 8 8 16q 16q 16q 16q 16q", "2/4: 16s 16s 16s 16s 16s 16s 4", "2/4: 4 16s 16s 16s 16s 16s 16s", "6/8: 8d 8d 4.", "6/8: 4. 8d 8d", "6/8: 8 8 8 8d 8d", "6/8: 8d 8d 8 8 8"]}, "count": 6}
+    ] }
+  ]
+}

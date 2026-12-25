@@ -74,9 +74,9 @@ function ornamentsOf({ signs = [], graces, fifths, given, chords }: Partial<Less
 /** The bars played twice, and their two endings, as a chart has them. */
 const repeatsOf = (repeats: LessonItem['repeats']): Pick<Chart, 'repeats'> => (repeats ? { repeats: chartRepeats(repeats) } : {});
 /** What goes along the notes `heads`: hairpins, words and octave lines, new clefs, and the signs that send the player round the bars. */
-function alongOf({ hairpins = [], words = [], octaves = [], clefChanges, road }: Partial<LessonItem>, heads: readonly ChartNote[]): Pick<Chart, 'directions' | 'clefChanges' | 'roadMap'> {
+function alongOf({ hairpins = [], words = [], octaves = [], pedals = [], symbols = [], clefChanges, road }: Partial<LessonItem>, heads: readonly ChartNote[]): Pick<Chart, 'directions' | 'clefChanges' | 'roadMap'> {
   const span = ([from, to, kind]: readonly [number, number, Direction['kind']]): Direction => ({ kind, track: heads[from]!.track, startTick: heads[from]!.tick, endTick: heads[to]!.tick + heads[to]!.dur });
-  const directions = [...hairpins.map(span), ...octaves.map(span), ...words.map(([at, text]): Direction => ({ kind: 'words', text, track: heads[at]!.track, startTick: heads[at]!.tick, endTick: heads[at]!.tick }))].sort((a, b) => a.startTick - b.startTick);
+  const directions = [...hairpins.map(span), ...octaves.map(span), ...pedals.map(([from, to]) => span([from, to, 'pedal'])), ...symbols.map(([at, text]): Direction => ({ kind: 'chord', text, track: 'play', startTick: heads[at]!.tick, endTick: heads[at]!.tick })), ...words.map(([at, text]): Direction => ({ kind: 'words', text, track: heads[at]!.track, startTick: heads[at]!.tick, endTick: heads[at]!.tick }))].sort((a, b) => a.startTick - b.startTick);
   return {
     ...(directions.length > 0 ? { directions } : {}), ...(road ? { roadMap: road.map((sign) => ({ ...sign })) } : {}),
     ...(clefChanges ? { clefChanges: clefChanges.map(([at, clef]) => ({ track: heads[at]!.track, tick: heads[at]!.tick, clef })) } : {}),
