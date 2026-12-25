@@ -64,7 +64,6 @@ Read blind as notes by reviewer agents, one to a board, five boards, mixed with 
 | 5 | (built) The numbers on System config | simple |
 | 6 | (built) A small face over each of the others' bars | simple |
 
-- TODO(painter, R2): the ember in five glows (`src/game/ui/pixel/emberArt.ts` draws it from shapes).
 - NEEDS-HUMAN: play one game on the EZ-220 and say whether the start of each bar feels like taking over from somebody, and whether the pace grows too fast, and whether the instruments are heard as other players.
 
 ## Acceptance criteria

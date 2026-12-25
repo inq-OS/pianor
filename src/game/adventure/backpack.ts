@@ -6,7 +6,7 @@ import type { Skill } from '../../core/progression/skillLevels';
 import { t, type StringKey } from '../../core/text/strings';
 import type { WorldState } from '../../core/island/worldState';
 import type { ToolbarItem } from '../ui/pixel/PixelScene';
-import { bagPicture, bundlePicture, glowing } from '../ui/pixel/prizeArt';
+import { bagPicture, bundlePicture, glowing, prizePicture } from '../ui/pixel/prizeArt';
 import { toolPicture, type PicturedTool } from '../ui/pixel/toolPictures';
 import { tunePagePicture } from '../ui/pixel/tunePageArt';
 import { CHARACTERS, ITEMS } from './scenesData';
@@ -27,8 +27,9 @@ export function backpackOf(world: WorldState | null, earnedBy: ReadonlyMap<strin
     // several of one kind (keepsakes, ft_1_37.AC9) say how many
     const own = t(item.name as StringKey), name = count !== undefined && count > 1 ? t('item.count', { name: own, n: count }) : own;
     // coins pile up with how many there are; a thing whose colours sink into the lining lies on its backing; one with no picture yet lies there as a tied bundle, named in its tooltip
-    const thing = bagPicture(item.picture, count ?? 1) ?? bundlePicture(), glows = world?.glowing?.includes(item.id) === true;
-    const picture = glows ? glowing(thing) : thing;
+    // one won with no token lost lies there bare: its own light sets it off
+    const glows = world?.glowing?.includes(item.id) === true;
+    const picture = glows ? glowing(prizePicture(item.picture, count ?? 1) ?? bundlePicture()) : (bagPicture(item.picture, count ?? 1) ?? bundlePicture());
     const by = earnedBy.get(item.id);
     const named = rung ? t('item.rung', { name, at: rung.at, of: rung.of }) : by !== undefined ? t('item.earnedBy', { name, by }) : name;
     // the glow says how it was won (ft_1_52 rule 5)
