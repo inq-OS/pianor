@@ -282,9 +282,14 @@ class PulseClock {
     const pace = slipped ? null : { x: k, pace: played / written };
     const p: Pending = { note: b, played, written, beat, gap, pace };
     if (played >= TEMPO_RULES.haltFactor * expected) {
+      // no stop is told against a guess: the lock tells
+      if (this.guessed && this.locked === null) {
+        b.band = 'pending';
+        this.doubt(p);
+        return;
+      }
       b.deviation = (played - expected) / ((beat * scale) / this.rate);
       b.band = 'stop';
-      if (this.guessed && this.locked === null) this.doubt(p);
       return;
     }
     if (pace) this.paces.push(pace);
@@ -311,7 +316,7 @@ class PulseClock {
   private doubt(p: Pending): void {
     this.doubted.push(p);
     const paced = this.doubted.filter((d) => d.pace !== null).length;
-    if (paced >= PULSE_FOLLOW.lockGaps && paced > this.lockGaps) this.finish();
+    if (paced >= PULSE_FOLLOW.lockGaps && paced > this.lockGaps && this.agreed()) this.finish();
   }
 
   /** From a guessed start: whether most of the gaps, more than a lock takes, are in time at one pace, or there are so many that they never will be. */
