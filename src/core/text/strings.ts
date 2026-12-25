@@ -862,7 +862,7 @@ export const strings = {
   'teacher.learnHelp.line.hearFirst': 'New piece: hear it once',
   'teacher.learnHelp.note.hearFirst': 'The first time a piece is opened in Learn, it is played whole, once. Any key stops it.',
   'teacher.learnHelp.line.noteLoop': 'Notes: loop a missed note',
-  'teacher.learnHelp.note.noteLoop': 'A note missed {n} {n|time|times} in a row is repeated with the notes around it until right {clean} {clean|time|times} in a row, {most} tries at most. So is the hardest bar of a step that fails {bar} {bar|time|times} in a row ({long} for a long step).',
+  'teacher.learnHelp.note.noteLoop': 'A note missed {n} {n|time|times} in a row repeats until right {clean} {clean|time|times}, {most} tries at most. So does the hardest bar after {bar} {bar|fail|fails} (long: {long}).',
   'teacher.learnHelp.line.pulseClick': 'Pulse: help click',
   'teacher.learnHelp.line.tidyCard': 'Book: tidy card',
   'teacher.learnHelp.note.tidyCard': 'Over {n} pieces in a workset: once a day the book offers to tidy it.',
