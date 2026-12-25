@@ -1,0 +1,37 @@
+// Covers ft_1_51.AC12.
+import { describe, expect, it } from 'vitest';
+import { barsStillRead, TIMES_READ } from './barsRead';
+import type { BarPlay, ColdBar, PracticeLog } from './practiceLog';
+
+const play = (bar: number, more: Partial<BarPlay> = {}): BarPlay => ({
+  at: '2000-01-01T10:00:00.000Z', pieceId: 'p', bar, notes: 4, firstTry: 4, timing: null, mode: 'wait', tempoPercent: 100, section: null, misses: [], ...more,
+});
+const hand = { notes: 4, firstTry: 4 };
+const cold = (bar: number, plays?: number): ColdBar => ({ at: '2000-01-01T10:00:00.000Z', pieceId: 'p', bar, notes: 4, firstTry: 4, ...(plays === undefined ? {} : { plays }) });
+const reads = (log: PracticeLog, bar: number, hands: readonly ('LH' | 'RH')[] = ['RH']) => barsStillRead(log, 'p', hands)(bar);
+
+describe('which bars are still read (ft_1_51.AC12)', () => {
+  it('ft_1_51.AC12 a bar is read the first two times it is played, each bar and each piece by its own count', () => {
+    expect(TIMES_READ).toBe(2);
+    expect(reads({ bars: [] }, 0)).toBe(true);
+    expect(reads({ bars: [play(0)] }, 0)).toBe(true);
+    const twice = { bars: [play(0), play(1), play(0), play(2, { pieceId: 'q' }), play(2, { pieceId: 'q' })] };
+    expect([0, 1, 2].map((bar) => reads(twice, bar))).toEqual([false, true, true]);
+  });
+
+  it('ft_1_51.AC12 a hand that has not played the bar still reads it; both together read it while either is new to it', () => {
+    const right = { bars: [play(0, { hands: { RH: hand } }), play(0, { hands: { RH: hand } })] };
+    expect(reads(right, 0, ['RH'])).toBe(false);
+    expect(reads(right, 0, ['LH'])).toBe(true);
+    expect(reads(right, 0, ['LH', 'RH'])).toBe(true);
+    // a play kept without its hands counts for both
+    expect(reads({ bars: [play(0), play(0)] }, 0, ['LH', 'RH'])).toBe(false);
+  });
+
+  it('ft_1_51.AC12 plays the log has dropped still count, the auto-player\'s and a bar with nothing to play never do', () => {
+    expect(reads({ bars: [], coldBars: [cold(0, 2), cold(1, 1), cold(2)] }, 0)).toBe(false);
+    expect(reads({ bars: [play(1)], coldBars: [cold(1, 1)] }, 1)).toBe(false);
+    expect(reads({ bars: [], coldBars: [cold(1, 1)] }, 1)).toBe(true);
+    expect(reads({ bars: [play(0, { auto: true }), play(0, { auto: true }), play(0, { notes: 0 }), play(0)] }, 0)).toBe(true);
+  });
+});

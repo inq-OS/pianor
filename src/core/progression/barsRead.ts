@@ -1,0 +1,31 @@
+import type { PieceId } from '../contracts';
+import type { Hand } from '../learn/plan';
+import type { PracticeLog } from './practiceLog';
+
+/**
+ * Whether the notes of a bar are still read, or played by heart (ft_1_51 rule 1). A piece played again and again is kept by the
+ * hand and the ear: a right key then says nothing of the staff, so only a bar's first plays tell how well the student reads.
+ * `AX-3 provisional:` how many, from simulated students (core_22 rule 14).
+ */
+export const TIMES_READ = 2;
+
+const HANDS: readonly Hand[] = ['LH', 'RH'];
+
+/**
+ * By bar of `pieceId` as written, whether `hands` still read it: one of them has played it fewer than `TIMES_READ` times by
+ * the student's own log. A play kept without its hands counts for both. Pure.
+ */
+export function barsStillRead(log: PracticeLog, pieceId: PieceId, hands: readonly Hand[]): (bar: number) => boolean {
+  const times = new Map<string, number>();
+  const played = (bar: number, by: readonly Hand[], count: number) => {
+    for (const hand of by) times.set(`${hand}${bar}`, (times.get(`${hand}${bar}`) ?? 0) + count);
+  };
+  for (const cold of log.coldBars ?? []) if (cold.pieceId === pieceId) played(cold.bar, cold.hand ? [cold.hand] : HANDS, cold.plays ?? 1);
+  for (const play of log.bars) {
+    if (play.pieceId !== pieceId || play.auto || play.notes === 0) continue;
+    const by = HANDS.filter((hand) => play.hands?.[hand] !== undefined);
+    played(play.bar, by.length > 0 ? by : HANDS, 1);
+  }
+  const asked = hands.length > 0 ? hands : HANDS;
+  return (bar) => asked.some((hand) => (times.get(`${hand}${bar}`) ?? 0) < TIMES_READ);
+}

@@ -205,6 +205,8 @@ export interface PlaySessionOptions {
    * run ends, starts over or is left; the player's practice record keeps them. Left out: nothing is kept.
    */
   answers?: (answers: ItemAnswer[]) => void;
+  /** Whether a bar of the played chart is still read and not known by heart (ft_1_51 rule 1), asked at each note. Left out: every bar is. */
+  barRead?: (bar: number) => boolean;
   /**
    * The screen's clock now (ms): when each note began to be awaited, for a key light after a wait (ft_Y_06 rule 12) and the
    * time to the right key in Wait mode (ft_1_61 rule 3). Left out: neither is kept.
@@ -540,7 +542,7 @@ export class PlaySession {
         this.keyLightPlay = keyLightAfterEvent(this.keyLightPlay, event);
         this.watchShift(event);
         const now = this.options.now;
-        const answer = now && !this.transport ? this.reach.judged(event, now()) : undefined;
+        const answer = now && !this.transport ? this.reach.judged(event, now(), this.isRead(event)) : undefined;
         if (answer && event.type === 'NoteJudged') {
           const reachMs = answer.firstTry ? answer.latencyMs ?? null : null;
           if (event.stepIndex === this.offeredStep) this.options.keyLights?.waitNote?.(reachMs);
@@ -561,9 +563,12 @@ export class PlaySession {
         this.heldKeys.judged(events);
         if (this.touchShown) this.drawTouch();
         for (const event of events) {
-          this.notesRead.judged(event);
-          this.chordsPlayed.judged(event);
-          this.ladderPlayed?.judged(event);
+          const read = this.isRead(event);
+          if (read) {
+            this.notesRead.judged(event);
+            this.chordsPlayed.judged(event);
+          }
+          this.ladderPlayed?.judged(event, read);
         }
         if (events.some((e) => e.type === 'PieceCompleted')) this.keepAnswers();
         callbacks.onEvents?.(events, state);
@@ -586,6 +591,11 @@ export class PlaySession {
     // each player is told once, also one who comes to a piano whose shift was noticed before
     const tip = PIANO_SHIFT.shift === 0 || event.verdict === 'correct' ? null : markTipFor(this.scene, 'shift');
     if (tip !== null) this.say(tip, SHIFT_TIP_MS, true);
+  }
+
+  /** Whether what `event` tells was read: its bar is not known by heart yet (ft_1_51 rule 1). */
+  private isRead(event: JudgeEvent): boolean {
+    return event.type === 'PieceCompleted' || !('bar' in event) || (this.options.barRead?.(event.bar) ?? true);
   }
 
   /** The notes read and chords played so far to the practice record (ft_1_51 rule 1), each once. */

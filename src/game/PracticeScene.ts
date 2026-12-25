@@ -66,6 +66,7 @@ import { localDay } from '../core/sight/log';
 import { teacherMay } from './adminGuard';
 import { contextOf, MIDI_CHANGED } from './context';
 import { BarRecorder } from './practice/BarRecorder';
+import { barReader } from './practice/notesRead';
 import type { BarPlay } from '../core/progression/practiceLog';
 import { NowPlayingWriter, playFor } from './teacher/nowPlayingWriter';
 import { draftFromPractice, type HelperDraft } from './teacher/helperForm';
@@ -612,6 +613,8 @@ export class PracticeScene extends PixelScene {
   private paceClickFrom: number | null = null;
   /** Turns the judge's events into the practice log's bar plays; null for a draft preview. */
   private barRecorder: BarRecorder | null = null;
+  /** Whether a bar of this play is still read and not known by heart (ft_1_51 rule 1). */
+  private barRead: ((bar: number) => boolean) | null = null;
   /** The play written for the phone's playing-now line (ft_Y_18 step 10); none for a draft's preview. */
   private nowPlaying: NowPlayingWriter | null = null;
   /** The bars of this play as logged, for its evidence when it ends (core_14.AC3). */
@@ -1282,6 +1285,8 @@ export class PracticeScene extends PixelScene {
         this.keepLightWait();
         this.keepFades();
       },
+      // a bar played time and again is known by heart: its notes are no reading any more (ft_1_51 rule 1)
+      barRead: (bar) => this.barRead?.(bar) ?? true,
       ...(this.startData.sanctuary ? { sanctuaryCount: this.startData.sanctuary } : {}),
       callbacks: {
         onJudged: (event, state) => this.onJudged(event, state),
@@ -1307,6 +1312,8 @@ export class PracticeScene extends PixelScene {
     this.wasAway = false;
     this.autoSinceLogged = false;
     // a left hand written from the chords is not the piece's own: its bars say nothing about the piece
+    const { chart: played, play: { writtenBar } } = this.playSession;
+    this.barRead = barReader(() => contextOf(this).profiles.profile.practice, this.fullChart.id, played, (bar) => (writtenBar?.[bar] ?? bar) + (logged?.first ?? 0));
     this.barRecorder = this.preview || this.playsPartner ? null : new BarRecorder(this.playSession.chart, { pieceId: this.fullChart.id, mode: play.mode, tempoPercent: this.percent, section: logged }, () => new Date(), this.playSession.play.writtenBar);
     // the space bar: Tempo mode counts in at once (the click starts with the count-in in `update`); a start on the first
     // note, and the auto reset, wait for the start instead (core_01.AC10, AC11)

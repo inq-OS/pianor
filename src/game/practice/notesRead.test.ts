@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { chartWith } from '../../../tests/helpers/charts';
 import type { JudgeEvent } from '../../core/judge/types';
 import type { ItemAnswer } from '../../core/trainer/noteBook';
-import { notesReadInto } from './notesRead';
+import { EMPTY_PRACTICE_LOG, type BarPlay, type PracticeLog } from '../../core/progression';
+import { barReader, notesReadInto } from './notesRead';
 
 const hints = { noteNames: false, fingers: false };
 const MIDIS = [60, 62, 67];
@@ -12,10 +13,10 @@ const judged = (i: number): JudgeEvent => ({ type: 'NoteJudged', v: 2, timeMs: i
 const done = { type: 'PieceCompleted' } as JudgeEvent;
 
 /** What a run of the phrase leaves in the player's record. */
-function kept(events: readonly JudgeEvent[], asked: boolean): string[] {
+function kept(events: readonly JudgeEvent[], asked: boolean, barRead?: (bar: number) => boolean): string[] {
   const answers: ItemAnswer[] = [];
   const context = { profiles: { keepAnswers: (more: readonly ItemAnswer[]) => { answers.push(...more); return Promise.resolve(); } } };
-  const read = notesReadInto({ registry: { get: () => context } } as unknown as Phaser.Scene, asked ? chart : undefined);
+  const read = notesReadInto({ registry: { get: () => context } } as unknown as Phaser.Scene, asked ? chart : undefined, barRead);
   for (const event of events) read([event]);
   return answers.map((a) => a.item);
 }
@@ -35,5 +36,18 @@ describe('what a character\'s phrase leaves in the record (ft_1_51 rule 1, core_
 
   it('a phrase left halfway keeps nothing', () => {
     expect(kept([judged(0), judged(1)], true)).toEqual([]);
+  });
+
+  it('ft_1_51.AC12 a phrase of a piece is read until its bar was played twice, then it leaves only what the hands do', () => {
+    const at = (bar: number): BarPlay => ({ at: '2000-01-01T10:00:00.000Z', pieceId: 'p', bar, notes: 3, firstTry: 3, timing: null, mode: 'wait', tempoPercent: 100, section: null, misses: [] });
+    let log: PracticeLog = EMPTY_PRACTICE_LOG;
+    const read = barReader(() => log, 'p', chart, (bar) => bar + 4);
+    const phrase = () => kept([judged(0), judged(1), judged(2), done], true, read).filter((i) => !i.startsWith('hands:'));
+    const first = phrase();
+    expect(first.length).toBeGreaterThan(MIDIS.length);
+    log = { bars: [at(4), at(0), at(0)] };
+    expect(phrase()).toEqual(first);
+    log = { bars: [...log.bars, at(4)] };
+    expect(phrase()).toEqual([]);
   });
 });
