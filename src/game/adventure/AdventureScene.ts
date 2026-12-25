@@ -1701,8 +1701,8 @@ export class AdventureScene extends PixelScene {
     return tune ? toldOf(tune, pieces.list(), profiles.hiddenPieces, bandTitleOf) : null;
   }
 
-  /** The hour and the wind the scene shows. */
-  private lookNow(): Pick<SceneLook, 'phase' | 'wind'> {
+  /** The hour, the wind and the weather the scene shows. */
+  private lookNow(): Pick<SceneLook, 'phase' | 'wind' | 'weather'> {
     const { sky } = contextOf(this).flags;
     return this.look ?? currentLook(sky.now ?? Date.now(), sky.phase, sky.wind, sky.weather);
   }

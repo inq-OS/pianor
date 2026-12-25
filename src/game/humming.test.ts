@@ -89,6 +89,10 @@ describe('how a character plays written music (ft_1_82.AC15)', () => {
     expect(loudness('fisherman', { phase: 'day', wind: 3 })).toBeGreaterThan(loudness('fisherman') + 8);
   });
 
+  it('ft_1_82.AC34 the fiddler plays softer in the rain', () => {
+    expect(loudness('fiddler', { phase: 'day', wind: 1, weather: 'rain' })).toBeLessThan(loudness('fiddler') - 4);
+  });
+
   it('goes by the dials the admin turned for it, and by its own for the rest', () => {
     const quick = playsLike('oak-spirit', day, { nature: { pace: 1 } })(phrase);
     expect(quick.lengthMs).toBeLessThan(playsLike('oak-spirit', day)(phrase).lengthMs * 0.9);

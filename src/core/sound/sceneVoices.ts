@@ -9,6 +9,7 @@ import type { Dials } from '../character/nature';
 import { pitchClass } from '../chart/pitch';
 import type { SkyPhase } from '../sky/skyPhase';
 import type { Wind } from '../sky/wind';
+import type { Weather } from '../sky/weather';
 import { habitSchema, HABITS_KEPT } from '../voices/habitNames';
 import type { Rng, Tune } from './music';
 
@@ -120,11 +121,16 @@ export interface VoiceState {
 }
 export const startVoices = (): VoiceState => ({ last: null, row: 0, phrase: undefined, played: new Map(), said: new Map(), places: new Map(), begun: new Map(), done: new Map() });
 
-/** The hour and the wind of the place while a character plays: they turn its nature a little. */
+/** The hour, the wind and the weather of the place while a character plays: they turn its nature a little. */
 export interface PlaceNow {
   readonly phase: SkyPhase;
   readonly wind: Wind;
+  /** Clear where it is not said. */
+  readonly weather?: Weather | undefined;
 }
+
+/** What of the weather is felt, by the name a character's file gives it: the storm (the strongest wind), else rain; undefined on any other day. */
+export const feltWeather = ({ wind, weather }: PlaceNow): 'storm' | 'rain' | undefined => (wind === 3 ? 'storm' : weather === 'rain' ? 'rain' : undefined);
 
 /** What a character is to make a figure for: the chord, all of the tune's, whether it plays alone, the seconds to fill, what it said before, the tunes it took up and where in the last of them it is, the phrase just played by the one it takes over from, and the hour and wind of the place. */
 export interface HumRequest {
