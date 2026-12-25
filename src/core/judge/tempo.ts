@@ -422,7 +422,9 @@ export class TempoMode implements PlayMode {
     const note = here ?? onKey(step, false);
     const gap = note === undefined ? null : this.repeatGaps[note]!;
     if (gap === null || !this.transport.started) return null;
-    return this.transport.timeOfTick(step!.tick)! - this.transport.timeOfTick(step!.tick - gap)!;
+    const ms = this.transport.timeOfTick(step!.tick)! - this.transport.timeOfTick(step!.tick - gap)!;
+    // the following clock may have slowed for a late note just before: no longer than the gap at the set tempo
+    return ms * Math.min(1, this.transport.rate);
   }
 
   /** The same key again within a moment is one press sent twice, as in Wait mode (ft_0_08). */

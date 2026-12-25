@@ -93,6 +93,15 @@ describe('the likely ways of playing a Pulse run, element by element', () => {
     expect(run.counts).toBe(false);
   });
 
+  it('ft_1_64.AC3 one sixteenth a little short does not move the clock: the long note after it, right in time, is judged gold', () => {
+    const chart = chartFromAbc('C D E F | G A B c | c/4B/4A/4G/4 F2 E | C4 |');
+    const steps = buildSteps(chart);
+    // the last sixteenth comes 40 ms early, the note after it on its place
+    const at = steps.findIndex((s) => s.tick === 8 * 480 + 360);
+    const run = pulseRun(chart, play(chart, (ms, i) => (i === at + 1 ? ms - 40 : ms)), 80);
+    expect(run.notes[at + 2]).toMatchObject({ band: 'gold' });
+  });
+
   it('ft_1_64.AC3 triplets, a 6/8 piece, a pick-up, two hands and ties played in time count', () => {
     const cases: Record<string, Chart> = {
       triplets: chartFromAbc('(3CDE F G | (3cBA G F | E4 |'),

@@ -28,12 +28,13 @@ import { baselineBpm, TEMPO_RULES } from './tempo';
 
 /**
  * `AX-3 provisional` (ft_1_64 rule 16), tunables of the System config page: a note within `bandGold` of a beat is gold,
- * `bandSilver` silver, `bandBronze` bronze and in time, or within `floorMs` whatever the beat (the keyboard's jitter); a run
+ * `bandSilver` silver, `bandBronze` bronze and in time, or within `floorMs` whatever the beat (the keyboard's jitter), and for
+ * bronze within `floorBronzeMs` (on a quick beat two hands 30 ms apart, each key 15 ms off, are that far out and still in time); a run
  * counts with its tempo changed less than `driftMax` from start to end; the whole piece counts `wholeRuns` times; the click
  * helps after `helpAfter` runs of a step that did not count; a step met inside Notes gives way for the day after `chunkTries`
  * runs in a row that did not count (rule 17), and at 0 Pulse comes only after the whole of Notes.
  */
-export const PULSE_RULES = { bandGold: 0.1, bandSilver: 0.15, bandBronze: 0.2, floorMs: 30, driftMax: 0.1, wholeRuns: 2, helpAfter: 3, chunkTries: 6 };
+export const PULSE_RULES = { bandGold: 0.1, bandSilver: 0.15, bandBronze: 0.2, floorMs: 30, floorBronzeMs: 60, driftMax: 0.1, wholeRuns: 2, helpAfter: 3, chunkTries: 6 };
 
 /**
  * The clock's lock-on (`AX-3 provisional`, ft_1_64 rule 4): for the run's first `lockBars` bars, and its first `lockGaps`
@@ -135,13 +136,13 @@ const weightedMedian = (values: readonly { value: number; weight: number }[]): n
   return sorted.at(-1)!.value;
 };
 
-/** The band of a deviation of `deviation` beats at a beat of `beatMs` (rule 5): the tightest it meets, the floor in ms the least. */
+/** The band of a deviation of `deviation` beats at a beat of `beatMs` (rule 5): the tightest it meets, the floors in ms the least. */
 export function bandOf(deviation: number, beatMs: number): Medal | 'out' {
   const ms = Math.abs(deviation) * beatMs;
-  const within = (share: number) => ms <= Math.max(share * beatMs, PULSE_RULES.floorMs) + 1e-9;
+  const within = (share: number, floorMs = PULSE_RULES.floorMs) => ms <= Math.max(share * beatMs, floorMs) + 1e-9;
   if (within(PULSE_RULES.bandGold)) return 'gold';
   if (within(PULSE_RULES.bandSilver)) return 'silver';
-  return within(PULSE_RULES.bandBronze) ? 'bronze' : 'out';
+  return within(PULSE_RULES.bandBronze, PULSE_RULES.floorBronzeMs) ? 'bronze' : 'out';
 }
 
 /** The written time (ms) from one note to the next at the chart's tempo: as heard (swung in a swing piece) and as written (even). */
@@ -285,7 +286,9 @@ class PulseClock {
       return;
     }
     this.judge(p, this.rate);
-    if (!slipped) this.rate = this.locked * followRate(this.rate / this.locked, speed / this.locked, DEFAULT_FOLLOW_RULES);
+    // a gap shorter than a beat moves the clock by its share of a beat: a few ms off are much of a short gap and say little of the pace
+    const gain = DEFAULT_FOLLOW_RULES.gain * Math.min(1, written / beat);
+    if (!slipped) this.rate = this.locked * followRate(this.rate / this.locked, speed / this.locked, { ...DEFAULT_FOLLOW_RULES, gain });
   }
 
   /** The student's pace on the clock, played ms per written ms; 1 before it has one. */

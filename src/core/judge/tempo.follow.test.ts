@@ -137,6 +137,19 @@ describe('TempoMode: the following clock (core_01.AC12)', () => {
     expect(transport.rate).toBe(before);
   });
 
+  it('core_01.AC12 a fast repeated key is a new press though the clock has slowed for the notes before it', () => {
+    // four quarters, then one key twice, a triplet eighth (167 ms) apart: a second press after 70 ms is early, not a key sent twice
+    const repeat = chartWith([...[60, 62, 64, 65].map((midi, i) => ({ tick: i * 480, dur: 480, midi })), { tick: 1920, dur: 160, midi: 67 }, { tick: 2080, dur: 160, midi: 67 }]);
+    const { transport, mode } = following(DEFAULT_FOLLOW_RULES, repeat);
+    [62, 64, 65, 67].forEach((midi, i) => {
+      mode.advance(1000 + (i + 1) * 640);
+      mode.handle(on(midi, 1000 + (i + 1) * 640));
+    });
+    expect(transport.rate).toBeLessThan(0.87);
+    mode.handle({ ...on(67, 3620), kind: 'off', velocity: 0 });
+    expect(rights(mode.handle(on(67, 3630)))).toHaveLength(1);
+  });
+
   it('core_01.AC12 with a band of 0 the tempo is kept and only the waiting is left', () => {
     const { transport, mode } = following({ band: 0, gain: 0.25 });
     mode.handle(on(62, 1550));

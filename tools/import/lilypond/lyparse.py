@@ -444,8 +444,15 @@ class Parser:
             return
         if x.t == 'CMD' and n is not None and x.v in NAMED_MARKS:
             s.next(); n.__dict__.setdefault('marks', []).append(NAMED_MARKS[x.v]); return
-        if x.t == 'NUM': s.next(); return
+        if x.t == 'NUM':
+            s.next()
+            # one finger after one note; the fingers printed after a chord do not say which key each is for
+            if n is not None and len(n.pitches or []) == 1 and str(x.v) in '12345': n.__dict__.setdefault('marks', []).append(f'finger:{x.v}')
+            return
+        if x.t == 'P' and x.v in '()': return
         if x.t == 'STR': s.next(); return
+        if x.t == 'CMD' and n is not None and x.v in DYNAMICS:
+            s.next(); n.__dict__.setdefault('marks', []).append(f'dynamic:{x.v}'); return
         if x.t == 'CMD': s.parse_postfix_cmd(); return
         if x.t == 'SCM': s.next(); return
         s.warn(f'odd articulation {x} at {x.pos}')
@@ -487,7 +494,8 @@ class Parser:
             x = s.peek()
             if x.t == 'P':
                 if x.v == '~': s.next(); n.tie = True; continue
-                if x.v in '()[]': s.next(); continue
+                if x.v in '()': s.next(); n.__dict__.setdefault('marks', []).append('slur:start' if x.v == '(' else 'slur:stop'); continue
+                if x.v in '[]': s.next(); continue
                 if x.v in '-^_':
                     s.next(); s.parse_artic_after_dir(n); continue
                 if x.v == ':':
@@ -509,6 +517,7 @@ class Parser:
                     return
                 if c in POSTFIX_CMDS:
                     s.next()
+                    if c in DYNAMICS: n.__dict__.setdefault('marks', []).append(f'dynamic:{c}')
                     if c in NAMED_MARKS: n.__dict__.setdefault('marks', []).append(NAMED_MARKS[c])
                     continue
                 return
@@ -676,12 +685,15 @@ class Parser:
         s.warn(f'unknown command \\{c} at {x.pos} (no-op)')
         return N('noop')
 
-# Articulations and ornaments kept on the note, as their MusicXML element names: the shorthand after - ^ _ (-. -> -^ -! -| --)
+# Marks kept on the note: articulations and ornaments as their MusicXML element names, `dynamic:`, `finger:` and `slur:` with their value. The shorthand after - ^ _ (-. -> -^ -! -| --)
 # and the named commands. LilyPond 2.10 wrote the staccatissimo -|, later versions -!.
 SHORT_MARKS = {'.': 'staccato', '>': 'accent', '^': 'strong-accent', '!': 'staccatissimo', '|': 'staccatissimo', '-': 'tenuto'}
 NAMED_MARKS = {'staccato': 'staccato', 'accent': 'accent', 'marcato': 'strong-accent', 'staccatissimo': 'staccatissimo',
                'tenuto': 'tenuto', 'fermata': 'fermata', 'trill': 'trill-mark', 'prall': 'inverted-mordent',
                'mordent': 'mordent', 'turn': 'turn'}
+
+# The loudness marks the game draws; the others (sfz, fp) and the hairpins are left out.
+DYNAMICS = ('pp', 'p', 'mp', 'mf', 'f', 'ff')
 
 POSTFIX_CMDS = set('''p pp ppp pppp f ff fff ffff mp mf fp sf sff sfz fz rfz sfp
  accent marcato staccato staccatissimo tenuto portato fermata shortfermata longfermata trill prall mordent turn
