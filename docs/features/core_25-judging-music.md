@@ -53,7 +53,7 @@ Index: [FEATURES.md](FEATURES.md). An agent reads notes and hears nothing, yet a
 | 5 | People's marks correct the limits (rule 8) | not built |
 | 6 | Made phrases, in a character's voice too, refused for a bar that leans on a clash with a held left hand ([core_21](core_21-templates.md) rule 38). Rubs and hanging notes as such stay pointers: refusing them all showed no gain on 28 pairs; a foreign note was met in none of 1,925 made pairs | built |
 | 7 | An importer's report names where a misread note is likeliest: not by the findings, which name 2 to 19 in 100 planted misreadings, but by the bars that are another bar but for one note, which name 41 to 45 ([ft_Y_04](ft_Y_04-piece-import.md)) | built |
-| 8 | Jazz and other styles: a style's own rules, chord names given instead of guessed, rates from six collections, the hidden test on jazz (rule 10; for ft_1_58 and ft_1_81) | built |
+| 8 | Jazz and other styles: a style's own rules, chord names given instead of guessed, rates from six collections, the hidden test on jazz (rule 10; for ft_1_58 and ft_1_94) | built |
 
 ## Acceptance criteria
 
@@ -75,7 +75,7 @@ Index: [FEATURES.md](FEATURES.md). An agent reads notes and hears nothing, yet a
 
 - NEEDS-HUMAN: a piano teacher marks one board of 14 pieces by ear (slice 5); until then no person has checked a verdict.
 - TODO(R2): compare with a print the corpus bars that differ from a like bar only by a sharp or flat, on the computer that has the prints: `czerny-op599-49` bars 2 and 6, `czerny-op840-05` 30 and 38, `duvernoy-op176-07` 20 and 24, `-13` 13 and 16, `-18` 22, 23 and 30, `gurlitt-op82-32` 14, `-47` 1, 2 and 6, `-49` 7 and 22, `-63` 13, `lemoine-op37-12` 6 and 22, `-16` 3 and 11, `-25` 34, `-26` 26 and 31, `-42` 38 and 39, `schumann-op68-14` 38, 43, 56 and 60. Also `lemoine-op37-33` bar 6 (an E held four beats against the E flat of the next chord, where the bars around hold two), `burgmuller-op100-07` bar 8 and `duvernoy-op176-16` bars 16 and 18, which both ways of judging refused.
-- IDEA: the hidden test on whole pieces of the other styles, once there are enough with chord names: blues choruses, rags, and the tunes made for ft_1_81.
+- IDEA: the hidden test on whole pieces of the other styles, once there are enough with chord names: blues choruses, rags, and the tunes made for ft_1_94.
 - IDEA: count what tango and bossa nova hold over their chords from the free sets in the research library (section 12), to replace practice in rule 10.
 - IDEA: reviewers with no facts marked real one-hand book phrases below made ones of the same difficulty: are drills and accompaniment figures judged fairly?
 - IDEA: the outside test marked by five folk music experts (60 made slängpolskor, research library section 2): does our judge put tunes in their order?
