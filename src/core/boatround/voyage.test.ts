@@ -3,7 +3,7 @@ import { Random } from '../random';
 import { SHIPPED_LADDERS } from '../../../tests/helpers/ladders';
 import { tuneRequest } from './ask';
 import { makeTune, rubs } from './tune';
-import { aloneChart, BOAT_RULES, BOAT_STEPS, boatNotes, boatOnPage, boatRoundOf, boatStepAfter, BoatVoice, clicksOf, countAt, mayLook, onPage, pageChart, paceOf, phraseOf, phraseTicks, roundPhrases, roundTicks, studentChart } from './voyage';
+import { aloneChart, BOAT_RULES, BOAT_STEPS, boatNotes, boatOnPage, boatRoundOf, boatStepAfter, BoatVoice, clicksOf, countAt, mayLook, onPage, pageChart, paceOf, phraseOf, phraseTicks, roundPhrases, roundTicks, studentChart, thirdChart, thirdOnPage } from './voyage';
 
 const tune = makeTune({ low: 0, high: 7, eighths: true }, Random.derive('voyage', 1));
 const PHRASE_TICKS = phraseTicks(tune);
@@ -54,7 +54,7 @@ describe('the round (ft_1_86.AC2)', () => {
 });
 
 describe('the round in both hands (ft_1_86.AC11)', () => {
-  const hands = BOAT_STEPS[3]!, part = (lap: number, track: string) => pageChart(tune, 60, hands, lap).notes.filter((n) => n.track === track).map((n) => [n.tick, n.midi]);
+  const hands = BOAT_STEPS.find((s) => s.hands)!, part = (lap: number, track: string) => pageChart(tune, 60, hands, lap).notes.filter((n) => n.track === track).map((n) => [n.tick, n.midi]);
   const whole = pageChart(tune, 60).notes.map((n) => [n.tick, n.midi] as const);
   const shifted = (by: number, down: number) => whole.filter(([tick]) => tick + by < 4 * PHRASE_TICKS).map(([tick, midi]) => [tick + by, midi - down]);
 
@@ -94,7 +94,53 @@ describe('the round in both hands (ft_1_86.AC11)', () => {
 
   it('comes after the boat that sails first, for who can play it', () => {
     const behindDone = [{ kind: 'boat-round', step: 'behind', counted: true }];
-    expect([boatStepAfter(behindDone).id, boatStepAfter(behindDone, true).id, boatStepAfter([], true).id]).toEqual(['behind', 'both-hands', 'waits']);
+    expect([boatStepAfter(behindDone).id, boatStepAfter(behindDone, { bothHands: true }).id, boatStepAfter([], { bothHands: true }).id]).toEqual(['behind', 'both-hands', 'waits']);
+  });
+});
+
+describe('the third voice (ft_1_86.AC15)', () => {
+  const three = BOAT_STEPS.find((s) => s.third)!;
+
+  it('has the same tune two phrases behind the student and an octave higher, and ends the round alone', () => {
+    const student = studentChart(tune, three, 60), third = thirdChart(tune, three, 60);
+    expect(third.notes.map((n) => [n.tick - 2 * PHRASE_TICKS, n.midi - 12])).toEqual(student.notes.map((n) => [n.tick, n.midi]));
+    expect(boatNotes(tune, three)).toEqual(boatNotes(tune, sails));
+    expect(roundTicks(tune, three)).toBe(roundTicks(tune, sails) + PHRASE_TICKS);
+    expect(third.bars.at(-1)!.endTick).toBe(roundTicks(tune, three));
+  });
+
+  it('stands at the page\'s beginning until it comes in, then under the note it plays, and is gone when it is through', () => {
+    expect([0, 2 * PHRASE_TICKS - 1].map((tick) => thirdOnPage(tune, tick))).toEqual([{ at: 0, begun: false }, { at: 0, begun: false }]);
+    expect(thirdOnPage(tune, 6 * PHRASE_TICKS + 480)).toEqual({ at: 480, begun: true });
+    expect(thirdOnPage(tune, roundTicks(tune, three)).at).toBeNull();
+  });
+
+  it('never rubs on a strong beat with the others, whatever the tune', () => {
+    for (let seed = 0; seed < 6; seed++) {
+      const made = makeTune({ low: 0, high: seed % 2 ? 9 : 5, eighths: seed % 2 === 1 }, Random.derive('three', seed)), third = thirdChart(made, three, 60).notes;
+      const student = studentChart(made, three, 60).notes, boat = boatNotes(made, three).map((n) => ({ tick: n.tick, dur: n.end - n.tick, midi: n.midi }));
+      const at = (notes: readonly { tick: number; dur: number; midi: number }[], tick: number) => notes.find((n) => n.tick <= tick && tick < n.tick + n.dur)?.midi;
+      for (let tick = 0; tick < roundTicks(made, three); tick += 960) {
+        const heard = [student, boat, third].flatMap((notes) => at(notes, tick) ?? []);
+        expect(heard).toHaveLength([0, PHRASE_TICKS, 2 * PHRASE_TICKS].filter((from) => tick >= from && tick < from + 8 * PHRASE_TICKS).length);
+        for (const [i, a] of heard.entries()) for (const b of heard.slice(i + 1)) expect(rubs(degreeOf(a), degreeOf(b))).toBe(false);
+      }
+    }
+  });
+
+  it('is asked once the student comes in behind the boat and somebody is there for it, also after both hands; then the two come by turns', () => {
+    const round = (step: string, counted = true) => ({ kind: 'boat-round', step, counted }), all = { bothHands: true, third: true };
+    expect(boatStepAfter([round('sails')], all).id).toBe('behind');
+    expect(boatStepAfter([round('behind')], all).id).toBe('three');
+    expect(boatStepAfter([round('behind')], { bothHands: true }).id).toBe('both-hands');
+    expect(boatStepAfter([round('behind'), round('three', false)], all).id).toBe('three');
+    expect(boatStepAfter([round('behind'), round('both-hands', false)], all).id).toBe('three');
+    expect(boatStepAfter([round('behind'), round('three')], all).id).toBe('both-hands');
+    expect(boatStepAfter([round('behind'), round('three'), round('both-hands')], all).id).toBe('three');
+    expect(boatStepAfter([round('behind'), round('both-hands'), round('three')], all).id).toBe('both-hands');
+    // nobody there: as before
+    expect(boatStepAfter([round('behind'), round('three')], {}).id).toBe('behind');
+    expect(boatStepAfter([round('three'), round('both-hands')], { third: true }).id).toBe('three');
   });
 });
 

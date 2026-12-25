@@ -388,6 +388,8 @@ export const strings = {
   'bench.texture.openFifth': 'open fifth',
   'bench.texture.brokenFifth': 'broken fifth',
   'bench.texture.chords': 'chords',
+  'bench.texture.movingBass': 'moving bass',
+  'bench.texture.brokenChord': 'broken chords',
   'bench.remake': 'Remake',
   'bench.remake.what': 'Change',
   'bench.remake.bar': 'Bar',
