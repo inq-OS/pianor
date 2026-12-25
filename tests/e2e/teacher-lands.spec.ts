@@ -80,14 +80,14 @@ test.describe('the teacher comes to Keri (ft_1_27)', () => {
   });
 
   test('ft_1_27.AC2 she comes while the student is in the room: her boat does not sail in after that', async ({ page }) => {
-    const errors = await open(page, '1998-11-20', '&landing=1', { now: '1998-11-20T11:59:50', testTime: '12:00' });
+    const errors = await open(page, '1998-11-20', '&landing=1', { now: '1998-11-20T11:59:30', testTime: '12:00' });
     await clickButton(page, 'profiles', 0);
     await waitForScene(page, 'profile');
     const here = () => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { teacherHere: boolean }).teacherHere);
     // Kiur's line on opening is left: she comes in when nobody speaks
     await expect.poll(() => speaker(page)).toBe('kiur');
     await page.keyboard.press('Escape');
-    await expect.poll(here, { timeout: 30_000 }).toBe(true);
+    await expect.poll(here, { timeout: 60_000 }).toBe(true);
     // the room again some minutes later (the set clock starts over with each visit)
     await page.evaluate((now) => {
       (window.__game.registry.get('context') as unknown as { flags: { sky: { now: number } } }).flags.sky.now = now;
