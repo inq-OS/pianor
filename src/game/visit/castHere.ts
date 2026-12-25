@@ -142,10 +142,9 @@ async function standing(scene: Phaser.Scene, input: CastHereInput): Promise<{ re
   const { profiles, pieces, castDefaults } = contextOf(scene);
   const defaults = await castDefaults.read();
   const curriculum = withCastDefaults(input.curriculum, defaults.cast);
-  const barCount = (piece: string) => pieces.find(piece)?.chart.bars.length;
   const learned = tunePieces(pieces.list()).map((p) => p.chart).filter((chart) => pieceLearned(chart, profiles.learnProgressOf(chart.id), profiles.learnSettings)).map((c) => c.id);
   const at = (outing: Outing): CastToday => castToday({
-    day: input.day, log: input.log, dayOf: (iso) => dayString(new Date(iso)), barCount, characters: [...CHARACTERS.values()], world: input.world,
+    day: input.day, log: input.log, dayOf: (iso) => dayString(new Date(iso)), characters: [...CHARACTERS.values()], world: input.world,
     curriculum, openScenes: openHaunts(scene), learned, minute: input.minute, outing, player: input.player, answers: needsAnswered(scene),
     ballads: BALLADS.map(({ tune }) => tune), styles: STYLE_TUNES.map(({ id }) => id),
     fireBook: { musicians: MUSICIANS, tunes: bandTuneKinds(scene) },

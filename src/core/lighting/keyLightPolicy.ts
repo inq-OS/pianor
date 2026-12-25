@@ -11,7 +11,7 @@ import type { CharacterId, PieceId } from '../contracts';
 export type KeyboardChoice = 'ez-220' | 'acoustic';
 
 /**
- * A teaching run is one a teacher's tool starts or governs (learning, a character's teach and tug, the autotrainer, a plan
+ * A teaching run is one a teacher's tool starts or governs (learning, a character's teach and exchange, the autotrainer, a plan
  * node, a check-up); every other play of a piece is standalone and never limited.
  */
 export type RunKind = 'standalone' | 'teaching';

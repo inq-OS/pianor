@@ -4,6 +4,7 @@
  * somewhere else. The form says which bars are the same; the notes are searched for as those of the round are (ft_1_86), but
  * freely, for nobody sings against them. A pitch is a white key, counted in steps from middle C. Pure.
  */
+import { FOLK_FORMS, type FormBar } from '../folkForms.ts';
 import { phraseWorth, type Phrase, type RoundTune, type TuneRequest } from '../boatround/index.ts';
 import type { Random } from '../random.ts';
 
@@ -26,16 +27,15 @@ const LEADS: Part = { rhythm: 'other', chords: [[3, 0], [5, 3], [0, 3], [1, 0], 
 /** Said once more a step lower, it stands on the next chord. */
 const AWAY: Part = { rhythm: 'other', chords: [[1, 1], [5, 5], [4, 4]] };
 
-/** A bar of the tune: which of its pieces it is, moved by so many steps. */
-interface Slot { readonly piece: string; readonly by: number }
-interface Form { readonly pieces: Readonly<Record<string, Part>>; readonly bars: readonly Slot[] }
-const form = (pieces: Form['pieces'], bars: string): Form => ({ pieces, bars: bars.split(' ').map((bar) => ({ piece: bar[0]!, by: Number(bar.slice(1)) })) });
+
+interface Form { readonly pieces: Readonly<Record<string, Part>>; readonly bars: readonly FormBar[] }
+const form = (pieces: Form['pieces'], bars: readonly FormBar[]): Form => ({ pieces, bars });
 
 /** `AX-3 provisional:` the forms: the same said three times with other ends, and something else between; and a question of four bars, its beginning moved up a step or not, with its answer. */
 const FORMS: readonly Form[] = [
-  form({ a: BEGINS, b: ASKS, c: WAITS, d: AWAY, h: HOME }, 'a b a c d d-1 a h'),
-  form({ a: BEGINS, b: STOPS, c: LEADS, d: ASKS, e: LEADS, h: HOME }, 'a b c d a b e h'),
-  form({ a: BEGINS, b: STOPS, d: ASKS, e: LEADS, h: HOME }, 'a b a1 d a b e h'),
+  form({ a: BEGINS, b: ASKS, c: WAITS, d: AWAY, h: HOME }, FOLK_FORMS.thrice),
+  form({ a: BEGINS, b: STOPS, c: LEADS, d: ASKS, e: LEADS, h: HOME }, FOLK_FORMS.answered),
+  form({ a: BEGINS, b: STOPS, d: ASKS, e: LEADS, h: HOME }, FOLK_FORMS.lifted),
 ];
 
 /** `AX-3 provisional:` what counts for the whole, set by blind boards of reviewer agents (ft_1_87, "How good the tunes are"). */
@@ -62,13 +62,17 @@ function endWorth(last: readonly number[]): number {
 /** `AX-3 provisional:` at most so many of the notes begin in the first halves of the bars, or of two who share the tune at half bars one has too little to play (ft_1_88). */
 const FIRST_HALVES = 0.64;
 
-/** The three rhythms of a tune, few enough to be heard again: all the ways that share its notes well enough. */
-function rhythmsFor({ pieces, bars }: Form, eighths: boolean): Record<Part['rhythm'], Rhythm>[] {
+/** `AX-3 provisional:` where bars are shared note by note, so many of those between the first and the last have quick notes. */
+const QUICK_BARS = 4;
+
+/** The three rhythms of a tune, few enough to be heard again: all the ways that share its notes well enough; for `shared` bars those with quick notes in most of them. */
+function rhythmsFor({ pieces, bars }: Form, eighths: boolean, shared: boolean): Record<Part['rhythm'], Rhythm>[] {
   const read = (all: readonly Rhythm[]) => all.filter((r) => eighths || !r.includes(1)), going = read(GOING);
   const early = (rhythm: Rhythm) => { let at = 0; return rhythm.filter((length) => (at += length) - length < 4).length; };
   const ways = going.flatMap((first) => going.filter((r) => r !== first).flatMap((other) => read(RESTING).filter((r) => ![first, other].some((o) => String(o) === String(r))).map((rest) => ({ first, other, rest }))));
   return ways.filter((way) => {
     const all = bars.map(({ piece }) => way[pieces[piece]!.rhythm]), count = (of: (r: Rhythm) => number) => all.reduce((sum, r) => sum + of(r), 0);
+    if (shared && all.slice(1, LAST).filter((r) => r.includes(1)).length < QUICK_BARS) return false;
     return count(early) <= FIRST_HALVES * count((r) => r.length);
   });
 }
@@ -108,10 +112,10 @@ function worthOf({ pieces: parts, bars }: Form, pieces: Pieces, ask: TuneRequest
   return score;
 }
 
-/** Makes a tune by weighing every rule at once over the whole (simulated annealing); it stops every few changes, so a screen can make one between its frames. */
-export function* emberTuneInSteps(ask: TuneRequest, random: Random): Generator<undefined, RoundTune> {
+/** Makes a tune by weighing every rule at once over the whole (simulated annealing); it stops every few changes, so a screen can make one between its frames. `shared`: for bars shared note by note (rule 6). */
+export function* emberTuneInSteps(ask: TuneRequest, random: Random, shared = false): Generator<undefined, RoundTune> {
   const inside = (step: number) => Math.min(ask.high, Math.max(ask.low, step));
-  const form = random.pick(FORMS), names = Object.keys(form.pieces), ways = rhythmsFor(form, ask.eighths);
+  const form = random.pick(FORMS), names = Object.keys(form.pieces), ways = rhythmsFor(form, ask.eighths, shared);
   let best: RoundTune | null = null;
   for (let start = 0; start < SEARCH.starts; start++) {
     const rhythms = random.pick(ways);

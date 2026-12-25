@@ -1,23 +1,26 @@
 import type Phaser from 'phaser';
 import { PLAYBACK_VELOCITY, playbackNotes, type Chart } from '../../core/chart';
 import { playsPlainly, type Plays } from '../../core/voices/playing';
+import type { DotState } from '../../core/exchange/concept';
 import { answer, leave, startExchange, tokenNow, type ExchangeRules, type ExchangeState } from '../../core/exchange/answer';
 import type { TurnCharts } from '../../core/exchange/exchangePlay';
-import { choiceOf, moveDue, openAnswers, studentFirst, type Move, type MoveTurn } from '../../core/exchange/moves';
+import { characterEnds, choiceOf, moveDue, openAnswers, studentFirst, type Move, type MoveTurn } from '../../core/exchange/moves';
 import type { ExchangeWarmUp } from '../../core/exchange/warmUp';
 import { showEndable, showSteps, type ShowOnset, type ShowStep } from '../../core/exchange/show';
 import { isEcho } from '../../core/exchange/trial';
 import { buildSteps, type JudgeEvent, type NoteJudged, type NoteProgress, type PlayState } from '../../core/judge';
 import { againButton, conceptPlate, exchangeStrip, madeMark, tallyRings, turnBlocks } from '../../core/layout/exchangeStrip';
 import { playedMark } from '../../core/layout/playedMark';
-import { awaitedStep } from '../../core/autoplay';
+import { awaitedStep, type AwaitedStep } from '../../core/autoplay';
+import { keyPlanOf, plannedKey } from '../../core/piano/standIn';
 import type { Rect } from '../../core/layout/rect';
 import type { StaffLayout } from '../../core/layout/staffTypes';
-import { noteLabel, type NoteNaming } from '../../core/text/noteName';
+import { noteLabel } from '../../core/text/noteName';
 import { contextOf } from '../context';
 import { motionAllowed } from '../motion';
 import { markStandIns, phraseMark, tellAwaited } from './awaitedKeys';
 import { barReader, notesReadInto } from '../practice/notesRead';
+import type { ExerciseLight } from '../young/ExerciseLight';
 import { PracticeController } from '../practice/PracticeController';
 import { ChartPlayer } from '../preview/ChartPlayer';
 import { exchangeToken } from '../ui/pixel/errandArt';
@@ -27,10 +30,11 @@ import { PixelImage } from '../ui/pixel/PixelObjects';
 import { SharpImage } from '../ui/sharp/SharpImage';
 import { sharpIcon } from '../ui/sharp/sharpIcons';
 import { STAFF_FONT } from '../ui/staff/staffFont';
+import { TREBLE_CLEF_STROKE } from '../ui/staff/glyphs';
 import { DEFAULT_THEME, type StaffView } from '../ui/staff/StaffView';
 import { overlayCatcher } from './overlayExit';
 import type { TalkPlace } from './talkView';
-import type { TugDevices } from './tugView';
+import type { SceneDevices } from './sceneDevices';
 
 /** How long the count after an answer stays before the next question, and the pause after the visitor's playing. */
 const FACT_MS = 2000;
@@ -49,7 +53,7 @@ const LEAF_HOP_MS = 160;
  * wrong key and the student. AX-3 provisional: violet for a visitor with no ink of its own, and its box a pale violet.
  */
 export const VISITOR_INK = 0x7b3fc4;
-const VISITOR_BOX = 0xe8def5;
+export const VISITOR_BOX = 0xe8def5;
 /** The student's answer: the cursor's blue. */
 export const STUDENT_INK = DEFAULT_THEME.cursor;
 /** The line of the open heads and stems of a concept's mark. */
@@ -109,7 +113,8 @@ export interface ExchangeConcept {
   readonly ladder: string;
   /** The student's level on the ladder now: read at every drawing, so a level risen in the exchange shows at once. */
   level(): number;
-  readonly top: number;
+  /** The dots after it (`conceptDots`), now. */
+  dots(): readonly DotState[];
 }
 
 /**
@@ -177,6 +182,8 @@ export class ExchangeView {
   /** The step whose dark note is lit again, after a wrong key or a long wait (`ahead`). */
   private relit = 0;
   private relight: Phaser.Time.TimerEvent | null = null;
+  /** A young player's key light over the answers (ft_1_61 rule 20); null without one. */
+  private readonly light: ExerciseLight | null;
 
   private constructor(
     private readonly scene: Phaser.Scene,
@@ -185,7 +192,7 @@ export class ExchangeView {
     private readonly concept: ExchangeConcept | undefined,
     private readonly rules: ExchangeRules,
     private readonly place: TalkPlace,
-    private readonly devices: Pick<TugDevices, 'piano' | 'clock' | 'keyboard'> & { readonly naming?: NoteNaming },
+    private readonly devices: Omit<SceneDevices, 'metronome'>,
     private readonly makeStaff: (chart: Chart, level?: Chart) => ExchangeStaff,
     private readonly handlers: ExchangeHandlers,
     private readonly door: Rect | undefined,
@@ -197,12 +204,14 @@ export class ExchangeView {
     private readonly plays: Plays,
     private readonly move: ExchangeMove | undefined,
     private readonly makeAnswers: ((charts: readonly Chart[]) => ExchangeStaff[]) | undefined,
+    private readonly once: boolean,
   ) {
     this.state = startExchange({ visitor, seed, questions: order }, rules);
     this.player = new ChartPlayer(devices.piano, devices.clock);
     this.showing = show;
     this.warmStage = warmUp ? 'plain' : null;
     this.moveShown = move?.shown ?? true;
+    this.light = devices.light?.((fraction) => this.staff?.view.setWaitRing(fraction)) ?? null;
   }
 
   /** Starts the exchange: the visitor asks its first question at once. */
@@ -211,7 +220,7 @@ export class ExchangeView {
     layer: Phaser.GameObjects.Container,
     input: {
       visitor: string; seed: string; questions: readonly ExchangeQuestion[]; rules: ExchangeRules; place: TalkPlace;
-      devices: Pick<TugDevices, 'piano' | 'clock' | 'keyboard'> & { readonly naming?: NoteNaming };
+      devices: Omit<SceneDevices, 'metronome'>;
       /** How the visitor plays its questions (ft_1_82 rule 11); absent, plainly. */
       plays?: Plays;
       /** The staff for a chart; with `level`, its top line stands where that chart's would. */
@@ -225,11 +234,13 @@ export class ExchangeView {
       /** The visitor's own move, and the staves of two answers side by side on one parchment (ft_1_21.AC37). */
       move?: ExchangeMove;
       answers?: (charts: readonly Chart[]) => ExchangeStaff[];
+      /** Asked once: a lost one ends by itself as a won one does, with no again button (the teacher in the intro, ft_1_31). */
+      once?: boolean;
     },
     handlers: ExchangeHandlers,
   ): ExchangeView {
     const charts = new Map(input.questions.map((q) => [q.pair, q]));
-    const view = new ExchangeView(scene, layer, charts, input.concept, input.rules, input.place, input.devices, input.staff, handlers, input.door, input.visitor, input.seed, input.questions.map((q) => q.pair), input.show ?? false, input.warmUp, input.plays ?? playsPlainly, input.move, input.answers);
+    const view = new ExchangeView(scene, layer, charts, input.concept, input.rules, input.place, input.devices, input.staff, handlers, input.door, input.visitor, input.seed, input.questions.map((q) => q.pair), input.show ?? false, input.warmUp, input.plays ?? playsPlainly, input.move, input.answers, input.once ?? false);
     if (view.showing) view.beginShow();
     view.ask();
     return view;
@@ -282,7 +293,7 @@ export class ExchangeView {
 
   /** A lost exchange's result stands until the student goes or tries again. */
   private get lostStands(): boolean {
-    return this.state.done === 'lost' && this.atEnd;
+    return this.state.done === 'lost' && !this.once && this.atEnd;
   }
 
   /** The one press after a lost exchange: another one at once (ft_1_21.AC28). */
@@ -356,6 +367,7 @@ export class ExchangeView {
   stop(): void {
     this.done = true;
     this.halt();
+    this.light?.stop();
     this.clear();
   }
 
@@ -397,6 +409,13 @@ export class ExchangeView {
     return pair === undefined ? undefined : this.questions.get(pair)?.turn;
   }
 
+  /** The awaited keys to the auto-player and to the key light, which never says which of two open answers is right. */
+  private tellAwaited(step: AwaitedStep | null, chart?: Chart): void {
+    tellAwaited(this.scene, step, chart);
+    const plan = chart ? keyPlanOf(chart) : null;
+    this.light?.ask(this.moved?.other && !this.choice ? null : step, (midi) => plannedKey(midi, plan));
+  }
+
   private halt(): void {
     this.playingNow = null;
     this.replaying = false;
@@ -409,7 +428,7 @@ export class ExchangeView {
     this.player.stop();
     this.controller?.dispose();
     this.controller = null;
-    tellAwaited(this.scene, null);
+    this.tellAwaited(null);
     this.silenceShow();
     this.stopKeys?.();
     this.stopKeys = null;
@@ -620,7 +639,7 @@ export class ExchangeView {
     this.controller = new PracticeController(turn.answer, this.devices.keyboard, {
       onChange: (state) => {
         this.played = state;
-        tellAwaited(this.scene, awaitedStep(turn.answer, state, mark), turn.answer);
+        this.tellAwaited(awaitedStep(turn.answer, state, mark), turn.answer);
         this.showAnswer();
       },
       onJudged: (event: NoteJudged, state) => {
@@ -637,7 +656,9 @@ export class ExchangeView {
         } else {
           this.choose(event.noteIndex, event.midi);
           this.notes += 1;
-          if (event.firstTry) this.firstTry += 1;
+          this.light?.noteRead(event.firstTry);
+          // a lit key was shown, not read
+          if (event.firstTry && !this.light?.given) this.firstTry += 1;
           this.staff?.view.setPlayed(null);
         }
       },
@@ -651,13 +672,13 @@ export class ExchangeView {
         const log = contextOf(this.scene)?.timingLog;
         if (log) for (const event of events) log.judged(event);
         // the notes read go to the player's note record, the values and steps to their ladders (ft_1_51 rule 1, ft_1_21.AC29)
-        notesRead(events);
+        notesRead(events, this.light?.given === true);
       },
     });
     // lit from the start, before any key: the cursor and the token say where to begin
     const start = this.controller.getState();
     this.played = start;
-    tellAwaited(this.scene, awaitedStep(turn.answer, start, mark), turn.answer);
+    this.tellAwaited(awaitedStep(turn.answer, start, mark), turn.answer);
     this.draw();
   }
 
@@ -770,7 +791,7 @@ export class ExchangeView {
   private afterAnswer(): void {
     this.controller?.dispose();
     this.controller = null;
-    tellAwaited(this.scene, null);
+    this.tellAwaited(null);
     this.playingNow = null;
     // the warm-up is no turn: nothing won or lost
     const warmed = this.warmStage !== null;
@@ -797,7 +818,7 @@ export class ExchangeView {
   /** After a count: the next question, or the end; a lost exchange stands with its again button until a press. */
   private next(): void {
     if (!this.state.done) this.ask();
-    else if (this.state.done !== 'lost') this.finish();
+    else if (this.state.done !== 'lost' || this.once) this.finish();
     else this.draw();
   }
 
@@ -805,6 +826,7 @@ export class ExchangeView {
     if (this.done) return;
     this.done = true;
     this.halt();
+    this.light?.stop();
     this.clear();
     this.handlers.playing(false);
     this.handlers.ended(this.state, again);
@@ -877,7 +899,7 @@ export class ExchangeView {
     if (!this.staff || !area || !this.concept) return;
     const { layout, view } = this.staff;
     const level = this.concept.level();
-    const plate = conceptPlate({ width: area.w, height: area.h }, this.concept.ladder, level, this.concept.top);
+    const plate = conceptPlate({ width: area.w, height: area.h }, this.concept.ladder, this.concept.dots());
     const g = this.sharp(area.x, area.y, 'conceptPlate');
     g.lineStyle(2, DEFAULT_THEME.ink, 1);
     for (const l of plate.lines) g.lineBetween(l.x1, l.y, l.x2, l.y);
@@ -888,6 +910,11 @@ export class ExchangeView {
       else g.fillEllipse(h.x, h.y, h.rx * 2, h.ry * 2);
     }
     for (const s of plate.stems) g.lineBetween(s.x - MARK_LINE / 2, s.y1, s.x - MARK_LINE / 2, s.y2);
+    if (plate.clef) {
+      const { x, y, space } = plate.clef;
+      TREBLE_CLEF_STROKE.forEach((p, i) => (i === 0 ? g.beginPath().moveTo(x + p.x * space, y + p.y * space) : g.lineTo(x + p.x * space, y + p.y * space)));
+      g.strokePath();
+    }
     for (const d of plate.dots) {
       if (d.state === 'next') g.lineStyle(Math.max(3, d.r * 0.4), VISITOR_INK, 1).strokeCircle(d.x, d.y, d.r * 0.9);
       else g.fillStyle(d.state === 'reached' ? VISITOR_INK : LEVEL_AHEAD, 1).fillCircle(d.x, d.y, d.r * (d.state === 'reached' ? 1 : 0.85));
@@ -970,7 +997,7 @@ export class ExchangeView {
       view.setCursorInk(null);
       this.showAnswer();
       // the visitor's part after the student's stays empty until it is played
-      if (this.moved?.move === 'lead' && this.fact === null) view.setHidden(turn.questionOnStaff);
+      if (characterEnds(this.moved?.move) && this.fact === null) view.setHidden(turn.questionOnStaff);
       // the lit note breathes until the first key, as at a lesson's start: your turn
       if (this.playingNow === 'student' && !this.showing) view.breathe(true);
     }

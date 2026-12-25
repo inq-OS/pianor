@@ -11,7 +11,7 @@
   "phrases": { "1": ["technician-1"] },
   "prizes": ["lamp-prism"],
   "lessons": ["talk.technician.who"],
-  "meet": { "practiceMinutes": 150, "cooldownCleanPlays": 3 },
+  "meet": { "practiceMinutes": 150 },
   "ailments": [{ "need": "pace", "picture": "wide-awake" }],
   "scenes": ["knoll", "crossroads", "plaza"],
   "likes": { "village": 6, "water": 3 },

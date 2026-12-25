@@ -21,14 +21,13 @@ describe('scenario files', () => {
     expect(() => scenarioSchema.parse({ ...base, activity: 'script', script: 'boat-arrives' })).toThrow(/scene and its script/);
   });
 
-  it('ft_1_21.AC10 the challenge scenario practises Puuvaim\'s piece and meets him in the knoll; it names both and plays enough to open the tug', () => {
-    expect(findScenario('challenge')).toMatchObject({ activity: 'challenge', piece: 'both-hands', scene: 'knoll', mode: 'wait', after: 'again', maxRuns: 3 });
-    const challenge = { ...base, activity: 'challenge', piece: 'both-hands', scene: 'knoll', after: 'again', maxRuns: 3 };
+  it('ft_1_21.AC10 the challenge scenario practises Puuvaim\'s piece and meets him in the knoll; it names both and says what the player learned before', () => {
+    expect(findScenario('challenge')).toMatchObject({ activity: 'challenge', piece: 'both-hands', scene: 'knoll', mode: 'wait', learned: expect.any(Array) });
+    const challenge = { ...base, activity: 'challenge', piece: 'both-hands', scene: 'knoll', learned: ['puuvaim-1'] };
     expect(scenarioSchema.parse(challenge).activity).toBe('challenge');
-    expect(() => scenarioSchema.parse({ ...challenge, scene: undefined })).toThrow(/piece and scene are needed/);
-    expect(() => scenarioSchema.parse({ ...challenge, piece: undefined })).toThrow(/piece and scene are needed/);
-    expect(() => scenarioSchema.parse({ ...challenge, maxRuns: 2 })).toThrow(/at least 3 runs/);
-    expect(() => scenarioSchema.parse({ ...challenge, after: 'stop' })).toThrow(/at least 3 runs/);
+    expect(() => scenarioSchema.parse({ ...challenge, scene: undefined })).toThrow(/piece, scene and learned are needed/);
+    expect(() => scenarioSchema.parse({ ...challenge, piece: undefined })).toThrow(/piece, scene and learned are needed/);
+    expect(() => scenarioSchema.parse({ ...challenge, learned: undefined })).toThrow(/learned/);
   });
 
   it('ft_1_27.AC2 the week scenario puts its piece on the curriculum and ends with the teacher\'s check-up, played in Wait mode', () => {

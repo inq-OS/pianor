@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { PieceResult } from '../judge/types';
 import { parseProgressionConfig } from './config';
 import progressionJson from '../../../content/curriculum/progression.json';
-import { addTrainerXp, addTugRecord, deriveProgress, emptyProfile, payExercise, payLine, profileSchema, recordAttempt, type ProfileData } from './profile';
+import { addTrainerXp, addExchangeRecord, deriveProgress, emptyProfile, payExercise, payLine, profileSchema, recordAttempt, type ProfileData } from './profile';
 import { SKILL_AXES } from './skillChart';
 import { skillOfItem, skillOfLadder, skillOfTopic, skillStanding, trainedXp, type SkillStandings } from './skillLevels';
 
@@ -28,7 +28,7 @@ describe('the six skills (ft_1_79)', () => {
     p = payExercise(p, 'ear:up7', { ...RIGHT, full: 10.6 }, 1, DAY, config).profile;
     p = payLine(p, 'recall:a', { notes: [60, 64, 67], ms: [0, 1000, 2000], misses: 0 }, DAY, config, 'rhythm').profile;
     p = addTrainerXp(p, 'technique', 33.3, config).profile;
-    p = addTugRecord(p, { characterId: 'puuvaim', pieceId: 'a', won: true, potentialXp: 30, exchanges: 2, xp: 30 }, config, new Date('1998-10-26T10:00:00Z')).profile;
+    p = addExchangeRecord(p, { at: '1998-10-26T10:00:00Z', visitor: 'puuvaim', outcome: 'won', turns: [{ pair: 'q', wrong: 0, firstTry: 30, notes: 30, token: 'student' as const, cracked: false }], xp: 30 }, config).profile;
     const { skills, totalXp } = deriveProgress(p, config);
     expect(sum(skills)).toBe(totalXp);
     expect([skills.reading.xp, skills.ear.xp]).toEqual([10, 10]);
@@ -70,10 +70,10 @@ describe('the six skills (ft_1_79)', () => {
     expect(p.trainerXp).toBe(111);
   });
 
-  it('ft_1_79.AC3 a tug won or a piece played before the next exercise takes nothing from an older save\'s skills', () => {
+  it('ft_1_79.AC3 an exchange won or a piece played before the next exercise takes nothing from an older save\'s skills', () => {
     const old: ProfileData = { ...profile(), trainerXp: 300, trainerItems: { 'note:60': { n: 5, day: DAY, today: 1 } } };
     let p = recordAttempt(old, result('a'), config, new Date('1998-10-26T10:00:00Z')).profile;
-    for (let i = 0; i < 5; i++) p = addTugRecord(p, { characterId: 'puuvaim', pieceId: `p${i}`, won: true, potentialXp: 30, exchanges: 2, xp: 30 }, config, new Date('1998-10-26T10:00:00Z')).profile;
+    for (let i = 0; i < 5; i++) p = addExchangeRecord(p, { at: '1998-10-26T10:00:00Z', visitor: 'puuvaim', outcome: 'won', turns: [{ pair: 'q', wrong: 0, firstTry: 30, notes: 30, token: 'student' as const, cracked: false }], xp: 30 }, config).profile;
     expect(deriveProgress(p, config).skills.reading).toEqual(deriveProgress(old, config).skills.reading);
   });
 

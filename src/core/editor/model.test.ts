@@ -2,8 +2,8 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
-  BPM_DEFAULT, BPM_MAX, BPM_MIN, BPM_STEP, bpmOf, setBpm, stepBpm, findNote, BARS_MIN, LENGTHS, LENGTH_TICKS, autoLength, pieceProblem, MAX_BARS, WHEEL_LENGTHS, barTicks, cycleLength, emptyPiece, lengthen, lengthsFor, noteAt, placeNote, playedPiece, removeNote, restsFor, onBothStaves, setBars, setMeter, setLength, setPitch, shorten, stepChord, stepPitch,
-  type EditorLength, type EditorNote, type EditorPiece, type Edit, type NoteRef, setAlter, nextAlter, longestFit, setDynamic, nextDynamic, setKey, placeRest, removeRest, lengthenRest, shortenRest, slotsFor, editorPieceSchema, type PlacedRest, type RestLength,
+  chordOf, BPM_DEFAULT, BPM_MAX, BPM_MIN, BPM_STEP, bpmOf, setBpm, stepBpm, findNote, BARS_MIN, LENGTHS, LENGTH_TICKS, autoLength, pieceProblem, MAX_BARS, WHEEL_LENGTHS, barTicks, cycleLength, emptyPiece, lengthen, lengthsFor, noteAt, placeBeside, placeNote, playedPiece, removeNote, restsFor, onBothStaves, setBars, setMeter, setLength, setPitch, shorten, stepChord, stepPitch,
+  type EditorLength, type EditorNote, type EditorPiece, type Edit, type NoteRef, setAlter, nextAlter, longestFit, setDynamic, nextDynamic, setKey, placeRest, removeRest, lengthenRest, shortenRest, slotsFor, editorPieceSchema, type PlacedRest,
   setFinger, restLengthFor, fitBars, trimBars,
 } from './model';
 import { canRedo, canUndo, push, redo, startHistory, undo } from './history';
@@ -292,13 +292,13 @@ describe('edits keep the piece sound (property)', () => {
   type Op =
     | { kind: 'place'; hand: 'RH' | 'LH'; bar: number; slot: number; length: EditorLength; pitch: number }
     | { kind: 'lengthen' | 'shorten' | 'remove'; hand: 'RH' | 'LH'; bar: number; slot: number; pitch: number }
-    | { kind: 'rest' | 'unrest'; hand: 'RH' | 'LH'; bar: number; slot: number; length: RestLength }
+    | { kind: 'rest' | 'unrest'; hand: 'RH' | 'LH'; bar: number; slot: number; length: EditorLength }
     | { kind: 'bars'; bars: number };
   const lengths: EditorLength[] = ['eighth', 'quarter', 'half', 'whole'];
   const op: fc.Arbitrary<Op> = fc.oneof(
     fc.record({ kind: fc.constant('place' as const), hand: fc.constantFrom('RH' as const, 'LH' as const), bar: fc.integer({ min: 0, max: 3 }), slot: fc.integer({ min: 0, max: 7 }), length: fc.constantFrom(...lengths), pitch: fc.integer({ min: 0, max: 20 }) }),
     fc.record({ kind: fc.constantFrom('lengthen' as const, 'shorten' as const, 'remove' as const), hand: fc.constantFrom('RH' as const, 'LH' as const), bar: fc.integer({ min: 0, max: 3 }), slot: fc.integer({ min: 0, max: 7 }), pitch: fc.integer({ min: 0, max: 20 }) }),
-    fc.record({ kind: fc.constantFrom('rest' as const, 'unrest' as const), hand: fc.constantFrom('RH' as const, 'LH' as const), bar: fc.integer({ min: 0, max: 3 }), slot: fc.integer({ min: 0, max: 7 }), length: fc.constantFrom<RestLength>('eighth', 'quarter', 'half', 'whole') }),
+    fc.record({ kind: fc.constantFrom('rest' as const, 'unrest' as const), hand: fc.constantFrom('RH' as const, 'LH' as const), bar: fc.integer({ min: 0, max: 3 }), slot: fc.integer({ min: 0, max: 7 }), length: fc.constantFrom<EditorLength>('eighth', 'dottedQuarter', 'quarter', 'dottedHalf', 'half', 'whole') }),
     fc.record({ kind: fc.constant('bars' as const), bars: fc.integer({ min: 1, max: 4 }) }),
   );
   const steps = ['C', 'D', 'E', 'F', 'G', 'A', 'B'] as const;
@@ -634,15 +634,15 @@ describe('rests placed by the author, and the places a note can go', () => {
     expect(pieceProblem({ ...piece(), notes: [note()], rests: [rest()] })).toBe('no-room');
   });
 
-  it('Ctrl + wheel on a placed rest makes it longer or shorter, as on a note, through the plain rest lengths (ft_1_02d.AC8)', () => {
+  it('Ctrl + wheel on a placed rest makes it longer or shorter, as on a note, through the same steps (ft_1_02d.AC8, AC59)', () => {
     const at = { hand: 'RH' as const, bar: 0, start: 0 };
     let p = ok(placeRest(piece(), rest({ length: 'sixteenth' })));
-    for (const longer of ['eighth', 'quarter', 'half', 'whole']) {
+    for (const longer of ['eighth', 'quarter', 'half', 'dottedHalf', 'whole']) {
       p = ok(lengthenRest(p, at));
-      expect(p.rests).toEqual([rest({ length: longer as RestLength })]);
+      expect(p.rests).toEqual([rest({ length: longer as EditorLength })]);
     }
     expect(lengthenRest(p, at)).toEqual({ ok: false, reason: 'longest' });
-    for (const shorter of ['half', 'quarter', 'eighth', 'sixteenth']) {
+    for (const shorter of ['dottedHalf', 'half', 'quarter', 'eighth', 'sixteenth']) {
       p = ok(shortenRest(p, at));
       expect(p.rests![0]!.length).toBe(shorter);
     }
@@ -652,7 +652,7 @@ describe('rests placed by the author, and the places a note can go', () => {
     expect(ok(lengthenRest(q, at)).rests![0]!.length).toBe('half');
     expect(lengthenRest(ok(lengthenRest(q, at)), at)).toEqual({ ok: false, reason: 'no-room' });
     expect(lengthenRest(ok(placeRest(piece(), rest({ start: 1440 }))), { ...at, start: 1440 })).toEqual({ ok: false, reason: 'bar-line' });
-    expect(lengthenRest(ok(placeRest(piece({ beats: 3 }), rest({ length: 'half' }))), at)).toEqual({ ok: false, reason: 'longest' });
+    expect(lengthenRest(ok(placeRest(piece({ beats: 3 }), rest({ length: 'dottedHalf' }))), at)).toEqual({ ok: false, reason: 'longest' });
     expect(shortenRest(piece(), at)).toEqual({ ok: false, reason: 'no-note' });
   });
 
@@ -746,8 +746,24 @@ describe('sixteenths and dotted quarters and eighths in the piece maker (core_09
     expect(ok(shorten(q, first)).notes[0]!.length).toBe('eighth');
   });
 
-  it('core_09.AC55 a dotted length places its plain rest', () => {
-    expect((['dottedHalf', 'dottedQuarter', 'dottedEighth', 'sixteenth'] as const).map(restLengthFor)).toEqual(['half', 'quarter', 'eighth', 'sixteenth']);
+  it('ft_1_02d.AC59 a rest keeps the length picked, dotted too; one cut to the room is the plain rest inside it', () => {
+    expect((['dottedHalf', 'dottedQuarter', 'dottedEighth', 'sixteenth'] as const).map((l) => restLengthFor(l, l))).toEqual(['dottedHalf', 'dottedQuarter', 'dottedEighth', 'sixteenth']);
+    expect(restLengthFor('dottedHalf', 'whole')).toBe('half');
+    expect(restLengthFor('dottedQuarter', 'half')).toBe('quarter');
+  });
+
+  it('ft_1_02d.AC59 a dotted rest is placed, played as one rest and read back', () => {
+    const p = ok(placeRest(piece({ beats: 4 }), { hand: 'RH', bar: 0, start: 0, length: 'dottedQuarter' }));
+    expect(restsFor(p, 'RH').filter((r) => r.bar === 0)).toEqual([{ bar: 0, start: 0, length: 'dottedQuarter' }, { bar: 0, start: 720, length: 'eighth' }, { bar: 0, start: 960, length: 'half' }]);
+    expect(editorPieceSchema.parse(JSON.parse(JSON.stringify(p)))).toEqual(p);
+  });
+
+  it('ft_1_02d.AC59 in 6/8 a silent beat is one dotted quarter rest and no rest crosses the beat', () => {
+    const six = ok(setMeter(piece({ beats: 4 }), { beats: 6, unit: 8 }));
+    const rests = (p: EditorPiece) => restsFor(p, 'RH').filter((r) => r.bar === 0).map((r) => [r.start, r.length]);
+    expect(rests(ok(placeNote(six, note({ start: 0, length: 'dottedQuarter' }))))).toEqual([[720, 'dottedQuarter']]);
+    expect(rests(ok(placeNote(six, note({ start: 0, length: 'eighth' }))))).toEqual([[240, 'eighth'], [480, 'eighth'], [720, 'dottedQuarter']]);
+    expect(rests(ok(placeNote(six, note({ start: 1200, length: 'eighth' }))))).toEqual([[0, 'dottedQuarter'], [720, 'quarter']]);
   });
 });
 
@@ -833,5 +849,28 @@ describe('a piece is kept without its free bars (ft_1_02a.AC18)', () => {
     const short = ok(placeNote(piece({ bars: 6, pickup: 1 }), note({ bar: 3, length: 'quarter' })));
     expect(trimBars(short).bars).toBe(4);
     expect(trimBars(short).notes).toEqual(short.notes);
+  });
+});
+
+describe('a second written beside a note (ft_1_02d.AC64)', () => {
+  const G = { hand: 'RH', bar: 0, start: 480, step: 'G', octave: 4 } as const;
+  const withG = () => {
+    const made = placeNote(emptyPiece({ title: 'T', hands: 'both', beats: 4, bars: 4 }), { ...G, length: 'half' });
+    if (!made.ok) throw new Error(made.reason);
+    return made.piece;
+  };
+
+  it('ft_1_02d.AC64 goes a step above or below, as long as the note and in the key', () => {
+    const above = placeBeside({ ...withG(), fifths: 2 }, G, 1), below = placeBeside({ ...withG(), fifths: 2 }, G, -1);
+    expect(above.ok && chordOf(above.piece, G).map((n) => [n.step, n.octave, n.alter, n.length])).toEqual([['G', 4, 0, 'half'], ['A', 4, 0, 'half']]);
+    expect(below.ok && chordOf(below.piece, G).map((n) => [n.step, n.octave, n.alter, n.length])).toEqual([['F', 4, 1, 'half'], ['G', 4, 0, 'half']]);
+  });
+
+  it('ft_1_02d.AC64 is refused where that note already stands, and past the end of the keyboard', () => {
+    const once = placeBeside(withG(), G, 1);
+    expect(once.ok && placeBeside(once.piece, G, 1)).toEqual({ ok: false, reason: 'duplicate' });
+    const top = { ...G, step: 'C', octave: 7 } as const;
+    const made = placeNote(emptyPiece({ title: 'T', hands: 'both', beats: 4, bars: 4 }), { ...top, length: 'quarter' });
+    expect(made.ok && placeBeside(made.piece, top, 1)).toEqual({ ok: false, reason: 'range' });
   });
 });

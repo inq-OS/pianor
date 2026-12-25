@@ -4,10 +4,10 @@
  * chord. Every entry is an item, so backspace can take the last one back. Time comes in as `atMs`; nothing reads a clock.
  */
 import {
-  autoLength, findNote, LENGTH_TICKS, placeNote, placeRest, placedRests, removeNote, removeRest,
+  autoLength, findNote, LENGTH_TICKS, placeNote, placeRest, placedRests, removeNote, removeRest, restLengthFor,
   type EditorHand, type EditorLength, type EditorPiece, type NoteRef,
 } from './model';
-import { cursorOf, ENTRY_CONFIG, ensureBars, lengthForHold, restLengthFor, spellKey, staffFor, type StaffMode } from './playEntry';
+import { cursorOf, ENTRY_CONFIG, ensureBars, lengthForHold, spellKey, staffFor, type StaffMode } from './playEntry';
 
 export interface EntryOptions { staff: StaffMode; shortTapEighth: boolean; rests: boolean }
 /** A MIDI number, or 'space' for the held spacebar rest. */
@@ -49,7 +49,7 @@ function relength(piece: EditorPiece, item: EntryItem, selected: EditorLength): 
   if (item.rest) {
     const without = removeRest(piece, { hand, bar, start });
     if (!without.ok) return null;
-    const placed = placeRest(without.piece, { hand, bar, start, length: restLengthFor(autoLength(without.piece, hand, bar, start, selected)) });
+    const placed = placeRest(without.piece, { hand, bar, start, length: restLengthFor(autoLength(without.piece, hand, bar, start, selected), selected) });
     return placed.ok ? placed.piece : null;
   }
   const members = piece.notes.filter((n) => n.hand === hand && n.bar === bar && n.start === start);
@@ -104,7 +104,7 @@ export function entryDown(s: EntryState, key: EntryKey, atMs: number, o: EntryOp
   const length = autoLength(piece, hand, bar, start, 'quarter');
   let item: EntryItem;
   if (isRest) {
-    const edit = placeRest(piece, { hand, bar, start, length: restLengthFor(length) });
+    const edit = placeRest(piece, { hand, bar, start, length: restLengthFor(length, 'quarter') });
     if (!edit.ok) return s;
     piece = edit.piece;
     item = { hand, bar, start, rest: true, notes: [] };
@@ -137,8 +137,7 @@ export function entryTick(s: EntryState, nowMs: number): EntryState {
     const item = s.items[index];
     const first = s.itemFirstMs.get(index);
     if (!item || first === undefined) continue;
-    const wanted = lengthForHold(nowMs - first, false);
-    const selected = item.rest ? restLengthFor(wanted) : wanted;
+    const selected = lengthForHold(nowMs - first, false);
     const current = itemLength(piece, item);
     if (LENGTH_TICKS[selected] <= LENGTH_TICKS[current]) continue;
     const grown = relength(piece, item, selected);
@@ -158,7 +157,7 @@ export function entryUp(s: EntryState, key: EntryKey, atMs: number, o: EntryOpti
   if (!item) return { ...s, held };
   const heldMs = atMs - (s.itemFirstMs.get(entry.item) ?? entry.downMs);
   const wanted = lengthForHold(heldMs, o.shortTapEighth);
-  const piece = relength(s.piece, item, item.rest ? restLengthFor(wanted) : wanted) ?? s.piece;
+  const piece = relength(s.piece, item, wanted) ?? s.piece;
   return { ...s, piece, held };
 }
 

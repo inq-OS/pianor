@@ -4,9 +4,10 @@ import type { Pair } from '../phrases/index.ts';
 import { parseRecipe, WARM_UP_ARGS } from '../variation/index.ts';
 import { EXCHANGE_RULES } from './answer';
 import {
-  askedLevel, CONCEPT_RULES, conceptFormOn, conceptPrize, conceptQuestions, conceptRung, conceptSchema, madeLevelsOf, madeRequests, parseConcept,
+  askedLevel, CONCEPT_RULES, conceptClimbs, conceptDots, conceptFormOn, conceptPrize, conceptQuestions, conceptRung, conceptSchema, madeLevelsOf, madeRequests, parseConcept,
   type ConceptDef,
 } from './concept';
+import { shippedLadders } from '../../../tests/helpers/ladders';
 import type { MadeQuestion, MadeRequest, MadeSource } from '../templates/index.ts';
 
 const rules = { ...EXCHANGE_RULES };
@@ -123,11 +124,11 @@ describe('the concept character (ft_1_52)', () => {
   });
 
   it('core_22.AC24 each made question is kept with the ladder and level it was made at, the book\'s pairs with none', () => {
-    expect([...madeLevelsOf(concept, ask(4, source().made)).values()]).toEqual([{ ladder: 'intervals', level: 4 }, { ladder: 'intervals', level: 5 }]);
-    expect([...madeLevelsOf(concept, ask(15, source().made)).values()].map((m) => m.level)).toEqual([15, 15]);
+    expect([...madeLevelsOf(ask(4, source().made)).values()]).toEqual([{ ladder: 'intervals', level: 4 }, { ladder: 'intervals', level: 5 }]);
+    expect([...madeLevelsOf(ask(15, source().made)).values()].map((m) => m.level)).toEqual([15, 15]);
     const q = ask(4, source().made);
-    expect([...madeLevelsOf(concept, q).keys()]).toEqual(q.flatMap((x) => (x.kind === 'made' ? [x.made.id] : [])));
-    expect(madeLevelsOf(concept, ask(4, source([4, 5]).made)).size).toBe(0);
+    expect([...madeLevelsOf(q).keys()]).toEqual(q.flatMap((x) => (x.kind === 'made' ? [x.made.id] : [])));
+    expect(madeLevelsOf(ask(4, source([4, 5]).made)).size).toBe(0);
   });
 
   it('ft_1_52 rule 2 with no made questions the exchange is the stage 1 one', () => {
@@ -157,8 +158,46 @@ describe('the concept character (ft_1_52)', () => {
     const voice = { id: 'oak-spirit', share: 0.75 };
     expect(madeRequests({ concept, level: 4, top: 15, rules, seed: 's', voice }).map((r) => r.voice)).toEqual([voice, voice]);
     const [voiced] = source().made({ ladder: 'intervals', level: 4, count: 1, seed: 's' });
-    expect([...madeLevelsOf(concept, [{ kind: 'made', made: { ...voiced!, voice } }]).values()]).toEqual([{ ladder: 'intervals', level: 4, voice: 'oak-spirit', voiceShare: 0.75 }]);
+    expect([...madeLevelsOf([{ kind: 'made', made: { ...voiced!, voice }, ladder: 'intervals', next: false }]).values()]).toEqual([{ ladder: 'intervals', level: 4, voice: 'oak-spirit', voiceShare: 0.75 }]);
     expect(madeRequests({ concept: { ...concept, madeQuestions: 0 }, level: 4, top: 15, rules, seed: 's' })).toEqual([]);
+  });
+
+  describe('a concept of reading (ft_1_52 rule 11)', () => {
+    const ladders = shippedLadders('reading', 'intervals');
+    const reading: ConceptDef = { ...concept, id: 'reading', ladder: 'reading', change: { kind: 'shift', arg: 4 }, aheadQuestions: 2 };
+    const input = (levels: Record<string, number>) => ({ concept: reading, ...conceptClimbs(reading, ladders, levels)!, askable, rules, seed: 's' });
+    const asks = (levels: Record<string, number>) => madeRequests(input(levels)).map((r) => [r.ladder, r.level, r.count]);
+
+    it('ft_1_52.AC10 asks the next level of the two hand positions that lag most, of the one open to a new student twice', () => {
+      expect(asks({})).toEqual([['reading-c4', 1, 2]]);
+      expect(asks({ 'reading-c4': 7, 'reading-g4': 1 })).toEqual([['reading-c3', 1, 1], ['reading-g4', 2, 1]]);
+      expect(asks({ 'reading-c4': 9, 'reading-g4': 3, 'reading-c3': 5, 'reading-c5': 4, 'reading-across': 5 })).toEqual([['reading-g2', 1, 1], ['reading-c5', 5, 1]]);
+    });
+
+    it('ft_1_52.AC10 at the top of every position it asks the last two\'s highest level', () => {
+      const top = Object.fromEntries(ladders.map((l) => [l.id, l.levels.length]));
+      expect(asks(top)).toEqual([['reading-c6', 9, 1], ['reading-across', 8, 1]]);
+      expect(conceptQuestions({ ...input(top), made: source().made })!.flatMap((q) => (q.kind === 'made' ? [q.next] : []))).toEqual([false, false]);
+    });
+
+    it('ft_1_52.AC10 its level is every reading level the student holds, of all there are; another concept\'s is its own ladder\'s', () => {
+      expect(conceptClimbs(reading, ladders, { 'reading-c4': 7, 'reading-g4': 1, intervals: 9 })).toMatchObject({ level: 8, top: 58 });
+      expect(conceptClimbs(concept, ladders, { 'reading-c4': 7, intervals: 9 })).toMatchObject({ level: 9, top: 15, climbs: [{ ladder: 'intervals', level: 9, top: 15 }] });
+      expect(conceptClimbs({ ...concept, ladder: 'nowhere' }, ladders, {})).toBeNull();
+    });
+
+    it('ft_1_52.AC10 a dot a hand position: read to its top, asked now, any other', () => {
+      const dots = (levels: Record<string, number>) => conceptDots(reading, ladders, levels).map((d) => ({ reached: '●', next: '○', ahead: '·' })[d]).join('');
+      expect(dots({})).toBe('○·······');
+      expect(dots({ 'reading-c4': 10, 'reading-c3': 2, 'reading-g4': 3 })).toBe('●○●○····');
+      expect(conceptDots(concept, ladders, { intervals: 2 })).toHaveLength(15);
+    });
+
+    it('ft_1_52.AC10 each made question is kept with its own position\'s ladder, and its place for the pay', () => {
+      const q = conceptQuestions({ ...input({ 'reading-c4': 7, 'reading-g4': 1 }), made: source().made })!;
+      expect([...madeLevelsOf(q).values()]).toEqual([{ ladder: 'reading-c3', level: 1, place: 8 }, { ladder: 'reading-g4', level: 2, place: 6 }]);
+      expect(q.flatMap((x) => (x.kind === 'made' ? [x.next] : []))).toEqual([true, true]);
+    });
   });
 
   it('ft_1_52.AC6 the concept form is on from its build; the teacher\'s word for the player wins', () => {

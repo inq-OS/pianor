@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { meetingTune } from '../../src/core/band/meeting';
 import { breathsOf, moveOf, octaveFor, playedPart } from '../../src/core/band/playing';
-import { meterAt, playbackLengthMs, playbackNotes, pulseTicks, sliceChart, tickToMs } from '../../src/core/chart';
+import { fullBarTicks, meterAt, pickupTicks, playbackLengthMs, playbackNotes, pulseTicks, sliceChart, tickToMs, type Chart } from '../../src/core/chart';
 import { MAX_STAFF_SPACE, MIN_STAFF_SPACE } from '../../src/core/layout/staff';
 import { layoutOnOnePage } from '../../src/core/layout/staffSettings';
 import { MUSICIANS as BAND } from '../../src/game/adventure/scenesData';
@@ -45,6 +45,32 @@ describe('a musician playing its part', () => {
     expect(octaveFor('harmonica', [60, 62, 64])).toBe(12);
     expect(octaveFor('harmonica', [67, 72, 76])).toBe(0);
     expect(octaveFor('nylon', [60, 62, 74])).toBe(0);
+  });
+});
+
+describe('a musician breathing between phrases', () => {
+  /** A slow one, whose breaths are long. */
+  const NATURE = { pace: 0, firm: 0.5 };
+  /** The chart's struck notes with what was played for each, and how far each lies from the first full bar. */
+  const told = (chart: Chart) => {
+    const part = playedPart(chart, 'harmonica', 100, undefined, NATURE), pickup = pickupTicks(chart.bars, chart.meterMap, chart.ppq);
+    return playbackNotes(chart).filter((n) => n.noteIndexes.length > 0).map((n, i) => ({ ...part[i]!, from: chart.notes[n.noteIndexes[0]!]!.tick - pickup, held: n.endMs - n.startMs }));
+  };
+
+  it.each(['greensleeves', 'the-black-nag', 'blow-the-man-down', 'the-water-is-wide'])('ft_1_82.AC15 %s, which begins with a pick-up, is breathed in before the pick-up of its next phrase', (tune) => {
+    const chart = new Map(tunes).get(tune)!.get(`${tune}-tune`)!, notes = told(chart), bar = fullBarTicks(chart.meterMap, chart.ppq), pickup = pickupTicks(chart.bars, chart.meterMap, chart.ppq);
+    const msPerTick = playbackLengthMs(chart) / chart.bars.at(-1)!.endTick;
+    const breathed = notes.filter((n) => n.length * 1000 < n.held - 100).map((n) => n.from + n.held / msPerTick);
+    expect(breathed.length).toBeGreaterThan(3);
+    for (const end of breathed) expect(Math.abs(((end + pickup + bar) % (2 * bar)) - bar)).toBeLessThan(1);
+  });
+
+  it('ft_1_82.AC15 no breath is taken within the last bar of a tune, which a pick-up may leave short', () => {
+    const early = tunes.flatMap(([tune, charts]) => [...charts].flatMap(([id, chart]) => {
+      const last = chart.bars.at(-1)!, pickup = pickupTicks(chart.bars, chart.meterMap, chart.ppq), msPerTick = playbackLengthMs(chart) / last.endTick;
+      return told(chart).filter((n) => n.length * 1000 < n.held - 100).map((n) => n.from + pickup + n.held / msPerTick).filter((end) => end > last.startTick + 1 && end < last.endTick - 1).map((end) => `${tune} ${id} ${end}`);
+    }));
+    expect(early).toEqual([]);
   });
 });
 
