@@ -1,5 +1,5 @@
 /**
- * A chip of marks (d312): the marks shown where there is no staff ("E✓ F✗ ½▲" in the ear trainer and the tug, a count
+ * A chip of marks (d312): the marks shown where there is no staff ("E✓ F✗ ½▲" in the ear trainer and the exchange, a count
  * over a teaching) on a paper plate, drawn `zoom` times the font so they read at a glance, in ink with the ✓ dark green and
  * the ✗ red. One bitmap, so a view places it like any picture.
  */

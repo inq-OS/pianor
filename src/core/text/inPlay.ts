@@ -1,5 +1,5 @@
 /**
- * The string keys shown while the student plays (d312): on or by the staff in practice, learning, the tug, teaching, the
+ * The string keys shown while the student plays (d312): on or by the staff in practice, learning, the exchange, teaching, the
  * trainers and the theory lessons. Each is a mark or a number, never a sentence, in every language; most of what play
  * shows is built from the marks in `marks.ts` and needs no key at all. Character talk between rounds, tooltips, menus and
  * teacher pages are not here: they may be words. Pure: no DOM, no engine.
@@ -69,6 +69,7 @@ export const IN_PLAY_KEYS: readonly StringKey[] = [
   'lessons.mark.motif',
   'lessons.mark.question',
   'lessons.mark.reply',
+  'lessons.mark.phrase',
   'lessons.mark.dominantEleventh',
   'lessons.mark.dominantThirteenth',
   'lessons.crossing.under',
@@ -151,6 +152,25 @@ const PICKING = 'picking a section is a tool, not play';
  * The words still shown in play, each for its reason. AX-3 provisional: kept until a mark says the same as plainly.
  */
 export const IN_PLAY_WORDS: Readonly<Partial<Record<StringKey, string>>> = {
+  'lessons.mark.legato': 'the step that teaches a sign or a part of a phrase names it, until its lesson has a medal (ft_1_39.AC8)',
+  'lessons.mark.lift': 'the step that teaches a sign or a part of a phrase names it, until its lesson has a medal (ft_1_39.AC8)',
+  'lessons.mark.staccato': 'the step that teaches a sign or a part of a phrase names it, until its lesson has a medal (ft_1_39.AC8)',
+  'lessons.mark.accent': 'the step that teaches a sign or a part of a phrase names it, until its lesson has a medal (ft_1_39.AC8)',
+  'lessons.mark.fermata': 'the step that teaches a sign or a part of a phrase names it, until its lesson has a medal (ft_1_39.AC8)',
+  'lessons.mark.pianissimo': 'the step that teaches a sign or a part of a phrase names it, until its lesson has a medal (ft_1_39.AC8)',
+  'lessons.mark.piano': 'the step that teaches a sign or a part of a phrase names it, until its lesson has a medal (ft_1_39.AC8)',
+  'lessons.mark.mezzoPiano': 'the step that teaches a sign or a part of a phrase names it, until its lesson has a medal (ft_1_39.AC8)',
+  'lessons.mark.mezzoForte': 'the step that teaches a sign or a part of a phrase names it, until its lesson has a medal (ft_1_39.AC8)',
+  'lessons.mark.forte': 'the step that teaches a sign or a part of a phrase names it, until its lesson has a medal (ft_1_39.AC8)',
+  'lessons.mark.fortissimo': 'the step that teaches a sign or a part of a phrase names it, until its lesson has a medal (ft_1_39.AC8)',
+  'lessons.mark.firstTime': 'the step that teaches a sign or a part of a phrase names it, until its lesson has a medal (ft_1_39.AC8)',
+  'lessons.mark.secondTime': 'the step that teaches a sign or a part of a phrase names it, until its lesson has a medal (ft_1_39.AC8)',
+  'lessons.mark.motifAgain': 'the step that teaches a sign or a part of a phrase names it, until its lesson has a medal (ft_1_39.AC8)',
+  'lessons.mark.twice': 'the step that teaches a sign or a part of a phrase names it, until its lesson has a medal (ft_1_39.AC8)',
+  'lessons.named.softToLoud': 'the order to play four notes in, or the place to find in a tune, has no sign but its name (ft_1_39.AC15)',
+  'lessons.named.loudToSoft': 'the order to play four notes in, or the place to find in a tune, has no sign but its name (ft_1_39.AC15)',
+  'lessons.named.motifAgain': 'the order to play four notes in, or the place to find in a tune, has no sign but its name (ft_1_39.AC15)',
+  'lessons.named.secondPhrase': 'the order to play four notes in, or the place to find in a tune, has no sign but its name (ft_1_39.AC15)',
   'lessons.mark.half': 'the step that teaches the term names it, until its lesson has a medal (ft_1_39.AC8)',
   'lessons.mark.whole': 'the step that teaches the term names it, until its lesson has a medal (ft_1_39.AC8)',
   'lessons.mark.second': 'the step that teaches the term names it, until its lesson has a medal (ft_1_39.AC8)',

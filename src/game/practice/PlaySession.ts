@@ -21,8 +21,11 @@ import { touchMarks } from '../../core/layout/touchMarks';
 import { barIndexAtTick, beatQuarters, firstPrintedBar, fullBarTicks, unrollRepeats, writtenTick, writtenView, type Chart, type PlayChart } from '../../core/chart';
 import { keyAt } from '../../core/chart/key';
 import { meterAt, tickToMs } from '../../core/chart/time';
-import { DEFAULT_FOLLOW_RULES, TempoMode, WaitMode, keyLightAfterEvent, keyLightAwaited, keyLightDueMs, keyLightUse, keyLitNow, markKeyLit, replayKeys, startKeyLightPlay, type KeyLightPlay, type KeyLightSettings, type KeyLightUse, type WrongReason, type Hints, type NoteEvent, type TempoStart, type JudgeEvent, type NoteJudged, type PieceResult, type PlayMode, type PlaySettings, type PlayState } from '../../core/judge';
+import { TempoMode, WaitMode, keyLightAfterEvent, keyLightAwaited, keyLightDueMs, keyLightUse, keyLitNow, markKeyLit, replayKeys, startKeyLightPlay, type KeyLightPlay, type KeyLightSettings, type KeyLightUse, type WrongReason, type Hints, type NoteEvent, type TempoStart, type JudgeEvent, type NoteJudged, type PieceResult, type PlayMode, type PlaySettings, type PlayState } from '../../core/judge';
+import type { FollowRules } from '../../core/judge/timing';
+import type { Lead } from '../../core/band/following';
 import { countSanctuaryWrong, sanctuaryOpen, startSanctuaryCount, type Sanctuary, type SanctuaryCount } from '../../core/lighting/keyLightPolicy';
+import { DEFAULT_HELPER_INK, type HelperInk } from '../../core/layout/helperInk';
 import { barNumbersToShow, type BarNumberSettings } from '../../core/layout/barNumbers';
 import { beatLine, flashSystem } from '../../core/layout/beatHelpers';
 import { clickWaveTick, laneDots, waveTick, type LaneLook, type LaneMark } from '../../core/layout/beatLane';
@@ -38,7 +41,7 @@ import { GRADE_STARS } from '../../core/scoring/stars';
 import { durationMarks, type DurationHelp } from '../../core/layout/durationHelp';
 import { playheadAt, type Playhead } from '../../core/layout/playhead';
 import type { StaffLayout, StaffLayoutOptions } from '../../core/layout/staff';
-import { followOf, layoutForSettings, layoutSection, type StaffSettings } from '../../core/layout/staffSettings';
+import { followOf, layoutForSettings, layoutSection, type StaffAsked } from '../../core/layout/staffSettings';
 import { playedMark } from '../../core/layout/playedMark';
 import { STAFF_INK } from '../../core/layout/scoreColour';
 import { noteLabel, type NoteNaming } from '../../core/text/noteName';
@@ -106,7 +109,7 @@ export interface PlaySessionCallbacks {
 
 /** The player's staff settings the staff is laid out with (`ProfileService` has them). */
 export interface StaffPrefs {
-  readonly staffSettings: StaffSettings;
+  readonly staffSettings: StaffAsked;
   readonly staffGap: NonNullable<StaffLayoutOptions['staffGap']>;
   readonly noteNaming: NonNullable<StaffLayoutOptions['noteNaming']>;
   readonly barNumberSettings: BarNumberSettings;
@@ -114,6 +117,8 @@ export interface StaffPrefs {
   readonly durationHelp: DurationHelp;
   /** What the hint label under a chord says: its notes, its name or both (core_09.AC59); absent reads as the notes. */
   readonly chordLabels?: 'notes' | 'name' | 'both';
+  /** How strong the note names, finger numbers and bar numbers stand on the staff; absent reads as full. */
+  readonly helperInk?: HelperInk;
   /** The lines hold the same bars, so their notes stand one under the other. */
   readonly aligned?: boolean;
 }
@@ -161,11 +166,9 @@ export interface PlaySessionOptions {
    * Tempo mode at this percent of the piece's tempo, with the player's score view; Wait mode when left out; how long each note is
    * held is always graded (d093, core_01.AC9). `start`: any key starts a
    * count-in (default), or the first note itself starts the piece with no count-in (core_01.AC10). `follow`: the clock
-   * follows the player instead of running on (core_01.AC12).
+   * follows the player by these rules instead of running on (core_01.AC12), a lap that goes on at `startAtMs` from the pace `rate`.
    */
-  tempo?: { percent: number; scoreView: PlaySettings['scoreView']; startAtMs?: number; loop?: boolean; start?: TempoStart; follow?: boolean };
-  /** Wait mode only: a wrong key moves on instead of waiting (level 1 of the tug of ft_1_21.AC6, `WaitMode` `moveOnWrong`; no caller until it is built). */
-  moveOnWrong?: boolean;
+  tempo?: { percent: number; scoreView: PlaySettings['scoreView']; startAtMs?: number; loop?: boolean; start?: TempoStart; follow?: FollowRules; rate?: number };
   /**
    * Wait mode only: the keys of a pass left for the settings (`passKeys`), handed to the fresh judge so the pass goes on at
    * the note it stood on; `nowMs` is the clock now. Keys that would finish the piece are not picked up (`resumed` false).
@@ -361,7 +364,11 @@ export class PlaySession {
     // first note has none either
     const noCountIn = tempo !== undefined && (tempo.startAtMs !== undefined || tempo.start === 'firstNote');
     this.transport = tempo ? new Transport(this.chart, { tempoPercent: tempo.percent, ...(noCountIn ? { countInBars: 0 } : {}) }) : null;
-    if (tempo?.startAtMs !== undefined) this.transport!.start(tempo.startAtMs);
+    if (tempo?.startAtMs !== undefined) {
+      this.transport!.start(tempo.startAtMs);
+      // a lap goes on at the pace the one before was left at
+      if (tempo.rate !== undefined) this.transport!.follow(0, tempo.startAtMs, tempo.rate);
+    }
     // the MIDI timing log (ft_Y_27): one session per piece played, saved when it ends (off, every call returns at once)
     this.timingLog = (scene.registry as Phaser.Data.DataManager | undefined) ? contextOf(scene)?.timingLog ?? null : null;
     const mode = tempo ? (tempo.follow ? 'tempo-follow' : 'tempo') : 'wait';
@@ -370,8 +377,21 @@ export class PlaySession {
       hints: `names ${this.hints.noteNames ? 'on' : 'off'}, fingers ${this.hints.fingers ? 'on' : 'off'}`, bars: `${options.chart.bars.length}`,
       score: scoreLines(options.chart).join(SCORE_SEPARATOR),
     });
-    this.singles = buildSteps(this.chart).map((s) => (s.noteIndices.length === 1 ? this.chart.notes[s.noteIndices[0]!]!.midi : null));
+    const steps = buildSteps(this.chart);
+    this.stepTicks = steps.map((s) => s.tick);
+    this.singles = steps.map((s) => (s.noteIndices.length === 1 ? this.chart.notes[s.noteIndices[0]!]!.midi : null));
     this.startJudge(options.resume);
+  }
+
+  /** Where the student stands, for a band that follows them (ft_1_83 rule 7, step 3). */
+  get lead(): Lead {
+    const { stepIndex } = this.controller.getState();
+    return { played: this.stepTicks[stepIndex - 1] ?? null, awaited: this.stepTicks[stepIndex] ?? null };
+  }
+
+  /** The ticks of the notes the student plays. */
+  get steps(): readonly number[] {
+    return this.stepTicks;
   }
 
   /** Wait mode: the keys of this pass so far, for picking it up again on a fresh judge (`resume`); none in Tempo mode. */
@@ -485,6 +505,8 @@ export class PlaySession {
   }
 
   /** The one written note of each step, null for a chord, for `watchShift`; and the pass it watches. */
+  /** Where each step begins, in ticks. */
+  private readonly stepTicks: readonly number[];
   private readonly singles: readonly (number | null)[];
   private shiftPass = 0;
   /** The last key came through the microphone: an old piano may be tuned low, and has no Transpose. */
@@ -501,11 +523,11 @@ export class PlaySession {
     this.litStep = null;
     this.offeredStep = null;
     this.awaitedTick = this.awaitedAfterMs = this.helpAtMs = null;
-    const waitMode = (): PlayMode => onPianoKeys(this.chart, new WaitMode(this.chart, { hints: this.hints, ...(this.options.moveOnWrong ? { moveOnWrong: true } : {}) }), this.keyPlan);
+    const waitMode = (): PlayMode => onPianoKeys(this.chart, new WaitMode(this.chart, { hints: this.hints }), this.keyPlan);
     let mode: PlayMode = this.transport
       ? onPianoKeys(this.chart, new TempoMode(this.chart, this.transport, {
         hints: this.hints, loop: this.options.tempo?.loop === true, start: this.options.tempo?.start ?? 'anyKey',
-        ...(this.options.tempo?.follow ? { follow: DEFAULT_FOLLOW_RULES } : {}),
+        ...(this.options.tempo?.follow ? { follow: this.options.tempo.follow } : {}),
       }), this.keyPlan)
       : waitMode();
     this.resumed = false;
@@ -606,7 +628,7 @@ export class PlaySession {
   /** The awaited keys to whoever listens for them (ft_Y_25): the keys of the step awaited, none once the run is over. */
   private tellAwaited(state: PlayState): void {
     const clock = this.transport?.started ? this.transport : null;
-    const step = awaitedStep(this.chart, state, String(this.runMark), clock ? (tick) => clock.timeOfTick(tick) : undefined, this.options.tempo?.follow === true);
+    const step = awaitedStep(this.chart, state, String(this.runMark), clock ? (tick) => clock.timeOfTick(tick) : undefined, this.options.tempo?.follow !== undefined);
     this.options.awaitedKeys?.(awaitedKeys(step, this.keyPlan));
   }
 
@@ -829,7 +851,7 @@ export class PlaySession {
     this.controllerNow.setHints(hints);
   }
 
-  /** Stop listening to the keyboard (the piece or the tug is over); what is on screen stays. */
+  /** Stop listening to the keyboard (the piece or the exchange is over); what is on screen stays. */
   stop(): void {
     this.controllerNow.dispose();
     this.keepAnswers();
@@ -876,7 +898,7 @@ export class PlaySession {
     // a learning run draws the whole piece, numbered from its first bar
     const numbers = barNumbersToShow(prefs.barNumberSettings.mode, drawn.bars.length, this.options.shown ? 0 : section?.first ?? 0, firstPrintedBar(section?.whole ?? this.written));
     // the parchment runs the whole width of the area, also past a staff that leaves room at its right
-    this.view = new StaffView(this.scene, layout, undefined, { ...this.hints, chordFingers: this.options.chordFingers === true }, { x: 0, y: area.top }, numbers, room > 0 ? { x: 0, width: area.width } : undefined);
+    this.view = new StaffView(this.scene, layout, undefined, { ...this.hints, chordFingers: this.options.chordFingers === true, ink: prefs.helperInk ?? DEFAULT_HELPER_INK }, { x: 0, y: area.top }, numbers, room > 0 ? { x: 0, width: area.width } : undefined);
     this.view.setDurationMarks(durationMarks(layout, drawn, prefs.durationHelp));
     this.view.setLanes(this.laneLooks.map((look) => ({ dots: laneDots(layout, drawn, look.place, look.offset), look })), drawn.ppq);
     // where the hand moves, shown with the finger numbers (ft_1_30.AC10)

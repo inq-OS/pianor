@@ -1,6 +1,7 @@
 // Covers core_21.AC41: a question and its answer made from an idea (rule 40).
 import { describe, expect, it } from 'vitest';
 import { Random } from '../random.ts';
+import { FOLK_FORMS } from '../folkForms.ts';
 import { IdeaComposer, type IdeaCell, type IdeaNotes, type IdeaRequest, type IdeaTune } from './ideas.ts';
 
 const BEAT = 480;
@@ -121,6 +122,37 @@ describe('a question and answer made from an idea (core_21 rule 40)', () => {
       expect(bars.at(-1)!.cell.lengths.at(-1)!.rest).toBe(false);
     }
     expect(over).toBeGreaterThan(5);
+  });
+
+  it('core_21.AC41 a tune of eight bars is made in a folk form: how it begins comes back, note for note', () => {
+    const played = (bar: IdeaTune['bars'][number], by = 0) => `${bar.cell.id} ${bar.pitches.map((p) => (p === null ? 'z' : p + by)).join()}`;
+    // the answered form is a stricter case of the one that only begins alike, so it is looked for first
+    const formsOf = (made: readonly IdeaTune[]) => made.map(({ bars }) => [FOLK_FORMS.answered, FOLK_FORMS.begins].findIndex((form) =>
+      form.every(({ piece, by }, i) => { const from = form.findIndex((b) => b.piece === piece); return played(bars[i]!) === played(bars[from]!, by); })));
+    const forms = formsOf(tunes);
+    for (const form of [0, 1]) expect(forms.filter((f) => f === form).length).toBeGreaterThan(30);
+    expect(forms.filter((form) => form < 0).length).toBeLessThan(5);
+    // also where most rhythms are tied into the next bar
+    expect(formsOf(SEEDS.map((seed) => compose(seed, { cells: [cell('tied', [2, 2], { tied: true }), cell('whole', [4])] })!)).filter((form) => form < 0).length).toBeLessThan(5);
+    for (const seed of SEEDS.slice(0, 20)) { const { bars } = compose(seed, { repeated: true })!; expect(played(bars[4]!)).toBe(played(bars[0]!)); }
+  });
+
+  it('core_21.AC41 a tune of eight bars comes home by a small step, its high point after the question', () => {
+    const sung = tunes.map(({ bars }) => ({ last: notesOf(bars[7]!), before: notesOf(bars[6]!), tops: bars.map((b) => Math.max(...notesOf(b))) }));
+    expect(sung.filter(({ last, before }) => Math.abs(last[0]! - before.at(-1)!) >= 3).length).toBeLessThan(8);
+    expect(sung.filter(({ tops }) => tops.indexOf(Math.max(...tops)) >= 4).length).toBeGreaterThan(50);
+  });
+
+  it('core_21.AC41 a tune of eight bars closes on a short last note only now and then, however often its rhythm is met', () => {
+    const cells = CELLS.map((c) => ({ ...c, closing: c.cell.id === 'quarters' ? 30 : 1 }));
+    const short = SEEDS.filter((seed) => compose(seed, { cells })!.bars[7]!.cell.id === 'quarters');
+    expect(short.length).toBeLessThan(30); // at the cost of a tune of four bars: 35
+  });
+
+  it('core_21.AC41 where no form fits, a tune of eight bars is made without one', () => {
+    const refused = (bars: readonly { readonly pitches: readonly (number | null)[] }[]) => (bars.some((b, i) => bars.slice(0, i).some((a) => a.pitches.join() === b.pitches.join())) ? 'a bar twice' : null);
+    const made = SEEDS.slice(0, 10).map((seed) => compose(seed, { problem: refused }));
+    expect(made.filter((tune) => tune !== null).length).toBeGreaterThan(7);
   });
 
   it('core_21.AC41 no tune comes back where every draft has a problem', () => {

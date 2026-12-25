@@ -17,6 +17,7 @@ import { DEFAULT_PLAY_SETTINGS, playSettingsSchema } from '../judge/playSettings
 import { HELP_IDS, type HelpId } from './modifiers';
 import { EMPTY_PRACTICE_LOG, practiceLogSchema } from './practiceLog';
 import type { PieceResult } from '../judge/types';
+import { helperInkSchema } from '../layout/helperInk';
 import { durationHelpSchema } from '../layout/durationHelp';
 import { DEFAULT_STAFF_SETTINGS, staffSettingsSchema } from '../layout/staffSettings';
 import { LETTER_CASES } from '../text/language';
@@ -31,6 +32,7 @@ import { SKILL_AXES } from './skillChart';
 import { skillOfItem, skillRises, skillStandings, skillXp, trainedXp, type Skill, type SkillRise, type SkillStandings } from './skillLevels';
 import { firstReachesConsistency } from './consistency';
 import { answersToday, exchangeXp } from '../exchange/answer';
+import { MOVES } from '../exchange/moveIds';
 import { exerciseXp, recordExercise, type ExerciseAnswer } from './exercisePay';
 import { familiarity, recordTrainerItem, trainerItemSeenSchema } from './trainerReward';
 import { riseLevel, type Ladder } from '../concepts';
@@ -191,7 +193,7 @@ export const tugRecordSchema = z.object({
 /**
  * One finished exchange (ft_1_21.AC28, program-concepts section 5): the visitor, won, lost or left, its turns and the XP it
  * paid. `left`, each turn's `outOfTurn` and `echoes` (the trial readout, ft_1_21.AC36) and the level a made question was made
- * at (`made`, core_22 rule 22) came later: an older save holds none and reads as before (d069.3).
+ * at (`made`, core_22 rule 22) and the character's move (`move`, ft_1_21.AC37) came later: an older save holds none and reads as before (d069.3).
  */
 export const exchangeRecordSchema = z.object({
   at: z.string().min(1),
@@ -200,7 +202,8 @@ export const exchangeRecordSchema = z.object({
   turns: z.array(z.object({
     pair: z.string().min(1), wrong: count, firstTry: count, notes: count, token: z.enum(['student', 'visitor']), cracked: z.boolean(),
     outOfTurn: count.optional(), echoes: count.optional(),
-    made: z.object({ ladder: z.string().min(1), level: z.int().positive(), voice: z.string().min(1).optional(), voiceShare: z.number().min(0).max(1).optional() }).optional(),
+    made: z.object({ ladder: z.string().min(1), level: z.int().positive(), place: z.int().positive().optional(), voice: z.string().min(1).optional(), voiceShare: z.number().min(0).max(1).optional() }).optional(),
+    move: z.enum(MOVES).optional(),
   })),
   xp: count,
   /** From its start to its end, ms (core_24 rule 6); absent in older saves. */
@@ -249,6 +252,8 @@ export const profileSettingsSchema = z.object({
   chordLabels: z.enum(['notes', 'name', 'both']).optional(),
   /** Show the finger numbers on the practice screen from the start. Off, or absent in older saves. Counts as a hint (XP). */
   showFingers: z.boolean().optional(),
+  /** How strong the note names, finger numbers and bar numbers stand on the staff. Optional, no version bump (d069.3): absent reads as full. */
+  helperInk: helperInkSchema.optional(),
   /** Learning a piece bar by bar (ft_1_32): the step size and the mistake markers. Optional, no version bump (d069.3): absent reads as the defaults. */
   learn: learnSettingsSchema.optional(),
   /** How loud the place sounds are (ft_1_40): 0 off, then three steps. Optional, no version bump (d069.3): absent reads as the default. */
@@ -621,17 +626,8 @@ export interface SkillLevelUp extends SkillRise {
   type: 'SkillLevelUp';
   v: typeof EVENT_VERSION;
 }
-export interface TugFinished {
-  type: 'TugFinished';
-  v: typeof EVENT_VERSION;
-  characterId: string;
-  pieceId: string;
-  won: boolean;
-  xp: number;
-  totalXp: number;
-}
-/** Progression's own domain events: the results screen, a dashboard or the tug can listen to them. */
-export type ProgressEvent = XpAwarded | LevelUp | SkillLevelUp | TugFinished;
+/** Progression's own domain events, for the results screen. */
+export type ProgressEvent = XpAwarded | LevelUp | SkillLevelUp;
 
 export interface AttemptOutcome {
   profile: ProfileData;
@@ -730,35 +726,4 @@ export function addExchangeRecord(profile: ProfileData, record: ExchangeRecordDa
   const next: ProfileData = { ...profile, exchanges: [...(profile.exchanges ?? []), { ...record, xp: exchangeXp(record, answersToday(profile.exchanges, dayOf(record.at), dayOf)) }] };
   const after = deriveProgress(next, config);
   return { profile: next, before, after, events: levelEvents(before, after) };
-}
-
-export type TugInput = Omit<TugRecord, 'n' | 'at'>;
-
-export interface TugOutcome {
-  profile: ProfileData;
-  tug: TugRecord;
-  before: ProgressSummary;
-  after: ProgressSummary;
-  events: ProgressEvent[];
-}
-
-/**
- * Add a finished tug to the profile (ft_1_21.AC9): its XP counts towards levels like a piece's (the tug's rules decided the
- * XP). Never changes earlier records and never lowers XP. Level-ups are reported.
- */
-export function addTugRecord(profile: ProfileData, input: TugInput, config: ProgressionConfig, now: Date, today: DayString = now.toISOString().slice(0, 10)): TugOutcome {
-  const before = deriveProgress(profile, config);
-  // a tug won again the same day (the player's day, `today`) pays less, as a trainer item (ft_0_10.AC11):
-  // `tug:<character>:<piece>`; a lost tug keeps its small pay and uses up nothing
-  const key = `tug:${input.characterId}:${input.pieceId}`;
-  const items = profile.trainerItems ?? {};
-  const xp = Math.max(0, Math.round(input.xp * (input.won ? familiarity(items[key], today) : 1)));
-  const tug: TugRecord = { n: profile.tugs.length + 1, at: now.toISOString(), ...input, xp };
-  const next: ProfileData = { ...profile, tugs: [...profile.tugs, tug], ...(input.won ? { trainerItems: recordTrainerItem(items, key, today) } : {}) };
-  const after = deriveProgress(next, config);
-  const events: ProgressEvent[] = [
-    { type: 'TugFinished', v: EVENT_VERSION, characterId: tug.characterId, pieceId: tug.pieceId, won: tug.won, xp: tug.xp, totalXp: after.totalXp },
-  ];
-  events.push(...levelEvents(before, after));
-  return { profile: next, tug, before, after, events };
 }

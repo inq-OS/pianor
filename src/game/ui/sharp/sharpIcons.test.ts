@@ -30,15 +30,15 @@ const MARKS = ['off', 'ghost', 'band', 'both'] as const;
 
 /** The button icons of the practice screen, its bubble and band, the score screens, the trainers and the learning (piece 3). */
 const PRACTICE_TOOLS: readonly ToolIconId[] = [
-  'wait', 'tempo', 'tempoFirstNote', 'follow', 'autoReset', 'repeat', 'click', 'section', 'sectionShort', 'noteNames', 'noteNamesOn', 'fingers',
+  'wait', 'tempo', 'tempoFirstNote', 'follow', 'autoReset', 'repeat', 'click', 'section', 'sectionShort', 'noteNames', 'noteNamesOn', 'helpFull', 'helpSoft', 'helpFaint', 'fingers',
   'listenRepeat', 'steps', 'statsPane', 'bookOpen', 'songs', 'handRight', 'handLeft', 'handsBoth', 'handsPair', 'triad', 'scale', 'play', 'stop', 'staff',
   'gapShort', 'gapWide', 'barNumbers', 'scoreColour', 'scoreNumber', 'markers', 'keyLight', 'keyLightOn', 'analyse', 'speed', 'wobble', 'spread', 'trash',
   'slower', 'faster', 'pageDown', 'pageUp', 'focus', 'focusOut', 'orderDeadline', 'link', 'learnGraph', 'drill',
-  'guitar', 'band', 'pianoKeys', 'swing', 'feelHeld', 'feelTurns', 'feelBroken', 'feelPompe', 'feelWalk', 'feelStyle', 'trade', 'saxophone', 'halves', 'chordLine', 'volume1', 'volume2', 'volume3', 'volume4', 'volume5',
+  'guitar', 'band', 'bandFollows', 'bandChords', 'pianoKeys', 'swing', 'feelHeld', 'feelTurns', 'feelBroken', 'feelPompe', 'feelWalk', 'feelStyle', 'trade', 'saxophone', 'halves', 'chordLine', 'volume1', 'volume2', 'volume3', 'volume4', 'volume5',
   'softer1', 'softer2', 'softer3', 'softer4', 'softer5', 'louder1', 'louder2', 'louder3', 'louder4', 'louder5',
 ];
 /** The practice bubble's settings that show their value under their picture (`valueIcon`). */
-const VALUED: readonly ToolIconId[] = ['handsPair', 'staff', 'barNumbers', 'scoreNumber', 'follow', 'steps', 'markers', 'speed', 'click'];
+const VALUED: readonly ToolIconId[] = ['handsPair', 'staff', 'barNumbers', 'scoreNumber', 'follow', 'steps', 'markers', 'speed', 'click', 'insertBars', 'clickSound'];
 
 /**
  * The pixel icons the screens of the application layer show today (settings, credits, the password screens, the circle of

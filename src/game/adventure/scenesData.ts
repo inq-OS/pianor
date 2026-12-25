@@ -1,5 +1,7 @@
 import birdCallsJson from '../../../content/band/bird-calls.json';
+import questionsJson from '../../../content/band/questions.json';
 import musiciansJson from '../../../content/band/musicians.json';
+import { questionsSchema, type Question } from '../../core/band/answerRound';
 import { birdCallsSchema, type BirdCall } from '../../core/band/birdCall';
 import { parseMusicians, type Musician } from '../../core/band/persuade';
 import { sceneDataSchema, type SceneData } from '../../core/scene/scene';
@@ -7,7 +9,6 @@ import { actorDefSchema, type ActorDef } from '../../core/scene/actor';
 import { scriptSchema, type Script } from '../../core/scene/script';
 import { characterDefSchema, phrasePieceCharacters, type CharacterDef } from '../../core/character/character';
 import { conversationSchema, type Conversation } from '../../core/dialogue/conversation';
-import { DEFAULT_TUG_RULES, type TugRules } from '../../core/exchange/tug';
 import { EXCHANGE_RULES } from '../../core/exchange/answer';
 import { parseConcept, type ConceptDef } from '../../core/exchange/concept';
 import itemsJson from '../../../content/items/items.json';
@@ -59,11 +60,11 @@ export const CONVERSATIONS: ReadonlyMap<string, Conversation> = new Map(Object.v
 /** The characters who can be won for the student's band (ft_1_83), by id, validated once. */
 export const MUSICIANS: ReadonlyMap<string, Musician> = parseMusicians(musiciansJson);
 
+/** The traveler's questions (ft_1_83), validated once. */
+export const QUESTIONS: readonly Question[] = questionsSchema.parse(questionsJson).questions;
 /** The birdwatcher's calls (ft_1_83), validated once. */
 export const BIRD_CALLS: readonly BirdCall[] = birdCallsSchema.parse(birdCallsJson).calls;
 
-/** The tug's numbers (ft_1_21.AC5): the System config tunables (ft_1_63), read at each use; content/challenge/rules.json holds the same defaults. */
-export const TUG_RULES: TugRules = DEFAULT_TUG_RULES;
 /** The exchange's numbers (ft_1_21.AC23): the System config tunables (ft_1_63), read when an exchange starts. */
 export { EXCHANGE_RULES };
 

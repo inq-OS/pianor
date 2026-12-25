@@ -38,9 +38,9 @@ async function walkToKnoll(page: Page, pieces: readonly string[], lang: 'en' | '
     const { profiles } = window.__game.registry.get('context');
     for (const piece of learned) await profiles.saveLearnProgress(piece, { step: 0, wholeStreak: 0, recall: false, confirm: false, misses: 0, medals: [], lastDay: '1998-11-18', learnedAt: '1998-11-18T10:00:00.000Z' });
     const world = await profiles.worldOf(profiles.profile.id);
-    // the traveler, whose turn comes first, stays away; whoever else may be unwell was made well yesterday
+    // the sailor, whose turn comes first, stays away; whoever else may be unwell was made well yesterday
     const yesterday = new Date(Date.now() - 86_400_000).toLocaleDateString('sv');
-    await profiles.saveCurriculum(profiles.profile.id, { base: 85, pieces: [], calendar: [], cast: { characters: { traveller: { on: false } } } });
+    await profiles.saveCurriculum(profiles.profile.id, { base: 85, pieces: [], calendar: [], cast: { characters: { sailor: { on: false } } } });
     await profiles.saveWorld(profiles.profile.id, { ...world!, helped: Object.fromEntries(others.map((id) => [id, { rounds: 0, wellOn: yesterday }])), flags: ['met-puuvaim', 'known-puuvaim'], met: { puuvaim: { firstDay: '1998-11-19', lastDay: '1998-11-19', taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 } } } });
   }, { learned: [...pieces], others: ['fisherman', 'accordionist', 'scholar', 'technician', 'birdwatcher', 'fiddler'] });
   if (lang === 'et') {
@@ -170,7 +170,7 @@ test.describe('Characters unwell round the island (ft_1_73, ft_1_76, ft_1_91, ft
     await page.evaluate(async ({ of, who, at, switches }) => {
       const { profiles } = window.__game.registry.get('context'), { id } = profiles.profile;
       await profiles.saveLearnProgress('au-clair-de-la-lune', { step: 0, wholeStreak: 0, recall: false, confirm: false, misses: 0, medals: [], lastDay: '1998-11-18', learnedAt: '1998-11-18T10:00:00.000Z' });
-      await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters: { traveller: { on: false } } } });
+      await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters: { sailor: { on: false } } } });
       await profiles.updateLearnSettings(switches);
       const world = await profiles.worldOf(id);
       await profiles.saveWorld(id, { ...world!, flags: [`met-${who}`, `known-${who}`], met: { [who]: { firstDay: '1998-11-19', lastDay: '1998-11-19', taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 } } }, helped: { [who]: { rounds: 2, on: new Date().toLocaleDateString('sv'), of } } });
@@ -317,25 +317,25 @@ test.describe('Characters unwell round the island (ft_1_73, ft_1_76, ft_1_91, ft
 });
 
 test.describe('A homesick or seasick wanderer (ft_1_73, ft_1_75, ft_1_77)', () => {
-  type Traveller = { ids: string[]; saying: string | null; asking: boolean };
-  /** The screen the traveller sent today stands in, opened. */
-  const findTraveller = async (page: Page): Promise<string> => {
+  type Sailor = { ids: string[]; saying: string | null; asking: boolean };
+  /** The screen the sailor sent today stands in, opened. */
+  const findSailor = async (page: Page): Promise<string> => {
     for (const k of ['knoll', 'docks', 'crossroads', 'plaza']) {
       await page.evaluate((s) => { for (const o of ['menu', 'profile', 'knoll', 'docks', 'crossroads', 'plaza']) window.__game.scene.stop(o); window.__game.scene.start(s); }, k);
       await waitForScene(page, k);
       await page.waitForFunction((s) => (window.__game.scene.getScene(s) as unknown as { today: unknown }).today !== null, k);
-      if ((await here(page, k)).ids.includes('traveller')) return k;
+      if ((await here(page, k)).ids.includes('sailor')) return k;
     }
-    throw new Error('the traveller stands nowhere');
+    throw new Error('the sailor stands nowhere');
   };
-  const here = (page: Page, key: string) => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { wanderersHere: Traveller }).wanderersHere, key);
-  const thinks = (page: Page, key: string, of: 'ailment' | 'well') => page.evaluate(([k, name]) => ((window.__game.scene.getScene(k!) as unknown as { root: Phaser.GameObjects.Container }).root.getByName(name!) as unknown as { visible: boolean } | null)?.visible ?? false, [key, `${of}:traveller`]);
+  const here = (page: Page, key: string) => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { wanderersHere: Sailor }).wanderersHere, key);
+  const thinks = (page: Page, key: string, of: 'ailment' | 'well') => page.evaluate(([k, name]) => ((window.__game.scene.getScene(k!) as unknown as { root: Phaser.GameObjects.Container }).root.getByName(name!) as unknown as { visible: boolean } | null)?.visible ?? false, [key, `${of}:sailor`]);
   const longing = (page: Page, key: string) => thinks(page, key, 'ailment');
   const round = (page: Page) => page.evaluate(() => {
     const v = window.__game.scene.getScene('ending') as unknown as { phase: string; ask: { rounds: number; well: boolean } | null; round: { missing: number[]; written: { notes: { midi: number }[] } } };
     return { phase: v.phase, rounds: v.ask?.rounds, well: v.ask?.well, missing: v.round.missing.map((i) => v.round.written.notes[i]!.midi) };
   });
-  /** A student with a learned tune, and the traveller sent today, for `piece` when it is named; one of its two ailments switched off, so the day need not draw. */
+  /** A student with a learned tune, and the sailor sent today, for `piece` when it is named; one of its two ailments switched off, so the day need not draw. */
   const send = async (page: Page, piece?: string, off: 'steady' | 'ending' = 'steady', lang: 'en' | 'et' = 'en') => {
     const errors = await openGame(page, '?device=virtual', lang);
     await page.evaluate(async ([named, never]) => {
@@ -344,21 +344,21 @@ test.describe('A homesick or seasick wanderer (ft_1_73, ft_1_75, ft_1_77)', () =
       await profiles.saveLearnProgress('au-clair-de-la-lune', { step: 0, wholeStreak: 0, recall: false, confirm: false, misses: 0, medals: [], lastDay: '1998-11-18', learnedAt: '1998-11-18T10:00:00.000Z' });
       const d = new Date();
       const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-      await profiles.saveCurriculum(profiles.profile.id, { base: 85, pieces: [], calendar: [], cast: { sent: [{ wanderer: 'traveller', day, ...(named === undefined ? {} : { piece: named }) }] } });
+      await profiles.saveCurriculum(profiles.profile.id, { base: 85, pieces: [], calendar: [], cast: { sent: [{ wanderer: 'sailor', day, ...(named === undefined ? {} : { piece: named }) }] } });
     }, [piece, off] as const);
     return errors;
   };
 
-  test('ft_1_73.AC1 ft_1_73.AC3 ft_1_73.AC6 the traveller thinks of home and asks; the student brings its tunes home, and it is well and asks for its piece again', async ({ page }) => {
+  test('ft_1_73.AC1 ft_1_73.AC3 ft_1_73.AC6 the sailor thinks of home and asks; the student brings its tunes home, and it is well and asks for its piece again', async ({ page }) => {
     const errors = await send(page);
-    const key = await findTraveller(page);
+    const key = await findSailor(page);
     await expect.poll(() => longing(page, key)).toBe(true);
     await shot(page, 'home-1-thought');
-    await clickButton(page, key, await sceneButton(page, key, 'Traveler'));
+    await clickButton(page, key, await sceneButton(page, key, 'Sailor'));
     expect(await here(page, key)).toMatchObject({ asking: true, saying: 'Home is far, and my songs stop before their end. Will you help?' });
     await expect.poll(() => longing(page, key)).toBe(false);
     await shot(page, 'home-2-asks');
-    // a press this soon would be a double tap on the traveller
+    // a press this soon would be a double tap on the sailor
     await page.waitForTimeout(700);
     await clickButton(page, key, await sceneButton(page, key, 'Help'));
     await waitForScene(page, 'ending');
@@ -377,20 +377,20 @@ test.describe('A homesick or seasick wanderer (ft_1_73, ft_1_75, ft_1_77)', () =
     // its words run out, and it thinks of the home it is near again
     await expect.poll(() => thinks(page, key, 'well'), { timeout: 15_000 }).toBe(true);
     await shot(page, 'home-6-near');
-    await clickButton(page, key, await sceneButton(page, key, 'Traveler'));
+    await clickButton(page, key, await sceneButton(page, key, 'Sailor'));
     await expect.poll(async () => (await here(page, key)).saying).toMatch(/^Would you play me /);
     expectNoErrors(errors);
   });
 
   test('ft_1_73.AC8 off a rough boat it asks for a steady beat; the student plays its tunes evenly, and it is well', async ({ page }) => {
     const errors = await send(page, undefined, 'ending');
-    const key = await findTraveller(page);
+    const key = await findSailor(page);
     await expect.poll(() => longing(page, key)).toBe(true);
     await shot(page, 'sea-1-thought');
-    await clickButton(page, key, await sceneButton(page, key, 'Traveler'));
+    await clickButton(page, key, await sceneButton(page, key, 'Sailor'));
     expect((await here(page, key)).saying).toBe('All night at sea, and my songs still sway. Will you help?');
     await shot(page, 'sea-2-asks');
-    // a press this soon would be a double tap on the traveller
+    // a press this soon would be a double tap on the sailor
     await page.waitForTimeout(700);
     await clickButton(page, key, await sceneButton(page, key, 'Help'));
     await waitForScene(page, 'steady');
@@ -415,10 +415,10 @@ test.describe('A homesick or seasick wanderer (ft_1_73, ft_1_75, ft_1_77)', () =
   test('ft_1_73.AC11 every step of its rounds known, it is well and asks for them for the pleasure of it', async ({ page }) => {
     const errors = await send(page);
     await page.evaluate(() => window.__game.registry.get('context').profiles.saveEnding({ cleared: ['step', 'key', 'walk', 'own'], row: 0, rounds: 12 }));
-    const key = await findTraveller(page);
+    const key = await findSailor(page);
     await expect.poll(() => thinks(page, key, 'well')).toBe(true);
     expect(await longing(page, key)).toBe(false);
-    await clickButton(page, key, await sceneButton(page, key, 'Traveler'));
+    await clickButton(page, key, await sceneButton(page, key, 'Sailor'));
     expect(await here(page, key)).toMatchObject({ asking: true, saying: 'No song of mine is lost today. Shall we bring some home, just for joy?' });
     // the board leaves every word of the ask to be read
     expect(await page.evaluate((k) => {
@@ -427,7 +427,7 @@ test.describe('A homesick or seasick wanderer (ft_1_73, ft_1_75, ft_1_77)', () =
       return Math.min(line.y + line.height, board.y + board.height) - Math.max(line.y, board.y);
     }, key)).toBeLessThanOrEqual(0);
     await shot(page, 'home-8-pleasure');
-    // a press this soon would be a double tap on the traveller
+    // a press this soon would be a double tap on the sailor
     await page.waitForTimeout(700);
     await clickButton(page, key, await sceneButton(page, key, 'Play it'));
     await waitForScene(page, 'ending');
@@ -438,16 +438,16 @@ test.describe('A homesick or seasick wanderer (ft_1_73, ft_1_75, ft_1_77)', () =
 
   test('ft_1_73.AC10 its help put off, the next press asks for its piece, and the one after for help again', async ({ page }) => {
     const errors = await send(page);
-    const key = await findTraveller(page);
+    const key = await findSailor(page);
     await expect.poll(() => longing(page, key)).toBe(true);
     const press = async (name: string) => {
       await clickButton(page, key, await sceneButton(page, key, name));
-      // a press this soon would be a double tap on the traveller
+      // a press this soon would be a double tap on the sailor
       await page.waitForTimeout(700);
     };
     const asked: (string | null)[] = [];
     for (let i = 0; i < 3; i++) {
-      await press('Traveler');
+      await press('Sailor');
       asked.push((await here(page, key)).saying);
       if (i === 1) {
         await shot(page, 'home-7-piece');
@@ -459,7 +459,7 @@ test.describe('A homesick or seasick wanderer (ft_1_73, ft_1_75, ft_1_77)', () =
     const help = 'Home is far, and my songs stop before their end. Will you help?';
     expect(asked).toEqual([help, expect.stringMatching(/^Would you play me /), help]);
     // now the piece: played from the board, unwell or not
-    await press('Traveler');
+    await press('Sailor');
     await clickButton(page, key, await sceneButton(page, key, 'Play it'));
     await waitForScene(page, 'practice');
     expectNoErrors(errors);
@@ -467,10 +467,10 @@ test.describe('A homesick or seasick wanderer (ft_1_73, ft_1_75, ft_1_77)', () =
 
   test('ft_1_73.AC3 it asks for the piece the teacher named, and thinks of nothing else', async ({ page }) => {
     const errors = await send(page, 'little-steps');
-    const key = await findTraveller(page);
-    await expect.poll(() => sceneButton(page, key, 'Traveler')).toBeGreaterThanOrEqual(0);
+    const key = await findSailor(page);
+    await expect.poll(() => sceneButton(page, key, 'Sailor')).toBeGreaterThanOrEqual(0);
     expect(await longing(page, key)).toBe(false);
-    await clickButton(page, key, await sceneButton(page, key, 'Traveler'));
+    await clickButton(page, key, await sceneButton(page, key, 'Sailor'));
     expect((await here(page, key)).saying).toBe('Would you play me Little Steps?');
     expectNoErrors(errors);
   });
@@ -480,15 +480,15 @@ test.describe('A homesick or seasick wanderer (ft_1_73, ft_1_75, ft_1_77)', () =
       const { profiles } = window.__game.registry.get('context'), player = profiles.profile.id;
       await profiles.saveLearnProgress('au-clair-de-la-lune', { step: 0, wholeStreak: 0, recall: false, confirm: false, misses: 0, medals: [], lastDay: '1998-11-18', learnedAt: '1998-11-18T10:00:00.000Z' });
       const world = await profiles.worldOf(player);
-      await profiles.saveWorld(player, { ...world!, helped: { traveller: { rounds: 2, on: new Date().toLocaleDateString('sv') } } });
-      await profiles.saveCurriculum(player, { base: 85, pieces: [], calendar: [], cast: { characters: { traveller: { on: comes } } } });
+      await profiles.saveWorld(player, { ...world!, helped: { sailor: { rounds: 2, on: new Date().toLocaleDateString('sv') } } });
+      await profiles.saveCurriculum(player, { base: 85, pieces: [], calendar: [], cast: { characters: { sailor: { on: comes } } } });
     }, on);
     await set(false);
-    await expect(findTraveller(page)).rejects.toThrow('the traveller stands nowhere');
+    await expect(findSailor(page)).rejects.toThrow('the sailor stands nowhere');
     await set(true);
-    const key = await findTraveller(page);
+    const key = await findSailor(page);
     await expect.poll(() => longing(page, key)).toBe(true);
-    await clickButton(page, key, await sceneButton(page, key, 'Traveler'));
+    await clickButton(page, key, await sceneButton(page, key, 'Sailor'));
     await page.waitForTimeout(700);
     await clickButton(page, key, await sceneButton(page, key, 'Help'));
     await waitForScene(page, 'ending');

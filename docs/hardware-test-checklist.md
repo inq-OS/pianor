@@ -113,6 +113,16 @@ About 40 minutes in all. Each step stands alone, the ones that free most are fir
 - Ask: Is 60 beats a minute slow enough for the rests? [yes / slower / faster]
 - Covers: ft_1_88 "play both halves on the EZ-220"
 
+### exchange: Question and answer, with no help (10 min, the student plays)
+
+- Press: Map, "Rohune küngas", the oak spirit: "Mängime midagi!", then the exchange. The student plays three of them, on this day or the next, and nobody explains. Watch only. Afterwards, on the page "Kodused ülesanded": "Vahetus", then "Proov", which counts the same things.
+- Ask: Did they wait for their turn? [yes / mostly / no]
+- Ask: Did they read the answer, or play back what they heard? [read / played back / both]
+- Ask: After a wrong key, did they go on? [yes / no]
+- Ask: After a lost one, did they find the blue sign that starts again? [yes / no / never lost]
+- Ask: Did they want to come back? [yes / no]
+- Covers: ft_1_21 "the home trial of the exchange"
+
 ### last-word: The oak spirit's song (3 min)
 
 - Press: The oak spirit again: "Mängime midagi!", "Laulame koos ühe laulu!".
@@ -171,6 +181,17 @@ About 40 minutes in all. Each step stands alone, the ones that free most are fir
 - Ask: Are the accuracy lines fair? [too strict / right / too easy]
 - Covers: ft_1_35 "try the Tempo layer on one learned piece"
 - Covers: ft_1_68 "a Touch run on the real EZ-220"
+
+### lesson-touch: The lessons on touch (5 min)
+
+- Press: The lesson book on the stand, the lessons on slurs (legato), dots (staccato), accents and the fermata. In each, play the phrase as it is written, then once wrong on purpose: with gaps, too long, all alike, let go too soon.
+- Expect: As written it counts. Wrong on purpose it is asked again, and the bars over the staff (triangles for accents) show what your fingers did.
+- Ask: Notes under a slur? [right / too strict / too easy]
+- Ask: Notes with a dot? [right / too strict / too easy]
+- Ask: Accents? [right / too strict / too easy]
+- Ask: The fermata? [right / too strict / too easy]
+- Frees: the limits every student's lessons on touch start with.
+- Covers: ft_1_39 "the touch limits of the lessons on the real EZ-220"
 
 ### snippet: A fast snippet (2 min)
 

@@ -31,7 +31,7 @@ function shares(where: (day: string) => string | undefined): Record<string, numb
 }
 const fisherman = characters.find((c) => c.id === 'fisherman')!;
 const fishermanOn = (day: string, scenesOpen: readonly Haunt[]) => {
-  const { where } = presence({ day, practiceMinutes: 60, practiceMinutesToday: 0, characters: [fisherman], openScenes: scenesOpen, world: { flags: [], items: [], met: {}, teacherVisits: [] }, curriculum: plain, statuses: [], cleanPlaysSinceLostTug: {} }, DEFAULT_PRESENCE_RULES).characters['fisherman']!;
+  const { where } = presence({ day, practiceMinutes: 60, practiceMinutesToday: 0, characters: [fisherman], openScenes: scenesOpen, world: { flags: [], items: [], met: {}, teacherVisits: [] }, curriculum: plain, statuses: [], }, DEFAULT_PRESENCE_RULES).characters['fisherman']!;
   return where.at === 'scene' ? where.scene : undefined;
 };
 
@@ -43,6 +43,21 @@ describe('where a character is drawn to (ft_1_25.AC7)', () => {
     expect(drawn({ water: 3 })['b']).toBeCloseTo(0.75, 1);
     expect(drawScene(new Random(1), {}, [])).toBeUndefined();
     expect(drawScene(new Random(1), { scenes: ['c'] }, places)).toBeUndefined();
+  });
+
+  it('ft_1_25.AC7 whoever may stand in a scene together is seen: nobody stands before another', () => {
+    /** A person at scale 1, in art pixels. */
+    const person = { wide: 30, tall: 90 }, scaleOf = (p: { scale?: number | undefined }) => p.scale ?? 1;
+    for (const scene of scenes) {
+      const here = characters.flatMap((c) => { const place = c.places?.[scene.id] === undefined ? undefined : characterPlace(c, scene); return place ? [{ id: c.id, place }] : []; });
+      here.forEach((a, i) => {
+        for (const b of here.slice(i + 1)) {
+          const [front, back] = a.place.y >= b.place.y ? [a.place, b.place] : [b.place, a.place];
+          if (front === back || front.y - person.tall * scaleOf(front) >= back.y) continue;
+          expect(Math.abs(front.x - back.x), `${a.id} and ${b.id} in ${scene.id}`).toBeGreaterThan(person.wide * (scaleOf(front) + scaleOf(back)) * 0.6);
+        }
+      });
+    }
   });
 
   it('ft_1_25.AC7 many scenes in one part of the island draw no more than one would, and a new scene is found by its own data alone', () => {
@@ -71,7 +86,7 @@ describe('where a character is drawn to (ft_1_25.AC7)', () => {
   });
 
   it('ft_1_25.AC7 the traveler is met most often in the village', () => {
-    const share = shares((day) => wanderersToday(sendWanderer(plain, 'traveller', day), day, open, wanderers)['traveller']);
+    const share = shares((day) => wanderersToday(sendWanderer(plain, 'sailor', day), day, open, wanderers)['sailor']);
     expect(share['plaza']!).toBeGreaterThan(0.5);
     expect(Object.keys(share).sort()).toEqual(ids(open));
   });
@@ -96,11 +111,18 @@ describe('the characters as content (ft_1_25.AC7)', () => {
     }
   });
 
+  it('ft_1_25.AC7 one whose place is outside a part of a place is not seen inside it, and one with no place of its own there still is', () => {
+    const hut = scenes.find(({ id }) => id === 'docks-hut-inside')!, docks = scenes.find(({ id }) => id === 'docks')!, outside = { places: { docks: 'jetty' } };
+    expect(characterPlace(outside, hut, 'docks')).toBeUndefined();
+    expect(characterPlace(outside, docks, 'docks')?.id).toBe('jetty');
+    expect(characterPlace({}, hut, 'docks')?.id).toBe('by-the-opening');
+  });
+
   it('ft_1_25.AC7 no two who may share a scene on a day stand on one place, the wanderer included', () => {
     for (const scene of scenes) {
       // a part of a place (the docks' hut) holds the place's characters, and no wanderer
       const cast = castSceneOf(everyScene, scene.id);
-      const taken = characters.filter((c) => mayStandIn(c, cast)).map((c) => characterPlace(c, scene)?.id).filter((id) => id !== undefined);
+      const taken = characters.filter((c) => mayStandIn(c, cast)).map((c) => characterPlace(c, scene, cast)?.id).filter((id) => id !== undefined);
       if (cast === scene.id && wanderers.wanderers.some((w) => mayStandIn(w, cast))) taken.push(wandererPlace(scene)!.id);
       expect(new Set(taken).size, `${scene.id}: ${taken.join(', ')}`).toBe(taken.length);
     }

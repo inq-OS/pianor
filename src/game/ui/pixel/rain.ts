@@ -2,6 +2,7 @@ import type { SkyPhase } from '../../../core/sky/skyPhase.ts';
 import type { Weather } from '../../../core/sky/weather.ts';
 import type { Wind } from '../../../core/sky/wind.ts';
 import { ART_DETAIL } from '../../../core/layout/frame.ts';
+import { createBitmap, type Bitmap } from './bitmap.ts';
 import type { Mote } from './motes.ts';
 import { hash2 } from './paint/noise.ts';
 import type { WindWay } from './paint/motion.ts';
@@ -17,8 +18,11 @@ export const RAIN_TILE = 256;
 
 /** A sheet of rain. AX-3 provisional: how long a streak is (fine pixels down), how many are in a tile at each wind, how fast they fall (fine pixels a second), how solid. */
 export interface RainSheet { readonly long: number; readonly count: readonly number[]; readonly fall: number; readonly solid: number }
-export const RAIN_SHEETS: Readonly<Record<'far' | 'near', RainSheet>> = {
+/** Behind the people, before them, or seen through a room's small windows, where only close rain can be told. */
+export type RainDepth = 'far' | 'near' | 'window';
+export const RAIN_SHEETS: Readonly<Record<RainDepth, RainSheet>> = {
   far: { long: 9, count: [130, 170, 230, 300], fall: 420, solid: 0.3 },
+  window: { long: 7, count: [340, 420, 520, 620], fall: 360, solid: 0.5 },
   near: { long: 20, count: [26, 34, 48, 64], fall: 760, solid: 0.45 },
 };
 /** How far the rain leans over for each pixel it falls, at each wind: straight in a calm, driven in a storm. */
@@ -88,4 +92,21 @@ export function wetPalette(palette: readonly number[], glows = false): readonly 
 export function inWeather<P extends { readonly palette: readonly number[] }>(dry: P, weather: Weather): { readonly picture: P; readonly lit: P } {
   if (weather !== 'rain') return { picture: dry, lit: dry };
   return { picture: { ...dry, palette: wetPalette(dry.palette) }, lit: { ...dry, palette: wetPalette(dry.palette, true) } };
+}
+
+/** A room's window in the rain (ft_1_14.AC10): `room`, its looks with the open air cut out of them, to lay over the rain; and `air`, that open air alone with
+ * its place in the picture, to lay under it. `depth` is how far away the picture is at each pixel, `far` where it shows the open air. */
+export function windowCut(looks: readonly Bitmap[], depth: { readonly pixels: Uint8Array }, far: number): { readonly room: readonly Bitmap[]; readonly air: { readonly x: number; readonly y: number; readonly bitmap: Bitmap } | null } {
+  const { width, height, pixels } = looks[0]!, open = depth.pixels;
+  let x0 = width, y0 = height, x1 = -1, y1 = -1;
+  for (let i = 0; i < open.length; i++) {
+    if (open[i] !== far) continue;
+    const x = i % width, y = Math.floor(i / width);
+    x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+  }
+  if (x1 < 0) return { room: looks, air: null };
+  const bitmap = createBitmap(x1 - x0 + 1, y1 - y0 + 1);
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (open[y * width + x] === far) bitmap.pixels[(y - y0) * bitmap.width + x - x0] = pixels[y * width + x]!;
+  const room = looks.map((look) => ({ ...look, pixels: look.pixels.map((colour, i) => (open[i] === far ? 0 : colour)) }));
+  return { room, air: { x: x0, y: y0, bitmap } };
 }

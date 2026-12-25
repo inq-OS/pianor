@@ -63,7 +63,7 @@ import type { WindWay } from './paint/motion';
 import { cloudX, fadeWeights, type CloudCourse } from './windMotion';
 import { STILL_AIR, type Air } from './windField';
 import type { Mote } from './motes';
-import { BURSTS, burstsAt, RAIN_SHEETS, rainSlide, rainTile } from './rain';
+import { BURSTS, burstsAt, RAIN_SHEETS, rainSlide, rainTile, type RainDepth } from './rain';
 import { gullLook, type Flock } from './flock';
 import type { LoadedPictures } from './pack';
 import { fitLettering, keptLettering, letteredPicture, letteringKey, type LetteringFit } from '../lettering/fit';
@@ -279,8 +279,8 @@ const MORE_PULSE_VISITS = 3;
 const LONG_PRESS_MS = 450;
 const LONG_PRESS_SLIP = 12;
 
-const MENU_GAP = 2;
-const MENU_PAD = 3;
+export const MENU_GAP = 2;
+export const MENU_PAD = 3;
 
 /**
  * A scene drawn in art pixels. It works out the whole-number zoom for the screen (`frameView`), puts everything in a
@@ -1038,9 +1038,9 @@ export abstract class PixelScene extends Phaser.Scene {
 
   /**
    * Rain (`rain.ts`) over `area` (fine pixels) on the place's wind: its `far` sheet with the drops that burst on `ground`, for behind
-   * the people, or its `near` one, for before them. With reduced motion the streaks hang where they are.
+   * the people, its `near` one, for before them, or its `window` one, for behind a room's panes. With reduced motion the streaks hang where they are.
    */
-  protected rain(which: 'far' | 'near', area: Rect, air: Air, phase: SkyPhase, seed: number, ground?: Rect): void {
+  protected rain(which: RainDepth, area: Rect, air: Air, phase: SkyPhase, seed: number, ground?: Rect): void {
     const sheet = RAIN_SHEETS[which], { wind, way } = air;
     const image = new TiledImage(this, area.x / ART_DETAIL, area.y / ART_DETAIL, area.w, area.h, rainTile(sheet, wind, way, phase)).setScale(1 / ART_DETAIL).setName(`rain:${which}`);
     this.root.add(image);
@@ -1238,7 +1238,7 @@ export abstract class PixelScene extends Phaser.Scene {
   protected pianoNavigator: PianoNavigator | null = null;
 
   /**
-   * False while the piano's keys are music on this screen (a tug over a scene, a trainer), so they press nothing. Every
+   * False while the piano's keys are music on this screen (an exchange over a scene, a trainer), so they press nothing. Every
    * screen the arrow keys work on lends them; one that hears notes says when it does not (ft_1_90 rule 13).
    */
   protected pianoFree(): boolean {
@@ -1716,7 +1716,7 @@ export abstract class PixelScene extends Phaser.Scene {
 
   /**
    * The door in the top left corner (the screen's Back) where the frame draws it, or undefined: an overlay that takes every
-   * press over the screen (a tug, a teaching) leaves it pressable, so Back still leaves as Esc does.
+   * press over the screen (an exchange, a teaching) leaves it pressable, so Back still leaves as Esc does.
    */
   protected get cornerDoor(): Rect | undefined {
     return this.screenFrame.band && !this.screenFrame.toolbar && this.hasBack ? frameCorners(this.px.width).back : undefined;
@@ -2331,7 +2331,10 @@ export abstract class PixelScene extends Phaser.Scene {
         this.bubbleTouchLifts = 0;
       } else if (e.touches.length > 1) this.manyFingers = true;
       for (const touch of Array.from(e.changedTouches)) this.touches.set(touch.identifier, { ...at(touch), t: now, palm: Math.max(touch.radiusX, touch.radiusY) > PALM });
-      if (e.touches.length !== 2 || this.touches.size !== 2 || this.sys.isPaused() || !this.screenFrame?.band || this.menuOpen) return;
+      // the game stood still between two fingers that landed together, and the first one's long press opened the bubble
+      // before the second was heard: the tap of the two takes that bubble over
+      const pressedOpen = this.bubbleFreshTouch && this.bubbleIsOpen;
+      if (e.touches.length !== 2 || this.touches.size !== 2 || this.sys.isPaused() || !this.screenFrame?.band || (this.menuOpen && !pressedOpen)) return;
       const [one, two] = Array.from(e.touches);
       const first = this.touches.get(one!.identifier), second = this.touches.get(two!.identifier);
       if (!first || !second || first.palm || second.palm) return;
@@ -2341,6 +2344,8 @@ export abstract class PixelScene extends Phaser.Scene {
       const art = this.artPoint(onCanvas(middle));
       if (!this.hasBubbleAt(art) && this.stripOverflow.length === 0) return;
       this.cancelLongPress();
+      if (pressedOpen) this.closeMenu();
+      this.bubbleFreshTouch = false;
       this.twoFinger = { ids: [one!.identifier, two!.identifier], start: [first, second].map((f) => ({ x: f.x, y: f.y })) };
       // both lifts pick nothing, whichever frames they come on (the count is cleared once every finger is up)
       this.bubbleTouchLifts = 2;

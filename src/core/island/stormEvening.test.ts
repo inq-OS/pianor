@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import docks from '../../../content/scenes/docks.json';
 import hut from '../../../content/scenes/docks-hut.json';
+import knoll from '../../../content/scenes/knoll.json';
 import inside from '../../../content/scenes/docks-hut-inside.json';
 import type { Curriculum } from '../curriculum/curriculum';
 import { sceneDataSchema } from '../scene/scene';
 import { setCast } from './cast';
 import { daysBetween } from './presenceRules';
-import { atShelter, shelterIn, STORM_RULES, stormEvening } from './stormEvening';
+import { placeAlone, shelterIn, STORM_RULES, stormEvening } from './stormEvening';
 
 const plain: Curriculum = { base: 85, pieces: [], calendar: [] };
 const ballads = ['air', 'lament', 'song'], open = [{ id: 'knoll' }, { id: 'docks' }];
@@ -47,10 +48,18 @@ describe('a stormy evening with one who plays alone (ft_1_82 rule 23)', () => {
     expect(stormEvening(year[0]!, stormy, [], { curriculum: plain, open })).toBeNull();
   });
 
+  it('ft_1_82.AC33 by the fire the one who plays sits on a log, and only on such an evening there', () => {
+    const scene = sceneDataSchema.parse(knoll), seat = (lone?: { who: string; scene: string }) => placeAlone(scene, 'knoll', lone).get('traveller')?.seat;
+    expect(shelterIn(scene)?.seat).toBe('log');
+    expect(seat({ who: 'traveller', scene: 'knoll' })).toBe('log');
+    expect([seat(), seat({ who: 'traveller', scene: 'docks' })]).toEqual([undefined, undefined]);
+  });
+
   it('ft_1_82.AC30 one place holds the player in every view of the shelter, and nowhere else', () => {
     for (const json of [docks, hut, inside]) expect(shelterIn(sceneDataSchema.parse(json))?.seat).toBe('ledge');
-    const cast = { lone: { ...on(year[0]!)!, guest: true }, wanderers: { traveller: { scene: 'docks' } } };
-    expect(atShelter(cast, { own: 'docks-hut', characters: 'docks' }).wanderers).toEqual({ traveller: { scene: 'docks-hut' } });
-    expect(atShelter(cast, { own: 'knoll', characters: 'knoll' })).toBe(cast);
+    const lone = on(year[0]!)!, view = sceneDataSchema.parse(hut);
+    expect([...placeAlone(view, 'docks', lone)]).toEqual([['traveller', shelterIn(view)]]);
+    expect(placeAlone(view, 'knoll', lone).size).toBe(0);
+    expect(placeAlone(view, 'docks', undefined).size).toBe(0);
   });
 });

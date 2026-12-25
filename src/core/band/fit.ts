@@ -14,7 +14,7 @@ export type BandParts = Readonly<Record<PartId, Chart>>;
 interface Sounding { readonly from: number; readonly to: number; readonly midi: number }
 
 /** The notes as they sound: a note tied to the next one is held on. */
-function sounding(chart: Chart): Sounding[] {
+export function sounding(chart: Chart): Sounding[] {
   const { continuations } = tieLinks(chart, new Set(chart.tracks.map((t) => t.id)));
   const held = (note: ChartNote): number => {
     const next = note.tieNext ? chart.notes.find((n) => n.midi === note.midi && n.tick === note.tick + note.dur) : undefined;

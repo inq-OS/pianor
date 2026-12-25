@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { emptyPiece, MAX_BARS, placeNote, placeRest, type EditorPiece, type Edit } from './model';
-import { cursorAfter, cursorOf, ENTRY_CONFIG, ensureBars, lengthForHold, restLengthFor, spellKey, staffFor } from './playEntry';
+import { cursorAfter, cursorOf, ENTRY_CONFIG, ensureBars, lengthForHold, spellKey, staffFor } from './playEntry';
 
 const ok = (edit: Edit): EditorPiece => {
   if (!edit.ok) throw new Error(`refused: ${edit.reason}`);
@@ -49,19 +49,6 @@ describe('lengthForHold', () => {
 });
 
 // ft_1_02d.AC12
-describe('restLengthFor', () => {
-  it('a dotted half rest is written as a half rest', () => {
-    expect(restLengthFor('dottedHalf')).toBe('half');
-  });
-
-  it('other lengths stay as they are', () => {
-    expect(restLengthFor('whole')).toBe('whole');
-    expect(restLengthFor('half')).toBe('half');
-    expect(restLengthFor('quarter')).toBe('quarter');
-    expect(restLengthFor('eighth')).toBe('eighth');
-  });
-});
-
 // ft_1_02d.AC9
 describe('staffFor', () => {
   it('auto puts B3 on the left hand and middle C on the right', () => {

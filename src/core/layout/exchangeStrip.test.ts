@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { chartWith } from '../../../tests/helpers/charts';
-import { conceptPlate, exchangeStrip, madeMark, tallyRings } from './exchangeStrip';
+import { levelDots } from '../exchange/concept';
+import { MOVES } from '../exchange/moveIds';
+import { conceptPlate, exchangeStrip, madeMark, tallyRings, turnBlocks } from './exchangeStrip';
 import { layoutStaff } from './staff';
 
 const PARCHMENT = { width: 1920, height: 540 };
@@ -13,7 +15,7 @@ const lay = (midis: readonly number[], left = false, barsPerLine = 4) => layoutS
 const low = [60, 60, 62, 64, 65, 64, 62, 62, 60, 62, 64, 62, 60, 60, 60, 60];
 /** The first bar up on the ledger lines over the staff. */
 const high = [84, 83, 81, 79, ...low.slice(4)];
-const plateAt = (level: number) => conceptPlate(PARCHMENT, 'intervals', level, 15);
+const plateAt = (level: number) => conceptPlate(PARCHMENT, 'intervals', levelDots(level, 15));
 
 describe('the strip over the exchange (ft_1_21.AC26, ft_1_52 rule 8)', () => {
   it('ft_1_52 rule 8 a dot a level: the reached ones, the next one, the ones ahead; at nothing reached the first is next, at the top none is', () => {
@@ -23,6 +25,34 @@ describe('the strip over the exchange (ft_1_21.AC26, ft_1_52 rule 8)', () => {
     expect(states(15)).toBe('●●●●●●●●●●●●●●●');
   });
 
+  it('ft_1_21.AC26 the turn in blocks says who plays when: the student first where they lead, two answers one over the other', () => {
+    const order = (move?: (typeof MOVES)[number]) => turnBlocks(PARCHMENT, move).map((b) => `${b.step}${b.who[0]}`).join(' ');
+    expect(order()).toBe('0v 1s');
+    expect(order('lead')).toBe('0s 1v');
+    expect(order('whole')).toBe('0s 1v');
+    expect(order('known')).toBe('0v 1s 1s');
+    const [begun, onward] = turnBlocks(PARCHMENT, 'onward');
+    expect([begun!.who, onward!.who]).toEqual(['visitor', 'student']);
+    expect(onward!.w).toBeGreaterThan(2 * begun!.w);
+    expect(order('closing')).toBe('0s 1v');
+    const [heard, , answer] = turnBlocks(PARCHMENT, 'heard');
+    expect(heard!.w).toBeCloseTo(2 * answer!.w);
+  });
+
+  it.each([undefined, ...MOVES])('ft_1_21.AC26 the blocks (%s) lie inside the strip, clear of the tally and of the longest ladder\'s plate, on a small screen too', (move) => {
+    for (const parchment of [PARCHMENT, { width: 1280, height: 360 }]) {
+      const blocks = turnBlocks(parchment, move);
+      const from = Math.min(...blocks.map((b) => b.x)), to = Math.max(...blocks.map((b) => b.x + b.w));
+      const ring = tallyRings(parchment, 3).visitor[0]!;
+      expect(to).toBeLessThan(ring.x - ring.r);
+      if (move === undefined) expect(from).toBeGreaterThan(conceptPlate(parchment, 'values', levelDots(9, 21)).right);
+      for (const b of blocks) {
+        expect(b.y).toBeGreaterThanOrEqual(0);
+        expect(b.y + b.h).toBeLessThanOrEqual(exchangeStrip(parchment.height));
+      }
+    }
+  });
+
   it('ft_1_52 rule 8 the dots stand still from one digit to two, and the mark is a note, a step up and a leap up', () => {
     expect(plateAt(10).dots.map((d) => d.x)).toEqual(plateAt(9).dots.map((d) => d.x));
     const { heads, lines } = plateAt(4);
@@ -30,8 +60,19 @@ describe('the strip over the exchange (ft_1_21.AC26, ft_1_52 rule 8)', () => {
     expect(heads.slice(1).map((h, i) => Math.round((2 * (heads[i]!.y - h.y)) / space))).toEqual([1, 3]);
   });
 
+  it('ft_1_52 rule 11 the mark of reading is a clef in the strip, clear of the number', () => {
+    const { clef, heads, number, dots } = conceptPlate(PARCHMENT, 'reading', ['reached', 'next', 'ahead', 'next']);
+    expect(heads).toEqual([]);
+    expect(dots.map((d) => d.state)).toEqual(['reached', 'next', 'ahead', 'next']);
+    expect(clef!.x).toBeGreaterThan(0);
+    expect(clef!.x + 2.6 * clef!.space).toBeLessThan(number.x);
+    expect(clef!.y).toBeGreaterThanOrEqual(0);
+    expect(clef!.y + 7 * clef!.space).toBeLessThanOrEqual(STRIP);
+    expect(plateAt(4).clef).toBeNull();
+  });
+
   it('ft_1_52 rule 8 the mark of the note values is a whole, a half and a quarter note on one line, inside the small staff', () => {
-    const { heads, stems, lines } = conceptPlate(PARCHMENT, 'values', 3, 21);
+    const { heads, stems, lines } = conceptPlate(PARCHMENT, 'values', levelDots(3, 21));
     expect(heads.map((h) => [h.open, stems.some((s) => s.x > h.x && s.x <= h.x + h.rx)])).toEqual([[true, false], [true, true], [false, true]]);
     expect(new Set(heads.map((h) => h.y)).size).toBe(1);
     for (const s of stems) expect(s.y2).toBeGreaterThanOrEqual(lines[0]!.y);

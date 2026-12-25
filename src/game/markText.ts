@@ -3,6 +3,7 @@
  * its term in words, or its sign alone. Pure: no Phaser, no DOM.
  */
 import type { Spelling } from '../core/chart/pitch';
+import { isSignMark } from '../core/lessons/signMarks';
 import { copyStep } from '../core/lessons/keyQuestions';
 import { packedNumerals } from '../core/lessons/knownMarks';
 import { chordSymbol, isMode, letterOf, numeralKind, patternChord, scaleTells, signsOfKey, slashSymbol, staffPlaceOf, turnedNumbers, type LessonMark } from '../core/lessons/lesson';
@@ -23,6 +24,7 @@ export interface MarkedStaff { written: readonly Spelling[]; marks: readonly Les
 
 /** What a mark over a figure, a slash chord or a tone out of the chord says: its name, with the chord's symbol where the notes tell it. */
 function figureText(kind: FigureKind, from: number, to: number, { written: staff, fingers = [] }: MarkedStaff, naming: NoteNaming): string {
+  if (isSignMark(kind)) return t(`lessons.mark.${kind}`);
   if (isTone(kind) || kind === 'consonant' || kind === 'dissonant' || kind === 'tie') return t(`lessons.mark.${kind}`);
   const written = staff.slice(from, to + 1);
   if (kind === 'sequence') return copyStep(staff, from, to) ?? '';

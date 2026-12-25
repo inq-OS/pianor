@@ -92,7 +92,8 @@ describe('rounds of players who hold the keys as people do', () => {
     const rounds = Array.from({ length: ROUNDS }, (_, i) => nextJoinedRound(tunes, who(i), step, `${i}`)!), random = new Random('holds');
     const share = (how: Partial<Holder>) => rounds.filter((round) => heldRound(round, step, random, { ...CHILD, ...how })).length / ROUNDS;
     expect(share({}), 'a child').toBeGreaterThan(0.75);
-    expect(share({ beat: 1200, short: [0.15, 0.03] }), 'quick taps in a slow tune').toBeGreaterThan(0.75);
+    // over 1200 rounds 77 in 100 at the hardest step; the rounds change with the book, and 150 of them scatter by 3 or 4 in 100
+    expect(share({ beat: 1200, short: [0.15, 0.03] }), 'quick taps in a slow tune').toBeGreaterThan(0.65);
     expect(share({ into: [-120, 30] }), 'a gap after every note').toBeLessThan(0.1);
     if (step.marks !== 'slurs') expect(share({ short: [0.75, 0.05] }), 'short notes held on').toBeLessThan(0.05);
   });

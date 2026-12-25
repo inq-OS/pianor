@@ -75,8 +75,6 @@ export type Effect =
   | { readonly give: ItemId } | { readonly take: ItemId }
   /** Starts a teaching exchange (A.10). */
   | { readonly teach: PieceId }
-  /** Starts the tug at that level (the show, d135). */
-  | { readonly tug: 1 | 2 | 3 }
   /** Starts the exchange of question and answer (ft_1_21.AC26). */
   | { readonly exchange: true }
   /** Starts the last word, a song sung line by line in turns (ft_1_85); `calls`: it opens on a bird's call. */
@@ -93,7 +91,7 @@ export type Effect =
   | { readonly help: true }
   /** The tune the character taught, played whole from the staff (ft_1_22.AC17). */
   | { readonly playTune: true }
-  /** What wins the character for the student's band (ft_1_83): the rounds of its beat, of the chords under its dance, of new pages read at sight, of calls found by ear, of a second voice against its tune or of that tune played softly, learning its part of a job, going on with the part begun, practising the one learned, playing it to the character; then saying yes to its evening, trying the tune together before it, and the evening itself. */
+  /** What wins the character for the student's band (ft_1_83): the rounds of its beat, of the chords under its dance, of new pages read at sight, of calls found by ear, of a second voice against its tune, of that tune played softly or from memory, of questions answered or of bars traded, learning its part of a job, going on with the part begun, practising the one learned, playing it to the character; then saying yes to its evening, trying the tune together before it, and the evening itself. */
   | { readonly band: Asking | Job | 'resume' | 'practice' | 'play' | 'agree' | 'rehearse' | 'evening' | 'room' }
   /** The teacher's check-up (ft_1_27). */
   | { readonly checkup: PieceId }
@@ -131,7 +129,6 @@ const effectSchema = z.union([
   z.strictObject({ give: idSchema }),
   z.strictObject({ take: idSchema }),
   z.strictObject({ teach: pieceIdSchema }),
-  z.strictObject({ tug: z.union([z.literal(1), z.literal(2), z.literal(3)]) }),
   z.strictObject({ exchange: z.literal(true) }),
   z.strictObject({ lastWord: z.union([z.literal(true), z.literal('calls')]) }),
   z.strictObject({ boatRound: z.union([z.literal(true), z.literal('sung'), z.literal('made')]) }),

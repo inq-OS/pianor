@@ -20,10 +20,9 @@ export async function call(page: Page, scene: string): Promise<void> {
   await expect.poll(async () => (await nav(page, scene)).open).toBe(true);
 }
 
-/** Chooses the thing of this name, turning the pages with the highest key until it is there; the notes of a page just closed may take a frame to come back. */
+/** Chooses the thing of this name, turning the pages with the highest key until it is there. */
 export async function choose(page: Page, scene: string, name: RegExp): Promise<void> {
   const seen: string[] = [];
-  await expect.poll(async () => { const now = await nav(page, scene); return now.open && Object.keys(now.on).length; }).toBeTruthy();
   for (let turn = 0; turn < 8; turn++) {
     const now = await nav(page, scene);
     seen.push(...Object.values(now.on));

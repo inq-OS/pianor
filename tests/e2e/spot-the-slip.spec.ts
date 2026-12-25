@@ -35,12 +35,13 @@ const snap = (page: Page) => page.evaluate((key) => {
 const kept = (page: Page) => page.evaluate((id) => window.__game.registry.get('context').profiles.learnProgressOf(id), PIECE);
 const pressBar = async (page: Page, place: number) => clickButton(page, SCENE, await reachButton(page, SCENE, `Bar ${place + 1}: the wrong note is here`));
 
-/** Play the keys at these moments, all in the page so the gaps are true. */
+/** Play the keys at these moments, all in the page and stamped with them, so the gaps are true on a slow machine too. */
 const playAt = (page: Page, midis: number[], ms: number[]) => page.evaluate(async ([keys, at]) => {
   const start = performance.now();
   for (const [i, midi] of keys.entries()) {
-    await new Promise((done) => { setTimeout(done, Math.max(0, at[i]! - at[0]! - (performance.now() - start))); });
-    window.__virtualDevice!.press(midi, 80);
+    const due = start + at[i]! - at[0]!;
+    await new Promise((done) => { setTimeout(done, Math.max(0, due - performance.now())); });
+    window.__virtualDevice!.press(midi, 80, due);
     window.__virtualDevice!.release(midi);
   }
 }, [midis, ms] as const);

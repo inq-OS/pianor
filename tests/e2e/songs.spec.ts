@@ -38,7 +38,7 @@ const songMap = (page: Page) => page.evaluate(() => {
   };
 });
 
-async function openSongPage(page: Page, title = 'Morning Song'): Promise<void> {
+async function openSongPage(page: Page, title = 'Made-up Morning'): Promise<void> {
   await clickButton(page, 'menu', await bookTool(page, 'Songs'));
   await waitForScene(page, 'songs');
   await clickButton(page, 'songs', await sceneButton(page, 'songs', title));
@@ -49,12 +49,12 @@ test.describe('songs made of pieces', () => {
   test('ft_1_36.AC6 the song bookmark opens the songs list in the book; a song\'s pieces are not listed on their own; its play button plays the whole song', async ({ page }) => {
     const errors = await openGame(page);
     const titles = await allMenuTitles(page);
-    expect(titles.some((t) => t.startsWith('Morning Song'))).toBe(false);
+    expect(titles.some((t) => t.startsWith('Made-up Morning'))).toBe(false);
     await clickButton(page, 'menu', await bookTool(page, 'Songs'));
     await waitForScene(page, 'songs');
     const texts = await sceneTexts(page, 'songs');
     expect(texts).toEqual(expect.arrayContaining(['24 of 82 bars, 3 parts', '♩80 C']));
-    await clickButton(page, 'songs', await sceneButton(page, 'songs', 'Play Morning Song'));
+    await clickButton(page, 'songs', await sceneButton(page, 'songs', 'Play Made-up Morning'));
     await waitForScene(page, 'practice');
     // the intro and the outro, joined: the blanks between are folded out
     expect(await practising(page)).toEqual({ id: 'song:morning-song', bars: 24 });
@@ -65,7 +65,7 @@ test.describe('songs made of pieces', () => {
     const errors = await openGame(page);
     await openSongPage(page);
     const rows = await rowLabels(page);
-    expect(rows[0]).toBe('Morning Song');
+    expect(rows[0]).toBe('Made-up Morning');
     expect(rows.slice(1).map((r) => r.split(' ')[0])).toEqual(['1', '2', '2.1', '2.2', '2.3', '3']);
     expect(rows[1]).toBe('1 Intro');
     // the name comes first: the count of the rows a folded row hides is drawn only where the name leaves room
@@ -161,7 +161,7 @@ test.describe('songs made of pieces', () => {
   test('ft_1_36.AC9 ft_1_36.AC12 the whole song names its parts and folds its blanks on the staff; a play with a part off is kept apart; Back returns to the song page', async ({ page }) => {
     const errors = await openGame(page);
     await openSongPage(page);
-    await clickButton(page, 'song', await sceneButton(page, 'song', 'Play Morning Song'));
+    await clickButton(page, 'song', await sceneButton(page, 'song', 'Play Made-up Morning'));
     await waitForScene(page, 'practice');
     expect(await staffWords(page)).toEqual(['Intro', 'Outro', 'Verses and chorus 13-70 …']);
     expect((await practising(page)).id).toBe('song:morning-song');
@@ -172,7 +172,7 @@ test.describe('songs made of pieces', () => {
     for (let i = 0; i < 7; i++) await press(page, 'ArrowDown');
     await press(page, ' ');
     await expect.poll(() => partsOff(page)).toEqual(['outro']);
-    await clickButton(page, 'song', await sceneButton(page, 'song', 'Play Morning Song'));
+    await clickButton(page, 'song', await sceneButton(page, 'song', 'Play Made-up Morning'));
     await waitForScene(page, 'practice');
     const some = await practising(page);
     expect(some.bars).toBe(12);
@@ -241,7 +241,7 @@ test.describe('songs made of pieces', () => {
   test('ft_1_36.AC10 the song map shows the parts by their bars, frames the bars in sight and lights the part being played; a press moves the staff without starting play', async ({ page }) => {
     const errors = await openGame(page);
     await openSongPage(page);
-    await clickButton(page, 'song', await sceneButton(page, 'song', 'Play Morning Song'));
+    await clickButton(page, 'song', await sceneButton(page, 'song', 'Play Made-up Morning'));
     await waitForScene(page, 'practice');
     const map = await songMap(page);
     expect(map.names).toEqual(['Intro', 'Verse 1', 'Chorus', 'Verse 2', 'Outro']);
@@ -306,21 +306,21 @@ test.describe('songs made of pieces', () => {
     await clickButton(page, 'settings', await sceneButton(page, 'settings', 'Choose pieces'));
     await waitForScene(page, 'pieces');
     const drawerOf = (title: string) => page.evaluate((x) => (window.__game.scene.getScene('pieces') as unknown as { drawerOf(t: string): { label: string } | null }).drawerOf(x), title);
-    expect(await drawerOf('Morning Song: Intro')).toBeNull();
-    const drawer = await drawerOf('Morning Song');
+    expect(await drawerOf('Made-up Morning: Intro')).toBeNull();
+    const drawer = await drawerOf('Made-up Morning');
     expect(drawer).not.toBeNull();
     // the drawer may be on a later page of the cabinet
     for (let turn = 0; turn < 200 && !(await sceneTexts(page, 'pieces')).includes(drawer!.label); turn++) {
       await clickButton(page, 'pieces', await sceneButton(page, 'pieces', 'Next'));
     }
     await clickButton(page, 'pieces', await sceneButton(page, 'pieces', drawer!.label));
-    await clickButton(page, 'pieces', await sceneButton(page, 'pieces', 'Morning Song'));
+    await clickButton(page, 'pieces', await sceneButton(page, 'pieces', 'Made-up Morning'));
     await expect.poll(() => page.evaluate(() => [...window.__game.registry.get('context').profiles.hiddenPieces] as string[])).toContain('song:morning-song');
     // the songs list no longer shows it
     await page.evaluate(() => { window.__game.scene.stop('pieces'); window.__game.scene.start('songs'); });
     await waitForScene(page, 'songs');
     // the other songs stay (the classics); the one turned off is gone
-    expect(await sceneTexts(page, 'songs')).not.toContain('Morning Song');
+    expect(await sceneTexts(page, 'songs')).not.toContain('Made-up Morning');
     // with every song off, the list says so
     await page.evaluate(async () => {
       const context = window.__game.registry.get('context');
@@ -340,7 +340,7 @@ test.describe('songs made of pieces', () => {
     await expect.poll(() => sceneTexts(page, 'song')).not.toContain('Ticked parts are played.');
     await page.keyboard.press('Escape');
     await waitForScene(page, 'songs');
-    await clickButton(page, 'songs', await sceneButton(page, 'songs', 'Morning Song'));
+    await clickButton(page, 'songs', await sceneButton(page, 'songs', 'Made-up Morning'));
     await waitForScene(page, 'song');
     expect(await sceneTexts(page, 'song')).not.toContain('Ticked parts are played.');
     // told is kept: after a reload the hint does not come back

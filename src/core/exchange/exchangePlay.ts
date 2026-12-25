@@ -6,14 +6,15 @@
 import { sliceChart, type Chart } from '../chart';
 import type { CharacterId, DayString, ItemId, PieceId } from '../contracts';
 import { applyTalkEffects } from '../dialogue/talkWorld';
-import { recordTug } from '../island/presenceRules';
+import { recordExchange } from '../island/presenceRules';
 import { handChart, handsOf, type Hand } from '../learn/plan';
 import type { WorldState } from '../island/worldState';
 import { buildSteps, type JudgeEvent } from '../judge';
-import type { BarSpan, Pair } from '../phrases';
+import type { BarSpan } from '../phrases';
 import type { BarPlay } from '../progression/practiceLog';
 import { barPlaysFromEvents } from '../progression/recordBars';
 import type { ExchangeState } from './answer';
+import { characterEnds } from './moveIds';
 import { recordAnswers } from './pairBook';
 
 export interface TurnCharts {
@@ -33,6 +34,13 @@ export interface TurnCharts {
   readonly answerInPiece: { readonly first: number; readonly last: number };
 }
 
+/** What an exchange asks: the bars of a question and of its answer in a piece; a found pair (core_18) is one. */
+export interface AskedBars {
+  readonly piece: PieceId;
+  readonly question: { readonly bars: BarSpan };
+  readonly answer: { readonly bars: BarSpan };
+}
+
 const noteKey = (n: Chart['notes'][number], offset: number) => `${n.track}|${n.voice}|${n.tick - offset}|${n.midi}`;
 
 /** Map each note of `part` (starting at `offset` ticks into `whole`) onto its index in `whole`. */
@@ -46,7 +54,7 @@ export function mapOnto(whole: Chart, part: Chart, offset: number): number[] {
 }
 
 /** One turn of a pair: the visitor plays the question, the student the answer. */
-export function turnCharts(whole: Chart, pair: Pick<Pair, 'question' | 'answer' | 'piece'>, hand?: Hand): TurnCharts {
+export function turnCharts(whole: Chart, pair: AskedBars, hand?: Hand): TurnCharts {
   const { question, answer, piece } = pair;
   return spanCharts(whole, { piece, span: { from: question.bars.from, to: answer.bars.to }, heard: question.bars, played: answer.bars }, hand);
 }
@@ -70,12 +78,16 @@ export function spanCharts(whole: Chart, turn: { readonly piece: PieceId; readon
 
 /**
  * Whether the answer only repeats its question (ft_1_21.AC24): its keys, in order, are the question's first ones, so a player
- * who plays back what was heard plays it right without reading the staff.
+ * who plays back what was heard plays it right without reading the staff. So does a question of some, never all, of the keys of the
+ * answer's first chord: played back it presses no wrong key, for that chord stays open.
  */
 export function echoesQuestion(turn: Pick<TurnCharts, 'question' | 'answer'>): boolean {
-  const keys = (chart: Chart) => buildSteps(chart).map((s) => s.noteIndices.map((i) => chart.notes[i]!.midi).sort((a, b) => a - b).join('+'));
+  const keys = (chart: Chart) => buildSteps(chart).map((s) => s.noteIndices.map((i) => chart.notes[i]!.midi).sort((a, b) => a - b));
   const question = keys(turn.question);
-  return keys(turn.answer).every((k, i) => question[i] === k);
+  const answer = keys(turn.answer);
+  const played = question.flat();
+  const partOfFirst = played.length > 0 && played.every((key) => answer[0]?.includes(key)) && answer[0]!.some((key) => !played.includes(key));
+  return answer.every((k, i) => question[i]?.join('+') === k.join('+')) || partOfFirst;
 }
 
 /**
@@ -84,7 +96,7 @@ export function echoesQuestion(turn: Pick<TurnCharts, 'question' | 'answer'>): b
  * and never completes, so the turn would never end. Nor may the answer only repeat its question (`echoesQuestion`): the
  * student is to read it (AX-0, AX-1).
  */
-export function answerable(whole: Chart, pair: Pick<Pair, 'question' | 'answer' | 'piece'>, hand?: Hand): boolean {
+export function answerable(whole: Chart, pair: AskedBars, hand?: Hand): boolean {
   const turn = turnCharts(whole, pair, hand);
   return buildSteps(turn.answer).length > 0 && !echoesQuestion(turn);
 }
@@ -105,22 +117,24 @@ export function pairBarPlays(events: readonly JudgeEvent[], turn: TurnCharts, at
 
 /**
  * A finished exchange kept in the world: every pair asked is heard, one answered clean on a later day is mine (ft_1_22.AC12);
- * a won one counts with the character as a won tug did and gives the rung of its ladder (`item`, AC18). A lost or left one
- * takes nothing away (AX-1.1). `heardOn` gives the book's heard day of a pair already in it (a taught piece). A `made` pair
+ * a won one counts with the character and gives the rung of its ladder (`item`, AC18). A lost or left one takes nothing away
+ * (AX-1.1): it is only counted. `heardOn` gives the book's heard day of a pair already in it (a taught piece). A `made` pair
  * was read at sight and is not kept in the book (ft_1_52 rule 2).
  */
 export function exchangeAfter(
   world: WorldState,
-  input: { character: CharacterId; state: ExchangeState; piece: PieceId; item: ItemId | undefined; at: string; day: DayString; heardOn?: (pair: string) => DayString | undefined; made?: ReadonlySet<string> },
+  input: { character: CharacterId; state: ExchangeState; item: ItemId | undefined; day: DayString; heardOn?: (pair: string) => DayString | undefined; made?: ReadonlySet<string> },
 ): WorldState {
   const { state } = input;
   // the pairs answered; a question left before its answer ended is not kept (the harder reading, AX-1)
   const answered = state.turns.filter((turn) => !input.made?.has(turn.pair)).map((turn) => {
     const heardOn = input.heardOn?.(turn.pair);
-    return { pair: turn.pair, wrong: turn.wrong, ...(heardOn ? { heardOn } : {}) };
+    // the character played its answer, or the end of it, or a key lit for a young player was shown: heard, not answered clean
+    const wrong = characterEnds(turn.move) || turn.firstTry < turn.notes ? Math.max(1, turn.wrong) : turn.wrong;
+    return { pair: turn.pair, wrong, ...(heardOn ? { heardOn } : {}) };
   });
   let next = recordAnswers(world, answered, input.day);
   if (state.done !== 'won' && state.done !== 'lost') return next;
-  next = recordTug(next, input.character, { outcome: state.done, level: 1, piece: input.piece, at: input.at });
+  next = recordExchange(next, input.character, state.done);
   return state.done === 'won' && input.item !== undefined ? applyTalkEffects(next, [{ give: input.item }]) : next;
 }

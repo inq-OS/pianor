@@ -17,7 +17,7 @@ import { conversationSchema } from './dialogue/conversation';
 import type { SaveDocument } from './save/document';
 import type { WorldState } from './island/worldState';
 import type { Presence, PresenceInput } from './island/presence';
-import type { ExchangeResult, TurnPlan } from './exchange/exchange';
+import type { TurnPlan } from './exchange/exchange';
 import type { PieceStatus, PlayResult } from './curriculum/play';
 import type { Curriculum } from './curriculum/curriculum';
 
@@ -92,10 +92,10 @@ describe('content contracts: what the schemas refuse or default', () => {
       ...placeholderConversation,
       nodes: { ...placeholderConversation.nodes, play: { ...placeholderConversation.nodes.play, effects } },
     });
-    expect(conversationSchema.safeParse(withEffects([{ tug: 4 }])).success).toBe(false);
+    expect(conversationSchema.safeParse(withEffects([{ exchange: 4 }])).success).toBe(false);
     expect(conversationSchema.safeParse(withEffects([{ setFlag: 'a', give: 'b' }])).success).toBe(false);
     expect(conversationSchema.safeParse(withEffects([{ leave: false }])).success).toBe(false);
-    expect(conversationSchema.safeParse(withEffects([{ tug: 2 }, { checkup: 'echo-giant' }, { topic: 'scales' }])).success).toBe(true);
+    expect(conversationSchema.safeParse(withEffects([{ exchange: true }, { checkup: 'echo-giant' }, { topic: 'scales' }])).success).toBe(true);
     const withWhen = (when: unknown) => ({
       ...placeholderConversation,
       nodes: { ...placeholderConversation.nodes, play: { ...placeholderConversation.nodes.play, when } },
@@ -104,7 +104,7 @@ describe('content contracts: what the schemas refuse or default', () => {
     expect(conversationSchema.safeParse(withWhen({ weather: 'rain' })).success).toBe(false);
   });
 
-  it('refuses a tug level outside 1 to 3 in the phrases (A.5)', () => {
+  it('refuses a level outside 1 to 3 in the phrases (A.5)', () => {
     expect(characterDefSchema.safeParse({ ...placeholderCharacter, phrases: { 4: ['echo-giant'] } }).success).toBe(false);
   });
 
@@ -140,7 +140,7 @@ describe('the other contracts can be imported and built', () => {
       teacherVisits: [{ day: '1998-11-17', piece: 'echo-giant', result: 'notYet' }],
     };
     const character = characterDefSchema.parse(placeholderCharacter);
-    const input: PresenceInput = { day: '1998-11-17', practiceMinutes: 120, practiceMinutesToday: 15, characters: [character], world, curriculum, statuses: [status], cleanPlaysSinceLostTug: { placeholder: 1 } };
+    const input: PresenceInput = { day: '1998-11-17', practiceMinutes: 120, practiceMinutesToday: 15, characters: [character], world, curriculum, statuses: [status] };
     const presence: Presence = {
       day: input.day,
       characters: { placeholder: { where: { at: 'scene', scene: 'knoll', place: 'by-the-fire' }, phase: 'present' } },
@@ -150,15 +150,11 @@ describe('the other contracts can be imported and built', () => {
       headsUps: [{ character: 'placeholder', line: 'kiur.headsUp.placeholder' }],
     };
     const plan: TurnPlan = {
-      kind: 'tug', piece: 'echo-giant', level: 1,
+      kind: 'teach', piece: 'echo-giant', level: 1,
       turns: [
         { who: 'character', bars: { from: 1, to: 2 }, judged: false, mode: 'wait', hands: 'right', staff: true },
         { who: 'student', bars: { from: 1, to: 2 }, judged: true, mode: 'wait', hands: 'right', staff: true },
       ],
-    };
-    const exchange: ExchangeResult = {
-      plan, outcome: 'won', standing: 2,
-      turns: [{ turn: 1, hands, share: 7 / 8, passed: true, reasons: ['neighbour'] }],
     };
     const save: SaveDocument<WorldState> = {
       name: 'world', schemaVersion: 1, migrations: [],
@@ -168,6 +164,6 @@ describe('the other contracts can be imported and built', () => {
       checkedText: (value) => save.serialize(value),
     };
     expect(save.parse(save.serialize(world))).toMatchObject(world);
-    expect([play.score, presence.characters['placeholder']?.phase, exchange.turns[0]?.share, input.statuses[0]?.colour]).toEqual([81, 'present', 0.875, 'green']);
+    expect([play.score, presence.characters['placeholder']?.phase, plan.turns[1]?.judged, input.statuses[0]?.colour]).toEqual([81, 'present', true, 'green']);
   });
 });

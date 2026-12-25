@@ -33,6 +33,11 @@ export class SheetArt {
     this.objects.length = 0;
   }
 
+  /** Screen pixels to one of the layer's. */
+  get zoom(): number {
+    return this.layer.scaleX || 1;
+  }
+
   /** A point of the screen in the layer's pixels. */
   at(x: number, y: number): { x: number; y: number } {
     const scale = this.layer.scaleX || 1;
@@ -77,9 +82,9 @@ export class SheetArt {
   }
 
   /** A pennant over one ring: so many are needed. */
-  pennant(name: string, { x, y, r }: Ring): void {
+  pennant(name: string, { x, y, r }: Ring): Phaser.GameObjects.Graphics {
     const top = y - 3.4 * r, foot = y - 1.2 * r;
-    this.sharp(name).lineStyle(4, LOOK.paper, 1).lineBetween(x, top, x, foot).fillStyle(LOOK.coin, 1).fillTriangle(x, top, x + 1.6 * r, top + 0.7 * r, x, top + 1.4 * r);
+    return this.sharp(name).lineStyle(4, LOOK.paper, 1).lineBetween(x, top, x, foot).fillStyle(LOOK.coin, 1).fillTriangle(x, top, x + 1.6 * r, top + 0.7 * r, x, top + 1.4 * r);
   }
 
   /** Ready when you are: the sign for playing, on a coin so it is seen over any picture; it breathes. */

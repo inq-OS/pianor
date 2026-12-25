@@ -9,6 +9,7 @@ import {
   idSchema, pieceIdSchema, stringKeySchema, styleTagSchema,
   type ActorId, type CharacterId, type ConversationId, type ItemId, type PieceId, type PlaceId, type SceneId, type StringKey, type StyleTag,
 } from '../contracts';
+import { MOVES, type Move } from '../exchange/moveIds';
 import { habitSchema, type Habit } from '../island/habits';
 import { likesSchema, type Likes } from '../island/haunts';
 
@@ -32,18 +33,18 @@ export interface CharacterDef {
   readonly musicTie: StringKey;
   readonly actor: ActorId;
   readonly conversation: ConversationId;
-  /** By tug level; ids of phrase pieces (difficulty 1 to 3, d138). */
+  /** What it teaches, by level; ids of phrase pieces (difficulty 1 to 3, d138). */
   readonly phrases: Readonly<Partial<Record<1 | 2 | 3, readonly PieceId[]>>>;
   /**
-   * The prize ladder (d132, ft_1_21.AC18): the item a won tug gives, by level, the first for level 1; each level beaten
+   * The prize ladder (d132, ft_1_21.AC18): the item a won exchange gives, by the level it was asked at, the first for level 1; each level beaten
    * gives a better one than the last, the last rung for the final level (the whole song, ft_1_32 slice 4).
    */
   readonly prizes?: readonly ItemId[];
   /** d169: the lines (string keys it says in its talk) that teach something of its specialty; at least one. */
   readonly lessons?: readonly StringKey[];
-  /** d132: meeting counted in practice minutes, the cool-down after a lost tug in clean plays of that piece (3; ft_1_21.AC13, ft_1_25.AC3), never in hours. */
+  /** d132: meeting counted in practice minutes, never in hours. */
   readonly meet: {
-    readonly practiceMinutes: number; readonly cooldownCleanPlays: number;
+    readonly practiceMinutes: number;
     /** It heard the student's band and came for that (ft_1_83): met only once they have played the evening of this musician. */
     readonly evening?: CharacterId;
   };
@@ -51,6 +52,8 @@ export interface CharacterDef {
   readonly ailments?: readonly Ailment[];
   /** The voice its made phrases are drawn in (ft_1_70), by the id of a pack in `content/voices`; none draws as the books do. */
   readonly voice?: string;
+  /** Its own move in the exchange (ft_1_21.AC37, d351); absent, it always asks plainly. */
+  readonly move?: Move;
   /** How far its mood may stand from its usual place on a day (ft_1_73 rule 6); absent, its music is the same every day. */
   readonly mood?: MoodTrait;
   /** The only scenes it may be present in; absent, any scene of Keri (d376). */
@@ -80,13 +83,14 @@ export const characterDefSchema: z.ZodType<CharacterDef> = z.strictObject({
   musicTie: stringKeySchema,
   actor: idSchema,
   conversation: idSchema,
-  /** JSON keys are text: '1' to '3' read as the tug levels 1 to 3. */
+  /** JSON keys are text: '1' to '3' read as the levels 1 to 3. */
   phrases: z.partialRecord(z.enum(['1', '2', '3']), z.array(pieceIdSchema)),
   prizes: z.exactOptional(z.array(idSchema).min(1)),
   lessons: z.exactOptional(z.array(stringKeySchema).min(1)),
-  meet: z.strictObject({ practiceMinutes: minutes, cooldownCleanPlays: z.int().min(0), evening: z.exactOptional(idSchema) }),
+  meet: z.strictObject({ practiceMinutes: minutes, evening: z.exactOptional(idSchema) }),
   ailments: z.exactOptional(ailmentsSchema),
   voice: z.exactOptional(idSchema),
+  move: z.exactOptional(z.enum(MOVES)),
   mood: z.exactOptional(moodSchema),
   scenes: z.exactOptional(z.array(idSchema)),
   likes: z.exactOptional(likesSchema),
@@ -94,20 +98,14 @@ export const characterDefSchema: z.ZodType<CharacterDef> = z.strictObject({
   places: z.exactOptional(z.record(idSchema, idSchema)),
 });
 
-/** The prize a won tug at `level` gives (ft_1_21.AC18): that rung of the character's ladder, none past its top or without one. */
+/** The prize a won exchange at `level` gives (ft_1_21.AC18): that rung of the character's ladder, none past its top or without one. */
 export function prizeFor(def: Pick<CharacterDef, 'prizes'>, level: number): ItemId | undefined {
   return Number.isInteger(level) && level >= 1 ? def.prizes?.[level - 1] : undefined;
 }
 
-/** The item the tug's win line names (ft_1_21.AC18): the rung of the level won, from the item catalog; none past the ladder. */
-export function winPrize<T extends { id: ItemId }>(def: Pick<CharacterDef, 'prizes'>, level: number, catalog: ReadonlyMap<ItemId, T>): T | undefined {
-  const id = prizeFor(def, level);
-  return id === undefined ? undefined : catalog.get(id);
-}
-
 /**
  * Which character teaches each phrase piece (the piece book's character group): every piece any
- * character lists under `phrases`, at any tug level, by its id; the first character listed wins a piece two share.
+ * character lists under `phrases`, at any level, by its id; the first character listed wins a piece two share.
  */
 export function phrasePieceCharacters(characters: Iterable<Pick<CharacterDef, 'id' | 'phrases'>>): ReadonlyMap<PieceId, CharacterId> {
   const owners = new Map<PieceId, CharacterId>();

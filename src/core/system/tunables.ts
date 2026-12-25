@@ -37,6 +37,7 @@ import { STUCK_RULES } from '../learn/stepRows';
 import { MODE_RULES } from '../mode/progress';
 import { TRANSPOSE_RULES } from '../transpose/judge';
 import { TOUCH_RULES } from '../trainer/touch';
+import { LESSON_TOUCH } from '../lessons/touch';
 import { LAP_BOUNDS, LAP_RULES } from '../transport/lapStreak';
 import { MIDI_LATENCY } from '../transport/latency';
 import { KEYBOARD_CLICK } from '../sound/keyboardClick';
@@ -113,7 +114,7 @@ export const TUNABLES: readonly Tunable[] = [
   }, { context: ['DEFAULT_TEMPO_WINDOWS', 'MIDI_LATENCY'] }),
   ...fieldsOf('tempo', 'DEFAULT_FOLLOW_RULES', 'follow', DEFAULT_FOLLOW_RULES, {
     band: { feature: 'core_01', note: 'The following clock may leave the set tempo by this share either way', unit: 'share', min: 0, max: 0.5, step: 0.01 },
-    gain: { feature: 'core_01', note: 'Share of the difference to the pace just played the clock takes at each note', unit: 'share', min: 0, max: 1, step: 0.05 },
+    gain: { feature: 'core_01', note: 'Share of the difference to the pace just played the clock takes at a gap of a beat or longer (a shorter gap its share of it)', unit: 'share', min: 0, max: 1, step: 0.05 },
   }, { context: ['DEFAULT_TEMPO_WINDOWS'] }),
   ...fieldsOf('touch', 'TOUCH_RULES', 'bands', TOUCH_RULES, {
     staccatoFrom: { feature: 'ft_1_60', note: 'Held share of the time to the next press under which a note is staccatissimo', unit: 'share', min: 0, max: 1, step: 0.01 },
@@ -126,6 +127,11 @@ export const TUNABLES: readonly Tunable[] = [
     pauseFactor: { feature: 'ft_1_60', note: 'A slot this many times the usual time per beat is a pause to read: not judged', unit: 'factor', min: 1.5, max: 5, step: 0.1 },
     slipMs: { feature: 'ft_1_60', note: 'A slot this short or shorter is a slip: not judged', unit: 'ms', min: 0, max: 400, step: 10 },
   }, { context: ['MIDI_LATENCY', 'PRESS_RULES'] }),
+  ...fieldsOf('touch', 'LESSON_TOUCH', 'lesson', LESSON_TOUCH, {
+    fermata: { feature: 'ft_1_39', note: 'Theory lessons: a note under a fermata is held at least this many times its written length, by the pace of the other notes', unit: 'factor', min: 1, max: 2, step: 0.05 },
+    louder: { feature: 'ft_1_39', note: 'Theory lessons: an accented note is at least this much louder than the plain notes\' middle (of the loudness from 0 to 1)', unit: 'share', min: 0.01, max: 0.5, step: 0.01 },
+    joinedGapMs: { feature: 'ft_1_39', note: 'Theory lessons: notes under a slur count as joined over a gap up to this', unit: 'ms', min: 0, max: 300, step: 5 },
+  }, { context: ['TOUCH_RULES', 'KEYBOARD_VELOCITY'], measured: 'velocity' }),
   ...fieldsOf('playback', 'ARTICULATION_PLAYBACK', 'marks', ARTICULATION_PLAYBACK, {
     staccatoShare: { feature: 'core_09', note: 'Share of its written length a staccato note sounds, and its full hold in Tempo mode', unit: 'share', min: 0.2, max: 0.9, step: 0.05 },
     staccatissimoShare: { feature: 'core_09', note: 'The same for a staccatissimo (a wedge)', unit: 'share', min: 0.1, max: 0.6, step: 0.05 },
@@ -182,6 +188,7 @@ export const TUNABLES: readonly Tunable[] = [
     bandSilver: { feature: 'ft_1_64', note: 'Pulse: within this share: silver', unit: 'share', min: 0.02, max: 0.5, step: 0.01 },
     bandBronze: { feature: 'ft_1_64', note: 'Pulse: within this share: bronze, and the least for a bar to be even', unit: 'share', min: 0.02, max: 0.5, step: 0.01 },
     floorMs: { feature: 'ft_1_64', note: 'Pulse: no band is narrower than this, for the keyboard\'s jitter', unit: 'ms', min: 0, max: 100, step: 1 },
+    floorBronzeMs: { feature: 'ft_1_64', note: 'Pulse: the bronze band is no narrower than this, for two hands a little apart on a quick beat', unit: 'ms', min: 0, max: 150, step: 1 },
     driftMax: { feature: 'ft_1_64', note: 'Pulse: largest tempo change from a run\'s start to its end that still counts', unit: 'share', min: 0, max: 0.5, step: 0.01 },
     driftNoise: { feature: 'ft_1_64', note: 'Pulse: a larger change counts too while it is less than this many times what the unevenness of the notes makes of itself (0: never)', unit: 'count', min: 0, max: 4, step: 0.1 },
     wholeRuns: { feature: 'ft_1_64', note: 'Pulse: counted whole-piece runs that win the layer', unit: 'count', min: 1, max: 10, step: 1 },
@@ -336,9 +343,10 @@ export const TUNABLES: readonly Tunable[] = [
     wrongToLose: { feature: 'ft_1_21', note: 'The answer\'s wrong key that sends the token to the visitor (one fewer cracks it)', unit: 'count', min: 1, max: 5, step: 1 },
     weekShare: { feature: 'ft_1_21', note: 'At least this share of the questions come from the piece in hand', unit: 'share', min: 0, max: 1, step: 0.1 },
     minPairs: { feature: 'ft_1_21', note: 'A visitor offers the exchange from this many askable pairs; fewer, it offers teaching', unit: 'count', min: 1, max: 9, step: 1 },
+    moves: { feature: 'ft_1_21', note: 'After an answer with no wrong key a character asks the next question in its own way (1), or always plainly (0)', unit: 'count', min: 0, max: 1, step: 1 },
   }, { context: ['TEACH_RULES', 'TRIAL_LAST', 'TRIAL_DAYS'] }),
   ...fieldsOf('exchange', 'CONCEPT_RULES', 'concept', CONCEPT_RULES, {
-    on: { feature: 'ft_1_52', note: 'The oak spirit asks new music at the player\'s level beside the book\'s (1), or the book\'s pairs only (0); the teacher\'s Learn help page sets it per player', unit: 'count', min: 0, max: 1, step: 1 },
+    on: { feature: 'ft_1_52', note: 'The oak spirit, the fisherman and the student from Tartu ask new music at the player\'s level beside the book\'s (1), or the book\'s pairs only (0); the teacher\'s Learn help page sets it per player', unit: 'count', min: 0, max: 1, step: 1 },
     levelsPerRung: { feature: 'ft_1_52', note: 'Levels of the character\'s ladder to a rung of its prizes', unit: 'count', min: 1, max: 5, step: 1 },
     warmUp: { feature: 'ft_1_52', note: 'The first exchange of the day with a concept character starts with a warm-up (1) or at its first question (0)', unit: 'count', min: 0, max: 1, step: 1 },
   }, { context: ['EXCHANGE_RULES'] }),

@@ -1,5 +1,5 @@
 /**
- * The tunables of the trainers, what they pay, the student's levels, the next piece, the tug and the island's games (ft_1_63).
+ * The tunables of the trainers, what they pay, the student's levels, the next piece, the exchange and the island's games (ft_1_63).
  *
  * Left read-only on purpose (the sweep shows them): numbers whose change would lose or reread what a player's save holds (how
  * long a record is kept, what an ear star is worth, the rounds a saved count is checked against), a level's or curriculum's
@@ -13,7 +13,6 @@ import { DEFAULT_EVALUATION_RULES } from '../curriculum/evaluate';
 import { EMBER_RULES } from '../ember/game';
 import { MADE_PAY } from '../exchange/answer';
 import { TEACH_RULES } from '../exchange/teach';
-import { DEFAULT_TUG_RULES } from '../exchange/tug';
 import { HALVES_RULES } from '../halves/game';
 import { DEFAULT_KIUR_RULES } from '../island/kiur';
 import { DEFAULT_PRESENCE_RULES } from '../island/presenceRules';
@@ -26,6 +25,10 @@ import { PLACING_RULES } from '../placing/round';
 import { EXERCISE_PAY, QUICK_MS } from '../progression/exercisePay';
 import { MEASURED_RULES } from '../progression/measuredDifficulty';
 import { SHAPE_REWARD, TRAINER_REWARD } from '../progression/trainerReward';
+import { PRACTISED_RULES } from '../knowledge/ladder';
+import { RECENT_RULES } from '../knowledge/skills';
+import { RECALL_RULES } from '../recall/recall';
+import { SHOULDER_RULES } from '../recall/shoulder';
 import { SUGGEST_RULES } from '../suggest/nextPiece';
 import { TRADING } from '../trading';
 import { NEED_RULES } from '../trainer/askByNeed';
@@ -102,6 +105,14 @@ export const PLAY_TUNABLES: readonly Tunable[] = [
     hardAbove: { feature: 'ft_1_51', note: 'Drill: a right answer over this many times the student\'s usual time was hard', unit: 'factor', min: 1.1, max: 6, step: 0.1 },
     easyBelow: { feature: 'ft_1_51', note: 'Drill: and under this many times it was easy', unit: 'factor', min: 0.1, max: 1, step: 0.05 },
   }, { context: ['RECORD_RULES'] }),
+  ...fieldsOf('trainers', 'SHOULDER_RULES', 'kiurAsks', SHOULDER_RULES, {
+    cards: { feature: 'ft_1_46', note: 'Lessons brought back: most cards Kiur asks in one visit (once a day in the room, once in a scene)', unit: 'count', min: 1, max: 10, step: 1 },
+  }, { context: ['RECALL_RULES'] }),
+  ...fieldsOf('trainers', 'RECALL_RULES', 'recall', RECALL_RULES, {
+    dailyCards: { feature: 'core_15', note: 'Lessons brought back: most cards in one day, all visits together', unit: 'count', min: 1, max: 30, step: 1 },
+    retention: { feature: 'core_15', note: 'Lessons brought back: a card is due when the chance to still know it falls to this (higher: asked more often)', unit: 'share', min: 0.7, max: 0.97, step: 0.01 },
+    firstReviewDays: { feature: 'core_15', note: 'Lessons brought back: first asked this many days after the lesson is finished', unit: 'days', min: 0, max: 14, step: 1 },
+  }, { context: ['SHOULDER_RULES'] }),
   ...fieldsOf('trainers', 'SESSION_RULES', 'session', SESSION_RULES, {
     minItems: { feature: 'ft_0_10', note: 'Trainer summary: fewer answers than this are a look, not a session', unit: 'count', min: 1, max: 30, step: 1 },
     minPast: { feature: 'ft_0_10', note: 'Trainer summary: earlier sessions needed to compare with', unit: 'count', min: 1, max: 10, step: 1 },
@@ -185,6 +196,15 @@ export const PLAY_TUNABLES: readonly Tunable[] = [
     silverFrom: { feature: 'core_12', note: 'Silver from', unit: 'percent', min: 10, max: 200, step: 1 },
     goldAbove: { feature: 'core_12', note: 'Gold above (a level of 100 is always gold)', unit: 'percent', min: 10, max: 200, step: 1 },
   }, { context: ['MEDAL_RULES'] }),
+  ...fieldsOf('levels', 'PRACTISED_RULES', 'practised', PRACTISED_RULES, {
+    firstTry: { feature: 'core_14', note: 'A topic is practised with this many answers right at the first try... (a topic once practised stays so, a tried value\'s too)', unit: 'count', min: 5, max: 100, step: 1 },
+    share: { feature: 'core_14', note: '...that are at least this share...', unit: 'share', min: 0.5, max: 1, step: 0.01 },
+    last: { feature: 'core_14', note: '...of its newest answers, this many', unit: 'count', min: 10, max: 400, step: 5 },
+  }, { context: ['RECENT_RULES'] }),
+  ...fieldsOf('levels', 'RECENT_RULES', 'recent', RECENT_RULES, {
+    items: { feature: 'core_14', note: 'A skill\'s value reads at least this many of a topic\'s newest answers (its best value is kept, a tried value\'s too)...', unit: 'count', min: 10, max: 400, step: 5 },
+    records: { feature: 'core_14', note: '...and at least this many rounds', unit: 'count', min: 1, max: 50, step: 1 },
+  }, { context: ['PRACTISED_RULES'] }),
   ...fieldsOf('levels', 'MEASURED_RULES', 'measured', MEASURED_RULES, {
     window: { feature: 'core_08', note: 'Hard bars of a piece: latest plays of a bar read', unit: 'count', min: 1, max: 50, step: 1 },
     minPlays: { feature: 'core_08', note: 'Hard bars: plays a bar needs before it is measured', unit: 'count', min: 1, max: 20, step: 1 },
@@ -231,19 +251,7 @@ export const PLAY_TUNABLES: readonly Tunable[] = [
     knownShare: { feature: 'core_26', note: 'A piece played whole with this share right the first time is known', unit: 'share', min: 0.5, max: 1, step: 0.01 },
   }, { context: ['EXERCISE_RULES'] }),
 
-  // --- the tug and the exchange
-  ...fieldsOf('exchange', 'DEFAULT_TUG_RULES', 'tug', DEFAULT_TUG_RULES, {
-    steps: { feature: 'ft_1_21', note: 'Tug: steps to either side that decide it', unit: 'count', min: 1, max: 6, step: 1 },
-    practiceSteps: { feature: 'ft_1_21', note: 'Tug with Kiur, for practice: the same', unit: 'count', min: 1, max: 6, step: 1 },
-  }, { context: ['GATE_MIN_PLAYS'] }),
-  ...DEFAULT_TUG_RULES.levels.flatMap((level, i) => fieldsOf('exchange', `DEFAULT_TUG_RULES.levels[${i}]`, `tug.level${i + 1}`, level, {
-    share: { feature: 'ft_1_21', note: `Tug, level ${i + 1}: share of the student's phrase right that wins a turn (a character's neediness moves it)`, unit: 'share', min: 0.1, max: 1, step: 0.05 },
-    prize: xp('ft_1_21', `Tug, level ${i + 1}: a won tug pays`, 300),
-  }, { context: ['DEFAULT_TUG_RULES'] })),
-  ...fieldsOf('exchange', 'DEFAULT_TUG_RULES.stall', 'tug.stall', DEFAULT_TUG_RULES.stall, {
-    after: { feature: 'ft_1_21', note: 'Tug: after this many of the student\'s phrases with no winner...', unit: 'count', min: 0, max: 20, step: 1 },
-    raise: { feature: 'ft_1_21', note: '...each further one needs this much more right', unit: 'share', min: 0, max: 0.5, step: 0.01 },
-  }, { context: ['DEFAULT_TUG_RULES'] }),
+  // --- the exchange
   ...fieldsOf('exchange', 'TEACH_RULES', 'teach', TEACH_RULES, {
     tries: { feature: 'ft_1_22', note: 'Tries the student has at a phrase a character teaches', unit: 'count', min: 1, max: 10, step: 1 },
   }, { context: ['TUNE_ASK_RULES'] }),
@@ -299,6 +307,7 @@ export const PLAY_ORDERS: readonly (readonly string[])[] = [
   ['levels.rise.newAnswers', 'levels.rise.answers'],
   ['levels.piece.minPracticeDays', 'levels.piece.trendDays'],
   ['levels.piece.minPlays', 'levels.piece.lastPlays'],
+  ['levels.practised.firstTry', 'levels.practised.last'],
   ['levels.medals.bronzeFrom', 'levels.medals.silverFrom', 'levels.medals.goldAbove'],
   ['island.kiur.dailyFromGap', 'island.kiur.everyVisitAboveGap'],
   ['island.boatRound.slowest', 'island.boatRound.fastest'],

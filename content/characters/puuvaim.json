@@ -10,7 +10,7 @@
   "phrases": { "1": ["both-hands", "runo-song", "brother-john-round"], "2": ["puuvaim-3"] },
   "prizes": ["oak-leaf", "acorn", "golden-leaf", "singing-branch", "seed-of-life"],
   "lessons": ["character.puuvaim.music"],
-  "meet": { "practiceMinutes": 30, "cooldownCleanPlays": 3 },
+  "meet": { "practiceMinutes": 30 },
   "ailments": [{ "need": "reach", "picture": "broken-branch" }],
   "voice": "oak-spirit",
   "mood": { "colour": 1 },

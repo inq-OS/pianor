@@ -25,7 +25,7 @@ export type Confidence = 'sure' | 'unsure';
 export interface Phrase {
   readonly piece: PieceId;
   readonly bars: BarSpan;
-  /** Equal phrases share a letter, A the first met (rule 3). */
+  /** Equal phrases share a letter, A the first met, A2 after Z (rule 3). */
   readonly letter: string;
   readonly endsHome: boolean;
   /** The cut at the phrase's end: why it falls there, and whether it is sure on its own (rule 4). */
@@ -51,6 +51,8 @@ export const LONG_NOTE_PULSES = 2;
 export const REST_PULSES = 1;
 
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+/** The letter of the `n`th different phrase (from 0): A to Z, then A2 to Z2, so no two phrases of a long piece share one. */
+const letterOf = (n: number): string => `${LETTERS[n % LETTERS.length]!}${n < LETTERS.length ? '' : Math.floor(n / LETTERS.length) + 1}`;
 
 /** The melody: the right hand's play track, else the first play track. */
 export function melodyOf(chart: Chart): string | null {
@@ -201,7 +203,7 @@ function analyse(chart: Chart, piece: PieceId): Analysis | null {
   const letters = new Map<string, string>();
   const phrase = (bars: BarSpan): Phrase => {
     const sig = `${bars.to - bars.from}|${signature(chart, bars)}`;
-    if (!letters.has(sig)) letters.set(sig, LETTERS[letters.size % LETTERS.length]!);
+    if (!letters.has(sig)) letters.set(sig, letterOf(letters.size));
     // the phrase's last note: from the last bar of the span that has one (a phrase may end with a bar of rest)
     const last = ends.slice(bars.from, bars.to + 1).map((e) => e.last).filter((n) => n !== null).at(-1);
     const cut = ends[bars.to]!.cut;

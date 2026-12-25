@@ -79,19 +79,19 @@ Check: `src/core/layout/frame.test.ts` "fits the smallest screen with the longes
 
 ## d095
 
-**The tug plays the student's piece; a character sets only the level.** Features: ft_1_21.
+**An exchange asks about the student's own pieces; the character sets only how it asks.** Features: ft_1_21.
 
-Level 1 plays the first half of the piece rounded up, levels 2 and 3 the whole piece (`tugPart`, `src/core/exchange/tug.ts`). Students can use pieces from their lessons, their own pieces and any piece turned on (AX-0.3).
+The questions and answers are phrases of the pieces the student has learned, from their lessons, their own pieces and any piece turned on (AX-0.3), at least half of them from the piece in hand; a character brings its way of asking (d351, d352), never a repertoire of its own the student has not met.
 
-Check: `src/core/exchange/tug.test.ts` "level 1 plays the first half of the piece, levels 2 and 3 the whole piece"
+Check: `src/core/exchange/picker.test.ts` "ft_1_21.AC24 with enough pairs never asks one twice, and the same player, visitor and day draw the same"
 
 ## d098
 
 **Practice earns the piece its XP and level by its own rule, and the player XP by the difficulty played (d356); levels lock no piece, and XP stays where it is built.** Features: ft_1_13, ft_0_10, ft_1_12, ft_1_09, core_04.
 
-Each finished pass earns its piece ft_0_10's XP, recomputed from the saved results whenever the profile is read (`deriveProgress`, a pure function of the history, no save bump); the piece level comes from `pieceLevels` in `content/curriculum/progression.json`, provisionally `[0, 50, 150, 300, 500, 750, 1050, 1400, 1800, 2250]`. A new attempt saves the player XP its pass earned by d356 (difficulty at the tempo played, grade, steadiness, how new or due the piece is today, through the buffer) as its XP breakdown's `total`; player XP is the sum of saved totals plus tugs plus trainer XP, so earlier XP is kept. No piece is locked by level (pieces shown are those turned on, ft_1_02c), and player levels open nothing (d113). The score screen shows session piece XP, piece level and bar, and a card shows the level of a played piece. XP stays as it is built (the rank shield, the note plant, and the toolbar where a screen keeps one), and no new place earns or shows it; gates (a character's tug, a scene opening) read the piece level of core_12, not the player's XP, and a lit key costs reward as ft_Y_06 says.
+Each finished pass earns its piece ft_0_10's XP, recomputed from the saved results whenever the profile is read (`deriveProgress`, a pure function of the history, no save bump); the piece level comes from `pieceLevels` in `content/curriculum/progression.json`, provisionally `[0, 50, 150, 300, 500, 750, 1050, 1400, 1800, 2250]`. A new attempt saves the player XP its pass earned by d356 (difficulty at the tempo played, grade, steadiness, how new or due the piece is today, through the buffer) as its XP breakdown's `total`; player XP is the sum of saved totals plus exchanges (and an old save's tugs) plus trainer XP, so earlier XP is kept. No piece is locked by level (pieces shown are those turned on, ft_1_02c), and player levels open nothing (d113). The score screen shows session piece XP, piece level and bar, and a card shows the level of a played piece. XP stays as it is built (the rank shield, the note plant, and the toolbar where a screen keeps one), and no new place earns or shows it; gates (a scene opening) read the piece level of core_12, not the player's XP, and a lit key costs reward as ft_Y_06 says.
 
-Check: `src/core/progression/pieceLevel.test.ts` "ft_1_13.AC1: a piece earns the ft_0_10 XP of each of its passes, and its level comes from the piece curve"; `src/core/progression/pieceLevel.test.ts` "ft_1_13.AC3: a level-up announces no unlocked pieces: player levels lock no piece"; `src/core/exchange/tugGate.test.ts` "ft_1_21.AC19 it opens when the median of the last plays reaches the level"
+Check: `src/core/progression/pieceLevel.test.ts` "ft_1_13.AC1: a piece earns the ft_0_10 XP of each of its passes, and its level comes from the piece curve"; `src/core/progression/pieceLevel.test.ts` "ft_1_13.AC3: a level-up announces no unlocked pieces: player levels lock no piece"
 
 ## d099
 
@@ -159,17 +159,17 @@ Check: `src/core/layout/mainMenu.test.ts` "the picture is the whole target scree
 
 ## d129
 
-**A character challenges the student in a scene, and the two trade the phrases of the student's piece; a lost challenge still earns XP and never takes any away.** Features: ft_1_21, ft_1_19, ft_0_10.
+**A character challenges the student in a scene with questions and answers in music, an exchange; a lost one still earns XP and never takes any away.** Features: ft_1_21, ft_1_19, ft_0_10.
 
-A challenge (VÄLJAKUTSE) is held with a character (TEGELANE), over the scene picture where it was met, with no stage of its own. The student's piece is cut into two-bar phrases (a pick-up joins the first bar); the character plays one, the student answers with the next, each answer is an exchange won when the share of notes right first try (on time in Tempo mode) reaches the level's share (60, 80, 95 per cent); a standing of three steps each way moves one step per exchange, the student wins at +3 and the character at -3, and if the part ends first it restarts with roles swapped. The staff is drawn at every level (d100); level 1 is in Wait mode, 2 in Tempo mode with the click, 3 in Tempo mode with only the count-in; feedback is one objective fact per exchange and wrong notes keep their reason; a won challenge pays the prize, a lost one half the prize times furthest standing over 3, leaving pays nothing, no total ever goes down (AX-1.1), and a retry is open at once. In every tug, after 4 student phrases with no winner each further phrase needs 5 percentage points more of its notes (`stall` in `content/challenge/rules.json`), up to all of them, so every character eventually overpowers a stalling student (AX-1: harder, never a punishment). Numbers (three steps, the shares) are unverified with children.
+A challenge (VÄLJAKUTSE) is held with a character (TEGELANE), over the scene picture where it was met, with no stage of its own. The character plays a phrase, the student reads the phrase that answers it from the staff and plays it; the cursor waits on a wrong key, the first one cracks the question's token and the second loses it, and the first to three tokens wins. The answer is always played to its end. The feedback is the token, the cursor and one count, and wrong notes keep their reason. Every right note pays, won or lost; a won exchange gives the next prize; no total ever goes down (AX-1.1), and a retry is open at once. The numbers are unverified with children.
 
-Check: `src/core/exchange/tug.test.ts` "content/challenge/rules.json parses and holds the defaults: 3 steps, shares 60, 80, 95 per cent"; `src/core/exchange/tug.test.ts` "the student wins at +3 and the character at -3"; `src/core/progression/profile.test.ts` "a lost tug pays what it paid, and nothing is ever taken away"; `src/core/exchange/tug.test.ts` "a won tug pays the prize"; `src/core/exchange/tug.test.ts` "ft_1_21.AC17 the first four student phrases need the level share"
+Check: `src/core/exchange/answer.test.ts` "ft_1_21.AC23 first to three tokens ends it, at most five turns"; `tests/progression/profile-service.test.ts` "ft_1_21.AC9 a finished exchange adds its XP, is saved, and shows in progress after a restart"
 
 ## d132
 
-**Characters are met by practising, talked to first, teach phrases for a phrase book, and give an item for a won tug; every character ties to music.** Features: ft_1_21, ft_1_22, ft_1_23, ft_1_19, ft_1_20, ft_1_07.
+**Characters are met by practising, talked to first, teach phrases for a phrase book, and give an item for a won exchange; every character ties to music.** Features: ft_1_21, ft_1_22, ft_1_23, ft_1_19, ft_1_20, ft_1_07.
 
-The challenge is the tug of reputation (one marker, three steps each way; Kiur's practice tug is d278); question and answer is the advanced-level challenge. A character can appear only after enough practice in the room (from the practice records, never time spent), semi-randomly in an open scene; a lost tug is followed by a cool-down counted in real practice, never hours. Pressing a character opens a conversation first; a won tug gives an item into the backpack (ft_1_20). Every character ties to music: it teaches a phrase of its style (three tries, shown on the staff and heard), a phrase becomes "mine" only when played clean in the room on a later day, and learned phrases go in the phrase book (no class screen); phrases are original or public domain. The knowledge layer (a character's field, with control-question levels) is optional, per player, switched under admin, and gated by playing; the birth date is stored as year and month only in the local save, never in reports or logs, and sets the default text level (ft_1_23).
+The challenge is an exchange of questions and answers (d129; about one piece with Kiur, d278). A character can appear only after enough practice in the room (from the practice records, never time spent), semi-randomly in an open scene and stays as near as before after a lost exchange. Pressing a character opens a conversation first; a won exchange gives an item into the backpack (ft_1_20). Every character ties to music: it teaches a phrase of its style (three tries, shown on the staff and heard), a phrase becomes "mine" only when played clean in the room on a later day, and learned phrases go in the phrase book (no class screen); phrases are original or public domain. The knowledge layer (a character's field, with control-question levels) is optional, per player, switched under admin, and gated by playing; the birth date is stored as year and month only in the local save, never in reports or logs, and sets the default text level (ft_1_23).
 
 Check: `src/core/island/presenceRules.test.ts` "needs the practice threshold, never time"; `src/core/exchange/teach.test.ts` "ft_1_22.AC3 the student has three tries"; `src/core/exchange/phraseBook.test.ts` "ft_1_22.AC5 lists every taught phrase by its character"
 
@@ -177,9 +177,9 @@ Check: `src/core/island/presenceRules.test.ts` "needs the practice threshold, ne
 
 **A character's piece goes learn, practise, show, and the characters are built in order: the tree spirit, then the Prangli fisherman, then the border guard.** Features: ft_1_21, ft_1_22.
 
-The three phases are learn (the character teaches the piece, ft_1_22), practise (in the room and trainers until the evaluation says good enough, core_12) and show (the tug, ft_1_21), and each character's final level is a tug. The gate to the tug is the practice evidence the evaluation already keeps, not a separate timed screen. The cast and each character's sheet are in `docs/architect/cast-and-phrases.md`.
+The three phases are learn (the character teaches the piece, ft_1_22), practise (in the room and trainers until the evaluation says good enough, core_12) and show (the exchange, ft_1_21, which asks about what the student has learned). Nothing but learned pieces opens the exchange: no timed screen and no share to reach first. The cast and each character's sheet are in `docs/architect/cast-and-phrases.md`.
 
-Check: `src/core/exchange/tugGate.test.ts` "ft_1_21.AC19 it opens when the median of the last plays reaches the level"
+Check: `src/core/dialogue/talk.test.ts` "ft_1_21.AC26 taking turns is offered once there are pairs to ask, and not before"
 
 ## d138
 
@@ -209,7 +209,7 @@ Check: `src/core/admin/teacherRecord.test.ts` "ft_1_26.AC1 opens with pianor by 
 
 **Difficulty is 0 to 100 points in five grades of 20 (Beginner, Intermediate, Advanced, Expert, Master), each shown as five stars of 4 points that fill partly; a confirmed `difficulty` counts half stars, 1 to 50.** Features: core_08, core_05.
 
-The ten steps of d138 are the Beginner grade unchanged (two points each), so phrases, tug levels and every confirmed number keep their meaning, and the meta field runs 1 to 50 with no schema version change. A grade's top is its own: 20 points is Beginner with five stars, 21 Intermediate with a quarter star. Above Beginner the estimator's points are AX-3 provisional until fitted to outside grades (Henle 1 to 9 through CIPI; roughly Intermediate ABRSM 1 to 3, Advanced 4 to 6, Expert 7 to 8, Master diploma and concert), because the rules score orders concert pieces poorly.
+The ten steps of d138 are the Beginner grade unchanged (two points each), so phrases and every confirmed number keep their meaning, and the meta field runs 1 to 50 with no schema version change. A grade's top is its own: 20 points is Beginner with five stars, 21 Intermediate with a quarter star. Above Beginner the estimator's points are AX-3 provisional until fitted to outside grades (Henle 1 to 9 through CIPI; roughly Intermediate ABRSM 1 to 3, Advanced 4 to 6, Expert 7 to 8, Master diploma and concert), because the rules score orders concert pieces poorly.
 
 Check: `src/core/piece/difficulty.test.ts` "core_08.AC2 maps a score onto half stars 1 to 50"; `src/core/piece/difficulty.test.ts` "core_08.AC5 confirmed half stars are the stars a card shows"; `src/core/chart/schema.test.ts` "takes an optional difficulty, a whole number of half stars from 1 to 50"
 
@@ -217,7 +217,7 @@ Check: `src/core/piece/difficulty.test.ts` "core_08.AC2 maps a score onto half s
 
 **Every character in `content/characters/` keeps the character rules, checked by one pure function: its name hidden until asked, levels from 1 that each teach 4 to 16 bars of a real public-domain or approved piece told in one line, a lesson of its specialty, and a new prize rung for every level.** Features: ft_1_21, ft_1_22.
 
-`characterProblems` in `src/core/character/rules.ts` lists every rule a character breaks, and `tests/content/characters.test.ts` runs it over every character file (and the prize ladders across all characters); a character still being made lists its known gaps there exactly. Only a talk node reached through a choice sets the character's known flag (`knownFlag`, `known-<id>`), so opening and closing a talk is not enough, and until then the name shows as three question marks; levels run from 1 with none skipped. Each level's piece has `license: "public-domain"` and a `source` naming its real origin (not original, composed by or generated), or is an open-licence line in a named folk tradition (d263), or has an open licence and `status: "approved"`; its background is the string key `piece.<id>.about`, said in the talk that teaches it, and the character's `lessons` (string keys said in its talk, at least one) teach something of its specialty. Every level beaten gives a new, named, drawn rung of the character's prize ladder, and no rung is on two characters' ladders; not checked yet: the final level as the whole song in a tug (ft_1_32 slice 4).
+`characterProblems` in `src/core/character/rules.ts` lists every rule a character breaks, and `tests/content/characters.test.ts` runs it over every character file (and the prize ladders across all characters); a character still being made lists its known gaps there exactly. Only a talk node reached through a choice sets the character's known flag (`knownFlag`, `known-<id>`), so opening and closing a talk is not enough, and until then the name shows as three question marks; levels run from 1 with none skipped. Each level's piece has `license: "public-domain"` and a `source` naming its real origin (not original, composed by or generated), or is an open-licence line in a named folk tradition (d263), or has an open licence and `status: "approved"`; its background is the string key `piece.<id>.about`, said in the talk that teaches it, and the character's `lessons` (string keys said in its talk, at least one) teach something of its specialty. Every level beaten gives a new, named, drawn rung of the character's prize ladder, and no rung is on two characters' ladders; not checked yet: the final level as the whole song (ft_1_32 slice 4).
 
 Check: `src/core/character/rules.test.ts` "a character that keeps them all has no problem"; `tests/content/characters.test.ts` "there is at least one character to check"; `src/core/character/rules.test.ts` "ft_1_22.AC10 its name shows as ??? until the student asks who it is: only a node reached through a choice sets its known flag"; `src/core/character/rules.test.ts` "each level teaches a piece of 4 to 16 bars, the levels run 1, 2, 3 with none skipped"; `src/core/character/rules.test.ts` "each piece is a real public-domain piece, not one made for the game unless approved"; `src/core/character/rules.test.ts` "an original piece the maintainer approved may be taught too, a draft one may not"; `src/core/character/rules.test.ts` "each piece has its background in one line, said where the talk teaches it, and the talk teaches a lesson on its specialty"; `src/core/character/rules.test.ts` "ft_1_21.AC18 the prize ladder has a new, named, drawn rung for every level"
 
@@ -279,11 +279,11 @@ Check: `tests/progression/profile-service.test.ts` "ft_1_07.AC1: a new install m
 
 ## d278
 
-**The piano is a sandbox: a piece picked there plays in full with no learning gate, except a character's piece, which is still learned bar by bar first; learning and tugging go through Kiur, and a tug needs a learned piece.** Features: ft_1_32, ft_1_21.
+**The piano is a sandbox: a piece picked there plays in full with no learning gate, except a character's piece, which is still learned bar by bar first; learning and taking turns go through Kiur, and he asks only about a learned piece.** Features: ft_1_32, ft_1_21.
 
-Pressing Kiur in the room asks Learn or Tug, and either opens the piece book. Learn opens the piece in learning bar by bar even when it was played to the end before (`PracticeData.learn`); Tug lists only the pieces whose whole learning plan is done (`pieceLearned`) and takes the one picked to the room for his tug. Kiur is a trainer for any piece with fewer pulls to a win: he tugs at 2 steps each way (`practiceSteps`), at the highest level the piece is practised for, with nothing kept and no cool-down. Free plays never count as learning for the tug.
+Pressing Kiur in the room asks Learn or Take turns, and either opens the piece book. Learn opens the piece in learning bar by bar even when it was played to the end before (`PracticeData.learn`); Take turns lists only the pieces whose whole learning plan is done (`pieceLearned`) and long enough to ask about, and takes the one picked to the room, where Kiur asks questions from it. Kiur is a trainer for any piece: the exchange's rules, first to two tokens instead of three (`TRAINER_RULES`), its bars kept as practice and nothing else won, lost or paid. Free plays never count as learning for it.
 
-Check: `src/core/learn/route.test.ts` "ft_1_32.AC13 the piano plays any piece in full, and a piece of a character is learned first"; `src/core/learn/route.test.ts` "ft_1_32.AC14 a piece is learned for the tug only once its whole plan is done, never from free plays"; `src/core/exchange/tugPlay.test.ts` "ft_1_21.AC14 his tug is won and lost at practiceSteps (2)"
+Check: `src/core/learn/route.test.ts` "ft_1_32.AC13 the piano plays any piece in full, and a piece of a character is learned first"; `src/core/learn/route.test.ts` "ft_1_32.AC14 a piece is learned for his questions only once its whole plan is done, never from free plays"; `src/core/exchange/trainer.test.ts` "ft_1_21.AC14 is first to two, from as few as one pair, always asked plainly"
 
 ## d279
 
@@ -339,21 +339,21 @@ Check: `src/core/editor/entryPrefs.test.ts` "ft_1_02d.AC34 the cursor following 
 
 The lesson (Twinkle's first four bars) is learned by the same plan as any piece, its progress kept only for the intro, so the piece itself is neither counted as learned nor as played. At the learned moment the screen waits for a key, which goes on to the room's practise stage; the clef does not fly to the book in the intro.
 
-Check: `src/game/practice/introLearning.test.ts` "ft_1_31.AC8 starts from the beginning, keeps its steps for the next run only, and never saves the piece"; `tests/e2e/intro.spec.ts` "ft_1_31.AC1 ft_1_31.AC2 ft_1_31.AC3 ft_1_31.AC4 ft_1_31.AC6 ft_1_31.AC8 a new player is shown the room and the map and walked through learning bar by bar, practise and the tug on Twinkle"
+Check: `src/game/practice/introLearning.test.ts` "ft_1_31.AC8 starts from the beginning, keeps its steps for the next run only, and never saves the piece"; `tests/e2e/intro.spec.ts` "ft_1_31.AC1 ft_1_31.AC2 ft_1_31.AC3 ft_1_31.AC4 ft_1_31.AC6 ft_1_31.AC8 a new player is shown the room and the map and walked through learning bar by bar, practise and taking turns on Twinkle"
 
 ## d298
 
 **The teacher sets each character per player (on, weekdays, chance, piece, neediness) and sends wanderers, who ask for one piece and give a plain keepsake; a wanderer with an ailment may also come by itself.** Features: ft_1_37, ft_1_25, ft_1_21, ft_1_73.
 
-The settings live in the player's `curriculum` document as the optional `cast`, absent reading as before. Neediness 1 to 5 holds for every character: 3 keeps a tug level's share, each step moves it 10 points, never past all the notes; a wanderer counts from 80 per cent. A wanderer comes on a day it was sent; one who may be unwell (the homesick traveler) also comes by itself on some days, only to a student who can help it, and never when the teacher switched it off or gave it a piece. It hears one whole pass with the staff in Wait mode, and gives one keepsake a day when the play reaches its share, nothing taken away otherwise.
+The settings live in the player's `curriculum` document as the optional `cast`, absent reading as before. Neediness 1 to 5 holds for every character: at 3 a second wrong key loses a question of its exchange, each step more takes one wrong key away and each step less gives one, never under one; a wanderer asks for 80 per cent of the notes at 3, each step moving it 10 points, never past all the notes. A wanderer comes on a day it was sent; one who may be unwell (the homesick traveler) also comes by itself on some days, only to a student who can help it, and never when the teacher switched it off or gave it a piece. It hears one whole pass with the staff in Wait mode, and gives one keepsake a day when the play reaches its share, nothing taken away otherwise.
 
-Check: `src/core/island/cast.test.ts` "ft_1_37.AC8 neediness moves the share a play needs by 10 points a step from 3, never past all the notes"; `src/core/island/wanderer.test.ts` "ft_1_37.AC7 ft_1_37.AC8 keeps a keepsake when the play reaches the share its neediness needs, never takes anything"; `src/core/island/castToday.test.ts` "ft_1_73.AC7 never for a student who cannot help it, nor when the teacher switched it off or gave it a piece"
+Check: `src/core/island/cast.test.ts` "ft_1_37.AC8 neediness moves the share a play needs by 10 points a step from 3, never past all the notes"; `src/core/island/cast.test.ts` "ft_1_37.AC8 in an exchange neediness is how many wrong keys lose a question: its own number at 3, one fewer a step above, never none"; `src/core/island/wanderer.test.ts` "ft_1_37.AC7 ft_1_37.AC8 keeps a keepsake when the play reaches the share its neediness needs, never takes anything"; `src/core/island/castToday.test.ts` "ft_1_73.AC7 never for a student who cannot help it, nor when the teacher switched it off or gave it a piece"
 
 ## d300
 
 **A long run in Learn may slip: a join of chunks and the last play of the whole piece count with as many slips as the silver accuracy line of their length allows, in Notes and in Pulse; a run of one chunk must be perfect, and the first two of Notes' three whole plays count with any mistakes.** Features: ft_1_32, ft_1_64.
 
-A perfect run of many notes falls on luck, so a long run asks the same accuracy a note as a short one (`src/core/learn/accuracy.ts`, d373). A long run is played to its end; with too many slips it is asked again, and a mistake never sends the count back. A run that counts with slips is never gold. In Pulse the wrong keys and the notes off the beat are counted apart, and a run with a full stop never counts. Learning is meant to be reachable with some mistakes; the tug shows what still needs practice.
+A perfect run of many notes falls on luck, so a long run asks the same accuracy a note as a short one (`src/core/learn/accuracy.ts`, d373). A long run is played to its end; with too many slips it is asked again, and a mistake never sends the count back. A run that counts with slips is never gold. In Pulse the wrong keys and the notes off the beat are counted apart, and a run with a full stop never counts. Learning is meant to be reachable with some mistakes; an exchange shows what still needs practice.
 
 Check: `src/core/learn/progress.test.ts` "ft_1_32.AC2 a join and the last play of the whole piece may slip as the silver line of their length allows, the plays before it as often as they do, the rest never"; `src/core/learn/pulse.test.ts` "ft_1_64.AC3 a join and the whole piece count with a wrong key and a key off the beat, each within the silver line, at silver at most, a run of one chunk and the recall check do not"; `tests/e2e/learn.spec.ts` "ft_1_32.AC2 the whole piece three times: the first plays count with any mistakes, the third with one slip, and with more it is asked again and stays the third"
 
@@ -391,11 +391,11 @@ Check: `src/core/knowledge/topics.test.ts` "core_14.AC1 a loop of needs fails wi
 
 ## d307
 
-**A tug or a teaching is left by the corner Back as by Esc, nudges an idle turn once, and marks why each wrong phrase missed.** Features: ft_1_21, ft_1_22.
+**An exchange or a teaching is left by the corner Back as by Esc, and a teaching nudges an idle turn once.** Features: ft_1_21, ft_1_22.
 
-The corner Back stays pressable over a tug or a teaching and leaves it as Esc does, with nothing won or lost. After 20 seconds of the student's turn in Wait mode with no note played, the student's token pulses (a tug) or the note over their head hops (a teaching), with no line (d312). A tug phrase's fact marks the first wrong key's reason by the awaited and the played note (wrong octave 8, neighbour key ½, wrong letter its arrow), else in Tempo mode early ◀ or late ▶; a teaching's staff shows where; a way out and a reason keep a young student playing instead of stuck or guessing (AX-0, AX-2.1).
+The corner Back stays pressable over an exchange or a teaching and leaves it as Esc does, with nothing won or lost. In a teaching, after 20 seconds of the student's turn with no note played, the note over their head hops, with no line (d312). The staff shows where a wrong key fell; a way out and a reason keep a young student playing instead of stuck or guessing (AX-0, AX-2.1).
 
-Check: `tests/e2e/tug.spec.ts` "the corner Back is pressable over the tug and leaves it as Esc does, with nothing kept"; `tests/e2e/teach.spec.ts` "d312 a try with no note played for a while: the note over the student hops with no line, and the first note stops it"; `src/core/exchange/tugPlay.test.ts` "ft_1_21.AC7 d312 the fact is a count, and a wrong key its mark with the awaited and the played note named"
+Check: `tests/e2e/teach.spec.ts` "d312 a try with no note played for a while: the note over the student hops with no line, and the first note stops it"
 
 ## d308
 
@@ -423,7 +423,7 @@ Check: `tests/e2e/room.spec.ts` "ft_1_27.AC2 Esc on Kiur's reminder on the deadl
 
 ## d312
 
-**While the student plays (practice, learning, a tug, a teaching), the game speaks in symbols and numbers, never in sentences.** Features: ft_1_21, ft_1_22, ft_1_32, ft_0_08.
+**While the student plays (practice, learning, an exchange, a teaching), the game speaks in symbols and numbers, never in sentences.** Features: ft_1_21, ft_1_22, ft_1_32, ft_0_08.
 
 A count is a number pair (3/5), a judgement is a mark on or beside the note it judges (wrong octave, neighbour key, wrong letter, early, late), a turn or a start is shown by motion or an icon, not a line to read. Words stay for a character's talk before and after a round, for tooltips, menus and the teacher's pages. Reading a sentence takes the eyes off the staff, and the staff is what the student must read (AX-0, d189).
 
@@ -513,7 +513,7 @@ Check: untestable: a statement of purpose, held by the feature files and the rev
 
 **Key lighting is a help the teacher governs in teaching runs and the player alone governs on standalone pieces; it is off in a teaching run until the teacher offers it, and the student can always switch it off.** Features: ft_Y_06, ft_1_32, ft_1_21, core_16.
 
-A teaching run is one a teacher's tool starts or governs (a learning run, a character's teach or tug, the autotrainer's walk, a plan node); a standalone piece is never limited, at any level. The teacher's policy is per player: offer it or not, per character, up to a player level, per piece (both ways), and a sanctuary that offers it after N wrong presses in a bar or a piece. The teacher only offers; the light is the student's own switch, except that marking a player young switches it on once (d366), and the student can still switch it off. The levels' rule (nothing is locked) stands: a limit is the teacher's setting, never a default.
+A teaching run is one a teacher's tool starts or governs (a learning run, a character's teach or exchange, the autotrainer's walk, a plan node); a standalone piece is never limited, at any level. The teacher's policy is per player: offer it or not, per character, up to a player level, per piece (both ways), and a sanctuary that offers it after N wrong presses in a bar or a piece. The teacher only offers; the light is the student's own switch, except that marking a player young switches it on once (d366), and the student can still switch it off. The levels' rule (nothing is locked) stands: a limit is the teacher's setting, never a default.
 
 Check: `src/core/lighting/keyLightPolicy.test.ts` "a standalone run is free at any level and for any piece, whatever the teacher set"; `src/core/lighting/keyLightPolicy.test.ts` "a teaching run offers nothing with no policy, or with allow off"
 
@@ -545,9 +545,9 @@ Check: `src/core/errands/deskAndOwners.test.ts` "ft_Y_17.AC27 a phone with the c
 
 **A new errand never rings while the student plays, unless a parent turns on ringing over play for that player, or lets that one list take over the screen, which then comes at once.** Features: ft_Y_17, ft_1_42.
 
-By default an errand that comes during a tug waits and the telephone rings when the tug ends, and one that comes while the student is on practice, a trainer or a lesson rings in the room on their return (AX-0: play is not broken). A parent may turn Ring even while playing on for a player, from the phone or the desk; a new errand then rings at once, heard through the silence that keeps other effects quiet during play. A list the parent lets take over the screen (ft_Y_17.AC33, AC35) is that parent's force for the one list: it is handed over at once wherever the student is, with no ring to answer, and waits only for the end of a tug.
+By default an errand that comes during an exchange waits and the telephone rings when it ends, and one that comes while the student is on practice, a trainer or a lesson rings in the room on their return (AX-0: play is not broken). A parent may turn Ring even while playing on for a player, from the phone or the desk; a new errand then rings at once, heard through the silence that keeps other effects quiet during play. A list the parent lets take over the screen (ft_Y_17.AC33, AC35) is that parent's force for the one list: it is handed over at once wherever the student is, with no ring to answer, and waits only for the end of an exchange.
 
-Check: `src/core/errands/ringOverPlay.test.ts` "ft_Y_17.AC29 by default a new errand never rings while the student plays and waits for the room"; `src/game/errandTakeover.test.ts` "ft_Y_17.AC35 a list that takes over brings the room back as soon as it is sent, before anyone answers the telephone"; `src/game/errandsOverPlay.test.ts` "ft_Y_17.AC29 a new errand rings once over play when the parent let it, heard though the student plays"; `tests/e2e/errands-room.spec.ts` "ft_Y_17.AC29 an errand that comes during a tug with Kiur waits, and the telephone rings once the tug is over"
+Check: `src/core/errands/ringOverPlay.test.ts` "ft_Y_17.AC29 by default a new errand never rings while the student plays and waits for the room"; `src/game/errandTakeover.test.ts` "ft_Y_17.AC35 a list that takes over brings the room back as soon as it is sent, before anyone answers the telephone"; `src/game/errandsOverPlay.test.ts` "ft_Y_17.AC29 a new errand rings once over play when the parent let it, heard though the student plays"; `tests/e2e/errands-room.spec.ts` "ft_Y_17.AC29 an errand that comes during an exchange with Kiur waits, and the telephone rings once it is over"
 
 ## d347
 
@@ -571,7 +571,7 @@ Check: untestable: a rule of look; the book's end-to-end tests reach the tools t
 
 No two characters hold the same contest: beside the shared base each character has at least one move of its own (the fisherman's repeated run, the oak spirit's note found by ear), announced without words and made of what the game already teaches (the note, ear, scale and chord trainers, first sight, section loops), so each character trains something different (AX-0) and none is a copy of another.
 
-Check: untestable: no signature move is built yet; the character rules test takes it with the first one
+Check: `src/core/character/content.test.ts`
 
 ## d352
 

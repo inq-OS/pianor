@@ -25,7 +25,7 @@ One total hides what was trained. AX-2: six bars of their own give the student s
    | Technique | scales, triads and the scale switcher, touch |
    | Ear | the ear trainer, and Learn's quests played from hearing (a wrong note found, notes put back) |
    | Theory | chords and the changes between them, transposing, endings, major and minor, the test, lessons and Kiur's questions |
-   | Pieces | pieces, the parts learned on the way, tugs, exchanges from the book |
+   | Pieces | pieces, the parts learned on the way, exchanges |
 
    A lesson or a question on another skill's topic (note reading, rhythm, the ear, how the hands play) feeds that skill instead.
 3. **A level** takes 50 XP more than the one before (50, 100, 150, ...), from level 1 on, with no last one: the first come within a sitting or two, and pieces keep every skill open once its exercises are used up.

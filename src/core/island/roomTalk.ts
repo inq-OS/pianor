@@ -35,7 +35,7 @@ export interface RoomTalkInput {
   /** Visits to the room today before this one. */
   readonly visit: number;
   readonly kiurRules: KiurRules;
-  readonly presenceRules: Pick<PresenceRules, 'boatDays' | 'appearChance'>;
+  readonly presenceRules: Pick<PresenceRules, 'boatDays' | 'appearChance' | 'offAtFirst'>;
   readonly minPlays: number;
   /** The assigned node Kiur reminds of (`assignedReminder`), read from the player's road; none when absent. */
   readonly assigned?: AssignedReminder | null;
@@ -44,7 +44,7 @@ export interface RoomTalkInput {
   /** Who came for an evening by the fire (`CastToday.fire`); none when absent. */
   readonly fire?: { readonly who: readonly CharacterId[] } | undefined;
   /** Where one plays alone on a stormy evening, or a tune in a style (`CastToday.lone`), and by what name it is told; none when absent. */
-  readonly lone?: { readonly scene: string; readonly told?: CharacterId } | undefined;
+  readonly lone?: { readonly scene: string; readonly who: CharacterId; readonly told?: CharacterId } | undefined;
   /** The scene Kiur last told of today, by character: he tells of one again only once it stands elsewhere (ft_1_25.AC8). */
   readonly toldHere?: Readonly<Record<CharacterId, string>>;
   /** The teacher's helper lying in a scene today (`helperToday`): Kiur asks on its behalf and says where (ft_1_55); none when absent. */
@@ -100,7 +100,7 @@ function characterHere({ occasion, here = {}, fire, lone, toldHere = {}, helper,
     { name: FIRE_MUSIC, scene: FIRE_RULES.scene, who: fire?.who ?? [] },
   ].map((some) => ({ ...some, who: some.who.filter((id) => here[id] === some.scene) })).find(({ who }) => who.length >= MEETING_RULES.least);
   const others = together ? { [together.name]: together.scene, ...Object.fromEntries(Object.entries(here).filter(([id]) => !together.who.includes(id))) } : here;
-  const told = lone ? { [lone.told ?? LONE_MUSIC]: lone.scene, ...others } : others;
+  const told = lone ? { [lone.told ?? LONE_MUSIC]: lone.scene, ...Object.fromEntries(Object.entries(others).filter(([id]) => id !== lone.who)) } : others;
   const news = Object.entries(told).filter(([id, scene]) => toldHere[id] !== scene);
   const found = occasion !== 'room' || helper ? undefined : news.find(([id]) => toldHere[id] === undefined) ?? news[0];
   return found ? { id: found[0], scene: found[1] } : null;

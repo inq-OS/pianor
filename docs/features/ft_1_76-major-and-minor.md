@@ -35,7 +35,7 @@ One lowered note changes what a tune feels like. AX-0: the student hears it, fin
 | 4 | (built) Steps 10 and 11, off the page and in time, with transposing's (ft_1_72 rule 3) | medium |
 | 5 | (built) Steps 12 and 13, the first two old modes, on core_19's `mode` | medium |
 
-- Of the approved pieces 55 serve steps 1 to 5, 30 step 6, 34 step 7, 111 step 8 and 49 step 9.
+- Of the approved pieces 61 serve steps 1 to 5, 48 step 6, 70 step 7, 155 step 8 and 66 step 9.
 - TODO(painter, R2): the plain first shape on the stand (`twoColours` in `ui/pixel/standArt.ts`) painted.
 - IDEA: Lydian and Phrygian as later steps (the turn makes both; no board has been read of them), and an old mode with both hands.
 - IDEA: from the ergonomics review: two bars at a time where the staff gets small (steps 7 to 9), with transposing's step 9.

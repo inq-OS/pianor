@@ -176,7 +176,7 @@ export class AdminCastScene extends CastPage<CastDefaults> {
       name: member.name, days: when,
       often: row.often === null ? '' : t('teacher.cast.percent', { n: row.often }),
       piece: row.picked ? `${pieces} *` : pieces, hard: hard === '' ? '' : hard,
-      needy: t('teacher.cast.needs', { n: row.needy, shares: row.shares.join(' ') }),
+      needy: t('teacher.cast.needs', { n: row.needy, needs: row.needs }),
     };
   }
 
