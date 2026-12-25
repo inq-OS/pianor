@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
-import { availableParallelism } from 'node:os';
 import { defineConfig, devices } from '@playwright/test';
 import { E2E_AREAS } from './tools/e2e/areas.ts';
+import { BROWSERS, PORT, SERVERS } from './tests/e2e/servers.ts';
 import { E2E_GPU, TARGET_VIEW } from './tests/e2e/targetView.ts';
 
 // Claude Code cloud sessions ship one Chromium build in /opt/pw-browsers and cannot download the build this Playwright version
@@ -9,10 +9,6 @@ import { E2E_GPU, TARGET_VIEW } from './tests/e2e/targetView.ts';
 // other Chromium. Elsewhere (Windows, CI) Playwright uses its own download as before.
 const CLOUD_CHROMIUM = '/opt/pw-browsers/chromium';
 const CHROMIUM_PATH = process.env.PW_CHROMIUM_PATH || (existsSync(CLOUD_CHROMIUM) ? CLOUD_CHROMIUM : undefined);
-
-// Not the usual dev port, so a running `npm run dev` never gets mixed up with the test server.
-// Set PW_PORT to run on another port (e.g. when another worktree holds 5180).
-const PORT = Number(process.env.PW_PORT) || 5180;
 
 // Headless Chromium draws WebGL on the CPU (SwiftShader): the game then reaches about 25 fps and every test competes for the
 // processor (a full run took 28 minutes). On Windows the real GPU is used through Direct3D 11 (60 fps, about 8 minutes).
@@ -32,7 +28,7 @@ const BROWSER_ARGS = ['--autoplay-policy=no-user-gesture-required', '--font-rend
 const E2E_OUT = 'build/e2e';
 const SERVER_COMMAND = process.env.PW_DEV_SERVER === '1'
   ? `npx vite --port ${PORT} --strictPort`
-  : `npx vite build --mode development --outDir ${E2E_OUT} --emptyOutDir --logLevel warn && npx vite preview --mode development --outDir ${E2E_OUT} --port ${PORT} --strictPort`;
+  : `npx tsx tools/e2e/serve-cli.ts ${E2E_OUT} ${PORT} ${SERVERS}`;
 
 export default defineConfig({
   testDir: 'tests/e2e',
@@ -42,10 +38,9 @@ export default defineConfig({
   // Each test runs a WebGL game with audio; too many at once on a laptop makes them time out, so two with a GPU. Without one
   // each browser's software GPU keeps about one core busy: one browser per core but one (three on a 4-core cloud session,
   // 20.5 to about 16 minutes), never fewer than two and, until more is measured, never more than four.
-  // CI: one per runner, and more runners (browser-tests.yml shards). A hosted runner is several times slower than a cloud
-  // session: with two or three browsers on one, about 20 tests that wait on the game's clock ran out of time in every run
-  // (its audio clock was measured to run true); with one, none did (how long the ten shards take: docs/testing.md section 10).
-  workers: process.env.CI ? 1 : E2E_GPU ? 2 : Math.min(4, Math.max(2, availableParallelism() - 1)),
+  // CI: three on each machine (tests/e2e/servers.ts). One was the most a hosted runner of four cores could play until the tests
+  // left out two of three paintings (tests/e2e/drawLess.ts); measured since: docs/testing.md section 10.
+  workers: BROWSERS,
   forbidOnly: !!process.env.CI,
   // One retry everywhere: a test that times out on a slow machine and passes the second time is reported as flaky, one that
   // fails twice still fails.
@@ -54,7 +49,7 @@ export default defineConfig({
   // PW_SHARDED: a CI shard (browser-tests.yml) writes a blob report, which the `e2e report` job joins into one HTML report.
   reporter: [['list'], ...(process.env.CI ? [process.env.PW_SHARDED === '1' ? ['blob'] as const : ['html', { open: 'never' }] as const] : []), ['./tools/e2e/runLogReporter.ts']],
   use: {
-    baseURL: `http://localhost:${PORT}`,
+    baseURL: `http://localhost:${PORT}`, // the first browser's; the others play from the next ports (tests/e2e/fixtures.ts)
     // The one size (d105): the 1920x1080 full screen at Windows 125% scaling, as Chrome sees it.
     ...TARGET_VIEW,
     // Off on CI: a trace films every test, a quarter more time with the drawing on the processor, and the job's log already has

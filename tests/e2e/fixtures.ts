@@ -1,6 +1,7 @@
 import { expect, test as base } from '@playwright/test';
 import { drawLess } from './drawLess';
 import { realPageErrors } from './helpers';
+import { serverUrl } from './servers';
 import { E2E_GPU } from './targetView';
 
 /**
@@ -11,6 +12,7 @@ import { E2E_GPU } from './targetView';
  *   seconds at least), with the frame rate, so a failure seen only on CI's slower machines can be read from the job's log.
  * - Page errors: every test fails on an error the page throws or logs (Chrome's audio-device noise left out), whether or not
  *   it calls `expectNoErrors`. A test that provokes an error on purpose says so with `test.use({ allowPageErrors: true })`.
+ * - Each browser plays from a server of its own (`serverUrl`), so two tests side by side share nothing.
  * - Without a GPU the game paints the screen in one frame of three (`drawLess`), except in the visual area.
  */
 export interface E2eOptions {
@@ -56,6 +58,7 @@ const TIMELINE_SCRIPT = `(() => {
 
 export const test = base.extend<E2eOptions & E2eFixtures>({
   allowPageErrors: [false, { option: true }],
+  baseURL: async ({ baseURL }, use, testInfo) => use(serverUrl(baseURL!, testInfo.parallelIndex)),
   pageErrorGuard: [
     async ({ page, allowPageErrors }, use, testInfo) => {
       await page.addInitScript(TIMELINE_SCRIPT);
