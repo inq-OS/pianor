@@ -226,6 +226,17 @@ describe('songChart', () => {
     expect(songChart(s, lookup(charts), new Set(['a', 'g', 'l']))).toBeNull();
   });
 
+  it('core_09.AC80 swings where every part that plays swings, and is even where one does not', () => {
+    const swung = charts.map((c, i) => (i === 1 ? c : { ...c, swing: true as const }));
+    expect(songChart(s, lookup(swung), new Set(['q']))!.chart.swing).toBe(true);
+    expect(songChart(s, lookup(swung))!.chart.swing).toBeUndefined();
+  });
+
+  it("ft_1_36.AC9 a repeat with no name of its own is called as its part is on the song's page", () => {
+    const again = song([{ kind: 'piece', id: 'a', piece: 'p1', name: 'Intro' }, { kind: 'link', id: 'l', to: 'a' }]);
+    expect(songChart(again, lookup(charts))!.parts.map((p) => p.name)).toEqual(['Intro', 'Intro']);
+  });
+
   it('folds a group with nothing written as one blank, and a missing piece as missing', () => {
     const t = song([{ kind: 'group', id: 'none', name: 'Nothing yet', nodes: [] }, { kind: 'group', id: 'g', name: 'Empty', nodes: [{ kind: 'blank', id: 'b', name: 'B', bars: 3 }] }, { kind: 'piece', id: 'z', piece: 'gone' }, { kind: 'piece', id: 'a', piece: 'p3' }]);
     const joined = songChart(t, lookup(charts))!;

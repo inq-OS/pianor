@@ -18,6 +18,8 @@ export const MAX_ERRANDS = 8;
 export const MAX_STEPS = 6;
 /** At most this many lines a list (an errand and each of its steps a line), so the student's sheet fits the screen. AX-3 provisional. */
 export const MAX_LINES = 12;
+/** Whether errands with their steps fit one list: what is kept to be sent later (a repeating list, an offer, a task on the board) must, or it would never come. */
+export const fitsList = (errands: readonly { readonly steps?: readonly unknown[] }[]): boolean => errands.reduce((n, e) => n + 1 + (e.steps?.length ?? 0), 0) <= MAX_LINES;
 /** The pictures a parent picks an errand by, the treats a token stands for, and the custom visitors (ids of the painter's pictures). */
 export const ERRAND_PICTURES = ['bed', 'dishes', 'teeth', 'tidy-room', 'trash', 'homework', 'pet', 'shoes', 'laundry', 'clothes', 'table', 'plants', 'other'] as const;
 /** The picture of a snippet mission (ft_Y_21): sent from the teacher's screen on the laptop, never picked on the parent's page. */
@@ -151,7 +153,7 @@ export const errandListSchema = z.strictObject({
   player: z.string().min(1).max(64),
   carrier: carrierSchema,
   prize: prizeSchema,
-  errands: z.array(errandSchema).min(1).max(MAX_ERRANDS).refine((errands) => errands.reduce((n, e) => n + 1 + (e.steps?.length ?? 0), 0) <= MAX_LINES, 'at most MAX_LINES lines'),
+  errands: z.array(errandSchema).min(1).max(MAX_ERRANDS).refine(fitsList, 'at most MAX_LINES lines'),
   state: listStateSchema,
   /** A deliverer's list the student called may run on a clock (ft_Y_17.AC26). */
   clock: z.exactOptional(clockSchema),

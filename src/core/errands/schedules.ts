@@ -6,7 +6,7 @@
  * AX-3 provisional: a day the game was not running is not made up; a full open list takes none that time; the dial shows
  * from an hour ago to eleven hours ahead.
  */
-import { addErrands, done, openListOf, refuse, scheduleSchema, sendList, MAX_ERRANDS, REPEAT_COLOURS, type ErrandBook, type Schedule, type Step } from './errands';
+import { addErrands, done, fitsList, openListOf, refuse, scheduleSchema, sendList, MAX_ERRANDS, REPEAT_COLOURS, type ErrandBook, type Schedule, type Step } from './errands';
 
 /** The laptop's day as the schedules read it: its date (`YYYY-MM-DD`), weekday (0 Monday) and minute after midnight. */
 export interface Today {
@@ -38,6 +38,7 @@ export function repeatId(now = Date.now()): () => string {
 export function setSchedule(book: ErrandBook, schedule: Schedule): Step {
   const parsed = scheduleSchema.safeParse(schedule);
   if (!parsed.success) return refuse('bad-value');
+  if (!fitsList(schedule.errands)) return refuse('bad-list');
   if (!book.players.some((p) => p.id === schedule.player)) return refuse('no-player');
   const was = book.schedules.find((s) => s.id === schedule.id);
   const others = book.schedules.filter((s) => s !== was);

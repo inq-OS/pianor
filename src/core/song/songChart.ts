@@ -6,7 +6,7 @@ import { directionsIn, type Direction } from '../chart/directions.ts';
 import { CHART_SCHEMA_VERSION, type Chart, type ChartPhrase } from '../chart/schema.ts';
 import { beatQuarters, meterAt, PPQ, sameMeter } from '../chart/time.ts';
 import { firstBar } from '../backing/songBacking.ts';
-import type { Song, SongNode } from './schema.ts';
+import type { Song, SongNode, SongPiece } from './schema.ts';
 
 export { songChartId, songIdOfChart } from './chartId.ts';
 
@@ -64,10 +64,12 @@ export interface SongChart {
   songBars: number[];
 }
 
+type PieceNodes = Map<string, SongPiece>;
+
 /** The piece nodes of a song by id, so a link finds the piece it repeats. */
-function pieceNodes(nodes: readonly SongNode[], into = new Map<string, string>()): Map<string, string> {
+function pieceNodes(nodes: readonly SongNode[], into: PieceNodes = new Map()): PieceNodes {
   for (const node of nodes) {
-    if (node.kind === 'piece') into.set(node.id, node.piece);
+    if (node.kind === 'piece') into.set(node.id, node);
     if (node.kind === 'group') pieceNodes(node.nodes, into);
   }
   return into;
@@ -85,10 +87,10 @@ function findNode(nodes: readonly SongNode[], id: string, above: string[] = []):
   return undefined;
 }
 
-function plannedBars(node: SongNode, chartOf: (pieceId: string) => Chart | undefined, pieceOf: Map<string, string>): number {
+function plannedBars(node: SongNode, chartOf: (pieceId: string) => Chart | undefined, pieceOf: PieceNodes): number {
   if (node.kind === 'blank') return node.bars;
   if (node.kind === 'group') return node.nodes.reduce((n, child) => n + plannedBars(child, chartOf, pieceOf), 0);
-  const pieceId = node.kind === 'piece' ? node.piece : pieceOf.get(node.to);
+  const pieceId = node.kind === 'piece' ? node.piece : pieceOf.get(node.to)?.piece;
   return (pieceId === undefined ? undefined : chartOf(pieceId))?.bars.length ?? 0;
 }
 
@@ -118,6 +120,8 @@ export function songChart(song: Song, chartOf: (pieceId: string) => Chart | unde
   let chords: string[] | null = [];
   // `AX-3 provisional:` chord symbols (core_09.AC104) stand where every part has them: a part without would run on under the last chord
   const symbolsIn: number[] = [];
+  // a chart swings from end to end or not at all: a song swings where every part does (core_09.AC80)
+  let swings = true;
   const parts: SongPart[] = [];
   const folds: SongFold[] = [];
   const songBars: number[] = [];
@@ -163,6 +167,7 @@ export function songChart(song: Song, chartOf: (pieceId: string) => Chart | unde
     for (const u of chart.tuplets ?? []) out.tuplets.push({ ...u, startTick: u.startTick + t0, endTick: u.endTick + t0 });
     out.clefs.push(...clefsIn(chart, 0, Infinity, t0));
     symbolsIn.push(chordSymbols(chart).length);
+    swings &&= chart.swing === true;
     out.directions.push(...directionsIn(chart.directions, 0, Infinity, t0));
     level = Math.max(level, chart.level);
     low = Math.min(low, chart.range.low);
@@ -181,16 +186,16 @@ export function songChart(song: Song, chartOf: (pieceId: string) => Chart | unde
   const writes = (node: SongNode): boolean => {
     if (node.kind === 'group') return node.nodes.some(writes);
     if (node.kind === 'blank') return false;
-    const pieceId = node.kind === 'piece' ? node.piece : pieceOf.get(node.to);
+    const pieceId = node.kind === 'piece' ? node.piece : pieceOf.get(node.to)?.piece;
     return pieceId !== undefined && chartOf(pieceId) !== undefined;
   };
   let someOff = false;
 
   /** Adds the node; true when it put bars into the chart. */
   const visit = (node: SongNode): boolean => {
-    const pieceId = node.kind === 'piece' ? node.piece : node.kind === 'link' ? pieceOf.get(node.to) : undefined;
+    const pieceId = node.kind === 'piece' ? node.piece : node.kind === 'link' ? pieceOf.get(node.to)?.piece : undefined;
     const chart = pieceId === undefined ? undefined : chartOf(pieceId);
-    const name = node.kind === 'group' || node.kind === 'blank' ? node.name : node.name ?? chart?.title ?? pieceId ?? node.id;
+    const name = node.kind === 'group' || node.kind === 'blank' ? node.name : node.name ?? (node.kind === 'link' ? pieceOf.get(node.to)?.name : undefined) ?? chart?.title ?? pieceId ?? node.id;
     if (off.has(node.id)) {
       fold(node, name, 'off');
       if (writes(node)) someOff = true;
@@ -253,6 +258,7 @@ export function songChart(song: Song, chartOf: (pieceId: string) => Chart | unde
     ...(graces.length > 0 ? { graces } : {}),
     ...(ornaments.length > 0 ? { ornaments } : {}),
     ...(tuplets.length > 0 ? { tuplets } : {}),
+    ...(swings ? { swing: true as const } : {}),
     ...(directions.length > 0 ? { directions: [...directions] } : {}),
     ...(chords && out.meterMap.length === 1 ? { chords: chords.join(' | ') } : {}),
     range: { low, high },
@@ -264,7 +270,7 @@ export function songChart(song: Song, chartOf: (pieceId: string) => Chart | unde
 const symbolsWhereAll = (all: readonly Direction[], symbolsIn: readonly number[]): readonly Direction[] => (symbolsIn.includes(0) ? withoutChordSymbols(all) : all);
 
 /** The song bar (from 1) where node `id` starts. */
-function startSongBar(nodes: readonly SongNode[], id: string, chartOf: (pieceId: string) => Chart | undefined, pieceOf: Map<string, string>): number | undefined {
+function startSongBar(nodes: readonly SongNode[], id: string, chartOf: (pieceId: string) => Chart | undefined, pieceOf: PieceNodes): number | undefined {
   let bar = 1;
   const find = (list: readonly SongNode[]): boolean => {
     for (const node of list) {

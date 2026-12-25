@@ -2,6 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { blockList } from './block';
 import { confirmErrand, deliverList, emptyBook, openListOf, prizeGiven, sendList, setPlayers, tickErrand, type ErrandBook, type Schedule, type Step } from './errands';
+import { setOffer } from './offers';
+import { postTask } from './whiteboard';
 import { applySchedules, clockMarks, dueSchedules, removeSchedule, setSchedule, type Today } from './schedules';
 
 function ok(step: Step): ErrandBook {
@@ -77,6 +79,20 @@ describe('errands that repeat (ft_Y_17.AC30)', () => {
     book = ok(applySchedules(book, MONDAY, ids()));
     expect(openListOf(book, 'p1')!.errands).toHaveLength(8);
     expect(book.schedules[0]!.last).toBe('2000-01-03');
+  });
+});
+
+describe('errands kept to be sent later (ft_Y_17.AC30)', () => {
+  it('ft_Y_17.AC30 a repeating list, an offer or a task on the board with more lines than one list holds is refused when it is set, not lost when it is due', () => {
+    const steps = (n: number) => Array.from({ length: n }, (_, i) => ({ words: `step ${i}` }));
+    const errands = (last: number) => [{ words: 'room', steps: steps(5) }, { words: 'desk', steps: steps(last) }];
+    const offer = (last: number) => ({ player: 'p1', deliverer: 'pizza-courier' as const, errands: errands(last) });
+    const task = (last: number) => ({ id: 't1', errands: errands(last), carrier: bed.carrier, prize: bed.prize });
+    for (const set of [(n: number) => setSchedule(base, { ...bed, errands: errands(n) }), (n: number) => setOffer(base, offer(n)), (n: number) => postTask(base, task(n))]) {
+      expect(set(6)).toMatchObject({ ok: false, why: 'bad-list' });
+      expect(set(5).ok).toBe(true);
+    }
+    expect(openListOf(ok(applySchedules(ok(setSchedule(base, { ...bed, errands: errands(5) })), MONDAY, ids())), 'p1')!.errands).toHaveLength(2);
   });
 });
 

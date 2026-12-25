@@ -6,7 +6,7 @@ import { resolveLesson, staleTexts } from '../lessons/variant';
 import { Random } from '../random';
 import { addBlock, addStep, moveStep, removeBlock, removeStep, setBlock } from './edit';
 import { setStaff } from './spotEdit';
-import { addNote, removeNote, type StaffBlock } from './staffEdit';
+import { addNote, moveNote, removeNote, type StaffBlock } from './staffEdit';
 import { emptyStudio, studioLesson, studioSchema, type Studio } from './studio';
 import { editMaster, editVersion, giveVersion, keepWords, lacks, lessonFor, nameVersion, newVersion, removeVersion, takeMaster, versionView, versionsOf, withStepIds } from './variants';
 
@@ -56,6 +56,14 @@ describe('a version of a lesson, edited as a lesson of its own (ft_1_43 rule 4)'
     const changed = edit(edit(start(), (l) => setBlock(l, 0, 0, say('Other.'))), (l) => setBlock(l, 0, 1, staff(72)));
     expect(version(edit(edit(changed, (l) => setBlock(l, 0, 0, say('Look.'))), (l) => setBlock(l, 0, 1, staff(60, 61)))).ops).toEqual([]);
     expect(version(takeMaster(takeMaster(changed, V, 0, 1), V, 0, 0)).ops).toEqual([]);
+  });
+
+  it("a note moved and moved back on a version's staff leaves the master's own, whatever order its fields stand in", () => {
+    const named: StaffBlock = { type: 'staff', notes: [65, 66], names: 'E#4 F#4', marks: [{ from: 0, to: 1, kind: 'half' }] };
+    const s = newVersion({ ...emptyStudio(), lessons: [{ source: { ...lesson, steps: lesson.steps.map((step, i) => (i === 0 ? { ...step, blocks: [named] } : step)) } }] }, 'my-lesson');
+    const by = (studio: Studio, steps: number) => edit(studio, (l) => setStaff(l, 0, 0, moveNote(l.steps[0]!.blocks[0] as StaffBlock, 1, steps).block));
+    expect(version(by(s, 7)).ops).toHaveLength(2);
+    expect(version(by(by(s, 7), -7)).ops).toEqual([]);
   });
 
   it('steps are added, changed and left out; their order stays the master\'s', () => {

@@ -6,7 +6,7 @@
  * it was written for. Each returns a new studio (undo keeps the old one). Pure: no DOM.
  * `AX-3 provisional:` a version is always built on the master; one built on another (`basedOn`) is not made here yet.
  */
-import { LESSON_TITLE_MAX, stepWithWay, type Block, type LessonSource, type LessonStep } from '../lessons/source';
+import { LESSON_TITLE_MAX, blockSchema, stepWithWay, type Block, type LessonSource, type LessonStep } from '../lessons/source';
 import { checkVariant, namedByKind, overlay, regroupedAs, resolveLesson, textHash, variantSchema, type Variant } from '../lessons/variant';
 import { followStaff } from './spotEdit';
 import { draftLesson, studioLesson, type Studio } from './studio';
@@ -49,7 +49,9 @@ function read(master: LessonSource, version: Variant): HeldStep[] {
   });
 }
 
-const same = (a: Block | undefined, b: Block | undefined) => JSON.stringify(a) === JSON.stringify(b);
+// parsed first: an edit back to what the master has may leave its fields in another order
+const written = (block: Block | undefined) => JSON.stringify(block && blockSchema.parse(block));
+const same = (a: Block | undefined, b: Block | undefined) => a === b || written(a) === written(b);
 
 /** The version's operations that make `steps` of the master; one after the same anchor is added before the one it follows. */
 function write(master: LessonSource, steps: readonly HeldStep[]): Op[] {
