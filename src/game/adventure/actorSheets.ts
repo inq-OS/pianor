@@ -1,3 +1,4 @@
+import { STORM_RULES } from '../../core/island/stormEvening';
 import type { ActorDef, ActorState } from '../../core/scene/actor';
 import type { Seat } from '../../core/scene/scene';
 import type { Seen } from '../../core/scene/sceneWalkers';
@@ -47,6 +48,9 @@ const poseKey = (actor: ActorDef, state: ActorState, hour: SkyPhase, frame: numb
 /** Seated on a log by the fire one roasts a herring on a stick there, in place of the rod it carries (ft_1_24.AC11; AX-3 provisional). */
 const byTheFire = (features: Readonly<Record<string, string>>) => (features.held === 'rod' ? { ...features, held: 'fish' } : features);
 
+/** On a ledge the traveler has put the lantern down for the guitar: only the shelter on a stormy evening has one there for it (ft_1_82 rule 23; AX-3 provisional). */
+const inShelter = (id: string, features: Readonly<Record<string, string>>) => (id === STORM_RULES.who ? { ...features, held: 'guitar', heldColour: 'tan' } : features);
+
 /**
  * Frame `frame` of an actor in `state` at `hour`, on the fine grid and facing right: its sheet's, or the template
  * character's cast from its features (d142, `figureFrames`), lit by the hour as the pictures are. Null when the game has no
@@ -62,7 +66,7 @@ export function actorPose(actor: ActorDef, state: ActorState, hour: SkyPhase, fr
   const key = poseKey(actor, state, hour, frame, cast, seen, seat);
   let pose = poses.get(key);
   if (pose === undefined) {
-    const { w, h, rgba, anchor } = figureFrames(seat === 'log' ? byTheFire(actor.template.features) : actor.template.features, state, { hour, scale: cast, pose: frame, ...(seen === 'side' ? {} : { facing: seen }), ...(seat && { seat }) })[0]!;
+    const { w, h, rgba, anchor } = figureFrames(seat === 'log' ? byTheFire(actor.template.features) : seat === 'ledge' ? inShelter(actor.id, actor.template.features) : actor.template.features, state, { hour, scale: cast, pose: frame, ...(seen === 'side' ? {} : { facing: seen }), ...(seat && { seat }) })[0]!;
     pose = { art: { width: w, height: h, rgba }, anchor };
     poses.set(key, pose);
   }

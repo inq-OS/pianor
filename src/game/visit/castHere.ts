@@ -22,6 +22,7 @@ import { practiceMinutes } from '../../core/progression/practiceTime';
 import { contextOf } from '../context';
 import { currentLook } from '../ui/pixel/sky/skyLooks';
 import { tunePieces } from '../pieceList';
+import { BALLADS } from '../band/ballads';
 import { openHaunts } from './islandVisit';
 import { fullAccess } from '../fullAccess';
 import type { CastChanges } from '../../core/island/sceneCast';
@@ -137,6 +138,7 @@ async function standing(scene: Phaser.Scene, input: CastHereInput): Promise<{ re
   const at = (outing: Outing): CastToday => castToday({
     day: input.day, log: input.log, dayOf: (iso) => dayString(new Date(iso)), barCount, characters: [...CHARACTERS.values()], world: input.world,
     curriculum, openScenes: openHaunts(scene), learned, minute: input.minute, outing, player: input.player, answers: needsAnswered(scene),
+    ballads: BALLADS.map(({ tune }) => tune),
     fireBook: { musicians: MUSICIANS, tunes: bandTuneKinds(scene) },
   }, { presence: DEFAULT_PRESENCE_RULES, wanderers: WANDERER_RULES });
   return { at, curriculum, learned: learned.length, outing: settled(input.player, input.day, () => outingNow(scene, input, learned.length)) };

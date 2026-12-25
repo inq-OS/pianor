@@ -17,6 +17,8 @@ export const SIGHT_ICONS = nameIcons('sight', {
   any: art(['wwwwwwwww', 'w.......w', 'w.w...w.w', 'w.......w', 'w...w...w', 'w.......w', 'w.w...w.w', 'w.......w', 'wwwwwwwww']),
   /** Intervals: two notes apart, a bracket over the gap. */
   intervals: art(['wwwwwwwww', 'w.......w', '.......w.', '......www', '.......w.', '.w.......', 'www......', '.w.......']),
+  /** Reading: a note on the staff, the skill chart's axis (three lines: five leave no room for a note at this size). */
+  noteOnStaff: art(['.....w....', 'wwwwwwwwww', '.....w....', '..wwww....', 'w.wwww.www', '..www.....', '..........', 'wwwwwwwwww']),
   /** Rhythm cells: two eighths under one beam, and a quarter. */
   rhythm: art(['.wwwww...w', '.w...w...w', '.w...w...w', '.w...w...w', '.w...w...w', 'ww..ww..ww', 'ww..ww..ww']),
   /** A key: a sharp. */

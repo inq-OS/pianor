@@ -51,6 +51,11 @@ const SIGHT: Readonly<Record<string, () => SharpIcon>> = {
   any: () => icon(9, 9, [loop([pt(0.5, 0.5), pt(8.5, 0.5), pt(8.5, 8.5), pt(0.5, 8.5)], 1, W), ...[[2.5, 2.5], [6.5, 2.5], [4.5, 4.5], [2.5, 6.5], [6.5, 6.5]].map(([x, y]) => ellipse(x!, y!, 0.8, 0.8, { fill: W }))]),
   // two notes apart, a bracket over the gap
   intervals: () => icon(9, 8, [line([pt(0.5, 2), pt(0.5, 0.5), pt(8.5, 0.5), pt(8.5, 2)], 1, W), ellipse(7.4, 3.7, 1.5, 1, { fill: W }), ellipse(1.6, 6.7, 1.5, 1, { fill: W })]),
+  // a note on the staff, the middle line parted round its head
+  noteOnStaff: () => icon(10, 8, [
+    ...[1.5, 7.5].map((y) => line([pt(0, y), pt(10, y)], THIN, W, 'butt')), line([pt(0, 4.5), pt(1.2, 4.5)], THIN, W, 'butt'), line([pt(6.8, 4.5), pt(10, 4.5)], THIN, W, 'butt'),
+    ellipse(3.9, 4.6, 2, 1.45, { fill: W }), line([pt(5.6, 0), pt(5.6, 4.4)], THIN, W, 'butt'),
+  ]),
   // two eighths under one beam, and a quarter
   rhythm: () => icon(10, 7, [
     rect(1.1, 0, 4.9, 1.2, W),

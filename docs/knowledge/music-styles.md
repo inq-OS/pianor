@@ -10,16 +10,16 @@ Ordered by how plainly the rhythm alone tells the style, what it teaches a piano
 
 | Style | What tells it | Typical | For a piano student | Where it fits | Missing |
 |---|---|---|---|---|---|
-| Flamenco rumba | An even fast strum with hard strokes in 3+3+2; Am G F E, home on E | 4 | Easy tune, the left hand's 3+3+2 is a good first syncopation | The traveler, a summer fire | Claps |
+| Flamenco rumba | An even fast strum with hard strokes in 3+3+2; Am G F E, home on E | 4 | Easy tune, the left hand's 3+3+2 is a good first syncopation | The traveler, a summer fire | None |
 | Valse musette, chanson | Bass on one, light chords on two and three; runs and chromatic neighbours; a middle part in the major | 4.5, 4 | The easiest left hand of all; chanson is slow enough for level 3 | The accordionist, the plaza | An accordion evenly tuned |
 | Blues | Twelve bars, sevenths on every chord, long and short, a call and its answer; bass on root, third, fifth and sixth | 4 | The first form to make tunes up over | The fisherman | Bent notes in the tune |
-| Bossa nova | Even bass on root and fifth; chords on the beat in one bar, beside it in the next; sevenths, a borrowed minor fourth | 4 | Hands that do not meet: from the middle levels on | The birdwatcher, a calm sea | Shaker, ninth chords |
+| Bossa nova | Even bass on root and fifth; chords on the beat in one bar, beside it in the next; sevenths, a borrowed minor fourth | 4 | Hands that do not meet: from the middle levels on | The birdwatcher, a calm sea | Ninth chords |
 | Ragtime | Bass and chord like a march under short-long-short | 4 | Written for the piano; leaps in the left hand make it later | The room's piano | None |
 | Tango | Four hard beats, now and then a bar in 3+3+2; minor, half-step neighbours | 4 | Marcato and staccato | The fiddler, a dance evening | A slide into the beat |
 | Noir jazz | About 50 beats a minute, one bass note and one chord left to ring; the saxophone low and sparse | 4 | Slow enough for anyone: long notes, pedal, dark sevenths | The border guard, fog and night | Brushes, ninth chords |
 | Klezmer | Bass on the beat, chord after it; D E♭ F♯ G A B♭ C with home on D | 4 | Reading an augmented step | The Tartu student's clarinet | Grace notes in the tune |
-| Flamenco soleá | Twelve beats, hard on 3, 6, 8, 10 and 12; E F G F E | 4 | Counting across bar lines; for listening first | The traveler at night | Claps |
-| Choro | Two even basses, chords slipped in between; short-long-short in sixteenths | 4 | Hardest to read here | The birdwatcher's flute | Shaker, a running bass |
+| Flamenco soleá | Twelve beats, hard on 3, 6, 8, 10 and 12; E F G F E | 4 | Counting across bar lines; for listening first | The traveler at night | None |
+| Choro | Two even basses, chords slipped in between; short-long-short in sixteenths | 4 | Hardest to read here | The birdwatcher's flute | A running bass |
 | Labajalg | In three, a moderate dance from fiddles and bagpipes; weight on one and three is taken from the Norwegian pols | 3 | Easy, and Keri's own part of the world | The fiddler | An Estonian source for its accents |
 
 Not made into a sketch: Balkan dances in 7 and 9 (the game has no 7/8), the habanera (a bass in 3+1+2+2, common knowledge; near the tango), the java (a quicker musette).

@@ -1,14 +1,16 @@
 // Covers ft_1_85.AC7 to AC9: the last word opened from the oak spirit's talk on the knoll, reached from the menu, played to its
 // end with a wrong card on the way, its round kept and paid; and left early. AC10: a song for the left hand.
+// AC12: the birdwatcher's, which opens on a bird's call.
 import { type Page } from '@playwright/test';
 import { LAST_WORD_RULES } from '../../src/core/lastword/game';
 import { expect, test } from './fixtures';
 import { clickButton, expectNoErrors, menuButton, openGame, playWithVirtualPiano, sceneButton, waitForScene } from './helpers';
+import { talkToGame, walkToKnoll } from './turns';
 
 interface LastWord { phase: 'sing' | 'find' | 'play' | 'next' | 'whole' | 'over'; line: number; step: string; played: number; open: number[]; out: number[]; caught: number; fact: string | null; done: boolean }
 interface Knoll {
   lastWordState: LastWord | null;
-  exchange: { studentPhrase: { notes: { midi: number }[] } | null; input: { ask: { high: number }; }; find: { deal: { cards: number[][]; right: number } } | null; hold(): void; goOn(): void } | null;
+  exchange: { studentPhrase: { notes: { midi: number }[] } | null; input: { ask: { high: number; head?: number[] }; song: { lines: number[][] } }; find: { deal: { cards: number[][]; right: number } } | null; hold(): void; goOn(): void } | null;
   talkState: { showing: string; node: string } | null;
   talkTo(id: string): Promise<boolean>;
   chooseTug(o: string): boolean;
@@ -157,6 +159,27 @@ test.describe('the last word (ft_1_85)', () => {
     await expect.poll(async () => { const now = await state(page); return [now?.line, now?.phase, now?.caught]; }).toEqual([2, 'sing', 1]);
     await page.keyboard.press('Escape');
     await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ kind: 'last-word', right: 1, left: true, xp: line.length });
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_85.AC12 from the menu to the birdwatcher\'s song: it opens on the call of a bird tune, and the call comes back as the card to find', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual&actors=1');
+    await walkToKnoll(page, [], 'birdwatcher');
+    await expect.poll(() => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as Knoll).talkTo('birdwatcher'), KNOLL)).toBe(true);
+    await talkToGame(page, 'lastWord');
+    const song = await page.evaluate((k) => { const { ask, song } = (window.__game.scene.getScene(k) as unknown as Knoll).exchange!.input; return { head: ask.head!, lines: song.lines }; }, KNOLL);
+    // the ways the bird tunes begin that a beginner reads: a cuckoo, an eagle's whistle, a clear fountain
+    expect(['4,2,4,2', '2,4,2,1,0', '0,0,2,2,1']).toContain(String(song.head));
+    expect(song.lines[0]!.slice(0, song.head.length)).toEqual(song.head);
+    expect(song.lines[5]!.slice(0, 3)).toEqual(song.head.slice(0, 3));
+    await toCards(page, 0);
+    for (let i = 0; i < 3; i++) await playWithVirtualPiano(page, (await keys(page)).slice(0, 1));
+    expect((await state(page))!.phase).toBe('play');
+    await playWithVirtualPiano(page, await keys(page));
+    await toCards(page, 2);
+    await page.keyboard.press('Escape');
+    await expect.poll(() => state(page)).toBeNull();
+    await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ kind: 'last-word', left: true, by: 'birdwatcher' });
     expectNoErrors(errors);
   });
 });
