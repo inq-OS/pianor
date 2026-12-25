@@ -1735,6 +1735,12 @@ export abstract class PixelScene extends Phaser.Scene {
     return this.screenFrame.band && !this.screenFrame.toolbar && this.hasBack ? frameCorners(this.px.width).back : undefined;
   }
 
+  /** What a sheet laid over the screen may cover: all under the top bar or the corner door. */
+  protected underCorner(door: Rect | undefined): Rect {
+    const top = door ? this.root.y + (door.y + door.h + 2) * this.px.scale : this.mainTop;
+    return { x: 0, y: top, w: this.scale.width, h: this.scale.height - top };
+  }
+
   /** Where a screen's title starts: `margin`, or right of the door when the band puts the door in the top left corner (ft_1_20). */
   protected titleX(margin: number): number {
     return this.bandShown ? Math.max(margin, this.cornerStrip.left + 2) : margin;

@@ -22,7 +22,7 @@ export function windFrom(value: string | null): Wind | null {
 
 const DAY_MS = 86_400_000;
 /** How many days in a hundred have each wind: mostly a breeze or calm, a storm now and then. */
-const DAYS_IN_HUNDRED: readonly number[] = [28, 40, 24, 8];
+export const DAYS_IN_HUNDRED: readonly number[] = [28, 40, 24, 8];
 
 /**
  * The day's wind until the real weather sets it (ft_Y_14). AX-3 provisional: every day (UTC) has one wind, picked from the
@@ -30,10 +30,10 @@ const DAYS_IN_HUNDRED: readonly number[] = [28, 40, 24, 8];
  */
 export function windOfDay(instant: number): Wind {
   const day = Math.floor(instant / DAY_MS);
-  // a small integer hash of the day number, 0 to 99
-  let n = (day * 2654435761) >>> 0;
-  n = ((n ^ (n >>> 15)) * 2246822519) >>> 0;
-  const roll = (n ^ (n >>> 13)) % 100;
+  // a small integer hash of the day number, 0 to 99; `imul`, as a plain product is past what a number holds exactly and loses its low bits
+  let n = Math.imul(day, 2654435761) >>> 0;
+  n = Math.imul(n ^ (n >>> 15), 2246822519) >>> 0;
+  const roll = ((n ^ (n >>> 13)) >>> 0) % 100;
   let upTo = 0;
   for (let wind = 0; wind < DAYS_IN_HUNDRED.length; wind++) {
     upTo += DAYS_IN_HUNDRED[wind]!;

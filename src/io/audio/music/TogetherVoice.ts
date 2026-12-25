@@ -48,7 +48,7 @@ export class TogetherVoice {
       const { plays, seconds } = this.tune.stretches[this.next]!;
       for (const { character, instrument, notes } of plays) {
         if (!present.includes(character)) continue;
-        const turn = { character, instrument, tune: this.tune.own ? this.tune.id : `${BAND_TUNE}${this.tune.id}`, notes: notes.map((n) => ({ ...n, at: n.at + this.end })) };
+        const turn = { character, instrument, tune: this.tune.own || this.tune.named ? this.tune.id : `${BAND_TUNE}${this.tune.id}`, notes: notes.map((n) => ({ ...n, at: n.at + this.end })) };
         if (this.players.play(turn)) begun.push({ character, tune: turn.tune, at: turn.notes[0]!.at });
       }
       this.end += seconds;

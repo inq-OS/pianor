@@ -11,7 +11,7 @@ import { JOB_PLACE, PARTS, jobOf, type PartId } from './tune.ts';
 
 export type BandParts = Readonly<Record<PartId, Chart>>;
 
-interface Sounding { readonly from: number; readonly to: number; readonly midi: number }
+export interface Sounding { readonly from: number; readonly to: number; readonly midi: number }
 
 /** The notes as they sound: a note tied to the next one is held on. */
 export function sounding(chart: Chart): Sounding[] {

@@ -128,6 +128,22 @@ describe('every character keeps the character rules (content/characters)', () =>
     }
   });
 
+  it('ft_1_95.AC2 what a character says of a tune sent to another or to it names both for every tune and friend, with letters the font has: what it remembers on one page, the rest on two at most', () => {
+    const taught = [...new Set(characters.flatMap((c) => Object.values(c.phrases).flat()))].flatMap((id) => { const { title, titles: other } = read(`content/pieces/${id}/piece.meta.json`) as { title: string; titles?: { et?: string } }; return [[title, other?.et ?? title] as const]; });
+    const long: string[] = [];
+    for (const def of characters) for (const [key, words] of [[`talk.${def.id}.carry.asks`, ['name', 'tune']], [`talk.${def.id}.carry.arrives`, ['name', 'tune']], [`talk.${def.id}.recall.carried`, ['name', 'tune']], [`talk.${def.id}.carry.heard`, []], ['talk.carry.hummed', ['name', 'tune']], ['talk.carry.place', ['name', 'place']], ['talk.carry.waits', ['name', 'place']]] as const) {
+      for (const [language, lines] of [strings, stringsEt].entries()) {
+        const text = lines[key as StringKey];
+        expect([...new Set([...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]!))].sort(), key).toEqual(words);
+        for (const friend of characters) for (const tune of taught) {
+          const said = text.replaceAll('{name}', lines[`character.${friend.id}.name` as StringKey]).replaceAll('{tune}', tune[language]!).replace('{place}', lines['map.scene.plaza.at']);
+          if (spokenPages(said).length > (/\.(asks|arrives)$/.test(key) ? 2 : 1) || [...drawnText(said)].some((letter) => !hasGlyph(letter))) long.push(said);
+        }
+      }
+    }
+    expect([...new Set(long)]).toEqual([]);
+  });
+
   it('ft_1_22.AC15 what a character says of another names one who comes to the island and where it stands, one page long at every place', () => {
     const others = new Set([...characters.map((c) => c.id), ...parseWandererRules(read('content/world/wanderers.json')).wanderers.map((w) => w.id)]);
     for (const def of characters) for (const [id, keys] of Object.entries(conversations.get(def.conversation)!.sees ?? {})) {

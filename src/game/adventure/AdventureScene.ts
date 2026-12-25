@@ -11,7 +11,7 @@ import { STRIP_ROWS } from '../../core/layout/room';
 import type { ActorDef, ActorState } from '../../core/scene/actor';
 import { actorFrame, actorStateOf, behindWay, placeActor } from '../../core/scene/actorRuntime';
 import type { ExitWay, SceneData, StandingPlace } from '../../core/scene/scene';
-import type { CharacterId, DayString, Facing, ItemId, PieceId, ScriptId } from '../../core/contracts';
+import type { CharacterId, Facing, ItemId, PieceId, ScriptId } from '../../core/contracts';
 import type { SceneLook } from '../../core/sky/sceneLook';
 import { isStringKey, t, type StringKey } from '../../core/text/strings';
 import { contextOf } from '../context';
@@ -49,7 +49,7 @@ import { lineSpot, TALK, thoughtSpot, type LineArea } from '../../core/layout/ta
 import { readingMs } from '../../core/scene/scriptRunner';
 import { scriptInk, spokenLine, spokenPages, talkColour } from '../ui/pixel/talkArt';
 import type { ScriptView } from '../../core/scene/scriptRunner';
-import { ACTORS, BIRD_CALLS, CHARACTERS, CONCEPTS, CONVERSATIONS, EXCHANGE_RULES, ITEMS, MUSICIANS, SCRIPTS, WANDERER_RULES } from './scenesData';
+import { actorOf, ACTORS, BIRD_CALLS, CHARACTERS, CONCEPTS, CONVERSATIONS, EXCHANGE_RULES, ITEMS, MUSICIANS, SCRIPTS, WANDERER_RULES } from './scenesData';
 import type { Curriculum } from '../../core/curriculum/curriculum';
 import { castCharacter, castSettingOf, castTeachPiece, onAtFirst, taughtInTalk, exchangeRulesFor, teachablePieces } from '../../core/island/cast';
 import { tunesAwaited } from '../../core/island/habits';
@@ -68,6 +68,8 @@ import { castHereNow, castStates, changed, scenePeople, withChanges, type CastCh
 import { castPanel } from '../../core/layout/castPanel';
 import { TOOL_ICONS } from '../ui/pixel/toolArt';
 import { actorFace } from './actorFace';
+import { levelStaves, rectStaff } from './pageStaves';
+import { cleanDaysOf, hasPhrases, phraseBookOver, studentPairs } from './studentPhrases';
 import { shownExits } from '../visit/islandVisit';
 import { exitArrowAt } from '../../core/layout/exitArrow';
 import { glideAt } from '../../core/layout/glide';
@@ -78,7 +80,7 @@ import { learnBook } from '../ui/pixel/standArt';
 import type { ToolbarItem } from '../ui/pixel/PixelScene';
 import { MODE_COLOURS } from '../../core/variation';
 import { ailmentToday, helpedWith, lastAilment, unwellToday, type Ailing, type Ailment, type AilmentNeed } from '../../core/ailment/ailment';
-import { ailmentPicture, ailmentThought, THOUGHT_SIZE } from '../ui/pixel/ailmentArt';
+import { ailmentPicture, ailmentThought, THOUGHT_SIZE, tuneThought } from '../ui/pixel/ailmentArt';
 import { TurnsView } from './turnsView';
 import { agreeEvening, eveningStage, heldTogether, playedEvening, type BandMoment } from '../../core/band/evening';
 import { agreeWish, allMet, playedWish, wishOf, wishStage } from '../../core/band/wishes';
@@ -119,11 +121,11 @@ import { answerStaves, bandStaff, exchangeStaff, type SceneFrame } from './scene
 import { exchangeRecord, type ExchangeState, type MadeAt } from '../../core/exchange/answer';
 import { markShown, showWanted } from '../../core/exchange/show';
 import { moveFlag, moveTurn, type MovePair } from '../../core/exchange/moves';
-import { answerable, answerBarPlays, exchangeAfter, pairBarPlays, turnCharts, type TurnCharts } from '../../core/exchange/exchangePlay';
+import { answerable, answerBarPlays, exchangeAfter, turnCharts, type TurnCharts } from '../../core/exchange/exchangePlay';
 import { notesMistakes, spotsAfterAnswer } from '../../core/exchange/mistakeSpots';
-import { PhraseBookView, type BookPairEntry, type BookTuneEntry } from './phraseBookView';
+import type { PhraseBookView } from './phraseBookView';
 import { phraseBookPicture } from '../ui/pixel/phraseBookArt';
-import { studentBook, type StudentBook } from '../../core/exchange/studentBook';
+import type { StudentBook } from '../../core/exchange/studentBook';
 import { CONCEPT_RULES, conceptClimbs, conceptDots, conceptFormOn, conceptPrize, conceptQuestions, laddersOf, madeLevelsOf, madeRequests, type MadeAsk } from '../../core/exchange/concept';
 import { VOICE_RULES } from '../../core/voices/rules';
 import { warmUpAsked, warmUpDue, type ExchangeWarmUp, type WarmUpBook } from '../../core/exchange/warmUp';
@@ -138,24 +140,25 @@ import { withSpots } from '../../core/learn/spots';
 import type { JudgeEvent } from '../../core/judge';
 import { StaffView } from '../ui/staff/StaffView';
 import { layoutStaff } from '../../core/layout/staff';
-import { layoutForSettings } from '../../core/layout/staffSettings';
 import { staffSpaceLimits } from '../../core/layout/canvasSize';
 import { talkTeaching, type Outcome } from '../../core/dialogue/talk';
-import { sliceChart, type Chart } from '../../core/chart';
-import type { PracticeLog } from '../../core/progression';
+import type { Chart } from '../../core/chart';
 import { characterKnown, prizeFor, type CharacterDef } from '../../core/character/character';
 import { applyTalkEffects, talkFactsOf } from '../../core/dialogue/talkWorld';
 import { meetCharacter, memoriesTold } from '../../core/island/presenceRules';
-import type { WorldState } from '../../core/island/worldState';
-import { recallsOf, type RecallInput } from '../../core/dialogue/recall';
+import type { CarriedTune, WorldState } from '../../core/island/worldState';
+import { recallsOf, tellsHum, type RecallInput } from '../../core/dialogue/recall';
 import type { Plays } from '../../core/voices';
 import { movesOf, playsLike, SCENE_VOICES, toldOf } from '../humming';
 import type { TalkFacts } from '../../core/dialogue/talk';
 import type { Conversation } from '../../core/dialogue/conversation';
 import { Random } from '../../core/random';
 import { phraseBook } from '../../core/exchange/phraseBook';
+import { agreeToCarry, carriedHeard, tuneUnderWay } from '../../core/island/carriedTunes';
+import { carriedFrom, carryFacts, characterName, sentTo, tuneOnItsWay } from './carriedTune';
+import { turnAbout, type AskedKind } from '../../core/dialogue/turnAbout';
 import { tuneMissed } from '../../core/exchange/tuneMissed';
-import { cleanPlayDays, lastPlayDay } from '../../core/curriculum/fromLog';
+import { lastPlayDay } from '../../core/curriculum/fromLog';
 import { dayString } from '../../io/teacher/teacherDesk';
 import { type LifeLayer, type PictureFigure, type SceneDive, type SceneLife, type ScenePicture, type SceneTower } from './sceneLife';
 
@@ -185,8 +188,6 @@ const WALKING_SLACK = 4;
 const NOBODY_YET: CastToday = { characters: {}, picked: {}, wanderers: {}, helper: null };
 /** The room between a face and the edge of its button in the panel of who is here, art pixels, how solid the face of one who may come is, and of one who cannot, and the side of the cross on one who never comes. */
 const FACE_EDGE = 2, CAST_AWAY = 0.65, CAST_FADED = 0.4, CROSS = 7;
-/** The bars of a taught tune the phrase book shows: how it begins (ft_1_22.AC18). */
-const TUNE_START_BARS = 4;
 /** A second press this soon after a wanderer's ask showed is a double tap, never an answer (d293). */
 const DOUBLE_TAP_MS = 600;
 
@@ -330,7 +331,7 @@ export class AdventureScene extends PixelScene {
   private unwell: Unwell | null = null;
   private helped: CharacterId | null = null;
   /** The character whose tune the student just played for it, and how it went (ft_1_22.AC17), until it has said so. */
-  private tuneHeard: { readonly id: CharacterId; readonly right: number; readonly total: number } | null = null;
+  private tuneHeard: { readonly id: CharacterId; readonly right: number; readonly total: number; /** The tune, where it was one sent by another (ft_1_95). */ readonly carried: CarriedTune | null } | null = null;
   /** Who asked whom for its tune on which day: once a day, so another press goes to its menu (`tuneAskKey`). */
   private readonly tuneAsked = new Set<string>();
   /** The character the student comes back to from playing its tune: it stays for this visit, its hours over or not, so its answer is heard. */
@@ -359,6 +360,8 @@ export class AdventureScene extends PixelScene {
   private readonly helpPutOff = new Set<string>();
   /** Those who told on this visit which tune they were humming (ft_1_82.AC13): once, so the other things they say get their turn. */
   private readonly tuneSaid = new Set<string>();
+  /** What each character asked for at the last presses of this visit, so that the other things it has to ask get theirs (ft_1_22.AC21). */
+  private readonly askedLast = new Map<CharacterId, readonly AskedKind[]>();
   private wandererTimer: Phaser.Time.TimerEvent | null = null;
   private wandererLineImage: PixelImage | null = null;
   /** When the ask's board showed (the scene's clock): a press on it this soon after is a double tap, and is ignored. */
@@ -480,6 +483,7 @@ export class AdventureScene extends PixelScene {
     this.waitSaid.clear();
     this.helpPutOff.clear();
     this.tuneSaid.clear();
+    this.askedLast.clear();
     this.tuneHeard = null;
     this.curriculum = null;
     this.today = null;
@@ -1345,7 +1349,7 @@ export class AdventureScene extends PixelScene {
       this.prepareMade();
     };
     people.forEach(({ id }, i) => {
-      const box = panel.faces[i]!, state = states.get(id)!, actor = this.actorOf(id);
+      const box = panel.faces[i]!, state = states.get(id)!, actor = actorOf(id);
       const button = this.buttonOn(layer, {
         ...rectCentre(box), label: this.nameOf(id), tooltip: t(`keri.cast.${state}`, { name: this.nameOf(id) }), iconOnly: true,
         disabled: state === 'full' || state === 'never', onClick: () => set(changed(changes, day, id, state !== 'here')),
@@ -1409,7 +1413,7 @@ export class AdventureScene extends PixelScene {
         for (const id of cold) held.add(id);
         if (cold[0] !== undefined && time - this.castAt >= CAST_EVERY_MS) {
           this.castAt = time;
-          const actor = this.actorOf(cold[0]);
+          const actor = actorOf(cold[0]);
           if (!actor || !castAhead(actor, this.figureStage?.hour ?? 'day', ground.sizes.at(-1)!.scale)) this.warm.add(cold[0]);
         }
       }
@@ -1444,7 +1448,7 @@ export class AdventureScene extends PixelScene {
     const seen = new Map<string, Noticed>();
     for (const id of this.people.keys()) {
       const stance = this.walkers.stance(id);
-      if (stance) seen.set(id, { ...stance, turns: !stance.seat && this.actorOf(id)?.states.walk !== undefined, waits: !live || held.has(id) });
+      if (stance) seen.set(id, { ...stance, turns: !stance.seat && actorOf(id)?.states.walk !== undefined, waits: !live || held.has(id) });
     }
     return seen;
   }
@@ -1453,10 +1457,6 @@ export class AdventureScene extends PixelScene {
   private stanceNow(id: string, going: boolean): Stance | null {
     const stance = this.walkers.stance(id), facing = this.staying.has(id) || (going && stance?.walking) ? null : this.noticing.facing(id);
     return stance && facing ? { ...stance, facing } : stance;
-  }
-
-  private actorOf(id: string): ActorDef | undefined {
-    return ACTORS.get(CHARACTERS.get(id)?.actor ?? WANDERER_RULES.wanderers.find((w) => w.id === id)?.actor ?? '');
   }
 
   /**
@@ -1470,10 +1470,10 @@ export class AdventureScene extends PixelScene {
     if (!near) return null;
     const stage = place.beyond && this.beyond ? { ...near, layer: this.beyond } : near;
     this.coming.delete(id);
-    // one unwell stands where it asks for help, its thought over it
-    const ails = this.ailmentNow(who) !== null;
-    if (here) this.walkers.stand(id, place, from === undefined || ails || !motionAllowed() ? undefined : this.sceneData.exits.find((e) => e.to === from)?.id ?? from);
-    if (ails) {
+    // one unwell, or waiting for a tune sent to it, stands where it asks, its thought over it
+    const asks = this.ailmentNow(who) !== null || this.waitsForTune(id);
+    if (here) this.walkers.stand(id, place, from === undefined || asks || !motionAllowed() ? undefined : this.sceneData.exits.find((e) => e.to === from)?.id ?? from);
+    if (asks) {
       this.walkers.settle(id);
       this.staying.add(id);
     }
@@ -1599,7 +1599,8 @@ export class AdventureScene extends PixelScene {
     const known = talkFactsOf(meetCharacter(before, def.id, this.todayString()), false);
     const tune = this.tuneToTeach(def, before);
     const conversation = tune === null ? written : talkTeaching(written, { piece: tune, line: storyOf(tune) });
-    const facts = { ...known, taught: taughtInTalk(known.taught, CHARACTERS.get(def.id) ?? def, this.curriculum ?? undefined), teachable: tune === null ? [] : [tune], exchange: this.exchangeQuestions(def.id) !== null, ...this.healthFacts(def.id), ...this.tuneFacts(def.id, before), ...this.bandFacts(def.id), half: halfHeldFor(profiles.profile.rounds ?? [], def.id), ...this.recallFacts(def, before) };
+    const all = { ...known, taught: taughtInTalk(known.taught, CHARACTERS.get(def.id) ?? def, this.curriculum ?? undefined), teachable: tune === null ? [] : [tune], exchange: this.exchangeQuestions(def.id) !== null, ...this.healthFacts(def.id), ...this.tuneFacts(def.id, before), ...this.carryFacts(def.id, before), ...this.bandFacts(def.id), half: halfHeldFor(profiles.profile.rounds ?? [], def.id), ...this.recallFacts(def, before) };
+    const { facts, asked } = turnAbout(all, this.askedLast.get(def.id) ?? []);
     const save = () => { if (this.world && this.worldSaves) void this.watchSave(`world:${id}`, profiles.saveWorld(id, this.world)); };
     this.talkLayer ??= this.overlayLayer();
     this.partner = def.id;
@@ -1608,6 +1609,8 @@ export class AdventureScene extends PixelScene {
     this.talk = TalkView.open(this, this.talkLayer, conversation, def, facts, { area: this.lineArea(), head, ...this.wishCardOf(def.id, facts.band) }, {
       effects: (effects) => {
         if (!this.world) return;
+        // the yes is kept once it is answered, before the friend's place is read to its end (ft_1_95.AC2)
+        if (effects.some((e) => 'carry' in e && e.carry === 'take')) this.takeCarried(facts.carry?.tune);
         const next = applyTalkEffects(this.world, effects);
         if (next === this.world) return;
         const named = !characterKnown(this.world.flags, def.id) && characterKnown(next.flags, def.id);
@@ -1616,10 +1619,10 @@ export class AdventureScene extends PixelScene {
         // asked who it is: its name shows from now on (ft_1_22.AC10)
         if (named && this.sys.isActive()) this.redraw();
       },
-      remembered: () => {
-        if (facts.recalls?.[0]?.words?.['tune'] !== undefined) this.tuneSaid.add(def.id);
+      remembered: (line) => {
+        if (tellsHum(facts.recalls)) this.tuneSaid.add(def.id);
         if (!this.world) return;
-        this.world = memoriesTold(this.world, def.id, new Date(contextOf(this).flags.sky.now ?? Date.now()).toISOString());
+        this.world = memoriesTold(this.world, def.id, new Date(contextOf(this).flags.sky.now ?? Date.now()).toISOString(), line);
         save();
       },
       speaking: (on) => this.figures.get(def.id)?.(on ? 'talk' : 'idle'),
@@ -1631,6 +1634,7 @@ export class AdventureScene extends PixelScene {
       this.talkLayer = null;
       return false;
     }
+    if (about === def.conversation) this.askedLast.set(def.id, asked);
     this.noteTuneAsked(def.id, conversation);
     // the student met the character: only once its talk has opened (A.8 `firstDay`, `lastDay`)
     this.world = meetCharacter(this.world ?? before, def.id, this.todayString());
@@ -1661,6 +1665,7 @@ export class AdventureScene extends PixelScene {
     if ('halves' in outcome) return this.openHalves(def, head);
     if ('trade' in outcome) return this.openTrade(def, head);
     if ('help' in outcome) return this.openHelp(def.id);
+    if ('carry' in outcome) return outcome.carry === 'play' && facts.carry !== undefined && this.playTuneFor(def.id, facts.carry.tune.piece);
     if ('playTune' in outcome) return facts.tuneMissed !== undefined && this.playTuneFor(def.id, facts.tuneMissed);
     return 'band' in outcome && this.openBand(def.id, outcome.band);
   }
@@ -1695,7 +1700,7 @@ export class AdventureScene extends PixelScene {
   private hummedBy(id: CharacterId): RecallInput['hummed'] {
     const { placeSounds, pieces, profiles } = contextOf(this), tune = this.tuneSaid.has(id) ? null : placeSounds?.tuneOf(id);
     const bandTitleOf = (id: string) => { const part = pieces.find(partPieceId(id, 'tune')); return part && bandTitle(part.chart); };
-    return tune ? toldOf(tune, pieces.list(), profiles.hiddenPieces, bandTitleOf) : null;
+    return tune ? toldOf(tune, pieces.list(), profiles.hiddenPieces, { bandTitleOf, nameOf: characterName, by: id }) : null;
   }
 
   /** The hour, the wind and the weather the scene shows. */
@@ -1711,7 +1716,7 @@ export class AdventureScene extends PixelScene {
   }
 
   /** What `def` remembers of the student and says of the moment (ft_1_22.AC14), read from `world` as it was before this meeting. */
-  private recallFacts(def: CharacterDef, world: WorldState): Pick<TalkFacts, 'recalls' | 'recallSeed'> {
+  private recallFacts(def: CharacterDef, world: WorldState): Pick<TalkFacts, 'recalls' | 'recallSeed' | 'said'> {
     const context = contextOf(this), { profile } = context.profiles, met = world.met[def.id], today = this.todayString();
     const dayOf = (iso: string) => dayString(new Date(iso));
     const learned = Object.entries(profile.learning ?? {}).flatMap(([id, { learnedAt }]) => {
@@ -1719,11 +1724,11 @@ export class AdventureScene extends PixelScene {
       return chart ? [{ title: pieceTitle(chart), at: learnedAt! }] : [];
     });
     // a phrase from a save without the day it was taught has no fixed day it became mine, so it is not told of
-    const mineOn = phraseBook(world, this.cleanDaysOf(profile.practice)).flatMap((p) => (p.character === def.id && p.mineOn && met?.taughtOn?.[p.piece] ? [p.mineOn] : []));
+    const mineOn = phraseBook(world, cleanDaysOf(this, profile.practice)).flatMap((p) => (p.character === def.id && p.mineOn && met?.taughtOn?.[p.piece] ? [p.mineOn] : []));
     const { phase, wind } = this.lookNow();
     return {
-      recalls: recallsOf({ character: def.id, met, today, phase, wind, exchanges: profile.exchanges ?? [], learned, mineOn, wellOn: world.helped?.[def.id]?.wellOn, tunesLeft: this.learnedNow === null ? null : tunesAwaited(def, this.learnedNow), elsewhere: this.elsewhere(), hummed: this.hummedBy(def.id), dayOf }),
-      // the same line for a whole hour, so a talk opened again at once does not change its mind
+      recalls: recallsOf({ character: def.id, met, today, phase, wind, exchanges: profile.exchanges ?? [], learned, carried: carriedFrom(this, world, def.id), sentTo: sentTo(this, def.id, { world, curriculum: this.curriculum, standing: this.standingNow() }), mineOn, wellOn: world.helped?.[def.id]?.wellOn, tunesLeft: this.learnedNow === null ? null : tunesAwaited(def, this.learnedNow), elsewhere: this.elsewhere(), hummed: this.hummedBy(def.id), dayOf }),
+      said: met?.said ?? [],
       recallSeed: `${def.id}#${today}#${Math.floor(this.minuteOfDay() / 60)}`,
     };
   }
@@ -1740,6 +1745,11 @@ export class AdventureScene extends PixelScene {
     const who = everyone.find((c) => c.id === unwellToday(everyone, this.world!, day, can, player));
     const ailment = who ? ailmentToday(who, this.world, day, can, player) : null;
     return who && ailment ? { id: who.id, ailment, pleasure: needsMastered(this).has(ailment.need) } : null;
+  }
+
+  /** Whether the tune on its way is for `id` (ft_1_95). */
+  private waitsForTune(id: CharacterId): boolean {
+    return tuneOnItsWay(this, this.world, this.curriculum)?.to === id;
   }
 
   /** What `who` is unwell with today, or was made well of in this visit; null for neither. */
@@ -1883,10 +1893,10 @@ export class AdventureScene extends PixelScene {
    */
   private thoughtOver(who: Ailing, { headX, box, area, facing }: { headX: number; box: Rect; area: Rect; facing: Facing }, shows: () => boolean): Rect {
     const { id } = who, well = this.stays === id || (this.unwell?.id === id && this.unwell.pleasure), ailment = this.ailmentNow(who);
-    if (!ailment) return box;
+    if (!ailment && !this.waitsForTune(id)) return box;
     const size = { w: THOUGHT_SIZE.w / ART_DETAIL, h: THOUGHT_SIZE.h / ART_DETAIL }, spot = thoughtSpot({ headX, box, size, area, facing });
-    const picture = ailmentThought(ailment.picture, well);
-    const image = this.fineImage(Math.round(spot.x * ART_DETAIL), Math.round(spot.y * ART_DETAIL), picture).setName(`${well ? 'well' : 'ailment'}:${id}`);
+    const picture = ailment ? ailmentThought(ailment.picture, well) : tuneThought();
+    const image = this.fineImage(Math.round(spot.x * ART_DETAIL), Math.round(spot.y * ART_DETAIL), picture).setName(`${ailment ? (well ? 'well' : 'ailment') : 'waits'}:${id}`);
     const { y } = image;
     const step = (time: number): void => void image.setVisible(shows()).setY(y - (motionAllowed() && Math.floor(time / THOUGHT_BOB_MS) % 2 === 1 ? 1 : 0));
     step(this.time.now);
@@ -1913,6 +1923,38 @@ export class AdventureScene extends PixelScene {
   private noteTuneAsked(id: CharacterId, conversation: Conversation): void {
     const opened = conversation.nodes[this.talk?.state?.node ?? ''];
     if (opened?.when && 'tuneMissed' in opened.when) this.tuneAsked.add(this.tuneAskKey(id));
+    if (opened?.when && 'carry' in opened.when && opened.when.carry === 'asks') this.tuneAsked.add(this.tuneAskKey('carry'));
+  }
+
+  /** Where `id` stands with a tune sent from one to another (ft_1_95): one is asked for a day, whoever asks. */
+  private carryFacts(id: CharacterId, world: WorldState): Pick<TalkFacts, 'carry'> {
+    const heard = this.tuneHeard;
+    if (heard?.id === id && !heard.carried) return {};
+    return carryFacts(this, id, {
+      world, curriculum: this.curriculum, today: this.todayString(), standing: this.standingNow(), mayAsk: !this.tuneAsked.has(this.tuneAskKey('carry')),
+      heard: heard?.id === id && heard.carried ? { tune: heard.carried, right: heard.right, total: heard.total } : null,
+    });
+  }
+
+  /** The tune sent to `id`, where `piece`, which it has just heard, is that one; heard `whole` it is its own from now on. */
+  private broughtTo(id: CharacterId, piece: PieceId, whole: boolean): CarriedTune | null {
+    const sent = this.world && tuneUnderWay(this.world);
+    if (!this.world || sent?.to !== id || sent.piece !== piece) return null;
+    if (whole) this.keepWorld(carriedHeard(this.world, id, piece, new Date(contextOf(this).flags.sky.now ?? Date.now()).toISOString()));
+    return sent;
+  }
+
+  /** Who stands on the island now, here or elsewhere, and the words for where. */
+  private standingNow(): { id: CharacterId; place: string }[] {
+    return [...[...this.characterSpots.keys()].map((id) => ({ id, place: t('talk.carry.here') })), ...this.elsewhere()];
+  }
+
+  /** The student agrees to take `tune` to its friend. */
+  private takeCarried(tune: Pick<CarriedTune, 'piece' | 'from' | 'to'> | undefined): void {
+    if (!tune || !this.world) return;
+    this.keepWorld(agreeToCarry(this.world, tune, this.todayString()));
+    // its friend may stand right here, and thinks of the tune from now on
+    this.redraw();
   }
 
   private tuneAskKey(id: CharacterId): string {
@@ -2034,7 +2076,7 @@ export class AdventureScene extends PixelScene {
     const bars = back ? barCount(back.piece) : undefined;
     const play = back && bars !== undefined ? wandererPlay(log, back.piece, bars, back.since) : null;
     if (back && play && CHARACTERS.has(back.id)) {
-      this.tuneHeard = { id: back.id, right: play.right, total: play.notes };
+      this.tuneHeard = { id: back.id, right: play.right, total: play.notes, carried: this.broughtTo(back.id, back.piece, play.right === play.notes) };
       // one tune a day, though another may be missed
       this.tuneAsked.add(this.tuneAskKey(back.id));
     } else if (back && play) {
@@ -2263,7 +2305,7 @@ export class AdventureScene extends PixelScene {
       const { scale } = this.px;
       const width = Math.min(at.w - 24, 280);
       const rect = { x: Math.round(this.root.x + (at.x + (at.w - width) / 2) * scale), y: Math.round(this.root.y + (at.y + 30) * scale), w: Math.round(width * scale), h: Math.round(44 * scale) };
-      const staff = this.bookStaff(snippetChart(chart, { from: helper.from, to: helper.to, ...(helper.hand === undefined ? {} : { hand: helper.hand }) }), rect);
+      const staff = rectStaff(this, snippetChart(chart, { from: helper.from, to: helper.to, ...(helper.hand === undefined ? {} : { hand: helper.hand }) }), rect);
       this.own(staff.view);
       staff.view.showPage(0, false);
     }
@@ -2348,7 +2390,7 @@ export class AdventureScene extends PixelScene {
   /** The student's items, in the backpack in the top right corner (ft_1_21.AC15, ft_1_20, d282). */
   protected override backpackItems(): ToolbarItem[] {
     // the phrase book first, once it holds a pair (ft_1_22.AC13) or a tune somebody taught (AC18)
-    const book: ToolbarItem[] = this.bookTunes().length > 0 || this.bookEntries().length > 0
+    const book: ToolbarItem[] = hasPhrases(this, this.world)
       ? [{ label: t('book.name'), icon: phraseBookPicture(), fineIcon: true, tooltip: t('book.name'), onClick: () => this.openPhraseBook() }]
       : [];
     const tools = storyBegun(seesAllOfKeri(this)) ? toolsCarried(contextOf(this).profiles.progress.skills) : [];
@@ -2447,6 +2489,11 @@ export class AdventureScene extends PixelScene {
     return { questions, movePairs, piece: first.turn.piece, heardOn: new Map(book.map((b) => [b.pair, b.heardOn])), ...(concept ? { concept, made: madeLevelsOf(asked), warmUpBook: askable.map(({ pair, chart }) => { const hand = handOf(pair.piece); return { pair, chart, ...(hand ? { hand } : {}) }; }) } : {}) };
   }
 
+  /** The pairs of the pieces the student knows, and which of them the phrase book holds. */
+  private studentPairs(): StudentBook {
+    return studentPairs(this, this.world);
+  }
+
   /** The seed of today's exchange with `visitor`: the same questions for the same player and day (ft_1_21.AC24). */
   private exchangeSeed(visitor: string): string {
     return `${contextOf(this).profiles.profile.id}|${visitor}|${this.todayString()}`;
@@ -2485,74 +2532,21 @@ export class AdventureScene extends PixelScene {
     }
   }
 
-  /**
-   * The student's pairs (ft_1_22.AC11): the sure pairs of their learned pieces, of the pieces taught them and of pairs met
-   * in exchanges, each with its chart, and the book's states of them.
-   */
-  private studentPairs(): StudentBook {
-    const context = contextOf(this);
-    const { profile } = context.profiles;
-    return studentBook({ learning: profile.learning ?? {}, practice: profile.practice, world: this.world, chartOf: (id) => context.pieces.find(id)?.chart, dayOf: (iso) => dayString(new Date(iso)) });
-  }
-
-  /** The phrase book's pairs (ft_1_22.AC13), each with its charts and its piece's title. */
-  private bookEntries(): BookPairEntry[] {
-    const { pairs, book } = this.studentPairs();
-    const byId = new Map(pairs.map((p) => [p.pair.id, p]));
-    return book.flatMap((b) => {
-      const found = byId.get(b.pair);
-      if (!found) return [];
-      return [{ pair: b.pair, piece: found.pair.piece, title: pieceTitle(found.chart), state: b.state, kind: found.pair.kind, turn: turnCharts(found.chart, found.pair) }];
-    });
-  }
-
-  /** The tunes the characters taught the student (ft_1_22.AC18), by character, heard until played clean on a later day. */
-  private bookTunes(): BookTuneEntry[] {
-    const { pieces, profiles } = contextOf(this);
-    if (!this.world) return [];
-    return phraseBook(this.world, this.cleanDaysOf(profiles.profile.practice)).flatMap(({ character, piece, state }) => {
-      const chart = pieces.find(piece)?.chart, actor = this.actorOf(character);
-      if (!chart) return [];
-      const start = sliceChart(chart, 0, Math.min(TUNE_START_BARS, chart.bars.length) - 1);
-      return [{ id: `${character}:${piece}`, piece, title: pieceTitle(chart), state, start, face: (side: number) => (actor ? actorFace(actor, side) : null) }];
-    });
-  }
-
-  /** The days a piece was played whole with no wrong key, read from `practice`. */
-  private cleanDaysOf(practice: PracticeLog): (piece: PieceId) => DayString[] {
-    const { pieces } = contextOf(this);
-    return (piece) => cleanPlayDays(practice, piece, pieces.find(piece)?.chart.bars.length ?? 0, (iso) => dayString(new Date(iso)));
-  }
-
-  /** The phrase book opened from the backpack (ft_1_22.AC13): over the scene, the taught tunes, then its pairs by piece, heard and mine apart. */
+  /** The phrase book opened from the backpack (ft_1_22.AC13), over the scene. */
   openPhraseBook(at = 0): boolean {
-    const context = contextOf(this);
-    if (this.book || this.talk || this.teach || this.exchange || this.scripted || this.panning) return false;
-    const entries = this.bookEntries(), tunes = this.bookTunes(), place = SCENE_SCREENS[this.sceneData.id]?.scene;
-    if (entries.length === 0 && tunes.length === 0) return false;
+    const place = SCENE_SCREENS[this.sceneData.id]?.scene;
+    if (this.book || this.talk || this.teach || this.exchange || this.scripted || this.panning || !hasPhrases(this, this.world)) return false;
     this.closeMenu();
-    const player = context.profiles.profile.id;
     this.talkLayer ??= this.overlayLayer();
     const door = this.cornerDoor;
-    this.book = new PhraseBookView(this, this.talkLayer, {
-      entries,
-      tunes,
-      at,
+    this.book = phraseBookOver(this, this.talkLayer, {
+      world: this.world, at,
       // under the top bar's buttons, so the door and the backpack stay seen
-      area: this.gameArea(door),
-      staff: (chart, rect) => (rect ? this.bookStaff(chart, rect) : exchangeStaff(this, chart, this.staffFrame, undefined, false)),
-      devices: { keyboard: context.keyboard, naming: context.profiles.noteNaming },
+      area: this.underCorner(door),
+      big: (chart) => exchangeStaff(this, chart, this.staffFrame, undefined, false),
       place: { area: { w: this.px.width, h: this.mainRows } },
-      ...(this.cornerDoor ? { door: this.cornerDoor } : {}),
-    }, {
-      // a pair played is practice of its piece's bars, its notes right first try XP by the lesson rule (AX-3 provisional)
-      played: (events, turn, firstTry) => {
-        if (context.profiles.profile.id !== player) return;
-        void context.profiles.recordBarPlays(pairBarPlays(events, turn, new Date().toISOString()));
-        if (firstTry > 0) void context.profiles.addTrainerXp('repertoire', firstTry);
-      },
-      // the piano on the tune, a piece like any other; Back leads here again, to the same pages
-      tune: (piece, book) => { if (place) startScene(this, 'practice', { chartId: piece, fromSong: { place, book } }); },
+      ...(door ? { door } : {}),
+      from: place,
       ended: () => {
         this.book = null;
         this.talkLayer?.destroy();
@@ -2560,23 +2554,6 @@ export class AdventureScene extends PixelScene {
       },
     });
     return true;
-  }
-
-  /** A pair's one-line staff on a page of the phrase book, fitted into `rect`. */
-  private bookStaff(chart: Chart, rect: Rect): ExchangeStaff {
-    return this.levelStaves([chart], [rect])[0]!;
-  }
-
-  /** One-line staves, each fitted into its rectangle, their top lines at one height, so the same note stands as high on each. */
-  private levelStaves(charts: readonly Chart[], rects: readonly Rect[]): ExchangeStaff[] {
-    const { profiles } = contextOf(this);
-    const layouts = charts.map((chart, i) => layoutForSettings(chart, { viewport: { width: rects[i]!.w, height: rects[i]!.h }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming }, { ...profiles.staffSettings, barsPerLine: 'auto', lines: 'all' }));
-    const lowest = Math.max(...layouts.map((layout) => layout.systems[0]!.topLineY));
-    return layouts.map((own, i) => {
-      // moved down as a whole on the same parchment
-      const area = rects[i]!, shift = lowest - own.systems[0]!.topLineY, layout = shift === 0 ? own : { ...own, height: own.height - shift };
-      return { view: new StaffView(this, layout, undefined, { noteNames: false, fingers: false }, { x: area.x, y: area.y + shift }, [], shift === 0 ? undefined : { x: area.x, width: area.w, above: shift }), layout, area };
-    });
   }
 
   /** The phrase book open now, for the tests. */
@@ -2712,10 +2689,10 @@ export class AdventureScene extends PixelScene {
     context.placeSounds?.setPlaying(true);
     this.exchange = LastWordView.open(this, talkLayer, {
       ask: maker.ask, song: maker.song.made(), step, seed: maker.seed, own,
-      area: this.gameArea(door),
+      area: this.underCorner(door),
       place: { area: this.lineArea(), head },
       devices: { piano: context.audio.piano, clock: context.audio.clock, keyboard: context.keyboard, naming: profiles.noteNaming },
-      staves: (charts, rects) => this.levelStaves(charts, rects),
+      staves: (charts, rects) => levelStaves(this, charts, rects),
       ...(door ? { door } : {}),
     }, {
       playing: (on) => this.figures.get(def.id)?.(on ? 'talk' : 'idle'),
@@ -2781,7 +2758,7 @@ export class AdventureScene extends PixelScene {
     context.placeSounds?.setPlaying(true);
     this.exchange = BoatRoundView.open(this, (this.talkLayer ??= this.overlayLayer()), {
       ...game, again,
-      area: this.gameArea(door),
+      area: this.underCorner(door),
       place: { area: this.lineArea(), head },
       devices: { piano: context.audio.piano, clock: context.audio.clock, keyboard: context.keyboard, metronome: context.audio.metronome, naming: profiles.noteNaming },
       page: (chart, rect, barsALine) => this.pageStaff(chart, rect, barsALine),
@@ -2842,7 +2819,7 @@ export class AdventureScene extends PixelScene {
 
   /** The face of `id` in a square of `side` fine pixels; null: no art. */
   private faceOf(id: CharacterId, side: number): RgbaArt | null {
-    const actor = this.actorOf(id);
+    const actor = actorOf(id);
     return actor ? actorFace(actor, side) : null;
   }
 
@@ -2859,7 +2836,7 @@ export class AdventureScene extends PixelScene {
     context.placeSounds?.setPlaying(true);
     this.exchange = TurnsView.open(this, (this.talkLayer ??= this.overlayLayer()), {
       game, again, players: others.map((id) => this.playerOf(id)), musicians: context.audio.musicians, face: (who, side) => this.faceOf(others[who]!, side),
-      area: this.gameArea(door),
+      area: this.underCorner(door),
       place: { area: this.lineArea(), head },
       devices: { piano: context.audio.piano, clock: context.audio.clock, keyboard: context.keyboard, metronome: context.audio.metronome, naming: profiles.noteNaming },
       page: (chart, rect) => this.pageStaff(chart, rect),
@@ -2893,7 +2870,7 @@ export class AdventureScene extends PixelScene {
       phrases: phraseContent(profiles.ladderLevels, song.track.meter, canSolo(song.track) ? loadCells(soloCellsJson) : []),
       ...(form ? { form } : {}),
       instrument: musician.instrument, touch: touchOf(this, def.id, this.lookNow()), audio,
-      area: this.gameArea(door),
+      area: this.underCorner(door),
       place: { area: this.lineArea(), head },
       devices: { piano: audio.piano, clock: audio.clock, keyboard: context.keyboard, metronome: audio.metronome, naming: profiles.noteNaming },
       page: (page, rect) => this.pageStaff(page, rect),
@@ -2926,12 +2903,6 @@ export class AdventureScene extends PixelScene {
     this.eveningOver = next === this.world ? 'apart' : askedRounds(next, id) < PERSUADE_RULES.rounds ? 'more' : null;
     this.keepWorld(next);
     void this.talkTo(id);
-  }
-
-  /** What a game drawn on a sheet over the scene may cover: all under the top bar or the corner door. */
-  private gameArea(door: Rect | undefined): Rect {
-    const top = door ? this.root.y + (door.y + door.h + 2) * this.px.scale : this.mainTop;
-    return { x: 0, y: top, w: this.scale.width, h: this.scale.height - top };
   }
 
   /** A whole page in its rectangle, four bars a line or as many as said. */
