@@ -1,0 +1,16 @@
+X:309
+T:Late Ferry
+M:12/8
+L:1/8
+Q:3/8=92
+K:G
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+d2 =f g3- g3 z3 | g2 _b g2 e c3 z3 | d2 =f g3 _b2 g =f2 d | g3- g3- g3 z3 |
+d2 =f g3- g3 z3 | g2 _b g2 e c3 z3 | d2 =f d2 _B G3 z3 | z3 z3 B2 d g2 d |
+a2 g f2 d c2 A c2 d | _b2 g e2 c _B3 z3 | d2 =f g2 _b g2 =f d2 _B | G3- G3 z3 z3 |]
+V:LH
+[G,,D,]2[G,,D,] [G,,E,]2[G,,E,] [G,,D,]2[G,,D,] [G,,E,]2[G,,E,] | [C,G,]2[C,G,] [C,A,]2[C,A,] [C,G,]2[C,G,] [C,A,]2[C,A,] | [G,,D,]2[G,,D,] [G,,E,]2[G,,E,] [G,,D,]2[G,,D,] [G,,E,]2[G,,E,] | [G,,D,]2[G,,D,] [G,,E,]2[G,,E,] [G,,D,]2[G,,D,] [G,,E,]2[G,,E,] |
+[C,G,]2[C,G,] [C,A,]2[C,A,] [C,G,]2[C,G,] [C,A,]2[C,A,] | [C,G,]2[C,G,] [C,A,]2[C,A,] [C,G,]2[C,G,] [C,A,]2[C,A,] | [G,,D,]2[G,,D,] [G,,E,]2[G,,E,] [G,,D,]2[G,,D,] [G,,E,]2[G,,E,] | [G,,D,]2[G,,D,] [G,,E,]2[G,,E,] [G,,D,]2[G,,D,] [G,,E,]2[G,,E,] |
+[D,,A,,]2[D,,A,,] [D,,B,,]2[D,,B,,] [D,,A,,]2[D,,A,,] [D,,B,,]2[D,,B,,] | [C,G,]2[C,G,] [C,A,]2[C,A,] [C,G,]2[C,G,] [C,A,]2[C,A,] | [G,,D,]2[G,,D,] [G,,E,]2[G,,E,] [G,,D,]2[G,,D,] [G,,E,]2[G,,E,] | [G,,D,]2[G,,D,] [G,,E,]2[G,,E,] [G,,D,]6 |]

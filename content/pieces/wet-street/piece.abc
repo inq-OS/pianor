@@ -1,0 +1,14 @@
+X:311
+T:Wet Street
+M:4/4
+L:1/8
+Q:1/4=52
+K:Dm
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+z2 A,2 D2 F2 | G6 F2 | A4- A2 GF | _A4 F2 D2 |
+z2 B,2 D2 F2 | A6 z2 | B2 AG E2 ^C2 | D8 |]
+V:LH
+D,,4 [F,C]4 | _E,,4 [G,_D]4 | D,,4 [F,C]4 | B,,4 [D,_A,]4 |
+G,,4 [F,B,]4 | D,,4 [F,C]4 | E,,4 [G,^C]4 | D,,2 [F,C]6 |]

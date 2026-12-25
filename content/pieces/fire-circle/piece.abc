@@ -1,0 +1,18 @@
+X:301
+T:Fire Circle
+M:4/4
+L:1/8
+Q:1/4=144
+K:Am
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+z2 e2 e2 ef | d3 e d2 cB | c3 d c2 BA | B4 ^G4 |
+z2 e2 e2 ef | g2 fe d2 cd | f2 ed c2 BA | ^G2 A2 B4 |
+a3 g f2 ed | e3 d c2 BA | c2 dc A2 cA | B4 ^G2 B2 |
+a2 gf g2 fe | e2 dc d2 cB | c2 BA A2 GF | E6 z2 |]
+V:LH
+A,,3 [E,C]3 E,,2 | G,,3 [D,B,]3 D,,2 | F,,3 [C,A,]3 C,,2 | E,,3 [E,^G,]3 B,,2 |
+A,,3 [E,C]3 E,,2 | G,,3 [D,B,]3 D,,2 | F,,3 [C,A,]3 C,,2 | E,,3 [E,^G,]3 B,,2 |
+D,,3 [F,A,]3 A,,2 | A,,3 [E,C]3 E,,2 | F,,3 [F,A,]3 C,,2 | E,,3 [E,^G,]3 B,,2 |
+D,,3 [F,A,]3 A,,2 | A,,3 [E,C]3 E,,2 | F,,3 [F,A,]3 C,,2 | E,,2 [E,^G,]6 |]

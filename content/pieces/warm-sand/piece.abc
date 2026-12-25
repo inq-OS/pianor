@@ -1,0 +1,18 @@
+X:303
+T:Warm Sand
+M:4/4
+L:1/8
+Q:1/4=116
+K:G
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+d3 B- B2 AB | d3 B- B4 | c3 A- A2 GA | c2 BA F4 |
+d3 f- f2 ed | ^g3 e- e2 dB | c3 e- e2 dc | d2 cB A4 |
+d3 B- B2 AB | d3 =f- f4 | e3 g- g2 fe | _e2 dc A4 |
+f3 d- d2 ef | d3 B- B2 ^GB | c3 A- A2 F2 | G6 z2 |]
+V:LH
+G,,3 [F,B,]3 [F,B,]2 | E,,2 [D,G,]2 z [D,G,]3 | A,,3 [C,G,]3 [C,G,]2 | D,,2 [C,F,]2 z [C,F,]3 |
+B,,3 [D,A,]3 [D,A,]2 | E,,2 [D,^G,]2 z [D,G,]3 | A,,3 [C,G,]3 [C,G,]2 | D,,2 [C,F,]2 z [C,F,]3 |
+G,,3 [F,B,]3 [F,B,]2 | G,,2 [=F,B,]2 z [F,B,]3 | C,3 [E,B,]3 [E,B,]2 | C,2 [_E,A,]2 z [E,A,]3 |
+B,,3 [D,A,]3 [D,A,]2 | E,,2 [D,^G,]2 z [D,G,]3 | A,,3 [C,G,]3 [C,F,]2 | G,,2 [E,B,]6 |]

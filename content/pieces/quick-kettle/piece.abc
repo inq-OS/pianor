@@ -1,0 +1,18 @@
+X:308
+T:Quick Kettle
+M:2/4
+L:1/16
+Q:1/4=66
+K:F
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+A c2 f c2 A2 | B d2 g e2 c2 | e g2 b g2 e2 | f a2 f c4 |
+^f a2 c' a2 ^f2 | g b2 d' b2 g2 | c'bag e2 c2 | a f2 c f4 |
+c'=bc'a f2 c2 | dcBG E4 | GBeg b2 ag | a f2 c A4 |
+d f2 b f2 d2 | c f2 a ^f2 d2 | g d2 B e2 g2 | f4 z4 |]
+V:LH
+F,,2 [F,A,][F,A,] C,,2 [F,A,][F,A,] | C,2 [E,B,][E,B,] G,,2 [E,B,][E,B,] | C,2 [E,B,][E,B,] G,,2 [E,B,][E,B,] | F,,2 [F,A,][F,A,] C,,2 [F,A,][F,A,] |
+D,,2 [^F,C][F,C] A,,2 [F,C][F,C] | G,,2 [G,B,][G,B,] D,,2 [G,B,][G,B,] | C,2 [E,B,][E,B,] G,,2 [E,B,][E,B,] | F,,2 [F,A,][F,A,] C,,2 [F,A,][F,A,] |
+F,,2 [F,A,][F,A,] C,,2 [F,A,][F,A,] | C,2 [E,B,][E,B,] G,,2 [E,B,][E,B,] | C,2 [E,B,][E,B,] G,,2 [E,B,][E,B,] | F,,2 [F,A,][F,A,] C,,2 [F,A,][F,A,] |
+B,,2 [D,B,][D,B,] F,,2 [D,B,][D,B,] | F,,2 [C,A,][C,A,] D,,2 [C,^F,][C,F,] | G,,2 [D,B,][D,B,] C,2 [E,B,][E,B,] | F,,2 [F,A,]6 |]

@@ -1,0 +1,18 @@
+X:306
+T:Barn Floor
+M:3/4
+L:1/8
+Q:1/4=126
+K:G
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+G2 Bd B2 | dc BA B2 | A2 cA F2 | GA Bc d2 |
+G2 Bd g2 | e2 ge c2 | dc BA F2 | G2 G4 |
+g2 fg d2 | e2 ce g2 | dB GB d2 | A2 Bc A2 |
+g2 fg d2 | eg ec e2 | dc BA F2 | G2 G4 |]
+V:LH
+G,,4 .[D,B,]2 | G,,4 .[D,B,]2 | D,,4 .[D,F,]2 | G,,4 .[D,B,]2 |
+G,,4 .[D,B,]2 | C,4 .[E,C]2 | D,,4 .[F,A,]2 | G,,4 .[G,B,]2 |
+G,,4 .[G,B,]2 | C,4 .[E,C]2 | G,,4 .[D,B,]2 | D,,4 .[D,F,]2 |
+G,,4 .[D,B,]2 | C,4 .[E,C]2 | D,,4 .[F,A,]2 | G,,2 [G,B,]4 |]

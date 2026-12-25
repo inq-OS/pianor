@@ -1,0 +1,18 @@
+X:305
+T:Button Dance
+M:4/4
+L:1/8
+Q:1/4=138
+K:Gm
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+d2 ^fg a2 ga | ba g^f a4 | c'2 ba g2 e2 | ^f2 ed d4 |
+d2 ^fg a2 ga | g2 ab c'2 bg | e2 g2 ^f2 ed | d4 z4 |
+b3 a g2 d2 | ga bc' b4 | a3 g ^f2 d2 | ^fg ab a4 |
+c'2 bc' g2 e2 | eg c'g ba ge | ^f2 ag ^fe dc | d2 A2 d4 |]
+V:LH
+D,,2 .[^F,A,]2 A,,2 .[F,A,]2 | D,,2 .[^F,A,]2 A,,2 .[F,A,]2 | C,2 .[E,G,]2 G,,2 .[E,G,]2 | D,,2 .[D,^F,]2 A,,2 .[D,F,]2 |
+D,,2 .[D,^F,]2 A,,2 .[D,F,]2 | C,2 .[E,G,]2 G,,2 .[E,G,]2 | C,2 .[E,G,]2 D,,2 .[D,^F,]2 | D,,2 .[D,^F,]2 A,,2 .[D,F,]2 |
+G,,2 .[D,B,]2 D,,2 .[D,B,]2 | G,,2 .[D,B,]2 D,,2 .[D,B,]2 | D,,2 .[D,^F,]2 A,,2 .[D,F,]2 | D,,2 .[D,^F,]2 A,,2 .[D,F,]2 |
+C,2 .[E,G,]2 G,,2 .[E,G,]2 | C,2 .[E,G,]2 G,,2 .[E,G,]2 | D,,2 .[D,^F,]2 A,,2 .[D,F,]2 | D,,2 [D,^F,]6 |]

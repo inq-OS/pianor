@@ -1,0 +1,49 @@
+{
+  "id": "button-dance",
+  "title": "Button Dance",
+  "titles": {
+    "et": "Nööbitants"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "chords": "D | D | Cm | D | D | Cm | Cm D | D | Gm | Gm | D | D | Cm | Cm | D | D",
+  "phrases": [
+    {
+      "name": "First part",
+      "bars": [
+        1,
+        8
+      ]
+    },
+    {
+      "name": "Last part",
+      "bars": [
+        9,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk",
+    "original"
+  ],
+  "tags": [
+    "two-hands",
+    "klezmer"
+  ],
+  "source": "composed by an AI agent (Claude Opus 5.6) for Pianor; original",
+  "license": "CC0-1.0",
+  "generator": {
+    "kind": "ai",
+    "params": {
+      "model": "Claude Opus 5.6",
+      "theme": "a wedding coat that has lost a button",
+      "prompt": "docs/authoring/au07-agent-composing.md"
+    }
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "id": "paper-lamps",
+  "title": "Paper Lamps",
+  "titles": {
+    "et": "Paberlambid"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "chords": "Em | Em | B7 | B7 | B7 | B7 | Em | Em | Am | Am | Em | Em | C | B7 | Em | Em | G | G | D7 | D7 | D7 | D7 | G | G | Am | Am | Em | Em | B7 | B7 | Em | Em",
+  "phrases": [
+    {
+      "name": "First part",
+      "bars": [
+        1,
+        8
+      ]
+    },
+    {
+      "name": "Second part",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "Third part",
+      "bars": [
+        17,
+        24
+      ]
+    },
+    {
+      "name": "Last part",
+      "bars": [
+        25,
+        32
+      ]
+    }
+  ],
+  "styles": [
+    "folk",
+    "original"
+  ],
+  "tags": [
+    "two-hands",
+    "musette",
+    "waltz",
+    "three-four"
+  ],
+  "source": "composed by an AI agent (Claude Opus 5.6) for Pianor; original",
+  "license": "CC0-1.0",
+  "generator": {
+    "kind": "ai",
+    "params": {
+      "model": "Claude Opus 5.6",
+      "theme": "a small dance floor under paper lamps",
+      "prompt": "docs/authoring/au07-agent-composing.md"
+    }
+  }
+}
