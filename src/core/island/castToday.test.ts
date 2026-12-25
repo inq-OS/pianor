@@ -3,6 +3,7 @@ import fishermanJson from '../../../content/characters/fisherman.json';
 import puuvaimJson from '../../../content/characters/puuvaim.json';
 import { characterDefSchema } from '../character/character';
 import type { Curriculum } from '../curriculum/curriculum';
+import { shiftDay } from '../plans/give';
 import type { BarPlay, PracticeLog } from '../progression/practiceLog';
 import { setCast } from './cast';
 import { AILMENT_RULES, helpRound, unwellToday } from '../ailment/ailment';
@@ -68,6 +69,29 @@ describe('who stands where today, for every player (ft_1_37 slice 3)', () => {
     // nor is the shelter kept for one whose hours are over
     const early = setCast(always, 'traveller', { hours: Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((d) => [d, [[9, 12]]])) });
     expect(at(3, early, 21 * 60).lone).toBeUndefined();
+  });
+
+  it('ft_1_82.AC30 no wanderer comes into the shelter on a stormy evening either', () => {
+    const docksOnce = new Set<string>();
+    for (let i = 0; i < 60; i++) {
+      const day = shiftDay('1998-11-01', i);
+      const at = (wind: 0 | 3) => castToday(input({ day, ballads: ['air'], openScenes: haunts(['docks', 'plaza', 'port']), curriculum: sendWanderer(plain, 'sailor', day), outing: { ...PLAIN_OUTING, moment: { move: 0, phase: 'dusk', wind }, minutes: 60 } }), rules);
+      const calm = at(0).wanderers.sailor?.scene, storm = at(3);
+      if (calm) docksOnce.add(calm);
+      if (storm.lone) expect(storm.wanderers.sailor?.scene).not.toBe('docks');
+    }
+    // they do go there on other evenings
+    expect(docksOnce).toContain('docks');
+  });
+
+  it('ft_1_82.AC23 the band plays on the plaza on its day in a storm too: nobody of it sits alone at the docks', () => {
+    const joined = (...ids: string[]): WorldState => ({ ...empty, band: { musicians: Object.fromEntries(ids.map((id) => [id, { joinedOn: '1998-11-01' }])) } });
+    const at = (world: WorldState) => castToday(input({ day: '1998-11-21', world, ballads: ['air'], openScenes: haunts(['knoll', 'docks', 'plaza']), characters: [{ ...fisherman, id: 'traveller' }, fisherman], outing: { ...PLAIN_OUTING, moment: { move: 0, phase: 'dusk', wind: 3 }, minutes: 60 } }), rules);
+    const fair = at(joined('traveller', 'fisherman'));
+    expect(fair.characters).toEqual({ traveller: 'plaza', fisherman: 'plaza' });
+    expect(fair.lone).toBeUndefined();
+    // one who is not in the band yet still plays alone that evening
+    expect(at(joined('fisherman')).lone).toMatchObject({ who: 'traveller', scene: 'docks' });
   });
 
   it('ft_1_82.AC28 the evening by the fire calls its players there, once it is dusk and unless the teacher keeps them away', () => {
