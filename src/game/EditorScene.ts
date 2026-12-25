@@ -30,7 +30,7 @@ import { amend, canRedo, canUndo, mapEvery, push, redo, startHistory, undo, type
 import { debugLog } from '../core/debug/debugLog';
 import { entryBackspace, entryDown, entryTick, entryUp, moveCursor, nextEntryPlace, startEntry, type EntryKey, type EntryOptions, type EntryState } from '../core/editor/entryMachine';
 import { CLICK_LEVELS, DEFAULT_ENTRY_PREFS, ENTRY_PREFS_KEY, nextClick, parseEntryPrefs, serializeEntryPrefs, takeGridOf, writeModeOf, type ClickLevel, type EntryPrefs, type WriteMode } from '../core/editor/entryPrefs';
-import { placeOfTick, playOn, rangeTicks, silenceLeft, TAKE_GRID_TICKS, TAKE_PERCENTS, takeBpm, takeStartBar, takeTick, writePunch, writeTake, type PlayingOn, type TakeGrid, type TakeKey, type TakePercent, type TakeResult } from '../core/editor/recordTake';
+import { placeOfTick, holdsKey, playOn, rangeTicks, silenceLeft, TAKE_GRID_TICKS, TAKE_PERCENTS, takeBpm, takeStartBar, takeTick, writePunch, writeTake, type PlayingOn, type TakeGrid, type TakeKey, type TakePercent, type TakeResult } from '../core/editor/recordTake';
 import { beatQuarters, PPQ, pulsesPerBar } from '../core/chart/time';
 import { cursorAfter, cursorOf, spellKey, staffFor, type StaffMode } from '../core/editor/playEntry';
 import type { NoteEvent } from '../core/judge/types';
@@ -2767,7 +2767,7 @@ export class EditorScene extends PixelScene {
     const now = takeTick(nowMs, take.startMs, take.bpm);
     // bars played again to their end are written whole; stopped early, only as far as the last key sounded
     const ran = take.range !== null && now >= rangeTicks(take.base, take.range);
-    const end = ran ? now : take.keys.reduce((m, k) => Math.max(m, k.up ?? now), 0);
+    const end = ran ? now : take.keys.filter((k) => holdsKey(k.midi)).reduce((m, k) => Math.max(m, k.up ?? now), 0);
     if (ran) this.playingOn = { held: take.keys.filter((k) => k.up === null).map((k) => k.midi), lastMs: nowMs, restMs: (beatQuarters(meterOf(take.base)) * 60_000) / take.bpm };
     const { piece, dropped } = this.takeWritten(take, end);
     this.entryState = startEntry(take.base);

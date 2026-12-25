@@ -212,6 +212,9 @@ export function writeTake(base: EditorPiece, startBar: number, keys: readonly Ta
   return { piece, dropped };
 }
 
+/** Whether a piece can hold the key: one of the piano's. */
+export const holdsKey = (midi: number): boolean => midi >= KEY_LOW && midi <= KEY_HIGH;
+
 /** How long the bars of `range` last, in ticks: a take over them ends there by itself (ft_1_02f.AC11). */
 export function rangeTicks(piece: EditorPiece, range: BarRange): number {
   return barStartTick(piece, range.to) + barLength(piece, range.to) - barStartTick(piece, range.from);
@@ -227,12 +230,14 @@ export function writePunch(base: EditorPiece, range: BarRange, keys: readonly Ta
   const grid = TAKE_GRID_TICKS[o.grid];
   const snap = (tick: number) => Math.round(tick / grid) * grid;
   const until = rangeTicks(base, range);
-  const inside = keys.filter((k) => snap(k.down) < until);
-  if (inside.length === 0) return { piece: base, dropped: [] };
+  const played = keys.filter((k) => snap(k.down) < until);
+  // a key the piece cannot hold is only counted: it empties no staff, reaches no bar and cuts no note
+  const inside = played.filter((k) => holdsKey(k.midi));
+  const unheld = played.filter((k) => !holdsKey(k.midi)).map((k): TakeDrop => ({ midi: k.midi, down: k.down, why: 'outside the keyboard' }));
+  if (inside.length === 0) return { piece: base, dropped: unheld };
   const ends = inside.map((k) => Math.max(Math.max(0, snap(k.down)) + grid, snap(k.up ?? o.now)));
   const reached = placeOfTick(base, range.from, Math.min(until, Math.max(snap(o.now), ...ends)) - 1)?.bar ?? range.to;
-  // a staff is emptied only for a key the piece can hold
-  const hands = [...new Set(inside.filter((k) => k.midi >= KEY_LOW && k.midi <= KEY_HIGH).map((k) => staffFor(k.midi, o.staff)))];
+  const hands = [...new Set(inside.map((k) => staffFor(k.midi, o.staff)))];
   const cleared = clearBars(base, { from: range.from, to: Math.min(range.to, reached) }, hands);
   const struck = {
     ...cleared,
@@ -243,7 +248,8 @@ export function writePunch(base: EditorPiece, range: BarRange, keys: readonly Ta
       return free;
     }),
   };
-  return writeTake(struck, range.from, inside, { ...o, until });
+  const taken = writeTake(struck, range.from, inside, { ...o, until });
+  return { piece: taken.piece, dropped: [...unheld, ...taken.dropped] };
 }
 
 /** The tempos a take can be played at, in percent of the piece's own (ft_1_02f.AC12). `AX-3 provisional.` */

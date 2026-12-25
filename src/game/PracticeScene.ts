@@ -497,7 +497,7 @@ function withoutTurns(data: PracticeData): PracticeData {
 
 /** What a bar numbers choice shows in the bubble (d323): the first bar, every bar, every 2nd, every 4th; off is a cross. */
 const BAR_NUMBER_GLYPH: Readonly<Record<BarNumberMode, string>> = { off: 'x', first: '1', every: '#', every2: '2', every4: '4' };
-/** The strength of the reading helps as the number under their picture: 3 full, 1 faint. */
+/** How strong the reading helps stand, as their picture: the letter thick, thin or in dots. */
 const HELPER_INK_ICON = { full: 'helpFull', soft: 'helpSoft', faint: 'helpFaint' } as const satisfies Record<HelperInk, ToolIconId>;
 const BAR_NUMBER_LABEL: Readonly<Record<BarNumberMode, StringKey>> = { off: 'settings.barNumbersOff', first: 'settings.barNumbersFirst', every: 'settings.barNumbersEvery', every2: 'settings.barNumbersEvery2', every4: 'settings.barNumbersEvery4' };
 
