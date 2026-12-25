@@ -1,6 +1,6 @@
 // Covers ft_1_21.AC26, AC28 and AC36: the exchange of question and answer opened from Puuvaim's talk over the knoll, lost once
 // and won once, its records kept; and ft_1_52.AC7: the same in the oak spirit's concept form, with questions made at the
-// student's level; and ft_1_70.AC9: the fisherman's. The ft_1_21 tests switch the concept form off, so every question is a pair of the book.
+// student's level; and ft_1_70.AC9: the fisherman's; and ft_1_52.AC10: the Tartu student's, which asks reading. The ft_1_21 tests switch the concept form off, so every question is a pair of the book.
 import { type Page } from '@playwright/test';
 import { VOICE_RULES } from '../../src/core/voices/rules';
 import { expect, test } from './fixtures';
