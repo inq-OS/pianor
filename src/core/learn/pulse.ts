@@ -32,9 +32,10 @@ import { baselineBpm, TEMPO_RULES } from './tempo';
  * `bandSilver` silver, `bandBronze` bronze and in time, or within `floorMs` whatever the beat (the keyboard's jitter); a run
  * counts with its tempo changed less than `driftMax` from start to end; the whole piece counts `wholeRuns` times; the click
  * helps after `helpAfter` runs of a step that did not count; a step met inside Notes gives way for the day after `chunkTries`
- * runs in a row that did not count (rule 17), and at 0 Pulse comes only after the whole of Notes.
+ * runs in a row that did not count (rule 17), and at 0 Pulse comes only after the whole of Notes; `longOff` of a long run's
+ * notes may be off the beat where the silver line allows fewer (rule 8).
  */
-export const PULSE_RULES = { bandGold: 0.1, bandSilver: 0.15, bandBronze: 0.2, floorMs: 30, driftMax: 0.1, wholeRuns: 2, helpAfter: 3, chunkTries: 6 };
+export const PULSE_RULES = { bandGold: 0.1, bandSilver: 0.15, bandBronze: 0.2, floorMs: 30, driftMax: 0.1, wholeRuns: 2, helpAfter: 3, chunkTries: 6, longOff: 0 };
 
 /**
  * The clock's lock-on (`AX-3 provisional`, ft_1_64 rule 4): for the run's first `lockBars` bars, and its first `lockGaps`
@@ -591,9 +592,10 @@ function unitBars(plan: readonly LearnStep[]): (unit: number) => { first: number
 export function pulseByLine(at: Pick<PulseAt, 'kind' | 'step'>, run: PulseRun): PulseRun {
   if (run.counts || at.kind === 'recall' || !isLongStep(at.step) || !run.complete || run.stops + run.searches > 0 || Math.abs(run.drift) >= PULSE_RULES.driftMax) return run;
   const allowed = slipLines(run.notes.length).silver;
+  const offAllowed = Math.max(allowed, Math.floor(PULSE_RULES.longOff * run.notes.length));
   const off = run.notes.filter((n) => n.band === 'out').length;
   const inTime = run.notes.map((n) => n.band).filter(isMedal);
-  return run.wrongSteps.length > allowed || off > allowed || inTime.length === 0 ? run : { ...run, counts: true, medal: lowest([...inTime, 'silver']) };
+  return run.wrongSteps.length > allowed || off > offAllowed || inTime.length === 0 ? run : { ...run, counts: true, medal: lowest([...inTime, 'silver']) };
 }
 
 /**
