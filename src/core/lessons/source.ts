@@ -8,6 +8,7 @@
 import { z } from 'zod';
 import type { Lesson, LessonItems } from './lesson';
 import { encompassesSchema, itemsSchema, keyboardSchema, keySchema, lessonSchema, lettersSchema, markSchema, PITFALL_REASONS, staffWriting, type StaffWriting } from './parts';
+import { KEY_KINDS } from './keyQuestions';
 
 /** Rule 7: the six steps of ft_1_39 and the three core_17 adds. */
 export const STEP_KINDS = ['show', 'copy', 'pitfall', 'try', 'playAlong', 'check', 'recap', 'listen', 'explain'] as const;
@@ -172,7 +173,7 @@ function pitfallLine(id: string, line: string | undefined, bare: boolean): { lin
 /** A step that asks items: notes to read and a rhythm may stand with no line (their icon says it), and so may those that always write their own sign on every item; any other item needs its mark. */
 function asks(id: string, kind: 'try' | 'check', line: string | undefined, items: LessonItems | undefined): { line?: string; items: LessonItems } {
   if (!items) return fail(`lesson ${id}: the ${kind} step's task has no items`);
-  return ['read', 'rhythm', 'minorScale', 'relativeMinor', 'seventh', 'place', 'numeral', 'tritone', 'cadence', 'parallel', 'signature', 'invert', 'resolve', 'scale', 'progression', 'pattern', 'slash', 'blues', 'tone', 'staffPlace', 'position', 'symbol', 'harmony', 'secondary', 'nearest', 'crossing'].includes(items.kind) && line === undefined ? { items } : { line: needLine(id, kind, line), items };
+  return ['read', 'rhythm', 'minorScale', 'relativeMinor', 'seventh', 'place', 'numeral', 'tritone', 'cadence', 'parallel', 'signature', 'invert', 'resolve', 'scale', 'progression', 'pattern', 'slash', 'blues', 'tone', 'staffPlace', 'position', 'symbol', 'harmony', 'secondary', 'nearest', 'crossing', ...KEY_KINDS].includes(items.kind) && line === undefined ? { items } : { line: needLine(id, kind, line), items };
 }
 
 function needLine(id: string, kind: StepKind, line: string | undefined): string {
