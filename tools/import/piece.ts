@@ -219,7 +219,7 @@ function report(check: PieceCheck, title: string, folder: string, warnings: read
   const chart = check.compiled.chart!;
   const level = check.level!.level;
   io.say(`Imported ${title} into ${folder}: ${chart.bars.length} bars, ${chart.notes.length} notes, ${hands.join(' and ')}.`);
-  io.say(`Level ${level}${check.fitsLevels.length > 0 ? '' : ' (it fits no level: the level limits are shown, the game plays it anyway)'}; difficulty ${check.difficulty ? `${check.difficulty.scale} of 10` : 'not estimated'}.`);
+  io.say(`Level ${level}${check.fitsLevels.length > 0 ? '' : ' (it fits no level: the level limits are shown, the game plays it anyway)'}; difficulty ${check.difficulty ? `${check.difficulty.points} points of 100` : 'not estimated'}.`);
   for (const w of warnings) io.say(`  warning: ${w}`);
   if (near.length > 0) io.say(`  Look at these bars in the score first (by its own bar numbers): each is another bar but for one note, so a note may be misread (or the composer meant it).`);
   for (const line of near) io.say(`    ${line}`);

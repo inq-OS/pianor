@@ -237,6 +237,10 @@ export const PRACTICE_ICON_SHAPES: Readonly<Record<string, () => SharpIcon>> = {
   'tool.guitar': () => icon(10, 10, [...GUITAR]),
   // the same guitar, sounding: the song's band
   'tool.band': () => icon(14, 10, [...GUITAR, arc(5, 5, 5, -0.06 * Math.PI, 0.24 * Math.PI, LINE, W), arc(5, 5, 7.7, -0.06 * Math.PI, 0.18 * Math.PI, LINE, W)]),
+  // the band goes after the student's note, which is gold (ft_1_83 rule 7, step 3)
+  'tool.bandFollows': () => icon(20, 10, [...GUITAR, ...arrowRight(10.2, 14.4, 6.5, 1.8), ...quarterNote(16.6, 8.4, 0, G, { rx: 2.2 })]),
+  // the same, after the student's chord (step 4)
+  'tool.bandChords': () => icon(20, 10, [...GUITAR, ...arrowRight(10.2, 14.4, 6.5, 1.8), ...quarterNote(16.6, 8.7, 0, G, { rx: 2.1, ry: 1.2 }), ...quarterNote(16.6, 5.8, 0, G, { rx: 2.1, ry: 1.2 }), ...quarterNote(16.6, 2.9, 0, G, { rx: 2.1, ry: 1.2 })]),
   'tool.pianoKeys': () => icon(11, 9, [loop([pt(0.5, 0.5), pt(10.5, 0.5), pt(10.5, 8.5), pt(0.5, 8.5)], 1, W), column(3.4, 4.5, 7.5, 0.8), column(6.6, 4.5, 7.5, 0.8), rect(2.8, 0.5, 2.1, 4.6, W, 0.3), rect(6.1, 0.5, 2.1, 4.6, W, 0.3)]),
   'tool.volume1': () => icon(12, 10, volume(1)),
   'tool.volume2': () => icon(12, 10, volume(2)),

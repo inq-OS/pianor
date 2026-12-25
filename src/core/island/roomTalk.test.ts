@@ -92,14 +92,14 @@ describe("what Kiur and the teacher say in the room (ft_1_27)", () => {
   });
 
   it('ft_1_82.AC30 the one who plays alone in a storm is told of before anybody else, once', () => {
-    const talk = (toldHere: Record<string, string>) => roomTalk(input({ day: '1998-11-01', remindedToday: true, visit: 1, here: { puuvaim: 'knoll' }, lone: { scene: 'docks' }, toldHere }));
+    const talk = (toldHere: Record<string, string>) => roomTalk(input({ day: '1998-11-01', remindedToday: true, visit: 1, here: { traveller: 'docks', puuvaim: 'knoll' }, lone: { scene: 'docks', who: 'traveller' }, toldHere }));
     expect(talk({}).kiur).toEqual([{ line: 'kiur.headsUp.lone.docks', params: {} }]);
     expect(talk({}).tellsOf).toEqual({ id: 'lone', scene: 'docks' });
     expect(talk({ lone: 'docks' }).tellsOf).toEqual({ id: 'puuvaim', scene: 'knoll' });
   });
 
   it('ft_1_82.AC33 an evening in a style is told of by its own name', () => {
-    const talk = roomTalk(input({ day: '1998-11-01', remindedToday: true, visit: 1, here: { accordionist: 'plaza' }, lone: { scene: 'plaza', told: 'waltz' } }));
+    const talk = roomTalk(input({ day: '1998-11-01', remindedToday: true, visit: 1, here: { accordionist: 'plaza' }, lone: { scene: 'plaza', who: 'traveller', told: 'waltz' } }));
     expect(talk.kiur).toEqual([{ line: 'kiur.headsUp.waltz.plaza', params: {} }]);
     expect(talk.tellsOf).toEqual({ id: 'waltz', scene: 'plaza' });
   });

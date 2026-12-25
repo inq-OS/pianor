@@ -19,12 +19,12 @@ const featuresOf = (folder: string, from = anchors) => {
 };
 
 describe('features of the real pieces', () => {
-  it('gives every piece a fastest note, and none an odd meter or a change (the first set is plain)', () => {
+  it('gives every piece a fastest note, and none an odd meter; only a harder classic changes its key', () => {
     for (const folder of listPieceFolders(dir)) {
       const features = featuresOf(folder, dir);
       expect(features.filter((f) => f.startsWith('fastest.')), folder).toHaveLength(1);
       expect(features, folder).not.toEqual(expect.arrayContaining(['oddMeter']));
-      expect(features, folder).not.toEqual(expect.arrayContaining(['keyChange']));
+      if (features.includes('keyChange')) expect(checkPieceFolder(dir, folder, levels).level?.level, folder).toBe(7);
     }
   });
 
