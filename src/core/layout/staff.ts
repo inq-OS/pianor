@@ -889,6 +889,10 @@ function rowsOver(chart: Chart, staves: readonly StaffSpec[], room: { aboveBars(
   return { above: endings.length > 0 ? Math.max(own + ENDING_ROOM, 2 + ENDING_ROOM) : own, feet: {} };
 }
 
+/** The least room over the top staff for the words that stand there: the swing mark, a song's part names. */
+const marksOver = (chart: Chart, options: Pick<LayoutOptions, 'swingRoom' | 'nameRoom'>): number =>
+  Math.max(options.swingRoom === true && chart.swing ? SWING_MARK_RISE + SWING_MARK_HEIGHT - MARGIN_Y : 0, options.nameRoom === true ? NAME_ROOM : 0);
+
 /** Rooms per staff and the staff size: the largest that fits the viewport, or the one asked for. */
 function planFrame(chart: Chart, staves: readonly StaffSpec[], keys: KeyPlan, meters: MeterPlan, options: StaffLayoutOptions): Frame {
   const barCount = chart.bars.length;
@@ -962,7 +966,7 @@ function planFrame(chart: Chart, staves: readonly StaffSpec[], keys: KeyPlan, me
   const last = staves.length - 1;
   const above = rooms.map((r, i) => r.above + (grand && i === 0 ? ARROW_ROOM : 0));
   const rows = rowsOver(chart, staves, rooms[0]!, above[0]!, options.chordRoom === true);
-  above[0] = Math.max(rows.above, options.swingRoom === true && chart.swing ? SWING_MARK_RISE + SWING_MARK_HEIGHT - MARGIN_Y : 0, options.nameRoom === true ? NAME_ROOM : 0);
+  above[0] = Math.max(rows.above, marksOver(chart, options));
   const signsUnder = options.dynamicRoom === true && marksUnder(chart, staves[last]!) ? DYNAMIC_DROP : 0;
   const below = rooms.map((r, i) => r.below + (i === last ? ARROW_ROOM + signsUnder : 0));
   if (grand && options.staffGap === 'short') {
