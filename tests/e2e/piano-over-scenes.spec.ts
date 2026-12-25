@@ -134,7 +134,7 @@ test('ft_1_90.AC13 the choice at a gate comes with its notes up when a note led 
   // the map has its notes up again
   await choose(page, 'pieceMap', /^Pulse/);
   // open, or already stopped under its own notes
-  await expect.poll(() => page.evaluate(() => window.__game.scene.isActive('gateChoice') || window.__game.scene.isPaused('gateChoice'))).toBe(true);
+  await expect.poll(() => page.evaluate(() => { const scenes = window.__game.scene as unknown as { isActive(key: string): boolean; isPaused(key: string): boolean }; return scenes.isActive('gateChoice') || scenes.isPaused('gateChoice'); })).toBe(true);
   await expect.poll(async () => Object.keys((await nav(page, 'gateChoice')).on)).toHaveLength(2);
   await choose(page, 'gateChoice', /Play the stage again/);
   await waitForScene(page, 'practice');
