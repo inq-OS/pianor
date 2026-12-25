@@ -14,3 +14,18 @@ test('the lighter drawing is set up once, also under a clock the test sets', asy
   expect(same).toBe(true);
   expectNoErrors(errors);
 });
+
+test('a picture a test takes shows the screen as it is now, though the game hardly paints', async ({ page }) => {
+  const errors = await openGame(page);
+  const colour = async (fill: number) => {
+    await page.evaluate((c) => {
+      const scene = window.__game.scene.getScenes(true)[0]!;
+      scene.add.rectangle(0, 0, 4000, 4000, c).setDepth(1e6);
+    }, fill);
+    return page.screenshot({ clip: { x: 300, y: 300, width: 8, height: 8 } });
+  };
+  const red = await colour(0xff0000);
+  expect((await colour(0x0000ff)).equals(red)).toBe(false);
+  expect((await colour(0xff0000)).equals(red)).toBe(true);
+  expectNoErrors(errors);
+});

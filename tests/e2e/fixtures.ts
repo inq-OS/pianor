@@ -15,7 +15,7 @@ import { E2E_GPU } from './targetView';
  *   it calls `expectNoErrors`. A test that provokes an error on purpose says so with `test.use({ allowPageErrors: true })`.
  * - Each browser plays from a server of its own (`serverUrl`), so two tests side by side share nothing.
  * - A test that measures milliseconds has the tag `@alone`: it plays while no other test does (`tools/e2e/alone.ts`).
- * - Without a GPU the game paints the screen in one frame of three (`drawLess`), except in the visual area.
+ * - Without a GPU the game paints the screen only now and then and for a screenshot (`drawLess`), except in the visual area.
  */
 export interface E2eOptions {
   /** The test provokes page errors on purpose; they do not fail it. */
