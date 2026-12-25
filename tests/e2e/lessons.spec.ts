@@ -62,11 +62,13 @@ const tapBar = async (page: Page, held = 1) => {
     const { audio } = window.__game.registry.get('context') as unknown as { audio: { clock: { nowMs(): number } } };
     const at = (ms: number) => new Promise((done) => { setTimeout(done, Math.max(0, ms - audio.clock.nowMs())); });
     const { press: down, release: up } = window.__virtualDevice!;
+    // each key carries the moment it was due, as a MIDI message does, however late a busy page gets round to it
+    const due = (ms: number) => performance.now() - (ms > 0 ? Math.max(0, audio.clock.nowMs() - ms) : 0);
     const strike = async (midi: number, from: number, to: number) => {
       await at(from);
-      down.call(window.__virtualDevice, midi, 80);
+      down.call(window.__virtualDevice, midi, 80, due(from));
       await at(to);
-      up.call(window.__virtualDevice, midi);
+      up.call(window.__virtualDevice, midi, due(to));
     };
     await strike(60, 0, 0);
     await new Promise((done) => { setTimeout(done, 50); });
