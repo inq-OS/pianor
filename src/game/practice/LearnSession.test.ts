@@ -43,6 +43,25 @@ describe('LearnSession', () => {
     return { kept, session: () => LearnSession.open(profileOf, piece, '1998-11-22')! };
   }
 
+  it('ft_1_32.AC32 says why a run is asked again: uneven, rushed, note names shown; nothing for one that counts or that a wrong key stopped', async () => {
+    const chunk = { ...START_PROGRESS, step: 1, medals: ['gold' as const] };
+    const run = async (saved: LearnProgress, times: number[], names = false, wrongAt?: number) => {
+      const s = open(saved).session();
+      const mode = new WaitMode(s.chart);
+      times.forEach((timeMs, i) => {
+        if (s.verdict.state === 'going') s.push(mode.handle({ kind: 'on', midi: midis[i]! + (i === wrongAt ? 1 : 0), velocity: 80, timeMs, source: 'test' }), s.chart);
+      });
+      const { state } = s.verdict;
+      await s.finish(state === 'rushed' ? 'unsteady' : state === 'stopped' ? 'stopped' : s.outcomeOf(s.chart, names).outcome);
+      return s.askedAgain;
+    };
+    expect(await run(chunk, [0, 500, 1000, 5000])).toEqual({ kind: 'uneven' });
+    expect(await run({ ...chunk, bpm: [40] }, [0, 200, 400, 600])).toEqual({ kind: 'rushed' });
+    expect(await run(chunk, [0, 500, 1000, 1500], true)).toEqual({ kind: 'names' });
+    expect(await run(chunk, [0, 500, 1000, 1500])).toBeNull();
+    expect(await run(chunk, [0, 500, 1000, 1500], false, 2)).toBeNull();
+  });
+
   it('ft_1_32.AC28 loops a note missed in two runs, then asks the step again with its misses as they were', async () => {
     const { kept, session } = open();
     /** The run's keys as asked, the key at `wrong` (its place) played wrong first; the run ends there. */

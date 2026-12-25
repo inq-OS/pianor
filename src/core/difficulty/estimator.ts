@@ -155,7 +155,8 @@ export const DIFFICULTY_WEIGHTS = {
     meterChanges: 1.28,
     keyChanges: 1.93,
     tempoChanges: 0.64,
-    keySignature: 0.84,
+    /** Per sharp or flat. Small: the black keys it brings are charged in the bars that play them (`blackKeys`). */
+    keySignature: 0.46,
     /** Per semitone beyond a five-finger span (7 semitones). */
     range: 0.22,
     bothClefs: 1.81,

@@ -86,7 +86,7 @@ test.describe('backing tracks (ft_1_81)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_94.AC4 ft_1_94.AC3 a style is picked by name, brings its rhythm and chords, is heard and found again, and undo takes it back', async ({ page }) => {
+  test('ft_1_94.AC4 ft_1_94.AC3 ft_1_94.AC5 a style is picked by name, brings its rhythm and chords, is heard and found again, and undo takes it back', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await openOwnTracks(page);
     const before = await track(page);
@@ -99,6 +99,8 @@ test.describe('backing tracks (ft_1_81)', () => {
     await expect.poll(async () => (await section(page, 'A'))?.startsWith('i | VII | VI | V')).toBe(true);
     await press(page, 'Play');
     await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('backing') as unknown as { player: { where(): { begun: boolean } | null } }).player.where()?.begun)).toBe(true);
+    // the claps are fetched and heard
+    await expect.poll(() => page.evaluate(() => (window.__game.registry.get('context').audio.band.taps as { sounding: Set<unknown> }).sounding.size)).toBeGreaterThan(0);
     await page.keyboard.press('Space');
     const made = await track(page);
     await page.keyboard.press('Escape');

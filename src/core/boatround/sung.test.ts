@@ -76,8 +76,12 @@ describe('the rounds people sing (ft_1_86.AC12)', () => {
   });
 
   it('comes every time with a character who knows no made ones, never the same twice running while another suits', () => {
-    const next = (rounds: Parameters<typeof sungNext>[0], levels = all) => sungNext(rounds, sung, waits, SHIPPED_LADDERS, levels, true)?.id ?? null;
+    const next = (rounds: Parameters<typeof sungNext>[0], levels = all) => sungNext(rounds, sung, waits, SHIPPED_LADDERS, levels, 'sung')?.id ?? null;
     expect([next([]), next([kept(sungAsked(sung[0]!))]), next([kept(sungAsked(sung[0]!)), kept(sungAsked(sung[1]!))])]).toEqual([sung[0]!.id, sung[1]!.id, sung[0]!.id]);
     expect(next([], {})).toBeNull();
+  });
+
+  it('never comes with a character who plays only tunes nobody has seen', () => {
+    for (const rounds of [[], [kept('fisherman|1')], [kept(sungAsked(sung[0]!)), kept('scholar|2')]]) expect(sungNext(rounds, sung, waits, SHIPPED_LADDERS, all, 'made')).toBeNull();
   });
 });
