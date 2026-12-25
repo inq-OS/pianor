@@ -4,7 +4,7 @@
  * somewhere else. The form says which bars are the same; the notes are searched for as those of the round are (ft_1_86), but
  * freely, for nobody sings against them. A pitch is a white key, counted in steps from middle C. Pure.
  */
-import { phraseWorth, type Phrase, type RoundTune, type TuneRequest } from '../boatround/tune.ts';
+import { phraseWorth, type Phrase, type RoundTune, type TuneRequest } from '../boatround/index.ts';
 import type { Random } from '../random.ts';
 
 type Rhythm = readonly number[];
@@ -40,7 +40,7 @@ const FORMS: readonly Form[] = [
 
 /** `AX-3 provisional:` what counts for the whole, set by blind boards of reviewer agents (ft_1_87, "How good the tunes are"). */
 const RULES = {
-  wideJoin: -3, sameJoin: -0.3, join: 0.2, stepHome: 2.5, leapHome: -2.5, leapInEnd: -1.5, sameInEnd: -2, onChord: 1, offChord: -1,
+  wideJoin: -3, leadingLost: -3, sameJoin: -0.3, join: 0.2, stepHome: 2.5, leapHome: -2.5, leapInEnd: -1.5, sameInEnd: -2, onChord: 1, offChord: -1,
   late: 2.5, topAgain: -0.8, span: 1.5, hovers: -2.5, outside: -20, end: -6, home: -20, one: -20,
 } as const;
 /** `AX-3 provisional:` the search: tunes begun, changes to each, and how willingly a worse one is kept at first and at last. */
@@ -62,11 +62,11 @@ function endWorth(last: readonly number[]): number {
 /** `AX-3 provisional:` at most so many of the notes begin in the first halves of the bars, or of two who share the tune at half bars one has too little to play (ft_1_88). */
 const FIRST_HALVES = 0.64;
 
-/** The three rhythms of a tune, so each is heard again: all the ways that share its notes well enough. */
+/** The three rhythms of a tune, few enough to be heard again: all the ways that share its notes well enough. */
 function rhythmsFor({ pieces, bars }: Form, eighths: boolean): Record<Part['rhythm'], Rhythm>[] {
   const read = (all: readonly Rhythm[]) => all.filter((r) => eighths || !r.includes(1)), going = read(GOING);
   const early = (rhythm: Rhythm) => { let at = 0; return rhythm.filter((length) => (at += length) - length < 4).length; };
-  const ways = going.flatMap((first) => going.filter((r) => r !== first).flatMap((other) => read(RESTING).map((rest) => ({ first, other, rest }))));
+  const ways = going.flatMap((first) => going.filter((r) => r !== first).flatMap((other) => read(RESTING).filter((r) => ![first, other].some((o) => String(o) === String(r))).map((rest) => ({ first, other, rest }))));
   return ways.filter((way) => {
     const all = bars.map(({ piece }) => way[pieces[piece]!.rhythm]), count = (of: (r: Rhythm) => number) => all.reduce((sum, r) => sum + of(r), 0);
     return count(early) <= FIRST_HALVES * count((r) => r.length);
@@ -79,6 +79,8 @@ function wholeWorth(bars: readonly (readonly number[])[], { low, high }: TuneReq
   for (const i of [2, 4, 6]) {
     const join = Math.abs(bars[i]![0]! - bars[i - 1]!.at(-1)!);
     score += join > FIFTH ? RULES.wideJoin : join === 0 ? RULES.sameJoin : RULES.join;
+    // a stop on B is heard to go on to C, or to step back
+    if (degree(bars[i - 1]!.at(-1)!) === 6 && join > 1) score += RULES.leadingLost;
   }
   score += [0, 2, 4].includes(degree(bars[0]![0]!)) ? RULES.onChord : RULES.offChord;
   const all = bars.flat(), tops = bars.map((b) => Math.max(...b)), top = Math.max(...tops), where = tops.lastIndexOf(top);

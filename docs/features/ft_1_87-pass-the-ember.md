@@ -19,7 +19,7 @@ AX-0: the student comes in on the beat again and again, from a place on the page
    - the same bar said three times with other ends, and between them something else, said twice, the second time a step lower;
    - a question of four bars and its answer, which begins as the question did; the question's third bar is new, or its first a step higher.
 
-   The first half ends away from home, the last bar comes home by step. The highest note is best in the second half, once. Three rhythms only, every second bar with a half note to breathe on, a last bar worth playing three times and no note as long as a bar.
+   The first half ends away from home, the last bar comes home by step. The highest note is best in the second half, once. Three rhythms only; bars 2, 4 and 8 end on a half note to breathe on; a last bar worth playing three times and no note as long as a bar.
 2. **Whose bar it is:** every third bar is somebody else's, and with each round the turns move by one. In six rounds the student plays every bar four times. The characters at the fire who are well take their bars by turns; one is enough.
 3. **The clock never waits.** The student reads the page for as long as they like; any key, or a press, starts it with one bar counted in, and the click goes on to the end.
 4. **The pace** starts at 60 beats a minute; a clean round makes the next one a little faster, one with more than one bar amiss as much slower, never under the start.
@@ -39,16 +39,16 @@ AX-0: the student comes in on the beat again and again, from a place on the page
 
 ## How good the tunes are
 
-Until this maker was built the game took a tune made to be sung as a round, whose every two bars stand on the same chords. Read blind as notes by reviewer agents, one to a board, both kinds mixed on each of three boards:
+Read blind as notes by reviewer agents, one to a board, five boards, mixed with tunes made to be sung as a round, whose every two bars stand on the same chords:
 
 | | Marked fine | Weak | Mean of 1 to 5 |
 |---|---|---|---|
-| Tunes in a form | 26 of 26 | 0 | 4.0 |
-| Tunes made for a round, before | 8 of 22 | 14 | 2.6 |
+| Tunes in a form | 45 of 46 | 1 | 3.9 |
+| Tunes made for a round | 12 of 32 | 20 | 2.7 |
 
-- The readers' reasons were nearly always the form: the beginning comes back, or nothing does. What they asked for after two boards (a breath in the second bar, a calmer end) is in the third.
-- After the boards the rhythms were narrowed to those two players can share, and the search was left as it was.
-- A tune has six different bars of eight, where the older ones had about six and a half, and more notes.
+- The readers' reasons were nearly always the form: the beginning comes back, or nothing does. The one weak tune had the same rhythm in seven bars of eight, which is ruled out since.
+- What they asked for on the way is in the maker: a breath in the second bar, a calmer end, a stop on B that goes on to C or steps back, three rhythms also for who reads no eighths. The last board, ten tunes without eighths, was read after all of it.
+- Six bars of the eight are different ones.
 - One tune takes about 250 ms on the cloud machine, spread over the frames of the talk.
 
 ## Slices

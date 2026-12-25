@@ -44,11 +44,19 @@ describe('the tune that goes round the fire (ft_1_87.AC9)', () => {
     }
   });
 
-  it('has a last bar worth playing three times over, no note as long as a bar, and a breath every second bar', () => {
+  it('has a last bar worth playing three times over, no note as long as a bar, and a half note to breathe on in bars 2, 4 and 8', () => {
     for (const { bars } of tunes) {
       expect(bars[7]!.length).toBeGreaterThanOrEqual(3);
       expect(Math.max(...bars.flat().map((n) => n.length))).toBeLessThan(8);
       for (const i of [1, 3, 7]) expect(bars[i]!.at(-1)!.length).toBe(4);
+    }
+  });
+
+  it('has three rhythms, no one of them in more than half the bars, for who reads no eighths too', () => {
+    for (const { bars } of tunes) {
+      const rhythms = bars.map((bar) => text(bar.map((n) => n.length)));
+      expect(new Set(rhythms).size).toBe(3);
+      for (const r of rhythms) expect(rhythms.filter((o) => o === r).length).toBeLessThanOrEqual(4);
     }
   });
 
