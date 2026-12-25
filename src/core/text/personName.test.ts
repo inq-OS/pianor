@@ -3,7 +3,7 @@ import { personName } from './personName';
 
 describe('the name of somebody of the island', () => {
   it('ft_1_37 a wanderer has a name, and keeps one in a saved list after becoming a character of the island', () => {
-    expect(personName('traveller')).toBe('Traveler');
+    expect(personName('sailor')).toBe('Sailor');
     expect(personName('scholar')).toBe('Tartu student');
     expect(personName('nobody-known')).toBe('nobody-known');
   });

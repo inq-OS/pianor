@@ -74,7 +74,7 @@ describe('who does which job in the band', () => {
   });
 
   it('is kept in the world save', () => {
-    const world = keepRoom(worldDocument.empty(), { tune: 'up-she-rises', seats: { tune: 'fisherman', bass: STUDENT }, full: true });
+    const world = keepRoom(worldDocument.empty(), { tune: 'up-she-rises', seats: { tune: 'fisherman', bass: STUDENT }, full: true, leads: true, ownChords: true });
     expect(worldDocument.parse(JSON.stringify({ schemaVersion: worldDocument.schemaVersion, ...world }))).toEqual(world);
   });
 });
