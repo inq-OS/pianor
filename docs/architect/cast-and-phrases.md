@@ -75,7 +75,7 @@ Nine phrases for the MVP, three per character, **public-domain tunes** or origin
 |---|---|---|---|
 | Folk (the oak spirit: old songs by ear) | a runo song line, 4 bars of quarters and halves, right hand, C to F | Frère Jacques, its first half, steps and thirds | Greensleeves, its opening in E minor, 3/4, with a pick-up |
 | Folk (the fisherman: hauling song) | 4 bars in 2/4, right hand, C to G, stepwise, the line's last note repeated | 4 bars, two lines answering each other, a third | 4 bars, hands taking turns (the crew in the left hand an octave lower), eighth pairs |
-| Jazz (the border guard: riff, trading fours) | 4 bars, three notes, a rest on beat 1 | 4 bars, a syncopated note held across the beat (a tie inside the bar) | 4 bars with the flat third (E♭ in C), the riff and its answer |
+| Jazz (the border guard: riff, trading fours) | 8 bars, four notes, a rest on beat 1 (built) | 4 bars, a syncopated note held across the beat (a tie inside the bar) | 4 bars with the flat third (E♭ in C), the riff and its answer |
 
 ## 4. Who is met where
 

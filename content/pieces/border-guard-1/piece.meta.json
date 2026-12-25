@@ -4,8 +4,8 @@
   "titles": {
     "et": "The Japanese Sandman"
   },
-  "level": 7,
-  "status": "draft",
+  "level": 5,
+  "status": "approved",
   "difficulty": 1,
   "hands": [
     "RH"
@@ -33,7 +33,7 @@
     "phrase",
     "border-guard"
   ],
-  "source": "Richard A. Whiting (1891-1938), words by Raymond B. Egan (1890-1952) not used; published 1920; lines from its refrain, in C, tied notes written short or struck again",
+  "source": "Richard A. Whiting (1891-1938), words by Raymond B. Egan (1890-1952) not used; published 1920; lines from its refrain, in C, tied notes written short",
   "license": "public-domain",
   "generator": {
     "kind": "manual"

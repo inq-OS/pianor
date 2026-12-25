@@ -537,6 +537,16 @@
     "band-starts": {
       "speaker": "character",
       "line": "talk.border-guard.band.starts",
+      "next": "band-ends"
+    },
+    "band-ends": {
+      "speaker": "character",
+      "line": "talk.border-guard.band.ends",
+      "next": "band-leaves"
+    },
+    "band-leaves": {
+      "speaker": "character",
+      "line": "talk.border-guard.band.leaves",
       "effects": [
         {
           "band": "form"

@@ -36,6 +36,8 @@ const HINT_INK = 0x9c8660;
 const LACK_INK = 0xf6e7bd;
 /** The last note of an answer that is none of the chord's: a colour neither side writes in, and never red. */
 const OFF_INK = PALETTE[C.orange]!;
+/** The chords' notes in the last bar where the form is asked: an answer ends on one of them, and its ring turns gold. */
+const HOME_INK = PALETTE[C.goldDark]!;
 const COUNT_INK = `#${STUDENT_INK.toString(16).padStart(6, '0')}`;
 /** The count before the student's bars, in staff spaces: it is read while the eye is on the line above. */
 const COUNT_SIZE = 3;
@@ -287,14 +289,19 @@ export class TradeView extends SheetGame {
     if (this.done) return;
     this.catchPresses();
     this.show();
-    if (this.phase === 'ready') this.art.goSign('tradeReady', this.plan.sheet.x + this.plan.sheet.w / 2, this.plan.rings[0]!);
+    // the rings stand from the start where they say how it goes
+    if (this.phase === 'ready') this.art.goSign('tradeReady', this.input.form ? this.besideRings : this.plan.sheet.x + this.plan.sheet.w / 2, this.plan.rings[0]!);
     this.showGoOn();
   }
 
   /** The page may go: the sign beside the rings, once the last chord is over. */
   private showGoOn(): void {
+    if (this.closed) this.art.goSign('tradeGoOn', this.besideRings, this.plan.rings.at(-1)!);
+  }
+
+  private get besideRings(): number {
     const last = this.plan.rings.at(-1)!;
-    if (this.closed) this.art.goSign('tradeGoOn', last.x + 6 * last.r, last);
+    return last.x + 6 * last.r;
   }
 
   /** The two lines, the place in the one that sounds, and the count before the student's bars. */
@@ -314,7 +321,7 @@ export class TradeView extends SheetGame {
     // counted up to the first beat: the character's own in the bar of clicks, then the student's in the bar before theirs
     const first = at < 0 && phase === 'trade' ? beats - Math.ceil(-at * beats) + 1 : null, next = now.countIn && phase === 'trade' ? beats - now.countIn.left + 1 : null;
     this.showCount(first, next);
-    if (phase !== 'ready') this.drawRings();
+    if (phase !== 'ready' || this.input.form) this.drawRings();
   }
 
   /** Where the student is in their bars, and so which chord sounds; what they played keeps its ink. */
@@ -354,7 +361,7 @@ export class TradeView extends SheetGame {
 
   private drawAnswer({ turn, chart, hints }: AnswerLine, mine: boolean): void {
     const own = new Set(hints), last = this.input.form && this.form[Math.floor(turn.from / (2 * TRADE_BARS))] === 'off' ? chart.notes.length - 1 : -1;
-    this.lines.answer = this.line(this.lines.answer, chart, this.plan.answer, !mine && hints.length === 0 && this.phase === 'trade', turn.bars, () => new Map(chart.notes.map((_, i) => [i, own.has(i) ? HINT_INK : i === last ? OFF_INK : STUDENT_INK])), last);
+    this.lines.answer = this.line(this.lines.answer, chart, this.plan.answer, !mine && hints.length === 0 && this.phase === 'trade', turn.bars, () => new Map(chart.notes.map((_, i) => [i, own.has(i) ? (this.input.form && chart.notes[i]!.bar === TRADE_BARS - 1 ? HOME_INK : HINT_INK) : i === last ? OFF_INK : STUDENT_INK])), last);
   }
 
   /** A line drawn anew when what stands on it changes. */
@@ -366,15 +373,17 @@ export class TradeView extends SheetGame {
     const { view, layout } = this.input.line(chart, room);
     view.setInks(inks());
     view.setChordLine(placeChords(layout, chart, this.names(bars)));
-    if (faint) view.veil([{ from: 0, to: TRADE_BARS - 1 }], 'dim');
+    // a note that is marked stays to be read
+    const read = chart.notes[marked]?.bar ?? TRADE_BARS;
+    if (faint) view.veil([{ from: 0, to: read - 1 }, { from: read + 1, to: TRADE_BARS - 1 }].filter(({ from, to }) => to >= from), 'dim');
     return { view, layout, chart, key };
   }
 
-  /** What an answer lacked, in its ring: the rest of a whole bar for a first bar left empty, the zigzag of a rub, in the ink of the note itself, for an end off the chord, two bars to pause for playing on. */
+  /** What an answer lacked, in its ring: the rest of a whole bar for a first bar left empty, the note itself in its ink for an end off the chord, two bars to pause for playing on. */
   private lacks(g: Phaser.GameObjects.Graphics, { x, y, r }: Ring, slip: FormSlip): void {
-    const s = r * 0.5;
+    const s = r * 0.65;
     if (slip === 'late') g.fillStyle(LACK_INK, 1).fillRect(x - s * 1.2, y - s * 0.5, 2.4 * s, 2).fillRect(x - s * 0.8, y - s * 0.5, 1.6 * s, s);
-    else if (slip === 'off') g.lineStyle(3, OFF_INK, 1).beginPath().moveTo(x - s * 0.4, y - s).lineTo(x + s * 0.5, y - s * 0.35).lineTo(x - s * 0.5, y + s * 0.35).lineTo(x + s * 0.4, y + s).strokePath();
+    else if (slip === 'off') g.fillStyle(OFF_INK, 1).fillEllipse(x - s * 0.2, y + s * 0.6, 1.4 * s, s).fillRect(x + s * 0.3, y - s * 1.1, 3, 1.7 * s);
     else g.fillStyle(LACK_INK, 1).fillRect(x - s * 0.7, y - s * 0.8, s * 0.5, 1.6 * s).fillRect(x + s * 0.2, y - s * 0.8, s * 0.5, 1.6 * s);
   }
 
@@ -410,6 +419,5 @@ export class TradeView extends SheetGame {
     if (!form) return;
     form.forEach((state, i) => { if (state !== 'open' && state !== 'kept') this.lacks(this.rings!, this.plan.rings[i]!, state); });
     this.pennant ??= this.art.pennant('tradePennant', this.plan.rings[FORM_RULES.need - 1]!);
-
   }
 }

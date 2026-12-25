@@ -13,8 +13,8 @@ import { pulsesPerBar } from '../chart/time.ts';
 export const FORM_RULES = {
   /** The answers that must keep the form for a round to count. */
   need: 3,
-  /** A key so many beats before a turn belongs to it already. */
-  early: 0.5,
+  /** A key so many beats before a turn belongs to it already, so that one who comes in too soon does not spoil the answer before. */
+  early: 1,
   /** A key in so many beats after a turn is still its end: a line may land on the first beat of the bars that follow. */
   lands: 1,
 } as const;
