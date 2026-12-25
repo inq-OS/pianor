@@ -88,6 +88,8 @@ function sittingStill(perch: PerchId, awake: boolean): KiurAct {
   return { doing: awake ? 'attend' : 'asleep', from: -1000, until: Infinity, start: at, end: at, perch, yaw, toYaw: yaw, seed: 1 };
 }
 
+/** How much nearer the door's edge the teacher stands than a visitor (fine pixels), so the picture's edge does not cut her bun. */
+const TEACHER_NEARER = 6;
 /** The teacher's looks in the hallway by the hour, cast once: waiting and speaking. */
 const TEACHER_LOOKS = new Map<SkyPhase, { readonly idle: readonly FigureFrame[]; readonly talk: readonly FigureFrame[] }>();
 function teacherLooks(hour: SkyPhase): { readonly idle: readonly FigureFrame[]; readonly talk: readonly FigureFrame[] } {
@@ -368,7 +370,7 @@ export abstract class RoomPictureScene extends PixelScene {
    * breathes and blinks as she waits and moves as she speaks. Her place, in layout cells.
    */
   private teacherStands(at: Rect, hall: Overlay, look: SceneLook): Rect {
-    const spot = hallSpot(roomCamera()), feet = lensPlace(spot.x, spot.y), { idle, talk } = teacherLooks(look.phase);
+    const spot = hallSpot(roomCamera()), hung = lensPlace(spot.x, spot.y), feet = { x: hung.x - TEACHER_NEARER, y: hung.y }, { idle, talk } = teacherLooks(look.phase);
     const laid = (frames: readonly FigureFrame[], name: string) => frames.map((frame) => {
       const { poses: [pose], box } = hallwayPoses(frame, feet, hall);
       return { box, image: this.fineImage(at.x * ART_DETAIL + pose!.x, at.y * ART_DETAIL + pose!.y, pose!.art).setName(name) };

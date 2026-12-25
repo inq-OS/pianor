@@ -79,6 +79,8 @@ const CLOUDS = [{ start: 0.08, row: 12, near: 0.7 }, { start: 0.7, row: 244, nea
 const WAY = 1;
 /** How long a walker shows each of its two looks. */
 const STEP_MS = 220;
+/** A press this soon after the map opened is still the double tap that opened the room (ms). */
+const DOUBLE_TAP_MS = 600;
 /** How long the teacher's boat shows each look of its foam, and the row Kiur's line stands on as she lands (layout cells). */
 const FOAM_MS = 400, LINE_TOP = 24;
 /** The teacher's boat's button, square, in fine pixels. */
@@ -230,15 +232,15 @@ export class KeriMapScene extends PixelScene {
   private drawBoat(place: (time: number) => { readonly x: number; readonly y: number }): void {
     const layer = this.walkLayer, hour = this.look?.phase;
     if (!layer || !hour) return;
-    const looks = teacherBoatArt(hour).map((art) => new PixelImage(this, 0, 0, art).setScale(1 / ART_DETAIL).setOrigin(0.5, BOAT_WATERLINE / art.height).setName('teacherBoat'));
+    const looks = [...teacherBoatArt(hour), ...teacherBoatArt(hour, true)].map((art) => new PixelImage(this, 0, 0, art).setScale(1 / ART_DETAIL).setOrigin(0.5, BOAT_WATERLINE / art.height).setName('teacherBoat'));
     layer.under.add(looks);
     const show = (time: number): void => {
-      const at = place(time);
-      looks.forEach((look, i) => look.setVisible(i === Math.floor(time / FOAM_MS) % looks.length).setPosition(Math.round(layer.x + at.x) / ART_DETAIL, Math.round(layer.y + at.y) / ART_DETAIL));
+      const at = place(time), quay = boatOnMap(1), moored = at.x === quay.x && at.y === quay.y;
+      const shown = (motionAllowed() ? Math.floor(time / FOAM_MS) % 2 : 0) + (moored ? 2 : 0);
+      looks.forEach((look, i) => look.setVisible(i === shown).setPosition(Math.round(layer.x + at.x) / ART_DETAIL, Math.round(layer.y + at.y) / ART_DETAIL));
     };
     show(this.time.now);
     if (motionAllowed()) this.animators.push(show);
-    else looks.slice(1).forEach((look) => look.setVisible(false));
   }
 
   /**
@@ -263,13 +265,19 @@ export class KeriMapScene extends PixelScene {
     });
   }
 
-  /** Any press, key or note ends the landing. */
+  /**
+   * Any press, key or note ends the landing; not the second half of the double tap that opened the room, and a press ends it
+   * as it is let go, so the room never takes its release.
+   */
   private watchLanding(): void {
     if (!this.landing) return;
-    const skip = (): void => { if (this.sys.isActive()) this.back(); };
-    this.input.once('pointerdown', skip);
+    const from = performance.now();
+    let pressed = false;
+    const skip = (): void => { if (this.sys.isActive() && performance.now() - from >= DOUBLE_TAP_MS) this.back(); };
+    this.input.on('pointerdown', () => { pressed = true; });
+    this.input.on('pointerup', () => { if (pressed) skip(); });
     this.onWindowKey((e) => {
-      if (e.key === 'Tab' || e.repeat) return;
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || /^(Tab|Shift|Control|Alt|AltGraph|Meta|F\d+)$/.test(e.key)) return;
       e.preventDefault();
       e.stopImmediatePropagation();
       skip();

@@ -2,7 +2,7 @@
 // The teacher's boat on the map, her landing on her day, and Kiur's offer of the piano from the shoulder in a scene.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { clickButton, expectNoErrors, letGameRun, openGame, sceneButton, waitForScene, type PageErrors } from './helpers';
+import { activeScenes, clickButton, expectNoErrors, letGameRun, openGame, sceneButton, waitForScene, type PageErrors } from './helpers';
 
 const NOW = '1998-11-20T12:00:00';
 
@@ -33,6 +33,8 @@ async function playedBadly(page: Page): Promise<void> {
   });
 }
 
+const leaveRoomFor = (page: Page, scene: string) => page.evaluate((key) => { window.__game.scene.stop('profile'); window.__game.scene.start(key); }, scene);
+
 type Boat = { progress: number; days: number; landing: boolean } | null;
 const boat = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('keriMap') as unknown as { boatState: Boat }).boatState);
 const offered = (page: Page, scene: string) => page.evaluate((key) => (window.__game.scene.getScene(key) as unknown as { offered: { piece: string; landed: boolean } | null }).offered, scene);
@@ -43,7 +45,7 @@ test.describe('the teacher comes to Keri (ft_1_27)', () => {
     const errors = await open(page, '1998-11-23');
     await clickButton(page, 'profiles', 0);
     await waitForScene(page, 'profile');
-    await page.evaluate(() => window.__game.scene.getScene('profile').scene.start('keriMap'));
+    await leaveRoomFor(page, 'keriMap');
     await waitForScene(page, 'keriMap');
     await expect.poll(() => boat(page)).toMatchObject({ days: 3, landing: false });
     const button = await sceneButton(page, 'keriMap', "The teacher's boat: 3 days");
@@ -72,7 +74,7 @@ test.describe('the teacher comes to Keri (ft_1_27)', () => {
     await letGameRun(page, 5, 400);
     await shot(page, 'landing-3-room');
     // the room again the same day: she is there at once
-    await page.evaluate(() => window.__game.scene.getScene('profile').scene.start('profile'));
+    await leaveRoomFor(page, 'profile');
     await expect.poll(() => speaker(page)).not.toBeNull();
     expectNoErrors(errors);
   });
@@ -81,6 +83,8 @@ test.describe('the teacher comes to Keri (ft_1_27)', () => {
     const errors = await open(page, '1998-11-20', '&landing=1');
     await clickButton(page, 'profiles', 0);
     await waitForScene(page, 'keriMap');
+    // past the moment in which a press is still the double tap that opened the room
+    await letGameRun(page, 5, 700);
     await page.evaluate(() => { window.__virtualDevice!.press(60, 80); window.__virtualDevice!.release(60); });
     await waitForScene(page, 'profile');
     await expect.poll(() => speaker(page)).not.toBeNull();
@@ -92,7 +96,7 @@ test.describe('the teacher comes to Keri (ft_1_27)', () => {
     await playedBadly(page);
     await clickButton(page, 'profiles', 0);
     await waitForScene(page, 'profile');
-    await page.evaluate(() => window.__game.scene.getScene('profile').scene.start('crossroads'));
+    await leaveRoomFor(page, 'crossroads');
     await waitForScene(page, 'crossroads');
     await expect.poll(() => offered(page, 'crossroads')).toMatchObject({ piece: 'little-steps' });
     await shot(page, 'offer-1-flies');
@@ -115,12 +119,14 @@ test.describe('the teacher comes to Keri (ft_1_27)', () => {
     await playedBadly(page);
     await clickButton(page, 'profiles', 0);
     await waitForScene(page, 'profile');
-    await page.evaluate(() => window.__game.scene.getScene('profile').scene.start('knoll'));
+    await leaveRoomFor(page, 'knoll');
     await waitForScene(page, 'knoll');
     await expect.poll(() => offered(page, 'knoll')).toEqual({ piece: 'little-steps', landed: true });
+    // the arrow keys and Enter reach the board's own choices alone, never somebody behind it
+    expect(await page.evaluate(() => (window.__game.scene.getScene('knoll') as unknown as { focusables(): { labelText: string }[] }).focusables().map((b) => b.labelText))).toEqual(['Play it', 'Not now']);
     await page.keyboard.press('Escape');
     await expect.poll(() => offered(page, 'knoll')).toBeNull();
-    expect(await page.evaluate(() => window.__game.scene.isActive('knoll'))).toBe(true);
+    expect(await activeScenes(page)).toContain('knoll');
     expectNoErrors(errors);
   });
 });

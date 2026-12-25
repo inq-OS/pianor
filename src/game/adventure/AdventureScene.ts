@@ -232,7 +232,15 @@ export class AdventureScene extends PixelScene {
   };
   /** Nothing is chosen with the keys while the view glides, as nothing shows to be pressed. */
   protected override focusables(): PixelButton[] {
-    return this.glidingUp === null ? super.focusables() : [];
+    if (this.glidingUp !== null) return [];
+    const all = super.focusables();
+    if (!this.boardAsks) return all;
+    const board = all.filter(({ labelText }) => this.boardWords.includes(labelText));
+    return board.length > 0 ? board : all;
+  }
+  /** A wanderer's, the helper's or Kiur's board waits for an answer, and nothing lies over it. */
+  private get boardAsks(): boolean {
+    return !this.talk && !this.menuOpen && Boolean(this.wandererLine?.ask || this.helperAsking || this.offer?.landed);
   }
   protected override asStudentWaits(): boolean {
     return !this.free || this.menuOpen;
@@ -404,7 +412,7 @@ export class AdventureScene extends PixelScene {
     if (this.playedHere()) return this.pianoWayOut();
     if (this.book) return this.book.places();
     const all = super.pianoTargets();
-    if (this.menuOpen || !(this.wandererLine?.ask || this.helperAsking || this.offer?.landed)) return all;
+    if (!this.boardAsks) return all;
     const board = all.filter(({ name }) => this.boardWords.includes(name));
     return board.length > 0 ? board : all;
   }

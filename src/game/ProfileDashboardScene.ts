@@ -1033,7 +1033,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
     if (visit !== this.worldVisit || !this.sys.isActive()) return;
     // the telephone rings once the curriculum is read (ft_1_34)
     const changed = this.takeCurriculum(curriculum);
-    if (!late && curriculum !== null && this.showsLanding(player, curriculum, log ?? EMPTY_PRACTICE_LOG)) return;
+    if (!late && this.showsLanding(player, curriculum, log ?? EMPTY_PRACTICE_LOG)) return;
     this.showAvailable(cast);
     if (curriculum !== null) this.speak(player, curriculum, log ?? EMPTY_PRACTICE_LOG, cast, late);
     if (!late) void this.askOnShoulder(visit);
@@ -1070,9 +1070,9 @@ export class ProfileDashboardScene extends RoomPictureScene {
    * sails in and she walks to the house; then this room again, with her in the doorway. Once a day, and never over something
    * the student has begun here or come back with. True when the map opens.
    */
-  private showsLanding(player: string, curriculum: Curriculum, log: PracticeLog): boolean {
+  private showsLanding(player: string, curriculum: Curriculum | null, log: PracticeLog): boolean {
     const { flags } = contextOf(this);
-    if (flags.landing === false || flags.autoplay || !motionAllowed()) return false;
+    if (curriculum === null || flags.landing === false || flags.autoplay || !motionAllowed()) return false;
     if (this.heard || this.errandBack || this.kiurPiece || !this.roomFree || askedToday(player, 'landing', this.day)) return false;
     const now = this.now(), minutes = now.getHours() * 60 + now.getMinutes();
     if (teacherToday({ day: this.day, minutes, curriculum, statuses: this.statusesOf(curriculum, log), world: this.world! }, PRESENCE_RULES).checkup === null) return false;
