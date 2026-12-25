@@ -21,7 +21,7 @@ const all = (count: number): number[][] => (count === 0 ? [[]] : all(count - 1).
 const placements = new Map([1, 2, 3, 4].map((count) => [count, all(count).flatMap((notes) => placed(notes) ?? []).filter((o) => count < 4 || new Set(o.notes).size > 2)] as const));
 const degree = (n: number) => (n % 7) + 1;
 const request: IdeaRequest = {
-  half: 4, repeated: false, beat: BEAT, bar: 4 * BEAT, cells: CELLS, whole: placements, beats: placements, placed, degree,
+  half: 4, repeated: false, beat: BEAT, bar: 4 * BEAT, cells: CELLS, whole: placements, beats: placements, placed, degree, diminished: 7, leads: 5,
   canMove: (from, to) => Math.abs(to - from) <= 4, asks: () => false, jars: () => false,
   question: [3, 2], answer: [2, 1], showAt: -1, problem: () => null, dislike: () => 0,
 };

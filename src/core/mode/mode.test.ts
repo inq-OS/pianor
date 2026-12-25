@@ -5,7 +5,7 @@ import type { Spelling } from '../chart/pitch';
 import { compilePiece } from '../piece/compile';
 import { melodyIn } from '../transpose';
 import { MODE_COLOURS } from '../variation';
-import { colourName, MODE_STEP_IDS, MODE_STEPS, modeCounts, modeMiss, modePage, modeRound, modeRounds, nextModeRound, type ModeRound, type ModeStep, type ModeStepId } from './index';
+import { colourFor, colourName, MODE_STEP_IDS, MODE_STEPS, modeCounts, modeMiss, modePage, modeRound, modeRounds, nextModeRound, type ModeRound, type ModeStep, type ModeStepId } from './index';
 
 const WHOLE = { from: 0, to: 3 };
 const { major, minor } = MODE_COLOURS;
@@ -88,6 +88,22 @@ describe('a tune in both colours (ft_1_76 rules 1 to 3)', () => {
   it('ft_1_76.AC2 off the page every note is asked, the first too', () => {
     const off = round(sixths, 'page');
     expect(off.asked).toEqual(off.turned.notes.map((_, i) => i));
+  });
+
+  it('ft_1_76.AC8 the last steps change one note of a tune into the old mode beside the plain one, each line under its own signature', () => {
+    const mix = round(tune('E G A B | c B G F | E D C2 | C4 |]'), 'lowSeventh', MODE_COLOURS.mixolydian);
+    expect([names(mix.turned), mix.turned.keyMap[0]!.fifths, mix.written.keyMap[0]!.fifths]).toEqual(['E G A Bb C Bb G F E D C C', -1, 0]);
+    expect([colourName(mix, 'written', 'B'), colourName(mix, 'turned', 'B')]).toEqual(['C', 'C mix']);
+    const folk = tune('A c e f | e d c2 | B c A2 | A4 |]', 'Am'), dor = round(folk, 'highSixth', MODE_COLOURS.dorian), back = round(folk, 'highSixth', minor);
+    expect([names(dor.turned), names(back.turned)]).toEqual(['A C E F# E D C B C A A', names(folk)]);
+    expect([colourName(back, 'written', 'B'), colourName(back, 'turned', 'B')]).toEqual(['A dor', 'Am']);
+    expect(modeRounds(sixths, WHOLE, step('lowSeventh'), MODE_COLOURS.mixolydian, 's')).toEqual([]);
+    expect(modeRounds(tune('A c e f | e ^G A2 | c4 | A4 |]', 'Am'), WHOLE, step('highSixth'), MODE_COLOURS.dorian, 's')).toEqual([]);
+  });
+
+  it('ft_1_76.AC8 a colour a step has not is served by the nearer of its two', () => {
+    expect([colourFor(step('line'), minor), colourFor(step('line'), major)]).toEqual([minor, major]);
+    expect([colourFor(step('lowSeventh'), minor), colourFor(step('highSixth'), major)]).toEqual([MODE_COLOURS.mixolydian, MODE_COLOURS.dorian]);
   });
 
   it('ft_1_76.AC2 the steps stand in the order they are saved', () => {

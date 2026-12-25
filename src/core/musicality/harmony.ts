@@ -3,7 +3,7 @@
  * (Viterbi), so a chord holds until the notes ask for another; or the chords written with the piece, which stand over them. Pure.
  */
 import type { Chart } from '../chart';
-import { keyAlters, keyAt, tonicStep } from '../chart/key.ts';
+import { keyAlters, keyAt, homeStep } from '../chart/key.ts';
 import { spellingToMidi, STEPS } from '../chart/pitch.ts';
 import { firstPrintedBar, pulsesPerBar } from '../chart/time.ts';
 import { writtenBars } from '../backing/chordNames.ts';
@@ -51,7 +51,7 @@ export function homeClasses(chart: Chart, tick: number): { own: ReadonlySet<numb
   const key = keyAt(chart.keyMap, tick);
   const alters = keyAlters(key.fifths);
   const own = new Set(STEPS.map((step) => pitchClass(spellingToMidi({ step, alter: alters[step], octave: 4 }))));
-  const step = tonicStep(key.fifths, key.mode);
+  const step = homeStep(key);
   const tonic = pitchClass(spellingToMidi({ step, alter: alters[step], octave: 4 }));
   if (key.mode === 'minor') own.add(pitchClass(tonic - 1)).add(pitchClass(tonic - 3));
   return { own, tonic, mode: key.mode };

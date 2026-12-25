@@ -10,7 +10,8 @@ export { atHome, SLIP_SHORTEST, slipChoices, slipped, tooShort, type SlipChoice 
 export { timeSlipped, timeSlips, type TimeSlip, type TimeSlipBy } from './timeSlip.ts';
 export { handFor, inKey, keyNote, lineOf, tracksOf } from './parts.ts';
 export { DOTTED_ARGS } from './dotted.ts';
-export { MODE_ARGS, MODE_COLOURS } from './mode.ts';
+export { MODE_COLOURS } from '../chart/key.ts';
+export { MODE_ARGS } from './mode.ts';
 export { homesOf, KEY_MAX, SHIFT_MAX, type Home } from './move.ts';
 export { parseRecipe, rebuild } from './recipe.ts';
 export { WARM_UP_ARGS, warmUpFor, type WarmUp } from './warmUp.ts';

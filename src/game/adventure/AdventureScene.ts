@@ -82,6 +82,7 @@ import { panelBitmap } from '../ui/pixel/frames';
 import { learnBook } from '../ui/pixel/standArt';
 import type { ToolbarItem } from '../ui/pixel/PixelScene';
 import { MODE_COLOURS } from '../../core/variation';
+import { colourToday } from '../../core/character/mood';
 import { ailmentToday, helpedWith, lastAilment, unwellToday, type Ailing, type Ailment, type AilmentNeed } from '../../core/ailment/ailment';
 import { ailmentPicture, ailmentThought, THOUGHT_SIZE, tuneThought } from '../ui/pixel/ailmentArt';
 import { TurnsView } from './turnsView';
@@ -2603,8 +2604,8 @@ export class AdventureScene extends PixelScene {
     const concept = CONCEPTS.get(visitor);
     const asks = concept && conceptClimbs(concept, GENERATOR_LADDERS, profiles.ladderLevels);
     if (!concept || !asks || !conceptFormOn(profiles.learnSettings.conceptExchange)) return null;
-    const voice = CHARACTERS.get(visitor)?.voice;
-    return { concept, ...(voice ? { voice: { id: voice, share: VOICE_RULES.share } } : {}), ...asks, rules: EXCHANGE_RULES, seed: this.exchangeSeed(visitor), levels: companyOf(profiles.ladderLevels) };
+    const who = CHARACTERS.get(visitor), voice = who?.voice, colour = who ? colourToday(who, this.todayString(), profiles.profile.id) : 0;
+    return { concept, ...(voice ? { voice: { id: voice, share: VOICE_RULES.share, ...(colour ? { colour } : {}) } } : {}), ...asks, rules: EXCHANGE_RULES, seed: this.exchangeSeed(visitor), levels: companyOf(profiles.ladderLevels) };
   }
 
   /** The day's warm-up with a concept character (ft_1_52 rule 4); none after today's first answered exchange, or while Kiur shows the exchange. */

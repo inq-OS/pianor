@@ -3,6 +3,7 @@ import { SOME_PARTS, songChartId } from './chartId.ts';
 import { clefsIn, withClefs, type ClefChange } from '../chart/clefs.ts';
 import { chordSymbols, withoutChordSymbols } from '../chart/chordSymbols.ts';
 import { directionsIn, type Direction } from '../chart/directions.ts';
+import { sameKey } from '../chart/key.ts';
 import { CHART_SCHEMA_VERSION, type Chart, type ChartPhrase } from '../chart/schema.ts';
 import { swingPhase } from '../chart/swing.ts';
 import { beatQuarters, meterAt, PPQ, sameMeter } from '../chart/time.ts';
@@ -142,7 +143,7 @@ export function songChart(song: Song, chartOf: (pieceId: string) => Chart | unde
     const b0 = out.bars.length;
     for (const e of chart.tempoMap) pushChange(out.tempoMap, { ...e, tick: e.tick + t0 }, (a, b) => a.bpm === b.bpm);
     for (const e of chart.meterMap) pushChange(out.meterMap, { ...e, tick: e.tick + t0 }, sameMeter);
-    for (const e of chart.keyMap) pushChange(out.keyMap, { ...e, tick: e.tick + t0 }, (a, b) => a.fifths === b.fifths && a.mode === b.mode);
+    for (const e of chart.keyMap) pushChange(out.keyMap, { ...e, tick: e.tick + t0 }, sameKey);
     for (const track of chart.tracks) if (!out.tracks.some((t) => t.id === track.id)) out.tracks.push(track);
     for (const n of chart.notes) out.notes.push({ ...n, tick: n.tick + t0, bar: n.bar + b0 });
     for (const r of chart.rests) out.rests.push({ ...r, tick: r.tick + t0, bar: r.bar + b0 });

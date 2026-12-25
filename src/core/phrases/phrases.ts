@@ -7,7 +7,7 @@
 import type { Chart } from '../chart';
 
 type Note = Chart['notes'][number];
-import { keyAlters, keyAt, tonicStep } from '../chart/key.ts';
+import { keyAlters, keyAt, homeStep } from '../chart/key.ts';
 import { pulseTicks, ticksPerBar } from '../chart/time.ts';
 import type { PieceId } from '../contracts';
 
@@ -118,7 +118,7 @@ function signature(chart: Chart, span: BarSpan): string {
 
 function endsHome(chart: Chart, note: Note): boolean {
   const key = keyAt(chart.keyMap, note.tick);
-  const tonic = tonicStep(key.fifths, key.mode);
+  const tonic = homeStep(key);
   return note.spelling.step === tonic && note.spelling.alter === keyAlters(key.fifths)[tonic];
 }
 

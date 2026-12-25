@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { clefsOf } from '../chart/clefs.ts';
 import { asPrinted } from '../chart/octaveLines.ts';
 import { diatonicIndex, noteName, STEPS, type Step } from '../chart/pitch.ts';
-import { keyAt, tonicStep } from '../chart/key.ts';
+import { keyAt, homeStep } from '../chart/key.ts';
 import type { Chart } from '../chart/schema.ts';
 import { tieLinks } from '../chart/ties.ts';
 import { barIndexAtTick } from '../chart/time.ts';
@@ -142,7 +142,7 @@ function factsOf(sounding: Chart): Fact[] {
     const track = play.get(n.track);
     if (!track) return;
     const key = keyAt(chart.keyMap, n.tick);
-    const tonic = STEPS.indexOf(tonicStep(key.fifths, key.mode));
+    const tonic = STEPS.indexOf(homeStep(key));
     const stepThing = (steps.notes.get(i) ?? []).find((t) => t.startsWith('interval '));
     const step = stepThing === undefined || stepThing === 'interval wider' ? (stepThing ? Infinity : null) : Number(stepThing.slice('interval '.length));
     facts.push({
