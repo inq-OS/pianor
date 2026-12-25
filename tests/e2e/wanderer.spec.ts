@@ -4,7 +4,7 @@ import { LITTLE_STEPS, activeScenes, clickButton, expectNoErrors, letGameRun, op
 
 type Here = { ids: string[]; saying: string | null; asking: boolean };
 const here = (page: Page, key = 'knoll') => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { wanderersHere: Here }).wanderersHere, key);
-const press = (page: Page, key = 'knoll') => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { pressWanderer(id: string): boolean }).pressWanderer('traveller'), key);
+const press = (page: Page, key = 'knoll') => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { pressWanderer(id: string): boolean }).pressWanderer('sailor'), key);
 const world = (page: Page) => page.evaluate(async () => {
   const { profiles } = window.__game.registry.get('context');
   return (await profiles.worldOf(profiles.profile.id)) as { items: string[]; wandererGifts?: unknown[] };
@@ -17,7 +17,7 @@ test.describe('a wanderer the teacher sends (ft_1_37)', () => {
       const { profiles } = window.__game.registry.get('context');
       const d = new Date();
       const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-      const ok = await profiles.saveCurriculum(profiles.profiles[0].id, { base: 85, pieces: [], calendar: [], cast: { sent: [{ wanderer: 'traveller', day, piece: 'little-steps' }] } });
+      const ok = await profiles.saveCurriculum(profiles.profiles[0].id, { base: 85, pieces: [], calendar: [], cast: { sent: [{ wanderer: 'sailor', day, piece: 'little-steps' }] } });
       if (!ok) throw new Error('the curriculum was not saved');
     });
     await clickButton(page, 'profiles', 0);
@@ -28,13 +28,13 @@ test.describe('a wanderer the teacher sends (ft_1_37)', () => {
       await page.evaluate((s) => { for (const o of ['knoll', 'docks', 'crossroads', 'plaza']) window.__game.scene.stop(o); window.__game.scene.start(s); }, k);
       await waitForScene(page, k);
       await page.waitForFunction((s) => (window.__game.scene.getScene(s) as unknown as { today: unknown }).today !== null, k);
-      if ((await here(page, k)).ids.includes('traveller')) { key = k; break; }
+      if ((await here(page, k)).ids.includes('sailor')) { key = k; break; }
     }
     expect(key).not.toBe('');
-    expect((await here(page, key)).ids).toEqual(['traveller']);
+    expect((await here(page, key)).ids).toEqual(['sailor']);
     // its guitar joins the music of the place, and is silent while it speaks (ft_1_41.AC6, ft_1_41.AC8)
     const heard = () => page.evaluate(() => window.__game.registry.get('context').audio.music.whoIsHere as string[] | null);
-    await expect.poll(heard).toContain('traveller');
+    await expect.poll(heard).toContain('sailor');
     expect(await press(page, key)).toBe(true);
     expect(await here(page, key)).toMatchObject({ saying: 'Would you play me Little Steps?', asking: true });
     await expect.poll(heard).toBeNull();
@@ -47,7 +47,7 @@ test.describe('a wanderer the teacher sends (ft_1_37)', () => {
     // both answers are on the board with their words: Not now closes the ask, and the wanderer stays to be asked again
     await clickButton(page, key, await sceneButton(page, key, 'Not now'));
     await expect.poll(async () => (await here(page, key)).asking).toBe(false);
-    expect((await here(page, key)).ids).toEqual(['traveller']);
+    expect((await here(page, key)).ids).toEqual(['sailor']);
     expect(await press(page, key)).toBe(true);
     await letGameRun(page, 10, 400);
     const words = await page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { root: { list: { name: string; visible: boolean; x: number; width: number }[] } }).root.list.filter((o) => o.name.endsWith(':word') && o.visible).map((o) => ({ name: o.name, x: o.x, width: o.width })), key);
@@ -65,14 +65,14 @@ test.describe('a wanderer the teacher sends (ft_1_37)', () => {
     const after = await world(page);
     expect(after.items).toHaveLength(1);
     expect(after.wandererGifts).toHaveLength(1);
-    // one keepsake a day: a press asks nothing more, it hears first what the traveler waits for (ft_1_25.AC10), then that
+    // one keepsake a day: a press asks nothing more, it hears first what the sailor waits for (ft_1_25.AC10), then that
     // but first, once, which tune it was playing (ft_1_82.AC13)
     await page.evaluate(() => { window.__game.registry.get('context').audio.music.tuneOf = () => 'auld-lang-syne'; });
     expect(await press(page, key)).toBe(true);
     expect(await here(page, key)).toMatchObject({ saying: 'That was "Auld Lang Syne". It is in your book.', asking: false });
     expect(await press(page, key)).toBe(true);
     expect(await here(page, key)).toMatchObject({ saying: 'Learn 3 more tunes, and I will come to the bonfire place more often.', asking: false });
-    // the line covers no button in the top corners, wherever the traveler has walked to
+    // the line covers no button in the top corners, wherever the sailor has walked to
     const under = await page.evaluate((k) => {
       const scene = window.__game.scene.getScene(k) as unknown as { root: { list: { name: string; x: number; y: number; width: number }[] }; cornerStrip: { rows: number; left: number; right: number } };
       const line = scene.root.list.find((o) => o.name === 'wandererLine')!, { rows, left, right } = scene.cornerStrip;
@@ -122,37 +122,37 @@ test.describe('a wanderer the teacher sends (ft_1_37)', () => {
   });
 });
 
-/** Puts the traveller in scene `key` today without the day's draw, once the scene has read who stands there. */
-async function standTravellerIn(page: Page, key: string): Promise<void> {
+/** Puts the sailor in scene `key` today without the day's draw, once the scene has read who stands there. */
+async function standSailorIn(page: Page, key: string): Promise<void> {
   await page.evaluate(() => { window.__game.scene.stop('menu'); });
   await page.evaluate((k) => { window.__game.scene.start(k); }, key);
   await waitForScene(page, key);
   await page.waitForFunction((k) => (window.__game.scene.getScene(k) as unknown as { today: unknown }).today !== null, key);
   await page.evaluate((k) => {
     const scene = window.__game.scene.getScene(k) as unknown as { today: unknown; redraw(): void };
-    scene.today = { characters: {}, wanderers: { traveller: { scene: k, piece: 'little-steps' } } };
+    scene.today = { characters: {}, wanderers: { sailor: { scene: k, piece: 'little-steps' } } };
     scene.redraw();
   }, key);
 }
 
-const traveller = (page: Page, key: string) => page.evaluate((k) => {
+const sailor = (page: Page, key: string) => page.evaluate((k) => {
   const scene = window.__game.scene.getScene(k) as unknown as { buttons: { options: { label: string } }[]; stanceOf(id: string): { scale: number } | null };
-  return { pressable: scene.buttons.some((b) => b.options.label === 'Traveler'), scale: scene.stanceOf('traveller')?.scale ?? null };
+  return { pressable: scene.buttons.some((b) => b.options.label === 'Sailor'), scale: scene.stanceOf('sailor')?.scale ?? null };
 }, key);
 
 test.describe('a wanderer in any scene', () => {
   test('a wanderer in a scene whose first place is far out on the sea stands on a near place, full size and pressable', async ({ page }) => {
     const errors = await openGame(page);
-    await standTravellerIn(page, 'docks');
-    await expect.poll(async () => (await traveller(page, 'docks')).pressable).toBe(true);
-    // the docks' first place is far out on the sea, drawn at 0.4: the traveller stands on the shingle at full size
-    expect((await traveller(page, 'docks')).scale).toBe(1);
+    await standSailorIn(page, 'docks');
+    await expect.poll(async () => (await sailor(page, 'docks')).pressable).toBe(true);
+    // the docks' first place is far out on the sea, drawn at 0.4: the sailor stands on the shingle at full size
+    expect((await sailor(page, 'docks')).scale).toBe(1);
     expectNoErrors(errors);
   });
 
   test('Esc while a wanderer asks closes the ask and stays in the scene; Esc again leaves', async ({ page }) => {
     const errors = await openGame(page);
-    await standTravellerIn(page, 'knoll');
+    await standSailorIn(page, 'knoll');
     expect(await press(page)).toBe(true);
     expect((await here(page)).asking).toBe(true);
     await page.keyboard.press('Escape');

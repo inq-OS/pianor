@@ -762,7 +762,7 @@ function heldTextureOf(random: Random, ladders: readonly Ladder[], levels: Reado
   const notes = drawn.bars.map(() => home);
   const fifth = fifthFrom(ladders, levels, allowed, home);
   const questionEnd = lastNoteOf(drawn.bars[drawn.form.bars - 1]!);
-  if (fifth !== null && questionEnd !== null && OVER_FIFTH.has(allowed.degree(questionEnd)) && random.chance(HOME_FIFTH_SHARE)) {
+  if (fifth !== null && questionEnd !== null && OVER_FIFTH.has(allowed.degree(questionEnd)) && (random.chance(HOME_FIFTH_SHARE) || only === 'home-fifth')) {
     notes[drawn.form.bars - 1] = fifth;
     return { kind: 'home-fifth', bars: notes.map((n) => holding([n])) };
   }
@@ -2236,7 +2236,7 @@ export function remake(made: MadePair, change: RemakeChange, context: PoolContex
   const opened: Record<string, number> = { ...d.levels, ...(handsTop > 0 ? { hands: handsTop } : {}) };
   if (both) raiseTo(opened, { [both.ladder]: both.level, ...leftHandPosition(readingBranches(context.ladders), both) });
   const hands = texture === null ? ONE_HAND : handsOf(random, context.ladders, opened, allowed, drawn, true, texture, { exact: true, contrary: change.kind === 'texture' ? null : texturesAllowed(context.ladders, d.levels).has('broken-chord') });
-  if (!hands) return refuse(`no ${texture} under this tune`);
+  if (!hands || missesFifth(change, hands)) return refuse(`no ${texture} under this tune`);
   const clash = hands.held && handsProblem(drawn, hands.held, allowed);
   if (clash) return refuse(clash);
   const id = `${made.id}-${slug(remakeWord(change))}`;
@@ -2259,6 +2259,9 @@ export function remake(made: MadePair, change: RemakeChange, context: PoolContex
     },
   };
 }
+
+/** Whether a left hand asked to move to the fifth would hold the home note throughout in its place. */
+const missesFifth = (change: RemakeChange, hands: Hands): boolean => change.kind === 'texture' && change.texture === 'home-fifth' && hands.kind !== 'home-fifth';
 
 /** How far each ladder's demand went from one profile to another; the ladders that did not move left out. */
 function demandMoved(from: Readonly<Record<string, number>>, to: Readonly<Record<string, number>>): Record<string, number> {
