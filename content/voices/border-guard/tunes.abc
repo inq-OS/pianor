@@ -351,3 +351,110 @@ V:RH
 z B ^F G- G B G2 | z =B ^F G- G B G2 | z f e G- G f e2 | z f e G- G f e2 |
 z f e A- A f e2 | z e c =A _G E C z | z G B ^F G !>!d3 | z G B ^F G !>!d3 |
 z c B D- D c B2 | z2 ^F G E =F3 | E B =A B c B c ^c | d2 B A- A2 z2 |]
+
+X:18
+T:Ballin' the Jack
+R:ballin-the-jack
+R:swing
+S:Chris Smith (died 1949), Jim Burris (died 1923); published 1913; its chorus; an open score file from the PDMX dataset (QmUVd3qaDTzHEEkmRs75YcCYE5E1vbkCX9FfsAitCdXsuP)
+Z:CC0-1.0
+M:4/4
+L:1/8
+Q:1/4=132
+K:Bb
+V:RH clef=treble
+V:RH
+d d =B B G2 A2 | d =B2 G- G2 A _A | G G A A B2 A G | B B A A G2 z2 |
+F F G G A2 G F | c A2 F- F2 d ^c | d ^c d B =B c c A | (B A) G A- A2 z2 |
+d d =B B G2 A2 | d =B2 G- G2 A _A | G G A A B2 A G | B A2 G- G2 B c |
+_d2 B2 d2 B2 | d c2 B- B2 G2 | c2 d2 e2 c2 | d ^c d B- B2 z2 |]
+
+X:19
+T:Pretty Baby
+R:pretty-baby
+R:swing
+S:Tony Jackson (died 1921), Egbert Van Alstyne (died 1951), Gus Kahn (died 1941); published 1916; its chorus; an open score file from the PDMX dataset (QmXJBSuFNyZczPiJkSzWKDEjReje7d5HGDpacqckYnBLeE)
+Z:CC0-1.0
+M:4/4
+L:1/8
+Q:1/4=116
+K:Eb
+V:RH clef=treble
+V:RH
+B c | d f d B A c A G | F A F E D2 B =B | c2 G4 B =B | c2 G4 B c |
+d f d B A c A G | F A F E D2 B =B | c2 G4 B =B | c2 G4 G F |
+E =E F ^F G e _d G | B A G A- A2 A A | A2 G2 c2 G2 | F6 B c |
+d f d B A c A G | F A F E D2 z2 | z2 e c d c B2 | e6 |]
+
+X:20
+T:You Made Me Love You
+R:you-made-me-love-you
+S:James Monaco (died 1945), Joseph McCarthy (died 1943); published 1913; its chorus; an open score file from the PDMX dataset (QmWseeA6ehvr6Mkfna8Su1WBPXAn69yk3FpyAVwCbHqN7n)
+Z:CC0-1.0
+M:4/4
+L:1/8
+Q:1/4=108
+K:C
+V:RH clef=treble
+V:RH
+E2 B4 A2 | G4 ^F3 F | F E F E F D2 E | F E F E F D3 |
+z2 d2 d2 B2 | A4 B4 | z ^G A G A =G E C | z ^G A G A =G E C |
+z A3 _A2 A _B- | B A2 G- G E3 | z E3 E2 _E D- | D8 |
+z D3 ^F2 A d- | d4 d2 B A- | A2 B2 A2 _A G- | G8 |
+E2 B4 A2 | G4 ^F3 F | F E F E F D2 E | F E F E F D3 |
+z d3 d2 B2 | A4 B4 | ^G2 B A G2 B A | ^G A B A G2 z2 |
+A2 _B2 A2 B2 | A _B2 A- A E2 E | D D ^F F A A c c | d e2 d- d c3 |
+z e3 d2 c A- | A2 B2- B G3 | c8- | c6 z2 |]
+
+X:21
+T:The Japanese Sandman
+R:japanese-sandman
+S:Richard Whiting (died 1938), Raymond Egan (died 1952); published 1920; its chorus; an open score file from the PDMX dataset (QmexGN5icdDYvRzQDrQYBKsaquKgdA3HKTf9SxbfCNmo2h)
+Z:CC0-1.0
+M:4/4
+L:1/8
+Q:1/4=116
+K:F
+V:RH clef=treble
+V:RH
+z2 c A c A c2 | A4 A4- | A2 c A c A c2 | A8 |
+z2 c A c A c2 | d4 c4 | z A c A c A G2 | F8 |
+z2 c A c A c2 | A4 A4- | A2 c A c A c2 | ^c8 |
+z2 e ^c e c e2 | ^c4 =B4 | z2 =B ^G B G B2 | A8 |
+z2 c A c A c2 | A4 A4- | A2 c d c A G2 | F8 |
+z2 A F A F A2 | F4 F4- | F2 A F A F A2 | G8 |
+z2 c A c A c2 | A4 A4- | A2 c A c A c2 | f8 |
+z2 d A d A d2 | A4 A4- | A2 c A c A G2 | F8 |]
+
+X:22
+T:My Gal Sal
+R:my-gal-sal
+S:Paul Dresser (died 1906); published 1905; its chorus, one note put right after its twin; an open score file from the PDMX dataset (QmcJwvG6fq3AVAtncBn11mTuoF2qummnpo4AWULZtvf6eU)
+Z:CC0-1.0
+M:3/4
+L:1/8
+Q:1/4=120
+K:Bb
+V:RH clef=treble
+V:RH
+F2 | F4 F2 | G2 B3 c | d6- | d4 F F | F4 F2 | G2 B3 c | d6- |
+d4 d d | d2 ^c2 d2 | A2 B2 c2 | c2 B2 A2 | B2 c2 d2 | c6 | G6 | c6- |
+c4 F2 | F4 F2 | G2 B3 c | d6- | d4 B c | d4 d2 | c2 d2 c2 | B6- |
+B4 B2 | B2 G2 B2 | G2 F3 ^F | G2 F2 D2 | E2 G3 B | d6 | c6 | B6- | B4 |]
+
+X:23
+T:If You Were the Only Girl
+R:only-girl-in-the-world
+S:Nat Ayer (died 1952), Clifford Grey (died 1941); published 1916; its chorus; an open score file from the PDMX dataset (QmcLYQEGZkmtAkit2RKFeXUithf68ZD2kqPngcdRbx7Rrn)
+Z:CC0-1.0
+M:4/4
+L:1/8
+Q:1/4=112
+K:C
+V:RH clef=treble
+V:RH
+E2 | G4 A2 B2 | A6 G2 | A,4 C2 E D- | D6 E2 | G4 E2 G2 | E6 D2 | G8- |
+G6 z2 | c3 A c2 A2 | c A- A2 c2 A2 | c4 F3 F- | F6 z2 | B3 G B2 G2 | B G- G2 B2 G2 | B4 E3 E- |
+E6 E2 | G4 A2 B2 | A6 G2 | A,4 C2 E D- | D6 E2 | G4 E2 G2 | E6 D2 | G8- |
+G6 z2 | c4 c3 c- | c6 c2 | B4 A G- G2 | B2 B G- G4 | A4 A3 A- | A6 A2 | G4 F E- E2 |
+G2 G E- E2 E2 | D4 E2 F2 | c3 c- c4 | B4 A2 G2 | F6 E2 | E4 D2 E2 | G4 E3 C- | C8- | C2 z4 |]

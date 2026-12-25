@@ -2,12 +2,13 @@ import Phaser from 'phaser';
 import { LIST_BOTTOM_MARGIN, pagerBoxes } from '../../../core/layout/cardGrid';
 import type { PageSlice } from '../../../core/layout/paging';
 import { ART_DETAIL, FRAME_ROWS, VINE_ROWS, frameCorners, frameView, toolbarLayout, type FrameView } from '../../../core/layout/frame';
-import { BUBBLE_SLOTS, PIN_EDGE, SLIDER_CELLS, bubbleLayout, nextChoice, settingsBar, settingsColumn, crosshairLines, sausageOutline, bubblePage, bubblePress, bubbleTooltipBox, cellSpan, keyBadgeBox, pinFlow, PIN_DENSE, pinRows, sliderArc, sliderFraction, sliderPoint, sliderStep, twoFingerTap, twoFingersSlid, wheelChoice, type BubbleLayout, type SliderArc } from '../../../core/layout/bubble';
+import { BUBBLE_SLOTS, PIN_EDGE, SLIDER_CELLS, bubbleLayout, nextChoice, settingsBar, settingsColumn, settingsTooltipBox, crosshairLines, sausageOutline, bubblePage, bubblePress, bubbleTooltipBox, cellSpan, keyBadgeBox, pinFlow, PIN_DENSE, pinRows, sliderArc, sliderFraction, sliderPoint, sliderStep, twoFingerTap, twoFingersSlid, wheelChoice, type BubbleLayout, type SliderArc } from '../../../core/layout/bubble';
 import type { PixelView } from '../../../core/layout/pixelView';
 import type { EndKeys } from '../../../core/navigation/pianoNavigation';
 import { planLines, rowTags } from '../../../core/layout/navLines';
 import { rectCentre, type Rect } from '../../../core/layout/rect';
 import { dropMenuLayout } from '../../../core/layout/dropMenu';
+import { rowTooltipBox } from '../../../core/layout/tooltip';
 import { t, type StringKey } from '../../../core/text/strings';
 import { clipToWidth, fitToWidth } from '../../../core/text/clip';
 import { PianoNavigator, type PianoPlay, type PianoTarget } from '../piano/PianoNavigator';
@@ -444,7 +445,7 @@ export abstract class PixelScene extends Phaser.Scene {
   protected visit = 0;
   /** The open drop-down menu, if any: its container and its choices (which are also in `buttons` while it is open). */
   /** The open menu; `ring` and `outer` are the bubble's options and open choices for the arrows, `option` closes the choices back to their option; `previews` are its choices' previews, taken away when it closes (a closing menu sends no pointer-out); `shows` marks what it was opened for, and is told when it closes. */
-  private menu: { container: Phaser.GameObjects.Container; buttons: PixelButton[]; focusBefore: FocusBefore; bubble?: boolean; backpack?: boolean; centre?: { x: number; y: number }; aim?: { x: number; y: number }; reopen?: (focus: string | undefined) => void; ring?: PixelButton[]; outer?: PixelButton[]; option?: () => void; previews?: ((on: boolean) => void)[]; shows?: (open: boolean) => void; slider?: OpenSlider } | null = null;
+  private menu: { container: Phaser.GameObjects.Container; buttons: PixelButton[]; focusBefore: FocusBefore; bubble?: boolean; backpack?: boolean; centre?: { x: number; y: number }; aim?: { x: number; y: number }; reopen?: (focus: string | undefined) => void; ring?: PixelButton[]; /** Of a menu the arrows walk: the choice in use, where they start. */ inUse?: PixelButton; outer?: PixelButton[]; option?: () => void; previews?: ((on: boolean) => void)[]; shows?: (open: boolean) => void; slider?: OpenSlider } | null = null;
   /** F1 in the piece maker: every band item with a key shows it in its corner. */
   protected shortcutsShown = false;
   /**
@@ -1359,9 +1360,11 @@ export abstract class PixelScene extends Phaser.Scene {
    * else (the button it opened from too) or Esc only closes it. One menu at a time; drawing the screen again closes it.
    * With `paper` the menu is no panel of keys: `paper` paints its sheet (so many layout cells, drawn on the fine grid) and
    * the choices are lines written on it (the main menu, ft_1_07), or with `itemLook: 'bagItem'` pictures lying on it (the
-   * open backpack); `pad` is the room round the choices, when the paper needs more than a panel's.
+   * open backpack); `pad` is the room round the choices, when the paper needs more than a panel's. On a screen whose arrows
+   * do not move between buttons, `walk` lets them walk this menu, Enter or Space picking, as in the bubble: opened by
+   * the `keyboard` the choice in use has the focus at once. With `names: 'beside'` a choice's name stands beside the panel, over no other choice.
    */
-  protected openMenu(anchor: { rect: { x: number; y: number; width: number; height: number } }, items: readonly (MenuItem | null)[], options: { cell: { w: number; h: number }; columns: number; least?: number; foot?: number; groups?: readonly number[]; focus?: number; shows?: (open: boolean) => void; open?: 'below' | 'above'; paper?: (width: number, height: number) => Bitmap; pad?: number; itemLook?: 'bagItem' }): void {
+  protected openMenu(anchor: { rect: { x: number; y: number; width: number; height: number } }, items: readonly (MenuItem | null)[], options: { cell: { w: number; h: number }; columns: number; least?: number; foot?: number; groups?: readonly number[]; focus?: number; shows?: (open: boolean) => void; open?: 'below' | 'above'; paper?: (width: number, height: number) => Bitmap; pad?: number; itemLook?: 'bagItem'; walk?: 'pointer' | 'keyboard'; names?: 'beside' }): void {
     this.closeMenu();
     const above = this.screenFrame.top;
     const bounds = { x: 0, y: -above, w: this.px.width, h: above + this.mainRows + (this.screenFrame.band?.rows ?? 0) };
@@ -1383,6 +1386,7 @@ export abstract class PixelScene extends Phaser.Scene {
         ...this.sharpMenu(), ...rectCentre(layout.cells[i]!), label: item.label, iconOnly: item.icon !== undefined || item.drawing !== undefined,
         ...(item.drawing ? { icon: createBitmap(1, 1) } : {}),
         ...(item.icon ? { icon: item.icon } : {}), ...(item.fineIcon ? { fineIcon: true } : {}), ...(item.tooltip ? { tooltip: item.tooltip } : {}), ...(item.keepCase ? { keepCase: true } : {}),
+        ...(options.names ? { tooltipAt: (size, screen) => rowTooltipBox({ ...layout.cells[i]!, x: layout.panel.x, w: layout.panel.w }, size, screen) } : {}),
         ...(item.disabled ? { disabled: true } : {}), ...(options.paper ? { look: options.itemLook ?? ('ink' as const) } : {}),
         ...(item.preview ? { onHover: item.preview } : {}),
         onClick: () => {
@@ -1412,9 +1416,11 @@ export abstract class PixelScene extends Phaser.Scene {
       if (item.shortcut) this.keyBadge(container, button, item.shortcut);
       buttons.push(button);
     });
-    this.menu = { container, buttons, focusBefore: this.focusNow(), previews: items.flatMap((item) => (item?.preview ? [item.preview] : [])), ...(options.shows ? { shows: options.shows } : {}) };
+    const inUse = buttons[Math.max(0, items.filter((item) => item !== null).findIndex((item) => item.active === true))];
+    this.menu = { container, buttons, focusBefore: this.focusNow(), previews: items.flatMap((item) => (item?.preview ? [item.preview] : [])), ...(options.shows ? { shows: options.shows } : {}), ...(options.walk && inUse ? { ring: buttons, inUse } : {}) };
     options.shows?.(true);
     this.buttons.push(...buttons);
+    if (options.walk === 'keyboard') this.focusOn(inUse);
     // the keyboard starts on the choice in use
     if (this.keyboardNavigation) {
       this.focusIndex = options.focus ?? Math.max(0, items.filter((item) => item !== null).findIndex((item) => item.active === true));
@@ -2403,17 +2409,19 @@ export abstract class PixelScene extends Phaser.Scene {
     const outer = this.menu?.outer?.filter((b) => !b.disabled) ?? [];
     const ring = outer.length > 0 ? outer : this.menu?.ring?.filter((b) => !b.disabled) ?? [];
     const walk = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-    // Enter or Space picks the focused option before the screen under the bubble hears the key
-    if (this.bubbleIsOpen && (e.key === 'Enter' || e.key === ' ') && this.focusedButton) {
+    // Enter or Space picks the focused option before the screen under the menu hears the key; with nothing
+    // focused a menu the arrows walk takes them all the same, so Space never starts the play over under it
+    if ((e.key === 'Enter' || e.key === ' ') && this.menu?.ring && (this.focusedButton || this.menu.inUse)) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      if (!e.repeat) this.focusedButton.press();
+      if (!e.repeat) this.focusedButton?.press();
       return true;
     }
     if (walk !== undefined && ring.length > 0) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      const at = this.focusedButton ? ring.indexOf(this.focusedButton) : -1;
+      const from = this.focusedButton ?? this.menu?.inUse;
+      const at = from ? ring.indexOf(from) : -1;
       this.focusOn(ring[at < 0 ? 0 : (at + walk + ring.length) % ring.length]);
       return true;
     }
@@ -2770,7 +2778,7 @@ export abstract class PixelScene extends Phaser.Scene {
       const button = new PixelButton(this, container, {
         ...this.sharpMenu(), ...rectCentre(r), label: choice.label, labelWidth: r.w - CELL_PAD, look: 'bubble',
         ...(choice.icon ? { icon: choice.fineIcon ? signOnly(choice.icon, BUBBLE_SIGN, BUBBLE_SIGN) : choice.icon, iconOnly: true, ...(choice.fineIcon ? { fineIcon: true } : {}) } : {}),
-        tooltip: choice.tooltip ?? choice.label, ...(choice.disabled ? { disabled: true } : {}), ...(choice.keepCase ? { keepCase: true } : {}),
+        tooltip: choice.tooltip ?? choice.label, tooltipAt: (size, at) => settingsTooltipBox(boxes, i, size, at), ...(choice.disabled ? { disabled: true } : {}), ...(choice.keepCase ? { keepCase: true } : {}),
         ...(choice.preview ? { onHover: choice.preview } : {}),
         onClick: () => {
           if (choice.stay) {
