@@ -18,7 +18,7 @@ import { composePassage, pieceTraits, type Passage, type SightFocus } from '../c
 import { barMarks, chosenFrame, countPassage, learnedPiece, type CountedPassage } from '../core/sight/round';
 import { afterFirstSight, firstSightQuest } from '../core/learn/sideQuests';
 import type { SightLog } from '../core/sight/log';
-import { parseSightRules } from '../core/sight/rules';
+import { parseSightRules, rulesFor, type SightRules } from '../core/sight/rules';
 import { heldFrame, type Frame } from '../core/sight/staircase';
 import { STYLES, type StyleName } from '../core/solo/chorus';
 import { displayText } from '../core/text/language';
@@ -313,6 +313,11 @@ export class FirstSightScene extends PixelScene {
     }
   }
 
+  /** The rules in the focus read now: a blues may be twelve bars long. */
+  private get rules(): SightRules {
+    return rulesFor(RULES, focusId(this.baseline ? { kind: 'any' } : this.passageFocus()));
+  }
+
   /** The frame passages are written to now: the baseline set's while one runs. */
   private get playFrame(): Frame {
     return this.baseline?.frame ?? this.frame;
@@ -343,6 +348,8 @@ export class FirstSightScene extends PixelScene {
     this.settle = null;
     const { pieces } = contextOf(this);
     const focus = this.baseline ? { kind: 'any' as const } : this.passageFocus();
+    // a length only the focus before had is left with it
+    this.frame = heldFrame(this.frame, this.rules);
     this.seeds += 1;
     const seed = `${Date.now().toString(36)}-${this.seeds}`;
     this.passage = composePassage({ seed, frame: this.playFrame, focus }, passageContext(pieces.handWrittenCharts()));
@@ -414,7 +421,7 @@ export class FirstSightScene extends PixelScene {
     const counted = this.again ? null : countPassage(profiles.sightLog, {
       at: new Date(), seed: this.passage.seed, frame: this.playFrame, focus: focusId(set ? { kind: 'any' } : this.passageFocus()), level: this.passage.level, chart: session.chart,
       cover: this.playCover, measures, ms: performance.now() - this.shownMs, noPiece: this.learnedTraits() === null, ...(set ? { baseline: { last: set.done + 1 >= RULES.baseline.passages } } : {}),
-    }, RULES, XP_RULES, MAX_LEVEL);
+    }, this.rules, XP_RULES, MAX_LEVEL);
     this.result = { measures, counted, levelUp: null };
     // its evidence (rule 11): the notes right on time, for sight-reading and the focus's topics
     const round = counted && trainerRound(TRAINER_TOPICS, { kind: 'sight', focus: set ? { kind: 'any' } : this.passageFocus() });
@@ -492,7 +499,7 @@ export class FirstSightScene extends PixelScene {
   /** A frame the student set (rule 10): the next passage is written to it at once, and the log keeps it. */
   private setFrame(change: Partial<Pick<Frame, 'level' | 'bars' | 'bpm'>>): void {
     this.baseline = null;
-    this.frame = chosenFrame({ ...this.frame, ...change }, RULES, MAX_LEVEL);
+    this.frame = chosenFrame({ ...this.frame, ...change }, this.rules, MAX_LEVEL);
     const { profiles } = contextOf(this);
     void profiles.saveSight({ ...profiles.sightLog, frame: this.frame });
     // the value shows at once; the passage is written once the wheel or the picks stop
@@ -520,7 +527,7 @@ export class FirstSightScene extends PixelScene {
 
   /** The baseline set (the reading baseline of ft_1_49): ten counted passages at this frame, any music, no cover. */
   private startBaseline(): void {
-    this.baseline = { frame: { ...this.frame }, done: 0 };
+    this.baseline = { frame: heldFrame(this.frame, RULES), done: 0 };
     this.newPassage();
   }
 
@@ -582,7 +589,8 @@ export class FirstSightScene extends PixelScene {
   private items() {
     const frame = this.playFrame;
     const levels = LEVELS.map((l) => l.level).sort((a, b) => a - b);
-    const bars = Array.from({ length: (RULES.bars.max - RULES.bars.min) / RULES.bars.step + 1 }, (_, i) => RULES.bars.min + i * RULES.bars.step);
+    const { min, max, step } = this.rules.bars;
+    const bars = Array.from({ length: (max - min) / step + 1 }, (_, i) => min + i * step);
     const tempi = Array.from({ length: Math.floor((RULES.bpm.max - RULES.bpm.min) / RULES.bpm.step) + 1 }, (_, i) => RULES.bpm.min + i * RULES.bpm.step);
     const due = baselineDue(contextOf(this).profiles.sightLog, RULES, new Date());
     const { kind, widest, fifths } = this.focus;

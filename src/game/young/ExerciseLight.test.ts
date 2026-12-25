@@ -39,7 +39,13 @@ async function exercise({ young = true, auto = false } = {}) {
       handlers.get('postupdate')?.();
     }
   };
-  return { light, frames, kept, lit: () => lit.at(-1) ?? [] };
+  /** The screen stands still under the piano's notes or an overlay: no frame comes, but the clock goes on. */
+  const stopped = (seconds: number) => {
+    handlers.get('pause')?.();
+    vi.advanceTimersByTime(seconds * 1000);
+    handlers.get('resume')?.();
+  };
+  return { light, frames, stopped, kept, lit: () => lit.at(-1) ?? [] };
 }
 
 describe('the key light of an exercise (ft_1_61 rule 20)', () => {
@@ -62,6 +68,22 @@ describe('the key light of an exercise (ft_1_61 rule 20)', () => {
     other.frames(60);
     expect(other.lit()).toEqual([]);
     expect(other.light.given).toBe(false);
+  });
+
+  it('ft_1_90.AC10 the wait stands still while the screen is stopped, and a lit key is dark meanwhile', async () => {
+    const { light, frames, stopped, lit } = await exercise();
+    light.ask({ id: 1, keys: [60] });
+    frames(1);
+    stopped(30);
+    frames(0.5);
+    expect(lit()).toEqual([]);
+    expect(light.given).toBe(false);
+    frames(1);
+    expect(lit()).toEqual([60]);
+    stopped(1);
+    expect(lit()).toEqual([]);
+    frames(0.1);
+    expect(lit()).toEqual([60]);
   });
 
   it('ft_1_61.AC26 a single note read before the light counts as beating it, one after the light or a wrong key does not, and the wait is kept on leaving', async () => {

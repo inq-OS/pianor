@@ -31,6 +31,13 @@ export function moveStep(lesson: LessonSource, at: number, by: -1 | 1): LessonSo
   return withSteps(lesson, steps);
 }
 
+/** The step where `after` first differs from `before`, or null when no step does: where an undo or a redo has something to show. */
+export function changedStep(before: LessonSource, after: LessonSource): number | null {
+  const same = (at: number) => JSON.stringify(before.steps[at]) === JSON.stringify(after.steps[at]);
+  const at = Array.from({ length: Math.max(before.steps.length, after.steps.length) }, (_, i) => i).find((i) => !same(i));
+  return at === undefined ? null : Math.min(at, after.steps.length - 1);
+}
+
 /** `block` added at the end of step `step`. */
 export function addBlock(lesson: LessonSource, step: number, block: Block): LessonSource {
   return withBlocks(lesson, step, (blocks) => [...blocks, block]);

@@ -14,8 +14,9 @@ export interface EndKeys {
 }
 
 /** `AX-3 provisional:` all of them. Read at call time (System config, ft_1_63). */
-export const PIANO_NAV_RULES: { on: number; lights: number; callKeys: number; togetherMs: number; callMs: number; notes: number; quietMs: number; settleMs: number; idleS: number; strays: number; strayMs: number; hintPauseS: number; hintS: number } = {
+export const PIANO_NAV_RULES: { on: number; lights: number; callKeys: number; togetherMs: number; callMs: number; notes: number; quietMs: number; settleMs: number; idleS: number; strays: number; strayMs: number; hintPauseS: number; hintS: number; growShare: number; growAsks: number; growMissed: number; growMs: number } = {
   on: 1, lights: 1, callKeys: 2, togetherMs: 250, callMs: 1500, notes: 8, quietMs: 700, settleMs: 250, idleS: 60, strays: 3, strayMs: 1000, hintPauseS: 2, hintS: 4,
+  growShare: 0.5, growAsks: 5, growMissed: 0.2, growMs: 4000,
 };
 
 /** A key never seen let go (a cable pulled, a lost message) stops counting as held after this long. */
@@ -124,14 +125,18 @@ export function callKeys(ends: EndKeys): number[] {
 /** The keys that choose: up to `notes` white keys up from middle C, between the two end keys (a short keyboard has fewer). */
 export function chooseKeys(ends: EndKeys, notes = PIANO_NAV_RULES.notes): number[] {
   const middle = ends.low < 60 && ends.high > 60 ? 60 : ends.low + 1;
+  return whiteKeysUp(middle, ends.high, notes);
+}
+
+/** `count` white keys from `from` up, below `high`. */
+export function whiteKeysUp(from: number, high: number, count: number): number[] {
   const keys: number[] = [];
-  for (let midi = middle; midi < ends.high && keys.length < notes; midi++) if (WHITE.includes(midi % 12)) keys.push(midi);
+  for (let midi = from; midi < high && keys.length < count; midi++) if (WHITE.includes(midi % 12)) keys.push(midi);
   return keys;
 }
 
-/** The keys of a page of `count` things: up to four stand a third or more apart (C, E, G, C), easier to tell on the staff and to hit. */
-export function pageKeys(ends: EndKeys, count: number): number[] {
-  const keys = chooseKeys(ends);
+/** The keys of a page of `count` things out of `keys`: up to four stand a third or more apart (C, E, G, C), easier to tell on the staff and to hit. */
+export function spaced(keys: readonly number[], count: number): number[] {
   const apart = [0, 2, 4, 7].flatMap((i) => keys[i] ?? []);
   return (count <= apart.length ? apart : keys).slice(0, count);
 }
@@ -139,12 +144,32 @@ export function pageKeys(ends: EndKeys, count: number): number[] {
 /**
  * Which thing stands on which note, a page at a time: the things in the order the screen made them (what matters most comes
  * first) are cut into pages of `perPage`, and on a page the notes go up as the things go right, as the keys do. Each entry
- * is the thing's index in `things`; one that takes no press is left out.
+ * is the thing's index in `things`; one that takes no press is left out. `first`: a screen with much on it keeps the first
+ * page to its few most wanted things.
  */
-export function tagPages(things: readonly { readonly x: number; readonly y: number; readonly width: number; readonly height: number; readonly disabled?: boolean }[], perPage: number): number[][] {
+export function tagPages(things: readonly { readonly x: number; readonly y: number; readonly width: number; readonly height: number; readonly disabled?: boolean }[], perPage: number, first = perPage): number[][] {
   const able = things.flatMap((t, i) => (t.disabled ? [] : [i]));
   if (perPage <= 0 || able.length === 0) return [];
   const middle = (i: number) => things[i]!.x + things[i]!.width / 2;
-  return Array.from({ length: Math.ceil(able.length / perPage) }, (_, p) =>
-    able.slice(p * perPage, (p + 1) * perPage).sort((a, b) => middle(a) - middle(b) || things[a]!.y - things[b]!.y || a - b));
+  const head = Math.min(first, perPage), rest = Math.max(0, able.length - head);
+  return Array.from({ length: 1 + Math.ceil(rest / perPage) }, (_, p) =>
+    able.slice(p === 0 ? 0 : head + (p - 1) * perPage, head + p * perPage).sort((a, b) => middle(a) - middle(b) || things[a]!.y - things[b]!.y || a - b));
+}
+
+/**
+ * Tags in one row over things that stand close together: each as near its own thing as it can (`centres`, rising), `gap`
+ * apart at least, between `from` and `to`. More of them than fit are spread evenly.
+ */
+export function spreadRow(centres: readonly number[], gap: number, from: number, to: number): number[] {
+  const last = centres.length - 1;
+  if (last > 0 && last * gap >= to - from) return centres.map((_, i) => from + ((to - from) * i) / last);
+  const row: number[] = [];
+  centres.forEach((c, i) => row.push(Math.max(c, i === 0 ? from : row[i - 1]! + gap)));
+  for (let i = last; i >= 0; i--) row[i] = Math.min(row[i]!, i === last ? to : row[i + 1]! - gap);
+  return row;
+}
+
+/** Whether a changed screen is still the one the notes were given for (a word turned from Off to On), so its page of notes stays. */
+export function samePage(before: readonly string[], after: readonly string[]): boolean {
+  return before.length === after.length && 2 * after.filter((name, i) => name === before[i]).length > after.length;
 }
