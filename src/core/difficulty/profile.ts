@@ -5,7 +5,7 @@
  */
 import { demandOf, type Ladder } from '../concepts/index.ts';
 import type { Chart } from '../chart/schema.ts';
-import { difficultyOf, passageBars, passageChart, type BarRange, type DimensionParts } from './estimator.ts';
+import { difficultyOf, difficultyOfPassage, passageBars, passageChart, type BarRange, type DimensionParts } from './estimator.ts';
 
 export interface Profile {
   /** Per ladder id: the highest level whose new thing the passage holds; 0 for a ladder it holds nothing of. */
@@ -29,7 +29,7 @@ export function profileOf(chart: Chart, ladders: readonly Ladder[], ranges?: rea
   const written = ranges ? passageBars(ranges) : undefined;
   const asWritten = (bar: number) => written?.[bar] ?? bar;
   const found = demandOf(passage, ladders);
-  const d = difficultyOf(passage);
+  const d = ranges ? difficultyOfPassage(chart, ranges) : difficultyOf(chart);
   return {
     demand: found.demand,
     why: Object.fromEntries(Object.entries(found.why).map(([id, why]) => [id, why && { ...why, bar: asWritten(why.bar) }])),

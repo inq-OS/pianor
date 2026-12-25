@@ -37,6 +37,17 @@ export interface HandsFound {
   readonly bar: number;
 }
 
+/** The keys a hand presses: of two voices that strike one key at one moment, the note held longest. */
+export function oneToAKey(struck: readonly ChartNote[], handOf: (track: string) => string): ChartNote[] {
+  const keyOf = (n: ChartNote) => `${handOf(n.track)}|${n.tick}|${n.midi}`;
+  const byKey = new Map<string, ChartNote>();
+  for (const n of struck) {
+    const other = byKey.get(keyOf(n));
+    if (!other || n.dur > other.dur) byKey.set(keyOf(n), n);
+  }
+  return struck.filter((n) => byKey.get(keyOf(n)) === n);
+}
+
 /**
  * What a passage holds of the hands ladder, at the note that holds each: the hand of every pressed note ("right hand",
  * "left hand", by the track's hand or else its clef); a hand pressing when the other is silent and the moment before was
@@ -50,7 +61,8 @@ export function handsThings(chart: Chart): HandsFound[] {
   const handOf = (track: string) => play.get(track)!.hand ?? track;
   const notes = chart.notes.filter((n) => play.has(n.track));
   const continued = new Set([...tieLinks(chart, new Set(play.keys())).continuations].map((i) => chart.notes[i]!));
-  const pressed = notes.filter((n) => !continued.has(n));
+  const struck = notes.filter((n) => !continued.has(n));
+  const pressed = oneToAKey(struck, handOf);
   const indexOf = new Map(chart.notes.map((n, i) => [n, i]));
   const found: HandsFound[] = [];
   const add = (thing: HandsThing, n: ChartNote) => found.push({ thing, note: indexOf.get(n)!, bar: n.bar });
@@ -70,7 +82,7 @@ export function handsThings(chart: Chart): HandsFound[] {
     }
   }
   byTurns(notes, groups, handOf, add);
-  twoVoices(pressed, handOf, add);
+  twoVoices(struck, handOf, add);
   // one hand striking its note again while the other moves is the held note's level, not contrary motion
   handMotion(notes, pressed, groups, handOf, (n, kind, oblique) => add(kind === 'contrary' && oblique ? 'hands over held' : MOTION_THING[kind], n));
   return found;
@@ -94,13 +106,13 @@ function byTurns(notes: readonly ChartNote[], groups: ReadonlyMap<string, Readon
 }
 
 /** The notes of a hand's higher voices in a bar where it plays two voices or more. */
-function twoVoices(pressed: readonly ChartNote[], handOf: (track: string) => string, add: (thing: HandsThing, n: ChartNote) => void): void {
+function twoVoices(struck: readonly ChartNote[], handOf: (track: string) => string, add: (thing: HandsThing, n: ChartNote) => void): void {
   const voices = new Map<string, Set<number>>();
-  for (const n of pressed) {
+  for (const n of struck) {
     const key = `${handOf(n.track)}|${n.bar}`;
     voices.set(key, (voices.get(key) ?? new Set()).add(n.voice));
   }
-  for (const n of pressed) {
+  for (const n of struck) {
     const inBar = voices.get(`${handOf(n.track)}|${n.bar}`)!;
     if (inBar.size > 1 && n.voice !== Math.min(...inBar)) add('two voices', n);
   }

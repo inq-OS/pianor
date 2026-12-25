@@ -6,7 +6,7 @@ import { diatonicIndex, noteName, type Chart, type LevelDefinition } from '../ch
 import type { Finger, FingerHand } from './costs.ts';
 import { PPQ } from '../chart/time.ts';
 import { FingerReader, placedPreferences, type PlacedNote } from './place.ts';
-import { freedSearch } from './search.ts';
+import { freedSearch, struckKeys } from './search.ts';
 import { handSlices, type HandSlices } from './slices.ts';
 
 export interface ChartHand {
@@ -116,7 +116,7 @@ export function costlyFingers(chart: Chart, level?: Pick<LevelDefinition, 'finge
       if (!written || !free) return;
       const extra = written.cost - free.cost;
       if (extra < COSTLY_FINGER) return;
-      const chordBefore = (slices[s - 1]?.pitches.length ?? 0) > 2;
+      const chordBefore = s > 0 && struckKeys(slices[s - 1]!) > 2;
       const afterChord = chordBefore && search(s, { fixed, setDown: true })!.cost - search(s, { fixed: [], setDown: true })!.cost < COSTLY_FINGER;
       fixed.forEach((finger, key) => {
         const better = free.fingers[key];

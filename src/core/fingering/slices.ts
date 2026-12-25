@@ -1,6 +1,6 @@
 /**
  * From the notes of one hand to the slices the search works on (ft_1_30): notes struck at the same tick make one slice,
- * lowest key first. Keeps where each note went, so the found fingers can be written back. Pure.
+ * lowest key first, with the keys the hand still holds from before, so no finger is asked for twice. Keeps where each note went, so the found fingers can be written back. Pure.
  */
 import type { Finger } from './costs.ts';
 import type { FingerSlice } from './search.ts';
@@ -21,8 +21,22 @@ export interface HandNote {
 
 export interface HandSlices {
   slices: FingerSlice[];
-  /** For each note given, in the given order: its slice and its place among that slice's keys. */
+  /**
+   * For each note given, in the given order: its slice and its place among that slice's keys. Two notes on one key at one
+   * moment (two voices) share a place; a key only held on from an earlier slice is no note's place.
+   */
   places: { slice: number; key: number }[];
+}
+
+/** The farthest two keys a hand holds down at once, in semitones: over an octave the pedal holds the note, not the finger. */
+const HOLDS = 12;
+const MOST_KEYS = 5;
+
+/** The keys down when `struck` are struck, lowest first: those and the ones a finger still holds, if one hand can. */
+function keysDown(struck: readonly number[], held: readonly number[]): number[] {
+  const own = [...new Set(struck)];
+  const all = [...new Set([...struck, ...held])].sort((a, b) => a - b);
+  return all.length <= MOST_KEYS && all.at(-1)! - all[0]! <= HOLDS ? all : own.sort((a, b) => a - b);
 }
 
 export function handSlices(notes: readonly HandNote[]): HandSlices {
@@ -36,19 +50,28 @@ export function handSlices(notes: readonly HandNote[]): HandSlices {
     else members.push([i]);
   }
   const places = new Array<{ slice: number; key: number }>(notes.length);
+  let sounding: HandNote[] = [];
   members.forEach((group, s) => {
-    const prev = members[s - 1];
-    group.forEach((i, key) => (places[i] = { slice: s, key }));
+    const prev = slices[s - 1];
     const list = group.map((i) => notes[i]!);
+    const { start } = list[0]!;
+    const into = sounding.filter((n) => n.tieNext === true && n.end === start);
+    sounding = sounding.filter((n) => n.end > start);
+    const pitches = keysDown(list.map((n) => n.midi), sounding.map((n) => n.midi));
+    const at = (midi: number) => list.filter((n) => n.midi === midi);
+    group.forEach((i) => (places[i] = { slice: s, key: pitches.indexOf(notes[i]!.midi) }));
     slices.push({
-      pitches: list.map((n) => n.midi),
-      start: list[0]!.start,
-      end: Math.max(...list.map((n) => n.end)),
-      fixed: list.map((n) => n.finger),
-      preferred: list.map((n) => n.preferred),
+      pitches,
+      start,
+      end: Math.max(...list.map((n) => n.end), ...sounding.filter((n) => pitches.includes(n.midi)).map((n) => n.end)),
+      fixed: pitches.map((midi) => at(midi).find((n) => n.finger !== undefined)?.finger),
+      preferred: pitches.map((midi) => at(midi).find((n) => n.preferred !== undefined)?.preferred),
       setDown: list.some((n) => n.setDown === true),
-      tied: list.map((n) => prev !== undefined && prev.some((p) => notes[p]!.tieNext === true && notes[p]!.midi === n.midi && notes[p]!.end === n.start)),
+      // held on by the same finger: tied into this note, or still down under it
+      tied: pitches.map((midi) => prev !== undefined && prev.pitches.includes(midi) && (at(midi).length === 0 || into.some((n) => n.midi === midi))),
+      held: pitches.map((midi) => at(midi).length === 0),
     });
+    sounding = [...sounding, ...list];
   });
   return { slices, places };
 }

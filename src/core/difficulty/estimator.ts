@@ -6,13 +6,13 @@
  * triplets, a second voice in one hand and imported pieces are scored the day the compiler can make them.
  */
 import { tempoChanges } from '../chart/words.ts';
-import { barIndexAtTick, clefsIn, clefsOf, withClefs, type ClefChange, diatonicIndex, pickupTicks, PPQ, tickToMs, type Chart, type ChartNote } from '../chart/index.ts';
+import { barIndexAtTick, clefsIn, clefsOf, withClefs, type ClefChange, diatonicIndex, pickupTicks, PPQ, tickToMs, ticksPerBar, type Chart, type ChartNote } from '../chart/index.ts';
 import { keyAlters } from '../chart/key.ts';
 import { isBlackKey } from '../chart/pitch.ts';
-import { tieLinks } from '../chart/ties.ts';
+import { tieChain, tieLinks, type TieLinks } from '../chart/ties.ts';
 import { sliceChart } from '../chart/section.ts';
 import { complexityOf } from '../properties/complexity.ts';
-import { handMotion } from '../concepts/index.ts';
+import { handMotion, oneToAKey } from '../concepts/index.ts';
 
 /** What makes one bar hard, measured over the notes the student plays (play tracks; accompaniment is not counted). */
 export interface BarFeatures {
@@ -30,7 +30,7 @@ export interface BarFeatures {
   accidentals: number;
   /** The share of the bar's sounding time, over its pressed notes, that is on black keys, 0 to 1: a note split in two changes nothing. */
   blackKeys: number;
-  /** Extra keys one hand presses together (a three-note chord is 2). */
+  /** Extra keys one hand presses together (a three-note chord is 2); a key two voices share is one key. */
   chordNotes: number;
   /**
    * How the hands move against each other (program-difficulty section 4.4), each a share of the bar's presses, 0 to 1. A
@@ -194,6 +194,13 @@ export function changesLoad(piece: Pick<PieceFeatures, 'meterChanges' | 'keyChan
   return Math.log2(1 + w.meterChanges * piece.meterChanges + w.keyChanges * piece.keyChanges + w.tempoChanges * piece.tempoChanges);
 }
 
+/** How long a pressed note sounds in its own bar, the notes tied after it there included: a half note, or two quarters tied. */
+function heldInBar(chart: Chart, ties: TieLinks, n: ChartNote): number {
+  if (!n.tieNext) return n.dur;
+  const own = tieChain(ties, chart.notes.indexOf(n)).map((i) => chart.notes[i]!).filter((m) => m.bar === n.bar);
+  return own.reduce((sum, m) => sum + m.dur, n.dur);
+}
+
 type LengthKind = 'plain' | 'dotted' | 'tuplet';
 
 /** A written length is plain (a whole note halved k times), dotted (once or twice) or anything else: a tuplet. */
@@ -217,15 +224,43 @@ function phaseKey(phase: number): 'half' | 'quarter' | 'third' | 'other' | null 
 }
 const PHASE_WEIGHT = { half: 1, quarter: 1, third: 2.5, other: 2 } as const;
 
+/**
+ * The ticks of its meter each bar lacks before its first note: what a pick-up leaves out, and what stood before the second
+ * part of a bar cut in two (a repeat that begins inside a bar); 0 for every other bar. The beat is counted from there, so an
+ * eighth before the first bar line does not move every beat after it.
+ */
+function leadIns(chart: Chart): number[] {
+  const missing = chart.bars.map((b) => {
+    const meter = [...chart.meterMap].reverse().find((m) => m.tick <= b.startTick) ?? chart.meterMap[0]!;
+    return Math.max(0, ticksPerBar(meter) - (b.endTick - b.startTick));
+  });
+  const pickup = pickupTicks(chart.bars, chart.meterMap) > 0;
+  const out: number[] = [];
+  chart.bars.forEach((b, i) => {
+    if (i === 0) return out.push(pickup ? missing[0]! : 0);
+    const before = chart.bars[i - 1]!;
+    const cut = out[i - 1] === 0 && missing[i]! > 0 && missing[i] === before.endTick - before.startTick;
+    return out.push(cut ? missing[i]! : 0);
+  });
+  return out;
+}
+
 /** Difficulty of the notes and rests the student plays, per bar and for the whole piece. */
 export function difficultyOf(chart: Chart): Difficulty {
+  return scoreOf(chart, leadIns(chart));
+}
+
+/** `difficultyOf` with each bar's lead-in given (`leadIns`): a passage keeps those of the piece it is cut from. */
+function scoreOf(chart: Chart, leads: readonly number[]): Difficulty {
   const play = new Map(chart.tracks.filter((t) => t.role === 'play').map((t) => [t.id, t]));
   const handOf = (track: string) => play.get(track)!.hand ?? track;
   const notes = chart.notes.filter((n) => play.has(n.track));
   const rests = chart.rests.filter((r) => play.has(r.track));
   const graces = (chart.graces ?? []).filter((g) => play.has(g.track));
-  const continued = new Set([...tieLinks(chart, new Set(play.keys())).continuations].map((i) => chart.notes[i]!));
-  const pressed = notes.filter((n) => !continued.has(n));
+  const ties = tieLinks(chart, new Set(play.keys()));
+  const continued = new Set([...ties.continuations].map((i) => chart.notes[i]!));
+  const struck = notes.filter((n) => !continued.has(n));
+  const pressed = oneToAKey(struck, handOf);
 
   const bars = chart.bars.map((bar) => ({
     bar,
@@ -244,8 +279,9 @@ export function difficultyOf(chart: Chart): Difficulty {
     graces: 0,
   }));
 
-  for (const n of notes) bars[n.bar]!.phases.add(n.tick % PPQ);
-  for (const r of rests) bars[r.bar]!.phases.add(r.tick % PPQ);
+  const phaseIn = (bar: number, tick: number) => (tick - chart.bars[bar]!.startTick + leads[bar]!) % PPQ;
+  for (const n of notes) bars[n.bar]!.phases.add(phaseIn(n.bar, n.tick));
+  for (const r of rests) bars[r.bar]!.phases.add(phaseIn(r.bar, r.tick));
   for (const g of graces) {
     const b = bars[barIndexAtTick(chart.bars, g.tick)]!;
     b.graces++;
@@ -258,8 +294,13 @@ export function difficultyOf(chart: Chart): Difficulty {
     b.presses++;
     b.onsets.add(`${handOf(n.track)}|${n.tick}`);
     if (n.spelling.alter !== keyAlters(keyAt(n.tick).fifths)[n.spelling.step]) b.accidentals++;
-    b.noteTicks += n.dur;
-    if (isBlackKey(n.midi)) b.blackTicks += n.dur;
+    const held = heldInBar(chart, ties, n);
+    b.noteTicks += held;
+    if (isBlackKey(n.midi)) b.blackTicks += held;
+  }
+  // a key two voices share is one press, but still two voices to read
+  for (const n of struck) {
+    const b = bars[n.bar]!;
     const voices = b.voices.get(handOf(n.track)) ?? new Set<number>();
     b.voices.set(handOf(n.track), voices.add(n.voice));
   }
@@ -497,8 +538,9 @@ export function passageBars(ranges: readonly BarRange[]): number[] {
  */
 export function difficultyOfPassage(chart: Chart, ranges: readonly BarRange[]): Difficulty {
   const joined = passageChart(chart, ranges);
-  const d = difficultyOf(joined);
   const written = passageBars(ranges);
+  const leads = leadIns(chart);
+  const d = scoreOf(joined, written.map((bar) => leads[bar]!));
   const printedOffset = pickupTicks(chart.bars, chart.meterMap) > 0 ? 0 : 1;
   return { ...d, bars: d.bars.map((b, i) => ({ ...b, index: written[i]!, printed: written[i]! + printedOffset })), hardest: [...new Set(d.hardest.map((i) => written[i]!))] };
 }

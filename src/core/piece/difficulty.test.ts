@@ -167,6 +167,20 @@ describe('difficultyOf, per bar', () => {
     expect(grace.score).toBeGreaterThan(bar0(run([60, 62, 64, 65])).score);
   });
 
+  it('a held note written as two tied ones in its bar is as hard as the one note', () => {
+    const half = bar0([{ tick: 0, dur: 2 * Q, midi: 61 }, ...run([60, 62]).map((n) => ({ ...n, tick: n.tick + 2 * Q }))]);
+    const tied = bar0([{ tick: 0, dur: Q, midi: 61, tieNext: true }, { tick: Q, dur: Q, midi: 61 }, ...run([60, 62]).map((n) => ({ ...n, tick: n.tick + 2 * Q }))]);
+    expect(tied.features).toEqual(half.features);
+  });
+
+  it('a key two voices of a hand share is one key pressed, no chord', () => {
+    const chart = chartWith([...run([60, 62, 64, 65]), { tick: 0, dur: BAR, midi: 60 }]);
+    chart.notes[4]!.voice = 2;
+    const shared = difficultyOf(chart).bars[0]!.features;
+    expect(shared).toMatchObject({ presses: 4, chordNotes: 0, extraVoices: 1 });
+    expect(difficultyOf(chartFromAbc('[CE] D E F |]')).bars[0]!.features).toMatchObject({ presses: 5, chordNotes: 1 });
+  });
+
   it('counts only the notes the student plays, not accompaniment', () => {
     const rh = run([60, 62, 64, 65]);
     expect(bar0([...rh, ...run([48, 50, 52, 53], Q / 2, 0, 'bk')])).toEqual(bar0(rh));
@@ -283,6 +297,37 @@ describe('pointsOf (d157)', () => {
 });
 
 describe('difficultyOfPassage', () => {
+  it('a bar has the same rhythm after a pick-up of an eighth, in an x/8 meter and on its own', () => {
+    const triplets = (tick: number): N[] => [60, 62, 64].map((midi, i) => ({ tick: tick + i * (Q / 3), dur: Q / 3, midi }));
+    const full = [...triplets(0), ...run([65, 67, 65]).map((n) => ({ ...n, tick: n.tick + Q }))];
+    const later = [{ tick: 0, dur: Q / 2, midi: 59 }, ...full.map((n) => ({ ...n, tick: n.tick + Q / 2 }))];
+    const bars = [{ index: 0, startTick: 0, endTick: Q / 2 }, { index: 1, startTick: Q / 2, endTick: Q / 2 + BAR }];
+    const plain = chartWith(full);
+    const pickup = { ...plain, bars, notes: chartWith(later).notes.map((n) => ({ ...n, bar: n.tick < Q / 2 ? 0 : 1 })) };
+    expect(difficultyOf(plain).bars[0]!.features.rhythm).toBe(1.5);
+    expect(difficultyOf(pickup).bars[1]!.features.rhythm).toBe(1.5);
+    expect(difficultyOfPassage(pickup, [{ first: 1, last: 1 }]).bars[0]!.features.rhythm).toBe(1.5);
+    // an eighth before the bar line is off the beat, alone or not
+    expect(difficultyOfPassage(pickup, [{ first: 0, last: 0 }]).bars[0]!.parts).toEqual(difficultyOf(pickup).bars[0]!.parts);
+    const threeEight = chartFromAbc('C3/4 D/4 E/2 | C3/4 D/4 E/2 |]', { meter: '3/8', hands: ['RH'] });
+    const [first, second] = difficultyOf(threeEight).bars;
+    expect(second!.features.rhythm).toBe(first!.features.rhythm);
+  });
+
+  it('a bar cut in two by a repeat keeps its beat in the second part', () => {
+    const at = BAR + 3 * Q;
+    const notes: N[] = [...run([60, 62, 64, 62]), ...run([60, 62, 64], Q, 1), { tick: at, dur: Q / 2, midi: 65 }, { tick: at + Q / 2, dur: Q / 4, midi: 67 }, { tick: at + 0.75 * Q, dur: Q / 4, midi: 65 }, ...run([64, 62, 60, 60], Q, 2)];
+    const whole = chartWith(notes);
+    const lines = [0, BAR, at + Q / 2, 2 * BAR, 3 * BAR];
+    const cut = {
+      ...whole,
+      bars: lines.slice(1).map((endTick, index) => ({ index, startTick: lines[index]!, endTick })),
+      notes: whole.notes.map((n) => ({ ...n, bar: lines.findIndex((_, i) => n.tick < lines[i + 1]!) })),
+    };
+    // the second part: half a beat in, then a quarter of a beat later
+    expect(difficultyOf(cut).bars.map((b) => b.features.rhythm)).toEqual([0, 0, 1, 0]);
+  });
+
   // Bar 1 sits low (C position), bar 2 high (G5 position), bar 3 low again.
   const piece = chartWith([...run([60, 62, 64, 62], Q, 0), ...run([79, 81, 83, 81], Q, 1), ...run([60, 62, 64, 62], Q, 2)]);
 

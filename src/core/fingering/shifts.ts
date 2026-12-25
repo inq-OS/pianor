@@ -8,7 +8,7 @@
  */
 import { diatonicIndex, type Chart, type LevelDefinition } from '../chart';
 import { chartHands } from './chart';
-import { bestFingering, type FingerSlice } from './search';
+import { bestFingering, struckKeys, type FingerSlice } from './search';
 
 export interface HandShift {
   /** The chart's index of the note where the hand is in its new place (a chord's lowest key). */
@@ -43,7 +43,7 @@ const written = (slice: FingerSlice | undefined): boolean => slice?.fixed?.some(
  * the next note. Where every note has one (a study by Czerny), a finger closer than its key is a narrow hand, not a move.
  */
 const placesHand = (slices: readonly FingerSlice[], s: number): boolean =>
-  slices[s]!.setDown === true && slices[s]!.pitches.length === 1 && slices[s + 1] !== undefined && !written(slices[s + 1]);
+  slices[s]!.setDown === true && struckKeys(slices[s]!) === 1 && slices[s + 1] !== undefined && !written(slices[s + 1]);
 
 export function handShifts(chart: Chart, level?: Pick<LevelDefinition, 'fingerings'>): HandShift[] {
   const out: HandShift[] = [];
@@ -58,9 +58,11 @@ export function handShifts(chart: Chart, level?: Pick<LevelDefinition, 'fingerin
         thumb = null;
         return;
       }
-      const note = slotted[s]![0]!;
-      const keys = slotted[s]!.map((n) => diatonicIndex(chart.notes[n]!.spelling));
-      const here = handPlace(hand, thumb, keys, fingers, placesHand(sliced.slices, s));
+      // a key only held on from before has no note here
+      const struck = fingers.flatMap((finger, key) => (slotted[s]![key] === undefined ? [] : [{ note: slotted[s]![key]!, finger }]));
+      const { note } = struck[0]!;
+      const keys = struck.map((k) => diatonicIndex(chart.notes[k.note]!.spelling));
+      const here = handPlace(hand, thumb, keys, struck.map((k) => k.finger), placesHand(sliced.slices, s));
       if (thumb !== null && here !== thumb) out.push({ note, direction: here > thumb ? 'up' : 'down', keys: Math.abs(here - thumb) });
       thumb = here;
     });

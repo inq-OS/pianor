@@ -5,7 +5,7 @@
  * at most 10 for a chord, each with a few places of the hand), the branch metric is `transitionCost`, `placeCost` and the
  * stance's own cost, and the survivor path is the fingering. Linear in the number of onsets. Pure.
  */
-import { FINGERS, handPlaces, placeCost, reachCost, REST_RELIEF, REST_TICKS, sliceCost, transitionCost, type Finger, type FingerHand } from './costs.ts';
+import { FINGERS, handPlaces, placeCost, reachCost, REST_RELIEF, REST_TICKS, sliceCost, transitionCost, type Finger, type FingerHand, type Placed } from './costs.ts';
 
 /** One onset of one hand: the keys struck together, lowest first. Times in ticks. */
 export interface FingerSlice {
@@ -21,6 +21,11 @@ export interface FingerSlice {
   before?: readonly (Finger | undefined)[];
   /** The key is tied from the same key in the onset before (not struck again): it keeps that finger. */
   tied?: readonly boolean[];
+  /**
+   * The key is only held on from before, no note of this onset (it is `tied` too): it keeps its finger, so no other key gets
+   * it and the hand's order holds, and it costs nothing else.
+   */
+  held?: readonly boolean[];
   /**
    * The author wrote a finger where the hand has time to be lifted and set down anew (a phrase begins, or the note before
    * was long): the move into this slice costs nothing, however far or with the same finger.
@@ -85,9 +90,18 @@ function statesOf(hand: FingerHand, slice: FingerSlice): readonly (readonly Fing
   return all.filter((p) => p.every((f, i) => fixed[i] === undefined || fixed[i] === f));
 }
 
+/** How many keys a slice strikes, those only held on left out. */
+export const struckKeys = ({ pitches, held }: FingerSlice): number => pitches.filter((_, i) => !held?.[i]).length;
+
+/** The keys struck in a slice and their fingers, those only held on left out. */
+function struck({ pitches, held }: FingerSlice, fingers: readonly Finger[]): Placed {
+  if (!held?.some(Boolean)) return { pitches, fingers };
+  return { pitches: pitches.filter((_, i) => !held[i]), fingers: fingers.filter((_, i) => !held[i]) };
+}
+
 /** What a slice with these fingers costs on its own: its fingers, keys off the hand position's fingers, and keys off the fingers they had before. */
 function ownCost(hand: FingerHand, slice: FingerSlice, fingers: readonly Finger[]): number {
-  let points = sliceCost(hand, { pitches: slice.pitches, fingers });
+  let points = sliceCost(hand, struck(slice, fingers));
   slice.preferred?.forEach((f, i) => {
     if (f !== undefined && f !== fingers[i]) points += POSITION_BIAS;
   });
@@ -99,15 +113,17 @@ function ownCost(hand: FingerHand, slice: FingerSlice, fingers: readonly Finger[
 
 /** What the fingers' move from the slice before costs, a tied key that changes finger and one finger on two neighbouring keys included. */
 function moveCost(hand: FingerHand, prev: { slice: FingerSlice; fingers: readonly Finger[] }, slice: FingerSlice, fingers: readonly Finger[]): number {
-  let points = transitionCost(hand, { pitches: prev.slice.pitches, fingers: prev.fingers }, { pitches: slice.pitches, fingers }, Math.max(0, slice.start - prev.slice.end));
-  if (fingers.length === 1 && prev.fingers.length === 1 && fingers[0] === prev.fingers[0]) {
-    const apart = Math.abs(slice.pitches[0]! - prev.slice.pitches[0]!);
+  const from = struck(prev.slice, prev.fingers);
+  const to = struck(slice, fingers);
+  let points = transitionCost(hand, from, to, Math.max(0, slice.start - prev.slice.end));
+  if (to.fingers.length === 1 && from.fingers.length === 1 && to.fingers[0] === from.fingers[0]) {
+    const apart = Math.abs(to.pitches[0]! - from.pitches[0]!);
     if (apart === 1 || apart === 2) points += SAME_FINGER_STEP * (slice.start - prev.slice.end >= REST_TICKS ? REST_RELIEF : 1);
   }
   slice.tied?.forEach((tied, i) => {
     if (!tied) return;
-    const from = prev.slice.pitches.indexOf(slice.pitches[i]!);
-    if (from >= 0 && prev.fingers[from] !== fingers[i]) points += TIE_CHANGE;
+    const before = prev.slice.pitches.indexOf(slice.pitches[i]!);
+    if (before >= 0 && prev.fingers[before] !== fingers[i]) points += TIE_CHANGE;
   });
   return points;
 }
@@ -123,7 +139,7 @@ interface Stance {
 
 function stancesOf(hand: FingerHand, slice: FingerSlice, all: readonly (readonly Finger[])[] = statesOf(hand, slice)): Stance[] {
   return all.flatMap((fingers) => {
-    const placed = { pitches: slice.pitches, fingers };
+    const placed = struck(slice, fingers);
     const placing = placings(hand, fingers.length).findIndex((p) => p.every((f, i) => f === fingers[i]));
     const own = ownCost(hand, slice, fingers);
     return handPlaces(hand, placed).map((place) => ({ fingers, placing, place, own: own + reachCost(hand, placed, place) }));
@@ -146,8 +162,8 @@ const MOST_TABLES = 4000;
 function movesBetween(hand: FingerHand, prev: FingerSlice, slice: FingerSlice): MoveTable {
   const octave = 12 * Math.floor(prev.pitches[0]! / 12);
   const rested = slice.start - prev.end >= REST_TICKS;
-  const tied = slice.tied?.some(Boolean) ? slice.tied.map(Number).join('') : '';
-  const key = `${hand}${prev.pitches.map((p) => p - octave).join()}>${slice.pitches.map((p) => p - octave).join()}${rested ? '|rested' : ''}|${tied}`;
+  const marks = (flags?: readonly boolean[]) => (flags?.some(Boolean) ? flags.map(Number).join('') : '');
+  const key = `${hand}${prev.pitches.map((p) => p - octave).join()}>${slice.pitches.map((p) => p - octave).join()}${rested ? '|rested' : ''}|${marks(slice.tied)}|${marks(prev.held)}|${marks(slice.held)}`;
   let table = tablesMade.get(key);
   if (!table) {
     const from = placings(hand, prev.pitches.length);
