@@ -89,6 +89,10 @@ describe('a bar clean, even and at tempo (ft_1_35 rule 4)', () => {
     expect(counted((i) => (i >= 6 ? 300 : 0))).toEqual([0, 1, 0]);
     // a bar steadily slower than the click by more than its limit, each gap in time: every step of it
     expect(counted((i) => (i >= 4 ? (Math.min(i, 7) - 3) * 60 : 0))).toEqual([0, 4, 0]);
+    // a bar with no gap in time has its steps off the beat by themselves: two half notes, the second one late
+    const halves = chartWith(Array.from({ length: 4 }, (_, i) => ({ tick: i * 960, dur: 960, midi: 60 + i })));
+    const late = pulseRun(halves, played(halves, at(halves, 600, (i) => (i >= 1 ? 300 : 0))), null, { fixedBpm: 100 });
+    expect(playedBars(halves, late, 100 / 1.2, [0, 1], rules, null).map((b) => b.offNotes)).toEqual([1, 0]);
   });
 
   it('ft_1_35.AC1 calls a bar done only once the step awaited is past it', () => {

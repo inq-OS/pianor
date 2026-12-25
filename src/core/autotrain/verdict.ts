@@ -81,7 +81,7 @@ export function playedBars(chart: Chart, run: PulseRun, percent: number, written
     const notes = run.notes.filter((n) => n.bar === bar);
     // a bar is off the beat as a whole when it was played at another pace, not when one pause made it long (rule 9)
     const inTime = paceInTime(run, bar, chart.tempoMap[0]!.bpm);
-    const slow = !atTempo(b?.paceBpm ?? null, passBpm, rules) && (inTime === null || !atTempo(inTime, passBpm, rules));
+    const slow = !atTempo(b?.paceBpm ?? null, passBpm, rules) && inTime !== null && !atTempo(inTime, passBpm, rules);
     out.push({
       bar: writtenBar[bar] ?? bar, verdict: b ? tempoVerdict(b, passBpm, rules) : null, medal: b?.medal ?? null, done: run.complete || awaitedBar === null || bar < awaitedBar,
       notes: notes.length, wrongNotes: run.wrongSteps.filter((w) => w.bar === bar).length,
