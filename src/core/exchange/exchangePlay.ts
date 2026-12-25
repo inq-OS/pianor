@@ -10,7 +10,7 @@ import { recordTug, withLostTug } from '../island/presenceRules';
 import { handChart, handsOf, type Hand } from '../learn/plan';
 import type { WorldState } from '../island/worldState';
 import { buildSteps, type JudgeEvent } from '../judge';
-import type { BarSpan, Pair } from '../phrases';
+import type { BarSpan } from '../phrases';
 import type { BarPlay } from '../progression/practiceLog';
 import { barPlaysFromEvents } from '../progression/recordBars';
 import type { ExchangeState } from './answer';
@@ -33,6 +33,13 @@ export interface TurnCharts {
   readonly answerInPiece: { readonly first: number; readonly last: number };
 }
 
+/** What an exchange asks: the bars of a question and of its answer in a piece; a found pair (core_18) is one. */
+export interface AskedBars {
+  readonly piece: PieceId;
+  readonly question: { readonly bars: BarSpan };
+  readonly answer: { readonly bars: BarSpan };
+}
+
 const noteKey = (n: Chart['notes'][number], offset: number) => `${n.track}|${n.voice}|${n.tick - offset}|${n.midi}`;
 
 /** Map each note of `part` (starting at `offset` ticks into `whole`) onto its index in `whole`. */
@@ -46,7 +53,7 @@ export function mapOnto(whole: Chart, part: Chart, offset: number): number[] {
 }
 
 /** One turn of a pair: the visitor plays the question, the student the answer. */
-export function turnCharts(whole: Chart, pair: Pick<Pair, 'question' | 'answer' | 'piece'>, hand?: Hand): TurnCharts {
+export function turnCharts(whole: Chart, pair: AskedBars, hand?: Hand): TurnCharts {
   const { question, answer, piece } = pair;
   return spanCharts(whole, { piece, span: { from: question.bars.from, to: answer.bars.to }, heard: question.bars, played: answer.bars }, hand);
 }
@@ -84,7 +91,7 @@ export function echoesQuestion(turn: Pick<TurnCharts, 'question' | 'answer'>): b
  * and never completes, so the turn would never end. Nor may the answer only repeat its question (`echoesQuestion`): the
  * student is to read it (AX-0, AX-1).
  */
-export function answerable(whole: Chart, pair: Pick<Pair, 'question' | 'answer' | 'piece'>, hand?: Hand): boolean {
+export function answerable(whole: Chart, pair: AskedBars, hand?: Hand): boolean {
   const turn = turnCharts(whole, pair, hand);
   return buildSteps(turn.answer).length > 0 && !echoesQuestion(turn);
 }
