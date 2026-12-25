@@ -6,7 +6,8 @@ import type { CharacterDef } from '../character/character';
 import type { SceneData, StandingPlace } from '../scene/scene';
 import { placesInstead } from '../scene/ground';
 import type { CastToday } from './castToday';
-import { characterPlace, mayStandIn, wandererPlace, type Roamer } from './haunts';
+import { wandererSpot, type LoneEvening } from './stormEvening';
+import { characterPlace, mayStandIn, type Roamer } from './haunts';
 
 /** Who was brought here (true) or sent away (false), by id. */
 export type CastChanges = ReadonlyMap<string, boolean>;
@@ -20,11 +21,11 @@ export interface ScenePerson { readonly id: string; readonly wanderer: boolean; 
 /** Whether one is here, can be brought here, finds it full, or never comes to this scene. */
 export type CastState = 'here' | 'free' | 'full' | 'never';
 
-/** Everybody the game has, with their place in `scene`: none in a scene they never come to. */
-export function scenePeople(scene: Pick<SceneData, 'id' | 'places'>, at: CastScene, characters: Iterable<CharacterDef>, wanderers: Iterable<Roamer & { readonly id: string }>): ScenePerson[] {
+/** Everybody the game has, with their place in `scene`: none in a scene they never come to; `lone`: the stormy evening one plays through alone. */
+export function scenePeople(scene: Pick<SceneData, 'id' | 'places'>, at: CastScene, characters: Iterable<CharacterDef>, wanderers: Iterable<Roamer & { readonly id: string }>, lone?: LoneEvening): ScenePerson[] {
   return [
     ...[...characters].map((c) => ({ id: c.id, wanderer: false, place: mayStandIn(c, at.characters) ? characterPlace(c, scene) : undefined })),
-    ...[...wanderers].map((w) => ({ id: w.id, wanderer: true, place: mayStandIn(w, at.own) ? wandererPlace(scene) : undefined })),
+    ...[...wanderers].map((w) => ({ id: w.id, wanderer: true, place: mayStandIn(w, at.own) ? wandererSpot(scene, at.characters, w.id, lone) : undefined })),
   ];
 }
 

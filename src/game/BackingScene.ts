@@ -193,7 +193,7 @@ export class BackingScene extends PixelScene {
     this.song = song?.own ?? null;
     this.place = piece && song ? { song: piece.chartId } : { own: book.last };
     this.track = song?.track ?? trackAt(book, this.place) ?? trackFrom(FIRST);
-    this.player = new BackingPlayer({ ...audio.band.guitars, piano: audio.band.piano, bass: audio.band.bass, sax: audio.band.sax }, audio.clock, undefined, () => audio.band.onKeyboard);
+    this.player = new BackingPlayer({ ...audio.band.guitars, piano: audio.band.piano, bass: audio.band.bass, sax: audio.band.sax, taps: audio.band.taps }, audio.clock, undefined, () => audio.band.onKeyboard);
     this.compose();
     audio.band.setVolume(bandGain(profiles.backings));
     void audio.band.load(guitarOf(this.track));
@@ -243,6 +243,7 @@ export class BackingScene extends PixelScene {
     }
     const lead = this.trade ?? (this.blows ? this.sax : null);
     this.round = { ...(lead ? roundOf(this.track, null, lead) : roundOf(this.track, tune)), blown: this.blows };
+    if (this.round.taps) void contextOf(this).audio.band.taps.load();
   }
 
   /** Whether the saxophone is heard: switched on, over a track that swings in four. */

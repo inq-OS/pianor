@@ -276,3 +276,114 @@ G4 A4 | B3/2 A/2 B3/2 c/2 d3 d | d3/2 c/2 c3/2 c/2 c3/2 B/2 B3/2 B/2 | B3/2 A/2 
 G4 A4 | B3/2 A/2 B3/2 c/2 d3 d | d3/2 c/2 c3/2 c/2 c3/2 F/2 F3/2 F/2 | G2 G3/2 G/2 G2 z2 |
 B2 B3/2 B/2 B3 ^D | E2 F2 G3/2 F/2 E3/2 D/2 | ^C2 B3/2 B/2 A3 C | D2 E2 F D E F |
 G4 A4 | B3/2 A/2 B3/2 c/2 d3 d | d3/2 c/2 c3/2 c/2 c3/2 F/2 F3/2 F/2 | G2 G3/2 G/2 G2 z2 |]
+
+X:20
+T:Hector the Hero
+R:hector-the-hero
+S:James Scott Skinner (died 1927); published 1904; written in its own three-beat bars; an open score file from the PDMX dataset (QmfUod5wBGfAgfcU7iDLLAXkBz1nq2UJpfvbBRo5NqwATs)
+Z:public-domain
+M:3/4
+L:1/8
+Q:1/4=96
+K:D
+V:RH clef=treble
+V:RH
+D2 | F3 E D2 | B2 A2 F2 | A6- | A4 D2 | F3 E D2 | B2 A2 F2 | E6- | E4 D2 |
+F3 E D2 | B2 A2 F2 | A4 D2 | d4 B2 | A2 D2 F2 | E4 D2 | D6- | D4 F2 |
+B3 c B2 | d2 c2 B2 | A6- | A4 F2 | B2 A2 F2 | A2 D2 F2 | E6- | E4 F2 |
+B3 c B2 | d2 c2 B2 | A2 D2 E2 | F d3 B2 | A2 D2 F2 | E4 D2 | D6- | D4 |]
+
+X:21
+T:Niel Gow's Lament
+R:niel-gows-lament
+S:Niel Gow (died 1807); published 1809; an open score file from the PDMX dataset (QmSNW4vX7wfEkY6D9QLXKPp2FvgLgdkRVTfg6ru3JMJ3Ds)
+Z:public-domain
+M:6/8
+L:1/8
+Q:1/4=72
+K:D
+V:RH clef=treble
+V:RH
+D/2 B,/2 | A,3/2 B,/2 D D3/2 E/2 D | E F A B2 d | A3/2 F/2 D E3/2 D/2 E | F D B, B,2 D/2 B,/2 |
+A,3/2 B,/2 D D3/2 E/2 D | E F A d2 c/2 B/2 | A3/2 F/2 D B,2 A, | B, D3/2 D/2 D2 (3A/2 B/2 c/2 |
+d3/2 f/2 d e c A | B/2 A/2 B/2 c/2 d B/2 A/2 G/2 F/2 E/2 D/2 | E3/2 D/2 E F3/2 E/2 D | F D B, B,2 (3A/2 B/2 c/2 |
+d3/2 f/2 d e c A | B/2 A/2 B/2 c/2 d B/2 A/2 G/2 F/2 E/2 D/2 | E3/2 D/2 E F D B, | A,/2 D3/2 D D2 |]
+
+X:22
+T:Planxty Irwin
+R:planxty-irwin
+S:Turlough O'Carolan (died 1738), printed by John Lee (death not known); published 1780; an open score file from the PDMX dataset (QmWKQuaHkwXt2zbBdcuoE1rmYmDQcWQLpTsoqYZBsYQRKU)
+Z:public-domain
+M:6/8
+L:1/8
+Q:1/4=84
+K:G
+V:RH clef=treble
+V:RH
+d | g2 f e f g | d2 c B A G | c3/2 B/2 A B c d | F2 G A2 d |
+g2 f e f g | d2 c B A G | c2 A B c d | G2 F G2 d |
+g2 g g3/2 f/2 g | a3/2 b/2 a a f d | b2 b a3/2 b/2 g | f3/2 g/2 e d e f |
+g2 f e f g | d2 c B A G | c2 A B c d | G2 F G2 |]
+
+X:23
+T:Fanny Power
+R:fanny-power
+S:Turlough O'Carolan (died 1738), printed by John Lee (death not known); published 1780; an open score file from the PDMX dataset (QmPco247Q2qaCkqtrzJ5fvjHuRSgdFeJDAatkdy32gdEEq)
+Z:public-domain
+M:6/8
+L:1/8
+Q:1/4=84
+K:F
+V:RH clef=treble
+V:RH
+F | F2 C F G A | B2 A G2 F | E2 D C E C | E2 F G2 B |
+A G F A B c | d2 G G2 F | E2 D C F E | F3 F2 A |
+c A/2 B/2 c c A/2 B/2 c | F A F F A F | d B/2 c/2 d d B/2 c/2 d | G B G G B G |
+A B c d e f | e f g c d c | A2 F G A G | F3 F2 |]
+
+X:24
+T:Ved Rondane
+R:ved-rondane
+S:Edvard Grieg (died 1907), Aasmund Olavsson Vinje (died 1870); published 1880; its first verse, an octave higher; an open score file from the PDMX dataset (QmdTi4RsKWWG8Nu434NUL1QSeXHCyw911pxdRYNXzG6N2f)
+Z:CC0-1.0
+M:4/4
+L:1/8
+Q:1/4=72
+K:G
+V:RH clef=treble
+V:RH
+z4 z G B c | d3 d e e g3/2 e/2 | e2 d4 z d | B G B d e3/2 e/2 e ^d | f4 z B ^d e |
+f3 f g g b3/2 g/2 | g2 f4 z ^d | f3/2 f/2 f d f3/2 f/2 f ^g | f4 z B e f |
+g3/2 g/2 g3 ^d e f | a2 g2 z ^d e f | a3/2 g/2 g3 g e g | f6 z d |
+g a b a g a g e | g2 d4 z B | d e f e d e d B | d2 G6 |]
+
+X:25
+T:Fjäriln vingad syns på Haga
+R:fjaril-vingad
+S:Carl Michael Bellman (died 1795); published 1791; an octave higher; an open score file from the PDMX dataset (QmXJMoNjgVVPWX8XWkL67dSa3ivTn9dQ4vyDFmbgKM2x2h)
+Z:public-domain
+M:4/4
+L:1/8
+Q:1/4=100
+K:C
+V:RH clef=treble
+V:RH
+c A | G2 G2 G2 G2 | c2 c2 z2 e g | f2 f2 f2 g f | e4 z2 c A |
+G2 G2 G2 G2 | c2 c2 z2 g e | d2 d2 d c d e | c4 z2 g f |
+e2 e2 e2 a2 | g2 f2 z2 f e | d2 d2 d2 g2 | f2 e2 z2 c A |
+G2 G2 G2 G2 | c2 c2 z2 g e | d2 d2 d c d e | c6 |]
+
+X:26
+T:Du gamla, du fria
+R:du-gamla-du-fria
+S:traditional, collected by Richard Dybeck (died 1877); published 1845; its last line sung twice; an open score file from the PDMX dataset (QmQHvxmhkcFAytfwPrMG9KJvs7X1eajfbmDcpBvReDN9ZX)
+Z:public-domain
+M:4/4
+L:1/8
+Q:1/4=88
+K:Bb
+V:RH clef=treble
+V:RH
+d | d2 B B B2 c d | d2 c B A2 z c | c2 A B c A d B | G4 F2 z F |
+B2 B c A2 A B | G3/2 F/2 G A F2 z F | B3/2 A/2 B c d B e d | c4 B2 z F |
+B3/2 A/2 B c d B e d | c4 B3 |]

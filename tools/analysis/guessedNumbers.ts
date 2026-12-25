@@ -19,6 +19,7 @@ import { learnPlan, type Hand } from '../../src/core/learn/plan';
 import { DEFAULT_LEARN_SETTINGS, learnHands } from '../../src/core/learn/progress';
 import { PULSE_RULES } from '../../src/core/learn/pulse';
 import { SIDE_QUEST_RULES } from '../../src/core/learn/sideQuests';
+import { learnRows, STUCK_RULES } from '../../src/core/learn/stepRows';
 import { TEMPO_RULES } from '../../src/core/learn/tempo';
 import { MODE_RULES } from '../../src/core/mode/progress';
 import { PLACING_RULES } from '../../src/core/placing/round';
@@ -202,6 +203,16 @@ export const GUESSED_NUMBERS: readonly GuessedNumber[] = [
       const plan = learnPlan(chart, progress.stepBars ?? 1, learnHands(progress, DEFAULT_LEARN_SETTINGS));
       return coldBarsOf(log, id, dayOf).flatMap((cold) => gateRows(chart, plan, progress, [cold], dayOf).map((row) => ({ kind: row.kind, day: dayOf(cold.at), right: row.right === 1 })));
     }), (c) => c.kind, (c) => yes(c.day, c.right)),
+  },
+  {
+    id: 'learn.tries', doc: 'ft_1_71', by: 'middle', unit: 'times', least: 20,
+    today: () => `perfect runs of a chunk; stuck from STUCK_RULES.runs: ${STUCK_RULES.runs}`,
+    measures: 'runs in a row that did not count, at the steps of Learn missed at least once', meant: () => [0, STUCK_RULES.runs],
+    under: '', over: "a missed step usually leaves the student stuck: let a chunk's run slip by the accuracy line too, or give easier pieces",
+    read: ({ profile }) => parted(Object.values(profile.learning ?? {}).flatMap((progress) => {
+      const { notes, pulse } = learnRows(progress);
+      return [...notes.map((row) => ({ layer: 'notes', row })), ...pulse.map((row) => ({ layer: 'pulse', row }))];
+    }), (r) => r.layer, (r) => ({ on: r.row.day, value: r.row.most })),
   },
   {
     id: 'learn.loop', doc: 'ft_1_32', by: 'share', unit: '%', least: 20,

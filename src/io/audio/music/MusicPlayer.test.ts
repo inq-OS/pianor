@@ -595,4 +595,38 @@ describe('the music player (ft_1_41)', () => {
       expect(player.ledInto).toBeNull();
     }
   });
+
+  it('ft_1_82.AC32 one alone plays two ballads in a row, goes on as the student walks closer, and fades out behind one who leaves', async () => {
+    const note = { at: 0, length: 1, level: 0.5, midi: 60, slur: false, slide: 0 };
+    const ballad = (id: string): MeetingTune => ({ id, own: true, leads: 'traveller', who: ['traveller'], row: 2, rest: 7, stretches: Array.from({ length: 10 }, () => ({ seconds: 2, plays: [{ character: 'traveller', instrument: 'nylon' as const, notes: [note] }] })) });
+    const { context, player, runTo } = setup();
+    const together = (present: readonly string[], _: unknown, heard: readonly string[]) => (present.includes('traveller') ? ballad(`ballad-${heard.length}`) : null);
+    player.setPresent(() => ['traveller'], together);
+    player.play(at('night', 3));
+    player.setLevel(1);
+    await player.ready();
+    while (player.playingNow === null) await runTo(context.currentTime + 0.5);
+    const began = context.currentTime;
+    expect(player.tune).toBe('ballad-0');
+    // the next view opens, and finds out a moment later who is there
+    let here: string[] = [];
+    player.setPresent(() => []);
+    player.setPresent(() => here, together);
+    await runTo(began + 2);
+    here = ['traveller'];
+    await runTo(began + 12);
+    expect(player.tune).toBe('ballad-0');
+    expect(player.playingNow).toBe('traveller');
+    expect(player.tuneOf('traveller')).toBe('ballad-0');
+    // the second, after a longer breath
+    while (player.tune !== null) await runTo(context.currentTime + 0.5);
+    const ended = context.currentTime;
+    while (player.tune === null) await runTo(context.currentTime + 0.5);
+    expect(player.tune).toBe('ballad-1');
+    expect(context.currentTime - ended).toBeGreaterThan(6);
+    player.setPresent(() => []);
+    await runTo(context.currentTime + 8);
+    expect(player.tune).not.toBe('ballad-1');
+    expect(player.playingNow).toBeNull();
+  });
 });

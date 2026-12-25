@@ -1,5 +1,6 @@
 // Covers ft_1_88.AC5 and AC6: half a tune learned from the oak spirit on the knoll, reached from the menu, and put to the
 // fisherman's half; left early, the half learned is still carried. AC7: a half for each hand.
+// AC8: the fiddler's half.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { expectNoErrors, openGame } from './helpers';
@@ -81,6 +82,24 @@ test.describe('a tune in two halves (ft_1_88)', () => {
     expect(await handsAsked(page)).toEqual(['RH', 'LH', 'RH+LH']);
     await page.keyboard.press('Escape');
     await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ kind: 'two-halves', step: 'two-hands', counted: true });
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_88.AC8 the fiddler gives half a tune too, says who has the rest, and the oak spirit puts his to it', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual&actors=1');
+    await walkToKnoll(page, [], 'fiddler');
+    expect(await askHalves(page, 'fiddler')).toBe('halves-first');
+    await playOnTime(page);
+    await expect.poll(async () => (await talkState(page))?.node).toBe('go');
+    await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ kind: 'first-half', counted: true, by: 'fiddler' });
+    await page.keyboard.press('Space');
+    await expect.poll(() => talkState(page)).toBeNull();
+    expect(await askHalves(page, 'puuvaim')).toBe('halves-other');
+    expect(await playOnTime(page, 3)).toBe(3);
+    await page.keyboard.press('Escape');
+    await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ kind: 'two-halves', left: true, by: 'puuvaim', xp: 3 });
+    // still carried: its giver only plays it once more
+    expect(await askHalves(page, 'fiddler')).toBe('halves-mine');
     expectNoErrors(errors);
   });
 });

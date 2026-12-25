@@ -28,6 +28,7 @@ import { VOICE_RULES } from '../voices/rules';
 import { ENDING_RULES } from '../ending/progress';
 import { RHYTHM_TRAINER } from '../rhythm/progress';
 import { STEADY_RULES } from '../steady/progress';
+import { STUCK_RULES } from '../learn/stepRows';
 import { MODE_RULES } from '../mode/progress';
 import { TRANSPOSE_RULES } from '../transpose/judge';
 import { TOUCH_RULES } from '../trainer/touch';
@@ -217,6 +218,9 @@ export const TUNABLES: readonly Tunable[] = [
     helpAfter: { feature: 'ft_1_64', note: 'Pulse: runs of a step that did not count before the click helps the next one', unit: 'count', min: 1, max: 10, step: 1 },
     chunkTries: { feature: 'ft_1_64', note: 'Pulse: runs in a row that do not count before a chunk\'s Pulse step lets Notes go on for the day (0: Pulse only after all of Notes)', unit: 'count', min: 0, max: 20, step: 1 },
   }, { context: ['MIDI_LATENCY', 'DEFAULT_FOLLOW_RULES', 'TEMPO_RULES', 'LEARN_RULES'], measured: 'notesSpread' }),
+  ...fieldsOf('learn', 'STUCK_RULES', 'stuck', STUCK_RULES, {
+    runs: { feature: 'ft_1_64', note: 'Notes and Pulse: runs in a row that did not count at one step before the teacher sees the student as stuck there', unit: 'count', min: 2, max: 50, step: 1 },
+  }, { context: ['PULSE_RULES', 'MEDAL_RULES'] }),
   ...fieldsOf('learn', 'PULSE_FOLLOW', 'pulseFollow', PULSE_FOLLOW, {
     lockGain: { feature: 'ft_1_64', note: 'Pulse clock: share of the difference to the pace just played it takes while it locks on', unit: 'share', min: 0, max: 1, step: 0.05 },
     lockBand: { feature: 'ft_1_64', note: 'Pulse clock: how far from its start pace it may lock on, either way', unit: 'share', min: 0, max: 1, step: 0.05 },
@@ -233,7 +237,11 @@ export const TUNABLES: readonly Tunable[] = [
     breakdownSteps: { feature: 'ft_1_67', note: 'Performance: slipped steps in a row that are a breakdown (the run does not count)', unit: 'count', min: 2, max: 20, step: 1 },
     missionRuns: { feature: 'ft_1_67', note: 'Performance: laps in a row a spot of the grind screen holds before the next spot', unit: 'count', min: 1, max: 10, step: 1 },
     fastMs: { feature: 'ft_1_67', note: 'Mistake spots: steps closer than this are fast notes, whose late or missed note counts under Tempo', unit: 'ms', min: 100, max: 1000, step: 10 },
-  }, { context: ['DEFAULT_TEMPO_WINDOWS', 'AUTOTRAIN_RULES', 'MAX_PERFORMANCE_TESTS', 'ACCURACY_RULES'] }),
+    offsetMs: { feature: 'ft_1_67', note: 'Performance: most of the student\'s own steady offset taken off a run once it is over (0: none)', unit: 'ms', min: 0, max: 150, step: 5 },
+    offsetNotes: { feature: 'ft_1_67', note: 'Performance: fewest right keys a run\'s steady offset is read from', unit: 'count', min: 3, max: 50, step: 1 },
+    offsetSpreadMs: { feature: 'ft_1_67', note: 'Performance: largest spread of a run\'s timing that is still a steady offset', unit: 'ms', min: 10, max: 100, step: 5 },
+    offsetDriftMs: { feature: 'ft_1_67', note: 'Performance: most a run\'s timing may move from part to part and still be a steady offset, not a drag', unit: 'ms', min: 2, max: 50, step: 1 },
+  }, { context: ['DEFAULT_TEMPO_WINDOWS', 'AUTOTRAIN_RULES', 'MAX_PERFORMANCE_TESTS', 'ACCURACY_RULES', 'MIDI_LATENCY'] }),
   ...fieldsOf('learn', 'ACCURACY_RULES', 'accuracy', ACCURACY_RULES, {
     bronze: { feature: 'ft_1_67', note: 'Accuracy lines: share of steps right a bronze run stands for', unit: 'share', min: 0.8, max: 0.999, step: 0.001 },
     silver: { feature: 'ft_1_67', note: 'Accuracy lines: share of steps right a silver run stands for', unit: 'share', min: 0.8, max: 0.999, step: 0.001 },
