@@ -351,7 +351,7 @@ export class PieceMapScene extends RoomPictureScene {
     const at = onTable(table, tip.x, tip.y), picture = paintPushpin('map');
     const x = Math.round(at.x * ART_DETAIL - picture.width / 2), y = Math.round(at.y * ART_DETAIL - picture.height);
     this.fineImage(x, y, picture, pushpinPalette(cause, this.phase)).setName(`pin:${gate.layer}`);
-    const written = this.labelOnTable(table, count.x, count.y + 1, timesMark(gate.mistakes), PAPER.ink, { hang: true, scale: ROOM_MAP.words.scale }).setName(`pinCount:${gate.layer}`);
+    const written = this.labelOnTable(table, count.x, count.y + 1, timesMark(gate.mistakes), PAPER.ink, { hang: true }).setName(`pinCount:${gate.layer}`);
     const width = written.width * written.scaleX;
     return around({ x: x / ART_DETAIL, y: y / ART_DETAIL, w: picture.width / ART_DETAIL, h: picture.height / ART_DETAIL }, { x: written.x, y: written.y, w: width, h: LINE_HEIGHT * written.scaleY });
   }
