@@ -91,7 +91,7 @@ import { TalkView } from './talkView';
 import { TugView } from './tugView';
 import { goOnByKey } from './goOnByKey';
 import { ExerciseLight } from '../young/ExerciseLight';
-import { backpackOf, keptEntries, toolsCarried } from './backpack';
+import { backpackOf, keptEntries, toolsCarried, tunePages } from './backpack';
 import { TeachView } from './teachView';
 import { exchangeStrip } from '../../core/layout/exchangeStrip';
 import { ExchangeView, type ExchangeConcept, type ExchangeQuestion, type ExchangeStaff } from './exchangeView';
@@ -102,7 +102,7 @@ import type { TurnGame } from '../../core/turns';
 import type { Player } from '../../core/turns/players';
 import roundsJson from '../../../content/music/rounds.json';
 import { boatStepAfter, sungAsked, sungNext, sungPages, tuneInSteps, tuneRequest, type BoatStep, type RoundKind, type RoundPage, type RoundTune } from '../../core/boatround';
-import { askedSong, callsOf, LAST_WORD_RULES, leftHand, leftsTurn, roundOf, songInSteps, songRequest, stepAfter, type Song, type SongRequest } from '../../core/lastword';
+import { askedSong, callsOf, LAST_WORD_RULES, leftHand, leftsTurn, ownsTurn, roundOf, songInSteps, songRequest, stepAfter, type Song, type SongRequest } from '../../core/lastword';
 import { BoatRoundView, type ThirdVoice } from './boatRoundView';
 import { TradeView } from './tradeView';
 import { phraseContent } from '../backing/phraseContent';
@@ -135,6 +135,7 @@ import { pieceLearned } from '../../core/learn/route';
 import { withSpots } from '../../core/learn/spots';
 import type { JudgeEvent } from '../../core/judge';
 import { StaffView } from '../ui/staff/StaffView';
+import { layoutStaff } from '../../core/layout/staff';
 import { layoutForSettings } from '../../core/layout/staffSettings';
 import { staffSpaceLimits } from '../../core/layout/canvasSize';
 import { talkTeaching, type Outcome } from '../../core/dialogue/talk';
@@ -2361,7 +2362,7 @@ export class AdventureScene extends PixelScene {
       ? [{ label: t('book.name'), icon: phraseBookPicture(), fineIcon: true, tooltip: t('book.name'), onClick: () => this.openPhraseBook() }]
       : [];
     const tools = storyBegun(seesAllOfKeri(this)) ? toolsCarried(contextOf(this).profiles.progress.skills) : [];
-    return [...book, ...tools, ...backpackOf(this.world)];
+    return [...book, ...tools, ...tunePages(contextOf(this).profiles.profile.rounds), ...backpackOf(this.world)];
   }
 
   /** The save read half a second after the student arrived draws the place again: a backpack opened before that stays open. */
@@ -2800,10 +2801,10 @@ export class AdventureScene extends PixelScene {
     const { songMaker: maker, talkLayer } = this;
     if (!maker || !talkLayer) return false;
     const context = contextOf(this), { profiles } = context, player = profiles.profile.id;
-    const step = stepAfter(profiles.profile.rounds ?? []), startedMs = performance.now(), door = this.cornerDoor;
+    const step = stepAfter(profiles.profile.rounds ?? []), own = ownsTurn(profiles.profile.rounds ?? []), startedMs = performance.now(), door = this.cornerDoor;
     context.placeSounds?.setPlaying(true);
     this.exchange = LastWordView.open(this, talkLayer, {
-      ask: maker.ask, song: maker.song.made(), step, seed: maker.seed,
+      ask: maker.ask, song: maker.song.made(), step, seed: maker.seed, own,
       area: this.gameArea(door),
       place: { area: this.lineArea(), head },
       devices: { piano: context.audio.piano, clock: context.audio.clock, keyboard: context.keyboard, naming: profiles.noteNaming },
@@ -2816,7 +2817,7 @@ export class AdventureScene extends PixelScene {
         context.placeSounds?.setPlaying(false);
         this.talkLayer?.destroy();
         this.talkLayer = null;
-        if (profiles.profile.id === player && finds.length > 0) this.keeping = this.keepGame(def, roundOf(step, finds, left), askedSong(maker.seed, maker.ask), firstTry, startedMs);
+        if (profiles.profile.id === player && finds.length > 0) this.keeping = this.keepGame(def, roundOf(step, finds, left), askedSong(maker.seed, maker.ask, own), firstTry, startedMs);
       },
     });
     return true;
@@ -2847,7 +2848,7 @@ export class AdventureScene extends PixelScene {
     const ask = (hands: Parameters<typeof tuneRequest>[2]) => tuneRequest(GENERATOR_LADDERS, contextOf(this).profiles.ladderLevels, hands);
     const lower = (ember && this.emberAsk().left) || (halves && this.halvesAsk().hands !== undefined);
     const round = rounds ? new MadeInSteps(this, tuneInSteps(ask({ lower: apart, apart }), Random.derive(seed, 'round'))) : null;
-    this.roundMaker = { seed, boat, circle, round, ember: ember || halves ? new MadeInSteps(this, emberTuneInSteps(ask({ lower }), Random.derive(seed, 'ember')), round ?? undefined) : null };
+    this.roundMaker = { seed, boat, circle, round, ember: ember || halves ? new MadeInSteps(this, emberTuneInSteps(ask({ lower }), Random.derive(seed, 'ember'), ember && this.emberAsk().step.shared), round ?? undefined) : null };
   }
 
   /** The step of the boat round with `def` now, and in the one for three who joins in: the first musician of those here and well. */
@@ -2876,7 +2877,7 @@ export class AdventureScene extends PixelScene {
       area: this.gameArea(door),
       place: { area: this.lineArea(), head },
       devices: { piano: context.audio.piano, clock: context.audio.clock, keyboard: context.keyboard, metronome: context.audio.metronome, naming: profiles.noteNaming },
-      page: (chart, rect) => this.pageStaff(chart, rect),
+      page: (chart, rect, barsALine) => this.pageStaff(chart, rect, barsALine),
       ...(door ? { door } : {}),
       ...(third ? { third: this.thirdVoice(third) } : {}),
     }, {
@@ -2904,7 +2905,7 @@ export class AdventureScene extends PixelScene {
 
   /** The ember's step now, and whether its later rounds are the left hand's: not in the first game, which has enough that is new. */
   private emberAsk(): { step: EmberStep; left: boolean } {
-    const { profiles } = contextOf(this), step = emberStepAfter(profiles.profile.rounds ?? []);
+    const { profiles } = contextOf(this), step = emberStepAfter(profiles.profile.rounds ?? [], tuneRequest(GENERATOR_LADDERS, profiles.ladderLevels).eighths);
     return { step, left: step !== EMBER_STEPS[0] && leftHand(GENERATOR_LADDERS, profiles.ladderLevels).alone };
   }
 
@@ -3011,10 +3012,10 @@ export class AdventureScene extends PixelScene {
     return { x: 0, y: top, w: this.scale.width, h: this.scale.height - top };
   }
 
-  /** A whole page in its rectangle, four bars a line. */
-  private pageStaff(chart: Chart, rect: Rect): ExchangeStaff {
+  /** A whole page in its rectangle, four bars a line or as many as said. */
+  private pageStaff(chart: Chart, rect: Rect, barsPerLine = 4): ExchangeStaff {
     const { profiles } = contextOf(this);
-    const layout = layoutForSettings(chart, { viewport: { width: rect.w, height: rect.h }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming }, { ...profiles.staffSettings, barsPerLine: 4, lines: 'all' });
+    const layout = layoutStaff(chart, { viewport: { width: rect.w, height: rect.h }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming, barsPerLine });
     return { view: new StaffView(this, layout, undefined, { noteNames: false, fingers: false }, { x: rect.x, y: rect.y }), layout, area: rect };
   }
 

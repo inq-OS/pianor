@@ -28,7 +28,7 @@ import { LiveImage, PixelButton, PixelImage } from './ui/pixel/PixelObjects';
 import { drawBeam, type MapBeam } from './ui/pixel/keri/beam';
 import { motionAllowed } from './motion';
 import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
-import { backpackOf } from './adventure/backpack';
+import { backpackOf, tunePages } from './adventure/backpack';
 import { PAINTED } from './ui/pixel/keri/keriPictures';
 import { inWeather } from './ui/pixel/rain';
 import { currentLook } from './ui/pixel/sky/skyLooks';
@@ -205,7 +205,7 @@ export class KeriMapScene extends PixelScene {
 
   /** The student's items, in the backpack in the top right corner (ft_1_21.AC15, ft_1_20, d282). */
   protected override backpackItems(): ToolbarItem[] {
-    return backpackOf(this.kept);
+    return [...tunePages(contextOf(this).profiles.profile.rounds), ...backpackOf(this.kept)];
   }
 
   /**

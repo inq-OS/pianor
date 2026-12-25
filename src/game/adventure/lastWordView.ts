@@ -1,11 +1,13 @@
 import type Phaser from 'phaser';
 import { awaitedStep } from '../../core/autoplay';
 import { playbackLengthMs, playbackNotes, type Chart } from '../../core/chart';
+import { EDITOR_LENGTHS, LENGTH_TICKS } from '../../core/editor/model';
 import type { JudgeEvent, NoteJudged, PlayState } from '../../core/judge';
-import { chartAfter, deal, isFound, keyOf, LAST_WORD_RULES, linesChart, playWord, startFind, stillOpen, WORD, atFirstTry, type Find, type LastWordStep, type Song, type SongRequest } from '../../core/lastword';
+import { atFirstTry, atHome, chartAfter, deal, emptySheets, isFound, keyOf, LAST_WORD_RULES, lengthsOf, linesChart, playOwn, playWord, startFind, startMaking, stillOpen, WORD, type Find, type LastWordStep, type Line, type Making, type Song, type SongRequest } from '../../core/lastword';
 import { lastWordPlan, type LastWordPlan } from '../../core/layout/lastWordPlan';
 import { playedMark } from '../../core/layout/playedMark';
 import type { Rect } from '../../core/layout/rect';
+import { keyFor, octavesTo } from '../../core/piano/standIn';
 import { Random } from '../../core/random';
 import { noteLabel, type NoteNaming } from '../../core/text/noteName';
 import type { KeyboardInput } from '../../io/keyboard';
@@ -13,7 +15,11 @@ import { contextOf } from '../context';
 import { notesReadInto } from '../practice/notesRead';
 import { PracticeController } from '../practice/PracticeController';
 import { ChartPlayer } from '../preview/ChartPlayer';
-import { ICONS } from '../ui/pixel/iconArt';
+import { recolor, type Bitmap } from '../ui/pixel/bitmap';
+import { ICONS, PENCIL } from '../ui/pixel/iconArt';
+import { NOTE_ICONS } from '../ui/pixel/lengthArt';
+import { C } from '../ui/pixel/palette';
+import { homeMark } from '../ui/pixel/phraseBookArt';
 import { markStandIns, phraseMark, tellAwaited } from './awaitedKeys';
 import { STUDENT_INK, VISITOR_INK, type ExchangeStaff } from './exchangeView';
 import { onceSent } from './onceSent';
@@ -49,6 +55,8 @@ interface Input {
   readonly song: Song;
   readonly step: LastWordStep;
   readonly seed: string;
+  /** An empty sheet lies among the cards, and the student makes up the song's end on it. */
+  readonly own: boolean;
   /** Where it may draw: the scene under its top bar, in screen pixels. */
   readonly area: Rect;
   readonly place: TalkPlace;
@@ -58,13 +66,14 @@ interface Input {
   readonly door?: Rect;
 }
 
-/** `next` is the breath after the student's line, before the character's next or the whole song. */
-type Phase = 'sing' | 'find' | 'play' | 'next' | 'whole' | 'over';
+/** `make` is the end made up on the empty sheet; `next` is the breath after the student's line, before the character's next or the whole song. */
+type Phase = 'sing' | 'find' | 'play' | 'make' | 'next' | 'whole' | 'over';
 
 /**
  * "The last word" drawn over a scene (ft_1_85): the character sings a line on the sheet in its ink; the cards are dealt
  * under it, and the student plays the three notes the line ended on, which picks the card that begins with them; that card
- * comes up on the sheet and is played to its end in Wait mode; then the character goes on. At the end the whole song sounds.
+ * comes up on the sheet and is played to its end in Wait mode; then the character goes on. In some songs none of the cards
+ * fits the last word: an empty sheet comes up, and the student makes the end up. At the end the whole song sounds.
  * No sentence is shown while the student plays (d312). The rules are in `core/lastword`; this view sounds, listens and draws.
  */
 export class LastWordView {
@@ -79,6 +88,10 @@ export class LastWordView {
   /** The rest of the student's line as judged. */
   private played: Pick<PlayState, 'noteProgress' | 'awaiting' | 'retried'> | null = null;
   private controller: PracticeController | null = null;
+  /** The song as it is sung at the end, with the student's own last line where they made one; the lines an empty sheet lies in. */
+  private readonly lines: Line[];
+  private readonly empties: readonly number[];
+  private making: Making | null = null;
   private stopKeys: (() => void) | null = null;
   private timer: Phaser.Time.TimerEvent | null = null;
   private follow: Phaser.Time.TimerEvent | null = null;
@@ -104,6 +117,8 @@ export class LastWordView {
     this.plan = lastWordPlan(input.area, input.song.lines.length, LAST_WORD_RULES.cards);
     this.random = Random.derive(input.seed, 'cards');
     this.keyboard = onceSent(input.devices.keyboard);
+    this.lines = [...input.song.lines];
+    this.empties = input.own ? emptySheets(this.lines.length, Random.derive(input.seed, 'empty')) : [];
   }
 
   static open(scene: Phaser.Scene, layer: Phaser.GameObjects.Container, input: Input, handlers: LastWordHandlers): LastWordView {
@@ -113,15 +128,17 @@ export class LastWordView {
   }
 
   /** What the game shows now, for the tests and the self-playing demo. */
-  get view(): { phase: Phase; line: number; step: string; played: number; open: number[]; out: readonly number[]; caught: number; fact: string | null; done: boolean } {
+  get view(): { phase: Phase; line: number; step: string; played: number; open: number[]; out: readonly number[]; caught: number; fact: string | null; done: boolean; empty: number | null; made: readonly number[] } {
     return {
       phase: this.phase, line: this.at, step: this.input.step.id, played: this.find?.played ?? 0, open: this.find ? stillOpen(this.find) : [], out: this.find?.out ?? [],
       caught: this.finds.filter(atFirstTry).length, fact: this.fact, done: this.done,
+      empty: this.find?.deal.empty ?? null, made: this.making?.line ?? [],
     };
   }
 
-  /** The keys the student is to play now, in order: the word's while it is looked for, then the line's. */
+  /** The keys the student is to play now, in order: the word's while it is looked for, then the line's, or the song's own for an end they make up. */
   get studentPhrase(): Chart | null {
+    if (this.phase === 'make' && this.making) return chartAfter(this.lineChart(), this.making.line.length);
     if (this.phase !== 'find' && this.phase !== 'play') return null;
     const played = this.phase === 'find' ? this.find?.played ?? 0 : WORD + (this.played?.noteProgress.filter((p) => p === 'correct').length ?? 0);
     return chartAfter(this.lineChart(), played);
@@ -148,7 +165,7 @@ export class LastWordView {
 
   leave(): void {
     // once every line was played, leaving is no song left early
-    this.finish(!(this.phase === 'whole' || this.phase === 'over' || (this.phase === 'next' && this.at === this.input.song.lines.length - 1)));
+    this.finish(!(this.phase === 'whole' || this.phase === 'over' || (this.phase === 'next' && this.at === this.lines.length - 1)));
   }
 
   /** Kiur comes to the door after key bashing (ft_1_15 rule 6): the game falls silent, and the line is begun again after. */
@@ -165,7 +182,8 @@ export class LastWordView {
     if (this.phase === 'whole') return this.singWhole(this.at);
     if (this.phase === 'sing') return this.sing();
     if (this.phase === 'play') return this.playOn();
-    if (this.phase === 'next') return this.goNext();
+    if (this.phase === 'make') return this.make();
+    if (this.phase === 'next') return this.making ? this.make() : this.goNext();
     // what the bash pressed counts nowhere
     if (this.find) this.look(startFind(this.find.deal));
   }
@@ -202,7 +220,7 @@ export class LastWordView {
   }
 
   private lineChart(at = this.at): Chart {
-    return linesChart([this.input.song.lines[at]!], at, this.input.ask);
+    return linesChart([this.lines[at]!], at, this.input.ask);
   }
 
   private halt(): void {
@@ -260,7 +278,7 @@ export class LastWordView {
     this.handlers.playing(false);
     this.at += 1;
     const { song, step, ask } = this.input;
-    this.look(startFind(deal(song, this.at, step, ask, this.random)));
+    this.look(startFind(deal(song, this.at, step, ask, this.random, this.empties.includes(this.at))));
   }
 
   /** The student looks for the line: every key is a note of the word. */
@@ -332,16 +350,53 @@ export class LastWordView {
     this.stopKeys = null;
     this.finds.push(this.find!);
     if (atFirstTry(this.find!)) this.firstTry += WORD;
-    this.playOn();
+    const { empty, right } = this.find!.deal;
+    if (empty === right) this.make();
+    else this.playOn();
   }
 
-  /** The rest of the student's line: Learn's Wait judge on the notes after the word. */
-  private playOn(): void {
-    this.phase = 'play';
+  /**
+   * None of the cards fits: the empty sheet comes up with the word on it, and every white key is the line's next note, till
+   * only the last one is left, home, which is read and judged as in any line. What was made before, a visit of Kiur's cut it short, counts nowhere.
+   */
+  private make(): void {
+    this.phase = 'make';
     this.played = null;
     this.lineFirstTry = 0;
+    this.making = startMaking(this.lines[this.at]!);
+    const mark = phraseMark('lastWordOwn');
+    // told as the piano's own keys: a key that could stand in for the song's note is itself here (ft_1_89 rule 7)
+    const tell = () => tellAwaited(this.scene, { id: `${mark}:${this.making!.line.length}`, keys: [keyFor(this.studentPhrase!.notes[0]!.midi)] });
+    this.stopKeys?.();
+    this.stopKeys = this.keyboard.onNote((event) => {
+      if (event.kind !== 'on' || event.velocity === 0 || !this.making || this.held || this.done) return;
+      const at = this.making.line.length;
+      this.making = playOwn(this.making, keyOf(event.midi, this.input.ask), this.input.ask);
+      // a key that is not written shows in the empty place
+      if (this.making.line.length === at) return this.mark(this.lineChart(), [at], event.midi, true);
+      if (atHome(this.making)) {
+        this.stopKeys?.();
+        this.stopKeys = null;
+        this.judge(at + 1);
+      } else tell();
+      this.draw();
+    });
+    this.draw();
+    tell();
+  }
+
+  /** The rest of the student's line. */
+  private playOn(): void {
+    this.phase = 'play';
+    this.lineFirstTry = 0;
+    this.judge(WORD);
+    this.draw();
+  }
+
+  /** Learn's Wait judge on the notes of the student's line from the one at `from`. */
+  private judge(from: number): void {
     this.controller?.dispose();
-    const rest = chartAfter(this.lineChart(), WORD);
+    const rest = chartAfter(this.lineChart(), from);
     const read = notesReadInto(this.scene, rest), mark = phraseMark('lastWord');
     this.controller = new PracticeController(rest, this.keyboard, {
       onChange: (state) => {
@@ -355,11 +410,12 @@ export class LastWordView {
           this.sheet?.view.setPlayed(null);
           return;
         }
-        this.mark(this.lineChart(), state.awaiting.map((i) => i + WORD), event.midi);
+        this.mark(this.lineChart(), state.awaiting.map((i) => i + from), event.midi);
       },
       onCompleted: () => {
         this.halt();
         this.phase = 'next';
+        if (this.making) this.draw();
         this.after(NEXT_MS, () => this.goNext());
       },
       onEvents: (events: readonly JudgeEvent[]) => {
@@ -370,13 +426,15 @@ export class LastWordView {
     });
     this.played = this.controller.getState();
     tellAwaited(this.scene, awaitedStep(rest, this.controller.getState(), mark), rest);
-    this.draw();
   }
 
   private goNext(): void {
+    // the song has the student's line now
+    if (this.making) this.lines[this.at] = [...this.making.line, this.lines[this.at]!.at(-1)!];
+    this.making = null;
     this.firstTry += this.lineFirstTry;
     this.lineFirstTry = 0;
-    if (this.at + 1 >= this.input.song.lines.length) return this.singWhole();
+    if (this.at + 1 >= this.lines.length) return this.singWhole();
     this.at += 1;
     this.sing();
   }
@@ -394,7 +452,7 @@ export class LastWordView {
 
   private wholeSung(): void {
     this.quiet();
-    if (this.at + 1 < this.input.song.lines.length) return this.singWhole(this.at + 1);
+    if (this.at + 1 < this.lines.length) return this.singWhole(this.at + 1);
     this.phase = 'over';
     this.handlers.playing(false);
     // the count only (d312): lines found at the first try of the lines looked for
@@ -414,9 +472,9 @@ export class LastWordView {
     this.handlers.ended({ finds: [...this.finds, ...begun], firstTry: this.firstTry + this.lineFirstTry, left });
   }
 
-  private mark(chart: Chart, awaiting: readonly number[], midi: number): void {
+  private mark(chart: Chart, awaiting: readonly number[], midi: number, inGap = false): void {
     if (!this.sheet) return;
-    const mark = playedMark(this.sheet.layout, chart, awaiting, midi);
+    const mark = playedMark(this.sheet.layout, chart, awaiting, midi, inGap);
     this.sheet.view.setPlayed(mark, mark ? noteLabel(mark.spelling, this.input.devices.naming ?? 'B') : '');
   }
 
@@ -437,18 +495,19 @@ export class LastWordView {
     this.under.fillStyle(LOOK.table, 1).fillRect(table.x, table.y, table.w, table.h);
     // on the sheet stands the character's line until the student's is found
     const shown = this.phase === 'find' ? this.at - 1 : this.at;
-    this.sheet = this.input.staves([this.lineChart(Math.min(shown, this.input.song.lines.length - 1))], [staff])[0]!;
+    const line = this.making ? linesChart([[...this.making.line, ...this.lines[shown]!.slice(this.making.line.length)]], shown, this.input.ask) : this.lineChart(shown);
+    this.sheet = this.input.staves([line], [staff])[0]!;
     this.under.fillStyle(LOOK.edge, 1).fillRect(sheet.x, sheet.y + sheet.h, sheet.w, 3);
     this.cards = this.input.staves(papers, cards);
     // the frames on the cards are the word's, in the ink of the line it is from
     this.cards.forEach((card) => card.view.setCursorInk({ box: VISITOR_BOX, arrow: VISITOR_INK }));
     const mine = shown % 2 === 1;
-    const all = this.lineChart(Math.min(shown, this.input.song.lines.length - 1)).notes.map((_, i) => i);
+    const all = line.notes.map((_, i) => i);
     this.sheet.view.setInks(new Map(all.map((i) => [i, mine ? STUDENT_INK : VISITOR_INK])));
-    if (mine) markStandIns(this.sheet.view, [{ chart: chartAfter(this.lineChart(shown), WORD), onStaff: all.slice(WORD) }]);
-    else this.sheet.view.setCursorInk({ box: VISITOR_BOX, arrow: VISITOR_INK });
-    const { line } = this.input.step;
-    const unseen = this.phase !== 'whole' && this.phase !== 'over' && !mine && (line === 'heard' || (line === 'goes' && this.phase === 'find'));
+    if (mine && !this.making) markStandIns(this.sheet.view, [{ chart: chartAfter(line, WORD), onStaff: all.slice(WORD) }]);
+    else if (!mine) this.sheet.view.setCursorInk({ box: VISITOR_BOX, arrow: VISITOR_INK });
+    const { line: stands } = this.input.step;
+    const unseen = this.phase !== 'whole' && this.phase !== 'over' && !mine && (stands === 'heard' || (stands === 'goes' && this.phase === 'find'));
     if (unseen) this.sheet.view.setHidden(all);
     this.drawRings();
     this.art.leftHand(this.lineChart(0), this.plan.rings[0]!);
@@ -456,12 +515,14 @@ export class LastWordView {
     if (this.phase === 'sing') this.art.hum(this.input.place.head, 'lastWordHum');
     this.showFind();
     this.showPlayed();
+    this.showMade();
+    this.drawEmpty();
     if (this.fact !== null) this.art.fact(this.fact, sheet, 'lastWordFact');
   }
 
   /** The song so far: a ring a line in the ink of who sings it, full once sung; a line found at the first try holds a coin. */
   private drawRings(): void {
-    const sungTo = this.phase === 'whole' || this.phase === 'over' ? this.input.song.lines.length : this.at;
+    const sungTo = this.phase === 'whole' || this.phase === 'over' ? this.lines.length : this.at;
     this.art.rings('lastWordRings', this.plan.rings, (i) => {
       const mine = i % 2 === 1, find = mine ? this.finds[(i - 1) / 2] : undefined;
       return { ink: mine ? STUDENT_INK : VISITOR_INK, is: find && atFirstTry(find) ? 'coin' : i < sungTo ? 'done' : 'open', now: i === this.at && this.phase !== 'over' };
@@ -471,9 +532,42 @@ export class LastWordView {
   /** The ear: listen. On the empty staff where the line is not read, else beside the rings while a press sounds the word again. */
   private drawEar(unseen: boolean): void {
     if (this.phase !== 'find' && !unseen) return;
-    const { staff, rings, sheet } = this.plan, large = this.phase === 'sing' ? this.plan.alone.staff : staff;
+    const { staff } = this.plan, large = this.phase === 'sing' ? this.plan.alone.staff : staff;
     if (unseen) this.art.picture(ICONS.ear, large.x + large.w / 2, large.y + large.h / 2, 'lastWordEar', 2);
-    else this.art.picture(ICONS.ear, sheet.x + sheet.w - 2 * (rings[1]!.x - rings[0]!.x), rings[0]!.y, 'lastWordEar');
+    else this.besideRings(ICONS.ear, 'lastWordEar');
+  }
+
+  /** A sign at the right of the row of rings. */
+  private besideRings(sign: Bitmap, name: string): void {
+    const { rings, sheet } = this.plan;
+    this.art.picture(sign, sheet.x + sheet.w - 2 * (rings[1]!.x - rings[0]!.x), rings[0]!.y, name);
+  }
+
+  /** The empty sheet among the cards, and the one the end is made up on: a pencil says that the student writes it. */
+  private drawEmpty(): void {
+    const empty = this.phase === 'find' ? this.find?.deal.empty : undefined;
+    const paper = empty === undefined ? null : this.plan.cards[empty]!;
+    if (paper) this.art.picture(PENCIL, paper.x + paper.w * 0.72, paper.y + paper.h / 2, 'lastWordEmpty', 2);
+    else if (this.phase === 'make') this.besideRings(PENCIL, 'lastWordPencil');
+  }
+
+  /** The end being made up: what is played stands on the staff, a frame with the note's length over it waits for every note to come, an arrow under the next one, and the last one, home, is written under its house. */
+  private showMade(): void {
+    if (!this.making || !this.sheet) return;
+    const { view, layout } = this.sheet, { line, of } = this.making, last = of - 1, isDone = this.phase === 'next';
+    const open = Array.from({ length: last - line.length }, (_, i) => line.length + i), [homeNote] = chartAfter(this.lineChart(), last).notes;
+    view.setHidden(open);
+    view.setPlaces(open);
+    // home may stand on another octave's key; what is made up is written where it is played
+    view.setStandIns(Array.from({ length: of }, (_, i) => (i === last ? octavesTo([homeNote!.midi])[0]! : 0)));
+    view.applyProgress(Array.from({ length: of }, (_, i) => (i < line.length || isDone ? 'correct' : 'pending')), null);
+    view.setCursor(isDone ? null : [line.length]);
+    const lengths = lengthsOf(this.input.ask.rhythm, this.at);
+    for (const i of [...open, last]) {
+      const note = layout.notes.find((n) => n.index === i)!, frameTop = view.origin.y + layout.systems[note.system]!.topLineY - 1.4 * layout.staffSpace;
+      const over = i === last ? homeMark() : recolor(NOTE_ICONS[EDITOR_LENGTHS.find((l) => LENGTH_TICKS[l] === lengths[i])!], { [C.white]: C.ink });
+      this.art.picture(over, view.origin.x + note.column, frameTop - (over.height * this.art.zoom) / 2, i === last ? 'lastWordHome' : 'lastWordLength');
+    }
   }
 
   /** The heads of the word leave the character's line for the beginning of every card: play these to find yours. */
@@ -499,7 +593,13 @@ export class LastWordView {
     this.cards.forEach((card, i) => {
       const notes = find.deal.cards[i]!.length;
       card.view.applyProgress(Array.from({ length: notes }, (_, k) => (open.includes(i) && k < find.played ? 'correct' : 'pending')), null);
-      card.view.setCursor(open.includes(i) ? Array.from({ length: WORD - find.played }, (_, k) => find.played + k) : null);
+      const waits = open.includes(i) ? Array.from({ length: WORD - find.played }, (_, k) => find.played + k) : [];
+      card.view.setCursor(waits);
+      if (i === find.deal.empty) {
+        // on the empty sheet stands only what is played
+        card.view.setHidden(Array.from({ length: notes - find.played }, (_, k) => find.played + k));
+        card.view.setPlaces(waits);
+      }
       const { x, y, w, h } = this.plan.cards[i]!;
       if (!open.includes(i)) this.over!.fillStyle(LOOK.back, LOOK.backAlpha).fillRect(x, y, w, h);
       if (find.out.includes(i)) this.over!.lineStyle(8, LOOK.cross, 1).lineBetween(x + w * 0.42, y + h * 0.35, x + w * 0.58, y + h * 0.65).lineBetween(x + w * 0.58, y + h * 0.35, x + w * 0.42, y + h * 0.65);
@@ -511,7 +611,7 @@ export class LastWordView {
   }
 
   private showPlayed(): void {
-    if ((this.phase !== 'play' && this.phase !== 'next') || !this.sheet || !this.played) return;
+    if ((this.phase !== 'play' && this.phase !== 'next') || !this.sheet || !this.played || this.making) return;
     const word = Array.from({ length: WORD }, () => 'correct' as const);
     const slipped = !atFirstTry(this.finds.at(-1)!);
     this.sheet.view.applyProgress([...word, ...this.played.noteProgress], this.played.awaiting.map((i) => i + WORD), [...word.map(() => slipped), ...(this.played.retried ?? [])]);
