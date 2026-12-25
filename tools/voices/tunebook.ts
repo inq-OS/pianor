@@ -7,6 +7,7 @@
 import { compilePiece } from '../../src/core/piece/compile';
 import { FIRST_MINOR_COLOUR, COLOURS, type Colour } from '../../src/core/voices';
 import type { Chart } from '../../src/core/chart';
+import { homeStep } from '../../src/core/chart/key';
 import { OPEN_LICENSES } from '../corpus/openImport';
 
 export interface Tune {
@@ -44,8 +45,7 @@ const LETTERS = 'CDEFGAB';
 
 /** The degrees a tune strikes, one after another, by letters from its home note (0 the home note); a note tied on is not struck again. */
 export function degreesOf(chart: Chart): number[] {
-  const { fifths, mode } = chart.keyMap[0]!;
-  const home = (((fifths * 4 + (mode === 'minor' ? 5 : 0)) % 7) + 7) % 7;
+  const home = LETTERS.indexOf(homeStep(chart.keyMap[0]!));
   const tiedOn = (n: Chart['notes'][number]) => chart.notes.some((m) => m.tieNext === true && m.midi === n.midi && m.tick + m.dur === n.tick);
   return chart.notes.filter((n) => n.voice === 1 && !tiedOn(n)).sort((a, b) => a.tick - b.tick).map((n) => (LETTERS.indexOf(n.spelling.step) - home + 7) % 7);
 }

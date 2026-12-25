@@ -99,7 +99,7 @@ const CHORDS: Readonly<Record<number, { readonly question: readonly (readonly nu
   4: { question: [[1, 1, 4], [1, 5, 1], [1, 4, 1], [1, 4, 5], [1, 6, 4]], answer: [[1, 1, 5, 1], [1, 4, 5, 1], [4, 1, 5, 1], [5, 1, 5, 1], [1, 6, 5, 1]] },
 };
 /** The chords a question may end over, the likeliest first. */
-const OPEN_CHORDS = [5, 1, 4] as const;
+const OPEN_CHORDS = [5, 1, 4, 2] as const;
 
 /** `AX-3 provisional:` rhythms tried for a tune, the drafts made in each, and the cost under which the best of one is good enough: a full rhythm has more to go wrong, so it is not held against a bare one. */
 const RHYTHMS = 16;
@@ -284,9 +284,9 @@ export class IdeaComposer {
     const { half, question, answer } = this.r;
     const { parts, copies } = plan;
     const leading = (chord: number) => (chord === 5 ? this.r.leads : chord);
-    const open = question ? OPEN_CHORDS.map(leading).find((c) => [0, 2, 4].includes((question[1] - c + 7) % 7))! : leading(5);
-    const rows = CHORDS[half]!;
     const plays = (row: readonly number[]) => !row.includes(this.r.diminished);
+    const open = question ? OPEN_CHORDS.map(leading).filter((c) => plays([c])).find((c) => [0, 2, 4].includes((question[1] - c + 7) % 7))! : leading(5);
+    const rows = CHORDS[half]!;
     const pick = (from: readonly (readonly number[])[]) => this.random.pick(from.map((row) => row.map(leading)).filter(plays));
     const chords = [...pick(rows.question), open, ...pick(rows.answer)];
     const targets = parts.map((_, i): readonly [number | null, number] | null => (i === half - 1 ? question : i === 2 * half - 1 ? answer : null));
