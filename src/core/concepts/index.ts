@@ -10,7 +10,7 @@ export type { Ladder } from './ladder.ts';
 export { bothStavesAt, branchItems, branchOpen, furthestReading, readingBranches } from './branches.ts';
 export { COLD_RULES, coldRows, coldVerdict, type ColdVerdict } from './coldCheck.ts';
 export type { ColdRow } from './coldCheck.ts';
-export { GAP_RULE, LEVEL_RISE, gapFactor, itemDemand, levelItems, passesLevel, riseLevel, seldomAsked } from './studentLevel.ts';
+export { GAP_RULE, gapFactor, itemDemand, latestAnswers, LEVEL_RISE, levelItems, passesLevel, riseLevel, seldomAsked } from './studentLevel.ts';
 export { ladderRows } from './ladderRows.ts';
 export type { LadderRow } from './ladderRows.ts';
 export { conceptProblems, conceptSchema, describeConcept, judgeConcept, NAMED_CONCEPTS, parseConcept } from './rule.ts';

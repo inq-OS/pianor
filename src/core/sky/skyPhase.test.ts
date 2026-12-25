@@ -25,8 +25,8 @@ describe('skyPhaseAt (ft_1_14.AC2, AC3)', () => {
 });
 
 describe('sceneLook (ft_1_14 scope item 3)', () => {
-  it('returns the phase and no season, weather or holidays yet', () => {
-    expect(sceneLook(at(13, 0), KERI, null, 1)).toEqual({ phase: 'day', season: null, weather: null, wind: 1, holidays: [] });
+  it('returns the phase, the weather and no season or holidays yet', () => {
+    expect(sceneLook(at(13, 0), KERI, null, 1, 'clear')).toEqual({ phase: 'day', season: null, weather: 'clear', wind: 1, holidays: [] });
   });
 
   it('takes a forced phase instead of the computed one (dev switch ?sky=, AC6)', () => {

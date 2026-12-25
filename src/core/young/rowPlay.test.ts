@@ -235,4 +235,13 @@ describe('the big staff\'s keys (ft_1_61 rule 14)', () => {
       expect(play.fill(0, 5000)).toBeCloseTo(0.5);
     });
   });
+
+  it('ft_1_61.AC31 with the holds on the light waits until the bubble before could be full; notes first, it does not', () => {
+    for (const holds of [true, false]) {
+      const play = new RowPlay(tune, holds, 0, rules);
+      expect(play.heldBeforeMs).toBe(0);
+      play.press(60, 100);
+      expect(play.heldBeforeMs).toBe(holds ? tune.dots[0]!.beats * rules.beatMs : 0);
+    }
+  });
 });

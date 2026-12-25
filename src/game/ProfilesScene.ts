@@ -1,3 +1,4 @@
+import { inWeather } from './ui/pixel/rain';
 import { ART_DETAIL } from '../core/layout/frame';
 import { lanternPlan } from '../core/layout/lantern';
 import { MAIN_MENU, mainMenuLayout } from '../core/layout/mainMenu';
@@ -262,15 +263,15 @@ export class ProfilesScene extends PixelScene {
     const plan = lanternPlan();
     const sky = contextOf(this).flags.sky;
     const now = sky.now ?? Date.now();
-    this.look ??= currentLook(now, sky.phase, sky.wind);
-    const picture = this.loaded(PAINTED.lantern, this.look.phase, at);
-    if (!picture) return;
+    this.look ??= currentLook(now, sky.phase, sky.wind, sky.weather);
+    const dry = this.loaded(PAINTED.lantern, this.look.phase, at);
+    if (!dry) return;
+    const { wind, weather, phase } = this.look, { picture, lit } = inWeather(dry, weather);
     // the player's room is the next screen on the way to the piano: its picture loads while the menu is shown
     PAINTED.room.load(this.look.phase).catch(() => undefined);
     const { palette } = picture;
     const origin = { x: at.x * ART_DETAIL, y: at.y * ART_DETAIL };
-    const { wind } = this.look;
-    const laid = (o: { x: number; y: number; frames: readonly Bitmap[] }) => o.frames.map((frame) => this.fineImage(origin.x + o.x, origin.y + o.y, frame, palette));
+    const laid = (o: { x: number; y: number; frames: readonly Bitmap[] }, colours = palette) => o.frames.map((frame) => this.fineImage(origin.x + o.x, origin.y + o.y, frame, colours));
     // everything on one wind whose gusts cross the picture (`windField.ts`)
     const seed = daySky(now, wind).seed, width = picture.frames[0]!.width;
     const air = airOf(wind, LANTERN_WAY, seed);
@@ -279,11 +280,12 @@ export class ProfilesScene extends PixelScene {
     // the water's strokes, glints and bands, each on its own course (`paint/live.ts`)
     this.liveWater(picture.water, origin, palette, GUST_MS[wind]!, seed, air);
     const painted = picture.clouds.map((c) => ({ x: c.x, y: c.y, width: c.bitmap.width, height: c.bitmap.height, near: Math.max(0, 1 - c.y / plan.horizon) }));
-    const courses = cloudCourses(painted, width, wind, daySky(now, wind), LEAST_CLOUDS);
+    const courses = cloudCourses(painted, width, wind, daySky(now, wind, weather), LEAST_CLOUDS);
     this.drift(picture.clouds.map((c, i) => ({ bitmap: c.bitmap, course: courses[i]! })), { ...origin, w: width }, LANTERN_WAY, palette, air);
     this.cycle(laid(picture.fore), sway, undefined, gusting);
     // the flame in the lens wanders up and down in strength, never on a beat (`flicker.ts`)
-    this.blend(laid(picture.light), (time) => glowAt(time, picture.light.frames.length, 9 + (seed % 100)));
+    this.blend(laid(picture.light, lit.palette), (time) => glowAt(time, picture.light.frames.length, 9 + (seed % 100)));
+    if (weather === 'rain') for (const sheet of ['far', 'near'] as const) this.rain(sheet, { ...origin, w: width, h: picture.frames[0]!.height }, air, phase, seed);
   }
 }
 

@@ -134,6 +134,14 @@ About 40 minutes in all. Each step stands alone, the ones that free most are fir
 - Ask: The pace grows: [too slowly / right / too fast]
 - Covers: ft_1_87 "play one game on the EZ-220"
 
+### fingers: The finger numbers under a small hand (4 min)
+
+- Press: The piece "Ööliblikas", F for the finger numbers ("Sõrmed"). The student plays the first eight bars with the fingers shown, or a teacher reads them. Then the same in another piece of the student's level.
+- Ask: Did the numbers fit the hand? [all / most / few]
+- Ask: Which piece, bar and hand had a finger you would change, and to what?
+- Frees: what the finger search has still to learn, from a real hand.
+- Covers: ft_1_30 "tried by a small hand or read by a teacher"
+
 ### shapes: Scales and chords (3 min)
 
 - Press: "Harjutused", "Gammad ja akordid". One scale and one triad with each hand, then a few chords from their names. Change the scale with its own button, and hold a chord to read its name.
