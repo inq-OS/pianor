@@ -143,15 +143,15 @@ async function start(): Promise<void> {
       keyboard.onStatus(follow);
       keyboard.onNote((event) => {
         if (event.kind !== 'on' || !piano.on || !open) return;
-        const { desk } = open;
+        const { desk } = open, since = event.timeMs - piano.lastMs;
+        piano.lastMs = event.timeMs;
+        const write = () => { const shown = shownIn(history.current); return shown && playKey(shown, desk, event.midi, since); };
+        // a key the chosen block has no use for touches nothing, least of all words being typed
+        if (!write()) return;
         // words still being typed are kept first, as leaving their box does; the block chosen stays
         if (document.activeElement instanceof HTMLTextAreaElement || document.activeElement instanceof HTMLInputElement) document.activeElement.blur();
         open.desk = desk;
-        const shown = shownIn(history.current);
-        if (!shown) return;
-        const since = event.timeMs - piano.lastMs;
-        piano.lastMs = event.timeMs;
-        const played = playKey(shown, desk, event.midi, since);
+        const played = write();
         if (played) editOpen((lesson) => playKey(lesson, desk, event.midi, since)?.lesson ?? lesson, played.then);
       });
       follow();

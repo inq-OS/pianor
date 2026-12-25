@@ -407,11 +407,26 @@ test.describe('the lesson studio (ft_1_43)', () => {
     await expect(studio.locator('[data-note-chosen="60"]')).toHaveCount(1);
     await studio.getByLabel('Staff', { exact: true }).selectOption('bass');
     await expect.poll(notes).toEqual([48, 52, 55, 60]);
+    // words being typed: with their own block chosen a key does nothing; with the staff chosen they are kept and the key is written
+    await studio.locator('[data-block-type="say"]').click();
+    const words = studio.locator('[data-part="tools"] textarea');
+    await words.pressSequentially('Slow');
+    await play([[62, 0]]);
+    await studio.waitForTimeout(200);
+    await words.pressSequentially('ly.');
+    await expect(words).toHaveValue('Slowly.');
+    await studio.locator('[data-block-type="note"]').click();
+    await studio.locator('[data-block-type="staff"]').click();
+    await expect(studio.locator('[data-action="play-in"]')).toBeVisible();
+    await studio.locator('[data-part="teacher-notes"] textarea').fill('Sing it.');
+    await play([[57, 0]]);
+    await expect.poll(notes).toEqual([48, 52, 55, 60, 57]);
+    await expect(studio.locator('[data-part="teacher-notes"] textarea')).toHaveValue('Sing it.');
     // off again: the piano writes nothing
     await studio.locator('[data-action="play-in"]').click();
     await play([[62, 0]]);
     await studio.waitForTimeout(200);
-    expect(await notes()).toEqual([48, 52, 55, 60]);
+    expect(await notes()).toEqual([48, 52, 55, 60, 57]);
     expectNoErrors(errors);
   });
 
