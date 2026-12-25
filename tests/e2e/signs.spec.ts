@@ -119,7 +119,8 @@ test.describe('signs on the staff (core_09)', () => {
       const { slidesShown, layout } = window.__game.scene.getScene('practice').playSession.staffView;
       return { slides: slidesShown as number, small: (layout.notes as { scale?: number }[]).filter((n) => n.scale !== undefined).length };
     });
-    expect(slides).toBe(1);
+    // over the line's end, so in two parts
+    expect(slides).toBe(2);
     expect(small).toBe(4);
     const at = await page.evaluate(() => window.__game.scene.getScene('practice').playSession.chart.notes.map((n: { midi: number; tick: number }) => [n.tick, n.midi]) as [number, number][]);
     for (const tick of [...new Set(at.map(([t]) => t))]) {
