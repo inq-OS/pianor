@@ -97,7 +97,7 @@ export interface CostlyFinger {
 }
 
 /** Points over the best before a written finger is reported. AX-3 provisional: about a thumb passing too many (`THUMB_PASS` and rule 12). */
-export const COSTLY_FINGER = 6;
+export const COSTLY_FINGER = 10;
 
 /**
  * Each written finger whose slice, searched freely with every other written finger kept, comes out `COSTLY_FINGER` or more
