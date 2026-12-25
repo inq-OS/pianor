@@ -217,3 +217,18 @@ describe('the small figure that walks the map', () => {
       }
   });
 });
+
+describe('a guitar on the lap of one who sits', () => {
+  const HAT = SAMPLE_PEOPLE[5]!.features;
+  it('is held before the body, inside the frame, and the hand moves on the strings while it is played', () => {
+    for (const scale of [0.33, 0.6, 1.5]) {
+      const [bare] = figureFrames({ ...HAT, held: 'none' }, 'idle', { seat: 'ledge', scale }), frames = figureFrames({ ...HAT, held: 'guitar', heldColour: 'tan' }, 'play', { seat: 'ledge', scale });
+      for (const f of frames) {
+        // the neck reaches out before the knees' side of the body, and is not cut off by the frame
+        expect(box(f).maxX).toBeLessThan(f.w - 1);
+        expect(f.anchor).toEqual(expect.objectContaining({ x: bare!.anchor.x }));
+      }
+      if (scale >= 1) expect(new Set(frames.map((f) => Buffer.from(f.rgba).toString('base64'))).size).toBeGreaterThan(1);
+    }
+  });
+});
