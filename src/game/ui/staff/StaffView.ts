@@ -22,7 +22,9 @@ import { markHeight } from '../../../core/layout/markHeight';
 import { barShapes } from '../../../core/layout/barlines';
 import { beamsApart } from '../../../core/layout/beams';
 import { FLAGS_OF, LABEL_LINE, accidentalKind, pageOfNotes, type BeamGlyph, type NoteGlyph, type NoteValue, type SlurGlyph, type StaffLayout, type TieGlyph, type TupletGlyph } from '../../../core/layout/staff';
-import type { ArticulationGlyph, GraceGlyph, OrnamentGlyph } from '../../../core/layout/staffTypes';
+import type { ArticulationGlyph, GraceGlyph, HairpinGlyph, OrnamentGlyph } from '../../../core/layout/staffTypes';
+import { ROAD_SIGN_WIDTH } from '../../../core/layout/roadSigns';
+import { WORD_SIZE } from '../../../core/layout/words';
 import { slurPoints, tiePoints } from '../../../core/layout/preview';
 import { STAFF_LAYERS, type StaffLayer } from './layers';
 import { addSheet } from './sheetGround';
@@ -35,8 +37,8 @@ import { AGAIN_PLACE, againPlace, type PlaceBox } from '../../../core/layout/aga
 import { spotMarks, spotTagHeight } from '../../../core/layout/spotMarks';
 import type { AskedAgain } from '../../../core/learn/askedAgain';
 import type { SpotStage } from '../../../core/learn/spots';
-import type { Dynamic } from '../../../core/chart/dynamics';
-import { ACCIDENTAL_STROKES, ORNAMENT_STROKES, BASS_CLEF_BALL, BASS_CLEF_DOTS, BASS_CLEF_STROKE, BRACE_PATH, DIGITS, QUARTER_REST_STROKE, TREBLE_CLEF_STROKE, type Pt } from './glyphs';
+import { isSudden, type Dynamic, type Sudden } from '../../../core/chart/dynamics';
+import { ACCIDENTAL_STROKES, ORNAMENT_STROKES, BASS_CLEF_BALL, BASS_CLEF_DOTS, BASS_CLEF_STROKE, BRACE_PATH, CODA_CROSS, CODA_OVAL, DIGITS, QUARTER_REST_STROKE, SEGNO_DOTS, SEGNO_SLASH, SEGNO_STROKE, TREBLE_CLEF_STROKE, type Pt } from './glyphs';
 import { drawOctaveTag, OCTAVE_TAG } from './octaveTag';
 import { STAFF_FONT } from './staffFont';
 import { CAP_HEIGHT, drawnText, renderMarks } from '../pixel/font';
@@ -153,6 +155,9 @@ function markerColour(shade: number): number {
 const DYNAMIC_WORD_KEY: Record<Dynamic, 'staff.dyn.pp' | 'staff.dyn.p' | 'staff.dyn.mp' | 'staff.dyn.mf' | 'staff.dyn.f' | 'staff.dyn.ff'> = {
   pp: 'staff.dyn.pp', p: 'staff.dyn.p', mp: 'staff.dyn.mp', mf: 'staff.dyn.mf', f: 'staff.dyn.f', ff: 'staff.dyn.ff',
 };
+
+/** The word beside a dynamic mark while the note names show; a sudden accent has none, its sign is learned as it stands. */
+const wordOf = (mark: Dynamic | Sudden): string => (isSudden(mark) ? '' : t(DYNAMIC_WORD_KEY[mark]));
 
 /** A section being chosen or practised: bars with a soft background, and letters (A, B) over its first and last bar. Bar indexes of the layout. */
 export interface SectionMarks {
@@ -322,8 +327,8 @@ export class StaffView {
   /** The graces drawn on the page shown, with the head centre each was drawn at (for tests: what is drawn, not only the layout). */
   private gracesDrawn: { index: number; x: number; y: number; slash: boolean }[] = [];
   /**
-   * A staccato dot, an accent (a wedge opening to the left) or a fermata (an arc over a dot) at its place (core_09.AC79), in
-   * the ink colour, grey once passed.
+   * An articulation mark at its place, in the ink colour, grey once passed: a staccato dot, a staccatissimo wedge pointing
+   * at its head, a tenuto line, an accent (opening to the left), a marcato hat or a fermata, an arc over a dot (core_09.AC79, AC84).
    */
   private drawArticulation(mark: ArticulationGlyph): void {
     const S = this.layout.staffSpace;
@@ -331,7 +336,15 @@ export class StaffView {
     const g = this.notesGfx;
     const { x, y, width: w, height: h } = mark;
     if (mark.kind === 'staccato') g.fillStyle(color, 1).fillCircle(x, y, S * 0.17);
-    else if (mark.kind === 'accent') {
+    else if (mark.kind === 'staccatissimo') {
+      const tip = mark.below ? y - h / 2 : y + h / 2, wide = mark.below ? y + h / 2 : y - h / 2;
+      g.fillStyle(color, 1).fillTriangle(x - w / 2, wide, x + w / 2, wide, x, tip);
+    } else if (mark.kind === 'tenuto') g.lineStyle(Math.max(2, S * 0.16), color, 1).lineBetween(x - w / 2, y, x + w / 2, y);
+    else if (mark.kind === 'marcato') {
+      g.lineStyle(Math.max(1.5, S * 0.16), color, 1).beginPath();
+      g.moveTo(x - w / 2, y + h / 2).lineTo(x, y - h / 2).lineTo(x + w / 2, y + h / 2);
+      g.strokePath();
+    } else if (mark.kind === 'accent') {
       g.lineStyle(Math.max(1.5, S * 0.12), color, 1).beginPath();
       g.moveTo(x - w / 2, y - h / 2).lineTo(x + w / 2, y).lineTo(x - w / 2, y + h / 2);
       g.strokePath();
@@ -378,6 +391,31 @@ export class StaffView {
     return this.swingDrawn;
   }
 
+  /** A hairpin's two lines (core_09.AC86), in the colour of the dynamic marks it stands between. */
+  private drawHairpin(pin: HairpinGlyph): void {
+    const S = this.layout.staffSpace;
+    this.notesGfx.lineStyle(Math.max(1.5, S * 0.12), Phaser.Display.Color.HexStringToColor(this.theme.hint).color, 1);
+    for (const side of [-0.5, 0.5]) this.notesGfx.lineBetween(pin.x1, pin.y + side * pin.open1, pin.x2, pin.y + side * pin.open2);
+    this.hairpinsDrawn.push(pin);
+  }
+
+  /** The hairpins drawn on the page shown (for tests). */
+  get hairpinsShown(): readonly HairpinGlyph[] {
+    return this.hairpinsDrawn;
+  }
+
+  private hairpinsDrawn: HairpinGlyph[] = [];
+
+  /** The words along the staves of the page shown (for tests). */
+  get wordsShown(): string[] {
+    return this.wordTexts.filter((w) => w.text.visible).map((w) => w.text.text);
+  }
+
+  /** The segnos and codas drawn on the page shown (for tests). */
+  get roadSignsShown(): readonly string[] {
+    return this.roadSignsDrawn;
+  }
+
   /** The articulation marks drawn on the page shown (for tests: what is drawn, not only the layout). */
   get articulationsShown(): readonly { note: number; x: number; y: number; kind: string }[] {
     return this.articulationsDrawn;
@@ -386,6 +424,7 @@ export class StaffView {
   /** The ornament signs drawn on the page shown (core_09.AC60). */
   private ornamentsDrawn: { index: number; x: number; y: number; kind: string }[] = [];
   private articulationsDrawn: { note: number; x: number; y: number; kind: string }[] = [];
+  private roadSignsDrawn: string[] = [];
   private swingDrawn = false;
   private readonly fingerTexts: LazyTexts;
   /** Where the hand moves along the keyboard (ft_1_30.AC10): an arrow above the staff over the note, shown with the finger numbers. */
@@ -403,6 +442,8 @@ export class StaffView {
   private readonly scoreTexts: LazyTexts;
   /** Dynamic marks (core_09.AC15): the letters on the staff, and the word beside them while note names are on. */
   private readonly dynamicTexts: { mark: Phaser.GameObjects.Text; word: Phaser.GameObjects.Text; system: number; fits: boolean }[] = [];
+  /** The words along the staves (core_09.AC88). */
+  private readonly wordTexts: { text: Phaser.GameObjects.Text; system: number }[] = [];
   /** The word LEGATO above each slur (core_09.AC27), shown with the note names like a dynamic word. */
   private readonly slurTexts: { text: Phaser.GameObjects.Text; system: number }[] = [];
   /** Tempo mode: the colour a played or missed note takes (null keeps the staff's colour). */
@@ -515,7 +556,7 @@ export class StaffView {
     const fontSize = `${Math.round(layout.staffSpace * 1.1)}px`;
     // a word that would run into the next mark of its staff is not drawn (core_09.AC15)
     const marked = layout.notes.filter((n) => n.dynamic !== null);
-    const fits = wordFits(marked.map((n) => ({ system: n.system, staff: n.staff, column: n.column, word: t(DYNAMIC_WORD_KEY[n.dynamic!.text]) })), layout.staffSpace);
+    const fits = wordFits(marked.map((n) => ({ system: n.system, staff: n.staff, column: n.column, word: wordOf(n.dynamic!.text) })), layout.staffSpace);
     let markIndex = 0;
     const style = { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize, color: theme.hint };
     const at = (slot: number) => layout.notes[slot]!;
@@ -531,9 +572,20 @@ export class StaffView {
     for (const n of layout.notes) {
       if (n.dynamic) {
         const mark = this.own(scene.add.text(origin.x + n.dynamic.x, origin.y + n.dynamic.y, n.dynamic.text, { ...style, fontStyle: 'bold italic' }).setOrigin(0.5));
-        const word = this.own(scene.add.text(origin.x + n.dynamic.x + 1.2 * layout.staffSpace, origin.y + n.dynamic.y, t(DYNAMIC_WORD_KEY[n.dynamic.text]), { ...style, fontSize: `${Math.round(layout.staffSpace * 0.9)}px` }).setOrigin(0, 0.5));
-        this.dynamicTexts.push({ mark, word, system: n.system, fits: fits[markIndex++]! && wordWidth(t(DYNAMIC_WORD_KEY[n.dynamic.text]), layout.staffSpace) <= (n.dynamic.wordRoom ?? Infinity) });
+        const word = this.own(scene.add.text(origin.x + n.dynamic.x + 1.2 * layout.staffSpace, origin.y + n.dynamic.y, wordOf(n.dynamic.text), { ...style, fontSize: `${Math.round(layout.staffSpace * 0.9)}px` }).setOrigin(0, 0.5));
+        this.dynamicTexts.push({ mark, word, system: n.system, fits: fits[markIndex++]! && wordWidth(wordOf(n.dynamic.text), layout.staffSpace) <= (n.dynamic.wordRoom ?? Infinity) });
       }
+    }
+    for (const w of layout.words ?? []) {
+      const look = { fontFamily: STAFF_FONT, fontStyle: w.strong ? 'bold' : 'italic', fontSize: `${Math.round(layout.staffSpace * WORD_SIZE)}px`, color: theme.sectionInk };
+      const text = this.own(scene.add.text(origin.x + w.x, origin.y + w.y, w.text, look).setOrigin(0, 0.5));
+      this.wordTexts.push({ text: text.setScale(Math.min(1, w.width / text.width)), system: w.system });
+    }
+    for (const w of layout.road ?? []) {
+      if (w.text === '') continue;
+      const look = { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize: `${Math.round(layout.staffSpace * WORD_SIZE)}px`, color: theme.sectionInk };
+      const text = this.own(scene.add.text(origin.x + w.x, origin.y + w.y, w.text, look).setOrigin(0, 0.5));
+      this.wordTexts.push({ text: text.setScale(Math.min(1, (w.width - (w.glyph ? ROAD_SIGN_WIDTH * layout.staffSpace : 0)) / text.width)), system: w.system });
     }
     for (const g of layout.graces) {
       const style = { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize: `${Math.max(8, Math.round(layout.staffSpace * 1.1 * g.scale))}px`, color: theme.hint };
@@ -569,6 +621,7 @@ export class StaffView {
       d.mark.setVisible(this.onPage(d.system));
       d.word.setVisible(this.onPage(d.system) && hints.noteNames && d.fits);
     }
+    for (const word of this.wordTexts) word.text.setVisible(this.onPage(word.system));
     for (const mark of this.markTexts) mark.text.setVisible(this.onPage(mark.system));
     for (const o of [...this.runObjects, ...this.spotObjects, ...this.standInObjects, ...this.shiftSignObjects]) o.object.setVisible(this.onPage(o.system));
     for (const mark of [...this.partTexts, ...this.chordTexts]) mark.text.setVisible(this.onPage(mark.system));
@@ -691,7 +744,7 @@ export class StaffView {
     const base = this.layout.systems[system]!.topLineY - 1.95 * S;
     const rings = span === undefined ? [] : this.markers.filter((m) => m.system === system && m.x + MARKER_RING.radius * S > span.left && m.x - MARKER_RING.radius * S < span.right);
     const dots = this.lanes.flatMap((lane) => lane.dots).filter((d) => d.system === system);
-    return this.origin.y + S * markHeight({ base: base / S, dots: dots.map((d) => d.y / S), rings: rings.map((m) => m.y / S), ceiling: (this.layout.systems[system]!.chords?.foot ?? 0) / S });
+    return this.origin.y + S * markHeight({ base: base / S, dots: dots.map((d) => d.y / S), rings: rings.map((m) => m.y / S), ceiling: (this.layout.systems[system]!.rowFoot ?? 0) / S });
   }
 
   /** Each section letter at its height, clear of the lane's dots and of the mistake rings beside it; its gold count (`of`) on one line with it. */
@@ -1506,7 +1559,7 @@ export class StaffView {
     this.drawNotes();
     this.drawPlayhead();
     if (!fade) return;
-    const targets = [this.paperBg, this.paper, this.cursorGfx, this.durationGfx, this.laneGfx, this.stripeGfx, this.notesGfx, this.playheadGfx, ...this.labels.made(), ...this.nameLabels.made(), ...this.graceLabels, ...this.fingerTexts.made(), ...(this.shiftGfx ? [this.shiftGfx] : []), ...(this.markerGfx ? [this.markerGfx] : []), ...(this.touchGfx ? [this.touchGfx] : []), ...this.scoreTexts.made(), ...this.markTexts.map((m) => m.text), ...[...this.partTexts, ...this.chordTexts].map((m) => m.text), ...this.dynamicTexts.flatMap((d) => [d.mark, d.word]), ...this.slurTexts.map((s) => s.text), ...this.bubbleLetters.filter((l) => l !== null)];
+    const targets = [this.paperBg, this.paper, this.cursorGfx, this.durationGfx, this.laneGfx, this.stripeGfx, this.notesGfx, this.playheadGfx, ...this.labels.made(), ...this.nameLabels.made(), ...this.graceLabels, ...this.fingerTexts.made(), ...(this.shiftGfx ? [this.shiftGfx] : []), ...(this.markerGfx ? [this.markerGfx] : []), ...(this.touchGfx ? [this.touchGfx] : []), ...this.scoreTexts.made(), ...this.markTexts.map((m) => m.text), ...[...this.partTexts, ...this.chordTexts].map((m) => m.text), ...this.dynamicTexts.flatMap((d) => [d.mark, d.word]), ...this.slurTexts.map((s) => s.text), ...this.wordTexts.map((w) => w.text), ...this.bubbleLetters.filter((l) => l !== null)];
     this.scene.tweens.killTweensOf(targets);
     this.scene.tweens.add({ targets, alpha: { from: 0.2, to: 1 }, duration: PAGE_FADE_MS });
   }
@@ -1655,7 +1708,7 @@ export class StaffView {
   }
 
   destroy(): void {
-    [this.paperBg, this.paper, this.cursorGfx, this.durationGfx, this.laneGfx, this.stripeGfx, this.notesGfx, this.playheadGfx, this.ringGfx, ...this.labels.made(), ...this.nameLabels.made(), ...this.graceLabels, ...this.fingerTexts.made(), ...(this.shiftGfx ? [this.shiftGfx] : []), ...(this.markerGfx ? [this.markerGfx] : []), ...this.scoreTexts.made(), ...this.markTexts.map((m) => m.text), ...[...this.partTexts, ...this.chordTexts].map((m) => m.text), ...this.dynamicTexts.flatMap((d) => [d.mark, d.word]), ...this.slurTexts.map((s) => s.text), ...[...this.runObjects, ...this.spotObjects, ...this.standInObjects, ...this.shiftSignObjects].map((o) => o.object)].forEach((o) => o.destroy());
+    [this.paperBg, this.paper, this.cursorGfx, this.durationGfx, this.laneGfx, this.stripeGfx, this.notesGfx, this.playheadGfx, this.ringGfx, ...this.labels.made(), ...this.nameLabels.made(), ...this.graceLabels, ...this.fingerTexts.made(), ...(this.shiftGfx ? [this.shiftGfx] : []), ...(this.markerGfx ? [this.markerGfx] : []), ...this.scoreTexts.made(), ...this.markTexts.map((m) => m.text), ...[...this.partTexts, ...this.chordTexts].map((m) => m.text), ...this.dynamicTexts.flatMap((d) => [d.mark, d.word]), ...this.slurTexts.map((s) => s.text), ...this.wordTexts.map((w) => w.text), ...[...this.runObjects, ...this.spotObjects, ...this.standInObjects, ...this.shiftSignObjects].map((o) => o.object)].forEach((o) => o.destroy());
     this.playedName?.destroy();
     this.playedOctave?.destroy();
     for (const text of this.bubbleLetters) text?.destroy();
@@ -1874,14 +1927,8 @@ export class StaffView {
       });
       g.strokePath();
     }
-    for (const clef of here(layout.clefs)) {
-      if (clef.clef === 'treble') this.stroke(g, TREBLE_CLEF_STROKE, clef.x, clef.y, S * 0.3);
-      else {
-        this.stroke(g, BASS_CLEF_STROKE, clef.x, clef.y, S * 0.32);
-        g.fillStyle(theme.ink, 1).fillCircle(clef.x + BASS_CLEF_BALL.x * S, clef.y + BASS_CLEF_BALL.y * S, BASS_CLEF_BALL.r * S);
-        for (const dot of BASS_CLEF_DOTS) g.fillCircle(clef.x + dot.x * S, clef.y + dot.y * S, S * 0.2);
-      }
-    }
+    for (const clef of here([...layout.clefs, ...(layout.clefChanges ?? [])])) this.drawClef(g, clef);
+    this.roadSignsDrawn = here(layout.road ?? []).flatMap((w) => (w.glyph ? [this.drawRoadSign(g, w.glyph, w.x + w.width - (ROAD_SIGN_WIDTH / 2) * S, w.y)] : []));
     // the percussion clef of a rhythm on one line (ft_1_78): two thick bars
     g.fillStyle(theme.ink, 1);
     for (const clef of here(layout.percussion ?? [])) for (const x of [-0.55, 0.15]) g.fillRect(clef.x + x * S, clef.y - clef.h / 2, 0.4 * S, clef.h);
@@ -1931,8 +1978,31 @@ export class StaffView {
   }
 
   /** Stroke a glyph path given in staff spaces from the box origin (x0, y0). */
-  private stroke(g: Phaser.GameObjects.Graphics, path: readonly Pt[], x0: number, y0: number, width: number): void {
+  /** A clef from its top left corner; one written inside the music is smaller (core_09.AC90). */
+  private drawClef(g: Phaser.GameObjects.Graphics, clef: StaffLayout['clefs'][number] & { scale?: number }): void {
+    const S = this.layout.staffSpace * (clef.scale ?? 1);
+    if (clef.clef === 'treble') return this.stroke(g, TREBLE_CLEF_STROKE, clef.x, clef.y, S * 0.3, S);
+    this.stroke(g, BASS_CLEF_STROKE, clef.x, clef.y, S * 0.32, S);
+    g.fillStyle(this.theme.ink, 1).fillCircle(clef.x + BASS_CLEF_BALL.x * S, clef.y + BASS_CLEF_BALL.y * S, BASS_CLEF_BALL.r * S);
+    for (const dot of BASS_CLEF_DOTS) g.fillCircle(clef.x + dot.x * S, clef.y + dot.y * S, S * 0.2);
+  }
+
+  /** The segno or the coda round its middle (core_09.AC91). */
+  private drawRoadSign(g: Phaser.GameObjects.Graphics, sign: 'segno' | 'coda', x: number, y: number): 'segno' | 'coda' {
     const S = this.layout.staffSpace;
+    if (sign === 'segno') {
+      this.stroke(g, SEGNO_STROKE, x, y, S * 0.2);
+      this.stroke(g, SEGNO_SLASH, x, y, S * 0.13);
+      g.fillStyle(this.theme.ink, 1);
+      for (const dot of SEGNO_DOTS) g.fillCircle(x + dot.x * S, y + dot.y * S, S * 0.13);
+      return sign;
+    }
+    g.lineStyle(S * 0.2, this.theme.ink, 1).strokeEllipse(x, y, CODA_OVAL.width * S, CODA_OVAL.height * S);
+    for (const line of CODA_CROSS) this.stroke(g, line, x, y, S * 0.13);
+    return sign;
+  }
+
+  private stroke(g: Phaser.GameObjects.Graphics, path: readonly Pt[], x0: number, y0: number, width: number, S = this.layout.staffSpace): void {
     g.lineStyle(width, this.theme.ink, 1).beginPath();
     path.forEach((p, i) => (i === 0 ? g.moveTo(x0 + p.x * S, y0 + p.y * S) : g.lineTo(x0 + p.x * S, y0 + p.y * S)));
     g.strokePath();
@@ -2199,6 +2269,7 @@ export class StaffView {
     for (const sign of layout.ornaments ?? []) if (this.onPage(sign.system)) this.drawOrnament(sign);
     // a mark stands by its note's height, so one left standing would tell where a missing note goes
     for (const mark of layout.articulations ?? []) if (this.onPage(mark.system) && shown(mark.note)) this.drawArticulation(mark);
+    for (const pin of layout.hairpins ?? []) if (this.onPage(pin.system)) this.drawHairpin(pin);
     if (layout.swingMark && this.onPage(layout.swingMark.system)) this.drawSwingMark(layout.swingMark);
     for (const beam of layout.beams) if (this.onPage(beam.system) && beam.notes.every(shown)) this.drawBeam(beam);
     for (const tuplet of layout.tuplets) if (this.onPage(tuplet.system) && tuplet.notes.every(shown)) this.drawTuplet(tuplet);
@@ -2308,6 +2379,7 @@ export class StaffView {
     this.gracesDrawn = [];
     this.ornamentsDrawn = [];
     this.articulationsDrawn = [];
+    this.hairpinsDrawn = [];
     this.swingDrawn = false;
     for (const grace of layout.graces) if (this.onPage(grace.system)) this.drawGrace(grace);
     // a young player's bubbles carry no lengths (ft_1_61 rule 10): no beams, tuplets, slurs or marks of how to play until
@@ -2595,7 +2667,7 @@ function firstWindow(layout: StaffLayout): StaffLayout {
   const lines = (system: number) => system < layout.linesPerPage;
   return {
     ...layout, height: layout.scroll?.view ?? layout.height, systems: layout.systems.filter((s) => lines(s.index)),
-    staffLines: layout.staffLines.filter((l) => lines(l.system)), clefs: layout.clefs.filter((c) => lines(c.system)), braces: layout.braces.filter((b) => lines(b.system)),
+    staffLines: layout.staffLines.filter((l) => lines(l.system)), clefs: layout.clefs.filter((c) => lines(c.system)), ...(layout.clefChanges ? { clefChanges: layout.clefChanges.filter((c) => lines(c.system)) } : {}), braces: layout.braces.filter((b) => lines(b.system)),
   };
 }
 

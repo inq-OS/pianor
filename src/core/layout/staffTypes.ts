@@ -1,4 +1,6 @@
-import type { Dynamic } from '../chart/dynamics.ts';
+import type { RoadSign } from '../chart/roadMap.ts';
+import type { Dynamic, Sudden } from '../chart/dynamics.ts';
+import type { Hairpin } from '../chart/directions.ts';
 /**
  * The data `layoutStaff` (`staff.ts`) returns and takes: the options, every positioned glyph, the systems, staves and bars.
  * Pure types; units are logical pixels, origin top-left, unless a field says staff spaces.
@@ -174,7 +176,7 @@ export interface NoteGlyph {
   labelLines: number;
   fingerY: number;
   /** A dynamic mark this note starts (core_09.AC15): its letters, and where they sit below the hint labels (between the staves for the top staff of a grand staff, where `wordRoom` is the clear width for its word), or null. */
-  dynamic: { text: Dynamic; x: number; y: number; wordRoom?: number } | null;
+  dynamic: { text: Dynamic | Sudden; x: number; y: number; wordRoom?: number } | null;
   /** Where the tempo score of this note is written (the view's 'number' mode): a chord's scores stack upward, highest note nearest the chord. */
   scoreY: number;
 }
@@ -241,7 +243,48 @@ export interface GraceGlyph {
   beam?: { x1: number; x2: number; y: number; thickness: number; second: number };
 }
 
-/** A staccato dot, an accent or a fermata (core_09.AC79), centred at `x`, `y` in a box of `width` by `height`. */
+/**
+ * One line's part of a hairpin (core_09.AC86): two lines from `x1` to `x2` round the height `y`, `open1` apart at the left end
+ * and `open2` at the right, so a hairpin over a line break goes on as wide as it was.
+ */
+export interface HairpinGlyph {
+  /** Index into `chart.directions`. */
+  index: number;
+  system: number;
+  staff: number;
+  kind: Hairpin;
+  x1: number;
+  x2: number;
+  y: number;
+  open1: number;
+  open2: number;
+}
+
+/** Words written along a staff (core_09.AC88): left edge `x`, middle `y`, at most `width` wide; `strong` for a tempo word. */
+export interface WordGlyph {
+  /** Index into `chart.directions`. */
+  index: number;
+  system: number;
+  staff: number;
+  text: string;
+  x: number;
+  y: number;
+  width: number;
+  strong: boolean;
+}
+
+/** A sign that sends the player around the piece (core_09.AC91): its words from `x`, the segno or the coda at its right end or alone, its middle at `y`. */
+export interface RoadGlyph {
+  sign: RoadSign;
+  system: number;
+  text: string;
+  glyph?: 'segno' | 'coda';
+  x: number;
+  y: number;
+  width: number;
+}
+
+/** An articulation mark (core_09.AC79, AC84), centred at `x`, `y` in a box of `width` by `height`. */
 export interface ArticulationGlyph {
   /** Index into `chart.notes` of the head with the chord's stem (the note itself when alone). */
   note: number;
@@ -252,7 +295,7 @@ export interface ArticulationGlyph {
   y: number;
   width: number;
   height: number;
-  /** Under the notes (an up stem's staccato and accent), so an accent is drawn the same way and a view can mirror a fermata later. */
+  /** Under the notes (an up stem's staccato and accent), so a view points a staccatissimo's wedge at its head. */
   below: boolean;
 }
 
@@ -383,7 +426,10 @@ export interface StaffInfo {
   trackId: string;
   /** A track drawn for reading only, not played (`restingTracks`): the view draws its notes grey. */
   resting?: true;
+  /** The clef at the start of this line. */
   clef: Clef;
+  /** Where the staff goes on in another clef inside this line, left to right (core_09.AC90); read it with `staffClefAt`. */
+  clefChanges?: { tick: number; x: number; clef: Clef }[];
   topLineY: number;
   bottomLineY: number;
   /**
@@ -392,6 +438,9 @@ export interface StaffInfo {
    */
   arrow: { tipY: number; direction: 'up' | 'down' };
 }
+
+/** The clef a staff of one line is read in at `x`. */
+export const staffClefAt = (staff: Pick<StaffInfo, 'clef' | 'clefChanges'>, x: number): Clef => staff.clefChanges?.filter((c) => c.x <= x).at(-1)?.clef ?? staff.clef;
 
 export interface SystemLayout {
   index: number;
@@ -406,6 +455,12 @@ export interface SystemLayout {
   bottomLineY: number;
   /** The row of chord names, with `StaffLayoutOptions.chordRoom`: the middle of the names, and the foot no other mark over the staff goes above. */
   chords?: { y: number; foot: number };
+  /** The middle of the row of words over the top staff (core_09.AC88), in a piece that has some there. */
+  words?: number;
+  /** The middle of the row of the signs of the road over the line's top staff (core_09.AC91). */
+  road?: number;
+  /** The foot of the lowest row over the top staff, of chord names or words: no other mark goes above it. */
+  rowFoot?: number;
   /** Arrow tip of the last staff (where the single-staff cursor arrow sits). */
   cursorTipY: number;
   left: number;
@@ -481,6 +536,8 @@ export interface StaffLayout {
   /** The brace that joins the two staves of a grand staff, one per system; empty for a single staff. */
   braces: { system: number; x: number; y1: number; y2: number }[];
   clefs: { system: number; staff: number; clef: Clef; x: number; y: number; w: number; h: number }[];
+  /** The clefs written inside the music (core_09.AC90), `scale` the size of the clef at a line's start; absent when there are none. */
+  clefChanges?: { system: number; staff: number; clef: Clef; x: number; y: number; w: number; h: number; scale: number }[];
   /** The percussion clef of a rhythm on one line (`oneLine`), its two bars `h` tall around `y`, in place of `clefs`. */
   percussion?: { system: number; x: number; y: number; h: number }[];
   /** The key signature on every staff of every system, after the clef. Empty in C. */
@@ -496,6 +553,12 @@ export interface StaffLayout {
   ornaments?: OrnamentGlyph[];
   /** Staccato, accent and fermata marks (core_09.AC79), once per chord. Absent when there are none. */
   articulations?: ArticulationGlyph[];
+  /** The words along the staves (core_09.AC88); absent when the piece has none. */
+  words?: WordGlyph[];
+  /** The signs that send the player around (core_09.AC91), in the order they stand; absent when there are none. */
+  road?: RoadGlyph[];
+  /** The hairpins (core_09.AC86); absent when the piece has none. */
+  hairpins?: HairpinGlyph[];
   /** A swing piece's mark (core_09.AC80): its left end at `x`, the heads of its notes at `y`. Absent when the piece is even. */
   swingMark?: { system: number; x: number; y: number };
   rests: RestGlyph[];

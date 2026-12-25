@@ -5,6 +5,7 @@
  * means exactly what the level's rule says. Pure: a chart and the ladders in, a verdict out.
  */
 import { z } from 'zod';
+import { clefsOf } from '../chart/clefs.ts';
 import { diatonicIndex, noteName, STEPS, type Step } from '../chart/pitch.ts';
 import { keyAt, tonicStep } from '../chart/key.ts';
 import type { Chart } from '../chart/schema.ts';
@@ -134,7 +135,7 @@ function factsOf(chart: Chart): Fact[] {
     const key = `${play.get(n.track)!.hand ?? n.track}@${n.tick}`;
     together.set(key, (together.get(key) ?? 0) + 1);
   });
-  const facts: Fact[] = [];
+  const facts: Fact[] = [], clefOf = clefsOf(chart);
   chart.notes.forEach((n, i) => {
     const track = play.get(n.track);
     if (!track) return;
@@ -149,8 +150,8 @@ function factsOf(chart: Chart): Fact[] {
       letter: n.spelling.step,
       degree: ((STEPS.indexOf(n.spelling.step) - tonic + 7) % 7) + 1,
       staff: diatonicIndex(n.spelling),
-      clef: track.clef,
-      things: [`${track.clef} ${noteName(n.spelling)}`, ...(values.notes.get(i) ?? []), ...(steps.notes.get(i) ?? []), ...(hands.notes.get(i) ?? [])],
+      clef: clefOf(n.track, n.tick),
+      things: [`${clefOf(n.track, n.tick)} ${noteName(n.spelling)}`, ...(values.notes.get(i) ?? []), ...(steps.notes.get(i) ?? []), ...(hands.notes.get(i) ?? [])],
       chord: !continued.has(i) && (together.get(`${track.hand ?? n.track}@${n.tick}`) ?? 0) > 1,
       step,
       sounds: !continued.has(i),
@@ -158,7 +159,7 @@ function factsOf(chart: Chart): Fact[] {
   });
   for (const g of chart.graces ?? []) {
     const track = play.get(g.track);
-    if (track) facts.push({ bar: barIndexAtTick(chart.bars, g.tick), tick: g.tick, hand: track.hand, letter: null, degree: null, staff: null, clef: track.clef, things: [`${track.clef} ${noteName(g.pitch.spelling)}`], chord: false, step: null, sounds: false });
+    if (track) facts.push({ bar: barIndexAtTick(chart.bars, g.tick), tick: g.tick, hand: track.hand, letter: null, degree: null, staff: null, clef: clefOf(g.track, g.tick), things: [`${clefOf(g.track, g.tick)} ${noteName(g.pitch.spelling)}`], chord: false, step: null, sounds: false });
   }
   chart.rests.forEach((r, i) => {
     if (play.has(r.track)) facts.push({ bar: r.bar, tick: r.tick, hand: play.get(r.track)!.hand, letter: null, degree: null, staff: null, clef: null, things: rests(values, i), chord: false, step: null, sounds: false });
