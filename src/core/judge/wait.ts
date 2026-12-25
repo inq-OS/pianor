@@ -1,8 +1,9 @@
+import { PRESS_RULES } from './pressRules';
 import type { Chart } from '../chart';
 import { heardMs, nearerGapMs, rollPlaces, rollSlackMs, tickToMs, tieChain, type TieLinks, tieLinks } from '../chart';
 import { classifyWrongNote } from './classify';
 import { ResultTracker } from './results';
-import { DOUBLE_PRESS_MS, SentTwice } from './sentTwice';
+import { SentTwice } from './sentTwice';
 import { buildSteps, stepGraces, stepOrnaments, stepSlides, slidOver, type SlideKeys } from './steps';
 import {
   JUDGE_EVENT_VERSION, type Hints, type JudgeEvent, type NoteEvent, type NoteJudged, type NoteProgress, type PlayMode, type PlayState,
@@ -20,21 +21,14 @@ export interface WaitModeOptions {
   moveOnWrong?: boolean;
 }
 
-export const DEFAULT_TOGETHER_WINDOW_MS = 300;
-
-/** A key sent twice comes back this soon or sooner (a contact's bounce): never a note, however fast the music repeats it. */
-export const BOUNCE_MS = 25;
-/** A repeat of a key the music writes again sooner than `DOUBLE_PRESS_MS` allows counts once it comes this share of the written gap after the last press. */
-export const REPEAT_SHARE = 0.4;
-
 /**
- * How soon a press of a key after its last press is the same press sent twice: `DOUBLE_PRESS_MS`, or less when the note the
+ * How soon a press of a key after its last press is the same press sent twice: `PRESS_RULES.doubleMs`, or less when the note the
  * step awaits on this key follows its last written note on the key sooner (`gapMs`: a fast repeated note, written as close
- * as 70 ms in repeated-note studies, found by the human players over the corpus): `REPEAT_SHARE` of that gap, never below
- * `BOUNCE_MS`. AX-3 provisional (`press.double`, core_24).
+ * as 70 ms in repeated-note studies, found by the human players over the corpus): `PRESS_RULES.repeatShare` of that gap, never below
+ * `PRESS_RULES.bounceMs`. AX-3 provisional (`press.double`, core_24).
  */
 export function doublePressMs(gapMs: number | null): number {
-  return gapMs === null ? DOUBLE_PRESS_MS : Math.max(BOUNCE_MS, Math.min(DOUBLE_PRESS_MS, gapMs * REPEAT_SHARE));
+  return gapMs === null ? PRESS_RULES.doubleMs : Math.max(PRESS_RULES.bounceMs, Math.min(PRESS_RULES.doubleMs, gapMs * PRESS_RULES.repeatShare));
 }
 
 /**
@@ -54,9 +48,6 @@ export function repeatGapTicks(chart: Chart, steps: readonly { tick: number; not
   return gaps;
 }
 
-/** The keys of an ornament sign still count as the ornament while they follow each other within this time (core_09.AC65). */
-export const ORNAMENT_PAUSE_MS = 400;
-
 /** The keys of the last ornament sign played. */
 export interface OpenOrnament {
   keys: ReadonlySet<number>;
@@ -64,7 +55,7 @@ export interface OpenOrnament {
   until: number;
   /** When one of the keys was last pressed. */
   lastMs: number;
-  /** The step `until` is past: only an ornament that still runs (`ORNAMENT_PAUSE_MS`) keeps the keys open. */
+  /** The step `until` is past: only an ornament that still runs (`PRESS_RULES.ornamentPauseMs`) keeps the keys open. */
   running: boolean;
 }
 export const NO_ORNAMENT: OpenOrnament = { keys: new Set(), until: -1, lastMs: -Infinity, running: true };
@@ -73,20 +64,20 @@ export const NO_ORNAMENT: OpenOrnament = { keys: new Set(), until: -1, lastMs: -
  * The keys of an ornament sign stay open after its note, so a sign played as written (main, neighbour, main) is never wrong
  * when its neighbour is also the next note (d306). A right key of an ornamented step opens its keys (`stepKeys`), and they
  * stay open until a right key of another pitch or of the step after the next. From then on they are open only while the
- * ornament still runs, one of its keys within `ORNAMENT_PAUSE_MS` of the last: a long trill may take several notes on its
+ * ornament still runs, one of its keys within `PRESS_RULES.ornamentPauseMs` of the last: a long trill may take several notes on its
  * own pitches, and the other hand may move under it, but a slip onto its keys bars later is wrong (core_09.AC65).
  */
 export function openOrnament(open: OpenOrnament, stepKeys: ReadonlySet<number>, midi: number, stepIndex: number, timeMs: number): OpenOrnament {
   if (stepKeys.size > 0) return { keys: stepKeys, until: stepIndex + 1, lastMs: timeMs, running: false };
   const own = open.keys.has(midi);
   if (own && !open.running && stepIndex <= open.until) return { ...open, lastMs: timeMs };
-  if (timeMs - open.lastMs > ORNAMENT_PAUSE_MS) return NO_ORNAMENT;
+  if (timeMs - open.lastMs > PRESS_RULES.ornamentPauseMs) return NO_ORNAMENT;
   return { ...open, running: true, lastMs: own ? timeMs : open.lastMs };
 }
 
 /** The open keys after a press the judge lets be as a part of the ornament, or null when the press is no part of it. */
 export function ornamentGoesOn(open: OpenOrnament, midi: number, timeMs: number): OpenOrnament | null {
-  if (!open.keys.has(midi) || (open.running && timeMs - open.lastMs > ORNAMENT_PAUSE_MS)) return null;
+  if (!open.keys.has(midi) || (open.running && timeMs - open.lastMs > PRESS_RULES.ornamentPauseMs)) return null;
   return { ...open, lastMs: timeMs };
 }
 
@@ -142,7 +133,7 @@ export class WaitMode implements PlayMode {
   private readonly twice = new SentTwice();
   /** The keys of the last ornament sign played, still open (`openOrnament`, d306): its return to the main note may come after its neighbour moved the cursor on. */
   private ornamentOpen = NO_ORNAMENT;
-  /** A repeat kept for the next step (`DOUBLE_PRESS_MS`), judged there once the open step is played. */
+  /** A repeat kept for the next step (`PRESS_RULES.doubleMs`), judged there once the open step is played. */
   private carried: NoteEvent | null = null;
 
   constructor(private readonly chart: Chart, options: WaitModeOptions = {}) {
@@ -156,7 +147,7 @@ export class WaitMode implements PlayMode {
     this.progress = chart.notes.map(() => 'pending');
     this.retried = chart.notes.map(() => false);
     this.hints = options.hints ? { ...options.hints } : { noteNames: false, fingers: false };
-    this.togetherWindowMs = options.togetherWindowMs ?? DEFAULT_TOGETHER_WINDOW_MS;
+    this.togetherWindowMs = options.togetherWindowMs ?? PRESS_RULES.togetherMs;
     this.moveOnWrong = options.moveOnWrong === true;
     this.links = tieLinks(chart, new Set(chart.tracks.filter((t) => t.role === 'play').map((t) => t.id)));
   }
@@ -225,9 +216,11 @@ export class WaitMode implements PlayMode {
       if (step.index > 0 && this.pressed.size === 0 && this.ornaments[step.index - 1]!.has(event.midi)) return [];
       if (ornament) return [];
       const diagnosis = classifyWrongNote(event.midi, awaiting.map((i) => this.chart.notes[i]!.midi));
+      // the first key of a step is the student's try at its time, right or wrong (core_12.AC2)
+      const tried = this.stepOnsetMs === null && this.wrongsInStep === 0 ? this.intervalError(step.tick, event.timeMs) : null;
       this.wrongsInStep++;
       this.tracker.recordMistake(step.index);
-      const judged: NoteJudged = { ...base, type: 'NoteJudged', verdict: 'wrong', midi: event.midi, ...diagnosis };
+      const judged: NoteJudged = { ...base, type: 'NoteJudged', verdict: 'wrong', midi: event.midi, ...diagnosis, ...(tried !== null ? { intervalErrorMs: tried } : {}) };
       this.lastJudged = judged;
       if (!this.moveOnWrong) return [judged];
       for (const i of awaiting) this.progress[i] = 'missed';
@@ -240,13 +233,7 @@ export class WaitMode implements PlayMode {
     let intervalErrorMs: number | null = null;
     if (this.stepOnsetMs === null) {
       this.stepOnsetMs = event.timeMs;
-      if (this.lastOnsetMs !== null && this.lastExpectedMs !== null && this.lastTick !== null) {
-        // a swing piece's eighths are right at either place (core_09.AC80): the nearer written gap counts
-        const playedMs = event.timeMs - this.lastOnsetMs;
-        const swung = heardMs(this.chart, step.tick) - this.lastExpectedMs;
-        const even = tickToMs(this.chart.tempoMap, step.tick, this.chart.ppq) - tickToMs(this.chart.tempoMap, this.lastTick, this.chart.ppq);
-        intervalErrorMs = playedMs - nearerGapMs(swung, even, playedMs);
-      }
+      intervalErrorMs = this.intervalError(step.tick, event.timeMs);
     }
     const firstTry = this.wrongsInStep === 0;
     this.stepLastPressMs = event.timeMs;
@@ -277,6 +264,16 @@ export class WaitMode implements PlayMode {
       if (carried) events.push(...this.press(carried));
     }
     return events;
+  }
+
+  /** How far the gap from the last played step to a press at `timeMs` for the step at `tick` is from the written one; null with no step to measure from. */
+  private intervalError(tick: number, timeMs: number): number | null {
+    if (this.lastOnsetMs === null || this.lastExpectedMs === null || this.lastTick === null) return null;
+    // a swing piece's eighths are right at either place (core_09.AC80): the nearer written gap counts
+    const playedMs = timeMs - this.lastOnsetMs;
+    const swung = heardMs(this.chart, tick) - this.lastExpectedMs;
+    const even = tickToMs(this.chart.tempoMap, tick, this.chart.ppq) - tickToMs(this.chart.tempoMap, this.lastTick, this.chart.ppq);
+    return playedMs - nearerGapMs(swung, even, playedMs);
   }
 
   /** The student was away (Kiur's door, the teacher playing): the pause is no gap of the rhythm, which is measured again from the next played step. */

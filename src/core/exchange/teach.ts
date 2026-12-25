@@ -10,10 +10,10 @@ import type { CharacterId, DayString, PieceId } from '../contracts';
 import type { WorldState } from '../island/worldState';
 import type { TugRules } from './tug';
 
-type Level = 1 | 2 | 3;
-
 /** The tries a student has at a taught phrase. */
-export const TEACH_TRIES = 3;
+export const TEACH_RULES = { tries: 3 };
+
+type Level = 1 | 2 | 3;
 
 export interface TeachState {
   readonly piece: PieceId;
@@ -33,7 +33,7 @@ export function advanceTeach(state: TeachState, share: number, rules: TugRules):
   if (state.outcome !== undefined) throw new RangeError(`the teaching of ${state.piece} is over (${state.outcome})`);
   const passed = share >= rules.levels[state.level - 1]!.share;
   const tries = [...state.tries, passed];
-  const outcome = passed ? 'heard' : tries.length >= TEACH_TRIES ? 'notYet' : undefined;
+  const outcome = passed ? 'heard' : tries.length >= TEACH_RULES.tries ? 'notYet' : undefined;
   return outcome === undefined ? { ...state, tries } : { ...state, tries, outcome };
 }
 

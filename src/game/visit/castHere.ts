@@ -23,6 +23,7 @@ import { contextOf } from '../context';
 import { currentLook } from '../ui/pixel/sky/skyLooks';
 import { tunePieces } from '../pieceList';
 import { BALLADS } from '../band/ballads';
+import { STYLE_TUNES } from '../band/styleTunes';
 import { openHaunts } from './islandVisit';
 import { fullAccess } from '../fullAccess';
 import type { CastChanges } from '../../core/island/sceneCast';
@@ -86,9 +87,9 @@ export function comingTo(scene: string): Map<string, string> {
 
 /** What the outing is settled by, as it stands now. */
 function outingNow(scene: Phaser.Scene, { day, log, world, minute }: CastHereInput, learned: number): Outing {
-  const { sky } = contextOf(scene).flags, { phase, wind } = currentLook(sky.now ?? Date.now(), sky.phase, sky.wind);
+  const { sky } = contextOf(scene).flags, { phase, wind, weather } = currentLook(sky.now ?? Date.now(), sky.phase, sky.wind, sky.weather);
   const played = practiceMinutes(log, day, (iso) => dayString(new Date(iso)));
-  return { moment: { move: Math.floor(played.today / MOVE_MINUTES), phase, wind }, world, minutes: played.total, learned, ...(minute === undefined ? {} : { minute }) };
+  return { moment: { move: Math.floor(played.today / MOVE_MINUTES), phase, wind, weather }, world, minutes: played.total, learned, ...(minute === undefined ? {} : { minute }) };
 }
 
 /** The needs the player can answer (ft_1_73): with a tune learned, and the teacher's switch for its rounds on. */
@@ -138,7 +139,7 @@ async function standing(scene: Phaser.Scene, input: CastHereInput): Promise<{ re
   const at = (outing: Outing): CastToday => castToday({
     day: input.day, log: input.log, dayOf: (iso) => dayString(new Date(iso)), barCount, characters: [...CHARACTERS.values()], world: input.world,
     curriculum, openScenes: openHaunts(scene), learned, minute: input.minute, outing, player: input.player, answers: needsAnswered(scene),
-    ballads: BALLADS.map(({ tune }) => tune),
+    ballads: BALLADS.map(({ tune }) => tune), styles: STYLE_TUNES.map(({ id }) => id),
     fireBook: { musicians: MUSICIANS, tunes: bandTuneKinds(scene) },
   }, { presence: DEFAULT_PRESENCE_RULES, wanderers: WANDERER_RULES });
   return { at, curriculum, learned: learned.length, outing: settled(input.player, input.day, () => outingNow(scene, input, learned.length)) };

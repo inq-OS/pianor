@@ -54,7 +54,7 @@ import { STAGE_COLOUR, tagShape, tagWidth } from '../sharp/grindShapes';
 import { motionAllowed } from '../../motion';
 import { drawnLines, followScroll, lineInSight, linesNeedDrawing, lineTop, pageScroll, scrollRange, type DrawnLines, type ScrollFollow } from '../../../core/layout/sheetScroll';
 import { StaffStrip } from './strip';
-import { markPlace, noteBubbles, printedStems, tintBands, type NoteBubble, type TintBand } from '../../../core/layout/colourStaff';
+import { beatSide, markPlace, noteBubbles, printedStems, tintBands, type NoteBubble, type TintBand } from '../../../core/layout/colourStaff';
 import { noteColour, type ColourLook } from '../../../core/young/colours';
 import { FADE_STEPS, type FadeStep } from '../../../core/young/fading';
 import { crossOut, drawBubble, drawColourMark, drawShine, drawStripe, drawTints, drawWaitRing, letterStyle, overGround, type ColourMark } from '../young/colourDraw';
@@ -220,9 +220,9 @@ const COLOUR_PLAYED_ALPHA = 0.85;
 const COLOUR_WRONG_FAINT = 0.6;
 /** The staff's bubbles are small: their shine is drawn this much bigger, to be seen at a glance (ft_1_61 rule 11). */
 const STAFF_SHINE_SCALE = 1.35;
-/** A missed note's colour is covered this far by the sheet (ft_1_61 rule 11). `AX-3 provisional.` TODO(R2) in ft_1_61. */
+/** A missed note's colour is covered this far by the sheet (ft_1_61 rule 11). `AX-3 provisional.` */
 const FADED_SHARE = 0.7;
-/** `AX-3 provisional:` how much thicker the staff lines are over a young player's tints. TODO(R2) in ft_1_61. */
+/** `AX-3 provisional:` how much thicker the staff lines are over a young player's tints. */
 const TINTED_LINE = 1.6;
 /** The played key's name and its octave mark are darker than its ghost head, so they read on the paper (d312). */
 const PLAYED_NAME_ALPHA = 0.85;
@@ -480,6 +480,8 @@ export class StaffView {
   private scoreColours: (number | null)[];
   /** Tempo mode: the score number written over each note (by slot), or null; kept so a page turn or a strip's move shows the right ones. */
   private scoreNumbers: (string | null)[] = [];
+  /** Tempo mode: which side of the beat each note came, or missed, for a young player's staff (`beatSide`), by slot. */
+  private beatSides: ReturnType<typeof beatSide>[] = [];
   private followsPlayhead = false;
   private playhead: Playhead | null = null;
   /** Tempo mode: how many notes the playhead has passed (they are drawn grey). */
@@ -1647,6 +1649,7 @@ export class StaffView {
       const missed = progress[n.index] === 'missed';
       const timing = timings?.[n.index] ?? null;
       this.scoreColours[slot] = view === 'off' ? null : scoreColour(timing, missed);
+      this.beatSides[slot] = view === 'off' ? null : beatSide(timing, missed);
       this.scoreNumbers[slot] = view === 'number' && (missed || timing !== null) ? (missed ? '0' : String(timing!.score)) : null;
     });
     this.showScoreNumbers();
@@ -2299,12 +2302,12 @@ export class StaffView {
     if (this.printedHead(slot)) this.drawHead(n, this.theme.ink, plain ? this.theme.ink : noteColour(bubble.letter, look.set).fill);
     else drawBubble(this.notesGfx, bubble.letter, look.set, bubble.x, bubble.y, bubble.r, this.cursors.has(n.index));
     // a wrong key shows as its own colour crossed out (`drawPlayed`); the awaited note keeps its colour and its arrow
-    const state = this.states[slot] ?? 'pending';
-    if (!look.marks) {
-      this.drawGlow(slot, glowOf(state), bubble);
-      return;
-    }
-    const mark: ColourMark = state === 'correct' ? 'tick' : state === 'retried' ? 'ring' : state === 'wrong' ? 'cross' : null;
+    const side = this.beatSides[slot] ?? null;
+    const state = side === 'missed' ? 'wrong' : this.states[slot] ?? 'pending';
+    if (!look.marks) this.drawGlow(slot, glowOf(state), bubble);
+    // in time with a click, a key off the beat says which side it came, with the teacher's marks or without
+    const off = side === 'early' || side === 'late' ? side : null;
+    const mark: ColourMark = off ?? (!look.marks ? null : state === 'correct' ? 'tick' : state === 'retried' ? 'ring' : state === 'wrong' ? 'cross' : null);
     this.colourMarks[slot] = mark;
     const place = mark ? markPlace(this.layout, slot) : null;
     if (place) drawColourMark(this.notesGfx, mark, place.x, place.y, place.size);

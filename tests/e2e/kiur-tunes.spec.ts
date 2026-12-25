@@ -64,7 +64,7 @@ async function openRoomAsReader(page: Page): ReturnType<typeof openGame> {
 const offerOpen = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { tunesOpen: boolean }).tunesOpen);
 
 test('ft_1_74.AC6 ft_1_74.AC8 ft_1_74.AC9 Kiur offers a reader his tunes, they wait after Later, and the round ends with the levels it found', async ({ page }) => {
-  test.setTimeout(120_000);
+  test.slow();
   const errors = await openRoomAsReader(page);
   await expect.poll(() => offerOpen(page)).toBe(true);
   expect(await sceneTexts(page, 'profile')).toEqual(expect.arrayContaining(['I found some new tunes.', 'Shall we play a few?']));
@@ -122,7 +122,7 @@ test('ft_1_74.AC6 ft_1_74.AC8 ft_1_74.AC9 Kiur offers a reader his tunes, they w
 });
 
 test('ft_1_79.AC7 tunes that found no level but raised a skill show it before the room', async ({ page }) => {
-  test.setTimeout(90_000);
+  test.slow();
   const errors = await openRoomAsReader(page);
   await press(page, 'profile', 'Play');
   await waitForScene(page, 'kiurTunes');
@@ -145,7 +145,7 @@ test('ft_1_79.AC7 tunes that found no level but raised a skill show it before th
 });
 
 test('ft_1_74.AC8 leaving early shows what was found so far, and a second time leads to the room', async ({ page }) => {
-  test.setTimeout(90_000);
+  test.slow();
   const errors = await openRoomAsReader(page);
   await press(page, 'profile', 'Play');
   await waitForScene(page, 'kiurTunes');
@@ -166,7 +166,7 @@ test('ft_1_74.AC8 leaving early shows what was found so far, and a second time l
 });
 
 test('ft_1_74.AC3 ft_1_74.AC8 a student who reads nothing is back in the room after two or three tunes, with nothing said of it', async ({ page }) => {
-  test.setTimeout(90_000);
+  test.slow();
   const errors = await openRoomAsReader(page);
   await press(page, 'profile', 'Play');
   await waitForScene(page, 'kiurTunes');

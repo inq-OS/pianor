@@ -42,6 +42,8 @@ export interface CreateAudioOptions {
   deferLoad?: boolean;
   /** The fire's recorded loop for the place sounds (ft_1_40); without it the places play without their fire. */
   fireUrl?: string;
+  /** The rain's recorded loop, as the fire's. */
+  rainUrl?: string;
   /** The folder that holds the backing's `guitar/` and `bass/` (ft_1_81), ending in a slash; `/audio/` by default. */
   bandUrl?: string;
   /** The quiet music's tunes (ft_1_41), played on the piano's samples; none, no music. */
@@ -62,11 +64,11 @@ export function createAudio(options: CreateAudioOptions): AudioSystem {
   const piano = new SamplerPiano(context, { baseUrl: options.baseUrl, output: bus, deferLoad: options.deferLoad ?? false });
   const metronome = new Metronome(context, { output: bus });
   // the place sounds go straight to the speakers, past the piano's compressor, so they never press its notes down
-  const fireUrl = options.fireUrl;
-  const ambience = new AmbiencePlayer(context, fireUrl ? { fireRecording: () => fetch(fireUrl).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${r.status} ${fireUrl}`)))) } : {});
+  const fetchBytes = (url: string) => fetch(url).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${r.status} ${url}`))));
+  const { fireUrl, rainUrl } = options;
+  const ambience = new AmbiencePlayer(context, { ...(fireUrl ? { fireRecording: () => fetchBytes(fireUrl) } : {}), ...(rainUrl ? { rainRecording: () => fetchBytes(rainUrl) } : {}) });
 
   // the music fetches the piano's samples itself, the first time a tune is to play, so it plays whatever sound the piano has
-  const fetchBytes = (url: string) => fetch(url).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${r.status} ${url}`))));
   const bandUrl = options.bandUrl ?? '/audio/';
   const voiceSample = (instrument: VoiceInstrument, midi: number) => fetchBytes(`${bandUrl}${voiceFile(instrument, midi)}`);
   const music = new MusicPlayer(context, {
