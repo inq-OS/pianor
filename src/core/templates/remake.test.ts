@@ -24,7 +24,7 @@ const ok = (result: ReturnType<typeof remake>) => {
 };
 
 describe('a made pair made again with one argument changed (core_21 rule 30)', () => {
-  const pairs = poolFor({ ladder: 'values', level: 3, levels: { 'reading-c4': 6, 'reading-c3': 3, 'reading-g4': 2, 'reading-c5': 1, intervals: 4 }, count: 30, seed: 'ac33' }, context).pairs;
+  const pairs = poolFor({ ladder: 'values', level: 3, levels: { 'reading-c4': 6, 'reading-c3': 3, 'reading-g4': 2, 'reading-c5': 1, intervals: 4 }, count: 90, seed: 'ac33' }, context).pairs;
   // the pair these tests change: C major with a B (F sharp in the key test) and a later bar of three notes on one figure that ends no phrase, so no cadence hangs on it (the figure test)
   const threeNoteBar = (p: MadePair) => p.derivation.bars.findIndex((b, i) => i > 0 && i % (p.derivation.bars.length / 2) !== p.derivation.bars.length / 2 - 1 && b.figures.length === 1 && b.pitches.filter((n) => n !== null).length === 3);
   const cMajor = pairs.find((p) => p.derivation.signature.fifths === 0 && !p.derivation.signature.minor && p.derivation.texture === null && p.chart.notes.some((n) => n.spelling.step === 'B') && threeNoteBar(p) > 0)!;
@@ -106,8 +106,9 @@ describe('a made pair made again with one argument changed (core_21 rule 30)', (
     }
     expect(remake(cMajor, { kind: 'figure', bar: at, figure: 'fig-u1' }, context)).toEqual({ ok: false, reason: 'the figure holds 2 notes, the bar 3' });
     const cell = cMajor.derivation.bars[at]!.cell;
-    const other = repo.cells.find((c) => c.id !== cell && c.id.startsWith(cell.slice(0, 4)) && c.lengths.filter((l) => !l.rest).length === 3 && c.lengths.every((l) => !l.tie))!;
-    const recelled = remake(cMajor, { kind: 'cell', bar: at, cell: other.id }, context);
+    // not every rhythm leaves a phrase the rules still read as one: the first that does
+    const others = repo.cells.filter((c) => c.id !== cell && c.id.startsWith(cell.slice(0, 4)) && c.lengths.filter((l) => !l.rest).length === 3 && c.lengths.every((l) => !l.tie));
+    const recelled = others.map((c) => remake(cMajor, { kind: 'cell', bar: at, cell: c.id }, context)).find((r) => r.ok)!;
     expect(recelled).toMatchObject({ ok: true });
     if (recelled.ok) expect(recelled.pair.derivation.bars[at]!.pitches.filter((p) => p !== null)).toEqual(before);
     expect(remake(cMajor, { kind: 'cell', bar: at, cell: 'nothing' }, context)).toEqual({ ok: false, reason: 'no rhythm cell nothing' });

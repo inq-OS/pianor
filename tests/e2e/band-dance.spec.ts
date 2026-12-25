@@ -59,7 +59,7 @@ async function keepChords(page: Page): Promise<void> {
 
 test.describe('The accordionist (ft_1_83)', () => {
   test('ft_1_83.AC1 with their waltz taught they ask for the chords under their dance: left it waits, kept three times they offer a part, and no thinned round is a play of it', async ({ page }) => {
-    test.setTimeout(300_000);
+    test.slow();
     const errors = await openGame(page, '?device=virtual&actors=1&learn=1');
     await page.evaluate(async () => {
       const { profiles } = window.__game.registry.get('context'), { id } = profiles.profile;

@@ -65,19 +65,25 @@ function waves(pen: Pen, sky: number, top: (x: number) => number): void {
   for (let x = 0; x < PICTURE.w; x++) for (let y = 0, at = Math.round(top(x)); y < PICTURE.h; y++) pen(x, y, y < at ? sky : y < at + 2 ? C.white : C.blue);
 }
 
+/** A boat's hull, its rim at `y`. */
+function hull(pen: Pen, x: number, y: number): void {
+  for (let j = 0; j < 4; j++) for (let i = j; i < 13 - j; i++) pen(x + i, y + j, j === 0 ? C.brownLight : j === 3 ? C.umberDark : C.brown);
+}
+
 /** A rowing boat with one who sits in it; `x`, `y` the left end of its rim; `lean`, the rows it rises (below 0) or falls a column. */
 function boat(level: Pen, x: number, y: number, lean = 0): void {
   const pen: Pen = (px, py, colour) => { level(px, py + Math.round((px - x) * lean), colour); };
-  for (let j = 0; j < 4; j++) for (let i = j; i < 13 - j; i++) pen(x + i, y + j, j === 0 ? C.brownLight : j === 3 ? C.umberDark : C.brown);
+  hull(pen, x, y);
   for (let j = 1; j <= 4; j++) for (let i = 5; i <= 7; i++) pen(x + i, y - j, C.blueDark);
   for (let j = 5; j <= 7; j++) for (let i = 5; i <= 7; i++) pen(x + i, y - j, j === 7 ? C.blueLight : C.cream);
 }
 
 /** Where the boat's rim is in its pictures without a sea. */
 const RIM = 7;
-/** The same boat with nothing round it, the fisherman's place on the page of the boat round (ft_1_86): rowed, lying at its anchor, or under sail. All one size. */
+/** The same boat with nothing round it, the fisherman's place on the page of the boat round (ft_1_86): rowed, lying at its anchor, or under sail; and one with nobody in it, for whoever joins in. All one size. */
 export const BOAT_PICTURES = {
   rowed: pictureOf(13, 18, (pen) => boat(pen, 0, RIM)),
+  empty: pictureOf(13, 18, (pen) => hull(pen, 0, RIM)),
   anchored: pictureOf(13, 18, (pen) => {
     boat(pen, 0, RIM);
     for (let y = RIM + 4; y <= RIM + 9; y++) pen(6, y, C.umberDark);

@@ -1,4 +1,4 @@
-// Covers ft_1_14.AC10, ft_1_40.AC1, ft_1_40.AC7, ft_1_40.AC4 (the place sounds and their setting), ft_1_41.AC2, ft_1_41.AC4 (the music and its setting), ft_1_82.AC8, ft_1_82.AC23, ft_1_82.AC28, ft_1_82.AC29, ft_1_82.AC30, ft_1_82.AC32 (the characters' own figures, the band on the plaza, the evening by the fire, the one alone in a storm), ft_1_42.AC4 (the effects' setting).
+// Covers ft_1_14.AC10, ft_1_40.AC1, ft_1_40.AC7, ft_1_40.AC4 (the place sounds and their setting), ft_1_41.AC2, ft_1_41.AC4 (the music and its setting), ft_1_82.AC8, ft_1_82.AC23, ft_1_82.AC28, ft_1_82.AC29, ft_1_82.AC30, ft_1_82.AC32, ft_1_82.AC33 (the characters' own figures, the band on the plaza, the evening by the fire, the one alone in a storm, the evenings in a style), ft_1_42.AC4 (the effects' setting).
 import { readFileSync } from 'node:fs';
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
@@ -210,6 +210,41 @@ test.describe('place sounds (ft_1_40)', () => {
     await clickButton(page, 'docks-hut-inside', await sceneButton(page, 'docks-hut-inside', 'Traveler'));
     await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('docks-hut-inside') as unknown as { wanderersHere: { saying: string | null } }).wanderersHere.saying)).toContain(`That was "${title}".`);
     if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/storm-told.png` });
+    expectNoErrors(errors);
+  });
+
+  /** From the menu to a place, as the student goes there. */
+  async function walk(page: Page, ...ways: (readonly [from: string, way: string, to: string])[]): Promise<void> {
+    await clickButton(page, 'menu', await menuButton(page, 'Back'));
+    for (const [from, way, to] of [['profile', 'Door', 'keriMap'], ...ways] as const) {
+      await waitForScene(page, from);
+      await expect.poll(() => sceneButton(page, from, way)).toBeGreaterThanOrEqual(0);
+      await clickButton(page, from, await sceneButton(page, from, way));
+      await waitForScene(page, to);
+    }
+  }
+
+  test('ft_1_82.AC33 on a calm evening the traveler plays a rumba alone in the hut and tells its name', async ({ page }) => {
+    const errors = await openGame(page, '?sky=dusk&now=1998-12-07T12:00:00&wind=0');
+    await walk(page, ['keriMap', 'The jetty', 'docks'], ['docks', 'The thatched hut', 'docks-hut'], ['docks-hut', 'Inside the hut', 'docks-hut-inside']);
+    await expect.poll(() => page.evaluate(() => window.__game.registry.get('context').audio.music.tune as string | null), { timeout: 30_000 }).toBe('traveler-rumba');
+    if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/rumba.png` });
+    await clickButton(page, 'docks-hut-inside', await sceneButton(page, 'docks-hut-inside', 'Traveler'));
+    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('docks-hut-inside') as unknown as { wanderersHere: { saying: string | null } }).wanderersHere.saying)).toContain('Rumba from the Road');
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_82.AC33 the same evening is a waltz on the plaza once the accordionist may be met', async ({ page }) => {
+    const errors = await openGame(page, '?sky=dusk&now=1998-12-07T12:00:00&wind=0');
+    await page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context'), { id } = profiles.profile;
+      profiles.practiceLogOf = () => Promise.resolve({ bars: [], droppedMs: { '1998-11-20': 3 * 3_600_000 } });
+      await profiles.saveWorld(id, { ...(await profiles.worldOf(id))!, flags: ['met-accordionist', 'known-accordionist'], band: { musicians: {}, evenings: { fisherman: { on: '1998-11-20', playedOn: '1998-11-20' } } } });
+    });
+    await walk(page, ['keriMap', 'Village plaza', 'plaza']);
+    await expect.poll(() => page.evaluate(() => window.__game.registry.get('context').audio.music.whoIsHere as string[] | null)).toEqual(expect.arrayContaining(['accordionist', 'traveller']));
+    await expect.poll(() => page.evaluate(() => window.__game.registry.get('context').audio.music.tune as string | null), { timeout: 30_000 }).toBe('plaza-musette');
+    if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/waltz.png` });
     expectNoErrors(errors);
   });
 

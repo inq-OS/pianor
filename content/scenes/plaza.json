@@ -12,6 +12,14 @@
       "scale": 0.4
     },
     {
+      "id": "on-the-beds-rim",
+      "x": 316,
+      "y": 288,
+      "facing": "left",
+      "scale": 0.4,
+      "seat": "ledge"
+    },
+    {
       "id": "across-the-bed",
       "x": 400,
       "y": 296,

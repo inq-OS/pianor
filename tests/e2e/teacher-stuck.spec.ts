@@ -58,7 +58,7 @@ for (const screen of ['full', 'roomy'] as const) test.describe(`${screen} screen
       await clickButton(page, 'profiles', await profileButton(page, 'TUVI'));
       await waitForScene(page, 'profile');
       await stuck(page);
-      await page.evaluate(() => (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string): void } }).scene.start('profiles'));
+      await page.evaluate(() => { (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string): void } }).scene.start('profiles'); });
       await waitForScene(page, 'profiles');
       await toTeacher(page);
       // this week: Notes in one piece, Pulse in another; a hard step left behind is no mark

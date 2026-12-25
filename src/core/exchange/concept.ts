@@ -33,7 +33,7 @@ const changeSchema = z.union(Object.values(CHANGE_SCHEMAS));
 
 /**
  * A concept (ft_1_52 rule 9, `content/concepts/<id>.json`): the ladder it stands for, the change its warm-up plays, the
- * character that carries it and how many of an exchange's questions are made. It touches no judge, staff, exchange or scene.
+ * character that carries it, how many of an exchange's questions are made and how many of those are the next level's. It touches no judge, staff, exchange or scene.
  */
 export const conceptSchema = z
   .object({
@@ -43,6 +43,7 @@ export const conceptSchema = z
     change: changeSchema,
     carrier: z.string().min(1),
     madeQuestions: z.number().int().min(0).max(9),
+    aheadQuestions: z.number().int().min(0).max(9),
   })
   .strict();
 
@@ -54,6 +55,8 @@ export interface ConceptDef {
   readonly change: Change & { readonly kind: PlayedKind };
   readonly carrier: CharacterId;
   readonly madeQuestions: number;
+  /** How many of the made questions are asked at the next level up, while the ladder has one. */
+  readonly aheadQuestions: number;
 }
 
 export function parseConcept(data: unknown): ConceptDef {
@@ -99,23 +102,23 @@ export interface MadeAsk {
 }
 
 /**
- * The requests an exchange's made questions come from (rule 2): the turns at the student's level, and one at the next while
- * the ladder has one. Known before the exchange opens, so the pairs can be made ahead, off the main loop.
+ * The requests an exchange's made questions come from (rule 2): the turns at the student's level, and `aheadQuestions` at the
+ * next while the ladder has one. Known before the exchange opens, so the pairs can be made ahead, off the main loop.
  */
 export function madeRequests(input: MadeAsk): MadeRequest[] {
   const count = Math.min(input.concept.madeQuestions, maxTurns(input.rules));
   const level = askedLevel(input.level, input.top);
-  const up = count > 0 && level < input.top ? 1 : 0;
+  const up = level < input.top ? Math.min(count, input.concept.aheadQuestions) : 0;
   const request = (at: number, of: number, mark: string): MadeRequest => ({
     ladder: input.concept.ladder, level: at, count: of, seed: `${input.seed}#${mark}`, ...(input.levels ? { levels: input.levels } : {}), ...(input.voice ? { voice: input.voice } : {}),
   });
-  return [...(count > up ? [request(level, count - up, 'at')] : []), ...(up ? [request(level + 1, 1, 'up')] : [])];
+  return [...(count > up ? [request(level, count - up, 'at')] : []), ...(up ? [request(level + 1, up, 'up')] : [])];
 }
 
 /**
  * The questions of a concept exchange (rules 2 and 3, ft_1_52.AC1, AC2): the book's questions as the stage 1 exchange picks
  * them (the piece in hand first, d362's repeats), with `madeQuestions` of the turns given to made pairs at the student's level,
- * one of them at the next level while the ladder has one, in the later turns. A made pair not held to its level leaves its
+ * `aheadQuestions` of them at the next level while the ladder has one, in the later turns. A made pair not held to its level leaves its
  * turn to the book's pair. Null while the book cannot carry an exchange (the character waits, as a stage 1 visitor does).
  */
 export function conceptQuestions(input: MadeAsk & {
