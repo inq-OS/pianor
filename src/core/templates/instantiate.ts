@@ -679,7 +679,7 @@ function abcOf(bars: readonly PlacedBar[], meter: { num: number; den: number }, 
     };
     const sound = (notes: readonly number[]) => (notes.length === 0 ? 'z' : notes.length === 1 ? signed(notes[0]!) : `[${notes.map(signed).join('')}]`);
     const line = (bar: readonly Stroke[]) => bar.map((n) => sound(n.notes) + VALUE_ABC(n.ticks)).join(' ');
-    const left = held.bars.map((bar, b) => (held.voice?.[b]?.length ? `${line(held.voice[b]!)} & ${line(bar)}` : line(bar))).join(' | ');
+    const left = held.bars.map((bar, b) => (held.voice?.[b]?.length ? `${line(held.voice[b])} & ${line(bar)}` : line(bar))).join(' | ');
     return `${head}V:RH clef=treble\nV:LH clef=bass\nV:RH\n${body} |]\nV:LH\n${left} |]\n`;
   }
   const voice = hand === 'LH' ? 'V:LH clef=bass\n' : '';
