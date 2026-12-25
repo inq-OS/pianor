@@ -232,6 +232,8 @@ Step 4 of the conducting (rule 7), `AX-3 provisional:` in every number. The rule
 
 Not yet: the tune and the chords with both hands at once; the student may split a place in two.
 
+TODO(R4): the tune and the chords with both hands (step 5). The two written parts of a tune put together, the tune in the right hand and the chords in the left, as a piece of its own made at build time beside the eight parts (`tools/piece/band.ts`), at the lowest level it fits; the chords' musician rests meanwhile. Measured on all fourteen tunes: the hands meet on one key in four of them and never cross, and there the left hand leaves that key out. With the student's own chords the left hand is `movedPart` of the chords. A switch on the student's line of the band's page, beside the fuller part's.
+
 ## Slices
 
 | Slice | What | Effort |
