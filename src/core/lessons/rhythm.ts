@@ -1,6 +1,6 @@
 /**
  * Rhythm in a lesson (ft_1_39 slice 4): bars written as text, "4 4 2 | r4 4 2." (1, 2, 4, 8, 16 a whole note to a sixteenth, 8t a triplet eighth, a dot
- * after it, `r` before a rest, `~` after a note tied to the next). They are of 4/4, or from a "3/4:" (or 2/4, 2/2, 6/8, 9/8, 12/8) before
+ * or two after it, `r` before a rest, `~` after a note tied to the next). They are of 4/4, or from a "3/4:" (or 2/4, 2/2, 6/8, 9/8, 12/8) before
  * a bar on of that meter. "4 ^ 2 4 + 2" has a pick-up before its first measure, and its last is short by as much. `+` joins measures into one bar asked whole, and a tie may cross from one into the next; in the ones in brackets,
  * "4 4 4 4 + (4 4 4 4)", the click is silent. The file also makes the questions they are for the rhythm trainer's own judge
  * (`RhythmRun`, ft_1_78). A bar is asked whole and answered whole. Pure: no DOM, no engine. Never saved.
@@ -18,7 +18,7 @@ const WRITTEN = /^\s*(?:(\d+\/\d+):)?(?:([^^]*)\^)?(.*)$/s;
 const MEASURE = /^(\()?([^()]*)(\))?$/;
 /** Measures that may be joined in one bar: what stands on one staff with its lanes under it. */
 const MOST_MEASURES = 4;
-const TOKEN = /^(r?)(16|8t|8|4|2|1)(\.?)(~?)$/;
+const TOKEN = /^(r?)(16|8t|8|4|2|1)(\.{0,2})(~?)$/;
 
 /** One bar of a rhythm: its lengths, its meter where it is not 4/4, the ticks of its pick-up, and how many of its measures have the click where not all do. */
 export interface WrittenBar {
@@ -33,7 +33,7 @@ function measureLengths(text: string, measure: string, meter: Meter, from = 0): 
   const lengths = measure.trim().split(/\s+/).map((token): RhythmLength => {
     const [, rest, value, dot, tie] = TOKEN.exec(token) ?? [];
     if (value === undefined || (rest && tie) || (value === '8t' && dot)) throw new Error(`rhythm "${text}": ${token || 'an empty bar'} is no length`);
-    const ticks = value === '8t' ? TRIPLET_EIGHTH : (WHOLE / Number(value)) * (dot ? 1.5 : 1);
+    const ticks = value === '8t' ? TRIPLET_EIGHTH : (WHOLE / Number(value)) * [1, 1.5, 1.75][dot!.length]!;
     return { ticks, rest: rest === 'r', ...(tie ? { tie: true as const } : {}) };
   });
   // three triplet eighths fill one beat, from its start; a compound meter has threes of its own

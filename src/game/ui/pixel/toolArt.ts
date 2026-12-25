@@ -180,8 +180,8 @@ export const TOOL_ICONS: Readonly<Record<ToolIconId, Bitmap>> = nameIcons('tool'
   bookOpen: art(['.ww.....ww.', 'w..ww.ww..w', 'w....w....w', 'w.ww.w.ww.w', 'w....w....w', 'w.ww.w.ww.w', 'w....w....w', 'wwwwwwwwwww']),
   /** The characters' pieces' bookmark (ft_1_12.AC10): a head, dark hair over a face. */
   head: fromAscii(['...kkkk...', '.kkkkkkkk.', 'kkkkkkkkkk', 'kksssssskk', 'kssksskssk', 'kssssssssk', 'kssskksssk', '.kssssssk.', '..kkkkkk..'], LEGEND),
-  /** The teacher's young-player page (ft_1_61): a small figure, white clothes. AX-3 provisional, TODO(painter, R2) in ft_1_61. */
-  young: fromAscii(['....kk....', '...kssk...', '...kssk...', '....kk....', '..wwwwww..', '.w.wwww.w.', '...wwww...', '...w..w...', '...w..w...'], LEGEND),
+  /** The teacher's young-player page (ft_1_61): a child holding up a red and a gold note bubble. */
+  young: fromAscii(['...kkkk...', '..knnnnk..', 'rrknssnkgg', 'rrksssskgg', '.w.kkkk.w.', '..wwwwww..', '...wwww...', '...wwww...', '...w..w...'], { ...LEGEND, n: C.brown, r: C.red, g: C.gold }),
   /** The teacher's pieces' bookmark (ft_1_12.AC10): a small white mortarboard with its gold tassel, to fit a ribbon. */
   teacherHat: fromAscii(['.....ww.....', '...wwwwww...', '.wwwwwwwwww.', 'wwwwwwwwwwwg', '..wwwwwww..g', '..wwwwwww..g', '..wwwwwww.gg', '...........g'], LEGEND),
   /** The order button itself: an arrow up beside an arrow down. */

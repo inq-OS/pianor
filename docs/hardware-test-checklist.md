@@ -229,6 +229,13 @@ A phone or headphones will do. A word is enough: does it please, is it too loud,
 - Sound: band-evening/2-student-tune-harmonica-second-voice.mp3 | the other way round
 - Ask: Are both voices in balance? [yes / tune too soft / second voice too soft]
 
+### balance: The tune over the band's chords
+
+- Sound: instrument-audit/3-fiddle-over-accordion-before-then-after.mp3 | a fiddle's tune over an accordion's chords, before and then now
+- Sound: instrument-audit/1-band-piano-before-then-after.mp3 | the band's piano, before and then now
+- Ask: Does the fiddle stand out enough in the second half? [yes / still covered / accordion now too soft]
+- Ask: Is the piano more even from key to key in the second half? [yes / no difference / worse]
+
 ### guitar: The backing band's strum
 
 - Sound: backing-tracks/strum/pump-before-then-after.mp3 | the swing strum, before and then now
