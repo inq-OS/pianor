@@ -86,8 +86,7 @@ test.describe('The oak spirit (ft_1_83)', () => {
     // forgotten in the middle, the line is read again, and all of it is gone once more after that
     await expect.poll(() => old(page).then((c) => c.playing), { timeout: 20_000 }).toBe('asked');
     await play(page, (c) => !c.reading);
-    await press(page, (await old(page)).midi!);
-    await expect.poll(async () => { const c = await old(page); return c.all - c.gone; }).toBe(1);
+    await play(page, (c) => c.gone === c.all - 1);
     await clickButton(page, SCENE, await sceneButton(page, SCENE, 'Listen to the old tune'));
     await playThrough(page, () => true, 'memory-2-first');
     expect(await old(page)).toMatchObject({ step: 'first', right: 0, counts: false, row: 0 });
