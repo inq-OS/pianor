@@ -11,6 +11,8 @@ import { beatTempo, tempoNote } from '../core/text/marks';
 import { contextOf } from './context';
 import { songChartId } from './songCatalogue';
 import { startScene } from './scenes';
+import { clefOf, learningOf } from './songLearning';
+import { clefPrize } from './practice/rewardNotes';
 import type { MenuData } from './MenuScene';
 import { C } from './ui/pixel/palette';
 import { CAP_HEIGHT, sharpMeasure } from './ui/pixel/font';
@@ -210,13 +212,27 @@ export class SongsScene extends PixelScene {
     this.root.add(written);
     button.attach(factsText, written, ...composer, ...stars);
     // picking for Kiur, a song is opened for its pieces: its whole play and stats stay in the piano's book
-    if (!this.book) this.wholeSongButtons(song, right, top);
+    if (this.book) this.learnedSoFar(song, right - SMALL - SMALL_GAP, top + 23 - SMALL / 2);
+    else this.wholeSongButtons(song, right, top);
     // the song's info card, as a piece's (rule 13): tempo and what its written parts hold; none before a part is written
     this.button({
       x: right - SMALL / 2, y: top + 23, width: SMALL, height: SMALL, label: t('info.button'), ...SHARP_INK_BOX,
       disabled: songs.joinedChart(song) === null,
       onClick: () => this.showInfo(song.id),
     });
+  }
+
+  /** In Kiur's book, where the learning of a song is (rule 15): the pieces learned of its pieces, and the clef of the whole song. */
+  private learnedSoFar(song: Song, right: number, top: number): void {
+    const context = contextOf(this);
+    const chart = context.songs.joinedChart(song)?.chart;
+    if (!chart) return;
+    const medal = clefOf(context, chart), clef = clefPrize(medal);
+    this.root.add(new PixelImage(this, right - clef.width, top + Math.round((SMALL - clef.height) / 2), clef).setName(`clefPrize:${medal ?? 'empty'}`));
+    const { learned, pieces } = learningOf(context, song);
+    const text = this.sceneText(0, top + (SMALL - CAP_HEIGHT) / 2, t('song.count', { done: learned, of: pieces.length }), { color: C.umberDark }).setName('songLearned');
+    text.setX(right - clef.width - 3 - text.width);
+    this.root.add(text);
   }
 
   /** A song's play of the whole song and its stats, left of its info button. */

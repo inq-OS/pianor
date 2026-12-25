@@ -1,5 +1,6 @@
 import { pickupTicks, sectionHasNotes, type Chart } from '../chart/index.ts';
 import { chartSchema } from '../chart/schema.ts';
+import { songIdOfChart } from '../song/songChart.ts';
 
 /**
  * The step plan of learning a piece bar by bar (ft_1_32). Pure.
@@ -128,16 +129,24 @@ function handPass(steps: readonly LearnStep[], chart: Chart, hand: Hand, solo: b
   });
 }
 
+/** The one step of a whole song: every bar, asked as often as a whole piece is (d300). */
+function wholeStep(chart: Chart): LearnStep {
+  return { kind: 'whole', firstUnit: 0, lastUnit: learnUnits(chart).length - 1, firstBar: 0, lastBar: chart.bars.length - 1, runs: LEARN_RULES.wholeRuns };
+}
+
 /**
  * The plan's steps (above) for `hands` (rule 13). `bar`: each growing step by the right hand alone, the left alone, then both;
  * `line`: each chunk grown and confirmed by the right hand, by the left, then by both; `piece`: the whole plan by the right
  * hand, by the left, then by both. Hands apart plays a step alone only where its bars hold both hands' notes. `RH`, `LH`:
  * every step with notes of that hand by that hand alone. A piece for one hand is always learned as written. `AX-3
- * provisional`: in `bar` mode confirmation plays, joins and the whole run are both hands.
+ * provisional`: in `bar` mode confirmation plays, joins and the whole run are both hands. A whole song, learned piece by piece
+ * before, is only its plays as a whole, with both hands (ft_1_36 rule 15).
  */
 export function learnPlan(chart: Chart, stepSize: LearnStepSize = 1, hands: LearnHands | boolean = 'together'): LearnStep[] {
   const mode: LearnHands = hands === true ? 'bar' : hands === false ? 'together' : hands;
-  const bothHands = handsIn(chart, 0, chart.bars.length - 1).length === 2;
+  const played = handsIn(chart, 0, chart.bars.length - 1);
+  if (songIdOfChart(chart.id) !== null && played.length > 0) return [wholeStep(chart)];
+  const bothHands = played.length === 2;
   if (!bothHands) return basePlan(chart, stepSize, 'together');
   if (mode === 'together' || mode === 'bar' || mode === 'line') return basePlan(chart, stepSize, mode);
   const together = basePlan(chart, stepSize, 'together');

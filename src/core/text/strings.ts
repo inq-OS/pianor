@@ -250,6 +250,7 @@ export const strings = {
   'song.hidden': '(+{count})',
   'song.play': 'Play {name}',
   'song.learn': 'Learn {name}',
+  'song.count': '{done}/{of}',
   'song.hold': 'Take {name} in hand',
   'song.label.intro': 'Intro',
   'song.label.verse': 'Verse',

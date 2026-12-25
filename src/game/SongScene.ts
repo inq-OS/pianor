@@ -5,6 +5,7 @@ import { rectCentre } from '../core/layout/rect';
 import { keyName, meterName, pieceOutline, rowPlay, shownRows, startFolded, type ShownRow } from '../core/song/outline';
 import { pieceFactsOf, type ResolvedSong, type RowValue, type SongRow } from '../core/song/resolve';
 import { walkSong, type Song, type SongMeter, type SongNode, type SongValues } from '../core/song/schema';
+import type { Chart } from '../core/chart/schema';
 import { beatQuarters } from '../core/chart/time';
 import { beatTempo, tempoNote } from '../core/text/marks';
 import { addNode, canAdd, freeNodeId, freeNodeName, moveNode, removeNode, renameNode, retitle, setValue, linkTargets, NEW_BLANK_BARS, type MoveKind, type Place } from '../core/song/edit';
@@ -18,12 +19,15 @@ import { contextOf } from './context';
 import { WORKSETS } from '../core/progression/worksets';
 import { WORKSET_ICON } from './menu/worksetIcons';
 import { songChartId } from './songCatalogue';
+import { songIdOfChart } from '../core/song/songChart';
 import { startScene } from './scenes';
+import { clefOf, learningOf, wholePlays } from './songLearning';
+import { clefPrize } from './practice/rewardNotes';
 import { learnPick, type MenuData } from './MenuScene';
 import { createBitmap, type Bitmap } from './ui/pixel/bitmap';
 import { CAP_HEIGHT, sharpMeasure } from './ui/pixel/font';
 import { C } from './ui/pixel/palette';
-import { panelBitmap } from './ui/pixel/frames';
+import { panelBitmap, tinted } from './ui/pixel/frames';
 import { PixelImage, pixelStars, SHARP_INK_BOX, type PixelButton } from './ui/pixel/PixelObjects';
 import { PixelScene, type MenuItem, type ToolbarItem } from './ui/pixel/PixelScene';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
@@ -120,6 +124,8 @@ export class SongScene extends PixelScene {
   /** The own piece the page is placing (rule 17), or null. */
   private placing: string | null = null;
   private perPage = 6;
+  /** The item whose page the next drawing opens at (its page is known once the rows are laid out), or null. */
+  private pageOfItem: number | null = null;
 
   protected override keyboardNavigation = true;
   /** A screen of the application layer (d338): its words and icons sharp on the book's picture, the stars and the frame pixel. */
@@ -150,10 +156,14 @@ export class SongScene extends PixelScene {
       this.noticeRow = null;
       return;
     }
-    // picking for Kiur the first piece's row is selected, so the strip's button learns it at once
+    // picking for Kiur what the song asks to learn next is selected (rule 15), so the strip's button learns it at once
     if (data.book) {
-      const outline = this.outline();
-      this.selected = outline?.rows.find((row) => rowPlay(row, outline.rows)?.kind === 'piece')?.id ?? null;
+      const outline = this.outline(), song = this.song;
+      const next = song ? learningOf(contextOf(this), song).next : null;
+      const first = outline?.rows.find((row) => rowPlay(row, outline.rows)?.kind === 'piece')?.id ?? null;
+      // the whole song's row when the song is what is next; learned already, or only a piece can be picked: its first piece
+      this.selected = next?.kind === 'piece' ? next.row : next && data.book.forKiur === 'learn' ? null : first;
+      if (outline) this.pageToSelected(outline);
       return;
     }
     // a player's first song page says once what a tick does (rule 10): on the first part's row, beside its box, until a switch is pressed
@@ -177,13 +187,28 @@ export class SongScene extends PixelScene {
 
   /**
    * Opened from Kiur's book: what a row does there (ft_1_32 rule 14), a piece's row learning it or taking it in hand, and
-   * any other row nothing (a song, its groups and phrases are not pieces to learn or hold). Null in the piano's book.
-   * `AX-3 provisional:` only a piece's row is picked, with the book's open-book picture on its button.
+   * a group or a phrase nothing (they are not pieces to learn or hold). The whole song's row does what the song asks next
+   * (ft_1_36 rule 15): its next piece not learned, then the song as a whole, which is learned but never held. Undefined in
+   * the piano's book. `AX-3 provisional:` the book's open-book picture on the buttons.
    */
-  private kiurPick(outline: ResolvedSong, row: SongRow | undefined): { piece: string } | null | undefined {
-    if (!this.opened.book) return undefined;
-    const what = row ? rowPlay(row, outline.rows) : null;
-    return what?.kind === 'piece' ? { piece: what.piece } : null;
+  private kiurPick(outline: ResolvedSong, row: SongRow | undefined): { piece: string; name: string } | null | undefined {
+    const { book } = this.opened;
+    if (!book) return undefined;
+    if (row) {
+      const what = rowPlay(row, outline.rows);
+      return what?.kind === 'piece' ? { piece: what.piece, name: row.name } : null;
+    }
+    const { song } = this;
+    if (!song) return null;
+    const { next, pieces } = learningOf(contextOf(this), song);
+    if (next?.kind === 'piece') return { piece: next.piece, name: outline.rows.find((r) => r.id === next.row)!.name };
+    return pieces.length > 0 && book.forKiur === 'learn' ? { piece: songChartId(song.id), name: pieceTitle(song) } : null;
+  }
+
+  /** Turns to the page the selected row is on, its groups being open. */
+  private pageToSelected(outline: ResolvedSong): void {
+    const at = this.selected === null ? 0 : shownRows(outline.rows, this.folded).findIndex((r) => r.row.id === this.selected) + 1;
+    this.pageOfItem = Math.max(0, at);
   }
 
   /** A piece's row picked in Kiur's book: learned (a one-off unless the book holds), or taken as the piece in hand (ft_1_62 rule 8). */
@@ -197,7 +222,9 @@ export class SongScene extends PixelScene {
       });
       return;
     }
-    startScene(this, 'practice', { fromSong: this.opened, chartId: piece, ...learnPick(book.holds === true) });
+    // a whole song is learned but never the piece in hand, whose map has stages a song has not
+    const holds = book.holds === true && songIdOfChart(piece) === null;
+    startScene(this, 'practice', { fromSong: this.opened, chartId: piece, ...learnPick(holds) });
   }
 
   private get song(): Song | undefined {
@@ -748,8 +775,8 @@ export class SongScene extends PixelScene {
     if (!outline) return [];
     if (this.placing !== null) return [{ label: t('song.placeCancel'), main: true, onClick: () => this.back() }];
     const row = this.selectedRow(outline);
-    const name = clipToWidth(row ? row.name : (this.song ? pieceTitle(this.song) : outline.title), STRIP_NAME, fits);
     const pick = this.kiurPick(outline, row);
+    const name = clipToWidth(pick ? pick.name : row ? row.name : (this.song ? pieceTitle(this.song) : outline.title), STRIP_NAME, fits);
     const playable = pick !== undefined ? pick !== null : row ? rowPlay(row, outline.rows) !== null : true;
     const labels = 'songId' in this.opened && !this.opened.book ? this.labels(outline) : [];
     const history = this.history;
@@ -786,6 +813,8 @@ export class SongScene extends PixelScene {
     this.rowRects.clear();
     this.landing = null;
     // as many rows a page as the piece book shows, so the two read alike
+    if (this.pageOfItem !== null) this.page = Math.floor(this.pageOfItem / grid.perPage);
+    this.pageOfItem = null;
     const slice = pageOf(this.items.length, this.page, { singlePageMax: grid.perPage, perPage: grid.perPage });
     this.page = slice.page;
     this.perPage = grid.perPage;
@@ -815,14 +844,18 @@ export class SongScene extends PixelScene {
     const title = song ? pieceTitle(song) : piece ? pieceTitle(piece.chart) : outline.title;
     this.lit(left, top, width, this.selected === null);
     const chartId = song ? songChartId(song.id) : 'chartId' in this.opened ? this.opened.chartId : '';
-    const shown = plateLabel(title, width - SMALL - 16, 1, fits).text;
+    const end = SMALL + GAP + this.clefRoom;
+    const shown = plateLabel(title, width - end - 14, 1, fits).text;
     const name = this.button({
-      x: left + (width - SMALL - GAP) / 2, y: top + CARD_HEIGHT / 4, width: width - SMALL - GAP, height: CARD_HEIGHT / 2, look: 'ink', align: 'left',
-      label: shown, labelWidth: width - SMALL - 12, ...wholeIfCut(shown, title), onClick: () => this.pressRow(null),
+      x: left + (width - end) / 2, y: top + CARD_HEIGHT / 4, width: width - end, height: CARD_HEIGHT / 2, look: 'ink', align: 'left',
+      label: shown, labelWidth: width - end - 10, ...wholeIfCut(shown, title), onClick: () => this.pressRow(null),
     });
     name.setActive(this.selected === null);
-    // picking for Kiur the whole song is not a piece: no button at all rather than a dead one
-    if (!this.opened.book) this.playButton(left + width - SMALL / 2 - 2, top + CARD_HEIGHT / 4, t('song.play', { name: title }), true, () => this.play(outline, undefined));
+    // picking for Kiur the button learns what the song asks next (rule 15), and there is none when that is nothing
+    const pick = this.kiurPick(outline, undefined);
+    if (pick !== null) this.playButton(left + width - SMALL / 2 - 2, top + CARD_HEIGHT / 4, t(this.pickKey(), { name: pick?.name ?? title }), true, () => this.play(outline, undefined));
+    const whole = this.opened.book && song ? contextOf(this).songs.joinedChart(song)?.chart : undefined;
+    if (whole) this.clefSign(whole, left + width - 2 - SMALL - GAP, top + CARD_HEIGHT / 4);
     const line = top + 19;
     if (this.notice && this.noticeRow === null) {
       this.root.add(this.sceneText(left + 6, line, this.notice, { color: C.redDark }).setName('songNotice'));
@@ -830,6 +863,11 @@ export class SongScene extends PixelScene {
     }
     let x = left + 6;
     x = this.text(x, line, t('song.barRange', { first: 1, last: outline.bars }), C.umberDark) + 5;
+    // in Kiur's book how far the learning is, in place of the stars of playing it
+    if (this.opened.book && song) {
+      this.learnedSoFar(song, left + width - 2, line);
+      return;
+    }
     // the tempo, key and meter as far as they fit before the stars
     const starsLeft = left + width - 2 - STARS;
     const words = [tempoText(outline.values.bpm, outline.values.meter), keyName(outline.values.key), meterName(outline.values.meter)];
@@ -837,6 +875,33 @@ export class SongScene extends PixelScene {
     while (words.length > 1 && fits(words.join(' ')) > starsLeft - 4 - x) words.pop();
     this.text(x, line, words.join(' '), C.umberDark);
     pixelStars(this, this.root, starsLeft, line, profiles.recordFor(chartId)?.bestGrade ?? 0, { gap: 1, ink: true });
+  }
+
+  /** The room a row's clef takes before its button in Kiur's book; none in the piano's. */
+  private get clefRoom(): number {
+    return this.opened.book ? clefPrize(null).width + 2 * GAP + 1 : 0;
+  }
+
+  /** The clef of learning `chart` (ft_1_32.AC21), its right edge at `right`, as on a piece's card: in its medal, or an empty outline. */
+  private clefSign(chart: Chart, right: number, mid: number): PixelImage {
+    const medal = clefOf(contextOf(this), chart);
+    const clef = clefPrize(medal);
+    const sign = new PixelImage(this, right - clef.width - GAP, Math.round(mid - clef.height / 2), clef).setName(`clefPrize:${medal ?? 'empty'}`);
+    this.root.add(sign);
+    return sign;
+  }
+
+  /** The pieces learned of those to learn, then, once they all are, the plays of the whole song that counted: "3/11", "1/3". */
+  private learnedSoFar(song: Song, right: number, line: number): void {
+    const context = contextOf(this);
+    const { learned, pieces, next } = learningOf(context, song);
+    const whole = next?.kind === 'whole' ? context.songs.joinedChart(song)?.chart : undefined;
+    const { done, of } = whole ? wholePlays(context, whole) : { done: learned, of: pieces.length };
+    const icon = whole ? tinted(TOOL_ICONS.play, C.umberDark) : clefPrize('gold');
+    const text = this.sceneText(0, line, t('song.count', { done, of }), { color: C.umberDark }).setName('songLearned');
+    text.setX(right - text.width);
+    this.root.add(text);
+    this.root.add(new PixelImage(this, Math.floor(right - text.width - icon.width - 3), Math.round(line + CAP_HEIGHT / 2 - icon.height / 2), icon));
   }
 
   /** A notice on a row, from under its switch so a whole sentence fits the row. */
@@ -872,7 +937,7 @@ export class SongScene extends PixelScene {
     const mark = row.kind === 'link' ? TOOL_ICONS.link : row.kind === 'blank' ? TOOL_ICONS.blank : null;
     const right = left + width - 2;
     // a wide gap before the play button, so a press near the end of a name never starts play (rule 6)
-    const nameRight = right - SMALL - PLAY_GAP - this.worksetRoom(outline, row);
+    const nameRight = right - SMALL - PLAY_GAP - this.worksetRoom(outline, row) - this.clefRoom;
     // a folded row's count of the rows it hides, in pale ink apart from the name, so it never reads as part of it
     const hidden = item.hidden > 0 ? t('song.hidden', { count: item.hidden }) : '';
     // the letters start 6 in, after the mark and its 3 of room, and stop 2 short of the plate's edge; the name comes first:
@@ -898,6 +963,8 @@ export class SongScene extends PixelScene {
       tx = this.tab(tx, top + 3, text, faded);
     }
     this.rowEnd(outline, row, right - SMALL / 2, mid);
+    const learns = this.opened.book && row.kind !== 'phrase' && row.piece ? contextOf(this).pieces.find(row.piece)?.chart : undefined;
+    if (learns) faded.push(this.clefSign(learns, right - SMALL - GAP, mid));
     // the line under it: song bars, tempo, key and meter (an own value on a red chip beside the crossed-out one it
     // replaces); a follower's value only while it fits, an own value always
     const line = top + 19;

@@ -232,6 +232,7 @@ export const stringsEt: Record<StringKey, string> = {
   'song.hidden': '(+{count})',
   'song.play': 'Mängi: {name}',
   'song.learn': 'Õpi: {name}',
+  'song.count': '{done}/{of}',
   'song.hold': 'Võta käsile: {name}',
   'song.label.intro': 'Sissejuhatus',
   'song.label.verse': 'Salm',

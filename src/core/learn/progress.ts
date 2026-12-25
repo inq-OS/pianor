@@ -713,7 +713,9 @@ export function learnRewards(
     return shines(u) ? 'gold' : progress.medals[at] ?? 'bronze';
   };
   const chunks: ChunkReward[] = [];
-  for (let start = 0; start <= whole.lastUnit; start += LEARN_RULES.chunkUnits) {
+  // a whole song is learned from pieces already learned (ft_1_36 rule 15): no bars or chunks to earn, only its clef
+  const byChunks = plan.some((s) => s.kind !== 'whole');
+  for (let start = 0; byChunks && start <= whole.lastUnit; start += LEARN_RULES.chunkUnits) {
     const end = Math.min(start + LEARN_RULES.chunkUnits - 1, whole.lastUnit);
     const quarters: Medal[] = [];
     for (let u = start; u <= end; u++) {

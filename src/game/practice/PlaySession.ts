@@ -830,7 +830,7 @@ export class PlaySession {
   private layoutOptions(area: { width: number; height: number }, prefs: StaffPrefs, chordRoom: boolean) {
     // in Tempo mode with the Scores view, room above chords for their stacked scores, so none goes off the page
     // the staff space range counts CSS pixels, so Windows display scaling keeps the notes as big as the player had them
-    return { viewport: { width: area.width, height: area.height }, scroll: true, ...staffSpaceLimits(this.scene.scale.zoom), scoreRoom: this.transport !== null && this.scoreView === 'number', touchRoom: this.touchShown, chordRoom, staffGap: prefs.staffGap, noteNaming: prefs.noteNaming, ...chordNamesOption(prefs), aligned: prefs.aligned === true, fullNotesAtStart: this.colourLook?.stripes === true, ...(this.options.restingTracks ? { restingTracks: this.options.restingTracks } : {}) };
+    return { viewport: { width: area.width, height: area.height }, scroll: true, ...staffSpaceLimits(this.scene.scale.zoom), scoreRoom: this.transport !== null && this.scoreView === 'number', touchRoom: this.touchShown, chordRoom, nameRoom: this.options.partMarks !== undefined, staffGap: prefs.staffGap, noteNaming: prefs.noteNaming, ...chordNamesOption(prefs), aligned: prefs.aligned === true, fullNotesAtStart: this.colourLook?.stripes === true, ...(this.options.restingTracks ? { restingTracks: this.options.restingTracks } : {}) };
   }
 
   /**

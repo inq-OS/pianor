@@ -8,7 +8,7 @@ import type { GameContext } from '../context';
 import { loadRoad } from '../road/roadData';
 import { idle, readSuggestion } from './suggestion';
 
-type Context = Pick<GameContext, 'profiles' | 'pieces' | 'teacher'>;
+type Context = Pick<GameContext, 'profiles' | 'pieces' | 'songs' | 'teacher'>;
 
 /** The piece in hand as the room and the map show it (ft_1_62 rule 1): its chart and where it came from. */
 export interface HeldPiece {

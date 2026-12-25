@@ -41,6 +41,8 @@ export interface StaffLayoutOptions {
    * everything else that stands above the staff. Only while they are shown, so other staves keep their size.
    */
   chordRoom?: boolean;
+  /** Room over every line for a song's part names (ft_1_36 rule 7) above the beat lane's dots. */
+  nameRoom?: boolean;
   maxStaffSpace?: number;
   minStaffSpace?: number;
   /** Bars on every line (system); the last line may hold fewer. By default as many as fit, spread evenly over the lines. */

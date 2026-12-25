@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { markHeight } from './markHeight';
+import { chartFromAbc } from '../../../tests/helpers/charts';
+import { laneDots } from './beatLane';
+import { highestInk, markHeight } from './markHeight';
+import { layoutStaff } from './staff';
 
 /** Heights in staff spaces down the sheet: the mark's usual place `base`, the lane's dots and the mistake rings by it. */
 describe('markHeight', () => {
@@ -32,5 +35,39 @@ describe('markHeight', () => {
   it('with no room over the dots either stays where it was', () => {
     expect(markHeight({ base: 1.2, dots: [1.2], rings: [] })).toBe(1.2);
     expect(markHeight({ base: 1.2, dots: [], rings: [1.5] })).toBe(1.2);
+  });
+
+  it('ft_1_36.AC9 stands over a high note or beam under it where the sheet has the room, and over dots it meets there', () => {
+    expect(markHeight({ base: 5, dots: [], rings: [], ink: 6 })).toBe(5);
+    expect(markHeight({ base: 5, dots: [], rings: [], ink: 4 })).toBeCloseTo(3.2);
+    expect(markHeight({ base: 5, dots: [3], rings: [], ink: 4 })).toBeCloseTo(1.9);
+    // no room on the sheet: it stays, never cut off at the top
+    expect(markHeight({ base: 2, dots: [], rings: [], ink: 1 })).toBe(2);
+    expect(markHeight({ base: 5, dots: [], rings: [], ink: 4, ceiling: 3 })).toBe(5);
+  });
+
+  it('ft_1_36.AC9 finds the highest ink under the mark alone: heads, stems and beams of the top staff', () => {
+    const note = (x: number, y: number, over: object = {}) => ({ system: 0, staff: 0, x, y, headRx: 5, headRy: 4, stem: null, accidental: null, ...over });
+    const layout = {
+      staffSpace: 10,
+      notes: [note(10, 60, { stem: { x: 15, y1: 60, y2: 25, up: true } }), note(100, 5), note(12, 1, { system: 1 }), note(12, 2, { staff: 1 })],
+      beams: [{ system: 0, staff: 0, x1: 15, x2: 40, y: 20 }],
+    } as unknown as Parameters<typeof highestInk>[0];
+    expect(highestInk(layout, 0, 0, 12)).toBe(25);
+    expect(highestInk(layout, 0, 0, 30)).toBe(20);
+    expect(highestInk(layout, 0, 50, 80)).toBe(Infinity);
+    expect(highestInk(layout, 0, 90, 120)).toBe(1);
+  });
+
+  it('ft_1_36.AC9 a song keeps room on its first line for a part name over the lane\'s dots, inside the torn edge of the paper', () => {
+    const chart = chartFromAbc('c c g g | a a g2 |]');
+    const nameTop = (nameRoom: boolean) => {
+      const layout = layoutStaff(chart, { viewport: { width: 1280, height: 200 }, nameRoom });
+      const S = layout.staffSpace, dots = laneDots(layout, chart, 'above').filter((d) => d.system === 0).map((d) => d.y / S);
+      expect(dots.length).toBeGreaterThan(0);
+      return markHeight({ base: layout.systems[0]!.topLineY / S - 1.95, dots, rings: [] }) - 0.55;
+    };
+    expect(nameTop(true)).toBeGreaterThan(0.5);
+    expect(nameTop(false)).toBeLessThan(0.5);
   });
 });

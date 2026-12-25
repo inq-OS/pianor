@@ -18,7 +18,7 @@ import { wordFits, wordWidth } from '../../../core/layout/dynamicWords';
 import type { PlayedMark } from '../../../core/layout/playedMark';
 import { frameOf } from '../../../core/layout/beatHelpers';
 import { dotLook, laneArrow, laneLift, liftedY, paceColour, type LaneDot, type LaneLook, type LaneMark } from '../../../core/layout/beatLane';
-import { markHeight } from '../../../core/layout/markHeight';
+import { highestInk, markHeight } from '../../../core/layout/markHeight';
 import { barShapes } from '../../../core/layout/barlines';
 import { beamsApart } from '../../../core/layout/beams';
 import { FLAGS_OF, LABEL_LINE, accidentalKind, pageOfNotes, type BeamGlyph, type NoteGlyph, type NoteValue, type SlurGlyph, type StaffLayout, type TieGlyph, type TupletGlyph } from '../../../core/layout/staff';
@@ -737,14 +737,22 @@ export class StaffView {
    * The screen y of the marks over a line's bars (a section's letters, a song's part names): just over the top staff, or
    * over the beat lane's dots when they would stand on them, so the words never sit on the dots; on a line with no room
    * above its dots they stay where they were (`core/layout/markHeight`). `span`: the mark's own left and right on the staff; it also stands over a
-   * mistake ring there (`setMarkers`), so neither hides the other.
+   * mistake ring there (`setMarkers`), so neither hides the other. `ink`: the highest ink under the mark, which it clears where there is room.
    */
-  private markY(system: number, span?: { left: number; right: number }): number {
+  private markY(system: number, span?: { left: number; right: number }, ink = Infinity): number {
     const S = this.layout.staffSpace;
     const base = this.layout.systems[system]!.topLineY - 1.95 * S;
     const rings = span === undefined ? [] : this.markers.filter((m) => m.system === system && m.x + MARKER_RING.radius * S > span.left && m.x - MARKER_RING.radius * S < span.right);
     const dots = this.lanes.flatMap((lane) => lane.dots).filter((d) => d.system === system);
-    return this.origin.y + S * markHeight({ base: base / S, dots: dots.map((d) => d.y / S), rings: rings.map((m) => m.y / S), ceiling: (this.layout.systems[system]!.rowFoot ?? 0) / S });
+    return this.origin.y + S * markHeight({ base: base / S, dots: dots.map((d) => d.y / S), rings: rings.map((m) => m.y / S), ink: ink / S, ceiling: (this.layout.systems[system]!.rowFoot ?? 0) / S });
+  }
+
+  /** Each part's name with its tempo at its height over its first bar, clear of the bar's own ink too, as its bracket runs over all of it. */
+  private placePartNames(): void {
+    for (const { text, bar: index } of this.partTexts) {
+      const bar = index === undefined ? undefined : this.layout.bars[index]; // a fold's words stay under the staff
+      if (bar) text.setY(this.markY(bar.system, undefined, highestInk(this.layout, bar.system, bar.x, bar.x + bar.width)));
+    }
   }
 
   /** Each section letter at its height, clear of the lane's dots and of the mistake rings beside it; its gold count (`of`) on one line with it. */
@@ -1017,6 +1025,7 @@ export class StaffView {
         if (tempo.bar === index) this.partTexts.push({ text: this.markImage(x + label.displayWidth + 0.6 * S, this.markY(bar.system), tempo.text, C.brownDark, SECTION_MARK_SIZE), system: bar.system, value: tempo.text, bar: index });
       }
     }
+    this.placePartNames();
     for (const at of this.foldsAt()) {
       const y = this.origin.y + this.layout.systems[at.system]!.bottomLineY + 2.2 * S;
       this.partTexts.push({ text: this.markImage(this.origin.x + at.x + 0.3 * S, y, at.text, C.lock, 0.75), system: at.system, value: at.text });
@@ -1413,7 +1422,7 @@ export class StaffView {
     this.drawLane(true);
     // the marks over the bars keep clear of the dots
     this.placeSectionMarks();
-    for (const mark of this.partTexts) if (mark.bar !== undefined) mark.text.setY(this.markY(mark.system)); // a fold's words stay under the staff
+    this.placePartNames();
     if (this.partMarks) this.drawStaff();
     this.drawRunMark();
     this.drawSpots();
