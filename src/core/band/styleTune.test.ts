@@ -36,7 +36,8 @@ describe('a tune in a style on the island (ft_1_94 rule 9)', () => {
     for (const tune of [rumba, musette, bossa, labajalg]) {
       expect(lasts(tune)).toBeGreaterThan(90);
       expect(lasts(tune)).toBeLessThan(180);
-      for (const s of tune.stretches.slice(0, -1)) expect(s.seconds).toBeLessThan(10);
+      // the slow bossa's last bars ring out longer
+      tune.stretches.forEach((s, i) => expect(s.seconds).toBeLessThan(tune === bossa && i === tune.stretches.length - 1 ? 13 : 10));
     }
   });
 
