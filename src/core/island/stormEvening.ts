@@ -52,9 +52,9 @@ export function atShelter<T extends { readonly lone?: LoneEvening; readonly wand
   return here && lone.scene === at.characters ? { ...cast, wanderers: { ...wanderers, [lone.who]: { ...here, scene: at.own } } } : cast;
 }
 
-/** Where they sit in `scene`, the shelter's own or one it is a part of: the ledge. */
-export const shelterIn = (scene: Pick<SceneData, 'places'>): StandingPlace | undefined => scene.places.find((p) => p.seat === 'ledge');
+/** Where they sit in `scene`, the shelter's own or one it is a part of: the ledge, or a log by the fire. */
+export const shelterIn = ({ places }: Pick<SceneData, 'places'>): StandingPlace | undefined => places.find((p) => p.seat === 'ledge') ?? places.find((p) => p.seat === 'log');
 
-/** Where the wanderer `id` is in `scene`, whose characters are those of `characters`: playing there on such an evening, in the shelter where the scene has one; else on the wanderers' place. */
+/** Where the wanderer `id` is in `scene`, whose characters are those of `characters`: playing there on such an evening, on the scene's seat where it has one; else on the wanderers' place. */
 export const wandererSpot = (scene: Pick<SceneData, 'places'>, characters: string, id: string, lone: Pick<LoneEvening, 'who' | 'scene'> | undefined): StandingPlace | undefined =>
   lone?.who === id && lone.scene === characters ? shelterIn(scene) ?? wandererPlace(scene) : wandererPlace(scene);

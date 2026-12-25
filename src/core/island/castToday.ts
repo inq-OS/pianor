@@ -15,7 +15,7 @@ import { castSettingOf } from './cast';
 import type { FireBook, FireHere } from './fireEvening';
 import { PLAIN_OUTING, type Outing } from './habits';
 import { keptAlone, stormEvening, type LoneEvening } from './stormEvening';
-import { styleEvening } from './styleEvening';
+import { rainyEvening, styleEvening } from './styleEvening';
 import type { Haunt } from './haunts';
 import { presentAt } from './castHours';
 import { mayPlayIn, presence, type PresenceRules } from './presenceRules';
@@ -109,7 +109,8 @@ export function castToday(input: CastTodayInput, rules: { readonly presence: Pre
   }
   const outing = input.outing ?? PLAIN_OUTING, island = { curriculum: input.curriculum, open: input.openScenes };
   const mayJoin = (id: CharacterId, scene: SceneId) => input.characters.some((def) => def.id === id && mayPlayIn(def, scene, input, outing, rules.presence));
-  const evening = stormEvening(input.day, outing.moment, input.ballads ?? [], island) ?? styleEvening(input.day, outing.moment, input.styles ?? [], { ...island, mayJoin });
+  const styles = input.styles ?? [], ballad = stormEvening(input.day, outing.moment, input.ballads ?? [], island);
+  const evening = ballad ? rainyEvening(input.day, ballad, outing.moment, styles) : styleEvening(input.day, outing.moment, styles, { ...island, mayJoin });
   // nobody else is where one wants to be alone
   const openScenes = input.openScenes.filter(({ id }) => id !== keptAlone(evening));
   const today = presence({
