@@ -12,7 +12,7 @@ import { hasSign, headOf, isJoined } from './phrase';
 export type HoldAsk = 'joined' | 'lifted' | 'short' | 'held' | 'long';
 
 /** `AX-3 provisional:` how far past its length a fermata is held, by the pace of the other notes, how much louder than the plain notes' middle an accented one is (of the loudness from 0 to 1), and the gap a beginner may leave between joined notes (ms), hardly heard at a slow pace. */
-export const LESSON_TOUCH = { fermata: 1.5, louder: 0.08, joinedGapMs: 60 } as const;
+export const LESSON_TOUCH = { fermata: 1.5, louder: 0.08, joinedGapMs: 60 };
 
 /** A key of the phrase as played: down, up (null while it is down), how loud where the keyboard tells it, and whether a wrong key came after it. */
 export interface KeyHeld {
