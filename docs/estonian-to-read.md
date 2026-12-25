@@ -34,6 +34,11 @@ Format: `### <id>: <title>`, then list items `Where`, `Keys` (string keys, `*` f
 - Doubt: `talk.scholar.band.resumes` "Hästi. Takt takti haaval. Mul on pliiats, kui vaja." "Hea." alone, as above.
 - Doubt: `talk.scholar.band.practices` "Kõigepealt need taktid, kus sa komistad, igaüks eraldi. Siis kõik ühe hooga." The player stumbles, not the bar.
 
+### fiddler: The fiddler and the birdwatcher
+
+- Where: the grassy knoll, the crossroads and the plaza
+- Keys: `talk.fiddler.*`, `character.fiddler.*`, `talk.birdwatcher.*`, `character.birdwatcher.*`
+
 ### oak-spirit: The oak spirit, and the fire
 
 - Where: the grassy knoll

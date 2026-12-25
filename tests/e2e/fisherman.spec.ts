@@ -39,22 +39,35 @@ async function pressToChoices(page: Page): Promise<void> {
   }
 }
 
+/** Practice of `count` half minutes, the last of them ending at `until`. */
+const practise = (page: Page, until: string, count: number) => page.evaluate(async ([end, n]) => {
+  const bars = Array.from({ length: n + 1 }, (_, i) => ({ at: new Date(Date.parse(end) - (n - i) * 30_000).toISOString(), pieceId: 'little-steps', bar: 0, notes: 4, firstTry: 4, timing: null, mode: 'wait', tempoPercent: 100, section: null, misses: [] }));
+  if (!(await window.__game.registry.get('context').profiles.recordBarPlays(bars))) throw new Error('the practice was not kept');
+}, [until, count] as const);
+/** The room opened again, so that it reads the practice, and settles where he stands by it. */
+async function roomAgain(page: Page): Promise<void> {
+  await page.evaluate(() => { window.__game.scene.stop('profile'); window.__game.scene.start('profile'); });
+  await waitForScene(page, 'profile');
+  await letGameRun(page, 5, 100);
+}
+
 test.describe('the fisherman on the open island (ft_1_25.AC7)', () => {
   test('ft_1_25.AC7 a student with practice behind them finds him from the room and the map, in one open place, and may ask for his song', async ({ page }) => {
-    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    const errors = await openGame(page, '?device=virtual&now=1998-06-21T15:00:00', 'en', 'profiles');
     await page.evaluate(async () => {
       const { profiles } = window.__game.registry.get('context'), player = profiles.profiles[0].id;
       // he comes today for sure, and nobody else does
-      if (!(await profiles.saveCurriculum(player, { base: 85, pieces: [], calendar: [], cast: { characters: { fisherman: { chance: 1 }, puuvaim: { on: false }, traveller: { on: false } } } }))) throw new Error('the curriculum was not saved');
+      if (!(await profiles.saveCurriculum(player, { base: 85, pieces: [], calendar: [], cast: { characters: { fisherman: { chance: 1 }, ...Object.fromEntries(['puuvaim', 'traveller', 'accordionist', 'scholar', 'birdwatcher', 'fiddler', 'technician'].map((id) => [id, { on: false }])) } } }))) throw new Error('the curriculum was not saved');
     });
     await clickButton(page, 'profiles', 0);
     await waitForScene(page, 'profile');
     // an hour of practice: he may be met after 30 minutes
-    await page.evaluate(async () => {
-      const start = Date.now() - 2 * 3_600_000;
-      const bars = Array.from({ length: 121 }, (_, i) => ({ at: new Date(start + i * 30_000).toISOString(), pieceId: 'little-steps', bar: 0, notes: 4, firstTry: 4, timing: null, mode: 'wait', tempoPercent: 100, section: null, misses: [] }));
-      if (!(await window.__game.registry.get('context').profiles.recordBarPlays(bars))) throw new Error('the practice was not kept');
-    });
+    await practise(page, '1998-06-21T13:00:00', 121);
+    await roomAgain(page);
+    // in the room Kiur says where he stands
+    const kiurSays = () => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { talkState: { text: string } | null }).talkState?.text);
+    await expect.poll(kiurSays).toMatch(/^A fisherman stands /);
+    const told = await kiurSays();
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Door'));
     const found: string[] = [];
     for (const [name, scene] of [['Grassy knoll', 'knoll'], ['Crossroads', 'crossroads'], ['Village plaza', 'plaza'], ['The jetty', 'docks']] as const) {
@@ -89,22 +102,13 @@ test.describe('the fisherman on the open island (ft_1_25.AC7)', () => {
       await page.keyboard.press('Escape');
     }
     expect(found).toHaveLength(1);
-    // back in the room Kiur says where he stands
-    await waitForScene(page, 'keriMap');
-    await clickButton(page, 'keriMap', await sceneButton(page, 'keriMap', "Warden's house"));
-    await waitForScene(page, 'profile');
     const where = { knoll: 'by the bonfire place', crossroads: 'at the crossroads', plaza: 'on the village plaza', docks: 'at the docks' }[found[0]!];
-    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { talkState: { text: string } | null }).talkState?.text)).toBe(`A fisherman stands ${where}. Someone from Prangli?`);
+    expect(told).toBe(`A fisherman stands ${where}. Someone from Prangli?`);
     expectNoErrors(errors);
   });
 });
 
 test.describe('the fisherman moves on (ft_1_25.AC8)', () => {
-  /** Practice of `count` half minutes, the last of them ending at `until`. */
-  const practise = (page: Page, until: string, count: number) => page.evaluate(async ([end, n]) => {
-    const bars = Array.from({ length: n + 1 }, (_, i) => ({ at: new Date(Date.parse(end) - (n - i) * 30_000).toISOString(), pieceId: 'little-steps', bar: 0, notes: 4, firstTry: 4, timing: null, mode: 'wait', tempoPercent: 100, section: null, misses: [] }));
-    if (!(await window.__game.registry.get('context').profiles.recordBarPlays(bars))) throw new Error('the practice was not kept');
-  }, [until, count] as const);
   /** From the map into a scene; where the fisherman is, as the scene has it. */
   const whereIn = async (page: Page, name: string, key: string) => {
     await waitForScene(page, 'keriMap');
@@ -121,15 +125,12 @@ test.describe('the fisherman moves on (ft_1_25.AC8)', () => {
     const errors = await openGame(page, '?device=virtual&now=1998-06-21T15:00:00', 'en', 'profiles');
     await page.evaluate(async () => {
       const { profiles } = window.__game.registry.get('context'), player = profiles.profiles[0].id;
-      if (!(await profiles.saveCurriculum(player, { base: 85, pieces: [], calendar: [], cast: { characters: { fisherman: { chance: 1 }, puuvaim: { on: false }, traveller: { on: false } } } }))) throw new Error('the curriculum was not saved');
+      if (!(await profiles.saveCurriculum(player, { base: 85, pieces: [], calendar: [], cast: { characters: { fisherman: { chance: 1 }, ...Object.fromEntries(['puuvaim', 'traveller', 'accordionist', 'scholar', 'birdwatcher', 'fiddler', 'technician'].map((id) => [id, { on: false }])) } } }))) throw new Error('the curriculum was not saved');
     });
     await clickButton(page, 'profiles', 0);
     await waitForScene(page, 'profile');
     await practise(page, '1998-06-21T13:00:00', 121);
-    // into the menu and back, so the room reads the practice
-    await page.evaluate(() => { window.__game.scene.stop('profile'); window.__game.scene.start('profile'); });
-    await waitForScene(page, 'profile');
-    await letGameRun(page, 5, 100);
+    await roomAgain(page);
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Door'));
     expect(await whereIn(page, 'Village plaza', 'plaza')).toBe('plaza');
     // practice while the student is out changes nothing until they have been home
