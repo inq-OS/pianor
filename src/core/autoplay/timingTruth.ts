@@ -77,8 +77,10 @@ function contextOf(chart: Chart) {
     // a staccato note sounds a share of its written length, and is held in full once held that long (core_09.AC79); under
     // a slur of its voice the dot is a portato, a longer share (ft_1_60.AC11)
     const slurred = (chart.slurs ?? []).some((s) => s.track === note.track && s.voice === note.voice && s.startTick <= note.tick && note.tick <= s.endTick);
-    const share = slurred ? ARTICULATION_PLAYBACK.portatoShare : ARTICULATION_PLAYBACK.staccatoShare;
-    const end = last.tick + (note.articulations?.includes('staccato') ? Math.max(1, Math.round(last.dur * share)) : last.dur);
+    // a wedge sounds the shortest, and a dot with a tenuto line is a portato too (core_09.AC84)
+    const marks = note.articulations ?? [], { staccatissimoShare, portatoShare, staccatoShare } = ARTICULATION_PLAYBACK;
+    const share = marks.includes('staccatissimo') ? staccatissimoShare : slurred || marks.includes('tenuto') ? portatoShare : staccatoShare;
+    const end = last.tick + (marks.includes('staccato') || marks.includes('staccatissimo') ? Math.max(1, Math.round(last.dur * share)) : last.dur);
     return Math.min(end, ...(pressedAt.get(note.midi) ?? []).filter((t) => t > note.tick && t < end));
   };
   const windows = DEFAULT_TEMPO_WINDOWS;
