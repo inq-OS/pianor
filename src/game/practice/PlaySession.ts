@@ -164,8 +164,6 @@ export interface PlaySessionOptions {
    * follows the player instead of running on (core_01.AC12).
    */
   tempo?: { percent: number; scoreView: PlaySettings['scoreView']; startAtMs?: number; loop?: boolean; start?: TempoStart; follow?: boolean };
-  /** Wait mode only: a wrong key moves on instead of waiting (level 1 of the tug of ft_1_21.AC6, `WaitMode` `moveOnWrong`; no caller until it is built). */
-  moveOnWrong?: boolean;
   /**
    * Wait mode only: the keys of a pass left for the settings (`passKeys`), handed to the fresh judge so the pass goes on at
    * the note it stood on; `nowMs` is the clock now. Keys that would finish the piece are not picked up (`resumed` false).
@@ -501,7 +499,7 @@ export class PlaySession {
     this.litStep = null;
     this.offeredStep = null;
     this.awaitedTick = this.awaitedAfterMs = this.helpAtMs = null;
-    const waitMode = (): PlayMode => onPianoKeys(this.chart, new WaitMode(this.chart, { hints: this.hints, ...(this.options.moveOnWrong ? { moveOnWrong: true } : {}) }), this.keyPlan);
+    const waitMode = (): PlayMode => onPianoKeys(this.chart, new WaitMode(this.chart, { hints: this.hints }), this.keyPlan);
     let mode: PlayMode = this.transport
       ? onPianoKeys(this.chart, new TempoMode(this.chart, this.transport, {
         hints: this.hints, loop: this.options.tempo?.loop === true, start: this.options.tempo?.start ?? 'anyKey',
@@ -823,7 +821,7 @@ export class PlaySession {
     this.controllerNow.setHints(hints);
   }
 
-  /** Stop listening to the keyboard (the piece or the tug is over); what is on screen stays. */
+  /** Stop listening to the keyboard (the piece or the exchange is over); what is on screen stays. */
   stop(): void {
     this.controllerNow.dispose();
     this.keepAnswers();

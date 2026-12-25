@@ -18,12 +18,12 @@ The plan for characters, the teacher and the curriculum (d129, d132, d135, d139)
 | [core_12](../features/core_12-evaluation-and-curriculum.md) | Evaluation of plays and the curriculum model | 1 |
 | [ft_1_24](../features/ft_1_24-scene-runtime-and-map-walkers.md) | Scenes as data, actors, characters walking the map, scripts, loading per scene | 1 |
 | [ft_1_25](../features/ft_1_25-world-state-and-presence.md) | World state and who is where today | 1 |
-| [ft_1_21](../features/ft_1_21-challenges-with-characters.md) | The tug of reputation (the musical exchange) | 1 (core), 2 (in a scene) |
+| [ft_1_21](../features/ft_1_21-challenges-with-characters.md) | The exchange of question and answer | 1 (core), 2 (in a scene) |
 | [ft_1_22](../features/ft_1_22-conversations-and-phrase-book.md) | Conversations, teaching, the phrase book | 1 (engine), 2 (characters) |
 | [ft_1_26](../features/ft_1_26-teachers-screen.md) | The teacher's screen behind the academic hat | 2 |
 | [ft_1_27](../features/ft_1_27-the-teacher-and-reminders.md) | The teacher as a character, Kiur's reminders | 2 |
 | [ft_1_23](../features/ft_1_23-age-and-text-levels.md) | Age from a birth month, text levels | 3 |
-| [ft_1_20](../features/ft_1_20-action-and-inventory-strip.md) | The backpack: its first items (a tug's prize) | 2 |
+| [ft_1_20](../features/ft_1_20-action-and-inventory-strip.md) | The backpack: its first items (an exchange's prize) | 2 |
 
 ## 2. Contracts
 
@@ -35,11 +35,11 @@ The shared seams, written as types and schemas in this page's appendix and built
 | `SceneData` | ft_1_24, painter, ft_1_25 | id, picture per hour, hotspots, standing places (id, x, y, facing), exits, music tie |
 | `ActorDef` | ft_1_24, painter, ft_1_22 | id, sprite sheet, states (idle, talk, play, walk), anchor, size |
 | `CharacterDef` | ft_1_22, ft_1_25, ft_1_21 | id, kind, style tags, music tie, actor, conversation id, phrases by level, prize ladder, practice threshold |
-| `Conversation` | ft_1_22, ft_1_27 | nodes (line key, choices up to 3), conditions, effects (`flag`, `item`, `teach`, `tug`, `checkup`, `topic`, `leave`) |
+| `Conversation` | ft_1_22, ft_1_27 | nodes (line key, choices up to 3), conditions, effects (`flag`, `item`, `teach`, `exchange`, `checkup`, `topic`, `leave`) |
 | `Script` | ft_1_24, ft_1_27 | commands (`walkTo`, `face`, `say`, `wait`, `playPhrase`, `give`, `fade`) |
 | `WorldState` | ft_1_25, ft_1_21, ft_1_22 | flags, items, met (with taught phrases), cool-down starts, teacher visits |
 | `Presence` | ft_1_25, ft_1_24, ft_1_27 | per character: scene or map path, `arriving` or `present` or `leaving` |
-| `TurnPlan` and `ExchangeResult` | ft_1_21, ft_1_22, ft_1_27 | turns (whose, bars, judged or not, mode), per-turn result (per hand), outcome |
+| `TurnPlan` | ft_1_22, ft_1_27 | turns (whose, bars, judged or not, mode) |
 | `PlayResult` and `PieceStatus` | core_12, ft_1_26, ft_1_27 | measured parts per hand, play score; level, spread, trend, expected, predicted, delta, colour, medal |
 | `Curriculum` | core_12, ft_1_26, ft_1_25 | pieces (id, deadline, priority, overrides), calendar entries, notes |
 
@@ -167,9 +167,9 @@ interface CharacterDef {
   readonly musicTie: StringKey;                   // how it ties to music (d132)
   readonly actor: ActorId;
   readonly conversation: ConversationId;
-  readonly phrases: Readonly<Partial<Record<1 | 2 | 3, readonly PieceId[]>>>;  // by tug level; ids of phrase pieces (difficulty 1 to 3, d138)
-  readonly prizes?: readonly ItemId[];            // the prize ladder: a won tug at level N gives rung N (d132, ft_1_21.AC18)
-  readonly meet: { readonly practiceMinutes: number; readonly cooldownCleanPlays: number }; // d132: meeting counted in practice minutes, the cool-down after a lost tug in clean plays of that piece (3; ft_1_21.AC13, ft_1_25.AC3), never in hours
+  readonly phrases: Readonly<Partial<Record<1 | 2 | 3, readonly PieceId[]>>>;  // by level; ids of phrase pieces (difficulty 1 to 3, d138)
+  readonly prizes?: readonly ItemId[];            // the prize ladder: a won exchange gives a rung (d132, ft_1_21.AC18)
+  readonly meet: { readonly practiceMinutes: number };             // d132: meeting counted in practice minutes, never in hours
   readonly scenes?: readonly SceneId[];           // the only scenes it may be present in; absent, any (d376)
   readonly likes?: Likes;                         // the kinds of place that draw it, each with a weight (d376)
   readonly habits?: readonly Habit[];             // what draws it elsewhere at an hour, in a wind, or once the student has played enough (d377)
@@ -217,13 +217,13 @@ type Effect =
   | { readonly give: ItemId } | { readonly take: ItemId }
   | { readonly teach: PieceId }                   // starts a teaching exchange (A.10)
   | { readonly playTune: true }                   // the tune it taught, played whole from the staff (ft_1_22.AC17)
-  | { readonly tug: 1 | 2 | 3 }                   // starts the tug at that level (the show, d135)
+  | { readonly exchange: true }                   // starts the exchange (the show, d135)
   | { readonly checkup: PieceId }                 // the teacher's check-up (ft_1_27)
   | { readonly topic: string }                    // opens a knowledge topic
   | { readonly leave: true };
 ```
 
-- The linter (ft_1_22) fails a conversation where any node is unreachable, a key is missing, or **a branch does not reach playing (`teach`, `tug` or `checkup`) or `leave` within 4 presses** (the AX-0 test).
+- The linter (ft_1_22) fails a conversation where any node is unreachable, a key is missing, or **a branch does not reach playing (`teach`, `exchange` or `checkup`) or `leave` within 4 presses** (the AX-0 test).
 
 ### A.7 `Script` (ft_1_24, ft_1_27)
 
@@ -262,8 +262,9 @@ interface MetRecord {
   readonly generatedName?: string;                // for a `generated` name, drawn once
   readonly taught: readonly PieceId[];            // the phrase book is these, over all characters
   readonly taughtOn?: Readonly<Record<PieceId, DayString>>;  // the day each was taught: heard becomes mine on a later day (proposed, see below)
+  // exchanges won and lost with it (an older save's tugs among them)
   readonly tugs: { readonly won: number; readonly lost: number; readonly bestLevel: 0 | 1 | 2 | 3 };
-  readonly lastLostTug?: { readonly piece: PieceId; readonly at: string };  // the last lost tug's piece and ISO time: the cool-down counts clean plays of that piece from here
+  readonly lastLostTug?: { readonly piece: PieceId; readonly at: string };  // only in older saves; read, never written
 }
 ```
 
@@ -298,12 +299,12 @@ interface Presence {
 }
 ```
 
-### A.10 `TurnPlan` and `ExchangeResult` (ft_1_21, ft_1_22, ft_1_27)
+### A.10 `TurnPlan` (ft_1_22, ft_1_27)
 
-One shape for every musical exchange: teaching, the tug, the practice tug with Kiur, the teacher's check-up.
+Whose turn it is, on which bars: a teaching, the teacher's check-up. The exchange has its own state (ft_1_21).
 
 ```ts
-type ExchangeKind = 'teach' | 'tug' | 'practiceTug' | 'checkup';
+type ExchangeKind = 'teach' | 'checkup';
 
 interface TurnPlan {
   readonly kind: ExchangeKind;
@@ -318,19 +319,6 @@ interface Turn {
   readonly mode: 'wait' | 'tempo';
   readonly hands: Hand | 'both';
   readonly staff: boolean;                        // whether the staff is shown in this turn
-}
-interface TurnResult {
-  readonly turn: number;                          // index into turns
-  readonly hands: Readonly<Partial<Record<Hand, HandMeasure>>>;
-  readonly share: number;                         // 0 to 1: notes right first try (Wait) or on time (Tempo)
-  readonly passed: boolean;
-  readonly reasons: readonly string[];            // miss reasons as the judge gives them (AX-0.2)
-}
-interface ExchangeResult {
-  readonly plan: TurnPlan;
-  readonly turns: readonly TurnResult[];
-  readonly outcome: 'won' | 'lost' | 'learned' | 'notYet' | 'left';
-  readonly standing?: number;                     // the tug's marker at the end, -3 to 3
 }
 ```
 

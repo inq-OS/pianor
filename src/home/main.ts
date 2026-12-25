@@ -1412,7 +1412,7 @@ function shareSection(book: ErrandBook): HTMLElement | null {
 
 /**
  * Whether the player's new errands ring while they play (ft_Y_17.AC29): by default they wait for the end of play and ring in
- * the room; turned on, one rings over practice, a trainer or a tug at once. Asked before it is kept.
+ * the room; turned on, one rings over practice, a trainer or an exchange at once. Asked before it is kept.
  */
 function ringSection(book: ErrandBook, player: string): HTMLElement {
   const on = (book.ringOverPlay ?? []).includes(player);

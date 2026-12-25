@@ -112,9 +112,14 @@ test('ft_1_32.AC14 ft_1_21.AC14 Kiur\'s Take turns lists only the learned pieces
   await expect.poll(async () => (await trainerState(page))?.done).toBe('won');
   await letGameRun(page, 3, 50);
   await page.screenshot({ path: 'test-results/kiur-turns-won.png' });
-  // a game about one piece is practice: his questions pay as any exchange and give no prize
-  const kept = await page.evaluate(async () => { const { profiles } = window.__game.registry.get('context'); return { exchanges: (profiles.profile.exchanges ?? []) as { visitor: string; outcome: string }[], items: ((await profiles.worldOf(profiles.profile.id)) as { items: string[] }).items }; });
-  expect(kept).toMatchObject({ exchanges: [{ visitor: 'kiur', outcome: 'won' }], items: [] });
+  await expect.poll(async () => { await page.keyboard.press('Space'); return trainerState(page); }, { intervals: [1000] }).toBeNull();
+  // a game about one piece is practice: its bars are kept as played, and nothing is won
+  const kept = () => page.evaluate(async () => {
+    const { profiles } = window.__game.registry.get('context');
+    const world = (await profiles.worldOf(profiles.profile.id)) as { items: string[] };
+    return { exchanges: (profiles.profile.exchanges ?? []) as unknown[], items: world.items, played: (profiles.profile.practice.bars as { pieceId: string }[]).some((b) => b.pieceId === 'little-steps') };
+  });
+  await expect.poll(kept).toEqual({ exchanges: [], items: [], played: true });
   expectNoErrors(errors);
 });
 

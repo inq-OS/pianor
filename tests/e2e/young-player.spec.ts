@@ -255,7 +255,7 @@ test.describe('young player (ft_1_61)', () => {
     await makeYoung(page, 3);
     await page.evaluate(() => { (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string): void } }).scene.start('profile'); });
     await waitForScene(page, 'profile');
-    await page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { openPractice(head: { x: number; y: number }, piece: string): void }).openPractice({ x: 60, y: 40 }, 'little-steps'));
+    await page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { kiurQuestions(head: { x: number; y: number }, piece: string): void }).kiurQuestions({ x: 60, y: 40 }, 'little-steps'));
     await expect.poll(async () => (await trainerState(page))?.who ?? null).toBe('visitor');
     await endTrainerPhrase(page);
     await expect.poll(async () => (await trainerState(page))?.who, { timeout: 10_000 }).toBe('student');

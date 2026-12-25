@@ -20,7 +20,7 @@ export const FAIR_BAND: CharacterId = 'band';
 /**
  * Who plays on the plaza on `day`; nobody on any other day, or with too few. One won that same day comes the next time, so nobody
  * moves while the student is on the island (ft_1_25.AC8), and one the teacher keeps away that day stays away,
- * as does one whose hours never meet another's. A lost tug keeps nobody from it: who was won stays won (ft_1_83 rule 5).
+ * as does one whose hours never meet another's.
  */
 export function fairGoers(
   { world, curriculum, day, openScenes }: { readonly world: Pick<WorldState, 'band'>; readonly curriculum: Curriculum; readonly day: DayString; readonly openScenes?: readonly { readonly id: SceneId }[] | undefined },

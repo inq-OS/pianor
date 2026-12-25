@@ -1,5 +1,5 @@
 /**
- * Wanderers (ft_1_37): visitors the teacher sends, or who come by themselves with an ailment (ft_1_73), who teach nothing and have no tug. One stands in an open scene on the day
+ * Wanderers (ft_1_37): visitors the teacher sends, or who come by themselves with an ailment (ft_1_73), who teach nothing and ask no questions. One stands in an open scene on the day
  * it was sent or came and asks the student to play one piece with the staff; a play that reaches its neediness's share gives a plain
  * keepsake into the backpack, one a wanderer a day; one that does not gives none and takes nothing (AX-1, AX-2). Numbers in
  * content/world/wanderers.json. Pure. AX-3 provisional.

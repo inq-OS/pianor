@@ -250,7 +250,7 @@ const VEIL_PAPER = PARCHMENT_PAPER;
 const PALE_STRIPE = 0.12;
 /** The parts a stripe is painted in: a finer change is not drawn. */
 const STRIPE_STEPS = 60;
-/** The ring round the awaited note's arrow, in staff spaces: its middle from the arrow's `tipY` (the edge away from the note), and its radius, clear of the arrow's corners and still on a tug's low sheet. */
+/** The ring round the awaited note's arrow, in staff spaces: its middle from the arrow's `tipY` (the edge away from the note), and its radius, clear of the arrow's corners and still on an exchange's low sheet. */
 const RING = { centre: 0.45, radius: 0.95 } as const;
 
 /** A stand-in note's mark, in staff spaces: its distance from the head, from the staff, from a name and from the clef, its height, half its arrow's and half its width; `over`: from a sign by the clef to the piano's over it, clear of the beat lane. */

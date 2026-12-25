@@ -1,7 +1,7 @@
 /**
  * The characters' prizes in the band's inventory (ft_1_21.AC15; ft_1_20 item model): each a painted thing, as
  * MI2's inventory shows things, not a sign on a scrap (the scraps are the piece maker's music signs, `itemArt.ts`). A
- * prize is the student's to keep and stands for one won tug, so it is drawn to look worth having: bold flat bands, a
+ * prize is the student's to keep and stands for one won exchange, so it is drawn to look worth having: bold flat bands, a
  * dark line round it in the darkest tone of its own colour (the house rule, `docs/art-direction.md` section 1), a glint.
  *
  * On the fine grid (d110), the size of a piece maker item (`ITEM_SIZE`), so a slot shows one with `fineIcon`. A picture

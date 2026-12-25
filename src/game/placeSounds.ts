@@ -1,6 +1,6 @@
 /**
  * Which place sounds play now (ft_1_40): the screen shown picks the place (`ambientPlace`), the sky of the hour and the
- * day's wind pick its set (`ambienceOf`), and the player's step, a tug or a teaching over the scene, and the last note on
+ * day's wind pick its set (`ambienceOf`), and the player's step, an exchange or a teaching over the scene, and the last note on
  * the piano set how loud (`ambienceGain`). Holds no rule of its own.
  */
 import { NOTE_HUSH_MS, SILENCE, ambienceGain, ambienceOf, ambientPlace, keepsPlaceSounds, type AmbienceVolume } from '../core/sound/ambience';
@@ -13,7 +13,7 @@ import type { AmbienceSound, MusicSound, Together } from '../io/audio';
 
 /** Seconds the sounds take to come back after the playing stops: slowly, so they creep in rather than jump. */
 const RETURN_S = 3;
-/** Seconds to go down for a note or a tug: at once, with only enough of a ramp not to click. */
+/** Seconds to go down for a note or an exchange: at once, with only enough of a ramp not to click. */
 const AT_ONCE_S = 0.05;
 
 export interface PlaceSoundsOptions {
@@ -77,7 +77,7 @@ export class PlaceSounds {
     // a browsing screen (the book, the road) lets the sounds of the place before go on; only a playing screen fades them
     if (!place && this.place && keepsPlaceSounds(sceneKey)) return;
     if (place !== 'room') this.kiurStops();
-    // back to the same place from an overlay keeps a tug or a teaching silent; another place starts afresh
+    // back to the same place from an overlay keeps an exchange or a teaching silent; another place starts afresh
     if (place !== this.place) this.playing = false;
     this.place = place;
     const look = this.options.look();
@@ -116,7 +116,7 @@ export class PlaceSounds {
     this.options.music?.giveWay();
   }
 
-  /** A tug or a teaching opens over the scene (true), or ends (false): the place is silent meanwhile. */
+  /** An exchange or a teaching opens over the scene (true), or ends (false): the place is silent meanwhile. */
   setPlaying(on: boolean): void {
     if (this.playing === on) return;
     this.playing = on;

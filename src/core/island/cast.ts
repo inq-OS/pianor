@@ -20,7 +20,7 @@ export interface CastSetting {
   readonly weekdays?: readonly number[];
   /** The chance it turns up on one of its days, 0.1 to 1; absent the presence rules' `appearChance`. */
   readonly chance?: number;
-  /** A piece of the player's list it teaches in place of its own (ft_1_21.AC20). */
+  /** A piece of the player's list it teaches in place of its own (ft_1_37.AC4). */
   readonly piece?: PieceId;
   /** 1 to 5; 3 keeps the usual rules (ft_1_37.AC8). */
   readonly neediness?: number;

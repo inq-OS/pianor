@@ -60,7 +60,7 @@ describe('an answer that repeats its question (AX-0: the student reads the answe
 });
 
 describe('a turn of the exchange on the staff (ft_1_21.AC26)', () => {
-  it('ft_1_21.AC26 the staff holds the question and the answer; the answer\'s notes map onto it, the question\'s are the visitor\'s', () => {
+  it('ft_1_21.AC26 the staff holds the question and the answer, each with its own notes', () => {
     const turn = turnCharts(chart, pair);
     expect(turn.staff.bars).toHaveLength(4);
     expect(turn.answerBars).toEqual({ from: 2, to: 3 });

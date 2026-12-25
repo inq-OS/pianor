@@ -150,7 +150,6 @@ Work tags ([how-we-work.md](../how-we-work.md)); the closed issue in brackets ke
 - TODO(R2): ornaments in the piece maker (a sign on the selected note, a second grace), with an ergonomics review for the piece maker's controls (d293).
 - TODO(R2): an accidental written over an ornament sign (a turn with a sharp below) is not in the ABC subset yet; and a sign under a slur or over a triplet's number is not moved clear of it (`ornamentsOf` in `src/core/layout/staff.ts`).
 - TODO(R2): swing (core_09.AC80) left open: a lighter ratio at fast tempos, a ratio per piece, swing in the MusicXML reader (a `<sound swing>` element) and the piece maker, and a swung click in Wait mode's own pace.
-- TODO(R2): the click of the tug of phrases (`tugView.ts`) keeps one tempo; take a `Transport`'s click once a phrase with a *rit.* is used there (core_09.AC89).
 - TODO(R2): Learn compares a section's pace with the piece's first tempo (`runTempo`, `rushing`, `learnPace`, `PulseSession`): in a section that is written slower (core_09.AC89) a student in the right tempo counts as slow. Keep the pace as a share of the tempo written there.
 - TODO(R2): the signs of the road (core_09.AC92) left open: a song of several parts plays each part once and leaves its D.C. out; a *Fine* or a jump inside a bar (a minuet with a pick-up) is refused, and so is a second D.C. or D.S.
 - TODO(R2): hairpins, sudden accents, words along the staff, clef changes and the signs of the road (core_09.AC86 to AC88, AC90, AC91) in the piece maker: it opens a piece without them and says so.

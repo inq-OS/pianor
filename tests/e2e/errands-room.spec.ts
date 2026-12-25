@@ -852,7 +852,7 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_Y_17.AC35 a list that takes over, sent during Kiur\'s questions, is handed over once they are over', async ({ page }) => {
+  test('ft_Y_17.AC35 a list that takes over, sent during an exchange with Kiur, is handed over once it is over', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await clickButton(page, 'profiles', 0);
     await waitForScene(page, 'profile');
@@ -867,7 +867,7 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     for (let i = 0; i < 10 && (await talking()); i++) await page.keyboard.press('Space');
     await page.evaluate(() => {
       const piece = window.__game.registry.get('context').pieces.find('au-clair-de-la-lune').chart.id as string;
-      (window.__game.scene.getScene('profile') as unknown as { openPractice: (head: { x: number; y: number }, piece: string) => void }).openPractice({ x: 100, y: 40 }, piece);
+      (window.__game.scene.getScene('profile') as unknown as { kiurQuestions: (head: { x: number; y: number }, piece: string) => void }).kiurQuestions({ x: 100, y: 40 }, piece);
     });
     const asking = () => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { trainer: unknown }).trainer !== null);
     expect(await asking()).toBe(true);
@@ -894,7 +894,7 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_Y_17.AC29 an errand that comes during Kiur\'s questions waits, and the telephone rings once they are over', async ({ page }) => {
+  test('ft_Y_17.AC29 an errand that comes during an exchange with Kiur waits, and the telephone rings once it is over', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await clickButton(page, 'profiles', 0);
     await waitForScene(page, 'profile');
@@ -914,7 +914,7 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     // an exchange with Kiur over the room
     await page.evaluate(() => {
       const piece = window.__game.registry.get('context').pieces.find('au-clair-de-la-lune').chart.id as string;
-      (window.__game.scene.getScene('profile') as unknown as { openPractice: (head: { x: number; y: number }, piece: string) => void }).openPractice({ x: 100, y: 40 }, piece);
+      (window.__game.scene.getScene('profile') as unknown as { kiurQuestions: (head: { x: number; y: number }, piece: string) => void }).kiurQuestions({ x: 100, y: 40 }, piece);
     });
     const room = () => page.evaluate(() => {
       const scene = window.__game.scene.getScene('profile') as unknown as { errandRinging: boolean; errandRingHeld: boolean; trainer: unknown };

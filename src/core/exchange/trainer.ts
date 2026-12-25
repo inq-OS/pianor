@@ -11,8 +11,8 @@ import { EXCHANGE_RULES, type ExchangeRules } from './answer';
 import { answerable, turnCharts, type AskedBars, type TurnCharts } from './exchangePlay';
 import { pairsNeeded, pickQuestions } from './picker';
 
-/** The trainer's numbers. `AX-3 provisional:` first to two, a shorter exchange than a visitor's (d278); `minBars`: enough for the two pairs it needs. */
-export const TRAINER_RULES = { tokensToWin: 2, minBars: 3 };
+/** The trainer's numbers. `AX-3 provisional:` first to two, a shorter exchange than a visitor's (d278); `minBars`: enough for the two pairs it needs; `minNotes`: an answer of fewer notes is asked only where the piece has no others (AX-1). */
+export const TRAINER_RULES = { tokensToWin: 2, minBars: 3, minNotes: 3 };
 
 /** The exchange's rules in a trainer's: first to `TRAINER_RULES.tokensToWin`, from as few pairs as its turns need, always asked plainly. */
 export const trainerRules = (rules: ExchangeRules = EXCHANGE_RULES): ExchangeRules => ({ ...rules, tokensToWin: TRAINER_RULES.tokensToWin, minPairs: 1, moves: 0 });
@@ -40,10 +40,11 @@ export function neighbours(chart: Chart, piece: PieceId, bars: number, within: B
 export function trainerQuestions(chart: Chart, piece: PieceId, seed: string, asked: { readonly within?: BarSpan; readonly hand?: Hand | undefined } = {}): { readonly pair: string; readonly turn: TurnCharts }[] | null {
   const { hand, within = wholePiece(chart) } = asked, rules = trainerRules();
   const inside = ({ question, answer }: Asked) => question.bars.from >= within.from && answer.bars.to <= within.to;
-  const pairs = new Map<string, Asked>();
-  const add = (more: readonly Asked[]) => { for (const p of more) if (answerable(chart, p, hand)) pairs.set(p.id, p); };
+  const pairs = new Map<string, Asked>(), thin = new Map<string, Asked>();
+  const add = (more: readonly Asked[]) => { for (const p of more) if (answerable(chart, p, hand)) (turnCharts(chart, p, hand).answer.notes.length < TRAINER_RULES.minNotes ? thin : pairs).set(p.id, p); };
   add(pairsForPlay(chart, piece).filter(inside));
   for (const bars of [2, 1]) if (pairs.size < pairsNeeded(rules)) add(neighbours(chart, piece, bars, within));
+  if (pairs.size < pairsNeeded(rules)) thin.forEach((p, id) => pairs.set(id, p));
   const ids = pickQuestions({ askable: [...pairs.values()], weekPiece: piece, rules, seed });
   return ids?.map((id) => ({ pair: id, turn: turnCharts(chart, pairs.get(id)!, hand) })) ?? null;
 }
