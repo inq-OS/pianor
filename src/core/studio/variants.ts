@@ -7,7 +7,7 @@
  * `AX-3 provisional:` a version is always built on the master; one built on another (`basedOn`) is not made here yet.
  */
 import { LESSON_TITLE_MAX, type Block, type LessonSource, type LessonStep } from '../lessons/source';
-import { checkVariant, overlay, resolveLesson, textHash, variantSchema, type Variant } from '../lessons/variant';
+import { checkVariant, namedByKind, overlay, resolveLesson, textHash, variantSchema, type Variant } from '../lessons/variant';
 import { draftLesson, studioLesson, type Studio } from './studio';
 
 type Op = Variant['ops'][number];
@@ -137,7 +137,7 @@ function changed(master: LessonStep | null, held: Held, block: Block): Held[] {
 
 const shownLesson = (master: LessonSource, steps: readonly HeldStep[]): LessonSource => ({
   ...master,
-  steps: steps.filter((s) => !s.hidden).map((s) => ({ ...s.step, blocks: s.blocks.filter((b) => !b.hidden).map((b) => b.block) })),
+  steps: steps.filter((s) => !s.hidden).map((s) => ({ ...namedByKind(master, s.step), blocks: s.blocks.filter((b) => !b.hidden).map((b) => b.block) })),
 });
 
 /** How a block of a version stands to the master: as the master has it, with other words, a changed copy, or the version's own. */
@@ -255,10 +255,11 @@ function held(studio: Studio, id: string): { master: LessonSource; version: Vari
   return version && master ? { master, version } : null;
 }
 
-/** The step leading where `way` says, the steps in it by the names they go by now. */
-function withWay({ id, kind, blocks }: LessonStep, way: LessonStep['way'], renamed: ReadonlyMap<string, string>): LessonStep {
-  const now = (ref: string) => renamed.get(ref) ?? ref;
-  return { ...(id === undefined ? {} : { id }), kind, blocks, ...(way && { way: { ...(way.right === undefined ? {} : { right: now(way.right) }), ...(way.wrong === undefined ? {} : { wrong: now(way.wrong) }) } }) };
+/** The step leading where `way` says, the steps in it by the names they go by now; one gone (null) is led to no more. */
+function withWay({ id, kind, blocks }: LessonStep, way: LessonStep['way'], renamed: ReadonlyMap<string, string | null>): LessonStep {
+  const now = (ref: string | undefined) => { const to = ref === undefined ? undefined : renamed.get(ref); return to === undefined ? ref : to ?? undefined; };
+  const right = now(way?.right), wrong = now(way?.wrong);
+  return { ...(id === undefined ? {} : { id }), kind, blocks, ...((right ?? wrong) !== undefined && { way: { ...(right === undefined ? {} : { right }), ...(wrong === undefined ? {} : { wrong }) } }) };
 }
 
 /** The version `id` as `change` makes the lesson it shows (`versionView`); its steps keep the master's order. */
@@ -283,8 +284,6 @@ export function editVersion(studio: Studio, id: string, change: (lesson: LessonS
     if (step.id !== undefined) renamed.set(step.id, id);
     return { ...step, id };
   });
-  // a way chosen on the desk gives its step an id (`setWay`): a master's step without one goes by its kind here
-  from.forEach((was, i) => { const id = after.steps[i]!.id, step = was === null ? null : before.steps[was]!; if (step && step.id === undefined && id !== undefined) renamed.set(id, step.kind); });
   const next: HeldStep[] = [];
   let i = 0;
   const news = () => {
@@ -342,7 +341,7 @@ export function editMaster(studio: Studio, id: string, change: (lesson: LessonSo
   const source = withStepIds(after);
   const from = matched(before.steps, after.steps, sameKind);
   const blocksFrom = after.steps.map((s, i) => (from[i] == null ? [] : matched(before.steps[from[i]]!.blocks, s.blocks, sameType)));
-  const renamed = new Map(from.flatMap((was, i) => (was === null ? [] : [[refOf(before, was), refOf(source, i)] as const])));
+  const renamed = new Map(before.steps.map((_, was) => { const now = from.indexOf(was); return [refOf(before, was), now < 0 ? null : refOf(source, now)] as const; }));
   const moved = versions.map((version): Variant => {
     const steps = follow(read(before, version), from, (i, was) => {
       const step = source.steps[i]!;

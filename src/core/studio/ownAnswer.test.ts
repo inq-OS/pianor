@@ -39,6 +39,7 @@ describe('the answer of the teacher\'s own question', () => {
     const items = { kind: 'step', semitones: 1, direction: 'up' } as const;
     expect(askOwn(lesson([{ type: 'task', items, count: 3 }]), 0, 0).steps[0]!.blocks).toEqual([{ type: 'task', ask: { notes: [60], chords: [1] } }]);
     expect(askOwn(lesson([{ type: 'keys', notes: [60, 64] }, { type: 'task' }]), 0, 1).steps[0]!.blocks[1]).toEqual({ type: 'task', ask: { notes: [60, 64], chords: [2] } });
+    expect(askOwn(lesson([{ type: 'sound', notes: [60, 62, 60], shown: false }, { type: 'task' }]), 0, 1).steps[0]!.blocks[1]).toEqual({ type: 'task', ask: { notes: [60, 62, 60] } });
     expect(askOwn(lesson([{ type: 'staff', notes: [60, 62], marks: [] }, { type: 'task' }]), 0, 1).steps[0]!.blocks[1]).toEqual({ type: 'task', ask: { notes: [60, 62] } });
   });
 });

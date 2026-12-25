@@ -66,11 +66,11 @@ function chosenOutline(x: number, y: number, w: number, hgt: number): SVGElement
     svg('text', { x: x + w - 6, y: y + 2, 'text-anchor': 'middle', class: 'chosenTag', 'pointer-events': 'none' }, '✎'));
 }
 /** The steps in a row under the picture, or the lesson's flow (rule 10). */
-const viewSwitch = (state: DeskState, choose: (next: Partial<DeskState>) => void) => h('div', { class: 'choices', 'data-part': 'desk-view' }, ...([[false, '▦', 'studio.flow.steps'], [true, '⑂', 'studio.flow']] as const).map(([to, sign, key]) => h('button', { 'aria-pressed': String((state.flow ?? false) === to), 'data-action': to ? 'show-flow' : 'show-steps', title: t(key), 'aria-label': t(key), onclick: () => choose({ flow: to, chosen: null }) }, sign)));
+const viewSwitch = (state: DeskState, choose: (next: Partial<DeskState>) => void) => h('div', { class: 'choices', 'data-part': 'desk-view' }, ...([[false, '▦', 'studio.flow.steps'], [true, '⑂', 'studio.flow']] as const).map(([to, sign, key]) => h('button', { 'aria-pressed': String((state.flow ?? false) === to), 'data-action': to ? 'show-flow' : 'show-steps', onclick: () => choose({ flow: to, chosen: null }) }, `${sign} ${t(key)}`)));
 
 /** The flow, when it is shown; in a version only the version's own steps lead elsewhere than the master's do. */
-const flowOf = (state: DeskState, desk: Omit<FlowProps, 'ring' | 'may'>, { readOnly, view }: VersionDesk): FlowProps | null =>
-  (state.flow ? { ...desk, ring: state.ring ?? null, may: (i) => !readOnly && (!view || view.steps[i]?.origin === null) } : null);
+const flowOf = (state: DeskState, desk: Omit<FlowProps, 'refused' | 'may'>, { readOnly, view }: VersionDesk): FlowProps | null =>
+  (state.flow ? { ...desk, refused: state.refused ?? null, may: (i) => !readOnly && (!view || view.steps[i]?.origin === null) } : null);
 
 /**
  * The desk for `lesson` at `state`; `edit` keeps the lesson as
@@ -259,7 +259,7 @@ export function drawDesk(lesson: LessonSource, state: DeskState, edit: (change: 
   }
 
   function taskWords(task: Task): string {
-    if (task.ask) return `? ${answerWords(task.ask)}`;
+    if (task.ask) return `🙈 ${answerWords(task.ask)}`;
     if (!task.items) return t(playedSteps(lesson)[at]?.task ? 'studio.task.notes' : 'studio.task.nothing');
     const asked = exerciseOf(task, exercises);
     return `${asked ? topicName(asked.topic) : t('studio.task.other')} ${task.count === undefined ? '↻' : `×${task.count}`}`;

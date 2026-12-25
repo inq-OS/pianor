@@ -1,7 +1,8 @@
 // Covers core_17 rules 1, 3 and 5, core_17.AC3, core_17.AC4, ft_1_43 rule 4, ft_1_43.AC6.
 import { describe, expect, it } from 'vitest';
 import type { Block, LessonSource } from '../lessons/source';
-import { staleTexts } from '../lessons/variant';
+import { waysOf } from '../lessons/flow';
+import { resolveLesson, staleTexts } from '../lessons/variant';
 import { Random } from '../random';
 import { addBlock, addStep, moveStep, removeBlock, removeStep, setBlock } from './edit';
 import { emptyStudio, studioLesson, studioSchema, type Studio } from './studio';
@@ -79,6 +80,18 @@ describe('a version of a lesson, edited as a lesson of its own (ft_1_43 rule 4)'
     s = edit(s, (l) => ({ ...l, steps: [...l.steps.slice(0, 3), step('question', { way: { wrong: 'recap', right: 'try' } }), step('recap'), ...l.steps.slice(3)] }));
     expect(view(s).lesson.steps.slice(3, 5).map((x) => [x.id, x.way])).toEqual([['own-3', { wrong: 'own-4', right: 'try' }], ['own-4', undefined]]);
     expect(view(edit(s, (l) => way(l, 0, { wrong: 'try' }))).lesson.steps[0]).not.toHaveProperty('way');
+  });
+
+  it('core_17 rule 11 a way of its own step leads to the very step of the master, or nowhere once that is gone', () => {
+    const own = { id: 'q', kind: 'try' as const, blocks: [say('Mine.')], way: { wrong: 'try' } };
+    const s = edit(start(), (l) => ({ ...l, steps: [l.steps[0]!, own, ...l.steps.slice(1)] }));
+    const wrong = (studio: Studio) => { const { steps } = resolveLesson(master(studio), [version(studio)], { role: 'student' }), way = waysOf({ steps }); return way[1]!.wrong === null ? null : steps[way[1]!.wrong]!.blocks.map((b) => b.type); };
+    // the master's first Try, not the version's own Try before it
+    expect(wrong(s)).toEqual(['say', 'task']);
+    expect(waysOf(view(s).lesson)[1]!.wrong).toBe(2);
+    expect(wrong(edit(s, (l) => removeStep(l, 2)))).toBeNull();
+    expect(wrong(editMaster(s, 'my-lesson', (l) => removeStep(l, 1)))).toBeNull();
+    expect(wrong(editMaster(s, 'my-lesson', (l) => addStep(l, 0, 'try')))).toEqual(['say', 'task']);
   });
 
   it('core_17.AC3 an edit that leaves nothing to play or no check is refused with the reason, unless the master has none itself', () => {

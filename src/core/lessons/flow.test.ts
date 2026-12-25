@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { NoteEvent } from '../judge/types';
 import { endlessRing, waysOf } from './flow';
+import { keyboardOn } from './keyboard';
 import { LESSON_RULES, LessonRun } from './run';
 import { lessonSourceSchema } from './source';
 
@@ -152,7 +153,31 @@ describe('a ring that would never end', () => {
     expect(waysOf(hidden).map((w) => w.right)).toEqual([1, 2, 3]);
   });
 
-  it('a step with no id is named by its kind', () => {
-    expect(waysOf(lesson({ kind: 'explain', blocks: end.blocks }, question({ wrong: 'explain' })))[1]).toEqual({ right: 2, wrong: 0 });
+
+  it('the keyboard stands under a question in any step, and marks of the steps before do not give it away', () => {
+    const marks = { id: 'marks', kind: 'show', blocks: [{ type: 'fingers', marks: [{ midi: 60, finger: 1 }] }] };
+    const run = new LessonRun(lesson(marks, { ...question(), kind: 'check' }), 's');
+    expect(run.fingers()).not.toBeNull();
+    run.next();
+    expect(run.fingers()).toBeNull();
+    expect(keyboardOn(run.playing()!)).toBe(true);
+  });
+
+  it('an octave the keyboard does not have is not begun in', () => {
+    const run = new LessonRun(lesson({ kind: 'copy', blocks: [{ type: 'task', ask: { notes: [60, 62], anyOctave: true } }] }), 's');
+    expect(run.press(on(96)).verdict).toBe('wrong');
+    expect(run.press(on(84)).verdict).toBe('right');
+    expect(run.press(on(86))).toMatchObject({ verdict: 'right', stepDone: true });
+  });
+
+  it('a done step pressed while a wrong answer is shown leaves the lesson where the wrong way leads', () => {
+    const made = new LessonRun(lesson(told, question({ wrong: 'told' }), end), 's');
+    made.next();
+    made.press(on(61));
+    expect(made.replay(0)).toBe(false);
+    expect(refs(made)).toBe('told');
+    made.next();
+    right(made);
+    expect(refs(made)).toBe('end');
   });
 });

@@ -27,7 +27,7 @@ import { isStringKey, t, type StringKey } from '../core/text/strings';
 import { h, hex, type Child } from './dom';
 
 /** What is chosen on the desk: the step, its block, and a staff's note. */
-export interface DeskState { step: number; chosen: number | null; /** The note chosen on the chosen staff. */ note?: number | null; /** The note a mark from it goes to, where the teacher chose one. */ upTo?: number | null; /** A staff put on with no notes yet: the first key played takes the place of its first note. A question's answer is played in anew. */ fresh?: boolean; /** The flow is shown in place of the picture (rule 10). */ flow?: boolean; /** The steps of the ring the last way asked would have closed. */ ring?: readonly number[] | null }
+export interface DeskState { step: number; chosen: number | null; /** The note chosen on the chosen staff. */ note?: number | null; /** The note a mark from it goes to, where the teacher chose one. */ upTo?: number | null; /** A staff put on with no notes yet: the first key played takes the place of its first note. A question's answer is played in anew. */ fresh?: boolean; /** The flow is shown in place of the picture (rule 10). */ flow?: boolean; /** The last way asked, not made: right answers would go round its ring of steps for ever. */ refused?: { readonly from: number; readonly to: number; readonly ring: readonly number[] } | null }
 
 /** What the tools need of the desk: the lesson, its step at `at`, the questions a task can ask and the finger marks of the steps before. */
 export interface Desk {
@@ -105,7 +105,7 @@ export function blockTools(desk: Desk, chosen: Block, i: number): Child[] {
 /** The switch that lets the piano write into the chosen block, and what keeps it from being heard. */
 function playButton({ playing }: Desk, into: 'staff' | 'keys' | 'answer'): HTMLElement {
   return h('div', { class: 'playIn', 'data-part': 'play-in' },
-    h('button', { 'data-action': 'play-in', 'aria-pressed': String(playing.on), title: t(`studio.play.${into}`), onclick: playing.toggle }, playing.on ? '● ' : '○ ', t(into === 'answer' ? 'studio.play.in' : 'studio.play')),
+    h('button', { 'data-action': 'play-in', 'aria-pressed': String(playing.on), title: t(`studio.play.${into}`), onclick: playing.toggle }, ...(into === 'answer' && playing.on ? ['■ ', t('studio.play.done')] : [playing.on ? '● ' : '○ ', t(into === 'answer' ? 'studio.play.in' : 'studio.play')])),
     playing.on && playing.trouble !== null && h('p', { class: 'note', role: 'alert' }, t(`studio.play.${playing.trouble}`)));
 }
 
@@ -194,14 +194,14 @@ function answerTools(desk: Desk, block: Task, ask: AskedKeys, i: number): Child[
   const chord = isTogether(ask);
   return [
     h('p', { 'data-part': 'answer' }, `${t('studio.answer')}: `, h('strong', {}, answerWords(ask))),
-    playButton(desk, 'answer'),
-    h('p', { class: 'note' }, t(desk.playing.on ? 'studio.play.answer' : 'studio.answer.help')),
     h('div', { class: 'choices' },
       h('button', { 'aria-pressed': String(chord), 'data-action': 'together', onclick: () => put((kept) => setTogether(kept, true)) }, t('studio.answer.together')),
       h('button', { 'aria-pressed': String(!chord), 'data-action': 'one-by-one', onclick: () => put((kept) => setTogether(kept, false)) }, t('studio.answer.oneByOne'))),
-    h('button', { disabled: ask.notes.length <= 1, onclick: () => put(dropLast) }, '⌫ ', t('studio.lastNote')),
+    playButton(desk, 'answer'),
+    h('p', { class: 'note' }, t(desk.playing.on ? 'studio.play.answer' : 'studio.answer.help')),
+    h('button', { disabled: ask.notes.length <= 1, onclick: () => put(dropLast) }, '⌫ ', t(chord ? 'studio.answer.highest' : 'studio.lastNote')),
     h('button', { 'aria-pressed': String(ask.anyOctave === true), 'data-action': 'any-octave', onclick: () => put(({ anyOctave, ...kept }) => (anyOctave ? kept : { ...kept, anyOctave: true })) }, ask.anyOctave ? '☑ ' : '☐ ', t('studio.answer.anyOctave')),
-    desk.lesson.steps[at]!.blocks.some((b) => b.type === 'staff' || b.type === 'keys' || (b.type === 'sound' && b.shown)) && h('p', { class: 'note', 'data-part': 'answer-seen' }, '👁 ', t('studio.answer.seen')),
+    desk.lesson.steps[at]!.blocks.some((b) => b.type === 'staff' || b.type === 'keys' || b.type === 'fingers' || (b.type === 'sound' && b.shown)) && h('p', { class: 'note', 'data-part': 'answer-seen' }, '👁 ', t('studio.answer.seen')),
   ];
 }
 

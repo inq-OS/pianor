@@ -107,6 +107,15 @@ export function overlay(master: LessonSource, chain: readonly Variant[]): Workin
   return steps;
 }
 
+/**
+ * The steps as a version shows them, where a master's step without an id goes by its kind, as the operations name it: a way in
+ * the version (rule 11) then leads to that very step, never to another of its kind.
+ */
+export function namedByKind(master: LessonSource, step: LessonStep): LessonStep {
+  if (step.id !== undefined || master.steps.find((s) => s.kind === step.kind) !== step || master.steps.some((s) => s.id === step.kind)) return step;
+  return { ...step, id: step.kind };
+}
+
 /** Whether a block's condition holds for the viewer; a condition on something not known of them does not. */
 function meets(when: BlockWhen | undefined, who: LessonViewer): boolean {
   if (when === undefined || who.role === 'teacher') return true;
@@ -125,7 +134,7 @@ export function resolveLesson(master: LessonSource, chain: readonly Variant[], w
   const steps = overlay(master, chain)
     .filter((s) => !s.hidden)
     .map((s) => ({
-      ...s.step,
+      ...(chain.length === 0 ? s.step : namedByKind(master, s.step)),
       blocks: s.blocks
         .filter((b) => !b.hidden && meets(b.block.when, who) && (who.role === 'teacher' || (!b.block.teacherOnly && b.block.type !== 'note')))
         .map((b) => b.block),

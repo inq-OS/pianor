@@ -257,9 +257,9 @@ button[aria-pressed='true'] { background: linear-gradient(#ffe39a, var(--brass))
 .desk.flowing .strip { grid-column: 1; }
 .desk.flowing .side { grid-column: 2; }
 .desk.flowing.seen { grid-template-columns: minmax(0, 1fr); }
-[data-part='desk-view'] button { font-size: 20px; min-width: 48px; }
-.flowWrap { align-self: start; }
-.flow { display: block; user-select: none; touch-action: pan-x pan-y; }
+.flowSide { min-width: 0; align-self: start; }
+.flowSide .note { margin: 8px 0 0; }
+.flow { display: block; width: 100%; user-select: none; touch-action: pan-x pan-y; }
 .flow > g > text { font: 700 14px system-ui, sans-serif; fill: var(--ink); pointer-events: none; }
 .flow .stage.small { max-height: none; pointer-events: none; }
 .box.unseen { opacity: 0.6; }
@@ -270,4 +270,9 @@ button[aria-pressed='true'] { background: linear-gradient(#ffe39a, var(--brass))
 .flowWay.wrong .wayInk { stroke: var(--margin); }
 .flow > g > text.right { fill: #1f7a3a; }
 .flow > g > text.wrong { fill: var(--margin); }
+.flowWay.refused .wayInk { stroke: var(--margin); stroke-dasharray: 7 5; }
+.flow .box.loop > .boxBack { fill: #f3bdb2; }
+.flow .box.loop.on > .boxBack { stroke: #7a1fa2; }
+.flow .dragged { stroke: var(--margin); }
 .wrongDot .dotInk { fill: var(--margin); stroke: var(--card); }
+.wrongDot .dotSign { fill: none; stroke: var(--card); stroke-width: 2; pointer-events: none; }

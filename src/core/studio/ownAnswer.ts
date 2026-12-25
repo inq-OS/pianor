@@ -45,9 +45,9 @@ export function playAnswer(ask: AskedKeys, midi: number, fresh: boolean, joined:
 export function askOwn(lesson: LessonSource, step: number, at: number): LessonSource {
   const blocks = lesson.steps[step]?.blocks, task = blocks?.[at];
   if (task?.type !== 'task' || task.ask) return lesson;
-  const staff = blocks!.find((b) => b.type === 'staff'), keys = blocks!.find((b) => b.type === 'keys' || b.type === 'sound');
+  const staff = blocks!.find((b) => b.type === 'staff'), sound = blocks!.find((b) => b.type === 'sound'), keys = blocks!.find((b) => b.type === 'keys');
   const ask: AskedKeys = staff?.type === 'staff' ? { notes: [...staff.notes], ...(staff.chords === undefined ? {} : { chords: [...staff.chords] }) }
-    : { notes: keys && 'notes' in keys ? [...keys.notes] : [60], chords: [keys && 'notes' in keys ? keys.notes.length : 1] };
+    : sound?.type === 'sound' ? { notes: [...sound.notes] } : setTogether({ notes: keys?.type === 'keys' ? [...keys.notes] : [60] }, true);
   return setBlock(lesson, step, at, { type: 'task', ...(task.when && { when: task.when }), ...(task.teacherOnly !== undefined && { teacherOnly: task.teacherOnly }), ask });
 }
 

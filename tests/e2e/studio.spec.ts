@@ -754,10 +754,11 @@ test.describe('the lesson studio (ft_1_43)', () => {
     await studio.getByLabel('Then go to').selectOption('1');
     await expect(studio.locator('[data-part="ring"]')).toBeVisible();
     await expect(studio.locator('.box.loop')).toHaveCount(2);
-    await expect(studio.locator('[data-way="2>1"]')).toHaveCount(0);
+    await expect(studio.locator('.refused[data-way="2>1"]')).toHaveCount(1);
     // the arrows walk the steps; undo and redo stay in the flow
     await studio.locator('[data-flow-step="2"]').press('ArrowLeft');
     await expect(studio.locator('[data-flow-step="1"]')).toBeFocused();
+    await expect(studio.locator('[data-way="2>1"]')).toHaveCount(0);
     await studio.keyboard.press('Control+z');
     await expect(studio.locator('[data-way="1x0"]')).toHaveCount(0);
     await studio.keyboard.press('Control+Shift+z');

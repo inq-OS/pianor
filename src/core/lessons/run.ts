@@ -20,7 +20,7 @@ import { standingMarks, lessonItems, spellingsOf, type LessonItem, type LessonIt
 import { writingOf, type Block, type FingerMarkBlock, type LessonSource, type StepKind } from './source';
 import { rhythmItems, strikes } from './rhythm';
 import { asWritten, startsShown, strikeLeft, strikesOf, takeKey } from './strikes';
-import { type PitfallReason, type StaffWriting, wrongArcs, wrongChange } from './parts';
+import { KEY_RANGE, type PitfallReason, type StaffWriting, wrongArcs, wrongChange } from './parts';
 import { waysOf, type StepWay } from './flow';
 import type { MarksMode } from '../layout/fingerMarks';
 
@@ -251,6 +251,9 @@ export class LessonRun {
    */
   fingers(): { chords: FingerMarkBlock[][]; focus: number; mode: MarksMode } | null {
     if (this.stepIndex >= this.steps.length) return null;
+    // marks left standing from the steps before could give a question's answer away
+    const now = this.steps[this.stepIndex]!;
+    if (now.task?.ask && !now.fingers) return null;
     const placed = this.steps.slice(0, this.stepIndex + 1).filter((s) => s.fingers !== null);
     const last = placed.at(-1)?.fingers;
     if (!last) return null;
@@ -294,6 +297,8 @@ export class LessonRun {
 
   /** Plays the done step `index` again (ft_1_39.AC7); when it ends, or at `resume`, the lesson goes on where it was left. False when the step is not done. */
   replay(index: number): boolean {
+    // a wrong way still to be gone is gone first: the lesson is then left where it leads
+    if (this.isDone(index)) this.leave();
     if (!this.isDone(index) || index === this.stepIndex) return false;
     if (index === this.left) return this.resume();
     if (this.left === null) {
@@ -446,6 +451,7 @@ export class LessonRun {
     const struck = [...item.answer.slice(0, this.played), midi];
     for (const octave of OCTAVES) {
       const answer = ask.notes.map((note) => note + 12 * octave), rest = answer.slice(0, first);
+      if (answer.some((key) => key < KEY_RANGE.low || key > KEY_RANGE.high)) continue;
       if (struck.every((key) => { const at = rest.indexOf(key); return at >= 0 && rest.splice(at, 1).length > 0; })) return { ...item, answer: [...struck, ...rest, ...answer.slice(first)] };
     }
     return item;

@@ -97,7 +97,7 @@ async function start(): Promise<void> {
     const made = version ? editVersion(history.current, version.id, change) : { studio: editMaster(history.current, open.id, change), refused: null };
     open.refused = made.refused;
     if (made.refused) return draw();
-    open.desk = { ...open.desk, note: null, upTo: null, fresh: false, ring: null, ...then };
+    open.desk = { ...open.desk, note: null, upTo: null, fresh: false, refused: null, ...then };
     keep(made.studio);
   };
   /** The plan open on the plans desk (rule 5) and what is chosen there; its own way back when a lesson was opened from it. */
@@ -296,7 +296,7 @@ async function start(): Promise<void> {
     const at = was && is ? changedStep(was, is) : null;
     if (open) open.refused = null;
     if (plan) plan.state = { ...plan.state, way: null, loop: null };
-    if (open) open.desk = at !== null && at !== open.desk.step ? { step: at, chosen: null, flow: open.desk.flow ?? false } : { ...open.desk, upTo: null, ring: null };
+    if (open) open.desk = at !== null && at !== open.desk.step ? { step: at, chosen: null, flow: open.desk.flow ?? false } : { ...open.desk, upTo: null, refused: null };
     keep(null);
   };
   const undo = () => step(true);
@@ -349,9 +349,11 @@ async function start(): Promise<void> {
 
   /** The control in use, given back its focus once the desk is drawn again, so a list or a button goes on answering to the keys. */
   function focused(): () => void {
-    const now = document.activeElement, name = now?.getAttribute('aria-label');
+    // by its label, or what is written on it
+    const nameOf = (e: Element | null) => e?.getAttribute('aria-label') ?? e?.textContent;
+    const now = document.activeElement, name = nameOf(now);
     if (!now || !name || !page.contains(now)) return () => undefined;
-    const alike = () => [...page.querySelectorAll<HTMLElement>(now.tagName)].filter((e) => e.getAttribute('aria-label') === name);
+    const alike = () => [...page.querySelectorAll<HTMLElement>(now.tagName)].filter((e) => nameOf(e) === name);
     const at = alike().indexOf(now as HTMLElement);
     return () => alike()[at]?.focus({ preventScroll: true });
   }
@@ -468,7 +470,7 @@ async function start(): Promise<void> {
       const name = ownLessonName(history.current.lessons.map((l) => l.source), held.source.id);
       const deskAt = (state: DeskState): HTMLElement => drawDesk(shown, state,
         (change, then) => editOpen(change, then ?? {}),
-        (next) => { if (open) { open.desk = { ...open.desk, note: null, upTo: null, fresh: false, ring: null, ...next }; open.refused = null; } draw(); },
+        (next) => { if (open) { open.desk = { ...open.desk, note: null, upTo: null, fresh: false, refused: null, ...next }; open.refused = null; } draw(); },
         leaveLesson, name,
         // Play this step: the game in a new tab, at this step of the lesson as kept (the tab takes this one's gate mark)
         (step) => { markStudioOpen(sessionStorage, Date.now()); window.open(previewAddress(held.source.id, step, lang, playedVersion ?? null), '_blank'); }, { exercises: EXERCISES, catalog: LESSON_CATALOG, playing: { on: piano.on, trouble: piano.trouble, toggle: togglePiano }, versions, teach: (step) => teach(held.source.id, step, playedVersion ?? null), picture });

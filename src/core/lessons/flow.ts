@@ -11,15 +11,9 @@ export interface StepWay {
   wrong: number | null;
 }
 
-/** The place of the step a way or a version's change names: by its id, else the first of its kind, as a version's operations do; -1 when there is none. */
-export function placeOf(steps: LessonSource['steps'], ref: string): number {
-  const at = steps.findIndex((s) => s.id === ref);
-  return at < 0 ? steps.findIndex((s) => s.kind === ref) : at;
-}
-
 /** The ways as written; one to a step that is not there (left out of a version) is none. */
 function written({ steps }: Pick<LessonSource, 'steps'>): StepWay[] {
-  const place = (ref: string | undefined) => { const at = ref === undefined ? -1 : placeOf(steps, ref); return at < 0 ? null : at; };
+  const place = (ref: string | undefined) => { const at = ref === undefined ? -1 : steps.findIndex((s) => s.id === ref); return at < 0 ? null : at; };
   return steps.map(({ way }, i) => ({ right: place(way?.right) ?? i + 1, wrong: place(way?.wrong) }));
 }
 

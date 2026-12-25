@@ -14,6 +14,8 @@ const LIT_STEPS: ReadonlySet<StepKind> = new Set(['show', 'copy', 'pitfall', 'tr
 
 /** Whether the keyboard stands under the staff on this step. */
 export function keyboardOn(step: PlayedStep): boolean {
+  // a question of the teacher's own is answered, and in the end lit, on the keys
+  if (step.task?.ask) return true;
   // a rhythm is tapped on any key, so none is shown
   if (step.staff?.rhythm !== undefined || step.task?.items?.kind === 'rhythm') return false;
   return LIT_STEPS.has(step.kind) ? step.staff !== null || step.keys.length > 0 : step.keys.length > 0;
