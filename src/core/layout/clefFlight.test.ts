@@ -11,13 +11,31 @@ describe('the learned clef on its way to the book', () => {
     for (const sheet of SHEETS) for (const [w, h] of Object.values(PRIZES)) for (const S of [14, 24, 38]) {
       const from = { x: sheet.w - 5 * S, y: sheet.y + 1.2 * S, w: w * S, h: h * S };
       const { scale, box } = prizeStage(from, sheet);
-      const cue = goOnPlace(sheet);
+      const cue = goOnPlace(sheet, box);
       expect(scale).toBeGreaterThan(1);
       expect(box.x + box.w / 2).toBeCloseTo(sheet.x + sheet.w / 2);
       expect(box.y).toBeGreaterThan(sheet.y);
       expect(box.y + box.h).toBeLessThan(cue.y - cue.h / 2);
       expect(cue.y + cue.h / 2).toBeLessThan(sheet.y + sheet.h);
     }
+  });
+
+  it('ft_1_32.AC22 the prize stands aside where the middle would hide a bar marked wrong, wholly on the sheet, its sign under it', () => {
+    const sheet = SHEETS[0]!;
+    const from = { x: 1700, y: 180, w: 70, h: 186 };
+    const centre = (marked: { x: number; y: number; w: number; h: number }[]) => {
+      const { box } = prizeStage(from, sheet, marked);
+      expect(box.x).toBeGreaterThan(sheet.x);
+      expect(box.x + box.w).toBeLessThan(sheet.w);
+      expect(goOnPlace(sheet, box).x).toBeCloseTo(box.x + box.w / 2);
+      return (box.x + box.w / 2) / sheet.w;
+    };
+    expect(centre([])).toBeCloseTo(0.5);
+    expect(centre([{ x: 900, y: 200, w: 700, h: 300 }])).toBeCloseTo(0.25);
+    expect(centre([{ x: 100, y: 200, w: 950, h: 300 }])).toBeCloseTo(0.75);
+    // a marked bar out of sight moves nothing, and with every bar marked it stays in the middle
+    expect(centre([{ x: 900, y: 2000, w: 700, h: 300 }])).toBeCloseTo(0.5);
+    expect(centre([{ x: 0, y: 200, w: 1920, h: 300 }])).toBeCloseTo(0.5);
   });
 
   it('ft_1_32.AC22 the grown prize is as large from a small staff as from a large one, and never shrinks', () => {

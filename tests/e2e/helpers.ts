@@ -1083,10 +1083,10 @@ export async function songsButton(page: Page, label: string): Promise<number> {
 }
 
 /**
- * The won prize on the practice screen (ft_1_32.AC22): whether it stands still in the middle of the sheet and wholly on it, so
+ * The won prize on the practice screen (ft_1_32.AC22): whether it stands still in its place and wholly on the sheet, so
  * nothing of it is on the bar above, with the sign that a key goes on under it; `at` is its centre and scale. Null with none.
  */
-export async function wonPrize(page: Page): Promise<{ centred: boolean; onSheet: boolean; goOn: boolean; at: { x: number; y: number; scale: number } } | null> {
+export async function wonPrize(page: Page): Promise<{ still: boolean; onSheet: boolean; goOn: boolean; at: { x: number; y: number; scale: number } } | null> {
   return page.evaluate(() => {
     const scene = window.__game.scene.getScene('practice') as unknown as {
       clefFlight: { from: { x: number; y: number; w: number; h: number } } | null;
@@ -1096,7 +1096,7 @@ export async function wonPrize(page: Page): Promise<{ centred: boolean; onSheet:
     const box = scene.clefFlight?.from;
     if (!clef || !box) return null;
     return {
-      centred: Math.abs(clef.x - (sheet.x + sheet.w / 2)) < 1 && Math.abs(clef.y - (box.y + box.h / 2)) < 1,
+      still: Math.abs(clef.x - (box.x + box.w / 2)) < 1 && Math.abs(clef.y - (box.y + box.h / 2)) < 1,
       onSheet: box.x > sheet.x && box.y > sheet.y && box.x + box.w < sheet.x + sheet.w && box.y + box.h < sheet.y + sheet.h,
       goOn: goOn.length > 0,
       at: { x: Math.round(clef.x), y: Math.round(clef.y), scale: Math.round(clef.scale * 100) / 100 },

@@ -369,7 +369,7 @@ test('ft_1_64.AC5 ft_1_64.AC8 the second even whole run wins Pulse: its time sig
   await playInTime(page, (await pulseKeys(page)).keys, 600);
   await expect.poll(async () => (await pulseProgress(page) as { signature?: string } | undefined)?.signature, { timeout: 10_000 }).toMatch(/gold|silver|bronze/);
   // the time signature has lifted off the column and grown in the middle of the sheet; a key goes on to the book
-  await expect.poll(() => wonPrize(page)).toMatchObject({ centred: true, onSheet: true, goOn: true });
+  await expect.poll(() => wonPrize(page)).toMatchObject({ still: true, onSheet: true, goOn: true });
   // the won moment stays until a key: then the book opens
   await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { learnedGoOn: unknown }).learnedGoOn !== null), { timeout: 10_000 }).toBe(true);
   // the flight can be over within a few frames on a busy machine: the book's signs are noted at every frame, from before the key

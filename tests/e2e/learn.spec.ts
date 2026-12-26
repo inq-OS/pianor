@@ -397,7 +397,7 @@ test('ft_1_32.AC15 ft_1_32.AC22 a piece learned keeps its reward until a key, it
   expect(await activeScenes(page)).toContain('practice');
   expect(await kiurSays(page)).toBe(''); // the grown clef is the message
   // the clef has lifted off the prize column and grown in the middle of the sheet, clear of the bar above, and a sign says a key goes on
-  expect(await wonPrize(page)).toMatchObject({ centred: true, onSheet: true, goOn: true });
+  expect(await wonPrize(page)).toMatchObject({ still: true, onSheet: true, goOn: true });
   const before = (await wonPrize(page))!.at;
   expect(before.scale).toBeGreaterThan(2);
   // the screen drawn again: the prize stands where it stood at once, it does not start over from the column

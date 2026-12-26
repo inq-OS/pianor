@@ -294,6 +294,7 @@ export class PlaySession {
   private halo: Phaser.GameObjects.Graphics | null = null;
   private goOn: Phaser.GameObjects.Graphics[] = [];
   private goOnDue = false;
+  private prizeBox: Box = { x: 0, y: 0, w: 0, h: 0 };
   private columnShown: PrizeColumn | null = null;
   prizesShown: readonly PrizeGlyph[] = [];
   /** Pulse's prizes drawn (ft_1_64 rule 9), read by the tests. */
@@ -1518,7 +1519,8 @@ export class PlaySession {
     this.prizes?.destroy();
     this.prizes = column(view.origin, S).setDepth(OVER_STRIP_DEPTH);
     const from = { ...box, x: view.origin.x + box.x, y: view.origin.y + box.y };
-    const { scale, box: grown } = prizeStage(from, this.sheetArea);
+    const { scale, box: grown } = prizeStage(from, this.sheetArea, this.markedBars(layout, view));
+    this.prizeBox = grown;
     const end = { x: grown.x + grown.w / 2, y: grown.y + grown.h / 2, scale };
     this.halo = drawPrizeHalo(this.scene, grown).setDepth(OVER_STRIP_DEPTH + 1);
     this.clef = prize({ x: from.x + from.w / 2, y: from.y + from.h / 2 }, S).setDepth(OVER_STRIP_DEPTH + 1).setName('wonPrize');
@@ -1531,6 +1533,16 @@ export class PlaySession {
     return grown;
   }
 
+  /** The bars the run marks as uneven or wrong, on the screen with their marks under them, so a won prize stands off them. */
+  private markedBars(layout: StaffLayout, view: StaffView): Box[] {
+    const marked = new Set([...this.unevenBars, ...this.wrongKeyBars]);
+    const S = layout.staffSpace;
+    return layout.bars.filter((bar) => marked.has(bar.index)).map((bar) => {
+      const line = layout.systems[bar.system]!;
+      return { x: view.origin.x + bar.x, y: view.origin.y + line.topLineY - 2 * S - view.scrollGoal, w: bar.width, h: line.bottomLineY - line.topLineY + 5 * S };
+    });
+  }
+
   /** From now on a key goes on from the won prize (ft_1_32 rule 5): the sign for it stands under the prize; none with no prize lifted. */
   showGoOn(): void {
     this.goOnDue = true;
@@ -1539,7 +1551,7 @@ export class PlaySession {
       this.scene.tweens.killTweensOf(part);
       part.destroy();
     }
-    const { x, y, h } = goOnPlace(this.sheetArea);
+    const { x, y, h } = goOnPlace(this.sheetArea, this.prizeBox);
     const { keys, arrow } = drawGoOnKeys(this.scene, { x, y }, h);
     this.goOn = [keys, arrow];
     for (const part of this.goOn) part.setDepth(OVER_STRIP_DEPTH + 1).setName('goOnKeys');

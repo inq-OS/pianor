@@ -4,7 +4,7 @@
 // step on the settings bar (gold, silver, bronze) with the teacher's medal greyed over it (ft_1_67.AC4); a fast run steadily behind the clock ends clean (ft_1_67.AC10).
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { clickButton, expectNoErrors, openGame, reachButton, sceneButton, sceneTexts, waitForScene } from './helpers';
+import { clickButton, expectNoErrors, openGame, reachButton, sceneButton, sceneTexts, waitForScene, wonPrize } from './helpers';
 
 const PIECE = 'little-steps';
 const SHOTS = process.env.SHOT_DIR;
@@ -110,6 +110,10 @@ test('ft_1_67.AC5 ft_1_67.AC9 the Performance gate plays the whole piece after o
   await shot(page, 'performance-run-end');
   // the stage's first medal (ft_1_67 rule 8): a key goes on to the book, where the final barline drops onto the piece's card
   await expect.poll(async () => page.evaluate(() => window.__game.scene.getScene('practice').learnedGoOn !== null)).toBe(true);
+  // the barline has grown on the sheet, clear of the settings button above, and aside from the bar marked wrong
+  await expect.poll(() => wonPrize(page)).toMatchObject({ still: true, onSheet: true, goOn: true });
+  expect((await wonPrize(page))!.at.x).toBeLessThan(await page.evaluate(() => window.__game.scene.getScene('practice').scale.width * 0.3));
+  await shot(page, 'performance-won');
   await page.evaluate(() => { window.__virtualDevice!.press(48, 80); window.__virtualDevice!.release(48); });
   await waitForScene(page, 'menu');
   const signs = () => page.evaluate(() => {

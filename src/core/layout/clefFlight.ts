@@ -46,21 +46,28 @@ export function clefDrop(from: Box, to: Box): { start: ClefPose; end: ClefPose }
 
 /**
  * `AX-3 provisional:` the won prize in the middle of the sheet, in shares of the sheet: the box it fills, whatever the size of
- * the staff, where its centre stands, and the sign under it that a key goes on: its centre and its height.
+ * the staff, where its centre stands (`across`: the middle, else a side that hides less of what went wrong), and the sign under it that a key goes on: its centre and its height.
  */
-export const PRIZE_STAGE = { width: 0.3, height: 0.5, middle: 0.42, cueMiddle: 0.82, cueHeight: 0.13 } as const;
+export const PRIZE_STAGE = { width: 0.3, height: 0.5, across: [0.5, 0.25, 0.75], middle: 0.42, cueMiddle: 0.82, cueHeight: 0.13 } as const;
 
 /**
  * Where a won prize of `box` on the column stands in the middle of `sheet`, grown as large as its share of the sheet allows and
- * never shrunk, so it keeps off the bar above the sheet and reads the same from a small staff and a large one.
+ * never shrunk, so it keeps off the bar above the sheet and reads the same from a small staff and a large one. `marked` are the bars the run marks
+ * as wrong or uneven: the prize stands where it hides the least of them.
  */
-export function prizeStage(box: Box, sheet: Box): { scale: number; box: Box } {
+export function prizeStage(box: Box, sheet: Box, marked: readonly Box[] = []): { scale: number; box: Box } {
   const scale = Math.max(1, Math.min((sheet.w * PRIZE_STAGE.width) / box.w, (sheet.h * PRIZE_STAGE.height) / box.h));
   const w = box.w * scale, h = box.h * scale;
-  return { scale, box: { x: sheet.x + (sheet.w - w) / 2, y: sheet.y + sheet.h * PRIZE_STAGE.middle - h / 2, w, h } };
+  const places = PRIZE_STAGE.across.map((share) => ({ x: sheet.x + sheet.w * share - w / 2, y: sheet.y + sheet.h * PRIZE_STAGE.middle - h / 2, w, h }));
+  const hidden = (at: Box) => marked.reduce((sum, bar) => sum + shared(at.x, at.w, bar.x, bar.w) * shared(at.y, at.h, bar.y, bar.h), 0);
+  // the first of the least hiding: the middle when nothing is marked
+  return { scale, box: places.reduce((best, at) => (hidden(at) < hidden(best) ? at : best)) };
 }
 
-/** The place of the sign that a key goes on, under the prize on `sheet`: its centre and its height. */
-export function goOnPlace(sheet: Box): { x: number; y: number; h: number } {
-  return { x: sheet.x + sheet.w / 2, y: sheet.y + sheet.h * PRIZE_STAGE.cueMiddle, h: sheet.h * PRIZE_STAGE.cueHeight };
+/** How much of two stretches is the same. */
+const shared = (a: number, aLong: number, b: number, bLong: number): number => Math.max(0, Math.min(a + aLong, b + bLong) - Math.max(a, b));
+
+/** The place of the sign that a key goes on, under the `prize` standing on `sheet`: its centre and its height. */
+export function goOnPlace(sheet: Box, prize: Box): { x: number; y: number; h: number } {
+  return { x: prize.x + prize.w / 2, y: sheet.y + sheet.h * PRIZE_STAGE.cueMiddle, h: sheet.h * PRIZE_STAGE.cueHeight };
 }
