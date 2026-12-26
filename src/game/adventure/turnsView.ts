@@ -14,6 +14,7 @@ import { ICONS } from '../ui/pixel/iconArt';
 import { ART_DETAIL } from '../../core/layout/frame';
 import { nextTempoMark, rightMark } from '../../core/text/marks';
 import { PixelImage, type RgbaArt } from '../ui/pixel/PixelObjects';
+import type { SharpImage } from '../ui/sharp/SharpImage';
 import { STUDENT_INK, VISITOR_INK } from './exchangeView';
 import { markStandIns } from './awaitedKeys';
 import { AGAIN_MS, AHEAD_MS, COUNT_SIZE, LEAD_MS, SheetGame, TICK_MS, type SheetInput } from './sheetGame';
@@ -103,7 +104,7 @@ export class TurnsView extends SheetGame {
   private readonly plan: BoatRoundPlan;
   private ember: PixelImage | null = null;
   private rings: Phaser.GameObjects.Graphics | null = null;
-  private paceChip: PixelImage | null = null;
+  private paceChip: SharpImage | null = null;
   private readonly faces: PixelImage[] = [];
   private facesAt = '';
 

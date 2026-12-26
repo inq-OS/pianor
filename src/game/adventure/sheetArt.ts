@@ -4,7 +4,9 @@ import type { Ring } from '../../core/layout/lastWordPlan';
 import type { Bitmap } from '../ui/pixel/bitmap';
 import { NOTE_ICONS } from '../ui/pixel/lengthArt';
 import { markChipBitmap, markTipBitmap } from '../ui/pixel/markChip';
+import { C } from '../ui/pixel/palette';
 import { PixelImage } from '../ui/pixel/PixelObjects';
+import { rect, text } from '../ui/sharp/shapes';
 import { sharpIcon } from '../ui/sharp/sharpIcons';
 import { SharpImage } from '../ui/sharp/SharpImage';
 
@@ -87,10 +89,12 @@ export class SheetArt {
     return this.sharp(name).lineStyle(4, LOOK.paper, 1).lineBetween(x, top, x, foot).fillStyle(LOOK.coin, 1).fillTriangle(x, top, x + 1.6 * r, top + 0.7 * r, x, top + 1.4 * r);
   }
 
-  /** A mark in signs and numbers beside the rings (the pace of the round): after the last of them, on their line. */
-  beside(text: string, { x, y, r }: Ring, name: string): PixelImage {
-    const chip = markChipBitmap(text), to = this.at(x + 3 * r, y);
-    return this.add(new PixelImage(this.scene, Math.round(to.x), Math.round(to.y - chip.height / 2), chip).setName(name));
+  /** A mark in signs and numbers beside the rings (the pace of the round): after the last of them, on a strip as theirs and as high. */
+  beside(mark: string, { x, y, r }: Ring, name: string): SharpImage {
+    const cap = 5, height = 10, width = (mark.length + 1) * cap * 0.86, size = 4 * r, zoom = this.zoom;
+    const icon = { width, height, parts: [rect(0, 0, width, height, C.ink, height / 2), text(mark, width / 2, (height - cap) / 2, cap, C.white)] };
+    const to = this.at(x + 3 * r, y - size / 2);
+    return this.add(new SharpImage(this.scene, to.x, to.y, icon, new Map(), zoom, size / height / zoom).setName(name));
   }
 
   /** Ready when you are: the sign for playing, on a coin so it is seen over any picture; it breathes. */
