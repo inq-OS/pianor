@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { clefDrop, goOnPlace, prizeStage } from './clefFlight';
+import { clefDrop, goOnPlace, prizeStage, SIGN_ARRIVAL } from './clefFlight';
+import { PRIZE } from './learnPrizes';
+import { PULSE_PRIZE } from './pulsePrizes';
 
 describe('the learned clef on its way to the book', () => {
   // the four prizes' boxes on the column, as wide and tall as they are drawn, in staff spaces
-  const PRIZES = { clef: [1.82, 4.9], signature: [2.4, 4.1], mark: [4, 2.9], barline: [2.2, 4.8] } as const;
+  const PRIZES = { clef: [1.82, 4.9], signature: [4.1, 4.1], mark: [4, 2.9], barline: [2.2, 4.8] } as const;
   // the sheet at 1920x1080, at 1280x720, with a pane open under it, and alone on the screen
   const SHEETS = [{ x: 0, y: 127, w: 1920, h: 838 }, { x: 0, y: 85, w: 1280, h: 560 }, { x: 0, y: 127, w: 1920, h: 520 }, { x: 0, y: 0, w: 1920, h: 1080 }];
 
@@ -49,5 +51,12 @@ describe('the learned clef on its way to the book', () => {
     const { start, end } = clefDrop({ x: 400, y: 48, w: 56, h: 96 }, { x: 1200, y: 200, w: 28, h: 48 });
     expect(start).toEqual({ x: 428, y: 96, scale: 1 });
     expect(end).toEqual({ x: 1214, y: 224, scale: 0.5 });
+  });
+});
+
+describe('the signs of two layers side by side', () => {
+  it('ft_1_64.AC16 the sign of the step that gave way stands clear of the arriving clef', () => {
+    const reach = ((PULSE_PRIZE.meter + PRIZE.clefBox.w * PRIZE.clefScale) / 2) * SIGN_ARRIVAL.grow;
+    expect(SIGN_ARRIVAL.besideSpaces).toBeGreaterThan(reach);
   });
 });
