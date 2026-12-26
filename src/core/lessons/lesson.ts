@@ -94,6 +94,8 @@ export interface LessonItem {
   heard?: true;
   /** The notes still to come are hidden once the first is played: the phrase is played from memory. */
   memory?: true;
+  /** Read at first sight: it sounds only as far as it was played. */
+  firstSight?: true;
   /** Of a rhythm: the game plays it first, and its notes are written only once it was tapped. */
   unseen?: true;
   /** The finger numbers written at the notes. */
@@ -773,7 +775,7 @@ function questions(items: LessonItems): LessonItem[] {
       return items.of.map((phrase) => {
         const written = spelledNotes(phrase.notes);
         const notes = written.map(spellingToMidi), { measure } = phrase, asked = playedAs(written, phrase);
-        return { shown: notes, ...asked, read: true, ...(measure ? { measure } : {}), ...phraseWriting(phrase), ...(asked.path && phrase.symbols ? { turns: 'underTune' as const } : {}), ...(items.touch ? { touch: true } : {}), ...(items.memory ? { memory: true } : {}), ...(phrase.ties ? { ties: phrase.ties } : {}), ...(phrase.slurs ? { slurs: phrase.slurs } : {}), ...(phrase.change ? { change: phrase.change } : {}), ...(phrase.fifths === undefined ? {} : { fifths: phrase.fifths }) };
+        return { shown: notes, ...asked, read: true, ...(measure ? { measure } : {}), ...phraseWriting(phrase), ...(asked.path && phrase.symbols ? { turns: 'underTune' as const } : {}), ...(items.touch ? { touch: true } : {}), ...(items.memory ? { memory: true } : {}), ...(items.firstSight ? { firstSight: true } : {}), ...(phrase.ties ? { ties: phrase.ties } : {}), ...(phrase.slurs ? { slurs: phrase.slurs } : {}), ...(phrase.change ? { change: phrase.change } : {}), ...(phrase.fifths === undefined ? {} : { fifths: phrase.fifths }) };
       });
     case 'interval':
       return items.numbers.flatMap((number) => INTERVAL_KEYS.slice(0, INTERVAL_KEYS.length - (number - 1)).flatMap((low, i) => {
@@ -844,8 +846,8 @@ function namedGroups(items: NamedItems): LessonItem[][] {
 /** The bars one text of a rhythm asks. */
 const barsOf = ({ heard }: Extract<LessonItems, { kind: 'rhythm' }>, bar: string): LessonItem[] => rhythmItems(bar).map((item) => (heard ? { ...item, unseen: true } : item));
 
-/** Whether phrases go round in turn, so a short check has none twice: those with ties, a new key or clef, an octave line, repeats, signs of the road or a touch. */
-const goInTurn = ({ touch, of }: Extract<LessonItems, { kind: 'read' }>): boolean => touch === true || of.some((phrase) => phrase.ties ?? phrase.change ?? phrase.repeats ?? phrase.road ?? phrase.clefChanges ?? phrase.octaves);
+/** Whether phrases go round in turn, so a short check has none twice: those with ties, a new key or clef, an octave line, repeats, signs of the road, a touch, or read at first sight. */
+const goInTurn = ({ touch, firstSight, of }: Extract<LessonItems, { kind: 'read' }>): boolean => (touch ?? firstSight) === true || of.some((phrase) => phrase.ties ?? phrase.change ?? phrase.repeats ?? phrase.road ?? phrase.clefChanges ?? phrase.octaves);
 
 /** The questions a draw goes round in turn, where some are the point of the lesson: a rhythm's texts, a chord's inversions or else its kinds, the scales, the progressions, the figures, the slash chords by their bass, the blues by its changes, the tones not in a chord, the cadences, the ways the circle of fifths is asked, the intervals to turn over, the notes of V7 that lead on, the third and the sixth of major and minor, the tritone's two names and the perfect fourth and fifth, the minor keys, the places in a key, and of the perfect intervals the two that need a black key. */
 function drawGroups(items: LessonItems): LessonItem[][] | null {
@@ -898,8 +900,8 @@ function groupDraw(groups: readonly LessonItem[][], random: Random, count: numbe
   return out;
 }
 
-/** Whether only the lesson itself asks this, not Kiur's cards or a test: how the keys are held and struck, what is found by ear or played from memory, and a bar tapped in time. */
-export const staysInLesson = (items: LessonItems): boolean => items.kind === 'rhythm' || items.kind === 'heard' || (items.kind === 'read' && (items.touch ?? items.memory) === true);
+/** Whether only the lesson itself asks this, not Kiur's cards or a test: how the keys are held and struck, what is found by ear or played from memory, a piece put together from its bars, and a bar tapped in time. */
+export const staysInLesson = (items: LessonItems): boolean => items.kind === 'rhythm' || items.kind === 'heard' || (items.kind === 'read' && (items.touch ?? items.memory ?? items.inOrder) === true);
 
 /**
  * `count` items of a generator, drawn by `seed` (the same seed gives the same items), never the same question twice in a
@@ -907,7 +909,7 @@ export const staysInLesson = (items: LessonItems): boolean => items.kind === 'rh
  */
 export function lessonItems(items: LessonItems, seed: string, count: number, after: LessonItem | null = null): LessonItem[] {
   if (items.kind === 'read' && items.inOrder) {
-    const all = questions(items), from = after === null ? 0 : all.findIndex((q) => q.shown.join() === after.shown.join()) + 1;
+    const same = (q: LessonItem) => JSON.stringify([q.shown, q.beats, q.fifths, q.words]), all = questions(items), from = after === null ? 0 : all.findIndex((q) => same(q) === same(after)) + 1;
     return Array.from({ length: count }, (_, i) => all[(from + i) % all.length]!);
   }
   const random = Random.derive('lesson', seed);

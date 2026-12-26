@@ -200,20 +200,20 @@ export class RhythmBarView {
         } else if (tick !== null && tick < 0) heard(y, asked);
       }
       lane(y, asked);
-      this.paintPresses(one, y, asked, tick);
+      this.paintPresses(one, y, asked, tick, lengths);
     }
   }
 
-  /** One hand's presses on its lane, and the sounds that never came. */
-  private paintPresses(run: RhythmRun, y: number, asked: readonly LaneBox[], tick: number | null): void {
+  /** One hand's presses on its lane, and the sounds that never came; without `lengths` the presses alone. */
+  private paintPresses(run: RhythmRun, y: number, asked: readonly LaneBox[], tick: number | null, lengths: boolean): void {
     const { layout, lanes: g } = this, { chart } = this.run.question, S = layout.staffSpace, { height } = this.lane;
     // a sound that never came: a cross in its box, so it does not hang on the colour alone
-    run.marks().forEach((mark, i) => { if (mark === 'missed') this.cross(asked[i]!.x + asked[i]!.w / 2, y, height * 0.24, COLOURS.wrong, S); });
+    if (lengths) run.marks().forEach((mark, i) => { if (mark === 'missed') this.cross(asked[i]!.x + asked[i]!.w / 2, y, height * 0.24, COLOURS.wrong, S); });
     for (const press of pressBoxes(layout, chart, run.lane(), tick ?? 0)) {
       const colour = colourOf(press.mark)!;
       g.fillStyle(colour, 1).fillRoundedRect(press.x, y - height / 2, press.w, height, Math.min(height, press.w) * 0.15);
       // let go too soon: strokes over what is missing of the sound
-      const box = asked.filter((b) => b.x <= press.x + press.w / 2).at(-1), lack = box && lackOf(box, press);
+      const box = asked.filter((b) => b.x <= press.x + press.w / 2).at(-1), lack = lengths && box && lackOf(box, press);
       if (lack) this.strokes(lack.x, y - height / 2, lack.w, height, colour, S);
       if (press.mark === 'extra') this.cross(press.x + press.w / 2, y, Math.min(height, press.w) * 0.24, 0xffffff, S);
       if (press.arrow !== 0) {

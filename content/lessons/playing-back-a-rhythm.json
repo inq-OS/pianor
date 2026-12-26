@@ -7,7 +7,7 @@
   "encompasses": [{"from": "O6", "to": "C20", "weight": 0.5}],
   "steps": [
     { "kind": "show", "blocks": [
-      {"type": "staff", "notes": [71, 71, 71, 71, 71, 71, 71], "marks": [], "rhythm": "4 4 2 | 8 8 4 2"}
+      {"type": "staff", "notes": [71, 71, 71, 71, 71, 71, 71, 71, 71, 71], "marks": [], "rhythm": "4 4 2 | 4 4 4 r4 | 8 8 4 2"}
     ] },
     { "kind": "copy", "blocks": [
       {"type": "task"}
@@ -17,7 +17,7 @@
       {"type": "task", "reason": "length"}
     ] },
     { "kind": "try", "blocks": [
-      {"type": "task", "items": {"kind": "rhythm", "heard": true, "bars": ["4 4 2", "2 4 4", "4 2 4", "8 8 4 2", "4 8 8 2", "2 8 8 4", "4 r4 4 4", "4 4 4 r4", "8 8 8 8 2", "4. 8 2", "2 4. 8", "4 4 8 8 4"]}}
+      {"type": "task", "items": {"kind": "rhythm", "heard": true, "bars": ["4 4 2", "2 4 4", "2 4 r4", "8 8 4 2", "4 8 8 2", "2 8 8 4", "4 r4 4 4", "4 4 4 r4", "8 8 8 8 2", "4. 8 2", "2 4. 8", "4 4 8 8 4"]}}
     ] },
     { "kind": "playAlong", "blocks": [
       {"type": "say", "text": "lessons.line.playAlong"},
@@ -25,7 +25,7 @@
       {"type": "task"}
     ] },
     { "kind": "check", "blocks": [
-      {"type": "task", "items": {"kind": "rhythm", "heard": true, "bars": ["4 4 2", "2 4 4", "4 2 4", "8 8 4 2", "4 8 8 2", "2 8 8 4", "4 r4 4 4", "4 4 4 r4", "8 8 8 8 2", "4. 8 2", "2 4. 8", "4 4 8 8 4"]}, "count": 6}
+      {"type": "task", "items": {"kind": "rhythm", "heard": true, "bars": ["4 4 2", "2 4 4", "2 4 r4", "8 8 4 2", "4 8 8 2", "2 8 8 4", "4 r4 4 4", "4 4 4 r4", "8 8 8 8 2", "4. 8 2", "2 4. 8", "4 4 8 8 4"]}, "count": 6}
     ] }
   ]
 }

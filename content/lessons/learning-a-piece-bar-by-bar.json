@@ -7,9 +7,15 @@
   "encompasses": [{"from": "Q1", "to": "N1", "weight": 0.5}],
   "steps": [
     { "kind": "show", "blocks": [
-      {"type": "staff", "notes": [64, 62, 60, 64], "marks": [], "names": "E4 D4 C4 E4", "beats": [1, 1, 1, 1]}
+      {"type": "staff", "notes": [64, 62, 60, 64, 65, 64, 62], "marks": [], "names": "E4 D4 C4 E4 F4 E4 D4", "beats": [1, 1, 1, 1, 1, 1, 2]}
     ] },
     { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "id": "first", "kind": "show", "blocks": [
+      {"type": "staff", "notes": [64, 62, 60, 64], "marks": [], "names": "E4 D4 C4 E4", "beats": [1, 1, 1, 1]}
+    ] },
+    { "id": "first-copy", "kind": "copy", "blocks": [
       {"type": "task"}
     ] },
     { "id": "second", "kind": "show", "blocks": [
@@ -18,14 +24,8 @@
     { "id": "second-copy", "kind": "copy", "blocks": [
       {"type": "task"}
     ] },
-    { "id": "together", "kind": "show", "blocks": [
-      {"type": "staff", "notes": [64, 62, 60, 64, 65, 64, 62], "marks": [], "names": "E4 D4 C4 E4 F4 E4 D4", "beats": [1, 1, 1, 1, 1, 1, 2]}
-    ] },
-    { "id": "together-copy", "kind": "copy", "blocks": [
-      {"type": "task"}
-    ] },
     { "kind": "pitfall", "blocks": [
-      {"type": "staff", "notes": [60, 62, 64, 60, 69, 67, 65], "marks": [], "names": "C4 D4 E4 C4 A4 G4 F4", "beats": [1, 1, 1, 1, 1, 1, 2]},
+      {"type": "staff", "notes": [60, 62, 64, 60, 65, 64, 62], "marks": [], "names": "C4 D4 E4 C4 F4 E4 D4", "beats": [1, 1, 1, 1, 1, 1, 2]},
       {"type": "task", "reason": "length"}
     ] },
     { "kind": "try", "blocks": [

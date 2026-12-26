@@ -459,9 +459,10 @@
     { "from": "motif-and-phrase", "to": "learning-a-piece-bar-by-bar", "kind": "needs" },
     { "from": "time-signatures", "to": "learning-a-piece-bar-by-bar", "kind": "needs" },
     { "from": "learning-a-piece-bar-by-bar", "to": "a-hard-spot-slowly", "kind": "needs" },
-    { "from": "tempo-words", "to": "a-hard-spot-slowly", "kind": "needs" },
+    { "from": "metronome-mark", "to": "a-hard-spot-slowly", "kind": "needs" },
     { "from": "sharp-signatures", "to": "sight-reading", "kind": "needs" },
     { "from": "flat-signatures", "to": "sight-reading", "kind": "needs" },
-    { "from": "time-signatures", "to": "sight-reading", "kind": "needs" }
+    { "from": "time-signatures", "to": "sight-reading", "kind": "needs" },
+    { "from": "motif-and-phrase", "to": "sight-reading", "kind": "needs" }
   ]
 }

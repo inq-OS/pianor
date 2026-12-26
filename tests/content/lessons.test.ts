@@ -98,7 +98,7 @@ describe('the shipped lessons', () => {
   it.each(sources.map((s) => [s.id, s] as const))('%s has six phrases to read or more, none written twice', (_, source) => {
     const task = source.steps.flatMap((s) => s.blocks).find((b) => b.type === 'task' && b.items?.kind === 'read');
     if (task?.type !== 'task' || task.items?.kind !== 'read') return;
-    const phrases = task.items.of.map((p) => `${p.fifths ?? 0} ${p.notes}`);
+    const phrases = task.items.of.map((p) => `${p.fifths ?? 0} ${p.notes} ${p.words?.map(([, word]) => word).join() ?? ''}`);
     expect(new Set(phrases).size).toBe(phrases.length);
     // a piece put together from its bars is not drawn from
     if (!task.items.inOrder) expect(phrases.length).toBeGreaterThanOrEqual(6);

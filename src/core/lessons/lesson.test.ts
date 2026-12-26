@@ -8,7 +8,7 @@ import { diatonicIndex, midiToSpelling, noteName, parseNoteName, spellingToMidi,
 import { strings } from '../text/strings.ts';
 import { loadCatalog } from './catalog.ts';
 import { lessonChart } from './chart.ts';
-import { chordSymbol, itemsSchema, lessonItems, loadLessons, MAJOR_SCALE, signsOfKey, spellingsOf, staffPlaceOf, standingMarks, turnedNumbers, type LessonItem, type LessonItems } from './lesson.ts';
+import { chordSymbol, itemsSchema, lessonItems, loadLessons, MAJOR_SCALE, signsOfKey, spellingsOf, staffPlaceOf, standingMarks, staysInLesson, turnedNumbers, type LessonItem, type LessonItems } from './lesson.ts';
 import { rhythmQuestion } from './rhythm.ts';
 import { takeKey } from './strikes.ts';
 
@@ -875,9 +875,27 @@ describe('phrases asked in the order they are written (ft_1_39.AC18)', () => {
       expect(lessonItems(items, seed, 2, first[0]).map((item) => item.shown)).toEqual([order[1], order[2]]);
     }
   });
+
+  it('keeps its place where the same notes come again at another speed, and is not one of Kiur\'s cards', () => {
+    const twice = itemsSchema.parse({ kind: 'read', inOrder: true, of: [{ notes: 'C4 D4 E4 F4', words: [[0, '♩ = 60']] }, { notes: 'G4 F4' }, { notes: 'C4 D4 E4 F4', words: [[0, '♩ = 120']] }, { notes: 'A4 G4' }] });
+    const third = lessonItems(twice, 'a', 3)[2]!;
+    expect(lessonItems(twice, 'a', 1, third)[0]!.shown).toEqual([69, 67]);
+    expect(staysInLesson(twice)).toBe(true);
+  });
+});
+
+describe('phrases read at first sight (ft_1_39.AC20)', () => {
+  it('asks none twice before all were read', () => {
+    const items = itemsSchema.parse({ kind: 'read', firstSight: true, of: ['C4 D4', 'E4 F4', 'G4 A4', 'D4 E4', 'F4 G4'].map((notes) => ({ notes })) });
+    for (const seed of ['a', 'b', 'c', 'd']) expect(new Set(lessonItems(items, seed, 5).map((item) => item.shown.join())).size).toBe(5);
+  });
 });
 
 describe('a rhythm heard, not seen (ft_1_39.AC19)', () => {
+  it.each(['r4 4 2', '4 4 2 | r2 2', '4 4 4 4 + (4 4 4 4)', '4 4 2 + r1', '4 r8t r8t r8t 2'])('refuses %s, whose rests or silent click would be told by the screen', (bar) => {
+    expect(itemsSchema.safeParse({ kind: 'rhythm', heard: true, bars: [bar, '2 2'] }).success).toBe(false);
+    expect(itemsSchema.safeParse({ kind: 'rhythm', bars: [bar, '2 2'] }).success).toBe(true);
+  });
   it('has the game play each bar first, and is tapped', () => {
     const items = itemsSchema.parse({ kind: 'rhythm', heard: true, bars: ['4 4 2', '2 4 4'] });
     for (const item of lessonItems(items, 'a', 4)) {
