@@ -3,7 +3,7 @@ import { type Page } from '@playwright/test';
 import { helpText } from '../../src/core/text/help';
 import { expect, test } from './fixtures';
 import { knoll, openExchange } from './exchanges';
-import { activeScenes, clickButton, expectNoErrors, letGameRun, openGame, openPiece, playWithVirtualPiano, sceneButton, sceneTexts, waitForScene } from './helpers';
+import { activeScenes, clickButton, expectNoErrors, letGameRun, openGame, openPiece, playWithVirtualPiano, sceneButton, sceneTexts, useOneLine, waitForScene } from './helpers';
 import { call, choose, shot } from './pianoKeys';
 
 interface Showing { topic: string; view: string; parts: string[]; says: string[] }
@@ -182,9 +182,12 @@ test.describe('the help on every screen (ft_1_97)', () => {
   test('ft_1_97.AC3 the signs on the staff are told of: the key that only starts the count, the plays to make, a ring over a note missed', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual&learn=1');
     await page.evaluate((id) => window.__game.registry.get('context').profiles.saveLearnProgress(id, { ...window.__game.registry.get('context').profiles.learnProgressOf(id), pulse: { step: 0, streak: 0, streakMedals: [], recall: false, uneven: 0, lastDay: null, units: [], chunks: [], bpm: 70 } }), 'little-steps');
-    await page.evaluate(() => { window.__game.scene.start('practice', { chartId: 'little-steps', learn: true, layer: 'performance' }); });
+    await useOneLine(page);
+    await page.evaluate(() => { window.__game.scene.stop('menu'); window.__game.scene.start('practice', { chartId: 'little-steps', learn: true, layer: 'performance' }); });
     await waitForScene(page, 'practice');
-    await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { playSession: { staffView: { setMarkers(shades: ReadonlyMap<number, number>): void } } }).playSession.staffView.setMarkers(new Map([[1, 1], [6, 0.5]])));
+    // missed notes nobody has played: a screen that comes back reads its own, so they are put on again then
+    const missed = () => page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { playSession: { staffView: { setMarkers(shades: ReadonlyMap<number, number>): void } } }).playSession.staffView.setMarkers(new Map([[1, 1], [6, 0.5]])));
+    await missed();
     await page.keyboard.press('F1');
     await expect.poll(() => topic(page)).toBe('learnPerformance');
     expect((await showing(page))!.parts).toEqual(expect.arrayContaining(['count', 'plays', 'rings']));
@@ -196,6 +199,23 @@ test.describe('the help on every screen (ft_1_97)', () => {
       told[part] = says[parts.indexOf(part)]!;
     }
     expect(told).toEqual({ count: helpText['help.count'], plays: helpText['help.learnPerformance.at.plays'], rings: helpText['help.rings'] });
+    // the sheet scrolled a little: the lights go with it
+    const heights = async () => Object.fromEntries((await lights(page)).filter(({ part }) => part === 'count' || part === 'rings').map(({ part, area }) => [part, area.top]));
+    const before = await heights();
+    await page.keyboard.press('Escape');
+    await expect.poll(() => activeScenes(page)).toEqual(['practice']);
+    await letGameRun(page, 3);
+    await missed();
+    const by = await page.evaluate(() => {
+      const view = (window.__game.scene.getScene('practice') as unknown as { playSession: { staffView: { scrollBy(by: number): void; scrollY: number } } }).playSession.staffView;
+      view.scrollBy(12);
+      return view.scrollY;
+    });
+    expect(by).toBeGreaterThan(5);
+    await page.keyboard.press('F1');
+    await expect.poll(() => topic(page)).toBe('learnPerformance');
+    const after = await heights();
+    for (const part of ['count', 'rings']) expect(after[part], part).toBeCloseTo(before[part]! - by, 0);
     expectNoErrors(errors);
   });
 

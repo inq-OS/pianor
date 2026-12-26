@@ -546,7 +546,8 @@ export class StaffView {
   private runObjects: { object: Phaser.GameObjects.Image | Phaser.GameObjects.Graphics; system: number }[] = [];
   private runValue: string | null = null;
   private againValue: AskedAgain['kind'] | null = null;
-  private startValue: number | null = null;
+  /** Where the sign of a start that is waited for stands, in layout pixels. */
+  private startBox: PlaceBox | null = null;
   /** A song's part names over their first bars and its folds (ft_1_36 rule 7); drawn with the marks, kept apart from a section's. */
   private partMarks: PartMarks | null = null;
   private readonly chordTexts: { text: Phaser.GameObjects.Text; system: number }[] = [];
@@ -857,7 +858,7 @@ export class StaffView {
     const drawn = this.drawRun();
     const sign = again ? this.drawStartSign(again.bar, againShape(again.why), drawn) : null;
     this.againValue = sign && again ? again.why.kind : null;
-    this.startValue = start !== undefined && this.drawStartSign(Math.min(...this.layout.notes.map((n) => n.bar)), countStartShape(start), [...drawn, ...(sign ? [sign] : [])], 'countStart') ? start : null;
+    this.startBox = start !== undefined ? this.drawStartSign(Math.min(...this.layout.notes.map((n) => n.bar)), countStartShape(start), [...drawn, ...(sign ? [sign] : [])]) : null;
     for (const o of this.runObjects) o.object.setVisible(this.onPage(o.system));
   }
 
@@ -868,7 +869,7 @@ export class StaffView {
   }
 
   /** A picture on a pill by the first note of `bar` (`SectionMarks.again`, `start`), clear of `drawn`, what the run's marks take already; its box, null with no room. */
-  private drawStartSign(bar: number, picture: SharpIcon, drawn: readonly PlaceBox[], name = ''): PlaceBox | null {
+  private drawStartSign(bar: number, picture: SharpIcon, drawn: readonly PlaceBox[]): PlaceBox | null {
     const { layout, loop } = this;
     const S = layout.staffSpace;
     const notes = layout.notes.filter((n) => n.bar === bar);
@@ -880,7 +881,7 @@ export class StaffView {
     if (!place) return null;
     const x = this.origin.x + place.x, y = this.origin.y + place.y;
     const pill = this.pill(x, y, place.w, place.h);
-    const image = this.own(new SharpImage(this.scene, x + AGAIN_PLACE.pad * S, y + AGAIN_PLACE.pad * S, picture, new Map(), 1, place.height / picture.height).setDepth(3).setName(name));
+    const image = this.own(new SharpImage(this.scene, x + AGAIN_PLACE.pad * S, y + AGAIN_PLACE.pad * S, picture, new Map(), 1, place.height / picture.height).setDepth(3));
     this.runObjects.push({ object: pill, system }, { object: image, system });
     return { left: place.x, right: place.x + place.w, top: place.y, bottom: place.y + place.h };
   }
@@ -1124,7 +1125,7 @@ export class StaffView {
 
   /** The beats on the sign of a start that is waited for, null when none is drawn. */
   get startShown(): number | null {
-    return this.startValue;
+    return this.startBox ? this.section?.start ?? null : null;
   }
 
   /** The marks over the bars as they read, for tests: "A ♩70 ↻1", "B". */
@@ -1386,9 +1387,21 @@ export class StaffView {
   }
 
   /** Round each mistake marker in sight, in screen pixels (the help lights them, ft_1_97). */
-  get markerAreas(): { left: number; top: number; right: number; bottom: number }[] {
-    const { layout, origin } = this, r = MARKER_RING.radius * layout.staffSpace, from = this.scrollY, to = from + (layout.scroll?.view ?? layout.height);
-    return this.markersDrawn.filter((m) => m.y >= from && m.y <= to).map((m) => ({ left: origin.x + m.x - r, right: origin.x + m.x + r, top: origin.y - from + m.y - r, bottom: origin.y - from + m.y + r }));
+  get markerAreas(): PlaceBox[] {
+    const r = MARKER_RING.radius * this.layout.staffSpace;
+    return this.markersDrawn.flatMap((m) => this.inSight({ left: m.x - r, right: m.x + r, top: m.y - r, bottom: m.y + r }) ?? []);
+  }
+
+  /** Round the sign that any key starts the count, in screen pixels; null while it is not in sight. */
+  get startArea(): PlaceBox | null {
+    return this.startBox && this.onPage(Math.min(...this.layout.notes.map((n) => n.system))) ? this.inSight(this.startBox) : null;
+  }
+
+  /** A box of the layout in screen pixels, where the sheet is scrolled to now; null when its middle is out of the window. */
+  private inSight({ left, right, top, bottom }: PlaceBox): PlaceBox | null {
+    const { layout, origin } = this, from = this.scrollY, middle = (top + bottom) / 2;
+    if (middle < from || middle > from + (layout.scroll?.view ?? layout.height)) return null;
+    return { left: origin.x + left, right: origin.x + right, top: origin.y - from + top, bottom: origin.y - from + bottom };
   }
 
   /** A ring per marker on the page shown, its red as deep as its shade. */

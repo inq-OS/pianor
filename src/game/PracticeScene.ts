@@ -1635,6 +1635,7 @@ export class PracticeScene extends PixelScene {
       prizes: line && line.right < this.scale.width ? { ...line, left: line.right, right: this.scale.width } : null,
       plays: playsShown && areaOf(playsShown.box),
       rings: staffView?.markerAreas,
+      count: staffView?.startArea,
     };
   }
 
