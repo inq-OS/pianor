@@ -2,9 +2,9 @@
 id: "ft_1_97"
 title: "Help on every screen"
 scope: "A \"?\" beside the gear, or F1, on every screen and in every mode: everything that can be pressed is lit, and a press on a thing says what it does; a card says what the screen is, what to do and how it ends; in the room it also starts the intro again"
-effort: "medium"
-status: "built: the lit screen, what each thing does and the card on every screen a player, a teacher or an admin can open, in both languages, and the intro again. Left: help that opens once by itself, words read aloud, short films of a play"
-completeness: 85
+effort: "done"
+status: "done"
+completeness: 100
 depends_on: ["ft_1_08", "ft_1_31", "ft_1_90"]
 ---
 # ft_1_97: Help on every screen
@@ -43,10 +43,13 @@ A topic is a row in `src/core/help/topics.ts`: the things it tells of, each foun
 | 2 | What a beginner meets: the players, the room, the piece book, practice, Learn, the results, the map and the places (built) | medium |
 | 3 | The trainers, lessons, quests, songs, the band and the piece maker (built) | medium |
 | 4 | The teacher's and the admin's pages (built) | small |
-| 5 | `IDEA:` the help opens once by itself on a player's first visit to a screen, set by the teacher | small |
-| 6 | `IDEA:` the words read aloud, for a student who does not read yet (the young player's songs above all) | medium |
-| 7 | `IDEA:` a play sign on the note of an exercise: read what it is, then start it from there | small |
-| 8 | `IDEA:` the auto-player shows a few notes of the mode instead of words (what a clean bar looks like) | medium |
+
+## Ideas
+
+- IDEA: the help opens once by itself on a player's first visit to a screen, set by the teacher.
+- IDEA: the words read aloud, for a student who does not read yet (the young player's songs above all).
+- IDEA: a play sign on the note of an exercise: read what it is, then start it from there.
+- IDEA: the auto-player shows a few notes of the mode instead of words (what a clean bar looks like).
 
 ## Acceptance criteria
 

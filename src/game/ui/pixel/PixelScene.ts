@@ -1639,7 +1639,8 @@ export abstract class PixelScene extends Phaser.Scene {
     if (!move && !activate) return;
     e.preventDefault();
     e.stopImmediatePropagation();
-    const rects = () => this.focusables().map((b) => ({ ...b.rect, disabled: b.disabled }));
+    const { back, settings } = this.toolbarButtons, corners = [back, settings, this.backpackButton];
+    const rects = () => this.focusables().map((b) => ({ ...b.rect, disabled: b.disabled, corner: corners.includes(b) }));
     // the first key only shows where the focus is, so it never presses or moves anything by surprise
     if (!this.focusShown) {
       this.focusShown = true;

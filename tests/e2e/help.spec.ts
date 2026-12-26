@@ -61,7 +61,7 @@ async function toRoom(page: Page, query = '?device=virtual', lang: 'en' | 'et' =
 }
 
 test.describe('the help on every screen (ft_1_97)', () => {
-  test('ft_1_97.AC1 AC3 AC5 F1 in the room lights what can be pressed, a press tells of a thing, another of the next, and the intro starts again', async ({ page }) => {
+  test('ft_1_97.AC1 ft_1_97.AC3 ft_1_97.AC5 F1 in the room lights what can be pressed, a press tells of a thing, another of the next, and the intro starts again', async ({ page }) => {
     const errors = await toRoom(page);
     await page.keyboard.press('F1');
     await expect.poll(() => showing(page)).toMatchObject({ topic: 'room', view: 'all' });
@@ -96,7 +96,7 @@ test.describe('the help on every screen (ft_1_97)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_97.AC3 AC7 each picture of the exercises tells what it is, what to do and how it ends; the map of the piece has its own help', async ({ page }) => {
+  test('ft_1_97.AC3 ft_1_97.AC7 each picture of the exercises tells what it is, what to do and how it ends; the map of the piece has its own help', async ({ page }) => {
     const errors = await toRoom(page);
     await page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { showStand(open: boolean): void }).showStand(true));
     const pictures = await page.evaluate(() => { const names: string[] = [], seek = (l: { name: string; list?: never[] }[]) => l.forEach((o) => { if (o.name.startsWith('stand:')) names.push(o.name.slice(6)); if (o.list) seek(o.list); }); seek(window.__game.scene.getScene('profile').children.list as never); return names; });
@@ -129,7 +129,7 @@ test.describe('the help on every screen (ft_1_97)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_97.AC4 AC7 a piece stands still under the help and goes on where it was', async ({ page }) => {
+  test('ft_1_97.AC4 ft_1_97.AC7 a piece stands still under the help and goes on where it was', async ({ page }) => {
     const errors = await openGame(page);
     await openPiece(page, 'Little Steps');
     await playWithVirtualPiano(page, [60, 62]);
