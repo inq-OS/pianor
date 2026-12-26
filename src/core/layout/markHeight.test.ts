@@ -73,4 +73,19 @@ describe('markHeight', () => {
     };
     expect(nameTop(true)).toBeGreaterThan(0.5);
   });
+
+  it('has room for a section\'s marks over the first line at the same note size, with nothing more to scroll', () => {
+    const chart = chartFromAbc('C C G G | A A G2 | F F E E | D D C2 |]');
+    const sheet = (markRoom: boolean) => layoutStaff(chart, { viewport: { width: 1280, height: 540 }, scroll: true, barsPerLine: 2, linesPerPage: 2, markRoom });
+    const plain = sheet(false), marked = sheet(true), S = plain.staffSpace;
+    expect(marked.staffSpace).toBe(S);
+    expect(marked.height).toBe(plain.height);
+    const mark = (layout: typeof plain) => {
+      const base = layout.systems[0]!.topLineY / S - 1.95;
+      return markHeight({ base, dots: laneDots(layout, chart, 'above').filter((d) => d.system === 0).map((d) => d.y / S), rings: [] });
+    };
+    // over the dots and clear of the paper's torn edge
+    expect(mark(marked)).toBeGreaterThanOrEqual(1.3);
+    expect(mark(marked)).toBeLessThan(Math.min(...laneDots(marked, chart, 'above').map((d) => d.y / S)) - 0.7);
+  });
 });

@@ -1153,7 +1153,8 @@ function layoutSystems(staves: readonly StaffSpec[], frame: Frame, vp: StaffLayo
   const systemHeight = systemUnits * S;
   // A page is centred like a whole piece; every page uses the places of a full page, so lines never move between pages.
   const totalHeight = blockUnits(plan.perPage, systemUnits, request.lineGap) * S;
-  const offsetY = Math.max(0, (vp.height - totalHeight) / 2) + (MARGIN_Y + (markRoom ? MARK_SHIFT : 0)) * S;
+  const shift = markRoom ? MARK_SHIFT * S : 0;
+  const offsetY = Math.max(0, (vp.height - totalHeight) / 2) + MARGIN_Y * S + shift;
   const pitch = systemHeight + request.lineGap * S;
   const staffLeft = MARGIN_X * S;
   const staffRight = vp.width - MARGIN_X * S;
@@ -1225,7 +1226,7 @@ function layoutSystems(staves: readonly StaffSpec[], frame: Frame, vp: StaffLayo
   if (request.scroll) {
     // as much room under the last line as over the first, and never shorter than the window
     const lastBottom = offsetY + (plan.systemCount - 1) * pitch + systemHeight;
-    out.strip = { firstTop: offsetY, pitch, slot: systemHeight, height: Math.max(vp.height, lastBottom + offsetY) };
+    out.strip = { firstTop: offsetY, pitch, slot: systemHeight, height: Math.max(vp.height, lastBottom + offsetY - 2 * shift) }; // what fitted still fits with the lines lower
   }
   return out;
 }
