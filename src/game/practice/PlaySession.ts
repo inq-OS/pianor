@@ -32,7 +32,7 @@ import { clickWaveTick, laneDots, waveTick, type LaneLook, type LaneMark } from 
 import { placeChords, type NamedChord } from '../../core/layout/chordLine';
 import { placeOfNote, staffStripes } from '../../core/layout/colourStaff';
 import { loopSpans } from '../../core/layout/loopSpan';
-import { PRIZE, prizeColumn, type PrizeColumn, type PrizeGlyph } from '../../core/layout/learnPrizes';
+import { playTicks, PRIZE, prizeColumn, type PlayTick, type PrizeColumn, type PrizeGlyph } from '../../core/layout/learnPrizes';
 import { CLEF_FLIGHT, grownBox, growWithin, SIGN_ARRIVAL } from '../../core/layout/clefFlight';
 import type { LearnRewards } from '../../core/learn/progress';
 import type { PrizeFocus } from '../../core/learn/view';
@@ -57,7 +57,8 @@ import type { Bitmap } from '../ui/pixel/bitmap';
 import type { PassNumbers } from '../../core/text/rundown';
 import { readAtOnce } from './notesRead';
 import { PracticeController } from './PracticeController';
-import { drawLayerSign, drawMedalBarline, drawMedalClef, drawMedalMark, drawMedalSignature, drawPerformancePrizes, drawPrizes, drawPulsePrizes, drawTempoPrizes } from './prizeGlyphs';
+import type { Plays } from '../../core/intro/walk';
+import { drawPlayTicks, drawLayerSign, drawMedalBarline, drawMedalClef, drawMedalMark, drawMedalSignature, drawPerformancePrizes, drawPrizes, drawPulsePrizes, drawTempoPrizes } from './prizeGlyphs';
 import { performancePrizeColumn, type PerformancePrizeColumn } from '../../core/layout/performancePrizes';
 import type { PerformanceRewards } from '../../core/learn/performance';
 import { pulsePrizeColumn, type PulsePrizeGlyph } from '../../core/layout/pulsePrizes';
@@ -287,6 +288,9 @@ export class PlaySession {
   private areaWidth = 0;
   /** The prizes of learning drawn at the sheet's top right (ft_1_32.AC19), and what they show (read by the tests). */
   private prizes: Phaser.GameObjects.Graphics | null = null;
+  /** The ticks of the plays of the intro's lesson, and what they show with their box on the screen (the spotlight on them, the tests). */
+  private plays: Phaser.GameObjects.Graphics | null = null;
+  playsShown: { readonly ticks: readonly PlayTick[]; readonly box: { x: number; y: number; w: number; h: number } } | null = null;
   /** The learned piece's clef lifted off the column on its way to the book (ft_1_32.AC22). */
   private clef: Phaser.GameObjects.Graphics | null = null;
   private columnShown: PrizeColumn | null = null;
@@ -906,7 +910,7 @@ export class PlaySession {
   private layoutOptions(area: { width: number; height: number }, prefs: StaffPrefs, chordRoom: boolean) {
     // in Tempo mode with the Scores view, room above chords for their stacked scores, so none goes off the page
     // the staff space range counts CSS pixels, so Windows display scaling keeps the notes as big as the player had them
-    return { viewport: { width: area.width, height: area.height }, scroll: true, ...staffSpaceLimits(this.scene.scale.zoom), scoreRoom: this.transport !== null && this.scoreView === 'number', touchRoom: this.touchShown, chordRoom, nameRoom: this.options.partMarks !== undefined, staffGap: prefs.staffGap, noteNaming: prefs.noteNaming, ...chordNamesOption(prefs), aligned: prefs.aligned === true, fullNotesAtStart: this.colourLook?.stripes === true, ...(this.options.restingTracks ? { restingTracks: this.options.restingTracks } : {}) };
+    return { viewport: { width: area.width, height: area.height }, scroll: true, ...staffSpaceLimits(this.scene.scale.zoom), scoreRoom: this.transport !== null && this.scoreView === 'number', touchRoom: this.touchShown, chordRoom, nameRoom: this.options.partMarks !== undefined, markRoom: this.options.section !== undefined || this.options.shown !== undefined, staffGap: prefs.staffGap, noteNaming: prefs.noteNaming, ...chordNamesOption(prefs), aligned: prefs.aligned === true, ...(this.options.restingTracks ? { restingTracks: this.options.restingTracks } : {}) };
   }
 
   /**
@@ -994,16 +998,11 @@ export class PlaySession {
   }
   private teacherPlays = false;
 
-  /**
-   * A young player's colour staff (ft_1_61 rule 10), kept for every staff drawn again; null, the plain staff. True when the
-   * staff must be laid out anew: stripes move a note that fills its bar to the bar's start (rule 16).
-   */
-  setColourLook(look: ColourLook | null): boolean {
-    const moved = (look?.stripes === true) !== (this.colourLook?.stripes === true);
+  /** A young player's colour staff (ft_1_61 rule 10), kept for every staff drawn again; null, the plain staff. */
+  setColourLook(look: ColourLook | null): void {
     this.colourLook = look;
     this.view?.setColourLook(look, look?.stripes && this.layoutNow ? staffStripes(this.layoutNow, this.drawn) : undefined);
     if (this.view) this.paintStripes(this.controllerNow.getState());
-    return moved;
   }
 
   /**
@@ -1363,6 +1362,17 @@ export class PlaySession {
     if (view.scrolls) this.prizes.setDepth(OVER_STRIP_DEPTH);
   }
 
+  /** The plays of the whole piece as circles to tick, under the prizes' place (ft_1_31 rule 8); they stay until the staff is drawn again. */
+  showPlays(plays: Plays, lit: boolean): void {
+    this.plays?.destroy();
+    const { layoutNow: layout, view } = this;
+    if (!layout || !view) return;
+    const { ticks, box } = playTicks(layout.staffSpace, this.areaWidth - view.origin.x - 1.2 * layout.staffSpace, plays, lit);
+    this.playsShown = { ticks, box: { ...box, x: box.x + view.origin.x, y: box.y + view.origin.y } };
+    this.plays = drawPlayTicks(this.scene, ticks, view.origin, layout.staffSpace);
+    if (view.scrolls) this.plays.setDepth(OVER_STRIP_DEPTH);
+  }
+
   /** Pulse's prizes in the same column at the sheet's top right (ft_1_64 rule 9); they stay until the staff is drawn again. */
   showPulsePrizes(rewards: PulseRewards, focus: PulseFocus): void {
     this.prizes?.destroy();
@@ -1562,6 +1572,8 @@ export class PlaySession {
     this.clearPassScore();
     this.prizes?.destroy();
     this.prizes = null;
+    this.plays?.destroy();
+    this.plays = null;
     this.view?.destroy();
     this.view = null;
     this.bubble = null;

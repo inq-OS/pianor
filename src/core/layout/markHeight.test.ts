@@ -19,22 +19,26 @@ describe('markHeight', () => {
   });
 
   it('stands over a ring it would meet only once the dots have lifted it', () => {
-    expect(markHeight({ base: 4.6, dots: [4.55], rings: [3.15] })).toBeCloseTo(0.75);
+    expect(markHeight({ base: 5, dots: [4.95], rings: [3.55] })).toBeCloseTo(1.3);
   });
 
   it('on a first line with little room goes up to the top of the sheet, and never falls back onto the ring', () => {
     // the ring's centre at 2.7: 2.4 over it is off the sheet, the top is still 2.1 clear of it
-    expect(markHeight({ base: 2.25, dots: [], rings: [2.7] })).toBeCloseTo(0.6);
-    expect(markHeight({ base: 2.25, dots: [2.25], rings: [2.7] })).toBeCloseTo(0.6);
+    expect(markHeight({ base: 2.25, dots: [], rings: [2.7] })).toBeCloseTo(1.3);
+    expect(markHeight({ base: 2.25, dots: [2.25], rings: [2.7] })).toBeCloseTo(1.3);
   });
 
   it('with no room over the ring at all still stands over the dots', () => {
-    expect(markHeight({ base: 2.2, dots: [2.2], rings: [1.5] })).toBeCloseTo(1.1);
+    expect(markHeight({ base: 2.6, dots: [2.6], rings: [1.9] })).toBeCloseTo(1.5);
+  });
+
+  it('stands close over the dots rather than half off the top of the sheet', () => {
+    expect(markHeight({ base: 2.1, dots: [2.05], rings: [] })).toBeCloseTo(1.3);
   });
 
   it('with no room over the dots either stays where it was', () => {
     expect(markHeight({ base: 1.2, dots: [1.2], rings: [] })).toBe(1.2);
-    expect(markHeight({ base: 1.2, dots: [], rings: [1.5] })).toBe(1.2);
+    expect(markHeight({ base: 1.2, dots: [], rings: [1.6] })).toBe(1.2);
   });
 
   it('ft_1_36.AC9 stands over a high note or beam under it where the sheet has the room, and over dots it meets there', () => {

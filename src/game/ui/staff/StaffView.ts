@@ -708,11 +708,11 @@ export class StaffView {
     this.veiled = ranges;
     this.loop = loop;
     const { layout } = this;
-    // dimmed (a Tempo run, ft_1_35 rule 15): lightly, and only from the staff's left end, never over the sheet's torn edge
+    // dimmed (a Tempo run, ft_1_35 rule 15): lightly. Either way only from the staff's left end (faint, with the brace's room), never over the sheet's torn edge
     const alpha = look === 'dim' ? DIM_ALPHA : VEIL_ALPHA;
     for (const s of faintSpans(layout, ranges)) {
       const line = layout.systems[s.system]!;
-      this.veilOver(s.system, look === 'dim' ? Math.max(s.left, line.left - 0.3 * layout.staffSpace) : s.left, s.right, alpha, this.veils, look === 'dim');
+      this.veilOver(s.system, Math.max(s.left, line.left - (look === 'dim' ? 0.3 : 1) * layout.staffSpace), s.right, alpha, this.veils, look === 'dim');
     }
     for (const s of loop?.outside ?? []) this.veilOver(s.system, s.left, s.right, alpha, this.veils, look === 'dim');
   }
@@ -2574,9 +2574,10 @@ export class StaffView {
     if (!glyph) return;
     const S = this.layout.staffSpace;
     const top = this.layout.systems[glyph.system]!.staves[glyph.staff]!.topLineY;
-    // between the beat lane and the staff's top line (or the note, when it stands higher), clear of both
+    // between the beat lane and the staff's top line (or the note with its stem, when it stands higher), clear of both
+    const high = Math.min(top, glyph.y - S, glyph.stem?.y1 ?? Infinity, glyph.stem?.y2 ?? Infinity);
     const style = { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize: `${Math.round(S * size)}px`, color: ink ?? this.theme.sectionInk };
-    this.countText = this.own(this.scene.add.text(this.origin.x + glyph.column, this.origin.y + Math.min(top, glyph.y - S) + 0.15 * S, String(beat), style).setOrigin(0.5, 1));
+    this.countText = this.own(this.scene.add.text(this.origin.x + glyph.column, this.origin.y + high + 0.15 * S, String(beat), style).setOrigin(0.5, 1));
   }
 
   /** The count-in's beat shown over the staff, for tests; null when none is. */

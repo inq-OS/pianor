@@ -25,6 +25,36 @@ export const PRIZE = {
   clefBox: { w: 2.6, h: 7 },
 } as const;
 
+/** The ticks of a piece's plays: circles in rows of `perRow`, this far apart, each a place for one play (staff spaces). */
+export const PLAY_TICKS = { r: 0.72, pitch: 1.62, perRow: 3 } as const;
+
+/** One play's place: done (a tick in it), or the next one asked (`next`), or a later one. */
+export interface PlayTick {
+  readonly x: number;
+  readonly y: number;
+  readonly r: number;
+  readonly state: 'done' | 'next' | 'later';
+}
+
+/**
+ * The plays of a whole piece as circles to tick (ft_1_31 rule 8), in the prizes' column whose right edge is at `right`, clear
+ * under the tallest the column gets (a chunk's quarters), so they never move as the prizes change. `lit`: the play on the
+ * staff is one of them. With them the box round them all.
+ */
+export function playTicks(staffSpace: number, right: number, plays: { readonly done: number; readonly of: number }, lit: boolean): { ticks: PlayTick[]; box: { x: number; y: number; w: number; h: number } } {
+  const S = staffSpace, { r, pitch, perRow } = PLAY_TICKS;
+  const cx = right - (PRIZE.room * S) / 2, columns = Math.min(perRow, plays.of), rows = Math.ceil(plays.of / perRow);
+  const top = (PRIZE.top + PRIZE.clefBox.h * PRIZE.clefScale + PRIZE.gap + PRIZE.stem + 3 * PRIZE.step + PRIZE.headRy + PRIZE.gap + r) * S;
+  const ticks = Array.from({ length: plays.of }, (_, i): PlayTick => ({
+    x: cx + ((i % perRow) - (columns - 1) / 2) * pitch * S,
+    y: top + Math.floor(i / perRow) * pitch * S,
+    r: r * S,
+    state: i < plays.done ? 'done' : lit && i === plays.done ? 'next' : 'later',
+  }));
+  const w = ((columns - 1) * pitch + 2 * r) * S, h = ((rows - 1) * pitch + 2 * r) * S;
+  return { ticks, box: { x: cx - w / 2, y: top - r * S, w, h } };
+}
+
 export interface PrizeGlyph {
   kind: ChunkNote | 'clef';
   /** A bar's quarter, a chunk's note, or the piece's clef; `index` is the bar in its chunk, the chunk, or 0. */

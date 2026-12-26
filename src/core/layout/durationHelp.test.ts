@@ -129,15 +129,15 @@ describe('the note duration helper (ft_1_11)', () => {
     expect(count(4)).toBe(2); // the dotted half: beats 2 and 3
   });
 
-  it('spans the whole bar for a note drawn in the middle of its bar, with no ghosts (ft_1_11.AC3)', () => {
+  it('runs from a whole note at its bar\'s start to the bar\'s end, with a ghost on each beat after it (ft_1_11.AC3)', () => {
     const whole = chartWith([{ tick: 0, dur: 1920, midi: 72 }, { tick: 1920, dur: 480, midi: 72 }]);
     const l = lay(whole);
     const marks = durationMarks(l, whole, both('both'));
     const bar = l.bars[0]!;
     const band = marks.bands.find((b) => b.note === 0)!;
-    expect(band.x1).toBeLessThan(l.notes.find((n) => n.index === 0)!.x - S);
-    expect(band.x1).toBeGreaterThan(bar.x);
-    expect(marks.ghosts.filter((g) => g.note === 0)).toEqual([]);
+    expect(band.x1).toBe(l.notes.find((n) => n.index === 0)!.x);
+    expect(band.x2).toBeGreaterThan(bar.x + bar.width - S);
+    expect(marks.ghosts.filter((g) => g.note === 0)).toHaveLength(3);
   });
 
   it('runs one unbroken band across tied notes, also over the bar line (ft_1_11.AC8)', () => {

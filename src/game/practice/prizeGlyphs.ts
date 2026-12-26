@@ -1,9 +1,10 @@
 import type Phaser from 'phaser';
-import type { PrizeColumn, PrizeGlyph } from '../../core/layout/learnPrizes';
+import type { PlayTick, PrizeColumn, PrizeGlyph } from '../../core/layout/learnPrizes';
 import { PRIZE } from '../../core/layout/learnPrizes';
 import { STAFF_INK } from '../../core/layout/scoreColour';
 import type { Medal } from '../../core/learn/progress';
 import { C, PALETTE } from '../ui/pixel/palette';
+import { TOUCH_COLOURS } from '../ui/staff/StaffView';
 import { DIGITS, QUARTER_REST_STROKE, TREBLE_CLEF_STROKE, type Pt } from '../ui/staff/glyphs';
 import { PULSE_PRIZE, type PulsePrizeGlyph } from '../../core/layout/pulsePrizes';
 import { BARLINE_PRIZE, performancePrizeColumn, type BarlineGlyph, type PerformancePrizeColumn } from '../../core/layout/performancePrizes';
@@ -34,6 +35,21 @@ const PARCHMENT = 0xf1dead;
 function mixed(ink: number, under: number, alpha: number): number {
   const channel = (shift: number) => Math.round(((ink >> shift) & 255) * alpha + ((under >> shift) & 255) * (1 - alpha));
   return (channel(16) << 16) | (channel(8) << 8) | channel(0);
+}
+
+/** The plays of a whole piece as circles (`playTicks`): a tick on green for one done, the next one on the lit box, the later ones faint. */
+export function drawPlayTicks(scene: Phaser.Scene, ticks: readonly PlayTick[], origin: { x: number; y: number }, staffSpace: number): Phaser.GameObjects.Graphics {
+  const S = staffSpace, g = scene.add.graphics().setPosition(origin.x, origin.y);
+  for (const { x, y, r, state } of ticks) {
+    if (state === 'done') {
+      g.fillStyle(TOUCH_COLOURS.right, 1).fillCircle(x, y, r);
+      g.lineStyle(S * 0.24, 0xffffff, 1).beginPath().moveTo(x - r * 0.48, y + r * 0.02).lineTo(x - r * 0.12, y + r * 0.4).lineTo(x + r * 0.52, y - r * 0.38).strokePath();
+      continue;
+    }
+    if (state === 'next') g.fillStyle(LIT_FILL, 1).fillCircle(x, y, r * 1.12);
+    g.lineStyle(S * (state === 'next' ? 0.2 : 0.12), STAFF_INK, state === 'next' ? 1 : PLACEHOLDER_ALPHA).strokeCircle(x, y, r - S * 0.06);
+  }
+  return g;
 }
 
 export function drawPrizes(scene: Phaser.Scene, column: PrizeColumn, origin: { x: number; y: number }, staffSpace: number, options: { withoutClef?: boolean } = {}): Phaser.GameObjects.Graphics {

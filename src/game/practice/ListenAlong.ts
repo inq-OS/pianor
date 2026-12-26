@@ -24,13 +24,18 @@ export class ListenAlong {
 
   /**
    * Play `chart` from its first note at `percent` of its tempo, every note with `touch` when one is asked over the piece
-   * (ft_1_60.AC13); `onEnd` after its last bar (not after `stop`).
+   * (ft_1_60.AC13); `onEnd` after its last bar (not after `stop`). `fromMs`: only what sounds from there on (a new bar alone).
    */
-  start(chart: Chart, percent: number, onEnd: () => void, touch?: PlaybackOptions['touch']): void {
+  start(chart: Chart, percent: number, onEnd: () => void, touch?: PlaybackOptions['touch'], fromMs = 0): void {
     const options: PlaybackOptions = { tempoScale: percent / 100, ...(touch ? { touch } : {}) };
-    this.notes = playbackNotes(chart, options);
+    this.notes = playbackNotes(chart, options).filter((n) => n.startMs >= fromMs - 1).map((n) => ({ ...n, startMs: n.startMs - fromMs, endMs: n.endMs - fromMs, ...(n.ringMs === undefined ? {} : { ringMs: n.ringMs - fromMs }) }));
     this.lit = null;
-    this.player.start(this.notes, playbackLengthMs(chart, options), onEnd);
+    this.player.start(this.notes, playbackLengthMs(chart, options) - fromMs, onEnd);
+  }
+
+  /** Song time since the first note: negative during the lead-in, null when nothing plays. */
+  elapsedMs(): number | null {
+    return this.player.elapsedMs();
   }
 
   /** Stop at once and silence the piano, but for the key `keep` the student has just struck. */

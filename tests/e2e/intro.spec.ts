@@ -103,24 +103,60 @@ async function practiceUnderSpotlight(page: Page): Promise<void> {
   });
 }
 
-/** One lap of the lesson on the practice screen (Wait mode: the notes in order). */
-async function playLesson(page: Page): Promise<void> {
-  await playWithVirtualPiano(page, LESSON);
+/** What Kiur told and played before the lesson's runs: his lines, and the beats he counted over the staff. */
+interface Walked { lines: string[]; counted: string[] }
+
+/** Until the lesson waits for the student's first note, is learned, or the room is back: reads Kiur's lines and hears his bars out. */
+async function hearKiurOut(page: Page, walked: Walked): Promise<void> {
+  const deadline = Date.now() + 30_000;
+  while (Date.now() < deadline) {
+    const now = await page.evaluate(() => {
+      const keys = window.__game.scene.getScenes(true).map((s) => s.scene.key);
+      const practice = window.__game.scene.getScene('practice') as unknown as { leaving: boolean; learnedGoOn: unknown; listening: boolean; playSession: { staffView: { countInShown: string | null } | null } };
+      const intro = window.__game.scene.getScene('intro') as unknown as { showing: { page: number; text: string } | null };
+      if (keys.includes('profile')) return { ready: true };
+      if (keys.includes('intro')) return { line: intro.showing?.page === 0 ? intro.showing.text : null };
+      if (!keys.includes('practice')) return {};
+      return practice.listening ? { beat: practice.playSession.staffView?.countInShown } : { ready: !practice.leaving || practice.learnedGoOn !== null };
+    });
+    if (now.ready) {
+      // Kiur's line comes a moment after its run is drawn
+      await page.waitForTimeout(150);
+      if (!(await page.evaluate(() => window.__game.scene.getScenes(true).some((s) => s.scene.key === 'intro')))) return;
+      continue;
+    }
+    if (now.beat && walked.counted.at(-1) !== now.beat) walked.counted.push(now.beat);
+    if (now.line === undefined) {
+      await page.waitForTimeout(40);
+      continue;
+    }
+    if (now.line !== null && walked.lines.at(-1) !== now.line) walked.lines.push(now.line);
+    await page.keyboard.press('Space');
+    await page.waitForTimeout(60);
+  }
+  throw new Error('Kiur did not come to an end');
 }
+
+/** One lap of the lesson on the practice screen (Wait mode: the notes in order), after Kiur's words. */
+async function playLesson(page: Page): Promise<Walked> {
+  const walked: Walked = { lines: [], counted: [] };
+  await hearKiurOut(page, walked);
+  await playWithVirtualPiano(page, LESSON);
+  return walked;
+}
+
+/** The lesson's plays as its ticks show them. */
+const ticks = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { playSession: { playsShown: { ticks: { state: string }[] } | null } }).playSession.playsShown?.ticks.map((t) => t.state) ?? null);
 
 /**
  * The lesson learned bar by bar (ft_1_31.AC8): each run of the learning plan played at an even pace, run after run, until
- * the learned moment, then a key goes on to the room.
+ * the learned moment, then a key goes on to the room. Returns what Kiur told and counted on the way (AC9).
  */
-async function learnLesson(page: Page): Promise<void> {
+async function learnLesson(page: Page): Promise<Walked> {
+  const walked: Walked = { lines: [], counted: [] };
   for (let run = 0; run < 24; run++) {
     // a run that waits for its first note, the learned moment, or the room again
-    await page.waitForFunction(() => {
-      const keys = window.__game.scene.getScenes(true).map((s) => s.scene.key);
-      if (keys.includes('profile')) return true;
-      const practice = window.__game.scene.getScene('practice') as unknown as { leaving: boolean; learnedGoOn: unknown };
-      return keys.includes('practice') && !keys.includes('intro') && (!practice.leaving || practice.learnedGoOn !== null);
-    }, undefined, { timeout: 15_000 });
+    await hearKiurOut(page, walked);
     const state = await page.evaluate(() => {
       if (!window.__game.scene.getScenes(true).some((s) => s.scene.key === 'practice')) return { room: true, learned: false, start: 0, notes: [] as { tick: number; midi: number }[] };
       const practice = window.__game.scene.getScene('practice') as unknown as { learnedGoOn: unknown; starts: number; chart: { notes: { tick: number; midi: number; track: string }[]; tracks: { id: string; role: string }[] } };
@@ -128,10 +164,11 @@ async function learnLesson(page: Page): Promise<void> {
       const notes = practice.chart.notes.filter((n) => play.has(n.track)).sort((a, b) => a.tick - b.tick).map((n) => ({ tick: n.tick, midi: n.midi }));
       return { room: false, learned: practice.learnedGoOn !== null, start: practice.starts, notes };
     });
-    if (state.room) return;
+    if (state.room) return walked;
     if (state.learned) {
+      expect(await ticks(page)).toEqual(['done', 'done', 'done']);
       await page.evaluate(() => { window.__virtualDevice!.press(60, 80); window.__virtualDevice!.release(60); });
-      return;
+      return walked;
     }
     // every note at its own time, at an even pace, so a measured run is not asked again for its pace
     let at = state.notes[0]!.tick;
@@ -158,7 +195,7 @@ async function learnLesson(page: Page): Promise<void> {
 }
 
 test.describe('the first-run intro (ft_1_31)', () => {
-  test('ft_1_31.AC1 ft_1_31.AC2 ft_1_31.AC3 ft_1_31.AC4 ft_1_31.AC6 ft_1_31.AC8 a new player is shown the room and the map and walked through learning bar by bar, practise and taking turns on Twinkle', async ({ page }) => {
+  test('ft_1_31.AC1 ft_1_31.AC2 ft_1_31.AC3 ft_1_31.AC4 ft_1_31.AC6 ft_1_31.AC8 ft_1_31.AC9 a new player is shown the room and the map and walked through learning bar by bar, practise and taking turns on Twinkle', async ({ page }) => {
     test.slow();
     const errors = await newPlayer(page);
     const spotlight = spotlights(page);
@@ -181,10 +218,11 @@ test.describe('the first-run intro (ft_1_31)', () => {
     expect(await readTalk(page)).toContain('teacher');
 
     // learn: the teacher's next line followed at once (the talk above read it); the piano opens with the lesson's bars,
-    // paused under the spotlight: Kiur shows the staff, the next note, Listen and the way back first
+    // paused under the spotlight: Kiur shows the staff, the next note, Listen and the way back first, then the first bar
     await practiceUnderSpotlight(page);
     const learnTour = await spotlight();
-    expect(learnTour.length).toBe(4);
+    expect(learnTour.length).toBe(5);
+    expect(learnTour[4]!.text).toContain('bar 1 of 4');
     expect(learnTour.every((s) => s.spot !== null)).toBe(true);
     // the staff's light is wider than the next note's
     expect(learnTour[0]!.spot!.w).toBeGreaterThan(learnTour[1]!.spot!.w);
@@ -199,7 +237,11 @@ test.describe('the first-run intro (ft_1_31)', () => {
     });
     expect(asWritten).toEqual({ percent: 100, picking: null, intro: true, actions: 3, buttons: true });
     expect((await page.evaluate(() => window.__game.registry.get('context').profiles.playSettings.mode)) as string).toBe('wait');
-    await learnLesson(page);
+    const walked = await learnLesson(page);
+    // every other bar is announced and counted by Kiur, then the plays left; the whole of it is ticked off play by play (AC9)
+    const told = walked.lines.filter((l) => !l.includes('red note'));
+    expect(told.map((l) => /bar (\d)/i.exec(l)?.[1] ?? /(\d) /.exec(l)?.[1])).toEqual(['2', '3', '4', '3', '2', '1']);
+    expect(walked.counted).toEqual(expect.arrayContaining(['1', '2', '3', '4']));
     // the lesson was the intro's own: the piece itself is not counted as learned, nor played
     expect(await page.evaluate(() => (window.__game.registry.get('context').profiles.learnProgressOf('twinkle-twinkle') as { step: number }).step)).toBe(0);
 
@@ -207,10 +249,11 @@ test.describe('the first-run intro (ft_1_31)', () => {
     await waitForScene(page, 'profile');
     await readTalk(page);
     await practiceUnderSpotlight(page);
-    await spotlight();
+    expect((await spotlight()).at(-1)!.text).toContain('2 more times');
+    expect(await ticks(page)).toEqual(['next', 'later']);
     await playLesson(page);
     await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { startData: { lap?: number } }).startData.lap ?? 0)).toBe(1);
-    await playLesson(page);
+    expect((await playLesson(page)).lines).toEqual(['1 more time.']);
 
     // taking turns: the teacher plays a question from the lesson, the student answers it from the staff; two answers win
     await waitForScene(page, 'profile');

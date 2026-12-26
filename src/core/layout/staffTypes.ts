@@ -48,6 +48,8 @@ export interface StaffLayoutOptions {
    * everything else that stands above the staff. Only while they are shown, so other staves keep their size.
    */
   chordRoom?: boolean;
+  /** The marks of a section or a learning run stand over the first line: all lines a little lower on the sheet, never smaller. */
+  markRoom?: boolean;
   /** Room over every line for a song's part names (ft_1_36 rule 7) above the beat lane's dots. */
   nameRoom?: boolean;
   maxStaffSpace?: number;
@@ -64,11 +66,6 @@ export interface StaffLayoutOptions {
    * keeps the room of the widest signature and of the accidentals of the bars over and under it (ft_1_72, ft_1_76).
    */
   aligned?: boolean;
-  /**
-   * A note that fills its bar stands where the bar starts, not in its middle: its stripe of colour runs on from it
-   * (ft_1_61 rule 16).
-   */
-  fullNotesAtStart?: boolean;
   /**
    * Lines shown at once, a page: the staff is sized so one page fits the viewport, and the lines of later pages take the
    * same places on the screen. By default every line is shown (one page).

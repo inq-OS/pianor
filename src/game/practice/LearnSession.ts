@@ -12,6 +12,7 @@ import { afterLap, afterMisses, loopChart, loopedRun, loopShown, NOTE_LOOP_RULES
 import { learnedPart } from '../../core/progression/learnPay';
 import type { Round } from '../../core/progression/roundLog';
 import { LearnRunJudge, type LearnRunVerdict } from '../../core/learn/run';
+import type { Plays } from '../../core/intro/walk';
 import { layerAfterRun } from '../../core/learn/stageOrder';
 import { clearedSpots, keyOutcomes, withSpots } from '../../core/learn/spots';
 import { prizeFocus, shownWithPiece, type PrizeFocus } from '../../core/learn/view';
@@ -146,6 +147,12 @@ export class LearnSession {
 
   get learned(): boolean {
     return isLearned(this.plan, this.progress);
+  }
+
+  /** The plays of the whole piece that end the learning: how many are done, of how many (its last step's runs). */
+  get plays(): Plays {
+    const of = this.plan.at(-1)!.runs;
+    return { done: this.learned ? of : this.progress.step === this.plan.length - 1 ? this.progress.wholeStreak : 0, of };
   }
 
   /** The run is a measured play of the whole piece (the whole step, or a one-chunk piece's confirmation play): a pass of the piece. */
