@@ -13,7 +13,7 @@ import { BAR_NUMBER, barNumberPlaces, type BarNumber } from '../../../core/layou
 import type { Playhead } from '../../../core/layout/playhead';
 import type { DurationMarks } from '../../../core/layout/durationHelp';
 import type { TouchMark } from '../../../core/layout/touchMarks';
-import { mixColour, RIGHT_GREEN, SCORE_COLOURS, STAFF_INK, scoreColour } from '../../../core/layout/scoreColour';
+import { mixColour, RETRIED_GREEN, RIGHT_GREEN, SCORE_COLOURS, STAFF_INK, scoreColour } from '../../../core/layout/scoreColour';
 import { unevenBarMarks } from '../../../core/layout/unevenBars';
 import { rowUnderSystem } from '../../../core/layout/passScore';
 import { MARKER_RING, markerRingY } from '../../../core/learn/markers';
@@ -118,9 +118,9 @@ export const DEFAULT_THEME: StaffTheme = {
   // the flat colour of the parchment the staff lies on (d119): what is drawn in the sheet's own colour, a half note's inside
   paper: PARCHMENT_PAPER,
   ink: STAFF_INK,
-  correct: 0x1f9d55,
-  // the orange of a mistimed note in Tempo mode: right in the end, not at the first try
-  retried: SCORE_COLOURS.mistimedWorst,
+  correct: RIGHT_GREEN,
+  // right in the end, not at the first try; orange is for a note off the beat alone (d384)
+  retried: RETRIED_GREEN,
   wrong: SCORE_COLOURS.missed,
   cursor: 0x2b6cff,
   // Halfway between the old highlight (0xdbe7ff) and the paper, so the box is softer.
@@ -1675,7 +1675,10 @@ export class StaffView {
     if (this.markers.length > 0) this.drawMarkers();
   }
 
-  /** Briefly show notes in the wrong colour (null clears them). The scene decides how long. */
+  /**
+   * Briefly show notes in the wrong colour (null clears them): a bar missed, or a note the editor refuses. The scene decides how
+   * long. A note still waited for never takes it: the wrong key itself is shown (`setPlayed`, d384).
+   */
   flashWrong(noteIndexes: NoteSelection): void {
     this.wrong = toSet(noteIndexes);
     this.drawNotes();

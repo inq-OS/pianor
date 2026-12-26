@@ -96,6 +96,7 @@ describe('a lesson runs its six steps in order (ft_1_39.AC3)', () => {
     const run = runAt('copy');
     expect(run.current()!.answer).toEqual(lesson.show.notes);
     expect(run.press(on(wrongFor(run)))).toMatchObject({ verdict: 'wrong' });
+    expect(run.current()!.slipped).toEqual([run.current()!.played]);
     expect(run.current()!.played).toBe(0);
     expect(run.press(on(lesson.show.notes[0]!))).toMatchObject({ verdict: 'right' });
     expect(run.current()!.played).toBe(1);

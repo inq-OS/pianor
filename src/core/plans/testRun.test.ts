@@ -46,6 +46,7 @@ describe('a test on the keys (core_16 rule 4, slice 3)', () => {
     const run = new TestRun(spec, gens, 'seed');
     const first = run.current()!;
     expect(run.press(on(first.item.answer[0]! + 5))).toEqual({ verdict: 'wrong', midi: first.item.answer[0]! + 5 });
+    expect(run.current()).toMatchObject({ played: 0, slipped: [0] });
     expect(run.current()!.index).toBe(0);
     answerAll(run, new Set([2]));
     expect(run.result('1999-01-01T00:00:00.000Z')).toMatchObject({ items: 4, firstTry: 2 });

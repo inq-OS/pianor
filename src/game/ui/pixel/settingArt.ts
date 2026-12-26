@@ -60,8 +60,8 @@ export function scoreSymbol(view: PlaySettings['scoreView']): Bitmap {
   const b = paper();
   const top = view === 'number' ? 8 : 6;
   staff(b, top);
-  // black is on time, gold mistimed, red missed: the colours of `scoreColour`
-  const colours = view === 'colour' ? [INK, C.gold, C.red] : [INK, INK, INK];
+  // green is on time, gold mistimed, red missed: the colours of `scoreColour`
+  const colours = view === 'colour' ? [C.leaf, C.gold, C.red] : [INK, INK, INK];
   const scores = ['9', '6', '0'];
   [6, 15, 24].forEach((x, i) => {
     note(b, x, top + 9 - 3 * i, colours[i]);

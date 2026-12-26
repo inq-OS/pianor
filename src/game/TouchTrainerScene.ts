@@ -122,7 +122,7 @@ export class TouchTrainerScene extends PixelScene {
     this.staff = new StaffView(this, layout, undefined, { noteNames: false, fingers: false }, { x: 0, y: top }, []);
     this.staff.setPianoShift(PIANO_SHIFT.shift);
     this.staff.setStandIns(octavesOff(chart, asWrittenPlan()));
-    this.staff.applyProgress(play.noteProgress, play.awaiting);
+    this.staff.applyProgress(play.noteProgress, play.awaiting, play.retried);
     if (this.playedWrong) {
       const mark = playedMark(layout, chart, play.awaiting, this.playedWrong.midi);
       this.staff.setPlayed(mark, mark ? noteLabel(mark.spelling, profiles.noteNaming) : '', this.playedWrong.reason === 'wrong-octave');

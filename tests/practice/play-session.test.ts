@@ -272,8 +272,8 @@ describe('PlaySession', () => {
     expect(learning.layout!.width).toBeLessThan(plain.layout!.width);
   });
 
-  it('ft_1_12.AC7: a wrong note shows the key played on the staff, no sentence, flashes the awaited notes and clears the flash', () => {
-    const { session, keyboard, advance, judged } = setup({ mistakes: [{ stepIndex: 1, kind: 'wrong-octave' }] });
+  it('ft_1_12.AC7: a wrong note shows the key played on the staff, no sentence, and never turns the note still waited for red', () => {
+    const { session, keyboard, judged } = setup({ mistakes: [{ stepIndex: 1, kind: 'wrong-octave' }] });
     const view = session.drawStaff(area, prefs) as unknown as FakeStaff;
     const mascot = { setMood: vi.fn() };
     session.setMascot(mascot as never);
@@ -284,9 +284,7 @@ describe('PlaySession', () => {
     expect(bubble.shown.filter((m) => m !== '')).toEqual([]);
     expect(view.played.at(-1)).toMatchObject({ mark: expect.objectContaining({ spelling: expect.any(Object) }), name: expect.stringMatching(/^[A-H]/) });
     expect(mascot.setMood).toHaveBeenCalledWith('hmm', expect.any(Number));
-    expect(view.flashes).toEqual([[1]]);
-    advance(700);
-    expect(view.flashes.at(-1)).toBeNull();
+    expect(view.flashes).toEqual([]);
   });
 
   it('a right note clears the bubble, unless a held message is still on', () => {
@@ -360,7 +358,8 @@ describe('PlaySession', () => {
     expect(session.staffView).toBeNull();
     session.drawStaff(area, prefs);
     for (let i = 0; i < 3; i++) keyboard.step();
-    expect(pending()).toBe(1); // the flash (no sentence any more, ft_1_12.AC7)
+    session.say('Round 2!', 2000);
+    expect(pending()).toBe(1); // what is said is still to be cleared
     session.destroy();
     expect(pending()).toBe(0);
     const count = judged.length;

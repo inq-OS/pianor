@@ -150,6 +150,8 @@ export interface BarPlayed {
 export interface LessonNow extends LessonItem {
   played: number;
   marks: readonly LessonMark[];
+  /** Where in the answer a wrong key came first; none on a staff that is only shown. */
+  slipped?: readonly number[];
 }
 
 export type LessonPress =
@@ -243,6 +245,8 @@ export class LessonRun {
   private tally: AnswerTally | null = null;
   /** When each right key of the item went down (ms on the key clock), for its pay. */
   private rightMs: number[] = [];
+  /** The places of the answer where a wrong key came first: their notes, right in the end, are drawn apart (d384). */
+  private slipped: number[] = [];
   private finished: { ref: string; tally: AnswerTally }[] = [];
   /** The keys of a phrase whose touch is judged, and how the last one that did not count went, until it is begun again. */
   private keys: KeyHeld[] = [];
@@ -462,7 +466,7 @@ export class LessonRun {
   current(): LessonNow | null {
     const item = this.items[this.itemIndex];
     if (!item) return null;
-    return { ...item, played: this.played, marks: this.marksOf() };
+    return { ...item, played: this.played, marks: this.marksOf(), slipped: this.slipped };
   }
 
   /**
@@ -533,6 +537,7 @@ export class LessonRun {
     this.missedTouch = onHeads(item, notes);
     this.played = 0;
     this.rightMs = [];
+    this.slipped = [];
     return this.askAgain();
   }
 
@@ -595,6 +600,7 @@ export class LessonRun {
 
   /** A key the item does not go on with. */
   private wrongKey(item: LessonItem, midi: number): LessonPress {
+    this.slipped.push(this.played);
     this.wrongOnItem += 1;
     this.tally?.miss();
     if (this.untilRun()) this.run = 0;
@@ -605,6 +611,7 @@ export class LessonRun {
     if (item.memory && this.played > 0) {
       this.played = 0;
       this.rightMs = [];
+      this.slipped = [];
     }
     // the one question of a step is answered: its wrong way is taken; a step of several is played to its end first
     if (this.items.length === 1 && !this.untilRun() && this.wrongWay() !== null) {
@@ -764,6 +771,7 @@ export class LessonRun {
       this.played = 0;
       this.wrongOnItem = 0;
       this.rightMs = [];
+      this.slipped = [];
     }
     return stepDone;
   }
@@ -794,6 +802,7 @@ export class LessonRun {
     this.leaving = false;
     this.picked = null;
     this.rightMs = [];
+    this.slipped = [];
     this.forgetTouch();
     this.finishedInStep = 0;
     this.run = 0;

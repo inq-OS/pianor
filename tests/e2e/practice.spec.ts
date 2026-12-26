@@ -178,12 +178,15 @@ test.describe('playing a whole piece without a real keyboard', () => {
     await openPiece(page, 'Little Steps');
     const colour = (note: number) => page.evaluate((n) => window.__game.scene.getScene('practice').playSession.staffView?.noteColourOf(n) ?? null, note);
     const step = () => page.evaluate(() => window.__game.scene.getScene('practice').playSession.controller.getState().stepIndex as number);
-    await playWithKeys(page, [65, 60]); // a wrong F4, then the awaited C4
+    await playWithKeys(page, [65]); // a wrong F4: it is red itself, the awaited C4 stays in the ink
+    await expect.poll(() => page.evaluate(() => window.__game.scene.getScene('practice').playSession.wrongKey?.midi ?? null)).toBe(65);
+    expect(await colour(0)).toBe(0x1b1b2f);
+    await playWithKeys(page, [60]);
     await expect.poll(step).toBe(1);
     await playWithKeys(page, LITTLE_STEPS.slice(1, 2)); // the second note at the first try
     await expect.poll(step).toBe(2);
-    // once the wrong key's short red flash is over, the note stays in the retried orange (DEFAULT_THEME.retried)
-    await expect.poll(() => colour(0)).toBe(0xff7a00);
+    // right in the end is a paler green (DEFAULT_THEME.retried): orange is for a note off the beat (d384)
+    await expect.poll(() => colour(0)).toBe(0x84c79a);
     expect(await colour(1)).toBe(0x1f9d55); // the first-try green (DEFAULT_THEME.correct)
     expectNoErrors(errors);
   });

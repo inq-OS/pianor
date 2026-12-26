@@ -10,7 +10,7 @@ import { t } from '../core/text/strings';
 import type { LessonItem } from '../core/lessons/lesson';
 import { playedSoFar, soundsOf, type Heard } from '../core/lessons/sounds';
 import { strikeLeft, strikeBegun, strikeOthers } from '../core/lessons/strikes';
-import { cardLine, keysWaiting, lessonOfCard, drawGiven, drawRead, LESSON_FINGERS } from './lessonAsk';
+import { cardLine, keysWaiting, lessonOfCard, drawGiven, drawRead, drawWrong, LESSON_FINGERS, type WrongNow } from './lessonAsk';
 import { shortFormItem } from './lessonContent';
 import { startScene } from './scenes';
 import type { KeriScreen } from './visit/islandVisit';
@@ -82,6 +82,7 @@ export class KiurAsksScene extends PixelScene {
   private playTimers: Phaser.Time.TimerEvent[] = [];
   private timers: Phaser.Time.TimerEvent[] = [];
   private wrongUntil = 0;
+  private wrongKey = 0;
 
   constructor() {
     super('kiurAsks');
@@ -116,6 +117,7 @@ export class KiurAsksScene extends PixelScene {
       this.keepAnswers();
       if (result.verdict === 'wrong') {
         this.wrongUntil = this.playNow() + WRONG_FLASH_MS;
+        this.wrongKey = result.midi;
         this.later(WRONG_FLASH_MS, () => this.redraw());
         // the first miss of a card: Kiur plays its answer, which the student copies (rule 3)
         if (before?.phase === 'ask') this.later(WRONG_FLASH_MS, () => this.playAnswer());
@@ -167,22 +169,23 @@ export class KiurAsksScene extends PixelScene {
     const layout = (now.item.path ? layoutWholeOnPaper : layoutForSettings)(chart, options, profiles.staffSettings);
     this.staff = new StaffView(this, layout, undefined, { noteNames: lessonOfCard(now.card)?.letters === 'all', ...LESSON_FINGERS }, { x: left, y: top }, []);
     this.staff.setStandIns(octavesOff(chart, asWrittenPlan()));
-    const wrong = this.playNow() < this.wrongUntil;
-    if (asked && now.item.read) drawRead(this.staff, { ...now.item, played: now.played }, wrong, false);
+    const wrong: WrongNow | null = this.playNow() < this.wrongUntil ? { midi: this.wrongKey, layout, chart, naming: profiles.noteNaming } : null;
+    if (asked && now.item.read) drawRead(this.staff, { ...now.item, played: now.played, slipped: now.slipped }, wrong, false);
     else if (asked) {
       const given = now.item.shown.length;
-      drawGiven(this.staff, chart.notes.length, given, { ...now.item, played: now.played });
-      this.drawAnswerSlot(layout, top, left, wrong, keysWaiting({ ...now.item, played: now.played }), strikeBegun({ ...now.item, played: now.played }), now.item.under);
+      drawGiven(this.staff, chart.notes.length, given, { ...now.item, played: now.played, slipped: now.slipped });
+      this.drawAnswerSlot(layout, top, left, wrong !== null, keysWaiting({ ...now.item, played: now.played }), strikeBegun({ ...now.item, played: now.played }), now.item.under);
     } else if (now.item.read) {
       // his copy of a lesson's phrase with its own lengths, signs or repeats: the staff stands as it is written
-      drawRead(this.staff, { ...now.item, played: this.playing?.at[0] ?? now.played }, wrong, true);
+      drawRead(this.staff, { ...now.item, played: this.playing?.at[0] ?? now.played, slipped: now.slipped }, wrong, true);
     } else {
       const at = (this.playing?.at ?? strikeLeft(now.item.answer.length, now.item.chords, now.played)).map((i) => offset + i);
-      chart.notes.forEach((_, i) => this.staff!.setNoteState(i, i >= offset && i < offset + now.played ? 'correct' : 'pending'));
+      const right = (place: number) => (now.slipped.includes(place) ? 'retried' : 'correct');
+      chart.notes.forEach((_, i) => this.staff!.setNoteState(i, i < offset || i >= offset + now.played ? 'pending' : right(i - offset)));
       // a tied note's second head, after all the others, is held on from the first
-      ties.forEach((tie, i) => this.staff!.setNoteState(offset + now.item.answer.length + i, tie < now.played ? 'correct' : 'pending'));
+      ties.forEach((tie, i) => this.staff!.setNoteState(offset + now.item.answer.length + i, tie < now.played ? right(tie) : 'pending'));
       this.staff.setCursor(at.length > 0 ? at : null);
-      if (wrong) this.staff.flashWrong(at);
+      drawWrong(this.staff, at, wrong);
     }
   }
 

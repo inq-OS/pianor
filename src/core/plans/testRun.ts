@@ -32,6 +32,8 @@ export interface TestNow {
   readonly item: LessonItem;
   /** The notes of its answer played so far. */
   readonly played: number;
+  /** Where in the answer a wrong key came first. */
+  readonly slipped: readonly number[];
 }
 
 /** A press; a finished item carries its line read, for its pay (ft_0_10.AC10). */
@@ -49,6 +51,8 @@ export class TestRun {
   /** The item's wrong keys and when each right key went down (ms on the key clock), for its line. */
   private misses = 0;
   private rightMs: number[] = [];
+  /** The places of the answer where a wrong key came first: their notes, right in the end, are drawn apart (d384). */
+  private slipped: number[] = [];
   private readonly marks: TestDot[];
   private shownAt: number;
   private readonly times: number[] = [];
@@ -74,7 +78,7 @@ export class TestRun {
 
   current(): TestNow | null {
     const item = this.items[this.index];
-    return item ? { index: this.index, topic: this.topics[this.index]!, item, played: this.played } : null;
+    return item ? { index: this.index, topic: this.topics[this.index]!, item, played: this.played, slipped: this.slipped } : null;
   }
 
   /** The key awaited now and an id new for each key of each item (ft_1_57.AC5), or null once the test is over. */
@@ -90,6 +94,7 @@ export class TestRun {
     if (this.played === 0 && !this.wrong) this.times.push(Math.max(0, Math.round(this.clock() - this.shownAt)));
     const taken = takeKey(item, this.played, event.midi);
     if (!taken) {
+      this.slipped.push(this.played);
       this.wrong = true;
       this.misses += 1;
       return { verdict: 'wrong', midi: event.midi };
@@ -101,6 +106,7 @@ export class TestRun {
     const line: PlayedLine = { notes: item.answer, ms: this.rightMs, misses: this.misses };
     this.misses = 0;
     this.rightMs = [];
+    this.slipped = [];
     this.marks[this.index] = this.wrong ? 'miss' : 'right';
     this.index += 1;
     this.played = 0;
