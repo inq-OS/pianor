@@ -29,7 +29,7 @@ import { keepStroke, placeStroke, type DrawnOn } from '../core/layout/keptDrawin
 import { keysSpot, staffSpot } from '../core/layout/lessonSpot';
 import { pickCards, pickStaffLayout } from '../core/layout/pickCards';
 import { lightIn } from '../core/layout/spotlight';
-import { layoutOnPaper } from '../core/layout/staffSettings';
+import { layoutOnPaper, layoutWholeOnPaper } from '../core/layout/staffSettings';
 import { staffSpaceLimits } from '../core/layout/canvasSize';
 import type { StaffLayout } from '../core/layout/staffTypes';
 import { lessonTrack, lineMiddle } from '../core/layout/lessonTrack';
@@ -585,7 +585,7 @@ export class LessonScene extends PixelScene {
     const height = Math.max(1, (this.mainRows - STAFF_TOP - 4 - under) * scale);
     const runs = asked && step === 'try', runFloor = this.mainRows - under - 12;
     const named = asked ? undefined : now.marks.filter((mark) => isNamedUnder(mark.kind));
-    const layout = this.laidOut(chart, { width: this.scale.width, height }, now.touch === true, runs ? (drawn) => this.runUnder(drawn, top) + runBox(drawn.staffSpace / scale) <= runFloor : named?.length ? (drawn) => this.namesUnder(drawn, top, named) <= this.mainRows - under - 8 : null);
+    const layout = this.laidOut(chart, { width: this.scale.width, height }, { touchRoom: now.touch === true, whole: asked && now.path !== undefined }, runs ? (drawn) => this.runUnder(drawn, top) + runBox(drawn.staffSpace / scale) <= runFloor : named?.length ? (drawn) => this.namesUnder(drawn, top, named) <= this.mainRows - under - 8 : null);
     // loudness signs are what is read here, so they are as dark as the notes
     const theme = now.signs?.some(([, sign]) => isLoudness(sign) || isSuddenSign(sign)) ? { ...DEFAULT_THEME, hint: SIGN_INK } : undefined;
     this.staff = new StaffView(this, layout, theme, { noteNames: this.run.letters(), ...LESSON_FINGERS }, { x: 0, y: top }, []);
@@ -596,13 +596,14 @@ export class LessonScene extends PixelScene {
     return layout;
   }
 
-  /** A phrase on the paper as big as it fits; where something stands under the cursor's arrow (`fits`: the clean run, or the marks' names), the staff is a little smaller if there is no room for both. */
-  private laidOut(chart: Chart, viewport: { width: number; height: number }, touchRoom: boolean, fits: ((layout: StaffLayout) => boolean) | null): StaffLayout {
+  /** A phrase on the paper as big as it fits, all of it at once where a place in it is asked (`whole`); where something stands under the cursor's arrow (`fits`: the clean run, or the marks' names), the staff is a little smaller if there is no room for both. */
+  private laidOut(chart: Chart, viewport: { width: number; height: number }, { touchRoom, whole }: { touchRoom: boolean; whole: boolean }, fits: ((layout: StaffLayout) => boolean) | null): StaffLayout {
     const { profiles } = contextOf(this), limits = staffSpaceLimits(this.scale.zoom);
     const options = { viewport, ...limits, staffGap: profiles.staffGap, noteNaming: profiles.noteNaming, reminders: remindsOfSigns(this.source), allPlayTracks: true, ...(touchRoom ? { touchRoom } : {}), dynamicRoom: true };
-    let layout = layoutOnPaper(chart, options, profiles.staffSettings);
+    const lay = whole ? layoutWholeOnPaper : layoutOnPaper;
+    let layout = lay(chart, options, profiles.staffSettings);
     for (let tries = 0; fits && tries < 12 && layout.staffSpace > limits.minStaffSpace + 1 && !fits(layout); tries++) {
-      layout = layoutOnPaper(chart, { ...options, maxStaffSpace: Math.floor(layout.staffSpace) - 1 }, profiles.staffSettings);
+      layout = lay(chart, { ...options, maxStaffSpace: Math.floor(layout.staffSpace) - 1 }, profiles.staffSettings);
     }
     return layout;
   }

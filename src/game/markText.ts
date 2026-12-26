@@ -6,8 +6,8 @@ import type { Spelling } from '../core/chart/pitch';
 import { isSignMark } from '../core/lessons/signMarks';
 import { copyStep } from '../core/lessons/keyQuestions';
 import { packedNumerals } from '../core/lessons/knownMarks';
-import { chordSymbol, isMode, letterOf, numeralKind, patternChord, scaleTells, signsOfKey, slashSymbol, staffPlaceOf, turnedNumbers, type LessonMark } from '../core/lessons/lesson';
-import { ALTERED, CADENCES, COMPOUNDS, compoundSum, intervalOf, isAltered, isCadence, isChord, isCompound, isFigure, isIdea, isNumeral, isPlace, isScale, isSecondary, isTone, NUMERALS, PLACES, SECONDARY, type FigureKind, type MarkKind } from '../core/lessons/parts';
+import { chordSymbol, isMode, letterOf, numeralKind, patternChord, scaleTells, signsOfKey, figuredSymbol, slashSymbol, staffPlaceOf, turnedNumbers, type LessonMark } from '../core/lessons/lesson';
+import { ALTERED, CADENCES, COMPOUNDS, compoundSum, FIGURES, intervalOf, isAltered, isBassFigure, isCadence, isChord, isCompound, isFigure, isIdea, isNumeral, isPlace, isScale, isSecondary, isTone, NUMERALS, PLACES, SECONDARY, type FigureKind, type MarkKind } from '../core/lessons/parts';
 import { MARK } from '../core/text/marks';
 import type { NoteNaming } from '../core/text/noteName';
 import { t } from '../core/text/strings';
@@ -42,6 +42,8 @@ function figureText(kind: FigureKind, from: number, to: number, { written: staff
   if (isSecondary(kind)) return `${SECONDARY[kind].sign} = ${chordSymbol(written, 'major', naming)?.symbol ?? ''}`;
   if (kind === 'slur') return t('lessons.mark.slur', { number: to - from + 1 });
   if (kind === 'position') return t('lessons.mark.position', { key: letterOf(written[0]!, naming) });
+  // the chord is named after its figure as in a lead sheet
+  if (isBassFigure(kind)) return `${FIGURES[kind].sign} = ${figuredSymbol(written, naming) ?? ''}`;
   return kind === 'slash' ? slashSymbol(written, naming) ?? '' : t(`lessons.named.${kind}`, { key: patternChord(written, kind, naming) ?? '' });
 }
 

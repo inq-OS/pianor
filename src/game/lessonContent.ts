@@ -134,6 +134,10 @@ import playingBackARhythm from '../../content/lessons/playing-back-a-rhythm.json
 import learningAPieceBarByBar from '../../content/lessons/learning-a-piece-bar-by-bar.json';
 import aHardSpotSlowly from '../../content/lessons/a-hard-spot-slowly.json';
 import sightReading from '../../content/lessons/sight-reading.json';
+import playingATuneByEar from '../../content/lessons/playing-a-tune-by-ear.json';
+import sonataForm from '../../content/lessons/sonata-form.json';
+import dances from '../../content/lessons/dances.json';
+import figuredBass from '../../content/lessons/figured-bass.json';
 import themeAndVariations from '../../content/lessons/theme-and-variations.json';
 import thirds from '../../content/lessons/thirds.json';
 import thirtySecondNotes from '../../content/lessons/thirty-second-notes.json';
@@ -186,10 +190,10 @@ export const LESSON_CATALOG = loadCatalog(catalogJson);
 const WRITTEN = [
   blackKeys, whiteKeys, stepsAndSkips, sequences, linesAndSpaces, trebleStaff, pulse, noteValues, octaves,
   bassStaff, landmarks, grandStaff, fingerNumbers, handPositions, timeSignatures, eighthNotes, rests, legato, dynamics, halfStep, sharpsAndFlats, wholeStep, handsTogether, findingAHeardNote,
-  majorScale, thumbUnder, dottedNotes, doubleDottedNotes, staccato, accent, fermata, tenuto, marcatoStaccatissimoPortato, crescendoAndDiminuendo, suddenAccents, tempoWords, changingTempo, metronomeMark, repeatSigns, firstAndSecondEndings, motifAndPhrase, phraseMarks, pickUpBars, ties, slurOrTie, syncopation, ledgerLines, fiveCs, signInTheBar, intervalNumbers, compoundIntervals, barRepeats, withAClick, binaryForm, ternaryForm, verseAndChorus, twoHeardNotes, playingBackAMelody, playingFromMemory, playingBackARhythm, learningAPieceBarByBar, aHardSpotSlowly, twelveMajorScales, transposing, scaleFingerings, sharpSignatures,
+  majorScale, thumbUnder, dottedNotes, doubleDottedNotes, staccato, accent, fermata, tenuto, marcatoStaccatissimoPortato, crescendoAndDiminuendo, suddenAccents, tempoWords, changingTempo, metronomeMark, repeatSigns, firstAndSecondEndings, motifAndPhrase, phraseMarks, pickUpBars, ties, slurOrTie, syncopation, ledgerLines, fiveCs, signInTheBar, intervalNumbers, compoundIntervals, barRepeats, withAClick, binaryForm, ternaryForm, verseAndChorus, twoHeardNotes, playingBackAMelody, playingATuneByEar, playingFromMemory, playingBackARhythm, learningAPieceBarByBar, aHardSpotSlowly, twelveMajorScales, transposing, scaleFingerings, sharpSignatures,
   flatSignatures, courtesyAccidentals, cutTime, daCapoAlFine, dalSegnoAlCoda, clefChanges, octaveSigns, glissando, thirds, perfectIntervals, turnOver, triads, diminishedAugmented,
-  inversions, voicingAChord, chordsOnTheStaff, brokenChords, arpeggiatedChords, arpeggioFingerings, slashChords, accompanimentPatterns, suspendedChords, enharmonicNames, chromaticScale, graceNotes, appoggiatura, mordents, trills, turns, triplets, swingFeel, twoAgainstThree, compoundMeter, relativeMinor, naturalMinor, parallelMinor, harmonicMinor, melodicMinor,
-  scaleDegrees, questionAndAnswer, fiveFingerPatterns, thirtySecondNotes, simile, characterWords, handSigns, twoVoices, rondo, themeAndVariations, intervalsByEar, majorOrMinorByEar, sightReading, circleOfFifths, keyChanges, chordsOneFourFive, harmonizingAMelody, chordsOfAKey, cadences, commonProgressions, twelveBarBlues, oddMeters, sustainPedal, unaCorda, meterChanges, chordsByEar, cadencesByEar, dominantSeventh, seventhGoes, secondaryDominants, borrowedChords, neapolitanAndAugmentedSixth, majorSeventh, minorSeventh, chordSymbols, voiceLeading, halfDiminishedSeventh, diminishedSeventh, tritone, consonanceAndDissonance, otherTuplets,
+  inversions, figuredBass, voicingAChord, chordsOnTheStaff, brokenChords, arpeggiatedChords, arpeggioFingerings, slashChords, accompanimentPatterns, dances, suspendedChords, enharmonicNames, chromaticScale, graceNotes, appoggiatura, mordents, trills, turns, triplets, swingFeel, twoAgainstThree, compoundMeter, relativeMinor, naturalMinor, parallelMinor, harmonicMinor, melodicMinor,
+  scaleDegrees, questionAndAnswer, fiveFingerPatterns, thirtySecondNotes, simile, characterWords, handSigns, twoVoices, rondo, themeAndVariations, sonataForm, intervalsByEar, majorOrMinorByEar, sightReading, circleOfFifths, keyChanges, chordsOneFourFive, harmonizingAMelody, chordsOfAKey, cadences, commonProgressions, twelveBarBlues, oddMeters, sustainPedal, unaCorda, meterChanges, chordsByEar, cadencesByEar, dominantSeventh, seventhGoes, secondaryDominants, borrowedChords, neapolitanAndAugmentedSixth, majorSeventh, minorSeventh, chordSymbols, voiceLeading, halfDiminishedSeventh, diminishedSeventh, tritone, consonanceAndDissonance, otherTuplets,
   nonChordTones, sixthAdd9Chords, ninthChords, pentatonicScales, bluesScale, modes, wholeToneScale, doubleSharpsAndFlats, leadSheet,
 ];
 export const LESSONS = loadLessons(WRITTEN, LESSON_CATALOG, isStringKey);

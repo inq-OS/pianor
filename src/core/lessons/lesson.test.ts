@@ -9,6 +9,7 @@ import { strings } from '../text/strings.ts';
 import { loadCatalog } from './catalog.ts';
 import { lessonChart } from './chart.ts';
 import { chordSymbol, itemsSchema, lessonItems, loadLessons, MAJOR_SCALE, signsOfKey, spellingsOf, staffPlaceOf, standingMarks, staysInLesson, turnedNumbers, type LessonItem, type LessonItems } from './lesson.ts';
+import { spelledNotes, type MarkKind } from './parts.ts';
 import { rhythmQuestion } from './rhythm.ts';
 import { takeKey } from './strikes.ts';
 
@@ -538,6 +539,22 @@ describe('figures, slash chords, the blues and tones out of the chord (ft_1_39.A
     // the left hand's figures stay under middle C
     expect(Math.max(...items.filter((q) => !q.named!.startsWith('arpeggio')).flatMap((q) => q.answer))).toBeLessThanOrEqual(60);
     for (const seed of ['a', 'b', 'c']) expect(new Set(lessonItems({ kind: 'pattern', patterns: ['alberti', 'waltz', 'stride'] }, seed, 6).map((q) => `${q.named} ${q.sign!.length}`)).size).toBe(6);
+  });
+
+  it('ft_1_39.AC21 a bass note’s figures count the notes of its chord from it', () => {
+    const all = lessonItems({ kind: 'figured' }, 's', 60), names = (sign: string, bass: string) => all.filter((q) => q.sign === sign && noteName(q.spelled!.shown[0]!) === bass).map((q) => q.spelled!.answer.map(noteName).join(' '))[0];
+    expect([names('5/3', 'C4'), names('6', 'E4'), names('6/4', 'G4')]).toEqual(['C4 E4 G4', 'E4 G4 C5', 'G4 C5 E5']);
+    expect(all.find((q) => q.sign === '6' && q.shown[0] === 64)!.helped).toBe('6 = C/E');
+    // all three come in every three questions, so the bass note alone does not tell
+    expect(new Set(all.slice(0, 3).map((q) => q.sign)).size).toBe(3);
+    const load = (names: string, kind: string) => standingMarks({ notes: spelledNotes(names).map(spellingToMidi), names, chords: [names.split(' ').length], marks: [{ from: 0, to: names.split(' ').length - 1, kind: kind as MarkKind }] });
+    expect(load('E4 G4 C5', 'figureSix')).toHaveLength(1);
+    expect(load('E4 G4 C5', 'figureSixFour')).toHaveLength(0);
+    expect(load('E4 G4 B4', 'figureSix')).toHaveLength(0);
+    // the bass in the left hand, an octave under the rest
+    expect(load('C3 E4 G4', 'figureFive')).toHaveLength(1);
+    // no major or minor chord: the mark says nothing
+    expect(load('D4 F4 B4', 'figureSix')).toHaveLength(0);
   });
 
   it('asks slash chords with the third, the fifth and another note in the bass, a third of a check each', () => {

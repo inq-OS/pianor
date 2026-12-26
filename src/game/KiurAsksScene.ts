@@ -2,7 +2,7 @@ import { asWrittenPlan, octavesOff } from '../core/piano/standIn';
 import { lessonChart } from '../core/lessons/chart';
 import { ShoulderRun, type ShoulderDot } from '../core/recall/shoulder';
 import type { RecallCard } from '../core/recall/cards';
-import { layoutForSettings } from '../core/layout/staffSettings';
+import { layoutForSettings, layoutWholeOnPaper } from '../core/layout/staffSettings';
 import { staffSpaceLimits } from '../core/layout/canvasSize';
 import { ART_DETAIL } from '../core/layout/frame';
 import { MARK } from '../core/text/marks';
@@ -163,7 +163,8 @@ export class KiurAsksScene extends PixelScene {
     const left = (kiurW + 8) * scale;
     const height = Math.max(1, (this.mainRows - STAFF_TOP - 4) * scale);
     const options = { viewport: { width: this.scale.width - left, height }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming };
-    const layout = layoutForSettings(chart, options, profiles.staffSettings);
+    // a tune to find a place in is seen whole: no cursor turns its page
+    const layout = (now.item.path ? layoutWholeOnPaper : layoutForSettings)(chart, options, profiles.staffSettings);
     this.staff = new StaffView(this, layout, undefined, { noteNames: lessonOfCard(now.card)?.letters === 'all', ...LESSON_FINGERS }, { x: left, y: top }, []);
     this.staff.setStandIns(octavesOff(chart, asWrittenPlan()));
     const wrong = this.playNow() < this.wrongUntil;

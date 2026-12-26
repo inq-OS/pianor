@@ -28,6 +28,25 @@ describe('the parts of a tune', () => {
     expect(part('C4 E4 A4 G4 C4 E4', [2, 4], 'partAgain', [1, 3, 2, 2, 3, 1])).toBeNull();
   });
 
+  // two themes, the second a fifth over its place at the end; two notes; the themes again
+  const SONATA = 'C4 E4 D5 B4 F4 A4 C4 E4 G4 E4', FROM = [2, 4, 6, 8];
+  it('ft_1_39.AC21 a sonata’s themes come back with the second one in the first one’s key', () => {
+    expect(part(SONATA, FROM, 'development')).toEqual([4, 5]);
+    expect(part(SONATA, FROM, 'recapitulation')).toEqual([6, 7, 8, 9]);
+    expect(part(SONATA, FROM, 'secondHome')).toEqual([8, 9]);
+    expect(part(SONATA, FROM, 'secondAway')).toEqual([2, 3]);
+    // the second theme as it was first is not at home, and one note off is another tune
+    expect(part('C4 E4 D5 B4 F4 A4 C4 E4 D5 B4', FROM, 'secondHome')).toBeNull();
+    expect(part('C4 E4 D5 B4 F4 A4 C4 E4 G4 F4', FROM, 'development')).toBeNull();
+    expect(part(SONATA, FROM, 'recapitulation', [1, 1, 1, 1, 1, 1, 1, 1, 2, 1])).toBeNull();
+    // what follows the themes is no part of them
+    expect(part(`${SONATA} D4 C4`, FROM, 'secondHome')).toBeNull();
+    const marks = [{ from: 0, to: 3, kind: 'exposition' }, { from: 4, to: 5, kind: 'development' }, { from: 6, to: 9, kind: 'recapitulation' }, { from: 0, to: 1, kind: 'firstTheme' }, { from: 2, to: 3, kind: 'secondAway' }, { from: 6, to: 7, kind: 'firstTheme' }, { from: 8, to: 9, kind: 'secondHome' }] as Staff['marks'];
+    expect(standingMarks(staff(SONATA, { marks }))).toHaveLength(7);
+    expect(standingMarks(staff('C4 E4 D5 B4 F4 A4 C4 E4 D5 B4', { marks })).map((m) => [m.kind, m.from])).toEqual([['firstTheme', 0], ['firstTheme', 6]]);
+    expect(standingMarks(staff(SONATA, { marks: [{ from: 2, to: 3, kind: 'secondHome' }, { from: 8, to: 9, kind: 'secondAway' }, { from: 4, to: 5, kind: 'firstTheme' }] }))).toHaveLength(0);
+  });
+
   it('ft_1_39.AC15 the notes a variation adds are those that are not its theme’s on their own beats', () => {
     expect(part('C4 E4 C4 D4 E4 G4', [2], 'newNotes', [2, 2, 1, 1, 1, 1])).toEqual([3, 5]);
     expect(part('C4 E4 C4 E4 D4 G4', [2], 'newNotes', [2, 2, 1, 1, 1, 1])).toBeNull();

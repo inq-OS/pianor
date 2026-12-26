@@ -5,7 +5,7 @@ import littleSteps from '../../../tests/golden/little-steps.chart.json';
 import { chartWith } from '../../../tests/helpers/charts';
 import { chartSchema, sliceChart } from '../chart';
 import { layoutStaff } from './staff';
-import { DEFAULT_STAFF_SETTINGS, READABLE_STAFF_SPACE, followOf, layoutForSettings, layoutOnPaper, layoutSection, staffSettingsSchema, type StaffSettings } from './staffSettings';
+import { DEFAULT_STAFF_SETTINGS, READABLE_STAFF_SPACE, followOf, layoutForSettings, layoutOnPaper, layoutWholeOnPaper, layoutSection, staffSettingsSchema, type StaffSettings } from './staffSettings';
 
 /** The practice screen's staff area at 1366x768 (the window minus 52 art pixels of bars at 4x). */
 const LAPTOP = { width: 1366, height: 768 - 52 * 4 };
@@ -152,6 +152,14 @@ describe('ft_1_39.AC12 a lesson\'s staff stays on its paper', () => {
     }
     const room = { viewport: LAPTOP };
     expect(layoutOnPaper(steps, room, settings)).toEqual(layoutForSettings(steps, room, settings));
+  });
+
+  it('ft_1_39.AC15 a tune to find a place in is all on its paper, whatever lines the player likes', () => {
+    const tune = (count: number) => chartWith(Array.from({ length: count * 4 }, (_, i) => ({ tick: i * 480, dur: 480, midi: 60 + (i % 3) * 2 })));
+    for (const viewport of [{ width: 1900, height: 700 }, { width: 1260, height: 520 }]) for (const lines of [1, 2, 'all'] as const) for (const count of [3, 5, 6, 7]) {
+      const whole = layoutWholeOnPaper(tune(count), { viewport, maxStaffSpace: 40, minStaffSpace: 6 }, { lines, barsPerLine: 'auto' });
+      expect([whole.fits, whole.pageCount, whole.systems.reduce((sum, line) => sum + line.barCount, 0)], `${count} bars, ${lines} lines, ${viewport.width}`).toEqual([true, 1, count]);
+    }
   });
 
   it('a phrase of five bars on a low paper goes on one line, where its notes are bigger; one of four stays as it was', () => {
