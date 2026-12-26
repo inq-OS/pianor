@@ -339,7 +339,7 @@ Check: `src/core/editor/entryPrefs.test.ts` "ft_1_02d.AC34 the cursor following 
 
 The lesson (Twinkle's first four bars) is learned by the same plan as any piece, its progress kept only for the intro, so the piece itself is neither counted as learned nor as played. At the learned moment the screen waits for a key, which goes on to the room's practise stage; the clef does not fly to the book in the intro.
 
-Check: `src/game/practice/introLearning.test.ts` "ft_1_31.AC8 starts from the beginning, keeps its steps for the next run only, and never saves the piece"; `tests/e2e/intro.spec.ts` "ft_1_31.AC1 ft_1_31.AC2 ft_1_31.AC3 ft_1_31.AC4 ft_1_31.AC6 ft_1_31.AC8 a new player is shown the room and the map and walked through learning bar by bar, practise and taking turns on Twinkle"
+Check: `src/game/practice/introLearning.test.ts` "ft_1_31.AC8 starts from the beginning, keeps its steps for the next run only, and never saves the piece"; `tests/e2e/intro.spec.ts` "ft_1_31.AC1 ft_1_31.AC2 ft_1_31.AC3 ft_1_31.AC4 ft_1_31.AC6 ft_1_31.AC8 ft_1_31.AC9 a new player is shown the room and the map and walked through learning bar by bar, practise and taking turns on Twinkle"
 
 ## d298
 

@@ -5,7 +5,7 @@ import { growingRange, readingRange } from '../core/trainer/readingRound';
 import type { TrainerRange } from '../core/trainer/noteTrainer';
 import { QUICK_MS, type ExercisePay } from '../core/progression/exercisePay';
 import { AskByNeed } from '../core/trainer/askByNeed';
-import { createDrillRound, createRound, giveKey, noteWorth, pressKey, tellLost, type PressVerdict, type TrainerRound } from '../core/trainer/noteTrainer';
+import { createDrillRound, createRound, giveKey, noteWorth, pressKey, regrown, tellLost, type PressVerdict, type TrainerRound } from '../core/trainer/noteTrainer';
 import { createDrillQueue, drillDue, drillNotes, noteAnswerItem, NoteTally, type PracticeRecord } from '../core/trainer/noteDrill';
 import { dayString } from '../io/teacher/teacherDesk';
 import { roundResultLine } from '../core/trainer/trainerResult';
@@ -300,7 +300,11 @@ export class NoteTrainerScene extends PixelScene {
       if (!this.scene.isActive()) return;
       this.book = book;
       // the visit's first reading, just after its first note was shown: that note stays, the next ones come by need (ft_0_17.AC15)
-      this.needs.start(book);
+      // its notes and what they hold are counted with it at once, so the XP goal never jumps at the first answer
+      if (this.needs.start(book) && !this.drilling) {
+        this.round = regrown(this.round);
+        if (this.stepIndex === LEVEL_STEP) this.levelRange = this.round.range;
+      }
       this.redraw();
     });
   }

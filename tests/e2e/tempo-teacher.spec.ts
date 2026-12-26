@@ -47,7 +47,7 @@ test('ft_1_35.AC8 the teacher turns a Tempo aid off and sets a Tempo number for 
   for (const note of ['Book: tidy card', 'offers to tidy', 'phrase book only']) await expect.poll(book).toContain(note);
   // the stand's exercises
   await press(page, 'teacherLearnHelp', 'Next');
-  for (const note of ['Exercises on the stand', 'Transpose', 'in another key']) await expect.poll(book).toContain(note);
+  for (const note of ['Exercises on the board', 'Transpose', 'in another key']) await expect.poll(book).toContain(note);
   // the laps of marked bars (core_03 rule 11), past the stand's other pages, then the Tempo layer's aids
   while (!(await book()).includes('Marked bars')) await press(page, 'teacherLearnHelp', 'Next');
   while (!(await book()).includes('Tempo aids')) await press(page, 'teacherLearnHelp', 'Next');

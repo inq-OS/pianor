@@ -74,6 +74,15 @@ function skipCorner(screen: Size, size: Size, busy: readonly Rect[]): { x: numbe
   return corners.find(clear) ?? corners[0]!;
 }
 
+/** The arrow's x: at the light's middle, or where Kiur or his line reach into its row (a light as tall as the staff), the nearest place along the light clear of them. */
+function arrowClear(at: { readonly x: number; readonly y: number }, light: Rect, words: readonly Rect[]): number {
+  const { arrow, gap } = SPOTLIGHT;
+  const inRow = words.filter((r) => at.y < r.y + r.h && r.y < at.y + arrow.h);
+  const clear = (x: number) => inRow.every((r) => x + arrow.w + gap <= r.x || r.x + r.w + gap <= x);
+  const places = [at.x, ...inRow.flatMap((r) => [r.x - gap - arrow.w, r.x + r.w + gap])].filter((x) => x >= light.x && x + arrow.w <= light.x + light.w && clear(x));
+  return places.sort((a, b) => Math.abs(a - at.x) - Math.abs(b - at.x))[0] ?? at.x;
+}
+
 function placeShown(input: { screen: Size; spot: Rect | null; kiur: Size; line: Size }): Omit<SpotlightLayout, 'skip'> {
   const { screen, kiur, line } = input;
   const { margin, gap, arrow } = SPOTLIGHT;
@@ -98,11 +107,12 @@ function placeShown(input: { screen: Size; spot: Rect | null; kiur: Size; line: 
   const kiurLeft = cx >= screen.w / 2;
   const kx = kiurLeft ? margin : screen.w - margin - kiur.w;
   const lineX = kiurLeft ? clamp(kx + kiur.w + gap, margin, screen.w - margin - line.w) : clamp(kx - gap - line.w, margin, screen.w - margin - line.w);
+  const kiurAt = { x: kx, y: rowTop + rowH - kiur.h }, lineAt = { x: lineX, y: rowTop + Math.max(0, Math.floor((kiur.h - line.h) / 2)) };
   return {
     shades,
     light,
-    arrow: arrowAt,
-    kiur: { x: kx, y: rowTop + rowH - kiur.h, facing: kiurLeft ? 'right' : 'left' },
-    line: { x: lineX, y: rowTop + Math.max(0, Math.floor((kiur.h - line.h) / 2)) },
+    arrow: { ...arrowAt, x: arrowClear(arrowAt, light, [{ ...kiurAt, ...kiur }, { ...lineAt, ...line }]) },
+    kiur: { ...kiurAt, facing: kiurLeft ? 'right' : 'left' },
+    line: lineAt,
   };
 }

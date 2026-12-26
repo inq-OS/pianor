@@ -37,6 +37,16 @@ describe('ListenAlong (kuula on the piano screen)', () => {
     expect(piano.ons.map((n) => [n.midi, n.at])).toEqual([[60, 200], [62, 1200], [64, 2200]]);
   });
 
+  it('ft_1_31.AC9 plays one bar alone, from its own beginning', () => {
+    const { timers, piano, along } = rig();
+    along.start(piece(), 100, () => {}, undefined, 500);
+    timers.advance(200 + 10);
+    expect(along.changed()).toEqual([1]); // the notes keep their places on the staff
+    expect(along.elapsedMs()).toBe(10);
+    timers.advance(5000);
+    expect(piano.ons.map((n) => [n.midi, n.at])).toEqual([[62, 200], [64, 700]]);
+  });
+
   it('lights the notes as they sound and reports a change only once', () => {
     const { timers, along } = rig();
     along.start(piece(), 100, () => {});

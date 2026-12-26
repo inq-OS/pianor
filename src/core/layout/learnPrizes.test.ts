@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { LearnRewards } from '../learn/progress';
 import type { PrizeFocus } from '../learn/view';
-import { PRIZE, prizeColumn } from './learnPrizes';
+import { playTicks, PRIZE, prizeColumn } from './learnPrizes';
 
 const S = 10;
 const RIGHT = 1000;
@@ -76,5 +76,17 @@ describe('prizeColumn', () => {
 
   it('draws nothing for a piece with nothing to learn', () => {
     expect(column({ chunks: [], piece: null }, focus())).toEqual({ glyphs: [], stem: null });
+  });
+});
+
+describe('playTicks', () => {
+  it('ft_1_31.AC9 a circle for each play, ticked when done, the next one lit, clear under every prize of the column', () => {
+    const { ticks, box } = playTicks(S, RIGHT, { done: 1, of: 3 });
+    expect(ticks.map((t) => t.state)).toEqual(['done', 'next', 'later']);
+    const foot = Math.max(...column({ chunks: [fresh.chunks[0]!], piece: null }, focus()).glyphs.map((g) => g.box.y + g.box.h));
+    expect(box.y).toBeGreaterThanOrEqual(foot);
+    expect(box.x).toBeGreaterThanOrEqual(RIGHT - PRIZE.room * S);
+    expect(box.x + box.w).toBeLessThanOrEqual(RIGHT);
+    for (const [i, t] of ticks.entries()) if (i > 0) expect(t.x - ticks[i - 1]!.x).toBeGreaterThan(2 * t.r);
   });
 });

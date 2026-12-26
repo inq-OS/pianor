@@ -31,7 +31,6 @@ import { paintCounter, paintTrinket, THING_QUESTS, thingsPalette } from './ui/pi
 import { paintPushpin, pushpinPalette } from './ui/pixel/paint/pushpin';
 import { spotStageOf } from '../core/learn/spots';
 import { paintTotem, totemPalette } from './ui/pixel/paint/totem';
-import type { SceneText } from './ui/pixel/SharpText';
 import { SharpImage } from './ui/sharp/SharpImage';
 import { dayLeaf, PAPER } from './ui/sharp/pieceMapShapes';
 import { ellipse, loop, pt, rect } from './ui/sharp/shapes';
@@ -121,7 +120,6 @@ export class PieceMapScene extends RoomPictureScene {
   questsShown: SideQuest[] = [];
   /** The stages inked on the paper, in their looks, for the tests. */
   stagesShown: StageOnMap[] = [];
-  private readonly stageNames = new Map<string, SceneText>();
 
   constructor(key: SceneKey = 'pieceMap') {
     super(key);
@@ -164,11 +162,6 @@ export class PieceMapScene extends RoomPictureScene {
         });
       }
     });
-  }
-
-  /** A stage's name under it belongs to its light. */
-  override helpAreas(): ReturnType<RoomPictureScene['helpAreas']> {
-    return { ...super.helpAreas(), ...Object.fromEntries([...this.stageNames].map(([layer, name]) => [layer, name.getBounds()])) };
   }
 
   /** Rolls the map up into the room (rule 6), then opens it; the road, a screen of its own, opens at once. */
@@ -234,7 +227,6 @@ export class PieceMapScene extends RoomPictureScene {
     const onPaper = this.root.length;
     if (live) this.legendButtons(table, layout);
     this.mapTitle(table, layout.title, pieceTitle(chart), title);
-    this.stageNames.clear();
     gates.forEach((gate, i) => {
       const place = layout.gates[i];
       if (!place) return;
@@ -243,10 +235,11 @@ export class PieceMapScene extends RoomPictureScene {
       // the pin is part of the stage: one press over both
       const pin = this.mistakePin(table, gate, place);
       const mark = pin ? around(stage, pin) : stage;
-      if (live) this.button({ ...rectCentre(mark), label: name, tooltip: name, picture: createBitmap(Math.ceil(mark.w), Math.ceil(mark.h)), onClick: () => pressGate(this, gate, chart.id, 'pieceMap', rectCentre(mark)) });
       const under = place.under, middle = under.x + under.w / 2;
       const named = this.labelOnTable(table, middle, under.y, name, PAPER.ink, { centre: true, hang: true, scale: ROOM_MAP.words.scale });
-      this.stageNames.set(gate.layer, named);
+      // the name under the stage is part of its press too: a child presses the word
+      const press = around(mark, { x: named.x, y: named.y, w: named.width * named.scaleX, h: LINE_HEIGHT * named.scaleY });
+      if (live) this.button({ ...rectCentre(press), label: name, tooltip: name, picture: createBitmap(Math.ceil(press.w), Math.ceil(press.h)), onClick: () => pressGate(this, gate, chart.id, 'pieceMap', rectCentre(mark)) });
       // what follows starts under the words as drawn: upright words stand taller than the flat rows they lie on
       const below = (text: { y: number; scaleY: number }): number => offTable(table, middle, text.y + LINE_HEIGHT * text.scaleY).y;
       let y = below(named) + 1;

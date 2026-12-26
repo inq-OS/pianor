@@ -81,6 +81,8 @@ const SECOND_DOT = 0.5;
 
 const MARGIN_X = 2; // all in staff spaces
 const MARGIN_Y = 1;
+/** With a run's or a section's marks over the first line (`markRoom`) the lines stand this much lower on the sheet, at the same size. */
+const MARK_SHIFT = 0.3;
 /** The key signature: its first accidental is centred `KEY_HALF` from the left of `KEY_START` (after the clef), and each one takes `KEY_STEP`. */
 const KEY_START = 3.6;
 const KEY_HALF = 0.6;
@@ -701,7 +703,7 @@ function spacedOffset(columns: BarSpacing['columns'], tick: number, barTicks: nu
 
 /**
  * The part of a bar where its notes go, between the padding after the bar line and before the next: a note `t` ticks into
- * a bar of `n` ticks sits at `left + t / n * width` (unless it fills the bar alone and is centred). Hit testing inverts it.
+ * a bar of `n` ticks sits at `left + t / n * width` (a rest that fills the bar is centred instead). Hit testing inverts it.
  */
 export function barInner(bar: Pick<BarLayout, 'x' | 'width' | 'restOf'>, staffSpace: number): { left: number; width: number } {
   const pad = staffSpace / (bar.restOf ?? 1);
@@ -1144,14 +1146,15 @@ function barlineKind(frame: Frame, index: number): StaffLayout['barlines'][numbe
 }
 
 /** Systems (lines) and pages: where each staff, bar and bar line goes. */
-function layoutSystems(staves: readonly StaffSpec[], frame: Frame, vp: StaffLayoutOptions['viewport']): Systems {
+function layoutSystems(staves: readonly StaffSpec[], frame: Frame, vp: StaffLayoutOptions['viewport'], markRoom = false): Systems {
   const { plan, request, systemUnits, accidentalPlan } = frame;
   const S = plan.staffSpace;
   const barCount = request.barCount;
   const systemHeight = systemUnits * S;
   // A page is centred like a whole piece; every page uses the places of a full page, so lines never move between pages.
   const totalHeight = blockUnits(plan.perPage, systemUnits, request.lineGap) * S;
-  const offsetY = Math.max(0, (vp.height - totalHeight) / 2) + MARGIN_Y * S;
+  const margin = Math.max(0, (vp.height - totalHeight) / 2) + MARGIN_Y * S;
+  const offsetY = margin + (markRoom ? MARK_SHIFT * S : 0);
   const pitch = systemHeight + request.lineGap * S;
   const staffLeft = MARGIN_X * S;
   const staffRight = vp.width - MARGIN_X * S;
@@ -1221,9 +1224,9 @@ function layoutSystems(staves: readonly StaffSpec[], frame: Frame, vp: StaffLayo
   }
   out.bars = shareRestRuns(out.bars, frame.runOf, S);
   if (request.scroll) {
-    // as much room under the last line as over the first, and never shorter than the window
-    const lastBottom = offsetY + (plan.systemCount - 1) * pitch + systemHeight;
-    out.strip = { firstTop: offsetY, pitch, slot: systemHeight, height: Math.max(vp.height, lastBottom + offsetY) };
+    // as much room under the last line as over the first, and never shorter than the window; lines that fitted it still do when lowered for marks
+    const lastBottom = margin + (plan.systemCount - 1) * pitch + systemHeight;
+    out.strip = { firstTop: offsetY, pitch, slot: systemHeight, height: Math.max(vp.height, lastBottom + margin) };
   }
   return out;
 }
@@ -1243,29 +1246,17 @@ interface Placer {
   bars: readonly BarLayout[];
   systems: readonly SystemLayout[];
   accidentalPlan: AccidentalPlan;
-  /** A note's or rest's x in its bar; `centred` for an event alone in a bar it fills. */
+  /** A note's or rest's x in its bar; `centred` for a rest that fills it. */
   xAt(bar: BarLayout, tick: number, centred: boolean): number;
-  /** Bars where something is shorter than the bar, on any staff: nothing in them is centred. */
-  open: ReadonlySet<number>;
-  /** A note that fills its bar stands at the bar's start all the same (`StaffLayoutOptions.fullNotesAtStart`). */
-  fullNotesAtStart: boolean;
   /** With a reserve (the piece editor): the furthest stem tips, in staff positions, a beam may reach without moving the staff. */
   tipLimits: { low: number; high: number } | undefined;
 }
 
 const yOf = (staff: StaffInfo, position: number, S: number) => staff.bottomLineY - (position * S) / 2;
 
-function makePlacer(chart: Chart, staves: readonly StaffSpec[], frame: Frame, placed: Systems, naming: NoteNaming, chordNames: StaffLayoutOptions['chordNames'], reserve: StaffReserve | undefined, fullNotesAtStart: boolean): Placer {
+function makePlacer(chart: Chart, frame: Frame, placed: Systems, naming: NoteNaming, chordNames: StaffLayoutOptions['chordNames'], reserve: StaffReserve | undefined): Placer {
   const S = frame.plan.staffSpace;
   const { fullOf } = frame;
-  // A bar is "open" when something in it is shorter than the bar, on any staff. Only in a bar where every event on every
-  // staff fills the whole bar is the event centred (a whole note in 4/4): a whole note under two half notes must sit
-  // under the first half note, not under the second, or the student reads the hands as playing at different times.
-  const open = new Set<number>();
-  for (const s of staves) {
-    for (const { note } of s.notes) if (note.dur !== fullOf(note.bar)) open.add(note.bar);
-    for (const { rest } of s.rests) if (rest.dur !== fullOf(rest.bar)) open.add(rest.bar);
-  }
   // A note's x: its share of the bar's width, plus the room its accidentals took before it (accidentalRoomAt), so the spacing grows by the accidentals' width.
   const spacing = frame.spacing;
   const xAt = (bar: BarLayout, tick: number, centred: boolean) => {
@@ -1287,7 +1278,7 @@ function makePlacer(chart: Chart, staves: readonly StaffSpec[], frame: Frame, pl
       bar.columns = (spacing[bar.index]?.columns ?? []).map((c) => ({ tick: c.tick, x: xAt(bar, startTick + c.tick, false) }));
     }
   }
-  return { S, naming, chordNames, chart, leaning: leaningOf(chart), fullOf, bars: placed.bars, systems: placed.systems, accidentalPlan: frame.accidentalPlan, xAt, open, fullNotesAtStart, tipLimits: reserve ? reserveTipLimits(reserve) : undefined };
+  return { S, naming, chordNames, chart, leaning: leaningOf(chart), fullOf, bars: placed.bars, systems: placed.systems, accidentalPlan: frame.accidentalPlan, xAt, tipLimits: reserve ? reserveTipLimits(reserve) : undefined };
 }
 
 /** The stem direction a chord gets on its own: from its lowest and highest heads. */
@@ -1383,7 +1374,8 @@ function chordGlyphs(
   const low = positions[0]!;
   const high = positions[positions.length - 1]!;
   const up = beam.stemUp ?? chordStemUp(low, high);
-  const column = p.xAt(bar, first.note.tick, !p.fullNotesAtStart && first.note.dur === p.fullOf(bar.index) && !p.open.has(bar.index)) + shift;
+  // a note that fills its bar too stands at its own beat, where its key is pressed, never in the bar's middle (d022)
+  const column = p.xAt(bar, first.note.tick, false) + shift;
   const headRx = (value === 'whole' ? GLYPH.head.rxWhole : GLYPH.head.rx) * S * k;
   const headRy = GLYPH.head.ry * S * k;
   // From the end where the stem starts: a head a second from the one before it goes to the other side of the stem.
@@ -1984,14 +1976,14 @@ export function layoutStaff(sounding: Chart, options: StaffLayoutOptions): Staff
   const frame = planFrame(chart, staves, keys, meters, options);
   const { plan } = frame;
   const S = plan.staffSpace;
-  const placed = layoutSystems(staves, frame, vp);
+  const placed = layoutSystems(staves, frame, vp, options.markRoom);
 
   const timeSignatures: TimeSignatureLayout[] = [
     ...placed.systems[0]!.staves.map((st) => timeSignatureAt(0, st, meter, placed.staffLeft + timeSignatureX(fifths) * S, S)),
     ...placed.timeSignatures,
   ];
 
-  const placer = makePlacer(chart, staves, frame, placed, options.noteNaming ?? 'B', options.chordNames, options.reserve, options.oneLine === true || options.fullNotesAtStart === true);
+  const placer = makePlacer(chart, frame, placed, options.noteNaming ?? 'B', options.chordNames, options.reserve);
   const clefChanges = layoutClefChanges(placer, staves);
   const perStaff = staves.map((staffSpec, staffIndex) => {
     const rests = layoutStaffRests(placer, staffSpec, staffIndex).filter((r) => !frame.runOf.has(r.bar));
