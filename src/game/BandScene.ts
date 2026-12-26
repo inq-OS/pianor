@@ -24,6 +24,7 @@ import { contextOf } from './context';
 import { dayString } from '../io/teacher/teacherDesk';
 import { startScene } from './scenes';
 import { C, PALETTE } from './ui/pixel/palette';
+import type { PixelButton } from './ui/pixel/PixelObjects';
 import { PixelScene, type MenuItem, type ToolbarItem } from './ui/pixel/PixelScene';
 import { talkColour } from './ui/pixel/talkArt';
 import type { Bitmap } from './ui/pixel/bitmap';
@@ -93,6 +94,8 @@ export class BandScene extends PixelScene {
   private notes: Phaser.GameObjects.Graphics | null = null;
   private now: Phaser.GameObjects.Graphics | null = null;
   private lines: readonly BandLine[] = [];
+  /** The jobs that are not the student's, for the help. */
+  private othersParts: PixelButton[] = [];
 
   constructor() {
     super('band');
@@ -299,6 +302,10 @@ export class BandScene extends PixelScene {
     ];
   }
 
+  override helpAreas(): ReturnType<PixelScene['helpAreas']> {
+    return { ...super.helpAreas(), part: this.othersParts.map((b) => b.screenRect()) };
+  }
+
   protected draw(): void {
     const { width } = this.px;
     this.sky();
@@ -311,6 +318,7 @@ export class BandScene extends PixelScene {
     const today = dayString(new Date(contextOf(this).flags.sky.now ?? Date.now())), ahead = this.world && eveningAhead(this, this.world, today, this.opened.host), plate = ahead ? this.drawAhead(ahead, right) : 0;
     this.topBarTitle(this.titleOf(this.tune), right - left - 4 - plate).x = left + 2;
     this.lines = layout.lines;
+    this.othersParts = [];
     const ink = this.add.graphics();
     this.root.add(ink);
     for (const { job, who, roll, rounds } of layout.lines) {
@@ -322,6 +330,7 @@ export class BandScene extends PixelScene {
         tooltip: t('band.who'), onClick: () => this.openSitters(button, job),
       });
       button.setActive(own);
+      if (!own) this.othersParts.push(button);
       if (ahead && sitter !== null && !own) this.drawChair(who, sitter, ahead.come.includes(sitter));
       if (leads) {
         // from the line's end inward: the fuller part, and beside the tune the chords for the other hand

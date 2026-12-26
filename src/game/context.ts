@@ -25,6 +25,7 @@ import type { ProfileService } from './profile/ProfileService';
 import type { SkyPhase } from '../core/sky/skyPhase';
 import type { Weather } from '../core/sky/weather';
 import type { Wind } from '../core/sky/wind';
+import type { Help } from './help/Help';
 import type { Reports } from './report/reports';
 import type { SaveSign } from './saveSign';
 
@@ -178,6 +179,8 @@ export interface GameContext {
   savesPersist: boolean;
   /** The lost-save sign left of the gear: a save whose result a screen does not show itself goes through it. */
   saveSign: SaveSign;
+  /** Help on every screen (ft_1_97): the "?" and F1. Absent on dev pages. */
+  help?: Help;
   /** Bug reports (ft_1_16): every screen has a beetle for one while this is there. Absent in a release build and on dev pages. */
   reports?: Reports;
   /** The on-screen keyboard switch on the settings screen's toolbar (d099). */

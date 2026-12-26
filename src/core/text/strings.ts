@@ -1,3 +1,4 @@
+import { helpText } from './help.ts';
 import { language } from './language.ts';
 import { stringsEt } from './strings.et.ts';
 
@@ -7,6 +8,7 @@ import { stringsEt } from './strings.et.ts';
  * other count ("1 note", "3 notes"; Estonian "1 noot", "3 nooti").
  */
 export const strings = {
+  ...helpText,
   'screen.tooSmall': 'Make me bigger + F11!',
   'screen.startFailed': 'The game could not start. Reload the page.',
   'screen.troubleTip': 'Something went wrong. If the game stops, reload the page.',

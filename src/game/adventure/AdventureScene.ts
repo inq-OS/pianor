@@ -170,6 +170,8 @@ import { songIdOfChart } from '../../core/song/chartId';
 import { lastPlayDay } from '../../core/curriculum/fromLog';
 import { dayString } from '../../io/teacher/teacherDesk';
 import { type LifeLayer, type PictureFigure, type SceneDive, type SceneFire, type SceneLife, type ScenePicture, type SceneTower } from './sceneLife';
+import type { HelpTopic } from '../../core/help/topics';
+import { areaOfPicture } from '../help/areas';
 
 /** How long the view takes to pan down into a place's second view, or up out of it (ft_1_19). */
 const PAN_MS = 900;
@@ -754,6 +756,25 @@ export class AdventureScene extends PixelScene {
   override update(time: number): void {
     super.update(time);
     this.evening?.update();
+  }
+
+  /** A round over the scene is another screen to the student than the place it is in. */
+  override helpTopic(): HelpTopic | null {
+    if (this.visiting) return null;
+    if (this.exchange || this.teach) return 'exchange';
+    return this.evening ? 'evening' : this.book ? 'phraseBook' : 'place';
+  }
+
+  override helpAreas(): ReturnType<PixelScene['helpAreas']> {
+    const arrow = [...this.exitArrows.values()][0], person = [...this.presses.values()][0];
+    return { ...super.helpAreas(), who: person?.screenRect(), ways: arrow ? areaOfPicture(arrow) : null };
+  }
+
+  /** The ways show their arrows while the help points at one. */
+  override helpOpened(topic: HelpTopic): void {
+    super.helpOpened(topic);
+    this.hintWays();
+    this.showArrows();
   }
 
   /** Shows every way's arrow for a moment: as the visit opens, and as a gliding view lands where the ways are others. */

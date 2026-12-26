@@ -1,3 +1,4 @@
+import { helpTextEt } from './help.et.ts';
 import type { StringKey } from './strings.ts';
 
 /**
@@ -6,6 +7,7 @@ import type { StringKey } from './strings.ts';
  * punishment words. Placeholders `{name}` are filled by `t` as in English. Wording is to be checked by a native speaker.
  */
 export const stringsEt: Record<StringKey, string> = {
+  ...helpTextEt,
   'screen.tooSmall': 'Tee mind suuremaks + F11!',
   'screen.startFailed': 'Mäng ei saanud käivituda. Laadi leht uuesti.',
   'screen.troubleTip': 'Midagi läks valesti. Kui mäng seisma jääb, laadi leht uuesti.',

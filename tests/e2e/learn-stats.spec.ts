@@ -110,7 +110,7 @@ test.describe('the learning stats of a piece (ft_1_32)', () => {
     const errors = await openGame(page);
     await seedRuns(page);
     await openLearnStats(page);
-    await press(page, '?');
+    await press(page, 'i');
     let texts = await sceneTexts(page, 'learn-stats');
     expect(texts).toContain('What to work on');
     // the latest three runs: no stop, the third bar slow, the left hand the uneven one

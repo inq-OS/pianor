@@ -111,6 +111,8 @@ export interface ToolbarInput {
   back: boolean;
   /** The settings gear: false on the settings screen itself. */
   settings: boolean;
+  /** The "?" that opens the screen's help (ft_1_97). */
+  help?: boolean;
   /** The beetle that reports a bug (ft_1_16); none in a release build. */
   report?: boolean;
   /** The on-screen keyboard switch at the right end: only on the settings screen (a developer's tool, d099). */
@@ -130,7 +132,9 @@ export interface ToolbarLayout {
   xpText: Rect | null;
   items: { rect: Rect; iconOnly: boolean }[];
   settings: Rect | null;
-  /** The beetle (ft_1_16): left of settings, or in its place where there is none; null when not asked for. */
+  /** The "?" (ft_1_97): left of settings, whose place stays free where there is none; null when not asked for. */
+  help: Rect | null;
+  /** The beetle (ft_1_16): left of settings and the "?", or in its place where there is none; null when not asked for. */
   report: Rect | null;
   keys: Rect | null;
   /** False when even narrow icons-only items do not fit: a screen's test must fail. */
@@ -146,13 +150,15 @@ const BUTTON_HEIGHT = 16;
 const REPORT_WIDTH = 12;
 /** The room between it and the gear. */
 const REPORT_APART = 5;
+/** The "?" of the help (ft_1_97), beside the gear: a square, so a crowded bar keeps its room. */
+const HELP_WIDTH = BUTTON_HEIGHT;
 const BUTTON_Y = (TOOLBAR_ROWS - BUTTON_HEIGHT) / 2;
 const ICON_WIDTH = 22;
 /** The last step for a bar too full for icons: the icons closer together and only as narrow as the bar needs, at the narrowest a square as high as the button. */
 const NARROW_ICON_WIDTH = BUTTON_HEIGHT;
 const NARROW_GAP = 2;
 /** The most a button with a word and no icon gives up of its width on a bar too full. */
-const WORD_SHAVED = 8;
+const WORD_SHAVED = 12;
 const TEXT_HEIGHT = 7;
 const TEXT_Y = Math.floor((TOOLBAR_ROWS - TEXT_HEIGHT) / 2);
 const NAME_GAP = 6;
@@ -197,7 +203,7 @@ export function toolbarLayout(input: ToolbarInput): ToolbarLayout {
 
 /** Where the right group starts: the first item, or the beetle, or settings, or the keyboard switch, or the right edge. */
 function rightStart(layout: ToolbarLayout, width: number): number {
-  return layout.items[0]?.rect.x ?? layout.report?.x ?? layout.settings?.x ?? layout.keys?.x ?? width - EDGE;
+  return layout.items[0]?.rect.x ?? layout.report?.x ?? layout.help?.x ?? layout.settings?.x ?? layout.keys?.x ?? width - EDGE;
 }
 
 function place(input: ToolbarInput, xpNumbers: boolean, iconsOnly: boolean, narrow: boolean, reportAtEdge = false): ToolbarLayout {
@@ -233,6 +239,12 @@ function place(input: ToolbarInput, xpNumbers: boolean, iconsOnly: boolean, narr
     settings = button(right - ICON_WIDTH, ICON_WIDTH);
     right = settings.x - GAP;
   }
+  let help: Rect | null = null;
+  if (input.help) {
+    // the gear's place stays free on a screen without one, so the sign is in one place on every screen
+    help = button((reportAtEdge ? right : Math.min(right, input.width - EDGE - ICON_WIDTH - GAP)) - HELP_WIDTH, HELP_WIDTH);
+    right = help.x - GAP;
+  }
   let report: Rect | null = null;
   if (input.report) {
     // one place on every screen, where a gear would be stays free on one without it; apart from the gear, so a press meant for
@@ -255,7 +267,7 @@ function place(input: ToolbarInput, xpNumbers: boolean, iconsOnly: boolean, narr
     return { rect, iconOnly: iconsOnly };
   });
   const rightStart = widths.length > 0 ? right - itemsWidth : right;
-  return { back, name, rank, xpBar, xpText, items, settings, report, keys, fits: leftEnd + SPLIT <= rightStart };
+  return { back, name, rank, xpBar, xpText, items, settings, help, report, keys, fits: leftEnd + SPLIT <= rightStart };
 }
 
 /**
@@ -263,7 +275,7 @@ function place(input: ToolbarInput, xpNumbers: boolean, iconsOnly: boolean, narr
  * stay as the door and the gear in the places they had in the toolbar): the toolbar's own places, now over the
  * top corners of the main area. In rows from the screen's top.
  */
-export function frameCorners(width: number): { back: Rect; settings: Rect; report: Rect } {
-  const bar = toolbarLayout({ width, back: true, settings: true, report: true, keys: false, player: null, items: [] });
-  return { back: bar.back!, settings: bar.settings!, report: bar.report! };
+export function frameCorners(width: number, options: { help?: boolean } = {}): { back: Rect; settings: Rect; help: Rect | null; report: Rect } {
+  const bar = toolbarLayout({ width, back: true, settings: true, help: options.help === true, report: true, keys: false, player: null, items: [] });
+  return { back: bar.back!, settings: bar.settings!, help: bar.help, report: bar.report! };
 }
