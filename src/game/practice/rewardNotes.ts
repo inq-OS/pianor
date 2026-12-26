@@ -1,3 +1,4 @@
+import { meterSign } from '../../core/layout/meterSign';
 import type { Medal } from '../../core/learn/progress';
 import { blit, createBitmap, fromAscii, type Bitmap } from '../ui/pixel/bitmap';
 import { C } from '../ui/pixel/palette';
@@ -55,24 +56,22 @@ export function clefPrize(medal: Medal | null): Bitmap {
   return fromAscii(CLEF, { '.': C.clear, ...COLOURS[medal ?? 'todo'] });
 }
 
+/** The time signature's sign (`meterSign`) without its outline, 10 rows with it as the clef: the half circle, the full one, and the cut's column. */
+const METER = {
+  half: ['..####..', '.##...#.', '##......', '##......', '##......', '##......', '.##...#.', '..####..'],
+  circle: ['..####..', '.##..##.', '##....##', '##....##', '##....##', '##....##', '.##..##.', '..####..'],
+} as const;
+const METER_CUT_COLUMN = 4;
+
 /**
- * The time signature prize of a piece (ft_1_64 rule 9): its own two numbers stacked in the staff's 3 by 5 pixel digits, each
- * cell in its medal's fill with the dark outline round the digits, or only the outline before it is won (null). 13 rows high.
+ * The time signature prize of a piece (ft_1_64 rule 9): its sign, the C of the old notation or the circle of a bar of three, in
+ * its medal's fill with the dark outline round it, or only the outline before it is won (null). As tall as the clef; the gems
+ * of the beats are left to the large one. TODO(painter, R2) in ft_1_32.
  */
 export function signaturePrize(num: number, den: number, medal: Medal | null): Bitmap {
-  const line = (value: number): string[] => {
-    const text = String(value);
-    return [0, 1, 2, 3, 4].map((r) => [...text].map((ch) => DIGITS[ch]?.[r] ?? '...').join('.'));
-  };
-  const top = line(num);
-  const bottom = line(den);
-  const width = Math.max(top[0]!.length, bottom[0]!.length);
-  const pad = (row: string) => {
-    const left = Math.floor((width - row.length) / 2);
-    return '.'.repeat(left) + row + '.'.repeat(width - row.length - left);
-  };
-  const inner = [...top.map(pad), '.'.repeat(width), ...bottom.map(pad)].map((row) => `.${row}.`);
-  const grid = ['.'.repeat(width + 2), ...inner, '.'.repeat(width + 2)];
+  const sign = meterSign(num, den);
+  const inner = METER[sign.shape].map((row) => [...row].map((ch, x) => (sign.cut && x === METER_CUT_COLUMN ? '#' : ch)).join(''));
+  const grid = ['', ...inner, ''].map((row) => `.${row.padEnd(8, '.')}.`);
   const filled = (x: number, y: number) => grid[y]?.[x] === '#';
   const rows = grid.map((row, y) => [...row].map((ch, x) => {
     if (ch === '#') return 'f';

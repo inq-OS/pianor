@@ -673,7 +673,7 @@ Check: `src/core/young/youngPlayer.test.ts` "ft_1_61.AC1 wrong presses never lig
 
 **Learn's Pulse layer trains playing in time at the student's own pace, with no click; its medal is how steady the run was, and its prizes are rests and the piece's own time signature.** Features: ft_1_64, ft_1_62.
 
-Each note's onset is judged by its gap against its written length at the following clock's beat, in percent of a beat (gold 10%, silver 15%, bronze 20%, tunable), so the keyboard's fixed delay cancels. A bar played evenly earns a quarter rest, a chunk its rest, the whole piece its own time signature (C only for a piece written in C). Speed is not this layer's: reaching the written tempo is the Autotrainer's (ft_1_35). After a few uneven runs the click comes on for one run, which counts at bronze at most.
+Each note's onset is judged by its gap against its written length at the following clock's beat, in percent of a beat (gold 10%, silver 15%, bronze 20%, tunable), so the keyboard's fixed delay cancels. A bar played evenly earns a quarter rest, a chunk its rest, the whole piece the sign of its own time signature: a jewelled C or its kin with a gem for each beat, never two plain numbers. Speed is not this layer's: reaching the written tempo is the Autotrainer's (ft_1_35). After a few uneven runs the click comes on for one run, which counts at bronze at most.
 
 Check: `src/core/learn/pulse.test.ts` "ft_1_64.AC1 a constant delay on every key changes no deviation"
 
