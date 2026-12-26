@@ -10,6 +10,7 @@ import type { Hairpin } from '../chart/directions';
 import type { OctaveLine } from '../chart/octaveLines';
 import type { RoadMark } from '../chart/roadMap';
 import { beatsSchema, clefChangesSchema, hairpinsSchema, gracesSchema, lowerSchema, motifAgain, octavesSchema, pedalsSchema, repeatsSchema, roadSchema, signsSchema, symbolsSchema, untoldTouch, wordsSchema, wrongPhrase, type BarsTwice, type StaffSign } from './phrase';
+import { isOrnamentSign } from './ornament';
 import { ALONG_ASKED, placesAsked, wrongLead, type AlongAsked } from './along';
 import { FORM_ASKED, isFormAsked, isVoiceAsked, partAsked, VOICE_ASKED, voicePlaces, wrongParts, type FormAsked, type VoiceAsked } from './form';
 import { strikesOf } from './strikes';
@@ -267,6 +268,11 @@ const findSchema = z.object({ notes: namesSchema, beats: beatsSchema, fifths: fi
   .refine((tune) => !tune.lower || (tune.asks !== undefined && isVoiceAsked(tune.asks)), { message: 'of two voices one is asked' })
   .refine((tune) => (tune.asks !== undefined ? tune.second === undefined && isFound(tune, tune.asks) : tune.second === undefined ? motifAgain(tune) !== null : tune.second < tune.beats.length), { message: 'what is asked is not in it' });
 
+/** An example to find by ear: its notes, `chords` as in a phrase, and how many of its strikes, from the first, are shown (`given`); the rest is only heard. */
+const heardSchema = z.object({ notes: namesSchema, chords: staffWriting.chords, given: z.number().int().min(1), fifths: fifthsSchema.exactOptional() }).strict()
+  .refine(strikesHold, { message: 'chords that do not add up to its notes' })
+  .refine(({ notes, chords, given }) => given < strikesOf(spelledNotes(notes).length, chords).length, { message: 'nothing is left to be heard' });
+
 export const itemsSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('step'), semitones: z.union([z.literal(1), z.literal(2)]), direction: z.enum(['up', 'down']) }),
   /** A major scale from its tonic: C and four sharp keys, or with `keys` all twelve, a flat key's written in flats. */
@@ -275,14 +281,17 @@ export const itemsSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('minorScale'), form: z.enum(['natural', 'harmonic', 'melodic']) }),
   /** The first note of the relative minor, three half steps under the major key's first note, which is shown after its key signature. */
   z.object({ kind: z.literal('relativeMinor') }),
-  /** Phrases read from the staff whole, each written out, `chords` how many of the notes each strike holds, with its `ties` and `slurs`, or a `change` of key, its lengths, signs and repeats: the student plays every note shown, in its order. With `touch` how the keys are held and struck is judged too (`touch.ts`), of single notes written once. */
-  z.object({ kind: z.literal('read'), touch: z.literal(true).exactOptional(), of: z.array(phraseSchema).min(2).refine((of) => new Set(of.map((p) => spelledNotes(p.notes).map(spellingToMidi).join(' '))).size > 1, { message: 'two different phrases at least' }) })
+  /** Phrases read from the staff whole, each written out, `chords` how many of the notes each strike holds, with its `ties` and `slurs`, or a `change` of key, its lengths, signs and repeats: the student plays every note shown, in its order. With `memory` the notes still to come are hidden from the first key on, and a wrong key shows them again from the start. With `touch` how the keys are held and struck is judged too (`touch.ts`), of single notes written once. */
+  z.object({ kind: z.literal('read'), touch: z.literal(true).exactOptional(), memory: z.literal(true).exactOptional(), of: z.array(phraseSchema).min(2).refine((of) => new Set(of.map((p) => spelledNotes(p.notes).map(spellingToMidi).join(' '))).size > 1, { message: 'two different phrases at least' }) })
     .refine(({ touch, of }) => !touch || !of.some((p) => (p.chords && !rollsAll(p)) || p.ties || p.repeats || p.road), { message: 'touch is judged of single notes and rolled chords written once: no other chords, ties or repeats' })
-    .refine(({ touch, of }) => !touch || of.every((p) => untoldTouch(spelledNotes(p.notes).length, p) === null), { message: 'a hairpin or a change of pace over too few notes to tell' }),
+    .refine(({ touch, of }) => !touch || of.every((p) => untoldTouch(spelledNotes(p.notes).length, p) === null), { message: 'a hairpin or a change of pace over too few notes to tell' })
+    .refine(({ touch, memory, of }) => !memory || (!touch && !of.some((p) => p.ties ?? p.repeats ?? p.road ?? p.graces ?? p.lower ?? p.signs?.find(([, sign]) => isOrnamentSign(sign)))), { message: 'from memory are played notes written once: no ties, repeats, ornaments or second voice, and no touch' }),
   /** Four notes, each as loud as the sign under it says ("p", "ff"): played from the softest to the loudest, or back. */
   z.object({ kind: z.literal('dynamics') }),
   /** Four notes, each as fast as the word over it says ("Largo", "Presto"): played from the slowest to the fastest, or back. */
   z.object({ kind: z.literal('tempos') }),
+  /** Notes or chords found by ear, after the first ones, which are shown (`heardQuestions.ts`). */
+  z.object({ kind: z.literal('heard'), of: z.array(heardSchema).min(2) }),
   /** A place found in a written tune: the bar where its first bar, the motif, comes back as it was, or the second phrase, which begins at the note `second`, or the notes that a word over them or the pedal is meant for, one of its parts or of its two voices (`asks`). */
   z.object({ kind: z.literal('find'), of: z.array(findSchema).min(2) }),
   /** The white key an interval away from the one shown, by its number (2 to 12): the item's sign says which ("5▲"). */

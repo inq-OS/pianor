@@ -15,9 +15,11 @@ import { topicGraph, type TopicGraph } from '../knowledge/topics';
 import { catalogTopicIds, type Catalog } from './catalog';
 
 import { rhythmItems, strikes, type WrittenBar } from './rhythm';
+import { asWritten } from './strikes';
 import type { FormAsked, VoiceAsked } from './form';
 import { ledBy, wrongLead, type AlongAsked } from './along';
 import { isPlaced, placedGroups } from './findQuestions';
+import { heardGroups } from './heardQuestions';
 import { performed, wrongOrnamentKeys } from './ornament';
 import { phraseWriting, playedPath, wrongPhrase, type BarsTwice, type StaffSign } from './phrase';
 import type { Hairpin } from '../chart/directions';
@@ -88,6 +90,10 @@ export interface LessonItem {
   lengths?: readonly number[];
   /** How the keys are held and struck is judged too (`touch.ts`). */
   touch?: true;
+  /** The answer is heard, not read: the game sounds the notes shown and then it (`heardQuestions.ts`). */
+  heard?: true;
+  /** The notes still to come are hidden once the first is played: the phrase is played from memory. */
+  memory?: true;
   /** The finger numbers written at the notes. */
   fingers?: { shown: readonly number[]; answer: readonly number[] };
   /** A bar asked in time, whole: its lengths and its meter, and whether any key taps it or its notes are played (`rhythm.ts`). */
@@ -665,6 +671,7 @@ function questions(items: LessonItems): LessonItem[] {
   if (isNamed(items)) return namedQuestions(items);
   if (isKeyItems(items)) return keyGroups(items).flat();
   if (isPlaced(items)) return placedGroups(items).flat();
+  if (items.kind === 'heard') return heardGroups(items).flat();
   switch (items.kind) {
     case 'step': {
       const { low, high } = STEP_STARTS[items.direction];
@@ -764,7 +771,7 @@ function questions(items: LessonItems): LessonItem[] {
       return items.of.map((phrase) => {
         const written = spelledNotes(phrase.notes);
         const notes = written.map(spellingToMidi), { measure } = phrase, asked = playedAs(written, phrase);
-        return { shown: notes, ...asked, read: true, ...(measure ? { measure } : {}), ...phraseWriting(phrase), ...(asked.path && phrase.symbols ? { turns: 'underTune' as const } : {}), ...(items.touch ? { touch: true } : {}), ...(phrase.ties ? { ties: phrase.ties } : {}), ...(phrase.slurs ? { slurs: phrase.slurs } : {}), ...(phrase.change ? { change: phrase.change } : {}), ...(phrase.fifths === undefined ? {} : { fifths: phrase.fifths }) };
+        return { shown: notes, ...asked, read: true, ...(measure ? { measure } : {}), ...phraseWriting(phrase), ...(asked.path && phrase.symbols ? { turns: 'underTune' as const } : {}), ...(items.touch ? { touch: true } : {}), ...(items.memory ? { memory: true } : {}), ...(phrase.ties ? { ties: phrase.ties } : {}), ...(phrase.slurs ? { slurs: phrase.slurs } : {}), ...(phrase.change ? { change: phrase.change } : {}), ...(phrase.fifths === undefined ? {} : { fifths: phrase.fifths }) };
       });
     case 'interval':
       return items.numbers.flatMap((number) => INTERVAL_KEYS.slice(0, INTERVAL_KEYS.length - (number - 1)).flatMap((low, i) => {
@@ -840,6 +847,7 @@ function drawGroups(items: LessonItems): LessonItem[][] | null {
   if (isNamed(items)) return namedGroups(items);
   if (isKeyItems(items)) return keyGroups(items);
   if (isPlaced(items)) return placedGroups(items);
+  if (items.kind === 'heard') return heardGroups(items);
   if (items.kind === 'rhythm') return items.bars.map((bar) => rhythmItems(bar));
   if (items.kind === 'place') return items.places.map((place) => questions({ kind: 'place', places: [place] }));
   if (items.kind === 'numeral') return (items.chords ?? DEFAULT_NUMERALS).map((numeral) => questions(items).filter((q) => q.sign!.split(' ')[1]!.replace(MARK.up, '') === NUMERALS[numeral]));
@@ -865,7 +873,9 @@ function drawGroups(items: LessonItems): LessonItem[][] | null {
 
 /** `count` items, one of each group in its turn, in a new order each time round, so a check leaves none out; no item twice in a row, nor again while its group has another. */
 function groupDraw(groups: readonly LessonItem[][], random: Random, count: number, after: LessonItem | null): LessonItem[] {
-  const same = (a: LessonItem | null | undefined, b: LessonItem) => a != null && JSON.stringify([a.shown, a.sign, a.cadence, a.scale, a.named, a.number, a.rhythm]) === JSON.stringify([b.shown, b.sign, b.cadence, b.scale, b.named, b.number, b.rhythm]);
+  // a chord's keys stand in the order they were struck in
+  const sounds = ({ heard, answer, chords }: LessonItem) => heard && asWritten(answer, chords);
+  const same = (a: LessonItem | null | undefined, b: LessonItem) => a != null && JSON.stringify([a.shown, a.sign, a.cadence, a.scale, a.named, a.number, a.rhythm, sounds(a)]) === JSON.stringify([b.shown, b.sign, b.cadence, b.scale, b.named, b.number, b.rhythm, sounds(b)]);
   const out: LessonItem[] = [], fresh = groups.map((group) => [...group]);
   let left: number[] = [], previous = after;
   while (out.length < count) {
@@ -883,8 +893,8 @@ function groupDraw(groups: readonly LessonItem[][], random: Random, count: numbe
   return out;
 }
 
-/** Whether a step judges how the keys are held and struck: only the lesson itself asks that. */
-export const asksTouch = (items: LessonItems): boolean => items.kind === 'read' && items.touch === true;
+/** Whether only the lesson itself asks this, not Kiur's cards or a test: how the keys are held and struck, what is found by ear or played from memory, and a bar tapped in time. */
+export const staysInLesson = (items: LessonItems): boolean => items.kind === 'rhythm' || items.kind === 'heard' || (items.kind === 'read' && (items.touch ?? items.memory) === true);
 
 /**
  * `count` items of a generator, drawn by `seed` (the same seed gives the same items), never the same question twice in a

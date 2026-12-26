@@ -353,6 +353,8 @@ export const TOOL_ICONS = nameIcons('tool', {
   handsPair: art(HAND.map((r, i) => `${mirror(HAND)[i]}${r}`)),
   /** Report a bug: a beetle (after the Kenney 1-Bit Pack's beetle, CC0). */
   bug: art(['.w......w.', 'w........w', 'ww......ww', 'www.ww.www', '.ww.ww.ww.', '...wwww...', '..w.ww.w..', '.w..ww..w.', '...w..w...', '...w..w...']),
+  /** Played from memory (ft_1_39): the eye crossed out. TODO(painter, R2) in ft_1_39. */
+  eyeShut: art(['w..wwww...', '.w....ww..', 'w.w.w...w.', 'w..w.w...w', 'w...w.w..w', '.ww..w.w..', '...www..w.']),
   /** How something looks is wrong (ft_1_16): an eye. */
   eye: art(['...wwww...', '.ww....ww.', 'w...ww...w', 'w..wwww..w', 'w...ww...w', '.ww....ww.', '...wwww...']),
   /** The settings' Learning page: a book (after the Kenney 1-Bit Pack's book, CC0). */

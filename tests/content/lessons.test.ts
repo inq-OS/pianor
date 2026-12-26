@@ -75,12 +75,17 @@ describe('the shipped lessons', () => {
           playedAsWritten(run, now, guard * 20_000);
           continue;
         }
+        // found by ear: it stands on the staff a moment
+        if (now.heard && now.played === now.answer.length) {
+          run.settle();
+          continue;
+        }
         const key = run.awaited()!.key;
         expect(key >= range.low && key <= range.high, `${key} on the keyboard`).toBe(true);
         run.press({ kind: 'on', midi: key, velocity: 80, timeMs: guard * 500 } as never);
       }
       // what does not fit on one staff is shown and copied in two rounds
-      const rounds = ['modes', 'non-chord-tones', 'accompaniment-patterns', 'lines-and-spaces', 'hand-positions', 'chord-symbols', 'double-sharps-and-flats', 'five-finger-patterns', 'whole-tone-scale', 'thumb-under', 'scale-fingerings', 'arpeggio-fingerings', 'ninth-chords', 'motif-and-phrase', 'marcato-staccatissimo-portato', 'sudden-accents', 'tempo-words', 'changing-tempo', 'dal-segno-al-coda', 'octave-signs', 'courtesy-accidentals', 'grace-notes', 'appoggiatura', 'mordents', 'glissando', 'metronome-mark', 'odd-meters', 'other-tuplets', 'bar-repeats', 'simile', 'lead-sheet', 'hand-signs', 'two-voices', 'sustain-pedal'].includes(source.id) ? 2 : source.id === 'character-words' ? 3 : 1;
+      const rounds = ['modes', 'non-chord-tones', 'accompaniment-patterns', 'lines-and-spaces', 'hand-positions', 'chord-symbols', 'double-sharps-and-flats', 'five-finger-patterns', 'whole-tone-scale', 'thumb-under', 'scale-fingerings', 'arpeggio-fingerings', 'ninth-chords', 'motif-and-phrase', 'marcato-staccatissimo-portato', 'sudden-accents', 'tempo-words', 'changing-tempo', 'dal-segno-al-coda', 'octave-signs', 'courtesy-accidentals', 'grace-notes', 'appoggiatura', 'mordents', 'glissando', 'metronome-mark', 'odd-meters', 'other-tuplets', 'bar-repeats', 'simile', 'lead-sheet', 'hand-signs', 'two-voices', 'sustain-pedal', 'finding-a-heard-note', 'cadences-by-ear', 'major-or-minor-by-ear'].includes(source.id) ? 2 : source.id === 'character-words' ? 3 : 1;
       expect(steps).toEqual([...Array.from({ length: rounds }, () => ['show', 'copy']).flat(), 'pitfall', 'try', 'playAlong', 'check']);
       expect(run.medal()).toBe('gold');
     }

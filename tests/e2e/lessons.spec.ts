@@ -95,10 +95,11 @@ test.describe('theory lessons (ft_1_39)', () => {
     await waitForScene(page, 'lessonBook');
     await page.keyboard.press('ArrowRight');
     await expect.poll(() => sceneTexts(page, 'lessonBook')).not.toContain('Half steps');
-    // every topic of areas D and E has its lesson; area F has a placeholder
-    await page.keyboard.press('ArrowRight');
-    await expect.poll(() => sceneTexts(page, 'lessonBook')).toContain('Intervals by ear');
-    await clickButton(page, 'lessonBook', await sceneButton(page, 'lessonBook', 'Intervals by ear'));
+    // every topic of areas D and E has its lesson; area C has a placeholder
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowLeft');
+    await expect.poll(() => sceneTexts(page, 'lessonBook')).toContain('Counting aloud');
+    await clickButton(page, 'lessonBook', await sceneButton(page, 'lessonBook', 'Counting aloud'));
     await expect.poll(() => sceneTexts(page, 'lessonBook')).toContain('Not written yet');
     expectNoErrors(errors);
   });
@@ -225,6 +226,52 @@ test.describe('theory lessons (ft_1_39)', () => {
     await expect.poll(async () => (await drawn()).keys).toBeNull();
     while ((await run(page)).step === 'check') await playItem(page);
     await expect.poll(async () => (await run(page)).medal).toBe('gold');
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_39.AC16 a note found by ear: the question sounds by itself, a key stops it and rings on, and the next one sounds after it', async ({ page }) => {
+    const errors = await openBook(page);
+    await page.evaluate(() => {
+      const { piano } = (window.__game.registry.get('context') as unknown as { audio: { piano: { noteOn(m: number, v: number): void; noteOff(m: number): void } } }).audio;
+      const heard: string[] = ((window as unknown as { heard: string[] }).heard = []);
+      const on = piano.noteOn.bind(piano), off = piano.noteOff.bind(piano);
+      piano.noteOn = (m, v) => { heard.push(`+${m}`); on(m, v); };
+      piano.noteOff = (m) => { heard.push(`-${m}`); off(m); };
+      (window.__game.scene.getScene('lessonBook') as unknown as { scene: { start(key: string, data: object): void } }).scene.start('lesson', { id: 'finding-a-heard-note' });
+    });
+    await waitForScene(page, 'lesson');
+    const heard = () => page.evaluate(() => (window as unknown as { heard: string[] }).heard);
+    const clear = () => page.evaluate(() => { (window as unknown as { heard: string[] }).heard.length = 0; });
+    // to the check, where nothing is shown before it is played
+    await page.evaluate(() => {
+      const scene = window.__game.scene.getScene('lesson') as unknown as { run: { startAt(i: number): void; count(): number }; hush(): void; enterStep(): void; redraw(): void };
+      scene.hush();
+      scene.run.startAt(scene.run.count() - 1);
+      scene.redraw();
+      scene.enterStep();
+    });
+    await clear();
+    const { shown, answer } = (await run(page)).current!;
+    // the first note is cut short by a wrong key: it does not ring on, and the answer after it is not played
+    await expect.poll(heard).toContain(`+${shown[0]}`);
+    const wrong = answer[0] === 72 ? 71 : 72;
+    await press(page, wrong);
+    await expect.poll(heard).toContain(`-${shown[0]}`);
+    await page.waitForTimeout(1200);
+    expect(await heard()).not.toContain(`+${answer[0]}`);
+    // the ear plays both, once each however often it is pressed
+    await clear();
+    await clickButton(page, 'lesson', await sceneButton(page, 'lesson', 'Listen again'));
+    await clickButton(page, 'lesson', await sceneButton(page, 'lesson', 'Listen again'));
+    await expect.poll(heard, { timeout: 4000 }).toContain(`-${answer[0]}`);
+    expect((await heard()).filter((key) => key === `+${answer[0]}`)).toHaveLength(1);
+    // found: it stands on the staff, then the next question sounds by itself
+    await clear();
+    await press(page, answer[0]!);
+    const next = async () => (await run(page)).current!;
+    await expect.poll(async () => (await next()).played, { timeout: 4000 }).toBe(0);
+    const after = await next();
+    await expect.poll(heard, { timeout: 4000 }).toContain(`+${after.answer[0]}`);
     expectNoErrors(errors);
   });
 

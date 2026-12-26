@@ -7,7 +7,7 @@
 import { z } from 'zod';
 import { topicIdSchema } from '../knowledge/evidence';
 import type { TopicId } from '../knowledge/topics';
-import { asksTouch, itemsSchema, lessonItems, type Lesson, type LessonItem } from '../lessons/lesson';
+import { itemsSchema, lessonItems, staysInLesson, type Lesson, type LessonItem } from '../lessons/lesson';
 import type { CardSchedule, Rating } from './fsrs';
 
 export const CARD_KINDS = ['name', 'play', 'hear', 'spot'] as const;
@@ -60,8 +60,8 @@ export const recallReviewSchema = z.object({
  */
 export function lessonCards(lesson: Lesson, medalAt: string, firstReviewDays: number): RecallCard[] {
   const { kind: generator, ...args } = lesson.check.items;
-  // a bar tapped in time is the rhythm trainer's to ask again (ft_1_78), not Kiur's, and how keys are held and struck is judged only in the lesson
-  if (generator === 'rhythm' || asksTouch(lesson.check.items)) return [];
+  // a bar tapped in time is the rhythm trainer's to ask again (ft_1_78), a sound the ear trainer's (ft_1_10), not Kiur's
+  if (staysInLesson(lesson.check.items)) return [];
   const due = new Date(Date.parse(medalAt) + firstReviewDays * 86_400_000).toISOString();
   return [{
     id: `${lesson.id}#check`,

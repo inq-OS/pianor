@@ -119,7 +119,7 @@ export function staffsItem(staffs: readonly NonNullable<PlayedStep['staff']>[]):
 }
 
 /** Whether the asked item begins with the note it shows (a scale's tonic, not a chord's root) and that is still to be played: the cursor waits on it. */
-export function awaitsShown(item: Pick<LessonItem, 'shown' | 'answer' | 'chords'> & { played: number }): boolean {
+export function awaitsShown(item: Pick<LessonItem, 'shown' | 'answer' | 'chords' | 'heard'> & { played: number }): boolean {
   return item.played === 0 && startsShown(item);
 }
 
@@ -157,7 +157,7 @@ export type LessonPress =
   | { verdict: 'right'; itemDone: boolean; stepDone: boolean }
   /** A bar asked in time, or a phrase whose touch is asked, that does not count, or a wrong one of three picked: it is asked again; `away`, as below. */
   | { verdict: 'missed'; away?: true }
-  /** The right one of three picked: it is shown to be right, then `settle` goes on. */
+  /** The right one of three picked, or a sound found by ear, now written on the staff: it stands a moment, then `settle` goes on. */
   | { verdict: 'picked' }
   /** `pitfall`: the mistake has the reason of the lesson's pitfall, so its card comes back. */
   /** `away`: the step's wrong way is taken (core_17 rule 11): no key counts until `leave` goes there. */
@@ -486,6 +486,8 @@ export class LessonRun {
     if (this.playing()?.task?.ask) return this.wrongOnItem >= LESSON_RULES.fade.stuck ? awaited : [];
     if (step === 'copy' || step === 'pitfall') return awaited;
     if (step !== 'try') return [];
+    // the ear, or the memory, is asked: the keys are shown only once it does not find them
+    if (item.heard || item.memory) return this.wrongOnItem >= LESSON_RULES.fade.stuck ? awaited : [];
     const { litUntil, afterWrongUntil, afterWrong, stuck } = LESSON_RULES.fade;
     if (this.finishedInStep < litUntil || this.wrongOnItem >= stuck) return awaited;
     if (this.finishedInStep < afterWrongUntil && this.wrongOnItem >= afterWrong) return awaited;
@@ -568,7 +570,13 @@ export class LessonRun {
     }
     if (this.played < item.answer.length) return { verdict: 'right', itemDone: false, stepDone: false };
     if (item.touch) return waitsForRelease(item) && RELEASES.told ? { verdict: 'right', itemDone: false, stepDone: false } : this.phraseTouched(item);
-    return this.itemPlayed(item);
+    return item.heard ? { verdict: 'picked' } : this.itemPlayed(item);
+  }
+
+  /** The question found by ear that is asked now, under a name of its own for each time it is asked; null where none is, or it is found. */
+  heardNow(): { id: string; item: LessonItem } | null {
+    const item = this.items[this.itemIndex];
+    return !this.leaving && item?.heard && this.played < item.answer.length ? { id: `${this.begun}:${this.tryRound}:${this.itemIndex}`, item } : null;
   }
 
   /** A trill played longer than the lesson counts it, or left for the next note sooner: what is played then stands where that key does in the answer. */
@@ -593,6 +601,11 @@ export class LessonRun {
     const before = this.keys.at(-1);
     if (before) before.slipped = true;
     const { reason } = classifyWrongNote(midi, strikeLeft(item.answer.length, item.chords, this.played).map((i) => item.answer[i]!));
+    // from memory: the notes are shown again, and played from the first
+    if (item.memory && this.played > 0) {
+      this.played = 0;
+      this.rightMs = [];
+    }
     // the one question of a step is answered: its wrong way is taken; a step of several is played to its end first
     if (this.items.length === 1 && !this.untilRun() && this.wrongWay() !== null) {
       this.leaving = true;
@@ -631,9 +644,10 @@ export class LessonRun {
     return { verdict: 'missed', ...(this.leaving ? { away: true as const } : {}) };
   }
 
-  /** The answer picked was shown: a right one ends the question, after a wrong one the three are asked again in another order. */
+  /** The answer picked, or found by ear, was shown: a right one ends the question, after a wrong one the three are asked again in another order. */
   settle(): LessonPress {
-    const { picked } = this;
+    const { picked } = this, found = this.items[this.itemIndex];
+    if (found?.heard && this.played >= found.answer.length) return this.itemPlayed(found);
     if (picked === null || this.leaving) return { verdict: 'ignored' };
     this.picked = null;
     if (picked === this.playing()?.task?.pick?.right) return { verdict: 'right', itemDone: true, stepDone: this.finishItem() };
