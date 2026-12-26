@@ -21,18 +21,17 @@ describe('the clef prize in the book', () => {
 });
 
 describe('the time signature prize', () => {
-  it('ft_1_64.AC8 is the piece\'s own two numbers, an outline before it is won and in its medal once won', () => {
-    const empty = signaturePrize(3, 4, null);
-    expect(empty.height).toBe(13);
-    expect(empty.width).toBe(5);
+  it('ft_1_64.AC8 is the sign of its time, an outline before it is won and in its medal once won', () => {
+    const empty = signaturePrize(4, 4, null);
+    expect(empty.height).toBe(CLEF_PRIZE_ROWS);
     expect(count(empty.pixels, C.lock)).toBeGreaterThan(0);
     expect(count(empty.pixels, C.gold)).toBe(0);
-    const gold = signaturePrize(3, 4, 'gold');
+    const gold = signaturePrize(4, 4, 'gold');
     expect(count(gold.pixels, C.gold)).toBeGreaterThan(0);
     expect(count(gold.pixels, C.lock)).toBe(0);
-    // twelve-eight is wider than three-four, and its numbers differ from four-four's
-    expect(signaturePrize(12, 8, 'silver').width).toBe(9);
-    expect(Array.from(signaturePrize(4, 4, 'gold').pixels)).not.toEqual(Array.from(gold.pixels));
+    // the C, the circle of three beats and the cut C are three signs
+    const looks = [[4, 4], [3, 4], [2, 2]].map(([num, den]) => Array.from(signaturePrize(num!, den!, 'gold').pixels).join());
+    expect(new Set(looks).size).toBe(3);
   });
 });
 

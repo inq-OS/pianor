@@ -4,14 +4,13 @@ import { PRIZE } from './learnPrizes';
 
 /**
  * Where Pulse's prizes stand on the staff's sheet (ft_1_64 rule 9): the same narrow column at the top right as Notes' prizes
- * (`PRIZE.room`), the piece's own time signature at its top; under it the quarter rests of the chunk the run is for, in a row
+ * (`PRIZE.room`), at its top the sign of the piece's own time signature (`meterSign`); under it the quarter rests of the chunk the run is for, in a row
  * as a bar of rests; under them one rest per chunk (a whole rest for four bars, a dotted half for three, a half for two, a
  * quarter for one), two to a row. Pure: the view only draws it. Sizes in staff spaces. `AX-3 provisional:` the sizes.
  */
 export const PULSE_PRIZE = {
-  /** A time signature digit's height, and the gap between its two numbers. */
-  digit: 1.5,
-  digitGap: 0.3,
+  /** How tall and wide the time signature's sign stands (`meterSign`). */
+  meter: 3.3,
   /** A quarter rest's box (the staff's own: 1 by 3) and the gap between two in the row. */
   restW: 1,
   restH: 3,
@@ -45,13 +44,13 @@ export function pulsePrizeColumn(staffSpace: number, right: number, rewards: Pul
   const P = PULSE_PRIZE;
   const cx = right - (PRIZE.room * S) / 2;
   const glyphs: PulsePrizeGlyph[] = [];
-  // the time signature, its two numbers stacked as the staff writes them
-  const sigH = (2 * P.digit + P.digitGap) * S;
+  // the time signature's sign, as wide as it is tall
+  const sigH = P.meter * S;
   const top = PRIZE.top * S;
-  const sigW = Math.max(String(rewards.signature.num).length, String(rewards.signature.den).length) * 0.8 * P.digit * S;
+  const sigW = sigH;
   glyphs.push({
     kind: 'signature', role: 'piece', index: 0, medal: rewards.signature.medal, lit: focus.signature, x: cx, y: top + sigH / 2,
-    box: { x: cx - sigW / 2 - 0.6 * S, y: top - 0.4 * S, w: sigW + 1.2 * S, h: sigH + 0.8 * S }, num: rewards.signature.num, den: rewards.signature.den,
+    box: { x: cx - sigW / 2 - 0.4 * S, y: top - 0.4 * S, w: sigW + 0.8 * S, h: sigH + 0.8 * S }, num: rewards.signature.num, den: rewards.signature.den,
   });
   let y = top + sigH + PRIZE.gap * S;
   // the quarter rests of the chunk the run is for, in a row
