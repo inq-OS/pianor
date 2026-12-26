@@ -525,7 +525,7 @@ test.describe('theory lessons (ft_1_39)', () => {
 
   test('ft_1_39.AC19 a rhythm to play back is heard with no note written, and stands written once it was tapped', async ({ page }) => {
     const errors = await openBook(page);
-    await page.evaluate(() => (window.__game.scene.getScene('lessonBook') as unknown as { scene: { start(key: string, data: object): void } }).scene.start('lesson', { id: 'playing-back-a-rhythm' }));
+    await page.evaluate(() => { (window.__game.scene.getScene('lessonBook') as unknown as { scene: { start(key: string, data: object): void } }).scene.start('lesson', { id: 'playing-back-a-rhythm' }); });
     await waitForScene(page, 'lesson');
     await page.evaluate(() => {
       const scene = window.__game.scene.getScene('lesson') as unknown as { run: { startAt(i: number): void; count(): number }; hush(): void; enterStep(): void; redraw(): void };
