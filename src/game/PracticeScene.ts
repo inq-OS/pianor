@@ -4770,7 +4770,7 @@ export class PracticeScene extends PixelScene {
     return { tint: [], letters: [], ...marks, ...(this.learn && why ? { again: { bar: this.learn.run.firstBar, why } } : {}), ...(start !== null ? { start } : {}) };
   }
 
-  /** The beats counted in once the student presses any key, while a Tempo play waits for it (core_01.AC10): the staff says that this key is no note yet. */
+  /** The beats counted in once the student presses any key, while a Tempo play waits for it (core_01.AC16): the staff says that this key is no note yet. */
   private get countAhead(): number | null {
     if (this.listening || this.teacherPlays || this.picking !== null || (this.playSettings().tempoStart ?? 'anyKey') !== 'anyKey') return null;
     return this.transport?.countAhead ?? null;
