@@ -158,7 +158,7 @@ export class PiecesScene extends PixelScene {
 
   override helpAreas(): ReturnType<PixelScene['helpAreas']> {
     const labels = new Set(this.drawers().map((d) => d.label));
-    return { ...super.helpAreas(), drawer: this.open === null ? this.buttons.find((b) => labels.has(b.labelText))?.screenRect() : null };
+    return { ...super.helpAreas(), drawer: this.open === null ? this.buttons.filter((b) => labels.has(b.labelText)).map((b) => b.screenRect()) : null };
   }
 
   /** The cabinet: a front for each drawer, labelled and pullable where it holds pieces, blank where it does not. */

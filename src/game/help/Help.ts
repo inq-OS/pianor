@@ -58,24 +58,29 @@ export function spotsOf(scene: PixelScene, topic: HelpTopic): HelpSpot[] {
   const own = scene.helpAreas();
   const { width, height } = scene.scale;
   const named = helpParts(topic).flatMap(({ id, marks }) => {
-    const round = areaRound([own[id] ?? null, ...marks.map((mark) => (mark === '#staff' ? staffArea(scene) : mark.startsWith('#') ? pictureArea(scene, mark.slice(1)) : buttonArea(scene, mark as Exclude<typeof mark, `#${string}`>)))].filter((a) => a !== null));
+    const [first, ...alike] = [own[id] ?? null].flat();
+    const found = marks.map((mark) => (mark === '#staff' ? [staffArea(scene)] : mark.startsWith('#') ? [pictureArea(scene, mark.slice(1))] : buttonAreas(scene, mark as Exclude<typeof mark, `#${string}`>)));
+    const round = areaRound([first ?? null, ...found.map((areas) => areas[0] ?? null)].filter((a) => a !== null));
+    // one button of many with the same words (play, by every song): each is lit
+    if (found.length === 1) alike.push(...found[0]!.slice(1));
     if (!round) return [];
     const area = { left: Math.max(0, round.left), top: Math.max(0, round.top), right: Math.min(width, round.right), bottom: Math.min(height, round.bottom) };
-    return area.right > area.left && area.bottom > area.top ? [{ part: id, says: helpPartKeys(topic, id).map((key) => t(key)), area, staff: marks.includes('#staff') }] : [];
+    return area.right > area.left && area.bottom > area.top ? [{ part: id, says: helpPartKeys(topic, id).map((key) => t(key)), area, alike: alike.filter((a) => a !== null), staff: marks.includes('#staff') }] : [];
   });
-  const told = new Set<string>();
-  const others = scene.helpButtons().flatMap((button) => {
+  const others = new Map<string, HelpSpot & { alike: ScreenArea[] }>();
+  for (const button of scene.helpButtons()) {
     const says = button.inSight ? wordsOf(button) : null;
-    // one of a kind is enough: "How hard: ..." stands by every piece
+    // one line for all of a kind: "How hard: ..." stands by every piece
     const kind = says?.split(':')[0];
-    if (says === null || kind === undefined || told.has(kind)) return [];
+    if (says === null || kind === undefined) continue;
     const area = button.screenRect(), x = (area.left + area.right) / 2, y = (area.top + area.bottom) / 2;
-    if (x < 0 || y < 0 || x > width || y > height || (area.right - area.left) * (area.bottom - area.top) > LARGEST * width * height) return [];
-    if (named.some(({ staff, area: a }) => !staff && x > a.left && x < a.right && y > a.top && y < a.bottom)) return [];
-    told.add(kind);
-    return [{ part: `+${says}`, says: [says], area }];
-  });
-  return [...named.map(({ part, says, area }) => ({ part, says, area })), ...others];
+    if (x < 0 || y < 0 || x > width || y > height || (area.right - area.left) * (area.bottom - area.top) > LARGEST * width * height) continue;
+    if (named.some(({ staff, area: one, alike }) => !staff && [one, ...alike].some((a) => x > a.left && x < a.right && y > a.top && y < a.bottom))) continue;
+    const before = others.get(kind);
+    if (before) before.alike.push(area);
+    else others.set(kind, { part: `+${says}`, says: [says], area, alike: [] });
+  }
+  return [...named.map(({ part, says, area, alike }) => ({ part, says, area, alike })), ...others.values()];
 }
 
 /** What the help says of a button no topic speaks of: more than its short name where there is more, its own words where only a picture shows; null for one that says it all itself, and for a name or a title. */
@@ -91,9 +96,8 @@ function wordsOf(button: PixelButton): string | null {
   return tooltip || (label !== undefined && fixedTextKey(label) !== undefined ? label : null);
 }
 
-function buttonArea(scene: PixelScene, key: Parameters<typeof isLabelOf>[1]): ScreenArea | null {
-  const button = scene.reportButtons().find((b) => b.inSight && b.words.some((words) => isLabelOf(words, key)));
-  return button?.screenRect() ?? null;
+function buttonAreas(scene: PixelScene, key: Parameters<typeof isLabelOf>[1]): ScreenArea[] {
+  return scene.reportButtons().filter((b) => b.inSight && b.words.some((words) => isLabelOf(words, key))).map((b) => b.screenRect());
 }
 
 /** Round every picture called `name`, wherever it hangs in the scene (a row of hearts is one thing). */

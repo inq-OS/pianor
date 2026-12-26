@@ -1042,8 +1042,8 @@ export class MenuScene extends PixelScene {
   }
 
   override helpAreas(): ReturnType<PixelScene['helpAreas']> {
-    const card = this.pieceButtons.find((b) => b.labelText !== t('menu.newPiece'));
-    return { ...super.helpAreas(), piece: card?.screenRect(), stars: [...this.starsButtons.values()][0]?.screenRect() };
+    const cards = this.pieceButtons.filter((b) => b.labelText !== t('menu.newPiece'));
+    return { ...super.helpAreas(), piece: cards.map((b) => b.screenRect()), stars: [...this.starsButtons.values()].map((b) => b.screenRect()) };
   }
 
   protected draw(): void {

@@ -2249,8 +2249,8 @@ export abstract class PixelScene extends Phaser.Scene {
     return this.focusables();
   }
 
-  /** Where things the help points at are, in screen pixels, that no button or named picture tells. */
-  helpAreas(): Readonly<Record<string, ScreenArea | null | undefined>> {
+  /** Where things the help tells of are, in screen pixels, that no button or named picture tells; several places are things alike, each lit. */
+  helpAreas(): Readonly<Record<string, ScreenArea | readonly ScreenArea[] | null | undefined>> {
     return { back: this.toolbarButtons.back?.screenRect() };
   }
 

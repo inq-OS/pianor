@@ -65,7 +65,7 @@ export const HELP_TOPICS = {
   song: { switch: ['song.switchOn', 'song.switchOff'], play: 'song.play', learn: 'song.learn' },
   pieces: { drawer: null, next: 'menu.next' },
   backing: { play: 'backing.play', staff: '#staff', speed: ['backing.slower', 'backing.faster'], section: 'backing.addSection', trade: 'backing.trade' },
-  band: { you: 'band.you', part: 'band.job.bass', tunes: 'band.tunes', hear: 'band.hear', play: 'band.play' },
+  band: { you: 'band.you', part: null, tunes: 'band.tunes', hear: 'band.hear', play: 'band.play' },
   ownChords: { staff: '#staff', hear: 'ownChords.hear', again: 'ownChords.again' },
   circle: { staff: '#staff', listen: 'circle.listen', close: 'circle.close' },
   beatLanes: { staff: '#staff' },
@@ -114,12 +114,12 @@ export const HELP_TOPICS = {
 export const HELP_COMMON = [
   ['ui.back', 'help.back'], ['menu.settingsButton', 'help.settings'], ['band.backpack', 'help.bag'], ['room.phone', 'help.phone'], ['corner.door', 'help.players'],
   ['band.more', 'help.more'], ['settings.pageLearn', 'help.learning'], ['practice.staffLook', 'help.staffLook'], ['practice.beatGroup', 'help.beat'], ['practice.hintsGroup', 'help.hints'], ['practice.touch', 'help.touch'],
-  ['pieceMap.layer.mend', 'help.mend'], ['slip.stop', 'help.stop'],
+  ['pieceMap.layer.mend', 'help.mend'], ['pieceMap.layer.ear', 'help.foxEar'], ['slip.stop', 'help.stop'],
 ] as const satisfies readonly (readonly [StringKey, StringKey])[];
 
 export type HelpTopic = keyof typeof HELP_TOPICS;
 
-/** The things that open a screen of their own with help: their note goes on with what to do there and how it ends. */
+/** The things that open a screen of their own with help: their note goes on with what to do there and, for one that is a round to play, how it ends. */
 export const HELP_LEADS: { readonly [T in HelpTopic]?: { readonly [P in keyof (typeof HELP_TOPICS)[T]]?: HelpTopic } } = {
   room: { piano: 'pieceBook', map: 'pieceMap', stand: 'exercises', door: 'map', card: 'yourCard' },
   pieceMap: { notes: 'learnNotes', pulse: 'learnPulse', tempo: 'learnTempo', performance: 'learnPerformance' },

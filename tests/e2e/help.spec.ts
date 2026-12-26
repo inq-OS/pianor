@@ -69,13 +69,17 @@ test.describe('the help on every screen (ft_1_97)', () => {
     expect(parts).toEqual(expect.arrayContaining(['piano', 'stand', 'door', 'card']));
     await pressLight(page, 'stand');
     await expect.poll(() => view(page)).toBe('stand');
-    expect((await sceneTexts(page, 'help')).join(' ')).toContain('Exercises: short games');
+    expect((await sceneTexts(page, 'help')).join(' ')).toContain('The stand opens');
     // another lit thing is pressed straight from there
     await pressLight(page, 'door');
     await expect.poll(() => view(page)).toBe('door');
-    expect((await sceneTexts(page, 'help')).join(' ')).toContain('The door');
+    expect((await sceneTexts(page, 'help')).join(' ')).toContain('The door opens');
     // beside the things is the way back to all of them
     await pressBeside(page);
+    await expect.poll(() => view(page)).toBe('all');
+    // and so is the count on the note
+    await page.keyboard.press('ArrowRight');
+    await clickButton(page, 'help', await sceneButton(page, 'help', `1/${parts.length}`));
     await expect.poll(() => view(page)).toBe('all');
     // the arrow keys go from one to the next and end where they began
     for (const thing of parts) {
@@ -102,7 +106,7 @@ test.describe('the help on every screen (ft_1_97)', () => {
     expect([...stand.parts].sort()).toEqual([...new Set(pictures)].sort());
     // more than its name: three sentences at least
     for (const words of stand.says) expect(words.split(/[.!?](?:\s|$)/u).length, words).toBeGreaterThan(3);
-    await page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { scene: { start(key: string, data: object): void } }).scene.start('pieceMap', {}));
+    await page.evaluate(() => { (window.__game.scene.getScene('profile') as unknown as { scene: { start(key: string, data: object): void } }).scene.start('pieceMap', {}); });
     await waitForScene(page, 'pieceMap');
     const map = await helpOf(page);
     expect(map.topic).toBe('pieceMap');

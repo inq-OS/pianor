@@ -18,8 +18,8 @@ import { namedIcon } from './ui/sharp/namedIcon';
 /** A place on the game's picture, in screen pixels. */
 export interface ScreenArea { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number }
 
-/** One thing of the screen that can be asked about: its name, what the help says of it, first its own line, and where it is now. */
-export interface HelpSpot { readonly part: string; readonly says: readonly string[]; readonly area: ScreenArea }
+/** One thing of the screen that can be asked about: its name, what the help says of it, first its own line, where it is now, and the others just like it (the other pieces of a page). */
+export interface HelpSpot { readonly part: string; readonly says: readonly string[]; readonly area: ScreenArea; readonly alike?: readonly ScreenArea[] }
 
 export interface HelpData {
   readonly topic: HelpTopic;
@@ -38,7 +38,7 @@ const ROW = { icon: 20, heading: 10, line: 9, gap: 5 } as const;
 const TITLE = 22;
 const BUTTON = { h: 16, gap: 4, pad: 14 } as const;
 /** The widest the words beside a thing are written, with one line to say and with more; the room between two; and the buttons under them. */
-const NOTE = { words: 150, more: 228, between: 3, button: 18, count: 26, h: 13 } as const;
+const NOTE = { words: 150, more: 228, between: 3, button: 18, count: 38, h: 13 } as const;
 /** Room left round a lit thing. */
 const LIGHT_PAD = 2;
 const ROW_ICONS: Readonly<Record<HelpRow, Bitmap>> = { what: TOOL_ICONS.eye, do: TOOL_ICONS.play, end: TOOL_ICONS.tick };
@@ -60,6 +60,8 @@ export class HelpScene extends PixelScene {
   private help: HelpData | null = null;
   /** What is shown: the card, everything lit, or one thing by its place among them. */
   private view: 'card' | 'all' | number = 'all';
+  /** Which of the things alike the note stands by: the one pressed. */
+  private pressed = 0;
   private arrow: Phaser.GameObjects.Graphics | null = null;
   /** The button that goes on: the tour, the next thing, or Close where there is nothing to show. */
   private onward: PixelButton | null = null;
@@ -77,13 +79,15 @@ export class HelpScene extends PixelScene {
     this.scene.bringToTop();
     this.events.once('shutdown', () => settleOverlay('help', CANCELLED, this));
     this.onWindowKey((e) => {
-      const move = this.view === 'card' ? undefined : typeof this.view === 'number' ? { ' ': 1, Enter: 1, ArrowRight: 1, ArrowLeft: -1 }[e.key] : { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      const move = this.view === 'card' ? undefined : { ArrowRight: 1, ArrowLeft: -1 }[e.key];
       if (move === undefined) return;
       e.preventDefault();
       e.stopImmediatePropagation();
       if (!e.repeat) this.go(move);
     });
     super.create();
+    // the way on, not the button nearest the corner
+    this.focusOn(this.onward ?? undefined);
   }
 
   /** What shows now, for the tests: the topic, the card, all or the thing told of, and the things there are. */
@@ -100,8 +104,9 @@ export class HelpScene extends PixelScene {
     this.show(next >= 0 && next < count ? next : 'all');
   }
 
-  private show(view: HelpScene['view']): void {
+  private show(view: HelpScene['view'], pressed = 0): void {
     this.view = view;
+    this.pressed = pressed;
     this.redraw();
     // drawn anew, the focus goes back to where it stood in the row; here it belongs on the way on
     this.focusOn(this.onward ?? undefined);
@@ -179,11 +184,13 @@ export class HelpScene extends PixelScene {
   /** Everything lit, each a button, with the screen's name where it hides the least; or one of them told of. */
   private drawLights(screen: { w: number; h: number }, help: HelpData, spots: readonly HelpSpot[]): void {
     const { scale } = this.px;
-    const lights = spots.map(({ area }) => {
+    const things = spots.flatMap(({ area, alike = [] }, spot) => [area, ...alike].map((place, one) => ({ spot, one, place })));
+    const lights = things.map(({ place: area }) => {
       const x = Math.max(0, Math.floor(area.left / scale) - LIGHT_PAD), y = Math.max(0, Math.floor(area.top / scale) - LIGHT_PAD);
       return { x, y, w: Math.min(screen.w, Math.ceil(area.right / scale) + LIGHT_PAD) - x, h: Math.min(screen.h, Math.ceil(area.bottom / scale) + LIGHT_PAD) - y };
     });
-    const chosen = typeof this.view === 'number' ? this.view : null;
+    const { view } = this, found = typeof view === 'number' ? things.findIndex((l) => l.spot === view && l.one === this.pressed) : -1;
+    const chosen = found < 0 ? null : found;
     // a press beside the things goes back to all of them; the screen under it takes none while the help is up
     const beside = this.add.zone(0, this.at(0), screen.w, screen.h).setOrigin(0).setInteractive();
     beside.on('pointerup', () => { if (chosen !== null) this.show('all'); });
@@ -195,13 +202,13 @@ export class HelpScene extends PixelScene {
     const order = lights.map((_, i) => i).sort((a, b) => lights[b]!.w * lights[b]!.h - lights[a]!.w * lights[a]!.h);
     const pressed = new Map(order.map((i) => {
       const r = lights[i]!, glow = this.add.rectangle(r.x, this.at(r.y), r.w, r.h, PALETTE[C.white], 0.18).setOrigin(0).setVisible(false);
-      const frame = this.add.rectangle(r.x, this.at(r.y), r.w, r.h).setOrigin(0).setStrokeStyle(i === chosen ? 2 : 1, PALETTE[C.gold], i === chosen || chosen === null ? 1 : 0.6).setName(`helpLight:${spots[i]!.part}`);
+      const frame = this.add.rectangle(r.x, this.at(r.y), r.w, r.h).setOrigin(0).setStrokeStyle(i === chosen ? 2 : 1, PALETTE[C.gold], i === chosen || chosen === null ? 1 : 0.6).setName(`helpLight:${spots[things[i]!.spot]!.part}`);
       this.root.add([glow, frame]);
-      const button = this.button({ ...rectCentre({ ...r, y: this.at(r.y) }), label: spots[i]!.says[0] ?? '', tooltip: '', picture: createBitmap(r.w, r.h), onHover: (over) => glow.active && glow.setVisible(over), onClick: () => this.show(i) });
+      const button = this.button({ ...rectCentre({ ...r, y: this.at(r.y) }), label: spots[things[i]!.spot]!.says[0] ?? '', tooltip: '', picture: createBitmap(r.w, r.h), onHover: (over) => glow.active && glow.setVisible(over), onClick: () => this.show(things[i]!.spot, things[i]!.one) });
       return [i, button] as const;
     }));
     if (chosen === null) this.drawHead(screen, help, lights, pressed.get(0)!);
-    else this.drawNote(screen, spots, lights, chosen);
+    else this.drawNote(screen, spots, things[chosen]!.spot, lights[chosen]!, lights.filter((_, i) => i !== chosen));
   }
 
   /**
@@ -215,7 +222,7 @@ export class HelpScene extends PixelScene {
     const shapes = [
       { flat: false, w: Math.round(Math.max(row, this.textWidth(title), says)) + 2 * pad, h: HEAD.title + HEAD.line + NOTE.h + 2 * pad },
       { flat: true, w: Math.round(says + 2 * BUTTON.gap + row) + 2 * HEAD.flat, h: NOTE.h + 2 * HEAD.flat },
-    ].map((shape) => ({ ...shape, ...helpPanel(screen, lights, shape) }));
+    ].filter((shape) => !shape.flat || shape.w <= screen.w - 2 * HELP_LAYOUT.edge).map((shape) => ({ ...shape, ...helpPanel(screen, lights, shape) }));
     const { flat, box } = shapes.sort((a, b) => a.hides - b.hides)[0]!, edge = flat ? HEAD.flat : pad;
     this.root.add(new PixelImage(this, box.x, this.at(box.y), panelBitmap(box.w, box.h, 'panel')).setInteractive().setName('helpHead'));
     const y = this.at(box.y + box.h - edge - NOTE.h / 2);
@@ -237,10 +244,10 @@ export class HelpScene extends PixelScene {
   }
 
   /** What one thing does, beside it, hiding as little of the others as it can. */
-  private drawNote(screen: { w: number; h: number }, spots: readonly HelpSpot[], lights: readonly Rect[], chosen: number): void {
+  private drawNote(screen: { w: number; h: number }, spots: readonly HelpSpot[], chosen: number, light: Rect, others: readonly Rect[]): void {
     const { pad } = HELP_LAYOUT, { says } = spots[chosen]!, told = says.map((words) => this.linesOf(words, says.length > 1 ? NOTE.more : NOTE.words)), lines = told.flat();
     const buttons = 3 * NOTE.button + NOTE.count, w = Math.round(Math.max(buttons, ...lines.map((l) => this.textWidth(l)))) + 2 * pad, h = lines.length * ROW.line + told.length * NOTE.between + NOTE.h + 2 * pad;
-    const { box, arrow } = helpNote(screen, lights[chosen]!, { w, h }, lights.filter((_, i) => i !== chosen));
+    const { box, arrow } = helpNote(screen, light, { w, h }, others);
     if (arrow) this.drawArrow(arrow, arrow.points);
     this.root.add(new PixelImage(this, box.x, this.at(box.y), panelBitmap(w, h, 'panel')).setInteractive().setName('helpNote'));
     let line = this.at(box.y + pad);
@@ -255,8 +262,8 @@ export class HelpScene extends PixelScene {
     this.onward = this.small(right - NOTE.button / 2 + 1, y, '>', null, true, () => this.go(1));
     this.small(right - NOTE.button * 1.5 + 1, y, '<', null, false, () => this.go(-1));
     this.small(box.x + pad + NOTE.button / 2 - 1, y, t('help.close'), TOOL_ICONS.close, false, () => this.back());
-    const count = this.label(0, y - 3, `${chosen + 1}/${spots.length}`, C.gold);
-    count.x = right - 2 * NOTE.button - 3 - count.width * count.scaleX;
+    // the count is the way back to all of them
+    this.button({ x: right - 2 * NOTE.button - NOTE.count / 2 - 1, y, width: NOTE.count, height: NOTE.h, label: `${chosen + 1}/${spots.length}`, tooltip: '', onClick: () => this.show('all') });
     this.focusOn(this.onward);
   }
 

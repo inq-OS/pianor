@@ -33,10 +33,12 @@ export const helpTitleKey = (topic: HelpTopic): StringKey => text(`help.${topic}
 export const helpRowKey = (topic: HelpTopic, row: HelpRow): StringKey => text(`help.${topic}.${row}`);
 export const helpPartKey = (topic: HelpTopic, part: string): StringKey => text(`help.${topic}.at.${part}`);
 
-/** What the help says of a thing: its line and, where it opens a screen of its own, what to do there and how that ends. */
+/** What the help says of a thing: its line and, where it opens a screen of its own, what to do there and, for one that is played, how that ends. */
 export function helpPartKeys(topic: HelpTopic, part: string): readonly StringKey[] {
   const leads: Readonly<Record<string, HelpTopic | undefined>> = HELP_LEADS[topic] ?? {}, to = leads[part];
-  return [helpPartKey(topic, part), ...(to ? [helpRowKey(to, 'do'), helpRowKey(to, 'end')] : [])];
+  // the room's things are places to go to, not rounds with an end
+  const rows = topic === 'room' ? (['do'] as const) : (['do', 'end'] as const);
+  return [helpPartKey(topic, part), ...(to ? rows.map((row) => helpRowKey(to, row)) : [])];
 }
 
 /** The things `topic` points at, in the order they are shown. */
