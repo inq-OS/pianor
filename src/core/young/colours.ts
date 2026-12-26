@@ -5,6 +5,7 @@
  * depends on colour alone. Pure data: the screens draw it.
  */
 import type { Spelling } from '../chart/pitch';
+import { noteLabel, type NoteNaming } from '../text/noteName';
 import type { FadeStep, NoteFades } from './fading';
 import { staffTintOf, youngHelpOn, type StaffTint, type YoungPlayer } from './youngPlayer';
 
@@ -53,6 +54,9 @@ export function noteColour(letter: Letter, set: ColourSet): NoteColour {
   return (set === 'blind' ? BLIND : CLASSROOM)[letter];
 }
 
+/** A letter as this player reads it, on a bubble, a key or a sticker: with H naming the B is an H (d087). */
+export const letterText = (letter: Letter, naming: NoteNaming): string => noteLabel({ step: letter, alter: 0, octave: 4 }, naming);
+
 /** The letter of a white key (null for a black key). */
 export function whiteKeyLetter(midi: number): Letter | null {
   const pc = ((midi % 12) + 12) % 12;
@@ -64,6 +68,8 @@ export function whiteKeyLetter(midi: number): Letter | null {
 export interface ColourLook {
   readonly set: ColourSet;
   readonly letters: boolean;
+  /** How the player reads the letters (d087). */
+  readonly naming: NoteNaming;
   /** The lines and spaces tinted: those the piece writes a note on, every one, or none. */
   readonly tint: StaffTint;
   /** Ticks, rings and crosses under the notes played (rule 10); without them, the notes shine, light or fade (rule 11). */
@@ -82,10 +88,10 @@ export interface ColourLook {
  * A young player's colour staff, by the teacher's switches; `null` (the plain staff) for any other player or with the colour
  * staff off. `fades`: the notes learned so far, shown as they stand while the teacher lets them fade (rule 17).
  */
-export function colourLookOf(young: YoungPlayer | undefined, fades: NoteFades = {}): ColourLook | null {
+export function colourLookOf(young: YoungPlayer | undefined, fades: NoteFades = {}, naming: NoteNaming = 'B'): ColourLook | null {
   if (!young || !youngHelpOn(young, 'staffColours')) return null;
   const steps = Object.entries(fades).filter(([, f]) => f.step > 0).map(([place, f]) => [place, f.step] as const);
-  return { set: young.colours ?? 'classroom', letters: youngHelpOn(young, 'letters'), tint: staffTintOf(young), marks: youngHelpOn(young, 'marks'), shine: youngHelpOn(young, 'shine'), stripes: youngHelpOn(young, 'stripes'), holds: youngHelpOn(young, 'holds'), ...(youngHelpOn(young, 'fades') && steps.length > 0 ? { fades: Object.fromEntries(steps) } : {}) };
+  return { set: young.colours ?? 'classroom', letters: youngHelpOn(young, 'letters'), naming, tint: staffTintOf(young), marks: youngHelpOn(young, 'marks'), shine: youngHelpOn(young, 'shine'), stripes: youngHelpOn(young, 'stripes'), holds: youngHelpOn(young, 'holds'), ...(youngHelpOn(young, 'fades') && steps.length > 0 ? { fades: Object.fromEntries(steps) } : {}) };
 }
 
 /** The colour of each white key's sticker (ft_1_61 rule 10), by MIDI number over the whole MIDI range: the key matches its notes. */

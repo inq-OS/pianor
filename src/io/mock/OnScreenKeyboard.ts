@@ -6,6 +6,9 @@ import { keyboardLayout, midiName } from './keyboardLayout';
 
 /** How much of a key's height its sticker takes, from the foot. */
 const STICKER = '24%';
+/** A triangle pointing down at the top middle of a key, edged dark: a background layer over the key's own. */
+const arrowhead = (colour: string): string =>
+  `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 20"><path d="M2 1.5H22L12 18.5Z" fill="${colour}" stroke="#1e1b2e" stroke-width="2" stroke-linejoin="round"/></svg>`)}") center 6px / auto 30% no-repeat`;
 
 export interface OnScreenKeyboardOptions {
   low?: number;
@@ -34,6 +37,8 @@ export class OnScreenKeyboard implements KeyboardInput, KeyLightOutput {
   private lit = new Set<number>();
   /** A coloured sticker at the foot of some keys (a young player's note colours, ft_1_61 rule 10), by MIDI number. */
   private stickers: ReadonlyMap<number, string> = new Map();
+  /** The arrowhead at the top of the keys asked for, CSS colours by MIDI number. */
+  private pointed: ReadonlyMap<number, string> = new Map();
   /** The name written on each key with a sticker (the row's one octave), by MIDI number. */
   private names: ReadonlyMap<number, string> = new Map();
   private disposed = false;
@@ -197,6 +202,13 @@ export class OnScreenKeyboard implements KeyboardInput, KeyLightOutput {
     }
   }
 
+  /** An arrowhead at the top of each key given (CSS colours by MIDI number): the key asked for (ft_1_61 rule 9); null takes them off. */
+  setPointed(keys: ReadonlyMap<number, string> | null): void {
+    const before = [...this.pointed.keys()];
+    this.pointed = keys ?? new Map();
+    for (const midi of new Set([...before, ...this.pointed.keys()])) this.paint(midi);
+  }
+
   /** The keys pale while the game plays (its turn, ft_1_61 rule 12); they still play. */
   setPale(pale: boolean): void {
     this.element.style.opacity = pale ? '0.45' : '';
@@ -218,6 +230,8 @@ export class OnScreenKeyboard implements KeyboardInput, KeyLightOutput {
     el.setAttribute('data-colour', sticker ?? '');
     // the sticker stays while the key is lit or held, so the key keeps its colour
     el.style.boxShadow = lit && stickers ? 'inset 0 0 0 3px #fff, inset 0 0 0 5px #222' : '';
-    el.style.background = sticker ? `linear-gradient(to top, ${sticker} 0 ${STICKER}, ${base} ${STICKER})` : base;
+    const pointer = this.pointed.get(midi);
+    el.setAttribute('data-pointed', pointer ?? '');
+    el.style.background = `${pointer ? `${arrowhead(pointer)}, ` : ''}${sticker ? `linear-gradient(to top, ${sticker} 0 ${STICKER}, ${base} ${STICKER})` : base}`;
   }
 }

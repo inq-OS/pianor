@@ -57,7 +57,7 @@ import { motionAllowed } from '../../motion';
 import { drawnLines, followScroll, lineInSight, linesNeedDrawing, lineTop, pageScroll, scrollRange, type DrawnLines, type ScrollFollow } from '../../../core/layout/sheetScroll';
 import { StaffStrip } from './strip';
 import { beatSide, markPlace, noteBubbles, printedStems, tintBands, type NoteBubble, type TintBand } from '../../../core/layout/colourStaff';
-import { noteColour, type ColourLook } from '../../../core/young/colours';
+import { letterText, noteColour, type ColourLook } from '../../../core/young/colours';
 import { FADE_STEPS, type FadeStep } from '../../../core/young/fading';
 import { crossOut, drawBubble, drawColourMark, drawShine, drawStripe, drawTints, drawWaitRing, letterStyle, overGround, type ColourMark } from '../young/colourDraw';
 import { glowOf, SHINE_MS, type NoteGlow } from '../../../core/young/shine';
@@ -2270,7 +2270,7 @@ export class StaffView {
       this.bubbleLetters = this.bubbles.map((b) => {
         const n = this.layout.notes[b.slot]!;
         if (this.resting(n.system, n.staff)) return null;
-        return this.own(this.scene.add.text(this.origin.x + b.x, this.origin.y + b.y, b.letter, letterStyle(b.letter, look.set, b.r)).setOrigin(0.5, 0.5).setVisible(false));
+        return this.own(this.scene.add.text(this.origin.x + b.x, this.origin.y + b.y, letterText(b.letter, look.naming), letterStyle(b.letter, look.set, b.r)).setOrigin(0.5, 0.5).setVisible(false));
       });
     }
     this.drawStaff();

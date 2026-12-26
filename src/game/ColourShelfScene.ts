@@ -3,7 +3,7 @@ import { shelfCard, type Box } from '../core/layout/colourShelf';
 import { keyPointer, sceneXOfPage, shapePoints } from '../core/layout/colourRow';
 import { displayText, language } from '../core/text/language';
 import { t } from '../core/text/strings';
-import { noteColour, type ColourSet } from '../core/young/colours';
+import { letterText, noteColour, type ColourSet } from '../core/young/colours';
 import { rowKeys } from '../core/young/rowPlay';
 import { liftedKey, pressShelf, shelfPages, SHELF_KEYS, SHELF_RULES, SHELF_START, SHELF_TURN, type Shelf } from '../core/young/shelf';
 import { playedLater } from '../core/chart';
@@ -218,7 +218,7 @@ export class ColourShelfScene extends PixelScene {
     if (!this.kiur || this.kiur.dot === null) return;
     const midi = rowKeys(this.hand).low + WHITE_STEPS[at]!;
     const rect = contextOf(this).keyboardSwitch.keyRect?.(midi) ?? null;
-    const to = rect && { x: sceneXOfPage(rect.left + rect.width / 2, this.game.canvas.getBoundingClientRect(), this.scale.width), y: this.scale.height - 1 };
+    const to = rect && { x: sceneXOfPage(rect.left + rect.width / 2, this.game.canvas.getBoundingClientRect(), this.scale.width), y: this.mainTop + this.mainRows * this.px.scale };
     const pointer = to && keyPointer(key, key.r, to);
     if (pointer) this.kiur.pointAt([{ key: midi, pointer, colour }], YOUNG_INK.ink);
     else this.kiur.clearPoint();
@@ -279,7 +279,7 @@ export class ColourShelfScene extends PixelScene {
     const outline = shapePoints(colour.shape, key.x, key.y, key.r);
     fillShape(over, outline, colour.fill);
     strokeShape(over, outline, Math.max(2, key.r * 0.1), SHELF_INK.edge);
-    if (this.letters) this.keep(this.add.text(key.x, key.y, letter, letterStyle(letter, this.set, key.r)).setOrigin(0.5, 0.5));
+    if (this.letters) this.keep(this.add.text(key.x, key.y, letterText(letter, contextOf(this).profiles.noteNaming), letterStyle(letter, this.set, key.r)).setOrigin(0.5, 0.5));
     if (mark) {
       const r = card.w * 0.075;
       const x = card.x + card.w - r * 1.7;

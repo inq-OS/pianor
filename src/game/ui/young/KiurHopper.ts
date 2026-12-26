@@ -1,5 +1,7 @@
 import type Phaser from 'phaser';
 import type { KeyPointer } from '../../../core/layout/colourRow';
+import { contextOf } from '../../context';
+import { hex } from './colourDraw';
 import { PixelImage } from '../pixel/PixelObjects';
 import { KIUR_POINTING } from '../pixel/kiur/kiurFrames';
 import { MASCOT, type MascotFrame } from '../pixel/sprites';
@@ -39,13 +41,14 @@ export class KiurHopper {
 
   /**
    * Point at the keys asked for, two for a pair, each along its `pointer` (layout's `keyPointer`), in its bubble's `colour` edged
-   * with `ink` so it reads on any sky, his wing held out to the first key's side. AX-3 provisional: a dashed line and an arrowhead.
+   * with `ink` so it reads on any sky, his wing held out to the first key's side; an arrowhead of the same colour stands on each key.
+   * AX-3 provisional: a dashed line and an arrowhead.
    */
   pointAt(targets: readonly { readonly key: number; readonly pointer: KeyPointer; readonly colour: number }[], ink: number): void {
     // the side from where he stands or is about to land, not from where a hop has him now
     const [first] = targets;
-    if (first && this.place) this.rest(first.pointer.head[0] < this.place.x + this.image.displayWidth / 2 ? 'left' : 'right');
-    const drawn = JSON.stringify(targets.map(({ key, pointer, colour }) => [key, pointer.dashes.length, pointer.head.map(Math.round), colour]));
+    if (first && this.place) this.rest(first.pointer.dashes.at(-1)![2] < this.place.x + this.image.displayWidth / 2 ? 'left' : 'right');
+    const drawn = JSON.stringify(targets.map(({ key, pointer, colour }) => [key, pointer.dashes.at(-1)!.map(Math.round), pointer.dashes[0]!.map(Math.round), colour]));
     if (this.pointed?.drawn === drawn) return;
     this.pointed = { keys: targets.map(({ key }) => key), drawn };
     const g = this.pointer.clear();
@@ -54,10 +57,8 @@ export class KiurHopper {
         g.lineStyle(width, tint, 1);
         for (const [x1, y1, x2, y2] of pointer.dashes) g.lineBetween(x1, y1, x2, y2);
       }
-      const [ax, ay, bx, by, cx, cy] = pointer.head;
-      g.fillStyle(colour, 1).fillTriangle(ax, ay, bx, by, cx, cy);
-      g.lineStyle(2, ink, 1).strokeTriangle(ax, ay, bx, by, cx, cy);
     }
+    contextOf(this.scene).keyboardSwitch.setPointed?.(new Map(targets.map(({ key, colour }) => [key, hex(colour)])));
   }
 
   /** Stop pointing. */
@@ -65,6 +66,7 @@ export class KiurHopper {
     if (this.pointed === null) return;
     this.pointed = null;
     this.pointer.clear();
+    contextOf(this.scene).keyboardSwitch.setPointed?.(null);
     this.rest(null);
   }
 

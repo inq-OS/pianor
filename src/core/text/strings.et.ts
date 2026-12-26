@@ -3428,7 +3428,7 @@ export const stringsEt: Record<StringKey, string> = {
   'lessons.majorScale.pitfall': 'G: F♯',
   'lessons.majorScale.try': '▲',
   'lessons.area.A': 'Klaviatuur',
-  'lessons.topic.A1': 'Mustad klahvid kahe ja kolme kaupa',
+  'lessons.topic.A1': 'Mustad klahvid 2 ja 3 kaupa',
   'lessons.topic.A2': 'Valgete klahvide nimed',
   'lessons.topic.A3': 'Oktavid, kõrge ja madal',
   'lessons.topic.A4': 'Esimese oktavi C ja ulatus',

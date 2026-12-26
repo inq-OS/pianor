@@ -22,6 +22,7 @@ import { SIGHT_ICONS } from './ui/pixel/sightArt';
 import { C } from './ui/pixel/palette';
 import { PARCHMENT_PAPER } from './ui/pixel/paint/parchment';
 import { drawFadedNote, letterStyle, YOUNG_INK } from './ui/young/colourDraw';
+import { letterText } from '../core/young/colours';
 import { CAP_HEIGHT, LINE_HEIGHT } from './ui/pixel/font';
 import { titleLines } from '../core/text/clip';
 import { Mascot, PixelButton, PixelImage, pixelStars, SHARP_INK_BOX } from './ui/pixel/PixelObjects';
@@ -530,7 +531,7 @@ export class ResultsScene extends OutcomeScene {
       const [a, b] = [x + big * 1.7, x + width * zoom - big * 1.7];
       for (const [step, at] of [[from, a], [to, b]] as const) {
         drawFadedNote(g, letter, set, step, at, middle, big);
-        if (step < FADE_STEPS.noLetter && youngHelpOn(faded.young, 'letters')) slips.add(this.add.text(at, middle, letter, letterStyle(letter, set, big)).setOrigin(0.5));
+        if (step < FADE_STEPS.noLetter && youngHelpOn(faded.young, 'letters')) slips.add(this.add.text(at, middle, letterText(letter, contextOf(this).profiles.noteNaming), letterStyle(letter, set, big)).setOrigin(0.5));
       }
       const mid = (a + b) / 2;
       g.fillStyle(YOUNG_INK.ink, 1).fillTriangle(mid - big * 0.3, middle - big * 0.45, mid - big * 0.3, middle + big * 0.45, mid + big * 0.4, middle);

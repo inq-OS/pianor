@@ -96,6 +96,8 @@ export interface KeyboardSwitch {
   setPale?(pale: boolean): void;
   /** Only the keys from `low` to `high` shown (the youngest student's one octave, ft_1_61), or all with null. Absent in a stub. */
   setRange?(range: { low: number; high: number } | null): void;
+  /** An arrowhead at the top of each on-screen key given, in its colour: "press here" (ft_1_61 rule 9); null takes them off. Absent in a stub. */
+  setPointed?(keys: ReadonlyMap<number, string> | null): void;
   /** Where an on-screen key is on the page, or null while it is not shown. Absent in a stub. */
   keyRect?(midi: number): DOMRect | null;
 }

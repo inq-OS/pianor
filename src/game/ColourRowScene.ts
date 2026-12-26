@@ -269,7 +269,7 @@ export class ColourRowScene extends PixelScene {
     const room = { x: sheet.width * 0.04, y: top + under, width: sheet.width * 0.92, height: (height - under) * (this.onStaff && this.feedback.marks ? 0.84 : 1) };
     const layout = this.placeDots(at, room);
     const kiur = !this.young || youngHelpOn(this.young, 'kiur');
-    this.rowView = new ColourRowView(this, layout, at.tune.dots, { set: this.young?.colours ?? 'classroom', letters: this.letters, marks: this.feedback.marks, arrow: !kiur, dim: this.turns?.run.phase === 'listen', ...(beads ? { beads } : {}), ...(this.onStaff ? { standIns: this.standIns(at.tune) } : {}) }, sheet);
+    this.rowView = new ColourRowView(this, layout, at.tune.dots, { set: this.young?.colours ?? 'classroom', letters: this.letters, naming: contextOf(this).profiles.noteNaming, marks: this.feedback.marks, arrow: !kiur, dim: this.turns?.run.phase === 'listen', ...(beads ? { beads } : {}), ...(this.onStaff ? { standIns: this.standIns(at.tune) } : {}) }, sheet);
     if (this.hand === 'left') this.handSign = leftHandSign(this, { x: sheet.x, y: sheet.y, w: sheet.width, h: height }, this.onStaff ? 'staff' : 'row');
     this.showRow(now);
     this.standKiur(kiur, layout, at.dot, play.awaiting !== null || at.sounding !== null);
@@ -289,7 +289,7 @@ export class ColourRowScene extends PixelScene {
     const r = place?.r ?? layout.radius;
     if (shown && place) (this.kiur ??= new KiurHopper(this)).standOn(dot, layout.first, place.x, place.y + layout.radius - r, layout.radius);
     else this.kiur?.hide();
-    this.awaitedAt = place && asked ? { x: place.x, y: place.under ?? place.y, r, foot: this.scale.height - 1 } : null;
+    this.awaitedAt = place && asked ? { x: place.x, y: place.under ?? place.y, r, foot: this.mainTop + this.mainRows * this.px.scale } : null;
     this.pointKey();
   }
 
