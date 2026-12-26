@@ -1,7 +1,7 @@
 import { cloudTones, rainClouds } from './ui/pixel/overcast';
 import { inWeather } from './ui/pixel/rain';
 import { ART_DETAIL } from '../core/layout/frame';
-import { lanternPlan } from '../core/layout/lantern';
+import { LANTERN_WAY, lanternPlan } from '../core/layout/lantern';
 import { MAIN_MENU, mainMenuLayout } from '../core/layout/mainMenu';
 import { rectBottom, rectCentre, rectRight, type Rect } from '../core/layout/rect';
 import { MAX_PLAYERS } from '../core/progression/playerNames';
@@ -19,7 +19,6 @@ import type { LetteringText } from './ui/lettering/LetteringText';
 import { sharpMeasure } from './ui/pixel/font';
 import { INKS, SETS } from './ui/lettering/lettering';
 import { ICONS } from './ui/pixel/iconArt';
-import { LANTERN_WAY } from './ui/pixel/keri/lanternPicture';
 import { tinted } from './ui/pixel/frames';
 import { activeMark, addPlate, parchment } from './ui/pixel/menuArt';
 import { C } from './ui/pixel/palette';

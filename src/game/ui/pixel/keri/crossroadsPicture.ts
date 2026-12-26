@@ -1,4 +1,4 @@
-import { CROSSROADS, crossroadsEye, crossroadsHouses, crossroadsPaths, crossroadsShore, depthOfRow, onPicture, toCrossroads, type CrossroadsHouse, type CrossroadsPath, type CrossroadsPlan, type Ground } from '../../../../core/layout/crossroads.ts';
+import { CROSSROADS, CROSSROADS_WAY as WAY, crossroadsEye, crossroadsHouses, crossroadsPaths, crossroadsShore, depthOfRow, onPicture, toCrossroads, type CrossroadsHouse, type CrossroadsPath, type CrossroadsPlan, type Ground } from '../../../../core/layout/crossroads.ts';
 import type { SkyPhase } from '../../../../core/sky/skyPhase.ts';
 import type { World } from '../../../../core/world/world.ts';
 import { createBitmap, type Bitmap } from '../bitmap.ts';
@@ -76,8 +76,6 @@ export function crossroadsRuns(): Readonly<Record<string, readonly number[]>> {
 export const CROSSROADS_FRAMES = 8;
 /** The far sea's strokes lie thicker than the kit's sea's (`LiveWater.cover`). */
 const CROSSROADS_STROKES = 2.5;
-/** The wind of this view blows from the south-west, to the viewer's left. */
-const WAY = -1;
 
 /** The sun's (or the moon's) bearing at each hour, which lights the houses' faces and the lighthouse's side, and its glint's column on the sea. */
 const SUN: Record<SkyPhase, { bearing: number; glint: number }> = {
@@ -105,7 +103,7 @@ const MOON = { x: 522, y: 22, r: 8 } as const;
 
 /**
  * The sky's clouds, back to front (d111): a big fat heap high on the right, as on the photograph, long thin
- * streaks low over the sea, no two alike, their heads leading left with the wind.
+ * streaks low over the sea, no two alike, their heads leading the wind's way.
  */
 export const CROSSROADS_CLOUDS: readonly { at: readonly [number, number]; spec: CurlSpec }[] = [
   { at: [18, 128], spec: { length: 70, girth: 5, belly: 0.4, neck: 1, taper: 0.6, bend: 1, wave: 1, phase: 0.5 } },
@@ -301,8 +299,7 @@ class CrossroadsPainter {
     this.sky = new SkyMask(this.w, this.h);
     this.slab = new Uint8Array(this.w * this.h);
     this.still = new StillPart(this.w * this.h);
-    // the wind of this view blows from the south-west, to the viewer's left
-    this.live = new LiveRecorder(this.w, this.h, () => this.px, this.hz, -1, R.foam, CROSSROADS_STROKES);
+    this.live = new LiveRecorder(this.w, this.h, () => this.px, this.hz, WAY, R.foam, CROSSROADS_STROKES);
     this.bows = Int16Array.from({ length: this.w }, (_, x) => Math.round(BOW * ((x - this.w / 2) / (this.w / 2)) ** 2));
     this.edges = this.swellEdges();
   }
@@ -441,7 +438,7 @@ class CrossroadsPainter {
   }
 
   cloud(spec: CurlSpec): Bitmap {
-    return tintedCloud(spec, true, R.cloud);
+    return tintedCloud(spec, WAY, R.cloud);
   }
 
   /**

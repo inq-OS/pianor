@@ -15,7 +15,7 @@ The world model's buildings (`content/world/keri.json`), which agree with the pu
 
 ## What was decided
 
-- **The view:** the viewer looks west-south-west over the corner of the cinema's roof. The whole plaza with its flower bed is in the middle; the right edge cuts through the lighthouse's centre, so the lighthouse towers over the houses; the red shed and the boat shed stand behind the plaza.
+- **The view:** the viewer looks west over the corner of the cinema's roof. The whole plaza with its flower bed is in the middle; the right edge cuts through the lighthouse's centre, so the lighthouse towers over the houses; the red shed and the boat shed stand behind the plaza.
 - The way in from the warden's house comes between the red shed and the lighthouse and is never hidden by a roof. The path to the pier goes from the plaza close round the boat shed's east side and leaves the picture on the left.
 - **The bed in the plaza's middle is for a tree the player plants.** Its middle is open earth, with only low roses along the kerb; the tree is painted at four ages on the same foot (`plazaTree.ts`: none, sprout, young, grown). Which tree it is and what makes it grow is not decided.
 - **The plaza takes after Phatt Island's town in the 1991 game:** pale worn ground with small warm cobbles in drifts, most of them only a shaded side, violet in the shade; round the rim stand eight square stone posts with a ball on top, like the notes of a scale. A minigame is planned on them, so each stands whole in the picture, clear of the houses, the paths and the picture's edge.

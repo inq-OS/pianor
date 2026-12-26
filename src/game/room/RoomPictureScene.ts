@@ -1,6 +1,6 @@
 import { ART_DETAIL } from '../../core/layout/frame';
 import type { Rect } from '../../core/layout/rect';
-import { ROOM_OBJECTS, STRIP_ROWS, doorwayFigure, hallSpot, roomCamera, roomPlan, roomView, sunBeam, type RoomObject } from '../../core/layout/room';
+import { ROOM_OBJECTS, ROOM_WAY, STRIP_ROWS, doorwayFigure, hallSpot, roomCamera, roomPlan, roomView, sunBeam, type RoomObject } from '../../core/layout/room';
 import type { KiurAct, KiurWish } from '../../core/room/kiurLife';
 import { beyondWindow, OUTSIDE } from '../../core/room/kiurFlight';
 import { PERCHES, type PerchId } from '../../core/room/kiurPerches';
@@ -155,7 +155,7 @@ export abstract class RoomPictureScene extends PixelScene {
     this.blend(looks.map((light) => this.fineImage(fine.x, fine.y, light, palette)), glow);
     // the lighthouse window open while a character stands in a scene (ft_1_66): the curtains blow in and out with the gusts
     if (shown.windowOpen) {
-      const air = airOf(look.wind, 1, seed);
+      const air = airOf(look.wind, ROOM_WAY, seed);
       this.blend(this.laid(picture.windowOpen, at, palette).map((frame, i) => frame.setName(`window:${i}`)), (time) => air.gust(time, 0));
     }
     // the desk at work while a list from home lies on it (ft_Y_17 step 6), under the objects' second looks, in the fire's light
@@ -214,7 +214,7 @@ export abstract class RoomPictureScene extends PixelScene {
     if (!air) return room;
     const { bitmap } = air, x = fine.x + air.x, y = fine.y + air.y;
     this.root.add(this.fineImage(x, y, bitmap, palette));
-    this.rain('window', { x, y, w: bitmap.width, h: bitmap.height }, airOf(look.wind, 1, seed), look.phase, seed);
+    this.rain('window', { x, y, w: bitmap.width, h: bitmap.height }, airOf(look.wind, ROOM_WAY, seed), look.phase, seed);
     return room;
   }
 

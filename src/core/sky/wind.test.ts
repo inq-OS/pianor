@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SEA_STATES, seaState, windFrom, windOfDay, type Wind } from './wind';
+import { SEA_STATES, seaState, windFrom, windOfDay, windWay, type Wind } from './wind';
 import { sceneLook } from './sceneLook';
 import { KERI } from './skyPhase';
 
@@ -7,6 +7,11 @@ describe('the wind over Keri (ft_1_14.AC9)', () => {
   it('ft_1_14.AC9 each wind has its sea state: calm, an occasional wave, restless, stormy', () => {
     expect(([0, 1, 2, 3] as Wind[]).map(seaState)).toEqual(['calm', 'waves', 'restless', 'stormy']);
     expect(SEA_STATES).toHaveLength(4);
+  });
+
+  it('ft_1_14.AC9 the west wind goes to the right of one who looks north and to the left of one who looks south', () => {
+    expect([0, 21, 307, 334].map(windWay)).toEqual([1, 1, 1, 1]);
+    expect([154, 180, 207, 262].map(windWay)).toEqual([-1, -1, -1, -1]);
   });
 
   it('ft_1_14.AC9 the dev switch reads a number or a sea state and refuses anything else', () => {

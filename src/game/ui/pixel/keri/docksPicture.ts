@@ -1,10 +1,10 @@
-import { BOULDER, DOCKS_ROCKS, JETTY, docksGround, docksHorizon, docksProject, docksShore, jettyAt, type DocksPlan, type DocksShore } from '../../../../core/layout/docks.ts';
+import { BOULDER, DOCKS_ROCKS, DOCKS_WAY, JETTY, docksGround, docksHorizon, docksProject, docksShore, jettyAt, type DocksPlan, type DocksShore } from '../../../../core/layout/docks.ts';
 import type { SkyPhase } from '../../../../core/sky/skyPhase.ts';
 import type { World } from '../../../../core/world/world.ts';
 import { createBitmap, type Bitmap } from '../bitmap.ts';
 import { cropTogether, type Overlay } from '../pack.ts';
 import { clamp01, smoothstep as smooth } from '../paint/ease.ts';
-import { lean, paintLooks, SkyMask, swing, type WindWay } from '../paint/motion.ts';
+import { lean, paintLooks, SkyMask, swing } from '../paint/motion.ts';
 import { grain } from '../paint/grain.ts';
 import { LiveRecorder, type LiveWater } from '../paint/live.ts';
 import { moonlitFoot } from '../paint/moonlit.ts';
@@ -62,10 +62,8 @@ export const docksRuns = (): Readonly<Record<string, readonly number[]>> => SHAR
 
 /** The looks of the sea, the surf and the grass in one gust's loop. */
 export const DOCKS_FRAMES = 8;
-/** The wind of Keri blows mostly from the west (docs/keri.md): looking north-north-east, that is to the viewer's right. */
-export const DOCKS_WAY: WindWay = 1;
-/** The fire in the stone fairy's pan: its room, and the west wind it leans in, to the right as seen from the shore. */
-const FIRE = fireGrid(6), FIRE_WIND = breeze(0.95, 0.3, 5);
+/** The fire in the stone fairy's pan: its room, and the island's wind it leans in. */
+const FIRE = fireGrid(6), FIRE_WIND = breeze(0.95 * DOCKS_WAY, 0.3, 5);
 /** The lamp's flicker: how many looks its light has. */
 export const LAMP_LOOKS = 3;
 
@@ -99,7 +97,7 @@ export const DOCKS_CLOUDS: readonly { at: readonly [number, number]; spec: CurlS
   { at: [500, 62], spec: { length: 74, girth: 20, belly: 0.7, neck: 0.85, taper: 1.2, bend: 4, wave: 1, phase: 0.8, head: { size: 15, turns: 1.15 } } },
   // the long thin ones, in front of them
   { at: [40, 16], spec: { length: 138, girth: 13, belly: 0.62, neck: 0.85, taper: 0.75, bend: 8, wave: 1.4, phase: 1.0, head: { size: 19, turns: 1.3 } } },
-  { at: [356, 80], spec: { length: 160, girth: 11, belly: 0.75, neck: 0.95, taper: 0.9, bend: 6, wave: 1.2, phase: 0.45, head: { size: 12, turns: 1.25, down: true } } },
+  { at: [356, 80], spec: { length: 132, girth: 11, belly: 0.75, neck: 0.95, taper: 0.9, bend: 6, wave: 1.2, phase: 0.45, head: { size: 12, turns: 1.25 } } },
 ];
 
 export interface DocksCloud {
@@ -236,7 +234,7 @@ class DocksPainter {
   }
 
   cloud(spec: CurlSpec): Bitmap {
-    return tintedCloud(spec, false, R.cloud);
+    return tintedCloud(spec, DOCKS_WAY, R.cloud);
   }
 
   // ---- the sky

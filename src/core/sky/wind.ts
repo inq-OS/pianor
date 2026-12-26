@@ -14,6 +14,20 @@ export function seaState(wind: Wind): SeaState {
   return SEA_STATES[wind];
 }
 
+/**
+ * Where the wind of the whole island blows to, as a compass bearing in degrees: due east, for Keri's wind comes mostly
+ * from the west (docs/keri.md). There is one, the same every day; only its strength changes from day to day.
+ */
+export const WIND_TOWARD = 90;
+
+/**
+ * The way the island's wind blows across a view that looks along the compass bearing `heading`: 1 to the viewer's right,
+ * -1 to the left. Every scene asks it here and says only where it looks, so no picture has a wind of its own.
+ */
+export function windWay(heading: number): -1 | 1 {
+  return Math.sin(((WIND_TOWARD - heading) * Math.PI) / 180) < 0 ? -1 : 1;
+}
+
 /** A wind from text (the dev switch `?wind=`): a number 0 to 3 or a sea state's name; null for anything else. */
 export function windFrom(value: string | null): Wind | null {
   if (value === null) return null;

@@ -3,7 +3,7 @@ import { openScenes } from '../core/world/openScenes';
 import { seesAllOfKeri } from './fullAccess';
 import { FOCUS_LAYOUT, type FocusLayout } from '../core/layout/focus';
 import { ART_DETAIL } from '../core/layout/frame';
-import { keriMapPlan, keriMapView } from '../core/layout/keriMap';
+import { keriMapPlan, keriMapView, MAP_WAY } from '../core/layout/keriMap';
 import { rectCentre, type Rect } from '../core/layout/rect';
 import type { SceneLook } from '../core/sky/sceneLook';
 import { t } from '../core/text/strings';
@@ -74,10 +74,9 @@ const BEAM_STEP_MS = 33;
 /**
  * Where each cloud is painted (a share of the screen's width), its row (fine pixels from the top of the picture's
  * middle) and how near it is (0 far, 1 near: the nearer drift faster). They drift with the day's wind and sky
- * (`windMotion.ts`), east, which on a map with north up is to the right.
+ * (`windMotion.ts`).
  */
 const CLOUDS = [{ start: 0.08, row: 12, near: 0.7 }, { start: 0.7, row: 244, near: 0.35 }, { start: 0.55, row: 2, near: 1 }] as const;
-const WAY = 1;
 /** How long a walker shows each of its two looks. */
 const STEP_MS = 220;
 /** A press this soon after the map opened is still the double tap that opened the room (ms). */
@@ -406,7 +405,7 @@ export class KeriMapScene extends PixelScene {
     const all = (images: (PixelImage | null)[]): PixelImage[] => images.filter((image): image is PixelImage => image !== null);
     // one wind over the map, as over every place (`windField.ts`): the clouds, the sea and the gulls read it
     const now = sky.now ?? Date.now(), seed = daySky(now, this.look.wind).seed % 1000;
-    const air = airOf(this.look.wind, WAY, seed);
+    const air = airOf(this.look.wind, MAP_WAY, seed);
     // the sea's two looks melt into each other in no set rhythm, quicker as a gust crosses (`flicker.ts`), not on a beat
     const sea = all(picture.frames.map((frame) => laid(frame, 0, 0)));
     this.blend(sea, (time) => glowAt(air.time(time, crop.x + crop.w / 2) * 0.45, sea.length, seed + 3));
@@ -439,6 +438,6 @@ export class KeriMapScene extends PixelScene {
     });
     const courses = cloudCourses(painted, screenWidth, look.wind, daySky(now, look.wind), painted.length);
     if (this.introDue) this.time.delayedCall(0, () => this.showIntro());
-    this.drift(picture.clouds.map((bitmap, i) => ({ bitmap, course: courses[i]! })), { x: 0, y: at.y + PLAN.middle.y - crop.y, w: screenWidth }, WAY, palette, air);
+    this.drift(picture.clouds.map((bitmap, i) => ({ bitmap, course: courses[i]! })), { x: 0, y: at.y + PLAN.middle.y - crop.y, w: screenWidth }, MAP_WAY, palette, air);
   }
 }

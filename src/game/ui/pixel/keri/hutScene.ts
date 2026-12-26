@@ -1,4 +1,4 @@
-import { DOCKS_HUT_HORIZON, DOCKS_HUT_MOON as MOON } from '../../../../core/layout/docksHut.ts';
+import { DOCKS_HUT_HORIZON, DOCKS_HUT_MOON as MOON, DOCKS_HUT_WAY as WAY } from '../../../../core/layout/docksHut.ts';
 import type { SkyPhase } from '../../../../core/sky/skyPhase.ts';
 import type { Bitmap } from '../bitmap.ts';
 import { clamp01, smoothstep as smooth } from '../paint/ease.ts';
@@ -38,12 +38,10 @@ const R = SHARED.run, F = SHARED.fine;
 export const of = (run: readonly number[], t: number): number => run[Math.max(0, Math.min(run.length - 1, Math.round(t * (run.length - 1))))]!;
 
 type Put = (x: number, y: number, colour: number) => void;
-/** The wind's way in this view: to the left. */
-const WAY = -1;
 
 // ---- the sky
 
-/** The clouds, back to front, each its own (art-direction rule 13), their heads to the left: the wind's way. Left edge and top in fine pixels. */
+/** The clouds, back to front, each its own (art-direction rule 13), their heads leading the wind's way. Left edge and top in fine pixels. */
 const CLOUDS: readonly { at: readonly [number, number]; spec: CurlSpec }[] = [
   { at: [164, 132], spec: { length: 74, girth: 5, belly: 0.5, neck: 1, taper: 0.6, bend: 1, wave: 1, phase: 0.3 } },
   { at: [16, 12], spec: { length: 128, girth: 36, belly: 0.8, neck: 0.9, taper: 1.2, bend: 9, wave: 0.8, phase: 0.15, rise: 8, head: { size: 24, turns: 1.2 } } },
@@ -69,7 +67,7 @@ export function paintSky(put: Put, w: number, horizon: number, phase: SkyPhase):
 
 /** The clouds, each its own bitmap where it stands. */
 export function cloudsOf(clouds: readonly { at: readonly [number, number]; spec: CurlSpec }[] = CLOUDS): { x: number; y: number; bitmap: Bitmap }[] {
-  return clouds.map(({ at, spec }) => ({ x: at[0], y: at[1], bitmap: tintedCloud(spec, true, R.cloud) }));
+  return clouds.map(({ at, spec }) => ({ x: at[0], y: at[1], bitmap: tintedCloud(spec, WAY, R.cloud) }));
 }
 
 // ---- the shore

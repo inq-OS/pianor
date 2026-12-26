@@ -1,3 +1,4 @@
+import { windWay } from '../sky/wind.ts';
 import { buildingCorners, type World, type WorldPoint } from '../world/world.ts';
 import { ART_DETAIL } from './frame.ts';
 import { pictureView } from './room.ts';
@@ -33,6 +34,8 @@ export const CROSSROADS = {
   hutScale: 1.5,
   towerTall: 112,
 } as const;
+/** The way the island's wind blows across this view. */
+export const CROSSROADS_WAY = windWay(CROSSROADS.heading);
 
 /** The scene's picture has the room's size: a low wide band over the same strip. */
 export const CROSSROADS_PICTURE = { w: 320, h: 180 } as const;
