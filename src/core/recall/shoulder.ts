@@ -66,7 +66,7 @@ export class ShoulderRun {
   /** The card's wrong keys and when each right key of the item went down (ms on the key clock), for its pay. */
   private misses = 0;
   private rightMs: number[] = [];
-  /** The places of the answer where a wrong key came first: their notes, right in the end, are drawn apart (d384). */
+  /** The places of the answer still to strike in a strike where a wrong key came: their notes, right in the end, are drawn apart (d384). */
   private slipped: number[] = [];
 
   /** `clock` gives ms for the answer time; `now` the ISO time an answer is kept at. */
@@ -111,7 +111,7 @@ export class ShoulderRun {
     if (!card || !item || this.played >= item.answer.length) return { verdict: 'ignored' };
     const taken = takeKey(item, this.played, event.midi);
     if (!taken) {
-      this.slipped.push(this.played);
+      this.slipped.push(...strikeLeft(item.answer.length, item.chords, this.played));
       this.misses += 1;
       // a miss is kept at once; the short form follows, its answer to copy from its first note
       if (this.phase === 'ask') {

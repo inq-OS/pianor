@@ -1,6 +1,7 @@
 import type { Chart } from '../core/chart/schema';
 import { holdBars } from '../core/layout/lessonHolds';
 import type { StaffLayout } from '../core/layout/staffTypes';
+import { SCORE_COLOURS } from '../core/layout/scoreColour';
 import type { NoteTouched } from '../core/lessons/touch';
 import type { PixelScene } from './ui/pixel/PixelScene';
 import { SharpImage } from './ui/sharp/SharpImage';
@@ -34,7 +35,7 @@ function drawPaces(scene: PixelScene, view: { staff: StaffView; layout: StaffLay
     const note = notes[glyph.index];
     if (!note || note.pace === null || layout.systems[glyph.system]!.page !== staff.currentPage) continue;
     const x = paceAt(layout, chart, glyph) / scale, y = (top + overLine(layout, glyph.system)) / scale - PACE.over * S, half = (Math.min(PACE.most, note.pace * PACE.unit) * S) / 2, head = PACE.head * S;
-    const g = scene.add.graphics().fillStyle(note.paceRight ? DEFAULT_THEME.correct : DEFAULT_THEME.wrong, 1).fillRect(x - half, y - (PACE.thick * S) / 2, 2 * half, PACE.thick * S).setName(`pace:${glyph.index}`);
+    const g = scene.add.graphics().fillStyle(note.paceRight ? DEFAULT_THEME.correct : SCORE_COLOURS.mistimedWorst, 1).fillRect(x - half, y - (PACE.thick * S) / 2, 2 * half, PACE.thick * S).setName(`pace:${glyph.index}`);
     if (!note.paceRight) for (const side of [-1, 1]) {
       const tip = x + side * (note.slower ? half + head : half), foot = x + side * (note.slower ? half : half + head);
       g.fillTriangle(foot, y - head * 0.7, foot, y + head * 0.7, tip, y);
@@ -44,14 +45,17 @@ function drawPaces(scene: PixelScene, view: { staff: StaffView; layout: StaffLay
 }
 
 /**
- * How a phrase of a lesson was touched, once it did not count (ft_1_39 slice 4, d312): each note green or red, over it how long its key
+ * How a phrase of a lesson was touched, once it did not count (ft_1_39 slice 4, d312): each note green or red (orange where only its pace was off), over it how long its key
  * was held against the part of its length it was to be held (the touch trainer's bars), where accents or a hairpin are asked how hard it was struck, and where the pace was to change how long it took.
  */
 export function drawTouched(scene: PixelScene, view: { staff: StaffView; layout: StaffLayout; chart: Chart; top: number; layer: Phaser.GameObjects.Container; scale: number }, notes: readonly NoteTouched[]): void {
   const { staff, layout, chart, top, layer, scale } = view, S = layout.staffSpace;
   // slow grace notes are told by the line over them, for the note after them went right
   const small = new Set(layout.graces.map((grace) => grace.main));
-  notes.forEach((note, i) => staff.setNoteState(i, note.heldRight && note.loudRight && (note.paceRight || small.has(i)) ? 'correct' : 'wrong'));
+  // a note off the asked pace alone is off the beat, not wrong (d384)
+  const paced = notes.map((note, i) => note.paceRight || small.has(i));
+  staff.setInks(new Map(notes.flatMap((note, i) => (note.heldRight && note.loudRight && !paced[i] ? [[i, SCORE_COLOURS.mistimedWorst] as const] : []))));
+  notes.forEach((note, i) => staff.setNoteState(i, !note.heldRight || !note.loudRight ? 'wrong' : paced[i] ? 'correct' : 'pending'));
   staff.setCursor([0]);
   staff.setTouchMarks(holdBars(layout, chart, notes));
   drawPaces(scene, view, notes);

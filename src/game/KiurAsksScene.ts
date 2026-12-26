@@ -1,6 +1,6 @@
 import { asWrittenPlan, octavesOff } from '../core/piano/standIn';
 import { lessonChart } from '../core/lessons/chart';
-import { ShoulderRun, type ShoulderDot } from '../core/recall/shoulder';
+import { ShoulderRun, type ShoulderDot, type ShoulderNow } from '../core/recall/shoulder';
 import type { RecallCard } from '../core/recall/cards';
 import { layoutForSettings, layoutWholeOnPaper } from '../core/layout/staffSettings';
 import { staffSpaceLimits } from '../core/layout/canvasSize';
@@ -83,6 +83,8 @@ export class KiurAsksScene extends PixelScene {
   private timers: Phaser.Time.TimerEvent[] = [];
   private wrongUntil = 0;
   private wrongKey = 0;
+  /** The card as it stood when its first wrong key came: it is seen with that key before the copy begins. */
+  private missed: ShoulderNow | null = null;
 
   constructor() {
     super('kiurAsks');
@@ -115,6 +117,7 @@ export class KiurAsksScene extends PixelScene {
       const result = this.run.press(event);
       if (result.verdict === 'ignored') return;
       this.keepAnswers();
+      this.missed = result.verdict === 'wrong' && before?.phase === 'ask' ? before : null;
       if (result.verdict === 'wrong') {
         this.wrongUntil = this.playNow() + WRONG_FLASH_MS;
         this.wrongKey = result.midi;
@@ -145,15 +148,16 @@ export class KiurAsksScene extends PixelScene {
     const { width, scale } = this.px;
     const { profiles, lights } = contextOf(this);
     this.sky();
-    const now = this.run.current();
+    const waiting = this.run.current();
     // the key awaited, for the power user's auto-player (ft_1_57.AC5); a key while Kiur plays stops him and counts, as a student's does
-    const key = now?.item.answer[now.played];
-    contextOf(this).awaited?.(now && key !== undefined ? { keys: [key], strike: strikeOthers({ ...now.item, played: now.played }), id: `${this.cardsBegun}:${now.phase}:${now.played}` } : null);
+    const key = waiting?.item.answer[waiting.played];
+    contextOf(this).awaited?.(waiting && key !== undefined ? { keys: [key], strike: strikeOthers({ ...waiting.item, played: waiting.played }), id: `${this.cardsBegun}:${waiting.phase}:${waiting.played}` } : null);
     lights.setLitKeys(this.playing?.keys ?? this.run.lit());
     // Kiur at the left, by the card's mark
     const kiurW = Math.ceil(KIUR_SIZE.w / ART_DETAIL);
     this.fineImage(4 * ART_DETAIL, (STAFF_TOP - 2) * ART_DETAIL, KIUR_PERCHED).setName('kiurShoulder');
     this.drawDots();
+    const now = this.missed && this.playNow() < this.wrongUntil ? this.missed : waiting;
     // what the answers raised, once the last card is done, so it is never read as part of a question (ft_1_79)
     if (!now) return void this.markLine(width / 2, LINE_Y, this.roseOnVisit(), C.gold);
     this.markLine(width / 2, LINE_Y, this.lineParts(now), C.white);

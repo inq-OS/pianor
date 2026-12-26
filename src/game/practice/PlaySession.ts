@@ -1128,7 +1128,7 @@ export class PlaySession {
     const progress = done ? this.drawn.notes.map((_, i) => (done.includes(i) ? 'correct' : shown.noteProgress[i] ?? 'pending')) : shown.noteProgress;
     this.paintStripes(state);
     this.view?.applyProgress(progress, this.options.noCursor ? null : shown.awaiting, shown.retried);
-    if (this.transport) this.view?.applyTimings(shown.noteProgress, shown.timings, this.scoreView);
+    if (this.transport) this.view?.applyTimings(shown.noteProgress, shown.timings, this.scoreView, shown.retried);
   }
 
   /** Every frame: with holding on, the stripe of a note whose key is down is painted along, at `beatMs` a quarter or else the set beat (ft_1_61 rule 16). */

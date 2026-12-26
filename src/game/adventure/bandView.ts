@@ -290,7 +290,7 @@ export class BandView {
     const { staff } = this, state = this.states[Math.min(this.shown, this.input.laps.length - 1)];
     if (!staff || !state) return;
     staff.view.applyProgress(state.noteProgress, [], state.retried);
-    staff.view.applyTimings(state.noteProgress, state.timings, contextOf(this.scene).profiles.playSettings.scoreView);
+    staff.view.applyTimings(state.noteProgress, state.timings, contextOf(this.scene).profiles.playSettings.scoreView, state.retried);
   }
 
   /** While the musicians play, notes in the colour of each rise from its head, one after another. */

@@ -1696,13 +1696,13 @@ export class StaffView {
   /**
    * Tempo mode: show each note's timing the way the player chose. `timings` and `progress` come from the play state; with the
    * view 'off' nothing is coloured, with 'colour' played and missed notes take the score colour, with 'number' the score
-   * is written over the note as well.
+   * is written over the note as well. `retried` as in `applyProgress`.
    */
-  applyTimings(progress: readonly NoteProgress[], timings: readonly (NoteTiming | null)[] | undefined, view: PlaySettings['scoreView']): void {
+  applyTimings(progress: readonly NoteProgress[], timings: readonly (NoteTiming | null)[] | undefined, view: PlaySettings['scoreView'], retried?: readonly boolean[]): void {
     this.layout.notes.forEach((n, slot) => {
       const missed = progress[n.index] === 'missed';
       const timing = timings?.[n.index] ?? null;
-      this.scoreColours[slot] = view === 'off' ? null : scoreColour(timing, missed);
+      this.scoreColours[slot] = view === 'off' ? null : scoreColour(timing, missed, undefined, retried?.[n.index] === true);
       this.beatSides[slot] = view === 'off' ? null : beatSide(timing, missed);
       this.scoreNumbers[slot] = view === 'number' && (missed || timing !== null) ? (missed ? '0' : String(timing!.score)) : null;
     });

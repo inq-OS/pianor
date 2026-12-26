@@ -163,7 +163,8 @@ export type LessonPress =
   | { verdict: 'picked' }
   /** `pitfall`: the mistake has the reason of the lesson's pitfall, so its card comes back. */
   /** `away`: the step's wrong way is taken (core_17 rule 11): no key counts until `leave` goes there. */
-  | { verdict: 'wrong'; midi: number; reason: WrongReason; pitfall: boolean; away?: true };
+  /** `from`: the item begins again from its first note, and the key was struck for this place in it. */
+  | { verdict: 'wrong'; midi: number; reason: WrongReason; pitfall: boolean; away?: true; from?: number };
 
 /** The three answers to pick from, as shown from left to right; `place`, an answer's own in the lesson. */
 export interface PickNow {
@@ -245,7 +246,7 @@ export class LessonRun {
   private tally: AnswerTally | null = null;
   /** When each right key of the item went down (ms on the key clock), for its pay. */
   private rightMs: number[] = [];
-  /** The places of the answer where a wrong key came first: their notes, right in the end, are drawn apart (d384). */
+  /** The places of the answer still to strike in a strike where a wrong key came: their notes, right in the end, are drawn apart (d384). */
   private slipped: number[] = [];
   private finished: { ref: string; tally: AnswerTally }[] = [];
   /** The keys of a phrase whose touch is judged, and how the last one that did not count went, until it is begun again. */
@@ -600,7 +601,7 @@ export class LessonRun {
 
   /** A key the item does not go on with. */
   private wrongKey(item: LessonItem, midi: number): LessonPress {
-    this.slipped.push(this.played);
+    this.slipped.push(...strikeLeft(item.answer.length, item.chords, this.played));
     this.wrongOnItem += 1;
     this.tally?.miss();
     if (this.untilRun()) this.run = 0;
@@ -608,6 +609,7 @@ export class LessonRun {
     if (before) before.slipped = true;
     const { reason } = classifyWrongNote(midi, strikeLeft(item.answer.length, item.chords, this.played).map((i) => item.answer[i]!));
     // from memory: the notes are shown again, and played from the first
+    const from = item.memory && this.played > 0 ? { from: this.played } : {};
     if (item.memory && this.played > 0) {
       this.played = 0;
       this.rightMs = [];
@@ -616,11 +618,11 @@ export class LessonRun {
     // the one question of a step is answered: its wrong way is taken; a step of several is played to its end first
     if (this.items.length === 1 && !this.untilRun() && this.wrongWay() !== null) {
       this.leaving = true;
-      return { verdict: 'wrong', midi, reason, pitfall: false, away: true };
+      return { verdict: 'wrong', midi, reason, pitfall: false, away: true, ...from };
     }
     // the card shows a step, so it comes back only where steps are what is asked
     const kind = this.itemsKind();
-    return { verdict: 'wrong', midi, reason, pitfall: (kind === 'step' || kind === 'majorScale' || (kind === 'minorScale' && !this.bothWays())) && reason === this.pitfallReason };
+    return { verdict: 'wrong', midi, reason, pitfall: (kind === 'step' || kind === 'majorScale' || (kind === 'minorScale' && !this.bothWays())) && reason === this.pitfallReason, ...from };
   }
 
   /** Every note of the item is played: it is paid, and the next one comes. */

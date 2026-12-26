@@ -195,6 +195,8 @@ export class LessonScene extends PixelScene {
   private wrongUntil = 0;
   /** The wrong key just pressed, red on the staff and on the keyboard under it; null for a bar missed. */
   private wrongKey: number | null = null;
+  /** The place in the answer it was struck for, when the phrase begins again after it. */
+  private wrongFrom: number | undefined;
   /** The pitfall card shows until this time (wall ms). */
   private cardUntil = 0;
   /** The clean run a wrong key just emptied: its boxes flash red while the wrong key flashes. */
@@ -333,6 +335,7 @@ export class LessonScene extends PixelScene {
     } else if (result.verdict === 'wrong') {
       this.wrongUntil = this.playNow() + WRONG_FLASH_MS;
       this.wrongKey = result.midi;
+      this.wrongFrom = result.from;
       this.lostRun = runBefore;
       this.later(WRONG_FLASH_MS, () => (result.away ? this.takeWrongWay() : this.redraw()));
       if (result.pitfall) this.cardUntil = Number.POSITIVE_INFINITY;
@@ -619,7 +622,7 @@ export class LessonScene extends PixelScene {
   /** What stands on the staff now: how a phrase was touched, the notes read so far, the question, or the notes with their marks. */
   private drawStep(staff: StaffView, now: LessonItem & { played: number; marks: readonly LessonMark[] }, on: { layout: StaffLayout; chart: Chart; top: number; asked: boolean; watched: boolean; wrong: boolean; floor: number }): void {
     const { layout, chart, top, asked, watched, floor } = on;
-    const wrong: WrongNow | null = on.wrong ? { midi: this.wrongKey, layout, chart, naming: contextOf(this).profiles.noteNaming } : null;
+    const wrong: WrongNow | null = on.wrong ? { midi: this.wrongKey, layout, chart, naming: contextOf(this).profiles.noteNaming, at: this.wrongFrom === undefined ? undefined : headOf(now, this.wrongFrom) } : null;
     const touched = watched ? null : this.run.touched();
     if (touched) {
       drawTouched(this, { staff, layout, chart, top: top - this.mainTop, layer: this.overStaff(), scale: this.px.scale }, touched);

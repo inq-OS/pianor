@@ -87,6 +87,8 @@ export interface WrongNow {
   readonly layout: StaffLayout;
   readonly chart: Chart;
   readonly naming: NoteNaming;
+  /** The head the key was struck for, where that is no longer the one waited for: the phrase begins again. */
+  readonly at?: number | undefined;
 }
 
 /**
@@ -95,10 +97,10 @@ export interface WrongNow {
  */
 export function drawWrong(staff: StaffView, at: readonly number[], wrong: WrongNow | null, asked = true): void {
   if (!wrong) return;
-  const { midi, layout, chart, naming } = wrong;
+  const { midi, layout, chart, naming } = wrong, by = wrong.at === undefined ? at : [wrong.at];
   if (midi === null) return staff.flashWrong(at);
-  const mark = playedMark(layout, chart, at, midi);
-  const octave = asked && at.some((i) => chart.notes[i]!.midi !== midi && (chart.notes[i]!.midi - midi) % 12 === 0);
+  const mark = playedMark(layout, chart, by, midi);
+  const octave = asked && by.some((i) => chart.notes[i]!.midi !== midi && (chart.notes[i]!.midi - midi) % 12 === 0);
   staff.setPlayed(mark, mark ? noteLabel(mark.spelling, naming) : '', octave);
 }
 
@@ -108,8 +110,14 @@ export function drawWrong(staff: StaffView, at: readonly number[], wrong: WrongN
  */
 function drawPath(staff: StaffView, { shown, played, lengths, slipped = [] }: Pick<LessonItem, 'shown' | 'lengths'> & Played, path: readonly number[], wrong: WrongNow | null, leads: boolean): void {
   const done = doneHeads({ path, ...(lengths ? { lengths } : {}) }, played), at = path[leads ? played : played - 1];
-  const late = slipped.map((place) => path[place]);
-  shown.forEach((_, i) => staff.setNoteState(i, !done.has(i) ? 'pending' : late.includes(i) ? 'retried' : 'correct'));
+  // a head played again goes by its latest time; all keys of an ornament are one time
+  const late = shown.map((_, head) => {
+    let place = played > 0 ? path.lastIndexOf(head, played - 1) : -1;
+    if (!lengths) return slipped.includes(place);
+    for (; place >= 0 && path[place] === head; place--) if (slipped.includes(place)) return true;
+    return false;
+  });
+  shown.forEach((_, i) => staff.setNoteState(i, !done.has(i) ? 'pending' : late[i] ? 'retried' : 'correct'));
   staff.setCursor(at === undefined ? null : [at]);
   if (leads && at !== undefined) drawWrong(staff, [at], wrong);
   else drawWrong(staff, shown.map((_, i) => i), wrong, false);

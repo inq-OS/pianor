@@ -10,7 +10,7 @@ export interface PlayStateParts {
   lastJudged: NoteJudged | null;
   /** Tempo mode only: leave it out in Wait mode, so the state has no `timings` key. */
   timings?: readonly (NoteTiming | null)[];
-  /** Wait mode only: per chart note, right only after a wrong key in its step. */
+  /** Per chart note, right only after a wrong key in its step. */
   retried?: readonly boolean[];
 }
 

@@ -9,7 +9,7 @@
  */
 import type { NoteEvent } from '../judge/types';
 import { lessonItems, staysInLesson, type Lesson, type LessonItem, type LessonItems } from '../lessons/lesson';
-import { takeKey } from '../lessons/strikes';
+import { strikeLeft, takeKey } from '../lessons/strikes';
 import type { TestResult } from '../knowledge/assessment';
 import type { TopicId } from '../knowledge/topics';
 import type { TestSpec } from './plan';
@@ -51,7 +51,7 @@ export class TestRun {
   /** The item's wrong keys and when each right key went down (ms on the key clock), for its line. */
   private misses = 0;
   private rightMs: number[] = [];
-  /** The places of the answer where a wrong key came first: their notes, right in the end, are drawn apart (d384). */
+  /** The places of the answer still to strike in a strike where a wrong key came: their notes, right in the end, are drawn apart (d384). */
   private slipped: number[] = [];
   private readonly marks: TestDot[];
   private shownAt: number;
@@ -94,7 +94,7 @@ export class TestRun {
     if (this.played === 0 && !this.wrong) this.times.push(Math.max(0, Math.round(this.clock() - this.shownAt)));
     const taken = takeKey(item, this.played, event.midi);
     if (!taken) {
-      this.slipped.push(this.played);
+      this.slipped.push(...strikeLeft(item.answer.length, item.chords, this.played));
       this.wrong = true;
       this.misses += 1;
       return { verdict: 'wrong', midi: event.midi };
