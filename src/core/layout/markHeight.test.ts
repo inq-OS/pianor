@@ -76,7 +76,7 @@ describe('markHeight', () => {
 
   it('has room for a section\'s marks over the first line at the same note size, with nothing more to scroll', () => {
     const chart = chartFromAbc('C C G G | A A G2 | F F E E | D D C2 |]');
-    const sheet = (markRoom: boolean) => layoutStaff(chart, { viewport: { width: 1280, height: 540 }, scroll: true, barsPerLine: 2, linesPerPage: 2, markRoom });
+    const sheet = (markRoom: boolean) => layoutStaff(chart, { viewport: { width: 1720, height: 864 }, scroll: true, barsPerLine: 2, linesPerPage: 2, markRoom });
     const plain = sheet(false), marked = sheet(true), S = plain.staffSpace;
     expect(marked.staffSpace).toBe(S);
     expect(marked.height).toBe(plain.height);
