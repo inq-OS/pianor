@@ -2598,6 +2598,7 @@ export class PracticeScene extends PixelScene {
           this.learnedGoOn = null;
           this.afterLearned();
         };
+        this.playSession.showGoOn();
       });
     });
   }

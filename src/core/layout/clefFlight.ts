@@ -1,12 +1,11 @@
 /**
- * The learned piece's clef on its way to the book (ft_1_32.AC22, d292): on the practice screen it grows smoothly to twice its
- * size where it stands; the screen closes and the book opens; there the clef starts where the practice screen left it and
- * drops smoothly onto the piece's clef sign, into the empty place or onto the clef that was there. Pure: the screens only
- * play it. Times in milliseconds.
+ * A stage's won prize on its way to the book (ft_1_32.AC22, d287): on the practice screen it lifts off the prize column and
+ * grows into the middle of the sheet (`prizeStage`); the screen closes and the book opens; there it starts where the practice
+ * screen left it and drops smoothly onto the piece's sign, into the empty place or onto the one that was there. Pure: the
+ * screens only play it. Times in milliseconds.
  */
 export const CLEF_FLIGHT = {
-  /** How much the clef grows on the practice screen, and how long it takes. */
-  grow: 2,
+  /** How long the prize takes from the column to the middle of the sheet. */
   growMs: 700,
   /** The book stands open this long before the clef drops, the drop takes this long, and a piece that goes on to its character waits this long after the landing. */
   waitMs: 300,
@@ -27,7 +26,7 @@ export interface Box {
   h: number;
 }
 
-/** Where the clef is drawn at one moment: its centre on the screen and its scale against the grown clef. */
+/** Where the clef is drawn at one moment: its centre on the screen and its scale against the grown one. */
 export interface ClefPose {
   x: number;
   y: number;
@@ -45,17 +44,23 @@ export function clefDrop(from: Box, to: Box): { start: ClefPose; end: ClefPose }
   };
 }
 
-/** The box of the clef grown by `grow` (`CLEF_FLIGHT.grow`) about its centre. */
-export function grownBox(box: Box, grow: number = CLEF_FLIGHT.grow): Box {
-  const w = box.w * grow;
-  const h = box.h * grow;
-  return { x: box.x + box.w / 2 - w / 2, y: box.y + box.h / 2 - h / 2, w, h };
-}
+/**
+ * `AX-3 provisional:` the won prize in the middle of the sheet, in shares of the sheet: the box it fills, whatever the size of
+ * the staff, where its centre stands, and the sign under it that a key goes on: its centre and its height.
+ */
+export const PRIZE_STAGE = { width: 0.3, height: 0.5, middle: 0.42, cueMiddle: 0.82, cueHeight: 0.13 } as const;
 
 /**
- * How much a prize as wide as `box` grows when it lifts off the prize column whose room is `room` wide (ft_1_35 rule 13, the
- * ergonomics review): as the clef grows, but never wider than the column, so it stays on the sheet and off the notes; never shrunk.
+ * Where a won prize of `box` on the column stands in the middle of `sheet`, grown as large as its share of the sheet allows and
+ * never shrunk, so it keeps off the bar above the sheet and reads the same from a small staff and a large one.
  */
-export function growWithin(box: Box, room: number): number {
-  return Math.max(1, Math.min(CLEF_FLIGHT.grow, room / box.w));
+export function prizeStage(box: Box, sheet: Box): { scale: number; box: Box } {
+  const scale = Math.max(1, Math.min((sheet.w * PRIZE_STAGE.width) / box.w, (sheet.h * PRIZE_STAGE.height) / box.h));
+  const w = box.w * scale, h = box.h * scale;
+  return { scale, box: { x: sheet.x + (sheet.w - w) / 2, y: sheet.y + sheet.h * PRIZE_STAGE.middle - h / 2, w, h } };
+}
+
+/** The place of the sign that a key goes on, under the prize on `sheet`: its centre and its height. */
+export function goOnPlace(sheet: Box): { x: number; y: number; h: number } {
+  return { x: sheet.x + sheet.w / 2, y: sheet.y + sheet.h * PRIZE_STAGE.cueMiddle, h: sheet.h * PRIZE_STAGE.cueHeight };
 }
