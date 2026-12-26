@@ -708,11 +708,12 @@ export class StaffView {
     this.veiled = ranges;
     this.loop = loop;
     const { layout } = this;
-    // dimmed (a Tempo run, ft_1_35 rule 15): lightly, and only from the staff's left end, never over the sheet's torn edge
+    // dimmed (a Tempo run, ft_1_35 rule 15): lightly. Both only from the staff's left end (two staves' brace too), never over
+    // the sheet's torn edge and the desk past it
     const alpha = look === 'dim' ? DIM_ALPHA : VEIL_ALPHA;
     for (const s of faintSpans(layout, ranges)) {
       const line = layout.systems[s.system]!;
-      this.veilOver(s.system, look === 'dim' ? Math.max(s.left, line.left - 0.3 * layout.staffSpace) : s.left, s.right, alpha, this.veils, look === 'dim');
+      this.veilOver(s.system, Math.max(s.left, line.left - (look !== 'dim' && line.staves.length > 1 ? 1.6 : 0.3) * layout.staffSpace), s.right, alpha, this.veils, look === 'dim');
     }
     for (const s of loop?.outside ?? []) this.veilOver(s.system, s.left, s.right, alpha, this.veils, look === 'dim');
   }

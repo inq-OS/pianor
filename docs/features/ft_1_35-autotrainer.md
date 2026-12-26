@@ -78,7 +78,7 @@ Slices 2 and 4 can be built side by side once slice 1 is in; slice 3 follows 2; 
 - The looped bars are framed in ink and the bars outside the run only lightly dimmed (`veil(.., 'dim')`: half the paper over them, round-cornered, from the staff's left end, never over the sheet's edge); the count-in counts in the play's blue, apart from the lap's mark.
 - A lap's landing bar is drawn in full ink (only its first step is awaited), and the practice log keeps a lap's own bars, never the landing note's bar.
 - Key lights are offered only in a fix lap (the Wait lap too), under ft_Y_06's teacher's policy; passes, walks and the final pass are read alone.
-- A counted final pass, and a plateau, end the session: the screen waits for a key and goes back where the layer was opened; a counted final pass first sends its mark into the book (`tempoPrizeWon`'s flight as `clefFlight`), grown only as far as the prize column's room (`growWithin`), so it stays on the sheet and off the notes.
+- A counted final pass, and a plateau, end the session: the screen waits for a key and goes back where the layer was opened; a counted final pass first sends its mark into the book (`tempoPrizeWon`'s flight as `clefFlight`), grown on the sheet as the learned piece's clef is ([ft_1_32](ft_1_32-learn-a-piece-bar-by-bar.md) rule 5, `prizeStage`).
 - The prize column shows `tempoRewards` after every run, the run's bars lit (the mark in the final pass).
 - The end-to-end tests read the layer through `PracticeScene.tempoProbe`.
 
@@ -86,7 +86,7 @@ Slices 2 and 4 can be built side by side once slice 1 is in; slice 3 follows 2; 
 
 - `tempoRewards` (src/core/autotrain/prizes.ts) gives the mark and each written bar's share of the target (its held tempo over the target, at most 1) with that share's medal by `bronzeFrom` and `silverFrom` (gold at the target); before the layer is won the mark is the target's, faint; once won, the tempo it was won at in its medal, in plain ink when won below bronze.
 - The column (`tempoPrizeColumn`, src/core/layout/tempoPrizes.ts): the mark on one line in its top cell, made smaller only when a three-figure number would leave the room; one tick per written bar under it, four to a row (eight from 25 bars), filled from its foot up to its share; the lit ticks are the run's bars, the lit mark the final pass. A placeholder quarter keeps its head filled, so it never reads as a half note.
-- The screen calls `PlaySession.showTempoPrizes(rewards, focus)` after each run, and `PlaySession.tempoPrizeWon(chartId, before)` when a final pass counts: the mark lifts, grows (moved left as far as it would leave the sheet) and the returned flight goes to the menu as `clefFlight` (`ClefFlight.mark`). A mark won with no medal flies nowhere.
+- The screen calls `PlaySession.showTempoPrizes(rewards, focus)` after each run, and `PlaySession.tempoPrizeWon(chartId, before)` when a final pass counts: the mark lifts, grows on the sheet as the learned piece's clef (ft_1_32 rule 5) and the returned flight goes to the menu as `clefFlight` (`ClefFlight.mark`). A mark won with no medal flies nowhere.
 - The book's card shows the mark before the time signature and the clef once the Tempo progress exists, its outline until won. The map's Tempo stage shows the mark (`MARK` in mapStages.ts); the gate's numbers are the map's: the bars as pips up to 16 bars (ft_1_62 rule 4) and the pass tempo `♩84`.
 
 ## Builder's choices (slice 5)

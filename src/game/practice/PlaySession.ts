@@ -33,7 +33,7 @@ import { placeChords, type NamedChord } from '../../core/layout/chordLine';
 import { placeOfNote, staffStripes } from '../../core/layout/colourStaff';
 import { loopSpans } from '../../core/layout/loopSpan';
 import { PRIZE, prizeColumn, type PrizeColumn, type PrizeGlyph } from '../../core/layout/learnPrizes';
-import { CLEF_FLIGHT, grownBox, growWithin, SIGN_ARRIVAL } from '../../core/layout/clefFlight';
+import { CLEF_FLIGHT, goOnPlace, prizeStage, SIGN_ARRIVAL, type Box } from '../../core/layout/clefFlight';
 import type { LearnRewards } from '../../core/learn/progress';
 import type { PrizeFocus } from '../../core/learn/view';
 import { passScorePlace } from '../../core/layout/passScore';
@@ -57,7 +57,7 @@ import type { Bitmap } from '../ui/pixel/bitmap';
 import type { PassNumbers } from '../../core/text/rundown';
 import { readAtOnce } from './notesRead';
 import { PracticeController } from './PracticeController';
-import { drawLayerSign, drawMedalBarline, drawMedalClef, drawMedalMark, drawMedalSignature, drawPerformancePrizes, drawPrizes, drawPulsePrizes, drawTempoPrizes } from './prizeGlyphs';
+import { drawLayerSign, drawMedalBarline, drawMedalClef, drawMedalMark, drawGoOnKeys, drawPrizeHalo, drawMedalSignature, drawPerformancePrizes, drawPrizes, drawPulsePrizes, drawTempoPrizes } from './prizeGlyphs';
 import { performancePrizeColumn, type PerformancePrizeColumn } from '../../core/layout/performancePrizes';
 import type { PerformanceRewards } from '../../core/learn/performance';
 import { pulsePrizeColumn, type PulsePrizeGlyph } from '../../core/layout/pulsePrizes';
@@ -285,10 +285,16 @@ export class PlaySession {
   private breathing = false;
   /** The width of the area the staff was last drawn in: the sheet's, which the prizes' column keeps inside. */
   private areaWidth = 0;
+  /** That whole area on the screen: a won prize grows into its middle. */
+  private sheetArea: Box = { x: 0, y: 0, w: 0, h: 0 };
   /** The prizes of learning drawn at the sheet's top right (ft_1_32.AC19), and what they show (read by the tests). */
   private prizes: Phaser.GameObjects.Graphics | null = null;
-  /** The learned piece's clef lifted off the column on its way to the book (ft_1_32.AC22). */
+  /** The stage's won prize lifted off the column on its way to the book (ft_1_32.AC22), the light behind it, and the sign that a key goes on. */
   private clef: Phaser.GameObjects.Graphics | null = null;
+  private halo: Phaser.GameObjects.Graphics | null = null;
+  private goOn: Phaser.GameObjects.Graphics[] = [];
+  private goOnDue = false;
+  private prizeBox: Box = { x: 0, y: 0, w: 0, h: 0 };
   private columnShown: PrizeColumn | null = null;
   prizesShown: readonly PrizeGlyph[] = [];
   /** Pulse's prizes drawn (ft_1_64 rule 9), read by the tests. */
@@ -921,6 +927,7 @@ export class PlaySession {
     const section = this.options.section;
     const drawn = this.drawn;
     this.areaWidth = area.width;
+    this.sheetArea = { x: 0, y: area.top, w: area.width, h: area.height };
     let whole = layoutForSettings(section?.whole ?? this.written, options, settings);
     const room = this.options.roomRight ?? 0;
     if (room > 0) {
@@ -1390,32 +1397,16 @@ export class PlaySession {
 
   /**
    * The hook the Tempo screen calls when a final pass counts (ft_1_35 rules 5 and 13), after `showTempoPrizes` with the progress
-   * it won: the metronome mark lifts off the column and grows where it stands, as the learned piece's clef; the flight into
-   * the book it returns goes to the menu as `clefFlight` once the student goes on. Null when no mark is shown or it has no
-   * medal (a target below bronze: the mark is won where it stands and nothing flies).
+   * it won: the metronome mark lifts off the column and grows, as the learned piece's clef; the flight into the book it returns
+   * goes to the menu as `clefFlight` once the student goes on. Null when no mark is shown or it has no medal (a target below
+   * bronze: the mark is won where it stands and nothing flies).
    */
   tempoPrizeWon(chartId: string, before: ClefFlight['before'] = null): Omit<ClefFlight, 'then'> | null {
-    const mark = this.tempoPrizesShown?.mark;
-    const layout = this.layoutNow;
-    const view = this.view;
-    if (!mark?.medal || !layout || !view || !this.tempoPrizesShown) return null;
-    const S = layout.staffSpace;
-    const box = { x: view.origin.x + mark.box.x, y: view.origin.y + mark.box.y, w: mark.box.w, h: mark.box.h };
-    this.clef?.destroy();
-    // over the column even when it is drawn again after the lift (a redraw of the screen)
-    this.clef = drawMedalMark(this.scene, mark.bpm, mark.medal, true, { x: box.x + box.w / 2, y: box.y + box.h / 2 }, S).setDepth(view.scrolls ? OVER_STRIP_DEPTH + 1 : 3);
-    this.prizes?.destroy();
-    this.prizes = drawTempoPrizes(this.scene, this.tempoPrizesShown, view.origin, S, { withoutMark: true });
-    if (view.scrolls) this.prizes.setDepth(OVER_STRIP_DEPTH);
-    // the mark is wider than a clef: it grows only as far as the column's room, so it stays on the sheet and off the notes, and
-    // moves left only if it would still stand past the column's right edge
-    const grow = growWithin(box, (PRIZE.room - 0.4) * S);
-    const grown = grownBox(box, grow);
-    const shift = Math.max(0, grown.x + grown.w - (view.origin.x + this.areaWidth - 1.2 * S));
-    const x = this.clef.x - shift;
-    if (motionAllowed()) this.scene.tweens.add({ targets: this.clef, scale: grow, x, duration: CLEF_FLIGHT.growMs, ease: 'Sine.easeInOut' });
-    else this.clef.setScale(grow).setX(x);
-    return { chartId, before, after: mark.medal, from: { ...grown, x: grown.x - shift }, mark: { bpm: mark.bpm } };
+    const column = this.tempoPrizesShown;
+    const mark = column?.mark;
+    if (!column || !mark?.medal) return null;
+    const from = this.lift(mark.box, (centre, S) => drawMedalMark(this.scene, mark.bpm, mark.medal, true, centre, S), (origin, S) => drawTempoPrizes(this.scene, column, origin, S, { withoutMark: true }));
+    return from && { chartId, before, after: mark.medal, from, mark: { bpm: mark.bpm } };
   }
 
   /**
@@ -1434,28 +1425,15 @@ export class PlaySession {
 
   /**
    * The hook the Performance screen calls when a run won or raised the stage's medal (ft_1_67 rule 8), after
-   * `showPerformancePrizes` with the progress it won: the barline lifts off the column and grows where it stands, as the
-   * learned piece's clef; the flight into the book it returns goes to the menu as `clefFlight`. Null with no medal shown.
+   * `showPerformancePrizes` with the progress it won: the barline lifts off the column and grows, as the learned piece's clef;
+   * the flight into the book it returns goes to the menu as `clefFlight`. Null with no medal shown.
    */
   performancePrizeWon(chartId: string, before: ClefFlight['before'] = null): Omit<ClefFlight, 'then'> | null {
     const column = this.performancePrizesShown;
     const barline = column?.barline;
-    const layout = this.layoutNow;
-    const view = this.view;
-    if (!column || !barline?.medal || !layout || !view) return null;
-    const S = layout.staffSpace;
-    const box = { x: view.origin.x + barline.box.x, y: view.origin.y + barline.box.y, w: barline.box.w, h: barline.box.h };
-    this.clef?.destroy();
-    this.clef = drawMedalBarline(this.scene, barline.medal, { x: box.x + box.w / 2, y: box.y + box.h / 2 }, S).setDepth(view.scrolls ? OVER_STRIP_DEPTH : 3);
-    this.prizes?.destroy();
-    this.prizes = drawPerformancePrizes(this.scene, column, view.origin, S, { withoutBarline: true });
-    if (view.scrolls) this.prizes.setDepth(OVER_STRIP_DEPTH);
-    const grown = grownBox(box);
-    const shift = Math.max(0, grown.x + grown.w - (view.origin.x + this.areaWidth - 0.5 * S));
-    const x = this.clef.x - shift;
-    if (motionAllowed()) this.scene.tweens.add({ targets: this.clef, scale: CLEF_FLIGHT.grow, x, duration: CLEF_FLIGHT.growMs, ease: 'Sine.easeInOut' });
-    else this.clef.setScale(CLEF_FLIGHT.grow).setX(x);
-    return { chartId, before, after: barline.medal, from: { ...grown, x: grown.x - shift }, barline: true };
+    if (!column || !barline?.medal) return null;
+    const from = this.lift(barline.box, (centre, S) => drawMedalBarline(this.scene, barline.medal, centre, S), (origin, S) => drawPerformancePrizes(this.scene, column, origin, S, { withoutBarline: true }));
+    return from && { chartId, before, after: barline.medal, from, barline: true };
   }
 
   /**
@@ -1508,47 +1486,88 @@ export class PlaySession {
     return this.arriving !== null;
   }
 
-  /**
-   * Lifts the won piece's time signature off Pulse's column and grows it where it stands, as the learned piece's clef
-   * (ft_1_64 rule 9); it stays until the screen closes. Returns its grown box on the screen, or null with none shown.
-   */
-  liftSignature(): { x: number; y: number; w: number; h: number } | null {
+  /** Lifts the won piece's time signature off Pulse's column, as the learned piece's clef (ft_1_64 rule 9). Returns its grown box on the screen, or null with none shown. */
+  liftSignature(): Box | null {
     const glyph = this.pulsePrizesShown.find((p) => p.kind === 'signature');
-    const layout = this.layoutNow;
-    const view = this.view;
-    if (!glyph || !layout || !view) return null;
-    const S = layout.staffSpace;
-    const box = { x: view.origin.x + glyph.box.x, y: view.origin.y + glyph.box.y, w: glyph.box.w, h: glyph.box.h };
-    this.clef?.destroy();
-    this.clef = drawMedalSignature(this.scene, glyph.num ?? 4, glyph.den ?? 4, glyph.medal, { x: box.x + box.w / 2, y: box.y + box.h / 2 }, S).setDepth(view.scrolls ? OVER_STRIP_DEPTH : 3);
-    this.prizes?.destroy();
-    this.prizes = drawPulsePrizes(this.scene, this.pulsePrizesShown, view.origin, S, { withoutSignature: true });
-    if (view.scrolls) this.prizes.setDepth(OVER_STRIP_DEPTH);
-    if (motionAllowed()) this.scene.tweens.add({ targets: this.clef, scale: CLEF_FLIGHT.grow, duration: CLEF_FLIGHT.growMs, ease: 'Sine.easeInOut' });
-    else this.clef.setScale(CLEF_FLIGHT.grow);
-    return grownBox(box);
+    if (!glyph) return null;
+    return this.lift(glyph.box, (centre, S) => drawMedalSignature(this.scene, glyph.num ?? 4, glyph.den ?? 4, glyph.medal, centre, S), (origin, S) => drawPulsePrizes(this.scene, this.pulsePrizesShown, origin, S, { withoutSignature: true }));
+  }
+
+  /** Lifts the learned piece's clef off the prize column (ft_1_32.AC22). Returns its grown box on the screen, or null with no clef shown. */
+  liftClef(): Box | null {
+    const glyph = this.prizesShown.find((p) => p.role === 'piece');
+    const column = this.columnShown;
+    const S = this.layoutNow?.staffSpace;
+    if (!glyph || !column || !S) return null;
+    const box = { x: glyph.x, y: glyph.y, w: PRIZE.clefBox.w * PRIZE.clefScale * S, h: PRIZE.clefBox.h * PRIZE.clefScale * S };
+    return this.lift(box, (centre) => drawMedalClef(this.scene, glyph.medal, centre, S), (origin) => drawPrizes(this.scene, column, origin, S, { withoutClef: true }));
   }
 
   /**
-   * Lifts the learned piece's clef off the prize column and grows it smoothly to twice its size where it stands
-   * (ft_1_32.AC22); it stays until the screen closes. Returns its grown box on the screen, or null with no clef shown.
+   * Lifts a stage's won prize off the column, where it fills `box` (in the staff's own pixels), and grows it smoothly into the
+   * middle of the sheet over a soft light (ft_1_32.AC22), the same for all four stages; it stays until the screen closes. Called
+   * again (the screen drawn again) it stands there at once and never starts over. `prize` draws it about a centre, `column` what
+   * is left of the column. Returns its grown box on the screen.
    */
-  liftClef(): { x: number; y: number; w: number; h: number } | null {
-    const glyph = this.prizesShown.find((p) => p.role === 'piece');
+  private lift(box: Box, prize: (centre: { x: number; y: number }, staffSpace: number) => Phaser.GameObjects.Graphics, column: (origin: { x: number; y: number }, staffSpace: number) => Phaser.GameObjects.Graphics): Box | null {
     const layout = this.layoutNow;
     const view = this.view;
-    if (!glyph || !layout || !view) return null;
+    if (!layout || !view) return null;
     const S = layout.staffSpace;
-    const box = { x: view.origin.x + glyph.x, y: view.origin.y + glyph.y, w: PRIZE.clefBox.w * PRIZE.clefScale * S, h: PRIZE.clefBox.h * PRIZE.clefScale * S };
-    this.clef?.destroy();
-    this.clef = drawMedalClef(this.scene, glyph.medal, { x: box.x + box.w / 2, y: box.y + box.h / 2 }, S).setDepth(view.scrolls ? OVER_STRIP_DEPTH : 3);
-    // the column again without its clef: the lifted one stands in its place
+    const moves = this.clef === null && motionAllowed();
+    this.dropLifted();
     this.prizes?.destroy();
-    if (this.columnShown) this.prizes = drawPrizes(this.scene, this.columnShown, view.origin, S, { withoutClef: true });
-    if (view.scrolls) this.prizes?.setDepth(OVER_STRIP_DEPTH);
-    if (motionAllowed()) this.scene.tweens.add({ targets: this.clef, scale: CLEF_FLIGHT.grow, duration: CLEF_FLIGHT.growMs, ease: 'Sine.easeInOut' });
-    else this.clef.setScale(CLEF_FLIGHT.grow);
-    return grownBox(box);
+    this.prizes = column(view.origin, S).setDepth(OVER_STRIP_DEPTH);
+    const from = { ...box, x: view.origin.x + box.x, y: view.origin.y + box.y };
+    const { scale, box: grown } = prizeStage(from, this.sheetArea, this.markedBars(layout, view));
+    this.prizeBox = grown;
+    const end = { x: grown.x + grown.w / 2, y: grown.y + grown.h / 2, scale };
+    this.halo = drawPrizeHalo(this.scene, grown).setDepth(OVER_STRIP_DEPTH + 1);
+    this.clef = prize({ x: from.x + from.w / 2, y: from.y + from.h / 2 }, S).setDepth(OVER_STRIP_DEPTH + 1).setName('wonPrize');
+    if (moves) {
+      this.halo.setAlpha(0);
+      this.scene.tweens.add({ targets: this.halo, alpha: 1, duration: CLEF_FLIGHT.growMs });
+      this.scene.tweens.add({ targets: this.clef, ...end, duration: CLEF_FLIGHT.growMs, ease: 'Sine.easeInOut' });
+    } else this.clef.setPosition(end.x, end.y).setScale(end.scale);
+    if (this.goOnDue) this.showGoOn();
+    return grown;
+  }
+
+  /** The bars the run marks as uneven or wrong, on the screen with their marks under them, so a won prize stands off them. */
+  private markedBars(layout: StaffLayout, view: StaffView): Box[] {
+    const marked = new Set([...this.unevenBars, ...this.wrongKeyBars]);
+    const S = layout.staffSpace;
+    return layout.bars.filter((bar) => marked.has(bar.index)).map((bar) => {
+      const line = layout.systems[bar.system]!;
+      return { x: view.origin.x + bar.x, y: view.origin.y + line.topLineY - 2 * S - view.scrollGoal, w: bar.width, h: line.bottomLineY - line.topLineY + 5 * S };
+    });
+  }
+
+  /** From now on a key goes on from the won prize (ft_1_32 rule 5): the sign for it stands under the prize; none with no prize lifted. */
+  showGoOn(): void {
+    this.goOnDue = true;
+    if (!this.clef) return;
+    for (const part of this.goOn) {
+      this.scene.tweens.killTweensOf(part);
+      part.destroy();
+    }
+    const { x, y, h } = goOnPlace(this.sheetArea, this.prizeBox);
+    const { keys, arrow } = drawGoOnKeys(this.scene, { x, y }, h);
+    this.goOn = [keys, arrow];
+    for (const part of this.goOn) part.setDepth(OVER_STRIP_DEPTH + 1).setName('goOnKeys');
+    if (motionAllowed()) this.scene.tweens.add({ targets: arrow, y: y + h * 0.12, duration: 500, ease: 'Sine.easeInOut', yoyo: true, repeat: -1 });
+  }
+
+  /** The lifted prize, its light and the sign under it go, before they are drawn again. */
+  private dropLifted(): void {
+    for (const part of [this.clef, this.halo, ...this.goOn]) {
+      if (!part) continue;
+      this.scene.tweens.killTweensOf(part);
+      part.destroy();
+    }
+    this.clef = null;
+    this.halo = null;
+    this.goOn = [];
   }
 
   private clearPassScore(): void {
