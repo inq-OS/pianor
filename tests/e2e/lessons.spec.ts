@@ -523,6 +523,27 @@ test.describe('theory lessons (ft_1_39)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_39.AC19 a rhythm to play back is heard with no note written, and stands written once it was tapped', async ({ page }) => {
+    const errors = await openBook(page);
+    await page.evaluate(() => (window.__game.scene.getScene('lessonBook') as unknown as { scene: { start(key: string, data: object): void } }).scene.start('lesson', { id: 'playing-back-a-rhythm' }));
+    await waitForScene(page, 'lesson');
+    await page.evaluate(() => {
+      const scene = window.__game.scene.getScene('lesson') as unknown as { run: { startAt(i: number): void; count(): number }; hush(): void; enterStep(): void; redraw(): void };
+      scene.hush();
+      scene.run.startAt(scene.run.count() - 1);
+      scene.redraw();
+      scene.enterStep();
+    });
+    const hidden = () => page.evaluate(() => (window.__game.scene.getScene('lesson') as unknown as { bar: { view: { staff: { hidden: Set<number> } } } }).bar.view.staff.hidden.size);
+    expect((await barOn(page)).heard).toBe('hear');
+    expect(await hidden()).toBeGreaterThan(0);
+    await tapBar(page);
+    // judged: the notes are written over the taps
+    expect(await hidden()).toBe(0);
+    expect((await run(page)).current).not.toBeNull();
+    expectNoErrors(errors);
+  });
+
   test('ft_1_39.AC13 a bar of several measures is tapped to its end, and a struck-out metronome says where its click is silent', async ({ page }) => {
     const errors = await openBook(page);
     await page.evaluate(() => { window.__game.scene.stop('lessonBook'); window.__game.scene.start('lesson', { id: 'pulse' }); });

@@ -1238,10 +1238,11 @@ export class LessonScene extends PixelScene {
   /** A bar of rhythm in place of the staff: its notes, the beats' numbers while they help, the lanes under it, and Try's clean run. */
   private drawBar(): void {
     const { profiles, audio } = contextOf(this), { scale } = this.px, tries = this.run.step() === 'try';
-    const bar = this.barNow();
+    // a rhythm to play back: neither its notes nor the "+" of its half beats tell it
+    const bar = this.barNow(), unseen = !this.watched() && this.run.current()?.unseen === true;
     const top = this.mainTop + STAFF_TOP * scale, height = Math.max(1, (this.mainRows - STAFF_TOP - 2) * scale);
     bar.view = new RhythmBarView(this, bar.run, {
-      top, height, width: this.scale.width, zoom: this.scale.zoom, scale, layer: this.overStaff(), layerTop: STAFF_TOP, noteNaming: profiles.noteNaming, numbers: this.run.numbered(), boxes: this.run.numbered(),
+      top, height, width: this.scale.width, zoom: this.scale.zoom, scale, layer: this.overStaff(), layerTop: STAFF_TOP, noteNaming: profiles.noteNaming, numbers: this.run.numbered() && !unseen, boxes: this.run.numbered(), unseen,
     });
     bar.view.paint(audio.clock.nowMs(), { running: bar.running, asks: bar.running && bar.waits });
     if (!tries) return;

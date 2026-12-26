@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "lesson-book",
-  "version": 24,
+  "version": 25,
   "fit": { "ages": [6, 99], "levels": [1, 5], "weeks": 4, "goal": "theory" },
   "nodes": [
     { "id": "stage-1", "kind": "group" },
@@ -70,6 +70,9 @@
     { "id": "two-heard-notes", "kind": "lesson", "ref": "two-heard-notes", "group": "stage-3" },
     { "id": "playing-back-a-melody", "kind": "lesson", "ref": "playing-back-a-melody", "group": "stage-3" },
     { "id": "playing-from-memory", "kind": "lesson", "ref": "playing-from-memory", "group": "stage-3" },
+    { "id": "playing-back-a-rhythm", "kind": "lesson", "ref": "playing-back-a-rhythm", "group": "stage-3" },
+    { "id": "learning-a-piece-bar-by-bar", "kind": "lesson", "ref": "learning-a-piece-bar-by-bar", "group": "stage-3" },
+    { "id": "a-hard-spot-slowly", "kind": "lesson", "ref": "a-hard-spot-slowly", "group": "stage-3" },
     { "id": "twelve-major-scales", "kind": "lesson", "ref": "twelve-major-scales", "group": "stage-4" },
     { "id": "transposing", "kind": "lesson", "ref": "transposing", "group": "stage-4" },
     { "id": "scale-fingerings", "kind": "lesson", "ref": "scale-fingerings", "group": "stage-4" },
@@ -124,6 +127,7 @@
     { "id": "theme-and-variations", "kind": "lesson", "ref": "theme-and-variations", "group": "stage-4" },
     { "id": "intervals-by-ear", "kind": "lesson", "ref": "intervals-by-ear", "group": "stage-4" },
     { "id": "major-or-minor-by-ear", "kind": "lesson", "ref": "major-or-minor-by-ear", "group": "stage-4" },
+    { "id": "sight-reading", "kind": "lesson", "ref": "sight-reading", "group": "stage-4" },
     { "id": "circle-of-fifths", "kind": "lesson", "ref": "circle-of-fifths", "group": "stage-5" },
     { "id": "key-changes", "kind": "lesson", "ref": "key-changes", "group": "stage-5" },
     { "id": "chords-one-four-five", "kind": "lesson", "ref": "chords-one-four-five", "group": "stage-5" },
@@ -448,6 +452,16 @@
     { "from": "chords-one-four-five", "to": "chords-by-ear", "kind": "needs" },
     { "from": "major-or-minor-by-ear", "to": "chords-by-ear", "kind": "needs" },
     { "from": "cadences", "to": "cadences-by-ear", "kind": "needs" },
-    { "from": "chords-by-ear", "to": "cadences-by-ear", "kind": "needs" }
+    { "from": "chords-by-ear", "to": "cadences-by-ear", "kind": "needs" },
+    { "from": "eighth-notes", "to": "playing-back-a-rhythm", "kind": "needs" },
+    { "from": "rests", "to": "playing-back-a-rhythm", "kind": "needs" },
+    { "from": "dotted-notes", "to": "playing-back-a-rhythm", "kind": "needs" },
+    { "from": "motif-and-phrase", "to": "learning-a-piece-bar-by-bar", "kind": "needs" },
+    { "from": "time-signatures", "to": "learning-a-piece-bar-by-bar", "kind": "needs" },
+    { "from": "learning-a-piece-bar-by-bar", "to": "a-hard-spot-slowly", "kind": "needs" },
+    { "from": "tempo-words", "to": "a-hard-spot-slowly", "kind": "needs" },
+    { "from": "sharp-signatures", "to": "sight-reading", "kind": "needs" },
+    { "from": "flat-signatures", "to": "sight-reading", "kind": "needs" },
+    { "from": "time-signatures", "to": "sight-reading", "kind": "needs" }
   ]
 }

@@ -45,6 +45,8 @@ export interface RhythmBarPlace {
   readonly title?: string | undefined;
   /** The empty boxes tell where each sound should be and how long; false: only once the bar is over, where they would read it for the student. */
   readonly boxes?: boolean;
+  /** Only heard: its notes, and the lengths of what the game plays, are seen once the bar is over (a lesson's rhythm to play back). */
+  readonly unseen?: boolean;
 }
 
 /**
@@ -69,6 +71,8 @@ export class RhythmBarView {
   readonly handsAt: readonly { readonly hand: BarHand; readonly x: number; readonly y: number }[];
   private readonly title: Phaser.GameObjects.Text | null = null;
   private shownMarks = '';
+  /** Whether an unseen rhythm's notes are written now; null before the first drawing. */
+  private written: boolean | null = null;
   private shownCount: number | null = null;
   private turn = '';
 
@@ -127,6 +131,11 @@ export class RhythmBarView {
   /** What moves: the marks of the notes, the count, the lanes and the line of now; `running` while the bar is asked, `asks` where a key is waited for to go on. */
   paint(now: number, { running, asks }: { readonly running: boolean; readonly asks: boolean }): void {
     const { run, layout, staff, lanes: g } = this, { chart } = run.question;
+    if (this.place.unseen && this.written !== !running) {
+      this.written = !running;
+      staff.setHidden(running ? layout.notes.map((n) => n.index) : []);
+      staff.setHiddenRests(running ? chart.rests.map((_, i) => i) : []);
+    }
     const S = layout.staffSpace, { game, height } = this.lane, lowest = this.hands.at(-1)!.y;
     const tick = running ? run.tickAt(now) : run.length, waiting = run.waiting(now) && running;
     const marks = run.noteMarks().map(colourOf), key = marks.join();
@@ -142,7 +151,7 @@ export class RhythmBarView {
     }
     g.clear();
     this.lightSigns(now, asks ? 'start' : !running ? '' : plays || (run.question.step === 'hear' && waiting) ? 'game' : 'student');
-    this.paintLanes(tick, this.place.boxes !== false || !running);
+    this.paintLanes(tick, (this.place.boxes !== false && !this.place.unseen) || !running, !this.place.unseen || !running);
     // the line keeps the beat as the click does, so it goes with it
     if (running && tick !== null && (plays || !waiting) && !run.silentAt(plays ? tick + run.length : tick)) {
       const x = rhythmX(layout, chart, plays ? tick + run.length : tick), staffTop = layout.systems[0]!.topLineY - 1.2 * S;
@@ -167,7 +176,7 @@ export class RhythmBarView {
   }
 
   /** The lanes at `tick` of the bar: the game's in `hear`, filling as its notes sound, and each hand's with each press. */
-  private paintLanes(tick: number | null, boxes: boolean): void {
+  private paintLanes(tick: number | null, boxes: boolean, lengths: boolean): void {
     const { run, layout, lanes: g } = this, { chart } = run.question, S = layout.staffSpace, { game, height } = this.lane;
     const ends = beatMarks(layout, chart);
     const lane = (y: number, asked: readonly LaneBox[]) => {
@@ -177,6 +186,7 @@ export class RhythmBarView {
     };
     // the game's boxes fill as they sound
     const heard = (y: number, asked: readonly LaneBox[]) => {
+      if (!lengths) return;
       const until = tick === null ? -Infinity : rhythmX(layout, chart, tick + run.length);
       g.fillStyle(COLOURS.game, 1);
       for (const box of asked) if (until > box.x) g.fillRoundedRect(box.x, y - height / 2, Math.min(box.w, until - box.x), height, Math.min(height, box.w) * 0.15);

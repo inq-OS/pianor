@@ -94,6 +94,8 @@ export interface LessonItem {
   heard?: true;
   /** The notes still to come are hidden once the first is played: the phrase is played from memory. */
   memory?: true;
+  /** Of a rhythm: the game plays it first, and its notes are written only once it was tapped. */
+  unseen?: true;
   /** The finger numbers written at the notes. */
   fingers?: { shown: readonly number[]; answer: readonly number[] };
   /** A bar asked in time, whole: its lengths and its meter, and whether any key taps it or its notes are played (`rhythm.ts`). */
@@ -785,7 +787,7 @@ function questions(items: LessonItems): LessonItem[] {
         ];
       }));
     case 'rhythm':
-      return items.bars.flatMap((bar) => rhythmItems(bar));
+      return items.bars.flatMap((bar) => barsOf(items, bar));
     case 'finger':
       return fingerQuestions(items.hands);
     case 'third':
@@ -839,6 +841,9 @@ function namedGroups(items: NamedItems): LessonItem[][] {
   return items.kinds.map(symbolQuestions);
 }
 
+/** The bars one text of a rhythm asks. */
+const barsOf = ({ heard }: Extract<LessonItems, { kind: 'rhythm' }>, bar: string): LessonItem[] => rhythmItems(bar).map((item) => (heard ? { ...item, unseen: true } : item));
+
 /** Whether phrases go round in turn, so a short check has none twice: those with ties, a new key or clef, an octave line, repeats, signs of the road or a touch. */
 const goInTurn = ({ touch, of }: Extract<LessonItems, { kind: 'read' }>): boolean => touch === true || of.some((phrase) => phrase.ties ?? phrase.change ?? phrase.repeats ?? phrase.road ?? phrase.clefChanges ?? phrase.octaves);
 
@@ -848,7 +853,7 @@ function drawGroups(items: LessonItems): LessonItem[][] | null {
   if (isKeyItems(items)) return keyGroups(items);
   if (isPlaced(items)) return placedGroups(items);
   if (items.kind === 'heard') return heardGroups(items);
-  if (items.kind === 'rhythm') return items.bars.map((bar) => rhythmItems(bar));
+  if (items.kind === 'rhythm') return items.bars.map((bar) => barsOf(items, bar));
   if (items.kind === 'place') return items.places.map((place) => questions({ kind: 'place', places: [place] }));
   if (items.kind === 'numeral') return (items.chords ?? DEFAULT_NUMERALS).map((numeral) => questions(items).filter((q) => q.sign!.split(' ')[1]!.replace(MARK.up, '') === NUMERALS[numeral]));
   if (items.kind === 'cadence') return CADENCE_KINDS.map((cadence) => questions(items).filter((q) => q.cadence === cadence));
@@ -901,6 +906,10 @@ export const staysInLesson = (items: LessonItems): boolean => items.kind === 'rh
  * row; `after` is the question just before them, if any.
  */
 export function lessonItems(items: LessonItems, seed: string, count: number, after: LessonItem | null = null): LessonItem[] {
+  if (items.kind === 'read' && items.inOrder) {
+    const all = questions(items), from = after === null ? 0 : all.findIndex((q) => q.shown.join() === after.shown.join()) + 1;
+    return Array.from({ length: count }, (_, i) => all[(from + i) % all.length]!);
+  }
   const random = Random.derive('lesson', seed);
   const groups = drawGroups(items);
   if (groups) return groupDraw(groups, random, count, after);

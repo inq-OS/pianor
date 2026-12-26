@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 2,
+  "id": "a-hard-spot-slowly",
+  "version": 1,
+  "topic": "Q2",
+  "needs": ["Q1", "K4"],
+  "encompasses": [{"from": "Q2", "to": "Q1", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [67, 72, 69, 65], "marks": [], "names": "G4 C5 A4 F4", "beats": [1, 1, 1, 1], "words": [[0, "Largo"]]}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "id": "faster", "kind": "show", "blocks": [
+      {"type": "staff", "notes": [67, 72, 69, 65], "marks": [], "names": "G4 C5 A4 F4", "beats": [1, 1, 1, 1], "words": [[0, "Allegro"]]}
+    ] },
+    { "id": "faster-copy", "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "staff", "notes": [64, 65, 67, 72, 69, 65, 67], "marks": [], "names": "E4 F4 G4 C5 A4 F4 G4", "beats": [1, 1, 1, 1, 1, 1, 2]},
+      {"type": "task", "reason": "length"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "read", "inOrder": true, "of": [{"notes": "G4 C5", "beats": [2, 2]}, {"notes": "G4 C5 A4 F4"}, {"notes": "G4 C5 A4 F4 E4 D4 C4", "beats": [1, 1, 1, 1, 1, 1, 2]}, {"notes": "C4 D4 E4 F4 G4 C5 A4 F4"}, {"notes": "C4 D4 E4 F4 G4 C5 A4 F4 E4 D4 C4", "beats": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2]}]}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [64, 65, 67, 72, 69, 65, 67, 64, 65, 67, 72, 71, 74, 72], "marks": [], "names": "E4 F4 G4 C5 A4 F4 G4 E4 F4 G4 C5 B4 D5 C5", "beats": [1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 2]},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "read", "inOrder": true, "of": [{"notes": "A4 D4", "beats": [2, 2]}, {"notes": "A4 D4 F4 E4"}, {"notes": "A4 D4 F4 E4 D4 G4 C4", "beats": [1, 1, 1, 1, 1, 1, 2]}, {"notes": "C4 E4 G4 E4 A4 D4 F4 E4"}, {"notes": "C4 E4 G4 E4 A4 D4 F4 E4 D4 G4 C4", "beats": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2]}]}, "count": 5}
+    ] }
+  ]
+}
