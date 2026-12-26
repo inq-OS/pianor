@@ -72,7 +72,11 @@ import { fitLettering, keptLettering, letteredPicture, letteringKey, type Letter
 import type { Ink, LetteringSet } from '../lettering/lettering';
 import { LetteringText } from '../lettering/LetteringText';
 import type { StaffLayout } from '../../../core/layout/staffTypes';
-import { isOpenOverlay, startScene } from '../../scenes';
+import { isOpenOverlay, startScene, type SceneKey } from '../../scenes';
+import { HELP_RULES } from '../../../core/help/help';
+import type { HelpTopic } from '../../../core/help/topics';
+import { SCREEN_TOPICS } from '../../help/screens';
+import type { ScreenArea } from '../../HelpScene';
 
 /** The pale box behind the "?" where an answer goes, and the same box after a wrong key. */
 export const QUESTION_FILL = 0xe3ecf7;
@@ -219,6 +223,8 @@ type FocusBefore = { button: PixelButton; label: string; rect: { x: number; y: n
 export const FOLD = { size: 17 } as const;
 /** The bar of a step's XP at the top left of a trainer (`drawPot`), art pixels. */
 const POT = { x: 6, y: 5, w: 72, h: 5 } as const;
+/** How many rows a thing under a corner sign may reach into it and still not push it aside, art pixels. */
+const SIGN_TOUCH = 2;
 /** A book page's number stands this many cells over the page's foot. */
 const FOLIO_FOOT = 3;
 
@@ -1138,11 +1144,12 @@ export abstract class PixelScene extends Phaser.Scene {
     this.bubblePageNo = 0;
     if (this.framed) this.cameras.main.setBackgroundColor(PALETTE[C.night]);
     // the pointer left the canvas (up into the toolbar, or down to the on-screen keys): no button stays lit or keeps its tooltip
-    this.input.on('gameout', () => { this.buttons.forEach((b) => b.leave()); this.reportButton?.leave(); });
+    this.input.on('gameout', () => { this.buttons.forEach((b) => b.leave()); this.helpButton?.leave(); this.reportButton?.leave(); });
     // the wheel over an item of the strip with choices steps through them (ft_1_20.AC16)
     this.input.on('wheel', (p: Phaser.Input.Pointer, _over: unknown, _dx: number, dy: number) => this.inventoryWheel(p, dy));
     // the bubble (ft_1_20, d282): a right click, a long press on a touch screen, the context-menu key or Shift + F10
     this.moreVisitCounted = false;
+    this.helpCounted = null;
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => this.bubblePointerDown(p));
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
       if (this.longPress && Math.hypot(p.x - this.longPress.x, p.y - this.longPress.y) > LONG_PRESS_SLIP) this.cancelLongPress();
@@ -1264,7 +1271,7 @@ export abstract class PixelScene extends Phaser.Scene {
     this.pianoNavigator = new PianoNavigator({
       scene: this, plays: () => this.playedHere(), menu: () => this.menuOpen,
       free: () => this.pianoFree(), asking: () => this.pianoAsking(),
-      targets: () => (this.pianoWrites ? this.pianoWriting.targets(this.pianoBoard()) : [...this.pianoTargets(), ...this.pianoReport()]),
+      targets: () => (this.pianoWrites ? this.pianoWriting.targets(this.pianoBoard()) : [...this.pianoTargets(), ...this.pianoHelp(), ...this.pianoReport()]),
       firstPage: () => (this.pianoWrites ? Infinity : this.pianoFirstPage()),
       home: () => !this.pianoWrites && this.pianoHome(),
       back: () => { if (!this.pianoWrites || !this.pianoWriting.back()) this.pianoBack(); },
@@ -1289,9 +1296,9 @@ export abstract class PixelScene extends Phaser.Scene {
     this.events.once('shutdown', () => window.removeEventListener('keydown', heard, true));
   }
 
-  /** While a bug report is open over it, no screen hears the laptop's keys (ft_1_16). */
+  /** While a bug report (ft_1_16) or the help (ft_1_97) is open over it, no screen hears the laptop's keys. */
   private get underReport(): boolean {
-    return this.scene.key !== 'report' && isOpenOverlay('report');
+    return this.scene.key !== 'report' && (isOpenOverlay('report') || (this.scene.key !== 'help' && isOpenOverlay('help')));
   }
 
   /** Whether the bubble's key listener is on the window for this run of the scene. */
@@ -1632,7 +1639,8 @@ export abstract class PixelScene extends Phaser.Scene {
     if (!move && !activate) return;
     e.preventDefault();
     e.stopImmediatePropagation();
-    const rects = () => this.focusables().map((b) => ({ ...b.rect, disabled: b.disabled }));
+    const { back, settings } = this.toolbarButtons, corners = [back, settings, this.backpackButton];
+    const rects = () => this.focusables().map((b) => ({ ...b.rect, disabled: b.disabled, corner: corners.includes(b) }));
     // the first key only shows where the focus is, so it never presses or moves anything by surprise
     if (!this.focusShown) {
       this.focusShown = true;
@@ -1800,9 +1808,15 @@ export abstract class PixelScene extends Phaser.Scene {
    * With the band and no toolbar: the strip along the main area's top that the door and the gear stand in (`rows` high), and
    * the room between them (`left` to `right`). A staff starts under it; Kiur and his bubble, or a page turner, may use the room.
    */
-  protected get cornerStrip(): { rows: number; left: number; right: number } {
-    const { back, settings, report } = frameCorners(this.px.width);
-    return { rows: Math.max(back.y + back.h, settings.y + settings.h) + 1, left: back.x + back.w + 2, right: (contextOf(this).reports ? report.x : settings.x) - this.signsWidth(settings) - 2 };
+  protected get cornerStrip(): { rows: number; left: number; right: number; gear: number } {
+    const { back, settings, report, signs } = this.corners();
+    return { rows: Math.max(back.y + back.h, settings.y + settings.h) + 1, left: back.x + back.w + 2, right: (contextOf(this).reports ? report.x : signs.x) - this.signsWidth(settings) - 2, gear: settings.x };
+  }
+
+  /** The corners' places; `signs` is the last of them at the right, which the screen's own signs stand left of. */
+  private corners(): ReturnType<typeof frameCorners> & { signs: Rect } {
+    const corners = frameCorners(this.px.width, { help: this.showsHelp });
+    return { ...corners, signs: corners.help ?? corners.settings };
   }
 
   /**
@@ -1868,13 +1882,14 @@ export abstract class PixelScene extends Phaser.Scene {
     const isSettings = this.scene.key === 'settings';
     const player = this.playerTexts();
     const layout = toolbarLayout({
-      width, back: this.hasBack, settings: !isSettings && this.toolbarPlayer, report: context.reports !== undefined, keys: this.toolbarKeys,
+      width, back: this.hasBack, settings: !isSettings && this.toolbarPlayer, help: this.showsHelp, report: context.reports !== undefined, keys: this.toolbarKeys,
       player: player && { nameWidth: player.name.width, rankWidth: player.rank.width, xpTextWidth: player.xp.width },
       items: items.map((item) => ({ width: itemWidth(item), iconWidth: item.icon ? TOOLBAR_ICON_WIDTH : itemWidth(item) })),
     });
     const at = (r: Rect) => ({ ...rectCentre(r), y: top + r.y + r.h / 2 });
     if (player && layout.name && layout.rank && layout.xpBar) this.placePlayer(player, { name: layout.name, rank: layout.rank, xpBar: layout.xpBar, xpText: layout.xpText }, top);
     this.reportAt = layout.report;
+    this.helpAt = layout.help;
     this.toolbarButtons = {
       back: layout.back ? this.button({ ...at(layout.back), label: t(CORNER_LOOKS[this.cornerSymbol()].label), icon: CORNER_LOOKS[this.cornerSymbol()].icon, iconOnly: true, onClick: () => (this.backAction ?? (() => this.back()))() }) : null,
       items: items.map((item, i) => {
@@ -2048,9 +2063,9 @@ export abstract class PixelScene extends Phaser.Scene {
     if (!this.potShown) return;
     const { paid, full } = this.potShown;
     const left = this.titleX(POT.x);
-    this.label(left, y, `${paid}/${full} XP${paid >= full ? ` ${MARK.right}` : ''}`, paid >= full ? C.gold : C.white);
+    this.label(left, y, `${paid}/${full} XP${paid >= full ? ` ${MARK.right}` : ''}`, paid >= full ? C.gold : C.white).setName('xpPot');
     if (y < this.cornerStrip.rows) this.takeTop(left, POT.w);
-    this.root.add(new PixelBar(this, left, y + LINE_HEIGHT, POT.w, POT.h, full > 0 ? paid / full : 0, this.inkWriting ? 'ink' : undefined));
+    this.root.add(new PixelBar(this, left, y + LINE_HEIGHT, POT.w, POT.h, full > 0 ? paid / full : 0, this.inkWriting ? 'ink' : undefined).setName('xpPot'));
   }
 
   /** The strip's rows on this screen (none without a strip). */
@@ -2181,7 +2196,7 @@ export abstract class PixelScene extends Phaser.Scene {
    * plate, solid at all times: over a book or a picture a bare picture was lost, and Back looks the same on every screen.
    */
   private drawCorners(): void {
-    const corners = frameCorners(this.px.width);
+    const corners = this.corners();
     // over the staff too: a screen whose staff fills the main area (practice, the piece maker) would hide them
     const layer = this.overStaff();
     const corner = (r: Rect, label: string, icon: Bitmap, onClick: () => void): PixelButton =>
@@ -2193,7 +2208,7 @@ export abstract class PixelScene extends Phaser.Scene {
     this.drawAutoPlay(layer, corners.settings);
     this.drawAsStudent(layer, corners.settings);
     this.drawBesideStudent?.(layer, { ...corners.settings, x: Math.round(this.px.width / 2 - corners.settings.w * 2.5) - 2 * BACKPACK_GAP }, corners.settings);
-    let left = corners.settings.x;
+    let left = corners.signs.x;
     for (const status of this.shownStatuses()) {
       left -= corners.settings.w + BACKPACK_GAP;
       const r = { ...corners.settings, x: left };
@@ -2222,6 +2237,64 @@ export abstract class PixelScene extends Phaser.Scene {
     this.toolbarButtons = { ...this.toolbarButtons, back, settings };
   }
 
+  /** What the help says of this screen as it is now (ft_1_97); null where there is nothing to say (a small question). A screen with modes says which. */
+  helpTopic(): HelpTopic | null {
+    return SCREEN_TOPICS[this.scene.key as SceneKey] ?? null;
+  }
+
+  /** The buttons that can be asked about: those that can be pressed as the screen stands. */
+  helpButtons(): readonly PixelButton[] {
+    return this.focusables();
+  }
+
+  /** Where things the help tells of are, in screen pixels, that no button or named picture tells; several places are things alike, each lit. */
+  helpAreas(): Readonly<Record<string, ScreenArea | readonly ScreenArea[] | null | undefined>> {
+    return { back: this.toolbarButtons.back?.screenRect() };
+  }
+
+  /** `r` of this screen's own cells in screen pixels, for `helpAreas`. */
+  protected screenArea(r: Rect): ScreenArea {
+    const { scale } = this.px, left = this.root.x + r.x * scale, top = this.root.y + r.y * scale;
+    return { left, top, right: left + r.w * scale, bottom: top + r.h * scale };
+  }
+
+  /** Ways out of the help's card that only this screen has (the room's intro again). */
+  helpDoors(): readonly { label: string; open: () => void }[] {
+    return [];
+  }
+
+  /** The help was opened: its "?" has been found and pulses no more. */
+  helpOpened(topic: HelpTopic): void {
+    this.countVisit(`pianor.helpPulse.${topic}`, () => HELP_RULES.pulseVisits);
+  }
+
+  private get showsHelp(): boolean {
+    return HELP_RULES.sign > 0 && this.framed && contextOf(this).help !== undefined && this.helpTopic() !== null;
+  }
+
+  /** Where the toolbar has room for the "?", as `reportAt`. */
+  private helpAt: Rect | null = null;
+  private helpButton: PixelButton | null = null;
+  /** The topic whose visit was counted, so a screen drawn again pulses once and another mode of it anew. */
+  private helpCounted: HelpTopic | null = null;
+
+  /** The "?" beside the gear (ft_1_97), solid as the gear is. Like the beetle it is none of the screen's `buttons`: F1 is its key. */
+  private drawHelpButton(): void {
+    this.helpButton = null;
+    if (!this.showsHelp) return;
+    const { help } = this.corners();
+    const at = this.helpAt ?? (help && this.besideButtons(help));
+    if (!at) return;
+    const sign = this.helpButton = new PixelButton(this, this.overStaff(), {
+      ...(this.sharp ? { sharp: true } : {}),
+      ...rectCentre({ ...at, y: at.y - this.screenFrame.top }), label: t('help.sign'), tooltip: t('help.button'), onClick: () => void contextOf(this).help?.open(this),
+    });
+    const topic = this.helpTopic()!;
+    if (this.helpCounted === topic) return;
+    this.helpCounted = topic;
+    if (this.countVisit(`pianor.helpPulse.${topic}`, (n) => n + 1) < HELP_RULES.pulseVisits) this.pulseButton(sign);
+  }
+
   /** Where the toolbar has room for the beetle, in rows from the screen's top; null on a screen without one. */
   private reportAt: Rect | null = null;
   private reportButton: PixelButton | null = null;
@@ -2234,7 +2307,7 @@ export abstract class PixelScene extends Phaser.Scene {
     this.reportButton = null;
     const { reports } = contextOf(this);
     if (!reports || this.scene.key === 'report' || !this.showsReportButton()) return;
-    const { report, settings } = frameCorners(this.px.width);
+    const { report, settings } = this.corners();
     const at = this.reportAt ?? this.besideButtons({ ...report, x: report.x - this.signsWidth(settings) });
     const beetle: PixelButton = new PixelButton(this, this.overStaff(), {
       ...(this.sharp ? { sharp: true } : {}),
@@ -2249,7 +2322,9 @@ export abstract class PixelScene extends Phaser.Scene {
   private besideButtons(at: Rect): Rect {
     const y = at.y - this.screenFrame.top;
     // from right to left, so one pass is enough; a tall button is a place in a picture, not a sign beside this one
-    const inRow = this.buttons.map((b) => b.rect).filter((r) => r.height <= 2 * at.h && r.y < y + at.h && r.y + r.height > y).sort((a, b) => b.x - a.x);
+    // and a row of words that only touches the sign's foot is under it (the lesson book's first line)
+    const signs = this.helpButton ? [this.helpButton] : [];
+    const inRow = [...this.buttons, ...signs].map((b) => b.rect).filter((r) => r.height <= 2 * at.h && r.y + SIGN_TOUCH < y + at.h && r.y + r.height > y).sort((a, b) => b.x - a.x);
     return inRow.reduce((spot, r) => (r.x < spot.x + spot.w && r.x + r.width > spot.x ? { ...spot, x: Math.floor(r.x) - BACKPACK_GAP - spot.w } : spot), at);
   }
 
@@ -2271,6 +2346,13 @@ export abstract class PixelScene extends Phaser.Scene {
     const beetle = this.reportButton;
     if (!beetle || !this.framed || this.menuOpen || this.pianoLine) return [];
     return [{ ...this.pianoTargetOf(beetle), point: (on) => beetle.setFocused(on) }];
+  }
+
+  /** The "?" among the piano's notes, as the beetle. */
+  private pianoHelp(): PianoTarget[] {
+    const sign = this.helpButton;
+    if (!sign || this.menuOpen || this.pianoLine) return [];
+    return [{ ...this.pianoTargetOf(sign), name: t('help.button'), point: (on) => sign.setFocused(on) }];
   }
 
   /** Takes the beetle and its name out of the picture of the screen, or puts it back (ft_1_16). */
@@ -2431,19 +2513,26 @@ export abstract class PixelScene extends Phaser.Scene {
   private pulseMore(button: PixelButton): void {
     // once a visit: a screen drawn again (a tempo change, a hint) does not pulse again
     if (this.moreVisitCounted) return;
-    // a self-playing demo keeps the browser's storage as it was (ft_Y_09.AC4)
     if (contextOf(this).flags.autoplay) return;
-    const key = `pianor.morePulse.${this.scene.key}`;
-    let seen = MORE_PULSE_VISITS;
-    try {
-      seen = Number(window.localStorage.getItem(key) ?? '0') || 0;
-      window.localStorage.setItem(key, String(seen + 1));
-    } catch {
-      // storage is blocked: no pulse
-    }
     this.moreVisitCounted = true;
-    if (seen >= MORE_PULSE_VISITS || !motionAllowed()) return;
-    this.tweens.add({ targets: button, alpha: 0.45, duration: 450, yoyo: true, repeat: 3, ease: 'Sine.easeInOut' });
+    if (this.countVisit(`pianor.morePulse.${this.scene.key}`, (n) => n + 1) < MORE_PULSE_VISITS) this.pulseButton(button);
+  }
+
+  /** The visits counted under `key` in this browser so far, `next` of them written in their place; endless where it cannot be told. */
+  private countVisit(key: string, next: (seen: number) => number): number {
+    // a self-playing demo keeps the browser's storage as it was (ft_Y_09.AC4)
+    if (contextOf(this).flags.autoplay) return Infinity;
+    try {
+      const seen = Number(window.localStorage.getItem(key) ?? '0') || 0;
+      window.localStorage.setItem(key, String(next(seen)));
+      return seen;
+    } catch {
+      return Infinity;
+    }
+  }
+
+  private pulseButton(button: PixelButton): void {
+    if (motionAllowed()) this.tweens.add({ targets: button, alpha: 0.45, duration: 450, yoyo: true, repeat: 3, ease: 'Sine.easeInOut' });
   }
 
   /** Whether this visit was counted for More's pulse. */
@@ -3212,7 +3301,7 @@ export abstract class PixelScene extends Phaser.Scene {
   protected pointerOnButton(pointer: { x: number; y: number }): boolean {
     const x = (pointer.x - this.root.x) / this.px.scale;
     const y = (pointer.y - this.root.y) / this.px.scale;
-    return [...this.buttons, ...(this.reportButton ? [this.reportButton] : [])].some((b) => {
+    return [...this.buttons, ...(this.helpButton ? [this.helpButton] : []), ...(this.reportButton ? [this.reportButton] : [])].some((b) => {
       const r = b.rect;
       return x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height;
     });
@@ -3351,7 +3440,9 @@ export abstract class PixelScene extends Phaser.Scene {
       return;
     }
     this.reportAt = null;
+    this.helpAt = null;
     if (this.framed) this.drawFrame();
+    this.drawHelpButton();
     this.drawReportButton();
     this.afterFrame(this.stripFree);
     if (this.keyboardNavigation) {
@@ -3368,6 +3459,8 @@ export abstract class PixelScene extends Phaser.Scene {
     this.animators = [];
     this.clear();
     this.buttons.forEach((b) => b.destroy());
+    this.helpButton?.destroy();
+    this.helpButton = null;
     this.reportButton?.destroy();
     this.reportButton = null;
     this.others.forEach((o) => o.destroy());

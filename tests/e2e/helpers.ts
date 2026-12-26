@@ -486,13 +486,15 @@ export async function sceneTexts(page: Page, key: string): Promise<string[]> {
     const found: string[] = [];
     const visit = (nodes: Node[]) => {
       for (const o of nodes) {
-        if (!o.visible) continue;
+        // the "?" of the help stands in every screen's corner and is none of the screen's words (ft_1_97)
+        if (!o.visible || o === sign) continue;
         if ((o.type === 'Text' || o.pixelText === true || o.sharpText === true) && typeof o.text === 'string') found.push(o.text);
         // a sharp text (d338) is one text, its runs inside it are not read again; one drawn as a picture (a mark chip) is not read at all
         if (o.type === 'Container' && o.list && o.sharpText === undefined) visit(o.list);
       }
     };
-    visit(window.__game.scene.getScene(k).children.list as Node[]);
+    const scene = window.__game.scene.getScene(k), sign = (scene as unknown as { helpButton?: { label: Node } | null }).helpButton?.label;
+    visit(scene.children.list as Node[]);
     return found;
   }, key);
 }

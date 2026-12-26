@@ -1828,6 +1828,11 @@ export class EditorScene extends PixelScene {
     return fromScreen(at.x - 1.5 * S, this.staffTop + staff.topLineY - 2 * S, at.x + 1.5 * S, this.staffTop + staff.bottomLineY + 2 * S);
   }
 
+  /** The card of the "?" leads on to the panel F1 opens here. */
+  override helpDoors(): ReturnType<PixelScene['helpDoors']> {
+    return [{ label: t('help.keys'), open: () => { if (!this.shortcutsShown) this.toggleShortcuts(); } }];
+  }
+
   /** F1: the keys on every band item and the mouse picture over the staff (ft_1_33), or neither. */
   private toggleShortcuts(): void {
     this.shortcutsShown = !this.shortcutsShown;

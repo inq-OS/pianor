@@ -156,6 +156,11 @@ export class PiecesScene extends PixelScene {
     return this.fineImage(box.x * ART_DETAIL, box.y * ART_DETAIL, paintedOnce(`${key}:${w}x${h}`, () => paint(w, h)), CABINET_PALETTE);
   }
 
+  override helpAreas(): ReturnType<PixelScene['helpAreas']> {
+    const labels = new Set(this.drawers().map((d) => d.label));
+    return { ...super.helpAreas(), drawer: this.open === null ? this.buttons.filter((b) => labels.has(b.labelText)).map((b) => b.screenRect()) : null };
+  }
+
   /** The cabinet: a front for each drawer, labelled and pullable where it holds pieces, blank where it does not. */
   private drawCabinet(drawers: Drawer<Filed>[], width: number, height: number, top: number): void {
     // more drawers than fronts: the cabinet makes room for the pager under it

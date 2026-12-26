@@ -59,7 +59,8 @@ test.describe('auto-play for a power user (ft_1_57)', () => {
     };
     const playing = () => page.evaluate(() => window.__game.registry.get('context').autoPlay.grade());
     const stop = async () => {
-      await press('Stop (Esc or any piano key stops too)');
+      // the lit hand stops play too, also where the top has no room for the red stop beside it
+      await press('Stop');
       await expect.poll(playing).toBeNull();
     };
     // grade 2, the dice, play: a drawn player of grade 2 with its seed

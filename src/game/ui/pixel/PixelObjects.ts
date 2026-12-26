@@ -274,6 +274,8 @@ export interface PixelButtonOptions {
    * at this scale, in place of `plateLabel`'s fit. `label` stays the whole text, for tests and screen readers.
    */
   fitted?: { lines: readonly string[]; scale: number };
+  /** What the help says of the button where its words say too little (ft_1_97): a setting's picture with its name written beside it. */
+  helpText?: string;
   /** A locked button looks dim and does nothing. */
   disabled?: boolean;
   /** A small picture at the left of the label (ft_1_08, `iconArt.ts`); with `iconOnly` the picture alone, centred, for a button too small for its text. */
@@ -687,6 +689,25 @@ export class PixelButton {
   screenRect(): { left: number; top: number; right: number; bottom: number } {
     const m = this.panel.getWorldTransformMatrix();
     return { left: m.tx, top: m.ty, right: m.tx + this.box.width * Math.abs(m.scaleX), bottom: m.ty + this.box.height * Math.abs(m.scaleY) };
+  }
+
+  /** Whether it is drawn now (`setShown`). */
+  get inSight(): boolean {
+    return this.panel.visible;
+  }
+
+  /** Whether its label can be read on it, written by the button or by the screen. */
+  get showsWords(): boolean {
+    return this.options.ownLabel === true || (!this.options.iconOnly && !this.options.picture);
+  }
+
+  get helpText(): string | null {
+    return this.options.helpText ?? null;
+  }
+
+  /** The words the button is known by: its label, and its tooltip where it has one. */
+  get words(): readonly string[] {
+    return [this.labelText, ...(this.options.tooltip ? [this.options.tooltip] : [])];
   }
 
   /** The tooltip's text while it is shown, else null. */

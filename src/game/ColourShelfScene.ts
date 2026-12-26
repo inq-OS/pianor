@@ -24,6 +24,7 @@ import { KiurHopper } from './ui/young/KiurHopper';
 import { MIX_PICTURE, songPicture, TURN_PICTURE } from './ui/young/songPictures';
 import { showKeyStickers } from './young/keyStickers';
 import { YOUNG_SONGS } from './young/songs';
+import { areaOf, areaRound } from './help/areas';
 
 export interface ColourShelfData {
   /** The song just played: its page opens. */
@@ -233,6 +234,10 @@ export class ColourShelfScene extends PixelScene {
     this.ring = null;
     for (const thing of this.things) thing.destroy();
     this.things = [];
+  }
+
+  override helpAreas(): ReturnType<PixelScene['helpAreas']> {
+    return { ...super.helpAreas(), songs: areaRound(this.cards.map((_, i) => areaOf(shelfCard(i, this.cardsArea, false).card))) };
   }
 
   protected draw(): void {

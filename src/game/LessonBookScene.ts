@@ -13,6 +13,7 @@ import { CAP_HEIGHT } from './ui/pixel/font';
 import { clefSpaceFor, drawMedalClef } from './practice/prizeGlyphs';
 import { INKS } from './ui/lettering/lettering';
 import { C } from './ui/pixel/palette';
+import type { PixelButton } from './ui/pixel/PixelObjects';
 import { PixelScene } from './ui/pixel/PixelScene';
 import type { SceneText } from './ui/pixel/SharpText';
 
@@ -51,6 +52,8 @@ export class LessonBookScene extends PixelScene {
   private notYetTimer: Phaser.Time.TimerEvent | null = null;
   /** Each lesson's medal by lesson id, read from the knowledge document (ft_1_39 slice 2); empty until it is read. */
   private medals: Readonly<Record<string, Medal>> = {};
+  /** The titles of the open page that have a lesson, for the help. */
+  private written: PixelButton[] = [];
   /** The book was opened at an area, or the student turned the page: the suggestion no longer moves it. */
   private areaFixed = false;
 
@@ -86,6 +89,10 @@ export class LessonBookScene extends PixelScene {
     this.leave();
   }
 
+  override helpAreas(): ReturnType<PixelScene['helpAreas']> {
+    return { ...super.helpAreas(), lesson: this.written.map((b) => b.screenRect()) };
+  }
+
   protected draw(): void {
     this.sky();
     const areas = LESSON_CATALOG.areas;
@@ -100,6 +107,7 @@ export class LessonBookScene extends PixelScene {
     // the book's title in the display lettering's front set, in the book's black ink (d321, d338); the sharp text when it lacks a letter
     const lettered = this.lettering(headingX, layout.heading.y + HEADING.baseline, headings, { set: 'front', ink: INKS.book, xHeight: HEADING.xHeight, least: HEADING.least, room: headingRoom });
     if (!lettered) this.bookLine(headingX, layout.heading.y, headings, headingRoom, C.umberDark);
+    this.written = [];
     area.topics.forEach((topic, k) => {
       const lesson = LESSONS.find((l) => l.topic === topic.id);
       const name = t(topicNameKey(topic.id) as StringKey);
@@ -117,9 +125,10 @@ export class LessonBookScene extends PixelScene {
       const note: SceneText | null = after ? this.label(row.x + shown + 4, row.y, after, lesson ? C.gold : C.umber) : null;
       const box = { x: row.x - 1, y: row.y - 1, w: Math.min(row.w, shown + 2), h: text.height + 2 };
       const button = this.button({
-        ...rectCentre(box), width: box.w, height: box.h, label: name, keepCase: true, picture: createBitmap(box.w, box.h),
+        ...rectCentre(box), width: box.w, height: box.h, label: name, keepCase: true, ownLabel: true, picture: createBitmap(box.w, box.h),
         onClick: () => (lesson ? this.open(lesson.id) : this.sayNotYet(topic.id)),
       });
+      if (lesson) this.written.push(button);
       button.attach(text, ...(clef ? [clef] : []), ...(note ? [note] : []));
     });
     // a tab per area at the foot; the open one in red ink

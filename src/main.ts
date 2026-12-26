@@ -14,6 +14,8 @@ import { TrainerSummaryScene } from './game/TrainerSummaryScene';
 import { EarSessionScene } from './game/EarSessionScene';
 import { EarStatsScene } from './game/EarStatsScene';
 import { EditorLeaveScene } from './game/EditorLeaveScene';
+import { Help } from './game/help/Help';
+import { HelpScene } from './game/HelpScene';
 import { IntroScene } from './game/IntroScene';
 import { ReportScene } from './game/ReportScene';
 import { Reports } from './game/report/reports';
@@ -478,6 +480,7 @@ async function startGame(): Promise<void> {
       EarStatsScene,
       EditorLeaveScene,
       IntroScene,
+      HelpScene,
       CircleOfFifthsScene,
       ...(import.meta.env.VITE_PIANOR_RELEASE === '1' ? [] : [ReportScene]),
       KeriMapScene,
@@ -485,6 +488,13 @@ async function startGame(): Promise<void> {
     ],
   });
   game.registry.set(CONTEXT_KEY, context);
+  // the help of any screen (ft_1_97): the "?" beside the gear, or F1, where the piece maker has its own
+  const help = context.help = new Help(game, time);
+  window.addEventListener('keydown', (e) => {
+    if (e.key !== 'F1' || game.scene.isActive('editor')) return;
+    e.preventDefault();
+    if (!e.repeat) help.openTop();
+  }, true);
   // a bug report from any screen (ft_1_16): the beetle, or F8
   if (import.meta.env.VITE_PIANOR_RELEASE !== '1') {
     const reports = context.reports = new Reports(game, { desk: createReportDesk(), log: debugLog, time, build: import.meta.env.VITE_PIANOR_COMMIT ?? 'dev' });
