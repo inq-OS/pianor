@@ -76,6 +76,8 @@ export interface GameFlags {
   kiurAbed?: boolean;
   /** The teacher's landing is shown on the map on the day she comes (ft_1_27.AC2); off with `?landing=0` (dev). Absent reads as on. */
   landing?: boolean;
+  /** Evenings of music by the fire, in a style and alone bring characters out (ft_1_82 rules 22 to 24); off with `?evenings=0` (dev). Absent reads as on. */
+  evenings?: boolean;
 }
 
 /** The on-screen keyboard switch (ft_Y_12, d088, d099): the page owns the keyboard, the settings screen's toolbar shows it. */

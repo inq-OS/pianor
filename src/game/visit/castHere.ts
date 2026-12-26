@@ -139,15 +139,14 @@ export async function walksHere(scene: Phaser.Scene, input: CastHereInput, last:
 /** What `castHere` reads, the outing under way, and the cast of an outing. */
 async function standing(scene: Phaser.Scene, input: CastHereInput): Promise<{ readonly at: (outing: Outing) => CastToday; readonly curriculum: Curriculum; readonly outing: Outing; readonly learned: number }> {
   const settled = outings.read();
-  const { profiles, pieces, castDefaults } = contextOf(scene);
+  const { profiles, pieces, castDefaults, flags } = contextOf(scene);
   const defaults = await castDefaults.read();
   const curriculum = withCastDefaults(input.curriculum, defaults.cast);
   const learned = tunePieces(pieces.list()).map((p) => p.chart).filter((chart) => pieceLearned(chart, profiles.learnProgressOf(chart.id), profiles.learnSettings)).map((c) => c.id);
   const at = (outing: Outing): CastToday => castToday({
     day: input.day, log: input.log, dayOf: (iso) => dayString(new Date(iso)), characters: [...CHARACTERS.values()], world: input.world,
     curriculum, openScenes: openHaunts(scene), learned, minute: input.minute, outing, player: input.player, answers: needsAnswered(scene),
-    ballads: BALLADS.map(({ tune }) => tune), styles: STYLE_TUNES.map(({ id }) => id),
-    fireBook: { musicians: MUSICIANS, tunes: bandTuneKinds(scene) },
+    ...(flags.evenings === false ? {} : { ballads: BALLADS.map(({ tune }) => tune), styles: STYLE_TUNES.map(({ id }) => id), fireBook: { musicians: MUSICIANS, tunes: bandTuneKinds(scene) } }),
   }, { presence: DEFAULT_PRESENCE_RULES, wanderers: WANDERER_RULES });
   return { at, curriculum, learned: learned.length, outing: settled(input.player, input.day, () => outingNow(scene, input, learned.length)) };
 }

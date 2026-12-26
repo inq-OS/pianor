@@ -82,6 +82,8 @@ export interface AppConfig {
     readonly kiurAbed: boolean;
     /** `?landing=0` (dev only): the teacher's landing (ft_1_27.AC2) is not shown on the map; the end-to-end tests set it, so she is in the room at once. */
     readonly landing: boolean;
+    /** `?evenings=0` (dev only): no evening of music brings anyone out (ft_1_82 rules 22 to 24); the end-to-end tests that name no day set it, so none meets what the day they run on has. */
+    readonly evenings: boolean;
   };
   readonly theme: {
     readonly uiScale: number;
@@ -180,6 +182,7 @@ export function createConfig(search: string = '', dev: boolean = import.meta.env
       worksetFill: !(dev && params.get('fill') === '0'),
       kiurAbed: dev && params.get('kiur') === 'abed',
       landing: !(dev && params.get('landing') === '0'),
+      evenings: !(dev && params.get('evenings') === '0'),
     },
     // the scenery moves unless asked not to; the operating system's setting is not read (d127)
     theme: { uiScale: 1, reducedMotion: params.get('motion') === 'still' },

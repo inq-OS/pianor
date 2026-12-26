@@ -1318,7 +1318,8 @@ export class ProfileDashboardScene extends RoomPictureScene {
     });
     if (!hit) return false;
     this.talk?.leave();
-    hit.press();
+    // the room is drawn again as the line closes: the button pressed is the new one in its place
+    (this.buttons.find((b) => b.labelText === hit.labelText) ?? hit).press();
     return true;
   }
 

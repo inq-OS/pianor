@@ -26,6 +26,7 @@ false there.
 | `newcard=0` | A new piece in the piece maker opens without the new piece card (ft_1_02f.AC8), whatever the device's setting; the end-to-end tests set it | yes | `src/config.ts` |
 | `kiur=abed` | Kiur keeps to his bed in the living room (ft_1_66) instead of flying about it, so a test finds him where it presses; the end-to-end tests set it | yes | `src/config.ts` |
 | `landing=0` | On the teacher's day the map does not show her boat landing first (ft_1_27); she is in the room at once. The end-to-end tests set it | yes | `src/config.ts` |
+| `evenings=0` | No evening of music by the fire, in a style or alone (ft_1_82 rules 22 to 24) brings a character out. The end-to-end tests that name no day (`now=`) set it, so none meets what the day it runs on has | yes | `src/config.ts` |
 | `fill=0` | The piece book opens at All instead of filling itself from the worksets once a piece was played (ft_1_65 rule 3); the end-to-end tests of other tools set it | yes | `src/config.ts` |
 | `autoplay=1` | The game plays itself from the menu to the results with a virtual player and an in-memory profile (ft_Y_09); `npm run demo` opens it | yes | `src/config.ts` |
 | `scenario=<id>` | With `autoplay=1`: which scenario from `content/dev/scenarios.json` (`clean-wait` by default) | yes | `src/config.ts` |

@@ -96,6 +96,8 @@ export async function openGame(page: Page, query = '?device=virtual', lang: 'en'
   // and in a breeze, or a storm on the day the tests run has Kiur speak of it; `wind=day`, `weather=day` for the day's own
   if (!params.has('wind')) params.set('wind', '1');
   for (const own of ['wind', 'weather']) if (params.get(own) === 'day') params.delete(own);
+  // some evenings have music that brings a character out, and Kiur speaks of it: only a test that names its day meets them
+  if (!params.has('evenings') && !params.has('now')) params.set('evenings', '0');
   // a new install asks for the first player's name (ft_1_07.AC1); the tests start on the four test players instead
   if (!params.has('players')) params.set('players', 'test');
   await page.goto(`/?${params.toString()}`);
