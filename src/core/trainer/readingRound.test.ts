@@ -1,5 +1,6 @@
 // Covers ft_0_17.AC14.
 import { describe, expect, it } from 'vitest';
+import { isWhiteKey } from '../chart/pitch';
 import { Random } from '../random';
 import { NOTE_ROUND_RULES, createRound, noteWorth, pickTarget, pressKey, regrown } from './noteTrainer';
 import { growingRange, nextNoteLevel, readingRange } from './readingRound';
@@ -68,8 +69,18 @@ describe('the note-name trainer on the reading ladder (ft_0_17.AC14)', () => {
     expect(ahead).toMatchObject({ keys: [60, 62, 64, 65, 67], newKeys: [60, 62, 64, 65, 67], to: { ladder: 'reading-c4', level: 1 } });
     // three unsure notes among those met: no more than the next level's
     expect(readingRange(reading, { 'reading-c4': 4 }, allBut(60, 62)).keys).toEqual(readingRange(reading, { 'reading-c4': 4 }).keys);
-    // every note sure: the whole keyboard, and no end without one
-    expect(readingRange(reading, {}, () => false).keys).toHaveLength(61);
+    // every note sure: every white key, and no end without one
+    expect(readingRange(reading, {}, () => false).keys).toHaveLength(36);
+  });
+
+  it('ft_0_17.AC15 a quick student is asked no black key before their level, or the next one, teaches it', () => {
+    const black = (levels: Record<string, number>) => readingRange(reading, levels, () => false).keys.filter((k) => !isWhiteKey(k));
+    expect(black({})).toEqual([]);
+    expect(black({ 'reading-c4': 5 })).toEqual([]);
+    // the sharps are the next level's: that level's black keys come, the others still wait
+    const sharps = readingRange(reading, { 'reading-c4': 6 });
+    expect(sharps.newKeys!.some((k) => !isWhiteKey(k))).toBe(true);
+    expect(black({ 'reading-c4': 6 })).toEqual(sharps.keys.filter((k) => !isWhiteKey(k)));
   });
 
   it('ft_0_17.AC15 a record read just after the round began counts at once: the first right answer changes neither the notes nor the XP they hold', () => {

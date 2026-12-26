@@ -24,7 +24,7 @@ export const MARK = {
   swap: '⇄',
   /** Back on the beat after a slip (ft_1_67 rule 7). */
   recovered: '↶',
-  /** How many times a thing happened: "×4" mistakes on a stage's pin (ft_1_67 rule 10). */
+  /** How many times a thing was done: "×4" tries. */
   times: '×',
   tempo: '♩',
   octave: '8',
@@ -36,6 +36,16 @@ export const MARK = {
 /** A count against its total: "3/5". */
 export function countMark(right: number, total: number): string {
   return `${right}/${total}`;
+}
+
+/** What came right of all there was, the result of a round: "✓4/4". The ✓ keeps it from reading as a time signature, which "4/4" alone does. */
+export function rightMark(right: number, total: number): string {
+  return `${MARK.right}${countMark(right, total)}`;
+}
+
+/** Mistakes counted: "✗4" (ft_1_67 rule 10); beside a stage's symbol "4/4 ×2" read as music. */
+export function missesMark(n: number): string {
+  return `${MARK.wrong}${n}`;
 }
 
 /** How many times: "×4". */
@@ -114,6 +124,12 @@ export function beatTempo(quarterBpm: number, beatQuarters = 1): number {
 export function tempoMark(bpm: number | string, rose = false, beatQuarters = 1): string {
   const value = typeof bpm === 'number' ? beatTempo(bpm, beatQuarters) : bpm;
   return `${tempoNote(beatQuarters)}${value}${rose ? MARK.up : ''}`;
+}
+
+/** The tempo of what sounds and the one coming next: "♩60→65"; "♩60" while it stays. */
+export function nextTempoMark(bpm: number, next = bpm, beatQuarters = 1): string {
+  const [from, to] = [beatTempo(bpm, beatQuarters), beatTempo(next, beatQuarters)];
+  return from === to ? tempoMark(bpm, false, beatQuarters) : `${tempoMark(bpm, false, beatQuarters)}${MARK.to}${to}`;
 }
 
 /** A metronome mark as printed over a score, "♩ = 84" (ft_1_35 rule 15: the Tempo layer's pass tempo), in the beat's note. */

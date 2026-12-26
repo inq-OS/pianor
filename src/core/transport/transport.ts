@@ -156,6 +156,11 @@ export class Transport {
     return this.startedAtMs !== null;
   }
 
+  /** The beats of the bar a start will count in, while the start is waited for; null once begun, or with no count-in. */
+  get countAhead(): number | null {
+    return this.startedAtMs === null && this.countInBars > 0 ? this.pulse.beatsPerBar : null;
+  }
+
   /** Begin at clock time `atMs`. Returns false (and changes nothing) when it has already begun. */
   start(atMs: number): boolean {
     if (this.startedAtMs !== null) return false;

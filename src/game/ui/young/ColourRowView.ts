@@ -2,7 +2,8 @@ import type Phaser from 'phaser';
 import { beadPlaces, clipBelow, fillLevel, shapePoints, type ColourRowLayout } from '../../../core/layout/colourRow';
 import type { BigStaff } from '../../../core/layout/bigStaff';
 import type { Bead } from '../../../core/young/songRun';
-import { noteColour, type ColourSet, type Letter } from '../../../core/young/colours';
+import type { NoteNaming } from '../../../core/text/noteName';
+import { letterText, noteColour, type ColourSet, type Letter } from '../../../core/young/colours';
 import type { RowDot } from '../../../core/young/rowTunes';
 import { BASS_CLEF_BALL, BASS_CLEF_DOTS, BASS_CLEF_STROKE, TREBLE_CLEF_STROKE } from '../staff/glyphs';
 import { drawOctaveTag } from '../staff/octaveTag';
@@ -22,6 +23,8 @@ export type DotMark = Exclude<ColourMark, 'cross'>;
 export interface RowLook {
   readonly set: ColourSet;
   readonly letters: boolean;
+  /** How the player reads the letters (d087). */
+  readonly naming: NoteNaming;
   /** The arrow under the awaited dot; left out while Kiur stands on it (the teacher's `kiur` switch). */
   readonly arrow: boolean;
   /** Ticks and rings under the dots and a wrong key crossed out (rule 9); without them a wrong key shows its colour faintly (rule 11). */
@@ -191,7 +194,7 @@ export class ColourRowView {
 
   /** The letter in its dot: the ink of the full colour, a light one outlined dark so it reads on the empty bubble too. */
   private letter(letter: Letter, x: number, y: number, r: number): void {
-    this.texts.push(this.scene.add.text(x, y, letter, letterStyle(letter, this.look.set, r)).setOrigin(0.5, 0.5));
+    this.texts.push(this.scene.add.text(x, y, letterText(letter, this.look.naming), letterStyle(letter, this.look.set, r)).setOrigin(0.5, 0.5));
   }
 
   private drawMark(mark: DotMark, x: number, y: number, r: number, g: Phaser.GameObjects.Graphics = this.front): void {

@@ -15,6 +15,7 @@ import type { Rect } from '../../core/layout/rect';
 import { awaitedStep } from '../../core/autoplay';
 import { clipToWidth, wrapToWidth } from '../../core/text/clip';
 import { noteLabel, type NoteNaming } from '../../core/text/noteName';
+import { rightMark } from '../../core/text/marks';
 import type { KeyboardInput } from '../../io/keyboard';
 import { contextOf } from '../context';
 import { barReader, notesReadInto } from '../practice/notesRead';
@@ -296,7 +297,7 @@ export class PhraseBookView {
         const notes = this.played?.noteProgress.length ?? 0;
         this.keep();
         this.halt();
-        this.fact = `${this.firstTry}/${notes}`;
+        this.fact = rightMark(this.firstTry, notes);
         this.draw();
         this.timer = this.scene.time.delayedCall(FACT_MS, () => {
           this.timer = null;

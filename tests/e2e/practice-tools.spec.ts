@@ -64,6 +64,25 @@ test.describe('practice tools (core_02 and core_03)', () => {
     expectNoErrors(errors);
   });
 
+  test('the name of a strip button stands over the sheet of music, not behind it (ft_1_20.AC32)', async ({ page }) => {
+    const errors = await openGame(page);
+    await openPiece(page, 'Little Steps');
+    const at = await page.evaluate(() => {
+      const scene = window.__game.scene.getScene('practice') as unknown as { root: { x: number; y: number; scaleX: number }; scale: { width: number }; buttons: { options: { label: string }; box: { x: number; y: number; width: number; height: number } }[] };
+      const { x, y, width, height } = scene.buttons.find((b) => b.options.label === 'Listen')!.box, k = scene.root.scaleX, zoom = window.innerWidth / scene.scale.width;
+      return { x: (scene.root.x + (x + width / 2) * k) * zoom, y: (scene.root.y + (y + height / 2) * k) * zoom };
+    });
+    await page.mouse.move(at.x, at.y);
+    // everything on the screen in the order it is drawn: the tip's layer last
+    await expect.poll(() => page.evaluate(() => {
+      const scene = window.__game.scene.getScene('practice') as unknown as { children: { list: object[]; depthSort(): void }; buttons: { options: { label: string }; tip: { parentContainer: object }[] }[] };
+      const tip = scene.buttons.find((b) => b.options.label === 'Listen')?.tip[0];
+      scene.children.depthSort();
+      return tip !== undefined && scene.children.list.at(-1) === tip.parentContainer;
+    })).toBe(true);
+    expectNoErrors(errors);
+  });
+
   test('the piece shows its own BPM in Wait mode (ft_1_02d.AC6)', async ({ page }) => {
     const errors = await openGame(page);
     await openPiece(page, 'Little Steps');

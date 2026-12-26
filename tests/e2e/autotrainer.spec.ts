@@ -44,7 +44,7 @@ async function openTempo(page: Page): Promise<void> {
 const tempoKept = (page: Page) => page.evaluate((id) =>
   (window.__game.registry.get('context').profiles.learnProgressOf(id) as { tempo?: { state: string; counted?: number; held: number[]; pass: number; wonAt?: number; medal?: string; fix?: { bar: number; laps: number }; walk?: { percent: number; laps: number } } }).tempo, PIECE);
 const totalXp = (page: Page) => page.evaluate(() => window.__game.registry.get('context').profiles.progress.totalXp as number);
-/** The marks over the bars now (d312): a fix lap's "↻2", a walk lap's "♩77▲ ↻3". */
+/** The marks over the bars now (d312): a fix lap's "↻ ✓ _", a walk lap's "♩60▲→70". */
 const marksShown = async (page: Page) => (await probe(page)).marks;
 const clicking = (page: Page) => page.evaluate(() => window.__game.registry.get('context').audio.metronome.running as boolean);
 const shot = async (page: Page, name: string) => {
@@ -74,7 +74,7 @@ test('ft_1_35.AC9 ft_1_35.AC2 ft_1_35.AC7 the Tempo gate opens a pass with the c
   expect(fix).toMatchObject({ kind: 'fix', firstBar: 1, lastBar: 1 });
   expect(fix.keys.map((k) => k.midi)).toEqual([67, 65, 65]); // bar 2 and the first note of bar 3
   // the lap's mark on its pill (the count-in counts in the play's blue)
-  await expect.poll(() => marksShown(page)).toContain('↻1');
+  await expect.poll(() => marksShown(page)).toContain('↻ _ _');
   await shot(page, 'fix');
   // back from the settings the screen starts again with no learnNext, and loses nothing (AC7)
   await openSettings(page);
@@ -83,7 +83,9 @@ test('ft_1_35.AC9 ft_1_35.AC2 ft_1_35.AC7 the Tempo gate opens a pass with the c
   await expect.poll(async () => (await runNow(page)).kind).toBe('fix');
   expect(await tempoKept(page)).toMatchObject({ state: 'fix', fix: { bar: 1, laps: 0 } });
   // two clean laps end the fix; the pass goes on from the bar that failed and earns no XP
-  for (let lap = 0; lap < 2; lap++) await playThrough(page);
+  await playThrough(page);
+  await expect.poll(() => marksShown(page)).toContain('↻ ✓ _');
+  await playThrough(page);
   const resumed = await runNow(page);
   expect(resumed).toMatchObject({ kind: 'pass', firstBar: 1, lastBar: 3 });
   const before = await totalXp(page);
@@ -106,10 +108,10 @@ test('ft_1_35.AC3 a walk loops its bars with the click and the beat lane from it
   expect(walk).toMatchObject({ kind: 'walk', firstBar: 1, lastBar: 2, percent: 80, lane: true });
   expect(walk.keys.map((k) => k.midi)).toEqual([67, 65, 65, 64, 62, 60, 60]); // bars 2 and 3 and the first note of bar 4
   await expect.poll(() => clicking(page)).toBe(true);
-  await expect.poll(() => marksShown(page)).toContain('♩56 ↻1');
+  await expect.poll(() => marksShown(page)).toContain('♩56→70');
   await playThrough(page, {}, 20_000);
   expect(await tempoKept(page)).toMatchObject({ state: 'walk', walk: { percent: 85, laps: 1 } });
-  await expect.poll(() => marksShown(page)).toContain('♩60▲ ↻2');
+  await expect.poll(() => marksShown(page)).toContain('♩60▲→70');
   await shot(page, 'walk');
   expectNoErrors(errors);
 });

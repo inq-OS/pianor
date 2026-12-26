@@ -600,6 +600,9 @@ test.describe('young player (ft_1_61)', () => {
     await expect.poll(() => rowView(page, (v) => v.kiurShown?.pointsAt ?? null)).toBe(keyOf(tune.dots[0]!.midi));
     await playWithVirtualPiano(page, [tune.dots[0]!.midi]);
     await expect.poll(() => rowView(page, (v) => v.kiurShown?.pointsAt ?? null)).toBe(keyOf(tune.dots[1]!.midi));
+    // the arrowhead is on the key itself, never on a button of the strip between
+    const pointedKeys = () => page.evaluate(() => [...document.querySelectorAll('[data-midi]')].filter((k) => k.getAttribute('data-pointed')).map((k) => Number(k.getAttribute('data-midi'))));
+    await expect.poll(pointedKeys).toEqual([keyOf(tune.dots[1]!.midi)]);
     await expect.poll(() => rowView(page, (v) => v.kiurShown?.hopping ?? true)).toBe(false);
     // his wing goes out to the side of the bubble the key lies on
     const side = (midi: number) => page.evaluate((m) => {

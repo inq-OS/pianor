@@ -83,6 +83,8 @@ describe('playTicks', () => {
   it('ft_1_31.AC9 a circle for each play, ticked when done, the next one lit, clear under every prize of the column', () => {
     const { ticks, box } = playTicks(S, RIGHT, { done: 1, of: 3 });
     expect(ticks.map((t) => t.state)).toEqual(['done', 'next', 'later']);
+    // one a day, today's done: the others wait for another day (ft_1_67.AC4)
+    expect(playTicks(S, RIGHT, { done: 1, of: 3, tomorrow: true }).ticks.map((t) => t.state)).toEqual(['done', 'tomorrow', 'tomorrow']);
     const foot = Math.max(...column({ chunks: [fresh.chunks[0]!], piece: null }, focus()).glyphs.map((g) => g.box.y + g.box.h));
     expect(box.y).toBeGreaterThanOrEqual(foot);
     expect(box.x).toBeGreaterThanOrEqual(RIGHT - PRIZE.room * S);

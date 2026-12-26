@@ -178,7 +178,7 @@ export class TeacherYoungScene extends TeacherPage {
 
   /** The page of key stickers in the colours and with the letters the form shows now, printed from a tab of its own. */
   private printStickers(young: NonNullable<Curriculum['young']>): void {
-    const page = stickerSheet({ set: young.colours ?? 'classroom', letters: youngHelpOn(young, 'letters'), language: language() }, {
+    const page = stickerSheet({ set: young.colours ?? 'classroom', letters: youngHelpOn(young, 'letters') ? contextOf(this).profiles.noteNaming : null, language: language() }, {
       title: t('teacher.young.stickers.title'), size: t('teacher.young.stickers.size'), where: t('teacher.young.stickers.where'),
     });
     contextOf(this).files.print('pianor-key-stickers.html', page);

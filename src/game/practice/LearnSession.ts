@@ -155,6 +155,11 @@ export class LearnSession {
     return { done: this.learned ? of : this.progress.step === this.plan.length - 1 ? this.progress.wholeStreak : 0, of };
   }
 
+  /** The learning is at its last step, the plays of the whole piece (`plays`), or over. */
+  get atPlays(): boolean {
+    return this.learned || this.progress.step === this.plan.length - 1;
+  }
+
   /** The run is a measured play of the whole piece (the whole step, or a one-chunk piece's confirmation play): a pass of the piece. */
   get wholePiece(): boolean {
     const run = this.run;

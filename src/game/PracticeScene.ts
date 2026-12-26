@@ -1272,7 +1272,7 @@ export class PracticeScene extends PixelScene {
       this.lightWait = !this.young ? undefined : youngHelpOn(this.young, 'grows') ? profiles.lightWaitOf(this.young) : lightWaitOf(undefined, this.young);
       this.playSession?.relightKeys();
       // a young player reads the colour staff (ft_1_61 rule 10), and the on-screen keys wear its colours
-      const look = colourLookOf(this.young, profiles.youngNotes);
+      const look = colourLookOf(this.young, profiles.youngNotes, profiles.noteNaming);
       this.playSession?.setColourLook(look);
       showKeyStickers(contextOf(this), look?.set ?? null);
     }).catch(() => undefined);
@@ -2246,6 +2246,7 @@ export class PracticeScene extends PixelScene {
     // a clock-driven judge never runs past a key that still waits in the guard either, so it is judged at its own time
     this.playSession.advance(this.guarded.judgeClock(keysUntil));
     if (!transport.started || this.leaving) return;
+    if (this.playSession.staffView?.startShown != null) this.markSection(); // the count is on: its sign goes
     this.countInGrace.update(transport, context.audio.piano, now); // the first note's grace takes the count-in's last beat
     this.keepTime(transport, now);
     const beat = transport.countIn(now);
@@ -4266,14 +4267,15 @@ export class PracticeScene extends PixelScene {
   }
 
   /**
-   * The Tempo run's looped bars framed with their mark on a pill (ft_1_35 rule 15, d312): a fix lap its lap "↻2", a walk lap its
-   * tempo and lap with ▲ when the ramp stepped up "♩77▲ ↻3"; a pass and the final pass none (their tempo stands on the strip).
+   * The Tempo run's looped bars framed with their mark on a pill (ft_1_35 rule 15, d312): a fix lap the clean laps in a row made
+   * and still to make "↻ ✓ _", as every loop; a walk lap its tempo, with ▲ when the ramp stepped up, and the pass tempo it climbs
+   * to "♩77▲→84"; a pass and the final pass none (their tempo stands on the strip).
    */
   private tempoRunMarks(learn: AutotrainSession): SectionMarks | null {
     const run = learn.tempoRun;
     const loop = { tint: [], letters: [] };
-    if (run.kind === 'fix') return { ...loop, run: { first: run.firstBar, last: run.lastBar, text: lapMark(run.lap) } };
-    if (run.kind === 'walk') return { ...loop, run: { first: run.firstBar, last: run.lastBar, text: `${tempoMark(learn.clickBpm, this.rampedUp, this.beatQuarters)} ${lapMark(run.lap)}` } };
+    if (run.kind === 'fix') return { ...loop, run: { first: run.firstBar, last: run.lastBar, text: `${MARK.lap} ${helperTicks(learn.fixLaps.clean, learn.fixLaps.of)}` } };
+    if (run.kind === 'walk') return { ...loop, run: { first: run.firstBar, last: run.lastBar, text: `${tempoMark(learn.clickBpm, this.rampedUp, this.beatQuarters)}${MARK.to}${beatTempo(learn.passBpm, this.beatQuarters)}` } };
     return null;
   }
 
@@ -4555,9 +4557,9 @@ export class PracticeScene extends PixelScene {
 
   /** The prizes earned in learning the piece, in a column at the top right of the staff's sheet (ft_1_32.AC4, AC19, d287). */
   private drawPrizes(): void {
-    const plays = this.introPlays;
-    // not while the bars are learned: no run of them fills a circle
-    if (plays && !(this.learn instanceof LearnSession && this.learn.run.step.kind === 'grow')) this.playSession.showPlays(plays);
+    // the plays that end the learning, from the first of them on: no run before them fills a circle (ft_1_32 rule 19, ft_1_31 rule 8)
+    const plays = this.learn instanceof LearnSession ? (this.learn.atPlays ? this.learn.plays : null) : this.introPlays;
+    if (plays) this.playSession.showPlays(plays);
     if (!this.learn) return;
     // the Tempo layer's metronome mark and each bar's tick (ft_1_35 rule 13), the run's bars lit
     if (this.learn instanceof AutotrainSession) {
@@ -4572,6 +4574,7 @@ export class PracticeScene extends PixelScene {
     // Performance's final double barline (ft_1_67 rule 8); every run is for it
     if (this.learn instanceof PerformanceSession) {
       this.playSession.showPerformancePrizes(this.learn.performanceRewards(), { barline: true });
+      this.playSession.showPlays(this.learn.days);
       return;
     }
     // Pulse's rests and time signature (ft_1_64 rule 9)
@@ -4782,8 +4785,15 @@ export class PracticeScene extends PixelScene {
   /** The marks of the run or section, with the sign of why the run is asked again (ft_1_32 rule 22). */
   private ownSectionMarks(): SectionMarks | null {
     const marks = this.runOrSectionMarks();
-    const why = this.carriedAgain;
-    return this.learn && why ? { tint: [], letters: [], ...marks, again: { bar: this.learn.run.firstBar, why } } : marks;
+    const why = this.carriedAgain, start = this.countAhead;
+    if ((!this.learn || !why) && start === null) return marks;
+    return { tint: [], letters: [], ...marks, ...(this.learn && why ? { again: { bar: this.learn.run.firstBar, why } } : {}), ...(start !== null ? { start } : {}) };
+  }
+
+  /** The beats counted in once the student presses any key, while a Tempo play waits for it (core_01.AC16): the staff says that this key is no note yet. */
+  private get countAhead(): number | null {
+    if (this.listening || this.teacherPlays || this.picking !== null || (this.playSettings().tempoStart ?? 'anyKey') !== 'anyKey') return null;
+    return this.transport?.countAhead ?? null;
   }
 
   private runOrSectionMarks(): SectionMarks | null {

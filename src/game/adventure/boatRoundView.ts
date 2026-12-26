@@ -9,6 +9,7 @@ import { playheadAt } from '../../core/layout/playhead';
 import type { VoiceInstrument } from '../../core/sound/sceneVoices';
 import { pieceTitle } from '../../core/text/pieceTitle';
 import { clickTimeMs, Transport } from '../../core/transport';
+import { rightMark } from '../../core/text/marks';
 import type { MusiciansSound } from '../../io/audio';
 import { BOAT_PICTURES, BOAT_WATERLINE } from '../ui/pixel/ailmentArt';
 import { PixelImage, type RgbaArt } from '../ui/pixel/PixelObjects';
@@ -293,7 +294,7 @@ export class BoatRoundView extends SheetGame {
     this.rest();
     const all = roundPhrases(this.input.tune);
     // the count only (d312): the phrases with nothing amiss of all of them
-    this.fact = `${all - this.amiss.size}/${all}`;
+    this.fact = rightMark(all - this.amiss.size, all);
     this.draw();
     this.after(END_MS, () => this.finish(false));
   }

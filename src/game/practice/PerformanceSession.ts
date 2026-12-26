@@ -3,7 +3,7 @@ import { unrollRepeats, type PlayChart } from '../../core/chart/repeats';
 import type { JudgeEvent, PieceResult } from '../../core/judge';
 import type { LearnPace } from '../../core/learn/livePace';
 import {
-  afterPerformanceRun, performancePercent, performanceRewards, performanceRun, runCountsFrom, runMedal, START_PERFORMANCE, type PerformanceProgress, type PerformanceRewards, type PerformanceRun,
+  afterPerformanceRun, goldDays, performancePercent, performanceRewards, performanceRun, runCountsFrom, runMedal, START_PERFORMANCE, type PerformanceProgress, type PerformanceRewards, type PerformanceRun,
 } from '../../core/learn/performance';
 import type { LearnStep } from '../../core/learn/plan';
 import type { LearnRewards, LearnRun, Medal, RunOutcome } from '../../core/learn/progress';
@@ -97,6 +97,11 @@ export class PerformanceSession {
   /** What Performance has painted on the piece (rule 8): its final double barline in the stage's medal. */
   performanceRewards(): PerformanceRewards {
     return performanceRewards(this.progress);
+  }
+
+  /** The clean runs of different days that win gold, for their ticks in the column (rule 8). */
+  get days(): ReturnType<typeof goldDays> {
+    return goldDays(this.progress, this.today);
   }
 
   /** The stage's medal the run just ended won or raised from (null: none before), for the barline's flight into the book. */

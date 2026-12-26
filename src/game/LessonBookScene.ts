@@ -3,6 +3,7 @@ import { suggestedLesson } from '../core/lessons/path';
 import type { Medal } from '../core/learn/progress';
 import { lessonBookLayout } from '../core/layout/lessonBook';
 import { rectCentre } from '../core/layout/rect';
+import { MARK } from '../core/text/marks';
 import { t, type StringKey } from '../core/text/strings';
 import { LESSON_BOOK_PLAN, LESSON_CATALOG, LESSONS } from './lessonContent';
 import { startScene } from './scenes';
@@ -25,8 +26,8 @@ const NOT_YET_MS = 1500;
  * AX-3 provisional: the sizes.
  */
 const HEADING = { xHeight: 4.5, least: 3.5, baseline: 8.5 } as const;
-/** The smallest a line of the book is written in the sharp text before it is cut: four fifths. */
-const ROW_SHRINK = 0.8;
+/** The smallest a line of the book is written in the sharp text before it is cut: the longest topic names still fit a column whole. */
+const ROW_SHRINK = 0.6;
 /** A lesson's medal before its name: the clef's rows, and the room it takes. */
 const MEDAL = { h: 9, w: 6 } as const;
 
@@ -37,7 +38,7 @@ export interface LessonBookData {
 
 /**
  * The lesson book (ft_1_39 rule 1, d303), opened from the stand: every topic of the learning catalog, one area a spread. A topic with a written lesson opens it; the rest are ghosted placeholders that say "not written yet"
- * when pressed. The suggested next lesson (rule 13) is written in red ink with "Next" after it. Nothing is locked (rule 2).
+ * when pressed. The suggested next lesson (rule 13) is written in red ink with ▶ before it. Nothing is locked (rule 2).
  * Left and Right turn the spread, Enter opens the suggested lesson, Esc leaves; a tab per area at the foot.
  */
 export class LessonBookScene extends PixelScene {
@@ -116,20 +117,20 @@ export class LessonBookScene extends PixelScene {
       const colour = lesson === undefined ? C.umberLight : lesson === suggested ? C.gold : C.white;
       // a lesson with a medal wears it before its name: the clef in gold, silver or bronze, as at the lesson's end (AX-3 provisional)
       const medal = lesson ? this.medals[lesson.id] : undefined;
-      const inset = medal ? MEDAL.w + 2 : 0;
+      const sign = lesson === suggested ? this.label(row.x, row.y, MARK.late, colour) : null;
+      const inset = medal ? MEDAL.w + 2 : sign ? sign.width + 3 : 0;
       const clef = medal ? drawMedalClef(this, medal, { x: row.x + MEDAL.w / 2, y: row.y + CAP_HEIGHT / 2 }, clefSpaceFor(MEDAL.h)).setName(`medal:${medal}`) : null;
       if (clef) this.root.add(clef);
-      const text = this.bookLine(row.x + inset, row.y, [name], row.w - inset, colour);
+      // a topic with no lesson yet says so in its own place for a moment
+      const text = this.bookLine(row.x + inset, row.y, [this.notYet === topic.id ? t('lessons.notYet') : name], row.w - inset, colour);
       const shown = inset + Math.ceil(text.width * text.scaleX);
-      const after = lesson === suggested ? t('lessons.next') : this.notYet === topic.id ? t('lessons.notYet') : null;
-      const note: SceneText | null = after ? this.label(row.x + shown + 4, row.y, after, lesson ? C.gold : C.umber) : null;
       const box = { x: row.x - 1, y: row.y - 1, w: Math.min(row.w, shown + 2), h: text.height + 2 };
       const button = this.button({
         ...rectCentre(box), width: box.w, height: box.h, label: name, keepCase: true, ownLabel: true, picture: createBitmap(box.w, box.h),
         onClick: () => (lesson ? this.open(lesson.id) : this.sayNotYet(topic.id)),
       });
       if (lesson) this.written.push(button);
-      button.attach(text, ...(clef ? [clef] : []), ...(note ? [note] : []));
+      button.attach(text, ...(clef ? [clef] : []), ...(sign ? [sign] : []));
     });
     // a tab per area at the foot; the open one in red ink
     areas.forEach((tabArea, i) => {

@@ -180,7 +180,7 @@ export class ShapeRound {
     const share = this.right / this.chart.notes.length;
     const slips = this.fullLives - this.lives + this.given;
     const how = slips > 0 ? 'missed' : this.outcome === 'won' ? 'right' : 'left';
-    this.xp = this.pay(this.item, { how, full: shapeFull(this.score), share: share * steadinessShare(steadinessOf(beatTimes(this.onsets))), counts: Math.max(1, SHAPE_COUNTS - slips) });
+    this.xp = this.pay(this.item, { how, full: shapeFull(this.score), share: share * steadinessShare(steadinessOf(beatTimes(this.onsets))), counts: Math.max(1, SHAPE_COUNTS - slips), inWhole: true });
     return this.xp;
   }
 

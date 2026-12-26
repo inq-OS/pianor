@@ -15,6 +15,7 @@ import { awaitedStep, type AwaitedStep } from '../../core/autoplay';
 import { keyPlanOf, plannedKey } from '../../core/piano/standIn';
 import type { Rect } from '../../core/layout/rect';
 import type { StaffLayout } from '../../core/layout/staffTypes';
+import { rightMark } from '../../core/text/marks';
 import { noteLabel } from '../../core/text/noteName';
 import { contextOf } from '../context';
 import { motionAllowed } from '../motion';
@@ -797,7 +798,7 @@ export class ExchangeView {
     const warmed = this.warmStage !== null;
     if (!warmed) this.state = answer(this.state, { wrong: this.wrong, firstTry: this.firstTry, notes: this.notes, outOfTurn: this.outOfTurn, echoes: this.echoes, move: this.moved?.move }, this.rules);
     // the count only (d312): notes right at the first key of the notes
-    this.fact = `${this.firstTry}/${this.notes}`;
+    this.fact = rightMark(this.firstTry, this.notes);
     this.staff?.view.setPlayed(null);
     // its result stands until a press, so it is kept at once
     if (this.state.done === 'lost') this.handlers.lost?.(this.state);

@@ -62,10 +62,10 @@ test.describe('Puuvaim teaches his phrase in the knoll (ft_1_22.AC3)', () => {
     expect(await loudnessesOf(page, knoll, 'teach')).toBeGreaterThan(1);
     // the fact is the count (d312): the staff shows the wrong keys
     const missed = await tryIt(page, MISSED);
-    expect(missed).toMatchObject({ tries: [false], saying: '13/26' });
+    expect(missed).toMatchObject({ tries: [false], saying: '✓13/26' });
     // the staff marks the thirteen notes found only after a wrong key, not every note as right
     expect(missed.notFirst).toHaveLength(13);
-    expect(await tryIt(page, TUNE)).toMatchObject({ tries: [false, true], outcome: 'heard', saying: '26/26' });
+    expect(await tryIt(page, TUNE)).toMatchObject({ tries: [false, true], outcome: 'heard', saying: '✓26/26' });
     await expect.poll(async () => (await teach(page))?.saying).toContain('You played my tune');
     expect((await teach(page))!.staff).toBe(false);
     await page.keyboard.press('Space');

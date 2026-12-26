@@ -81,6 +81,18 @@ describe('the on-screen keyboard', () => {
     expect(parent.children).toEqual([]);
   });
 
+  it('ft_1_61.AC14 wears an arrowhead in its colour while it is the key asked for, over its sticker', () => {
+    const { keyboard, key } = setup();
+    keyboard.setKeyColours(new Map([[60, '#e53935']]));
+    keyboard.setPointed(new Map([[60, '#e53935']]));
+    expect(key(60).getAttribute('data-pointed')).toBe('#e53935');
+    expect(key(60).style.background).toContain('#e53935 0 24%');
+    keyboard.setPointed(new Map([[62, '#fb8c00']]));
+    expect([key(60), key(62)].map((k) => k.getAttribute('data-pointed'))).toEqual(['', '#fb8c00']);
+    keyboard.setPointed(null);
+    expect(key(62).getAttribute('data-pointed')).toBe('');
+  });
+
   it('ft_1_61.AC10 wears a coloured sticker at the foot of each key given, kept while lit, and takes them off', () => {
     const { keyboard, key } = setup();
     keyboard.setKeyColours(new Map([[60, '#e53935'], [62, '#fb8c00']]));

@@ -80,10 +80,32 @@ const tapBar = async (page: Page, held = 1) => {
 };
 
 test.describe('theory lessons (ft_1_39)', () => {
+  test('ft_1_39.AC1 every line of the Estonian book is written whole and none runs into the line beside it, the suggested lesson marked', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual&learn=1', 'et', 'profiles');
+    await clickButton(page, 'profiles', 0);
+    await waitForScene(page, 'profile');
+    await page.evaluate(() => { (window.__game.scene.getScene('profile') as unknown as { scene: { start(key: string): void } }).scene.start('lessonBook'); });
+    await waitForScene(page, 'lessonBook');
+    const lines = () => page.evaluate(() => {
+      type Text = { sharpText?: boolean; visible: boolean; text?: string; x: number; y: number; width: number; scaleX: number };
+      const scene = window.__game.scene.getScene('lessonBook') as unknown as { root: { list: Text[] } };
+      return scene.root.list.filter((o) => o.sharpText && o.visible && (o.text?.length ?? 0) > 0).map((o) => ({ text: o.text!, left: o.x, right: o.x + o.width * o.scaleX, y: o.y }));
+    });
+    expect((await lines()).map((l) => l.text)).toContain('▶');
+    for (let area = 0; area < 18; area++) {
+      const on = await lines();
+      expect(on.filter((l) => /(\.\.\.|…)$/.test(l.text)).map((l) => l.text)).toEqual([]);
+      for (const a of on) for (const b of on) if (a !== b && Math.abs(a.y - b.y) < 4 && a.left < b.left) expect(a.right, `"${a.text}" runs into "${b.text}"`).toBeLessThanOrEqual(b.left);
+      await page.keyboard.press('ArrowRight');
+      await page.waitForTimeout(60);
+    }
+    expectNoErrors(errors);
+  });
+
   test('ft_1_39.AC1 the book lists every topic of the open areas; a placeholder says not yet; Right turns the page', async ({ page }) => {
     const errors = await openBook(page, BEFORE_HALF);
     const texts = await sceneTexts(page, 'lessonBook');
-    expect(texts).toEqual(expect.arrayContaining(['Half steps', 'Whole steps', 'Next']));
+    expect(texts).toEqual(expect.arrayContaining(['Half steps', 'Whole steps', '▶']));
     // the book's title in the display lettering (d321), on its left page
     const [heading] = await letteredTexts(page, 'lessonBook');
     expect(heading).toBeDefined();
@@ -158,7 +180,7 @@ test.describe('theory lessons (ft_1_39)', () => {
     await shot(page, 'check');
     while ((await run(page)).step === 'check') await playItem(page);
     await expect.poll(async () => (await run(page)).medal).toBe('gold');
-    expect(await sceneTexts(page, 'lesson')).toEqual(expect.arrayContaining(['8/8', '2']));
+    expect(await sceneTexts(page, 'lesson')).toEqual(expect.arrayContaining(['✓8/8', '2']));
     await page.screenshot({ path: 'test-results/skills-risen-lesson.png' });
     await shot(page, 'done');
     expect(await totalXp(page)).toBeGreaterThan(before);
@@ -172,7 +194,7 @@ test.describe('theory lessons (ft_1_39)', () => {
     const marks = async () => (await sceneTexts(page, 'lesson')).filter((text) => ['Whole step', 'Half step', '½'].includes(text)).sort();
     await clickButton(page, 'lesson', await sceneButton(page, 'lesson', 'Play step 1 again'));
     await expect.poll(marks).toEqual(['Whole step', 'Whole step', '½']);
-    await expect.poll(() => sceneTexts(page, 'lesson'), { timeout: 15_000 }).toContain('8/8');
+    await expect.poll(() => sceneTexts(page, 'lesson'), { timeout: 15_000 }).toContain('✓8/8');
     // the end offers the book's next lesson
     await clickButton(page, 'lesson', await sceneButton(page, 'lesson', 'Next lesson'));
     await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('lesson') as unknown as { source: { id: string } }).source.id)).toBe('sharps-and-flats');
@@ -185,10 +207,10 @@ test.describe('theory lessons (ft_1_39)', () => {
       const has = (nodes: Node[]): boolean => nodes.some((o) => o.name === 'medal:gold' || (o.list !== undefined && has(o.list)));
       return has(window.__game.scene.getScene('lessonBook').children.list);
     })).toBe(true);
-    // "Next" is written after the suggested lesson: now the sharps and flats, not the half step
+    // ▶ stands before the suggested lesson: now the sharps and flats, not the half step
     await expect.poll(async () => {
       const texts = await sceneTexts(page, 'lessonBook');
-      return texts[texts.indexOf('Next') - 1];
+      return texts[texts.indexOf('▶') + 1];
     }).toBe('Sharps, flats and naturals');
     // the lesson again: its half step has a medal, so the Show writes ½ alone and still names the whole step (ft_1_39.AC8)
     await page.evaluate(() => {

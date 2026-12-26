@@ -15,11 +15,9 @@ import { inkFrame } from '../sharp/inkShapes';
 import { sharpIcon } from '../sharp/sharpIcons';
 import { iconColours, type SharpIcon } from '../sharp/shapes';
 
-/** The layers over the staff (Kiur, the corner buttons), and where such a layer stands while a button on it shows its tip: under the menus. */
+/** The layers over the staff (Kiur, the corner buttons), and where a button's tip stands: over the sheet of music, its prizes and those layers, under the menus. */
 export const OVER_STAFF_DEPTH = 20;
 const TIP_DEPTH = 30;
-/** The layers raised now, how many tips show on each, and the depth each goes back to with its last. */
-const raisedLayers = new WeakMap<Phaser.GameObjects.Container, { tips: number; depth: number }>();
 
 /** A second click this soon after its screen opened belongs to the double click that opened it. */
 const DOUBLE_CLICK_MS = 600;
@@ -376,8 +374,8 @@ export class PixelButton {
   /** The box or line of a button written on paper, drawn sharp in place of its pixel one (`sharpInk`); null elsewhere. */
   private sharpFrame: SharpImage | null = null;
   private tip: (PixelImage | SceneText)[] = [];
-  /** The layer raised while the tip shows. */
-  private raised: Phaser.GameObjects.Container | null = null;
+  /** The tip's own layer while it shows: the button's may lie under the staff. */
+  private tipLayer: Phaser.GameObjects.Container | null = null;
   private tipTimer: Phaser.Time.TimerEvent | null = null;
 
   constructor(scene: Phaser.Scene, parent: Phaser.GameObjects.Container, private readonly options: PixelButtonOptions) {
@@ -426,6 +424,8 @@ export class PixelButton {
       this.scheduleTooltip();
     };
     this.panel.on('pointerover', enter);
+    // a layer cleared away with its buttons takes the tip along
+    this.panel.once('destroy', () => this.hideTooltip());
     // a button that moved out from under a resting pointer and back (`setArea`) hears no `pointerover`: Phaser never saw it go
     this.panel.on('pointermove', (pointer: Phaser.Input.Pointer) => { if (!this.pointerIn) enter(pointer); });
     this.panel.on('pointerout', () => {
@@ -989,29 +989,17 @@ export class PixelButton {
     const bubble = new PixelImage(scene, at.x, at.y, panelBitmap(at.w, at.h, 'bubble'));
     letters.x = at.x + 4;
     letters.y = at.y + 4 - letters.letterBox.top;
-    parent.add([bubble, letters]);
+    const world = parent.getWorldTransformMatrix();
+    this.tipLayer = scene.add.container(world.tx, world.ty, [bubble, letters]).setScale(world.scaleX, world.scaleY).setDepth(Math.max(TIP_DEPTH, parent.depth));
     this.tip = [bubble, letters];
-    // a layer over the staff is raised while its tip shows: the prizes at the sheet's corner stand above that layer
-    const layer = raisedLayers.get(parent);
-    if (layer) layer.tips++;
-    else if (parent.depth >= OVER_STAFF_DEPTH && parent.depth < TIP_DEPTH) {
-      raisedLayers.set(parent, { tips: 1, depth: parent.depth });
-      parent.setDepth(TIP_DEPTH);
-    } else return;
-    this.raised = parent;
   }
 
   private hideTooltip(): void {
     this.tipTimer?.remove(false);
     this.tipTimer = null;
-    this.tip.forEach((o) => o.destroy());
+    this.tipLayer?.destroy();
+    this.tipLayer = null;
     this.tip = [];
-    const layer = this.raised && raisedLayers.get(this.raised);
-    if (this.raised && layer && --layer.tips === 0) {
-      raisedLayers.delete(this.raised);
-      if (this.raised.active) this.raised.setDepth(layer.depth);
-    }
-    this.raised = null;
   }
 
   /**

@@ -5,10 +5,11 @@
  * in teaching order, whose ground is laid (what it grows from is read) and that still adds a note. At the top of every branch
  * it asks every note. With the student's needs (AC15) it goes on ahead of the level reached: while fewer than `NOTE_ROUND_RULES.openNotes`
  * notes are unsure, the level after comes in too, so a quick student does not wait for the level's own proof, and a slow one
- * is given no more than a few new notes at a time. Pure. AX-3 provisional: asking the next level's notes from the start (the
+ * is given no more than a few new notes at a time. The black keys wait for the level that teaches them: going ahead passes over them. Pure. AX-3 provisional: asking the next level's notes from the start (the
  * stretch), the share, one branch at a time to its top, and `NOTE_ROUND_RULES.openNotes`.
  */
 import { branchItems, branchOpen, levelItems, readingBranches, type Ladder } from '../concepts';
+import { isWhiteKey } from '../chart/pitch';
 import { NOTE_ROUND_RULES, type TrainerRange } from './noteTrainer';
 
 type Levels = Readonly<Record<string, number>>;
@@ -32,17 +33,6 @@ export function nextNoteLevel(branches: readonly Ladder[], levels: Levels): { re
 export type ReadingRange = TrainerRange & { readonly keys: readonly number[]; readonly to: { readonly ladder: string; readonly level: number } | null };
 type Unsure = (item: string) => boolean;
 
-/** The levels `reached`, taken on while fewer than `NOTE_ROUND_RULES.openNotes` of their notes are unsure. */
-function goAhead(branches: readonly Ladder[], reached: Levels, unsure: Unsure): Levels {
-  let levels = reached;
-  while (keysOf(branchItems(branches, levels)).filter((k) => unsure(`note:${k}`)).length < NOTE_ROUND_RULES.openNotes) {
-    const next = nextNoteLevel(branches, levels);
-    if (!next) break;
-    levels = { ...levels, [next.ladder]: next.level };
-  }
-  return levels;
-}
-
 /**
  * The range of a round at the student's levels, asked again after each note found: the keys it asks, the new ones among them,
  * the span they cover and where it climbs to. With `unsure`, which tells whether the student has yet to show that they know a
@@ -51,15 +41,29 @@ function goAhead(branches: readonly Ladder[], reached: Levels, unsure: Unsure): 
 export function growingRange(branches: readonly Ladder[], levels: Levels, unsure?: Unsure): () => ReadingRange {
   const known = new Set(keysOf(branchItems(branches, levels)));
   const to = nextNoteLevel(branches, levels);
+  const start = to ? { ...levels, [to.ladder]: to.level } : levels;
+  const taught = new Set(keysOf(branchItems(branches, start)));
+  /** The keys asked at `reached`: a black key only once the student's own level, or the next one, teaches it. */
+  const keysAt = (reached: Levels): number[] => keysOf(branchItems(branches, reached)).filter((k) => isWhiteKey(k) || taught.has(k));
   const rangeAt = (reached: Levels): ReadingRange => {
-    const keys = keysOf(branchItems(branches, reached));
+    const keys = keysAt(reached);
     const newKeys = keys.filter((k) => !known.has(k));
     return { low: keys[0]!, high: keys[keys.length - 1]!, keys, ...(newKeys.length > 0 ? { newKeys } : {}), to };
   };
-  let reached = to ? { ...levels, [to.ladder]: to.level } : levels;
+  /** The levels `from`, taken on while fewer than `NOTE_ROUND_RULES.openNotes` of their notes are unsure. */
+  const goAhead = (from: Levels, isUnsure: Unsure): Levels => {
+    let ahead = from;
+    while (keysAt(ahead).filter((k) => isUnsure(`note:${k}`)).length < NOTE_ROUND_RULES.openNotes) {
+      const next = nextNoteLevel(branches, ahead);
+      if (!next) break;
+      ahead = { ...ahead, [next.ladder]: next.level };
+    }
+    return ahead;
+  };
+  let reached = start;
   let range = rangeAt(reached);
   return () => {
-    const ahead = unsure ? goAhead(branches, reached, unsure) : reached;
+    const ahead = unsure ? goAhead(reached, unsure) : reached;
     if (ahead !== reached) range = rangeAt((reached = ahead));
     return range;
   };

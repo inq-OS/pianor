@@ -3325,7 +3325,7 @@ export const strings = {
   'marks.shiftTip': 'Notes shifted. Ask a grown-up: set Transpose to 0.',
   'marks.halfTip': '½: the key right next door, a half step away',
   'lessons.line.playAlong': '▶',
-  'lessons.line.done': '{right}/{of}',
+  'lessons.line.done': '✓{right}/{of}',
   'lessons.blackKeys.pitfall': '2 3',
   'lessons.blackKeys.try': '2 3',
   'lessons.stepsSkips.pitfall': '3',
