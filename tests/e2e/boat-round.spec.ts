@@ -102,7 +102,7 @@ test.describe('the boat round (ft_1_86)', () => {
     await expect.poll(stands).toBe(true);
     expect((await state(page))!.amiss).toContain(0);
     expect(await playOnTime(page)).toBe(2 * page1.length - 3);
-    await expect.poll(async () => (await state(page))?.fact ?? null, { timeout: 20_000 }).toMatch(/^[5-7]\/8$/);
+    await expect.poll(async () => (await state(page))?.fact ?? null, { timeout: 20_000 }).toMatch(/^✓[5-7]\/8$/);
     await page.keyboard.press('Escape');
     await expect.poll(() => state(page)).toBeNull();
     await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ kind: 'boat-round', step: 'waits', of: 8, wrong: 1, by: 'fisherman', xp: 3 * page1.length - 1 });
@@ -206,7 +206,7 @@ test.describe('the boat round (ft_1_86)', () => {
     expect(await start(page)).toEqual({ first: 6 * 480, ahead: 0 });
     expect(await named()).toBe(false);
     expect(await playOnTime(page)).toBe(2 * alone.length);
-    await expect.poll(async () => (await state(page))?.fact ?? null, { timeout: 30_000 }).toMatch(/^[78]\/8$/);
+    await expect.poll(async () => (await state(page))?.fact ?? null, { timeout: 30_000 }).toMatch(/^✓[78]\/8$/);
     expect(await named()).toBe(true);
     await page.keyboard.press('Escape');
     await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ kind: 'boat-round', step: 'behind', of: 8, asked: 'sung:row-your-boat', by: 'fisherman' });
