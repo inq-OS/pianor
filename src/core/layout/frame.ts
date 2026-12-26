@@ -158,7 +158,7 @@ const ICON_WIDTH = 22;
 const NARROW_ICON_WIDTH = BUTTON_HEIGHT;
 const NARROW_GAP = 2;
 /** The most a button with a word and no icon gives up of its width on a bar too full. */
-const WORD_SHAVED = 8;
+const WORD_SHAVED = 12;
 const TEXT_HEIGHT = 7;
 const TEXT_Y = Math.floor((TOOLBAR_ROWS - TEXT_HEIGHT) / 2);
 const NAME_GAP = 6;
