@@ -1808,9 +1808,9 @@ export abstract class PixelScene extends Phaser.Scene {
    * With the band and no toolbar: the strip along the main area's top that the door and the gear stand in (`rows` high), and
    * the room between them (`left` to `right`). A staff starts under it; Kiur and his bubble, or a page turner, may use the room.
    */
-  protected get cornerStrip(): { rows: number; left: number; right: number } {
+  protected get cornerStrip(): { rows: number; left: number; right: number; gear: number } {
     const { back, settings, report, signs } = this.corners();
-    return { rows: Math.max(back.y + back.h, settings.y + settings.h) + 1, left: back.x + back.w + 2, right: (contextOf(this).reports ? report.x : signs.x) - this.signsWidth(settings) - 2 };
+    return { rows: Math.max(back.y + back.h, settings.y + settings.h) + 1, left: back.x + back.w + 2, right: (contextOf(this).reports ? report.x : signs.x) - this.signsWidth(settings) - 2, gear: settings.x };
   }
 
   /** The corners' places; `signs` is the last of them at the right, which the screen's own signs stand left of. */

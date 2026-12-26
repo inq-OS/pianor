@@ -309,8 +309,8 @@ export class ResultsScene extends OutcomeScene {
 
   protected draw(): void {
     const { width, height } = this.px;
-    // under the band the gear stands in the top right corner: the numbers end left of it (ft_1_20.AC2)
-    const { left, again, back, more, numbers } = resultsLayout(width, height, this.bandShown ? { rightInset: width - this.cornerStrip.right } : {});
+    // under the band the gear stands in the top right corner: the numbers end left of it (ft_1_20.AC2), a line beside the corner's other signs left of those
+    const { left, again, back, more, numbers } = resultsLayout(width, height, this.bandShown ? { rightInset: width - this.cornerStrip.gear } : {});
     const mascotX = left.x + (left.w - MASCOT_WIDTH) / 2;
     const profiles = contextOf(this).profiles;
     const session = this.summary !== null || this.outcome !== null;
@@ -465,7 +465,9 @@ export class ResultsScene extends OutcomeScene {
 
   /** A text line of the numbers column at `y`; returns the y under it. */
   private line(numbers: Rect, y: number, value: string, color: number, gap = 2): number {
-    return y + this.label(numbers.x, y, value, color, { maxWidth: numbers.w }).height + gap;
+    const { rows, right } = this.cornerStrip;
+    const maxWidth = this.bandShown && y < rows ? Math.min(numbers.w, right - numbers.x) : numbers.w;
+    return y + this.label(numbers.x, y, value, color, { maxWidth }).height + gap;
   }
 
   /** The session (ft_1_12): passes, the best (or the one) pass, wrong keys; the detail lines give their room to the graph. */
