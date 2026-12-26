@@ -16,12 +16,12 @@ describe('the sign of a time signature', () => {
     expect(looks).toMatchObject({ '4/4': 'half', '2/4': 'half', '2/2': 'half cut', '6/8': 'half', '3/4': 'circle', '3/8': 'circle', '9/8': 'circle' });
   });
 
-  it('ft_1_64.AC5 has a gem for each beat, the strong ones larger', () => {
+  it('ft_1_64.AC5 has a gem for each beat the click counts, the ones that start a group larger', () => {
     const strong = (sign: MeterSign) => sign.gems.flatMap((gem, i) => (gem.strong ? [i] : []));
-    for (const [num, den] of METERS) expect(meterSign(num, den).gems).toHaveLength(num);
+    expect(METERS.map(([num, den]) => meterSign(num, den).gems.length)).toEqual([2, 2, 3, 4, 5, 3, 5, 2, 7, 3, 4]);
     expect(strong(meterSign(4, 4))).toEqual([0]);
-    expect(strong(meterSign(6, 8))).toEqual([0, 3]);
-    expect(strong(meterSign(12, 8))).toEqual([0, 3, 6, 9]);
+    expect(strong(meterSign(5, 4))).toEqual([0, 3]);
+    expect(strong(meterSign(7, 8))).toEqual([0, 2, 4]);
     const { gems } = meterSign(4, 4);
     expect(gems[0]!.r).toBeGreaterThan(gems[1]!.r);
   });

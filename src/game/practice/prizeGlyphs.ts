@@ -196,7 +196,6 @@ function signature(g: Phaser.GameObjects.Graphics, num: number, den: number, cx:
   g.fillStyle(ink.fill, 1);
   body(0);
   g.fillStyle(ink.shine, 1).fillPoints(points(meterShine()), true);
-  if (ball) g.fillCircle(cx + (METER_BALL.x - 0.07) * R, cy + (METER_BALL.y - 0.07) * R, METER_BALL.r * 0.32 * R);
   for (const gem of sign.gems) {
     const x = cx + gem.x * R, y = cy + gem.y * R;
     g.fillStyle(ink.edge, 1).fillCircle(x, y, (gem.r + 0.045) * R);
