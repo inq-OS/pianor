@@ -1,7 +1,7 @@
 // Covers ft_1_32.AC27, ft_1_62.AC4, ft_1_62.AC5, ft_1_62.AC6, ft_1_62.AC7, ft_1_62.AC8, ft_1_62.AC9, ft_1_62.AC10, ft_1_62.AC11, ft_1_62.AC14, ft_1_64.AC5, ft_1_64.AC7, ft_1_64.AC8, ft_1_64.AC9, ft_1_64.AC12, ft_1_64.AC13, ft_1_64.AC16, ft_1_35.AC6, ft_1_68.AC1, ft_1_68.AC2.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { bookTool, clickButton, clickToolbar, expectNoErrors, goToMainMenu, openGame, openPiece, playWithVirtualPiano, profileButton, sceneButton, sceneTexts, showMenuPageWith, songsButton, waitForScene } from './helpers';
+import { bookTool, clickButton, clickToolbar, expectNoErrors, goToMainMenu, openGame, openPiece, playWithVirtualPiano, profileButton, sceneButton, sceneTexts, showMenuPageWith, songsButton, waitForScene, wonPrize } from './helpers';
 
 /** From the main menu into the room of the first player, with learning on, as the student comes in. */
 async function toRoom(page: Page) {
@@ -368,8 +368,8 @@ test('ft_1_64.AC5 ft_1_64.AC8 the second even whole run wins Pulse: its time sig
   await waitForScene(page, 'practice');
   await playInTime(page, (await pulseKeys(page)).keys, 600);
   await expect.poll(async () => (await pulseProgress(page) as { signature?: string } | undefined)?.signature, { timeout: 10_000 }).toMatch(/gold|silver|bronze/);
-  // the time signature has lifted off the column and grown where it stood; a key goes on to the book
-  await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { playSession: { clef: { scale: number } | null } }).playSession.clef?.scale ?? 0)).toBe(2);
+  // the time signature has lifted off the column and grown in the middle of the sheet; a key goes on to the book
+  await expect.poll(() => wonPrize(page)).toMatchObject({ still: true, onSheet: true, goOn: true });
   // the won moment stays until a key: then the book opens
   await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { learnedGoOn: unknown }).learnedGoOn !== null), { timeout: 10_000 }).toBe(true);
   // the flight can be over within a few frames on a busy machine: the book's signs are noted at every frame, from before the key

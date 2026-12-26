@@ -15,6 +15,12 @@ import { inkFrame } from '../sharp/inkShapes';
 import { sharpIcon } from '../sharp/sharpIcons';
 import { iconColours, type SharpIcon } from '../sharp/shapes';
 
+/** The layers over the staff (Kiur, the corner buttons), and where such a layer stands while a button on it shows its tip: under the menus. */
+export const OVER_STAFF_DEPTH = 20;
+const TIP_DEPTH = 30;
+/** The layers raised now, how many tips show on each, and the depth each goes back to with its last. */
+const raisedLayers = new WeakMap<Phaser.GameObjects.Container, { tips: number; depth: number }>();
+
 /** A second click this soon after its screen opened belongs to the double click that opened it. */
 const DOUBLE_CLICK_MS = 600;
 
@@ -370,6 +376,8 @@ export class PixelButton {
   /** The box or line of a button written on paper, drawn sharp in place of its pixel one (`sharpInk`); null elsewhere. */
   private sharpFrame: SharpImage | null = null;
   private tip: (PixelImage | SceneText)[] = [];
+  /** The layer raised while the tip shows. */
+  private raised: Phaser.GameObjects.Container | null = null;
   private tipTimer: Phaser.Time.TimerEvent | null = null;
 
   constructor(scene: Phaser.Scene, parent: Phaser.GameObjects.Container, private readonly options: PixelButtonOptions) {
@@ -983,6 +991,14 @@ export class PixelButton {
     letters.y = at.y + 4 - letters.letterBox.top;
     parent.add([bubble, letters]);
     this.tip = [bubble, letters];
+    // a layer over the staff is raised while its tip shows: the prizes at the sheet's corner stand above that layer
+    const layer = raisedLayers.get(parent);
+    if (layer) layer.tips++;
+    else if (parent.depth >= OVER_STAFF_DEPTH && parent.depth < TIP_DEPTH) {
+      raisedLayers.set(parent, { tips: 1, depth: parent.depth });
+      parent.setDepth(TIP_DEPTH);
+    } else return;
+    this.raised = parent;
   }
 
   private hideTooltip(): void {
@@ -990,6 +1006,12 @@ export class PixelButton {
     this.tipTimer = null;
     this.tip.forEach((o) => o.destroy());
     this.tip = [];
+    const layer = this.raised && raisedLayers.get(this.raised);
+    if (this.raised && layer && --layer.tips === 0) {
+      raisedLayers.delete(this.raised);
+      if (this.raised.active) this.raised.setDepth(layer.depth);
+    }
+    this.raised = null;
   }
 
   /**

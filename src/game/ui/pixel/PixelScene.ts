@@ -31,7 +31,7 @@ import { PALETTE, C } from './palette';
 import { NAV_TAG_SMALL } from '../sharp/pianoNavShapes';
 import { createBitmap, flipX, fromAscii, recolor, type Bitmap } from './bitmap';
 import { MARK } from '../../../core/text/marks';
-import { LiveImage, PixelBar, PixelButton, PixelImage, PixelText, TiledImage, type PixelButtonOptions, type RgbaArt } from './PixelObjects';
+import { LiveImage, OVER_STAFF_DEPTH, PixelBar, PixelButton, PixelImage, PixelText, TiledImage, type PixelButtonOptions, type RgbaArt } from './PixelObjects';
 import { BACKPACK, bagPaper, bagSide, BAG_CELL, BAG_PAD, BUBBLE_ALPHA, choicePatch, choicesSausage, CHOICE_SIZE, plateColours, stripBitmap, wornChip } from './bubbleArt';
 import { LiveWaterPlayer } from './liveWater';
 import type { LiveWater } from './paint/live';
@@ -202,9 +202,6 @@ export interface BubbleSlider {
   /** The value as a number shown on the knob while it moves (`70%`, `+0.5`); absent, none is shown. */
   format?: (value: number) => string;
 }
-
-/** A layer drawn over the staff (which draws at depth 8 to 10) and under a drop-down menu: Kiur, his bubble, an open panel. */
-const OVER_STAFF_DEPTH = 20;
 
 const TOOLBAR_ICON_WIDTH = 22;
 /** Room a band cell keeps round its word (the frame and a margin); a longer word shows its picture instead. */

@@ -1,7 +1,7 @@
 // Covers ft_1_32.AC4, ft_1_32.AC5, ft_1_32.AC6, ft_1_32.AC11, ft_1_32.AC12, ft_1_32.AC13, ft_1_32.AC14, ft_1_32.AC16, ft_1_32.AC17, ft_1_32.AC18, ft_1_32.AC22, ft_1_32.AC23, ft_1_32.AC28, ft_1_32.AC30, ft_1_32.AC32, ft_1_32.AC33.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { activeScenes, answerInRoom, clickButton, clickToolbar, expectNoErrors, isPieceLabel, letGameRun, menuButton, menuLabels, openGame, openPiece, pieceXp, playWithKeys, playWithVirtualPiano, sceneButton, sceneTexts, showMenuPageWith, trainerState, waitForScene } from './helpers';
+import { activeScenes, answerInRoom, clickButton, clickToolbar, expectNoErrors, isPieceLabel, letGameRun, menuButton, menuLabels, openGame, openPiece, pieceXp, playWithKeys, playWithVirtualPiano, sceneButton, sceneTexts, showMenuPageWith, trainerState, waitForScene, wonPrize } from './helpers';
 
 /** The bars the practice screen shows now (0-based, of the whole piece), and the notes to play in them in order. */
 async function shown(page: Page): Promise<{ bars: number; first: number; midis: number[] }> {
@@ -359,7 +359,7 @@ test('ft_1_32.AC17 the live tempo is off by default; turned on in the settings, 
   expectNoErrors(errors);
 });
 
-test('ft_1_32.AC15 ft_1_32.AC22 a piece learned keeps its reward until a key, its clef grown to twice its size, then the book opens and the clef drops onto the card of the piece', async ({ page }) => {
+test('ft_1_32.AC15 ft_1_32.AC22 a piece learned keeps its reward until a key, its clef grown in the middle of the sheet with the sign that a key goes on, then the book opens and the clef drops onto the card of the piece', async ({ page }) => {
   const errors = await openGame(page, '?device=virtual&learn=1');
   await learnPiece(page, 'Little Steps');
   const [steps, runs] = await page.evaluate(() => {
@@ -396,14 +396,19 @@ test('ft_1_32.AC15 ft_1_32.AC22 a piece learned keeps its reward until a key, it
   await page.waitForTimeout(3000);
   expect(await activeScenes(page)).toContain('practice');
   expect(await kiurSays(page)).toBe(''); // the grown clef is the message
-  // the clef has lifted off the prize column and grown to twice its size where it stood
-  expect(await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { playSession: { clef: { scale: number } | null } }).playSession.clef?.scale)).toBe(2);
-  // in a window of another size it moves with the prize column, and back
-  const clefAt = () => page.evaluate(() => {
-    const clef = (window.__game.scene.getScene('practice') as unknown as { playSession: { clef: { x: number; y: number; scale: number } } }).playSession.clef;
-    return { x: Math.round(clef.x), y: Math.round(clef.y), scale: clef.scale };
-  });
-  const before = await clefAt();
+  // the clef has lifted off the prize column and grown in the middle of the sheet, clear of the bar above, and a sign says a key goes on
+  expect(await wonPrize(page)).toMatchObject({ still: true, onSheet: true, goOn: true });
+  const before = (await wonPrize(page))!.at;
+  expect(before.scale).toBeGreaterThan(2);
+  // the screen drawn again: the prize stands where it stood at once, it does not start over from the column
+  expect(await page.evaluate(() => {
+    const scene = window.__game.scene.getScene('practice') as unknown as { redraw: () => void; playSession: { clef: { x: number; scale: number } } };
+    scene.redraw();
+    const { x, scale } = scene.playSession.clef;
+    return { x: Math.round(x), scale: Math.round(scale * 100) / 100 };
+  })).toEqual({ x: before.x, scale: before.scale });
+  // in a window of another size it moves with the sheet, and back
+  const clefAt = async () => (await wonPrize(page))!.at;
   const view = page.viewportSize()!;
   await page.setViewportSize({ width: Math.round(view.width * 0.75), height: Math.round(view.height * 0.75) });
   await expect.poll(async () => (await clefAt()).x).toBeLessThan(before.x);
@@ -421,6 +426,25 @@ test('ft_1_32.AC15 ft_1_32.AC22 a piece learned keeps its reward until a key, it
   expect((await clefs()).filter((n) => /^clefPrize:(gold|silver|bronze)$/.test(n))).toHaveLength(1);
   // a piece Kiur was asked to teach then goes back to the room, where Kiur waits
   await waitForScene(page, 'profile');
+  expectNoErrors(errors);
+});
+
+test('the tip of a corner picture stands over the prize column under it', async ({ page }) => {
+  const errors = await openGame(page, '?device=virtual&learn=1');
+  await learnPiece(page, 'Little Steps');
+  const depths = () => page.evaluate(() => {
+    const scene = window.__game.scene.getScene('practice') as unknown as { reportButton: { tooltipShown: string | null; panel: { parentContainer: { depth: number } } }; playSession: { prizes: { depth: number } } };
+    return { shown: scene.reportButton.tooltipShown !== null, over: scene.reportButton.panel.parentContainer.depth > scene.playSession.prizes.depth };
+  });
+  const beetle = await page.evaluate(() => {
+    const scene = window.__game.scene.getScene('practice') as unknown as { root: { x: number; y: number; scaleX: number }; reportButton: { box: { x: number; y: number; width: number; height: number } }; scale: { width: number } };
+    const { x, y, width, height } = scene.reportButton.box, k = scene.root.scaleX, zoom = window.innerWidth / scene.scale.width;
+    return { x: (scene.root.x + (x + width / 2) * k) * zoom, y: (scene.root.y + (y + height / 2) * k) * zoom };
+  });
+  await page.mouse.move(beetle.x, beetle.y);
+  await expect.poll(depths).toEqual({ shown: true, over: true });
+  await page.mouse.move(beetle.x, beetle.y + 400);
+  await expect.poll(async () => (await depths()).shown).toBe(false);
   expectNoErrors(errors);
 });
 
