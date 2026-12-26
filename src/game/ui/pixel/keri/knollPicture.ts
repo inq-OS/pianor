@@ -1,4 +1,4 @@
-import { KNOLL_CLEARING, KNOLL_FIRE, KNOLL_MOON, KNOLL_PLATEAU, knollCrest, knollShore, type KnollPlan, type KnollShore } from '../../../../core/layout/knoll.ts';
+import { KNOLL_CLEARING, KNOLL_FIRE, KNOLL_MOON, KNOLL_PLATEAU, KNOLL_WAY as WAY, knollCrest, knollShore, type KnollPlan, type KnollShore } from '../../../../core/layout/knoll.ts';
 import type { SkyPhase } from '../../../../core/sky/skyPhase.ts';
 import type { World } from '../../../../core/world/world.ts';
 import { createBitmap, type Bitmap } from '../bitmap.ts';
@@ -75,8 +75,6 @@ export const EMBER_LOOKS = [0, 1, 2] as const;
  * other in a loop (a few-frame loop, as the painted adventure games moved their water and their grass).
  */
 export const KNOLL_FRAMES = 8;
-/** The wind of this view blows east, which is to the viewer's left. */
-const WAY = -1;
 
 /**
  * The sky's clouds, back to front (d111): each one stroke that rolls up into a head, no two alike, the big
@@ -385,9 +383,9 @@ class KnollPainter {
     }
   }
 
-  /** A cloud (`curlCloud`) in the hour's colours. The wind of this view blows to the left, so the cloud's head leads there. */
+  /** A cloud (`curlCloud`) in the hour's colours. Its head leads the wind's way. */
   cloud(spec: CurlSpec): Bitmap {
-    return tintedCloud(spec, true, R.cloud);
+    return tintedCloud(spec, WAY, R.cloud);
   }
 
   // ---- the sea

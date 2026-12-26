@@ -1,5 +1,6 @@
 import type { Rect } from '../../../../core/layout/rect.ts';
 import type { SkyPhase } from '../../../../core/sky/skyPhase.ts';
+import { windWay } from '../../../../core/sky/wind.ts';
 import { blit, createBitmap, type Bitmap } from '../bitmap.ts';
 import { clamp01 } from '../paint/ease.ts';
 import { fbm, hash2, noise2 } from '../paint/noise.ts';
@@ -34,7 +35,10 @@ const LIGHT: Record<SkyPhase, { side: number; disc: 'none' | 'sun' | 'moon' }> =
   day: { side: 1, disc: 'none' }, dawn: { side: -1, disc: 'none' }, dusk: { side: 1, disc: 'sun' }, night: { side: 1, disc: 'moon' },
 };
 
-/** The clouds, by the window they drift in and where in it (shares of its width and height): no two alike, heads leading left. */
+/** The way one looks out of each window, as a compass bearing in degrees: the back wall's over the sea, the side one at the lighthouse. */
+const HEADING: Readonly<Record<keyof RoomPanes, number>> = { left: 180, right: 180, side: 90 };
+
+/** The clouds, by the window they drift in and where in it (shares of its width and height): no two alike. */
 const CLOUDS: readonly { pane: keyof RoomPanes; at: readonly [number, number]; spec: CurlSpec }[] = [
   { pane: 'left', at: [0.2, 0.12], spec: { length: 30, girth: 8, belly: 0.6, neck: 0.9, taper: 0.9, bend: 3, wave: 1.2, phase: 0.3, rise: 1, head: { size: 7, turns: 1.25 } } },
   { pane: 'right', at: [0.02, 0.2], spec: { length: 26, girth: 5, belly: 0.5, neck: 1, taper: 0.7, bend: 1, wave: 1, phase: 1.2 } },
@@ -106,7 +110,7 @@ class View {
   private clouds(): void {
     for (const cloud of CLOUDS) {
       const p = this.panes[cloud.pane];
-      blit(this.bitmap, tintedCloud(cloud.spec, true, R.cloud), Math.round(p.x + cloud.at[0] * p.w), Math.round(p.y + cloud.at[1] * p.h));
+      blit(this.bitmap, tintedCloud(cloud.spec, windWay(HEADING[cloud.pane]), R.cloud), Math.round(p.x + cloud.at[0] * p.w), Math.round(p.y + cloud.at[1] * p.h));
     }
   }
 

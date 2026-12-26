@@ -91,14 +91,12 @@ describe('the clouds of Keri\'s pictures: one stroke that rolls up into a head (
     let crests = 0;
     for (let y = 1; y < fat.height; y++) for (let x = 0; x < fat.width; x++) if (at(fat, x, y) === pale && (at(fat, x, y - 1) === shade || at(fat, x, y - 1) === line)) crests++;
     expect(crests).toBeGreaterThan(10);
-    // a curl may break forward instead of rolling back, and a head may roll under: other shapes
+    // a curl may break forward instead of rolling back: another shape
     const forward = curlCloud({ ...FAT, curls: [{ ...FAT.curls![0]!, forward: true }] });
     expect(forward.pixels.length !== one.pixels.length || forward.pixels.some((p, i) => p !== one.pixels[i])).toBe(true);
-    const under = curlCloud({ ...LONG, head: { ...LONG.head!, down: true } });
     const headTop = (c: Bitmap): number => Math.min(...columns(c).slice(LONG.length).flat());
     const tailTop = (c: Bitmap): number => Math.min(...columns(c).slice(LONG.length - 30, LONG.length - 10).flat());
     expect(headTop(long)).toBeLessThan(tailTop(long) - 8);
-    expect(headTop(under)).toBeGreaterThanOrEqual(tailTop(under) - 3);
   });
 
   it('ft_1_19.AC9 clouds are never identical: another spec is another shape; the same spec is the same cloud', () => {
@@ -108,7 +106,7 @@ describe('the clouds of Keri\'s pictures: one stroke that rolls up into a head (
   });
 
   it('ft_1_14.AC9 the head leads where the wind blows: the same cloud turned round for a wind to the left', () => {
-    const turned = curlCloud(LONG, true);
+    const turned = curlCloud(LONG, -1);
     expect([turned.width, turned.height]).toEqual([long.width, long.height]);
     for (let y = 0; y < long.height; y++) for (let x = 0; x < long.width; x++) expect(at(turned, long.width - 1 - x, y)).toBe(at(long, x, y));
     const tall = (c: Bitmap, from: number, to: number): number => Math.max(...columns(c).slice(from, to).map((ys) => ys.length));

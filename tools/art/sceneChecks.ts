@@ -123,8 +123,8 @@ export function cloudShape(bitmap: { width: number; height: number; pixels: Uint
 const near = (a: number, b: number): boolean => Math.abs(a - b) / Math.max(a, b) < SCENE_RULES.twinShare;
 const inRange = (v: number, [lo, hi]: readonly [number, number]): boolean => v >= lo && v <= hi;
 
-/** What the clouds of one sky do against the rules, numbered from 1 in the order given. */
-export function cloudFindings(clouds: readonly CloudShape[]): string[] {
+/** What the clouds of one sky do against the rules, numbered from 1 in the order given; `way` is the way the wind drives them in the picture (1 right, -1 left). */
+export function cloudFindings(clouds: readonly CloudShape[], way?: 1 | -1): string[] {
   const R = SCENE_RULES;
   const out: string[] = [];
   clouds.forEach((c, i) => {
@@ -140,6 +140,7 @@ export function cloudFindings(clouds: readonly CloudShape[]): string[] {
     if (!inRange(c.headOverTail, R.headOverTail)) {
       out.push(`${n}: the head is ${c.headOverTail.toFixed(1)} times the tail; ${R.headOverTail[0]} to ${R.headOverTail[1]}`);
     }
+    if (way !== undefined && (c.headAt - 0.5) * way < (c.aspect >= R.heapAspect ? 0 : -0.1)) out.push(`${n}: it goes tail first: the head sits at ${c.headAt.toFixed(2)} of the length and the wind blows to the ${way < 0 ? 'left' : 'right'}`);
     if (c.aspect >= R.heapAspect && c.headAt > R.headEnd && c.headAt < 1 - R.headEnd) {
       out.push(`${n}: the head sits at ${c.headAt.toFixed(2)} of the length; keep it in the first or last quarter`);
     }

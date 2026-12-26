@@ -1,10 +1,10 @@
-import { LANTERN, LANTERN_SHAPE, lanternEye, lanternProject, lanternSight, type LanternPlan } from '../../../../core/layout/lantern.ts';
+import { LANTERN, LANTERN_SHAPE, LANTERN_WAY, lanternEye, lanternProject, lanternSight, type LanternPlan } from '../../../../core/layout/lantern.ts';
 import type { SkyPhase } from '../../../../core/sky/skyPhase.ts';
 import { insideRing, type World, type WorldPoint } from '../../../../core/world/world.ts';
 import { createBitmap, type Bitmap } from '../bitmap.ts';
 import { cropTogether, type Overlay } from '../pack.ts';
 import { clamp01, smoothstep as smooth } from '../paint/ease.ts';
-import { paintLooks, SkyMask, swing, type WindWay } from '../paint/motion.ts';
+import { paintLooks, SkyMask, swing } from '../paint/motion.ts';
 import { LiveRecorder, type LiveWater } from '../paint/live.ts';
 import { grain } from '../paint/grain.ts';
 import { fbm, hash2, noise2 } from '../paint/noise.ts';
@@ -64,8 +64,6 @@ export const lanternRuns = (): Readonly<Record<string, readonly number[]>> => F;
 
 /** The looks of the sea and the pennant in one gust's loop. */
 export const LANTERN_FRAMES = 4;
-/** The wind of Keri blows mostly from the west (docs/keri.md): looking north-west, that is toward the viewer and a little to the right. */
-export const LANTERN_WAY: WindWay = 1;
 /** The light in the lens: how many looks its glow has. */
 export const LIGHT_LOOKS = 3;
 
@@ -104,7 +102,7 @@ export const LANTERN_CLOUDS: readonly { at: readonly [number, number]; spec: Cur
   { at: [214, 20], spec: { length: 156, girth: 34, belly: 0.74, neck: 0.9, taper: 1.2, bend: 9, wave: 0.7, phase: 0, rise: 8, head: { size: 24, turns: 1.25 }, curls: [{ at: 0.55, size: 19, turns: 1.15 }] } },
   { at: [186, 84], spec: { length: 104, girth: 9, belly: 0.8, neck: 0.9, taper: 0.9, bend: 5, wave: 1.3, phase: 0.2, head: { size: 11, turns: 1.3 } } },
   // a long thin one in front
-  { at: [330, 66], spec: { length: 140, girth: 10, belly: 0.7, neck: 0.95, taper: 0.9, bend: 6, wave: 1.2, phase: 0.45, head: { size: 11, turns: 1.2, down: true } } },
+  { at: [330, 66], spec: { length: 122, girth: 14, belly: 0.7, neck: 0.95, taper: 0.9, bend: 6, wave: 1.2, phase: 0.45, head: { size: 11, turns: 1.2 } } },
 ];
 
 export interface LanternCloud {
@@ -462,7 +460,7 @@ class LanternPainter {
   }
 
   cloud(spec: CurlSpec): Bitmap {
-    return tintedCloud(spec, false, R.cloud);
+    return tintedCloud(spec, LANTERN_WAY, R.cloud);
   }
 
   private brush(look: number): KitBrush {

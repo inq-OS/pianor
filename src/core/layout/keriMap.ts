@@ -1,3 +1,4 @@
+import { windWay } from '../sky/wind.ts';
 import { fitMap, type MapView, type World, type WorldPoint } from '../world/world.ts';
 import { caricature, type MapShape, type MapWorld } from './keriMapShape.ts';
 import { ART_DETAIL } from './frame.ts';
@@ -23,6 +24,8 @@ export const MAP_MIDDLE = { w: 320, h: 157 } as const;
 export const MAP_TILT = 0.6;
 /** Buildings and the lighthouse are drawn this many times their height, as on an illustrated map, so they read as landmarks. */
 export const LANDMARK = 1.6;
+/** The way the island's wind blows over the map, which is looked at with north up. */
+export const MAP_WAY = windWay(0);
 /**
  * How the map's island differs from the measured one (the fat Keri, d125): 1.45 times
  * as wide across its short side and turned 8 degrees, so the long side lies flatter and the island fills the picture

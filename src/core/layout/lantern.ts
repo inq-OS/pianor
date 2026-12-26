@@ -1,3 +1,4 @@
+import { windWay } from '../sky/wind.ts';
 import type { World, WorldPoint } from '../world/world.ts';
 import { ART_DETAIL } from './frame.ts';
 
@@ -27,6 +28,8 @@ export const LANTERN = {
   /** The horizon's row, in fine pixels: straight, as the 1991 game's are (the docks' bowed one was questioned). */
   horizon: 158,
 } as const;
+/** The way the island's wind blows across this view. */
+export const LANTERN_WAY = windWay(LANTERN.heading);
 
 /** The picture is the whole screen, in layout cells: the main menu has no band under it. */
 export const LANTERN_PICTURE = { w: 320, h: 180 } as const;
