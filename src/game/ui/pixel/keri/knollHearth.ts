@@ -21,7 +21,7 @@ interface Stick { readonly a: readonly [number, number]; readonly b: readonly [n
 
 /** The wood behind the flames, and the wood before them: found pieces laid by hand, leaning on one another, their butts out over the coals. */
 const BEHIND: readonly Stick[] = [{ a: [-19, -5], b: [5, -23], r: [2.6, 1.4], bend: 1.5 }, { a: [16, -4], b: [3, -20], r: [2.4, 1.4], bend: -1.5 }];
-const BEFORE: readonly Stick[] = [{ a: [30, 4], b: [-5, -14], r: [4, 2.2], bend: -1.2 }, { a: [-29, 5], b: [15, -7], r: [4.6, 3], bend: -1.6 }];
+const BEFORE: readonly Stick[] = [{ a: [-29, 5], b: [15, -6], r: [4.4, 3], bend: -1.6 }, { a: [29, 3], b: [-6, -14], r: [3.4, 2], bend: -1 }];
 /** The heap of coals: its half width, how high its top stands over the ring's middle and how far down it comes before the near stones. AX-3 provisional: every number. */
 const HEAP = { half: 27, top: 3, foot: 7 } as const;
 /** How high over the ground the fire's light comes from, and how much longer the ring is into the picture than it looks. */
@@ -43,7 +43,7 @@ export function paintHearth(put: Put, front: (x: number, y: number) => void, sto
 /** A stone's shade on the ground, long on the side away from the fire. */
 function shade(put: Put, s: RingStone, { earth, strength }: HearthLook): void {
   if (strength < 0.3) return;
-  const gx = s.x - KNOLL_FIRE.x, gy = s.y - KNOLL_FIRE.y, far = Math.hypot(gx, gy * DEEP), ux = gx / far, uy = (gy * DEEP) / far / DEEP, long = 6 + 9 * strength;
+  const gx = s.x - KNOLL_FIRE.x, gy = s.y - KNOLL_FIRE.y, far = Math.hypot(gx, gy * DEEP), ux = gx / far, uy = (gy * DEEP) / far / DEEP, long = (6 + 9 * strength) * (s.far ? 1 : 0.55);
   for (let k = 0; k < long; k += 0.5) for (let j = -s.rx; j <= s.rx; j += 0.5) {
     const wide = 1 - (k / long) ** 2, y = s.y + uy * k * 1.6 + (Math.abs(uy) < 0.12 ? 1 : 0) + (j / s.rx) * ux * 1.6;
     if (Math.abs(j) > s.rx * wide || hash2(Math.round(s.x + ux * k + j), Math.round(y), 211) < 0.3 * (k / long)) continue;
@@ -63,9 +63,11 @@ function stoneInLight(put: Put, s: RingStone, { stone, ember, ink, strength }: H
     // the rim over which the fire looks at the viewer: the two pixels under a top edge, the lower one cooler
     const rim = !s.far && ny < 0.1 ? (inside(x, y - 1) < 0 ? 0.9 : inside(x, y - 2) < 0 ? 0.52 : 0) : 0;
     const light = Math.max(rim * (0.75 + nx * Math.sign(lx) * 0.4), toward + rough) * strength;
-    if (light > 0.36) { put(x, y, ember[light > 0.84 ? 5 : light > 0.7 ? 4 : light > 0.58 ? 3 : light > 0.46 ? 2 : 1]!); continue; }
+    // a far one's face is pale with one thin warm edge: a run from yellow to red on it is the flame's own and reads as a second fire
+    const warm = s.far ? (light > 0.66 ? 5 : light > 0.56 ? 3 : 0) : light > 0.84 ? 5 : light > 0.7 ? 4 : light > 0.58 ? 3 : light > 0.46 ? 2 : light > 0.36 ? 1 : 0;
+    if (warm) { put(x, y, ember[warm]!); continue; }
     // away from the fire it is the hour's stone in three flat tones and a dark foot; by day hardly touched
-    const tone = strength < 0.3 ? 2.6 - ny * 1.3 : 1.55 - ny * 1.1 - (s.far ? 0.4 : 0);
+    const tone = strength < 0.3 ? 2.6 - ny * 1.3 : (strength < 1 ? 0.95 : 1.55) - ny * 0.9 - (s.far ? 0.3 : 0);
     put(x, y, v < 1.2 / s.ry && ny > -0.1 ? ink : stone[Math.max(0, Math.min(4, Math.round(tone + rough)))]!);
   }
 }
@@ -107,10 +109,11 @@ function stick(put: Put, { a, b, r, bend }: Stick, { ember, earth, shingle, ash,
     const t = k / (long * 2), bow = Math.sin(t * Math.PI) * bend + (noise2(t * 5, 1, seed) - 0.5) * 1.4, half = r[0] + (r[1] - r[0]) * t + (noise2(t * 7, 2, seed) - 0.5) * 0.9;
     const x = a[0] + (b[0] - a[0]) * t + nx * bow, y = a[1] + (b[1] - a[1]) * t + ny * bow, burnt = Math.hypot(x, y * 1.3) < 13 + 5 * (noise2(t * 9, 3, seed) - 0.5);
     for (let j = -half; j <= half; j += 0.5) {
-      const v = j / half, crack = noise2(t * long * 0.5, v * 1.3, seed + 7), end = t < 1.6 / long;
+      const v = j / half, crack = noise2(t * long * 0.5, v * 1.3, seed + 7), end = t < 1.8 / long && Math.abs(a[0]) > 25;
+      // a dark body with one lit edge on top, broken here and there
       const c = burnt
-        ? (v > 0.68 ? ember[crack > 0.5 ? 3 : 2]! : crack > 0.72 ? ember[crack > 0.8 ? 3 : 1]! : v < -0.4 ? ink : ash[crack < 0.36 && v > 0 ? 1 : 0]!)
-        : end ? shingle[v > 0 ? 2 : 1]! : v > 0.45 ? (strength > 0.3 ? ember[crack > 0.5 ? 4 : 3]! : shingle[3]!) : v > -0.1 ? earth[crack > 0.45 ? 3 : 2]! : v > -0.6 ? earth[1]! : ink;
+        ? (v > 0.62 ? ember[crack > 0.5 ? 4 : 2]! : crack > 0.76 ? ember[1]! : v > 0.1 && crack < 0.4 ? ash[1]! : v < -0.3 ? ink : ash[0]!)
+        : end ? shingle[v > -0.2 ? 3 : 1]! : v > 0.7 && strength > 0.3 ? ember[crack > 0.55 ? 4 : 2]! : v > 0.3 ? (strength > 0.3 ? earth[3]! : shingle[2]!) : v > -0.2 ? earth[crack > 0.5 ? 2 : 1]! : ink;
       put(KNOLL_FIRE.x + x + nx * j, KNOLL_FIRE.y + y + ny * j, c);
     }
   }
