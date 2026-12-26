@@ -1,5 +1,4 @@
 import type { SpotStage } from '../../../core/learn/spots';
-import { MARK, timesMark } from '../../../core/text/marks';
 import { TREBLE_CLEF_STROKE } from '../staff/glyphs';
 import { C } from '../pixel/palette';
 import { ellipse, line, polygon, pt, rect, text, type SharpIcon, type SharpPart } from './shapes';
@@ -47,16 +46,24 @@ export function chipShape(size: { w: number; h: number }, chip: { stage: SpotSta
   const edge = chip.cleared ? C.leafDark : STAGE_COLOUR[chip.stage];
   const fill = chip.cleared ? C.leafLight : chip.current ? C.goldLight : C.cream;
   const symbol = h - 5;
-  const count = chip.cleared ? MARK.right : timesMark(chip.count);
+  const room = 2.5 + symbol * SYMBOL_WIDTH, cap = chip.count > 9 ? 5.2 : 6.4;
   return {
     width: w, height: h,
     parts: [
       rect(0, 0, w, h, edge, 2.5), rect(1, 1, w - 2, h - 2, fill, 1.8),
       ...stageSymbol(chip.stage, 2.5, 2.5, symbol, meter),
-      ...(chip.cleared ? tick(w * 0.68, h / 2, h * 0.5, C.leafDark) : [text(count, 2.5 + symbol * SYMBOL_WIDTH + (w - 4.5 - symbol * SYMBOL_WIDTH) / 2, h / 2 - 3.2, count.length > 2 ? 5.2 : 6.4, C.ink)]),
+      ...(chip.cleared ? tick(w * 0.68, h / 2, h * 0.5, C.leafDark) : misses(chip.count, room + (w - 2 - room - missesWidth(chip.count, cap)) / 2, h / 2, cap)),
     ],
   };
 }
+
+/** A count of mistakes: a red ✗ and the number, `cap` tall about the middle `cy`, from `x` on. */
+function misses(count: number, x: number, cy: number, cap: number): SharpPart[] {
+  const a = cap * 0.27, cx = x + a;
+  return [line([pt(cx - a, cy - a), pt(cx + a, cy + a)], cap * 0.2, C.red), line([pt(cx + a, cy - a), pt(cx - a, cy + a)], cap * 0.2, C.red), text(String(count), x + cap * 0.76, cy - cap / 2, cap, C.ink, 'left')];
+}
+
+const missesWidth = (count: number, cap: number): number => cap * (0.76 + String(count).length * 0.82);
 
 const tick = (cx: number, cy: number, size: number, ink: number): SharpPart[] => [line([pt(cx - size / 2, cy), pt(cx - size * 0.12, cy + size * 0.36), pt(cx + size / 2, cy - size * 0.4)], size * 0.2, ink)];
 
@@ -101,19 +108,19 @@ const plate = (size: number, lit: boolean): SharpPart[] => {
 
 /** The tag over a mistake on the staff, `h` tall: the stage's symbol and the count on a paper plate in the stage's edge. */
 export function tagShape(h: number, stage: SpotStage, count: number, current: boolean, meter: { num: number; den: number }): SharpIcon {
-  const label = timesMark(count), cap = h * 0.44, pad = h * 0.16, symbol = h * 0.8;
+  const cap = h * 0.44, pad = h * 0.16, symbol = h * 0.8;
   const width = tagWidth(h, count);
   return {
     width, height: h,
     parts: [
       rect(0, 0, width, h, STAGE_COLOUR[stage], h * 0.2), rect(h * 0.07, h * 0.07, width - h * 0.14, h * 0.86, current ? C.goldLight : C.cream, h * 0.15),
       ...stageSymbol(stage, pad, h * 0.1, symbol, meter),
-      text(label, pad * 1.6 + symbol * SYMBOL_WIDTH, h / 2 - cap / 2, cap, C.ink, 'left'),
+      ...misses(count, pad * 1.6 + symbol * SYMBOL_WIDTH, h / 2, cap),
     ],
   };
 }
 
 /** How wide the tag of `count` mistakes is at `h` tall. */
 export function tagWidth(h: number, count: number): number {
-  return h * (0.16 * 2.6 + 0.8 * SYMBOL_WIDTH + timesMark(count).length * 0.4);
+  return h * (0.16 * 2.6 + 0.8 * SYMBOL_WIDTH) + missesWidth(count, h * 0.44);
 }

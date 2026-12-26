@@ -243,7 +243,7 @@ export function questPlace(stage: { readonly gate: Rect }, low: boolean, k: numb
 
 /**
  * The pin with a stage's counted mistakes (ft_1_67 rule 10), in flat cells: its head `head` cells across standing `tall` over
- * its tip, the tip `off` cells from the gate's right side (on its rim), and its count (`×12`) `count` cells wide and `line` high beside it.
+ * its tip, the tip `off` cells from the gate's right side (on its rim), and its count (`✗12`) `count` cells wide and `line` high beside it.
  */
 export const MISTAKE_PIN = { off: -2, head: 7, tall: 12, count: 15, line: 8 } as const;
 

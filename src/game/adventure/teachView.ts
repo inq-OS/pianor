@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import type { Chart } from '../../core/chart';
 import { playsPlainly, type Plays } from '../../core/voices/playing';
 import { advanceTeach, startTeach, type TeachState } from '../../core/exchange/teach';
-import { countMark } from '../../core/text/marks';
+import { rightMark } from '../../core/text/marks';
 import type { PieceResult, PlayState } from '../../core/judge';
 import { lineSpot, studentHead } from '../../core/layout/talk';
 import type { Rect } from '../../core/layout/rect';
@@ -278,7 +278,7 @@ export class TeachView {
     this.playingNow = null;
     this.state = advanceTeach(this.state, result.accuracy);
     // the count only: the staff shows where the wrong keys were (d312)
-    this.saying = countMark(result.firstTryCorrect, result.notes);
+    this.saying = rightMark(result.firstTryCorrect, result.notes);
     this.sayingFact = true;
     this.page = 0;
     this.draw();

@@ -10,7 +10,7 @@ import { ART_DETAIL } from '../core/layout/frame';
 import { around, rectCentre, type Rect } from '../core/layout/rect';
 import { clipToWidth } from '../core/text/clip';
 import { pieceTitle } from '../core/text/pieceTitle';
-import { timesMark } from '../core/text/marks';
+import { missesMark } from '../core/text/marks';
 import { t } from '../core/text/strings';
 import { contextOf } from './context';
 import { gatesOf, LAYER_NAME, openLayer, pressGate, questsOf } from './pieceMap/pieceInHand';
@@ -243,8 +243,8 @@ export class PieceMapScene extends RoomPictureScene {
       // what follows starts under the words as drawn: upright words stand taller than the flat rows they lie on
       const below = (text: { y: number; scaleY: number }): number => offTable(table, middle, text.y + LINE_HEIGHT * text.scaleY).y;
       let y = below(named) + 1;
-      // the bars as pips (a short piece), then the other numbers written
-      const bars = gate.numbers.find((n) => n.kind === 'bars');
+      // the bars as pips (a short piece) or the days of clean runs, then the other numbers written
+      const bars = gate.numbers.find((n) => n.kind === 'bars' || n.kind === 'days');
       const pips = bars ? barPips(bars.done, bars.of, { x: 0, y: 0, w: under.w }) : null;
       // a piece of more than 16 bars: one filled bar, not a count that reads as a time signature
       const meter = bars && !pips ? barMeter(bars.done, bars.of, { x: 0, y: 0, w: under.w }) : null;
@@ -256,16 +256,16 @@ export class PieceMapScene extends RoomPictureScene {
         this.root.add(new SharpImage(this, paper.x, paper.y, iconOnTable({ width: under.w, height: h, parts }, pt(under.x, y), table, paper), new Map(), this.root.scaleX).setName(`pips:${gate.layer}`));
         y += h + 2;
       }
-      for (const line of gateNumbers({ numbers: pips || meter ? gate.numbers.filter((n) => n.kind !== 'bars') : gate.numbers })) {
+      for (const line of gateNumbers({ numbers: pips || meter ? gate.numbers.filter((n) => n !== bars) : gate.numbers })) {
         const written = this.labelOnTable(table, middle, y, line, PAPER.path, { centre: true, hang: true, scale: ROOM_MAP.words.scale });
         y = below(written) + 1;
       }
     });
     for (const { quest, place } of quests) {
       const name = t(LAYER_NAME[quest.layer]);
-      // a cell up from its place's middle, so its edge clears the count's upright digits
+      // up from its place's middle, so its edge clears the count's upright digits
       const mark = rectCentre(drawnBox(table, place.mark));
-      this.mapThing(paintCounter(quest.layer, quest.won), mark.x, mark.y - 1, 'middle').setName(`quest:${quest.layer}:${quest.won ? 'won' : 'open'}`);
+      this.mapThing(paintCounter(quest.layer, quest.won), mark.x, mark.y - 3, 'middle').setName(`quest:${quest.layer}:${quest.won ? 'won' : 'open'}`);
       const [count] = gateNumbers(quest);
       // the count under its own counter, in its dark ink, so it is never read as a stage's number (ergonomics review)
       if (count !== undefined) this.labelOnTable(table, place.count.x + place.count.w / 2, place.count.y, count, PAPER.ink, { centre: true, hang: true, scale: ROOM_MAP.words.scale }).setName(`questCount:${quest.layer}`);
@@ -344,7 +344,7 @@ export class PieceMapScene extends RoomPictureScene {
 
   /**
    * The pin with the mistakes counted under `gate`'s stage (ft_1_67 rule 10): a pushpin in the stage's colour stuck in the paper
-   * at its gate, the count inked beside it (`×4`, so it is never read as a stage's number); returns the box both take on the screen, or null with no mistake counted.
+   * at its gate, the count inked beside it (`✗4`, so it is never read as a stage's number); returns the box both take on the screen, or null with no mistake counted.
    */
   private mistakePin(table: Table, gate: Gate, stage: { gate: Rect }): Rect | null {
     const cause = spotStageOf(gate.layer);
@@ -353,7 +353,7 @@ export class PieceMapScene extends RoomPictureScene {
     const at = onTable(table, tip.x, tip.y), picture = paintPushpin('map');
     const x = Math.round(at.x * ART_DETAIL - picture.width / 2), y = Math.round(at.y * ART_DETAIL - picture.height);
     this.fineImage(x, y, picture, pushpinPalette(cause, this.phase)).setName(`pin:${gate.layer}`);
-    const written = this.labelOnTable(table, count.x, count.y + 1, timesMark(gate.mistakes), PAPER.ink, { hang: true }).setName(`pinCount:${gate.layer}`);
+    const written = this.labelOnTable(table, count.x, count.y + 1, missesMark(gate.mistakes), PAPER.ink, { hang: true }).setName(`pinCount:${gate.layer}`);
     const width = written.width * written.scaleX;
     return around({ x: x / ART_DETAIL, y: y / ART_DETAIL, w: picture.width / ART_DETAIL, h: picture.height / ART_DETAIL }, { x: written.x, y: written.y, w: width, h: LINE_HEIGHT * written.scaleY });
   }

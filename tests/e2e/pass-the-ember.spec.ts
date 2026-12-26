@@ -36,7 +36,7 @@ test.describe('pass the ember (ft_1_87)', () => {
     await openEmber(page);
     expect(await state(page)).toMatchObject({ step: 'whole', bpm: EMBER_RULES.pace, glow: EMBER_RULES.glow.first });
     const played = await playOnTime(page, 1e9, 2);
-    await expect.poll(async () => (await state(page))?.fact ?? null).toBe('6/7');
+    await expect.poll(async () => (await state(page))?.fact ?? null).toBe('✓6/7');
     expect(await state(page)).toMatchObject({ clean: [false, true, true, true, true, true, true], glow: EMBER_RULES.glow.most });
     expect((await state(page))!.bpm).toBeCloseTo(EMBER_RULES.pace * FASTER ** 5, 3);
     // the page is there once more; a key still played just then begins nothing
@@ -106,7 +106,7 @@ test.describe('pass the ember (ft_1_87)', () => {
     expect(await state(page)).toMatchObject({ step: 'own' });
     await handsAsked(page);
     await playOnTime(page);
-    await expect.poll(async () => (await state(page))?.fact ?? null).toBe('7/7');
+    await expect.poll(async () => (await state(page))?.fact ?? null).toBe('✓7/7');
     expect(await handsAsked(page)).toEqual(['RH', 'RH', 'RH', 'LH', 'LH', 'LH', 'LH']);
     await page.keyboard.press('Escape');
     await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ kind: 'pass-the-ember', step: 'own', right: 7, counted: true });
@@ -128,7 +128,7 @@ test.describe('pass the ember (ft_1_87)', () => {
     }, KNOLL);
     expect(shared.map((of) => [...new Set(of)])).toEqual([[true], [true], [true], [false], [false], [false], []]);
     await playOnTime(page);
-    await expect.poll(async () => (await state(page))?.fact ?? null).toBe('7/7');
+    await expect.poll(async () => (await state(page))?.fact ?? null).toBe('✓7/7');
     await page.keyboard.press('Escape');
     await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ kind: 'pass-the-ember', step: 'shared', right: 7, counted: true });
     expectNoErrors(errors);

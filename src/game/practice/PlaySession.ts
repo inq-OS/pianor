@@ -1370,7 +1370,7 @@ export class PlaySession {
   }
 
   /** The plays of the whole piece as circles to tick, under the prizes' place (ft_1_31 rule 8); they stay until the staff is drawn again. */
-  showPlays(plays: Plays): void {
+  showPlays(plays: Plays & { readonly tomorrow?: boolean }): void {
     this.plays?.destroy();
     const { layoutNow: layout, view } = this;
     if (!layout || !view) return;

@@ -46,6 +46,11 @@ export function drawPlayTicks(scene: Phaser.Scene, ticks: readonly PlayTick[], o
       g.lineStyle(S * 0.24, 0xffffff, 1).beginPath().moveTo(x - r * 0.48, y + r * 0.02).lineTo(x - r * 0.12, y + r * 0.4).lineTo(x + r * 0.52, y - r * 0.38).strokePath();
       continue;
     }
+    if (state === 'tomorrow') {
+      // a night comes first: a crescent moon on the dark
+      g.fillStyle(0x4a4a55, 1).fillCircle(x, y, r).fillStyle(PALETTE[C.goldLight]!, 1).fillCircle(x - r * 0.08, y, r * 0.72).fillStyle(0x4a4a55, 1).fillCircle(x + r * 0.3, y - r * 0.18, r * 0.6);
+      continue;
+    }
     if (state === 'next') g.fillStyle(LIT_FILL, 1).fillCircle(x, y, r * 1.12);
     g.lineStyle(S * (state === 'next' ? 0.2 : 0.12), STAFF_INK, state === 'next' ? 1 : PLACEHOLDER_ALPHA).strokeCircle(x, y, r - S * 0.06);
   }

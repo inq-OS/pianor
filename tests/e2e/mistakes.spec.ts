@@ -50,7 +50,7 @@ test('ft_1_67.AC6 the strip and the map carry a pin at each stage with counted m
   await waitForScene(page, 'pieceMap');
   await expect.poll(() => named(page, 'pieceMap', 'pin:')).toEqual(['pin:notes', 'pin:pulse', 'pin:tempo']);
   expect(await named(page, 'pieceMap', 'pinCount:')).toHaveLength(3);
-  await expect.poll(() => sceneTexts(page, 'pieceMap')).toEqual(expect.arrayContaining(['×4', '×2', '×12']));
+  await expect.poll(() => sceneTexts(page, 'pieceMap')).toEqual(expect.arrayContaining(['✗4', '✗2', '✗12']));
   // the map has swung open
   await page.waitForTimeout(800);
   await shot(page, 'pins-2-map');

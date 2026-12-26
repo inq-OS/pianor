@@ -35,7 +35,7 @@ import { STAFF_LAYERS, type StaffLayer } from './layers';
 import { addSheet } from './sheetGround';
 import { PARCHMENT_PAPER } from '../pixel/paint/parchment';
 import { t } from '../../../core/text/strings';
-import { MARK, shiftMark, timesMark } from '../../../core/text/marks';
+import { MARK, missesMark, shiftMark } from '../../../core/text/marks';
 import { faintSpans, type LoopSpans } from '../../../core/layout/loopSpan';
 import { RUN_MARK, runMarkPlace } from '../../../core/layout/runMark';
 import { AGAIN_PLACE, againPlace, type PlaceBox } from '../../../core/layout/againPlace';
@@ -50,7 +50,8 @@ import { CAP_HEIGHT, drawnText, renderMarks } from '../pixel/font';
 import { C, PALETTE } from '../pixel/palette';
 import { PixelImage } from '../pixel/PixelObjects';
 import { SharpImage } from '../sharp/SharpImage';
-import { againShape } from '../sharp/againShapes';
+import { againShape, countStartShape } from '../sharp/againShapes';
+import type { SharpIcon } from '../sharp/shapes';
 import { STAGE_COLOUR, tagShape, tagWidth } from '../sharp/grindShapes';
 import { motionAllowed } from '../../motion';
 import { drawnLines, followScroll, lineInSight, linesNeedDrawing, lineTop, pageScroll, scrollRange, type DrawnLines, type ScrollFollow } from '../../../core/layout/sheetScroll';
@@ -172,12 +173,14 @@ export interface SectionMarks {
   /** Over a bar, in the pixel font (d312): A with its tempo and lap ("A ♩70 ↻2"), B, the ▶ of a play from a bar; `goal` a snippet's reached count, written after it in gold. */
   letters: readonly { bar: number; text: string; goal?: string }[];
   /**
-   * A Tempo run's looped bars (ft_1_35 rule 15): framed in ink, their mark (`↻2`, `♩77▲ ↻3`) dark on a light pill at their right
+   * A Tempo run's looped bars (ft_1_35 rule 15): framed in ink, their mark (`↻ ✓ _`, `♩77▲→84`) dark on a light pill at their right
    * end (`runMarkPlace`), clear of the lane's dots and the notes; no pill with an empty mark (the grind's loop, ft_1_67 rule 11).
    */
   run?: { first: number; last: number; text: string };
   /** Why the learning run that starts at `bar` is asked again (ft_1_32 rule 22): its picture on a pill by the run's first note (`againPlace`). */
   again?: { bar: number; why: AskedAgain };
+  /** The start is waited for: any key counts in this many beats and is no note yet (core_01 rule 10), a picture by the first note (`againPlace`). */
+  start?: number;
 }
 
 /** A chip of the grind screen on the staff (ft_1_67 rule 11): its steps, each the chart's note indexes in it, its stage and count. */
@@ -467,7 +470,7 @@ export class StaffView {
   private shiftGfx: Phaser.GameObjects.Graphics | null = null;
   private shiftsDrawn = { up: 0, down: 0 };
   /** Mistake markers (ft_1_32.AC5): a circle over a note missed again and again, its shade 0 to 1 (light to full red). */
-  private markers: { x: number; y: number; shade: number; system: number }[] = [];
+  private markers: { note: number; x: number; y: number; shade: number; system: number }[] = [];
   private markerGfx: Phaser.GameObjects.Graphics | null = null;
   private markersDrawn = 0;
   /** The touch marks (ft_1_60): a hold bar over each note, and the graphics they are drawn on; none until set. */
@@ -534,6 +537,7 @@ export class StaffView {
   private runObjects: { object: Phaser.GameObjects.Image | Phaser.GameObjects.Graphics; system: number }[] = [];
   private runValue: string | null = null;
   private againValue: AskedAgain['kind'] | null = null;
+  private startValue: number | null = null;
   /** A song's part names over their first bars and its folds (ft_1_36 rule 7); drawn with the marks, kept apart from a section's. */
   private partMarks: PartMarks | null = null;
   private readonly chordTexts: { text: Phaser.GameObjects.Text; system: number }[] = [];
@@ -839,7 +843,11 @@ export class StaffView {
   private drawRunMark(): void {
     for (const o of this.runObjects) o.object.destroy();
     this.runObjects = [];
-    this.drawAgain(this.drawRun());
+    const { again, start } = this.section ?? {};
+    const drawn = this.drawRun();
+    const sign = again ? this.drawStartSign(again.bar, againShape(again.why), drawn) : null;
+    this.againValue = sign && again ? again.why.kind : null;
+    this.startValue = start !== undefined && this.drawStartSign(Math.min(...this.layout.notes.map((n) => n.bar)), countStartShape(start), [...drawn, ...(sign ? [sign] : [])]) ? start : null;
     for (const o of this.runObjects) o.object.setVisible(this.onPage(o.system));
   }
 
@@ -849,26 +857,22 @@ export class StaffView {
     return this.markers.map((m) => ({ left: m.x - r, right: m.x + r, top: m.y - r, bottom: m.y + r }));
   }
 
-  /** The sign of why the run is asked again (`SectionMarks.again`), clear of `drawn`, the frame and mark of the run itself. */
-  private drawAgain(drawn: readonly PlaceBox[]): void {
-    const again = this.section?.again;
-    this.againValue = null;
-    if (!again) return;
+  /** A picture on a pill by the first note of `bar` (`SectionMarks.again`, `start`), clear of `drawn`, what the run's marks take already; its box, null with no room. */
+  private drawStartSign(bar: number, picture: SharpIcon, drawn: readonly PlaceBox[]): PlaceBox | null {
     const { layout, loop } = this;
     const S = layout.staffSpace;
-    const notes = layout.notes.filter((n) => n.bar === again.bar);
+    const notes = layout.notes.filter((n) => n.bar === bar);
     const system = notes[0]?.system ?? 0;
     const inLoop = loop?.inside.find((s) => s.system === system);
     const from = Math.min(...notes.map((n) => n.column).filter((x) => !inLoop || x > inLoop.left));
-    if (!Number.isFinite(from)) return;
-    const picture = againShape(again.why);
+    if (!Number.isFinite(from)) return null;
     const place = againPlace(layout, { system, from }, picture.width / picture.height, this.lanes.flatMap((lane) => lane.dots), [...drawn, ...this.ringBoxes()], layout.height);
-    if (!place) return;
+    if (!place) return null;
     const x = this.origin.x + place.x, y = this.origin.y + place.y;
     const pill = this.pill(x, y, place.w, place.h);
     const image = this.own(new SharpImage(this.scene, x + AGAIN_PLACE.pad * S, y + AGAIN_PLACE.pad * S, picture, new Map(), 1, place.height / picture.height).setDepth(3));
     this.runObjects.push({ object: pill, system }, { object: image, system });
-    this.againValue = again.why.kind;
+    return { left: place.x, right: place.x + place.w, top: place.y, bottom: place.y + place.h };
   }
 
   /** A light pill with an ink rim, on which a mark stands. */
@@ -1009,7 +1013,7 @@ export class StaffView {
 
   /** The mistakes marked now, for tests: the stage and count of each tag. */
   get spotsShown(): string[] {
-    return this.spotObjects.length > 0 ? this.spots.map((s) => `${s.stage}${timesMark(s.count)}`) : [];
+    return this.spotObjects.length > 0 ? this.spots.map((s) => `${s.stage}${missesMark(s.count)}`) : [];
   }
 
   private drawSpots(): void {
@@ -1106,6 +1110,11 @@ export class StaffView {
   /** Why the run is asked again, as the staff shows it now (ft_1_32 rule 22), for tests. */
   get againShown(): AskedAgain['kind'] | null {
     return this.againValue;
+  }
+
+  /** The beats on the sign of a start that is waited for, null when none is drawn. */
+  get startShown(): number | null {
+    return this.startValue;
   }
 
   /** The marks over the bars as they read, for tests: "A ♩70 ↻1", "B". */
@@ -1269,7 +1278,7 @@ export class StaffView {
       if (shade === undefined || shade <= 0 || seen.has(n.index)) continue;
       seen.add(n.index);
       const { staves, chords } = this.layout.systems[n.system]!;
-      this.markers.push({ x: n.column, y: markerRingY(staves[n.staff]!.topLineY, n.y, S, n.staff === 0 && chords !== undefined), shade: Math.min(1, shade), system: n.system });
+      this.markers.push({ note: n.index, x: n.column, y: markerRingY(staves[n.staff]!.topLineY, n.y, S, n.staff === 0 && chords !== undefined), shade: Math.min(1, shade), system: n.system });
     }
     this.placeSectionMarks();
     if (!this.markerGfx) this.markerGfx = this.own(this.scene.add.graphics().setPosition(this.origin.x, this.origin.y));
@@ -1373,8 +1382,10 @@ export class StaffView {
     if (!g) return;
     g.clear();
     const S = this.layout.staffSpace;
+    // a note played right in this run has no ring any more: green under a red ring said both
+    const right = new Set(this.layout.notes.filter((_, slot) => this.states[slot] === 'correct').map((n) => n.index));
     for (const m of this.markers) {
-      if (!this.onPage(m.system)) continue;
+      if (!this.onPage(m.system) || right.has(m.note)) continue;
       g.lineStyle(Math.max(1.5, 0.28 * S), markerColour(m.shade), 1);
       g.strokeCircle(m.x, m.y, MARKER_RING.radius * S);
       this.markersDrawn++;
@@ -1618,6 +1629,7 @@ export class StaffView {
     if (slot < 0) return;
     this.states[slot] = state;
     this.drawNotes();
+    if (this.markers.length > 0) this.drawMarkers();
   }
 
   /**
@@ -1632,6 +1644,7 @@ export class StaffView {
     this.cursors = toSet(cursorNotes);
     this.followCursor();
     this.drawNotes();
+    if (this.markers.length > 0) this.drawMarkers();
   }
 
   /** Briefly show notes in the wrong colour (null clears them). The scene decides how long. */

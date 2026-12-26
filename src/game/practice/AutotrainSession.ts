@@ -84,6 +84,14 @@ export class AutotrainSession extends LapSession<TempoRun> {
     return (this.piece.tempoMap[0]!.bpm * Math.min(this.progress.pass, this.progress.target ?? 100)) / 100;
   }
 
+  /** A fix's clean laps in a row, of those that end it (rule 6): the ticks on its mark (rule 15). */
+  get fixLaps(): { clean: number; of: number } {
+    const { fix } = this.progress, of = this.ctx.rules.fixLaps;
+    // the lap that ended the fix: every tick made, or none when the laps ran out
+    const over = this.ended?.every((b) => b.verdict === 'clean') === true ? of : 0;
+    return { clean: fix ? fix.clean : over, of };
+  }
+
   /** What the layer has painted on the piece (rule 13): the metronome mark and each written bar's share of the target. */
   tempoRewards(): TempoRewards {
     return tempoRewards(this.piece, this.progress, this.ctx.rules);

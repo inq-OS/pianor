@@ -24,7 +24,7 @@ export const MARK = {
   swap: '⇄',
   /** Back on the beat after a slip (ft_1_67 rule 7). */
   recovered: '↶',
-  /** How many times a thing happened: "×4" mistakes on a stage's pin (ft_1_67 rule 10). */
+  /** How many times a thing was done: "×4" tries. */
   times: '×',
   tempo: '♩',
   octave: '8',
@@ -36,6 +36,16 @@ export const MARK = {
 /** A count against its total: "3/5". */
 export function countMark(right: number, total: number): string {
   return `${right}/${total}`;
+}
+
+/** What came right of all there was, the result of a round: "✓4/4". The ✓ keeps it from reading as a time signature, which "4/4" alone does. */
+export function rightMark(right: number, total: number): string {
+  return `${MARK.right}${countMark(right, total)}`;
+}
+
+/** Mistakes counted: "✗4" (ft_1_67 rule 10); beside a stage's symbol "4/4 ×2" read as music. */
+export function missesMark(n: number): string {
+  return `${MARK.wrong}${n}`;
 }
 
 /** How many times: "×4". */

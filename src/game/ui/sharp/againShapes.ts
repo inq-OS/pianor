@@ -1,5 +1,6 @@
 import type { AskedAgain } from '../../../core/learn/askedAgain';
 import { C } from '../pixel/palette';
+import { anyKeyMark } from './lampShapes';
 import { ellipse, line, pt, rect, text, type SharpIcon, type SharpPart } from './shapes';
 
 /**
@@ -57,4 +58,17 @@ export function againShape(cause: AskedAgain): SharpIcon {
   const over = crosses(cause.slips - cause.allowed, edge + 1.6, C.red);
   const frame = [rect(0, 0.6, edge, 8.8, C.brownDark, 1.6), rect(0.9, 1.5, edge - 1.8, 7, C.white, 0.9)];
   return { width: over.end, height: HEIGHT, parts: [...frame, ...inside.parts, ...over.parts] };
+}
+
+/** Where the count of `countStartShape` begins, and the room of one of its numbers. */
+const COUNT = { gap: 2.4, step: 7.6, cap: 6.4 } as const;
+
+/**
+ * A Tempo start waits for any key, which starts the count and is no note of the piece (core_01 rule 10): the keys with an arrow
+ * down on them, then the `beats` that will be counted, in the play's blue. `AX-3 provisional:` the picture.
+ */
+export function countStartShape(beats: number): SharpIcon {
+  const keys = anyKeyMark(HEIGHT), from = keys.width + COUNT.gap;
+  const numbers = Array.from({ length: beats }, (_, i) => text(String(i + 1), from + (i + 0.5) * COUNT.step, (HEIGHT - COUNT.cap) / 2 + 0.6, COUNT.cap, C.blueDark));
+  return { width: from + beats * COUNT.step, height: HEIGHT, parts: [...keys.parts, ...numbers] };
 }

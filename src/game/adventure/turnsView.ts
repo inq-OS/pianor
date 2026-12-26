@@ -12,6 +12,7 @@ import type { MusiciansSound } from '../../io/audio';
 import { EMBER_PICTURES } from '../ui/pixel/emberArt';
 import { ICONS } from '../ui/pixel/iconArt';
 import { ART_DETAIL } from '../../core/layout/frame';
+import { rightMark } from '../../core/text/marks';
 import { PixelImage, type RgbaArt } from '../ui/pixel/PixelObjects';
 import { STUDENT_INK, VISITOR_INK } from './exchangeView';
 import { markStandIns } from './awaitedKeys';
@@ -377,7 +378,7 @@ export class TurnsView extends SheetGame {
     this.phase = 'over';
     this.count = null;
     // the count only (d312): the coins of all there were
-    this.fact = `${this.clean.filter(Boolean).length}/${allCoins(this.input.game)}`;
+    this.fact = rightMark(this.clean.filter(Boolean).length, allCoins(this.input.game));
     this.draw();
     this.after(END_MS, () => this.finish(false));
   }

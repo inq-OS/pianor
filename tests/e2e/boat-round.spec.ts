@@ -152,7 +152,7 @@ test.describe('the boat round (ft_1_86)', () => {
       const { transport } = (window.__game.scene.getScene(k) as unknown as Hut).exchange!;
       transport!.follow(33_600, window.__game.registry.get('context').audio.clock.nowMs());
     }, HUT);
-    await expect.poll(async () => (await state(page))?.fact ?? null, { timeout: 20_000 }).toBe('0/8');
+    await expect.poll(async () => (await state(page))?.fact ?? null, { timeout: 20_000 }).toBe('✓0/8');
     await expect.poll(async () => (await state(page))?.phase, { timeout: 10_000 }).toBe('alone');
     await expect.poll(() => state(page), { timeout: 30_000 }).toBeNull();
     await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ step: 'behind', of: 8, right: 0, counted: false });
@@ -179,7 +179,7 @@ test.describe('the boat round (ft_1_86)', () => {
     expect(leads).toEqual(['right', 'left']);
     expect((await state(page))!.lap).toBe(0);
     const played = await playOnTime(page);
-    await expect.poll(async () => (await state(page))?.fact ?? null, { timeout: 20_000 }).toBe('8/8');
+    await expect.poll(async () => (await state(page))?.fact ?? null, { timeout: 20_000 }).toBe('✓8/8');
     // the view turned to the second page
     expect((await state(page))!.lap).toBe(1);
     await page.keyboard.press('Escape');

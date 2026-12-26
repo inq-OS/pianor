@@ -3294,7 +3294,7 @@ export const stringsEt: Record<StringKey, string> = {
   'marks.shiftTip': 'Helid nihkes. Palu täiskasvanult: Transpose nulli.',
   'marks.halfTip': '½: kõrvalklahv, pooltooni võrra eemal',
   'lessons.line.playAlong': '▶',
-  'lessons.line.done': '{right}/{of}',
+  'lessons.line.done': '✓{right}/{of}',
   'lessons.blackKeys.pitfall': '2 3',
   'lessons.blackKeys.try': '2 3',
   'lessons.stepsSkips.pitfall': '3',

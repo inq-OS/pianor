@@ -5,7 +5,7 @@ import { layoutForSettings, layoutWholeOnPaper } from '../core/layout/staffSetti
 import { staffSpaceLimits } from '../core/layout/canvasSize';
 import { TestRun, type TestNow, type TestDot } from '../core/plans/testRun';
 import type { TestResult } from '../core/knowledge/assessment';
-import { MARK } from '../core/text/marks';
+import { MARK, rightMark } from '../core/text/marks';
 import { t, type StringKey } from '../core/text/strings';
 import { strikeBegun, strikeOthers } from '../core/lessons/strikes';
 import { askLine, keysWaiting, drawGiven, drawRead, LESSON_FINGERS } from './lessonAsk';
@@ -175,7 +175,7 @@ export class TestScene extends PixelScene {
   private drawResult(result: TestResult): void {
     const { width } = this.px;
     const middle = Math.floor(this.mainRows / 2);
-    const count = this.label(0, middle - 10, `${result.firstTry}/${result.items}`, C.white, { big: true });
+    const count = this.label(0, middle - 10, rightMark(result.firstTry, result.items), C.white, { big: true });
     count.centerAt(width / 2).setName('testCount');
     this.markLine(width / 2, middle + 30, this.roseOnVisit(), C.gold);
     if (this.passed()) this.markLine(width / 2, middle + 14, [TOOL_ICONS.tick], C.green);

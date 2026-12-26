@@ -84,7 +84,7 @@ test.describe('the last word (ft_1_85)', () => {
       await playWithVirtualPiano(page, await keys(page));
     }
     await expect.poll(async () => (await state(page))?.phase).toBe('whole');
-    await expect.poll(async () => { await skip(page); return (await state(page))?.fact ?? null; }).toBe('3/4');
+    await expect.poll(async () => { await skip(page); return (await state(page))?.fact ?? null; }).toBe('✓3/4');
     await page.keyboard.press('Escape');
     await expect.poll(() => state(page)).toBeNull();
     await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ kind: 'last-word', step: 'seen', of: 4, right: 3, counted: true, by: 'puuvaim' });
@@ -205,7 +205,7 @@ test.describe('the last word (ft_1_85)', () => {
     await expect.poll(async () => (await state(page))?.phase).toBe('whole');
     const lines = await page.evaluate((k) => { const { lines, input } = (window.__game.scene.getScene(k) as unknown as { exchange: { lines: number[][]; input: { song: { lines: number[][] } } } }).exchange; return { mine: lines[7]!, asked: input.song.lines.filter((_, i) => i % 2 === 1).flat().length }; }, KNOLL);
     expect(lines.mine.slice(3, -1)).toEqual(same.map(() => 0));
-    await expect.poll(async () => { await skip(page); return (await state(page))?.fact ?? null; }).toBe('4/4');
+    await expect.poll(async () => { await skip(page); return (await state(page))?.fact ?? null; }).toBe('✓4/4');
     await page.keyboard.press('Escape');
     // paid: every note that was read, the last one too, and none that was made up
     await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ kind: 'last-word', of: 4, right: 4, counted: true, xp: lines.asked - same.length });

@@ -158,7 +158,7 @@ test.describe('theory lessons (ft_1_39)', () => {
     await shot(page, 'check');
     while ((await run(page)).step === 'check') await playItem(page);
     await expect.poll(async () => (await run(page)).medal).toBe('gold');
-    expect(await sceneTexts(page, 'lesson')).toEqual(expect.arrayContaining(['8/8', '2']));
+    expect(await sceneTexts(page, 'lesson')).toEqual(expect.arrayContaining(['✓8/8', '2']));
     await page.screenshot({ path: 'test-results/skills-risen-lesson.png' });
     await shot(page, 'done');
     expect(await totalXp(page)).toBeGreaterThan(before);
@@ -172,7 +172,7 @@ test.describe('theory lessons (ft_1_39)', () => {
     const marks = async () => (await sceneTexts(page, 'lesson')).filter((text) => ['Whole step', 'Half step', '½'].includes(text)).sort();
     await clickButton(page, 'lesson', await sceneButton(page, 'lesson', 'Play step 1 again'));
     await expect.poll(marks).toEqual(['Whole step', 'Whole step', '½']);
-    await expect.poll(() => sceneTexts(page, 'lesson'), { timeout: 15_000 }).toContain('8/8');
+    await expect.poll(() => sceneTexts(page, 'lesson'), { timeout: 15_000 }).toContain('✓8/8');
     // the end offers the book's next lesson
     await clickButton(page, 'lesson', await sceneButton(page, 'lesson', 'Next lesson'));
     await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('lesson') as unknown as { source: { id: string } }).source.id)).toBe('sharps-and-flats');
