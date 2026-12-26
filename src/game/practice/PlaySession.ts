@@ -1592,7 +1592,7 @@ export class PlaySession {
     this.prizes?.destroy();
     this.prizes = null;
     this.plays?.destroy();
-    this.plays = null;
+    this.plays = this.playsShown = null;
     this.view?.destroy();
     this.view = null;
     this.bubble = null;

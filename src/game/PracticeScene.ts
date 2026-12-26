@@ -146,7 +146,7 @@ import { showKeyStickers } from './young/keyStickers';
 
 import { lightSettingsFor, youngHelpOn, youngLightPolicy, type YoungPlayer } from '../core/young/youngPlayer';
 import type { HelpTopic } from '../core/help/topics';
-import { staffArea } from './help/areas';
+import { areaOf, staffArea } from './help/areas';
 
 const RESULTS_DELAY_MS = 1000;
 /** Presses this soon after entering the focus are ignored, so a double click on its cell stays in it (ft_0_09 rule 1). AX-3 provisional. */
@@ -1626,10 +1626,17 @@ export class PracticeScene extends PixelScene {
     return this.playSettings().mode === 'tempo' ? 'practiceTempo' : 'practiceWait';
   }
 
-  /** The prizes hang right of the first line, at the edge of the sheet. */
+  /** The prizes hang right of the first line, at the edge of the sheet; the plays to make under them, and a ring over each note missed. */
   override helpAreas(): ReturnType<PixelScene['helpAreas']> {
     const line = this.learn ? staffArea(this) : null;
-    return { ...super.helpAreas(), prizes: line && line.right < this.scale.width ? { ...line, left: line.right, right: this.scale.width } : null };
+    const { playsShown, staffView } = this.playSession;
+    return {
+      ...super.helpAreas(),
+      prizes: line && line.right < this.scale.width ? { ...line, left: line.right, right: this.scale.width } : null,
+      plays: playsShown && areaOf(playsShown.box),
+      rings: staffView?.markerAreas,
+      count: staffView?.startArea,
+    };
   }
 
   /** The check-up, the intro's lesson and a piece played to the student before it is learned are as written: at the piece's tempo, in Wait mode. */

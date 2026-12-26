@@ -481,7 +481,7 @@ export class StaffView {
   /** Mistake markers (ft_1_32.AC5): a circle over a note missed again and again, its shade 0 to 1 (light to full red). */
   private markers: { note: number; x: number; y: number; shade: number; system: number }[] = [];
   private markerGfx: Phaser.GameObjects.Graphics | null = null;
-  private markersDrawn = 0;
+  private markersDrawn: readonly { x: number; y: number; shade: number }[] = [];
   /** The touch marks (ft_1_60): a hold bar over each note, and the graphics they are drawn on; none until set. */
   private touchMarks: readonly TouchMark[] = [];
   private touchGfx: Phaser.GameObjects.Graphics | null = null;
@@ -546,7 +546,8 @@ export class StaffView {
   private runObjects: { object: Phaser.GameObjects.Image | Phaser.GameObjects.Graphics; system: number }[] = [];
   private runValue: string | null = null;
   private againValue: AskedAgain['kind'] | null = null;
-  private startValue: number | null = null;
+  /** Where the sign of a start that is waited for stands, in layout pixels. */
+  private startBox: PlaceBox | null = null;
   /** A song's part names over their first bars and its folds (ft_1_36 rule 7); drawn with the marks, kept apart from a section's. */
   private partMarks: PartMarks | null = null;
   private readonly chordTexts: { text: Phaser.GameObjects.Text; system: number }[] = [];
@@ -857,7 +858,7 @@ export class StaffView {
     const drawn = this.drawRun();
     const sign = again ? this.drawStartSign(again.bar, againShape(again.why), drawn) : null;
     this.againValue = sign && again ? again.why.kind : null;
-    this.startValue = start !== undefined && this.drawStartSign(Math.min(...this.layout.notes.map((n) => n.bar)), countStartShape(start), [...drawn, ...(sign ? [sign] : [])]) ? start : null;
+    this.startBox = start !== undefined ? this.drawStartSign(Math.min(...this.layout.notes.map((n) => n.bar)), countStartShape(start), [...drawn, ...(sign ? [sign] : [])]) : null;
     for (const o of this.runObjects) o.object.setVisible(this.onPage(o.system));
   }
 
@@ -1124,7 +1125,7 @@ export class StaffView {
 
   /** The beats on the sign of a start that is waited for, null when none is drawn. */
   get startShown(): number | null {
-    return this.startValue;
+    return this.startBox ? this.section?.start ?? null : null;
   }
 
   /** The marks over the bars as they read, for tests: "A ♩70 ↻1", "B". */
@@ -1382,23 +1383,40 @@ export class StaffView {
 
   /** The mistake markers drawn on the page shown (for tests). */
   get markersShown(): number {
-    return this.markersDrawn;
+    return this.markersDrawn.length;
+  }
+
+  /** Round each mistake marker in sight, in screen pixels (the help lights them, ft_1_97). */
+  get markerAreas(): PlaceBox[] {
+    const r = MARKER_RING.radius * this.layout.staffSpace;
+    return this.markersDrawn.flatMap((m) => this.inSight({ left: m.x - r, right: m.x + r, top: m.y - r, bottom: m.y + r }) ?? []);
+  }
+
+  /** Round the sign that any key starts the count, in screen pixels; null while it is not in sight. */
+  get startArea(): PlaceBox | null {
+    return this.startBox && this.onPage(Math.min(...this.layout.notes.map((n) => n.system))) ? this.inSight(this.startBox) : null;
+  }
+
+  /** A box of the layout in screen pixels, where the sheet is scrolled to now; null when its middle is out of the window. */
+  private inSight({ left, right, top, bottom }: PlaceBox): PlaceBox | null {
+    const { layout, origin } = this, from = this.scrollY, middle = (top + bottom) / 2;
+    if (middle < from || middle > from + (layout.scroll?.view ?? layout.height)) return null;
+    return { left: origin.x + left, right: origin.x + right, top: origin.y - from + top, bottom: origin.y - from + bottom };
   }
 
   /** A ring per marker on the page shown, its red as deep as its shade. */
   private drawMarkers(): void {
     const g = this.markerGfx;
-    this.markersDrawn = 0;
+    this.markersDrawn = [];
     if (!g) return;
     g.clear();
     const S = this.layout.staffSpace;
     // a note played right in this run has no ring any more: green under a red ring said both
     const right = new Set(this.layout.notes.filter((_, slot) => this.states[slot] === 'correct').map((n) => n.index));
-    for (const m of this.markers) {
-      if (!this.onPage(m.system) || right.has(m.note)) continue;
+    this.markersDrawn = this.markers.filter((m) => this.onPage(m.system) && !right.has(m.note));
+    for (const m of this.markersDrawn) {
       g.lineStyle(Math.max(1.5, 0.28 * S), markerColour(m.shade), 1);
       g.strokeCircle(m.x, m.y, MARKER_RING.radius * S);
-      this.markersDrawn++;
     }
     g.fillStyle(SCORE_COLOURS.missed, 1);
     for (const u of this.uneven) {

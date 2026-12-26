@@ -212,6 +212,11 @@ export class FirstSightScene extends PixelScene {
     this.session?.clearView();
   }
 
+  /** The sign that any key starts the count, which the help lights. */
+  override helpAreas(): ReturnType<PixelScene['helpAreas']> {
+    return { ...super.helpAreas(), count: this.session?.staffView?.startArea };
+  }
+
   protected draw(): void {
     const { width, scale } = this.px;
     const { profiles } = contextOf(this);
