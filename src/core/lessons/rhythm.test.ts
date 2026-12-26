@@ -110,6 +110,13 @@ describe('rhythm as text', () => {
     }
   });
 
+  it('ft_1_39.AC13 writes 2/2 under its sign where the bar says so, and asks it as 2/2', () => {
+    const [numbers, sign] = rhythmItems('2/2: 2 4 4 | cut: 2 4 4').map((item) => rhythmQuestion(item, 60).chart);
+    expect(numbers!.meterMap).toEqual([{ tick: 0, num: 2, den: 2 }]);
+    expect(sign!.meterMap).toEqual([{ tick: 0, num: 2, den: 2, sign: 'cut' }]);
+    expect(sign!.tempoMap).toEqual(numbers!.tempoMap);
+    expect(isRhythm('cut: 2. 2')).toBe(false);
+  });
   it('ft_1_39.AC13 reads 2/2 and the meters of three eighths to a beat, and asks each at the same beats a minute', () => {
     const quarters = ['4 4 4 4', '2/2: 2 2', '6/8: 4. 8 8 8', '9/8: 4. 4 8 4.', '12/8: 2. 4 8 4.'].map((text) => {
       const { chart } = rhythmQuestion(rhythmItems(text)[0]!, 72);
