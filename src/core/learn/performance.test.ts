@@ -6,7 +6,7 @@ import { TempoMode } from '../judge/tempo';
 import type { JudgeEvent, NoteEvent } from '../judge/types';
 import { Transport } from '../transport';
 import {
-  afterPerformanceRun, countsFrom, DEFAULT_COUNTS_FROM, performanceRewards, performancePercent, performanceProgressSchema, performanceRun, performanceStatus, PERFORMANCE_RULES,
+  afterPerformanceRun, countsFrom, DEFAULT_COUNTS_FROM, goldDays, performanceRewards, performancePercent, performanceProgressSchema, performanceRun, performanceStatus, PERFORMANCE_RULES,
   runCounts, runCountsFrom, runMedal, stageMedal, START_PERFORMANCE, type PerformanceProgress, type PerformanceRun,
 } from './performance';
 import { START_PROGRESS, learnProgressSchema, learnSettingsSchema, startOver, DEFAULT_LEARN_SETTINGS, type LearnProgress, type Medal } from './progress';
@@ -48,6 +48,17 @@ const run = (over: Partial<PerformanceRun>): PerformanceRun => ({
 });
 
 describe('a step and a run on the strict clock (ft_1_67 rule 4)', () => {
+  it('ft_1_67 rule 6: the gold days are counted for the ticks, and with today\'s made the next waits for another day', () => {
+    const at = (...days: PerformanceProgress['days']): PerformanceProgress => ({ ...START_PERFORMANCE, days });
+    expect(goldDays(undefined, '2000-01-02')).toEqual({ done: 0, of: 3, tomorrow: false });
+    const one = at({ day: '2000-01-01', medal: 'gold' });
+    expect(goldDays(one, '2000-01-01')).toEqual({ done: 1, of: 3, tomorrow: true });
+    expect(goldDays(one, '2000-01-02')).toEqual({ done: 1, of: 3, tomorrow: false });
+    expect(goldDays(at({ day: '2000-01-01', medal: 'silver' }), '2000-01-01')).toEqual({ done: 0, of: 3, tomorrow: false });
+    const all = at({ day: '2000-01-01', medal: 'gold' }, { day: '2000-01-02', medal: 'gold' }, { day: '2000-01-03', medal: 'gold' });
+    expect(goldDays(all, '2000-01-03')).toEqual({ done: 3, of: 3, tomorrow: false });
+  });
+
   it('ft_1_67.AC1 a run played in time has every step right', () => {
     const r = performanceRun(melody, strict(melody));
     expect([r.judged, r.right, r.slips, r.breakdown, r.ended]).toEqual([16, 16, 0, false, true]);

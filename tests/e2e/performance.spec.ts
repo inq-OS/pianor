@@ -42,6 +42,7 @@ const look = (page: Page) => page.evaluate(() => {
   return {
     layer: learn?.layer ?? null, percent: learn?.percent ?? null, mode: scene.playSettings().mode as string,
     started: scene.transport?.started === true, countInBars: scene.transport?.countInBars as number | undefined,
+    startSign: (scene.playSession.staffView?.startShown ?? null) as number | null,
     clicking: window.__game.registry.get('context').audio.metronome.running as boolean,
     uneven: (scene.playSession.staffView?.unevenShown ?? 0) as number,
     barline: (scene.playSession.performancePrizesShown?.barline.medal ?? null) as string | null,
@@ -89,11 +90,12 @@ test('ft_1_67.AC5 ft_1_67.AC9 the Performance gate plays the whole piece after o
   await press(page, 'pieceMap', 'Performance');
   await waitForScene(page, 'practice');
   await expect.poll(async () => (await look(page)).layer).toBe('performance');
-  expect(await look(page)).toMatchObject({ percent: 100, mode: 'tempo', countInBars: 1, started: false });
+  expect(await look(page)).toMatchObject({ percent: 100, mode: 'tempo', countInBars: 1, started: false, startSign: 4 }); // the sign that any key starts the count of four (core_01 rule 10)
   // the second note of bar 2 (G4) a semitone up: the run does not stop
   const run = playRun(page, 4);
   // one bar of click counts in, then the click is silent while the piece plays
   await expect.poll(async () => (await look(page)).clicking).toBe(true);
+  expect((await look(page)).startSign).toBeNull();
   await expect.poll(async () => (await look(page)).clicking, { timeout: 10_000 }).toBe(false);
   await page.waitForTimeout(1500);
   await shot(page, 'performance-mid-run');

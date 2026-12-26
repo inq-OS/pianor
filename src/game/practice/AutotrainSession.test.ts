@@ -95,6 +95,9 @@ describe('AutotrainSession', () => {
       expect(lap.chart.notes.map((n) => n.midi)).toEqual([60, 62, 64, 65, 60]); // bar 2 and the first note of bar 3
       expect(lap.wholePiece).toBe(false);
       expect(lap.shown.chart.notes.slice(0, 5).map((n) => n.tick)).toEqual([1920, 2400, 2880, 3360, 3840]);
+      // ft_1_35 rule 15: the frame goes round the note that ends the lap, and the ticks still to make stand on the mark
+      expect(lap.shown.only).toEqual({ from: 1920, to: 3840 });
+      expect(lap.fixLaps).toEqual({ clean: 0, of: 2 });
     }
   });
 
@@ -110,7 +113,11 @@ describe('AutotrainSession', () => {
     await lapWith(true);
     expect(kept.progress.tempo?.fix).toMatchObject({ clean: 0, laps: 1 });
     await lapWith(false);
-    await lapWith(false);
+    expect(session().fixLaps).toEqual({ clean: 1, of: 2 });
+    const ending = session();
+    playRun(ending, quarterOf(ending));
+    await ending.finish(ending.outcomeOf(ending.chart, false).outcome);
+    expect(ending.fixLaps).toEqual({ clean: 2, of: 2 }); // the lap that ends the fix shows every tick made
     expect(kept.progress.tempo).toMatchObject({ state: 'pass', current: { from: 1 } });
     const resumed = session();
     expect(resumed.tempoRun).toMatchObject({ kind: 'pass', firstBar: 1, lastBar: 3 });
