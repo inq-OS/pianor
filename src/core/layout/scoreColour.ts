@@ -4,6 +4,9 @@ import { DEFAULT_TEMPO_WINDOWS, timingOf, type TempoWindows } from '../judge/tim
 /** The ink of the staff: notes, staff lines and the played-key line. One value, shared by the score colours and the staff view. */
 export const STAFF_INK = 0x1b1b2f;
 
+/** The green of a thing done right that is no timing: a hold as asked, a play ticked off. */
+export const RIGHT_GREEN = 0x1f9d55;
+
 /** The colours of the score view of Tempo mode (red missed, black to grey fine, yellow to orange mistimed). */
 export const SCORE_COLOURS = {
   missed: 0xd7263d,

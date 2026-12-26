@@ -13,7 +13,7 @@ import { BAR_NUMBER, barNumberPlaces, type BarNumber } from '../../../core/layou
 import type { Playhead } from '../../../core/layout/playhead';
 import type { DurationMarks } from '../../../core/layout/durationHelp';
 import type { TouchMark } from '../../../core/layout/touchMarks';
-import { mixColour, SCORE_COLOURS, STAFF_INK, scoreColour } from '../../../core/layout/scoreColour';
+import { mixColour, RIGHT_GREEN, SCORE_COLOURS, STAFF_INK, scoreColour } from '../../../core/layout/scoreColour';
 import { unevenBarMarks } from '../../../core/layout/unevenBars';
 import { rowUnderSystem } from '../../../core/layout/passScore';
 import { MARKER_RING, markerRingY } from '../../../core/learn/markers';
@@ -146,7 +146,7 @@ export interface PartMarks {
  * The touch marks' colours (ft_1_60): the band asked a light green that stands off the parchment, the hold green when right, orange when let go too early and
  * blue when held too long (orange and blue stay apart for colour-blind eyes). AX-3 provisional.
  */
-export const TOUCH_COLOURS = { band: 0x9ccfae, right: 0x1f9d55, short: SCORE_COLOURS.mistimedWorst, long: 0x2b6cff, unjudged: 0x9a9a9a, filling: STAFF_INK, target: STAFF_INK } as const;
+export const TOUCH_COLOURS = { band: 0x9ccfae, right: RIGHT_GREEN, short: SCORE_COLOURS.mistimedWorst, long: 0x2b6cff, unjudged: 0x9a9a9a, filling: STAFF_INK, target: STAFF_INK } as const;
 
 /** AX-3 provisional: a marker's red from a pale pink at the threshold (shade near 0) to a full red (1). */
 const MARKER_LIGHT = [0xf2, 0xa8, 0xa8] as const;

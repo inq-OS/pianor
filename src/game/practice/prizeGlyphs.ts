@@ -1,10 +1,9 @@
 import type Phaser from 'phaser';
 import type { PlayTick, PrizeColumn, PrizeGlyph } from '../../core/layout/learnPrizes';
 import { PRIZE } from '../../core/layout/learnPrizes';
-import { STAFF_INK } from '../../core/layout/scoreColour';
+import { RIGHT_GREEN, STAFF_INK } from '../../core/layout/scoreColour';
 import type { Medal } from '../../core/learn/progress';
 import { C, PALETTE } from '../ui/pixel/palette';
-import { TOUCH_COLOURS } from '../ui/staff/StaffView';
 import { DIGITS, QUARTER_REST_STROKE, TREBLE_CLEF_STROKE, type Pt } from '../ui/staff/glyphs';
 import { PULSE_PRIZE, type PulsePrizeGlyph } from '../../core/layout/pulsePrizes';
 import { BARLINE_PRIZE, performancePrizeColumn, type BarlineGlyph, type PerformancePrizeColumn } from '../../core/layout/performancePrizes';
@@ -42,7 +41,7 @@ export function drawPlayTicks(scene: Phaser.Scene, ticks: readonly PlayTick[], o
   const S = staffSpace, g = scene.add.graphics().setPosition(origin.x, origin.y);
   for (const { x, y, r, state } of ticks) {
     if (state === 'done') {
-      g.fillStyle(TOUCH_COLOURS.right, 1).fillCircle(x, y, r);
+      g.fillStyle(RIGHT_GREEN, 1).fillCircle(x, y, r);
       g.lineStyle(S * 0.24, 0xffffff, 1).beginPath().moveTo(x - r * 0.48, y + r * 0.02).lineTo(x - r * 0.12, y + r * 0.4).lineTo(x + r * 0.52, y - r * 0.38).strokePath();
       continue;
     }

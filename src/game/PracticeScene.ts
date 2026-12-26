@@ -1689,6 +1689,12 @@ export class PracticeScene extends PixelScene {
     return this.learn instanceof LearnSession ? this.learn.plays : { done: (this.startData.lap ?? 0) + this.lapsDone, of: this.intro.passes };
   }
 
+  /** The intro's play is done, its last tick showing before the room comes: Back then goes on, and asks for nothing again. */
+  private get introOver(): boolean {
+    if (this.learn instanceof LearnSession) return this.learn.learned;
+    return this.lapsDone > 0 && (this.startData.lap ?? 0) + this.lapsDone >= (this.intro?.passes ?? 0);
+  }
+
   /** What Kiur's walk through the lesson says before this run or lap (rule 8), over what was said; null for nothing new. */
   private introWalk(plays: Plays): WalkLine | null {
     const said = this.intro?.said ?? {};
@@ -2107,7 +2113,7 @@ export class PracticeScene extends PixelScene {
     // every save waited on below settles whatever it came to (`allSettled`), so Back never leaves a frozen screen
     // Back in the intro's play: to the room, where its stage is said again (ft_1_31.AC4)
     if (this.intro) {
-      const stage = this.introSkipped ? 'skip' : afterPlay(this.intro.stage, this.lapsDone > 0 && (this.startData.lap ?? 0) + this.lapsDone >= this.intro.passes); // the last lap's tick showing: practised
+      const stage = this.introSkipped ? 'skip' : afterPlay(this.intro.stage, this.introOver); // its last tick still showing: done
       void allSettled([this.barsSaved]).then(() => startScene(this, 'profile', { intro: stage }));
       return;
     }
