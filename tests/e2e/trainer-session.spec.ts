@@ -154,17 +154,22 @@ test.describe('trainer XP runs and session summaries', () => {
   test('ft_0_10.AC7 a student who plays on as the trainer is left still sees the summary; a key after a quiet moment closes it', async ({ page }) => {
     const errors = await openTrainer(page, 'Note names', 'noteTrainer');
     for (let i = 0; i < 5; i++) await playWithVirtualPiano(page, [await noteTarget(page)]);
-    await leave(page);
-    await waitForScene(page, 'trainerSummary');
-    // two seconds of notes a quarter of a second apart, all of them after the first moment in which nothing closes it
-    const stood = await page.evaluate(async () => {
+    // two seconds of notes a quarter of a second apart, from the moment the summary comes: the page itself waits for it, as on a
+    // slow machine a call from here comes after the first moment in which nothing closes it; each key has the time a student
+    // presses it, as a piano's own keys do, however late the page gets to it
+    const played = page.evaluate(async () => {
+      const shown = () => window.__game.scene.getScenes(true).some((scene) => scene.scene.key === 'trainerSummary');
+      while (!shown()) await new Promise((resolve) => setTimeout(resolve, 10));
+      const from = performance.now();
       for (let i = 0; i < 8; i++) {
-        window.__virtualDevice!.press(60 + (i % 5), 80);
-        window.__virtualDevice!.release(60 + (i % 5));
+        window.__virtualDevice!.press(60 + (i % 5), 80, from + 250 * i);
+        window.__virtualDevice!.release(60 + (i % 5), from + 250 * i + 50);
         await new Promise((resolve) => setTimeout(resolve, 250));
       }
-      return window.__game.scene.getScenes(true).some((scene) => scene.scene.key === 'trainerSummary');
+      return shown();
     });
+    await leave(page);
+    const stood = await played;
     expect(stood).toBe(true);
     await page.waitForTimeout(1500);
     await playWithVirtualPiano(page, [60]);
