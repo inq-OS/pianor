@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "lesson-book",
-  "version": 25,
+  "version": 26,
   "fit": { "ages": [6, 99], "levels": [1, 5], "weeks": 4, "goal": "theory" },
   "nodes": [
     { "id": "stage-1", "kind": "group" },
@@ -69,6 +69,7 @@
     { "id": "verse-and-chorus", "kind": "lesson", "ref": "verse-and-chorus", "group": "stage-3" },
     { "id": "two-heard-notes", "kind": "lesson", "ref": "two-heard-notes", "group": "stage-3" },
     { "id": "playing-back-a-melody", "kind": "lesson", "ref": "playing-back-a-melody", "group": "stage-3" },
+    { "id": "playing-a-tune-by-ear", "kind": "lesson", "ref": "playing-a-tune-by-ear", "group": "stage-4" },
     { "id": "playing-from-memory", "kind": "lesson", "ref": "playing-from-memory", "group": "stage-3" },
     { "id": "playing-back-a-rhythm", "kind": "lesson", "ref": "playing-back-a-rhythm", "group": "stage-3" },
     { "id": "learning-a-piece-bar-by-bar", "kind": "lesson", "ref": "learning-a-piece-bar-by-bar", "group": "stage-3" },
@@ -91,6 +92,7 @@
     { "id": "triads", "kind": "lesson", "ref": "triads", "group": "stage-4" },
     { "id": "diminished-augmented", "kind": "lesson", "ref": "diminished-augmented", "group": "stage-4" },
     { "id": "inversions", "kind": "lesson", "ref": "inversions", "group": "stage-5" },
+    { "id": "figured-bass", "kind": "lesson", "ref": "figured-bass", "group": "stage-5" },
     { "id": "voicing-a-chord", "kind": "lesson", "ref": "voicing-a-chord", "group": "stage-5" },
     { "id": "chords-on-the-staff", "kind": "lesson", "ref": "chords-on-the-staff", "group": "stage-5" },
     { "id": "broken-chords", "kind": "lesson", "ref": "broken-chords", "group": "stage-5" },
@@ -98,6 +100,7 @@
     { "id": "arpeggio-fingerings", "kind": "lesson", "ref": "arpeggio-fingerings", "group": "stage-5" },
     { "id": "slash-chords", "kind": "lesson", "ref": "slash-chords", "group": "stage-5" },
     { "id": "accompaniment-patterns", "kind": "lesson", "ref": "accompaniment-patterns", "group": "stage-5" },
+    { "id": "dances", "kind": "lesson", "ref": "dances", "group": "stage-5" },
     { "id": "suspended-chords", "kind": "lesson", "ref": "suspended-chords", "group": "stage-5" },
     { "id": "enharmonic-names", "kind": "lesson", "ref": "enharmonic-names", "group": "stage-5" },
     { "id": "chromatic-scale", "kind": "lesson", "ref": "chromatic-scale", "group": "stage-5" },
@@ -125,6 +128,7 @@
     { "id": "two-voices", "kind": "lesson", "ref": "two-voices", "group": "stage-4" },
     { "id": "rondo", "kind": "lesson", "ref": "rondo", "group": "stage-4" },
     { "id": "theme-and-variations", "kind": "lesson", "ref": "theme-and-variations", "group": "stage-4" },
+    { "id": "sonata-form", "kind": "lesson", "ref": "sonata-form", "group": "stage-5" },
     { "id": "intervals-by-ear", "kind": "lesson", "ref": "intervals-by-ear", "group": "stage-4" },
     { "id": "major-or-minor-by-ear", "kind": "lesson", "ref": "major-or-minor-by-ear", "group": "stage-4" },
     { "id": "sight-reading", "kind": "lesson", "ref": "sight-reading", "group": "stage-4" },
@@ -463,6 +467,17 @@
     { "from": "sharp-signatures", "to": "sight-reading", "kind": "needs" },
     { "from": "flat-signatures", "to": "sight-reading", "kind": "needs" },
     { "from": "time-signatures", "to": "sight-reading", "kind": "needs" },
-    { "from": "motif-and-phrase", "to": "sight-reading", "kind": "needs" }
+    { "from": "motif-and-phrase", "to": "sight-reading", "kind": "needs" },
+    { "from": "playing-back-a-melody", "to": "playing-a-tune-by-ear", "kind": "needs" },
+    { "from": "motif-and-phrase", "to": "playing-a-tune-by-ear", "kind": "needs" },
+    { "from": "sharp-signatures", "to": "playing-a-tune-by-ear", "kind": "needs" },
+    { "from": "ternary-form", "to": "sonata-form", "kind": "needs" },
+    { "from": "transposing", "to": "sonata-form", "kind": "needs" },
+    { "from": "time-signatures", "to": "dances", "kind": "needs" },
+    { "from": "eighth-notes", "to": "dances", "kind": "needs" },
+    { "from": "dotted-notes", "to": "dances", "kind": "needs" },
+    { "from": "accompaniment-patterns", "to": "dances", "kind": "needs" },
+    { "from": "inversions", "to": "figured-bass", "kind": "needs" },
+    { "from": "interval-numbers", "to": "figured-bass", "kind": "needs" }
   ]
 }

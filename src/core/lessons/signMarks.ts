@@ -8,6 +8,7 @@ import type { Dynamic } from '../chart/dynamics';
 import type { RoadSign } from '../chart/roadMap';
 import { wordKind } from '../chart/words';
 import type { StaffWriting } from './parts';
+import { DANCE_BARS, danceRight, isDance } from './dances';
 import { FORM_MARKS, formMarkRight, isFormMark, isVoiceAsked, VOICE_ASKED } from './form';
 import { isSimile, isWordMark, WORD_MARKS, type WordMark } from './along';
 import { isPortato, metronomeOf, type StaffSign } from './phrase';
@@ -23,7 +24,7 @@ export const TEMPO_MARKS = { largo: 'Largo', adagio: 'Adagio', andante: 'Andante
 const PACE_MARKS = ['ritardando', 'accelerando', 'aTempo'] as const;
 /** The signs that send the player round the piece, by their marks. */
 const ROAD_MARKS = { daCapo: ['D.C.', 'D.C. al Fine', 'D.C. al Coda'], fine: ['fine'], dalSegno: ['D.S.', 'D.S. al Fine', 'D.S. al Coda'], segno: ['segno'], toCoda: ['toCoda'], coda: ['coda'] } as const satisfies Readonly<Record<string, readonly RoadSign[]>>;
-export const SIGN_KINDS = ['legato', 'lift', 'staccato', 'accent', 'fermata', 'pianissimo', 'piano', 'mezzoPiano', 'mezzoForte', 'forte', 'fortissimo', 'twice', 'firstTime', 'secondTime', 'motifAgain', 'phrase', 'tenuto', 'staccatissimo', 'marcato', 'portato', 'crescendo', 'diminuendo', 'sforzando', 'sforzato', 'fortePiano', 'largo', 'adagio', 'andante', 'moderato', 'allegro', 'presto', 'ritardando', 'accelerando', 'aTempo', 'daCapo', 'fine', 'dalSegno', 'segno', 'toCoda', 'coda', 'trebleClef', 'bassClef', 'octaveUp', 'octaveDown', 'twoOctavesUp', 'trill', 'upperMordent', 'lowerMordent', 'ornamentTurn', 'leaningNote', 'courtesy', 'graceNote', 'glissando', 'rolled', 'phraseMark', 'metronome', ...(Object.keys(WORD_MARKS) as WordMark[]), 'sustainPedal', 'simile', ...FORM_MARKS, ...VOICE_ASKED] as const;
+export const SIGN_KINDS = ['legato', 'lift', 'staccato', 'accent', 'fermata', 'pianissimo', 'piano', 'mezzoPiano', 'mezzoForte', 'forte', 'fortissimo', 'twice', 'firstTime', 'secondTime', 'motifAgain', 'phrase', 'tenuto', 'staccatissimo', 'marcato', 'portato', 'crescendo', 'diminuendo', 'sforzando', 'sforzato', 'fortePiano', 'largo', 'adagio', 'andante', 'moderato', 'allegro', 'presto', 'ritardando', 'accelerando', 'aTempo', 'daCapo', 'fine', 'dalSegno', 'segno', 'toCoda', 'coda', 'trebleClef', 'bassClef', 'octaveUp', 'octaveDown', 'twoOctavesUp', 'trill', 'upperMordent', 'lowerMordent', 'ornamentTurn', 'leaningNote', 'courtesy', 'graceNote', 'glissando', 'rolled', 'phraseMark', 'metronome', ...(Object.keys(WORD_MARKS) as WordMark[]), 'sustainPedal', 'simile', ...FORM_MARKS, ...DANCE_BARS, ...VOICE_ASKED] as const;
 export type SignKind = (typeof SIGN_KINDS)[number];
 export const isSignMark = (kind: string): kind is SignKind => (SIGN_KINDS as readonly string[]).includes(kind);
 
@@ -67,6 +68,7 @@ function alongRight(kind: SignKind, from: number, to: number, written: readonly 
 /** Whether a part of the tune, a voice, an ornament or a metronome mark is what the mark says; null for a mark of something else. */
 function noteRight(kind: SignKind, from: number, to: number, written: readonly Spelling[], staff: StaffWriting): boolean | null {
   const { signs = [], beats } = staff;
+  if (isDance(kind)) return !staff.chords && danceRight(kind, from, to, { written, beats: beats ?? beatsOf(written.map((_, i) => [i]), staff.ties) });
   if (isFormMark(kind)) return !staff.chords && formMarkRight(kind, from, to, { written, beats: beats ?? beatsOf(written.map((_, i) => [i]), staff.ties) });
   if (isVoiceAsked(kind)) return from === to && staff.lower !== undefined && staff.lower.includes(from) === (kind === 'lowerVoice');
   if (kind === 'metronome') return from === to && staff.words?.some(([at, text]) => at === from && metronomeOf(text) !== null) === true;

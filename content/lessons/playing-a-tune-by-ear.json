@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 2,
+  "id": "playing-a-tune-by-ear",
+  "version": 1,
+  "topic": "O9",
+  "needs": ["O7", "N1", "E3"],
+  "encompasses": [{"from": "O9", "to": "O7", "weight": 0.5}, {"from": "O9", "to": "N1", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [64, 67, 62, 64, 65, 60], "marks": [{"from": 0, "to": 2, "kind": "phrase"}, {"from": 3, "to": 5, "kind": "phrase"}], "names": "E4 G4 D4 E4 F4 C4", "beats": [1, 1, 2, 1, 1, 2]}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "id": "again", "kind": "show", "blocks": [
+      {"type": "staff", "notes": [60, 64, 62, 65, 60, 64, 62, 65, 64, 62, 60], "marks": [{"from": 0, "to": 3, "kind": "motif"}, {"from": 4, "to": 7, "kind": "motifAgain"}], "names": "C4 E4 D4 F4 C4 E4 D4 F4 E4 D4 C4", "beats": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2]}
+    ] },
+    { "id": "again-copy", "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "staff", "notes": [69, 65, 60, 65, 69, 65, 67, 65], "marks": [], "names": "A4 F4 C4 F4 A4 F4 G4 F4", "fifths": -1, "beats": [1, 1, 1, 1, 1, 1, 1, 1]},
+      {"type": "task", "reason": "length"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "heard", "of": [{"notes": "C4 E4 G4 C4 E4 A4 G4", "given": 1}, {"notes": "E4 F4 G4 E4 F4 D4 C4", "given": 1}, {"notes": "D5 B4 G4 D5 B4 A4 G4", "given": 1, "fifths": 1}, {"notes": "F4 A4 C5 F4 A4 Bb4 A4", "given": 1, "fifths": -1}, {"notes": "A4 G4 Bb4 A4 G4 Bb4 A4", "given": 1, "fifths": -1}, {"notes": "G4 F4 C4 G4 F4 D4 E4", "given": 1}]}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [67, 71, 74, 71, 72, 69, 67, 67, 71, 74, 71, 69, 66, 67], "marks": [], "names": "G4 B4 D5 B4 C5 A4 G4 G4 B4 D5 B4 A4 F#4 G4", "fifths": 1, "beats": [1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 2]},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "heard", "of": [{"notes": "G4 E4 C4 G4 E4 D4 C4", "given": 1}, {"notes": "G4 A4 B4 G4 A4 B4 G4", "given": 1, "fifths": 1}, {"notes": "B4 G4 F#4 B4 G4 F#4 G4", "given": 1, "fifths": 1}, {"notes": "C5 A4 F4 C5 A4 G4 F4", "given": 1, "fifths": -1}, {"notes": "C4 D4 G4 C4 D4 E4 C4", "given": 1}, {"notes": "G4 B4 A4 G4 B4 A4 F#4", "given": 1, "fifths": 1}]}, "count": 6}
+    ] }
+  ]
+}

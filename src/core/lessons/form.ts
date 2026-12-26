@@ -1,17 +1,17 @@
 /**
  * The parts a tune is made of (ft_1_39 slice 4): A and B and the A that comes back, a theme and its variation, a verse and a
- * chorus, told by the notes alone; and the two voices one hand plays on one staff. Pure: no DOM, no engine. Never saved.
+ * chorus, the themes of a sonata's movement, told by the notes alone; and the two voices one hand plays on one staff. Pure: no DOM, no engine. Never saved.
  */
 import { noteName, spellingToMidi, type Spelling } from '../chart/pitch';
 import type { StaffWriting } from './parts';
 import { beatsInBar, startsOf, strikesOf } from './strikes';
 
 /** What a mark may call a part of a tune. */
-export const FORM_MARKS = ['partA', 'partB', 'partC', 'partAgain', 'theme', 'variation', 'verse', 'chorus', 'newNote'] as const;
+export const FORM_MARKS = ['partA', 'partB', 'partC', 'partAgain', 'theme', 'variation', 'verse', 'chorus', 'newNote', 'exposition', 'development', 'recapitulation', 'firstTheme', 'secondAway', 'secondHome'] as const;
 export type FormMark = (typeof FORM_MARKS)[number];
 export const isFormMark = (kind: string): kind is FormMark => (FORM_MARKS as readonly string[]).includes(kind);
-/** The part of a tune a question asks for: one by its letter, the first come back, what is sung between, or the notes a variation adds to its theme. */
-export const FORM_ASKED = ['partB', 'partC', 'partAgain', 'chorus', 'verseTwo', 'newNotes'] as const;
+/** The part of a tune a question asks for: one by its letter, the first come back, what is sung between, what a sonata's movement does with its themes and how its second one comes home, or the notes a variation adds to its theme. */
+export const FORM_ASKED = ['partB', 'partC', 'partAgain', 'chorus', 'verseTwo', 'newNotes', 'development', 'recapitulation', 'secondAway', 'secondHome'] as const;
 export type FormAsked = (typeof FORM_ASKED)[number];
 export const isFormAsked = (asked: string): asked is FormAsked => (FORM_ASKED as readonly string[]).includes(asked);
 
@@ -31,11 +31,35 @@ function isNew(tune: Tune, at: number): boolean {
   return theme !== null && at >= from && !theme.includes(at);
 }
 
+/** Whether the notes from `away` are the `count` notes from `home` a fifth higher or a fourth lower, in the same lengths: the second theme in the key it is first heard in. */
+function isAway({ written, beats }: Tune, home: number, away: number, count: number): boolean {
+  if (count < 2 || Math.min(home, away) < 0 || Math.max(home, away) + count > written.length) return false;
+  const apart = Array.from({ length: count }, (_, i) => spellingToMidi(written[away + i]!) - spellingToMidi(written[home + i]!));
+  return (apart[0] === 7 || apart[0] === -5) && apart.every((keys, i) => keys === apart[0] && beats[away + i] === beats[home + i]);
+}
+/** Whether the first `count` notes, two themes, come back from `at`: the first theme as it was, the second in the first one's key. */
+const comesHome = (tune: Tune, count: number, at: number): boolean =>
+  at > count && at + count <= tune.written.length && Array.from({ length: count }, (_, first) => first).some((first) => first > 1 && said(tune, 0, first - 1) === said(tune, at, at + first - 1) && isAway(tune, at + first, first, count - first));
+
+/** Whether the notes from `from` to `to` are what a mark of a sonata's movement calls them. */
+function sonataMarkRight(kind: 'exposition' | 'development' | 'recapitulation' | 'firstTheme' | 'secondAway' | 'secondHome', from: number, to: number, tune: Tune): boolean {
+  const count = to - from + 1, starts = tune.written.map((_, at) => at);
+  switch (kind) {
+    case 'exposition': return from === 0 && starts.some((at) => comesHome(tune, count, at));
+    case 'development': return from > 0 && comesHome(tune, from, to + 1);
+    case 'recapitulation': return comesHome(tune, count, from);
+    case 'firstTheme': return from === 0 || (from >= count && said(tune, from, to) === said(tune, 0, count - 1));
+    case 'secondAway': return starts.some((at) => at > to && isAway(tune, at, from, count));
+    case 'secondHome': return starts.some((at) => at + count <= from && isAway(tune, from, at, count));
+  }
+}
+
 /** Whether the notes from `from` to `to` are the part a mark calls them. */
 export function formMarkRight(kind: FormMark, from: number, to: number, tune: Tune): boolean {
   const own = said(tune, from, to), again = own === said(tune, 0, to - from);
   if (kind === 'newNote') return from === to && isNew(tune, from);
   if (to <= from) return false;
+  if (kind === 'exposition' || kind === 'development' || kind === 'recapitulation' || kind === 'firstTheme' || kind === 'secondAway' || kind === 'secondHome') return sonataMarkRight(kind, from, to, tune);
   if (kind === 'partA' || kind === 'theme') return from === 0;
   if (kind === 'partAgain') return from > to - from && again;
   if (kind === 'verse' || kind === 'chorus') return tune.written.some((_, at) => Math.abs(at - from) > to - from && said(tune, at, at + to - from) === own) === (kind === 'chorus');
@@ -47,6 +71,12 @@ export function formMarkRight(kind: FormMark, from: number, to: number, tune: Tu
 /** The places of the part asked for in a tune whose later parts start at `parts`; null where it has none. */
 export function partAsked(asked: FormAsked, tune: Tune, parts: readonly number[]): number[] | null {
   const from = [0, ...parts], spans = from.map((at, i) => [at, (from[i + 1] ?? tune.written.length) - 1] as const), texts = spans.map(([first, last]) => said(tune, first, last));
+  if (asked === 'development' || asked === 'recapitulation' || asked === 'secondAway' || asked === 'secondHome') {
+    // two themes, what is made of them, and the two again
+    if (spans.length !== 5 || texts[0] !== texts[3] || !comesHome(tune, spans[2]![0], spans[3]![0]) || !isAway(tune, spans[4]![0], spans[1]![0], spans[2]![0] - spans[1]![0])) return null;
+    const [begins, ends] = { secondAway: [1, 1], development: [2, 2], recapitulation: [3, 4], secondHome: [4, 4] }[asked] as [number, number], first = spans[begins]![0], last = spans[ends]![1];
+    return Array.from({ length: last - first + 1 }, (_, i) => first + i);
+  }
   const letters = [...new Set(texts)], first = (letter: number) => (letter < letters.length ? texts.indexOf(letters[letter]!) : -1);
   if (asked === 'newNotes') {
     const added = spans.length === 2 ? tune.written.flatMap((_, i) => (i >= parts[0]! && isNew(tune, i) ? [i] : [])) : [];
