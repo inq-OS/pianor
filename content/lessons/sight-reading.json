@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 2,
+  "id": "sight-reading",
+  "version": 1,
+  "topic": "Q3",
+  "needs": ["E3", "E4", "C8", "N1"],
+  "encompasses": [{"from": "Q3", "to": "B2", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [67, 71, 74, 71, 66, 69, 67], "marks": [{"from": 0, "to": 0, "kind": "signature"}], "names": "G4 B4 D5 B4 F#4 A4 G4", "fifths": 1, "beats": [1, 1, 1, 1, 1, 1, 2]}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "id": "pattern", "kind": "show", "blocks": [
+      {"type": "staff", "notes": [65, 67, 69, 65, 65, 67, 69, 65, 70, 65], "marks": [{"from": 0, "to": 3, "kind": "motif"}, {"from": 4, "to": 7, "kind": "motifAgain"}], "names": "F4 G4 A4 F4 F4 G4 A4 F4 Bb4 F4", "fifths": -1, "beats": [1, 1, 1, 1, 1, 1, 1, 1, 2, 2]}
+    ] },
+    { "id": "pattern-copy", "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "staff", "notes": [62, 64, 66, 69, 71, 73, 74], "marks": [{"from": 0, "to": 0, "kind": "signature"}], "names": "D4 E4 F#4 A4 B4 C#5 D5", "fifths": 2, "beats": [1, 1, 1, 1, 1, 1, 2]},
+      {"type": "task", "reason": "length"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "read", "firstSight": true, "of": [{"notes": "G4 A4 B4 G4 A4 F#4 G4", "fifths": 1, "beats": [1, 1, 1, 1, 1, 1, 2]}, {"notes": "F4 G4 A4 F4 Bb4 G4 F4", "fifths": -1, "beats": [1, 1, 1, 1, 1, 1, 2]}, {"notes": "D4 F#4 A4 F#4 G4 E4 D4", "fifths": 2, "beats": [1, 1, 1, 1, 1, 1, 2]}, {"notes": "C4 E4 D4 F4 E4 G4 C4", "beats": [1, 1, 1, 1, 1, 1, 2]}, {"notes": "B4 A4 G4 D4 E4 F#4 G4", "fifths": 1, "beats": [1, 1, 1, 1, 1, 1, 2]}, {"notes": "C5 A4 F4 A4 G4 Bb4 A4", "fifths": -1, "beats": [1, 1, 1, 1, 1, 1, 2]}, {"notes": "E4 D4 E4 G4 E4 C4", "measure": "three"}, {"notes": "A4 F#4 D4 E4 D4", "fifths": 2, "measure": "three", "beats": [1, 1, 1, 1, 2]}]}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [67, 71, 69, 67, 64, 67, 62, 67, 71, 72, 69, 66, 69, 67], "marks": [], "names": "G4 B4 A4 G4 E4 G4 D4 G4 B4 C5 A4 F#4 A4 G4", "fifths": 1, "beats": [1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 2]},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "read", "firstSight": true, "of": [{"notes": "F#4 E4 D4 F#4 A4 C#5 D5", "fifths": 2, "beats": [1, 1, 1, 1, 1, 1, 2]}, {"notes": "G4 E4 F4 D4 C4 D4 E4", "beats": [1, 1, 1, 1, 1, 1, 2]}, {"notes": "D5 B4 C5 A4 B4 G4", "fifths": 1, "beats": [1, 1, 1, 1, 2, 2]}, {"notes": "A4 Bb4 C5 A4 G4 E4 F4", "fifths": -1, "beats": [1, 1, 1, 1, 1, 1, 2]}, {"notes": "C4 C4 E4 G4 A4 B4 C5", "beats": [1, 1, 1, 1, 1, 1, 2]}, {"notes": "A4 G4 F#4 E4 F#4 A4 D4", "fifths": 2, "beats": [1, 1, 1, 1, 1, 1, 2]}, {"notes": "D4 G4 B4 A4 G4", "fifths": 1, "measure": "three", "beats": [1, 1, 1, 1, 2]}, {"notes": "F4 A4 C5 Bb4 G4", "fifths": -1, "measure": "three", "beats": [1, 1, 1, 1, 2]}]}, "count": 8}
+    ] }
+  ]
+}

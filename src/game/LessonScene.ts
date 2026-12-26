@@ -1238,10 +1238,11 @@ export class LessonScene extends PixelScene {
   /** A bar of rhythm in place of the staff: its notes, the beats' numbers while they help, the lanes under it, and Try's clean run. */
   private drawBar(): void {
     const { profiles, audio } = contextOf(this), { scale } = this.px, tries = this.run.step() === 'try';
-    const bar = this.barNow();
+    // a rhythm to play back: neither its notes nor the "+" of its half beats tell it
+    const bar = this.barNow(), unseen = !this.watched() && this.run.current()?.unseen === true;
     const top = this.mainTop + STAFF_TOP * scale, height = Math.max(1, (this.mainRows - STAFF_TOP - 2) * scale);
     bar.view = new RhythmBarView(this, bar.run, {
-      top, height, width: this.scale.width, zoom: this.scale.zoom, scale, layer: this.overStaff(), layerTop: STAFF_TOP, noteNaming: profiles.noteNaming, numbers: this.run.numbered(), boxes: this.run.numbered(),
+      top, height, width: this.scale.width, zoom: this.scale.zoom, scale, layer: this.overStaff(), layerTop: STAFF_TOP, noteNaming: profiles.noteNaming, numbers: this.run.numbered() && !unseen, boxes: this.run.numbered(), unseen,
     });
     bar.view.paint(audio.clock.nowMs(), { running: bar.running, asks: bar.running && bar.waits });
     if (!tries) return;
@@ -1309,9 +1310,9 @@ export class LessonScene extends PixelScene {
     const { task, sound } = this.run.playing()!;
     if (task?.ask || task?.pick) return sound ? this.playNotes({ answer: sound.notes }) : undefined;
     if (this.run.asked() && now.heard) return this.run.heardNow() ? this.playQuestion(now) : undefined;
-    // the shown notes of a question; the notes to copy, or a sound asked back by ear. A phrase read in the check sounds only as
+    // the shown notes of a question; the notes to copy, or a sound asked back by ear. A phrase read in the check, or at first sight, sounds only as
     // far as it was played, since hearing it would answer it
-    if (now.read && this.run.step() === 'check') this.playNotes(playedSoFar(now, now.played));
+    if (now.read && (this.run.step() === 'check' || now.firstSight)) this.playNotes(playedSoFar(now, now.played));
     else if (!this.run.asked()) this.playNotes(now);
     // a phrase to find something in sounds as it is written: the order asked is the student's to know
     else if (!now.read || (now.path && !now.repeats && !now.road && !now.lengths)) this.playNotes({ ...(now.read ? plainly(now) : {}), answer: now.shown, ...(now.given ? { chords: now.given } : {}) });

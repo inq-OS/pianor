@@ -42,8 +42,8 @@ function namedLine({ named, sign = '', number = 0, helped: help }: Pick<LessonIt
  * What an asked item's line says (d312), the same in a lesson, a test and on Kiur's shoulder: the item's own sign ("5▲", a cadence's key and name, a scale's or a figure's name) or
  * else the step's mark (none when the staff says it all), after the icon of what is asked when it is no single step: a scale, a chord, a bar tapped with the click, a hand, notes read from the staff, or played with the eyes off it; `helped`, a cadence's chords after its name, or the sign with its answer filled in.
  */
-export function askLine(kind: LessonItems['kind'] | null, line: string, item: Pick<LessonItem, 'sign' | 'helped' | 'hand' | 'cadence' | 'scale' | 'named' | 'number' | 'memory'> | undefined, helped = false): (string | Bitmap)[] {
-  const icon = kind === 'heard' ? [ICONS.ear] : item?.memory ? [TOOL_ICONS.staff, TOOL_ICONS.eyeShut] : kind !== null && ASK_ICONS[kind] ? [TOOL_ICONS[ASK_ICONS[kind]]] : item?.hand ? [item.hand === 'L' ? TOOL_ICONS.handLeft : TOOL_ICONS.handRight] : [];
+export function askLine(kind: LessonItems['kind'] | null, line: string, item: Pick<LessonItem, 'sign' | 'helped' | 'hand' | 'cadence' | 'scale' | 'named' | 'number' | 'memory' | 'unseen'> | undefined, helped = false): (string | Bitmap)[] {
+  const icon = kind === 'heard' || item?.unseen ? [ICONS.ear] : item?.memory ? [TOOL_ICONS.staff, TOOL_ICONS.eyeShut] : kind !== null && ASK_ICONS[kind] ? [TOOL_ICONS[ASK_ICONS[kind]]] : item?.hand ? [item.hand === 'L' ? TOOL_ICONS.handLeft : TOOL_ICONS.handRight] : [];
   const said = item?.named ? namedLine(item, helped) : item?.scale ? `${scaleName(item.scale, item.sign!)}${!helped ? MARK.up : item.helped ? ` ${item.helped}` : ''}` : item?.cadence ? `${item.sign} ${t(`lessons.cadence.${item.cadence}`)}${helped ? ` ${cadenceSign(item.cadence)}` : ''}` : (helped ? item?.helped : undefined) ?? item?.sign ?? line;
   return said === '' ? icon : [...icon, said];
 }

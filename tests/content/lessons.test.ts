@@ -85,7 +85,7 @@ describe('the shipped lessons', () => {
         run.press({ kind: 'on', midi: key, velocity: 80, timeMs: guard * 500 } as never);
       }
       // what does not fit on one staff is shown and copied in two rounds
-      const rounds = ['modes', 'non-chord-tones', 'accompaniment-patterns', 'lines-and-spaces', 'hand-positions', 'chord-symbols', 'double-sharps-and-flats', 'five-finger-patterns', 'whole-tone-scale', 'thumb-under', 'scale-fingerings', 'arpeggio-fingerings', 'ninth-chords', 'motif-and-phrase', 'marcato-staccatissimo-portato', 'sudden-accents', 'tempo-words', 'changing-tempo', 'dal-segno-al-coda', 'octave-signs', 'courtesy-accidentals', 'grace-notes', 'appoggiatura', 'mordents', 'glissando', 'metronome-mark', 'odd-meters', 'other-tuplets', 'bar-repeats', 'simile', 'lead-sheet', 'hand-signs', 'two-voices', 'sustain-pedal', 'finding-a-heard-note', 'cadences-by-ear', 'major-or-minor-by-ear'].includes(source.id) ? 2 : source.id === 'character-words' ? 3 : 1;
+      const rounds = ['modes', 'non-chord-tones', 'accompaniment-patterns', 'lines-and-spaces', 'hand-positions', 'chord-symbols', 'double-sharps-and-flats', 'five-finger-patterns', 'whole-tone-scale', 'thumb-under', 'scale-fingerings', 'arpeggio-fingerings', 'ninth-chords', 'motif-and-phrase', 'marcato-staccatissimo-portato', 'sudden-accents', 'tempo-words', 'changing-tempo', 'dal-segno-al-coda', 'octave-signs', 'courtesy-accidentals', 'grace-notes', 'appoggiatura', 'mordents', 'glissando', 'metronome-mark', 'odd-meters', 'other-tuplets', 'bar-repeats', 'simile', 'lead-sheet', 'hand-signs', 'two-voices', 'sustain-pedal', 'finding-a-heard-note', 'cadences-by-ear', 'major-or-minor-by-ear', 'a-hard-spot-slowly', 'sight-reading'].includes(source.id) ? 2 : ['character-words', 'learning-a-piece-bar-by-bar'].includes(source.id) ? 3 : 1;
       expect(steps).toEqual([...Array.from({ length: rounds }, () => ['show', 'copy']).flat(), 'pitfall', 'try', 'playAlong', 'check']);
       expect(run.medal()).toBe('gold');
     }
@@ -98,8 +98,9 @@ describe('the shipped lessons', () => {
   it.each(sources.map((s) => [s.id, s] as const))('%s has six phrases to read or more, none written twice', (_, source) => {
     const task = source.steps.flatMap((s) => s.blocks).find((b) => b.type === 'task' && b.items?.kind === 'read');
     if (task?.type !== 'task' || task.items?.kind !== 'read') return;
-    const phrases = task.items.of.map((p) => `${p.fifths ?? 0} ${p.notes}`);
+    const phrases = task.items.of.map((p) => `${p.fifths ?? 0} ${p.notes} ${p.words?.map(([, word]) => word).join() ?? ''}`);
     expect(new Set(phrases).size).toBe(phrases.length);
-    expect(phrases.length).toBeGreaterThanOrEqual(6);
+    // a piece put together from its bars is not drawn from
+    if (!task.items.inOrder) expect(phrases.length).toBeGreaterThanOrEqual(6);
   });
 });

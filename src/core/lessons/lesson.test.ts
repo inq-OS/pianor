@@ -8,7 +8,8 @@ import { diatonicIndex, midiToSpelling, noteName, parseNoteName, spellingToMidi,
 import { strings } from '../text/strings.ts';
 import { loadCatalog } from './catalog.ts';
 import { lessonChart } from './chart.ts';
-import { chordSymbol, itemsSchema, lessonItems, loadLessons, MAJOR_SCALE, signsOfKey, spellingsOf, staffPlaceOf, standingMarks, turnedNumbers, type LessonItem, type LessonItems } from './lesson.ts';
+import { chordSymbol, itemsSchema, lessonItems, loadLessons, MAJOR_SCALE, signsOfKey, spellingsOf, staffPlaceOf, standingMarks, staysInLesson, turnedNumbers, type LessonItem, type LessonItems } from './lesson.ts';
+import { rhythmQuestion } from './rhythm.ts';
 import { takeKey } from './strikes.ts';
 
 const catalog = loadCatalog(catalogJson);
@@ -861,5 +862,46 @@ describe('moving a phrase, the thumb, chords from outside the key and ninths (ft
     for (const [played, midi] of [36, 62, 64, 67, 70].entries()) item = takeKey(item, played, midi)!;
     expect(item.answer).toEqual([36, 62, 64, 67, 70]);
     expect(load('C3 Bb4 E5 A5', [{ from: 0, to: 3, kind: 'dominantThirteenth' }], { chords: [4] })).not.toThrow();
+  });
+});
+
+describe('phrases asked in the order they are written (ft_1_39.AC18)', () => {
+  const items = itemsSchema.parse({ kind: 'read', inOrder: true, of: [{ notes: 'C4 D4' }, { notes: 'E4 F4' }, { notes: 'C4 D4 E4 F4' }] });
+  it('begins with the first whatever the seed, and goes on after the one before', () => {
+    const order = [[60, 62], [64, 65], [60, 62, 64, 65]];
+    for (const seed of ['a', 'b', 'c']) {
+      const first = lessonItems(items, seed, 4);
+      expect(first.map((item) => item.shown)).toEqual([...order, order[0]]);
+      expect(lessonItems(items, seed, 2, first[0]).map((item) => item.shown)).toEqual([order[1], order[2]]);
+    }
+  });
+
+  it('keeps its place where the same notes come again at another speed, and is not one of Kiur\'s cards', () => {
+    const twice = itemsSchema.parse({ kind: 'read', inOrder: true, of: [{ notes: 'C4 D4 E4 F4', words: [[0, '♩ = 60']] }, { notes: 'G4 F4' }, { notes: 'C4 D4 E4 F4', words: [[0, '♩ = 120']] }, { notes: 'A4 G4' }] });
+    const third = lessonItems(twice, 'a', 3)[2]!;
+    expect(lessonItems(twice, 'a', 1, third)[0]!.shown).toEqual([69, 67]);
+    expect(staysInLesson(twice)).toBe(true);
+  });
+});
+
+describe('phrases read at first sight (ft_1_39.AC20)', () => {
+  it('asks none twice before all were read', () => {
+    const items = itemsSchema.parse({ kind: 'read', firstSight: true, of: ['C4 D4', 'E4 F4', 'G4 A4', 'D4 E4', 'F4 G4'].map((notes) => ({ notes })) });
+    for (const seed of ['a', 'b', 'c', 'd']) expect(new Set(lessonItems(items, seed, 5).map((item) => item.shown.join())).size).toBe(5);
+  });
+});
+
+describe('a rhythm heard, not seen (ft_1_39.AC19)', () => {
+  it.each(['r4 4 2', '4 4 2 | r2 2', '4 4 4 4 + (4 4 4 4)', '4 4 2 + r1', '4 r8t r8t r8t 2'])('refuses %s, whose rests or silent click would be told by the screen', (bar) => {
+    expect(itemsSchema.safeParse({ kind: 'rhythm', heard: true, bars: [bar, '2 2'] }).success).toBe(false);
+    expect(itemsSchema.safeParse({ kind: 'rhythm', bars: [bar, '2 2'] }).success).toBe(true);
+  });
+  it('has the game play each bar first, and is tapped', () => {
+    const items = itemsSchema.parse({ kind: 'rhythm', heard: true, bars: ['4 4 2', '2 4 4'] });
+    for (const item of lessonItems(items, 'a', 4)) {
+      expect(item.unseen).toBe(true);
+      expect(rhythmQuestion(item, 72, true).step).toBe('hear');
+    }
+    expect(lessonItems(itemsSchema.parse({ kind: 'rhythm', bars: ['4 4 2', '2 4 4'] }), 'a', 1)[0]!.unseen).toBeUndefined();
   });
 });

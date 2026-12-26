@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 2,
+  "id": "learning-a-piece-bar-by-bar",
+  "version": 1,
+  "topic": "Q1",
+  "needs": ["N1", "C8"],
+  "encompasses": [{"from": "Q1", "to": "N1", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [64, 62, 60, 64, 65, 64, 62], "marks": [], "names": "E4 D4 C4 E4 F4 E4 D4", "beats": [1, 1, 1, 1, 1, 1, 2]}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "id": "first", "kind": "show", "blocks": [
+      {"type": "staff", "notes": [64, 62, 60, 64], "marks": [], "names": "E4 D4 C4 E4", "beats": [1, 1, 1, 1]}
+    ] },
+    { "id": "first-copy", "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "id": "second", "kind": "show", "blocks": [
+      {"type": "staff", "notes": [65, 64, 62], "marks": [], "names": "F4 E4 D4", "beats": [1, 1, 2]}
+    ] },
+    { "id": "second-copy", "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "staff", "notes": [60, 62, 64, 60, 65, 64, 62], "marks": [], "names": "C4 D4 E4 C4 F4 E4 D4", "beats": [1, 1, 1, 1, 1, 1, 2]},
+      {"type": "task", "reason": "length"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "read", "inOrder": true, "of": [{"notes": "C4 E4 G4 E4"}, {"notes": "F4 D4 E4", "beats": [1, 1, 2]}, {"notes": "C4 E4 G4 E4 F4 D4 E4", "beats": [1, 1, 1, 1, 1, 1, 2]}, {"notes": "G4 F4 E4 D4 E4 D4 C4", "beats": [1, 1, 1, 1, 1, 1, 2]}, {"notes": "C4 E4 G4 E4 F4 D4 E4 G4 F4 E4 D4 E4 D4 C4", "beats": [1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 2]}]}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [64, 62, 60, 64, 65, 64, 62, 64, 62, 60, 64, 67, 62, 60], "marks": [], "names": "E4 D4 C4 E4 F4 E4 D4 E4 D4 C4 E4 G4 D4 C4", "beats": [1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 2]},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "read", "inOrder": true, "of": [{"notes": "G4 E4 C4 E4"}, {"notes": "D4 F4 A4", "beats": [1, 1, 2]}, {"notes": "G4 E4 C4 E4 D4 F4 A4", "beats": [1, 1, 1, 1, 1, 1, 2]}, {"notes": "G4 A4 F4 D4 E4 D4 C4", "beats": [1, 1, 1, 1, 1, 1, 2]}, {"notes": "G4 E4 C4 E4 D4 F4 A4 G4 A4 F4 D4 E4 D4 C4", "beats": [1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 2]}]}, "count": 5}
+    ] }
+  ]
+}

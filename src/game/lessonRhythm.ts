@@ -35,7 +35,7 @@ export class LessonBar {
   private done = false;
 
   constructor(readonly id: string, item: LessonItem, private readonly audio: GameContext['audio'], private readonly heard: boolean, private readonly on: { readonly judged?: (played: BarPlayed) => void; readonly over: () => void }) {
-    this.run = runOf(rhythmQuestion(item, beatsFor(item, LESSON_BPM), heard));
+    this.run = runOf(rhythmQuestion(item, beatsFor(item, LESSON_BPM), heard || item.unseen === true));
   }
 
   /** The game's own bar begins by itself, with its count. */
