@@ -157,7 +157,7 @@ export const PICTURES: Record<string, (phase: SkyPhase) => ToolPicture> = {
     const picture = paintKnoll(world(), plan, phase);
     // the clouds drift in the game; here they stand where they are painted, behind the stems, as with reduced motion
     const at = (o: Overlay, frame: number) => ({ bitmap: o.frames[frame]!, x: o.x, y: o.y });
-    const smoke = smokeFrames(1, -1, plan.fire, picture.smoke);
+    const smoke = smokeFrames(1, KNOLL_WAY, plan.fire, picture.smoke);
     return {
       bitmap: laid(picture.frames[0]!, water(picture.water), ...picture.clouds, at(picture.fore, 0), at(picture.embers, 1), at(smoke, 0)),
       palette: picture.palette,

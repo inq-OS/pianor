@@ -3,6 +3,7 @@ import { DOCKS } from '../../src/core/layout/docks';
 import { DOCKS_HUT_HEADING, DOCKS_HUT_INSIDE_HEADING, DOCKS_HUT_WAY } from '../../src/core/layout/docksHut';
 import { LIGHTHOUSE_HEADINGS } from '../../src/core/layout/lighthouseFoot';
 import { PLAZA_HEADING } from '../../src/core/layout/plaza';
+import { ROOM_WAY } from '../../src/core/layout/room';
 import { windWay } from '../../src/core/sky/wind';
 import { SCENE_LIVES } from '../../src/game/adventure/sceneLife';
 import { footView } from '../../src/game/ui/pixel/keri/footSet';
@@ -27,6 +28,7 @@ describe('one wind blows over all of Keri\'s scenes (ft_1_14.AC9)', () => {
 
   it('ft_1_14.AC9 the clouds go to the left on the knoll, over the plaza and behind the docks\' hut, and to the right only where one looks north', () => {
     const ways = Object.fromEntries(Object.entries(SCENE_LIVES).map(([id, { way }]) => [id, way]));
+    expect(ROOM_WAY).toBe(-1);
     expect(ways).toEqual({ knoll: -1, plaza: -1, 'docks-hut': -1, 'docks-hut-inside': -1, crossroads: -1, 'lighthouse-foot': -1, 'lighthouse-back': 1, docks: 1 });
   });
 });

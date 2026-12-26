@@ -312,8 +312,7 @@ class KnollPainter {
     this.front = new Uint8Array(this.w * this.h);
     this.land = new StillPart(this.w * this.h);
     this.sky = new SkyMask(this.w, this.h);
-    // the wind of this view blows east, to the viewer's left
-    this.live = new LiveRecorder(this.w, this.h, () => this.px, this.hz, -1, R.foam, KNOLL_STROKES);
+    this.live = new LiveRecorder(this.w, this.h, () => this.px, this.hz, WAY, R.foam, KNOLL_STROKES);
     const inside = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < this.w && y < this.h;
     this.ground = {
       width: this.w,

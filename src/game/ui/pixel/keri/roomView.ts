@@ -1,6 +1,6 @@
 import type { Rect } from '../../../../core/layout/rect.ts';
 import type { SkyPhase } from '../../../../core/sky/skyPhase.ts';
-import { windWay } from '../../../../core/sky/wind.ts';
+import { ROOM_WAY } from '../../../../core/layout/room.ts';
 import { blit, createBitmap, type Bitmap } from '../bitmap.ts';
 import { clamp01 } from '../paint/ease.ts';
 import { fbm, hash2, noise2 } from '../paint/noise.ts';
@@ -34,9 +34,6 @@ export interface RoomPanes { side: Rect; left: Rect; right: Rect }
 const LIGHT: Record<SkyPhase, { side: number; disc: 'none' | 'sun' | 'moon' }> = {
   day: { side: 1, disc: 'none' }, dawn: { side: -1, disc: 'none' }, dusk: { side: 1, disc: 'sun' }, night: { side: 1, disc: 'moon' },
 };
-
-/** The way one looks out of each window, as a compass bearing in degrees: the back wall's over the sea, the side one at the lighthouse. */
-const HEADING: Readonly<Record<keyof RoomPanes, number>> = { left: 180, right: 180, side: 90 };
 
 /** The clouds, by the window they drift in and where in it (shares of its width and height): no two alike. */
 const CLOUDS: readonly { pane: keyof RoomPanes; at: readonly [number, number]; spec: CurlSpec }[] = [
@@ -110,7 +107,7 @@ class View {
   private clouds(): void {
     for (const cloud of CLOUDS) {
       const p = this.panes[cloud.pane];
-      blit(this.bitmap, tintedCloud(cloud.spec, windWay(HEADING[cloud.pane]), R.cloud), Math.round(p.x + cloud.at[0] * p.w), Math.round(p.y + cloud.at[1] * p.h));
+      blit(this.bitmap, tintedCloud(cloud.spec, ROOM_WAY, R.cloud), Math.round(p.x + cloud.at[0] * p.w), Math.round(p.y + cloud.at[1] * p.h));
     }
   }
 

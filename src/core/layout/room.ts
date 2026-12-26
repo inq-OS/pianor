@@ -1,3 +1,4 @@
+import { windWay } from '../sky/wind.ts';
 import { ART_DETAIL } from './frame.ts';
 import type { Rect } from './rect.ts';
 
@@ -131,6 +132,8 @@ export const ROOM = {
   portrait: { x: -0.3, y: 1.75 },
   shield: { x: 0.52, y: 1.86 },
 } as const;
+/** The way the island's wind blows past the room's windows: the two over the sea look south, and the lighthouse's, which looks along the wind, shows the same. */
+export const ROOM_WAY = windWay(180);
 
 const RAD = Math.PI / 180;
 

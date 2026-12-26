@@ -299,8 +299,7 @@ class CrossroadsPainter {
     this.sky = new SkyMask(this.w, this.h);
     this.slab = new Uint8Array(this.w * this.h);
     this.still = new StillPart(this.w * this.h);
-    // the wind of this view blows from the south-west, to the viewer's left
-    this.live = new LiveRecorder(this.w, this.h, () => this.px, this.hz, -1, R.foam, CROSSROADS_STROKES);
+    this.live = new LiveRecorder(this.w, this.h, () => this.px, this.hz, WAY, R.foam, CROSSROADS_STROKES);
     this.bows = Int16Array.from({ length: this.w }, (_, x) => Math.round(BOW * ((x - this.w / 2) / (this.w / 2)) ** 2));
     this.edges = this.swellEdges();
   }
