@@ -1,3 +1,4 @@
+import { paintSky as paintKeriSky } from './kit/sky.ts';
 import { KNOLL_CLEARING, KNOLL_FIRE, KNOLL_MOON, KNOLL_PLATEAU, KNOLL_WAY as WAY, knollCrest, knollShore, type KnollPlan, type KnollShore } from '../../../../core/layout/knoll.ts';
 import type { SkyPhase } from '../../../../core/sky/skyPhase.ts';
 import type { World } from '../../../../core/world/world.ts';
@@ -12,11 +13,12 @@ import { moonlitFoot } from '../paint/moonlit.ts';
 import type { SmokeTones } from '../paint/smoke.ts';
 import { paintRack, type KnollFeast } from './knollFeast.ts';
 import { tintedCloud, type CurlSpec } from './curlCloud.ts';
-import { KERI_HOURS, scenePalette, type Hour } from './keriPalette.ts';
+import { KERI_HOURS, KNOLL_PALETTE, type Hour } from './keriPalette.ts';
 import { bushAt, rose, stem } from './kit/bushes.ts';
 import { blades, blooms, clump, grassDryness, gravel, meadow, moss, swells, type ClumpDepth } from './kit/grass.ts';
-import { optionsOf, type KitBrush, type KitGround } from './kit/kit.ts';
-import { beside, lump, part, scatter } from './kit/shape.ts';
+import { brushOn, optionsOf, type KitBrush, type KitGround } from './kit/kit.ts';
+import { sea } from './kit/water.ts';
+import { lump, part, scatter } from './kit/shape.ts';
 
 /**
  * The picture of the grassy knoll (ft_1_19.AC9), painted as pixel art and not as a lit set: 2D pixel art with
@@ -48,7 +50,7 @@ const LIGHT: Record<SkyPhase, { side: number; glint: number; warm: number }> = {
 };
 
 /** The knoll paints with Keri's shared palette alone; it has no colours of its own. */
-const SHARED = scenePalette();
+const SHARED = KNOLL_PALETTE;
 /** A run's named tones, for things painted flat (a blade, a pebble, a stroke). */
 const R = SHARED.run;
 /** The whole runs, with the colours between the named tones, for what shades off (the sky, the sea, the hill's body); d111. */
@@ -102,11 +104,6 @@ export const KNOLL_CLOUDS: readonly { at: readonly [number, number]; spec: CurlS
 /** The far meadow's streaks: the pale greens and the golds, without their darkest. */
 const MEADOW = part(F.far, R.far[1]!, R.far[3]!), MEADOW_DRY = part(F.dry, R.dry[1]!, R.dry[3]!);
 
-
-/** A wave's stroke is this many places up the sea's whole run from the water under it, and its shadow as many down. */
-const WAVE = 2;
-/** The knoll's strokes lie about twice as thick as the kit's sea's (`LiveWater.cover`). */
-const KNOLL_STROKES = 2.2;
 
 /**
  * The dog roses (kibuvits) that close the left side, before the ground that carries on to the left (corner
@@ -301,7 +298,7 @@ class KnollPainter {
   /** The plateau as the kit's grass sees it: its crest, how far down a pixel is, its light, the trodden place, what is covered. */
   private readonly ground: KitGround;
 
-  constructor(world: World, plan: KnollPlan, phase: SkyPhase) {
+  constructor(world: World, plan: KnollPlan, private readonly phase: SkyPhase) {
     this.w = plan.fine.w;
     this.h = plan.fine.h;
     this.hz = plan.horizon;
@@ -312,7 +309,7 @@ class KnollPainter {
     this.front = new Uint8Array(this.w * this.h);
     this.land = new StillPart(this.w * this.h);
     this.sky = new SkyMask(this.w, this.h);
-    this.live = new LiveRecorder(this.w, this.h, () => this.px, this.hz, WAY, R.foam, KNOLL_STROKES);
+    this.live = new LiveRecorder(this.w, this.h, () => this.px, this.hz, WAY, R.foam);
     const inside = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < this.w && y < this.h;
     this.ground = {
       width: this.w,
@@ -358,12 +355,9 @@ class KnollPainter {
   private paintSky(): void {
     const { w, hz, hour } = this;
     this.sky.sky = true;
-    for (let y = 0; y <= hz; y++) for (let x = 0; x < w; x++) {
-      let t = Math.pow(y / hz, 0.85);
-      // the low sun warms the sky on its side, near the horizon
-      if (hour.warm !== 0) t += 0.3 * clamp01(hour.warm > 0 ? (x - w * 0.3) / (w * 0.7) : (w * 0.7 - x) / (w * 0.7)) * (y / hz) ** 2 - 0.12;
-      this.put(x, y, scatter(F.sky, clamp01(t), x, y, 1));
-    }
+    // the low sun warms the sky on its side, near the horizon
+    const warm = (x: number, down: number): number => 0.3 * clamp01(hour.warm > 0 ? (x - w * 0.3) / (w * 0.7) : (w * 0.7 - x) / (w * 0.7)) * down ** 2 - 0.12;
+    paintKeriSky((x, y, c) => this.put(x, y, c), F.sky, { width: w, horizon: hz, ...(hour.warm === 0 ? {} : { warm }) });
     if (hour.night) this.stars();
     // the haze over the far water
     for (let x = 0; x < w; x++) if (hash2(x >> 2, 3, 14) > 0.3) this.put(x, hz - 1, R.sky[4]!);
@@ -389,35 +383,13 @@ class KnollPainter {
 
   // ---- the sea
 
-  /** The sea's tone at a pixel: dark under the horizon, paler toward the viewer and palest in the shallows. */
-  private seaTone(x: number, y: number): number {
-    const depth = y - this.hz;
-    if (depth <= 1) return 0;
-    let t = 0.2 + 0.5 * clamp01(depth / 50);
-    const water = this.shore[x]!.water;
-    if (water <= this.crest[x]!) t += 0.3 * smooth(7, 0, water - y);
-    // the light's road on the water: paler under the sun or the moon
-    t += 0.14 * Math.exp(-(((x - this.hour.glint) / (30 + depth * 1.6)) ** 2));
-    return clamp01(t);
-  }
-
   private paintSea(): void {
-    const { w, hz } = this;
-    const end = (x: number): number => Math.ceil(this.landTop(x)) + 1;
-    for (let x = 0; x < w; x++) for (let y = hz; y <= end(x); y++) this.put(x, y, scatter(F.sea, this.seaTone(x, y), x, y, 1.5));
-    // wave strokes: short and close under the horizon, longer and further apart toward the viewer, each a lighter line
-    // with a darker one under it near the viewer; the game lights them as it runs (`paint/live.ts`)
-    let y = hz + 3;
-    for (let row = 0; y < hz + 64; row++) {
-      const depth = y - hz;
-      for (let px = 0; px < w; px++) {
-        if (y >= end(px) - 1) continue;
-        const base = this.seaTone(px, y);
-        this.live.stroke(px, y, beside(F.sea, base, WAVE), 0, depth > 10 && y + 1 < end(px) - 1 ? beside(F.sea, base, -WAVE) : 0);
-      }
-      y += Math.max(2, Math.round(1.6 + depth * 0.085));
-    }
-    this.seaLights(end);
+    const { w, hz } = this, end = Array.from({ length: w }, (_, x) => Math.ceil(this.landTop(x)) + 1);
+    sea.paint({ ...brushOn({ width: w, height: this.h, pixels: this.px }, SHARED, this.phase, 0), live: this.live }, {
+      width: w, height: this.h, horizon: hz, glint: this.hour.glint, stands: [],
+      place: (x, y) => (y > end[x]! ? null : { rows: this.shore[x]!.water <= this.crest[x]! ? this.shore[x]!.water - y : Infinity }),
+    }, optionsOf(sea, undefined, { way: WAY }), 0);
+    this.seaLights((x) => end[x]!);
   }
 
   /** What lies on the water: the light's glints, a ship far out, and the surf along the shore. */

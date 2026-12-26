@@ -163,9 +163,9 @@ Check: `src/game/ui/pixel/keri/mapPicture.test.ts` "the lighthouse stands up fro
 
 **Sky and background are butter smooth; grain and pixel-art crispness lie only on things.** Features: ft_1_19.
 
-A grainy sky looks sore: as in MI2 the sky and background are smooth and the details and buildings pixel art. An outdoor sky is a long run of small steps (`scenePalette(own, use, { sky: 3 })`), one tone to a row, with no dither and no grain, and the open water takes no grain; stone, wood and plants keep the grain of scanned paint (`paint/grain.ts`, art-direction rule 12). Because grain has more than one meaning here, when grain is asked for the painter first asks which is meant before changing a picture.
+A grainy sky looks sore: as in MI2 the sky and background are smooth and the details and buildings pixel art. An outdoor sky is a long run of small steps (`scenePalette(own, use, { sky: 3 })`) in soft level strokes of near tones, with no dither and no grain, and the open water takes no grain; every scene shows the same sky (the docks hut's) and the same sea (the knoll's), art-direction rule 27; stone, wood and plants keep the grain of scanned paint (`paint/grain.ts`, art-direction rule 12). Because grain has more than one meaning here, when grain is asked for the painter first asks which is meant before changing a picture.
 
-Check: `src/game/ui/pixel/keri/keriPalette.test.ts` "a scene may ask for a smoother sky: its run has no step of lightness over what was asked"
+Check: `src/game/ui/pixel/keri/keriPalette.test.ts` "a scene may ask for a smoother sky: its run has no step of lightness over what was asked"; `tools/art/oneSkyOneSea.test.ts`
 
 ## d176
 

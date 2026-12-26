@@ -14,7 +14,7 @@ import { privatePortrait } from '../../src/game/room/privatePortrait.ts';
 import { blit, createBitmap, type Bitmap } from '../../src/game/ui/pixel/bitmap.ts';
 import { docksPalette, docksRuns, paintDocks } from '../../src/game/ui/pixel/keri/docksPicture.ts';
 import { lanternPalette, lanternRuns, paintLantern } from '../../src/game/ui/pixel/keri/lanternPicture.ts';
-import { APART, scenePalette } from '../../src/game/ui/pixel/keri/keriPalette.ts';
+import { APART, KNOLL_PALETTE } from '../../src/game/ui/pixel/keri/keriPalette.ts';
 import { crossroadsPalette, crossroadsRuns, paintCrossroads } from '../../src/game/ui/pixel/keri/crossroadsPicture.ts';
 import { knollPalette, paintKnoll } from '../../src/game/ui/pixel/keri/knollPicture.ts';
 import { paintPlaza, plazaPalette, plazaRuns } from '../../src/game/ui/pixel/keri/plazaPicture.ts';
@@ -164,7 +164,7 @@ export const PICTURES: Record<string, (phase: SkyPhase) => ToolPicture> = {
       day: knollPalette('day'),
       horizon: plan.horizon,
       clouds: picture.clouds.map((c) => c.bitmap), way: KNOLL_WAY,
-      runs: scenePalette().fine,
+      runs: KNOLL_PALETTE.fine,
       kinds: SHARED_KINDS,
       apart: APART,
       shared: true,

@@ -1,3 +1,4 @@
+import { paintSky as paintKeriSky } from './kit/sky.ts';
 import { BOULDER, DOCKS_ROCKS, DOCKS_WAY, JETTY, docksGround, docksHorizon, docksProject, docksShore, jettyAt, type DocksPlan, type DocksShore } from '../../../../core/layout/docks.ts';
 import type { SkyPhase } from '../../../../core/sky/skyPhase.ts';
 import type { World } from '../../../../core/world/world.ts';
@@ -48,10 +49,10 @@ const part = (whole: readonly number[], from: number, to: number): readonly numb
 
 const PEBBLE = part(F.shingle, R.shingle[0]!, R.shingle[3]!);
 /**
- * The runs the grain of scanned paint goes over: all but the embers' (a light keeps its own colours), the clouds' and
- * the sky's (a sky is smooth, as on the harbour: a long run of small steps, one tone to a row, art-direction rule 12).
+ * The runs the grain of scanned paint goes over: all but the embers' (a light keeps its own colours), the clouds',
+ * the sky's and the sea's (those two are the island's shared ones and take no grain, art-direction rule 27).
  */
-const GRAIN_RUNS = Object.entries(F).filter(([name]) => !['ember', 'cloud', 'sky'].includes(name)).map(([name, run]) => (name === 'sea' ? { run, dash: 3 } : run));
+const GRAIN_RUNS = Object.entries(F).filter(([name]) => !['ember', 'cloud', 'sky', 'sea'].includes(name)).map(([, run]) => run);
 
 export function docksPalette(phase: SkyPhase): readonly number[] {
   return SHARED.at(phase);
@@ -243,11 +244,8 @@ class DocksPainter {
     const { w, hz, hour } = this;
     this.sky.sky = true;
     // down to the horizon (straight; `docksHorizon` still follows `DOCKS.bow`)
-    for (let x = 0; x < w; x++) for (let y = 0, end = Math.round(docksHorizon(x)); y <= end; y++) {
-      let t = Math.min(1, Math.pow(y / hz, 0.85));
-      if (hour.warm !== 0) t += 0.3 * clamp01(hour.warm > 0 ? (x - w * 0.3) / (w * 0.7) : (w * 0.7 - x) / (w * 0.7)) * (y / hz) ** 2 - 0.12;
-      this.put(x, y, tone(F.sky, clamp01(t), x, y));
-    }
+    const warm = (x: number, down: number): number => 0.3 * clamp01(hour.warm > 0 ? (x - w * 0.3) / (w * 0.7) : (w * 0.7 - x) / (w * 0.7)) * down ** 2 - 0.12;
+    paintKeriSky((x, y, c) => this.put(x, y, c), F.sky, { width: w, horizon: hz, foot: (x) => Math.round(docksHorizon(x)), ...(hour.warm === 0 ? {} : { warm }) });
     if (hour.night) this.stars();
     this.sky.sky = false;
     // the haze over the far water
@@ -297,7 +295,7 @@ class DocksPainter {
         else this.put(x, y, tone(PEBBLE, 0.12 + 0.55 * smooth(0.18, 0.82, band), x, y, 0));
       }
     }
-    // the sea, its far band, body and shallows and its wave strokes (`water/sea` of the kit, after the Phatt dock)
+    // the island's one sea (`water/sea` of the kit), paler in the shallows, and its wave strokes
     sea.paint(this.brush(look), this.seaGround(), this.seaOptions(), 0);
   }
 
@@ -336,17 +334,11 @@ class DocksPainter {
         const far = g ? this.edge(x) : 0;
         return g && g.z > far ? { shore: g.z - far, gx: g.x, gz: g.z } : null;
       },
-      // at night a broad plane of the bay catches the moon, in two flat bands with ragged edges along the swell, as the
-      // 1991 nights light one big plane pale; the rest of the sea stays deep
-      moon: (x, y) => {
-        const depth = y - hz, wobble = 10 * (fbm(x / 30, depth / 5, 2, 215) - 0.5);
-        return smooth(w * 0.5, w * 0.3, x + wobble * 2) * smooth(10, 22, depth + wobble) * smooth(92, 70, depth + wobble);
-      },
     };
   }
 
   private seaOptions(): SeaOptions {
-    return optionsOf(sea, undefined, { band: 33, way: DOCKS_WAY });
+    return optionsOf(sea, undefined, { way: DOCKS_WAY });
   }
 
   /** The pale bands round the legs and boulders (`water/rings`) and the dark reflections under the legs (`water/reflection`). */

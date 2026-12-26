@@ -1,3 +1,4 @@
+import { paintSky as paintKeriSky } from './kit/sky.ts';
 import { LANTERN, LANTERN_SHAPE, LANTERN_WAY, lanternEye, lanternProject, lanternSight, type LanternPlan } from '../../../../core/layout/lantern.ts';
 import type { SkyPhase } from '../../../../core/sky/skyPhase.ts';
 import { insideRing, type World, type WorldPoint } from '../../../../core/world/world.ts';
@@ -44,7 +45,7 @@ const SHARED = scenePalette({
   tin: [0x4a5a74, 0x8098ac, 0xc0d2d8],
   boards: [0x2e5644, 0x4a927e, 0x9ccec6],
   wood: KIT_WOOD,
-}, ['grass', 'dry', 'far', 'shingle', 'stone', 'bush', 'near', 'rose', 'bloom']);
+}, ['grass', 'dry', 'far', 'shingle', 'stone', 'bush', 'near', 'rose', 'bloom'], { sky: 6 }); // the finest sky the palette's 256 places leave room for
 const R = SHARED.run;
 const F = SHARED.fine;
 
@@ -53,7 +54,7 @@ const TURF = part(F.grass, R.grass[0]!, R.grass[3]!);
 const TURF_DRY = part(F.dry, R.dry[0]!, R.dry[2]!);
 const PEBBLE = part(F.shingle, R.shingle[0]!, R.shingle[3]!);
 /** The runs the grain of scanned paint goes over: not the sky (its tones lie far apart at dusk; the room taught that grain there reads as noise), not the clouds, not the lights. */
-const GRAIN_RUNS = [{ run: F.sea, dash: 3 }, F.grass, F.dry, F.shingle, F.stone, F.bush, F.iron, F.plaster, F.tin, F.boards, F.wood];
+const GRAIN_RUNS = [F.grass, F.dry, F.shingle, F.stone, F.bush, F.iron, F.plaster, F.tin, F.boards, F.wood];
 
 export function lanternPalette(phase: SkyPhase): readonly number[] {
   return SHARED.at(phase);
@@ -69,8 +70,6 @@ export const LIGHT_LOOKS = 3;
 
 /** The moon's place in the night's sky: over the island's far end, clear of the scroll of names, which covers the picture's left in the game. */
 const MOON = { x: 262, y: 84, r: 8 } as const;
-/** The plane of the water left of the island that catches the moon: full left of `from`, none right of `to` (fine pixels). */
-const MOON_WATER = { from: 200, to: 310 } as const;
 /** Where the sun sets on the horizon in this view (at about 302 degrees): over the open water between the island's far end and the lantern. */
 const SUNSET = 286;
 
@@ -481,14 +480,9 @@ class LanternPainter {
   private paintSky(): void {
     const { w, hz, hour } = this;
     this.sky.sky = true;
-    for (let x = 0; x < w; x++) for (let y = 0; y <= hz; y++) {
-      let t = Math.min(1, Math.pow(y / hz, 0.85));
-      // a low sun warms the sky's foot on its side, in the same bands
-      if (hour.warm !== 0) t += 0.3 * clamp01(hour.warm > 0 ? (x - w * 0.3) / (w * 0.7) : 1 - Math.abs(x - SUNSET) / (w * 0.62)) * (y / hz) ** 2 - 0.12;
-      // long level strokes of the brush, a place or two along the run
-      t += (fbm(x / 90, y / 4, 2, 301) - 0.5) * 0.1;
-      this.put(x, y, tone(F.sky, clamp01(t), x, y, 0.25));
-    }
+    // a low sun warms the sky's foot on its side
+    const warm = (x: number, down: number): number => 0.3 * clamp01(hour.warm > 0 ? (x - w * 0.3) / (w * 0.7) : 1 - Math.abs(x - SUNSET) / (w * 0.62)) * down ** 2 - 0.12;
+    paintKeriSky((x, y, c) => this.put(x, y, c), F.sky, { width: w, horizon: hz, ...(hour.warm === 0 ? {} : { warm }) });
     if (hour.night) this.stars();
     if (hour.warm < 0) this.sun();
     this.sky.sky = false;
@@ -531,17 +525,11 @@ class LanternPainter {
         const i = Math.round(y) * w + Math.round(x);
         return ground.kind[i] === Kind.Sea ? { shore: ground.shore[i]! / 5, gx: ground.gx[i]! / 5, gz: ground.gy[i]! / 5 } : null;
       },
-      // at night one broad plane of the far water catches the moon, in two flat bands
-      moon: (x, y) => {
-        const depth = y - hz, wobble = 10 * (fbm(x / 30, depth / 5, 2, 331) - 0.5);
-        // strongest under the moon, and never gone: the far water right of the lantern keeps a paler band too
-        return Math.max(0.6, smooth(MOON_WATER.to, MOON_WATER.from, x + wobble * 2)) * smooth(8, 20, depth + wobble) * smooth(84, 56, depth + wobble);
-      },
     };
   }
 
   private seaOptions(): SeaOptions {
-    return optionsOf(sea, undefined, { band: 26, way: LANTERN_WAY });
+    return optionsOf(sea, undefined, { way: LANTERN_WAY });
   }
 
   /** Glints where the sun or the moon lies on the water, each flashing on its own beat as the game runs (`paint/live.ts`). */

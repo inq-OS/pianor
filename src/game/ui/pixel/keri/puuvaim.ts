@@ -4,7 +4,7 @@ import { createBitmap, toRgba, type Bitmap } from '../bitmap';
 import { fbm, hash2 } from '../paint/noise';
 import { clamp01, smoothstep } from '../paint/ease';
 import type { RgbaArt } from '../PixelObjects';
-import { scenePalette } from './keriPalette';
+import { KNOLL_PALETTE } from './keriPalette';
 import { scatter } from './kit/shape';
 
 /**
@@ -208,8 +208,8 @@ export function puuvaimSprite(runs: PuuvaimRuns, side: number, face: PuuvaimFace
   return sprite;
 }
 
-/** The knoll's palette (the same `scenePalette()` its painter lays the picture in), so the sprite's indices are the picture's. */
-const SHARED = scenePalette();
+/** The knoll's palette (`KNOLL_PALETTE`, which its painter lays the picture in), so the sprite's indices are the picture's. */
+const SHARED = KNOLL_PALETTE;
 
 /** Puuvaim's colours: the tree's own bark run (the limbs' in knollPicture.ts), the stones' grey for his rim and the whites of his eyes, a grey-green lichen. */
 export const PUUVAIM_RUNS: PuuvaimRuns = {

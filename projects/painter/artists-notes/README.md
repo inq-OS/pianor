@@ -27,10 +27,11 @@ The things themselves are painted by one shared kit, `src/game/ui/pixel/keri/kit
 | Trees | none painted yet; the reference is the twisted tree on Scabb's beach | [trees.md](trees.md) | `tree`, `beach,scabb`, `big-tree` |
 | Roads and paths | two looks of the 1991 game: slabs as the Phatt cottage's cobbles, footpaths as the Booty hut's sand; Keri keeps its concrete, painted worn | [paths.md](paths.md) | `cottage`, `booty,hut`, `path`, `path,keri` |
 | Light and heat (lamps, fire, lit windows) | the docks' method, pushed to Woodtick's strength (the docks, checked against the atlas, Woodtick above all); an open flame by the docks hut's firepan | [light-and-heat.md](light-and-heat.md) | `woodtick`, `light,night`, `bonfire`, `fortress` |
-| Water: the sea | the docks since pass 10 (approved), after the Phatt dock's sea in the 1991 game (both the sea and the wood follow the Phatt dock): a dark far band, pale curling bands in the shallows, dark reflections | [water.md](water.md) | `dock`, `sea`, `water`, `water,keri` |
+| Water: the sea | the knoll's open sea, the same in every scene (art-direction rule 27); the docks for pale curling bands in the shallows and dark reflections | [water.md](water.md) | `dock`, `sea`, `water`, `water,keri` |
 | Wood: planks, posts, logs | the docks since pass 10 (approved), after the Phatt dock's jetty: warm, chunky, crooked | [wood.md](wood.md) | `dock`, `woodtick`, `wood,outdoor` |
 | Living things: fire, water, wind, birds, small life (what moves, and how) | the docks hut's firepan for open flames, the knoll for embers, the harbour for water and wind, the room for small things (approved, with notes on sparks, smoke and the stove) | [living-things.md](living-things.md) | `bonfire`, `dock`, `water`, `light,night` |
-| Sky and clouds, the ink line, buildings | no pick yet | [not-picked-yet.md](not-picked-yet.md) | `sky`, `buildings` |
+| Sky | the docks' hut, the same in every scene (art-direction rule 27; `keri/kit/sky.ts`) | none | `sky` |
+| Clouds, the ink line, buildings | no pick yet | [not-picked-yet.md](not-picked-yet.md) | `sky`, `buildings` |
 
 "Say to the atlas" are words for `python3 -I .claude/skills/study-a-picture/refcat.py find --tags <words>` (or `sheet --tags <words>` for a contact sheet). Every word that works is in [vocabulary/atlas-words.md](../vocabulary/atlas-words.md).
 
