@@ -150,6 +150,11 @@ export function createRound(from: TrainerRange | (() => TrainerRange), seed: str
   };
 }
 
+/**
+ * The round with its range asked again, its shown note kept: for the student's record, read just after the round began, so
+ * the notes asked and the XP they hold are whole before the first answer (ft_0_17.AC15). A step's round is as it was.
+ */
+export const regrown = (round: TrainerRound): TrainerRound => (round.growing ? { ...round, range: round.growing() } : round);
 
 /**
  * A drill's round (ft_1_51 rule 5): the queue's notes in its order, shown on `range`'s staff, no lives lost. The queue must

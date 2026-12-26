@@ -1,8 +1,8 @@
 // Covers ft_0_17.AC14.
 import { describe, expect, it } from 'vitest';
 import { Random } from '../random';
-import { NOTE_ROUND_RULES, pickTarget } from './noteTrainer';
-import { nextNoteLevel, readingRange } from './readingRound';
+import { NOTE_ROUND_RULES, createRound, noteWorth, pickTarget, pressKey, regrown } from './noteTrainer';
+import { growingRange, nextNoteLevel, readingRange } from './readingRound';
 import { shippedLadders } from '../../../tests/helpers/ladders';
 
 const reading = shippedLadders('reading');
@@ -70,5 +70,21 @@ describe('the note-name trainer on the reading ladder (ft_0_17.AC14)', () => {
     expect(readingRange(reading, { 'reading-c4': 4 }, allBut(60, 62)).keys).toEqual(readingRange(reading, { 'reading-c4': 4 }).keys);
     // every note sure: the whole keyboard, and no end without one
     expect(readingRange(reading, {}, () => false).keys).toHaveLength(61);
+  });
+
+  it('ft_0_17.AC15 a record read just after the round began counts at once: the first right answer changes neither the notes nor the XP they hold', () => {
+    const known = new Set<number>();
+    const round = createRound(growingRange(reading, {}, (item) => !known.has(Number(item.slice(5)))), 'late-record');
+    expect(Object.keys(noteWorth(round.range))).toHaveLength(3);
+    // the record arrives: the notes of a learned piece are sure
+    for (const key of [60, 62, 64, 65, 67, 69]) known.add(key);
+    const read = regrown(round);
+    expect(read.target).toBe(round.target);
+    const answered = pressKey(read, read.target, 0).round;
+    expect(answered.found).toBe(1);
+    expect(noteWorth(answered.range)).toEqual(noteWorth(read.range));
+    // a step's round has nothing to ask again
+    const step = createRound({ low: 60, high: 67 }, 'step');
+    expect(regrown(step)).toBe(step);
   });
 });
