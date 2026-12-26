@@ -481,7 +481,7 @@ export class StaffView {
   /** Mistake markers (ft_1_32.AC5): a circle over a note missed again and again, its shade 0 to 1 (light to full red). */
   private markers: { note: number; x: number; y: number; shade: number; system: number }[] = [];
   private markerGfx: Phaser.GameObjects.Graphics | null = null;
-  private markersDrawn = 0;
+  private markersDrawn: readonly { x: number; y: number; shade: number }[] = [];
   /** The touch marks (ft_1_60): a hold bar over each note, and the graphics they are drawn on; none until set. */
   private touchMarks: readonly TouchMark[] = [];
   private touchGfx: Phaser.GameObjects.Graphics | null = null;
@@ -857,7 +857,7 @@ export class StaffView {
     const drawn = this.drawRun();
     const sign = again ? this.drawStartSign(again.bar, againShape(again.why), drawn) : null;
     this.againValue = sign && again ? again.why.kind : null;
-    this.startValue = start !== undefined && this.drawStartSign(Math.min(...this.layout.notes.map((n) => n.bar)), countStartShape(start), [...drawn, ...(sign ? [sign] : [])]) ? start : null;
+    this.startValue = start !== undefined && this.drawStartSign(Math.min(...this.layout.notes.map((n) => n.bar)), countStartShape(start), [...drawn, ...(sign ? [sign] : [])], 'countStart') ? start : null;
     for (const o of this.runObjects) o.object.setVisible(this.onPage(o.system));
   }
 
@@ -868,7 +868,7 @@ export class StaffView {
   }
 
   /** A picture on a pill by the first note of `bar` (`SectionMarks.again`, `start`), clear of `drawn`, what the run's marks take already; its box, null with no room. */
-  private drawStartSign(bar: number, picture: SharpIcon, drawn: readonly PlaceBox[]): PlaceBox | null {
+  private drawStartSign(bar: number, picture: SharpIcon, drawn: readonly PlaceBox[], name = ''): PlaceBox | null {
     const { layout, loop } = this;
     const S = layout.staffSpace;
     const notes = layout.notes.filter((n) => n.bar === bar);
@@ -880,7 +880,7 @@ export class StaffView {
     if (!place) return null;
     const x = this.origin.x + place.x, y = this.origin.y + place.y;
     const pill = this.pill(x, y, place.w, place.h);
-    const image = this.own(new SharpImage(this.scene, x + AGAIN_PLACE.pad * S, y + AGAIN_PLACE.pad * S, picture, new Map(), 1, place.height / picture.height).setDepth(3));
+    const image = this.own(new SharpImage(this.scene, x + AGAIN_PLACE.pad * S, y + AGAIN_PLACE.pad * S, picture, new Map(), 1, place.height / picture.height).setDepth(3).setName(name));
     this.runObjects.push({ object: pill, system }, { object: image, system });
     return { left: place.x, right: place.x + place.w, top: place.y, bottom: place.y + place.h };
   }
@@ -1382,23 +1382,28 @@ export class StaffView {
 
   /** The mistake markers drawn on the page shown (for tests). */
   get markersShown(): number {
-    return this.markersDrawn;
+    return this.markersDrawn.length;
+  }
+
+  /** Round each mistake marker in sight, in screen pixels (the help lights them, ft_1_97). */
+  get markerAreas(): { left: number; top: number; right: number; bottom: number }[] {
+    const { layout, origin } = this, r = MARKER_RING.radius * layout.staffSpace, from = this.scrollY, to = from + (layout.scroll?.view ?? layout.height);
+    return this.markersDrawn.filter((m) => m.y >= from && m.y <= to).map((m) => ({ left: origin.x + m.x - r, right: origin.x + m.x + r, top: origin.y - from + m.y - r, bottom: origin.y - from + m.y + r }));
   }
 
   /** A ring per marker on the page shown, its red as deep as its shade. */
   private drawMarkers(): void {
     const g = this.markerGfx;
-    this.markersDrawn = 0;
+    this.markersDrawn = [];
     if (!g) return;
     g.clear();
     const S = this.layout.staffSpace;
     // a note played right in this run has no ring any more: green under a red ring said both
     const right = new Set(this.layout.notes.filter((_, slot) => this.states[slot] === 'correct').map((n) => n.index));
-    for (const m of this.markers) {
-      if (!this.onPage(m.system) || right.has(m.note)) continue;
+    this.markersDrawn = this.markers.filter((m) => this.onPage(m.system) && !right.has(m.note));
+    for (const m of this.markersDrawn) {
       g.lineStyle(Math.max(1.5, 0.28 * S), markerColour(m.shade), 1);
       g.strokeCircle(m.x, m.y, MARKER_RING.radius * S);
-      this.markersDrawn++;
     }
     g.fillStyle(SCORE_COLOURS.missed, 1);
     for (const u of this.uneven) {

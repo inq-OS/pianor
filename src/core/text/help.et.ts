@@ -22,6 +22,8 @@ export const helpTextEt: Record<keyof typeof helpText, string> = {
   'help.learning': 'Kuidas selle loo õppimine käib: käed, sammud ja kordused.',
   'help.staffLook': 'Kuidas joonestik välja näeb: suurus ja read.',
   'help.beat': 'Löök: metronoom ja täpid nootide kohal.',
+  'help.count': 'Vajuta mis tahes klahvi: see ainult alustab lugemist. Mängi pärast lugemist.',
+  'help.rings': 'Siin on mitu korda eksitud. Mängi noot õigesti ja ring kaob.',
   'help.hints': 'Abi joonestikul: nimed, sõrmed ja tuled.',
   'help.touch': 'Kui kaua iga nooti hoitakse.',
   'help.mend': 'Kõrvalmäng: pane kukkunud noodid tagasi.',
@@ -154,6 +156,7 @@ export const helpTextEt: Record<keyof typeof helpText, string> = {
   'help.learnNotes.end': 'Iga puhas kord lisab takti. Kui kogu lugu on selge, võidad selle noodivõtme.',
   'help.learnNotes.at.staff': 'Praegu mängi ainult tumedaid noote. Kahvatud tulevad hiljem.',
   'help.learnNotes.at.prizes': 'Iga selge takti eest värvitakse noot. Kõige ülal on noodivõti.',
+  'help.learnNotes.at.plays': 'Üks ring iga hea mängukorra eest. Kui kõik on linnukesega, on lugu õpitud.',
   'help.learnNotes.at.listen': 'Kuula lugu enne.',
   'help.learnNotes.at.hints': 'Näita noodinimesid või sõrmenumbreid.',
 
@@ -180,6 +183,7 @@ export const helpTextEt: Record<keyof typeof helpText, string> = {
   'help.learnPerformance.end': 'Numbrid pärast ütlevad, mitu nooti oli õige. Auhind on lõpujoon.',
   'help.learnPerformance.at.staff': 'Ära peatu: muusika läheb edasi.',
   'help.learnPerformance.at.prizes': 'Lõpujoon, mis värvitakse, kui selle võidad.',
+  'help.learnPerformance.at.plays': 'Üks puhas mängukord päevas täidab ringi. Kuu: see loeb alles mõnel teisel päeval.',
   'help.learnPerformance.at.listen': 'Kuula lugu enne.',
 
   'help.learnGrind.title': 'Rasked kohad',

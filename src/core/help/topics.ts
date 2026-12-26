@@ -19,13 +19,13 @@ export const HELP_TOPICS = {
   pieceBook: { piece: null, stars: null, order: ['menu.order', 'menu.composer', 'menu.style'], all: '#bookmark:all', own: '#bookmark:own', teacher: '#bookmark:curriculum', characters: '#bookmark:character', next: 'menu.next' },
   pieceMap: { notes: 'pieceMap.layer.notes', pulse: 'pieceMap.layer.pulse', tempo: 'pieceMap.layer.tempo', performance: 'pieceMap.layer.performance', quests: 'pieceMap.layer.firstSight', swap: 'pieceMap.swap' },
   pieceMapRead: {},
-  practiceWait: { staff: '#staff', listen: 'practice.listen', mode: ['settings.modeWait', 'settings.modeFollow', 'settings.modeTempo', 'settings.modeTempoFirstNote'], speed: ['practice.slower', 'practice.percent', 'practice.faster'], light: 'settings.keyLights', hints: 'practice.hintsGroup', again: 'practice.restart' },
-  practiceTempo: { staff: '#staff', speed: ['practice.slower', 'practice.percent', 'practice.faster'], mode: ['settings.modeWait', 'settings.modeFollow', 'settings.modeTempo', 'settings.modeTempoFirstNote'], beat: 'practice.beatGroup', listen: 'practice.listen', again: 'practice.restart' },
+  practiceWait: { staff: '#staff', rings: null, listen: 'practice.listen', mode: ['settings.modeWait', 'settings.modeFollow', 'settings.modeTempo', 'settings.modeTempoFirstNote'], speed: ['practice.slower', 'practice.percent', 'practice.faster'], light: 'settings.keyLights', hints: 'practice.hintsGroup', again: 'practice.restart' },
+  practiceTempo: { staff: '#staff', count: '#countStart', rings: null, speed: ['practice.slower', 'practice.percent', 'practice.faster'], mode: ['settings.modeWait', 'settings.modeFollow', 'settings.modeTempo', 'settings.modeTempoFirstNote'], beat: 'practice.beatGroup', listen: 'practice.listen', again: 'practice.restart' },
   checkup: { staff: '#staff' },
-  learnNotes: { staff: '#staff', prizes: null, listen: 'practice.listen', hints: 'practice.hintsGroup' },
-  learnPulse: { staff: '#staff', prizes: null, listen: 'practice.listen' },
-  learnTempo: { staff: '#staff', pass: '#passTempo', prizes: null, listen: 'practice.listen' },
-  learnPerformance: { staff: '#staff', prizes: null, listen: 'practice.listen' },
+  learnNotes: { staff: '#staff', plays: null, rings: null, prizes: null, listen: 'practice.listen', hints: 'practice.hintsGroup' },
+  learnPulse: { staff: '#staff', rings: null, prizes: null, listen: 'practice.listen' },
+  learnTempo: { staff: '#staff', rings: null, pass: '#passTempo', prizes: null, listen: 'practice.listen' },
+  learnPerformance: { staff: '#staff', count: '#countStart', plays: null, rings: null, prizes: null, listen: 'practice.listen' },
   learnGrind: { staff: '#staff', listen: 'practice.listen' },
   learnTouch: { staff: '#staff', runs: '#touchRuns', listen: 'practice.listen' },
   results: { again: ['results.again', 'results.play'], stats: 'results.tab.stats', info: 'results.tab.info', more: ['results.pieces', 'results.song', 'results.songs', 'results.band', 'results.place'] },
@@ -35,7 +35,7 @@ export const HELP_TOPICS = {
   shapeTrainer: { staff: '#staff', key: 'shapes.keyTip', shape: 'shapes.shapeTip', hand: ['shapes.rh', 'shapes.lh'], hearts: '#hearts' },
   touchTrainer: { staff: '#staff', touch: 'touch.touchTip', hand: ['shapes.rh', 'shapes.lh'], xp: '#xpPot' },
   rhythm: { staff: '#staff', round: '#roundRow', lane: '#lane:student', step: 'rhythm.levelTip', lesson: 'rhythm.lessonTip', new: 'rhythm.newTip' },
-  firstSight: { staff: '#staff', new: 'sight.newTip', tempo: 'sight.tempoTip', cover: 'sight.coverTip', focus: ['sight.focus.any', 'sight.focus.piece', 'sight.focus.rhythm', 'sight.focus.key', 'sight.focus.staves'] },
+  firstSight: { staff: '#staff', count: '#countStart', new: 'sight.newTip', tempo: 'sight.tempoTip', cover: 'sight.coverTip', focus: ['sight.focus.any', 'sight.focus.piece', 'sight.focus.rhythm', 'sight.focus.key', 'sight.focus.staves'] },
   colorRow: { dots: null, again: 'young.row.again', next: 'young.row.next' },
   colorShelf: { songs: null },
   lessonBook: { lesson: null, areas: ['lessons.area.A', 'lessons.nextPage'] },
@@ -116,6 +116,9 @@ export const HELP_COMMON = [
   ['band.more', 'help.more'], ['settings.pageLearn', 'help.learning'], ['practice.staffLook', 'help.staffLook'], ['practice.beatGroup', 'help.beat'], ['practice.hintsGroup', 'help.hints'], ['practice.touch', 'help.touch'],
   ['pieceMap.layer.mend', 'help.mend'], ['pieceMap.layer.ear', 'help.foxEar'], ['slip.stop', 'help.stop'],
 ] as const satisfies readonly (readonly [StringKey, StringKey])[];
+
+/** Signs on the staff that mean the same in every mode, by the name of the thing: said once. */
+export const HELP_SIGNS: Readonly<Record<string, StringKey>> = { count: 'help.count', rings: 'help.rings' };
 
 export type HelpTopic = keyof typeof HELP_TOPICS;
 

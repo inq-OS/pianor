@@ -1,5 +1,6 @@
 // Covers ft_1_97.AC1, AC3 to AC8: the help of a screen by F1, the "?" and the piano, what it tells of each thing, and the intro again from the room.
 import { type Page } from '@playwright/test';
+import { helpText } from '../../src/core/text/help';
 import { expect, test } from './fixtures';
 import { knoll, openExchange } from './exchanges';
 import { activeScenes, clickButton, expectNoErrors, letGameRun, openGame, openPiece, playWithVirtualPiano, sceneButton, sceneTexts, waitForScene } from './helpers';
@@ -175,6 +176,26 @@ test.describe('the help on every screen (ft_1_97)', () => {
     await expect.poll(() => topic(page)).toBe('lessonBook');
     const { parts } = (await showing(page))!;
     expect(parts).toContain('lesson');
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_97.AC3 the signs on the staff are told of: the key that only starts the count, the plays to make, a ring over a note missed', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual&learn=1');
+    await page.evaluate((id) => window.__game.registry.get('context').profiles.saveLearnProgress(id, { ...window.__game.registry.get('context').profiles.learnProgressOf(id), pulse: { step: 0, streak: 0, streakMedals: [], recall: false, uneven: 0, lastDay: null, units: [], chunks: [], bpm: 70 } }), 'little-steps');
+    await page.evaluate(() => { window.__game.scene.start('practice', { chartId: 'little-steps', learn: true, layer: 'performance' }); });
+    await waitForScene(page, 'practice');
+    await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { playSession: { staffView: { setMarkers(shades: ReadonlyMap<number, number>): void } } }).playSession.staffView.setMarkers(new Map([[1, 1], [6, 0.5]])));
+    await page.keyboard.press('F1');
+    await expect.poll(() => topic(page)).toBe('learnPerformance');
+    expect((await showing(page))!.parts).toEqual(expect.arrayContaining(['count', 'plays', 'rings']));
+    const told: Record<string, string> = {};
+    for (const part of ['count', 'plays', 'rings']) {
+      await pressLight(page, part);
+      await expect.poll(() => view(page)).toBe(part);
+      const { parts, says } = (await showing(page))!;
+      told[part] = says[parts.indexOf(part)]!;
+    }
+    expect(told).toEqual({ count: helpText['help.count'], plays: helpText['help.learnPerformance.at.plays'], rings: helpText['help.rings'] });
     expectNoErrors(errors);
   });
 

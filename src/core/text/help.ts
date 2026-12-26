@@ -23,6 +23,8 @@ export const helpText = {
   'help.learning': 'How learning this piece goes: hands, steps and repeats.',
   'help.staffLook': 'How the staff looks: its size and its lines.',
   'help.beat': 'The beat: the click and the dots over the notes.',
+  'help.count': 'Press any key: it only starts the count. After the count, play.',
+  'help.rings': 'A note missed here more than once. Play it right and the ring goes.',
   'help.hints': 'Helps on the staff: names, fingers and lights.',
   'help.touch': 'How long each note is held.',
   'help.mend': 'A side game: put back the notes that fell off.',
@@ -155,6 +157,7 @@ export const helpText = {
   'help.learnNotes.end': 'Each clean run adds a bar. When the whole piece is learned you win its clef.',
   'help.learnNotes.at.staff': 'Only the dark notes are yours now. The pale ones come later.',
   'help.learnNotes.at.prizes': 'A note is painted for every bar you know. At the top is the clef.',
+  'help.learnNotes.at.plays': 'One circle for each good play of the whole piece. All ticked: it is learned.',
   'help.learnNotes.at.listen': 'Hear the piece first.',
   'help.learnNotes.at.hints': 'Show note names or finger numbers.',
 
@@ -181,6 +184,7 @@ export const helpText = {
   'help.learnPerformance.end': 'The numbers after it say how many notes were right. The prize is the last bar line.',
   'help.learnPerformance.at.staff': 'Do not stop: the music goes on.',
   'help.learnPerformance.at.prizes': 'The last bar line, painted when you win it.',
+  'help.learnPerformance.at.plays': 'One clean play a day fills a circle. A moon: that one counts on another day.',
   'help.learnPerformance.at.listen': 'Hear the piece first.',
 
   'help.learnGrind.title': 'The hard spots',
