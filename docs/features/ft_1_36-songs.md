@@ -92,6 +92,7 @@ Slice 4:
 
 ## TODO
 
+- TODO(R2): ergonomics sweep: a part switched off has effects nobody sees: a pass is no longer kept as the song's best while the song row still shows the stars of the whole song (rule 9), and a character's offer of the whole song is gone from the talk (rule 15). Fade the row's stars while a part is off, and keep the offer, faded, with the part that is off. A press on a label that wipes a mixed choice of parts (rule 16) comes back by a third press.
 - NEEDS-HUMAN: read the Estonian of the Tartu student's song: `piece.scholar-4.about`, `piece.song-gaudeamus.about`, `talk.scholar.askWhole`, `talk.scholar.whole` and the title "Gaudeamuse lõpp".
 - IDEA(Later): a prize of its own for a character's whole song.
 - IDEA(Later): play any song transposed at play time into a key the player picks, from its written key; the song and its pieces keep their own key, nothing is rewritten.

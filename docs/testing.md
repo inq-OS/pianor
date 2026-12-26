@@ -140,9 +140,3 @@ Coverage in percent says which lines ran, not which tests check what. The weekly
 - **The report** (`npm run test:audit:report`, `tools/test-audit/report.ts`): the share of mutants caught per area and its change since last week, the survivors, the tests that ran mutated code and caught nothing, and the merge candidates. An area without a result (its job failed, or only some areas were started by hand) keeps its last scores and survivors with their date, and no merge is proposed until every area ran.
 
 Pruning: there is no deletion pass; small tests cost almost no time (most take under 10 ms). A test is merged away or deleted only when the latest report shows all of: every mutant it kills is killed by a test that stays; another test that stays runs all its lines and branches; and it is neither the only test of an acceptance criterion nor a regression test (section 9). Prefer merging such tests into one table-driven test (`it.each`) over deleting. A test in `tools/test-audit/slowTests.ts` is never pruned on this report, which holds none of its catches. Coverage overlap alone never justifies a deletion: the same code with other input and another expected answer is another check. Tests of data (pieces, phrases, pictures, `content/`) are judged by the data they check, never by these numbers. When an area is being changed, its survivors are the first tests to add.
-
-## TODO
-
-Work tags ([how-we-work.md](how-we-work.md)).
-
-- TODO(R2): `tests/e2e/autoplay.spec.ts` "ft_Y_09.AC3 ft_Y_09.AC5 messy-tempo makes its planned mistakes" failed once in a full run with three browsers (one mistimed note judged missed: missed 2, played 9) and passes alone; under load the director's key times slip past the judge's window, so press on the audio clock or widen the scenario's margin.

@@ -151,6 +151,27 @@ test.describe('trainer XP runs and session summaries', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_0_10.AC7 a student who plays on as the trainer is left still sees the summary; a key after a quiet moment closes it', async ({ page }) => {
+    const errors = await openTrainer(page, 'Note names', 'noteTrainer');
+    for (let i = 0; i < 5; i++) await playWithVirtualPiano(page, [await noteTarget(page)]);
+    await leave(page);
+    await waitForScene(page, 'trainerSummary');
+    // two seconds of notes a quarter of a second apart, all of them after the first moment in which nothing closes it
+    const stood = await page.evaluate(async () => {
+      for (let i = 0; i < 8; i++) {
+        window.__virtualDevice!.press(60 + (i % 5), 80);
+        window.__virtualDevice!.release(60 + (i % 5));
+        await new Promise((resolve) => setTimeout(resolve, 250));
+      }
+      return window.__game.scene.getScenes(true).some((scene) => scene.scene.key === 'trainerSummary');
+    });
+    expect(stood).toBe(true);
+    await page.waitForTimeout(1500);
+    await playWithVirtualPiano(page, [60]);
+    await waitForScene(page, 'profile');
+    expectNoErrors(errors);
+  });
+
   test('ft_0_10.AC7 a visit of fewer than five items is no session: no summary, nothing kept', async ({ page }) => {
     const errors = await openTrainer(page, 'Note names', 'noteTrainer');
     for (let i = 0; i < 2; i++) await playWithVirtualPiano(page, [await noteTarget(page)]);

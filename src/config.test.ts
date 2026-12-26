@@ -75,6 +75,10 @@ describe('the any-size switch (d105, dev only)', () => {
     expect(createConfig('?players=test', true).flags.testPlayers).toBe(true);
     expect(createConfig('?players=test', false).flags.testPlayers).toBe(false);
     expect(createConfig('', true).flags.testPlayers).toBe(false);
+    // ft_1_82: the evenings of music are left out only by the end-to-end tests
+    expect(createConfig('?evenings=0', true).flags.evenings).toBe(false);
+    expect(createConfig('?evenings=0', false).flags.evenings).toBe(true);
+    expect(createConfig('', true).flags.evenings).toBe(true);
   });
 });
 

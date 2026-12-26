@@ -1,6 +1,7 @@
 import { MARK } from '../core/text/marks';
 import { t } from '../core/text/strings';
 import type { Against, SessionSummary, TrainerKind, Trend } from '../core/trainer/session';
+import { goOnByKey } from './adventure/goOnByKey';
 import { contextOf } from './context';
 import { C, PALETTE } from './ui/pixel/palette';
 import { ICONS } from './ui/pixel/iconArt';
@@ -86,10 +87,8 @@ export class TrainerSummaryScene extends PixelScene {
     this.onWindowKey((e) => {
       if (!e.repeat && CLOSING_KEYS.has(e.key) && ready()) this.close();
     });
-    const unsubscribe = contextOf(this).keyboard.onNote((event) => {
-      if (event.kind === 'on' && event.velocity > 0 && ready()) this.close();
-    });
-    this.events.once('shutdown', unsubscribe);
+    // a child who plays on as the trainer is left reads it first: the keys must have been quiet
+    goOnByKey(this, () => ({ atEnd: true, press: () => this.close() }));
     this.input.on('pointerdown', (_pointer: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
       if (over.length === 0 && ready()) this.close();
     });

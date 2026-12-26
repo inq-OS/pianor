@@ -1,11 +1,11 @@
 /**
  * Rhythm in a lesson (ft_1_39 slice 4): bars written as text, "4 4 2 | r4 4 2." (1, 2, 4, 8, 16, 32 a whole note to a thirty-second, 8t a triplet eighth, 8d one of two eighths in the time of three, 16q and 16s one of five or six sixteenths in the time of four, a dot
- * or two after it, `r` before a rest, `~` after a note tied to the next). They are of 4/4, or from a "3/4:" (or 2/4, 2/2, 6/8, 9/8, 12/8, 5/4, 5/8, 7/8, and with its groups named "2+3/4") before
+ * or two after it, `r` before a rest, `~` after a note tied to the next). They are of 4/4, or from a "3/4:" (or 2/4, 2/2, 6/8, 9/8, 12/8, 5/4, 5/8, 7/8, with its groups named "2+3/4", and "cut:" for 2/2 under its sign) before
  * a bar on of that meter. "4 ^ 2 4 + 2" has a pick-up before its first measure, and its last is short by as much. "%" is the measure before it once more, written with the sign of a repeated bar, and whole measures of rest one after another are written as one. `+` joins measures into one bar asked whole, and a tie may cross from one into the next; in the ones in brackets,
  * "4 4 4 4 + (4 4 4 4)", the click is silent. A "swing:" or an "even:" before a bar says how its eighths go from there on, and "4 4 4 // 4. 4." has the left hand's bar after the right one's. The file also makes the questions they are for the rhythm trainer's own judge
  * (`RhythmRun`, ft_1_78). A bar is asked whole and answered whole. Pure: no DOM, no engine. Never saved.
  */
-import { groupedMeter, inMeterNotes, isCompound, meterName, METERS, MS_PER_MINUTE, PPQ, pulseTicks, ticksPerBar, type Meter } from '../chart/time';
+import { groupedMeter, inMeterNotes, isCompound, meterName, METER_SIGNS, METERS, MS_PER_MINUTE, PPQ, pulseTicks, ticksPerBar, type Meter } from '../chart/time';
 import { askBar, barChart, BAR_HANDS, COMMON_TIME, isStruck, TAP_MIDI, twoHands, type BarHand, type RhythmBar, type RhythmLength, type RhythmQuestion } from '../rhythm';
 import { Random } from '../random';
 import { cellIdOf, TRIPLET_EIGHTH } from '../templates';
@@ -13,7 +13,7 @@ import type { LessonItem } from './lesson';
 
 const WHOLE = 4 * PPQ;
 /** How its eighths are played and its meter before a bar, its pick-up, and the bar. */
-const WRITTEN = /^\s*(?:(swing|even):)?\s*(?:(\d+(?:\+\d+)*\/\d+):)?(?:([^^]*)\^)?(.*)$/s;
+const WRITTEN = /^\s*(?:(swing|even):)?\s*(?:(\d+(?:\+\d+)*\/\d+|cut):)?(?:([^^]*)\^)?(.*)$/s;
 /** One measure, in brackets where its click is silent. */
 const MEASURE = /^(\()?([^()]*)(\))?$/;
 /** Measures that may be joined in one bar: what stands on one staff with its lanes under it. */
@@ -75,6 +75,7 @@ const besidePickup = (silent: boolean, feel: WrittenBar['feel']): string | null 
 
 /** The meter of "7/8", or with its groups named "3+2+2/8"; undefined for one the game does not read. */
 function meterNamed(name: string): Meter | undefined {
+  if (name === 'cut') return METER_SIGNS.find(({ meter }) => meter.sign === 'cut')?.meter;
   const [groups, den] = name.split('/'), counts = groups!.split('+').map(Number), num = counts.reduce((sum, n) => sum + n, 0);
   const known = METERS.find((m) => m.num === num && m.den === Number(den));
   return counts.some((n) => n < 1) ? undefined : known && counts.length > 1 ? groupedMeter(counts, known.den) : known;
