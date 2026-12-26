@@ -1,6 +1,6 @@
 import type { StringKey } from '../text/strings';
 
-/** What a thing is found by: the text of its button, `#staff` for the first line of music, or `#name` for a picture of that name. */
+/** What a thing is found by: the text of its button, `#staff` for the first line of music, `#gap` for the empty box that is asked, or `#name` for a picture of that name. */
 export type HelpMark = StringKey | `#${string}`;
 
 /**
@@ -38,27 +38,27 @@ export const HELP_TOPICS = {
   firstSight: { staff: '#staff', new: 'sight.newTip', tempo: 'sight.tempoTip', cover: 'sight.coverTip', focus: ['sight.focus.any', 'sight.focus.piece', 'sight.focus.rhythm', 'sight.focus.key', 'sight.focus.staves'] },
   colorRow: { dots: null, again: 'young.row.again', next: 'young.row.next' },
   colorShelf: { songs: null },
-  lessonBook: { lesson: 'lessons.topic.A1', areas: ['lessons.area.A', 'lessons.nextPage'] },
+  lessonBook: { lesson: null, areas: ['lessons.area.A', 'lessons.nextPage'] },
   lesson: { staff: '#staff', steps: null, listen: 'ear.playAgain' },
   test: { staff: '#staff' },
   road: {},
   kiurAsks: { staff: '#staff' },
   kiurTunes: { staff: '#staff', next: 'kiurTunes.next', pile: '#kiurTunes' },
   spotTheSlip: { staff: '#staff', listen: ['slip.listen', 'slip.listenTime', 'slip.listenWritten'], next: 'slip.next' },
-  mend: { staff: '#staff', gap: '#gap:0', listen: 'mend.listen', next: 'slip.next' },
+  mend: { staff: '#staff', gap: '#gap', listen: 'mend.listen', next: 'slip.next' },
   mixedBars: { staff: '#staff', listen: ['mend.listen', 'slip.listen'], next: 'slip.next' },
   wrongSignature: { staff: '#staff', listen: 'mend.signListen', next: 'slip.next' },
-  transpose: { staff: '#staff', gap: '#gap:0', listen: ['transpose.listen', 'transpose.moved'], step: 'transpose.stepTip', next: 'slip.next' },
-  ending: { staff: '#staff', gap: '#gap:0', listen: ['ending.listen', 'ending.whole'], step: 'transpose.stepTip', next: 'slip.next' },
-  birdCall: { staff: '#staff', gap: '#gap:0', listen: ['birdCall.listen', 'birdCall.whole'], step: 'transpose.stepTip', next: 'slip.next' },
+  transpose: { staff: '#staff', gap: '#gap', listen: ['transpose.listen', 'transpose.moved'], step: 'transpose.stepTip', next: 'slip.next' },
+  ending: { staff: '#staff', gap: '#gap', listen: ['ending.listen', 'ending.whole'], step: 'transpose.stepTip', next: 'slip.next' },
+  birdCall: { staff: '#staff', gap: '#gap', listen: ['birdCall.listen', 'birdCall.whole'], step: 'transpose.stepTip', next: 'slip.next' },
   soft: { staff: '#staff', listen: ['soft.listen', 'soft.whole'], next: 'slip.next' },
   memory: { staff: '#staff', listen: ['memory.listen', 'memory.whole'], next: 'slip.next' },
   answer: { staff: '#staff', listen: ['answer.listen', 'answer.whole'], next: 'slip.next' },
-  modes: { staff: '#staff', gap: '#gap:0', listen: ['modes.listen', 'modes.whole'], step: 'transpose.stepTip', next: 'slip.next' },
+  modes: { staff: '#staff', gap: '#gap', listen: ['modes.listen', 'modes.whole'], step: 'transpose.stepTip', next: 'slip.next' },
   steady: { staff: '#staff', listen: ['steady.listen', 'steady.whole'], step: 'transpose.stepTip', next: 'slip.next' },
   joined: { staff: '#staff', listen: ['joined.listen', 'joined.whole'], step: 'transpose.stepTip', next: 'slip.next' },
   slow: { staff: '#staff', listen: ['slow.listen', 'slow.whole'], step: 'transpose.stepTip', next: 'slip.next' },
-  byEar: { staff: '#staff', gap: '#gap:0', listen: ['byEar.listen', 'byEar.whole'], step: 'transpose.stepTip', next: 'slip.next' },
+  byEar: { staff: '#staff', gap: '#gap', listen: ['byEar.listen', 'byEar.whole'], step: 'transpose.stepTip', next: 'slip.next' },
   storyPuzzle: { staff: '#staff', start: 'story.fromStart', light: 'story.light' },
   editor: { staff: '#staff', notes: ['editor.entry.note', 'editor.entry.note.tip'], listen: 'editor.listen', try: 'editor.try', undo: 'editor.undo', write: ['editor.write.step', 'editor.write.off', 'editor.write.played'], save: 'editor.save' },
   songs: { new: 'songs.new', play: 'song.play', stats: 'stats.button', book: 'menu.group.all' },
@@ -125,7 +125,7 @@ export const HELP_LEADS: { readonly [T in HelpTopic]?: { readonly [P in keyof (t
   pieceMap: { notes: 'learnNotes', pulse: 'learnPulse', tempo: 'learnTempo', performance: 'learnPerformance' },
   exercises: {
     notes: 'noteTrainer', ear: 'earTrainer', shapes: 'shapeTrainer', chords: 'chordTrainer', touch: 'touchTrainer', colours: 'colorShelf', sight: 'firstSight',
-    transpose: 'transpose', ending: 'ending', modes: 'modes', steady: 'steady', slow: 'slow', joined: 'joined', byEar: 'birdCall', rhythm: 'rhythm', backing: 'backing', band: 'band', lessons: 'lessonBook',
+    transpose: 'transpose', ending: 'ending', modes: 'modes', steady: 'steady', slow: 'slow', joined: 'joined', byEar: 'byEar', rhythm: 'rhythm', backing: 'backing', band: 'band', lessons: 'lessonBook',
   },
   kiurBoard: { learn: 'learnNotes', meet: 'meetBoard' },
 };

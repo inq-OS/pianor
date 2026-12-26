@@ -59,7 +59,7 @@ export function spotsOf(scene: PixelScene, topic: HelpTopic): HelpSpot[] {
   const { width, height } = scene.scale;
   const named = helpParts(topic).flatMap(({ id, marks }) => {
     const [first, ...alike] = [own[id] ?? null].flat();
-    const found = marks.map((mark) => (mark === '#staff' ? [staffArea(scene)] : mark.startsWith('#') ? [pictureArea(scene, mark.slice(1))] : buttonAreas(scene, mark as Exclude<typeof mark, `#${string}`>)));
+    const found = marks.map((mark) => (mark === '#staff' ? [staffArea(scene)] : mark.startsWith('#') ? [mark === '#gap' ? gapArea(scene) : pictureArea(scene, (name) => name === mark.slice(1))] : buttonAreas(scene, mark as Exclude<typeof mark, `#${string}`>)));
     const round = areaRound([first ?? null, ...found.map((areas) => areas[0] ?? null)].filter((a) => a !== null));
     // one button of many with the same words (play, by every song): each is lit
     if (found.length === 1) alike.push(...found[0]!.slice(1));
@@ -100,12 +100,16 @@ function buttonAreas(scene: PixelScene, key: Parameters<typeof isLabelOf>[1]): S
   return scene.reportButtons().filter((b) => b.inSight && b.words.some((words) => isLabelOf(words, key))).map((b) => b.screenRect());
 }
 
-/** Round every picture called `name`, wherever it hangs in the scene (a row of hearts is one thing). */
-function pictureArea(scene: Phaser.Scene, name: string): ScreenArea | null {
+/** The empty box a note is asked for (`MendScene.drawSlots`): the next one while the student plays, else the first. */
+const gapArea = (scene: Phaser.Scene): ScreenArea | null =>
+  pictureArea(scene, (name) => /^gap:.*:next$/u.test(name)) ?? pictureArea(scene, (name) => name === 'gap:0');
+
+/** Round every picture whose name `fits`, wherever it hangs in the scene (a row of hearts is one thing). */
+function pictureArea(scene: Phaser.Scene, fits: (name: string) => boolean): ScreenArea | null {
   type Picture = Phaser.GameObjects.GameObject & Partial<Phaser.GameObjects.Components.GetBounds>;
   const seek = (list: readonly Phaser.GameObjects.GameObject[]): Picture[] => list.flatMap((o) => {
     if (!(o as unknown as Phaser.GameObjects.Components.Visible).visible) return [];
-    return o.name === name ? [o as Picture] : 'list' in o ? seek((o as Phaser.GameObjects.Container).list) : [];
+    return fits(o.name) ? [o as Picture] : 'list' in o ? seek((o as Phaser.GameObjects.Container).list) : [];
   });
   return areaRound(seek(scene.children.list).map(areaOfPicture).filter((a) => a !== null));
 }

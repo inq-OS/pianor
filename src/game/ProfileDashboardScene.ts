@@ -2792,7 +2792,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
     if (!chart || !this.openTrainer({ who: 'teacher', chart, head, within: { from: first, to: last } }, over)) over();
   }
 
-  /** What is open over the room has its own help (ft_1_97 rule 5); a line that waits for an answer and the intro have none. */
+  /** What is open over the room has its own help (ft_1_97 rule 6); a line that waits for an answer and the intro have none. */
   override helpTopic(): HelpTopic | null {
     if (this.introStage) return null;
     if (this.trainer) return 'exchange';

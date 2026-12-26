@@ -108,6 +108,8 @@ test.describe('the help on every screen (ft_1_97)', () => {
     for (const words of stand.says) expect(words.split(/[.!?](?:\s|$)/u).length, words).toBeGreaterThan(3);
     await page.evaluate(() => { (window.__game.scene.getScene('profile') as unknown as { scene: { start(key: string, data: object): void } }).scene.start('pieceMap', {}); });
     await waitForScene(page, 'pieceMap');
+    // the piece and its stages are read after the screen opens
+    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('pieceMap') as unknown as { stagesShown: unknown[] }).stagesShown.length)).toBeGreaterThan(3);
     const map = await helpOf(page);
     expect(map.topic).toBe('pieceMap');
     expect(map.parts).toEqual(expect.arrayContaining(['notes', 'pulse', 'tempo', 'performance']));
@@ -156,6 +158,23 @@ test.describe('the help on every screen (ft_1_97)', () => {
     await shot(page, 'help-by-piano');
     await choose(page, 'help', /Close/);
     await expect.poll(() => activeScenes(page)).toEqual(['profile']);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_97.AC3 the empty box a note is asked for is lit on the turn of the student, and so is every written lesson of a page', async ({ page }) => {
+    const errors = await toRoom(page);
+    const open = (key: string) => page.evaluate((k) => { (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(to: string, data: object): void } }).scene.start(k, {}); }, key);
+    await open('byEar');
+    await waitForScene(page, 'byEar');
+    const asked = () => page.evaluate(() => (window.__game.scene.getScene('byEar').children.getByName('roundMarks') as unknown as { list: { name: string }[] } | null)?.list.some((o) => o.name.endsWith(':next')) ?? false);
+    await expect.poll(asked, { timeout: 40_000 }).toBe(true);
+    expect((await helpOf(page)).parts).toContain('gap');
+    await open('lessonBook');
+    await waitForScene(page, 'lessonBook');
+    await page.keyboard.press('F1');
+    await expect.poll(() => topic(page)).toBe('lessonBook');
+    const { parts } = (await showing(page))!;
+    expect(parts).toContain('lesson');
     expectNoErrors(errors);
   });
 

@@ -1,6 +1,8 @@
-// Covers ft_1_47.AC3.
+// Covers ft_1_47.AC3 and ft_1_97.AC7.
 import { describe, expect, it } from 'vitest';
 import skillsJson from '../../../content/curriculum/skills.json';
+import { HELP_LEADS } from '../../core/help/topics';
+import { SCREEN_TOPICS } from '../help/screens';
 import { feederScene, standChoicesFor } from './standChoices';
 
 describe('what a skill axis opens (ft_1_47 rule 4)', () => {
@@ -17,6 +19,10 @@ describe('what a skill axis opens (ft_1_47 rule 4)', () => {
 });
 
 describe("the stand's pictures for a player", () => {
+  it('ft_1_97.AC7 the help tells of each picture with the words of the screen it opens', () => {
+    for (const { id, scene } of standChoicesFor({}, true)) expect((HELP_LEADS.exercises as Record<string, string>)[id], id).toBe(SCREEN_TOPICS[scene]);
+  });
+
   it('ft_1_72.AC10 ft_1_75.AC6 ft_1_76.AC6 ft_1_77.AC6 ft_1_91.AC6 ft_1_92.AC6 ft_1_96.AC6 ft_1_78.AC7 ft_1_81.AC17 transposing, endings, major and minor, a steady beat, a slow pace, joining notes, notes by ear, rhythms and the backing tracks are among them, and each gone where the teacher switched it off; nothing else changes', () => {
     const ids = (settings: Parameters<typeof standChoicesFor>[0]) => standChoicesFor(settings, false).map((c) => c.id);
     expect(ids({})).toContain('transpose');

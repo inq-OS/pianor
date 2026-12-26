@@ -35,7 +35,7 @@ export const helpTextEt: Record<keyof typeof helpText, string> = {
   'help.players.end': 'Avaneb sinu tuba. Selle nurgas olev nupp toob siia tagasi.',
   'help.players.at.names': 'Mängijad. Vajuta nime, et sisse minna.',
   'help.players.at.new': 'Uus mängija alustab siit.',
-  'help.players.at.maker': 'Lookoda: kirjuta oma muusikat.',
+  'help.players.at.maker': 'Lugude tegija: kirjuta oma muusikat.',
   'help.players.at.teacher': 'Õpetaja lehed, parooli taga.',
 
   'help.newName.title': 'Sinu nimi',
@@ -150,7 +150,7 @@ export const helpTextEt: Record<keyof typeof helpText, string> = {
 
   'help.learnNotes.title': 'Õppimine: Noodid',
   'help.learnNotes.what': 'Õpi õiged klahvid, takt korraga.',
-  'help.learnNotes.do': 'Mängi tumedad noodid ilma vale klahvita. Pärast valet klahvi algavad samad taktid uuesti.',
+  'help.learnNotes.do': 'Mängi tumedad noodid. Lühike lõik algab valest klahvist uuesti, pikk läheb edasi.',
   'help.learnNotes.end': 'Iga puhas kord lisab takti. Kui kogu lugu on selge, võidad selle noodivõtme.',
   'help.learnNotes.at.staff': 'Praegu mängi ainult tumedaid noote. Kahvatud tulevad hiljem.',
   'help.learnNotes.at.prizes': 'Iga selge takti eest värvitakse noot. Kõige ülal on noodivõti.',
@@ -212,7 +212,7 @@ export const helpTextEt: Record<keyof typeof helpText, string> = {
   'help.noteTrainer.end': 'Voor lõpeb, kui kolm südant on otsas. XP jääb sulle.',
   'help.noteTrainer.at.staff': 'Milline klahv on see noot?',
   'help.noteTrainer.at.hearts': 'Sinu südamed. Vale klahv võtab ühe.',
-  'help.noteTrainer.at.xp': 'XP, mida sellel sammul veel on.',
+  'help.noteTrainer.at.xp': 'XP, mille oled siit saanud, ja kui palju siin kokku on.',
   'help.noteTrainer.at.step': 'Kergem või raskem.',
   'help.noteTrainer.at.circle': 'Kvindiring: kõik helistikud.',
 
@@ -224,7 +224,7 @@ export const helpTextEt: Record<keyof typeof helpText, string> = {
   'help.earTrainer.at.step': 'Kergem või raskem.',
   'help.earTrainer.at.length': 'Kui kaua iga noot kõlab.',
   'help.earTrainer.at.session': 'Vali ise, milliseid noote küsitakse.',
-  'help.earTrainer.at.xp': 'XP, mida sellel sammul veel on.',
+  'help.earTrainer.at.xp': 'XP, mille oled siit saanud, ja kui palju siin kokku on.',
 
   'help.chordTrainer.title': 'Akordid nime järgi',
   'help.chordTrainer.what': 'Ekraanil on akordi nimi. Mängi see akord.',
@@ -232,7 +232,7 @@ export const helpTextEt: Record<keyof typeof helpText, string> = {
   'help.chordTrainer.end': 'Voor lõpeb, kui kolm südant on otsas. XP jääb sulle.',
   'help.chordTrainer.at.step': 'Kergem või raskem.',
   'help.chordTrainer.at.hearts': 'Sinu südamed. Vale klahv võtab ühe.',
-  'help.chordTrainer.at.xp': 'XP, mida sellel sammul veel on.',
+  'help.chordTrainer.at.xp': 'XP, mille oled siit saanud, ja kui palju siin kokku on.',
 
   'help.shapeTrainer.title': 'Gammad ja akordid',
   'help.shapeTrainer.what': 'Mängi joonestikult gamma või akord.',
@@ -251,7 +251,7 @@ export const helpTextEt: Record<keyof typeof helpText, string> = {
   'help.touchTrainer.at.staff': 'Riba noodi kohal täitub, kuni hoiad klahvi all.',
   'help.touchTrainer.at.touch': 'Vali puudutus.',
   'help.touchTrainer.at.hand': 'Kumb käsi mängib.',
-  'help.touchTrainer.at.xp': 'XP, mida sellel sammul veel on.',
+  'help.touchTrainer.at.xp': 'XP, mille oled siit saanud, ja kui palju siin kokku on.',
 
   'help.rhythm.title': 'Rütm',
   'help.rhythm.what': 'Kuula rütmi, koputa seda ja mängi siis nootidega.',
@@ -454,7 +454,7 @@ export const helpTextEt: Record<keyof typeof helpText, string> = {
 
   'help.byEar.title': 'Noodid kuulmise järgi',
   'help.byEar.what': 'Kuuled kogu viisi, aga joonestikul on noote puudu.',
-  'help.byEar.do': 'Kuula iga tühja kasti ja leia selle noot klahvidelt. Nool ütleb, kas kõrgemalt või madalamalt.',
+  'help.byEar.do': 'Kuula viisi ja leia iga tühja kasti noot klahvidelt. Nool ütleb, kas kõrgemalt või madalamalt.',
   'help.byEar.end': 'See lõpeb, kui taktid on õiged. Siis tuleb järgmine voor.',
   'help.byEar.at.staff': 'Noodid, mida mängida.',
   'help.byEar.at.gap': 'Siin on noot puudu. Leia selle klahv.',
@@ -549,7 +549,7 @@ export const helpTextEt: Record<keyof typeof helpText, string> = {
   'help.beatLanes.at.staff': 'Nii näeb see mängides välja.',
 
   'help.settings.title': 'Seaded',
-  'help.settings.what': 'Millised noodid välja näevad ja mis abi on sees, selle mängija jaoks.',
+  'help.settings.what': 'Kuidas noodid välja näevad ja mis abi on sees, selle mängija jaoks.',
   'help.settings.do': 'Vajuta pilti, et seda muuta. Nupud all avavad veel lehti.',
   'help.settings.end': 'Iga muudatus salvestatakse kohe. Mine tagasi sinna, kus olid.',
   'help.settings.at.learn': 'Kuidas loo õppimine käib.',

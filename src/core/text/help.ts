@@ -151,7 +151,7 @@ export const helpText = {
 
   'help.learnNotes.title': 'Learning: Notes',
   'help.learnNotes.what': 'Learn the right keys, a bar at a time.',
-  'help.learnNotes.do': 'Play the dark notes with no wrong key. After a wrong key the same bars start again.',
+  'help.learnNotes.do': 'Play the dark notes. A wrong key in a short run starts its bars again; a long run goes on.',
   'help.learnNotes.end': 'Each clean run adds a bar. When the whole piece is learned you win its clef.',
   'help.learnNotes.at.staff': 'Only the dark notes are yours now. The pale ones come later.',
   'help.learnNotes.at.prizes': 'A note is painted for every bar you know. At the top is the clef.',
@@ -213,7 +213,7 @@ export const helpText = {
   'help.noteTrainer.end': 'The round ends when the three hearts are gone. The XP stays yours.',
   'help.noteTrainer.at.staff': 'Which key is this note?',
   'help.noteTrainer.at.hearts': 'Your hearts. A wrong key takes one.',
-  'help.noteTrainer.at.xp': 'XP this step still holds.',
+  'help.noteTrainer.at.xp': 'XP you have from this step, of all it holds.',
   'help.noteTrainer.at.step': 'Easier or harder.',
   'help.noteTrainer.at.circle': 'The circle of fifths: all the keys.',
 
@@ -225,7 +225,7 @@ export const helpText = {
   'help.earTrainer.at.step': 'Easier or harder.',
   'help.earTrainer.at.length': 'How long each note sounds.',
   'help.earTrainer.at.session': 'Choose yourself which notes are asked.',
-  'help.earTrainer.at.xp': 'XP this step still holds.',
+  'help.earTrainer.at.xp': 'XP you have from this step, of all it holds.',
 
   'help.chordTrainer.title': 'Chords by name',
   'help.chordTrainer.what': 'A chord\'s name stands on the screen. Play that chord.',
@@ -233,7 +233,7 @@ export const helpText = {
   'help.chordTrainer.end': 'The round ends when the three hearts are gone. The XP stays yours.',
   'help.chordTrainer.at.step': 'Easier or harder.',
   'help.chordTrainer.at.hearts': 'Your hearts. A wrong key takes one.',
-  'help.chordTrainer.at.xp': 'XP this step still holds.',
+  'help.chordTrainer.at.xp': 'XP you have from this step, of all it holds.',
 
   'help.shapeTrainer.title': 'Scales and chords',
   'help.shapeTrainer.what': 'Play a scale or a chord from the staff.',
@@ -252,7 +252,7 @@ export const helpText = {
   'help.touchTrainer.at.staff': 'The bar over a note fills while you hold its key.',
   'help.touchTrainer.at.touch': 'Pick the touch.',
   'help.touchTrainer.at.hand': 'Which hand plays.',
-  'help.touchTrainer.at.xp': 'XP this step still holds.',
+  'help.touchTrainer.at.xp': 'XP you have from this step, of all it holds.',
 
   'help.rhythm.title': 'Rhythm',
   'help.rhythm.what': 'Hear a rhythm, tap it, then play it with its notes.',
@@ -455,7 +455,7 @@ export const helpText = {
 
   'help.byEar.title': 'Notes by ear',
   'help.byEar.what': 'You hear the whole tune, but notes are missing on the staff.',
-  'help.byEar.do': 'Listen for each empty box and find its note on the keys. The arrow says higher or lower.',
+  'help.byEar.do': 'Listen, then find the note of each empty box on the keys. The arrow says higher or lower.',
   'help.byEar.end': 'It ends when the bars are right. Then comes the next round.',
   'help.byEar.at.staff': 'The notes to play.',
   'help.byEar.at.gap': 'A note is missing here. Find its key.',

@@ -166,12 +166,12 @@ export class PieceMapScene extends RoomPictureScene {
     });
   }
 
-  /** Rolls the map up into the room (rule 6), then opens it; the road, a screen of its own, opens at once. */
   /** A stage's name under it belongs to its light. */
   override helpAreas(): ReturnType<RoomPictureScene['helpAreas']> {
     return { ...super.helpAreas(), ...Object.fromEntries([...this.stageNames].map(([layer, name]) => [layer, name.getBounds()])) };
   }
 
+  /** Rolls the map up into the room (rule 6), then opens it; the road, a screen of its own, opens at once. */
   protected override back(): void {
     if (this.rolling) return;
     if (this.backTo !== 'profile' || !this.swung || !motionAllowed()) {

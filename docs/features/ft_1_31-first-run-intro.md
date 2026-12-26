@@ -45,4 +45,4 @@ AX-0: the intro ends with the student having read and played a piece three times
 
 - NEEDS-HUMAN: look at the intro on the laptop and check its Estonian wording, the lesson bar's label LÕPETA among it.
 - TODO(painter, R2): the arrow (own art in `src/game/IntroScene.ts`) and the frame round the light in the kit's look, with a gold frame.
-- AX-3 provisional: the lines, the tour order, the lesson length, what Esc does, where the skip button sits, whether the intro visits a scene, and that the replay (F1 in the room, ft_1_97 rule 7) is the whole intro.
+- AX-3 provisional: the lines, the tour order, the lesson length, what Esc does, where the skip button sits, whether the intro visits a scene, and that the replay (F1 in the room, ft_1_97 rule 8) is the whole intro.
