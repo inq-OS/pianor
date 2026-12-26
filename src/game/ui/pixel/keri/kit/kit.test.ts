@@ -264,7 +264,7 @@ describe('lights: what the docks\' recipe after Woodtick asks (artists-notes/lig
   });
 });
 
-describe('water: what the docks\' recipe after the Phatt dock asks (artists-notes/water.md)', () => {
+describe('water: what the shared sea after the knoll and the bands after the Phatt dock ask (artists-notes/water.md)', () => {
   /** A sea 200 by 120 under a horizon at row 2, its shore 4 m from the lower edge, a post standing in it. */
   const bay = (stands: SeaGround['stands'] = []): SeaGround => ({
     width: 200, height: 120, horizon: 2, glint: -999, stands,
@@ -276,14 +276,17 @@ describe('water: what the docks\' recipe after the Phatt dock asks (artists-note
   });
   const order = (c: number): number => SHARED.fine.sea.indexOf(c);
 
-  it('the sea is darkest in a broad far band under the horizon, then steps up through a brighter body toward the viewer', () => {
+  it('the sea has one dark line under the horizon, no broad dark band, and grows lighter toward the viewer', () => {
     const { brush, puts } = recording('day');
     sea.paint(brush, bay(), sea.options, 0);
     const mean = (y: number): number => {
       const row = [...puts].filter(([k]) => Number(k.split(',')[1]) === y).map(([, c]) => order(c)).filter((k) => k >= 0);
       return row.reduce((a, b) => a + b, 0) / row.length;
     };
-    expect(mean(20)).toBeLessThan(mean(60));
+    expect(mean(3)).toBeLessThan(0.5);
+    expect(mean(8)).toBeGreaterThan(1.5);
+    expect(mean(8)).toBeLessThan(mean(30));
+    expect(mean(30)).toBeLessThan(mean(60));
     expect(mean(60)).toBeLessThanOrEqual(mean(100));
   });
 

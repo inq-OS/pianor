@@ -1,3 +1,4 @@
+import { paintSky as paintKeriSky } from './kit/sky.ts';
 import { PLAZA_WAY, type PlazaPlan } from '../../../../core/layout/plaza.ts';
 import type { SkyPhase } from '../../../../core/sky/skyPhase.ts';
 import type { World } from '../../../../core/world/world.ts';
@@ -287,7 +288,7 @@ export function paintPlaza(world: World, plan: PlazaPlan, phase: SkyPhase, age: 
     if (deep < 14) for (let k = 0; k < 3; k++) { p = hit(Math.max(0, Math.min(LEVEL, 0.17 * deep))); deep = inland(p[0], p[2]); }
     ground[y * w + x] = { p, far: dot(sub(p, EYE), view.ahead), inland: deep };
   }
-  paintSky(put, w, horizon);
+  paintKeriSky(put, F.sky, { width: w, horizon });
   const sky = pic.slice(), live = new LiveRecorder(w, h, () => pic, horizon, PLAZA_WAY, R.foam);
   live.on = true;
   paintSea({ ...brush, live }, ground, horizon, phase === 'day');
@@ -329,8 +330,6 @@ export function paintPlaza(world: World, plan: PlazaPlan, phase: SkyPhase, age: 
   const bare = pic.slice();
   serpents(put);
   const high = pic.map((c, i) => (c === bare[i] ? 0 : 1)), before = pic.map((c, i) => (c === sky[i] ? 0 : 1)), covered = pic.map((c, i) => (c === open[i] ? 0 : 1));
-  // in the half light and by night the sea's tones stand further apart to the eye: the day's grain would be static there
-  if (phase === 'day') grain(pic, w, [{ run: F.sea, dash: 3 }], { seed: 7, strength: 0.3 });
   grain(pic, w, [{ run: F.tan, dash: 2 }, F.crag, F.shingle, F.far, F.bush], { seed: 9, strength: 0.1 });
   grain(pic, w, [{ run: F.tin, dash: 2 }, { run: F.tile, dash: 2 }, { run: F.boards, dash: 2 }], { seed: 10, strength: 0.05 });
   grain(pic, w, [{ run: F.lime, dash: 2 }], { seed: 8, strength: 0.05 });
@@ -363,13 +362,6 @@ const CLOUDS: readonly { at: Flat; spec: CurlSpec }[] = [
   { at: [30, 16], spec: { length: 74, girth: 9, belly: 0.65, neck: 0.8, taper: 0.9, bend: 3, wave: 1, phase: 0.5, head: { size: 9, turns: 1.1 } } },
   { at: [168, 6], spec: { length: 112, girth: 17, belly: 0.75, neck: 0.9, taper: 1, bend: 5, wave: 1, phase: 0.2, head: { size: 15, turns: 1.2 } } },
 ];
-function paintSky(put: (x: number, y: number, c: number) => void, w: number, horizon: number): void {
-  for (let y = 0; y <= horizon; y++) for (let x = 0; x < w; x++) {
-    const row = y >> 1;
-    put(x, y, of(F.sky, clamp01(0.42 + 0.54 * (y / horizon) + 0.12 * (noise2(x / 90 + row * 0.13, row / 3.5, 76) - 0.5))));
-  }
-}
-
 function paintSea(brush: KitBrush, ground: readonly (Ground | undefined)[], horizon: number, day: boolean): void {
   const w = PLAZA_W, side = (p: V3): Flat => { const d = sub(p, EYE); return [dot(d, ACROSS), dot(d, FLAT)]; };
   const region: SeaGround = {
@@ -382,7 +374,7 @@ function paintSea(brush: KitBrush, ground: readonly (Ground | undefined)[], hori
     },
   };
   for (let y = horizon + 1; y < PLAZA_H; y++) for (let x = 0; x < w; x++) brush.put(x, y, of(F.sea, 0.6));
-  sea.paint({ ...brush, run: { ...brush.run, foam: of(F.sea, 0.8) } }, region, optionsOf(sea, undefined, { band: 40, way: PLAZA_WAY, mix: 0 }), 0);
+  sea.paint({ ...brush, run: { ...brush.run, foam: of(F.sea, 0.8) } }, region, optionsOf(sea, undefined, { way: PLAZA_WAY }), 0);
 }
 
 /** A house or the lighthouse as a plain block: a sunny side and a shady one, the shade a step darker under the eaves; and the bed's kerb. */

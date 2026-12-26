@@ -148,7 +148,6 @@ export function paintHutInside(phase: SkyPhase = 'day', shown: ReadonlySet<numbe
   }
   edges(stage, own, out);
   const covered = out.map((c, i) => (c === open[i] ? 0 : 1));
-  grain(out, w, [{ run: F.sea, dash: 3 }], { seed: 7, strength: 0.14 });
   grain(out, w, [STRAW, ROCK, MOSS], { seed: 9, strength: 0.05 });
   foreground((x, y, c) => { const px = Math.round(x), py = Math.round(y); if (px >= 0 && py >= 0 && px < w && py < h) { out[py * w + px] = c; covered[py * w + px] = 1; } });
   const sky = new Uint8Array(w * h);

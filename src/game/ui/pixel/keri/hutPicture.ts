@@ -280,7 +280,6 @@ export function paintHut(phase: SkyPhase = 'day'): HutPicture {
   for (const i of over) stage.made[i] = 0;
   const covered = still.map((s, i) => (s || out[i] !== open[i] ? 1 : 0)), glints = waterUnder(out, calm, covered, stage, over);
   // the paint's grain (art-direction rule 12), low enough that wood and stone stay calm; the sky has none
-  grain(out, w, [{ run: F.sea, dash: 3 }], { seed: 7, strength: brush.hour.night ? 0.14 : 0.3 });
   grain(out, w, [WOODS], { seed: 8, strength: 0.12 });
   grain(out, w, [STRAW, ROCK, RUST_RUN, MOSS], { seed: 9, strength: 0.18 });
   near(lit, out, stage, view);

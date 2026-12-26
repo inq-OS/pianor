@@ -227,4 +227,4 @@ What the subject studies of the 1991 game (projects/painter/vocabulary/) find in
 
 **Window**
 
-By day the window sea already matches MI2's dark far band (mi2-bg-2-028, mi2-bg-1-046). Rocks, trees, bushes and outdoor ground do not appear; grass.md's table row for this window (level green stripes) is out of date.
+The window's sky and sea are the island's shared ones (art-direction rule 27). Rocks, trees, bushes and outdoor ground do not appear; grass.md's table row for this window (level green stripes) is out of date.

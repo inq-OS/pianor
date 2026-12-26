@@ -39,7 +39,7 @@ AX-3 provisional, all of it:
 ## How the picture is made
 
 - A stage set, not a camera's view: each thing stands in the order and on the side it has from the viewer's spot, larger and nearer than to scale. Houses lean, their roofs sag, and sunlit walls stand against violet shade.
-- The hour changes the colours and the light, never the drawing. The sea has its grain by day only: in the dark it reads as noise.
+- The hour changes the colours and the light, never the drawing.
 - What moves (`PLAZA_LIFE` in `sceneLife.ts`): every flag on its rope, the clouds, the sea's strokes, the gulls, the smoke of the knoll's fire (not at night), fireflies over the meadow from dusk to dawn. The fire itself is some twelve pixels wide, too small for the house's open flame.
 - The palette has no room left at night (256 places): a new material needs a run given up.
 

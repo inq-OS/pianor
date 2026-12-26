@@ -69,7 +69,7 @@ Sources: every MI2 background with open sky (day: mi2-bg-2-028, 1-081, 0-024, 2-
 
 ## Variety between rooms (mi2-bg-2-037, mi2-bg-1-081, mi2-bg-2-028, mi2-bg-2-038, mi2-bg-1-054)
 - No two day skies share a cloud kind and a top value: streak tiers (mi2-bg-2-037, mi2-bg-2-036), a cumulus bank (mi2-bg-2-028), one wisp (mi2-bg-1-081), diagonal bands in a dull teal sky (mi2-bg-1-054), a pale hazy sky (mi2-bg-2-038, mi2-bg-1-051); pick one kind per picture (by eye).
-- Vary the top value by 20 L* across a set of scenes (MI2 day tops span 27 to 50, measured) rather than keeping one sky for every place.
+- MI2's day tops span 27 to 50 L* across its rooms (measured). Keri does not follow that: one island at one hour has one sky (art-direction rule 27); only the clouds differ from scene to scene.
 - No MI2 room shows dawn, a warm dusk, a sun, a rainbow or a moon disc (by eye over every MI2 background and screen on the shelf).
 
 ## Where the shelves differ (mi1-screen-1-002, mi1-screen-4-061, mi1-screen-3-015, indy4-screen-20230603-174827, mi3-bg-part3-022)

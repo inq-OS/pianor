@@ -1,3 +1,4 @@
+import { paintSky as paintKeriSky } from './kit/sky.ts';
 import { CROSSROADS, CROSSROADS_WAY as WAY, crossroadsEye, crossroadsHouses, crossroadsPaths, crossroadsShore, depthOfRow, onPicture, toCrossroads, type CrossroadsHouse, type CrossroadsPath, type CrossroadsPlan, type Ground } from '../../../../core/layout/crossroads.ts';
 import type { SkyPhase } from '../../../../core/sky/skyPhase.ts';
 import type { World } from '../../../../core/world/world.ts';
@@ -10,7 +11,8 @@ import { groundLook, lean, paintLooks, SkyMask, StillPart, swing } from '../pain
 import { LiveRecorder, type LiveWater } from '../paint/live.ts';
 import { tintedCloud, type CurlSpec } from './curlCloud.ts';
 import { KERI_HOURS, scenePalette, tone, type Hour } from './keriPalette.ts';
-import { optionsOf, type KitBrush } from './kit/kit.ts';
+import { brushOn, optionsOf, type KitBrush } from './kit/kit.ts';
+import { sea } from './kit/water.ts';
 import { boulder } from './kit/stones.ts';
 import { roseFlower, roseRun, roseTone } from './kit/bushes.ts';
 import { lamp as lampLight } from './kit/lights.ts';
@@ -74,8 +76,6 @@ export function crossroadsRuns(): Readonly<Record<string, readonly number[]>> {
 
 /** The looks of the grass and the sea: one gust running over the field, in a loop. */
 export const CROSSROADS_FRAMES = 8;
-/** The far sea's strokes lie thicker than the kit's sea's (`LiveWater.cover`). */
-const CROSSROADS_STROKES = 2.5;
 
 /** The sun's (or the moon's) bearing at each hour, which lights the houses' faces and the lighthouse's side, and its glint's column on the sea. */
 const SUN: Record<SkyPhase, { bearing: number; glint: number }> = {
@@ -270,7 +270,7 @@ class CrossroadsPainter {
   private readonly lightTrack: readonly Ground[];
   private readonly hutTrack: readonly Ground[];
 
-  constructor(world: World, plan: CrossroadsPlan, phase: SkyPhase) {
+  constructor(world: World, plan: CrossroadsPlan, private readonly phase: SkyPhase) {
     this.w = plan.fine.w;
     this.h = plan.fine.h;
     this.hz = plan.horizon;
@@ -299,7 +299,7 @@ class CrossroadsPainter {
     this.sky = new SkyMask(this.w, this.h);
     this.slab = new Uint8Array(this.w * this.h);
     this.still = new StillPart(this.w * this.h);
-    this.live = new LiveRecorder(this.w, this.h, () => this.px, this.hz, WAY, R.foam, CROSSROADS_STROKES);
+    this.live = new LiveRecorder(this.w, this.h, () => this.px, this.hz, WAY, R.foam);
     this.bows = Int16Array.from({ length: this.w }, (_, x) => Math.round(BOW * ((x - this.w / 2) / (this.w / 2)) ** 2));
     this.edges = this.swellEdges();
   }
@@ -412,16 +412,10 @@ class CrossroadsPainter {
   private paintSky(): void {
     const { w, hz, hour } = this;
     this.sky.sky = true;
-    const warm = hour.night ? 0 : SUN[hour === KERI_HOURS.dawn ? 'dawn' : hour === KERI_HOURS.dusk ? 'dusk' : 'day'].glint;
-    for (let x = 0; x < w; x++) for (let y = 0; y <= hz + this.bows[x]!; y++) {
-      let t = Math.pow(Math.min(1, y / hz), 0.85);
-      // the low sun warms the sky on its side, near the horizon
-      if (hour === KERI_HOURS.dawn || hour === KERI_HOURS.dusk) t += 0.3 * Math.exp(-(((x - warm) / 260) ** 2)) * (y / hz) ** 2 - 0.1;
-      // at dusk the sun sets behind the viewer: the sky ahead stays cooler and violet low down
-      if (hour === KERI_HOURS.dusk) t -= 0.18 * (1 - Math.exp(-(((x - warm) / 200) ** 2))) * (y / hz) ** 2;
-      // a smooth sky, as on the harbour: a long run of small steps, one tone to a row, no dither and no grain (rule 12)
-      this.put(x, y, tone(F.sky, clamp01(t), x, y));
-    }
+    const sun = this.glint, low = hour === KERI_HOURS.dawn || hour === KERI_HOURS.dusk;
+    // the low sun warms the sky on its side, near the horizon; at dusk it sets behind the viewer: the sky ahead stays cooler and violet low down
+    const warm = (x: number, down: number): number => (0.3 * Math.exp(-(((x - sun) / 260) ** 2)) - (hour === KERI_HOURS.dusk ? 0.18 * (1 - Math.exp(-(((x - sun) / 200) ** 2))) : 0)) * down ** 2 - 0.1;
+    paintKeriSky((x, y, c) => this.put(x, y, c), F.sky, { width: w, horizon: hz, foot: (x) => hz + this.bows[x]!, ...(low ? { warm } : {}) });
     if (hour.night) this.stars();
     for (let x = 0; x < w; x++) if (hash2(x >> 2, 3, 14) > 0.3) this.put(x, hz - 1 + this.bows[x]!, R.sky[4]!);
     this.sky.sky = false;
@@ -447,17 +441,10 @@ class CrossroadsPainter {
    */
   private paintSea(): void {
     const { w, hz } = this;
-    for (let x = 0; x < w; x++) for (let y = hz; y <= this.land[x]!; y++) {
-      const depth = y - hz;
-      const t = 0.22 + 0.45 * clamp01(depth / 22) + 0.12 * Math.exp(-(((x - this.glint) / (40 + depth * 3)) ** 2));
-      this.put(x, y, tone(F.sea, clamp01(t), x, y, 0.5));
-    }
-    let y = hz + 2;
-    for (let row = 0; y < hz + 24; row++) {
-      const depth = y - hz;
-      for (let px = 0; px < w; px++) if (y < this.land[px]! - 1) this.live.stroke(px, y, R.sea[3]!);
-      y += Math.max(2, Math.round(1.6 + depth * 0.12));
-    }
+    sea.paint({ ...brushOn({ width: w, height: this.h, pixels: this.px }, SHARED, this.phase, 0), live: this.live }, {
+      width: w, height: this.h, horizon: hz, glint: this.glint, stands: [],
+      place: (x, y) => (y > this.land[x]! ? null : { rows: Infinity }),
+    }, optionsOf(sea, undefined, { way: WAY }), 0);
     // glints where the light lies on the water, each on its own beat
     for (let gy = hz + 1; gy < hz + 24; gy++) for (let gx = Math.max(0, this.glint - 90); gx < Math.min(w, this.glint + 90); gx++) {
       if (gy >= this.land[gx]! - 1) continue;

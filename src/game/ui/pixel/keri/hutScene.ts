@@ -1,7 +1,8 @@
+import { paintSky as paintKeriSky } from './kit/sky.ts';
 import { DOCKS_HUT_HORIZON, DOCKS_HUT_MOON as MOON, DOCKS_HUT_WAY as WAY } from '../../../../core/layout/docksHut.ts';
 import type { SkyPhase } from '../../../../core/sky/skyPhase.ts';
 import type { Bitmap } from '../bitmap.ts';
-import { clamp01, smoothstep as smooth } from '../paint/ease.ts';
+import { clamp01 } from '../paint/ease.ts';
 import { fbm, hash2, noise2 } from '../paint/noise.ts';
 import { STAR_SKY, starField } from '../paint/stars.ts';
 import { paintBowBoat } from './bowBoat.ts';
@@ -50,10 +51,7 @@ const CLOUDS: readonly { at: readonly [number, number]; spec: CurlSpec }[] = [
 
 /** The bare sky: level streaks, soft and wide, as if drawn with the side of a brush; at night the stars and the moon. */
 export function paintSky(put: Put, w: number, horizon: number, phase: SkyPhase): void {
-  for (let y = 0; y < horizon; y++) for (let x = 0; x < w; x++) {
-    const row = y >> 1, len = 26 * (0.6 + 0.9 * hash2(row, 5, 97)), q = hash2(row * 131 + 5, Math.floor(x / len + 9 * hash2(row, 5, 98)), 96) - 0.5;
-    put(x, y, of(F.sky, clamp01(Math.pow(y / horizon, 1.2) * 0.94 + 0.16 * (noise2(x / 90 + row * 0.13, row / 3.5, 76) - 0.5) + 0.045 * q)));
-  }
+  paintKeriSky(put, F.sky, { width: w, horizon });
   if (KERI_HOURS[phase].night) {
     starField({ x0: 0, x1: w, top: 0, bottom: Math.round(horizon * STAR_SKY), seed: 27 }, R.star, put);
     const wide = MOON.r + 6;
@@ -345,10 +343,6 @@ export function seaOf(l: Lens, w: number, h: number, stands: readonly SeaStand[]
       const far = (l.eye * l.k) / (y + 0.5 - l.horizon), off = (y + 0.5 - shore.edge(x)) * shelf;
       return off > 0 || x < 0 ? { shore: Math.max(0.01, off), gx: ((x - l.middle) * far) / l.k, gz: far } : null;
     },
-    moon: (x, y) => {
-      const depth = y - l.horizon, wobble = 10 * (fbm(x / 30, depth / 5, 2, 215) - 0.5);
-      return smooth(w * 0.72, w * 0.84, x + wobble * 2) * smooth(12, 26, depth + wobble);
-    },
   };
 }
 
@@ -371,12 +365,11 @@ function legShade(brush: KitBrush, { x, y, r }: SeaStand): void {
 }
 
 /**
- * The sea as the docks picture has it, but for its dark far band, since this is a cove with land all along it: the bright
- * body and the bands that curl round what stands in it. A brush with a `live` recorder paints the still water only and
+ * The island's one sea and the bands that curl round what stands in it. A brush with a `live` recorder paints the still water only and
  * records the strokes and bands the game moves. The legs' dark reflections go over it (`legShades`).
  */
 export function paintSea(brush: KitBrush, ground: SeaGround): void {
-  const o = optionsOf(sea, undefined, { band: 12, way: WAY, mix: 0 });
+  const o = optionsOf(sea, undefined, { way: WAY });
   // a floor of one tone first, for the few pixels between the water's edge and the shingle
   for (let y = ground.horizon; y < ground.height; y++) for (let x = 0; x < ground.width; x++) brush.put(x, y, of(F.sea, 0.6));
   // no whitecaps in the cove: a lone white dash reads as a fault

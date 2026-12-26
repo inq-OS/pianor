@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import keriJson from '../../../../../content/world/keri.json';
 import { knollPlan } from '../../../../core/layout/knoll';
 import { loadWorld } from '../../../../core/world/world';
-import { scenePalette } from './keriPalette';
+import { KNOLL_PALETTE } from './keriPalette';
 import { paintKnoll } from './knollPicture';
 import { burlRound, PUUVAIM_RUNS, PUUVAIM_SIDE, PUUVAIM_SPRITE, PUUVAIM_STATES, puuvaimFrames, puuvaimSprite, type PuuvaimFace } from './puuvaim';
 
@@ -12,7 +12,7 @@ const HOURS = ['day', 'dawn', 'dusk', 'night'] as const;
 describe('Puuvaim in the knoll\'s tree (ft_1_22)', () => {
   // one hour a test, so each paints the knoll once: all four in one test ran past two minutes on a CI runner
   it.each(HOURS)('laid over the bare tree at %s, he covers only the sky and the trunk, his beard the roses too: never a stem or the crown, and nothing under him moves', (hour) => {
-    const fine = scenePalette().fine;
+    const fine = KNOLL_PALETTE.fine;
     const never = new Set([...fine.near, ...fine.stem]);
     const notUnderBurl = new Set([...fine.bush, ...fine.rose, ...fine.grass, ...fine.bloom]);
     const { x, y, w, h } = PUUVAIM_SPRITE;
