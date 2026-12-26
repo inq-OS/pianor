@@ -45,7 +45,7 @@ const SHARED = scenePalette({
   tin: [0x4a5a74, 0x8098ac, 0xc0d2d8],
   boards: [0x2e5644, 0x4a927e, 0x9ccec6],
   wood: KIT_WOOD,
-}, ['grass', 'dry', 'far', 'shingle', 'stone', 'bush', 'near', 'rose', 'bloom']);
+}, ['grass', 'dry', 'far', 'shingle', 'stone', 'bush', 'near', 'rose', 'bloom'], { sky: 6 }); // the finest sky the palette's 256 places leave room for
 const R = SHARED.run;
 const F = SHARED.fine;
 

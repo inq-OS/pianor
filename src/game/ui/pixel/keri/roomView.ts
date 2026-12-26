@@ -25,7 +25,7 @@ import { KERI_HOURS, scenePalette, tone } from './keriPalette.ts';
 export const VIEW = scenePalette({
   lime: [0x36325c, 0x5e4e74, 0x9a7a7c, 0xd0a684, 0xeedaac],
   iron: [0x481816, 0x802c20, 0xac4e32],
-}, ['grass', 'bush']);
+}, ['grass', 'bush'], { sky: 3 });
 const R = VIEW.run;
 const F = VIEW.fine;
 
@@ -74,7 +74,7 @@ class View {
     if (x >= 0 && y >= 0 && x < this.size.w && y < this.size.h) this.bitmap.pixels[y * this.size.w + x] = c;
   }
 
-  /** The sky from above the windows' tops down to the horizon, in bands with short level dashes between two of them. */
+  /** The sky from above the windows' tops down to the horizon: the island's one sky (art-direction rule 27). */
   private sky(): void {
     const { w } = this.size, top = this.panes.left.y - 6;
     // a low sun warms the sky near the horizon on its side: at dusk over the right sea window, at dawn behind the lighthouse

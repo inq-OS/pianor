@@ -372,8 +372,7 @@ export function paintSea(brush: KitBrush, ground: SeaGround): void {
   const o = optionsOf(sea, undefined, { way: WAY });
   // a floor of one tone first, for the few pixels between the water's edge and the shingle
   for (let y = ground.horizon; y < ground.height; y++) for (let x = 0; x < ground.width; x++) brush.put(x, y, of(F.sea, 0.6));
-  // no whitecaps in the cove: a lone white dash reads as a fault
-  sea.paint({ ...brush, run: { ...brush.run, foam: of(F.sea, 0.8) } }, ground, o, 0);
+  sea.paint(brush, ground, o, 0);
   rings.paint(brush, ground, o, 0);
 }
 export function legShades(brush: KitBrush, ground: SeaGround): void {

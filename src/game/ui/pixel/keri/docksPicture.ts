@@ -49,8 +49,8 @@ const part = (whole: readonly number[], from: number, to: number): readonly numb
 
 const PEBBLE = part(F.shingle, R.shingle[0]!, R.shingle[3]!);
 /**
- * The runs the grain of scanned paint goes over: all but the embers' (a light keeps its own colours), the clouds' and
- * the sky's (a sky is smooth, as on the harbour: a long run of small steps, one tone to a row, art-direction rule 12).
+ * The runs the grain of scanned paint goes over: all but the embers' (a light keeps its own colours), the clouds',
+ * the sky's and the sea's (those two are the island's shared ones and take no grain, art-direction rule 27).
  */
 const GRAIN_RUNS = Object.entries(F).filter(([name]) => !['ember', 'cloud', 'sky', 'sea'].includes(name)).map(([, run]) => run);
 

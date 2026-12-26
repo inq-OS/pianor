@@ -44,6 +44,7 @@ In the picture's upper left lies the parchment scroll every menu shares (`paintP
 
 - `KERI-TODO`: the north shed. The world model has it as a boarded shed with a dark gabled roof; the photo map calls the building there a grey flat-roofed brick one, and the grey flat building is the power station. The picture paints it as a low grey block with a flat roof, small and quiet, until the maintainer says how it looks.
 - TODO(painter, R2): the north jetty is a plain plank walk on three legs at this distance; give it the docks' walk round its boulder once the picture is refined.
+- TODO(R2): the sky's run has 13 tones here against the hut's 23, for the palette's 256 places are full; free about ten (a run of the iron, plaster, tin or boards with larger steps) and ask for `sky: 3`.
 - TODO(painter, R2): the art reviews measure too little scanned-paint grain and too much ordered dither, and by day too few dark pixels (9 percent against the atlas's 27 to 44): a dark wing near the viewer, as the 1991 game frames its days, is not painted.
 - TODO(painter, R2): from the art review of pass 4, not done: the column's rivets stand on an exact grid and a straight dashed foam line crosses the shingle at the right edge.
 - TODO(painter, R2): this picture's departures (the beehive lens, the beam, the larger houses and mast) are in docs/keri.md section 9; the photo map's departures.json has no `lantern` scene yet.

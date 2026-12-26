@@ -119,7 +119,7 @@ TODO(painter, R2): at dawn the picture has too few dark pixels for a low sun (th
 
 ## From the MI subject studies
 
-What the subject studies of the 1991 game (projects/painter/vocabulary/) find in this picture. Sizes are at MI2's 320-wide pixels (double them for ours). Left alone as decided: the smooth sky, the curled clouds, the violet dusk, the moon behind the cloud, Keri's slabs and joints.
+What the subject studies of the 1991 game (projects/painter/vocabulary/) find in this picture. Sizes are at MI2's 320-wide pixels (double them for ours). Left alone as decided: the shared sky, the curled clouds, the violet dusk, the moon behind the cloud, Keri's slabs and joints.
 
 **Bushes**
 - TODO(painter, R2): the dark leaf masses at the lower corners are crisp (one pixel from L* 39 to 5), teal-green, with lit edges on more than their tops; MI2 paints its frame leaves out of focus, one flat near-black (L* 4 to 10) with a soft 2 to 4 px edge and the least detail in the room (vocabulary/plants.md; mi2-bg-1-051, mi2-bg-2-035, mi2-bg-1-061).

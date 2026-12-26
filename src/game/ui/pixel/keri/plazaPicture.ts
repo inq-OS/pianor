@@ -374,7 +374,7 @@ function paintSea(brush: KitBrush, ground: readonly (Ground | undefined)[], hori
     },
   };
   for (let y = horizon + 1; y < PLAZA_H; y++) for (let x = 0; x < w; x++) brush.put(x, y, of(F.sea, 0.6));
-  sea.paint({ ...brush, run: { ...brush.run, foam: of(F.sea, 0.8) } }, region, optionsOf(sea, undefined, { way: PLAZA_WAY }), 0);
+  sea.paint(brush, region, optionsOf(sea, undefined, { way: PLAZA_WAY }), 0);
 }
 
 /** A house or the lighthouse as a plain block: a sunny side and a shady one, the shade a step darker under the eaves; and the bed's kerb. */

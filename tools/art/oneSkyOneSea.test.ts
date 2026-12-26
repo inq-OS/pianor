@@ -3,7 +3,7 @@ import { paintSky } from '../../src/game/ui/pixel/keri/kit/sky';
 import { SEA_DEEP, seaBody } from '../../src/game/ui/pixel/keri/kit/water';
 import { PICTURES, type ToolPicture } from './pictures';
 
-/** The views that look up a tower: the sky stretches up the tall picture and no sea shows. */
+/** The views that look up a tower: the sky stretches up the tall picture (its own palest row lies elsewhere) and no sea shows. */
 const LOOKING_UP: ReadonlySet<string> = new Set(['lighthouse-foot', 'lighthouse-back']);
 /** The room's windows and the drawn map are not painted at a scene's size or in its runs. */
 const SCENES = Object.keys(PICTURES).filter((name) => name !== 'room' && name !== 'map');
@@ -40,5 +40,9 @@ describe('one sky and one sea over all of Keri (art-direction rule 27)', () => {
       expect(off, `${name}, ${depth} rows under the horizon`).toBeGreaterThan(-0.15);
       expect(off, `${name}, ${depth} rows under the horizon`).toBeLessThan(0.32);
     }
+  });
+
+  it.each([...SCENES, 'room'])('%s has a sky of small steps, as fine as the palettes leave room for: no bands', (name) => {
+    expect(PICTURES[name]!('day').runs.sky!.length).toBeGreaterThanOrEqual(13);
   });
 });
