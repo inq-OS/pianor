@@ -3,6 +3,7 @@
 // mistake record) on the practice screen's session.
 import { describe, expect, it } from 'vitest';
 import { chartWith } from '../../../tests/helpers/charts';
+import { AUTOTRAIN_RULES } from '../../core/autotrain/rules';
 import { startTempoProgress, type TempoProgress } from '../../core/autotrain/progress';
 import { buildSteps } from '../../core/judge/steps';
 import { WaitMode } from '../../core/judge/wait';
@@ -98,6 +99,19 @@ describe('AutotrainSession', () => {
       // ft_1_35 rule 15: the frame goes round the note that ends the lap, and the ticks still to make stand on the mark
       expect(lap.shown.only).toEqual({ from: 1920, to: 3840 });
       expect(lap.fixLaps).toEqual({ clean: 0, of: 2 });
+    }
+  });
+
+  it('ft_1_35.AC2 a fix whose laps run out shows only the clean laps really made in a row', async () => {
+    for (const [clean, lit, made] of [[0, false, 1], [0, true, 0], [1, false, 2]] as const) {
+      const last: TempoProgress = { ...startTempoProgress(4, 70), state: 'fix', fix: { bar: 1, clean, wrongLaps: 0, laps: AUTOTRAIN_RULES.lapsMax - 1, waitNext: false }, current: { from: 1, bars: [true, null, null, null], fixed: [1], walked: [], rushed: [] }, lastDay: DAY };
+      const { kept, session } = open(withTempo(last));
+      const lap = session();
+      playRun(lap, quarterOf(lap));
+      lap.lit = lit;
+      await lap.finish(lap.outcomeOf(lap.chart, false).outcome);
+      expect(kept.progress.tempo).toMatchObject({ state: 'pass' });
+      expect(lap.fixLaps).toEqual({ clean: made, of: 2 });
     }
   });
 

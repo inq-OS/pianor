@@ -64,7 +64,7 @@ test.describe('practice tools (core_02 and core_03)', () => {
     expectNoErrors(errors);
   });
 
-  test('the name of a strip button stands over the sheet of music, not behind it (ft_1_20.AC18)', async ({ page }) => {
+  test('the name of a strip button stands over the sheet of music, not behind it (ft_1_20.AC32)', async ({ page }) => {
     const errors = await openGame(page);
     await openPiece(page, 'Little Steps');
     const at = await page.evaluate(() => {

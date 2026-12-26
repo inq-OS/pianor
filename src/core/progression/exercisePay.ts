@@ -149,7 +149,8 @@ const DAY_MS = 86_400_000;
  * `paid` is what the item has paid after it.
  */
 export function exerciseXp(seen: TrainerItemSeen | undefined, { how, full, inWhole }: ExerciseAnswer, worth: number, today: DayString): { xp: number; paid: number } {
-  const had = seen?.paid ?? 0;
+  // paid in parts of an XP before its rounds paid in whole: from the whole number its bar shows, so the rest can be paid
+  const had = inWhole ? Math.floor((seen?.paid ?? 0) + 1e-6) : (seen?.paid ?? 0);
   const round = (xp: number) => Math.round(xp * 1e6) / 1e6;
   const whole = (xp: number) => (inWhole ? Math.round(xp) : xp);
   const fresh = whole(Math.max(0, worth * full - had));

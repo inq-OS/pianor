@@ -4,7 +4,7 @@ import { partsBounds } from './shapes';
 
 const slips = (n: number, allowed: number) => againShape({ kind: 'slips', slips: n, allowed });
 
-describe('the sign that any key starts the count (core_01 rule 10)', () => {
+describe('the sign that any key starts the count (core_01 rule 8)', () => {
   it('counts the beats that will be counted, each in its own room inside the box', () => {
     for (const beats of [2, 3, 4, 6]) {
       const s = countStartShape(beats), box = partsBounds(s.parts);

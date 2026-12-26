@@ -179,7 +179,7 @@ export interface SectionMarks {
   run?: { first: number; last: number; text: string };
   /** Why the learning run that starts at `bar` is asked again (ft_1_32 rule 22): its picture on a pill by the run's first note (`againPlace`). */
   again?: { bar: number; why: AskedAgain };
-  /** The start is waited for: any key counts in this many beats and is no note yet (core_01 rule 10), a picture by the first note (`againPlace`). */
+  /** The start is waited for: any key counts in this many beats and is no note yet (core_01 rule 8), a picture by the first note (`againPlace`). */
   start?: number;
 }
 

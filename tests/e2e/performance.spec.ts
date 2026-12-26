@@ -90,7 +90,7 @@ test('ft_1_67.AC5 ft_1_67.AC9 the Performance gate plays the whole piece after o
   await press(page, 'pieceMap', 'Performance');
   await waitForScene(page, 'practice');
   await expect.poll(async () => (await look(page)).layer).toBe('performance');
-  expect(await look(page)).toMatchObject({ percent: 100, mode: 'tempo', countInBars: 1, started: false, startSign: 4 }); // the sign that any key starts the count of four (core_01 rule 10)
+  expect(await look(page)).toMatchObject({ percent: 100, mode: 'tempo', countInBars: 1, started: false, startSign: 4 }); // the sign that any key starts the count of four (core_01.AC16)
   // the second note of bar 2 (G4) a semitone up: the run does not stop
   const run = playRun(page, 4);
   // one bar of click counts in, then the click is silent while the piece plays

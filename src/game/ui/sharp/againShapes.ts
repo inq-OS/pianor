@@ -1,7 +1,7 @@
 import type { AskedAgain } from '../../../core/learn/askedAgain';
 import { C } from '../pixel/palette';
 import { anyKeyMark } from './lampShapes';
-import { ellipse, line, pt, rect, text, type SharpIcon, type SharpPart } from './shapes';
+import { ellipse, line, polygon, pt, rect, text, type SharpIcon, type SharpPart } from './shapes';
 
 /**
  * Why a learning run is asked again, as a picture (ft_1_32 rule 22, d338). The pace: a ruler with a tick for each
@@ -60,15 +60,25 @@ export function againShape(cause: AskedAgain): SharpIcon {
   return { width: over.end, height: HEIGHT, parts: [...frame, ...inside.parts, ...over.parts] };
 }
 
-/** Where the count of `countStartShape` begins, and the room of one of its numbers. */
-const COUNT = { gap: 2.4, step: 7.6, cap: 6.4 } as const;
+/** The metronome of `countStartShape` after the keys, and the room of one of its numbers. */
+const COUNT = { gap: 2.6, clickW: 7, step: 7.6, cap: 6.4 } as const;
 
 /**
- * A Tempo start waits for any key, which starts the count and is no note of the piece (core_01 rule 10): the keys with an arrow
- * down on them, then the `beats` that will be counted, in the play's blue. `AX-3 provisional:` the picture.
+ * A Tempo start waits for any key, which starts the count and is no note of the piece (core_01 rule 8): the keys with an arrow
+ * down on them, then a metronome and the `beats` it will count, so they are not read as finger numbers. `AX-3 provisional:` the picture.
  */
 export function countStartShape(beats: number): SharpIcon {
-  const keys = anyKeyMark(HEIGHT), from = keys.width + COUNT.gap;
+  const keys = anyKeyMark(HEIGHT), click = keys.width + COUNT.gap, from = click + COUNT.clickW + 1;
   const numbers = Array.from({ length: beats }, (_, i) => text(String(i + 1), from + (i + 0.5) * COUNT.step, (HEIGHT - COUNT.cap) / 2 + 0.6, COUNT.cap, C.blueDark));
-  return { width: from + beats * COUNT.step, height: HEIGHT, parts: [...keys.parts, ...numbers] };
+  return { width: from + beats * COUNT.step, height: HEIGHT, parts: [...keys.parts, ...metronome(click, COUNT.clickW), ...numbers] };
+}
+
+/** A metronome `w` wide from `x` on: the case and its swung hand. */
+function metronome(x: number, w: number): SharpPart[] {
+  const mid = x + w / 2;
+  return [
+    polygon([pt(mid - w * 0.2, 0.4), pt(mid + w * 0.2, 0.4), pt(x + w, HEIGHT - 0.3), pt(x, HEIGHT - 0.3)], C.brownDark),
+    line([pt(mid, HEIGHT - 2.6), pt(mid + w * 0.24, 2.2)], 0.9, C.white),
+    rect(x + w * 0.2, HEIGHT - 2.4, w * 0.6, 0.9, C.white),
+  ];
 }

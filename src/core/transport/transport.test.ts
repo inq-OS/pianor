@@ -31,7 +31,7 @@ describe('Transport: the count-in', () => {
     expect(transport.timeOfTick(0)).toBe(transport.songStartMs);
   });
 
-  it('core_01.AC10 tells the beats a start will count while it is waited for, and nothing once begun or with no count-in', () => {
+  it('core_01.AC16 tells the beats a start will count while it is waited for, and nothing once begun or with no count-in', () => {
     const transport = new Transport(chart);
     expect(transport.countAhead).toBe(4);
     transport.start(1000);

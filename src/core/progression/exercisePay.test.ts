@@ -220,6 +220,17 @@ describe('what a step has paid of all it holds (ft_0_10.AC15)', () => {
     expect(shown).toBe(full);
   });
 
+  it('ft_0_10.AC15 a scale paid in parts of an XP before still pays all it holds, the pay as its bar moves', () => {
+    const full = shapeFull(3.13), answer: ExerciseAnswer = { how: 'right', full, counts: 3, inWhole: true };
+    for (const kept of [8.55, 4.695, 0.4]) {
+      const items: TrainerItems = { x: { n: 1, day: at(0), today: 1, paid: kept } };
+      const before = exercisePot(items, { x: full }).paid;
+      const { xp, paid } = exerciseXp(items.x, answer, 1, at(0));
+      expect(before + xp).toBe(full);
+      expect(exercisePot(recordExercise(items, 'x', answer, paid, at(0)), { x: full })).toEqual({ paid: full, full });
+    }
+  });
+
   it('ft_0_10.AC15 adds up its items in whole XP, none past what it holds', () => {
     const item = (paid: number) => ({ n: 1, day: at(0), today: 1, paid });
     expect(exercisePot({ x: item(4), y: item(12) }, { x: 10, y: 10, z: 10 })).toEqual({ paid: 14, full: 30 });
