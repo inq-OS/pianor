@@ -56,8 +56,9 @@ export function drawPrizes(scene: Phaser.Scene, column: PrizeColumn, origin: { x
   const S = staffSpace;
   const { glyphs, stem } = column;
   const g = scene.add.graphics().setPosition(origin.x, origin.y);
+  // a lifted prize takes its lit box with it, as on every stage's column: drawn over the grown prize, the box would hide it
   for (const p of glyphs) {
-    if (p.lit) g.fillStyle(LIT_FILL, 1).fillRoundedRect(p.box.x, p.box.y, p.box.w, p.box.h, S * 0.4);
+    if (p.lit && !(options.withoutClef && p.kind === 'clef')) g.fillStyle(LIT_FILL, 1).fillRoundedRect(p.box.x, p.box.y, p.box.w, p.box.h, S * 0.4);
   }
   for (const p of glyphs) {
     const ink = p.medal ? MEDAL_INK[p.medal] : null;
@@ -142,7 +143,7 @@ function clef(g: Phaser.GameObjects.Graphics, p: Pick<PrizeGlyph, 'x' | 'y'>, S:
 export function drawPulsePrizes(scene: Phaser.Scene, glyphs: readonly PulsePrizeGlyph[], origin: { x: number; y: number }, staffSpace: number, options: { withoutSignature?: boolean } = {}): Phaser.GameObjects.Graphics {
   const S = staffSpace;
   const g = scene.add.graphics().setPosition(origin.x, origin.y);
-  for (const p of glyphs) if (p.lit) g.fillStyle(LIT_FILL, 1).fillRoundedRect(p.box.x, p.box.y, p.box.w, p.box.h, S * 0.4);
+  for (const p of glyphs) if (p.lit && !(options.withoutSignature && p.kind === 'signature')) g.fillStyle(LIT_FILL, 1).fillRoundedRect(p.box.x, p.box.y, p.box.w, p.box.h, S * 0.4);
   for (const p of glyphs) {
     if (p.kind === 'signature' && options.withoutSignature) continue;
     const ink = p.medal ? MEDAL_INK[p.medal] : null;
@@ -369,4 +370,39 @@ function barline(g: Phaser.GameObjects.Graphics, b: BarlineGlyph, dx: number, dy
     g.fillStyle(ink.fill, 1).fillRect(x, y, line.w, h);
     if (line.w >= 0.5 * S) g.fillStyle(ink.shine, 1).fillRect(x + line.w * 0.2, y + 0.3 * S, line.w * 0.25, h * 0.4);
   }
+}
+
+/** The light behind a won prize in the middle of the sheet, and the awaited note's blue, for the sign that a key goes on. */
+const HALO = 0xfdf4d6;
+const GO_ON_BLUE = 0x2b6cff;
+
+/** A soft light about `box`'s centre, bright under the prize and gone a little past it, so the prize reads over the notes. */
+export function drawPrizeHalo(scene: Phaser.Scene, box: { x: number; y: number; w: number; h: number }): Phaser.GameObjects.Graphics {
+  const g = scene.add.graphics().setPosition(box.x + box.w / 2, box.y + box.h / 2);
+  const rings = 40;
+  const reach = box.h * 0.16;
+  for (let i = 0; i < rings; i++) {
+    const out = reach * (1 - (2 * i) / rings);
+    g.fillStyle(HALO, 0.07).fillEllipse(0, 0, box.w * 1.12 + 2 * out, box.h * 1.1 + 2 * out, 64);
+  }
+  return g;
+}
+
+/** The sign that a piano key goes on: three white keys with their two black ones, `height` tall about `centre`; `arrow` apart, so it can move. */
+export function drawGoOnKeys(scene: Phaser.Scene, centre: { x: number; y: number }, height: number): { keys: Phaser.GameObjects.Graphics; arrow: Phaser.GameObjects.Graphics } {
+  const keyH = height * 0.6, keyW = keyH * 0.42, top = height / 2 - keyH;
+  const line = Math.max(1, height * 0.035);
+  const keys = scene.add.graphics().setPosition(centre.x, centre.y);
+  // on a card of the light's paper, so the notes behind never run into the keys
+  keys.fillStyle(HALO, 0.92).fillRoundedRect(-2.4 * keyW, -height * 0.62, 4.8 * keyW, height * 1.24, height * 0.14);
+  for (let i = 0; i < 3; i++) {
+    const x = (i - 1.5) * keyW;
+    keys.fillStyle(0xffffff, 1).fillRect(x, top, keyW, keyH);
+    keys.lineStyle(line, STAFF_INK, 1).strokeRect(x, top, keyW, keyH);
+  }
+  for (const x of [-0.5, 0.5]) keys.fillStyle(STAFF_INK, 1).fillRect((x - 0.3) * keyW, top, keyW * 0.6, keyH * 0.58);
+  const a = height * 0.2;
+  const arrow = scene.add.graphics().setPosition(centre.x, centre.y);
+  arrow.fillStyle(GO_ON_BLUE, 1).fillTriangle(-a, -height / 2, a, -height / 2, 0, -height / 2 + a * 1.3);
+  return { keys, arrow };
 }
