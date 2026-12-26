@@ -138,10 +138,8 @@ describe('the young player\'s colour staff (ft_1_61 rule 10)', () => {
 
   it('ft_1_61.AC21 a note that fills its bar stands at the start of its stripe, not in the middle of the bar', () => {
     const chart = chartWith([{ tick: 0, dur: 1920, midi: 60 }]);
-    const layout = layoutStaff(chart, { ...view, fullNotesAtStart: true });
+    const layout = layoutStaff(chart, view);
     const [whole] = layout.notes;
-    const plain = layoutStaff(chart, view).notes[0]!;
-    expect(whole!.x).toBeLessThan(plain.x);
     expect(staffStripes(layout, chart).get(whole!.index)!.x1).toBe(whole!.x);
   });
 });

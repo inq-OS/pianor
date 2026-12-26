@@ -235,9 +235,11 @@ export class PieceMapScene extends RoomPictureScene {
       // the pin is part of the stage: one press over both
       const pin = this.mistakePin(table, gate, place);
       const mark = pin ? around(stage, pin) : stage;
-      if (live) this.button({ ...rectCentre(mark), label: name, tooltip: name, picture: createBitmap(Math.ceil(mark.w), Math.ceil(mark.h)), onClick: () => pressGate(this, gate, chart.id, 'pieceMap', rectCentre(mark)) });
       const under = place.under, middle = under.x + under.w / 2;
       const named = this.labelOnTable(table, middle, under.y, name, PAPER.ink, { centre: true, hang: true, scale: ROOM_MAP.words.scale });
+      // the name under the stage is part of its press too: a child presses the word
+      const press = around(mark, { x: named.x, y: named.y, w: named.width * named.scaleX, h: LINE_HEIGHT * named.scaleY });
+      if (live) this.button({ ...rectCentre(press), label: name, tooltip: name, picture: createBitmap(Math.ceil(press.w), Math.ceil(press.h)), onClick: () => pressGate(this, gate, chart.id, 'pieceMap', rectCentre(mark)) });
       // what follows starts under the words as drawn: upright words stand taller than the flat rows they lie on
       const below = (text: { y: number; scaleY: number }): number => offTable(table, middle, text.y + LINE_HEIGHT * text.scaleY).y;
       let y = below(named) + 1;

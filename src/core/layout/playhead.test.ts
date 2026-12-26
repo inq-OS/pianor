@@ -30,13 +30,7 @@ describe('playheadAt', () => {
   });
 
   it('stays within a note head of every note it reaches, so the student can play when the line touches the note', () => {
-    // A note that fills its bar is centred in it (a whole note in 4/4), not placed by time: the line meets it on the way.
-    const timed = wide.notes.filter((n) => {
-      const bar = chart.bars[n.bar]!;
-      return chart.notes[n.index]!.dur !== bar.endTick - bar.startTick;
-    });
-    expect(timed.length).toBe(10);
-    for (const note of timed) {
+    for (const note of wide.notes) {
       const tick = chart.notes[note.index]!.tick;
       const distance = Math.abs(playheadAt(wide, chart, tick).x - note.column);
       expect(distance).toBeLessThanOrEqual(1.6 * S + 1e-9);

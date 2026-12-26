@@ -57,7 +57,7 @@ AX-0: every gate is a way to read and play the piece more. AX-1: the suggested g
 - **ft_1_62.AC4** A piece opened in learning becomes the piece in hand and is kept in the save; an old save without it loads as none.
 - **ft_1_62.AC5** The room shows the piece in hand as a strip at its foot with its title and gates, clear of the room's buttons; with no piece in hand and none suggested an empty sheet that opens Kiur's Learn book.
 - **ft_1_62.AC6** The next stage on the strip, where the brass note stands, opens the piece in learning, and Back returns to the room.
-- **ft_1_62.AC7** A press elsewhere on the strip opens the map; a gate there opens its layer for the piece, Back from it returns to the map, Back on the map to the room.
+- **ft_1_62.AC7** A press elsewhere on the strip opens the map; a gate there, or its name under it, opens its layer for the piece, Back from it returns to the map, Back on the map to the room.
 - **ft_1_62.AC8** The map's swap opens the book for the piece in hand; the piece picked becomes the piece in hand and the map shows it.
 - **ft_1_62.AC9** A piece learned from Kiur's board in the room leaves the piece in hand as it is; the swap also takes a song's piece from its song page.
 - **ft_1_62.AC10** Opening and closing the map changes nothing in the room behind it: what stands there and each moving thing's look at a moment are the same in both, and they move on under the map and under a choice that opens over either.

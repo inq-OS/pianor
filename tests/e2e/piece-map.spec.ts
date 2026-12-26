@@ -1,7 +1,7 @@
 // Covers ft_1_32.AC27, ft_1_62.AC4, ft_1_62.AC5, ft_1_62.AC6, ft_1_62.AC7, ft_1_62.AC8, ft_1_62.AC9, ft_1_62.AC10, ft_1_62.AC11, ft_1_62.AC14, ft_1_64.AC5, ft_1_64.AC7, ft_1_64.AC8, ft_1_64.AC9, ft_1_64.AC12, ft_1_64.AC13, ft_1_64.AC16, ft_1_35.AC6, ft_1_68.AC1, ft_1_68.AC2.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { bookTool, clickButton, clickToolbar, expectNoErrors, goToMainMenu, openGame, openPiece, playWithVirtualPiano, profileButton, sceneButton, sceneTexts, showMenuPageWith, songsButton, waitForScene, wonPrize } from './helpers';
+import { bookTool, clickButton, clickToolbar, expectNoErrors, goToMainMenu, letGameRun, openGame, openPiece, playWithVirtualPiano, profileButton, sceneButton, sceneTexts, showMenuPageWith, songsButton, waitForScene, wonPrize } from './helpers';
 
 /** From the main menu into the room of the first player, with learning on, as the student comes in. */
 async function toRoom(page: Page) {
@@ -72,6 +72,32 @@ test('ft_1_62.AC6 ft_1_62.AC7 the strip\'s lit gate starts learning and comes ba
   await waitForScene(page, 'pieceMap');
   await clickToolbar(page, 'back');
   await waitForScene(page, 'profile');
+  expectNoErrors(errors);
+});
+
+/** The middle of the word `value` as it is drawn on the map, in page pixels. */
+const wordOnMap = (page: Page, value: string) => page.evaluate((word) => {
+  const { root } = window.__game.scene.getScene('pieceMap') as unknown as { root: { x: number; y: number; scaleX: number; list: { text?: string; x: number; y: number; width: number; height: number; scaleX: number; scaleY: number }[] } };
+  const text = root.list.find((o) => o.text === word);
+  if (!text) throw new Error(`no word ${word} on the map`);
+  const canvas = document.querySelector('canvas')!, rect = canvas.getBoundingClientRect(), k = rect.width / canvas.width;
+  return { x: rect.left + (root.x + (text.x + (text.width * text.scaleX) / 2) * root.scaleX) * k, y: rect.top + (root.y + (text.y + (text.height * text.scaleY) / 2) * root.scaleX) * k };
+}, value);
+
+test('ft_1_62.AC7 the word under a stage opens the stage as its picture does', async ({ page }) => {
+  const errors = await toRoom(page);
+  await page.evaluate(() => {
+    void window.__game.registry.get('context').profiles.holdPiece('little-steps');
+    window.__game.scene.stop('profile');
+    window.__game.scene.start('pieceMap');
+  });
+  await waitForScene(page, 'pieceMap');
+  await expect.poll(() => sceneTexts(page, 'pieceMap')).toEqual(expect.arrayContaining(['Little Steps', 'Notes']));
+  await letGameRun(page, 2);
+  const word = await wordOnMap(page, 'Notes');
+  await page.mouse.click(word.x, word.y);
+  await waitForScene(page, 'practice');
+  expect(await learning(page)).toBe(true);
   expectNoErrors(errors);
 });
 

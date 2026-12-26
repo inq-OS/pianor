@@ -32,11 +32,12 @@ describe('laneDots', () => {
       const tick = chart.notes[glyph.index]!.tick;
       expect(dots.some((d) => d.note && d.tick === tick && Math.abs(d.x - glyph.column) < 0.01)).toBe(true);
     }
-    // the whole note of the last bar is centred in it: its dot stands under it, apart from the bar's first beat
+    // the whole note of the last bar stands on the bar's first beat, so the two have one dot
     const whole = single.notes.find((n) => chart.notes[n.index]!.dur === 1920)!;
-    expect(dots.filter((d) => d.tick === 5760)).toHaveLength(2);
-    expect(dots.find((d) => d.tick === 5760 && d.kind === 'downbeat')!.note).toBe(false);
-    expect(dots.find((d) => d.tick === 5760 && d.note)!.x).toBeCloseTo(whole.column);
+    const [downbeat, ...more] = dots.filter((d) => d.tick === 5760);
+    expect(more).toEqual([]);
+    expect(downbeat).toMatchObject({ kind: 'downbeat', note: true });
+    expect(downbeat!.x).toBeCloseTo(whole.column);
   });
 
   it('core_13.AC1 runs above the staff, clear of the notes, or halfway between the two staves', () => {

@@ -1006,9 +1006,9 @@ test.describe('the way out of the room, and what the room and the map say', () =
     expectNoErrors(errors);
   });
 
-  test('ft_0_06 with the piano unplugged a piano in warm light shows in the room\'s and the map\'s corner, a press says No keyboard found, and it goes when plugged back in', async ({ page }) => {
+  test('ft_0_06 with the piano unplugged a piano in warm light shows in the room\'s and the map\'s corner, a press says No piano found, and it goes when plugged back in', async ({ page }) => {
     const errors = await toRoom(page);
-    const sign = (key: string) => sceneButton(page, key, 'No keyboard found');
+    const sign = (key: string) => sceneButton(page, key, 'No piano found');
     expect(await sign('profile')).toBe(-1);
     await page.evaluate(() => (window as unknown as { __virtualDevice: { disconnect(): void } }).__virtualDevice.disconnect());
     await expect.poll(() => sign('profile')).toBeGreaterThanOrEqual(0);
@@ -1016,7 +1016,7 @@ test.describe('the way out of the room, and what the room and the map say', () =
     const at = await sign('profile');
     expect(await page.evaluate((i) => (window.__game.scene.getScene('profile').buttons[i].objects[0] as { alpha: number }).alpha, at)).toBe(1);
     await clickButton(page, 'profile', at);
-    await expect.poll(() => tooltipOf(page, at)).toBe('No keyboard found');
+    await expect.poll(() => tooltipOf(page, at)).toBe('No piano found');
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Door'));
     await waitForScene(page, 'keriMap');
     expect(await sign('keriMap')).toBeGreaterThanOrEqual(0);

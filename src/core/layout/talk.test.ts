@@ -63,6 +63,15 @@ describe('the spoken line, in pages (ft_1_22.AC1 look)', () => {
     expect(pages.flat().join(' ')).toBe(one);
   });
 
+  it('a sentence cut over two pages never leaves one word alone on the last', () => {
+    const one = 'Seal elavad tegelased, kes oskavad viise ja mängivad sinuga kordamööda.';
+    expect(wrap(one, TALK.lineWidth).at(-1)).toBe('kordamööda.');
+    const pages = talkPages(one, wrap);
+    expect(pages).toHaveLength(2);
+    expect(pages[1]!.join(' ').split(' ').length).toBeGreaterThan(1);
+    expect(pages.flat().join(' ')).toBe(one);
+  });
+
   it('no line gives no page', () => {
     expect(talkPages('', wrap)).toEqual([]);
     expect(talkPages('   ', wrap)).toEqual([]);

@@ -133,7 +133,7 @@ export function laneDots(layout: StaffLayout, chart: Chart, place: LanePlace, of
         own.add(tick);
       } else dots.push({ system: bar.system, x, y, tick, kind, note: false, staves: [], grid: true });
     }
-    // notes off the grid (a triplet, a whole note centred in its bar) get a dot of their own
+    // notes off the grid (a triplet) get a dot of their own
     for (const [key, column] of columns) {
       const [barIndex, tickText] = key.split(':');
       const tick = Number(tickText);
@@ -253,7 +253,7 @@ export function defaultLaneLook(place: Exclude<LanePlace, 'off'> = 'between'): L
 /**
  * How `dot` is drawn in `look`: as a note dot as strong as the strongest staff it stands for, else as its beat (the bar's
  * first: `downbeat`, a group's first in an odd meter: `group`) or ghost, whichever is stronger; `strength` 0 to 1, 0 leaves it out. A note dot off the grid (a
- * triplet, a whole note centred in its bar) has no beat or ghost to fall back to.
+ * triplet) has no beat or ghost to fall back to.
  */
 export function dotLook(dot: LaneDot, look: LaneLook): { role: LaneDotKind | 'note'; strength: number } {
   const grid = dot.grid ? (dot.kind === 'ghost' ? look.dots.ghost : look.dots.beat) : 0;
