@@ -3390,7 +3390,7 @@ function startFocus(of: { outer: readonly PixelButton[]; ring: readonly PixelBut
 }
 
 /** A button's label and box, for a press held over a redraw. */
-function pressPlace(button: PixelButton): PressPlace & { readonly button: PixelButton } {
+export function pressPlace(button: PixelButton): PressPlace & { readonly button: PixelButton } {
   const { x, y, width, height } = button.rect;
   return { label: button.labelText, box: { x, y, w: width, h: height }, button };
 }

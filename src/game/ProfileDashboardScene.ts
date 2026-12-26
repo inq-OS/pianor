@@ -24,7 +24,8 @@ import { skillOfLadder, type Skill } from '../core/progression/skillLevels';
 import { ladderDots, symbolBitmap } from './ui/pixel/skillArt';
 import type { CornerSymbol } from './ui/pixel/cornerArt';
 import type { PianoPlay, PianoTarget } from './ui/piano/PianoNavigator';
-import type { ToolbarItem } from './ui/pixel/PixelScene';
+import { heldAgain } from './ui/pixel/heldPress';
+import { pressPlace, type ToolbarItem } from './ui/pixel/PixelScene';
 import { backpackOf, tunePages } from './adventure/backpack';
 import type { PhraseBookView } from './adventure/phraseBookView';
 import { hasPhrases, phraseBookOver } from './adventure/studentPhrases';
@@ -1317,9 +1318,10 @@ export class ProfileDashboardScene extends RoomPictureScene {
       return !b.disabled && x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height;
     });
     if (!hit) return false;
+    const place = pressPlace(hit);
     this.talk?.leave();
     // the room is drawn again as the line closes: the button pressed is the new one in its place
-    (this.buttons.find((b) => b.labelText === hit.labelText) ?? hit).press();
+    (heldAgain(place, this.buttons.map(pressPlace))?.button ?? hit).press();
     return true;
   }
 
