@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MARK_TIP_KEYS, beatTempo, tempoNote, taughtMarkOf, barsMark, countMark, missesMark, rightMark, lapMark, missMark, notInMark, pitchMark, sectionLogChips, tempoMark, metronomeMarkText } from './marks';
+import { MARK_TIP_KEYS, beatTempo, tempoNote, taughtMarkOf, barsMark, countMark, missesMark, rightMark, lapMark, missMark, nextTempoMark, notInMark, pitchMark, sectionLogChips, tempoMark, metronomeMarkText } from './marks';
 
 describe('the marks said in play instead of words (d312)', () => {
   it('a count is a number pair', () => {
@@ -7,6 +7,12 @@ describe('the marks said in play instead of words (d312)', () => {
     // a result carries its ✓ and mistakes their ✗: "4/4" and "4/4 ×2" read as time signatures
     expect(rightMark(4, 4)).toBe('✓4/4');
     expect(missesMark(2)).toBe('✗2');
+  });
+
+  it('a tempo about to change stands with the one that comes, a steady one alone', () => {
+    expect(nextTempoMark(60, 64.8)).toBe('♩60→65');
+    expect(nextTempoMark(60)).toBe('♩60');
+    expect(nextTempoMark(60, 60.2)).toBe('♩60');
   });
 
   it('a wrong key names its reason as a mark with the way the played key lay', () => {

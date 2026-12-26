@@ -126,6 +126,12 @@ export function tempoMark(bpm: number | string, rose = false, beatQuarters = 1):
   return `${tempoNote(beatQuarters)}${value}${rose ? MARK.up : ''}`;
 }
 
+/** The tempo of what sounds and the one coming next: "♩60→65"; "♩60" while it stays. */
+export function nextTempoMark(bpm: number, next = bpm, beatQuarters = 1): string {
+  const [from, to] = [beatTempo(bpm, beatQuarters), beatTempo(next, beatQuarters)];
+  return from === to ? tempoMark(bpm, false, beatQuarters) : `${tempoMark(bpm, false, beatQuarters)}${MARK.to}${to}`;
+}
+
 /** A metronome mark as printed over a score, "♩ = 84" (ft_1_35 rule 15: the Tempo layer's pass tempo), in the beat's note. */
 export function metronomeMarkText(quarterBpm: number, beatQuarters = 1): string {
   return `${tempoNote(beatQuarters)} = ${beatTempo(quarterBpm, beatQuarters)}`;

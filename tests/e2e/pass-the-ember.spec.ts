@@ -35,7 +35,22 @@ test.describe('pass the ember (ft_1_87)', () => {
     const errors = await openGame(page, '?device=virtual&actors=1');
     await openEmber(page);
     expect(await state(page)).toMatchObject({ step: 'whole', bpm: EMBER_RULES.pace, glow: EMBER_RULES.glow.first });
+    // the pace beside the rings, each new mark with the round and the bar it came in
+    await page.evaluate((k) => {
+      const seen: { pace: string; round: number; bar: number }[] = [];
+      (window as unknown as { paces: typeof seen }).paces = seen;
+      const look = () => {
+        const now = (window.__game.scene.getScene(k) as unknown as { turnsState: (typeof seen)[number] | null }).turnsState;
+        if (now && seen.at(-1)?.pace !== now.pace) seen.push({ pace: now.pace, round: now.round, bar: now.bar });
+        setTimeout(look, 15);
+      };
+      look();
+    }, KNOLL);
     const played = await playOnTime(page, 1e9, 2);
+    // a wrong key in the first round: it stays at 60, and each clean round's faster pace is told before its round is over
+    const paces = await page.evaluate(() => (window as unknown as { paces: { pace: string; round: number; bar: number }[] }).paces);
+    expect(paces.map((p) => p.pace).filter((p) => p.includes('→'))).toEqual(['♩60→65', '♩65→70', '♩70→76', '♩76→82', '♩82→88']);
+    expect(paces.filter((p) => p.pace.includes('→')).map((p) => p.round)).toEqual([1, 2, 3, 4, 5]);
     await expect.poll(async () => (await state(page))?.fact ?? null).toBe('✓6/7');
     expect(await state(page)).toMatchObject({ clean: [false, true, true, true, true, true, true], glow: EMBER_RULES.glow.most });
     expect((await state(page))!.bpm).toBeCloseTo(EMBER_RULES.pace * FASTER ** 5, 3);

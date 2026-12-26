@@ -87,6 +87,12 @@ export class SheetArt {
     return this.sharp(name).lineStyle(4, LOOK.paper, 1).lineBetween(x, top, x, foot).fillStyle(LOOK.coin, 1).fillTriangle(x, top, x + 1.6 * r, top + 0.7 * r, x, top + 1.4 * r);
   }
 
+  /** A mark in signs and numbers beside the rings (the pace of the round): after the last of them, on their line. */
+  beside(text: string, { x, y, r }: Ring, name: string): PixelImage {
+    const chip = markChipBitmap(text), to = this.at(x + 3 * r, y);
+    return this.add(new PixelImage(this.scene, Math.round(to.x), Math.round(to.y - chip.height / 2), chip).setName(name));
+  }
+
   /** Ready when you are: the sign for playing, on a coin so it is seen over any picture; it breathes. */
   goSign(name: string, x: number, { y, r }: Ring): void {
     const size = 2 * r, g = this.sharp(name).fillStyle(LOOK.coinEdge, 1).fillCircle(x, y, size + 4).fillStyle(LOOK.coin, 1).fillCircle(x, y, size)

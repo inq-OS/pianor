@@ -12,7 +12,7 @@ import type { MusiciansSound } from '../../io/audio';
 import { EMBER_PICTURES } from '../ui/pixel/emberArt';
 import { ICONS } from '../ui/pixel/iconArt';
 import { ART_DETAIL } from '../../core/layout/frame';
-import { rightMark } from '../../core/text/marks';
+import { nextTempoMark, rightMark } from '../../core/text/marks';
 import { PixelImage, type RgbaArt } from '../ui/pixel/PixelObjects';
 import { STUDENT_INK, VISITOR_INK } from './exchangeView';
 import { markStandIns } from './awaitedKeys';
@@ -79,6 +79,9 @@ type Phase = 'ready' | 'round' | 'over';
 export class TurnsView extends SheetGame {
   private phase: Phase = 'ready';
   private bpm: number;
+  /** The pace of the round before the one made last: until the new one is under way both are shown. */
+  private paceBefore: number;
+  private paceShown = '';
   private glow: number = EMBER_RULES.glow.first;
   /** The turn that sounds, and the next one once it is ready: the keys are the next one's from then on. */
   private now: Turn | null = null;
@@ -100,6 +103,7 @@ export class TurnsView extends SheetGame {
   private readonly plan: BoatRoundPlan;
   private ember: PixelImage | null = null;
   private rings: Phaser.GameObjects.Graphics | null = null;
+  private paceChip: PixelImage | null = null;
   private readonly faces: PixelImage[] = [];
   private facesAt = '';
 
@@ -109,6 +113,7 @@ export class TurnsView extends SheetGame {
     const aRound = Math.ceil(input.game.rounds[0]!.bars / input.game.coinBars), coins = allCoins(input.game);
     this.plan = boatRoundPlan(input.area, coins, aRound > 1 ? aRound : coins);
     this.bpm = input.game.pace;
+    this.paceBefore = this.bpm;
     this.start = { bpm: this.bpm, glow: this.glow, wrong: 0 };
   }
 
@@ -119,9 +124,9 @@ export class TurnsView extends SheetGame {
   }
 
   /** What the game shows now, for the tests and the self-playing demo. */
-  get view(): { phase: Phase; step: string; round: number; bar: number; ticks: number; bpm: number; glow: number; clean: readonly boolean[]; mine: boolean; fact: string | null; done: boolean } {
+  get view(): { phase: Phase; step: string; round: number; bar: number; ticks: number; bpm: number; glow: number; pace: string; clean: readonly boolean[]; mine: boolean; fact: string | null; done: boolean } {
     return {
-      phase: this.phase, step: this.input.game.step, round: this.now?.round ?? 0, bar: this.bar, ticks: this.input.game.rounds[this.now?.round ?? 0]!.bars * TURN_BAR, bpm: this.bpm, glow: this.glow, clean: [...this.clean],
+      phase: this.phase, step: this.input.game.step, round: this.now?.round ?? 0, bar: this.bar, ticks: this.input.game.rounds[this.now?.round ?? 0]!.bars * TURN_BAR, bpm: this.bpm, glow: this.glow, pace: this.paceShown, clean: [...this.clean],
       mine: this.phase === 'round' && playsIn(this.input.game, this.now!.round, this.bar), fact: this.fact, done: this.done,
     };
   }
@@ -173,6 +178,7 @@ export class TurnsView extends SheetGame {
     super.clear();
     this.ember = null;
     this.rings = null;
+    this.paceChip = null;
     this.faces.length = 0;
     this.facesAt = '';
   }
@@ -288,6 +294,7 @@ export class TurnsView extends SheetGame {
     if (begun) this.counted = true;
     if (begun || moved) this.showNotes();
     this.countIn(this.now!, now);
+    if (this.pace !== this.paceShown) this.drawRings();
   }
 
   private sound(turn: Turn, now: number): void {
@@ -317,10 +324,26 @@ export class TurnsView extends SheetGame {
   /** The student's notes of a turn are over: its coins, the pace of the next, and the next made ready to begin at `atMs`. */
   private settle(turn: Turn, atMs: number): void {
     this.takeCoins(turn);
-    this.bpm = paceAfter(this.bpm, turn.amiss.size, this.input.game.pace);
+    this.paceBefore = this.bpm;
+    this.bpm = this.paceNext(turn);
     this.next = this.turn(turn.round + 1, atMs, 0);
     this.drawRings();
     this.showNotes();
+  }
+
+  private paceNext(turn: Turn): number {
+    return paceAfter(this.bpm, turn.amiss.size, this.input.game.pace);
+  }
+
+  /**
+   * The pace beside the rings, `♩60`, and as soon as the student's notes of the round are over the next round's with it, `♩60→65`,
+   * until that round's first bar is over: the student sees that it goes faster before it does (rule 4).
+   */
+  private get pace(): string {
+    const { now: turn, next } = this;
+    if (next || (turn && turn.round > 0 && this.bar === 0)) return nextTempoMark(this.paceBefore, this.bpm);
+    const last = !turn || turn.round + 1 >= this.input.game.rounds.length;
+    return nextTempoMark(this.bpm, !last && turn.state?.done ? this.paceNext(turn) : this.bpm);
   }
 
   /** The bar that sounds changed: the ember flies on, the bar behind is drawn as it comes next. */
@@ -520,5 +543,8 @@ export class TurnsView extends SheetGame {
     this.rings = this.art.rings('emberRings', this.plan.rings, (i) => ({
       ink: STUDENT_INK, is: i >= this.clean.length ? 'open' : (over ? i < coins : this.clean[i]!) ? 'coin' : 'spent', now: !over && i === now,
     }));
+    this.paceChip?.destroy();
+    this.paceShown = this.pace;
+    this.paceChip = over ? null : this.art.beside(this.paceShown, this.plan.rings.at(-1)!, 'emberPace');
   }
 }
