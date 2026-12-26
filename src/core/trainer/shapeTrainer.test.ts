@@ -158,7 +158,7 @@ describe('ShapeRound (ft_1_29.AC1)', () => {
     expect(how).toBe('left');
     expect(share).toBeCloseTo(2 / 15);
     expect(round.worth).toEqual({ 'shape:C': full });
-    expect(full).toBeCloseTo(SHAPE_REWARD.perScore * payScore(shapeChart(C_MAJOR)));
+    expect(full).toBe(Math.round(SHAPE_REWARD.perScore * payScore(shapeChart(C_MAJOR))));
     expect(round.state().xp).toBe(7);
   });
 

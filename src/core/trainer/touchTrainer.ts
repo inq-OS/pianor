@@ -205,7 +205,7 @@ export class TouchRound {
     if (right === 0) return 0;
     const how = this.wrongKeys > 0 ? 'missed' : this.isDone ? 'right' : 'left';
     const share = (right / this.chart.notes.length) * steadinessShare(steadinessOf(beatTimes(this.onsets)));
-    this.xp = this.pay(this.item, { how, full: shapeFull(this.score), share, counts: Math.max(1, 3 - this.wrongKeys) });
+    this.xp = this.pay(this.item, { how, full: shapeFull(this.score), share, counts: Math.max(1, 3 - this.wrongKeys), inWhole: true });
     return this.xp;
   }
 

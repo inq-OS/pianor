@@ -48,6 +48,8 @@ export interface ExerciseAnswer {
   readonly counts?: number;
   /** The answer shows all there is to know of the item (a change of two chords in time): at its best it pays all the item holds. */
   readonly whole?: boolean;
+  /** Paid in whole XP: a round of one item says what it paid (`+4 XP`) beside the item's own bar, and the two must agree. */
+  readonly inWhole?: boolean;
 }
 
 /**
@@ -146,13 +148,14 @@ const DAY_MS = 86_400_000;
  * item has paid for before, so playing worse first never pays more. The first right one after weeks away pays a little again.
  * `paid` is what the item has paid after it.
  */
-export function exerciseXp(seen: TrainerItemSeen | undefined, { how, full }: ExerciseAnswer, worth: number, today: DayString): { xp: number; paid: number } {
+export function exerciseXp(seen: TrainerItemSeen | undefined, { how, full, inWhole }: ExerciseAnswer, worth: number, today: DayString): { xp: number; paid: number } {
   const had = seen?.paid ?? 0;
   const round = (xp: number) => Math.round(xp * 1e6) / 1e6;
-  const fresh = Math.max(0, worth * full - had);
+  const whole = (xp: number) => (inWhole ? Math.round(xp) : xp);
+  const fresh = whole(Math.max(0, worth * full - had));
   if (how !== 'right') return { xp: fresh, paid: round(had + fresh) };
   const away = seen ? (Date.parse(today) - Date.parse(seen.day)) / DAY_MS : 0;
-  const back = (EXERCISE_PAY.breaks.find(({ days }) => away >= days)?.share ?? 0) * Math.min(had, full);
+  const back = whole((EXERCISE_PAY.breaks.find(({ days }) => away >= days)?.share ?? 0) * Math.min(had, full));
   return { xp: Math.max(fresh, back), paid: round(had + fresh) };
 }
 

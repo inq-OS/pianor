@@ -4,7 +4,7 @@ import type { PracticeRecord } from '../trainer/noteBook';
 import { emptyRecord, keepAnswers } from '../trainer/practiceRecord';
 import { EXERCISE_PAY, exerciseHistory, exercisePot, ExerciseSitting, exerciseXp, QUICK_MS, recordExercise, stepAnswer, stepToAskAgain, type ExerciseAnswer } from './exercisePay';
 import { applyTunables } from '../system/tunables';
-import type { TrainerItems } from './trainerReward';
+import { shapeFull, type TrainerItems } from './trainerReward';
 
 const at = (day: number) => new Date(Date.UTC(1998, 9, 1 + day)).toISOString().slice(0, 10);
 const SLOW = 5000, QUICK = 1000;
@@ -206,6 +206,20 @@ describe('what the practice record says of an item (ft_0_10.AC11)', () => {
 });
 
 describe('what a step has paid of all it holds (ft_0_10.AC15)', () => {
+  it('ft_0_10.AC15 a scale\'s round pays in whole XP, so what it says it paid is what its bar moved by', () => {
+    const full = shapeFull(3.13), answer: ExerciseAnswer = { how: 'right', full, counts: 3, inWhole: true };
+    let items: TrainerItems = {}, shown = 0;
+    expect(full).toBe(9);
+    for (const worth of [0.4, 0.55, 0.6, 0.83, 1]) {
+      const { xp, paid } = exerciseXp(items.x, answer, worth, at(0));
+      items = recordExercise(items, 'x', answer, paid, at(0));
+      shown += xp;
+      expect(Number.isInteger(xp)).toBe(true);
+      expect(exercisePot(items, { x: full })).toEqual({ paid: shown, full });
+    }
+    expect(shown).toBe(full);
+  });
+
   it('ft_0_10.AC15 adds up its items in whole XP, none past what it holds', () => {
     const item = (paid: number) => ({ n: 1, day: at(0), today: 1, paid });
     expect(exercisePot({ x: item(4), y: item(12) }, { x: 10, y: 10, z: 10 })).toEqual({ paid: 14, full: 30 });

@@ -31,8 +31,9 @@ export function goOnByKey(scene: Phaser.Scene, view: () => PlayedOver | null): v
   scene.events.on('update', watch);
   const unhear = contextOf(scene).keyboard.onNote((event) => {
     if (event.kind !== 'on' || event.velocity === 0) return;
-    const { now } = scene.time, quiet = now - keyAt >= QUIET_MS;
-    keyAt = now;
+    // the quiet between keys by their own stamps: a slow frame must not make two quick keys look far apart
+    const { now } = scene.time, quiet = event.timeMs - keyAt >= QUIET_MS;
+    keyAt = event.timeMs;
     if (since === null || !quiet || !scene.scene.isActive() || now - since < KEY_GOES_ON_MS) return;
     since = null;
     const over = view();

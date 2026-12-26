@@ -84,7 +84,7 @@ test.describe('theory lessons (ft_1_39)', () => {
     const errors = await openGame(page, '?device=virtual&learn=1', 'et', 'profiles');
     await clickButton(page, 'profiles', 0);
     await waitForScene(page, 'profile');
-    await page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { scene: { start(key: string): void } }).scene.start('lessonBook'));
+    await page.evaluate(() => { (window.__game.scene.getScene('profile') as unknown as { scene: { start(key: string): void } }).scene.start('lessonBook'); });
     await waitForScene(page, 'lessonBook');
     const lines = () => page.evaluate(() => {
       type Text = { sharpText?: boolean; visible: boolean; text?: string; x: number; y: number; width: number; scaleX: number };
