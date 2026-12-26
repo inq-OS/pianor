@@ -2244,6 +2244,11 @@ export abstract class PixelScene extends Phaser.Scene {
     return SCREEN_TOPICS[this.scene.key as SceneKey] ?? null;
   }
 
+  /** The buttons that can be asked about: those that can be pressed as the screen stands. */
+  helpButtons(): readonly PixelButton[] {
+    return this.focusables();
+  }
+
   /** Where things the help points at are, in screen pixels, that no button or named picture tells. */
   helpAreas(): Readonly<Record<string, ScreenArea | null | undefined>> {
     return { back: this.toolbarButtons.back?.screenRect() };

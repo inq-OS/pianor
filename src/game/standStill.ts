@@ -12,7 +12,10 @@ let still = false;
  * piano reaches the screen, all sound and song time stop mid-note, and they go on where they were once `open` is over.
  */
 export async function standStill(from: Phaser.Scene, time: TimeStop, open: () => Promise<unknown>): Promise<void> {
-  if (still) return void (await open());
+  if (still) {
+    await open();
+    return;
+  }
   still = true;
   try {
     const { keyboard, audio } = contextOf(from);

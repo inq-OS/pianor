@@ -4,19 +4,19 @@ import type { StringKey } from '../text/strings';
 export type HelpMark = StringKey | `#${string}`;
 
 /**
- * Every screen and mode with help (ft_1_97), and the things its tour points at, in their order. Several marks are one light round
+ * Every screen and mode with help (ft_1_97), and the things its help tells of, in their order. Several marks are one light round
  * all of them that are there; `null`: the screen says where the thing is (`PixelScene.helpAreas`). A thing not on the screen now
  * is left out. The words are `core/text/help.ts`, which screen is which topic `game/help/screens.ts`.
  */
 export const HELP_TOPICS = {
   players: { names: null, new: 'menu.newPlayer', maker: 'menu.pieceMaker', teacher: 'teacher.open' },
   newName: { done: 'name.done' },
-  look: { you: '#student', things: ['look.hat.stocking', 'look.hat.souwester', 'look.stripes.charcoal'], done: 'name.done' },
+  look: { you: '#student', hats: ['look.hat.stocking', 'look.hat.souwester', 'look.hat.kerchief', 'look.hat.tricorn'], shirts: ['look.stripes.navy', 'look.stripes.mustard', 'look.stripes.charcoal'], hair: ['look.hair.short', 'look.hair.plaits'], color: ['look.hairColour.black', 'look.hairColour.blond'], done: 'name.done' },
   room: { piano: 'room.piano', map: ['pieceMap.open', 'pieceMap.empty'], kiur: 'room.kiur', stand: 'room.stand', door: 'room.door', card: 'room.shield' },
   map: { place: ['map.scene.crossroads'], house: 'map.house', bag: 'band.backpack' },
   place: { who: null, ways: null, bag: 'band.backpack', back: null },
   exchange: { staff: '#staff', back: null },
-  pieceBook: { piece: null, stars: null, order: ['menu.order', 'menu.composer', 'menu.style'], marks: ['#bookmark:all', '#bookmark:own', '#bookmark:curriculum', '#bookmark:character'], next: 'menu.next' },
+  pieceBook: { piece: null, stars: null, order: ['menu.order', 'menu.composer', 'menu.style'], all: '#bookmark:all', own: '#bookmark:own', teacher: '#bookmark:curriculum', characters: '#bookmark:character', next: 'menu.next' },
   pieceMap: { notes: 'pieceMap.layer.notes', pulse: 'pieceMap.layer.pulse', tempo: 'pieceMap.layer.tempo', performance: 'pieceMap.layer.performance', quests: 'pieceMap.layer.firstSight', swap: 'pieceMap.swap' },
   pieceMapRead: {},
   practiceWait: { staff: '#staff', listen: 'practice.listen', mode: ['settings.modeWait', 'settings.modeFollow', 'settings.modeTempo', 'settings.modeTempoFirstNote'], speed: ['practice.slower', 'practice.percent', 'practice.faster'], light: 'settings.keyLights', hints: 'practice.hintsGroup', again: 'practice.restart' },
@@ -102,8 +102,32 @@ export const HELP_TOPICS = {
   earSession: {},
   earStats: {},
   trainerSummary: {},
+  exercises: { notes: '#stand:notes', ear: '#stand:ear', shapes: '#stand:shapes', chords: '#stand:chords', touch: '#stand:touch', colours: '#stand:colours', sight: '#stand:sight', transpose: '#stand:transpose', ending: '#stand:ending', modes: '#stand:modes', steady: '#stand:steady', slow: '#stand:slow', joined: '#stand:joined', byEar: '#stand:byEar', rhythm: '#stand:rhythm', backing: '#stand:backing', band: '#stand:band', lessons: '#stand:lessons' },
+  yourCard: { look: 'look.open', reading: 'skill.reading', rhythm: 'skill.rhythm', technique: 'skill.technique', ear: 'skill.ear', theory: 'skill.theory', pieces: 'skill.repertoire', train: ['card.train', 'card.asks'] },
+  kiurBoard: { learn: 'room.kiur.learn', turns: 'room.kiur.turns', tunes: 'room.kiur.tunes', meet: 'room.kiur.meet' },
+  meetBoard: {},
+  phraseBook: {},
+  evening: { staff: '#staff' },
 } as const satisfies Readonly<Record<string, Readonly<Record<string, HelpMark | readonly HelpMark[] | null>>>>;
 
+/** Buttons that stand on many screens and say too little by their own words: what the help says of them where a topic does not. */
+export const HELP_COMMON = [
+  ['ui.back', 'help.back'], ['menu.settingsButton', 'help.settings'], ['band.backpack', 'help.bag'], ['room.phone', 'help.phone'], ['corner.door', 'help.players'],
+  ['band.more', 'help.more'], ['settings.pageLearn', 'help.learning'], ['practice.staffLook', 'help.staffLook'], ['practice.beatGroup', 'help.beat'], ['practice.hintsGroup', 'help.hints'], ['practice.touch', 'help.touch'],
+  ['pieceMap.layer.mend', 'help.mend'], ['slip.stop', 'help.stop'],
+] as const satisfies readonly (readonly [StringKey, StringKey])[];
+
 export type HelpTopic = keyof typeof HELP_TOPICS;
+
+/** The things that open a screen of their own with help: their note goes on with what to do there and how it ends. */
+export const HELP_LEADS: { readonly [T in HelpTopic]?: { readonly [P in keyof (typeof HELP_TOPICS)[T]]?: HelpTopic } } = {
+  room: { piano: 'pieceBook', map: 'pieceMap', stand: 'exercises', door: 'map', card: 'yourCard' },
+  pieceMap: { notes: 'learnNotes', pulse: 'learnPulse', tempo: 'learnTempo', performance: 'learnPerformance' },
+  exercises: {
+    notes: 'noteTrainer', ear: 'earTrainer', shapes: 'shapeTrainer', chords: 'chordTrainer', touch: 'touchTrainer', colours: 'colorShelf', sight: 'firstSight',
+    transpose: 'transpose', ending: 'ending', modes: 'modes', steady: 'steady', slow: 'slow', joined: 'joined', byEar: 'birdCall', rhythm: 'rhythm', backing: 'backing', band: 'band', lessons: 'lessonBook',
+  },
+  kiurBoard: { learn: 'learnNotes', meet: 'meetBoard' },
+};
 
 export const HELP_TOPIC_NAMES = Object.keys(HELP_TOPICS) as readonly HelpTopic[];

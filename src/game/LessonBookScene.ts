@@ -117,7 +117,7 @@ export class LessonBookScene extends PixelScene {
       const note: SceneText | null = after ? this.label(row.x + shown + 4, row.y, after, lesson ? C.gold : C.umber) : null;
       const box = { x: row.x - 1, y: row.y - 1, w: Math.min(row.w, shown + 2), h: text.height + 2 };
       const button = this.button({
-        ...rectCentre(box), width: box.w, height: box.h, label: name, keepCase: true, picture: createBitmap(box.w, box.h),
+        ...rectCentre(box), width: box.w, height: box.h, label: name, keepCase: true, ownLabel: true, picture: createBitmap(box.w, box.h),
         onClick: () => (lesson ? this.open(lesson.id) : this.sayNotYet(topic.id)),
       });
       button.attach(text, ...(clef ? [clef] : []), ...(note ? [note] : []));

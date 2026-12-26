@@ -1,10 +1,10 @@
 import { isStringKey, strings, t, type StringKey } from '../text/strings';
 import { stringsEt } from '../text/strings.et';
-import { HELP_TOPICS, type HelpMark, type HelpTopic } from './topics';
+import { HELP_LEADS, HELP_TOPICS, type HelpMark, type HelpTopic } from './topics';
 
 /**
- * Help on every screen (ft_1_97): a card that says what the screen is for, what to do and how it ends, then the screen itself
- * with one thing after another lit and named. Which screens there are is `topics.ts`, the words are `core/text/help.ts`; the
+ * Help on every screen (ft_1_97): everything that can be pressed is lit, and a press on it says what it does; a card says what the
+ * screen is for, what to do and how it ends. Which screens there are is `topics.ts`, the words are `core/text/help.ts`; the
  * words of a topic are found by its name, so a topic without them fails a test and never a player.
  */
 export const HELP_RULES = {
@@ -32,6 +32,12 @@ const text = (key: string): StringKey => {
 export const helpTitleKey = (topic: HelpTopic): StringKey => text(`help.${topic}.title`);
 export const helpRowKey = (topic: HelpTopic, row: HelpRow): StringKey => text(`help.${topic}.${row}`);
 export const helpPartKey = (topic: HelpTopic, part: string): StringKey => text(`help.${topic}.at.${part}`);
+
+/** What the help says of a thing: its line and, where it opens a screen of its own, what to do there and how that ends. */
+export function helpPartKeys(topic: HelpTopic, part: string): readonly StringKey[] {
+  const leads: Readonly<Record<string, HelpTopic | undefined>> = HELP_LEADS[topic] ?? {}, to = leads[part];
+  return [helpPartKey(topic, part), ...(to ? [helpRowKey(to, 'do'), helpRowKey(to, 'end')] : [])];
+}
 
 /** The things `topic` points at, in the order they are shown. */
 export function helpParts(topic: HelpTopic): readonly HelpPart[] {

@@ -760,7 +760,9 @@ export class AdventureScene extends PixelScene {
 
   /** A round over the scene is another screen to the student than the place it is in. */
   override helpTopic(): HelpTopic | null {
-    return this.visiting ? null : this.exchange || this.teach ? 'exchange' : 'place';
+    if (this.visiting) return null;
+    if (this.exchange || this.teach) return 'exchange';
+    return this.evening ? 'evening' : this.book ? 'phraseBook' : 'place';
   }
 
   override helpAreas(): ReturnType<PixelScene['helpAreas']> {

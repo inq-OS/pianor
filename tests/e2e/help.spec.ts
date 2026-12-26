@@ -1,14 +1,36 @@
-// Covers ft_1_97.AC1, AC3 to AC8: the help of a screen by F1, the "?" and the piano, its tour, and the intro again from the room.
+// Covers ft_1_97.AC1, AC3 to AC8: the help of a screen by F1, the "?" and the piano, what it tells of each thing, and the intro again from the room.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { knoll, openExchange } from './exchanges';
 import { activeScenes, clickButton, expectNoErrors, letGameRun, openGame, openPiece, playWithVirtualPiano, sceneButton, sceneTexts, waitForScene } from './helpers';
 import { call, choose, shot } from './pianoKeys';
 
-interface Showing { topic: string; part: string | null; parts: string[] }
+interface Showing { topic: string; view: string; parts: string[]; says: string[] }
 const showing = (page: Page) => page.evaluate(() => (window.__game.scene.getScenes(true).find((s) => s.scene.key === 'help') as unknown as { showing: Showing | null } | undefined)?.showing ?? null);
 const topic = async (page: Page) => (await showing(page))?.topic ?? null;
-const part = async (page: Page) => (await showing(page))?.part ?? null;
+const view = async (page: Page) => (await showing(page))?.view ?? null;
+
+/** A press of the mouse at a place of the game's picture, given in its own pixels. */
+async function pressAt(page: Page, at: { x: number; y: number }) {
+  const on = await page.evaluate(({ x, y }) => { const canvas = document.querySelector('canvas')!, r = canvas.getBoundingClientRect(); return { x: r.left + (x / canvas.width) * r.width, y: r.top + (y / canvas.height) * r.height }; }, at);
+  await page.mouse.click(on.x, on.y);
+}
+
+interface Lit { area: { left: number; top: number; right: number; bottom: number }; part: string }
+const lights = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('help') as unknown as { help: { spots(): Lit[] } }).help.spots());
+
+/** Presses the lit thing `part` near its top, where no note lies over it. */
+async function pressLight(page: Page, part: string) {
+  const { area } = (await lights(page)).find((s) => s.part === part)!;
+  await pressAt(page, { x: (area.left + area.right) / 2, y: area.top + 4 });
+}
+
+/** Presses the dark of the screen, on no lit thing: the first such place from the top left. */
+async function pressBeside(page: Page) {
+  const lit = await lights(page);
+  const x = [100, 200, 300, 400].find((at) => lit.every(({ area }) => at < area.left - 20 || at > area.right + 20 || area.top > 40));
+  await pressAt(page, { x: x ?? 200, y: 8 });
+}
 
 /** Opens the help by F1 and leaves it by Esc; what it was about. */
 async function helpOf(page: Page): Promise<Showing> {
@@ -28,7 +50,8 @@ const sign = (page: Page, scene: string) => page.evaluate((key) => {
   return { x: r.left + (at.x / canvas.width) * r.width, y: r.top + (at.y / canvas.height) * r.height };
 }, scene);
 
-const played = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { playSession: { judge: { currentGroup: number } } }).playSession.judge.currentGroup);
+/** How many keys the play has counted so far. */
+const played = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { onsets: unknown[] }).onsets.length);
 
 async function toRoom(page: Page, query = '?device=virtual', lang: 'en' | 'et' = 'en') {
   const errors = await openGame(page, query, lang, 'profiles');
@@ -38,38 +61,65 @@ async function toRoom(page: Page, query = '?device=virtual', lang: 'en' | 'et' =
 }
 
 test.describe('the help on every screen (ft_1_97)', () => {
-  test('ft_1_97.AC1 AC3 AC5 F1 in the room: the card, the things in the room one after another, and the intro from its start', async ({ page }) => {
+  test('ft_1_97.AC1 AC3 AC5 F1 in the room lights what can be pressed, a press tells of a thing, another of the next, and the intro starts again', async ({ page }) => {
     const errors = await toRoom(page);
     await page.keyboard.press('F1');
-    await expect.poll(() => topic(page)).toBe('room');
-    expect(await sceneTexts(page, 'help')).toEqual(expect.arrayContaining(['Your room', 'What it is', 'What to do', 'How it ends']));
-    const { parts } = (await showing(page))!;
-    expect(parts.length).toBeGreaterThan(3);
+    await expect.poll(() => showing(page)).toMatchObject({ topic: 'room', view: 'all' });
+    const { parts, says } = (await showing(page))!;
+    expect(parts).toEqual(expect.arrayContaining(['piano', 'stand', 'door', 'card']));
+    await pressLight(page, 'stand');
+    await expect.poll(() => view(page)).toBe('stand');
+    expect((await sceneTexts(page, 'help')).join(' ')).toContain('Exercises: short games');
+    // another lit thing is pressed straight from there
+    await pressLight(page, 'door');
+    await expect.poll(() => view(page)).toBe('door');
+    expect((await sceneTexts(page, 'help')).join(' ')).toContain('The door');
+    // beside the things is the way back to all of them
+    await pressBeside(page);
+    await expect.poll(() => view(page)).toBe('all');
+    // the arrow keys go from one to the next and end where they began
     for (const thing of parts) {
-      await page.keyboard.press('Enter');
-      expect(await part(page)).toBe(thing);
+      await page.keyboard.press('ArrowRight');
+      expect(await view(page)).toBe(thing);
     }
-    await page.keyboard.press('ArrowLeft');
-    expect(await part(page)).toBe(parts.at(-2));
-    // after the last thing the room is the player's again
-    await page.keyboard.press('Enter');
-    await page.keyboard.press('Enter');
-    await expect.poll(() => activeScenes(page)).toEqual(['profile']);
+    await page.keyboard.press('ArrowRight');
+    expect(await view(page)).toBe('all');
+    expect(new Set(says).size).toBe(says.length);
 
-    await page.keyboard.press('F1');
-    await expect.poll(() => topic(page)).toBe('room');
     await clickButton(page, 'help', await sceneButton(page, 'help', 'Intro again'));
     await waitForScene(page, 'intro');
     await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { introStage: string | null }).introStage)).toBe('tour');
     expectNoErrors(errors);
   });
 
-  test('ft_1_97.AC1 the "?" beside the gear opens it, in Estonian too, and it closes by a second F1', async ({ page }) => {
+  test('ft_1_97.AC3 AC7 each picture of the exercises tells what it is, what to do and how it ends; the map of the piece has its own help', async ({ page }) => {
+    const errors = await toRoom(page);
+    await page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { showStand(open: boolean): void }).showStand(true));
+    const pictures = await page.evaluate(() => { const names: string[] = [], seek = (l: { name: string; list?: never[] }[]) => l.forEach((o) => { if (o.name.startsWith('stand:')) names.push(o.name.slice(6)); if (o.list) seek(o.list); }); seek(window.__game.scene.getScene('profile').children.list as never); return names; });
+    const stand = await helpOf(page);
+    expect(stand.topic).toBe('exercises');
+    expect(pictures.length).toBeGreaterThan(10);
+    expect([...stand.parts].sort()).toEqual([...new Set(pictures)].sort());
+    // more than its name: three sentences at least
+    for (const words of stand.says) expect(words.split(/[.!?](?:\s|$)/u).length, words).toBeGreaterThan(3);
+    await page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { scene: { start(key: string, data: object): void } }).scene.start('pieceMap', {}));
+    await waitForScene(page, 'pieceMap');
+    const map = await helpOf(page);
+    expect(map.topic).toBe('pieceMap');
+    expect(map.parts).toEqual(expect.arrayContaining(['notes', 'pulse', 'tempo', 'performance']));
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_97.AC1 the "?" beside the gear opens it, in Estonian too, with the card of the screen, and it closes by a second F1', async ({ page }) => {
     const errors = await toRoom(page, '?device=virtual', 'et');
     const at = (await sign(page, 'profile'))!;
     await page.mouse.click(at.x, at.y);
     await expect.poll(() => topic(page)).toBe('room');
-    expect(await sceneTexts(page, 'help')).toEqual(expect.arrayContaining(['Mis see on', 'Mida teha', 'Kuidas see lõpeb']));
+    await clickButton(page, 'help', await sceneButton(page, 'help', 'Mis see on?'));
+    await expect.poll(() => view(page)).toBe('card');
+    expect(await sceneTexts(page, 'help')).toEqual(expect.arrayContaining(['Sinu tuba', 'Mis see on', 'Mida teha', 'Kuidas see lõpeb']));
+    await clickButton(page, 'help', await sceneButton(page, 'help', 'Näita mulle'));
+    await expect.poll(() => view(page)).toBe('all');
     await page.keyboard.press('F1');
     await expect.poll(() => activeScenes(page)).toEqual(['profile']);
     expectNoErrors(errors);
@@ -97,8 +147,8 @@ test.describe('the help on every screen (ft_1_97)', () => {
     await call(page, 'profile');
     await choose(page, 'profile', /Help/);
     await expect.poll(() => topic(page)).toBe('room');
-    await choose(page, 'help', /Show me/);
-    await expect.poll(() => part(page)).not.toBeNull();
+    await choose(page, 'help', /The piano/);
+    await expect.poll(() => view(page)).toBe('piano');
     await shot(page, 'help-by-piano');
     await choose(page, 'help', /Close/);
     await expect.poll(() => activeScenes(page)).toEqual(['profile']);

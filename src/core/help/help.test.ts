@@ -3,8 +3,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { setLanguage } from '../text/language';
 import { helpText } from '../text/help';
 import { helpTextEt } from '../text/help.et';
-import { HELP_ROWS, helpPartKey, helpParts, helpRowKey, helpTitleKey, isLabelOf } from './help';
-import { HELP_TOPIC_NAMES } from './topics';
+import { HELP_ROWS, helpPartKey, helpPartKeys, helpParts, helpRowKey, helpTitleKey, isLabelOf } from './help';
+import { HELP_LEADS, HELP_TOPIC_NAMES } from './topics';
 
 /** What two or three lines of the card and of a note hold, in characters. */
 const LIMITS = { title: 32, row: 116, part: 90 } as const;
@@ -33,6 +33,18 @@ describe('the words of the help', () => {
 
   it('ft_1_97.AC2 a topic says more than its title', () => {
     for (const topic of HELP_TOPIC_NAMES) expect(new Set(HELP_ROWS.map((row) => (helpText as Record<string, string>)[helpRowKey(topic, row)])).size, topic).toBe(HELP_ROWS.length);
+  });
+});
+
+describe('what is said of one thing', () => {
+  it('ft_1_97.AC3 a thing with a screen of its own is told with what to do there and how it ends, another in one line', () => {
+    expect(helpPartKeys('exercises', 'ear')).toEqual(['help.exercises.at.ear', 'help.earTrainer.do', 'help.earTrainer.end']);
+    expect(helpPartKeys('earTrainer', 'listen')).toEqual(['help.earTrainer.at.listen']);
+  });
+
+  it('ft_1_97.AC7 every exercise and every main stage of the map is told that way', () => {
+    expect(Object.keys(HELP_LEADS.exercises ?? {}).sort()).toEqual(helpParts('exercises').map((p) => p.id).sort());
+    for (const stage of ['notes', 'pulse', 'tempo', 'performance']) expect(helpPartKeys('pieceMap', stage)).toHaveLength(3);
   });
 });
 

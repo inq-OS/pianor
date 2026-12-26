@@ -2792,14 +2792,21 @@ export class ProfileDashboardScene extends RoomPictureScene {
     if (!chart || !this.openTrainer({ who: 'teacher', chart, head, within: { from: first, to: last } }, over)) over();
   }
 
-  /** The room's help stands still while Kiur shows it round, and has the intro again (ft_1_97). */
+  /** What is open over the room has its own help (ft_1_97 rule 5); a line that waits for an answer and the intro have none. */
   override helpTopic(): HelpTopic | null {
-    return this.introStage ? null : super.helpTopic();
+    if (this.introStage) return null;
+    if (this.trainer) return 'exchange';
+    if (this.book) return 'phraseBook';
+    if (this.standOpen) return 'exercises';
+    if (this.cardOpen) return 'yourCard';
+    if (this.kiurOpen) return 'kiurBoard';
+    if (this.meetOver) return 'meetBoard';
+    return this.talk || this.tunesOpen || this.leaveOpen || this.sheetOpen || this.carrierLine?.ask || this.cashIn || this.deskBoard ? null : 'room';
   }
 
   override helpDoors(): readonly { label: string; open: () => void }[] {
     // the room anew, with nothing open over it
-    return [{ label: t('help.intro'), open: () => startScene(this, 'profile', { intro: 'tour' }) }];
+    return this.helpTopic() === 'room' ? [{ label: t('help.intro'), open: () => startScene(this, 'profile', { intro: 'tour' }) }] : [];
   }
 
   /** The intro's text for a line: every line may name the passes practise asks for. */
