@@ -32,6 +32,7 @@ import { lookNow } from './visit/lookNow';
 import { GUST_MS, cloudCourses, daySky, lookMs } from './ui/pixel/windMotion';
 import { airOf } from './ui/pixel/windField';
 import { glowAt } from './ui/pixel/flicker';
+import { areaRound } from './help/areas';
 
 /** Room round the line that says progress cannot be saved, in the sky right of the scroll. */
 const NO_SAVE_GAP = 4;
@@ -105,6 +106,11 @@ export class ProfilesScene extends PixelScene {
     // a piano plugged in or out changes what is offered (ft_1_89)
     const off = contextOf(this).pianos?.onChange(() => { if (this.sys.isActive()) this.redraw(); });
     if (off) this.events.once('shutdown', off);
+  }
+
+  override helpAreas(): ReturnType<PixelScene['helpAreas']> {
+    const names = new Set(contextOf(this).profiles.profiles.map((p) => p.name));
+    return { ...super.helpAreas(), names: areaRound(this.buttons.filter((b) => names.has(b.labelText)).map((b) => b.screenRect())) };
   }
 
   protected draw(): void {

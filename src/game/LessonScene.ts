@@ -57,6 +57,7 @@ import { PEN_COLOURS, penOutline } from './ui/penStroke';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { RhythmBarView } from './ui/staff/RhythmBarView';
 import { DEFAULT_THEME, StaffView } from './ui/staff/StaffView';
+import { areaRound } from './help/areas';
 
 export interface LessonData {
   /** The lesson's id (`content/lessons/<id>.json`). */
@@ -853,6 +854,13 @@ export class LessonScene extends PixelScene {
     }
   }
 
+  /** Where the numbered steps stand, for the help. */
+  private track: readonly Rect[] = [];
+
+  override helpAreas(): ReturnType<PixelScene['helpAreas']> {
+    return { ...super.helpAreas(), steps: areaRound(this.track.map((box) => this.screenArea(box))) };
+  }
+
   /**
    * The numbered steps at the top right, beside the line that ends at `lineRight`: done steps in green on a plate, pressed to
    * play again (ft_1_39.AC7), the current one in gold, the step left for a done one on a plate to go back to, the rest dim.
@@ -860,6 +868,7 @@ export class LessonScene extends PixelScene {
   private drawTrack(lineRight: number): void {
     const current = this.run.at(), left = this.run.leftAt();
     const boxes = lessonTrack(this.px.width, this.run.count(), lineRight, this.cornerStrip.right);
+    this.track = boxes;
     this.takeTop(boxes[0]?.x ?? lineRight, this.px.width);
     boxes.forEach((box, i) => {
       const number = String(i + 1);

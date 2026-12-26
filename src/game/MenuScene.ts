@@ -1041,6 +1041,11 @@ export class MenuScene extends PixelScene {
     return !this.maker && (this.bookmark !== 'all' || this.workset !== null || this.composer !== null || this.style !== null);
   }
 
+  override helpAreas(): ReturnType<PixelScene['helpAreas']> {
+    const card = this.pieceButtons.find((b) => b.labelText !== t('menu.newPiece'));
+    return { ...super.helpAreas(), piece: card?.screenRect(), stars: [...this.starsButtons.values()][0]?.screenRect() };
+  }
+
   protected draw(): void {
     const { width, height } = this.px;
     const context = contextOf(this);

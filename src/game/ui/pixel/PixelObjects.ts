@@ -681,6 +681,16 @@ export class PixelButton {
     return { left: m.tx, top: m.ty, right: m.tx + this.box.width * Math.abs(m.scaleX), bottom: m.ty + this.box.height * Math.abs(m.scaleY) };
   }
 
+  /** Whether it is drawn now (`setShown`). */
+  get inSight(): boolean {
+    return this.panel.visible;
+  }
+
+  /** The words the button is known by: its label, and its tooltip where it has one. */
+  get words(): readonly string[] {
+    return [this.labelText, ...(this.options.tooltip ? [this.options.tooltip] : [])];
+  }
+
   /** The tooltip's text while it is shown, else null. */
   get tooltipShown(): string | null {
     return this.tip.length > 0 ? this.tooltipText() : null;

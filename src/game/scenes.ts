@@ -62,6 +62,7 @@ import type { RhythmData } from './RhythmScene';
 import type { KiurAsksData } from './KiurAsksScene';
 import type { TeacherSightData } from './TeacherSightScene';
 import type { TeacherStartLevelsData } from './TeacherStartLevelsScene';
+import type { HelpData } from './HelpScene';
 import type { ReportData } from './ReportScene';
 import type { ProfilesData } from './ProfilesScene';
 import type { GateChoiceData } from './GateChoiceScene';
@@ -154,6 +155,7 @@ export interface SceneData {
   'songs': SongsData | undefined;
   'credits': undefined;
   'report': ReportData | undefined;
+  'help': HelpData;
   'goodbye': undefined;
   'settings': SettingsData | undefined;
   'beat-lanes': BeatLanesData | undefined;
@@ -282,6 +284,8 @@ export interface SceneResult {
   'beat-lanes': 'closed';
   /** A bug report over any screen (ft_1_16): it is kept, or was deleted, and the screen goes on. */
   'report': 'closed';
+  /** The help over any screen (ft_1_97): it closed, or one of the screen's own doors on its card was pressed, by its place. */
+  'help': 'closed' | number;
 }
 
 export type OverlayKey = keyof SceneResult;

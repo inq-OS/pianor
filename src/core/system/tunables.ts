@@ -14,6 +14,7 @@ import { DYNAMICS, DYNAMIC_LOUDNESS, type Dynamic } from '../chart/dynamics';
 import { LOUDNESS_RULES } from '../chart/loudness';
 import { DEFAULT_FOLLOW_RULES, DEFAULT_HOLD_RULES, DEFAULT_TEMPO_WINDOWS } from '../judge/timing';
 import { FOCUS_RULES } from '../learn/stats';
+import { HELP_RULES } from '../help/help';
 import { PIANO_NAV_RULES } from '../navigation/pianoNavigation';
 import { LEARN_RULES } from '../learn/plan';
 import { PERFORMANCE_RULES } from '../learn/performance';
@@ -84,6 +85,10 @@ export const TUNABLES: readonly Tunable[] = [
     minPresses: { feature: 'core_23', note: 'Fewest presses at each end a measurement accepts', unit: 'count', min: 3, max: 30, step: 1 },
     minSpread: { feature: 'core_23', note: 'Least gap between soft and loud (raw velocity) a measurement accepts', unit: 'velocity', min: 1, max: 100, step: 1 },
   }, { context: ['KEYBOARD_VELOCITY'], measured: 'velocity' }),
+  ...fieldsOf('input', 'HELP_RULES', 'help', HELP_RULES, {
+    sign: { feature: 'ft_1_97', note: 'The "?" beside the gear that opens a screen\'s help: 1 shown, 0 not (F1 opens it either way)', unit: 'count', min: 0, max: 1, step: 1 },
+    pulseVisits: { feature: 'ft_1_97', note: 'The "?" pulses on this many first visits to a screen, until its help is opened', unit: 'count', min: 0, max: 10, step: 1 },
+  }),
   ...fieldsOf('input', 'PIANO_NAV_RULES', 'pianoNav', PIANO_NAV_RULES, {
     on: { feature: 'ft_1_90', note: 'Getting around the game with the piano\'s keys: 1 on, 0 off', unit: 'count', min: 0, max: 1, step: 1 },
     lights: { feature: 'ft_1_90', note: 'The keys that do something light up: 1 yes, 0 no', unit: 'count', min: 0, max: 1, step: 1 },

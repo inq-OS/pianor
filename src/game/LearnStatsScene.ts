@@ -148,7 +148,7 @@ export class LearnStatsScene extends PixelScene {
     const title = baseline === null ? t('learnStats.title', { title: pieceTitle(chart) }) : t('learnStats.titleTempo', { title: pieceTitle(chart), bpm: baseline });
     this.label(titleX, layout.title.y, title, C.gold, { maxWidth: layout.title.w - (titleX - layout.title.x) });
     this.button({
-      ...rectCentre(layout.help), label: this.help === null ? '?' : 'x', tooltip: t(this.help === null ? 'learnStats.help' : 'learnStats.helpBack'),
+      ...rectCentre(layout.help), label: this.help === null ? 'i' : 'x', tooltip: t(this.help === null ? 'learnStats.help' : 'learnStats.helpBack'),
       onClick: () => {
         this.help = this.help === null ? 0 : null;
         this.redraw();

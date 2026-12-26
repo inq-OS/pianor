@@ -263,6 +263,15 @@ const RING = { centre: 0.45, radius: 0.95 } as const;
 /** A stand-in note's mark, in staff spaces: its distance from the head, from the staff, from a name and from the clef, its height, half its arrow's and half its width; `over`: from a sign by the clef to the piano's over it, clear of the beat lane. */
 const STAND_IN = { over: 1.8, away: 2, clear: 1.3, name: 1.5, tag: OCTAVE_TAG.height, gap: 0.6, half: 1.3 };
 
+/** The staves a scene shows now, in the order they were drawn. */
+const shownStaves = new WeakMap<Phaser.Scene, Set<StaffView>>();
+
+export function stavesOf(scene: Phaser.Scene): Set<StaffView> {
+  let staves = shownStaves.get(scene);
+  if (!staves) shownStaves.set(scene, staves = new Set());
+  return staves;
+}
+
 /**
  * Draws a `StaffLayout`: one staff, or a grand staff with a brace. It reads play state (note states, which notes are
  * awaited) and never decides correctness. The static staff is drawn once per page; notes are redrawn when a state changes.
@@ -570,6 +579,7 @@ export class StaffView {
     /** Where the sheet of parchment starts and how wide it is, for a staff moved in from the sides of its area (d119), and how far over the layout it reaches (the exchange's strip); the layout's own area by default. */
     ground?: { x: number; width: number; above?: number },
   ) {
+    stavesOf(scene).add(this);
     this.states = layout.notes.map(() => 'pending');
     this.scoreColours = layout.notes.map(() => null);
     this.hints = hints;
@@ -1756,7 +1766,18 @@ export class StaffView {
     this.onScrolled?.(y);
   }
 
+  /** The first line of music in sight, in screen pixels: what the help shows as the staff (ft_1_97); null while none is. */
+  firstLineArea(): { left: number; top: number; right: number; bottom: number } | null {
+    const { layout, origin } = this, room = 2 * layout.staffSpace, from = this.scrollY, to = from + (layout.scroll?.view ?? layout.height);
+    const seen = layout.staffLines.filter((l) => this.onPage(l.system) && l.y >= from && l.y <= to);
+    const lines = seen.filter((l) => l.system === seen[0]!.system);
+    if (lines.length === 0) return null;
+    const y = origin.y - from;
+    return { left: origin.x + Math.min(...lines.map((l) => l.x1)), top: y + Math.min(...lines.map((l) => l.y)) - room, right: origin.x + Math.max(...lines.map((l) => l.x2)), bottom: y + Math.max(...lines.map((l) => l.y)) + room };
+  }
+
   destroy(): void {
+    stavesOf(this.scene).delete(this);
     [this.paperBg, this.paper, this.cursorGfx, this.durationGfx, this.laneGfx, this.stripeGfx, this.notesGfx, this.playheadGfx, this.ringGfx, ...this.labels.made(), ...this.nameLabels.made(), ...this.graceLabels, ...this.fingerTexts.made(), ...(this.shiftGfx ? [this.shiftGfx] : []), ...(this.markerGfx ? [this.markerGfx] : []), ...this.scoreTexts.made(), ...this.markTexts.map((m) => m.text), ...[...this.partTexts, ...this.chordTexts].map((m) => m.text), ...this.dynamicTexts.flatMap((d) => [d.mark, d.word]), ...this.slurTexts.map((s) => s.text), ...this.wordTexts.map((w) => w.text), ...[...this.runObjects, ...this.spotObjects, ...this.standInObjects, ...this.shiftSignObjects].map((o) => o.object)].forEach((o) => o.destroy());
     this.playedName?.destroy();
     this.playedOctave?.destroy();

@@ -125,6 +125,7 @@ import type { CastToday } from '../core/island/castToday';
 import { castHere, startOuting } from './visit/castHere';
 import { RoomTalkView, type RoomLine } from './room/roomTalkView';
 import { afterRoom, introDue, introFlags, lessonBars, roomSteps, stepRuns, type RoomSpot, type RoomStage, type RoomStep } from '../core/intro/intro';
+import type { HelpTopic } from '../core/help/topics';
 import { INTRO } from './intro/introContent';
 import { beatQuarters, sliceChart, type Chart } from '../core/chart';
 import { openOverlay } from './scenes';
@@ -2722,8 +2723,10 @@ export class ProfileDashboardScene extends RoomPictureScene {
    */
   private introDue(log: PracticeLog): boolean {
     const { flags, profiles } = contextOf(this);
-    if (flags.autoplay || flags.intro === 'off') return false;
+    if (flags.autoplay) return false;
+    // one asked for again in the help (ft_1_97) goes on whatever the page's switch says of the first one
     if (this.introNext !== null) return true;
+    if (flags.intro === 'off') return false;
     if (!this.worldSaves && flags.intro !== 'force') return false;
     const played = profiles.profile.attempts.length > 0 || log.bars.length > 0;
     return introDue({ flags: this.world!.flags, played, mode: flags.intro });
@@ -2787,6 +2790,16 @@ export class ProfileDashboardScene extends RoomPictureScene {
     };
     const head = this.teacherHead ?? { x: Math.round(this.px.width / 2), y: 20 };
     if (!chart || !this.openTrainer({ who: 'teacher', chart, head, within: { from: first, to: last } }, over)) over();
+  }
+
+  /** The room's help stands still while Kiur shows it round, and has the intro again (ft_1_97). */
+  override helpTopic(): HelpTopic | null {
+    return this.introStage ? null : super.helpTopic();
+  }
+
+  override helpDoors(): readonly { label: string; open: () => void }[] {
+    // the room anew, with nothing open over it
+    return [{ label: t('help.intro'), open: () => startScene(this, 'profile', { intro: 'tour' }) }];
   }
 
   /** The intro's text for a line: every line may name the passes practise asks for. */

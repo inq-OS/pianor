@@ -143,6 +143,8 @@ import { addFadeChange, fadeCounts, fadeSteps, recordFadeNote, type FadeChange, 
 import { showKeyStickers } from './young/keyStickers';
 
 import { lightSettingsFor, youngHelpOn, youngLightPolicy, type YoungPlayer } from '../core/young/youngPlayer';
+import type { HelpTopic } from '../core/help/topics';
+import { staffArea } from './help/areas';
 
 const RESULTS_DELAY_MS = 1000;
 /** Presses this soon after entering the focus are ignored, so a double click on its cell stays in it (ft_0_09 rule 1). AX-3 provisional. */
@@ -1597,6 +1599,24 @@ export class PracticeScene extends PixelScene {
     this.checkup = !this.preview && !data.section ? (data.checkup ?? null) : null;
     this.intro = !this.preview && data.section ? (data.intro ?? null) : null;
     this.introSkipped = false;
+  }
+
+  override helpTopic(): HelpTopic | null {
+    if (this.preview || this.intro) return null;
+    if (this.checkup) return 'checkup';
+    if (this.learn instanceof PulseSession) return 'learnPulse';
+    if (this.learn instanceof AutotrainSession) return 'learnTempo';
+    if (this.learn instanceof PerformanceSession) return 'learnPerformance';
+    if (this.learn instanceof GrindSession) return 'learnGrind';
+    if (this.learn instanceof TouchSession) return 'learnTouch';
+    if (this.learn) return 'learnNotes';
+    return this.playSettings().mode === 'tempo' ? 'practiceTempo' : 'practiceWait';
+  }
+
+  /** The prizes hang right of the first line, at the edge of the sheet. */
+  override helpAreas(): ReturnType<PixelScene['helpAreas']> {
+    const line = this.learn ? staffArea(this) : null;
+    return { ...super.helpAreas(), prizes: line && line.right < this.scale.width ? { ...line, left: line.right, right: this.scale.width } : null };
   }
 
   /** The check-up, the intro's lesson and a piece played to the student before it is learned are as written: at the piece's tempo, in Wait mode. */
