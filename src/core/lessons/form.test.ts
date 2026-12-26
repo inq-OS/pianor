@@ -39,6 +39,8 @@ describe('the parts of a tune', () => {
     expect(part('C4 E4 D5 B4 F4 A4 C4 E4 D5 B4', FROM, 'secondHome')).toBeNull();
     expect(part('C4 E4 D5 B4 F4 A4 C4 E4 G4 F4', FROM, 'development')).toBeNull();
     expect(part(SONATA, FROM, 'recapitulation', [1, 1, 1, 1, 1, 1, 1, 1, 2, 1])).toBeNull();
+    // what follows the themes is no part of them
+    expect(part(`${SONATA} D4 C4`, FROM, 'secondHome')).toBeNull();
     const marks = [{ from: 0, to: 3, kind: 'exposition' }, { from: 4, to: 5, kind: 'development' }, { from: 6, to: 9, kind: 'recapitulation' }, { from: 0, to: 1, kind: 'firstTheme' }, { from: 2, to: 3, kind: 'secondAway' }, { from: 6, to: 7, kind: 'firstTheme' }, { from: 8, to: 9, kind: 'secondHome' }] as Staff['marks'];
     expect(standingMarks(staff(SONATA, { marks }))).toHaveLength(7);
     expect(standingMarks(staff('C4 E4 D5 B4 F4 A4 C4 E4 D5 B4', { marks })).map((m) => [m.kind, m.from])).toEqual([['firstTheme', 0], ['firstTheme', 6]]);

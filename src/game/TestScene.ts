@@ -1,7 +1,7 @@
 import { asWrittenPlan, octavesOff } from '../core/piano/standIn';
 import { lessonChart } from '../core/lessons/chart';
 import { passShare } from '../core/knowledge/assessment';
-import { layoutForSettings } from '../core/layout/staffSettings';
+import { layoutForSettings, layoutWholeOnPaper } from '../core/layout/staffSettings';
 import { staffSpaceLimits } from '../core/layout/canvasSize';
 import { TestRun, type TestNow, type TestDot } from '../core/plans/testRun';
 import type { TestResult } from '../core/knowledge/assessment';
@@ -160,7 +160,8 @@ export class TestScene extends PixelScene {
     const left = 12 * scale;
     const height = Math.max(1, (this.mainRows - STAFF_TOP - 4) * scale);
     const options = { viewport: { width: this.scale.width - 2 * left, height }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming };
-    const layout = layoutForSettings(chart, options, profiles.staffSettings);
+    // a tune to find a place in is seen whole: no cursor turns its page
+    const layout = (now.item.path ? layoutWholeOnPaper : layoutForSettings)(chart, options, profiles.staffSettings);
     this.staff = new StaffView(this, layout, undefined, { noteNames: LESSONS.find((l) => l.topic === now.topic)?.letters === 'all', ...LESSON_FINGERS }, { x: left, y: top }, []);
     this.staff.setStandIns(octavesOff(chart, asWrittenPlan()));
     const wrong = performance.now() < this.wrongUntil;

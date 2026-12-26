@@ -65,7 +65,7 @@ function playedStaff(own: Extract<Block, { type: 'staff' }>): NonNullable<Played
   const arcs = wrongArcs(own.notes.length, own) === null ? { ...(ties ? { ties } : {}), ...(slurs ? { slurs } : {}) } : {};
   const moved = change && wrongChange(own.notes.length, own) === null ? { change } : {};
   // the marks go by the signs that are left
-  return { notes: [...own.notes], marks: standingMarks({ ...writing, ...arcs, ...moved, ...said, notes: own.notes, marks: own.marks }), ...writing, ...arcs, ...moved, ...said, ...(rhythm !== undefined && strikes(rhythm, own.notes) ? { rhythm } : {}) };
+  return { notes: [...own.notes], marks: standingMarks({ ...writing, ...(rhythm === undefined ? {} : { rhythm }), ...arcs, ...moved, ...said, notes: own.notes, marks: own.marks }), ...writing, ...arcs, ...moved, ...said, ...(rhythm !== undefined && strikes(rhythm, own.notes) ? { rhythm } : {}) };
 }
 
 /** The steps of a source as played: teacher-only blocks and the teacher's notes left out; a task with nothing to play is none. */

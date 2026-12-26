@@ -283,8 +283,8 @@ function figureRight(kind: FigureKind, { from, to }: LessonMark, written: readon
   return from > 0 && from === to && isBetween(kind, written.slice(from - 1, from + 2));
 }
 
-/** Whether a chord's notes, its lowest first, are the ones the figure counts over it. */
-const isFigured = (kind: BassFigure, [bass, ...over]: readonly Spelling[]): boolean => over.length > 0 && figuredSymbol([bass!, ...over]) !== null && over.map((note) => diatonicIndex(note) - diatonicIndex(bass!) + 1).join() === FIGURES[kind].over.join();
+/** Whether a chord's notes, its lowest first, are the ones the figure counts over it, in whichever octave. */
+const isFigured = (kind: BassFigure, [bass, ...over]: readonly Spelling[]): boolean => over.length > 0 && figuredSymbol([bass!, ...over]) !== null && [...new Set(over.map((note) => (diatonicIndex(note) - diatonicIndex(bass!)) % 7 + 1))].filter((number) => number !== 1).sort((a, b) => a - b).join() === FIGURES[kind].over.join();
 
 /** The key signature a note of a staff stands under. */
 export const fifthsAt = ({ fifths = 0, change }: StaffWriting, at: number): number => (change && at >= change[0] ? change[1] : fifths);

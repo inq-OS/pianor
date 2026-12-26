@@ -119,3 +119,9 @@ export function layoutOnPaper(chart: Chart, options: StaffLayoutOptions, setting
   }
   return paged;
 }
+
+/** As `layoutOnPaper`, but never in pages: a tune to find a place in is seen whole, for no cursor leads to its later lines. */
+export function layoutWholeOnPaper(chart: Chart, options: StaffLayoutOptions, settings: StaffSettings): StaffLayout {
+  const paged = layoutOnPaper(chart, options, settings), count = chart.bars.length;
+  return paged.pageCount === 1 ? paged : layoutInRect(chart, options, [1, 2, 3].map((lines) => Math.ceil(count / lines)));
+}

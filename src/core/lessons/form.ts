@@ -73,7 +73,7 @@ export function partAsked(asked: FormAsked, tune: Tune, parts: readonly number[]
   const from = [0, ...parts], spans = from.map((at, i) => [at, (from[i + 1] ?? tune.written.length) - 1] as const), texts = spans.map(([first, last]) => said(tune, first, last));
   if (asked === 'development' || asked === 'recapitulation' || asked === 'secondAway' || asked === 'secondHome') {
     // two themes, what is made of them, and the two again
-    if (spans.length !== 5 || texts[0] !== texts[3] || !comesHome(tune, spans[2]![0], spans[3]![0]) || !isAway(tune, spans[4]![0], spans[1]![0], spans[2]![0] - spans[1]![0])) return null;
+    if (spans.length !== 5 || texts[0] !== texts[3] || spans[4]![1] - spans[4]![0] !== spans[1]![1] - spans[1]![0] || !comesHome(tune, spans[2]![0], spans[3]![0]) || !isAway(tune, spans[4]![0], spans[1]![0], spans[2]![0] - spans[1]![0])) return null;
     const [begins, ends] = { secondAway: [1, 1], development: [2, 2], recapitulation: [3, 4], secondHome: [4, 4] }[asked] as [number, number], first = spans[begins]![0], last = spans[ends]![1];
     return Array.from({ length: last - first + 1 }, (_, i) => first + i);
   }

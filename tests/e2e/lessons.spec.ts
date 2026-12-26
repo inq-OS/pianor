@@ -477,6 +477,20 @@ test.describe('theory lessons (ft_1_39)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_39.AC15 a tune of five bars to find a part in stands whole on its paper in the check, where no cursor turns its page', async ({ page }) => {
+    const errors = await openBook(page);
+    await page.evaluate(() => { window.__game.scene.stop('lessonBook'); window.__game.scene.start('lesson', { id: 'sonata-form' }); });
+    await waitForScene(page, 'lesson');
+    await page.evaluate(() => { const lesson = window.__game.scene.getScene('lesson') as unknown as { endShow(): void; run: { startAt(index: number): void }; redraw(): void }; lesson.endShow(); lesson.run.startAt(7); lesson.redraw(); });
+    expect((await run(page)).step).toBe('check');
+    for (let i = 0; i < 6; i++) {
+      expect(await page.evaluate(() => (window.__game.scene.getScene('lesson') as unknown as { staff: { layout: { pageCount: number } } }).staff.layout.pageCount)).toBe(1);
+      await playItem(page);
+      if (i < 5) await expect.poll(async () => (await sceneTexts(page, 'lesson')).map((text) => text.trim())).toContain(`(${i + 2}/6)`);
+    }
+    expectNoErrors(errors);
+  });
+
   test('ft_1_39.AC13 a pick-up is counted in from a downbeat and tapped to the end of its short last measure', async ({ page }) => {
     const errors = await openBook(page);
     await page.evaluate(() => { window.__game.scene.stop('lessonBook'); window.__game.scene.start('lesson', { id: 'pick-up-bars' }); });

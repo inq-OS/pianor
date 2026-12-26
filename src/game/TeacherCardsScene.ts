@@ -1,5 +1,5 @@
 import { REGISTER, type RegisterLayout } from '../core/layout/register';
-import { layoutForSettings } from '../core/layout/staffSettings';
+import { layoutForSettings, layoutWholeOnPaper } from '../core/layout/staffSettings';
 import { staffSpaceLimits } from '../core/layout/canvasSize';
 import { lessonChart } from '../core/lessons/chart';
 import { topicNameKey } from '../core/lessons/catalog';
@@ -141,7 +141,8 @@ export class TeacherCardsScene extends TeacherPage {
     const left = page.x * scale;
     const height = Math.max(1, (bottom - top) * scale);
     const options = { viewport: { width: page.w * scale, height }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming };
-    const layout = layoutForSettings(chart, options, profiles.staffSettings);
+    // a tune to find a place in is seen whole: no cursor turns its page
+    const layout = (item.path ? layoutWholeOnPaper : layoutForSettings)(chart, options, profiles.staffSettings);
     this.staff = new StaffView(this, layout, undefined, { noteNames: false, fingers: false }, { x: left, y: this.mainTop + top * scale }, []);
     const given = item.shown.length;
     chart.notes.forEach((_, i) => this.staff!.setNoteState(i, i < given ? 'pending' : 'correct'));

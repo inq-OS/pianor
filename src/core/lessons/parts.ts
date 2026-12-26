@@ -14,7 +14,7 @@ import { isOrnamentSign } from './ornament';
 import { ALONG_ASKED, placesAsked, wrongLead, type AlongAsked } from './along';
 import { DANCE_BARS, danceAsked, isDance, type Dance } from './dances';
 import { FORM_ASKED, isFormAsked, isVoiceAsked, partAsked, VOICE_ASKED, voicePlaces, wrongParts, type FormAsked, type VoiceAsked } from './form';
-import { strikesOf } from './strikes';
+import { beatsInBar, strikesOf } from './strikes';
 import { isSignMark, SIGN_KINDS, type SignKind } from './signMarks';
 import { noteName, parseNoteName, spellingToMidi, type Spelling } from '../chart/pitch';
 
@@ -260,12 +260,12 @@ const phraseSchema = z.object({ notes: namesSchema, fifths: fifthsSchema.exactOp
   .refine((phrase) => wrongPhrase(spelledNotes(phrase.notes).length, phrase, spelledNotes(phrase.notes).map(spellingToMidi)) === null, { message: 'its lengths, signs, repeats or what goes along them are not over its notes' })
   .refine((phrase) => wrongOrnamentKeys(spelledNotes(phrase.notes), phrase) === null, { message: 'a slide or a trill its notes do not go with' })
   .refine((phrase) => wrongLead(spelledNotes(phrase.notes), phrase) === null, { message: 'a chord symbol with no room for its chord under the tune' });
-type Tune = { notes: string; beats: number[]; chords?: number[]; lower?: number[]; parts?: number[]; words?: [number, string][]; pedals?: [number, number][] };
+type Tune = { notes: string; beats: number[]; measure?: 'three' | 'whole'; chords?: number[]; lower?: number[]; parts?: number[]; words?: [number, string][]; pedals?: [number, number][] };
 /** The places of what a question names in a tune; none where it is not there. */
 export function placesNamed(tune: Tune, asked: AlongAsked | FormAsked | VoiceAsked | Dance): number[] {
   const written = spelledNotes(tune.notes);
   if (isVoiceAsked(asked)) return tune.lower ? voicePlaces(written.length, asked, tune) : [];
-  if (isDance(asked)) return (tune.parts && !tune.chords && danceAsked(asked, { written, beats: tune.beats }, tune.parts)) || [];
+  if (isDance(asked)) return (!tune.chords && danceAsked(asked, { written, beats: tune.beats, inBar: beatsInBar(tune.measure) })) || [];
   if (isFormAsked(asked)) return (tune.parts && !tune.chords && partAsked(asked, { written, beats: tune.beats }, tune.parts)) || [];
   return placesAsked(written.length, asked, tune);
 }

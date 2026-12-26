@@ -547,10 +547,12 @@ describe('figures, slash chords, the blues and tones out of the chord (ft_1_39.A
     expect(all.find((q) => q.sign === '6' && q.shown[0] === 64)!.helped).toBe('6 = C/E');
     // all three come in every three questions, so the bass note alone does not tell
     expect(new Set(all.slice(0, 3).map((q) => q.sign)).size).toBe(3);
-    const load = (names: string, kind: string) => standingMarks({ notes: spelledNotes(names).map(spellingToMidi), names, chords: [3], marks: [{ from: 0, to: 2, kind: kind as MarkKind }] });
+    const load = (names: string, kind: string) => standingMarks({ notes: spelledNotes(names).map(spellingToMidi), names, chords: [names.split(' ').length], marks: [{ from: 0, to: names.split(' ').length - 1, kind: kind as MarkKind }] });
     expect(load('E4 G4 C5', 'figureSix')).toHaveLength(1);
     expect(load('E4 G4 C5', 'figureSixFour')).toHaveLength(0);
     expect(load('E4 G4 B4', 'figureSix')).toHaveLength(0);
+    // the bass in the left hand, an octave under the rest
+    expect(load('C3 E4 G4', 'figureFive')).toHaveLength(1);
     // no major or minor chord: the mark says nothing
     expect(load('D4 F4 B4', 'figureSix')).toHaveLength(0);
   });
