@@ -41,7 +41,8 @@ Picked, for a firepan and wherever flames stand open (`windFire.ts` burns, `fire
 2. **Every lit place knows where it is and which way it faces** (`LitPlaces`, handed out once with the picture); the light comes in flat steps up the `ember` run on the faces that look at the fire (`lightAt`), and the pan throws its own shadow down. No warmth is painted into the picture itself.
 3. **A soft glow in the air follows the flame** (`glowAt`), on bare sky only. This replaces rule 8 for an open flame: a solid disc hides its shape, and still dots scattered round it look dirty.
 4. **It glitters on the water** under where the flame stands.
-5. **A firepan burns only in the dark:** by day it is out and the pan hangs cold, with no flame, spark or light. AX-3 provisional: it is lit at dusk already.
+5. **A fire on the ground sits in its ring** (`knollHearth.ts`, after mi2-bg-0-005; candidate): back to front, the far stones, the wood behind, the flames, the near wood and the coals, the near stones. The flames' foot is always hidden by what stands before it, never a straight edge laid over the stones, and the flames keep to the inner half of the ring. A far stone shows its lit face (pale in the middle, orange only at its border), a near one its dark back with a hot rim on top, and each throws its shade away from the fire.
+6. **A firepan burns only in the dark:** by day it is out and the pan hangs cold, with no flame, spark or light. AX-3 provisional: it is lit at dusk already.
 
 ## Atlas
 
@@ -63,7 +64,7 @@ Picked, for a firepan and wherever flames stand open (`windFire.ts` burns, `fire
 | Picture | Light |
 |---|---|
 | Docks | the method's model. Pass 9 gave it the halo and the streaks on the water and broke up the quarter-disc on the roof; its strength is still far under Woodtick's (about 0.7% of the night picture warm by a rough count): light whole planes facing the lamp |
-| Knoll | the fire glows from the ring's middle in a ragged warm patch that falls off fast; a ring stone is lit only on its side toward the fire (light over every stone read as lava) |
+| Knoll | the fire glows from the ring's middle in a ragged warm patch that falls off fast; a ring stone is lit only on its side toward the fire (light over every stone read as lava). A high fire stands in wood and coals behind the near stones and lights the ring by rule 5 of "An open flame" |
 | Crossroads | the glow of the lit window and of the lighthouse's lantern is laid by `lights/lamp` (no kit lantern, no water), on the finished picture, without flicker (a lamp behind glass burns steady). **At night only:** with the kit's dusk rule the warmth on the sun-lit sauna gable read as a blot, so the scene keeps its lamps dark at dusk (AX-3 provisional in `docs/keri/scene-crossroads.md`). Its night picture is about 0.1% warm, far under rule 6 |
 | Room | pass 3 (the colours were too saturated and hard to look at): indoors a lamp's light is amber, not orange (the fire 2.3 : 1.2 : 0.56, a lamp 1.5 : 1.08 : 0.62), a lit surface is held back toward its own brown and only the flame and the shade keep a pure colour; the pools are cut from evened light, so a shadow has a clean edge. Before that (d128): the set's computed light is laid in flat pools with ragged borders (`POOL` in `roomPicture.ts`), lamps out by day and full at night, the stove's fire as flat tongues behind bars, two candles on the piano; the lighthouse's lantern in the window has the kit's halo shape painted by `roomView.ts` (not yet `lights/lamp`) |
 

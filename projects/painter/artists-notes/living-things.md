@@ -57,7 +57,7 @@ The highest-grade pass (d314), in this order; each shown on the target machine a
 - TODO(painter, R2): fireflies at the knoll and the crossroads at depths, each lighting the blades under it as it passes.
 - TODO(painter, R3): moths round the docks' lamp catching the lamp's light on their wings; steam over the room's mug as soft light; the sea's glints with a short bloom at the sun's path.
 
-- TODO(painter, R3): from art review 2, not about motion and so left as they are: the letters of Kiur's sleep are hard to see at night (the room shades them as it shades him); the knoll's fire at night is a flat sheet of orange with no flames standing in it.
+- TODO(painter, R3): from art review 2, not about motion and so left as they are: the letters of Kiur's sleep are hard to see at night (the room shades them as it shades him).
 - IDEA(painter): the sea's colours cycle by palette rotation, which adds nothing to the build size.
 - IDEA(painter): Kiur blinks while awake; a far boat crossing the map's sea; rain and snow as motes on the wind when the weather means something.
 - NEEDS-HUMAN: look at the candidates above on the target laptop and say which stay.

@@ -13,8 +13,8 @@ import { breeze, fireGrid, FIREPAN_LOOK, laySparks, windFireAt, type FireLook } 
  * the house's own (`windFire.ts`), drawn as the game runs. Pure.
  */
 
-/** The painted part of it, as the picture carries it: the rack, the high fire's light on the grass, and the places of the fire's run in the palette. */
-export interface KnollFeast { readonly rack: Overlay; readonly ground: Overlay; readonly ember: readonly number[] }
+/** The painted part of it, as the picture carries it: the rack; the high fire's wood, coals and light (`knollHearth.ts`); where something stands before the flames (1); and the places of the fire's run in the palette. */
+export interface KnollFeast { readonly rack: Overlay; readonly ground: Overlay; readonly front: Overlay; readonly ember: readonly number[] }
 
 /** The runs the rack is painted in. */
 interface RackRuns { readonly earth: readonly number[]; readonly shingle: readonly number[]; readonly ember: readonly number[]; readonly ink: number }
@@ -60,18 +60,22 @@ export function paintRack({ earth, shingle, ember, ink }: RackRuns): Overlay {
 }
 
 /** The fire: a campfire's tongues stand up and lick, where the firepan's run round their bowl. AX-3 provisional: every number. */
-const BLAZE: FireLook = { ...FIREPAN_LOOK, tall: 2.3, wrap: 0.25, wind: 0.45, curl: 1.1, torn: 0.3, sparks: 16 };
-const GRID = fireGrid(21);
-/** Where the middle of its foot is: among the logs in the ring. */
-const AT = { x: KNOLL_FIRE.x, y: KNOLL_FIRE.y + 3 } as const;
+const BLAZE: FireLook = { ...FIREPAN_LOOK, tall: 2.9, fat: 0.42, tongues: 7, wrap: 0.25, wind: 0.45, curl: 1.1, torn: 0.3, sparks: 18 };
+const GRID = fireGrid(18);
+/** How far up its outermost flames stand: they rise from the sides of a round bed, further into the picture than its middle. */
+const ROUND = 5;
+/** Where the middle of its foot is: in the ring's middle, behind the near wood and the coals. */
+const AT = { x: KNOLL_FIRE.x, y: KNOLL_FIRE.y } as const;
 /** How strong its glow in the air is at the hours it burns. */
 const GLOW: Readonly<Record<SkyPhase, number>> = { dawn: 0.5, day: 0, dusk: 0.5, night: 0.65 };
 
 /** Its light on whoever is near (`FigureStage.fire`): where from, how far, and how strong by the hour. AX-3 provisional. */
 export const blazeLight = (phase: SkyPhase, high = 1): { x: number; y: number; reach: number; strength: number } => ({ x: AT.x, y: AT.y, reach: 170, strength: high * (phase === 'night' ? 1 : phase === 'day' ? 0 : 0.5) });
 
+/** Room for its sparks past the flames' own grid. */
+const ROOM = { aside: 10, up: 14 } as const;
 /** The box of the picture the fire plays in (fine pixels). */
-export const BLAZE_BOX = { x: AT.x - GRID.cx, y: AT.y - GRID.rim, w: GRID.w, h: GRID.h } as const;
+export const BLAZE_BOX = { x: AT.x - GRID.cx - ROOM.aside, y: AT.y - GRID.rim - ROOM.up, w: GRID.w + 2 * ROOM.aside, h: GRID.h + ROOM.up } as const;
 
 /** A fire's tones let down to `tall` (0 to 1) of their height over its foot, and in toward its middle a little less. */
 function sunk(tones: Uint8Array, tall: number): Uint8Array {
@@ -83,13 +87,23 @@ function sunk(tones: Uint8Array, tall: number): Uint8Array {
   return out;
 }
 
-/** Lays the fire as it burns at `t` ms into `out` (its box's pixels), `high` (0 to 1) of its full height, leaning a little the wind's `way`; tells the lamps it is made of, for its glow. */
-export function layBlaze(out: Uint8Array, ember: readonly number[], way: number, t: number, high = 1): readonly Lamp[] {
+/** Lays the fire as it burns at `t` ms into `out` (its box's pixels), `high` (0 to 1) of its full height, leaning a little the wind's `way`; tells the lamps it is made of, for its glow. What stands before it (`front`) is left clear. */
+export function layBlaze(out: Uint8Array, { ember, front }: Pick<KnollFeast, 'ember' | 'front'>, way: number, t: number, high = 1): readonly Lamp[] {
   if (high < 0.05) return [];
-  const { tones: full, sparks } = windFireAt(t, GRID, BLAZE, way < 0 ? WIND.left : WIND.right, 7);
+  const { tones: full, sparks } = windFireAt(t, GRID, BLAZE, way < 0 ? WIND.left : WIND.right, 7), { w, h } = GRID, { w: wide, h: tall } = BLAZE_BOX;
   const tones = high >= 1 ? full : sunk(full, 0.15 + 0.85 * high);
-  tones.forEach((v, i) => { if (v) out[i] = ember[v - 1]!; });
-  if (high > 0.6) laySparks(sparks, GRID.rim, (x, y, tone) => { if (x >= 0 && y >= 0 && x < GRID.w && y < GRID.h) out[y * GRID.w + x] = ember[tone - 1]!; });
+  for (let x = 0; x < w; x++) {
+    const up = ROUND * Math.min(1, Math.abs(x - GRID.cx) / GRID.half) ** 2;
+    // the foot goes up the whole way, the tips hardly at all
+    for (let y = 0; y < h; y++) { const from = Math.round((y * h) / (h - up)), v = from < h ? tones[from * w + x]! : 0; if (v) out[(y + ROOM.up) * wide + x + ROOM.aside] = ember[v - 1]!; }
+  }
+  // the near wood, the coals and the near stones stand before it
+  const { x: left, y: top, frames: [mask] } = front;
+  mask!.pixels.forEach((on, i) => {
+    const x = left - BLAZE_BOX.x + (i % mask!.width), y = top - BLAZE_BOX.y + Math.floor(i / mask!.width);
+    if (on && x >= 0 && y >= 0 && x < wide && y < tall) out[y * wide + x] = 0;
+  });
+  if (high > 0.6) laySparks(sparks, GRID.rim, (x, y, tone) => { const px = x + ROOM.aside, py = y + ROOM.up; if (px >= 0 && py >= 0 && px < wide && py < tall) out[py * wide + px] = ember[tone - 1]!; });
   return lampsOf(tones, GRID);
 }
 const WIND = { left: breeze(-0.3, 0.5, 9), right: breeze(0.3, 0.5, 9) } as const;

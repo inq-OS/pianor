@@ -214,7 +214,7 @@ const KNOLL_LIFE: SceneLife<NonNullable<ReturnType<typeof PAINTED.knoll.ready>>>
   live: (picture, look, air, _seed, fire) => {
     const high = (): number => fire?.high() ?? 0, smoke = smokeLayer(air, knoll.fire, picture.smoke);
     return [
-      { ...BLAZE_BOX, draw: (time, out) => { blazeLamps = layBlaze(out, picture.feast.ember, air.way, time, high()); } },
+      { ...BLAZE_BOX, draw: (time, out) => { blazeLamps = layBlaze(out, picture.feast, air.way, time, high()); } },
       ...(look.phase === 'night' ? [] : [{ ...smoke, draw: (time: number, out: Uint8Array) => { if (high() < 0.3) smoke.draw(time, out); } }]),
     ];
   },

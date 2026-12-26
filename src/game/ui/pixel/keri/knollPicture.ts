@@ -11,6 +11,7 @@ import { LiveRecorder, type LiveWater } from '../paint/live.ts';
 import { moonlitFoot } from '../paint/moonlit.ts';
 import type { SmokeTones } from '../paint/smoke.ts';
 import { paintRack, type KnollFeast } from './knollFeast.ts';
+import { paintHearth } from './knollHearth.ts';
 import { tintedCloud, type CurlSpec } from './curlCloud.ts';
 import { KERI_HOURS, scenePalette, type Hour } from './keriPalette.ts';
 import { bushAt, rose, stem } from './kit/bushes.ts';
@@ -1020,17 +1021,17 @@ class KnollPainter {
   }
 
   /**
-   * The light a high fire throws on the grass round it (`knollFeast.ts`), after the bonfire (mi2-bg-0-005): the lit tips go warm, tuft by tuft,
-   * in three flat rings, and what is dark between them stays the hour's own. Call after `frames`.
+   * What a high fire adds to the picture (`knollFeast.ts`): its wood, its coals and the ring's stones in its light (`knollHearth.ts`), and its light
+   * on the grass round it, after the bonfire (mi2-bg-0-005): the lit tips go warm, tuft by tuft, in three flat rings, and what is dark between them
+   * stays the hour's own. With it `front`, 1 where something stands before the flames. Call after `frames`.
    */
-  blazeGround(): Overlay {
-    const { w, h, hour, px } = this, out = createBitmap(w, h), at = KNOLL_FIRE;
+  blaze(): Pick<KnollFeast, 'ground' | 'front'> {
+    const { w, h, hour, px } = this, out = createBitmap(w, h), front = createBitmap(w, h), at = KNOLL_FIRE;
     const place = new Map<number, number>();
     for (const run of [F.dry, F.far, F.grass]) run.forEach((c, k) => place.set(c, k / (run.length - 1)));
     // by day the sun outshines it
     const reach = hour.night ? 1 : hour.glow > 0.3 ? 0.6 : 0;
-    if (reach === 0) return { x: at.x, y: at.y, frames: [createBitmap(1, 1)] };
-    for (let y = at.y - 14; y < Math.min(h, at.y + 70); y++) for (let x = Math.max(0, at.x - 170); x < Math.min(w, at.x + 170); x++) {
+    for (let y = at.y - 14; reach > 0 && y < Math.min(h, at.y + 70); y++) for (let x = Math.max(0, at.x - 170); x < Math.min(w, at.x + 170); x++) {
       const light = place.get(px[y * w + x]!);
       if (light === undefined || light < 0.45 || this.front[y * w + x]) continue;
       const far = Math.hypot(x - at.x, (y - at.y) * 2.4) / (150 * reach);
@@ -1039,7 +1040,12 @@ class KnollPainter {
       const ring = far < 0.42 ? 2 : far < 0.68 ? 1 : 0;
       out.pixels[y * w + x] = R.ember[ring]!;
     }
-    return cropTogether([out]);
+    const on = (bitmap: Bitmap) => (x: number, y: number, c = 1): void => {
+      const i = Math.round(y) * w + Math.round(x);
+      if (!this.front[i]) bitmap.pixels[i] = c;
+    };
+    paintHearth(on(out), on(front), this.ringStones(), { ...R, strength: hour.night ? 1 : reach > 0 ? 0.88 : 0.2 });
+    return { ground: cropTogether([out]), front: cropTogether([front]) };
   }
 
   /**
@@ -1121,5 +1127,5 @@ export function paintKnoll(world: World, plan: KnollPlan, phase: SkyPhase): Knol
   const p = new KnollPainter(world, plan, phase);
   const clouds = KNOLL_CLOUDS.map(({ at, spec }) => ({ x: at[0], y: at[1], bitmap: p.cloud(spec) }));
   const { frames, fore } = p.frames(Math.max(...clouds.map((c) => c.y + c.bitmap.height)));
-  return { palette: p.palette, frames, fore, clouds, embers: p.embers(), smoke: KNOLL_SMOKE, feast: { rack: paintRack(R), ground: p.blazeGround(), ember: R.ember }, water: p.water!, gull: p.gullTone() };
+  return { palette: p.palette, frames, fore, clouds, embers: p.embers(), smoke: KNOLL_SMOKE, feast: { rack: paintRack(R), ...p.blaze(), ember: R.ember }, water: p.water!, gull: p.gullTone() };
 }
