@@ -132,6 +132,7 @@ Lessons are content (`content/lessons/`, zod-validated, `schemaVersion`), each n
 ## TODO
 
 - TODO(painter, R2): the book's picture on the stand (`lessonKeys` in `standArt.ts`) is a first sketch from shapes; paint it in the house manner.
+- TODO(painter, R2): the crossed-out eye of a phrase played from memory (`eyeShut` in `toolArt.ts` and `buttonIcons.ts`) is a first sketch.
 - TODO(R2): **the rest of the catalog's lessons**, in the path's order: the next ones are the trained ones (Q1 to Q3, Q5, Q7) and playing back a rhythm (O6); the lesson on major and minor intervals (F2) has the thirds only.
 - TODO(R3): in a piece on one staff the cursor's arrow can cover a loudness sign under a low note; a lesson keeps the room (`dynamicRoom` in `src/core/layout/staffTypes.ts`), a piece would get a smaller staff for it.
 - TODO(R2): the cut-time sign (¢) in `cut-time`: the staff draws it now (`sign: "cut"` in the meter map, core_09.AC102).
