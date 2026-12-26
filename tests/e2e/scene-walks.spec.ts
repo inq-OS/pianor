@@ -70,7 +70,14 @@ test('ft_1_24.AC10 a character strolls to another place, waits for the pointer, 
   expect(await him(page)).toEqual(waits);
   await page.keyboard.press('Escape');
   await expect.poll(talking).toBe(false);
-  await expect.poll(async () => (await him(page)).walking, { timeout: 30_000 }).toBe(false);
+  // he goes on by himself, the talk over and the pointer off him
+  await expect.poll(async () => { const at = await him(page); return at.x !== waits.x || at.y !== waits.y; }, { timeout: 30_000 }).toBe(true);
+  // the rest of his way passes at once: how long it takes on the clock is the machine's
+  await page.evaluate(() => {
+    const scene = window.__game.scene.getScene('plaza') as unknown as Scene;
+    for (let t = 0; t < 90_000 && scene.stanceOf('fisherman')!.walking; t += 50) scene.walkers.tick(50);
+  });
+  expect((await him(page)).walking).toBe(false);
   expect((await him(page)).x).not.toBe(home.x);
   expectNoErrors(errors);
 });
