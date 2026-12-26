@@ -5,6 +5,7 @@ import { STAFF_INK } from '../../core/layout/scoreColour';
 import type { Medal } from '../../core/learn/progress';
 import { C, PALETTE } from '../ui/pixel/palette';
 import { DIGITS, QUARTER_REST_STROKE, TREBLE_CLEF_STROKE, type Pt } from '../ui/staff/glyphs';
+import { METER_BALL, METER_CUT, METER_HOLE, meterOutline, meterShine, meterSign } from '../../core/layout/meterSign';
 import { PULSE_PRIZE, type PulsePrizeGlyph } from '../../core/layout/pulsePrizes';
 import { BARLINE_PRIZE, performancePrizeColumn, type BarlineGlyph, type PerformancePrizeColumn } from '../../core/layout/performancePrizes';
 import { TEMPO_PRIZE, tempoPrizeColumn, type TempoMarkGlyph, type TempoPrizeColumn } from '../../core/layout/tempoPrizes';
@@ -22,6 +23,8 @@ const MEDAL_INK: Record<Medal, { fill: number; edge: number; shine: number }> = 
   silver: { fill: PALETTE[C.silver]!, edge: PALETTE[C.silverDark]!, shine: PALETTE[C.white]! },
   bronze: { fill: PALETTE[C.orangeDark]!, edge: PALETTE[C.brownDark]!, shine: PALETTE[C.orange]! },
 };
+/** The gems of the time signature's sign: the strong beats red, the others white, so they read on gold, silver and bronze. */
+const GEM = { strong: 0xd6283f, weak: 0xfff8e6, shine: 0xffffff } as const;
 /** A placeholder's outline, and a lit one's (the prize the run is for). */
 const PLACEHOLDER_ALPHA = 0.3;
 const LIT_ALPHA = 0.55;
@@ -139,7 +142,7 @@ export function drawPulsePrizes(scene: Phaser.Scene, glyphs: readonly PulsePrize
   return g;
 }
 
-/** A time signature in `medal` (a faint placeholder with none) drawn about its centre, for the column and its flight to the book. */
+/** The sign of a time signature (`meterSign`) in `medal` (a faint placeholder with none) drawn about its centre, for the column and its flight to the book. */
 export function drawMedalSignature(scene: Phaser.Scene, num: number, den: number, medal: Medal | null, centre: { x: number; y: number }, staffSpace: number): Phaser.GameObjects.Graphics {
   const g = scene.add.graphics().setPosition(centre.x, centre.y);
   signature(g, num, den, 0, 0, staffSpace, medal ? MEDAL_INK[medal] : null, mixed(STAFF_INK, PARCHMENT, PLACEHOLDER_ALPHA));
@@ -156,17 +159,50 @@ export function drawLayerSign(scene: Phaser.Scene, meter: { num: number; den: nu
 
 /** The staff space a time signature of `drawMedalSignature` takes to fill a box `height` tall (its column box, padding in). */
 export function signatureSpaceFor(height: number): number {
-  return height / (2 * PULSE_PRIZE.digit + PULSE_PRIZE.digitGap + 0.8);
+  return height / (PULSE_PRIZE.meter + 0.8);
 }
 
 type Ink = (typeof MEDAL_INK)[Medal] | null;
 
-/** The two numbers stacked about (cx, cy) in the staff's own pixel digits: earned, each cell in the medal on a dark rim. */
+/** The time signature's sign (`meterSign`) about (cx, cy): earned, its body in the medal on a dark rim, a gem for each beat; else its thin faint outlines. */
 function signature(g: Phaser.GameObjects.Graphics, num: number, den: number, cx: number, cy: number, S: number, ink: Ink, faint: number): void {
-  const height = PULSE_PRIZE.digit * S;
-  const gap = PULSE_PRIZE.digitGap * S;
-  digits(g, num, cx, cy - (height + gap) / 2, height, ink, faint);
-  digits(g, den, cx, cy + (height + gap) / 2, height, ink, faint);
+  const sign = meterSign(num, den);
+  const R = (PULSE_PRIZE.meter * S) / 2;
+  const rim = 0.07;
+  const points = (outline: readonly Pt[]) => outline.map((p) => ({ x: cx + p.x * R, y: cy + p.y * R })) as Phaser.Math.Vector2[];
+  const ball = sign.shape === 'half';
+  const cut = (wider: number) => g.fillRect(cx - (METER_CUT.w + wider) * R, cy - (METER_CUT.h + wider) * R, 2 * (METER_CUT.w + wider) * R, 2 * (METER_CUT.h + wider) * R);
+  if (!ink) {
+    g.fillStyle(faint, 1);
+    // the outline as the body less a slightly smaller one would need a hole: a line round it, one solid colour
+    g.lineStyle(Math.max(1, 0.1 * S), faint, 1);
+    if (ball) for (const outline of meterOutline(sign.shape)) g.strokePoints(points(outline), true);
+    else {
+      g.strokeCircle(cx, cy, R);
+      g.strokeEllipse(cx, cy, 2 * METER_HOLE.rx * R, 2 * METER_HOLE.ry * R);
+    }
+    if (ball) g.fillCircle(cx + METER_BALL.x * R, cy + METER_BALL.y * R, METER_BALL.r * R);
+    if (sign.cut) cut(0);
+    for (const gem of sign.gems) g.fillCircle(cx + gem.x * R, cy + gem.y * R, gem.r * 0.7 * R);
+    return;
+  }
+  const body = (grow: number) => {
+    for (const outline of meterOutline(sign.shape, grow)) g.fillPoints(points(outline), true);
+    if (ball) g.fillCircle(cx + METER_BALL.x * R, cy + METER_BALL.y * R, (METER_BALL.r + grow) * R);
+    if (sign.cut) cut(grow);
+  };
+  g.fillStyle(ink.edge, 1);
+  body(rim);
+  g.fillStyle(ink.fill, 1);
+  body(0);
+  g.fillStyle(ink.shine, 1).fillPoints(points(meterShine()), true);
+  if (ball) g.fillCircle(cx + (METER_BALL.x - 0.07) * R, cy + (METER_BALL.y - 0.07) * R, METER_BALL.r * 0.32 * R);
+  for (const gem of sign.gems) {
+    const x = cx + gem.x * R, y = cy + gem.y * R;
+    g.fillStyle(ink.edge, 1).fillCircle(x, y, (gem.r + 0.045) * R);
+    g.fillStyle(gem.strong ? GEM.strong : GEM.weak, 1).fillCircle(x, y, gem.r * R);
+    g.fillStyle(GEM.shine, 1).fillCircle(x - gem.r * 0.3 * R, y - gem.r * 0.35 * R, gem.r * 0.28 * R);
+  }
 }
 
 function digits(g: Phaser.GameObjects.Graphics, value: number, cx: number, cy: number, height: number, ink: Ink, faint: number): void {
