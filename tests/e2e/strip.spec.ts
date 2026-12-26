@@ -173,8 +173,11 @@ test.describe('the strip and the corners (ft_1_20, d282)', () => {
       const at = await index(label);
       expect(at, label).toBeGreaterThanOrEqual(0);
       const point = await buttonPoint(page, 'profile', at);
-      await page.mouse.move(point.x, point.y);
-      await expect.poll(lit, label).toEqual(contours);
+      // the room draws itself once more when it has read who is out today, which drops the hover until the pointer moves again
+      await expect.poll(async () => {
+        await page.mouse.move(point.x, point.y);
+        return lit();
+      }, label).toEqual(contours);
     }
     const shield = await buttonPoint(page, 'profile', await index('Your card'));
     await page.mouse.move(shield.x, shield.y);
