@@ -81,9 +81,8 @@ describe('prizeColumn', () => {
 
 describe('playTicks', () => {
   it('ft_1_31.AC9 a circle for each play, ticked when done, the next one lit, clear under every prize of the column', () => {
-    const { ticks, box } = playTicks(S, RIGHT, { done: 1, of: 3 }, true);
+    const { ticks, box } = playTicks(S, RIGHT, { done: 1, of: 3 });
     expect(ticks.map((t) => t.state)).toEqual(['done', 'next', 'later']);
-    expect(playTicks(S, RIGHT, { done: 0, of: 3 }, false).ticks.map((t) => t.state)).toEqual(['later', 'later', 'later']);
     const foot = Math.max(...column({ chunks: [fresh.chunks[0]!], piece: null }, focus()).glyphs.map((g) => g.box.y + g.box.h));
     expect(box.y).toBeGreaterThanOrEqual(foot);
     expect(box.x).toBeGreaterThanOrEqual(RIGHT - PRIZE.room * S);

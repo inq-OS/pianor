@@ -38,10 +38,9 @@ export interface PlayTick {
 
 /**
  * The plays of a whole piece as circles to tick (ft_1_31 rule 8), in the prizes' column whose right edge is at `right`, clear
- * under the tallest the column gets (a chunk's quarters), so they never move as the prizes change. `lit`: the play on the
- * staff is one of them. With them the box round them all.
+ * under the tallest the column gets (a chunk's quarters), so they never move as the prizes change. With them the box round them all.
  */
-export function playTicks(staffSpace: number, right: number, plays: { readonly done: number; readonly of: number }, lit: boolean): { ticks: PlayTick[]; box: { x: number; y: number; w: number; h: number } } {
+export function playTicks(staffSpace: number, right: number, plays: { readonly done: number; readonly of: number }): { ticks: PlayTick[]; box: { x: number; y: number; w: number; h: number } } {
   const S = staffSpace, { r, pitch, perRow } = PLAY_TICKS;
   const cx = right - (PRIZE.room * S) / 2, columns = Math.min(perRow, plays.of), rows = Math.ceil(plays.of / perRow);
   const top = (PRIZE.top + PRIZE.clefBox.h * PRIZE.clefScale + PRIZE.gap + PRIZE.stem + 3 * PRIZE.step + PRIZE.headRy + PRIZE.gap + r) * S;
@@ -49,7 +48,7 @@ export function playTicks(staffSpace: number, right: number, plays: { readonly d
     x: cx + ((i % perRow) - (columns - 1) / 2) * pitch * S,
     y: top + Math.floor(i / perRow) * pitch * S,
     r: r * S,
-    state: i < plays.done ? 'done' : lit && i === plays.done ? 'next' : 'later',
+    state: i < plays.done ? 'done' : i === plays.done ? 'next' : 'later',
   }));
   const w = ((columns - 1) * pitch + 2 * r) * S, h = ((rows - 1) * pitch + 2 * r) * S;
   return { ticks, box: { x: cx - w / 2, y: top - r * S, w, h } };

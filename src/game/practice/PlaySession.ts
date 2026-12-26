@@ -1370,11 +1370,11 @@ export class PlaySession {
   }
 
   /** The plays of the whole piece as circles to tick, under the prizes' place (ft_1_31 rule 8); they stay until the staff is drawn again. */
-  showPlays(plays: Plays, lit: boolean): void {
+  showPlays(plays: Plays): void {
     this.plays?.destroy();
     const { layoutNow: layout, view } = this;
     if (!layout || !view) return;
-    const { ticks, box } = playTicks(layout.staffSpace, this.areaWidth - view.origin.x - 1.2 * layout.staffSpace, plays, lit);
+    const { ticks, box } = playTicks(layout.staffSpace, this.areaWidth - view.origin.x - 1.2 * layout.staffSpace, plays);
     this.playsShown = { ticks, box: { ...box, x: box.x + view.origin.x, y: box.y + view.origin.y } };
     this.plays = drawPlayTicks(this.scene, ticks, view.origin, layout.staffSpace);
     if (view.scrolls) this.plays.setDepth(OVER_STRIP_DEPTH);

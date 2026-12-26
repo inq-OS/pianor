@@ -3053,7 +3053,7 @@ export const stringsEt: Record<StringKey, string> = {
   'intro.walk.last': 'Takt {bar} on viimane. Kuula seda, siis mängi kõik {bars} takti.',
   'intro.walk.whole': 'Kõik taktid on selged. Nüüd mängi lugu algusest lõpuni {n} {n|kord|korda}. Iga kord tuleb siia linnuke.',
   'intro.walk.more': 'Veel {n} {n|kord|korda}.',
-  'intro.walk.wrong': 'Punane noot on klahv, mida sa vajutasid. Õige on must noot selle kõrval. Samad taktid algavad uuesti, nii mitu korda kui vaja.',
+  'intro.walk.wrong': 'Punane noot on sinu klahv, õige on must noot selle kõrval. Mängi samad taktid uuesti, nii mitu korda kui vaja.',
   'intro.kiur.yourTurn': 'Nüüd on sinu kord. Alusta klaverist.',
   'intro.teacher.hello': 'Tere. Mina olen sinu õpetaja. Täna õpime ühe loo kolmes osas: õpime selgeks, harjutame ja siis mängime kordamööda.',
   'intro.teacher.learn': 'Kõigepealt õpi, takt korraga. Loe noote ja mängi neid; iga kord tuleb üks takt juurde, kuni oskad kõike.',

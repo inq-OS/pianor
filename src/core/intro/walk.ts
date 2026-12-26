@@ -73,6 +73,17 @@ export function demoBeat(demo: BarDemo, elapsedMs: number | null): number | null
   return beat < demo.beats ? beat + 1 : null;
 }
 
+/** The clicks still to come `elapsedMs` into the demo (below 0 before it begins): the next beat, from 0, its song time, and how many are left from it. */
+export function clicksLeft(demo: BarDemo, elapsedMs: number): { firstBeat: number; atMs: number; beats: number } {
+  const every = clickIntervalMs(demo.click), firstBeat = Math.max(0, Math.ceil(elapsedMs / every));
+  return { firstBeat, atMs: firstBeat * every, beats: Math.max(0, demo.beats - firstBeat) };
+}
+
+/** What rings at a run's end, `before` the plays done as it began: the new tick's chime; null when the run added none (a loop's lap, a play asked again). */
+export function ringOf(before: number, plays: Plays): readonly EffectNote[] | null {
+  return plays.done > before ? playChime(plays.done, plays.of) : null;
+}
+
 /** The count of the plays, heard: the `n`th tick rings n times, each a step of the C major chord higher, the last play of `of` the prize's sparkle. */
 export function playChime(n: number, of: number): readonly EffectNote[] {
   if (n >= of) return EFFECTS.prize;

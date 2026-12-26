@@ -237,6 +237,14 @@ test.describe('the first-run intro (ft_1_31)', () => {
     });
     expect(asWritten).toEqual({ percent: 100, picking: null, intro: true, actions: 3, buttons: true });
     expect((await page.evaluate(() => window.__game.registry.get('context').profiles.playSettings.mode)) as string).toBe('wait');
+    // while Kiur plays the bar, Start over plays that same bar again, counted, not the run from its first note (AC9)
+    const counted = () => page.evaluate(() => { const p = window.__game.scene.getScene('practice') as unknown as { listening: boolean; demo: unknown; starts: number; playSession: { staffView: { countInShown: string | null } | null } }; return { counts: p.listening && p.demo !== null && p.playSession.staffView?.countInShown != null, starts: p.starts }; });
+    await expect.poll(async () => (await counted()).counts).toBe(true);
+    const { starts } = await counted();
+    await page.keyboard.press('Space');
+    await expect.poll(async () => { const now = await counted(); return now.counts && now.starts > starts; }).toBe(true);
+    // no circle to tick while the bars are learned, as none of their runs fills one
+    expect(await ticks(page)).toBeNull();
     const walked = await learnLesson(page);
     // every other bar is announced and counted by Kiur, then the plays left; the whole of it is ticked off play by play (AC9)
     const told = walked.lines.filter((l) => !l.includes('red note'));
@@ -270,6 +278,18 @@ test.describe('the first-run intro (ft_1_31)', () => {
     await spotlight();
     await expect.poll(() => flags(page)).toContain('intro.done');
     expect(await room(page, 'introState')).toBeNull();
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_31.AC4 Back while the last lap\'s tick shows keeps the practising done: the room goes on to taking turns', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual&intro=0&learn=1', 'en');
+    await page.evaluate(() => { (window.__game.scene.getScene('menu') as unknown as { scene: { start(key: string, data: object): void } }).scene.start('practice', { chartId: 'twinkle-twinkle', section: { first: 0, last: 3 }, intro: { stage: 'practise', passes: 1, shown: true } }); });
+    await waitForScene(page, 'practice');
+    await playLesson(page);
+    await expect.poll(() => ticks(page)).toEqual(['done']);
+    await page.keyboard.press('Escape');
+    await waitForScene(page, 'profile');
+    expect(await page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { scene: { settings: { data: { intro?: string } } } }).scene.settings.data.intro)).toBe('turns');
     expectNoErrors(errors);
   });
 

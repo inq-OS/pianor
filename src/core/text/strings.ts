@@ -3082,7 +3082,7 @@ export const strings = {
   'intro.walk.last': 'Bar {bar} is the last one. Listen to it, then play all {bars} bars.',
   'intro.walk.whole': 'You know all the bars. Now play the piece from start to end {n} {n|time|times}. Each time a tick comes here.',
   'intro.walk.more': '{n} more {n|time|times}.',
-  'intro.walk.wrong': 'The red note is the key you pressed. The black note beside it is the right one. The same bars start again, as often as you need.',
+  'intro.walk.wrong': 'The red note is your key, the black one beside it is right. Play the same bars again, as often as you need.',
   'intro.kiur.yourTurn': 'Now it is your turn. Start at the piano.',
   'intro.teacher.hello': 'Hello. I am your teacher. Today we learn a piece in three steps: learn it, practice it, then play it in turns.',
   'intro.teacher.learn': 'First, learn it, one bar at a time. Read the notes and play them; each time one more bar comes, until you know it all.',

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { chartWith } from '../../../tests/helpers/charts';
 import type { LearnRun } from '../learn/progress';
-import { barDemo, demoBeat, lapLine, playChime, walkLine, type WalkSaid } from './walk';
+import { barDemo, clicksLeft, demoBeat, lapLine, playChime, ringOf, walkLine, type WalkSaid } from './walk';
 
 const lines = { first: 'first', next: 'next', last: 'last', whole: 'whole', more: 'more', wrong: 'wrong' };
 type Run = Pick<LearnRun, 'kind' | 'firstBar' | 'lastBar' | 'step'>;
@@ -57,6 +57,19 @@ describe('Kiur walks the student through the lesson (ft_1_31.AC9)', () => {
     expect(demo).toMatchObject({ fromMs: 2000, beats: 4 });
     expect([null, -100, 0, 499, 500, 1999, 2000].map((ms) => demoBeat(demo, ms))).toEqual([null, null, 1, 1, 2, 4, null]);
     expect(barDemo(chart, 50)).toMatchObject({ fromMs: 4000, beats: 4 });
+  });
+
+  it('sets the clicks still to come on the beats the bar has left, also when a long frame moved it on', () => {
+    const demo = barDemo(chartWith([0, 480, 960, 1440].map((tick) => ({ tick, dur: 480, midi: 60 }))), 100);
+    expect(clicksLeft(demo, -200)).toEqual({ firstBeat: 0, atMs: 0, beats: 4 });
+    expect(clicksLeft(demo, 520)).toEqual({ firstBeat: 2, atMs: 1000, beats: 2 });
+    expect(clicksLeft(demo, 1700).beats).toBe(0);
+  });
+
+  it('rings only when a run added a play: not after a loop\'s lap or a play asked again', () => {
+    expect(ringOf(1, { done: 2, of: 3 })).toEqual(playChime(2, 3));
+    expect(ringOf(2, { done: 2, of: 3 })).toBeNull();
+    expect(ringOf(2, { done: 0, of: 3 })).toBeNull();
   });
 
   it('rings as many times as plays are done, each higher, and the prize for the last', () => {

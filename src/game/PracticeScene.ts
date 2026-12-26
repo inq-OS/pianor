@@ -113,7 +113,7 @@ import type { ClefFlight } from './MenuScene';
 import { openIntroLearning } from './practice/introLearning';
 import { afterPlay, type PlayStage, type PracticeSpot } from '../core/intro/intro';
 import { INTRO } from './intro/introContent';
-import { barDemo, demoBeat, lapLine, playChime, walkLine, type BarDemo, type Plays, type WalkLine, type WalkSaid } from '../core/intro/walk';
+import { barDemo, clicksLeft, demoBeat, lapLine, ringOf, walkLine, type BarDemo, type Plays, type WalkLine, type WalkSaid } from '../core/intro/walk';
 import { PRIZE } from '../core/layout/learnPrizes';
 import { rectCentre, type Rect } from '../core/layout/rect';
 import { LAYER_NAME } from './pieceMap/pieceInHand';
@@ -166,6 +166,8 @@ const COUNT_IN_INK = '#2b6cff';
 /** Art pixels between the struck metronome of the final pass and the pass tempo beside it. */
 const CLICK_OFF_GAP = 3;
 const LEARN_NEXT_MS = 1400;
+/** How far Kiur's new bar may slip against its clicks before they are set again (ft_1_31 rule 8): less than an ear hears. */
+const DEMO_SLIP_MS = 10;
 /** How long Kiur's pass numbers stay once the next pass begins; right notes do not clear them meanwhile. */
 const PASS_SUMMARY_MS = 6000;
 
@@ -657,6 +659,8 @@ export class PracticeScene extends PixelScene {
   private relift: (() => void) | null = null;
   /** The bar Kiur plays now in the intro's lesson, counting (ft_1_31 rule 8); null while he does not. */
   private demo: BarDemo | null = null;
+  /** When that bar began on the song clock, as its clicks were set: a long frame moves its notes on, and the clicks go with them. */
+  private demoAtMs = 0;
   /** 1 once the intro's lap on the staff is over, so its tick shows before the next one starts. */
   private lapsDone = 0;
   /** Where the intro's lesson is in learning its bars, handed to the next run (ft_1_31.AC8). */
@@ -1723,7 +1727,7 @@ export class PracticeScene extends PixelScene {
   }
 
   private playNewBar(): void {
-    if (!this.intro) return;
+    if (!this.intro || this.leaving) return;
     this.intro = { ...this.intro, demo: true };
     this.startData = { ...this.startData, intro: this.intro };
     this.listen(true);
@@ -1732,13 +1736,18 @@ export class PracticeScene extends PixelScene {
   /** Kiur's new bar begins (ft_1_31 rule 8): its clicks with it, and its beat's number over the staff (`countDemo`). */
   private startDemo(demo: BarDemo): void {
     this.demo = demo;
-    const context = contextOf(this);
-    context.audio.metronome.start({ ...demo.click, startAtMs: context.audio.clock.nowMs() - (this.listenAlong?.elapsedMs() ?? 0), beats: demo.beats });
+    const { clock, metronome } = contextOf(this).audio, elapsed = this.listenAlong?.elapsedMs() ?? 0;
+    const { firstBeat, atMs, beats } = clicksLeft(demo, elapsed);
+    this.demoAtMs = clock.nowMs() - elapsed;
+    metronome.start({ ...demo.click, startAtMs: this.demoAtMs + atMs, firstBeat, beats });
     this.metronomeOn = true;
   }
 
   private countDemo(): void {
-    const beat = this.demo && demoBeat(this.demo, this.listenAlong?.elapsedMs() ?? null);
+    const elapsed = this.listenAlong?.elapsedMs() ?? null;
+    if (!this.demo || elapsed === null) return;
+    if (Math.abs(contextOf(this).audio.clock.nowMs() - elapsed - this.demoAtMs) > DEMO_SLIP_MS) this.startDemo(this.demo);
+    const beat = demoBeat(this.demo, elapsed);
     if (beat === null || beat === this.lastBeat) return;
     this.lastBeat = beat;
     this.playSession.staffView?.setCountIn(beat, COUNT_IN_INK, 2);
@@ -1845,7 +1854,7 @@ export class PracticeScene extends PixelScene {
    */
   private followListening(staffView: StaffView): void {
     staffView.followPlayhead(false);
-    if (this.hearing || this.demo) staffView.setCursorInk({ box: VISITOR_BOX, arrow: VISITOR_INK });
+    if (this.hearing || this.demo || this.intro?.demo) staffView.setCursorInk({ box: VISITOR_BOX, arrow: VISITOR_INK });
     this.listenAlong?.relight();
   }
 
@@ -2098,7 +2107,7 @@ export class PracticeScene extends PixelScene {
     // every save waited on below settles whatever it came to (`allSettled`), so Back never leaves a frozen screen
     // Back in the intro's play: to the room, where its stage is said again (ft_1_31.AC4)
     if (this.intro) {
-      const stage = this.introSkipped ? 'skip' : afterPlay(this.intro.stage, false);
+      const stage = this.introSkipped ? 'skip' : afterPlay(this.intro.stage, this.lapsDone > 0 && (this.startData.lap ?? 0) + this.lapsDone >= this.intro.passes); // the last lap's tick showing: practised
       void allSettled([this.barsSaved]).then(() => startScene(this, 'profile', { intro: stage }));
       return;
     }
@@ -2635,6 +2644,7 @@ export class PracticeScene extends PixelScene {
     }
     // a key lit inside a fix lap keeps the lap from counting (ft_1_35 rule 7)
     if (learn instanceof LapSession) learn.lit = this.playSession.keyLightUse !== 'none';
+    const playsBefore = this.introPlays?.done ?? 0;
     const saved = this.watchSave(`learn:${learn.piece.id}`, learn.finish(outcome, bpm));
     // a Pulse or Tempo run marks its uneven bars until the next run starts (ft_1_64 rule 12, ft_1_35 rule 15)
     if (onPulseClock(learn)) this.playSession.setUnevenBars(learn.unevenBars, learn.wrongKeyBars);
@@ -2642,7 +2652,7 @@ export class PracticeScene extends PixelScene {
     const markBefore = this.playSession.tempoPrizesShown?.mark;
     if (learn instanceof TouchSession && learn.result) this.sayTouchRun(learn, learn.result);
     this.redraw(); // the new note shows at once
-    this.ringPlay(learn instanceof LearnSession && learn.wholePiece && ['perfect', 'slipped', 'flawed'].includes(outcome));
+    this.ringPlay(playsBefore);
     // a part secured pays once (ft_0_10.AC16): the XP stands in the bubble, as after a trainer's answer, until the next run
     if (learn instanceof LearnSession && learn.earned > 0 && !this.intro) this.playSession.say(t('results.xp', { xp: learn.earned }), LEARN_NEXT_MS, true);
     this.relift = () => this.liftPrize(learn, clefBefore, markBefore);
@@ -2678,17 +2688,18 @@ export class PracticeScene extends PixelScene {
   }
 
   /** A play of the intro's lesson that counts is heard as its number (ft_1_31 rule 8): as many rising notes as plays done. */
-  private ringPlay(counts: boolean): void {
-    const plays = this.introPlays;
-    if (counts && plays && plays.done > 0) contextOf(this).soundEffects?.playNotes(playChime(plays.done, plays.of), 0, true);
+  private ringPlay(before: number): void {
+    const plays = this.introPlays, ring = plays && ringOf(before, plays);
+    if (ring) contextOf(this).soundEffects?.playNotes(ring, 0, true);
   }
 
   /** A lap of the intro's practice is over: its tick shows and sounds, then the next lap, or the room's next stage (ft_1_31.AC4). */
   private endIntroLap(intro: NonNullable<PracticeData['intro']>, lap: number): void {
+    const before = this.introPlays?.done ?? 0;
     this.lapsDone = 1;
     this.stopMetronome();
     this.redraw();
-    this.ringPlay(true);
+    this.ringPlay(before);
     this.loopTimer = this.time.delayedCall(LEARN_NEXT_MS, () => {
       this.loopTimer = null;
       void allSettled([this.barsSaved]).then(() => {
@@ -4519,7 +4530,8 @@ export class PracticeScene extends PixelScene {
   /** The prizes earned in learning the piece, in a column at the top right of the staff's sheet (ft_1_32.AC4, AC19, d287). */
   private drawPrizes(): void {
     const plays = this.introPlays;
-    if (plays) this.playSession.showPlays(plays, !(this.learn instanceof LearnSession) || this.learn.run.step.kind !== 'grow');
+    // not while the bars are learned: no run of them fills a circle
+    if (plays && !(this.learn instanceof LearnSession && this.learn.run.step.kind === 'grow')) this.playSession.showPlays(plays);
     if (!this.learn) return;
     // the Tempo layer's metronome mark and each bar's tick (ft_1_35 rule 13), the run's bars lit
     if (this.learn instanceof AutotrainSession) {
@@ -5045,8 +5057,9 @@ export class PracticeScene extends PixelScene {
     this.stopMetronome();
     // the student's turn (ft_1_26.AC13), unless the teacher only set where the piece starts
     if (!teacherGoesOn) delete this.startData.teacherPlays;
-    // Kuula starts over from its first note, play from its first bar
-    restartScene(this, { ...this.startData, ...this.carry(), reset: true, listen: this.listening });
+    // Kuula starts over from its first note (Kiur's new bar in the intro's lesson as that bar, counted), play from its first bar
+    const intro = this.demo && this.intro ? { intro: { ...this.intro, demo: true } } : {};
+    restartScene(this, { ...this.startData, ...this.carry(), ...intro, reset: true, listen: this.listening });
   }
 
   /**
