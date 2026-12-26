@@ -139,6 +139,7 @@ Lessons are content (`content/lessons/`, zod-validated, `schemaVersion`), each n
 - TODO(R2): **the rest of the catalog's lessons**, in the path's order: left are Q5 and Q7, which the piece maker (ft_1_02) and the characters' trades (ft_1_21) teach by doing, and the topics that need a feature or are ideas; the lesson on major and minor intervals (F2) has the thirds only.
 - TODO(R3): in a piece on one staff the cursor's arrow can cover a loudness sign under a low note; a lesson keeps the room (`dynamicRoom` in `src/core/layout/staffTypes.ts`), a piece would get a smaller staff for it.
 - TODO(R2): the cut-time sign (¢) in `cut-time`: the staff draws it now (`sign: "cut"` in the meter map, core_09.AC102).
+- TODO(R2): in Try of a lesson whose speed or touch is judged the staff is small at 1920x1080 (`metronome-mark`, `a-hard-spot-slowly`): the room kept for how it was played takes it; a phrase of one or two bars could be bigger.
 - TODO(R2): the letters under the notes in a lesson are small and grey, and a staff line runs through some; dark ink in one row under the staff would read better.
 - NEEDS-HUMAN: the lessons by ear on the real EZ-220: do the game's own notes and the student's keys get in each other's way there?
 - NEEDS-HUMAN: the touch limits of the lessons on the real EZ-220 (slurs, dots, accents, the fermata): do they count what is played as written, and nothing else? The limits are on System config.
