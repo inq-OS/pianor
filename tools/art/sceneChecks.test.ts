@@ -61,6 +61,12 @@ describe('cloudFindings', () => {
     expect(cloudFindings([{ ...headed, aspect: 2.3, headAt: 0.38 }])).toEqual([]);
   });
 
+  it('flags a cloud that goes tail first', () => {
+    expect(cloudFindings([{ ...headed, headAt: 0.1 }], -1)).toEqual([]);
+    expect(cloudFindings([{ ...headed, headAt: 0.9 }], 1)).toEqual([]);
+    expect(cloudFindings([{ ...headed, headAt: 0.1 }], 1)[0]).toMatch(/tail first/);
+  });
+
   it('flags two clouds of one sky that share their proportions', () => {
     const twin = { ...headed, aspect: 3.1, headOverTail: 4.2 };
     expect(cloudFindings([headed, twin]).join(' ')).toMatch(/clouds 1 and 2/);

@@ -43,7 +43,7 @@ export const plazaPalette = (phase: SkyPhase): readonly number[] => SHARED.at(ph
 // ---- where things are
 
 const EYE: V3 = [48, 19, -19], AT: V3 = [8.4, 5.5, -24.8];
-const lookOver = (): View => viewFrom(EYE, AT, 320 / Math.tan(30 * DEG), 320, 230);
+export const lookOver = (): View => viewFrom(EYE, AT, 320 / Math.tan(30 * DEG), 320, 230);
 /** The sun stands in the south-west, behind the houses: their near walls lie in shade and their shadows come toward the viewer. */
 const SUN = norm([-0.55, 0.98, -0.7]);
 /** The plaza's level over the sea, its middle and its half widths. */
@@ -340,7 +340,7 @@ export function paintPlaza(world: World, plan: PlazaPlan, phase: SkyPhase, age: 
     nightfall(pic, w, (i) => (high[i] ? { p: AIR, n: up } : stage.made[i] ? { p: three(stage.at, i), n: three(stage.n, i), unlit: Math.floor(stage.part[i]! / 10) === BOATS } : (ground[i]?.inland ?? -1) > 0 ? { p: ground[i]!.p, n: up } : undefined), b.tris, GREAT_LIGHT, windowLamps());
   }
   live.settle();
-  const picture: Bitmap = { width: w, height: h, pixels: pic }, fore = createBitmap(w, h), clouds = CLOUDS.map(({ at, spec }) => ({ x: at[0], y: at[1], bitmap: tintedCloud(spec, true, R.cloud) }));
+  const picture: Bitmap = { width: w, height: h, pixels: pic }, fore = createBitmap(w, h), clouds = CLOUDS.map(({ at, spec }) => ({ x: at[0], y: at[1], bitmap: tintedCloud(spec, PLAZA_WAY, R.cloud) }));
   for (let i = 0; i < w * Math.max(...clouds.map((c) => c.y + c.bitmap.height)); i++) if (before[i]) fore.pixels[i] = pic[i]!;
   return {
     palette: plazaPalette(phase), frames: [picture], fore: cropTogether([fore]), clouds, water: live.seal(picture, (i) => covered[i] === 1), gull: F.cloud[0]!,
@@ -382,7 +382,7 @@ function paintSea(brush: KitBrush, ground: readonly (Ground | undefined)[], hori
     },
   };
   for (let y = horizon + 1; y < PLAZA_H; y++) for (let x = 0; x < w; x++) brush.put(x, y, of(F.sea, 0.6));
-  sea.paint({ ...brush, run: { ...brush.run, foam: of(F.sea, 0.8) } }, region, optionsOf(sea, undefined, { band: 40, way: 1, mix: 0 }), 0);
+  sea.paint({ ...brush, run: { ...brush.run, foam: of(F.sea, 0.8) } }, region, optionsOf(sea, undefined, { band: 40, way: PLAZA_WAY, mix: 0 }), 0);
 }
 
 /** A house or the lighthouse as a plain block: a sunny side and a shady one, the shade a step darker under the eaves; and the bed's kerb. */
@@ -594,7 +594,7 @@ function growth(put: (x: number, y: number, c: number) => void, ground: readonly
     if (hash2(i, 3, 371) > chance) continue;
     const dark = shaded(g.p), scale = 420 / g.far / 14, tall = Math.max(1.4, (2 + 4.5 * hash2(i, 4, 371) ** 2) * scale), blades = q < 0.93 ? 2 : 3 + Math.floor(3 * hash2(i, 5, 371));
     for (let k = 0; k < blades; k++) for (let s = 0; s < tall * (0.6 + 0.5 * hash2(i, k, 372)); s++) {
-      const px = x + (k - blades / 2) * 1.4 + s * (0.22 + 0.2 * (k - blades / 2)), t = s / tall;
+      const px = x + (k - blades / 2) * 1.4 + s * (0.22 * PLAZA_WAY + 0.2 * (k - blades / 2)), t = s / tall;
       if (!hidden(px, y - s, g.far)) put(px, y - s, dark ? of(F.bush, 0.1 + 0.26 * t) : t > 0.6 ? of(F.far, 0.5) : of(F.bush, 0.4 + 0.3 * t));
     }
   }

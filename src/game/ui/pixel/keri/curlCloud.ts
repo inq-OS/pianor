@@ -1,4 +1,5 @@
 import { createBitmap, type Bitmap } from '../bitmap.ts';
+import type { WindWay } from '../paint/motion.ts';
 
 /**
  * The clouds of Keri's pictures (d111), drawn from a clean sheet after the skies of The Curse of Monkey Island
@@ -7,6 +8,7 @@ import { createBitmap, type Bitmap } from '../bitmap.ts';
  *
  * - a cloud is one stroke of a full brush: a fine point where the brush touched down, a long bent streamer that
  *   fattens as it goes, and a round head where the stroke rolls up into itself;
+ * - the head always rolls up, over the streamer: one rolled under hangs from its tail and reads as a cloud upside down;
  * - the head is solid. Its curl is a soft line drawn inside it, never a coil with sky between its turns;
  * - no dark outline: the cloud's rim is where it meets the sky. It is pale on top and shaded underneath, in flat tones;
  * - more curls may rise from a cloud's back like waves about to break, and a fat cloud is a heap of them;
@@ -41,8 +43,8 @@ export interface CurlSpec {
   phase: number;
   /** How many pixels the head's end lies above the tail's. */
   rise?: number;
-  /** The head the stroke rolls up into: its radius and turns; `down` rolls it under. Without one both ends are points. */
-  head?: { size: number; turns: number; down?: boolean };
+  /** The head the stroke rolls up into: its radius and turns. Without one both ends are points. */
+  head?: { size: number; turns: number };
   curls?: readonly Curl[];
 }
 
@@ -124,7 +126,7 @@ function parts(spec: CurlSpec): Part[] {
     body.dots.push({ x: u * spec.length, y: yAt(u), d: thickAt(u) });
   }
   if (spec.head) {
-    const head = roll(spec.length, yAt(1), headingAt(1), spec.head.down ? 1 : -1, spec.head.size, spec.head.turns, thickAt(1));
+    const head = roll(spec.length, yAt(1), headingAt(1), -1, spec.head.size, spec.head.turns, thickAt(1));
     body.dots.push(...head.dots);
     body.seam.push(...head.seam);
   }
@@ -189,23 +191,25 @@ function lay(sheet: Sheet, part: Part): void {
 /**
  * A cloud in tones (`CLOUD_TONES`), for a painter to colour. Its parts are laid on back to front, each lit from above
  * on its own (pale along its top, shaded along its underside), a part in front leaving a line of shade on the one
- * behind, and each curl's line drawn inside its roll. The head leads where the wind blows: to the right, or to the
- * left with `leadsLeft`.
+ * behind, and each curl's line drawn inside its roll. The head leads the `way` the wind blows in the view.
  */
-/** A cloud from `curlCloud` in a picture's colours: `tones` are the palette places of its tones (`CLOUD_TONES`), pale to the curl's line. */
-export function tintedCloud(spec: CurlSpec, leadsLeft: boolean, tones: readonly number[]): Bitmap {
-  const b = curlCloud(spec, leadsLeft);
-  b.pixels.forEach((t, i) => { if (t) b.pixels[i] = tones[t - 1]!; });
-  return b;
-}
-
-export function curlCloud(spec: CurlSpec, leadsLeft = false): Bitmap {
+export function curlCloud(spec: CurlSpec, way: WindWay = 1): Bitmap {
   const all = parts(spec), dots = all.flatMap((p) => p.dots);
   const x0 = Math.floor(Math.min(...dots.map((p) => p.x - p.d / 2))), y0 = Math.floor(Math.min(...dots.map((p) => p.y - p.d / 2)));
   const w = Math.ceil(Math.max(...dots.map((p) => p.x + p.d / 2))) - x0, h = Math.ceil(Math.max(...dots.map((p) => p.y + p.d / 2))) - y0;
   const sheet: Sheet = { tones: new Uint8Array(w * h), w, h, x0, y0 };
   for (const part of all) lay(sheet, part);
   const out = createBitmap(w, h);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) out.pixels[y * w + (leadsLeft ? w - 1 - x : x)] = sheet.tones[y * w + x]!;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) out.pixels[y * w + (way < 0 ? w - 1 - x : x)] = sheet.tones[y * w + x]!;
   return out;
+}
+
+/**
+ * A cloud from `curlCloud` in a picture's colours: `tones` are the palette places of its tones (`CLOUD_TONES`), pale to the
+ * curl's line. `way` is the same one the scene drifts it by (`windWay` of the scene's heading), so no cloud goes tail first.
+ */
+export function tintedCloud(spec: CurlSpec, way: WindWay, tones: readonly number[]): Bitmap {
+  const b = curlCloud(spec, way);
+  b.pixels.forEach((t, i) => { if (t) b.pixels[i] = tones[t - 1]!; });
+  return b;
 }

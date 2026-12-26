@@ -1,4 +1,4 @@
-import { DOCKS_HUT_FINE } from '../../../../core/layout/docksHut.ts';
+import { DOCKS_HUT_FINE, DOCKS_HUT_WAY } from '../../../../core/layout/docksHut.ts';
 import type { SkyPhase } from '../../../../core/sky/skyPhase.ts';
 import { noise2 } from '../paint/noise.ts';
 import type { Mote } from '../motes.ts';
@@ -35,8 +35,8 @@ const HOUR: Readonly<Record<SkyPhase, { burns: boolean; gain: number; floor: num
   dusk: { burns: true, gain: 0.9, floor: 0.05, glow: 0.5 },
   night: { burns: true, gain: 0.95, floor: 0.02, glow: 0.62 },
 };
-/** The wind the docks' fire usually burns in: from the right, never quite steady. */
-export const HUT_WIND = breeze(-0.95, 0.3, 5);
+/** The wind the docks' fire usually burns in: the island's, never quite steady. */
+export const HUT_WIND = breeze(0.95 * DOCKS_HUT_WAY, 0.3, 5);
 const GRID = fireGrid(PAN.half);
 /** Below this a place shows no light at all. */
 const LEAST = 0.08;
