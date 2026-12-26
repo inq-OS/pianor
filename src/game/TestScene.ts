@@ -94,6 +94,8 @@ export class TestScene extends PixelScene {
       const before = run.current();
       const press = run.press(event);
       if (press.verdict === 'ignored') return;
+      // a right key ends the red at once: it would stand by the next note awaited
+      this.wrongUntil = 0;
       if (press.verdict === 'wrong') {
         this.wrongUntil = performance.now() + WRONG_FLASH_MS;
         this.wrongKey = event.midi;

@@ -236,6 +236,18 @@ test.describe('theory lessons (ft_1_39)', () => {
     await expect.poll(drawn).toMatchObject({ id: 'black-keys', keys: { groups: [2, 3, 2, 3] } });
     await expect.poll(async () => (await run(page)).step, { timeout: 15_000 }).toBe('copy');
     await expect.poll(async () => (await drawn()).keys?.lit).toEqual([60]);
+    // a right key right after a wrong one ends its red at once, or it would stand by the next note (d384)
+    const red = await page.evaluate(() => {
+      const scene = window.__game.scene.getScene('lesson') as unknown as { run: Run; wrongUntil: number; playNow(): number };
+      const { answer, played } = scene.run.current()!;
+      return [answer[played]! + 1, answer[played]!].map((midi) => {
+        window.__virtualDevice!.press(midi, 80);
+        window.__virtualDevice!.release(midi);
+        return scene.playNow() < scene.wrongUntil;
+      });
+    });
+    expect(red).toEqual([true, false]);
+    await expect.poll(async () => (await run(page)).current).not.toBeNull();
     for (const step of ['copy', 'pitfall']) {
       await expect.poll(async () => (await run(page)).step).toBe(step);
       await playItem(page);

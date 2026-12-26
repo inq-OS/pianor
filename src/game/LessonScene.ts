@@ -316,6 +316,8 @@ export class LessonScene extends PixelScene {
   private showAnswer(runBefore: number, result: LessonPress): void {
     // the pitfall card stays until the next key (the ergonomics review)
     if (!(result.verdict === 'wrong' && result.pitfall)) this.cardUntil = 0;
+    // a right key ends the red at once: it would stand by the next note awaited
+    if (result.verdict === 'right') this.wrongUntil = 0;
     if (result.verdict === 'right' && result.stepDone) this.later(0, () => this.enterStep());
     if (result.verdict === 'missed') {
       this.lostRun = runBefore;

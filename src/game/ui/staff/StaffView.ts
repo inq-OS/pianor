@@ -1665,7 +1665,7 @@ export class StaffView {
   /**
    * Show play progress from the judge: `progress` is indexed by chart note, `cursorNotes` are the notes awaited now
    * (one per hand in a two-hand step; each is highlighted on its own staff). `retried` marks, by chart note, the notes
-   * right only after a wrong key (Wait mode): they keep their own colour.
+   * right only after a wrong key: they keep their own colour.
    */
   applyProgress(progress: readonly NoteProgress[], cursorNotes: NoteSelection, retried?: readonly boolean[]): void {
     this.layout.notes.forEach((n, slot) => {

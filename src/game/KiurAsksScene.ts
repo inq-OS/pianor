@@ -117,6 +117,8 @@ export class KiurAsksScene extends PixelScene {
       const result = this.run.press(event);
       if (result.verdict === 'ignored') return;
       this.keepAnswers();
+      // a right key ends the red at once: it would stand by the next note awaited
+      this.wrongUntil = 0;
       this.missed = result.verdict === 'wrong' && before?.phase === 'ask' ? before : null;
       if (result.verdict === 'wrong') {
         this.wrongUntil = this.playNow() + WRONG_FLASH_MS;

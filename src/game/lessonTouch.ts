@@ -2,7 +2,7 @@ import type { Chart } from '../core/chart/schema';
 import { holdBars } from '../core/layout/lessonHolds';
 import type { StaffLayout } from '../core/layout/staffTypes';
 import { SCORE_COLOURS } from '../core/layout/scoreColour';
-import type { NoteTouched } from '../core/lessons/touch';
+import { howTouched, type NoteTouched } from '../core/lessons/touch';
 import type { PixelScene } from './ui/pixel/PixelScene';
 import { SharpImage } from './ui/sharp/SharpImage';
 import { loudBar } from './ui/sharp/loudShapes';
@@ -53,9 +53,9 @@ export function drawTouched(scene: PixelScene, view: { staff: StaffView; layout:
   // slow grace notes are told by the line over them, for the note after them went right
   const small = new Set(layout.graces.map((grace) => grace.main));
   // a note off the asked pace alone is off the beat, not wrong (d384)
-  const paced = notes.map((note, i) => note.paceRight || small.has(i));
-  staff.setInks(new Map(notes.flatMap((note, i) => (note.heldRight && note.loudRight && !paced[i] ? [[i, SCORE_COLOURS.mistimedWorst] as const] : []))));
-  notes.forEach((note, i) => staff.setNoteState(i, !note.heldRight || !note.loudRight ? 'wrong' : paced[i] ? 'correct' : 'pending'));
+  const went = notes.map((note, i) => howTouched(note, small.has(i)));
+  staff.setInks(new Map(went.flatMap((how, i) => (how === 'offPace' ? [[i, SCORE_COLOURS.mistimedWorst] as const] : []))));
+  went.forEach((how, i) => staff.setNoteState(i, how === 'offPace' ? 'pending' : how));
   staff.setCursor([0]);
   staff.setTouchMarks(holdBars(layout, chart, notes));
   drawPaces(scene, view, notes);

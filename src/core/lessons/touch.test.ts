@@ -3,7 +3,7 @@ import type { NoteEvent } from '../judge/types';
 import { RELEASES } from '../judge/timing';
 import { LessonRun } from './run';
 import type { LessonSource } from './source';
-import { touchedAs, type KeyHeld } from './touch';
+import { touchedAs, type KeyHeld, howTouched } from './touch';
 import type { LessonItem } from './lesson';
 
 type Phrase = Pick<LessonItem, 'answer' | 'slurs' | 'signs' | 'beats' | 'hairpins' | 'words'>;
@@ -172,4 +172,13 @@ describe('a lesson that asks a touch', () => {
     const results = run.current()!.answer.map((midi, i) => run.press(key('on', midi, i * 500)));
     expect(results.at(-1)).toMatchObject({ itemDone: true });
   });
+});
+
+it('ft_1_39.AC12 a touched note off the asked pace alone is told from one held or struck wrong (d384)', () => {
+  const right = { heldRight: true, loudRight: true, paceRight: true };
+  expect(howTouched(right, false)).toBe('correct');
+  expect(howTouched({ ...right, paceRight: false }, false)).toBe('offPace');
+  expect(howTouched({ ...right, paceRight: false }, true)).toBe('correct');
+  expect(howTouched({ ...right, paceRight: false, heldRight: false }, false)).toBe('wrong');
+  expect(howTouched({ ...right, loudRight: false }, true)).toBe('wrong');
 });
