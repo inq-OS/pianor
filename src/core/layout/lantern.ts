@@ -3,26 +3,24 @@ import type { World, WorldPoint } from '../world/world.ts';
 import { ART_DETAIL } from './frame.ts';
 
 /**
- * The lantern over Keri: the picture of the main menu (ft_1_07, the first screen), after the reference
- * photograph of the lighthouse's lantern from the air at sunset: the tip of the lighthouse and an overview of the
- * island. The viewer hangs in the air a few metres south-south-east of the lantern, at
- * the height of its glass, and looks north-west past it: the lantern stands in the right of the picture from its
- * gallery to the ball on its dome (in every scene the lighthouse is drawn grand; the lantern stays on the right),
- * and under it the island runs out toward the setting sun: the warden's
- * house with the mast at its gable, the well house, the shingle shores and the boulders in the shallows. The picture
- * fills the whole screen, with no lower section: the players' names hang on a sheet over its left.
+ * The lantern over Keri: the picture of the main menu (ft_1_07, the first screen): the tip of the lighthouse and the
+ * open sea south-west of it. The viewer hangs in the air a few metres north-east of the lantern, a little over its
+ * glass, and looks past it: the lantern stands in the right of the picture from its gallery to the ball on its dome (in
+ * every scene the lighthouse is drawn grand), rocks stand in the water, and of the island only a strip of the southern
+ * shore shows at the picture's foot. The picture fills the whole screen, with no lower section: the players' names hang
+ * on a sheet over its left.
  *
- * The island comes from the world model: each pixel under the horizon is a point of the ground (`lanternGround`), and
- * each house stands where it stands (`lanternProject`). Only the lantern itself is the painter's, placed in fine
- * pixels after the photograph. Pure numbers; the painter is `game/ui/pixel/keri/lanternPicture.ts`.
+ * The island comes from the world model: each pixel under the horizon is a point of the ground (`lanternGround`). Only
+ * the lantern itself and the rocks out in the water are the painter's. Pure numbers; the painter is
+ * `game/ui/pixel/keri/lanternPicture.ts`.
  */
 export const LANTERN = {
-  /** The way the viewer looks, as a compass bearing in degrees: north-west by west, so the house lies in the middle, clear of the sheet of names on the left, and the lantern right of it. */
-  heading: 307,
+  /** The way the viewer looks, as a compass bearing in degrees: south-west, over the open sea. */
+  heading: 217,
   /** The eye: this far east and north of the lighthouse (metres), six metres off its lantern. */
-  eye: { east: 3, north: -5.2 },
-  /** The eye's height over the sea, metres: the height of the lantern's glass (the lighthouse is 31 m high). */
-  overSea: 30,
+  eye: { east: 5.2, north: 3 },
+  /** The eye's height over the sea, metres: a little over the real lantern's glass (the lighthouse is 31 m high), so that only a strip of the shore shows at the picture's foot. */
+  overSea: 34,
   /** Fine pixels per radian: how wide the picture looks (about 80 degrees). */
   lens: 380,
   /** The horizon's row, in fine pixels: straight, as the 1991 game's are (the docks' bowed one was questioned). */
@@ -42,24 +40,23 @@ const FINE = { w: LANTERN_PICTURE.w * ART_DETAIL, h: LANTERN_PICTURE.h * ART_DET
  * glass, a fat cornice, the dome round as a pot lid, the vent's ball with its cap.
  */
 export const LANTERN_SHAPE = {
-  x: 480,
-  floor: 294,
-  ring: 100,
+  x: 473,
+  floor: 290,
+  ring: 122,
   /** Half widths, as shares of the ring's. */
   glassWide: 0.8,
-  corniceWide: 0.93,
-  domeWide: 0.8,
+  corniceWide: 0.95,
+  domeWide: 0.82,
   /** Heights, as shares of the ring's half width. */
-  wall: 0.27,
-  glass: 1.24,
-  cornice: 0.11,
-  dome: 0.65,
+  wall: 0.25,
+  glass: 1.08,
+  cornice: 0.12,
+  dome: 0.53,
   ball: 0.3,
-  /** The railing's height over the floor, and how flat the ring looks from the eye's height (its short half axis as a share of the long one). */
-  rail: 0.8,
-  flat: 0.1,
-  /** How far it leans to the right, in fine pixels for each row up from the gallery's floor: no plumb line in the picture's largest thing (art-direction rule 3). */
-  lean: 0.05,
+  /** The railing's height over the floor. */
+  rail: 0.35,
+  /** How round a level ring looks, for each fine pixel it lies under the horizon: its short half axis as a share of the long one. */
+  round: 0.003,
 } as const;
 
 export interface LanternPlan {
@@ -81,7 +78,7 @@ export function lanternPlan(): LanternPlan {
     fine: { ...FINE },
     horizon: LANTERN.horizon,
     lantern: { x: s.x, floor: s.floor, ring: r, top: Math.round(top), glass: { top: Math.round(glassTop), bottom: Math.round(glassBottom), half: Math.round(s.glassWide * r) } },
-    light: { x: Math.round(s.x + s.glass * r * 0.53 * s.lean + s.wall * r * s.lean) - 1, y: Math.round(glassTop + s.glass * r * 0.47) },
+    light: { x: s.x, y: Math.round(glassTop + s.glass * r * 0.49) },
   };
 }
 

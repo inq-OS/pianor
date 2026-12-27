@@ -1,5 +1,5 @@
 import { paintSky as paintKeriSky } from './kit/sky.ts';
-import { LANTERN, LANTERN_SHAPE, LANTERN_WAY, lanternEye, lanternProject, lanternSight, type LanternPlan } from '../../../../core/layout/lantern.ts';
+import { LANTERN, LANTERN_SHAPE, LANTERN_WAY, lanternEye, lanternGround, lanternProject, lanternSight, type LanternPlan } from '../../../../core/layout/lantern.ts';
 import type { SkyPhase } from '../../../../core/sky/skyPhase.ts';
 import { insideRing, type World, type WorldPoint } from '../../../../core/world/world.ts';
 import { createBitmap, type Bitmap } from '../bitmap.ts';
@@ -12,25 +12,21 @@ import { fbm, hash2, noise2 } from '../paint/noise.ts';
 import { STAR_SKY, starField } from '../paint/stars.ts';
 import { tintedCloud, type CurlSpec } from './curlCloud.ts';
 import { KERI_HOURS, scenePalette, tone, type Hour } from './keriPalette.ts';
-import { bushAt, roseFlower, roseRun } from './kit/bushes.ts';
 import { optionsOf, type KitBrush } from './kit/kit.ts';
 import { lamp, lampLit } from './kit/lights.ts';
 import { part } from './kit/shape.ts';
-import { boulder } from './kit/stones.ts';
+import { boulder, pebble } from './kit/stones.ts';
 import { rings, sea, type SeaGround, type SeaOptions, type SeaStand } from './kit/water.ts';
-import { fillQuad, KIT_WOOD } from './kit/wood.ts';
+import { KIT_WOOD } from './kit/wood.ts';
 
 /**
- * The picture of the main menu (ft_1_07): the lantern of Keri's lighthouse with the island under it, after the
- * reference photograph of it from the air at sunset (the main menu has this as its scene, the tip of the
- * lighthouse and an overview of the island). Pixel art painted back to front as the docks are (d111):
- * the bare sky (its clouds are their own pictures and drift over it), the sea of the kit, the island from the world
- * model (each pixel under the horizon asks what lies there: sea, shingle, meadow, a path), the boulders of the shore,
- * the houses where they stand, each a crooked cottage drawn larger than true, the mast, the flagpole, the jetty, the
- * dog roses near the viewer, and before it all the lantern: an iron pot of a dome on a cage of glass, its lens inside,
- * its gallery and rail, as large as the picture is high (in every scene the lighthouse is drawn grand).
- * The hour changes the colours, not the drawing; only the sun, the moon, the stars, the glints and the light in the
- * lens are drawn for an hour.
+ * The picture of the main menu (ft_1_07): the lantern of Keri's lighthouse over the open sea south-west of it, seen from
+ * the air a little over its glass. Pixel art painted back to front as the docks are (d111): the bare sky (its clouds are
+ * their own pictures and drift over it), the sea of the kit, the strip of the southern shore from the world model (each
+ * pixel under the horizon asks what lies there), the rocks in the water, the stone drum's railed top, and before it all
+ * the lantern: an iron pot of a dome on a cage of glass, its lens inside, its gallery and rail, as large as the picture
+ * is high (in every scene the lighthouse is drawn grand). The hour changes the colours, not the drawing; only the moon,
+ * the stars, the glints and the light in the lens are drawn for an hour.
  */
 
 /**
@@ -69,21 +65,18 @@ export const LANTERN_FRAMES = 4;
 export const LIGHT_LOOKS = 3;
 
 /** The moon's place in the night's sky: over the island's far end, clear of the scroll of names, which covers the picture's left in the game. */
-const MOON = { x: 262, y: 84, r: 8 } as const;
-/** Where the sun sets on the horizon in this view (at about 302 degrees): over the open water between the island's far end and the lantern. */
-const SUNSET = 286;
+const MOON = { x: 338, y: 62, r: 8 } as const;
 
 /**
- * Where the light is in this view (north-west) at each hour: the side it comes from (-1 left, 1 right), the column
- * where it lies on the water (off the picture when the sun is behind the viewer), and where a low sun warms the sky.
- * By day the sun stands in the south, behind the viewer and to the left; at dusk it sets ahead on the left; at dawn it
- * rises behind the viewer on the right.
+ * Where the light is in this view (south-west) at each hour: the side it comes from (-1 left, 1 right), the column
+ * where it lies on the water (off the picture when the sun is behind or beside the viewer), and the side on which a low
+ * sun warms the sky. By day the sun stands high in the south, ahead and to the left; at dusk it sets in the north-west,
+ * past the picture's right edge; at dawn it rises behind the viewer on the left.
  */
 const LIGHT: Record<SkyPhase, { side: number; glint: number; warm: number; face: number }> = {
-  day: { side: -0.45, glint: -999, warm: 0, face: 0 },
-  dawn: { side: 1, glint: -999, warm: 1, face: 0 },
-  // the sun is behind what faces the viewer: it is in shade, with a lit rim toward the sun
-  dusk: { side: -0.8, glint: SUNSET, warm: -1, face: -0.3 },
+  day: { side: -0.6, glint: -999, warm: 0, face: 0 },
+  dawn: { side: -0.8, glint: -999, warm: -1, face: 0 },
+  dusk: { side: 1, glint: -999, warm: 1, face: -0.15 },
   night: { side: -0.6, glint: MOON.x, warm: 0, face: -0.2 },
 };
 
@@ -94,14 +87,13 @@ const LIGHT: Record<SkyPhase, { side: number; glint: number; warm: number; face:
  */
 export const LANTERN_CLOUDS: readonly { at: readonly [number, number]; spec: CurlSpec }[] = [
   // low over the sea, far off: flat streaks
-  { at: [150, 130], spec: { length: 86, girth: 6, belly: 0.4, neck: 1, taper: 0.6, bend: 2, wave: 1, phase: 0.5 } },
-  { at: [300, 138], spec: { length: 56, girth: 5, belly: 0.6, neck: 1, taper: 0.6, bend: 1, wave: 1, phase: 1.5 } },
-  { at: [196, 108], spec: { length: 134, girth: 15, belly: 0.5, neck: 1, taper: 0.7, bend: 3, wave: 1.4, phase: 0.2 } },
-  // the big fat one behind, left of the lantern's dome, and a small curl over the island
-  { at: [214, 20], spec: { length: 156, girth: 34, belly: 0.74, neck: 0.9, taper: 1.2, bend: 9, wave: 0.7, phase: 0, rise: 8, head: { size: 24, turns: 1.25 }, curls: [{ at: 0.55, size: 19, turns: 1.15 }] } },
-  { at: [186, 84], spec: { length: 104, girth: 9, belly: 0.8, neck: 0.9, taper: 0.9, bend: 5, wave: 1.3, phase: 0.2, head: { size: 11, turns: 1.3 } } },
-  // a long thin one in front
-  { at: [330, 66], spec: { length: 122, girth: 14, belly: 0.7, neck: 0.95, taper: 0.9, bend: 6, wave: 1.2, phase: 0.45, head: { size: 11, turns: 1.2 } } },
+  { at: [30, 134], spec: { length: 86, girth: 6, belly: 0.4, neck: 1, taper: 0.6, bend: 2, wave: 1, phase: 0.5 } },
+  { at: [330, 140], spec: { length: 56, girth: 5, belly: 0.6, neck: 1, taper: 0.6, bend: 1, wave: 1, phase: 1.5 } },
+  { at: [70, 60], spec: { length: 134, girth: 15, belly: 0.5, neck: 1, taper: 0.7, bend: 3, wave: 1.4, phase: 0.2 } },
+  // the big fat one low over the sea, under the sky the game's name will stand in; a small one behind the scroll and one right of the lantern
+  { at: [214, 88], spec: { length: 150, girth: 30, belly: 0.74, neck: 0.9, taper: 1.2, bend: 8, wave: 0.7, phase: 0, rise: 8, head: { size: 21, turns: 1.25 }, curls: [{ at: 0.55, size: 16, turns: 1.15 }] } },
+  { at: [2, 96], spec: { length: 104, girth: 9, belly: 0.8, neck: 0.9, taper: 0.9, bend: 5, wave: 1.3, phase: 0.2, head: { size: 11, turns: 1.3 } } },
+  { at: [560, 60], spec: { length: 104, girth: 15, belly: 0.7, neck: 0.95, taper: 0.9, bend: 6, wave: 1.2, phase: 0.45, head: { size: 11, turns: 1.2 } } },
 ];
 
 export interface LanternCloud {
@@ -328,45 +320,27 @@ function groundOf(world: World, plan: LanternPlan): Ground {
 /** A point on the picture. */
 interface Pt { x: number; y: number }
 
-/** A ground point on the picture and the fine pixels a metre takes there. */
-interface Seat extends Pt { s: number }
+/** A rock on the shore or in the water: where, how large (metres), and how high for its width. */
+interface Rock { p: WorldPoint; r: number; wet: boolean; seed: number; tall?: number }
 
-/** A gable on the picture: the wall's feet and tops, the peak, the roof's edges over the walls. */
-interface Gable { footL: Pt; footR: Pt; topL: Pt; topR: Pt; peak: Pt; overL: Pt; overR: Pt }
+/**
+ * The rocks out in the water, ours and larger than true: the shallows off Keri's shore are strewn with boulders, where
+ * each lies is not known. Each by the pixel its foot stands on, its width in fine pixels and its height for its width.
+ * They stand where the scroll of names and the lantern leave the sea open: one stack far too tall, low ones round it.
+ */
+const SEA_ROCKS: readonly (readonly [x: number, y: number, wide: number, tall: number])[] = [
+  [274, 187, 7, 0.8], [283, 189, 4, 0.7],
+  [310, 238, 13, 1.9], [303, 246, 21, 0.95], [332, 250, 8, 0.8],
+  [280, 303, 15, 0.7], [298, 311, 8, 0.7],
+  [24, 286, 16, 0.9], [44, 292, 6, 0.7],
+  [622, 226, 11, 1.3], [635, 230, 7, 0.8], [621, 314, 14, 0.8],
+];
 
-/** A house seen along its ridge (`shack`), in metres as drawn. */
-interface Shack {
-  /** The middle of the gable's foot toward the viewer, and of the far gable's. */
-  near: Seat;
-  far: Seat;
-  /** The gable's width, the wall's height, the roof's rise over it, how far the roof hangs over the walls. */
-  wide: number;
-  wall: number;
-  rise: number;
-  eave: number;
-  /** How far the top leans (pixels for each pixel up), how far the peak stands off the middle (a share of the half width), how many pixels the ridge sags. */
-  lean: number;
-  skew: number;
-  sag: number;
-  walls: readonly number[];
-  /** Boards as planks, or plaster with bare stone. */
-  boards: boolean;
-  roof: readonly number[];
-  /** Sheets or strokes along the roof, and the colour of the rust or lichen streaked down a few (-1 for none). */
-  sheets: number;
-  streak: number;
-  /** Windows on the gable: where across it (-1 to 1), how high up the wall (a share; over 1 is the attic), its panes' width and height in pixels. */
-  windows: readonly (readonly [number, number, number, number])[];
-  /** A door on the gable: where across it, or null. */
-  door: number | null;
-  /** Chimneys on the ridge: how far along it (0 the viewer's end), width and height in pixels, lean. */
-  chimneys: readonly (readonly [number, number, number, number])[];
-  lit: boolean;
-  seed: number;
+/** The colour of the sky or the sea under a stroke of shine on the glass: some places lighter along its own run. */
+function skyAtOf(sky: readonly number[], sea: readonly number[], c: number): number {
+  const at = sky.indexOf(c);
+  return at >= 0 ? sky[Math.min(sky.length - 1, at + 5)]! : sea[Math.min(sea.length - 1, sea.indexOf(c) + 4)]!;
 }
-
-/** How far the well house is drawn off its place in the world model, in metres east and north: nearer the viewer and to the left, clear of the house. */
-const WELL_SHIFT = { x: 10.1, y: -9.8 } as const;
 
 class LanternPainter {
   readonly palette: readonly number[];
@@ -388,6 +362,8 @@ class LanternPainter {
   /** The first thing of the lantern: what is numbered from here on is the lantern's own iron and glass. */
   private cage = 0;
   private things = 0;
+  /** The things that carry no ink line: small stones (their dark underside is their line). */
+  private readonly plain = new Set<number>();
   private stands: SeaStand[] = [];
   /** What moves on the water, recorded in the first look (`paint/live.ts`). */
   private readonly live: LiveRecorder;
@@ -425,7 +401,7 @@ class LanternPainter {
     const moonlit = this.hour.night;
     for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
       const i = y * w + x, a = owner[i]!;
-      if (a === 0) continue;
+      if (a === 0 || this.plain.has(a)) continue;
       for (const [d, o] of [[-w, w], [1, -1], [-1, 1], [w, -w]] as const) {
         const b = owner[i + d]!;
         if (b < a && owner[i + o] === a) { (moonlit && (d === -w || d === -1) ? rim : edge).push(i); break; }
@@ -481,23 +457,12 @@ class LanternPainter {
     const { w, hz, hour } = this;
     this.sky.sky = true;
     // a low sun warms the sky's foot on its side
-    const warm = (x: number, down: number): number => 0.3 * clamp01(hour.warm > 0 ? (x - w * 0.3) / (w * 0.7) : 1 - Math.abs(x - SUNSET) / (w * 0.62)) * down ** 2 - 0.12;
+    const warm = (x: number, down: number): number => 0.3 * clamp01(hour.warm > 0 ? (x - w * 0.3) / (w * 0.7) : 1 - x / (w * 0.7)) * down ** 2 - 0.12;
     paintKeriSky((x, y, c) => this.put(x, y, c), F.sky, { width: w, horizon: hz, ...(hour.warm === 0 ? {} : { warm }) });
     if (hour.night) this.stars();
-    if (hour.warm < 0) this.sun();
     this.sky.sky = false;
     // the haze over the far water
     for (let x = 0; x < w; x++) this.put(x, hz - 1, R.sky[4]!);
-  }
-
-  /** The setting sun, half sunk in the sea: a flat disc with one ragged ring of the sky's palest tone. */
-  private sun(): void {
-    const { hz } = this;
-    for (let dy = -14; dy <= 0; dy++) for (let dx = -14; dx <= 14; dx++) {
-      const far = Math.hypot(dx, dy * 1.1);
-      if (far <= 8) this.put(SUNSET + dx, hz - 1 + dy, R.moon[0]!);
-      else if (far < 10.5 + 1.5 * hash2(Math.round(Math.atan2(dy, dx) * 6), 1, 302)) this.put(SUNSET + dx, hz - 1 + dy, R.sky[4]!);
-    }
   }
 
   private stars(): void {
@@ -570,7 +535,7 @@ class LanternPainter {
       if (kind === Kind.Shingle) {
         if (shore < 1.4) { this.put(x, y, hash2(x, y, 352) > 0.5 ? R.shingle[0]! : R.stone[1]!); continue; }
         // the wrack line the sea left: dark dried weed in a broken line
-        if (shore > 3 && shore < 5.2 + noise2(gx / 6, gy / 6, 353) && fbm(gx / 2.2, gy / 2.2, 2, 354) > 0.58 && hash2(x, y, 355) > 0.3) { this.put(x, y, hash2(x >> 1, y, 356) > 0.5 ? R.wood[0]! : R.wood[1]!); continue; }
+        if (shore > 3 && shore < 5.2 + noise2(gx / 6, gy / 6, 353) && fbm(gx / 2.2, gy / 2.2, 2, 354) > 0.58 && hash2(x, y, 355) > 0.3) { this.put(x, y, hash2(x >> 1, y, 356) > 0.5 ? R.bush[1]! : R.dry[0]!); continue; }
         // pale stones in flat bands that follow the shore, a darker dash here and there
         const band = fbm(gx / 13, gy / 13, 2, 357);
         // dry and pale high on the beach, a step darker down toward the water: the beach slopes
@@ -651,8 +616,8 @@ class LanternPainter {
    * big ones by the helicopter pad), each where the coast is, drawn larger than true. Placed by a fixed scatter along
    * the coast: where exactly each one lies is not known.
    */
-  private rocks(): { p: WorldPoint; r: number; wet: boolean; seed: number }[] {
-    const out: { p: WorldPoint; r: number; wet: boolean; seed: number }[] = [];
+  private rocks(): Rock[] {
+    const out: Rock[] = [];
     const { coast, grass } = this.world;
     for (let k = 0; k < 260; k++) {
       const [cx, cy] = coast[Math.floor(hash2(k, 1, 371) * coast.length)]!;
@@ -660,20 +625,73 @@ class LanternPainter {
       if (insideRing(grass, p)) continue;
       out.push({ p, r: 0.8 + hash2(k, 4, 371) ** 3 * 3.4, wet: !insideRing(coast, p), seed: k });
     }
-    // the bundle of big boulders by the helicopter pad
-    for (let k = 0; k < 5; k++) out.push({ p: { x: -250 + (hash2(k, 5, 372) - 0.5) * 16, y: 100 + (hash2(k, 6, 372) - 0.5) * 12 }, r: 2.6 + hash2(k, 7, 372) * 1.6, wet: false, seed: 900 + k });
+    for (const [k, [x, y, wide, tall]] of SEA_ROCKS.entries()) {
+      const p = lanternGround(this.eye, x, y)!;
+      out.push({ p, r: (wide * this.project(p).far) / (LANTERN.lens * 1.5), wet: true, seed: 900 + k, tall });
+    }
     return out;
   }
 
-  private placeRocks(look: number, rocks: readonly { p: WorldPoint; r: number; wet: boolean; seed: number }[]): void {
+  private placeRocks(look: number, rocks: readonly Rock[]): void {
     const brush = this.brush(look);
-    const laid = rocks.map((r) => ({ ...r, at: this.project(r.p) })).filter((r) => r.at.far > 40 && r.at.y < this.h + 4 && r.at.x > -20 && r.at.x < this.w + 20).sort((a, b) => b.at.far - a.at.far);
+    const laid = rocks.map((r) => ({ ...r, at: this.project(r.p) })).filter((r) => r.at.far > 40 && r.at.y < this.h + 12 && r.at.x > -20 && r.at.x < this.w + 20).sort((a, b) => b.at.far - a.at.far);
     for (const r of laid) {
-      const wide = (LANTERN.lens * r.r * 1.5) / r.at.far, high = wide * 0.85;
+      const wide = (LANTERN.lens * r.r * 1.5) / r.at.far, high = wide * (r.tall ?? 0.85);
+      const cx = r.at.x, foot = Math.round(r.at.y);
       this.as(() => {
-        if (wide >= 5) boulder.paint(brush, r.at.x, Math.round(r.at.y), optionsOf(boulder, undefined, { wide, high, wet: r.wet, dark: 0 }), r.seed);
-        else this.pebbleRock(r.at.x, Math.round(r.at.y), Math.max(1.2, wide), r.wet, r.seed);
+        if (wide < 12) this.plain.add(this.thing);
+        const draw = () => {
+          if (wide >= 4) boulder.paint(brush, cx, foot, optionsOf(boulder, undefined, { wide, high, wet: false, dark: 0 }), r.seed);
+          else this.pebbleRock(cx, foot, Math.max(1.2, wide), r.wet, r.seed);
+        };
+        if (r.wet && wide >= 4) this.lapped(cx, foot, wide, high, r.seed, look, draw); else draw();
       });
+    }
+  }
+
+  /**
+   * A rock the sea laps: what `draw` paints is cut by a waterline that runs round its foot and in and out of its lumps
+   * (never level), weed and wet stone mixed over its lowest rows, and round it a broken ring of foam with a paler ring
+   * of shallow water outside it.
+   */
+  private lapped(cx: number, foot: number, wide: number, high: number, seed: number, look: number, draw: () => void): void {
+    const { w, h } = this, reach = Math.ceil(wide * 1.7), x0 = Math.max(0, Math.floor(cx - reach)), x1 = Math.min(w - 1, Math.ceil(cx + reach));
+    const y0 = Math.max(0, Math.floor(foot - high * 1.6)), y1 = Math.min(h - 1, foot);
+    const was = this.px.slice(y0 * w, (y1 + 1) * w), whose = this.owner.slice(y0 * w, (y1 + 1) * w);
+    draw();
+    const sway = swing(look, LANTERN_FRAMES, seed * 0.13) * 0.5;
+    for (let x = x0; x <= x1; x++) {
+      const u = (x - cx) / (wide * 1.35);
+      const line = foot - wide * 0.3 * Math.min(1.4, u * u) - (noise2(x / Math.max(3, wide * 0.32), seed, 236) - 0.2) * Math.min(4, wide * 0.2);
+      let stone = false;
+      for (let y = y1; y >= y0; y--) {
+        const i = y * w + x, k = i - y0 * w;
+        if (this.owner[i] !== this.thing) continue;
+        if (y > line) { this.px[i] = was[k]!; this.owner[i] = whose[k]!; continue; }
+        stone = true;
+        const up = line - y, weed = 1.5 + wide * 0.07;
+        if (up < weed && hash2(x, y, 234) > up / weed) this.px[i] = hash2(x >> 1, y, 237) > 0.5 ? R.bush[0]! : hash2(x, y, 238) > 0.4 ? R.stone[0]! : R.bush[1]!;
+      }
+      if (!stone && Math.abs(u) > 1.02) continue;
+      const at = Math.round(line) + 1, ring = (row: number, c: number) => { if (row > 0 && row < h && this.owner[row * w + x] === 0) this.px[row * w + x] = c; };
+      if (noise2(x / 4 + sway, seed, 239) > 0.42) ring(at, R.foam);
+      if (wide > 7 && noise2(x / 7 + sway, seed + 3, 240) > 0.5) ring(at + 2 + Math.round((1 - u * u) * 1.2), R.sea[4]!);
+    }
+  }
+
+  /** The strip of shore under the picture: stones of every size on the shingle, laid far to near, bigger toward the viewer. */
+  private pebbles(look: number): void {
+    const brush = this.brush(look), { w, h } = this;
+    const spots: { x: number; y: number; k: number }[] = [];
+    for (let k = 0; k < 2600; k++) {
+      const x = Math.floor(hash2(k, 1, 430) * w), y = Math.floor(h * 0.86 + hash2(k, 2, 430) * h * 0.17);
+      if (this.kind(x, Math.min(h - 1, y)) === Kind.Shingle && fbm(x / 26, y / 9, 2, 431) > 0.4) spots.push({ x, y, k });
+    }
+    spots.sort((a, b) => a.y - b.y);
+    for (const { x, y, k } of spots) {
+      const near = clamp01((y - h * 0.88) / (h * 0.13)), big = hash2(k, 3, 430) ** 5;
+      const r = 1 + near * 1.2 + big * (3 + near * 5);
+      this.as(() => { this.plain.add(this.thing); pebble.paint(brush, x, y, optionsOf(pebble, undefined, { r, flat: 0.55 + hash2(k, 4, 430) * 0.25, tones: hash2(k, 5, 430) > 0.55 ? 'shingle' : 'stone' }), k); });
     }
   }
 
@@ -688,481 +706,190 @@ class LanternPainter {
   }
 
   /** The boulders standing in the water, as the picture shows them: the sea's pale bands curl round them. */
-  private standing(rocks: readonly { p: WorldPoint; r: number; wet: boolean }[]): SeaStand[] {
+  private standing(rocks: readonly Rock[]): SeaStand[] {
     const out: SeaStand[] = [];
     for (const r of rocks) {
       if (!r.wet) continue;
       const at = this.project(r.p), wide = (LANTERN.lens * r.r * 1.5) / at.far;
-      if (at.far > 40 && wide >= 4 && at.x > -20 && at.x < this.w + 20 && at.y < this.h) out.push({ x: at.x, y: at.y, r: wide, leg: false });
+      if (at.far > 40 && wide >= 9 && at.x > -20 && at.x < this.w + 20 && at.y < this.h) out.push({ x: at.x, y: at.y, r: wide, leg: false });
     }
     return out;
   }
 
-  // ---- the houses
-
-  private quad(pts: readonly Pt[], colour: (x: number, y: number) => number): void {
-    fillQuad((x, y, c) => this.put(x, y, c), pts, this.w, this.h, colour);
-  }
-
-  private line(a: Pt, b: Pt, c: number): void {
-    const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y)));
-    for (let i = 0; i <= n; i++) this.put(a.x + ((b.x - a.x) * i) / n, a.y + ((b.y - a.y) * i) / n, c);
-  }
-
-  /** A ground point on the picture, and how many fine pixels a metre is there. */
-  private seat(p: WorldPoint): Seat {
-    const at = this.project(p);
-    return { x: at.x, y: at.y, s: LANTERN.lens / at.far };
-  }
-
-  /** The two gables of a house of the world model on the picture: the one toward the viewer stays where it stands, and the house is drawn `grand` times as long behind it (so a fat house never steps on what stands before it). */
-  private ends(id: string, grand: number): { near: Seat; far: Seat } {
-    const b = this.world.buildings.find((h) => h.id === id)!;
-    const a = (b.angle * Math.PI) / 180, ux = Math.cos(a), uy = Math.sin(a);
-    const toward = (this.eye.x - b.x) * ux + (this.eye.y - b.y) * uy > 0 ? 1 : -1;
-    const near = { x: b.x + (ux * toward * b.long) / 2, y: b.y + (uy * toward * b.long) / 2 };
-    return { near: this.seat(near), far: this.seat({ x: near.x - ux * toward * b.long * grand, y: near.y - uy * toward * b.long * grand }) };
-  }
-
-  /** A gable of a shack on the picture: the wall's two feet, its two tops under the eaves, the peak, and the roof's two edges hanging over the walls. Nothing plumb: the wall is broader at its foot, the top leans, each point a hair off. */
-  private gable(o: Shack, e: Seat, k: number): Gable {
-    const off = (i: number) => (hash2(i, k, o.seed) - 0.5) * 1.3;
-    const half = (o.wide / 2) * e.s, wall = o.wall * e.s, rise = o.rise * e.s, over = o.eave * e.s;
-    const lean = (up: number) => o.lean * up;
-    const pt = (x: number, up: number, i: number): Pt => ({ x: e.x + x + lean(up) + off(i), y: e.y - up + off(i + 7) * 0.5 });
-    const drop = (over * rise) / half;
-    return {
-      footL: pt(-half * 1.07, 0, 1), footR: pt(half * 1.07, 0, 2), topL: pt(-half, wall, 3), topR: pt(half, wall, 4),
-      peak: pt(half * o.skew, wall + rise, 5), overL: pt(-half - over, wall - drop, 6), overR: pt(half + over, wall - drop, 8),
-    };
-  }
-
-  /** A wall's colour: plaster in flat bands (shade under the eaves, a dark foot, bare stone where it fell off) or boards as planks, each its own tone. */
-  private wallTone(o: Shack, light: number, top: Pt, foot: Pt): (x: number, y: number) => number {
-    return (x, y) => {
-      const down = clamp01((y - top.y) / Math.max(1, foot.y - top.y)) + (noise2(x / 3, y / 5, o.seed + 2) - 0.5) * 0.2;
-      if (o.boards) {
-        const plank = Math.floor((x + (y > (top.y + foot.y) / 2 ? 1 : 0)) / 3);
-        if ((Math.round(x) + 300) % 3 === 0 && hash2(plank, Math.round(y / 5), o.seed + 3) > 0.25) return o.walls[0]!;
-        return tone(o.walls, clamp01(Math.round((light + (down < 0.16 ? -0.3 : 0) + (hash2(plank, 1, o.seed + 4) - 0.5) * 0.36) * 4) / 4), x, y, 0);
-      }
-      if (down > 0.86) return R.stone[hash2(Math.round(x / 3), Math.round(y / 2), o.seed + 5) > 0.5 ? 1 : 2]!;
-      if (noise2(x / 6, y / 5, o.seed + 6) > 0.72) return R.stone[hash2(Math.round(x / 2), Math.round(y / 2), o.seed + 7) > 0.5 ? 3 : 2]!;
-      const band = down < 0.18 ? -0.32 : 0;
-      return tone(o.walls, clamp01(Math.round((light + band + (noise2(x / 7, y / 4, o.seed) - 0.5) * 0.2) * 3) / 3), x, y, 0);
-    };
-  }
-
-  /** A roof plane's colour between its ridge (`from` to `to`) and its eave (`down` from the ridge's start): sheets or strokes down the slope, each its own tone, a pale ridge, a dark eave. */
-  private roofTone(o: Shack, light: number, from: Pt, to: Pt, down: Pt): (x: number, y: number) => number {
-    const rx = to.x - from.x, ry = to.y - from.y, sx = down.x - from.x, sy = down.y - from.y, det = rx * sy - ry * sx || 1;
-    return (x, y) => {
-      const px = x - from.x, py = y - from.y;
-      const u = ((px * sy - py * sx) / det) * o.sheets, v = (rx * py - ry * px) / det;
-      const sheet = Math.floor(u + (noise2(v * 3, 1, o.seed + 8) - 0.5) * 0.25);
-      if (v > 0.9) return o.roof[0]!;
-      if (u - Math.floor(u) < 0.16 && hash2(sheet, Math.round(v * 5), o.seed + 9) > 0.2) return o.roof[Math.max(0, Math.round((light - 0.3) * (o.roof.length - 1)))]!;
-      // a sheet a tone off its neighbours; rust or lichen in a streak down a few
-      if (o.streak >= 0 && hash2(sheet, 2, o.seed + 10) > 0.6 && v > 0.25 + hash2(sheet, 3, o.seed + 10) * 0.5) return o.streak;
-      return tone(o.roof, clamp01(Math.round((light + (hash2(sheet, 4, o.seed + 11) - 0.5) * 0.34 + (v < 0.14 ? 0.2 : 0)) * 4) / 4), x, y, 0);
-    };
-  }
-
-  /** A window: dark panes in a pale frame with a bar across; its panes burn when the house is lit. */
-  private window(cx: number, top: number, wide: number, high: number, lit: boolean): void {
-    for (let y = -1; y <= high; y++) for (let x = -1; x <= wide; x++) {
-      const frame = y < 0 || y === high || x < 0 || x === wide || (wide > 3 && x === Math.floor(wide / 2)) || (high > 4 && y === Math.floor(high / 2));
-      this.put(cx - wide / 2 + x, top + y, frame ? R.plaster[3]! : lit ? (y < high / 2 ? R.ember[4]! : R.ember[3]!) : hash2(x, y, 381) > 0.8 ? R.sea[1]! : R.stone[0]!);
-    }
-    for (let x = -2; x <= wide + 1; x++) this.put(cx - wide / 2 + x, top + high + 1, R.plaster[1]!);
-  }
-
-  /** A chimney on a ridge: fat, of brick, leaning its own way, a dark cap broader than its neck. */
-  private chimney(at: Pt, wide: number, tall: number, lean: number): void {
-    const sun = this.hour.side;
-    for (let dy = 0; dy <= tall; dy++) for (let dx = 0; dx < wide; dx++) {
-      const x = at.x - wide / 2 + dx + lean * dy, y = at.y + 1 - dy;
-      this.put(x, y, dy % 3 === 2 && hash2(dx, dy, 382) > 0.3 ? R.iron[1]! : (dx - (wide - 1) / 2) * sun > 0 ? R.iron[3]! : R.iron[2]!);
-    }
-    for (let dx = -1; dx <= wide; dx++) { this.put(at.x - wide / 2 + dx + lean * tall, at.y - tall, R.stone[1]!); this.put(at.x - wide / 2 + dx + lean * tall, at.y - tall - 1, dx * sun > 0 ? R.stone[3]! : R.stone[2]!); }
-  }
-
-  /**
-   * A house as the 1991 game would draw it from up here (the buildings did not look like that game's,
-   * just bland boxes with no character): seen along its ridge, its gable toward the viewer broader at the foot
-   * and leaning, a roof too big for it that hangs over the walls and sags, sheets or strokes each in its own tone, fat
-   * crooked chimneys, framed windows that burn at dusk, a door, and every part its own thing with an ink edge.
-   */
-  private shack(o: Shack): void {
-    const n = this.gable(o, o.near, 1), f = this.gable(o, o.far, 2);
-    const sun = this.hour.side, face = this.hour.face;
-    const mid = (a: Pt, b: Pt, t = 0.5, sag = 0): Pt => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t + sag });
-    const ridge = (t: number): Pt => mid(n.peak, f.peak, t, o.sag * Math.sin(Math.PI * t));
-    // the long walls: one of them shows beside the gable, whichever the viewer is off to
-    this.as(() => {
-      this.quad([n.footL, n.topL, f.topL, f.footL], this.wallTone(o, clamp01(0.4 - sun * 0.2 + face), f.topL, n.footL));
-      this.quad([n.footR, n.topR, f.topR, f.footR], this.wallTone(o, clamp01(0.4 + sun * 0.2 + face), f.topR, n.footR));
-    });
-    // the roof's two planes, each in two parts about the sagging ridge
-    const half = ridge(0.5);
-    for (const [side, nOver, fOver] of [[-1, n.overL, f.overL], [1, n.overR, f.overR]] as const) this.as(() => {
-      const light = clamp01(0.52 + side * (sun || -0.4) * 0.5 + face * 0.5);
-      const eave = mid(nOver, fOver, 0.5, o.sag * 0.6), paint = this.roofTone(o, light, n.peak, f.peak, nOver);
-      this.quad([nOver, n.peak, half, eave], paint); this.quad([eave, half, f.peak, fOver], paint);
-    });
-    this.line(n.peak, half, o.roof[o.roof.length - 1]!); this.line(half, f.peak, o.roof[o.roof.length - 1]!);
-    for (const [t, wide, tall, lean] of o.chimneys) this.as(() => this.chimney(ridge(t), wide, tall, lean));
-    // the gable toward the viewer, the roof's edge over it as a fat board
-    this.as(() => {
-      const paint = this.wallTone(o, clamp01(0.7 + face), n.peak, n.footL);
-      this.quad([n.footL, n.footR, n.topR, n.topL], paint); this.quad([n.topL, n.topR, n.peak, n.peak], paint);
-      const high = n.footL.y - n.topL.y, lit = o.lit && lampLit(this.brush(0));
-      for (const [across, up, w, h] of o.windows) this.window(mid(n.footL, n.footR, 0.5 + across / 2).x + o.lean * up * high, n.footL.y - up * high - h, w, h, lit);
-      if (o.door !== null) {
-        const dx = mid(n.footL, n.footR, 0.5 + o.door / 2).x, tall = Math.round(high * 0.62);
-        for (let y = 0; y <= tall; y++) for (let x = -2; x <= 2; x++) this.put(dx + x, n.footL.y - y, y === tall || Math.abs(x) === 2 ? R.wood[1]! : x === 1 && y === Math.round(tall / 2) ? R.wood[5]! : R.wood[y % 3 === 0 ? 2 : 3]!);
-      }
-    });
-    this.as(() => {
-      for (const [from, d] of [[n.overL, 0], [n.overR, 0], [n.overL, 1], [n.overR, 1]] as const) this.line({ x: from.x, y: from.y + d }, { x: n.peak.x, y: n.peak.y + d }, d ? o.roof[0]! : o.roof[o.roof.length - 1]!);
-      // the peak's board sticks out over the ridge's end
-      for (let k = 0; k < 3; k++) this.put(n.peak.x + (k - 1) * (o.skew > 0 ? -1 : 1), n.peak.y - k, o.roof[0]!);
-    });
-  }
-
-  private houses(look: number): void {
-    this.as(() => this.powerStation());
-    this.as(() => this.mast());
-    this.shack({
-      ...this.ends('warden-house', 1.25), wide: 15.6, wall: 7, rise: 7.6, eave: 1.3, lean: -0.05, skew: 0.06, sag: 3,
-      walls: F.plaster, boards: false, roof: F.tin, sheets: 9, streak: R.iron[3]!,
-      windows: [[-0.44, 0.34, 5, 6], [0.42, 0.3, 5, 6], [0.02, 1.14, 3, 4]], door: null,
-      chimneys: [[0.22, 5, 9, 0.16], [0.66, 4, 7, -0.2]], lit: true, seed: 499,
-    });
-    this.terrace();
-    this.as(() => this.flagpole(look));
-    this.wellHouse();
-    this.sauna();
-  }
-
-  /** The power station behind the warden's house (the grey flat building is the power station): a low grey block with a flat roof, kept quiet, its look from near not known (`KERI-TODO` in the scene's notes). */
-  private powerStation(): void {
-    const { near, far } = this.ends('north-shed', 1.2);
-    const half = 3.6 * near.s, high = 3.4 * near.s, back = 3.6 * far.s;
-    const top = (e: Seat, side: number, w: number): Pt => ({ x: e.x + side * w, y: e.y - high * (e.s / near.s) });
-    this.quad([{ x: near.x - half, y: near.y }, { x: near.x + half, y: near.y }, top(near, 1, half), top(near, -1, half)], (x, y) => tone(part(F.stone, R.stone[1]!, R.stone[3]!), clamp01(0.5 + this.hour.face + (noise2(x / 5, y / 3, 383) - 0.5) * 0.4), x, y, 0));
-    this.quad([top(near, -1, half), top(near, 1, half), top(far, 1, back), top(far, -1, back)], (x, y) => (hash2(x >> 1, y, 384) > 0.85 ? R.stone[2]! : R.shingle[1]!));
-  }
-
-  /**
-   * The terrace before the warden's house's door (the terrace with red benches is right in
-   * front of the warden's house main door; the terrace had been missing): a deck of pale planks on the grass beside
-   * the house, red benches and a table on it, drawn larger than true.
-   */
-  private terrace(): void {
-    const at = (this.world.landmarks ?? []).find((l) => l.id === 'terrace')!;
-    const c = this.seat({ x: at.x - 1.5, y: at.y + 4.5 }), s = c.s * 1.35;
-    this.as(() => {
-      const deck = [{ x: c.x - 4.2 * s, y: c.y + 1.1 * s }, { x: c.x + 3.4 * s, y: c.y + 1.4 * s }, { x: c.x + 4 * s, y: c.y - 1 * s }, { x: c.x - 3.2 * s, y: c.y - 1.3 * s }];
-      // weathered planks: pale straw, a dark gap between two
-      this.quad(deck, (x, y) => ((Math.round(x + y * 0.4) + 400) % 4 === 0 ? R.wood[2]! : hash2(x >> 2, y, 385) > 0.7 ? R.dry[2]! : R.dry[3]!));
-      for (let x = deck[0]!.x; x <= deck[1]!.x; x++) this.put(x, deck[0]!.y + ((deck[1]!.y - deck[0]!.y) * (x - deck[0]!.x)) / (deck[1]!.x - deck[0]!.x) + 1, R.wood[1]!);
-    });
-    // two benches along a table, a third across its end: red boards on dark legs
-    const bench = (x: number, y: number, long: number, tilt: number) => this.as(() => {
-      for (let k = 0; k < long; k++) { this.put(x + k, y + k * tilt, R.rose[1]!); this.put(x + k, y + 1 + k * tilt, R.iron[2]!); }
-      this.put(x, y + 2, R.wood[0]!); this.put(x + long - 1, y + 2 + (long - 1) * tilt, R.wood[0]!);
-    });
-    bench(c.x - 3.2 * s, c.y - 0.7 * s, Math.round(2.6 * s), 0.08);
-    bench(c.x - 3.0 * s, c.y + 0.3 * s, Math.round(2.6 * s), 0.05);
-    bench(c.x + 0.8 * s, c.y - 0.5 * s, Math.round(2.2 * s), -0.06);
-    this.as(() => { for (let k = 0; k < Math.round(2.2 * s); k++) for (let d = 0; d < 2; d++) this.put(c.x - 2.9 * s + k, c.y - 0.2 * s + d + k * 0.06, d ? R.wood[2]! : R.plaster[3]!); });
-  }
-
-  /**
-   * The well house (the reference photograph: it was oversized and covered the warden's
-   * house, and should be lower and to the left, out of the way): a small shed of blue-green boards under a wooden roof
-   * too big for it, a door, blue barrels at its foot. It stands left of the track before the fork; it is
-   * drawn a few metres nearer the viewer and further left than the world model has it, so the fat house behind it
-   * stays whole.
-   */
-  private wellHouse(): void {
-    const b = this.world.buildings.find((h) => h.id === 'hut-west')!;
-    const near = this.seat({ x: b.x + WELL_SHIFT.x, y: b.y + WELL_SHIFT.y }), far = this.seat({ x: b.x + WELL_SHIFT.x - 4.4, y: b.y + WELL_SHIFT.y + 2.1 });
-    this.shack({
-      near, far, wide: 4.1, wall: 2.7, rise: 2.5, eave: 0.7, lean: 0.09, skew: -0.2, sag: 1.2,
-      walls: F.boards, boards: true, roof: part(F.wood, R.wood[1]!, R.wood[4]!), sheets: 7, streak: -1,
-      windows: [], door: 0.1, chimneys: [], lit: false, seed: 517,
-    });
-    // the barrels at its foot: two, blue, one a hair taller
-    this.as(() => {
-      for (const [dx, tall] of [[0.62, 4], [0.86, 3]] as const) for (let y = 0; y < tall; y++) for (let x = 0; x < 3; x++) this.put(near.x + dx * 4.1 * near.s + x, near.y + 1 - y, y === tall - 1 ? R.sea[4]! : x === 0 ? R.sea[1]! : y === 1 ? R.sea[1]! : R.sea[2]!);
-    });
-  }
-
-  /**
-   * The sauna (mint-green boards, red-brown posts and porch, an orange-lichened corrugated
-   * roof, drawn nicer than real): from up here mostly its roof, with the brick chimney, a window and the porch at
-   * its side.
-   */
-  private sauna(): void {
-    const ends = this.ends('hut-middle', 1.9);
-    this.shack({
-      ...ends, wide: 6.6, wall: 3.5, rise: 3.6, eave: 1, lean: -0.07, skew: 0.14, sag: 2,
-      walls: F.boards, boards: true, roof: part(F.wood, R.wood[2]!, R.wood[5]!), sheets: 8, streak: R.dry[2]!,
-      windows: [[0.3, 0.32, 4, 4]], door: null, chimneys: [[0.45, 4, 7, 0.14]], lit: true, seed: 533,
-    });
-    // the porch at its left: a lean-to roof on two red-brown posts
-    const { near } = ends, s = near.s;
-    this.as(() => {
-      const x0 = near.x - 3.6 * s - 3.4 * s, x1 = near.x - 3.5 * s, top = near.y - 2.9 * s;
-      this.quad([{ x: x0 - 1, y: top + 0.9 * s }, { x: x1 + 1, y: top + 0.5 * s }, { x: x1 + 1, y: top - 0.5 * s }, { x: x0 + 2, y: top - 0.1 * s }], (x, y) => ((Math.round(x) + 300) % 3 === 0 ? R.wood[1]! : hash2(x >> 1, y, 386) > 0.6 ? R.wood[3]! : R.wood[2]!));
-      for (const px of [x0 + 1, x1 - 1]) for (let y = top + 0.8 * s; y <= near.y + 1; y++) { this.put(px, y, R.wood[2]!); this.put(px + 1, y, R.wood[1]!); }
-    });
-  }
-
-  /** The lattice mast at the north-west gable of the warden's house, the weather station on its top: two legs that close upward, crossed braces. */
-  private mast(): void {
-    const at = (this.world.landmarks ?? []).find((l) => l.id === 'mast')!;
-    const foot = this.project(at), top = this.project(at, 27);
-    const n = Math.round(foot.y - top.y);
-    for (let i = 0; i <= n; i++) {
-      const t = i / n, y = foot.y - i, half = 4.6 * (1 - t) + 1, x = foot.x + (top.x - foot.x) * t + Math.sin(t * 3) * 0.8;
-      this.put(x - half, y, R.iron[0]!); this.put(x + half, y, R.iron[1]!);
-      const z = (i % 6) / 6;
-      if (half > 1) { this.put(x - half + 2 * half * z, y, R.iron[1]!); if (i % 6 === 0) for (let k = -half; k <= half; k++) this.put(x + k, y, R.iron[0]!); }
-    }
-    // the weather station: a small box and its vane
-    for (let dy = -3; dy <= -1; dy++) for (let dx = -2; dx <= 2; dx++) this.put(top.x + dx + 1, top.y + dy, dx > 0 ? R.shingle[2]! : R.shingle[1]!);
-    for (let k = 4; k < 9; k++) this.put(top.x + 1, top.y - k, R.iron[0]!);
-    this.put(top.x + 2, top.y - 8, R.iron[0]!); this.put(top.x + 3, top.y - 8, R.iron[0]!);
-  }
-
-  /** The flagpole between the house and the sauna: a tall white pole, its long blue, black and white pennant flying with the wind. */
-  private flagpole(look: number): void {
-    const foot = this.project({ x: -85, y: 55 }), top = this.project({ x: -85, y: 55 }, 12);
-    this.line(foot, top, R.plaster[3]!);
-    const wave = swing(look, LANTERN_FRAMES, 0.3);
-    for (let i = 0; i < 12; i++) for (let k = 0; k < 2; k++) {
-      const y = top.y + 1 + k + Math.round(Math.sin(i / 2.4 + wave * 1.5) * 1.3 + i * 0.12);
-      this.put(top.x + 1 + i * LANTERN_WAY, y, [R.sea[3]!, R.ink, R.plaster[3]!][Math.floor(i / 4) % 3]!);
-    }
-  }
-
-  /** The north jetty (the docks' scene, seen from far): a plank walk on legs out to its big boulder. */
-  private jetty(look: number): void {
-    const root = this.project({ x: -103, y: 84 }), end = this.project({ x: -101, y: 99 });
-    const brush = this.brush(look);
-    this.as(() => {
-      const n = Math.ceil(Math.hypot(end.x - root.x, end.y - root.y));
-      for (let i = 0; i <= n; i++) {
-        const x = root.x + ((end.x - root.x) * i) / n, y = root.y + ((end.y - root.y) * i) / n - 3;
-        // pale planks, a dark edge under them, a leg at each third
-        for (let k = -2; k <= 2; k++) this.put(x + k, y, i % 4 === 3 ? R.wood[3]! : R.wood[5] ?? R.wood[4]!);
-        for (let k = -2; k <= 2; k++) this.put(x + k, y + 1, R.wood[1]!);
-        if (i > 0 && i % Math.max(3, Math.round(n / 3)) === 0) for (let d = 2; d <= 3; d++) this.put(x, y + d, R.wood[0]!);
-      }
-    });
-    this.as(() => boulder.paint(brush, end.x + 2, Math.round(end.y) + 1, optionsOf(boulder, undefined, { wide: 7, high: 6, wet: true, dark: 0 }), 77));
-    this.stands.push({ x: end.x + 2, y: end.y + 1, r: 7, leg: false });
-  }
-
-  // ---- the knoll's bonfire place
-
-  /**
-   * The bonfire place on the grassy knoll (on the grassy knoll the bonfire can be seen in the
-   * bottom left of the supplied image), as the knoll's own picture has it and larger than true, as the 1991
-   * maps draw their places: trodden earth, a ring of stones round the embers, logs to sit on, a thin thread of smoke
-   * that leans with the wind. At dusk and night the embers burn and warm what lies round them.
-   */
-  private bonfire(look: number): void {
-    const c = this.seat(KNOLL), s = c.s * 1.5, lit = lampLit(this.brush(0));
-    this.as(() => {
-      for (let dy = -Math.ceil(1.1 * s); dy <= 1.1 * s; dy++) for (let dx = -Math.ceil(2.4 * s); dx <= 2.4 * s; dx++) {
-        const d = (dx / (2.3 * s)) ** 2 + (dy / (0.95 * s)) ** 2 + (noise2(dx / 4, dy / 3, 387) - 0.5) * 0.6;
-        if (d < 1) this.put(c.x + dx, c.y + dy, d > 0.7 && hash2(dx, dy, 388) > 0.5 ? R.grass[2]! : d < 0.3 ? (hash2(dx >> 1, dy, 389) > 0.5 ? R.stone[2]! : R.stone[1]!) : hash2(dx >> 1, dy >> 1, 390) > 0.55 ? R.wood[1]! : R.dry[0]!);
-      }
-    });
-    const log = (x0: number, y0: number, x1: number, y1: number) => this.as(() => {
-      const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0));
-      for (let i = 0; i <= n; i++) {
-        const x = c.x + (x0 + ((x1 - x0) * i) / n) * s, y = c.y + (y0 + ((y1 - y0) * i) / n) * s;
-        const end = i === 0 || i === n;
-        this.put(x, y - 1, end ? R.wood[5]! : R.wood[4]!); this.put(x, y, end ? R.wood[4]! : hash2(i, 1, 391) > 0.7 ? R.wood[2]! : R.wood[3]!); this.put(x, y + 1, R.wood[1]!);
-      }
-    });
-    log(-0.9, -1.25, 1.1, -1.2);
-    // the stones round the embers, the far ones first
-    for (let k = 0; k < 8; k++) {
-      const a = (k / 8) * Math.PI * 2 + 0.3, far = Math.sin(a) < 0;
-      if (far) this.as(() => this.pebbleRock(c.x + Math.cos(a) * 0.95 * s, Math.round(c.y + Math.sin(a) * 0.42 * s), 1.6 + hash2(k, 2, 392), false, 60 + k));
-    }
-    // the embers: grey ash with a spark by day, a hot heart when they burn
-    this.as(() => {
-      for (let dy = -2; dy <= 1; dy++) for (let dx = -3; dx <= 3; dx++) {
-        if ((dx / 3.4) ** 2 + (dy / 2) ** 2 > 1) continue;
-        const heart = Math.abs(dx) < 2 && dy > -2 && dy < 1;
-        this.put(c.x + dx, c.y + dy, lit ? (heart ? R.ember[5]! : hash2(dx, dy, 393) > 0.4 ? R.ember[3]! : R.ember[2]!) : heart && hash2(dx, dy, 394) > 0.5 ? R.ember[2]! : hash2(dx, dy, 395) > 0.5 ? R.stone[3]! : R.ember[0]!);
-      }
-    });
-    for (let k = 0; k < 8; k++) {
-      const a = (k / 8) * Math.PI * 2 + 0.3;
-      if (Math.sin(a) >= 0) this.as(() => this.pebbleRock(c.x + Math.cos(a) * 0.95 * s, Math.round(c.y + Math.sin(a) * 0.42 * s), 1.6 + hash2(k, 2, 392), false, 60 + k));
-    }
-    log(-2.6, 0.15, -1.2, 1.15);
-    log(1.3, 1.2, 2.7, 0.2);
-    if (lit) lamp.paint(this.brush(look), c.x, c.y - 4, optionsOf(lamp, undefined, { reach: 30, water: 0, lantern: false }), 5);
-    // the smoke: one thin broken thread, leaning with the wind, its bends moving up it with the loop
-    this.as(() => {
-      for (let k = 3; k < 34; k++) {
-        if (hash2(k, look, 396) > 0.78) continue;
-        const x = c.x + LANTERN_WAY * (k * k) / 90 + Math.sin(k / 4.5 - (look / LANTERN_FRAMES) * Math.PI * 2) * (0.6 + k / 22);
-        this.put(x, c.y - k, k > 22 ? R.cloud[3]! : k > 9 ? R.cloud[2]! : R.cloud[1]!);
-      }
-    });
-  }
-
-  // ---- the dog roses near the viewer
-
-  /**
-   * The wild dog rose between the fork and the lighthouse (thick, at least 3 m high): heaps of
-   * leaf low in the picture, cut by the track. Where the meadow's own noise says so, between 55 and 115 m ahead.
-   */
-  private roses(look: number): void {
-    const brush = this.brush(look), run = roseRun(brush);
-    const heaps: { at: Pt & { far: number }; r: number; seed: number }[] = [];
-    for (let k = 0; k < 150; k++) {
-      const p = { x: -112 + hash2(k, 1, 391) * 100, y: -8 + hash2(k, 2, 391) * 78 };
-      if (!insideRing(this.world.grass, p)) continue;
-      if (fbm(p.x / 16, p.y / 16, 2, 392) < 0.5) continue;
-      if (this.world.paths.some((t) => reach(t.points, p.x, p.y, false) < (t.kind === 'track' ? 5 : 2.5))) continue;
-      if (this.world.buildings.some((b) => Math.hypot(b.x - p.x, b.y - p.y) < 17) || Math.hypot(p.x - KNOLL.x, p.y - KNOLL.y) < 15) continue;
-      const at = this.project(p);
-      // the thicket stands right of the track near the viewer; further off and left of the track only a heap here and there
-      const thick = at.far < 76 && at.x > this.project({ x: -53, y: 17.7 }).x;
-      if (at.far < 50 || at.far > 112 || (!thick && hash2(k, 5, 391) > 0.3)) continue;
-      heaps.push({ at, r: (LANTERN.lens * (thick ? 2 + hash2(k, 3, 391) * 1.6 : 1.4 + hash2(k, 3, 391))) / at.far, seed: k });
-    }
-    heaps.sort((a, b) => b.at.far - a.at.far);
-    for (const hp of heaps) this.as(() => {
-      const { at, r, seed } = hp;
-      bushAt(brush, [{ x: at.x - r * 0.7, y: at.y - r * 0.55, r: r * 0.8 }, { x: at.x + r * 0.2, y: at.y - r * 0.9, r }, { x: at.x + r * 1.0, y: at.y - r * 0.5, r: r * 0.7 }], run, 400 + seed, Math.round(at.y));
-      for (let f = 0; f < Math.round(r / 2.5); f++) {
-        const fx = at.x + (hash2(seed, f, 393) - 0.4) * r * 2, fy = at.y - r * (0.5 + hash2(seed, f, 394) * 0.9);
-        if (this.owner[Math.round(fy) * this.w + Math.round(fx)] === this.thing) roseFlower(brush, Math.round(fx), Math.round(fy), hash2(seed, f, 395) > 0.7, r > 12);
-      }
-    });
-  }
-
   // ---- the lantern
 
-  /** The light across a round body of the lantern at `u` (-1 its left flank, 1 its right): in flat bands with ragged borders, never a smooth falloff (rule 12). */
+  /** The light across a round body of the lantern at `u` (-1 its left flank, 1 its right): flat reds with one bent border between each two, never a smooth falloff (rule 12) and no streaks, which read as rust. */
   private round(u: number, x: number, y: number, base = 0.5): number {
     const side = this.hour.side;
     const rim = u * side > 0.72 ? 0.3 : 0;
-    const t = base + this.hour.face * 0.8 + u * side * 0.42 + rim * (this.hour.face < 0 ? 1.6 : 0) + (noise2(x / 5, y / 9, 401) - 0.5) * 0.14;
+    const t = base + this.hour.face * 0.8 + u * side * 0.46 + rim * (this.hour.face < 0 ? 1.6 : 0) + (noise2(x / 60, y / 40, 401) - 0.5) * 0.16 + (noise2(x / 5, y / 4, 405) - 0.5) * 0.016;
     return clamp01(Math.round(t * 4) / 4);
   }
 
+  /** How far a level ring's near edge hangs under its middle at row `y`, as a share of its half width: the eye looks down on what lies under the horizon and a little up at what is over it. */
+  private flat(y: number): number {
+    return (y - this.hz) * LANTERN_SHAPE.round;
+  }
+
+  /** A hoop round the lantern at row `y`, its far half or its near one: `thick` pixels, the lowest dark, a lit top on the light's side. */
+  private hoop(y: number, r: number, front: boolean, thick: number, lit: number, dark: number): void {
+    const flat = this.flat(y), at = LANTERN_SHAPE.x;
+    for (let x = -r; x <= r; x += 0.5) {
+      const dy = Math.sqrt(Math.max(0, 1 - (x / r) ** 2)) * r * flat * (front ? 1 : -1) + Math.sin(x / 23 + y) * 0.8;
+      for (let d = 0; d < thick; d++) this.put(at + x, y + dy + d, d === 0 && x * this.hour.side > -r * 0.3 ? lit : dark);
+    }
+  }
+
+  /** The posts of a railing standing on a ring at row `foot`: unevenly spaced, each leaning its own way. */
+  private posts(foot: number, r: number, tall: number, front: boolean, step: number, wide: number, lit: number, dark: number): void {
+    const flat = this.flat(foot);
+    for (let i = 0, a = front ? 6 : 14; a < 177; i++, a += step + (hash2(i, front ? 1 : 2, 403) - 0.5) * 6) {
+      const c = Math.cos((a * Math.PI) / 180), x = c * r, yb = foot + Math.sin((a * Math.PI) / 180) * r * flat * (front ? 1 : -1);
+      const up = tall + 1 + hash2(i, 5, 405) * 2, tilt = (hash2(i, front ? 3 : 4, 404) - 0.5) * 0.07 + c * 0.05;
+      // the railing's top ring is seen flatter than its foot
+      const top = foot - tall + Math.sin((a * Math.PI) / 180) * r * this.flat(foot - tall) * (front ? 1 : -1) - (up - tall);
+      for (let y = Math.round(top); y < yb; y++) for (let d = 0; d < wide; d++) this.put(LANTERN_SHAPE.x + x + (yb - y) * tilt + d, y, d === 0 && x * this.hour.side > -r * 0.3 ? lit : dark);
+      if (front) for (let d = -1; d <= wide; d++) for (let e = 0; e < 2; e++) this.put(LANTERN_SHAPE.x + x + (yb - top) * tilt + d, top - e, dark);
+    }
+  }
+
   /**
-   * The lantern, after the reference photograph: the iron column's flared head, the gallery as a thick plate seen a
-   * little from above with its rail of three hoops, a low iron wall, the cage of glass with the lens on its red drum,
-   * a fat cornice with teeth, the dome in gores round as a pot lid, the vent's ball with its cap and the rod. It leans
-   * a hair and its uprights fan out toward the top (rule 3).
+   * The stone drum's top under the gallery, only its far edge in the picture: a pale floor of big flags and its iron
+   * railing, standing over the shore.
+   */
+  private rim(): void {
+    const cx = LANTERN_SHAPE.x, cy = 422, rx = 196, ry = 84, dark = R.iron[0]!;
+    const edge = (x: number) => cy - ry * Math.sqrt(Math.max(0, 1 - ((x - cx) / rx) ** 2));
+    this.as(() => {
+      for (let x = cx - rx; x <= cx + rx; x++) for (let y = Math.round(edge(x)); y < this.h; y++) {
+        const d = y - edge(x);
+        // the kerb round it, then the flags in their rings
+        const u = Math.atan2(y - cy, (x - cx) * 0.43) * 9, ring = Math.floor(d / 9), k = Math.floor(u + ring * 0.5);
+        const joint = d % 9 < 1 || u + ring * 0.5 - k < 0.07;
+        this.put(x, y, d < 1 ? R.stone[1]! : d < 4 ? R.shingle[3]! : joint ? R.stone[2]! : hash2(k, ring, 408) > 0.6 ? R.shingle[2]! : R.stone[4]!);
+      }
+    });
+    this.as(() => {
+      const tall = 17;
+      for (const up of [tall, tall * 0.5]) for (let x = cx - rx; x <= cx + rx; x++) {
+        const y = edge(x) - up + 2 + Math.sin(x / 17 + up) * 0.6;
+        this.put(x, y, x < cx ? R.iron[2]! : dark); this.put(x, y + 1, dark);
+      }
+      for (let i = 0, x = cx - rx + 8; x < cx + rx; i++, x += 15 + hash2(i, 1, 409) * 7) for (let y = Math.round(edge(x) - tall - 1); y < edge(x) + 3; y++) { this.put(x, y, dark); this.put(x + 1, y, dark); }
+    });
+  }
+
+  /**
+   * The lantern, after the reference photograph and seen a little from above: the stone drum's railed top far under
+   * it, the iron column's head on its brackets, the gallery as a thick plate with its railing, a low iron wall, the cage
+   * of glass with the lens on its red drum, a fat cornice with teeth, the dome in gores round as a pot lid, the vent's
+   * ball with its cap and the rod.
    */
   private lantern(): void {
+    this.rim();
     this.cage = this.things + 1;
     const s = LANTERN_SHAPE, k = s.ring, fy = s.floor, { h } = this;
     const { glass, top } = this.plan.lantern;
-    const lean = (y: number) => s.x + (fy - y) * s.lean + Math.sin((fy - y) / 34) * 1.6;
+    const mid = s.x;
     const iron = (u: number, x: number, y: number, base = 0.5) => tone(F.iron, this.round(u, x, y, base), x, y, 0);
-    const dark = R.iron[0]!;
+    const dark = R.iron[0]!, bright = R.iron[3]!;
     const glassR = s.glassWide * k, corniceTop = glass.top - s.cornice * k, domeR = s.domeWide * k, domeH = s.dome * k;
-    const rails = [s.rail * k, s.rail * k * 0.5];
-    const hoop = (up: number, front: boolean) => {
-      for (let a = 0; a <= 180; a += 0.5) {
-        const x = Math.cos((a * Math.PI) / 180) * k * (1 + up / (k * 14));
-        const y = fy - up + Math.sin((a * Math.PI) / 180) * k * s.flat * (front ? 1 : -1) + Math.sin(a / 19 + up) * 1.3 + (x / k) * 1.5;
-        this.put(lean(fy - up) + x, y, dark); this.put(lean(fy - up) + x, y + 1, front && x * this.hour.side > k * 0.2 ? R.iron[3]! : dark);
-        if (front) this.put(lean(fy - up) + x, y + 2, dark);
-      }
-    };
-    const posts = (front: boolean) => {
-      for (let i = 0, a = front ? 7 : 16; a < 176; i++, a += (front ? 17 : 21) + (hash2(i, front ? 1 : 2, 403) - 0.5) * 9) {
-        const x = Math.cos((a * Math.PI) / 180) * k, yb = fy + Math.sin((a * Math.PI) / 180) * k * s.flat * (front ? 1 : -1) + (x / k) * 1.5;
-        const tilt = (hash2(i, front ? 3 : 4, 404) - 0.5) * 0.09 + (x / k) * 0.04, tall = rails[0]! + 3 + hash2(i, 5, 405) * 2;
-        for (let y = yb - tall; y < yb; y++) {
-          const px = lean(y) + x + (yb - y) * tilt;
-          this.put(px, y, dark);
-          if (front) { this.put(px + 1, y, dark); if (x * this.hour.side > 0) this.put(px + 1 + Math.sign(this.hour.side), y, R.iron[3]!); }
-        }
-        // a knob on each post
-        if (front) for (let dy = -2; dy <= 0; dy++) for (let dx = -1; dx <= 2; dx++) if (dy > -2 || (dx > -1 && dx < 2)) this.put(lean(yb - tall) + x + tall * tilt + dx, yb - tall + dy, dark);
-      }
-    };
+    const bow = (x: number, r: number, y: number) => Math.sqrt(Math.max(0, 1 - (x / r) ** 2)) * r * this.flat(y);
+    // the column's head, and the brackets from it out to the gallery's edge
     this.as(() => {
-      // the column under the gallery: a trumpet's bell, rivets in rows
       for (let y = Math.round(fy); y < h; y++) {
-        const d = (y - fy) / (0.6 * k), half = k * (0.5 + 0.34 * Math.exp(-d * 2.2));
-        for (let x = -Math.ceil(half); x <= half; x++) this.put(lean(y) + x, y, iron(x / half, x, y, 0.4));
-        if (Math.round(y - fy) % 9 === 7) for (let x = -half + 4; x < half - 3; x += 8) this.put(lean(y) + x, y, dark);
+        const half = k * (0.42 + 0.3 * Math.exp(-(y - fy) / 26));
+        for (let x = -Math.ceil(half); x <= half; x++) this.put(s.x + x, y, iron(x / half, x, y, 0.3));
       }
-      // the rail's far half and its posts, behind the glass
-      for (const up of rails) hoop(up, false);
-      posts(false);
-      // the gallery's floor: a thick plate, its top seen a little from above, its edge dark
-      for (let y = -k * s.flat; y <= k * s.flat + 6; y++) for (let x = -k; x <= k; x++) {
-        const onTop = (x / k) ** 2 + (y / (k * s.flat)) ** 2 <= 1;
-        const rim = !onTop && y > 0 && (x / k) ** 2 + ((y - 6) / (k * s.flat)) ** 2 <= 1;
-        if (onTop) this.put(lean(fy) + x, fy + y, tone(F.iron, clamp01(Math.round((0.6 + (x / k) * this.hour.side * 0.3 + (hash2(x >> 2, y, 402) - 0.5) * 0.2) * 4) / 4), x, y, 0));
-        else if (rim) this.put(lean(fy) + x, fy + y, y > 4 ? dark : R.iron[1]!);
-      }
-      // the low iron wall under the glass
-      for (let y = glass.bottom; y <= fy + 2; y++) for (let x = -Math.ceil(glassR); x <= glassR; x++) this.put(lean(y) + x, y, y === glass.bottom ? dark : iron(x / glassR, x, y, 0.44 + (noise2(x / 2.5, y / 30, 407) > 0.66 ? -0.2 : 0) + (x * this.hour.side < -glassR * 0.35 ? -0.16 : 0)));
     });
-    this.as(() => this.panes(lean, glassR));
     this.as(() => {
-      // the cornice: a fat ring, a row of teeth under it
-      const cr = s.corniceWide * k;
-      for (let y = Math.round(corniceTop); y < glass.top + 2; y++) {
-        const t = (y - corniceTop) / (s.cornice * k), half = cr * (1 - 0.1 * t * t);
-        for (let x = -Math.ceil(half); x <= half; x++) this.put(lean(y) + x, y, t < 0.14 ? R.iron[3]! : iron(x / half, x, y, 0.34));
+      for (const [from, to] of [[-0.88, -0.44], [-0.62, -0.3], [-0.2, -0.1], [0.27, 0.13], [0.66, 0.32], [0.9, 0.45]] as const) for (let y = fy + 6; y < h + 6; y++) {
+        const t = (y - fy - 6) / 74, x = s.x + k * (from + (to - from) * t * 1.15);
+        for (let d = 0; d < 5; d++) this.put(x + d, y, d === 0 ? bright : d < 3 ? R.iron[2]! : dark);
       }
-      for (let x = -cr + 5; x < cr - 5; x += 11) for (let y = 0; y < 4; y++) for (let wd = 0; wd < 4; wd++) this.put(lean(glass.top) + x + wd, glass.top + 2 + y, dark);
-      // the dome: gores between bowed seams, lit in bands, a hair lopsided
-      for (let y = -Math.ceil(domeH); y <= 0; y++) {
-        const half = domeR * Math.sqrt(Math.max(0, 1 - (y / domeH) ** 2)) * (1 + 0.04 * Math.sin((y / domeH) * 3));
+    });
+    // the gallery's far railing, then its plate: the lit top, the thick lip with its lower edge dark
+    this.as(() => {
+      const lip = 11;
+      for (let x = -k; x <= k; x++) {
+        const b = bow(x, k, fy), low = bow(x, k, fy + lip);
+        for (let y = Math.round(fy - b); y <= fy + low + lip; y++) {
+          const down = y - (fy + b);
+          this.put(mid + x, y, down < 0 ? (x * this.hour.side > -k * 0.35 + noise2(y / 7, 1, 402) * 12 ? bright : R.iron[2]!) : down < 2 ? R.iron[4]! : down > lip - 1 ? dark : iron(x / k, x, y, 0.36));
+        }
+      }
+      // bolts in the lip
+      for (let a = 12; a < 172; a += 9) { const x = Math.cos((a * Math.PI) / 180) * k; this.put(mid + x, fy + bow(x, k, fy) + 6, dark); this.put(mid + x + 1, fy + bow(x, k, fy) + 6, dark); }
+    });
+    const rail = s.rail * k;
+    this.as(() => {
+      this.posts(fy, k * 0.97, rail, false, 19, 2, R.iron[2]!, dark);
+      for (const up of [rail, rail * 0.5]) this.hoop(fy - up, k * 0.97, false, 2, R.iron[2]!, dark);
+    });
+    // the low iron wall and the sill on it, where the lens stands
+    this.as(() => {
+      for (let x = -Math.ceil(glassR); x <= glassR; x++) {
+        const foot = fy + bow(x, glassR, fy), sill = glass.bottom + bow(x, glassR, glass.bottom);
+        for (let y = Math.round(glass.bottom - bow(x, glassR, glass.bottom)); y <= foot; y++) {
+          const at = y - sill, plate = Math.abs(((Math.asin(Math.max(-1, Math.min(1, x / glassR))) * 5.5 + 40.2) % 1)) < 0.05;
+          this.put(mid + x, y, at < 0 ? R.iron[1]! : at < 2 ? R.iron[4]! : at < 4 || y > foot - 2 || plate ? dark : iron(x / glassR, x, y, 0.44));
+        }
+      }
+    });
+    this.as(() => this.panes(mid, glassR));
+    this.as(() => {
+      // the cornice: a fat ring bowed upward, a row of teeth under it
+      const cr = s.corniceWide * k;
+      for (let x = -Math.ceil(cr); x <= cr; x++) {
+        const y0 = corniceTop + bow(x, cr, corniceTop), y1 = glass.top + 3 + bow(x, cr, glass.top);
+        for (let y = Math.round(y0); y <= y1; y++) this.put(mid + x, y, y - y0 < 2 ? bright : y1 - y < 2 ? dark : iron(x / cr, x, y, 0.42));
+      }
+      for (let a = 8; a < 176; a += 7.5) {
+        const x = Math.cos((a * Math.PI) / 180) * cr * 0.97, y1 = glass.top + 4 + bow(x, cr, glass.top), wide = 2 + Math.round(3 * Math.sin((a * Math.PI) / 180));
+        for (let y = 0; y < 5; y++) for (let d = 0; d < wide; d++) this.put(mid + x + d, y1 + y, y === 4 ? dark : d === 0 || y === 0 ? R.iron[1]! : R.iron[x * this.hour.side > 0 ? 3 : 2]!);
+      }
+      // the dome: gores between bowed seams, lit in bands, a hair lopsided; it sits on the cornice's bow
+      // (half a row at a time: the bow stretches the rows)
+      for (let y = -Math.ceil(domeH); y <= 6; y += 0.5) {
+        const half = domeR * Math.sqrt(Math.max(0, 1 - (Math.min(0, y) / domeH) ** 2)) * (1 + 0.04 * Math.sin((y / domeH) * 3));
         for (let x = -Math.ceil(half); x <= half; x++) {
+          const at = corniceTop + y + bow(x, cr, corniceTop) * (1 + y / domeH);
+          if (y > 0 && at > corniceTop + bow(x, cr, corniceTop) - 1) continue;
           const u = x / (half || 1);
-          const seam = Math.abs(Math.sin(Math.asin(Math.max(-1, Math.min(1, u))) * 4 + 0.3)) < 0.06;
-          this.put(lean(corniceTop + y) + x + 1, corniceTop + y, seam ? dark : iron(u, x, y, 0.42 - (y / domeH) * 0.1));
+          const seam = Math.abs(Math.sin(Math.asin(Math.max(-1, Math.min(1, u))) * 4 + 0.3)) < 0.07;
+          this.put(mid + x + 1, at, seam ? dark : iron(u, x, at, 0.44 - (y / domeH) * 0.06));
         }
       }
       // the vent: a neck, a ball, a peaked cap, the rod
       const neck = corniceTop - domeH, ball = s.ball * k;
-      for (let y = -Math.round(ball); y <= 0; y++) {
+      for (let y = -Math.round(ball); y <= 1; y++) {
         const t = -y / ball;
-        const half = t < 0.3 ? 0.1 * k : t < 0.7 ? 0.14 * k : 0.17 * k * (1 - (t - 0.7) / 0.3) + 1;
-        for (let x = -Math.ceil(half); x <= half; x++) this.put(lean(neck + y) + x + 1, neck + y, iron(x / half, x, y, 0.42));
+        const half = t < 0.28 ? 0.1 * k : t < 0.68 ? 0.14 * k : 0.18 * k * (1 - (t - 0.68) / 0.32) + 1;
+        for (let x = -Math.ceil(half); x <= half; x++) this.put(mid + x + 1, neck + y, t > 0.66 && t < 0.72 ? dark : iron(x / half, x, y, 0.42));
       }
-      for (let y = top - 2; y < neck - ball; y++) this.put(lean(y) + 1, y, dark);
+      for (let y = top - 3; y < neck - ball; y++) this.put(mid + 1, y, dark);
     });
-    // the rail's near half and its posts, over everything
+    // the railing's near half, over everything
     this.as(() => {
-      for (const up of rails) hoop(up, true);
-      posts(true);
+      this.posts(fy, k * 0.97, rail, true, 17, 3, bright, dark);
+      for (const up of [rail, rail * 0.5]) this.hoop(fy - up, k * 0.97, true, 3, bright, dark);
     });
+  }
+
+  /** Whether a pixel, from the lens's middle, lies in its beehive. */
+  private brassAt(x: number, y: number, lensW: number, lensH: number): boolean {
+    return Math.abs(y) <= lensH && Math.abs(x) <= lensW * (1 - Math.abs(y / lensH) ** 2.6) ** 0.55;
   }
 
   /**
    * The lens in the glass: a brass beehive of glass rings, fat in the middle and closing to its top and foot, a bull's
    * eye in its belt, three brass ribs down it; it stands on a red iron drum.
    */
-  private lens(lean: (y: number) => number, glassR: number): void {
+  private lens(mid: number, glassR: number): void {
     const { glass } = this.plan.lantern, { hour } = this;
     const high = glass.bottom - glass.top;
-    const { light } = this.plan, lensH = high * 0.31, lensW = glassR * 0.34;
-    const lensY = light.y + lensH * 0.2;
+    const { light } = this.plan, lensH = high * 0.375, lensW = glassR * 0.43;
+    const lensY = light.y;
     const lit = lampLit(this.brush(0));
     for (let y = -Math.ceil(lensH); y <= lensH; y++) {
       const v = y / lensH, half = lensW * (1 - Math.abs(v) ** 2.6) ** 0.55 + (Math.abs(v) < 0.2 ? 1 : 0);
@@ -1179,46 +906,63 @@ class LanternPainter {
         else if (lit && eye < 3.1 && !rim) c = R.ember[(eye < 2.1 ? 3 : 2) - (rib || seam ? 1 : 0)]!;
         else if (rim || rib || (seam && !belt)) c = R.dry[0]!;
         else c = tone(F.dry, clamp01(0.62 + u * hour.side * 0.34 + (ring % 2 === 0 ? 0.12 : -0.08)), x, y, 0);
-        this.put(lean(lensY) + x, lensY + y, c);
+        this.put(mid + x, lensY + y, c);
       }
     }
-    for (let y = Math.round(lensY + lensH); y < glass.bottom; y++) for (let x = -Math.ceil(lensW * 1.3); x <= lensW * 1.3; x++) this.put(lean(y) + x, y, Math.abs(x) > lensW * 1.3 - 1.2 ? R.iron[0]! : tone(F.iron, this.round(x / (lensW * 1.3), x, y, 0.55), x, y, 0));
+    // the drum: its round top, its body
+    const drum = lensW * 1.35, topY = lensY + lensH - 1, footY = glass.bottom - 4;
+    for (let x = -Math.ceil(drum); x <= drum; x++) {
+      const round = Math.sqrt(Math.max(0, 1 - (x / drum) ** 2)) * drum;
+      for (let y = Math.round(topY - round * this.flat(topY)); y <= footY + round * this.flat(footY); y++) {
+        const down = y - (topY + round * this.flat(topY));
+        if (this.brassAt(x, y - lensY, lensW, lensH)) continue;
+        this.put(mid + x, y, Math.abs(x) > drum - 1 || (down >= 0 && down < 1) ? R.iron[0]! : down < 0 ? R.iron[3]! : tone(F.iron, this.round(x / drum, x, y, 0.5), x, y, 0));
+      }
+    }
   }
 
   /**
-   * The cage of glass: the sky and the sea show through it a tone darker, pale slants of shine lie on the panes, the
-   * brass lens stands on its red drum inside, and over them the frame: uprights that fan out toward the top, a bar
-   * across the middle.
+   * The cage of glass: the sky and the sea show through it a tone darker, the far uprights and the brass lens on its red
+   * drum stand inside, pale slants of shine lie on the panes, and over them the near uprights and the bar round the middle.
    */
-  private panes(lean: (y: number) => number, glassR: number): void {
+  private panes(mid: number, glassR: number): void {
     const { glass } = this.plan.lantern, { hour } = this;
-    const high = glass.bottom - glass.top;
-    const sky = F.sky, seaRun = F.sea;
-    for (let y = glass.top; y < glass.bottom; y++) for (let x = -Math.ceil(glassR); x <= glassR; x++) {
-      const sx = Math.round(lean(y) + x), c = this.at(sx, y);
-      const skyAt = sky.indexOf(c), seaAt = seaRun.indexOf(c);
-      // what is behind the glass, two places darker along its own run; a thing behind it goes to the sea's shade
-      // (the setting sun shines through as it is)
-      let out = c === R.moon[0] ? c : skyAt >= 0 ? sky[Math.max(0, skyAt - 2)]! : seaAt >= 0 ? seaRun[Math.max(0, seaAt - 2)]! : seaRun[Math.min(seaRun.length - 1, 3)]!;
-      // a pane's shine: slanted pale strokes, broken
-      const slant = (x + (y - glass.top) * 0.5) / (glassR * 0.5);
-      if (!hour.night && Math.abs(slant - Math.round(slant)) < 0.06 && noise2(x / 9, y / 14, 411) > 0.55) out = sky[Math.min(sky.length - 1, Math.max(skyAt, Math.round(sky.length * 0.55)) + 3)]!;
-      this.put(sx, y, out);
+    const high = glass.bottom - glass.top, sky = F.sky, seaRun = F.sea;
+    const bow = (x: number, y: number) => Math.sqrt(Math.max(0, 1 - (x / glassR) ** 2)) * glassR * this.flat(y);
+    // what is behind the glass, two places darker along its own run; anything else behind it goes to the sea's shade
+    // (by the picture's own columns, so none is darkened twice)
+    for (let y = glass.top - 6; y < glass.bottom; y++) for (let sx = Math.ceil(mid - glassR + 1); sx <= mid + glassR - 1; sx++) {
+      if (y >= glass.bottom - bow(sx - mid, glass.bottom)) continue;
+      const c = this.at(sx, y);
+      const skyAt = sky.indexOf(c), seaAt = seaRun.indexOf(c), rock = F.stone.indexOf(c);
+      this.put(sx, y, c === R.moon[0] ? c : skyAt >= 0 ? sky[Math.max(0, skyAt - 2)]! : seaAt >= 0 ? seaRun[Math.max(0, seaAt - 2)]! : rock >= 0 ? F.stone[Math.max(0, rock - 2)]! : F.iron.includes(c) ? c : seaRun[Math.min(seaRun.length - 1, 3)]!);
     }
-    this.lens(lean, glassR);
-    // the frame
-    [-90, -66, -37, -11, 19, 42, 65, 90].forEach((a, i) => {
-      const x = Math.sin((a * Math.PI) / 180) * glassR, fan = Math.sin((a * Math.PI) / 180) * 4.5, bow = (hash2(i, 7, 406) - 0.5) * 3;
-      const wide = Math.abs(a) < 45 ? 5 : Math.abs(a) < 80 ? 4 : 3;
-      for (let y = glass.top; y < glass.bottom; y++) {
-        const t = (y - glass.top) / high, at = lean(y) + x - fan * (1 - t) + Math.sin(t * Math.PI) * bow - wide / 2;
-        for (let wd = 0; wd < wide; wd++) this.put(at + wd, y, wd === 0 || wd === wide - 1 ? R.stone[0]! : wd === (hour.side < 0 ? 1 : wide - 2) ? R.shingle[2]! : R.stone[2]!);
+    const upright = (a: number, i: number, front: boolean): void => {
+      const x = Math.cos((a * Math.PI) / 180) * glassR, thin = hash2(i, 7, 406) > 0.6 ? 1 : 0;
+      const y0 = glass.top + bow(x, glass.top) * (front ? 1 : -1), y1 = glass.bottom + bow(x, glass.bottom) * (front ? 1 : -1);
+      const wide = front ? (Math.abs(x) > glassR * 0.9 ? 3 : 5 - thin) : 3;
+      for (let y = Math.round(y0); y < y1 + (front ? 1 : 0); y++) {
+        const at = mid + x - wide / 2, collar = front && (y - y0 < 4 || y1 - y < 4) ? 1 : 0;
+        for (let d = -collar; d < wide + collar; d++) this.put(at + d, y, d <= 0 || d >= wide - 1 ? R.stone[front ? 0 : 1]! : d === (hour.side < 0 ? 1 : wide - 2) ? R.shingle[front ? 2 : 1]! : R.stone[2]!);
       }
-    });
-    for (let x = -Math.ceil(glassR); x <= glassR; x++) {
-      const sag = (1 - (x / glassR) ** 2) * 2.5, y = glass.top + high * 0.42 + sag;
-      this.put(lean(y) + x, y, R.shingle[2]!); this.put(lean(y) + x, y + 1, R.stone[1]!);
+    };
+    // the bar round the middle of the panes
+    const bar = (front: boolean): void => {
+      const y0 = glass.top + high * 0.27;
+      for (let x = -Math.ceil(glassR); x <= glassR; x++) { const y = y0 + bow(x, y0) * (front ? 1 : -1); this.put(mid + x, y, R.shingle[front ? 2 : 1]!); this.put(mid + x, y + 1, R.stone[1]!); }
+    };
+    // the roof's underside, seen a little from below, boarded
+    for (let x = -Math.ceil(glassR); x <= glassR; x++) for (let y = glass.top - 4 + bow(x, glass.top); y <= glass.top - bow(x, glass.top); y++) this.put(mid + x, y, Math.abs(x - (y - glass.top) * x * 0.02) % 13 < 1 ? R.iron[1]! : R.iron[y > glass.top - bow(x, glass.top) - 2 ? 1 : 0]!);
+    [28, 57, 84, 118, 149].forEach((a, i) => upright(a, i + 20, false));
+    bar(false);
+    this.lens(mid, glassR);
+    // the panes' shine: two parallel slants across one pane, a broad one and a thin one, cut by its posts
+    if (!hour.night) for (let y = glass.top + 14; y < glass.bottom; y++) for (const [from, wide] of [[-34, 5], [-24, 2]] as const) for (let d = 0; d < wide; d++) {
+      const x = from + (glass.bottom - 34 - y) * 0.42 + d - 44, c = this.at(mid + x, y);
+      if (x > -76 && x < -61 && (sky.includes(c) || seaRun.includes(c))) this.put(mid + x, y, skyAtOf(sky, seaRun, c));
     }
+    [2, 24, 47, 72, 101, 128, 153, 178].forEach((a, i) => upright(a, i, true));
+    bar(true);
   }
 
   // ---- the pictures
@@ -1235,13 +979,10 @@ class LanternPainter {
     // the sea of the kit (after the Phatt dock), its bands curling round the boulders, the light on it
     sea.paint(this.brush(look), this.seaGround(), this.seaOptions(), 0);
     this.paintLand();
-    this.jetty(look);
     rings.paint(this.brush(look), this.seaGround(), this.seaOptions(), 0);
     this.seaLights();
+    this.pebbles(look);
     this.placeRocks(look, rocks);
-    this.houses(look);
-    this.bonfire(look);
-    this.roses(look);
     // the live water is held to what shows before the grain; the lantern laid after it hides what lies under it
     const seen = this.px.slice();
     grain(this.px, this.w, GRAIN_RUNS, { seed: 420, strength: 0.2 });

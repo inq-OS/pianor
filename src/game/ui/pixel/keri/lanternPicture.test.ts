@@ -39,23 +39,21 @@ describe('the painted lantern over Keri, the main menu\'s picture (ft_1_07)', ()
     expect(used / (W * H)).toBeGreaterThan(0.05);
   });
 
-  it('the island lies under the horizon left of the lantern: meadow, shingle and the sea round it', () => {
+  it('left of the lantern lies the open sea with rocks in it, and only a strip of the shore at the foot', () => {
     const frame = pictures.day.frames[0]!;
     const runs = lanternRuns();
-    const share = (run: readonly number[], x0: number, x1: number, y0: number, y1: number) => {
-      const set = new Set(run);
+    const share = (run: readonly number[], y0: number, y1: number) => {
+      const set = new Set(run), left = plan.lantern.x - plan.lantern.ring;
       let n = 0;
-      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (set.has(frame.pixels[y * W + x]!)) n++;
-      return n / ((x1 - x0) * (y1 - y0));
+      for (let y = y0; y < y1; y++) for (let x = 0; x < left; x++) if (set.has(frame.pixels[y * W + x]!)) n++;
+      return n / (left * (y1 - y0));
     };
-    const left = plan.lantern.x - plan.lantern.ring;
-    expect(share(runs.grass!, 0, left, plan.horizon, H)).toBeGreaterThan(0.02);
-    // the shingle round it; since the meadow stands on its bank (at least 3 if not 4 metres higher than the waterline) the bank's dark scrub covers some of what was shingle
-    expect(share(runs.shingle!, 0, left, plan.horizon, H)).toBeGreaterThan(0.05);
-    expect(share(runs.bush!, 0, left, plan.horizon, H)).toBeGreaterThan(0.02);
-    expect(share(runs.sea!, 0, left, plan.horizon, H)).toBeGreaterThan(0.2);
-    // nothing of the land stands in the sky's upper half
-    expect(share([...runs.grass!, ...runs.shingle!], 0, left, 0, plan.horizon >> 1)).toBe(0);
+    const strip = Math.round(H * 0.88);
+    expect(share(runs.sea!, plan.horizon, strip)).toBeGreaterThan(0.8);
+    expect(share(runs.stone!, plan.horizon, strip)).toBeGreaterThan(0.01);
+    expect(share([...runs.shingle!, ...runs.stone!], strip, H)).toBeGreaterThan(0.25);
+    // nothing of the land stands in the sky
+    expect(share([...runs.grass!, ...runs.shingle!, ...runs.stone!], 0, plan.horizon - 2)).toBe(0);
   });
 
   it('the looks move the sea, never the sky; the clouds are their own pictures that drift over the bare sky', () => {

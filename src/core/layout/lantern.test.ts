@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import keriJson from '../../../content/world/keri.json';
-import { bearing, loadWorld } from '../world/world';
+import { bearing, insideRing, loadWorld } from '../world/world';
 import { LANTERN, LANTERN_PICTURE, lanternEye, lanternGround, lanternPlan, lanternProject, lanternSight } from './lantern';
 import { ART_DETAIL } from './frame';
 
@@ -22,22 +22,22 @@ describe('the lantern over Keri: the plan of the main menu\'s picture (ft_1_07)'
     expect(plan.horizon).not.toBe(H / 2);
   });
 
-  it('the viewer hangs in the air a few metres from the lantern, at its height, and looks north-west past it over the island', () => {
+  it('the viewer hangs in the air a few metres from the lantern, at its height, and looks south-west past it over the sea', () => {
     const tower = KERI.places.lighthouse;
     expect(Math.hypot(eye.x - tower.x, eye.y - tower.y)).toBeGreaterThan(3);
     expect(Math.hypot(eye.x - tower.x, eye.y - tower.y)).toBeLessThan(12);
     expect(LANTERN.overSea).toBeGreaterThan(25);
-    expect(LANTERN.heading).toBeGreaterThan(270);
-    expect(LANTERN.heading).toBeLessThan(360);
+    expect(LANTERN.heading).toBeGreaterThan(200);
+    expect(LANTERN.heading).toBeLessThan(240);
     // the lighthouse itself stands ahead and to the right of where the viewer looks, where the painter puts the lantern
     const turn = ((bearing(eye, tower) - LANTERN.heading + 540) % 360) - 180;
     expect(turn).toBeGreaterThan(5);
     expect(turn).toBeLessThan(40);
-    expect(Math.abs(W / 2 + LANTERN.lens * Math.tan((turn * Math.PI) / 180) - plan.lantern.x)).toBeLessThan(8);
+    expect(Math.abs(W / 2 + LANTERN.lens * Math.tan((turn * Math.PI) / 180) - plan.lantern.x)).toBeLessThan(12);
   });
 
   it('a point of the ground and its pixel are each other\'s inverse', () => {
-    for (const p of [{ x: -119, y: 51 }, { x: -220, y: 100 }, { x: -60, y: 45 }, { x: -300, y: 150 }]) {
+    for (const p of [{ x: -40, y: -60 }, { x: -120, y: -100 }, { x: -20, y: -90 }, { x: -300, y: -250 }]) {
       const at = lanternProject(eye, p);
       const back = lanternGround(eye, at.x, at.y)!;
       expect(back.x).toBeCloseTo(p.x, 4);
@@ -48,7 +48,7 @@ describe('the lantern over Keri: the plan of the main menu\'s picture (ft_1_07)'
   });
 
   it('the line of sight through a pixel passes every point that lands on that pixel, whatever its height (the island stands over the sea)', () => {
-    for (const [p, up] of [[{ x: -119, y: 51 }, 4], [{ x: -68, y: 10 }, 5.5], [{ x: -220, y: 100 }, 0]] as const) {
+    for (const [p, up] of [[{ x: -40, y: -45 }, 4], [{ x: -30, y: -40 }, 5.5], [{ x: -120, y: -100 }, 0]] as const) {
       const at = lanternProject(eye, p, up);
       const on = lanternSight(eye, at.x, at.y, at.far);
       expect(on.x).toBeCloseTo(p.x, 4);
@@ -61,29 +61,22 @@ describe('the lantern over Keri: the plan of the main menu\'s picture (ft_1_07)'
   });
 
   it('what stands up rises on the picture, and what is further off lies nearer the horizon', () => {
-    const house = KERI.buildings.find((b) => b.id === 'warden-house')!;
-    const foot = lanternProject(eye, house), roof = lanternProject(eye, house, 8);
-    expect(roof.y).toBeLessThan(foot.y);
-    const spit = lanternProject(eye, { x: -280, y: 140 });
-    expect(spit.y).toBeLessThan(foot.y);
-    expect(spit.y).toBeGreaterThan(plan.horizon);
-    expect(spit.far).toBeGreaterThan(foot.far);
+    const shore = { x: -30, y: -65 };
+    const foot = lanternProject(eye, shore), head = lanternProject(eye, shore, 8);
+    expect(head.y).toBeLessThan(foot.y);
+    const rock = lanternProject(eye, { x: -120, y: -150 });
+    expect(rock.y).toBeLessThan(foot.y);
+    expect(rock.y).toBeGreaterThan(plan.horizon);
+    expect(rock.far).toBeGreaterThan(foot.far);
   });
 
-  it('the warden\'s house, the mast at its gable and the well house lie in the picture, left of the lantern and under the horizon, as the reference photograph has them', () => {
-    const mast = (KERI.landmarks ?? []).find((l) => l.id === 'mast')!;
-    for (const thing of [KERI.buildings.find((b) => b.id === 'warden-house')!, mast, KERI.buildings.find((b) => b.id === 'hut-west')!]) {
-      const at = lanternProject(eye, thing);
-      // right of the sheet of names, which hangs over the picture's left (`mainMenu.ts`)
-      expect(at.x).toBeGreaterThan(200);
-      expect(at.x).toBeLessThan(plan.lantern.x - plan.lantern.ring);
-      expect(at.y).toBeGreaterThan(plan.horizon + 20);
-      expect(at.y).toBeLessThan(H);
-    }
+  it('only a strip of the island shows: the sea reaches from the horizon down to the lowest fifth of the picture', () => {
+    for (let x = 0; x < W; x += 8) for (let y = plan.horizon + 1; y < H * 0.8; y += 4) expect(insideRing(KERI.coast, lanternGround(eye, x, y)!)).toBe(false);
+    expect(insideRing(KERI.coast, lanternGround(eye, 280, H - 1)!)).toBe(true);
   });
 
   it('the houses at the lighthouse\'s own foot are under the viewer, outside the picture', () => {
-    for (const id of ['building-2', 'building-3', 'red-shed', 'wood-shed']) {
+    for (const id of ['building-2', 'building-3', 'red-shed', 'wood-shed', 'warden-house', 'hut-middle']) {
       const b = KERI.buildings.find((x) => x.id === id)!;
       const at = lanternProject(eye, b);
       expect(at.far < 1 || at.y > H || at.x < 0 || at.x > W).toBe(true);
