@@ -30,6 +30,14 @@ describe('SongCatalogue', () => {
     expect(catalogue().songs.holding('c')).toBeUndefined();
   });
 
+  it('ft_1_36.AC19 has the whole song with every written part, whatever the player switched off', () => {
+    const { songs, setOff } = catalogue();
+    const whole = songs.pieceFor(songChartId('zed'))!.chart;
+    setOff(['two']);
+    expect(songs.everyPartChart(songChartId('zed'))).toEqual(whole);
+    expect(songs.everyPartChart('a')).toBeUndefined();
+  });
+
   it('ft_1_36.AC11 plays the whole song by its chart id with the player\'s parts that are off left out, joined again when they change', () => {
     const { songs, setOff } = catalogue();
     const whole = songs.pieceFor(songChartId('zed'))!;

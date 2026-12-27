@@ -70,7 +70,7 @@ describe('the main menu: the lantern over Keri on the whole screen, the players 
     expect(rectBottom(full.players[MAX_PLAYERS - 1]!)).toBeLessThanOrEqual(rectBottom(short.sheet));
   });
 
-  it('ft_1_26.AC1 the gear is in the top right corner as on every screen, the bare piano and the academic hat under it, off the sheet, and they stay put whatever the number of players', () => {
+  it('ft_1_26.AC1 the gear is in the top right corner as on every screen, the keyboard and the academic hat under it, off the sheet, and they stay put whatever the number of players', () => {
     const first = mainMenuLayout({ ...SCREEN, players: 0, canAdd: true, piano: true });
     const corners = frameCorners(SCREEN.width, { help: true });
     expect(first.gear).toEqual(corners.settings);

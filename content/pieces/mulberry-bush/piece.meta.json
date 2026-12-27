@@ -1,0 +1,59 @@
+{
+  "id": "mulberry-bush",
+  "title": "Here We Go Round the Mulberry Bush",
+  "titles": {
+    "et": "Ümber mooruspuu"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Round the bush",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Round again",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "The left hand leads",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Round, and home",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "g-major",
+    "six-eight",
+    "eighths",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "English singing game, to the 18th-century tune of Nancy Dawson, public domain; the notes compared with the example in the English Wikipedia; the other hand, the second round, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

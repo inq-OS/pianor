@@ -151,9 +151,9 @@ Check: `src/core/layout/keriMapShape.test.ts` "ft_1_18.AC2 a fatter island is wi
 
 ## d126
 
-**The main menu is the lantern over Keri filling the screen, with the players down a parchment sheet, and paints every row itself.** Features: ft_1_07, ft_1_20.
+**The main menu is the lighthouse's lantern over the open sea filling the screen, with the players down a parchment sheet, and paints every row itself.** Features: ft_1_07, ft_1_20.
 
-The picture is the lighthouse lantern seen from above with the island projected from the world model (`src/core/layout/lantern.ts`, `src/game/ui/pixel/keri/lanternPicture.ts`), painted per hour, filling the whole 640 x 360 fine pixels with the lantern on the right; the scroll, its eight player lines, the "+", the keyboard and the gear are ft_1_07's rules (`src/core/layout/mainMenu.ts`), with the active player marked by a red star, a name turning red and underlined under the pointer (`look: 'ink'`), and the sheet's buffs the same at every hour. A scene sets `wholeScreen` and `frameView` to take the whole screen (`whole` in `FrameOptions`: no toolbar, vine or strip); only the main menu does. No board with the game's name hangs over the scroll; the title goes into the sky later, never painted into the picture. AX-3 provisional: the keyboard opens the own-piece list (editor flag) until the bare piano exists.
+The picture is the lighthouse lantern seen from the air, the real lamp house with only water and rocks round it and no coast (`src/core/layout/lantern.ts`, `src/game/ui/pixel/keri/lanternPicture.ts`), painted per hour, filling the whole 640 x 360 fine pixels with the lantern on the right; the scroll, its eight player lines, the "+", the keyboard and the gear are ft_1_07's rules (`src/core/layout/mainMenu.ts`), with the active player marked by a red star, a name turning red and underlined under the pointer (`look: 'ink'`), and the sheet's buffs the same at every hour. A scene sets `wholeScreen` and `frameView` to take the whole screen (`whole` in `FrameOptions`: no toolbar, vine or strip); only the main menu does. All eight lines are of one height, so what is no player's stands off the sheet: the gear, the keyboard and the academic hat in the top right corner. The corner things are bare here, with no plate. The game's name stands in the sky over the scroll, drawn over the picture, never painted into it. The keyboard opens the list of own pieces and shows only with the editor flag; there is no screen for playing without a piece.
 
 Check: `src/core/layout/mainMenu.test.ts` "the picture is the whole target screen"; `src/core/layout/mainMenu.test.ts` "the sheet holds the most players a device may have"
 
@@ -561,7 +561,7 @@ Check: `src/core/errands/schedules.test.ts` "ft_Y_17.AC30 a schedule is due once
 
 **The piece book is taller than the screen and has no strip: its pages run off the screen's foot, and its order, all pieces and songs are one bookmark that draws out to the right.** Features: ft_1_12, ft_1_36.
 
-The open book's foot (the leaves, the cover, the desk) is never seen: the pages end at the last rows with the page numbers on them, and the room won gives each page one more row of pieces (five). The tools bookmark is the first ribbon of the left margin's column, over the others; the pointer on it, or the keyboard on one of its buttons, draws its silk out to the right over the page with the order (its choices open under it), all pieces and, when there are songs and Kiur is not asking for a piece, the songs; it shuts a moment after the pointer and the keyboard have left, and not while an order choice is open. The songs list keeps its strip for now.
+The open book's foot (the leaves, the cover, the desk) is never seen: the pages end at the last rows with the page numbers on them, and the room won gives each page one more row of pieces (five). The tools bookmark is the first ribbon of the left margin's column, over the others; the pointer on it, or the keyboard on one of its buttons, draws its silk out to the right over the page with the order (its choices open under it), all pieces and, when there are songs and Kiur is not asking for a piece, the songs; it shuts a moment after the pointer and the keyboard have left, and not while an order choice is open. The songs list lies the same way (d385).
 
 Check: untestable: a rule of look; the book's end-to-end tests reach the tools through the drawer (`bookTool` in `tests/e2e/helpers.ts`).
 
@@ -698,7 +698,7 @@ Check: `tests/e2e/kiur-window.spec.ts` "ft_1_66.AC3 ft_1_66.AC4 the lighthouse w
 
 **Learn's Tempo layer (the autotrainer) comes right after Pulse: the click runs through every pass and the final pass shows the tempo alone after a one-bar count-in; its medal is the lower of the share of the target tempo every bar holds and the final pass's steadiness; the teacher configures every aid and number of it per player, and the target tempo per piece.** Features: ft_1_35, ft_1_62.
 
-Bars that will not hold (the plateau) are the piece's sore bars, the bar Kiur's own challenge move asks for (d351). Medals by share: bronze 80%, silver 90%, gold 100% (tunable); steadiness by Pulse's bands (d369).
+Bars that will not hold (the plateau) are the piece's sore bars, looped with the click in Grind the mistakes (ft_1_67). Medals by share: bronze 80%, silver 90%, gold 100% (tunable); steadiness by Pulse's bands (d369).
 
 The tempo climbs by error rate, not by every bar clean (the maintainer's word): a pass counts toward the next step when its wrong-key steps and its off-beat steps each stay within the shared accuracy line (the bronze line of ft_1_67's accuracy lines; off-beat steps up to one in 20 where that is more, as in Pulse, d300), the same rule that judges the final pass, whose steadiness is then the lower of the accuracy medals of those two counts (bronze for the off-beat steps past their line).
 

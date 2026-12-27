@@ -74,7 +74,7 @@ AX-0: the student reads more new music, and reads it ahead of the hands. AX-1: a
 ## TODO
 
 - TODO(painter, R2): the stand's eye picture (`eyeOverStaff` in `sightArt.ts`), a first sketch.
-- TODO(R2): a side measure, never the game's goal (d335): once slice 2 is built, the student's first playtest of it records a baseline (10 counted passages at the student's level, no cover), asked again after four weeks of ordinary use; with it, whether new pieces are learned in fewer runs (ft_1_32's records). Notes stay in the gitignored playtest notes (d165); only a rule comes into the repo.
+- NEEDS-HUMAN: a side measure, never the game's goal (d335): the student plays the baseline set once (the ruler on the strip) and again when it is lit after four weeks; the trainer keeps both.
 - TODO(R3): of 5,000 passages in every key, focus and level half took under 0.05 s to compose on the build machine, one in a hundred over 0.7 s, the slowest (level 7, 8 bars, chromatic neighbours) 2.7 s, on the page itself: where a slow laptop shows it, compose in the workbench's worker (ft_1_69) or ahead, while the numbers of the last passage are read.
 - TODO(R3): the best median of rule 12 is read from the 200 passages the log keeps, so a best that has fallen out is paid again when it is reached once more (simulated: about 1 bonus too many in 800 passages, under 1 % of the XP); keep the best median of each level in the log with the next change of the save.
 - The staircase (rule 10) is held against play as `sight.staircase` ([core_24](core_24-real-play.md)).

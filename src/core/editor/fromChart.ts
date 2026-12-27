@@ -5,7 +5,7 @@
  * slice 2) refuses when `problems` is not empty. Pure.
  *
  * Refused for the whole piece (no piece comes back): no hand to play, two parts for one hand, a meter the piece maker
- * does not write (`isMeter`), a meter or key change. Per note: a length the editor has no button for (thirty-second,
+ * does not write (`isMeter`), a meter or key change inside a bar. Per note: a length the editor has no button for (thirty-second,
  * triplet, double dot), a start off the sixteenth grid, a note across a bar line, a double sharp or flat, a key off the EZ-220, two rhythms
  * at once in one hand; past the editor's last bar. Tempo changes, voices in unison and staccato, accent and fermata
  * marks are only warned about.
@@ -20,9 +20,12 @@ import {
   barLength, BPM_MAX, isMeter, unitTicks, type EditorMeter, BPM_MIN, LENGTH_TICKS, MAX_BARS, TITLE_MAX, emptyPiece, placeNote,
   type EditorHand, type EditorHands, type EditorLength, type EditorNote, type EditorPiece, type NoteRef, type Refusal,
 } from './model.ts';
-import { setGrace } from './graces.ts';
+import { meterTicks, wholeBarAt, withKeysPerBar, withMetersPerBar } from './changes.ts';
+import { setGraces } from './graces.ts';
+import { toggleOrnament } from './ornaments.ts';
 import { tieTargetOf } from './ties.ts';
-import { slurShapeProblem } from './slurRules.ts';
+import { lineOver, withOctaves } from './octaveRules.ts';
+import { onsetTick, slurShapeProblem } from './slurRules.ts';
 
 /** A place the editor cannot hold: the bar as printed (1 is the first), the beat inside it (1 is the first, 2.5 the "and" of 2). */
 export interface ImportProblem {
@@ -59,7 +62,11 @@ const REFUSAL_WORDS: Partial<Record<Refusal, string>> = {
   'grace-chord': 'a grace note before a chord',
   pickup: 'a pick-up the piece maker cannot hold',
   'grace-tie': 'a grace note on a tied note',
-  'grace-pitch': 'a grace note of its own pitch',
+  'grace-pitch': 'a grace note of the same key as the note after it',
+  'grace-full': 'a group of more than four grace notes',
+  'ornament-chord': 'an ornament sign on a chord',
+  'ornament-tie': 'an ornament sign on a tied note',
+  'ornament-pitch': 'an ornament sign whose neighbour note is the same key',
   'slur-target': 'a slur whose ends were not taken',
   'slur-overlap': 'a slur over another slur',
 };
@@ -75,7 +82,7 @@ export function problemLabel(p: ImportProblem): string {
 }
 
 /** How the chart's frame becomes the editor's: hands, meter, key, bars and tempo, or why it cannot. */
-type Frame = { handOf: Map<string, EditorHand>; piece: EditorPiece; bars: number; bar: number };
+type Frame = { handOf: Map<string, EditorHand>; piece: EditorPiece; bars: number };
 
 function frameOf(chart: Chart, title: string, warnings: string[]): Frame | { reason: string } {
   const handOf = new Map<string, EditorHand>();
@@ -91,33 +98,39 @@ function frameOf(chart: Chart, title: string, warnings: string[]): Frame | { rea
   if (played.size === 0) return { reason: 'no notes for either hand' };
   const hands: EditorHands = played.size === 2 ? 'both' : [...played][0]!;
 
-  if (chart.meterMap.length > 1) return { reason: 'the meter changes inside the piece' };
-  const meter = chart.meterMap[0]!;
-  const time = { beats: meter.num, ...(meter.den === 4 ? {} : { unit: meter.den }) };
-  if (!isMeter(time)) return { reason: `the meter ${meter.num}/${meter.den}: the piece maker writes 2/4, 3/4, 4/4, 2/2, 3/8, 6/8, 9/8 or 12/8` };
-  if (meter.groups) return { reason: `the meter ${meterText(meter)}: the piece maker writes no groups` };
-  const { beats } = time as EditorMeter;
-  const unit = (time as EditorMeter).unit;
-  const beat = unitTicks({ unit });
-  if (chart.keyMap.length > 1) return { reason: 'the key changes inside the piece' };
-  const key = chart.keyMap[0]!;
-  if (key.colour) warnings.push(`the key is ${key.colour}; the piece maker writes major and minor, so it became ${key.mode} with the same signature`);
-  const bar = beats * beat;
-
   const bars = Math.min(chart.bars.length, MAX_BARS);
+  const times: EditorMeter[] = [];
+  for (const meter of chart.meterMap) {
+    const time = { beats: meter.num, ...(meter.den === 4 ? {} : { unit: meter.den }) };
+    if (!isMeter(time)) return { reason: `the meter ${meter.num}/${meter.den}: the piece maker writes 2/4, 3/4, 4/4, 2/2, 3/8, 6/8, 9/8 or 12/8` };
+    if (meter.groups) return { reason: `the meter ${meterText(meter)}: the piece maker writes no groups` };
+    if (!chart.bars.some((b) => b.startTick === meter.tick)) return { reason: 'the meter changes inside a bar' };
+    times.push(time as EditorMeter);
+  }
+  if (chart.keyMap.some((k) => !chart.bars.some((b) => b.startTick === k.tick))) return { reason: 'the key changes inside a bar' };
+  const colour = chart.keyMap.find((k) => k.colour);
+  if (colour) warnings.push(`the key is ${colour.colour!}; the piece maker writes major and minor, so it became ${colour.mode} with the same signature`);
+  // the time and the key of every bar, as the changes at the bar lines set them (core_09.AC107, AC108)
+  const at = <T>(map: readonly { tick: number }[], values: readonly T[]): T[] =>
+    chart.bars.slice(0, bars).map((b) => values[map.filter((m) => m.tick <= b.startTick).length - 1]!);
+  const time = times[0]!;
+  const beat = unitTicks(time), bar = meterTicks(time);
+
   if (chart.bars.length > MAX_BARS) warnings.push(`the piece has ${chart.bars.length} bars; the piece maker holds ${MAX_BARS}, so bars ${MAX_BARS + 1} to ${chart.bars.length} were left out`);
   const written = chart.tempoMap[0]!.bpm;
   const bpm = Math.round(Math.min(BPM_MAX, Math.max(BPM_MIN, written)));
   if (chart.tempoMap.length > 1) warnings.push(`the tempo changes ${tempoChanges(chart.tempoMap)} times; the piece keeps the first tempo (${bpm})`);
   else if (bpm !== Math.round(written)) warnings.push(`the tempo ${written} is outside ${BPM_MIN} to ${BPM_MAX}, so it became ${bpm}`);
-  // a pick-up of whole beats of the meter's note whose last bar holds the rest of its bar is the piece maker's own pick-up (core_09.AC30)
+  // a pick-up of whole beats of the meter's note whose last bar holds the rest of a bar is the piece maker's own pick-up (core_09.AC30)
   const first = chart.bars[0]!;
   const lastBar = chart.bars[chart.bars.length - 1]!;
   const short = bar - (first.endTick - first.startTick);
-  const pickup = short > 0 && short % beat === 0 && bars >= 2 && chart.bars.length <= MAX_BARS && lastBar.endTick - lastBar.startTick === short
+  const lastWhole = meterTicks(at(chart.meterMap, times).at(-1)!);
+  const pickup = short > 0 && short % beat === 0 && bars >= 2 && chart.bars.length <= MAX_BARS && lastBar.endTick - lastBar.startTick === lastWhole - (bar - short) && lastWhole > bar - short
     ? { pickup: (bar - short) / beat } : {};
-  const piece: EditorPiece = { ...emptyPiece({ title, hands, beats, ...(unit !== undefined ? { unit } : {}), bars }), bpm, fifths: key.fifths, mode: key.mode, ...pickup };
-  return { handOf, piece, bars, bar };
+  const plain = { ...emptyPiece({ title, hands, beats: time.beats, bars }), bpm, ...pickup };
+  const keys = at(chart.keyMap, chart.keyMap.map(({ fifths, mode }) => ({ fifths, mode })));
+  return { handOf, piece: withKeysPerBar(withMetersPerBar(plain, at(chart.meterMap, times)), keys), bars };
 }
 
 const plainAlter = (alter: number): alter is -1 | 0 | 1 => alter === -1 || alter === 0 || alter === 1;
@@ -144,7 +157,7 @@ class Taker {
    */
   private startIn(bar: number, tick: number): number {
     const b = this.chart.bars[bar]!;
-    const short = this.frame.bar - (b.endTick - b.startTick);
+    const short = wholeBarAt(this.piece, bar) - (b.endTick - b.startTick);
     return tick - b.startTick + (bar === 0 && short > 0 && this.piece.pickup === undefined ? short : 0);
   }
 
@@ -156,17 +169,18 @@ class Taker {
   shortFirstBar(): void {
     const first = this.chart.bars[0]!;
     const length = first.endTick - first.startTick;
-    if (length >= this.frame.bar || this.piece.pickup !== undefined) return;
+    const whole = wholeBarAt(this.piece, 0);
+    if (length >= whole || this.piece.pickup !== undefined) return;
     const { handOf } = this.frame;
     const hands = new Set(this.chart.notes.filter((n) => n.bar === 0 && handOf.has(n.track)).map((n) => handOf.get(n.track)!));
-    const what = `the bar holds ${length / PPQ} beats, not ${this.frame.bar / PPQ}: its notes were put at the end of a whole bar, as a pick-up is played; check it`;
+    const what = `the bar holds ${length / PPQ} beats, not ${whole / PPQ}: its notes were put at the end of a whole bar, as a pick-up is played; check it`;
     for (const hand of hands) this.problems.push({ bar: 1, beat: 1, hand, what });
   }
 
   notes(): void {
-    const { handOf, bars, bar } = this.frame;
+    const { handOf, bars } = this.frame;
     // a bar longer than the meter (the recogniser read a note too many, or a wrong length): its notes are not taken
-    const tooLong = new Set(this.chart.bars.filter((b) => b.endTick - b.startTick > bar).map((b) => b.index));
+    const tooLong = new Set(this.chart.bars.filter((b) => b.endTick - b.startTick > wholeBarAt(this.piece, b.index)).map((b) => b.index));
     const flagged = new Set<string>();
     let unisons = 0;
     let pastEnd = 0;
@@ -183,7 +197,7 @@ class Taker {
       else if (!flagged.has(`${hand}${n.bar}`)) {
         flagged.add(`${hand}${n.bar}`);
         const b = this.chart.bars[n.bar]!;
-        this.problem(hand, n.bar, b.startTick, `the bar holds ${(b.endTick - b.startTick) / PPQ} beats, not ${bar / PPQ}: its notes were not taken`);
+        this.problem(hand, n.bar, b.startTick, `the bar holds ${(b.endTick - b.startTick) / PPQ} beats, not ${wholeBarAt(this.piece, n.bar) / PPQ}: its notes were not taken`);
       }
     }
     if (unisons > 0) this.warnings.push(`${plural(unisons, 'note', 'notes')} sounding the same key twice in one hand at once were taken once`);
@@ -225,35 +239,44 @@ class Taker {
     }
   }
 
+  /** The taken note a sign at `tick` stands on, or null after saying that it was not taken. */
+  private under(hand: EditorHand, bar: number, tick: number, sign: string): EditorNote | null {
+    const start = this.startIn(bar, tick);
+    const main = this.piece.notes.find((x) => x.hand === hand && x.bar === bar && x.start === start);
+    if (!main) this.problem(hand, bar, tick, `${sign} whose main note was not taken`);
+    return main ?? null;
+  }
+
+  /** The grace notes of each note, one or a group (core_09.AC105): taken together or not at all. */
   graces(): void {
     const all = this.chart.graces ?? [];
     for (const g of all) {
       const hand = this.frame.handOf.get(g.track);
       const bar = this.barAt(g.tick);
       if (!hand || bar >= this.frame.bars) continue;
-      // the piece maker writes one grace a note: a group (core_09.AC60) is reported once, on its first grace, and not taken
       const group = all.filter((o) => o.track === g.track && o.voice === g.voice && o.tick === g.tick);
-      if (group.length > 1) {
-        if (group[0] === g) this.problem(hand, bar, g.tick, 'a group of grace notes');
-        continue;
-      }
-      const start = this.startIn(bar, g.tick);
-      const main = this.piece.notes.find((x) => x.hand === hand && x.bar === bar && x.start === start);
-      const alter = g.pitch.spelling.alter;
-      if (!main) { this.problem(hand, bar, g.tick, 'a grace note whose main note was not taken'); continue; }
-      if (!plainAlter(alter)) { this.problem(hand, bar, g.tick, 'a grace note with a double sharp or flat'); continue; }
-      const edit = setGrace(this.piece, refOf(main), { step: g.pitch.spelling.step, octave: g.pitch.spelling.octave, alter, slash: g.slash });
+      if (group[0] !== g) continue;
+      const main = this.under(hand, bar, g.tick, 'a grace note');
+      if (!main) continue;
+      const graces = group.flatMap(({ pitch: { spelling: { step, octave, alter } } }) => (plainAlter(alter) ? [{ step, octave, alter }] : []));
+      if (graces.length < group.length) { this.problem(hand, bar, g.tick, 'a grace note with a double sharp or flat'); continue; }
+      const edit = setGraces(this.piece, refOf(main), graces, g.slash);
       if (edit.ok) this.piece = edit.piece;
       else this.problem(hand, bar, g.tick, REFUSAL_WORDS[edit.reason] ?? edit.reason);
     }
   }
 
-  /** The piece maker cannot write an ornament sign yet (core_09.AC66): each is reported, its note taken plain. */
+  /** The ornament signs (core_09.AC106), after the grace notes: their accidentals count for the notes beside the sign. */
   ornaments(): void {
     for (const o of this.chart.ornaments ?? []) {
       const hand = this.frame.handOf.get(o.track);
       const bar = this.barAt(o.tick);
-      if (hand && bar < this.frame.bars) this.problem(hand, bar, o.tick, 'an ornament sign (trill, mordent or turn)');
+      if (!hand || bar >= this.frame.bars) continue;
+      const main = this.under(hand, bar, o.tick, 'an ornament sign');
+      if (!main) continue;
+      const edit = toggleOrnament(this.piece, refOf(main), o.kind);
+      if (edit.ok) this.piece = edit.piece;
+      else this.problem(hand, bar, o.tick, REFUSAL_WORDS[edit.reason] ?? edit.reason);
     }
   }
 
@@ -270,7 +293,6 @@ class Taker {
     const pedals = all.filter(isPedal).length;
     if (pedals > 0) this.warnings.push(`${plural(pedals, 'pedal mark', 'pedal marks')} the piece maker cannot write yet left out`);
     const octaves = all.filter(isOctaveLine).length;
-    if (octaves > 0) this.warnings.push(`${plural(octaves, 'octave line (8va)', 'octave lines (8va)')} the piece maker cannot write yet left out: the notes stand where they sound`);
     const symbols = all.filter(isChordSymbol).length;
     if (symbols > 0) this.warnings.push(`${plural(symbols, 'chord symbol', 'chord symbols')} the piece maker cannot write yet left out`);
     const n = all.length - words - pedals - octaves - symbols + this.chart.notes.filter((x) => x.sudden !== undefined).length;
@@ -293,6 +315,19 @@ class Taker {
       if (refusal) this.problem(hand, slur.from.bar, s.startTick, REFUSAL_WORDS[refusal] ?? refusal);
       else this.piece = { ...this.piece, slurs: [...(this.piece.slurs ?? []), slur] };
     }
+  }
+
+  /** The octave lines (core_09.AC110), over the notes that were taken; one with none left is listed. */
+  octaves(): void {
+    const lines = (this.chart.directions ?? []).filter(isOctaveLine).flatMap((d) => {
+      const hand = this.frame.handOf.get(d.track), bar = this.barAt(d.startTick);
+      if (!hand || bar >= this.frame.bars) return [];
+      const at = (tick: number) => onsetTick(this.piece, { bar: this.barAt(tick), start: this.startIn(this.barAt(tick), tick) });
+      const line = lineOver(this.piece, { hand, kind: d.kind }, at(d.startTick), at(d.endTick - 1));
+      if (!line) this.warnings.push(`an octave line (${d.kind}) with no note under it left out`);
+      return line ?? [];
+    });
+    if (lines.length > 0) this.piece = withOctaves(this.piece, lines);
   }
 
   repeats(): void {
@@ -322,6 +357,7 @@ export function fromChart(chart: Chart, options: { title?: string; pickup?: bool
   taker.loudness();
   taker.clefs();
   taker.slurs();
+  taker.octaves();
   taker.repeats();
   const problems = [...taker.problems].sort((a, b) => a.bar - b.bar || a.beat - b.beat || a.hand.localeCompare(b.hand));
   return { ok: true, piece: taker.piece, problems, warnings };

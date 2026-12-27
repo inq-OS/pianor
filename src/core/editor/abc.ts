@@ -5,11 +5,15 @@
 import { abcBarLine, repeatsOf } from './repeats.ts';
 import { tieWritten } from './ties.ts';
 import { graceWritten } from './graces.ts';
+import { ornamentWritten } from './ornaments.ts';
+import { keyChanges, meterChanges } from './changes.ts';
+import { ORNAMENT_DECORATION } from '../chart/ornaments.ts';
+import { octavesOf } from './octaves.ts';
 import { slursOf } from './slurRules.ts';
 import { abcPitch } from '../chart/pitch.ts';
 import { OWN_PIECE_LICENSE } from '../chart/schema.ts';
 import type { Alter } from '../chart/key.ts';
-import { bpmOf, handsOf, meterOf, keyAlterOf, restsFor, soundingMidi, type EditorHand, type EditorLength, type EditorPiece } from './model.ts';
+import { bpmOf, gracesOf, handsOf, meterOf, keyAlterOf, restsFor, soundingMidi, type EditorHand, type EditorLength, type EditorPiece } from './model.ts';
 import { abcKey } from './key.ts';
 
 /** ABC lengths with `L:1/8`: an eighth is the unit. */
@@ -37,6 +41,9 @@ function voice(piece: EditorPiece, hand: EditorHand): string {
   const written = slursOf(piece).filter((s) => s.hand === hand);
   const opens = new Set(written.map((s) => `${s.from.bar}:${s.from.start}`));
   const closes = new Set(written.map((s) => `${s.to.bar}:${s.to.start}`));
+  // an octave line opens before its first note and closes after its last (core_09.AC110)
+  const lines = octavesOf(piece).filter((o) => o.hand === hand);
+  const lineAt = (end: 'from' | 'to', bar: number, start: number) => lines.find((o) => o[end].bar === bar && o[end].start === start)?.kind;
   for (let b = 0; b < piece.bars; b++) {
     const inBar = piece.notes.filter((n) => n.hand === hand && n.bar === b);
     // the accidentals of this bar, by pitch: a written one holds until the bar line
@@ -46,17 +53,19 @@ function voice(piece: EditorPiece, hand: EditorHand): string {
       const chord = inBar.filter((n) => n.start === start).sort((x, y) => soundingMidi(x) - soundingMidi(y));
       const wholeTie = chord.every((n) => tieWritten(piece, n));
       const pitches = chord.map((n) => {
-        // a pre-note goes first, in braces, with its own accidental: it holds to the bar line like any other (core_09.AC35)
+        // the pre-notes go first, in braces, with their own accidentals: each holds to the bar line like any other (core_09.AC35)
         let grace = '';
-        if (n.grace && graceWritten(piece, n)) {
-          const g = n.grace;
-          const graceKey = `${g.step}${g.octave}`;
-          const graceMark = accidentalOf(g.alter, keyAlterOf(piece, g.step), held.get(graceKey));
-          held.set(graceKey, g.alter);
-          grace = `{${g.slash ? '/' : ''}${graceMark}${abcPitch(g.step, g.octave)}}`;
+        if (graceWritten(piece, n)) {
+          const marks = gracesOf(n).map((g) => {
+            const graceKey = `${g.step}${g.octave}`;
+            const graceMark = accidentalOf(g.alter, keyAlterOf(piece, g.step, b), held.get(graceKey));
+            held.set(graceKey, g.alter);
+            return `${graceMark}${abcPitch(g.step, g.octave)}`;
+          });
+          grace = `{${n.grace!.slash ? '/' : ''}${marks.join('')}}`;
         }
         const key = `${n.step}${n.octave}`;
-        const mark = accidentalOf(n.alter, keyAlterOf(piece, n.step), held.get(key));
+        const mark = accidentalOf(n.alter, keyAlterOf(piece, n.step, b), held.get(key));
         held.set(key, n.alter);
         // the author's finger, as the standard ABC fingering decoration before the note (ft_1_02d.AC4)
         const fingering = n.finger === undefined ? '' : `!${n.finger}!`;
@@ -65,14 +74,16 @@ function voice(piece: EditorPiece, hand: EditorHand): string {
         return grace + fingering + mark + abcPitch(n.step, n.octave) + ownTie;
       });
       // a chord whose every key is tied (or a single tied note) carries the tie mark after its length (core_09.AC13)
-      // a dynamic mark goes before the note or chord it is on (core_09.AC16)
+      // a dynamic mark goes before the note or chord it is on (core_09.AC16), then a single note's ornament sign (core_09.AC106)
       const tie = wholeTie ? '-' : '';
       const dynamic = chord.find((n) => n.dynamic !== undefined)?.dynamic;
-      const prefix = dynamic === undefined ? '' : `!${dynamic}!`;
+      const sign = ornamentWritten(piece, chord[0]!);
+      const prefix = `${dynamic === undefined ? '' : `!${dynamic}!`}${sign ? `!${ORNAMENT_DECORATION[sign]}!` : ''}`;
       // a slur's ( goes right before the chord and its ) right after it (core_09.AC30)
       const open = opens.has(`${b}:${start}`) ? '(' : '';
       const close = closes.has(`${b}:${start}`) ? ')' : '';
-      return { start, text: prefix + open + (pitches.length > 1 ? `[${pitches.join('')}]` : pitches[0]!) + ABC_LENGTH[chord[0]!.length] + tie + close };
+      const lineOpens = lineAt('from', b, start), lineCloses = lineAt('to', b, start);
+      return { start, text: (lineOpens ? `!${lineOpens}(!` : '') + prefix + open + (pitches.length > 1 ? `[${pitches.join('')}]` : pitches[0]!) + ABC_LENGTH[chord[0]!.length] + tie + close + (lineCloses ? `!${lineCloses})!` : '') };
     });
     const events = [
       ...chords,
@@ -82,7 +93,11 @@ function voice(piece: EditorPiece, hand: EditorHand): string {
   }
   // bar lines with the repeat signs (core_09.AC20)
   const repeats = repeatsOf(piece);
-  return bars.map((text, b) => `${abcBarLine(repeats, b, piece.bars)} ${text} `).join('').trim() + ' ' + abcBarLine(repeats, piece.bars, piece.bars);
+  // a change of time or key is a line of its own after the bar line it stands at (core_09.AC107, AC108)
+  const fields = new Map<number, string>();
+  for (const m of meterChanges(piece)) fields.set(m.bar, `M:${m.beats}/${meterOf(m).den}\n`);
+  for (const k of keyChanges(piece)) fields.set(k.bar, `${fields.get(k.bar) ?? ''}K:${abcKey(k.fifths, k.mode)}\n`);
+  return bars.map((text, b) => `${abcBarLine(repeats, b, piece.bars)}${fields.has(b) ? `\n${fields.get(b)!}` : ' '}${text} `).join('').trim() + ' ' + abcBarLine(repeats, piece.bars, piece.bars);
 }
 
 export function toAbc(piece: EditorPiece, tempo = bpmOf(piece)): string {

@@ -7,7 +7,7 @@ import type { Rect } from './rect';
  * lower section and the lantern on the right; on the left the players are written one under the other on a sheet of parchment, as the 1991 game would
  * do it rather than plain box buttons. The game's name stands in the sky over the sheet and as far as the lantern's dome. A line for each player, all of one height however many they are; the next empty line is the outline of a button with "+".
  * What is no player's stands off the sheet, in the picture's top right corner: the gear (credits and admin are in the
- * settings) where every screen has it, under it the bare piano (a button with a picture of a keyboard) and the academic hat. The sheet is the parchment scroll
+ * settings) where every screen has it, under it the own pieces (a button with a picture of a keyboard) and the academic hat. The sheet is the parchment scroll
  * every menu shares (`paint/parchmentScroll.ts`): `roll` is the room over its head its roll takes. No heading (the sheet says it is the choice
  * of player), no toolbar and no band: the screen paints every row itself.
  * Pure numbers, in layout cells; `ProfilesScene` draws them.
@@ -29,7 +29,7 @@ export const MAIN_MENU = {
    * The line holds the longest name the name box takes in its widest letters whole, never cut (`nameFit.test.ts`).
    */
   line: { w: 80, h: 11, margin: 8 },
-  /** The bare piano (a keyboard of an octave) and the academic hat (d145), one under the other below the corner's gear: their sizes, the first one's top, the gap between them, and their distance from the screen's right edge. */
+  /** The keyboard of the own pieces (an octave) and the academic hat (d145), one under the other below the corner's gear: their sizes, the first one's top, the gap between them, and their distance from the screen's right edge. */
   tools: { top: 21, gap: 5, right: 3, piano: { w: 32, h: 12 }, hat: { w: 20, h: 13 } },
 } as const;
 
@@ -40,7 +40,7 @@ export interface MainMenuInput {
   /** How many players the device has, and whether one more may be added. */
   players: number;
   canAdd: boolean;
-  /** Whether the bare piano is offered. */
+  /** Whether the keyboard (the own pieces) is offered. */
   piano: boolean;
 }
 
@@ -55,7 +55,7 @@ export interface MainMenuLayout {
   players: Rect[];
   /** The outlined "+" on the next free line, or null when no player may be added. */
   add: Rect | null;
-  /** The gear in the screen's top right corner, where every screen keeps it (ft_1_20 rule 3), the bare piano and the academic hat under it: the same places whatever is written on the sheet, with the piano or without it. */
+  /** The gear in the screen's top right corner, where every screen keeps it (ft_1_20 rule 3), the keyboard of the own pieces and the academic hat under it: the same places whatever is written on the sheet, with the piano or without it. */
   piano: Rect | null;
   hat: Rect;
   gear: Rect;

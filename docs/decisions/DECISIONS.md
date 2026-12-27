@@ -90,13 +90,13 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d117](game.md#d117) | After two idle minutes in the room a screensaver visits the open scenes | ft_1_17, ft_1_18, ft_1_19, ft_1_14 |
 | [d118](art.md#d118) | Every screen is warm wood; the cold tones stay in the palette as paints, and every ramp stands out from the ink, backdrop and wood | ft_1_20 |
 | [d119](notation.md#d119) | Every staff lies on a sheet of parchment painted in the game for the staff's size | ft_0_05, ft_1_02a |
-| [d120](notation.md#d120) | Pick-up bars are a short first bar and slurs are drawn and graded as legato | core_09, core_01, core_02, core_10 |
+| [d120](notation.md#d120) | Pick-up bars are a short first bar and slurs are drawn and heard as legato, never scored | core_09, core_01, core_02, core_10 |
 | [d121](notation.md#d121) | Grace notes (pre-notes) are drawn, heard and played, but never scored or required | core_09, ft_1_02, core_01, core_02 |
 | [d122](art.md#d122) | Painted pictures get an advisory art review by a fresh reviewer against the MI2 atlas, and a picture is done only after the maintainer has seen it; nothing blocks, and a near match to a reference is reported as a trace check |  |
 | [d123](art.md#d123) | Hours move a material's lightness along a curve and tint it instead of multiplying, so the night keeps MI2's light range | ft_1_19 |
 | [d124](art.md#d124) | Recurring things in Keri's pictures are painted by one shared kit of families, types and variants, each material after one model picture | ft_1_19 |
 | [d125](game.md#d125) | The map draws a caricature of Keri, 1.45 times as wide and turned 8 degrees, with places and rocks larger than to scale; a pass on the map changes only the places it was asked to change | ft_1_18, ft_1_19 |
-| [d126](game.md#d126) | The main menu is the lantern over Keri filling the screen, with the players down a parchment sheet, and paints every row itself | ft_1_07, ft_1_20 |
+| [d126](game.md#d126) | The main menu is the lighthouse's lantern over the open sea filling the screen, with the players down a parchment sheet, and paints every row itself | ft_1_07, ft_1_20 |
 | [d127](stack.md#d127) | The scenery moves whatever the operating system says; only the game's own switch stands it still | ft_1_08, ft_1_17, ft_1_19 |
 | [d128](art.md#d128) | The room stays a lit set but is drawn as the 1991 rooms are: a bent view, leaning things, light in pools, flat island in the windows | ft_1_18, ft_1_20, ft_1_08 |
 | [d129](game.md#d129) | A character challenges the student in a scene with questions and answers in music, an exchange; a lost one still earns XP and never takes any away | ft_1_21, ft_1_19, ft_0_10 |
@@ -251,4 +251,5 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d382](art.md#d382) | A spot seen in more than one view of a place is one record in metres, and every view agrees with it | ft_1_19, ft_1_24 |
 | [d383](stack.md#d383) | Keri's weather is drawn by chance with the same odds all year, so no season favours one style of evening and music; the patterns of real past weather and the real weather are options a grown-up chooses | ft_1_14, ft_Y_14 |
 | [d384](play.md#d384) | A note's colour means one thing on every play screen: green is right (on the beat, where a clock runs), pale green right only after a wrong key, yellow to orange early or late, red wrong or missed; a note still waited for stays black | core_01, core_13, ft_0_08, ft_1_12, ft_1_29, ft_1_39, ft_1_64 |
+| [d385](art.md#d385) | The student has one book: every list the student opens in it is the piece book turned to other pages, with the same place on the screen, bookmarks, cards, rules between rows and page turning | ft_1_12, ft_1_36, ft_1_39 |
 <!-- /docs:index -->

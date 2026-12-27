@@ -163,10 +163,11 @@ export class TestScene extends PixelScene {
     const top = this.mainTop + STAFF_TOP * scale;
     const left = 12 * scale;
     const height = Math.max(1, (this.mainRows - STAFF_TOP - 4) * scale);
-    const options = { viewport: { width: this.scale.width - 2 * left, height }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming };
+    const noteNames = LESSONS.find((l) => l.topic === now.topic)?.letters === 'all';
+    const options = { viewport: { width: this.scale.width - 2 * left, height }, nameRow: noteNames, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming };
     // a tune to find a place in is seen whole: no cursor turns its page
     const layout = (now.item.path ? layoutWholeOnPaper : layoutForSettings)(chart, options, profiles.staffSettings);
-    this.staff = new StaffView(this, layout, undefined, { noteNames: LESSONS.find((l) => l.topic === now.topic)?.letters === 'all', ...LESSON_FINGERS }, { x: left, y: top }, []);
+    this.staff = new StaffView(this, layout, undefined, { noteNames, ...LESSON_FINGERS }, { x: left, y: top }, []);
     this.staff.setStandIns(octavesOff(chart, asWrittenPlan()));
     const wrong: WrongNow | null = performance.now() < this.wrongUntil ? { midi: this.wrongKey, layout, chart, naming: profiles.noteNaming } : null;
     if (now.item.read) return drawRead(this.staff, { ...now.item, played: now.played, slipped: now.slipped }, wrong, false);

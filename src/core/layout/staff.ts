@@ -33,6 +33,7 @@ import { placeChords } from './chordLine.ts';
 import { asPrinted } from '../chart/octaveLines.ts';
 import { clearEndings, hasInnerOctave, layoutOctaveLines, octaveRoom } from './octaveLines.ts';
 import { PEDAL_ROOM, hasPedal, layoutPedals, lowestUnder } from './pedal.ts';
+import { NAME_ROW_ROOM, nameSide, nameSize, rowNames, type NameSide } from './nameRow.ts';
 import { WORD_MIDDLE, WORD_ROOM, layoutWords, wordGap, wordsOn } from './words.ts';
 import { chordNotesLabel, noteLabel, type NoteNaming } from '../text/noteName.ts';
 import { LABEL_HALF, LABEL_LINE, SCORE_STEP, clearNames, layoutHairpins, placeGapDynamics, type GapInk } from './staffGap.ts';
@@ -558,7 +559,7 @@ const CHORD_OVER = 1.6;
 
 type RoomGroup = { low: number; high: number; size: number; up?: boolean; beamed?: true; tuplet?: TupletSide; lines?: number; sign?: true };
 
-function staffRooms(groups: readonly RoomGroup[], clef: Clef, eighths: boolean, scoreRoom: boolean, tipLimits?: { low: number; high: number }, touchRoom = false): Rooms {
+function staffRooms(groups: readonly RoomGroup[], clef: Clef, eighths: boolean, scoreRoom: boolean, tipLimits?: { low: number; high: number }, touchRoom = false, names?: NameSide): Rooms {
   let above = clef === 'treble' ? 1.5 : 1.2; // treble clef curls 1.5 above the top line; the cursor box reaches 1.2
   let below = clef === 'treble' ? 1.5 : 1.2;
   // the touch bars stand over the staff's highest ink (the top line at least), one bar per note of its biggest chord
@@ -582,6 +583,8 @@ function staffRooms(groups: readonly RoomGroup[], clef: Clef, eighths: boolean, 
       above = Math.max(above, highest + 0.7 + LABEL_HALF + stack - 4);
       below = Math.max(below, -(lowest - 0.7 - LABEL_HALF) + ((lines ?? 1) - 1) * LABEL_LINE);
       inkTop = Math.max(inkTop, highest - 4);
+      if (names === 'over') above = Math.max(above, Math.max(0, highest - 4) + NAME_ROW_ROOM);
+      if (names === 'under') below = Math.max(below, Math.max(0, -lowest) + NAME_ROW_ROOM);
     }
     biggest = Math.max(biggest, size);
   }
@@ -805,6 +808,8 @@ function meterPlanOf(chart: Chart): MeterPlan {
 const timeSignatureWidth = (meter: Meter) => meter.sign ? METER_SIGN_WIDTH : Math.max(String(meter.num).length, String(meter.den).length) * (GLYPH.timeSignature.digitHeight * 3) / 5;
 /** The gap after a time signature that changes the meter inside a line, before the bar's notes (core_09.AC78). */
 const METER_CHANGE_GAP = 1;
+/** Room between the signs of a key change and a new time signature in the same bar, so the two read (and are pressed) apart. */
+const KEY_METER_GAP = 0.85;
 
 /** Everything placed per system: staves, clefs, key signatures, bar lines and the bars' x. */
 interface Systems {
@@ -1013,7 +1018,7 @@ function planFrame(chart: Chart, staves: readonly StaffSpec[], keys: KeyPlan, me
     const clefs: Clef[] = reserve?.anyClef === true ? ['treble', 'bass'] : [...new Set([s.track.clef, ...s.clefChanges.map((c) => c.clef)])];
     const roomsFor = (those: readonly RoomGroup[]) => staffRooms(those,
       // the treble clef curls further out than the bass clef, so a staff with both plans for it
-      clefs.includes('treble') ? 'treble' : 'bass', reserve !== undefined && reserve.shortestTicks < PPQ, options.scoreRoom === true, reserve ? reserveTipLimits(reserve) : undefined, options.touchRoom === true);
+      clefs.includes('treble') ? 'treble' : 'bass', reserve !== undefined && reserve.shortestTicks < PPQ, options.scoreRoom === true, reserve ? reserveTipLimits(reserve) : undefined, options.touchRoom === true, options.nameRow === true ? nameSide(staves.indexOf(s), staves.length) : undefined);
     const own = roomsFor([...inBars, ...reserved]);
     // every signature and key change of the piece, on the clefs this staff may have
     const signRoom = clefs.flatMap((clef) => [
@@ -1041,7 +1046,7 @@ function planFrame(chart: Chart, staves: readonly StaffSpec[], keys: KeyPlan, me
     const c = keys.changes.get(bar);
     const meter = meters.changes.get(bar);
     const signs = c ? keyChangeSigns(c.from, c.to, 'treble').length * KEY_STEP : 0;
-    keyRoomOf.set(bar, KEY_CHANGE_LEFT + signs + (meter ? timeSignatureWidth(meter) + METER_CHANGE_GAP : 0) + (repeat ? KEY_CHANGE_REPEAT : 0));
+    keyRoomOf.set(bar, KEY_CHANGE_LEFT + signs + (meter ? (signs > 0 ? KEY_METER_GAP : 0) + timeSignatureWidth(meter) + METER_CHANGE_GAP : 0) + (repeat ? KEY_CHANGE_REPEAT : 0));
   }
   const roomWithKey = (bar: number) => (accidentalPlan.roomTotalOf.get(bar) ?? 0) + (keyRoomOf.get(bar) ?? 0);
   const last = staves.length - 1;
@@ -1214,7 +1219,7 @@ function layoutSystems(staves: readonly StaffSpec[], frame: Frame, vp: StaffLayo
         // a meter change (core_09.AC78): after the bar line and any key change's signs inside a line; at a line start where
         // the line keeps its time signature's room
         const signs = change ? keyChangeSigns(change.from, change.to, 'treble').length * KEY_STEP : 0;
-        const at = k > 0 ? x + (KEY_CHANGE_LEFT + signs + timeSignatureWidth(meter) / 2) * S : staffLeft + timeSignatureX(lineKey) * S;
+        const at = k > 0 ? x + (KEY_CHANGE_LEFT + signs + (signs > 0 ? KEY_METER_GAP : 0) + timeSignatureWidth(meter) / 2) * S : staffLeft + timeSignatureX(lineKey) * S;
         for (const st of infos) out.timeSignatures.push(timeSignatureAt(s, st, meter, at, S));
       }
       x += width;
@@ -1960,6 +1965,16 @@ function addChordSymbols(layout: StaffLayout, chart: Chart, naming: NoteNaming =
   if (symbols.length > 0) layout.chordSymbols = symbols;
 }
 
+/** Puts the names of the staves whose names stand on `side` in a row each, where that is asked; `marks` stand over the notes. */
+function namesInRows(options: StaffLayoutOptions, perStaff: readonly { notes: readonly NoteGlyph[] }[], systems: readonly SystemLayout[], S: number, side: NameSide, marks: readonly { system: number; staff: number; y: number; height: number }[] = []): void {
+  if (!options.nameRow) return;
+  perStaff.forEach(({ notes }, i) => {
+    if (nameSide(i, perStaff.length) === side) rowNames(notes, systems, S, side, GLYPH.hintGap * S, marks.filter((m) => m.staff === i).map((m) => ({ system: m.system, top: m.y - m.height / 2 })));
+  });
+}
+
+const namesSize = (options: StaffLayoutOptions, notes: readonly NoteGlyph[], S: number): Pick<StaffLayout, 'nameSize'> => (options.nameRow ? { nameSize: nameSize(notes, S) } : {});
+
 /** The chart with its notes where they are printed under an octave line (core_09.AC103), the line itself still to be drawn. */
 const asDrawn = (sounding: Chart): Chart => ({ ...asPrinted(sounding), ...(sounding.directions ? { directions: sounding.directions } : {}) });
 
@@ -2008,6 +2023,8 @@ export function layoutStaff(sounding: Chart, options: StaffLayoutOptions): Staff
       }
     }
   }
+  // names in a row under a staff take their dynamic marks along, before anything is placed by them
+  namesInRows(options, perStaff, placed.systems, S, 'under');
   // Keep the glyph lists in chart order, which is what the judge and the views index by.
   const noteGlyphs = perStaff.flatMap((st) => st.notes).sort((a, b) => a.index - b.index);
   const graceGlyphs = perStaff.flatMap((st) => st.graces).sort((a, b) => a.index - b.index);
@@ -2047,7 +2064,9 @@ export function layoutStaff(sounding: Chart, options: StaffLayoutOptions): Staff
   words.push(...pedals.words);
 
   const { systems, bars, staffLines, barlines, braces, clefs, keySignature } = placed;
-  const repeatSigns = repeatSignsOf(chart, systems, bars, keySignature, S);
+  // the upper staff's names leave the gap once all that stands there has its place
+  namesInRows(options, perStaff, systems, S, 'over', [...ornaments, ...articulations]);
+  const repeatSigns = repeatSignsOf(chart, systems, bars, keySignature, timeSignatures, S);
   const endings = endingsOf(chart, systems, bars, noteGlyphs, S);
   clearEndings(endings, lines.octaves, lines.words, S);
   const layout: StaffLayout = {
@@ -2064,6 +2083,7 @@ export function layoutStaff(sounding: Chart, options: StaffLayoutOptions): Staff
     ...(road.length > 0 ? { road } : {}),
     ...(barRepeats.length > 0 ? { barRepeats } : {}),
     ...(restRuns.length > 0 ? { restRuns } : {}),
+    ...namesSize(options, noteGlyphs, S),
     ...(chart.swing && bars[0] ? { swingMark: { system: bars[0].system, x: systems[bars[0].system]!.left + SWING_MARK_IN * S, y: Math.max(systems[bars[0].system]!.topLineY - SWING_MARK_RISE * S, SWING_MARK_HEIGHT * S) } } : {}),
     ...(placed.strip ? { scroll: { view: vp.height, firstTop: placed.strip.firstTop, pitch: placed.strip.pitch, slot: placed.strip.slot } } : {}),
     staffSpace: S, fits: plan.fits, linesPerPage: plan.perPage, pageCount: placed.strip ? 1 : Math.ceil(plan.systemCount / plan.perPage), clef: staves[0]!.track.clef, width: vp.width, height: placed.strip?.height ?? vp.height,
@@ -2225,15 +2245,18 @@ function endingsOf(chart: Chart, systems: readonly SystemLayout[], bars: readonl
 }
 
 /** Where the repeat signs go (core_09.AC19): a start at its first bar's left edge (after the clef and key at a line start), an end at its last bar's right edge. */
-function repeatSignsOf(chart: Chart, systems: readonly SystemLayout[], bars: readonly BarLayout[], keySignature: readonly KeyAccidentalGlyph[], S: number): NonNullable<StaffLayout['repeatSigns']> {
+function repeatSignsOf(chart: Chart, systems: readonly SystemLayout[], bars: readonly BarLayout[], keySignature: readonly KeyAccidentalGlyph[], times: StaffLayout['timeSignatures'], S: number): NonNullable<StaffLayout['repeatSigns']> {
   const out: NonNullable<StaffLayout['repeatSigns']> = [];
   const sign = (bar: BarLayout | undefined, side: 'start' | 'end') => {
     if (!bar) return;
     const system = systems[bar.system]!;
     const dotYs = system.staves.flatMap((st) => [st.topLineY + 1.5 * S, st.topLineY + 2.5 * S]);
-    // a repeat that starts at a key change inside a line follows the change's signs (core_09.AC57)
-    const signs = keySignature.filter((k) => k.bar === bar.index).map((k) => k.x);
-    const start = signs.length > 0 ? Math.max(...signs) + (KEY_STEP / 2 + 0.2) * S : bar.x;
+    // a repeat that starts at a change of key or time inside a line follows the change's signs (core_09.AC57, AC78)
+    const ends = keySignature.filter((k) => k.bar === bar.index).map((k) => k.x + (KEY_STEP / 2 + 0.2) * S);
+    const meter = meterAt(chart.meterMap, chart.bars[bar.index]!.startTick);
+    const time = times.find((ts) => ts.system === bar.system && ts.x > bar.x && ts.x < bar.x + bar.width);
+    if (time) ends.push(time.x + (timeSignatureWidth(meter) / 2 + 0.5) * S);
+    const start = Math.max(bar.x, ...ends);
     out.push({ system: bar.system, x: side === 'start' ? start : bar.x + bar.width, y1: system.topLineY, y2: system.bottomLineY, side, dotYs });
   };
   for (const r of chart.repeats ?? []) {

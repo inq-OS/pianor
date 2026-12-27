@@ -52,7 +52,7 @@ Built (the second concept): `content/concepts/note-values.json`, the fisherman's
 
 Built (the third concept): `content/concepts/reading.json`, the student from Tartu's: reading, two questions of five made, both ahead (rule 11). They keep their own move of [ft_1_21](ft_1_21-challenges-with-characters.md).AC37, reading ahead, for the pairs of the book; a made question is asked plainly, for its notes are new already (`AX-3 provisional:`).
 
-- TODO(R2): the warm-up marks notes that moved; a concept whose change adds notes instead (core_19's `held`) needs its leaf and its half to echo read from the added ones, before the first such concept is given to a character.
+- IDEA: a concept whose change adds notes. The warm-up marks notes that moved; such a concept (core_19's `held`) needs its leaf and its half to echo read from the added ones, before the first such concept is given to a character.
 - TODO(painter, R2): the oak leaf over a made question is a plain shape; paint it.
 
 - **ft_1_52.AC1** (built, slice 1 core) The character's level is the student's level on its ladder; a rise on the ladder changes the made questions at once (rules 1, 2).

@@ -1,0 +1,61 @@
+{
+  "id": "handel-country-dance",
+  "title": "Country Dance in G minor",
+  "titles": {
+    "et": "Kontratants g-moll"
+  },
+  "composer": "George Frideric Handel",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Octave leaps",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "Climbing",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Leaps again, softly",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Home",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "g-minor",
+    "six-eight",
+    "eighths",
+    "octaves",
+    "pick-up",
+    "loud-and-soft",
+    "left-hand"
+  ],
+  "source": "George Frideric Handel (1685-1759), Water Music (1717), the minor half of a country dance in the form fiddlers play, the tune alone set for the left hand, public domain; the notes from the Nottingham Music Database; one low note an octave higher, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

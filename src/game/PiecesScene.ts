@@ -20,6 +20,7 @@ import { CABINET_PALETTE, drawerLabelBox, paintCabinet, paintDrawerFront, paintD
 import { paintedOnce } from './ui/pixel/paintedOnce';
 import { startScene } from './scenes';
 import type { MenuData } from './MenuScene';
+import type { SongsData } from './SongsScene';
 import type { SettingsData } from './SettingsScene';
 
 const MARGIN = 12;
@@ -43,6 +44,8 @@ const BIN_WIDTH = 12;
 /** `back`: the catalogue was opened from the book (ft_1_02c.AC9), and Back goes to that book again, not to Settings. */
 export interface PiecesData {
   back?: MenuData;
+  /** Opened from the songs list: Back goes to it again. */
+  songs?: SongsData;
   /** Opened from Settings: the settings screen as it was (where it goes back to, its page), given back on the way out. */
   settings?: SettingsData;
 }
@@ -82,10 +85,12 @@ export class PiecesScene extends PixelScene {
 
   /** The book the catalogue was opened from, if any (ft_1_02c.AC9). */
   private fromBook: MenuData | null = null;
+  private fromSongs: SongsData | null = null;
   private fromSettings: SettingsData = {};
 
   init(data?: PiecesData): void {
     this.fromBook = data?.back ?? null;
+    this.fromSongs = data?.songs ?? null;
     this.fromSettings = data?.settings ?? {};
     this.page = 0;
     this.open = null;
@@ -106,7 +111,8 @@ export class PiecesScene extends PixelScene {
       this.redraw();
       return;
     }
-    if (this.fromBook) startScene(this, 'menu', this.fromBook);
+    if (this.fromSongs) startScene(this, 'songs', this.fromSongs);
+    else if (this.fromBook) startScene(this, 'menu', this.fromBook);
     else startScene(this, 'settings', this.fromSettings);
   }
 

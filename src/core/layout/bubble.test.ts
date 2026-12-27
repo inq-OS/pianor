@@ -1,6 +1,6 @@
 // Covers ft_1_20 (actions in a bubble, a pinned strip and a backpack, d282).
 import { describe, expect, it } from 'vitest';
-import { BUBBLE_SLOTS, PLATE_REACH, SAUSAGE_REACH, SLIDER_CELLS, PIN_COLUMNS, PIN_DENSE, nextChoice, settingsBar, settingsColumn, settingsTooltipBox, sliderArc, sliderFraction, sliderPoint, sliderStep, PINCH_SLIDE, PIN_ROWS, TAP_SLIP, TWO_FINGER_TOGETHER_MS, bubbleLayout, bubblePage, bubblePress, bubbleTooltipBox, cellSpan, crosshairLines, sausageOutline, keyBadgeBox, pinFlow, pinRows, twoFingerTap, twoFingersSlid, wheelChoice } from './bubble';
+import { BUBBLE_SLOTS, PLATE_REACH, SAUSAGE_REACH, SLIDER_CELLS, PIN_COLUMNS, PIN_DENSE, nextChoice, settingsBar, settingsColumn, settingsTooltipBox, sliderArc, sliderFraction, sliderPoint, sliderStep, PINCH_SLIDE, PIN_ROWS, TAP_SLIP, TWO_FINGER_TOGETHER_MS, bubbleLayout, bubbleRing, bubblePress, bubbleTooltipBox, cellSpan, crosshairLines, sausageOutline, keyBadgeBox, pinFlow, pinRows, twoFingerTap, twoFingersSlid, wheelChoice } from './bubble';
 import { rectBottom, rectRight, type Rect } from './rect';
 
 const SCREEN = { w: 320, h: 180 };
@@ -155,13 +155,11 @@ describe('the bubble (ft_1_20, d282)', () => {
     expect(overStaff(lengths)).toBeLessThan(overStaff(bubbleLayout({ at: { x: 30, y: 50 }, options: 8, screen: MAKER, open: { option: 0, choices: 8 } })));
   });
 
-  it('ft_1_20.AC19 more options than slots: the last slot is More and turns to the rest', () => {
-    const first = bubblePage({ options: 11, page: 0 });
-    expect(first.slots).toEqual([0, 1, 2, 3, 4, 5, 6, 'more']);
-    expect(first.pages).toBe(2);
-    expect(bubblePage({ options: 11, page: 1 }).slots).toEqual([7, 8, 9, 10, null, null, null, 'more']);
-    expect(bubblePage({ options: 11, page: 2 }).page).toBe(0);
-    expect(bubblePage({ options: 5, page: 0 }).slots).toEqual([0, 1, 2, 3, 4, null, null, null]);
+  it('ft_1_20.AC19 ft_1_20.AC27 more options than slots: the last slot groups the rest, and no option is on a second page', () => {
+    expect(bubbleRing(5)).toEqual({ ring: [0, 1, 2, 3, 4], rest: [] });
+    expect(bubbleRing(8)).toEqual({ ring: [0, 1, 2, 3, 4, 5, 6, 7], rest: [] });
+    expect(bubbleRing(11)).toEqual({ ring: [0, 1, 2, 3, 4, 5, 6], rest: [7, 8, 9, 10] });
+    expect(bubbleRing(0)).toEqual({ ring: [], rest: [] });
   });
 });
 
