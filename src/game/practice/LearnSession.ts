@@ -1,4 +1,4 @@
-import { MS_PER_MINUTE, type Chart } from '../../core/chart';
+import { type Chart } from '../../core/chart';
 import { sliceChart } from '../../core/chart/section';
 import { buildSteps, type JudgeEvent } from '../../core/judge';
 import { markersByNote, mistakeMarkers } from '../../core/learn/markers';
@@ -219,10 +219,9 @@ export class LearnSession {
    */
   carriedBpm: number | null = null;
 
-  /** The pace to carry to the next run: this run's own, else what it was carried, else none (BPM a quarter). */
+  /** The pace to carry to the next run: this run's own, else what it was carried, else none (BPM a quarter at the first tempo). */
   get paceToCarry(): number | null {
-    const beatMs = this.pace?.beatMs ?? null;
-    return beatMs !== null && beatMs > 0 ? Math.round((MS_PER_MINUTE / beatMs) * 100) / 100 : this.carriedBpm;
+    return this.liveTempo?.bpm ?? this.carriedBpm;
   }
 
   get verdict(): LearnRunVerdict {

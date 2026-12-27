@@ -1,0 +1,63 @@
+{
+  "id": "oh-susanna",
+  "title": "Oh! Susanna",
+  "titles": {
+    "et": "Oo, Susanna"
+  },
+  "composer": "Stephen Foster",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The banjo song",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "Again, and home",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Oh! Susanna",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Home",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "c-major",
+    "two-four",
+    "eighths",
+    "dotted-eighth",
+    "pick-up",
+    "chords",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Stephen Foster (1826-1864), Oh! Susanna (1848), public domain; the notes from the Nottingham Music Database; the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

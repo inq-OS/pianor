@@ -10,13 +10,14 @@
  */
 import type { Alter } from '../chart/key';
 import type { Spelling } from '../chart/pitch';
-import { PPQ } from '../chart/time';
+import { beatQuarters, PPQ, pulsesPerBar } from '../chart/time';
 import { clampMetronomeBpm } from '../transport/practiceSpeed';
 import {
-  barLength, barOffset, barStartTick, barTicks, GRID, KEY_HIGH, KEY_LOW, LENGTH_TICKS, MAX_BARS, placedRests, placeNote,
+  barLength, barOffset, barStartTick, barTicks, GRID, KEY_HIGH, KEY_LOW, LENGTH_TICKS, MAX_BARS, meterOf, placedRests, placeNote,
   type EditorHand, type EditorLength, type EditorMeter, type EditorPiece,
 } from './model';
 import { clearBars, type BarRange } from './bars';
+import { keyAtBar, meterAtBar, meterChanges, wholeBarAt } from './changes';
 import { ensureBars, spellKey, staffFor, type StaffMode } from './playEntry';
 
 /** The grid a take snaps to: the shortest note it writes. */
@@ -66,6 +67,20 @@ export function takeStartBar(piece: EditorPiece): number {
 /** Song milliseconds to take ticks: `ms` after the take's first bar line at `bpm` quarter beats a minute. */
 export function takeTick(ms: number, startMs: number, bpm: number): number {
   return ((ms - startMs) * bpm * PPQ) / 60_000;
+}
+
+/** What the click counts while a take runs from `startBar`: that bar's time, and each later change of time at its click (core_09.AC108). */
+export function takeClicks(piece: EditorPiece, startBar: number): { beatsPerBar: number; beatQuarters: number; changes: { beat: number; beatsPerBar: number; beatQuarters: number }[] } {
+  const clicksOf = (bar: number) => {
+    const meter = meterOf(meterAtBar(piece, bar));
+    return { beatsPerBar: pulsesPerBar(meter), beatQuarters: beatQuarters(meter) };
+  };
+  const changes = meterChanges(piece).filter((m) => m.bar > startBar).map(({ bar }) => {
+    let beat = 0;
+    for (let b = startBar; b < bar; b++) beat += clicksOf(b).beatsPerBar;
+    return { beat, ...clicksOf(bar) };
+  });
+  return { ...clicksOf(startBar), changes };
 }
 
 /** How many of the `beats` of silence that end a take are left at `now`, 0 when it ends (ft_1_02f.AC6): all of them while a key is held or since less than a beat. */
@@ -182,7 +197,7 @@ export function writeTake(base: EditorPiece, startBar: number, keys: readonly Ta
       }
       const room = Math.min(c.to - tick, barLength(piece, place.bar) - place.start);
       let start = place.start;
-      for (const length of runLengths(barOffset(piece, place.bar) + place.start, room - (room % GRID), { pulse: pulseTicks(piece), bar: barTicks(piece) })) {
+      for (const length of runLengths(barOffset(piece, place.bar) + place.start, room - (room % GRID), { pulse: pulseTicks(meterAtBar(piece, place.bar)), bar: wholeBarAt(piece, place.bar) })) {
         parts.push({ bar: place.bar, start, length });
         start += LENGTH_TICKS[length];
       }
@@ -193,7 +208,7 @@ export function writeTake(base: EditorPiece, startBar: number, keys: readonly Ta
       continue;
     }
     for (const key of c.keys) {
-      const { step, octave, alter } = o.spell?.(key.midi, c.from) ?? spellKey(piece, key.midi);
+      const { step, octave, alter } = o.spell?.(key.midi, c.from) ?? spellKey(keyAtBar(piece, parts[0]!.bar), key.midi);
       const spelled = { step, octave, alter: alter as Alter };
       let next = piece;
       let refused: TakeDrop['why'] | null = null;

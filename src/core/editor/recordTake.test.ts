@@ -1,7 +1,7 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { emptyPiece, LENGTH_TICKS, MAX_BARS, pieceProblem, placeNote, setMeter, setPickup, type EditorPiece } from './model';
-import { playOn, rangeTicks, runLengths, silenceLeft, takeBpm, takeStartBar, takeTick, writePunch, writeTake, type PlayingOn, type TakeKey, type TakeOptions } from './recordTake';
+import { playOn, rangeTicks, runLengths, silenceLeft, takeBpm, takeClicks, takeStartBar, takeTick, writePunch, writeTake, type PlayingOn, type TakeKey, type TakeOptions } from './recordTake';
 
 const Q = 480;
 const piece = (beats: 2 | 3 | 4 = 4, bars = 4): EditorPiece => emptyPiece({ title: 'T', hands: 'both', beats, bars });
@@ -23,6 +23,20 @@ describe('takeStartBar', () => {
     const written = placeNote(piece(), { hand: 'LH', bar: 2, start: 0, length: 'quarter', step: 'C', octave: 3 });
     if (!written.ok) throw new Error(written.reason);
     expect(takeStartBar(written.piece)).toBe(3);
+  });
+});
+
+describe('takeClicks (core_09.AC108)', () => {
+  it('core_09.AC108 the click counts the time of the bar a take starts in, and each later time from its bar on', () => {
+    const p: EditorPiece = { ...piece(), beats: 4, bars: 6, meters: [{ bar: 2, beats: 6, unit: 8 }, { bar: 4, beats: 3 }] };
+    expect(takeClicks(p, 0)).toEqual({ beatsPerBar: 4, beatQuarters: 1, changes: [{ beat: 8, beatsPerBar: 2, beatQuarters: 1.5 }, { beat: 12, beatsPerBar: 3, beatQuarters: 1 }] });
+    expect(takeClicks(p, 3)).toEqual({ beatsPerBar: 2, beatQuarters: 1.5, changes: [{ beat: 2, beatsPerBar: 3, beatQuarters: 1 }] });
+  });
+
+  it('core_09.AC107, core_09.AC108 a take is written in the key and the time of each bar it reaches', () => {
+    const p: EditorPiece = { ...piece(), beats: 4, bars: 4, meters: [{ bar: 1, beats: 2 }], keys: [{ bar: 1, fifths: -3, mode: 'major' }] };
+    const { piece: out } = writeTake(p, 0, [{ midi: 63, down: 0, up: 480 }, { midi: 63, down: 1920, up: 3360 }], { staff: 'RH', grid: 'eighth', now: 3360 });
+    expect(out.notes.map((n) => [n.bar, n.start, n.length, n.step, n.alter])).toEqual([[0, 0, 'quarter', 'D', 1], [1, 0, 'half', 'E', -1], [2, 0, 'quarter', 'E', -1]]);
   });
 });
 

@@ -7,8 +7,8 @@ The game is a barrel: it holds only as much as its shortest stave (d153). Each a
 | Area | Features | What holds it back |
 |---|---|---|
 | Getting it to a player | ft_0_14, [release.md](../release.md) | the Windows zip never run on a real PC, so 0.1b is not released |
-| Pieces to play | ft_0_02, core_05 to core_09, core_18, core_19, core_21, core_22, core_25, ft_Y_04, ft_1_36, ft_1_58, ft_1_59, ft_1_65, ft_1_80, ft_Y_23, ft_Y_24 | 284 approved pieces, 22 of them studies of the old teaching books and 30 at levels 1 to 4; the character songs (R3) not written; about 400 more numbers of those books sit in the corpus as drafts, not in the game ([ft_1_59](../features/ft_1_59-books-in-the-game.md)); no made phrase yet checked by a student's play |
-| Home and family | ft_1_07, ft_1_16, ft_Y_17 to ft_Y_20, ft_Y_26 | roles, turn and mark and the Windows photo import of the teacher's phone; errands from home not tried on a real phone or behind the Windows firewall; the bare piano |
+| Pieces to play | ft_0_02, core_05 to core_09, core_18, core_19, core_21, core_22, core_25, ft_Y_04, ft_1_36, ft_1_58, ft_1_59, ft_1_65, ft_1_80, ft_Y_23, ft_Y_24 | 312 approved pieces, 22 of them studies of the old teaching books and 30 at levels 1 to 4; the character songs (R3) not written; about 400 more numbers of those books sit in the corpus as drafts, not in the game ([ft_1_59](../features/ft_1_59-books-in-the-game.md)); no made phrase yet checked by a student's play |
+| Home and family | ft_1_07, ft_1_16, ft_Y_17 to ft_Y_20, ft_Y_26 | roles, turn and mark and the Windows photo import of the teacher's phone; errands from home not tried on a real phone or behind the Windows firewall |
 | Characters and challenges | ft_1_21 to ft_1_23, ft_1_37, ft_1_50, ft_1_52, ft_1_55, ft_1_70, ft_1_73, ft_1_82, ft_1_83 | the exchange of question and answer ([program-concepts.md](program-concepts.md)) is built, with two concept characters (ft_1_52: the oak spirit's steps and leaps, the fisherman's note values): both wait on a home trial; then the later rules, the phrase book and the other characters |
 | The teacher and the curriculum | core_12, core_14 to core_17, core_26, ft_1_26, ft_1_27, ft_1_34, ft_1_43 to ft_1_47, ft_1_74 | statistics, calendar and requests; the teacher's locks; the curriculum programme ([program-curriculum.md](program-curriculum.md)) is built plain: the rest of the studio document, the lessons desk's other blocks and the look are open |
 | Learning a new piece | ft_1_32, ft_1_35, ft_1_62, ft_1_64, ft_1_67, ft_1_68 | all four stages and the side quests are built; their numbers are not set by real play; a song taught in levels |
@@ -75,7 +75,6 @@ Built in R2 so far: practice analysis (core_10), Tempo note lengths and the foll
 | – | The next save round: the opacity steps of helper marks, the piece maker's wheel setting, the text settings (capitals or normal text, Estonian or English, per player) | large |
 | core_01 slice d | Tempo latency calibration: a short tap-along at the start of each Tempo session (spike: 77 to 129 ms between runs, steady inside a run; `docs/hardware-notes.md`) | simple |
 | ft_Y_06 | The real key lights are built (channel 0, velocity 1): the maintainer checks them on the keyboard | simple |
-| ft_1_07 | The bare piano (AC11) | medium |
 | ft_1_02b, ft_1_02d | The dev-server save of own pieces; per-player helper-mark strength and touch | simple |
 | painter | The painter's R2 tags: the staff screens and the inventory sheet ([painter-project.md](painter-project.md) section 6) | medium |
 
