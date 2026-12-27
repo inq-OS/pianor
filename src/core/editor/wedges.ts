@@ -50,6 +50,14 @@ export function wedgeInto(piece: EditorPiece, from: NoteRef, into: NoteRef, kind
   return setOver(piece, from.hand, [Math.min(...ticks), Math.max(...ticks)], kind);
 }
 
+/** A copied wedge over its pasted notes: under one that says the same it is that one, and one of the other kind makes room for it. */
+export function pasteWedge(piece: EditorPiece, wedge: EditorWedge): EditorPiece {
+  const span = lineSpan(piece, wedge);
+  if (lineBetween(piece, wedgesOf(piece).filter((w) => w.kind === wedge.kind), wedge.hand, ...span)) return piece;
+  const made = setOver(piece, wedge.hand, span, wedge.kind);
+  return made.ok ? made.piece : piece;
+}
+
 /** The whole wedge over a note away. */
 export function removeWedge(piece: EditorPiece, ref: NoteRef): Edit {
   const wedge = wedgeAt(piece, ref);

@@ -1,6 +1,7 @@
 // Covers core_09.AC111: loudness wedges in a piece of the piece maker, and core_09.AC112: the marks of how a note is played.
 import { describe, expect, it } from 'vitest';
 import { toAbc } from './abc';
+import { arcInto } from './arcs';
 import { copyBars, cutBars, changedBar, insertBars, replaceBars } from './bars';
 import { toChart } from './chart';
 import { fromChart } from './fromChart';
@@ -66,6 +67,16 @@ describe('loudness wedges in the piece maker (core_09.AC111)', () => {
     expect(changedBar(scale(4), piece)).toBe(1);
   });
 
+  it('core_09.AC111 copied bars pasted under a longer wedge keep their own where it says otherwise, and join it where it says the same', () => {
+    const softer = copyBars(ok(toggleWedgeBars(scale(1), 'RH', bars(0, 0), 'diminuendo')), bars(0, 0));
+    const louder = copyBars(ok(toggleWedgeBars(scale(1), 'RH', bars(0, 0), 'crescendo')), bars(0, 0));
+    const long = ok(toggleWedgeBars(scale(3), 'RH', bars(0, 2), 'crescendo'));
+    const parts = ['RH crescendo 0:0-0:1440', 'RH diminuendo 1:0-1:1440'];
+    expect(lines(ok(insertBars(long, 1, softer)))).toEqual([...parts, 'RH crescendo 2:0-3:1440']);
+    expect(lines(ok(replaceBars(long, bars(1, 1), softer)))).toEqual([...parts, 'RH crescendo 2:0-2:1440']);
+    expect(lines(ok(insertBars(long, 1, louder)))).toEqual(['RH crescendo 0:0-3:1440']);
+  });
+
   it('core_09.AC111 another time keeps it over the same notes, a split last note whole', () => {
     let piece = emptyPiece({ title: 'T', hands: 'both', beats: 4, bars: 1 });
     piece = ok(placeNote(piece, { hand: 'RH', bar: 0, start: 0, length: 'half', step: 'C', octave: 5 }));
@@ -100,6 +111,17 @@ describe('the marks of how a note is played (core_09.AC112)', () => {
     piece = ok(placeNote(piece, { hand: 'RH', bar: 0, start: 0, length: 'quarter', step: 'G', octave: 5 }));
     expect(toChart(piece, { id: 't' }).notes.slice(0, 2).map((n) => n.articulations)).toEqual([['accent'], ['accent']]);
     expect(ok(toggleMark(piece, ref(piece, 1), 'accent')).notes.some((n) => n.marks)).toBe(false);
+  });
+
+  it('core_09.AC112 the marks stay on a chord whose first note is taken away', () => {
+    const struck = ok(toggleMark(scale(1), ref(scale(1), 0), 'accent'));
+    const chord = ok(placeNote(struck, { hand: 'RH', bar: 0, start: 0, length: 'quarter', step: 'G', octave: 5 }));
+    expect(marksWritten(ok(removeNote(chord, ref(struck, 0))), ref(struck, 0))).toEqual(['accent']);
+  });
+
+  it('core_09.AC112 a staccato on the first note of a slur is written so that the piece opens again', () => {
+    const slurred = ok(arcInto(scale(1), ref(scale(1), 0), ref(scale(1), 2)));
+    expect(toAbc(ok(toggleMark(slurred, ref(slurred, 0), 'staccato')))).toContain('(.c2');
   });
 
   it('core_09.AC112 none on the second note of a tie; one there before the tie is kept, not written', () => {

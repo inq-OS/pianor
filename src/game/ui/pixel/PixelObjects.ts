@@ -341,10 +341,10 @@ function leaning(bitmap: Bitmap, rise: number, width: number): Bitmap {
   return out;
 }
 
-/** A tappable panel with a label. Fires on release, so the tap that started a new scene cannot press a button there. */
 /** How much of a faded button is left (`fade`). */
 const FADED = 0.2;
 
+/** A tappable panel with a label. Fires on release, so the tap that started a new scene cannot press a button there. */
 export class PixelButton {
   readonly objects: Phaser.GameObjects.GameObject[];
   disabled: boolean;
@@ -564,7 +564,6 @@ export class PixelButton {
     this.panel.emit('pointerout');
   }
 
-  /** See-through by `alpha` (0 to 1), panel, picture and label together: a piece turned off, a map place not yet open. */
   /** Faint while something under it must be read (a bubble's options over a choice's preview, d286), and as it was after. */
   fade(on: boolean): void {
     if (on === (this.unfaded !== null)) return;
@@ -575,6 +574,7 @@ export class PixelButton {
 
   private unfaded: Map<Phaser.GameObjects.GameObject, number> | null = null;
 
+  /** See-through by `alpha` (0 to 1), panel, picture and label together: a piece turned off, a map place not yet open. */
   setAlpha(alpha: number): void {
     for (const o of this.objects) (o as unknown as { setAlpha(a: number): void }).setAlpha(alpha);
   }

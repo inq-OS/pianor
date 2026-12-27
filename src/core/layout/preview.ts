@@ -53,6 +53,8 @@ function added<T>(before: readonly T[], after: readonly T[], key: (g: T) => stri
  * `before` for what an edit would add, `after` for what it would take away (the two layouts are then given the other way round).
  */
 export function addedMarks(before: StaffLayout, after: StaffLayout, on: StaffLayout = before): AddedMarks {
+  // a new grace note moves the notes beside it, and their marks with them: those are not new
+  if (after.graces.length > before.graces.length) return { ...NO_MARKS, graces: added(before.graces, after.graces, graceKey) };
   // a wedge or a mark on a note writes nothing else either; what stands near only moves aside for it (core_09.AC111, AC112)
   const hairpins = onStaff(added(before.hairpins ?? [], after.hairpins ?? [], (h) => [h.system, h.staff, h.kind, r(h.x1), r(h.x2)].join(':')), after, on);
   const articulations = onStaff(added(before.articulations ?? [], after.articulations ?? [], (a) => [a.system, a.staff, r(a.x), a.kind, a.note].join(':')), after, on);

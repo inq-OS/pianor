@@ -471,7 +471,9 @@ export function placeNote(piece: EditorPiece, input: NoteInput): Edit {
   const note: EditorNote = { ...input, alter: input.alter ?? keyAlterOf(piece, input.step, input.bar) };
   const problem = check(piece, note, null);
   if (problem) return refuse(problem);
-  return { ok: true, piece: { ...piece, notes: ordered([...piece.notes, note]) } };
+  // a chord has its marks on every note, so they stay when any of them is taken away (core_09.AC112)
+  const marks = chordOf(piece, note).find((n) => n.marks)?.marks;
+  return { ok: true, piece: { ...piece, notes: ordered([...piece.notes, marks && !note.marks ? { ...note, marks } : note]) } };
 }
 
 /**

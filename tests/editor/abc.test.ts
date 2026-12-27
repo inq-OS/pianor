@@ -11,6 +11,7 @@ import { withKeysPerBar, withMetersPerBar } from '../../src/core/editor/changes'
 import { toggleOrnament } from '../../src/core/editor/ornaments';
 import { fromChart } from '../../src/core/editor/fromChart';
 import { ORNAMENT_KINDS } from '../../src/core/chart/ornaments';
+import { arcInto } from '../../src/core/editor/arcs';
 import { octaveInto } from '../../src/core/editor/octaves';
 import { OCTAVE_LINES } from '../../src/core/chart/octaveLines';
 import { wedgeInto } from '../../src/core/editor/wedges';
@@ -84,7 +85,7 @@ describe('ABC from the editor', () => {
     expect(toMeta(emptyPiece({ title: 'Mine', hands: 'LH', beats: 4, bars: 2 }), { id: 'own-mine', level: 2, author: '  ' }).source).toBe('written in Pianor by a player');
   });
 
-  it('any piece the editor can make compiles, and its chart has exactly the editor\'s notes, ties, pre-notes, ornaments, changes of key and time, octave lines, wedges and marks (property) (core_09.AC35, core_09.AC55, core_09.AC105 to core_09.AC108, core_09.AC110 to core_09.AC112)', async () => {
+  it('any piece the editor can make compiles, and its chart has exactly the editor\'s notes, ties, slurs, pre-notes, ornaments, changes of key and time, octave lines, wedges and marks (property) (core_09.AC35, core_09.AC55, core_09.AC105 to core_09.AC108, core_09.AC110 to core_09.AC112)', async () => {
     const lengths: readonly EditorLength[] = EDITOR_LENGTHS;
     const steps = ['C', 'D', 'E', 'F', 'G', 'A', 'B'] as const;
     await fc.assert(fc.property(
@@ -98,7 +99,8 @@ describe('ABC from the editor', () => {
       // octave lines, each between two of the notes
       fc.array(fc.record({ a: fc.nat(23), b: fc.nat(23), kind: fc.constantFrom(...OCTAVE_LINES) }), { maxLength: 3 }),
       fc.array(fc.record({ a: fc.nat(23), b: fc.nat(23), kind: fc.constantFrom(...HAIRPINS) }), { maxLength: 4 }),
-      (beats, hands, wanted, keys, times, octaves, wedges) => {
+      fc.array(fc.record({ a: fc.nat(23), b: fc.nat(23) }), { maxLength: 4 }),
+      (beats, hands, wanted, keys, times, octaves, wedges, slurs) => {
         const perBar = [beats, ...times];
         const barStarts = perBar.map((_, b) => perBar.slice(0, b).reduce((sum, m) => sum + m * 480, 0));
         let piece = withMetersPerBar(withKeysPerBar(emptyPiece({ title: 'Random', hands, beats, bars: 3 }), keys.map((fifths) => ({ fifths, mode: 'major' as const }))), perBar.map((b) => ({ beats: b })));
@@ -128,6 +130,11 @@ describe('ABC from the editor', () => {
             const tied = before ? toggleTie(piece, before) : null;
             if (tied?.ok) piece = tied.piece;
           }
+        }
+        for (const s of slurs) {
+          const a = piece.notes[s.a % Math.max(1, piece.notes.length)], b = piece.notes[s.b % Math.max(1, piece.notes.length)];
+          const slurred = a && b ? arcInto(piece, a, b) : null;
+          if (slurred?.ok) piece = slurred.piece;
         }
         for (const o of octaves) {
           const a = piece.notes[o.a % Math.max(1, piece.notes.length)], b = piece.notes[o.b % Math.max(1, piece.notes.length)];

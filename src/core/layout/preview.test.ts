@@ -76,6 +76,13 @@ describe('the preview of a pick (d286)', () => {
     expect(addedMarks(plain, dotted, dotted).articulations).toEqual(dotted.articulations);
   });
 
+  it('core_09.AC111 core_09.AC112 a grace note shows beside a mark, a wedge and an octave line that move aside for it', () => {
+    for (const edit of [toggleMark(piece, at(1440, 'G'), 'staccato'), wedgeInto(piece, at(960, 'E'), at(1440, 'G'), 'crescendo'), octaveInto(piece, at(0, 'C'), at(480, 'C'), '8va')]) {
+      const before = made(edit);
+      expect(addedMarks(layoutOf(before), layoutOf(made(graceFromPlace(before, at(960, 'E'), 'D', 4)))).graces).toHaveLength(1);
+    }
+  });
+
   it('core_09.AC112 a note\'s name goes under the dot or the accent at its head, never over it, and the other names stay', () => {
     const plain = layoutOf(piece);
     for (const kind of ['staccato', 'accent'] as const) {

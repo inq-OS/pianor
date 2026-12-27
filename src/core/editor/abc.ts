@@ -83,14 +83,14 @@ function voice(piece: EditorPiece, hand: EditorHand): string {
       // a chord whose every key is tied (or a single tied note) carries the tie mark after its length (core_09.AC13)
       // a dynamic mark goes before the note or chord it is on (core_09.AC16), then its marks (core_09.AC112), then a single note's ornament sign (core_09.AC106)
       const tie = wholeTie ? '-' : '';
+      // a slur's ( goes before the marks, since a dot before it would read as a dotted slur, and its ) right after the chord (core_09.AC30)
+      const open = opens.has(`${b}:${start}`) ? '(' : '';
       const dynamic = chord.find((n) => n.dynamic !== undefined)?.dynamic;
       const sign = ornamentWritten(piece, chord[0]!);
       const marks = marksWritten(piece, chord[0]!).map((m) => ARTICULATION_DECORATION[m]).join('');
-      const prefix = `${dynamic === undefined ? '' : `!${dynamic}!`}${marks}${sign ? `!${ORNAMENT_DECORATION[sign]}!` : ''}`;
-      // a slur's ( goes right before the chord and its ) right after it (core_09.AC30)
-      const open = opens.has(`${b}:${start}`) ? '(' : '';
+      const prefix = `${dynamic === undefined ? '' : `!${dynamic}!`}${open}${marks}${sign ? `!${ORNAMENT_DECORATION[sign]}!` : ''}`;
       const close = closes.has(`${b}:${start}`) ? ')' : '';
-      return { start, text: lineAt('from', b, start) + prefix + open + (pitches.length > 1 ? `[${pitches.join('')}]` : pitches[0]!) + ABC_LENGTH[chord[0]!.length] + tie + close + lineAt('to', b, start) };
+      return { start, text: lineAt('from', b, start) + prefix + (pitches.length > 1 ? `[${pitches.join('')}]` : pitches[0]!) + ABC_LENGTH[chord[0]!.length] + tie + close + lineAt('to', b, start) };
     });
     const events = [
       ...chords,

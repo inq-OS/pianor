@@ -11,7 +11,7 @@ import { BARS_MIN, KEY_HIGH, KEY_LOW, MAX_BARS, gracesOf, handsOf, mapGraces, ke
 import type { Edit, EditorHand, EditorNote, EditorOctave, EditorPiece, EditorSlur, EditorWedge, PlacedRest, Refusal, SlurOnset } from './model';
 import { fittedLines, lineBetween, lineSpan, shiftedLines, withOctaves, withWedges, type HandLine } from './handLines';
 import { octavesOf } from './octaves';
-import { wedgesOf } from './wedges';
+import { pasteWedge, wedgesOf } from './wedges';
 import { fittedSlurs, slurProblem } from './slurRules';
 
 /** Bars `from` to `to`, both included, counted from 0. */
@@ -172,9 +172,7 @@ export function insertBars(before: EditorPiece, at: number, clip: Clip, times = 
       const line = shiftedLines([o], (bar) => at + offset + bar)[0]!;
       if (!lineBetween(next, next.octaves ?? [], o.hand, ...lineSpan(next, line))) next = withOctaves(next, [...(next.octaves ?? []), line]);
     }
-    for (const w of shiftedLines(clip.wedges ?? [], (bar) => at + offset + bar)) {
-      if (!lineBetween(next, next.wedges ?? [], w.hand, ...lineSpan(next, w))) next = withWedges(next, [...(next.wedges ?? []), w]);
-    }
+    for (const w of shiftedLines(clip.wedges ?? [], (bar) => at + offset + bar)) next = pasteWedge(next, w);
   }
   // bars put in after the short last bar make another bar the short one (core_09.AC30)
   return { ok: true, piece: keepInBars(next) };
