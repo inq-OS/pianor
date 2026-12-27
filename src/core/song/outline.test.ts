@@ -113,6 +113,12 @@ describe('the switches of a song', () => {
     expect(press(off.off, off.mix)).toMatchObject({ off: ['b'], changed: true, mix: null });
     // a verse switched off in between: the next press turns the chorus on as ever
     expect(press([...off.off, 'l'], off.mix)).toMatchObject({ off: ['l'], mix: null });
+    // the last written part stays on, which is the choice as it was: the next press turns all on, never nothing
+    const verses = pressLabel(all, ['g', 'a'], 'verse', null), last = pressLabel(all, verses.off, 'verse', verses.mix);
+    expect(last).toMatchObject({ off: ['g', 'a'], mix: null });
+    expect(pressLabel(all, last.off, 'verse', last.mix).off).toEqual(['g']);
+    // a group that is off takes its parts out of the count
+    expect(labelCount(all, ['g'], 'chorus')).toEqual({ on: 0, of: 2 });
     // a choice that was not mixed goes on and off only
     const plain = press([], null);
     expect(press(plain.off, plain.mix).off).toEqual([]);

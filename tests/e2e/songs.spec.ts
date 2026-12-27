@@ -128,7 +128,7 @@ test.describe('songs made of pieces', () => {
     expect(await partsOff(page)).toEqual(['outro']);
     expect(await sceneTexts(page, 'song')).toContain('One part must stay on.');
     // the Verse label in the strip takes both verses out at once
-    await clickButton(page, 'song', await sceneButton(page, 'song', 'Verse'));
+    await clickButton(page, 'song', await sceneButton(page, 'song', 'Verse 2/2'));
     await expect.poll(() => partsOff(page)).toEqual(['outro', 'verse-1', 'verse-2']);
     // the switches are this player's, kept across a reload
     await openGame(page);
@@ -154,14 +154,14 @@ test.describe('songs made of pieces', () => {
     await setPartsOff(page, ['verse-1', 'outro']);
     await expect.poll(paleStars).toBe(5);
     if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/song-part-off.png` });
-    await clickButton(page, 'song', await label('Stars: all parts on.'));
-    await expect.poll(() => sceneTexts(page, 'song')).toContain('Stars: all parts on.');
+    await clickButton(page, 'song', await label('Stars need all parts on.'));
+    await expect.poll(() => sceneTexts(page, 'song')).toContain('Stars need all parts on.');
     if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/song-part-off-why.png` });
     await clickButton(page, 'song', await label('Verse 1/2'));
     await expect.poll(() => partsOff(page)).toEqual(['outro']);
-    await clickButton(page, 'song', await label('Verse'));
+    await clickButton(page, 'song', await label('Verse 2/2'));
     await expect.poll(async () => [...await partsOff(page)].sort()).toEqual(['outro', 'verse-1', 'verse-2']);
-    await clickButton(page, 'song', await label('Verse'));
+    await clickButton(page, 'song', await label('Verse 0/2'));
     await expect.poll(() => partsOff(page)).toEqual(['verse-1', 'outro']);
     expectNoErrors(errors);
   });

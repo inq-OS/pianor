@@ -48,10 +48,10 @@ export function setLabelOn(rows: readonly SongRow[], off: readonly string[], lab
   return { off: now, changed };
 }
 
-/** How many of the rows with `label` are switched on, and of how many. */
+/** How many of the rows with `label` are in the song (a row under a group that is off is not), and of how many. */
 export function labelCount(rows: readonly SongRow[], off: readonly string[], label: string): { on: number; of: number } {
-  const labelled = rows.filter((r) => r.labels.includes(label));
-  return { on: labelled.filter((r) => !off.includes(r.id)).length, of: labelled.length };
+  const labelled = rows.filter((r) => r.labels.includes(label)), set = new Set(off);
+  return { on: labelled.filter((r) => isOn(rows, set, r)).length, of: labelled.length };
 }
 
 /** A mixed choice of a label's parts that presses on the label have covered: the switches as they were, and as the last press left them. */
@@ -69,10 +69,13 @@ export interface LabelMix {
 export function pressLabel(rows: readonly SongRow[], off: readonly string[], label: string, mix: LabelMix | null): { off: string[]; changed: boolean; turnedOff: boolean; mix: LabelMix | null } {
   const kept = mix && mix.label === label && mix.now.length === off.length && mix.now.every((id) => off.includes(id)) ? mix : null;
   if (kept?.allOff) return { off: [...kept.before], changed: true, turnedOff: false, mix: null };
-  const { on, of } = labelCount(rows, off, label), turnedOff = on === of;
+  const labelled = rows.filter((r) => r.labels.includes(label)), of = labelled.length, on = labelled.filter((r) => !off.includes(r.id)).length;
+  const turnedOff = on === of;
   const step = setLabelOn(rows, off, label, !turnedOff);
   const before = kept?.before ?? (on > 0 && on < of ? off : null);
-  return { ...step, turnedOff, mix: before && { label, before, now: step.off, allOff: turnedOff } };
+  // the last written part stays on: when that leaves the choice as it was, there is nothing to bring back
+  const asBefore = before !== null && before.length === step.off.length && before.every((id) => step.off.includes(id));
+  return { ...step, turnedOff, mix: before && !asBefore ? { label, before, now: step.off, allOff: turnedOff } : null };
 }
 
 /**

@@ -401,6 +401,12 @@ export class SongScene extends PixelScene {
 
   /** A label's switch in the strip (rule 16): every part with that label on or off at once, then a mixed choice as it was. */
   private toggleLabel(outline: ResolvedSong, label: string): void {
+    // every part of it inside a group that is off: its switches change nothing to be seen
+    const inside = outline.rows.filter((r) => r.labels.includes(label));
+    if (inside.every((r) => offGroup(outline.rows, r))) {
+      this.say(t('song.groupOff'), inside[0]!.id);
+      return;
+    }
     const step = pressLabel(outline.rows, this.off, label, this.labelMix);
     this.labelMix = step.mix;
     if (step.changed) this.saveOff(step.off);
@@ -1017,9 +1023,9 @@ export class SongScene extends PixelScene {
     return [
       ...edits,
       ...labels.map((label): ToolbarItem => {
-        // some of its parts on: how many, so a mixed choice never looks like all of them off
-        const { on, of } = labelCount(outline.rows, this.off, label), some = on > 0 && on < of;
-        return { label: some ? `${labelText(label)} ${t('song.count', { done: on, of })}` : labelText(label), active: on === of, onClick: () => this.toggleLabel(outline, label) };
+        // of several parts how many are in the song, always, so a mixed choice never looks like all off and the strip never moves
+        const { on, of } = labelCount(outline.rows, this.off, label);
+        return { label: of > 1 ? `${labelText(label)} ${t('song.count', { done: on, of })}` : labelText(label), active: on === of, onClick: () => this.toggleLabel(outline, label) };
       }),
       // named, never the picture alone: the strip draws an item with a picture as the picture only (rule 10)
       { label: t(this.pickKey(), { name }), main: true, disabled: !playable, onClick: () => this.play(outline, row) },

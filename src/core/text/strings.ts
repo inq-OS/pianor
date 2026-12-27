@@ -209,7 +209,7 @@ export const strings = {
   'song.lastPart': 'One part must stay on.',
   'song.switchGroupOff': 'Off with its group',
   'song.groupOff': 'Its group is off.',
-  'song.starsWait': 'Stars: all parts on.',
+  'song.starsWait': 'Stars need all parts on.',
   'song.add': 'Add',
   'song.rename': 'Name',
   'song.move': 'Move',
