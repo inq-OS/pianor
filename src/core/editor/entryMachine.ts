@@ -3,6 +3,7 @@
  * staff, holding it grows it live, releasing it fixes its length, and keys pressed within `chordMs` of each other form a
  * chord. Every entry is an item, so backspace can take the last one back. Time comes in as `atMs`; nothing reads a clock.
  */
+import { keyAtBar } from './changes';
 import {
   autoLength, findNote, LENGTH_TICKS, placeNote, placeRest, placedRests, removeNote, removeRest, restLengthFor,
   type EditorHand, type EditorLength, type EditorPiece, type NoteRef,
@@ -82,9 +83,9 @@ export function entryDown(s: EntryState, key: EntryKey, atMs: number, o: EntryOp
     const joinIndex = s.items.findIndex((item, i) => i >= open.item && item.hand === hand && !item.rest);
     const join = joinIndex >= 0 ? s.items[joinIndex] : undefined;
     if (join) {
-      const edit = placeNote(s.piece, { hand, bar: join.bar, start: join.start, length: itemLength(s.piece, join), ...spellKey(s.piece, key) });
+      const edit = placeNote(s.piece, { hand, bar: join.bar, start: join.start, length: itemLength(s.piece, join), ...spellKey(keyAtBar(s.piece, join.bar), key) });
       if (!edit.ok) return s;
-      const ref: NoteRef = { hand, bar: join.bar, start: join.start, ...spellKey(s.piece, key) };
+      const ref: NoteRef = { hand, bar: join.bar, start: join.start, ...spellKey(keyAtBar(s.piece, join.bar), key) };
       const items = s.items.map((item, i) => (i === joinIndex ? { ...item, notes: [...item.notes, ref] } : item));
       return { ...s, piece: edit.piece, items, held: withKey(joinIndex), lastHand: hand };
     }
@@ -109,7 +110,7 @@ export function entryDown(s: EntryState, key: EntryKey, atMs: number, o: EntryOp
     piece = edit.piece;
     item = { hand, bar, start, rest: true, notes: [] };
   } else {
-    const spelled = spellKey(piece, key);
+    const spelled = spellKey(keyAtBar(piece, bar), key);
     const edit = placeNote(piece, { hand, bar, start, length, ...spelled });
     if (!edit.ok) return s;
     piece = edit.piece;

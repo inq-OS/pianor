@@ -35,7 +35,7 @@ export const HELP_TOPICS = {
   shapeTrainer: { staff: '#staff', key: 'shapes.keyTip', shape: 'shapes.shapeTip', hand: ['shapes.rh', 'shapes.lh'], hearts: '#hearts' },
   touchTrainer: { staff: '#staff', touch: 'touch.touchTip', hand: ['shapes.rh', 'shapes.lh'], xp: '#xpPot' },
   rhythm: { staff: '#staff', round: '#roundRow', lane: '#lane:student', step: 'rhythm.levelTip', lesson: 'rhythm.lessonTip', new: 'rhythm.newTip' },
-  firstSight: { staff: '#staff', count: null, new: 'sight.newTip', tempo: 'sight.tempoTip', cover: 'sight.coverTip', focus: ['sight.focus.any', 'sight.focus.piece', 'sight.focus.rhythm', 'sight.focus.key', 'sight.focus.staves'] },
+  firstSight: { staff: '#staff', count: null, new: 'sight.newTip', tempo: 'sight.tempoTip', cover: 'sight.coverTip', focus: ['sight.focus.any', 'sight.focus.piece', 'sight.focus.rhythm', 'sight.focus.key', 'sight.focus.staves', 'sight.focus.manouche', 'sight.focus.cool', 'sight.focus.blues'], raised: null },
   colorRow: { dots: null, again: 'young.row.again', next: 'young.row.next' },
   colorShelf: { songs: null },
   lessonBook: { lesson: null, areas: ['lessons.area.A', 'menu.next'] },

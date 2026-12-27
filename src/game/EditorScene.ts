@@ -14,6 +14,7 @@ import { deleteNotes, eraseBefore, nearestPitch, pitchAbove, snapToNote, stepsTo
 import { samePitchNotAdjacent, tieAll } from '../core/editor/ties';
 import { addArc, arcInto, curveOn, removeArc } from '../core/editor/arcs';
 import { slurBars, tieBars } from '../core/editor/rangeArcs';
+import { keyAtBar, meterAtBar } from '../core/editor/changes';
 import { graceFromKey, graceFromPlace, graceItem } from '../core/editor/graces';
 import { BAR_NUMBER, barNumbersToShow, barOfNumberAt, type BarNumber } from '../core/layout/barNumbers';
 import { addedMarks, NO_MARKS, pendingArc, slurPoints, tiePoints, type AddedMarks } from '../core/layout/preview';
@@ -30,8 +31,8 @@ import { amend, canRedo, canUndo, mapEvery, push, redo, startHistory, undo, type
 import { debugLog } from '../core/debug/debugLog';
 import { entryBackspace, entryDown, entryTick, entryUp, moveCursor, nextEntryPlace, startEntry, type EntryKey, type EntryOptions, type EntryState } from '../core/editor/entryMachine';
 import { CLICK_LEVELS, DEFAULT_ENTRY_PREFS, ENTRY_PREFS_KEY, nextClick, parseEntryPrefs, serializeEntryPrefs, takeGridOf, writeModeOf, type ClickLevel, type EntryPrefs, type WriteMode } from '../core/editor/entryPrefs';
-import { placeOfTick, holdsKey, playOn, rangeTicks, silenceLeft, TAKE_GRID_TICKS, TAKE_PERCENTS, takeBpm, takeStartBar, takeTick, writePunch, writeTake, type PlayingOn, type TakeGrid, type TakeKey, type TakePercent, type TakeResult } from '../core/editor/recordTake';
-import { beatQuarters, PPQ, pulsesPerBar } from '../core/chart/time';
+import { placeOfTick, holdsKey, playOn, rangeTicks, silenceLeft, TAKE_GRID_TICKS, TAKE_PERCENTS, takeBpm, takeClicks, takeStartBar, takeTick, writePunch, writeTake, type PlayingOn, type TakeGrid, type TakeKey, type TakePercent, type TakeResult } from '../core/editor/recordTake';
+import { PPQ } from '../core/chart/time';
 import { cursorAfter, cursorOf, spellKey, staffFor, type StaffMode } from '../core/editor/playEntry';
 import type { NoteEvent } from '../core/judge/types';
 import { hitTest, placeClick, pointOf, targetOf, type ActionTarget, type EntryMode, type Hit, type HitReach } from '../core/editor/hitTest';
@@ -898,7 +899,8 @@ export class EditorScene extends PixelScene {
   private showKeyName(system: number): void {
     const spot = this.layout ? keyNameSpot(this.layout, system) : null;
     if (!spot || !this.ghostLabel || this.layout?.systems[system]?.page !== this.page) return;
-    const name = keyName(this.piece.fifths, this.piece.mode, contextOf(this).profiles.noteNaming);
+    const { fifths, mode } = keyAtBar(this.piece, Math.max(0, this.layout?.bars.findIndex((b) => b.system === system) ?? 0));
+    const name = keyName(fifths, mode, contextOf(this).profiles.noteNaming);
     this.ghostLabel.setText(name).setPosition(this.staffLeft + spot.x, this.staffTop + spot.y).setVisible(true);
   }
 
@@ -1505,7 +1507,7 @@ export class EditorScene extends PixelScene {
     if (dy === 0) return;
     // stops at the longest length the bar holds (no whole note in 3/4), like the length buttons, and at the eighth
     const next = cycleLength(this.length, dy < 0 ? 'longer' : 'shorter');
-    if (lengthsFor(this.piece).includes(next)) this.chooseLength(next);
+    if (this.lengthsHere().includes(next)) this.chooseLength(next);
   }
 
   /**
@@ -2064,8 +2066,13 @@ export class EditorScene extends PixelScene {
     if (next !== this.piece) this.change(next);
   }
 
+  /** The lengths the bar in hand can hold, in its own time: the selected note's, else the cursor's (core_09.AC108). */
+  private lengthsHere(): EditorLength[] {
+    return lengthsFor(meterAtBar(this.piece, this.selected?.bar ?? this.keyCursor?.bar ?? 0));
+  }
+
   private chooseLength(length: EditorLength): void {
-    if (!lengthsFor(this.piece).includes(length)) {
+    if (!this.lengthsHere().includes(length)) {
       this.say(t('editor.why.bar-line'), MESSAGE_MS);
       return;
     }
@@ -2130,7 +2137,7 @@ export class EditorScene extends PixelScene {
     // opening the notes' or the rests' menu writes with that item from now on; the bubble on a note (`ofNote`, its length)
     // changes that note and leaves notes or rests as they are (ft_1_02d.AC55)
     if (ofNote === undefined) this.setEntry(kind);
-    const allowed = lengthsFor(this.piece);
+    const allowed = this.lengthsHere();
     // with a note selected a pick changes its length: a length that does not fit it there is greyed too (ft_1_02d.AC39)
     const selected = this.selected;
     const fits = (l: EditorLength) => allowed.includes(l) && (!selected || setLength(this.piece, selected, l).ok);
@@ -2590,7 +2597,7 @@ export class EditorScene extends PixelScene {
           this.pianoBar = null;
           const picks = this.pickWaits();
           this.pressNote(n.index, 'select', false);
-          if (!picks) this.openBubble(null, { page: 0 });
+          if (!picks) this.openBubble(null);
         },
       }];
     });
@@ -2705,11 +2712,11 @@ export class EditorScene extends PixelScene {
     const range = this.barSel;
     const startBar = range?.from ?? takeStartBar(base);
     const bpm = takeBpm(bpmOf(base), this.takePercent);
-    const meter = meterOf(base);
-    const beatTicks = beatQuarters(meter) * PPQ;
+    const { changes, ...clicks } = takeClicks(base, startBar);
+    const beatTicks = clicks.beatQuarters * PPQ;
     // a pick-up bar starts part-way through a whole bar: its clicks are the bar's last beats
     const offset = startBar === 0 && base.pickup ? barTicks(base) - pickupTicks(base) : 0;
-    if (this.takeClick !== 'off') contextOf(this).audio.metronome.start({ share: CLICK_LEVELS[this.takeClick], bpm, beatsPerBar: pulsesPerBar(meter), beatQuarters: beatQuarters(meter), startAtMs: atMs, firstBeat: Math.round(offset / beatTicks) });
+    if (this.takeClick !== 'off') contextOf(this).audio.metronome.start({ share: CLICK_LEVELS[this.takeClick], bpm, ...clicks, changes, startAtMs: atMs, firstBeat: Math.round(offset / beatTicks) });
     this.take = { base, startBar, startMs: atMs, bpm, keys: [], step: -1, changed: true, range };
     this.showListen(true);
     this.say(t(range ? 'editor.take.punch' : 'editor.take.on'), MESSAGE_MS);
@@ -2720,10 +2727,10 @@ export class EditorScene extends PixelScene {
     const take = this.take;
     if (!take) return;
     const now = takeTick(this.nowMs(), take.startMs, take.bpm);
-    const meter = meterOf(take.base);
-    const beats = TAKE_SILENT_BARS * pulsesPerBar(meter);
+    const clicks = takeClicks(take.base, take.startBar);
+    const beats = TAKE_SILENT_BARS * clicks.beatsPerBar;
     if (take.range && now >= rangeTicks(take.base, take.range)) return this.stopTake();
-    const left = take.range ? beats : silenceLeft(take.keys, now, beatQuarters(meter) * PPQ, beats);
+    const left = take.range ? beats : silenceLeft(take.keys, now, clicks.beatQuarters * PPQ, beats);
     if (left === 0) return this.stopTake();
     this.showTakeMark(left / beats);
     const step = Math.floor(now / TAKE_GRID_TICKS[this.takeGrid]);
@@ -2772,7 +2779,7 @@ export class EditorScene extends PixelScene {
     const place = placeOfTick(piece, take.startBar, tick);
     if (place) {
       const last = take.keys[take.keys.length - 1];
-      const pitch = last ? spellKey(piece, last.midi) : { step: 'B' as Step, octave: 4 };
+      const pitch = last ? spellKey(keyAtBar(piece, place.bar), last.midi) : { step: 'B' as Step, octave: 4 };
       this.keyCursor = { hand: last ? staffFor(last.midi, this.staffMode) : 'RH', bar: place.bar, start: place.start, step: pitch.step, octave: pitch.octave };
       this.follow = place.bar;
     }
@@ -2795,7 +2802,7 @@ export class EditorScene extends PixelScene {
     // bars played again to their end are written whole; stopped early, only as far as the last key sounded
     const ran = take.range !== null && now >= rangeTicks(take.base, take.range);
     const end = ran ? now : take.keys.filter((k) => holdsKey(k.midi)).reduce((m, k) => Math.max(m, k.up ?? now), 0);
-    if (ran) this.playingOn = { held: take.keys.filter((k) => k.up === null).map((k) => k.midi), lastMs: nowMs, restMs: (beatQuarters(meterOf(take.base)) * 60_000) / take.bpm };
+    if (ran) this.playingOn = { held: take.keys.filter((k) => k.up === null).map((k) => k.midi), lastMs: nowMs, restMs: (takeClicks(take.base, take.startBar).beatQuarters * 60_000) / take.bpm };
     const { piece, dropped } = this.takeWritten(take, end);
     this.entryState = startEntry(take.base);
     if (piece !== take.base && take.keys.length > 0) this.apply({ ok: true, piece }, null);

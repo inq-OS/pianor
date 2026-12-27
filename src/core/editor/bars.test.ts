@@ -166,9 +166,35 @@ describe('pasting and inserting bars', () => {
     expect(three.bars).toBe(8);
   });
 
-  it('refuses a paste into a piece of another meter, with a reason', () => {
+  it('core_09.AC108 bars pasted into a piece in another time keep their time, and the bars after them theirs', () => {
     const clip = copyBars(piece({ notes: [note()] }), range(0));
-    expect(insertBars(piece({ beats: 3 }), 0, clip)).toEqual({ ok: false, reason: 'meter' });
+    const pasted = ok(insertBars(piece({ beats: 3, notes: [note({ bar: 1 })] }), 1, clip));
+    expect([pasted.beats, pasted.meters]).toEqual([3, [{ bar: 1, beats: 4 }, { bar: 2, beats: 3 }]]);
+    expect(pasted.notes.map((n) => n.bar).sort()).toEqual([1, 2]);
+    expect(pieceProblem(pasted)).toBeNull();
+  });
+
+  it('core_09.AC107, core_09.AC108 the music after a cut or an insert keeps its key and its time', () => {
+    const p = piece({ notes: [note({ bar: 5 })], keys: [{ bar: 2, fifths: 1, mode: 'major' }, { bar: 5, fifths: -1, mode: 'major' }], meters: [{ bar: 5, beats: 3 }] });
+    const { piece: after } = cutBars(p, range(1, 3));
+    expect([after.fifths, after.keys, after.meters]).toEqual([0, [{ bar: 1, fifths: 1, mode: 'major' }, { bar: 2, fifths: -1, mode: 'major' }], [{ bar: 2, beats: 3 }]]);
+    // with the first bars gone, the key and the time of the bar now first are the piece's own
+    const first = cutBars(p, range(0, 4)).piece;
+    expect([first.fifths, first.keys, first.beats, first.meters]).toEqual([-1, undefined, 3, undefined]);
+    // blank bars take the key and the time of the bar before them
+    const wider = ok(insertBlankBars(p, 5, 2));
+    expect([wider.keys, wider.meters]).toEqual([[{ bar: 2, fifths: 1, mode: 'major' }, { bar: 7, fifths: -1, mode: 'major' }], [{ bar: 7, beats: 3 }]]);
+    expect(changedBar(p, { ...p, keys: [{ bar: 2, fifths: 1, mode: 'major' }] })).toBe(5);
+    // pasted over, the bars stay in the key that was there
+    const over = ok(replaceBars(p, range(2), copyBars(p, range(0))));
+    expect(over.keys).toEqual(p.keys);
+  });
+
+  it('core_09.AC107 a move by step takes the key of its own bar, and a grace group moves with its note', () => {
+    const p = piece({ keys: [{ bar: 1, fifths: 1, mode: 'major' }], notes: [note({ step: 'E' }), note({ bar: 1, step: 'E', grace: { step: 'C', octave: 4, alter: 0, slash: false }, moreGraces: [{ step: 'D', octave: 4, alter: 0 }] })] });
+    const up = ok(moveBars(p, range(0, 1), 1, 'step'));
+    expect(up.notes.map((n) => [n.step, n.alter])).toEqual([['F', 0], ['F', 1]]);
+    expect([up.notes[1]!.grace?.step, up.notes[1]!.moreGraces?.[0]?.step]).toEqual(['D', 'E']);
   });
 
   it('refuses a paste that would go past the longest piece, with a reason', () => {
@@ -362,11 +388,12 @@ describe('pasting bars', () => {
     expect(pasteAt(p, null, false, null, clip).range).toEqual(range(p.bars));
   });
 
-  it('refuses a clip in another meter, with a reason', () => {
+  it('core_09.AC108 a clip in another time brings its time, and the bars around it keep theirs', () => {
     const p = piece({ beats: 3, notes: [single(0)] });
     const other = copyBars(piece({ notes: [single(0)] }), range(0));
-    const result = pasteAt(p, range(0), true, null, other);
-    expect(result.edit.ok).toBe(false);
+    const pasted = ok(pasteAt(p, range(0), true, null, other).edit);
+    expect([pasted.beats, pasted.meters]).toEqual([3, [{ bar: 1, beats: 4 }, { bar: 2, beats: 3 }]]);
+    expect(ok(replaceBars(p, range(0), other))).toMatchObject({ beats: 4, meters: [{ bar: 1, beats: 3 }] });
   });
 });
 

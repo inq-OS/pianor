@@ -143,6 +143,8 @@ export const IN_PLAY_KEYS: readonly StringKey[] = [
   // First sight's numbers after a passage (ft_1_49.AC8): a count and the XP
   'sight.count',
   'sight.xp',
+  // the level a passage is raised to by its focus (ft_1_58.AC19)
+  'sight.raised',
 ];
 
 const DYNAMICS = 'shown with the note-name hints, the word teaches the sign beside it (core_09.AC15)';

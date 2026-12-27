@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { LIST_BOTTOM_MARGIN, pagerBoxes } from '../../../core/layout/cardGrid';
 import type { PageSlice } from '../../../core/layout/paging';
 import { ART_DETAIL, FRAME_ROWS, VINE_ROWS, frameCorners, frameView, toolbarLayout, type FrameView } from '../../../core/layout/frame';
-import { BUBBLE_SLOTS, PIN_EDGE, SLIDER_CELLS, bubbleLayout, nextChoice, settingsBar, settingsColumn, settingsTooltipBox, crosshairLines, sausageOutline, bubblePage, bubblePress, bubbleTooltipBox, cellSpan, keyBadgeBox, pinFlow, PIN_DENSE, pinRows, sliderArc, sliderFraction, sliderPoint, sliderStep, twoFingerTap, twoFingersSlid, wheelChoice, type BubbleLayout, type SliderArc } from '../../../core/layout/bubble';
+import { BUBBLE_SLOTS, PIN_EDGE, SLIDER_CELLS, bubbleLayout, nextChoice, settingsBar, settingsColumn, settingsTooltipBox, crosshairLines, sausageOutline, bubbleRing, bubblePress, bubbleTooltipBox, cellSpan, keyBadgeBox, pinFlow, PIN_DENSE, pinRows, sliderArc, sliderFraction, sliderPoint, sliderStep, twoFingerTap, twoFingersSlid, wheelChoice, type BubbleLayout, type SliderArc } from '../../../core/layout/bubble';
 import type { PixelView } from '../../../core/layout/pixelView';
 import type { EndKeys } from '../../../core/navigation/pianoNavigation';
 import { planLines, rowTags } from '../../../core/layout/navLines';
@@ -177,6 +177,23 @@ function ringChoices(open: ToolbarItem | null | undefined): readonly (MenuItem |
   return open.menu?.items() ?? [];
 }
 
+/**
+ * What is open on the bubble: the option in slot `open`, its choices on the outer ring, or the slider in their place, its
+ * own or that of its choice `choice` (`tuned`, ft_1_20.AC26).
+ */
+function openOption(slots: readonly (ToolbarItem | null)[], at: { open?: number; choice?: number }): { open: ToolbarItem | null | undefined; tuned: MenuItem | null | undefined; sliding: BubbleSlider | undefined; choices: readonly (MenuItem | null)[] } {
+  const open = at.open !== undefined ? slots[at.open] : undefined;
+  const picked = at.choice !== undefined ? ringChoices(open)[at.choice] : undefined;
+  const tuned = picked?.slider ? picked : undefined;
+  return { open, tuned, sliding: tuned?.slider ?? open?.slider, choices: tuned ? [] : ringChoices(open) };
+}
+
+/** A bubble option as a choice of a group. */
+function choiceOf(item: ToolbarItem): MenuItem {
+  const { label, icon, tooltip, active, disabled, keepCase, fineIcon, onClick } = item;
+  return { label, ...(icon ? { icon } : {}), ...(tooltip ? { tooltip } : {}), ...(active ? { active } : {}), ...(disabled ? { disabled } : {}), ...(keepCase ? { keepCase } : {}), ...(fineIcon ? { fineIcon } : {}), onPick: onClick };
+}
+
 /** An open slider: its option, the value shown, whether its knob is held, and how it is moved (`keep` keeps the value). */
 interface OpenSlider {
   item: BubbleSlider;
@@ -264,6 +281,8 @@ export interface MenuItem {
   preview?: (on: boolean) => void;
   /** A pick changes a setting and leaves the bubble open on the same ring, its pictures drawn again (d282: a group of settings). `onPick` then returns when the change is done. */
   stay?: boolean;
+  /** A choice of a bubble's group that sets a value in a range (ft_1_20.AC26): a pick shows its slider in place of the group's choices, and `onPick` is not called. */
+  slider?: BubbleSlider;
   onPick: () => unknown;
 }
 
@@ -391,9 +410,7 @@ export abstract class PixelScene extends Phaser.Scene {
   private backAction: (() => void) | null = null;
   /** The frame this screen is drawn in: with or without the toolbar and the band (ft_1_20), set before `draw`. */
   private screenFrame!: FrameView;
-  /** The bubble's page (More in its last slot turns it, ft_1_20.AC19); kept over redraws. */
   /** Pinned actions the strip had no room for: they go into the bubble's empty slots (ft_1_20.AC21). */
-  private bubblePageNo = 0;
   private stripOverflow: ToolbarItem[] = [];
   /** The settings bar's buttons as last drawn (ft_1_20.AC31), with their items and boxes in art pixels. */
   private settingCells: { item: ToolbarItem; rect: Rect; button: PixelButton }[] = [];
@@ -1163,7 +1180,6 @@ export abstract class PixelScene extends Phaser.Scene {
     this.focusIndex = -1;
     this.focusShown = false;
     this.lastFocusRect = null;
-    this.bubblePageNo = 0;
     if (this.framed) this.cameras.main.setBackgroundColor(PALETTE[C.night]);
     // the pointer left the canvas (up into the toolbar, or down to the on-screen keys): no button stays lit or keeps its tooltip
     this.input.on('gameout', () => { this.buttons.forEach((b) => b.leave()); this.helpButton?.leave(); this.reportButton?.leave(); });
@@ -2417,10 +2433,11 @@ export abstract class PixelScene extends Phaser.Scene {
     return [];
   }
 
-  /** Stops the play here as the piano's notes do (ft_1_90 rule 11), if it can be stopped now; what it returns lets it go on. */
+  /** Stops the play here as the piano's notes do (ft_1_90 rule 11), if it can be stopped now; what it returns lets it go on, or asks it anew where it could not be. */
   holdPlayHere(): () => void {
     const play = this.playedHere();
-    if (!play || play.when?.() === false || play.asks?.()) return () => undefined;
+    if (!play || play.asks?.()) return () => undefined;
+    if (play.when?.() === false) return () => play.anew?.();
     play.held?.();
     return () => play.back?.();
   }
@@ -2452,7 +2469,7 @@ export abstract class PixelScene extends Phaser.Scene {
     const keysAction = !this.screenFrame.toolbar && this.toolbarKeys;
     if (keysAction) actions.push({ label: t('settings.keyboard'), icon: ICONS.freePlay, onClick: () => context.keyboardSwitch.toggle() });
     let bubble = this.hasBubble;
-    const moreItem: ToolbarItem = { label: t('band.more'), icon: TOOL_ICONS.more, onClick: () => this.openBubble(null, { page: 0 }) };
+    const moreItem: ToolbarItem = { label: t('band.more'), icon: TOOL_ICONS.more, onClick: () => this.openBubble(null) };
     const settings = this.settingsItems();
     /** Where the strip's left group ends, where its main action begins, and the settings bar between them. */
     const barAt = (list: readonly ToolbarItem[], flow: ReturnType<typeof pinFlow>, from = 0) => {
@@ -2576,7 +2593,7 @@ export abstract class PixelScene extends Phaser.Scene {
       if (this.menuOpen) return;
       const at = this.artPoint(p);
       if (this.hasBubbleAt(at) || this.stripOverflow.length > 0) {
-        this.openBubble(at, { page: 0 });
+        this.openBubble(at);
         if (this.bubbleIsOpen) this.bubbleOpeningPress = p.downTime;
       }
       return;
@@ -2591,7 +2608,7 @@ export abstract class PixelScene extends Phaser.Scene {
       // machine): that gesture is the two fingers', never a long press of one
       if (this.manyFingers) return;
       this.bubbleFreshTouch = true;
-      this.openBubble(at, { page: 0 });
+      this.openBubble(at);
     });
     // a ring fills round the finger from a moment in, so the student sees that holding on opens something
     const ring = this.add.graphics().setDepth(MENU_DEPTH);
@@ -2657,7 +2674,7 @@ export abstract class PixelScene extends Phaser.Scene {
       this.twoFinger = { ids: [one!.identifier, two!.identifier], start: [first, second].map((f) => ({ x: f.x, y: f.y })) };
       // both lifts pick nothing, whichever frames they come on (the count is cleared once every finger is up)
       this.bubbleTouchLifts = 2;
-      this.openBubble(art, { page: 0 });
+      this.openBubble(art);
     };
     const move = (e: TouchEvent) => {
       const two = this.twoFinger;
@@ -2719,14 +2736,19 @@ export abstract class PixelScene extends Phaser.Scene {
     return true;
   }
 
+  /** Esc: with the keyboard on an option's choices back to the option, from a group's slider to its choices; else the menu closes. */
+  private stepBack(): void {
+    const { menu, focusedButton: at } = this;
+    if (menu?.option && at && (menu.slider || menu.outer?.includes(at))) menu.option();
+    else this.closeMenu();
+  }
+
   /** The keys the open menu or bubble takes before the screen sees them: Esc, the arrows, Enter and Space; true when taken. */
   private openMenuKey(e: KeyboardEvent): boolean {
     if (e.key === 'Escape' && this.menuOpen) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      // with the keyboard on an option's choices Esc goes back to the option, and closes the bubble from there
-      if (this.menu?.option && this.focusedButton && this.menu.outer?.includes(this.focusedButton)) this.menu.option();
-      else this.closeMenu();
+      this.stepBack();
       return true;
     }
     if (this.sliderKey(e)) return true;
@@ -2762,8 +2784,13 @@ export abstract class PixelScene extends Phaser.Scene {
       e.preventDefault();
       e.stopImmediatePropagation();
       const focused = this.focusedButton?.rect;
-      this.openBubble(focused ? { x: focused.x + focused.width / 2, y: focused.y + focused.height / 2 } : null, { keyboard: true, page: 0 });
+      this.openBubble(focused ? { x: focused.x + focused.width / 2, y: focused.y + focused.height / 2 } : null, { keyboard: true });
     }
+  }
+
+  /** A bubble slot whose choices open on the outer ring (d282): a group of the screen's rarer options. */
+  protected groupItem(label: string, icon: Bitmap, items: MenuItem[]): ToolbarItem {
+    return { label, icon, tooltip: label, onClick: () => undefined, menu: { items: () => items, cell: { w: 18, h: 18 }, columns: items.length, group: true } };
   }
 
   /** Whether the bubble is open (an end-to-end test or a screen that takes the piano's keys closes it, ft_1_20.AC22). */
@@ -2772,24 +2799,34 @@ export abstract class PixelScene extends Phaser.Scene {
   }
 
   /**
-   * Opens the bubble (ft_1_20, d282) round `at` (art pixels; null: over More, from the strip) with the options for what is
-   * there, each in its fixed slot; `open` shows that slot's choices in a row beside the ring. A pick does it and closes the
-   * bubble; a worn option switches and opens the bubble again where it was; More in the last slot turns to the next options.
+   * The bubble's options for what is at `at`, slot by slot (at most `BUBBLE_SLOTS`), null with none: the screen's own, then
+   * the pinned actions the strip had no room for in the empty slots.
    */
-  openBubble(at: { x: number; y: number } | null, options: { open?: number; keyboard?: boolean; page?: number; focus?: string } = {}): void {
-    const target = at;
-    const listed = [...(this.bubbleOptions(target) ?? [])];
-    // the pinned actions the strip had no room for take the empty slots
+  private bubbleSlots(at: { x: number; y: number } | null): (ToolbarItem | null)[] | null {
+    const listed = [...(this.bubbleOptions(at) ?? [])];
     for (const extra of this.stripOverflow) {
       const free = listed.findIndex((o, i) => o === null && i < BUBBLE_SLOTS);
       if (free >= 0) listed[free] = extra;
       else listed.push(extra);
     }
-    if (listed.every((o) => o === null)) return;
+    if (listed.every((o) => o === null)) return null;
+    const { ring, rest } = bubbleRing(listed.length);
+    const slots = ring.map((i) => listed[i] ?? null);
+    // more than the ring holds (a long list on the telephone): the rest are the choices of a group in the last slot
+    if (rest.length > 0) slots.push(this.groupItem(t('band.more'), TOOL_ICONS.more, rest.flatMap((i) => (listed[i] ? [choiceOf(listed[i])] : []))));
+    return slots;
+  }
+
+  /**
+   * Opens the bubble (ft_1_20, d282) round `at` (art pixels; null: over More, from the strip) with the options for what is
+   * there, each in its fixed slot; `open` shows that slot's choices in a row beside the ring. A pick does it and closes the
+   * bubble; a worn option switches and opens the bubble again where it was. `choice` shows the slider of that choice of the
+   * open group (ft_1_20.AC26) in place of the group's choices; a press on the group's slot goes back to them.
+   */
+  openBubble(at: { x: number; y: number } | null, options: { open?: number; choice?: number; keyboard?: boolean; focus?: string } = {}): void {
+    const slots = this.bubbleSlots(at);
+    if (!slots) return;
     this.closeMenu();
-    if (options.page !== undefined) this.bubblePageNo = options.page;
-    const paging = bubblePage({ options: listed.length, page: this.bubblePageNo });
-    this.bubblePageNo = paging.page;
     const strip = this.screenFrame.band;
     // never under the top strip between the door and the gear (the piece maker's title is a text field over the canvas)
     const top = this.screenFrame.toolbar ? 0 : this.cornerStrip.rows;
@@ -2799,9 +2836,8 @@ export abstract class PixelScene extends Phaser.Scene {
     // the bubble never lies over the strip (from More it stands on the strip over More: the pointer goes straight up to it)
     if (strip) bounds.h = this.mainRows - top;
     const centre = at ? this.bubbleAim(at) : more ? { x: more.x + more.w / 2, y: more.y } : { x: bounds.w / 2, y: bounds.y + bounds.h / 2 };
-    const open = options.open !== undefined ? listed[paging.slots[options.open] as number] : undefined;
-    const choices = ringChoices(open);
-    const layout = bubbleLayout({ at: centre, options: BUBBLE_SLOTS, screen: bounds, avoid: this.bubbleKeepClear(), ...(open && options.open !== undefined ? { open: { option: options.open, choices: open.slider ? SLIDER_CELLS : choices.length } } : {}) });
+    const { open, tuned, sliding, choices } = openOption(slots, options);
+    const layout = bubbleLayout({ at: centre, options: BUBBLE_SLOTS, screen: bounds, avoid: this.bubbleKeepClear(), ...(open && options.open !== undefined ? { open: { option: options.open, choices: sliding ? SLIDER_CELLS : choices.length } } : {}) });
     const container = this.add.container(this.root.x, this.root.y).setScale(this.px.scale).setDepth(MENU_DEPTH);
     // the catcher takes every press outside the bubble and closes it on release, so the press never reaches the screen
     // under it; the lift of the long press that opened it is not such a press
@@ -2900,19 +2936,12 @@ export abstract class PixelScene extends Phaser.Scene {
       buttons.push(button);
       return button;
     };
-    paging.slots.forEach((slot, i) => {
+    slots.forEach((item, i) => {
       const r = layout.options[i]!;
-      if (slot === 'more') {
-        const turn = () => this.openBubble(at, { page: this.bubblePageNo + 1, ...(options.keyboard ? { keyboard: true } : {}) });
-        ring.push(make(r, { label: t('band.more'), icon: TOOL_ICONS.more, onClick: () => undefined }, turn));
-        sectorPick[i] = turn;
-        return;
-      }
-      const item = slot === null ? null : listed[slot];
       if (!item) return;
       const pick = () => {
         if (item.menu || item.slider) {
-          this.openBubble(at, { ...(options.open === i ? {} : { open: i }), ...(options.keyboard ? { keyboard: true, focus: item.label } : {}) });
+          this.openBubble(at, { ...(options.open === i && !tuned ? {} : { open: i }), ...(options.keyboard ? { keyboard: true, focus: item.label } : {}) });
           return;
         }
         this.closeMenu();
@@ -2920,10 +2949,12 @@ export abstract class PixelScene extends Phaser.Scene {
         // a worn option leaves the bubble open, so several can be set in a row
         if (item.worn) this.time.delayedCall(0, () => this.openBubble(at, options.keyboard ? { keyboard: true, focus: item.label } : {}));
       };
-      ring.push(make(r, item, pick, item.preview));
+      // while one of its sliders is open the group wears that slider's picture and name, lit: a press on it goes back
+      const face = options.open === i && tuned ? { ...item, active: true, label: tuned.label, tooltip: tuned.label, ...(tuned.icon ? { icon: tuned.icon } : {}) } : item;
+      ring.push(make(r, face, pick, item.preview));
       if (!item.disabled) sectorPick[i] = pick;
     });
-    held.slider = this.mountSlider(container, catcher, layout, open?.slider);
+    held.slider = this.mountSlider(container, catcher, layout, sliding);
     // the open choices in their order along the outer ring, for the arrows, and their previews, shown once the pointer rests
     const outer: PixelButton[] = [];
     const choicePreviews: ((on: boolean) => void)[] = [];
@@ -2939,6 +2970,10 @@ export abstract class PixelScene extends Phaser.Scene {
         choicePreview[j] = pointed.near;
       }
       const pick = () => {
+        if (choice.slider && options.open !== undefined) {
+          this.openBubble(at, { open: options.open, choice: j, focus: choice.label, ...(options.keyboard ? { keyboard: true } : {}) });
+          return;
+        }
         if (choice.stay && options.open !== undefined) {
           const open = options.open;
           // the bubble opens again once the change is done, or failed: it never stays shut on a change that went wrong
@@ -2968,9 +3003,10 @@ export abstract class PixelScene extends Phaser.Scene {
       container.once('destroy', () => keys.destroy(true));
       for (const badge of badges) badge(keys);
     }
-    const optionPreviews = paging.slots.flatMap((slot) => (typeof slot === 'number' && listed[slot]?.preview ? [listed[slot].preview] : []));
+    const optionPreviews = slots.flatMap((slot) => (slot?.preview ? [slot.preview] : []));
     const reopen = (focus: string | undefined) => this.openBubble(at, { ...options, ...(focus !== undefined ? { focus } : {}) });
-    this.menu = { container, buttons, focusBefore: this.focusNow(), bubble: true, centre: layout.centre, aim, reopen, ring, outer, ...(outer.length > 0 && open ? { option: () => this.openBubble(at, { ...(options.keyboard ? { keyboard: true } : {}), focus: open.label }) } : {}), previews: [...optionPreviews, ...choicePreviews], ...(held.slider ? { slider: held.slider } : {}) };
+    this.menu = { container, buttons, focusBefore: this.focusNow(), bubble: true, centre: layout.centre, aim, reopen, ring, outer, ...(tuned && options.open !== undefined ? { option: () => this.openBubble(at, { open: options.open!, ...(options.keyboard ? { keyboard: true } : {}), focus: tuned.label }) }
+      : outer.length > 0 && open ? { option: () => this.openBubble(at, { ...(options.keyboard ? { keyboard: true } : {}), focus: open.label }) } : {}), previews: [...optionPreviews, ...choicePreviews], ...(held.slider ? { slider: held.slider } : {}) };
     this.buttons.push(...buttons);
     // the keyboard starts on the open option's choice in use, else on the option asked for
     if (options.keyboard || this.keyboardNavigation) {

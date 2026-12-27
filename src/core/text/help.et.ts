@@ -279,6 +279,7 @@ export const helpTextEt: Record<keyof typeof helpText, string> = {
   'help.firstSight.at.tempo': 'Kui kiiresti see läheb.',
   'help.firstSight.at.cover': 'Peida mängitavad noodid, et peaksid ette lugema.',
   'help.firstSight.at.focus': 'Mida muusika harjutab.',
+  'help.firstSight.at.raised': 'Sinu tase ja selle muusika raskem tase.',
 
   'help.colorRow.title': 'Värvirida',
   'help.colorRow.what': 'Laul värviliste täppide reana. Iga värv on klahv.',

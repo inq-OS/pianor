@@ -3,6 +3,7 @@ import type { StyleList } from '../properties/styles.ts';
 import { keyAlters, keyAt, homeStep } from '../chart/key.ts';
 import type { SourceLocation } from './compile.ts';
 import type { Diagnostic } from './diagnostics.ts';
+import { checkHeldKeys, checkRubs, checkUnreadFingers } from './lintHands.ts';
 import { costlyFingers, searchedFingers, type CostlyFinger } from '../fingering/chart.ts';
 
 const ALLOWED_LENGTHS = ['whole', 'dottedHalf', 'half', 'dottedQuarter', 'quarter', 'dottedEighth', 'eighth', 'sixteenth', 'doubleDottedHalf', 'doubleDottedQuarter', 'doubleDottedEighth', 'dottedSixteenth', 'thirtySecond'] as const;
@@ -29,11 +30,11 @@ type Where = { note: number } | { rest: number } | { bar: number } | null;
 
 const fmt = (n: number) => String(Math.round(n * 100) / 100);
 
-type PlayNote = { note: ChartNote; index: number };
+export type PlayNote = { note: ChartNote; index: number };
 type Report = (rule: string, message: string, where?: Where, file?: string) => void;
 
 /** What every lint rule sees: the piece, its level, the play tracks and how to report. */
-interface LintContext {
+export interface LintContext {
   input: LintInput;
   chart: Chart;
   meta: PieceMeta;
@@ -377,7 +378,7 @@ function checkMusicality({ chart, meta, playTracks, playNotes, warn }: LintConte
 /** The rules in the order their reports are listed. */
 const RULES: readonly ((context: LintContext) => void)[] = [
   checkMeterHandsClefs, checkBarsFilled, checkKeyAndNotes, checkChords, checkOrnaments, checkVoices, checkRests, checkLeaps, checkHandsTogether,
-  checkLengths, checkFingerings, checkChordFingers, checkCostlyFingers, checkMeta, checkMusicality,
+  checkLengths, checkFingerings, checkChordFingers, checkCostlyFingers, checkUnreadFingers, checkHeldKeys, checkRubs, checkMeta, checkMusicality,
 ];
 
 /**

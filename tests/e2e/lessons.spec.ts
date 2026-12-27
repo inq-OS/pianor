@@ -1,4 +1,4 @@
-// Covers ft_1_39.AC1, ft_1_39.AC3, ft_1_39.AC4, ft_1_39.AC5, ft_1_39.AC7, ft_1_39.AC8, ft_1_39.AC12, ft_1_39.AC13, core_14.AC2.
+// Covers ft_1_39.AC1, ft_1_16.AC8, ft_1_39.AC3, ft_1_39.AC4, ft_1_39.AC5, ft_1_39.AC7, ft_1_39.AC8, ft_1_39.AC12, ft_1_39.AC13, core_14.AC2.
 // The stand opens the lesson book: every catalog topic by area, the written lessons pressable, the rest ghosted. A lesson
 // runs its six steps on the keys: Kiur's show, copy, pitfall, try until a clean run, the tune, the check and its medal.
 import lessonBook from '../../content/curricula/lesson-book.json' with { type: 'json' };
@@ -568,6 +568,43 @@ test.describe('theory lessons (ft_1_39)', () => {
     await expect.poll(async () => (await barOn(page)).heard).toBeUndefined();
     await clickButton(page, 'lesson', await sceneButton(page, 'lesson', 'Rhythm: hear it, tap it, play it'));
     await waitForScene(page, 'rhythm');
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_16.AC8 a bar of a lesson that ran under the help begins again from its count: the student\'s waits for a key, the game\'s is played anew', async ({ page }) => {
+    const errors = await openBook(page);
+    await page.evaluate(() => { window.__game.scene.stop('lessonBook'); window.__game.scene.start('lesson', { id: 'note-values' }); });
+    await waitForScene(page, 'lesson');
+    await expect.poll(async () => (await barOn(page)).heard).toBe('hear');
+    /** The bar on the staff: whether it is another run than the one marked before, whether it waits, and whether it still counts in. */
+    const now = () => page.evaluate(() => {
+      const scene = window.__game.scene.getScene('lesson') as unknown as { showBar: number; bar: { seen?: boolean; waits: boolean; view: object | null; run: { tickAt(ms: number): number | null } } };
+      const { audio } = window.__game.registry.get('context') as unknown as { audio: { clock: { nowMs(): number } } };
+      return { again: scene.bar.seen !== true, drawn: scene.bar.view !== null, waits: scene.bar.waits, counts: (scene.bar.run.tickAt(audio.clock.nowMs()) ?? -1) < 0, showBar: scene.showBar };
+    });
+    const mark = () => page.evaluate(() => { (window.__game.scene.getScene('lesson') as unknown as { bar: { seen?: boolean } }).bar.seen = true; });
+    const helped = async () => {
+      await mark();
+      await page.keyboard.press('F1');
+      await waitForScene(page, 'help');
+      // the bar stays in sight under the help
+      expect(await now()).toMatchObject({ again: false, drawn: true });
+      await page.keyboard.press('Escape');
+      await waitForScene(page, 'lesson');
+      await expect.poll(async () => (await now()).again).toBe(true);
+    };
+    const { showBar } = await now();
+    await helped();
+    expect(await now()).toEqual({ again: true, drawn: true, waits: false, counts: true, showBar });
+    await clickButton(page, 'lesson', await sceneButton(page, 'lesson', 'Next'));
+    await expect.poll(async () => (await barOn(page)).waits).toBe(true);
+    const { asked } = await barOn(page);
+    await page.waitForTimeout(300);
+    await press(page, 60);
+    await expect.poll(async () => (await now()).waits).toBe(false);
+    await helped();
+    expect(await now()).toMatchObject({ again: true, drawn: true, waits: true });
+    expect((await barOn(page)).asked).toBe(asked);
     expectNoErrors(errors);
   });
 

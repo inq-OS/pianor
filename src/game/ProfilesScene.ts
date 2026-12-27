@@ -73,12 +73,11 @@ export interface ProfilesData {
  * with what moves laid over it. In its upper left lies the parchment scroll every menu shares (`mainMenuLayout`,
  * `parchmentScroll`), on which the players are written one under the other, the active one marked with a
  * star; an outlined "+" on the next free line, which asks for a new player's name; and at its foot a keyboard, the
- * bare piano that saves nothing, the academic hat (the teacher's screen, d145), and the gear, which holds Credits and Admin on a scrap of parchment. No heading, no toolbar and no band: the
+ * list of own pieces (editor flag), the academic hat (the teacher's screen, d145), and the gear, which holds Credits and Admin on a scrap of parchment. No heading, no toolbar and no band: the
  * screen paints every row itself. Choosing a player makes them active and opens their room (`ProfileDashboardScene`).
  * Rules are in `ProfileService`; this scene only draws and calls it.
  *
- * AX-3 provisional: the keyboard opens the list of own pieces as the piece maker's
- * button did, and the gear opens a small menu, until the bare piano and the settings before a player is picked are built.
+ * AX-3 provisional: the gear opens a small menu, until the settings before a player is picked are built.
  */
 export class ProfilesScene extends PixelScene {
   /** No player here yet (d088). */
@@ -171,7 +170,7 @@ export class ProfilesScene extends PixelScene {
       button.attach(this.fineImage(left, foot - stood.height, stood));
       return button;
     };
-    // the bare piano: the list of own pieces straight from here, with no player's room in between; saves no progress
+    // the keyboard: the list of own pieces straight from here, with no player's room in between; saves no progress
     if (layout.piano) thing(layout.piano, scrollPiano(), t('menu.pieceMaker'), () => { this.registry.set(MAKER_KEY, true); startScene(this, 'menu'); });
     // the academic hat: the teacher's screen, behind her own password (ft_1_26.AC1, d140, d145)
     thing(layout.hat, scrollHat(), t('teacher.open'), () => openTeacher(this));

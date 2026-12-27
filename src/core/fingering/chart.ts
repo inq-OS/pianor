@@ -5,7 +5,7 @@
 import { diatonicIndex, noteName, type Chart, type LevelDefinition } from '../chart/index.ts';
 import type { Finger, FingerHand } from './costs.ts';
 import { PPQ } from '../chart/time.ts';
-import { FingerReader, placedPreferences, type PlacedNote } from './place.ts';
+import { placedPreferences, readOn, type PlacedNote } from './place.ts';
 import { freedSearch, struckKeys } from './search.ts';
 import { handSlices, type HandSlices } from './slices.ts';
 
@@ -17,12 +17,12 @@ export interface ChartHand {
   sliced: HandSlices;
 }
 
-const asFinger = (n: number | undefined): Finger | undefined => (n !== undefined && n >= 1 && n <= 5 ? (n as Finger) : undefined);
+export const asFinger = (n: number | undefined): Finger | undefined => (n !== undefined && n >= 1 && n <= 5 ? (n as Finger) : undefined);
 
 type BarNote = PlacedNote & { bar: number };
 
 /** After a note this long the hand has time to be lifted and set down in a new place (a half note). AX-3 provisional. */
-const LONG_NOTE = 2 * PPQ;
+export const LONG_NOTE = 2 * PPQ;
 
 /**
  * Marks where the hand is set down anew: a written finger on a key not tied, at a phrase's first note or after a long note.
@@ -45,22 +45,7 @@ function markSetDowns(chart: Chart, notes: BarNote[]): BarNote[] {
  * the level's position on every note without a number, so a piece with few numbers is fingered as its author meant.
  */
 function readPreferences(hand: FingerHand, notes: readonly BarNote[], preferred: readonly (Finger | undefined)[]): (Finger | undefined)[] {
-  const read = [...preferred];
-  const reader = new FingerReader(hand);
-  const onsets = new Map<number, number[]>();
-  notes.forEach((n, i) => onsets.set(n.start, [...(onsets.get(n.start) ?? []), i]));
-  for (const [, together] of [...onsets].sort(([a], [b]) => a - b)) {
-    // a number anywhere in a chord places the hand for the whole chord
-    const numbered = together.find((i) => notes[i]!.finger !== undefined);
-    if (numbered !== undefined) reader.play(notes[numbered]!, notes[numbered]!.finger!);
-    const fingers = together.map((i) => notes[i]!.finger ?? (numbered === undefined ? reader.read(notes[i]!) : reader.byPlace(notes[i]!.whiteKey)));
-    together.forEach((i, k) => {
-      if (fingers[k] === undefined) return;
-      read[i] = fingers[k];
-      reader.play(notes[i]!, fingers[k]);
-    });
-  }
-  return read;
+  return readOn(hand, notes).map((finger, i) => finger ?? preferred[i]);
 }
 
 /** Every play track with a hand, as slices; the level's hand position (if given), or the part's own five keys, is the preferred finger, or with

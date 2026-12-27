@@ -45,7 +45,6 @@ AX-0: every gate is a way to read and play the piece more. AX-1: the suggested g
 
 - The map holds the student's road too (d329, ft_1_45, built plain): with a road that has a next step the strip pulls out the road screen (also the empty sheet of a student with a road and no piece in hand, which otherwise opens Kiur's Learn book), where a piece opens this piece map; with every step done it opens this map, whose legend opens the road (core_26 rule 12) (the road painted on the sheet itself: ft_1_45).
 - `AX-3 provisional:` a layer with no prize drawn shows a round seal and a side quest with no sign a blank counter, so the Home quest (ft_1_68) needs its own when it is built.
-- TODO(R2): the planning room picture that holds every school piece as its own map, after the maintainer confirms it and names its place in the warden's house (KERI-TODO).
 - TODO(R2): the ergonomics review's further points: a long title is cut on one line of the strip (its whole in the strip's tooltip and on the map); two lines need a taller strip, a choice of the room's look for the maintainer; the strip's own pressed and focus look as the corner buttons'; with many gates the lit one stays the largest mark.
 - The strip does not become a table: the maintainer chose the tucked and pulled-out map.
 
