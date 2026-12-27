@@ -76,6 +76,17 @@ describe('the preview of a pick (d286)', () => {
     expect(addedMarks(plain, dotted, dotted).articulations).toEqual(dotted.articulations);
   });
 
+  it('core_09.AC112 a note\'s name goes under the dot or the accent at its head, never over it, and the other names stay', () => {
+    const plain = layoutOf(piece);
+    for (const kind of ['staccato', 'accent'] as const) {
+      const marked = layoutOf(made(toggleMark(piece, at(960, 'E'), kind))), mark = marked.articulations![0]!;
+      expect(mark.below).toBe(true);
+      const name = (l: typeof plain, i: number) => l.notes.find((h) => h.index === i)!.labelY;
+      expect(name(marked, 2) - 0.55 * marked.staffSpace).toBeGreaterThan(mark.y + mark.height / 2);
+      expect(name(marked, 3)).toBe(name(plain, 3));
+    }
+  });
+
   it('ft_1_02d.AC26 a pre-note pick shows the small head before its note at the pointed place', () => {
     const marks = addedMarks(layoutOf(piece), layoutOf(made(graceFromPlace(piece, at(960, 'E'), 'D', 4))));
     expect(marks.graces).toHaveLength(1);
