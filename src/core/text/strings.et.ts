@@ -235,6 +235,7 @@ export const stringsEt: Record<StringKey, string> = {
   'song.keyRefused': 'Klaviatuurist väljas: {name}, takt {bar}.',
   'song.export': 'Salvesta failina',
   'songs.import': 'Lisa laul failist',
+  'songs.tools': 'Laulud, lisa laul failist',
   'songs.import.not-a-song': 'See ei ole Pianori laulufail.',
   'songs.import.newer-version': 'Tehtud uuema Pianoriga.',
   'songs.import.invalid': 'See laulufail on katki.',

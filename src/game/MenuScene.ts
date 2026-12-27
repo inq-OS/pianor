@@ -25,7 +25,6 @@ import type { ToolbarItem } from './ui/pixel/PixelScene';
 import type { PieceRecord } from '../core/progression';
 import { C } from './ui/pixel/palette';
 import type { PianoTarget } from './ui/piano/PianoNavigator';
-import { NAV_TAG_SMALL } from './ui/sharp/pianoNavShapes';
 import { PixelBar, PixelButton, PixelImage, SHARP_INK_BOX } from './ui/pixel/PixelObjects';
 import { panelBitmap } from './ui/pixel/frames';
 import type { SceneText } from './ui/pixel/SharpText';
@@ -277,17 +276,7 @@ export class MenuScene extends BookScene {
       ...this.bookmarkButtons.values(), ...this.worksetButtons.values(),
     ];
     const small = [...this.starsButtons.values(), ...this.partsButtons.values(), ...this.editButtons.values(), ...this.pinButtons.values(), ...this.hideButtons.values()];
-    const targets = super.pianoTargets([...new Set([...wanted, ...all.filter((b) => !small.includes(b)), ...small])]);
-    // a piece's tag stands under its own title, by the spine; the pieces go down the left page, then down the right
-    const spine = this.px.width / 2;
-    return targets.map((target) => {
-      const { rect, name } = target, middle = rect.y + rect.height / 2;
-      if (name === t('menu.next')) return { ...target, smallTagAt: { x: rect.x - NAV_TAG_SMALL.w / 2 - 1, y: middle } };
-      const at = pieces.findIndex((b) => b.labelText === name && b.rect.x === rect.x && b.rect.y === rect.y);
-      if (at < 0) return target;
-      const x = rect.x + rect.width / 2 < spine ? rect.x + rect.width - NAV_TAG_SMALL.w / 2 - 2 : rect.x + NAV_TAG_SMALL.w / 2 + 2;
-      return { ...target, order: at - pieces.length, smallTagAt: { x, y: rect.y + rect.height + NAV_TAG_SMALL.h / 2 - 2 } };
-    });
+    return this.bookTargets([...wanted, ...all.filter((b) => !small.includes(b)), ...small], pieces);
   }
 
   /** Esc and the toolbar's Back: go back to the player's room, or to the main menu from the piece maker. */

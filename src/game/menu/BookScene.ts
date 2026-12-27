@@ -14,10 +14,12 @@ import { ICONS } from '../ui/pixel/iconArt';
 import { BOOK_PALETTE, BOOKMARK_FORK, DRAFTS_SILK, WORKSET_SILK, paintBookmark } from '../ui/pixel/paint/book';
 import { C } from '../ui/pixel/palette';
 import { PixelButton, type PixelButtonOptions } from '../ui/pixel/PixelObjects';
+import type { PianoTarget } from '../ui/piano/PianoNavigator';
 import { BOOK_LIFT, FOLD, PixelScene, type ToolbarItem } from '../ui/pixel/PixelScene';
 import type { SceneText } from '../ui/pixel/SharpText';
 import { TOOL_ICONS } from '../ui/pixel/toolArt';
 import { INSIGNIA_HEIGHT, INSIGNIA_WIDTH, insigniaIcon } from '../ui/sharp/insigniaShapes';
+import { NAV_TAG_SMALL } from '../ui/sharp/pianoNavShapes';
 import { SharpImage } from '../ui/sharp/SharpImage';
 import { WORKSET_ICON } from './worksetIcons';
 
@@ -409,5 +411,21 @@ export abstract class BookScene extends PixelScene {
         this.tweens.add({ targets: silk, alpha: { from: 0.3, to: silk.alpha }, duration: 220, yoyo: false, repeat: 2 });
       }
     }
+  }
+
+  /**
+   * The book's buttons for the piano's keys, in `order` (one named twice keeps its first place), the rows' `titles` first:
+   * down the left page, then down the right. A row's tag stands under its own title, by the spine.
+   */
+  protected bookTargets(order: readonly PixelButton[], titles: readonly PixelButton[]): PianoTarget[] {
+    const spine = this.px.width / 2;
+    return super.pianoTargets([...new Set(order)]).map((target) => {
+      const { rect, name } = target, middle = rect.y + rect.height / 2;
+      if (name === t('menu.next')) return { ...target, smallTagAt: { x: rect.x - NAV_TAG_SMALL.w / 2 - 1, y: middle } };
+      const at = titles.findIndex((b) => b.labelText === name && b.rect.x === rect.x && b.rect.y === rect.y);
+      if (at < 0) return target;
+      const x = rect.x + rect.width / 2 < spine ? rect.x + rect.width - NAV_TAG_SMALL.w / 2 - 2 : rect.x + NAV_TAG_SMALL.w / 2 + 2;
+      return { ...target, order: at - titles.length, smallTagAt: { x, y: rect.y + rect.height + NAV_TAG_SMALL.h / 2 - 2 } };
+    });
   }
 }

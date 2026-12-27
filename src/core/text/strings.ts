@@ -253,6 +253,7 @@ export const strings = {
   'song.keyRefused': 'Off the keyboard: {name}, bar {bar}.',
   'song.export': 'Save as a file',
   'songs.import': 'Add a song from a file',
+  'songs.tools': 'Songs, add one from a file',
   'songs.import.not-a-song': 'Not a Pianor song file.',
   'songs.import.newer-version': 'Made with a newer Pianor.',
   'songs.import.invalid': 'This song file is damaged.',

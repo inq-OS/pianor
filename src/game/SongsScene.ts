@@ -26,6 +26,7 @@ import { CAP_HEIGHT, sharpMeasure } from './ui/pixel/font';
 import { NEW_PIECE_HEIGHT, newPieceArt } from './ui/pixel/iconArt';
 import { C } from './ui/pixel/palette';
 import { PixelImage, SHARP_INK_BOX, type PixelButton } from './ui/pixel/PixelObjects';
+import type { PianoTarget } from './ui/piano/PianoNavigator';
 import { BOOK_LIST_TOP, type PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
 import type { SceneText } from './ui/pixel/SharpText';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
@@ -105,6 +106,17 @@ export class SongsScene extends BookScene {
     return [...this.buttons, ...this.starsButtons.values(), ...this.bookmarkButtons.values(), ...this.worksetButtons.values()];
   }
 
+  /** The first page of notes holds the songs and the turn to the next page, as in the piece book; the tools in the shut drawer and the stars come last. */
+  protected override pianoTargets(): PianoTarget[] {
+    const all = this.focusables();
+    if (this.menuOpen || this.infoId !== null) return super.pianoTargets(all);
+    const named = (label: string) => all.filter((b) => b.labelText === label);
+    const songs = this.pieceButtons.filter((b) => b.labelText !== t('songs.new'));
+    const last = [...this.toolItems().flatMap((item) => named(item.label)), ...this.starsButtons.values()];
+    const ribbons = [...this.bookmarkButtons.values(), ...this.worksetButtons.values()];
+    return this.bookTargets([...songs, ...named(t('menu.next')), ...all.filter((b) => !last.includes(b) && !ribbons.includes(b)), ...ribbons, ...last], songs);
+  }
+
   override helpAreas(): ReturnType<PixelScene['helpAreas']> {
     return { ...super.helpAreas(), stars: [...this.starsButtons.values()].map((b) => b.screenRect()), book: [...this.bookmarkButtons.values()].map((b) => b.screenRect()) };
   }
@@ -121,7 +133,7 @@ export class SongsScene extends BookScene {
   }
 
   protected override toolsLook(): { icon: Bitmap; tooltip: string } {
-    return { icon: TOOL_ICONS.songs, tooltip: t('menu.songs') };
+    return { icon: TOOL_ICONS.songs, tooltip: t(this.book ? 'menu.songs' : 'songs.tools') };
   }
 
   protected override markList(): readonly Bookmark[] {

@@ -129,7 +129,7 @@ export class LessonBookScene extends PixelScene {
       const shown = inset + Math.ceil(text.width * text.scaleX);
       const box = { x: row.x - 1, y: row.y - 1, w: Math.min(row.w, shown + 2), h: text.height + 2 };
       const button = this.button({
-        ...rectCentre(box), width: box.w, height: box.h, label: name, keepCase: true, ownLabel: true, picture: createBitmap(box.w, box.h),
+        ...rectCentre(box), width: box.w, height: box.h, label: name, keepCase: true, ownLabel: true, look: 'ink', picture: createBitmap(box.w, box.h),
         onClick: () => (lesson ? this.open(lesson.id) : this.sayNotYet(topic.id)),
       });
       if (lesson) this.written.push(button);
@@ -141,7 +141,7 @@ export class LessonBookScene extends PixelScene {
       const letter = this.label(0, tab.y + Math.floor((tab.h - CAP_HEIGHT) / 2), tabArea.id, i === this.area ? C.gold : C.white);
       letter.centerAt(tab.x + tab.w / 2);
       const button = this.button({
-        ...rectCentre(tab), width: tab.w, height: tab.h, label: t(areaNameKey(tabArea.id) as StringKey), keepCase: true, picture: createBitmap(tab.w, tab.h),
+        ...rectCentre(tab), width: tab.w, height: tab.h, label: t(areaNameKey(tabArea.id) as StringKey), keepCase: true, look: 'ink', picture: createBitmap(tab.w, tab.h),
         onClick: () => this.turnTo(i),
       });
       button.attach(letter);

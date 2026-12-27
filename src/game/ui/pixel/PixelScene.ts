@@ -1389,7 +1389,9 @@ export abstract class PixelScene extends Phaser.Scene {
 
   private pianoLines(buttons: readonly PixelButton[]): PianoTarget[] {
     const width = this.px.width;
-    const plan = planLines(buttons.map((b) => ({ x: b.rect.x, y: b.rect.y, w: b.rect.width, h: b.rect.height, boxed: b.boxed, ...(b.wordsEnd === undefined ? {} : { end: b.wordsEnd }), bar: b.rect.y + b.rect.height / 2 < 0 })), NAV_TAG_SMALL, width, this.pianoByLine === 'before');
+    // the toolbar's own buttons, over the page or in its top corners (a book on the whole screen)
+    const inBar = new Set(buttons.filter((b) => b.rect.y + b.rect.height / 2 < 0 || Object.values(this.toolbarButtons).includes(b)));
+    const plan = planLines(buttons.map((b) => ({ x: b.rect.x, y: b.rect.y, w: b.rect.width, h: b.rect.height, boxed: b.boxed, ...(b.wordsEnd === undefined ? {} : { end: b.wordsEnd }), bar: inBar.has(b) })), NAV_TAG_SMALL, width, this.pianoByLine === 'before');
     const same = (rect: Rect) => this.pianoLine !== null && Math.abs(rect.x - this.pianoLine.x) < 2 && Math.abs(rect.y - this.pianoLine.y) < 2;
     const open = plan.lines.find((line) => same(line.rect));
     if (open) {
@@ -1408,7 +1410,8 @@ export abstract class PixelScene extends Phaser.Scene {
       point: (on) => this.markPianoLine(on ? rect : null),
     }));
     const singles = buttons.flatMap((button, i) => (onLine.has(i) ? [] : [{ ...this.pianoTargetOf(button), ...(plan.tags.has(i) ? { smallTagAt: plan.tags.get(i)! } : {}) }]));
-    const isBar = (t: PianoTarget) => t.rect.y + t.rect.height / 2 < 0;
+    const barRects = new Set([...inBar].map((b) => `${b.rect.x},${b.rect.y}`));
+    const isBar = (t: PianoTarget) => barRects.has(`${t.rect.x},${t.rect.y}`);
     // the lines of a list one after another, as the screen made them
     if (lines.length === 0) return plan.tags.size > 0 ? singles.map((t, order) => ({ ...t, order })) : singles;
     const page = [...lines, ...singles.filter((t) => !isBar(t))].sort((a, b) => a.rect.y - b.rect.y || a.rect.x - b.rect.x).map((t) => ({ ...t, order: t.rect.y * 1000 + t.rect.x }));

@@ -92,7 +92,7 @@ test.describe('icon buttons', () => {
     // the piece list (the catalogue) is one picture; the way back to the piece book is the book's own bookmark
     expect(settings['Choose pieces']).toBe(book['All pieces']);
     expect(results['More pieces']).not.toBe(book['All pieces']);
-    expect(results['More pieces']).toBe(songs['All pieces in the book']);
+    expect(songs['All pieces']).toBe(book['All pieces']);
     expectNoErrors(errors);
   });
 });
