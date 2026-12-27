@@ -23,7 +23,7 @@ const result = (chartId: string, accuracy = 1): PieceResult => ({
   hints: { noteNames: 0, fingers: 0 }, bothHands: { notes: 0, together: 0 },
 });
 
-const exchange = (xp: number) => ({ at: NOW.toISOString(), visitor: 'puuvaim', outcome: 'won' as const, turns: [{ pair: 'q', wrong: 0, firstTry: xp, notes: xp, token: 'student' as const, cracked: false }], xp });
+const exchange = (xp: number) => ({ at: NOW.toISOString(), visitor: 'puuvaim', outcome: 'won' as const, turns: [{ pair: 'q', wrong: 0, firstTry: 8, notes: 8, worth: xp, token: 'student' as const, cracked: false }], xp });
 
 describe('piece XP and piece level (ft_1_13)', () => {
   it('ft_1_13.AC1: a piece earns the ft_0_10 XP of each of its passes, and its level comes from the piece curve', () => {

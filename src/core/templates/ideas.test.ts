@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { Random } from '../random.ts';
 import { FOLK_FORMS } from '../folkForms.ts';
-import { IdeaComposer, type IdeaCell, type IdeaNotes, type IdeaRequest, type IdeaTune } from './ideas.ts';
+import { IdeaComposer, ideaMemory, type IdeaCell, type IdeaNotes, type IdeaRequest, type IdeaTune } from './ideas.ts';
 
 const BEAT = 480;
 /** A synthetic level: C4 to E5 read, every step up to a fifth, bars of four quarters. */
@@ -38,6 +38,21 @@ describe('a question and answer made from an idea (core_21 rule 40)', () => {
       expect(bars).toHaveLength(8);
       expect(bars.slice(0, 4).flatMap(notesOf).slice(-2).map(degree)).toEqual([3, 2]);
       expect(bars.flatMap(notesOf).slice(-2).map(degree)).toEqual([2, 1]);
+    }
+  });
+
+  it('core_21.AC41 what is remembered from the tunes before never changes a tune', () => {
+    const memory = ideaMemory();
+    expect(SEEDS.map((seed) => compose(seed, { memory }))).toEqual(tunes);
+    expect(memory.ways.size).toBeGreaterThan(0);
+  });
+
+  it('core_21.AC41 a tune that may not be shown is never kept, however well it reads', () => {
+    const problem: IdeaRequest['problem'] = (bars) => (bars[0]!.cell.id === 'quarters' ? 'not shown' : null);
+    expect(tunes.some(({ bars }) => problem(bars) !== null)).toBe(true);
+    for (const seed of SEEDS) {
+      const tune = compose(seed, { problem });
+      if (tune) expect(problem(tune.bars)).toBeNull();
     }
   });
 

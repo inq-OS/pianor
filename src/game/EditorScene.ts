@@ -14,8 +14,11 @@ import { deleteNotes, eraseBefore, nearestPitch, pitchAbove, snapToNote, stepsTo
 import { samePitchNotAdjacent, tieAll } from '../core/editor/ties';
 import { addArc, arcInto, curveOn, removeArc } from '../core/editor/arcs';
 import { slurBars, tieBars } from '../core/editor/rangeArcs';
-import { keyAtBar, meterAtBar } from '../core/editor/changes';
-import { graceFromKey, graceFromPlace, graceItem } from '../core/editor/graces';
+import { changeStart, keyAtBar, keyChanges, meterAtBar, meterChanges, setKeyFrom } from '../core/editor/changes';
+import { ornamentWritten, toggleOrnament } from '../core/editor/ornaments';
+import { ORNAMENT_KINDS } from '../core/chart/ornaments';
+import { ORNAMENT_STROKES } from './ui/staff/glyphs';
+import { graceFromKey, graceFromPlace, removeGrace, takesGrace } from '../core/editor/graces';
 import { BAR_NUMBER, barNumbersToShow, barOfNumberAt, type BarNumber } from '../core/layout/barNumbers';
 import { addedMarks, NO_MARKS, pendingArc, slurPoints, tiePoints, type AddedMarks } from '../core/layout/preview';
 import Phaser from 'phaser';
@@ -427,6 +430,8 @@ export class EditorScene extends PixelScene {
    * fifths, which sets the key (ft_1_28 rule 8).
    */
   private panel: 'time' | null = null;
+  /** The bar the open time panel sets the time from (core_09.AC109): 0 is the whole panel, a later bar the time alone. */
+  private timeBar = 0;
   /** The time panel's keys: the group they act on and a tempo typed so far (ft_1_02d.AC21). */
   private timeKeys: TimePanelState = TIME_PANEL_START;
   /** Whether the page buttons over the staff were drawn (only while the piece has more than one page). */
@@ -549,6 +554,7 @@ export class EditorScene extends PixelScene {
     // a new piece asks its title, time, key and tempo at once (ft_1_02f.AC8): the time panel is open and the title typed
     this.newCard = this.askOnNew && contextOf(this).flags.newPieceCard !== false && !record && !data.song;
     this.panel = this.newCard ? 'time' : null;
+    this.timeBar = 0;
     this.timeKeys = TIME_PANEL_START;
   }
 
@@ -832,7 +838,7 @@ export class EditorScene extends PixelScene {
     this.ghostLabel?.setVisible(false);
     this.drawTarget(picking ? null : this.targetAt(hit));
     if (picking) return this.previewPick(p, hit);
-    if (hit?.kind === 'key') return this.showKeyName(hit.system);
+    if (hit?.kind === 'key') return this.showKeyName(hit.system, hit.bar, hit.inside ? hit.bar : undefined);
     // over a note, or a step off it, a ring round its head: a click there selects it and writes nothing (ft_1_02d.AC58)
     if (hit?.kind === 'note' && this.layout && this.ghost) {
       const head = this.layout.notes.find((n) => n.index === hit.noteIndex);
@@ -896,10 +902,10 @@ export class EditorScene extends PixelScene {
   }
 
   /** The key's name (C, Em) over the key signature while the pointer is on it (ft_1_02d.AC32). */
-  private showKeyName(system: number): void {
-    const spot = this.layout ? keyNameSpot(this.layout, system) : null;
+  private showKeyName(system: number, bar: number, inBar?: number): void {
+    const spot = this.layout ? keyNameSpot(this.layout, system, inBar) : null;
     if (!spot || !this.ghostLabel || this.layout?.systems[system]?.page !== this.page) return;
-    const { fifths, mode } = keyAtBar(this.piece, Math.max(0, this.layout?.bars.findIndex((b) => b.system === system) ?? 0));
+    const { fifths, mode } = keyAtBar(this.piece, bar);
     const name = keyName(fifths, mode, contextOf(this).profiles.noteNaming);
     this.ghostLabel.setText(name).setPosition(this.staffLeft + spot.x, this.staffTop + spot.y).setVisible(true);
   }
@@ -1081,8 +1087,8 @@ export class EditorScene extends PixelScene {
     const ctrl = !!event?.ctrlKey || !!event?.metaKey;
     if (hit.kind === 'note') return this.pressNote(hit.noteIndex, action, ctrl);
     // a press on a clef or the key signature opens the circle of fifths to set the key, on the time signature the time panel
-    if (hit.kind === 'key') return this.openCircle();
-    if (hit.kind === 'time') return this.openPanel('time');
+    if (hit.kind === 'key') return this.openCircle(this.keyStart(hit.bar));
+    if (hit.kind === 'time') return this.openTime(this.timeStart(hit.bar));
     // a left press on a place writes when it is let go, so a drag from it stays a lasso and writes nothing
     if (action === 'select') {
       if (picking) return this.selectSpot(hit);
@@ -1931,6 +1937,10 @@ export class EditorScene extends PixelScene {
       return take();
     }
     // the time panel's own keys (ft_1_02d.AC21): digits, the arrows, Enter and Esc are the panel's, never the note's
+    if (this.panel === 'time' && this.timeBar > 0) {
+      this.meterTryKey(e);
+      return take();
+    }
     if (this.panel === 'time') return this.timePanelKey(e) && take();
     return false;
   }
@@ -2153,9 +2163,26 @@ export class EditorScene extends PixelScene {
     this.titleInput?.select();
   }
 
+  /** The bar where the key shown in `bar` was set, and the time (0: the piece's own). */
+  private keyStart(bar: number): number {
+    return changeStart(keyChanges(this.piece), bar);
+  }
+
+  private timeStart(bar: number): number {
+    return changeStart(meterChanges(this.piece), bar);
+  }
+
+  /** The time panel for the time from `bar` on (core_09.AC109): at the piece's start the whole panel. */
+  private openTime(bar: number): void {
+    // a press on the sign whose panel is open closes it, on another one moves the panel there
+    if (this.panel !== null && this.timeBar !== bar) this.panel = null;
+    this.openPanel('time', bar);
+  }
+
   /** Opens the time panel over the staff's foot, or closes it when it is open. */
-  private openPanel(kind: 'time'): void {
+  private openPanel(kind: 'time', bar = 0): void {
     this.panel = this.panel === kind ? null : kind;
+    this.timeBar = bar;
     this.newCard = false;
     // closing the panel drops a time tried in it (ft_1_02d.AC56)
     if (this.panel === null) this.meterTry = null;
@@ -2344,13 +2371,13 @@ export class EditorScene extends PixelScene {
   }
 
   /**
-   * The pre-note item on the selected note (core_09.AC35, d121): it arms the pick (the next pitch picked is the grace), or on
-   * a note that has one takes it away; the rule is `graceItem`.
+   * The pre-note item on the selected note (core_09.AC35, d121): it arms the pick, and the next pitch picked is the grace, after
+   * those the note has (core_09.AC105); the rule is `takesGrace`.
    */
   private pressGrace(): void {
     if (!this.selected) return this.say(t('editor.grace.none'), MESSAGE_MS);
-    const press = graceItem(this.piece, this.selected);
-    if (press.kind === 'edit') return this.apply(press.edit, this.selected);
+    const refused = takesGrace(this.piece, this.selected);
+    if (refused) return this.apply({ ok: false, reason: refused }, this.selected);
     this.disarm();
     this.graceFor = this.selected;
     this.say(t('editor.grace.pick'));
@@ -2597,7 +2624,7 @@ export class EditorScene extends PixelScene {
           this.pianoBar = null;
           const picks = this.pickWaits();
           this.pressNote(n.index, 'select', false);
-          if (!picks) this.openBubble(null, { page: 0 });
+          if (!picks) this.openBubble(null);
         },
       }];
     });
@@ -3862,6 +3889,7 @@ export class EditorScene extends PixelScene {
     // a page turned that drew the screen again (its page buttons or the bar buttons changed) stays turned
     if (this.pageTurnPending) pageTurn = true;
     this.pageTurnPending = false;
+    if (this.panelBarGone()) return this.redraw();
     this.nameSelectedChord();
     this.staffView?.destroy();
     this.drawnPiece = this.piece;
@@ -3893,6 +3921,7 @@ export class EditorScene extends PixelScene {
       const grip = repeatHandleBox(this.layout, this.barSel, this.page);
       if (grip) this.band.fillStyle(DEFAULT_THEME.cursor, 0.9).fillRect(grip.x1, this.staffTop + grip.y1, grip.x2 - grip.x1, grip.y2 - grip.y1);
     }
+    this.drawTimeStart(this.band);
     // the author writes a finger for every note of a chord, so the piece maker shows them all (ft_1_02d.AC33)
     this.staffView = new StaffView(this, drawn, undefined, { noteNames: true, fingers: true, chordFingers: true }, { x: this.staffLeft, y: this.staffTop }, numbers, { x: 0, width: this.scale.width });
     this.staffView.setHandShifts(handShiftMap(this.chart, this.fingerLevel()));
@@ -3979,13 +4008,13 @@ export class EditorScene extends PixelScene {
 
   /**
    * The circle of fifths over the piece maker (ft_1_28 rules 1 and 8), the piece's key marked; from the wheel or a press on
-   * the clef. A key taken there becomes the piece's key. Listen stops first, as the screen pauses.
+   * the clef. A key taken there becomes the key from `bar` (the piece's own at 0) to its next change (core_09.AC109). Listen stops first, as the screen pauses.
    */
-  private openCircle(): void {
+  private openCircle(bar = 0): void {
     if (this.player?.isPlaying) this.listen();
     this.panel = null;
-    void openOverlay(this, 'circle', { key: { fifths: this.piece.fifths, mode: this.piece.mode }, choose: true }).then((key) => {
-      if (key !== 'closed' && key !== CANCELLED) this.chooseKey(key.fifths, key.mode);
+    void openOverlay(this, 'circle', { key: keyAtBar(this.piece, bar), choose: true }).then((key) => {
+      if (key !== 'closed' && key !== CANCELLED) this.chooseKey(key.fifths, key.mode, bar);
       else this.redraw();
     });
   }
@@ -4049,7 +4078,7 @@ export class EditorScene extends PixelScene {
    */
   protected override bubbleAim(at: { x: number; y: number }): { x: number; y: number } {
     const hit = this.hit({ x: this.root.x + at.x * this.px.scale, y: this.root.y + at.y * this.px.scale }, 'near');
-    if (!this.layout || !this.chart || !hit || (hit.kind !== 'note' && this.onBarNumber(at))) return at;
+    if (!this.layout || !this.chart || !hit || (hit.kind !== 'note' && this.barNumberAt(at) !== null)) return at;
     let point: { x: number; y: number } | null = null;
     if (hit.kind === 'note') point = this.layout.notes.find((n) => n.index === hit.noteIndex) ?? null;
     else if (hit.kind === 'place') {
@@ -4061,12 +4090,22 @@ export class EditorScene extends PixelScene {
     return { x: (this.staffLeft + point.x - this.root.x) / scale, y: (this.staffTop + point.y - this.root.y) / scale };
   }
 
-  /** Whether a point in art rows is on a bar's number (ft_1_20's table: its bubble is the time panel). */
-  private onBarNumber(at: { x: number; y: number }): boolean {
-    if (!this.layout || !this.chart) return false;
+  /** The key and the time from a bar on, slots 3 and 4 of the bubble of an empty place and of a bar's number (core_09.AC109). At the first bar the key and the time are the piece's own. */
+  private fromBarOptions(bar: number): (ToolbarItem | null)[] {
+    const option = (key: 'editor.keyFrom' | 'editor.timeFrom', icon: Bitmap, onClick: () => void): ToolbarItem => ({ label: t(key), icon, tooltip: t(key), preview: this.barLinePreview(bar), onClick });
+    return [
+      option('editor.keyFrom', TOOL_ICONS.keyFrom, () => this.openCircle(bar)),
+      // while the first bar still sets the time (A) there is none to change from
+      this.meterAuto ? null : option('editor.timeFrom', TOOL_ICONS.timeFrom, () => this.openTime(bar)),
+    ];
+  }
+
+  /** The bar whose number a point in art rows is on, or null (ft_1_20's table: its bubble is the time panel). */
+  private barNumberAt(at: { x: number; y: number }): number | null {
+    if (!this.layout || !this.chart) return null;
     const k = this.px.scale;
     const point = { x: this.root.x + at.x * k - this.staffLeft, y: this.root.y + at.y * k - this.staffTop };
-    return point.y >= 0 && point.y <= this.staffHeight && barOfNumberAt(this.layout, this.shownNumbers(this.chart), point, this.page) !== null;
+    return point.y >= 0 && point.y <= this.staffHeight ? barOfNumberAt(this.layout, this.shownNumbers(this.chart), point, this.page) : null;
   }
 
   /**
@@ -4077,13 +4116,37 @@ export class EditorScene extends PixelScene {
     return barNumbersToShow('every', chart.bars.length, 0, firstPrintedBar(chart));
   }
 
+  /** The bubble of a time signature, a key signature or a bar's number: the time or the key is changed where it is written, or from any bar's number (ft_1_02d.AC39, core_09.AC109). */
+  private signOptions(hit: Hit | null, at: { x: number; y: number } | null): (ToolbarItem | null)[] | null {
+    if (hit?.kind === 'time') {
+      const bar = this.timeStart(hit.bar);
+      const open = { label: t(bar === 0 ? 'editor.timePanel' : 'editor.timeFrom'), icon: TOOL_ICONS.timePanel, onClick: () => this.openTime(bar) };
+      // Delete in its slot: the change of time goes, shown first as any other time is (ft_1_02d.AC56)
+      return bar === 0 ? [open] : [open, null, { label: t('editor.timeFrom.remove'), icon: TOOL_ICONS.trash, tooltip: t('editor.timeFrom.remove'), onClick: () => { this.timeBar = bar; this.tryMeter(meterAtBar(this.piece, bar - 1)); } }];
+    }
+    const numbered = at && hit?.kind !== 'note' ? this.barNumberAt(at) : null;
+    // one time in it, never two: the piece's own on the first bar, the time from here on a later one
+    if (numbered !== null) {
+      const [key, time] = this.fromBarOptions(numbered);
+      const whole: ToolbarItem | null = numbered === 0 || this.meterAuto ? { label: t('editor.timePanel'), icon: TOOL_ICONS.timePanel, onClick: () => this.openTime(0) } : null;
+      return trimSlots([whole, null, null, key!, whole ? null : time!]);
+    }
+    // the key is changed where it is written: the circle only on the clef or the key signature (ft_1_02d.AC39)
+    if (hit?.kind === 'key') {
+      const bar = this.keyStart(hit.bar);
+      const open = circleItem(() => this.openCircle(bar));
+      if (bar === 0) return [open];
+      const before = keyAtBar(this.piece, bar - 1);
+      return [open, null, { label: t('editor.keyFrom.remove'), icon: TOOL_ICONS.trash, tooltip: t('editor.keyFrom.remove'), preview: this.keySignsPreview(bar), onClick: () => this.chooseKey(before.fifths, before.mode, bar) }];
+    }
+    return null;
+  }
+
   protected override bubbleOptions(at: { x: number; y: number } | null): (ToolbarItem | null)[] | null {
     if (this.meterModal()) return null;
     const hit = at ? this.hit({ x: this.root.x + at.x * this.px.scale, y: this.root.y + at.y * this.px.scale }, 'near') : null;
-    // the time is changed where it is written, or from any bar's number
-    if (hit?.kind === 'time' || (at && hit?.kind !== 'note' && this.onBarNumber(at))) return [{ label: t('editor.timePanel'), icon: TOOL_ICONS.timePanel, onClick: () => this.openPanel('time') }];
-    // the key is changed where it is written: the circle only on the clef or the key signature (ft_1_02d.AC39)
-    if (hit?.kind === 'key') return [circleItem(() => this.openCircle())];
+    const signs = this.signOptions(hit, at);
+    if (signs) return signs;
     // the bar a right click on the staff was in: the repeat picked there starts on it (ft_1_02d.AC38)
     // from More (no place pressed) it is the keyboard cursor's bar
     this.bubbleBar = hit?.kind === 'place' ? hit.bar : at === null ? (this.keyCursor?.bar ?? null) : null;
@@ -4120,7 +4183,7 @@ export class EditorScene extends PixelScene {
 
   /**
    * The bubble on a note or the selected bars: what is done to them, each option only where it applies (ft_1_02d.AC35). On a
-   * note: 0 length, 1 accidental, 2 delete, 3 tie or slur, 4 dynamic, 5 fingers, 6 another note beside it (a second or a grace note, ft_1_02d.AC64), 7 copy; with bars selected
+   * note: 0 length, 1 accidental, 2 delete, 3 tie or slur, 4 dynamic, 5 fingers, 6 what goes beside it (a second, grace notes, an ornament, ft_1_02d.AC64), 7 copy; with bars selected
    * slot 6 is paste instead, so the eight fit one page and Copy never moves to a second. With bars selected and no note under the pointer the note's options are gone,
    * 1 is paste and 5 empty bars before them (their slots on an empty place) and 6 the repeat round the selected bars, so all fit one page. A repeat is never
    * offered on a note.
@@ -4145,17 +4208,12 @@ export class EditorScene extends PixelScene {
         ? { label: t('editor.finger.menu'), icon: TOOL_ICONS.fingers, shortcut: EDITOR_KEYS.fingers.label, onClick: () => undefined, menu: { items: () => this.fingerItems(), cell: FINGER_MENU_CELL, columns: 6 } }
         : sel ? this.insertOption(sel.from, sel.to - sel.from + 1) : null,
       // with bars selected slot 6 is the bars' (paste on a note, the repeat off one); another note goes beside a note alone
-      note ? (sel ? paste : note.grace !== undefined ? this.graceRemoveOption() : this.besideOption()) : sel ? this.repeatOption() : null,
+      note ? (sel ? paste : this.besideOption()) : sel ? this.repeatOption() : null,
       note || sel ? { label: t('editor.copy'), icon: TOOL_ICONS.copy, shortcut: EDITOR_KEYS.copy.label, onClick: () => this.copyBar() } : null,
     ];
   }
 
-  /** "Remove grace note" on a note that has one (ft_1_02d.AC39). */
-  private graceRemoveOption(): ToolbarItem {
-    return { label: t('editor.grace.remove'), icon: TOOL_ICONS.grace, tooltip: t('editor.grace.remove'), onClick: () => this.pressGrace(), ...(this.selected ? { preview: this.graceRemovePreview(this.selected) } : {}) };
-  }
-
-  /** Another note beside the selected one (ft_1_02d.AC64); none where none can go. */
+  /** What goes beside the selected note (ft_1_02d.AC64), always this one menu; none where nothing can go. */
   private besideOption(): ToolbarItem | null {
     const items = this.besideItems();
     if (items.length === 0) return null;
@@ -4164,7 +4222,8 @@ export class EditorScene extends PixelScene {
 
   /**
    * What goes beside the selected note: the note a step above or below, sounding with it (a second, which a finger on the
-   * staff cannot aim at, ft_1_02d.AC58), or a grace note before it (core_09.AC35); each only where it can go.
+   * staff cannot aim at, ft_1_02d.AC58); a grace note before it, one more or the last one away (core_09.AC105); an ornament,
+   * its own lit and taken away by a second press (core_09.AC106). Each only where it can go.
    */
   private besideItems(): MenuItem[] {
     const ref = this.selected;
@@ -4175,8 +4234,42 @@ export class EditorScene extends PixelScene {
       // the new note is selected, so a sharp or a flat goes on it next
       return edit.ok ? [{ label, icon: TOOL_ICONS[direction === 1 ? 'secondAbove' : 'secondBelow'], tooltip: label, preview: this.besidePreview(ref, direction), onPick: () => this.apply(edit, { ...ref, ...stepped(ref, direction) }) }] : [];
     };
-    const grace = graceItem(this.piece, ref).kind === 'arm';
-    return [...second(1), ...second(-1), ...(grace ? [{ label: t('editor.grace'), icon: TOOL_ICONS.grace, tooltip: t('editor.grace.tip'), onPick: () => this.pressGrace() }] : [])];
+    const note = findNote(this.piece, ref);
+    const now = note ? ornamentWritten(this.piece, note) : null;
+    const graced = note?.grace !== undefined;
+    const room = takesGrace(this.piece, ref);
+    const ornaments = ORNAMENT_KINDS.flatMap((kind): MenuItem[] => {
+      const edit = toggleOrnament(this.piece, ref, kind);
+      const label = t(`editor.ornament.${kind}`);
+      return edit.ok ? [{ label, icon: TOOL_ICONS[kind], tooltip: label, active: kind === now, preview: this.ornamentPreview(edit.piece, kind === now), onPick: () => this.apply(edit, ref) }] : [];
+    });
+    return [
+      ...second(1), ...second(-1),
+      // greyed, not gone, on a full group, and "remove" comes last: a press more never lands on another choice
+      ...(room === null || room === 'grace-full' ? [{ label: t('editor.grace'), icon: TOOL_ICONS.grace, tooltip: t(room ? 'editor.why.grace-full' : 'editor.grace.tip'), disabled: room !== null, onPick: () => this.pressGrace() }] : []),
+      ...ornaments,
+      ...(graced ? [{ label: t('editor.grace.remove'), icon: TOOL_ICONS.graceRemove, tooltip: t('editor.grace.remove'), preview: this.graceRemovePreview(ref), onPick: () => this.apply(removeGrace(this.piece, ref), ref) }] : []),
+    ];
+  }
+
+  /** The ornament sign a choice writes, faint over its note, or red the one it takes away, while the pointer rests on it (d286). */
+  private ornamentPreview(piece: EditorPiece, away: boolean): (on: boolean) => void {
+    return (on) => {
+      const g = this.itemGhostGraphics();
+      g.clear();
+      const layout = this.layout;
+      if (!on || !layout) return;
+      const after = editorStaff(piece, toChart(piece, { id: this.id ?? DRAFT_ID }), this.staffViewport());
+      const S = layout.staffSpace;
+      for (const sign of (away ? addedMarks(after, layout) : addedMarks(layout, after)).ornaments) {
+        if (layout.systems[sign.system]?.page !== this.page) continue;
+        for (const stroke of ORNAMENT_STROKES[sign.kind]) {
+          g.lineStyle(Math.max(1.5, stroke.width * S), away ? DEFAULT_THEME.wrong : DEFAULT_THEME.cursor, 0.8).beginPath();
+          stroke.points.forEach((p, i) => (i === 0 ? g.moveTo(sign.x + p.x * S, this.staffTop + sign.y + p.y * S) : g.lineTo(sign.x + p.x * S, this.staffTop + sign.y + p.y * S)));
+          g.strokePath();
+        }
+      }
+    };
   }
 
   /** The head of the note a step above or below, faint where it will stand, while the pointer rests on its choice (d286). */
@@ -4201,10 +4294,10 @@ export class EditorScene extends PixelScene {
     return (on) => {
       const g = this.itemGhostGraphics();
       g.clear();
-      const press = graceItem(this.piece, ref);
+      const edit = removeGrace(this.piece, ref);
       const layout = this.layout;
-      if (!on || !layout || press.kind !== 'edit' || !press.edit.ok) return;
-      const after = editorStaff(press.edit.piece, toChart(press.edit.piece, { id: this.id ?? DRAFT_ID }), this.staffViewport());
+      if (!on || !layout || !edit.ok) return;
+      const after = editorStaff(edit.piece, toChart(edit.piece, { id: this.id ?? DRAFT_ID }), this.staffViewport());
       const S = layout.staffSpace;
       const ink = DEFAULT_THEME.wrong;
       // the marks the staff has now and loses: the grace note going
@@ -4228,7 +4321,7 @@ export class EditorScene extends PixelScene {
       { label: t(`editor.entry.${this.entry}`), icon: this.lengthPicture(this.length), fineIcon: true, onClick: () => undefined, menu: { items: () => this.entryItems(), cell: ITEM_MENU_CELL, columns: 2 } },
       this.pasteOption(),
       this.repeatOption(),
-      null, null,
+      ...(bar === null ? [null, null] : this.fromBarOptions(bar)),
       bar === null ? null : this.insertOption(bar, 1),
       inRepeat && bar !== null
         ? { label: t('editor.repeat.remove'), icon: TOOL_ICONS.trash, tooltip: t('editor.repeat.remove'), preview: this.barsPreview(inRepeat.startBar, inRepeat.endBar), onClick: () => this.change(removeRepeatAt(this.piece, bar)) }
@@ -4291,10 +4384,46 @@ export class EditorScene extends PixelScene {
     return (on) => {
       const g = this.itemGhostGraphics();
       g.clear();
-      const box = on && this.layout ? barBoxes(this.layout, { from: at, to: at })[0] : undefined;
-      if (!box || box.page !== this.page) return;
-      const width = this.layout!.staffSpace * 0.4;
-      g.fillStyle(DEFAULT_THEME.cursor, 0.9).fillRect(box.x1 - width / 2, this.staffTop + box.y1, width, box.y2 - box.y1);
+      if (on) this.drawBarLine(g, at);
+    };
+  }
+
+  /** The line the time in the open panel starts at, where the bar stands now (core_09.AC109). */
+  private drawTimeStart(g: Phaser.GameObjects.Graphics): void {
+    if (this.panel === 'time' && this.timeBar > 0) this.drawBarLine(g, this.timeBar);
+  }
+
+  /** Closes the time panel of a bar that is gone (an undo took it), as its steps would write on another bar; whether it did. */
+  private panelBarGone(): boolean {
+    if (this.panel !== 'time' || this.timeBar < this.piece.bars) return false;
+    this.panel = this.meterTry = null;
+    this.timeBar = 0;
+    return true;
+  }
+
+  private drawBarLine(g: Phaser.GameObjects.Graphics, at: number): void {
+    const box = this.layout ? barBoxes(this.layout, { from: at, to: at })[0] : undefined;
+    if (!box || box.page !== this.page) return;
+    const width = this.layout!.staffSpace * 0.4;
+    g.fillStyle(DEFAULT_THEME.cursor, 0.9).fillRect(box.x1 - width / 2, this.staffTop + box.y1, width, box.y2 - box.y1);
+  }
+
+  /** The signs of the key that starts at bar `at`, shaded red on every staff while the pointer rests on taking the change away (d286). */
+  private keySignsPreview(at: number): (on: boolean) => void {
+    return (on) => {
+      const g = this.itemGhostGraphics();
+      g.clear();
+      const layout = this.layout;
+      const line = layout?.bars[at]?.system;
+      if (!on || !layout || line === undefined) return;
+      const system = layout.systems[line]!;
+      if (system.page !== this.page) return;
+      // at the start of a line the line's own signature shows the key; with no sign in it, the clef's place does
+      const inBar = layout.keySignature.filter((k) => k.bar === at);
+      const signs = inBar.length > 0 ? inBar : layout.keySignature.filter((k) => k.system === line && k.bar === undefined);
+      const S = layout.staffSpace, xs = signs.length > 0 ? signs.map((k) => k.x) : layout.clefs.filter((c) => c.system === line).map((c) => c.x + c.w / 2);
+      const left = Math.min(...xs) - S * 0.7, width = Math.max(...xs) + S * 0.7 - left;
+      for (const staff of system.staves) g.fillStyle(DEFAULT_THEME.wrong, 0.4).fillRect(left, this.staffTop + staff.topLineY - S * 1.5, width, staff.bottomLineY - staff.topLineY + S * 2.5);
     };
   }
 
@@ -4591,9 +4720,10 @@ export class EditorScene extends PixelScene {
     return items;
   }
 
-  private chooseKey(fifths: number, mode: KeyMode): void {
-    if (fifths === this.piece.fifths && mode === this.piece.mode) return;
-    this.change(setKey(this.piece, fifths, mode));
+  private chooseKey(fifths: number, mode: KeyMode, bar = 0): void {
+    const now = keyAtBar(this.piece, bar);
+    if (fifths === now.fifths && mode === now.mode) return;
+    this.change(setKeyFrom(this.piece, bar, { fifths, mode }));
     this.redraw();
   }
 
@@ -4604,7 +4734,7 @@ export class EditorScene extends PixelScene {
    */
   /** The time panel's height in art pixels: two lines (time and pick-up; key, tempo and the card's buttons), one while a time is tried. */
   private panelHeight(): number {
-    return this.meterTry ? PIECE_PANEL : PIECE_PANEL * 2;
+    return this.meterTry || this.timeBar > 0 ? PIECE_PANEL : PIECE_PANEL * 2;
   }
 
   private drawTimePanel(layer: Phaser.GameObjects.Container, rows: number): void {
@@ -4627,7 +4757,15 @@ export class EditorScene extends PixelScene {
     // a tried time (ft_1_02d.AC56) takes the rest of the panel: what it keeps, the tick and the cross
     if (this.meterTry) {
       this.timeGroups = [{ line: 0, from: BAR_EDGE, to: meter.end, step: (d) => this.stepMeter(d) }];
-      return this.drawMeterTry(layer, meter.end + GROUP_GAP * 3, lineY(0));
+      return this.drawMeterTry(layer, this.drawFromBar(layer, meter.end + GROUP_GAP * 3, lineY(0)), lineY(0));
+    }
+    // the time from a later bar (core_09.AC109): the time alone, the bar it starts at, and the cross
+    if (this.timeBar > 0) {
+      this.timeGroups = [{ line: 0, from: BAR_EDGE, to: meter.end, step: (d) => this.stepMeter(d) }];
+      this.pickupText = this.keyLabelText = this.bpmText = null;
+      const x = meter.end + GROUP_GAP * 3, y = lineY(0);
+      this.buttonOn(layer, { x: this.drawFromBar(layer, x, y) + ICON_BUTTON_WIDTH / 2, y, width: ICON_BUTTON_WIDTH, height: BAR_BUTTON_HEIGHT, label: t('editor.meter.try.drop'), icon: TOOL_ICONS.close, iconOnly: true, tooltip: t('editor.meter.try.drop'), onClick: () => this.openPanel('time') });
+      return;
     }
     const pickup = row(meter.end + GROUP_GAP * 2, GROUP_GAP);
     this.pickupText = group(pickup, 0, pickupLabel(this.piece), t('editor.pickup.tip'), (d) => this.stepPickup(d));
@@ -4649,6 +4787,14 @@ export class EditorScene extends PixelScene {
       this.buttonOn(layer, { x: tickAt + ICON_BUTTON_WIDTH / 2, y, width: ICON_BUTTON_WIDTH, height: BAR_BUTTON_HEIGHT, label: t('editor.newCard.start'), icon: TOOL_ICONS.tick, iconOnly: true, tooltip: t('editor.newCard.start'), onClick: () => this.openPanel('time') });
     }
     this.showTimeKeys();
+  }
+
+  /** The bar a time from a later bar starts at, in the panel from `x` (core_09.AC109; the staff draws its line heavy); returns where the panel goes on. */
+  private drawFromBar(layer: Phaser.GameObjects.Container, x: number, y: number): number {
+    if (this.timeBar === 0) return x;
+    const label = this.sceneText(x, y - TEXT_RISE, t('editor.timeFrom.bar', { bar: this.timeBar + (this.piece.pickup === undefined ? 1 : 0) }), { color: C.white, shadow: C.groove });
+    layer.add(label);
+    return x + label.width + GROUP_GAP * 2;
   }
 
   /**
@@ -4731,9 +4877,9 @@ export class EditorScene extends PixelScene {
     this.redraw();
   }
 
-  /** Whether the piece has notes or placed rests: its time then changes by re-barring them (ft_1_02d.AC56). */
+  /** Whether the piece has notes or placed rests, or the time is set from a later bar: it then changes by re-barring (ft_1_02d.AC56). */
   private written(): boolean {
-    return !this.meterAuto && (this.piece.notes.length > 0 || placedRests(this.piece).length > 0);
+    return this.timeBar > 0 || !this.meterAuto && (this.piece.notes.length > 0 || placedRests(this.piece).length > 0);
   }
 
   /** The time question or a tried time is open: the staff takes no click and no bubble opens. */
@@ -4746,12 +4892,14 @@ export class EditorScene extends PixelScene {
    * until the tick takes it. The piece's own time again drops the try.
    */
   private tryMeter(meter: EditorMeter): void {
-    if (sameMeter(meter, this.piece)) {
+    if (sameMeter(meter, meterAtBar(this.piece, this.timeBar))) {
       if (this.meterTry) this.dropMeterTry();
       return;
     }
-    if (this.meterTry && sameMeter(this.meterTry.piece, meter)) return;
-    this.meterTry = { ...rebar(this.piece, meter), base: this.piece };
+    if (this.meterTry && sameMeter(meterAtBar(this.meterTry.piece, this.timeBar), meter)) return;
+    this.meterTry = { ...rebar(this.piece, meter, this.timeBar), base: this.piece };
+    // the tried time may move its bar to another page
+    if (this.timeBar > 0) this.follow = this.timeBar;
     this.panel = 'time';
     this.redraw();
   }
@@ -4759,9 +4907,11 @@ export class EditorScene extends PixelScene {
   /** The tick on a tried time: the re-barred piece becomes the piece, one undo step (ft_1_02d.AC56). */
   private takeMeterTry(): void {
     const tried = this.meterTry;
-    if (!tried) return;
+    if (!tried) return this.openPanel('time');
     this.meterTry = null;
     this.barSel = null;
+    // a time from a later bar is set: its panel has nothing more to ask
+    if (this.timeBar > 0) this.panel = null;
     this.apply({ ok: true, piece: tried.piece }, null);
     this.redraw();
   }
@@ -4782,7 +4932,7 @@ export class EditorScene extends PixelScene {
   /** A key while a time is tried: Enter takes it, Esc drops it, the time's steps and digits try another (ft_1_02d.AC56). */
   private meterTryKey(e: KeyboardEvent): void {
     if (e.code === 'Enter' || e.code === 'NumpadEnter') return this.takeMeterTry();
-    if (e.code === 'Escape') return this.dropMeterTry();
+    if (e.code === 'Escape') return this.meterTry ? this.dropMeterTry() : this.openPanel('time');
     const { action } = timePanelKey({ ...TIME_PANEL_START }, e.code);
     if (e.repeat) return;
     if (action.kind === 'step') this.stepMeter(action.direction);
@@ -4790,7 +4940,7 @@ export class EditorScene extends PixelScene {
   }
 
   private meterLabel(): string {
-    const { num, den } = meterOf(this.meterTry?.piece ?? this.piece);
+    const { num, den } = meterOf(meterAtBar(this.meterTry?.piece ?? this.piece, this.timeBar));
     return this.meterAuto ? t('editor.meter.auto') : `${num}/${den}`;
   }
 
@@ -4799,7 +4949,7 @@ export class EditorScene extends PixelScene {
    * then 3/8, 6/8, 9/8, 12/8 (core_09.AC77).
    */
   private stepMeter(direction: 1 | -1): void {
-    const at = (m: EditorMeter) => Math.max(0, EDITOR_METERS.findIndex((x) => sameMeter(x, m)));
+    const at = (p: EditorPiece) => Math.max(0, EDITOR_METERS.findIndex((x) => sameMeter(x, meterAtBar(p, this.timeBar))));
     // a written piece steps through the times only, each tried before it is taken (ft_1_02d.AC56)
     if (this.written()) {
       const now = at(this.meterTry?.piece ?? this.piece);

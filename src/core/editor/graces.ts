@@ -60,8 +60,8 @@ function addGrace(piece: EditorPiece, ref: NoteRef, pitch: Omit<EditorGrace, 'sl
   return setGraces(piece, ref, graces, graces.length === 1);
 }
 
-/** Whether one more pre-note can go on the note at `ref`: then the item arms the pick (the next pitch picked is the pre-note). */
-function takesGrace(piece: EditorPiece, ref: NoteRef): Refusal | null {
+/** Whether one more pre-note can go on the note at `ref`: null, and the item arms the pick (the next pitch picked is the pre-note). */
+export function takesGrace(piece: EditorPiece, ref: NoteRef): Refusal | null {
   const note = findNote(piece, ref);
   if (!note) return 'no-note';
   return graceProblem(piece, note) ?? (gracesOf(note).length >= MAX_GRACE_GROUP ? 'grace-full' : null);
@@ -77,16 +77,6 @@ export function removeGrace(piece: EditorPiece, ref: NoteRef): Edit {
   const last = left.at(-1);
   if (last && soundingMidi(last) === soundingMidi(note)) return replaceGraces(piece, ref, [], false);
   return replaceGraces(piece, ref, left, left.length === 1 || note.grace.slash);
-}
-
-/**
- * One press of the pre-note item on the selected note: on a note that has one it takes the last one away (an edit); on a
- * note that can take one it arms the pick (the next pitch picked is the pre-note); otherwise it is refused at once, with its reason.
- */
-export function graceItem(piece: EditorPiece, ref: NoteRef): { kind: 'arm' } | { kind: 'edit'; edit: Edit } {
-  if (findNote(piece, ref)?.grace) return { kind: 'edit', edit: removeGrace(piece, ref) };
-  const problem = takesGrace(piece, ref);
-  return problem ? { kind: 'edit', edit: { ok: false, reason: problem } } : { kind: 'arm' };
 }
 
 /** The pre-note picked with a key (the MIDI keyboard, the on-screen piano, QWERTY): spelled as a played note is. */

@@ -241,11 +241,11 @@ export function snapBar(layout: StaffLayout, page: number, point: { x: number; y
  * Where the key's name (C, Em) shows while the pointer is on a key signature (ft_1_02d.AC32): over the middle of the
  * signature's sharps or flats, or of the clef when the key has none, a staff space and a half above the top line.
  */
-export function keyNameSpot(layout: StaffLayout, system: number): { x: number; y: number } | null {
+export function keyNameSpot(layout: StaffLayout, system: number, inBar?: number): { x: number; y: number } | null {
   const line = layout.systems[system];
   if (!line) return null;
-  // the signature at the line's start, not a change of key later in it (core_09.AC107)
-  const signs = layout.keySignature.filter((k) => k.system === system && k.bar === undefined);
+  // the signature at the line's start, or the change of key in bar `inBar` of it (core_09.AC109)
+  const signs = layout.keySignature.filter((k) => k.system === system && k.bar === inBar);
   const clefs = layout.clefs.filter((c) => c.system === system);
   const xs = signs.length > 0 ? signs.map((k) => k.x) : clefs.map((c) => c.x + c.w / 2);
   const x = xs.length > 0 ? (Math.min(...xs) + Math.max(...xs)) / 2 : line.left;

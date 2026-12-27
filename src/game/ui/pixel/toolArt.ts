@@ -153,6 +153,16 @@ export const TOOL_ICONS = nameIcons('tool', {
   noteBeside: art(['....w......', '....w......', '....w...w..', '....w...w..', '....w.wwwww', '....w...w..', '.wwww...w..', 'wwwww......', '.www.......']),
   secondAbove: art(['......www..', '.....wwwww.', '.www..www..', 'w...w......', '.www.......']),
   secondBelow: art(['......www..', '.....w...w.', '.www..www..', 'wwwww......', '.www.......']),
+  /** The key and the time from a bar on (core_09.AC109): a bar line, and after it a sharp or a 4 over a 4. */
+  keyFrom: art(['w........', 'w...w.w..', 'w..wwwww.', 'w...w.w..', 'w...w.w..', 'w...w.w..', 'w..wwwww.', 'w...w.w..', 'w........']),
+  timeFrom: art(['w..w..w', 'w..w..w', 'w..wwww', 'w.....w', 'w......', 'w..w..w', 'w..w..w', 'w..wwww', 'w.....w']),
+  /** One grace note fewer: the grace note and a minus. */
+  graceRemove: art(['....w......', '....ww.....', '....w.w....', '....w......', '....w.wwwww', '....w......', '.wwww......', 'wwwww......', '.www.......']),
+  /** The ornament signs (core_09.AC106), as the staff prints them. */
+  trill: art(['..w........', '.www.......', '..w.w.ww.w.', '..w.ww..w.w', '..w.w......', '..w.w......', '...ww......']),
+  upperMordent: art(['...........', '..w...w...w', '.w.w.w.w.w.', 'w...w...w..', '...........']),
+  lowerMordent: art(['.....w.....', '.....w.....', '.....w.....', '..w..ww...w', '.w.w.w.w.w.', 'w...ww..w..', '.....w.....', '.....w.....', '.....w.....']),
+  turn: art(['...........', '.ww....www.', 'w..w..w...w', 'w...ww..w.w', '.www....ww.']),
   /** How strong the reading helps stand (ft_1_02d.AC61): a note and its name, the letter's stroke thick, thin or in dots. */
   helpFull: art(['....w......', '....w......', '....w......', '....w..www.', '....w.wwwww', '....w.ww...', '.wwww.ww...', 'wwwww.wwwww', '.www...www.']),
   helpSoft: art(['....w......', '....w......', '....w......', '....w..www.', '....w.w...w', '....w.w....', '.wwww.w....', 'wwwww.w...w', '.www...www.']),
@@ -353,6 +363,8 @@ export const TOOL_ICONS = nameIcons('tool', {
   handsPair: art(HAND.map((r, i) => `${mirror(HAND)[i]}${r}`)),
   /** Report a bug: a beetle (after the Kenney 1-Bit Pack's beetle, CC0). */
   bug: art(['.w......w.', 'w........w', 'ww......ww', 'www.ww.www', '.ww.ww.ww.', '...wwww...', '..w.ww.w..', '.w..ww..w.', '...w..w...', '...w..w...']),
+  /** The bug reports kept: the beetle at the head of a list, so it is not taken for the beetle that writes a new one (ft_1_16). */
+  bugList: art(['.w......w........', 'w........w..wwwww', 'ww......ww.......', 'www.ww.www.......', '.ww.ww.ww...wwwww', '...wwww..........', '..w.ww.w.........', '.w..ww..w...wwwww', '...w..w..........', '...w..w..........']),
   /** Played from memory (ft_1_39): the eye crossed out. TODO(painter, R2) in ft_1_39. */
   eyeShut: art(['w..wwww...', '.w....ww..', 'w.w.w...w.', 'w..w.w...w', 'w...w.w..w', '.ww..w.w..', '...www..w.']),
   /** How something looks is wrong (ft_1_16): an eye. */

@@ -1,3 +1,4 @@
+import { songIdOfChart } from '../core/song/songChart';
 import { passGrade } from '../core/scoring/grade';
 import { lampRow, type Lamp, type YoungRunNumbers } from '../core/young/lightWait';
 import { FADE_STEPS, placeLetter, type FadeChange } from '../core/young/fading';
@@ -384,7 +385,7 @@ export class ResultsScene extends OutcomeScene {
   private tabCard(width: number, height: number): void {
     if (this.tab === 'versions' && this.tabButtons.has('versions')) this.versionsCard(width, height);
     const piece = contextOf(this).pieces.find(this.chartId);
-    if (this.tab === 'info' && piece) this.infoClose = this.own(drawPieceInfo({ scene: this, root: this.root, width, height, outsideCloses: false, close: () => this.back() }, piece));
+    if (this.tab === 'info' && piece) this.infoClose = this.own(drawPieceInfo({ scene: this, root: this.root, width, height, outsideCloses: false, close: () => this.back() }, piece, songIdOfChart(this.chartId) === null ? 'piece' : 'song'));
   }
 
   /** Whether a workset holds the piece or another version of its song (ft_1_80 rule 6). */
