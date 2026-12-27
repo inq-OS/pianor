@@ -19,9 +19,10 @@ function record(rows: [number | string, string, number, number][]): PracticeReco
 }
 
 /** The same answers also on the day before: the rule holds the bar on two days (LEVEL_RISE.days). */
-function steady(rows: [number | string, string, number, number][]): PracticeRecord {
+const steady = (rows: [number | string, string, number, number][]): PracticeRecord => record(steadyRows(rows));
+function steadyRows(rows: [number | string, string, number, number][]): [number | string, string, number, number][] {
   const before = (d: string) => new Date(Date.parse(d) - 86400000).toISOString().slice(0, 10);
-  return record([...rows, ...rows.map(([k, d, a, m]) => [k, before(d), a, m] as [number | string, string, number, number])]);
+  return [...rows, ...rows.map(([k, d, a, m]) => [k, before(d), a, m] as [number | string, string, number, number])];
 }
 
 describe('the student\'s reading level rises by what was played (core_22.AC14)', () => {
@@ -87,6 +88,23 @@ describe('the student\'s reading level rises by what was played (core_22.AC14)',
     expect(passesLevel(reading, steady([...known, ...three, [68, '1998-10-01', 1, 0]]), sharps)).toBe(false);
     // three answers are enough, whenever they were given
     expect(passesLevel(reading, steady([...known, ...three, [68, '1998-10-01', 1, 0], [68, '1998-09-01', 1, 0]]), sharps)).toBe(true);
+  });
+
+  it('core_22.AC14 a new key asked seldom and often missed holds its level back, however well the level\'s other new keys go', () => {
+    const sharps = 8; // adds C#4, D#4, F#4 and G#4
+    const known: [number, string, number, number][] = [[C4, '1998-10-01', 10, 0], [D4, '1998-10-01', 10, 0]];
+    const three: [number, string, number, number][] = [61, 63, 66].map((k) => [k, '1998-10-01', 10, 0]);
+    // G#4 on days of its own, two answers a day: how many of the two were missed, the oldest first
+    const gSharp = (...missed: number[]) => missed.map((m, i) => [68, `1998-09-${10 + i}`, 2, m] as [number, string, number, number]);
+    const passes = (...missed: number[]) => passesLevel(reading, record([...steadyRows([...known, ...three]), ...gSharp(...missed)]), sharps);
+    // one or two of six missed: the other sharps' sixty clean answers do not speak for it
+    expect(passes(0, 1, 1)).toBe(false);
+    expect(passes(1, 0, 0)).toBe(false);
+    // read clean it waits for no more answers, one slip in eight is a slip, and first misses are forgotten after ten answers
+    expect(passes(0, 0)).toBe(true);
+    expect(passes(1, 0, 0, 0)).toBe(true);
+    expect(passes(2, 2, 0, 0, 0, 0)).toBe(false);
+    expect(passes(2, 2, 0, 0, 0, 0, 0)).toBe(true);
   });
 
   it('core_22.AC14 an item missed in its first days and read since holds nothing back, however rarely it is asked', () => {
