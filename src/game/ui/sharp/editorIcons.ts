@@ -1,7 +1,8 @@
 import type { MouseGesture, StaffSketch } from '../../../core/editor/help';
 import { C } from '../pixel/palette';
 import { CELL_SKETCH, GESTURE_SIZE, MOUSE_COLOURS, SKETCH_SIZE } from '../pixel/mouseArt';
-import { smoothPath, type Pt } from '../staff/glyphs';
+import { ORNAMENT_KINDS, type OrnamentKind } from '../../../core/chart/ornaments';
+import { ORNAMENT_STROKES, smoothPath, type Pt } from '../staff/glyphs';
 import { mirrored, quarterNote } from './practiceIcons';
 import { ellipse, line, loop, polygon, pt, rect, text, type SharpIcon, type SharpPart } from './shapes';
 
@@ -52,6 +53,12 @@ const wheelMouse = (): Parts => [
   line([pt(3.5, 2.4), pt(3.5, 4.8)], 1.2, W),
 ];
 
+/** An ornament sign from the staff's own strokes (`ORNAMENT_STROKES`), in its pixel icon's box. */
+function ornament(kind: OrnamentKind): SharpIcon {
+  const height = kind === 'trill' || kind === 'lowerMordent' ? 7 : 5, scale = 5;
+  return icon(11, height, ORNAMENT_STROKES[kind].map((s) => line(s.points.map((p) => pt(5.5 + p.x * scale, height / 2 + p.y * (scale - 1))), Math.max(0.8, s.width * scale), W)));
+}
+
 export const EDITOR_ICONS: Readonly<Record<string, () => SharpIcon>> = {
   'tool.undo': () => icon(10, 8, undo()),
   'tool.redo': () => icon(10, 8, mirrored(10, undo())),
@@ -92,6 +99,16 @@ export const EDITOR_ICONS: Readonly<Record<string, () => SharpIcon>> = {
   'tool.noteBeside': () => icon(11, 9, [...quarterNote(2.1, 7.5, 0), line([pt(8.5, 2), pt(8.5, 7)], LINE, W, 'butt'), line([pt(6, 4.5), pt(11, 4.5)], LINE, W, 'butt')]),
   'tool.secondAbove': () => icon(11, 5, [ellipse(2.5, 3.5, 2, 1.05, { stroke: W, width: THIN }), head(7.6, 1.6, 2.3, 1.3)]),
   'tool.secondBelow': () => icon(11, 5, [head(2.6, 3.4, 2.3, 1.3), ellipse(7.6, 1.5, 2, 1.05, { stroke: W, width: THIN })]),
+  // the key and the time from a bar on: a bar line, and after it a sharp or a 4 over a 4
+  'tool.keyFrom': () => icon(9, 9, [
+    line([pt(0.5, 0), pt(0.5, 9)], 1, W, 'butt'), line([pt(4.5, 1.2), pt(4.5, 8)], 0.8, W, 'butt'), line([pt(6.5, 1), pt(6.5, 7.8)], 0.8, W, 'butt'),
+    line([pt(3.1, 3.3), pt(7.9, 2.7)], 1, W, 'butt'), line([pt(3.1, 6.3), pt(7.9, 5.7)], 1, W, 'butt'),
+  ]),
+  'tool.timeFrom': () => icon(7, 9, [line([pt(0.5, 0), pt(0.5, 9)], 1, W, 'butt'), text('4', 5, 0.2, 3.9, W), text('4', 5, 4.9, 3.9, W)]),
+  // one grace note fewer: the small slashed note and a minus
+  'tool.graceRemove': () => icon(11, 9, [head(2.3, 7.4, 2, 1.35), line([pt(4.1, 7), pt(4.1, 0.6)], THIN, W, 'butt'), line([pt(4.1, 0.6), pt(5.8, 2.4)], THIN, W), line([pt(1.2, 4.9), pt(5.9, 2.9)], THIN, W), line([pt(6.6, 5.6), pt(11, 5.6)], LINE, W, 'butt')]),
+  // the ornament signs, their strokes as on the staff
+  ...Object.fromEntries(ORNAMENT_KINDS.map((kind) => [`tool.${kind}`, () => ornament(kind)])),
   // the circle of fifths: a ring round a sharp sign
   'tool.circle': () => icon(11, 10, [
     ellipse(5.5, 5, 4.9, 4.4, { stroke: W, width: 1 }),

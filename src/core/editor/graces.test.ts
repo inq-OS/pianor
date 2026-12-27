@@ -4,7 +4,7 @@ import { compilePiece } from '../piece/compile';
 import { toAbc, toMeta } from './abc';
 import { moveBars } from './bars';
 import { toChart } from './chart';
-import { graceItem, graceFromKey, graceFromPlace, graceWritten, removeGrace, setGrace } from './graces';
+import { graceFromKey, graceFromPlace, graceWritten, removeGrace, setGrace, setGraces, takesGrace } from './graces';
 import { canRedo, canUndo, push, redo, startHistory, undo } from './history';
 import { emptyPiece, findNote, pieceProblem, placeNote, setKey, setPitch, stepPitch, type Edit, type EditorNote, type EditorPiece, type NoteRef } from './model';
 import { toggleTie } from './ties';
@@ -52,13 +52,13 @@ describe('a pre-note on an editor note (core_09.AC35, d121)', () => {
     expect(findNote(ok(stepPitch(p, ref(), 1)), ref({ step: 'F' }))!.grace).toEqual(D4);
   });
 
-  it('core_09.AC35 the band item: on a note with no grace it arms the pick, on a note with one it removes it, on nothing it says so', () => {
-    expect(graceItem(base(), ref())).toEqual({ kind: 'arm' });
-    const p = ok(setGrace(base(), ref(), D4));
-    expect(graceItem(p, ref())).toEqual({ kind: 'edit', edit: { ok: true, piece: base() } });
-    expect(graceItem(base(), ref({ step: 'C' }))).toEqual({ kind: 'edit', edit: { ok: false, reason: 'no-note' } });
-    // a chord or a tie's second note cannot take one: the item says why at once, without arming
-    expect(graceItem(base([{}, { step: 'G' }]), ref())).toEqual({ kind: 'edit', edit: { ok: false, reason: 'grace-chord' } });
+  it('core_09.AC35, core_09.AC105 the grace item is offered on a single struck note until it has four', () => {
+    expect(takesGrace(base(), ref())).toBeNull();
+    expect(takesGrace(ok(setGrace(base(), ref(), D4)), ref())).toBeNull();
+    const four = (['C', 'D', 'C', 'D'] as const).map((step) => ({ step, octave: 4, alter: 0 as const }));
+    expect(takesGrace(ok(setGraces(base(), ref(), four, false)), ref())).toBe('grace-full');
+    expect(takesGrace(base(), ref({ step: 'C' }))).toBe('no-note');
+    expect(takesGrace(base([{}, { step: 'G' }]), ref())).toBe('grace-chord');
   });
 
   it('core_09.AC35 the pitch picked becomes the grace: a key is spelled in the key of the piece, a staff place takes the key\'s alter, slashed by default', () => {

@@ -10,9 +10,9 @@ import { autoLength, chordOf, findNote, GRID, keyAlterOf, LENGTH_TICKS, noteAt, 
 export type Hit =
   | { kind: 'note'; noteIndex: number }
   /** The clef and key signature of a staff: a press there opens the key choice (core_09.AC8). */
-  | { kind: 'key'; staff: number; system: number }
-  /** The time signature at the start of the first line: a press there opens the time choice. */
-  | { kind: 'time' }
+  | { kind: 'key'; staff: number; system: number; bar: number; /** On a change of key inside the line (core_09.AC109). */ inside?: true }
+  /** A time signature, at the start of a line or at a change inside it: a press there opens the time choice of that bar. */
+  | { kind: 'time'; bar: number }
   | {
       kind: 'place';
       /** Which staff of the system: 0 is the top one. */
@@ -40,6 +40,18 @@ const HIGHEST = 17;
  */
 export type HitReach = 'exact' | 'near';
 
+/** The sign of a change of key or time inside a line at `x`, or null. */
+function changeSignAt(layout: StaffLayout, bar: StaffLayout['bars'][number], system: number, staff: number, x: number): Hit | null {
+  // the signs of a change of key or time stand between the bar line and the room they push the notes past (core_09.AC109)
+  const S = layout.staffSpace, inner = barInner(bar, S);
+  const signsEnd = inner.left + (bar.rooms[0]?.room ?? 0) * S - S / 2;
+  if (x >= signsEnd) return null;
+  const time = layout.timeSignatures.find((ts) => ts.system === system && ts.x > bar.x && ts.x < signsEnd);
+  if (time && x >= time.x - S) return { kind: 'time', bar: bar.index };
+  if (layout.keySignature.some((k) => k.bar === bar.index && k.system === system)) return { kind: 'key', staff, system, bar: bar.index, inside: true };
+  return null;
+}
+
 export function hitTest(layout: StaffLayout, chart: Chart, point: { x: number; y: number }, page = 0, reach: HitReach = 'exact'): Hit | null {
   const S = layout.staffSpace;
   const shown = layout.systems.filter((s) => s.page === page);
@@ -63,17 +75,19 @@ export function hitTest(layout: StaffLayout, chart: Chart, point: { x: number; y
   const staves = system.staves;
   const staff = staves.length === 1 || point.y < (staves[0]!.bottomLineY + staves[1]!.topLineY) / 2 ? staves[0]! : staves[1]!;
   const bar = layout.bars.find((b) => b.system === system.index && point.x >= b.x && point.x < b.x + b.width);
-  // left of the first bar: the time signature (on the first line only), else the clef and the key signature
+  // left of the first bar: the time signature (where the line has one there), else the clef and the key signature
   const firstBar = layout.bars.find((b) => b.system === system.index);
   if (firstBar && point.x >= system.left && point.x < firstBar.x) {
-    const time = layout.timeSignatures.find((ts) => ts.system === system.index);
-    if (time && point.x >= time.x - S / 2) return { kind: 'time' };
-    return { kind: 'key', staff: staff.index, system: system.index };
+    const time = layout.timeSignatures.find((ts) => ts.system === system.index && ts.x < firstBar.x);
+    if (time && point.x >= time.x - S / 2) return { kind: 'time', bar: firstBar.index };
+    return { kind: 'key', staff: staff.index, system: system.index, bar: firstBar.index };
   }
   if (!bar) return null;
   const chartBar = chart.bars[bar.index]!;
   const ticks = chartBar.endTick - chartBar.startTick;
   const inner = barInner(bar, S);
+  const sign = changeSignAt(layout, bar, system.index, staff.index, point.x);
+  if (sign) return sign;
   const snapped = Math.round((((point.x - inner.left) / inner.width) * ticks) / GRID) * GRID;
   // bars as wide as their columns (the editor): the nearest column is the place
   const column = bar.columns?.length ? bar.columns.reduce((best, c) => (Math.abs(point.x - c.x) < Math.abs(point.x - best.x) ? c : best)) : undefined;

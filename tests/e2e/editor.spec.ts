@@ -1438,7 +1438,7 @@ test.describe('piece maker: the left click, the bubble on a note or a rest, and 
     await selectNote(page, 0, 0, 'G');
     const beside = async (step: 'G' | 'A', choice: string) => {
       await rightClick(page, { bar: 0, start: 0, step });
-      await clickButton(page, 'editor', await lastButton(page, 'editor', 'Another note here'));
+      await clickButton(page, 'editor', await lastButton(page, 'editor', 'Beside this note'));
       return lastButton(page, 'editor', choice);
     };
     const above = await buttonPoint(page, 'editor', await beside('G', 'A step up, together'));
@@ -1451,6 +1451,97 @@ test.describe('piece maker: the left click, the bubble on a note or a rest, and 
     expect(await page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { selected: { step: string } | null }).selected?.step)).toBe('A');
     const words = await page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { besideItems(): { label: string }[] }).besideItems().map((i) => i.label));
     expect(words).toEqual(['A step up, together']);
+    expectNoErrors(errors);
+  });
+
+  /** The piece as it is written now. */
+  const written = (page: Page) => page.evaluate(() => { const { keys, meters, notes: all, bars, beats } = window.__game.scene.getScene('editor').history.present as { keys?: unknown; meters?: unknown; notes: { ornament?: string; grace?: { step: string }; moreGraces?: { step: string }[] }[]; bars: number; beats: number }; return { keys, meters, bars, beats, notes: all }; });
+  const ghosts = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { itemGhost: { commandBuffer: unknown[] } | null }).itemGhost?.commandBuffer.length ?? 0);
+
+  test('core_09.AC105 core_09.AC106 core_09.AC109 the menu on a note writes a second grace note and an ornament, each shown first', async ({ page }) => {
+    const errors = await openGame(page, EDITOR);
+    await openEditor(page);
+    await selectNote(page, 0, 0, 'G');
+    const beside = async (choice: string) => {
+      await rightClick(page, { bar: 0, start: 0, step: 'G' });
+      await clickButton(page, 'editor', await lastButton(page, 'editor', 'Beside this note'));
+      return lastButton(page, 'editor', choice);
+    };
+    const trill = 'Trill: the note and the one above, quickly in turn';
+    const point = await buttonPoint(page, 'editor', await beside(trill));
+    await page.mouse.move(point.x, point.y, { steps: 3 });
+    await expect.poll(() => ghosts(page)).toBeGreaterThan(0);
+    expect((await written(page)).notes[0]!.ornament).toBeUndefined();
+    if (process.env.SIGNS_SHOTS) await page.screenshot({ path: `${process.env.SIGNS_SHOTS}/note-menu.png` });
+    await page.mouse.click(point.x, point.y);
+    await expect.poll(async () => (await written(page)).notes[0]!.ornament).toBe('trill');
+    for (const midi of [64, 65]) {
+      await clickButton(page, 'editor', await beside('GRACE NOTE'));
+      await playWithVirtualPiano(page, [midi]);
+    }
+    await expect.poll(async () => { const n = (await written(page)).notes[0]!; return [n.grace?.step, n.moreGraces?.[0]?.step]; }).toEqual(['E', 'F']);
+    if (process.env.SIGNS_SHOTS) { await closeBubble(page, 'editor'); await page.screenshot({ path: `${process.env.SIGNS_SHOTS}/note-signs.png` }); }
+    // the last grace note goes first, and the lit trill is taken away by a second press
+    await clickButton(page, 'editor', await beside('REMOVE GRACE NOTE'));
+    await expect.poll(async () => (await written(page)).notes[0]!.moreGraces).toBeUndefined();
+    await clickButton(page, 'editor', await beside(trill));
+    await expect.poll(async () => (await written(page)).notes[0]!.ornament).toBeUndefined();
+    expectNoErrors(errors);
+  });
+
+  test('core_09.AC107 core_09.AC108 core_09.AC109 the bubble of a place sets the key and the time from its bar, and a change is taken away where it is printed', async ({ page }) => {
+    const errors = await openGame(page, EDITOR);
+    await openEditor(page);
+    for (const [bar, step] of [[0, 'G'], [1, 'A'], [2, 'B']] as const) await selectNote(page, bar, 0, step);
+    const option = async (label: string) => {
+      await rightClick(page, { bar: 1, start: 960, step: 'E' });
+      return lastButton(page, 'editor', label);
+    };
+    // the key: the circle opens over the piece maker, its tick sets the key from bar 2
+    const key = await buttonPoint(page, 'editor', await option('Key from this bar'));
+    await page.mouse.move(key.x, key.y, { steps: 3 });
+    await expect.poll(() => ghosts(page)).toBeGreaterThan(0);
+    if (process.env.SIGNS_SHOTS) await page.screenshot({ path: `${process.env.SIGNS_SHOTS}/place-bubble.png` });
+    await page.mouse.click(key.x, key.y);
+    await waitForScene(page, 'circle');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Enter');
+    await waitForScene(page, 'editor');
+    await expect.poll(async () => (await written(page)).keys).toEqual([{ bar: 1, fifths: 1, mode: 'major' }]);
+    // the time: tried on the staff first, then taken with the tick
+    await clickButton(page, 'editor', await option('Time from this bar'));
+    await expect.poll(() => panelOf(page)).toBe('time');
+    if (process.env.SIGNS_SHOTS) await page.screenshot({ path: `${process.env.SIGNS_SHOTS}/time-panel.png` });
+    await clickButton(page, 'editor', await timeStep(page, 'meter', '-'));
+    expect((await written(page)).meters).toBeUndefined();
+    if (process.env.SIGNS_SHOTS) await page.screenshot({ path: `${process.env.SIGNS_SHOTS}/time-try.png` });
+    await page.keyboard.press('Enter');
+    await expect.poll(async () => (await written(page)).meters).toEqual([{ bar: 1, beats: 3 }]);
+    await expect.poll(() => panelOf(page)).toBeNull();
+    if (process.env.SIGNS_SHOTS) await page.screenshot({ path: `${process.env.SIGNS_SHOTS}/changes.png` });
+    // a right click on the new signature: Delete tries the time before it, Enter takes it; the key goes at once
+    const sign = (kind: 'key' | 'time') => page.evaluate((k) => {
+      const scene = window.__game.scene.getScene('editor') as unknown as { layout: { staffSpace: number; bars: { x: number }[]; systems: { staves: { topLineY: number; bottomLineY: number }[] }[]; keySignature: { x: number; bar?: number }[]; timeSignatures: { x: number }[] }; staffLeft: number; staffTop: number };
+      const { layout } = scene;
+      const x = k === 'key' ? layout.keySignature.find((s) => s.bar === 1)!.x : layout.timeSignatures.find((s) => s.x > layout.bars[1]!.x)!.x;
+      const staff = layout.systems[0]!.staves[0]!;
+      const canvas = document.querySelector('canvas')!;
+      const rect = canvas.getBoundingClientRect();
+      return { x: rect.left + ((scene.staffLeft + x) / canvas.width) * rect.width, y: rect.top + ((scene.staffTop + (staff.topLineY + staff.bottomLineY) / 2) / canvas.height) * rect.height };
+    }, kind);
+    const remove = async (kind: 'key' | 'time', label: string) => {
+      const at = await sign(kind);
+      await page.mouse.click(at.x, at.y, { button: 'right' });
+      await expect.poll(() => bubbleOpen(page, 'editor')).toBe(true);
+      if (process.env.SIGNS_SHOTS) await page.screenshot({ path: `${process.env.SIGNS_SHOTS}/${kind}-bubble.png` });
+      await clickButton(page, 'editor', await lastButton(page, 'editor', label));
+    };
+    await remove('time', 'Remove this change of time');
+    await page.keyboard.press('Enter');
+    await expect.poll(async () => (await written(page)).meters).toBeUndefined();
+    await remove('key', 'Remove this change of key');
+    await expect.poll(async () => (await written(page)).keys).toBeUndefined();
+    expect((await written(page)).notes).toHaveLength(3);
     expectNoErrors(errors);
   });
 
@@ -2097,7 +2188,7 @@ test.describe('pre-notes (grace notes, core_09.AC35, core_09.AC36, d121)', () =>
   };
   /** The grace note stands with the other notes that go beside one (ft_1_02d.AC64). */
   const graceButton = async (page: Page) => {
-    await clickButton(page, 'editor', await bubbleButton(page, 'Another note here'));
+    await clickButton(page, 'editor', await bubbleButton(page, 'Beside this note'));
     return lastButton(page, 'editor', 'GRACE NOTE');
   };
 
@@ -2147,9 +2238,10 @@ test.describe('pre-notes (grace notes, core_09.AC35, core_09.AC36, d121)', () =>
     d.layout.forEach((l, i) => expect(d.origin.x + l.x).toBeLessThan(heads[i]!));
     if (process.env.GRACE_EDITOR_SHOT) await page.screenshot({ path: process.env.GRACE_EDITOR_SHOT });
 
-    // the item on a note with a pre-note is REMOVE GRACE NOTE and takes it away (ft_1_02d.AC39); undo brings it back
+    // on a note with a pre-note the same menu also takes it away (ft_1_02d.AC64); undo brings it back
     await clickNote(page, 0, 0, 'E');
-    await clickButton(page, 'editor', await bubbleButton(page, 'REMOVE GRACE NOTE'));
+    await clickButton(page, 'editor', await bubbleButton(page, 'Beside this note'));
+    await clickButton(page, 'editor', await lastButton(page, 'editor', 'REMOVE GRACE NOTE'));
     await expect.poll(() => graces(page)).toEqual(['E:-', 'G:B40/']);
     await page.keyboard.press('Control+KeyZ');
     await expect.poll(() => graces(page)).toEqual(['E:D40/', 'G:B40/']);
