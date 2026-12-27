@@ -50,6 +50,7 @@ const NAMED_AREAS: E2eArea[] = [
       'practice',
       'practice-tools',
       'settings-bubble',
+      'note-colours',
       'staff-focus',
       'teacher-plays',
       'tempo',

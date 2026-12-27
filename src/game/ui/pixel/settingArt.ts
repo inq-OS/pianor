@@ -7,7 +7,8 @@ import { createBitmap, type Bitmap } from './bitmap';
 import { CAP_HEIGHT, casedText, renderText } from './font';
 import { nameIcon } from './iconId';
 import type { LearnHands } from '../../../core/learn/plan';
-import { C } from './palette';
+import type { NotePalette } from '../../../core/layout/noteColours';
+import { C, NOTE_PALETTE_ART } from './palette';
 
 /**
  * The pictures on the settings buttons: each choice drawn the way the student sees it while playing,
@@ -68,6 +69,15 @@ export function scoreSymbol(view: PlaySettings['scoreView']): Bitmap {
     if (view === 'number') digits(b, x, 0, scores[i]!);
   });
   return named(b, 'score', view);
+}
+
+/** The palette of the played notes (ft_0_05.AC5): four notes, right, right after a wrong key, off the beat and wrong. */
+export function notePaletteSymbol(palette: NotePalette): Bitmap {
+  const b = paper();
+  staff(b, 6);
+  const { right, retried, mistimed, wrong } = NOTE_PALETTE_ART[palette];
+  [right, retried, mistimed, wrong].forEach((colour, i) => note(b, 4 + 8 * i, 15 - 3 * (i % 2), colour));
+  return named(b, 'noteColours', palette);
 }
 
 /** Space between the two staves of a two-hand piece: the grand staff with its brace, close together or far apart. */

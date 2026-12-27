@@ -8,6 +8,7 @@ import type { Intro } from './intro';
 import type { Chart } from '../chart';
 import type { LearnRun } from '../learn/progress';
 import { clickIntervalMs, metronomeFor, type ClickPlan } from '../transport';
+import { colourWords } from '../text/colourWords';
 import { EFFECTS, type EffectNote } from '../sound/effects';
 
 /** What was said so far in this lesson, carried from one run to the next: the last step spoken of, and whether a wrong key was. */
@@ -38,7 +39,7 @@ export function walkLine(walk: Intro['walk'], run: Pick<LearnRun, 'kind' | 'firs
   const step = `${run.step.kind}:${run.firstBar}-${run.lastBar}${grows ? '' : `:${plays.done}`}`;
   const params = { bar: run.lastBar + 1, bars, n: plays.of - plays.done };
   if (run.kind !== 'step') return null;
-  if (step === said.step) return wrongKey && !said.wrong ? { line: walk.wrong, params, spot: 'note', demo: false, said: { ...said, wrong: true } } : null;
+  if (step === said.step) return wrongKey && !said.wrong ? { line: walk.wrong, params: { ...params, ...colourWords() }, spot: 'note', demo: false, said: { ...said, wrong: true } } : null;
   const now = { ...said, step };
   if (!grows) return { line: plays.done === 0 ? walk.whole : walk.more, params, spot: 'plays', demo: false, said: now };
   const line = params.bar >= bars && bars > 1 ? walk.last : params.bar === 1 ? walk.first : walk.next;

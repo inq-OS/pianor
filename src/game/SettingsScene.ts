@@ -4,6 +4,8 @@ import { BAR_NUMBER_MODES, type BarNumberMode } from '../core/layout/barNumbers'
 import type { DurationMark } from '../core/layout/durationHelp';
 import { FOLLOW_DEFAULT, type StaffSettings } from '../core/layout/staffSettings';
 import { type Language, type LetterCaseChoice } from '../core/text/language';
+import { paletteChoices } from '../core/text/colourWords';
+import type { NotePalette } from '../core/layout/noteColours';
 import { t, type StringKey } from '../core/text/strings';
 import { contextOf } from './context';
 import { AMBIENCE_VOLUMES, type AmbienceVolume } from '../core/sound/ambience';
@@ -15,7 +17,7 @@ import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
 import { shareRows } from '../core/layout/shareRows';
 import { BOOK_PAGE, bookPages } from '../core/layout/bookPages';
 import type { Rect } from '../core/layout/rect';
-import { SYMBOL_HEIGHT, SYMBOL_WIDTH, ambienceSymbol, effectsSymbol, musicSymbol, barNumbersSymbol, barsSymbol, beatLaneSymbol, chordLabelsSymbol, durationSymbol, fingersSymbol, keyLightsAfterSymbol, keyLightsSymbol, learnHandsSymbol, learnStepSymbol, lettersSymbol, linesSymbol, liveTempoSymbol, markersFromSymbol, markersSymbol, namingSymbol, paceClickSymbol, scoreSymbol, staffGapSymbol, followSymbol } from './ui/pixel/settingArt';
+import { SYMBOL_HEIGHT, SYMBOL_WIDTH, ambienceSymbol, notePaletteSymbol, effectsSymbol, musicSymbol, barNumbersSymbol, barsSymbol, beatLaneSymbol, chordLabelsSymbol, durationSymbol, fingersSymbol, keyLightsAfterSymbol, keyLightsSymbol, learnHandsSymbol, learnStepSymbol, lettersSymbol, linesSymbol, liveTempoSymbol, markersFromSymbol, markersSymbol, namingSymbol, paceClickSymbol, scoreSymbol, staffGapSymbol, followSymbol } from './ui/pixel/settingArt';
 import { goTo, startScene, type ReturnTo } from './scenes';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { ICONS } from './ui/pixel/iconArt';
@@ -384,6 +386,9 @@ export class SettingsScene extends PixelScene {
     const cases = ([['smallCaps', t('settings.lettersCapital')], ['normal', t('settings.lettersSmall')]] as const)
       .map(([value, label]): Choice<LetterCaseChoice> => ({ value, label, symbol: lettersSymbol(value) }));
     this.setting(1, 1, t('settings.letters'), cases, letterCase, (value) => profiles.updateText({ letterCase: value }));
+    // the palette the played notes are coloured in (ft_0_05.AC5), for eyes that mix colours. AX-3 provisional: on this page, the staff's is full
+    const palettes = paletteChoices().map(({ value, label }): Choice<NotePalette> => ({ value, label, symbol: notePaletteSymbol(value) }));
+    this.setting(1, 2, t('settings.noteColours'), palettes, profiles.notePalette, (value) => profiles.updateNotePalette(value));
   }
 
 }

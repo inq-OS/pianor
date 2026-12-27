@@ -1,4 +1,5 @@
-import { C } from '../pixel/palette';
+import type { NotePalette } from '../../../core/layout/noteColours';
+import { C, NOTE_PALETTE_ART } from '../pixel/palette';
 import { smoothPath, type Pt } from '../staff/glyphs';
 import { arc, ellipse, line, loop, polygon, pt, rect, scaleParts, text, type SharpIcon, type SharpPart } from './shapes';
 
@@ -50,6 +51,12 @@ export const quarterNote = (cx: number, cy: number, top: number, colour: number 
   open ? ellipse(cx, cy, rx - 0.45, ry - 0.45, { stroke: colour, width: 0.9 }) : ellipse(cx, cy, rx, ry, { fill: colour }),
   line([pt(cx + rx - 0.45, cy - 0.2), pt(cx + rx - 0.45, top)], 0.9, colour, 'butt'),
 ];
+
+/** The four colours of a note palette as patches, as the pixel icon has them (`toolArt.ts`). */
+function patches(palette: NotePalette): SharpIcon {
+  const { right, retried, mistimed, wrong } = NOTE_PALETTE_ART[palette];
+  return icon(13, 10, [rect(0, 0, 13, 10, C.cream, 1), rect(1, 1, 5, 3.5, right, 0.6), rect(7, 1, 5, 3.5, retried, 0.6), rect(1, 5.5, 5, 3.5, mistimed, 0.6), rect(7, 5.5, 5, 3.5, wrong, 0.6)]);
+}
 
 /** An arrow along a row from x0 to its tip at x1, its head `half` high each way. */
 const arrowRight = (x0: number, x1: number, y: number, half: number, colour: number = W): Parts => [
@@ -232,6 +239,7 @@ export const PRACTICE_ICON_SHAPES: Readonly<Record<string, () => SharpIcon>> = {
     line([pt(4.1, 1.2), pt(4.8, 0.55), pt(5.8, 0.55), pt(6.4, 1.3), pt(6.1, 2.2), pt(4.4, 4.45), pt(6.55, 4.45)], THIN, W),
   ]),
   'tool.scoreColour': () => icon(9, 3, [rect(0, 0, 3, 3, C.leafLight, 0.5), rect(4, 0, 1, 3, W), rect(6, 0, 3, 3, G, 0.5)]),
+  'tool.notes.standard': () => patches('standard'), 'tool.notes.redGreen': () => patches('redGreen'), 'tool.notes.blueYellow': () => patches('blueYellow'), 'tool.notes.lightDark': () => patches('lightDark'),
   'tool.scoreNumber': () => icon(5, 5, [letter('9', 2.5, 0, 5)]),
   'tool.markers': () => icon(10, 7, [ellipse(4, 3.5, 3.5, 3, { stroke: W, width: 1 }), ellipse(4, 3.5, 1.7, 1.15, { fill: W })]),
   'tool.keyLight': () => icon(13, 10, keyAndBulb(false)),

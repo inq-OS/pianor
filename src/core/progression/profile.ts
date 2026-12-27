@@ -18,6 +18,7 @@ import { HELP_IDS, type HelpId } from './modifiers';
 import { markedBarsSchema } from './markedBars';
 import { EMPTY_PRACTICE_LOG, practiceLogSchema } from './practiceLog';
 import type { PieceResult } from '../judge/types';
+import { NOTE_PALETTES } from '../layout/noteColours';
 import { helperInkSchema } from '../layout/helperInk';
 import { durationHelpSchema } from '../layout/durationHelp';
 import { DEFAULT_STAFF_SETTINGS, staffSettingsSchema } from '../layout/staffSettings';
@@ -265,6 +266,8 @@ export const profileSettingsSchema = z.object({
   effects: z.int().min(0).max(3).optional(),
   /** The language and the letter case of the game's texts (ft_0_18). Optional, no version bump (d069.3): absent reads as the page's language and its own case. */
   text: textSettingsSchema.optional(),
+  /** The palette of the played notes' colours (ft_0_05.AC5). Optional, no version bump (d069.3): absent reads as the standard one. */
+  noteColours: z.enum(NOTE_PALETTES).optional(),
   /** How the player's student looks (ft_1_07.AC18). Optional, no version bump (d069.3): absent reads as `DEFAULT_STUDENT_LOOK`. */
   look: studentLookSchema.optional(),
 });

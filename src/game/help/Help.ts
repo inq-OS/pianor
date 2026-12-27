@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import { helpPartKeys, helpParts, isLabelOf } from '../../core/help/help';
 import { HELP_COLOURS, HELP_COMMON, type HelpTopic } from '../../core/help/topics';
+import { colourWords } from '../../core/text/colourWords';
 import { fixedTextKey, t } from '../../core/text/strings';
 import type { TimeStop } from '../../io/TimeStop';
 import { HelpScene, type HelpSpot, type ScreenArea } from '../HelpScene';
@@ -65,7 +66,7 @@ export function spotsOf(scene: PixelScene, topic: HelpTopic): HelpSpot[] {
     if (found.length === 1) alike.push(...found[0]!.slice(1));
     if (!round) return [];
     const area = { left: Math.max(0, round.left), top: Math.max(0, round.top), right: Math.min(width, round.right), bottom: Math.min(height, round.bottom) };
-    return area.right > area.left && area.bottom > area.top ? [{ part: id, says: [...helpPartKeys(topic, id), ...(colours && marks.includes('#staff') ? [HELP_COLOURS[colours]] : [])].map((key) => t(key)), area, alike: alike.filter((a) => a !== null), staff: marks.includes('#staff') }] : [];
+    return area.right > area.left && area.bottom > area.top ? [{ part: id, says: [...helpPartKeys(topic, id), ...(colours && marks.includes('#staff') ? [HELP_COLOURS[colours]] : [])].map((key) => t(key, colourWords())), area, alike: alike.filter((a) => a !== null), staff: marks.includes('#staff') }] : [];
   });
   const others = new Map<string, HelpSpot & { alike: ScreenArea[] }>();
   for (const button of scene.helpButtons()) {

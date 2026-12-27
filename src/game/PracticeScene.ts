@@ -113,6 +113,7 @@ import type { ClefFlight } from './MenuScene';
 import { openIntroLearning } from './practice/introLearning';
 import { afterPlay, type PlayStage, type PracticeSpot } from '../core/intro/intro';
 import { INTRO } from './intro/introContent';
+import { paletteChoices } from '../core/text/colourWords';
 import { barDemo, clicksLeft, demoBeat, lapLine, ringOf, walkLine, type BarDemo, type Plays, type WalkLine, type WalkSaid } from '../core/intro/walk';
 import { PRIZE } from '../core/layout/learnPrizes';
 import { rectCentre, type Rect } from '../core/layout/rect';
@@ -3857,6 +3858,7 @@ export class PracticeScene extends PixelScene {
         return profiles.updatePlaySettings({ scoreView: view });
       }));
     }
+    look.push(this.settingStep(t('settings.noteColours'), paletteChoices().map(({ value, label }) => ({ value, icon: TOOL_ICONS[`notes.${value}`], tip: label })), profiles.notePalette, (palette) => profiles.updateNotePalette(palette)));
     look.push(this.settingStep(t('settings.follow'), (['hidden', 1, 2, 3] as const).map((value) => ({ value, icon: valueIcon(TOOL_ICONS.follow, value === 'hidden' ? 'x' : String(value)), tip: value === 'hidden' ? t('settings.followHidden') : t('settings.followAhead', { n: value }) })), staff.follow ?? FOLLOW_DEFAULT, (follow) => profiles.updateStaffSettings({ follow })));
     return look;
   }

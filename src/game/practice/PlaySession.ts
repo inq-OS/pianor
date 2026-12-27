@@ -43,6 +43,7 @@ import { playheadAt, type Playhead } from '../../core/layout/playhead';
 import type { StaffLayout, StaffLayoutOptions } from '../../core/layout/staff';
 import { followOf, layoutForSettings, layoutSection, type StaffAsked } from '../../core/layout/staffSettings';
 import { playedMark } from '../../core/layout/playedMark';
+import { noteColours } from '../../core/layout/noteColours';
 import { STAFF_INK } from '../../core/layout/scoreColour';
 import { noteLabel, type NoteNaming } from '../../core/text/noteName';
 import { Transport } from '../../core/transport';
@@ -90,10 +91,9 @@ export const MESSAGE_MS = 3500;
 /** The words about a piano on Transpose stay longer: they ask for something to be done at the piano. */
 const SHIFT_TIP_MS = 9000;
 export const HMM_MS = 2500;
-/** The pass's stars, in staff spaces across (as big as a notehead's two spaces); its numbers' ink, the ghost head's red. */
+/** The pass's stars, in staff spaces across (as big as a notehead's two spaces); its numbers' ink, how solid the ghost head is. */
 const PASS_STAR = 1.6;
 const PASS_INK = '#14142a';
-const WRONG_HEAD = 0xd7263d;
 const WRONG_HEAD_ALPHA = 0.55;
 
 /** What the scene hears from the session; the session itself decides nothing. */
@@ -1322,7 +1322,7 @@ export class PlaySession {
     this.passScore = [g];
     let x = view.origin.x + place.x + starsW + gap;
     texts.forEach((text, i) => {
-      if (i === 1) g.fillStyle(WRONG_HEAD, WRONG_HEAD_ALPHA).fillEllipse(x + head.rx, y, head.rx * 2, head.ry * 2);
+      if (i === 1) g.fillStyle(noteColours().wrong, WRONG_HEAD_ALPHA).fillEllipse(x + head.rx, y, head.rx * 2, head.ry * 2);
       if (i === 2) {
         const cx = x + r, cy = y + r * 0.45;
         g.lineStyle(Math.max(1, Math.round(S / 8)), STAFF_INK, 1);
