@@ -11,7 +11,7 @@ import { leanRock } from './leanRock.ts';
 import { F, fromVillage, of, R, SHARED } from './pierInks.ts';
 import { buildPier, EYE, HORIZON, MADE, openArch, pierView, statueShape } from './pierShape.ts';
 import { pierFire, pierFireBurns, type PierFire } from './pierFire.ts';
-import { closed, dryOn, footing, gull, lapped, mirrored, outline, paintSea, seaUnder, shadeOf, sunken, tone } from './pierStage.ts';
+import { closed, dryOn, gull, lapped, mirrored, outline, paintSea, seaUnder, shadeOf, sunken, tone } from './pierStage.ts';
 import { paintStatue, split } from './pierStatue.ts';
 import type { Flat } from './plazaBuild.ts';
 import { creels, sailing } from './plazaProps.ts';
@@ -47,7 +47,6 @@ export function paintPier(phase: SkyPhase = 'day'): PierPicture {
   sunken(pic, stage);
   for (let i = 0; i < pic.length; i++) if (dry(i)) pic[i] = tone(stage, i, shaded);
   outline(stage, pic, dry);
-  footing(stage, pic);
   lapped(stage, pic, dry, water, HORIZON);
   rocks(put);
   const ring = boat(put);

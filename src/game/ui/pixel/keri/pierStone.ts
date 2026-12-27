@@ -56,12 +56,12 @@ function flags(b: Block, x: number, y: number, edge: number, dark: boolean): num
 }
 /** The deck: flags laid across the pier, worn pale along its middle, grass where the parapet keeps the feet off. */
 export const deckTone = (s: number, n: number, dark: boolean): number => flags(blockAt(n + 5, s, 0.95, 1.4, 5), s, n, clamp01((Math.abs(n + 0.15) - 1) / (HALF - 1)), dark);
-/** The stair hewn from the rock, over the water: no blocks and no joints, only the rock's own grain, wet and weedy the lower it lies. `s` counts steps, `n` is metres across. */
-export function hewnTone(kind: 'top' | 'face' | 'side', s: number, n: number, y: number, dark: boolean): number {
+/** The rocks that lead down into the water: no blocks and no joints, only the rock's own grain, wet and weedy the lower it lies. `s` and `n` are metres over the rock, `sun` how squarely the sun meets the face. */
+export function hewnTone(top: boolean, s: number, n: number, y: number, dark: boolean, sun = 0.5): number {
   const grain = fbm(n * 2.2 + s, s * 1.4 + n * 0.6, 2, 796) - 0.5, crack = Math.abs(noise2(n * 1.7 + s * 0.8, s * 2.1, 797) - 0.5) < 0.035, wet = clamp01(1 - (y - 0.02) / 0.34);
-  if (crack && kind !== 'top') return of(F.crag, 0.06);
+  if (crack && !top) return of(F.crag, 0.06);
   if (y < 0.3 && noise2(n * 4, s * 5, 798) > 0.7) return of(F.bush, dark ? 0.2 : 0.4);
-  const base = kind === 'top' ? (dark ? 0.32 : 0.74) : kind === 'face' ? 0.22 : dark ? 0.2 : 0.5;
+  const base = top ? (dark ? 0.36 : 0.84) : dark ? 0.16 : 0.2 + 0.36 * sun;
   return of(F.crag, base - 0.12 * wet + Math.round(grain * 5) * 0.06 - (crack ? 0.2 : 0));
 }
 /** The platform: flags in rings round her, `turn` in radians and `out` in metres. The sea comes over it, so its rim is wet. */

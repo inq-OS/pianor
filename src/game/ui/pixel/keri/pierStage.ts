@@ -4,7 +4,7 @@ import { add, dot, mul, rayOf, seen, Stage, viewFrom, type Tri, type V3, type Vi
 import { optionsOf, type KitBrush } from './kit/kit.ts';
 import { rings, sea, type SeaGround, type SeaStand } from './kit/water.ts';
 import { F, of, R } from './pierInks.ts';
-import { MADE, openArch, rimAt, onDive, DIVE, STATUE, SUN, underPier } from './pierShape.ts';
+import { MADE, openArch, rimAt, offStones, STATUE, SUN, underPier } from './pierShape.ts';
 import { bollardTone, copingTone, deckTone, floorTone, hewnTone, parapetTone, rimTone, riserTone, sideTone, treadTone, vaultTone, wallTone } from './pierStone.ts';
 
 /**
@@ -72,7 +72,7 @@ function nearSwell(brush: KitBrush, pic: Uint8Array, water: readonly (V3 | undef
     const near = (y - horizon - 89) / 141, k = F.sea.indexOf(pic[y * w + x]!);
     if (k < 0) continue;
     const row = Math.floor(y / (1 + near * 1.4)), stroke = noise2(x / (7 + 13 * near) + hash2(row, 1, 758) * 40, row * 7.3, 759), lift = stroke > 0.72 ? 1 : stroke < 0.3 ? -1 : 0;
-    const dx = g[0] - STATUE[0], dz = g[2] - STATUE[1], [down, off] = onDive(g[0], g[2]), out = Math.min(Math.hypot(dx, dz) - rimAt(Math.atan2(dz, dx)), Math.max(Math.abs(off) - DIVE.half, -DIVE.back - down, down - 7)), wave = noise2(Math.atan2(dz, dx) * 5, out / 3, 762);
+    const dx = g[0] - STATUE[0], dz = g[2] - STATUE[1], out = Math.min(Math.hypot(dx, dz) - rimAt(Math.atan2(dz, dx)), offStones(g[0], g[2])), wave = noise2(Math.atan2(dz, dx) * 5, out / 3, 762);
     // the swell comes back from the platform in long curling lines, each pale with a dark one behind it
     const turn = out * 0.62 + 2.2 * (noise2(g[0] / 3.4, g[2] / 3.4, 760) - 0.5) + 0.7 * (noise2(g[0] / 1.2, g[2] / 1.2, 761) - 0.5), f = turn - Math.floor(turn), reach = out > 0.8 && out < 12 && wave > 0.2 + out * 0.038;
     if (reach && f < 0.17) brush.put(x, y, of(F.sea, 0.96 - out * 0.022));
@@ -102,8 +102,8 @@ export function sunken(pic: Uint8Array, stage: Stage): void {
   for (let i = 0; i < pic.length; i++) {
     const made = stage.made[i]!, deep = -stage.at[i * 3 + 1]!, k = F.sea.indexOf(pic[i]!);
     if (made < MADE.hewn || deep <= 0 || k < 0) continue;
-    const x = i % W, y = Math.floor(i / W), wave = noise2(x / 7, y / 1.4, 798) - 0.5, clear = clamp01(1.12 - deep / 2.4 + 0.3 * wave);
-    const own = made === MADE.hewn ? 1 - 0.2 * deep : made === MADE.hewnRise ? 0.34 - 0.08 * deep : 0.2;
+    const x = i % W, y = Math.floor(i / W), wave = noise2(x / 7, y / 1.4, 798) - 0.5, clear = made === MADE.hewnSide ? clamp01(0.7 - deep / 0.9 + 0.3 * wave) : clamp01(1.12 - deep / 2.4 + 0.3 * wave);
+    const own = made === MADE.hewn ? 1 - 0.2 * deep : 0.2;
     pic[i] = F.sea[Math.round(clamp01((k / last) * (1 - clear) + (own + 0.2 * wave) * clear) * last)]!;
   }
 }
@@ -112,7 +112,7 @@ export function tone(stage: Stage, i: number, shaded: (p: V3) => boolean): numbe
   const made = stage.made[i]!, u = stage.uv[i * 2]!, v = stage.uv[i * 2 + 1]!;
   const n: V3 = [stage.n[i * 3]!, stage.n[i * 3 + 1]!, stage.n[i * 3 + 2]!], p: V3 = [stage.at[i * 3]!, stage.at[i * 3 + 1]!, stage.at[i * 3 + 2]!];
   const dark = dot(n, SUN) <= 0.02 || shaded(add(p, mul(n, 0.14)));
-  if (made >= MADE.hewn) return hewnTone(made === MADE.hewn ? 'top' : made === MADE.hewnRise ? 'face' : 'side', u, v, p[1], dark);
+  if (made >= MADE.hewn) return hewnTone(made === MADE.hewn, u, v, p[1], dark, dot(n, SUN));
   if (made === MADE.post) return of(F.crag, (dark ? 0.34 : n[1] > 0.5 ? 0.98 : 0.74) + 0.16 * (noise2((p[0] + p[2]) * 5, p[1] * 6, 774) - 0.5));
   return stoneTone(made, stage.part[i]!, u, v, n, p, dark);
 }
@@ -136,20 +136,14 @@ function stoneTone(made: number, part: number, u: number, v: number, n: V3, p: V
 
 /** A dark line where one thing stands before another, in the nearer thing's own darkest tone, open here and there toward the sun. The flat stones take none. */
 export function outline(stage: Stage, pic: Uint8Array, dry: (i: number) => boolean): void {
-  const bare = new Set<number>([MADE.hewn, MADE.hewnRise, MADE.hewnSide, MADE.vault, MADE.tread, MADE.riser, MADE.deck, MADE.floor]);
+  const bare = new Set<number>([MADE.vault, MADE.tread, MADE.riser, MADE.deck, MADE.floor]);
   const line = (i: number): number | undefined => { const made = stage.made[i]!; return bare.has(made) ? undefined : (made === MADE.bollard ? F.iron : F.crag)[0]; };
   const { w, h } = stage;
   for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
     const i = y * w + x, made = stage.made[i]!, ink = dry(i) ? line(i) : undefined;
     if (ink === undefined) continue;
-    for (const j of [i - 1, i + 1, i - w, i + w]) if (stage.part[j] !== stage.part[i] && stage.far[j]! >= stage.far[i]! - 0.02 && !(made === MADE.lip && stage.made[j] === MADE.floor) && (stage.far[j]! > stage.far[i]! + 0.3 || stage.made[j] !== made) && !((j === i - w || j === i - 1) && hash2(x >> 2, y >> 2, 95) < 0.5)) { pic[i] = ink; break; }
+    for (const j of [i - 1, i + 1, i - w, i + w]) if (stage.part[j] !== stage.part[i] && stage.far[j]! >= stage.far[i]! - 0.02 && !(made === MADE.lip && stage.made[j] === MADE.floor) && !(made >= MADE.hewn && stage.far[j]! < stage.far[i]! + 0.12) && (stage.far[j]! > stage.far[i]! + 0.3 || stage.made[j] !== made) && !((j === i - w || j === i - 1) && hash2(x >> 2, y >> 2, 95) < 0.5)) { pic[i] = ink; break; }
   }
-}
-
-/** Where a wall stands on the ledge: a dark joint and its shade on the ledge, so that the two do not run into one. */
-export function footing(stage: Stage, pic: Uint8Array): void {
-  const { w } = stage, stands = (i: number): boolean => stage.made[i] === MADE.wall || stage.made[i] === MADE.side;
-  for (let i = 3 * w; i < pic.length; i++) if (stage.made[i] === MADE.hewn && stage.at[i * 3 + 1]! > 0.2) { const up = [1, 2, 3].find((k) => stands(i - k * w) || stands(i + k)); if (up) pic[i] = of(F.crag, [0.1, 0.3, 0.42][up - 1]!); }
 }
 
 /** The pale broken line where the water laps at the stone. */
