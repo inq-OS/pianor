@@ -239,6 +239,7 @@ test.describe('the parts of a piece from the song list (core_06)', () => {
       (window.__game.scene.getScene('song') as unknown as { redraw(): void }).redraw();
     }, { first: parts[0]!.startBar, last: parts[0]!.endBar });
     expect(await goldStars(1)).toBe(5);
+    await page.screenshot({ path: 'test-results/part-stars.png' });
     // a part's play button practises that part's bars as a section
     await clickButton(page, 'song', await sceneButton(page, 'song', `Play ${parts[0]!.name}`));
     await waitForScene(page, 'practice');
