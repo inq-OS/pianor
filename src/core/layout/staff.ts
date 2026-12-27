@@ -33,6 +33,7 @@ import { placeChords } from './chordLine.ts';
 import { asPrinted } from '../chart/octaveLines.ts';
 import { clearEndings, hasInnerOctave, layoutOctaveLines, octaveRoom } from './octaveLines.ts';
 import { PEDAL_ROOM, hasPedal, layoutPedals, lowestUnder } from './pedal.ts';
+import { NAME_ROW_ROOM, nameSide, nameSize, rowNames, type NameSide } from './nameRow.ts';
 import { WORD_MIDDLE, WORD_ROOM, layoutWords, wordGap, wordsOn } from './words.ts';
 import { chordNotesLabel, noteLabel, type NoteNaming } from '../text/noteName.ts';
 import { LABEL_HALF, LABEL_LINE, SCORE_STEP, clearNames, layoutHairpins, placeGapDynamics, type GapInk } from './staffGap.ts';
@@ -558,7 +559,7 @@ const CHORD_OVER = 1.6;
 
 type RoomGroup = { low: number; high: number; size: number; up?: boolean; beamed?: true; tuplet?: TupletSide; lines?: number; sign?: true };
 
-function staffRooms(groups: readonly RoomGroup[], clef: Clef, eighths: boolean, scoreRoom: boolean, tipLimits?: { low: number; high: number }, touchRoom = false): Rooms {
+function staffRooms(groups: readonly RoomGroup[], clef: Clef, eighths: boolean, scoreRoom: boolean, tipLimits?: { low: number; high: number }, touchRoom = false, names?: NameSide): Rooms {
   let above = clef === 'treble' ? 1.5 : 1.2; // treble clef curls 1.5 above the top line; the cursor box reaches 1.2
   let below = clef === 'treble' ? 1.5 : 1.2;
   // the touch bars stand over the staff's highest ink (the top line at least), one bar per note of its biggest chord
@@ -582,6 +583,8 @@ function staffRooms(groups: readonly RoomGroup[], clef: Clef, eighths: boolean, 
       above = Math.max(above, highest + 0.7 + LABEL_HALF + stack - 4);
       below = Math.max(below, -(lowest - 0.7 - LABEL_HALF) + ((lines ?? 1) - 1) * LABEL_LINE);
       inkTop = Math.max(inkTop, highest - 4);
+      if (names === 'over') above = Math.max(above, Math.max(0, highest - 4) + NAME_ROW_ROOM);
+      if (names === 'under') below = Math.max(below, Math.max(0, -lowest) + NAME_ROW_ROOM);
     }
     biggest = Math.max(biggest, size);
   }
@@ -1013,7 +1016,7 @@ function planFrame(chart: Chart, staves: readonly StaffSpec[], keys: KeyPlan, me
     const clefs: Clef[] = reserve?.anyClef === true ? ['treble', 'bass'] : [...new Set([s.track.clef, ...s.clefChanges.map((c) => c.clef)])];
     const roomsFor = (those: readonly RoomGroup[]) => staffRooms(those,
       // the treble clef curls further out than the bass clef, so a staff with both plans for it
-      clefs.includes('treble') ? 'treble' : 'bass', reserve !== undefined && reserve.shortestTicks < PPQ, options.scoreRoom === true, reserve ? reserveTipLimits(reserve) : undefined, options.touchRoom === true);
+      clefs.includes('treble') ? 'treble' : 'bass', reserve !== undefined && reserve.shortestTicks < PPQ, options.scoreRoom === true, reserve ? reserveTipLimits(reserve) : undefined, options.touchRoom === true, options.nameRow === true ? nameSide(staves.indexOf(s), staves.length) : undefined);
     const own = roomsFor([...inBars, ...reserved]);
     // every signature and key change of the piece, on the clefs this staff may have
     const signRoom = clefs.flatMap((clef) => [
@@ -2008,6 +2011,8 @@ export function layoutStaff(sounding: Chart, options: StaffLayoutOptions): Staff
       }
     }
   }
+  // names in a row under a staff take their dynamic marks along, before anything is placed by them
+  if (options.nameRow) perStaff.forEach((st, i) => { if (nameSide(i, staves.length) === 'under') rowNames(st.notes, placed.systems, S, 'under', GLYPH.hintGap * S); });
   // Keep the glyph lists in chart order, which is what the judge and the views index by.
   const noteGlyphs = perStaff.flatMap((st) => st.notes).sort((a, b) => a.index - b.index);
   const graceGlyphs = perStaff.flatMap((st) => st.graces).sort((a, b) => a.index - b.index);
@@ -2047,6 +2052,8 @@ export function layoutStaff(sounding: Chart, options: StaffLayoutOptions): Staff
   words.push(...pedals.words);
 
   const { systems, bars, staffLines, barlines, braces, clefs, keySignature } = placed;
+  // the upper staff's names leave the gap once all that stands there has its place
+  if (options.nameRow && staves.length > 1) rowNames(perStaff[0]!.notes, systems, S, 'over', GLYPH.hintGap * S, [...ornaments, ...articulations].filter((m) => m.staff === 0).map((m) => ({ system: m.system, top: m.y - m.height / 2 })));
   const repeatSigns = repeatSignsOf(chart, systems, bars, keySignature, S);
   const endings = endingsOf(chart, systems, bars, noteGlyphs, S);
   clearEndings(endings, lines.octaves, lines.words, S);
@@ -2064,6 +2071,7 @@ export function layoutStaff(sounding: Chart, options: StaffLayoutOptions): Staff
     ...(road.length > 0 ? { road } : {}),
     ...(barRepeats.length > 0 ? { barRepeats } : {}),
     ...(restRuns.length > 0 ? { restRuns } : {}),
+    ...(options.nameRow ? { nameSize: nameSize(noteGlyphs, S) } : {}),
     ...(chart.swing && bars[0] ? { swingMark: { system: bars[0].system, x: systems[bars[0].system]!.left + SWING_MARK_IN * S, y: Math.max(systems[bars[0].system]!.topLineY - SWING_MARK_RISE * S, SWING_MARK_HEIGHT * S) } } : {}),
     ...(placed.strip ? { scroll: { view: vp.height, firstTop: placed.strip.firstTop, pitch: placed.strip.pitch, slot: placed.strip.slot } } : {}),
     staffSpace: S, fits: plan.fits, linesPerPage: plan.perPage, pageCount: placed.strip ? 1 : Math.ceil(plan.systemCount / plan.perPage), clef: staves[0]!.track.clef, width: vp.width, height: placed.strip?.height ?? vp.height,

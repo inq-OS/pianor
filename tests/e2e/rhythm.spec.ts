@@ -1,4 +1,4 @@
-// Covers ft_1_78.AC6, AC7, AC10, AC11, AC12 and AC13 (and AC5 on the screen).
+// Covers ft_1_16.AC8, ft_1_78.AC6, AC7, AC10, AC11, AC12 and AC13 (and AC5 on the screen).
 // The rhythm trainer from the stand: a bar is heard and tapped back, read and tapped, and played with its notes.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
@@ -131,6 +131,33 @@ test.describe('The rhythm trainer (ft_1_78)', () => {
     expect((await snap(page))!.started).toBe(true);
     await clickToolbar(page, 'back');
     await waitForScene(page, 'profile');
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_16.AC8 a bar that ran under a report or the help is asked again from its count, once a key is pressed', async ({ page }) => {
+    const errors = await openRhythm(page);
+    await openFromStand(page, NAME);
+    await waitForScene(page, SCENE);
+    await expect.poll(() => snap(page).then((s) => s?.step)).toBe('hear');
+    const bar = () => page.evaluate((key) => { const { round, barCount } = window.__game.scene.getScene(key) as unknown as View; return { barCount, notes: JSON.stringify(round!.run.question.chart.notes) }; }, SCENE);
+    const asked = await bar();
+    for (const [i, open] of (['F8', 'F1'] as const).entries()) {
+      await page.evaluate(() => { window.__virtualDevice!.press(60, 80); window.__virtualDevice!.release(60); });
+      await expect.poll(() => snap(page).then((s) => s?.started)).toBe(true);
+      await page.keyboard.press(open);
+      const layer = open === 'F8' ? 'report' : 'help';
+      await waitForScene(page, layer);
+      if (open === 'F8') {
+        await clickButton(page, layer, await sceneButton(page, layer, 'Delete this report'));
+        await page.waitForTimeout(500);
+        await clickButton(page, layer, await sceneButton(page, layer, 'Press again to delete'));
+      } else await page.keyboard.press('Escape');
+      await waitForScene(page, SCENE);
+      await expect.poll(() => snap(page).then((s) => s?.started)).toBe(false);
+      expect(await bar()).toEqual({ ...asked, barCount: asked.barCount + i + 1 });
+      expect(await snap(page)).toMatchObject({ phase: 'bar', at: 0, lane: [] });
+      await page.waitForTimeout(400); // the same press again is no key of its own
+    }
     expectNoErrors(errors);
   });
 
