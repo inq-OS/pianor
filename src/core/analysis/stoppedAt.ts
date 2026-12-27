@@ -38,7 +38,7 @@ export function heatWithStops(heat: readonly (number | null)[], stops: readonly 
   return heat.map((h, bar) => (h === null ? null : Math.max(h, ...stops.filter((s) => s.bar === bar).map((s) => s.times / s.of / 2))));
 }
 
-/** `section` from the bar before when the stop is at its first note: the way into that note is what needs the practice. */
-export function withLeadIn<T extends Pick<HeatSection, 'first'>>(section: T, stops: readonly StoppedAt[]): T {
-  return section.first > 0 && stops.some((s) => s.bar === section.first && s.tick === 0) ? { ...section, first: section.first - 1 } : section;
+/** `section` from the bar before when the stop is at its first note (`opens`: a bar's first played tick): the way into that note is what needs the practice. */
+export function withLeadIn<T extends Pick<HeatSection, 'first'>>(section: T, stops: readonly StoppedAt[], opens: (bar: number) => number): T {
+  return section.first > 0 && stops.some((s) => s.bar === section.first && s.tick === opens(section.first)) ? { ...section, first: section.first - 1 } : section;
 }

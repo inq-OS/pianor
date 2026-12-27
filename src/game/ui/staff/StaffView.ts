@@ -39,9 +39,8 @@ import { MARK, missesMark, shiftMark } from '../../../core/text/marks';
 import { faintSpans, type LoopSpans } from '../../../core/layout/loopSpan';
 import { RUN_MARK, runMarkPlace } from '../../../core/layout/runMark';
 import { AGAIN_PLACE, againPlace, type PlaceBox } from '../../../core/layout/againPlace';
-import { spotMarks, spotTagHeight } from '../../../core/layout/spotMarks';
+import { SPOT_MARK, spotMarks, spotTagHeight } from '../../../core/layout/spotMarks';
 import type { AskedAgain } from '../../../core/learn/askedAgain';
-import type { SpotStage } from '../../../core/learn/spots';
 import { isSudden, type Dynamic, type Sudden } from '../../../core/chart/dynamics';
 import { ACCIDENTAL_STROKES, COURTESY_ARC, ORNAMENT_STROKES, BASS_CLEF_BALL, BASS_CLEF_DOTS, BASS_CLEF_STROKE, BRACE_PATH, CODA_CROSS, CODA_OVAL, DIGITS, QUARTER_REST_STROKE, SEGNO_DOTS, SEGNO_SLASH, SEGNO_STROKE, SIMILE_DOTS, SIMILE_SLASH, TREBLE_CLEF_STROKE, type Pt } from './glyphs';
 import { drawOctaveTag, OCTAVE_TAG } from './octaveTag';
@@ -1032,7 +1031,7 @@ export class StaffView {
   private drawSpots(): void {
     for (const o of this.spotObjects) o.object.destroy();
     this.spotObjects = [];
-    const S = this.layout.staffSpace, h = spotTagHeight(S, this.scene.scale.height);
+    const S = this.layout.staffSpace, h = spotTagHeight(S, this.scene.scale.height, this.spots.some((s) => s.stage === 'stop') ? SPOT_MARK.stopLeast : undefined);
     const places = spotMarks(this.layout, this.spots.map((s) => ({ steps: s.steps, tagWidth: tagWidth(h, s.count) })), { dots: this.lanes.flatMap((lane) => lane.dots), top: this.sheet.edges.top, tagHeight: h });
     this.spots.forEach((spot, i) => {
       const { columns, tag } = places[i]!;

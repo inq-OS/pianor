@@ -137,4 +137,16 @@ describe('BarRecorder stops (core_10.AC10)', () => {
     const recorder = new BarRecorder(chart, info, () => at, [0, 0]);
     expect(recorder.push([...keys(4), barDone(0, 4, 4), barDone(1, 2, 2)])).toMatchObject([{ bar: 0 }, { bar: 0, stops: [0] }]);
   });
+
+  it('core_10.AC10 strict Tempo keeps no stops, the following clock does', () => {
+    const stopsOf = (waits: boolean) => new BarRecorder(chart, { ...info, mode: 'tempo' }, () => at, undefined, waits).push([...keys(4), barDone(0, 4, 4), barDone(1, 2, 2)]).map((p) => p.stops);
+    expect(stopsOf(false)).toEqual([undefined, undefined]);
+    expect(stopsOf(true)).toEqual([undefined, [0]]);
+  });
+
+  it('core_10.AC10 a learning run that ends at a slip keeps the stop before it in that bar', () => {
+    const recorder = new BarRecorder(chart, info, () => at);
+    recorder.push([...keys(4).slice(0, 5), wrong(5)]);
+    expect(recorder.stop(wrong(5))).toMatchObject({ bar: 1, stops: [0] });
+  });
 });

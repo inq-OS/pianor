@@ -12,7 +12,7 @@ const play = (bar: number, stops?: number[]): BarPlay => ({
 });
 const sectionsOf = (plays: BarPlay[]) => {
   const stops = stoppedAt(plays);
-  return weakestSections(heatWithStops(pieceHeat(plays, 4), stops)).map((s) => withLeadIn(s, stops));
+  return weakestSections(heatWithStops(pieceHeat(plays, 4), stops)).map((s) => withLeadIn(s, stops, () => 0));
 };
 
 describe('stoppedAt (core_10.AC11)', () => {
@@ -35,6 +35,12 @@ describe('stoppedAt (core_10.AC11)', () => {
   it('core_10.AC11 a stop at a bar\'s first note takes the bar before with it, but for the piece\'s first bar', () => {
     expect(sectionsOf([play(2, [0]), play(2, [0])])).toMatchObject([{ first: 1, last: 2 }]);
     expect(sectionsOf([play(0, [0]), play(0, [0])])).toMatchObject([{ first: 0, last: 0 }]);
+  });
+
+  it('core_10.AC11 a bar that opens with a rest takes the bar before too when the stop is at its first note', () => {
+    const stops = stoppedAt([play(2, [480]), play(2, [480])]);
+    expect(withLeadIn({ first: 2 }, stops, () => 480)).toEqual({ first: 1 });
+    expect(withLeadIn({ first: 2 }, stops, () => 0)).toEqual({ first: 2 });
   });
 
   it('core_10.AC11 a play with a stop is not played well, so the section starts below its speed', () => {

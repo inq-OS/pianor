@@ -1,4 +1,5 @@
 import { printedBar } from '../core/chart';
+import { buildSteps } from '../core/judge/steps';
 import { barSeries, sectionPlan } from '../core/analysis/sectionPlan';
 import { hottestBar, pieceHeat, weakestSections } from '../core/analysis/barHeat';
 import { notesCutShort } from '../core/analysis/cutShort';
@@ -21,6 +22,8 @@ import { drawnText, measure } from './ui/pixel/font';
 import { C } from './ui/pixel/palette';
 import { PixelImage } from './ui/pixel/PixelObjects';
 import { PixelScene } from './ui/pixel/PixelScene';
+import { hourglassShape } from './ui/sharp/grindShapes';
+import { SharpImage } from './ui/sharp/SharpImage';
 import { StaffView } from './ui/staff/StaffView';
 
 export interface AnalyzeData {
@@ -141,7 +144,9 @@ export class AnalyzeScene extends PixelScene {
     const plays = this.plays ?? [];
     const stops = stoppedAt(plays);
     const heat = heatWithStops(pieceHeat(plays, chart.bars.length), stops);
-    const sections = weakestSections(heat).map((section) => withLeadIn(section, stops));
+    const sections = weakestSections(heat);
+    const steps = stops.length > 0 ? buildSteps(chart) : [];
+    const opens = (bar: number) => (steps.find((s) => s.bar === bar)?.tick ?? 0) - chart.bars[bar]!.startTick;
     // opened from a note: the section that holds its bar is the chosen one, or none
     const noteBar = this.noteBar;
     if (noteBar !== null) this.selected = sections.findIndex((s) => s.first <= noteBar && noteBar <= s.last);
@@ -193,9 +198,10 @@ export class AnalyzeScene extends PixelScene {
     this.selected = Math.min(this.selected, sections.length - 1);
     sections.forEach((section, i) => {
       const card = layout.cards[i]!;
-      const plan = sectionPlan(plays, section.first, section.last);
+      // the speed is read from the section itself, the bar before it is only the way in
+      const plan = withLeadIn(sectionPlan(plays, section.first, section.last), stops, opens);
       // numbered as printed: a pick-up is bar 0 (core_09.AC25)
-      const bars = section.first === section.last ? t('analyze.bar', { n: printedBar(chart, section.first) }) : t('analyze.bars', { first: printedBar(chart, section.first), last: printedBar(chart, section.last) });
+      const bars = plan.first === plan.last ? t('analyze.bar', { n: printedBar(chart, plan.first) }) : t('analyze.bars', { first: printedBar(chart, plan.first), last: printedBar(chart, plan.last) });
       // one row: the bars (a tap shows their graph) and Practise with the proposed start tempo
       const barsWidth = Math.max(40, measure(drawnText(bars)) + 10);
       const practise = t('analyze.practise', { percent: plan.startPercent });
@@ -205,6 +211,11 @@ export class AnalyzeScene extends PixelScene {
         x: card.x + card.w - practiseWidth / 2, y: card.y + card.h / 2, width: practiseWidth, height: card.h, label: practise,
         onClick: () => void this.practise({ chartId: this.chartId, section: { first: plan.first, last: plan.last }, percent: plan.startPercent, ramp: plan.ramp }),
       });
+      // why these bars: the staff's hourglass where the student stops in them, when there is room between the two buttons
+      const glass = hourglassShape(card.h - 4, C.gold), room = card.w - barsWidth - practiseWidth;
+      if (room >= glass.width + 4 && stops.some((s) => s.bar >= section.first && s.bar <= section.last)) {
+        this.root.add(new SharpImage(this, card.x + barsWidth + (room - glass.width) / 2, card.y + 2, glass, new Map(), this.root.scaleX).setName(`stops:${i}`));
+      }
     });
 
     // the graph of the hottest bar of the chosen section, or of the bar of the note it was opened from

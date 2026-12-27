@@ -113,13 +113,16 @@ const plate = (size: number, lit: boolean): SharpPart[] => {
 };
 
 /** An hourglass, `h` tall in a box `SYMBOL_WIDTH` of it wide at (x, y): the music stood still here. */
-function hourglass(x: number, y: number, h: number): SharpPart[] {
+function hourglass(x: number, y: number, h: number, ink: number = C.ink): SharpPart[] {
   const w = h * SYMBOL_WIDTH, cx = x + w / 2, top = y + h * 0.1, foot = y + h * 0.9, half = w * 0.38, mid = y + h / 2;
   return [
-    polygon([pt(cx - half, top), pt(cx + half, top), pt(cx, mid)], C.ink), polygon([pt(cx, mid), pt(cx + half, foot), pt(cx - half, foot)], C.ink),
-    line([pt(cx - w * 0.45, top), pt(cx + w * 0.45, top)], h * 0.1, C.ink), line([pt(cx - w * 0.45, foot), pt(cx + w * 0.45, foot)], h * 0.1, C.ink),
+    polygon([pt(cx - half, top), pt(cx + half, top), pt(cx, mid)], ink), polygon([pt(cx, mid), pt(cx + half, foot), pt(cx - half, foot)], ink),
+    line([pt(cx - w * 0.45, top), pt(cx + w * 0.45, top)], h * 0.1, ink), line([pt(cx - w * 0.45, foot), pt(cx + w * 0.45, foot)], h * 0.1, ink),
   ];
 }
+
+/** The hourglass alone, `h` tall in `ink`, beside what it is the reason for. */
+export const hourglassShape = (h: number, ink: number): SharpIcon => ({ width: h * SYMBOL_WIDTH, height: h, parts: hourglass(0, 0, h, ink) });
 
 /** How many times: "×3", where nothing was wrong. */
 const timesOver = (count: number, x: number, cy: number, cap: number): SharpPart[] => [text(timesMark(count), x, cy - cap / 2, cap, C.ink, 'left')];

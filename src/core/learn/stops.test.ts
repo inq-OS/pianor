@@ -30,7 +30,6 @@ function play(mode: PlayMode, at: readonly number[], wrongAt?: number): JudgeEve
   });
 }
 const follow = () => new TempoMode(chart, new Transport(chart, { countInBars: 0 }), { start: 'firstNote', follow: DEFAULT_FOLLOW_RULES });
-const strict = () => new TempoMode(chart, new Transport(chart, { countInBars: 0 }), { start: 'firstNote' });
 const all = (events: readonly JudgeEvent[]) => chart.bars.map((_, bar) => stopsInBar(chart, events, bar));
 const beat = 60_000 / chart.tempoMap[0]!.bpm;
 
@@ -59,8 +58,12 @@ describe('stopsInBar (core_10.AC10)', () => {
     expect(all(play(new WaitMode(chart), times(beat, { 6: 70_000 })))).toEqual([[], [], [], []]);
   });
 
-  it('core_10.AC10 the strict clock never waits, so a late player has no stops', () => {
-    expect(all(play(strict(), times(beat, { 6: 4 * beat })))).toEqual([[], [], [], []]);
+  it('core_10.AC10 a chord whose other hand is looked for is itself the stop, not the note after it', () => {
+    const two = chartWith(midis.flatMap((midi, i) => [{ tick: i * 480, dur: 480, midi }, ...(i === 7 ? [{ tick: i * 480, dur: 480, midi: 48 }] : [])]));
+    const mode = new WaitMode(two);
+    const at = times(beat, { 8: 5 * beat });
+    const events = midis.flatMap((midi, i) => [...mode.handle(on(midi, at[i]!)), ...(i === 7 ? mode.handle(on(48, at[i]! + 5 * beat)) : [])]);
+    expect(two.bars.map((_, bar) => stopsInBar(two, events, bar))).toEqual([[], [1440], [], []]);
   });
 
   it('core_10.AC10 says nothing before the play has a pace', () => {
@@ -69,7 +72,7 @@ describe('stopsInBar (core_10.AC10)', () => {
   });
 
   it('core_10.AC10 finds exactly the planted stops in a beginner\'s uneven play, at any pace', () => {
-    fc.assert(fc.property(
+    void fc.assert(fc.property(
       fc.integer({ min: 350, max: 2500 }), fc.array(fc.double({ min: 0.7, max: 1.4, noNaN: true }), { minLength: 16, maxLength: 16 }),
       fc.uniqueArray(fc.integer({ min: 4, max: 15 }), { maxLength: 4 }), fc.boolean(),
       (beatMs, wobble, stops, following) => {

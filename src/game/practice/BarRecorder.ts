@@ -23,11 +23,13 @@ export class BarRecorder {
     private readonly now: () => Date,
     /** For each bar of `chart` (the played chart), its written bar: records are kept by the bar on the page (core_09.AC20). */
     private readonly writtenBar?: readonly number[],
+    /** Whether the play waits for the student: Wait mode, or the following clock. Strict Tempo has no stops. */
+    private readonly waits = info.mode === 'wait',
   ) {}
 
   push(events: readonly JudgeEvent[]): BarPlay[] {
     this.pending.push(...events);
-    for (const event of events) if (event.type === 'NoteJudged') this.keys.push(event);
+    if (this.waits) for (const event of events) if (event.type === 'NoteJudged') this.keys.push(event);
     let last = -1;
     this.pending.forEach((event, i) => {
       if (event.type === 'BarCompleted') last = i;
@@ -52,7 +54,7 @@ export class BarRecorder {
     const play = stoppedBarPlay(this.chart, this.pending, wrong, { ...this.info, at: this.now().toISOString() });
     this.pending = [];
     if (!play) return null;
-    return this.mapBar(play);
+    return this.mapBar(this.withStops(play, this.keys));
   }
 
   /**
@@ -66,6 +68,7 @@ export class BarRecorder {
 
   /** `p`, still by its bar of the played chart, with the places the student stopped at in it. */
   private withStops(p: BarPlay, keys: readonly JudgeEvent[]): BarPlay {
+    if (!this.waits) return p;
     const stops = stopsInBar(this.chart, keys, p.bar - (this.info.section?.first ?? 0));
     return stops.length > 0 ? { ...p, stops } : p;
   }
