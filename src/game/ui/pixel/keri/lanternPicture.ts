@@ -9,7 +9,8 @@ import { LiveRecorder, type LiveWater } from '../paint/live.ts';
 import { grain } from '../paint/grain.ts';
 import { hash2, noise2 } from '../paint/noise.ts';
 import { STAR_SKY, starField } from '../paint/stars.ts';
-import { tintedCloud, type CurlSpec } from './curlCloud.ts';
+import { CLOUDS } from './kit/cloudShapes.ts';
+import { grown, paintClouds, type SkyCloud } from './kit/clouds.ts';
 import { seaRock, type SeaRock } from './seaRock.ts';
 import { KERI_HOURS, scenePalette, tone, type Hour } from './keriPalette.ts';
 import { optionsOf, type KitBrush } from './kit/kit.ts';
@@ -55,7 +56,7 @@ export const LANTERN_FRAMES = 4;
 export const LIGHT_LOOKS = 3;
 
 /** The moon's place in the night's sky: over the open sea, clear of the scroll of names, which covers the picture's left in the game. */
-const MOON = { x: 338, y: 62, r: 8 } as const;
+const MOON = { x: 398, y: 40, r: 8 } as const;
 
 /**
  * Where the light is in this view (south-west) at each hour: the side it comes from (-1 left, 1 right), the column
@@ -71,19 +72,23 @@ const LIGHT: Record<SkyPhase, { side: number; glint: number; warm: number; face:
 };
 
 /**
- * The sky's clouds, back to front (d111): each one stroke that rolls up into a head leading the way the wind
- * blows, no two alike, the big fat one behind the long thin ones, flat streaks low over the sea. Each has its left
- * edge and top in fine pixels; they drift over the bare sky in the game.
+ * The sky's clouds, back to front (d111, `kit/clouds.ts`): all lead the way the wind blows, no two alike, the fat ones
+ * behind the long thin ones, small flat ones low over the sea. The largest stands in the gap between the scroll and the lantern;
+ * behind the game's name only thin ones pass at first. They drift over the bare sky in the game.
  */
-export const LANTERN_CLOUDS: readonly { at: readonly [number, number]; spec: CurlSpec }[] = [
-  // low over the sea, far off: flat streaks
-  { at: [30, 134], spec: { length: 86, girth: 6, belly: 0.4, neck: 1, taper: 0.6, bend: 2, wave: 1, phase: 0.5 } },
-  { at: [330, 140], spec: { length: 56, girth: 5, belly: 0.6, neck: 1, taper: 0.6, bend: 1, wave: 1, phase: 1.5 } },
-  { at: [70, 60], spec: { length: 134, girth: 15, belly: 0.5, neck: 1, taper: 0.7, bend: 3, wave: 1.4, phase: 0.2 } },
-  // the big fat one low over the sea, under the sky the game's name will stand in; a small one behind the scroll and one right of the lantern
-  { at: [214, 88], spec: { length: 150, girth: 30, belly: 0.74, neck: 0.9, taper: 1.2, bend: 8, wave: 0.7, phase: 0, rise: 8, head: { size: 21, turns: 1.25 }, curls: [{ at: 0.55, size: 16, turns: 1.15 }] } },
-  { at: [2, 96], spec: { length: 122, girth: 9, belly: 0.8, neck: 0.9, taper: 0.9, bend: 5, wave: 1.3, phase: 0.2, head: { size: 11, turns: 1.3 } } },
-  { at: [566, 56], spec: { length: 74, girth: 17, belly: 0.7, neck: 0.95, taper: 0.9, bend: 6, wave: 1.2, phase: 0.45, head: { size: 14, turns: 1.2 } } },
+export const LANTERN_CLOUDS: readonly SkyCloud[] = [
+  // low over the sea, far off, small and close together
+  { at: [10, 144], shape: grown(CLOUDS.lens, 0.9, 1), far: 1 },
+  { at: [120, 142], shape: grown(CLOUDS.pair, 0.8, 2), far: 1 },
+  { at: [226, 148], shape: grown(CLOUDS.streak, 0.9, 3, 1.3), far: 1 },
+  { at: [330, 145], shape: grown(CLOUDS.pair, 0.7, 4), far: 1 },
+  { at: [572, 143], shape: grown(CLOUDS.lens, 0.8, 5), far: 1 },
+  // the heaps behind
+  { at: [262, 74], shape: grown(CLOUDS.heap, 0.72, 6), far: 0.2 },
+  { at: [546, 88], shape: grown(CLOUDS.stack, 0.62, 7), far: 0.4 },
+  // the long ones before them
+  { at: [4, 70], shape: grown(CLOUDS.hook, 0.7, 9) },
+  { at: [372, 12], shape: grown(CLOUDS.ribbon, 0.66, 10) },
 ];
 
 export interface LanternCloud {
@@ -305,8 +310,8 @@ class LanternPainter {
     }
   }
 
-  cloud(spec: CurlSpec): Bitmap {
-    return tintedCloud(spec, LANTERN_WAY, R.cloud);
+  clouds(): { x: number; y: number; bitmap: Bitmap }[] {
+    return paintClouds(LANTERN_CLOUDS, LANTERN_WAY, F.cloud);
   }
 
   // ---- the rocks
@@ -385,214 +390,268 @@ class LanternPainter {
     }
   }
 
-  /** The posts of a railing standing on a ring at row `foot`: unevenly spaced, each leaning its own way. */
-  private posts(foot: number, r: number, tall: number, front: boolean, step: number, wide: number, lit: number, dark: number): void {
-    const flat = this.flat(foot);
-    for (let i = 0, a = front ? 6 : 14; a < 177; i++, a += step + (hash2(i, front ? 1 : 2, 403) - 0.5) * 6) {
-      const c = Math.cos((a * Math.PI) / 180), x = c * r, yb = foot + Math.sin((a * Math.PI) / 180) * r * flat * (front ? 1 : -1);
-      const up = tall + 1 + hash2(i, 5, 405) * 2, tilt = (hash2(i, front ? 3 : 4, 404) - 0.5) * 0.07 + c * 0.05;
-      // the railing's top ring is seen flatter than its foot
-      const top = foot - tall + Math.sin((a * Math.PI) / 180) * r * this.flat(foot - tall) * (front ? 1 : -1) - (up - tall);
-      for (let y = Math.round(top); y < yb; y++) for (let d = 0; d < wide; d++) this.put(LANTERN_SHAPE.x + x + (yb - y) * tilt + d, y, d === 0 && x * this.hour.side > -r * 0.3 ? lit : dark);
-      if (front) for (let d = -1; d <= wide; d++) for (let e = 0; e < 2; e++) this.put(LANTERN_SHAPE.x + x + (yb - top) * tilt + d, top - e, dark);
-    }
+  /** The railing's posts, from the gallery's edge up to its top hoop: few and thin, each leaning its own way. `spots` are shares of the ring's half width. */
+  private posts(spots: readonly number[], foot: number, top: number, front: boolean, wide: number, lit: number, dark: number): void {
+    const r = this.plan.lantern.ring, way = front ? 1 : -1;
+    spots.forEach((share, i) => {
+      const deep = Math.sqrt(1 - share * share) * r * way, x = share * r, yb = foot + deep * this.flat(foot) - 1, yt = top + deep * this.flat(top);
+      const lean = (hash2(i, front ? 3 : 4, 404) - 0.5) * 8 - share * 3;
+      for (let y = Math.round(yt); y <= yb; y++) for (let d = 0; d < wide; d++) this.put(LANTERN_SHAPE.x + x + (lean * (y - yt)) / (yb - yt) + d, y, d === 0 && x * this.hour.side > -r * 0.3 ? lit : dark);
+    });
+  }
+
+  /** The corners of a ring of the lantern's ten sides, as angles from the viewer (0 the near middle, over 90 on the far half). */
+  private readonly corners: readonly number[] = Array.from({ length: LANTERN_SHAPE.sides }, (_, i) => {
+    const a = ((i + 0.5) * 360) / LANTERN_SHAPE.sides + LANTERN_SHAPE.twist;
+    return ((a > 180 ? a - 360 : a) * Math.PI) / 180;
+  });
+
+  /** How far toward the viewer (its near side) or away (its far side) a ten-sided ring of half width `r` reaches at `x`, and which way the side there faces (-1 left, 1 right). */
+  private side(x: number, r: number, front: boolean): { deep: number; faces: number } {
+    let deep = 0, faces = Math.sign(x);
+    this.corners.forEach((a, i) => {
+      const b = this.corners[(i + 1) % this.corners.length]!, x0 = Math.sin(a) * r, x1 = Math.sin(b) * r;
+      if (Math.abs(x1 - x0) < 1 || x < Math.min(x0, x1) || x > Math.max(x0, x1)) return;
+      const at = Math.cos(a) * r + ((x - x0) / (x1 - x0)) * (Math.cos(b) - Math.cos(a)) * r;
+      if (front ? at > deep : at < deep) { deep = at; faces = Math.sin(a) + Math.sin(b); faces /= Math.hypot(faces, Math.cos(a) + Math.cos(b)); }
+    });
+    return { deep, faces };
   }
 
   /**
-   * The lantern, after the reference photograph and seen a little from above: the iron column's head on its brackets, the gallery as a thick plate with its railing, a low iron wall, the cage
-   * of glass with the lens on its red drum, a fat cornice with teeth, the dome in gores round as a pot lid, the vent's
-   * ball with its cap and the rod.
+   * The lantern of the real lighthouse (`LANTERN_SHAPE`), seen a little from above: the riveted column, the gallery's
+   * round floor, the glass of ten panes with the lens on its red drum in it, the ten-cornered cornice with a small boss
+   * at each corner, the dark dome with its ribs, the vent pipe under its pointed cap, and round it all the railing of three
+   * wide hoops.
    */
   private lantern(): void {
     this.cage = this.things + 1;
-    const s = LANTERN_SHAPE, k = s.ring, fy = s.floor, { h } = this;
-    const { glass, top } = this.plan.lantern;
-    const mid = s.x;
-    const iron = (u: number, x: number, y: number, base = 0.5, along = false) => tone(F.iron, this.round(u, x, y, base, along), x, y, 0);
-    const dark = R.iron[0]!, bright = R.iron[3]!;
-    const glassR = s.glassWide * k, corniceTop = glass.top - s.cornice * k, domeR = s.domeWide * k, domeH = s.dome * k;
-    const bow = (x: number, r: number, y: number) => Math.sqrt(Math.max(0, 1 - (x / r) ** 2)) * r * this.flat(y);
-    // the column's head, and the brackets from it out to the gallery's edge
+    const s = LANTERN_SHAPE, k = s.glass, { floor: fy, ring, top } = this.plan.lantern;
+    const dark = R.iron[0]!, mid = s.x, rows = s.hoops.map((share) => Math.round(this.hz + share * k));
+    this.column(fy);
+    // the gallery: a round floor of worn iron, its lip dark
+    const deck = s.deckWide * k, bow = (x: number, r: number, y: number) => Math.sqrt(Math.max(0, 1 - (x / r) ** 2)) * r * this.flat(y);
     this.as(() => {
-      for (let y = Math.round(fy); y < h; y++) {
-        const half = k * (0.42 + 0.3 * Math.exp(-(y - fy) / 26));
-        for (let x = -Math.ceil(half); x <= half; x++) this.put(s.x + x, y, iron(x / half, x, y, 0.3));
-      }
-    });
-    this.as(() => {
-      for (const [from, to] of [[-0.88, -0.44], [-0.62, -0.3], [-0.2, -0.1], [0.27, 0.13], [0.66, 0.32], [0.9, 0.45]] as const) for (let y = fy + 6; y < h + 6; y++) {
-        const t = (y - fy - 6) / 74, x = s.x + k * (from + (to - from) * t * 1.15);
-        for (let d = 0; d < 5; d++) this.put(x + d, y, d === 0 ? bright : d < 3 ? R.iron[2]! : dark);
-      }
-    });
-    // the gallery's far railing, then its plate: the lit top, the thick lip with its lower edge dark
-    this.as(() => {
-      const lip = 11;
-      for (let x = -k; x <= k; x++) {
-        const b = bow(x, k, fy), low = bow(x, k, fy + lip);
-        for (let y = Math.round(fy - b); y <= fy + low + lip; y++) {
+      const lip = 8;
+      for (let x = -deck; x <= deck; x++) {
+        const b = bow(x, deck, fy);
+        for (let y = Math.round(fy - b); y <= fy + b + lip; y++) {
           const down = y - (fy + b);
-          this.put(mid + x, y, down < 0 ? (x * this.hour.side > -k * 0.35 + noise2(y / 7, 1, 402) * 12 ? this.worn(3, x, y) : this.worn(2, x, y)) : down < 2 ? R.iron[4]! : down > lip - 1 ? dark : iron(x / k, x, y, 0.36, true));
+          this.put(mid + x, y, down < 0 ? this.worn(x * this.hour.side > -k * 0.3 + noise2(y / 7, 1, 402) * 14 ? 2 : 1, x, y) : down < 1.5 ? R.iron[3]! : down > lip - 1 ? dark : tone(F.iron, this.round(x / deck, x, y, 0.3, true), x, y, 0));
         }
       }
-      // bolts in the lip
-      for (let a = 12; a < 172; a += 9) { const x = Math.cos((a * Math.PI) / 180) * k; this.put(mid + x, fy + bow(x, k, fy) + 6, dark); this.put(mid + x + 1, fy + bow(x, k, fy) + 6, dark); }
     });
-    const rail = s.rail * k;
     this.as(() => this.toLamp(Facing.Upright, () => {
-      this.posts(fy, k * 0.97, rail, false, 19, 2, R.iron[2]!, dark);
-      for (const up of [rail, rail * 0.5]) this.hoop(fy - up, k * 0.97, false, 2, R.iron[2]!, dark);
+      this.posts([-0.78, -0.3, 0.42, 0.86], fy, rows[0]!, false, 2, R.iron[2]!, dark);
+      for (const y of rows) this.hoop(y, ring, false, 2, R.iron[2]!, dark);
     }));
-    // the low iron wall and the sill on it, where the lens stands
-    this.as(() => {
-      for (let x = -Math.ceil(glassR); x <= glassR; x++) {
-        const foot = fy + bow(x, glassR, fy), sill = glass.bottom + bow(x, glassR, glass.bottom);
-        for (let y = Math.round(glass.bottom - bow(x, glassR, glass.bottom)); y <= foot; y++) {
-          const at = y - sill, plate = Math.abs(((Math.asin(Math.max(-1, Math.min(1, x / glassR))) * 5.5 + 40.2) % 1)) < 0.05;
-          this.face = at < 0 ? Facing.Floor : Facing.Away;
-          this.put(mid + x, y, at < 0 ? this.worn(1, x, y) : at < 2 ? R.iron[4]! : at < 4 || y > foot - 2 || plate ? dark : iron(x / glassR, x, y, 0.44));
-        }
-      }
-      this.face = Facing.Away;
-    });
-    this.as(() => this.panes(mid, glassR));
-    this.as(() => {
-      // the cornice: a fat ring bowed upward, a row of teeth under it
-      const cr = s.corniceWide * k;
-      for (let x = -Math.ceil(cr); x <= cr; x++) {
-        const y0 = corniceTop + bow(x, cr, corniceTop), y1 = glass.top + 3 + bow(x, cr, glass.top);
-        for (let y = Math.round(y0); y <= y1; y++) this.put(mid + x, y, y - y0 < 2 ? bright : y1 - y < 2 ? dark : iron(x / cr, x, y, 0.42, true));
-      }
-      for (let a = 8; a < 176; a += 7.5) {
-        const x = Math.cos((a * Math.PI) / 180) * cr * 0.97, y1 = glass.top + 4 + bow(x, cr, glass.top), wide = 2 + Math.round(3 * Math.sin((a * Math.PI) / 180));
-        for (let y = 0; y < 5; y++) for (let d = 0; d < wide; d++) this.put(mid + x + d, y1 + y, y === 4 ? dark : d === 0 || y === 0 ? R.iron[1]! : R.iron[x * this.hour.side > 0 ? 3 : 2]!);
-      }
-      // the dome: gores between bowed seams, lit in bands, a hair lopsided; it sits on the cornice's bow
-      // (half a row at a time: the bow stretches the rows)
-      for (let y = -Math.ceil(domeH); y <= 6; y += 0.5) {
-        const half = domeR * Math.sqrt(Math.max(0, 1 - (Math.min(0, y) / domeH) ** 2)) * (1 + 0.04 * Math.sin((y / domeH) * 3));
-        for (let x = -Math.ceil(half); x <= half; x++) {
-          const at = corniceTop + y + bow(x, cr, corniceTop) * (1 + y / domeH);
-          if (y > 0 && at > corniceTop + bow(x, cr, corniceTop) - 1) continue;
-          const u = x / (half || 1);
-          const seam = Math.abs(Math.sin(Math.asin(Math.max(-1, Math.min(1, u))) * 4 + 0.3)) < 0.07;
-          this.put(mid + x + 1, at, seam ? dark : iron(u, x, at, 0.44 - (y / domeH) * 0.06));
-        }
-      }
-      // the vent: a neck, a ball, a peaked cap, the rod
-      const neck = corniceTop - domeH, ball = s.ball * k;
-      for (let y = -Math.round(ball); y <= 1; y++) {
-        const t = -y / ball;
-        const half = t < 0.28 ? 0.1 * k : t < 0.68 ? 0.14 * k : 0.18 * k * (1 - (t - 0.68) / 0.32) + 1;
-        for (let x = -Math.ceil(half); x <= half; x++) this.put(mid + x + 1, neck + y, t > 0.66 && t < 0.72 ? dark : iron(x / half, x, y, 0.42));
-      }
-      for (let y = top - 3; y < neck - ball; y++) this.put(mid + 1, y, dark);
-    });
+    this.as(() => this.panes(mid, k));
+    this.roof(mid, top);
     // the railing's near half, over everything
     this.as(() => {
-      this.posts(fy, k * 0.97, rail, true, 17, 3, bright, dark);
-      for (const up of [rail, rail * 0.5]) this.hoop(fy - up, k * 0.97, true, 3, bright, dark);
+      this.posts([-0.965, -0.82, -0.43, 0.2, 0.67, 0.92], fy, rows[0]!, true, 2, R.iron[2]!, dark);
+      for (const y of rows) this.hoop(y, ring, true, 3, R.iron[3]!, dark);
     });
   }
 
-  /** Whether a pixel, from the lens's middle, lies in its beehive. */
+  /** The tower's head under the gallery: riveted plates, and the brackets that carry the floor. */
+  private column(fy: number): void {
+    const { h } = this, half = LANTERN_SHAPE.glass, mid = LANTERN_SHAPE.x;
+    this.as(() => {
+      for (let y = Math.round(fy); y < h; y++) for (let x = -half; x <= half; x++) {
+        const turn = Math.asin(x / half), seam = Math.abs(((turn * 3 + 9.3) % 1) - 0.5) < 0.012;
+        const rivet = Math.abs(((turn * 3 + 9.3) % 1) - 0.5) < 0.05 && !seam && y % 5 === 0;
+        this.put(mid + x, y, seam ? R.iron[0]! : tone(F.iron, this.round(x / half, x, y, 0.3) + (rivet ? 0.12 : 0), x, y, 0));
+      }
+    });
+    this.as(() => {
+      for (const share of [-0.86, -0.48, 0.06, 0.6, 0.93]) for (let y = fy; y < h; y++) {
+        const x = mid + share * half, foot = fy + 8 + Math.sqrt(1 - share * share) * LANTERN_SHAPE.deckWide * half * this.flat(fy), reach = 13 - (y - foot);
+        if (y >= foot) for (let d = 0; d < reach; d++) this.put(x + d * (share < 0 ? -0.6 : 0.6), y, d === 0 ? R.iron[2]! : R.iron[0]!);
+      }
+    });
+  }
+
+  /** What stands on the glass: the cornice, the dome, the vent. */
+  private roof(mid: number, top: number): void {
+    const s = LANTERN_SHAPE, k = s.glass, dark = R.iron[0]!, { glass } = this.plan.lantern;
+    const corniceTop = glass.top - s.cornice * k, cr = s.corniceWide * k, domeR = s.domeWide * k, domeH = s.dome * k;
+    const iron = (u: number, x: number, y: number, base: number, along = false) => tone(F.iron, this.round(u, x, y, base, along), x, y, 0);
+    const near = this.corners.filter((a) => Math.abs(a) < 1.6);
+    // the cornice: a flat plate for each side, each in its own light, a lit upper edge and a boss at each corner
+    this.as(() => {
+      for (let x = -Math.ceil(cr); x <= cr; x++) {
+        const { deep, faces } = this.side(x, cr, true), lower = this.side(x * 0.93, k, true).deep;
+        const y0 = corniceTop + deep * this.flat(corniceTop), y1 = glass.top + 2 + lower * this.flat(glass.top);
+        for (let y = Math.round(y0); y <= y1; y++) this.put(mid + x, y, y - y0 < 1.5 ? R.iron[3]! : y - y0 < 3 ? R.iron[1]! : y1 - y < 2 ? dark : iron(faces, x, y, 0.36, true));
+      }
+      for (const a of near) {
+        const x = mid + Math.sin(a) * cr * 0.95, y = corniceTop + Math.cos(a) * cr * this.flat(corniceTop) + 5;
+        for (let e = 0; e < 8; e++) for (let d = -2; d <= 2; d++) if (Math.abs(d) <= (e < 2 ? 2 : e < 5 ? 2.5 - (e - 2) * 0.4 : 1)) this.put(x + d, y + e, d === 2 || e > 5 || e === 2 ? dark : d * this.hour.side > 0 ? R.iron[3]! : R.iron[2]!);
+      }
+    });
+    // the dome: dark iron in broad gores between ribs, a hair lopsided (half a row at a time: its foot's bow stretches the rows)
+    this.as(() => {
+      for (let y = -Math.ceil(domeH); y <= 3; y += 0.5) {
+        const up = Math.min(0, y) / domeH, half = domeR * Math.sqrt(Math.max(0, 1 - Math.abs(up) ** 2.15)) * (1 + 0.025 * Math.sin(up * 3));
+        const foot = (x: number) => Math.sqrt(Math.max(0, 1 - (x / (half || 1)) ** 2)) * domeR * this.flat(corniceTop) * (1 + up);
+        for (let x = -Math.ceil(half); x <= half; x++) {
+          const at = corniceTop + y + foot(x), u = x / (half || 1);
+          // soot: a few long thin strokes down the gores
+          const worn = noise2(Math.asin(Math.max(-1, Math.min(1, u))) * 16, y / 34, 415) > 0.76 ? 0.1 : 0;
+          this.put(mid + x, at, iron(u, x, at, 0.4 - worn));
+        }
+        for (const a of near) { const x = Math.sin(a) * half * 0.985; for (let d = 0; d < 3; d++) this.put(mid + x + d - 1, corniceTop + y + foot(x), d === (this.hour.side < 0 ? 0 : 2) ? R.iron[3]! : dark); }
+      }
+      // two small capped vents at its foot
+      for (const share of [-0.56, 0.6]) for (let e = 0; e < 8; e++) for (let d = -6; d <= 6; d++) if (Math.abs(d) <= [2, 4, 5, 6, 6, 4, 4, 4][e]!) this.put(mid + share * k + d, corniceTop - 11 + Math.sqrt(1 - share * share) * domeR * this.flat(corniceTop) + e, e === 4 || Math.abs(d) === [2, 4, 5, 6, 6, 4, 4, 4][e] ? dark : e > 4 ? R.iron[1]! : d * this.hour.side > 1 ? R.iron[3]! : R.iron[2]!);
+    });
+    // the vent: a straight pipe with a collar at its foot, a wide pointed cap, its spike
+    this.as(() => {
+      const foot = corniceTop - domeH + 3, pipe = s.neck * k, cap = s.cap * k, wide = 0.095 * k;
+      for (let y = -Math.round(pipe); y <= 0; y++) {
+        const half = y > -4 ? wide + 2 + (y + 4) * 0.6 : wide;
+        for (let x = -Math.ceil(half); x <= half; x++) this.put(mid + x, foot + y, y === -4 ? dark : y > -pipe + 0 && y < -pipe + 4 ? dark : iron(x / half, x, y, 0.36));
+      }
+      const rim = foot - pipe;
+      for (let y = 0; y <= cap; y++) {
+        const half = 0.17 * k * (1 - (y / cap) ** 0.85) + 1.2;
+        for (let x = -Math.ceil(half); x <= half; x++) this.put(mid + x, rim - y + 1, y < 1.5 ? dark : iron(x / half, x, y, 0.42));
+      }
+      for (let y = top - 5; y < rim - cap + 2; y++) for (let d = 0; d < 2; d++) this.put(mid + d - 0.5, y, d === 0 ? R.iron[1]! : dark);
+    });
+  }
+
+  /** The lens's half width at `v` (-1 its top, 1 its foot), as a share of its widest: a pear of glass rings, closing to a narrow head and cut off at its foot. */
+  private lensHalf(v: number): number {
+    return v < 0 ? 0.26 + 0.74 * (1 - Math.abs(v) ** 1.4) : 1 - 0.4 * v ** 2;
+  }
+
+  /** Whether a pixel, from the lens's middle, lies in it. */
   private brassAt(x: number, y: number, lensW: number, lensH: number): boolean {
-    return Math.abs(y) <= lensH && Math.abs(x) <= lensW * (1 - Math.abs(y / lensH) ** 2.6) ** 0.55;
+    return Math.abs(y) <= lensH && Math.abs(x) <= this.lensHalf(y / lensH) * lensW;
   }
 
   /**
-   * The lens in the glass: a brass beehive of glass rings, fat in the middle and closing to its top and foot, a bull's
-   * eye in its belt, three brass ribs down it; it stands on a red iron drum.
+   * The lens in the glass, as the real one: a small pear of brass and glass rings with a clear belt round its middle,
+   * brass bars crossed over the belt; it stands on short legs on a red drum with a white rim.
    */
-  private lens(mid: number, glassR: number): void {
-    const { glass } = this.plan.lantern, { hour } = this;
-    const high = glass.bottom - glass.top;
-    const { light } = this.plan, lensH = high * 0.375, lensW = glassR * 0.43;
-    const lensY = light.y;
+  private lens(mid: number): void {
+    const s = LANTERN_SHAPE, { hour } = this, lensY = this.plan.light.y, lensW = s.lens.wide * s.glass, lensH = s.lens.high * s.glass;
     const lit = lampLit(this.brush(0));
+    this.drum(mid, lensY + lensH, s.lens.drum * s.glass, (x, y) => this.brassAt(x, y - lensY, lensW, lensH));
     for (let y = -Math.ceil(lensH); y <= lensH; y++) {
-      const v = y / lensH, half = lensW * (1 - Math.abs(v) ** 2.6) ** 0.55 + (Math.abs(v) < 0.2 ? 1 : 0);
-      const ring = Math.floor((y + lensH) / 3), seam = (y + Math.ceil(lensH)) % 3 === 0, belt = Math.abs(v) < 0.2;
+      const v = y / lensH, belt = Math.abs(v + 0.02) < 0.24, row = y + Math.ceil(lensH), seam = row % 4 === 0;
+      // each ring of glass stands out over the seam under it
+      const half = this.lensHalf(v) * lensW - (seam && !belt ? 1.5 : 0);
       for (let x = -Math.ceil(half); x <= half; x++) {
-        const u = x / Math.max(1, half), rim = Math.abs(x) > half - 1.2, rib = !belt && (Math.abs(Math.abs(u) - 0.52) < 0.07 || Math.abs(u) < 0.05);
-        // the bull's eye: a round glass in the belt's middle
-        const eye = Math.hypot(x, y * 1.1) / (lensH * 0.24);
+        const u = x / Math.max(1, half), rim = Math.abs(x) > half - 1.2;
+        const cross = Math.abs(Math.abs(((u * 2 + 4) % 2) - 1) - Math.abs(v + 0.02) / 0.24) < 0.14 || Math.abs(u) < 0.05;
+        const eye = Math.hypot(x, y * 1.1) / (lensH * 0.24), bar = belt ? cross || Math.abs(Math.abs(v + 0.02) - 0.22) < 0.03 : seam;
         let c: number;
-        if (eye < 0.5) c = lit ? R.ember[5]! : R.shingle[R.shingle.length - 1]!;
-        else if (eye < 1) c = lit ? R.ember[4]! : R.dry[R.dry.length - 1]!;
-        else if (eye < 1.25) c = lit ? R.ember[3]! : R.dry[0]!;
-        // the burning lamp shows through all the rings: round steps from the eye out, each ring's seam and the ribs a step darker
-        else if (lit) c = R.ember[rim ? 0 : (eye < 2 ? 3 : eye < 3.2 ? 2 : 1) - (rib || seam ? 1 : 0)]!;
-        else if (rim || rib || (seam && !belt)) c = R.dry[0]!;
-        else c = tone(F.dry, clamp01(0.6 + u * hour.side * 0.42 + (ring % 2 === 0 ? 0.12 : -0.08)), x, y, 0);
+        if (eye < 0.6) c = lit ? R.ember[5]! : R.shingle[R.shingle.length - 1]!;
+        // the burning lamp shows through all the rings: round steps from the middle out, the seams and bars a step darker
+        else if (lit) c = R.ember[rim ? 1 : (eye < 1.2 ? 4 : eye < 2.4 ? 3 : 2) - (bar ? 1 : 0)]!;
+        else if (rim || (bar && belt)) c = R.dry[0]!;
+        else if (belt) c = tone(F.shingle, clamp01(0.7 + u * hour.side * 0.3), x, y, 0);
+        // the glass of the rings catches the sky in short pale strokes on the light's side and one thin one on the other
+        else if (!seam && row % 4 !== 3 && (Math.abs(u - hour.side * 0.5) < 0.16 || Math.abs(u + 0.7 * Math.sign(hour.side)) < 0.05)) c = R.shingle[R.shingle.length - (row % 4 === 1 ? 1 : 2)]!;
+        else c = seam ? R.dry[1]! : tone(F.dry, clamp01(0.62 + u * hour.side * 0.4), x, y, 0);
         this.put(mid + x, lensY + y, c);
       }
     }
-    this.drum(mid, lensY, lensW, lensH);
   }
 
-  /** The red iron drum the lens stands on: its round top, its body. */
-  private drum(mid: number, lensY: number, lensW: number, lensH: number): void {
-    const { glass } = this.plan.lantern;
-    const drum = lensW * 1.35, topY = lensY + lensH - 1, footY = glass.bottom - 4;
-    for (let x = -Math.ceil(drum); x <= drum; x++) {
-      const round = Math.sqrt(Math.max(0, 1 - (x / drum) ** 2)) * drum;
-      for (let y = Math.round(topY - round * this.flat(topY)); y <= footY + round * this.flat(footY); y++) {
-        const down = y - (topY + round * this.flat(topY));
-        if (this.brassAt(x, y - lensY, lensW, lensH)) continue;
-        this.face = down < 0 ? Facing.Floor : Facing.Away;
-        this.put(mid + x, y, Math.abs(x) > drum - 1 || (down >= 0 && down < 1) ? R.iron[0]! : down < 0 ? this.worn(3, x, y) : tone(F.iron, this.round(x / drum, x, y, 0.5), x, y, 0));
+  /** The red drum the lens stands on, its rim painted white, a low white balustrade round its foot, and the keeper's stool beside it. */
+  private drum(mid: number, topY: number, half: number, behind: (x: number, y: number) => boolean): void {
+    const { hour } = this, k = LANTERN_SHAPE.glass, footY = this.plan.lantern.glass.bottom - 0.02 * k;
+    const pale = (step: number) => F.shingle[Math.max(0, F.shingle.length - 1 - step * 2)]!;
+    const deep = (x: number, r: number, y: number) => Math.sqrt(Math.max(0, 1 - (x / r) ** 2)) * r * Math.max(0.12, this.flat(y));
+    // the stool, a little behind
+    this.toLamp(Facing.Upright, () => {
+      const x0 = mid + 0.34 * k, y0 = topY + 1;
+      for (const [from, to] of [[1, -1], [7, 6], [13, 13], [19, 21]] as const) for (let y = 0; y < 24; y++) for (let d = 0; d < 2; d++) this.put(x0 + from + ((to - from) * y) / 24 + d, y0 + y, d === 0 ? R.wood[3]! : R.wood[0]!);
+      for (let d = 0; d < 21; d++) this.put(x0 + d, y0 + 13, R.wood[2]!);
+      for (let d = -1; d < 23; d++) for (let y = 0; y < 4; y++) this.put(x0 + d, y0 + y - 2, y < 2 ? R.wood[R.wood.length - 1]! : R.wood[1]!);
+    });
+    const fence = (from: number, to: number, r: number, front: boolean) => this.toLamp(Facing.Upright, () => {
+      for (let x = Math.round(from * k); x <= to * k; x++) {
+        const y = footY + deep(x, r * k, footY) * (front ? 1 : -1);
+        for (let e = 0; e < 10; e++) this.put(mid + x, y - e, e > 7 ? pale(0) : e < 1 ? pale(2) : ((x % 4) + 4) % 4 < 2 ? pale(1) : R.iron[0]!);
+      }
+    });
+    fence(-0.44, -0.2, 0.46, false);
+    for (let x = -Math.ceil(half); x <= half; x++) {
+      const round = deep(x, half, topY), foot = footY + deep(x, half, footY);
+      for (let y = Math.round(topY - round); y <= foot; y++) {
+        if (behind(x, y)) continue;
+        const down = y - (topY + round);
+        this.face = down < 0 ? Facing.Floor : Facing.Upright;
+        this.put(mid + x, y, down < 0 ? pale(1) : down < 2.5 ? pale(0) : foot - y < 1 ? R.iron[0]! : tone(F.iron, 0.3 + this.round(x / half, x, y, 0.5) * 0.5, x, y, 0));
       }
     }
     this.face = Facing.Away;
+    // the lens's short legs on the drum's top
+    for (const x of [-8, 0, 8]) for (let y = 0; y < 4; y++) this.put(mid + x, topY + y - 1, hour.night ? R.dry[0]! : R.dry[1]!);
+    fence(-0.2, 0.36, 0.42, true);
   }
 
   /**
-   * The cage of glass: the sky and the sea show through it a tone darker, the far uprights and the brass lens on its red
-   * drum stand inside, pale slants of shine lie on the panes, and over them the near uprights and the bar round the middle.
+   * The glass: ten clear panes from the gallery's floor to the roof. The sky and the sea show through a tone darker; inside
+   * lie the worn boards of the floor, the lens on its drum, the spare lamp hanging from the roof; pale slants of shine lie
+   * on one pane. The posts at the corners are dark iron without and peeling white within, so the white shows on the side
+   * toward the middle, the more the further round the post stands.
    */
-  private panes(mid: number, glassR: number): void {
-    const { glass } = this.plan.lantern, { hour } = this;
-    const high = glass.bottom - glass.top, sky = F.sky, seaRun = F.sea;
-    const bow = (x: number, y: number) => Math.sqrt(Math.max(0, 1 - (x / glassR) ** 2)) * glassR * this.flat(y);
-    // what is behind the glass, two places darker along its own run; anything else behind it goes to the sea's shade
-    // (by the picture's own columns, so none is darkened twice)
-    for (let y = glass.top - 6; y < glass.bottom; y++) for (let sx = Math.ceil(mid - glassR + 1); sx <= mid + glassR - 1; sx++) {
-      if (y >= glass.bottom - bow(sx - mid, glass.bottom)) continue;
-      const c = this.at(sx, y);
-      this.face = this.facing[y * this.w + sx] as Facing;
-      const skyAt = sky.indexOf(c), seaAt = seaRun.indexOf(c), rock = F.crag.indexOf(c);
-      this.put(sx, y, c === R.moon[0] ? c : skyAt >= 0 ? sky[Math.max(0, skyAt - 2)]! : seaAt >= 0 ? seaRun[Math.max(0, seaAt - 2)]! : rock >= 0 ? F.crag[Math.max(0, rock - 2)]! : F.iron.includes(c) ? c : seaRun[Math.min(seaRun.length - 1, 3)]!);
+  private panes(mid: number, k: number): void {
+    const { glass } = this.plan.lantern, { hour } = this, sky = F.sky, seaRun = F.sea;
+    const barY = this.hz + 0.27 * k, base = glass.bottom + 0.055 * k;
+    const edge = (x: number, y: number, front: boolean) => y + this.side(x, k, front).deep * this.flat(y);
+    for (let x = -k + 1; x < k; x++) {
+      const sill = edge(x, glass.bottom, true), back = edge(x, glass.bottom, false), foot = base + this.side(x, k, true).deep * 1.04 * this.flat(base);
+      for (let y = glass.top - 4; y < back; y++) {
+        const c = this.at(mid + x, y), skyAt = sky.indexOf(c), seaAt = seaRun.indexOf(c), rock = F.crag.indexOf(c);
+        this.face = this.facing[y * this.w + mid + x] as Facing;
+        this.put(mid + x, y, skyAt >= 0 ? sky[Math.max(0, skyAt - 1)]! : seaAt >= 0 ? seaRun[Math.max(0, seaAt - 1)]! : rock >= 0 ? F.crag[Math.max(0, rock - 1)]! : c);
+      }
+      // the floor's boards, running away from the viewer and closing toward the back
+      this.face = Facing.Floor;
+      for (let y = Math.round(back); y < sill; y++) {
+        const away = 1 - (y - glass.bottom) / (k * 0.9), board = (x * away) / 11 + 40, joint = board % 1 < 0.1;
+        this.put(mid + x, y, joint ? R.wood[1]! : tone(F.wood, clamp01(0.3 + hour.face * 0.6 + (hash2(Math.floor(board), 3, 416) - 0.5) * 0.24 + (noise2(board * 3, y / 7, 417) - 0.5) * 0.2), x, y, 0));
+      }
+      // the step the panes stand on
+      this.face = Facing.Away;
+      for (let y = Math.round(sill); y <= foot; y++) this.put(mid + x, y, y - sill < 1 ? R.iron[3]! : foot - y < 1 || Math.round(y - sill) === 4 ? R.iron[0]! : tone(F.iron, this.round(this.side(x, k, true).faces, x, y, 0.34, true), x, y, 0));
     }
     this.face = Facing.Away;
-    const upright = (a: number, i: number, front: boolean): void => {
-      const x = Math.cos((a * Math.PI) / 180) * glassR, thin = hash2(i, 7, 406) > 0.6 ? 1 : 0;
-      const y0 = glass.top + bow(x, glass.top) * (front ? 1 : -1), y1 = glass.bottom + bow(x, glass.bottom) * (front ? 1 : -1);
-      const wide = front ? (Math.abs(x) > glassR * 0.9 ? 3 : 5 - thin) : 3;
-      for (let y = Math.round(y0); y < y1 + (front ? 1 : 0); y++) {
-        const at = mid + x - wide / 2, collar = front && (y - y0 < 4 || y1 - y < 4) ? 1 : 0;
-        // of a near post only the edge toward the lamp is lit: its lit face looks away from the viewer
-        for (let d = -collar; d < wide + collar; d++) this.toLamp(!front || (x < 0 ? d >= wide - 2 : d < 2) ? Facing.Upright : Facing.Away, () => this.put(at + d, y, d <= 0 || d >= wide - 1 ? R.stone[front ? 0 : 1]! : d === (hour.side < 0 ? 1 : wide - 2) ? R.shingle[front ? 2 : 1]! : R.stone[2]!));
+    const pale = (step: number) => F.shingle[Math.max(0, F.shingle.length - 1 - step)]!;
+    const post = (a: number, i: number): void => {
+      const near = Math.cos(a) > -0.1, u = Math.sin(a), x = u * k * (near ? 1 : 0.84);
+      const y0 = edge(x, glass.top, near), y1 = edge(x, glass.bottom, near), inner = near ? Math.round(1.4 + Math.abs(u) * 3.4) : 2, outer = near ? (Math.abs(u) > 0.95 ? 2 : 3) : 1;
+      for (let y = Math.round(y0); y <= y1; y++) for (let d = 0; d < inner + outer; d++) {
+        const white = d >= outer, at = mid + x + (u < 0 ? d : -d), peeled = noise2(y / 5, i * 7 + d * 0.6, 406) > (d === outer ? 0.7 : 0.86);
+        this.toLamp(white ? Facing.Upright : Facing.Away, () => this.put(at, y, !white ? R.iron[d === 1 && near ? 1 : 0]! : peeled ? R.iron[2]! : pale(u * hour.side < 0 ? 2 : 5)));
       }
     };
-    // the bar round the middle of the panes
     const bar = (front: boolean): void => {
-      const y0 = glass.top + high * 0.27;
-      for (let x = -Math.ceil(glassR); x <= glassR; x++) { const y = y0 + bow(x, y0) * (front ? 1 : -1); this.put(mid + x, y, R.shingle[front ? 2 : 1]!); this.put(mid + x, y + 1, R.stone[1]!); }
+      for (let x = -k; x <= k; x++) { const y = edge(x, barY, front); this.put(mid + x, y, R.iron[front ? 1 : 2]!); if (front) this.put(mid + x, y + 1, R.iron[0]!); }
     };
-    // the roof's underside, seen a little from below, boarded
-    this.toLamp(Facing.Roof, () => { for (let x = -Math.ceil(glassR); x <= glassR; x++) for (let y = glass.top - 4 + bow(x, glass.top); y <= glass.top - bow(x, glass.top); y++) this.put(mid + x, y, Math.abs(x - (y - glass.top) * x * 0.02) % 13 < 1 ? R.iron[1]! : R.iron[y > glass.top - bow(x, glass.top) - 2 ? 1 : 0]!); });
+    // the roof seen from below, boarded, and the spare lamp in its red socket
+    this.toLamp(Facing.Roof, () => {
+      for (let x = -k; x <= k; x++) for (let y = Math.round(edge(x, glass.top, true)); y <= edge(x, glass.top, false) + 1; y++) this.put(mid + x, y, y > edge(x, glass.top, false) - 1 ? R.iron[2]! : R.iron[(x + 200) % 13 < 1 ? 0 : 1]!);
+      for (let y = 0; y < 16; y++) { const half = y < 9 ? 5 : 3 - (y - 9) * 0.25; for (let x = -Math.round(half); x <= half; x++) this.put(mid + 3 + x, glass.top + 1 + y, y < 9 ? R.iron[x < 0 ? 3 : 2]! : pale(x < 0 ? 1 : 4)); }
+    });
     this.toLamp(Facing.Upright, () => {
-      [28, 57, 84, 118, 149].forEach((a, i) => upright(a, i + 20, false));
+      this.corners.forEach((a, i) => { if (Math.cos(a) <= -0.1) post(a, i); });
       bar(false);
     });
-    this.lens(mid, glassR);
-    // the panes' shine: two parallel slants across one pane, a broad one and a thin one, cut by its posts
-    if (!hour.night) for (let y = glass.top + 14; y < glass.bottom; y++) for (const [from, wide] of [[-34, 5], [-24, 2]] as const) for (let d = 0; d < wide; d++) {
-      const x = from + (glass.bottom - 34 - y) * 0.42 + d - 44, c = this.at(mid + x, y);
-      if (x > -76 && x < -61 && (sky.includes(c) || seaRun.includes(c))) this.put(mid + x, y, skyAtOf(sky, seaRun, c));
+    this.lens(mid);
+    // the panes' shine: two parallel slants across one pane, a broad one and a thin one
+    if (!hour.night) for (let y = glass.top + 12; y < barY + 40; y++) for (const [from, wide] of [[0, 5], [9, 2]] as const) for (let d = 0; d < wide; d++) {
+      const x = -k * 0.5 + from + (barY - y) * 0.42 + d, c = this.at(mid + x, y);
+      if (x > -k * 0.72 && x < -k * 0.34 && (sky.includes(c) || seaRun.includes(c))) this.put(mid + x, y, skyAtOf(sky, seaRun, c));
     }
-    [2, 24, 47, 72, 101, 128, 153, 178].forEach((a, i) => upright(a, i, true));
+    this.corners.forEach((a, i) => { if (Math.cos(a) > -0.1) post(a, i); });
     bar(true);
   }
 
@@ -653,7 +712,7 @@ class LanternPainter {
     const { w, h } = this, { x: lx, y: ly } = this.plan.light, seen = new Map<number, number>();
     const pale = 0xa8e0fc;
     for (let x = 0; x < lx - 3; x++) {
-      const d = (lx - x) / lx, mid = ly - 1 - d * 36, half = 3 + d * 26 + look;
+      const d = (lx - x) / lx, mid = ly - 1 - d * (ly - this.hz), half = 3 + d * 26 + look;
       for (let y = Math.max(0, Math.round(mid - half)); y <= Math.min(h - 1, mid + half); y++) {
         // across the beam a stroke is as wide as the beam is there: the strokes fan out from the lens
         const across = (y - mid) / half, core = Math.abs(across) < 0.45;
@@ -681,7 +740,7 @@ class LanternPainter {
    */
   private glow(put: (x: number, y: number, c: number) => void, look: number): void {
     const { w, h, facing } = this, { x: lx, y: ly } = this.plan.light, { ring, glass } = this.plan.lantern;
-    const runs = [F.iron, F.stone, F.shingle], hot = F.ember.length - 1;
+    const runs = [F.iron, F.stone, F.shingle, F.wood], hot = F.ember.length - 1;
     for (let y = 0; y < h; y++) for (let x = Math.max(0, lx - ring); x <= Math.min(w - 1, lx + ring); x++) {
       const i = y * w + x, face = facing[i] as Facing;
       if (face === Facing.Away || this.owner[i]! < this.cage) continue;
@@ -733,7 +792,7 @@ class LanternPainter {
 /** Paints the lantern over the open sea as planned, for one hour of the sky. */
 export function paintLantern(plan: LanternPlan, phase: SkyPhase): LanternPicture {
   const p = new LanternPainter(plan, phase);
-  const clouds = LANTERN_CLOUDS.map(({ at, spec }) => ({ x: at[0], y: at[1], bitmap: p.cloud(spec) }));
+  const clouds = p.clouds();
   const { frames, fore } = p.frames(Math.max(...clouds.map((c) => c.y + c.bitmap.height)));
   return { palette: p.palette, frames, fore, clouds, light: p.light(), water: p.water! };
 }

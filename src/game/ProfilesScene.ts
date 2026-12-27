@@ -27,7 +27,7 @@ import { PixelImage, type PixelButton } from './ui/pixel/PixelObjects';
 import { PixelScene } from './ui/pixel/PixelScene';
 import { PAINTED } from './ui/pixel/keri/keriPictures';
 import { SCROLL_SLOPE } from './ui/pixel/paint/parchmentScroll';
-import { onSheet, scrollGear, scrollHat, scrollPiano } from './ui/pixel/scrollTools';
+import { scrollGear, scrollHat, scrollPiano } from './ui/pixel/scrollTools';
 import { lookNow } from './visit/lookNow';
 import { GUST_MS, cloudCourses, daySky, lookMs } from './ui/pixel/windMotion';
 import { airOf } from './ui/pixel/windField';
@@ -39,25 +39,23 @@ const NO_SAVE_GAP = 4;
 /** The offer to set up a new piano: its buttons' height, the drop from its line to them, their side room and gap, and how far it goes down under the no-save line. */
 const OFFER = { h: 15, drop: 11, side: 8, gap: 5, underNotice: 58 } as const;
 /** The column where the lantern's roof begins, in cells of the picture. */
-const LANTERN_LEFT = Math.floor((LANTERN_SHAPE.x - LANTERN_SHAPE.corniceWide * LANTERN_SHAPE.ring) / ART_DETAIL);
+const LANTERN_LEFT = Math.floor((LANTERN_SHAPE.x - LANTERN_SHAPE.corniceWide * LANTERN_SHAPE.glass) / ART_DETAIL);
 
 /** However little of the sky the day's cover leaves, at least this many clouds show. */
 const LEAST_CLOUDS = 3;
 /** The parchment a written name keeps free at its line's two ends, in layout cells: a name begins six cells in (`PixelButton`). */
 const NAME_MARGIN = MAIN_MENU.line.margin;
 /**
- * The players' names in the display lettering (d321), in layout cells: the small letters' height and the least a long name is
- * written at before it is cut. AX-3 provisional: the sizes.
+ * The players' names in the display lettering (d321), in layout cells: the small letters' height, the same however many
+ * players there are, and the least a long name is written at before it is cut. AX-3 provisional: the sizes.
  */
-const NAME_LETTERING = { xHeight: 5.3, least: 2.5 } as const;
+const NAME_LETTERING = { xHeight: 5, least: 2.5 } as const;
 /**
  * Where a lettered name's line starts on its line of the sheet, in cells: in from the left as a written name (`PixelButton`),
- * and up from the line's foot; `lean` is the room the italic's last letter leans out past its pen's end; `firstClimb` how far
- * the first line's ink may climb over its line's start, so it stays clear under the red flourish below the pictures at the
- * sheet's head, and `firstLeast` the least a long first name is written at before it is cut; `under` how far under the
- * line the pointer's red line runs.
+ * and up from the line's foot; `lean` is the room the italic's last letter leans out past its pen's end; `under` how far
+ * under the line the pointer's red line runs.
  */
-const NAME_LINE = { indent: 6, foot: 2.5, lean: 4, firstClimb: 11, firstLeast: 3.4, under: 2.5 } as const;
+const NAME_LINE = { indent: 6, foot: 2.5, lean: 4, under: 2 } as const;
 /** How much of a damaged save's lettered name shows: faded, as its ink was. */
 const DAMAGED_ALPHA = 0.5;
 /** A choice under the gear, written on a scrap of the same parchment: as wide as a line of the sheet. */
@@ -70,11 +68,12 @@ export interface ProfilesData {
 
 /**
  * The main menu (ft_1_07, the first screen): the lantern of Keri's lighthouse
- * over the island fills the whole screen, one painted picture (`virtual:keri-pictures`, made when the game is built)
+ * over the open sea fills the whole screen, one painted picture (`virtual:keri-pictures`, made when the game is built)
  * with what moves laid over it. In its upper left lies the parchment scroll every menu shares (`mainMenuLayout`,
  * `parchmentScroll`), on which the players are written one under the other, the active one marked with a
- * star; an outlined "+" on the next free line, which asks for a new player's name; and at its foot a keyboard, the
- * bare piano that saves nothing, the academic hat (the teacher's screen, d145), and the gear, which holds Credits and Admin on a scrap of parchment. No heading, no toolbar and no band: the
+ * star; an outlined "+" on the next free line, which asks for a new player's name. In the top right corner is the gear, which holds
+ * Credits and Admin on a scrap of parchment, and under it a keyboard, the bare piano that saves nothing, and the academic hat
+ * (the teacher's screen, d145). No heading, no toolbar and no band: the
  * screen paints every row itself. Choosing a player makes them active and opens their room (`ProfileDashboardScene`).
  * Rules are in `ProfileService`; this scene only draws and calls it.
  *
@@ -132,15 +131,14 @@ export class ProfilesScene extends PixelScene {
     if (notice) {
       this.label(sky.x, sky.y, notice, C.gold, { maxWidth: sky.w, sharp: true });
     }
-    // the scroll, with a flourish of red ink between the two pictures at its head and the names under them
-    // the scroll holds the pictures at its head and every line a device may fill, whoever is written on it
-    const written: Rect = { x: layout.gear.x + layout.gear.w - MAIN_MENU.line.w, y: layout.gear.y, w: MAIN_MENU.line.w, h: rectBottom(layout.sheet) - MAIN_MENU.foot - layout.gear.y };
-    this.parchmentScroll(written, layout.gear.h + MAIN_MENU.tools.gap / 2 + 1, layout.sheet.y);
+    // the scroll holds every line a device may fill, whoever is written on it
+    const written: Rect = { x: layout.sheet.x + Math.floor((layout.sheet.w - MAIN_MENU.line.w) / 2), y: layout.sheet.y + MAIN_MENU.roll, w: MAIN_MENU.line.w, h: layout.sheet.h - MAIN_MENU.roll };
+    this.parchmentScroll(written, undefined, layout.sheet.y);
     this.title(layout.title);
 
     players.forEach((summary, i) => {
       const line = layout.players[i]!, active = summary.id === profiles.profile.id;
-      this.nameButton(line, summary.name, i === 0, { onClick: () => void this.open(summary.id) }).setActive(active);
+      this.nameButton(line, summary.name, { onClick: () => void this.open(summary.id) }).setActive(active);
       // the active player's line carries the lantern's star, in red ink in the sheet's margin
       if (active) {
         const mark = tinted(activeMark(), C.redDark, C.redDark);
@@ -150,7 +148,7 @@ export class ProfilesScene extends PixelScene {
     damaged.forEach((summary, i) => {
       const line = layout.players[players.length + i]!;
       const name = summary.name === '' ? t('menu.damagedName') : summary.name;
-      this.nameButton(line, name, players.length + i === 0, { disabled: true, tooltip: t('menu.damagedSave'), onClick: () => undefined });
+      this.nameButton(line, name, { disabled: true, tooltip: t('menu.damagedSave'), onClick: () => undefined });
     });
     // the next free line asks for a free name; it is gone once the device has eight players (ft_1_07.AC10)
     // its broken line leans with the sheet, its foot's left corner on the line's (`addPlate`), pressed on that slanted box
@@ -161,22 +159,16 @@ export class ProfilesScene extends PixelScene {
       this.root.add(plate);
       plus.attach(plate);
     }
-    // the things at the sheet's head (`scrollTools`), painted as things set on the scroll and standing on its slanted line:
-    // each pressed on its box raised by the rise from the line's left end to its middle
-    const lineLeft = layout.gear.x + layout.gear.w - MAIN_MENU.line.w;
+    // the gear in its corner, the piano and the hat under it (`scrollTools`), painted as things of the scene
     const thing = (r: Rect, art: Bitmap, label: string, onClick: () => void): PixelButton => {
-      const button = this.button({ ...rectCentre({ ...r, y: r.y - Math.round((r.x + r.w / 2 - lineLeft) * SCROLL_SLOPE) }), label, picture: createBitmap(r.w, r.h), onClick });
-      // its foot's left corner on the line where it runs under the picture's left side, in the box's middle
-      const left = r.x * ART_DETAIL + Math.floor((r.w * ART_DETAIL - art.width) / 2);
-      const stood = onSheet(art, SCROLL_SLOPE);
-      const foot = (r.y + r.h) * ART_DETAIL - Math.round((left - lineLeft * ART_DETAIL) * SCROLL_SLOPE);
-      button.attach(this.fineImage(left, foot - stood.height, stood));
+      const button = this.button({ ...rectCentre(r), label, picture: createBitmap(r.w, r.h), onClick });
+      button.attach(this.fineImage(r.x * ART_DETAIL + Math.floor((r.w * ART_DETAIL - art.width) / 2), r.y * ART_DETAIL + Math.floor((r.h * ART_DETAIL - art.height) / 2), art));
       return button;
     };
     // the bare piano: the list of own pieces straight from here, with no player's room in between; saves no progress
     if (layout.piano) thing(layout.piano, scrollPiano(), t('menu.pieceMaker'), () => { this.registry.set(MAKER_KEY, true); startScene(this, 'menu'); });
     // the academic hat: the teacher's screen, behind her own password (ft_1_26.AC1, d140, d145)
-    thing(layout.hat, scrollHat(), t('teacher.open'), () => openTeacher(this));
+    thing(layout.hat, scrollHat(MAIN_MENU.tools.hat.w * ART_DETAIL), t('teacher.open'), () => openTeacher(this));
     const gear: PixelButton = thing(layout.gear, scrollGear(), t('menu.creditsAdmin'), () =>
       this.openMenu(gear, [
         { label: t('menu.creditsButton'), onPick: () => startScene(this, 'credits') },
@@ -221,13 +213,9 @@ export class ProfilesScene extends PixelScene {
    * for its line (an imported save's: the line holds twelve of the widest letters whole) is written smaller, then cut,
    * never wrapped. A damaged save's name is faded, as its ink was.
    */
-  private nameButton(line: Rect, name: string, first: boolean, options: { disabled?: boolean; tooltip?: string; onClick: () => void }): PixelButton {
+  private nameButton(line: Rect, name: string, options: { disabled?: boolean; tooltip?: string; onClick: () => void }): PixelButton {
     const room = line.w - NAME_MARGIN;
-    // the first line climbs toward the pictures at the sheet's head: a long name there is written a little smaller, then
-    // cut, so it stays clear under the flourish
-    const close = Math.min(1, line.h / MAIN_MENU.line.h), lettering = { ...NAME_LETTERING, xHeight: NAME_LETTERING.xHeight * close };
-    const size = first ? { ...lettering, least: NAME_LINE.firstLeast * close, rise: NAME_LINE.firstClimb } : lettering;
-    const lettered = this.lettering(line.x + NAME_LINE.indent, line.y + line.h - NAME_LINE.foot - NAME_LINE.indent * SCROLL_SLOPE, [name], { set: 'angled', caps: true, ink: INKS.scroll, ...size, room: room - NAME_LINE.lean });
+    const lettered = this.lettering(line.x + NAME_LINE.indent, line.y + line.h - NAME_LINE.foot - NAME_LINE.indent * SCROLL_SLOPE, [name], { set: 'angled', caps: true, ink: INKS.scroll, ...NAME_LETTERING, room: room - NAME_LINE.lean });
     if (!lettered) return this.button({ ...rectCentre(line), label: clipToWidth(name, room, sharpMeasure), look: 'ink', align: 'left', sharp: true, rise: line.w * SCROLL_SLOPE, ...options });
     if (options.disabled) lettered.setAlpha(DAMAGED_ALPHA);
     // under the pointer a line of red ink climbs under the name, as its letters do
