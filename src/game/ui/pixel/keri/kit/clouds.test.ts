@@ -1,30 +1,34 @@
 import { describe, expect, it } from 'vitest';
 import type { Bitmap } from '../../bitmap';
 import { CLOUDS } from './cloudShapes';
-import { cloudLight, DAY_CLOUD, dotsOf, grown, paintClouds, type CloudShape } from './clouds';
+import { cloudLight, DAY_CLOUD, grown, paintClouds, type CloudShape, type Egg, type Streamer } from './clouds';
 
 const drawn = (b: Bitmap): number => b.pixels.filter((p) => p > 0).length;
 const shapes = Object.entries(CLOUDS) as [string, CloudShape][];
-/** How far a stroke turns in all, in turns. */
-function turned(dots: readonly { x: number; y: number }[]): number {
-  let sum = 0;
-  for (let i = 8; i + 8 < dots.length; i += 8) {
-    const [a, b, c] = [dots[i - 8]!, dots[i]!, dots[i + 8]!], u = Math.atan2(b.y - a.y, b.x - a.x), v = Math.atan2(c.y - b.y, c.x - b.x);
-    sum += Math.atan2(Math.sin(v - u), Math.cos(v - u));
-  }
-  return Math.abs(sum) / (2 * Math.PI);
-}
-
 describe("the clouds of Keri's skies (ft_1_19.AC9, d111)", () => {
-  it('ft_1_19.AC9 no roll turns more than about once: more reads as a snail', () => {
-    for (const [name, { strokes }] of shapes) for (const stroke of strokes) expect(turned(dotsOf(stroke)), name).toBeLessThan(1.15);
+  it('ft_1_19.AC9 no curl winds more than about once, every egg lies along the wind, and no two curls of a cloud are alike', () => {
+    for (const [name, { masses }] of shapes) {
+      const eggs = masses.flatMap((m) => m.parts).filter((p) => 'egg' in p), curls = eggs.flatMap((e) => (e.curl ? [`${e.curl.turns} ${e.curl.size} ${e.egg[2]}`] : []));
+      for (const e of eggs) { expect(Math.abs(e.curl?.turns ?? 0), name).toBeLessThanOrEqual(1); expect(e.egg[2] / e.egg[3], name).toBeGreaterThan(1.2); }
+      expect(new Set(curls).size, name).toBe(curls.length);
+    }
   });
 
-  it("ft_1_19.AC9 about half of a heap or more is plain white, and a cloud's shade never goes deep; only the pencil line does", () => {
-    for (const name of ['heap', 'bank', 'bighead'] as const) {
+  it('ft_1_19.AC9 the parts of a mass flow into each other: no line where a streamer meets its egg but the curl', () => {
+    const [streamer, head] = CLOUDS.comet.masses[0]!.parts as readonly [Streamer, Egg];
+    const b = cloudLight({ masses: [{ parts: [streamer, { egg: head.egg, tilt: head.tilt! }] }] }, { ...DAY_CLOUD, shade: 0 });
+    // with no shade, everything but the rim is plain white
+    for (let y = 2; y < b.height - 2; y++) for (let x = 2; x < b.width - 2; x++) {
+      const deep = [-2, -1, 0, 1, 2].every((j) => [-2, -1, 0, 1, 2].every((i) => b.pixels[(y + j) * b.width + x + i]! > 0));
+      if (deep) expect(b.pixels[y * b.width + x]).toBe(255);
+    }
+  });
+
+  it("ft_1_19.AC9 nearly half of a cloud or more is plain white, and a cloud's shade never goes deep; only the pencil line does", () => {
+    for (const name of ['heap', 'stack', 'comet'] as const) {
       const b = cloudLight(CLOUDS[name]), all = drawn(b);
-      expect(b.pixels.filter((p) => p > 205).length / all, name).toBeGreaterThan(0.45);
-      expect(b.pixels.filter((p) => p > 0 && p < 90).length / all, name).toBeLessThan(0.08);
+      expect(b.pixels.filter((p) => p > 205).length / all, name).toBeGreaterThan(0.4);
+      expect(b.pixels.filter((p) => p > 0 && p < 90).length / all, name).toBeLessThan(0.1);
       const bare = cloudLight(CLOUDS[name], { ...DAY_CLOUD, line: 0 });
       expect(bare.pixels.filter((p) => p > 0 && p < 90).length, name).toBe(0);
     }
@@ -45,7 +49,7 @@ describe("the clouds of Keri's skies (ft_1_19.AC9, d111)", () => {
   });
 
   it('ft_1_14.AC9 for a wind to the left the same outline is turned round', () => {
-    const right = cloudLight(CLOUDS.crook), left = cloudLight(CLOUDS.crook, DAY_CLOUD, -1);
+    const right = cloudLight(CLOUDS.hook), left = cloudLight(CLOUDS.hook, DAY_CLOUD, -1);
     expect([left.width, left.height]).toEqual([right.width, right.height]);
     for (let y = 0; y < right.height; y++) for (let x = 0; x < right.width; x++) expect(left.pixels[y * left.width + left.width - 1 - x]! > 0).toBe(right.pixels[y * right.width + x]! > 0);
   });

@@ -4,80 +4,46 @@ import { hash2, noise2 } from '../../paint/noise.ts';
 import type { WindWay } from '../../paint/motion.ts';
 
 /**
- * The clouds of Keri (d111), after the skies of The Curse of Monkey Island (1997). What those skies share, and what
- * this brush keeps to:
+ * The clouds of Keri (d111), after the skies of The Curse of Monkey Island (1997) and the pencil drawings they were
+ * painted over. What those share, and what this file keeps to:
  *
- * - a cloud is a few fat strokes, each from a hair's point through a pinched waist to a round end that turns back on itself; it turns
- *   half to nearly once round, never more (a snail), and lies as an egg along the wind, never a circle;
- * - heads differ: an open crook with sky in its notch, a closed egg, a flat one with only a notch;
- * - a thin grey-blue pencil line draws the curl, firm underneath and broken along the lit back; it is never dark;
- * - about half of a heap and most of a streamer is plain white. The shade is one broad soft band low on each stroke, a little paler again at the rim, and a
- *   crescent that follows the turn inside each roll and runs out into its tail; it never goes deep;
- * - a heap is one mass: one great roll owns it, the others grow out from behind and before it, and all run out in one sweeping tail;
- * - big fat ones behind long thin ones; toward the sea they get small, flat, close together and hazy.
+ * - a cloud is drawn as its painter drew it: smooth eggs lying along the wind and long streamers that flow into them. A roll is
+ *   an egg with a line in it, never a bent tube;
+ * - the line leaves the rim at the notch where the streamer meets the egg, goes on the way the rim was going, and winds once at most
+ *   round a smaller egg. It is thin and grey-blue, firm where it starts and gone where it ends;
+ * - the shade is airbrushed along those lines and rims, on the side turned from the light, and goes back to white in the open;
+ * - a heap has one great egg, smaller ones before and behind it that flow into it, and one thin tail along its foot;
+ * - no two curls alike in size, turn or place; some heads have none, only sky in their notch;
+ * - big fat ones behind long thin ones; toward the sea small, flat, close together and hazy.
  */
 
-/** A point a stroke goes through: where, and half its thickness there. */
+/** A point a streamer goes through: where, and half its thickness there. */
 export type Knot = readonly [x: number, y: number, half: number];
 
-/** How a stroke's end turns back on itself. */
-export interface Hook {
-  /** How far out the stroke's middle line swings, in pixels. */
+/** The pencil line that leaves an egg's rim and winds into it: it goes on where the rim was going, round a smaller egg that touches the rim from inside. */
+export interface Curl {
+  /** Where on the rim it starts, in degrees: 0 the right end, 90 the foot, 180 the left end, 270 the crown. Left out: at the notch, where the rim meets the rest of its mass. */
+  from?: number;
+  /** How far it winds, in turns, and which way (against the clock when below 0). */
+  turns: number;
+  /** The smaller egg's size, as a share of the egg. */
   size: number;
-  /** How far it turns: 0.5 is a crook with sky in its notch, 0.8 a head closed on itself, 1.1 the most a cloud takes. */
-  turn: number;
-  /** Half its thickness at its fattest and at its round tip. */
-  fat: number;
-  tip: number;
-  /** How much tighter it winds toward its tip (0 an even bend, 0.6 a snug one). */
-  wind?: number;
-  /** Its height over its length: heads are eggs lying along the wind, never circles. */
-  squash?: number;
-  /** How far its crown leans forward (back when below 0), as a share of its height. */
-  lean?: number;
-  /** It turns down over the front instead of up and back. */
-  under?: boolean;
+  /** What is left of that size at the line's end. */
+  eye?: number;
 }
+/** An egg: its middle, half its length and half its height, how it tilts (degrees, its right end down), and its curl. */
+export interface Egg { egg: readonly [x: number, y: number, rx: number, ry: number]; tilt?: number; curl?: Curl }
+export interface Streamer { through: readonly Knot[] }
+export type Part = Egg | Streamer;
 
-/** One stroke of the brush: through its knots, and maybe rolled up at its end. */
-export interface Stroke { through: readonly Knot[]; hook?: Hook }
+/**
+ * A mass of a cloud: its parts flow into each other with no line between. `melt` is the way (degrees, 90 down, 180 left) it
+ * flows into the mass behind it: there it has no rim of its own.
+ */
+export interface Mass { parts: readonly Part[]; melt?: number }
 
-/** A cloud: its strokes from the farthest to the nearest, drawn going right. */
-export interface CloudShape { strokes: readonly Stroke[]; seed?: number }
-
-/** A stamp of the brush: its middle, half its width, how high it is for that, and the way in toward the roll it is part of (0, 0 on a straight run). */
-interface Dot { x: number; y: number; r: number; f: number; ix: number; iy: number }
-const smooth = (u: number): number => { const t = clamp01(u); return t * t * (3 - 2 * t); };
-const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
-/** The way along a stroke between two of its dots. */
-const STEP = 0.5;
-
-/** The dots of a stroke: a smooth line through its knots, then its hook. */
-export function dotsOf({ through, hook }: Stroke): Dot[] {
-  const raw: Dot[] = [], n = through.length, at = (i: number): Knot => through[Math.max(0, Math.min(n - 1, i))]!;
-  for (let i = 0; i < n - 1; i++) {
-    const [a, b, c, d] = [at(i - 1), at(i), at(i + 1), at(i + 2)], m = Math.max(2, Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1]) / STEP));
-    const go = (k: 0 | 1 | 2, t: number): number => 0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t * t * t);
-    for (let j = i === 0 ? 0 : 1; j <= m; j++) raw.push({ x: go(0, j / m), y: go(1, j / m), r: Math.max(0.4, mix(b[2], c[2], smooth(j / m) * 0.5 + (j / m) * 0.5)), f: 1, ix: 0, iy: 0 });
-  }
-  if (!hook) return raw;
-  const end = raw[raw.length - 1]!, before = raw[Math.max(0, raw.length - 5)]!, side = (end.x >= before.x ? -1 : 1) * (hook.under ? -1 : 1), squash = hook.squash ?? 0.78, wind = hook.wind ?? 0.45, lean = (hook.lean ?? 0) * Math.sign(end.x - before.x || 1);
-  const total = 2 * Math.PI * hook.turn;
-  // the roll's inner side starts a way back along the stroke that runs into it
-  const back = Math.round((hook.size * 1.6) / STEP);
-  for (let i = Math.max(1, raw.length - back); i < raw.length; i++) {
-    const a = raw[i - 1]!, b = raw[i]!, l = Math.hypot(b.x - a.x, b.y - a.y) || 1, much = smooth((i - raw.length + back) / back) * 0.8;
-    b.ix = (-(b.y - a.y) / l) * side * much; b.iy = ((b.x - a.x) / l) * side * much;
-  }
-  let x = 0, y = 0, turned = 0, heading = Math.atan2((end.y - before.y) / squash, end.x - before.x);
-  while (turned < total) {
-    const t = turned / total, bend = smooth(0.18 + turned / 1.1) / (hook.size * (1 - wind * t));
-    heading += side * bend * STEP; turned += bend * STEP; x += Math.cos(heading) * STEP; y += Math.sin(heading) * STEP;
-    const r = t < 0.45 ? mix(end.r, hook.fat, smooth(t / 0.45)) : mix(hook.fat, hook.tip, smooth((t - 0.45) / 0.55));
-    raw.push({ x: end.x + x - lean * y * squash, y: end.y + y * squash, r, f: mix(1, squash, smooth(turned / 1.6)), ix: -Math.sin(heading) * side * mix(0.8, 1, t), iy: Math.cos(heading) * side * mix(0.8, 1, t) });
-  }
-  return raw;
-}
+/** A cloud: masses from the farthest to the nearest. */
+export interface CloudShape { masses: readonly Mass[]; seed?: number }
 
 /** How a sky's clouds are lit and drawn. */
 export interface CloudLight {
@@ -90,78 +56,133 @@ export interface CloudLight {
   /** How much of its white the haze takes from it, far off over the sea. */
   haze?: number;
 }
-export const DAY_CLOUD: CloudLight = { side: 0.35, shade: 1, line: 1 };
+export const DAY_CLOUD: CloudLight = { side: 0.5, shade: 0.6, line: 0.85 };
+
+const smooth = (u: number): number => { const t = clamp01(u); return t * t * (3 - 2 * t); };
+const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
+const isEgg = (p: Part): p is Egg => 'egg' in p;
+const RAD = Math.PI / 180;
+
+interface Dot { x: number; y: number; r: number }
+/** A smooth line through a streamer's knots. */
+function dotsOf({ through }: Streamer): Dot[] {
+  const out: Dot[] = [], n = through.length, at = (i: number): Knot => through[Math.max(0, Math.min(n - 1, i))]!;
+  for (let i = 0; i < n - 1; i++) {
+    const [a, b, c, d] = [at(i - 1), at(i), at(i + 1), at(i + 2)], m = Math.max(2, Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1]) / 0.7));
+    const go = (k: 0 | 1 | 2, t: number): number => 0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t * t * t);
+    for (let j = i === 0 ? 0 : 1; j <= m; j++) out.push({ x: go(0, j / m), y: go(1, j / m), r: Math.max(0.3, go(2, j / m)) });
+  }
+  return out;
+}
+
+/** The curl's line, from the rim in: its points and how hard the pencil presses there. */
+function curlOf({ egg: [cx, cy, rx, ry], tilt = 0, curl }: Egg, rest: readonly Field[]): Dot[] {
+  if (!curl) return [];
+  const { from, turns, size, eye = 0.45 } = curl, all = Math.abs(turns) * 2 * Math.PI, n = Math.ceil((all * size * Math.max(rx, ry)) / 0.4), cos = Math.cos(tilt * RAD), sin = Math.sin(tilt * RAD);
+  let a0 = (from ?? 270) * RAD;
+  if (from === undefined) for (let i = 0; i < 240; i++) {
+    const a = 270 * RAD + Math.sign(turns) * i * RAD, x = rx * Math.cos(a), y = ry * Math.sin(a);
+    if (rest.some((f) => f(cx + x * cos - y * sin, cy + x * sin + y * cos)[0] < -0.4)) { a0 = a; break; }
+  }
+  return Array.from({ length: n + 1 }, (_, i) => {
+    const t = i / n, a = a0 + Math.sign(turns) * all * t, r = size * (1 - (1 - eye) * Math.pow(t, 1.4));
+    const x = rx * ((1 - size) * Math.cos(a0) + r * Math.cos(a)), y = ry * ((1 - size) * Math.sin(a0) + r * Math.sin(a));
+    return { x: cx + x * cos - y * sin, y: cy + x * sin + y * cos, r: 1 - 0.6 * smooth((t - 0.55) / 0.45) };
+  });
+}
+
+/** How far a point is outside a part (inside when below 0), and half the part's thickness there. */
+type Field = (x: number, y: number) => readonly [number, number];
+function fieldOf(part: Part): Field {
+  if (isEgg(part)) {
+    const [cx, cy, rx, ry] = part.egg, cos = Math.cos((part.tilt ?? 0) * RAD), sin = Math.sin((part.tilt ?? 0) * RAD);
+    return (x, y) => {
+      const u = (x - cx) * cos + (y - cy) * sin, v = -(x - cx) * sin + (y - cy) * cos, k = Math.hypot(u / rx, v / ry), g = Math.hypot(u / (rx * rx), v / (ry * ry));
+      return [g < 1e-6 ? -Math.min(rx, ry) : (k * (k - 1)) / g, Math.min(rx, ry)];
+    };
+  }
+  const dots = dotsOf(part);
+  return (x, y) => {
+    let best = Infinity, half = 1;
+    for (const p of dots) { const d = Math.hypot(x - p.x, y - p.y) - p.r; if (d < best) { best = d; half = p.r; } }
+    return [best, half];
+  };
+}
+
+function boxOf(part: Part): [number, number, number, number] {
+  if (isEgg(part)) {
+    const [x, y, rx, ry] = part.egg, cos = Math.cos((part.tilt ?? 0) * RAD), sin = Math.sin((part.tilt ?? 0) * RAD), wide = Math.hypot(rx * cos, ry * sin), high = Math.hypot(rx * sin, ry * cos);
+    return [x - wide, y - high, x + wide, y + high];
+  }
+  const d = dotsOf(part);
+  return [Math.min(...d.map((p) => p.x - p.r)), Math.min(...d.map((p) => p.y - p.r)), Math.max(...d.map((p) => p.x + p.r)), Math.max(...d.map((p) => p.y + p.r))];
+}
+
+/** No airbrushed shade goes darker than this, however many meet; only the pencil's line does. */
+const DEEPEST = 0.57;
 
 /** A cloud as light: 0 is clear, 1 its darkest line to 255 its brightest top. */
 export function cloudLight(shape: CloudShape, light: CloudLight = DAY_CLOUD, way: WindWay = 1): Bitmap {
-  const strokes = shape.strokes.map(dotsOf), all = strokes.flat(), seed = shape.seed ?? 1;
-  const x0 = Math.floor(Math.min(...all.map((p) => p.x - p.r))) - 1, y0 = Math.floor(Math.min(...all.map((p) => p.y - p.r))) - 1;
-  const w = Math.ceil(Math.max(...all.map((p) => p.x + p.r))) - x0 + 2, h = Math.ceil(Math.max(...all.map((p) => p.y + p.r))) - y0 + 2;
-  // what each pixel belongs to: how far to the front it lies, and how the brush stands there
-  const depth = new Float32Array(w * h).fill(-1), nx = new Float32Array(w * h), ny = new Float32Array(w * h), inner = new Float32Array(w * h), half = new Float32Array(w * h);
-  let base = 0;
-  for (const dots of strokes) {
-    // the last pass of the stroke over a pixel lies in front: a roll closes over its own beginning
-    const best = new Float32Array(w * h).fill(9), last = new Int32Array(w * h).fill(-9), worst = new Float32Array(w * h), who = new Int32Array(w * h).fill(-1);
-    dots.forEach((p, k) => {
-      for (let j = Math.max(0, Math.floor(p.y - p.r - y0)); j <= Math.min(h - 1, p.y + p.r - y0); j++) for (let i = Math.max(0, Math.floor(p.x - p.r - x0)); i <= Math.min(w - 1, p.x + p.r - x0); i++) {
-        const o = j * w + i, q = Math.hypot(x0 + i + 0.5 - p.x, (y0 + j + 0.5 - p.y) / p.f) / p.r;
-        if (q > 1) continue;
-        if (k - last[o]! > 3 || (worst[o]! - best[o]! > 0.12 && q < worst[o]! - 0.06)) { best[o] = 9; worst[o] = 0; }
-        if (q < best[o]!) { best[o] = q; worst[o] = q; who[o] = k; } else worst[o] = Math.max(worst[o]!, q);
-        last[o] = k;
+  const boxes = shape.masses.flatMap((m) => m.parts).map(boxOf), seed = shape.seed ?? 1;
+  const x0 = Math.floor(Math.min(...boxes.map((b) => b[0]))) - 1, y0 = Math.floor(Math.min(...boxes.map((b) => b[1]))) - 1;
+  const w = Math.ceil(Math.max(...boxes.map((b) => b[2]))) - x0 + 1, h = Math.ceil(Math.max(...boxes.map((b) => b[3]))) - y0 + 1;
+  const value = new Float32Array(w * h).fill(-1), far = 99;
+  // the way the shade falls
+  const s0 = Math.hypot(light.side, 1), sx = (-light.side * way) / s0, sy = 1 / s0;
+  for (const { parts: mass, melt } of shape.masses) {
+    const mx = melt === undefined ? 0 : Math.cos(melt * RAD), my = melt === undefined ? 0 : Math.sin(melt * RAD);
+    const fields = mass.map(fieldOf), dist = new Float32Array(w * h).fill(far), half = new Float32Array(w * h).fill(1);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (const f of fields) {
+      const [d, r] = f(x0 + x + 0.5, y0 + y + 0.5), o = y * w + x;
+      if (d < dist[o]!) dist[o] = d;
+      if (d < 0) half[o] = Math.max(half[o]!, r * mix(0.35, 1, smooth(-d / (r * 0.6))));
+    }
+    const at = (x: number, y: number): number => dist[Math.max(0, Math.min(h - 1, y)) * w + Math.max(0, Math.min(w - 1, x))]!;
+    const grad = (x: number, y: number): [number, number] => [at(x + 1, y) - at(x - 1, y), at(x, y + 1) - at(x, y - 1)];
+    // how much of the mass's rim is gone here, where it flows into what lies behind
+    const meltAt = (x: number, y: number): number => { if (melt === undefined) return 0; const [gx, gy] = grad(x, y); return smooth(((gx * mx + gy * my) / (Math.hypot(gx, gy) || 1) - 0.1) / 0.6); };
+    // the airbrush along each curl: how near its line is, and the way out of the roll there
+    const lineAt = new Float32Array(w * h).fill(far), press = new Float32Array(w * h), side = new Float32Array(w * h), room = new Float32Array(w * h).fill(1), out = new Float32Array(w * h);
+    for (const part of mass) {
+      if (!isEgg(part) || !part.curl) continue;
+      const line = curlOf(part, fields.filter((_, i) => mass[i] !== part)), reach = Math.max(3, Math.min(part.egg[2], part.egg[3]) * 0.6), turn = Math.sign(part.curl.turns);
+      line.forEach((p, i) => {
+        const a = line[Math.max(0, i - 1)]!, b = line[Math.min(line.length - 1, i + 1)]!, l = Math.hypot(b.x - a.x, b.y - a.y) || 1, ox = ((b.y - a.y) / l) * turn, oy = (-(b.x - a.x) / l) * turn;
+        for (let y = Math.max(0, Math.floor(p.y - reach - y0)); y <= Math.min(h - 1, p.y + reach - y0); y++) for (let x = Math.max(0, Math.floor(p.x - reach - x0)); x <= Math.min(w - 1, p.x + reach - x0); x++) {
+          const o = y * w + x, dx = x0 + x + 0.5 - p.x, dy = y0 + y + 0.5 - p.y, d = Math.hypot(dx, dy);
+          if (d < lineAt[o]!) { lineAt[o] = d; press[o] = p.r; side[o] = dx * ox + dy * oy; out[o] = ox * sx + oy * sy; room[o] = reach * smooth(0.25 + i / line.length * 2) * mix(1, 0.6, i / line.length); }
+        }
+      });
+    }
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const o = y * w + x, d = dist[o]!;
+      if (d > 0) {
+        // what lies behind takes a breath of shade along the front's rim, and the pencil's line
+        if (value[o]! >= 0 && d < 7) value[o] = Math.min(value[o]!, Math.max(DEEPEST, value[o]! * (1 - light.shade * 0.3 * (1 - smooth(d / 7)) * (1 - meltAt(x, y)))));
+        continue;
       }
-    });
-    for (let o = 0; o < w * h; o++) if (who[o]! >= 0) {
-      const p = dots[who[o]!]!;
-      depth[o] = base + who[o]!; half[o] = p.r;
-      nx[o] = (x0 + (o % w) + 0.5 - p.x) / p.r; ny[o] = (y0 + Math.floor(o / w) + 0.5 - p.y) / p.r / p.f;
-      inner[o] = nx[o]! * p.ix + ny[o]! * p.iy;
-    }
-    base += dots.length + 400;
-  }
-  const at = (x: number, y: number): number => (x < 0 || y < 0 || x >= w || y >= h ? -1 : depth[y * w + x]!);
-  // how near a pixel is to something lying before it: the soft shade a roll throws on what it covers
-  const under = new Float32Array(w * h);
-  const gap = (o: number): number => Math.max(14, half[o]! * 2.2);
-  /** The shade a front throws on what lies behind it, round one pixel of its line. */
-  const breathe = (x: number, y: number, reach: number): void => {
-    const m = Math.ceil(reach), from = y * w + x;
-    for (let j = -m; j <= m; j++) for (let i = -m; i <= m; i++) {
-      const q = at(x + i, y + j), far = Math.hypot(i, j) / reach, to = (y + j) * w + x + i;
-      if (far < 1 && q >= 0 && Math.abs(q - depth[from]!) < gap(from)) under[to] = Math.max(under[to]!, 1 - smooth(far));
-    }
-  };
-  const edge = new Uint8Array(w * h), rim = new Uint8Array(w * h);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const o = y * w + x, d = depth[o]!;
-    if (d < 0) continue;
-    // a front's own rim, not the fold inside a tight bend
-    const near = [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]] as const, atRim = (q: number): boolean => Math.hypot(nx[q]!, ny[q]!) > 1 - 1.6 / Math.max(3, half[q]!);
-    if (near.some(([i, j]) => at(i, j) < 0)) rim[o] = 1;
-    if (near.some(([i, j]) => at(i, j) - d > gap(o) && atRim(j * w + i))) {
-      edge[o] = 1;
-      breathe(x, y, Math.max(2, Math.min(9, half[o]! * 0.75)));
+      const [gx, gy] = grad(x, y), g = Math.hypot(gx, gy) || 1, wide = Math.max(1.5, half[o]! * 1.15);
+      const turned = (gx * sx + gy * sy) / g, inside = clamp01(-d / wide);
+      // round the mass's own rim, on the side turned from the light, and paler again right at the edge
+      let shade = smooth((turned + 0.35) / 1.2) * (1 - smooth(inside)) * mix(0.62, 1, smooth(-d / Math.min(4, wide)));
+      if (lineAt[o]! < room[o]!) {
+        const near = 1 - smooth(lineAt[o]! / room[o]!);
+        // outside a curl's line the roll goes under it; inside, it is the next turn's own rim
+        shade += side[o]! > 0 ? near * mix(0.55, 1, smooth((-out[o]! + 0.6) / 1.4)) * 0.85 : near * smooth((out[o]! + 0.25) / 1.1) * 0.8;
+      }
+      let v = Math.max(DEEPEST, 1 - light.shade * (1 - Math.exp(-1.5 * shade)));
+      const hand = noise2((x + seed * 17) / 11, y / 11, 72), lit = smooth((0.25 - turned) / 1);
+      const rim = clamp01(1 + d) * mix(1, 0.62, clamp01(lit * 0.8 + (hand - 0.5) * 1.1)), curl = clamp01(1.1 - lineAt[o]!) * press[o]! * mix(0.7, 1, hand);
+      v *= 1 - 0.62 * light.line * Math.max(rim, curl);
+      const gone = value[o]! >= 0 ? meltAt(x, y) : 0;
+      if (gone > 0) { const soft = mix(1, smooth(inside / 0.8), gone); v = mix(value[o]!, v / (1 - 0.62 * light.line * Math.max(rim, curl)) * (1 - 0.62 * light.line * Math.max(rim * (1 - gone), curl)), soft); }
+      value[o] = v;
     }
   }
-  const sx = -light.side * way, len = Math.hypot(sx, 1), out = createBitmap(w, h);
+  const out = createBitmap(w, h);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const o = y * w + x;
-    if (depth[o]! < 0) continue;
-    // the side of the brush turned from the light, a little paler again right at its rim
-    const s = (nx[o]! * sx + ny[o]!) / len, big = smooth((half[o]! - 1.5) / 5);
-    const away = smooth((s + 0.02) / 0.62) * (1 - 0.5 * smooth((s - 0.7) / 0.3));
-    const low = smooth((y / h - 0.35) / 0.65) * 0.22;
-    // it never goes deep: the pencil draws the curl, the shade only rounds it
-    // and a crescent of it follows the turn along a roll's inner side
-    const deep = (0.35 + 0.65 * big) * (0.72 * away + low + 0.3 * under[o]! + 0.62 * smooth((inner[o]! - 0.12) / 0.7));
-    let v = 1 - light.shade * 0.68 * (1 - Math.exp(-1.7 * deep));
-    v += 0.05 * (noise2((x + seed * 31) / 9, y / 4, 71) - 0.5) * big;
-    // the pencil: firm under a cloud, thin and broken along its lit back
-    const press = noise2((x + seed * 17) / 7, y / 7, 72), lit = smooth((-s + 0.1) / 0.8);
-    if (edge[o]) v = Math.min(v, 1 - light.line * mix(1, 0.66, smooth(press * 1.4 - 0.4)));
-    else if (rim[o]) v = Math.min(v, 1 - light.line * mix(1, 0.42, clamp01(lit * 0.7 + (press - 0.45) * 1.1)));
-    out.pixels[y * w + (way < 0 ? w - 1 - x : x)] = 1 + Math.round(clamp01(v) * (1 - (light.haze ?? 0)) * 254);
+    const v = value[y * w + x]!;
+    if (v >= 0) out.pixels[y * w + (way < 0 ? w - 1 - x : x)] = 1 + Math.round(clamp01((v - 0.3) / 0.7) * (1 - (light.haze ?? 0)) * 254);
   }
   return out;
 }
@@ -171,20 +192,22 @@ export function tintLight(cloud: Bitmap, run: readonly number[]): Bitmap {
   const out = createBitmap(cloud.width, cloud.height);
   for (let y = 0; y < cloud.height; y++) for (let x = 0; x < cloud.width; x++) {
     const v = cloud.pixels[y * cloud.width + x]!;
-    if (v) out.pixels[y * cloud.width + x] = run[Math.max(0, Math.min(run.length - 1, Math.round(((v - 1) / 254) * (run.length - 1) + 0.7 * (hash2(x, y, 73) - 0.5))))]!;
+    if (v) out.pixels[y * cloud.width + x] = run[Math.max(0, Math.min(run.length - 1, Math.round(((v - 1) / 254) * (run.length - 1) + 0.5 * (hash2(x, y, 73) - 0.5))))]!;
   }
   return out;
 }
 
 /** A shape made `k` times as large; `flat` squeezes its height besides. A `seed` bends it a little its own way, so one shape gives many clouds, no two alike. */
 export function grown(shape: CloudShape, k: number, seed = 0, flat = 1): CloudShape {
-  const off = (i: number, n: number, much: number): number => (seed ? (hash2(i * 7 + n, seed, 74) - 0.5) * 2 * much : 0);
+  let n = 0;
+  const off = (much: number): number => (seed ? (hash2(++n, seed, 74) - 0.5) * 2 * much : 0);
   return {
     seed: (shape.seed ?? 1) + seed,
-    strokes: shape.strokes.map(({ through, hook }, i) => ({
-      through: through.map(([x, y, r], j): Knot => [x * k * (1 + off(i, j, 0.03)), (y + off(i, j + 40, 0.22) * r) * k * flat, Math.max(0.5, r * k * flat * (1 + off(i, j + 20, 0.12)))]),
-      ...(hook && { hook: { ...hook, size: hook.size * k * (1 + off(i, 60, 0.1)), fat: hook.fat * k * flat, tip: hook.tip * k * flat * (1 + off(i, 61, 0.12)), turn: hook.turn * (1 + off(i, 62, 0.09)), squash: (hook.squash ?? 0.78) * flat } }),
-    })),
+    masses: shape.masses.map(({ parts, ...rest }) => ({ ...rest, parts: parts.map((part): Part => {
+      if (!isEgg(part)) return { through: part.through.map(([x, y, r]): Knot => [x * k, (y + off(0.12) * r) * k * flat, r * k * flat * (1 + off(0.08))]) };
+      const [x, y, rx, ry] = part.egg;
+      return { ...part, egg: [x * k, y * k * flat, rx * k * (1 + off(0.05)), ry * k * flat * (1 + off(0.05))], ...(part.curl && { curl: { ...part.curl, turns: part.curl.turns * (1 + off(0.08)) } }) };
+    }) })),
   };
 }
 
@@ -196,6 +219,6 @@ export function paintClouds(sky: readonly SkyCloud[], way: WindWay, run: readonl
   const tones = [...run].reverse();
   return sky.map(({ shape, at, far = 0 }) => ({
     x: at[0], y: at[1],
-    bitmap: tintLight(cloudLight(shape, { ...DAY_CLOUD, shade: DAY_CLOUD.shade * (1 - 0.45 * far), line: DAY_CLOUD.line * (1 - 0.2 * far), haze: 0.16 * far }, way), tones),
+    bitmap: tintLight(cloudLight(shape, { ...DAY_CLOUD, shade: DAY_CLOUD.shade * (1 - 0.4 * far), line: DAY_CLOUD.line * (1 - 0.25 * far), haze: 0.14 * far }, way), tones),
   }));
 }

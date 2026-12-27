@@ -34,7 +34,7 @@ export const SCENE_RULES = {
   /** Below this length:height a cloud is a fat heap: MI3's carry their bulk at 0.3 to 0.45 of the length, so where its head sits is not checked. */
   heapAspect: 3,
   /** Below this length:height a heap stands upright: it has no front, and its tail is a sweep thinner than its bulk by any measure; only the streamer along its foot leads the wind. */
-  tallHeap: 1.8,
+  tallHeap: 2.1,
   /** Two clouds of one sky closer than this on both measures share their proportions. */
   twinShare: 0.15,
   /** At least this share of a picture's pixels is painted with colours of its runs; the rest are accents and sprites. */

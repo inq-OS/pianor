@@ -89,21 +89,21 @@ const LIGHT: Record<SkyPhase, { side: number; glint: number; warm: number }> = {
  * the fat ones behind the long thin ones, small flat ones low over the sea. They drift over the bare sky in the game.
  */
 export const DOCKS_CLOUDS: readonly SkyCloud[] = [
-  // low over the sea, far off
-  { at: [8, 117], shape: grown(CLOUDS.streak, 1.1, 1), far: 1 },
-  { at: [118, 112], shape: grown(CLOUDS.pair, 0.9, 2), far: 1 },
-  { at: [206, 108], shape: grown(CLOUDS.lens, 0.8, 3), far: 1 },
-  { at: [428, 117], shape: grown(CLOUDS.streak, 0.9, 4, 1.35), far: 1 },
-  { at: [500, 111], shape: grown(CLOUDS.pair, 1, 5, 0.8), far: 1 },
-  { at: [586, 106], shape: grown(CLOUDS.lens, 0.7, 6), far: 1 },
+  // low over the sea, far off, small and close together
+  { at: [6, 112], shape: grown(CLOUDS.pair, 0.9, 1), far: 1 },
+  { at: [104, 108], shape: grown(CLOUDS.lens, 0.9, 2), far: 1 },
+  { at: [188, 114], shape: grown(CLOUDS.streak, 0.8, 3, 1.3), far: 1 },
+  { at: [412, 113], shape: grown(CLOUDS.lens, 0.8, 4), far: 1 },
+  { at: [478, 107], shape: grown(CLOUDS.pair, 0.8, 5), far: 1 },
+  { at: [570, 114], shape: grown(CLOUDS.streak, 0.8, 6), far: 1 },
   // the heaps behind
-  { at: [6, 62], shape: grown(CLOUDS.bank, 0.68, 7), far: 0.4 },
-  { at: [404, 9], shape: grown(CLOUDS.heap, 0.64, 0) },
+  { at: [4, 58], shape: grown(CLOUDS.stack, 0.7, 7), far: 0.5 },
+  { at: [404, 6], shape: grown(CLOUDS.heap, 0.84, 0) },
   // the long ones before them
-  { at: [118, 70], shape: grown(CLOUDS.crook, 0.78, 9) },
-  { at: [12, 1], shape: grown(CLOUDS.bighead, 1.02, 0) },
-  { at: [262, 6], shape: grown(CLOUDS.ribbon, 0.72, 10, 0.92) },
-  { at: [596, 44], shape: grown(CLOUDS.comma, 0.95, 12) },
+  { at: [108, 73], shape: grown(CLOUDS.hook, 0.84, 9) },
+  { at: [4, 4], shape: grown(CLOUDS.comet, 1, 0) },
+  { at: [262, 8], shape: grown(CLOUDS.ribbon, 0.72, 10) },
+  { at: [588, 44], shape: grown(CLOUDS.claw, 1, 12) },
 ];
 
 export interface DocksCloud {

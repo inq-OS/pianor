@@ -2,37 +2,65 @@ import type { CloudShape } from './clouds.ts';
 
 /**
  * The house shapes of Keri's clouds, each drawn going right in its own pixels. A scene picks from them and makes them
- * its own with `grown` (size, and a seed that bends them), so no two clouds of a sky are alike. They are our own shapes, made by the rules
- * the skies of The Curse of Monkey Island (1997) share (`clouds.ts`), never one of its clouds.
+ * its own with `grown` (size, and a seed that bends them), so no two clouds of a sky are alike. They are our own shapes, made by the
+ * rules the skies of The Curse of Monkey Island (1997) share (`clouds.ts`), never one of its clouds.
  */
-/** A tall heap: one great roll that owns it, two behind and one before, all run out in one tail. */
-const heap: CloudShape = { seed: 5, strokes: [
-  { through: [[24, 104, 6], [40, 80, 17], [50, 60, 20]], hook: { size: 16, turn: 0.52, fat: 20, tip: 15, wind: 0.2, squash: 0.86 } },
-  { through: [[100, 80, 20], [128, 60, 21]], hook: { size: 14, turn: 0.46, fat: 20, tip: 16, wind: 0.2, squash: 0.8 } },
-  { through: [[-46, 112, 0.6], [-8, 110, 4], [32, 102, 11], [70, 86, 24], [96, 62, 32]], hook: { size: 27, turn: 0.86, fat: 32, tip: 17, wind: 0.5, squash: 0.92, lean: 0.12 } },
-  { through: [[22, 112, 2], [62, 106, 11], [98, 98, 18], [116, 92, 18]], hook: { size: 15, turn: 0.64, fat: 18, tip: 12, wind: 0.3, squash: 0.74, lean: 0.2 } },
+
+/** A long streamer that swells, pinches and swells again into one great head with a wide curl. */
+const comet: CloudShape = { masses: [{ parts: [
+  { through: [[-8, 16, 0.4], [30, 8, 4.5], [70, 10, 7.5], [112, 24, 6.5], [150, 37, 12], [180, 41, 13]] },
+  { egg: [190, 30, 46, 27], tilt: -9, curl: { turns: -1, size: 0.72, eye: 0.3 } },
+] }] };
+/** A thin streamer that waves once and turns back over itself, with sky in its notch. */
+const hook: CloudShape = { masses: [{ parts: [
+  { through: [[-8, 35, 0.4], [34, 26, 3.5], [80, 31, 7], [120, 34, 8.5], [150, 28, 8.5], [166, 17, 7], [152, 8, 7], [134, 10, 7]] },
+  { egg: [128, 11, 23, 10], tilt: -6 },
+] }] };
+/** One mass: a great roll owns it, a second and a third open out of it, and all run out in one broad tail. */
+const heap: CloudShape = { masses: [
+  { parts: [{ egg: [78, 48, 27, 21], tilt: 14 }] },
+  { melt: 165, parts: [
+    { through: [[0, 100, 0.4], [34, 97, 5], [70, 88, 14], [106, 74, 26], [136, 74, 22]] },
+    { egg: [118, 44, 47, 37], tilt: -16, curl: { from: 200, turns: -0.95, size: 0.68, eye: 0.3 } },
+  ] },
+  { melt: 190, parts: [{ egg: [146, 72, 32, 21], tilt: -14, curl: { from: 215, turns: -0.75, size: 0.6, eye: 0.5 } }] },
+  { melt: 175, parts: [
+    { through: [[30, 99, 0.5], [66, 95, 6], [94, 88, 9]] },
+    { egg: [104, 84, 34, 16], tilt: -8, curl: { from: 190, turns: -0.6, size: 0.75, eye: 0.6 } },
+  ] },
 ] };
-/** A low bank of rolls that grow out of one back, the last one foremost. */
-const bank: CloudShape = { seed: 7, strokes: [
-  { through: [[8, 58, 3], [34, 46, 12], [48, 38, 14]], hook: { size: 13, turn: 0.6, fat: 15, tip: 10, wind: 0.3, squash: 0.74, lean: 0.2 } },
-  { through: [[-14, 64, 0.6], [30, 60, 6], [70, 50, 15], [92, 42, 19]], hook: { size: 17, turn: 0.8, fat: 19, tip: 11, wind: 0.45, squash: 0.74, lean: 0.2 } },
-  { through: [[30, 66, 1.5], [76, 63, 8], [112, 59, 11]], hook: { size: 10, turn: 0.55, fat: 11, tip: 8, wind: 0.2, squash: 0.64, lean: 0.2 } },
+/** A low one: a bulge or two behind and one flat roll foremost, over a foot that bends. */
+const stack: CloudShape = { masses: [
+  { parts: [{ egg: [60, 25, 24, 12], tilt: -4 }] },
+  { melt: 100, parts: [{ egg: [92, 12, 33, 18], tilt: -10 }] },
+  { parts: [
+    { through: [[16, 37, 0.4], [40, 37, 4], [66, 41, 7.5], [104, 36, 7], [126, 31, 8]] },
+    { egg: [134, 26, 32, 16], tilt: -10, curl: { turns: -0.8, size: 0.66, eye: 0.4 } },
+  ] },
 ] };
-/** A thin start, a pinched waist and one great head. */
-const bighead: CloudShape = { strokes: [{ through: [[0, 0, 0.5], [30, -8, 5], [58, -6, 9], [92, 4, 5], [130, 16, 10], [162, 20, 20]], hook: { size: 23, turn: 0.82, fat: 23, tip: 13, wind: 0.5, squash: 0.7, lean: 0.25 } }] };
-/** A long streamer that waves once and ends in a flattened open crook. */
-const crook: CloudShape = { strokes: [{ through: [[0, 2, 0.5], [36, 8, 4], [80, 6, 8], [120, -3, 8]], hook: { size: 14, turn: 0.5, fat: 9, tip: 8, wind: 0.1, squash: 0.52, lean: 0.4 } }] };
-/** A long ribbon with a small roll on its back. */
-const ribbon: CloudShape = { seed: 4, strokes: [
-  { through: [[50, 12, 4], [84, 5, 11]], hook: { size: 9, turn: 0.52, fat: 11, tip: 8, wind: 0.2, squash: 0.62 } },
-  { through: [[0, 14, 0.5], [40, 16, 6], [90, 12, 11], [140, 0, 7], [178, 1, 13]], hook: { size: 17, turn: 0.74, fat: 15, tip: 10, wind: 0.4, squash: 0.66, lean: 0.2 } },
+/** A ribbon that swells in the middle and ends in a fat round of its own. */
+const ribbon: CloudShape = { masses: [{ parts: [
+  { through: [[13, 31, 0.4], [41, 21, 3.4], [72, 17, 7.5], [104, 25, 4], [140, 30, 4.5], [162, 27, 6]] },
+  { egg: [169, 19, 25, 17], tilt: -12, curl: { turns: -0.55, size: 0.8, eye: 0.7 } },
+] }] };
+/** A short fat comma, open at its notch. */
+const claw: CloudShape = { masses: [{ parts: [
+  { through: [[0, 30, 0.4], [18, 30, 3.5], [40, 27, 7.5], [58, 18, 8.5], [52, 9, 7.5], [40, 9, 7]] },
+  { egg: [40, 11, 15, 8.5], tilt: -8 },
+] }] };
+/** Far off, low over the sea: a flat roll on a thin foot, and a lobe behind it. */
+const lens: CloudShape = { masses: [
+  { parts: [{ egg: [32, 6, 13, 4], tilt: -3 }] },
+  { parts: [
+    { through: [[0, 9, 0.4], [22, 9, 2], [50, 8, 3.2], [88, 9, 0.4]] },
+    { egg: [54, 6, 17, 4.6], tilt: -4, curl: { turns: -0.5, size: 0.7, eye: 0.7 } },
+  ] },
 ] };
-/** A short fat curl on its own. */
-const comma: CloudShape = { seed: 6, strokes: [{ through: [[0, 14, 0.5], [16, 14, 5], [34, 8, 11]], hook: { size: 11, turn: 0.78, fat: 12, tip: 8, wind: 0.4, squash: 0.74, lean: 0.2 } }] };
-/** Far off, low over the sea: a flat one with only a notch. */
-const lens: CloudShape = { strokes: [{ through: [[0, 0, 0.5], [22, -1, 3.4], [46, 0, 5], [58, 1, 4.5]], hook: { size: 5, turn: 0.5, fat: 4.6, tip: 3.8, squash: 0.5 } }] };
-/** Far off: a flat one lying on another. */
-const pair: CloudShape = { seed: 2, strokes: [{ through: [[10, -2, 1], [28, -4, 4], [46, -2, 1]] }, { through: [[0, 1, 0.5], [34, 0, 3.8], [68, 1, 0.5]] }] };
-/** Far off: a flat one with a fold along its back. */
-const streak: CloudShape = { strokes: [{ through: [[30, -2, 0.8], [52, -3, 2.6], [70, -1, 0.8]] }, { through: [[0, 2, 0.5], [26, 1, 2.8], [56, 1, 3.2], [88, 0, 0.5]] }] };
-export const CLOUDS = { heap, bank, bighead, crook, ribbon, comma, lens, pair, streak } as const;
+/** Far off: a flat streamer that rolls up at its end. */
+const pair: CloudShape = { masses: [{ parts: [
+  { through: [[0, 8, 0.4], [28, 7, 2.4], [56, 9, 3], [78, 8, 3]] },
+  { egg: [78, 6, 13, 4.8], tilt: -6, curl: { turns: -0.5, size: 0.7, eye: 0.7 } },
+] }] };
+/** Far off: a streak with a point at each end. */
+const streak: CloudShape = { masses: [{ parts: [{ through: [[0, 5, 0.4], [30, 3.6, 2.2], [58, 4, 2.6], [96, 2.4, 0.4]] }] }] };
+export const CLOUDS = { comet, hook, heap, stack, ribbon, claw, lens, pair, streak } as const;
