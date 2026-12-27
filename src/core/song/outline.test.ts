@@ -42,6 +42,13 @@ describe('the song page outline', () => {
     expect(rowPlay(rows().find((r) => r.id === 'g')!, rows())).toEqual({ kind: 'group', node: 'g' });
   });
 
+  it('core_06.AC8 a phrase of a later piece of the song counts its bars from its own piece\'s first bar', () => {
+    const later = resolveSong({ ...song, nodes: [{ kind: 'piece', id: 'c', piece: 'p2' }, { kind: 'piece', id: 'a', piece: 'p1' }] }, (id) => pieces[id]).rows;
+    const phrase = later.find((r) => r.id === 'a#1')!;
+    expect(phrase.startBar).toBeGreaterThan(3);
+    expect(rowPlay(phrase, later)).toEqual({ kind: 'phrase', piece: 'p1', first: 2, last: 3 });
+  });
+
   it('ft_1_36.AC13 shows a lone piece\'s phrases as the outline, numbered from 1', () => {
     const outline = pieceOutline('p1', pieces.p1!);
     expect(outline.rows.map((r) => [r.number, r.name, r.depth, r.parent, r.startBar, r.endBar])).toEqual([['1', 'One 1', 0, null, 1, 2], ['2', 'One 2', 0, null, 3, 4]]);

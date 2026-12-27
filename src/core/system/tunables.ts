@@ -69,7 +69,7 @@ const velocityRange = (model: string): { soft: Spec; loud: Spec } => ({
 export const TUNABLES: readonly Tunable[] = [
   ...fieldsOf('input', 'MIDI_LATENCY', 'midi', MIDI_LATENCY, {
     lateMs: { feature: 'core_01', note: 'The keyboard\'s delay, taken off every MIDI key\'s time while the click comes from the computer: how late the keyboard is against what is heard (timing lab proposes it); a piano with its own tap test (ft_1_89) uses that instead', unit: 'ms', min: -200, max: 400, step: 1 },
-  }, { context: ['DEFAULT_TEMPO_WINDOWS', 'OUTLIER_MS', 'MATCH_AGREE_MS'], measured: 'delay' }),
+  }, { context: ['DEFAULT_TEMPO_WINDOWS', 'MATCH_AGREE_MS'], measured: 'delay' }),
   ...fieldsOf('input', 'MIDI_LATENCY', 'midi', MIDI_LATENCY, {
     keyboardClickLateMs: { feature: 'ft_0_07', note: 'The keyboard\'s delay while the click comes from the keyboard itself: MIDI there and back; a piano with its own tap test (ft_1_89) uses that instead', unit: 'ms', min: -200, max: 400, step: 1 },
   }, { context: ['DEFAULT_TEMPO_WINDOWS'], measured: 'keyboardDelay' }),

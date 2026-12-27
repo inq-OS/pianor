@@ -1244,8 +1244,8 @@ export class SongScene extends PixelScene {
     if ((row.kind === 'piece' || row.kind === 'link') && row.piece && vx + STARS <= right) {
       faded.push(...pixelStars(this, this.root, right - STARS, line, contextOf(this).profiles.recordFor(row.piece)?.bestGrade ?? 0, { gap: 1, ink: true }));
     }
-    // a part's best stars, from its full plays (core_06.AC7, core_06.AC8)
-    const part = row.kind === 'phrase' ? rowPlay(row, outline.rows) : null;
+    // a part's best stars, from its full plays, kept while its piece is off as the piece's are (core_06.AC7, core_06.AC8)
+    const part = row.kind === 'phrase' ? rowPlay({ ...row, on: true }, outline.rows) : null;
     if (part?.kind === 'phrase' && vx + STARS <= right) {
       const plays = contextOf(this).profiles.practiceFor(part.piece);
       const earned = partStars(plays, part.first, part.last);
