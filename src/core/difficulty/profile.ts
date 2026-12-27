@@ -5,7 +5,8 @@
  */
 import { demandOf, type Ladder } from '../concepts/index.ts';
 import type { Chart } from '../chart/schema.ts';
-import { difficultyOf, difficultyOfPassage, passageBars, passageChart, type BarRange, type DimensionParts } from './estimator.ts';
+import { difficultyOf, type DimensionParts } from './estimator.ts';
+import { difficultyOfPassage, passageBars, passageChart, type BarRange } from './passage.ts';
 
 export interface Profile {
   /** Per ladder id: the highest level whose new thing the passage holds; 0 for a ladder it holds nothing of. */
