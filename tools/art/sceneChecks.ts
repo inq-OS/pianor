@@ -30,6 +30,8 @@ export const SCENE_RULES = {
   headEnd: 0.25,
   /** Below this length:height a cloud is a fat heap: MI3's carry their bulk at 0.3 to 0.45 of the length, so where its head sits is not checked. */
   heapAspect: 3,
+  /** A far cloud, low over the sea, at most this many pixels high is too thin to tell from another by its proportions. */
+  farHeight: 13,
   /** Two clouds of one sky closer than this on both measures share their proportions. */
   twinShare: 0.15,
   /** At least this share of a picture's pixels is painted with colours of its runs; the rest are accents and sprites. */
@@ -146,7 +148,7 @@ export function cloudFindings(clouds: readonly CloudShape[], way?: 1 | -1): stri
     }
   });
   clouds.forEach((a, i) => clouds.slice(i + 1).forEach((b, k) => {
-    if (near(a.aspect, b.aspect) && near(a.headOverTail, b.headOverTail)) {
+    if (Math.min(a.height, b.height) > R.farHeight && near(a.aspect, b.aspect) && near(a.headOverTail, b.headOverTail)) {
       out.push(`clouds ${i + 1} and ${i + k + 2} share their proportions (${a.aspect.toFixed(1)}:1 and ${b.aspect.toFixed(1)}:1); no two alike`);
     }
   }));
