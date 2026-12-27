@@ -2281,6 +2281,8 @@ export abstract class PixelScene extends Phaser.Scene {
   /** Where the toolbar has room for the "?", as `reportAt`. */
   private helpAt: Rect | null = null;
   private helpButton: PixelButton | null = null;
+  /** The "?" painted as a bare thing with no plate, on the fine grid (the main menu); null: the button as on every screen. */
+  protected helpArt: Bitmap | null = null;
   /** The topic whose visit was counted, so a screen drawn again pulses once and another mode of it anew. */
   private helpCounted: HelpTopic | null = null;
 
@@ -2294,7 +2296,9 @@ export abstract class PixelScene extends Phaser.Scene {
     const sign = this.helpButton = new PixelButton(this, this.overStaff(), {
       ...(this.sharp ? { sharp: true } : {}),
       ...rectCentre({ ...at, y: at.y - this.screenFrame.top }), label: t('help.sign'), tooltip: t('help.button'), onClick: () => void contextOf(this).help?.open(this),
+      ...(this.helpArt ? { picture: createBitmap(at.w, at.h) } : {}),
     });
+    if (this.helpArt) sign.attach(this.fineImage(at.x * ART_DETAIL + Math.floor((at.w * ART_DETAIL - this.helpArt.width) / 2), (at.y - this.screenFrame.top) * ART_DETAIL + Math.floor((at.h * ART_DETAIL - this.helpArt.height) / 2), this.helpArt));
     const topic = this.helpTopic()!;
     if (this.helpCounted === topic) return;
     this.helpCounted = topic;

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { C } from './palette';
-import { onSheet, scrollGear, scrollHat, scrollPiano } from './scrollTools';
+import { cornerDoor, cornerQuestion, onSheet, scrollGear, scrollHat, scrollPiano } from './scrollTools';
 
-describe('the things at the head of the main menu scroll', () => {
+describe('the things in the main menu\'s corners', () => {
   it('each is a thing with a dark line round it, on the fine grid', () => {
-    for (const art of [scrollPiano(), scrollHat(), scrollGear()]) {
+    for (const art of [scrollPiano(), scrollHat(), scrollGear(), cornerDoor(), cornerQuestion()]) {
       const { width, height, pixels } = art;
       expect(height).toBeLessThanOrEqual(28);
       // every painted pixel at the picture's edge, or beside a clear one, is the outline

@@ -19,7 +19,6 @@ import type { LetteringText } from './ui/lettering/LetteringText';
 import { sharpMeasure } from './ui/pixel/font';
 import { GAME_TITLE_PALETTE, GAME_TITLE_SHADOW, paintGameTitle } from './ui/lettering/title';
 import { INKS, SETS } from './ui/lettering/lettering';
-import { ICONS } from './ui/pixel/iconArt';
 import { tinted } from './ui/pixel/frames';
 import { activeMark, addPlate, parchment } from './ui/pixel/menuArt';
 import { C } from './ui/pixel/palette';
@@ -27,7 +26,7 @@ import { PixelImage, type PixelButton } from './ui/pixel/PixelObjects';
 import { PixelScene } from './ui/pixel/PixelScene';
 import { PAINTED } from './ui/pixel/keri/keriPictures';
 import { SCROLL_SLOPE } from './ui/pixel/paint/parchmentScroll';
-import { scrollGear, scrollHat, scrollPiano } from './ui/pixel/scrollTools';
+import { cornerDoor, cornerQuestion, scrollGear, scrollHat, scrollPiano } from './ui/pixel/scrollTools';
 import { lookNow } from './visit/lookNow';
 import { GUST_MS, cloudCourses, daySky, lookMs } from './ui/pixel/windMotion';
 import { airOf } from './ui/pixel/windField';
@@ -85,6 +84,7 @@ export class ProfilesScene extends PixelScene {
   protected override toolbarPlayer = false;
   protected override wholeScreen = true;
   protected override keyboardNavigation = true;
+  protected override helpArt = cornerQuestion();
   private look: SceneLook | null = null;
   /** The player last picked is open in another window (d159): said on the sheet until a player is opened. */
   private busy = false;
@@ -181,7 +181,7 @@ export class ProfilesScene extends PixelScene {
     this.pianoOffer(sky.x, sky.y + (notice ? OFFER.underNotice : 0));
     // the door in the top left corner leaves the game (the server stops, the window closes); if the window would not close,
     // a goodbye picture says so. AX-3 provisional: no "are you sure" (nothing is lost, the game starts again with a double-click).
-    this.button({ ...rectCentre(layout.door), label: t('menu.leaveGame'), icon: ICONS.quit, iconOnly: true, onClick: () => void contextOf(this).leave().then(() => startScene(this, 'goodbye')) });
+    thing(layout.door, cornerDoor(), t('menu.leaveGame'), () => void contextOf(this).leave().then(() => startScene(this, 'goodbye')));
   }
 
   /** The game's name in brass in the sky, over the head of the scroll (`paintGameTitle`, d321). */
