@@ -163,7 +163,7 @@ Ids are `<area letter><number>` and stay fixed once given; a lesson in the conte
 
 | Id | Topic | Status | Where |
 |---|---|---|---|
-| I1 | Legato and the slur | trained | touch trainer ([ft_1_60](../../features/ft_1_60-touch-trainer.md)); legato judged in Tempo mode (core_09) |
+| I1 | Legato and the slur | trained | touch trainer ([ft_1_60](../../features/ft_1_60-touch-trainer.md)); joining notes ([ft_1_91](../../features/ft_1_91-joined-notes.md)); Learn's Touch quest (ft_1_68) |
 | I2 | Slur and tie told apart | drawn | |
 | I3 | Staccato | trained | touch trainer (ft_1_60) |
 | I4 | Accent | drawn | |
