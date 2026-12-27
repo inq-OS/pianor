@@ -71,6 +71,21 @@ const lit = async (page: Page) => {
   return [...on.values()];
 };
 
+for (const lang of ['en', 'et'] as const) test(`ft_1_89.AC1 the offer stands under the word that a player is open in another window, never over it (${lang})`, async ({ page }) => {
+  await attachPiano(page, 'Some Synth');
+  const errors = await openGame(page, '?', lang, 'profiles');
+  const boxes = await page.evaluate(async () => {
+    const scene = window.__game.scene.getScene('profiles') as unknown as { busy: boolean; redraw(): void; sky?: unknown; root: { list: { text?: string; y: number; letterBox?: { top: number; bottom: number } }[] } };
+    scene.busy = true;
+    scene.redraw();
+    const texts = scene.root.list.filter((o) => o.text && o.letterBox).map((o) => ({ text: o.text!, top: o.y + o.letterBox!.top, bottom: o.y + o.letterBox!.bottom }));
+    return { notice: texts.reduce((a, b) => (b.bottom - b.top > a.bottom - a.top ? b : a)), offer: texts.find((o) => o.text.includes('Some Synth'))! };
+  });
+  expect(boxes.offer.top).toBeGreaterThan(boxes.notice.bottom + 2);
+  expect(boxes.offer.top).toBeLessThan(150);
+  expectNoErrors(errors);
+});
+
 test('ft_1_89.AC1 ft_1_89.AC5 a new piano is offered on the main menu, set up on its own keys, and played by what was found', async ({ page }) => {
   await attachPiano(page, 'Some Synth');
   const errors = await openGame(page, '?', 'en', 'profiles');

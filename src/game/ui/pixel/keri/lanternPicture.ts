@@ -40,6 +40,8 @@ const SHARED = scenePalette({
 const R = SHARED.run;
 const F = SHARED.fine;
 
+/** The least length of a moonlit edge, in fine pixels: anything shorter reads as crumbs. */
+const MOON_LINE = 32;
 /** The runs the grain of scanned paint goes over: not the sky (its tones lie far apart at dusk; the room taught that grain there reads as noise), not the clouds, not the lights. */
 const GRAIN_RUNS = [F.dry, F.shingle, F.stone, F.wood];
 
@@ -216,8 +218,16 @@ class LanternPainter {
         if (b < a && owner[i + o] === a) { (moonlit && (d === -w || d === -1) ? rim : edge).push(i); break; }
       }
     }
+    // the moon draws whole lines only: a rim broken into dots or short ticks goes dark with the other edges
+    const left = new Set(rim), whole: number[] = [];
+    for (const start of rim) {
+      if (!left.delete(start)) continue;
+      const line = [start];
+      for (const i of line) for (const d of [-w - 1, -w, -w + 1, -1, 1, w - 1, w, w + 1]) if (left.delete(i + d)) line.push(i + d);
+      (line.length < MOON_LINE ? edge : whole).push(...line);
+    }
     for (const i of edge) px[i] = this.darkest.get(px[i]!) ?? px[i]!;
-    for (const i of rim) px[i] = this.lit.get(px[i]!) ?? px[i]!;
+    for (const i of whole) px[i] = this.lit.get(px[i]!) ?? px[i]!;
   }
 
   private put(x: number, y: number, c: number): void {

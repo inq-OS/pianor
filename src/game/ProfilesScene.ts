@@ -25,6 +25,7 @@ import { C } from './ui/pixel/palette';
 import { PixelImage, type PixelButton } from './ui/pixel/PixelObjects';
 import { PixelScene } from './ui/pixel/PixelScene';
 import { PAINTED } from './ui/pixel/keri/keriPictures';
+import { FOCUS_LAYOUT, type FocusLayout } from '../core/layout/focus';
 import { SCROLL_SLOPE } from './ui/pixel/paint/parchmentScroll';
 import { cornerDoor, cornerQuestion, scrollGear, scrollHat, scrollPiano } from './ui/pixel/scrollTools';
 import { lookNow } from './visit/lookNow';
@@ -35,8 +36,8 @@ import { areaRound } from './help/areas';
 
 /** Room round the line that says progress cannot be saved, in the sky between the scroll and the lantern. */
 const NO_SAVE_GAP = 4;
-/** The offer to set up a new piano: its buttons' height, the drop from its line to them, their side room and gap, and how far it goes down under the no-save line. */
-const OFFER = { h: 15, drop: 11, side: 8, gap: 5, underNotice: 58 } as const;
+/** The offer to set up a new piano: its buttons' height, the drop from its line to them, their side room and gap, and its room under a notice over it. */
+const OFFER = { h: 15, drop: 11, side: 8, gap: 5, under: 8 } as const;
 /** The column where the lantern's roof begins, in cells of the picture. */
 const LANTERN_LEFT = Math.floor((LANTERN_SHAPE.x - LANTERN_SHAPE.corniceWide * LANTERN_SHAPE.glass) / ART_DETAIL);
 
@@ -83,6 +84,8 @@ export class ProfilesScene extends PixelScene {
   protected override toolbarPlayer = false;
   protected override wholeScreen = true;
   protected override keyboardNavigation = true;
+  /** Up and Down keep to the names, so a step past them never stands on the door that leaves the game. */
+  protected override focusLayout: FocusLayout = FOCUS_LAYOUT.list;
   protected override helpArt = cornerQuestion();
   private look: SceneLook | null = null;
   /** The player last picked is open in another window (d159): said on the sheet until a player is opened. */
@@ -127,12 +130,10 @@ export class ProfilesScene extends PixelScene {
     // in the sky under the game's name, between the scroll and the lantern
     const sky = { x: rectRight(layout.sheet) + NO_SAVE_GAP, y: rectBottom(layout.title) + NO_SAVE_GAP, w: LANTERN_LEFT - NO_SAVE_GAP - (rectRight(layout.sheet) - layout.picture.x) - NO_SAVE_GAP };
     const notice = this.busy ? t('menu.playerBusy') : context.savesPersist ? null : t('menu.noSave');
-    if (notice) {
-      this.label(sky.x, sky.y, notice, C.gold, { maxWidth: sky.w, sharp: true });
-    }
+    const said = notice ? this.label(sky.x, sky.y, notice, C.gold, { maxWidth: sky.w, sharp: true }) : null;
     // the scroll holds every line a device may fill, whoever is written on it
     const written: Rect = { x: layout.sheet.x + Math.floor((layout.sheet.w - MAIN_MENU.line.w) / 2), y: layout.sheet.y + MAIN_MENU.roll, w: MAIN_MENU.line.w, h: layout.sheet.h - MAIN_MENU.roll };
-    this.parchmentScroll(written, undefined, layout.sheet.y);
+    this.parchmentScroll(written, layout.sheet.y);
     this.title(layout.title);
 
     players.forEach((summary, i) => {
@@ -159,9 +160,10 @@ export class ProfilesScene extends PixelScene {
       plus.attach(plate);
     }
     // the gear in its corner, the piano and the hat under it (`scrollTools`), painted as things of the scene
+    const corners: PixelButton[] = this.cornerThings = [];
     const thing = (r: Rect, art: Bitmap, label: string, onClick: () => void): PixelButton => {
-      const button = this.button({ ...rectCentre(r), label, picture: createBitmap(r.w, r.h), onClick });
-      button.attach(this.fineImage(r.x * ART_DETAIL + Math.floor((r.w * ART_DETAIL - art.width) / 2), r.y * ART_DETAIL + Math.floor((r.h * ART_DETAIL - art.height) / 2), art));
+      const button = this.button({ ...rectCentre(r), label, ...this.bareThing(r, art), onClick });
+      corners.push(button);
       return button;
     };
     // the keyboard: the list of own pieces straight from here, with no player's room in between; saves no progress
@@ -177,7 +179,8 @@ export class ProfilesScene extends PixelScene {
         ...(fullAccess(this) ? [{ label: t('menu.errands'), onPick: () => startScene(this, powerUserEntry(this), { back: 'profiles' }) }] : []),
       ], { cell: GEAR_ITEM, columns: 1, paper: (w, h) => parchment(w, h) }),
     );
-    this.pianoOffer(sky.x, sky.y + (notice ? OFFER.underNotice : 0));
+    // under whatever is said over it, however many lines that takes in the language shown
+    this.pianoOffer(sky.x, said ? said.y + said.letterBox.bottom + OFFER.under : sky.y);
     // the door in the top left corner leaves the game (the server stops, the window closes); if the window would not close,
     // a goodbye picture says so. AX-3 provisional: no "are you sure" (nothing is lost, the game starts again with a double-click).
     thing(layout.door, cornerDoor(), t('menu.leaveGame'), () => void contextOf(this).leave().then(() => startScene(this, 'goodbye')));

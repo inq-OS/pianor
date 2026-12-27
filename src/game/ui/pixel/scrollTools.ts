@@ -4,7 +4,7 @@ import { C } from './palette';
 /**
  * The things in the main menu's corners, painted as the 1991 game paints a thing in the inventory: a small object with its
  * own ramps, lit from the upper left, a dark outline round it, on the fine grid (two to a cell), with no plate behind it.
- * `onSheet` stands one on a slanted line. Pure: no Phaser.
+ * Pure: no Phaser.
  */
 
 /** A picture to paint: `put` a colour at a fine pixel (outside it is ignored). */
@@ -27,20 +27,6 @@ function outlined(bitmap: Bitmap, colour: number): Bitmap {
       if (p === 0) continue;
       out.pixels[y * width + x] = empty(x - 1, y) || empty(x + 1, y) || empty(x, y - 1) || empty(x, y + 1) ? colour : p;
     }
-  return out;
-}
-
-/**
- * `bitmap` stood on a line rising `slope` rows for each pixel to the right: each column raised by the rise up to it,
- * sides upright, the picture taller by the whole rise; its foot's left corner stays at the bottom left.
- */
-export function onSheet(bitmap: Bitmap, slope: number): Bitmap {
-  const rise = Math.round(bitmap.width * slope);
-  const out = createBitmap(bitmap.width, bitmap.height + rise);
-  for (let x = 0; x < bitmap.width; x++) {
-    const lift = Math.round(x * slope);
-    for (let y = 0; y < bitmap.height; y++) out.pixels[(y + rise - lift) * out.width + x] = bitmap.pixels[y * bitmap.width + x]!;
-  }
   return out;
 }
 
@@ -102,17 +88,13 @@ export function scrollHat(width = 32): Bitmap {
     const inset = y > top + 9 ? y - (top + 9) : 0;
     for (let x = cx - 8 + inset; x <= cx + 7 - inset; x++) put(x, y, x <= cx - 6 + inset ? C.dusk : x >= cx + 4 ? C.duskDeep : C.duskDark);
   }
-  // the board's thickness under its two near edges
-  for (let x = cx - half + 2; x <= cx + half - 2; x++) {
-    const edge = top + rise - Math.round((Math.abs(x - cx) * rise) / half);
-    for (let y = edge; y <= edge + 1; y++) put(x, y + 1, x < cx ? C.duskDark : C.duskDeep);
+  // the board: a flat diamond, lit on its left half, a pale line inside its edges, so it
+  // reads against the night's sky; each column drawn whole, from its far edge to its foot
+  for (let x = cx - half; x <= cx + half; x++) {
+    const reach = Math.min(rise - 1, Math.floor(rise * (1 - Math.abs(x - cx) / half))), left = x < cx;
+    for (let y = top - reach; y <= top + reach; y++) put(x, y, y === top + reach || y === top - reach + 1 ? (left ? C.silver : C.silverDark) : left ? C.duskLight : C.dusk);
+    for (let y = top + reach + 1; y <= top + reach + 2; y++) put(x, y, left ? C.duskDark : C.duskDeep);
   }
-  // the board's top: a flat diamond, lit on its left half, with a sheen on its far left edge
-  for (let y = top - rise; y <= top + rise; y++)
-    for (let x = cx - half; x <= cx + half; x++) {
-      if (Math.abs(x - cx) / half + Math.abs(y - top) / rise > 1) continue;
-      put(x, y, x < cx ? (y < top - 1 && x < cx - 6 ? C.silverDark : C.duskLight) : C.dusk);
-    }
   // the button, the cord to the right corner and the tassel down past the cap
   put(cx, top, C.goldLight);
   put(cx - 1, top, C.gold);
