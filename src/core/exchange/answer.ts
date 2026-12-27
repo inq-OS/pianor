@@ -43,6 +43,8 @@ export interface ExchangeTurn {
   readonly outOfTurn?: number;
   /** Wrong keys that played the question's key at the awaited place (an echo, ft_1_21.AC36); absent in older records. */
   readonly echoes?: number;
+  /** What the answer holds as it was played, every note right (`answerWorth`): a pair of the book pays by it; absent in older records. */
+  readonly worth?: number;
   /** A question made for the student (ft_1_52 rule 2), by the ladder and level it was made at (core_22 rule 22); absent for a pair of the book. */
   readonly made?: MadeAt;
   /** The character's move the question was asked with (ft_1_21.AC37); absent when asked plainly and in older records. */
@@ -109,7 +111,7 @@ export function tokenNow(wrong: number, rules: ExchangeRules): Token | 'visitor'
 const atLast = (student: number, visitor: number, turns: number): 'won' | 'lost' | undefined => (student + visitor < turns ? undefined : student > visitor ? 'won' : 'lost');
 
 /** The current turn's answer, played to its end: the token goes, and the exchange ends at `tokensToWin`. */
-export function answer(state: ExchangeState, played: { wrong: number; firstTry: number; notes: number; outOfTurn?: number; echoes?: number; move?: Move | undefined }, rules: ExchangeRules): ExchangeState {
+export function answer(state: ExchangeState, played: { wrong: number; firstTry: number; notes: number; worth?: number; outOfTurn?: number; echoes?: number; move?: Move | undefined }, rules: ExchangeRules): ExchangeState {
   const pair = currentQuestion(state);
   if (pair === null) throw new Error('the exchange is over');
   const toVisitor = played.wrong >= rules.wrongToLose;
@@ -138,6 +140,17 @@ export const MADE_PAY = { base: 2, perLevel: 1 } as const;
 /** The XP of a made question of `level` with `share` (0 to 1) of its answer's notes right first try; a fraction, rounded once an exchange. */
 export const madeXp = (level: number, share: number): number => (MADE_PAY.base + MADE_PAY.perLevel * level) * Math.min(1, Math.max(0, share));
 
+/**
+ * What an answer from the book holds for reading it, before its points by the pay ruler (`answerWorth`; ft_1_21.AC28, d356).
+ * AX-3 provisional: with `base` an exchange about a first book's pieces pays about what its notes paid at 1 XP each, though the
+ * ruler gives their short even answers only 1 to 3 points; with `song`, for each of the many short phrases of a character's
+ * whole song (`songRules`), so does the song.
+ */
+export const BOOK_PAY = { base: 5, song: 2 } as const;
+
+/** The XP of an answer from the book that holds `worth` with `share` (0 to 1) of its notes right first try; a fraction, rounded once an exchange. */
+export const bookXp = (worth: number, share: number): number => Math.max(0, worth) * Math.min(1, Math.max(0, share));
+
 /** The exchanges of a day in which a question was answered with a note right, by question (`answersToday`). */
 export type AnsweredToday = ReadonlyMap<string, number>;
 
@@ -157,17 +170,17 @@ export function answersToday(exchanges: readonly { readonly at: string; readonly
 }
 
 /** What the pay reads of a turn, as played or as saved. */
-export type PaidTurn = Pick<ExchangeTurn, 'pair' | 'firstTry' | 'notes'> & { readonly made?: MadeAt | undefined };
+export type PaidTurn = Pick<ExchangeTurn, 'pair' | 'firstTry' | 'notes'> & { readonly worth?: number | undefined; readonly made?: MadeAt | undefined };
 
 /**
- * What the turns pay, win, lose or left: a pair of the book 1 XP a note right first try, a made one by its level (`madeXp`);
+ * What the turns pay, win, lose or left: a pair of the book by how hard its answer was as played (`bookXp`), a made one by its level (`madeXp`);
  * a question answered in two exchanges `today` pays half from then on, each time half the time before (`againToday`); a note
  * right pays at least 1.
  */
 export function exchangeXp({ turns }: { readonly turns: readonly PaidTurn[] }, today: AnsweredToday = new Map()): number {
   let xp = 0;
-  for (const { pair, made, firstTry, notes } of turns) {
-    if (firstTry > 0) xp += (made ? madeXp(made.place ?? made.level, firstTry / notes) : firstTry) * againToday(today.get(pair) ?? 0);
+  for (const { pair, made, worth, firstTry, notes } of turns) {
+    if (firstTry > 0) xp += (made ? madeXp(made.place ?? made.level, firstTry / notes) : bookXp(worth ?? 0, firstTry / notes)) * againToday(today.get(pair) ?? 0);
   }
   return xp > 0 ? Math.max(1, Math.round(xp)) : 0;
 }

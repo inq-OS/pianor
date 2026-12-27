@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { sliceChart } from '../chart';
 import { compilePiece } from '../piece/compile';
 import { pairsForPlay } from '../phrases';
-import { answer, EXCHANGE_RULES, startExchange } from './answer';
+import { answer, BOOK_PAY, EXCHANGE_RULES, startExchange } from './answer';
 import { WaitMode } from '../judge';
-import { answerable, answerBarPlays, exchangeAfter, pairBarPlays, turnCharts } from './exchangePlay';
+import { payPoints } from '../progression/payRuler';
+import { songRules } from './songRound';
+import { answerable, answerBarPlays, answerWorth, exchangeAfter, pairBarPlays, turnCharts } from './exchangePlay';
 
 const rules = { ...EXCHANGE_RULES };
 const meta = JSON.stringify({ id: 'au', title: 'T', level: 7, status: 'draft', hands: ['RH'], phrases: [{ name: 'a', bars: [1, 4] }], source: 'test', license: 'CC0-1.0', generator: { kind: 'manual' } });
@@ -90,6 +92,29 @@ describe('the answer as practice (ft_1_21.AC29)', () => {
     expect(plays.map((p) => [p.pieceId, p.bar, p.notes, p.firstTry])).toEqual([['au', 2, 4, 3], ['au', 3, 1, 1]]);
     expect(plays[0]!.section).toEqual({ first: 2, last: 3 });
     expect(plays[0]!.misses).toHaveLength(1);
+  });
+});
+
+describe('what an answer is worth (ft_1_21.AC28)', () => {
+  const turn = turnCharts(chart, pair);
+  /** The answer played with `quarter` ms a quarter, `extra` ms more before its last note. */
+  const at = (quarter: number, extra = 0) => {
+    const mode = new WaitMode(turn.answer), { notes } = turn.answer;
+    return notes.flatMap((n, i) => mode.handle({ kind: 'on', midi: n.midi, velocity: 80, timeMs: 1000 + (n.tick / 480) * quarter + (i === notes.length - 1 ? extra : 0), source: 'test' }));
+  };
+  const written = 60000 / turn.answer.tempoMap[0]!.bpm;
+
+  it('ft_1_21.AC28 ft_0_10.AC14 played as written it is worth its points by the pay ruler; slower or uneven, less', () => {
+    const full = answerWorth(turn.answer, at(written));
+    expect(full).toBeCloseTo(BOOK_PAY.base + payPoints(turn.answer), 1);
+    expect(answerWorth(turn.answer, at(2 * written))).toBeLessThan(full);
+    expect(answerWorth(turn.answer, at(written, 2 * written))).toBeLessThan(full);
+  });
+
+  it('ft_1_21.AC28 a phrase of a character\'s whole song holds 2 XP and its points, a pair of the book 5 and the same', () => {
+    const points = answerWorth(turn.answer, at(written), rules) - 5;
+    expect(points).toBeGreaterThan(0);
+    expect(answerWorth(turn.answer, at(written), songRules(7)) - 2).toBeCloseTo(points);
   });
 });
 

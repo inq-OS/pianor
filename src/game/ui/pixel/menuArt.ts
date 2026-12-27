@@ -5,7 +5,7 @@ import { C } from './palette';
 
 /**
  * The drawn parts of the main menu (ft_1_07) that are no painted picture: the scrap the gear's choices are written on,
- * the outlined free line, the keyboard of the bare piano and the mark of the active player. The scroll the players are
+ * the outlined free line, the keyboard of the own pieces and the mark of the active player. The scroll the players are
  * written on is the one every menu shares (`paint/parchmentScroll.ts`). Not plain box buttons but the way the 1991 game
  * would do it, on parchment.
  */

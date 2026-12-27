@@ -8,7 +8,7 @@ import { contextOf } from './context';
 import { goTo, startScene, type ReturnTo } from './scenes';
 import { createBitmap } from './ui/pixel/bitmap';
 import { C } from './ui/pixel/palette';
-import { PixelImage, type PixelButton } from './ui/pixel/PixelObjects';
+import type { PixelButton } from './ui/pixel/PixelObjects';
 import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
 import { choiceArt, penRing, studentArt } from './ui/pixel/studentArt';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
@@ -86,11 +86,7 @@ export class LookScene extends PixelScene {
     this.label(0, page.name.y, profiles.profile.name, C.ink, { shadow: false }).centerAt(page.name.x);
     if (this.saveFailed) this.label(0, page.name.y + 9, t('settings.saveFailed'), C.redDark, { shadow: false }).centerAt(page.name.x);
 
-    for (const r of page.rules) {
-      const line = createBitmap(r.w, r.h);
-      line.pixels.fill(C.umberLight);
-      this.root.add(new PixelImage(this, r.x, r.y, line).setAlpha(0.6));
-    }
+    for (const r of page.rules) this.rule({ ...r, h: 0 }, r.h);
     for (const part of Object.keys(LOOK_CHOICES) as LookPart[]) LOOK_CHOICES[part].forEach((value, i) => this.choice(part, value, page.choices[part][i]!, look));
     if (!this.bandShown) this.button({ x: this.px.width - 32, y: this.px.height - 14, width: 40, height: 16, look: 'ink', inkBox: true, iconOnly: true, ...this.done() });
   }

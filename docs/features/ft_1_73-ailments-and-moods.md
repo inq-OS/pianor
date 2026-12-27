@@ -86,10 +86,9 @@ It makes the world and its lore, and characters the student can relate to; it is
 - Built (slice 5, seasickness): the need `pulse`; a wanderer has several `ailments`, each with its two lines, one of them on a visit; the rounds in `src/game/SteadyScene.ts`.
 - Built (slice 5, sleeplessness): the need `pace`, its rounds in `src/game/SlowScene.ts`. The birdwatcher (`home`) and the fiddler (`reach`) are only data, words and pictures.
 - Built (slice 6, colour): `mood` in `content/characters/` says how many notches a character's colour may stand from its usual music on a day (the fisherman and the oak spirit, one); `colourToday` in `src/core/character/mood.ts` draws the day's place, the usual one as often as the two beside it together; half of the voice's music then goes a notch over (`modeShares`), so on a darker day the fisherman asks half his sea-song phrases in Mixolydian and the oak spirit more of its in minor and Phrygian. `AX-3 provisional:` the reach, the half, and that no mood goes to Lydian (made Lydian tunes read worst on the blind boards).
-- TODO(R2): the day's colour is only heard and read in the key; it shows in how the character stands once the painter's four poses are there.
 - NEEDS-HUMAN: read the Estonian of what the technician, the birdwatcher and the fiddler say about their ailments (`talk.technician.cannotSleep` and the like).
 - IDEA: a talk's choice carries its own small picture (the ailment beside the offer to help), for a student who does not read yet.
-- TODO(painter, R2): a pose of the character for unwell and for better.
+- TODO(painter, R2): a pose of the character for unwell and for better, and for a day in a darker or brighter colour than usual, which today is only heard and read in the key.
 - TODO(painter): a pose for each of the four moods.
 
 ## Acceptance criteria

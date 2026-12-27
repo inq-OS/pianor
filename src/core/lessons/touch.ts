@@ -81,6 +81,10 @@ export const waitsForRelease = (item: Written): boolean => {
   return ask === 'short' || ask === 'tight' || ask === 'long';
 };
 
+/** Whether bars over the notes tell how the phrase was touched: how long its keys were held or how loud they were, not its pace alone. */
+export const showsBars = (item: Written): boolean =>
+  holdAsks(item).some((ask) => ask !== null) || (item.hairpins?.length ?? 0) > 0 || (item.signs ?? []).some(([, sign]) => isStrong(sign) || sign === 'fp');
+
 /** Whether a key held for `share` of its slot, `gapMs` before the next one, is as it was asked. */
 function heldAsAsked(ask: Exclude<HoldAsk, 'long'>, share: number, gapMs: number): boolean {
   if (ask === 'short') return share < TOUCH_RULES.portatoFrom;

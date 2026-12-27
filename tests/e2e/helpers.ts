@@ -604,22 +604,22 @@ export async function buttonPoint(page: Page, sceneKey: string, index: number): 
 }
 
 /**
- * The index in `buttons` of one of the piece book's tools (its order, 'All pieces', 'Songs'), after the pointer has been put on the tools
+ * The index in `buttons` of one of the tools of the piece book (its order, 'All pieces', 'Songs') or of its songs list, after the pointer has been put on the tools
  * bookmark at the top of the book's left margin so that it draws its drawer out: until then the buttons are shut and take no press.
  */
-export async function bookTool(page: Page, label: string): Promise<number> {
-  const index = await sceneButton(page, 'menu', label);
-  const handle = await page.evaluate(({ i }) => {
-    const scene = window.__game.scene.getScene('menu') as unknown as { buttons: { rect: { x: number; y: number; width: number; height: number }; screenCenter(): { x: number; y: number } }[]; root: { scaleX: number } };
+export async function bookTool(page: Page, label: string, sceneKey: 'menu' | 'songs' = 'menu'): Promise<number> {
+  const index = await sceneButton(page, sceneKey, label);
+  const handle = await page.evaluate(({ i, key }) => {
+    const scene = window.__game.scene.getScene(key) as unknown as { buttons: { rect: { x: number; y: number; width: number; height: number }; screenCenter(): { x: number; y: number } }[]; root: { scaleX: number } };
     const canvas = document.querySelector('canvas')!;
     const r = canvas.getBoundingClientRect();
     const k = scene.root.scaleX * r.width / canvas.width;
     const b = scene.buttons[i]!, c = b.screenCenter();
     // the handle's middle is 13 cells in, on the tool's row
     return { x: r.left + (c.x / canvas.width) * r.width - (b.rect.x + b.rect.width / 2 - 13) * k, y: r.top + (c.y / canvas.height) * r.height };
-  }, { i: index });
+  }, { i: index, key: sceneKey });
   await page.mouse.move(handle.x, handle.y);
-  await expect.poll(() => page.evaluate(({ i }) => (window.__game.scene.getScene('menu') as unknown as { buttons: { objects: { visible: boolean }[] }[] }).buttons[i]!.objects[0]!.visible, { i: index })).toBe(true);
+  await expect.poll(() => page.evaluate(({ i, key }) => (window.__game.scene.getScene(key) as unknown as { buttons: { objects: { visible: boolean }[] }[] }).buttons[i]!.objects[0]!.visible, { i: index, key: sceneKey })).toBe(true);
   // a press finds only what was drawn last: before the drawer's first frame it would go to the card beneath
   await letGameRun(page, 2);
   return index;
@@ -1087,6 +1087,16 @@ export async function songsButton(page: Page, label: string): Promise<number> {
   expect(index, `"${label}" is in the songs list`).toBeGreaterThanOrEqual(0);
   await buttonDrawn(page, 'songs', index);
   return index;
+}
+
+/** Presses a song's stars in the songs list, which open its details. */
+export async function pressSongStars(page: Page, songId: string): Promise<void> {
+  const point = await page.evaluate((id) => {
+    const at = (window.__game.scene.getScene('songs') as unknown as { starsButtons: Map<string, { screenCenter(): { x: number; y: number } }> }).starsButtons.get(id)!.screenCenter();
+    const canvas = document.querySelector('canvas')!, r = canvas.getBoundingClientRect();
+    return { x: r.left + (at.x / canvas.width) * r.width, y: r.top + (at.y / canvas.height) * r.height };
+  }, songId);
+  await page.mouse.click(point.x, point.y);
 }
 
 /**
