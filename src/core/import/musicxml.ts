@@ -1729,6 +1729,12 @@ function endingSpans(r: ScoreReader): { number: string; startBar: number; endBar
   });
 }
 
+/** Whether the next repeat sign from `bar` on has no start after that bar: it goes back to the bar, which then cannot be a second ending too. */
+function repeatedFrom(r: ScoreReader, bar: number): boolean {
+  const end = Math.min(...r.repeatEnds.filter((b) => b >= bar));
+  return Number.isFinite(end) && !r.repeatStarts.some((b) => b > bar && b <= end);
+}
+
 /**
  * Repeat pairs that follow each other, with their first and second endings (core_09.AC45). After a first
  * ending with no bracket after it the next bar is the second, as the second time goes on there. A repeat with other endings
@@ -1742,20 +1748,23 @@ function readRepeats(r: ScoreReader): { repeats: Chart['repeats']; whole: boolea
   for (const endBar of [...new Set(r.repeatEnds)].sort((a, b) => a - b)) {
     const startBar = Math.max(from, ...r.repeatStarts.filter((s) => s >= from && s <= endBar));
     from = endBar + 1;
-    const inside = spans.filter((s) => s.startBar <= endBar && s.endBar >= startBar);
+    const inside = spans.filter((s) => !read.has(s) && s.startBar <= endBar && s.endBar >= startBar);
     const [first] = inside, next = spans.find((s) => s.startBar === endBar + 1);
     if (!first && (!next || next.number === '1')) {
       pairs.push({ startBar, endBar });
       continue;
     }
     // a first bracket drawn short of its repeat sign still runs to it: the second time leaves out all before the sign
-    const second = next ?? (endBar + 1 < r.measureCount && !r.repeatStarts.includes(endBar + 1) ? { number: '2', startBar: endBar + 1, endBar: endBar + 1 } : undefined);
-    if (inside.length > 1 || first?.number !== '1' || first.startBar < startBar || first.endBar > endBar || second?.number !== '2') continue;
+    const after = endBar + 1;
+    const second = next ?? (after < r.measureCount && !repeatedFrom(r, after) ? { number: '2', startBar: after, endBar: after } : undefined);
+    if (inside.length > 1 || first?.number !== '1' || first.startBar < startBar || first.endBar > endBar || second?.number !== '2' || (r.repeatStarts.includes(after) && repeatedFrom(r, after))) continue;
     // a repeat sign at the end of the second ending leads to a third time
     if (r.repeatEnds.some((b) => b >= second.startBar && b <= second.endBar)) continue;
-    pairs.push({ startBar, endBar, endings: { first: { startBar: first.startBar, endBar }, second: { startBar: second.startBar, endBar: second.endBar } } });
+    // a repeat that starts under the second bracket ends it, as in the game's own notation
+    const lastBar = Math.min(second.endBar, ...r.repeatStarts.filter((b) => b > second.startBar).map((b) => b - 1));
+    pairs.push({ startBar, endBar, endings: { first: { startBar: first.startBar, endBar }, second: { startBar: second.startBar, endBar: lastBar } } });
     read.add(first).add(second);
-    from = second.endBar + 1;
+    from = lastBar + 1;
   }
   const whole = spans.every((s) => read.has(s));
   if (!whole) r.warn.add('repeats with endings other than a first and a second not kept: their bars count once, as written');

@@ -403,6 +403,18 @@ describe('MusicXML to a chart (ft_Y_04.AC3)', () => {
       expect(alone.warnings).toEqual([]);
     });
 
+    it('core_09.AC45 a repeat that starts under the second bracket ends it, and one that starts with it is not played wrong in silence', () => {
+      const first = left(open('1')) + right(close('1') + back);
+      const under = bars(['', first, left(open('2')), left(fwd) + right(close('2')), right(back), '']);
+      expect(under.played).toBe('1 2 1 3 4 5 4 5 6');
+      expect(under.warnings).toEqual([]);
+      // the bar would be the second ending and the start of the next repeat at once
+      const withIt = bars(['', first, left(open('2') + fwd) + right(close('2')), right(back), '']);
+      const noStart = bars(['', first, '', right(back), '']);
+      expect([withIt.played, noStart.played]).toEqual(['1 2 3 4 5', '1 2 3 4 3 4 5']);
+      for (const r of [withIt, noStart]) expect(r.warnings).toContain(lost);
+    });
+
     it('core_09.AC45 leaves out only the repeat whose endings it cannot play, and says so', () => {
       const plain = [right(back), ''];
       const third = [left(open('1, 2')) + right(close('1, 2') + back), left(open('3')) + right(close('3')), ''];
