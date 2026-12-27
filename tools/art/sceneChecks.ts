@@ -20,8 +20,11 @@ export const SCENE_RULES = {
   paleLight: 70,
   /** Hues light leans towards: yellow (warm and green things) and cyan (sky and sea), in Lab hue degrees. */
   lightHues: [95, 230],
-  /** A cloud with a head: length 2 to 5 times its height (MI3 measured 1.9 to 5.3). */
-  headedAspect: [1.8, 5.5],
+  /** A cloud with a head: length to height (MI3 measured 1.9 to 5.3; its tall heaps 1.4 to 1.8). */
+  headedAspect: [1.4, 5.5],
+  /** A far cloud, low over the sea: at most this many pixels high it is only a flat lens, and has no head to measure. */
+  farHeight: 13,
+  farAspect: [4, 17],
   /** A streak, a cloud with no head: length 7 to 17 times its height (MI2 measured). */
   streakAspect: [7, 17],
   /** The head's thickness over the tail's (MI3 measured 2 to 9). */
@@ -30,6 +33,8 @@ export const SCENE_RULES = {
   headEnd: 0.25,
   /** Below this length:height a cloud is a fat heap: MI3's carry their bulk at 0.3 to 0.45 of the length, so where its head sits is not checked. */
   heapAspect: 3,
+  /** Below this length:height a heap stands upright: it has no front, and its tail is a sweep thinner than its bulk by any measure; only the streamer along its foot leads the wind. */
+  tallHeap: 1.8,
   /** Two clouds of one sky closer than this on both measures share their proportions. */
   twinShare: 0.15,
   /** At least this share of a picture's pixels is painted with colours of its runs; the rest are accents and sprites. */
@@ -130,6 +135,10 @@ export function cloudFindings(clouds: readonly CloudShape[], way?: 1 | -1): stri
   clouds.forEach((c, i) => {
     const n = `cloud ${i + 1} (${c.width} x ${c.height})`;
     const ratio = `${c.aspect.toFixed(1)}:1`;
+    if (c.height <= R.farHeight) {
+      if (!inRange(c.aspect, R.farAspect)) out.push(`${n}: a far flat streak of ${ratio}; they are ${R.farAspect[0]}:1 to ${R.farAspect[1]}:1`);
+      return;
+    }
     if (c.aspect >= R.streakAspect[0]) {
       if (!inRange(c.aspect, R.streakAspect)) out.push(`${n}: a streak of ${ratio}; streaks are ${R.streakAspect[0]}:1 to ${R.streakAspect[1]}:1`);
       return;
@@ -137,16 +146,17 @@ export function cloudFindings(clouds: readonly CloudShape[], way?: 1 | -1): stri
     if (!inRange(c.aspect, R.headedAspect)) {
       out.push(`${n}: ${ratio}; a cloud with a head is ${R.headedAspect[0]}:1 to ${R.headedAspect[1]}:1, a streak ${R.streakAspect[0]}:1 or more`);
     }
-    if (!inRange(c.headOverTail, R.headOverTail)) {
+    if (c.aspect >= R.tallHeap && !inRange(c.headOverTail, R.headOverTail)) {
       out.push(`${n}: the head is ${c.headOverTail.toFixed(1)} times the tail; ${R.headOverTail[0]} to ${R.headOverTail[1]}`);
     }
-    if (way !== undefined && (c.headAt - 0.5) * way < (c.aspect >= R.heapAspect ? 0 : -0.1)) out.push(`${n}: it goes tail first: the head sits at ${c.headAt.toFixed(2)} of the length and the wind blows to the ${way < 0 ? 'left' : 'right'}`);
+    if (way !== undefined && c.aspect >= R.tallHeap && (c.headAt - 0.5) * way < (c.aspect >= R.heapAspect ? 0 : -0.1)) out.push(`${n}: it goes tail first: the head sits at ${c.headAt.toFixed(2)} of the length and the wind blows to the ${way < 0 ? 'left' : 'right'}`);
     if (c.aspect >= R.heapAspect && c.headAt > R.headEnd && c.headAt < 1 - R.headEnd) {
       out.push(`${n}: the head sits at ${c.headAt.toFixed(2)} of the length; keep it in the first or last quarter`);
     }
   });
   clouds.forEach((a, i) => clouds.slice(i + 1).forEach((b, k) => {
-    if (near(a.aspect, b.aspect) && near(a.headOverTail, b.headOverTail)) {
+    // the far flat ones are too thin to tell apart by their proportions
+    if (Math.min(a.height, b.height) > R.farHeight && near(a.aspect, b.aspect) && near(a.headOverTail, b.headOverTail)) {
       out.push(`clouds ${i + 1} and ${i + k + 2} share their proportions (${a.aspect.toFixed(1)}:1 and ${b.aspect.toFixed(1)}:1); no two alike`);
     }
   }));
