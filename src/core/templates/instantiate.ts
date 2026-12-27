@@ -24,7 +24,7 @@ import { ExactChain, FAILED, type ChainModel, type ChainVisit } from './chain.ts
 import type { TemplateRepository } from './reflect.ts';
 import type { Cadence, Figure, Form, HandCell, RhythmCell } from './schema.ts';
 import { bandFor, type FoundLoads } from './bands.ts';
-import { DRAFTS, IdeaComposer, MORE_DRAFTS, type IdeaNotes, type IdeaRequest } from './ideas.ts';
+import { DRAFTS, IdeaComposer, MORE_DRAFTS, ideaMemory, type IdeaNotes, type IdeaRequest } from './ideas.ts';
 import { fitsLevels, marksOf, pulseOf, TRIPLET_EIGHTH, type StatingTemplate } from './requirements.ts';
 import { handNotes, tonalNumbers, tonalProblem, type TonalModel, type TonalNumbers } from './tonal.ts';
 
@@ -1798,7 +1798,7 @@ const IDEA_MISSES = 40;
 const CHORDED_MISSES = 200;
 
 /** What the tunes from ideas (rule 40) are made of in one key, meter and new thing. */
-type IdeaStock = Pick<IdeaRequest, 'beat' | 'bar' | 'cells' | 'whole' | 'beats' | 'placed' | 'degree' | 'canMove' | 'asks' | 'jars'>;
+type IdeaStock = Pick<IdeaRequest, 'beat' | 'bar' | 'cells' | 'whole' | 'beats' | 'placed' | 'degree' | 'canMove' | 'asks' | 'jars' | 'memory'>;
 
 /** How often a rhythm is drawn for a bar inside a phrase (rule 35), and for its last bar. */
 export const insideWeight = (cell: Cell): number => cellWeight(cell) * (flowsOn(cell) ? FIT_WEIGHT : 1);
@@ -1816,6 +1816,7 @@ function ideaStock({ repo, taste }: Pick<PoolContext, 'repo' | 'taste'>, allowed
   const seen = new Map<string, IdeaNotes | null>();
   const settled = taste && cells.some(settles);
   return {
+    memory: ideaMemory(),
     beat: pulseOf(meter),
     bar: (4 * PPQ * meter.num) / meter.den,
     cells: cells.map((cell) => ({
