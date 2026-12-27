@@ -82,6 +82,8 @@ export interface StaffLayoutOptions {
    * stems, ledger lines and hints of both staves. A single staff ignores it.
    */
   staffGap?: 'wide' | 'short';
+  /** The names of the notes are what is taught (ft_1_39): one row of bigger letters clear of the staff lines (`nameRow.ts`), each staff's on its outer side, with room kept for it. */
+  nameRow?: boolean;
   /** How a hint label names a note: B or H (`noteLabel`). Default B. */
   noteNaming?: NoteNaming;
   /**
@@ -591,6 +593,8 @@ export interface RestRunGlyph {
 
 export interface StaffLayout {
   staffSpace: number;
+  /** How big the names of the notes are, in staff spaces, where they stand in a row (`nameRow`). */
+  nameSize?: number;
   /** Tie curves, in chart order of the note they leave (none for a piece without ties). */
   ties: TieGlyph[];
   /** Slur curves, in chart order of the note they start at (none for a piece without slurs, core_09.AC27). */
