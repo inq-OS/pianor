@@ -206,8 +206,10 @@ function sky(put: Put): void {
 /** What only shows from this near: hair cracks between two stones are stone, and what grows in the joints has ragged edges and blades. */
 function closeBy(pic: Uint8Array, dry: (i: number) => boolean): void {
   const green = new Set(F.bush), was = pic.slice();
-  for (let y = BELOW.horizon - 40; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+  for (let y = BELOW.horizon - 40; y < H; y++) for (let x = 0; x < W; x++) {
     const i = y * W + x, c = was[i]!;
+    // the viewer stands on the platform: its rim passes under the lowest corner, and no sea shows there
+    if (!dry(i) && y > 900) { pic[i] = of(F.crag, 0.5); continue; }
     if (!dry(i) && ((dry(i - W) && dry(i + W)) || (dry(i - 1) && dry(i + 1)))) { pic[i] = dry(i + W) ? was[i + W]! : was[i - 1]!; continue; }
     if (!green.has(c)) continue;
     const grown = noise2(x / 3.2, y / 2.2, 344) + 0.5 * noise2(x / 11, 7, 345);

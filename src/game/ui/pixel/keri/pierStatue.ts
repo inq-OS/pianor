@@ -198,13 +198,10 @@ function robe(b: Block): number {
 const SLABS: readonly { at: readonly Point[]; tone: number; run: Point }[] = [
   // what lies under them all, so that no gap shows the sea
   { at: [[228, 208], [272, 204], [352, 206], [377, 230], [381, 256], [382, 314], [240, 319], [240, 280], [228, 262]], tone: 0.4, run: [0.3, 1] },
-  // the cliff at the pier's end: its worn top, the broad face that catches the light and spreads out over the deck, and past a slanting ridge its shade
-  { at: [[227, 207], [233, 199], [246, 201], [258, 196], [272, 202], [284, 212], [268, 215], [254, 211], [240, 214], [228, 214]], tone: 0.84, run: [1, 0.1] },
-  { at: [[221, 209], [240, 212], [266, 213], [260, 232], [250, 246], [252, 258], [239, 266], [222, 263], [224, 254], [215, 247], [221, 236], [217, 226], [224, 219]], tone: 0.6, run: [0.08, 1] },
-  { at: [[264, 212], [284, 213], [288, 252], [270, 257], [252, 258], [250, 246], [259, 233]], tone: 0.3, run: [-0.3, 1] },
-  // the block the stairs were cut round: its top, and its front in the shade
-  { at: [[222, 260], [238, 254], [256, 254], [253, 264], [240, 269], [229, 267]], tone: 0.8, run: [1, 0.2] },
-  { at: [[229, 266], [240, 268], [254, 263], [246, 279], [240, 292], [234, 281]], tone: 0.24, run: [0.2, 1] },
+  // the cliff at the pier's end, in three plain planes: the face that meets the sun, the one that turns from it to her robe, its worn top
+  { at: [[232.9, 274.2], [223.8, 253.4], [221.2, 235.2], [227.7, 217], [239.4, 201.4], [247.2, 189.7], [262.8, 194.9], [262.8, 217], [258.9, 237.8], [262.8, 258.6], [255, 276.8], [244.6, 289.8], [234.2, 289.8]], tone: 0.66, run: [0.08, 1] },
+  { at: [[262.8, 194.9], [281, 192.3], [291.4, 183.2], [295.3, 258.6], [281, 271.6], [252.4, 276.8], [262.8, 258.6], [258.9, 237.8], [262.8, 217]], tone: 0.24, run: [-0.3, 1] },
+  { at: [[247.2, 189.7], [256.3, 179.3], [273.2, 175.4], [288.8, 180.6], [283.6, 192.3], [262.8, 196.2]], tone: 0.86, run: [1, 0.1] },
   // the boulder's right shoulder, the shade side
   { at: [[338, 232], [352, 204], [366, 214], [377, 230], [381, 256], [366, 250], [352, 242]], tone: 0.4, run: [0.7, 0.8] },
   { at: [[352, 242], [366, 250], [381, 256], [383, 290], [379, 314], [346, 320], [357, 283]], tone: 0.13, run: [0.25, 1] },
@@ -247,7 +244,7 @@ function boulder(b: Block): ReadonlyMap<number, number> {
     if (y > 321 - 13 * ((x - 300) / 80) ** 2) return;
     const at = worn(x, y);
     if (!SLABS.some((q) => inside(q.at, at[0], at[1]))) return;
-    const crag = cragAt((px - mx) * FAR_OFF, (py - my) * FAR_OFF, (u, v) => massAt(hx(u / FAR_OFF + mx), hy(v / FAR_OFF + my)), 0.25);
+    const crag = cragAt((px - mx) * FAR_OFF, (py - my) * FAR_OFF, (u, v) => massAt(hx(u / FAR_OFF + mx), hy(v / FAR_OFF + my)), { asOne: 0.25, px: FAR_OFF });
     set(b, px, py, part, clamp01(crag.tone));
     if (crag.stone !== 'crag') inks.set(idx(b, px, py), cragInk(crag));
   });

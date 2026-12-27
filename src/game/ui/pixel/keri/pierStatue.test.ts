@@ -16,7 +16,7 @@ describe('the worshipper of the seas', () => {
   it('is one stone under an iron pan', () => {
     const iron = new Set(F.iron);
     // from her elbows to where the raw rock begins; that has slate in it
-    expect([...laid].filter(([k, c]) => iron.has(c) && Number(k.split(',')[1]) > 118 && Number(k.split(',')[1]) < 226)).toEqual([]);
+    expect([...laid].filter(([k, c]) => iron.has(c) && Number(k.split(',')[1]) > 118 && Number(k.split(',')[1]) < 208)).toEqual([]);
   });
 
   it('shows no speck of sky between hands and bowl, nor anywhere inside her', () => {

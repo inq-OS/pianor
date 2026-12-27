@@ -4,7 +4,7 @@ import { add, dot, mul, rayOf, seen, Stage, viewFrom, type Tri, type V3, type Vi
 import { optionsOf, type KitBrush } from './kit/kit.ts';
 import { rings, sea, type SeaGround, type SeaStand } from './kit/water.ts';
 import { F, of, R } from './pierInks.ts';
-import { MADE, openArch, rimAt, stoneAt, STATUE, SUN, underPier } from './pierShape.ts';
+import { MADE, openArch, rimAt, onDive, DIVE, STATUE, SUN, underPier } from './pierShape.ts';
 import { bollardTone, copingTone, deckTone, floorTone, hewnTone, parapetTone, rimTone, riserTone, sideTone, treadTone, vaultTone, wallTone } from './pierStone.ts';
 
 /**
@@ -72,7 +72,7 @@ function nearSwell(brush: KitBrush, pic: Uint8Array, water: readonly (V3 | undef
     const near = (y - horizon - 89) / 141, k = F.sea.indexOf(pic[y * w + x]!);
     if (k < 0) continue;
     const row = Math.floor(y / (1 + near * 1.4)), stroke = noise2(x / (7 + 13 * near) + hash2(row, 1, 758) * 40, row * 7.3, 759), lift = stroke > 0.72 ? 1 : stroke < 0.3 ? -1 : 0;
-    const dx = g[0] - STATUE[0], dz = g[2] - STATUE[1], out = Math.hypot(dx, dz) - stoneAt(Math.atan2(dz, dx)), wave = noise2(Math.atan2(dz, dx) * 5, out / 3, 762);
+    const dx = g[0] - STATUE[0], dz = g[2] - STATUE[1], [down, off] = onDive(g[0], g[2]), out = Math.min(Math.hypot(dx, dz) - rimAt(Math.atan2(dz, dx)), Math.max(Math.abs(off) - DIVE.half, -DIVE.back - down, down - 7)), wave = noise2(Math.atan2(dz, dx) * 5, out / 3, 762);
     // the swell comes back from the platform in long curling lines, each pale with a dark one behind it
     const turn = out * 0.62 + 2.2 * (noise2(g[0] / 3.4, g[2] / 3.4, 760) - 0.5) + 0.7 * (noise2(g[0] / 1.2, g[2] / 1.2, 761) - 0.5), f = turn - Math.floor(turn), reach = out > 0.8 && out < 12 && wave > 0.2 + out * 0.038;
     if (reach && f < 0.17) brush.put(x, y, of(F.sea, 0.96 - out * 0.022));
@@ -144,6 +144,12 @@ export function outline(stage: Stage, pic: Uint8Array, dry: (i: number) => boole
     if (ink === undefined) continue;
     for (const j of [i - 1, i + 1, i - w, i + w]) if (stage.part[j] !== stage.part[i] && stage.far[j]! >= stage.far[i]! - 0.02 && !(made === MADE.lip && stage.made[j] === MADE.floor) && (stage.far[j]! > stage.far[i]! + 0.3 || stage.made[j] !== made) && !((j === i - w || j === i - 1) && hash2(x >> 2, y >> 2, 95) < 0.5)) { pic[i] = ink; break; }
   }
+}
+
+/** Where a wall stands on the ledge: a dark joint and its shade on the ledge, so that the two do not run into one. */
+export function footing(stage: Stage, pic: Uint8Array): void {
+  const { w } = stage, stands = (i: number): boolean => stage.made[i] === MADE.wall || stage.made[i] === MADE.side;
+  for (let i = 3 * w; i < pic.length; i++) if (stage.made[i] === MADE.hewn && stage.at[i * 3 + 1]! > 0.2) { const up = [1, 2, 3].find((k) => stands(i - k * w) || stands(i + k)); if (up) pic[i] = of(F.crag, [0.1, 0.3, 0.42][up - 1]!); }
 }
 
 /** The pale broken line where the water laps at the stone. */

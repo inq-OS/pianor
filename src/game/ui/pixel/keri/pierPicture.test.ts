@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { seen, type V3 } from '../paint/stage.ts';
 import { F, SHARED } from './pierInks.ts';
 import { paintPier, PIER_H, PIER_W } from './pierPicture.ts';
-import { ARCHES, deckAt, DIVE, END, FREE, HORIZON, LOW, onPier, pierView, STATUE, treadAt, underPier } from './pierShape.ts';
+import { ARCHES, deckAt, DIVE, END, FREE, HORIZON, LOW, onPier, pierView, rimAt, STATUE, treadAt, underPier } from './pierShape.ts';
 
 const picture = paintPier();
 const at = (x: number, y: number): number => picture.pixels[y * PIER_W + x]!;
@@ -39,16 +39,19 @@ describe('the pier from the sea', () => {
     for (const box of [[215, 232, 240, 262], [220, 276, 250, 300], [282, 326, 375, 340]]) expect(wet(box)).toEqual([]);
   });
 
-  it('leads the outer half of the stairs on down into the water, pale under it', () => {
-    // the first tread that is wet and the third: the sea's own colours, the upper one pale
-    const spot = (k: number): readonly [number, number] => { const s = (k + 0.5) * DIVE.tread, [x, y] = seen(pierView(), [DIVE.from[0] + s * DIVE.way[0], LOW - DIVE.fall * (k + 1), DIVE.from[1] + s * DIVE.way[1]]); return [Math.round(x), Math.round(y)]; };
-    for (const k of [1, 3]) { const [x, y] = spot(k); expect(share(F.sea, [x - 4, y - 1, x + 4, y + 1])).toBe(1); }
-    const [x, y] = spot(1);
+  it('leads a stair of its own beside the platform down into the water, pale under it', () => {
+    const spot = (k: number): readonly [number, number] => { const s = (k + 0.5) * DIVE.tread, [x, y] = seen(pierView(), [DIVE.from[0] + s * DIVE.way[0], DIVE.top - DIVE.fall * (k + 1), DIVE.from[1] + s * DIVE.way[1]]); return [Math.round(x), Math.round(y)]; };
+    // two treads over the water are stone; of those under it the upper one is pale
+    for (const k of [1, 3]) { const [x, y] = spot(k); expect(share(F.crag, [x - 4, y, x + 4, y + 1])).toBe(1); }
+    for (const k of [6, 8]) { const [x, y] = spot(k); expect(share(F.sea, [x - 4, y - 1, x + 4, y + 1])).toBe(1); }
+    const [x, y] = spot(6);
     expect(share(F.sea.slice(6), [x - 4, y - 1, x + 4, y + 1])).toBeGreaterThan(0.5);
   });
 
-  it('has nothing but water to the left of the stairs', () => {
-    expect(share([...F.sea, ...F.deep], [196, 304, 214, 346])).toBe(1);
+  it('has a round platform that holds the foot of the whole stairs', () => {
+    const rim = [...Array(72).keys()].map((k) => (k / 36) * Math.PI).map((a) => [Math.cos(a) * rimAt(a), Math.sin(a) * rimAt(a)] as const), mid = [0, 1].map((k) => (Math.max(...rim.map((p) => p[k as 0 | 1])) + Math.min(...rim.map((p) => p[k as 0 | 1]))) / 2), wide = rim.map((p) => Math.hypot(p[0] - mid[0]!, p[1] - mid[1]!));
+    expect(Math.max(...wide) - Math.min(...wide)).toBeLessThan(0.2);
+    expect(Math.min(...wide)).toBeGreaterThan(6.9);
   });
 
   it('merges the pier into her boulder: no ink line down the cliff where it meets the deck', () => {

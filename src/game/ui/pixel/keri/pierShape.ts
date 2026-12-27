@@ -22,7 +22,7 @@ export const MADE = { deck: 1, wall: 2, vault: 3, parapet: 4, coping: 5, tread: 
 // ---- the pier
 
 /** The statue's place, the platform's level and half width, the level of the pier's end. */
-export const STATUE: Flat = [49, -95], LOW = 0.45, ROUND = 7.7, END = 2.4;
+export const STATUE: Flat = [49, -95], LOW = 0.45, ROUND = 7.4, END = 2.4;
 /** Half the pier's width. */
 export const HALF = 2.15;
 const BEND: readonly Flat[] = [[92, -36], [76, -37], [60, -41], [47, -49], [39, -60], [33, -70], [30, -79], [30.4, -88], [35.4, -95.2], [42.5, -97.6], [46, -97.4]];
@@ -71,7 +71,7 @@ export const underPier = (x: number, z: number): boolean => LINE.some((p) => Mat
 const UP: V3 = [0, 1, 0];
 const deg = ([x, z]: Flat): number => Math.atan2(z - STATUE[1], x - STATUE[0]) / DEG;
 /** The stairs: between which turns round her they lie, how far out, their steps. Down from the pier's end toward the viewer. */
-const STAIR = { from: -133, to: -90, in: 3.6, out: 6.75, steps: 6 } as const;
+const STAIR = { from: -133, to: -90, in: 3.6, out: 6.9, steps: 6 } as const;
 const round = (r: number, a: number, y: number): V3 => [STATUE[0] + r * Math.cos(a * DEG), y, STATUE[1] + r * Math.sin(a * DEG)];
 /** Whether a place on the pier is still the pier's own: not over the stairs. */
 const firm = (p: Flat): boolean => { const a = deg(p); return !(a > STAIR.from && a < 60 && fromHer(p) < STAIR.out + 0.4); };
@@ -113,19 +113,11 @@ function pier(b: Build): void {
     }
   }
 }
-/** The openings, for the stage: a place on the pier's side or on the platform that is no stone. */
-export const openArch = (made: number, u: number, v: number): boolean => {
-  if (made === MADE.wall) return offArch(u, v) < 0;
-  // the platform ends at the stairs: past them, and where they go down into the water, there is only the sea
-  if (made !== MADE.floor && made !== MADE.lip) return false;
-  const r = rimAt(u) * (made === MADE.floor ? v : 1);
-  return beyondStairs(STATUE[0] + r * Math.cos(u), STATUE[1] + r * Math.sin(u));
-};
+/** The openings, for the stage: a place on the pier's side that is no stone. */
+export const openArch = (made: number, u: number, v: number): boolean => made === MADE.wall && offArch(u, v) < 0;
 
-/** The platform's rim at a turn: hewn by eye, no circle. */
-export const rimAt = (a: number): number => ROUND + 0.18 * Math.sin(a * 3 + 1) + 0.12 * Math.sin(a * 5) + 0.1 * Math.sin(a * 11);
-/** How far from her the stone ends at a turn, for the swell round it: the rim, and on the stairs' side the stairs' own edge. */
-export const stoneAt = (a: number): number => { const past = clamp01((-62 - a / DEG) / 28); return rimAt(a) * (1 - past) + STAIR.out * past; };
+/** The platform's rim at a turn: a true round, its middle a little off hers toward the open deck, so that it just holds the foot of the whole stairs. */
+export const rimAt = (a: number): number => ROUND - 0.33 * Math.cos(a + 112 * DEG) + 0.04 * Math.sin(a * 7);
 function platform(b: Build): void {
   const floor = b.part(), rim = b.part(), n = 120;
   for (let i = 0; i < n; i++) {
@@ -148,47 +140,60 @@ function stairs(b: Build): void {
       b.quad(f(0, 0), f(1, 0), f(1, 1), f(0, 1), MADE.riser, risers);
     }
     const s = (a: number, up: number): Corner => corner(round(out, a, up), a, up, sub(round(1, a, 0), round(0, 0, 0)));
-    b.quad(s(a0, -0.7), s(a1, -0.7), s(a1, y), s(a0, y), MADE.side, side);
+    b.quad(s(a0, LOW - 0.2), s(a1, LOW - 0.2), s(a1, y), s(a0, y), MADE.side, side);
   }
   // the last riser, down to the platform
   const end = STAIR.to, f = (r: number, y: number): Corner => corner(round(r, end, y), r, STAIR.steps + y, norm(sub(round(1, end + 90, 0), round(0, 0, 0))));
   b.quad(f(STAIR.in, LOW), f(STAIR.out, LOW), f(STAIR.out, treadAt(STAIR.steps - 1)), f(STAIR.in, treadAt(STAIR.steps - 1)), MADE.riser, risers);
 }
 
+/** From which step of the stairs one leaves them for the water, and how high that is. */
+const LEAVE = 2, LEDGE = treadAt(LEAVE);
 /**
- * The stair into the water: the outer half of the stairs goes on from their foot, straight out through the platform's rim and
- * down under the sea, hewn out of the living rock. `FROM` is the middle of its first edge, `WAY` where it goes, both on the
- * ground; each step is `tread` long and lies `fall` lower than the last. The view under the water shows the rest of it.
+ * The way under the water: from the third step of the stairs a ledge leads back along the pier's foot; there it turns round
+ * and a stair of its own comes down beside the platform and goes on under the sea, all of it hewn out of the living rock.
+ * `from` is the middle of its first edge, `way` where it goes, both on the ground; each step is `tread` long and lies `fall`
+ * lower than the last. The view under the water shows the rest of it.
  */
-export const DIVE = { from: [49, -101.02] as Flat, way: [0.985, -0.172] as Flat, half: 0.74, tread: 0.62, fall: (END - LOW) / (STAIR.steps + 1), steps: 9 } as const;
+export const DIVE = { from: [43.4, -102.35] as Flat, way: [0.985, -0.172] as Flat, half: 0.74, tread: 0.62, fall: (END - LOW) / (STAIR.steps + 1), top: LEDGE, steps: 13, back: 1.4 } as const;
 /** Where a place lies on that stair: metres along it and across it (above 0 toward the open sea). */
 export const onDive = (x: number, z: number): Flat => { const dx = x - DIVE.from[0], dz = z - DIVE.from[1]; return [dx * DIVE.way[0] + dz * DIVE.way[1], dx * DIVE.way[1] - dz * DIVE.way[0]]; };
 /** Its half width, chipped along both edges, a little wider as it goes down. */
 const diveHalf = (s: number, side: number): number => DIVE.half + 0.02 * s + 0.2 * (noise2(s * 1.5, side * 9, 791) - 0.5);
-const beyondStairs = (x: number, z: number): boolean => { const a = deg([x, z]), [s, n] = onDive(x, z); return s > 0 ? n > -diveHalf(s, -1) : a < STAIR.to && fromHer([x, z]) > STAIR.out - 0.1; };
 function dive(b: Build): void {
-  const treads = b.part(), risers = b.part(), side = b.part(), at = (s: number, n: number, y: number): V3 => [DIVE.from[0] + s * DIVE.way[0] + n * DIVE.way[1], y, DIVE.from[1] + s * DIVE.way[1] - n * DIVE.way[0]], out: V3 = [DIVE.way[0], 0, DIVE.way[1]];
+  const treads = b.part(), risers = b.part(), side = b.part(), at = (s: number, n: number, y: number): V3 => [DIVE.from[0] + s * DIVE.way[0] + n * DIVE.way[1], y, DIVE.from[1] + s * DIVE.way[1] - n * DIVE.way[0]], out: V3 = [DIVE.way[0], 0, DIVE.way[1]], sea: V3 = [DIVE.way[1], 0, -DIVE.way[0]];
   // no edge is straight: each step's is worn back in the middle and chipped, its top hollowed by feet
   const edge = (k: number, n: number): number => k * DIVE.tread + (k ? 0.26 * (noise2(n * 1.9, k * 3, 792) - 0.5) - 0.1 * Math.exp(-((n / 0.4) ** 2)) + 0.12 * n * (hash2(k, 1, 793) - 0.5) : 0);
-  const top = (k: number, n: number, e: number): number => LOW - DIVE.fall * (k + 1) - 0.07 * Math.exp(-((n / 0.36) ** 2)) - 0.05 * e + 0.05 * (noise2(n * 3, k + e, 794) - 0.5);
-  for (let k = 0; k < DIVE.steps; k++) for (let i = 0; i < 10; i++) {
-    const n = (d: number): number => -0.95 + (1.9 * (i + d)) / 10, t = (d: number, e: number): Corner => corner(at(edge(k, n(d)) * (1 - e) + edge(k + 1, n(d)) * e, n(d), top(k, n(d), e)), k + e, n(d), UP);
-    const f = (d: number, up: number): Corner => corner(at(edge(k, n(d)), n(d), up ? (k ? top(k - 1, n(d), 1) : LOW) : top(k, n(d), 0)), k + up, n(d), out);
-    b.quad(t(0, 0), t(1, 0), t(1, 1), t(0, 1), MADE.hewn, treads);
-    b.quad(f(0, 0), f(1, 0), f(1, 1), f(0, 1), MADE.hewnRise, risers);
+  const top = (k: number, n: number, e: number): number => LEDGE - DIVE.fall * (k + 1) - 0.07 * Math.exp(-((n / 0.36) ** 2)) - 0.05 * e + 0.05 * (noise2(n * 3, k + e, 794) - 0.5);
+  for (let k = 0; k < DIVE.steps; k++) {
+    const l = -diveHalf(k * DIVE.tread, -1), r = diveHalf(k * DIVE.tread, 1), y = top(k, r, 0), c = (e: number, h: number): Corner => corner(at(edge(k, r) * (1 - e) + edge(k + 1, r) * e, r, h), k + e, h, sea);
+    for (let i = 0; i < 10; i++) {
+      const n = (d: number): number => l + ((r - l) * (i + d)) / 10, t = (d: number, e: number): Corner => corner(at(edge(k, n(d)) * (1 - e) + edge(k + 1, n(d)) * e, n(d), top(k, n(d), e)), k + e, n(d), UP);
+      const f = (d: number, up: number): Corner => corner(at(edge(k, n(d)), n(d), up ? (k ? top(k - 1, n(d), 1) : LEDGE) : top(k, n(d), 0)), k + up, n(d), out);
+      b.quad(t(0, 0), t(1, 0), t(1, 1), t(0, 1), MADE.hewn, treads);
+      b.quad(f(0, 0), f(1, 0), f(1, 1), f(0, 1), MADE.hewnRise, risers);
+    }
+    b.quad(c(0, y - 2.6), c(1, y - 2.6), c(1, y), c(0, y), MADE.hewnSide, side);
   }
-  // its open side, toward the sea
-  for (let k = 0; k < DIVE.steps; k++) { const c = (e: number, y: number): Corner => corner(at(edge(k, 0.95) * (1 - e) + edge(k + 1, 0.95) * e, 0.95, y), k + e, y, [DIVE.way[1], 0, -DIVE.way[0]]), y = top(k, 0.95, 0); b.quad(c(0, y - 2), c(1, y - 2), c(1, y), c(0, y), MADE.hewnSide, side); }
-  // the rock it is cut into on the other, as far as the platform goes
-  const g = -1, end = ((): number => { let s = 1; for (; s < 6; s += 0.05) { const [x, , z] = at(s, g * diveHalf(s, g), 0), dx = x - STATUE[0], dz = z - STATUE[1]; if (Math.hypot(dx, dz) > rimAt(Math.atan2(dz, dx)) + 0.1) break; } return s; })();
-  for (let i = 0; i < 22; i++) for (let j = 0; j < 4; j++) {
-    const c = (d: number, e: number): Corner => { const s = ((i + d) / 22) * end, y = LOW - (2.2 * (j + e)) / 4; return corner(at(s, g * (diveHalf(s, g) - 0.1 * (j + e) * noise2(s * 2, j + e, 795)), y), s, y, [-g * DIVE.way[1], 0, g * DIVE.way[0]]); };
-    b.quad(c(0, 0), c(1, 0), c(1, 1), c(0, 1), MADE.hewnSide, side);
+  ledge(b, at, sea, out);
+}
+/** The ledge: from the stairs back to the turn it runs between the pier's foot and the stair, and at the turn it is as wide as both. */
+function ledge(b: Build, at: (s: number, n: number, y: number) => V3, sea: V3, out: V3): void {
+  const floor = b.part(), side = b.part(), end = 2.75, inner = -2.7, cells = 14, sAt = (i: number): number => -DIVE.back + ((end + DIVE.back) * i) / cells;
+  const outer = (s: number): number => (s < 0 ? diveHalf(s, 1) - 0.5 * clamp01((-s - 0.7) / 0.7) ** 2 : -diveHalf(s, -1)), wall = (p: Corner, q: Corner, r: Corner, t: Corner, made: number): void => { b.quad(p, q, r, t, made, side); };
+  for (let i = 0; i < cells; i++) {
+    const s0 = sAt(i), s1 = sAt(i + 1), o0 = outer(s0), o1 = s0 < 0 === s1 < 0 ? outer(s1) : o0, y = (s: number, n: number): number => LEDGE + 0.05 * (noise2(s * 2, n * 2, 796) - 0.5);
+    for (let j = 0; j < 8; j++) { const c = (s: number, o: number, e: number): Corner => { const n = inner + ((o - inner) * (j + e)) / 8; return corner(at(s, n, y(s, n)), -1 + s / 9, n, UP); }; b.quad(c(s0, o0, 0), c(s1, o1, 0), c(s1, o1, 1), c(s0, o0, 1), MADE.hewn, floor); }
+    const w = (s: number, o: number, h: number): Corner => corner(at(s, o, h), s, h, sea);
+    wall(w(s0, o0, -1), w(s1, o1, -1), w(s1, o1, LEDGE), w(s0, o0, LEDGE), MADE.hewnSide);
   }
+  // its end, over the platform
+  const f = (n: number, h: number): Corner => corner(at(end, n, h), h, n, out);
+  wall(f(inner, -1), f(outer(end), -1), f(outer(end), LEDGE), f(inner, LEDGE), MADE.hewnRise);
 }
 
 /** The bollards: on the platform by their turn round her, on the pier by how far along it. Fat iron mushrooms, each leaning its own way. */
-export const BOLLARDS: readonly V3[] = [...[13, 52].map((a): V3 => round(ROUND - 0.75, a, LOW)), ...[-29.6, -12.6, 4.9].map((d): V3 => { const s = BIG + d, [x, z] = onPier(s, -1.1); return [x, deckAt(s), z]; })];
+export const BOLLARDS: readonly V3[] = [...[13, 52].map((a): V3 => round(ROUND - 0.5, a, LOW)), ...[-29.6, -12.6, 4.9].map((d): V3 => { const s = BIG + d, [x, z] = onPier(s, -1.1); return [x, deckAt(s), z]; })];
 function bollards(b: Build): void {
   BOLLARDS.forEach((foot, i) => {
     const s = i < 2 ? 0.85 : 1.1, lean: Flat = [0.16 * (hash2(i, 1, 706) - 0.5), 0.16 * (hash2(i, 2, 706) - 0.5)];

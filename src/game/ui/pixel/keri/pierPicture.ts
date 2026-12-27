@@ -9,9 +9,9 @@ import { tintedCloud, type CurlSpec } from './curlCloud.ts';
 import { brushOn } from './kit/kit.ts';
 import { leanRock } from './leanRock.ts';
 import { F, fromVillage, of, R, SHARED } from './pierInks.ts';
-import { buildPier, EYE, HORIZON, openArch, pierView, statueShape } from './pierShape.ts';
+import { buildPier, EYE, HORIZON, MADE, openArch, pierView, statueShape } from './pierShape.ts';
 import { pierFire, pierFireBurns, type PierFire } from './pierFire.ts';
-import { closed, dryOn, gull, lapped, mirrored, outline, paintSea, seaUnder, shadeOf, sunken, tone } from './pierStage.ts';
+import { closed, dryOn, footing, gull, lapped, mirrored, outline, paintSea, seaUnder, shadeOf, sunken, tone } from './pierStage.ts';
 import { paintStatue, split } from './pierStatue.ts';
 import type { Flat } from './plazaBuild.ts';
 import { creels, sailing } from './plazaProps.ts';
@@ -47,9 +47,9 @@ export function paintPier(phase: SkyPhase = 'day'): PierPicture {
   sunken(pic, stage);
   for (let i = 0; i < pic.length; i++) if (dry(i)) pic[i] = tone(stage, i, shaded);
   outline(stage, pic, dry);
+  footing(stage, pic);
   lapped(stage, pic, dry, water, HORIZON);
   rocks(put);
-  raw(put);
   const ring = boat(put);
   sailing((x, y, c) => put(x, y, fromVillage(c)), 103, 143);
   for (const [x, y, size] of [[232, 64, 8], [254, 80, 5]] as const) gull(put, x, y, size);
@@ -58,7 +58,8 @@ export function paintPier(phase: SkyPhase = 'day'): PierPicture {
   // what the fire's light never meets: she, under her own pan, and the skerries, which turn their backs to it
   const apart = new Uint8Array(W * H), alone = (paint: (put: Put) => void, mark: number): void => paint((x, y, c) => { put(x, y, c); if (x >= 0 && y >= 0 && x < W && y < H) apart[Math.round(y) * W + Math.round(x)] = mark; });
   alone(paintStatue, 1);
-  joined(pic);
+  // the deck darkens along the cliff's foot, so that the rock stands up from it
+  for (let y = 200; y < 300; y++) for (let x = 200; x < 300; x++) { const i = y * W + x, k = F.crag.indexOf(pic[i]!), near = [1, 2, 3, 4].find((d) => apart[i + d] === 1); if (!apart[i] && near && k > 3 && (stage.made[i] === MADE.deck || stage.made[i] === MADE.tread)) pic[i] = F.crag[Math.max(2, k - (near < 3 ? 4 : 2))]!; }
   alone(skerries, 2);
   if (phase === 'day') grain(pic, W, [{ run: F.sea, dash: 3 }], { seed: 7, strength: 0.3 });
   // her face, throat and hands stay smooth, she is polished where the masons took most care
@@ -92,7 +93,7 @@ function clouds(put: Put): void {
 
 /** The rocks that stand in the water, back to front: a column, the row of the foot, half the width, the height. In small groups, all leaning one way. */
 const ROCKS: readonly (readonly [number, number, number, number])[] = [
-  [504, 278, 10, 10], [521, 282, 6, 5], [147, 304, 7, 7], [168, 309, 11, 13],
+  [504, 278, 10, 10], [521, 282, 6, 5], [118, 300, 7, 7], [139, 305, 11, 13],
 ];
 function rocks(put: Put): void {
   for (const [i, [x, foot, wide, high]] of ROCKS.entries()) leanRock((px, y, c) => put(2 * x - px, y, c), F.crag, { x, foot, wide, high, lean: -0.55, seed: 41 + i * 7, foam: of(F.sea, 0.9) });
@@ -133,30 +134,6 @@ function skerries(put: Put): void {
   }
 }
 
-/** The boulder behind her and beside the pier's end, still raw: on land, so with no foam. */
-const RAW: readonly (readonly [number, number, number, number])[] = [[270, 233, 21, 26], [253, 236, 10, 13]];
-function raw(put: Put): void {
-  for (const [i, [x, foot, wide, high]] of RAW.entries()) leanRock((px, y, c) => put(2 * x - px, y, c), F.crag, { x, foot, wide, high, lean: i ? -0.4 : 0.1, seed: 83 + i * 5 });
-}
-/**
- * Where the pier's masonry goes over into the boulder she is carved from: its courses run on into the cliff, each as far as
- * the masons got, and are only cracks where they end; chips lie on the deck along its foot.
- */
-function joined(pic: Uint8Array): void {
-  const place = new Map(F.crag.map((c, k) => [c, k])), last = F.crag.length - 1, put = (x: number, y: number, t: number): void => { pic[y * W + x] = of(F.crag, t); };
-  for (const [n, [y0, x0, long, fall]] of ([[257, 235, 12, 0.1], [264, 234, 19, 0.16], [270, 231, 10, 0.05], [276, 235, 15, 0.12]] as const).entries()) for (let d = 0; d < long; d++) {
-    const x = x0 + d, y = Math.round(y0 + fall * d + 1.6 * (noise2(d / 4, n, 791) - 0.5)), k = place.get(pic[y * W + x]!), faint = d / long;
-    if (k === undefined || (faint > 0.55 && noise2(d / 2.5, n, 792) > 0.5)) continue;
-    put(x, y, k / last - 0.3 + 0.16 * faint);
-    if (faint < 0.7) put(x, y + 1, Math.min(0.9, k / last + 0.1));
-    // a block's end now and then, near the pier only
-    if (d === 5 + 3 * (n & 1)) for (let e = 1; e < 5; e++) put(x + (e > 3 ? 1 : 0), y - e, k / last - 0.24);
-  }
-  for (let n = 0; n < 12; n++) {
-    const y = Math.round(238 + 32 * hash2(n, 2, 794)), x = Math.round(227 + 13 * Math.sqrt(hash2(n, 1, 794))), wide = 1 + Math.round(2 * hash2(n, 3, 794) ** 2);
-    for (let k = 0; k <= wide; k++) { put(x + k, y, k ? 0.8 : 0.92); put(x + k, y + 1, 0.3); }
-  }
-}
 /** The boat lies in the water, not on it: under its waterline there is only its broken dark, and a pale line where the sea laps. */
 function boat(put: Put): { x: number; y: number } {
   const line = 334, hull = new Map<number, [number, number]>(), ring = paintBowBoat((x, y, c) => {
