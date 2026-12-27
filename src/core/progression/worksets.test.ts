@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PIECES_SETTINGS, piecesSettingsSchema, type PiecesSettings } from './pieceSwitch';
-import { TIDY_RULES, WORKSET_RULES, firstFill, isInWorkset, lastWorkset, takenOut, tidyCandidates, tidyDueToday, withPutBack, withFirstFill, withInWorkset, withOutOfWorkset, withTidyShown, withWorksetOpened, worksetIds, worksetsMade, type TidyFrom, tidySongs } from './worksets';
+import { TIDY_RULES, WORKSET_RULES, firstFill, lastWorkset, takenOut, tidyCandidates, tidyDueToday, withPutBack, withFirstFill, withInWorkset, withOutOfWorkset, withTidyShown, withWorksetOpened, worksetIds, worksetsMade, type TidyFrom, tidySongs } from './worksets';
 
 const at = (day: number) => new Date(Date.UTC(2000, 0, day)).toISOString();
 
@@ -11,7 +11,7 @@ describe('worksets (ft_1_65)', () => {
     s = withInWorkset(s, 2, 'b', true);
     s = withInWorkset(s, 1, 'a', true);
     expect(worksetIds(s, 2)).toEqual(['a', 'b']);
-    expect(isInWorkset(s, 1, 'a')).toBe(true);
+    expect(worksetIds(s, 1)).toEqual(['a']);
     s = withInWorkset(s, 2, 'a', false);
     expect(worksetIds(s, 2)).toEqual(['b']);
     expect(worksetIds(s, 1)).toEqual(['a']);

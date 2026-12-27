@@ -1,7 +1,7 @@
 // Covers ft_Y_06.AC7 (no policy: a teaching run offers nothing, a standalone run is free), AC8 (the teacher's offer and its narrowing), AC9 (the sanctuary), AC10 (no device, no lighting).
 import { describe, expect, it } from 'vitest';
 import {
-  DEVICE_SUPPORT_URL, countSanctuaryWrong, deviceCanLight, nextKeyboardChoice, keyLightAvailability, mayLightKeys, sanctuaryOpen, showsKeyLightSwitch, startSanctuaryCount,
+  DEVICE_SUPPORT_URL, countSanctuaryWrong, deviceCanLight, nextKeyboardChoice, keyLightAvailability, mayLightKeys, sanctuaryOpen, startSanctuaryCount,
   runKindOf, type LightRun, type RunStart, type TeacherKeyLights,
 } from './keyLightPolicy';
 
@@ -105,15 +105,11 @@ describe('ft_Y_06.AC10 no device, no lighting', () => {
     expect(keyLightAvailability({ choice: 'acoustic', run: teaching(), policy })).toBe('unavailable');
     expect(keyLightAvailability({ choice: 'ez-220', connectedLights: false, run: standalone })).toBe('unavailable');
     expect(mayLightKeys('unavailable', true)).toBe(false);
-    expect(showsKeyLightSwitch('unavailable')).toBe(false);
   });
 
   it('with the EZ-220 chosen it all stands, connected or not', () => {
     expect(deviceCanLight('ez-220')).toBe(true);
     expect(deviceCanLight('ez-220', true)).toBe(true);
-    expect(showsKeyLightSwitch('free')).toBe(true);
-    expect(showsKeyLightSwitch('offered')).toBe(true);
-    expect(showsKeyLightSwitch('withheld')).toBe(false);
   });
 });
 

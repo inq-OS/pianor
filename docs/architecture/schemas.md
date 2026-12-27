@@ -38,7 +38,6 @@ A new format gets a row in `PERSISTED_FORMATS` in `tools/docs/schemaVersions.ts`
 | Level table | `content/curriculum/levels.json` | 1 | `levelsFileSchema` in `src/core/chart/schema.ts` | none yet | none yet |
 | Progression | `content/curriculum/progression.json` | 1 | `progressionConfigSchema` in `src/core/progression/config.ts` | none yet | none yet |
 | Level modifiers | `content/curriculum/modifiers.json` | 1 | `modifierTableSchema` in `src/core/progression/modifiers.ts` | none yet | none yet |
-| XP bank | `content/curriculum/xpBank.json` | 1 | `xpBankConfigSchema` in `src/core/scoring/xpBankContent.ts` | none yet | none yet |
 | Trainer steps | `content/trainer/steps.json` | 1 | `trainerStepsSchema` in `src/core/trainer/steps.ts` | none yet | none yet |
 | Trainer topics | `content/curriculum/trainer-topics.json` | 1 | `trainerTopicsSchema` in `src/core/knowledge/trainerTopics.ts` | none yet | none yet |
 | Piece topics | `content/curriculum/piece-topics.json` | 1 | `pieceTopicsSchema` in `src/core/knowledge/pieceTopics.ts` | none yet | none yet |

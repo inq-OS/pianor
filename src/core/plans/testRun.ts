@@ -20,11 +20,6 @@ export function lessonGenerators(lessons: readonly Lesson[]): Map<TopicId, Lesso
   return new Map(lessons.filter((l) => !staysInLesson(l.check.items)).map((l) => [l.topic, l.check.items]));
 }
 
-/** Whether a spec has a topic the game can draw items for. */
-export function canAsk(spec: TestSpec, generators: ReadonlyMap<TopicId, LessonItems>): boolean {
-  return spec.topics.some((t) => generators.has(t));
-}
-
 export interface TestNow {
   readonly index: number;
   /** The topic it is drawn from. */

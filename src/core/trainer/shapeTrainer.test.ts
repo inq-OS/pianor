@@ -8,7 +8,7 @@ import { chartSchema } from '../chart/schema.ts';
 import { noteName } from '../chart/pitch.ts';
 import { buildSteps } from '../judge/steps.ts';
 import type { NoteEvent } from '../judge/types.ts';
-import { ShapeRound, nextShapeKey, shapeChart, type ShapeChoice } from './shapeTrainer.ts';
+import { ShapeRound, shapeChart, type ShapeChoice } from './shapeTrainer.ts';
 
 const C_MAJOR: ShapeChoice = { fifths: 0, mode: 'major', shape: 'scale', hand: 'RH' };
 let clock = 0;
@@ -65,14 +65,6 @@ describe('shapeChart (ft_1_29.AC1)', () => {
         }
       }
     }
-  });
-});
-
-describe('nextShapeKey', () => {
-  it('goes round the circle of fifths a fifth at a time, from seven flats to seven sharps and back', () => {
-    expect(nextShapeKey(0, 1)).toBe(1);
-    expect(nextShapeKey(7, 1)).toBe(-7);
-    expect(nextShapeKey(-7, -1)).toBe(7);
   });
 });
 

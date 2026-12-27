@@ -1,4 +1,4 @@
-// Covers ft_1_59.AC5, ft_1_02c.AC1, ft_1_02c.AC5, ft_1_02c.AC7, ft_1_02c.AC9, ft_1_65.AC4, core_06.AC4, ft_1_36.AC13, ft_1_02b.AC9.
+// Covers ft_1_59.AC5, ft_1_02c.AC1, ft_1_02c.AC5, ft_1_02c.AC7, ft_1_02c.AC9, ft_1_65.AC4, core_06.AC4, core_06.AC8, ft_1_36.AC13, ft_1_02b.AC9.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { emptyPiece, placeNote, type EditorPiece } from '../../src/core/editor/model';
@@ -203,7 +203,7 @@ test.describe('the parts of a piece from the song list (core_06)', () => {
   }, chartId);
   const practising = (page: Page) => page.evaluate(() => window.__game.scene.getScene('practice').chart.id as string);
 
-  test('core_06.AC4 ft_1_36.AC13 a tap on a piece plays it at once; the P button of a piece with parts opens the song page with the whole piece first and then its parts, and a part\'s play button practises its bars', async ({ page }) => {
+  test('core_06.AC4 core_06.AC8 ft_1_36.AC13 a tap on a piece plays it at once; the P button of a piece with parts opens the song page with the whole piece first and then its parts, and a part\'s play button practises its bars', async ({ page }) => {
     const errors = await openGame(page);
     // a piece with parts: its card plays the whole piece at once (AX-3 provisional in MenuScene: the parts are behind P)
     await clickButton(page, 'menu', await showMenuPageWith(page, 'Au Clair de la Lune'));
@@ -224,6 +224,21 @@ test.describe('the parts of a piece from the song list (core_06)', () => {
     expect(rows.length).toBe(parts.length + 1);
     expect(rows[1]).toBe(`1 ${parts[0]!.name}`);
     expect(await sceneTexts(page, 'song')).toContain(`${parts[0]!.startBar + 1}-${parts[0]!.endBar + 1}`);
+    // a part never played has no gold star; after a full play of its bars, all right first time, it has five (core_06.AC8)
+    const goldStars = (at: number) => page.evaluate((at) => {
+      const scene = window.__game.scene.getScene('song') as unknown as { rowRects: Map<string, { top: number; depth?: number }>; root: { list: { name: string; y: number }[] } };
+      const { top } = [...scene.rowRects.values()][at]!;
+      return scene.root.list.filter((o) => o.name === 'partStar:full' && o.y > top && o.y < top + 40).length;
+    }, at);
+    expect(await goldStars(1)).toBe(0);
+    await page.evaluate(async ({ first, last }) => {
+      const bars = Array.from({ length: last - first + 1 }, (_, i) => ({
+        at: '2000-01-01T10:00:00.000Z', pieceId: 'au-clair-de-la-lune', bar: first + i, notes: 4, firstTry: 4, timing: null, mode: 'wait', tempoPercent: 100, section: { first, last }, misses: [],
+      }));
+      await window.__game.registry.get('context').profiles.recordBarPlays(bars);
+      (window.__game.scene.getScene('song') as unknown as { redraw(): void }).redraw();
+    }, { first: parts[0]!.startBar, last: parts[0]!.endBar });
+    expect(await goldStars(1)).toBe(5);
     // a part's play button practises that part's bars as a section
     await clickButton(page, 'song', await sceneButton(page, 'song', `Play ${parts[0]!.name}`));
     await waitForScene(page, 'practice');

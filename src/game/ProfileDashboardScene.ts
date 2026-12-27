@@ -44,7 +44,7 @@ import { pieceLearned } from '../core/learn/route';
 import { gameBlock } from '../core/errands/block';
 import { deliverList, lineSaid, openListOf, prizeGiven, takeoverList, takeoverWaiting, tickErrand, untickErrand, type Carrier, type ErrandBook, type ErrandList, type ErrandStep, type Step } from '../core/errands/errands';
 import { printedSpan } from '../core/errands/printedBars';
-import { goalReached, snippetGoalMark, snippetPractice, type Snippet, type SnippetProgress } from '../core/errands/snippet';
+import { goalReached, snippetFits, snippetGoalMark, snippetPractice, type Snippet, type SnippetProgress } from '../core/errands/snippet';
 import { DOOR_CARRIERS, byPhone, phoneCall, phoneRings, ringNotes, ringingSeconds, type RingPattern } from '../core/errands/phoneRing';
 import { askToCashIn, carrierCall, errandPiece, errandsInBackpack, errandVerdict, type CarrierCall } from '../core/errands/visit';
 import { errandCues } from '../core/sound/effects';
@@ -2373,8 +2373,8 @@ export class ProfileDashboardScene extends RoomPictureScene {
         const chart = contextOf(this).pieces.find(mission.snippet.piece)?.chart;
         return [this.button({
           x: x + SHEET.pad + row.width / 2, y: top + SHEET.box / 2, width: row.width, height: SHEET.box, label: shown, picture: row,
-          // a confirmed snippet is done; a piece no longer here cannot be opened
-          disabled: e.state === 'confirmed' || !chart,
+          // a confirmed snippet is done; a piece no longer here, or now too short for the bars, cannot be opened (ft_Y_21.AC1)
+          disabled: e.state === 'confirmed' || !chart || !snippetFits(mission.snippet, chart.bars.length),
           onClick: () => {
             if (!chart) return;
             const at = snippetPractice(mission.snippet, mission.progress, chart.tempoMap[0]!.bpm);

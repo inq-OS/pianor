@@ -41,6 +41,7 @@ import { PixelScene, type MenuItem, type ToolbarItem } from './ui/pixel/PixelSce
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { STAR_FULL } from './ui/pixel/sprites';
 import { GRADE_STARS } from '../core/scoring/stars';
+import { partStars } from '../core/analysis/partStars';
 
 /** The book's rows (`MenuScene`): the same height, a smaller one under the strip, the same margins and gutter. */
 const CARD_HEIGHT = 32;
@@ -1219,12 +1220,12 @@ export class SongScene extends PixelScene {
       if (!row.on) faded.forEach((o) => o.setAlpha(OFF_FADE));
       return;
     }
-    this.rowValues(row, x + 4, line, right, faded);
+    this.rowValues(outline, row, x + 4, line, right, faded);
     if (!row.on) faded.forEach((o) => o.setAlpha(OFF_FADE));
   }
 
-  /** The line under a row's name: its song bars, tempo, key and meter, and a piece's best stars while they fit. */
-  private rowValues(row: SongRow, x: number, line: number, right: number, faded: { setAlpha(a: number): unknown }[]): void {
+  /** The line under a row's name: its song bars, tempo, key and meter, and a piece's or a part's best stars while they fit. */
+  private rowValues(outline: ResolvedSong, row: SongRow, x: number, line: number, right: number, faded: { setAlpha(a: number): unknown }[]): void {
     let vx = x;
     if (row.bars > 0) {
       const end = this.text(vx, line, t('song.barRange', { first: row.startBar, last: row.endBar }), C.umberDark, faded);
@@ -1242,6 +1243,13 @@ export class SongScene extends PixelScene {
     // a piece's best stars, at the line's end while they fit
     if ((row.kind === 'piece' || row.kind === 'link') && row.piece && vx + STARS <= right) {
       faded.push(...pixelStars(this, this.root, right - STARS, line, contextOf(this).profiles.recordFor(row.piece)?.bestGrade ?? 0, { gap: 1, ink: true }));
+    }
+    // a part's best stars, from its full plays (core_06.AC7, core_06.AC8)
+    const part = row.kind === 'phrase' ? rowPlay(row, outline.rows) : null;
+    if (part?.kind === 'phrase' && vx + STARS <= right) {
+      const plays = contextOf(this).profiles.practiceFor(part.piece);
+      const earned = partStars(plays, part.first, part.last);
+      faded.push(...pixelStars(this, this.root, right - STARS, line, earned, { gap: 1, ink: true }).map((star, i) => star.setName(i < earned ? 'partStar:full' : 'partStar:empty')));
     }
   }
 

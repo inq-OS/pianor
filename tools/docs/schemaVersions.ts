@@ -22,7 +22,6 @@ import { progressionConfigSchema } from '../../src/core/progression/config.ts';
 import { modifierTableSchema } from '../../src/core/progression/modifiers.ts';
 import { PROFILE_SCHEMA_VERSION } from '../../src/core/progression/profile.ts';
 import { styleListSchema } from '../../src/core/properties/styles.ts';
-import { xpBankConfigSchema } from '../../src/core/scoring/xpBankContent.ts';
 import { trainerStepsSchema } from '../../src/core/trainer/steps.ts';
 import { trainerTopicsSchema } from '../../src/core/knowledge/trainerTopics.ts';
 import { pieceTopicsSchema } from '../../src/core/knowledge/pieceTopics.ts';
@@ -142,7 +141,6 @@ export const PERSISTED_FORMATS: readonly PersistedFormat[] = [
   { format: 'Level table', where: '`content/curriculum/levels.json`', file: 'content/curriculum/levels.json', ...fromSchema('levelsFileSchema', levelsFileSchema), source: 'src/core/chart/schema.ts' },
   { format: 'Progression', where: '`content/curriculum/progression.json`', file: 'content/curriculum/progression.json', ...fromSchema('progressionConfigSchema', progressionConfigSchema), source: 'src/core/progression/config.ts' },
   { format: 'Level modifiers', where: '`content/curriculum/modifiers.json`', file: 'content/curriculum/modifiers.json', ...fromSchema('modifierTableSchema', modifierTableSchema), source: 'src/core/progression/modifiers.ts' },
-  { format: 'XP bank', where: '`content/curriculum/xpBank.json`', file: 'content/curriculum/xpBank.json', ...fromSchema('xpBankConfigSchema', xpBankConfigSchema), source: 'src/core/scoring/xpBankContent.ts' },
   { format: 'Trainer steps', where: '`content/trainer/steps.json`', file: 'content/trainer/steps.json', ...fromSchema('trainerStepsSchema', trainerStepsSchema), source: 'src/core/trainer/steps.ts' },
   { format: 'Trainer topics', where: '`content/curriculum/trainer-topics.json`', file: 'content/curriculum/trainer-topics.json', ...fromSchema('trainerTopicsSchema', trainerTopicsSchema), source: 'src/core/knowledge/trainerTopics.ts' },
   { format: 'Piece topics', where: '`content/curriculum/piece-topics.json`', file: 'content/curriculum/piece-topics.json', ...fromSchema('pieceTopicsSchema', pieceTopicsSchema), source: 'src/core/knowledge/pieceTopics.ts' },

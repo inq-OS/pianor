@@ -134,8 +134,8 @@ export function roomMapPaper(screen: { w: number; h: number }): Rect {
   return { x: Math.floor((screen.w - ROOM_MAP.w) / 2) + ROOM_MAP.right, y: screen.h - h, w: ROOM_MAP.w, h };
 }
 
-/** The map's gates, the rows of words under a gate, the prize row's places, the swap button. */
-export const MAP = { gate: 24, under: 30, prize: 12, prizeGap: 3, swap: { w: 20, h: 16 }, margin: 8, swing: 22 } as const;
+/** The size of the map's gates and of their prizes, in cells. */
+export const MAP = { gate: 24, prize: 12 } as const;
 
 export interface MapLayout {
   /** The title's line, from the left margin (right of the corner door) to the prize row. */
@@ -152,34 +152,6 @@ export interface MapLayout {
   readonly days?: { readonly leaf: Rect; readonly count: Rect };
   /** On the room's map: the places of the trinkets of the side quests won (rule 11), each standing on its box's foot. */
   readonly trinkets?: readonly Rect[];
-}
-
-/**
- * The map pulled out over the room (rule 6) on `screen` cells, `top` rows under the corner door and gear, `left` the first
- * column clear of the door: the title and the prize row along the top, the gates across the middle in order on a path that
- * swings up and down, as the map's sketch, and the swap control in the bottom right corner.
- */
-export function mapLayout(screen: { w: number; h: number }, top: number, left: number, gates: number): MapLayout {
-  const prizeWidth = gates * MAP.prize + Math.max(0, gates - 1) * MAP.prizeGap;
-  const prizeX = screen.w - MAP.margin - prizeWidth;
-  const prizes = Array.from({ length: gates }, (_, i) => ({ x: prizeX + i * (MAP.prize + MAP.prizeGap), y: top + 2, w: MAP.prize, h: MAP.prize }));
-  const title = { x: left, y: top + 2, w: Math.max(0, prizeX - 6 - left), h: MAP.prize };
-  const swap = { x: screen.w - MAP.margin - MAP.swap.w, y: screen.h - MAP.margin - MAP.swap.h, w: MAP.swap.w, h: MAP.swap.h };
-  const bandTop = top + MAP.prize + 10;
-  const bandBottom = swap.y - 4;
-  const middle = Math.round((bandTop + bandBottom) / 2 - MAP.under / 2);
-  const slot = (screen.w - 2 * MAP.margin) / Math.max(1, gates);
-  const swing = gates > 1 ? MAP.swing : 0;
-  return {
-    title, prizes, swap,
-    gates: Array.from({ length: gates }, (_, i) => {
-      const cx = Math.round(MAP.margin + slot * (i + 0.5));
-      const cy = middle + (i % 2 === 0 ? swing / 2 : -swing / 2);
-      const gate = { x: cx - MAP.gate / 2, y: cy - MAP.gate / 2, w: MAP.gate, h: MAP.gate };
-      // the words start below the next gate's ring, which stands out round the gate
-      return { gate, under: { x: cx - slot / 2 + 2, y: gate.y + MAP.gate + 6, w: slot - 4, h: MAP.under } };
-    }),
-  };
 }
 
 /**

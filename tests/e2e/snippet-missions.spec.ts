@@ -203,6 +203,44 @@ test.describe('snippet missions: the student practises one (ft_Y_21)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_Y_21.AC1 a snippet whose bars the piece no longer has stands on the list and cannot be opened', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await clickButton(page, 'profiles', 0);
+    await waitForScene(page, 'profile');
+    // the piece was made shorter after the errand was sent: its bars are past the end
+    const list = await page.evaluate(async () => {
+      const { teacher, profiles } = window.__game.registry.get('context');
+      const player = profiles.profile.id as string;
+      const errand = (id: string, from: number, to: number) => ({
+        id, picture: 'snippet', words: 'Au Clair de la Lune', state: 'open', lineOwed: false,
+        snippet: { piece: 'au-clair-de-la-lune', from, to, startBpm: 53, stepBpm: 5, goalBpm: 66, goalLaps: 2 }, progress: { bpm: 53, streak: 0 },
+      });
+      const list = `l-short-${Date.now().toString(36)}`;
+      const done = await teacher.home.change((book: { players: { id: string; name: string }[]; lists: List[] }) => ({
+        ok: true,
+        book: {
+          ...book, players: [...book.players.filter((p) => p.id !== player).slice(-8), { id: player, name: 'A' }],
+          lists: [...book.lists.map((l) => (l.player === player && ['sent', 'delivered', 'complete'].includes(l.state) ? { ...l, state: 'withdrawn' } : l)),
+            { id: list, player, carrier: { kind: 'kiur' }, prize: { kind: 'none' }, state: 'delivered', errands: [errand('e1', 3, 4), errand('e2', 90, 91)] }],
+        },
+      }));
+      if (!done.ok) throw new Error(`the book was not written: ${done.why}`);
+      return list;
+    });
+    const states = () => page.evaluate((list) => {
+      const room = window.__game.scene.getScene('profile') as unknown as {
+        errandBook: { lists: List[] } | null; openErrandSheet(): void; errandsShown: { sheet: boolean }; buttons: { options: { label: string; disabled?: boolean } }[];
+      };
+      if (!room.errandsShown.sheet && room.errandBook?.lists.some((l) => l.id === list && l.state === 'delivered')) room.openErrandSheet();
+      return room.buttons.filter((b) => b.options.label.startsWith('Au Clair de la Lune')).map((b) => b.options.disabled === true);
+    }, list);
+    await expect.poll(states, { timeout: 15_000 }).toEqual([false, true]);
+    await page.evaluate(async (list) => {
+      await window.__game.registry.get('context').teacher.home.change((book: { lists: List[] }) => ({ ok: true, book: { ...book, lists: book.lists.map((l) => (l.id === list ? { ...l, state: 'withdrawn' } : l)) } }));
+    }, list);
+    expectNoErrors(errors);
+  });
+
   test('ft_Y_21.AC5 a snippet for the right hand awaits the right hand only, the left hand resting grey on its staff', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await clickButton(page, 'profiles', 0);
