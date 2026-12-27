@@ -1,3 +1,4 @@
+import type { HelpColours } from '../../core/help/topics';
 import type { Chart } from '../../core/chart';
 import type { JudgeEvent, NoteEvent, NoteJudged, WrongNoteJudged } from '../../core/judge';
 import { gapSlots } from '../../core/layout/gapSlots';
@@ -67,6 +68,11 @@ export abstract class TwoLineRoundsScene<S extends string, Step extends LineStep
 
   protected override get percent(): number {
     return this.step.pace === 'clock' ? TRANSPOSE_RULES.pace * 100 : 100;
+  }
+
+  /** A round in time colours no note while it runs. */
+  override helpColours(): HelpColours | null {
+    return this.inTime ? null : super.helpColours();
   }
 
   protected override get inTime(): boolean {

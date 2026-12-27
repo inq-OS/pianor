@@ -4,7 +4,7 @@ import { setLanguage } from '../text/language';
 import { helpText } from '../text/help';
 import { helpTextEt } from '../text/help.et';
 import { HELP_ROWS, helpPartKey, helpPartKeys, helpParts, helpRowKey, helpTitleKey, isLabelOf } from './help';
-import { HELP_LEADS, HELP_TOPIC_NAMES } from './topics';
+import { HELP_COLOURS, HELP_LEADS, HELP_TOPIC_NAMES, HELP_WAITS } from './topics';
 
 /** What two or three lines of the card and of a note hold, in characters. */
 const LIMITS = { title: 32, row: 116, part: 90 } as const;
@@ -16,7 +16,7 @@ describe('the words of the help', () => {
     [helpTitleKey(topic), LIMITS.title] as const,
     ...HELP_ROWS.map((row) => [helpRowKey(topic, row), LIMITS.row] as const),
     ...helpParts(topic).map((part) => [helpPartKey(topic, part.id), LIMITS.part] as const),
-  ]);
+  ]).concat(Object.values(HELP_COLOURS).map((key) => [key, LIMITS.row] as const));
 
   it('ft_1_97.AC2 every topic has a title, its three rows and a line for each thing it points at, in both languages', () => {
     for (const [key, limit] of asked) for (const words of [helpText, helpTextEt]) {
@@ -45,6 +45,12 @@ describe('what is said of one thing', () => {
   it('ft_1_97.AC7 every exercise and every main stage of the map is told that way', () => {
     expect(Object.keys(HELP_LEADS.exercises ?? {}).sort()).toEqual(helpParts('exercises').map((p) => p.id).sort());
     for (const stage of ['notes', 'pulse', 'tempo', 'performance']) expect(helpPartKeys('pieceMap', stage)).toHaveLength(3);
+  });
+});
+
+describe('what the colours of the notes mean', () => {
+  it('ft_1_97.AC3 every topic told of them points at its staff, which the words stand with', () => {
+    for (const topic of HELP_WAITS) expect(helpParts(topic).some((part) => part.marks.includes('#staff')), topic).toBe(true);
   });
 });
 

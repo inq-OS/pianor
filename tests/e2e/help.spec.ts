@@ -20,6 +20,9 @@ async function pressAt(page: Page, at: { x: number; y: number }) {
 interface Lit { area: { left: number; top: number; right: number; bottom: number }; part: string }
 const lights = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('help') as unknown as { help: { spots(): Lit[] } }).help.spots());
 
+/** What the help says of the staff. */
+const staffSays = async (page: Page) => { const { parts, says } = (await showing(page))!; return says[parts.indexOf('staff')]; };
+
 /** Presses the lit thing `part` near its top, where no note lies over it. */
 async function pressLight(page: Page, part: string) {
   const { area } = (await lights(page)).find((s) => s.part === part)!;
@@ -139,6 +142,8 @@ test.describe('the help on every screen (ft_1_97)', () => {
     await expect.poll(() => played(page)).toBe(2);
     await page.keyboard.press('F1');
     await expect.poll(() => topic(page)).toBe('practiceWait');
+    // the staff's note tells the colours of notes that are waited for (d384)
+    expect(await staffSays(page)).toBe(`${helpText['help.practiceWait.at.staff']} ${helpText['help.colours']}`);
     await playWithVirtualPiano(page, [64, 65]);
     await letGameRun(page, 3);
     expect(await played(page)).toBe(2);
@@ -169,7 +174,9 @@ test.describe('the help on every screen (ft_1_97)', () => {
     await waitForScene(page, 'byEar');
     const asked = () => page.evaluate(() => (window.__game.scene.getScene('byEar').children.getByName('roundMarks') as unknown as { list: { name: string }[] } | null)?.list.some((o) => o.name.endsWith(':next')) ?? false);
     await expect.poll(asked, { timeout: 40_000 }).toBe(true);
-    expect((await helpOf(page)).parts).toContain('gap');
+    const ear = await helpOf(page);
+    expect(ear.parts).toContain('gap');
+    expect(ear.says[ear.parts.indexOf('staff')]).toContain(helpText['help.colours']);
     await open('lessonBook');
     await waitForScene(page, 'lessonBook');
     await page.keyboard.press('F1');
@@ -191,6 +198,8 @@ test.describe('the help on every screen (ft_1_97)', () => {
     await page.keyboard.press('F1');
     await expect.poll(() => topic(page)).toBe('learnPerformance');
     expect((await showing(page))!.parts).toEqual(expect.arrayContaining(['count', 'plays', 'rings']));
+    // and here of notes on a clock
+    expect(await staffSays(page)).toBe(`${helpText['help.learnPerformance.at.staff']} ${helpText['help.coloursInTime']}`);
     const told: Record<string, string> = {};
     for (const part of ['count', 'plays', 'rings']) {
       await pressLight(page, part);
