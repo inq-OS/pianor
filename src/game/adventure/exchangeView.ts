@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import { PLAYBACK_VELOCITY, playbackNotes, type Chart } from '../../core/chart';
 import { playsPlainly, type Plays } from '../../core/voices/playing';
 import type { DotState } from '../../core/exchange/concept';
-import { answer, BOOK_PAY, leave, startExchange, tokenNow, type ExchangeRules, type ExchangeState } from '../../core/exchange/answer';
+import { answer, leave, startExchange, tokenNow, type ExchangeRules, type ExchangeState } from '../../core/exchange/answer';
 import { answerWorth, type TurnCharts } from '../../core/exchange/exchangePlay';
 import { characterEnds, choiceOf, moveDue, openAnswers, studentFirst, type Move, type MoveTurn } from '../../core/exchange/moves';
 import type { ExchangeWarmUp } from '../../core/exchange/warmUp';
@@ -666,7 +666,7 @@ export class ExchangeView {
       onCompleted: () => {
         this.heard = null;
         this.keepHeard(heard, turn);
-        this.afterAnswer(answerWorth(turn.answer, heard, this.rules.toEnd ? BOOK_PAY.song : BOOK_PAY.base));
+        this.afterAnswer(answerWorth(turn.answer, heard, this.rules));
       },
       onEvents: (events) => {
         heard.push(...events);

@@ -5,6 +5,7 @@ import { pairsForPlay } from '../phrases';
 import { answer, BOOK_PAY, EXCHANGE_RULES, startExchange } from './answer';
 import { WaitMode } from '../judge';
 import { payPoints } from '../progression/payRuler';
+import { songRules } from './songRound';
 import { answerable, answerBarPlays, answerWorth, exchangeAfter, pairBarPlays, turnCharts } from './exchangePlay';
 
 const rules = { ...EXCHANGE_RULES };
@@ -108,6 +109,12 @@ describe('what an answer is worth (ft_1_21.AC28)', () => {
     expect(full).toBeCloseTo(BOOK_PAY.base + payPoints(turn.answer), 1);
     expect(answerWorth(turn.answer, at(2 * written))).toBeLessThan(full);
     expect(answerWorth(turn.answer, at(written, 2 * written))).toBeLessThan(full);
+  });
+
+  it('ft_1_21.AC28 a phrase of a character\'s whole song holds 2 XP and its points, a pair of the book 5 and the same', () => {
+    const points = answerWorth(turn.answer, at(written), rules) - 5;
+    expect(points).toBeGreaterThan(0);
+    expect(answerWorth(turn.answer, at(written), songRules(7)) - 2).toBeCloseTo(points);
   });
 });
 
