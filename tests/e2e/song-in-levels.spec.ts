@@ -89,6 +89,9 @@ test('ft_1_36.AC19 with a part of the song switched off for playing, the student
   await page.evaluate(() => window.__game.registry.get('context').profiles.setSongPartsOff('gaudeamus', ['close']));
   await toStudent(page, [...TUNES, SONG]);
   await expect.poll(() => menuOf(page)).toEqual(['talk.scholar.askTeach', 'talk.scholar.askWhole', 'talk.scholar.askPlay']);
+  // the pairs asked in the other exchange count the song's bars the same way: over every part
+  const bars = await page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { studentPairs(): { pairs: { pair: { piece: string }; chart: { bars: unknown[] } }[] } }).studentPairs().pairs.filter((p) => p.pair.piece === 'song:gaudeamus').map((p) => p.chart.bars.length), knoll);
+  expect(new Set(bars)).toEqual(new Set([16]));
   await talkOn(page, ['talk.scholar.askWhole'], 'talk.scholar.whole');
   await expect.poll(async () => { if ((await talk(page)) !== null) await page.keyboard.press('Space'); return (await exchange(page))?.who ?? null; }).toBe('visitor');
   // all sixteen bars: seven answers, the last on the closing part

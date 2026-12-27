@@ -404,7 +404,7 @@ export class SongScene extends PixelScene {
     // every part of it inside a group that is off: its switches change nothing to be seen
     const inside = outline.rows.filter((r) => r.labels.includes(label));
     if (inside.every((r) => offGroup(outline.rows, r))) {
-      this.say(t('song.groupOff'), inside[0]!.id);
+      this.sayOnRow(t('song.groupOff'), inside[0]!.id);
       return;
     }
     const step = pressLabel(outline.rows, this.off, label, this.labelMix);
@@ -413,9 +413,14 @@ export class SongScene extends PixelScene {
     // turning off, a part with the label may have been kept on as the last written part: the notice stands on it
     const kept = step.turnedOff ? outline.rows.find((r) => r.labels.includes(label) && !step.off.includes(r.id)) : undefined;
     if (!kept) return;
-    const at = kept ? this.items.findIndex((item) => item?.row.id === kept.id) : -1;
-    if (at >= 0) this.page = Math.floor(at / this.perPage);
-    this.say(t('song.lastPart'), at >= 0 ? kept.id : null);
+    this.sayOnRow(t('song.lastPart'), kept.id);
+  }
+
+  /** A notice on a row, its page turned to; on the song's own first row while the row is folded away. */
+  private sayOnRow(notice: string, id: string): void {
+    const at = this.items.findIndex((item) => item?.row.id === id);
+    this.page = at >= 0 ? Math.floor(at / this.perPage) : 0;
+    this.say(notice, at >= 0 ? id : null);
   }
 
   private saveOff(off: readonly string[]): void {

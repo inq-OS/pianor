@@ -163,6 +163,12 @@ test.describe('songs made of pieces', () => {
     await expect.poll(async () => [...await partsOff(page)].sort()).toEqual(['outro', 'verse-1', 'verse-2']);
     await clickButton(page, 'song', await label('Verse 0/2'));
     await expect.poll(() => partsOff(page)).toEqual(['verse-1', 'outro']);
+    // the verses' group off: none of them is in the song, and a press says why, also when the group is folded
+    await setPartsOff(page, ['middle']);
+    await expect.poll(() => label('Verse 0/2')).toBeGreaterThanOrEqual(0);
+    await clickButton(page, 'song', await label('Verse 0/2'));
+    await expect.poll(() => sceneTexts(page, 'song')).toContain('Its group is off.');
+    expect(await partsOff(page)).toEqual(['middle']);
     expectNoErrors(errors);
   });
 

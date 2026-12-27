@@ -117,6 +117,10 @@ describe('the switches of a song', () => {
     const verses = pressLabel(all, ['g', 'a'], 'verse', null), last = pressLabel(all, verses.off, 'verse', verses.mix);
     expect(last).toMatchObject({ off: ['g', 'a'], mix: null });
     expect(pressLabel(all, last.off, 'verse', last.mix).off).toEqual(['g']);
+    // a part inside a group that is off keeps its own switch, and only the others are turned: every press changes the count
+    const mixed = all.map((r) => (r.id === 'a' ? { ...r, labels: ['chorus'] } : r));
+    expect(pressLabel(mixed, ['g', 'b'], 'chorus', null)).toMatchObject({ off: ['g', 'b', 'a'], turnedOff: true });
+    expect(pressLabel(mixed, ['g', 'b', 'a'], 'chorus', null).off).toEqual(['g', 'b']);
     // a group that is off takes its parts out of the count
     expect(labelCount(all, ['g'], 'chorus')).toEqual({ on: 0, of: 2 });
     // a choice that was not mixed goes on and off only
