@@ -44,16 +44,17 @@ describe('a chart with grace groups and ornament signs in the piece maker (core_
 });
 
 describe('a chart as a piece of the piece maker (ft_Y_04.AC6)', () => {
-  it('ft_Y_04.AC6 says how many staccato, accent and fermata marks it leaves out', () => {
+  it('ft_Y_04.AC6 takes staccato, accent and fermata marks with their notes, and no warning (core_09.AC112)', () => {
     const chart = chartOf(score([`${n('C', 4, 2)}${n('D', 4, 2)}${n('E', 4, 4)}`]));
     const marked = (count: number) => fromChart({ ...chart, notes: chart.notes.map((x, i) => (i < count ? { ...x, articulations: ['staccato'] } : x)) });
     expect(marked(0)).toMatchObject({ ok: true, warnings: [] });
     // an old mode keeps its signature and notes
     const plain = chartOf(score([n('C', 4, 8)]));
     expect(fromChart({ ...plain, keyMap: [{ tick: 0, fifths: 0, mode: 'minor', colour: 'dorian' }] })).toMatchObject({ ok: true, warnings: ['the key is dorian; the piece maker writes major and minor, so it became minor with the same signature'] });
-    expect(marked(1)).toMatchObject({ ok: true, problems: [], warnings: ['1 note has a staccato, accent or fermata mark, which the piece maker cannot write yet: taken without it'] });
-    expect(marked(2)).toMatchObject({ ok: true, warnings: [expect.stringMatching(/^2 notes have /)] });
-    // a note that is not taken at all is listed as a problem, not counted here
+    const two = marked(2);
+    expect(two).toMatchObject({ ok: true, problems: [], warnings: [] });
+    expect(two.ok && two.piece.notes.map((x) => x.marks)).toEqual([['staccato'], ['staccato'], undefined]);
+    // a note that is not taken at all is listed as a problem alone
     const triplet = fromChart({ ...chart, notes: chart.notes.map((x, i) => (i === 0 ? { ...x, dur: 160, articulations: ['staccato'] } : x)) });
     expect(triplet).toMatchObject({ ok: true, warnings: [], problems: [{ bar: 1, beat: 1 }] });
   });

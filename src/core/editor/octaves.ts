@@ -4,7 +4,7 @@
  */
 import { OCTAVES_UP, type OctaveLine } from '../chart/octaveLines.ts';
 import { gracesOf, KEY_HIGH, KEY_LOW, mapGraces, soundingMidi, type Edit, type EditorHand, type EditorNote, type EditorOctave, type EditorPiece, type NoteRef, type SlurOnset } from './model.ts';
-import { fittedOctaves, lineOver, octaveSpan, onsetsBetween, withOctaves } from './octaveRules.ts';
+import { fittedLines, lineOver, lineSpan, onsetsBetween, withOctaves } from './handLines.ts';
 import { onsetTick } from './slurRules.ts';
 import { tieTargetOf, tieWritten } from './ties.ts';
 
@@ -32,11 +32,11 @@ function overTies(piece: EditorPiece, hand: EditorHand, span: [number, number], 
 /** The lines the ABC and the chart write: fitted to the notes and the ties, in time order, no two of a hand over one note. */
 export function octavesOf(piece: EditorPiece): EditorOctave[] {
   if (!piece.octaves) return [];
-  const fitted = fittedOctaves(piece), written: EditorOctave[] = [];
+  const fitted = fittedLines(piece, piece.octaves), written: EditorOctave[] = [];
   for (const line of fitted) {
-    const others = [...written, ...fitted.filter((o) => o !== line)].filter((o) => o.hand === line.hand).map((o) => octaveSpan(piece, o));
-    const span = overTies(piece, line.hand, octaveSpan(piece, line), (tick) => !others.some(([a, b]) => tick >= a && tick <= b));
-    const taken = written.some((o) => o.hand === line.hand && octaveSpan(piece, o)[0] <= span[1] && span[0] <= octaveSpan(piece, o)[1]);
+    const others = [...written, ...fitted.filter((o) => o !== line)].filter((o) => o.hand === line.hand).map((o) => lineSpan(piece, o));
+    const span = overTies(piece, line.hand, lineSpan(piece, line), (tick) => !others.some(([a, b]) => tick >= a && tick <= b));
+    const taken = written.some((o) => o.hand === line.hand && lineSpan(piece, o)[0] <= span[1] && span[0] <= lineSpan(piece, o)[1]);
     if (!taken) written.push(lineOver(piece, line, ...span)!);
   }
   return written;
@@ -45,7 +45,7 @@ export function octavesOf(piece: EditorPiece): EditorOctave[] {
 /** The line over the note or place at `at`, if there is one. */
 export function octaveAt(piece: EditorPiece, at: Onset): EditorOctave | undefined {
   const tick = onsetTick(piece, at);
-  return octavesOf(piece).find((o) => o.hand === at.hand && octaveSpan(piece, o)[0] <= tick && tick <= octaveSpan(piece, o)[1]);
+  return octavesOf(piece).find((o) => o.hand === at.hand && lineSpan(piece, o)[0] <= tick && tick <= lineSpan(piece, o)[1]);
 }
 
 /** How many octaves the notes at `at` sound over the place they are printed at. */
@@ -79,13 +79,13 @@ function setOver(piece: EditorPiece, hand: EditorHand, span: [number, number], k
   });
   if (off) return { ok: false, reason: 'octave-range' };
   const kept = before.flatMap((line) => {
-    const [a, b] = octaveSpan(piece, line);
+    const [a, b] = lineSpan(piece, line);
     if (line.hand !== hand || b < from || a > to) return [line];
     return [lineOver(piece, line, a, from - 1), lineOver(piece, line, to + 1, b)].flatMap((part) => part ?? []);
   });
   const made = kind ? lineOver(piece, { hand, kind }, from, to) : null;
   const next = withOctaves({ ...piece, notes }, [...kept, ...(made ? [made] : [])]);
-  return { ok: true, piece: withOctaves(next, fittedOctaves(next)) };
+  return { ok: true, piece: withOctaves(next, fittedLines(next, next.octaves)) };
 }
 
 /** The line `kind` from one note to another of its hand, whichever comes first; the same note twice is a line over it alone. */
@@ -98,7 +98,7 @@ export function octaveInto(piece: EditorPiece, from: NoteRef, into: NoteRef, kin
 /** The whole line over a note away. */
 export function removeOctave(piece: EditorPiece, ref: NoteRef): Edit {
   const line = octaveAt(piece, ref);
-  return line ? setOver(piece, line.hand, octaveSpan(piece, line), null) : { ok: false, reason: 'octave-target' };
+  return line ? setOver(piece, line.hand, lineSpan(piece, line), null) : { ok: false, reason: 'octave-target' };
 }
 
 /** The ticks of a hand's first and last onset in the bars, or null with no note there. */

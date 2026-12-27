@@ -44,6 +44,7 @@ import type { AskedAgain } from '../../../core/learn/askedAgain';
 import type { SpotStage } from '../../../core/learn/spots';
 import { isSudden, type Dynamic, type Sudden } from '../../../core/chart/dynamics';
 import { ACCIDENTAL_STROKES, COURTESY_ARC, ORNAMENT_STROKES, BASS_CLEF_BALL, BASS_CLEF_DOTS, BASS_CLEF_STROKE, BRACE_PATH, CODA_CROSS, CODA_OVAL, DIGITS, QUARTER_REST_STROKE, SEGNO_DOTS, SEGNO_SLASH, SEGNO_STROKE, SIMILE_DOTS, SIMILE_SLASH, TREBLE_CLEF_STROKE, type Pt } from './glyphs';
+import { drawArticulation, drawHairpin } from './markDraw';
 import { drawOctaveTag, OCTAVE_TAG } from './octaveTag';
 import { STAFF_FONT } from './staffFont';
 import { CAP_HEIGHT, drawnText, renderMarks } from '../pixel/font';
@@ -347,34 +348,10 @@ export class StaffView {
   private readonly graceLabels: Phaser.GameObjects.Text[] = [];
   /** The graces drawn on the page shown, with the head centre each was drawn at (for tests: what is drawn, not only the layout). */
   private gracesDrawn: { index: number; x: number; y: number; slash: boolean }[] = [];
-  /**
-   * An articulation mark at its place, in the ink colour, grey once passed: a staccato dot, a staccatissimo wedge pointing
-   * at its head, a tenuto line, an accent (opening to the left), a marcato hat or a fermata, an arc over a dot (core_09.AC79, AC84).
-   */
+  /** An articulation mark at its place (`markDraw.ts`), in the ink colour, grey once passed. */
   private drawArticulation(mark: ArticulationGlyph): void {
-    const S = this.layout.staffSpace;
-    const color = this.isPast(mark.system, mark.x) ? PAST_GREY : this.theme.ink;
-    const g = this.notesGfx;
-    const { x, y, width: w, height: h } = mark;
-    if (mark.kind === 'staccato') g.fillStyle(color, 1).fillCircle(x, y, S * 0.17);
-    else if (mark.kind === 'staccatissimo') {
-      const tip = mark.below ? y - h / 2 : y + h / 2, wide = mark.below ? y + h / 2 : y - h / 2;
-      g.fillStyle(color, 1).fillTriangle(x - w / 2, wide, x + w / 2, wide, x, tip);
-    } else if (mark.kind === 'tenuto') g.lineStyle(Math.max(2, S * 0.16), color, 1).lineBetween(x - w / 2, y, x + w / 2, y);
-    else if (mark.kind === 'marcato') {
-      g.lineStyle(Math.max(1.5, S * 0.16), color, 1).beginPath();
-      g.moveTo(x - w / 2, y + h / 2).lineTo(x, y - h / 2).lineTo(x + w / 2, y + h / 2);
-      g.strokePath();
-    } else if (mark.kind === 'accent') {
-      g.lineStyle(Math.max(1.5, S * 0.12), color, 1).beginPath();
-      g.moveTo(x - w / 2, y - h / 2).lineTo(x + w / 2, y).lineTo(x - w / 2, y + h / 2);
-      g.strokePath();
-    } else {
-      g.lineStyle(Math.max(1.5, S * 0.14), color, 1).beginPath();
-      g.arc(x, y + h / 2, w / 2, Math.PI, 2 * Math.PI, false);
-      g.strokePath();
-      g.fillStyle(color, 1).fillCircle(x, y + h / 2 - S * 0.12, S * 0.15);
-    }
+    drawArticulation(this.notesGfx, mark, this.layout.staffSpace, this.isPast(mark.system, mark.x) ? PAST_GREY : this.theme.ink);
+    const { x, y } = mark;
     this.articulationsDrawn.push({ note: mark.note, x, y, kind: mark.kind });
   }
 
@@ -414,9 +391,7 @@ export class StaffView {
 
   /** A hairpin's two lines (core_09.AC86), in the colour of the dynamic marks it stands between. */
   private drawHairpin(pin: HairpinGlyph): void {
-    const S = this.layout.staffSpace;
-    this.notesGfx.lineStyle(Math.max(1.5, S * 0.12), Phaser.Display.Color.HexStringToColor(this.theme.hint).color, 1);
-    for (const side of [-0.5, 0.5]) this.notesGfx.lineBetween(pin.x1, pin.y + side * pin.open1, pin.x2, pin.y + side * pin.open2);
+    drawHairpin(this.notesGfx, pin, this.layout.staffSpace, Phaser.Display.Color.HexStringToColor(this.theme.hint).color);
     this.hairpinsDrawn.push(pin);
   }
 

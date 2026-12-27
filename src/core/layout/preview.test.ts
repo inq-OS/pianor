@@ -4,7 +4,9 @@ import { arcInto } from '../editor/arcs';
 import { toChart } from '../editor/chart';
 import { autoFingers } from '../editor/fingers';
 import { graceFromPlace } from '../editor/graces';
+import { toggleMark } from '../editor/marks';
 import { octaveInto } from '../editor/octaves';
+import { wedgeInto } from '../editor/wedges';
 import { tieAll } from '../editor/ties';
 import { emptyPiece, type Edit, type EditorNote, type EditorPiece, type NoteRef } from '../editor/model';
 import { editorStaff } from '../editor/staff';
@@ -54,6 +56,20 @@ describe('the preview of a pick (d286)', () => {
     const line = marks.octaves[0]!, staff = before.systems[0]!.staves[0]!;
     expect(line.y).toBeLessThan(staff.topLineY);
     expect(line.hook).toBeGreaterThan(line.y);
+  });
+
+  it('core_09.AC111 core_09.AC112 a wedge or a mark shows itself alone, at its height over the staff as it stands, also when it is taken away', () => {
+    const slurred = made(arcInto(piece, at(0, 'C'), at(1440, 'G')));
+    const plain = layoutOf(slurred), top = plain.systems[0]!.staves[0]!.topLineY;
+    const wedged = layoutOf(made(wedgeInto(slurred, at(0, 'C'), at(960, 'E'), 'crescendo')));
+    const wedge = addedMarks(plain, wedged);
+    expect(wedge).toEqual({ ...NO_MARKS, hairpins: [expect.objectContaining({ system: 0, kind: 'crescendo' })] });
+    expect(wedge.hairpins[0]!.y - top).toBeCloseTo(wedged.hairpins![0]!.y - wedged.systems[0]!.staves[0]!.topLineY);
+    const dotted = layoutOf(made(toggleMark(slurred, at(960, 'E'), 'staccato')));
+    expect(addedMarks(plain, dotted)).toEqual({ ...NO_MARKS, articulations: [expect.objectContaining({ note: 2, kind: 'staccato' })] });
+    // taken away: drawn where the staff has it now
+    expect(addedMarks(plain, wedged, wedged).hairpins).toEqual(wedged.hairpins);
+    expect(addedMarks(plain, dotted, dotted).articulations).toEqual(dotted.articulations);
   });
 
   it('ft_1_02d.AC26 a pre-note pick shows the small head before its note at the pointed place', () => {

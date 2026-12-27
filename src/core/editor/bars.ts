@@ -8,9 +8,10 @@
  */
 import { keyAtBar, keyChanges, keysPerBar, meterAtBar, meterChanges, metersPerBar, withKeysPerBar, withMetersPerBar, type EditorKey } from './changes';
 import { BARS_MIN, KEY_HIGH, KEY_LOW, MAX_BARS, gracesOf, handsOf, mapGraces, keepInBars, movedLines, keyAlterOf, wholeFirstBar, placedRests, settleSlurs, soundingMidi, stepped, withRests, withSlurs } from './model';
-import type { Edit, EditorHand, EditorNote, EditorOctave, EditorPiece, EditorSlur, PlacedRest, Refusal, SlurOnset } from './model';
-import { fittedOctaves, octaveSpan, withOctaves } from './octaveRules';
+import type { Edit, EditorHand, EditorNote, EditorOctave, EditorPiece, EditorSlur, EditorWedge, PlacedRest, Refusal, SlurOnset } from './model';
+import { fittedLines, lineBetween, lineSpan, shiftedLines, withOctaves, withWedges, type HandLine } from './handLines';
 import { octavesOf } from './octaves';
+import { wedgesOf } from './wedges';
 import { fittedSlurs, slurProblem } from './slurRules';
 
 /** Bars `from` to `to`, both included, counted from 0. */
@@ -37,6 +38,8 @@ export interface Clip {
   slurs?: EditorSlur[];
   /** The octave lines over the copied notes, cut to the bars (core_09.AC110). */
   octaves?: EditorOctave[];
+  /** The wedges over the copied notes, cut to the bars (core_09.AC111). */
+  wedges?: EditorWedge[];
 }
 
 const refuse = (reason: Refusal): Edit => ({ ok: false, reason });
@@ -56,7 +59,9 @@ export function copyBars(piece: EditorPiece, range: BarRange): Clip {
   const slurs = (piece.slurs ?? [])
     .filter((s) => inRange(s.from.bar, range) && inRange(s.to.bar, range))
     .map((s) => ({ hand: s.hand, from: { bar: s.from.bar - range.from, start: s.from.start }, to: { bar: s.to.bar - range.from, start: s.to.start } }));
-  const octaves = fittedOctaves({ ...piece, octaves: octavesOf(piece), notes: piece.notes.filter((n) => inRange(n.bar, range)) }).map((o) => ({ ...o, from: { ...o.from, bar: o.from.bar - range.from }, to: { ...o.to, bar: o.to.bar - range.from } }));
+  const inside = { ...piece, notes: piece.notes.filter((n) => inRange(n.bar, range)) };
+  const cut = <K extends string>(lines: readonly HandLine<K>[]) => shiftedLines(fittedLines(inside, lines), (bar) => bar - range.from);
+  const octaves = cut(octavesOf(piece)), wedges = cut(wedgesOf(piece));
   const first = meterAtBar(piece, range.from);
   return {
     ...withMetersPerBar(first, metersPerBar(piece).slice(range.from, range.to + 1)),
@@ -66,6 +71,7 @@ export function copyBars(piece: EditorPiece, range: BarRange): Clip {
     rests: placedRests(piece).filter((r) => inRange(r.bar, range)).map((r) => ({ ...r, bar: r.bar - range.from })),
     ...(slurs.length > 0 ? { slurs } : {}),
     ...(octaves.length > 0 ? { octaves } : {}),
+    ...(wedges.length > 0 ? { wedges } : {}),
   };
 }
 
@@ -90,13 +96,13 @@ function removeBars(whole: EditorPiece, range: BarRange): EditorPiece {
   const notes = piece.notes.filter((n) => !inRange(n.bar, range));
   const rests = placedRests(piece).filter((r) => !inRange(r.bar, range));
   const slurs = fittedSlurs({ ...piece, notes }).map((s) => ({ hand: s.hand, from: { bar: shift(s.from.bar), start: s.from.start }, to: { bar: shift(s.to.bar), start: s.to.start } }));
-  const octaves = fittedOctaves({ ...piece, notes }).map((o) => ({ ...o, from: { ...o.from, bar: shift(o.from.bar) }, to: { ...o.to, bar: shift(o.to.bar) } }));
-  const moved = { ...withOctaves(piece, octaves), bars: Math.max(BARS_MIN, piece.bars - count), notes: notes.map((n) => ({ ...n, bar: shift(n.bar) })) };
+  const kept = <K extends string>(lines: readonly HandLine<K>[] | undefined) => shiftedLines(fittedLines({ ...piece, notes }, lines), shift);
+  const moved = { ...withWedges(withOctaves(piece, kept(piece.octaves)), kept(piece.wedges)), bars: Math.max(BARS_MIN, piece.bars - count), notes: notes.map((n) => ({ ...n, bar: shift(n.bar) })) };
   const out = <T>(perBar: T[]) => perBar.filter((_, bar) => !inRange(bar, range));
-  const kept = movedRepeats(piece, shift, (r) => !inRange(r.startBar, range) && !inRange(r.endBar, range));
+  const repeats = movedRepeats(piece, shift, (r) => !inRange(r.startBar, range) && !inRange(r.endBar, range));
   // a cut last bar makes another bar the short one (core_09.AC30)
   // the later bars keep their key and their time, whatever bar they move to (core_09.AC107, AC108)
-  const timed = withMetersPerBar(withKeysPerBar({ ...moved, ...kept }, out(keysPerBar(piece))), out(metersPerBar(piece)));
+  const timed = withMetersPerBar(withKeysPerBar({ ...moved, ...repeats }, out(keysPerBar(piece))), out(metersPerBar(piece)));
   return keepInBars(withSlurs(withRests(timed, rests.map((r) => ({ ...r, bar: shift(r.bar) }))), slurs));
 }
 
@@ -163,8 +169,11 @@ export function insertBars(before: EditorPiece, at: number, clip: Clip, times = 
     }
     // a copied line stands where no line of its hand does: under one that does, the pasted notes still sound as copied (core_09.AC110)
     for (const o of clip.octaves ?? []) {
-      const line = { ...o, from: { ...o.from, bar: at + offset + o.from.bar }, to: { ...o.to, bar: at + offset + o.to.bar } }, [a, b] = octaveSpan(next, line);
-      if (!(next.octaves ?? []).some((x) => x.hand === o.hand && octaveSpan(next, x)[0] <= b && a <= octaveSpan(next, x)[1])) next = withOctaves(next, [...(next.octaves ?? []), line]);
+      const line = shiftedLines([o], (bar) => at + offset + bar)[0]!;
+      if (!lineBetween(next, next.octaves ?? [], o.hand, ...lineSpan(next, line))) next = withOctaves(next, [...(next.octaves ?? []), line]);
+    }
+    for (const w of shiftedLines(clip.wedges ?? [], (bar) => at + offset + bar)) {
+      if (!lineBetween(next, next.wedges ?? [], w.hand, ...lineSpan(next, w))) next = withWedges(next, [...(next.wedges ?? []), w]);
     }
   }
   // bars put in after the short last bar make another bar the short one (core_09.AC30)
@@ -325,7 +334,7 @@ export function pasteStep(warned: PasteWarning | null, piece: EditorPiece, selec
 }
 
 /**
- * The first bar `after` differs from `before` in (its notes, placed rests, slurs, octave lines or repeats; changes of key or time; with fewer bars the last one
+ * The first bar `after` differs from `before` in (its notes, placed rests, slurs, octave lines, wedges or repeats; changes of key or time; with fewer bars the last one
  * left, with more the first new one), or null when only the whole piece changed (title, tempo, key): undo and redo turn
  * to that bar's page (ft_1_02a.AC11).
  */
@@ -342,6 +351,7 @@ export function changedBar(before: EditorPiece, after: EditorPiece): number | nu
   differ(before.rests ?? [], after.rests ?? [], (r) => [r.bar]);
   differ(before.slurs ?? [], after.slurs ?? [], (s) => [s.from.bar]);
   differ(before.octaves ?? [], after.octaves ?? [], (o) => [o.from.bar]);
+  differ(before.wedges ?? [], after.wedges ?? [], (w) => [w.from.bar]);
   differ(before.repeats ?? [], after.repeats ?? [], (r) => [r.startBar]);
   differ(before.keys ?? [], after.keys ?? [], (k) => [k.bar]);
   differ(before.meters ?? [], after.meters ?? [], (m) => [m.bar]);
