@@ -4,6 +4,7 @@ import { playsSongs } from '../core/young/youngPlayer';
 import { conceptRowsLayout } from '../core/layout/conceptRows';
 import { ART_DETAIL } from '../core/layout/frame';
 import { FOCUS_LAYOUT, type FocusLayout } from '../core/layout/focus';
+import { MARK } from '../core/text/marks';
 import { strings, t, type StringKey as TextKey } from '../core/text/strings';
 import { ROOM_OBJECTS, roomPlan, type RoomObject } from '../core/layout/room';
 import { rectCentre, rectRight, type Rect } from '../core/layout/rect';
@@ -21,6 +22,13 @@ import { keepRoom, roomLeft, type RoomErrands, type RoomShown } from './room/roo
 import { playerStats } from '../core/progression/playerStats';
 import { SKILL_AXES } from '../core/progression/skillChart';
 import { skillOfLadder, type Skill } from '../core/progression/skillLevels';
+import { StaffView } from './ui/staff/StaffView';
+import { layoutInRect } from '../core/layout/staffSettings';
+import { staffSpaceLimits } from '../core/layout/canvasSize';
+import { levelAhead, levelExample, type LevelExample } from '../core/piece/levelExample';
+import type { LadderRow } from '../core/concepts';
+import { LEVEL_LADDERS } from './profile/ladders';
+import { ListenAlong } from './practice/ListenAlong';
 import { ladderDots, symbolBitmap } from './ui/pixel/skillArt';
 import type { CornerSymbol } from './ui/pixel/cornerArt';
 import type { PianoPlay, PianoTarget } from './ui/piano/PianoNavigator';
@@ -198,11 +206,15 @@ const CARD_ROW = 11;
 const CARD_ROW_GAP = 5;
 const CARD_MARK_WIDTH = 19;
 const CARD_NUMBER_WIDTH = 12;
-/** The room the backpack takes over the card's top right corner. */
-const CARD_CORNER = 20;
+/** The sheet of a ladder's next level (ft_0_10.AC19): the height of the line over it. */
+const CARD_NEXT_HEAD = 18;
+/** The ink of the notes the student knows already on it, so the new ones stand out with no colour of right or wrong (d384). */
+const NOTE_KNOWN = 0x9a9aa6;
+/** At the top rank, where the line under the bar is missing, Close stands this far in from the card's top right corner: clear of the report's sign and the backpack over it. */
+const CARD_CORNER = 58;
 /** The player's face on the card: the room it stands in and the gap to the name, in cells, and how much of the head shows, in fine pixels. */
 const CARD_FACE = { w: 29, gap: 4, rows: 52 } as const;
-const CLOSE = { width: 22, height: 16 } as const;
+const CLOSE = { width: 26, height: 12 } as const;
 /** The rows Kiur's board grows by for the words under its two pictures. */
 const KIUR_WORD_ROWS = 13;
 /** The room a board's scroll keeps round its choices for its rolls, in cells: over the top, under the foot, at each side. */
@@ -272,6 +284,15 @@ export class ProfileDashboardScene extends RoomPictureScene {
   /** Of them, the skills' rows and the open skill's train button, null while nothing trains it. */
   private cardRows: readonly PixelButton[] = [];
   private cardTrain: PixelButton | null = null;
+  /** The card's buttons line by line, as Up and Down go through them; none while a sheet lies on it. */
+  private cardLines: PixelButton[][] = [];
+  /** The concept ladder whose next level lies on the card as a sheet (ft_0_10.AC19), by id; its row's button on the card. */
+  private cardLadder: string | null = null;
+  private ladderButtons = new Map<string, PixelButton>();
+  /** The example on the sheet, its staff, and its sound while it plays. */
+  private example: { ladder: string; shown: LevelExample } | null = null;
+  private exampleStaff: StaffView | null = null;
+  private exampleHeard: ListenAlong | null = null;
   /** The stand's panel of trainers is open over the room (ft_1_08.AC11): its pictures are then the only buttons the keyboard reaches. */
   private standOpen = false;
   private standButtons: PixelButton[] = [];
@@ -450,6 +471,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
     // between the intro's steps Esc does nothing: its spotlight and talks take it
     if (this.introStage) return;
     // Esc and Back close the player's card first
+    if (this.cardLadder !== null) return this.closeNext();
     if (this.cardOpen) {
       this.showCard(false);
       return;
@@ -501,7 +523,15 @@ export class ProfileDashboardScene extends RoomPictureScene {
       return true;
     }
     const { focusedButton } = this;
-    if (!this.cardOpen || !focusedButton) return false;
+    if (!this.cardOpen || this.cardLadder !== null || !focusedButton) return false;
+    // Up and Down go line by line: a skill's row is as wide as the card, so by the middles of the buttons a line would be skipped
+    const line = this.cardLines.findIndex((of) => of.includes(focusedButton));
+    if (line >= 0 && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+      const to = this.cardLines.at((line + (e.key === 'ArrowUp' ? -1 : 1)) % this.cardLines.length)!, middle = (b: PixelButton) => b.rect.x + b.rect.width / 2;
+      const away = (b: PixelButton) => Math.abs(middle(b) - middle(focusedButton));
+      this.focusOn(this.cardRows.includes(focusedButton) ? to[0] : [...to].sort((a, b) => away(a) - away(b))[0]);
+      return true;
+    }
     if (e.key === 'ArrowLeft' && focusedButton === this.cardTrain) {
       this.focusOn(this.cardRows[SKILL_AXES.indexOf(this.cardSkill)]);
       return true;
@@ -566,8 +596,15 @@ export class ProfileDashboardScene extends RoomPictureScene {
   private showCard(open: boolean): void {
     // the card and the backpack's menu never lie one over the other: opening the card closes the backpack
     if (open) this.closeMenu();
+    const byKeys = this.focusedButton !== undefined;
     this.cardOpen = open;
+    this.cardLadder = null;
+    this.hushExample();
     this.redraw();
+    if (!open) return;
+    // the keyboard starts on the open skill's row, not on what lies nearest the shield
+    this.focusOn(this.cardRows[SKILL_AXES.indexOf(this.cardSkill)]);
+    if (!byKeys) this.hideFocus();
   }
 
   /** Opening the backpack closes the player's card. */
@@ -671,6 +708,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
   /** A scene object is reused on every visit: each visit to the room decides its sky again (ft_1_14 AC8). */
   override create(): void {
     this.cardOpen = false;
+    this.cardLadder = null;
     this.standOpen = false;
     this.kiurOpen = false;
     this.meet = 'shut';
@@ -754,6 +792,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
     // an exchange still playing when the room closes is silenced and not kept
     this.events.once('shutdown', () => {
       if (this.over) contextOf(this).placeSounds?.setPlaying(false);
+      this.hushExample();
       this.over?.stop();
       this.trainer = null;
       this.book = null;
@@ -763,8 +802,10 @@ export class ProfileDashboardScene extends RoomPictureScene {
 
   override update(time: number): void {
     super.update(time);
+    const sounding = this.exampleHeard?.changed();
+    if (sounding) this.exampleStaff?.setCursor(sounding);
     // while Kiur or the teacher asks or speaks, or the phrase book is open, the room is not left alone
-    if (this.over || this.talk) this.touched = true;
+    if (this.over || this.talk || this.exampleHeard) this.touched = true;
     // left alone long enough, the room goes visiting the island's open scenes by itself (ft_1_17.AC4); never in the
     // self-playing demo, never with reduced motion
     if (this.touched || this.lastInput === null) this.lastInput = time;
@@ -776,6 +817,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
   }
 
   protected override clear(): void {
+    this.exampleStaff = null;
     this.over?.clear();
     this.trainerLayer?.destroy();
     this.trainerLayer = null;
@@ -3052,7 +3094,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
     const y = Math.max(0, Math.floor((this.mainRows - h) / 2));
     // the room behind it darkens, and a press there closes the card
     const shade = this.add.rectangle(0, 0, width, height, 0x000000, 0.5).setOrigin(0, 0).setInteractive();
-    shade.on('pointerup', () => this.showCard(false));
+    shade.on('pointerup', () => this.back());
     this.root.add(shade);
     // the card itself takes its presses, so only a press beside it closes it
     this.root.add(new PixelImage(this, x, y, panelBitmap(CARD_WIDTH, h, 'panel')).setInteractive());
@@ -3071,13 +3113,20 @@ export class ProfileDashboardScene extends RoomPictureScene {
       this.label(left, barY + CARD_BAR_ROWS, toNext, C.white, { sharp: true });
     }
     const skillsTop = y + CARD_PAD + CARD_LINE + barBlock + CARD_GAP;
+    // at the end of the line under the bar, for the backpack and the report's sign stay over the card's corner and may be pressed from here
+    const closeAt = toNext === null
+      ? { x: x + CARD_WIDTH - CARD_PAD - CLOSE.width / 2 - CARD_CORNER, y: y + CARD_PAD + 2 }
+      : { x: x + CARD_WIDTH - CARD_PAD - CLOSE.width / 2, y: y + CARD_PAD + CARD_LINE + CARD_BAR_ROWS + 5 };
+    const close = this.button({ ...closeAt, ...CLOSE, label: t('card.close'), sharp: true, icon: TOOL_ICONS.close, iconOnly: true, tooltip: t('card.close'), onClick: () => { if (this.cardLadder !== null || this.tapSettled) this.back(); } });
+    const row = this.cardLadder === null ? undefined : profiles.conceptRows.find((r) => r.id === this.cardLadder);
+    this.cardLines = [];
+    if (row) return [...this.nextLevel(row, { x: x + CARD_PAD, y: skillsTop, w: CARD_WIDTH - 2 * CARD_PAD, h: y + h - CARD_PAD - skillsTop }), close, look];
     const skills = SKILL_AXES.map((skill, i) => this.skillRow(skill, x, skillsTop + CARD_SKILL.row * i));
-    const feeders = this.skillDetail(this.cardSkill, x, skillsTop + skillsBlock + CARD_GAP);
+    const { ladders, lines, train } = this.skillDetail(this.cardSkill, x, skillsTop + skillsBlock + CARD_GAP);
     this.cardRows = skills;
-    this.cardTrain = feeders.at(-1) ?? null;
-    // left of the backpack, which stays over the card's corner and may be opened from here
-    const close = this.button({ x: x + CARD_WIDTH - CARD_PAD - CLOSE.width / 2 + 2 - CARD_CORNER, y: y + CARD_PAD + 2, ...CLOSE, label: t('card.close'), sharp: true, icon: TOOL_ICONS.close, iconOnly: true, tooltip: t('card.close'), onClick: () => this.showCard(false) });
-    return [close, look, ...skills, ...feeders];
+    this.cardTrain = train;
+    this.cardLines = [[close, look], ...skills.map((b) => [b]), ...lines, ...(train ? [[train]] : [])];
+    return [close, look, ...skills, ...ladders, ...(train ? [train] : [])];
   }
 
   /** Shows `skill`'s detail on the card. */
@@ -3119,7 +3168,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
    * What a skill is made of, under the skills: its concept ladders, a dot per level (d361), and what else the save counts of it.
    * Its button opens what trains it (ft_1_47 rule 4): Kiur's asking when questions on it are due, else its trainer.
    */
-  private skillDetail(skill: Skill, x: number, top: number): PixelButton[] {
+  private skillDetail(skill: Skill, x: number, top: number): { ladders: PixelButton[]; lines: PixelButton[][]; train: PixelButton | null } {
     const { profiles } = contextOf(this);
     const rows = profiles.conceptRows.filter((row) => skillOfLadder(row.id) === skill);
     const left = x + CARD_PAD;
@@ -3127,12 +3176,15 @@ export class ProfileDashboardScene extends RoomPictureScene {
     // the letters give way to small pictures: TODO(painter, R2) in core_22
     const symbols = rows.map((row) => symbolBitmap(row.kind, row.reached > 0, 'card'));
     const symbolRoom = Math.max(0, ...symbols.map((b) => b.width)) + 2;
-    const { cells, lines } = conceptRowsLayout(rows, CARD_WIDTH - 2 * CARD_PAD, symbolRoom, CARD_ROW_GAP);
-    rows.forEach((row, i) => {
+    const { cells, lines: count } = conceptRowsLayout(rows, CARD_WIDTH - 2 * CARD_PAD, symbolRoom, CARD_ROW_GAP);
+    this.ladderButtons = new Map(rows.map((row, i) => {
       const cell = cells[i]!;
       const rowX = left + cell.x;
       const rowY = top + CARD_ROW * cell.line;
       const symbol = symbols[i]!;
+      // a dark plate under each row says that it can be pressed
+      const plate = { x: rowX - 1, y: rowY - 1, w: cell.w + 2, h: CARD_ROW - 1 };
+      this.root.add(this.add.rectangle(plate.x, plate.y, plate.w, plate.h, PALETTE[C.panelDark]).setOrigin(0, 0));
       if (cell.symbol) this.root.add(new PixelImage(this, rowX, rowY, symbol));
       const textX = rowX + (cell.symbol ? symbolRoom : 0);
       if (row.mark !== undefined) this.label(textX, rowY + 1, row.mark, row.reached > 0 ? C.white : C.dim, { sharp: true });
@@ -3142,13 +3194,16 @@ export class ProfileDashboardScene extends RoomPictureScene {
       reached.x = numberX + CARD_NUMBER_WIDTH - reached.width;
       const dots = ladderDots(row.reached, row.top, 3, 1, row.earned);
       this.root.add(new PixelImage(this, numberX + CARD_NUMBER_WIDTH + 3, rowY + Math.floor((symbol.height - dots.height) / 2), dots));
-    });
+      return [row.id, this.ladderButton(row, plate)];
+    }));
+    const ladders = [...this.ladderButtons.values()];
+    const lines = Array.from({ length: count }, (_, line) => ladders.filter((_b, i) => cells[i]!.line === line));
     const stats = playerStats(profiles.profile, profiles.progress);
     const counts: [string, number][] = skill === 'repertoire'
       ? [[t('card.pieces'), stats.piecesPlayed], [t('card.passes'), stats.passes], [t('card.fiveStars'), stats.fiveStarPieces], [t('card.wins'), stats.wins]]
       : [];
     counts.forEach(([label, value], i) => {
-      const lineY = top + CARD_ROW * lines + CARD_LINE * i + 1;
+      const lineY = top + CARD_ROW * count + CARD_LINE * i + 1;
       this.label(left, lineY, label, C.dim, { sharp: true });
       const shown = this.label(0, lineY, String(value), C.white, { sharp: true });
       shown.x = left + CARD_COUNT_WIDTH - shown.width;
@@ -3159,12 +3214,96 @@ export class ProfileDashboardScene extends RoomPictureScene {
     const feeder = feederScene(onStand ? opens : 'piano');
     const scene = feeder === 'menu' ? this.pianoOpens(feeder) : feeder;
     const due = this.dueNow.filter((c) => feedsAxis(KNOWLEDGE_RULES.skills, skill, c.topic));
-    if (scene === null && due.length === 0) return [];
+    if (scene === null && due.length === 0) return { ladders, lines, train: null };
     const label = t(due.length > 0 ? 'card.asks' : 'card.train', { skill: t(`skill.${skill}`) });
-    return [this.button({
+    const train = this.button({
       x: x + CARD_WIDTH - CARD_PAD - CARD_TRAIN.width / 2, y: top + CARD_DETAIL_HEIGHT - CARD_TRAIN.height / 2, ...CARD_TRAIN, label, sharp: true, icon: TOOL_ICONS.play, iconOnly: true, tooltip: label,
       onClick: () => (due.length > 0 ? startScene(this, 'kiurAsks', { cards: due }) : scene !== null && startScene(this, scene)),
-    })];
+    });
+    return { ladders, lines, train };
+  }
+
+  /** A concept ladder's row as a button: a press shows its next level (ft_0_10.AC19). It lights up under the pointer, as a skill's row does. */
+  private ladderButton(row: LadderRow, box: Rect): PixelButton {
+    const lit = this.add.rectangle(box.x, box.y, box.w, box.h, PALETTE[C.white], 0.15).setOrigin(0, 0).setVisible(false);
+    this.root.add(lit);
+    const step = [row.mark, levelAhead(row)].filter((part) => part !== undefined).join(' ');
+    const label = t(row.reached < row.top ? 'card.next' : 'card.last', { step });
+    return this.button({
+      ...rectCentre(box), label, tooltip: label, sharp: true, picture: createBitmap(box.w, box.h),
+      onHover: (over) => lit.active && lit.setVisible(over),
+      onClick: () => this.openNext(row.id),
+    });
+  }
+
+  private openNext(ladder: string): void {
+    const byKeys = this.focusedButton !== undefined;
+    this.cardLadder = ladder;
+    this.redraw();
+    if (byKeys) this.focusOn(this.cardButtons[0]);
+  }
+
+  /** From the sheet back to the card, the keyboard on the row it was opened from. */
+  private closeNext(): void {
+    const from = this.cardLadder!, byKeys = this.focusedButton !== undefined;
+    this.cardLadder = null;
+    this.hushExample();
+    // the sheet's Close and the card's stand in one place: a double tap closes one of them
+    this.answered();
+    this.redraw();
+    if (byKeys) this.focusOn(this.ladderButtons.get(from));
+  }
+
+  /**
+   * The next level of a concept ladder as a sheet over the card's skills (ft_0_10.AC19): the ladder's symbol and mark, the
+   * number of the level and its dots, and its example on the staff, the known notes fainter than the new thing, with a button that plays it.
+   * A climbed ladder shows its last level. Returns its buttons.
+   */
+  private nextLevel(row: LadderRow, box: Rect): PixelButton[] {
+    const { profiles } = contextOf(this), { scale } = this.px;
+    const level = levelAhead(row);
+    if (this.example?.ladder !== row.id || this.example.shown.level !== level) this.example = { ladder: row.id, shown: levelExample(LEVEL_LADDERS.find((l) => l.id === row.id)!, level, LEVEL_LADDERS) };
+    const { chart, fresh } = this.example.shown;
+    const middle = box.y + CARD_NEXT_HEAD / 2, textY = Math.round(middle - CAP_HEIGHT / 2);
+    const symbol = symbolBitmap(row.kind, true, 'card');
+    this.root.add(new PixelImage(this, box.x, Math.round(middle - symbol.height / 2), symbol));
+    let x = box.x + symbol.width + 4;
+    if (row.mark !== undefined) x += this.label(x, textY, row.mark, C.white, { sharp: true }).width + 6;
+    // the level reached in gold and the way to the next in white, so the next one never looks earned
+    if (row.reached < row.top) x += this.label(x, textY, String(row.reached), C.gold, { sharp: true }).width + 4;
+    x += this.label(x, textY, row.reached < row.top ? `${MARK.to} ${level}` : String(level), row.reached < row.top ? C.white : C.gold, { sharp: true }).setName(`card:next:${row.id}:${level}`).width + 6;
+    const dots = ladderDots(row.reached, row.top, 5, 1, row.earned);
+    this.root.add(new PixelImage(this, x, Math.round(middle - dots.height / 2), dots));
+    const on = this.exampleHeard !== null, label = t(on ? 'practice.listenStop' : 'practice.listen');
+    const listen = this.button({ x: box.x + box.w - CARD_TRAIN.width / 2, y: middle, ...CARD_TRAIN, label, tooltip: label, sharp: true, icon: TOOL_ICONS[on ? 'stop' : 'sound'], iconOnly: true, onClick: () => this.hearExample(chart) });
+    const sheet = { x: this.root.x + box.x * scale, y: this.root.y + (box.y + CARD_NEXT_HEAD) * scale, w: box.w * scale, h: (box.h - CARD_NEXT_HEAD) * scale };
+    const layout = layoutInRect(chart, { viewport: { width: sheet.w, height: sheet.h }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming }, [4, 2]);
+    this.exampleStaff = this.own(new StaffView(this, layout, undefined, { noteNames: false, fingers: false }, { x: sheet.x, y: sheet.y }, [], { x: sheet.x, width: sheet.w }));
+    this.exampleStaff.setInks(new Map(fresh.length === 0 ? [] : chart.notes.flatMap((_, i) => (fresh.includes(i) ? [] : [[i, NOTE_KNOWN] as const]))));
+    this.exampleHeard?.relight();
+    return [listen];
+  }
+
+  /** Plays the example, or stops it; the room is quiet meanwhile. */
+  private hearExample(chart: Chart): void {
+    if (this.exampleHeard) this.hushExample();
+    else {
+      const { audio, placeSounds } = contextOf(this);
+      placeSounds?.setPlaying(true);
+      this.exampleHeard = new ListenAlong(audio.piano, audio.clock);
+      this.exampleHeard.start(chart, 100, () => {
+        this.hushExample();
+        this.redraw();
+      });
+    }
+    this.redraw();
+  }
+
+  private hushExample(): void {
+    if (!this.exampleHeard) return;
+    this.exampleHeard.stop();
+    this.exampleHeard = null;
+    contextOf(this).placeSounds?.setPlaying(false);
   }
 
   /**

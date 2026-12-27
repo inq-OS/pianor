@@ -788,7 +788,7 @@ export const helpText = {
 
   'help.yourCard.title': 'Your card',
   'help.yourCard.what': 'What you have reached: your rank, all your XP and six skills.',
-  'help.yourCard.do': 'Press a skill to see what it is made of, and to train it.',
+  'help.yourCard.do': 'Press a skill to see what it is made of, and to train it. Press a row of dots to see what comes next.',
   'help.yourCard.end': 'XP only grows. Nothing you do takes any away.',
   'help.yourCard.at.look': 'Change how you look.',
   'help.yourCard.at.reading': 'Reading: notes from the staff.',
@@ -797,6 +797,7 @@ export const helpText = {
   'help.yourCard.at.ear': 'Ear: finding what you hear.',
   'help.yourCard.at.theory': 'Theory: how music is built.',
   'help.yourCard.at.pieces': 'Pieces: what you have played and learned.',
+  'help.yourCard.at.next': 'One dot is one step. Press the row to see and hear what comes next.',
   'help.yourCard.at.train': 'Train this skill now.',
 
   'help.kiurBoard.title': 'What Kiur offers',

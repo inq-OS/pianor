@@ -1,7 +1,8 @@
-// Covers ft_1_79.AC5 to AC7 and ft_0_10.AC13.
+// Covers ft_1_79.AC5 to AC7 and ft_0_10.AC13, AC19.
 import type { Page } from '@playwright/test';
 import { LITTLE_STEPS, clickButton, expectNoErrors, openGame, openPiece, playAtPace, playWithKeys, playWithVirtualPiano, sceneButton, sceneTexts, toScoreScreen, waitForScene } from './helpers';
 import { expect, test } from './fixtures';
+import { call, choose, shot } from './pianoKeys';
 
 /** The six skills on the player's card (ft_1_79): each with its level and bar, and what a pressed one is made of. */
 
@@ -65,6 +66,64 @@ test.describe('the six skills (ft_1_79)', () => {
       await page.keyboard.press('ArrowLeft');
       expect(await focused()).toBe(skill);
     }
+    expectNoErrors(errors);
+  });
+
+  test('ft_0_10.AC19 a pressed ladder shows its next level on a staff and plays it; Esc goes back to the card, then to the room', async ({ page }) => {
+    const errors = await openRoom(page);
+    await openCard(page);
+    const sheet = () => page.evaluate(() => {
+      const { example, exampleStaff, exampleHeard } = window.__game.scene.getScene('profile') as unknown as { example: { shown: { chart: { notes: { midi: number }[] }; fresh: number[] } } | null; exampleStaff: object | null; exampleHeard: object | null };
+      return { staff: exampleStaff !== null, heard: exampleHeard !== null, fresh: example ? [...new Set(example.shown.fresh.map((i) => example.shown.chart.notes[i]!.midi))] : [] };
+    });
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'What comes next: C4 4'));
+    await expect.poll(() => named(page, 'next')).toEqual(['card:next:reading-c4:4']);
+    expect(await sheet()).toEqual({ staff: true, heard: false, fresh: [67] });
+    await shot(page, 'next-reading');
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Listen'));
+    expect((await sheet()).heard).toBe(true);
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Stop'));
+    expect((await sheet()).heard).toBe(false);
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Listen'));
+    await page.keyboard.press('Escape');
+    await expect.poll(() => named(page, 'ladder')).toHaveLength(9);
+    expect(await sheet()).toMatchObject({ staff: false, heard: false });
+    for (const [skill, row] of [['Rhythm', 2], ['Technique', 6], ['Ear', 3]] as const) {
+      await clickButton(page, 'profile', await sceneButton(page, 'profile', skill));
+      await clickButton(page, 'profile', await sceneButton(page, 'profile', `What comes next: ${row}`));
+      expect((await sheet()).staff).toBe(true);
+      await shot(page, `next-${skill}`);
+      await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Close'));
+    }
+    // the second tap of a double tap on the sheet's Close leaves the card open
+    await page.evaluate(() => {
+      const scene = window.__game.scene.getScene('profile') as unknown as { openNext(ladder: string): void; cardButtons: { labelText: string; press(): void }[] };
+      scene.openNext('ear');
+      for (let tap = 0; tap < 2; tap++) scene.cardButtons.find((b) => b.labelText === 'Close')!.press();
+    });
+    expect(await named(page, 'skill')).toHaveLength(6);
+    await page.keyboard.press('Escape');
+    await expect.poll(() => named(page, 'skill')).toEqual([]);
+    expectNoErrors(errors);
+  });
+
+  test('ft_0_10.AC19 by keyboard and by the piano: a ladder\'s row opens its next level, and going back stands on the row', async ({ page }) => {
+    const errors = await openRoom(page);
+    await openCard(page);
+    const focused = () => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { focusedButton?: { labelText: string } }).focusedButton?.labelText);
+    await page.keyboard.press('ArrowDown');
+    expect(await focused()).toBe('Reading');
+    // past the six skills to the first line of ladders
+    for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowDown');
+    const row = await focused();
+    expect(row).toBe('What comes next: C4 4');
+    await page.keyboard.press('Enter');
+    expect(await focused()).toBe('Listen');
+    await page.keyboard.press('Escape');
+    expect(await focused()).toBe(row);
+    await call(page, 'profile');
+    await choose(page, 'profile', /^What comes next: C4 4$/);
+    await expect.poll(() => named(page, 'next')).toEqual(['card:next:reading-c4:4']);
     expectNoErrors(errors);
   });
 

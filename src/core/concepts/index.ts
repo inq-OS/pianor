@@ -13,5 +13,7 @@ export type { ColdRow } from './coldCheck.ts';
 export { GAP_RULE, gapFactor, itemDemand, latestAnswers, LEVEL_RISE, levelItems, passesLevel, riseLevel, seldomAsked } from './studentLevel.ts';
 export { ladderRows } from './ladderRows.ts';
 export type { LadderRow } from './ladderRows.ts';
+export { ladderExample, quarterBars } from './ladderExample.ts';
+export type { LadderExample } from './ladderExample.ts';
 export { conceptProblems, conceptSchema, describeConcept, judgeConcept, NAMED_CONCEPTS, parseConcept } from './rule.ts';
 export type { Concept, ConceptContext, ConceptVerdict, NoteSelector } from './rule.ts';

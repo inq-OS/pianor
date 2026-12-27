@@ -787,7 +787,7 @@ export const helpTextEt: Record<keyof typeof helpText, string> = {
 
   'help.yourCard.title': 'Sinu kaart',
   'help.yourCard.what': 'Kuhu oled jõudnud: sinu aste, kogu XP ja kuus oskust.',
-  'help.yourCard.do': 'Vajuta oskust, et näha, millest see koosneb, ja seda harjutada.',
+  'help.yourCard.do': 'Vajuta oskust, et näha, millest see koosneb, ja seda harjutada. Vajuta täppide rida, et näha, mis tuleb järgmisena.',
   'help.yourCard.end': 'XP ainult kasvab. Miski ei võta seda ära.',
   'help.yourCard.at.look': 'Muuda oma välimust.',
   'help.yourCard.at.reading': 'Lugemine: noodid joonestikult.',
@@ -796,6 +796,7 @@ export const helpTextEt: Record<keyof typeof helpText, string> = {
   'help.yourCard.at.ear': 'Kuulmine: leida, mida kuuled.',
   'help.yourCard.at.theory': 'Teooria: kuidas muusika on üles ehitatud.',
   'help.yourCard.at.pieces': 'Lood: mida oled mänginud ja õppinud.',
+  'help.yourCard.at.next': 'Üks täpp on üks aste. Vajuta rida, et näha ja kuulda, mis tuleb järgmisena.',
   'help.yourCard.at.train': 'Harjuta seda oskust kohe.',
 
   'help.kiurBoard.title': 'Mida Kiur pakub',
