@@ -23,8 +23,8 @@ async function pasteWarned(page: Page): Promise<void> {
   }, PASTE_CONFIRM_MS);
 }
 
-/** The page position of where a right-hand note at this bar, eighth and pitch goes. */
-async function canvasPoint(page: Page, place: { bar: number; start: number; step: Step; octave?: number }): Promise<{ x: number; y: number }> {
+/** The page position of where a note at this bar, eighth and pitch goes, of the right hand unless `hand` says the left. */
+async function canvasPoint(page: Page, place: { hand?: 'RH' | 'LH'; bar: number; start: number; step: Step; octave?: number }): Promise<{ x: number; y: number }> {
   return page.evaluate(
     (p) => {
       const scene = window.__game.scene.getScene('editor');
@@ -1552,8 +1552,11 @@ test.describe('piece maker: the left click, the bubble on a note or a rest, and 
     await openEditor(page);
     for (const [bar, start, step] of [[0, 0, 'E'], [0, 960, 'G'], [1, 0, 'F'], [1, 960, 'A'], [2, 0, 'G']] as const) await clickNote(page, bar, start, step);
     await expect.poll(async () => (await written(page)).notes.length).toBe(5);
+    const left = await canvasPoint(page, { hand: 'LH', bar: 0, start: 960, step: 'C', octave: 3 });
+    await page.mouse.click(left.x, left.y);
+    await expect.poll(async () => (await written(page)).notes.length).toBe(6);
     await page.keyboard.press('Escape');
-    const octaves = () => page.evaluate(() => (window.__game.scene.getScene('editor').history.present as { notes: { octave: number }[] }).notes.map((n) => n.octave));
+    const octaves = () => page.evaluate(() => (window.__game.scene.getScene('editor').history.present as { notes: { hand: string; octave: number }[] }).notes.slice().sort((a, b) => b.hand.localeCompare(a.hand)).map((n) => n.octave));
     const lines = () => page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { layout: { octaves?: { kind: string }[] } }).layout.octaves?.map((o) => o.kind) ?? []);
     const drawnAt = () => canvasPoint(page, { bar: 0, start: 0, step: 'E', octave: 4 });
     const shot = async (name: string) => { if (process.env.OCTAVE_SHOTS) await page.screenshot({ path: `${process.env.OCTAVE_SHOTS}/${name}.png` }); };
@@ -1570,16 +1573,20 @@ test.describe('piece maker: the left click, the bubble on a note or a rest, and 
     await page.mouse.move(point.x, point.y, { steps: 3 });
     await expect.poll(() => ghosts(page)).toBeGreaterThan(0);
     await shot('bars-menu');
-    expect(await octaves()).toEqual([4, 4, 4, 4, 4]);
+    expect(await octaves()).toEqual([4, 4, 4, 4, 4, 3]);
     await page.mouse.click(point.x, point.y);
-    await expect.poll(octaves).toEqual([5, 5, 5, 5, 4]);
+    await expect.poll(octaves).toEqual([5, 5, 5, 5, 4, 3]);
     expect(await lines()).toEqual(['8va']);
     // the keyboard's cursor stays on the note it was on
     expect((await keyState(page)).cursor).toMatch(/^RH:0:0:E5/);
     await shot('bars-done');
+    // T opens the same choices by number; any other key takes none of the octave lines, the arrow only moves the cursor
+    await page.keyboard.press('KeyT');
+    await page.keyboard.press('ArrowRight');
+    expect(await octaves()).toEqual([5, 5, 5, 5, 4, 3]);
     // the same press again takes it away
     await clickButton(page, 'editor', await eightVa(5));
-    await expect.poll(octaves).toEqual([4, 4, 4, 4, 4]);
+    await expect.poll(octaves).toEqual([4, 4, 4, 4, 4, 3]);
     expect(await lines()).toEqual([]);
     await page.keyboard.press('Escape');
     // from one note to the note clicked next
@@ -1587,10 +1594,14 @@ test.describe('piece maker: the left click, the bubble on a note or a rest, and 
     await clickButton(page, 'editor', await eightVa());
     const end = await canvasPoint(page, { bar: 1, start: 0, step: 'F' });
     await page.mouse.move(end.x, end.y, { steps: 3 });
-    expect(await octaves()).toEqual([4, 4, 4, 4, 4]);
+    expect(await octaves()).toEqual([4, 4, 4, 4, 4, 3]);
     await shot('note-pick');
+    // a slip onto the other hand says why, and the pick goes on
+    await page.mouse.click(left.x, left.y);
+    await expect.poll(() => status(page)).toContain('one hand');
+    expect(await octaves()).toEqual([4, 4, 4, 4, 4, 3]);
     await page.mouse.click(end.x, end.y);
-    await expect.poll(octaves).toEqual([5, 5, 5, 4, 4]);
+    await expect.poll(octaves).toEqual([5, 5, 5, 4, 4, 3]);
     expect(await lines()).toEqual(['8va']);
     // a note put under the line is written where it was clicked and sounds an octave higher
     expect(await drawnAt()).not.toEqual(await canvasPoint(page, { bar: 0, start: 0, step: 'E', octave: 5 }));

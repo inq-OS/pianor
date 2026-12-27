@@ -897,8 +897,9 @@ export class EditorScene extends PixelScene {
   private previewOctave(g: Phaser.GameObjects.Graphics, layout: StaffLayout, { ref, kind }: { ref: NoteRef; kind: OctaveLine }, hit: Hit | null): void {
     const S = layout.staffSpace, from = layout.notes.find((n) => n.index === this.indexOf(ref));
     if (from && layout.systems[from.system]?.page === this.page) g.lineStyle(Math.max(1, S * 0.12), DEFAULT_THEME.cursor, 0.9).strokeEllipse(from.x, this.staffTop + from.y, from.headRx * 2 + S * 0.6, from.headRy * 2 + S * 0.6);
+    // off a note a click only ends the pick, so no line is shown there
     const into = hit?.kind === 'note' ? this.refOf(hit.noteIndex) : null;
-    this.drawMarks(g, layout, this.marksOf(`octave:${kind}:${hit?.kind === 'note' ? hit.noteIndex : ''}`, () => octaveInto(this.piece, ref, into ?? ref, kind)));
+    if (into && hit?.kind === 'note') this.drawMarks(g, layout, this.marksOf(`octave:${kind}:${hit.noteIndex}`, () => octaveInto(this.piece, ref, into, kind)));
   }
 
   /** A waiting pre-note (ft_1_02d.AC26): the small head the click would write, at the pitch under the pointer. */
@@ -1682,9 +1683,13 @@ export class EditorScene extends PixelScene {
 
   /** T: the tie and slur items that apply here, each with its own number whatever is left out (ft_1_02d.AC35), or why there are none. */
   private openArcKeyMenu(): void {
-    const items = this.arcItems();
+    // from the keyboard the hand is the cursor's, not that of a bubble opened before
+    this.bubbleHand = null;
+    const curves = this.curveItems(), items = [...curves, ...this.octaveItems()];
     if (items.length === 0) return this.say(t(this.selected || this.barSel ? 'editor.tie.all.none' : 'editor.arc.none'), MESSAGE_MS);
-    this.openKeyMenu('ties', items, 0, ITEM_MENU_CELL, items.length, items.map((item, i) => item.shortcut ?? String(i + 1)));
+    // no other key takes an octave line by itself: only a tie or slur is the menu's own first choice (core_09.AC110)
+    const first = curves.length > 0 ? 0 : items.length;
+    this.openKeyMenu('ties', items, first, ITEM_MENU_CELL, items.length, items.map((item, i) => item.shortcut ?? String(i + 1)));
   }
 
   /**
@@ -2474,8 +2479,13 @@ export class EditorScene extends PixelScene {
   /** The click on the note a waiting tie or slur ends on: the pick ends and the edit is made from its first note. */
   private endPick(ref: NoteRef): void {
     const from = this.arcFrom, octave = this.octaveFrom;
+    if (octave) {
+      const edit = octaveInto(this.piece, octave.ref, ref, octave.kind);
+      // a slip onto the other hand says why, and the pick goes on
+      if (edit.ok) this.disarm();
+      return this.applyOctave(edit, octave.ref);
+    }
     this.disarm();
-    if (octave) return this.applyOctave(octaveInto(this.piece, octave.ref, ref, octave.kind), octave.ref);
     if (from) this.apply(arcInto(this.piece, from, ref), from);
   }
 
@@ -4259,7 +4269,7 @@ export class EditorScene extends PixelScene {
         ? { label: t(`editor.acc.${sign}`), icon: itemPicture(sign), fineIcon: true, tooltip: t('editor.acc.tip'), shortcut: EDITOR_KEYS.accidentals.label, onClick: () => undefined, menu: { items: () => this.accidentalItems(), cell: ITEM_MENU_CELL, columns: 3 } }
         : paste,
       note || sel ? { label: t('editor.delete'), icon: TOOL_ICONS.trash, shortcut: EDITOR_KEYS.delete.label, onClick: () => (sel ? this.change(clearBars(this.piece, sel)) : this.deleteSelected()) } : null,
-      arcs.length > 0 ? { label: t('editor.arc.menu'), icon: sel ? TOOL_ICONS.slur : itemPicture('tie'), fineIcon: !sel, shortcut: EDITOR_KEYS.ties.label, onClick: () => undefined, menu: { items: () => this.arcItems(), cell: ITEM_MENU_CELL, columns: arcs.length } } : null,
+      arcs.length > 0 ? { label: t('editor.arc.menu'), icon: itemPicture('curves'), fineIcon: true, shortcut: EDITOR_KEYS.ties.label, onClick: () => undefined, menu: { items: () => this.arcItems(), cell: ITEM_MENU_CELL, columns: arcs.length } } : null,
       onNote({ label: note?.dynamic ?? t('editor.dyn.off'), icon: note?.dynamic ? dynamicPicture(note.dynamic) : TOOL_ICONS.blank, ...(note?.dynamic ? { fineIcon: true, keepCase: true } : {}), tooltip: note?.dynamic ? t('editor.dyn.tip') : `${t('editor.dyn.off')}: ${t('editor.dyn.tip')}`, shortcut: EDITOR_KEYS.dynamics.label, onClick: () => undefined, menu: { items: () => this.dynamicItems(), cell: ITEM_MENU_CELL, columns: 7 } }),
       note
         ? { label: t('editor.finger.menu'), icon: TOOL_ICONS.fingers, shortcut: EDITOR_KEYS.fingers.label, onClick: () => undefined, menu: { items: () => this.fingerItems(), cell: FINGER_MENU_CELL, columns: 6 } }
