@@ -6,7 +6,11 @@ import { describe, expect, it } from 'vitest';
 import { abcPitch } from '../../src/core/chart/pitch';
 import { cleanTitle, toAbc, toMeta } from '../../src/core/editor/abc';
 import { toChart } from '../../src/core/editor/chart';
-import { setGrace } from '../../src/core/editor/graces';
+import { setGraces } from '../../src/core/editor/graces';
+import { withKeysPerBar, withMetersPerBar } from '../../src/core/editor/changes';
+import { toggleOrnament } from '../../src/core/editor/ornaments';
+import { fromChart } from '../../src/core/editor/fromChart';
+import { ORNAMENT_KINDS } from '../../src/core/chart/ornaments';
 import { toggleTie } from '../../src/core/editor/ties';
 import { EDITOR_LENGTHS, emptyPiece, setBpm, setFinger, LENGTH_TICKS, type Edit, midiOf, placeNote, placeRest, restLengthFor, type EditorLength, type EditorNote, type EditorPiece } from '../../src/core/editor/model';
 import { layoutStaff } from '../../src/core/layout/staff';
@@ -74,16 +78,21 @@ describe('ABC from the editor', () => {
     expect(toMeta(emptyPiece({ title: 'Mine', hands: 'LH', beats: 4, bars: 2 }), { id: 'own-mine', level: 2, author: '  ' }).source).toBe('written in Pianor by a player');
   });
 
-  it('any piece the editor can make compiles, and its chart has exactly the editor\'s notes, ties and pre-notes (property) (core_09.AC35, core_09.AC55)', async () => {
+  it('any piece the editor can make compiles, and its chart has exactly the editor\'s notes, ties, pre-notes, ornaments and changes of key and time (property) (core_09.AC35, core_09.AC55, core_09.AC105 to core_09.AC108)', async () => {
     const lengths: readonly EditorLength[] = EDITOR_LENGTHS;
     const steps = ['C', 'D', 'E', 'F', 'G', 'A', 'B'] as const;
     await fc.assert(fc.property(
       fc.constantFrom<2 | 3 | 4>(2, 3, 4), fc.constantFrom('RH' as const, 'LH' as const, 'both' as const),
       fc.array(fc.record({ hand: fc.constantFrom('RH' as const, 'LH' as const), bar: fc.integer({ min: 0, max: 2 }), slot: fc.integer({ min: 0, max: 15 }), length: fc.constantFrom(...lengths), pitch: fc.integer({ min: 0, max: 27 }), rest: fc.integer({ min: 0, max: 4 }),
         // a pre-note on the note just placed (d121): this many steps away (0 is none), with its own accidental and slash; then perhaps a tie
-        grace: fc.integer({ min: -3, max: 3 }), graceAlter: fc.constantFrom<-1 | 0 | 1>(-1, 0, 1), slash: fc.boolean(), tie: fc.boolean() }), { maxLength: 24 }),
-      (beats, hands, wanted) => {
-        let piece = emptyPiece({ title: 'Random', hands, beats, bars: 3 });
+        grace: fc.integer({ min: -3, max: 3 }), graceAlter: fc.constantFrom<-1 | 0 | 1>(-1, 0, 1), slash: fc.boolean(), tie: fc.boolean(),
+        second: fc.integer({ min: 0, max: 3 }), ornament: fc.option(fc.constantFrom(...ORNAMENT_KINDS)) }), { maxLength: 24 }),
+      // the key and the time of each bar: the first bar's time is `beats`
+      fc.array(fc.integer({ min: -7, max: 7 }), { minLength: 3, maxLength: 3 }), fc.array(fc.constantFrom<2 | 3 | 4>(2, 3, 4), { minLength: 2, maxLength: 2 }),
+      (beats, hands, wanted, keys, times) => {
+        const perBar = [beats, ...times];
+        const barStarts = perBar.map((_, b) => perBar.slice(0, b).reduce((sum, m) => sum + m * 480, 0));
+        let piece = withMetersPerBar(withKeysPerBar(emptyPiece({ title: 'Random', hands, beats, bars: 3 }), keys.map((fifths) => ({ fifths, mode: 'major' as const }))), perBar.map((b) => ({ beats: b })));
         for (const w of wanted) {
           // one in five is a rest the author placed
           const edit = w.rest === 0
@@ -94,12 +103,15 @@ describe('ABC from the editor', () => {
           const ref = { hand: w.hand, bar: w.bar, start: w.slot * 120, step: steps[w.pitch % 7]!, octave: 2 + Math.floor(w.pitch / 7) };
           if (w.grace !== 0) {
             const g = w.pitch + w.grace;
-            const graced = setGrace(piece, ref, { step: steps[((g % 7) + 7) % 7]!, octave: 2 + Math.floor(g / 7), alter: w.graceAlter, slash: w.slash });
+            const at = (pitch: number, alter: -1 | 0 | 1) => ({ step: steps[((pitch % 7) + 7) % 7]!, octave: 2 + Math.floor(pitch / 7), alter });
+            const graced = setGraces(piece, ref, [at(g, w.graceAlter), ...(w.second > 0 ? [at(g + w.second, 0)] : [])], w.slash);
             if (graced.ok) piece = graced.piece;
           }
+          const signed = w.ornament === null ? null : toggleOrnament(piece, ref, w.ornament);
+          if (signed?.ok) piece = signed.piece;
           // a tie into the note before it, when there is one of the same pitch: a pre-note may now sit on a tie's second note
           if (w.tie) {
-            const before = piece.notes.find((n) => n.hand === w.hand && n.step === ref.step && n.octave === ref.octave && n.bar * beats * 480 + n.start + LENGTH_TICKS[n.length] === w.bar * beats * 480 + ref.start);
+            const before = piece.notes.find((n) => n.hand === w.hand && n.step === ref.step && n.octave === ref.octave && barStarts[n.bar]! + n.start + LENGTH_TICKS[n.length] === barStarts[w.bar]! + ref.start);
             const tied = before ? toggleTie(piece, before) : null;
             if (tied?.ok) piece = tied.piece;
           }
@@ -112,14 +124,18 @@ describe('ABC from the editor', () => {
         }
         expect(result.compiled.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
         const chart = result.compiled.chart!;
-        const bar = beats * 480;
-        const expected = piece.notes.map((n) => ({ track: n.hand.toLowerCase(), tick: n.bar * bar + n.start, dur: LENGTH_TICKS[n.length], midi: midiOf(n.step, n.octave) }))
+        const expected = piece.notes.map((n) => ({ track: n.hand.toLowerCase(), tick: barStarts[n.bar]! + n.start, dur: LENGTH_TICKS[n.length], midi: midiOf(n.step, n.octave) + n.alter }))
           .sort((a, b) => a.track.localeCompare(b.track) || a.tick - b.tick || a.midi - b.midi);
         const actual = chart.notes.map((n) => ({ track: n.track, tick: n.tick, dur: n.dur, midi: n.midi })).sort((a, b) => a.track.localeCompare(b.track) || a.tick - b.tick || a.midi - b.midi);
         expect(actual).toEqual(expected);
         expect(chart.bars).toHaveLength(3);
         // the chart the editor draws while writing is exactly the chart the game will play, its graces included (core_09.AC35)
         expect(toChart(piece, { id: 'own-test', level: 5 })).toEqual(chart);
+        // and read back it is the same music, nothing listed as left out
+        const back = fromChart(chart);
+        expect(back.ok && back.problems).toEqual([]);
+        // but the rests, which the piece maker fills in itself
+        if (back.ok) expect({ ...toChart({ ...back.piece, hands: piece.hands }, { id: 'own-test', level: 5 }), rests: chart.rests }).toEqual(chart);
       },
     ), { numRuns: 300 });
   });

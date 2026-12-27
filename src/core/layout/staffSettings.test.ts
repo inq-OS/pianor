@@ -5,7 +5,7 @@ import littleSteps from '../../../tests/golden/little-steps.chart.json';
 import { chartWith } from '../../../tests/helpers/charts';
 import { chartSchema, sliceChart } from '../chart';
 import { layoutStaff } from './staff';
-import { DEFAULT_STAFF_SETTINGS, READABLE_STAFF_SPACE, followOf, layoutForSettings, layoutOnPaper, layoutWholeOnPaper, layoutSection, staffSettingsSchema, type StaffSettings } from './staffSettings';
+import { DEFAULT_STAFF_SETTINGS, READABLE_STAFF_SPACE, followOf, layoutForSettings, layoutOnPaper, layoutOverFoot, layoutWholeOnPaper, layoutSection, staffSettingsSchema, type StaffSettings } from './staffSettings';
 
 /** The practice screen's staff area at 1366x768 (the window minus 52 art pixels of bars at 4x). */
 const LAPTOP = { width: 1366, height: 768 - 52 * 4 };
@@ -169,5 +169,24 @@ describe('ft_1_39.AC12 a lesson\'s staff stays on its paper', () => {
     expect(five.systems).toHaveLength(1);
     expect(five.staffSpace).toBeGreaterThan(layoutForSettings(bars(5), options, settings).staffSpace);
     expect(layoutOnPaper(bars(4), options, settings)).toEqual(layoutForSettings(bars(4), options, settings));
+  });
+});
+
+describe('a staff over what stands at the foot of its paper', () => {
+  const paper = { width: 1920, height: 540 }, foot = 190;
+  const lay = (height: number) => layoutOnPaper(steps, { viewport: { ...paper, height } }, DEFAULT_STAFF_SETTINGS);
+  const past = (layout: ReturnType<typeof lay>) => layout.systems.at(-1)!.cursorTipY + foot - paper.height;
+
+  it('ft_1_39.AC23 leaves the foot free and keeps the notes as big as the rest of the paper holds', () => {
+    const layout = layoutOverFoot(lay, paper.height, past, 8);
+    expect(past(lay(paper.height))).toBeGreaterThan(0);
+    expect(past(layout)).toBeLessThanOrEqual(0);
+    expect(layout.height).toBe(paper.height);
+    // no more is given up than the foot itself takes
+    expect(layout.staffSpace).toBeGreaterThanOrEqual(lay(paper.height - foot).staffSpace);
+  });
+
+  it('is left as it is where the foot is free already', () => {
+    expect(layoutOverFoot(lay, paper.height, () => 0, 8)).toEqual(lay(paper.height));
   });
 });

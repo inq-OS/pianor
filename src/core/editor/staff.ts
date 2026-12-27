@@ -10,7 +10,8 @@ import { layoutStaff, type BarSpacing, type StaffLayout, type StaffLayoutOptions
 import { toChart } from './chart';
 import type { ActionTarget } from './hitTest';
 import { keyNames } from './key';
-import { barTicks, handsOf, LENGTH_TICKS, placedRests, slotsFor, tickOf, type EditorHand, type EditorPiece } from './model';
+import { keyAtBar, wholeBarAt } from './changes';
+import { handsOf, LENGTH_TICKS, placedRests, slotsFor, tickOf, type EditorHand, type EditorPiece } from './model';
 
 /**
  * The staff positions every staff keeps room for: one ledger line below and above, C4 to A5 on the treble staff and E2
@@ -62,9 +63,9 @@ export function editorSpacing(piece: EditorPiece): BarSpacing[] {
 
 /** Every bar full of eighths: the widest a bar of this meter can be, which the staff size leaves room for. */
 function fullBars(piece: EditorPiece): BarSpacing[] {
-  const eighths = barTicks(piece) / NOTE_TICKS.eighth;
-  const columns = Array.from({ length: eighths }, (_, i) => ({ tick: i * NOTE_TICKS.eighth, width: columnWidth(NOTE_TICKS.eighth) }));
-  return Array.from({ length: piece.bars }, () => ({ columns }));
+  return Array.from({ length: piece.bars }, (_, bar) => ({
+    columns: Array.from({ length: wholeBarAt(piece, bar) / NOTE_TICKS.eighth }, (_c, i) => ({ tick: i * NOTE_TICKS.eighth, width: columnWidth(NOTE_TICKS.eighth) })),
+  }));
 }
 
 type Viewport = StaffLayoutOptions['viewport'];
@@ -139,7 +140,7 @@ export function shadowsFor(piece: EditorPiece, layout: StaffLayout): Shadow[] {
     const system = layout.systems[bar.system]!;
     for (const staff of system.staves) {
       const hand: EditorHand = staff.trackId === 'lh' ? 'LH' : 'RH';
-      const position = tonicPosition(piece, staff.clef);
+      const position = tonicPosition(keyAtBar(piece, bar.index), staff.clef);
       for (const start of slotsFor(piece, hand, bar.index)) {
         const x = bar.columns?.find((c) => c.tick === start)?.x;
         if (x === undefined) continue;
@@ -243,7 +244,8 @@ export function snapBar(layout: StaffLayout, page: number, point: { x: number; y
 export function keyNameSpot(layout: StaffLayout, system: number): { x: number; y: number } | null {
   const line = layout.systems[system];
   if (!line) return null;
-  const signs = layout.keySignature.filter((k) => k.system === system);
+  // the signature at the line's start, not a change of key later in it (core_09.AC107)
+  const signs = layout.keySignature.filter((k) => k.system === system && k.bar === undefined);
   const clefs = layout.clefs.filter((c) => c.system === system);
   const xs = signs.length > 0 ? signs.map((k) => k.x) : clefs.map((c) => c.x + c.w / 2);
   const x = xs.length > 0 ? (Math.min(...xs) + Math.max(...xs)) / 2 : line.left;
