@@ -73,8 +73,8 @@ test.describe('the six skills (ft_1_79)', () => {
     const errors = await openRoom(page);
     await openCard(page);
     const sheet = () => page.evaluate(() => {
-      const { example, exampleStaff, exampleHeard } = window.__game.scene.getScene('profile') as unknown as { example: { shown: { chart: { notes: { midi: number }[] }; fresh: number[] } } | null; exampleStaff: object | null; exampleHeard: object | null };
-      return { staff: exampleStaff !== null, heard: exampleHeard !== null, fresh: example ? [...new Set(example.shown.fresh.map((i) => example.shown.chart.notes[i]!.midi))] : [] };
+      const { example, exampleStaff, exampleHeard } = window.__game.scene.getScene('profile') as unknown as { example: { shown: { chart: { notes: { midi: number }[] }; known: number[] } } | null; exampleStaff: object | null; exampleHeard: object | null };
+      return { staff: exampleStaff !== null, heard: exampleHeard !== null, fresh: example ? [...new Set(example.shown.chart.notes.filter((_, i) => !example.shown.known.includes(i)).map((n) => n.midi))] : [] };
     });
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'What comes next: C4 4'));
     await expect.poll(() => named(page, 'next')).toEqual(['card:next:reading-c4:4']);
@@ -103,6 +103,22 @@ test.describe('the six skills (ft_1_79)', () => {
     });
     expect(await named(page, 'skill')).toHaveLength(6);
     await page.keyboard.press('Escape');
+    await expect.poll(() => named(page, 'skill')).toEqual([]);
+    expectNoErrors(errors);
+  });
+
+  test('ft_0_10.AC19 at the top rank the card\'s Close stands clear of the XP and closes the card', async ({ page }) => {
+    const errors = await openRoom(page, { reading: 100000 });
+    await openCard(page);
+    await expect.poll(() => named(page, 'skill')).toHaveLength(6);
+    await shot(page, 'top-rank');
+    const clear = await page.evaluate(() => {
+      const { root, cardButtons } = window.__game.scene.getScene('profile') as unknown as { root: { list: { text?: string; x: number; y: number; width: number }[] }; cardButtons: { labelText: string; rect: { x: number; y: number } }[] };
+      const close = cardButtons.find((b) => b.labelText === 'Close')!.rect;
+      return root.list.filter((o) => o.text?.includes('XP')).every((o) => o.x + o.width <= close.x || o.y + 8 <= close.y);
+    });
+    expect(clear).toBe(true);
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Close'));
     await expect.poll(() => named(page, 'skill')).toEqual([]);
     expectNoErrors(errors);
   });

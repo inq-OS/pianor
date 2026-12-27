@@ -210,8 +210,6 @@ const CARD_NUMBER_WIDTH = 12;
 const CARD_NEXT_HEAD = 18;
 /** The ink of the notes the student knows already on it, so the new ones stand out with no colour of right or wrong (d384). */
 const NOTE_KNOWN = 0x9a9aa6;
-/** At the top rank, where the line under the bar is missing, Close stands this far in from the card's top right corner: clear of the report's sign and the backpack over it. */
-const CARD_CORNER = 58;
 /** The player's face on the card: the room it stands in and the gap to the name, in cells, and how much of the head shows, in fine pixels. */
 const CARD_FACE = { w: 29, gap: 4, rows: 52 } as const;
 const CLOSE = { width: 26, height: 12 } as const;
@@ -3086,15 +3084,18 @@ export class ProfileDashboardScene extends RoomPictureScene {
     // lost at every rank up
     const xp = stats.xpForLevel === null ? t('menu.xpTop', { xp: stats.totalXp }) : t('card.xpTotal', { xp: stats.totalXp });
     const toNext = stats.xpForLevel === null ? null : t('card.toNext', { xp: stats.xpIntoLevel, next: stats.xpForLevel, level: stats.level + 1 });
-    const barBlock = toNext === null ? 0 : CARD_BAR_ROWS + CARD_LINE;
+    // the top rank has no bar and no next one, but keeps their room: Close stands at the end of it
+    const barBlock = CARD_BAR_ROWS + CARD_LINE;
     const skillsBlock = CARD_SKILL.row * SKILL_AXES.length;
     const h = 2 * CARD_PAD + CARD_LINE + barBlock + CARD_GAP + skillsBlock + CARD_GAP + CARD_DETAIL_HEIGHT;
     const { width, height } = this.px;
     const x = Math.floor((width - CARD_WIDTH) / 2);
     const y = Math.max(0, Math.floor((this.mainRows - h) / 2));
+    // the second tap of a double tap that took the sheet away does not close the card too
+    const stepBack = () => { if (this.cardLadder !== null || this.tapSettled) this.back(); };
     // the room behind it darkens, and a press there closes the card
     const shade = this.add.rectangle(0, 0, width, height, 0x000000, 0.5).setOrigin(0, 0).setInteractive();
-    shade.on('pointerup', () => this.back());
+    shade.on('pointerup', stepBack);
     this.root.add(shade);
     // the card itself takes its presses, so only a press beside it closes it
     this.root.add(new PixelImage(this, x, y, panelBitmap(CARD_WIDTH, h, 'panel')).setInteractive());
@@ -3106,7 +3107,9 @@ export class ProfileDashboardScene extends RoomPictureScene {
     look.attach(picture);
     const name = this.label(left, y + CARD_PAD, profiles.profile.name, C.gold, { sharp: true });
     const rank = this.label(name.x + name.width + 8, y + CARD_PAD, t('menu.level', { level: stats.level }), C.white, { sharp: true });
-    this.label(rank.x + rank.width + 8, y + CARD_PAD, xp, C.white, { sharp: true });
+    // the long line of the top rank goes in the bar's room, clear of the signs over the card's corner
+    if (toNext === null) this.label(left, y + CARD_PAD + CARD_LINE + CARD_BAR_ROWS + 1, xp, C.white, { sharp: true });
+    else this.label(rank.x + rank.width + 8, y + CARD_PAD, xp, C.white, { sharp: true });
     if (toNext !== null && stats.xpForLevel !== null) {
       const barY = y + CARD_PAD + CARD_LINE + 1;
       this.root.add(new PixelBar(this, left, barY, x + CARD_WIDTH - CARD_PAD - left, 5, stats.xpIntoLevel / stats.xpForLevel));
@@ -3114,10 +3117,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
     }
     const skillsTop = y + CARD_PAD + CARD_LINE + barBlock + CARD_GAP;
     // at the end of the line under the bar, for the backpack and the report's sign stay over the card's corner and may be pressed from here
-    const closeAt = toNext === null
-      ? { x: x + CARD_WIDTH - CARD_PAD - CLOSE.width / 2 - CARD_CORNER, y: y + CARD_PAD + 2 }
-      : { x: x + CARD_WIDTH - CARD_PAD - CLOSE.width / 2, y: y + CARD_PAD + CARD_LINE + CARD_BAR_ROWS + 5 };
-    const close = this.button({ ...closeAt, ...CLOSE, label: t('card.close'), sharp: true, icon: TOOL_ICONS.close, iconOnly: true, tooltip: t('card.close'), onClick: () => { if (this.cardLadder !== null || this.tapSettled) this.back(); } });
+    const close = this.button({ x: x + CARD_WIDTH - CARD_PAD - CLOSE.width / 2, y: y + CARD_PAD + CARD_LINE + CARD_BAR_ROWS + 5, ...CLOSE, label: t('card.close'), sharp: true, icon: TOOL_ICONS.close, iconOnly: true, tooltip: t('card.close'), onClick: stepBack });
     const row = this.cardLadder === null ? undefined : profiles.conceptRows.find((r) => r.id === this.cardLadder);
     this.cardLines = [];
     if (row) return [...this.nextLevel(row, { x: x + CARD_PAD, y: skillsTop, w: CARD_WIDTH - 2 * CARD_PAD, h: y + h - CARD_PAD - skillsTop }), close, look];
@@ -3263,7 +3263,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
     const { profiles } = contextOf(this), { scale } = this.px;
     const level = levelAhead(row);
     if (this.example?.ladder !== row.id || this.example.shown.level !== level) this.example = { ladder: row.id, shown: levelExample(LEVEL_LADDERS.find((l) => l.id === row.id)!, level, LEVEL_LADDERS) };
-    const { chart, fresh } = this.example.shown;
+    const { chart, known } = this.example.shown;
     const middle = box.y + CARD_NEXT_HEAD / 2, textY = Math.round(middle - CAP_HEIGHT / 2);
     const symbol = symbolBitmap(row.kind, true, 'card');
     this.root.add(new PixelImage(this, box.x, Math.round(middle - symbol.height / 2), symbol));
@@ -3279,7 +3279,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
     const sheet = { x: this.root.x + box.x * scale, y: this.root.y + (box.y + CARD_NEXT_HEAD) * scale, w: box.w * scale, h: (box.h - CARD_NEXT_HEAD) * scale };
     const layout = layoutInRect(chart, { viewport: { width: sheet.w, height: sheet.h }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming }, [4, 2]);
     this.exampleStaff = this.own(new StaffView(this, layout, undefined, { noteNames: false, fingers: false }, { x: sheet.x, y: sheet.y }, [], { x: sheet.x, width: sheet.w }));
-    this.exampleStaff.setInks(new Map(fresh.length === 0 ? [] : chart.notes.flatMap((_, i) => (fresh.includes(i) ? [] : [[i, NOTE_KNOWN] as const]))));
+    this.exampleStaff.setInks(new Map(known.map((i) => [i, NOTE_KNOWN])));
     this.exampleHeard?.relight();
     return [listen];
   }
