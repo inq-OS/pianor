@@ -620,15 +620,17 @@ export class StaffView {
     this.helperShare = share;
     const faded = (css: string) => (share === 1 ? css : `#${mixColour(theme.paper, Number.parseInt(css.slice(1), 16), share).toString(16).padStart(6, '0')}`);
     const helpStyle = { ...style, color: faded(theme.hint) };
+    // names in a row are what is read there (`nameRow`): bigger, and as dark as the notes' own signs, the fingers beside them too
+    const nameStyle = layout.nameSize === undefined ? helpStyle : { ...style, fontSize: `${Math.round(layout.staffSpace * layout.nameSize)}px`, color: faded(theme.chordName) };
     const at = (slot: number) => layout.notes[slot]!;
     // a chord's name stands on a second line under its notes (core_09.AC59), one text per line so each sits on its own line
-    this.labels = new LazyTexts((slot) => this.own(scene.add.text(origin.x + at(slot).column, origin.y + at(slot).labelY, at(slot).label.split('\n')[0] ?? '', helpStyle).setOrigin(0.5)));
+    this.labels = new LazyTexts((slot) => this.own(scene.add.text(origin.x + at(slot).column, origin.y + at(slot).labelY, at(slot).label.split('\n')[0] ?? '', nameStyle).setOrigin(0.5)));
     this.nameLabels = new LazyTexts((slot) => {
       const name = at(slot).label.split('\n')[1];
       return name === undefined ? null : this.own(scene.add.text(origin.x + at(slot).column, origin.y + at(slot).labelY + LABEL_LINE * layout.staffSpace, name, { ...style, color: faded(theme.chordName) }).setOrigin(0.5));
     });
     // a finger sits beside its head, level with it; the text is set by setHints
-    this.fingerTexts = new LazyTexts((slot) => this.own(scene.add.text(origin.x + at(slot).fingerX, origin.y + at(slot).y, '', helpStyle).setOrigin(0.5)));
+    this.fingerTexts = new LazyTexts((slot) => this.own(scene.add.text(origin.x + at(slot).fingerX, origin.y + at(slot).y, '', { ...helpStyle, color: nameStyle.color }).setOrigin(0.5)));
     this.scoreTexts = new LazyTexts((slot) => this.own(scene.add.text(origin.x + at(slot).column, origin.y + at(slot).scoreY, '', { ...style, color: '#1b1b2f' }).setOrigin(0.5).setVisible(false)));
     for (const n of layout.notes) {
       if (n.dynamic) {

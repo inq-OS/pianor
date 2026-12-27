@@ -125,3 +125,23 @@ export function layoutWholeOnPaper(chart: Chart, options: StaffLayoutOptions, se
   const paged = layoutOnPaper(chart, options, settings), count = chart.bars.length;
   return paged.pageCount === 1 ? paged : layoutInRect(chart, options, [1, 2, 3].map((lines) => Math.ceil(count / lines)));
 }
+
+/** How often the paper is made lower for what stands at its foot. */
+const FOOT_TRIES = 12;
+/**
+ * A staff on a paper `height` high with something under it: `lay` lays it out for a height, `past` tells how far (pixels) what stands
+ * under it then reaches past the paper's foot, 0 or less where it fits. The staff is laid out over the foot's own room, as big as
+ * that leaves it, and never smaller than `least` for it; the paper keeps its height.
+ */
+export function layoutOverFoot(lay: (height: number) => StaffLayout, height: number, past: (layout: StaffLayout) => number, least: number): StaffLayout {
+  let layout = lay(height), room = height;
+  for (let tries = 0; tries < FOOT_TRIES && layout.staffSpace > least + 1; tries++) {
+    const over = past(layout);
+    if (over <= 0) break;
+    room -= Math.max(1, over);
+    const lower = lay(room);
+    if (!lower.fits) break;
+    layout = lower;
+  }
+  return { ...layout, height };
+}

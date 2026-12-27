@@ -49,6 +49,8 @@ export interface PianoPlay {
   /** Just before a thing chosen is pressed; `back` follows unless the press led elsewhere. */
   readonly pressing?: () => void;
   readonly back?: () => void;
+  /** A layer (a bug report, the help) stood over a play that `when` keeps from the notes, a bar that runs: it is asked anew, as the hands had left the keys. */
+  readonly anew?: () => void;
   /** The thing chosen asks for another (the last bar of a section after the first): the notes come up again for it, on their first page. */
   readonly asks?: () => boolean;
   /** The music goes on under the notes (a band that waits for nobody): only the keys are the notes'. */

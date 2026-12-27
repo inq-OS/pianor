@@ -3,7 +3,7 @@ import type { NoteEvent } from '../judge/types';
 import { RELEASES } from '../judge/timing';
 import { LessonRun } from './run';
 import type { LessonSource } from './source';
-import { touchedAs, type KeyHeld, howTouched } from './touch';
+import { showsBars, touchedAs, type KeyHeld, howTouched } from './touch';
 import type { LessonItem } from './lesson';
 
 type Phrase = Pick<LessonItem, 'answer' | 'slurs' | 'signs' | 'beats' | 'hairpins' | 'words'>;
@@ -181,4 +181,13 @@ it('ft_1_39.AC12 a touched note off the asked pace alone is told from one held o
   expect(howTouched({ ...right, paceRight: false }, true)).toBe('correct');
   expect(howTouched({ ...right, paceRight: false, heldRight: false }, false)).toBe('wrong');
   expect(howTouched({ ...right, loudRight: false }, true)).toBe('wrong');
+});
+
+it('ft_1_39.AC23 room for bars over the notes is kept where holds or loudness are asked, not for the pace alone', () => {
+  const plain: Phrase = { answer: [60, 62, 64, 65] };
+  expect(showsBars({ ...plain, words: [[0, '♩ = 120']] })).toBe(false);
+  expect(showsBars({ ...plain, slurs: [[0, 3]] })).toBe(true);
+  expect(showsBars({ ...plain, signs: [[1, 'staccato']] })).toBe(true);
+  expect(showsBars({ ...plain, signs: [[1, 'accent']] })).toBe(true);
+  expect(showsBars({ ...plain, hairpins: [[0, 3, 'crescendo']] })).toBe(true);
 });
