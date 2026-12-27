@@ -161,7 +161,7 @@ export const TOOL_ICONS = nameIcons('tool', {
   /** The ornament signs (core_09.AC106), as the staff prints them. */
   trill: art(['..w........', '.www.......', '..w.w.ww.w.', '..w.ww..w.w', '..w.w......', '..w.w......', '...ww......']),
   upperMordent: art(['...........', '..w...w...w', '.w.w.w.w.w.', 'w...w...w..', '...........']),
-  lowerMordent: art(['.....w.....', '.....w.....', '..w..ww...w', '.w.w.w.w.w.', 'w...ww..w..', '.....w.....', '.....w.....']),
+  lowerMordent: art(['.....w.....', '.....w.....', '.....w.....', '..w..ww...w', '.w.w.w.w.w.', 'w...ww..w..', '.....w.....', '.....w.....', '.....w.....']),
   turn: art(['...........', '.ww....www.', 'w..w..w...w', 'w...ww..w.w', '.www....ww.']),
   /** How strong the reading helps stand (ft_1_02d.AC61): a note and its name, the letter's stroke thick, thin or in dots. */
   helpFull: art(['....w......', '....w......', '....w......', '....w..www.', '....w.wwwww', '....w.ww...', '.wwww.ww...', 'wwwww.wwwww', '.www...www.']),

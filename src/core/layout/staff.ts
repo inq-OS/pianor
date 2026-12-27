@@ -808,6 +808,8 @@ function meterPlanOf(chart: Chart): MeterPlan {
 const timeSignatureWidth = (meter: Meter) => meter.sign ? METER_SIGN_WIDTH : Math.max(String(meter.num).length, String(meter.den).length) * (GLYPH.timeSignature.digitHeight * 3) / 5;
 /** The gap after a time signature that changes the meter inside a line, before the bar's notes (core_09.AC78). */
 const METER_CHANGE_GAP = 1;
+/** Room between the signs of a key change and a new time signature in the same bar, so the two read (and are pressed) apart. */
+const KEY_METER_GAP = 0.85;
 
 /** Everything placed per system: staves, clefs, key signatures, bar lines and the bars' x. */
 interface Systems {
@@ -1044,7 +1046,7 @@ function planFrame(chart: Chart, staves: readonly StaffSpec[], keys: KeyPlan, me
     const c = keys.changes.get(bar);
     const meter = meters.changes.get(bar);
     const signs = c ? keyChangeSigns(c.from, c.to, 'treble').length * KEY_STEP : 0;
-    keyRoomOf.set(bar, KEY_CHANGE_LEFT + signs + (meter ? timeSignatureWidth(meter) + METER_CHANGE_GAP : 0) + (repeat ? KEY_CHANGE_REPEAT : 0));
+    keyRoomOf.set(bar, KEY_CHANGE_LEFT + signs + (meter ? (signs > 0 ? KEY_METER_GAP : 0) + timeSignatureWidth(meter) + METER_CHANGE_GAP : 0) + (repeat ? KEY_CHANGE_REPEAT : 0));
   }
   const roomWithKey = (bar: number) => (accidentalPlan.roomTotalOf.get(bar) ?? 0) + (keyRoomOf.get(bar) ?? 0);
   const last = staves.length - 1;
@@ -1217,7 +1219,7 @@ function layoutSystems(staves: readonly StaffSpec[], frame: Frame, vp: StaffLayo
         // a meter change (core_09.AC78): after the bar line and any key change's signs inside a line; at a line start where
         // the line keeps its time signature's room
         const signs = change ? keyChangeSigns(change.from, change.to, 'treble').length * KEY_STEP : 0;
-        const at = k > 0 ? x + (KEY_CHANGE_LEFT + signs + timeSignatureWidth(meter) / 2) * S : staffLeft + timeSignatureX(lineKey) * S;
+        const at = k > 0 ? x + (KEY_CHANGE_LEFT + signs + (signs > 0 ? KEY_METER_GAP : 0) + timeSignatureWidth(meter) / 2) * S : staffLeft + timeSignatureX(lineKey) * S;
         for (const st of infos) out.timeSignatures.push(timeSignatureAt(s, st, meter, at, S));
       }
       x += width;

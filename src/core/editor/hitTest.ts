@@ -47,8 +47,10 @@ function changeSignAt(layout: StaffLayout, bar: StaffLayout['bars'][number], sys
   const signsEnd = inner.left + (bar.rooms[0]?.room ?? 0) * S - S / 2;
   if (x >= signsEnd) return null;
   const time = layout.timeSignatures.find((ts) => ts.system === system && ts.x > bar.x && ts.x < signsEnd);
-  if (time && x >= time.x - S) return { kind: 'time', bar: bar.index };
-  if (layout.keySignature.some((k) => k.bar === bar.index && k.system === system)) return { kind: 'key', staff, system, bar: bar.index, inside: true };
+  const keySigns = layout.keySignature.filter((k) => k.bar === bar.index && k.system === system).map((k) => k.x);
+  // with both signs in the bar the line between them is midway
+  if (time && x >= (keySigns.length > 0 ? (Math.max(...keySigns) + time.x) / 2 : time.x - S)) return { kind: 'time', bar: bar.index };
+  if (keySigns.length > 0) return { kind: 'key', staff, system, bar: bar.index, inside: true };
   return null;
 }
 

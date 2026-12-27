@@ -1504,9 +1504,8 @@ test.describe('piece maker: the left click, the bubble on a note or a rest, and 
     if (process.env.SIGNS_SHOTS) await page.screenshot({ path: `${process.env.SIGNS_SHOTS}/place-bubble.png` });
     await page.mouse.click(key.x, key.y);
     await waitForScene(page, 'circle');
-    await page.keyboard.press('ArrowRight');
-    await page.keyboard.press('Enter');
-    await waitForScene(page, 'editor');
+    await page.evaluate(() => (window.__game.scene.getScene('circle') as unknown as { choose(key: { fifths: number; mode: string }, play: boolean): void }).choose({ fifths: 1, mode: 'major' }, false));
+    await clickButton(page, 'circle', await sceneButton(page, 'circle', 'Set the key: G major'));
     await expect.poll(async () => (await written(page)).keys).toEqual([{ bar: 1, fifths: 1, mode: 'major' }]);
     // the time: tried on the staff first, then taken with the tick
     await clickButton(page, 'editor', await option('Time from this bar'));
@@ -1514,6 +1513,9 @@ test.describe('piece maker: the left click, the bubble on a note or a rest, and 
     if (process.env.SIGNS_SHOTS) await page.screenshot({ path: `${process.env.SIGNS_SHOTS}/time-panel.png` });
     await clickButton(page, 'editor', await timeStep(page, 'meter', '-'));
     expect((await written(page)).meters).toBeUndefined();
+    // the panel and the staff still say where the tried time starts
+    expect(await sceneWords(page, 'editor')).toContain('from bar 2');
+    expect(await ghosts(page)).toBeGreaterThan(0);
     if (process.env.SIGNS_SHOTS) await page.screenshot({ path: `${process.env.SIGNS_SHOTS}/time-try.png` });
     await page.keyboard.press('Enter');
     await expect.poll(async () => (await written(page)).meters).toEqual([{ bar: 1, beats: 3 }]);
@@ -2984,10 +2986,11 @@ test.describe('piece maker: the cursor follows the pointer, the bubble offers wh
     await bubbleAt(page, { bar: 0, start: 0, step: 'E' });
     await clickButton(page, 'editor', await lastButton(page, 'editor', 'Fingers'));
     expect(await lastButton(page, 'editor', 'AUTO')).toBe(-1);
-    // a note with a grace note offers to remove it
+    // a note with a grace note offers to remove it, in the menu of what goes beside the note
     await closeBubble(page, 'editor');
     await changePiece(page, 'grace');
-    expect(await bubbleAt(page, { bar: 0, start: 0, step: 'E' })).toContain('REMOVE GRACE NOTE');
+    await bubbleAt(page, { bar: 0, start: 0, step: 'E' });
+    await clickButton(page, 'editor', await lastButton(page, 'editor', 'Beside this note'));
     // resting on it draws the grace note going in red first (d286)
     const ghostDrawn = () => page.evaluate(() => ((window.__game.scene.getScene('editor') as unknown as { itemGhost: { commandBuffer: unknown[] } | null }).itemGhost?.commandBuffer.length ?? 0));
     const graceAt = await buttonPoint(page, 'editor', await lastButton(page, 'editor', 'REMOVE GRACE NOTE'));

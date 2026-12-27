@@ -96,8 +96,15 @@ describe('the key signature in the editor (core_09.AC8)', () => {
     const sharp = layout.keySignature.find((k) => k.bar === 1)!, time = layout.timeSignatures.find((ts) => ts.x > layout.bars[1]!.x)!;
     expect(hitTest(layout, chart, { x: sharp.x, y })).toEqual({ kind: 'key', staff: 0, system: 0, bar: 1, inside: true });
     expect(hitTest(layout, chart, { x: time.x, y })).toEqual({ kind: 'time', bar: 1 });
+    // the whole of the last sharp is the key's, and the two signs stand clear of each other
+    const last = layout.keySignature.filter((k) => k.bar === 1 && k.staff === 0).at(-1)!;
+    expect(hitTest(layout, chart, { x: last.x + layout.staffSpace * 0.6, y })).toMatchObject({ kind: 'key', bar: 1 });
+    expect(time.x - last.x).toBeGreaterThan(layout.staffSpace * 1.9);
     expect(hitTest(layout, chart, { x: barInner(layout.bars[1]!, layout.staffSpace).left + (layout.bars[1]!.rooms[0]!.room + 1) * layout.staffSpace, y })).toMatchObject({ kind: 'place', bar: 1 });
-    expect(hitTest(layout, chart, { x: layout.bars[2]!.x + layout.staffSpace * 2, y })).toMatchObject({ kind: 'place', bar: 2 });
+    // the bar after the change may stand on the next line
+    const third = layout.bars[2]!, line = layout.systems[third.system]!.staves[0]!;
+    const { left } = barInner(third, layout.staffSpace);
+    expect(hitTest(layout, chart, { x: left + layout.staffSpace * ((third.rooms[0]?.room ?? 0) + 1), y: line.bottomLineY - layout.staffSpace })).toMatchObject({ kind: 'place', bar: 2 });
   });
 
   it('a click in the clef and key area, on the staff, is a key hit even with no key', () => {

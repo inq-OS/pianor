@@ -53,10 +53,10 @@ const wheelMouse = (): Parts => [
   line([pt(3.5, 2.4), pt(3.5, 4.8)], 1.2, W),
 ];
 
-/** An ornament sign from the staff's own strokes (`ORNAMENT_STROKES`), in its pixel icon's box. */
+/** An ornament sign from the staff's own strokes (`ORNAMENT_STROKES`), in its pixel icon's box; the lower mordent's stroke is longer than on the staff, so it is not taken for the upper one. */
 function ornament(kind: OrnamentKind): SharpIcon {
-  const height = kind === 'trill' || kind === 'lowerMordent' ? 7 : 5, scale = 5;
-  return icon(11, height, ORNAMENT_STROKES[kind].map((s) => line(s.points.map((p) => pt(5.5 + p.x * scale, height / 2 + p.y * (scale - 1))), Math.max(0.8, s.width * scale), W)));
+  const height = kind === 'trill' ? 7 : kind === 'lowerMordent' ? 9 : 5, scale = 5;
+  return icon(11, height, ORNAMENT_STROKES[kind].map((s) => line(s.points.map((p) => pt(5.5 + p.x * scale, height / 2 + p.y * (kind === 'lowerMordent' && s.points.length === 2 ? 7.4 : scale - 1))), Math.max(0.8, s.width * scale), W)));
 }
 
 export const EDITOR_ICONS: Readonly<Record<string, () => SharpIcon>> = {

@@ -2174,7 +2174,8 @@ export class EditorScene extends PixelScene {
 
   /** The time panel for the time from `bar` on (core_09.AC109): at the piece's start the whole panel. */
   private openTime(bar: number): void {
-    if (this.panel !== null) this.openPanel('time');
+    // a press on the sign whose panel is open closes it, on another one moves the panel there
+    if (this.panel !== null && this.timeBar !== bar) this.panel = null;
     this.openPanel('time', bar);
   }
 
@@ -4122,14 +4123,19 @@ export class EditorScene extends PixelScene {
       return bar === 0 ? [open] : [open, null, { label: t('editor.timeFrom.remove'), icon: TOOL_ICONS.trash, tooltip: t('editor.timeFrom.remove'), onClick: () => { this.timeBar = bar; this.tryMeter(meterAtBar(this.piece, bar - 1)); } }];
     }
     const numbered = at && hit?.kind !== 'note' ? this.barNumberAt(at) : null;
-    if (numbered !== null) return trimSlots([{ label: t('editor.timePanel'), icon: TOOL_ICONS.timePanel, onClick: () => this.openPanel('time') }, null, null, ...this.fromBarOptions(numbered)]);
+    // one time in it, never two: the piece's own on the first bar, the time from here on a later one
+    if (numbered !== null) {
+      const [key, time] = this.fromBarOptions(numbered);
+      const whole: ToolbarItem | null = numbered === 0 || this.meterAuto ? { label: t('editor.timePanel'), icon: TOOL_ICONS.timePanel, onClick: () => this.openPanel('time') } : null;
+      return trimSlots([whole, null, null, key!, whole ? null : time!]);
+    }
     // the key is changed where it is written: the circle only on the clef or the key signature (ft_1_02d.AC39)
     if (hit?.kind === 'key') {
       const bar = this.keyStart(hit.bar);
       const open = circleItem(() => this.openCircle(bar));
       if (bar === 0) return [open];
       const before = keyAtBar(this.piece, bar - 1);
-      return [open, null, { label: t('editor.keyFrom.remove'), icon: TOOL_ICONS.trash, tooltip: t('editor.keyFrom.remove'), preview: this.barLinePreview(bar), onClick: () => this.chooseKey(before.fifths, before.mode, bar) }];
+      return [open, null, { label: t('editor.keyFrom.remove'), icon: TOOL_ICONS.trash, tooltip: t('editor.keyFrom.remove'), preview: this.keySignsPreview(bar), onClick: () => this.chooseKey(before.fifths, before.mode, bar) }];
     }
     return null;
   }
@@ -4229,6 +4235,7 @@ export class EditorScene extends PixelScene {
     const note = findNote(this.piece, ref);
     const now = note ? ornamentWritten(this.piece, note) : null;
     const graced = note?.grace !== undefined;
+    const room = takesGrace(this.piece, ref);
     const ornaments = ORNAMENT_KINDS.flatMap((kind): MenuItem[] => {
       const edit = toggleOrnament(this.piece, ref, kind);
       const label = t(`editor.ornament.${kind}`);
@@ -4236,9 +4243,10 @@ export class EditorScene extends PixelScene {
     });
     return [
       ...second(1), ...second(-1),
-      ...(takesGrace(this.piece, ref) === null ? [{ label: t('editor.grace'), icon: TOOL_ICONS.grace, tooltip: t('editor.grace.tip'), onPick: () => this.pressGrace() }] : []),
-      ...(graced ? [{ label: t('editor.grace.remove'), icon: TOOL_ICONS.graceRemove, tooltip: t('editor.grace.remove'), preview: this.graceRemovePreview(ref), onPick: () => this.apply(removeGrace(this.piece, ref), ref) }] : []),
+      // greyed, not gone, on a full group, and "remove" comes last: a press more never lands on another choice
+      ...(room === null || room === 'grace-full' ? [{ label: t('editor.grace'), icon: TOOL_ICONS.grace, tooltip: t(room ? 'editor.why.grace-full' : 'editor.grace.tip'), disabled: room !== null, onPick: () => this.pressGrace() }] : []),
       ...ornaments,
+      ...(graced ? [{ label: t('editor.grace.remove'), icon: TOOL_ICONS.graceRemove, tooltip: t('editor.grace.remove'), preview: this.graceRemovePreview(ref), onPick: () => this.apply(removeGrace(this.piece, ref), ref) }] : []),
     ];
   }
 
@@ -4378,6 +4386,22 @@ export class EditorScene extends PixelScene {
       if (!box || box.page !== this.page) return;
       const width = this.layout!.staffSpace * 0.4;
       g.fillStyle(DEFAULT_THEME.cursor, 0.9).fillRect(box.x1 - width / 2, this.staffTop + box.y1, width, box.y2 - box.y1);
+    };
+  }
+
+  /** The signs of the key that starts at bar `at`, shaded red on every staff while the pointer rests on taking the change away (d286). */
+  private keySignsPreview(at: number): (on: boolean) => void {
+    return (on) => {
+      const g = this.itemGhostGraphics();
+      g.clear();
+      const layout = this.layout;
+      const signs = layout?.keySignature.filter((k) => k.bar === at) ?? [];
+      if (!on || !layout || signs.length === 0) return;
+      const system = layout.systems[signs[0]!.system]!;
+      if (system.page !== this.page) return;
+      const S = layout.staffSpace, xs = signs.map((k) => k.x);
+      const left = Math.min(...xs) - S * 0.7, width = Math.max(...xs) + S * 0.7 - left;
+      for (const staff of system.staves) g.fillStyle(DEFAULT_THEME.wrong, 0.4).fillRect(left, this.staffTop + staff.topLineY - S * 1.5, width, staff.bottomLineY - staff.topLineY + S * 2.5);
     };
   }
 
@@ -4711,17 +4735,15 @@ export class EditorScene extends PixelScene {
     // a tried time (ft_1_02d.AC56) takes the rest of the panel: what it keeps, the tick and the cross
     if (this.meterTry) {
       this.timeGroups = [{ line: 0, from: BAR_EDGE, to: meter.end, step: (d) => this.stepMeter(d) }];
-      return this.drawMeterTry(layer, meter.end + GROUP_GAP * 3, lineY(0));
+      return this.drawMeterTry(layer, this.drawFromBar(layer, meter.end + GROUP_GAP * 3, lineY(0)), lineY(0));
     }
     // the time from a later bar (core_09.AC109): the time alone, the bar it starts at, and the cross
     if (this.timeBar > 0) {
       this.timeGroups = [{ line: 0, from: BAR_EDGE, to: meter.end, step: (d) => this.stepMeter(d) }];
       this.pickupText = this.keyLabelText = this.bpmText = null;
       const x = meter.end + GROUP_GAP * 3, y = lineY(0);
-      const label = this.sceneText(x, y - TEXT_RISE, t('editor.timeFrom.bar', { bar: this.timeBar + (this.piece.pickup === undefined ? 1 : 0) }), { color: C.white, shadow: C.groove });
-      layer.add(label);
-      this.buttonOn(layer, { x: x + label.width + GROUP_GAP * 2 + ICON_BUTTON_WIDTH / 2, y, width: ICON_BUTTON_WIDTH, height: BAR_BUTTON_HEIGHT, label: t('editor.meter.try.drop'), icon: TOOL_ICONS.close, iconOnly: true, tooltip: t('editor.meter.try.drop'), onClick: () => this.openPanel('time') });
-      return this.barLinePreview(this.timeBar)(true);
+      this.buttonOn(layer, { x: this.drawFromBar(layer, x, y) + ICON_BUTTON_WIDTH / 2, y, width: ICON_BUTTON_WIDTH, height: BAR_BUTTON_HEIGHT, label: t('editor.meter.try.drop'), icon: TOOL_ICONS.close, iconOnly: true, tooltip: t('editor.meter.try.drop'), onClick: () => this.openPanel('time') });
+      return;
     }
     const pickup = row(meter.end + GROUP_GAP * 2, GROUP_GAP);
     this.pickupText = group(pickup, 0, pickupLabel(this.piece), t('editor.pickup.tip'), (d) => this.stepPickup(d));
@@ -4743,6 +4765,15 @@ export class EditorScene extends PixelScene {
       this.buttonOn(layer, { x: tickAt + ICON_BUTTON_WIDTH / 2, y, width: ICON_BUTTON_WIDTH, height: BAR_BUTTON_HEIGHT, label: t('editor.newCard.start'), icon: TOOL_ICONS.tick, iconOnly: true, tooltip: t('editor.newCard.start'), onClick: () => this.openPanel('time') });
     }
     this.showTimeKeys();
+  }
+
+  /** The bar a time from a later bar starts at, in the panel from `x` and as the heavy line on the staff (core_09.AC109); returns where the panel goes on. */
+  private drawFromBar(layer: Phaser.GameObjects.Container, x: number, y: number): number {
+    if (this.timeBar === 0) return x;
+    const label = this.sceneText(x, y - TEXT_RISE, t('editor.timeFrom.bar', { bar: this.timeBar + (this.piece.pickup === undefined ? 1 : 0) }), { color: C.white, shadow: C.groove });
+    layer.add(label);
+    this.barLinePreview(this.timeBar)(true);
+    return x + label.width + GROUP_GAP * 2;
   }
 
   /**
