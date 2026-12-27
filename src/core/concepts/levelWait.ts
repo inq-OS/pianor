@@ -5,7 +5,7 @@
 import { median } from '../median.ts';
 import type { PracticeRecord } from '../trainer/noteBook.ts';
 import type { Ladder } from './ladder.ts';
-import { addedItems, answerWindow, count, grownFrom, knownItems, latestAnswers, LEVEL_RISE, levelItems, passesLevel, readByItself, TIMED, usualTime } from './studentLevel.ts';
+import { addedItems, answerWindow, count, grownFrom, knownItems, latestAnswers, LEVEL_RISE, levelItems, mostlyMissed, passesLevel, readByItself, TIMED, usualTime } from './studentLevel.ts';
 
 export type LevelWait =
   /** The key's latest answers, right of asked, and how many of so many would do. */
@@ -18,6 +18,14 @@ function worstMissed(record: PracticeRecord, items: ReadonlySet<string>, togethe
   const rows = [...items].filter((item) => together !== null || !readByItself(record, item)).map((item) => ({ item, ...latestAnswers(record, item, LEVEL_RISE.ownAnswers) })).filter((r) => r.asked >= LEVEL_RISE.itemAnswers && r.right < r.asked);
   const worst = rows.sort((a, b) => a.right / a.asked - b.right / b.asked)[0];
   return worst ? { why: 'missed', ...worst, goal: Math.max(worst.right + 1, Math.ceil((together ?? LEVEL_RISE.ownFirstTry) * worst.asked)) } : null;
+}
+
+/** A new key whose very latest answers are mostly wrong, however many were right before. */
+function justMissed(record: PracticeRecord, items: ReadonlySet<string>): LevelWait | null {
+  const item = [...items].find((i) => mostlyMissed(record, i));
+  if (item === undefined) return null;
+  const { asked, right } = latestAnswers(record, item, LEVEL_RISE.itemAnswers);
+  return { why: 'missed', item, right, asked, goal: Math.ceil(LEVEL_RISE.itemFirstTry * asked) };
 }
 
 /** The slowest of the new keys, where they are too slow for the level. */
@@ -33,8 +41,8 @@ function slowest(record: PracticeRecord, added: ReadonlySet<string>, known: Read
 }
 
 /**
- * What holds level `level` back: a new key missed too often, else the new key read slowest where speed holds it, else a key
- * learned before that is missed again. Null when the level passes, when there are too few answers to judge it, and when only
+ * What holds level `level` back: a new key missed too often, else the new key read slowest where speed holds it, else the
+ * key missed most. Null when the level passes, when there are too few answers to judge it, and when only
  * more play is missing.
  */
 export function levelWait(ladder: Ladder, record: PracticeRecord, level: number, ladders: readonly Ladder[] = []): LevelWait | null {
@@ -49,5 +57,5 @@ export function levelWait(ladder: Ladder, record: PracticeRecord, level: number,
   const newShort = short(added, LEVEL_RISE.newFirstTry);
   // a level's only new key is judged with the level's answers, several each by their own too (rule 14)
   const missed = newShort || added.size > 1 ? worstMissed(record, added, newShort ? LEVEL_RISE.newFirstTry : null) : null;
-  return missed ?? slowest(record, added, knownItems(ladder, level, ladders)) ?? (short(allowed, LEVEL_RISE.firstTry) ? worstMissed(record, allowed, LEVEL_RISE.firstTry) : null);
+  return missed ?? justMissed(record, added) ?? slowest(record, added, knownItems(ladder, level, ladders)) ?? (short(allowed, LEVEL_RISE.firstTry) ? worstMissed(record, allowed, LEVEL_RISE.firstTry) : null);
 }

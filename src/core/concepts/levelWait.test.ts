@@ -48,6 +48,13 @@ describe('the key a reading level waits for (core_22.AC28)', () => {
     expect(levelWait(reading, record({ 60: {}, 62: {}, 64: {}, 65: { asked: 20, missed: 3 } }), 3)).toEqual({ why: 'missed', item: 'note:65', right: 17, asked: 20, goal: 18 });
   });
 
+  it('core_22.AC28 a new key long read right and mostly missed today is named with today\'s answers', () => {
+    const plain = record({ 60: {}, 62: {}, 64: {}, 65: {} });
+    const now = { ...plain, items: { ...plain.items, 'note:65': { ...plain.items['note:65']!, days: { '1998-09-30': [25, 0] as const, '1998-10-01': [3, 2] as const } } } };
+    expect(passesLevel(reading, now, 3)).toBe(false);
+    expect(levelWait(reading, now, 3)).toEqual({ why: 'missed', item: 'note:65', right: 1, asked: 3, goal: 2 });
+  });
+
   it('core_22.AC28 where the new keys are read, the older key that is missed again is named', () => {
     expect(levelWait(reading, record({ 60: { missed: 4 }, 62: {}, 64: {}, 65: {} }), 3)).toEqual({ why: 'missed', item: 'note:60', right: 6, asked: 10, goal: 10 });
   });

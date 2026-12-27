@@ -284,8 +284,7 @@ export class NoteTrainerScene extends PixelScene {
   private startRound(index: number, drill: TrainerRound | null = null): void {
     this.stepIndex = index;
     const levels = contextOf(this).profiles.ladderLevels;
-    // the reading level a player sees is the sum over the branches (core_22 rule 19)
-    this.levelAt = READING_LADDERS.reduce((sum, l) => sum + (levels[l.id] ?? 0), 0);
+    this.levelAt = this.readingLevel();
     this.roundCount += 1;
     this.wrong = null;
     this.levelUp = null;
@@ -340,6 +339,12 @@ export class NoteTrainerScene extends PixelScene {
     return this.needs.hears(this.exercisePay(waited), waited);
   }
 
+  /** The reading level a player sees: the sum over the branches (core_22 rule 19). */
+  private readingLevel(): number {
+    const levels = contextOf(this).profiles.ladderLevels;
+    return READING_LADDERS.reduce((sum, l) => sum + (levels[l.id] ?? 0), 0);
+  }
+
   private hasDrill(): boolean {
     return this.book !== null && drillNotes(this.book).length > 0;
   }
@@ -349,6 +354,8 @@ export class NoteTrainerScene extends PixelScene {
     return contextOf(this).profiles.practiceRecordOf().then((book) => {
       if (!this.scene.isActive()) return;
       this.book = book;
+      // the answers just kept may have raised the level
+      this.levelAt = this.readingLevel();
       // the visit's first reading, just after its first note was shown: that note stays, the next ones come by need (ft_0_17.AC15)
       // its notes and what they hold are counted with it at once, so the XP goal never jumps at the first answer
       if (this.needs.start(book) && !this.drilling) {

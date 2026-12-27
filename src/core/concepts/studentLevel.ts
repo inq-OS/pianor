@@ -87,7 +87,7 @@ export function latestAnswers(record: PracticeRecord, item: string, answers: num
 }
 
 /** Whether the item's latest answers (`itemAnswers` of them) are right less than `itemFirstTry` of the time. */
-function mostlyMissed(record: PracticeRecord, item: string): boolean {
+export function mostlyMissed(record: PracticeRecord, item: string): boolean {
   const { asked, right } = latestAnswers(record, item, LEVEL_RISE.itemAnswers);
   return asked >= LEVEL_RISE.itemAnswers && right < LEVEL_RISE.itemFirstTry * asked;
 }

@@ -223,6 +223,15 @@ test.describe('note-name trainer (ft_0_17)', () => {
     expect(await target(page)).toBe(65);
     await playWithVirtualPiano(page, [wrongKey(65)]);
     await expect.poll(sign).not.toEqual(['note:65', '3', '✓17 → 18/20']);
+    // answers that raise the level while the trainer is open: the button follows once the record is read again
+    const level = () => page.evaluate(() => (window.__game.scene.getScene('noteTrainer') as unknown as { levelAt: number }).levelAt);
+    expect(await level()).toBe(2);
+    await page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context') as unknown as { profiles: { keepAnswers(a: unknown[], drill: boolean): Promise<boolean> } };
+      await profiles.keepAnswers([60, 62, 64, 65].flatMap((midi) => Array.from({ length: 120 }, () => ({ item: `note:${midi}`, firstTry: true, latencyMs: 1800 }))), false);
+      await (window.__game.scene.getScene('noteTrainer') as unknown as { readBook(): Promise<void> }).readBook();
+    });
+    await expect.poll(level).toBe(3);
     // a step of content has no level to wait for, and the teacher's switch takes the sign away
     await clickAndRedraw(page, 'noteTrainer', await bandAction(page, 0));
     expect(await sign()).toEqual([]);
