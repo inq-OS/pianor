@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { seen, type V3 } from '../paint/stage.ts';
 import { F, SHARED } from './pierInks.ts';
 import { paintPier, PIER_H, PIER_W } from './pierPicture.ts';
-import { ARCHES, deckAt, END, FREE, HORIZON, LOW, onPier, pierView, rimAt, STATUE, STONES, treadAt, underPier } from './pierShape.ts';
+import { ARCHES, deckAt, END, FREE, HORIZON, LOW, onPier, pierView, rimAt, STATUE, treadAt, underPier } from './pierShape.ts';
+import { STONES } from './pierStones.ts';
 
 const picture = paintPier();
 const at = (x: number, y: number): number => picture.pixels[y * PIER_W + x]!;

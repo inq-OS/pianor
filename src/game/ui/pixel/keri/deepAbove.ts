@@ -4,7 +4,8 @@ import { sunkenBoulder } from './deepBuried.ts';
 import { hash2 } from '../paint/noise.ts';
 import { cup, cups, fan, fingers, fringe, star, tube } from './deepGrowth.ts';
 import { deepPalette, F, type DeepPicture } from './deepInks.ts';
-import { DEEP_H, DEEP_W, hewnStair, paintSlab, type Hewn, type Put, type Slab } from './deepRock.ts';
+import { DEEP_H, DEEP_W, paintSlab, type Put, type Slab } from './deepRock.ts';
+import { aboveCamera, heapOfRocks } from './deepStones.ts';
 import { layDeepLife, type DeepStill } from './deepLife.ts';
 import { sand, shade, shafts, water, type Pool, type Shaft } from './deepWater.ts';
 
@@ -24,8 +25,6 @@ const BOULDER: readonly Slab[] = [
   { lit: [[410, -20], [404, 4], [402, 20], [408, 32]], low: [[470, -20], [462, 8], [450, 24], [430, 34]], top: 0.24, shade: 0.09, plane: 0.36, far: 0.6, teal: 0.2 },
   { lit: [[272, -28], [310, -26], [350, -28], [420, -26]], low: [[266, 56], [304, 62], [350, 40], [414, 22]], top: 0.42, shade: 0.12, plane: 0.5, far: 0.35, teal: 0.24 },
 ];
-/** The stair hewn into the boulder's flank, lost in the dark long before it reaches the bed. */
-const STAIR: Hewn = { steps: [[176, -14, 222, -20], [178, -1, 224, -8], [182, 11, 229, 3], [188, 24, 234, 15]], cheek: [[[166, -12], [168, 10], [176, 30], [188, 44]]], wide: 13, light: 0.24, step: -0.035, far: 0.6 };
 
 const LEFT_BACK: readonly Slab[] = [
   { lit: [[-12, 34], [26, 26], [70, 34], [106, 54], [128, 78]], low: [[-12, 88], [26, 90], [68, 90], [104, 92], [127, 88]], top: 0.54, shade: 0.28, plane: 0.5, teal: 0.24 },
@@ -62,9 +61,9 @@ export function paintAboveStill(phase: SkyPhase): DeepStill {
   const slabs = (all: readonly Slab[], seed: number): void => all.forEach((s, k) => paintSlab(put, s, seed + k));
   water(out, pool);
   sand(put, pool, [[318, 200, 104]]);
-  hewnStair(put, STAIR, 115);
   shade(out, 350, 76, 150, 34, 0.92);
   slabs(BOULDER, 120);
+  heapOfRocks(put, aboveCamera, { light: 0.46, up: -0.03, far: 0.3 }, 115);
   fringe(put, 300, 44, 18, 13, 121, 0.45); fringe(put, 372, 30, 16, 12, 122, 0.55); cups(put, 262, 46, 11, 9, 5, 123, 6, 0.45); star(put, 330, 50, 9, 124, 0.5);
   const far = out.slice();
   shafts(out, SHAFTS.map(([x, wide, strong]): Shaft => [x, wide, strong * light.shafts]), 250, (x, y) => y < 104 && F.deep.indexOf(out[y * DEEP_W + x]!) < 2);

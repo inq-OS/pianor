@@ -4,13 +4,14 @@ import { grain } from '../paint/grain.ts';
 import { hash2, noise2 } from '../paint/noise.ts';
 import { cup, cups, fan, fingers, fish, fringe, kelp, star, tube } from './deepGrowth.ts';
 import { brushed, deepPalette, F, of, type DeepPicture } from './deepInks.ts';
-import { along, DEEP_H, DEEP_W, hewnStair, paintSlab, type Hewn, type Point, type Put, type Slab } from './deepRock.ts';
+import { DEEP_H, DEEP_W, paintSlab, type Point, type Put, type Slab } from './deepRock.ts';
+import { cavernCamera, heapOfRocks } from './deepStones.ts';
 import { anchor, crab, fill, helmeted } from './deepThings.ts';
 import { sand, shade, shafts, water, type Pool, type Shaft } from './deepWater.ts';
 
 /**
  * Under water at the statue's rock (`docs/keri/scene-under-water.md`): one looks down between dark rocks at a pool of light on
- * the bed, where the platform's stair goes on down to a dark mouth in the foot of the boulder. What is worth finding lies in
+ * the bed, where the heap of rocks from the pier (`pierStones.ts`) goes on down to a dark mouth in the foot of the boulder. What is worth finding lies in
  * the cavern behind it, never out here. It is for later play; until then the water shows `deepAbove.ts`.
  */
 
@@ -47,33 +48,7 @@ function mouth(put: Put): void {
   });
 }
 
-/**
- * The pier's stair (`DIVE` in `pierShape.ts` once that picture is in), carried on under the water: 1.6 m wide by now, each step
- * 0.62 m long and 0.279 m down, going 61 degrees out of the picture toward the viewer and to the right, as it does up there.
- */
-const FLIGHT = { half: 0.8, tread: 0.62, fall: 0.279, turn: 61 * (Math.PI / 180), foot: [226, 172] as Point, steps: 15 } as const;
-/** The steps' front edges from the top down, the lowest one's middle at the `foot`; farther up is farther off, so a metre is shorter there. */
-function flight(): (readonly [number, number, number, number])[] {
-  const all: (readonly [number, number, number, number])[] = [], c = Math.cos(FLIGHT.turn), d = Math.sin(FLIGHT.turn), flat = 0.42;
-  let [x, y] = FLIGHT.foot;
-  for (let k = 0; k < FLIGHT.steps; k++) {
-    const metre = 30 - 0.45 * k, wide = metre * FLIGHT.half * (k === 0 ? 1.12 : 1 + 0.12 * (hash2(k, 1, 207) - 0.5));
-    const chip = 8 * (hash2(k, 2, 207) - 0.4); // no two steps end at the same line
-    all.unshift([x - wide * d - chip, y + (wide + chip) * c * flat, x + wide * d, y - wide * c * flat]);
-    x -= metre * FLIGHT.tread * c; y -= metre * (FLIGHT.tread * d * flat + FLIGHT.fall * 0.9);
-  }
-  return all;
-}
-const STAIR: Hewn = {
-  steps: flight(), rise: 7.4, wide: 13, light: 0.54, step: 0.008, far: 0.12,
-  cheek: [],
-};
-/** The rough rock left standing along its open side, in pieces, no two alike: which steps each goes past, how far it stands out, how light. */
-const CHEEK: readonly Slab[] = ([[0, 2.7, 9, 0.44], [3.9, 6.4, 13, 0.52], [7.7, 9.6, 8, 0.46], [10.7, 13.4, 14, 0.56]] as const).map(([from, to, out, top], n) => {
-  const beside = (t: number, off: number, down: number): Point => { const [x, y] = along(STAIR.steps.map(([lx, ly]): Point => [lx, ly]), (from + (to - from) * t) / (STAIR.steps.length - 1)); return [x - off, y + down]; }, five = [0, 0.25, 0.5, 0.75, 1];
-  return { lit: five.map((t, k) => beside(t, out * (0.3 + 0.7 * Math.sin(Math.PI * (0.1 + 0.75 * t))) + 7 * (hash2(k, n, 208) - 0.5), 1)), low: five.map((t, k) => beside(t, 1 - 13 * hash2(k, n, 209) * Math.sin(Math.PI * t), 4)), top, shade: 0.2, plane: 0.52, far: 0.12, teal: 0.3, cracks: 1 };
-});
-/** The boulder's flank that the stair is cut into, behind it, on its right, and under its open side down to the bed. */
+/** The boulder's flank that the heap of rocks leans against. */
 const FLANK: readonly Slab[] = [
   { lit: [[84, -14], [106, 26], [132, 70], [160, 116], [196, 176]], low: [[62, -14], [74, 40], [92, 90], [118, 140], [164, 186]], top: 0.26, shade: 0.12, plane: 0.4, far: 0.3, teal: 0.2, cracks: 3 },
   { lit: [[96, -14], [124, 26], [150, 70], [178, 116], [204, 150]], low: [[206, -14], [214, 30], [214, 76], [222, 120], [240, 156]], top: 0.36, shade: 0.12, plane: 0.3, far: 0.3, teal: 0.24, cracks: 4 },
@@ -130,8 +105,7 @@ export function paintDeep(phase: SkyPhase, figure = true): DeepPicture {
   shade(out, 226, 184, 34, 6, 0.5);
   slabs(FLANK, 205);
   slabs(BOULDER, 20);
-  hewnStair(put, STAIR, 200);
-  slabs(CHEEK, 212);
+  heapOfRocks(put, cavernCamera, { light: 0.62, up: 0.02, far: 0.12 }, 200);
   slabs(BROW, 30);
   fringe(put, 176, 60, 8, 9, 201, 0.25); fringe(put, 212, 128, 9, 11, 202, 0.15);
   const far = out.slice();

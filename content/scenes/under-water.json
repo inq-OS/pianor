@@ -8,10 +8,10 @@
     {
       "id": "to-surface",
       "area": {
-        "x": 170,
+        "x": 130,
         "y": 0,
-        "w": 290,
-        "h": 74
+        "w": 200,
+        "h": 96
       },
       "to": "map",
       "name": "map.scene.pier",

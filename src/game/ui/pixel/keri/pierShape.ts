@@ -1,6 +1,7 @@
 import { clamp01 } from '../paint/ease.ts';
 import { hash2, noise2 } from '../paint/noise.ts';
 import { add, Build, mul, norm, sub, viewFrom, type Corner, type V3, type View } from '../paint/stage.ts';
+import { rockRing, STATUE_AT, type Stone, WAY } from './pierStones.ts';
 import { corner, DEG, lathe, type Flat } from './plazaBuild.ts';
 
 /**
@@ -22,7 +23,7 @@ export const MADE = { deck: 1, wall: 2, vault: 3, parapet: 4, coping: 5, tread: 
 // ---- the pier
 
 /** The statue's place, the platform's level and half width, the level of the pier's end. */
-export const STATUE: Flat = [49, -95], LOW = 0.45, ROUND = 7.4, END = 2.4;
+export const STATUE = STATUE_AT, LOW = 0.45, ROUND = 7.4, END = 2.4;
 /** Half the pier's width. */
 export const HALF = 2.15;
 const BEND: readonly Flat[] = [[92, -36], [76, -37], [60, -41], [47, -49], [39, -60], [33, -70], [30, -79], [30.4, -88], [35.4, -95.2], [42.5, -97.6], [46, -97.4]];
@@ -147,26 +148,9 @@ function stairs(b: Build): void {
   b.quad(f(STAIR.in, LOW), f(STAIR.out, LOW), f(STAIR.out, treadAt(STAIR.steps - 1)), f(STAIR.in, treadAt(STAIR.steps - 1)), MADE.riser, risers);
 }
 
-/**
- * The way under the water: no stair anyone built, only fallen rocks that happen to serve as one. From the third step of the
- * stairs they lead back along the pier's foot, turn, and come down into the sea; the view under the water shows where they
- * go. Each has its middle on the ground, how high its top lies and half its width, all in metres.
- */
-export const STONES: readonly { at: Flat; top: number; r: number }[] = [
-  { at: [45.55, -101.75], top: 1.42, r: 0.6 }, { at: [44.3, -101.35], top: 1.3, r: 0.68 }, { at: [43.2, -101.75], top: 1, r: 0.56 }, { at: [43.75, -102.65], top: 0.74, r: 0.52 },
-  { at: [44.85, -102.75], top: 0.46, r: 0.56 }, { at: [45.75, -103.3], top: 0.18, r: 0.5 }, { at: [46.85, -103.2], top: -0.2, r: 0.6 }, { at: [47.6, -103.8], top: -0.55, r: 0.5 }, { at: [48.5, -103.7], top: -0.95, r: 0.6 }, { at: [49.3, -104.3], top: -1.4, r: 0.55 },
-];
-/** Rocks among them that are no step: what else has fallen there. */
-const FALLEN: typeof STONES = [{ at: [42.3, -101.3], top: 0.5, r: 0.5 }, { at: [46.3, -102.35], top: 0.5, r: 0.44 }, { at: [42.6, -102.6], top: 0.2, r: 0.4 }, { at: [44.5, -103.7], top: 0.1, r: 0.32 }];
-/** How far a place on the water lies from the nearest of the rocks, over it or under it. */
-export const offStones = (x: number, z: number): number => Math.min(...[...STONES, ...FALLEN].map(({ at, r }) => Math.hypot(x - at[0], z - at[1]) - r));
-/** One rock: few and uneven sides, widest below its top, the top broken off askew. */
-function rock(b: Build, { at: [x0, z0], top, r }: (typeof STONES)[number], seed: number): void {
-  const sides = 6 + Math.floor(2.99 * hash2(seed, 1, 791)), crown = b.part(), flank = b.part(), tilt: Flat = [0.3 * (hash2(seed, 2, 791) - 0.5), 0.3 * (hash2(seed, 3, 791) - 0.5)];
-  const ring = (k: number, out: number, y: number, slope: number): V3 => {
-    const n = ((k % sides) + sides) % sides, a = ((n + 0.7 * (hash2(seed, n, 792) - 0.5)) / sides) * 2 * Math.PI, q = r * out * (0.8 + 0.45 * hash2(seed, n, 793)), dx = q * Math.cos(a), dz = q * Math.sin(a) * 0.9;
-    return [x0 + dx, y + slope * (tilt[0] * dx + tilt[1] * dz) + 0.1 * (hash2(seed, n, 794) - 0.5), z0 + dz];
-  };
+/** One rock of the way under the water (`pierStones.ts`). */
+function rock(b: Build, stone: Stone, seed: number): void {
+  const { at: [x0, z0], top, r } = stone, { sides, ring } = rockRing(stone, seed), crown = b.part(), flank = b.part();
   const face = (p: V3, q: V3, u: V3, w: V3, made: number, part: number): void => {
     const e = sub(q, p), f = sub(w, p), n = norm([e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]]), out = n[0] * (p[0] - x0) + n[1] * 0.5 + n[2] * (p[2] - z0) < 0 ? mul(n, -1) : n, c = (v: V3): Corner => corner(v, v[0] + v[1], v[2] - v[1], out);
     b.quad(c(p), c(q), c(u), c(w), made, part);
@@ -196,7 +180,7 @@ export function buildPier(): Build {
   pier(b);
   platform(b);
   stairs(b);
-  [...FALLEN, ...STONES].forEach((one, i) => rock(b, one, i));
+  WAY.forEach((one, i) => rock(b, one, i));
   bollards(b);
   return b;
 }

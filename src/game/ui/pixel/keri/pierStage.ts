@@ -4,7 +4,8 @@ import { add, dot, mul, rayOf, seen, Stage, viewFrom, type Tri, type V3, type Vi
 import { optionsOf, type KitBrush } from './kit/kit.ts';
 import { rings, sea, type SeaGround, type SeaStand } from './kit/water.ts';
 import { F, of, R } from './pierInks.ts';
-import { MADE, openArch, rimAt, offStones, STATUE, SUN, underPier } from './pierShape.ts';
+import { MADE, openArch, rimAt, STATUE, SUN, underPier } from './pierShape.ts';
+import { offStones } from './pierStones.ts';
 import { bollardTone, copingTone, deckTone, floorTone, hewnTone, parapetTone, rimTone, riserTone, sideTone, treadTone, vaultTone, wallTone } from './pierStone.ts';
 
 /**
