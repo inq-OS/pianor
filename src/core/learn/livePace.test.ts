@@ -31,6 +31,22 @@ describe('learnPace', () => {
     expect(pace.press!.mark!.at).toBeCloseTo(0.4); // the hand was not yet halfway to the dot
   });
 
+  it('core_13.AC5 a beat follows the tempo written where the student plays: in a song\'s slower part it is as much longer', () => {
+    // a bar at 168, then a bar at 84, each key at its written time: the student is right in the tempo all along
+    const song = chartWith(midis.map((midi, i) => ({ tick: i * 480, dur: 480, midi })), { tempoMap: [{ tick: 0, bpm: 168 }, { tick: 1920, bpm: 84 }] });
+    const events = (keys: number) => {
+      const mode = new WaitMode(song);
+      return midis.slice(0, keys).flatMap((midi, i) => mode.handle({ kind: 'on', midi, velocity: 80, timeMs: 1000 + tickToMs(song.tempoMap, i * 480, 480), source: 'test' }));
+    };
+    const fast = learnPace(song, events(3), null), slow = learnPace(song, events(6), null);
+    expect(fast.beatMs).toBeCloseTo(60000 / 168);
+    expect(slow.beatMs).toBeCloseTo(60000 / 84);
+    expect(slow.press!.mark).toMatchObject({ side: 'even' });
+    expect(paceClick(slow)!.bpm).toBe(84);
+    // the baseline, before the run has a pace of its own, is a pace at the first tempo
+    expect(learnPace(song, events(1), 84).beatMs).toBeCloseTo(60000 / 84);
+  });
+
   it('core_13.AC5 gives no mark to a key whose gap held a wrong key: the time a slip takes to put right is no pace', () => {
     const mode = new WaitMode(chart);
     const press = (midi: number, timeMs: number) => mode.handle({ kind: 'on', midi, velocity: 80, timeMs, source: 'test' });

@@ -151,6 +151,15 @@ describe('LearnSession', () => {
     expect(next.paceToCarry).toBe(120); // its own pace, three keys a half second apart
   });
 
+  it('core_13.AC5 a song that ends in a slower part starts its next play at the pace of its first tempo', () => {
+    const song = { ...piece, tempoMap: [{ tick: 0, bpm: 120 }, { tick: 960, bpm: 60 }] };
+    const run = open().session();
+    const mode = new WaitMode(song);
+    [0, 500, 1000, 2000].forEach((timeMs, i) => run.push(mode.handle({ kind: 'on', midi: midis[i]!, velocity: 80, timeMs, source: 'test' }), song));
+    expect(run.pace?.beatMs).toBeCloseTo(1000);
+    expect(run.paceToCarry).toBe(120);
+  });
+
   it('ft_1_64.AC12 the first chunk confirmed goes on to Pulse, and its last growing step does not', async () => {
     const two = chartWith(Array.from({ length: 32 }, (_, i) => ({ tick: i * 480, dur: 480, midi: midis[i % 4]! })));
     const kept = { progress: { ...START_PROGRESS, step: 3, lastDay: '1998-11-22' } as LearnProgress };
