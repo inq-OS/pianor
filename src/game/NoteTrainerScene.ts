@@ -1,12 +1,12 @@
 import { TRAINER_LIVES } from '../core/trainer/lives';
 import { keyFor, noteOfKey } from '../core/piano/standIn';
 import stepsJson from '../../content/trainer/steps.json';
-import { growingRange, readingRange } from '../core/trainer/readingRound';
+import { growingRange, nextNoteLevel, readingRange } from '../core/trainer/readingRound';
 import type { TrainerRange } from '../core/trainer/noteTrainer';
 import { QUICK_MS, type ExercisePay } from '../core/progression/exercisePay';
 import { AskByNeed } from '../core/trainer/askByNeed';
 import { createDrillRound, createRound, giveKey, noteWorth, pressKey, regrown, tellLost, type PressVerdict, type TrainerRound } from '../core/trainer/noteTrainer';
-import { createDrillQueue, drillDue, drillNotes, noteAnswerItem, NoteTally, type PracticeRecord } from '../core/trainer/noteDrill';
+import { createDrillQueue, drillDue, drillNotes, itemMidi, keepNoteAnswers, noteAnswerItem, NoteTally, type PracticeRecord } from '../core/trainer/noteDrill';
 import { dayString } from '../io/teacher/teacherDesk';
 import { roundResultLine } from '../core/trainer/trainerResult';
 import { loadTrainerSteps, rangeOf } from '../core/trainer/steps';
@@ -18,14 +18,22 @@ import { trainerChart } from '../core/trainer/noteChart';
 import { playedMark } from '../core/layout/playedMark';
 import { SPARKLE } from './ui/pixel/sprites';
 import { contextOf } from './context';
+import { levelWait, type LevelWait } from '../core/concepts';
+import { waitSignOn } from '../core/learn/progress';
+import { midiToSpelling } from '../core/chart/pitch';
+import { rightToMark, timeToMark } from '../core/text/marks';
 import { READING_LADDERS } from './profile/ladders';
 import { ExerciseLight } from './young/ExerciseLight';
 import { RoundEvidence } from './trainerEvidence';
 import { SessionKeeper } from './trainerSessionKeeper';
+import { recolor, type Bitmap } from './ui/pixel/bitmap';
 import { C } from './ui/pixel/palette';
-import { PixelScene, type MarkPart, type ToolbarItem } from './ui/pixel/PixelScene';
+import { PixelScene, type MarkPart, type StripFree, type ToolbarItem } from './ui/pixel/PixelScene';
+import { CAP_HEIGHT } from './ui/pixel/font';
 import { heartRow, heartRowWidth } from './ui/pixel/hearts';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
+import { noteSign, NOTE_SIGN } from './ui/sharp/noteSign';
+import { SharpImage } from './ui/sharp/SharpImage';
 import { StaffView } from './ui/staff/StaffView';
 import { openOverlay, startScene } from './scenes';
 import { circleItem } from './CircleOfFifthsScene';
@@ -54,6 +62,9 @@ const LEVEL_STEP = -1;
 
 /** The student's local day of an ISO time, as the drill's cards count days (ft_1_51). */
 const dayOf = (iso: string): string => dayString(new Date(iso));
+
+/** The room between the parts of the waiting key's sign in the strip (art pixels). */
+const WAIT_GAP = 5;
 
 /** How wide the drill's count at the top centre is (art pixels): the auto-player's hand stands right of it. */
 const DRILL_MARK_WIDTH = 30;
@@ -115,6 +126,8 @@ export class NoteTrainerScene extends PixelScene {
   private needs = new AskByNeed('note', QUICK_MS.note);
   /** The round just lost, whose last note's miss the pay is still to hear (`tellLost`); null when none. */
   private lost: TrainerRound | null = null;
+  /** The key the next level waits for, as last drawn in the strip (read by the end-to-end test). */
+  private waitShown: LevelWait | null = null;
   /** A young player's key light (ft_1_61 rule 20). */
   private light!: ExerciseLight;
 
@@ -210,6 +223,43 @@ export class NoteTrainerScene extends PixelScene {
       const mark = playedMark(layout, trainerChart(this.round.target, this.rangeFor(this.staffStep)), [0], this.wrong.midi);
       this.staff.setPlayed(mark, mark ? noteLabel(mark.spelling, profiles.noteNaming) : '', this.wrong.reason === 'wrong-octave');
     }
+  }
+
+  /**
+   * The key the next reading level waits for (core_22 rule 23), the round's answers so far included, so its numbers move as the
+   * student plays; null in a drill and a step of content, and when nothing but more play is missing.
+   */
+  private waitingKey(): LevelWait | null {
+    const { profiles } = contextOf(this);
+    if (this.stepIndex !== LEVEL_STEP || this.drilling || this.book === null || !waitSignOn(profiles.learnSettings)) return null;
+    const levels = profiles.ladderLevels;
+    const to = nextNoteLevel(READING_LADDERS, levels);
+    const ladder = READING_LADDERS.find((l) => l.id === to?.ladder);
+    if (!ladder) return null;
+    const record = keepNoteAnswers(this.book, this.notes.soFar, new Date().toISOString(), dayOf);
+    return levelWait(ladder, record, (levels[ladder.id] ?? 0) + 1, READING_LADDERS);
+  }
+
+  /**
+   * The waiting key stands in the strip, off the staff: the next level's number after the level's symbol, the key as a note to
+   * read (its name would give the asked note away), then how many of its answers were right or its time, and the number to reach.
+   */
+  protected override afterFrame(free: StripFree | null): void {
+    this.waitShown = free && this.waitingKey();
+    if (!free || !this.waitShown) return;
+    const wait = this.waitShown, midi = itemMidi(wait.item)!;
+    const dim = (icon: Bitmap) => recolor(icon, { [C.white]: C.dim });
+    const level: MarkPart[] = [dim(TOOL_ICONS.noteNames), String(this.levelAt + 1)];
+    const numbers: MarkPart[] = wait.why === 'missed' ? [rightToMark(wait.right, wait.goal, wait.asked)] : [dim(wait.pieces ? TOOL_ICONS.pieces : TOOL_ICONS.wait), timeToMark(wait.ms, wait.ownMs)];
+    const [levelWidth, numbersWidth] = [this.markWidth(level), this.markWidth(numbers)];
+    const left = free.left + WAIT_GAP, noteAt = left + levelWidth + WAIT_GAP, numbersAt = noteAt + NOTE_SIGN.w + WAIT_GAP;
+    if (numbersAt + numbersWidth > free.right) return;
+    const y = free.top + Math.floor((free.rows - CAP_HEIGHT) / 2);
+    const drawn = this.root.length;
+    this.markLine(left + levelWidth / 2, y, level, C.dim);
+    this.root.add(new SharpImage(this, noteAt, free.top + Math.floor((free.rows - NOTE_SIGN.h) / 2), noteSign(midiToSpelling(midi), midi < 60 ? 'bass' : 'treble'), new Map(), this.root.scaleX));
+    this.markLine(numbersAt + numbersWidth / 2, y, numbers, C.dim);
+    for (const part of this.root.list.slice(drawn)) part.setName('levelWait');
   }
 
   /** The keys of a step choice: the reading level's, or a step's of content. */

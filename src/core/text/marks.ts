@@ -48,6 +48,17 @@ export function missesMark(n: number): string {
   return `${MARK.wrong}${n}`;
 }
 
+/** A time beside the one to come down to, in seconds: "3.2 → 1.8 s" (core_22 rule 23). */
+export function timeToMark(ms: number, toMs: number): string {
+  const s = (of: number) => (of / 1000).toFixed(1);
+  return `${s(ms)} ${MARK.to} ${s(toMs)} s`;
+}
+
+/** What came right and how many would do, of all there was: "✓16 → 18/20" (core_22 rule 23). */
+export function rightToMark(right: number, goal: number, total: number): string {
+  return `${MARK.right}${right} ${MARK.to} ${countMark(goal, total)}`;
+}
+
 /** How many times: "×4". */
 export function timesMark(n: number): string {
   return `${MARK.times}${n}`;

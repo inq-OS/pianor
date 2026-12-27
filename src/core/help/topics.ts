@@ -29,7 +29,7 @@ export const HELP_TOPICS = {
   learnGrind: { staff: '#staff', rings: null, listen: 'practice.listen' },
   learnTouch: { staff: '#staff', rings: null, runs: '#touchRuns', listen: 'practice.listen' },
   results: { again: ['results.again', 'results.play'], stats: 'results.tab.stats', info: 'results.tab.info', more: ['results.pieces', 'results.song', 'results.songs', 'results.band', 'results.place'] },
-  noteTrainer: { staff: '#staff', hearts: '#hearts', xp: '#xpPot', step: ['theory.readingLevelTip', 'theory.stepTip'], circle: 'circle.open' },
+  noteTrainer: { staff: '#staff', hearts: '#hearts', xp: '#xpPot', step: ['theory.readingLevelTip', 'theory.stepTip'], waits: '#levelWait', circle: 'circle.open' },
   earTrainer: { listen: 'ear.playAgain', step: 'ear.stepTip', length: 'ear.lengthTip', session: 'ear.sessionTip', xp: '#xpPot' },
   chordTrainer: { step: 'chords.stepTip', hearts: '#hearts', xp: '#xpPot' },
   shapeTrainer: { staff: '#staff', key: 'shapes.keyTip', shape: 'shapes.shapeTip', hand: ['shapes.rh', 'shapes.lh'], hearts: '#hearts' },

@@ -68,6 +68,13 @@ describe('the teacher\'s Learn help page', () => {
     }
   });
 
+  it('core_22.AC28 the note trainer shows what the next level waits for unless the teacher turns it off for the player', () => {
+    expect(helpOn(DEFAULT_LEARN_SETTINGS, 'waitSign')).toBe(true);
+    const off = setLearnHelp(DEFAULT_LEARN_SETTINGS, 'waitSign', false);
+    expect(off).toEqual({ ...DEFAULT_LEARN_SETTINGS, waitSign: false });
+    expect(setLearnHelp(off, 'waitSign', true)).toEqual(DEFAULT_LEARN_SETTINGS);
+  });
+
   it('ft_1_32.AC31 a new piece is heard once unless the teacher turns it off for the player', () => {
     expect(helpOn(DEFAULT_LEARN_SETTINGS, 'hearFirst')).toBe(true);
     const off = setLearnHelp(DEFAULT_LEARN_SETTINGS, 'hearFirst', false);
