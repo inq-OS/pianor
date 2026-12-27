@@ -13,7 +13,7 @@ import { BAR_NUMBER, barNumberPlaces, type BarNumber } from '../../../core/layou
 import type { Playhead } from '../../../core/layout/playhead';
 import type { DurationMarks } from '../../../core/layout/durationHelp';
 import type { TouchMark } from '../../../core/layout/touchMarks';
-import { mixColour, RIGHT_GREEN, SCORE_COLOURS, STAFF_INK, scoreColour } from '../../../core/layout/scoreColour';
+import { mixColour, RETRIED_GREEN, RIGHT_GREEN, SCORE_COLOURS, STAFF_INK, scoreColour } from '../../../core/layout/scoreColour';
 import { unevenBarMarks } from '../../../core/layout/unevenBars';
 import { rowUnderSystem } from '../../../core/layout/passScore';
 import { MARKER_RING, markerRingY } from '../../../core/learn/markers';
@@ -118,9 +118,9 @@ export const DEFAULT_THEME: StaffTheme = {
   // the flat colour of the parchment the staff lies on (d119): what is drawn in the sheet's own colour, a half note's inside
   paper: PARCHMENT_PAPER,
   ink: STAFF_INK,
-  correct: 0x1f9d55,
-  // the orange of a mistimed note in Tempo mode: right in the end, not at the first try
-  retried: SCORE_COLOURS.mistimedWorst,
+  correct: RIGHT_GREEN,
+  // right in the end, not at the first try; orange is for a note off the beat alone (d384)
+  retried: RETRIED_GREEN,
   wrong: SCORE_COLOURS.missed,
   cursor: 0x2b6cff,
   // Halfway between the old highlight (0xdbe7ff) and the paper, so the box is softer.
@@ -218,8 +218,8 @@ const DURATION_BLUE = 0x7aa5ff;
 const DURATION_BAND_ALPHA = 0.38;
 const DURATION_GHOST = 0x2b6cff;
 const DURATION_GHOST_ALPHA = 0.28;
-/** The key that was played: faint, in the wrong colour, its name under it (ft_1_12.AC7). */
-const PLAYED_ALPHA = 0.55;
+/** The key that was played, in the wrong colour with its name under it (ft_1_12.AC7): strong, for it alone says that a key was wrong (d384). */
+const PLAYED_ALPHA = 0.85;
 /** A young player's wrong key shows its colour stronger, so the colour reads under its cross (ft_1_61 rule 10). */
 const COLOUR_PLAYED_ALPHA = 0.85;
 /** A wrong key of the colour staff without marks shows its colour this faintly (ft_1_61 rule 11). */
@@ -230,7 +230,7 @@ const STAFF_SHINE_SCALE = 1.35;
 const FADED_SHARE = 0.7;
 /** `AX-3 provisional:` how much thicker the staff lines are over a young player's tints. */
 const TINTED_LINE = 1.6;
-/** The played key's name and its octave mark are darker than its ghost head, so they read on the paper (d312). */
+/** The played key's name and its octave mark are as strong as its head, so they read on the paper (d312). */
 const PLAYED_NAME_ALPHA = 0.85;
 const PLAYED_INK = '#d7263d';
 const PLAYED_NAME_GAP = 1.7;
@@ -1604,6 +1604,8 @@ export class StaffView {
         const r = size * S * (1 + 0.35 * lift);
         const y = liftedY(dot.y, lift * (role === 'ghost' ? 0.55 : 1) * look.wave.height * S, r, this.sheet.edges.top);
         g.fillCircle(dot.x, y, r);
+        // yellow and orange are pale on the parchment: a thin rim holds the dot's edge
+        if (mark && mark.side !== 'even') g.lineStyle(Math.max(1, 0.04 * S), this.theme.ink, 0.6).strokeCircle(dot.x, y, r);
         // a Pulse run's key early or late: its short arrow beside the dot (ft_1_64 rule 12)
         const arrow = mark ? laneArrow(mark, dot.x, y, Math.max(r, 0.25 * S)) : null;
         if (arrow) g.fillTriangle(arrow[0]!.x, arrow[0]!.y, arrow[1]!.x, arrow[1]!.y, arrow[2]!.x, arrow[2]!.y);
@@ -1663,7 +1665,7 @@ export class StaffView {
   /**
    * Show play progress from the judge: `progress` is indexed by chart note, `cursorNotes` are the notes awaited now
    * (one per hand in a two-hand step; each is highlighted on its own staff). `retried` marks, by chart note, the notes
-   * right only after a wrong key (Wait mode): they keep their own colour.
+   * right only after a wrong key: they keep their own colour.
    */
   applyProgress(progress: readonly NoteProgress[], cursorNotes: NoteSelection, retried?: readonly boolean[]): void {
     this.layout.notes.forEach((n, slot) => {
@@ -1675,7 +1677,10 @@ export class StaffView {
     if (this.markers.length > 0) this.drawMarkers();
   }
 
-  /** Briefly show notes in the wrong colour (null clears them). The scene decides how long. */
+  /**
+   * Briefly show notes in the wrong colour (null clears them): a bar missed, or a note the editor refuses. The scene decides how
+   * long. A note still waited for never takes it: the wrong key itself is shown (`setPlayed`, d384).
+   */
   flashWrong(noteIndexes: NoteSelection): void {
     this.wrong = toSet(noteIndexes);
     this.drawNotes();
@@ -1691,13 +1696,13 @@ export class StaffView {
   /**
    * Tempo mode: show each note's timing the way the player chose. `timings` and `progress` come from the play state; with the
    * view 'off' nothing is coloured, with 'colour' played and missed notes take the score colour, with 'number' the score
-   * is written over the note as well.
+   * is written over the note as well. `retried` as in `applyProgress`.
    */
-  applyTimings(progress: readonly NoteProgress[], timings: readonly (NoteTiming | null)[] | undefined, view: PlaySettings['scoreView']): void {
+  applyTimings(progress: readonly NoteProgress[], timings: readonly (NoteTiming | null)[] | undefined, view: PlaySettings['scoreView'], retried?: readonly boolean[]): void {
     this.layout.notes.forEach((n, slot) => {
       const missed = progress[n.index] === 'missed';
       const timing = timings?.[n.index] ?? null;
-      this.scoreColours[slot] = view === 'off' ? null : scoreColour(timing, missed);
+      this.scoreColours[slot] = view === 'off' ? null : scoreColour(timing, missed, undefined, retried?.[n.index] === true);
       this.beatSides[slot] = view === 'off' ? null : beatSide(timing, missed);
       this.scoreNumbers[slot] = view === 'number' && (missed || timing !== null) ? (missed ? '0' : String(timing!.score)) : null;
     });

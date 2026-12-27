@@ -5,7 +5,7 @@ import littleSteps from '../../../tests/fixtures/charts/little-steps.v2.json';
 import { chartSchema } from '../chart';
 import { DEFAULT_TEMPO_WINDOWS, timingOf } from '../judge/timing';
 import { playheadAt } from './playhead';
-import { SCORE_COLOURS, mixColour, scoreColour } from './scoreColour';
+import { RIGHT_GREEN, SCORE_COLOURS, mixColour, scoreColour } from './scoreColour';
 import { compilePiece } from '../piece/compile';
 import { layoutStaff } from './staff';
 
@@ -85,11 +85,8 @@ describe('scoreColour', () => {
     expect(scoreColour(null, true)).toBe(SCORE_COLOURS.missed);
   });
 
-  it('is black for a dead-on note and fades to grey at the edge of on time', () => {
-    expect(scoreColour(timingOf(0), false)).toBe(SCORE_COLOURS.good);
-    expect(scoreColour(timingOf(w.goodMs), false)).toBe(SCORE_COLOURS.goodFaded);
-    const half = scoreColour(timingOf(w.goodMs / 2), false)!;
-    expect(half).toBe(mixColour(SCORE_COLOURS.good, SCORE_COLOURS.goodFaded, 0.5));
+  it('core_01.AC3 is the green of a right note all over the on-time window, never the ink of a note still waited for', () => {
+    for (const errorMs of [0, w.goodMs / 2, w.goodMs, -w.goodMs]) expect(scoreColour(timingOf(errorMs), false)).toBe(RIGHT_GREEN);
   });
 
   it('is yellow just past on time and orange at the edge of the playing window, early or late alike', () => {

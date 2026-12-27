@@ -8,6 +8,7 @@ import majorScale from '../../../content/lessons/major-scale.json';
 import melodicMinor from '../../../content/lessons/melodic-minor.json';
 import pentatonicScales from '../../../content/lessons/pentatonic-scales.json';
 import triads from '../../../content/lessons/triads.json';
+import fromMemory from '../../../content/lessons/playing-from-memory.json';
 import trebleStaff from '../../../content/lessons/treble-staff.json';
 import type { NoteEvent } from '../judge/types.ts';
 import { noteName } from '../chart/pitch.ts';
@@ -96,6 +97,7 @@ describe('a lesson runs its six steps in order (ft_1_39.AC3)', () => {
     const run = runAt('copy');
     expect(run.current()!.answer).toEqual(lesson.show.notes);
     expect(run.press(on(wrongFor(run)))).toMatchObject({ verdict: 'wrong' });
+    expect(run.current()!.slipped).toEqual([run.current()!.played]);
     expect(run.current()!.played).toBe(0);
     expect(run.press(on(lesson.show.notes[0]!))).toMatchObject({ verdict: 'right' });
     expect(run.current()!.played).toBe(1);
@@ -518,6 +520,25 @@ describe('a lesson on chords (ft_1_39.AC12)', () => {
     expect(run.current()!.answer).toEqual([fifth, third, root]);
     run.press(on(root));
     expect(run.current()!.played).toBe(0);
+  });
+
+  it('ft_1_39.AC12 after a wrong key in a chord, all its keys still to strike are right only after it, as in practice', () => {
+    const run = runAt('try', 'seed', triads);
+    const [root, third] = run.current()!.answer as [number, number, number];
+    run.press(on(root));
+    run.press(on(third + 1));
+    expect(run.current()!.slipped).toEqual([1, 2]);
+  });
+
+  it('ft_1_39.AC12 a phrase from memory begins again after a wrong key, which says for which place it was struck', () => {
+    const run = new LessonRun(lessonSourceSchema.parse(fromMemory), 'seed');
+    run.next();
+    for (let i = 0; i < 80 && !run.current()?.memory; i++) if (run.current()) playRight(run); else run.next();
+    const [first, second] = run.current()!.answer as [number, number];
+    run.press(on(first));
+    expect(run.press(on(second + 1))).toMatchObject({ verdict: 'wrong', from: 1 });
+    expect(run.current()).toMatchObject({ played: 0, slipped: [] });
+    expect(run.press(on(first + 1))).not.toHaveProperty('from');
   });
 
   it('ft_1_39.AC12 a chord of a staff struck out of order: the note played turns green, the others still wait', () => {

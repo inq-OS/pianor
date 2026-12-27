@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { NoteTiming } from '../judge/types';
 import { DEFAULT_TEMPO_WINDOWS, timingOf } from '../judge/timing';
-import { mixColour, SCORE_COLOURS, scoreColour } from './scoreColour';
+import { mixColour, RETRIED_GREEN, SCORE_COLOURS, scoreColour } from './scoreColour';
 
 const W = DEFAULT_TEMPO_WINDOWS; // perfectMs 60, goodMs 150, windowMs 400
 
@@ -45,6 +45,15 @@ describe('scoreColour hold grading', () => {
   it('core_01.AC8: a missed note stays red whatever the hold', () => {
     expect(scoreColour(timing(0, 'on-time', 0), true, W)).toBe(SCORE_COLOURS.missed);
     expect(scoreColour(timing(0, 'on-time', 50), true, W)).toBe(SCORE_COLOURS.missed);
+  });
+});
+
+describe('scoreColour after a wrong key', () => {
+  it('core_01.AC3: a note on the beat only after a wrong key is pale green; off the beat its timing shows, missed is red', () => {
+    expect(scoreColour(timing(0, 'on-time'), false, W, true)).toBe(RETRIED_GREEN);
+    expect(scoreColour(timing(0, 'on-time', 100), false, W, true)).toBe(RETRIED_GREEN);
+    expect(scoreColour(timing(200, 'late'), false, W, true)).toBe(scoreColour(timing(200, 'late'), false, W));
+    expect(scoreColour(null, true, W, true)).toBe(SCORE_COLOURS.missed);
   });
 });
 

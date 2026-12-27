@@ -231,7 +231,7 @@ export const PRACTICE_ICON_SHAPES: Readonly<Record<string, () => SharpIcon>> = {
     line([pt(0.5, 1.3), pt(1.5, 0.5), pt(1.5, 4.5)], THIN, W), line([pt(0.5, 4.5), pt(2.6, 4.5)], THIN, W, 'butt'),
     line([pt(4.1, 1.2), pt(4.8, 0.55), pt(5.8, 0.55), pt(6.4, 1.3), pt(6.1, 2.2), pt(4.4, 4.45), pt(6.55, 4.45)], THIN, W),
   ]),
-  'tool.scoreColour': () => icon(9, 3, [rect(0, 0, 3, 3, W, 0.5), rect(4, 0, 1, 3, W), rect(6, 0, 3, 3, G, 0.5)]),
+  'tool.scoreColour': () => icon(9, 3, [rect(0, 0, 3, 3, C.leafLight, 0.5), rect(4, 0, 1, 3, W), rect(6, 0, 3, 3, G, 0.5)]),
   'tool.scoreNumber': () => icon(5, 5, [letter('9', 2.5, 0, 5)]),
   'tool.markers': () => icon(10, 7, [ellipse(4, 3.5, 3.5, 3, { stroke: W, width: 1 }), ellipse(4, 3.5, 1.7, 1.15, { fill: W })]),
   'tool.keyLight': () => icon(13, 10, keyAndBulb(false)),

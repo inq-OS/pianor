@@ -213,6 +213,9 @@ describe('TempoMode: wrong keys', () => {
     mode.handle(on(61, at(0) - 20));
     const [good] = mode.handle(on(60, at(0) + 10));
     expect(good).toMatchObject({ verdict: 'correct', firstTry: false, timing: { verdict: 'on-time' } });
+    mode.handle(on(62, at(1)));
+    // told apart on the staff as in Wait mode (d384)
+    expect(mode.getState().retried?.slice(0, 3)).toEqual([true, false, false]);
   });
 
   it('a key outside every window is ignored: no wrong note, no mistake', () => {

@@ -113,6 +113,8 @@ export class TempoMode implements PlayMode {
   private readonly tracker: ResultTracker;
   private readonly progress: NoteProgress[];
   private readonly timings: (NoteTiming | null)[];
+  /** Per chart note: right only after a wrong key in its step, as Wait mode keeps it (d384). */
+  private readonly retried: boolean[];
   private readonly held = new Set<number>();
   private readonly windows: TempoWindows;
   private readonly togetherWindowMs: number;
@@ -193,6 +195,7 @@ export class TempoMode implements PlayMode {
     this.stepOver = this.steps.map(() => false);
     this.progress = chart.notes.map(() => 'pending');
     this.timings = chart.notes.map(() => null);
+    this.retried = chart.notes.map(() => false);
     this.hints = options.hints ? { ...options.hints } : { noteNames: false, fingers: false };
     this.windows = options.windows ?? DEFAULT_TEMPO_WINDOWS;
     this.togetherWindowMs = options.togetherWindowMs ?? PRESS_RULES.togetherMs;
@@ -345,11 +348,15 @@ export class TempoMode implements PlayMode {
 
   private finishStep(step: PlayStep, timeMs: number): JudgeEvent[] {
     // a tied note goes with the note it is tied from: right when that key was pressed, missed when not
-    for (const root of step.noteIndices) for (const tied of tieChain(this.links, root)) this.progress[tied] = this.progress[root]!;
+    for (const root of step.noteIndices) for (const tied of tieChain(this.links, root)) {
+      this.progress[tied] = this.progress[root]!;
+      this.retried[tied] = this.retried[root]!;
+    }
     // a key written in two voices at once goes with its pressed note
     for (const { index, root } of step.unisons) {
       this.progress[index] = this.progress[root]!;
       this.timings[index] = this.timings[root]!;
+      this.retried[index] = this.retried[root]!;
     }
     if (step.hands.length === 2) {
       const spread = this.pressTimes.length > 0 ? Math.max(...this.pressTimes) - Math.min(...this.pressTimes) : 0;
@@ -428,6 +435,7 @@ export class TempoMode implements PlayMode {
     this.beatTimes.push(event.timeMs - pressError + errorMs);
     this.ornamentOpen = openOrnament(this.ornamentOpen, this.ornaments[step.index]!, event.midi, step.index, event.timeMs);
     this.progress[match] = 'correct';
+    this.retried[match] = !firstTry;
     this.tracker.recordCorrect(step.index, firstTry, errorMs, this.hints);
     if (this.gradeHold) {
       this.timings[match] = { ...timing, pressScore: timing.score };
@@ -590,6 +598,7 @@ export class TempoMode implements PlayMode {
       held: this.held,
       lastJudged: this.lastJudged,
       timings: this.timings,
+      retried: this.retried,
     });
   }
 }

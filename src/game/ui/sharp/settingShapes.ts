@@ -74,7 +74,7 @@ const soundArcs = (volume: number): Parts => Array.from({ length: volume }, (_, 
 
 export function scoreShape(view: PlaySettings['scoreView']): SharpIcon {
   const top = view === 'number' ? 8 : 6;
-  const colours = view === 'colour' ? [INK, C.gold, C.red] : [INK, INK, INK];
+  const colours = view === 'colour' ? [C.leaf, C.gold, C.red] : [INK, INK, INK];
   const scores = ['9', '6', '0'];
   return picture([
     ...staff(top),

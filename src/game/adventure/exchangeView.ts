@@ -50,8 +50,8 @@ const FOLLOW_MS = 40;
 const LEAF_HOP = 0.8;
 const LEAF_HOP_MS = 160;
 /**
- * The visitor's ink (program-concepts section 3): never green, red, orange or blue, which mean right, wrong, right after a
- * wrong key and the student. AX-3 provisional: violet for a visitor with no ink of its own, and its box a pale violet.
+ * The visitor's ink (program-concepts section 3): never green, red, orange or blue, which mean right, wrong, off the
+ * beat (d384) and the student. AX-3 provisional: violet for a visitor with no ink of its own, and its box a pale violet.
  */
 export const VISITOR_INK = 0x7b3fc4;
 export const VISITOR_BOX = 0xe8def5;

@@ -86,8 +86,6 @@ export interface WrongKey {
   reason?: WrongReason;
 }
 
-/** How long a wrong note flashes, how long its feedback stays in the bubble, and how long Kiur looks puzzled. */
-const WRONG_FLASH_MS = 700;
 export const MESSAGE_MS = 3500;
 /** The words about a piano on Transpose stay longer: they ask for something to be done at the piano. */
 const SHIFT_TIP_MS = 9000;
@@ -342,7 +340,6 @@ export class PlaySession {
   private ladderPlayed: PieceLadderTally | null = null;
   /** `destroy()` ran: nothing may light a key after it (a policy read that came in late). */
   private destroyed = false;
-  private wrongTimer: Phaser.Time.TimerEvent | null = null;
   private messageTimer: Phaser.Time.TimerEvent | null = null;
   /** Wait mode: every key the judge heard in this pass, in order (`passKeys`). */
   private keysOfPass: NoteEvent[] = [];
@@ -473,10 +470,7 @@ export class PlaySession {
     this.settledState = state;
     this.applyState(state);
     if (state.lastJudged?.verdict === 'wrong') return;
-    // the last key, wrong as heard live, was right after all: neither it nor its flash stays on the staff
-    this.wrongTimer?.remove();
-    this.wrongTimer = null;
-    this.view?.flashWrong(null);
+    // the last key, wrong as heard live, was right after all: it does not stay on the staff
     this.clearWrongKey();
   }
 
@@ -1134,7 +1128,7 @@ export class PlaySession {
     const progress = done ? this.drawn.notes.map((_, i) => (done.includes(i) ? 'correct' : shown.noteProgress[i] ?? 'pending')) : shown.noteProgress;
     this.paintStripes(state);
     this.view?.applyProgress(progress, this.options.noCursor ? null : shown.awaiting, shown.retried);
-    if (this.transport) this.view?.applyTimings(shown.noteProgress, shown.timings, this.scoreView);
+    if (this.transport) this.view?.applyTimings(shown.noteProgress, shown.timings, this.scoreView, shown.retried);
   }
 
   /** Every frame: with holding on, the stripe of a note whose key is down is painted along, at `beatMs` a quarter or else the set beat (ft_1_61 rule 16). */
@@ -1213,8 +1207,8 @@ export class PlaySession {
 
   /**
    * The feedback for a judged note: a right note clears the bubble (unless a held message is still on) and the played key;
-   * a wrong one puts the key that was played beside the awaited note, with its name, makes Kiur look puzzled and flashes
-   * the awaited notes. No sentence (the clean-screen rule, ft_1_12.AC7): the staff shows what was played.
+   * a wrong one puts the key that was played beside the awaited note, with its name, and makes Kiur look puzzled;
+   * the awaited notes stay as they are (d384). No sentence (the clean-screen rule, ft_1_12.AC7): the staff shows what was played.
    */
   feedback(event: NoteJudged, state: PlayState): void {
     this.breatheCursor(false);
@@ -1230,17 +1224,6 @@ export class PlaySession {
     const tip = event.reason === 'wrong-octave' ? markTipFor(this.scene, 'octave') : null;
     if (tip !== null) this.say(tip, MESSAGE_MS, true);
     this.mascot?.setMood('hmm', HMM_MS);
-    this.view?.flashWrong(awaiting); // MIDI cannot say which hand it was, so every awaited note flashes
-    this.wrongTimer?.remove();
-    this.wrongTimer = this.scene.time.delayedCall(WRONG_FLASH_MS, () => {
-      this.wrongTimer = null;
-      this.view?.flashWrong(null);
-    });
-  }
-
-  /** Whether a wrong press still flashes: a redraw now would cut it short. */
-  get flashing(): boolean {
-    return this.wrongTimer !== null;
   }
 
   /** The wrong key played last, while it is on the staff (null after a right one): carried to the next learning run. */
@@ -1609,9 +1592,7 @@ export class PlaySession {
     this.keepAnswers();
     this.options.keyLights?.output.setLitKeys([]);
     this.options.awaitedKeys?.(null);
-    this.wrongTimer?.remove();
     this.messageTimer?.remove();
-    this.wrongTimer = null;
     this.messageTimer = null;
     this.clearView();
   }
