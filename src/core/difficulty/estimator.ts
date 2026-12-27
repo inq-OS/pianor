@@ -287,7 +287,7 @@ export function scoreOf(chart: Chart, leads: readonly number[]): Difficulty {
       const again = keys === struckKeys;
       struckKeys = keys;
       if (again) {
-        if (max - min > 4) b.wideAgain++;
+        b.wideAgain += Number(max - min > 4);
         continue;
       }
       const grown: { low: number; high: number } = span ? { low: Math.min(span.low, min), high: Math.max(span.high, max) } : { low: min, high: max };
