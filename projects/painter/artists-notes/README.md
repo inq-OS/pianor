@@ -31,7 +31,8 @@ The things themselves are painted by one shared kit, `src/game/ui/pixel/keri/kit
 | Wood: planks, posts, logs | the docks since pass 10 (approved), after the Phatt dock's jetty: warm, chunky, crooked | [wood.md](wood.md) | `dock`, `woodtick`, `wood,outdoor` |
 | Living things: fire, water, wind, birds, small life (what moves, and how) | the docks hut's firepan for open flames, the knoll for embers, the harbour for water and wind, the room for small things (approved, with notes on sparks, smoke and the stove) | [living-things.md](living-things.md) | `bonfire`, `dock`, `water`, `light,night` |
 | Sky | the docks' hut, the same in every scene (art-direction rule 27; `keri/kit/sky.ts`) | none | `sky` |
-| Clouds, the ink line, buildings | no pick yet | [not-picked-yet.md](not-picked-yet.md) | `sky`, `buildings` |
+| Clouds | the docks, after the skies of The Curse of Monkey Island | [clouds.md](clouds.md) | `clouds`, `sky` |
+| The ink line, buildings | no pick yet | [not-picked-yet.md](not-picked-yet.md) | `sky`, `buildings` |
 
 "Say to the atlas" are words for `python3 -I .claude/skills/study-a-picture/refcat.py find --tags <words>` (or `sheet --tags <words>` for a contact sheet). Every word that works is in [vocabulary/atlas-words.md](../vocabulary/atlas-words.md).
 
