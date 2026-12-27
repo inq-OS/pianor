@@ -2,6 +2,7 @@
  * Repeats in the editor (core_09.AC20): a parent sets "repeat starts here" and "repeat ends here" on the selected bar.
  * Repeats are kept as written pairs of bars that never overlap, so the ABC and the chart are always valid. Pure.
  */
+import type { Chart } from '../chart/schema.ts';
 import type { EditorPiece } from './model.ts';
 
 export type EditorRepeat = { startBar: number; endBar: number };
@@ -62,11 +63,17 @@ export function removeRepeatAt(piece: EditorPiece, bar: number): EditorPiece {
   return at ? withRepeats(piece, repeatsOf(piece).filter((r) => r.startBar !== at.startBar)) : piece;
 }
 
-/** The ABC bar line before bar `b` (0 to `bars`): `|`, `|:`, `:|`, `::`, or the end `|]` / `:|]`. */
-export function abcBarLine(repeats: readonly EditorRepeat[], b: number, bars: number): string {
+/**
+ * The ABC bar line before bar `b` (0 to `bars`): `|`, `|:`, `:|`, `::`, or the end `|]` / `:|]`; with endings (core_09.AC45)
+ * also `|1`, `:|2`, and `||` where a second ending is over. The editor's own repeats have none.
+ */
+export function abcBarLine(repeats: NonNullable<Chart['repeats']>, b: number, bars: number): string {
   const ends = repeats.some((r) => r.endBar === b - 1);
   const starts = b < bars && repeats.some((r) => r.startBar === b);
   if (b === bars) return ends ? ':|]' : '|]';
-  if (b === 0) return starts ? '|:' : '';
-  return ends && starts ? '::' : ends ? ':|' : starts ? '|:' : '|';
+  const first = repeats.some((r) => r.endings?.first.startBar === b) ? '1' : '';
+  if (b === 0) return starts || first ? `|:${first}` : '';
+  if (repeats.some((r) => r.endings?.second.startBar === b)) return ':|2';
+  const over = repeats.some((r) => r.endings?.second.endBar === b - 1);
+  return `${ends && starts ? '::' : ends ? ':|' : starts ? '|:' : over ? '||' : '|'}${first}`;
 }
