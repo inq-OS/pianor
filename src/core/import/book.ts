@@ -29,7 +29,7 @@ function barAt(chart: Chart, tick: number): number {
 export function layoutOf(movement: BookMovement): Layout {
   const { chart, marks } = movement;
   const mustStarts = [...chart.keyMap.slice(1), ...chart.meterMap.slice(1)].map((m) => barAt(chart, m.tick));
-  const inRepeat = (chart.repeats ?? []).flatMap((r) => Array.from({ length: r.endBar - r.startBar }, (_, k) => r.startBar + 1 + k));
+  const inRepeat = (chart.repeats ?? []).flatMap((r) => Array.from({ length: (r.endings?.second.endBar ?? r.endBar) - r.startBar }, (_, k) => r.startBar + 1 + k));
   const tiedInto = new Set<number>();
   for (const n of chart.notes) if (n.tieNext && barAt(chart, n.tick + n.dur) > n.bar) tiedInto.add(barAt(chart, n.tick + n.dur));
   for (const s of chart.slurs ?? []) for (let b = barAt(chart, s.startTick) + 1; b <= barAt(chart, s.endTick); b++) tiedInto.add(b);

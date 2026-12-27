@@ -76,7 +76,7 @@ src/
     ui/pixel/paint/      Painting a picture from a set in metres: ray caster, painter (light, shadow, outline), materials,
                          noise, and bringing full colour down to a palette (d111). No Phaser, no DOM: it runs in Node at build time
     ui/pixel/keri/       Keri's painted pictures: the room (roomSet, roomPicture), the map (mapPicture), the knoll
-                         (knollPicture), the shared palette (keriPalette), clouds (curlCloud), and their packing. Also Node-safe.
+                         (knollPicture), the shared palette (keriPalette), clouds (kit/clouds), and their packing. Also Node-safe.
                          The look and its rules: docs/art-direction.md
     ui/staff/            StaffView: draws a StaffLayout and the play state
     results/             OutcomeScene: base of Results (XP line, level, what opened up)

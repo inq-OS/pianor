@@ -71,6 +71,17 @@ describe('a chart written as a game piece (ft_Y_04.AC9)', () => {
     expect(roundTrip(head('', '4/4', 'Gdor') + 'G2 B2 d2 e2 |\nK:Cmix\nc2 B2 c4 |]').abc).toContain('K:Gdor');
   });
 
+  it('ft_Y_04.AC9 keeps first and second endings (core_09.AC45)', () => {
+    const of = (rh: string) => roundTrip(head() + rh);
+    const out = of('C8 |: D8 |1 E8 | F8 :|2 G8 | A8 || B8 |: c8 |1 d8 :|2 e8 |: f8 :| g8 |]');
+    expect(out.warnings).toEqual([]);
+    expect(out.abc).toMatch(/\|1\s[^|]*\|[^|]*:\|2\s[^|]*\|[^|]*\|\|/);
+    of('C8 |1 D8 :|2 E8 |]');
+    of('|: C8 |1 D8 :|2 E8 || F8 | G8 |]');
+    // two hands write the same bar lines
+    roundTrip(twoHands('C8 |1 D8 :|2 E8 || F8 |]', 'C,8 |1 D,8 :|2 E,8 || F,8 |]'), ['RH', 'LH']);
+  });
+
   it('ft_Y_04.AC9 keeps a pick-up, and breaks long voices into lines of four bars', () => {
     const out = roundTrip(head('', '3/4') + 'G2 | c4 e2 | d6 | c2 d2 e2 | f6 | g6 | e4 |]');
     expect(out.abc).toContain('V:RH\nG2 | c4 e2 | d6 | c2 d2 e2 |\nf6 | g6 | e4 |]');
