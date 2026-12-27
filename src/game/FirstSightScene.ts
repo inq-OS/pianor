@@ -1,3 +1,4 @@
+import type { HelpColours } from '../core/help/topics';
 import type Phaser from 'phaser';
 import levelsJson from '../../content/curriculum/levels.json';
 import progressionJson from '../../content/curriculum/progression.json';
@@ -210,6 +211,10 @@ export class FirstSightScene extends PixelScene {
 
   protected override clear(): void {
     this.session?.clearView();
+  }
+
+  override helpColours(): HelpColours {
+    return 'clock';
   }
 
   /** The sign that any key starts the count, which the help lights. */

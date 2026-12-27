@@ -74,7 +74,7 @@ import { LetteringText } from '../lettering/LetteringText';
 import type { StaffLayout } from '../../../core/layout/staffTypes';
 import { isOpenOverlay, startScene, type SceneKey } from '../../scenes';
 import { HELP_RULES } from '../../../core/help/help';
-import type { HelpTopic } from '../../../core/help/topics';
+import { HELP_WAITS, type HelpColours, type HelpTopic } from '../../../core/help/topics';
 import { SCREEN_TOPICS } from '../../help/screens';
 import type { ScreenArea } from '../../HelpScene';
 
@@ -2240,6 +2240,12 @@ export abstract class PixelScene extends Phaser.Scene {
   /** What the help says of this screen as it is now (ft_1_97); null where there is nothing to say (a small question). A screen with modes says which. */
   helpTopic(): HelpTopic | null {
     return SCREEN_TOPICS[this.scene.key as SceneKey] ?? null;
+  }
+
+  /** What the notes' colours mean on this screen's staff (d384), for its help; null where it colours none, or in a way of its own. */
+  helpColours(): HelpColours | null {
+    const topic = this.helpTopic();
+    return topic !== null && HELP_WAITS.has(topic) ? 'waits' : null;
   }
 
   /** The buttons that can be asked about: those that can be pressed as the screen stands. */

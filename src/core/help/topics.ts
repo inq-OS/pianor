@@ -120,6 +120,10 @@ export const HELP_COMMON = [
 /** Signs on the staff that mean the same in every mode, by the name of the thing: said once. */
 export const HELP_SIGNS: Readonly<Record<string, StringKey>> = { count: 'help.count', rings: 'help.rings' };
 
+/** What the colours of the notes mean (d384), said with the staff: where the music waits for each note, and where a clock runs. */
+export const HELP_COLOURS = { waits: 'help.colours', clock: 'help.coloursInTime' } as const satisfies Readonly<Record<string, StringKey>>;
+export type HelpColours = keyof typeof HELP_COLOURS;
+
 export type HelpTopic = keyof typeof HELP_TOPICS;
 
 /** The things that open a screen of their own with help: their note goes on with what to do there and, for one that is a round to play, how it ends. */
@@ -132,5 +136,8 @@ export const HELP_LEADS: { readonly [T in HelpTopic]?: { readonly [P in keyof (t
   },
   kiurBoard: { learn: 'learnNotes', meet: 'meetBoard' },
 };
+
+/** The topics whose staff always waits and colours its notes; practice and first sight say themselves which they do (`PixelScene.helpColours`). */
+export const HELP_WAITS: ReadonlySet<HelpTopic> = new Set(['shapeTrainer', 'lesson', 'test', 'kiurAsks', 'kiurTunes', 'spotTheSlip', 'mend', 'mixedBars', 'wrongSignature', 'storyPuzzle']);
 
 export const HELP_TOPIC_NAMES = Object.keys(HELP_TOPICS) as readonly HelpTopic[];

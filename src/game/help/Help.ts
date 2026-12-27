@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { helpPartKeys, helpParts, isLabelOf } from '../../core/help/help';
-import { HELP_COMMON, type HelpTopic } from '../../core/help/topics';
+import { HELP_COLOURS, HELP_COMMON, type HelpTopic } from '../../core/help/topics';
 import { fixedTextKey, t } from '../../core/text/strings';
 import type { TimeStop } from '../../io/TimeStop';
 import { HelpScene, type HelpSpot, type ScreenArea } from '../HelpScene';
@@ -56,7 +56,7 @@ const LARGEST = 0.3;
  */
 export function spotsOf(scene: PixelScene, topic: HelpTopic): HelpSpot[] {
   const own = scene.helpAreas();
-  const { width, height } = scene.scale;
+  const { width, height } = scene.scale, colours = scene.helpColours();
   const named = helpParts(topic).flatMap(({ id, marks }) => {
     const [first, ...alike] = [own[id] ?? null].flat();
     const found = marks.map((mark) => (mark === '#staff' ? [staffArea(scene)] : mark.startsWith('#') ? [mark === '#gap' ? gapArea(scene) : pictureArea(scene, (name) => name === mark.slice(1))] : buttonAreas(scene, mark as Exclude<typeof mark, `#${string}`>)));
@@ -65,7 +65,7 @@ export function spotsOf(scene: PixelScene, topic: HelpTopic): HelpSpot[] {
     if (found.length === 1) alike.push(...found[0]!.slice(1));
     if (!round) return [];
     const area = { left: Math.max(0, round.left), top: Math.max(0, round.top), right: Math.min(width, round.right), bottom: Math.min(height, round.bottom) };
-    return area.right > area.left && area.bottom > area.top ? [{ part: id, says: helpPartKeys(topic, id).map((key) => t(key)), area, alike: alike.filter((a) => a !== null), staff: marks.includes('#staff') }] : [];
+    return area.right > area.left && area.bottom > area.top ? [{ part: id, says: [...helpPartKeys(topic, id), ...(colours && marks.includes('#staff') ? [HELP_COLOURS[colours]] : [])].map((key) => t(key)), area, alike: alike.filter((a) => a !== null), staff: marks.includes('#staff') }] : [];
   });
   const others = new Map<string, HelpSpot & { alike: ScreenArea[] }>();
   for (const button of scene.helpButtons()) {

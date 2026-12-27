@@ -145,7 +145,7 @@ import { addFadeChange, fadeCounts, fadeSteps, recordFadeNote, type FadeChange, 
 import { showKeyStickers } from './young/keyStickers';
 
 import { lightSettingsFor, youngHelpOn, youngLightPolicy, type YoungPlayer } from '../core/young/youngPlayer';
-import type { HelpTopic } from '../core/help/topics';
+import type { HelpColours, HelpTopic } from '../core/help/topics';
 import { areaOf, staffArea } from './help/areas';
 
 const RESULTS_DELAY_MS = 1000;
@@ -1624,6 +1624,13 @@ export class PracticeScene extends PixelScene {
     if (this.learn instanceof TouchSession) return 'learnTouch';
     if (this.learn) return 'learnNotes';
     return this.playSettings().mode === 'tempo' ? 'practiceTempo' : 'practiceWait';
+  }
+
+  /** A young player's staff and the touch layer have colours of their own (d384), and on a clock the player may have them off. */
+  override helpColours(): HelpColours | null {
+    if (this.young || this.learn instanceof TouchSession) return null;
+    if (this.transport === null) return 'waits';
+    return this.playSettings().scoreView === 'off' ? null : 'clock';
   }
 
   /** The prizes hang right of the first line, at the edge of the sheet; the plays to make under them, and a ring over each note missed. */
