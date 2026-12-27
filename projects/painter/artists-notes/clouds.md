@@ -29,7 +29,6 @@ Words: `clouds`, `sky`. Bill Tiller, who painted the 1997 skies, on them: "wavy 
 
 | Picture | |
 |---|---|
-| Docks, docks hut (both views), knoll, crossroads, plaza, lighthouse's foot (both sides), map, the room's windows | follow it |
-| The main menu's lantern | `TODO(painter, R2)`: still the old brush (`curlCloud.ts`); it changes with that picture's new view, and the old brush goes then, all but `roll`, which curls the stone fairy's hair |
+| Docks, docks hut (both views), knoll, crossroads, plaza, lighthouse's foot (both sides), map, the room's windows, the main menu's lantern | follow it |
 
 Ours on purpose: all clouds lead with the wind (the 1997 skies mix directions), and the sky behind them is our deeper blue.

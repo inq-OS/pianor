@@ -96,7 +96,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d123](art.md#d123) | Hours move a material's lightness along a curve and tint it instead of multiplying, so the night keeps MI2's light range | ft_1_19 |
 | [d124](art.md#d124) | Recurring things in Keri's pictures are painted by one shared kit of families, types and variants, each material after one model picture | ft_1_19 |
 | [d125](game.md#d125) | The map draws a caricature of Keri, 1.45 times as wide and turned 8 degrees, with places and rocks larger than to scale; a pass on the map changes only the places it was asked to change | ft_1_18, ft_1_19 |
-| [d126](game.md#d126) | The main menu is the lantern over Keri filling the screen, with the players down a parchment sheet, and paints every row itself | ft_1_07, ft_1_20 |
+| [d126](game.md#d126) | The main menu is the lighthouse's lantern over the open sea filling the screen, with the players down a parchment sheet, and paints every row itself | ft_1_07, ft_1_20 |
 | [d127](stack.md#d127) | The scenery moves whatever the operating system says; only the game's own switch stands it still | ft_1_08, ft_1_17, ft_1_19 |
 | [d128](art.md#d128) | The room stays a lit set but is drawn as the 1991 rooms are: a bent view, leaning things, light in pools, flat island in the windows | ft_1_18, ft_1_20, ft_1_08 |
 | [d129](game.md#d129) | A character challenges the student in a scene with questions and answers in music, an exchange; a lost one still earns XP and never takes any away | ft_1_21, ft_1_19, ft_0_10 |
@@ -111,7 +111,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d142](art.md#d142) | Figures are built on one template character, a layered body with states, assembled per character or generated from a feature set | ft_1_24, ft_1_22 |
 | [d143](stack.md#d143) | Painted pictures load per picture and hour when a scene shows them, as packed text in their own files | ft_1_24 |
 | [d144](art.md#d144) | The template character is cast on MI2's grid: 2 x 2 fine-pixel blocks, no outline, five-tone ramps, lit by the scene's hour | ft_1_24, ft_1_21 |
-| [d145](art.md#d145) | The teacher's screens are plain application pages, and the academic hat is a painted mortarboard on the menu's scroll | ft_1_26, ft_1_07 |
+| [d145](art.md#d145) | The teacher's screens are plain application pages, and the academic hat is a painted mortarboard in the main menu's corner | ft_1_26, ft_1_07 |
 | [d147](workflow.md#d147) | Unfinished work merges early behind a flag that is off by default instead of waiting on a long branch |  |
 | [d151](workflow.md#d151) | Docs say only what is relevant: the current state, what is planned or partly built, and future or shelved ideas still wanted; anything else is deleted with no trace |  |
 | [d152](workflow.md#d152) | Decisions are kept as one short entry each in seven ledgers by area, not one file each |  |

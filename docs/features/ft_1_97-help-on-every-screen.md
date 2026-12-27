@@ -30,6 +30,7 @@ A student who does not know what a screen wants of them stops playing. AX-0: the
 `AX-3 provisional:` the words, the number of pulses, the arrow.
 
 - TODO(painter, R2): the arrow beside a lit thing, now a plain gold wedge (`HelpScene.drawArrow`).
+- TODO(R2): the "?" does not pulse (nor More, ft_1_20): `PixelScene.pulseButton` fades the `PixelButton` itself, which has no `alpha`; fade what it draws (`objects`), then look at both on their first visits.
 
 ## Adding a screen
 
