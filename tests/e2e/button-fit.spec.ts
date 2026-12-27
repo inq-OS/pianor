@@ -59,7 +59,7 @@ async function show(page: Page, key: string, data: object = {}): Promise<string[
 
 /** The one piece list (ft_1_12), with its New piece card. */
 async function pieceList(page: Page): Promise<string[]> {
-  await page.evaluate(() => (window.__game as unknown as { scene: { getScene(k: string): { scene: { restart(): void } } } }).scene.getScene('menu').scene.restart());
+  await page.evaluate(() => { (window.__game as unknown as { scene: { getScene(k: string): { scene: { restart(): void } } } }).scene.getScene('menu').scene.restart(); });
   await waitForScene(page, 'menu');
   return overflowing(page, 'menu');
 }

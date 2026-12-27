@@ -49,7 +49,7 @@ describe('the bare piano writes what is played (ft_1_07.AC11)', () => {
     const frame = (played: readonly PlayedColumn[]) => { const l = bareLayout(played, OPTIONS, RANGE); return { S: l.staffSpace, lines: l.staffLines.map((s) => s.y), fits: l.fits }; };
     const empty = frame([]);
     expect(empty.fits).toBe(true);
-    for (const keys of [[36], [96], [60, 61, 59, 58], Array.from({ length: 12 }, (_, i) => 61 + i), Array.from({ length: 12 }, () => 61)]) expect(frame(play(keys))).toEqual(empty);
+    for (const keys of [[36], [96], [60, 61, 59, 58], Array.from({ length: BARE_PIANO.columns }, (_, i) => 61 + i), Array.from({ length: BARE_PIANO.columns }, () => 61)]) expect(frame(play(keys))).toEqual(empty);
     // a chord with sharps of both hands in every column: still on the paper, column after column
     const chords = Array.from({ length: BARE_PIANO.columns }).reduce<readonly PlayedColumn[]>((p, _, i) => [54, 58, 61, 66, 70].reduce((q, midi) => pressBare(q, midi, i * 500), p), []);
     expect(frame(chords)).toMatchObject({ S: empty.S, lines: empty.lines });

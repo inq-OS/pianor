@@ -585,7 +585,7 @@ export const helpText = {
   'help.barePiano.title': 'Just the piano',
   'help.barePiano.what': 'Play what you like. No player, no points, nothing is saved.',
   'help.barePiano.do': 'Press a key: its note is written on the staff, with its name.',
-  'help.barePiano.end': 'When the staff is full, the next key starts a clean one. The door leads back.',
+  'help.barePiano.end': 'When the staff is full, the next key starts a clean one. The arrow in the corner leads back.',
   'help.barePiano.at.staff': 'The keys you played, in order. Keys pressed together stand in one column.',
   'help.credits.title': 'Credits',
   'help.credits.what': 'Who made the sounds, the pictures and the map.',

@@ -584,7 +584,7 @@ export const helpTextEt: Record<keyof typeof helpText, string> = {
   'help.barePiano.title': 'Lihtsalt klaver',
   'help.barePiano.what': 'Mängi, mida tahad. Pole mängijat ega punkte ja midagi ei salvestata.',
   'help.barePiano.do': 'Vajuta klahvi: selle noot kirjutatakse joonestikule koos nimega.',
-  'help.barePiano.end': 'Kui joonestik on täis, alustab järgmine klahv puhast. Uks viib tagasi.',
+  'help.barePiano.end': 'Kui joonestik on täis, alustab järgmine klahv puhast. Nool nurgas viib tagasi.',
   'help.barePiano.at.staff': 'Mängitud klahvid järjekorras. Koos vajutatud klahvid on ühes tulbas.',
   'help.credits.title': 'Tegijad',
   'help.credits.what': 'Kes tegid helid, pildid ja kaardi.',

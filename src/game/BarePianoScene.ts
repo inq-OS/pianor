@@ -3,10 +3,12 @@ import { staffSpaceLimits } from '../core/layout/canvasSize';
 import { contextOf } from './context';
 import { startScene } from './scenes';
 import { PixelScene } from './ui/pixel/PixelScene';
-import { StaffView } from './ui/staff/StaffView';
+import { DEFAULT_THEME, StaffView, type StaffTheme } from './ui/staff/StaffView';
 
 /** The paper stands this many layout cells clear of the main area's top and foot. */
 const PAPER_MARGIN = 4;
+/** The names in the notes' own ink: here they are half of what is read, from the piano's bench. */
+const THEME: StaffTheme = { ...DEFAULT_THEME, hint: `#${DEFAULT_THEME.ink.toString(16).padStart(6, '0')}` };
 
 /**
  * The bare piano (ft_1_07.AC11), from the keyboard on the main menu: no player, piece, judge, XP or save. The piano sounds as
@@ -60,6 +62,6 @@ export class BarePianoScene extends PixelScene {
     const { scale } = this.px, { profiles, pianoRange } = contextOf(this);
     const height = Math.max(1, (this.mainRows - 2 * PAPER_MARGIN) * scale);
     const layout = bareLayout(this.played, { viewport: { width: this.scale.width, height }, ...staffSpaceLimits(this.scale.zoom), noteNaming: profiles.noteNaming }, pianoRange?.() ?? null);
-    this.staff = new StaffView(this, layout, undefined, { noteNames: true, fingers: false }, { x: 0, y: this.mainTop + PAPER_MARGIN * scale });
+    this.staff = new StaffView(this, layout, THEME, { noteNames: true, fingers: false }, { x: 0, y: this.mainTop + PAPER_MARGIN * scale });
   }
 }

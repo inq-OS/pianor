@@ -40,8 +40,12 @@ test.describe('the bare piano (ft_1_07.AC11)', () => {
     expect((await written(page)).slice(0, 5)).toEqual(['C', 'D', 'F#', 'F', 'G']);
     await shot(page, 'bare-piano-played');
     // a full staff is cleared by the next key
-    await playSteps(page, [[96], [36], [84], [38], [72], [71], [69]]);
+    await playSteps(page, [[96], [36], [69]]);
     await expect.poll(() => written(page)).toEqual(['A']);
+    // chords of both hands, each name in its own column's room
+    await playSteps(page, [[48, 52, 55, 58, 60, 64, 67, 70], [50, 54, 57, 60], [61, 65, 68, 72], [43, 47, 50, 53, 62, 65, 67, 71]]);
+    await expect.poll(() => written(page)).toHaveLength(5);
+    await shot(page, 'bare-piano-chords');
     expect(await totalXp(page)).toBe(xp);
     expect(await saved(page)).toBe(player);
     await clickToolbar(page, 'back');

@@ -8,10 +8,10 @@ import { NOTE_TICKS, PPQ } from '../chart/time';
 import { layoutStaff, type StaffLayout, type StaffLayoutOptions } from './staff';
 
 /**
- * `columns`: how many fit on the staff before it is cleared; `togetherMs`: keys this close to the first of a column stand in it
+ * `columns`: how many the staff holds before it is cleared: a scale, each with room for the names of a chord; `togetherMs`: keys this close to the first of a column stand in it
  * as a chord, for a hand never lands at once. AX-3 provisional.
  */
-export const BARE_PIANO = { columns: 12, togetherMs: 60 } as const;
+export const BARE_PIANO = { columns: 8, togetherMs: 80 } as const;
 
 /** The keys pressed at one moment, lowest first, and when the first of them was. */
 export interface PlayedColumn {
