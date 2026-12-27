@@ -4,7 +4,7 @@ import { CLOUDS } from './cloudShapes';
 import { cloudLight, DAY_CLOUD, grown, paintClouds, type CloudShape, type Egg, type Streamer } from './clouds';
 
 const drawn = (b: Bitmap): number => b.pixels.filter((p) => p > 0).length;
-const shapes = Object.entries(CLOUDS) as [string, CloudShape][];
+const shapes = Object.entries<CloudShape>(CLOUDS);
 describe("the clouds of Keri's skies (ft_1_19.AC9, d111)", () => {
   it('ft_1_19.AC9 no curl winds more than about once, every egg lies along the wind, and no two curls of a cloud are alike', () => {
     for (const [name, { masses }] of shapes) {
