@@ -1,5 +1,6 @@
 import type { SpotStage } from '../../../core/learn/spots';
 import { TREBLE_CLEF_STROKE } from '../staff/glyphs';
+import { timesMark } from '../../../core/text/marks';
 import { C } from '../pixel/palette';
 import { ellipse, line, polygon, pt, rect, text, type SharpIcon, type SharpPart } from './shapes';
 
@@ -11,6 +12,11 @@ import { ellipse, line, polygon, pt, rect, text, type SharpIcon, type SharpPart 
 
 /** Each stage's colour, as its pin's on the map: Notes red, Pulse blue, Tempo amber. */
 export const STAGE_COLOUR: Readonly<Record<SpotStage, number>> = { notes: C.red, pulse: C.blue, tempo: C.orangeDark };
+
+/** What a tag on the staff counts: a stage's mistakes, or the plays the student stopped in before that note (core_10 rule 5). */
+export type TagSign = SpotStage | 'stop';
+
+export const tagColour = (sign: TagSign): number => (sign === 'stop' ? C.brownDark : STAGE_COLOUR[sign]);
 
 /** What the staff's clef takes in staff spaces: its stroke's own box. */
 const CLEF = {
@@ -106,16 +112,28 @@ const plate = (size: number, lit: boolean): SharpPart[] => {
   return [ellipse(c, c, c, c, { fill: lit ? C.goldLight : C.ink }), ellipse(c, c, c - (lit ? 1.2 : 0.8), c - (lit ? 1.2 : 0.8), { fill: C.brownDark })];
 };
 
-/** The tag over a mistake on the staff, `h` tall: the stage's symbol and the count on a paper plate in the stage's edge. */
-export function tagShape(h: number, stage: SpotStage, count: number, current: boolean, meter: { num: number; den: number }): SharpIcon {
+/** An hourglass, `h` tall in a box `SYMBOL_WIDTH` of it wide at (x, y): the music stood still here. */
+function hourglass(x: number, y: number, h: number): SharpPart[] {
+  const w = h * SYMBOL_WIDTH, cx = x + w / 2, top = y + h * 0.1, foot = y + h * 0.9, half = w * 0.38, mid = y + h / 2;
+  return [
+    polygon([pt(cx - half, top), pt(cx + half, top), pt(cx, mid)], C.ink), polygon([pt(cx, mid), pt(cx + half, foot), pt(cx - half, foot)], C.ink),
+    line([pt(cx - w * 0.45, top), pt(cx + w * 0.45, top)], h * 0.1, C.ink), line([pt(cx - w * 0.45, foot), pt(cx + w * 0.45, foot)], h * 0.1, C.ink),
+  ];
+}
+
+/** How many times: "×3", where nothing was wrong. */
+const timesOver = (count: number, x: number, cy: number, cap: number): SharpPart[] => [text(timesMark(count), x, cy - cap / 2, cap, C.ink, 'left')];
+
+/** The tag over a mistake or a stop on the staff, `h` tall: its symbol and the count on a paper plate in its edge. */
+export function tagShape(h: number, sign: TagSign, count: number, current: boolean, meter: { num: number; den: number }): SharpIcon {
   const cap = h * 0.44, pad = h * 0.16, symbol = h * 0.8;
   const width = tagWidth(h, count);
   return {
     width, height: h,
     parts: [
-      rect(0, 0, width, h, STAGE_COLOUR[stage], h * 0.2), rect(h * 0.07, h * 0.07, width - h * 0.14, h * 0.86, current ? C.goldLight : C.cream, h * 0.15),
-      ...stageSymbol(stage, pad, h * 0.1, symbol, meter),
-      ...misses(count, pad * 1.6 + symbol * SYMBOL_WIDTH, h / 2, cap),
+      rect(0, 0, width, h, tagColour(sign), h * 0.2), rect(h * 0.07, h * 0.07, width - h * 0.14, h * 0.86, current ? C.goldLight : C.cream, h * 0.15),
+      ...(sign === 'stop' ? hourglass(pad, h * 0.1, symbol) : stageSymbol(sign, pad, h * 0.1, symbol, meter)),
+      ...(sign === 'stop' ? timesOver : misses)(count, pad * 1.6 + symbol * SYMBOL_WIDTH, h / 2, cap),
     ],
   };
 }

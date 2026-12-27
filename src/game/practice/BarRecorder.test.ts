@@ -119,3 +119,22 @@ describe('BarRecorder (core_10.AC1)', () => {
     expect(recorder.push([barDone(1, 2, 2)])[0]!.misses).toEqual([]);
   });
 });
+
+describe('BarRecorder stops (core_10.AC10)', () => {
+  /** The six notes right the first time, a second apart, four seconds more before note `late`. */
+  const keys = (late: number): JudgeEvent[] => [0, 1, 2, 3, 4, 5].map((i) => ({ ...correct(i, true), timeMs: 1000 + i * 1000 + (i >= late ? 4000 : 0), intervalErrorMs: i === 0 ? null : 0 }));
+
+  it('core_10.AC10 a stop is kept with its bar of the piece, told by the pace of the bars before; a bar without one has no field', () => {
+    const recorder = new BarRecorder(chart, { ...info, section: { first: 4, last: 5 } }, () => at);
+    const events = keys(5);
+    const [first] = recorder.push([...events.slice(0, 4), barDone(0, 4, 4)]);
+    const [second] = recorder.push([...events.slice(4), barDone(1, 2, 2)]);
+    expect(first).not.toHaveProperty('stops');
+    expect(second).toMatchObject({ bar: 5, stops: [480] });
+  });
+
+  it('core_10.AC10 a bar played again in a repeat keeps its stop at its written bar', () => {
+    const recorder = new BarRecorder(chart, info, () => at, [0, 0]);
+    expect(recorder.push([...keys(4), barDone(0, 4, 4), barDone(1, 2, 2)])).toMatchObject([{ bar: 0 }, { bar: 0, stops: [0] }]);
+  });
+});

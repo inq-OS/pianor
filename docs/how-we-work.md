@@ -31,7 +31,7 @@ TAG(painter[, <release>]): the same, for how a screen looks
 - **Done:** the pull request that does the work deletes the tag line and updates the feature's `status`, `completeness` and criteria; never a struck-through line or a "done" note. `docs:check` fails on a code comment that points at a feature whose file holds no `TODO` or `IDEA` any more.
 
 ```
-- TODO(R2): the following clock's waits kept per bar in the practice log.
+- TODO(R2): the following clock's rate carried over a looped section's laps.
 - NEEDS-HUMAN: does a key lit with channel volume 0 stay silent on the EZ-220? Spike button: `npm run spike`.
 ```
 

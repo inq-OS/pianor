@@ -1,10 +1,10 @@
 ---
 id: "core_10"
 title: "Practice analysis"
-scope: "A per-bar practice log, the Analyze screen: bar heat gradient, progress graph, the 3 weakest sections with a start tempo and ramp"
+scope: "A per-bar practice log, the Analyze screen: bar heat gradient, progress graph, the 3 weakest sections with a start tempo and ramp, the notes the student stops at"
 effort: "large"
 status: "built: log (v16), recorder, pure analysis, recording and the Analyze screen; numbers provisional"
-completeness: 85
+completeness: 90
 ---
 # core_10: Practice analysis
 
@@ -18,6 +18,7 @@ The practice screen's **Analyze** button shows, for the piece being practised, w
 2. **Progress graph:** per bar, how it was played over time against the ideal. AX-3 provisional: the ideal is the piece's own tempo with every note right on the first try (no data in the piece maker; a hand-drawn curve may come later as an optional meta field).
 3. **The 3 weakest sections:** highlighted, each with a proposed practice session: a section with a proposed starting tempo from how it was played (first-try accuracy and timing) and a tempo ramp (core_03.AC5) towards the piece's tempo.
 4. **One store:** every bar of every play is logged (`profile.practice`, save v16). Section plays never count towards the piece stats. Heat decays with recent clean plays, so a spot cools down by itself. Part stars (core_06, slice B) read the same log.
+5. **Where the student stops:** a bar can have every key right and still halt each time while the student looks for a note. A stop is a gap three times its written length at the pace of the play so far, or longer (`stopsInBar`, `src/core/learn/stops.ts`; the same measure as Learn's stops, ft_1_32 rule 8), in Wait mode and with the following clock (core_01 rule 20). A gap with a wrong key in it is a slip already counted, a minute or more is the student gone, and neither the time at Kiur's door nor a play's first gaps (fewer than three) say anything; strict Tempo never waits. The bar's log entry keeps the note waited for (`stops`, its tick in the bar). `AX-3 provisional:` a note stopped at in two or more of the bar's latest five plays (`STOPPED`, `src/core/analysis/stoppedAt.ts`) is marked on the Analyze staff with an hourglass and how many times ("×3"), its bar is tinted (half the share of plays stopped in) and so becomes one of the weakest sections. A stop at a bar's first note takes the bar before into the section, since the way into the note is what needs the practice. The teacher's This week and the Tempo layer's most missed bars still count misses alone.
 
 ## Acceptance criteria
 
@@ -30,6 +31,8 @@ The practice screen's **Analyze** button shows, for the piece being practised, w
 - **core_10.AC7** The proposed start tempo is a pure function of the section's plays, never above the piece's tempo.
 - **core_10.AC8** The Analyze button opens the screen with the heat gradient, the graph and the weakest sections; a piece not played yet shows its plain staff with no line of text. A long piece opens on the page of the chosen section, the page and the number of pages written beside the title ("2/5"); choosing another section turns to its page; Back opens the piece with the section, hand and tempo it was being practised with.
 - **core_10.AC9** From the teacher's This week (ft_1_26.AC12) the screen shows the plays of the player looked at, active or not, the player's name before the title; Practice opens that player first (through their password when they have one), Back returns to This week.
+- **core_10.AC10** A stop before a note then played right is kept with its bar in the practice log, in Wait mode and with the following clock, against the student's own pace; a slow even play, a slip, the time away and strict Tempo leave none, and older saves load as before.
+- **core_10.AC11** Analyze marks each note the student keeps stopping at with an hourglass and the count, says in how many plays, and offers its bars to practise, with the bar before when the stop is at a bar's first note; clean plays take the mark away.
 
 ## TODO
 

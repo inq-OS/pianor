@@ -2,6 +2,7 @@ import { printedBar } from '../core/chart';
 import { barSeries, sectionPlan } from '../core/analysis/sectionPlan';
 import { hottestBar, pieceHeat, weakestSections } from '../core/analysis/barHeat';
 import { notesCutShort } from '../core/analysis/cutShort';
+import { heatWithStops, stoppedAt, withLeadIn } from '../core/analysis/stoppedAt';
 import { analyzeLayout, heatColour, pageOfBar } from '../core/layout/analyzeLayout';
 import { historyGraph } from '../core/layout/historyGraph';
 import { layoutForSettings } from '../core/layout/staffSettings';
@@ -138,8 +139,9 @@ export class AnalyzeScene extends PixelScene {
     // right of the door under the band (ft_1_20), not under it
     const titleX = this.titleX(layout.graphTitle.x);
     const plays = this.plays ?? [];
-    const heat = pieceHeat(plays, chart.bars.length);
-    const sections = weakestSections(heat);
+    const stops = stoppedAt(plays);
+    const heat = heatWithStops(pieceHeat(plays, chart.bars.length), stops);
+    const sections = weakestSections(heat).map((section) => withLeadIn(section, stops));
     // opened from a note: the section that holds its bar is the chosen one, or none
     const noteBar = this.noteBar;
     if (noteBar !== null) this.selected = sections.findIndex((s) => s.first <= noteBar && noteBar <= s.last);
@@ -177,6 +179,12 @@ export class AnalyzeScene extends PixelScene {
       if (colour !== null) fills.set(bar, colour);
     });
     view.setSectionMarks({ tint: [], letters: [], fills });
+    // an hourglass over each note the student keeps stopping at, with how often (core_10 rule 5)
+    view.setSpots(stops.flatMap(({ bar, tick, times }) => {
+      const start = chart.bars[bar]?.startTick;
+      const notes = chart.notes.flatMap((n, i) => (start !== undefined && n.tick === start + tick ? [i] : []));
+      return notes.length > 0 ? [{ steps: [notes], stage: 'stop' as const, count: times, current: false, meter: chart.meterMap[0]! }] : [];
+    }));
     this.own(view);
 
     // no plays yet, or no tricky spot: the plain staff says it, with no line of text
@@ -203,12 +211,15 @@ export class AnalyzeScene extends PixelScene {
     const chosen = sections[this.selected];
     const hottest = noteBar ?? hottestBar(heat, chosen!.first, chosen!.last);
     this.label(layout.graphTitle.x, layout.graphTitle.y, t('analyze.graph', { n: printedBar(chart, hottest) }), C.gold, { maxWidth: layout.graphTitle.w });
-    // Tempo mode with hold grading: how many of that bar's notes were let go too early over its plays, under the cards (core_01 f3)
+    // under the cards what the graph cannot show: where the student stopped in that bar, though right, and in Tempo mode with hold
+    // grading how many of its notes were let go too early over its plays (core_01 f3)
+    const stopped = stops.filter((s) => s.bar === hottest).reduce<(typeof stops)[number] | null>((most, s) => (most === null || s.times > most.times ? s : most), null);
     const short = notesCutShort(plays.filter((play) => play.bar === hottest));
-    if (short) {
-      const below = layout.cards[Math.max(0, sections.length - 1)]!;
-      this.label(below.x, below.y + below.h + 6, t('analyze.cutShort', { n: printedBar(chart, hottest), short }), C.white, { maxWidth: below.w });
-    }
+    const n = printedBar(chart, hottest);
+    const said = [...(stopped ? [t('analyze.stopped', { n, times: stopped.times, of: stopped.of })] : []), ...(short ? [t('analyze.cutShort', { n, short })] : [])];
+    const below = layout.cards[Math.max(0, sections.length - 1)]!;
+    let y = below.y + below.h + 6;
+    for (const line of said) y += this.label(below.x, y, line, C.white, { maxWidth: below.w }).height + 3;
     this.drawGraph(layout.plot, hottest, plays);
   }
 

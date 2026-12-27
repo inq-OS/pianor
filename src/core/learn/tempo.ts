@@ -59,7 +59,7 @@ export interface RunTempo {
 /** A median absolute deviation times this is the standard deviation of a normal spread. */
 const MAD_TO_SD = 1.4826;
 
-const median = (values: readonly number[]): number => {
+export const median = (values: readonly number[]): number => {
   const sorted = [...values].sort((a, b) => a - b);
   const mid = sorted.length >> 1;
   return sorted.length % 2 === 1 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2;
@@ -132,17 +132,17 @@ export const slippedBetween = (a: Pick<Onset, 'timeMs'>, b: Pick<Onset, 'timeMs'
 
 /**
  * Each gap between neighbouring onsets as played against its written length (2 is half the written tempo), with the bar it
- * begins in; a gap a wrong key was played in (`wrongAt`) is none.
+ * begins in and the step it leads to; a gap a wrong key was played in (`wrongAt`) is none.
  */
-function gapsOf(points: readonly Onset[], wrongAt: readonly number[]): { pace: number; bar: number }[] {
+export function gapsOf(points: readonly Onset[], wrongAt: readonly number[]): { pace: number; bar: number; to: Onset }[] {
   const gaps = points.slice(1).flatMap((point, i) => {
     const before = points[i]!;
     if (slippedBetween(before, point, wrongAt)) return [];
-    return [{ played: point.timeMs - before.timeMs, heard: point.writtenMs - before.writtenMs, even: point.evenMs - before.evenMs, bar: before.bar }];
+    return [{ played: point.timeMs - before.timeMs, heard: point.writtenMs - before.writtenMs, even: point.evenMs - before.evenMs, bar: before.bar, to: point }];
   });
   const usual = gapsPace(gaps);
   // two steps with the same key time (a replay, a burst of keys) are no gap to measure
-  return gaps.filter((g) => g.played > 0 && g.heard > 0 && g.even > 0).map((g) => ({ pace: g.played / nearerGapMs(g.heard, g.even, g.played / usual), bar: g.bar }));
+  return gaps.filter((g) => g.played > 0 && g.heard > 0 && g.even > 0).map((g) => ({ pace: g.played / nearerGapMs(g.heard, g.even, g.played / usual), bar: g.bar, to: g.to }));
 }
 
 const robustSpread = (paces: readonly number[], usual: number): number => MAD_TO_SD * median(paces.map((p) => Math.abs(p / usual - 1)));
