@@ -2597,7 +2597,7 @@ export class EditorScene extends PixelScene {
           this.pianoBar = null;
           const picks = this.pickWaits();
           this.pressNote(n.index, 'select', false);
-          if (!picks) this.openBubble(null, { page: 0 });
+          if (!picks) this.openBubble(null);
         },
       }];
     });

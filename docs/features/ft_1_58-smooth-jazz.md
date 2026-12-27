@@ -46,13 +46,13 @@ AX-0: a style is learned by reading and playing its notes; the idioms are cells 
 - **ft_1_58.AC16** A blues has only seventh chords, writes a blue note by where it goes, plays the shuffle or a walking bass under some tunes at level 7, says its riff again on the same keys or moved, the home third lowered over the chord on the fourth, goes on from a lowered third or fifth by a small move, and tells the chord of every bar of three notes or more by its third or fifth (`src/core/solo/chorus.test.ts`, `src/core/sight/stylePassage.test.ts`).
 - **ft_1_58.AC17** A blues of twelve bars says its call again over the fourth, only the home third lowered, turns round in its eleventh bar and ends at home; it is offered and climbed to in the blues alone, and some long notes of a blues come half a beat early, none where the student reads no ties (`src/core/solo/chorus.test.ts`, `src/core/sight/stylePassage.test.ts`, `src/core/sight/staircase.test.ts`, `tests/e2e/first-sight.spec.ts`).
 - **ft_1_58.AC18** Some manouche passages are waltzes of three beats in even eighths, made of cells of a bar each, that mostly end on a first beat; the left hand gives all three beats (`src/core/solo/chorus.test.ts`, `src/core/sight/stylePassage.test.ts`).
+- **ft_1_58.AC19** A passage whose focus takes it above the student's level (a style starts at level 5) says so: its name in the focus menu tells the level, and beside the strip's buttons the steps stand with both levels ("2 < 5") while it is read; at the student's own level there is no sign. The styles have a row of their own in the menu, that level at its head (`tests/e2e/first-sight.spec.ts`).
 - **ft_1_58.AC6** The by-ear board of each style passes (no more than four of twenty refused) [human].
 
 ## TODO
 
 - TODO(R2): slices 6 to 9 of program-jazz section 5; text tabs in the tab reader (rule 7).
 - NEEDS-HUMAN: a by-ear board per style (AC6): read as notes by agents (rule 1); nobody has heard them.
-- TODO(R2): ergonomics: a style raises an easier level to 5 with no sign of it; show the level a passage is written at beside the focus picture, and start the styles on a row of their own.
 - TODO(R2): from the readings of rule 4a: two notes struck together in the right hand, a minor blues; from those of rule 4b: more kinds of turnaround, a ninth bar that always takes up the call; from those of rule 4c: a lead into the answer on the third beat of a waltz's question, and an answer that grows instead of saying whole bars again.
 - TODO(R2): from the readings of rule 1: entries on more places of the bar, riffs with chord notes a third or a fourth apart in cool, no figure twice in the passages of one day; a courtesy sign where a letter changes back in the next bar.
 - TODO(R2): more standards of program-jazz section 1, each once a scan of its print can be read.
