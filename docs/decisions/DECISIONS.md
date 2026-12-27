@@ -90,7 +90,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d117](game.md#d117) | After two idle minutes in the room a screensaver visits the open scenes | ft_1_17, ft_1_18, ft_1_19, ft_1_14 |
 | [d118](art.md#d118) | Every screen is warm wood; the cold tones stay in the palette as paints, and every ramp stands out from the ink, backdrop and wood | ft_1_20 |
 | [d119](notation.md#d119) | Every staff lies on a sheet of parchment painted in the game for the staff's size | ft_0_05, ft_1_02a |
-| [d120](notation.md#d120) | Pick-up bars are a short first bar and slurs are drawn and graded as legato | core_09, core_01, core_02, core_10 |
+| [d120](notation.md#d120) | Pick-up bars are a short first bar and slurs are drawn and heard as legato, never scored | core_09, core_01, core_02, core_10 |
 | [d121](notation.md#d121) | Grace notes (pre-notes) are drawn, heard and played, but never scored or required | core_09, ft_1_02, core_01, core_02 |
 | [d122](art.md#d122) | Painted pictures get an advisory art review by a fresh reviewer against the MI2 atlas, and a picture is done only after the maintainer has seen it; nothing blocks, and a near match to a reference is reported as a trace check |  |
 | [d123](art.md#d123) | Hours move a material's lightness along a curve and tint it instead of multiplying, so the night keeps MI2's light range | ft_1_19 |

@@ -301,7 +301,7 @@ The checks, each with what it can and cannot show. Only those of 5.3 need a trai
 
 | Check | What it shows |
 |---|---|
-| Properties of the load: adding an accidental, a leap, a second moving hand, a faster tempo or a shorter note value never lowers it (a shorter value that brings the hands into one rhythm may: that is easier); moving a passage to another octave or key inside the range changes only the reading part; a passage's parts add up | the scorer cannot run backwards (section 2 found one feature that does) |
+| Properties of the load: adding an accidental, a leap, a second moving hand, a faster tempo or a shorter note value never lowers a bar's (a shorter value that brings the hands into one rhythm may: that is easier); moving a passage to another octave or key inside the range changes only the reading part; a passage's parts add up | the scorer cannot run backwards (section 2 found one feature that does) |
 | Made ladders: a row of tiny passages, each with one thing more, scores strictly upwards in demand and never downwards in load | the rules find what they claim |
 | Ladder files: each level's rule fires on its example and on none below | a level means what its line says |
 | The bank's report: every level has enough phrases, each inside its band, none a copy | the levels are filled the same way everywhere |

@@ -9,8 +9,8 @@ import type { PulseRun } from './pulse';
 /**
  * The mistakes of a piece counted per stage at their spots (ft_1_67 rules 9 to 12, slice 4): each slip of a run is counted at
  * its spot of the written piece (the bar and the beat) under the stage that trains its cause, and a later right play clears it.
- * The one sore-bar record of a piece: Performance, Pulse and Tempo write it, the gates' pins and the grind screen read it, and
- * Kiur's challenge move will (d351). Pure.
+ * The one sore-bar record of a piece: Performance, Pulse and Tempo write it, the gates' pins and the grind screen read it.
+ * Pure.
  */
 
 /** The stages a mistake is counted under, in the order a piece is learned. */

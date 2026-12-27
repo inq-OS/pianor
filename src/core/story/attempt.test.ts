@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { WaitMode, type JudgeEvent, type NoteEvent } from '../judge';
-import { barsHeard, beatsKnocked, lampLightsAll, leavesTheKnock, litBars, opens, parseStory, playChart, solvedFlag, spotsIn, Taps, type Puzzle, type Story } from './index.ts';
+import { barsHeard, beatsKnocked, lampLightsAll, leavesTheKnock, litBars, opens, parseStory, puzzleChart, solvedFlag, spotsIn, Taps, type Puzzle, type Story } from './index.ts';
 
 const HINTS = { noteNames: false, fingers: false };
 const storyOf = (play: string, more = ''): Story => parseStory([['a.story', `[part a]
@@ -13,7 +13,7 @@ ${more}`]]).story;
 const puzzleOf = (play: string, more = ''): Puzzle => storyOf(play, more).parts[0]!.things[0] as Puzzle;
 const key = (midi: number, timeMs: number, kind: 'on' | 'off' = 'on'): NoteEvent => ({ kind, midi, velocity: kind === 'on' ? 80 : 0, timeMs, source: 'midi' });
 
-const KNOCK = puzzleOf('rhythm 1 1 2 | 1 1 1 r1'), chart = playChart('knock', KNOCK.play);
+const KNOCK = puzzleOf('rhythm 1 1 2 | 1 1 1 r1'), chartOf = (puzzle: Puzzle) => puzzleChart(puzzle, 0, () => undefined)!, chart = chartOf(KNOCK);
 const TICKS = chart.notes.map((n) => n.tick / 480);
 /** The rhythm knocked on `keys` in turn, a quarter note `beatMs` long; `beats` in place of where the notes stand. */
 function knock(beatMs: number, beats: readonly number[] = TICKS, keys: readonly number[] = [60]): JudgeEvent[] {
@@ -47,7 +47,7 @@ describe('a puzzle being played (ft_1_84)', () => {
   });
 
   it('ft_1_84.AC10 notes open the puzzle once all are played with few wrong keys', () => {
-    const { play } = puzzleOf('notes C4 D4 E4:2 | F4 E4 D4:2'), tune = playChart('tune', play);
+    const puzzle = puzzleOf('notes C4 D4 E4:2 | F4 E4 D4:2'), { play } = puzzle, tune = chartOf(puzzle);
     const played = (...keys: number[]) => {
       const mode = new WaitMode(tune, { hints: HINTS });
       return keys.flatMap((midi, i) => mode.handle(key(midi, i * 500)));

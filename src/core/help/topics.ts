@@ -59,7 +59,7 @@ export const HELP_TOPICS = {
   joined: { staff: '#staff', listen: ['joined.listen', 'joined.whole'], step: 'transpose.stepTip', next: 'slip.next' },
   slow: { staff: '#staff', listen: ['slow.listen', 'slow.whole'], step: 'transpose.stepTip', next: 'slip.next' },
   byEar: { staff: '#staff', gap: '#gap', listen: ['byEar.listen', 'byEar.whole'], step: 'transpose.stepTip', next: 'slip.next' },
-  storyPuzzle: { staff: '#staff', start: 'story.fromStart', light: 'story.light' },
+  storyPuzzle: { staff: '#staff', start: ['story.fromStart', 'story.fromBookmark'], light: 'story.light' },
   editor: { staff: '#staff', notes: ['editor.entry.note', 'editor.entry.note.tip'], listen: 'editor.listen', try: 'editor.try', undo: 'editor.undo', write: ['editor.write.step', 'editor.write.off', 'editor.write.played'], save: 'editor.save' },
   songs: { new: 'songs.new', play: 'song.play', stars: null, book: null },
   song: { switch: ['song.switchOn', 'song.switchOff'], play: 'song.play', learn: 'song.learn' },
