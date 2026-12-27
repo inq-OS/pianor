@@ -1,0 +1,61 @@
+{
+  "id": "what-can-the-matter-be",
+  "title": "Oh Dear! What Can the Matter Be?",
+  "titles": {
+    "et": "Oi, mis küll lahti on?"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Long sighs",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "Sighs again",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Chatter",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Chatter, and home",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "g-major",
+    "six-eight",
+    "eighths",
+    "pick-up",
+    "broken-chords",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "English song, known since the 1770s, public domain; the notes from the Nottingham Music Database, the tune and its first variation; the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

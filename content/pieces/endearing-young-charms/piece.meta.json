@@ -1,0 +1,60 @@
+{
+  "id": "endearing-young-charms",
+  "title": "Believe Me, If All Those Endearing Young Charms",
+  "titles": {
+    "et": "Usu mind"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Climbing",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "Sighing",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Climbing again",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Home",
+      "bars": [
+        13,
+        15
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "c-major",
+    "three-beats",
+    "eighths",
+    "pick-up",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Irish air, in print before 1800, sung to the words of Thomas Moore (1779-1852), public domain; the notes from the Nottingham Music Database, the first half; the key, the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}
