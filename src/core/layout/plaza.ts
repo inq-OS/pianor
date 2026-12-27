@@ -1,10 +1,11 @@
+import { windWay } from '../sky/wind.ts';
 import type { World, WorldPoint } from '../world/world.ts';
 import { ART_DETAIL } from './frame.ts';
 import { pictureView } from './room.ts';
 
 /**
  * The village plaza (ft_1_19): the cobbled round between the houses at the lighthouse, seen from over the cinema's roof,
- * looking west-south-west. Its picture is pixel art as the knoll's (d111). Pure numbers; the painter, and where each thing
+ * looking west. Its picture is pixel art as the knoll's (d111). Pure numbers; the painter, and where each thing
  * stands in the view, is `game/ui/pixel/keri/plazaPicture.ts`.
  */
 
@@ -15,8 +16,10 @@ export const PLAZA_ID = 'plaza';
 export const PLAZA_PICTURE = { w: 320, h: 180 } as const;
 export const plazaView = pictureView(PLAZA_PICTURE);
 
-/** The way the wind blows over the plaza: to the viewer's right, as the grass leans. */
-export const PLAZA_WAY = 1;
+/** The way the viewer looks, as a compass bearing in degrees: west, a little to the south (the painter's camera, `lookOver`). */
+export const PLAZA_HEADING = 262;
+/** The way the island's wind blows over the plaza. */
+export const PLAZA_WAY = windWay(PLAZA_HEADING);
 /** How high the smoke of the far knoll's fire rises, in fine pixels. */
 export const PLAZA_SMOKE = 46;
 

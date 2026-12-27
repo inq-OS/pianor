@@ -253,6 +253,14 @@ describe('LearnSession', () => {
     expect(kept.progress.bpm?.at(-1)).toBe(75);
   });
 
+  it('ft_1_31.AC9 counts the plays of the whole piece that end the learning', async () => {
+    expect(open({ ...START_PROGRESS }).session().plays).toEqual({ done: 0, of: 3 });
+    const last = open({ ...START_PROGRESS, step: 1, wholeStreak: 2, lastDay: '1998-11-22' }).session();
+    expect(last.plays).toEqual({ done: 2, of: 3 });
+    await last.finish('perfect', 75);
+    expect(last.plays).toEqual({ done: 3, of: 3 });
+  });
+
   it('still has the run that learned the piece once it is learned, for the screen drawn again under its end', async () => {
     const { session } = open({ ...START_PROGRESS, step: 1, wholeStreak: 2, lastDay: '1998-11-22' });
     const last = session();

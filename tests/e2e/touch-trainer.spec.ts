@@ -59,7 +59,7 @@ test.describe('touch trainer (ft_1_60)', () => {
     expect(marks.filter((m) => m.verdict === 'right').length).toBe(state.right);
     if (process.env.TOUCH_SHOTS) await page.screenshot({ path: `${process.env.TOUCH_SHOTS}/portato.png` });
     await expect.poll(() => totalXp(page)).toBe(before + state.xp);
-    await expect.poll(() => sceneTexts(page, SCENE)).toContain(`${state.right}/9  +${state.xp} XP`);
+    await expect.poll(() => sceneTexts(page, SCENE)).toContain(`✓${state.right}/9  +${state.xp} XP`);
     expectNoErrors(errors);
   });
 

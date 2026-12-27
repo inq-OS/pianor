@@ -10,9 +10,12 @@ function scene(view: () => PlayedOver | null) {
     registry: { get: () => ({ keyboard: { onNote: (then: (event: object) => void) => { hear = then; return () => undefined; } } }) },
   } as never, view);
   watch();
+  const at = 5000; // the keys' own clock is not the scene's
   return {
     pass: (ms: number) => { time.now += ms; watch(); },
-    key: () => { hear({ kind: 'on', velocity: 70 }); },
+    key: () => { hear({ kind: 'on', velocity: 70, timeMs: at + time.now }); },
+    /** Keys pressed `apart` ms from each other, all heard in the frame the scene is in. */
+    keysAt: (...ms: number[]) => { for (const timeMs of ms) hear({ kind: 'on', velocity: 70, timeMs }); },
   };
 }
 
@@ -24,6 +27,16 @@ describe('any key of the piano goes on', () => {
     expect(press).not.toHaveBeenCalled();
     s.pass(KEY_GOES_ON_MS);
     s.key();
+    expect(press).toHaveBeenCalledOnce();
+  });
+
+  it('ft_0_10.AC7 keys played on without a pause close nothing, however slow the screen draws', () => {
+    const press = vi.fn(), s = scene(() => ({ atEnd: true, press }));
+    // a frame every 600 ms, a key every 250 ms
+    s.keysAt(0, 250);
+    for (let at = 500; at < 4000; at += 500) { s.pass(600); s.keysAt(at, at + 250); }
+    expect(press).not.toHaveBeenCalled();
+    s.keysAt(4600);
     expect(press).toHaveBeenCalledOnce();
   });
 

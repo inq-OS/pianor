@@ -44,7 +44,7 @@ import { pieceLearned } from '../core/learn/route';
 import { gameBlock } from '../core/errands/block';
 import { deliverList, lineSaid, openListOf, prizeGiven, takeoverList, takeoverWaiting, tickErrand, untickErrand, type Carrier, type ErrandBook, type ErrandList, type ErrandStep, type Step } from '../core/errands/errands';
 import { printedSpan } from '../core/errands/printedBars';
-import { goalReached, snippetGoalMark, snippetPractice, type Snippet, type SnippetProgress } from '../core/errands/snippet';
+import { goalReached, snippetFits, snippetGoalMark, snippetPractice, type Snippet, type SnippetProgress } from '../core/errands/snippet';
 import { DOOR_CARRIERS, byPhone, phoneCall, phoneRings, ringNotes, ringingSeconds, type RingPattern } from '../core/errands/phoneRing';
 import { askToCashIn, carrierCall, errandPiece, errandsInBackpack, errandVerdict, type CarrierCall } from '../core/errands/visit';
 import { errandCues } from '../core/sound/effects';
@@ -125,6 +125,7 @@ import type { CastToday } from '../core/island/castToday';
 import { castHere, startOuting } from './visit/castHere';
 import { RoomTalkView, type RoomLine } from './room/roomTalkView';
 import { afterRoom, introDue, introFlags, lessonBars, roomSteps, stepRuns, type RoomSpot, type RoomStage, type RoomStep } from '../core/intro/intro';
+import type { HelpTopic } from '../core/help/topics';
 import { INTRO } from './intro/introContent';
 import { beatQuarters, sliceChart, type Chart } from '../core/chart';
 import { openOverlay } from './scenes';
@@ -2372,8 +2373,8 @@ export class ProfileDashboardScene extends RoomPictureScene {
         const chart = contextOf(this).pieces.find(mission.snippet.piece)?.chart;
         return [this.button({
           x: x + SHEET.pad + row.width / 2, y: top + SHEET.box / 2, width: row.width, height: SHEET.box, label: shown, picture: row,
-          // a confirmed snippet is done; a piece no longer here cannot be opened
-          disabled: e.state === 'confirmed' || !chart,
+          // a confirmed snippet is done; a piece no longer here, or now too short for the bars, cannot be opened (ft_Y_21.AC1)
+          disabled: e.state === 'confirmed' || !chart || !snippetFits(mission.snippet, chart.bars.length),
           onClick: () => {
             if (!chart) return;
             const at = snippetPractice(mission.snippet, mission.progress, chart.tempoMap[0]!.bpm);
@@ -2722,8 +2723,10 @@ export class ProfileDashboardScene extends RoomPictureScene {
    */
   private introDue(log: PracticeLog): boolean {
     const { flags, profiles } = contextOf(this);
-    if (flags.autoplay || flags.intro === 'off') return false;
+    if (flags.autoplay) return false;
+    // one asked for again in the help (ft_1_97) goes on whatever the page's switch says of the first one
     if (this.introNext !== null) return true;
+    if (flags.intro === 'off') return false;
     if (!this.worldSaves && flags.intro !== 'force') return false;
     const played = profiles.profile.attempts.length > 0 || log.bars.length > 0;
     return introDue({ flags: this.world!.flags, played, mode: flags.intro });
@@ -2787,6 +2790,23 @@ export class ProfileDashboardScene extends RoomPictureScene {
     };
     const head = this.teacherHead ?? { x: Math.round(this.px.width / 2), y: 20 };
     if (!chart || !this.openTrainer({ who: 'teacher', chart, head, within: { from: first, to: last } }, over)) over();
+  }
+
+  /** What is open over the room has its own help (ft_1_97 rule 6); a line that waits for an answer and the intro have none. */
+  override helpTopic(): HelpTopic | null {
+    if (this.introStage) return null;
+    if (this.trainer) return 'exchange';
+    if (this.book) return 'phraseBook';
+    if (this.standOpen) return 'exercises';
+    if (this.cardOpen) return 'yourCard';
+    if (this.kiurOpen) return 'kiurBoard';
+    if (this.meetOver) return 'meetBoard';
+    return this.talk || this.tunesOpen || this.leaveOpen || this.sheetOpen || this.carrierLine?.ask || this.cashIn || this.deskBoard ? null : 'room';
+  }
+
+  override helpDoors(): readonly { label: string; open: () => void }[] {
+    // the room anew, with nothing open over it
+    return this.helpTopic() === 'room' ? [{ label: t('help.intro'), open: () => startScene(this, 'profile', { intro: 'tour' }) }] : [];
   }
 
   /** The intro's text for a line: every line may name the passes practise asks for. */

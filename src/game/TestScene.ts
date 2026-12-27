@@ -5,10 +5,10 @@ import { layoutForSettings, layoutWholeOnPaper } from '../core/layout/staffSetti
 import { staffSpaceLimits } from '../core/layout/canvasSize';
 import { TestRun, type TestNow, type TestDot } from '../core/plans/testRun';
 import type { TestResult } from '../core/knowledge/assessment';
-import { MARK } from '../core/text/marks';
+import { MARK, rightMark } from '../core/text/marks';
 import { t, type StringKey } from '../core/text/strings';
 import { strikeBegun, strikeOthers } from '../core/lessons/strikes';
-import { askLine, keysWaiting, drawGiven, drawRead, LESSON_FINGERS } from './lessonAsk';
+import { askLine, keysWaiting, drawGiven, drawRead, LESSON_FINGERS, type WrongNow } from './lessonAsk';
 import { LESSONS, TEST_GENERATORS, TEST_SPECS } from './lessonContent';
 import type { TestReturn } from './road/openNode';
 import { startScene } from './scenes';
@@ -63,6 +63,7 @@ export class TestScene extends PixelScene {
   private unsubscribe: (() => void) | null = null;
   private timers: Phaser.Time.TimerEvent[] = [];
   private wrongUntil = 0;
+  private wrongKey = 0;
 
   constructor() {
     super('test');
@@ -93,8 +94,11 @@ export class TestScene extends PixelScene {
       const before = run.current();
       const press = run.press(event);
       if (press.verdict === 'ignored') return;
+      // a right key ends the red at once: it would stand by the next note awaited
+      this.wrongUntil = 0;
       if (press.verdict === 'wrong') {
         this.wrongUntil = performance.now() + WRONG_FLASH_MS;
+        this.wrongKey = event.midi;
         this.later(WRONG_FLASH_MS, () => this.redraw());
       } else if (before) {
         // a finished item pays once, as a line read (ft_0_10.AC10)
@@ -164,18 +168,18 @@ export class TestScene extends PixelScene {
     const layout = (now.item.path ? layoutWholeOnPaper : layoutForSettings)(chart, options, profiles.staffSettings);
     this.staff = new StaffView(this, layout, undefined, { noteNames: LESSONS.find((l) => l.topic === now.topic)?.letters === 'all', ...LESSON_FINGERS }, { x: left, y: top }, []);
     this.staff.setStandIns(octavesOff(chart, asWrittenPlan()));
-    const wrong = performance.now() < this.wrongUntil;
-    if (now.item.read) return drawRead(this.staff, { ...now.item, played: now.played }, wrong, false);
+    const wrong: WrongNow | null = performance.now() < this.wrongUntil ? { midi: this.wrongKey, layout, chart, naming: profiles.noteNaming } : null;
+    if (now.item.read) return drawRead(this.staff, { ...now.item, played: now.played, slipped: now.slipped }, wrong, false);
     const given = now.item.shown.length;
-    drawGiven(this.staff, chart.notes.length, given, { ...now.item, played: now.played });
-    this.drawAnswerSlot(layout, top, left, wrong, keysWaiting({ ...now.item, played: now.played }), strikeBegun({ ...now.item, played: now.played }), now.item.under);
+    drawGiven(this.staff, chart.notes.length, given, { ...now.item, played: now.played, slipped: now.slipped });
+    this.drawAnswerSlot(layout, top, left, wrong !== null, keysWaiting({ ...now.item, played: now.played }), strikeBegun({ ...now.item, played: now.played }), now.item.under);
   }
 
   /** The first tries over the items, big in the middle, with a tick on the gate when it passes (d312: no words). */
   private drawResult(result: TestResult): void {
     const { width } = this.px;
     const middle = Math.floor(this.mainRows / 2);
-    const count = this.label(0, middle - 10, `${result.firstTry}/${result.items}`, C.white, { big: true });
+    const count = this.label(0, middle - 10, rightMark(result.firstTry, result.items), C.white, { big: true });
     count.centerAt(width / 2).setName('testCount');
     this.markLine(width / 2, middle + 30, this.roseOnVisit(), C.gold);
     if (this.passed()) this.markLine(width / 2, middle + 14, [TOOL_ICONS.tick], C.green);

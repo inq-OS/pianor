@@ -80,4 +80,13 @@ describe('the intro spotlight (ft_1_31.AC2)', () => {
       expect(spotlightLayout({ screen, spot: null, kiur, line }).skip).toBeNull();
     });
   });
+
+  it('moves the arrow aside where Kiur\'s line reaches up to a light as tall as the staff', () => {
+    const spot = { x: 5, y: 10, w: 260, h: 122 };
+    const out = spotlightLayout({ screen, spot, kiur, line: { w: 200, h: 30 } });
+    const arrow = { ...out.arrow!, w: 18, h: 14 };
+    expect(overlaps(arrow, { ...out.line, w: 200, h: 30 })).toBe(false);
+    expect(overlaps(arrow, { ...out.kiur, ...kiur })).toBe(false);
+    expect(arrow.x).toBeGreaterThanOrEqual(out.light!.x);
+  });
 });

@@ -67,9 +67,9 @@ export abstract class LapSession<Run extends LapRun = LapRun> {
 
   /**
    * The whole piece with the bars outside the run faint (ft_1_32 rule 20); a lap's landing note is awaited in the bar after the
-   * run, which stays in full ink. The judge's notes come first in the same order, so a note's index is the same in both.
+   * run: the run's frame goes round it too (`only`), and the rest of that bar is faint. The judge's notes come first in the same order, so a note's index is the same in both.
    */
-  get shown(): { chart: Chart; faint: { from: number; to: number }[]; offset: number; look: 'dim' } {
+  get shown(): { chart: Chart; faint: { from: number; to: number }[]; offset: number; look: 'dim'; only?: { from: number; to: number } } {
     const { firstBar, lastBar } = this.tempoRun;
     const offset = this.piece.bars[firstBar]!.startTick;
     const landingTicks = new Set(this.chart.notes.filter((n) => n.bar > lastBar - firstBar).map((n) => n.tick + offset));
@@ -79,7 +79,8 @@ export abstract class LapSession<Run extends LapRun = LapRun> {
     const end = landingTicks.size > 0 ? lastBar + 1 : lastBar;
     const faint = [...(firstBar > 0 ? [{ from: 0, to: firstBar - 1 }] : []), ...(end < last ? [{ from: end + 1, to: last }] : [])];
     // the bars outside the run only lightly dimmed, the looped bars framed (the run's mark, ft_1_35 rule 15)
-    return { chart: { ...this.piece, notes }, faint, offset, look: 'dim' };
+    const only = landingTicks.size > 0 ? { only: { from: offset, to: Math.max(...landingTicks) } } : {};
+    return { chart: { ...this.piece, notes }, faint, offset, look: 'dim', ...only };
   }
 
   /** The staff leaves the prize column's room at the right, as the other layers do (rule 13). */

@@ -58,7 +58,7 @@ async function warmUp(page: Page): Promise<void> {
   expect(tops[1]).toBeCloseTo(tops[0]!, 3);
   const keys = await answerKeys(page);
   await playWithVirtualPiano(page, [keys.includes(61) ? 63 : 61, ...keys]);
-  await expect.poll(async () => (await exchange(page))?.fact).toBe(`${keys.length - 1}/${keys.length}`);
+  await expect.poll(async () => (await exchange(page))?.fact).toBe(`✓${keys.length - 1}/${keys.length}`);
   // nothing at stake: no token by the cursor, none won or lost, and the first question comes next
   await expect.poll(async () => (await exchange(page))?.warmUp).toBeNull();
   expect(await exchange(page)).toMatchObject({ turn: 0, student: 0, visitor: 0, token: null });
@@ -104,7 +104,7 @@ test.describe('the phrase book in the backpack (ft_1_22.AC13)', () => {
     const keys = await page.evaluate((k) => ((window.__game.scene.getScene(k) as unknown as { bookPhrase: { notes: { midi: number }[] } | null }).bookPhrase?.notes ?? []).map((n) => n.midi), knoll);
     expect(keys.length).toBeGreaterThan(4);
     await playWithVirtualPiano(page, keys);
-    await expect.poll(async () => (await book(page))?.fact).toBe(`${keys.length}/${keys.length}`);
+    await expect.poll(async () => (await book(page))?.fact).toBe(`✓${keys.length}/${keys.length}`);
     await expect.poll(async () => (await book(page))?.playing, { timeout: 5_000 }).toBeNull();
     // its bars are practice of the piece
     const bars = () => page.evaluate(() => (window.__game.registry.get('context').profiles.profile.practice.bars as { pieceId: string }[]).filter((b) => b.pieceId === 'au-clair-de-la-lune').length);
@@ -420,7 +420,7 @@ test.describe('the exchange in the knoll (ft_1_21)', () => {
     const first = await turn(page, 2);
     expect(first).toMatchObject({ visitor: 1, student: 0 });
     // the count after the answer: notes right first try of the notes (d312)
-    expect(first.fact).toMatch(/^\d+\/\d+$/);
+    expect(first.fact).toMatch(/^✓\d+\/\d+$/);
     await turn(page, 2);
     await turn(page, 2);
     // its result stands, kept already, with the again button on the picture; one press on it and the visitor asks again

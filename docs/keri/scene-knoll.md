@@ -125,7 +125,6 @@ What the subject studies of the 1991 game (projects/painter/vocabulary/) find in
 
 **Water**
 - TODO(painter, R2): the sea strip holds 10 colours in a 160 x 40 patch, 2 per row; MI2's water areas hold 30 to 75 (vocabulary/water.md; mi2-bg-2-028, mi2-bg-1-081, mi2-bg-2-038).
-- TODO(painter, R2): the dark band under the horizon is 1 row deep, with the sea lightening below it; MI2's dark far band is 10 to 34 rows deep. Widen it, or take the other order, palest far and darkening toward the viewer, which fits a far sea seen from a height (vocabulary/water.md; mi2-bg-1-081, mi2-bg-2-028, mi2-bg-2-038).
 - TODO(painter, R2): the sun's glints by day and the moon's by night are scattered single dots in a column; MI2 lays light on water as pale level dashes 1 px thick, and the moon as a glitter band along the horizon (vocabulary/water.md; mi2-bg-1-081, mi2-bg-2-038, mi2-bg-0-004).
 - IDEA(painter): under the 1 px foam line of the shingle shore on the right, a strip of wet stones 2 to 5 px tall, 15 to 25 L* darker than the dry shingle, kept grey (vocabulary/water.md; mi2-bg-2-037, mi2-bg-1-059).
 

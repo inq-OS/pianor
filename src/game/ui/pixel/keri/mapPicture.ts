@@ -1,4 +1,4 @@
-import { beyondCut, LANDMARK, LIGHTHOUSE_DRAWN, LIGHTHOUSE_METRES, type KeriMapPlan } from '../../../../core/layout/keriMap.ts';
+import { beyondCut, LANDMARK, LIGHTHOUSE_DRAWN, LIGHTHOUSE_METRES, MAP_WAY, type KeriMapPlan } from '../../../../core/layout/keriMap.ts';
 import { longSide } from '../../../../core/layout/keriMapShape.ts';
 import type { Rect } from '../../../../core/layout/rect.ts';
 import type { SkyPhase } from '../../../../core/sky/skyPhase.ts';
@@ -2174,18 +2174,18 @@ class MapPainter {
     };
   }
 
-  /** A cloud (`curlCloud`) in the hour's colours. The map's clouds drift east, so its head leads on the right. */
+  /** A cloud (`curlCloud`) in the hour's colours. Its head leads the way the wind blows over the map. */
   cloud(spec: CurlSpec): Bitmap {
     const [pale, shade] = this.hour.cloud;
     const tones = [pale, mix(pale, shade, 0.2), mix(pale, shade, 0.6), shade].map((c) => this.reducer.pixel(c[0], c[1], c[2], 0, 0, 0));
-    return tintedCloud(spec, false, tones);
+    return tintedCloud(spec, MAP_WAY, tones);
   }
 }
 
 /** The map's three clouds: each one stroke that rolls up into a head, as all of Keri's clouds are, and no two alike (d111). */
 export const MAP_CLOUDS: readonly CurlSpec[] = [
   { length: 70, girth: 30, belly: 0.8, neck: 0.9, taper: 1.3, bend: 9, wave: 0.7, phase: 0, rise: 8, head: { size: 21, turns: 1.25 }, curls: [{ at: 0.58, size: 18, turns: 1.15 }, { at: 0.22, size: 11, turns: 1.1 }] },
-  { length: 96, girth: 12, belly: 0.9, neck: 1, taper: 1.2, bend: 5, wave: 1, phase: 1.2, head: { size: 13, turns: 1.25, down: true } },
+  { length: 96, girth: 12, belly: 0.9, neck: 1, taper: 1.2, bend: 5, wave: 1, phase: 1.2, head: { size: 13, turns: 1.25 } },
   { length: 166, girth: 14, belly: 0.6, neck: 0.85, taper: 0.8, bend: 7, wave: 1.4, phase: 0.6, head: { size: 14, turns: 1.35 }, curls: [{ at: 0.4, size: 10, turns: 1.2 }] },
 ];
 

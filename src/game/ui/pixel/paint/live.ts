@@ -18,7 +18,7 @@ import { cropTogether, type Overlay } from '../pack.ts';
 export const LIVE = {
   /** A wave stroke's colour at a pixel of a stroke row: a step lighter than the water under it. */
   up: 0,
-  /** In the dark far band, a step darker (a far stroke goes either way); 0 in the body, where strokes only go lighter. */
+  /** A step darker, where a stroke may go either way; 0 where strokes only go lighter, as on Keri's sea. */
   down: 1,
   /** A glint's colour. */
   glint: 2,
@@ -37,6 +37,8 @@ export const LIVE = {
   shade: 9,
 } as const;
 export const LIVE_LAYERS = 10;
+/** How thick the strokes of Keri's sea lie, as the knoll's were picked. */
+export const STROKE_COVER = 2.2;
 export const SURF_OPEN = 1;
 export const SURF_EDGE = 2;
 /** A column's edge where something stands over the water's edge: the column keeps its place, but no foam lies there. */
@@ -53,7 +55,7 @@ export interface LiveWater {
   way: 1 | -1;
   /** The foam's white, for whitecaps and the surf. */
   foam: number;
-  /** How thick the strokes lie, 1 for the kit's sea; a sea painted with denser strokes (the knoll's) more. */
+  /** How thick the strokes lie (`STROKE_COVER` in Keri's one sea). */
   cover: number;
 }
 
@@ -67,7 +69,7 @@ export class LiveRecorder {
   /** What lay at each recorded pixel when it was recorded, to see at the end whether something was painted over it. */
   private readonly under = new Map<number, number>();
 
-  constructor(private readonly w: number, private readonly h: number, private readonly pixels: () => Pixels, private readonly horizon: number, private readonly way: 1 | -1, private readonly foam: number, private readonly cover = 1) {
+  constructor(private readonly w: number, private readonly h: number, private readonly pixels: () => Pixels, private readonly horizon: number, private readonly way: 1 | -1, private readonly foam: number, private readonly cover = STROKE_COVER) {
     this.layers = Array.from({ length: LIVE_LAYERS }, () => new Uint8Array(w * h));
   }
 
@@ -80,7 +82,7 @@ export class LiveRecorder {
   }
 
   /**
-   * A pixel of a stroke row: lit a step lighter (`up`) and, in the far band, a step darker too (`down`, 0 for none);
+   * A pixel of a stroke row: lit a step lighter (`up`) and, where strokes go either way, a step darker too (`down`, 0 for none);
    * `shade` is the colour of a darker line on the row below while a stroke lies over the pixel (0 for none).
    */
   stroke(x: number, y: number, up: number, down = 0, shade = 0): void {

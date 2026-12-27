@@ -1,5 +1,6 @@
+import { paintSky as paintKeriSky } from './kit/sky.ts';
 import type { SkyPhase } from '../../../../core/sky/skyPhase.ts';
-import { LIGHTHOUSE_GULLS } from '../../../../core/layout/lighthouseFoot.ts';
+import { LIGHTHOUSE_GULLS, LIGHTHOUSE_WAYS } from '../../../../core/layout/lighthouseFoot.ts';
 import { blit, type Bitmap } from '../bitmap.ts';
 import { cropTogether, type Overlay } from '../pack.ts';
 import { clamp01 } from '../paint/ease.ts';
@@ -24,7 +25,7 @@ import { rimTone, sheetTurn, underTone, wallTone } from './footWall.ts';
 export const footPalette = (phase: SkyPhase): readonly number[] => SHARED.at(phase);
 export const footRuns = (): typeof F => F;
 
-/** The clouds behind the tower, each its own (art-direction rule 13), their heads to the left: the wind's way. */
+/** The clouds behind the tower, each its own (art-direction rule 13), as the wind blows on that side. */
 const CLOUDS: Readonly<Record<Side, readonly { at: readonly [number, number]; spec: CurlSpec }[]>> = { doors: [
   { at: [-26, 206], spec: { length: 170, girth: 40, belly: 0.72, neck: 0.8, taper: 1.4, bend: 9, wave: 1.1, phase: 0.2, rise: 14, head: { size: 30, turns: 0.55 } } },
   { at: [452, 300], spec: { length: 170, girth: 19, belly: 0.42, neck: 0.4, taper: 1.2, bend: 9, wave: 0.8, phase: 2.1 } },
@@ -36,7 +37,10 @@ const CLOUDS: Readonly<Record<Side, readonly { at: readonly [number, number]; sp
   { at: [70, 70], spec: { length: 128, girth: 8, belly: 0.6, neck: 0.5, taper: 1.2, bend: 3, wave: 1, phase: 2.6 } },
   { at: [-34, 470], spec: { length: 104, girth: 13, belly: 0.45, neck: 0.5, taper: 1.2, bend: 4, wave: 1, phase: 3.2 } },
 ] };
-const cloudsOf = (side: Side): { x: number; y: number; bitmap: Bitmap }[] => CLOUDS[side].map(({ at, spec }) => ({ x: at[0], y: at[1], bitmap: tintedCloud(spec, true, R.cloud) }));
+const cloudsOf = (side: Side): { x: number; y: number; bitmap: Bitmap }[] => CLOUDS[side].map(({ at, spec }) => ({ x: at[0], y: at[1], bitmap: tintedCloud(spec, LIGHTHOUSE_WAYS[side], R.cloud) }));
+
+/** The row the sky is palest at: under the last of it that shows beside the tower. */
+const SKY_FOOT = 900;
 
 /** Whether something stands between a place on the wall and the sun: the doorway's stones. */
 function castOn(turn: number, y: number): boolean {
@@ -87,16 +91,6 @@ function castGround(p: V3): boolean {
     if (Math.abs(turn) * 8.4 < 0.8 + 0.12 * (3 - step) && up < 0.088 + 0.09 * (step - 1)) return true;
   }
   return false;
-}
-
-/** The sky as one looks up into it: very deep overhead, pale low down, laid in long level strokes. */
-function sky(out: Uint8Array, phase: SkyPhase): void {
-  // the zenith's own blue is the day's: at the other hours the shared sky is deep enough overhead
-  const run = phase === 'day' ? [...F.zenith, ...F.sky.slice(1)] : F.sky;
-  for (let y = 0; y < FOOT_H; y++) for (let x = 0; x < FOOT_W; x++) {
-    const stroke = 0.75 * noise2(x / 260 + y / 70, y / 26, 691) + 0.25 * noise2(x / 90, y / 7, 690) - 0.5;
-    out[y * FOOT_W + x] = of(run, clamp01(0.9 * (y / 860) ** 0.95 + 0.17 * stroke));
-  }
 }
 
 /** The tone of what the stage holds at a pixel. */
@@ -181,7 +175,8 @@ export function paintFoot(phase: SkyPhase, side: Side = 'doors'): FootPicture {
   if (over) layBack(set);
   layTower(set);
   stage.lay(set.tris);
-  sky(out, phase);
+  // the island's sky, stretched up the tall picture: one looks up into it
+  paintKeriSky((x, y, c) => { out[y * FOOT_W + x] = c; }, F.sky, { width: FOOT_W, horizon: SKY_FOOT, foot: () => FOOT_H - 1 });
   if (phase === 'night') stars(out, 860);
   const bare = new Uint8Array(FOOT_W * FOOT_H);
   for (let y = 0; y < FOOT_H; y++) for (let x = 0; x < FOOT_W; x++) {

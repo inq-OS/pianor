@@ -43,6 +43,8 @@ export interface ShoulderNow {
   readonly card: RecallCard;
   readonly item: LessonItem;
   readonly played: number;
+  /** Where in the answer a wrong key came first. */
+  readonly slipped: readonly number[];
   readonly phase: 'ask' | 'copy';
 }
 
@@ -64,6 +66,8 @@ export class ShoulderRun {
   /** The card's wrong keys and when each right key of the item went down (ms on the key clock), for its pay. */
   private misses = 0;
   private rightMs: number[] = [];
+  /** The places of the answer still to strike in a strike where a wrong key came: their notes, right in the end, are drawn apart (d384). */
+  private slipped: number[] = [];
 
   /** `clock` gives ms for the answer time; `now` the ISO time an answer is kept at. */
   constructor(
@@ -86,7 +90,7 @@ export class ShoulderRun {
 
   current(): ShoulderNow | null {
     const card = this.cards[this.index];
-    return card ? { card, item: this.item()!, played: this.played, phase: this.phase } : null;
+    return card ? { card, item: this.item()!, played: this.played, slipped: this.slipped, phase: this.phase } : null;
   }
 
   /** The item now: the card's, or after a miss the one copied. */
@@ -107,6 +111,7 @@ export class ShoulderRun {
     if (!card || !item || this.played >= item.answer.length) return { verdict: 'ignored' };
     const taken = takeKey(item, this.played, event.midi);
     if (!taken) {
+      this.slipped.push(...strikeLeft(item.answer.length, item.chords, this.played));
       this.misses += 1;
       // a miss is kept at once; the short form follows, its answer to copy from its first note
       if (this.phase === 'ask') {
@@ -114,6 +119,7 @@ export class ShoulderRun {
         this.phase = 'copy';
         this.played = 0;
         this.rightMs = [];
+        this.slipped = [];
         this.copy = this.shortFormOf(card);
       }
       return { verdict: 'wrong', midi: event.midi };
@@ -127,6 +133,7 @@ export class ShoulderRun {
     this.pay(`recall:${card.id}`, { notes: item.answer, ms: this.rightMs, misses: this.misses }, skillOfTopic(card.topic));
     this.misses = 0;
     this.rightMs = [];
+    this.slipped = [];
     if (this.phase === 'ask') this.keep(card, true);
     this.index += 1;
     this.played = 0;

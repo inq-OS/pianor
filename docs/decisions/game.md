@@ -339,7 +339,7 @@ Check: `src/core/editor/entryPrefs.test.ts` "ft_1_02d.AC34 the cursor following 
 
 The lesson (Twinkle's first four bars) is learned by the same plan as any piece, its progress kept only for the intro, so the piece itself is neither counted as learned nor as played. At the learned moment the screen waits for a key, which goes on to the room's practise stage; the clef does not fly to the book in the intro.
 
-Check: `src/game/practice/introLearning.test.ts` "ft_1_31.AC8 starts from the beginning, keeps its steps for the next run only, and never saves the piece"; `tests/e2e/intro.spec.ts` "ft_1_31.AC1 ft_1_31.AC2 ft_1_31.AC3 ft_1_31.AC4 ft_1_31.AC6 ft_1_31.AC8 a new player is shown the room and the map and walked through learning bar by bar, practise and taking turns on Twinkle"
+Check: `src/game/practice/introLearning.test.ts` "ft_1_31.AC8 starts from the beginning, keeps its steps for the next run only, and never saves the piece"; `tests/e2e/intro.spec.ts` "ft_1_31.AC1 ft_1_31.AC2 ft_1_31.AC3 ft_1_31.AC4 ft_1_31.AC6 ft_1_31.AC8 ft_1_31.AC9 a new player is shown the room and the map and walked through learning bar by bar, practise and taking turns on Twinkle"
 
 ## d298
 
@@ -673,7 +673,7 @@ Check: `src/core/young/youngPlayer.test.ts` "ft_1_61.AC1 wrong presses never lig
 
 **Learn's Pulse layer trains playing in time at the student's own pace, with no click; its medal is how steady the run was, and its prizes are rests and the piece's own time signature.** Features: ft_1_64, ft_1_62.
 
-Each note's onset is judged by its gap against its written length at the following clock's beat, in percent of a beat (gold 10%, silver 15%, bronze 20%, tunable), so the keyboard's fixed delay cancels. A bar played evenly earns a quarter rest, a chunk its rest, the whole piece its own time signature (C only for a piece written in C). Speed is not this layer's: reaching the written tempo is the Autotrainer's (ft_1_35). After a few uneven runs the click comes on for one run, which counts at bronze at most.
+Each note's onset is judged by its gap against its written length at the following clock's beat, in percent of a beat (gold 10%, silver 15%, bronze 20%, tunable), so the keyboard's fixed delay cancels. A bar played evenly earns a quarter rest, a chunk its rest, the whole piece the sign of its own time signature: a jewelled C or its kin with a gem for each beat, never two plain numbers. Speed is not this layer's: reaching the written tempo is the Autotrainer's (ft_1_35). After a few uneven runs the click comes on for one run, which counts at bronze at most.
 
 Check: `src/core/learn/pulse.test.ts` "ft_1_64.AC1 a constant delay on every key changes no deviation"
 

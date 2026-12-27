@@ -1,7 +1,7 @@
 import { cloudTones, rainClouds } from './ui/pixel/overcast';
 import { inWeather } from './ui/pixel/rain';
 import { ART_DETAIL } from '../core/layout/frame';
-import { lanternPlan } from '../core/layout/lantern';
+import { LANTERN_WAY, lanternPlan } from '../core/layout/lantern';
 import { MAIN_MENU, mainMenuLayout } from '../core/layout/mainMenu';
 import { rectBottom, rectCentre, rectRight, type Rect } from '../core/layout/rect';
 import { MAX_PLAYERS } from '../core/progression/playerNames';
@@ -19,7 +19,6 @@ import type { LetteringText } from './ui/lettering/LetteringText';
 import { sharpMeasure } from './ui/pixel/font';
 import { INKS, SETS } from './ui/lettering/lettering';
 import { ICONS } from './ui/pixel/iconArt';
-import { LANTERN_WAY } from './ui/pixel/keri/lanternPicture';
 import { tinted } from './ui/pixel/frames';
 import { activeMark, addPlate, parchment } from './ui/pixel/menuArt';
 import { C } from './ui/pixel/palette';
@@ -32,6 +31,7 @@ import { lookNow } from './visit/lookNow';
 import { GUST_MS, cloudCourses, daySky, lookMs } from './ui/pixel/windMotion';
 import { airOf } from './ui/pixel/windField';
 import { glowAt } from './ui/pixel/flicker';
+import { areaRound } from './help/areas';
 
 /** Room round the line that says progress cannot be saved, in the sky right of the scroll. */
 const NO_SAVE_GAP = 4;
@@ -105,6 +105,11 @@ export class ProfilesScene extends PixelScene {
     // a piano plugged in or out changes what is offered (ft_1_89)
     const off = contextOf(this).pianos?.onChange(() => { if (this.sys.isActive()) this.redraw(); });
     if (off) this.events.once('shutdown', off);
+  }
+
+  override helpAreas(): ReturnType<PixelScene['helpAreas']> {
+    const names = new Set(contextOf(this).profiles.profiles.map((p) => p.name));
+    return { ...super.helpAreas(), names: areaRound(this.buttons.filter((b) => names.has(b.labelText)).map((b) => b.screenRect())) };
   }
 
   protected draw(): void {

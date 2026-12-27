@@ -73,7 +73,7 @@ Pass 4 (pass 3 was an improvement; go on):
   - a wooden bucket hanging on the well house's corner.
 
 Pass 5 follows the first art review (the art-review skill, verdict: needs a pass):
-- The sky is smooth, as on the harbour (art-direction rule 12): a long run of small steps (`smooth.sky` 4.5, as much as the palette's room allows), one tone to a row, with no dashes, dither or grain. The moon's halo is a solid ring with dashes.
+- The sky and the sea are the shared ones (art-direction rule 27). The moon's halo is a solid ring with dashes.
 - Single grain pixels, one step up or down the run, lie in the field, like scanned paint.
 - The field is level dashes, staggered row by row. Tufts stand mostly along the path's edges, and flowers are fewer.
 - A value plan: the near field and the left side are darker, so the lit middle distance leads.
@@ -119,7 +119,7 @@ TODO(painter, R2): at dawn the picture has too few dark pixels for a low sun (th
 
 ## From the MI subject studies
 
-What the subject studies of the 1991 game (projects/painter/vocabulary/) find in this picture. Sizes are at MI2's 320-wide pixels (double them for ours). Left alone as decided: the smooth sky, the curled clouds, the violet dusk, the moon behind the cloud, Keri's slabs and joints.
+What the subject studies of the 1991 game (projects/painter/vocabulary/) find in this picture. Sizes are at MI2's 320-wide pixels (double them for ours). Left alone as decided: the shared sky, the curled clouds, the violet dusk, the moon behind the cloud, Keri's slabs and joints.
 
 **Bushes**
 - TODO(painter, R2): the dark leaf masses at the lower corners are crisp (one pixel from L* 39 to 5), teal-green, with lit edges on more than their tops; MI2 paints its frame leaves out of focus, one flat near-black (L* 4 to 10) with a soft 2 to 4 px edge and the least detail in the room (vocabulary/plants.md; mi2-bg-1-051, mi2-bg-2-035, mi2-bg-1-061).

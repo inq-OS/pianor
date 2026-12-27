@@ -269,6 +269,12 @@ export function afterPerformanceRun(progress: PerformanceProgress, run: Performa
   return { ...progress, ...(stage ? { medal: stage } : {}), days, lastDay: at.today, tests };
 }
 
+/** The clean runs on different days that win gold: how many are done of how many, and whether today's is among them, so the next counts on another day only (rule 6). */
+export function goldDays(progress: PerformanceProgress | undefined, today: DayString): { done: number; of: number; tomorrow: boolean } {
+  const days = progress?.days ?? [], of = PERFORMANCE_RULES.goldDays, done = Math.min(daysAt(days, 'gold'), of);
+  return { done, of, tomorrow: done < of && days.some((d) => d.day === today && d.medal === 'gold') };
+}
+
 /**
  * The Performance gate (rule 8): its medal, begun once a run was played, and its number: the days with a gold run, of
  * `goldDays` (`2/3`), the count that leads to gold.

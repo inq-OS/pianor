@@ -260,7 +260,7 @@ Not yet: at an evening with a host each still has one job, so there the student 
 
 - TODO(R4): a look at the staff before the count-in of a round under a musician's tune (the chords of a dance, a second voice); now it begins at once.
 - TODO(R4): show on the practice screen who of the band plays in this round, by the musicians' small signs beside ↻2/3.
-- TODO(R4): have the tunes heard by a person, so far only their notes were read.
+- NEEDS-HUMAN: hear the band's tunes; so far only their notes were read.
 - TODO(R4): the tune over the beat of his rounds sounds on the piano; let it be his harmonica (`audio.musicians`).
 - TODO(painter, R2): a keepsake of the evening by the fire for the room (point 6 of the events).
 - TODO(painter, R4): the band's picture on the stand (`bandPage` in `standArt.ts`) is a first sketch from shapes.

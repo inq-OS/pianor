@@ -44,6 +44,11 @@ export const introSchema = z.strictObject({
   map: z.array(kiurStep(MAP_SPOTS)),
   /** What Kiur shows on the practice screen before the first pass of each play. */
   practice: z.strictObject({ learn: z.array(kiurStep(PRACTICE_SPOTS)), practise: z.array(kiurStep(PRACTICE_SPOTS)) }),
+  /**
+   * What Kiur says before each run of the lesson (`walk.ts`): the first bar, a bar added, the last one; the whole of it with its
+   * plays, the plays left; and once, after a wrong key.
+   */
+  walk: z.strictObject({ first: line, next: line, last: line, whole: line, more: line, wrong: line }),
 });
 
 export type Intro = z.infer<typeof introSchema>;
@@ -106,7 +111,7 @@ export function roomSteps(intro: Intro, stage: RoomStage, hasPiece: boolean): re
 
 /** Every string key the intro says, for the content test (each must be in the game's text). */
 export function introLines(intro: Intro): StringKey[] {
-  return [...ROOM_STAGES.flatMap((s) => intro.room[s].map((step) => step.line)), ...intro.map.map((s) => s.line), ...intro.practice.learn.map((s) => s.line), ...intro.practice.practise.map((s) => s.line)];
+  return [...ROOM_STAGES.flatMap((s) => intro.room[s].map((step) => step.line)), ...intro.map.map((s) => s.line), ...intro.practice.learn.map((s) => s.line), ...intro.practice.practise.map((s) => s.line), ...Object.values(intro.walk)];
 }
 
 /** The lesson's bars as 0-based indexes, for slicing the piece. */

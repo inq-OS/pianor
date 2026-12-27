@@ -62,9 +62,3 @@ export function choiceSettings(choice: PlayChoice): Required<ChoiceSettings> {
     case 'tempoFirstNote': return { mode: 'tempo', tempoStart: 'firstNote', tempoClock: 'strict' };
   }
 }
-
-/** The settings the button's next press saves. */
-export function nextPlayChoice(settings: ChoiceSettings): Required<ChoiceSettings> {
-  const at = PLAY_CHOICES.indexOf(playChoiceOf(settings));
-  return choiceSettings(PLAY_CHOICES[(at + 1) % PLAY_CHOICES.length]!);
-}

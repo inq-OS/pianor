@@ -44,6 +44,12 @@ export interface NoteTouched {
   readonly slower: boolean;
 }
 
+/** How one note of a touched phrase went: its hold or loudness wrong, or only its pace; `graced`: its grace notes tell the pace. */
+export function howTouched(note: Pick<NoteTouched, 'heldRight' | 'loudRight' | 'paceRight'>, graced: boolean): 'correct' | 'wrong' | 'offPace' {
+  if (!note.heldRight || !note.loudRight) return 'wrong';
+  return note.paceRight || graced ? 'correct' : 'offPace';
+}
+
 type Written = Pick<LessonItem, 'answer' | 'slurs' | 'signs' | 'path' | 'beats' | 'hairpins' | 'words' | 'lengths' | 'given' | 'measure'>;
 
 /** The phrase with what a *simile* goes on with written in. */

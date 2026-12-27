@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import littleSteps from '../../../tests/fixtures/charts/little-steps.v2.json';
 import { chartWith } from '../../../tests/helpers/charts';
 import { chartSchema } from '../chart';
-import { defaultLaneLook, dotLook, LANE_LIMITS, LANE_STEPS, laneArrow, laneAt, laneDots, laneLift, laneY, liftedY, PACE_COLOURS, paceColour, clickWaveTick, waveTick, previewWaves, PREVIEW_LATE_KEY, WAVE_REACH, type LaneDot } from './beatLane';
+import { defaultLaneLook, dotLook, LANE_LIMITS, LANE_STEPS, laneArrow, laneAt, laneDots, laneLift, laneY, liftedY, paceColour, clickWaveTick, waveTick, previewWaves, PREVIEW_LATE_KEY, WAVE_REACH, type LaneDot } from './beatLane';
+import { SCORE_COLOURS } from './scoreColour';
 import { layoutStaff } from './staff';
 
 const chart = chartSchema.parse(littleSteps); // four bars of 4/4, one hand: quarters, halves and a whole note
@@ -32,11 +33,12 @@ describe('laneDots', () => {
       const tick = chart.notes[glyph.index]!.tick;
       expect(dots.some((d) => d.note && d.tick === tick && Math.abs(d.x - glyph.column) < 0.01)).toBe(true);
     }
-    // the whole note of the last bar is centred in it: its dot stands under it, apart from the bar's first beat
+    // the whole note of the last bar stands on the bar's first beat, so the two have one dot
     const whole = single.notes.find((n) => chart.notes[n.index]!.dur === 1920)!;
-    expect(dots.filter((d) => d.tick === 5760)).toHaveLength(2);
-    expect(dots.find((d) => d.tick === 5760 && d.kind === 'downbeat')!.note).toBe(false);
-    expect(dots.find((d) => d.tick === 5760 && d.note)!.x).toBeCloseTo(whole.column);
+    const [downbeat, ...more] = dots.filter((d) => d.tick === 5760);
+    expect(more).toEqual([]);
+    expect(downbeat).toMatchObject({ kind: 'downbeat', note: true });
+    expect(downbeat!.x).toBeCloseTo(whole.column);
   });
 
   it('core_13.AC1 runs above the staff, clear of the notes, or halfway between the two staves', () => {
@@ -126,10 +128,10 @@ describe('waveTick', () => {
 });
 
 describe('paceColour', () => {
-  it('core_13.AC5 colours a key green in step, orange a little off and red far off', () => {
-    expect(paceColour({ side: 'even', far: false })).toBe(PACE_COLOURS.even);
-    expect(paceColour({ side: 'late', far: false })).toBe(PACE_COLOURS.near);
-    expect(paceColour({ side: 'early', far: true })).toBe(PACE_COLOURS.far);
+  it('core_13.AC5 colours a key green in step, yellow a little off and orange far off, never the red of a wrong note', () => {
+    expect(paceColour({ side: 'even', far: false })).toBe(SCORE_COLOURS.good);
+    expect(paceColour({ side: 'late', far: false })).toBe(SCORE_COLOURS.mistimed);
+    expect(paceColour({ side: 'early', far: true })).toBe(SCORE_COLOURS.mistimedWorst);
   });
 });
 

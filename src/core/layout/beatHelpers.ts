@@ -24,7 +24,7 @@ export function beatLine(layout: StaffLayout, chart: Chart): (tick: number) => P
   const S = layout.staffSpace;
   const firstTick = chart.bars[0]!.startTick;
   const dots = laneDots(layout, chart, 'above').filter((d) => d.note || d.kind !== 'ghost');
-  // a note drawn away from its time (a whole note centred in its bar) has a dot of its own beside the beat's: the beat's counts
+  // a note drawn away from its time has a dot of its own beside the beat's: the beat's counts
   const onBeat = new Set(dots.filter((d) => d.grid).map((d) => d.tick));
   const ways = layout.systems.map((s) => {
     const last = layout.bars.filter((b) => b.system === s.index).at(-1);

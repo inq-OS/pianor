@@ -1,3 +1,4 @@
+import { windWay } from '../sky/wind.ts';
 import { ART_DETAIL } from './frame.ts';
 import type { Rect } from './rect.ts';
 import { pictureView } from './room.ts';
@@ -19,8 +20,10 @@ export const LIGHTHOUSE_FOOT_DEPTH = LIGHTHOUSE_FOOT_FINE.h - FOOT_PICTURE.h * A
 export const LIGHTHOUSE_TOP = 92;
 /** The row at the viewer's eye height, where the sea would lie if the wall did not hide it. */
 export const LIGHTHOUSE_FOOT_HORIZON = 1129;
-/** The wind blows to the viewer's left on both sides. */
-export const LIGHTHOUSE_FOOT_WAY = -1;
+/** The ways the viewer looks, as compass bearings in degrees: at the doors south-south-east, and on the side opposite them, toward the plaza, north-north-west. */
+export const LIGHTHOUSE_HEADINGS = { doors: 154, back: 334 } as const;
+/** The way the island's wind blows on each side: walking round the tower, one has it on the other hand. */
+export const LIGHTHOUSE_WAYS = { doors: windWay(LIGHTHOUSE_HEADINGS.doors), back: windWay(LIGHTHOUSE_HEADINGS.back) } as const;
 /** The wall one presses to look up it: layout cells from the first screen's corner. */
 export const LIGHTHOUSE_WALL: Rect = { x: 0, y: 0, w: FOOT_PICTURE.w, h: 112 };
 /** The sky beside the red top, a little behind it, where the gulls fly (fine pixels of the whole picture). */

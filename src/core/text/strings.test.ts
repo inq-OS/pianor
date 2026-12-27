@@ -14,8 +14,8 @@ describe('t', () => {
   });
 
   it('picks the singular word after a count of one and the plural after any other count', () => {
-    expect(t('intro.teacher.practise', { n: 1 })).toBe('You learned it. Now practice it: play it 1 more time.');
-    expect(t('intro.teacher.practise', { n: 3 })).toBe('You learned it. Now practice it: play it 3 more times.');
+    expect(t('intro.teacher.practise', { n: 1 })).toBe('The first part is done, you know the piece. The second part is practice: play it 1 more time.');
+    expect(t('intro.teacher.practise', { n: 3 })).toBe('The first part is done, you know the piece. The second part is practice: play it 3 more times.');
   });
 
   it('every singular-or-plural choice names a count its string fills', () => {

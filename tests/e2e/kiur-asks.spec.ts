@@ -55,7 +55,13 @@ test.describe('Kiur asks on the shoulder (ft_1_46)', () => {
     await shot(page, 'ask');
     // a wrong key: the miss is kept at once and the lesson's short form (its Show step's notes, core_17 rule 6) is copied
     // with each awaited key lit
-    await press(page, first.item.answer[0]! + 5);
+    const held = await page.evaluate((midi) => {
+      const scene = window.__game.scene.getScene('kiurAsks') as unknown as { missed: { phase: string } | null };
+      window.__virtualDevice!.press(midi, 80);
+      window.__virtualDevice!.release(midi);
+      return scene.missed?.phase ?? null;
+    }, first.item.answer[0]! + 5);
+    expect(held).toBe('ask'); // the card stands a moment as it was missed, its red never by a note of the copy (d384)
     await expect.poll(async () => (await now(page)).current?.phase).toBe('copy');
     await expect.poll(async () => (await sceneTexts(page, 'kiurAsks')).includes('✗')).toBe(true);
     const copy = await now(page);

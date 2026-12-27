@@ -25,7 +25,7 @@ export interface CountSign {
 }
 
 /** How a bar's staff is laid out: all its measures on one system, since the lanes run on under it; a tapped one on one line. */
-export const rhythmStaff = ({ chart, step }: Pick<RhythmQuestion, 'chart' | 'step'>): Partial<StaffLayoutOptions> => ({ barsPerLine: chart.bars.length, ...(chart.swing ? { swingRoom: true } : {}), ...(step === 'play' ? { fullNotesAtStart: true } : { oneLine: true }) });
+export const rhythmStaff = ({ chart, step }: Pick<RhythmQuestion, 'chart' | 'step'>): Partial<StaffLayoutOptions> => ({ barsPerLine: chart.bars.length, ...(chart.swing ? { swingRoom: true } : {}), ...(step === 'play' ? {} : { oneLine: true }) });
 
 /** A box ends this much of a staff space before the next begins, so two sounds in a row are two boxes. */
 const GAP = 0.25;

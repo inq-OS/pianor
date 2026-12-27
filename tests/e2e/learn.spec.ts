@@ -151,7 +151,8 @@ test('ft_1_32.AC23 ft_1_32.AC28 a new piece is learned bar by bar with nothing s
   // the same mistake again: the note it was for gets a mistake marker (ft_1_32.AC5, at the 2nd miss by default)
   await playWithKeys(page, [wrong]);
   await expect.poll(() => progress(page), { timeout: 10_000 }).toMatchObject({ misses: 2 });
-  await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { playSession: { staffView: { markersShown: number } } }).playSession.staffView.markersShown), { timeout: 10_000 }).toBeGreaterThanOrEqual(1);
+  const rings = () => page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { playSession: { staffView: { markersShown: number } } }).playSession.staffView.markersShown);
+  await expect.poll(rings, { timeout: 10_000 }).toBeGreaterThanOrEqual(1);
 
   // missed twice in a row, the note is looped with the one it lands on, framed with the clean laps to make (ft_1_32.AC28)
   await expect.poll(() => loopOf(page), { timeout: 10_000 }).toEqual({ kind: 'loop', clean: 0, marks: ['↻ _ _'] });
@@ -164,6 +165,7 @@ test('ft_1_32.AC23 ft_1_32.AC28 a new piece is learned bar by bar with nothing s
   expect(await playedShown()).toBe(true); // a wrong key in a lap stays too, and the lap starts again
   await playWithKeys(page, lap.slice(0, 1));
   expect(await playedShown()).toBe(false); // the first right key takes the wrong one away
+  await expect.poll(rings).toBe(0); // and the ring of the note just played right (ft_1_32 rule 6)
   await playWithKeys(page, lap.slice(1));
   await expect.poll(() => loopOf(page), { timeout: 10_000 }).toEqual({ kind: 'loop', clean: 1, marks: ['↻ ✓ _'] });
   await expect.poll(() => nextRunStarted(page), { timeout: 10_000 }).toBe(true);
@@ -433,8 +435,8 @@ test('the tip of a corner picture stands over the prize column under it', async 
   const errors = await openGame(page, '?device=virtual&learn=1');
   await learnPiece(page, 'Little Steps');
   const depths = () => page.evaluate(() => {
-    const scene = window.__game.scene.getScene('practice') as unknown as { reportButton: { tooltipShown: string | null; panel: { parentContainer: { depth: number } } }; playSession: { prizes: { depth: number } } };
-    return { shown: scene.reportButton.tooltipShown !== null, over: scene.reportButton.panel.parentContainer.depth > scene.playSession.prizes.depth };
+    const scene = window.__game.scene.getScene('practice') as unknown as { reportButton: { tooltipShown: string | null; tip: { parentContainer: { depth: number } }[] }; playSession: { prizes: { depth: number } } };
+    return { shown: scene.reportButton.tooltipShown !== null, over: (scene.reportButton.tip[0]?.parentContainer.depth ?? 0) > scene.playSession.prizes.depth };
   });
   const beetle = await page.evaluate(() => {
     const scene = window.__game.scene.getScene('practice') as unknown as { root: { x: number; y: number; scaleX: number }; reportButton: { box: { x: number; y: number; width: number; height: number } }; scale: { width: number } };

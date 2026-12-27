@@ -75,7 +75,8 @@ test('ft_1_90.AC1 ft_1_90.AC8 from the room by the door to the map, into a place
   await waitForScene(page, 'keriMap');
   // the hands are on the piano: the map opens with its notes up
   await expect.poll(async () => (await nav(page, 'keriMap')).open).toBe(true);
-  await expect.poll(async () => (await litKeys(page)).join()).toBe([LOW, ...Object.keys((await nav(page, 'keriMap')).on)].join());
+  // more things than one page of notes holds: the highest key is lit for the next page
+  await expect.poll(async () => (await litKeys(page)).join()).toBe([LOW, ...Object.keys((await nav(page, 'keriMap')).on), HIGH].join());
   await letGameRun(page, 3, 50);
   await shot(page, '3-map-notes');
   await playTo(page, 'keriMap', /knoll/i);

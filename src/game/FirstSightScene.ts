@@ -1,3 +1,4 @@
+import type { HelpColours } from '../core/help/topics';
 import type Phaser from 'phaser';
 import levelsJson from '../../content/curriculum/levels.json';
 import progressionJson from '../../content/curriculum/progression.json';
@@ -212,6 +213,15 @@ export class FirstSightScene extends PixelScene {
     this.session?.clearView();
   }
 
+  override helpColours(): HelpColours {
+    return 'clock';
+  }
+
+  /** The sign that any key starts the count, which the help lights. */
+  override helpAreas(): ReturnType<PixelScene['helpAreas']> {
+    return { ...super.helpAreas(), count: this.session?.staffView?.startArea };
+  }
+
   protected draw(): void {
     const { width, scale } = this.px;
     const { profiles } = contextOf(this);
@@ -228,6 +238,8 @@ export class FirstSightScene extends PixelScene {
     // the whole passage in view, to look through before the first key (rule 3)
     const { staffGap, noteNaming, barNumberSettings, durationHelp, chordLabels } = profiles;
     this.session.drawStaff({ top, width: this.scale.width, height }, { staffSettings: { ...profiles.staffSettings, lines: 'all' }, staffGap, noteNaming, barNumberSettings, durationHelp, chordLabels });
+    const waits = this.session.transport?.countAhead ?? null;
+    if (waits !== null) this.session.staffView?.setSectionMarks({ tint: [], letters: [], start: waits });
     if (!this.session.transport?.started) this.session.breatheCursor(true);
     this.coverNow();
   }
@@ -463,6 +475,7 @@ export class FirstSightScene extends PixelScene {
     const now = audio.clock.nowMs();
     session.advance(audio.clock.keysUntilMs());
     if (!transport.started || this.result) return;
+    if (session.staffView?.startShown != null) session.staffView.setSectionMarks(null); // the count is on: its sign goes
     if (!this.coverFixed) {
       this.coverFixed = true;
       // the cover is chosen in the trainer, and a musician's pages have no way to take it off

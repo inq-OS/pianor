@@ -185,7 +185,7 @@ export class SettingsScene extends PixelScene {
     const next = choices[(index + 1) % choices.length]!;
     const shown = choices[index]!;
     this.button({
-      x: x + SETTING_WIDTH / 2, y, width: SETTING_WIDTH, height: this.settingHeight, look: 'ink', inkBox: true,
+      x: x + SETTING_WIDTH / 2, y, width: SETTING_WIDTH, height: this.settingHeight, look: 'ink', inkBox: true, helpText: t('help.setting', { name, now: shown.label }),
       // a number reads better than a picture for some settings: then the button shows it and the name is the tooltip
       ...(shown.symbol ? { label: shown.label, icon: shown.symbol, iconOnly: true } : { label: shown.text ?? shown.label, tooltip: shown.label, big: (shown.text ?? '').length === 1 }),
       onClick: () => {

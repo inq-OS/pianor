@@ -1,6 +1,6 @@
 // Covers ft_1_62.AC5, ft_1_62.AC12, ft_1_62.AC14, ft_1_68.AC1, ft_1_67.AC6 (the pins' places).
 import { describe, expect, it } from 'vitest';
-import { barMeter, barPips, mapLayout, MAP, MAX_BAR_PIPS, MISTAKE_PIN, pinPlace, QUEST, questPlace, ROOM_MAP, roomMapLayout, roomMapPaper, stagesAhead, TRINKET, TUCKED, tuckedLayout, tuckedPin } from './pieceMap';
+import { barMeter, barPips, MAP, MAX_BAR_PIPS, MISTAKE_PIN, pinPlace, QUEST, questPlace, ROOM_MAP, roomMapLayout, roomMapPaper, stagesAhead, TRINKET, TUCKED, tuckedLayout, tuckedPin } from './pieceMap';
 import type { Rect } from './rect';
 import { offTable, onTable, paperOnTable, tableOf } from './table';
 import { roomPlan, roomView } from './room';
@@ -8,7 +8,6 @@ import { roomPlan, roomView } from './room';
 const SCREEN = { w: 320, h: 180 };
 const inside = (inner: Rect, outer: Rect) => inner.x >= outer.x && inner.y >= outer.y && inner.x + inner.w <= outer.x + outer.w && inner.y + inner.h <= outer.y + outer.h;
 const overlap = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
-const whole = { x: 0, y: 0, ...SCREEN };
 
 describe('the tucked map at the room\'s lower left (ft_1_62 rule 5)', () => {
   it('ft_1_62.AC5 holds its title and its gates on the screen\'s lower left, apart, for one to all seven layers', () => {
@@ -75,23 +74,6 @@ describe('the tucked map at the room\'s lower left (ft_1_62 rule 5)', () => {
   it('a gate mark is big enough to press on a tablet', () => {
     expect(TUCKED.gate).toBeGreaterThanOrEqual(12);
     for (let n = 1; n <= 3; n++) expect(tuckedLayout(SCREEN, n).gates.every((g) => g.w === TUCKED.gate)).toBe(true);
-  });
-});
-
-describe('the map pulled out (ft_1_62 rule 6)', () => {
-  it('keeps the gates and their numbers on the screen, apart, and clear of the title, prizes and swap', () => {
-    for (let n = 1; n <= 7; n++) {
-      const m = mapLayout(SCREEN, 16, 28, n);
-      const fixed = [m.title, ...m.prizes, m.swap];
-      m.gates.forEach(({ gate, under }, i) => {
-        expect(inside(gate, whole)).toBe(true);
-        expect(inside(under, whole)).toBe(true);
-        for (const f of fixed) expect(overlap(gate, f)).toBe(false);
-        if (i > 0) expect(overlap(gate, m.gates[i - 1]!.gate)).toBe(false);
-      });
-      expect(m.prizes).toHaveLength(n);
-      expect(m.gates[0]!.gate.w).toBe(MAP.gate);
-    }
   });
 });
 

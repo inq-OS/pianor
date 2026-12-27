@@ -30,11 +30,6 @@ export const HOTKEYS: Readonly<Record<HotkeyAction, { code: string; letter: stri
   versions: { code: 'KeyV', letter: 'Shift+V', shift: true },
 };
 
-/** Whether a key starts the play over from the first bar (practice): the space bar, plain. */
-export function isResetKey(e: Pick<KeyboardEvent, 'code' | 'shiftKey' | 'ctrlKey' | 'metaKey' | 'altKey'>): boolean {
-  return actionForCode(e.code, e.shiftKey) === 'reset' && !e.ctrlKey && !e.metaKey && !e.altKey;
-}
-
 /** The action a key code triggers, or null. */
 export function actionForCode(code: string, shift = false): HotkeyAction | null {
   for (const action of Object.keys(HOTKEYS) as HotkeyAction[]) {
@@ -47,11 +42,6 @@ export function actionForCode(code: string, shift = false): HotkeyAction | null 
 export function hotkeyLabel(label: string, action: HotkeyAction): string {
   const { letter, name } = HOTKEYS[action];
   return t('practice.hotkey', { label, key: name ? t(name) : letter });
-}
-
-/** The first candidate (longest first) that is at most `room` art pixels wide in a button, `measure` being the text width; the last one if none fits. */
-export function firstFitting(candidates: readonly string[], room: number, measure: (text: string) => number, padding = 10): string {
-  return candidates.find((c) => measure(c) + padding <= room) ?? candidates[candidates.length - 1]!;
 }
 
 /** The digit a key code stands for (top row or number pad), or null. */

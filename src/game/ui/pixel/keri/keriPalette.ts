@@ -254,3 +254,6 @@ export function tone(run: readonly number[], t: number, x: number, y: number, sp
   const v = t * (run.length - 1) + (bayer(x, y) - 0.5) * spread;
   return run[Math.max(0, Math.min(run.length - 1, Math.round(v)))]!;
 }
+
+/** The knoll's palette: its painter, Puuvaim's sprite and their checks share it, so an index means one colour in all of them. */
+export const KNOLL_PALETTE = scenePalette({}, undefined, { sky: 3 });

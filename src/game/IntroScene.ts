@@ -131,7 +131,9 @@ export class IntroScene extends PixelScene {
     const { width, scale } = this.px;
     const top = this.mainTopRows;
     const screen = { w: width, h: Math.floor(this.scale.height / scale) };
-    const words = spokenLine(spokenPages(s.text)[this.page] ?? [], talkColour('kiur'));
+    const pages = spokenPages(s.text);
+    // the arrow of a page with more after it, as the teacher's and the characters' lines have
+    const words = spokenLine(pages[this.page] ?? [], talkColour('kiur'), this.page + 1 < pages.length);
     const skipLabel = t('intro.skip');
     const skip = { w: measure(drawnText(skipLabel)) + SKIP_PAD, h: BAR_BUTTON_HEIGHT };
     const plan = spotlightLayout({ screen, spot: s.spot, kiur: { w: KIUR_DOOR.width, h: KIUR_DOOR.height }, line: { w: words.width, h: words.height }, ...(this.skippable ? { skip } : {}) });

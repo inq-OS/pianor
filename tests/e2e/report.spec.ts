@@ -195,7 +195,8 @@ test('ft_1_16.AC6 the beetle stands beside the gear on every kind of screen, a c
     await shot(page, `beetle-${screen}`);
   }
   for (const { screen, x, y } of places) {
-    expect(x, screen).toBeLessThanOrEqual(places[0]!.x + 2);
+    // a gate has no help (ft_1_97), so the beetle stands in the place of its "?", one sign nearer the gear
+    expect(x, screen).toBeLessThanOrEqual(places[0]!.x + (screen.endsWith('Gate') ? 100 : 2));
     expect(places[0]!.x - x, screen).toBeLessThanOrEqual(250);
     expect(Math.abs(y - places[0]!.y), screen).toBeLessThanOrEqual(8);
   }

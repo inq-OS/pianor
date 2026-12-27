@@ -133,7 +133,7 @@ export function laneDots(layout: StaffLayout, chart: Chart, place: LanePlace, of
         own.add(tick);
       } else dots.push({ system: bar.system, x, y, tick, kind, note: false, staves: [], grid: true });
     }
-    // notes off the grid (a triplet, a whole note centred in its bar) get a dot of their own
+    // notes off the grid (a triplet) get a dot of their own
     for (const [key, column] of columns) {
       const [barIndex, tickText] = key.split(':');
       const tick = Number(tickText);
@@ -202,8 +202,8 @@ export function previewWaves(quarters: number, ppq: number, loopTicks: number): 
   return { student: (at - behind) * ppq, click: at * ppq };
 }
 
-/** The colours of a played note's dot against the student's own pace (core_13.AC5): green in step, orange a little off, red far off. */
-export const PACE_COLOURS = { even: 0x1f9d55, near: 0xff7a00, far: SCORE_COLOURS.missed } as const;
+/** The colours of a played note's dot against the student's own pace (core_13.AC5): green in step, yellow a little off, orange far off; never red, which is a wrong or missed note (d384). */
+export const PACE_COLOURS = { even: SCORE_COLOURS.good, near: SCORE_COLOURS.mistimed, far: SCORE_COLOURS.mistimedWorst } as const;
 
 /** A played key's colour on its dot; a Pulse run's (ft_1_64 rule 12) also has a short arrow early or late. */
 export type LaneMark = Pick<PaceMark, 'side' | 'far'> & { arrow?: boolean };
@@ -253,7 +253,7 @@ export function defaultLaneLook(place: Exclude<LanePlace, 'off'> = 'between'): L
 /**
  * How `dot` is drawn in `look`: as a note dot as strong as the strongest staff it stands for, else as its beat (the bar's
  * first: `downbeat`, a group's first in an odd meter: `group`) or ghost, whichever is stronger; `strength` 0 to 1, 0 leaves it out. A note dot off the grid (a
- * triplet, a whole note centred in its bar) has no beat or ghost to fall back to.
+ * triplet) has no beat or ghost to fall back to.
  */
 export function dotLook(dot: LaneDot, look: LaneLook): { role: LaneDotKind | 'note'; strength: number } {
   const grid = dot.grid ? (dot.kind === 'ghost' ? look.dots.ghost : look.dots.beat) : 0;

@@ -32,7 +32,7 @@ test.describe('a tune in two halves (ft_1_88)', () => {
     await walkToKnoll(page);
     expect(await askHalves(page, 'puuvaim')).toBe('halves-first');
     const half = await playOnTime(page, 1e9, 1);
-    await expect.poll(async () => (await state(page))?.fact ?? null).toBe('7/8');
+    await expect.poll(async () => (await state(page))?.fact ?? null).toBe('✓7/8');
     await expect.poll(() => state(page)).toBeNull();
     await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ kind: 'first-half', step: 'half-bars', of: 8, right: 7, counted: true, by: 'puuvaim', xp: half - 1 });
     // he says who has the other half
@@ -43,7 +43,7 @@ test.describe('a tune in two halves (ft_1_88)', () => {
     expect(await carried(page)).toContain('Half a tune. Who knows the rest: Fisherman');
     expect(await askHalves(page, 'fisherman')).toBe('halves-other');
     const whole = await playOnTime(page);
-    await expect.poll(async () => (await state(page))?.fact ?? null).toBe('12/12');
+    await expect.poll(async () => (await state(page))?.fact ?? null).toBe('✓12/12');
     await page.keyboard.press('Escape');
     await expect.poll(() => state(page)).toBeNull();
     await expect.poll(async () => (await rounds(page)).at(-1)?.kind).toBe('two-halves');
@@ -90,7 +90,7 @@ test.describe('a tune in two halves (ft_1_88)', () => {
     expect(await askHalves(page, 'fisherman')).toBe('halves-other');
     await handsAsked(page);
     await playOnTime(page);
-    await expect.poll(async () => (await state(page))?.fact ?? null).toBe('12/12');
+    await expect.poll(async () => (await state(page))?.fact ?? null).toBe('✓12/12');
     expect(await handsAsked(page)).toEqual(['RH', 'LH', 'RH+LH']);
     await page.keyboard.press('Escape');
     await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ kind: 'two-halves', step: 'two-hands', counted: true });

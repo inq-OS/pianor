@@ -16,5 +16,5 @@ export function heartRowWidth(total: number): number {
 export function heartRow(scene: Phaser.Scene, width: number, lit: number, total: number): PixelImage[] {
   const heartsWidth = heartRowWidth(total);
   const left = Math.round((width - heartsWidth) / 2);
-  return Array.from({ length: total }, (_, i) => new PixelImage(scene, left + i * (HEART.width + HEART_GAP) * HEARTS_ZOOM, HEARTS_Y, i < lit ? HEART : HEART_EMPTY).setScale(HEARTS_ZOOM));
+  return Array.from({ length: total }, (_, i) => new PixelImage(scene, left + i * (HEART.width + HEART_GAP) * HEARTS_ZOOM, HEARTS_Y, i < lit ? HEART : HEART_EMPTY).setScale(HEARTS_ZOOM).setName('hearts'));
 }

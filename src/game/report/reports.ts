@@ -9,6 +9,7 @@ import { contextOf } from '../context';
 import { CARRY_KEY } from '../ui/piano/PianoNavigator';
 import { PixelScene } from '../ui/pixel/PixelScene';
 import { hasLeft, openOverlay } from '../scenes';
+import { standStill, withTopScreen } from '../standStill';
 import { namesDrawn, takePicture, thingsDrawn } from './capture';
 
 /** A report opened by a note played on the piano this long ago (ms) begins without the text field: the hands are on the keys. */
@@ -43,15 +44,12 @@ export class Reports {
 
   /** F8: a report on the screen on top now. One that stands still under the piano's notes runs again first (ft_1_90 rule 11). */
   openTop(): void {
-    const top = this.game.scene.getScenes(true).at(-1);
-    if (top) return void this.open(top);
-    const under = this.game.scene.scenes.find((s): s is PixelScene => s instanceof PixelScene && s.putPianoNotesAway());
-    if (under) under.events.once('resume', () => void this.open(under));
+    withTopScreen(this.game, (top) => void this.open(top));
   }
 
   /** The reports kept, the newest first, with none made. */
   async browse(from: Phaser.Scene): Promise<void> {
-    if (!this.busy) await this.over(from, () => openOverlay(from, 'report'));
+    if (!this.busy) await standStill(from, this.options.time, () => openOverlay(from, 'report'));
   }
 
   /** A report on `from` as it is now. */
@@ -69,32 +67,10 @@ export class Reports {
       if (from instanceof PixelScene) from.hideReportButton(false);
       const saved = this.desk.save(report, { page: reportPage(report), log: `${this.options.log.text()}\n`, ...(picture ? { picture: picture.toDataURL('image/png') } : {}) });
       if (hasLeft(from) || !from.sys.isActive()) return;
-      await this.over(from, () => openOverlay(from, 'report', { made: { report, picture, saved }, typing: !byPiano }));
+      await standStill(from, this.options.time, () => openOverlay(from, 'report', { made: { report, picture, saved }, typing: !byPiano }));
     } finally {
       this.busy = false;
     }
-  }
-
-  /** `open` over `from`, with everything standing still until it closes. */
-  private async over(from: Phaser.Scene, open: () => Promise<unknown>): Promise<void> {
-    const { keyboard, audio } = contextOf(this.game);
-    const goOn = from instanceof PixelScene ? from.holdPlayHere() : () => undefined;
-    // the keys are the report's; a keyboard that sounds the game's notes itself is told to stop them
-    keyboard.shut?.(true);
-    audio.piano.allNotesOff();
-    const band = audio.band.onKeyboard;
-    for (const player of band ? [band.piano, band.bass, band.lead] : []) player.allNotesOff();
-    void this.options.time.stop();
-    const showFields = hideFields();
-    // the screen waits for song time to run again: its clock would jump otherwise
-    await open();
-    showFields();
-    from.scene.pause();
-    await this.options.time.goOn();
-    keyboard.shut?.(false);
-    if (hasLeft(from)) return;
-    from.scene.resume();
-    goOn();
   }
 
   private facts(from: Phaser.Scene): PlayReport {
@@ -114,20 +90,6 @@ export class Reports {
       things: from instanceof PixelScene ? thingsDrawn(from.reportButtons(), canvas) : [], sent: false,
     };
   }
-}
-
-/**
- * Takes the page's own fields and tools out of the way of a report: hidden, none can get the focus, so nothing typed or pressed in
- * the report reaches them. What it returns puts them back, with the focus where it was.
- */
-function hideFields(): () => void {
-  const focused = document.activeElement;
-  const hidden = [...document.querySelectorAll<HTMLElement>('body > input, body > textarea, #photo-tool, #book-tool')].filter((field) => !field.hidden);
-  for (const field of hidden) field.hidden = true;
-  return () => {
-    for (const field of hidden) field.hidden = false;
-    if (focused instanceof HTMLElement && focused.isConnected && hidden.some((field) => field.contains(focused))) focused.focus({ preventScroll: true });
-  };
 }
 
 /** `Phaser.Scenes.RUNNING` and `PAUSED`. */

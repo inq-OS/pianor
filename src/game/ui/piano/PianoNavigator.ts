@@ -4,7 +4,7 @@ import type { Rect } from '../../../core/layout/rect';
 import { backKey, callKeys, chooseKeys, navClosed, navIdle, navKey, navOpened, NAV_CLOSED, nextKey, PIANO_NAV_RULES, samePage, tagPages, type EndKeys, type NavAsk, type NavScreen, type NavState } from '../../../core/navigation/pianoNavigation';
 import { navStaves, staffKeys, staffOf, type NavStaff } from '../../../core/navigation/navStaves';
 import type { PracticeRecord } from '../../../core/trainer/noteBook';
-import { whiteKeyLetter } from '../../../core/young/colours';
+import { letterText, whiteKeyLetter } from '../../../core/young/colours';
 import { youngHelpOn, type YoungPlayer } from '../../../core/young/youngPlayer';
 import { AUTOPLAY_SOURCE, type NoteEvent } from '../../../core/judge/types';
 import { contextOf } from '../../context';
@@ -568,7 +568,7 @@ export class PianoNavigator {
     const g = scene.add.graphics({ x: head.x, y: head.y }).setScale(1 / scale);
     drawBubble(g, letter, set, 0, 0, r * scale, false);
     if (!youngHelpOn(this.young!, 'letters')) return [g];
-    return [g, scene.add.text(head.x, head.y, letter, letterStyle(letter, set, r * scale)).setOrigin(0.5).setScale(1 / scale)];
+    return [g, scene.add.text(head.x, head.y, letterText(letter, contextOf(scene).profiles.noteNaming), letterStyle(letter, set, r * scale)).setOrigin(0.5).setScale(1 / scale)];
   }
 
   /** The tags of things that walk go with them, and each tag's tail leads to its thing. */

@@ -81,6 +81,8 @@ src/
     ui/staff/            StaffView: draws a StaffLayout and the play state
     results/             OutcomeScene: base of Results (XP line, level, what opened up)
     practice/, profile/, editor/, preview/, menu/   small helpers per scene (PracticeController, ProfileService and PlayerKeeper, the one writer of saves, OwnPieces, ...)
+    help/                The help on every screen (ft_1_97): which screen has which topic, and what on a screen can be asked about;
+                         HelpScene draws it, the topics and words are core/help/ and core/text/help.ts
     backing/, band/      BackingPlayer (a track round and round) and BandPlayer (a band on the clock of the student's own play)
     practice/PlaySession  what every screen where a piece is played shares (Practice, the island's games):
                          the staff for the player's settings, the PracticeController (Wait or Tempo, hints, the per-frame

@@ -1,14 +1,13 @@
 import type { Rect } from '../../core/layout/rect';
-import { crossroadsPlan, crossroadsView } from '../../core/layout/crossroads';
-import { docksPlan, docksView } from '../../core/layout/docks';
+import { CROSSROADS_WAY, crossroadsPlan, crossroadsView } from '../../core/layout/crossroads';
+import { DOCKS_WAY, docksPlan, docksView } from '../../core/layout/docks';
 import { DOCKS_HUT_HORIZON, DOCKS_HUT_INSIDE_HORIZON, DOCKS_HUT_MOON, DOCKS_HUT_WAY, docksHutView } from '../../core/layout/docksHut';
-import { LIGHTHOUSE_FOOT_DEPTH, LIGHTHOUSE_FOOT_HORIZON, LIGHTHOUSE_FOOT_WAY, LIGHTHOUSE_GULLS, LIGHTHOUSE_TOP, LIGHTHOUSE_WALL, lighthouseFootView } from '../../core/layout/lighthouseFoot';
-import { KNOLL_MOON, knollPlan, knollView } from '../../core/layout/knoll';
+import { LIGHTHOUSE_FOOT_DEPTH, LIGHTHOUSE_FOOT_HORIZON, LIGHTHOUSE_GULLS, LIGHTHOUSE_TOP, LIGHTHOUSE_WALL, LIGHTHOUSE_WAYS, lighthouseFootView } from '../../core/layout/lighthouseFoot';
+import { KNOLL_MOON, KNOLL_WAY, knollPlan, knollView } from '../../core/layout/knoll';
 import { PLAZA_SMOKE, PLAZA_WAY, plazaPlan, plazaView } from '../../core/layout/plaza';
 import type { SceneLook } from '../../core/sky/sceneLook';
 import type { SkyPhase } from '../../core/sky/skyPhase';
 import { createBitmap, type Bitmap } from '../ui/pixel/bitmap';
-import { DOCKS_WAY } from '../ui/pixel/keri/docksPicture';
 import type { Lamp } from '../ui/pixel/keri/fireLight';
 import { PAN } from '../ui/pixel/keri/hutFairy';
 import { hutFireBox, hutFireBurns, hutGlow, layHutFire } from '../ui/pixel/keri/hutFire';
@@ -116,7 +115,7 @@ export interface SceneLife<P extends ScenePicture = ScenePicture> {
   view(screen: { w: number; h: number }, stripRows: number): { picture: Rect; strip: Rect };
   /** The horizon's row (fine pixels): a cloud higher in the sky is nearer and goes faster. */
   readonly horizon: number;
-  /** The way the wind blows in this view. */
+  /** The way the island's wind blows in this view: `windWay` of the way the viewer looks. */
   readonly way: WindWay;
   /** The place is looked at from under a roof: rain falls beyond it. */
   readonly roofed?: true;
@@ -194,8 +193,7 @@ const KNOLL_LIFE: SceneLife<NonNullable<ReturnType<typeof PAINTED.knoll.ready>>>
   living: SCENE_LIVING.knoll!,
   view: knollView,
   horizon: knoll.horizon,
-  // the wind of this view blows east, to the viewer's left
-  way: -1,
+  way: KNOLL_WAY,
   leastClouds: 5,
   // at night the clouds start off the moon
   clearAt: offMoon(KNOLL_MOON),
@@ -291,7 +289,7 @@ const lighthouseLife = (scene: 'lighthouse-foot' | 'lighthouse-back'): SceneLife
   living: SCENE_LIVING[scene]!,
   view: lighthouseFootView,
   horizon: LIGHTHOUSE_FOOT_HORIZON,
-  way: LIGHTHOUSE_FOOT_WAY,
+  way: LIGHTHOUSE_WAYS[scene === 'lighthouse-back' ? 'back' : 'doors'],
   leastClouds: 3,
   layers: ({ flowers }) => [
     { overlay: { x: 0, y: 0, frames: [createBitmap(1, 1)] }, ms: 0, blown: flowers.bunches.map(({ x, y, frames }) => ({ kind: 'weed' as const, x, y, bitmap: frames[0]! })) },
@@ -310,8 +308,7 @@ const CROSSROADS_LIFE: SceneLife<NonNullable<ReturnType<typeof PAINTED.crossroad
   living: SCENE_LIVING.crossroads!,
   view: crossroadsView,
   horizon: crossroads.horizon,
-  // the wind of this view blows from the south-west, to the viewer's left
-  way: -1,
+  way: CROSSROADS_WAY,
   leastClouds: 4,
   layers: () => [],
   motes: (_picture, look, _air, seed) => (!firefliesOut(look) ? [] : [{ source: (time) => firefliesAt(time, { x: 20, y: 180, w: 560, h: 110 }, 8, seed), most: 8 }]),

@@ -7,12 +7,15 @@ import type { StaffLayout } from './staffTypes';
 
 /** The mark stands this far over the lane's dots, and at the least this far over a mistake ring. */
 const CLEAR = 1.1;
+/** Where the sheet has no room for that, a mark still clears the dots at this distance. */
+const TIGHT = 0.72;
 /** Over a mistake ring it stands this far off when there is room: the play arrow points down at the ring's note between them. */
 const OVER_RING = 2.4;
 /** Its middle stands this far over the highest ink of the notes under it: half its height and a sliver of paper. */
 const OVER_INK = 0.8;
-/** Never higher on the sheet than this, nor nearer to the foot of a row of chord names (`ceiling`). */
-const TOP = 0.6;
+/** Never higher on the sheet than this, clear of the paper's torn edge, nor nearer than `UNDER_ROW` to the foot of a row of chord names (`ceiling`). */
+const TOP = 1.3;
+const UNDER_ROW = 0.6;
 
 /**
  * The mark's height: its usual place `base`, or over the dots and mistake rings that would lie under it. With little
@@ -26,13 +29,15 @@ export function markHeight({ ink = Infinity, ...place }: MarkPlace & { ink?: num
   if (at + OVER_INK <= ink) return at;
   // lifted over the ink it can meet a dot or a ring it was clear of: it goes over those from there
   const lifted = overDotsAndRings({ ...place, base: ink - OVER_INK });
-  return lifted >= (place.ceiling ?? 0) + TOP && lifted + OVER_INK <= ink && place.dots.every((y) => Math.abs(y - lifted) >= CLEAR - 1e-6) ? lifted : at;
+  return lifted >= topUnder(place.ceiling) && lifted + OVER_INK <= ink && place.dots.every((y) => Math.abs(y - lifted) >= CLEAR - 1e-6) ? lifted : at;
 }
+
+const topUnder = (ceiling = 0): number => (ceiling > 0 ? ceiling + UNDER_ROW : TOP);
 
 interface MarkPlace { base: number; dots: readonly number[]; rings: readonly number[]; ceiling?: number | undefined }
 
 function overDotsAndRings({ base, dots, rings, ceiling = 0 }: MarkPlace): number {
-  const top = ceiling + TOP;
+  const top = topUnder(ceiling);
   const meets = (y: number, at: number): boolean => Math.abs(y - at) < CLEAR;
   const overDots = Math.min(base, ...dots.filter((y) => meets(y, base)).map((y) => y - CLEAR));
   // lifted over the dots it can meet a ring that its usual place was clear of
@@ -41,7 +46,8 @@ function overDotsAndRings({ base, dots, rings, ceiling = 0 }: MarkPlace): number
     const y = Math.max(top, Math.min(overDots, ...by.map((r) => r - OVER_RING)));
     if (y <= Math.min(overDots, ...by.map((r) => r - CLEAR))) return y;
   }
-  return overDots >= top ? overDots : base;
+  if (overDots >= top) return overDots;
+  return overDots < base && top <= overDots + CLEAR - TIGHT ? top : base;
 }
 
 /**

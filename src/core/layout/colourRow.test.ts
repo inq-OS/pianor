@@ -78,19 +78,16 @@ describe('a bubble fills from the bottom up (ft_1_61)', () => {
 });
 
 describe('Kiur points at the key (ft_1_61.AC14)', () => {
-  it('ft_1_61.AC14 runs a dashed line from under the bubble to an arrowhead pointing down, its tip on the key', () => {
+  it('ft_1_61.AC14 runs a dashed line from under the bubble to the foot of the sheet over the key', () => {
     const pointer = keyPointer({ x: 100, y: 100 }, 20, { x: 300, y: 400 })!;
-    expect(pointer.head.slice(0, 2)).toEqual([300, 400]);
     const [x1, y1] = pointer.dashes[0]!;
     expect(x1).toBe(100);
     expect(y1).toBe(100 + 20 * KEY_POINTER.start);
-    // the arrowhead points straight down at the key, and the last dash stops at its base
-    const [, , bx, by, cx, cy] = pointer.head;
-    expect(by).toBe(cy);
-    expect((bx + cx) / 2).toBe(300);
-    expect(by).toBe(400 - 20 * KEY_POINTER.head);
-    const last = pointer.dashes[pointer.dashes.length - 1]!;
-    expect(last[3]).toBeLessThanOrEqual(by + 1e-9);
+    // every dash lies on the line to the key's place, none past the foot
+    for (const [ax, ay, bx, by] of pointer.dashes) for (const [x, y] of [[ax, ay], [bx, by]] as const) {
+      expect((x - 100) / 200).toBeCloseTo((y - y1) / (400 - y1), 6);
+      expect(y).toBeLessThanOrEqual(400 + 1e-9);
+    }
     expect(pointer.width).toBeGreaterThanOrEqual(2);
   });
 

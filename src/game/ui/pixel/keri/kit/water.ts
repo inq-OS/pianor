@@ -1,14 +1,12 @@
 import { clamp01, smoothstep as smooth } from '../../paint/ease.ts';
 import { fbm, hash2, noise2 } from '../../paint/noise.ts';
-import { tone } from '../keriPalette.ts';
 import { runOf, type KitBrush, type KitFill, type KitItem } from './kit.ts';
-import { beside } from './shape.ts';
+import { beside, scatter } from './shape.ts';
 
 /**
- * Water: the sea, the pale bands that curl round what stands in it, and the dark reflections under a post. The look is
- * the picked one, both following the Phatt dock (mi2-bg-2-028): a dark far band, pale swirls in the
- * shallows, dark reflections. The docks were painted to it first and these are lifted from them pixel for
- * pixel, and `picked` once that pass was approved. The recipe in words: `projects/painter/artists-notes/water.md`.
+ * Water: the sea, the pale bands that curl round what stands in it, and the dark reflections under a post. The open sea
+ * is the knoll's, one for every scene; the pale swirls in the shallows and the dark reflections are the docks', after the
+ * Phatt dock (mi2-bg-2-028). The recipe in words: `projects/painter/artists-notes/water.md`.
  *
  * The sea's ground is the scene's answer about where the water is, in its own terms: the horizon's row, how far out
  * from the shore a pixel lies and the bottom under it, where the light lies on it, and what stands in it. The scene
@@ -17,14 +15,16 @@ import { beside } from './shape.ts';
 
 const MODEL = 'the docks (docksPicture.ts), painted to the picked look (both follow the Phatt dock); the docks\' pass 10 was approved';
 
-/** Where a pixel lies on the sea. */
-export interface SeaPlace {
-  /** How far out from the water's edge, in metres (above 0 on the water). */
+/** Where a pixel lies on the sea: how far out from the water's edge, in rows of the picture where that is all a scene tells, or in metres. */
+export type SeaPlace = { rows: number } | {
+  /** Metres out from the water's edge (above 0 on the water). */
   shore: number;
   /** The bottom under it, in metres across and ahead, so a stone on the bottom stays put on the ground. */
   gx: number;
   gz: number;
-}
+};
+/** Whether a pixel is open water, clear of the edge: where strokes may lie. */
+const isOpen = (at: SeaPlace | null): at is SeaPlace => at !== null && ('rows' in at ? at.rows > 2 : at.shore > 0.5);
 
 /** A thing standing in the water, as the picture shows it: the column and row of its foot and its half width in fine pixels. */
 export interface SeaStand {
@@ -46,51 +46,26 @@ export interface SeaGround {
   place(x: number, y: number): SeaPlace | null;
   /** The column where the sun or the moon lies on the water at this hour. */
   glint: number;
-  /**
-   * At night, how much a broad plane of the water catches the moon at a pixel, 0 to 1 (the 1991 nights light one big
-   * plane pale); left out, none does.
-   */
-  moon?(x: number, y: number): number;
   /** What stands in the water, for the bands that curl round it. */
   stands: readonly SeaStand[];
 }
 
 export interface SeaOptions {
-  /** How many rows under the horizon the dark far band holds, about two fifths of the way to the shore. */
-  band: number;
   /** The way the water drifts: 1 to the right, -1 to the left (the wind's way). */
   way: 1 | -1;
-  /** How far neighbouring tones mix in an ordered dither where one meets the next; 0 lays them flat. */
-  mix: number;
 }
 
-/** Where the dark far band ends in a column, in rows under the horizon: its lower edge ragged along the swell (rule 2). */
-function bandEnd(o: SeaOptions, x: number, seed: number): number {
-  const sx = x + seed * 1000;
-  return o.band + 7 * (fbm(sx / 46, 2, 2, 216) - 0.5) + 2 * (hash2(sx >> 3, 1, 217) - 0.5);
-}
+/** How many rows under the horizon the sea takes to come to its full lightness. */
+export const SEA_DEEP = 50;
+/** The open sea's tone `depth` rows under the horizon, 0 to 1 along its run: one dark line, then dark water that grows lighter toward the viewer. */
+export const seaBody = (depth: number): number => (depth <= 1 ? 0 : 0.2 + 0.5 * clamp01(depth / SEA_DEEP));
 
-/**
- * The sea's tone at a pixel, 0 to 1 along its run (rules 1 to 3): under the pale horizon the darkest water in a broad
- * far band, then a step of mid blue, then a brighter body that steps up toward the viewer, the shallows by the shore
- * palest. Steps of flat colour, never a gradient.
- */
-function seaTone(b: KitBrush, g: SeaGround, o: SeaOptions, x: number, y: number, at: SeaPlace, seed: number): number {
-  const depth = y - g.horizon, end = bandEnd(o, x, seed), sx = x + seed * 1000;
-  const { shore } = at;
-  let t: number;
-  if (depth < end) t = depth < 2 ? 0.12 : b.hour.night ? 0.2 : 0.03;
-  else if (depth < end + 6 + 3 * hash2(sx >> 2, 3, 218)) t = 0.22;
-  else t = depth < end + 34 + 8 * (fbm(sx / 30, 4, 2, 219) - 0.5) ? 0.42 : 0.5;
-  // the shallows over the pale bottom, in two steps toward the shore
-  if (shore < 2.4 + 0.8 * noise2(sx / 18, 5, 220)) t = Math.max(t, shore < 0.9 + 0.4 * noise2(sx / 9, 6, 221) ? 0.76 : 0.62);
-  // a little more light where the sun or the moon lies on the water, in one flat step
-  if (depth >= end && Math.abs(x - g.glint) < 10 + depth * 0.4 + 6 * noise2(y / 3, sx >> 4, 222)) t += 0.08;
-  if (b.hour.night && g.moon) {
-    const plane = g.moon(x, y);
-    t += plane > 0.7 ? 0.3 : plane > 0.35 ? 0.16 : 0;
-  }
-  return clamp01(t);
+/** The sea's tone at a pixel: its body, palest in the shallows by the shore, and paler on the light's road under the sun or the moon. */
+function seaTone(g: SeaGround, x: number, y: number, at: SeaPlace): number {
+  const depth = y - g.horizon;
+  if (depth <= 1) return 0;
+  const shallow = 'rows' in at ? smooth(7, 0, at.rows) : smooth(2.4, 0, at.shore);
+  return clamp01(seaBody(depth) + 0.3 * shallow + 0.14 * Math.exp(-(((x - g.glint) / (30 + depth * 1.6)) ** 2)));
 }
 
 /** Whether a stone lies on the bottom under the shallows at a point (metres): it shows darker through the water. */
@@ -106,38 +81,37 @@ function underwater(gx: number, gz: number, seed: number): boolean {
   return false;
 }
 
-/** The sea's tone where the ground has water, for the bands (`rings`) to know the shallows; null off it. */
 const loopAt = (b: KitBrush): number => b.beat ?? 0;
-const twinkles = (seed: number, beat: number, on: number): boolean => (seed + 2 * beat) % 1 < on;
+
+/** How far a stroke is lighter than its water, and the line under it darker, in places of the sea's run. */
+const WAVE = 2;
 
 /**
- * The open sea from the horizon to the shore (rules 1 to 3 and 6): the tones in flat steps, the stones of the bottom
- * darker through the shallows, and the wave strokes: in the far band short level dashes of its own near tones, a step
- * darker or lighter; in the body longer, sparser dashes a step lighter with now and then a whitecap; none in the
- * shallows, where the bands curl round the posts and rocks instead. The strokes rock with the loop; the band holds still.
- * With live water (`KitBrush.live`) the strokes are not painted: every stroke row is recorded and the game lights them.
+ * The one sea of Keri, from the horizon to the shore: dark under the horizon and lighter toward the viewer, its tones
+ * scattered as paint is, never in a pattern; the stones of the bottom darker through the shallows; and the wave strokes,
+ * short and close under the horizon, longer and further apart toward the viewer, each a lighter line with a darker one under
+ * it near the viewer. The knoll was painted with it first; every scene with a sea uses it. With live water (`KitBrush.live`) the
+ * strokes are not painted: every stroke row is recorded and the game lights them.
  */
 export const sea: KitFill<SeaOptions, SeaGround> = {
   id: 'water/sea',
   family: 'water',
-  about: 'the open sea after the Phatt dock: a pale horizon, a broad dark far band, a brighter body, pale shallows, level dashes',
+  about: 'the open sea after the knoll: a dark line under the horizon, then water that grows lighter toward the viewer, level strokes',
   state: 'picked',
-  model: MODEL,
+  model: 'the knoll (knollPicture.ts), picked by the maintainer for every scene',
   note: 'water.md',
   atlas: 'dock, sea,outdoor',
   uses: ['sea'],
-  options: { band: 33, way: 1, mix: 0.2 },
-  variants: { bay: {}, 'narrow-band': { band: 20 }, 'drift-left': { way: -1 } },
+  options: { way: 1 },
+  variants: { bay: {}, 'drift-left': { way: -1 } },
   sample: (o, width, height) => seaPatch(width, height, []),
   paint(b, g, o, seed) {
     const all = runOf(b.fine, 'sea', sea.id);
     for (let y = Math.max(0, Math.ceil(g.horizon)); y < g.height; y++) for (let x = 0; x < g.width; x++) {
       const at = g.place(x, y);
       if (!at) continue;
-      const t = seaTone(b, g, o, x, y, at, seed);
-      // the bottom shows in the shallows: its stones darker under the water
-      const stony = at.shore < 3.2 && underwater(at.gx, at.gz, seed);
-      b.put(x, y, stony ? beside(all, t, -2) : tone(all, t, x, y, o.mix));
+      const t = seaTone(g, x, y, at), stony = 'shore' in at && at.shore < 3.2 && underwater(at.gx, at.gz, seed);
+      b.put(x, y, stony ? beside(all, t, -2) : scatter(all, t, x, y, 1.5));
     }
     waves(b, g, o, seed, all);
   },
@@ -145,35 +119,25 @@ export const sea: KitFill<SeaOptions, SeaGround> = {
 
 function waves(b: KitBrush, g: SeaGround, o: SeaOptions, seed: number, all: readonly number[]): void {
   const { width: w, horizon: hz, height: h } = g;
-  const beat = loopAt(b);
+  const lay = (x: number, y: number): void => {
+    const at = x >= 0 && x < w ? g.place(x, y) : null;
+    if (!isOpen(at)) return;
+    const base = seaTone(g, x, y, at), up = beside(all, base, WAVE), under = y - hz > 10 && y + 1 < h && isOpen(g.place(x, y + 1)) ? beside(all, base, -WAVE) : 0;
+    if (b.live) { b.live.stroke(x, y, up, 0, under); return; }
+    b.put(x, y, up);
+    if (under) b.put(x, y + 1, under);
+  };
   let y = hz + 3;
   for (let row = 0; y < h; row++) {
     const depth = y - hz, len = 2 + depth * 0.22, r = row + seed * 1000;
-    let x = -30 * hash2(r, 1, 51) + (b.sway?.(hash2(r, 7, 50)) ?? 0) * (1.5 + depth * 0.08) * o.way;
-    for (let n = 0; x < w; n++) {
+    // live water: the whole row may carry a stroke, and the game lights them as it runs
+    if (b.live) for (let x = 0; x < w; x++) lay(x, y);
+    else for (let n = 0, x = -30 * hash2(r, 1, 51) + (b.sway?.(hash2(r, 7, 50)) ?? 0) * (1.5 + depth * 0.08) * o.way; x < w; n++) {
       const long = Math.max(2, len * (0.5 + hash2(r, n, 52)));
-      const px0 = Math.round(x), far = depth < bandEnd(o, px0, seed);
-      if (!b.live && hash2(r, n, 53) < (far ? 0.7 : 0.4)) {
-        const step = far ? (hash2(r, n, 57) > 0.45 ? 1 : -1) : 1;
-        const cap = !far && hash2(r, n, 54) > 0.93 && twinkles(hash2(r, n, 55), beat, 0.6);
-        for (let k = 0; k < long; k++) {
-          const px = Math.round(x + k);
-          const at = px >= 0 && px < w ? g.place(px, y) : null;
-          if (!at || at.shore < 4.5) continue;
-          const base = seaTone(b, g, o, px, y, at, seed);
-          b.put(px, y, cap && k > long * 0.25 && k < long * 0.75 ? b.run.foam : beside(all, base, step));
-        }
-      }
+      if (hash2(r, n, 53) < 0.6) for (let k = 0; k < long; k++) lay(Math.round(x + k), y);
       x += long + len * (0.5 + 1.7 * hash2(r, n, 56));
     }
-    // live water (`paint/live.ts`): the whole row may carry a stroke, and the game lights them as it runs
-    if (b.live) for (let px = 0; px < w; px++) {
-      const at = g.place(px, y);
-      if (!at || at.shore < 4.5) continue;
-      const base = seaTone(b, g, o, px, y, at, seed);
-      b.live.stroke(px, y, beside(all, base, 1), depth < bandEnd(o, px, seed) ? beside(all, base, -1) : 0);
-    }
-    y += Math.max(1, Math.round(1.2 + depth * 0.06));
+    y += Math.max(2, Math.round(1.6 + depth * 0.085));
   }
 }
 
@@ -182,7 +146,7 @@ function waves(b: KitBrush, g: SeaGround, o: SeaOptions, seed: number, all: read
  * four pixels thick, close round each post and further apart away from it, trailing off with the drift in long S
  * curves; the families of bands of things near each other run together. A boulder keeps two or three, open on its
  * upstream side: no ring ever closes round a thing, and none is the foam's white. They slide outward along their own
- * curves, one band in a loop, so no look jumps. Only below the far band. At night a step darker, so the bay stays
+ * curves, one band in a loop, so no look jumps. Never close under the horizon. At night a step darker, so the bay stays
  * almost flat. Laid over `water/sea` on the same ground.
  */
 export const rings: KitFill<SeaOptions, SeaGround> = {
@@ -194,7 +158,7 @@ export const rings: KitFill<SeaOptions, SeaGround> = {
   note: 'water.md',
   atlas: 'dock, sea,outdoor',
   uses: ['sea'],
-  options: { band: 33, way: 1, mix: 0.2 },
+  options: { way: 1 },
   variants: { posts: {}, 'drift-left': { way: -1 } },
   sample: (o, width, height) => seaPatch(width, height, [
     { x: width * 0.42, y: height * 0.55, r: 2.5, leg: true }, { x: width * 0.5, y: height * 0.58, r: 2.5, leg: true },
@@ -204,10 +168,8 @@ export const rings: KitFill<SeaOptions, SeaGround> = {
     const all = runOf(b.fine, 'sea', rings.id), run = runOf(b.run, 'sea', rings.id);
     const slide = loopAt(b), sx0 = seed * 1000;
     for (let y = g.horizon + 20; y < g.height; y++) for (let x = 0; x < g.width; x++) {
-      const depth = y - g.horizon;
-      if (depth < bandEnd(o, x, seed) - 1) continue;
       const at = g.place(x, y);
-      if (!at || at.shore < 0.4) continue;
+      if (!at || !('shore' in at) || at.shore < 0.4) continue;
       // the water's own swirl bends the bands into S curves
       const wx = x + 22 * (fbm((x + sx0) / 44, y / 11, 2, 230) - 0.5), wy = y + 6 * (fbm((x + sx0) / 30, y / 8, 2, 231) - 0.5);
       const d = bandsFrom(g.stands, wx, wy, o.way);
@@ -220,7 +182,7 @@ export const rings: KitFill<SeaOptions, SeaGround> = {
       const wide = Math.min(0.4, Math.max(0.22, 4.4 / gap));
       const f = u - Math.floor(u);
       if (f >= wide && !b.live) continue;
-      const shallow = seaTone(b, g, o, x, y, at, seed) >= 0.62;
+      const shallow = seaTone(g, x, y, at) >= 0.8;
       const [core, rim] = b.hour.night ? [run[3]!, beside(all, 0.62, 0)] : shallow ? [run[4]!, beside(all, 0.88, 0)] : [run[4]!, run[3]!];
       // live water: the band slides through the pixel as the game runs
       if (b.live) b.live.ring(x, y, u, wide, core, rim);
@@ -266,11 +228,6 @@ function seaPatch(width: number, height: number, stands: readonly SeaStand[]): S
       const gz = (400 * 1.6) / (y - horizon), gx = ((x - width / 2) * gz) / 400;
       const shore = gz - 3.5 - 1.5 * Math.sin(x / 40);
       return shore > 0 ? { shore, gx, gz } : null;
-    },
-    // a plane of the bay on the left catches the moon, its edges ragged along the swell
-    moon: (x, y) => {
-      const wobble = 6 * Math.sin(y / 4 + x / 30);
-      return smooth(width * 0.6, width * 0.35, x + wobble) * smooth(horizon + 8, horizon + 20, y + wobble);
     },
   };
 }

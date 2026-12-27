@@ -1,4 +1,4 @@
-import { afterTempoRun, barHardness, nextTempoRun, startTempo, tempoRunEarns, tempoSitDown, tempoStop, type TempoContext, type TempoRun, type TempoStop } from '../../core/autotrain/director';
+import { afterTempoRun, barHardness, fixLapsAfter, nextTempoRun, startTempo, tempoRunEarns, tempoSitDown, tempoStop, type TempoContext, type TempoRun, type TempoStop } from '../../core/autotrain/director';
 import { tempoRewards, type TempoRewards } from '../../core/autotrain/prizes';
 import type { TempoProgress } from '../../core/autotrain/progress';
 import { autotrainRulesFor } from '../../core/autotrain/rules';
@@ -30,6 +30,8 @@ export class AutotrainSession extends LapSession<TempoRun> {
   private stopped: { stop: TempoStop; bars: PlayedBar[] } | null = null;
   /** The bars of the run once it ended, by verdict, for the marks under the staff. */
   private ended: PlayedBar[] | null = null;
+  /** The clean laps in a row the fix that just ended came to: all it asks, or fewer when its laps ran out. */
+  private fixEnded = 0;
   private won = false;
   private plateau = false;
   /** The piece's sore bars once the run ended: the bars with a Tempo mistake in the shared record (rule 10). */
@@ -82,6 +84,11 @@ export class AutotrainSession extends LapSession<TempoRun> {
   /** The pass tempo of the piece now, quarter notes a minute at its first tempo mark (rule 15's ♩ = N). */
   get passBpm(): number {
     return (this.piece.tempoMap[0]!.bpm * Math.min(this.progress.pass, this.progress.target ?? 100)) / 100;
+  }
+
+  /** A fix's clean laps in a row, of those that end it (rule 6): the ticks on its mark (rule 15). */
+  get fixLaps(): { clean: number; of: number } {
+    return { clean: this.progress.fix?.clean ?? this.fixEnded, of: this.ctx.rules.fixLaps };
   }
 
   /** What the layer has painted on the piece (rule 13): the metronome mark and each written bar's share of the target. */
@@ -177,6 +184,7 @@ export class AutotrainSession extends LapSession<TempoRun> {
   private keep(bars: PlayedBar[], next: TempoProgress, read: readonly PlayedBar[] = bars): Promise<boolean> {
     this.ended = bars;
     const before = this.progress;
+    this.fixEnded = before.fix && !next.fix ? fixLapsAfter(before.fix.clean, this.tempoRun, { bars, lit: this.lit }) : 0;
     this.progress = next;
     // a counted final pass wins the layer or raises its medal (rule 13); the screen then goes back, as a won layer does
     this.won = this.tempoRun.kind === 'final' && next.tests?.at(-1)?.counts === true;

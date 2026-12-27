@@ -93,12 +93,10 @@ export function durationMarks(layout: StaffLayout, chart: Chart, help: DurationH
     const bar = layout.bars[glyph.bar]!;
     const inner = barInner(bar, S);
     const end = Math.min(note.tick + note.dur, span.endTick);
-    // a note that fills a bar on its own is drawn in the bar's middle, not at its time: its band spans the bar, with no ghosts
-    const centred = Math.abs(glyph.column - xAt(glyph.bar, note.tick)) > S / 2;
     const into = glyphOf.get(ties.next.get(glyph.index) ?? -1);
     const from = glyphOf.get(tiedFrom.get(glyph.index) ?? -1);
     // tied in from the bar before: from this bar's start (the bar line, or after the clef on a new line, where the tie curve starts)
-    const x1 = from !== undefined && from.bar !== glyph.bar ? bar.x : centred ? inner.left : glyph.x;
+    const x1 = from !== undefined && from.bar !== glyph.bar ? bar.x : glyph.x;
     const x2 = into?.bar === glyph.bar ? into.x
       : into !== undefined ? bar.x + bar.width
         : end >= span.endTick ? inner.left + inner.width + BAR_END_REACH * S : xAt(glyph.bar, end) - END_GAP * S;
@@ -113,7 +111,7 @@ export function durationMarks(layout: StaffLayout, chart: Chart, help: DurationH
         strip(glyph.y + clearance, glyph.y + clearance + half);
       }
     }
-    if (style.ghosts && !centred) {
+    if (style.ghosts) {
       const beat = beatIn(span.startTick);
       const first = span.startTick + Math.floor((note.tick - span.startTick) / beat + 1) * beat;
       for (let tick = first; tick < end; tick += beat) {

@@ -33,6 +33,7 @@ import { SongTurns, type SoundingDot } from './young/SongTurns';
 import { leftHandSign } from './ui/young/handSign';
 import { KiurHopper } from './ui/young/KiurHopper';
 import { YOUNG_INK } from './ui/young/colourDraw';
+import { areaOf } from './help/areas';
 
 export interface ColourRowData {
   /** The song to learn; absent, the endless mix of short tunes. */
@@ -84,6 +85,7 @@ export class ColourRowScene extends PixelScene {
   private overAtMs: number | null = null;
   /** The tune's result, taken once when it ends. */
   private result: RowSummary | null = null;
+  private rowLayout: ColourRowLayout | null = null;
   private rowView: ColourRowView | null = null;
   private handSign: Phaser.GameObjects.Image | null = null;
   private playerRead = 0;
@@ -253,6 +255,11 @@ export class ColourRowScene extends PixelScene {
     this.handSign = null;
   }
 
+  override helpAreas(): ReturnType<PixelScene['helpAreas']> {
+    const at = this.onDot(), place = at && this.rowLayout?.dots[at.dot - this.rowLayout.first], r = place?.r ?? this.rowLayout?.radius ?? 0;
+    return { ...super.helpAreas(), dots: place ? areaOf({ x: place.x - r, y: place.y - r, w: 2 * r, h: 2 * r }) : null };
+  }
+
   protected draw(): void {
     this.sky();
     const play = this.play;
@@ -268,8 +275,9 @@ export class ColourRowScene extends PixelScene {
     // the counts under the notes only where the teacher asked for them
     const room = { x: sheet.width * 0.04, y: top + under, width: sheet.width * 0.92, height: (height - under) * (this.onStaff && this.feedback.marks ? 0.84 : 1) };
     const layout = this.placeDots(at, room);
+    this.rowLayout = layout;
     const kiur = !this.young || youngHelpOn(this.young, 'kiur');
-    this.rowView = new ColourRowView(this, layout, at.tune.dots, { set: this.young?.colours ?? 'classroom', letters: this.letters, marks: this.feedback.marks, arrow: !kiur, dim: this.turns?.run.phase === 'listen', ...(beads ? { beads } : {}), ...(this.onStaff ? { standIns: this.standIns(at.tune) } : {}) }, sheet);
+    this.rowView = new ColourRowView(this, layout, at.tune.dots, { set: this.young?.colours ?? 'classroom', letters: this.letters, naming: contextOf(this).profiles.noteNaming, marks: this.feedback.marks, arrow: !kiur, dim: this.turns?.run.phase === 'listen', ...(beads ? { beads } : {}), ...(this.onStaff ? { standIns: this.standIns(at.tune) } : {}) }, sheet);
     if (this.hand === 'left') this.handSign = leftHandSign(this, { x: sheet.x, y: sheet.y, w: sheet.width, h: height }, this.onStaff ? 'staff' : 'row');
     this.showRow(now);
     this.standKiur(kiur, layout, at.dot, play.awaiting !== null || at.sounding !== null);
@@ -289,7 +297,7 @@ export class ColourRowScene extends PixelScene {
     const r = place?.r ?? layout.radius;
     if (shown && place) (this.kiur ??= new KiurHopper(this)).standOn(dot, layout.first, place.x, place.y + layout.radius - r, layout.radius);
     else this.kiur?.hide();
-    this.awaitedAt = place && asked ? { x: place.x, y: place.under ?? place.y, r, foot: this.scale.height - 1 } : null;
+    this.awaitedAt = place && asked ? { x: place.x, y: place.under ?? place.y, r, foot: this.mainTop + this.mainRows * this.px.scale } : null;
     this.pointKey();
   }
 

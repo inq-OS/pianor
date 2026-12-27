@@ -41,8 +41,6 @@ const TIP_Y = 22;
 const WORDS_Y = 26;
 /** The staff starts under the hearts and the words, in art pixels, and fills the rest of the main area. */
 const STAFF_TOP = 36;
-/** A wrong key flashes the awaited notes this long (ms of wall time). */
-const WRONG_FLASH_MS = 400;
 /** After a round ends a key starts the next one, but not the key that ended it (ms of wall time). */
 const AGAIN_PAUSE_MS = 1000;
 /** The live chord name of the keys held (slice D): at the left, level with the words; a new level at the right. */
@@ -59,7 +57,7 @@ export interface ShapeTrainerData {
 
 /**
  * Play a scale or a chord (ft_1_29 slice A): a key, a shape (the scale up and down, or the triad) and a hand, drawn on the
- * staff and played in Wait mode. Three lives; a wrong key costs one, flashes the awaited note and puts the names on the
+ * staff and played in Wait mode. Three lives; a wrong key costs one, stands red beside the awaited note and puts the names on the
  * notes (ft_0_17.AC1); every right note's XP is saved at once, so a lost round keeps it. The rules are `core/trainer/
  * shapeTrainer.ts`; this scene draws the staff and the hearts and hands each key to the round. The key is chosen on the
  * circle of fifths; the shape and the hand are buttons on the toolbar. The shape button's third choice is the scale switcher
@@ -108,7 +106,6 @@ export class ShapeTrainerScene extends PixelScene {
   private level: readonly MarkPart[] | null = null;
   private overAtMs: number | null = null;
   private unsubscribe: (() => void) | null = null;
-  private flashTimer: Phaser.Time.TimerEvent | null = null;
 
   constructor() {
     super('shapeTrainer');
@@ -187,7 +184,7 @@ export class ShapeTrainerScene extends PixelScene {
     this.staff = new StaffView(this, layout, undefined, { noteNames: this.wrong !== null, fingers: false }, { x: 0, y: top }, []);
     this.staff.setPianoShift(PIANO_SHIFT.shift);
     this.staff.setStandIns(octavesOff(this.round.chart, plan), plan?.move !== 0);
-    this.staff.applyProgress(play.noteProgress, play.awaiting);
+    this.staff.applyProgress(play.noteProgress, play.awaiting, play.retried);
     // the wrong key as practice shows it: its ghost beside the awaited note with its name and sharp or flat, an 8 for an octave off
     if (this.playedWrong) {
       const mark = playedMark(layout, this.round.chart, play.awaiting, this.playedWrong.midi);
@@ -282,7 +279,6 @@ export class ShapeTrainerScene extends PixelScene {
         this.level = this.settle() ?? this.level;
       }
       this.redraw();
-      if (result.verdict === 'wrong') this.flash();
     });
     this.redraw();
   }
@@ -306,13 +302,6 @@ export class ShapeTrainerScene extends PixelScene {
     if (!this.switcher) return this.choice.fifths;
     const bar = this.round.chart.notes[this.round.play().awaiting[0] ?? 0]?.bar ?? 0;
     return this.barKeys[bar] ?? this.choice.fifths;
-  }
-
-  /** The awaited notes flash red for a moment after a wrong key. */
-  private flash(): void {
-    this.flashTimer?.remove();
-    this.staff?.flashWrong(this.round.play().awaiting);
-    this.flashTimer = this.time.delayedCall(WRONG_FLASH_MS, () => this.staff?.flashWrong(null));
   }
 
   /**

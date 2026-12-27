@@ -326,17 +326,22 @@ function afterFinal(ctx: TempoContext, p: TempoProgress, run: TempoRun, result: 
   return { ...q, flat, state: 'pass', clickFirst: true };
 }
 
+/** The clean laps in a row of a fix after a lap (rule 6): a lap in Wait mode leaves them, a lit or an unclean one starts them over. */
+export function fixLapsAfter(clean: number, run: Pick<TempoRun, 'timed'>, result: Pick<TempoRunResult, 'bars' | 'lit'>): number {
+  if (!run.timed) return clean;
+  return !result.lit && result.bars.every((b) => isClean(b.verdict)) ? clean + 1 : 0;
+}
+
 function afterFix(ctx: TempoContext, p: TempoProgress, run: TempoRun, result: TempoRunResult, today: DayString): TempoProgress {
   const { rules } = ctx;
   const fix = p.fix!;
   const laps = fix.laps + 1;
-  let next = { ...fix, laps };
+  let next = { ...fix, laps, clean: fixLapsAfter(fix.clean, run, result) };
   if (!run.timed) next = { ...next, waitNext: false, wrongLaps: 0 };
   else if (result.bars.some((b) => b.verdict === 'wrong')) {
     const wrongLaps = fix.wrongLaps + 1;
-    next = { ...next, clean: 0, wrongLaps, waitNext: rules.aids.waitLap && wrongLaps >= rules.fixWaitAfter };
-  } else if (!result.lit && result.bars.every((b) => isClean(b.verdict))) next = { ...next, clean: fix.clean + 1 };
-  else next = { ...next, clean: 0 };
+    next = { ...next, wrongLaps, waitNext: rules.aids.waitLap && wrongLaps >= rules.fixWaitAfter };
+  }
   const q = { ...p, lastDay: today };
   if (next.clean >= rules.fixLaps || laps >= rules.lapsMax) return noLaps({ ...q, state: 'pass', current: { ...p.current, from: fix.bar } });
   return { ...q, fix: next };

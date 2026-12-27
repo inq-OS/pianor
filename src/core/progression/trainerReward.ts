@@ -94,8 +94,8 @@ export function shapeRunBase(score: number, share: number, steadiness: Steadines
   return SHAPE_REWARD.perScore * Math.max(0, score) * Math.min(1, Math.max(0, share)) * steadinessShare(steadiness);
 }
 
-/** What a shape holds: a clean, even round of a chart of this score. */
-export const shapeFull = (score: number): number => shapeRunBase(score, 1, { spread: 0, stops: 0 });
+/** What a shape holds, in whole XP: a clean, even round of a chart of this score. */
+export const shapeFull = (score: number): number => Math.round(shapeRunBase(score, 1, { spread: 0, stops: 0 }));
 
 /**
  * 1 for a new item, and for a known one's first `fullPerDay` right answers of a day (due); each further right answer that

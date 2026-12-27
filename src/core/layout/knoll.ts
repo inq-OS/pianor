@@ -1,3 +1,4 @@
+import { windWay } from '../sky/wind.ts';
 import type { World, WorldPoint } from '../world/world.ts';
 import { ART_DETAIL } from './frame.ts';
 import { pictureView } from './room.ts';
@@ -24,6 +25,8 @@ export const KNOLL = {
   /** The horizon's row in the picture, in fine pixels: a third sky, the sea under it. */
   horizon: 124,
 } as const;
+/** The way the island's wind blows across this view. */
+export const KNOLL_WAY = windWay(KNOLL.heading);
 
 /** The scene's picture fills the main area of the target screen (d282): every row, with nothing kept free under it. */
 export const KNOLL_PICTURE = { w: 320, h: 180 } as const;

@@ -486,13 +486,15 @@ export async function sceneTexts(page: Page, key: string): Promise<string[]> {
     const found: string[] = [];
     const visit = (nodes: Node[]) => {
       for (const o of nodes) {
-        if (!o.visible) continue;
+        // the "?" of the help stands in every screen's corner and is none of the screen's words (ft_1_97)
+        if (!o.visible || o === sign) continue;
         if ((o.type === 'Text' || o.pixelText === true || o.sharpText === true) && typeof o.text === 'string') found.push(o.text);
         // a sharp text (d338) is one text, its runs inside it are not read again; one drawn as a picture (a mark chip) is not read at all
         if (o.type === 'Container' && o.list && o.sharpText === undefined) visit(o.list);
       }
     };
-    visit(window.__game.scene.getScene(k).children.list as Node[]);
+    const scene = window.__game.scene.getScene(k), sign = (scene as unknown as { helpButton?: { label: Node } | null }).helpButton?.label;
+    visit(scene.children.list as Node[]);
     return found;
   }, key);
 }
@@ -744,20 +746,25 @@ export async function playAtPace(page: Page, notes: readonly { readonly midi: nu
 }
 
 export type HeldNote = { midi: number; tick: number; dur: number };
-/** Each note at 400 ms a quarter, its key held for `share` of its length. */
-export const playHeld = (page: Page, notes: readonly HeldNote[], share: (i: number) => number) => page.evaluate((keys) => new Promise<void>((done) => {
-  const { keyboard, audio } = window.__game.registry.get('context') as unknown as { keyboard: { notes: { emit(e: object): void } }; audio: { clock: { nowMs(): number } } };
-  const from = audio.clock.nowMs(), left = [...keys].sort((a, b) => a.ms - b.ms);
-  const step = () => {
-    while (left.length > 0 && from + left[0]!.ms <= audio.clock.nowMs()) {
-      const { kind, midi, ms } = left.shift()!;
-      keyboard.notes.emit({ kind, midi, velocity: kind === 'on' ? 80 : 0, timeMs: from + ms, source: 'midi' });
-    }
-    if (left.length === 0) done();
-    else setTimeout(step, 5);
-  };
-  step();
-}), notes.flatMap(({ midi, tick, dur }, i) => [{ kind: 'on', midi, ms: (tick * 400) / 480 }, { kind: 'off', midi, ms: ((tick + dur * share(i)) * 400) / 480 }]));
+/** The shortest note of `playHeld` (ms): the touch judge takes a note of 150 ms or less for a slip (`TOUCH_RULES.slipMs`). */
+const SHORTEST_HELD_MS = 200;
+/** Each note at 400 ms a quarter, slower where the tune drawn has notes too short to be judged at that pace; its key held for `share` of its length. */
+export const playHeld = (page: Page, notes: readonly HeldNote[], share: (i: number) => number) => {
+  const msPerTick = Math.max(400 / 480, SHORTEST_HELD_MS / Math.min(...notes.map(({ dur }) => dur)));
+  return page.evaluate((keys) => new Promise<void>((done) => {
+    const { keyboard, audio } = window.__game.registry.get('context') as unknown as { keyboard: { notes: { emit(e: object): void } }; audio: { clock: { nowMs(): number } } };
+    const from = audio.clock.nowMs(), left = [...keys].sort((a, b) => a.ms - b.ms);
+    const step = () => {
+      while (left.length > 0 && from + left[0]!.ms <= audio.clock.nowMs()) {
+        const { kind, midi, ms } = left.shift()!;
+        keyboard.notes.emit({ kind, midi, velocity: kind === 'on' ? 80 : 0, timeMs: from + ms, source: 'midi' });
+      }
+      if (left.length === 0) done();
+      else setTimeout(step, 5);
+    };
+    step();
+  }), notes.flatMap(({ midi, tick, dur }, i) => [{ kind: 'on', midi, ms: tick * msPerTick }, { kind: 'off', midi, ms: (tick + dur * share(i)) * msPerTick }]));
+};
 /** Held as the marks ask: a joined note a little into the next, a short one for less than half its time. */
 export const heldAsWritten = (asked: readonly (string | null)[]) => (i: number) => (asked[i] === 'staccato' ? 0.4 : asked[i] === 'legato' ? 1.05 : 0.9);
 

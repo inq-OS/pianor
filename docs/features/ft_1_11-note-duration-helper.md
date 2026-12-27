@@ -16,14 +16,14 @@ An optional helper on the staff shows how long each note sounds, so the student 
 - **Band.** It runs from the note head to just before where the sound stops (the next beat's onset, or the bar line when the
   note is held to the end of the bar). It is painted only between staff lines: a note in a space gets a strip about a third of
   a staff space high through the middle of the space; a note on a line gets two thin strips, one on each side of the line,
-  and the line stays clean. A note that fills its bar alone is drawn in the middle of the bar, so its band spans the bar.
+  and the line stays clean.
 - **Ties.** Tied notes (core_09) are one sound, so their band does not break: a note's band runs on
   to the head it is tied into, and over the bar line when the tie crosses it. A tie over a line break ends the band at the
   line's end and starts it again at the next line's first bar, after the clef, where the second half of the tie curve
   starts. Ghost heads stay as they are: the tied head is a real head on its beat.
 - **Ghost heads.** On every beat after the note's own beat while it still sounds, a faint copy of its head stands at the same
   pitch, so the student can count "one, two" over a half note. The beat is the unit of the time signature's lower number (a
-  quarter in 3/4 and 4/4). A note drawn in the middle of its bar gets none (they would stand before the head).
+  quarter in 3/4 and 4/4).
 - **Setting.** One per hand. Off draws nothing; A draws the ghost heads, B the band, A+B both. A track's hand is its `hand`,
   or its clef when it has none (treble right, bass left).
 - **Look.** Under the staff lines and the notes (its own layer), in the cursor's light blue, faint, with no outline, so it

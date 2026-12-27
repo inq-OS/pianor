@@ -3,7 +3,7 @@
  * scales and chords ft_1_29): what was played right, and the XP it earned, in numbers and marks (d312): "9/15  +90 XP",
  * "✓12  +120 XP"; a chord round's count stands after the triad icon the scene draws ("4  +120 XP"). Pure: no DOM, no engine.
  */
-import { countMark, MARK } from '../text/marks';
+import { rightMark, MARK } from '../text/marks';
 import { t } from '../text/strings';
 
 export interface RoundTally {
@@ -19,6 +19,6 @@ export interface RoundTally {
 
 /** The round's result line: the count against the total when there is one, then the XP. */
 export function roundResultLine(tally: RoundTally): string {
-  const count = tally.total !== undefined ? countMark(tally.right, tally.total) : tally.unit === 'notes' ? `${MARK.right}${tally.right}` : String(tally.right);
+  const count = tally.total !== undefined ? rightMark(tally.right, tally.total) : tally.unit === 'notes' ? `${MARK.right}${tally.right}` : String(tally.right);
   return t('trainerResult.withXp', { result: count, xp: tally.xp });
 }

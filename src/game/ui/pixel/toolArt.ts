@@ -122,7 +122,7 @@ export const TOOL_ICONS = nameIcons('tool', {
   gapShort: art(['wwwwwwwwww', '..........', 'wwwwwwwwww', '..........', 'wwwwwwwwww', '..........', 'wwwwwwwwww']),
   gapWide: art(['wwwwwwwwww', '..........', 'wwwwwwwwww', '..........', '..........', '..........', 'wwwwwwwwww', '..........', 'wwwwwwwwww']),
   barNumbers: art(['.w..ww.', 'ww.w..w', '.w...w.', '.w..w..', 'www.www']),
-  scoreColour: art(['www.w.ggg', 'www.w.ggg', 'www.w.ggg']),
+  scoreColour: fromAscii(['lll.w.ggg', 'lll.w.ggg', 'lll.w.ggg'], { ...LEGEND, l: C.leafLight }),
   scoreNumber: art(['.www.', 'w...w', '.wwww', '....w', '.www.']),
   /** The settings book's Sound page (ft_1_40): a loudspeaker with two sound arcs going out. */
   sound: art(['....w.....', '...ww...w.', 'wwwww..w.w', 'wwwww.w..w', 'wwwww.w..w', 'wwwww.w..w', 'wwwww..w.w', '...ww...w.', '....w.....']),

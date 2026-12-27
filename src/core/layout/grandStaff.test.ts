@@ -96,11 +96,11 @@ describe('a grand staff for a piece with two played tracks', () => {
     expect(whole!.x).toBeLessThan(second!.x);
   });
 
-  it('centres a whole note in its bar when the other hand also holds a whole note', () => {
-    const l = lay(chartWith([{ tick: 0, dur: 1920, midi: 60 }, { tick: 0, dur: 1920, midi: 48, track: 'lh' }]));
-    const bar = l.bars[0]!;
-    expect(l.notes[0]!.x).toBeCloseTo(l.notes[1]!.x);
-    expect(l.notes[0]!.x).toBeGreaterThan(bar.x + bar.width * 0.3);
+  it('stands a whole note on the first beat of its bar, where a quarter there would stand, also when both hands hold one', () => {
+    const whole = lay(chartWith([{ tick: 0, dur: 1920, midi: 60 }, { tick: 0, dur: 1920, midi: 48, track: 'lh' }, { tick: 1920, dur: 480, midi: 60 }]));
+    const quarter = lay(chartWith([{ tick: 0, dur: 480, midi: 60 }, { tick: 0, dur: 1920, midi: 48, track: 'lh' }, { tick: 1920, dur: 480, midi: 60 }]));
+    expect(whole.notes[0]!.column).toBeCloseTo(whole.notes.find((n) => n.staff === 1)!.column);
+    expect(whole.notes[0]!.column).toBeCloseTo(quarter.notes[0]!.column);
   });
 
   it('places middle C below the treble staff and above the bass staff, each on a ledger line of its own staff', () => {
@@ -280,11 +280,11 @@ describe('longer pieces and rests', () => {
     // a whole rest hangs from the fourth line of its own staff
     expect(lhRest.y).toBeCloseTo(system.staves[1]!.bottomLineY - 3 * l.staffSpace);
     expect(rhRest.y).toBeCloseTo(system.staves[0]!.bottomLineY - 3 * l.staffSpace);
-    // whole-bar rests and whole notes are centred in their bar
+    // a rest that fills its bar is centred in it; a whole note stands at its beat, left of it
     const bar = l.bars[0]!;
-    expect(lhRest.x).toBeCloseTo(l.notes[0]!.x);
     expect(l.notes[0]!.x).toBeGreaterThan(bar.x);
-    expect(l.notes[0]!.x).toBeLessThan(bar.x + bar.width);
+    expect(lhRest.x).toBeGreaterThan(l.notes[0]!.x);
+    expect(lhRest.x).toBeLessThan(bar.x + bar.width);
   });
 });
 

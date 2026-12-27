@@ -77,11 +77,11 @@ describe('the sustain pedal (core_09.AC100)', () => {
     expect(layout.words!.filter((w) => w.text === 'Ped.')).toHaveLength(1);
   });
 
-  it('has a hook where its word has no room, and starts at the bar line under a note that fills the bar', () => {
+  it('has a hook where its word has no room, and starts under a note that fills the bar as under any other', () => {
     const tight = staffOf(chartOf('!ped!C/4!ped-up!D/4E/4F/4 G3 | C4 |]'), 700).pedals!;
     expect(tight.map((p) => [p.start, p.end])).toEqual([['hook', 'hook']]);
     const layout = staffOf(chartOf('C4 | !ped!c4 |]'));
-    expect(layout.words![0]!.x).toBeLessThan(layout.notes[1]!.column - layout.staffSpace);
+    expect(layout.words![0]!.x).toBeCloseTo(layout.notes[1]!.column - 0.6 * layout.staffSpace);
   });
 
   it('comes from MusicXML and goes back out as ABC', () => {

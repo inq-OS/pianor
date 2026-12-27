@@ -1,3 +1,4 @@
+import type { HelpColours } from '../core/help/topics';
 import { asWrittenPlan, octavesOff } from '../core/piano/standIn';
 import { knownMarks, saysTerm } from '../core/lessons/knownMarks';
 import { midiToSpelling, type Spelling } from '../core/chart/pitch';
@@ -12,7 +13,7 @@ import { drawTouched } from './lessonTouch';
 import { rhythmItems } from '../core/lessons/rhythm';
 import { LessonBar } from './lessonRhythm';
 import { inkOf, MARK_INK, markText, signOf, underMark } from './markText';
-import { askLine, keysWaiting, drawGiven, drawRead, LESSON_FINGERS } from './lessonAsk';
+import { askLine, keysWaiting, drawGiven, drawRead, LESSON_FINGERS, type WrongNow } from './lessonAsk';
 import { lessonChart, remindsOfSigns } from '../core/lessons/chart';
 import { LessonRun, staffItem, type LessonNow, type LessonPress, type LessonStep, type PickNow, type PlayedStep } from '../core/lessons/run';
 import type { KeptStroke, LessonSource } from '../core/lessons/source';
@@ -57,6 +58,7 @@ import { PEN_COLOURS, penOutline } from './ui/penStroke';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { RhythmBarView } from './ui/staff/RhythmBarView';
 import { DEFAULT_THEME, StaffView } from './ui/staff/StaffView';
+import { areaRound } from './help/areas';
 
 export interface LessonData {
   /** The lesson's id (`content/lessons/<id>.json`). */
@@ -190,10 +192,12 @@ export class LessonScene extends PixelScene {
   /** The small staves on the answers of a pick. */
   private pickStaves: StaffView[] = [];
   private showTimers: Phaser.Time.TimerEvent[] = [];
-  /** A wrong key: flash until this time (wall ms). */
+  /** A wrong key, or a bar missed, shows until this time (wall ms). */
   private wrongUntil = 0;
-  /** The wrong key just pressed, red on the keyboard under the staff while the staff flashes. */
+  /** The wrong key just pressed, red on the staff and on the keyboard under it; null for a bar missed. */
   private wrongKey: number | null = null;
+  /** The place in the answer it was struck for, when the phrase begins again after it. */
+  private wrongFrom: number | undefined;
   /** The pitfall card shows until this time (wall ms). */
   private cardUntil = 0;
   /** The clean run a wrong key just emptied: its boxes flash red while the wrong key flashes. */
@@ -313,6 +317,8 @@ export class LessonScene extends PixelScene {
   private showAnswer(runBefore: number, result: LessonPress): void {
     // the pitfall card stays until the next key (the ergonomics review)
     if (!(result.verdict === 'wrong' && result.pitfall)) this.cardUntil = 0;
+    // a right key ends the red at once: it would stand by the next note awaited
+    if (result.verdict === 'right') this.wrongUntil = 0;
     if (result.verdict === 'right' && result.stepDone) this.later(0, () => this.enterStep());
     if (result.verdict === 'missed') {
       this.lostRun = runBefore;
@@ -332,6 +338,7 @@ export class LessonScene extends PixelScene {
     } else if (result.verdict === 'wrong') {
       this.wrongUntil = this.playNow() + WRONG_FLASH_MS;
       this.wrongKey = result.midi;
+      this.wrongFrom = result.from;
       this.lostRun = runBefore;
       this.later(WRONG_FLASH_MS, () => (result.away ? this.takeWrongWay() : this.redraw()));
       if (result.pitfall) this.cardUntil = Number.POSITIVE_INFINITY;
@@ -617,7 +624,8 @@ export class LessonScene extends PixelScene {
 
   /** What stands on the staff now: how a phrase was touched, the notes read so far, the question, or the notes with their marks. */
   private drawStep(staff: StaffView, now: LessonItem & { played: number; marks: readonly LessonMark[] }, on: { layout: StaffLayout; chart: Chart; top: number; asked: boolean; watched: boolean; wrong: boolean; floor: number }): void {
-    const { layout, chart, top, asked, watched, wrong, floor } = on;
+    const { layout, chart, top, asked, watched, floor } = on;
+    const wrong: WrongNow | null = on.wrong ? { midi: this.wrongKey, layout, chart, naming: contextOf(this).profiles.noteNaming, at: this.wrongFrom === undefined ? undefined : headOf(now, this.wrongFrom) } : null;
     const touched = watched ? null : this.run.touched();
     if (touched) {
       drawTouched(this, { staff, layout, chart, top: top - this.mainTop, layer: this.overStaff(), scale: this.px.scale }, touched);
@@ -633,7 +641,7 @@ export class LessonScene extends PixelScene {
     } else if (asked) {
       drawGiven(staff, chart.notes.length, now.shown.length, now);
       // what was found by ear stands a moment, and asks nothing more
-      if (now.played < now.answer.length) this.drawQuestion(staff, layout, top, wrong, now);
+      if (now.played < now.answer.length) this.drawQuestion(staff, layout, top, on.wrong, now);
     } else {
       const at = (this.showing ?? strikeLeft(now.answer.length, now.chords, now.played)).map((i) => headOf(now, i));
       staff.setLabelled(now.marks.length > 0);
@@ -853,6 +861,19 @@ export class LessonScene extends PixelScene {
     }
   }
 
+  /** Where the numbered steps stand, for the help. */
+  private track: readonly Rect[] = [];
+
+  /** A rhythm runs on a clock; a phrase shown as it was touched has colours of its own. */
+  override helpColours(): HelpColours | null {
+    if (this.rhythmNow()) return 'clock';
+    return !this.watched() && this.run.touched() ? null : super.helpColours();
+  }
+
+  override helpAreas(): ReturnType<PixelScene['helpAreas']> {
+    return { ...super.helpAreas(), steps: areaRound(this.track.map((box) => this.screenArea(box))) };
+  }
+
   /**
    * The numbered steps at the top right, beside the line that ends at `lineRight`: done steps in green on a plate, pressed to
    * play again (ft_1_39.AC7), the current one in gold, the step left for a done one on a plate to go back to, the rest dim.
@@ -860,6 +881,7 @@ export class LessonScene extends PixelScene {
   private drawTrack(lineRight: number): void {
     const current = this.run.at(), left = this.run.leftAt();
     const boxes = lessonTrack(this.px.width, this.run.count(), lineRight, this.cornerStrip.right);
+    this.track = boxes;
     this.takeTop(boxes[0]?.x ?? lineRight, this.px.width);
     boxes.forEach((box, i) => {
       const number = String(i + 1);

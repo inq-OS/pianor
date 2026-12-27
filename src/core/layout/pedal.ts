@@ -16,12 +16,8 @@ const SHORTEST = 1.5;
 /** Whether a chart's staff keeps a row for the pedal. */
 export const hasPedal = (chart: Pick<Chart, 'directions'>): boolean => pedalSpans(chart).length > 0;
 
-/** Where `tick` is on its line: the column of its note, but the bar's start for a note that fills the bar, which stands in the middle of it. */
-function pedalX(chart: Chart, layout: Parameters<typeof columnOfTick>[1], tick: number): number {
-  const { struck, x } = columnOfTick(chart, layout, tick)!, span = chart.bars.find((b) => tick < b.endTick)!;
-  const centred = tick === span.startTick && struck.length > 0 && struck.every((n) => chart.notes[n.index]!.dur === span.endTick - span.startTick);
-  return centred ? layout.bars.find((b) => b.index === span.index)!.x + 1.2 * layout.staffSpace : x;
-}
+/** Where `tick` is on its line: the column of its note. */
+const pedalX = (chart: Chart, layout: Parameters<typeof columnOfTick>[1], tick: number): number => columnOfTick(chart, layout, tick)!.x;
 
 /** The lowest y of what stands under the bottom staff `staff` of a line: its notes, names, marks, slurs, hairpins and words. */
 export function lowestUnder(

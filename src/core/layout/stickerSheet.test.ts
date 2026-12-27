@@ -10,12 +10,12 @@ describe('the page of key stickers (ft_1_61 rule 15)', () => {
   it('ft_1_61.AC19 holds a sticker for each white key of a 61-key piano', () => {
     expect(stickerLetters()).toHaveLength(36);
     expect(stickerLetters().at(-1)).toBe('C');
-    expect(count(stickerSheet({ set: 'classroom', letters: true, language: 'en' }, words), 'class="sticker"')).toBe(36);
+    expect(count(stickerSheet({ set: 'classroom', letters: 'B', language: 'en' }, words), 'class="sticker"')).toBe(36);
   });
 
   it('ft_1_61.AC19 paints each letter in the colour its bubble has, in both sets', () => {
     for (const set of COLOUR_SETS) {
-      const page = stickerSheet({ set, letters: true, language: 'en' }, words);
+      const page = stickerSheet({ set, letters: 'B', language: 'en' }, words);
       for (const letter of LETTERS) {
         const fill = `#${noteColour(letter, set).fill.toString(16).padStart(6, '0')}`;
         // each octave's sticker and the one on the drawn keys; the C once more for the piano's last key
@@ -25,12 +25,16 @@ describe('the page of key stickers (ft_1_61 rule 15)', () => {
   });
 
   it('ft_1_61.AC19 leaves the letters out where the teacher switched them off', () => {
-    expect(stickerSheet({ set: 'blind', letters: true, language: 'en' }, words)).toContain('>G</text>');
-    expect(stickerSheet({ set: 'blind', letters: false, language: 'en' }, words)).not.toContain('</text>');
+    expect(stickerSheet({ set: 'blind', letters: 'B', language: 'en' }, words)).toContain('>G</text>');
+    // a player who reads H gets an H on the sticker of the B key (d087)
+    const german = stickerSheet({ set: 'classroom', letters: 'H', language: 'et' }, words);
+    expect(count(german, '>H</text>')).toBe(6);
+    expect(german).not.toContain('>B</text>');
+    expect(stickerSheet({ set: 'blind', letters: null, language: 'en' }, words)).not.toContain('</text>');
   });
 
   it('ft_1_61.AC19 is measured in millimetres and fits an A4 page; its words cannot break the page', () => {
-    const page = stickerSheet({ set: 'classroom', letters: true, language: 'et' }, words);
+    const page = stickerSheet({ set: 'classroom', letters: 'B', language: 'et' }, words);
     expect(page).toContain(`width="${LETTERS.length * STICKER_SHEET.sticker + 1}mm"`);
     expect(page).toContain(`width="${STICKER_SHEET.ruler + 1}mm"`);
     expect(LETTERS.length * STICKER_SHEET.sticker).toBeLessThanOrEqual(STICKER_SHEET.width);

@@ -250,4 +250,5 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d381](play.md#d381) | The game's own piano notes and its click sound from the attached keyboard by themselves when the game knows that keyboard can play them (the EZ-220), and from the computer otherwise | ft_0_07, core_02, core_01 |
 | [d382](art.md#d382) | A spot seen in more than one view of a place is one record in metres, and every view agrees with it | ft_1_19, ft_1_24 |
 | [d383](stack.md#d383) | Keri's weather is drawn by chance with the same odds all year, so no season favours one style of evening and music; the patterns of real past weather and the real weather are options a grown-up chooses | ft_1_14, ft_Y_14 |
+| [d384](play.md#d384) | A note's colour means one thing on every play screen: green is right (on the beat, where a clock runs), pale green right only after a wrong key, yellow to orange early or late, red wrong or missed; a note still waited for stays black | core_01, core_13, ft_0_08, ft_1_12, ft_1_29, ft_1_39, ft_1_64 |
 <!-- /docs:index -->

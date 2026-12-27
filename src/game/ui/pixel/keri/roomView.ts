@@ -1,5 +1,8 @@
+import { paintSky as paintKeriSky } from './kit/sky.ts';
+import { SEA_DEEP, seaBody } from './kit/water.ts';
 import type { Rect } from '../../../../core/layout/rect.ts';
 import type { SkyPhase } from '../../../../core/sky/skyPhase.ts';
+import { ROOM_WAY } from '../../../../core/layout/room.ts';
 import { blit, createBitmap, type Bitmap } from '../bitmap.ts';
 import { clamp01 } from '../paint/ease.ts';
 import { fbm, hash2, noise2 } from '../paint/noise.ts';
@@ -22,7 +25,7 @@ import { KERI_HOURS, scenePalette, tone } from './keriPalette.ts';
 export const VIEW = scenePalette({
   lime: [0x36325c, 0x5e4e74, 0x9a7a7c, 0xd0a684, 0xeedaac],
   iron: [0x481816, 0x802c20, 0xac4e32],
-}, ['grass', 'bush']);
+}, ['grass', 'bush'], { sky: 3 });
 const R = VIEW.run;
 const F = VIEW.fine;
 
@@ -34,7 +37,7 @@ const LIGHT: Record<SkyPhase, { side: number; disc: 'none' | 'sun' | 'moon' }> =
   day: { side: 1, disc: 'none' }, dawn: { side: -1, disc: 'none' }, dusk: { side: 1, disc: 'sun' }, night: { side: 1, disc: 'moon' },
 };
 
-/** The clouds, by the window they drift in and where in it (shares of its width and height): no two alike, heads leading left. */
+/** The clouds, by the window they drift in and where in it (shares of its width and height): no two alike. */
 const CLOUDS: readonly { pane: keyof RoomPanes; at: readonly [number, number]; spec: CurlSpec }[] = [
   { pane: 'left', at: [0.2, 0.12], spec: { length: 30, girth: 8, belly: 0.6, neck: 0.9, taper: 0.9, bend: 3, wave: 1.2, phase: 0.3, rise: 1, head: { size: 7, turns: 1.25 } } },
   { pane: 'right', at: [0.02, 0.2], spec: { length: 26, girth: 5, belly: 0.5, neck: 1, taper: 0.7, bend: 1, wave: 1, phase: 1.2 } },
@@ -71,17 +74,15 @@ class View {
     if (x >= 0 && y >= 0 && x < this.size.w && y < this.size.h) this.bitmap.pixels[y * this.size.w + x] = c;
   }
 
-  /** The sky from above the windows' tops down to the horizon, in bands with short level dashes between two of them. */
+  /** The sky from above the windows' tops down to the horizon: the island's one sky (art-direction rule 27). */
   private sky(): void {
     const { w } = this.size, top = this.panes.left.y - 6;
-    for (let y = 0; y <= this.hz; y++) for (let x = 0; x < w; x++) {
-      let t = Math.pow(clamp01((y - top) / (this.hz - top)), 0.9);
-      // a low sun warms the sky near the horizon on its side: at dusk over the right sea window, at dawn behind the lighthouse
-      if (this.phase === 'dusk') t += 0.22 * Math.exp(-(((x - this.panes.right.x - 30) / 140) ** 2)) * t - 0.12;
-      if (this.phase === 'dawn') t += 0.2 * Math.exp(-(((x - this.panes.side.x) / 160) ** 2)) * t - 0.08;
-      const dash = hash2(Math.floor((x + hash2(y, 0, 16) * 9) / (3 + Math.floor(hash2(y, 1, 17) * 5))), y, 15);
-      this.put(x, y, tone(F.sky, clamp01(t + ((dash - 0.5) * 0.9) / (F.sky.length - 1)), x, y, 0));
-    }
+    // a low sun warms the sky near the horizon on its side: at dusk over the right sea window, at dawn behind the lighthouse
+    const warm: Partial<Record<SkyPhase, (x: number, down: number) => number>> = {
+      dusk: (x, down) => 0.22 * Math.exp(-(((x - this.panes.right.x - 30) / 140) ** 2)) * down - 0.12,
+      dawn: (x, down) => 0.2 * Math.exp(-(((x - this.panes.side.x) / 160) ** 2)) * down - 0.08,
+    }, low = warm[this.phase];
+    paintKeriSky((x, y, c) => this.put(x, y, c), F.sky, { width: w, top, horizon: this.hz, ...(low ? { warm: low } : {}) });
   }
 
   private stars(): void {
@@ -106,23 +107,22 @@ class View {
   private clouds(): void {
     for (const cloud of CLOUDS) {
       const p = this.panes[cloud.pane];
-      blit(this.bitmap, tintedCloud(cloud.spec, true, R.cloud), Math.round(p.x + cloud.at[0] * p.w), Math.round(p.y + cloud.at[1] * p.h));
+      blit(this.bitmap, tintedCloud(cloud.spec, ROOM_WAY, R.cloud), Math.round(p.x + cloud.at[0] * p.w), Math.round(p.y + cloud.at[1] * p.h));
     }
   }
 
   /**
-   * The sea, after the artist's notes (water): a pale line on the horizon, a broad dark band under it, a lighter body
-   * toward the shore, all in short level dashes; the moon's or the sun's light as short streaks under it.
+   * The sea: a pale line on the horizon, then dark water that grows lighter toward the shore, all in short level dashes; the moon's or the sun's light as short streaks under it.
    */
   private sea(disc: { x: number; y: number } | null): void {
     const { w, h } = this.size, deep = this.panes.left.y + this.panes.left.h - this.hz;
     for (let y = this.hz; y < h; y++) for (let x = 0; x < w; x++) {
       if (y === this.hz) { this.put(x, y, hash2(x >> 2, 3, 14) > 0.3 ? R.sky[4]! : R.sea[3]!); continue; }
       const s = clamp01((y - this.hz) / deep);
-      // the dark band holds for two fifths of the way, then the sea steps up
-      let t = s < 0.4 ? 0.08 + 0.2 * s : 0.16 + 0.75 * ((s - 0.4) / 0.6) ** 0.8;
+      // the island's one sea (`seaBody`), its rows drawn together for the window's small view; level dashes for its strokes
+      let t = seaBody(s * SEA_DEEP);
       const dash = hash2(Math.floor((x + hash2(y, 2, 31) * 11 + this.shimmer * 3) / (3 + Math.floor(hash2(y, 3, 32) * 6))), y, 33);
-      t += (dash - 0.5) * 0.3;
+      t += (dash - 0.5) * 0.16;
       // a pale crest now and then, more of them toward the shore
       if (hash2(Math.floor((x + this.shimmer * 5) / 5), y, 34) > 0.93 - 0.1 * s && noise2(x / 23, y / 3, 35) > 0.55) t += 0.3;
       let c = tone(F.sea, clamp01(t), x, y, 0);

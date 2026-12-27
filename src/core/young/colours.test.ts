@@ -1,6 +1,6 @@
 // Covers ft_1_61.AC8 (the colour sets: a colour per letter, the colour-blind set a shape per letter too).
 import { describe, expect, it } from 'vitest';
-import { colourLookOf, keyColours, LETTERS, noteColour, whiteKeyLetter } from './colours';
+import { colourLookOf, keyColours, LETTERS, letterText, noteColour, whiteKeyLetter } from './colours';
 
 describe('the young player\'s note colours (ft_1_61)', () => {
   it('ft_1_61.AC8 each set gives every letter a colour of its own', () => {
@@ -29,9 +29,14 @@ describe('the young player\'s note colours (ft_1_61)', () => {
 
   it('ft_1_61.AC10 colours a young player\'s staff by the teacher\'s switches, and no one else\'s', () => {
     expect(colourLookOf(undefined)).toBeNull();
-    expect(colourLookOf({ lightAfterS: 5 })).toEqual({ set: 'classroom', letters: true, tint: 'used', marks: false, shine: true, stripes: false, holds: false });
-    expect(colourLookOf({ lightAfterS: 5, colours: 'blind', letters: false, tint: false, marks: true, shine: false, stripes: true, holds: true })).toEqual({ set: 'blind', letters: false, tint: false, marks: true, shine: false, stripes: true, holds: true });
+    expect(colourLookOf({ lightAfterS: 5 })).toEqual({ set: 'classroom', letters: true, naming: 'B', tint: 'used', marks: false, shine: true, stripes: false, holds: false });
+    expect(colourLookOf({ lightAfterS: 5, colours: 'blind', letters: false, tint: false, marks: true, shine: false, stripes: true, holds: true }, {}, 'H')).toEqual({ set: 'blind', letters: false, naming: 'H', tint: false, marks: true, shine: false, stripes: true, holds: true });
     expect(colourLookOf({ lightAfterS: 5, staffColours: false })).toBeNull();
+  });
+
+  it('d087 a player who reads H sees an H on the B, and every other letter as it is', () => {
+    expect(LETTERS.map((letter) => letterText(letter, 'H'))).toEqual(['C', 'D', 'E', 'F', 'G', 'A', 'H']);
+    expect(LETTERS.map((letter) => letterText(letter, 'B'))).toEqual([...LETTERS]);
   });
 
   it('ft_1_61.AC10 gives each white key the colour of its letter, and no black key one', () => {

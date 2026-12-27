@@ -4,7 +4,7 @@ import { KNOLL_FIRE, KNOLL_PLATEAU, knollCrest, knollPlan, knollShore } from '..
 import { SKY_PHASES } from '../../../../core/sky/skyPhase';
 import { loadWorld } from '../../../../core/world/world';
 import { PALETTE } from '../palette';
-import { scenePalette } from './keriPalette';
+import { KNOLL_PALETTE } from './keriPalette';
 import { packKnoll, unpackKnoll } from './knollPack';
 import { EMBER_LOOKS, KNOLL_CLOUDS, KNOLL_FRAMES, KNOLL_LOGS, KNOLL_SMOKE, knollPalette, logSpine, paintKnoll, type KnollPicture } from './knollPicture';
 import { liveWaterAt } from '../liveWater';
@@ -44,7 +44,7 @@ describe('the painted knoll with the bonfire place (ft_1_19.AC9)', () => {
   });
 
   it('ft_1_19.AC9 it is pixel art of Keri\'s runs, not a rendered picture: what shades off does so through a whole run, between neighbours only (d111)', () => {
-    const { fine } = scenePalette();
+    const { fine } = KNOLL_PALETTE;
     for (const phase of ['day', 'night'] as const) {
       const used = new Set<number>();
       for (const frame of pictures[phase].frames) frame.pixels.forEach((p) => used.add(p));
@@ -52,14 +52,14 @@ describe('the painted knoll with the bonfire place (ft_1_19.AC9)', () => {
       // long runs: the sky, the sea and the grass are painted in most of their colours, not in four or five
       for (const name of ['sky', 'sea', 'grass'] as const) expect(fine[name].filter((place) => used.has(place)).length, `${name} at ${phase}`).toBeGreaterThanOrEqual(9);
     }
-    // by day the sky shades off evenly down to the horizon: a row holds one of its colours, or two that are neighbours
+    // by day the sky shades off evenly down to the horizon: a row's strokes are near neighbours of one tone
     const frame = pictures.day.frames[0]!;
     const seen = new Set<number>();
     for (let y = 0; y < plan.horizon - 1; y++) {
       const row = new Set<number>();
       for (let x = 0; x < W; x++) { const at = fine.sky.indexOf(frame.pixels[y * W + x]!); if (at >= 0) row.add(at); }
       expect(row.size, `row ${y}`).toBeGreaterThanOrEqual(1);
-      expect(Math.max(...row) - Math.min(...row), `row ${y}`).toBeLessThanOrEqual(1);
+      expect((Math.max(...row) - Math.min(...row)) / fine.sky.length, `row ${y}`).toBeLessThan(0.25);
       row.forEach((at) => seen.add(at));
     }
     expect(seen.size).toBeGreaterThanOrEqual(9);
@@ -139,12 +139,12 @@ describe('the painted knoll with the bonfire place (ft_1_19.AC9)', () => {
       expect(share(pictures.day, { x: Math.max(0, x - 5), y: crest + 3, w: 10, h: 24 }, land), `green under the lip at ${x}`).toBeGreaterThan(0.85);
     }
     // the roses stand taller than the viewer: at the left edge they reach over the horizon into the sky
-    const leaves = new Set([scenePalette().run.near[1], ...scenePalette().run.bush]);
+    const leaves = new Set([KNOLL_PALETTE.run.near[1], ...KNOLL_PALETTE.run.bush]);
     let leafy = 0;
     for (let y = plan.horizon - 14; y < plan.horizon; y++) for (let x = 0; x < 24; x++) if (leaves.has(pictures.day.frames[0]!.pixels[y * W + x])) leafy++;
     expect(leafy / (24 * 14)).toBeGreaterThan(0.8);
     // the roses: pink flowers in the lower left corner and nowhere else
-    const rose = new Set(scenePalette().run.rose);
+    const rose = new Set(KNOLL_PALETTE.run.rose);
     const flowers = (x0: number, x1: number): number => {
       let n = 0;
       for (let y = 0; y < H; y++) for (let x = x0; x < x1; x++) if (rose.has(pictures.day.frames[0]!.pixels[y * W + x]!)) n++;
@@ -218,7 +218,7 @@ describe('the painted knoll with the bonfire place (ft_1_19.AC9)', () => {
   it('ft_1_19.AC9 the trodden ground round the fire is no circle, and logs to sit on lie round it, clear of the fire', () => {
     // the trodden ground round the bonfire is no perfect circle, with a few logs
     // people sit on
-    const earth = new Set(scenePalette().run.earth);
+    const earth = new Set(KNOLL_PALETTE.run.earth);
     const frame = pictures.day.frames[0]!;
     // how far the bare earth reaches from the fire in the directions toward the viewer, as a share of an even oval
     const reach = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 2.75, 2.9].map((angle) => {
@@ -234,7 +234,7 @@ describe('the painted knoll with the bonfire place (ft_1_19.AC9)', () => {
     expect(Math.max(...reach) / Math.max(0.5, Math.min(...reach))).toBeGreaterThan(1.5);
     // the logs are found trunks, not made ones (the first logs looked as if they came out of a factory): each bent,
     // thinner at its tip, no two of one length or bend; wood along each one's middle; none where a being stands
-    const wood = new Set([...scenePalette().run.earth, ...scenePalette().run.shingle]);
+    const wood = new Set([...KNOLL_PALETTE.run.earth, ...KNOLL_PALETTE.run.shingle]);
     expect(KNOLL_LOGS.length).toBeGreaterThanOrEqual(3);
     const lengths = KNOLL_LOGS.map((l) => Math.hypot(l.b[0] - l.a[0], l.b[1] - l.a[1]));
     lengths.forEach((long, i) => lengths.slice(0, i).forEach((other) => expect(Math.abs(long - other)).toBeGreaterThan(2)));

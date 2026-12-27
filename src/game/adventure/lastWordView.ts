@@ -9,6 +9,7 @@ import { playedMark } from '../../core/layout/playedMark';
 import type { Rect } from '../../core/layout/rect';
 import { keyFor, octavesTo } from '../../core/piano/standIn';
 import { Random } from '../../core/random';
+import { rightMark } from '../../core/text/marks';
 import { noteLabel } from '../../core/text/noteName';
 import type { KeyboardInput } from '../../io/keyboard';
 import { contextOf } from '../context';
@@ -455,7 +456,7 @@ export class LastWordView {
     this.phase = 'over';
     this.handlers.playing(false);
     // the count only (d312): lines found at the first try of the lines looked for
-    this.fact = `${this.finds.filter(atFirstTry).length}/${this.finds.length}`;
+    this.fact = rightMark(this.finds.filter(atFirstTry).length, this.finds.length);
     this.draw();
     this.after(END_MS, () => this.finish(false));
   }
