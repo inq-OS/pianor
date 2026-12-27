@@ -48,9 +48,8 @@ const CLOUDS: readonly SkyCloud[] = [
   { at: [128, 154], shape: grown(SHAPES.lens, 0.9, 101), far: 1 },
   { at: [6, 150], shape: grown(SHAPES.streak, 0.7, 102), far: 1 },
   { at: [196, 136], shape: grown(SHAPES.pair, 0.8, 103), far: 1 },
-  { at: [-14, 4], shape: grown(SHAPES.heap, 0.88, 104) },
-  { at: [470, 92], shape: grown(SHAPES.stack, 0.42, 105), far: 0.5 },
-  { at: [180, 18], shape: grown(SHAPES.bank, 0.62, 106) },
+  { at: [-10, 0], shape: grown(SHAPES.heap, 0.76, 104) },
+  { at: [166, 5], shape: grown(SHAPES.bank, 0.64, 108) },
   { at: [428, 8], shape: grown(SHAPES.hook, 0.8, 107) },
 ];
 

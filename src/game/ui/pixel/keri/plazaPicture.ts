@@ -363,9 +363,9 @@ const CLOUDS: readonly SkyCloud[] = [
   { at: [300, 32], shape: grown(SHAPES.pair, 0.75, 62), far: 1 },
   { at: [396, 34], shape: grown(SHAPES.streak, 0.7, 63), far: 1 },
   { at: [478, 30], shape: grown(SHAPES.lens, 0.75, 64), far: 1 },
-  { at: [268, 3], shape: grown(SHAPES.stack, 0.5, 65), far: 0.4 },
+  { at: [298, 2], shape: grown(SHAPES.stack, 0.5, 65), far: 0.4 },
   { at: [22, 4], shape: grown(SHAPES.hook, 0.58, 66) },
-  { at: [136, 6], shape: grown(SHAPES.swell, 0.62, 67) },
+  { at: [142, 13], shape: grown(SHAPES.swell, 0.62, 67) },
   { at: [398, 1], shape: grown(SHAPES.bank, 0.56, 70) },
 ];
 function paintSea(brush: KitBrush, ground: readonly (Ground | undefined)[], horizon: number, day: boolean): void {

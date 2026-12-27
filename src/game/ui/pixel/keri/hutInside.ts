@@ -87,7 +87,7 @@ const CLOUDS = (): Cloud[] => cloudsOf([
   { at: [300, 92], shape: grown(SHAPES.pair, 0.7, 111), far: 1 },
   { at: [116, 94], shape: grown(SHAPES.lens, 0.8, 112), far: 1 },
   { at: [262, 46], shape: grown(SHAPES.swell, 0.72, 113) },
-  { at: [84, 44], shape: grown(SHAPES.hook, 0.85, 114) },
+  { at: [112, 42], shape: grown(SHAPES.hook, 0.85, 114) },
 ]);
 
 /** The sea and the land the open rail looks out on; the sky stays bare. Tells what moves on the water, and the sea before the land was painted over it. */

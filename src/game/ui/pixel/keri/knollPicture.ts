@@ -93,8 +93,8 @@ export const KNOLL_CLOUDS: readonly SkyCloud[] = [
   { at: [510, 112], shape: grown(SHAPES.lens, 0.7, 25), far: 1 },
   { at: [572, 115], shape: grown(SHAPES.streak, 0.7, 26), far: 1 },
   // the heaps behind
-  { at: [214, 14], shape: grown(SHAPES.heap, 0.8, 27) },
-  { at: [24, 4], shape: grown(SHAPES.stack, 0.7, 28), far: 0.5 },
+  { at: [262, 8], shape: grown(SHAPES.heap, 0.66, 27) },
+  { at: [44, 1], shape: grown(SHAPES.stack, 0.52, 28), far: 0.5 },
   // the long ones before them
   { at: [430, 60], shape: grown(SHAPES.hook, 0.72, 29) },
   { at: [426, 6], shape: grown(SHAPES.comet, 0.85, 30) },

@@ -2178,7 +2178,9 @@ class MapPainter {
   /** The map's clouds in the hour's colours, leading the way the wind blows over the map. */
   clouds(): Bitmap[] {
     const [pale, shade] = this.hour.cloud;
-    const run = Array.from({ length: 10 }, (_, i) => { const c = mix(pale, shade, i / 9); return this.reducer.pixel(c[0], c[1], c[2], 0, 0, 0); });
+    // the low sun's pinks and mauves are the sea's own tones: from the land's palette the shade would go grey
+    const reducer = this.hour.glow.side === 0 ? this.reducer : this.seaReducer;
+    const run = Array.from({ length: 10 }, (_, i) => { const c = mix(pale, shade, i / 9); return reducer.pixel(c[0], c[1], c[2], 0, 0, 0); });
     return paintClouds(MAP_CLOUDS, MAP_WAY, run).map((c) => c.bitmap);
   }
 }

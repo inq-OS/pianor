@@ -92,13 +92,12 @@ export const DOCKS_CLOUDS: readonly SkyCloud[] = [
   // low over the sea, far off, small and close together
   { at: [6, 112], shape: grown(CLOUDS.pair, 0.9, 1), far: 1 },
   { at: [104, 108], shape: grown(CLOUDS.lens, 0.9, 2), far: 1 },
-  { at: [188, 114], shape: grown(CLOUDS.streak, 0.8, 3, 1.3), far: 1 },
   { at: [412, 113], shape: grown(CLOUDS.lens, 0.8, 4), far: 1 },
   { at: [478, 107], shape: grown(CLOUDS.pair, 0.8, 5), far: 1 },
   { at: [570, 114], shape: grown(CLOUDS.streak, 0.8, 6), far: 1 },
   // the heaps behind
   { at: [4, 58], shape: grown(CLOUDS.stack, 0.7, 7), far: 0.5 },
-  { at: [404, 6], shape: grown(CLOUDS.heap, 0.84, 0) },
+  { at: [412, 6], shape: grown(CLOUDS.heap, 0.84, 0) },
   // the long ones before them
   { at: [108, 73], shape: grown(CLOUDS.hook, 0.84, 9) },
   { at: [4, 4], shape: grown(CLOUDS.comet, 1, 0) },

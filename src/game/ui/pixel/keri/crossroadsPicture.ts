@@ -103,7 +103,7 @@ const SAUNA_BACK = 1.35;
 const MOON = { x: 522, y: 22, r: 8 } as const;
 
 /**
- * The sky's clouds, back to front (d111, `kit/clouds.ts`), all leading the wind's way, no two alike: a big fat bank high on
+ * The sky's clouds, back to front (d111, `kit/clouds.ts`), all leading the wind's way, no two alike: a big fat heap high on
  * the right, as on the photograph, long ones over the houses, small flat ones low over the land.
  */
 export const CROSSROADS_CLOUDS: readonly SkyCloud[] = [
@@ -111,11 +111,10 @@ export const CROSSROADS_CLOUDS: readonly SkyCloud[] = [
   { at: [92, 130], shape: grown(SHAPES.streak, 0.7, 42, 1.3), far: 1 },
   { at: [462, 126], shape: grown(SHAPES.pair, 0.9, 43), far: 1 },
   { at: [556, 122], shape: grown(SHAPES.lens, 0.8, 44), far: 1 },
-  { at: [438, 44], shape: grown(SHAPES.bank, 0.95, 45) },
-  { at: [228, 84], shape: grown(SHAPES.hook, 0.78, 46) },
+  { at: [436, 32], shape: grown(SHAPES.heap, 0.78, 45) },
+  { at: [242, 64], shape: grown(SHAPES.hook, 0.66, 46, 0.85) },
   { at: [16, 46], shape: grown(SHAPES.comet, 0.88, 47) },
   { at: [232, 12], shape: grown(SHAPES.ribbon, 0.72, 48) },
-  { at: [146, 6], shape: grown(SHAPES.claw, 0.85, 49) },
 ];
 
 /**
