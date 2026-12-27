@@ -25,6 +25,8 @@ export class LivePen {
   /** The finger, pen or mouse that draws: another one, or a palm, draws nothing meanwhile. */
   private pointer: number | null = null;
   private told = 0;
+  /** The step to show once the stroke under way is done: it is finished on the step it was begun on. */
+  private next: { step: number; shape: number } | null = null;
 
   /** `keep` is called when the drawing over the step is to be kept in the lesson; `changed` with the drawing over the step as it stands, a stroke still being drawn with it. */
   constructor(private readonly board: LiveBoard, private readonly changed: (step: number) => void, private readonly redrawTools: () => void, private readonly keep: (step: number) => void, /** Whether Keep says its name beside its sign: where there is room. */ private readonly named = false) {
@@ -38,6 +40,11 @@ export class LivePen {
     return this.down;
   }
 
+  /** Whether a stroke under way holds the step in sight, though the lesson has gone on. */
+  get waits(): boolean {
+    return this.next !== null;
+  }
+
   /** The pen is taken up (the glass takes the presses) or put down. */
   hold(on: boolean): void {
     this.lift();
@@ -47,8 +54,8 @@ export class LivePen {
 
   /** The drawing over `step`, on a glass of this shape (its height by its width). */
   show(step: number, shape = this.high / WIDE): void {
-    // a stroke under way stays on the step it was begun on
-    if (step !== this.step) this.lift();
+    this.next = this.drawing && step !== this.step ? { step, shape } : null;
+    if (this.next) return;
     this.step = step;
     this.high = WIDE * shape;
     this.glass.setAttribute('viewBox', `0 0 ${WIDE} ${this.high}`);
@@ -92,6 +99,7 @@ export class LivePen {
     this.pointer = e.pointerId;
     this.drawing = { ink: this.ink, points: [this.point(e)] };
     this.draw();
+    this.tell(e);
   }
 
   private move(e: PointerEvent): void {
@@ -99,7 +107,10 @@ export class LivePen {
     const between = e.getCoalescedEvents();
     this.drawing.points.push(...(between.length > 0 ? between : [e]).map((one) => this.point(one)));
     this.draw();
-    if (e.timeStamp - this.told < TELL_MS) return;
+    if (e.timeStamp - this.told >= TELL_MS) this.tell(e);
+  }
+
+  private tell(e: PointerEvent): void {
     this.told = e.timeStamp;
     this.changed(this.step);
   }
@@ -116,6 +127,7 @@ export class LivePen {
   private kept(): void {
     this.draw();
     this.changed(this.step);
+    if (this.next) this.show(this.next.step, this.next.shape);
     this.redrawTools();
   }
 

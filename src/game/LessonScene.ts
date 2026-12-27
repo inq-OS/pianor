@@ -18,7 +18,7 @@ import { lessonChart, remindsOfSigns } from '../core/lessons/chart';
 import { LessonRun, staffItem, type LessonNow, type LessonPress, type LessonStep, type PickNow, type PlayedStep } from '../core/lessons/run';
 import type { KeptStroke, LessonSource } from '../core/lessons/source';
 import { resolveLesson } from '../core/lessons/variant';
-import type { PenStroke } from '../core/studio/live';
+import type { HoldStrokes } from '../core/studio/live';
 import { flatPay } from '../core/progression/playXp';
 import { suggestedLesson } from '../core/lessons/path';
 import { lessonCards } from '../core/recall/cards';
@@ -89,8 +89,8 @@ export interface LiveLesson {
   entered(step: number, count: number): void;
   /** `go` is called with the step the teacher pressed; the answer ends it. */
   onStep(go: (step: number) => void): () => void;
-  /** `held` says how strokes drawn over the step in sight (in parts of the screen) are kept in the lesson, null when none are; the answer ends it. */
-  onKeep(held: (strokes: readonly PenStroke[]) => KeptStroke[] | null): () => void;
+  /** `held` gives what says how strokes drawn over the step in sight (in parts of the screen) are kept in the lesson, good after the step has gone too; null when none are. The answer ends it. */
+  onKeep(held: () => HoldStrokes | null): () => void;
 }
 
 /** The step's line under the frame, and the step track at its right (art pixels from the main area's top). */
@@ -297,7 +297,7 @@ export class LessonScene extends PixelScene {
     });
     if (this.preview?.live) {
       this.events.once('shutdown', this.preview.live.onStep((step) => this.goToStep(step)));
-      this.events.once('shutdown', this.preview.live.onKeep((strokes) => this.heldTo(strokes)));
+      this.events.once('shutdown', this.preview.live.onKeep(() => this.heldTo()));
     }
     this.known = new Set();
     super.create();
@@ -687,11 +687,11 @@ export class LessonScene extends PixelScene {
     this.overStaff().add(g);
   }
 
-  /** Strokes drawn over the screen in live mode, held to the notes or the keys they stand by, on the step as written; null where the step's picture is not there. */
-  private heldTo(strokes: readonly PenStroke[]): KeptStroke[] | null {
-    const on = this.picture, { root, scale } = this, k = this.px.scale, round = (n: number) => Math.round(n * 1000) / 1000;
+  /** What holds strokes drawn over the screen in live mode to the notes or the keys they stand by now, on the step as written; null where the step's picture is not there. */
+  private heldTo(): HoldStrokes | null {
+    const on = this.picture, { x: left, y: top } = this.root, { width, height } = this.scale, written = this.run.asWritten(), k = this.px.scale, round = (n: number) => Math.round(n * 1000) / 1000;
     if (!on || this.run.playing() === null) return null;
-    return this.run.asWritten(strokes.map(({ ink, points }) => keepStroke(ink, points.map(([x, y]) => [(x * scale.width - root.x) / k, (y * scale.height - root.y) / k]), on)).map((s) => ({ ...s, points: s.points.map(([x, y]) => [round(x), round(y)]) })));
+    return (strokes) => written(strokes.map(({ ink, points }) => keepStroke(ink, points.map(([x, y]) => [(x * width - left) / k, (y * height - top) / k]), on))).map((s) => ({ ...s, points: s.points.map(([x, y]) => [round(x), round(y)]) }));
   }
 
   /** What the teacher's pen drew over the step, at the notes or the keys it was drawn by. */

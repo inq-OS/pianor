@@ -19,7 +19,9 @@ const PICTURE_MS = 350;
 
 export function startLiveScreen(run: string): LiveLesson & { photograph(canvas: HTMLCanvasElement): void } {
   const board = new LiveBoard(), notes = new HeldStrokes();
-  let step = 0, count = 0, shape = 9 / 16, go: ((step: number) => void) | null = null, held: HoldStrokes | null = null;
+  let step = 0, count = 0, shape = 9 / 16, go: ((step: number) => void) | null = null, held: (() => HoldStrokes | null) | null = null;
+  /** What held the strokes last drawn over each step: a stroke may be finished after the lesson has gone on. */
+  const holds = new Map<number, HoldStrokes>();
   /** The step the teacher's window was at when this one opened or was loaded again, gone to once the lesson is on the screen. */
   let wanted: number | null = null;
   let taken = 0, busy = false, watched = false;
@@ -29,20 +31,25 @@ export function startLiveScreen(run: string): LiveLesson & { photograph(canvas: 
     message: (message) => {
       if (message.type === 'step') { if (count > 0) go?.(message.step); else wanted = message.step; }
       if (message.type === 'watching') { watched = message.on; taken = 0; }
-      if (message.type === 'drawing') { board.take(message.step, message.drawing); if (message.step === step) { drawn(step); pen.show(step); } bar(); }
+      if (message.type === 'drawing') { board.take(message.step, message.drawing); drawn(message.step); if (message.step === step) pen.show(step); bar(); }
       if (message.type === 'keep' && message.step === step) keep(step);
       if (message.type === 'end') window.close();
     },
   });
   const where = () => { if (count > 0) channel.send({ type: 'screen', step, count, shape }); };
   const pen = new LivePen(board, (on) => { drawn(on); channel.send({ type: 'drawing', step: on, drawing: pen.now() }); }, () => bar(), (on) => keep(on));
-  /** What was just drawn is held to the notes in sight now. */
+  /** What was just drawn is held to the notes in sight now, or to those its step last showed; the teacher's window hears how. */
   function drawn(on: number): void {
-    if (held && on === step) notes.drawn(on, board.on(on), held);
+    const now = on === step ? held?.() : null;
+    if (now) holds.set(on, now);
+    const hold = holds.get(on);
+    if (!hold) return;
+    notes.drawn(on, board.on(on), hold);
+    channel.send({ type: 'held', step: on, held: notes.of(on) });
   }
   /** The drawing over the step in sight told to the teacher's window as the lesson keeps it. */
   function keep(on: number): void {
-    const strokes = held && notes.kept(on, board.on(on), held);
+    const hold = held?.(), strokes = hold && notes.kept(on, board.on(on), hold);
     if (!strokes) return;
     board.keep(on);
     channel.send({ type: 'kept', step: on, strokes });

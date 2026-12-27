@@ -3,7 +3,7 @@
  * lesson's steps to press, and the teacher's own notes of this step and the next, which the student's window never gets.
  */
 import type { KeptStroke, LessonSource, StepKind } from '../core/lessons/source';
-import { LiveBoard, keptIn, notesFor } from '../core/studio/live';
+import { HeldStrokes, LiveBoard, keptIn, notesFor } from '../core/studio/live';
 import { phoneNotes } from '../core/studio/livePhone';
 import { t, type StringKey } from '../core/text/strings';
 import { openLiveChannel } from '../io/studio/liveChannel';
@@ -18,8 +18,8 @@ export interface LiveDesk {
   turn(by: number): void;
   /** The pen's last stroke taken back, or a cleared drawing brought back. */
   undo(): void;
-  /** Ends the lesson: the student's window closes. */
-  end(): void;
+  /** Ends the lesson, and the student's window closes; `then` comes after it. Drawings that would be lost are asked about first. */
+  end(then?: () => void): void;
 }
 
 /**
@@ -30,13 +30,15 @@ export interface LiveDesk {
 export function startLiveDesk({ lesson, name, run, start, openScreen, keep, leave, phone }: { lesson: LessonSource; name: string; run: string; start: number; openScreen: (step: number) => Window | null; keep: (step: number, strokes: readonly KeptStroke[]) => void; leave: () => void; phone: (found: () => void) => Pick<LivePhone, 'show' | 'end'> }): LiveDesk {
   let onPhone = false;
   const toPhone = phone(() => { onPhone = true; draw(); });
-  const board = new LiveBoard(), count = lesson.steps.length;
+  const board = new LiveBoard(), held = new HeldStrokes(), count = lesson.steps.length;
   /** What each step held before this lesson: a drawing kept again takes the place of the one kept in it. */
   const before = lesson.steps.map((_, i) => keptIn(lesson, i));
   let step = start, shape = 9 / 16;
   /** The student's window: being opened, there, closed, or not let open by the browser. */
   let screen: 'opening' | 'there' | 'closed' | 'blocked' = 'opening';
   let shown: string | null = null, opened: Window | null = null;
+  /** The newest picture, come while the pen still draws on the step before. */
+  let waiting: Blob | null = null;
   const channel = openLiveChannel(run, {
     message: (message) => {
       if (message.type === 'left') screen = 'closed';
@@ -47,23 +49,24 @@ export function startLiveDesk({ lesson, name, run, start, openScreen, keep, leav
         channel.send({ type: 'step', step: Math.min(step, count - 1) });
       }
       else if (message.type === 'screen') { screen = 'there'; step = message.step; shape = message.shape; pen.show(step, shape); }
-      else if (message.type === 'kept') { board.keep(message.step); keep(message.step, [...(before[message.step] ?? []), ...message.strokes]); }
+      else if (message.type === 'kept') keepStep(message.step, message.strokes);
+      else if (message.type === 'held') return held.take(message.step, message.held);
       else if (message.type === 'drawing') { board.take(message.step, message.drawing); if (message.step === step) pen.show(step); }
       else return;
       draw();
     },
-    picture: (blob) => {
-      const old = shown;
-      shown = URL.createObjectURL(blob);
-      picture.src = shown;
-      picture.dataset['picture'] = 'yes';
-      if (old) URL.revokeObjectURL(old);
-    },
+    picture: (blob) => { if (pen.waits) waiting = blob; else showPicture(blob); },
   });
+  function showPicture(blob: Blob): void {
+    const old = shown;
+    waiting = null;
+    shown = URL.createObjectURL(blob);
+    picture.src = shown;
+    picture.dataset['picture'] = 'yes';
+    if (old) URL.revokeObjectURL(old);
+  }
   // the student's window knows where its notes and keys stand, so it says how the drawing is held to them
   const pen = new LivePen(board, (on) => channel.send({ type: 'drawing', step: on, drawing: pen.now() }), () => draw(), (on) => { if (screen === 'there') channel.send({ type: 'keep', step: on }); }, true);
-  // the frame holds only a picture, so a press on it can mean nothing but the pen
-  pen.hold(true);
   pen.show(step, shape);
 
   const picture = h('img', { alt: t('studio.live.screen') });
@@ -83,7 +86,37 @@ export function startLiveDesk({ lesson, name, run, start, openScreen, keep, leav
   const gone = () => { channel.send({ type: 'end' }); void toPhone.end(); };
   document.addEventListener('visibilitychange', watching);
   window.addEventListener('pagehide', gone);
-  function end(): void {
+  function end(then?: () => void): void {
+    if (board.unkept(count).length > 0) ask(then); else close(then);
+  }
+  /** Names the steps whose drawing would be lost, before the lesson ends (d286). */
+  function ask(then?: () => void): void {
+    const box = h('dialog', { class: 'card liveAsk', 'data-part': 'live-ask', 'aria-labelledby': 'liveAskName', onclose: () => box.remove() });
+    // the live page's own keys (arrows, Ctrl+Z) are not for the page under the question
+    box.addEventListener('keydown', (e) => e.stopPropagation());
+    const fill = (refused: boolean) => box.replaceChildren(
+      h('h2', { id: 'liveAskName' }, t(refused ? 'studio.live.ask.refused' : 'studio.live.ask')),
+      h('div', { class: 'askSteps' }, ...board.unkept(count).map((i) => h('button', { 'data-ask-step': String(i), title: t('studio.live.ask.look'), disabled: screen !== 'there', onclick: () => { box.close(); go(i); } }, '✎ ', stepName(i)))),
+      h('div', { class: 'askEnds' },
+        !refused && h('button', { class: 'primary', 'data-action': 'ask-keep', autofocus: true, onclick: () => { keepAll(); if (board.unkept(count).length > 0) fill(true); else close(then); } }, '📌 ', t('studio.live.ask.keep')),
+        h('button', { 'data-action': 'ask-drop', onclick: () => close(then) }, '■ ', t('studio.live.ask.drop')),
+        h('button', { 'data-action': 'ask-back', onclick: () => box.close() }, t('studio.live.ask.back'))));
+    fill(false);
+    element.append(box);
+    box.showModal();
+  }
+  /** Every drawing not kept yet goes into its step; the student's window told how each stroke is held as it was drawn. */
+  function keepAll(): void {
+    for (const on of board.unkept(count)) {
+      const strokes = held.kept(on, board.on(on), () => null);
+      if (strokes) keepStep(on, strokes);
+    }
+  }
+  function keepStep(on: number, strokes: readonly KeptStroke[]): void {
+    board.keep(on);
+    keep(on, [...(before[on] ?? []), ...strokes]);
+  }
+  function close(then?: () => void): void {
     clearInterval(look);
     document.removeEventListener('visibilitychange', watching);
     window.removeEventListener('pagehide', gone);
@@ -92,6 +125,7 @@ export function startLiveDesk({ lesson, name, run, start, openScreen, keep, leav
     channel.close();
     if (shown) URL.revokeObjectURL(shown);
     leave();
+    then?.();
   }
 
   const stepName = (i: number) => { const kind: StepKind = lesson.steps[i]!.kind; return `${i + 1} ${STEP_SYMBOL[kind]} ${t(`studio.step.${kind}` as StringKey)}`; };
@@ -104,6 +138,9 @@ export function startLiveDesk({ lesson, name, run, start, openScreen, keep, leav
   let told = -1;
   const tell = () => { if (told === step) return; const now = told = step; toPhone.show((at) => phoneNotes(lesson, name, now, stepName, at)); };
   function draw(): void {
+    // the frame holds only a picture, so a press on it can mean nothing but the pen; with no student's window there is nothing to draw on
+    if (pen.held !== (screen === 'there')) pen.hold(screen === 'there');
+    if (waiting && !pen.waits) showPicture(waiting);
     tell();
     element.dataset['liveStep'] = String(step);
     frame.dataset['screen'] = screen;
