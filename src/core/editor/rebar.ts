@@ -164,6 +164,11 @@ export function rebar(piece: EditorPiece, meter: EditorMeter, fromBar = 0): Reba
   if (shape.pickup !== undefined) out.pickup = shape.pickup;
   // a slur keeps its ends on the notes it joined; `settleSlurs` fits it to what is left
   if (piece.slurs) out.slurs = piece.slurs.map((s) => ({ ...s, from: placeOf(shape, at(s.from)), to: placeOf(shape, at(s.to)) }));
+  // an octave line ends with the last part its last note was split into (core_09.AC110)
+  if (piece.octaves) {
+    const lastEnd = (hand: string, tick: number) => Math.max(...piece.notes.filter((n) => n.hand === hand && tickOf(piece, n.bar, n.start) === tick).map((n) => at(n) + LENGTH_TICKS[n.length]), 1);
+    out.octaves = piece.octaves.map((o) => ({ ...o, from: placeOf(shape, at(o.from)), to: placeOf(shape, lastEnd(o.hand, tickOf(piece, o.to.bar, o.to.start)) - 1) }));
+  }
   // a repeat runs from the bar its start sign falls in to the bar its end sign closes
   const repeats = repeatsOf(piece)
     .map((r) => ({ startBar: placeOf(shape, at({ bar: r.startBar, start: 0 })).bar, endBar: placeOf(shape, at({ bar: r.endBar, start: barLength(piece, r.endBar) - 1 })).bar }))

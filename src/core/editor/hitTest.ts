@@ -2,6 +2,7 @@
  * What a point on the editor's staff means: the note under it, or the place where a note would go (staff, pitch
  * and time snapped to the nearest eighth). Pure: it reads the same layout the view draws, so a click lands where it looks.
  */
+import { octavesUpAt } from '../chart/octaveLines';
 import { naturalAtPosition, type Clef, type Step } from '../chart/pitch';
 import type { Chart } from '../chart/schema';
 import { barInner, type StaffLayout } from '../layout/staff';
@@ -95,7 +96,8 @@ export function hitTest(layout: StaffLayout, chart: Chart, point: { x: number; y
   const column = bar.columns?.length ? bar.columns.reduce((best, c) => (Math.abs(point.x - c.x) < Math.abs(point.x - best.x) ? c : best)) : undefined;
   const start = column?.tick ?? Math.max(0, Math.min(ticks - GRID, snapped));
   const position = Math.max(LOWEST, Math.min(HIGHEST, Math.round((staff.bottomLineY - point.y) / (S / 2))));
-  const { step, octave } = naturalAtPosition(position, staff.clef);
+  // under an octave line a place is the key that sounds there (core_09.AC110)
+  const written = naturalAtPosition(position, staff.clef), step = written.step, octave = written.octave + octavesUpAt(chart)(staff.trackId, chartBar.startTick + start);
   return { kind: 'place', staff: staff.index, trackId: staff.trackId, clef: staff.clef, bar: bar.index, start, position, step, octave };
 }
 
