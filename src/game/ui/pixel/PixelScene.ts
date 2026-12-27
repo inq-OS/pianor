@@ -46,7 +46,7 @@ import { mapPaperBox, mapPaperPalette, MAP_PAPER_SHADOW, MAP_SHADOW, paintMapPap
 import { BOOK_PALETTE, PAGE_TURN, pageCorners, paintBook, paintFolio, paintPageTurn } from './paint/book';
 import { RULING_PALETTE, paintRuling } from './paint/register';
 import { REGISTER, registerLayout, type RegisterLayout } from '../../../core/layout/register';
-import { bookPages } from '../../../core/layout/bookPages';
+import { BOOK_PAGE, bookPages } from '../../../core/layout/bookPages';
 import { contextOf, MIDI_CHANGED } from '../../context';
 import { fullAccess } from '../../fullAccess';
 import { ABILITY_GRADES, abilityGrade, rollPlayer, stepPlayer, TUNE_STEP, type AbilityGrade, type Tunable } from '../../../core/autoplay';
@@ -227,6 +227,14 @@ const POT = { x: 6, y: 5, w: 72, h: 5 } as const;
 const SIGN_TOUCH = 2;
 /** A book page's number stands this many cells over the page's foot. */
 const FOLIO_FOOT = 3;
+/**
+ * The student's open book on a screen with no strip (d350, d385): its cover this far from the screen's sides and its cards
+ * from `BOOK_LIST_TOP`; its pages end at the screen's last row, lifted so that the page numbers stand on the last rows, and
+ * the leaves under them, the cover and the desk are never seen.
+ */
+const BOOK_SIDE = 1;
+export const BOOK_LIST_TOP = 4;
+export const BOOK_LIFT = 7;
 
 /** One choice in a drop-down menu (`openMenu`): a picture with its name as the tooltip, or a short label. */
 export interface MenuItem {
@@ -763,6 +771,20 @@ export abstract class PixelScene extends Phaser.Scene {
     this.bookShown = { book: rect, pages: [pages.left, pages.right] };
     const w = rect.w * ART_DETAIL, h = rect.h * ART_DETAIL, below = this.bookBelow(rect);
     return this.fineImage(rect.x * ART_DETAIL, rect.y * ART_DETAIL, paintedOnce(`book:${w}x${h}+${below}`, () => paintBook(w, h, below)), BOOK_PALETTE);
+  }
+
+  /** Where the student's book lies on a screen with no strip, its list starting at `top`: the same place on every such screen (d385). */
+  protected bookOnScreen(top: number = BOOK_LIST_TOP): Rect {
+    const { width, height } = this.px;
+    return { x: BOOK_SIDE, y: top - 2, w: width - 2 * BOOK_SIDE, h: height - top + 2 + BOOK_PAGE.foot - BOOK_LIFT };
+  }
+
+  /** The light rule between two rows of a page, in the `gap` under `cell`: one fine pixel high, a little shorter than the row at each end. */
+  protected rule(cell: Rect, gap: number): void {
+    const inset = 4;
+    const line = createBitmap((cell.w - 2 * inset) * ART_DETAIL, 1);
+    line.pixels.fill(C.umberLight);
+    this.fineImage((cell.x + inset) * ART_DETAIL, (cell.y + cell.h) * ART_DETAIL + Math.floor((gap * ART_DETAIL - 1) / 2), line).setName('rowRule');
   }
 
   /** How far the open book's leaves go on under `rect`, in fine pixels: to the screen's foot, so the massive book runs off the screen. */

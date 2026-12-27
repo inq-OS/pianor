@@ -495,7 +495,7 @@ export const helpText = {
   'help.songs.end': 'The song opens. The arrow in the corner brings you back.',
   'help.songs.at.new': 'A new song of your own.',
   'help.songs.at.play': 'Play the whole song.',
-  'help.songs.at.stats': 'How it was played.',
+  'help.songs.at.stars': 'How hard it is: more red stars, harder.',
   'help.songs.at.book': 'Back to single pieces.',
 
   'help.song.title': 'A song',

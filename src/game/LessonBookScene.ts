@@ -27,7 +27,7 @@ const NOT_YET_MS = 1500;
  */
 const HEADING = { xHeight: 4.5, least: 3.5, baseline: 8.5 } as const;
 /** The smallest a line of the book is written in the sharp text before it is cut: the longest topic names still fit a column whole. */
-const ROW_SHRINK = 0.6;
+const ROW_SHRINK = 0.55;
 /** A lesson's medal before its name: the clef's rows, and the room it takes. */
 const MEDAL = { h: 9, w: 6 } as const;
 
@@ -98,8 +98,11 @@ export class LessonBookScene extends PixelScene {
     this.sky();
     const areas = LESSON_CATALOG.areas;
     const area = areas[this.area]!;
-    const layout = lessonBookLayout(this.px.width, this.mainRows, area.topics.length, areas.length);
-    this.register();
+    // the student's big book, as the pieces and the songs are written in (d385)
+    const book = this.bookOnScreen();
+    const layout = lessonBookLayout(book, area.topics.length, areas.length);
+    this.openBook(book);
+    this.inkWriting = true;
     const suggested = suggestedLesson(LESSON_BOOK_PLAN, LESSONS, this.medals);
     // the heading starts right of the door when the door sits in the book's corner
     const headingX = Math.max(layout.heading.x, this.titleX(layout.heading.x));
@@ -143,14 +146,8 @@ export class LessonBookScene extends PixelScene {
       });
       button.attach(letter);
     });
-    // the page-turn arrows, for the mouse and the touch screen
-    const last = areas.length - 1;
-    for (const [rect, glyph, to, name] of [[layout.previous, '<', this.area - 1, 'lessons.previousPage'], [layout.next, '>', this.area + 1, 'lessons.nextPage']] as const) {
-      if (to < 0 || to > last) continue;
-      const arrow = this.label(0, rect.y + Math.floor((rect.h - CAP_HEIGHT) / 2), glyph, C.white);
-      arrow.centerAt(rect.x + rect.w / 2);
-      this.button({ ...rectCentre(rect), width: rect.w, height: rect.h, label: t(name), keepCase: true, picture: createBitmap(rect.w, rect.h), onClick: () => this.turnTo(to) }).attach(arrow);
-    }
+    // the book's page numbers and turned-up corners, a spread an area
+    this.bookPager({ page: this.area, pages: areas.length }, book, (to) => this.turnTo(to));
     this.inkWriting = false;
   }
 

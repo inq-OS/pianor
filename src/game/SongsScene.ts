@@ -1,41 +1,47 @@
 import { cardGrid } from '../core/layout/cardGrid';
 import { pageOf } from '../core/layout/paging';
 import { rectCentre } from '../core/layout/rect';
+import type { Workset } from '../core/progression/worksets';
 import { keyName } from '../core/song/outline';
 import type { Song } from '../core/song/schema';
 import { pieceTitle } from '../core/text/pieceTitle';
-import { clipToWidth, plateLabel, wholeIfCut } from '../core/text/clip';
+import { plateLabel } from '../core/text/clip';
 import { t } from '../core/text/strings';
 import { beatQuarters } from '../core/chart/time';
 import { beatTempo, tempoNote } from '../core/text/marks';
+import type { Piece } from './content';
 import { contextOf } from './context';
+import { fullAccess } from './fullAccess';
+import { bookmarksFor, surnameOf, type Bookmark } from './pieceList';
 import { songChartId } from './songCatalogue';
 import { addSongFile } from './songFiles';
 import { startScene } from './scenes';
 import { clefOf, learningOf } from './songLearning';
 import { clefPrize } from './practice/rewardNotes';
 import type { MenuData } from './MenuScene';
-import { C } from './ui/pixel/palette';
-import { CAP_HEIGHT, sharpMeasure } from './ui/pixel/font';
-import { createBitmap } from './ui/pixel/bitmap';
-import { PixelImage, pixelStars, SHARP_INK_BOX, type PixelButton } from './ui/pixel/PixelObjects';
+import { BookScene, CARD_GAP, CARD_HEIGHT, COMPOSER, INFO_SIZE, KIUR_TITLE_ROOM, KIUR_TITLE_TOP, LEFT_SHIFT, type BookCard, type BookPlace } from './menu/BookScene';
 import { drawPieceInfo } from './menu/PieceInfoCard';
-import { openTextField } from './ui/textField';
-import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
+import type { Bitmap } from './ui/pixel/bitmap';
+import { CAP_HEIGHT, sharpMeasure } from './ui/pixel/font';
+import { NEW_PIECE_HEIGHT, newPieceArt } from './ui/pixel/iconArt';
+import { C } from './ui/pixel/palette';
+import { PixelImage, SHARP_INK_BOX, type PixelButton } from './ui/pixel/PixelObjects';
+import { BOOK_LIST_TOP, type PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
+import type { SceneText } from './ui/pixel/SharpText';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
+import { INSIGNIA_WIDTH } from './ui/sharp/insigniaShapes';
+import { openTextField } from './ui/textField';
 
-/** A song's row: three lines (title; stars and buttons; bars written and parts), in the book's margins and gutter. */
-const CARD_HEIGHT = 44;
-const CARD_GAP = 2;
-const LIST_TOP = 4;
-const BOOK_SIDE = 1;
-/** A row is set this far in from its page's cell. */
-const ROW_INSET = 3;
-/** The composer over a song's title: this much of the letters' size, as on a piece's card. */
-const COMPOSER_SCALE = 0.6;
-/** The small buttons of a row: a finger wide at the usual zoom, as the book's own. */
-const SMALL = 11;
-const SMALL_GAP = 3;
+/** The two lines of small writing under a song's title, this far under its row's top: who wrote it with its tempo and key, then its bars and parts. */
+const FACTS_AT = 18;
+const BARS_AT = 25;
+/** Between the composer and the tempo on their line. */
+const FACTS_GAP = 4;
+/** Between two signs at the end of a title's line, as on a piece's card. */
+const SIGN_GAP = 3;
+/** The new song's staff: short, so the words fit beside it, and its room at each end of the row. */
+const NEW_STAFF = 40;
+const NEW_INSET = 5;
 /** The new song's title field, in layout cells: a line of big letters. */
 const FIELD_HEIGHT = 14;
 
@@ -45,13 +51,14 @@ export interface SongsData {
 }
 
 /**
- * The songs list (ft_1_36 rule 13), behind the piece book's song bookmark: the same open book, one row a song with what to
- * know before opening it (title, tempo and key; best stars of the whole song, bars written of bars planned, its parts)
- * and its buttons (play the whole song, its stats, its info card). A press on a song's title opens its song page. A song
- * turned off in the library's drawers is not listed.
+ * The songs list (ft_1_36 rule 13): the piece book open at its songs (`BookScene`, d385), so its place, ribbons, cards and
+ * page turns are the piece book's. A row has the song's title, which opens its song page, how hard the whole of it is (its
+ * stars open the details), who wrote it, its tempo and key, the bars written of the bars planned, its parts, and a button
+ * that plays it. A ribbon goes back to the pieces, at that ribbon. A song turned off in the library's drawers is not listed.
  */
-export class SongsScene extends PixelScene {
-  private page = 0;
+export class SongsScene extends BookScene {
+  /** Each song's stars, by song id: a press opens its details. */
+  protected starsButtons = new Map<string, PixelButton>();
   /** The song whose info card is open, or null. */
   private infoId: string | null = null;
   private infoClose: PixelButton | null = null;
@@ -92,10 +99,14 @@ export class SongsScene extends PixelScene {
     this.toBook();
   }
 
-  /** While the info card is open only its Close button is reachable. */
+  /** The rows, their small buttons and the ribbons; while the info card is open only its Close. */
   protected override focusables(): PixelButton[] {
     if (this.infoId !== null) return this.infoClose ? [this.infoClose] : [];
-    return super.focusables();
+    return [...this.buttons, ...this.starsButtons.values(), ...this.bookmarkButtons.values(), ...this.worksetButtons.values()];
+  }
+
+  override helpAreas(): ReturnType<PixelScene['helpAreas']> {
+    return { ...super.helpAreas(), stars: [...this.starsButtons.values()].map((b) => b.screenRect()), book: [...this.bookmarkButtons.values()].map((b) => b.screenRect()) };
   }
 
   private showInfo(songId: string | null): void {
@@ -103,11 +114,26 @@ export class SongsScene extends PixelScene {
     this.redraw();
   }
 
-  /** The bookmark back to the pieces, where the song bookmark stood in the piece book. */
-  protected override bandActions(): ToolbarItem[] {
-    // in the piano's book a song kept as a file is added to the player's own (rule 14)
+  /** The tools ribbon, the one the songs lie in: a song file added to the player's own (rule 14, the piano's book only), and the drawers where songs are turned on and off. */
+  protected override toolItems(): ToolbarItem[] {
     const add: ToolbarItem[] = this.book ? [] : [{ label: t('songs.import'), icon: TOOL_ICONS.importFile, iconOnly: true, tooltip: t('songs.import'), onClick: () => void this.importFile() }];
-    return [...add, { label: t('menu.group.all'), icon: TOOL_ICONS.bookOpen, iconOnly: true, main: true, onClick: () => this.toBook() }];
+    return [...add, { label: t('menu.allPieces'), icon: TOOL_ICONS.pieces, iconOnly: true, onClick: () => startScene(this, 'pieces', { songs: this.book ? { book: this.book } : {} }) }];
+  }
+
+  protected override toolsLook(): { icon: Bitmap; tooltip: string } {
+    return { icon: TOOL_ICONS.songs, tooltip: t('menu.songs') };
+  }
+
+  protected override markList(): readonly Bookmark[] {
+    return bookmarksFor(fullAccess(this) && !this.book?.forKiur);
+  }
+
+  protected override openAt(): BookPlace {
+    return 'songs';
+  }
+
+  protected override openBookAt(at: Bookmark | Workset): void {
+    startScene(this, 'menu', { ...this.book, at });
   }
 
   /** A song file chosen on this device becomes a new own song, its page opened; a file that is not one says why on the first row. */
@@ -129,28 +155,35 @@ export class SongsScene extends PixelScene {
   protected draw(): void {
     const { width, height } = this.px;
     const { songs, profiles } = contextOf(this);
+    this.starsButtons.clear();
+    this.pieceButtons = [];
     const all = songs.list();
     const list = all.filter((song) => profiles.isPieceOn(songChartId(song.id)));
     this.sky();
-    const book = { x: BOOK_SIDE, y: LIST_TOP - 2, w: width - 2 * BOOK_SIDE, h: height - LIST_TOP + 1 };
+    const book = this.bookOnScreen(BOOK_LIST_TOP);
     this.openBook(book);
+    this.ribbons(BOOK_LIST_TOP);
     this.inkWriting = true;
-    const row = CARD_HEIGHT;
-    const grid = cardGrid({ width, ...this.bookGrid(book), rowHeight: row, rowGap: CARD_GAP });
+    const forKiur = this.book?.forKiur ?? null, room = forKiur === null ? 0 : KIUR_TITLE_ROOM;
+    const { margin, columnGap, top } = this.bookRows(book);
+    this.kiurTitle(forKiur, margin + LEFT_SHIFT, top - 4 + KIUR_TITLE_TOP, width / 2 - margin - LEFT_SHIFT - columnGap / 2);
+    const grid = cardGrid({ width, ...this.bookRows(book, room) });
     // the first row makes a new song (rule 12), then the songs that are on; picking for Kiur, only the songs
     const rows: (Song | null)[] = this.book ? [...list] : [null, ...list];
-    const slice = pageOf(rows.length, this.page, { singlePageMax: grid.singlePageMax, perPage: grid.perPage });
+    // the rows always share out a paged page's height: a song's three lines need it, and the rows stand as the piece book's do
+    const paging = { singlePageMax: grid.perPage, perPage: grid.perPage };
+    const slice = pageOf(rows.length, this.page, paging);
     this.page = slice.page;
-    const capacity = slice.paged ? grid.perPage : grid.singlePageMax;
+    this.paging = { total: rows.length, options: paging, first: slice.first };
+    const capacity = grid.perPage;
     rows.slice(slice.first, slice.first + slice.count).forEach((song, i) => {
-      const { x, y } = rectCentre(grid.pageCell(i, capacity));
-      // set in from the page's cell, so the row stays on the paper (as the piece book's cards do)
-      if (song) this.songRow(song, x, y - row / 4, grid.cardWidth - 2 * ROW_INSET);
-      else this.newSongRow(x, y, grid.cardWidth - 2 * ROW_INSET);
+      const cell = grid.pageCell(i, capacity), { x, y } = rectCentre(cell), leftPage = cell.x < width / 2;
+      if (i + 1 < slice.count && grid.pageCell(i + 1, capacity).x === cell.x) this.rule(leftPage ? { ...cell, x: cell.x + LEFT_SHIFT, w: cell.w - LEFT_SHIFT } : cell, CARD_GAP);
+      this.pieceButtons.push(song ? this.songRow(song, this.bookCard(x, y, grid.cardWidth, leftPage)) : this.newSongRow(x + LEFT_SHIFT / 2, y, grid.cardWidth - LEFT_SHIFT));
     });
     if (list.length === 0) {
-      const { x, y } = rectCentre(grid.pageCell(1, capacity));
-      this.label(x - grid.cardWidth / 2 + 6, y - 4, all.length > 0 ? t('songs.allOff') : t('songs.none'), C.umberDark, { shadow: false });
+      const cell = grid.pageCell(this.book ? 0 : 1, capacity);
+      this.label(cell.x + LEFT_SHIFT + 6, rectCentre(cell).y - 4, all.length > 0 ? t('songs.allOff') : t('songs.none'), C.umberDark, { shadow: false, maxWidth: cell.w - LEFT_SHIFT - 12 });
     }
     // the piece book's pager: its page numbers and turned-up corners
     if (slice.paged) {
@@ -159,18 +192,25 @@ export class SongsScene extends PixelScene {
         this.redraw();
       });
     }
+    this.inkWriting = false;
+    this.raiseTools();
     this.infoClose = null;
-    const open = this.infoId === null ? undefined : songs.pieceFor(songChartId(this.infoId));
+    const open = this.infoId === null ? undefined : this.wholeSong(this.infoId);
     if (open) this.infoClose = this.own(drawPieceInfo({ scene: this, root: this.root, width, height, close: () => this.showInfo(null) }, open, 'song'));
+  }
+
+  /** The whole song as a piece, as far as it is written, or undefined before a part is. */
+  private wholeSong(songId: string): Piece | undefined {
+    return contextOf(this).pieces.find(songChartId(songId));
   }
 
   /**
    * "+ New song" (rule 12): a press asks the title in a field on this row; Enter makes the song with the defaults and one
    * blank, kept on this device, and opens its song page. Esc, or an empty title, makes nothing.
    */
-  private newSongRow(x: number, y: number, width: number): void {
+  private newSongRow(x: number, y: number, width: number): PixelButton {
     const button = this.button({
-      x, y, width: width - 4, height: CARD_HEIGHT - 6, label: t('songs.new'), look: 'ink', align: 'left', labelWidth: width - 12,
+      x, y: y + 1, width: width - 2 * NEW_INSET, height: NEW_PIECE_HEIGHT + 4, label: t('songs.new'), icon: newPieceArt(NEW_STAFF), look: 'ink',
       onClick: () => {
         // one field at a time: a second press keeps the one open
         if (this.naming) return;
@@ -193,85 +233,69 @@ export class SongsScene extends PixelScene {
       },
     });
     if (this.notice) {
-      const fit = plateLabel(this.notice, width - 14, 1, sharpMeasure);
-      this.root.add(this.sceneText(x - width / 2 + 8, y + CARD_HEIGHT / 2 - 12, fit.text, { color: C.redDark }).setScale(fit.scale).setName('songsNotice'));
+      const fit = plateLabel(this.notice, width - 2 * NEW_INSET, 1, sharpMeasure);
+      this.root.add(this.sceneText(x - width / 2 + NEW_INSET, y - this.cardRow / 2 - 1, fit.text, { color: C.redDark }).setScale(fit.scale).setName('songsNotice'));
     }
-    const rule = createBitmap(width - 4, 1);
-    rule.pixels.fill(C.umberLight);
-    this.root.add(new PixelImage(this, x - width / 2 + 2, y + CARD_HEIGHT / 2 - 2, rule).setName('rowRule').setAlpha(0.6));
+    return button;
   }
 
-  /** One song: its title (opens the song page) with its tempo and key, and under it the stars, the bars written of planned, the parts and the buttons. */
-  private songRow(song: Song, x: number, y: number, width: number): void {
-    const { songs, profiles } = contextOf(this);
-    const resolved = songs.resolved(song);
+  /** One song, as a piece's card is written: its title and stars on the first line, the small writing and its button under them. */
+  private songRow(song: Song, card: BookCard): PixelButton {
+    const { songs } = contextOf(this);
+    const whole = this.wholeSong(song.id);
+    const chart = songs.joinedChart(song)?.chart;
+    // in Kiur's book the clef of learning the whole song stands before the stars, as on a piece's card (rule 15)
+    const medal = this.book && chart ? clefOf(contextOf(this), chart) : null;
+    const clef = this.book && chart ? clefPrize(medal) : null;
+    const signsStart = card.lineEnd - 6 - INSIGNIA_WIDTH - (clef ? clef.width + SIGN_GAP : 0);
+    const { button } = this.cardTitle(card, pieceTitle(song), signsStart, () => startScene(this, 'song', { songId: song.id, ...(this.book ? { book: this.book } : {}) }));
+    if (clef) {
+      const sign = new PixelImage(this, card.flip(signsStart, clef.width), card.top + Math.floor((CARD_HEIGHT / 2 - clef.height) / 2), clef).setName(`clefPrize:${medal ?? 'empty'}`);
+      this.root.add(sign);
+      button.attach(sign);
+    }
+    const stars = this.difficultyStars(card, whole?.difficulty, card.lineEnd - 6 - INSIGNIA_WIDTH, () => this.openDetails(song));
+    this.starsButtons.set(song.id, stars.button);
+    if (!whole) stars.button.setDisabled(true);
+    button.attach(stars.image, ...this.facts(song, card));
+    if (this.book) this.learnedSoFar(song, card, button);
+    else {
+      this.button({
+        ...card.at(4), width: INFO_SIZE, height: INFO_SIZE, label: t('song.play', { name: pieceTitle(song) }), ...SHARP_INK_BOX, icon: TOOL_ICONS.play, iconOnly: true, disabled: !whole,
+        onClick: () => startScene(this, 'practice', { chartId: songChartId(song.id), fromSong: 'songs' }),
+      });
+    }
+    return button;
+  }
+
+  /** What to know before opening a song, small under its title: who wrote it, its tempo and key; the bars written of the bars planned, and its parts. */
+  private facts(song: Song, card: BookCard): SceneText[] {
+    const resolved = contextOf(this).songs.resolved(song);
     const parts = resolved.rows.filter((r) => r.depth === 0).length;
     const quarters = beatQuarters(song.meter);
-    const facts = `${t('song.tempo', { note: tempoNote(quarters), bpm: beatTempo(song.bpm, quarters) })} ${keyName(song.key)}`;
-    const factsWidth = sharpMeasure(facts);
-    const room = width - factsWidth - 16;
-    const whole = pieceTitle(song);
-    const title = clipToWidth(whole, room, sharpMeasure);
-    const button = this.button({
-      x: x - (factsWidth + 6) / 2, y, width: width - factsWidth - 6, height: CARD_HEIGHT / 2, label: title, look: 'ink', align: 'left', labelWidth: room,
-      // a cut title's whole words in its tooltip
-      ...wholeIfCut(title, whole),
-      onClick: () => startScene(this, 'song', { songId: song.id, ...(this.book ? { book: this.book } : {}) }),
-    });
-    const { x: left, y: top } = button.rect;
-    const right = left + width - 5;
-    // a thin rule under the row, so each song reads as one block
-    const rule = createBitmap(width - 4, 1);
-    rule.pixels.fill(C.umberLight);
-    this.root.add(new PixelImage(this, left + 2, top + CARD_HEIGHT - 2, rule).setName('rowRule').setAlpha(0.6));
-    const factsText = this.sceneText(right - factsWidth, top + 4, facts, { color: C.umberDark }).setName('songFacts');
-    this.root.add(factsText);
-    // who wrote it, small over the title (AX-3 provisional: the place and size), as a piece's card writes it under (ft_1_12.AC14)
-    const composer = song.composer === undefined ? [] : [this.sceneText(left + 6, top + 1, plateLabel(song.composer, room / COMPOSER_SCALE, 1, sharpMeasure).text, { color: C.umberDark }).setScale(COMPOSER_SCALE).setName('composer')];
-    this.root.add(composer);
-    const record = profiles.recordFor(songChartId(song.id));
-    const stars = pixelStars(this, this.root, left + 6, top + 19, record?.bestGrade ?? 0, { gap: 1, ink: true });
-    const line = `${t('songs.written', { written: resolved.barsWritten, planned: resolved.bars })}, ${(parts === 1 ? t('songs.onePart') : t('songs.parts', { count: parts }))}`;
-    // the sharp letters are wider than the pixel font's: the line is shrunk before it is cut (d338)
-    const fit = plateLabel(line, width - 12, 1, sharpMeasure);
-    const written = this.sceneText(left + 6, top + 31 + ((1 - fit.scale) * CAP_HEIGHT) / 2, fit.text, { color: C.umberDark }).setScale(fit.scale).setName('songWritten');
-    this.root.add(written);
-    button.attach(factsText, written, ...composer, ...stars);
-    // picking for Kiur, a song is opened for its pieces: its whole play and stats stay in the piano's book
-    if (this.book) this.learnedSoFar(song, right - SMALL - SMALL_GAP, top + 23 - SMALL / 2);
-    else this.wholeSongButtons(song, right, top);
-    // the song's info card, as a piece's (rule 13): tempo and what its written parts hold; none before a part is written
-    this.button({
-      x: right - SMALL / 2, y: top + 23, width: SMALL, height: SMALL, label: t('info.button'), ...SHARP_INK_BOX,
-      disabled: songs.joinedChart(song) === null,
-      onClick: () => this.showInfo(song.id),
-    });
+    const tempo = `${t('song.tempo', { note: tempoNote(quarters), bpm: beatTempo(song.bpm, quarters) })} ${keyName(song.key)}`;
+    const end = card.secondLineEnd(this.book ? 3 : 4), room = sharpMeasure(tempo) * COMPOSER.scale;
+    const composer = song.composer === undefined ? [] : [this.smallLine(card, [song.composer, surnameOf(song.composer)], end - room - FACTS_GAP, { at: FACTS_AT }).setName('composer')];
+    const from = 6 + composer.reduce((w, c) => w + c.width * COMPOSER.scale + FACTS_GAP, 0);
+    return [
+      ...composer,
+      this.smallLine(card, [tempo], end, { at: FACTS_AT, from }).setName('songFacts'),
+      this.smallLine(card, [`${t('songs.written', { written: resolved.barsWritten, planned: resolved.bars })}, ${parts === 1 ? t('songs.onePart') : t('songs.parts', { count: parts })}`], end, { at: BARS_AT }).setName('songWritten'),
+    ];
   }
 
-  /** In Kiur's book, where the learning of a song is (rule 15): the pieces learned of its pieces, and the clef of the whole song. */
-  private learnedSoFar(song: Song, right: number, top: number): void {
-    const context = contextOf(this);
-    const chart = context.songs.joinedChart(song)?.chart;
-    if (!chart) return;
-    const medal = clefOf(context, chart), clef = clefPrize(medal);
-    this.root.add(new PixelImage(this, right - clef.width, top + Math.round((SMALL - clef.height) / 2), clef).setName(`clefPrize:${medal ?? 'empty'}`));
-    const { learned, pieces } = learningOf(context, song);
-    const text = this.sceneText(0, top + (SMALL - CAP_HEIGHT) / 2, t('song.count', { done: learned, of: pieces.length }), { color: C.umberDark }).setName('songLearned');
-    text.setX(right - clef.width - 3 - text.width);
+  /** The stars open the song's details, as a piece's do; in Kiur's book its info card over the list, so the picking goes on. */
+  private openDetails(song: Song): void {
+    if (this.book) this.showInfo(song.id);
+    else startScene(this, 'results', { chartId: songChartId(song.id), fromSong: 'songs', tab: 'info' });
+  }
+
+  /** In Kiur's book, where the learning of a song is (rule 15): the pieces learned of its pieces, at the row's outer end. */
+  private learnedSoFar(song: Song, card: BookCard, button: PixelButton): void {
+    const { learned, pieces } = learningOf(contextOf(this), song);
+    const at = card.at(4), text = this.sceneText(0, at.y - CAP_HEIGHT / 2, t('song.count', { done: learned, of: pieces.length }), { color: C.umberDark }).setName('songLearned');
+    text.setX(card.flip(card.flip(at.x) + INFO_SIZE / 2 - text.width, text.width));
     this.root.add(text);
-  }
-
-  /** A song's play of the whole song and its stats, left of its info button. */
-  private wholeSongButtons(song: Song, right: number, top: number): void {
-    const { songs } = contextOf(this);
-    this.button({
-      x: right - SMALL / 2 - 2 * (SMALL + SMALL_GAP), y: top + 23, width: SMALL, height: SMALL, label: t('song.play', { name: pieceTitle(song) }), ...SHARP_INK_BOX, icon: TOOL_ICONS.play, iconOnly: true,
-      disabled: songs.joinedChart(song) === null,
-      onClick: () => startScene(this, 'practice', { chartId: songChartId(song.id), fromSong: 'songs' }),
-    });
-    this.button({
-      x: right - SMALL / 2 - SMALL - SMALL_GAP, y: top + 23, width: SMALL, height: SMALL, label: t('stats.button'), ...SHARP_INK_BOX,
-      onClick: () => startScene(this, 'results', { chartId: songChartId(song.id), fromSong: 'songs' }),
-    });
+    button.attach(text);
   }
 }
