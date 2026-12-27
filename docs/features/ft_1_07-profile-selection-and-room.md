@@ -3,8 +3,8 @@ id: "ft_1_07"
 title: "Profile selection and player room"
 scope: "Open the game on a profile chosen from a list (a new install makes no player: it asks for the first player's name); a player's room (the profile screen: name, level, XP, Settings and Quit) with buttons for the training dummy (practice songs), the door (the map of Keri) and the book (song list); add a profile and an admin page. One character per profile for the MVP; three characters per profile is a future idea"
 effort: "medium"
-status: "slices 1 to 4 and the admin page built; bare piano (AC11) not built"
-completeness: 80
+status: "slices 1 to 4, the admin page and the bare piano (AC11) built"
+completeness: 90
 depends_on: ["ft_0_10", "ft_0_18"]
 ---
 # ft_1_07: Profile selection and player room
@@ -25,7 +25,9 @@ The game opens on a main menu of players; choosing one opens that player's room.
 - Every critical action (import, rename, delete, the power user tick, clearing a password) asks on a parchment card with Yes and No first (`AdminAskScene`); Enter on a fresh card, Escape and Back answer No. Export asks nothing (`core/admin/adminUsers`). The last player's Delete is locked. Clear password is locked while the player has none.
 - Player password ([d316](../decisions/game.md#d316)): any player may set their own password or PIN, so a sibling cannot open their progress; none by default. The key on the player's settings toolbar (lit while one is set, `ProfilePasswordScene`) sets it (typed twice, each box framed under its name, a caret in the one being typed in), changes it (the old one first) or removes it ("No password", only with the old one typed). A player with one opens from the main menu only through its gate (`ProfileGateScene`; a wrong one stays there, no lockout). The admin resets a forgotten one from the user table, and a deleted player's goes with them. Kept in its own per-device record (`core/admin/profileLocks`, `io/admin/profileLocks`), never in the save or an export; a damaged record locks nobody out. A child lock, not security.
 - A device keeps at most 8 players; the "+" is gone at 8 and an import as a new player is refused. New players go at the end of the plates.
-- `AX-3 provisional:` the keyboard opens the list of own pieces (only with the editor flag) and the gear a small menu of Credits and Admin, until it is decided what the bare piano opens and what Settings shows before a player is picked.
+- Bare piano (`BarePianoScene`, `core/layout/barePiano.ts`): heads in ink with their names, no stems, bar lines or meter, since nothing measures time; from middle C up on the treble staff, under it on the bass; black keys as sharps, a natural after one as in any bar. The staff keeps its size and place whatever is played. Esc and the corner lead back to the main menu, or the piano's own keys (ft_1_90 rule 11). `AX-3 provisional:` 12 columns, cleared by the next key; keys within 60 ms stand in one column (`BARE_PIANO`).
+- Own pieces are opened from the player's piece book, under its Own bookmark (the pencil on the card, and + New piece).
+- `AX-3 provisional:` the gear opens a small menu of Credits and Admin, until it is decided what Settings shows before a player is picked.
 - Not verified (needs human): the room layout, pictures and name box on a tablet (that a tap on the box brings up its keyboard) and the laptop; a main menu with more than about seven players (extra names run below the screen; no scrolling yet).
 
 ## Acceptance criteria
@@ -40,7 +42,7 @@ The game opens on a main menu of players; choosing one opens that player's room.
 - **ft_1_07.AC8** The right admin password opens admin features for 30 minutes (memory only, a reload locks); a lock button locks at once and returns to the main menu; when time runs out an open admin screen goes to the gate.
 - **ft_1_07.AC9** Deleting a player: Admin, the password if locked, Players, the player, Delete, Yes on the question ("Delete ANNA?"); the last player cannot be deleted.
 - **ft_1_07.AC10** New player asks for a name; a blank name or one another player has (any case, `core/progression/playerNames`) is refused with the reason, and Back adds nobody. Renaming follows the same rule. At most 8 players per device.
-- **ft_1_07.AC11** The bare piano: the keyboard on the main menu opens a plain piano screen with no player, piece, judge, XP or save. It plays the sampled piano and writes every key played on a grand staff as it sounds (the played mark of ft_1_12.AC7; scrolling, or cleared at each new bar), so free play still trains reading (AX-0). Shown always, not only behind the editor flag. `AX-3 provisional:` until built the keyboard keeps the provisional route to the own pieces. (Not built.)
+- **ft_1_07.AC11** The bare piano: the keyboard on the main menu opens a plain piano screen with no player, piece, judge, XP or save. It plays the sampled piano and writes every key played, with its name, on a grand staff as it sounds; a full staff is cleared by the next key, so free play still trains reading (AX-0). Shown always, not only behind the editor flag.
 - **ft_1_07.AC12** A player has no password by default; in their settings they can set a password or PIN (typed twice), change it (the old one first) and remove it (only with it). One player's password locks no other player.
 - **ft_1_07.AC13** A player with a password opens from the main menu only after it is typed right; a wrong one stays at the gate with no lockout, and Back returns to the main menu.
 - **ft_1_07.AC14** A player's password can be reset to none without knowing it (the admin's Clear password on the player's page, `profileLocks.reset`), and deleting a player removes theirs.
@@ -53,6 +55,5 @@ The game opens on a main menu of players; choosing one opens that player's room.
 
 Work tags ([how-we-work.md](../how-we-work.md)); the closed issue in brackets keeps the earlier discussion.
 
-- TODO(R2): build the bare piano of ft_1_07.AC11: a piano screen from the main menu's keyboard, with no player, piece, judge, XP or save, writing each played key on a grand staff as it sounds; then remove AC2's provisional route to the own pieces and the editor-flag gate on the keyboard.
 - TODO(painter, R2): show the student on the island in the look chosen, walking on the map first.
 - TODO(R3): gameplay numbers on the admin hub: accuracy per difficulty, the door's tempo share, XP values, hint costs (the key-light hint at half cost), time-window multipliers; overrides over the content defaults in the per-device admin record (v2 with a tested migration), the rules in `src/core` still take plain numbers.

@@ -64,12 +64,12 @@ test.describe('main menu (ft_1_07.AC2)', () => {
     const texts = await sceneTexts(page, 'profiles');
     expect(texts).toEqual(expect.arrayContaining(['TUVI', 'VINT', 'KIUR', 'PÄÄSU']));
     // no name board (the title goes to the sky later), no "Who is playing?" (the choice is implied), and the "+", the piano and the gear are pictures
-    for (const gone of ['Pianor', 'Who is playing?', 'New player', 'Credits', 'Admin', 'Piece maker', 'Credits and admin']) expect(texts).not.toContain(gone);
+    for (const gone of ['Pianor', 'Who is playing?', 'New player', 'Credits', 'Admin', 'Piano', 'Credits and admin']) expect(texts).not.toContain(gone);
     // the four players come first, in order; TUVI is the active player of a new game and so the only marked line
     const active = await buttonActive(page, 'profiles');
     expect(active.slice(0, 4)).toEqual([true, false, false, false]);
     expect(await profileButton(page, 'New player')).toBe(4);
-    expect(await profileButton(page, 'Piece maker')).toBe(5);
+    expect(await profileButton(page, 'Piano')).toBe(5);
     // the academic hat between the piano and the gear opens the teacher's screen (ft_1_26.AC1, d145)
     expect(await profileButton(page, 'Teacher')).toBe(6);
     expect(await profileButton(page, 'Credits and admin')).toBe(7);

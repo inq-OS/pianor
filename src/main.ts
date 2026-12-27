@@ -22,6 +22,7 @@ import { Reports } from './game/report/reports';
 import { createReportDesk } from './io/report/reportDesk';
 import { debugLog } from './core/debug/debugLog';
 import { CircleOfFifthsScene } from './game/CircleOfFifthsScene';
+import { BarePianoScene } from './game/BarePianoScene';
 import { BootScene } from './game/BootScene';
 import { CONTEXT_KEY, MIDI_CHANGED, type GameContext } from './game/context';
 import { STAFF_FONT } from './game/ui/staff/staffFont';
@@ -458,6 +459,7 @@ async function startGame(): Promise<void> {
       LookScene,
       SongScene,
       SongsScene,
+      BarePianoScene,
       CreditsScene,
       GoodbyeScene,
       SettingsScene,

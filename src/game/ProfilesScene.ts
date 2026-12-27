@@ -11,7 +11,6 @@ import { t } from '../core/text/strings';
 import { openAdmin, openTeacher, powerUserEntry } from './adminGuard';
 import { fullAccess } from './fullAccess';
 import { contextOf } from './context';
-import { MAKER_KEY } from './MenuScene';
 import type { NameData } from './NameScene';
 import { startScene } from './scenes';
 import { createBitmap, type Bitmap } from './ui/pixel/bitmap';
@@ -77,8 +76,7 @@ export interface ProfilesData {
  * screen paints every row itself. Choosing a player makes them active and opens their room (`ProfileDashboardScene`).
  * Rules are in `ProfileService`; this scene only draws and calls it.
  *
- * AX-3 provisional: the keyboard opens the list of own pieces as the piece maker's
- * button did, and the gear opens a small menu, until the bare piano and the settings before a player is picked are built.
+ * AX-3 provisional: the gear opens a small menu until the settings before a player is picked are built.
  */
 export class ProfilesScene extends PixelScene {
   /** No player here yet (d088). */
@@ -115,12 +113,11 @@ export class ProfilesScene extends PixelScene {
   protected draw(): void {
     const context = contextOf(this);
     const profiles = context.profiles;
-    this.registry.set(MAKER_KEY, false);
     this.sky();
     const players = profiles.profiles.slice(0, MAX_PLAYERS);
     // a player whose save cannot be read is still written on the sheet, greyed, so the student sees it was not lost without a word
     const damaged = profiles.damaged.slice(0, MAX_PLAYERS - players.length);
-    const layout = mainMenuLayout({ width: this.px.width, height: this.px.height, players: players.length + damaged.length, canAdd: profiles.canAddPlayer && players.length + damaged.length < MAX_PLAYERS, piano: context.flags.editor });
+    const layout = mainMenuLayout({ width: this.px.width, height: this.px.height, players: players.length + damaged.length, canAdd: profiles.canAddPlayer && players.length + damaged.length < MAX_PLAYERS });
     this.picture(layout.picture);
     // when nothing can be kept (no IndexedDB and no localStorage) the players listed are not the ones saved before, and what
     // is played now is lost on closing: say so here, where a player is picked, not only on the piece list
@@ -171,8 +168,8 @@ export class ProfilesScene extends PixelScene {
       button.attach(this.fineImage(left, foot - stood.height, stood));
       return button;
     };
-    // the bare piano: the list of own pieces straight from here, with no player's room in between; saves no progress
-    if (layout.piano) thing(layout.piano, scrollPiano(), t('menu.pieceMaker'), () => { this.registry.set(MAKER_KEY, true); startScene(this, 'menu'); });
+    // the bare piano: a piano to play with no player picked; nothing is judged or saved (ft_1_07.AC11)
+    thing(layout.piano, scrollPiano(), t('menu.barePiano'), () => startScene(this, 'barePiano'));
     // the academic hat: the teacher's screen, behind her own password (ft_1_26.AC1, d140, d145)
     thing(layout.hat, scrollHat(), t('teacher.open'), () => openTeacher(this));
     const gear: PixelButton = thing(layout.gear, scrollGear(), t('menu.creditsAdmin'), () =>

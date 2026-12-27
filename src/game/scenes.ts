@@ -84,6 +84,7 @@ export interface SceneData {
   'profileGate': ProfileGateData;
   'profilePassword': ProfilePasswordData;
   'profile': RoomData | undefined;
+  'barePiano': undefined;
   'noteTrainer': undefined;
   'pianoSetup': PianoSetupData | undefined;
   'earTrainer': undefined;

@@ -57,27 +57,18 @@ async function show(page: Page, key: string, data: object = {}): Promise<string[
   return [...(await overflowing(page, key)), ...(await offScreen(page, key)), ...(await pixelInk(page, key)), ...(await crossedBoxes(page, key))];
 }
 
-/** The one piece list (ft_1_12), with its New piece card, and the same list as the main menu's piece maker. */
-async function menuModes(page: Page): Promise<string[]> {
-  const found: string[] = [];
-  for (const maker of [false, true]) {
-    await page.evaluate((m) => {
-      const game = window.__game as unknown as { registry: { set(k: string, v: unknown): void }; scene: { getScene(k: string): { scene: { restart(): void } } } };
-      game.registry.set('maker', m);
-      game.scene.getScene('menu').scene.restart();
-    }, maker);
-    await waitForScene(page, 'menu');
-    found.push(...(await overflowing(page, 'menu')));
-  }
-  await page.evaluate(() => (window.__game as unknown as { registry: { set(k: string, v: unknown): void } }).registry.set('maker', false));
-  return found;
+/** The one piece list (ft_1_12), with its New piece card. */
+async function pieceList(page: Page): Promise<string[]> {
+  await page.evaluate(() => (window.__game as unknown as { scene: { getScene(k: string): { scene: { restart(): void } } } }).scene.getScene('menu').scene.restart());
+  await waitForScene(page, 'menu');
+  return overflowing(page, 'menu');
 }
 
 test.describe('button labels on the laptop full screen (d105)', () => {
 
   test('every label fits inside its button on the menu, settings, pieces, credits, main menu, room, and editor screens', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual');
-    const found = [...(await menuModes(page))];
+    const found = [...(await pieceList(page))];
     for (const key of ['settings', 'pieces', 'credits', 'profiles', 'profile']) found.push(...(await show(page, key)));
     found.push(...(await show(page, 'editor')));
     expect(found).toEqual([]);
@@ -186,7 +177,7 @@ test.describe('sharp labels on the application layer (d338)', () => {
       const found: string[] = [];
       const screens: [string, object][] = [
         ['learn-stats', { chartId: 'little-steps' }], ['analyze', { chartId: 'little-steps' }], ['lessonBook', {}], ['lesson', { id: 'half-step' }],
-        ['beat-lanes', {}], ['noteTrainer', {}], ['earTrainer', {}], ['shapeTrainer', {}], ['chordTrainer', {}], ['firstSight', {}], ['rhythm', {}],
+        ['beat-lanes', {}], ['noteTrainer', {}], ['earTrainer', {}], ['shapeTrainer', {}], ['chordTrainer', {}], ['firstSight', {}], ['rhythm', {}], ['barePiano', {}],
       ];
       for (const [key, data] of screens) found.push(...(await show(page, key, data)));
       expect(found).toEqual([]);
@@ -308,10 +299,10 @@ test.describe('sharp words on the piece list and in the room (d338 piece 6)', ()
     test(`every label fits and none overlaps on the piece list, the room's player card and leave question, and the no-save notices in ${lang}`, async ({ page }) => {
       test.slow();
       const errors = await openGame(page, '?device=virtual', lang);
-      const found: string[] = [...(await menuModes(page)), ...(await overlapping(page, 'menu'))];
+      const found: string[] = [...(await pieceList(page)), ...(await overlapping(page, 'menu'))];
       // the notices of a profile that cannot be saved, on the main menu and on the piece list
       await page.evaluate(() => { window.__game.registry.get('context').savesPersist = false; });
-      found.push(...(await menuModes(page)), ...(await show(page, 'profiles')), ...(await overlapping(page, 'profiles')));
+      found.push(...(await pieceList(page)), ...(await show(page, 'profiles')), ...(await overlapping(page, 'profiles')));
       await page.evaluate(() => { window.__game.registry.get('context').savesPersist = true; });
       // the card and the question open over the painted room
       found.push(...(await show(page, 'profile')));

@@ -65,9 +65,6 @@ import { drawTidyCard, type TidyRow } from './menu/TidyCard';
 import { WORKSET_ICON } from './menu/worksetIcons';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 
-/** Piece maker (from the main menu): the Make list opens directly, with Back to the main menu. Saves no progress. */
-export const MAKER_KEY = 'maker';
-
 /**
  * A piece picked to learn in Kiur's book (ft_1_32 rule 14), from the book or a song page: opened in learning, as a one-off
  * that leaves the piece in hand as it is unless the book `holds` (the room's empty sheet, ft_1_62 rule 1).
@@ -132,8 +129,6 @@ const BAND_CARD_ROW = 28;
 const CARD_GAP = 2;
 /** The New piece staff's room at each end of its card, so it starts where a piece's title does. */
 const NEW_PIECE_INSET = 5;
-/** The piece maker's New piece staff: short, so the card's words fit beside it. */
-const MAKER_NEW_STAFF = 40;
 const MARGIN = 6;
 /** The open book's cover from the screen's sides, in cells; the list is written on its pages (`bookGrid`). */
 const BOOK_SIDE = 1;
@@ -290,8 +285,6 @@ export class MenuScene extends PixelScene {
   private markPressed = false;
   /** The parts button of a piece that has parts (core_06), by piece id. */
   protected partsButtons = new Map<string, PixelButton>();
-  /** Piece maker (from the main menu): the Make list is shown, and Back goes to the main menu. Kept across restarts. */
-  private maker = false;
   /**
    * Picking for Kiur, the book's title says what it is for, centred at the top of its left page (`x` to `x` + `width`) in the
    * book's red ink, or in gold on the desk when no book is open, so it is not taken for the piano's book.
@@ -419,7 +412,7 @@ export class MenuScene extends PixelScene {
     return super.pianoSignFoot() - (this.menuOpen ? 0 : FOLD.size);
   }
 
-  /** Esc and the toolbar's Back: go back to the player's room, or to the main menu from the piece maker. */
+  /** Esc and the toolbar's Back: go back to the player's room. */
   protected override back(): void {
     // a learned piece's clef on its way: Back goes on at once to where the piece goes back to
     if (this.goOnTo) {
@@ -443,7 +436,7 @@ export class MenuScene extends PixelScene {
     const { profiles, pieces } = contextOf(this);
     const chosen = profiles.chosenInHand;
     const toMap = this.forKiur === 'hand' && chosen !== undefined && pieces.find(chosen) !== undefined;
-    startScene(this, this.maker ? 'profiles' : toMap ? 'pieceMap' : 'profile');
+    startScene(this, toMap ? 'pieceMap' : 'profile');
   }
 
   /** The piece picked for the piece map's swap becomes the piece in hand, and the map comes back with it (ft_1_62 rule 8). */
@@ -463,22 +456,13 @@ export class MenuScene extends PixelScene {
     this.tidy = null;
     this.putBackOf = null;
     this.ringOn = null;
-    this.maker = this.registry.get(MAKER_KEY) === true && contextOf(this).flags.editor;
-    this.forKiur = this.maker ? null : (data?.forKiur ?? null);
+    this.forKiur = data?.forKiur ?? null;
     this.holds = this.forKiur === 'learn' && data?.holds === true;
-    this.flight = this.maker ? null : (data?.clefFlight ?? null);
+    this.flight = data?.clefFlight ?? null;
     this.flyer = null;
     this.goOnTo = this.flight?.then ?? null;
     // the book opens at the page of the piece whose clef is coming
     if (this.flight) this.page = Number.POSITIVE_INFINITY;
-    // the piece maker saves nothing for a player: the toolbar shows no name, level or settings
-    this.toolbarPlayer = !this.maker;
-    if (this.maker) {
-      // the piece maker belongs to no player: no hats
-      this.curriculumMarks = new Map();
-      this.curriculumPlayer = null;
-      return;
-    }
     const { profiles } = contextOf(this);
     // each visit the book opens at the workset used last, when it holds pieces (ft_1_65 rule 2); the piece whose clef is
     // coming is looked for where it is
@@ -527,7 +511,7 @@ export class MenuScene extends PixelScene {
    */
   private fillWorksets(assigned: readonly string[]): boolean {
     const { profiles, pieces, flags } = contextOf(this);
-    if (this.maker || profiles.worksetsMade) return false;
+    if (profiles.worksetsMade) return false;
     const played = pieces.list().flatMap((p) => {
       const at = profiles.recordFor(p.chart.id)?.lastPlayedAt;
       return at === undefined ? [] : [{ id: p.chart.id, lastPlayedAt: at }];
@@ -554,7 +538,7 @@ export class MenuScene extends PixelScene {
     const context = contextOf(this);
     const { profiles, pieces, flags } = context;
     const n = this.workset;
-    if (n === null || this.maker || this.forKiur !== null || this.flight || this.tidy !== null || !tidyCardOn(profiles.learnSettings)) return;
+    if (n === null || this.forKiur !== null || this.flight || this.tidy !== null || !tidyCardOn(profiles.learnSettings)) return;
     const now = new Date(flags.sky.now ?? Date.now());
     const today = dayString(now);
     if (!profiles.tidyDueToday(today)) return;
@@ -622,7 +606,6 @@ export class MenuScene extends PixelScene {
 
   /** What the book is filtered to, at the top of the left page: the composer (ft_1_12.AC15), under it the style (core_05.AC6): the page is too narrow for both on one line. */
   private filterChips(x: number, y: number): void {
-    if (this.maker) return; // the maker lists every own piece, whatever the book is filtered to
     let top = y;
     if (this.composer !== null) {
       this.composerChipButton = this.filterChip(TOOL_ICONS.composer, surnameOf(this.composer), t('menu.composer.all'), { composer: null }, x, top);
@@ -734,15 +717,10 @@ export class MenuScene extends PixelScene {
   }
 
   /**
-   * The pieces the book lists: the own ones in the piece maker; else those that are on, under the bookmark, of the composer
+   * The pieces the book lists: those that are on, under the bookmark, of the composer
    * chosen (ft_1_12.AC15). The composers of the pieces that are on are kept for the composer's choices.
    */
   private listed(offered: readonly Piece[]): Piece[] {
-    if (this.maker) {
-      this.composers = [];
-      this.styles = [];
-      return offered.filter((p) => p.own);
-    }
     // the drafts are listed whole: a superuser's turned-off pieces are the student's book, not the drafts to approve
     const { profiles } = contextOf(this);
     const shelved = this.bookmark === 'drafts' && this.workset === null ? [...offered] : piecesThatAreOn(offered, profiles.hiddenPieces);
@@ -802,9 +780,9 @@ export class MenuScene extends PixelScene {
     return contextOf(this).profiles.pinnedPieceIds.find((pinned) => versions.includes(pinned));
   }
 
-  /** Every song once, as the version it opens at (ft_1_80 rule 1); the piece maker and the drafts list each piece, to be edited or approved. */
+  /** Every song once, as the version it opens at (ft_1_80 rule 1); the drafts list each piece, to be approved. */
   private songsOnce(pieces: readonly Piece[]): Piece[] {
-    if (this.maker || (this.bookmark === 'drafts' && this.workset === null)) return [...pieces];
+    if (this.bookmark === 'drafts' && this.workset === null) return [...pieces];
     return oneEntryPieces(contextOf(this), pieces, {
       groups: this.versions,
       strict: this.forKiur === 'turns' || (this.workset === null && this.bookmark !== 'all'),
@@ -1031,14 +1009,14 @@ export class MenuScene extends PixelScene {
     return fullAccess(this) && this.forKiur === null ? SUPERUSER_BOOKMARKS : BOOKMARKS;
   }
 
-  /** Whether the book starts with the new piece's staff: in the piece maker, and in the piano's book under All and own (never in a workset, never for Kiur). */
+  /** Whether the book starts with the new piece's staff: in the piano's book under All and own (never in a workset, never for Kiur). */
   private newPieceHere(): boolean {
-    return this.forKiur === null && (this.maker || (this.workset === null && (this.bookmark === 'all' || this.bookmark === 'own')));
+    return this.forKiur === null && this.workset === null && (this.bookmark === 'all' || this.bookmark === 'own');
   }
 
   /** Whether the book is open at a narrower list than All (a bookmark, a workset, a composer or a style): it then shows its bookmarks even when empty. */
   private marked(): boolean {
-    return !this.maker && (this.bookmark !== 'all' || this.workset !== null || this.composer !== null || this.style !== null);
+    return this.bookmark !== 'all' || this.workset !== null || this.composer !== null || this.style !== null;
   }
 
   override helpAreas(): ReturnType<PixelScene['helpAreas']> {
@@ -1073,10 +1051,9 @@ export class MenuScene extends PixelScene {
     // a song's single part put into a workset is a card there (ft_1_65 rule 6)
     const inSongs = contextOf(this).songs.pieceIds();
     const offered = this.workset !== null ? this.bookPieces() : this.bookPieces().filter((p) => !inSongs.has(p.chart.id));
-    // One list (ft_1_12): a card plays its piece, an own piece's pencil opens it in the editor. The piece maker (main
-    // menu, no player) lists only own pieces, and a card opens the editor, so nothing is played (and saved) from it.
+    // One list (ft_1_12): a card plays its piece, an own piece's pencil opens it in the editor.
     const editable = context.flags.editor;
-    this.versions = this.maker ? new Map() : songVersions(context);
+    this.versions = songVersions(context);
     const listed = this.listed(offered);
     // picking for Kiur's questions: only the learned pieces (ft_1_32 rule 15; all with learning off) he finds questions in
     const askable = (p: Piece) => (!context.flags.learn || pieceLearned(p.chart, profiles.learnProgressOf(p.chart.id), profiles.learnSettings)) && trainerAsks(p.chart, learnedHand(profiles.learnProgressOf(p.chart.id)));
@@ -1106,17 +1083,15 @@ export class MenuScene extends PixelScene {
     // the list is written in an open book on the desk, a column on each page
     const book = { x: BOOK_SIDE, y: top - 2, w: width - 2 * BOOK_SIDE, h: height - top + 2 + BOOK_PAGE.foot - FOOT_UP };
     this.openBook(book);
-    if (!this.maker) {
-      this.tools(top + TAB_TOP);
-      this.bookmarks(top + TAB_TOP);
-      this.worksetRibbons(top + TAB_TOP);
-    }
+    this.tools(top + TAB_TOP);
+    this.bookmarks(top + TAB_TOP);
+    this.worksetRibbons(top + TAB_TOP);
     const bookRows = this.bookGrid(book);
     const { margin, columnGap } = bookRows;
-    const shift = this.maker ? 0 : LEFT_SHIFT;
+    const shift = LEFT_SHIFT;
     // Kiur's book: its title at the top of the left page, the pieces under it; under it the composer the book is filtered to (ft_1_12.AC15)
     const kiurTitle = this.forKiur === null ? 0 : KIUR_TITLE_ROOM;
-    const kiurRoom = kiurTitle + (this.maker ? 0 : (this.composer === null ? 0 : 1) + (this.style === null ? 0 : 1)) * KIUR_TITLE_ROOM;
+    const kiurRoom = kiurTitle + ((this.composer === null ? 0 : 1) + (this.style === null ? 0 : 1)) * KIUR_TITLE_ROOM;
     this.inkWriting = true;
     this.forKiurTitle(margin + shift, bookRows.top - 4 + KIUR_TITLE_TOP, width / 2 - margin - shift - columnGap / 2);
     this.inkWriting = false;
@@ -1149,13 +1124,8 @@ export class MenuScene extends PixelScene {
         // an empty staff with a pencil, as wide as a piece card; the label stays for tests and the tooltip
         // on the left page it stays clear of the bookmarks, as the rules do
         const inset = cell.x < width / 2 ? shift : 0;
-        // in the piece maker (no bookmarks to say where the player is) the card says its words beside a shorter staff
-        const art = newPieceArt(this.maker ? MAKER_NEW_STAFF : cardWidth - inset - 2 * NEW_PIECE_INSET);
-        this.pieceButtons.push(this.button({ x: x + inset / 2, y: y + 1, width: cardWidth - inset, height: NEW_PIECE_HEIGHT + 4, label: t('menu.newPiece'), icon: art, iconOnly: !this.maker, look: 'ink', onClick: () => startScene(this, 'editor', {}) }));
-        // the piece maker with no own piece yet says where they will be
-        if (this.maker && pieces.length === 1) {
-          this.label(cell.x + shift + NEW_PIECE_INSET, y + NEW_PIECE_HEIGHT / 2 + 8, t('menu.maker.none'), C.umberDark, { maxWidth: cardWidth - shift - 2 * NEW_PIECE_INSET });
-        }
+        const art = newPieceArt(cardWidth - inset - 2 * NEW_PIECE_INSET);
+        this.pieceButtons.push(this.button({ x: x + inset / 2, y: y + 1, width: cardWidth - inset, height: NEW_PIECE_HEIGHT + 4, label: t('menu.newPiece'), icon: art, iconOnly: true, look: 'ink', onClick: () => startScene(this, 'editor', {}) }));
         return;
       }
       // a card on the left page is mirrored, so every title is lined up to the spine
@@ -1378,11 +1348,11 @@ export class MenuScene extends PixelScene {
 
   /**
    * The clef prize of learning `piece` (ft_1_32.AC21), the rightmost sign of its card: in its medal once learned, an empty
-   * placeholder before; none in the piece maker or with learning off.
+   * placeholder before; none with learning off.
    */
   private clefSigns(piece: Piece): CardSign[] {
     const context = contextOf(this);
-    if (this.maker || !context.flags.learn) return [];
+    if (!context.flags.learn) return [];
     const profiles = context.profiles;
     // the piece whose prize is coming shows the one it had until the new one lands
     const coming = this.flight?.chartId === piece.chart.id ? this.flight : null;
@@ -1467,10 +1437,10 @@ export class MenuScene extends PixelScene {
     const place = (n: number) => at(mirrored ? 2 - n : n);
     // at the outer end, a gap past the others: the worksets (ft_1_65 rules 4 and 5); open, its choices stand where P, S and i do
     const drafts = this.bookmark === 'drafts' && this.workset === null;
-    if (!this.maker && this.forKiur === null && !drafts) this.worksetButton(piece.chart.id, at(4), [place(0), place(1), place(2)]);
+    if (this.forKiur === null && !drafts) this.worksetButton(piece.chart.id, at(4), [place(0), place(1), place(2)]);
     if (this.setsOpenFor !== piece.chart.id || this.workset !== null) {
       // AX-3 provisional: the parts page (the song page with the piece at its root, ft_1_36.AC13) is reached by a small button, not by the card, so a tap still plays at once (core_06)
-      if (!this.maker && pieceOutline(piece.chart.id, pieceFactsOf(piece.chart)).rows.length > 0) {
+      if (pieceOutline(piece.chart.id, pieceFactsOf(piece.chart)).rows.length > 0) {
         this.partsButtons.set(piece.chart.id, small(place(0), t('parts.button'), () => startScene(this, 'song', { chartId: piece.chart.id })));
       }
     }
@@ -1480,7 +1450,7 @@ export class MenuScene extends PixelScene {
       return;
     }
     // the pin stands beside the hide button, just inside it: put the piece first in the book, a second press lets it go (ft_1_12.AC13)
-    if (!this.maker && this.forKiur === null) {
+    if (this.forKiur === null) {
       const { profiles } = contextOf(this);
       const pinned = this.pinnedVersion(piece.chart.id) !== undefined;
       const pin = this.own(new PixelButton(this, this.root, {
@@ -1517,9 +1487,9 @@ export class MenuScene extends PixelScene {
     const firstButton = buttonsEnd - (4 * STATS_OFFSET + HIDE_GAP + INFO_SIZE / 2);
     const at = (place: number) => ({ x: flip(firstButton + place * STATS_OFFSET + (place >= 3 ? HIDE_GAP : 0)), y: top + 23 });
     // written in the book: the title on the first line with its signs and stars at the line's outer end; the title is what plays the piece
-    const mark = this.maker ? undefined : this.curriculumMarks.get(piece.chart.id);
+    const mark = this.curriculumMarks.get(piece.chart.id);
     const marks = kindSigns(piece);
-    const editable = piece.own === true && !this.maker && contextOf(this).flags.editor;
+    const editable = piece.own === true && contextOf(this).flags.editor;
     const days = mark && !mark.finished ? String(mark.daysLeft) : null;
     const daysWidth = days === null ? 0 : Math.max(this.textWidth(days, false), NEAR_BAR.w);
     const prizes = this.clefSigns(piece);
@@ -1547,8 +1517,7 @@ export class MenuScene extends PixelScene {
       x: flip(left + buttonWidth / 2), y: top + line / 2, width: buttonWidth, height: line, label: whole, fitted, look: 'ink', align: mirrored ? 'right' : 'left', labelWidth: room,
       ...(cut ? { tooltip: whole } : {}),
       onClick: this.orGoOn(() => {
-        if (this.maker) startScene(this, 'editor', { id: piece.chart.id });
-        else if (this.forKiur === 'turns') startScene(this, 'profile', { kiurAsks: piece.chart.id });
+        if (this.forKiur === 'turns') startScene(this, 'profile', { kiurAsks: piece.chart.id });
         else if (this.forKiur === 'learn') startScene(this, 'practice', { chartId: piece.chart.id, ...learnPick(this.holds) });
         else if (this.forKiur === 'hand') this.takeInHand(piece.chart.id);
         else startScene(this, 'practice', { chartId: piece.chart.id });
@@ -1643,7 +1612,7 @@ export class MenuScene extends PixelScene {
 
   /** Where a card's free room ends toward the page's outer edge (laid out as on the right page): clear of the left page's bookmarks. */
   private outerEnd(left: number, width: number, mirrored: boolean): number {
-    return left + width - (mirrored && !this.maker ? LEFT_SHIFT + 2 : 1);
+    return left + width - (mirrored ? LEFT_SHIFT + 2 : 1);
   }
 
   /** A curriculum piece's days left, over a bar of how near the deadline is, at `cursor` on the title's line, before its hat. */

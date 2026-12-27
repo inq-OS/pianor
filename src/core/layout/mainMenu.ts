@@ -42,8 +42,6 @@ export interface MainMenuInput {
   /** How many players the device has, and whether one more may be added. */
   players: number;
   canAdd: boolean;
-  /** Whether the bare piano is offered. */
-  piano: boolean;
 }
 
 export interface MainMenuLayout {
@@ -57,9 +55,9 @@ export interface MainMenuLayout {
   add: Rect | null;
   /**
    * The bare piano, the academic hat and the gear, side by side at the sheet's head, the gear on the right and the hat in the
-   * room between: the same places whatever is written under them, with the piano or without it.
+   * room between: the same places whatever is written under them.
    */
-  piano: Rect | null;
+  piano: Rect;
   hat: Rect;
   gear: Rect;
   /** The door that leaves the game: in the screen's top left corner, where every screen keeps its Back (ft_1_20 rule 3). */
@@ -83,7 +81,7 @@ export function mainMenuLayout(input: MainMenuInput): MainMenuLayout {
     sheet: paper,
     players: Array.from({ length: input.players }, (_, i) => place(i)),
     add: input.canAdd ? place(input.players) : null,
-    piano: input.piano ? { x: left, y: toolsY, w: tools.piano, h: tools.h } : null,
+    piano: { x: left, y: toolsY, w: tools.piano, h: tools.h },
     hat: { x: left + tools.piano + Math.floor((line.w - tools.piano - tools.hat - tools.gear) / 2), y: toolsY, w: tools.hat, h: tools.h },
     gear: { x: left + line.w - tools.gear, y: toolsY, w: tools.gear, h: tools.h },
     door: frameCorners(input.width).back,

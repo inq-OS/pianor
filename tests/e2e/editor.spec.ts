@@ -166,26 +166,6 @@ async function openTieMenu(page: Page): Promise<string[]> {
 }
 
 test.describe('piece editor (preliminary)', () => {
-  test('the main menu opens the piece maker directly: no player room in between, and Back returns to the main menu', async ({ page }) => {
-    const errors = await openGame(page, EDITOR, 'en', 'profiles');
-    const maker = await page.evaluate(() => (window.__game.scene.getScene('profiles').buttons as { objects: { text?: string }[] }[]).findIndex((b) => b.objects.some((o) => o.text === 'Piece maker')));
-    expect(maker).toBeGreaterThanOrEqual(0);
-    const xpBefore = await page.evaluate(() => window.__game.registry.get('context').profiles.progress.totalXp as number);
-    await clickButton(page, 'profiles', maker);
-    await waitForScene(page, 'menu');
-    await expect.poll(() => menuButton(page, '+ New piece')).toBeGreaterThanOrEqual(0);
-    // it says what it offers in words: the new piece, and where the pieces made will be
-    const texts = await sceneTexts(page, 'menu');
-    expect(texts).toContain('+ New piece');
-    if (!(await page.evaluate(() => window.__game.registry.get('context').pieces.list().some((p: { own?: boolean }) => p.own)))) expect(texts).toContain('The pieces you make are kept here.');
-    // the piece maker saves no progress: it lists own pieces only and a card opens the editor, so no piece can be played from it
-    expect(await menuButton(page, 'Practice')).toBe(-1);
-    expect(await page.evaluate(() => window.__game.registry.get('context').profiles.progress.totalXp as number)).toBe(xpBefore);
-    await clickButton(page, 'menu', await menuButton(page, 'Back'));
-    await waitForScene(page, 'profiles');
-    expectNoErrors(errors);
-  });
-
   test('can be switched off with ?editor=0: the menu has no New piece card', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual&editor=0');
     expect(await menuButton(page, '+ New piece')).toBe(-1);

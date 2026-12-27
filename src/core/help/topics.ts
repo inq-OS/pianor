@@ -9,8 +9,9 @@ export type HelpMark = StringKey | `#${string}`;
  * is left out. The words are `core/text/help.ts`, which screen is which topic `game/help/screens.ts`.
  */
 export const HELP_TOPICS = {
-  players: { names: null, new: 'menu.newPlayer', maker: 'menu.pieceMaker', teacher: 'teacher.open' },
+  players: { names: null, new: 'menu.newPlayer', piano: 'menu.barePiano', teacher: 'teacher.open' },
   newName: { done: 'name.done' },
+  barePiano: { staff: '#staff' },
   look: { you: '#student', hats: ['look.hat.stocking', 'look.hat.souwester', 'look.hat.kerchief', 'look.hat.tricorn'], shirts: ['look.stripes.navy', 'look.stripes.mustard', 'look.stripes.charcoal'], hair: ['look.hair.short', 'look.hair.plaits'], color: ['look.hairColour.black', 'look.hairColour.blond'], done: 'name.done' },
   room: { piano: 'room.piano', map: ['pieceMap.open', 'pieceMap.empty'], kiur: 'room.kiur', stand: 'room.stand', door: 'room.door', card: 'room.shield' },
   map: { place: ['map.scene.crossroads'], house: 'map.house', bag: 'band.backpack' },

@@ -39,7 +39,7 @@ export const helpTextEt: Record<keyof typeof helpText, string> = {
   'help.players.end': 'Avaneb sinu tuba. Selle nurgas olev nupp toob siia tagasi.',
   'help.players.at.names': 'Mängijad. Vajuta nime, et sisse minna.',
   'help.players.at.new': 'Uus mängija alustab siit.',
-  'help.players.at.maker': 'Lugude tegija: kirjuta oma muusikat.',
+  'help.players.at.piano': 'Klaver, millel mängida, mida tahad. Midagi ei salvestata.',
   'help.players.at.teacher': 'Õpetaja lehed, parooli taga.',
 
   'help.newName.title': 'Sinu nimi',
@@ -581,6 +581,11 @@ export const helpTextEt: Record<keyof typeof helpText, string> = {
   'help.learnStats.at.measure': 'Mida mõõdetakse.',
   'help.learnStats.at.kinds': 'Millised korrad ja päevad.',
 
+  'help.barePiano.title': 'Lihtsalt klaver',
+  'help.barePiano.what': 'Mängi, mida tahad. Pole mängijat ega punkte ja midagi ei salvestata.',
+  'help.barePiano.do': 'Vajuta klahvi: selle noot kirjutatakse joonestikule koos nimega.',
+  'help.barePiano.end': 'Kui joonestik on täis, alustab järgmine klahv puhast. Uks viib tagasi.',
+  'help.barePiano.at.staff': 'Mängitud klahvid järjekorras. Koos vajutatud klahvid on ühes tulbas.',
   'help.credits.title': 'Tegijad',
   'help.credits.what': 'Kes tegid helid, pildid ja kaardi.',
   'help.credits.do': 'Ainult lugemiseks.',

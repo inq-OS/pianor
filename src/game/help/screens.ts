@@ -10,6 +10,7 @@ export const SCREEN_TOPICS: Readonly<Record<SceneKey, HelpTopic | null>> = {
   profiles: 'players',
   profilePassword: 'password',
   profile: 'room',
+  barePiano: 'barePiano',
   noteTrainer: 'noteTrainer',
   pianoSetup: 'pianoSetup',
   earTrainer: 'earTrainer',

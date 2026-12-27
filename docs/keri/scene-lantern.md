@@ -51,5 +51,5 @@ In the picture's upper left lies the parchment scroll every menu shares (`paintP
 
 - IDEA: gulls round the dome and a boat far out, as the docks have them.
 - IDEA: the helipad and the memorial stone, once the maintainer has said how each looks from above.
-- TODO(painter, R2): waits on the bare piano (ft_1_07.AC11): its button is a small keyboard drawn in ink on the sheet; a painted upright in the picture's manner may suit better.
+- TODO(painter, R2): the bare piano's button (ft_1_07.AC11) is a small keyboard drawn in ink on the sheet; a painted upright in the picture's manner may suit better.
 - The gear's choices are two words written on a scrap of the same parchment (`openMenu` with `paper`); what Settings shows before a player is picked is still to be decided (AX-3 provisional, d126).
