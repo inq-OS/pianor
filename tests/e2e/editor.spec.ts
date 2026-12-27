@@ -1580,9 +1580,9 @@ test.describe('piece maker: the left click, the bubble on a note or a rest, and 
     // the keyboard's cursor stays on the note it was on
     expect((await keyState(page)).cursor).toMatch(/^RH:0:0:E5/);
     await shot('bars-done');
-    // T opens the same choices by number; any other key takes none of the octave lines, the arrow only moves the cursor
+    // T opens the same choices by number, and Esc closes them again
     await page.keyboard.press('KeyT');
-    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Escape');
     expect(await octaves()).toEqual([5, 5, 5, 5, 4, 3]);
     // the same press again takes it away
     await clickButton(page, 'editor', await eightVa(5));

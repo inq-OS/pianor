@@ -4,6 +4,7 @@ import { arcInto } from '../editor/arcs';
 import { toChart } from '../editor/chart';
 import { autoFingers } from '../editor/fingers';
 import { graceFromPlace } from '../editor/graces';
+import { octaveInto } from '../editor/octaves';
 import { tieAll } from '../editor/ties';
 import { emptyPiece, type Edit, type EditorNote, type EditorPiece, type NoteRef } from '../editor/model';
 import { editorStaff } from '../editor/staff';
@@ -44,6 +45,15 @@ describe('the preview of a pick (d286)', () => {
     const tied = made(arcInto(piece, at(0, 'C'), at(480, 'C')));
     expect(addedMarks(layoutOf(tied), layoutOf(piece))).toEqual(NO_MARKS);
     expect(addedMarks(layoutOf(piece), layoutOf(piece))).toEqual(NO_MARKS);
+  });
+
+  it('core_09.AC110 an octave line shows itself on its staff as it stands now, and no curve beside it as new', () => {
+    const slurred = made(arcInto(piece, at(0, 'C'), at(1440, 'G')));
+    const before = layoutOf(slurred), marks = addedMarks(before, layoutOf(made(octaveInto(slurred, at(0, 'C'), at(1440, 'G'), '8va'))));
+    expect(marks).toEqual({ ...NO_MARKS, octaves: [expect.objectContaining({ system: 0, number: '8' })] });
+    const line = marks.octaves[0]!, staff = before.systems[0]!.staves[0]!;
+    expect(line.y).toBeLessThan(staff.topLineY);
+    expect(line.hook).toBeGreaterThan(line.y);
   });
 
   it('ft_1_02d.AC26 a pre-note pick shows the small head before its note at the pointed place', () => {

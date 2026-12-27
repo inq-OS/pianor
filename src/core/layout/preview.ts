@@ -47,7 +47,10 @@ function added<T>(before: readonly T[], after: readonly T[], key: (g: T) => stri
 
 /** The ties, slurs and pre-notes drawn in `after` and not in `before` (an edit that takes a mark away adds none). */
 export function addedMarks(before: StaffLayout, after: StaffLayout): AddedMarks {
-  return { ties: added(before.ties, after.ties, tieKey), slurs: added(before.slurs, after.slurs, slurKey), graces: added(before.graces, after.graces, graceKey), ornaments: added(before.ornaments ?? [], after.ornaments ?? [], (o) => [o.system, r(o.x), r(o.y), o.kind].join(':')), octaves: addedOctaves(before, after), fingers: addedFingers(before, after) };
+  // an octave line writes nothing else; the curves near it only make room for it, which is no new curve (core_09.AC110)
+  const octaves = addedOctaves(before, after);
+  if (octaves.length > 0) return { ...NO_MARKS, octaves };
+  return { ties: added(before.ties, after.ties, tieKey), slurs: added(before.slurs, after.slurs, slurKey), graces: added(before.graces, after.graces, graceKey), ornaments: added(before.ornaments ?? [], after.ornaments ?? [], (o) => [o.system, r(o.x), r(o.y), o.kind].join(':')), octaves, fingers: addedFingers(before, after) };
 }
 
 /** No marks: what a refused edit adds. */
