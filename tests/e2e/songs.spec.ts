@@ -128,11 +128,47 @@ test.describe('songs made of pieces', () => {
     expect(await partsOff(page)).toEqual(['outro']);
     expect(await sceneTexts(page, 'song')).toContain('One part must stay on.');
     // the Verse label in the strip takes both verses out at once
-    await clickButton(page, 'song', await sceneButton(page, 'song', 'Verse'));
+    await clickButton(page, 'song', await sceneButton(page, 'song', 'Verse 2/2'));
     await expect.poll(() => partsOff(page)).toEqual(['outro', 'verse-1', 'verse-2']);
     // the switches are this player's, kept across a reload
     await openGame(page);
     expect(await partsOff(page)).toEqual(['outro', 'verse-1', 'verse-2']);
+    expectNoErrors(errors);
+  });
+
+  const setPartsOff = (page: Page, off: string[]) => page.evaluate(async (ids) => {
+    await window.__game.registry.get('context').profiles.setSongPartsOff('morning-song', ids);
+    (window.__game.scene.getScene('song') as unknown as { redraw(): void }).redraw();
+  }, off);
+
+  test('ft_1_36.AC9 ft_1_36.AC20 with a part off the song\'s stars are pale and say why when pressed; a label says how many of its parts are on, and gives a mixed choice back by a third press', async ({ page }) => {
+    const errors = await openGame(page);
+    await openSongPage(page);
+    const paleStars = () => page.evaluate(() => (window.__game.scene.getScene('song') as unknown as { root: { list: { name: string; alpha: number }[] } }).root.list.filter((o) => o.name === 'starsWait' && o.alpha < 1).length);
+    const label = (name: string) => sceneButton(page, 'song', name);
+    expect(await paleStars()).toBe(0);
+    // a blank that is off changes nothing of the stars: it is not written yet
+    await setPartsOff(page, ['verse-1']);
+    await expect.poll(() => label('Verse 1/2')).toBeGreaterThanOrEqual(0);
+    expect(await paleStars()).toBe(0);
+    await setPartsOff(page, ['verse-1', 'outro']);
+    await expect.poll(paleStars).toBe(5);
+    if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/song-part-off.png` });
+    await clickButton(page, 'song', await label('Stars need all parts on.'));
+    await expect.poll(() => sceneTexts(page, 'song')).toContain('Stars need all parts on.');
+    if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/song-part-off-why.png` });
+    await clickButton(page, 'song', await label('Verse 1/2'));
+    await expect.poll(() => partsOff(page)).toEqual(['outro']);
+    await clickButton(page, 'song', await label('Verse 2/2'));
+    await expect.poll(async () => [...await partsOff(page)].sort()).toEqual(['outro', 'verse-1', 'verse-2']);
+    await clickButton(page, 'song', await label('Verse 0/2'));
+    await expect.poll(() => partsOff(page)).toEqual(['verse-1', 'outro']);
+    // the verses' group off: none of them is in the song, and a press says why, also when the group is folded
+    await setPartsOff(page, ['middle']);
+    await expect.poll(() => label('Verse 0/2')).toBeGreaterThanOrEqual(0);
+    await clickButton(page, 'song', await label('Verse 0/2'));
+    await expect.poll(() => sceneTexts(page, 'song')).toContain('Its group is off.');
+    expect(await partsOff(page)).toEqual(['middle']);
     expectNoErrors(errors);
   });
 
