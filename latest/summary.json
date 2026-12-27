@@ -1,7 +1,7 @@
 {
- "date": "2026-12-22",
- "commit": "68541d4",
- "tests": 10364,
+ "date": "2026-12-27",
+ "commit": "29b7c4a",
+ "tests": 18732,
  "areas": [
   {
    "area": "autoplay-templates",
@@ -18,7 +18,8 @@
    "killed": 1370,
    "timeout": 11,
    "survived": 389,
-   "noCoverage": 50
+   "noCoverage": 50,
+   "date": "2026-12-22"
   },
   {
    "area": "core-rest",
@@ -31,20 +32,19 @@
   },
   {
    "area": "difficulty",
-   "score": 0.864,
-   "killed": 705,
-   "timeout": 30,
-   "survived": 109,
-   "noCoverage": 7
+   "score": 0.889,
+   "killed": 905,
+   "timeout": 36,
+   "survived": 114,
+   "noCoverage": 4
   },
   {
    "area": "editor-text",
-   "score": 0.809,
-   "killed": 6180,
+   "score": 0.733,
+   "killed": 6853,
    "timeout": 98,
-   "survived": 1328,
-   "noCoverage": 156,
-   "date": "2026-12-22"
+   "survived": 2339,
+   "noCoverage": 192
   },
   {
    "area": "fingering",
@@ -52,7 +52,8 @@
    "killed": 602,
    "timeout": 69,
    "survived": 93,
-   "noCoverage": 13
+   "noCoverage": 13,
+   "date": "2026-12-22"
   },
   {
    "area": "import-trainer",
@@ -65,12 +66,11 @@
   },
   {
    "area": "io",
-   "score": 0.646,
-   "killed": 2640,
-   "timeout": 68,
-   "survived": 944,
-   "noCoverage": 540,
-   "date": "2026-12-22"
+   "score": 0.66,
+   "killed": 4034,
+   "timeout": 188,
+   "survived": 1505,
+   "noCoverage": 666
   },
   {
    "area": "judge-learn",
@@ -96,7 +96,8 @@
    "killed": 411,
    "timeout": 5,
    "survived": 105,
-   "noCoverage": 3
+   "noCoverage": 3,
+   "date": "2026-12-22"
   },
   {
    "area": "piece-abc",
@@ -117,13 +118,12 @@
    "date": "2026-12-22"
   },
   {
-   "area": "progression-chart",
-   "score": 0.847,
-   "killed": 3545,
-   "timeout": 62,
-   "survived": 553,
-   "noCoverage": 101,
-   "date": "2026-12-22"
+   "area": "progression",
+   "score": 0.865,
+   "killed": 2995,
+   "timeout": 18,
+   "survived": 441,
+   "noCoverage": 29
   },
   {
    "area": "tools-analysis",
@@ -131,15 +131,16 @@
    "killed": 5546,
    "timeout": 55,
    "survived": 1890,
-   "noCoverage": 587
+   "noCoverage": 587,
+   "date": "2026-12-22"
   },
   {
    "area": "tools-import",
-   "score": 0.621,
-   "killed": 2328,
+   "score": 0.625,
+   "killed": 2366,
    "timeout": 57,
-   "survived": 1106,
-   "noCoverage": 350
+   "survived": 1105,
+   "noCoverage": 351
   },
   {
    "area": "tools-rest",
@@ -156,7 +157,8 @@
    "killed": 2896,
    "timeout": 36,
    "survived": 860,
-   "noCoverage": 52
+   "noCoverage": 52,
+   "date": "2026-12-22"
   },
   {
    "area": "world",
