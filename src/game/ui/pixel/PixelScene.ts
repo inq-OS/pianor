@@ -2392,10 +2392,11 @@ export abstract class PixelScene extends Phaser.Scene {
     return [];
   }
 
-  /** Stops the play here as the piano's notes do (ft_1_90 rule 11), if it can be stopped now; what it returns lets it go on. */
+  /** Stops the play here as the piano's notes do (ft_1_90 rule 11), if it can be stopped now; what it returns lets it go on, or asks it anew where it could not be. */
   holdPlayHere(): () => void {
     const play = this.playedHere();
-    if (!play || play.when?.() === false || play.asks?.()) return () => undefined;
+    if (!play || play.asks?.()) return () => undefined;
+    if (play.when?.() === false) return () => play.anew?.();
     play.held?.();
     return () => play.back?.();
   }
