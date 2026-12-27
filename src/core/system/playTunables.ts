@@ -167,6 +167,8 @@ export const PLAY_TUNABLES: readonly Tunable[] = [
     newFirstTry: { feature: 'core_22', note: 'Share of the new ones right at the first key', unit: 'share', min: 0.5, max: 1, step: 0.01 },
     itemAnswers: { feature: 'core_22', note: 'Answers each new item needs of its own', unit: 'count', min: 0, max: 20, step: 1 },
     itemFirstTry: { feature: 'core_22', note: 'Least share of those right at the first key', unit: 'share', min: 0, max: 1, step: 0.05 },
+    ownAnswers: { feature: 'core_22', note: 'Where a level adds several items: latest answers each is judged by alone', unit: 'count', min: 1, max: 40, step: 1 },
+    ownFirstTry: { feature: 'core_22', note: 'Least share of those right at the first key', unit: 'share', min: 0, max: 1, step: 0.05 },
     days: { feature: 'core_22', note: 'Different days the answers must span', unit: 'days', min: 1, max: 14, step: 1 },
     secondDayEvery: { feature: 'core_22', note: 'Every such level also needs its new items answered on a second day', unit: 'levels', min: 1, max: 50, step: 1 },
     speedFactor: { feature: 'core_22', note: 'New keys answered in at most this many times the student\'s time on known ones', unit: 'factor', min: 1, max: 5, step: 0.1 },

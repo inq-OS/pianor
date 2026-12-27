@@ -23,6 +23,10 @@ export const LEVEL_RISE = {
   itemAnswers: 3,
   /** The least share of those right at the first try; under it the level waits. AX-3 provisional. */
   itemFirstTry: 0.5,
+  /** Where a level adds several items, each is read by its own latest answers, this many or the fewer there are (not on the ear ladder), so the often asked never speak for the seldom asked. AX-3 provisional. */
+  ownAnswers: 10,
+  /** The least share of those right at the first try: with fewer than seven, all of them, so a key read clean waits for no more answers. AX-3 provisional. */
+  ownFirstTry: 0.85,
   /** The newest days the answers must span: one lucky day never raises a level, the bar is held on two. AX-3 provisional. */
   days: 2,
   /** The share right at the first try (mastery-learning practice puts it at 90 to 95; the grades of the auto-player sweep pick the upper end). */
@@ -71,9 +75,6 @@ function count(record: PracticeRecord, items: ReadonlySet<string>, days: Readonl
   return { asked, right, days: seen };
 }
 
-/** How often the item was ever asked. */
-const answersOf = (record: PracticeRecord, item: string): number => Object.values(record.items[item]?.days ?? {}).reduce((sum, [n]) => sum + n, 0);
-
 /** The item's latest answers, whole days from the newest back until they are `answers` or more, or all there are. */
 export function latestAnswers(record: PracticeRecord, item: string, answers: number): { asked: number; right: number } {
   let asked = 0, right = 0;
@@ -89,6 +90,12 @@ export function latestAnswers(record: PracticeRecord, item: string, answers: num
 function mostlyMissed(record: PracticeRecord, item: string): boolean {
   const { asked, right } = latestAnswers(record, item, LEVEL_RISE.itemAnswers);
   return asked >= LEVEL_RISE.itemAnswers && right < LEVEL_RISE.itemFirstTry * asked;
+}
+
+/** Whether the item's own latest answers show it read, whatever the level's other new items do. */
+function readByItself(record: PracticeRecord, item: string): boolean {
+  const { asked, right } = latestAnswers(record, item, LEVEL_RISE.ownAnswers);
+  return asked >= LEVEL_RISE.itemAnswers && right >= LEVEL_RISE.ownFirstTry * asked;
 }
 
 /** The record's items a branch grows from (rule 19), among the ladders given: they count toward its answers, as the levels below do. */
@@ -115,7 +122,7 @@ function fastEnough(record: PracticeRecord, added: ReadonlySet<string>, known: R
 
 /**
  * Whether the record passes level `level` (rule 14): its latest forty answers over two days, 95 in 100 right, twenty of them
- * on its new items and nine in ten of those right, each new item answered a few times and none mostly missed (on the ear ladder one never asked holds nothing back: the ear trainer's own table picks what it asks, not the level), a reading level's new keys without long hesitation. `ladders` holds the branches a branch grows from, whose items count among the forty but are never required.
+ * on its new items and nine in ten of those right, none of the new items mostly missed and, where there are several, each read by its own latest answers (on the ear ladder one never asked holds nothing back: the ear trainer's own table picks what it asks, not the level), a reading level's new keys without long hesitation. `ladders` holds the branches a branch grows from, whose items count among the forty but are never required.
  */
 export function passesLevel(ladder: Ladder, record: PracticeRecord, level: number, ladders: readonly Ladder[] = []): boolean {
   const allowed = new Set([...grownFrom(ladder, ladders), ...levelItems(ladder, level)]);
@@ -135,7 +142,7 @@ export function passesLevel(ladder: Ladder, record: PracticeRecord, level: numbe
   const fresh = count(record, added, window);
   if (needNew > 0 && (fresh.asked < needNew || fresh.right < LEVEL_RISE.newFirstTry * fresh.asked)) return false;
   if ([...added].some((item) => mostlyMissed(record, item))) return false;
-  if (ladder.kind !== 'ear' && [...added].some((item) => answersOf(record, item) < LEVEL_RISE.itemAnswers)) return false;
+  if (ladder.kind !== 'ear' && added.size > 1 && ![...added].every((item) => readByItself(record, item))) return false;
   if (level % LEVEL_RISE.secondDayEvery === 0) {
     const onDays = count(record, added.size > 0 ? added : allowed, allDays).days;
     if (onDays.size < 2) return false;
