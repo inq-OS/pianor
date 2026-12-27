@@ -63,9 +63,24 @@ export interface IdeaRequest {
   readonly problem: (bars: readonly PlacedBar[]) => string | null;
   /** How little a voice likes a tune, 0 where nobody's is asked. */
   readonly dislike: (bars: readonly PlacedBar[]) => number;
+  /** What was worked out for the tunes before in the same stock (all but this tune's own plan): never changes a tune, only how soon it is made. */
+  readonly memory?: IdeaMemory;
   /** Drafts in one rhythm where `dislike` rules many out (`MORE_DRAFTS`); without it `DRAFTS`. */
   readonly drafts?: number;
 }
+
+/** The placements that may be picked at one place, in the list's order, with their weights and the sum of them. */
+interface Ways {
+  readonly notes: readonly IdeaNotes[];
+  readonly weights: readonly number[];
+  readonly all: number;
+}
+/** What the picks of one stock come to, read once: the chance of each placement in a list over a chord, and the ways on from a note. */
+export interface IdeaMemory {
+  readonly fits: Map<string, Float64Array>;
+  readonly ways: Map<string, Ways>;
+}
+export const ideaMemory = (): IdeaMemory => ({ fits: new Map(), ways: new Map() });
 
 /** What a bar does: says the idea, says it again moved or changed, the same notes, its rhythm on other notes, runs on, or closes. */
 type Part = 'idea' | 'again' | 'same' | 'rhythm' | 'line' | 'close';
@@ -146,9 +161,10 @@ export interface IdeaTune {
 }
 
 export class IdeaComposer {
-  /** The chance of each placement in a list over a chord, by the cell's slots it fills. */
-  private readonly fits = new Map<string, Float64Array>();
-  constructor(private readonly r: IdeaRequest, private readonly random: Random) {}
+  private readonly memory: IdeaMemory;
+  constructor(private readonly r: IdeaRequest, private readonly random: Random) {
+    this.memory = r.memory ?? ideaMemory();
+  }
 
   private inChord(note: number, chord: number): boolean {
     return [0, 2, 4].includes((((this.r.degree(note) - chord) % 7) + 7) % 7);
@@ -165,12 +181,13 @@ export class IdeaComposer {
     }, 1);
   }
 
+  /** The chance of each placement in a list over a chord, by the cell's slots it fills (`id`). */
   private fit(id: string, list: readonly IdeaNotes[], slots: readonly Slot[], chord: number | null): Float64Array {
     const key = `${id}/${chord ?? 0}`;
-    let found = this.fits.get(key);
+    let found = this.memory.fits.get(key);
     if (!found) {
       found = Float64Array.from(list, (o) => (o.ok ? Math.sqrt(o.pieces) * (o.shows ? SHOWS : 1) * (chord === null ? 1 : this.tells(o.notes, slots, chord)) : 0));
-      this.fits.set(key, found);
+      this.memory.fits.set(key, found);
     }
     return found;
   }
@@ -186,13 +203,35 @@ export class IdeaComposer {
   }
 
   private pick(id: string, list: readonly IdeaNotes[], slots: readonly Slot[], chord: number | null, before: number | null, target: readonly [number | null, number] | null, onto: number | null): IdeaNotes | null {
-    const fit = this.fit(id, list, slots, chord);
-    const weights = list.map((o, i) => (fit[i]! > 0 && this.endsOn(o.notes, before, target) ? fit[i]! * this.joint(before, o.notes[0]!) * (onto === null ? 1 : this.joint(o.notes.at(-1)!, onto)) : 0));
-    const all = weights.reduce((a, b) => a + b, 0);
+    const { notes, weights, all } = this.ways(id, list, slots, chord, before, target, onto);
     if (!(all > 0)) return null;
     let at = this.random.next() * all;
-    const found = weights.findIndex((w) => w > 0 && (at -= w) <= 0);
-    return list[found >= 0 ? found : weights.lastIndexOf(Math.max(...weights))]!;
+    const found = weights.findIndex((w) => (at -= w) <= 0);
+    return notes[found >= 0 ? found : weights.lastIndexOf(Math.max(...weights))]!;
+  }
+
+  /** The placements that may stand between two notes and end on a target, weighed: the same places come back in every draft. */
+  private ways(id: string, list: readonly IdeaNotes[], slots: readonly Slot[], chord: number | null, before: number | null, target: readonly [number | null, number] | null, onto: number | null): Ways {
+    const key = `${id}/${chord}/${before}/${target ? `${target[0]},${target[1]}` : ''}/${onto}`;
+    let found = this.memory.ways.get(key);
+    if (!found) {
+      const fit = this.fit(id, list, slots, chord);
+      const notes: IdeaNotes[] = [], weights: number[] = [], joints = new Map<number, number>();
+      let all = 0;
+      for (const [i, o] of list.entries()) {
+        const first = o.notes[0]!;
+        let joint = joints.get(first);
+        if (joint === undefined) joints.set(first, (joint = this.joint(before, first)));
+        if (!(fit[i]! > 0 && joint > 0) || !this.endsOn(o.notes, before, target)) continue;
+        const weight = fit[i]! * joint * (onto === null ? 1 : this.joint(o.notes.at(-1)!, onto));
+        if (!(weight > 0)) continue;
+        notes.push(o);
+        weights.push(weight);
+        all += weight;
+      }
+      this.memory.ways.set(key, (found = { notes, weights, all }));
+    }
+    return found;
   }
 
   /** New notes for a bar: one figure of the whole bar, or one a beat; `onto` is the note after it, where that is known. */
@@ -230,7 +269,7 @@ export class IdeaComposer {
       if (joint === 0) continue;
       for (const turn of from.notes.length > 1 ? [0, -2, -1, 1, 2] : [0]) {
         const notes = from.notes.map((n, i) => n + by + (i === from.notes.length - 1 ? turn : 0));
-        if (notes.join() === last.join() || !this.endsOn(notes, before, target)) continue;
+        if (!this.endsOn(notes, before, target) || (notes.length === last.length && notes.every((n, i) => n === last[i]))) continue;
         const o = this.r.placed(notes);
         if (!o?.ok) continue;
         ways.push([{ notes, figures: turn === 0 ? from.figures : o.figure ? [o.figure.id] : [] }, joint * MOVED[Math.abs(by)]! * (turn === 0 ? 1 : CHANGED) * this.tells(notes, own, chord) * (o.shows ? SHOWS : 1)]);
@@ -336,9 +375,8 @@ export class IdeaComposer {
     return (before.length > 0 && Math.abs(close[0]! - before.at(-1)!) >= 3 ? JUMPS_HOME : 0) + (early ? EARLY_TOP : 0);
   }
 
-  /** What reads badly in a tune, 0 for nothing; Infinity for one that may not be shown. */
+  /** What reads badly in a tune, 0 for nothing. */
   private cost(bars: readonly Bar[]): number {
-    if (this.r.problem(bars)) return Infinity;
     const { half } = this.r;
     const notes = bars.flatMap((b) => b.notes);
     const top = Math.max(...notes), low = Math.min(...notes);
@@ -399,8 +437,10 @@ export class IdeaComposer {
       const rhythm = this.rhythm(plan);
       for (let j = 0; rhythm && j < (this.r.drafts ?? DRAFTS); j++) {
         const bars = this.draft(plan, rhythm);
-        const cost = bars ? this.cost(bars) : Infinity;
-        if (bars && cost < (best?.cost ?? Infinity)) best = { cost, bars };
+        if (!bars) continue;
+        const cost = this.cost(bars);
+        // the checks take longest, so only a tune that would be kept is held to them
+        if (cost < (best?.cost ?? Infinity) && !this.r.problem(bars)) best = { cost, bars };
       }
     }
     return best && {
