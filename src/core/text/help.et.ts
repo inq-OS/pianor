@@ -493,9 +493,9 @@ export const helpTextEt: Record<keyof typeof helpText, string> = {
   'help.songs.what': 'Pikem muusika, osadeks jagatud.',
   'help.songs.do': 'Vajuta pealkirja, et näha selle osi, või kolmnurka, et kõike mängida.',
   'help.songs.end': 'Laul avaneb. Nool nurgas toob tagasi.',
-  'help.songs.at.new': 'Sinu oma uus laul.',
+  'help.songs.at.new': 'Sinu oma uus laul. Kuldne järjehoidja lisab laulu failist.',
   'help.songs.at.play': 'Mängi kogu laulu.',
-  'help.songs.at.stats': 'Kuidas seda on mängitud.',
+  'help.songs.at.stars': 'Kui raske see on: rohkem punaseid tähti, raskem. Vajuta, et näha lähemalt.',
   'help.songs.at.book': 'Tagasi üksikute lugude juurde.',
 
   'help.song.title': 'Laul',
