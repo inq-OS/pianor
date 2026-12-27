@@ -1,5 +1,6 @@
 import type { Chart } from '../chart';
 import { beatQuarters, meterAt, MS_PER_MINUTE, msPerBeat, nearerGapMs, pulsesPerBar, pulseTicks } from '../chart';
+import { bpmAt } from '../chart/words';
 import type { JudgeEvent } from '../judge/types';
 import { groupBeatsOf } from '../transport/transport';
 import { paceMark, paceOff, type PaceMark } from '../layout/beat';
@@ -18,7 +19,7 @@ export interface LearnPace {
   beatQuarters?: number;
   /** The beats that start a group in an odd meter (core_09.AC99). */
   groupBeats?: number[];
-  /** A quarter note at the student's pace, in ms; null before a pace is known. */
+  /** A quarter note at the student's pace where the latest key stands, in ms (longer in a slower part of a song); null before a pace is known. */
   beatMs: number | null;
   /** The latest key played: its tick in the chart played, its place in beats (pulses) from its bar's first beat, its time, and its mark against the pace (none when a wrong key was played in its gap). */
   press: { tick: number; place: number; atMs: number; mark: PaceMark | null } | null;
@@ -50,7 +51,8 @@ export function learnPace(chart: Chart, events: readonly JudgeEvent[], baselineB
   const pulse = quarters === 1 ? {} : { beatQuarters: quarters }, groups = groupBeatsOf(meter);
   const ownBpm = runTempo(chart, events)?.bpm ?? null;
   const bpm = ownBpm ?? (baselineBpm !== null && baselineBpm > 0 ? baselineBpm : null);
-  const beatMs = bpm === null ? null : msPerBeat(bpm);
+  // the pace is one share of the written tempo, whatever that is where the student plays (a song's slower part)
+  const beatMs = bpm === null ? null : msPerBeat((bpm * bpmAt(chart.tempoMap, last?.tick ?? 0)) / chart.tempoMap[0]!.bpm);
   if (!last) return { beats, ...pulse, ...groups, beatMs, press: null };
   const place = placeInBar(chart, last.bar, last.tick, beats);
   const before = points[points.length - 2];

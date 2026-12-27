@@ -6,7 +6,7 @@ import type { Rect } from './rect';
  * The main menu (ft_1_07, the first screen). The lantern over Keri fills the whole screen, with no
  * lower section and the lantern on the right; on the left the players are written one under the other on a sheet of parchment, as the 1991 game would
  * do it rather than plain box buttons. A line for each player; the next empty line is the outline of a button with "+";
- * at the sheet's head, over the names, the bare piano (a button with a picture of a keyboard) and the gear (credits and
+ * at the sheet's head, over the names, the own pieces (a button with a picture of a keyboard) and the gear (credits and
  * admin are in the settings), which stay where they are whatever the number of players. The sheet is the parchment scroll
  * every menu shares (`paint/parchmentScroll.ts`): `roll` is the room over its head its roll takes, `foot` the room under
  * the last line. No heading (the sheet says it is the choice
@@ -42,7 +42,7 @@ export interface MainMenuInput {
   /** How many players the device has, and whether one more may be added. */
   players: number;
   canAdd: boolean;
-  /** Whether the bare piano is offered. */
+  /** Whether the keyboard (the own pieces) is offered. */
   piano: boolean;
 }
 
@@ -56,7 +56,7 @@ export interface MainMenuLayout {
   /** The outlined "+" on the next free line, or null when no player may be added. */
   add: Rect | null;
   /**
-   * The bare piano, the academic hat and the gear, side by side at the sheet's head, the gear on the right and the hat in the
+   * The keyboard of the own pieces, the academic hat and the gear, side by side at the sheet's head, the gear on the right and the hat in the
    * room between: the same places whatever is written under them, with the piano or without it.
    */
   piano: Rect | null;
