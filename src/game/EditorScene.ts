@@ -25,7 +25,7 @@ import { ORNAMENT_KINDS } from '../core/chart/ornaments';
 import { ORNAMENT_STROKES } from './ui/staff/glyphs';
 import { graceFromKey, graceFromPlace, removeGrace, takesGrace } from '../core/editor/graces';
 import { BAR_NUMBER, barNumbersToShow, barOfNumberAt, type BarNumber } from '../core/layout/barNumbers';
-import { addedMarks, NO_MARKS, pendingArc, slurPoints, tiePoints, type AddedMarks } from '../core/layout/preview';
+import { addedMarks, NO_MARKS, pendingArc, replacedMarks, slurPoints, tiePoints, type AddedMarks } from '../core/layout/preview';
 import Phaser from 'phaser';
 import { strokePolyline } from './ui/staff/polyline';
 import { DIGITS } from './ui/staff/glyphs';
@@ -298,7 +298,7 @@ export class EditorScene extends PixelScene {
   /** The note an octave line or a wedge starts on while its last note is asked for (core_09.AC110, AC111). */
   private lineFrom: { ref: NoteRef; kind: NoteLine } | null = null;
   /** The last pick preview laid out (d286): the piece it was made on, its target and the marks the click would add. */
-  private previewCache: { piece: EditorPiece; key: string; marks: AddedMarks } | null = null;
+  private previewCache: { piece: EditorPiece; key: string; marks: AddedMarks; gone: AddedMarks } | null = null;
   /** Where a menu item's preview is drawn while the pointer rests on it (d286). */
   private itemGhost: Phaser.GameObjects.Graphics | null = null;
   /** The repeat item's pick: waiting for the bar the repeat starts on, then for the bar it ends on. */
@@ -880,6 +880,21 @@ export class EditorScene extends PixelScene {
     else if (this.repeatPick) this.previewRepeat(this.ghost, this.layout, this.repeatPick.startBar, this.repeatBarAt(p));
   }
 
+  /** The pick's mark to the note the arrows brought the cursor to, as for the pointer on it; none on an empty place. */
+  private previewPickAtCursor(): void {
+    if (!this.pickWaits() || !this.keyCursor) return;
+    this.ghost?.clear();
+    const end = this.pickNoteAt(this.keyCursor);
+    if (end) this.previewPick(this.input.activePointer, { kind: 'note', noteIndex: this.indexOf(end) });
+  }
+
+  /** The note a pick ends on at the cursor: the arrows keep the cursor's own height, so it is the note of that beat nearest to it. */
+  private pickNoteAt(c: KeyCursor): NoteRef | null {
+    const away = (n: NoteRef) => Math.abs(midiOf(n.step, n.octave) - midiOf(c.step, c.octave));
+    const chord = this.piece.notes.filter((n) => n.hand === c.hand && n.bar === c.bar && n.start === c.start);
+    return chord.length > 0 ? chord.reduce((a, b) => (away(b) < away(a) ? b : a)) : null;
+  }
+
   /** A waiting tie or slur (ft_1_02d.AC25): its first note ringed, and the curve to the note under the pointer or to the pointer. */
   private previewArc(g: Phaser.GameObjects.Graphics, layout: StaffLayout, fromRef: NoteRef, p: Phaser.Input.Pointer, hit: Hit | null): void {
     const S = layout.staffSpace;
@@ -909,7 +924,7 @@ export class EditorScene extends PixelScene {
     if (from && layout.systems[from.system]?.page === this.page) g.lineStyle(Math.max(1, S * 0.12), DEFAULT_THEME.cursor, 0.9).strokeEllipse(from.x, this.staffTop + from.y, from.headRx * 2 + S * 0.6, from.headRy * 2 + S * 0.6);
     // off a note a click only ends the pick, so no line is shown there
     const into = hit?.kind === 'note' ? this.refOf(hit.noteIndex) : null;
-    if (into && hit?.kind === 'note') this.drawMarks(g, layout, this.marksOf(`line:${kind}:${hit.noteIndex}`, () => lineInto(this.piece, ref, into, kind)));
+    if (into && hit?.kind === 'note') this.drawEdit(g, layout, `line:${kind}:${hit.noteIndex}`, () => lineInto(this.piece, ref, into, kind));
   }
 
   /** A waiting pre-note (ft_1_02d.AC26): the small head the click would write, at the pitch under the pointer. */
@@ -997,7 +1012,7 @@ export class EditorScene extends PixelScene {
     return (on) => {
       const g = this.itemGhostGraphics();
       g.clear();
-      if (on && this.layout) this.drawMarks(g, this.layout, this.marksOf(key, edit));
+      if (on && this.layout) this.drawEdit(g, this.layout, key, edit);
     };
   }
 
@@ -1067,9 +1082,17 @@ export class EditorScene extends PixelScene {
   private marksOf(key: string, edit: () => Edit): AddedMarks {
     if (this.previewCache?.piece === this.piece && this.previewCache.key === key) return this.previewCache.marks;
     const made = edit();
-    const marks = made.ok && this.layout ? addedMarks(this.layout, editorStaff(made.piece, toChart(made.piece, { id: this.id ?? DRAFT_ID }), this.staffViewport())) : NO_MARKS;
-    this.previewCache = { piece: this.piece, key, marks };
+    const after = made.ok && this.layout ? editorStaff(made.piece, toChart(made.piece, { id: this.id ?? DRAFT_ID }), this.staffViewport()) : null;
+    const marks = after ? addedMarks(this.layout!, after) : NO_MARKS;
+    this.previewCache = { piece: this.piece, key, marks, gone: after ? replacedMarks(this.layout!, after) : NO_MARKS };
     return marks;
+  }
+
+  /** What an edit writes in the cursor's blue, and in red the wedge or mark that gives way to it (core_09.AC111, AC112). */
+  private drawEdit(g: Phaser.GameObjects.Graphics, layout: StaffLayout, key: string, edit: () => Edit): void {
+    const marks = this.marksOf(key, edit);
+    this.drawMarks(g, layout, this.previewCache!.gone, DEFAULT_THEME.wrong);
+    this.drawMarks(g, layout, marks);
   }
 
   /** What an action at `hit` changes: the chord under it or in its column, a placed rest, or the room a new note takes. */
@@ -1347,6 +1370,7 @@ export class EditorScene extends PixelScene {
     else if (enter) this.enterKey(c, e.shiftKey, ctrl, e.altKey);
     else if (!shown) this.setKeyCursor(c);
     else this.arrowKey(c, code, ctrl, e.shiftKey);
+    this.previewPickAtCursor();
     return true;
   }
 
@@ -1408,6 +1432,11 @@ export class EditorScene extends PixelScene {
    * note or the bar line, or makes the note there that long (ft_1_02d.AC22).
    */
   private enterKey(c: KeyCursor, shift: boolean, ctrl: boolean, alt = false): void {
+    // while a tie, a slur or a line waits for its last note, Enter takes the one under the cursor (core_09.AC111)
+    if (this.pickWaits() && !shift && !ctrl) {
+      const end = this.pickNoteAt(c);
+      return end ? this.endPick(end) : this.say(this.pickMessage());
+    }
     // on a placed rest Enter makes it a step longer and Ctrl + Enter moves on, as on a note (ft_1_02d.AC17, AC22)
     const rest = shift ? undefined : this.restAt(c);
     if (rest) {
@@ -1931,7 +1960,8 @@ export class EditorScene extends PixelScene {
         label: t(`editor.wedge.${kind}`), icon: itemPicture(`wedge.${kind}`), fineIcon: true, active: lit, apart: !sel && i === 0,
         tooltip: t(lit ? 'editor.wedge.remove' : sel ? `editor.wedge.${kind}.bars` : `editor.wedge.${kind}.tip`),
         preview: lit ? this.removalPreview(edit) : this.itemPreview(`wedge:${kind}:${span}`, edit),
-        onPick: () => (sel ? this.apply(edit(), null) : lit ? this.apply(edit(), ref) : this.armLine(kind)),
+        // a note pressed inside the bars stays selected, so the bubble opened again has the same slots
+        onPick: () => (sel || lit ? this.apply(edit(), ref) : this.armLine(kind)),
       };
     });
   }
@@ -1947,7 +1977,7 @@ export class EditorScene extends PixelScene {
     if (!sel || !hand) return [];
     const marks = NOTE_MARKS.filter((kind) => kind !== 'fermata').flatMap((kind, i): MenuItem[] => {
       const edit = () => toggleMarkBars(this.piece, hand, sel, kind);
-      return edit().ok ? [this.markItem(kind, markOverBars(this.piece, hand, sel, kind), `${hand}${sel.from}-${sel.to}`, edit, null, i === 0)] : [];
+      return edit().ok ? [this.markItem(kind, markOverBars(this.piece, hand, sel, kind), `${hand}${sel.from}-${sel.to}`, edit, this.selected, i === 0)] : [];
     });
     return [...this.wedgeItems(), ...marks];
   }

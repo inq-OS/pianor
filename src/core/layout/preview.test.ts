@@ -10,7 +10,7 @@ import { wedgeInto } from '../editor/wedges';
 import { tieAll } from '../editor/ties';
 import { emptyPiece, type Edit, type EditorNote, type EditorPiece, type NoteRef } from '../editor/model';
 import { editorStaff } from '../editor/staff';
-import { addedMarks, curvePoints, NO_MARKS, pendingArc, slurPoints, tiePoints } from './preview';
+import { addedMarks, curvePoints, NO_MARKS, pendingArc, replacedMarks, slurPoints, tiePoints } from './preview';
 
 const n = (bar: number, start: number, step: EditorNote['step']): EditorNote => ({ hand: 'RH', bar, start, length: 'quarter', step, octave: 4, alter: 0 });
 /** Right hand: C C E G in bar 0. */
@@ -67,6 +67,10 @@ describe('the preview of a pick (d286)', () => {
     expect(wedge.hairpins[0]!.y - top).toBeCloseTo(wedged.hairpins![0]!.y - wedged.systems[0]!.staves[0]!.topLineY);
     const dotted = layoutOf(made(toggleMark(slurred, at(960, 'E'), 'staccato')));
     expect(addedMarks(plain, dotted)).toEqual({ ...NO_MARKS, articulations: [expect.objectContaining({ note: 2, kind: 'staccato' })] });
+    // the mark that gives way, as it stands now
+    const accented = made(toggleMark(slurred, at(960, 'E'), 'accent'));
+    expect(replacedMarks(layoutOf(accented), layoutOf(made(toggleMark(accented, at(960, 'E'), 'marcato'))))).toEqual({ ...NO_MARKS, articulations: layoutOf(accented).articulations });
+    expect(replacedMarks(plain, wedged)).toEqual(NO_MARKS);
     // taken away: drawn where the staff has it now
     expect(addedMarks(plain, wedged, wedged).hairpins).toEqual(wedged.hairpins);
     expect(addedMarks(plain, dotted, dotted).articulations).toEqual(dotted.articulations);

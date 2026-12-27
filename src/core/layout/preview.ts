@@ -63,6 +63,12 @@ export function addedMarks(before: StaffLayout, after: StaffLayout, on: StaffLay
   return { ties: added(before.ties, after.ties, tieKey), slurs: added(before.slurs, after.slurs, slurKey), graces: added(before.graces, after.graces, graceKey), ornaments: added(before.ornaments ?? [], after.ornaments ?? [], (o) => [o.system, r(o.x), r(o.y), o.kind].join(':')), octaves, hairpins, articulations, fingers: addedFingers(before, after) };
 }
 
+/** The wedges and marks of `before` that an edit writing others takes away with it (a wedge cut short, the accent under a marcato), as they stand now. */
+export function replacedMarks(before: StaffLayout, after: StaffLayout): AddedMarks {
+  const { hairpins, articulations } = addedMarks(after, before, before);
+  return { ...NO_MARKS, hairpins, articulations };
+}
+
 /** No marks: what a refused edit adds. */
 export const NO_MARKS: AddedMarks = { ties: [], slurs: [], graces: [], ornaments: [], octaves: [], hairpins: [], articulations: [], fingers: [] };
 
