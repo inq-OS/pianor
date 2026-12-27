@@ -111,9 +111,12 @@ test.describe('First sight (ft_1_49)', () => {
     await setFrame(2);
     await expect.poll(() => page.evaluate((key) => (window.__game.scene.getScene(key) as unknown as { passage: { level: number } }).passage.level, SCENE)).toBe(2);
     expect((await sceneTexts(page, SCENE)).join(' ')).not.toContain('<');
+    // a piece being learned that is above the student's level
+    await page.evaluate((key) => { (window.__game.scene.getScene(key) as unknown as { learnedTraits(): object }).learnedTraits = () => ({ level: 4 }); }, SCENE);
     await clickButton(page, SCENE, await reachButton(page, SCENE, 'Focus: what the passages train: Any music'));
     const cool = async () => page.evaluate((key) => (window.__game.scene.getScene(key).buttons as { options: { label: string; tooltip?: string } }[]).find((b) => b.options.label === 'Cool jazz, swung')?.options.tooltip, SCENE);
     await expect.poll(cool).toBe('Cool jazz, swung: level 5');
+    expect(await page.evaluate((key) => (window.__game.scene.getScene(key).buttons as { options: { label: string; tooltip?: string } }[]).find((b) => b.options.label === 'Like my piece')?.options.tooltip, SCENE)).toBe('Like my piece: level 4');
     expect(await sceneButton(page, SCENE, 'Level of the passages: 5')).toBeGreaterThanOrEqual(0); // at the head of the styles' row
     await clickButton(page, SCENE, await sceneButton(page, SCENE, 'Cool jazz, swung'));
     await expect.poll(() => sceneTexts(page, SCENE)).toContain('2 < 5');

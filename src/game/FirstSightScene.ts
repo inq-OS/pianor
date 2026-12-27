@@ -588,7 +588,8 @@ export class FirstSightScene extends PixelScene {
   private focusItems(): (MenuItem | null)[] {
     const { kind, widest, style } = this.focus;
     const items: (MenuItem | null)[] = [{ label: t('sight.focus.any'), icon: SIGHT_ICONS.any, active: kind === 'any', tooltip: t('sight.focus.any'), onPick: () => this.setFocus({ kind: 'any' }) }];
-    if (this.learnedTraits()) items.push({ label: t('sight.focus.piece'), icon: TOOL_ICONS.bookOpen, active: kind === 'piece', tooltip: t('sight.focus.piece'), onPick: () => this.setFocus({ kind: 'piece' }) });
+    const piece = this.learnedTraits();
+    if (piece) items.push({ label: t('sight.focus.piece'), icon: TOOL_ICONS.bookOpen, active: kind === 'piece', tooltip: this.focusName(t('sight.focus.piece'), { kind: 'piece', piece }), onPick: () => this.setFocus({ kind: 'piece' }) });
     for (const w of WIDEST) {
       const label = t('sight.focus.intervals', { n: w + 1 });
       items.push({ label: String(w + 1), active: kind === 'intervals' && widest === w, tooltip: this.focusName(label, { kind: 'intervals', widest: w }), onPick: () => this.setFocus({ kind: 'intervals', widest: w }) });
