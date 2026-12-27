@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_PLAYERS } from '../progression/playerNames';
 import { ART_DETAIL, frameCorners } from './frame';
-import { LANTERN_PICTURE, lanternPlan } from './lantern';
+import { LANTERN_PICTURE, LANTERN_SHAPE, lanternPlan } from './lantern';
 import { MAIN_MENU, mainMenuLayout } from './mainMenu';
 import { rectBottom, rectRight, type Rect } from './rect';
 
@@ -26,16 +26,43 @@ describe('the main menu: the lantern over Keri on the whole screen, the players 
   });
 
   it('the names are listed one under the other ("names listed vertically not horizontally"), the outlined "+" on the next free line', () => {
-    const { players, add } = mainMenuLayout({ ...SCREEN, players: 5, canAdd: true, piano: true });
+    const { players, add } = mainMenuLayout({ ...SCREEN, players: 4, canAdd: true, piano: true });
     players.forEach((line, i) => {
       expect(line.x).toBe(players[0]!.x);
       expect(line.y).toBe(players[0]!.y + i * MAIN_MENU.line.h);
     });
-    expect(add).toEqual({ ...players[0]!, y: players[4]!.y + MAIN_MENU.line.h });
+    expect(add).toEqual({ ...players[0]!, y: players[3]!.y + MAIN_MENU.line.h });
     // the first player ever: only the "+", on the first line
     const empty = mainMenuLayout({ ...SCREEN, players: 0, canAdd: true, piano: true });
     expect(empty.players).toEqual([]);
     expect(empty.add).toEqual(players[0]);
+  });
+
+  it('more than five lines stand closer, evenly, still tall enough to press, and all on the sheet', () => {
+    for (const n of [5, 6, MAX_PLAYERS - 1]) {
+      const { players, add, sheet } = mainMenuLayout({ ...SCREEN, players: n, canAdd: true, piano: true });
+      const lines = [...players, add!];
+      for (const [i, line] of lines.entries()) {
+        expect(line.h).toBeLessThan(MAIN_MENU.line.h);
+        expect(line.h).toBeGreaterThanOrEqual(8);
+        expect(line.y).toBe(lines[0]!.y + i * line.h);
+      }
+      expect(rectBottom(lines.at(-1)!)).toBeLessThanOrEqual(rectBottom(sheet));
+    }
+  });
+
+  it('the game\'s name stands in the sky over the sheet, clear of the door, the scroll\'s head and the lantern\'s dome', () => {
+    const { title, door, sheet } = mainMenuLayout({ ...SCREEN, players: 4, canAdd: true, piano: true });
+    const { lantern, horizon } = lanternPlan();
+    expect(overlap(title, door)).toBe(false);
+    expect(rectBottom(title) * ART_DETAIL).toBeLessThan(horizon);
+    // the scroll's roll rises to the right, under the word's line: only the clef's tail and the line's own scroll reach over its head
+    expect(rectBottom(title) - sheet.y).toBeLessThanOrEqual(6);
+    // where the word ends the dome is still narrow: a clear strip of sky lies between them
+    const right = rectRight(title) * ART_DETAIL, foot = rectBottom(title) * ART_DETAIL;
+    const roof = lantern.glass.top - LANTERN_SHAPE.cornice * lantern.ring, up = (roof - foot) / (LANTERN_SHAPE.dome * lantern.ring);
+    const dome = lantern.x - LANTERN_SHAPE.domeWide * lantern.ring * Math.sqrt(Math.max(0, 1 - Math.max(0, up) ** 2));
+    expect(right).toBeLessThan(dome);
   });
 
   it('the sheet is as long as the most players a device keeps, however many are written on it', () => {

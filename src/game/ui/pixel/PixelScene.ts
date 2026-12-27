@@ -646,9 +646,9 @@ export abstract class PixelScene extends Phaser.Scene {
    * top) of a red flourish across it. The roll and curl shrink so the scroll stays on the screen. Call it before what is
    * written on it.
    */
-  protected parchmentScroll(box: Rect, rule?: number): PixelImage {
+  protected parchmentScroll(box: Rect, rule?: number, top = 0): PixelImage {
     const w = box.w * ART_DETAIL, h = box.h * ART_DETAIL, r = rule === undefined ? undefined : rule * ART_DETAIL;
-    const fit = { above: box.y * ART_DETAIL, below: (this.px.height - box.y - box.h) * ART_DETAIL };
+    const fit = { above: (box.y - top) * ART_DETAIL, below: (this.px.height - box.y - box.h) * ART_DETAIL };
     const at = parchmentScrollFrame(w, h, fit).box;
     const key = `parchmentScroll:${w}x${h}:${r}:${fit.above}:${fit.below}`;
     let shadow: Bitmap | null = null;
