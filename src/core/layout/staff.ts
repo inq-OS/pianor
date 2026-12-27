@@ -2066,7 +2066,7 @@ export function layoutStaff(sounding: Chart, options: StaffLayoutOptions): Staff
   const { systems, bars, staffLines, barlines, braces, clefs, keySignature } = placed;
   // the upper staff's names leave the gap once all that stands there has its place
   namesInRows(options, perStaff, systems, S, 'over', [...ornaments, ...articulations]);
-  const repeatSigns = repeatSignsOf(chart, systems, bars, keySignature, S);
+  const repeatSigns = repeatSignsOf(chart, systems, bars, keySignature, timeSignatures, S);
   const endings = endingsOf(chart, systems, bars, noteGlyphs, S);
   clearEndings(endings, lines.octaves, lines.words, S);
   const layout: StaffLayout = {
@@ -2245,15 +2245,18 @@ function endingsOf(chart: Chart, systems: readonly SystemLayout[], bars: readonl
 }
 
 /** Where the repeat signs go (core_09.AC19): a start at its first bar's left edge (after the clef and key at a line start), an end at its last bar's right edge. */
-function repeatSignsOf(chart: Chart, systems: readonly SystemLayout[], bars: readonly BarLayout[], keySignature: readonly KeyAccidentalGlyph[], S: number): NonNullable<StaffLayout['repeatSigns']> {
+function repeatSignsOf(chart: Chart, systems: readonly SystemLayout[], bars: readonly BarLayout[], keySignature: readonly KeyAccidentalGlyph[], times: StaffLayout['timeSignatures'], S: number): NonNullable<StaffLayout['repeatSigns']> {
   const out: NonNullable<StaffLayout['repeatSigns']> = [];
   const sign = (bar: BarLayout | undefined, side: 'start' | 'end') => {
     if (!bar) return;
     const system = systems[bar.system]!;
     const dotYs = system.staves.flatMap((st) => [st.topLineY + 1.5 * S, st.topLineY + 2.5 * S]);
-    // a repeat that starts at a key change inside a line follows the change's signs (core_09.AC57)
-    const signs = keySignature.filter((k) => k.bar === bar.index).map((k) => k.x);
-    const start = signs.length > 0 ? Math.max(...signs) + (KEY_STEP / 2 + 0.2) * S : bar.x;
+    // a repeat that starts at a change of key or time inside a line follows the change's signs (core_09.AC57, AC78)
+    const ends = keySignature.filter((k) => k.bar === bar.index).map((k) => k.x + (KEY_STEP / 2 + 0.2) * S);
+    const meter = meterAt(chart.meterMap, chart.bars[bar.index]!.startTick);
+    const time = times.find((ts) => ts.system === bar.system && ts.x > bar.x && ts.x < bar.x + bar.width);
+    if (time) ends.push(time.x + (timeSignatureWidth(meter) / 2 + 0.5) * S);
+    const start = Math.max(bar.x, ...ends);
     out.push({ system: bar.system, x: side === 'start' ? start : bar.x + bar.width, y1: system.topLineY, y2: system.bottomLineY, side, dotYs });
   };
   for (const r of chart.repeats ?? []) {

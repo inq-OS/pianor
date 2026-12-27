@@ -3889,6 +3889,7 @@ export class EditorScene extends PixelScene {
     // a page turned that drew the screen again (its page buttons or the bar buttons changed) stays turned
     if (this.pageTurnPending) pageTurn = true;
     this.pageTurnPending = false;
+    if (this.panelBarGone()) return this.redraw();
     this.nameSelectedChord();
     this.staffView?.destroy();
     this.drawnPiece = this.piece;
@@ -3920,6 +3921,7 @@ export class EditorScene extends PixelScene {
       const grip = repeatHandleBox(this.layout, this.barSel, this.page);
       if (grip) this.band.fillStyle(DEFAULT_THEME.cursor, 0.9).fillRect(grip.x1, this.staffTop + grip.y1, grip.x2 - grip.x1, grip.y2 - grip.y1);
     }
+    this.drawTimeStart(this.band);
     // the author writes a finger for every note of a chord, so the piece maker shows them all (ft_1_02d.AC33)
     this.staffView = new StaffView(this, drawn, undefined, { noteNames: true, fingers: true, chordFingers: true }, { x: this.staffLeft, y: this.staffTop }, numbers, { x: 0, width: this.scale.width });
     this.staffView.setHandShifts(handShiftMap(this.chart, this.fingerLevel()));
@@ -4126,7 +4128,7 @@ export class EditorScene extends PixelScene {
     // one time in it, never two: the piece's own on the first bar, the time from here on a later one
     if (numbered !== null) {
       const [key, time] = this.fromBarOptions(numbered);
-      const whole: ToolbarItem | null = numbered === 0 || this.meterAuto ? { label: t('editor.timePanel'), icon: TOOL_ICONS.timePanel, onClick: () => this.openPanel('time') } : null;
+      const whole: ToolbarItem | null = numbered === 0 || this.meterAuto ? { label: t('editor.timePanel'), icon: TOOL_ICONS.timePanel, onClick: () => this.openTime(0) } : null;
       return trimSlots([whole, null, null, key!, whole ? null : time!]);
     }
     // the key is changed where it is written: the circle only on the clef or the key signature (ft_1_02d.AC39)
@@ -4382,11 +4384,28 @@ export class EditorScene extends PixelScene {
     return (on) => {
       const g = this.itemGhostGraphics();
       g.clear();
-      const box = on && this.layout ? barBoxes(this.layout, { from: at, to: at })[0] : undefined;
-      if (!box || box.page !== this.page) return;
-      const width = this.layout!.staffSpace * 0.4;
-      g.fillStyle(DEFAULT_THEME.cursor, 0.9).fillRect(box.x1 - width / 2, this.staffTop + box.y1, width, box.y2 - box.y1);
+      if (on) this.drawBarLine(g, at);
     };
+  }
+
+  /** The line the time in the open panel starts at, where the bar stands now (core_09.AC109). */
+  private drawTimeStart(g: Phaser.GameObjects.Graphics): void {
+    if (this.panel === 'time' && this.timeBar > 0) this.drawBarLine(g, this.timeBar);
+  }
+
+  /** Closes the time panel of a bar that is gone (an undo took it), as its steps would write on another bar; whether it did. */
+  private panelBarGone(): boolean {
+    if (this.panel !== 'time' || this.timeBar < this.piece.bars) return false;
+    this.panel = this.meterTry = null;
+    this.timeBar = 0;
+    return true;
+  }
+
+  private drawBarLine(g: Phaser.GameObjects.Graphics, at: number): void {
+    const box = this.layout ? barBoxes(this.layout, { from: at, to: at })[0] : undefined;
+    if (!box || box.page !== this.page) return;
+    const width = this.layout!.staffSpace * 0.4;
+    g.fillStyle(DEFAULT_THEME.cursor, 0.9).fillRect(box.x1 - width / 2, this.staffTop + box.y1, width, box.y2 - box.y1);
   }
 
   /** The signs of the key that starts at bar `at`, shaded red on every staff while the pointer rests on taking the change away (d286). */
@@ -4395,11 +4414,14 @@ export class EditorScene extends PixelScene {
       const g = this.itemGhostGraphics();
       g.clear();
       const layout = this.layout;
-      const signs = layout?.keySignature.filter((k) => k.bar === at) ?? [];
-      if (!on || !layout || signs.length === 0) return;
-      const system = layout.systems[signs[0]!.system]!;
+      const line = layout?.bars[at]?.system;
+      if (!on || !layout || line === undefined) return;
+      const system = layout.systems[line]!;
       if (system.page !== this.page) return;
-      const S = layout.staffSpace, xs = signs.map((k) => k.x);
+      // at the start of a line the line's own signature shows the key; with no sign in it, the clef's place does
+      const inBar = layout.keySignature.filter((k) => k.bar === at);
+      const signs = inBar.length > 0 ? inBar : layout.keySignature.filter((k) => k.system === line && k.bar === undefined);
+      const S = layout.staffSpace, xs = signs.length > 0 ? signs.map((k) => k.x) : layout.clefs.filter((c) => c.system === line).map((c) => c.x + c.w / 2);
       const left = Math.min(...xs) - S * 0.7, width = Math.max(...xs) + S * 0.7 - left;
       for (const staff of system.staves) g.fillStyle(DEFAULT_THEME.wrong, 0.4).fillRect(left, this.staffTop + staff.topLineY - S * 1.5, width, staff.bottomLineY - staff.topLineY + S * 2.5);
     };
@@ -4767,12 +4789,11 @@ export class EditorScene extends PixelScene {
     this.showTimeKeys();
   }
 
-  /** The bar a time from a later bar starts at, in the panel from `x` and as the heavy line on the staff (core_09.AC109); returns where the panel goes on. */
+  /** The bar a time from a later bar starts at, in the panel from `x` (core_09.AC109; the staff draws its line heavy); returns where the panel goes on. */
   private drawFromBar(layer: Phaser.GameObjects.Container, x: number, y: number): number {
     if (this.timeBar === 0) return x;
     const label = this.sceneText(x, y - TEXT_RISE, t('editor.timeFrom.bar', { bar: this.timeBar + (this.piece.pickup === undefined ? 1 : 0) }), { color: C.white, shadow: C.groove });
     layer.add(label);
-    this.barLinePreview(this.timeBar)(true);
     return x + label.width + GROUP_GAP * 2;
   }
 
@@ -4877,6 +4898,8 @@ export class EditorScene extends PixelScene {
     }
     if (this.meterTry && sameMeter(meterAtBar(this.meterTry.piece, this.timeBar), meter)) return;
     this.meterTry = { ...rebar(this.piece, meter, this.timeBar), base: this.piece };
+    // the tried time may move its bar to another page
+    if (this.timeBar > 0) this.follow = this.timeBar;
     this.panel = 'time';
     this.redraw();
   }

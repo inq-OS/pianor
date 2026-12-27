@@ -1515,7 +1515,7 @@ test.describe('piece maker: the left click, the bubble on a note or a rest, and 
     expect((await written(page)).meters).toBeUndefined();
     // the panel and the staff still say where the tried time starts
     expect(await sceneWords(page, 'editor')).toContain('from bar 2');
-    expect(await ghosts(page)).toBeGreaterThan(0);
+    expect(await page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { band: { commandBuffer: unknown[] } }).band.commandBuffer.length)).toBeGreaterThan(0);
     if (process.env.SIGNS_SHOTS) await page.screenshot({ path: `${process.env.SIGNS_SHOTS}/time-try.png` });
     await page.keyboard.press('Enter');
     await expect.poll(async () => (await written(page)).meters).toEqual([{ bar: 1, beats: 3 }]);
@@ -1544,6 +1544,21 @@ test.describe('piece maker: the left click, the bubble on a note or a rest, and 
     await remove('key', 'Remove this change of key');
     await expect.poll(async () => (await written(page)).keys).toBeUndefined();
     expect((await written(page)).notes).toHaveLength(3);
+    expectNoErrors(errors);
+  });
+
+  test('core_09.AC109 the time panel of a later bar closes when an undo takes its bar away', async ({ page }) => {
+    const errors = await openGame(page, EDITOR);
+    await openEditor(page);
+    const bars = async () => (await written(page)).bars;
+    const before = await bars();
+    await selectNote(page, before - 1, 0, 'G');
+    await expect.poll(bars).toBeGreaterThan(before);
+    await page.evaluate((bar) => (window.__game.scene.getScene('editor') as unknown as { openTime(bar: number): void }).openTime(bar), before);
+    await expect.poll(() => panelOf(page)).toBe('time');
+    await clickButton(page, 'editor', await editorButton(page, 'Undo'));
+    await expect.poll(bars).toBe(before);
+    await expect.poll(() => panelOf(page)).toBeNull();
     expectNoErrors(errors);
   });
 
