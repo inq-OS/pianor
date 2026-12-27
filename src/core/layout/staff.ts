@@ -1963,6 +1963,16 @@ function addChordSymbols(layout: StaffLayout, chart: Chart, naming: NoteNaming =
   if (symbols.length > 0) layout.chordSymbols = symbols;
 }
 
+/** Puts the names of the staves whose names stand on `side` in a row each, where that is asked; `marks` stand over the notes. */
+function namesInRows(options: StaffLayoutOptions, perStaff: readonly { notes: readonly NoteGlyph[] }[], systems: readonly SystemLayout[], S: number, side: NameSide, marks: readonly { system: number; staff: number; y: number; height: number }[] = []): void {
+  if (!options.nameRow) return;
+  perStaff.forEach(({ notes }, i) => {
+    if (nameSide(i, perStaff.length) === side) rowNames(notes, systems, S, side, GLYPH.hintGap * S, marks.filter((m) => m.staff === i).map((m) => ({ system: m.system, top: m.y - m.height / 2 })));
+  });
+}
+
+const namesSize = (options: StaffLayoutOptions, notes: readonly NoteGlyph[], S: number): Pick<StaffLayout, 'nameSize'> => (options.nameRow ? { nameSize: nameSize(notes, S) } : {});
+
 /** The chart with its notes where they are printed under an octave line (core_09.AC103), the line itself still to be drawn. */
 const asDrawn = (sounding: Chart): Chart => ({ ...asPrinted(sounding), ...(sounding.directions ? { directions: sounding.directions } : {}) });
 
@@ -2012,7 +2022,7 @@ export function layoutStaff(sounding: Chart, options: StaffLayoutOptions): Staff
     }
   }
   // names in a row under a staff take their dynamic marks along, before anything is placed by them
-  if (options.nameRow) perStaff.forEach((st, i) => { if (nameSide(i, staves.length) === 'under') rowNames(st.notes, placed.systems, S, 'under', GLYPH.hintGap * S); });
+  namesInRows(options, perStaff, placed.systems, S, 'under');
   // Keep the glyph lists in chart order, which is what the judge and the views index by.
   const noteGlyphs = perStaff.flatMap((st) => st.notes).sort((a, b) => a.index - b.index);
   const graceGlyphs = perStaff.flatMap((st) => st.graces).sort((a, b) => a.index - b.index);
@@ -2053,7 +2063,7 @@ export function layoutStaff(sounding: Chart, options: StaffLayoutOptions): Staff
 
   const { systems, bars, staffLines, barlines, braces, clefs, keySignature } = placed;
   // the upper staff's names leave the gap once all that stands there has its place
-  if (options.nameRow && staves.length > 1) rowNames(perStaff[0]!.notes, systems, S, 'over', GLYPH.hintGap * S, [...ornaments, ...articulations].filter((m) => m.staff === 0).map((m) => ({ system: m.system, top: m.y - m.height / 2 })));
+  namesInRows(options, perStaff, systems, S, 'over', [...ornaments, ...articulations]);
   const repeatSigns = repeatSignsOf(chart, systems, bars, keySignature, S);
   const endings = endingsOf(chart, systems, bars, noteGlyphs, S);
   clearEndings(endings, lines.octaves, lines.words, S);
@@ -2071,7 +2081,7 @@ export function layoutStaff(sounding: Chart, options: StaffLayoutOptions): Staff
     ...(road.length > 0 ? { road } : {}),
     ...(barRepeats.length > 0 ? { barRepeats } : {}),
     ...(restRuns.length > 0 ? { restRuns } : {}),
-    ...(options.nameRow ? { nameSize: nameSize(noteGlyphs, S) } : {}),
+    ...namesSize(options, noteGlyphs, S),
     ...(chart.swing && bars[0] ? { swingMark: { system: bars[0].system, x: systems[bars[0].system]!.left + SWING_MARK_IN * S, y: Math.max(systems[bars[0].system]!.topLineY - SWING_MARK_RISE * S, SWING_MARK_HEIGHT * S) } } : {}),
     ...(placed.strip ? { scroll: { view: vp.height, firstTop: placed.strip.firstTop, pitch: placed.strip.pitch, slot: placed.strip.slot } } : {}),
     staffSpace: S, fits: plan.fits, linesPerPage: plan.perPage, pageCount: placed.strip ? 1 : Math.ceil(plan.systemCount / plan.perPage), clef: staves[0]!.track.clef, width: vp.width, height: placed.strip?.height ?? vp.height,
