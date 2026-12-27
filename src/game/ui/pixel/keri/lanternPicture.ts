@@ -13,7 +13,7 @@ import { tintedCloud, type CurlSpec } from './curlCloud.ts';
 import { seaRock, type SeaRock } from './seaRock.ts';
 import { KERI_HOURS, scenePalette, tone, type Hour } from './keriPalette.ts';
 import { optionsOf, type KitBrush } from './kit/kit.ts';
-import { lamp, lampLit } from './kit/lights.ts';
+import { lampLit } from './kit/lights.ts';
 import { rings, sea, type SeaGround, type SeaOptions } from './kit/water.ts';
 import { KIT_WOOD } from './kit/wood.ts';
 
@@ -133,6 +133,9 @@ const SEA_ROCKS: readonly SeaRock[] = [
   { x: 238, foot: 352, wide: 15, high: 12, lean: 0.8, dip: 0.3, seed: 19 },
 ];
 
+/** How a surface of the lantern stands to the lamp in it: turned away from it (its outside), upright and facing it (far posts and rail), or level, lit in a round pool (its floors, and the roof seen from below). */
+const enum Facing { Away = 0, Upright = 1, Floor = 2, Roof = 3 }
+
 /** The colour of the sky or the sea under a stroke of shine on the glass: some places lighter along its own run. */
 function skyAtOf(sky: readonly number[], sea: readonly number[], c: number): number {
   const at = sky.indexOf(c);
@@ -150,10 +153,13 @@ class LanternPainter {
   /** Which thing painted each pixel (0 the sky, the sea and the bare ground): the ink outlines go where things meet. */
   private owner: Uint16Array = new Uint16Array(0);
   private thing = 0;
+  /** How each pixel's surface stands to the lamp (`Facing`), and what is being painted now. */
+  private facing: Uint8Array = new Uint8Array(0);
+  private face: Facing = Facing.Away;
   /** The runs lit air lifts a colour along. */
   private readonly liftRuns: readonly (readonly number[])[] = [F.iron, F.crag, F.stone, F.shingle, F.dry, F.wood, F.far, F.near];
-  /** The beam's pale blues, dark to light: the sea's lighter half and then the shingle's, paler than any the night's sea has. */
-  private readonly beamRun: readonly number[] = [...F.sea.slice(5), ...F.shingle.slice(4, 8)];
+  /** The blues of the night's air and water: the beam's lit air takes its colours from these, never from the clouds' greys. */
+  private readonly airRun: readonly number[] = [...F.sky, ...F.sea];
   /** The first thing of the lantern: what is numbered from here on is the lantern's own iron and glass. */
   private cage = 0;
   private things = 0;
@@ -184,6 +190,14 @@ class LanternPainter {
     this.thing = was;
   }
 
+  /** Paints surfaces that stand so to the lamp. */
+  private toLamp(face: Facing, draw: () => void): void {
+    const was = this.face;
+    this.face = face;
+    draw();
+    this.face = was;
+  }
+
   /** The ink line of the 1991 game: where a thing lies over what was painted before it, its edge pixel takes the darkest tone of its own colour; at night the moon catches its top and its left edge. */
   private outline(): void {
     const { w, h, px, owner } = this;
@@ -206,6 +220,7 @@ class LanternPainter {
     if (x < 0 || y < 0 || x >= this.w || y >= this.h) return;
     this.px[y * this.w + x] = c;
     this.owner[y * this.w + x] = this.thing;
+    this.facing[y * this.w + x] = this.face;
     this.sky.put(y * this.w + x);
   }
 
@@ -279,10 +294,10 @@ class LanternPainter {
   private seaLights(): void {
     const { w, hz, hour } = this;
     if (hour.glint < 0) return;
-    for (let gy = hz + 2; gy < hz + 70; gy++) for (let gx = Math.max(0, hour.glint - 110); gx < Math.min(w, hour.glint + 110); gx++) {
+    for (let gy = hz + 2; gy < hz + 120; gy++) for (let gx = Math.max(0, hour.glint - 110); gx < Math.min(w, hour.glint + 110); gx++) {
       if (this.owner[gy * w + gx] !== 0) continue;
-      const near = Math.exp(-(((gx - hour.glint) / (10 + (gy - hz) * 0.9)) ** 2));
-      if (hash2(gx, gy, 341) > 1 - 0.3 * near) {
+      const near = Math.exp(-(((gx - hour.glint) / (9 + (gy - hz) * 0.45)) ** 2));
+      if (hash2(gx, gy, 341) > 1 - 0.3 * near * (1 - (gy - hz) / 120)) {
         const glint = hour.night ? R.moon[0]! : R.cloud[0]!, beat = hash2(gx, gy, 342);
         this.live.glint(gx, gy, glint, beat);
         if (hash2(gx, gy, 343) > 0.4) this.live.glint(gx + 1, gy, glint, beat);
@@ -424,19 +439,21 @@ class LanternPainter {
       for (let a = 12; a < 172; a += 9) { const x = Math.cos((a * Math.PI) / 180) * k; this.put(mid + x, fy + bow(x, k, fy) + 6, dark); this.put(mid + x + 1, fy + bow(x, k, fy) + 6, dark); }
     });
     const rail = s.rail * k;
-    this.as(() => {
+    this.as(() => this.toLamp(Facing.Upright, () => {
       this.posts(fy, k * 0.97, rail, false, 19, 2, R.iron[2]!, dark);
       for (const up of [rail, rail * 0.5]) this.hoop(fy - up, k * 0.97, false, 2, R.iron[2]!, dark);
-    });
+    }));
     // the low iron wall and the sill on it, where the lens stands
     this.as(() => {
       for (let x = -Math.ceil(glassR); x <= glassR; x++) {
         const foot = fy + bow(x, glassR, fy), sill = glass.bottom + bow(x, glassR, glass.bottom);
         for (let y = Math.round(glass.bottom - bow(x, glassR, glass.bottom)); y <= foot; y++) {
           const at = y - sill, plate = Math.abs(((Math.asin(Math.max(-1, Math.min(1, x / glassR))) * 5.5 + 40.2) % 1)) < 0.05;
+          this.face = at < 0 ? Facing.Floor : Facing.Away;
           this.put(mid + x, y, at < 0 ? this.worn(1, x, y) : at < 2 ? R.iron[4]! : at < 4 || y > foot - 2 || plate ? dark : iron(x / glassR, x, y, 0.44));
         }
       }
+      this.face = Facing.Away;
     });
     this.as(() => this.panes(mid, glassR));
     this.as(() => {
@@ -504,23 +521,30 @@ class LanternPainter {
         if (eye < 0.5) c = lit ? R.ember[5]! : R.shingle[R.shingle.length - 1]!;
         else if (eye < 1) c = lit ? R.ember[4]! : R.dry[R.dry.length - 1]!;
         else if (eye < 1.25) c = lit ? R.ember[3]! : R.dry[0]!;
-        // the burning lamp shows through the rings round the eye: two round steps, each ring's seam and the ribs a step darker
-        else if (lit && eye < 3.1 && !rim) c = R.ember[(eye < 2.1 ? 3 : 2) - (rib || seam ? 1 : 0)]!;
+        // the burning lamp shows through all the rings: round steps from the eye out, each ring's seam and the ribs a step darker
+        else if (lit) c = R.ember[rim ? 0 : (eye < 2 ? 3 : eye < 3.2 ? 2 : 1) - (rib || seam ? 1 : 0)]!;
         else if (rim || rib || (seam && !belt)) c = R.dry[0]!;
         else c = tone(F.dry, clamp01(0.6 + u * hour.side * 0.42 + (ring % 2 === 0 ? 0.12 : -0.08)), x, y, 0);
         this.put(mid + x, lensY + y, c);
       }
     }
-    // the drum: its round top, its body
+    this.drum(mid, lensY, lensW, lensH);
+  }
+
+  /** The red iron drum the lens stands on: its round top, its body. */
+  private drum(mid: number, lensY: number, lensW: number, lensH: number): void {
+    const { glass } = this.plan.lantern;
     const drum = lensW * 1.35, topY = lensY + lensH - 1, footY = glass.bottom - 4;
     for (let x = -Math.ceil(drum); x <= drum; x++) {
       const round = Math.sqrt(Math.max(0, 1 - (x / drum) ** 2)) * drum;
       for (let y = Math.round(topY - round * this.flat(topY)); y <= footY + round * this.flat(footY); y++) {
         const down = y - (topY + round * this.flat(topY));
         if (this.brassAt(x, y - lensY, lensW, lensH)) continue;
+        this.face = down < 0 ? Facing.Floor : Facing.Away;
         this.put(mid + x, y, Math.abs(x) > drum - 1 || (down >= 0 && down < 1) ? R.iron[0]! : down < 0 ? this.worn(3, x, y) : tone(F.iron, this.round(x / drum, x, y, 0.5), x, y, 0));
       }
     }
+    this.face = Facing.Away;
   }
 
   /**
@@ -536,16 +560,19 @@ class LanternPainter {
     for (let y = glass.top - 6; y < glass.bottom; y++) for (let sx = Math.ceil(mid - glassR + 1); sx <= mid + glassR - 1; sx++) {
       if (y >= glass.bottom - bow(sx - mid, glass.bottom)) continue;
       const c = this.at(sx, y);
+      this.face = this.facing[y * this.w + sx] as Facing;
       const skyAt = sky.indexOf(c), seaAt = seaRun.indexOf(c), rock = F.crag.indexOf(c);
       this.put(sx, y, c === R.moon[0] ? c : skyAt >= 0 ? sky[Math.max(0, skyAt - 2)]! : seaAt >= 0 ? seaRun[Math.max(0, seaAt - 2)]! : rock >= 0 ? F.crag[Math.max(0, rock - 2)]! : F.iron.includes(c) ? c : seaRun[Math.min(seaRun.length - 1, 3)]!);
     }
+    this.face = Facing.Away;
     const upright = (a: number, i: number, front: boolean): void => {
       const x = Math.cos((a * Math.PI) / 180) * glassR, thin = hash2(i, 7, 406) > 0.6 ? 1 : 0;
       const y0 = glass.top + bow(x, glass.top) * (front ? 1 : -1), y1 = glass.bottom + bow(x, glass.bottom) * (front ? 1 : -1);
       const wide = front ? (Math.abs(x) > glassR * 0.9 ? 3 : 5 - thin) : 3;
       for (let y = Math.round(y0); y < y1 + (front ? 1 : 0); y++) {
         const at = mid + x - wide / 2, collar = front && (y - y0 < 4 || y1 - y < 4) ? 1 : 0;
-        for (let d = -collar; d < wide + collar; d++) this.put(at + d, y, d <= 0 || d >= wide - 1 ? R.stone[front ? 0 : 1]! : d === (hour.side < 0 ? 1 : wide - 2) ? R.shingle[front ? 2 : 1]! : R.stone[2]!);
+        // of a near post only the edge toward the lamp is lit: its lit face looks away from the viewer
+        for (let d = -collar; d < wide + collar; d++) this.toLamp(!front || (x < 0 ? d >= wide - 2 : d < 2) ? Facing.Upright : Facing.Away, () => this.put(at + d, y, d <= 0 || d >= wide - 1 ? R.stone[front ? 0 : 1]! : d === (hour.side < 0 ? 1 : wide - 2) ? R.shingle[front ? 2 : 1]! : R.stone[2]!));
       }
     };
     // the bar round the middle of the panes
@@ -554,9 +581,11 @@ class LanternPainter {
       for (let x = -Math.ceil(glassR); x <= glassR; x++) { const y = y0 + bow(x, y0) * (front ? 1 : -1); this.put(mid + x, y, R.shingle[front ? 2 : 1]!); this.put(mid + x, y + 1, R.stone[1]!); }
     };
     // the roof's underside, seen a little from below, boarded
-    for (let x = -Math.ceil(glassR); x <= glassR; x++) for (let y = glass.top - 4 + bow(x, glass.top); y <= glass.top - bow(x, glass.top); y++) this.put(mid + x, y, Math.abs(x - (y - glass.top) * x * 0.02) % 13 < 1 ? R.iron[1]! : R.iron[y > glass.top - bow(x, glass.top) - 2 ? 1 : 0]!);
-    [28, 57, 84, 118, 149].forEach((a, i) => upright(a, i + 20, false));
-    bar(false);
+    this.toLamp(Facing.Roof, () => { for (let x = -Math.ceil(glassR); x <= glassR; x++) for (let y = glass.top - 4 + bow(x, glass.top); y <= glass.top - bow(x, glass.top); y++) this.put(mid + x, y, Math.abs(x - (y - glass.top) * x * 0.02) % 13 < 1 ? R.iron[1]! : R.iron[y > glass.top - bow(x, glass.top) - 2 ? 1 : 0]!); });
+    this.toLamp(Facing.Upright, () => {
+      [28, 57, 84, 118, 149].forEach((a, i) => upright(a, i + 20, false));
+      bar(false);
+    });
     this.lens(mid, glassR);
     // the panes' shine: two parallel slants across one pane, a broad one and a thin one, cut by its posts
     if (!hour.night) for (let y = glass.top + 14; y < glass.bottom; y++) for (const [from, wide] of [[-34, 5], [-24, 2]] as const) for (let d = 0; d < wide; d++) {
@@ -573,6 +602,7 @@ class LanternPainter {
     const bitmap = createBitmap(this.w, this.h);
     this.px = bitmap.pixels;
     this.owner = new Uint16Array(this.w * this.h);
+    this.facing = new Uint8Array(this.w * this.h);
     this.things = 0;
     this.live.on = look === 0;
     this.paintSky();
@@ -605,67 +635,73 @@ class LanternPainter {
     return -1;
   }
 
-  /** A colour of the lantern's cage in the lamp's warm light: its iron goes to the embers' dark reds and its pale bars to their oranges, a step hotter near the lamp. -1 for any other colour. */
-  private warmed(c: number, near: boolean): number {
-    const iron = F.iron.indexOf(c);
-    if (iron >= 0) return F.ember[Math.round((iron / (F.iron.length - 1)) * 3) + (near ? 3 : 1)]!;
-    for (const run of [F.stone, F.shingle]) {
-      const at = run.indexOf(c);
-      if (at >= 0) return F.ember[near ? 4 + Math.round((at / (run.length - 1)) * 4) : 2 + Math.round((at / (run.length - 1)) * 3)]!;
-    }
-    return -1;
+  /** A colour of the open air or water with the beam's pale light over it: the nearest the hour has to it, that much (0 to 1) of the way to the pale light. */
+  private inBeam(c: number, share: number, pale: number): number {
+    const { palette } = this, channels = (rgb: number) => [(rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255] as const;
+    const from = channels(palette[c]!), to = channels(pale), aim = from.map((v, i) => v + (to[i]! - v) * share);
+    const off = (at: number) => channels(palette[at]!).reduce((sum, v, i) => sum + (v - aim[i]!) ** 2, 0);
+    return this.airRun.reduce((best, at) => (off(at) < off(best) ? at : best), this.airRun[0]!);
   }
 
   /**
-   * The beam: one flat wedge of lit air from the lens out over the island to the left, near the eye's level, palest
-   * where it leaves the lamp and thinning out over the sea. The open sea and sky under it (and what shows through the
-   * glass) take the beam's own flat steps, a core and an edge; a thing in it goes lighter along its own run. Its two
-   * edges are clean lines, so it reads as a beam and never as haze on the water.
+   * The beam: one flat wedge of lit air from the lens out over the sea to the left, near the eye's level, palest
+   * where it leaves the lamp and thinning out in flat steps. The sky and the water under it go paler and keep their own
+   * marks, so the horizon and the waves show through; a rock in it goes lighter along its own run. A paler core lies in
+   * it, and each step ends in a few long strokes along the beam.
    */
   private beam(put: (x: number, y: number, c: number) => void, look: number): void {
-    const { w, h } = this, { x: lx, y: ly } = this.plan.light, run = this.beamRun;
+    const { w, h } = this, { x: lx, y: ly } = this.plan.light, seen = new Map<number, number>();
+    const pale = 0xa8e0fc;
     for (let x = 0; x < lx - 3; x++) {
-      const d = (lx - x) / lx, mid = ly - 1 - d * 30, half = 3 + d * 21 + look;
-      for (let y = Math.round(mid - half); y <= mid + half; y++) {
-        if (y < 0 || y >= h) continue;
-        const edge = Math.abs(y - mid) / half, core = edge < 0.45;
-        const under = this.px[y * w + x]!, sky = F.sky.includes(under);
-        // each step of the beam ends raggedly, as a brush would leave it
-        const strength = 1 - d * 0.7 + (hash2(x >> 2, y >> 1, 433) - 0.5) * 0.07;
-        const c = sky || F.sea.includes(under)
-          ? run[Math.max(0, Math.round(strength * (core ? run.length - 1 : run.length - 3)))]!
-          : this.lifted(under, (core ? 3 : 2) + (d < 0.3 ? 2 : d < 0.55 ? 1 : 0));
-        if (c >= 0) put(x, y, c);
+      const d = (lx - x) / lx, mid = ly - 1 - d * 36, half = 3 + d * 26 + look;
+      for (let y = Math.max(0, Math.round(mid - half)); y <= Math.min(h - 1, mid + half); y++) {
+        // across the beam a stroke is as wide as the beam is there: the strokes fan out from the lens
+        const across = (y - mid) / half, core = Math.abs(across) < 0.45;
+        const reach = d + (noise2(across * 7 + 9, x / 90, 433) - 0.5) * 0.24;
+        const step = (reach < 0.38 ? 3 : reach < 0.72 ? 2 : 1) + (core ? 1 : 0);
+        const under = this.px[y * w + x]!;
+        if (!F.sky.includes(under) && !F.sea.includes(under)) {
+          const c = this.lifted(under, step);
+          if (c >= 0) put(x, y, c);
+          continue;
+        }
+        const key = under * 8 + step;
+        let c = seen.get(key);
+        if (c === undefined) seen.set(key, c = this.inBeam(under, 0.2 + step * 0.09, pale));
+        put(x, y, c);
       }
     }
   }
 
   /**
-   * The lamp lights its own cage: the bars, the cornice's underside and the rail round it go warm in two flat rings,
-   * and a third ring beyond them lighter along its own colours. Only the lantern's own things: a boulder in the
-   * shallows behind it stays in the night.
+   * The lamp lights its own cage from within, only what is turned to it (`Facing`): the floor and the drum in a round
+   * pool, the roof's boards over it, the far posts and rail, the near posts' inner edges. Its outside, the dome, the
+   * cornice, the wall and the gallery's lip, keeps the hour's own light. Flat steps, hot near the lens, each border drawn
+   * by the brush along the surface.
    */
-  private glow(bitmap: Bitmap, put: (x: number, y: number, c: number) => void, look: number): void {
-    const { w, h } = this, { x: lx, y: ly } = this.plan.light;
-    // the rings are measured in the lantern's own size: the near one reaches the bars beside the lens, the far one the cornice and the rail
-    const k = this.plan.lantern.ring / 100, reach = 96 * k;
-    for (let dy = -Math.ceil(reach / 0.85); dy <= reach / 0.85; dy++) for (let dx = -Math.ceil(reach); dx <= reach; dx++) {
-      const far = (Math.hypot(dx, dy * 0.85) + (hash2((lx + dx) >> 1, (ly + dy) >> 1, 432) - 0.5) * 5 - look) / k;
-      const x = lx + dx, y = ly + dy;
-      if (far > 94 || x < 0 || y < 0 || x >= w || y >= h || this.owner[y * w + x]! < this.cage) continue;
-      const base = this.px[y * w + x]!, beamed = bitmap.pixels[y * w + x]!;
-      // the beam's lit air behind the glass stays the beam's: only the cage's own iron and bars go warm
-      if (beamed !== 0 && (F.sea.includes(base) || F.sky.includes(base))) continue;
-      const under = beamed || base;
-      const c = far < 66 ? this.warmed(under, far < 36) : this.lifted(under, 2);
-      if (c >= 0) put(x, y, c);
+  private glow(put: (x: number, y: number, c: number) => void, look: number): void {
+    const { w, h, facing } = this, { x: lx, y: ly } = this.plan.light, { ring, glass } = this.plan.lantern;
+    const runs = [F.iron, F.stone, F.shingle], hot = F.ember.length - 1;
+    for (let y = 0; y < h; y++) for (let x = Math.max(0, lx - ring); x <= Math.min(w - 1, lx + ring); x++) {
+      const i = y * w + x, face = facing[i] as Facing;
+      if (face === Facing.Away || this.owner[i]! < this.cage) continue;
+      const run = runs.find((r) => r.includes(this.px[i]!));
+      if (!run) continue;
+      const level = face === Facing.Floor ? glass.bottom - 6 : glass.top;
+      const far = face === Facing.Upright ? Math.hypot(x - lx, (y - ly) * 0.8) : Math.hypot(x - lx, (y - level) / Math.max(0.12, Math.abs(this.flat(level))));
+      const border = (face === Facing.Upright ? noise2(x / 5, y / 9, 432) : noise2(x / 14, y / 1.6, 432)) - 0.5;
+      const lit = 1 - far / (ring * (1.02 + look * 0.03)) + border * 0.14;
+      if (lit <= 0) continue;
+      // three flat steps of warmth, the surface's own lights and darks kept within each
+      const step = lit > 0.62 ? 3 : lit > 0.34 ? 2 : 1, own = run.indexOf(this.px[i]!) / (run.length - 1);
+      put(x, y, F.ember[Math.min(hot, Math.round(own * hot * 0.28 + step * hot * 0.17 - hot * 0.1))]!);
     }
   }
 
   /**
    * The light in the lens. By day the sun's glint on the brass: a small star. At dusk and night the lamp burns: a hot
-   * core with long thin rays, the kit's warm light on the lantern's iron round it, and its beam, one flat pale wedge
-   * out over the island to the left. A frame for each flicker.
+   * core with long thin rays, its warm light on the cage it stands in, and its beam, one flat pale wedge out over the sea
+   * to the left. A frame for each flicker.
    */
   light(): Overlay {
     const { w, h, plan, hour } = this;
@@ -679,17 +715,7 @@ class LanternPainter {
       };
       if (burns) {
         if (hour.night) this.beam(put, look);
-        this.glow(bitmap, put, look);
-        const brush: KitBrush = {
-          ...this.brush(look), put,
-          under: (x, y) => {
-            const px = Math.round(x), py = Math.round(y);
-            if (px < 0 || py < 0 || px >= w || py >= h) return undefined;
-            const i = py * w + px;
-            return { colour: this.px[i]!, thing: this.owner[i] !== 0 };
-          },
-        };
-        lamp.paint(brush, lx, ly - 3, optionsOf(lamp, undefined, { reach: 58 + look * 3, water: 0, lantern: false }), look);
+        this.glow(put, look);
       }
       // the core and its rays
       const long = burns ? 22 + look * 3 : 9 + look;
