@@ -1,5 +1,5 @@
 import type { JudgeEvent, NoteEvent } from '../core/judge';
-import { sliceChart, type Chart } from '../core/chart';
+import { firstPrintedBar, sliceChart, type Chart } from '../core/chart';
 import { defaultLaneLook, type LaneMark } from '../core/layout/beatLane';
 import { DEFAULT_DURATION_HELP } from '../core/layout/durationHelp';
 import { shownWithPiece } from '../core/learn/view';
@@ -7,6 +7,7 @@ import { barsHeard, barsHelped, beatsKnocked, lampLightsAll, leavesTheKnock, lit
 import { displayText } from '../core/text/language';
 import { t, type StringKey } from '../core/text/strings';
 import { contextOf } from './context';
+import { onceSent } from './adventure/onceSent';
 import { storyLine, storyPuzzle } from './adventure/storyData';
 import { watchKeyBash } from './practice/bashDoor';
 import { ListenAlong } from './practice/ListenAlong';
@@ -18,7 +19,7 @@ import { ICONS } from './ui/pixel/iconArt';
 import { C } from './ui/pixel/palette';
 import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
-import { anyKeyMark, bookmarkRibbon, darkBar, flagsMark, lampMark, malletMark, ropeMark, ropeTie, shellMark, startArrow, tuneBookMark } from './ui/sharp/lampShapes';
+import { anyKeyMark, bookmarkRibbon, chordKeys, darkBar, flagsMark, lampMark, malletMark, ropeMark, ropeTie, shellMark, startArrow, tuneBookMark } from './ui/sharp/lampShapes';
 import type { SharpIcon } from './ui/sharp/shapes';
 import { SharpImage } from './ui/sharp/SharpImage';
 import { slipMark } from './ui/sharp/slipShapes';
@@ -38,6 +39,8 @@ const FIRST_HELP_MS = 600;
 const SOUNDS: Partial<Record<ToolId, { label: StringKey; icon: Bitmap }>> = { mallet: { label: 'story.knock', icon: TOOL_ICONS.click }, shell: { label: 'story.hear', icon: ICONS.ear } };
 /** The tools' marks over the staff, by size and by how far they have grown. */
 const TOOL_MARKS: Partial<Record<ToolId, (size: number, step: number) => SharpIcon>> = { lamp: (size, step) => lampMark(step, size), rope: ropeMark, shell: shellMark, flags: flagsMark };
+/** The marks that tell more than which tool it is, drawn larger so they read from the piano. */
+const WIDE_MARKS: ReadonlySet<ToolId> = new Set(['rope', 'flags', 'tune-book']);
 /** Played to its end and not opened, all of it stands lit with what the taps met for so long, and no key is judged (ms). */
 const SHUT_MS = 2500;
 /** The opened puzzle is seen for so long before the place comes back (ms). */
@@ -114,7 +117,8 @@ export class StoryPuzzleScene extends PixelScene {
     const unbeat = audio.metronome.onBeat(({ index, beatInBar }) => this.knock(index, beatInBar));
     this.input.keyboard?.on('keydown-ESC', () => this.leave());
     watchKeyBash(this, keyboard, () => this.leave(), { held: () => this.stopKnocking() });
-    const unsubscribe = keyboard.onNote((event) => {
+    // a key sent twice at a line's end is no key of the next line, whose judge has not heard the first
+    const unsubscribe = onceSent(keyboard).onNote((event) => {
       if (!this.scene.isActive() || this.phase !== 'play') return;
       // the student's turn: the shell falls silent, the beat goes on under the taps
       if (event.kind === 'on' && shell.isPlaying) this.hush(event.midi);
@@ -157,7 +161,7 @@ export class StoryPuzzleScene extends PixelScene {
     const whole = sliceChart(this.chart, page.from, page.to);
     return {
       chart: sliceChart(this.chart, line.from, line.to), section: { whole, first: 0 },
-      shown: { ...shownWithPiece(whole, { firstBar: line.from - page.from, lastBar: line.to - page.from }), look: 'dim' },
+      shown: { ...shownWithPiece(whole, { firstBar: line.from - page.from, lastBar: line.to - page.from }), look: 'dim', numbered: { first: page.from, printed: firstPrintedBar(this.chart) } },
     };
   }
 
@@ -324,7 +328,21 @@ export class StoryPuzzleScene extends PixelScene {
     this.drawLight(image);
     this.drawRope(image);
     if (this.phase === 'open') image(width / 2 - MARK, TOP + SHEET_EDGE, slipMark('tick', MARK * 2), 'puzzleMark:tick');
+    if (this.phase === 'shut') image(width / 2 - MARK, TOP + SHEET_EDGE, slipMark('again', MARK * 2), 'puzzleMark:shut');
+    this.drawChordKeys(image, hidden);
     this.drawStart(image);
+  }
+
+  /** Under the name of a chord not written out, a dot for each of its keys, full for one already played: how many keys the name asks for, not which. */
+  private drawChordKeys(image: (x: number, y: number, icon: SharpIcon, name: string) => void, hidden: readonly number[]): void {
+    const { layout } = this.session!, { scale } = this.px, { notes } = this.chart, played = new Set(this.judged.flatMap((e) => (e.type === 'NoteJudged' && e.verdict === 'correct' ? [e.noteIndex] : [])));
+    if (!layout) return;
+    for (const tick of new Set(hidden.map((note) => notes[note]!.tick))) {
+      const chord = notes.flatMap((note, i) => (note.tick === tick ? [i] : [])), root = layout.notes[chord[0]!]!, names = layout.systems[root.system]!.chords;
+      if (!names) continue;
+      const icon = chordKeys(MARK / 2, chord.length, chord.filter((note) => played.has(note)).length);
+      image(root.x / scale - icon.width / 2, TOP + (names.y + 1.2 * layout.staffSpace) / scale, icon, `puzzleKeys:${tick}`);
+    }
   }
 
   /** Before the first key: that any key taps a rhythm, the loop over the first note when it is played again, and its arrow over the dark. */
@@ -375,7 +393,7 @@ export class StoryPuzzleScene extends PixelScene {
 
   /** The tool over the bars it helps with: a lamp with the dark over the others, where before the first key a press on a dark bar moves it; the other tools over those they sound, tie, write out or keep. */
   private drawLight(image: (x: number, y: number, icon: SharpIcon, name: string) => void): void {
-    const { layout } = this.session!, { scale } = this.px, tool = this.puzzle.tool?.id, mark = tool === 'mallet' ? () => malletMark(MARK, this.beatsPerBar, this.knocked) : tool && this.tune ? () => tuneBookMark(MARK, this.tune!) : tool && TOOL_MARKS[tool];
+    const { layout } = this.session!, { scale } = this.px, tool = this.puzzle.tool?.id, size = tool && WIDE_MARKS.has(tool) ? MARK * 1.5 : MARK, mark = tool === 'mallet' ? () => malletMark(MARK, this.beatsPerBar, this.knocked) : tool && this.tune ? () => tuneBookMark(size, this.tune!) : tool && TOOL_MARKS[tool];
     if (!layout || !mark) return;
     const lit = new Set(this.lit), helped = tool === 'lamp' ? lit : this.helped;
     const boxes = layout.bars.map(({ index, system, x, width }) => {
@@ -386,9 +404,9 @@ export class StoryPuzzleScene extends PixelScene {
     });
     const [first, ...more] = boxes.filter((box) => helped.has(box.index));
     if (first && this.phase === 'play') {
-      const right = Math.max(...[first, ...more].filter((box) => box.system === first.system).map((box) => box.x + box.w)), picture = mark(MARK, this.toolStep);
+      const right = Math.max(...[first, ...more].filter((box) => box.system === first.system).map((box) => box.x + box.w)), picture = mark(size, this.toolStep);
       // over the names of the chords, where there are any
-      const names = layout.systems[first.system]!.chords, y = names ? TOP + (names.y - 1.5 * layout.staffSpace) / scale - MARK : first.y - MARK;
+      const names = layout.systems[first.system]!.chords, y = names ? TOP + (names.y - 1.5 * layout.staffSpace) / scale - size : first.y - size;
       image((first.x + right - picture.width) / 2, Math.max(TOP + SHEET_EDGE, y), picture, 'puzzleTool');
     }
     this.drawBookmark(image);

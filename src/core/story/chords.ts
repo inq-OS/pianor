@@ -4,7 +4,7 @@
  */
 import { chordNameOf, parseNoteName, spellingToMidi, STEPS, type Chart, type Spelling } from '../chart';
 import type { JudgeEvent } from '../judge';
-import { barsHelped } from './attempt.ts';
+import { barsHelped, missedOften } from './attempt.ts';
 import type { Puzzle } from './model.ts';
 
 /** The notes over the root of each kind of chord, by the name's ending: letters up from the root's, and half steps. */
@@ -28,9 +28,6 @@ export function chordNotes(name: string): Spelling[] | null {
   return over.every(({ alter }) => Math.abs(alter) <= MOST_SIGNS) ? [root, ...over] : null;
 }
 
-/** `AX-3 provisional:` after so many wrong keys at one chord its notes are written out, so nobody is stuck at a name they do not know. */
-const WRITTEN_AFTER = 2;
-
 /**
  * The notes of a chord puzzle not on the staff yet: all but each chord's root, less the chords the flags, grown `step` steps,
  * write out, those missed too often in this try (`judged`) and the notes already played.
@@ -38,12 +35,7 @@ const WRITTEN_AFTER = 2;
 export function unwritten(puzzle: Puzzle, chart: Chart, step: number, judged: readonly JudgeEvent[]): number[] {
   if (puzzle.play.kind !== 'chords') return [];
   const helped = puzzle.tool ? barsHelped(puzzle, step) : 0, ticks = [...new Set(chart.notes.map((n) => n.tick))];
-  const wrong = new Map<number, number>(), played = new Set<number>();
-  for (const event of judged) {
-    if (event.type !== 'NoteJudged') continue;
-    if (event.verdict === 'correct') played.add(event.noteIndex);
-    else wrong.set(event.stepIndex, (wrong.get(event.stepIndex) ?? 0) + 1);
-  }
-  const shown = new Set(ticks.filter((_, i) => (wrong.get(i) ?? 0) >= WRITTEN_AFTER));
+  const missed = missedOften(judged), played = new Set(judged.flatMap((e) => (e.type === 'NoteJudged' && e.verdict === 'correct' ? [e.noteIndex] : [])));
+  const shown = new Set(ticks.filter((_, i) => missed.has(i)));
   return chart.notes.flatMap(({ tick, bar }, i) => (bar < helped || shown.has(tick) || played.has(i) || chart.notes[i - 1]?.tick !== tick ? [] : [i]));
 }

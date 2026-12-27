@@ -474,7 +474,7 @@ export const helpText = {
   'help.storyPuzzle.do': 'Read the clue. Play the notes, or tap the rhythm on any key. A chord name over one note asks for the whole chord.',
   'help.storyPuzzle.end': 'It opens when all of it is right. There is no hurry, and you can come back later.',
   'help.storyPuzzle.at.staff': 'Play this to open it.',
-  'help.storyPuzzle.at.start': 'Begin again from the first note.',
+  'help.storyPuzzle.at.start': 'Begin again, at the bookmark if there is one.',
   'help.storyPuzzle.at.light': 'Hold the lamp over this bar.',
 
   'help.editor.title': 'The piece maker',

@@ -9,6 +9,8 @@ import { searchedFingers } from '../fingering/chart';
 const UNDER_HAND = 4;
 /** The most white keys one hand takes together, less one: an octave. `AX-3 provisional`. */
 export const WIDEST = 7;
+/** The same in half steps. */
+export const WIDEST_HALF_STEPS = 12;
 
 const apart = (a: Spelling, b: Spelling): number => Math.abs(diatonicIndex(a) - diatonicIndex(b));
 

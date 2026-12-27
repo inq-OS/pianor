@@ -160,7 +160,8 @@ test.describe('a puzzle of the adventure (ft_1_84)', () => {
     if (SHOTS) {
       await press(page, 'plaza', 'Backpack');
       await shot(page, '9-backpack');
-      await press(page, 'plaza', 'Backpack');
+      // the scene afresh: a bag still closing takes its things off the list of buttons between finding one and pressing it
+      await plaza(page);
     }
     await press(page, 'plaza', FURTHER);
     await expect.poll(() => saying(page)).toBe('trial-end');
@@ -184,6 +185,8 @@ test.describe('a puzzle of the adventure (ft_1_84)', () => {
     await waitForScene(page, 'storyPuzzle');
     // C and F stand written out; of G and C only the root is there
     await expect.poll(() => helped(page).then((h) => h.hidden)).toEqual([7, 8, 10, 11]);
+    // and dots under their names say how many keys each asks for
+    expect((await helped(page)).names.filter((name) => name.startsWith('puzzleKeys'))).toEqual(['puzzleKeys:1920', 'puzzleKeys:2880']);
     await shot(page, 'flags-small');
     await keys(page, 60, 64, 67, 65, 69, 72, 67);
     // two wrong keys at the G write it out
@@ -215,6 +218,8 @@ test.describe('a puzzle of the adventure (ft_1_84)', () => {
     await expect.poll(() => helped(page)).toMatchObject({ line: 1, bookmark: 1 });
     await keys(page, 61, 61, 63, ...tune.slice(half));
     expect(await phase(page)).toBe('shut');
+    // all of it is green, so a sign of its own says that it is played again
+    await expect.poll(() => helped(page).then((h) => h.names)).toContain('puzzleMark:shut');
     await shot(page, 'book-shut');
     await expect.poll(() => snap(page).then((s) => s.again)).toBe(true);
     await expect.poll(() => helped(page).then((h) => h.names)).toContain('puzzleBookmark');

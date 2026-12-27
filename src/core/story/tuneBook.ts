@@ -3,7 +3,7 @@
  * stay big; a line with too many wrong keys ends the try, and the tune book keeps the place, so the next try begins at its
  * bookmark and not at the piece's first note. Pure.
  */
-import { unrollRepeats, type Chart } from '../chart';
+import { sectionHasNotes, unrollRepeats, type Chart } from '../chart';
 import type { JudgeEvent } from '../judge';
 import { slipLines } from '../learn/accuracy';
 import type { Puzzle } from './model.ts';
@@ -31,10 +31,27 @@ function cut({ from, to }: TuneLine): TuneLine[] {
 }
 
 /** The lines of a piece: its phrases cut into lines, if they go through it one after another, else the whole of it cut so. */
-export function linesOf({ phrases, bars }: Pick<Chart, 'phrases' | 'bars'>): TuneLine[] {
+export function linesOf(chart: Chart): TuneLine[] {
+  const { phrases, bars } = chart;
   const named = phrases.map(({ startBar, endBar }) => ({ from: startBar, to: endBar })), last = bars.length - 1;
   const through = named.length > 0 && named.at(-1)!.to === last && named.every(({ from }, i) => from === (i === 0 ? 0 : named[i - 1]!.to + 1));
-  return (through ? named : [{ from: 0, to: last }]).flatMap(cut);
+  return whole(chart, (through ? named : [{ from: 0, to: last }]).flatMap(cut));
+}
+
+/** `lines` ending where a line can: a note held over an end moves it a bar on or back, and where that does not help, or a line has nothing to play, two lines are one. */
+function whole(chart: Chart, lines: readonly TuneLine[]): TuneLine[] {
+  const held = new Set(chart.notes.filter((n) => n.tieNext).flatMap((n) => { const end = chart.bars[n.bar]!.endTick; return n.tick + n.dur >= end ? [n.bar] : []; }));
+  const out: TuneLine[] = [];
+  let from = 0;
+  for (const [i, { to }] of lines.entries()) {
+    const next = lines[i + 1];
+    // the last bar that leaves the next line one of its own
+    const end = next ? [to, to + 1, to - 1].find((bar) => bar >= from && bar < next.to && !held.has(bar) && sectionHasNotes(chart, from, bar) && sectionHasNotes(chart, bar + 1, next.to)) : to;
+    if (end === undefined) continue;
+    out.push({ from, to: end });
+    from = end + 1;
+  }
+  return out;
 }
 
 /** How many of a piece's `lines` the tune book, grown `step` steps, keeps: a small one the first, a grown one all; none without the book. */

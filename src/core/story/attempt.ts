@@ -35,9 +35,20 @@ export class Taps {
 /** How a rhythm stands against the student's own beat. */
 export const tappedRun = (chart: Chart, events: readonly JudgeEvent[]): SteadyRun => steadyRun(chart, events, TAPPED);
 
+/** `AX-3 provisional:` after so many wrong keys at one chord its notes are written out, so nobody is stuck at a name they do not know. */
+const WRITTEN_AFTER = 2;
+
+/** The steps of the piece missed so often that a chord there is written out (rule 13). */
+export function missedOften(events: readonly JudgeEvent[]): Set<number> {
+  const wrong = new Map<number, number>();
+  for (const e of events) if (e.type === 'NoteJudged' && e.verdict !== 'correct') wrong.set(e.stepIndex, (wrong.get(e.stepIndex) ?? 0) + 1);
+  return new Set([...wrong].flatMap(([step, times]) => (times >= WRITTEN_AFTER ? [step] : [])));
+}
+
 /** Whether what was played to its end opens the puzzle: a rhythm on its beat, or notes and chords with as few wrong keys as a line learned may have. A piece goes line by line (`TuneRun`). */
 export function opens({ kind }: StoryPlay, chart: Chart, events: readonly JudgeEvent[]): boolean {
   if (kind === 'rhythm') return tappedRun(chart, events).counts;
+  if (kind === 'chords' && missedOften(events).size > 0) return false;
   const wrong = events.filter((e) => e.type === 'NoteJudged' && e.verdict !== 'correct').length;
   return events.some((e) => e.type === 'PieceCompleted') && wrong <= slipLines(chart.notes.length).silver;
 }

@@ -30,7 +30,7 @@ describe('the rope: long reaches (ft_1_84 rule 12)', () => {
     expect(names(at(0))).toEqual(['C4', 'D4', 'C4', 'A4', 'G4', 'E4', 'C4', 'C5']);
     expect(chartSchema.safeParse(at(3)).success).toBe(true);
     expect(mistakes('notes C5+C4:4')).toEqual([]);
-    expect(mistakes('notes C4+D5:4')).toEqual([expect.stringContaining('wider than an octave')]);
+    for (const wide of ['C4+D5:4', 'C4+C#5:4']) expect(mistakes(`notes ${wide}`), wide).toEqual([expect.stringContaining('wider than an octave')]);
     for (const wrong of ['C4+C4:4', 'C4+:4', '+C4:4', 'C4+H4:4']) expect(mistakes(`notes ${wrong}`), wrong).toEqual([expect.stringContaining('is no note')]);
   });
 
@@ -96,6 +96,12 @@ describe('the signal flags: chords by name (ft_1_84 rule 13)', () => {
     expect(opens(plain.play, two, played(two, [60, 64, 67, 65, 72, 69]))).toBe(true);
     expect(opens(plain.play, two, played(two, [60, 65, 66, 64, 67, 65, 72, 69]))).toBe(false);
   });
+
+  it('ft_1_84.AC17 a try with a chord written out never opens, however long the puzzle', () => {
+    const long = puzzleOf(`chords ${Array.from({ length: 20 }, () => 'C:2 F:2').join(' | ')}`), all = puzzleChart(long, 0, () => undefined)!, keys = all.notes.map((n) => n.midi);
+    expect(opens(long.play, all, played(all, [61, ...keys.slice(0, 3), 61, ...keys.slice(3)]))).toBe(true);
+    expect(opens(long.play, all, played(all, [61, 63, ...keys]))).toBe(false);
+  });
 });
 
 /** Sixteen quarter notes a line in two or more lines: C D E F and round again. */
@@ -139,6 +145,15 @@ describe('the tune book: a whole piece (ft_1_84 rule 14)', () => {
     expect(linesOf(pieceOf(6, [{ name: 'a', startBar: 0, endBar: 3 }])).map(({ from, to }) => [from, to])).toEqual([[0, 2], [3, 5]]);
     const run = tuneRun(book, TUNE, 0), pages = [0, 1, 2].map((at) => { run.at = at; return [run.page.from, run.page.to]; });
     expect(pages).toEqual([[0, 7], [4, 11], [4, 11]]);
+  });
+
+  it('ft_1_84.AC18 no line ends within a held note or has nothing to play', () => {
+    const tied = (...bars: number[]) => { const chart = pieceOf(12, TUNE.phrases); return { ...chart, notes: chart.notes.map((n, i) => (n.midi === 65 && bars.includes(n.bar) && chart.notes[i + 1] ? { ...n, tieNext: true as const } : n)) }; };
+    const ends = (chart: Chart) => linesOf(chart).map(({ to }) => to);
+    expect(ends(tied(3))).toEqual([4, 7, 11]);
+    expect(ends(tied(3, 4))).toEqual([2, 7, 11]);
+    expect(ends(tied(2, 3, 4))).toEqual([7, 11]);
+    expect(ends({ ...TUNE, notes: TUNE.notes.filter(({ bar }) => bar < 4 || bar > 7) })).toEqual([2, 7, 11]);
   });
 
   it('ft_1_84.AC18 played through with few wrong keys it opens, with a book or without', () => {

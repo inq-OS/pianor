@@ -7,7 +7,7 @@ import { chordNameOf, diatonicIndex, parseNoteName, PIECE_HIGH, PIECE_LOW, spell
 import { CHORD_KINDS, chordNotes } from './chords.ts';
 import { STORY_VERSION, TOOL_LEVELS, TOOL_PLAYS, TOOLS, type PlayedNote, type Puzzle, type Story, type StoryPart, type StoryPlay, type StoryText, type Thing, type ToolId, type Wait, type WrittenPlay } from './model.ts';
 import { playChart } from './playChart.ts';
-import { reaches, WIDEST } from './reach.ts';
+import { reaches, WIDEST, WIDEST_HALF_STEPS } from './reach.ts';
 
 export interface StoryIssue {
   /** File and line, `part-1.story:12`. */
@@ -173,7 +173,7 @@ function playOf(value: string, beatsPerBar: number, line: number, wrong: Wrong):
       const note = noteOf(word, kind);
       if (!note) return wrong(line, `"${word}" is no ${WORDS[kind]}`);
       if (!note.pitches.every(onKeys)) return wrong(line, `"${word}" is not on the keyboard, which goes from C2 to C7`);
-      if (kind === 'notes' && note.pitches.length > 1 && diatonicIndex(note.pitches.at(-1)!) - diatonicIndex(note.pitches[0]!) > WIDEST) return wrong(line, `"${word}" is wider than an octave, which no small hand takes at once`);
+      if (kind === 'notes' && note.pitches.length > 1 && (diatonicIndex(note.pitches.at(-1)!) - diatonicIndex(note.pitches[0]!) > WIDEST || spellingToMidi(note.pitches.at(-1)!) - spellingToMidi(note.pitches[0]!) > WIDEST_HALF_STEPS)) return wrong(line, `"${word}" is wider than an octave, which no small hand takes at once`);
       notes.push(note);
     }
     const sum = notes.reduce((total, n) => total + n.beats, 0);

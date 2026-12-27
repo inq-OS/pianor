@@ -133,7 +133,7 @@ export const helpTextEt: Record<keyof typeof helpText, string> = {
   'help.practiceWait.at.speed': 'Aeglasemalt või kiiremini.',
   'help.practiceWait.at.light': 'Näita järgmise noodi klahvi tulega.',
   'help.practiceWait.at.hints': 'Näita noodinimesid või sõrmenumbreid.',
-  'help.practiceWait.at.again': 'Alusta uuesti esimesest noodist.',
+  'help.practiceWait.at.again': 'Alusta uuesti, järjehoidja olemasolul sealt.',
 
   'help.practiceTempo.title': 'Harjutamine: Tempo',
   'help.practiceTempo.what': 'Mängi lugu õiges ajas. Muusika ei oota.',

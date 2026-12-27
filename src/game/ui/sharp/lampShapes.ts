@@ -63,6 +63,12 @@ export function shellMark(size: number): SharpIcon {
 const pips = (step: number, x: number, y: number, size: number): SharpPart[] =>
   Array.from({ length: RAYS }, (_, i) => ellipse(x + i * size * 0.26, y, size * 0.09, size * 0.09, { ...(i < step ? { fill: C.umberDark } : {}), stroke: C.umberDark, width: size * 0.035 }));
 
+/** The keys a chord's name asks for (ft_1_84 rule 13), `size` cells tall: a dot for each, the first `played` full. */
+export function chordKeys(size: number, keys: number, played: number): SharpIcon {
+  const r = size * 0.36, step = size * 1.05;
+  return { width: step * keys, height: size, parts: Array.from({ length: keys }, (_, i) => ellipse(step * (i + 0.5), size / 2, r, r, { ...(i < played ? { fill: C.blueDark } : {}), stroke: C.blueDark, width: size * 0.14 })) };
+}
+
 /** The rope (ft_1_84 rule 12), `size` cells tall: a coil with its end hanging out, and how far it has grown. */
 export function ropeMark(size: number, step: number): SharpIcon {
   const s = (n: number) => n * size, coil = (r: number) => ellipse(s(0.5), s(0.46), s(r), s(r * 0.86), { stroke: C.umberDark, width: s(0.15) });
@@ -83,7 +89,7 @@ export function flagsMark(size: number, step: number): SharpIcon {
     rect(s(x), s(0.2), s(0.4), s(0.5), C.umberDark), rect(s(x + 0.04), s(0.24), s(0.32), s(0.21), one), rect(s(x + 0.04), s(0.45), s(0.32), s(0.21), two),
   ];
   return {
-    width: s(2.2), height: size,
+    width: s(2.3), height: size,
     parts: [line([pt(0, s(0.16)), pt(s(1.46), s(0.16))], s(0.06), C.umberDark), ...flag(0.04, C.red, C.white), ...flag(0.52, C.blueLight, C.goldLight), ...flag(1, C.white, C.blueDark), ...pips(step, s(1.6), s(0.46), size)],
   };
 }
@@ -125,11 +131,16 @@ export function ropeTie(from: Pt, to: Pt, space: number): { x: number; y: number
   });
   const edge = space * 0.4, x = Math.min(...points.map((p) => p.x)) - edge, y = Math.min(...points.map((p) => p.y)) - edge;
   const own = points.map((p) => pt(p.x - x, p.y - y)), knot = (p: Pt) => ellipse(p.x, p.y, space * 0.26, space * 0.26, { fill: C.buff, stroke: C.umberDark, width: space * 0.1 });
+  const twist = (p: Pt, q: Pt) => [0.25, 0.75].map((u) => {
+    const at = pt(p.x + (q.x - p.x) * u, p.y + (q.y - p.y) * u), length = Math.hypot(q.x - p.x, q.y - p.y) || 1, ux = (q.x - p.x) / length, uy = (q.y - p.y) / length, along = space * 0.1, across = space * 0.14;
+    return line([pt(at.x - ux * along - uy * across, at.y - uy * along + ux * across), pt(at.x + ux * along + uy * across, at.y + uy * along - ux * across)], space * 0.07, C.umberDark, 'butt');
+  });
   return {
     x, y,
     icon: {
       width: Math.max(...own.map((p) => p.x)) + edge, height: Math.max(...own.map((p) => p.y)) + edge,
-      parts: [line(own, space * 0.32, C.umberDark), line(own, space * 0.16, C.buff), knot(own[0]!), knot(own.at(-1)!)],
+      // the strands' twist tells it from a slur
+      parts: [line(own, space * 0.4, C.umberDark), line(own, space * 0.24, C.buff), ...own.slice(1).flatMap((p, i) => twist(own[i]!, p)), knot(own[0]!), knot(own.at(-1)!)],
     },
   };
 }
