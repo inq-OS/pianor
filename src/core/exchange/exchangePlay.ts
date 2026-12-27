@@ -12,8 +12,9 @@ import type { WorldState } from '../island/worldState';
 import { buildSteps, type JudgeEvent } from '../judge';
 import type { BarSpan } from '../phrases';
 import type { BarPlay } from '../progression/practiceLog';
+import { playMeasure, playXp } from '../progression/playXp';
 import { barPlaysFromEvents } from '../progression/recordBars';
-import type { ExchangeState } from './answer';
+import { BOOK_PAY, type ExchangeRules, type ExchangeState } from './answer';
 import { characterEnds } from './moveIds';
 import { recordAnswers } from './pairBook';
 
@@ -104,6 +105,18 @@ export function answerable(whole: Chart, pair: AskedBars, hand?: Hand): boolean 
 /** The answer's bar plays for the practice log (ft_1_21.AC29): a section play of the piece in Wait mode at the written tempo. */
 export function answerBarPlays(events: readonly JudgeEvent[], turn: TurnCharts, at: string): BarPlay[] {
   return barPlaysFromEvents(events, turn.answer, { at, pieceId: turn.piece, mode: 'wait', tempoPercent: 100, section: turn.answerInPiece });
+}
+
+/**
+ * What an answer holds as it was played (ft_1_21.AC28, d356): a base for reading it (`BOOK_PAY`: of a whole song's
+ * phrase, whose exchange is played `toEnd`, or of a pair) and its points by the pay ruler
+ * (ft_0_10.AC14) at the tempo played, times the steadiness of the beat, as a play of a piece (`playXp`) with every note right;
+ * in hundredths. Pure.
+ */
+export function answerWorth(answer: Chart, events: readonly JudgeEvent[], { toEnd }: Pick<ExchangeRules, 'toEnd'> = {}): number {
+  const base = toEnd ? BOOK_PAY.song : BOOK_PAY.base;
+  const onsets = events.flatMap((e) => (e.type === 'NoteJudged' && e.verdict === 'correct' ? [{ tick: answer.notes[e.noteIndex]!.tick, ms: e.timeMs }] : []));
+  return Math.round(100 * (base + playXp(playMeasure(answer, onsets), 1))) / 100;
 }
 
 /**
