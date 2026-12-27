@@ -46,7 +46,7 @@ export function onSheet(bitmap: Bitmap, slope: number): Bitmap {
 }
 
 /**
- * The bare piano: a small keyboard of one octave in a wooden case, seen from the front and a little above. The case's
+ * The button of the own pieces: a small keyboard of one octave in a wooden case, seen from the front and a little above. The case's
  * back rail and front are lit along their top edges; seven ivory keys, rounded off at the front, with five black keys
  * standing on them, each catching the light on its upper left. `width` fine pixels wide.
  */
