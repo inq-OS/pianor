@@ -5,15 +5,17 @@
 import { overlap } from '../layout/rect';
 import type { Story, Thing } from './model.ts';
 import type { StoryIssue } from './parse.ts';
+import { MOST_BARS } from './tuneBook.ts';
 import { partsFor, standings, thingsOf } from './progress.ts';
 
 /** A scene's picture is 640 by 360 fine pixels (d110). */
 const PICTURE = { w: 640, h: 360 } as const;
 
-/** The scenes there are, and those open to students (d113). */
-export interface StoryScenes {
+/** What a story may name: the scenes there are and those open to students (d113), and the approved pieces, each with its bars as played. */
+export interface StoryWorld {
   readonly all: ReadonlySet<string>;
   readonly open: ReadonlySet<string>;
+  readonly pieces: ReadonlyMap<string, number>;
 }
 
 export interface StoryReport {
@@ -23,8 +25,8 @@ export interface StoryReport {
   readonly alone: readonly string[];
 }
 
-export function checkStory(story: Story, scenes: StoryScenes): StoryReport {
-  const written = thingsOf(story), twice = [...partsTwice(story), ...namesTwice(written)], errors: StoryIssue[] = [...twice, ...places(written, scenes)];
+export function checkStory(story: Story, world: StoryWorld): StoryReport {
+  const written = thingsOf(story), twice = [...partsTwice(story), ...namesTwice(written)], errors: StoryIssue[] = [...twice, ...places(written, world), ...pieces(written, world)];
   const forStudents = partsFor(story, false);
   // with a name on two things, nobody can say what comes after which
   if (twice.length === 0) {
@@ -32,7 +34,7 @@ export function checkStory(story: Story, scenes: StoryScenes): StoryReport {
     // what is wrong with all of it is not told again for the open parts
     errors.push(...(all.length > 0 || forStudents.parts.length === 0 ? all : playable(forStudents, 'with only the open parts, ')));
   }
-  for (const thing of thingsOf(forStudents)) if (scenes.all.has(thing.scene) && !scenes.open.has(thing.scene)) errors.push({ at: thing.from, message: `"${thing.id}" is open to students, but the scene ${thing.scene} is not` });
+  for (const thing of thingsOf(forStudents)) if (world.all.has(thing.scene) && !world.open.has(thing.scene)) errors.push({ at: thing.from, message: `"${thing.id}" is open to students, but the scene ${thing.scene} is not` });
   return { errors, alone: errors.length === 0 ? [...new Set([written, thingsOf(forStudents)].flatMap(standingAlone))] : [] };
 }
 
@@ -50,10 +52,20 @@ function namesTwice(things: readonly Thing[]): StoryIssue[] {
   return issues;
 }
 
-function places(things: readonly Thing[], scenes: StoryScenes): StoryIssue[] {
+function places(things: readonly Thing[], scenes: StoryWorld): StoryIssue[] {
   return things.flatMap(({ id, scene, area, from }) => {
     if (!scenes.all.has(scene)) return [{ at: from, message: `"${id}" stands in ${scene}, and there is no such scene` }];
     return area.x + area.w > PICTURE.w || area.y + area.h > PICTURE.h ? [{ at: from, message: `"${id}" reaches past the picture, which is ${PICTURE.w} by ${PICTURE.h}` }] : [];
+  });
+}
+
+/** A piece a puzzle asks for is in the book and short enough for one sitting. */
+function pieces(things: readonly Thing[], world: StoryWorld): StoryIssue[] {
+  return things.flatMap((thing) => {
+    if (thing.kind !== 'puzzle' || thing.play.kind !== 'piece') return [];
+    const { piece } = thing.play, bars = world.pieces.get(piece);
+    if (bars === undefined) return [{ at: thing.from, message: `"${thing.id}" asks for the piece ${piece}, and there is no such approved piece` }];
+    return bars > MOST_BARS ? [{ at: thing.from, message: `"${thing.id}" asks for the piece ${piece}, which has ${bars} bars as played; ${MOST_BARS} are the most` }] : [];
   });
 }
 

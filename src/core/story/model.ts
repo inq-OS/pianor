@@ -16,20 +16,32 @@ export const TOOL_LEVELS: readonly number[] = [2, 4, 7];
 /** How far `level` of its skill has grown a tool: 0 as it was found, then a step at each of `TOOL_LEVELS`. */
 export const toolStep = (level: number): number => TOOL_LEVELS.filter((at) => level >= at).length;
 
-/** What the student reads and plays to solve a puzzle; `pitch` is null for a rhythm on any key and for a rest. */
+/** What the student reads and plays to solve a puzzle; `pitches` is empty for a rhythm on any key and for a rest, and holds the lowest first. */
 export interface PlayedNote {
   /** Quarter notes. */
   readonly beats: number;
-  readonly pitch: Spelling | null;
+  readonly pitches: readonly Spelling[];
   readonly rest: boolean;
+  /** The name over a chord, which stands on the staff as its root alone (rule 13). */
+  readonly chord?: string;
 }
-export interface StoryPlay {
-  /** `rhythm`: the lengths alone, on any key. `notes`: from the staff, key by key. */
-  readonly kind: 'rhythm' | 'notes';
+/** What is written bar by bar in the part's file. */
+export interface WrittenPlay {
+  /** `rhythm`: the lengths alone, on any key. `notes`: from the staff, key by key. `chords`: each from its name and its root. */
+  readonly kind: 'rhythm' | 'notes' | 'chords';
   readonly bars: readonly (readonly PlayedNote[])[];
   /** Quarter notes in a bar. */
   readonly beatsPerBar: number;
 }
+/** A whole piece of the piece book, by its id. */
+export interface PiecePlay {
+  readonly kind: 'piece';
+  readonly piece: string;
+}
+export type StoryPlay = WrittenPlay | PiecePlay;
+
+/** What each tool can help with. */
+export const TOOL_PLAYS: Readonly<Record<ToolId, readonly StoryPlay['kind'][]>> = { lamp: ['rhythm', 'notes'], mallet: ['rhythm'], rope: ['notes'], shell: ['notes'], flags: ['chords'], 'tune-book': ['piece'] };
 
 /** A line said in the scene, in both languages. */
 export interface StoryText {

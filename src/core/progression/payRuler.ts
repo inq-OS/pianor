@@ -28,13 +28,16 @@ export const PAY_RULER = {
   limits: { scaleStarts: [1.8, 2.75, 3.9, 6.7, 10.4, 11.9, 13.6, 15.5, 17.8], beginnerEnd: 20.3, tail: 40.6 } satisfies PointLimits,
 } as const;
 
+/** What pay counts of a bar: a wide chord struck again counts as a shift here, as it did when XP was settled. */
+const counted = (f: BarFeatures, key: keyof typeof PAY_RULER.bar): number => (key === 'shifts' ? f.shifts + f.wideAgain : f[key]);
+
 const BAR = Object.entries(PAY_RULER.bar) as [keyof typeof PAY_RULER.bar, number][];
 
 /** What the chart is worth as a score: the mean of its bars by their presses, plus the piece's own terms. */
 export function payScore(chart: Chart): number {
   const d = difficultyOf(chart);
   const presses = d.bars.reduce((sum, b) => sum + b.features.presses, 0);
-  const bars = d.bars.reduce((sum, b) => sum + b.features.presses * BAR.reduce((s, [key, weight]) => s + weight * b.features[key], 0), 0);
+  const bars = d.bars.reduce((sum, b) => sum + b.features.presses * BAR.reduce((s, [key, weight]) => s + weight * counted(b.features, key), 0), 0);
   const w = PAY_RULER.piece;
   const p = d.piece;
   return (presses > 0 ? bars / presses : 0)
