@@ -47,13 +47,16 @@ describe('a bare half step or minor ninth between the hands', () => {
   it('is named when both strike it for a beat or more, though the tune steps on', () => {
     expect(warned('rub', { rh: 'F E D2', lh: 'E,2 G,2' })).toEqual([expect.stringMatching(/^bar 1, beat 1: the hands strike F4 and E3 together/)]);
     expect(warned('rub', { rh: 'C4', lh: 'B,4' })).toHaveLength(1);
+    expect(warned('rub', { rh: 'E4', lh: 'F4' }), 'hands crossed').toHaveLength(1);
   });
 
-  it('is fine when short, softened by another note, struck apart, or a major seventh', () => {
+  it('is fine when short, softened by another note, struck apart, octaves wider, or a major seventh', () => {
     expect(warned('rub', { rh: 'F/ E/ D3', lh: 'E,4' })).toEqual([]);
     expect(warned('rub', { rh: 'F4', lh: '[C,E,]4' })).toEqual([]);
     expect(warned('rub', { rh: 'G F E2', lh: 'E,4' })).toEqual([]);
     expect(warned('rub', { rh: 'B4', lh: 'C,4' })).toEqual([]);
+    expect(warned('rub', { rh: 'C4', lh: 'B4' }), 'hands crossed').toEqual([]);
+    expect(warned('rub', { rh: 'f4', lh: 'E,4' })).toEqual([]);
   });
 
   it('counts the beat of the meter: a quarter is no whole beat in 6/8', () => {
@@ -88,6 +91,11 @@ describe('finger numbers a student cannot read on from', () => {
 describe('one finger on two neighbouring keys', () => {
   it('is named inside a phrase', () => {
     expect(warned('finger-repeated', { rh: '!1!C !2!D !2!E F' })).toEqual([expect.stringMatching(/^bar 1, beat 3: finger 2 plays E4 right after D4/)]);
+  });
+
+  it('is named after a tied note, and not where another voice holds on through a tie', () => {
+    expect(warned('finger-repeated', { rh: '!1!C D E/ F/ G/ !2!D/- | D/ !2!E/ F G2' })).toHaveLength(1);
+    expect(warned('finger-repeated', { rh: 'z !2!D !2!E F & !1!C- C3' })).toEqual([]);
   });
 
   it('is fine after a long or staccato note, at a new phrase, or sliding off a black key', () => {

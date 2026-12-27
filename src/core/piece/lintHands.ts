@@ -28,17 +28,20 @@ export function checkHeldKeys(context: LintContext): void {
   }
 }
 
-/** The two hands striking a half step or a minor ninth (or one more octave apart) together, with nothing else sounding, for a beat or more. */
+/** A half step and a minor ninth, in half steps; octaves wider the two notes hardly touch. */
+const RUBS: readonly number[] = [1, 13];
+
+/** The two hands striking a half step or a minor ninth together, with nothing else sounding, for a beat or more. */
 export function checkRubs(context: LintContext): void {
   const { chart, warn } = context;
   const { right, left } = struckHands(context);
   const all = [...right, ...left];
   for (const a of right) {
     for (const b of left) {
-      if (a.note.tick !== b.note.tick || Math.abs(a.note.midi - b.note.midi) % 12 !== (a.note.midi > b.note.midi ? 1 : 11)) continue;
+      if (a.note.tick !== b.note.tick || !RUBS.includes(Math.abs(a.note.midi - b.note.midi))) continue;
       const beat = pulseTicks(meterAt(chart.meterMap, a.note.tick), chart.ppq);
       const sounding = all.filter((e) => e.note.tick <= a.note.tick && e.end > a.note.tick).length;
-      if (sounding === 2 && Math.min(a.end, b.end) - a.note.tick >= beat) warn('rub', `the hands strike ${name(a.note)} and ${name(b.note)} together, a half step apart in sound, with no other note to soften them`, { note: a.index });
+      if (sounding === 2 && Math.min(a.end, b.end) - a.note.tick >= beat) warn('rub', `the hands strike ${name(a.note)} and ${name(b.note)} together, a half step or a minor ninth apart, with no other note to soften them`, { note: a.index });
     }
   }
 }

@@ -3,7 +3,7 @@
  * are few and the rest is read from them (`readOn`), so a number that is missing shows only when somebody reads on. Pure.
  */
 import { diatonicIndex, type Chart } from '../chart/index.ts';
-import { tieLinks } from '../chart/ties.ts';
+import { tiedEnds, tieLinks } from '../chart/ties.ts';
 import { asFinger, LONG_NOTE } from './chart.ts';
 import type { Finger, FingerHand } from './costs.ts';
 import { readOn, struckTogether, type ReadNote } from './place.ts';
@@ -30,11 +30,12 @@ interface Struck extends ReadNote {
 /** Every such place of the hands that have numbers, in the chart's order. A hand with no number at all is left to its reader. */
 export function unreadFingers(chart: Chart): UnreadFinger[] {
   const hands = chart.tracks.filter((t) => t.role === 'play' && t.hand !== null);
-  const { continuations } = tieLinks(chart, new Set(hands.map((t) => t.id)));
+  const links = tieLinks(chart, new Set(hands.map((t) => t.id)));
+  const ends = tiedEnds(chart, links);
   const phraseStarts = new Set(chart.phrases.map((p) => chart.bars[p.startBar]!.startTick));
   return hands.flatMap(({ id, hand }) => {
-    const notes = chart.notes.flatMap((n, index): Struck[] => (n.track !== id || continuations.has(index) ? [] : [{
-      index, midi: n.midi, whiteKey: diatonicIndex(n.spelling), bar: n.bar, start: n.tick, end: n.tick + n.dur, finger: asFinger(n.finger), short: n.articulations?.includes('staccato') ?? false,
+    const notes = chart.notes.flatMap((n, index): Struck[] => (n.track !== id || links.continuations.has(index) ? [] : [{
+      index, midi: n.midi, whiteKey: diatonicIndex(n.spelling), bar: n.bar, start: n.tick, end: ends[index]!, finger: asFinger(n.finger), short: n.articulations?.includes('staccato') ?? false,
     }]));
     if (notes.every((n) => n.finger === undefined)) return [];
     const fingers = readOn(hand!, notes);
