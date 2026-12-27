@@ -5,12 +5,17 @@
  */
 import { PPQ } from '../chart/time';
 import { chartSchema, type Chart } from '../chart/schema';
-import { barLength, barStartTick, barTicks, bpmOf, handsOf, meterOf, LENGTH_TICKS, restsFor, soundingMidi, tickOf, type EditorPiece } from './model';
+import { barLength, barStartTick, bpmOf, gracesOf, handsOf, meterOf, LENGTH_TICKS, restsFor, soundingMidi, tickOf, type EditorNote, type EditorPiece } from './model';
 import { cleanTitle } from './abc';
 import { repeatsOf } from './repeats';
 import { slursOf } from './slurRules';
 import { tieWritten } from './ties';
 import { graceWritten } from './graces';
+import { keyChanges, meterChanges, wholeBarAt } from './changes';
+import { ornamentNeighbours, ornamentWritten } from './ornaments';
+
+/** A pitch as the chart keeps it. */
+const pitchOf = (p: Pick<EditorNote, 'step' | 'octave' | 'alter'>) => ({ midi: soundingMidi(p), spelling: { step: p.step, alter: p.alter, octave: p.octave } });
 
 export function toChart(piece: EditorPiece, options: { id: string; level?: number; contentVersion?: number }): Chart {
   const hands = handsOf(piece);
@@ -29,7 +34,7 @@ export function toChart(piece: EditorPiece, options: { id: string; level?: numbe
     .sort((a, b) => a.tick - b.tick || order(a.track) - order(b.track) || a.midi - b.midi);
   const rests = hands
     .flatMap((hand) => restsFor(piece, hand).map((r) => ({
-      tick: tickOf(piece, r.bar, r.start), dur: r.length === 'bar' ? barTicks(piece) : LENGTH_TICKS[r.length], track: hand.toLowerCase(), voice: 1, bar: r.bar,
+      tick: tickOf(piece, r.bar, r.start), dur: r.length === 'bar' ? wholeBarAt(piece, r.bar) : LENGTH_TICKS[r.length], track: hand.toLowerCase(), voice: 1, bar: r.bar,
     })))
     .sort((a, b) => a.tick - b.tick || order(a.track) - order(b.track));
   // the slurs, from the first note's start to the last one's, in their hand (core_09.AC30)
@@ -37,13 +42,19 @@ export function toChart(piece: EditorPiece, options: { id: string; level?: numbe
   // the pre-notes the ABC writes (the same rule as abc.ts), on the start of their note, in the compiler's order (core_09.AC35)
   const graces = piece.notes
     .filter((n) => graceWritten(piece, n))
-    .map((n) => ({
-      track: n.hand.toLowerCase(), voice: 1, tick: tickOf(piece, n.bar, n.start),
-      pitch: { midi: soundingMidi(n.grace!), spelling: { step: n.grace!.step, alter: n.grace!.alter, octave: n.grace!.octave } }, slash: n.grace!.slash,
-    }))
+    .flatMap((n) => gracesOf(n).map((g) => ({ track: n.hand.toLowerCase(), voice: 1, tick: tickOf(piece, n.bar, n.start), pitch: pitchOf(g), slash: n.grace!.slash })))
+    .sort((a, b) => a.tick - b.tick || order(a.track) - order(b.track));
+  // the ornament signs with the notes beside them, as the compiler spells them (core_09.AC106)
+  const ornaments = piece.notes
+    .flatMap((n) => {
+      const kind = ornamentWritten(piece, n);
+      if (!kind) return [];
+      const { upper, lower } = ornamentNeighbours(piece, n, kind);
+      return [{ track: n.hand.toLowerCase(), voice: 1, tick: tickOf(piece, n.bar, n.start), kind, ...(upper ? { upper: pitchOf(upper) } : {}), ...(lower ? { lower: pitchOf(lower) } : {}) }];
+    })
     .sort((a, b) => a.tick - b.tick || order(a.track) - order(b.track));
   const midis = notes.map((n) => n.midi);
-  const meterMap = [{ tick: 0, ...meterOf(piece) }];
+  const meterMap = [{ tick: 0, ...meterOf(piece) }, ...meterChanges(piece).map((m) => ({ tick: barStartTick(piece, m.bar), ...meterOf(m) }))];
   return chartSchema.parse({
     schemaVersion: 2,
     id: options.id,
@@ -53,7 +64,7 @@ export function toChart(piece: EditorPiece, options: { id: string; level?: numbe
     ppq: PPQ,
     tempoMap: [{ tick: 0, bpm: bpmOf(piece) }],
     meterMap,
-    keyMap: [{ tick: 0, fifths: piece.fifths, mode: piece.mode }],
+    keyMap: [{ tick: 0, fifths: piece.fifths, mode: piece.mode }, ...keyChanges(piece).map((k) => ({ tick: barStartTick(piece, k.bar), fifths: k.fifths, mode: k.mode }))],
     tracks: hands.map((hand) => ({ id: hand.toLowerCase(), role: 'play', hand, clef: hand === 'RH' ? 'treble' : 'bass' })),
     notes,
     rests,
@@ -63,6 +74,7 @@ export function toChart(piece: EditorPiece, options: { id: string; level?: numbe
     ...(repeatsOf(piece).length > 0 ? { repeats: repeatsOf(piece) } : {}),
     ...(slurs.length > 0 ? { slurs } : {}),
     ...(graces.length > 0 ? { graces } : {}),
+    ...(ornaments.length > 0 ? { ornaments } : {}),
     // an empty piece has no range yet: middle C stands in, so the staff can still be drawn
     range: midis.length > 0 ? { low: Math.min(...midis), high: Math.max(...midis) } : { low: 60, high: 60 },
   });
