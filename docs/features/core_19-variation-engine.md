@@ -39,7 +39,7 @@ AX-0: a variation is read from the staff like any phrase, so it trains reading w
 
 `AX-3 provisional:` `SMALL_HAND` (an octave), `MAX_LEDGER` (three), the board's pass line (as core_21 rule 13), `OCTAVE_LEDGER_SHARE` (a half), `AFTER_LEAP` (a major third), `RUN_NOTES` (four), the widenings a board draws (a third to a fifth), `WARM_UP_ARGS` (an octave either way, a third to a fifth, signatures to two sharps or flats, positions a fifth or a fourth away, quarters or halves dotted, the home note alone or with the fifth, minor before major), `DOTTED_BARS` (two), `SAME_KEY_RUN` (three), `SLIP_SHORTEST` (a quarter), `SLIP_SHORTEST_MS` (250), `REMEMBERED_BARS` (two), `HELD_MS` (800), `HELD_SHARE` (1.5), `HELD_MOST_MS` (6000), `MOVED_TICKS` (an eighth), `MOVED_MS` (500 traded, 250 dotted), `SHORTEST_MS` (200).
 
-TODO(R2): of the shipped pieces' 155 pairs, `key` serves 148, `slip` 125 (by either kind), `octave` 104, `shift` 96, `widen` and `dotted` 49 each and `held` 20 (of the 34 pairs whose left hand rests); a figure that comes again could be widened in every copy instead of refused. The last widen board's single findings, each to become a rule if a second board meets it: the widened note dips below the home note in a well-known tune; it removes a note's repeated twin (Twinkle's F F); it breaks a sequence the bars before set up. On the dotted board, a short note a fifth below its long one that leaps back up was found awkward once. The octave boards hold only right hands moved up (the pieces of reading levels 1 to 10): a band with left hands and moves down still needs its board.
+Of the 673 pairs in the shipped pieces, a warm-up can take `key` on 510, `octave` on 334, `mode` on 253, `shift` on 183, `widen` on 166, `dotted` on 126 and `held` on 51. The three a concept character plays (`widen`, `shift`, `dotted`) find a pair in 24, 30 and 24 of the 31 pieces of levels 1 to 4 that have one, so no figure that comes again is widened. The octave boards hold only right hands moved up: a band with left hands or moves down needs its board before a character plays it (rule 5).
 
 ## Slices
 
@@ -51,10 +51,9 @@ TODO(R2): of the shipped pieces' 155 pairs, `key` serves 148, `slip` 125 (by eit
 | 4 | `key`, `shift`, `dotted` and `held`, each with its board | medium |
 | 5 | `mode` with its board (built) | small |
 
-- TODO(R2): a fair slip (rule 7) is found at least three times in 48 of the 86 pieces of four bars or more: 47 by the sign, 13 by the scale. The rule refuses much that is good; loosen it one test at a time, each against a new board.
-- TODO(R2): once more minor pieces are shipped, a board of `mode` on them. Its boards to minor hold few sixths and sevenths (four phrases of 31), and to major eight phrases in all, three after the rules of its first board: the shipped pieces have few in minor.
+- A fair slip (rule 7) serves the Ear quest on 211 of the 300 shipped pieces, 56 of the 65 of levels 1 to 5. With every test of rule 7 on the wrong key's sound gone, good and bad slips alike, 247 would have it; without the one that costs most, 16 more. So the rule stays strict.
+- TODO(R2): once more minor pieces are shipped, a board of `mode` on them, with core_21's hidden controls in it. Its boards to minor hold few sixths and sevenths (four phrases of 31), and to major eight phrases in all, three after the rules of its first board: the shipped pieces have few in minor.
 - Its board toward the old modes (ten tunes in Mixolydian and Dorian, two folk tunes and two spoiled ones, blind): 8 fine, 2 weak, none refused, both spoiled ones refused; one weak one is refused since (it ended off the home chord). Lydian, Phrygian and both hands have no board yet.
-- TODO(R2): the sample board (rule 5) takes core_21's hidden controls (three plain phrases that should pass, three broken changes that should be refused); a board counts only when they are marked right.
 
 ## Acceptance criteria
 
