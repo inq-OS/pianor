@@ -7,8 +7,13 @@
 import { whiteKeyLetter, type Letter } from './colours';
 import { bubbleFill, holdLengthMs, holdVerdict, HOLD_RULES, type HoldRules, type HoldVerdict } from './hold';
 import type { RowTune } from './rowTunes';
+import { LEFT_HAND_DOWN } from './songs';
+import type { Hand } from '../contracts';
 
-export type RowVerdict = 'right' | 'wrong' | 'ignored';
+/** `splash`: a palm on the keys, several wrong ones at once, which counts as no try at all. */
+export type RowVerdict = 'right' | 'wrong' | 'splash' | 'ignored';
+/** `AX-3 provisional:` this many wrong keys, each this soon after the one before, are a palm (even one that rolls), not tries. */
+export const SPLASH = { keys: 3, withinMs: 150 } as const;
 
 export interface RowPress {
   readonly verdict: RowVerdict;
@@ -38,6 +43,8 @@ export class RowPlay {
   private awaitedAtMs: number;
   private readonly firstTry: boolean[];
   private readonly held: (Held | null)[];
+  /** The wrong keys of the awaited dot, and whether it was still at its first try before each. */
+  private wrongs: { readonly atMs: number; readonly first: boolean }[] = [];
   /** The wrong key since the last right one (its letter, null for a black key), shown under the awaited dot; null when none. */
   wrong: { letter: Letter | null } | null = null;
 
@@ -62,13 +69,16 @@ export class RowPlay {
     const want = this.tune.dots[dot];
     if (want === undefined) return { verdict: 'ignored', dot, reachMs: null };
     if (whiteKeyLetter(midi) !== want.letter) {
-      this.firstTry[dot] = false;
+      this.wrongs = [...(atMs - (this.wrongs.at(-1)?.atMs ?? 0) <= SPLASH.withinMs ? this.wrongs : []), { atMs, first: this.firstTry[dot]! }];
+      const splash = this.wrongs.length >= SPLASH.keys;
+      this.firstTry[dot] = splash && this.wrongs[0]!.first;
       this.wrong = { letter: whiteKeyLetter(midi) };
-      return { verdict: 'wrong', dot, reachMs: null };
+      return { verdict: splash ? 'splash' : 'wrong', dot, reachMs: null };
     }
     const reachMs = this.firstTry[dot] ? Math.max(0, atMs - this.awaitedAtMs) : null;
     this.held[dot] = { midi, pressMs: atMs, releaseMs: null, beats: want.beats };
     this.wrong = null;
+    this.wrongs = [];
     this.at += 1;
     this.awaitedAtMs = atMs;
     return { verdict: 'right', dot, reachMs };
@@ -109,6 +119,11 @@ export class RowPlay {
     return this.holdOf(dot, nowMs) === 'full' ? h.pressMs + holdLengthMs(h.beats, this.rules) * this.rules.fullAt : null;
   }
 
+  /** When each dot's key was pressed (ms on the caller's clock), up to the awaited one. */
+  get pressedMs(): readonly number[] {
+    return this.held.slice(0, this.at).map((h) => h!.pressMs);
+  }
+
   /** Whether the dot was played right at first try (null before it is played). */
   rightAtFirst(dot: number): boolean | null {
     return this.held[dot] ? this.firstTry[dot]! : null;
@@ -138,8 +153,27 @@ export const tuneClean = (summary: RowSummary): boolean => summary.right === sum
  * C up to its B; any octave counts on the row, so every dot has its key there.
  */
 export const ROW_KEYS = { low: 60, high: 71 } as const;
+const LEFT_ROW_KEYS = { low: ROW_KEYS.low - LEFT_HAND_DOWN, high: ROW_KEYS.high - LEFT_HAND_DOWN } as const;
+/** The octave of the hand that plays (rule 18): the left's lies under middle C. */
+export const rowKeys = (hand: Hand): { readonly low: number; readonly high: number } => (hand === 'left' ? LEFT_ROW_KEYS : ROW_KEYS);
 
-/** The key of `midi`'s letter in the row's octave. */
-export function rowKeyOf(midi: number): number {
-  return ROW_KEYS.low + (((midi - ROW_KEYS.low) % 12) + 12) % 12;
+/**
+ * The on-screen keys the big staff shows (rule 14): the row's octave, reaching down to the C or F and up to the B or E past the
+ * notes of the song, so a note lower on the staff has its own key further left.
+ */
+export function staffKeys(notes: readonly { readonly midi: number }[], hand: Hand): { low: number; high: number } {
+  let { low, high }: { low: number; high: number } = rowKeys(hand);
+  const lowest = Math.min(low, ...notes.map((n) => n.midi)), highest = Math.max(high, ...notes.map((n) => n.midi));
+  while (low > lowest || (low % 12 !== 0 && low % 12 !== 5)) low--;
+  while (high < highest || (high % 12 !== 4 && high % 12 !== 11)) high++;
+  return { low, high };
 }
+
+/** The key of `midi`'s letter in the octave the row shows for `hand`. */
+export function rowKeyOf(midi: number, hand: Hand): number {
+  const { low } = rowKeys(hand);
+  return low + (((midi - low) % 12) + 12) % 12;
+}
+
+/** The on-screen key Kiur points at for a note: on the big staff the note's own, as its height says it; on the row its letter's there. */
+export const pointedKey = (midi: number, onStaff: boolean, hand: Hand): number => (onStaff ? midi : rowKeyOf(midi, hand));

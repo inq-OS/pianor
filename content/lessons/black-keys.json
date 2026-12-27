@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 2,
+  "id": "black-keys",
+  "version": 1,
+  "topic": "A1",
+  "needs": [],
+  "keyboard": "groups",
+  "letters": "all",
+  "steps": [
+    { "kind": "show", "blocks": [
+      { "type": "staff", "notes": [60, 64, 65, 71, 72, 76, 77], "marks": [] }
+    ] },
+    { "kind": "copy", "blocks": [
+      { "type": "task" }
+    ] },
+    { "kind": "pitfall", "blocks": [
+      { "type": "say", "text": "lessons.blackKeys.pitfall" },
+      { "type": "staff", "notes": [60, 65, 72, 77], "marks": [] },
+      { "type": "task", "reason": "wrong-letter" }
+    ] },
+    { "kind": "try", "blocks": [
+      { "type": "say", "text": "lessons.blackKeys.try" },
+      { "type": "task", "items": { "kind": "read", "of": [{ "notes": "C4" }, { "notes": "E4" }, { "notes": "F4" }, { "notes": "B4" }, { "notes": "C5" }, { "notes": "E5" }, { "notes": "F5" }] } }
+    ] },
+    { "kind": "playAlong", "blocks": [
+      { "type": "say", "text": "lessons.line.playAlong" },
+      { "type": "staff", "notes": [60, 64, 65, 64, 60, 71, 72], "marks": [] },
+      { "type": "task" }
+    ] },
+    { "kind": "check", "blocks": [
+      { "type": "say", "text": "lessons.blackKeys.try" },
+      { "type": "task", "items": { "kind": "read", "of": [{ "notes": "C4" }, { "notes": "E4" }, { "notes": "F4" }, { "notes": "B4" }, { "notes": "C5" }, { "notes": "E5" }, { "notes": "F5" }] }, "count": 8 }
+    ] }
+  ]
+}

@@ -4,12 +4,12 @@ import { stringsEt } from './strings.et';
 
 describe('t', () => {
   it('returns the text for a key', () => {
-    expect(t('app.title')).toBe('Pianor');
+    expect(t('screen.tooSmall')).toBe('Make me bigger + F11!');
   });
 
   it('fills placeholders and leaves unknown ones visible', () => {
     expect(t('menu.level', { level: 2 })).toBe('Rank 2');
-    expect(t('results.accuracy', { percent: 90 })).toBe('90% right the first time');
+    expect(t('results.speed', { percent: 90 })).toBe('Fastest: 90%');
     expect(t('menu.level')).toBe('Rank {level}');
   });
 

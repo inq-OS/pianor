@@ -62,6 +62,13 @@ export const SCENE_LIVING: Readonly<Record<string, Living>> = {
     birds: 'two gulls fly as a flock by day and in the half light',
     small: 'fireflies light up and fade over the grass from dusk to dawn',
   },
+  'under-water': {
+    fire: 'none: nothing burns under water; at dusk and night sparks of plankton glow and go out one by one',
+    water: 'the waves far above throw a slow net of light on the sand; bubbles come up in breaths out of the dark and grow as they rise',
+    wind: 'none: no wind reaches down here; the kelp leans with the slow swell',
+    birds: 'a loose school of fish swims round the boulder by day and in the half light, behind it on the far side; at night they are gone',
+    small: 'one curious fish creeps up to the carved stone, stands before it and darts off; fine silt sinks through the light',
+  },
   plaza: {
     fire: 'a thin thread of smoke rises from the far knoll\'s fire by day and in the half light; the windows\' lamps burn steady behind their glass, as does the lighthouse\'s beam',
     water: 'the sea is lit live: strokes come and go on their own',

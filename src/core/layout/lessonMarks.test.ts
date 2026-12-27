@@ -13,6 +13,12 @@ describe('where the step marks of a lesson go (ft_1_39)', () => {
     expect(markSides([{ from: 0, to: 20, width: 20 }, { from: 60, to: 80, width: 20 }])).toEqual(['above', 'above']);
   });
 
+  it('a chord\'s two thirds share a note: labels narrower than their brackets still go one above and one under the staff', () => {
+    const thirds = [{ from: 0, to: 42, width: 24 }, { from: 38, to: 80, width: 24 }];
+    expect(markSides(thirds, true)).toEqual(['above', 'below']);
+    expect(markSides(thirds)).toEqual(['above', 'above']);
+  });
+
   it('compares a mark with the last label above, not with one put under the staff', () => {
     const sides = markSides([{ from: 0, to: 20, width: 30 }, { from: 20, to: 40, width: 30 }, { from: 40, to: 60, width: 30 }, { from: 60, to: 80, width: 30 }]);
     expect(sides).toEqual(['above', 'below', 'above', 'below']);

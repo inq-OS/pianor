@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "call": "santa-lucia",
+  "pace": 0.72,
+  "talk": 0.65,
+  "firm": 0.55,
+  "high": 0.5,
+  "wander": 0.2,
+  "feels": {
+    "dawn": { "pace": -0.15, "talk": -0.15, "firm": -0.15 },
+    "dusk": { "pace": 0.15, "talk": 0.15, "firm": 0.1 },
+    "night": { "pace": -0.2, "firm": -0.3, "high": -0.1 },
+    "storm": { "pace": 0.1, "talk": 0.2, "firm": 0.15 }
+  }
+}

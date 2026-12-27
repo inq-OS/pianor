@@ -1,5 +1,6 @@
 import firstMonthJson from '../../../content/curricula/first-month.json';
 import firstStepsJson from '../../../content/curricula/first-steps.json';
+import firstWeeksJson from '../../../content/curricula/first-weeks.json';
 import { loadPlan, type Plan } from '../../core/plans/plan';
 import { ITEMS } from '../adventure/scenesData';
 import { LESSON_BOOK_PLAN, LESSONS, TEST_SPECS } from '../lessonContent';
@@ -12,17 +13,19 @@ export const PLAN_REFS = {
 } as const;
 
 /**
- * The beginner's first month (`content/curricula/first-month.json`): a tune for the right hand, one for the left, then new
- * music and the ear, and chords last, with the half and the whole step, and a milestone whose prize is the compass.
- * `AX-3 provisional:` until the year 1 plan of the base course replaces it (TODO(R3) in core_16).
+ * The beginner's first weeks (`content/curricula/first-weeks.json`): where the keys lie by the black keys, a tune for the right
+ * hand and reading by steps and skips, a tune for the left hand, then new music and the ear, and chords last, with the half
+ * and the whole step, and a milestone whose prize is the compass. `AX-3 provisional:` until the year 1 plan of the base course
+ * replaces it (TODO(R3) in core_16).
  */
-export const FIRST_MONTH_PLAN = loadPlan(firstMonthJson, PLAN_REFS);
+export const FIRST_WEEKS_PLAN = loadPlan(firstWeeksJson, PLAN_REFS);
 
-/** The first plan before it (`content/curricula/first-steps.json`): given no more, kept as it was for a student who has it. */
+/** The plans before it (`first-month.json`, `first-steps.json`): given no more, kept as they were for a student who has one. */
+export const FIRST_MONTH_PLAN = loadPlan(firstMonthJson, PLAN_REFS);
 export const FIRST_STEPS_PLAN = loadPlan(firstStepsJson, PLAN_REFS);
 
 /** The shipped plans the teacher's Plans page and its starter offer, by id, in their order. */
-export const OFFERED_PLANS: ReadonlyMap<string, Plan> = new Map([[FIRST_MONTH_PLAN.id, FIRST_MONTH_PLAN], [LESSON_BOOK_PLAN.id, LESSON_BOOK_PLAN]]);
+export const OFFERED_PLANS: ReadonlyMap<string, Plan> = new Map([[FIRST_WEEKS_PLAN.id, FIRST_WEEKS_PLAN], [LESSON_BOOK_PLAN.id, LESSON_BOOK_PLAN]]);
 
 /** Every shipped plan a student may have, by id (`content/curricula/`): those offered, and those given before. */
-export const SHIPPED_PLANS: ReadonlyMap<string, Plan> = new Map([...OFFERED_PLANS, [FIRST_STEPS_PLAN.id, FIRST_STEPS_PLAN]]);
+export const SHIPPED_PLANS: ReadonlyMap<string, Plan> = new Map([...OFFERED_PLANS, [FIRST_MONTH_PLAN.id, FIRST_MONTH_PLAN], [FIRST_STEPS_PLAN.id, FIRST_STEPS_PLAN]]);

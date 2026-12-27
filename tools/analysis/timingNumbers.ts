@@ -88,8 +88,9 @@ export const TIMING_NUMBERS: readonly GuessedNumber<readonly TimedSession[]>[] =
     // the clock that follows the player starts again from every press, so it hides a steady delay: strict Tempo mode only
     read: (sessions) => {
       const strict = sessions.filter(({ session }) => session.context.mode === 'tempo');
-      const delays = [...new Set(strict.map(({ session }) => session.context.midiLateMs ?? '0'))];
-      return new Map(delays.map((delay) => [`${delay} ms taken off`, bySession(strict.filter(({ session }) => (session.context.midiLateMs ?? '0') === delay), (s) => {
+      // a click from the keyboard is heard sooner than one from the speakers (ft_0_07.AC7), so the two are never mixed
+      const heard = ({ session: { context } }: (typeof strict)[number]) => `${context.midiLateMs ?? '0'} ms taken off${context.click === 'keyboard' ? ', click on the keyboard' : ''}`;
+      return new Map([...new Set(strict.map(heard))].map((name) => [name, bySession(strict.filter((s) => heard(s) === name), (s) => {
         const late = s.rows.filter((r) => r.kind === ROW_KIND.correct && Number.isFinite(r.expectedMs)).map((r) => r.songMs - r.expectedMs);
         return late.length < LEAST_DUE ? [] : [{ value: median(late)! }];
       })]));

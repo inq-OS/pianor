@@ -4,7 +4,7 @@
 // buttons and the paths it did not reach.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { activeScene, addPlayer, adminConfirmed, openAdminPlayer, allMenuTitles, showMenuPageWith, bookTool, buttonPoint, clickButton, clickToolbar, expectNoErrors, lastButton, goToMainMenu, letGameRun, letteredTexts, letteringPainted, menuButton, nameDone, openAdminPage, openGame, openPiece, pickUnderGear, playerName, profileButton, sceneButton, sceneTexts, typeName, waitForScene, leaveRoom } from './helpers';
+import { activeScene, addPlayer, adminConfirmed, openAdminPlayer, allMenuTitles, firstMenuTitles, showMenuPageWith, bookTool, buttonPoint, clickButton, clickToolbar, expectNoErrors, lastButton, goToMainMenu, letGameRun, letteredTexts, letteringPainted, menuButton, nameDone, openAdminPage, openGame, openPiece, pickUnderGear, playerName, profileButton, sceneButton, sceneTexts, typeName, waitForScene, leaveRoom } from './helpers';
 
 /** The main menu: from the piece list, the room's Quit goes there (`goToMainMenu`). */
 const openProfiles = async (page: Page) => {
@@ -615,6 +615,11 @@ test.describe('admin gate, pages and password', () => {
     await openProfiles(page);
     await openAdminPage(page);
     const sound = () => page.evaluate(() => (window.__game.registry.get('context') as { audio: { piano: { sound: string } } }).audio.piano.sound);
+    expect(await sound()).toBe('auto');
+    await clickButton(page, 'admin', await buttonIndex(page, 'admin', 'Piano: automatic'));
+    await expect.poll(() => sceneTexts(page, 'admin')).toContain('Piano: keyboard');
+    await clickButton(page, 'admin', await buttonIndex(page, 'admin', 'Piano: keyboard'));
+    await expect.poll(() => sceneTexts(page, 'admin')).toContain('Piano: full');
     expect(await sound()).toBe('full');
     await clickButton(page, 'admin', await buttonIndex(page, 'admin', 'Piano: full'));
     await expect.poll(() => sceneTexts(page, 'admin')).toContain('Piano: light');
@@ -637,7 +642,7 @@ test.describe('admin gate, pages and password', () => {
       const free = new Promise<void>((done) => { (window as unknown as { letGo: () => void }).letGo = done; });
       admin.setPianoSound = (to) => free.then(() => save(to));
     });
-    await clickButton(page, 'admin', await buttonIndex(page, 'admin', 'Piano: full'));
+    await clickButton(page, 'admin', await buttonIndex(page, 'admin', 'Piano: automatic'));
     await page.keyboard.press('Escape');
     const shown = () => page.evaluate(() => window.__game.scene.getScenes(true).map((s) => s.scene.key));
     await expect.poll(shown).toEqual(['profiles']);
@@ -647,13 +652,35 @@ test.describe('admin gate, pages and password', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_07.AC15 a slow export that ends on another player\'s admin page leaves that page as it is', async ({ page }) => {
+    const errors = await openGame(page);
+    await openAdmin(page);
+    await page.evaluate(() => {
+      const { profiles, files } = window.__game.registry.get('context');
+      const free = new Promise<void>((done) => { (window as unknown as { letGo: () => void }).letGo = done; });
+      const save = profiles.exportPlayer.bind(profiles);
+      profiles.exportPlayer = (id: string) => free.then(() => save(id));
+      files.download = () => undefined;
+    });
+    await openAdminPlayer(page);
+    const [first, other] = await page.evaluate(() => window.__game.registry.get('context').profiles.profiles.slice(0, 2).map((p: { id: string }) => p.id) as string[]);
+    await clickButton(page, 'adminPlayer', await sceneButton(page, 'adminPlayer', 'Export'));
+    const shown = () => page.evaluate(() => (window.__game.scene.getScene('adminPlayer') as unknown as { id: string }).id);
+    expect(await shown()).toBe(first);
+    await page.evaluate((id) => { (window.__game.scene.getScene('adminPlayer') as unknown as { scene: { start(key: string, data: object): void } }).scene.start('adminPlayer', { id }); }, other!);
+    await expect.poll(shown).toBe(other);
+    await page.evaluate(() => (window as unknown as { letGo: () => void }).letGo());
+    await letGameRun(page, 5);
+    expect(await shown()).toBe(other);
+    expect(await sceneTexts(page, 'adminPlayer')).not.toContain('Saved to a file.');
+    expectNoErrors(errors);
+  });
+
   test('ft_0_07.AC4 the piano switch on EZ-220 plays the notes of the game on the attached keyboard, on channel 1 (0-based)', async ({ page }) => {
     const errors = await openGame(page);
     await openProfiles(page);
     await openAdminPage(page);
-    await clickButton(page, 'admin', await buttonIndex(page, 'admin', 'Piano: full'));
-    await expect.poll(() => sceneTexts(page, 'admin')).toContain('Piano: light');
-    await clickButton(page, 'admin', await buttonIndex(page, 'admin', 'Piano: light'));
+    await clickButton(page, 'admin', await buttonIndex(page, 'admin', 'Piano: automatic'));
     await expect.poll(() => sceneTexts(page, 'admin')).toContain('Piano: keyboard');
     // the virtual EZ-220 is attached: a note the game plays goes to it on channel 1 (0x91), and none on the light channel 0
     const sent = await page.evaluate(() => {
@@ -976,6 +1003,74 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     expectNoErrors(errors);
   });
 
+  test("ft_1_82.AC14 the admin turns a character's dials: each change is heard before it is saved, a scene plays by them after", async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await waitForScene(page, 'profiles');
+    await openAdminPage(page);
+    await clickButton(page, 'admin', await sceneButton(page, 'admin', 'Characters'));
+    await waitForScene(page, 'adminCast');
+    const texts = () => sceneTexts(page, 'adminCast');
+    const press = async (label: string, nth = 0) => {
+      await expect.poll(() => sceneButton(page, 'adminCast', label)).toBeGreaterThan(-1);
+      await clickButton(page, 'adminCast', (await sceneButton(page, 'adminCast', label)) + nth);
+    };
+    const nature = () => page.evaluate(() => {
+      const cast = window.__game.scene.getScene('adminCast') as unknown as { cast: { cast: { characters?: Record<string, { nature?: unknown }> } }; heard: string | null };
+      return { draft: cast.cast.cast.characters?.['fisherman']?.nature ?? null, heard: cast.heard };
+    });
+    const stored = () => page.evaluate(async () => ((await window.__game.registry.get('context').castDefaults.read()) as { cast: unknown }).cast);
+    await press('Fisherman');
+    await expect.poll(texts).toEqual(expect.arrayContaining(['How it plays', 'as usual']));
+    await page.screenshot({ path: 'test-results/admin-cast-nature-line.png' });
+    await press('Dials');
+    await expect.poll(texts).toEqual(expect.arrayContaining(['Fisherman: how it plays', 'slow', 'quick', 'old tunes', 'new ideas']));
+    expect(await nature()).toEqual({ draft: null, heard: null });
+    await page.screenshot({ path: 'test-results/admin-cast-dials.png' });
+    // a step is shown and heard at once, and nothing is kept
+    await press('+');
+    await expect.poll(nature).toEqual({ draft: { pace: expect.any(Number) }, heard: 'now' });
+    const { pace } = (await nature()).draft as { pace: number };
+    await expect.poll(texts).toContain('Not saved yet');
+    expect(await stored()).toEqual({});
+    // a drag along the last track: heard once it is let go
+    const track = await boxOf(page, 'adminCast', 'dial.wander');
+    await page.mouse.move(track.x + track.w * 0.2, track.y + track.h / 2);
+    await page.mouse.down();
+    await page.mouse.move(track.x + track.w * 0.6, track.y + track.h / 2, { steps: 4 });
+    expect((await nature()).draft).toEqual({ pace });
+    await page.mouse.move(track.x + track.w - 1, track.y + track.h / 2, { steps: 4 });
+    await page.mouse.up();
+    await expect.poll(nature).toEqual({ draft: { pace, wander: 1 }, heard: 'now' });
+    await page.screenshot({ path: 'test-results/admin-cast-dials-turned.png' });
+    // beside it as it is saved, then stopped
+    await press('As saved');
+    await expect.poll(async () => (await nature()).heard).toBe('saved');
+    await press('As saved');
+    await expect.poll(async () => (await nature()).heard).toBe(null);
+    await press('Save');
+    await expect.poll(stored).toEqual({ characters: { fisherman: { nature: { pace, wander: 1 } } } });
+    // Usual puts every dial at the character's own, Undo back as saved
+    await press('Usual');
+    await expect.poll(nature).toEqual({ draft: null, heard: 'now' });
+    // a step that changes no note in the phrases heard is said to, and the next change takes the word away
+    let alike = false;
+    for (let i = 0; i < 8 && !alike; i++) {
+      await press('+', 8);
+      alike = (await texts()).some((said) => said.startsWith('= The same notes'));
+    }
+    expect(alike).toBe(true);
+    await press('Undo');
+    expect((await texts()).some((said) => said.startsWith('= The same notes'))).toBe(false);
+    await expect.poll(nature).toEqual({ draft: { pace, wander: 1 }, heard: 'now' });
+    await press('Usual');
+    await expect.poll(nature).toEqual({ draft: null, heard: 'now' });
+    // Back ends the sound
+    await clickToolbar(page, 'back');
+    await expect.poll(texts).toEqual(expect.arrayContaining(['as usual']));
+    expect((await nature()).heard).toBe(null);
+    expectNoErrors(errors);
+  });
+
   test('ft_1_37.AC10 the teacher sets a character and sends a wanderer: every press shows on the page, Save keeps them', async ({ page }) => {
     const errors = await openGame(page);
     await openProfiles(page);
@@ -1111,7 +1206,7 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
 
   test('ft_1_12.AC13 the pin puts a piece first in the book, the latest pin before an earlier one, and a second press lets it go', async ({ page }) => {
     const errors = await openGame(page);
-    const before = await allMenuTitles(page);
+    const before = await firstMenuTitles(page);
     const press = async (title: string) => {
       await showMenuPageWith(page, title);
       const point = await page.evaluate((t) => {
@@ -1127,11 +1222,11 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     // two pieces on the first page that are not first, pinned one after the other
     const [one, two] = before.slice(1, 3);
     await press(one!);
-    await expect.poll(async () => (await allMenuTitles(page))[0]).toBe(one);
+    await expect.poll(async () => (await firstMenuTitles(page))[0]).toBe(one);
     await press(two!);
-    await expect.poll(async () => (await allMenuTitles(page)).slice(0, 2)).toEqual([two, one]);
+    await expect.poll(async () => (await firstMenuTitles(page)).slice(0, 2)).toEqual([two, one]);
     await press(two!); // a second press lets it go back to its place
-    await expect.poll(async () => (await allMenuTitles(page)).slice(0, 2)).toEqual([one, before[0] === one ? before[1] : before[0]]);
+    await expect.poll(async () => (await firstMenuTitles(page)).slice(0, 2)).toEqual([one, before[0] === one ? before[1] : before[0]]);
     expectNoErrors(errors);
   });
 
@@ -1191,7 +1286,7 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     await expect.poll(async () => (await previewed())[0]).toBe(title);
     expect(await page.evaluate(() => window.__game.scene.getScene('menu').order as string)).toBe('book');
     await clickButton(page, 'menu', choice);
-    await expect.poll(async () => (await allMenuTitles(page))[0]).toBe(title);
+    await expect.poll(async () => (await firstMenuTitles(page))[0]).toBe(title);
     expectNoErrors(errors);
   });
 
@@ -1251,16 +1346,21 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
 
 });
 
-/** Drags over the cast page's week grid along weekday row `row` (Monday 0) from hour `from` to hour `to`, a cell at a time. */
-async function dragHours(page: Page, sceneKey: string, row: number, from: number, to: number): Promise<void> {
-  const grid = await page.evaluate((key) => {
-    const scene = window.__game.scene.getScene(key) as unknown as { root: { getByName: (n: string) => { getBounds: () => { x: number; y: number; width: number; height: number } } } };
-    const b = scene.root.getByName('castHours').getBounds();
+/** Where the thing named `name` of a scene is on the page, in the browser's pixels. */
+async function boxOf(page: Page, sceneKey: string, name: string): Promise<{ x: number; y: number; w: number; h: number }> {
+  return page.evaluate(([key, named]) => {
+    const scene = window.__game.scene.getScene(key!) as unknown as { root: { getByName: (n: string) => { getBounds: () => { x: number; y: number; width: number; height: number } } } };
+    const b = scene.root.getByName(named!).getBounds();
     const canvas = document.querySelector('canvas')!;
     const rect = canvas.getBoundingClientRect();
     const sx = rect.width / canvas.width, sy = rect.height / canvas.height;
     return { x: rect.left + b.x * sx, y: rect.top + b.y * sy, w: b.width * sx, h: b.height * sy };
-  }, sceneKey);
+  }, [sceneKey, name]);
+}
+
+/** Drags over the cast page's week grid along weekday row `row` (Monday 0) from hour `from` to hour `to`, a cell at a time. */
+async function dragHours(page: Page, sceneKey: string, row: number, from: number, to: number): Promise<void> {
+  const grid = await boxOf(page, sceneKey, 'castHours');
   const at = (hour: number) => [grid.x + ((hour + 0.5) * grid.w) / 24, grid.y + ((row + 0.5) * grid.h) / 7] as const;
   await page.mouse.move(...at(from));
   await page.mouse.down();

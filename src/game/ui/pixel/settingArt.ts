@@ -2,7 +2,9 @@ import type { PlaySettings } from '../../../core/judge/playSettings';
 import { barNumbersToShow, type BarNumberMode } from '../../../core/layout/barNumbers';
 import type { DurationMark } from '../../../core/layout/durationHelp';
 import type { StaffSettings } from '../../../core/layout/staffSettings';
+import type { LetterCaseChoice } from '../../../core/text/language';
 import { createBitmap, type Bitmap } from './bitmap';
+import { CAP_HEIGHT, casedText, renderText } from './font';
 import { nameIcon } from './iconId';
 import type { LearnHands } from '../../../core/learn/plan';
 import { C } from './palette';
@@ -593,4 +595,16 @@ export function ambienceSymbol(volume: 0 | 1 | 2 | 3): Bitmap {
   }
   if (volume === 0) struck(b, 6, 3, 17);
   return named(b, 'ambience', volume);
+}
+
+/** How the characters' words are written (ft_0_18.AC8): two letters as the speech bubbles draw them, twice as large. */
+export function lettersSymbol(letterCase: LetterCaseChoice): Bitmap {
+  const b = paper();
+  const letters = renderText(casedText('Aa', letterCase), { color: INK });
+  const x0 = Math.round((SYMBOL_WIDTH - 2 * letters.width) / 2), y0 = (SYMBOL_HEIGHT - 2 * CAP_HEIGHT) / 2;
+  for (let y = 0; y < CAP_HEIGHT; y++) for (let x = 0; x < letters.width; x++) {
+    if (letters.pixels[y * letters.width + x] !== INK) continue;
+    for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) put(b, x0 + 2 * x + dx, y0 + 2 * y + dy, INK);
+  }
+  return named(b, 'letters', letterCase);
 }

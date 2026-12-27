@@ -50,3 +50,6 @@ export const EXIT_ARROWS: Readonly<Record<ExitWay, Bitmap>> = {
   'up-right': flipY(DOWN_RIGHT),
   'up-left': flipX(flipY(DOWN_RIGHT)),
 };
+
+/** Two joined eighth notes in the arrows' look: something here is played (ft_1_84 rule 8). TODO(painter) in ft_1_84. */
+export const PLAY_SIGN: Bitmap = outlined({ w: 9, h: 10, inside: (x, y) => (y <= 1 && x >= 2) || (y <= 8 && (x === 2 || x === 8)) || (y >= 7 && y <= 9 && ((x >= 0 && x <= 2) || (x >= 6 && x <= 8))) });

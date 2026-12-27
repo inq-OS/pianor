@@ -226,4 +226,48 @@ describe('Metronome', () => {
     expect(metronome.running).toBe(false);
     expect(timers.pending).toBe(0);
   });
+
+  describe('ft_0_07.AC7 a click on the keyboard', () => {
+    /** The keyboard's clicks as [ms, accent]; `there` says whether it takes them. */
+    function withKeyboard() {
+      const all = setup();
+      const keyboard = { there: true, clicks: [] as [number, boolean][] };
+      all.metronome.keyboardClick = (accent, atMs) => {
+        if (keyboard.there) keyboard.clicks.push([atMs, accent]);
+        return keyboard.there;
+      };
+      return { ...all, keyboard, speakers: () => all.ctx.oscillators.map((o) => Math.round(o.startedAt! * 1000)) };
+    }
+
+    it('sounds there and not on the speakers, on the same beats, the first of the bar accented', () => {
+      const { metronome, beats, run, keyboard, speakers } = withKeyboard();
+      metronome.start({ bpm: 120, beatsPerBar: 3, startAtMs: 100, beats: 4 });
+      run(3000);
+      expect(keyboard.clicks).toEqual([[100, true], [600, false], [1100, false], [1600, true]]);
+      expect(speakers()).toEqual([]);
+      expect(beats).toHaveLength(4);
+    });
+
+    it('moves to the speakers when the keyboard goes and back when it returns, no beat lost or clicked twice', () => {
+      const { metronome, run, keyboard, speakers } = withKeyboard();
+      metronome.start({ bpm: 120, beatsPerBar: 4, startAtMs: 0 });
+      run(700);
+      keyboard.there = false;
+      run(1000);
+      keyboard.there = true;
+      run(1000);
+      expect(keyboard.clicks.map(([ms]) => ms)).toEqual([0, 500, 2000, 2500]);
+      expect(speakers()).toEqual([1000, 1500]);
+    });
+
+    it('stays on the speakers when asked, for music that plays from the computer, and the next start is free again', () => {
+      const { metronome, run, keyboard, speakers } = withKeyboard();
+      metronome.start({ bpm: 120, beatsPerBar: 4, startAtMs: 0, beats: 2, onComputer: true });
+      run(1000);
+      expect([speakers(), keyboard.clicks]).toEqual([[0, 500], []]);
+      metronome.start({ bpm: 120, beatsPerBar: 4, startAtMs: 1200, beats: 1 });
+      run(500);
+      expect(keyboard.clicks).toEqual([[1200, true]]);
+    });
+  });
 });

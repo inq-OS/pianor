@@ -38,6 +38,23 @@ const factsOf = (charts: Chart[]) => (id: string): PieceFacts | undefined => {
   return c ? pieceFactsOf(c) : undefined;
 };
 
+describe('the written chords of a joined song (ft_1_81 rule 7)', () => {
+  const a = { ...piece('p1', 2), chords: 'C | %' }, b = { ...piece('p2', 1), chords: 'F G7' };
+  const s = song([{ kind: 'piece', id: 'a', piece: 'p1' }, { kind: 'piece', id: 'b', piece: 'p2' }, { kind: 'link', id: 'l', to: 'a' }]);
+
+  it('ft_1_81.AC12 joins the chords of its parts in the order they play, a part left out leaving its own out', () => {
+    expect(songChart(s, lookup([a, b]))!.chart.chords).toBe('C | % | F G7 | C | %');
+    expect(songChart(s, lookup([a, b]), new Set(['b']))!.chart.chords).toBe('C | % | C | %');
+  });
+
+  it('ft_1_81.AC12 has none where a part has none, begins with a pick-up inside the song or is in another meter', () => {
+    expect(songChart(s, lookup([a, piece('p2', 1)]))!.chart).not.toHaveProperty('chords');
+    const upbeat = { ...b, bars: [{ ...b.bars[0]!, endTick: 480 }, { index: 1, startTick: 480, endTick: 2400 }] };
+    expect(songChart(s, lookup([a, upbeat]))!.chart).not.toHaveProperty('chords');
+    expect(songChart(s, lookup([a, { ...piece('p2', 1, { meter: '3/4' }), chords: 'F' }]))!.chart).not.toHaveProperty('chords');
+  });
+});
+
 describe('song schema', () => {
   it('ft_1_36.AC1 takes groups, pieces, links and blanks with unique ids', () => {
     const s = song([

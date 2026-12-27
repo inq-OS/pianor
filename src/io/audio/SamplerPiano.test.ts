@@ -48,6 +48,7 @@ describe('SamplerPiano loading', () => {
     const { ctx, piano } = await setup({ failFor: (url) => url.includes('C4') || url.includes('Ds4') });
     expect(piano.failed).toBe(2);
     expect(piano.loaded).toBe(false);
+    expect(piano.playable).toBe(true);
     piano.noteOn(60, 80);
     expect(ctx.sources).toHaveLength(1); // played from the nearest sample that did load
     expect(lastSource(ctx).playbackRate.value).not.toBe(1);
@@ -56,6 +57,7 @@ describe('SamplerPiano loading', () => {
   it('stays silent when every file fails', async () => {
     const { ctx, piano } = await setup({ failFor: () => true });
     expect(piano.failed).toBe(21);
+    expect(piano.playable).toBe(false);
     piano.noteOn(60, 80);
     expect(ctx.sources).toHaveLength(0);
   });
@@ -292,5 +294,54 @@ describe('SamplerPiano loading only when asked (ft_0_07.AC4)', () => {
     expect((lastSource(ctx).buffer as FakeBuffer).numberOfChannels).toBe(2);
     await piano.setSound('full');
     expect(ctx.decoded.length).toBe(decodedBefore + 21);
+  });
+});
+
+describe('SamplerPiano with an instrument of several strokes (ft_1_81 rule 5)', () => {
+  const recordings = {
+    midis: [60], strokes: [50, 127], names: (midi: number, stroke: number) => [`${midi}-${'x'.repeat(stroke + 1)}`],
+    stopped: { names: (midi: number) => [`${midi}-stop`, `${midi}-stop2`], gain: 0.5 },
+  };
+  /** Each recording is known by the length of its file's name. */
+  const fetchFn = ((url: RequestInfo | URL) => Promise.resolve({ ok: true, arrayBuffer: () => Promise.resolve(new ArrayBuffer(urlOf(url).length)) })) as unknown as typeof fetch;
+  const idOf = (name: string) => `/a/${name}.mp3`.length;
+  const guitar = async () => {
+    const ctx = new FakeContext();
+    const sampler = new SamplerPiano(ctx.asAudioContext(), { baseUrl: '/a/', fetchFn, recordings });
+    await sampler.ready;
+    return { ctx, sampler, played: () => ctx.sources.map((s) => (s.buffer as FakeBuffer).id) };
+  };
+
+  it('ft_1_81.AC13 takes the recording of the stroke the velocity asks for', async () => {
+    const { sampler, played } = await guitar();
+    for (const velocity of [1, 50, 51, 127]) sampler.noteOn(60, velocity);
+    expect(played()).toEqual([idOf('60-x'), idOf('60-x'), idOf('60-xx'), idOf('60-xx')]);
+  });
+
+  it('ft_1_81.AC13 the string is heard being stopped when the note ends, quieter than the note', async () => {
+    const { ctx, sampler, played } = await guitar();
+    sampler.noteOn(60, 80, 100);
+    sampler.noteOff(60, 900);
+    expect(played().at(-1)).toBe(idOf('60-stop'));
+    expect(ctx.sources.at(-1)!.startedAt).toBeCloseTo(0.9);
+    expect(ctx.gains.at(-1)!.gain.calls[0]!.args[0]).toBeCloseTo(velocityToGain(80) * 0.5);
+  });
+
+  it('ft_1_81.AC13 each stop takes the next recording of one, whatever the notes between', async () => {
+    const { sampler, played } = await guitar();
+    for (let i = 0; i < 3; i++) {
+      sampler.noteOn(60, 80);
+      sampler.noteOff(60);
+    }
+    expect(played().filter((_, i) => i % 2 === 1)).toEqual([idOf('60-stop'), idOf('60-stop2'), idOf('60-stop')]);
+  });
+
+  it('allNotesOff also calls off a stop that is set for later', async () => {
+    const { ctx, sampler } = await guitar();
+    ctx.currentTime = 0.5;
+    sampler.noteOn(60, 80, 500);
+    sampler.noteOff(60, 900);
+    sampler.allNotesOff();
+    expect(ctx.sources.at(-1)!.stoppedAt).toBe(0.5);
   });
 });

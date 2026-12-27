@@ -3,12 +3,18 @@ import { describe, expect, it } from 'vitest';
 import { flatPay, lineXp } from '../progression/playXp';
 import catalogJson from '../../../content/lessons/catalog.json';
 import halfStep from '../../../content/lessons/half-step.json';
+import majorScale from '../../../content/lessons/major-scale.json';
+import triads from '../../../content/lessons/triads.json';
+import trebleStaff from '../../../content/lessons/treble-staff.json';
 import type { NoteEvent } from '../judge/types.ts';
+import { noteName } from '../chart/pitch.ts';
+import { lessonChart } from './chart.ts';
+import { strikeLeft } from './strikes.ts';
 import { strings } from '../text/strings.ts';
 import { loadCatalog } from './catalog.ts';
 import { loadLessons, type Lesson } from './lesson.ts';
 import { lessonSourceSchema } from './source.ts';
-import { LESSON_RULES, LessonRun, type LessonPress } from './run.ts';
+import { awaitsShown, LESSON_RULES, LessonRun, staffsItem, type LessonPress } from './run.ts';
 
 const [lesson] = loadLessons([halfStep], loadCatalog(catalogJson), (k) => k in strings) as [Lesson];
 const source = lessonSourceSchema.parse(halfStep);
@@ -26,8 +32,8 @@ function playRight(run: LessonRun) {
 const wrongFor = (run: LessonRun) => run.current()!.answer[run.current()!.played]! + 5;
 
 /** A run moved on to `step`, every step before it played right. */
-function runAt(step: 'copy' | 'pitfall' | 'try' | 'playAlong' | 'check', seed = 'seed'): LessonRun {
-  const run = new LessonRun(source, seed);
+function runAt(step: 'copy' | 'pitfall' | 'try' | 'playAlong' | 'check', seed = 'seed', of: unknown = halfStep): LessonRun {
+  const run = new LessonRun(lessonSourceSchema.parse(of), seed);
   run.next();
   while (run.step() !== step) playRight(run);
   return run;
@@ -133,8 +139,28 @@ describe('a lesson runs its six steps in order (ft_1_39.AC3)', () => {
   });
 });
 
+describe('what is asked of the student (ft_1_39.AC3, ft_1_39.AC5)', () => {
+  it('ft_1_39.AC3 brings the pitfall card back where steps or a scale are asked, and not over notes to read', () => {
+    const neighbour = (of: unknown) => {
+      const run = runAt('try', 'seed', of);
+      return run.press(on(run.current()!.answer[0]! + 1));
+    };
+    expect(neighbour(halfStep)).toMatchObject({ reason: 'neighbour-key', pitfall: true });
+    expect(neighbour(majorScale)).toMatchObject({ reason: 'neighbour-key', pitfall: true });
+    expect(neighbour(trebleStaff)).toMatchObject({ reason: 'neighbour-key', pitfall: false });
+  });
+
+  it('ft_1_39.AC5 waits on a scale\'s tonic until it is played, and never on a step\'s given note', () => {
+    const scale = runAt('check', 'seed', majorScale);
+    expect(awaitsShown(scale.current()!)).toBe(true);
+    scale.press(on(scale.current()!.answer[0]!));
+    expect(awaitsShown(scale.current()!)).toBe(false);
+    expect(awaitsShown(runAt('check').current()!)).toBe(false);
+  });
+});
+
 describe('the help fades in Try (ft_1_39.AC4)', () => {
-  it('ft_1_39.AC4 lights the awaited key at once, then only after two wrong presses, then not at all', () => {
+  it('ft_1_39.AC4 lights the awaited key at once, then only after two wrong presses, then only when the student is stuck', () => {
     const run = runAt('try');
     const fade = LESSON_RULES.fade;
     for (let clean = 0; clean < fade.litUntil; clean++) {
@@ -155,6 +181,16 @@ describe('the help fades in Try (ft_1_39.AC4)', () => {
     run.press(on(wrongFor(run)));
     run.press(on(wrongFor(run)));
     expect(run.lit()).toEqual([]);
+    run.press(on(wrongFor(run)));
+    expect(run.lit()).toEqual([run.current()!.answer[0]]);
+  });
+
+  it('ft_1_39.AC5 counts the items of the check as they come, and nothing in Try', () => {
+    expect(runAt('try').counted()).toBeNull();
+    const check = runAt('check');
+    expect(check.counted()).toEqual({ at: 1, of: check.playing()!.task!.count });
+    playRight(check);
+    expect(check.counted()?.at).toBe(2);
   });
 
   it('ft_1_39.AC4 lights every awaited key in Copy and the pitfall, and none in the play-along', () => {
@@ -434,5 +470,59 @@ describe('a done step played again', () => {
     run.replay(check);
     const second = [...Array(8)].map(() => { const item = run.current()!.answer.join(); playRight(run); return item; });
     expect(second).not.toEqual(first);
+  });
+});
+
+describe('a lesson on chords (ft_1_39.AC12)', () => {
+  it('ft_1_39.AC12 lights every key of the chord that is left, takes them in any order, and a wrong key counts once', () => {
+    const run = runAt('try', 'seed', triads);
+    const [root, third, fifth] = run.current()!.answer as [number, number, number];
+    expect(awaitsShown(run.current()!)).toBe(false);
+    expect(run.lit()).toEqual([root, third, fifth]);
+    expect(run.press(on(fifth)).verdict).toBe('right');
+    expect(run.lit()).toEqual([root, third]);
+    expect(run.press(on(root + 1)).verdict).toBe('wrong');
+    expect(run.press(on(third)).verdict).toBe('right');
+    expect(run.current()!.answer).toEqual([fifth, third, root]);
+    run.press(on(root));
+    expect(run.current()!.played).toBe(0);
+  });
+
+  it('ft_1_39.AC12 a chord of a staff struck out of order: the note played turns green, the others still wait', () => {
+    const run = runAt('copy', 'seed', triads);
+    for (const midi of [60, 64, 67, 67]) run.press(on(midi));
+    const now = run.current()!;
+    const drawn = lessonChart(now, false).notes;
+    expect(drawn.slice(0, now.played).map((n) => n.midi)).toEqual([60, 64, 67, 67]);
+    expect(strikeLeft(drawn.length, now.chords, now.played).map((i) => drawn[i]!.midi)).toEqual(run.lit());
+  });
+
+  it('ft_1_39.AC12 ft_0_10.AC17 a chord pays under one name in whatever order it is struck', () => {
+    const names = [[0, 1, 2], [2, 0, 1], [1, 2, 0]].map((order) => {
+      const paid: string[] = [];
+      const run = new LessonRun(lessonSourceSchema.parse(triads), 'seed', (item) => { paid.push(item); return 0; });
+      run.next();
+      while (run.step() !== 'try') playRight(run);
+      paid.length = 0;
+      const { answer } = run.current()!;
+      for (const i of order) run.press(on(answer[i]!));
+      return paid;
+    });
+    expect(names[0]).toHaveLength(1);
+    expect(names[1]).toEqual(names[0]);
+    expect(names[2]).toEqual(names[0]);
+  });
+
+  it('two staves as one item keep their spelling and their chords', () => {
+    const item = staffsItem([{ notes: [60, 63], marks: [], names: 'C4 Eb4', chords: [2] }, { notes: [62], marks: [] }]);
+    expect(item).toMatchObject({ answer: [60, 63, 62], chords: [2, 1] });
+    expect(item.spelled!.answer.map(noteName)).toEqual(['C4', 'Eb4', 'D4']);
+  });
+
+  it('ft_1_39.AC12 Copy asks the show\'s notes and chords as they were struck', () => {
+    const run = runAt('copy', 'seed', triads);
+    expect(run.current()!.chords).toEqual([1, 1, 1, 3, 3, 1, 1, 1]);
+    expect(run.press(on(64)).verdict).toBe('wrong');
+    for (const midi of [60, 64, 67, 67, 60, 64]) expect(run.press(on(midi)).verdict).toBe('right');
   });
 });

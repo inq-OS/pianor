@@ -1,0 +1,15 @@
+X:210
+T:Swan Lake
+M:4/4
+L:1/8
+Q:1/4=76
+K:Am
+% A long note, a climb, and a long note again, under curves. The second time the left hand rolls.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!p!!5!e4 (!1!ABcd | e3) c e3 c | !5!e3 !1!A (!3!c!2!A!1!F!5!c | !3!A4) z (!4!dcB |
+!f!!5!e4) (!1!ABcd | e3) c e3 c | !5!e3 !1!A (!3!c!2!A!1!F!5!c | !3!A8) |]
+V:LH
+[!3!A,!1!C]8 | [A,C]8 | [!2!A,!1!C]4 [!4!F,!2!A,]4 | [E,A,]4 [E,^G,]4 |
+!5!E,A,!1!CA, E,A,CA, | E,A,CA, E,A,CA, | E,A,C!3!A, F,A,C!2!A, | E,A,!1!C!3!A, A,4 |]

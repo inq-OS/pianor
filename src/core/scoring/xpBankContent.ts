@@ -10,7 +10,7 @@ export const xpBankConfigSchema = z.object({
   /** Miss bites switch off once the bank is at or below this share of the base XP. */
   floorPercent: z.number().min(0).max(100),
   /** Base bite in percent of the base XP, for curriculum level 1, 2, 3 ... The last value applies to higher levels. */
-  bitePercentByLevel: z.array(z.number().min(0).max(10)).min(1),
+  bitePercentByLevel: z.array(z.number().positive().max(10)).min(1),
 });
 
 export type XpBankConfig = z.infer<typeof xpBankConfigSchema>;

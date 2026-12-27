@@ -15,6 +15,8 @@ export interface PlayerKeeperOptions {
   lock?: PlayerLock | undefined;
   /** Another player, or another state of this one, is in memory now (`profile`); what it returns is waited for before the next write. */
   onOpened: (profile: ProfileData) => Promise<void>;
+  /** The player as they stand in memory from now on: at the start, at every change and at every switch. */
+  onChanged?: ((profile: ProfileData) => void) | undefined;
 }
 
 /** The outcome of a change to a player's knowledge: the knowledge as it stands in memory, and whether it is saved. */
@@ -27,7 +29,7 @@ export interface KnowledgeOutcome { saved: boolean; knowledge: Knowledge }
  * as they stand by then, so an older state never lands on a newer one.
  */
 export class PlayerKeeper {
-  private current: ProfileData;
+  private inMemory!: ProfileData;
   /** The state of the open player that the store holds, or null. */
   private stored: ProfileData | null;
   /** The save as this window opened it: what a newer save is told by when the player is claimed late. */
@@ -53,6 +55,15 @@ export class PlayerKeeper {
 
   get profile(): ProfileData {
     return this.current;
+  }
+
+  private get current(): ProfileData {
+    return this.inMemory;
+  }
+
+  private set current(profile: ProfileData) {
+    this.inMemory = profile;
+    this.options.onChanged?.(profile);
   }
 
   /** Changes the open player in memory; `write` saves it. */

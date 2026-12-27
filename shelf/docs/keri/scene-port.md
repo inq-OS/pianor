@@ -40,6 +40,7 @@ The southern port, at the slipway south of the lighthouse: the wider stone dock 
 - It need not match the real place one to one; it is painted in the 1991 game's manner, with its flavour, and its runs follow the atlas.
 - The view looks west to east, with no coast, no buildings and no features: only the pier, much larger and heavier, the water and any boats that visitors came with, landing on the far side.
 - The view has two stages: the pier with no underwater scenery, and the underwater one, where a click on the water pans the view down into a rich, coral-like world for future underwater characters.
+- The underwater view is designed anew: its notes are in `docs/keri/scene-under-water.md`. The reef and wonders of the passes below are lessons, not something to keep.
 
 ## Pass 2: the atlas review and what changed
 

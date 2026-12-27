@@ -14,8 +14,8 @@ const make = (id: string, fit: Partial<Template['fit']>, version = 1): Template 
 
 describe('templates (core_16 rule 7)', () => {
   it('core_16.AC7 the lesson book is a template with its fit', () => {
-    const t = loadTemplate(lessonBookJson, { lessons: new Set(['half-step', 'whole-step', 'major-scale']) });
-    expect(t.version).toBe(1);
+    const t = loadTemplate(lessonBookJson, { lessons: new Set(lessonBookJson.nodes.flatMap((n) => ('ref' in n && n.ref ? [n.ref] : []))) });
+    expect(t.version).toBe(lessonBookJson.version);
     expect(t.fit).toEqual({ ages: [6, 99], levels: [1, 5], weeks: 4, goal: 'theory' });
   });
 

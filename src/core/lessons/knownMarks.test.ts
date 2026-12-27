@@ -1,6 +1,8 @@
 // Covers ft_1_39.AC8.
 import { describe, expect, it } from 'vitest';
-import { knownMarks } from './knownMarks';
+import majorScale from '../../../tests/fixtures/lessons-v1/major-scale.json';
+import { knownMarks, saysTerm } from './knownMarks';
+import type { MarkKind } from './parts';
 
 const LESSONS = [{ id: 'half-step', topic: 'D1' }, { id: 'whole-step', topic: 'D2' }, { id: 'major-scale', topic: 'E1' }];
 
@@ -13,5 +15,12 @@ describe('the marks a student knows from the lessons with a medal', () => {
 
   it('ft_1_39.AC8 learns no term from a lesson on another topic', () => {
     expect([...knownMarks(LESSONS, { 'major-scale': 'gold' })]).toEqual([]);
+  });
+
+  it('ft_1_39.AC8 says a new term in words in the whole major scale, and by its mark alone where it stands on every note', () => {
+    const scale = majorScale.show.marks as { kind: MarkKind }[], everyNote = Array.from({ length: 10 }, () => ({ kind: 'half' as const }));
+    expect([saysTerm('whole', scale, new Set()), saysTerm('half', scale, new Set())]).toEqual([true, true]);
+    expect(saysTerm('whole', scale, new Set(['whole']))).toBe(false);
+    expect(saysTerm('half', everyNote, new Set())).toBe(false);
   });
 });

@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "id": "fiddler",
+  "template": {
+    "features": {
+      "skin": "ruddy",
+      "hair": "long",
+      "hairColour": "ash",
+      "nose": "hook",
+      "top": "vest",
+      "topColour": "scarlet",
+      "accentColour": "cream",
+      "bottom": "trousers",
+      "bottomColour": "navy",
+      "feet": "boots",
+      "feetColour": "black",
+      "trimColour": "red",
+      "height": "tall"
+    }
+  },
+  "size": {
+    "w": 72,
+    "h": 104
+  },
+  "anchor": {
+    "x": 34,
+    "y": 101
+  },
+  "states": {
+    "idle": {
+      "frames": 4,
+      "fps": 3,
+      "loop": true
+    },
+    "talk": {
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    "listen": {
+      "frames": 4,
+      "fps": 2,
+      "loop": true
+    },
+    "play": {
+      "frames": 4,
+      "fps": 3,
+      "loop": true
+    },
+    "walk": {
+      "frames": 6,
+      "fps": 8,
+      "loop": true
+    }
+  }
+}

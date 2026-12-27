@@ -16,7 +16,7 @@ import type { Outing } from './habits';
 import type { Haunt } from './haunts';
 import { presentAt } from './castHours';
 import { presence, type PresenceRules } from './presenceRules';
-import { wandererPiece, wanderersAlone, wanderersToday, type WandererRules } from './wanderer';
+import { playedFor, wandererPiece, wanderersAlone, wanderersToday, type WandererRules } from './wanderer';
 import type { WorldState } from './worldState';
 
 export interface CastTodayInput {
@@ -48,8 +48,8 @@ export interface CastToday {
   readonly characters: Readonly<Record<CharacterId, string>>;
   /** Each character picked for today in an open scene, inside its hours or not (`inHours`). */
   readonly picked: Readonly<Record<CharacterId, string>>;
-  /** Each wanderer sent for today or come by itself: its scene and the piece it asks for. */
-  readonly wanderers: Readonly<Record<string, { readonly scene: string; readonly piece: PieceId }>>;
+  /** Each wanderer sent for today or come by itself: its scene and the piece it asks for (none for one a power user brought, ft_Y_20.AC9). */
+  readonly wanderers: Readonly<Record<string, { readonly scene: string; readonly piece?: PieceId }>>;
   /** The teacher's helper standing in a scene of Keri today (ft_1_55, d354): never in the room. */
   readonly helper: { readonly helper: Helper; readonly scene: string } | null;
 }
@@ -98,7 +98,7 @@ export function castToday(input: CastTodayInput, rules: { readonly presence: Pre
   const alone = input.player === undefined || !input.answers ? undefined
     : wanderersAlone(input.curriculum, input.day, input.characters.filter((c) => picked[c.id] !== undefined), input.world, input.answers, input.player, rules.wanderers);
   for (const [id, scene] of Object.entries(wanderersToday(input.curriculum, input.day, input.openScenes, rules.wanderers, alone, input.outing))) {
-    const piece = wandererPiece(input.curriculum, id, input.day, input.learned, alone);
+    const piece = wandererPiece(input.curriculum, id, input.day, input.learned, alone, playedFor(input.world, id, input.day));
     if (piece !== undefined) wanderers[id] = { scene, piece };
   }
   const helper = input.player === undefined ? null : helperToday(input.curriculum, input.player, input.day, input.openScenes.map((s) => s.id));

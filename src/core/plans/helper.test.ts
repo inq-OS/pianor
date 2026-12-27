@@ -104,6 +104,8 @@ describe('the teacher\'s helpers', () => {
   it('ft_1_55.AC7 the ask is symbols only: the bars, the hand, a tick for each play made and a slot for each to make', () => {
     expect(helperMark({ from: 1, to: 2, plays: 3, clean: 1 })).toBe('♪1-2  ✓ _ _');
     expect(helperMark({ from: 5, to: 8, hand: 'left', plays: 2, clean: 2 })).toBe('♪5-8 L  ✓ ✓');
+    // a piece with a pick-up: the bars as the staff prints them
+    expect(helperMark({ from: 2, to: 3, plays: 1, clean: 0 }, 0)).toBe('♪1-2  _');
     expect(helperTicks(9, 3)).toBe('✓ ✓ ✓');
   });
 

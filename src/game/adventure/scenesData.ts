@@ -1,3 +1,5 @@
+import musiciansJson from '../../../content/band/musicians.json';
+import { parseMusicians, type Musician } from '../../core/band/persuade';
 import { sceneDataSchema, type SceneData } from '../../core/scene/scene';
 import { actorDefSchema, type ActorDef } from '../../core/scene/actor';
 import { scriptSchema, type Script } from '../../core/scene/script';
@@ -52,6 +54,9 @@ export const CONVERSATIONS: ReadonlyMap<string, Conversation> = new Map(Object.v
   const conversation = conversationSchema.parse(raw);
   return [conversation.id, conversation];
 }));
+
+/** The characters who can be won for the student's band (ft_1_83), by id, validated once. */
+export const MUSICIANS: ReadonlyMap<string, Musician> = parseMusicians(musiciansJson);
 
 /** The tug's numbers (ft_1_21.AC5, content/challenge/rules.json), validated once. */
 export const TUG_RULES: TugRules = parseTugRules(tugRulesJson);

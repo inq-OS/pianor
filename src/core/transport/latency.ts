@@ -33,9 +33,22 @@ export function estimateLatencyOffset(tapTimesMs: number[], beatTimesMs: number[
  * the timing lab proposes it (ft_Y_27: 76 to 91 ms judged late on the reference laptop). Never applied to the virtual
  * keyboard, whose keys carry their exact time. Mutable on purpose: read it at call time, never copy it at load.
  */
-export const MIDI_LATENCY = { lateMs: 0 };
+export const MIDI_LATENCY = {
+  /** While the click comes from the computer's speakers. */
+  lateMs: 0,
+  /** While the click comes from the keyboard itself (ft_0_07.AC7), which sounds sooner than the speakers: only MIDI there and back. */
+  keyboardClickLateMs: 0,
+};
 
-/** A MIDI key's song time with the keyboard's delay (`MIDI_LATENCY.lateMs`) taken off; the virtual keyboard's is exact. */
+/** Where the click is heard now, set by the sound output (`RoutedPiano`): it decides which of the two delays counts. */
+export const CLICK_FROM = { keyboard: false };
+
+/** The delay taken off every key of a real keyboard now. */
+export function keysLateMs(): number {
+  return CLICK_FROM.keyboard ? MIDI_LATENCY.keyboardClickLateMs : MIDI_LATENCY.lateMs;
+}
+
+/** A MIDI key's song time with the keyboard's delay (`keysLateMs`) taken off; the virtual keyboard's is exact. */
 export function midiKeyTime(songMs: number, virtual: boolean): number {
-  return virtual ? songMs : songMs - MIDI_LATENCY.lateMs;
+  return virtual ? songMs : songMs - keysLateMs();
 }

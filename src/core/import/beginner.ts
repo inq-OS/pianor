@@ -6,6 +6,8 @@
  */
 import { PPQ, type Chart, type ChartNote as Note } from '../chart';
 import { tieChain, tieLinks } from '../chart/ties';
+import { writtenBars } from '../backing/chordNames';
+import { pulsesPerBar, ticksPerBar } from '../chart/time';
 
 type Spelling = Note['spelling'];
 type Step = Spelling['step'];
@@ -151,10 +153,64 @@ function gridTune(chart: Chart, tune: readonly Sounding[], grid: number): GridNo
   });
 }
 
+/** The bars that take chords: all but a pick-up. */
+export const wholeBars = (chart: Chart): Chart['bars'] =>
+  chart.bars.length > 1 && chart.bars[0]!.endTick - chart.bars[0]!.startTick < chart.bars[1]!.endTick - chart.bars[1]!.startTick ? chart.bars.slice(1) : chart.bars;
+
+/** How long each of a bar's `count` chords but the last holds: an even share on the eighth grid; the last takes the rest. */
+const chordShare = (barTicks: number, count: number): number => Math.floor(barTicks / count / (PPQ / 2)) * (PPQ / 2);
+
+/**
+ * The chords an arrangement was given (`BeginnerOptions.chords`), as its meta file keeps them for the backing track (ft_1_81
+ * rule 7): the bars `first` to `last` of `chart` (0-based, its pick-up without chords), each chord as long as its bass note.
+ * `written` is how many whole bars the piece was written in: one more when the pick-up became a whole bar with rests before
+ * it, which takes the first chord. Or why the chords cannot be kept.
+ */
+export function chordsToKeep(chart: Chart, symbols: string, { first = 0, last = chart.bars.length - 1, written }: { first?: number | undefined; last?: number | undefined; written?: number } = {}): { chords: string } | { reason: string } {
+  if (chart.meterMap.length > 1) return { reason: 'the meter changes' };
+  const beats = pulsesPerBar(chart.meterMap[0]!);
+  const given = symbols.split('|').map((bar) => bar.trim().split(/\s+/).filter(Boolean));
+  const kept: string[] = [];
+  let before: string | null = null;
+  for (const [b, bar] of wholeBars(chart).entries()) {
+    const at = chart.bars.indexOf(bar);
+    const names: string[] = [];
+    for (const symbol of given[b] ?? []) {
+      const name: string | null = symbol === '%' ? before : symbol;
+      if (name === null) return { reason: `bar ${at + 1} repeats a chord before the first one` };
+      names.push((before = name));
+    }
+    if (at < first || at > last) continue;
+    if (names.length === 0) return { reason: `bar ${at + 1} has none` };
+    const text = barOfChords(names, ticksPerBar(chart.meterMap[0]!), beats);
+    if (!writtenBars({ fifths: 0, mode: 'major' }, text, beats)) return { reason: `the band cannot play bar ${at + 1} (${names.join(' ')})` };
+    kept.push(text);
+  }
+  if (kept.length === 0) return { reason: 'there is no whole bar' };
+  if (written === kept.length + 1 && first === 0 && wholeBars(chart).length < chart.bars.length) kept.unshift(kept[0]!.split(' ')[0]!.split(':')[0]!);
+  if (written !== undefined && written !== kept.length) return { reason: `${kept.length} bars of chords for ${written} whole bars of music` };
+  return { chords: kept.join(' | ') };
+}
+
+/** One bar in the text of written chords: a chord repeated is one, held on; its beats are named where they are not an even share. */
+function barOfChords(names: readonly string[], bar: number, beats: number): string {
+  const share = chordShare(bar, names.length);
+  const held: { name: string; beats: number }[] = [];
+  names.forEach((name, i) => {
+    const long = (i === names.length - 1 ? bar - share * i : share) / (bar / beats);
+    const last = held.at(-1);
+    if (last?.name === name) last.beats += long;
+    else held.push({ name, beats: long });
+  });
+  // a share that is no whole number of beats (two chords in a bar of three) is left to the band's own
+  const plain = held.every((c) => c.beats === held[0]!.beats) || held.some((c) => !Number.isInteger(c.beats));
+  return held.map((c) => (plain ? c.name : `${c.name}:${c.beats}`)).join(' ');
+}
+
 /** The bass notes of the chords: each bar's chords share it evenly, `%` holds the chord before on. */
 function bassLine(chart: Chart, symbols: string, warnings: string[]): Omit<Note, 'bar'>[] {
   const bars = chordRoots(symbols);
-  const full = chart.bars.length > 1 && chart.bars[0]!.endTick - chart.bars[0]!.startTick < chart.bars[1]!.endTick - chart.bars[1]!.startTick ? chart.bars.slice(1) : chart.bars;
+  const full = wholeBars(chart);
   if (bars.length > full.length) warnings.push(`${bars.length} bars of chords for ${full.length} bars of music: the extra chords are left out`);
   if (bars.length < full.length) warnings.push(`${bars.length} bars of chords for ${full.length} bars of music: the last bars have no left hand`);
   const out: Omit<Note, 'bar'>[] = [];
@@ -162,7 +218,7 @@ function bassLine(chart: Chart, symbols: string, warnings: string[]): Omit<Note,
   full.forEach((bar, b) => {
     const chords = bars[b];
     if (!chords || chords.length === 0) return;
-    const share = Math.floor((bar.endTick - bar.startTick) / chords.length / (PPQ / 2)) * (PPQ / 2);
+    const share = chordShare(bar.endTick - bar.startTick, chords.length);
     chords.forEach((chord, c) => {
       const tick = bar.startTick + c * share;
       const dur = c === chords.length - 1 ? bar.endTick - tick : share;

@@ -3,9 +3,10 @@ import wanderersJson from '../../../content/world/wanderers.json';
 import itemsJson from '../../../content/items/items.json';
 import type { Curriculum } from '../curriculum/curriculum';
 import { curriculumDocument, worldDocument } from '../save/documents';
+import type { Hummed } from '../dialogue/recall';
 import { setCast } from './cast';
 import {
-  DEFAULT_WANDERER_RULES, giveKeepsake, keptToday, parseWandererRules, sendWanderer, wandererPiece, wandererVerdict, wandererWords, wanderersAiling, wanderersToday,
+  DEFAULT_WANDERER_RULES, giveKeepsake, keptToday, parseWandererRules, playedFor, sendWanderer, wandererAsks, wandererIdle, wandererPiece, wandererVerdict, wandererWords, wanderersAiling, wanderersToday,
 } from './wanderer';
 import type { WorldState } from './worldState';
 
@@ -57,6 +58,36 @@ describe('a wanderer the teacher sends (ft_1_37)', () => {
     expect(wandererPiece(drawn, id, '1998-11-17', ['a'])).toBeUndefined();
   });
 
+  it('ft_1_22.AC16 remembers the piece it was last given a keepsake for, from the day after', () => {
+    const id = rules.wanderers[0]!.id;
+    const once = giveKeepsake(empty, id, '1998-11-18', rules, 'twinkle');
+    const world = giveKeepsake(giveKeepsake(once, 'another', '1998-11-20', rules, 'lullaby'), id, '1998-11-21', rules, 'little-steps');
+    expect(playedFor(empty, id, '1998-11-18')).toBeUndefined();
+    expect(playedFor(once, id, '1998-11-18')).toBeUndefined();
+    expect(playedFor(once, id, '1998-11-19')).toBe('twinkle');
+    expect(playedFor(world, id, '1998-11-21')).toBe('twinkle');
+    expect(playedFor(world, id, '1998-11-25')).toBe('little-steps');
+    expect(worldDocument.parse(worldDocument.serialize(world))).toEqual(world);
+    // a gift kept before the piece was
+    expect(playedFor(giveKeepsake(empty, id, '1998-11-18', rules), id, '1998-11-19')).toBeUndefined();
+  });
+
+  it('ft_1_22.AC16 asks for another learned piece than the one it was last played, unless that is the only one or the teacher named it', () => {
+    const id = rules.wanderers[0]!.id, days = Array.from({ length: 20 }, (_, i) => `1998-11-${String(i + 10)}`);
+    for (const day of days) {
+      const sent = sendWanderer(plain, id, day);
+      expect(wandererPiece(sent, id, day, ['a', 'b', 'c'], undefined, 'b')).not.toBe('b');
+      expect(wandererPiece(sent, id, day, ['b'], undefined, 'b')).toBe('b');
+      expect(wandererPiece(sendWanderer(plain, id, day, 'b'), id, day, ['a', 'b'], undefined, 'b')).toBe('b');
+    }
+  });
+
+  it('ft_1_22.AC16 speaks of the piece it was last played as it asks: of another before the plain ask, of the same once more', () => {
+    expect(wandererAsks('twinkle', undefined)).toEqual(['wanderer.ask']);
+    expect(wandererAsks('twinkle', 'lullaby')).toEqual(['wanderer.askAfter', 'wanderer.ask']);
+    expect(wandererAsks('twinkle', 'twinkle')).toEqual(['wanderer.askAgain', 'wanderer.ask']);
+  });
+
   it('ft_1_73.AC3 ft_1_73.AC8 may be homesick or seasick where it stands, but asks for the piece the teacher named and nothing else', () => {
     const id = 'traveller', day = '1998-11-18';
     const ill = [{ id, ailments: [{ need: 'home', picture: 'far-home' }, { need: 'pulse', picture: 'rough-sea' }], visitor: true }];
@@ -69,6 +100,25 @@ describe('a wanderer the teacher sends (ft_1_37)', () => {
     expect(wandererWords(rules, id, 'grey-sky')).toBeUndefined();
     expect(wanderersAiling(sendWanderer(plain, id, day, 'twinkle'), day, [id], rules)).toEqual([]);
     expect(wanderersAiling(setCast(sent, id, { piece: 'lullaby' }), day, [id], rules)).toEqual([]);
+  });
+
+  it('ft_1_25.AC10 with nothing to ask it says once a visit how many more pieces it waits for, then that it gave its keepsake or is passing by', () => {
+    const idle = (learned: number | null, kept = true, said = false) => wandererIdle(rules, 'traveller', { kept, learned, said });
+    expect([0, 2].map((learned) => idle(learned))).toEqual([{ key: 'wanderer.traveller.waits', left: 3 }, { key: 'wanderer.traveller.waits', left: 1 }]);
+    expect(idle(0, false)).toEqual({ key: 'wanderer.traveller.waits', left: 3 });
+    // said once, its habit open, or the log not read yet
+    for (const done of [idle(0, true, true), idle(3), idle(null)]) expect(done).toEqual({ key: 'wanderer.thanks' });
+    expect(idle(3, false)).toEqual({ key: 'wanderer.passing' });
+    // one without such a line of its own
+    const plainOne = { wanderers: rules.wanderers.map((w) => ({ ...w, waits: undefined })) };
+    expect(wandererIdle(plainOne, 'traveller', { kept: true, learned: 0, said: false })).toEqual({ key: 'wanderer.thanks' });
+  });
+
+  it('ft_1_82.AC13 with nothing to ask it tells first which tune it was humming', () => {
+    const idle = (as: Hummed['as']) => wandererIdle(rules, 'traveller', { kept: true, learned: 0, said: false, hummed: { title: 'Annie Laurie', as } });
+    expect(idle('hummed')).toEqual({ key: 'wanderer.hummed', tune: 'Annie Laurie' });
+    expect(idle('hummedBook')).toEqual({ key: 'wanderer.hummedBook', tune: 'Annie Laurie' });
+    expect(idle('hummedYours')).toEqual({ key: 'wanderer.hummedYours', tune: 'Annie Laurie' });
   });
 
   it('ft_1_37.AC7 ft_1_37.AC8 keeps a keepsake when the play reaches the share its neediness needs, never takes anything', () => {

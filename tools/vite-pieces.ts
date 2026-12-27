@@ -8,6 +8,7 @@ import { madeDraftHandler } from './piece/madeDraftApi.ts';
 import { loadLevelsFile } from './piece/levels.ts';
 import { unlimitedLevels } from '../src/core/piece/levelsTable.ts';
 import { shownPoints } from '../src/core/difficulty/index.ts';
+import { BAND_DIR, checkBandTune, listBandTunes } from './piece/band.ts';
 import { PLACES_FILE, PRIVATE_PLACES_FILE, readPlaces } from './piece/outsidePlaces.ts';
 
 const VIRTUAL_ID = 'virtual:pieces';
@@ -22,6 +23,7 @@ const RESOLVED_ID = `\0${VIRTUAL_ID}`;
  * The pieces of the gitignored `private/pieces/` (imported scores, ft_Y_04 slice 2) come too, on this machine only: like an
  * own piece they are checked without the level limits on chords, accidentals and keys, and kept when they compile, their
  * lint problems only reported, never failing a build; one with the id of a piece above is left out.
+ * The parts of the band's tunes (`content/band/`, ft_1_83) come as pieces too.
  * The page reloads when a piece file changes. The dev server also answers the preview tool's requests (`previewApi.ts`).
  */
 /** The end-to-end tests' own pieces, in their bundle only. */
@@ -31,7 +33,7 @@ export function piecesPlugin(piecesDir = 'content/pieces', levelsPath = 'content
   const dir = resolve(piecesDir);
   // the end-to-end tests run without it, so a machine's own pieces never change what they see
   const ownDir = privateDir === null ? null : resolve(privateDir);
-  const levelsFile = resolve(levelsPath);
+  const levelsFile = resolve(levelsPath), bandDir = resolve(BAND_DIR);
   const placesFiles = [...(ownDir === null ? [] : [PRIVATE_PLACES_FILE]), PLACES_FILE].map((p) => resolve(p));
   // a production build fails on a piece with an error; a build in mode development (the end-to-end tests' bundle,
   // playwright.config.ts) only warns, as the dev server does
@@ -63,6 +65,15 @@ export function piecesPlugin(piecesDir = 'content/pieces', levelsPath = 'content
       pieces.push({ meta: check.compiled.meta, chart: check.compiled.chart });
     }
     const taken = new Set([...listPieceFolders(dir), ...(testDir === null ? [] : listPieceFolders(testDir))]);
+    // the parts of the band's tunes (ft_1_83), each a piece of its own
+    for (const tune of listBandTunes(bandDir)) {
+      const check = checkBandTune(bandDir, tune, levels);
+      diagnostics.push(...check.diagnostics.map((d) => ({ ...d, file: `${BAND_DIR}/${d.file}` })));
+      for (const { meta, chart, check: { difficulty } } of check.pieces) {
+        taken.add(meta.id);
+        pieces.push({ meta, chart, ...(difficulty ? { difficulty: shownPoints(meta.difficulty, difficulty, undefined) } : {}) });
+      }
+    }
     const free = unlimitedLevels(levels);
     for (const folder of ownDir === null ? [] : listPieceFolders(ownDir)) {
       const check = checkPieceFolder(ownDir!, folder, free);
@@ -120,9 +131,9 @@ export function piecesPlugin(piecesDir = 'content/pieces', levelsPath = 'content
       // tests' preview server, above): a production build has no server to ask.
       server.middlewares.use(preview());
       server.middlewares.use(madeDraftHandler(ownDir));
-      server.watcher.add([dir, ...(ownDir ? [ownDir] : []), levelsFile]);
+      server.watcher.add([dir, bandDir, ...(ownDir ? [ownDir] : []), levelsFile]);
       const reload = (file: string) => {
-        if (!resolve(file).startsWith(dir) && !(ownDir && resolve(file).startsWith(ownDir)) && resolve(file) !== levelsFile) return;
+        if (!resolve(file).startsWith(dir) && !resolve(file).startsWith(bandDir) && !(ownDir && resolve(file).startsWith(ownDir)) && resolve(file) !== levelsFile) return;
         const module = server.moduleGraph.getModuleById(RESOLVED_ID);
         if (module) server.moduleGraph.invalidateModule(module);
         // a draft the generator workbench just wrote shows on the next page load: reloading now would throw the superuser

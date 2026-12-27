@@ -70,6 +70,12 @@ test.describe('menu', () => {
     await turnMenuPage(page, await menuButton(page, 'Next'));
     expect(await bookPage()).toBe(1);
     expect(await numbers()).toEqual(['3', '4']);
+    // and Previous back to the first
+    await turnMenuPage(page, await menuButton(page, 'Previous'));
+    expect(await bookPage()).toBe(0);
+    expect(await numbers()).toEqual(['1', '2']);
+    await turnMenuPage(page, await menuButton(page, 'Next'));
+    expect(await bookPage()).toBe(1);
 
     // Open a piece from page 2 and come back: still page 2.
     const piece = (await menuLabels(page)).find(isPieceLabel)!;

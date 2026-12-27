@@ -1,0 +1,188 @@
+/**
+ * "The boat round" as a game (ft_1_86): the student and the fisherman play one tune from one page, he one phrase behind and
+ * an octave lower. Who enters when, what each of them plays, when his notes wait for the student's, and what counts is
+ * decided here; the screen sounds and draws. Pure.
+ */
+import { buildBars, PPQ, ticksPerBar, type Chart, type ChartNote } from '../chart/index.ts';
+import { midiOf, spellingOf } from '../lastword/index.ts';
+import { OCTAVE, PHRASE_EIGHTHS, type RoundTune } from './tune.ts';
+
+/** How the boat goes. */
+export interface BoatStep {
+  readonly id: string;
+  /** The clock stands while the student looks for a note, or never stands. */
+  readonly clock: 'waits' | 'sails';
+  /** Who plays the tune's first phrase alone. */
+  readonly first: 'student' | 'boat';
+}
+
+/** From the easiest: the boat waits, the boat sails on, the boat sails first and the student comes in behind it. The names are kept in the round log. */
+export const BOAT_STEPS: readonly BoatStep[] = [
+  { id: 'waits', clock: 'waits', first: 'student' },
+  { id: 'sails', clock: 'sails', first: 'student' },
+  { id: 'behind', clock: 'sails', first: 'boat' },
+];
+
+/** `AX-3 provisional:` how often the tune goes round, the phrases with nothing amiss (of eight) that move on to the next step, and the slowest and fastest pace of the boat in beats a minute. */
+export const BOAT_RULES = { laps: 2, toMoveOn: 6, slowest: 50, fastest: 88 } as const;
+
+/** The name of its rounds in the round log (core_24 rule 6). */
+export const BOAT_ROUND = 'boat-round';
+
+const METER = { num: 4, den: 4 } as const;
+const EIGHTH = PPQ / 2;
+export const PHRASE_TICKS = PHRASE_EIGHTHS * EIGHTH;
+
+/** The step to ask now, from the rounds kept: the first, and one further after each that counted; a lost one never goes back. */
+export function boatStepAfter(rounds: readonly { readonly kind: string; readonly step: string; readonly counted: boolean }[]): BoatStep {
+  let at = 0;
+  for (const round of rounds) {
+    if (round.kind !== BOAT_ROUND) continue;
+    const asked = BOAT_STEPS.findIndex((s) => s.id === round.step);
+    if (asked >= 0) at = Math.max(at, Math.min(BOAT_STEPS.length - 1, round.counted ? asked + 1 : asked));
+  }
+  return BOAT_STEPS[at]!;
+}
+
+interface Written { readonly tick: number; readonly dur: number; readonly step: number }
+const written = (tune: RoundTune): Written[] => {
+  let tick = 0;
+  return tune.phrases.flatMap((phrase) => phrase.steps.map((step, i) => {
+    const note = { tick, dur: phrase.lengths[i]! * EIGHTH, step };
+    tick += note.dur;
+    return note;
+  }));
+};
+
+const pageTicks = (tune: RoundTune): number => tune.phrases.length * PHRASE_TICKS;
+
+function chartOf(tune: RoundTune, starts: readonly number[], length: number, bpm: number): Chart {
+  const bar = ticksPerBar(METER);
+  const notes: ChartNote[] = starts.flatMap((start) => written(tune).map(({ tick, dur, step }) => ({
+    tick: start + tick, dur, midi: midiOf(step), spelling: spellingOf(step), track: 'RH', voice: 1, bar: Math.floor((start + tick) / bar),
+  })));
+  const bars = buildBars([{ tick: 0, ...METER }], length / bar), midis = notes.map((n) => n.midi);
+  return {
+    schemaVersion: 2, id: BOAT_ROUND, contentVersion: 1, title: 'The boat round', level: 1, ppq: PPQ,
+    tempoMap: [{ tick: 0, bpm }], meterMap: [{ tick: 0, ...METER }], keyMap: [{ tick: 0, fifths: 0, mode: 'major' }],
+    tracks: [{ id: 'RH', role: 'play', hand: 'RH', clef: 'treble' }],
+    notes, rests: [], bars, phrases: [{ name: 'round', startBar: 0, endBar: bars.length - 1 }],
+    range: { low: Math.min(...midis), high: Math.max(...midis) },
+  };
+}
+
+/** The page both read: the tune once. */
+export const pageChart = (tune: RoundTune, bpm: number): Chart => chartOf(tune, [0], pageTicks(tune), bpm);
+
+/** The page's laps, begun at `from`. */
+const lapsFrom = (tune: RoundTune, from: number): number[] => Array.from({ length: BOAT_RULES.laps }, (_, lap) => from + lap * pageTicks(tune));
+const studentFrom = (step: BoatStep): number => (step.first === 'boat' ? PHRASE_TICKS : 0);
+const boatFrom = (step: BoatStep): number => (step.first === 'boat' ? 0 : PHRASE_TICKS);
+
+/** Where the round is over: the one who began ends first, and the other plays the last phrase alone. */
+export const roundTicks = (tune: RoundTune): number => BOAT_RULES.laps * pageTicks(tune) + PHRASE_TICKS;
+
+/** What the student plays in the round: every lap of the page, after the boat's first phrase where it leads. */
+export const studentChart = (tune: RoundTune, step: BoatStep, bpm: number): Chart => chartOf(tune, lapsFrom(tune, studentFrom(step)), roundTicks(tune), bpm);
+
+/** A note the boat plays. */
+export interface BoatNote { readonly tick: number; readonly end: number; readonly midi: number }
+
+/** What the boat plays: the same, one phrase after the student an octave lower, or one phrase before an octave higher, so the notes that sound together are the same ones. */
+export function boatNotes(tune: RoundTune, step: BoatStep): BoatNote[] {
+  const octave = step.first === 'boat' ? OCTAVE : -OCTAVE;
+  return lapsFrom(tune, boatFrom(step)).flatMap((start) => written(tune).map((n) => ({ tick: start + n.tick, end: start + n.tick + n.dur, midi: midiOf(n.step + octave) })));
+}
+
+/** Where on the page the boat is at a tick of the round: at its beginning before it starts, null once it is through. */
+export function boatOnPage(tune: RoundTune, step: BoatStep, tick: number): number | null {
+  const into = tick - boatFrom(step), page = pageTicks(tune);
+  if (into <= 0) return 0;
+  return into >= BOAT_RULES.laps * page ? null : into % page;
+}
+
+/** The beats said over the student's first note, 1 to 4, in the bar before it: the count-in, or the bar before they come in behind the boat; 0 before that bar, null from the note on. */
+export function countAt(step: BoatStep, tick: number): number | null {
+  const left = studentFrom(step) - tick, bar = ticksPerBar(METER);
+  if (left <= 0) return null;
+  return left > bar ? 0 : METER.num - Math.ceil(left / PPQ) + 1;
+}
+
+/** The beats of the round, from the count-in's first, that are not clicked: while the boat leads, all but the student's count. */
+export function clicksOf(step: BoatStep): { readonly beats: number; readonly silent: readonly number[] } {
+  const lead = studentFrom(step) / PPQ;
+  return { beats: METER.num + lead, silent: Array.from({ length: Math.max(0, lead - METER.num) }, (_, i) => METER.num + i) };
+}
+
+/** The lap of the page and the note on it that note `note` of the student's round is. */
+export function onPage(tune: RoundTune, note: number): { lap: number; note: number } {
+  const notes = tune.phrases.reduce((sum, p) => sum + p.steps.length, 0);
+  return { lap: Math.floor(note / notes), note: note % notes };
+}
+
+/** The phrase of the round, from 0 over all laps, that the student's note `note` is in. */
+export function phraseOf(tune: RoundTune, note: number): number {
+  const at = onPage(tune, note);
+  let phrase = 0, left = at.note;
+  while (left >= tune.phrases[phrase]!.steps.length) left -= tune.phrases[phrase++]!.steps.length;
+  return at.lap * tune.phrases.length + phrase;
+}
+
+export const roundPhrases = (tune: RoundTune): number => BOAT_RULES.laps * tune.phrases.length;
+
+/** What the boat does now. */
+export interface BoatSound { readonly kind: 'on' | 'off'; readonly midi: number; readonly tick: number }
+
+/**
+ * The boat's notes as the round goes on. While the student is still looked for at `awaited`, nothing at or after that tick
+ * sounds and what sounds is held, so the two always strike a note together and the harmony never runs ahead. A note that was
+ * over before it could sound (the student came in early and the clock jumped to them) is left out, never struck late in a heap.
+ */
+export class BoatVoice {
+  private readonly sounds: readonly BoatSound[];
+  private next = 0;
+
+  constructor(notes: readonly BoatNote[]) {
+    // on one tick a key is let go before the next is struck
+    this.sounds = notes.flatMap(({ tick, end, midi }) => [{ kind: 'on' as const, midi, tick }, { kind: 'off' as const, midi, tick: end }])
+      .sort((a, b) => a.tick - b.tick || (a.kind === b.kind ? 0 : a.kind === 'off' ? -1 : 1));
+  }
+
+  /** What begins and ends up to `tick` that has not yet. */
+  upTo(tick: number, awaited: number | null): BoatSound[] {
+    const from = this.next;
+    while (this.next < this.sounds.length && this.sounds[this.next]!.tick <= tick && (awaited === null || this.sounds[this.next]!.tick < awaited)) this.next += 1;
+    const due = this.sounds.slice(from, this.next);
+    return due.filter((s, i) => (s.kind === 'on' ? !due.some((o, k) => k > i && o.kind === 'off' && o.midi === s.midi) : !due.some((o, k) => k < i && o.kind === 'on' && o.midi === s.midi)));
+  }
+
+  /** Whether its first note was struck. */
+  get begun(): boolean {
+    return this.next > 0;
+  }
+
+  /** Whether a note of the boat sounds now. */
+  get sounding(): boolean {
+    return this.sounds.slice(0, this.next).reduce((on, s) => on + (s.kind === 'on' ? 1 : -1), 0) > 0;
+  }
+
+  get over(): boolean {
+    return this.next === this.sounds.length;
+  }
+}
+
+/** The boat's pace in beats a minute: the student's own when they played the tune alone (the middle of their gaps between notes), within its bounds. */
+export function paceOf(presses: readonly { readonly tick: number; readonly timeMs: number }[]): number {
+  const paces = presses.slice(1).flatMap((p, i) => {
+    const ms = p.timeMs - presses[i]!.timeMs, beats = (p.tick - presses[i]!.tick) / PPQ;
+    return ms > 0 && beats > 0 ? [(beats * 60000) / ms] : [];
+  }).sort((a, b) => a - b);
+  const middle = paces[Math.floor(paces.length / 2)] ?? BOAT_RULES.slowest;
+  return Math.round(Math.min(BOAT_RULES.fastest, Math.max(BOAT_RULES.slowest, middle)));
+}
+
+/** What the round log keeps: the phrases played, those with nothing amiss (no wrong key, no note missed, the boat never kept waiting), the wrong keys. */
+export function boatRoundOf(step: BoatStep, played: number, amiss: ReadonlySet<number>, wrong: number, left: boolean): { kind: string; step: string; of: number; right: number; wrong: number; counted: boolean; left?: true } {
+  const right = Array.from({ length: played }, (_, i) => i).filter((i) => !amiss.has(i)).length;
+  return { kind: BOAT_ROUND, step: step.id, of: played, right, wrong, counted: !left && right >= BOAT_RULES.toMoveOn, ...(left ? { left: true as const } : {}) };
+}

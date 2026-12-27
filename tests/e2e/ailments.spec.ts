@@ -99,7 +99,7 @@ test.describe('A character who is unwell (ft_1_73)', () => {
     // away and back: the help so far is kept, and it still asks
     await clickToolbar(page, 'back');
     await waitForScene(page, 'knoll');
-    expect(await helped(page)).toEqual({ rounds: 1, of: 'broken-branch' });
+    expect(await helped(page)).toMatchObject({ rounds: 1, of: 'broken-branch' });
     await expect.poll(() => thought(page)).toBe(true);
     await clickButton(page, 'knoll', await sceneButton(page, 'knoll', 'Oak spirit'));
     await expect.poll(async () => (await talk(page))?.node).toBe('unwell');
@@ -170,7 +170,7 @@ test.describe('The fisherman under a grey sky (ft_1_73, ft_1_76)', () => {
         await profiles.saveLearnProgress('au-clair-de-la-lune', { step: 0, wholeStreak: 0, recall: false, confirm: false, misses: 0, medals: [], lastDay: '1998-11-18', learnedAt: '1998-11-18T10:00:00.000Z' });
         await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters: { traveller: { on: false } } } });
         const world = await profiles.worldOf(id);
-        await profiles.saveWorld(id, { ...world!, flags: ['met-fisherman', 'known-fisherman'], met: { fisherman: { firstDay: '1998-11-19', lastDay: '1998-11-19', taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 } } }, helped: { fisherman: { rounds: 2, of: picture } } });
+        await profiles.saveWorld(id, { ...world!, flags: ['met-fisherman', 'known-fisherman'], met: { fisherman: { firstDay: '1998-11-19', lastDay: '1998-11-19', taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 } } }, helped: { fisherman: { rounds: 2, on: new Date().toLocaleDateString('sv'), of: picture } } });
         window.__game.scene.stop('menu');
         window.__game.scene.start('docks');
       }, of);
@@ -298,6 +298,35 @@ test.describe('A homesick or seasick wanderer (ft_1_73, ft_1_75, ft_1_77)', () =
     expectNoErrors(errors);
   });
 
+  test('ft_1_73.AC10 its help put off, the next press asks for its piece, and the one after for help again', async ({ page }) => {
+    const errors = await send(page);
+    const key = await findTraveller(page);
+    await expect.poll(() => longing(page, key)).toBe(true);
+    const press = async (name: string) => {
+      await clickButton(page, key, await sceneButton(page, key, name));
+      // a press this soon would be a double tap on the traveller
+      await page.waitForTimeout(700);
+    };
+    const asked: (string | null)[] = [];
+    for (let i = 0; i < 3; i++) {
+      await press('Traveler');
+      asked.push((await here(page, key)).saying);
+      if (i === 1) {
+        await shot(page, 'home-7-piece');
+        expect(await sceneButton(page, key, 'Help')).toBe(-1);
+      }
+      await press('Not now');
+      expect(await longing(page, key)).toBe(true);
+    }
+    const help = 'Home is far, and my songs stop before their end. Will you help?';
+    expect(asked).toEqual([help, expect.stringMatching(/^Would you play me /), help]);
+    // now the piece: played from the board, unwell or not
+    await press('Traveler');
+    await clickButton(page, key, await sceneButton(page, key, 'Play it'));
+    await waitForScene(page, 'practice');
+    expectNoErrors(errors);
+  });
+
   test('ft_1_73.AC3 it asks for the piece the teacher named, and thinks of nothing else', async ({ page }) => {
     const errors = await send(page, 'little-steps');
     const key = await findTraveller(page);
@@ -313,7 +342,7 @@ test.describe('A homesick or seasick wanderer (ft_1_73, ft_1_75, ft_1_77)', () =
       const { profiles } = window.__game.registry.get('context'), player = profiles.profile.id;
       await profiles.saveLearnProgress('au-clair-de-la-lune', { step: 0, wholeStreak: 0, recall: false, confirm: false, misses: 0, medals: [], lastDay: '1998-11-18', learnedAt: '1998-11-18T10:00:00.000Z' });
       const world = await profiles.worldOf(player);
-      await profiles.saveWorld(player, { ...world!, helped: { traveller: { rounds: 2 } } });
+      await profiles.saveWorld(player, { ...world!, helped: { traveller: { rounds: 2, on: new Date().toLocaleDateString('sv') } } });
       await profiles.saveCurriculum(player, { base: 85, pieces: [], calendar: [], cast: { characters: { traveller: { on: comes } } } });
     }, on);
     await set(false);

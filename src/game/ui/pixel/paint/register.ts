@@ -35,48 +35,6 @@ export function paintRuling(width: number, height: number, ruling: Ruling): Bitm
   return out;
 }
 
-/**
- * A ring of red ink round a word `width` by `height` fine pixels, drawn in one stroke that runs on past its start, as a
- * teacher rings a name. The picture is larger by `RING_PAD` on each side.
- */
-export const RING_PAD = 5;
-export function inkRing(width: number, height: number): Bitmap {
-  const w = width + 2 * RING_PAD, h = height + 2 * RING_PAD;
-  const out = createBitmap(w, h);
-  const cx = (w - 1) / 2, cy = (h - 1) / 2, rx = w / 2 - 1.5, ry = h / 2 - 1.5;
-  const steps = Math.ceil((rx + ry) * 8);
-  for (let i = 0; i <= steps; i++) {
-    const t = (i / steps) * Math.PI * 2.15 + 2.4;
-    // the stroke wobbles a little and ends a hair outside where it began
-    const k = 1 + Math.sin(t * 3) * 0.035 + (i / steps) * 0.04;
-    const x = Math.round(cx + Math.cos(t) * rx * k), y = Math.round(cy + Math.sin(t) * ry * k);
-    for (const [dx, dy] of [[0, 0], [1, 0]] as const) {
-      const px = x + dx, py = y + dy;
-      if (px >= 0 && py >= 0 && px < w && py < h) out.pixels[py * w + px] = C.redDark;
-    }
-  }
-  return out;
-}
-
-/**
- * A box to write in, `width` by `height` fine pixels, drawn by hand in ink: its corners left open, its top and right side
- * bowed out a pixel along their middles. Red while it is the box being written in, as the ink buttons are under the pointer.
- */
-export function inkField(width: number, height: number, active: boolean): Bitmap {
-  const out = createBitmap(width, height);
-  const ink = active ? C.redDark : C.ink;
-  const middle = (at: number, length: number) => at > length / 3 && at < (length * 2) / 3;
-  for (let x = 2; x < width - 2; x++) {
-    out.pixels[(middle(x, width) ? 0 : 1) * width + x] = ink;
-    out.pixels[(height - 1) * width + x] = ink;
-  }
-  for (let y = 2; y < height - 2; y++) {
-    out.pixels[y * width] = ink;
-    out.pixels[y * width + (middle(y, height) ? width - 1 : width - 2)] = ink;
-  }
-  return out;
-}
-
 /** A dot of `colour` with a rim of ink, `size` fine pixels across: a piece's status in the register (d139), or its medal. */
 export function inkDot(colour: number, size = 11): Bitmap {
   const out = createBitmap(size, size);

@@ -1,0 +1,179 @@
+import { describe, expect, it } from 'vitest';
+import oakVoice from '../../../content/voices/oak-spirit.json';
+import { chartSchema } from '../chart';
+import { SHIPPED_LADDERS } from '../../../tests/helpers/ladders';
+import { Random } from '../random';
+import { parseVoicePack } from '../voices';
+import {
+  atFirstTry, chartAfter, deal, isChain, isFound, LAST_WORD, LAST_WORD_RULES, LAST_WORD_STEPS, linesChart, makeSong, midiOf, playWord, RHYTHMS, roundOf, songRequest, startFind,
+  startOf, stepAfter, stepOf, stillOpen, WORD, wordOf, type Find, type Line, type SongRequest,
+} from '.';
+
+const { moves } = parseVoicePack(oakVoice);
+const LADDERS = SHIPPED_LADDERS;
+const first: SongRequest = { rhythm: RHYTHMS[0]!, home: 1, low: 0, high: 5, moves, widest: 4, lines: 8 };
+const songs = RHYTHMS.map((rhythm, i) => {
+  const ask = { ...first, rhythm, high: i % 2 ? 8 : 5 };
+  return { ask, song: makeSong(ask, Random.derive('song', i)) };
+});
+const play = (find: Find, steps: readonly (number | null)[]) => steps.reduce(playWord, find);
+
+describe('the song (ft_1_85.AC1)', () => {
+  it('chains: each line begins with the three notes the one before ended on, and no word is called twice', () => {
+    for (const { ask, song } of songs) {
+      expect(song.lines).toHaveLength(ask.lines);
+      expect(isChain(song.lines)).toBe(true);
+      const words = song.lines.slice(0, -1).map((l) => String(wordOf(l)));
+      expect(new Set(words).size).toBe(words.length);
+      for (const w of song.lines.map(wordOf)) expect(new Set(w).size).toBeGreaterThan(1);
+    }
+  });
+
+  it('stays inside its keys and the widest step, and ends on the home note', () => {
+    for (const { ask, song } of songs) {
+      const notes = song.lines.flat();
+      expect(Math.min(...notes)).toBeGreaterThanOrEqual(ask.low);
+      expect(Math.max(...notes)).toBeLessThanOrEqual(ask.high);
+      for (const line of song.lines) line.forEach((s, i) => { if (i > 0) expect(Math.abs(s - line[i - 1]!)).toBeLessThanOrEqual(ask.widest); });
+      expect((song.lines.at(-1)!.at(-1)! - ask.home) % 7).toBe(0);
+    }
+  });
+
+  it('is the same for the same seed and another for another', () => {
+    const again = makeSong(songs[0]!.ask, Random.derive('song', 0));
+    expect(again).toEqual(songs[0]!.song);
+    expect(makeSong(songs[0]!.ask, Random.derive('song', 'other')).lines).not.toEqual(again.lines);
+  });
+
+  it('is a chart the game can read and play, line by line and whole', () => {
+    for (const { ask, song } of songs) {
+      const whole = chartSchema.parse(linesChart(song.lines, 0, ask.rhythm));
+      expect(whole.notes).toHaveLength(song.lines.flat().length);
+      song.lines.forEach((line, i) => {
+        const chart = chartSchema.parse(linesChart([line], i, ask.rhythm));
+        expect(chart.notes.map((n) => stepOf(n.midi))).toEqual([...line]);
+        expect(chart.notes.reduce((sum, n) => sum + n.dur, 0)).toBe(chart.bars.at(-1)!.endTick);
+        expect(chartAfter(chart, WORD).notes[0]).toEqual(chart.notes[WORD]);
+      });
+    }
+  });
+});
+
+describe('the song suits the student (ft_1_85.AC2)', () => {
+  const ask = (levels: Record<string, number>, seed: number) => songRequest(LADDERS, levels, moves, 8, Random.derive('ask', seed));
+  const seeds = Array.from({ length: 12 }, (_, i) => i);
+
+  it('gives a beginner the plainest rhythm on C4 to A4, small steps only', () => {
+    for (const seed of seeds) expect(ask({}, seed)).toMatchObject({ rhythm: { id: 'walk' }, low: 0, high: 5, widest: 2 });
+  });
+
+  it('grows with the notes read, the note values and the steps, up to E5', () => {
+    const values = (level: number) => new Set(seeds.map((s) => ask({ values: level }, s).rhythm.id));
+    expect(values(2)).toEqual(new Set(['walk']));
+    expect(values(6)).toEqual(new Set(['walk', 'waltz']));
+    expect(values(8).size).toBeGreaterThan(3);
+    expect(ask({ 'reading-c4': 4, 'reading-g4': 2 }, 1).high).toBe(6);
+    const far = seeds.map((s) => ask({ 'reading-c4': 9, 'reading-g4': 3, 'reading-c5': 8, intervals: 12 }, s));
+    expect(far.every((a) => a.high === 9 && a.widest === 4)).toBe(true);
+    // the home note is D or A
+    expect(new Set(far.map((a) => a.home))).toEqual(new Set([1, 5]));
+  });
+});
+
+describe('the cards (ft_1_85.AC3)', () => {
+  const deals = LAST_WORD_STEPS.flatMap((step) => songs.flatMap(({ ask, song }, s) => [1, 3, 5, 7].map((place) => ({ step, ask, song, place, dealt: deal(song, place, step, ask, Random.derive('deal', step.id, s, place)) }))));
+
+  it('hold the song\'s line and others of the same length, only one beginning with the word, and one more on the same key', () => {
+    for (const { song, place, dealt, ask } of deals) {
+      const word = String(wordOf(song.lines[place - 1]!));
+      expect(dealt.cards).toHaveLength(LAST_WORD_RULES.cards);
+      expect(dealt.cards[dealt.right]).toEqual(song.lines[place]);
+      expect(dealt.cards.filter((c) => String(startOf(c)) === word)).toHaveLength(1);
+      expect(new Set(dealt.cards.map((c) => String(startOf(c)))).size).toBe(dealt.cards.length);
+      const same = dealt.cards.filter((c) => c[0] === dealt.cards[dealt.right]![0]);
+      expect(same.length).toBeGreaterThan(1);
+      for (const card of dealt.cards) {
+        expect(card).toHaveLength(song.lines[place]!.length);
+        for (const s of card) expect(s >= ask.low && s <= ask.high).toBe(true);
+      }
+    }
+  });
+
+  it('differ in one note on the steps where they are alike, in more on the others', () => {
+    for (const { step, dealt } of deals) {
+      const own = startOf(dealt.cards[dealt.right]!);
+      dealt.cards.forEach((card, i) => {
+        if (i === dealt.right) return;
+        const differ = startOf(card).filter((s, k) => s !== own[k]).length;
+        if (step.alike) expect(differ).toBe(1);
+        else expect(differ).toBeGreaterThan(1);
+      });
+    }
+  });
+
+  it('put the right one anywhere', () => {
+    expect(new Set(deals.map((d) => d.dealt.right)).size).toBe(LAST_WORD_RULES.cards);
+  });
+});
+
+describe('finding the line (ft_1_85.AC4)', () => {
+  const cards: Line[] = [[2, 3, 4, 3, 2, 1, 0], [2, 1, 0, 1, 2, 3, 2], [4, 3, 2, 1, 0, 1, 2]];
+  const start = startFind({ cards, right: 0 });
+
+  it('is done by the three notes of the word, and the cards that no longer fit stand back', () => {
+    expect(stillOpen(start)).toEqual([0, 1, 2]);
+    const one = play(start, [2]);
+    expect(stillOpen(one)).toEqual([0, 1]);
+    const found = play(one, [3, 4]);
+    expect(isFound(found) && atFirstTry(found)).toBe(true);
+    // the keys after it are the line's, not the word's
+    expect(playWord(found, 0)).toBe(found);
+  });
+
+  it('a wrong key crosses out the card it belongs to and begins the word again; the first try is over', () => {
+    const wrong = play(start, [2, 1]);
+    expect(wrong).toMatchObject({ played: 0, out: [1], slips: 1 });
+    expect(stillOpen(wrong)).toEqual([0, 2]);
+    const found = play(wrong, [2, 3, 4]);
+    expect(isFound(found)).toBe(true);
+    expect(atFirstTry(found)).toBe(false);
+  });
+
+  it('a wrong key of no card, or a black one, crosses out nothing', () => {
+    expect(play(start, [6])).toMatchObject({ played: 0, out: [], slips: 1 });
+    expect(play(start, [null])).toMatchObject({ played: 0, out: [], slips: 1 });
+  });
+
+  it('a word begun again on its first note is not a second slip', () => {
+    expect(play(start, [2, 3, 2, 3, 4])).toMatchObject({ played: WORD, slips: 1 });
+  });
+});
+
+describe('the steps (ft_1_85.AC5)', () => {
+  const cards: Line[] = [[2, 3, 4], [2, 1, 0]];
+  const clean = play(startFind({ cards, right: 0 }), [2, 3, 4]), slipped = play(startFind({ cards, right: 0 }), [6, 2, 3, 4]);
+  const step = LAST_WORD_STEPS[1]!;
+
+  it('move on after a song with enough lines found at the first try, and never back', () => {
+    expect(stepAfter([]).id).toBe('seen');
+    const good = roundOf(step, [clean, clean, slipped, clean], false), poor = roundOf(step, [clean, slipped, slipped, clean], false);
+    expect(good).toEqual({ kind: LAST_WORD, step: 'seen-alike', of: 4, right: 3, wrong: 1, counted: true });
+    expect(poor.counted).toBe(false);
+    expect(stepAfter([good]).id).toBe('gone');
+    expect(stepAfter([good, poor]).id).toBe('gone');
+    expect(stepAfter([poor]).id).toBe('seen-alike');
+    expect(stepAfter([{ kind: 'mend', step: 'heard', counted: true }]).id).toBe('seen');
+    expect(stepAfter([{ kind: LAST_WORD, step: 'heard-alike', counted: true }]).id).toBe('heard-alike');
+  });
+
+  it('a song left early is kept and never counts', () => {
+    expect(roundOf(step, [clean, clean, clean], true)).toMatchObject({ of: 3, counted: false, left: true });
+  });
+});
+
+describe('keys and steps', () => {
+  it('a white key is a step from middle C and back, a black one is none', () => {
+    for (let s = -5; s <= 14; s++) expect(stepOf(midiOf(s))).toBe(s);
+    for (const black of [61, 63, 66, 68, 70, 73]) expect(stepOf(black)).toBeNull();
+  });
+});

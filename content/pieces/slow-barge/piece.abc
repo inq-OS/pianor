@@ -1,0 +1,10 @@
+X:227
+T:Slow Barge
+M:4/4
+L:1/4
+Q:1/4=66
+K:C
+% The left hand holds each long note for three beats and glides on.
+V:LH clef=bass
+!p!!1!G,3 F, | E,3 F, | G, F, E, D, | E,4 |
+!f!!2!F,3 E, | D,3 E, | !p!F, E, D, D, | C,4 |]

@@ -14,7 +14,7 @@ import { walkMs, type Walk } from '../core/island/walks';
 import { dayString } from '../io/teacher/teacherDesk';
 import { ACTORS, CHARACTERS, WANDERER_RULES } from './adventure/scenesData';
 import type { Out } from '../core/island/outings';
-import { leaveWalkers, outOnMap, walksHere } from './visit/castHere';
+import { forgetCastChanges, leaveWalkers, outOnMap, walksHere } from './visit/castHere';
 import { mapWalkerFrames } from './ui/pixel/actors/mapWalker';
 import { contextOf } from './context';
 import type { WorldState } from '../core/island/worldState';
@@ -91,6 +91,7 @@ export class KeriMapScene extends PixelScene {
   protected override pianoSign = true;
   protected override onAsStudent = (turn: () => void): void => {
     turn();
+    forgetCastChanges();
     this.redraw();
   };
   private look: SceneLook | null = null;

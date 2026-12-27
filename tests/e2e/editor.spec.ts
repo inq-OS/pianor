@@ -1231,8 +1231,12 @@ test.describe('piece maker: a photo of a sheet (ft_Y_04 slices 4 and 5)', () => 
     expect(size).toEqual([380, 200]);
     await expect(page.locator('.photo-tool-hand-RH')).toContainText('Right hand: lowest');
     await page.locator('#photo-tool-key').selectOption('1');
+    // the piece opens also when its save is done before the game's next frame: no frame runs till it is saved
+    await page.evaluate(() => window.__game.loop.sleep());
     await page.locator('#photo-tool-open').click();
     await expect(page.locator('#photo-tool')).toHaveCount(0);
+    await expect.poll(() => page.evaluate(() => window.__game.registry.get('context').ownPieces.list().length)).toBe(2);
+    await page.evaluate(() => window.__game.loop.wake());
     await expect.poll(() => status(page)).toContain('Fill bars 2 by hand');
     expect(await page.evaluate(() => (window.__game.scene.getScene('editor').history.present as { fifths: number }).fifths)).toBe(1);
     // the new piece is open, with the photo over the canvas, clicks passing through, ink in the bars
@@ -1919,6 +1923,7 @@ test.describe('slim tool row with menus', () => {
     await closeBubble(page, 'editor');
     await clickButton(page, 'editor', await bubbleButton(page, 'Paste', 1));
     expect(await menuOpen()).toBe(true);
+    await expect.poll(() => editorButton(page, 'x2')).toBeGreaterThanOrEqual(0); // the open menu's buttons come with its first drawing
     await clickButton(page, 'editor', await editorButton(page, 'x2'));
     expect(await menuOpen()).toBe(false);
     expect(await notes(page)).toEqual(['0:0:E:quarter', '1:0:E:quarter', '2:0:E:quarter']);
@@ -1960,6 +1965,23 @@ test.describe('settings and back', () => {
     expect(await page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { dirty(): boolean }).dirty())).toBe(true);
     await page.keyboard.press('Control+KeyZ');
     await expect.poll(() => notes(page)).toHaveLength(1);
+    expectNoErrors(errors);
+  });
+
+  test('ft_0_18.AC8 a new piece without a name is still asked for one after its player chose another language in Settings', async ({ page }) => {
+    const errors = await openGame(page, EDITOR);
+    await openEditor(page);
+    await eAndGQuarters(page);
+    await clickToolbar(page, 'settings');
+    await waitForScene(page, 'settings');
+    await page.evaluate(() => (window.__game.registry.get('context').profiles as { updateText(c: object): Promise<boolean> }).updateText({ language: 'et' }));
+    await page.keyboard.press('Escape');
+    await waitForScene(page, 'editor');
+    const title = () => page.evaluate(() => {
+      const editor = window.__game.scene.getScene('editor') as unknown as { needsTitle(): boolean; shownTitle(): string };
+      return { asked: editor.needsTitle(), shown: editor.shownTitle() };
+    });
+    await expect.poll(title).toEqual({ asked: true, shown: '' });
     expectNoErrors(errors);
   });
 });

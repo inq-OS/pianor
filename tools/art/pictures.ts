@@ -15,6 +15,8 @@ import { docksPalette, docksRuns, paintDocks } from '../../src/game/ui/pixel/ker
 import { lanternPalette, lanternRuns, paintLantern } from '../../src/game/ui/pixel/keri/lanternPicture.ts';
 import { APART, scenePalette } from '../../src/game/ui/pixel/keri/keriPalette.ts';
 import { crossroadsPalette, crossroadsRuns, paintCrossroads } from '../../src/game/ui/pixel/keri/crossroadsPicture.ts';
+import { paintAbove } from '../../src/game/ui/pixel/keri/deepAbove.ts';
+import { deepPalette, deepRuns, type DeepPicture } from '../../src/game/ui/pixel/keri/deepInks.ts';
 import { knollPalette, paintKnoll } from '../../src/game/ui/pixel/keri/knollPicture.ts';
 import { paintPlaza, plazaPalette, plazaRuns } from '../../src/game/ui/pixel/keri/plazaPicture.ts';
 import { hutFireBox, layHutFire } from '../../src/game/ui/pixel/keri/hutFire.ts';
@@ -100,13 +102,15 @@ function hut(picture: HutLayers, horizon: number, fire: { bitmap: Bitmap; x: num
   };
 }
 
+const deep = (picture: DeepPicture): ToolPicture => ({ bitmap: picture.bitmap, palette: picture.palette, day: deepPalette('day'), runs: deepRuns(), kinds: SHARED_KINDS, apart: APART, shared: true, moving: [] });
+
 export const PICTURES: Record<string, (phase: SkyPhase) => ToolPicture> = {
   room(phase) {
     const art = roomArt(privatePortrait(null));
     const plan = roomPlan({ w: art.portrait.width, h: art.portrait.height });
     const picture = paintRoom(plan.fine, plan.camera, phase, plan, art);
     // each object's second look is counted too (ft_1_20.AC15)
-    const moving = [...picture.looks.slice(1), ...[picture.flames, picture.shimmer, picture.kiur, picture.kiurAwake, picture.kiurSill, picture.windowOpen, picture.zzz, picture.steam, picture.metronome, picture.shield, picture.busy, picture.steamBusy, ...Object.values(picture.awake)].flatMap((o) => o.frames)];
+    const moving = [...picture.looks.slice(1), ...[picture.flames, picture.shimmer, picture.kiur, picture.kiurAwake, picture.windowOpen, picture.zzz, picture.steam, picture.metronome, picture.shield, picture.busy, picture.steamBusy, ...Object.values(picture.awake)].flatMap((o) => o.frames)];
     // the island in its windows is painted from the shared runs, which lie after the room's own in its palette (d128)
     return { bitmap: picture.looks[0]!, palette: picture.palette, day: roomPalette('day'), runs: { ...roomRuns(), ...roomViewRuns() }, kinds: { ...SHARED_KINDS, fire: 'light' }, banded: true, moving };
   },
@@ -189,6 +193,7 @@ export const PICTURES: Record<string, (phase: SkyPhase) => ToolPicture> = {
     return hut(picture, DOCKS_HUT_HORIZON, [{ bitmap: fire, x: box.x, y: box.y }]);
   },
   'docks-hut-inside': (phase) => hut(paintHutInside(phase), DOCKS_HUT_INSIDE_HORIZON, []),
+  'under-water': (phase) => deep(paintAbove(phase)),
   plaza(phase) {
     const plan = plazaPlan();
     const picture = paintPlaza(world(), plan, phase);

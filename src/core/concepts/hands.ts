@@ -152,3 +152,7 @@ export function handMotion(
     }
   }
 }
+
+const TOGETHER: ReadonlySet<HandsThing> = new Set(Object.values(MOTION_THING));
+/** Whether both hands play at the same time somewhere in the chart: not a hand alone, nor the hands only by turns. */
+export const playsTogether = (chart: Chart): boolean => handsThings(chart).some(({ thing }) => TOGETHER.has(thing));

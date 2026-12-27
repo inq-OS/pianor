@@ -1,0 +1,10 @@
+X:224
+T:Kite String
+M:4/4
+L:1/4
+Q:1/4=72
+K:C
+% Long notes of three beats, and a rest to breathe.
+V:RH clef=treble
+!p!!3!E3 D | C3 D | E F G G | F3 z |
+!f!!5!G3 F | E3 D | !p!E D E D | C3 z |]

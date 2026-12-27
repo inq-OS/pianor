@@ -25,6 +25,31 @@ export function fillSection(track: BackingTrack, name: string, progression: Prog
   return withSection(track, { name, bars: progression.bars, from: progression.id });
 }
 
+/** The section one bar longer: `bar` stands twice; null where a section holds no more. */
+export function addBar(track: BackingTrack, name: string, bar: number): BackingTrack | null {
+  const bars = barsOf(track, name);
+  return bars.length >= BACKING_LIMITS.bars ? null : withSection(track, { name, bars: barsText(bars.flatMap((b, i) => (i === bar ? [b, b] : [b]))) });
+}
+
+/** The chord at `place` in two, so that its second half can be another chord; null for a chord of one beat. */
+export function splitChord(track: BackingTrack, name: string, bar: number, place: number): BackingTrack | null {
+  const bars = barsOf(track, name);
+  const { chord, beats } = bars[bar]![place]!;
+  if (beats < 2) return null;
+  const second = Math.floor(beats / 2);
+  return withSection(track, { name, bars: barsText(bars.map((b, i) => (i === bar ? b.flatMap((c, k) => (k === place ? [{ chord, beats: beats - second }, { chord, beats: second }] : [c])) : b))) });
+}
+
+/** The section without a chord: the one before it in the bar (or after the first) lasts on in its place; a bar's only chord takes the bar with it; null for the section's last bar. */
+export function removeChord(track: BackingTrack, name: string, bar: number, place: number): BackingTrack | null {
+  const bars = barsOf(track, name);
+  const chords = bars[bar]!;
+  if (chords.length === 1) return bars.length === 1 ? null : withSection(track, { name, bars: barsText(bars.filter((_, i) => i !== bar)) });
+  const heir = place === 0 ? 1 : place - 1;
+  const left = chords.map((c, k) => (k === heir ? { ...c, beats: c.beats + chords[place]!.beats } : c)).filter((_, k) => k !== place);
+  return withSection(track, { name, bars: barsText(bars.map((b, i) => (i === bar ? left : b))) });
+}
+
 /** One chord of the section's bar set to another. */
 export function setChord(track: BackingTrack, name: string, bar: number, place: number, chord: DegreeChord): BackingTrack {
   const bars = barsOf(track, name).map((b, i) => (i === bar ? b.map((c, k) => (k === place ? { ...c, chord } : c)) : b));

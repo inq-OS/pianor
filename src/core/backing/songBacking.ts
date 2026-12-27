@@ -94,8 +94,8 @@ function feelFor(chart: Chart): Feel {
   return chart.swing ? 'pompe' : 'turns';
 }
 
-/** The bar the song's round begins with, after a pick-up, or null for a piece with no whole bar or one whose meter changes. */
-function firstBar(chart: Chart): number | null {
+/** The written bar the song's round begins with, after a pick-up, or null for a piece with no whole bar or one whose meter changes. */
+export function firstBar(chart: Chart): number | null {
   if (chart.meterMap.length > 1) return null;
   const { num, den } = meterAt(chart.meterMap, 0);
   const first = chart.bars.findIndex((b) => b.endTick - b.startTick >= ticksPerBar({ num, den }, PPQ));
@@ -105,8 +105,8 @@ function firstBar(chart: Chart): number | null {
 /** Whether a piece has a backing at all. */
 export const hasBacking = (chart: Chart): boolean => firstBar(chart) !== null;
 
-/** The song's backing, or null for a piece that has none. */
-export function songBacking(chart: Chart): SongBacking | null {
+/** The song's backing, or null for a piece that has none; its first `limit` bars, as many as the screen has room for. */
+export function songBacking(chart: Chart, limit: number = BACKING_LIMITS.bars): SongBacking | null {
   const first = firstBar(chart);
   if (first === null) return null;
   const { num, den } = meterAt(chart.meterMap, 0);
@@ -114,7 +114,7 @@ export function songBacking(chart: Chart): SongBacking | null {
   const beats = pulsesPerBar(meter);
   const full = ticksPerBar(meter, PPQ);
   const { sounding, harmony } = readMusic(chart);
-  const shown = chart.bars.slice(first, first + BACKING_LIMITS.bars);
+  const shown = chart.bars.slice(first, first + limit);
   const { fifths, mode } = keyAt(chart.keyMap, 0);
   const key = { fifths, mode };
   const readBars = () => {

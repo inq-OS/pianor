@@ -3,7 +3,7 @@
  * F with no black key between them, E and F♯ with one, instead of reading a sentence about it. The keys run from the white
  * key below the lower note to the white key above the higher one. Pure: the view only draws it, in art pixels.
  */
-import { isBlackKey } from '../chart/pitch';
+import { isBlackKey, pitchClass } from '../chart/pitch';
 
 export const PICTOGRAM_KEY = { whiteW: 7, whiteH: 18, blackW: 5, blackH: 11 } as const;
 
@@ -23,13 +23,17 @@ export interface KeyPictogram {
   keys: PictogramKey[];
 }
 
-/** The keys round `low` and `high` (MIDI), those two lit. */
-export function keyPictogram(low: number, high: number): KeyPictogram {
+/** The keys round `low` and `high` (MIDI), those two lit; with `groups` out to whole groups of black keys (from a C or an F to an E or a B). */
+export function keyPictogram(low: number, high: number, groups = false): KeyPictogram {
   const [a, b] = low <= high ? [low, high] : [high, low];
   let first = a - 1;
   while (isBlackKey(first)) first -= 1;
   let last = b + 1;
   while (isBlackKey(last)) last += 1;
+  if (groups) {
+    while (![0, 5].includes(pitchClass(first))) first -= 1;
+    while (![4, 11].includes(pitchClass(last))) last += 1;
+  }
   const { whiteW, whiteH, blackW, blackH } = PICTOGRAM_KEY;
   const whites: PictogramKey[] = [];
   const blacks: PictogramKey[] = [];

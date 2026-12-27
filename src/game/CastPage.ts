@@ -14,7 +14,7 @@ import { DAY_HOURS, JITTER_STEPS } from '../core/island/castHours';
 import { castChanged, changedMembers, castLines, castValues, paintCastHour, stepChance, stepJitter, stepNeediness, toggleCastDay, toggleOn, toggleSend, withPiece, type CastFormRules, type CastKind, type CastLine } from './teacher/castForm';
 import { WEEK_ORDER } from './teacher/testsForm';
 import { C, PALETTE } from './ui/pixel/palette';
-import { inkDot, inkRing, RING_PAD } from './ui/pixel/paint/register';
+import { inkDot } from './ui/pixel/paint/register';
 import { type ToolbarItem } from './ui/pixel/PixelScene';
 import { TeacherPage } from './TeacherPage';
 
@@ -29,7 +29,7 @@ export interface CastMember {
 export type PieceBox = (i: number, label: string, onClick: () => void, w?: number, disabled?: boolean) => void;
 
 /** A name at the head of the left page, a step or day button, and the room between two (an inked box each, d130). */
-const NAME = { h: 11, gap: 8 } as const;
+const NAME = { h: 15, ring: 9, gap: 8 } as const;
 export const STEP = { w: 26, gap: 3 } as const;
 const DAY = { w: 16, gap: 2 } as const;
 /** The week's grid: a weekday a row this high, its hours in 24 cells across both pages after the weekday's button. */
@@ -46,7 +46,7 @@ export function castMembers(): CastMember[] {
 }
 
 /**
- * A page that sets the cast (ft_1_37, ft_1_50): the characters and wanderers along the head of the left page, the chosen
+ * A page that sets the cast (ft_1_37, ft_1_50): the characters and wanderers along the head of the page, the chosen
  * one ringed; then a ruled line a setting, its value at the left page's edge and its buttons in inked boxes on the right
  * page (as `TeacherTestsScene`). Every press changes the page's draft and shows it; Save on the toolbar keeps the whole
  * draft and stays here (several of the cast are set in one visit). A name whose settings are not saved yet has an ink dot
@@ -177,7 +177,7 @@ export abstract class CastPage<T extends CastHolder> extends TeacherPage {
     else this.drawForm(book, draft, member);
   }
 
-  /** The cast along the head of the left page, as many lines as they take, the chosen one ringed: the row under them. */
+  /** The cast along the head of the page, as many lines as they take, the chosen one ringed: the row under them. */
   private drawMembers(top: number, page: { x: number; w: number }): number {
     const all = castMembers();
     const changed = this.changed();
@@ -187,7 +187,7 @@ export abstract class CastPage<T extends CastHolder> extends TeacherPage {
       const { x, line } = flow[i]!;
       const left = page.x + x, y = top + line * NAME.h;
       const chosen = m.id === this.chosen;
-      if (chosen) this.fineImage(left * 2 - RING_PAD - 4, y * 2 - RING_PAD - 1, inkRing(widths[i]! * 2 + 8, (NAME.h - 2) * 2));
+      if (chosen) this.ringed(left - 2, y - 0.5, widths[i]! + 4, NAME.ring);
       this.button({
         x: left + widths[i]! / 2, y: y + 4, width: widths[i]! + 4, height: REGISTER.row + 2, look: 'ink', label: m.name, labelWidth: widths[i]! + 2,
         onClick: () => { this.chosen = m.id; this.redraw(); },
@@ -225,10 +225,14 @@ export abstract class CastPage<T extends CastHolder> extends TeacherPage {
   protected hardness: (draft: T, member: CastMember) => string = () => '';
   protected hardButtons: (draft: T, member: CastMember, box: PieceBox, change: (next: T) => void) => void = () => {};
 
+  /** The `nature` line's value and what its button opens (only the admin's dashboard has the line). */
+  protected natureWord: (draft: T, member: CastMember) => string = () => '';
+  protected openNature: () => void = () => {};
+
   private drawForm(book: RegisterLayout, draft: T, member: CastMember): void {
     const { left, right } = book;
     const facts = this.factLines(member);
-    const under = this.membersRow ? this.drawMembers(this.registerTitle(left, book.top, this.heading()), left) + 2 : this.registerTitle(left, book.top, member.name) + 2;
+    const under = this.membersRow ? this.drawMembers(this.registerTitle(left, book.top, this.heading()), { x: left.x, w: right.x + right.w - left.x }) + 2 : this.registerTitle(left, book.top, member.name) + 2;
     facts.forEach((fact, row) => this.valueLine(left, under + row * REGISTER.row, fact.name, C.umberDark, fact.value, C.ink));
     const first = under + facts.length * REGISTER.row;
     const today = dayString(new Date());
@@ -241,6 +245,7 @@ export abstract class CastPage<T extends CastHolder> extends TeacherPage {
       when: t('teacher.cast.whenValue', { n: values.days.length, often: values.often, jitter: values.jitter }),
       piece: values.piece !== undefined ? pieceNames(contextOf(this).pieces).fit(values.piece, this.valueRoom(left, t('teacher.cast.line.piece')), (v) => this.textWidth(v)) : t(member.kind === 'character' ? 'teacher.cast.own' : 'teacher.cast.learned'),
       hard: this.hardness(draft, member),
+      nature: this.natureWord(draft, member),
       needy: t('teacher.cast.needs', { n: values.needy, shares: values.shares.join(' ') }),
       send: t(values.sent ? 'teacher.cast.sent' : 'teacher.cast.notSent'),
     };
@@ -248,10 +253,11 @@ export abstract class CastPage<T extends CastHolder> extends TeacherPage {
       const y = first + row * REGISTER.row;
       this.valueLine(left, y, t(`teacher.cast.line.${line}`), C.umberDark, valueOf[line], C.ink);
       const box = (i: number, label: string, onClick: () => void, w: number = STEP.w, disabled = false) => this.button({
-        x: right.x + i * (w + STEP.gap) + w / 2, y: y + 3, width: w, height: REGISTER.row + 1, look: 'ink', inkBox: true, label, onClick, disabled,
+        x: right.x + i * (w + STEP.gap) + w / 2, y: y + 3, width: w, height: REGISTER.row, look: 'ink', inkBox: true, label, onClick, disabled,
       });
       if (line === 'on') box(0, t(values.on ? 'teacher.cast.off' : 'teacher.cast.on'), () => change(toggleOn(draft, id, base)), 40);
       if (line === 'when') box(0, t('teacher.cast.hours'), () => { this.timing = true; this.redraw(); }, 40);
+      if (line === 'nature') box(0, t('admin.cast.dials'), () => this.openNature(), 40);
       if (line === 'needy') [-1, 1].forEach((by, i) => box(i, by > 0 ? '+1' : '-1', () => change(stepNeediness(draft, id, by, base))));
       if (line === 'piece') {
         box(0, t('teacher.cast.pick'), () => { this.picking = -1; this.redraw(); }, 40);
@@ -331,7 +337,7 @@ export abstract class CastPage<T extends CastHolder> extends TeacherPage {
     catcher.on('pointermove', (p: Phaser.Input.Pointer, x: number, y: number) => { if (p.isDown && this.painting !== null) paint(x, y); });
     const under = top + GRID.row * WEEK_ORDER.length + 3;
     const box = (row: number, i: number, label: string, onClick: () => void, disabled = false) => this.button({
-      x: right.x + i * (STEP.w + STEP.gap) + STEP.w / 2, y: under + row * REGISTER.row + 3, width: STEP.w, height: REGISTER.row + 1, look: 'ink', inkBox: true, label, onClick, disabled,
+      x: right.x + i * (STEP.w + STEP.gap) + STEP.w / 2, y: under + row * REGISTER.row + 3, width: STEP.w, height: REGISTER.row, look: 'ink', inkBox: true, label, onClick, disabled,
     });
     this.valueLine(left, under, t('teacher.cast.line.often'), C.umberDark, t('teacher.cast.percent', { n: values.often }), C.ink);
     [-10, 10].forEach((by, i) => box(0, i, t('teacher.cast.percent', { n: by > 0 ? `+${by}` : by }), () => change(stepChance(draft, id, by, FORM_RULES.presence, base))));

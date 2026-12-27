@@ -12,4 +12,5 @@ The game's direction: the barrel (every area at a similar level, d153), the plan
 | [program-difficulty.md](program-difficulty.md) | The research and plan for difficulty: demand and load, the ladders' finding rules, the fit to old teaching books, the phrase bank and the generator, and the checks that stand in for a grader |
 | [curriculum-to-usable.md](curriculum-to-usable.md) | The curriculum programme's pieces in order, each done when it is reached from the menu |
 | [cast-and-phrases.md](cast-and-phrases.md) | The characters and their phrases |
+| [band-cast.md](band-cast.md) | Who can join the student's band: instrument, jobs, nature, what persuades each |
 | [painter-project.md](painter-project.md) | What the painter owns, when it is called in |

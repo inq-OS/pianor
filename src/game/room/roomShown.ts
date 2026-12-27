@@ -9,7 +9,7 @@ export interface RoomErrands {
 
 /** What shows in the room besides the hour and the level: everything a scene has to read before it can draw it. */
 export interface RoomShown {
-  /** A character stands in a scene (ft_1_66): the lighthouse window is open and Kiur sits on its sill. */
+  /** A character stands in a scene (ft_1_66): the lighthouse window is open and Kiur keeps to its sill. */
   readonly windowOpen: boolean;
   readonly errands: RoomErrands;
   /** The teacher stands in the doorway (ft_1_27.AC2), before anyone else who waits there. */
@@ -18,7 +18,7 @@ export interface RoomShown {
   readonly call: boolean;
 }
 
-/** The room before anything is read: the window shut, Kiur asleep, nobody at the door. */
+/** The room before anything is read: the window shut, nobody at the door. */
 export const QUIET_ROOM: RoomShown = { windowOpen: false, errands: { busy: false, door: null, ringing: false }, teacher: false, call: false };
 
 let last: { player: string; shown: RoomShown } | null = null;

@@ -1,0 +1,38 @@
+X:1
+T:Ode to Joy
+M:4/4
+L:1/8
+Q:1/4=100
+K:C
+V:tune clef=treble
+V:tune-full clef=treble
+V:second clef=treble
+V:second-full clef=treble
+V:chords clef=bass
+V:chords-full clef=bass
+V:bass clef=bass
+V:bass-full clef=bass
+V:tune
+E2 E2 F2 G2 | G2 F2 E2 D2 | C2 C2 D2 E2 | E4 D4 |
+E2 E2 F2 G2 | G2 F2 E2 D2 | C2 C2 D2 E2 | D4 C4 |]
+V:tune-full
+E2 EE F2 G2 | G2 FG E2 D2 | C2 CC D2 E2 | E3 D D4 |
+E2 EE F2 G2 | G2 FG E2 D2 | C2 CC D2 E2 | D3 C C4 |]
+V:second
+C2 C2 D2 E2 | D2 D2 C4 | G,4 G,2 C2 | C4 B,4 |
+C2 C2 D2 E2 | D2 D2 C4 | A,4 B,2 C2 | B,4 G,4 |]
+V:second-full
+C2 G,2 B,2 C2 | DC B,2 C2 G,2 | G,A, G,2 G,2 C2 | C2 G,2 G,2 B,2 |
+C2 G,2 B,2 C2 | DC B,2 C2 G,2 | A,G, A,2 B,2 C2 | B,2 G,2 G,4 |]
+V:chords
+[E,G,C]4 [D,F,B,]2 [E,G,C]2 | [D,F,B,]4 [E,G,C]4 | [E,G,C]8 | [E,G,C]4 [D,G,B,]4 |
+[E,G,C]4 [D,F,B,]2 [E,G,C]2 | [D,F,B,]4 [E,G,C]4 | [F,A,C]4 [D,F,B,]2 [E,G,C]2 | [D,G,B,]4 [E,G,C]4 |]
+V:chords-full
+E,CG,C D,B, E,C | D,B,F,B, E,CG,C | E,CG,C E,CG,C | E,CG,C D,B,G,B, |
+E,CG,C D,B, E,C | D,B,F,B, E,CG,C | F,CA,C D,B, E,C | D,B,G,B, E,CG,C |]
+V:bass
+C,2 C,2 G,,2 C,2 | G,,4 C,4 | C,2 C,2 C,4 | C,4 G,,4 |
+C,2 C,2 G,,2 C,2 | G,,4 C,4 | F,,2 A,,2 G,,2 C,2 | G,,4 C,4 |]
+V:bass-full
+C,2 E,2 G,,2 C,2 | G,,2 G,,2 C,2 E,2 | C,2 G,,2 E,2 C,2 | C,2 E,2 G,,2 D,2 |
+C,2 E,2 G,,2 C,2 | G,,2 G,,2 C,2 E,2 | F,,2 A,,2 G,,2 C,2 | G,,2 B,,2 C,4 |]

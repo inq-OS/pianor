@@ -1,0 +1,59 @@
+{
+  "id": "this-old-man",
+  "title": "This Old Man",
+  "titles": {
+    "et": "See vana mees"
+  },
+  "level": 7,
+  "unlockLevel": 5,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "This old man",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "He played one",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Knick-knack",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Rolling home",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "two-four",
+    "c-position",
+    "eighths",
+    "two-hands",
+    "loud-and-soft"
+  ],
+  "source": "Traditional melody (England, 19th century, of the kind printed 1906 by Cecil Sharp (1859-1924) and Sabine Baring-Gould (1834-1924)), public domain; the left hand and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

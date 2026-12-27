@@ -71,7 +71,8 @@ test.describe('Notes fell off (ft_1_68)', () => {
     expect((await snap(page)).marks).toEqual(['gap:0:next', 'mendMark:ask']);
     if (SHOTS) await page.waitForTimeout(300);
     await shot(page, 'far-open');
-    await playWithVirtualPiano(page, [round.missing[0]! + 1]);
+    // no key of the tune, or it might be played along with it
+    await playWithVirtualPiano(page, [37]);
     await expect.poll(() => snap(page).then((s) => [s.missed, s.put])).toEqual([[0], 0]);
     await shot(page, 'far-wrong');
     // a fallen note that does not belong there gets its cross
@@ -130,6 +131,38 @@ test.describe('Notes fell off (ft_1_68)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_68.AC7 a key played along with the tune is no answer, and after three wrong keys an arrow shows the way to the note', async ({ page }) => {
+    const errors = await openQuest(page);
+    await expect.poll(() => snap(page).then((s) => s.open), { timeout: 20_000 }).toBe(true);
+    // a standing note as it sounds; the bars sound again by themselves when the gap was near their end
+    const along = await page.waitForFunction((key) => {
+      const v = window.__game.scene.getScene(key) as unknown as View & { sounding: number[] };
+      const midi = v.listenAlong?.isPlaying ? v.sounding.find((m) => m !== v.round.written.notes[v.round.missing[0]!]!.midi) : undefined;
+      if (midi === undefined) return null;
+      window.__virtualDevice!.press(midi, 80);
+      window.__virtualDevice!.release(midi);
+      return { missed: v.missed.size, put: v.put, playing: v.listenAlong!.isPlaying };
+    }, SCENE, { timeout: 20_000 });
+    expect(await along.jsonValue()).toEqual({ missed: 0, put: 0, playing: true });
+    // a key far below, no note of the tune
+    for (const marks of ['ask', 'ask', 'way']) {
+      await playWithVirtualPiano(page, [37]);
+      await expect.poll(() => snap(page).then((s) => s.marks)).toContain(`mendMark:${marks}`);
+    }
+    await shot(page, 'far-way');
+    expect((await snap(page)).missed).toEqual([0]);
+    // the arrow shows the way from the last key, a step away too
+    const way = () => page.evaluate((key) => (window.__game.scene.getScene(key) as unknown as { lost: { way: number } }).lost.way, SCENE);
+    const [gap] = (await snap(page)).missing;
+    expect(await way()).toBe(gap! - 37);
+    await playWithVirtualPiano(page, [gap! + 1]);
+    await expect.poll(way).toBe(-1);
+    await shot(page, 'near-way');
+    await playWithVirtualPiano(page, [gap!]);
+    await expect.poll(() => snap(page).then((s) => s.phase)).toBe('play');
+    expectNoErrors(errors);
+  });
+
   test('ft_1_68.AC8 ft_1_68.AC9 a whole bar put back with one slip counts, and the third round in a row clears the last step: its note gold on the map and on the card', async ({ page }) => {
     const errors = await openQuest(page, { cleared: ['far', 'near', 'follow', 'flagged', 'heard', 'order', 'key', 'two', 'halves', 'sign'], row: 2, rounds: 12 });
     await expect.poll(() => snap(page).then((s) => s.open), { timeout: 20_000 }).toBe(true);
@@ -139,7 +172,7 @@ test.describe('Notes fell off (ft_1_68)', () => {
     if (SHOTS) await page.waitForTimeout(300);
     await shot(page, 'bar-open');
     // one of four slipped is still three quarters right at the first key
-    const slip = round.missing.length >= 4 ? [round.missing[0]! + 1] : [];
+    const slip = round.missing.length >= 4 ? [37] : [];
     await playWithVirtualPiano(page, [...slip, ...round.missing.slice(0, 1)]);
     await expect.poll(() => snap(page).then((s) => s.put)).toBe(1);
     await shot(page, 'bar-one-back');

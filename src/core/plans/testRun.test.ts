@@ -75,6 +75,13 @@ describe('a test on the keys (core_16 rule 4, slice 3)', () => {
     expect(scale.current()).toBeNull();
   });
 
+  it('ft_1_39.AC12 a chord item takes its keys in any order', () => {
+    const run = new TestRun({ ...spec, topics: ['G1'], items: 1 }, new Map<string, LessonItems>([['G1', { kind: 'triad' }]]), 'seed');
+    for (const midi of [...run.current()!.item.answer].reverse()) expect(run.press(on(midi)).verdict).toBe('right');
+    expect(run.current()).toBeNull();
+    expect(run.result('1999-01-01T00:00:00.000Z')).toMatchObject({ items: 1, firstTry: 1 });
+  });
+
   it('ft_0_10.AC10 a finished item carries its line for its pay: its notes, the times of its right keys and its wrong keys', () => {
     const run = new TestRun({ id: 's', topics: ['E1'], items: 1 }, new Map([['E1', { kind: 'majorScale' }]]), 'seed');
     const item = run.current()!.item;

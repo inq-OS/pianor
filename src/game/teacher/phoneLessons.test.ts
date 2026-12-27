@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { Curriculum } from '../../core/curriculum/curriculum';
 import { emptyBook, errandBookSchema, type ErrandBook, type Step } from '../../core/errands/errands';
-import type { LessonAsk } from '../../core/errands/lessons';
-import { settlePhoneAsks, type PhoneLessonsDeps } from './phoneLessons';
+import { withPieceChoices, type LessonAsk } from '../../core/errands/lessons';
+import { pieceChoices, settlePhoneAsks, type PhoneLessonsDeps } from './phoneLessons';
 
-const chart = (id: string, title: string) => ({ chart: { id, title, bars: [{}, {}], notes: [], tempoMap: [{ tick: 0, bpm: 100 }] } }) as unknown as { chart: never };
+const chart = (id: string, title: string) => ({ chart: { id, title, ppq: 480, bars: [{ startTick: 0, endTick: 1920 }, { startTick: 1920, endTick: 3840 }], notes: [], tempoMap: [{ tick: 0, bpm: 100 }], meterMap: [{ tick: 0, num: 4, den: 4 }] } }) as unknown as { chart: never };
 
 /** A pretend game: two players' curricula in memory, two pieces, and the home book. */
 function game(curricula: Record<string, Curriculum | null>, book: ErrandBook, saves = true) {
@@ -53,6 +53,14 @@ describe('the game applies the teacher\'s asks from the phone (ft_Y_18 step 9)',
     expect(errandBookSchema.safeParse(g.book()).success).toBe(true);
   });
 
+  it('ft_1_55.AC13 a piece with a pick-up tells the phone that its first bar is printed 0', () => {
+    const bars = [{ startTick: 0, endTick: 480 }, { startTick: 480, endTick: 2400 }];
+    const song = { chart: { id: 'song', title: 'Song', ppq: 480, bars, notes: [], tempoMap: [{ tick: 0, bpm: 100 }], meterMap: [{ tick: 0, num: 4, den: 4 }] } } as unknown as { chart: never };
+    const choices = pieceChoices({ list: () => [song], find: () => song });
+    expect(choices).toEqual([{ id: 'song', title: 'Song', bars: 2, bpm: 100, first: 0 }]);
+    expect(withPieceChoices(emptyBook(), choices).pieces).toEqual(choices);
+  });
+
   it('ft_Y_18.AC9 an ask for a piece this game lacks, or a curriculum that cannot be read or saved, is refused and nothing changes', async () => {
     const lacking = game({ mia: { base: 85, calendar: [], pieces: [] } }, { ...emptyBook(), players, asks: [ask({ piece: 'menuet' })] });
     expect(await settlePhoneAsks(lacking.deps, lacking.book())).toEqual([]);
@@ -83,6 +91,11 @@ describe('the game applies the teacher\'s asks from the phone (ft_Y_18 step 9)',
     expect(g.book().asks).toEqual([]);
     expect(g.curricula.mia!.plans?.[0]?.own?.nodes[0]).toMatchObject({ kind: 'helper', ref: 'polka', bars: [1, 2], hand: 'right', plays: 3 });
     expect(g.curricula.mia!.pieces).toEqual([]);
+    // a helper that already asks for a bar of these with the same hand is not sent twice
+    const twice = game({ mia: g.curricula.mia! }, { ...emptyBook(), players, asks: [helper('a-000000000004', { hand: 'right' })] });
+    await settlePhoneAsks(twice.deps, twice.book());
+    expect(twice.book().asks?.map((a) => a.refused)).toEqual(['full']);
+    expect(twice.curricula.mia!.plans?.[0]?.own?.nodes).toHaveLength(1);
     // two are open now: a third is refused with the reason, and nothing more is written
     const two = game({ mia: g.curricula.mia! }, { ...emptyBook(), players, asks: [helper('a-000000000002', { piece: 'waltz' }), helper('a-000000000003')] });
     await settlePhoneAsks(two.deps, two.book());
@@ -107,5 +120,11 @@ describe('the game applies the teacher\'s asks from the phone (ft_Y_18 step 9)',
     const listed = g.book().weeks?.find((w) => w.player === 'mia')?.helpers;
     expect(listed).toEqual([expect.objectContaining({ id: 'helper-1', title: 'Polka', from: 1, to: 2, plays: 3, clean: 1, state: 'open' })]);
     expect(errandBookSchema.safeParse(g.book()).success).toBe(true);
+    // one that went home stays there while another asks for the same bars
+    const plans = [{ plan: 'helpers', own: { ...plan, nodes: [...plan.nodes, { ...plan.nodes[0]!, id: 'helper-2' }] } }];
+    const both = { ...gone, plans, assignments: [...gone.assignments!, { plan: 'helpers', node: 'helper-2', players: ['mia'], opens: '1999-03-01', due: '1999-03-08' }], helpers: { ...gone.helpers, 'helper-2': { sent: '1999-03-01', clean: 0, slips: 0 } } } as unknown as Curriculum;
+    const twice = game({ mia: both }, { ...emptyBook(), players, asks: [again] });
+    await settlePhoneAsks(twice.deps, twice.book());
+    expect(twice.book().asks?.map((a) => a.refused)).toEqual(['full']);
   });
 });

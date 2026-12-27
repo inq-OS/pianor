@@ -103,7 +103,13 @@ test.describe("the teacher's helpers (ft_1_55)", () => {
     await clickButton(page, 'teacher', await sceneButton(page, 'teacher', 'Helper'));
     await waitForScene(page, 'teacherHelper');
     await expect.poll(() => sceneTexts(page, 'teacherHelper')).toContain('Helper: take a proposal or pick a piece');
-    const au = await page.evaluate(() => (window.__game.scene.getScene('teacherHelper').buttons as { options: { label: string } }[]).findIndex((b) => b.options.label.startsWith('Au Clair')));
+    // the pieces go on over the pages: turn them until it stands there
+    const find = () => page.evaluate(() => (window.__game.scene.getScene('teacherHelper').buttons as { options: { label: string } }[]).findIndex((b) => b.options.label.startsWith('Au Clair')));
+    for (let turn = 1; turn < 20 && (await find()) < 0; turn++) {
+      await clickButton(page, 'teacherHelper', await sceneButton(page, 'teacherHelper', 'Next'));
+      await expect.poll(async () => (await sceneTexts(page, 'teacherHelper')).join(' ')).toContain(`Page ${turn + 1} of`);
+    }
+    const au = await find();
     await clickButton(page, 'teacherHelper', au);
     await expect.poll(async () => (await sceneTexts(page, 'teacherHelper')).join(' ')).toContain('Tap the first bar, then the last');
     // nothing goes on before 2 to 4 bars are marked (no silent step, d286)
@@ -168,6 +174,8 @@ test.describe("the teacher's helpers (ft_1_55)", () => {
     // the row is gone and the helper counts as open again
     await expect.poll(async () => (await sceneTexts(page, 'teacherHelper')).join(' ')).toContain('Helpers open: 1 of 2');
     expect((await sceneTexts(page, 'teacherHelper')).join(' ')).not.toContain('Gone home');
+    expect((await sceneTexts(page, 'teacherHelper')).join(' ')).toContain('Sent again');
+    if (process.env.PREVIEW_DIR) await page.screenshot({ path: `${process.env.PREVIEW_DIR}/helper-again.png` });
     const kept = await page.evaluate(async (id) => {
       const { profiles } = window.__game.registry.get('context');
       const c = await profiles.curriculumOf(id) as { helpers: Record<string, { clean: number }>; assignments: { due: string }[] };
@@ -175,6 +183,43 @@ test.describe("the teacher's helpers (ft_1_55)", () => {
     }, player);
     expect(kept.clean).toBe(1);
     expect(new Date(kept.due).getTime()).toBeGreaterThan(Date.now());
+    expectNoErrors(errors);
+  });
+  test('ft_1_55.AC4 ft_1_55.AC12 a helper that went home is not sent again while an open one asks for one of its bars, and the page says so', async ({ page }) => {
+    const errors = await openGame(page);
+    await goToMainMenu(page);
+    const player = await page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context');
+      const id = profiles.profile.id as string;
+      const fmt = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const now = Date.now();
+      const plan = { schemaVersion: 1, id: 'helpers', nodes: [{ id: 'helper-1', kind: 'helper', ref: 'little-steps', bars: [1, 2], plays: 3 }, { id: 'helper-2', kind: 'helper', ref: 'little-steps', bars: [2, 3], plays: 3 }], links: [] };
+      const ok = await profiles.saveCurriculum(id, {
+        base: 85, pieces: [], calendar: [],
+        plans: [{ plan: 'helpers', own: plan }],
+        assignments: [{ plan: 'helpers', node: 'helper-1', players: [id], opens: fmt(new Date(now - 9 * 86_400_000)), due: fmt(new Date(now - 2 * 86_400_000)) }, { plan: 'helpers', node: 'helper-2', players: [id], opens: fmt(new Date(now - 86_400_000)), due: fmt(new Date(now + 5 * 86_400_000)) }],
+        helpers: { 'helper-1': { sent: fmt(new Date(now - 9 * 86_400_000)), clean: 1, slips: 0 }, 'helper-2': { sent: fmt(new Date(now - 86_400_000)), clean: 0, slips: 0 } },
+      });
+      if (!ok) throw new Error('the curriculum was not saved');
+      return id;
+    });
+    await clickButton(page, 'profiles', await profileButton(page, 'Teacher'));
+    await waitForScene(page, 'teacherGate');
+    await page.keyboard.type('pianor');
+    await page.keyboard.press('Enter');
+    await waitForScene(page, 'teacher');
+    await clickButton(page, 'teacher', await sceneButton(page, 'teacher', 'Helper'));
+    await waitForScene(page, 'teacherHelper');
+    await expect.poll(async () => (await sceneTexts(page, 'teacherHelper')).join(' ')).toContain('Gone home');
+    const row = await page.evaluate(() => (window.__game.scene.getScene('teacherHelper').buttons as { options: { label: string } }[]).findIndex((b) => b.options.label.includes('♪1-2')));
+    await clickButton(page, 'teacherHelper', row);
+    await expect.poll(async () => (await sceneTexts(page, 'teacherHelper')).join(' ')).toContain('These bars are homework already');
+    // the pieces fill the right page, however much stands over them on the left
+    expect(await page.evaluate(() => (window.__game.scene.getScene('teacherHelper').buttons as unknown[]).length)).toBeGreaterThan(10);
+    expect((await sceneTexts(page, 'teacherHelper')).join(' ')).toContain('♪1-2');
+    if (process.env.PREVIEW_DIR) await page.screenshot({ path: `${process.env.PREVIEW_DIR}/helper-again-refused.png` });
+    const due = await page.evaluate(async (id) => ((await window.__game.registry.get('context').profiles.curriculumOf(id)) as { assignments: { due: string }[] }).assignments[0]!.due, player);
+    expect(new Date(due).getTime()).toBeLessThan(Date.now());
     expectNoErrors(errors);
   });
 });

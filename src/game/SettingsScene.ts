@@ -4,7 +4,7 @@ import { BAR_NUMBER_MODES, type BarNumberMode } from '../core/layout/barNumbers'
 import type { DurationMark } from '../core/layout/durationHelp';
 import { FOLLOW_DEFAULT, type StaffSettings } from '../core/layout/staffSettings';
 import { bugReportUrl, screenFacts } from '../core/report/bugReportLink';
-import { language } from '../core/text/language';
+import { language, type Language, type LetterCaseChoice } from '../core/text/language';
 import { t, type StringKey } from '../core/text/strings';
 import { contextOf } from './context';
 import { AMBIENCE_VOLUMES, type AmbienceVolume } from '../core/sound/ambience';
@@ -16,7 +16,7 @@ import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
 import { shareRows } from '../core/layout/shareRows';
 import { BOOK_PAGE, bookPages } from '../core/layout/bookPages';
 import type { Rect } from '../core/layout/rect';
-import { SYMBOL_HEIGHT, SYMBOL_WIDTH, ambienceSymbol, effectsSymbol, musicSymbol, barNumbersSymbol, barsSymbol, beatLaneSymbol, chordLabelsSymbol, durationSymbol, fingersSymbol, keyLightsAfterSymbol, keyLightsSymbol, learnHandsSymbol, learnStepSymbol, linesSymbol, liveTempoSymbol, markersFromSymbol, markersSymbol, namingSymbol, paceClickSymbol, scoreSymbol, staffGapSymbol, followSymbol } from './ui/pixel/settingArt';
+import { SYMBOL_HEIGHT, SYMBOL_WIDTH, ambienceSymbol, effectsSymbol, musicSymbol, barNumbersSymbol, barsSymbol, beatLaneSymbol, chordLabelsSymbol, durationSymbol, fingersSymbol, keyLightsAfterSymbol, keyLightsSymbol, learnHandsSymbol, learnStepSymbol, lettersSymbol, linesSymbol, liveTempoSymbol, markersFromSymbol, markersSymbol, namingSymbol, paceClickSymbol, scoreSymbol, staffGapSymbol, followSymbol } from './ui/pixel/settingArt';
 import { goTo, startScene, type ReturnTo } from './scenes';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { ICONS } from './ui/pixel/iconArt';
@@ -78,12 +78,12 @@ interface Choice<T> {
  * `core/layout/staffSettings.ts`.
  */
 /** Where Back goes: the screen the toolbar's settings button was pressed on (d088), with its data; the piece list by default. */
-/** The settings book's pages: 0 how the staff looks, 1 how a piece is learned, 2 the sound. */
+/** The settings book's pages: 0 how the staff looks, 1 how a piece is learned, 2 the sound and the texts. */
 export type SettingsPage = 0 | 1 | 2;
 
 export interface SettingsData {
   returnTo?: ReturnTo;
-  /** The page to open at: 0 how the staff looks (the default), 1 how a piece is learned, 2 the sound. */
+  /** The page to open at: 0 how the staff looks (the default), 1 how a piece is learned, 2 the sound and the texts. */
   page?: SettingsPage;
 }
 
@@ -100,7 +100,7 @@ export class SettingsScene extends PixelScene {
   private gapTapped = false;
   private returnTo: ReturnTo = { key: 'menu' };
   /**
-   * The page of settings shown: 0 how the staff looks, 1 how a piece is learned (ft_1_32), 2 the sound, a player's own
+   * The page of settings shown: 0 how the staff looks, 1 how a piece is learned (ft_1_32), 2 the sound and the texts, a player's own
    * preference (ft_1_40). AX-3 provisional: more pages, since the first one's rows are full with the band; a toolbar item (a
    * band action) for each of the other pages turns to it and back to the first, lit while it shows.
    */
@@ -372,7 +372,7 @@ export class SettingsScene extends PixelScene {
     this.setting(1, 4, t('settings.follow'), follows, profiles.staffSettings.follow ?? FOLLOW_DEFAULT, (value) => profiles.updateStaffSettings({ follow: value }));
   }
 
-  /** The third page: the sound, the player's own preference rather than how a piece is learned (ft_1_40). */
+  /** The third page: the sound (ft_1_40) and the game's texts (ft_0_18), the player's own preferences rather than how a piece is learned. */
   private soundPage(profiles: ProfileService): void {
     // how loud the place sounds are: the room's stove, the knoll's wind and gulls; never heard while playing
     const ambience = AMBIENCE_VOLUMES.map((value): Choice<AmbienceVolume> => ({ value, label: t(AMBIENCE_LABELS[value]), symbol: ambienceSymbol(value) }));
@@ -388,6 +388,14 @@ export class SettingsScene extends PixelScene {
       if (saved) contextOf(this).soundEffects?.play('prize');
       return saved;
     });
+    // the texts (ft_0_18.AC8), on the right page. The language's name says "language" in both, so it is found from either.
+    // AX-3 provisional: on this page, the other two are full
+    const { language: shownLanguage, letterCase } = profiles.textChoice;
+    const languages: Choice<Language>[] = [{ value: 'et', label: t('settings.languageEt'), text: 'ET' }, { value: 'en', label: t('settings.languageEn'), text: 'EN' }];
+    this.setting(1, 0, t('settings.language'), languages, shownLanguage, (value) => profiles.updateText({ language: value }));
+    const cases = ([['smallCaps', t('settings.lettersCapital')], ['normal', t('settings.lettersSmall')]] as const)
+      .map(([value, label]): Choice<LetterCaseChoice> => ({ value, label, symbol: lettersSymbol(value) }));
+    this.setting(1, 1, t('settings.letters'), cases, letterCase, (value) => profiles.updateText({ letterCase: value }));
   }
 
 }

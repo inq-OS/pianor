@@ -1,6 +1,6 @@
 import type { ProgressionConfig } from './config';
 import { t } from '../text/strings';
-import { language } from '../text/language';
+import { pageLanguage } from '../text/language';
 import { defaultNoteNaming } from '../text/noteName';
 import {
   SAVE_DOCUMENT_NAMES, curriculumDocument, joinProfile, knowledgeDocument, practiceLogDocument, profileDocument, readDocument, splitProfile, worldDocument,
@@ -274,7 +274,7 @@ export class ProfileRepository {
   /** A new player as `createProfile` makes it, not saved: the stand-in a new install shows until the first name is given (ft_1_07.AC1). */
   newProfile(name: string): ProfileData {
     const profile = emptyProfile(this.idFactory(), name.trim() || t('profile.blankName'), this.now().toISOString());
-    profile.settings.noteNaming = defaultNoteNaming(language());
+    profile.settings.noteNaming = defaultNoteNaming(pageLanguage());
     return profile;
   }
 

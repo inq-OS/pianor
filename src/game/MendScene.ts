@@ -13,10 +13,15 @@ import { MendQuestScene } from './quests/MendQuestScene';
 import { gapSlot } from './ui/sharp/gapShapes';
 import { SharpImage } from './ui/sharp/SharpImage';
 import { slipMark } from './ui/sharp/slipShapes';
+import { missMark } from './ui/sharp/transposeShapes';
 import { StaffView } from './ui/staff/StaffView';
 
 /** The scraps with the fallen notes, in art pixels: their room under the staff, the gap between them, and how much wider than tall. */
 const SCRAPS = { rows: 74, gap: 16, ratio: 1.15 } as const;
+/** After so many wrong keys for one missing note an arrow shows the way to it from the last of them, a long one when it is more than a step. `AX-3 provisional.` */
+const WAY_HELP = 3;
+const STEP = 2;
+
 /**
  * The Mend quest, "notes fell off" (ft_1_68 rule 6): four bars of the piece sound whole while notes are missing on the staff, each
  * place an empty box. The student plays the missing ones, a right key writes its note back, and then the mended bars are played as
@@ -30,8 +35,10 @@ export class MendScene extends MendQuestScene<GapStep, MendRound> {
   private put = 0;
   /** The fallen notes played where they do not belong. */
   private wrongKeys = new Set<number>();
-  /** The missing notes sounding now. */
-  private sounding: ReadonlySet<number> = new Set();
+  /** The missing notes sounding now, by their place. */
+  private gapsLit: ReadonlySet<number> = new Set();
+  /** The wrong keys for the gap asked now, and the way from the last key played to its note, in semitones. */
+  private lost = { keys: 0, way: 0 };
   private slots: { note: number; lit: SharpImage }[] = [];
   private scraps: StaffView[] = [];
 
@@ -46,8 +53,9 @@ export class MendScene extends MendQuestScene<GapStep, MendRound> {
   protected override startFind(): void {
     this.put = 0;
     this.wrongKeys = new Set();
+    this.lost = { keys: 0, way: 0 };
     this.lit = mendLit(this.steps, this.round.step);
-    this.sounding = new Set();
+    this.gapsLit = new Set();
     super.startFind();
   }
 
@@ -58,7 +66,7 @@ export class MendScene extends MendQuestScene<GapStep, MendRound> {
     this.place = place;
     this.show({
       chart: judged, section: { whole: shown, first: 0 }, shown: { chart: shown, faint: [] }, gaps: true, noCursor: true,
-      keyboard: this.open ? contextOf(this).keyboard : NO_KEYS,
+      keyboard: this.open ? this.heardKeys() : NO_KEYS,
       ...(this.open ? { awaitedKeys: (step) => contextOf(this).awaited?.(step) } : {}),
       callbacks: { onJudged: (event, state) => this.answered(event, state), onCompleted: () => this.putRight() },
     });
@@ -79,6 +87,11 @@ export class MendScene extends MendQuestScene<GapStep, MendRound> {
     return this.round.written.bars[this.askedBars()!.to]!.endTick;
   }
 
+  protected rightKeys(): readonly number[] {
+    const note = this.round.missing[this.put];
+    return note === undefined ? [] : [this.round.written.notes[note]!.midi];
+  }
+
   protected get choices(): number {
     return this.round.missing.length;
   }
@@ -88,7 +101,7 @@ export class MendScene extends MendQuestScene<GapStep, MendRound> {
   }
 
   protected override stopListening(keep?: number): void {
-    this.sounding = new Set();
+    this.gapsLit = new Set();
     super.stopListening(keep);
   }
 
@@ -97,22 +110,32 @@ export class MendScene extends MendQuestScene<GapStep, MendRound> {
     this.session?.feedback(event, state);
     if (event.verdict === 'correct') {
       this.put += 1;
+      this.lost = { keys: 0, way: 0 };
       this.goOn(event.midi);
       return;
     }
     if (this.round.fallen.some((s) => spellingToMidi(s) === event.midi)) this.wrongKeys.add(event.midi);
     this.lit = true;
+    this.lost = { keys: this.lost.keys + 1, way: this.rightKeys()[0]! - event.midi };
     this.miss(this.put, event.midi);
   }
 
+  /** Once the arrow stands it shows the way from every key, one played along too. */
+  protected override leftOut(midi: number): void {
+    const [right] = this.rightKeys();
+    if (this.lost.keys < WAY_HELP || right === undefined) return;
+    this.lost = { ...this.lost, way: right - midi };
+    this.redraw();
+  }
+
   override update(): void {
-    const now = this.lit ? this.soundingNow() : undefined;
-    if (!now) return;
+    const now = this.soundingNow();
+    if (!now || !this.lit) return;
     const at = now.map((i) => this.place[i]!);
-    this.sounding = new Set(at.filter((i) => i >= this.put && i < this.round.missing.length));
-    const standing = at.filter((i) => !this.sounding.has(i));
+    this.gapsLit = new Set(at.filter((i) => i >= this.put && i < this.round.missing.length));
+    const standing = at.filter((i) => !this.gapsLit.has(i));
     this.session?.staffView?.setCursor(standing.length > 0 ? standing : null);
-    for (const slot of this.slots) slot.lit.setVisible(this.sounding.has(slot.note));
+    for (const slot of this.slots) slot.lit.setVisible(this.gapsLit.has(slot.note));
   }
 
   protected get playBars(): Bars {
@@ -141,17 +164,19 @@ export class MendScene extends MendQuestScene<GapStep, MendRound> {
     this.drawAgain(layer);
   }
 
-  /** The empty places, the one asked now in blue with its `?` once a key counts. */
+  /** The empty places, the one asked now in blue with its `?` once a key counts, or the way to its note after `WAY_HELP` wrong keys. */
   private drawSlots(layer: Phaser.GameObjects.Container): void {
     const { layout } = this.session!, { scale } = this.px;
     this.slots = [];
     if (!layout) return;
+    const helped = this.lost.keys >= WAY_HELP;
+    const mark = helped ? missMark({ miss: 'too-near', up: this.lost.way > 0, far: Math.abs(this.lost.way) > STEP }, MARK) : slipMark('ask', MARK);
     for (const slot of gapSlots(layout, this.missingNow)) {
       const next = slot.note === this.put && this.open;
       const x = slot.x / scale, y = STAFF_TOP + slot.y / scale, w = slot.w / scale, h = slot.h / scale;
-      const lit = new SharpImage(this, x, y, gapSlot(w, h, { next, lit: true }), new Map(), this.root.scaleX).setAlpha(0.5).setVisible(this.sounding.has(slot.note));
+      const lit = new SharpImage(this, x, y, gapSlot(w, h, { next, lit: true }), new Map(), this.root.scaleX).setAlpha(0.5).setVisible(this.gapsLit.has(slot.note));
       layer.add([lit, new SharpImage(this, x, y, gapSlot(w, h, { next, lit: false }), new Map(), this.root.scaleX).setName(`gap:${slot.note}${next ? ':next' : ''}`)]);
-      if (next) layer.add(new SharpImage(this, x + (w - MARK) / 2, Math.max(STAFF_TOP + SHEET_EDGE, y - MARK - 1), slipMark('ask', MARK), new Map(), this.root.scaleX).setName('mendMark:ask'));
+      if (next) layer.add(new SharpImage(this, x + (w - MARK) / 2, Math.max(STAFF_TOP + SHEET_EDGE, y - MARK - 1), mark, new Map(), this.root.scaleX).setName(`mendMark:${helped ? 'way' : 'ask'}`));
       this.slots.push({ note: slot.note, lit });
     }
   }

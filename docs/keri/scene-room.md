@@ -48,6 +48,7 @@ The frame of the picture: the top corners are calm under the door, the backpack 
 
 - IDEA(painter, Later): a second look changes scattered single pixels along its object's edges (the pools' ragged borders move by a pixel when the set is built again awake). Harmless to the eye; cut them from the overlays to save packed size.
 - IDEA(painter, Later): the lighthouse in the window is the room's own small copy of the crossroads' tower (`roomView.ts`): lift both into the kit when a third scene paints it (d124).
+- IDEA(painter): a keyboard focus could wake an object as the pointer does (today only the pointer does, AX-3 provisional in ft_1_20.AC15); the architect decides.
 
 ## Improvement tips (not built; the maintainer picks)
 

@@ -84,6 +84,14 @@ test('ft_1_74.AC6 ft_1_74.AC8 ft_1_74.AC9 Kiur offers a reader his tunes, they w
   const first = (await tune(page))!.id;
   await press(page, 'kiurTunes', 'Next tune');
   await expect.poll(async () => (await tune(page))?.id, { timeout: 20_000 }).not.toBe(first);
+  // a stray key, once the staff takes keys, does not make the page turned final
+  await expect.poll(() => page.evaluate(() => {
+    const scene = window.__game.scene.getScene('kiurTunes') as unknown as Tunes & { judged: unknown[] };
+    const stray = scene.now!.tune.chart.notes[0]!.midi + 6;
+    window.__virtualDevice!.press(stray, 80);
+    window.__virtualDevice!.release(stray);
+    return scene.judged.length;
+  })).toBeGreaterThan(0);
   await press(page, 'kiurTunes', 'The tune before');
   await expect.poll(async () => (await tune(page))?.id, { timeout: 20_000 }).toBe(first);
   await playTune(page);

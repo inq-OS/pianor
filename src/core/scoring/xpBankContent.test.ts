@@ -28,6 +28,8 @@ describe('xpBank content', () => {
     expect(() => parseXpBankConfig({ ...good, floorPercent: 101 })).toThrow();
     expect(() => parseXpBankConfig({ ...good, bitePercentByLevel: [] })).toThrow();
     expect(() => parseXpBankConfig({ ...good, bitePercentByLevel: [-1] })).toThrow();
+    // a bite is always at least 1 point, so a 0 would not switch it off
+    expect(() => parseXpBankConfig({ ...good, bitePercentByLevel: [0] })).toThrow();
     expect(() => parseXpBankConfig({ floorPercent: 10, bitePercentByLevel: [1] })).toThrow();
   });
 

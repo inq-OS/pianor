@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "songs": [
+    {
+      "id": "rain-rain", "title": "Rain, Rain, Go Away", "titles": { "et": "Vihm, vihm, mine ära" }, "picture": "rain",
+      "beats": 4, "bpm": 100,
+      "phrases": ["G2 E2 | G G E2", "G G E E | G G E2"],
+      "chords": "C | C | C | C",
+      "source": "traditional English children's chant (17th century words), its two notes as children call it; public domain", "license": "public-domain"
+    },
+    {
+      "id": "hot-cross-buns", "title": "Hot Cross Buns", "titles": { "et": "Kuumad saiad" }, "picture": "bun",
+      "beats": 4, "bpm": 92,
+      "phrases": ["E D C2 | E D C2", "C/ C/ C/ C/ D/ D/ D/ D/", "E D C2"],
+      "chords": "C:1 G7:1 C:2 | C:1 G7:1 C:2 | C G7 | C:1 G7:1 C:2",
+      "source": "traditional English street cry (18th century), public domain", "license": "public-domain"
+    },
+    {
+      "id": "au-clair-de-la-lune", "title": "Au Clair de la Lune", "titles": { "et": "Selge kuuvalgus" }, "picture": "moon",
+      "beats": 4, "bpm": 100,
+      "phrases": ["C C C D | E2 D2", "C E D D | C4"],
+      "chords": "C | C G7 | C G7 | C",
+      "source": "traditional French folk song (18th century), public domain; first phrase", "license": "public-domain"
+    },
+    {
+      "id": "mary-had-a-little-lamb", "title": "Mary Had a Little Lamb", "titles": { "et": "Maril oli väike tall" }, "picture": "lamb",
+      "beats": 4, "bpm": 104,
+      "phrases": ["E D C D | E E E2", "D D D2 | E G G2", "E D C D | E E E E", "D D E D | C4"],
+      "chords": "C | C | G7 | C | C | C | G7 | C",
+      "source": "traditional melody (United States, 19th century), public domain", "license": "public-domain"
+    },
+    {
+      "id": "old-macdonald", "title": "Old MacDonald", "titles": { "et": "Vana MacDonald" }, "picture": "barn",
+      "beats": 4, "bpm": 108,
+      "phrases": ["G G G D | E E D2", "B B A A | G4"],
+      "chords": "G | C G | G D7 | G",
+      "source": "traditional song (printed 1917), public domain; the opening line", "license": "public-domain"
+    },
+    {
+      "id": "twinkle-twinkle", "title": "Twinkle Twinkle Little Star", "titles": { "et": "Sätenda, täht" }, "picture": "star",
+      "beats": 4, "bpm": 108,
+      "phrases": ["C C G G | A A G2", "F F E E | D D C2", "G G F F | E E D2", "G G F F | E E D2", "C C G G | A A G2", "F F E E | D D C2"],
+      "chords": "C | F C | F C | G7 C | C F | C G7 | C F | C G7 | C | F C | F C | G7 C",
+      "source": "traditional melody (Ah! vous dirai-je, maman, France, published 1761), public domain", "license": "public-domain"
+    },
+    {
+      "id": "lightly-row", "title": "Little Hans", "titles": { "et": "Väike Hans" }, "picture": "hat",
+      "beats": 4, "bpm": 112,
+      "phrases": ["G E E2 | F D D2", "C D E F | G G G2", "G E E2 | F D D2", "C E G G | C4"],
+      "chords": "C | G7 | C | C | C | G7 | C G7 | C",
+      "source": "traditional German melody (Hänschen klein), public domain", "license": "public-domain"
+    },
+    {
+      "id": "jingle-bells", "title": "Jingle Bells", "titles": { "et": "Aisakell" }, "picture": "bell",
+      "beats": 4, "bpm": 116,
+      "phrases": ["E E E2 | E E E2", "E G C3/2 D/ | E4", "F F F F | F E E E", "G G F D | C4"],
+      "chords": "C | C | C | C | F | C | G7 | C",
+      "source": "James Pierpont, \"One Horse Open Sleigh\" (1857), the chorus in its later common form (by 1898), its quick repeated notes left out; public domain", "license": "public-domain"
+    },
+    {
+      "id": "ode-to-joy", "title": "Ode to Joy", "titles": { "et": "Ood rõõmule" }, "picture": "sun",
+      "beats": 4, "bpm": 108,
+      "phrases": ["E E F G | G F E D", "C C D E | E3/2 D/ D2", "E E F G | G F E D", "C C D E | D3/2 C/ C2"],
+      "chords": "C | G7 | C | C G7 | C | G7 | C | G7 C",
+      "source": "Ludwig van Beethoven, Symphony No. 9 (1824), the theme of the finale, public domain", "license": "public-domain"
+    },
+    {
+      "id": "london-bridge", "title": "London Bridge", "titles": { "et": "Londoni sild" }, "picture": "bridge",
+      "beats": 4, "bpm": 112,
+      "phrases": ["G3/2 A/ G F | E F G2", "D E F2 | E F G2", "G3/2 A/ G F | E F G2", "D2 G2 | E C3"],
+      "chords": "C | C | G7 | C | C | C | G7 | C",
+      "source": "traditional English nursery song (melody 19th century), public domain", "license": "public-domain"
+    },
+    {
+      "id": "brother-john", "title": "Brother John", "titles": { "et": "Vennas Jaakob" }, "picture": "bed",
+      "beats": 4, "bpm": 108,
+      "phrases": ["C D E C | C D E C", "E F G2 | E F G2", "G/ A/ G/ F/ E C", "G/ A/ G/ F/ E C", "C G, C2 | C G, C2"],
+      "chords": "C | C | C | C | C | C | C:1 G7:1 C:2 | C:1 G7:1 C:2",
+      "source": "traditional melody (Frère Jacques, France, 18th century), public domain", "license": "public-domain"
+    }
+  ]
+}

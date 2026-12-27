@@ -1,0 +1,51 @@
+// The student's tunes among the characters' (ft_1_82.AC17): how the shipped pieces fit over the shipped music.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import type { Piece } from '../../src/game/pieceList';
+import { Random } from '../../src/core/random';
+import { tunesFileSchema } from '../../src/core/sound/music';
+import { planVoices, startVoices, type SceneVoice } from '../../src/core/sound/sceneVoices';
+import { SCENE_VOICES, shippedDials, shippedHum, toldOf, yourLines } from '../../src/game/humming';
+import { checkPieceFolder } from '../../tools/piece/folder';
+import { loadLevelsFile } from '../../tools/piece/levels';
+
+const root = join(import.meta.dirname, '../..');
+const { tunes } = tunesFileSchema.parse(JSON.parse(readFileSync(join(root, 'content/music/tunes.json'), 'utf8')));
+const { levels } = loadLevelsFile(join(root, 'content/curriculum/levels.json'));
+const FIRST_TUNES = ['twinkle-twinkle', 'mary-had-a-little-lamb', 'brother-john', 'aunt-rhody', 'ode-to-joy-in-f'];
+const pieces = FIRST_TUNES.map((id) => ({ chart: checkPieceFolder(join(root, 'content/pieces'), id, levels).compiled!.chart })) as unknown as Piece[];
+const learned = Object.fromEntries(FIRST_TUNES.map((id, i) => [id, { learnedAt: `2000-01-0${i + 1}T10:00:00.000Z` }]));
+
+/** What one character alone plays through the island's music, by the tunes of its phrases. */
+function phrases(voice: SceneVoice, hum = shippedHum(undefined, () => yourLines(pieces, [], learned)), dials = undefined as ReturnType<typeof shippedDials>): string[] {
+  const random = new Random(`yours ${voice.character}`);
+  return tunes.flatMap((tune) => {
+    const state = startVoices();
+    let at = 0;
+    return Array.from({ length: 12 }, (_, i) => {
+      const { seconds, turn } = planVoices(tune, i, at, [voice.character], SCENE_VOICES, state, () => random.next(), { hum, dials });
+      at += seconds;
+      return turn?.tune ?? '';
+    }).filter((t) => t !== '');
+  });
+}
+
+describe('the student\'s tunes on the island (ft_1_82.AC17)', () => {
+  it('ft_1_82.AC17 every character plays them now and then beside its own, and each of them goes round', () => {
+    const all = new Set<string>();
+    for (const voice of SCENE_VOICES.filter((v) => v.tunes !== undefined)) {
+      const heard = phrases(voice);
+      const theirs = heard.filter((tune) => toldOf(tune, pieces, [])?.as === 'hummedYours');
+      expect(theirs.length / heard.length, voice.character).toBeGreaterThan(0.1);
+      expect(theirs.length / heard.length, voice.character).toBeLessThan(0.45);
+      for (const tune of theirs) all.add(tune);
+    }
+    expect(all.size).toBe(FIRST_TUNES.length);
+  });
+
+  it('ft_1_82.AC17 a character tried by its dials (ft_1_82.AC14) plays its own only', () => {
+    const voice = SCENE_VOICES.find((v) => v.tunes !== undefined)!;
+    expect(phrases(voice, undefined, shippedDials(voice.character)).some((tune) => tune.startsWith('yours:'))).toBe(false);
+  });
+});

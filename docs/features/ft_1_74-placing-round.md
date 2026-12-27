@@ -40,7 +40,6 @@ AX-0: the made phrases, the characters and the trainers then ask at the edge of 
 | 3 | (built) The teacher's page: when the round comes, what it found, take the levels back | simple |
 
 - TODO(painter, R2): Kiur's tunes: the pile of sheets, the offer with Kiur holding them, and the panel of what was found are plain shapes; paint them.
-- TODO(R2): ergonomics sweep: a wrong or stray key makes a page turned by accident final; only the first right key of the new tune should.
 - IDEA: from the ergonomics sweep: after a long stall or several wrong keys on one note the page button moves a little, as only the mouse turns the page; and a round that found nothing ends on Kiur with the played pile, not straight in the room.
 - NEEDS-HUMAN: a real student's round: whether the tunes feel like playing and not like a test, and whether the levels fit.
 - IDEA: a found level that ordinary play contradicts for days sinks by itself; until then the teacher takes it back.
@@ -54,6 +53,6 @@ AX-0: the made phrases, the characters and the trainers then ask at the edge of 
 - **ft_1_74.AC5** On simulated students of eleven kinds more reading is given more levels, a student who reads nothing is done in a few tunes, and few levels are given more than one too high.
 - **ft_1_74.AC6** Kiur offers the round to a student who meets many new notes in days and reads each at once, on one side of middle C or both, and not to one who guesses or works them out; he asks once, the tunes then wait in the room, and once more where the time ran out with more to find; the teacher can bring it or switch it off.
 - **ft_1_74.AC7** Found levels count as held and not as earned; play that passes one, or the one above, earns it; taken back, they leave the earned ones.
-- **ft_1_74.AC8** The next tune is made ahead; a page turned can be turned back until a key is pressed; left early, what was found is shown and kept and the round waits to go on.
+- **ft_1_74.AC8** The next tune is made ahead; a page turned can be turned back until the first right key of the next tune, so a stray key never makes it final; left early, what was found is shown and kept and the round waits to go on.
 - **ft_1_74.AC9** The student gets from the room through the tunes to the levels found, with no words or numbers of a score while playing.
 - **ft_1_74.AC10** The teacher's page sets when the tunes come and removes the found levels, only once saved.

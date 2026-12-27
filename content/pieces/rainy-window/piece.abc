@@ -1,0 +1,10 @@
+X:232
+T:Rainy Window
+M:3/4
+L:1/4
+Q:1/4=69
+K:Dm
+% D minor in three beats: drops run up to G and slide back to D.
+V:RH clef=treble
+!p!!2!D E F | G2 F | E2 D | E3 |
+!f!!2!D E F | G2 E | !p!F E C | D3 |]

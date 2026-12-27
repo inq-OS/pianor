@@ -57,7 +57,9 @@ export default defineConfig({
     baseURL: `http://localhost:${PORT}`,
     // The one size (d105): the 1920x1080 full screen at Windows 125% scaling, as Chrome sees it.
     ...TARGET_VIEW,
-    trace: 'retain-on-failure',
+    // Off on CI: a trace films every test, a quarter more time with the drawing on the processor, and the job's log already has
+    // a failure's error, its browser console and the game's timeline. To look at one, run the test here.
+    trace: process.env.CI ? 'off' : 'retain-on-failure',
     launchOptions: {
       ...(CHROMIUM_PATH ? { executablePath: CHROMIUM_PATH } : {}),
       args: [...BROWSER_ARGS, ...GPU_ARGS],

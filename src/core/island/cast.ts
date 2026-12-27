@@ -6,6 +6,7 @@
  * teacher's on top (`layeredCast`). Pure.
  */
 import type { CharacterDef } from '../character/character';
+import type { Nature } from '../character/nature';
 import type { CharacterId, DayString, PieceId } from '../contracts';
 import type { Curriculum } from '../curriculum/curriculum';
 import type { TugRules } from '../exchange/tug';
@@ -30,6 +31,8 @@ export interface CastSetting {
   readonly hours?: Readonly<Partial<Record<string, readonly HourWindow[]>>>;
   /** How far, in minutes, each edge of a window moves on a day, drawn per day (ft_1_50.AC9); absent none. */
   readonly jitter?: number;
+  /** Its musical nature where the admin turned a dial (ft_1_82 rule 3); only the character dashboard sets it. */
+  readonly nature?: Nature;
 }
 
 /** An hour window of a day, `[from, to)` in whole hours, 0 to 24. */

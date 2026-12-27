@@ -1,5 +1,6 @@
-// Covers core_22.AC16.
+// Covers core_22.AC16 and AC25.
 import { describe, expect, it } from 'vitest';
+import { chartFromAbc } from '../../../tests/helpers/charts';
 import type { JudgeEvent } from '../judge/types';
 import { compilePiece } from '../piece/compile';
 import { PieceLadderTally } from './ladderTally';
@@ -30,7 +31,11 @@ const play = (times: number[], extra: (tally: PieceLadderTally) => void = () => 
   });
   return tally.take();
 };
-const sorted = (answers: { item: string; firstTry: boolean }[]) => answers.map((a) => `${a.item} ${a.firstTry ? '✓' : '✗'}`).sort();
+type Answers = readonly { item: string; firstTry: boolean }[];
+const marked = (answers: Answers) => answers.map((a) => `${a.item} ${a.firstTry ? '✓' : '✗'}`).sort();
+/** The values and steps answered, without what the hands do (AC25). */
+const sorted = (answers: Answers) => marked(answers.filter((a) => !a.item.startsWith('hands:')));
+const hands = (answers: Answers) => marked(answers.filter((a) => a.item.startsWith('hands:')));
 
 describe('the note values and steps a played piece answers (core_22.AC16)', () => {
   it('core_22.AC16 a step is asked where a note lands after a single note; a value by the gap it fills, a rest by the gap it ends', () => {
@@ -77,5 +82,33 @@ describe('the note values and steps a played piece answers (core_22.AC16)', () =
     };
     expect(played(1.4)).toEqual(['value:dottedQuarter ✓', 'value:dottedQuarter ✓']);
     expect(played(1)).toEqual(['value:dottedQuarter ✗', 'value:dottedQuarter ✗']);
+  });
+});
+
+describe('what the hands do in a played piece (core_22.AC25)', () => {
+  // C4 to F4 over a held C3: four steps, the left hand's key pressed with the first
+  const held = () => new PieceLadderTally(chartFromAbc('V:RH clef=treble\nV:LH clef=bass\nV:RH\nC D E F |\nV:LH\nC,4 |'));
+  const F4 = 65;
+
+  it('core_22.AC25 is asked once at each step whose notes hold it, right when the step had no wrong key', () => {
+    const tally = held();
+    [C4, D4, E4, F4].forEach((midi, k) => {
+      if (k === 2) tally.judged(wrong(k, 67, midi, 1900));
+      tally.judged(right(k, midi, 1000 * k));
+    });
+    expect(hands(tally.take())).toEqual([
+      'hands:left-hand ✓', 'hands:over-held ✓', 'hands:over-held ✓', 'hands:over-held ✗', 'hands:parallel ✓', 'hands:right-hand ✓', 'hands:right-hand ✓', 'hands:right-hand ✓', 'hands:right-hand ✗',
+    ]);
+  });
+
+  it('core_22.AC25 a step played with its note names shown is not kept, and two notes at once are one answer', () => {
+    const tally = held();
+    tally.judged(right(0, C4, 0));
+    tally.judged(right(1, D4, 1000, true, true));
+    expect(hands(tally.take())).toEqual(['hands:left-hand ✓', 'hands:parallel ✓', 'hands:right-hand ✓']);
+    const chord = new PieceLadderTally(chartFromAbc('[CE]4 |'));
+    chord.judged(right(0, C4, 0));
+    chord.judged(right(0, E4, 0));
+    expect(hands(chord.take())).toEqual(['hands:right-hand ✓', 'hands:two-at-once ✓']);
   });
 });

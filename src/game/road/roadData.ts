@@ -1,10 +1,11 @@
 import { testsPassed, topicsMarked } from '../../core/knowledge/assessment';
 import { assignedNodes, DEFAULT_PLAN_ID, piecesDone, type AssignedNode } from '../../core/plans/assignment';
-import type { PlanTrainer } from '../../core/plans/plan';
+import { PLAN_ROUNDS_MAX, type PlanTrainer } from '../../core/plans/plan';
 import type { Road } from '../../core/plans/road';
 import { playerRoads, type PlayerRoad } from '../../core/plans/playerRoad';
 import { earnedPrizes, givePrizes } from '../../core/plans/prize';
 import { ITEMS } from '../adventure/scenesData';
+import { rhythmOn } from '../../core/learn/progress';
 import { EMPTY_PRACTICE_LOG, type PracticeLog } from '../../core/progression';
 import type { Knowledge } from '../../core/knowledge/knowledge';
 import { dayString } from '../../io/teacher/teacherDesk';
@@ -69,13 +70,15 @@ export function roadPiecesDone(curriculum: Curriculum | null, log: PracticeLog, 
  */
 export async function readRoadInput(context: Pick<GameContext, 'profiles' | 'pieces'>, id: string): Promise<RoadInput> {
   const { profiles, pieces } = context;
-  const [curriculum, knowledge, log, rounds] = await Promise.all([
+  const [curriculum, knowledge, log, rounds, settings] = await Promise.all([
     profiles.curriculumOf(id).catch(() => null), profiles.knowledgeOf(id), profiles.practiceLogOf(id).catch(() => null),
-    profiles.trainerRoundsOf(id).catch(() => ({})),
+    profiles.trainerRoundsOf(id).catch(() => ({})), profiles.learnSettingsOf(id).catch(() => null),
   ]);
+  // a trainer the teacher switched off holds no road up (core_16 rule 1)
+  const played = settings !== null && !rhythmOn(settings) ? { ...rounds, rhythm: PLAN_ROUNDS_MAX } : rounds;
   const today = dayString(new Date());
   const done = roadPiecesDone(curriculum, log ?? EMPTY_PRACTICE_LOG, (piece) => pieces.find(piece)?.chart.bars.length, today, (iso) => dayString(new Date(iso)));
-  return { id, curriculum, knowledge, piecesDone: done, rounds, today };
+  return { id, curriculum, knowledge, piecesDone: done, rounds: played, today };
 }
 
 /**

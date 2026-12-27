@@ -27,5 +27,14 @@
     "triad-major": ["G1"],
     "triad-minor": ["G1"]
   },
-  "switcher": ["E2"]
+  "switcher": ["E2"],
+  "sight": {
+    "every": ["Q3"],
+    "intervals": ["B7", "F1"],
+    "rhythm": ["C2"],
+    "sharps": ["E3"],
+    "flats": ["E4"],
+    "chromatic": ["D3"],
+    "staves": ["B4"]
+  }
 }

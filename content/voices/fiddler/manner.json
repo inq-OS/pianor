@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "call": "till-osterland",
+  "pace": 0.78,
+  "talk": 0.6,
+  "firm": 0.7,
+  "high": 0.4,
+  "wander": 0.25,
+  "feels": {
+    "dawn": { "pace": -0.1, "talk": -0.1 },
+    "dusk": { "pace": 0.15, "talk": 0.15 },
+    "night": { "pace": -0.25, "firm": -0.25, "high": -0.1 },
+    "storm": { "firm": 0.2, "high": 0.15 }
+  }
+}

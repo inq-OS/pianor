@@ -1,5 +1,6 @@
 import type { PianoSound } from '../audio';
 import type { PianoSoundKind } from '../../core/sound/pianoSound';
+import { CLICK_FROM } from '../../core/transport/latency';
 import type { KeyboardPiano, NoteOutput } from '../midi/KeyboardPiano';
 import type { KeyboardProfile } from '../midi/keyboardProfiles';
 import type { SamplerPiano } from './SamplerPiano';
@@ -12,15 +13,18 @@ export interface RoutedPianoOptions {
 }
 
 /**
- * The piano the game plays (ft_0_07.AC3, AC4): the browser's samples, full or light, or with `keyboard` the attached EZ-220,
- * falling back on the full samples while no keyboard is attached. The samples are fetched only once they are needed: at
- * once for `full` and `light`, and for `keyboard` only once MIDI has settled with no keyboard or the keyboard goes away.
+ * The piano the game plays (ft_0_07.AC3, AC4): the browser's samples, full or light, or with `keyboard` the attached
+ * keyboard, and with `auto` one whose profile says so (AC6), falling back on the full samples without one. The samples are
+ * fetched only once they are needed: at once for `full` and `light`, else only once MIDI has settled with no such keyboard or
+ * it goes away. The click follows the piano to the keyboard's drums (AC7).
  */
 export class RoutedPiano implements PianoSound {
   private kind: PianoSoundKind;
   private soundKnown: boolean;
   private midiKnown = false;
   private onKeyboard = false;
+  /** The attached keyboard is one `auto` plays on. */
+  private auto = false;
 
   constructor(private readonly samples: SamplerPiano, private readonly keyboard: KeyboardPiano, options: RoutedPianoOptions = {}) {
     this.kind = options.sound ?? 'full';
@@ -55,6 +59,16 @@ export class RoutedPiano implements PianoSound {
     return this.onKeyboard;
   }
 
+  /** True while the click sounds on the keyboard. */
+  get clicksOnKeyboard(): boolean {
+    return this.onKeyboard && this.keyboard.clicks;
+  }
+
+  /** Sounds the metronome's click on the keyboard, if the game's notes play there and it has drums; false when it did not. */
+  click(accent: boolean, atMs: number): boolean {
+    return this.clicksOnKeyboard && this.keyboard.click(accent, atMs);
+  }
+
   noteOn(midi: number, velocity: number, atMs?: number): void {
     if (this.onKeyboard) this.keyboard.noteOn(midi, velocity, atMs);
     else this.samples.noteOn(midi, velocity, atMs);
@@ -86,18 +100,27 @@ export class RoutedPiano implements PianoSound {
   /** The keyboard's output and profile once MIDI has settled (null: none, or it went away). Call it again on every change. */
   attachKeyboard(output: NoteOutput | null, profile?: KeyboardProfile): void {
     this.midiKnown = true;
+    this.auto = profile?.autoSound ?? false;
     this.keyboard.attach(output, profile);
     this.update();
   }
 
+  /** MIDI has not settled for a while (the browser's question is not answered): the samples load meanwhile, so there is a sound. */
+  stopWaiting(): void {
+    this.midiKnown = true;
+    this.update();
+  }
+
   private update(): void {
-    const onKeyboard = this.kind === 'keyboard' && this.keyboard.attached;
+    const mayUseKeyboard = this.kind === 'keyboard' || this.kind === 'auto';
+    const onKeyboard = this.keyboard.attached && (this.kind === 'keyboard' || (this.kind === 'auto' && this.auto));
     if (onKeyboard !== this.onKeyboard) {
       if (this.onKeyboard) this.keyboard.allNotesOff();
       else this.samples.allNotesOff();
       this.onKeyboard = onKeyboard;
     }
-    const needSamples = !onKeyboard && this.soundKnown && (this.kind !== 'keyboard' || this.midiKnown);
+    CLICK_FROM.keyboard = this.clicksOnKeyboard;
+    const needSamples = !onKeyboard && this.soundKnown && (!mayUseKeyboard || this.midiKnown);
     if (needSamples) void this.samples.load();
   }
 }

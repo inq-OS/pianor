@@ -14,8 +14,6 @@ import { missMark, signMark } from './ui/sharp/transposeShapes';
 
 /** The signature's marks blink at the right letter in another octave (ms). */
 const BLINK_MS = 130;
-/** A key played along with the tune a little late is still no answer (ms). */
-const LATE_MS = 200;
 /** From this many keys in a wrong octave in a row an arrow shows the way. */
 const OCTAVE_HELP = 2;
 /** The frame round the signature, in staff spaces: how far past its signs, and how far it ends before the middle of the time signature. */
@@ -35,9 +33,6 @@ export class WrongSignatureScene extends MendQuestScene<SignStep, SignRound> {
   private octaves = { keys: 0, up: false };
   /** The latest key was wrong, until what is asked was heard again. */
   private crossed = false;
-  /** The keys sounding now: one played along with them is no wrong answer. */
-  private sounding: readonly number[] = [];
-  private sounded: { readonly keys: readonly number[]; readonly untilMs: number } = { keys: [], untilMs: 0 };
   /** What stands at the signature. */
   private asks: SharpImage[] = [];
 
@@ -67,7 +62,6 @@ export class WrongSignatureScene extends MendQuestScene<SignStep, SignRound> {
     this.misses = 0;
     this.octaves = { keys: 0, up: false };
     this.crossed = false;
-    this.soundsNow([]);
     this.lit = signLit(this.steps.filter(isSign), this.round.step);
     super.startFind();
   }
@@ -118,21 +112,16 @@ export class WrongSignatureScene extends MendQuestScene<SignStep, SignRound> {
     super.listen();
   }
 
-  protected override stopListening(keep?: number): void {
-    this.soundsNow([]);
-    super.stopListening(keep);
-  }
-
-  private soundsNow(keys: readonly number[]): void {
-    this.sounded = { keys: this.sounding, untilMs: performance.now() + LATE_MS };
-    this.sounding = keys;
+  /** No judge hears the keys here (`answered`). */
+  protected rightKeys(): readonly number[] {
+    return [];
   }
 
   private answered(midi: number): void {
     const { round, mended } = this, answer = signAnswer(round, mended, midi);
     if (answer === null) {
       // played along with the tune, which goes on
-      if (this.sounding.includes(midi) || (performance.now() < this.sounded.untilMs && this.sounded.keys.includes(midi))) return;
+      if (this.playedAlong(midi)) return;
       this.misses += 1;
       this.crossed = true;
       this.octaves = { keys: 0, up: false };
@@ -158,9 +147,7 @@ export class WrongSignatureScene extends MendQuestScene<SignStep, SignRound> {
 
   override update(): void {
     const now = this.soundingNow();
-    if (!now) return;
-    this.soundsNow(now.map((i) => this.round.written.notes[i]!.midi));
-    if (this.lit) this.session?.staffView?.setCursor(now.length > 0 ? now : null);
+    if (now && this.lit) this.session?.staffView?.setCursor(now.length > 0 ? now : null);
   }
 
   protected get playBars(): Bars {

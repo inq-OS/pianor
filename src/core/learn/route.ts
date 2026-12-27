@@ -1,7 +1,7 @@
 import type { Chart } from '../chart';
 import { learnPlan } from './plan';
 import type { BarPlay } from '../progression/practiceLog';
-import { best, goldenBars, isLearned, learnedSince, learnHands, learnRewards, learnStepBars, type LearnProgress, type LearnSettings, type Medal } from './progress';
+import { best, isLearned, learnHands, learnRewards, learnStepBars, shiningBars, type LearnProgress, type LearnSettings, type Medal } from './progress';
 
 /**
  * Where a play of a piece comes from (ft_1_32 rules 14 and 15): the piano, which is a sandbox, or Kiur asked to teach the
@@ -33,7 +33,7 @@ export function pieceLearned(piece: Chart, kept: LearnProgress, settings: LearnS
  */
 export function pieceClef(piece: Chart, kept: LearnProgress, settings: LearnSettings, practice: readonly BarPlay[]): Medal | null {
   const plan = learnPlan(piece, learnStepBars(kept, settings), learnHands(kept, settings));
-  const now = learnRewards(plan, kept, piece, goldenBars(practice, piece.id, learnedSince(plan, kept))).piece;
+  const now = learnRewards(plan, kept, piece, shiningBars(plan, kept, piece.id, practice)).piece;
   // a piece learned again keeps the clef it had won, and takes a better one (ft_1_32.AC24)
   if (kept.clef === undefined) return now;
   return now === null ? kept.clef : best(now, kept.clef);

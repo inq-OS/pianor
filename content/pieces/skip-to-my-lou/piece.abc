@@ -1,0 +1,12 @@
+X:207
+T:Skip to My Lou
+M:2/4
+L:1/8
+Q:1/4=96
+K:F
+% The left hand alone plays the tune, in F, with a hop of eighths in every line.
+V:LH clef=bass
+!f!!3!A,2 A,2 | !5!F,2 F,2 | !3!A,2 A,A, | !1!C4 |
+!p!!3!G,2 G,2 | !5!E,2 E,2 | !3!G,2 G,G, | !1!B,4 |
+!f!!3!A,2 A,2 | !5!F,2 F,2 | !3!A,2 A,A, | !1!C4 |
+!4!G,2 A,B, | A,2 G,2 | F,4 | F,4 |]

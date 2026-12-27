@@ -4,7 +4,8 @@ import type { Curriculum } from '../../core/curriculum/curriculum';
 import { emptyKnowledge, addEvidence } from '../../core/knowledge/knowledge';
 import { teacherMarkEvidence } from '../../core/knowledge/assessment';
 import type { PracticeLog } from '../../core/progression';
-import { roadPiecesDone, roadsOf, type RoadInput } from './roadData';
+import { DEFAULT_LEARN_SETTINGS } from '../../core/learn/progress';
+import { readRoadInput, roadPiecesDone, roadsOf, type RoadInput } from './roadData';
 import { FIRST_STEPS_PLAN } from './shippedPlans';
 
 const input = (assignment: object, over: Partial<RoadInput> = {}): RoadInput => ({
@@ -50,6 +51,27 @@ describe('a piece of a plan', () => {
   it('core_16.AC4 of the teacher\'s own plan counts the same way', () => {
     const own = { schemaVersion: 1 as const, id: 'mine', nodes: [{ id: 'a', kind: 'piece' as const, ref: 'my-tune' }], links: [] };
     expect(done({ schemaVersion: 1, base: 85, pieces: [], plans: [{ plan: 'mine', own }] } as unknown as Curriculum, played('my-tune'))).toEqual(['my-tune']);
+  });
+});
+
+describe('a trainer of a plan', () => {
+  const beat = async (on: boolean, rounds: number) => {
+    const { curriculum } = input({ plan: 'first-weeks' });
+    const read = await readRoadInput({
+      pieces: { find: () => undefined },
+      profiles: {
+        curriculumOf: () => Promise.resolve(curriculum), knowledgeOf: () => Promise.resolve(emptyKnowledge()), practiceLogOf: () => Promise.resolve(null),
+        trainerRoundsOf: () => Promise.resolve({ sight: 0, ear: 0, rhythm: rounds }), learnSettingsOf: () => Promise.resolve({ ...DEFAULT_LEARN_SETTINGS, rhythm: on }),
+      },
+    } as never, 'p-1');
+    return stateOf(roadsOf(read, curriculum, '1999-01-10'), 'keep-the-beat');
+  };
+
+  it('core_16.AC9 the rounds of keeping a beat are done once played, and hold no road up where the teacher switched the trainer off', async () => {
+    expect(await beat(true, 2)).toBe('open');
+    // week 1 is not done yet: 'ahead' is done before its turn
+    expect(await beat(true, 3)).toBe('ahead');
+    expect(await beat(false, 0)).toBe('ahead');
   });
 });
 

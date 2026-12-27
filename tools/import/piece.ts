@@ -14,7 +14,7 @@ import { parseArgs } from 'node:util';
 import { sliceChart, type LevelDefinition } from '../../src/core/chart';
 import { printedBar } from '../../src/core/chart/time';
 import type { MusicXmlResult } from '../../src/core/import/musicxml';
-import { beginnerArrangement } from '../../src/core/import/beginner';
+import { beginnerArrangement, chordsToKeep, wholeBars } from '../../src/core/import/beginner';
 import { nearCopyLines } from '../../src/core/import/nearCopies';
 import { chartToAbc } from '../../src/core/import/toAbc';
 import { problemLabel } from '../../src/core/editor/fromChart';
@@ -41,7 +41,8 @@ export const IMPORT_USAGE = [
   '  --force     replace a piece folder that is already there',
   '  --beginner  write a beginner arrangement: the --rh part\'s tune one note a beat (--grid eighth: an eighth; --rh p1,p3:',
   '              the next part where the first plays nothing), kept in G3 to C6, and with',
-  '              --chords "Am7b5 D7 | G6 | %" a left hand of each chord\'s bass note (ft_1_58 rule 8)',
+  '              --chords "Am7b5 D7 | G6 | %" a left hand of each chord\'s bass note (ft_1_58 rule 8);',
+  '              the piece keeps them for its backing track (ft_1_81 rule 7)',
   '  --bars 9-40 keep only these bars, counted from the score\'s first bar as 1 (a head without its solos);',
   '              --chords still name the whole score\'s bars',
 ].join('\n');
@@ -143,6 +144,16 @@ function cutBars(chart: Read['chart'], args: ImportArgs, io: ImportIo): Read['ch
   return { ...sliceChart(chart, first - 1, last - 1), id: chart.id, title: chart.title };
 }
 
+/** The `chords` of the new piece's meta file: those its left hand was made from, for the bars that were kept (ft_1_81 rule 7). */
+function keptChords(score: Read['chart'], written: Read['chart'] | null, args: ImportArgs, io: ImportIo): { chords?: string } {
+  if (!args.beginner || !args.chords || !written) return {};
+  const [first, last] = args.bars === undefined ? [] : args.bars.trim().split('-').map((n) => Number(n) - 1);
+  const kept = chordsToKeep(score, args.chords, { first, last, written: wholeBars(written).length });
+  if ('chords' in kept) return kept;
+  io.say(`  warning: the chords are not kept for the backing track, which reads its own from the notes: ${kept.reason}`);
+  return {};
+}
+
 /** The bars to compare with the score first (`nearCopies`), by their printed numbers there also when `--bars` cut the piece. */
 function placesToCompare(piece: Read['chart'], score: Read['chart'], args: ImportArgs): string[] {
   const first = args.bars === undefined ? 0 : parseInt(args.bars, 10) - 1;
@@ -236,18 +247,19 @@ export function importPiece(args: ImportArgs, io: ImportIo): boolean {
   if (!folder) return false;
 
   const levels = privateFolder ? unlimitedLevels(io.levels) : io.levels;
-  const meta = (level: number) => JSON.stringify({
-    id, title, level, ...(privateFolder ? { unlockLevel: 1 } : {}), status: 'draft', hands: written.hands, phrases: [], styles: [], tags: ['imported'],
+  const meta = (level: number, chords: { chords?: string } = {}) => JSON.stringify({
+    id, title, level, ...(privateFolder ? { unlockLevel: 1 } : {}), status: 'draft', hands: written.hands, phrases: [], ...chords, styles: [], tags: ['imported'],
     source: args.source ?? `${args.beginner ? 'beginner arrangement of' : 'imported from'} ${basename(args.file)}`, license: privateFolder ? args.license ?? OWN_PIECE_LICENSE : args.license!,
     generator: { kind: 'import', params: { format: 'musicxml', file: basename(args.file) } },
   }, null, 2);
-  const check = (level: number) => checkPiece({ folder: id, abc: written.abc, meta: meta(level), levels, styles: contentStyles, ...(privateFolder ? { privatePiece: true } : {}) });
+  const check = (level: number, chords?: { chords?: string }) => checkPiece({ folder: id, abc: written.abc, meta: meta(level, chords), levels, styles: contentStyles, ...(privateFolder ? { privatePiece: true } : {}) });
   const first = check(levels[0]!.level);
   const level = first.fitsLevels[0] ?? levels[levels.length - 1]!.level;
-  const best = level === levels[0]!.level ? first : check(level);
+  const chords = keptChords(read.chart, first.compiled.chart, args, io);
+  const best = level === levels[0]!.level && !chords.chords ? first : check(level, chords);
   if (!usable(best, args, io, privateFolder)) return false;
   io.write(join(folder, 'piece.abc'), written.abc);
-  io.write(join(folder, 'piece.meta.json'), `${meta(level)}\n`);
+  io.write(join(folder, 'piece.meta.json'), `${meta(level, chords)}\n`);
   report(best, title, folder, [...read.warnings, ...written.warnings], written.hands, args.beginner ? [] : placesToCompare(best.compiled.chart!, read.chart, args), io, privateFolder);
   if (written.gaps.length > 0) {
     const bars = [...new Set(written.gaps.map((g) => g.bar))];

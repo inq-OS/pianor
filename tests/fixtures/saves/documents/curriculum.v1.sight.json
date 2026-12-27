@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "base": 85,
+  "pieces": [],
+  "calendar": [],
+  "sight": {
+    "focus": {
+      "kind": "intervals",
+      "widest": 2
+    },
+    "perDay": 3
+  }
+}

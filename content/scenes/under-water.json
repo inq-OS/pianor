@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "under-water",
+  "picture": "under-water",
+  "hotspots": [],
+  "places": [],
+  "exits": [
+    {
+      "id": "to-surface",
+      "area": {
+        "x": 170,
+        "y": 0,
+        "w": 290,
+        "h": 74
+      },
+      "to": "map",
+      "name": "map.scene.pier",
+      "arrow": "up"
+    }
+  ]
+}

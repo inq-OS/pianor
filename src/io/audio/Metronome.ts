@@ -60,6 +60,8 @@ export interface MetronomeOptions {
  */
 export class Metronome implements MetronomeSound {
   running = false;
+  /** Sounds a click on the attached keyboard and says whether it did (ft_0_07.AC7); asked at every click, so a keyboard may come and go. */
+  keyboardClick: ((accent: boolean, atMs: number) => boolean) | null = null;
 
   private readonly beats = new Emitter<BeatInfo>();
   private readonly lookaheadMs: number;
@@ -69,6 +71,7 @@ export class Metronome implements MetronomeSound {
   private beatsPerBar = 4;
   /** One click in quarters (d332): 1.5 in 6/8, 2 in 2/2. */
   private beatQuarters = 1;
+  private onComputer = false;
   private nextBeatMs = 0;
   private index = 0;
   /** Beats still to click; Infinity when the metronome runs until stopped. */
@@ -108,6 +111,7 @@ export class Metronome implements MetronomeSound {
 
   private setPlan(options: Parameters<MetronomeSound['start']>[0]): void {
     this.silentAtMs = options.silentAtMs ?? [];
+    this.onComputer = options.onComputer ?? false;
     this.bpm = clampMetronomeBpm(options.bpm);
     this.beatsPerBar = Math.max(1, Math.round(options.beatsPerBar));
     this.beatQuarters = options.beatQuarters !== undefined && options.beatQuarters > 0 ? options.beatQuarters : 1;
@@ -197,10 +201,11 @@ export class Metronome implements MetronomeSound {
     this.interval = null;
   }
 
-  /** A short synthesized click: higher and louder on the first beat of the bar. */
+  /** The click on the keyboard, else a short synthesized one: higher and louder on the first beat of the bar. */
   private click(beat: BeatInfo): void {
-    const at = Math.max(this.context.currentTime, beat.atMs / MS_PER_SECOND);
     const accent = beat.beatInBar === 0;
+    if (!this.onComputer && this.keyboardClick?.(accent, beat.atMs)) return;
+    const at = Math.max(this.context.currentTime, beat.atMs / MS_PER_SECOND);
     const osc = this.context.createOscillator();
     osc.type = 'square';
     osc.frequency.value = accent ? CLICK.accentHz : CLICK.beatHz;

@@ -1,0 +1,40 @@
+name: CodeQL
+
+# GitHub's security scan of our TypeScript, Python and workflows, once a week and by hand (d090). On every push it took almost
+# a quarter of the machine time and made every pull request's checks queue longer. The findings are under the repository's
+# Security tab, for its owner alone. GitHub refuses these results while its own default setup for CodeQL is switched on.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 4 * * 0'
+
+concurrency:
+  group: codeql
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    name: scan (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      security-events: write # to hand in the findings
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [javascript-typescript, python, actions]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: /language:${{ matrix.language }}

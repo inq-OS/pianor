@@ -114,6 +114,7 @@ test('core_26.AC4 beside a piece left alone a pointer opens the next one; beside
   await waitForScene(page, 'noteTrainer');
   const found = () => page.evaluate(() => (window.__game.scene.getScene('noteTrainer') as unknown as { round: { found: number; target: number } }).round);
   for (let n = 0; n < 6; n++) {
+    await page.waitForTimeout(60); // keys pressed almost together are one press (ft_0_17.AC8)
     await playWithVirtualPiano(page, [(await found()).target]);
     await expect.poll(async () => (await found()).found).toBe(n + 1);
   }

@@ -18,8 +18,8 @@ test.describe('the skill chart (ft_1_47)', () => {
     await waitForScene(page, 'teacher');
     await clickButton(page, 'teacher', await sceneButton(page, 'teacher', 'Skills'));
     await waitForScene(page, 'teacherSkills');
-    await expect.poll(() => sceneTexts(page, 'teacherSkills')).toEqual(expect.arrayContaining(['Reading', 'Rhythm', 'Technique', 'Ear', 'Theory', 'Pieces', '~50 / 50']));
-    expect((await sceneTexts(page, 'teacherSkills')).filter((t) => t === '-')).toHaveLength(5 + 5);
+    await expect.poll(() => sceneTexts(page, 'teacherSkills')).toEqual(expect.arrayContaining(['Reading', 'First sight', 'Rhythm', 'Technique', 'Ear', 'Theory', 'Pieces', '~50 / 50']));
+    expect((await sceneTexts(page, 'teacherSkills')).filter((t) => t === '-')).toHaveLength(6 + 6);
     expect((await sceneTexts(page, 'teacherSkills')).some((t) => t.startsWith('~ Estimated'))).toBe(true);
     expectNoErrors(errors);
   });

@@ -9,7 +9,9 @@ describe("the cast's defaults on the device's store (ft_1_50)", () => {
     const access = createCastDefaults(store);
     expect(await access.read()).toEqual(EMPTY_CAST_DEFAULTS);
     const record = { schemaVersion: 1 as const, cast: { characters: { fisherman: { chance: 0.2 } } } };
+    expect(access.latest()).toEqual(EMPTY_CAST_DEFAULTS);
     expect(await access.save(record)).toBe(true);
+    expect(access.latest()).toEqual(record);
     expect(await store.get(CAST_DEFAULTS_KEY)).not.toBeNull();
     expect(await access.read()).toEqual(record);
     const broken = createCastDefaults({ get: () => Promise.reject(new Error('x')), set: () => Promise.reject(new Error('x')), remove: () => Promise.resolve(), keys: () => Promise.resolve([]) });

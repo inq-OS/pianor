@@ -16,6 +16,22 @@ export function downloadTextFile(name: string, text: string, type = 'application
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+/** How long a printed page's object URL lives: the tab loads it at once, a slow device a little later. */
+const PRINT_URL_MS = 60_000;
+
+/** Open `html` in a tab of its own and ask to print it once it has loaded; a browser that opens no tab downloads it as `name`. */
+export function printPage(name: string, html: string): void {
+  const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+  const tab = window.open(url, '_blank');
+  if (tab === null) {
+    URL.revokeObjectURL(url);
+    downloadTextFile(name, html, 'text/html');
+    return;
+  }
+  tab.addEventListener('load', () => tab.print());
+  setTimeout(() => URL.revokeObjectURL(url), PRINT_URL_MS);
+}
+
 /** The picker: a hidden file input clicked; what `read` makes of the chosen file, or null when nothing was chosen or it cannot be read. */
 function pickWith<T>(options: { accept: string; id: string }, read: (file: File) => Promise<T>): Promise<T | null> {
   return new Promise((resolve) => {
@@ -54,4 +70,4 @@ export function pickAnyFile(options: { accept: string; id: string }): Promise<{ 
 }
 
 /** The browser's file download and picker, as the game's `TextFiles`. Names are typed in the game's own picker, not here. */
-export const browserTextFiles: TextFiles = { download: downloadTextFile, pick: pickTextFile, pickFile: pickAnyFile };
+export const browserTextFiles: TextFiles = { download: downloadTextFile, print: printPage, pick: pickTextFile, pickFile: pickAnyFile };

@@ -1,6 +1,7 @@
-// Covers ft_1_39.AC1, ft_1_39.AC3, ft_1_39.AC4, ft_1_39.AC5, ft_1_39.AC7, ft_1_39.AC8, core_14.AC2.
+// Covers ft_1_39.AC1, ft_1_39.AC3, ft_1_39.AC4, ft_1_39.AC5, ft_1_39.AC7, ft_1_39.AC8, ft_1_39.AC12, ft_1_39.AC13, core_14.AC2.
 // The stand opens the lesson book: every catalog topic by area, the written lessons pressable, the rest ghosted. A lesson
 // runs its six steps on the keys: Kiur's show, copy, pitfall, try until a clean run, the tune, the check and its medal.
+import lessonBook from '../../content/curricula/lesson-book.json' with { type: 'json' };
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { clickButton, expectNoErrors, letteredTexts, misplacedWriting, openFromStand, openGame, profileButton, sceneButton, sceneTexts, totalXp, waitForScene } from './helpers';
@@ -32,18 +33,54 @@ const shot = async (page: Page, name: string) => {
   if (process.env.LESSON_SHOTS) await page.screenshot({ path: `${process.env.LESSON_SHOTS}/${name}.png` });
 };
 
-const openBook = async (page: Page) => {
+/** The lessons the book's road leads through before the half step, in order. */
+const ORDER = lessonBook.nodes.filter((n) => n.kind === 'lesson').map((n) => n.id);
+const BEFORE_HALF = ORDER.slice(0, ORDER.indexOf('half-step'));
+const openBook = async (page: Page, medals: readonly string[] = []) => {
   const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
   await clickButton(page, 'profiles', await profileButton(page, 'TUVI'));
   await waitForScene(page, 'profile');
+  for (const id of medals) await page.evaluate((lesson) => (window.__game.registry.get('context') as { profiles: { keepLessonMedal(id: string, medal: string): Promise<unknown> } }).profiles.keepLessonMedal(lesson, 'gold').then(() => undefined), id);
   await openFromStand(page, 'Lessons');
   await waitForScene(page, 'lessonBook');
   return errors;
 };
 
+type Bar = { running: boolean; waits: boolean; run: { question: { step: string; chart: { notes: { midi: number; tick: number; dur: number }[] } }; transport: { timeOfTick(tick: number): number } } };
+/** The step, the bar asked, whether it waits for its first key, and whether the game plays it. */
+const barOn = (page: Page) => page.evaluate(() => {
+  const scene = window.__game.scene.getScene('lesson') as unknown as { bar: Bar | null; run: Run & { barAsked(): string | null } };
+  return { step: scene.run.step(), asked: scene.run.barAsked(), waits: scene.bar?.running === true && scene.bar.waits, heard: scene.bar?.run.question.step };
+});
+/** Taps the bar asked, each key held for `held` of its length. */
+const tapBar = async (page: Page, held = 1) => {
+  await expect.poll(async () => (await barOn(page)).waits, { timeout: 15_000 }).toBe(true);
+  await page.waitForTimeout(300); // the key that brought the bar does not start it
+  const { asked } = await barOn(page);
+  await page.evaluate(async (share) => {
+    const { run: played } = (window.__game.scene.getScene('lesson') as unknown as { bar: Bar }).bar;
+    const { audio } = window.__game.registry.get('context') as unknown as { audio: { clock: { nowMs(): number } } };
+    const at = (ms: number) => new Promise((done) => { setTimeout(done, Math.max(0, ms - audio.clock.nowMs())); });
+    const { press: down, release: up } = window.__virtualDevice!;
+    const strike = async (midi: number, from: number, to: number) => {
+      await at(from);
+      down.call(window.__virtualDevice, midi, 80);
+      await at(to);
+      up.call(window.__virtualDevice, midi);
+    };
+    await strike(60, 0, 0);
+    await new Promise((done) => { setTimeout(done, 50); });
+    for (const note of played.question.chart.notes) {
+      const from = played.transport.timeOfTick(note.tick), to = played.transport.timeOfTick(note.tick + note.dur);
+      await strike(60, from, from + (to - from) * share - 40);
+    }
+  }, held);
+  await expect.poll(async () => (await barOn(page)).asked, { timeout: 15_000 }).not.toBe(asked);
+};
+
 test.describe('theory lessons (ft_1_39)', () => {
   test('ft_1_39.AC1 the book lists every topic of the open areas; a placeholder says not yet; Right turns the page', async ({ page }) => {
-    const errors = await openBook(page);
+    const errors = await openBook(page, BEFORE_HALF);
     const texts = await sceneTexts(page, 'lessonBook');
     expect(texts).toEqual(expect.arrayContaining(['Half steps', 'Whole steps', 'Next']));
     // the book's title in the display lettering (d321), on its left page
@@ -56,7 +93,7 @@ test.describe('theory lessons (ft_1_39)', () => {
     await page.keyboard.press('Escape');
     await waitForScene(page, 'lessonBook');
     // a placeholder of area D
-    await clickButton(page, 'lessonBook', await sceneButton(page, 'lessonBook', 'Sharps, flats and naturals'));
+    await clickButton(page, 'lessonBook', await sceneButton(page, 'lessonBook', 'Double sharps and flats'));
     await expect.poll(() => sceneTexts(page, 'lessonBook')).toContain('Not written yet');
     await page.keyboard.press('ArrowRight');
     await expect.poll(() => sceneTexts(page, 'lessonBook')).not.toContain('Half steps');
@@ -64,7 +101,7 @@ test.describe('theory lessons (ft_1_39)', () => {
   });
 
   test('ft_1_39.AC3 ft_1_39.AC5 ft_1_39.AC4 ft_1_39.AC7 core_17.AC1 Enter opens the suggested lesson; its six steps run on the keys and end with a medal and XP', async ({ page }) => {
-    const errors = await openBook(page);
+    const errors = await openBook(page, BEFORE_HALF);
     await page.keyboard.press('Enter');
     await waitForScene(page, 'lesson');
     await expect.poll(() => sceneTexts(page, 'lesson')).toContain('Half step');
@@ -126,7 +163,7 @@ test.describe('theory lessons (ft_1_39)', () => {
       const k = await (window.__game.registry.get('context').profiles.knowledge() as Promise<{ medals: Record<string, string>; evidence: { ref: string }[] }>);
       return { medals: k.medals, refs: k.evidence.map((e) => e.ref) };
     });
-    await expect.poll(knowledge).toEqual({ medals: { 'half-step': 'gold' }, refs: ['half-step#copy', 'half-step#copy', 'half-step#pitfall', 'half-step#try', 'half-step#playAlong', 'half-step#check'] });
+    await expect.poll(knowledge).toEqual({ medals: Object.fromEntries([...BEFORE_HALF, 'half-step'].map((id) => [id, 'gold'])), refs: ['half-step#copy', 'half-step#copy', 'half-step#pitfall', 'half-step#try', 'half-step#playAlong', 'half-step#check'] });
     // the medal just won is known at once: the Show played again from the end writes its step as ½ (ft_1_39.AC8)
     const marks = async () => (await sceneTexts(page, 'lesson')).filter((text) => ['Whole step', 'Half step', '½'].includes(text)).sort();
     await clickButton(page, 'lesson', await sceneButton(page, 'lesson', 'Play step 1 again'));
@@ -134,7 +171,7 @@ test.describe('theory lessons (ft_1_39)', () => {
     await expect.poll(() => sceneTexts(page, 'lesson'), { timeout: 15_000 }).toContain('8/8');
     // the end offers the book's next lesson
     await clickButton(page, 'lesson', await sceneButton(page, 'lesson', 'Next lesson'));
-    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('lesson') as unknown as { source: { id: string } }).source.id)).toBe('whole-step');
+    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('lesson') as unknown as { source: { id: string } }).source.id)).toBe('sharps-and-flats');
     await page.keyboard.press('Escape');
     await waitForScene(page, 'lessonBook');
     await shot(page, 'book-medal');
@@ -144,11 +181,11 @@ test.describe('theory lessons (ft_1_39)', () => {
       const has = (nodes: Node[]): boolean => nodes.some((o) => o.name === 'medal:gold' || (o.list !== undefined && has(o.list)));
       return has(window.__game.scene.getScene('lessonBook').children.list);
     })).toBe(true);
-    // "Next" is written after the suggested lesson: now the whole step, not the half step
+    // "Next" is written after the suggested lesson: now the sharps and flats, not the half step
     await expect.poll(async () => {
       const texts = await sceneTexts(page, 'lessonBook');
       return texts[texts.indexOf('Next') - 1];
-    }).toBe('Whole steps');
+    }).toBe('Sharps, flats and naturals');
     // the lesson again: its half step has a medal, so the Show writes ½ alone and still names the whole step (ft_1_39.AC8)
     await page.evaluate(() => {
       const book = window.__game.scene.getScene('lessonBook') as unknown as { scene: { start(key: string, data: object): void } };
@@ -159,6 +196,126 @@ test.describe('theory lessons (ft_1_39)', () => {
     // begun again from its first step, it still knows it
     await page.evaluate(() => (window.__game.scene.getScene('lesson') as unknown as { again(): void }).again());
     await expect.poll(marks).toEqual(['Whole step', 'Whole step', '½']);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_39.AC10 ft_1_39.AC11 a new student starts at the black keys: the note with its letter, its key lit under the staff, the light gone in the check', async ({ page }) => {
+    const errors = await openBook(page);
+    await page.keyboard.press('Enter');
+    await waitForScene(page, 'lesson');
+    const drawn = () => page.evaluate(() => {
+      const scene = window.__game.scene.getScene('lesson') as unknown as { source: { id: string }; shownKeys: { lit: number[]; groups: number[] } | null };
+      return { id: scene.source.id, keys: scene.shownKeys };
+    });
+    await expect.poll(drawn).toMatchObject({ id: 'black-keys', keys: { groups: [2, 3, 2, 3] } });
+    await expect.poll(async () => (await run(page)).step, { timeout: 15_000 }).toBe('copy');
+    await expect.poll(async () => (await drawn()).keys?.lit).toEqual([60]);
+    for (const step of ['copy', 'pitfall']) {
+      await expect.poll(async () => (await run(page)).step).toBe(step);
+      await playItem(page);
+    }
+    await expect.poll(async () => (await run(page)).step).toBe('try');
+    await expect.poll(async () => (await drawn()).keys?.lit).toEqual([(await run(page)).current!.answer[0]]);
+    while ((await run(page)).step === 'try') await playItem(page);
+    await playItem(page);
+    await expect.poll(async () => (await run(page)).step).toBe('check');
+    await expect.poll(async () => (await drawn()).keys).toBeNull();
+    while ((await run(page)).step === 'check') await playItem(page);
+    await expect.poll(async () => (await run(page)).medal).toBe('gold');
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_39.AC12 a chord is struck in any order, a "?" for each key still to strike', async ({ page }) => {
+    const errors = await openBook(page, ORDER.filter((id) => id !== 'triads'));
+    await page.keyboard.press('Enter');
+    await waitForScene(page, 'lesson');
+    const waiting = async () => (await sceneTexts(page, 'lesson')).filter((text) => text === '?').length;
+    await press(page, 60); // a key ends the show
+    while ((await run(page)).step !== 'try') await playItem(page);
+    await expect.poll(waiting).toBe(3);
+    const [root, third, fifth] = (await run(page)).current!.answer as [number, number, number];
+    await press(page, fifth);
+    await expect.poll(waiting).toBe(2);
+    await press(page, third);
+    await expect.poll(waiting).toBe(1);
+    await press(page, root);
+    await expect.poll(async () => (await run(page)).current).toMatchObject({ played: 0 });
+    while ((await run(page)).step !== 'done') await playItem(page);
+    expect((await run(page)).medal).toBe('gold');
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_39.AC13 a lesson on rhythm: the game plays a bar, a bar cut short is asked again, the check is tapped to its medal, and its end leads into the rhythm trainer', async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = await openBook(page, ORDER.slice(0, ORDER.indexOf('note-values')));
+    await page.keyboard.press('Enter');
+    await waitForScene(page, 'lesson');
+    await expect.poll(async () => (await barOn(page)).heard).toBe('hear');
+    // a lesson left at the end of a longer show does not hold up the next one
+    await page.evaluate(() => {
+      const scene = window.__game.scene.getScene('lesson') as unknown as { showBar: number };
+      scene.showBar = 9;
+      window.__game.scene.start('lesson', { id: 'note-values' });
+    });
+    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('lesson') as unknown as { showBar: number }).showBar)).toBe(0);
+    await expect.poll(async () => (await barOn(page)).heard).toBe('hear');
+    await press(page, 60); // a key in the show is a tap along
+    expect(await barOn(page)).toMatchObject({ step: 'show' });
+    await clickButton(page, 'lesson', await sceneButton(page, 'lesson', 'Next'));
+    await tapBar(page);
+    expect(await barOn(page)).toMatchObject({ step: 'copy' });
+    const second = (await barOn(page)).asked!;
+    await tapBar(page, 0.3); // two half notes let go at once are none
+    expect((await barOn(page)).asked!.split(':').slice(0, -1)).toEqual(second.split(':').slice(0, -1));
+    await page.evaluate(() => { (window.__game.scene.getScene('lesson') as unknown as { run: { startAt(index: number): void }; redraw(): void }).run.startAt(5); });
+    await page.evaluate(() => { (window.__game.scene.getScene('lesson') as unknown as { redraw(): void }).redraw(); });
+    for (let i = 0; i < 5; i++) await tapBar(page);
+    expect(await run(page)).toMatchObject({ step: 'done', medal: 'gold' });
+    // how the last bar went stands a while before the end
+    await expect.poll(async () => (await barOn(page)).heard).toBeUndefined();
+    await clickButton(page, 'lesson', await sceneButton(page, 'lesson', 'Rhythm: hear it, tap it, play it'));
+    await waitForScene(page, 'rhythm');
+    expectNoErrors(errors);
+  });
+
+  test('a teacher\'s lesson goes on past its bars to a step read and to notes played, and a medal won is kept when the student leaves at once', async ({ page }) => {
+    const errors = await openBook(page);
+    await page.evaluate(() => {
+      const own = {
+        schemaVersion: 2, id: 'own-rhythm', version: 1, topic: 'C2', needs: [], encompasses: [],
+        steps: [
+          { kind: 'copy', blocks: [{ type: 'staff', notes: [71], marks: [], rhythm: '1' }, { type: 'task' }] },
+          { kind: 'explain', blocks: [{ type: 'say', text: 'Now the notes' }] },
+          { kind: 'explain', id: 'heard', blocks: [{ type: 'staff', notes: [71], marks: [], rhythm: '1' }] },
+          { kind: 'copy', id: 'notes', blocks: [{ type: 'staff', notes: [60, 62], marks: [] }, { type: 'task' }] },
+          { kind: 'check', blocks: [{ type: 'task', items: { kind: 'rhythm', bars: ['1', '2 2'] }, count: 1 }] },
+        ],
+      };
+      window.__game.scene.stop('lessonBook');
+      window.__game.scene.start('lesson', { id: own.id, own });
+    });
+    await waitForScene(page, 'lesson');
+    const at = () => page.evaluate(() => (window.__game.scene.getScene('lesson') as unknown as { run: { at(): number } }).run.at());
+    await tapBar(page);
+    // how the bar went stands a while, and a late tap does not pass the words that come next; then a key ends them
+    await press(page, 60);
+    expect(await at()).toBe(1);
+    await page.waitForTimeout(1_500);
+    await press(page, 60);
+    expect(await at()).toBe(2);
+    // the game's bar plays to its end, and the step waits to be read
+    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('lesson') as unknown as { showing: unknown }).showing), { timeout: 12_000 }).toBeNull();
+    expect(await at()).toBe(2);
+    await press(page, 60);
+    expect(await at()).toBe(3);
+    await press(page, 60);
+    await press(page, 62);
+    expect(await at()).toBe(4);
+    await tapBar(page);
+    await page.keyboard.press('Escape');
+    await waitForScene(page, 'road');
+    const medals = () => page.evaluate(() => (window.__game.registry.get('context') as unknown as { profiles: { knowledge(): Promise<{ medals: unknown }> } }).profiles.knowledge().then(({ medals: kept }) => JSON.stringify(kept)));
+    await expect.poll(medals).toContain('own-rhythm');
     expectNoErrors(errors);
   });
 });

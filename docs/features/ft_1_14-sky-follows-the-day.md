@@ -21,9 +21,9 @@ The painted room, the map of Keri and its scenes show the real time of day on Ke
 4. **Palettes** (`src/game/ui/pixel/sky/skyLooks.ts`): dawn, day and dusk each replace the four sky ramps of the night palette (sky 4, cloud 5, moon 3, halo 3), same lengths and dark-to-light order; night is the base palette. `paletteFor(look)` returns the full palette. Colours below are mock values (AX-3 provisional).
 5. **Flags per phase** (polish slice, R3, not built): stars and specks off in day (built), faint (half) at dawn and dusk; in dawn, day and dusk the moon is drawn in the sun colours without craters; a campfire glow only at dusk and night.
 6. **When it changes:** the phase is decided when a scene opens and does not change while it is open (AX-3 provisional).
-7. **Dev switches:** `?sky=dawn|day|dusk|night` forces a phase (built); `?now=<ISO time>` sets the instant (polish slice); `docs/url-switches.md`. Nothing is saved.
+7. **Dev switches:** `?sky=dawn|day|dusk|night` forces a phase (built); `?now=<ISO time>` sets the instant (built); `docs/url-switches.md`. Nothing is saved.
 8. **The room's window** shows the sea view in the same phase: sky, sun or moon, a cloud or two, the sea with a horizon and a strip of far shore (`outside` in `src/game/ui/pixel/keri/roomSet.ts`, d111); the whole room is lit for the phase (daylight by day, lamps and fire from dusk to dawn). Same sky, cloud, moon and halo slots as item 4; stars only where item 5 allows.
-9. **Polish slice (R3):** item 5 in full, `?now=`, one end-to-end screenshot per phase (baselines from the baseline workflow).
+9. **Polish slice (R3):** item 5 in full, one end-to-end screenshot per phase (baselines from the baseline workflow).
 10. No save change, no new dependency. Not in this feature: seasons, weather, holidays, a fade between phases, the sun moving across the sky, a place other than Keri in settings.
 
 ## Acceptance criteria

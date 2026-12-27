@@ -4,7 +4,8 @@ import type { Bitmap } from './bitmap';
 import { C } from './palette';
 import { BAR_NUMBER_MODES } from '../../../core/layout/barNumbers';
 import { LEARN_HANDS } from '../../../core/learn/plan';
-import { RESUME_HEIGHT, RESUME_WIDTH, SYMBOL_HEIGHT, SYMBOL_WIDTH, barNumbersSymbol, barsSymbol, beatLaneSymbol, chordLabelsSymbol, durationSymbol, fingersSymbol, liveTempoSymbol, learnHandsSymbol, learnStepSymbol, linesSymbol, markersFromSymbol, markersSymbol, namingSymbol, paceClickSymbol, resumeSymbol, scoreSymbol, staffGapSymbol } from './settingArt';
+import { LETTER_CASES } from '../../../core/text/language';
+import { RESUME_HEIGHT, RESUME_WIDTH, SYMBOL_HEIGHT, SYMBOL_WIDTH, barNumbersSymbol, barsSymbol, beatLaneSymbol, chordLabelsSymbol, durationSymbol, fingersSymbol, liveTempoSymbol, learnHandsSymbol, learnStepSymbol, lettersSymbol, linesSymbol, markersFromSymbol, markersSymbol, namingSymbol, paceClickSymbol, resumeSymbol, scoreSymbol, staffGapSymbol } from './settingArt';
 
 const same = (a: Bitmap, b: Bitmap) => a.pixels.every((p, i) => p === b.pixels[i]);
 const count = (b: Bitmap, colour: number) => b.pixels.filter((p) => p === colour).length;
@@ -20,6 +21,7 @@ const SETTINGS: Record<string, Bitmap[]> = {
   markersFrom: [1, 2, 3, 4, 5].map(markersFromSymbol),
   learnHands: LEARN_HANDS.map(learnHandsSymbol),
   naming: (['B', 'H'] as const).map(namingSymbol),
+  letters: LETTER_CASES.map(lettersSymbol),
   fingers: (['off', 'top', 'all'] as const).map(fingersSymbol),
   chordLabels: (['notes', 'name', 'both'] as const).map(chordLabelsSymbol),
   barNumbers: BAR_NUMBER_MODES.map(barNumbersSymbol),

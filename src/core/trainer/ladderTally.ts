@@ -1,10 +1,12 @@
 /**
- * The answers a played piece gives on the note values and the steps and leaps ladders (core_22 rule 16), kept in the practice
+ * The answers a played piece gives on the note values, the steps and leaps and the hands ladders (core_22 rule 16), kept in the practice
  * record beside the notes read (ft_1_51), so the student's level on those ladders rises by what was played (rule 14).
  *
  * - **A step** (`step:2`, a third) is asked where a note lands after a single note of the same hand, as the intervals finder
  *   counts it: right when the landing step was played with no wrong key. A step played with its note names shown is not
  *   read and is not kept (AX-0).
+ * - **What the hands do** (`hands:right-hand`, `hands:over-held`, `hands:two-at-once`) is asked at the step whose notes hold it,
+ *   once a step however many notes do: right when the step was played with no wrong key, and as a step is not kept when hinted.
  * - **A note value or a rest** (`value:quarter`, `rest:half`, `value:tie`, `value:syncopation`, `value:triplet`) is asked
  *   by the gap it fills: the notes of a step that sound exactly up to the next step, and the rests that end there. It is
  *   sorted against its rivals by the gaps beside it (rule 21, `sortRhythm`), at the student's own pace: right, wrong, or
@@ -37,7 +39,7 @@ interface StepPlay {
 export class PieceLadderTally {
   /** Per step index: the value and rest items of the gap that ends at it (from the step before). */
   private readonly gapItems = new Map<number, string[]>();
-  /** Per step index: the step items that land on it. */
+  /** Per step index: the step items that land on it and what the hands do there. */
   private readonly landingItems = new Map<number, string[]>();
   /** Per step index: the written gap that ends at it (from the step before), in a swing piece both where it swings and even. */
   private readonly gaps: Omit<PlayedGap, 'playedMs'>[];
@@ -62,9 +64,10 @@ export class PieceLadderTally {
     });
     const values = thingsByPlace(chart, 'values');
     const intervals = thingsByPlace(chart, 'intervals');
+    const hands = thingsByPlace(chart, 'hands');
     const play = new Set(chart.tracks.filter((t) => t.role === 'play').map((t) => t.id));
     steps.forEach((step, k) => {
-      const landing = [...new Set(step.noteIndices.flatMap((i) => itemsOf(intervals.notes.get(i))))];
+      const landing = [...new Set(step.noteIndices.flatMap((i) => [...itemsOf(intervals.notes.get(i)), ...itemsOf(hands.notes.get(i))]))];
       if (landing.length > 0) this.landingItems.set(k, landing);
       const before = steps[k - 1];
       if (!before) return;

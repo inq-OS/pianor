@@ -26,12 +26,15 @@ export class PracticeController {
 
   constructor(chart: Chart, keyboard: KeyboardInput, private readonly callbacks: PracticeCallbacks, hints?: Hints, mode?: PlayMode) {
     this.mode = mode ?? new WaitMode(chart, hints ? { hints } : {});
-    this.unsubscribe = keyboard.onNote((event) => {
-      if (this.disposed) return;
-      const events = this.mode.handle(event);
-      this.keepAfterEnd(event, events);
-      this.dispatch(events, true); // every key changes the held keys
-    });
+    this.unsubscribe = keyboard.onNote((event) => this.hear(event));
+  }
+
+  /** A key as the keyboard sends it; also one the lap before left to this one (`keysAfterEnd`). */
+  hear(event: NoteEvent): void {
+    if (this.disposed) return;
+    const events = this.mode.handle(event);
+    this.keepAfterEnd(event, events);
+    this.dispatch(events, true); // every key changes the held keys
   }
 
   /**

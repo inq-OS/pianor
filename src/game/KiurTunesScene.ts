@@ -147,7 +147,8 @@ export class KiurTunesScene extends PixelScene {
         onJudged: (event, state) => {
           if (this.turning) return;
           this.session?.feedback(event, state);
-          if (this.run.canTurnBack) { this.run.begun(); this.redraw(); }
+          // a wrong or stray key may still be meant for the page turned by accident
+          if (event.verdict === 'correct' && this.run.canTurnBack) { this.run.begun(); this.redraw(); }
         },
         onCompleted: () => this.finished(),
         onEvents: (events) => { if (!this.turning) this.judged.push(...events); },

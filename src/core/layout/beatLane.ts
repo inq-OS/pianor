@@ -45,7 +45,7 @@ const ABOVE_EDGE = 0.9;
 const MERGE = 1.5;
 
 /** The x of `tick` in `bar` (the drawn chart's ticks), as the notes are placed (`xAt` in staff.ts). */
-function tickX(layout: StaffLayout, chart: Chart, bar: BarLayout, tick: number): number {
+export function tickX(layout: StaffLayout, chart: Chart, bar: BarLayout, tick: number): number {
   const S = layout.staffSpace;
   const span = chart.bars[bar.index]!;
   const offset = tick - span.startTick;

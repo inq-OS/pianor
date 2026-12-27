@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeDocument, type FakeElement } from '../../../tests/helpers/fakeDom';
-import { downloadTextFile, pickAnyFile, pickTextFile } from './textFiles';
+import { downloadTextFile, pickAnyFile, pickTextFile, printPage } from './textFiles';
 
 /** A fake page: `document.body`, and inputs and links that record a click instead of opening anything. */
 function fakePage() {
@@ -37,6 +37,37 @@ describe('downloadTextFile', () => {
     expect(revoked).toEqual([]);
     vi.advanceTimersByTime(1000);
     expect(revoked).toEqual(['blob:1']);
+  });
+});
+
+describe('printPage', () => {
+  it('opens the page in a tab and prints it once it has loaded', async () => {
+    const { clicked } = fakePage();
+    const revoked: string[] = [];
+    let blob: Blob | undefined;
+    vi.stubGlobal('URL', { createObjectURL: (b: Blob) => { blob = b; return 'blob:2'; }, revokeObjectURL: (u: string) => revoked.push(u) });
+    const print = vi.fn();
+    let loaded = () => {};
+    const open = vi.fn(() => ({ addEventListener: (_: string, then: () => void) => { loaded = then; }, print }));
+    vi.stubGlobal('window', { open });
+    printPage('stickers.html', '<p>hi</p>');
+    expect(open).toHaveBeenCalledWith('blob:2', '_blank');
+    expect(blob?.type).toBe('text/html');
+    expect(await blob?.text()).toBe('<p>hi</p>');
+    expect(print).not.toHaveBeenCalled();
+    loaded();
+    expect(print).toHaveBeenCalledOnce();
+    expect(clicked).toEqual([]);
+    vi.advanceTimersByTime(60_000);
+    expect(revoked).toEqual(['blob:2']);
+  });
+
+  it('offers the page as a download where the browser opens no tab', () => {
+    const { clicked } = fakePage();
+    vi.stubGlobal('URL', { createObjectURL: () => 'blob:3', revokeObjectURL: () => {} });
+    vi.stubGlobal('window', { open: () => null });
+    printPage('stickers.html', '<p>hi</p>');
+    expect(clicked[0]).toMatchObject({ href: 'blob:3', download: 'stickers.html' });
   });
 });
 

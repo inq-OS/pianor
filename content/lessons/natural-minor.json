@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 2,
+  "id": "natural-minor",
+  "version": 1,
+  "topic": "E9",
+  "needs": ["E7"],
+  "encompasses": [{"from": "E9", "to": "E7", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [69, 71, 72, 74, 76, 77, 79, 81], "marks": [{"from": 1, "to": 2, "kind": "half"}, {"from": 4, "to": 5, "kind": "half"}], "names": "A4 B4 C5 D5 E5 F5 G5 A5"}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.naturalMinor.pitfall"},
+      {"type": "staff", "notes": [64, 66, 67, 69, 71, 72, 74, 76], "marks": [{"from": 1, "to": 2, "kind": "half"}, {"from": 4, "to": 5, "kind": "half"}], "names": "E4 F#4 G4 A4 B4 C5 D5 E5"},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "minorScale", "form": "natural"}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [76, 77, 76, 74, 72, 71, 67, 69], "marks": [{"from": 0, "to": 1, "kind": "half"}, {"from": 4, "to": 5, "kind": "half"}], "names": "E5 F5 E5 D5 C5 B4 G4 A4"},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "minorScale", "form": "natural"}, "count": 5}
+    ] }
+  ]
+}

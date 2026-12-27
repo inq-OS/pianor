@@ -43,6 +43,10 @@ export interface Size {
   readonly w: number;
   readonly h: number;
 }
+/** The area a line floats in; `corners` where buttons stand in its top corners: the top `rows` are free from `left` to `right` only. */
+export interface LineArea extends Size {
+  readonly corners?: { readonly rows: number; readonly left: number; readonly right: number };
+}
 
 const SENTENCE_END = /(?<=[.!?…])\s+/u;
 
@@ -81,11 +85,14 @@ const clamp = (v: number, low: number, high: number): number => Math.max(low, Ma
  * Where a line of `size` floats for a speaker whose head is at `head`: centred over it, its foot `aboveHead` above it, kept
  * inside the area's margins. When the area's top leaves no room over the head, the line goes beside the head (to the side
  * with more room), so it never covers the face. `avoid` are the other actors' heads: a line that would cover one moves
- * beside its speaker, then to the speaker's other side; with no way round, it stays over its own speaker.
+ * beside its speaker, then to the speaker's other side; with no way round, it stays over its own speaker. A line as high as
+ * the buttons in the area's corners keeps between them while it fits there.
  */
-export function lineSpot(input: { head: Point; size: Size; area: Size; avoid?: readonly Point[] }): Point {
+export function lineSpot(input: { head: Point; size: Size; area: LineArea; avoid?: readonly Point[] }): Point {
   const { head, size, area } = input;
   const m = TALK.margin;
+  const { corners } = area;
+  const between = (spot: Point): Point => (corners && spot.y < corners.rows && corners.right - corners.left >= size.w ? { x: clamp(spot.x, corners.left, corners.right - size.w), y: spot.y } : spot);
   const xCentred = clamp(Math.round(head.x - size.w / 2), m, area.w - m - size.w);
   const yOver = head.y - TALK.aboveHead - size.h;
   const ySide = clamp(Math.round(head.y - size.h / 2), m, area.h - m - size.h);
@@ -98,8 +105,10 @@ export function lineSpot(input: { head: Point; size: Size; area: Size; avoid?: r
   };
   // the spot over the head is clear of it by construction; a spot beside the head must keep off it
   const clear = (spot: Point): boolean => (spot === over || !covers(spot, head)) && !(input.avoid ?? []).some((p) => covers(spot, p));
-  const over = yOver >= m ? { x: xCentred, y: yOver } : null;
-  const candidates: Point[] = [...(over ? [over] : []), { x: nearSide, y: ySide }, { x: farSide, y: ySide }];
+  const over = yOver >= m ? between({ x: xCentred, y: yOver }) : null;
+  const sides = [{ x: nearSide, y: ySide }, { x: farSide, y: ySide }];
+  // rather under a button than over the face
+  const candidates: Point[] = [...(over ? [over] : []), ...sides.map(between), ...sides];
   return candidates.find(clear) ?? over ?? candidates[0]!;
 }
 

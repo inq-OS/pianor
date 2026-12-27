@@ -11,7 +11,7 @@ import { chordInKey, type BackingKey, type DegreeChord } from './degree.ts';
 import { BASS_TRACK, CHORD_TRACK, backingChart } from './feel.ts';
 import type { SongBacking } from './songBacking.ts';
 import { strum, type Stroke } from './strum.ts';
-import { playedBars, type PlayedBar, type BackingInstrument, type BackingTrack } from './track.ts';
+import { guitarOf, playedBars, type PlayedBar, type BackingInstrument, type BackingTrack, type Guitar } from './track.ts';
 
 const TUNE_TRACK = 'tune';
 export type BackingPart = typeof CHORD_TRACK | typeof BASS_TRACK | typeof TUNE_TRACK;
@@ -44,6 +44,8 @@ export interface Round {
   readonly notes: readonly RoundNote[];
   /** What plays the chords. */
   readonly sound: BackingInstrument;
+  /** The guitar that plays the chords, or leads over a piano that does. */
+  readonly guitar: Guitar;
   readonly barMs: number;
   readonly bars: number;
   readonly lead?: Lead;
@@ -103,7 +105,7 @@ export function roundOf(track: BackingTrack, tune: BackingTune | null = null, le
   // a piano's keys go down together; a guitar's strings are crossed
   const hand = track.sound === 'guitar' ? strum(chords, (n) => strokes.get(n)!, lengthMs, 'strum') : chords;
   const notes = [...written.filter((n) => n.part !== 'chords'), ...hand].sort((a, b) => a.startMs - b.startMs);
-  return { track, notes, sound: track.sound, barMs, bars: backing.bars.length, ...(lead ? { lead } : {}) };
+  return { track, notes, sound: track.sound, guitar: guitarOf(track), barMs, bars: backing.bars.length, ...(lead ? { lead } : {}) };
 }
 
 /** Where in the form a time into the round lies: the bar, counted over the whole round, and the place of its chord in it. */
@@ -137,11 +139,11 @@ export interface ShownNow {
 
 /**
  * What a screen of `track` with the form's turn `open` open shows while `sounding` is heard: the bar that sounds. A turn just
- * opened stays open until the band is there, and a bar the track no longer has gives way to the open turn's first.
+ * opened stays open until the band is there, and a bar the track no longer has gives way to the open turn's `looked` at, its first where nobody turned over.
  */
-export function shownNow(track: BackingTrack, open: number, sounding: Sounding | null): ShownNow {
+export function shownNow(track: BackingTrack, open: number, sounding: Sounding | null, looked = 0): ShownNow {
   const played = playedBars(track);
-  const first = played.find((b) => b.turn === open)!;
+  const first = played.find((b) => b.turn === open && b.bar === looked) ?? played.find((b) => b.turn === open)!;
   const rest: ShownNow = { bar: first, chord: first.chords[0]!.chord, lit: null };
   if (!sounding?.begun) return rest;
   const at = placeAt(sounding.round, sounding.ms);

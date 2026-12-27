@@ -1,0 +1,62 @@
+X:1
+T:The Water Is Wide
+M:4/4
+L:1/8
+Q:1/4=80
+K:G
+V:tune clef=treble
+V:tune-full clef=treble
+V:second clef=treble
+V:second-full clef=treble
+V:chords clef=bass
+V:chords-full clef=bass
+V:bass clef=bass
+V:bass-full clef=bass
+V:tune
+D2 G2 A2 |
+B8- | B2 A2 G2 E2 | D8- | D2 D2 G2 F2 |
+G8- | G2 G2 B2 c2 | A8- | A2 A2 B2 c2 |
+d8- | d2 c2 A2 G2 | B8- | B2 A2 G2 E2 |
+D8- | D2 D2 E2 G2 | G8- | G2 |]
+V:tune-full
+D2 GG A2 |
+B8- | B2 AA G2 ED | D8- | D2 DE G2 F2 |
+G8- | G2 GA B2 cB | A4 F2 A2 | A2 AA B2 cB |
+d8- | d2 cB A2 GA | B8- | B2 AB G2 ED |
+D8- | D2 DD E2 GE | G8- | G2 |]
+V:second
+z6 |
+G4 D4 | D4 E4 | B,8 | B,6 D2 |
+B,4 E4 | E6 E2 | F4 D4 | F4 A4 |
+G4 B4 | A4 E4 | G4 E4 | G4 C4 |
+B,8 | A,4 C4 | B,4 D4 | B,2 |]
+V:second-full
+z6 |
+z2 D2 G2 D2 | D2 D2 E2 C2 | B,2 DE G2 D2 | B,2 D2 B,2 D2 |
+B,2 EF G2 E2 | E2 E2 G2 E2 | D2 FG F2 D2 | F2 D2 F2 A2 |
+B2 GA G2 B2 | A2 AG E2 E2 | G2 EF G2 E2 | G2 E2 E2 C2 |
+B,2 DE D2 B,2 | A,2 A,2 C2 E2 | B,2 DE D2 B,2 | B,2 |]
+V:chords
+z6 |
+[D,G,B,]4 [D,G,B,]4 | [D,G,B,]4 [E,G,C]4 | [D,G,B,]4 [D,G,B,]4 | [D,G,B,]6 [D,F,A,]2 |
+[E,G,B,]4 [E,G,B,]4 | [E,G,B,]6 [E,A,C]2 | [D,F,A,]4 [D,F,A,]4 | [D,F,A,]4 [D,F,A,]4 |
+[D,G,B,]4 [D,G,B,]4 | [E,A,C]4 [E,A,C]4 | [E,G,B,]4 [E,G,B,]4 | [E,G,B,]4 [E,G,C]4 |
+[D,G,B,]4 [D,G,B,]4 | [D,F,A,]4 [E,G,C]4 | [D,G,B,]4 [D,G,B,]4 | [D,G,B,]2 |]
+V:chords-full
+z6 |
+D,G,B,D B,G,B,G, | D,G,B,G, E,G,CG, | D,G,B,D B,G,B,G, | D,G,B,D B,G, [D,F,A,]2 |
+E,G,B,E B,G,B,G, | E,G,B,E B,G, [E,A,C]2 | D,F,A,D A,F,A,F, | D,F,A,D A,F,A,F, |
+D,G,B,D B,G,B,G, | E,A,CE CA,CA, | E,G,B,E B,G,B,G, | E,G,B,G, E,G,CG, |
+D,G,B,D B,G,B,G, | D,F,A,F, E,G,CG, | D,G,B,D B,G,B,G, | [D,G,B,]2 |]
+V:bass
+z6 |
+G,,8 | G,,4 C,4 | G,,8 | G,,6 D,2 |
+E,,8 | E,,6 A,,2 | D,8 | D,8 |
+G,,8 | A,,8 | E,,8 | E,,4 C,4 |
+G,,8 | D,4 C,4 | G,,8 | G,,2 |]
+V:bass-full
+z6 |
+G,,4 B,,2 D,2 | G,,2 B,,2 C,4 | G,,4 D,2 B,,2 | G,,4 D,2 F,,2 |
+E,,4 G,,2 B,,2 | E,,2 G,,2 E,,2 A,,2 | D,4 A,,2 F,,2 | D,2 D,2 A,,2 F,,2 |
+G,,6 D,2 | A,,4 C,2 A,,2 | E,,4 G,,2 B,,2 | E,,2 B,,2 C,4 |
+G,,4 B,,2 D,2 | D,2 D,2 C,4 | G,,4 B,,2 D,2 | G,,2 |]

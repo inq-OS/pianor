@@ -1,0 +1,377 @@
+X:1
+T:Cuckoo, Cuckoo
+R:cuckoo-cuckoo
+S:traditional, collected by Franz Tschischka (died 1855) and Julius Max Schottky (died 1849); published 1819; an open score file from the PDMX dataset (QmUBEzvF2Lh2wnMLAJdbdNi4T6qb5sPNQgVD5Mzj3tNmgM)
+Z:public-domain
+M:3/4
+L:1/8
+Q:1/4=112
+K:Bb
+V:RH clef=treble
+V:RH
+f2 d2 z2 | f2 d2 z2 | c2 B2 c2 | B4 z2 |
+c2 c2 d2 | e4 c2 | d2 d2 e2 | f4 d2 |
+f4 d2 | f4 d2 | e2 d2 c2 | B4 z2 |]
+
+X:2
+T:All the Birds Are Here Already
+R:all-the-birds
+S:traditional, set down by Marie Nathusius (died 1857); published 1847; an open score file from the PDMX dataset (Qmd93zVUwZWBuNS2zQD3iSTpfdnoT7PUbxyzgR5NX2bJ8b)
+Z:public-domain
+M:4/4
+L:1/8
+Q:1/4=112
+K:F
+V:RH clef=treble
+V:RH
+F3 A c2 f2 | d2 f d c4 | B3 c A2 F2 | G4 F4 |
+c2 c2 B2 B2 | A2 c A G4 | c2 c2 B2 B2 | A2 c A G4 |
+F3 A c2 f2 | d2 f d c4 | B3 c A2 F2 | G4 F4 |]
+
+X:3
+T:Sweet Nightingale
+R:sweet-nightingale
+S:traditional, collected by Sabine Baring-Gould (died 1924); published 1890; an open score file from the PDMX dataset (QmSYdHnrGHu9Uwwp3nwdFnvyAZUgTXpseWmgn4JXyG5q5L)
+Z:public-domain
+M:3/4
+L:1/8
+Q:1/4=100
+K:C
+V:RH clef=treble
+V:RH
+G G | c3 c G2 | c4 d f | e2 e2 d2 | e4 c e |
+g2 e2 g2 | f2 e2 d2 | c6- | c2 z2 e f |
+g2 g2 e2 | f4 e f | g2 c2 d2 | G3 A B2 |
+c2 d2 e2 | f2 g2 a2 | g3 f e2 | f3 e d2 |
+e3 d c2 | d4 G G | c2 e2 g2 | f2 e2 d2 |
+c6- | c4 |]
+
+X:4
+T:Papageno the Bird Catcher
+R:papageno
+S:Wolfgang Amadeus Mozart (died 1791); published 1791; an open score file from the PDMX dataset (QmabLjHva4T1qjU7odJatQqK5M6rMgEo6U2zkmv1oS8hMK); the sung part, note lengths doubled, the orchestra between left out
+Z:CC0-1.0
+M:4/4
+L:1/8
+Q:1/4=120
+K:Eb
+V:RH clef=treble
+V:RH
+G F | E2 E2 F E D E | F2 G2 F2 F D | B,3 B, B3 B |
+G2 F2 E2 G2 | F E D E F E D E | F2 G2 F2 z F | B3 B F3 F |
+D2 C2 B,2 B, D | F2 F2 G F E F | G2 F2 E2 B2 | D3 D F E D E |
+F2 G2 F2 E F | G3 G A G F G | A2 B2 c2 A F | D3 D E D C D |
+E2 F D E2 |]
+
+X:5
+T:Sumer Is Icumen In
+R:sumer-is-icumen-in
+S:a round for the cuckoo, composer (death not known), printed by Charles Burney (died 1814); published 1782; an open score file from the PDMX dataset (QmZYYmxxhijgpdr8sh8qf3eFs4Gb7FEDosPu9dsmJa7knc)
+Z:CC0-1.0
+M:6/8
+L:1/8
+Q:3/8=76
+K:F
+V:RH clef=treble
+V:RH
+f2 e d2 e | f2 f e d c | A2 A B2 G | A3- A2 z |
+F2 A G2 B | A2 A G2 F | A2 c d2 d | c3- c2 z |
+f3 d3 | f3- f2 z | c2 A B2 G | A2 c B2 A |
+F3- F2 z | A2 A G2 B | c2 c d2 e | f2 e d2 e |
+f3 z3 | c3 d3 | c3 B2 A | F2 A B2 G |
+A3 B2 c | A2 c G2 E | F3- F2 z |]
+
+X:6
+T:It Was a Lover and His Lass
+R:lover-and-his-lass
+S:Thomas Morley (died 1602); published 1600; an open score file from the PDMX dataset (QmX2cqVCodNL4tpCo6scByTxfVa9K4GctrpESJQ8DCLJ4t)
+Z:CC0-1.0
+M:4/4
+L:1/8
+Q:1/4=126
+K:F
+V:RH clef=treble
+V:RH
+F2 | A3 B c2 c2 | B2 A2 G2 G A | B2 B c d2 d _e |
+f6 _e d | c2 A B c4- | c2 B A B2 G2 | F4 z2 c2 |
+c2 c2 d2 c2 | B2 A2 G2 G2 | d4 =B2 G2 | c4 A2 c2 |
+f4 d2 B2 | d2 c2 B2 A2 | c4 A2 F2 | B2 A2 G2 c2 |
+c B A G F2 f2 | f _e d c B2 d2 | d c B A G2 B2 | A3 A G3 G |
+F6 |]
+
+X:7
+T:The Chirping of the Nightingale
+R:chirping-of-the-nightingale
+S:traditional, collected by John Playford (died 1686); published 1651; an open score file from the PDMX dataset (QmehHEa3KGq23jvdaJjpTACMYpoTpSEU5oyi4PnzA46p5H)
+Z:public-domain
+M:6/8
+L:1/8
+Q:3/8=80
+K:G
+V:RH clef=treble
+V:RH
+g2 g g3/2 f/2 e | f2 g a3/2 b/2 a | g3/2 a/2 g g3/2 f/2 e | d2 c B G2 |
+B3/2 c/2 d e2 d | g2 d B G2 | B3/2 c/2 d e2 d | g2 d B G2 |
+B3/2 c/2 d e f d | g3/2 f/2 e d e c | B3/2 A/2 B A2 G | G3- G3 |]
+
+X:8
+T:The Chirping of the Lark
+R:chirping-of-the-lark
+S:traditional, collected by John Playford (died 1686); published 1651; an open score file from the PDMX dataset (QmQ1Zyrcencdk6FMsqe1ybdJ6Qwnm3uZDwDZ29kgm2uBWc)
+Z:public-domain
+M:4/4
+L:1/8
+Q:1/4=126
+K:F
+V:RH clef=treble
+V:RH
+f4 e2 d e | f2 F2 F2 d2 | c2 B2 A2 G2 | A2 F2 F4 |
+f3 f e2 e2 | d f e d ^c2 A2 | B c d2 ^c d e2 | d4 d4 |]
+
+X:9
+T:The Bonny Cuckoo
+R:bonny-cuckoo
+S:traditional, collected by Edward Bunting (died 1843); published 1840; an open score file from the PDMX dataset (QmPn9HB2zxKmvR4x85LBbjAFBG2a3S3gNZSaxxfcbzdjQs)
+Z:public-domain
+M:6/8
+L:1/8
+Q:3/8=60
+K:Bb
+V:RH clef=treble
+V:RH
+F | B3/2 c/2 d d c B | G2 F D2 F | F3/2 G/2 B c2 B/2 c/2 | d2 c B2 d |
+G2 c F2 B | D3/2 C/2 B, C2 F | F3/2 G/2 B c2 B/2 c/2 | d2 c B2 |]
+
+X:10
+T:Hush-a-ba Birdie
+R:hush-a-ba-birdie
+S:traditional, collected by Robert Chambers (died 1871); published 1870; an open score file from the PDMX dataset (QmPo22XgnGbAEN2VvgaJnoRF4sPvCc3v5FbUPvFcqKiKVj)
+Z:public-domain
+M:6/8
+L:1/8
+Q:3/8=50
+K:G
+V:RH clef=treble
+V:RH
+B3/2 A/2 G E G A | B3 d3 | B3/2 A/2 G E G A | B3 B2 B |
+d2 d e3/2 e/2 e | G2 A B2 B/2 c/2 | d B A G3/2 E/2 D | E3 G2 z |]
+
+X:11
+T:The Little Red Bird
+R:little-red-bird
+S:traditional, collected by A. W. Moore (died 1909); published 1896; an open score file from the PDMX dataset (QmcpvZzFLHZm4xNtzTBqrJN2io9a3GnrPvDf5yD6T7HK1d)
+Z:public-domain
+M:6/8
+L:1/8
+Q:3/8=56
+K:G
+V:RH clef=treble
+V:RH
+G G G G2 B | d2 d d2 d | c2 c c2 c | B2 G D3 |
+G G G G2 B | d2 d d2 d | c c A d2 F | G3- G3 |]
+
+X:12
+T:If I Were a Little Bird
+R:if-i-were-a-little-bird
+S:traditional, set down by Johann Friedrich Reichardt (died 1814); published 1800; an open score file from the PDMX dataset (QmUyPoggPP9cejjmrne1YGqahYvXZHMZTiyj1MUYLWvSTS)
+Z:public-domain
+M:3/4
+L:1/8
+Q:1/4=92
+K:G
+V:RH clef=treble
+V:RH
+G2 G2 G2 | B3 A G2 | B2 B2 B2 | d3 c B2 |
+d2 c2 B2 | A4 z2 | A4 G F | G2 A2 B2 |
+c4 B A | B2 c2 d2 | d c B2 A2 | G4 z2 |]
+
+X:13
+T:The Eagle's Whistle
+R:eagles-whistle
+S:traditional, collected by Patrick Weston Joyce (died 1914); published 1873; an open score file from the PDMX dataset (QmaXoakDVWysXv4RJmHubr2EEXsup2aLn6PP5QVfRMwwNB)
+Z:public-domain
+M:3/4
+L:1/8
+Q:1/4=120
+K:G
+V:RH clef=treble
+V:RH
+B2 d B A G | B2 d B A G | A2 A B A G | A2 A B A G |
+B2 d B A G | B2 d B A B | G2 G B A F | G2 G B A G |
+e2 d B g d | e2 d B A G | A2 A B A G | A2 A B A G |
+e2 d B g d | e2 d B A B | G2 G B A F | G2 G B A G |]
+
+X:14
+T:When the Swallows Homeward Fly
+R:swallows-homeward-fly
+S:Franz Abt (died 1885); published 1846; an open score file from the PDMX dataset (QmdyGJTUZGFehwKArwbd9pbQ4unjEacjgn6tr6qEo91bNc)
+Z:CC0-1.0
+M:3/4
+L:1/8
+Q:1/4=84
+K:G
+V:RH clef=treble
+V:RH
+B,3/2 C1/2 | D3 G B3/2 A1/2 | G4 A E | D5/2 G1/2 F1/2 E1/2 D3/2 C1/2 |
+B,2 z2 B, ^D | E3 E F3/2 B,1/2 | G4 G1/2 B1/2 G1/2 E1/2 | D3/2 A,1/2 F3 E |
+D2 z2 D3/2 E1/2 | F3 D F G | A4 F3/2 G1/2 | A3 ^G A B |
+c6 | B4 (3ABA | G4 D2 | D2 E F G A |
+B4 z2 | E2 B3 A | D4 G2 | F2 G2 A2 |
+B6 | d3 c E A | A4 G2 | F2 B3 A |
+G4 |]
+
+X:15
+T:I Know a Lark's Nest
+R:larks-nest
+S:Carl Nielsen (died 1931); published 1924; an open score file from the PDMX dataset (QmPxUdUnyteoCwy7H9DxztrwsNu65kH1SD547rUots6g7Q)
+Z:CC0-1.0
+M:4/4
+L:1/8
+Q:1/4=104
+K:C
+V:RH clef=treble
+V:RH
+C2 | E2 C2 F2 D2 | G4 E2 A2 | F2 F2 E2 E2 |
+D6 G2 | E2 E2 D2 D2 | C4 A,2 F2 | E2 E2 D2 D2 |
+C6 |]
+
+X:16
+T:The Lark
+R:lark-glinka
+S:Mikhail Glinka (died 1857); published 1840; an open score file from the PDMX dataset (QmNPAodx7uZidDZrgLtuwa4AGuxtuYkCC9F8T2dJLHeKVb); the tune taken out of a setting for piano by Mily Balakirev (died 1910)
+Z:CC0-1.0
+M:4/4
+L:1/8
+Q:1/4=72
+K:Bbm
+V:RH clef=treble
+V:RH
+f2 b2 a2 g2 | f3 d1/2 e1/2 f4 | e3 d1/2 c1/2 f3 f | B3 c d4 |
+f2 b2 a2 g2 | f3 d1/2 e1/2 f4 | a3 f1/2 d1/2 a3 g1/2 e1/2 | d3 e f4 |
+f2 b2 a2 f2 | d2 a2 g4 | f2 _c'2 b3 f | a4 g4 |
+f2 b2 a2 g2 | f3 e d4 | c3 d1/2 e1/2 d2 B2 | f4 B4 |]
+
+X:17
+T:Swan Lake
+R:swan-lake
+S:Pyotr Ilyich Tchaikovsky (died 1893); published 1877; an open score file from the PDMX dataset (QmXw1JouGSKb7wd1ypVYQJJn15VXr3gUVHuYQ5qcZt7ne7)
+Z:public-domain
+M:4/4
+L:1/8
+Q:1/4=88
+K:Bm
+V:RH clef=treble
+V:RH
+f4 B c d e | f3 d f3 d | f3 B d B G d | B4- B e d c |
+f4 B c d e | f3 d f3 d | f3 B d B G d | B6 B,2 |
+C2 D2 E2 F G | A3 G F2 G A | B3 A G2 A B | c3 B F D C B, |
+f4 B c d e | f3 d f3 d | f3 B d B G d | B4- B e d c |
+f4 B c d e | f3 d f3 d | f3 B d B G d | B8 |]
+
+X:18
+T:The Swan
+R:swan-saint-saens
+S:Camille Saint-Saëns (died 1921); published about 1887; an open score file from the PDMX dataset (QmcQnyeMdp8rEg1iZhoB8tJo6zyxPoVo5sJnrXzv7EVAva)
+Z:CC0-1.0
+M:3/4
+L:1/8
+Q:1/4=84
+K:G
+V:RH clef=treble
+V:RH
+g2 f2 B2 | e2 d2 G2 | A4- A B | c4 z2 |
+E4 F G | A B c d e f | b6- | b6 |
+b2 a2 e2 | g2 f2 c2 | e2 d2 G2 | A2 B2 G2 |
+B6 | c2 d2 B2 | e6 | e2 f2 d2 |
+g6- | g6 |]
+
+X:19
+T:Hark, Hark, the Lark
+R:hark-hark-the-lark
+S:Franz Schubert (died 1828); published 1830; an open score file from the PDMX dataset (QmbYHJRWiHQnbUEXa51bs3XyMYfxYBZngWDboqFxdLcArX)
+Z:public-domain
+M:6/8
+L:1/8
+Q:3/8=66
+K:C
+V:RH clef=treble
+V:RH
+e | f2 B B2 B | d2 c c2 G | G2 G G3/2 A1/2 G |
+G3 c z e | f2 B B2 B | c2 e G2 G | G2 G G3/2 A1/2 G |
+G3 e z e | g e c e c A | G2 z z2 G | G2 G G F G |
+_B2 _A A3/2 B1/2 c | _d2 d d3/2 _e1/2 d | c2 z z2 c | _e2 e e d c |
+g2 e c2 A | G3/2 A1/2 G f3/2 e1/2 d | e2 z z2 c | _e2 e e d c |
+g2 e c2 A | G3/2 A1/2 G f3/2 e1/2 d | g4- g G | f4- f G |
+e4- e e | f3/2 e1/2 d d3/2 c1/2 B | g4- g G | f4- f G |
+e4- e e | A f e d3/2 e1/2 d | c2 z z2 |]
+
+X:20
+T:The Silver Swan
+R:silver-swan
+S:Orlando Gibbons (died 1625); published 1612; an open score file from the PDMX dataset (QmSfYWPMYjYHJNAQ3apyW8he7XG4ciJu2Lf7eeeWBCpLD3)
+Z:CC0-1.0
+M:2/2
+L:1/8
+Q:1/2=60
+K:F
+V:RH clef=treble
+V:RH
+z2 c2 c2 d2 | e6 f2 | d3 c B2 A2 | G6 G2 |
+B3 c d2 A2 | c2 F2 G3 F | F4 z4 | z2 f3 f e2 |
+d6 c2 | =B2 c2 d3 c | c4 z2 g2 | c2 f2 B2 d2 |
+G2 A B c3 B | A4 z4 | z2 f3 f e2 | d6 c2 |
+=B2 c2 d3 c | c4 z2 g2 | c2 f2 B2 d2 | G2 A B c3 B |
+A8- | A8 |]
+
+X:21
+T:O for the Wings of a Dove
+R:wings-of-a-dove
+S:Felix Mendelssohn Bartholdy (died 1847); published 1845; an open score file from the PDMX dataset (QmayDbBethUgz2CFyKuL2FkopFo9eJS3uJ9AZfc8gDVfCZ)
+Z:CC0-1.0
+M:4/4
+L:1/8
+Q:1/4=80
+K:F
+V:RH clef=treble
+V:RH
+A2 (3AGF B2 (3BAG | B2 (3BAG c4 | f2 c2 A2 c F | F2 E F G4 |
+A2 (3AGF B2 (3BAG | c2 (3cAG ^F4 | G2 A2 B4 | B2 d2 c4 |
+f2 c2 A2 c F | F2 (3AGF F2 (3zFG | A2 (3AGF A2 (3AGF | B6 B B |
+B2 (3BAG B2 (3BAG | ^c6 A A | f2 e d d2 ^c2 | d2 c B B2 A2 |
+B2 A G c2 B G | F2 G3/2 G1/2 A2 z2 | f2 e d d3/2 ^c1/2 c2 | d2 c B B2 A2 |
+B2 A G c2 B G | F2 G3/2 F1/2 F4 |]
+
+X:22
+T:Song of the Birds
+R:song-of-the-birds
+S:traditional, collected by Francesc Pelagi Briz (died 1889); published 1874; an open score file from the PDMX dataset (QmWFEoHzCW9rRJmxuDyv4d7pqEt79AtsZLJvtHgdAJDFMu)
+Z:CC0-1.0
+M:2/4
+L:1/8
+Q:1/4=60
+K:Dm
+V:RH clef=treble
+V:RH
+A, | D E F G | A4- | A2 z d |
+^c A B =c | A3 B | c B d d | ^c3/2 B1/2 A2- |
+A4 | A4 | ^F G A B | G4- |
+G2 z G | c B A G | A3 G1/2 F1/2 | E F G F |
+A4 | D4- | D2 z2 | A4 |
+^F G A1/2 B1/2 c1/2 B1/2 | G4- | G2 z G | c B A G |
+A3 G1/2 F1/2 | E F G F | A4 | D4- |
+D2 z |]
+
+X:23
+T:By the Clear Fountain
+R:claire-fontaine
+S:traditional, collected by Ernest Gagnon (died 1915); published 1865; an open score file from the PDMX dataset (QmSpZuPwjY8xZveGtJ31xX2XQyB16SHANn7XFhGo6sjuRq); the first note of bar 9 mended after three other files of the tune
+Z:public-domain
+M:2/4
+L:1/8
+Q:1/4=100
+K:F
+V:RH clef=treble
+V:RH
+F2 F A | A G A F | F2 F A | A G A2 |
+A2 A G | F A c A | c2 c A | F A G2 |
+F2 F A | A G/2 F/2 A F | A2 A G/2 F/2 | A G F2 |]

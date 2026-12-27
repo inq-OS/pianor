@@ -7,6 +7,8 @@ import { MASCOT, type MascotFrame } from '../pixel/sprites';
 const HOP = { ms: 280, height: 0.6 } as const;
 /** Kiur stands about this many bubble radii tall. */
 const TALL = 1.1;
+/** The least size of one of his pixels on the screen, so he is seen from the piano stool where the bubbles are small. */
+const LEAST_PIXEL = 2;
 
 /**
  * Kiur on the colour row (ft_1_61 rule 9): he stands on the awaited bubble in place of the arrow and hops on to the next one
@@ -74,7 +76,7 @@ export class KiurHopper {
    * on the same page, otherwise he is simply there (a new tune, a new page, a new window size).
    */
   standOn(dot: number, page: number, x: number, y: number, r: number): void {
-    const pixel = Math.max(1, Math.round((TALL * r) / MASCOT.idle.height));
+    const pixel = Math.max(LEAST_PIXEL, Math.round((TALL * r) / MASCOT.idle.height));
     const w = MASCOT.idle.width * pixel;
     const h = MASCOT.idle.height * pixel;
     // his feet just over the bubble's top, its thick outline left whole

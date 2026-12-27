@@ -1,6 +1,7 @@
-// Covers ft_1_39.AC3.
+// Covers ft_1_39.AC3, ft_1_39.AC9, ft_1_39.AC10.
 import { describe, expect, it } from 'vitest';
 import { lessonChart } from './chart.ts';
+import { lessonItems } from './lesson.ts';
 
 describe('lessonChart', () => {
   it('ft_1_39.AC3 draws the notes to copy as quarters on the treble staff, four to a bar', () => {
@@ -21,5 +22,29 @@ describe('lessonChart', () => {
     const chart = lessonChart({ shown: [66], answer: [66], played: 0 }, false);
     expect(chart.notes[0]!.spelling).toEqual({ step: 'F', alter: 1, octave: 4 });
     expect(lessonChart({ shown: [48], answer: [48], played: 0 }, false).tracks[0]!.clef).toBe('bass');
+  });
+
+  it('ft_1_39.AC9 writes notes as the item spells them, under its key signature', () => {
+    const [flat] = lessonItems({ kind: 'read', of: [{ notes: 'Bb4 A4', fifths: -1 }, { notes: 'Bb4 A4 G4', fifths: -1 }] }, 's', 1);
+    const chart = lessonChart({ ...flat!, played: 0 }, true);
+    expect(chart.notes[0]!.spelling).toEqual({ step: 'B', alter: -1, octave: 4 });
+    expect(chart.keyMap[0]!.fifths).toBe(-1);
+  });
+
+  it('ft_1_39.AC10 shows a phrase to read whole, and notes far on both sides of middle C on the grand staff', () => {
+    const chart = lessonChart({ shown: [53, 60, 67], answer: [53, 60, 67], read: true, played: 1 }, true);
+    expect(chart.notes.map((n) => [n.midi, n.track])).toEqual([[53, 'left'], [60, 'play'], [67, 'play']]);
+    expect(chart.tracks.map((t) => t.clef)).toEqual(['treble', 'bass']);
+    // B3 under middle C stays on the treble staff
+    expect(lessonChart({ shown: [59, 60], answer: [59, 60], played: 0 }, false).tracks).toHaveLength(1);
+  });
+
+  it('ft_1_39.AC12 writes a chord\'s notes on one beat after the note shown, and the finger at its note', () => {
+    const chord = { shown: [60], answer: [67, 60, 64], chords: [3], played: 3 };
+    expect(lessonChart(chord, true).notes.map((n) => [n.midi, n.tick])).toEqual([[60, 0], [67, 480], [60, 480], [64, 480]]);
+    expect(lessonChart({ shown: [60, 60, 64, 67], answer: [60, 60, 64, 67], chords: [1, 3], played: 0 }, false).notes.map((n) => n.tick)).toEqual([0, 480, 480, 480]);
+    const finger = lessonChart({ shown: [48], answer: [55], fingers: { shown: [5], answer: [1] }, hand: 'L', played: 1 }, true);
+    expect(finger.notes.map((n) => n.finger)).toEqual([5, 1]);
+    expect(finger.tracks.map((t) => t.hand)).toEqual(['LH']);
   });
 });

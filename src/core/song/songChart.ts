@@ -1,5 +1,6 @@
 import { CHART_SCHEMA_VERSION, type Chart, type ChartPhrase } from '../chart/schema.ts';
 import { beatQuarters, meterAt, PPQ } from '../chart/time.ts';
+import { firstBar } from '../backing/songBacking.ts';
 import type { Song, SongNode } from './schema.ts';
 
 /** Where a part was left out of the joined chart (rule 7): a thin fold in the staff carries its name and song bars. */
@@ -121,6 +122,8 @@ export function songChart(song: Song, chartOf: (pieceId: string) => Chart | unde
     phrases: [] as ChartPhrase[], repeats: [] as NonNullable<Chart['repeats']>, slurs: [] as NonNullable<Chart['slurs']>,
     graces: [] as NonNullable<Chart['graces']>, ornaments: [] as NonNullable<Chart['ornaments']>, tuplets: [] as NonNullable<Chart['tuplets']>,
   };
+  // the parts' written chords (ft_1_81 rule 7), a bar for every whole bar; null once a part has none to give
+  let chords: string[] | null = [];
   const parts: SongPart[] = [];
   const folds: SongFold[] = [];
   const songBars: number[] = [];
@@ -148,6 +151,9 @@ export function songChart(song: Song, chartOf: (pieceId: string) => Chart | unde
       out.bars.push({ index: b.index + b0, startTick: b.startTick + t0, endTick: b.endTick + t0 });
       songBars.push(songBar++);
     }
+    const own = chart.chords?.split('|').map((bar) => bar.trim());
+    // only the song's own first bar may be a pick-up, which has no chord
+    chords = chords && own && own.length === chart.bars.length - (b0 === 0 ? firstBar(chart) ?? 0 : 0) ? [...chords, ...own] : null;
     for (const p of chart.phrases) out.phrases.push({ ...p, startBar: p.startBar + b0, endBar: p.endBar + b0 });
     for (const r of chart.repeats ?? []) {
       const shift = (s: { startBar: number; endBar: number }) => ({ startBar: s.startBar + b0, endBar: s.endBar + b0 });
@@ -241,6 +247,7 @@ export function songChart(song: Song, chartOf: (pieceId: string) => Chart | unde
     ...(graces.length > 0 ? { graces } : {}),
     ...(ornaments.length > 0 ? { ornaments } : {}),
     ...(tuplets.length > 0 ? { tuplets } : {}),
+    ...(chords && out.meterMap.length === 1 ? { chords: chords.join(' | ') } : {}),
     range: { low, high },
   };
   return { chart, parts, folds, songBars };

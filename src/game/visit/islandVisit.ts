@@ -17,7 +17,7 @@ const KERI: World = loadWorld(keriJson);
  * round (ft_1_17.AC4). A scene without one is painted on the map but is no button and is not visited.
  */
 /** The scenes of Keri that have a screen, by their scene key. */
-export type KeriScreen = 'knoll' | 'docks' | 'docks-hut' | 'docks-hut-inside' | 'crossroads' | 'plaza';
+export type KeriScreen = 'knoll' | 'docks' | 'docks-hut' | 'docks-hut-inside' | 'crossroads' | 'plaza' | 'under-water';
 
 export const SCENE_SCREENS: Readonly<Record<string, { scene: KeriScreen; label: () => string }>> = {
   knoll: { scene: 'knoll', label: () => t('map.scene.knoll') },
@@ -26,6 +26,7 @@ export const SCENE_SCREENS: Readonly<Record<string, { scene: KeriScreen; label: 
   'docks-hut-inside': { scene: 'docks-hut-inside', label: () => t('map.scene.docks-hut-inside') },
   crossroads: { scene: 'crossroads', label: () => t('map.scene.crossroads') },
   plaza: { scene: 'plaza', label: () => t('map.scene.plaza') },
+  'under-water': { scene: 'under-water', label: () => t('map.scene.under-water') },
 };
 
 /** What a scene of Keri is started with: `visiting` when the screensaver shows it (ft_1_17.AC4). */
@@ -33,6 +34,10 @@ export interface VisitData {
   visiting?: boolean;
   /** The character the student has just made well (ft_1_73): it speaks as the student comes back to it. */
   helped?: string;
+  /** The puzzle of the adventure the student has just solved (ft_1_84): what it says now is said as they come back. */
+  solved?: string;
+  /** Back from what a musician asked (ft_1_83): it speaks as the student comes back; `played` when it was its part, played to it to the end. */
+  band?: { character: string; played?: true; /** The evening it asked the band to begins (ft_1_83, "Events"). */ evening?: true };
   /** Back from a wanderer's ask (ft_1_37.AC7): its scene hears the first whole play of `piece` after `since`. */
   wanderer?: { id: string; piece: string; since: string };
 }

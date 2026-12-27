@@ -1,6 +1,6 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { estimateLatencyOffset, MIDI_LATENCY, midiKeyTime, MIN_TAPS_FOR_ESTIMATE } from './latency';
+import { CLICK_FROM, estimateLatencyOffset, MIDI_LATENCY, midiKeyTime, MIN_TAPS_FOR_ESTIMATE } from './latency';
 
 /** Taps that land `offset` ms after each expected beat (synthetic). */
 function tapsAt(expected: number[], offset: number): number[] {
@@ -90,6 +90,21 @@ describe('the keyboard\'s delay taken off its keys (core_01 slice d, d368)', () 
       expect(midiKeyTime(1000, true)).toBe(1000);
     } finally {
       MIDI_LATENCY.lateMs = 0;
+    }
+  });
+
+  it('ft_0_07.AC7 the delay measured against the speakers\' click is not taken off while the keyboard sounds the click, its own is', () => {
+    MIDI_LATENCY.lateMs = 84;
+    MIDI_LATENCY.keyboardClickLateMs = 25;
+    CLICK_FROM.keyboard = true;
+    try {
+      expect(midiKeyTime(1000, false)).toBe(975);
+      CLICK_FROM.keyboard = false;
+      expect(midiKeyTime(1000, false)).toBe(916);
+    } finally {
+      MIDI_LATENCY.lateMs = 0;
+      MIDI_LATENCY.keyboardClickLateMs = 0;
+      CLICK_FROM.keyboard = false;
     }
   });
 });

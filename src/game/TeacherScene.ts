@@ -22,7 +22,7 @@ import { giving } from './teacher/giving';
 import { keyLightsOnDevice } from './keyLightsOnDevice';
 import { startScene } from './scenes';
 import { C } from './ui/pixel/palette';
-import { barBoxes, BAR_MARK_PALETTE, inkDot, inkRing, RING_PAD } from './ui/pixel/paint/register';
+import { barBoxes, BAR_MARK_PALETTE, inkDot } from './ui/pixel/paint/register';
 import { type ToolbarItem } from './ui/pixel/PixelScene';
 import { TeacherPage } from './TeacherPage';
 import { ICONS } from './ui/pixel/iconArt';
@@ -295,6 +295,8 @@ export class TeacherScene extends TeacherPage {
       // a young player: the key light after a wait, colour notes (ft_1_61)
       { key: 'young', to: 'teacherYoung', disabled: !ready },
       { key: 'learnHelp', to: 'teacherLearnHelp', disabled: false },
+      // First sight: a focus and passages a day, and the passages read (ft_1_49 rule 13)
+      { key: 'sight', to: 'teacherSight', disabled: !ready },
       // Kiur's placing round: when it comes, what it found, its levels taken back (ft_1_74)
       { key: 'startLevels', to: 'teacherStartLevels', disabled: false },
     ] as const;
@@ -422,7 +424,7 @@ export class TeacherScene extends TeacherPage {
       const { x, line } = flow[i]!;
       const left = page.x + x, y = top + line * NAME.h;
       const chosen = player.id === this.player;
-      if (chosen) this.fineImage(left * 2 - RING_PAD - 4, y * 2 - RING_PAD - 1, inkRing(widths[i]! * 2 + 8, (NAME.h - 2) * 2));
+      if (chosen) this.ringed(left - 2, y - 0.5, widths[i]! + 4, NAME.h - 2);
       this.button({
         x: left + widths[i]! / 2, y: y + 4, width: widths[i]! + 4, height: NAME.h, look: 'ink', label: player.name,
         onClick: () => startScene(this, 'teacher', { player: player.id }),

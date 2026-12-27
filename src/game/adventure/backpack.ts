@@ -1,8 +1,11 @@
 import { bandInventory } from '../../core/item/item';
+import { TOOL_LEVELS, TOOLS, toolStep } from '../../core/story';
+import type { Skill } from '../../core/progression/skillLevels';
 import { t, type StringKey } from '../../core/text/strings';
 import type { WorldState } from '../../core/island/worldState';
 import type { ToolbarItem } from '../ui/pixel/PixelScene';
 import { bagPicture, bundlePicture } from '../ui/pixel/prizeArt';
+import { toolPicture, type PicturedTool } from '../ui/pixel/toolPictures';
 import { CHARACTERS, ITEMS } from './scenesData';
 
 /** The world's items as the backpack shows them: each character's prize ladder as its best rung (ft_1_21.AC18). */
@@ -25,5 +28,16 @@ export function backpackOf(world: WorldState | null, earnedBy: ReadonlyMap<strin
     const by = earnedBy.get(item.id);
     const tooltip = rung ? t('item.rung', { name, at: rung.at, of: rung.of }) : by !== undefined ? t('item.earnedBy', { name, by }) : name;
     return { label: name, icon: picture, fineIcon: true, tooltip, onClick: () => undefined };
+  });
+}
+
+/** The tools that do something in the game so far, in the order they lie in the backpack, each with its name. */
+const CARRIED: Readonly<Record<PicturedTool, StringKey>> = { lamp: 'story.tool.lamp', mallet: 'story.tool.mallet', shell: 'story.tool.shell' };
+
+/** The adventure's tools as they lie in the backpack, grown as far as the skills have come (ft_1_84 rule 11). Pressing one does nothing: a puzzle takes out the one it needs. */
+export function toolsCarried(skills: Readonly<Record<Skill, { readonly level: number }>>): ToolbarItem[] {
+  return (Object.keys(CARRIED) as PicturedTool[]).map((id) => {
+    const name = t(CARRIED[id]), at = toolStep(skills[TOOLS[id]].level), of = TOOL_LEVELS.length;
+    return { label: name, icon: toolPicture(id, at, of), fineIcon: true, tooltip: t('item.rung', { name, at, of }), onClick: () => undefined };
   });
 }

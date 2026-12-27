@@ -29,7 +29,7 @@ AX-0: every card is answered on the keys from the staff or by ear. AX-1: a forgo
 |---|---|---|
 | 1 | Cards from the three written lessons, the schedule on `ts-fsrs`, the rating from first try and time, the queue, the review log | medium |
 | 2 | Credit down the encompassing links | simple |
-| 3 | Cards the teacher writes (with the studio, ft_1_43; the core part is built, the studio is not) | simple |
+| 3 | Cards the teacher writes (built, on the teacher's Cards page) | simple |
 | 4 | Fitting the parameters to the player's own log, once a player has a few hundred reviews | medium |
 
 ## Slice 1 as built

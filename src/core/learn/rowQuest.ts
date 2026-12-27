@@ -34,6 +34,18 @@ export function stepNow<S extends string>(steps: readonly S[], progress: RowProg
   return steps.find((s) => !progress.cleared.includes(s)) ?? steps.at(-1)!;
 }
 
+/**
+ * The steps to try for a round, best first, and whether each is an old one asked again: a round of such a step leaves the row as it
+ * is. `due` is a step cleared on an earlier day that comes back first. `asked` is a character's asking, whose need the step `now`
+ * may not fit: then the hardest step before it, asked again, and only then a harder one, which counts as any new step does.
+ */
+export function stepsToTry<S extends string>(steps: readonly S[], now: S, { due = null, asked = false }: { due?: S | null; asked?: boolean } = {}): { step: S; again: boolean }[] {
+  const at = steps.indexOf(now), before = steps.slice(0, at);
+  if (asked) return [{ step: now, again: false }, ...before.reverse().map((step) => ({ step, again: true })), ...steps.slice(at + 1).map((step) => ({ step, again: false }))];
+  const others = steps.filter((s) => s !== now && s !== due).map((step) => ({ step, again: false }));
+  return [...(due === null ? [] : [{ step: due, again: true }]), ...(due === now ? [] : [{ step: now, again: false }]), ...others];
+}
+
 /** Whether the quest is won: every one of the piece's `steps` cleared. */
 export function rowWon<S extends string>(steps: readonly S[], progress: RowProgress<S>): boolean {
   return steps.length > 0 && steps.every((s) => progress.cleared.includes(s));

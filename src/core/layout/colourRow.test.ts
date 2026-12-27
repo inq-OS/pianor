@@ -1,6 +1,6 @@
 // Covers ft_1_61.AC7 (the colour row lays out its dots in one row, a page at a time) and ft_1_61.AC14 (Kiur's pointer to the key).
 import { describe, expect, it } from 'vitest';
-import { clipBelow, colourRowLayout, fillLevel, KEY_POINTER, keyPointer, ROW_LAYOUT, sceneXOfPage, shapePoints } from './colourRow';
+import { clipBelow, colourRowLayout, fillLevel, KEY_POINTER, keyPointer, ROW_LAYOUT, type RowDotPlace, sceneXOfPage, shapePoints, stripesOf } from './colourRow';
 
 const area = { x: 0, y: 0, width: 1600, height: 600 };
 
@@ -20,6 +20,37 @@ describe('the colour row\'s layout (ft_1_61)', () => {
     expect(colourRowLayout(12, 9, area)).toMatchObject({ first: 8, count: 4 });
     // the same size of dot on both pages
     expect(colourRowLayout(12, 9, area).radius).toBe(colourRowLayout(12, 0, area).radius);
+  });
+});
+
+describe('the stripes of the notes\' lengths (ft_1_61 rule 16)', () => {
+  it('ft_1_61.AC21 each note takes as much of the row as it lasts, its stripe ending before the next bubble', () => {
+    const beats = [0.5, 0.5, 1, 2];
+    const row = colourRowLayout(4, 0, area, { beats, least: 1 });
+    const [a, b, c, d] = row.dots as [RowDotPlace, RowDotPlace, RowDotPlace, RowDotPlace];
+    expect(b.x - a.x).toBeCloseTo((c.x - b.x));
+    expect(d.x - c.x).toBeCloseTo(2 * (c.x - b.x));
+    expect(c.end).toBeLessThan(d.x - row.radius);
+    // the shortest note is its bubble alone; a longer one's stripe grows with its length
+    expect([a.end, b.end]).toEqual([undefined, undefined]);
+    expect(d.end! - d.x - row.radius).toBeCloseTo(3 * (c.end! - c.x - row.radius));
+    expect(d.end).toBeLessThanOrEqual(1600);
+  });
+
+  it('ft_1_61.AC21 notes all alike stand as they do without stripes', () => {
+    const plain = colourRowLayout(6, 0, area), striped = colourRowLayout(6, 0, area, { beats: [1, 1, 1, 1, 1, 1], least: 1 });
+    expect(striped.radius).toBeCloseTo(plain.radius);
+    striped.dots.forEach((dot, i) => expect(dot.x).toBeCloseTo(plain.dots[i]!.x));
+    expect(striped.dots.every((dot) => dot.end === undefined)).toBe(true);
+  });
+
+  it('ft_1_61.AC21 a phrase of beats alone shows a stripe to each, all alike, when the song has shorter notes', () => {
+    const beats = [1, 1, 1, 1, 1, 1, 1, 1].map((b) => ({ beats: b }));
+    const song = [beats, [1, 1, 1, 1, 1.5, 0.5, 2].map((b) => ({ beats: b }))];
+    const row = colourRowLayout(8, 0, area, stripesOf(beats, song));
+    const lengths = row.dots.map((dot) => dot.end! - dot.x - row.radius);
+    expect(Math.min(...lengths)).toBeGreaterThan(row.radius * 0.5);
+    expect(Math.max(...lengths)).toBeCloseTo(Math.min(...lengths));
   });
 });
 

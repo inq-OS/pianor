@@ -1,10 +1,15 @@
 import { EMPTY_BOOK, type BackingBook } from '../../core/backing/book';
+import { START_RHYTHM, type RhythmProgress } from '../../core/rhythm/progress';
 import { START_STEADY, type SteadyProgress } from '../../core/steady/progress';
 import { START_ENDING, type EndingProgress } from '../../core/ending/progress';
 import { START_MODE, type ModeProgress } from '../../core/mode/progress';
 import { START_TRANSPOSE, type TransposeProgress } from '../../core/transpose/progress';
-import { EMPTY_SIGHT_LOG, type SightLog } from '../../core/sight/log';
+import { addPieceSight, EMPTY_SIGHT_LOG, type SightLog } from '../../core/sight/log';
+import { unseenPiece, type PieceSight } from '../../core/sight/firstPlay';
+import { learnedPiece } from '../../core/sight/round';
+import type { NoteFades } from '../../core/young/fading';
 import { lightWaitOf, type LightWait } from '../../core/young/lightWait';
+import { betterMark, type SongMark } from '../../core/young/songRun';
 import type { YoungPlayer } from '../../core/young/youngPlayer';
 import { DEFAULT_AMBIENCE_VOLUME, type AmbienceVolume } from '../../core/sound/ambience';
 import { DEFAULT_MUSIC_VOLUME, type MusicVolume } from '../../core/sound/music';
@@ -12,7 +17,7 @@ import { DEFAULT_EFFECTS_VOLUME, type EffectsVolume } from '../../core/sound/eff
 import { earTrainerSettingsSchema, type EarTrainerSettings } from '../../core/trainer/earSettings';
 import type { PlanTrainer } from '../../core/plans/plan';
 import { earSessionSchema, type EarSession } from '../../core/trainer/earSession';
-import { DEFAULT_LEARN_SETTINGS, START_PROGRESS, learnProgressSchema, learnSettingsSchema, type LearnProgress, type LearnSettings } from '../../core/learn/progress';
+import { DEFAULT_LEARN_SETTINGS, START_PROGRESS, learnProgressSchema, learnSettingsSchema, withGold, type LearnProgress, type LearnSettings } from '../../core/learn/progress';
 import { t } from '../../core/text/strings';
 import type { PlayerLock } from '../../core/progression/repository';
 import type { KeyLightSettings, KeyLightUse, PieceResult } from '../../core/judge';
@@ -43,7 +48,7 @@ import type { RecallCard } from '../../core/recall/cards';
 import { addCards, dailyQueue, reviewCard, type RecallAnswer } from '../../core/recall/recall';
 import { fitDue, fitRecall } from '../../core/recall/fit';
 import { addTeacherCards, removeTeacherCards } from '../../core/recall/teacherCards';
-import { KNOWLEDGE_RULES, PIECE_BAR_TOPICS, PIECE_TOPICS, RECALL_CONFIG, RECALL_CREDIT, TOPIC_GRAPH } from '../lessonContent';
+import { KNOWLEDGE_RULES, PIECE_BAR_TOPICS, PIECE_TOPICS, RECALL_CONFIG, RECALL_CREDIT, TOPIC_GRAPH, TRAINER_TOPICS } from '../lessonContent';
 import { marksRetained, pieceEvidence } from '../../core/knowledge/pieceEvidence';
 import { DEFAULT_EVALUATION_RULES } from '../../core/curriculum/evaluate';
 import { playResultsFromLog } from '../../core/curriculum/fromLog';
@@ -65,10 +70,11 @@ import { MAX_PLAYERS, playerNameProblem, type PlayerNameProblem } from '../../co
 import { stretch } from '../../core/difficulty';
 import { keepRound, kiurOffers, offered, placingSchema, readsAbove, type PlacedRound, type Placing } from '../../core/placing';
 import { demandOf, gapFactor, ladderRows, type Ladder, type LadderRow } from '../../core/concepts';
-import { EAR_LADDER, INTERVALS_LADDER, READING_LADDERS, VALUES_LADDER } from './ladders';
+import { defaultLetterCase, pageLanguage, type Language, type LetterCaseChoice, type TextChoice } from '../../core/text/language';
+import { EAR_LADDER, HANDS_LADDER, INTERVALS_LADDER, READING_LADDERS, VALUES_LADDER } from './ladders';
 
 /** The ladders a student level is kept on, raised by the practice record (core_22.AC14). */
-const LEVEL_LADDERS: readonly Ladder[] = [...READING_LADDERS, VALUES_LADDER, INTERVALS_LADDER, EAR_LADDER];
+const LEVEL_LADDERS: readonly Ladder[] = [...READING_LADDERS, VALUES_LADDER, INTERVALS_LADDER, EAR_LADDER, HANDS_LADDER];
 /** A player with no suggestion yet: one list, so an unchanged one is told by itself. */
 const NO_SUGGESTIONS: readonly Suggested[] = [];
 const NO_EXERCISES: readonly SuggestedExercise[] = [];
@@ -89,6 +95,8 @@ export interface CompletionOutcome {
   saved: boolean;
   /** After a piece (not a tug): what the history now says about it. */
   stats?: PieceStats;
+  /** The piece's first sight, when this play was the first of it ever (ft_1_49 rule 9). */
+  sight?: PieceSight;
 }
 
 /** What adding a player did: 'ok', or why nothing was added (a bad name, or the device already has MAX_PLAYERS). */
@@ -113,6 +121,8 @@ export interface ProfileServiceOptions {
    * unsaved stand-in and `needsFirstPlayer` is true until `createPlayer` makes the first one. Without it (tests, dev pages) the repository makes "Player 1" or its seeds.
    */
   askFirstPlayer?: boolean;
+  /** Hears the open player at the start, at every change and at every switch: the game shows its texts as they chose (ft_0_18). */
+  onChanged?: (profile: ProfileData) => void;
 }
 
 
@@ -144,7 +154,7 @@ export class ProfileService {
   private readonly keyboardListeners: (() => void)[] = [];
   private readonly activeListeners: ((id: string) => void)[] = [];
   private constructor(private readonly options: ProfileServiceOptions, active: ProfileData, standIn: boolean, summaries: ProfileSummary[], damaged: readonly { id: string; name: string }[]) {
-    this.keeper = new PlayerKeeper({ repository: options.repository, lock: options.lock, onOpened: (profile) => this.adopt(profile) }, active, standIn);
+    this.keeper = new PlayerKeeper({ repository: options.repository, lock: options.lock, onOpened: (profile) => this.adopt(profile), onChanged: options.onChanged }, active, standIn);
     this.summaries = summaries;
     this.damagedSummaries = damaged;
     this.derived = deriveProgress(active, options.config);
@@ -255,6 +265,18 @@ export class ProfileService {
     return this.persist();
   }
 
+  /** How the game's texts look for the active player (ft_0_18.AC8): what they chose, else the page's language and its own case. */
+  get textChoice(): { language: Language; letterCase: LetterCaseChoice } {
+    const { language = pageLanguage(), letterCase } = this.active.settings.text ?? {};
+    return { language, letterCase: letterCase ?? (defaultLetterCase(language) === 'normal' ? 'normal' : 'smallCaps') };
+  }
+
+  /** Save the language or the letter case of the texts. False when the storage refused; it still holds for this session. */
+  async updateText(changes: TextChoice): Promise<boolean> {
+    this.active = { ...this.active, settings: { ...this.active.settings, text: { ...this.active.settings.text, ...changes } } };
+    return this.persist();
+  }
+
   /** The finger numbers setting: off; on the top note of a chord; or on every note of a chord. */
   get fingerNumbers(): FingerNumbers {
     if (!(this.active.settings.showFingers ?? false)) return 'off';
@@ -327,6 +349,17 @@ export class ProfileService {
     return this.persist();
   }
 
+  /** What the rhythm trainer keeps of the active player (ft_1_78 rules 7 and 9); the start for a new player. */
+  get rhythmProgress(): RhythmProgress {
+    return this.active.rhythm ?? START_RHYTHM;
+  }
+
+  /** Keep what the rhythm trainer keeps of the active player, and save; false when the save failed (it still holds for this session). */
+  async saveRhythm(progress: RhythmProgress): Promise<boolean> {
+    this.active = { ...this.active, rhythm: progress };
+    return this.persist();
+  }
+
   /** The active player's backing tracks (ft_1_81 rule 9); empty for a new player. */
   get backings(): BackingBook {
     return this.active.backings ?? EMPTY_BOOK;
@@ -357,6 +390,37 @@ export class ProfileService {
     }
     this.active = { ...this.active, sight: log };
     return { saved: await this.persist(), levelUp };
+  }
+
+  /** Whether the active player never met the piece, so its next whole play is a first sight (ft_1_49 rule 9). */
+  isUnseen(pieceId: string): boolean {
+    return unseenPiece(pieceId, this.active);
+  }
+
+  /** The game or the teacher played the piece to the active player: an unseen piece is one no more (ft_1_49 rule 9). False when the save failed. */
+  async markHeard(pieceId: string): Promise<boolean> {
+    if (!this.isUnseen(pieceId)) return true;
+    const log = this.sightLog;
+    this.active = { ...this.active, sight: { ...log, heard: [...(log.heard ?? []), pieceId] } };
+    return this.persist();
+  }
+
+  /** A piece's first sight by the active player, or null. */
+  pieceSight(pieceId: string): PieceSight | null {
+    return this.active.sight?.pieces?.find((p) => p.piece === pieceId) ?? null;
+  }
+
+  /**
+   * Keep a piece's first play as a first sight (ft_1_49 rules 9 and 11): once a piece in the log, with its evidence for
+   * sight-reading. It pays nothing here: the play itself pays as a new piece's (ft_0_10). False when a save failed.
+   */
+  async keepPieceSight(record: PieceSight): Promise<boolean> {
+    const log = addPieceSight(this.sightLog, record);
+    if (log === this.sightLog) return true;
+    this.active = { ...this.active, sight: log };
+    const saved = this.persist();
+    const kept = await this.addEvidence([{ at: record.at, topics: TRAINER_TOPICS.sight.every, source: 'piece', ref: `${record.piece}#sight`, items: record.notes, firstTry: record.right }]);
+    return (await saved) && kept;
   }
 
   /**
@@ -541,6 +605,28 @@ export class ProfileService {
     return this.persist();
   }
 
+  /** How far each written note's colours have faded for the active young player, by its place (ft_1_61 rule 17). */
+  get youngNotes(): NoteFades {
+    return this.active.youngNotes ?? {};
+  }
+
+  /** Keep how far the notes' colours have faded and save (ft_1_61 rule 17); false when the save failed. */
+  async keepYoungNotes(notes: NoteFades): Promise<boolean> {
+    this.active = { ...this.active, youngNotes: notes };
+    return this.persist();
+  }
+
+  /** The songs of the colour row the active player has learned, by song id (ft_1_61 rule 13). */
+  get youngSongs(): Readonly<Record<string, SongMark>> {
+    return this.active.youngSongs ?? {};
+  }
+
+  /** Keep a song of the colour row learned to its end, its best mark, and save; false when the save failed. */
+  async keepYoungSong(id: string, mark: SongMark): Promise<boolean> {
+    this.active = { ...this.active, youngSongs: { ...this.youngSongs, [id]: betterMark(this.youngSongs[id], mark) } };
+    return this.persist();
+  }
+
   /** Change the active player's letter naming (B or H, ft_0_17.AC4) and save; like `updateStaffGap`. */
   async updateNoteNaming(noteNaming: NoteNaming): Promise<boolean> {
     const value = profileSettingsSchema.shape.noteNaming.parse(noteNaming);
@@ -654,7 +740,9 @@ export class ProfileService {
     const whole = learnProgressSchema.safeParse(progress);
     const bare = { ...progress };
     delete bare.tests;
-    const checked = whole.success ? whole.data : learnProgressSchema.parse(bare);
+    const parsed = whole.success ? whole.data : learnProgressSchema.parse(bare);
+    // a stage holds its progress while its bars are played: a bar won in gold meanwhile is kept
+    const checked = withGold(parsed, pieceId, [], this.active.learning?.[pieceId]);
     this.active = { ...this.active, learning: { ...this.active.learning, [pieceId]: checked } };
     if (xp > 0) {
       const paid = addTrainerXp(this.active, 'repertoire', xp, this.options.config);
@@ -917,11 +1005,19 @@ export class ProfileService {
 
   /**
    * Add bar plays of a play to the active player's practice log and save (core_10). Nothing is written for an empty list.
-   * Section plays are kept here but never change the piece stats (core_04). False when the save failed.
+   * Section plays are kept here but never change the piece stats (core_04). A bar these plays raise to gold is kept with the
+   * piece's learning, since the log drops old plays (ft_1_32.AC4), as is one an older save shows gold only by its log. False when the save failed.
    */
   async recordBarPlays(plays: readonly BarPlay[]): Promise<boolean> {
     if (plays.length === 0) return true;
-    return this.keeper.writePlays({ ...this.active, practice: appendBarPlays(this.active.practice, plays, dayOf) }, plays);
+    const practice = appendBarPlays(this.active.practice, plays, dayOf);
+    let learning = this.active.learning;
+    for (const id of new Set(plays.map((play) => play.pieceId))) {
+      const kept = learning?.[id];
+      const now = kept && withGold(withGold(kept, id, this.active.practice.bars), id, practice.bars);
+      if (now && now !== kept) learning = { ...learning, [id]: now };
+    }
+    return this.keeper.writePlays({ ...this.active, practice, ...(learning ? { learning } : {}) }, plays);
   }
 
   /** Whether the power user's auto-player played in the last `ms` (ft_1_57): `main.ts` tells; never without one. */
@@ -949,10 +1045,16 @@ export class ProfileService {
     return (await this.keeper.read(id))?.practice ?? null;
   }
 
-  /** The rounds any player has played of the trainers a plan may ask for (core_16 rule 1), read only: First sight's counted passages, the ear trainer's sessions. */
+  /** Any player's First sight log and the piece they are learning, read only (ft_1_49 rule 13); null when their save cannot be read. */
+  async sightOf(id: string): Promise<{ log: SightLog; learned: string | null } | null> {
+    const profile = id === this.active.id ? this.active : await this.keeper.read(id).catch(() => null);
+    return profile ? { log: profile.sight ?? EMPTY_SIGHT_LOG, learned: learnedPiece(profile.learning) } : null;
+  }
+
+  /** The rounds any player has played of the trainers a plan may ask for (core_16 rule 1), read only: First sight's counted passages, the ear trainer's sessions, the rhythm trainer's rounds played to the end. */
   async trainerRoundsOf(id: string): Promise<Record<PlanTrainer, number>> {
     const profile = id === this.active.id ? this.active : await this.keeper.read(id);
-    return { sight: profile?.sight?.passages.length ?? 0, ear: (profile?.trainerSessions ?? []).filter((s) => s.trainer === 'ear').length };
+    return { sight: profile?.sight?.passages.length ?? 0, ear: (profile?.trainerSessions ?? []).filter((s) => s.trainer === 'ear').length, rhythm: profile?.rhythm?.rounds ?? 0 };
   }
 
   /**
@@ -998,6 +1100,12 @@ export class ProfileService {
     const estimate = skillChart(profile, deriveProgress(profile, this.options.config));
     const knowledge = await this.knowledgeOf(id);
     return knowledgeSkillChart(KNOWLEDGE_RULES.skills, skillBest(knowledge, KNOWLEDGE_RULES), currentSkills(knowledge, KNOWLEDGE_RULES, at), estimate);
+  }
+
+  /** Any player's songs of the colour row, grown key-light wait and notes' faded colours, read only (the teacher's young-player page, ft_1_61 rule 15); null when that save cannot be read. */
+  async youngProgressOf(id: string): Promise<{ readonly songs: Readonly<Record<string, SongMark>>; readonly lightWait: LightWait | undefined; readonly notes: NoteFades } | null> {
+    const profile = id === this.active.id ? this.active : await this.keeper.read(id);
+    return profile ? { songs: profile.youngSongs ?? {}, lightWait: profile.lightWait, notes: profile.youngNotes ?? {} } : null;
   }
 
   /** Any player's level (the teacher's key-light page, ft_Y_06): the active player's from memory, another's from its save; null when that save cannot be read. */

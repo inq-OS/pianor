@@ -4,8 +4,8 @@
  * leaves the rest out, so a person fixes the few listed places by hand; a caller that must refuse (the game importer,
  * slice 2) refuses when `problems` is not empty. Pure.
  *
- * Refused for the whole piece (no piece comes back): no hand to play, two parts for one hand, a meter other than 2/4, 3/4
- * or 4/4, a meter or key change. Per note: a length the editor has no button for (thirty-second,
+ * Refused for the whole piece (no piece comes back): no hand to play, two parts for one hand, a meter the piece maker
+ * does not write (`isMeter`), a meter or key change. Per note: a length the editor has no button for (thirty-second,
  * triplet, double dot), a start off the sixteenth grid, a note across a bar line, a double sharp or flat, a key off the EZ-220, two rhythms
  * at once in one hand; past the editor's last bar. Tempo changes, voices in unison and staccato, accent and fermata
  * marks are only warned about.

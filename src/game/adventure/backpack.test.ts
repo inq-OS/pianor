@@ -1,7 +1,7 @@
 // Covers ft_1_20 rule "The backpack" (each thing lies in the open bag as its picture, named in its tooltip) and ft_1_37.AC9 (keepsakes stack).
 import { describe, expect, it } from 'vitest';
 import type { WorldState } from '../../core/island/worldState';
-import { backpackOf } from './backpack';
+import { backpackOf, toolsCarried } from './backpack';
 import { bundlePicture, prizePicture } from '../ui/pixel/prizeArt';
 
 const world = (items: string[]) => ({ items }) as unknown as WorldState;
@@ -28,5 +28,14 @@ describe('the things in the backpack', () => {
   it('shows a thing with no picture of its own as the tied bundle', () => {
     expect(prizePicture('no-such-picture')).toBeNull();
     expect(bundlePicture().width).toBeGreaterThan(0);
+  });
+
+  it('ft_1_84.AC15 the tools lie there as far as their skills have grown them: the picture and the tooltip say how far', () => {
+    const levels = (level: number) => ({ reading: { level }, rhythm: { level: 1 }, technique: { level: 1 }, ear: { level: 9 }, theory: { level: 1 }, repertoire: { level: 1 } });
+    const now = toolsCarried(levels(1)), later = toolsCarried(levels(4));
+    expect(now.map((tool) => tool.tooltip)).toEqual(['Lamp (0/3)', 'Mallet (0/3)', 'Shell (3/3)']);
+    expect(later[0]!.tooltip).toBe('Lamp (2/3)');
+    expect(same(now[0]!.icon!, later[0]!.icon!)).toBe(false);
+    expect(same(now[1]!.icon!, later[1]!.icon!)).toBe(true);
   });
 });

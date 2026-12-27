@@ -1,0 +1,42 @@
+{
+  "id": "row-your-boat",
+  "title": "Row, Row, Row Your Boat",
+  "titles": {
+    "et": "Sõua, sõua paati"
+  },
+  "level": 5,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Row your boat",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Merrily",
+      "bars": [
+        5,
+        8
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "six-eight",
+    "two-hands",
+    "loud-and-soft"
+  ],
+  "source": "Traditional round (USA, words printed 1852), tune published 1881 by Eliphalet Oram Lyte (1842-1913), public domain; the left hand and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

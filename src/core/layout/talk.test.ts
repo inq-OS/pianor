@@ -106,6 +106,18 @@ describe('where the line floats: over the speaker\'s head, in the main area (MI2
     expect(spot.y + 20).toBe(60 - TALK.aboveHead);
   });
 
+  it('a line as high as the buttons in the top corners stands between them, so no letter is under a button', () => {
+    const area = { ...AREA, corners: { rows: 18, left: 28, right: 260 } }, size = { w: 195, h: 20 };
+    expect(lineSpot({ head: { x: 98, y: 39 }, size, area })).toEqual({ x: 28, y: 15 });
+    expect(lineSpot({ head: { x: 240, y: 39 }, size, area })).toEqual({ x: 65, y: 15 });
+    // lower than the buttons, or too wide to go between them, it stands as without them
+    expect(lineSpot({ head: { x: 98, y: 60 }, size, area })).toEqual({ x: TALK.margin, y: 36 });
+    expect(lineSpot({ head: { x: 98, y: 39 }, size: { w: 240, h: 20 }, area })).toEqual({ x: TALK.margin, y: 15 });
+    // with no room over the head nor between the buttons beside it, it goes under a button before it covers the face
+    const beside = lineSpot({ head: { x: 98, y: 20 }, size, area });
+    expect(beside.x).toBe(98 + TALK.besideHead);
+  });
+
   it('the student has no figure: their line rises from the band, centred at the foot of the picture', () => {
     const head = studentHead(AREA);
     expect(head).toEqual({ x: 160, y: AREA.h });

@@ -1,0 +1,41 @@
+{
+  "id": "accordionist-1",
+  "title": "Du, du liegst mir im Herzen",
+  "titles": {
+    "et": "Du, du liegst mir im Herzen"
+  },
+  "level": 5,
+  "status": "approved",
+  "difficulty": 1,
+  "hands": [
+    "RH"
+  ],
+  "phrases": [
+    {
+      "name": "First line",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Second line",
+      "bars": [
+        5,
+        8
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "phrase",
+    "accordionist"
+  ],
+  "source": "German folk song (about 1820, printed 1829), public domain; its first two lines, one dotted rhythm written even",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

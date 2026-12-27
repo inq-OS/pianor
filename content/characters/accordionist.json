@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "accordionist",
+  "kind": "visitor",
+  "name": { "kind": "generic", "name": "character.accordionist.name" },
+  "styles": ["folk"],
+  "musicTie": "character.accordionist.music",
+  "actor": "villager",
+  "conversation": "accordionist",
+  "phrases": { "1": ["accordionist-1"] },
+  "prizes": ["pearl-button"],
+  "lessons": ["talk.accordionist.who"],
+  "meet": { "practiceMinutes": 30, "cooldownCleanPlays": 3, "evening": "fisherman" },
+  "scenes": ["knoll", "crossroads", "plaza"],
+  "likes": { "village": 6 },
+  "habits": [
+    { "when": { "phases": ["dusk", "night"] }, "likes": { "fire": 4 } },
+    { "when": { "winds": [3] }, "likes": { "fire": 1, "village": 10 } }
+  ],
+  "places": { "knoll": "before-the-fire-left", "crossroads": "spot-4", "plaza": "before-the-shed" }
+}

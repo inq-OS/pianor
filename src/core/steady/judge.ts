@@ -35,7 +35,7 @@ export interface SteadyRun {
 }
 
 /** The round of `step` from the judge's events so far, `tune` played in Wait mode. */
-export function steadyRun(tune: Chart, events: readonly JudgeEvent[], step: SteadyStep): SteadyRun {
+export function steadyRun(tune: Chart, events: readonly JudgeEvent[], step: Pick<SteadyStep, 'band' | 'off'>): SteadyRun {
   // no pace is asked, so the first two notes set it
   const run = pulseRun(tune, events, null), over = events.some((e) => e.type === 'PieceCompleted');
   // before the first note there is no beat to lose

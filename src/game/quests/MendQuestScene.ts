@@ -5,13 +5,17 @@ import { afterMendRound, isMix, isSign, mendCounts, type MendStep } from '../../
 import { mendSteps } from '../../core/learn/mendQuest';
 import { afterMiss, type RowProgress } from '../../core/learn/rowQuest';
 import { SIDE_QUEST_RULES } from '../../core/learn/sideQuests';
+import type { KeyboardInput } from '../../io/keyboard';
+import { contextOf } from '../context';
 import { startScene } from '../scenes';
 import { SharpImage } from '../ui/sharp/SharpImage';
 import { slipMark } from '../ui/sharp/slipShapes';
-import { FourBarsScene, LISTEN_AFTER_MS, MARK, type FourBarsRound, type QuestKind } from './FourBarsScene';
+import { FourBarsScene, LISTEN_AFTER_MS, MARK, NO_KEYS, type FourBarsRound, type QuestKind } from './FourBarsScene';
 
 /** With no key for so long what is asked sounds again by itself, so the hands stay on the piano; this often, then it is quiet (ms, times). */
 const REMIND = { afterMs: 5000, times: 3 } as const;
+/** A key this long after a note has stopped sounding is still played along with it (ms). */
+const LATE_MS = 200;
 
 const sceneOf = (step: MendStep) => (isMix(step) ? 'mixedBars' : isSign(step) ? 'wrongSignature' : 'mend');
 
@@ -29,11 +33,16 @@ export abstract class MendQuestScene<S extends MendStep, R extends FourBarsRound
   private reminded = 0;
   /** Where what sounds now starts in the round, in ticks. */
   private soundsFrom = 0;
+  /** The keys sounding now, and those before them: one played along is no wrong answer. */
+  private sounding: readonly number[] = [];
+  private sounded: { readonly keys: readonly number[]; readonly untilMs: number } = { keys: [], untilMs: 0 };
 
   /** When what is asked first has sounded, in ms from the round's start. */
   protected abstract firstHeardMs(): number;
   /** The staff as it stands now, with the keys that count (`open`) or none. */
   protected abstract showStaff(): void;
+  /** The keys that are right now, for `heardKeys`. */
+  protected abstract rightKeys(): readonly number[];
   /** The bars of `written` that hold what is asked now; null once nothing is. */
   protected abstract askedBars(): { readonly from: number; readonly to: number } | null;
   /** The tick of `written` where what is asked now ends: what sounds again stops there. */
@@ -67,7 +76,33 @@ export abstract class MendQuestScene<S extends MendStep, R extends FourBarsRound
     this.wrong = 0;
     this.open = false;
     this.reminded = 0;
+    this.sounding = [];
+    this.sounded = { keys: [], untilMs: 0 };
     this.showStaff();
+  }
+
+  /** The keyboard as the staff's judge hears it once the keys count: a wrong key played along with what sounds is left out, and the tune goes on. */
+  protected heardKeys(): KeyboardInput {
+    return { ...NO_KEYS, onNote: (listener) => contextOf(this).keyboard.onNote((event) => {
+      if (event.kind === 'on' && !this.rightKeys().includes(event.midi) && this.playedAlong(event.midi)) {
+        this.leftOut?.(event.midi);
+        return;
+      }
+      listener(event);
+    }) };
+  }
+
+  /** The wrong key `midi` was played along and does not count. */
+  protected leftOut?(midi: number): void;
+
+  /** Whether `midi` sounds now or has just sounded. */
+  protected playedAlong(midi: number): boolean {
+    return this.sounding.includes(midi) || (performance.now() < this.sounded.untilMs && this.sounded.keys.includes(midi));
+  }
+
+  private soundsNow(keys: readonly number[]): void {
+    this.sounded = { keys: this.sounding, untilMs: performance.now() + LATE_MS };
+    this.sounding = keys;
   }
 
   protected listen(): void {
@@ -84,6 +119,7 @@ export abstract class MendQuestScene<S extends MendStep, R extends FourBarsRound
     this.heardFirst = null;
     this.hearAgain?.remove();
     this.hearAgain = null;
+    this.soundsNow([]);
     super.stopListening(keep);
   }
 
@@ -128,18 +164,25 @@ export abstract class MendQuestScene<S extends MendStep, R extends FourBarsRound
     this.playOut({ ...bars, notes: bars.notes.filter((n) => n.tick < until) }, () => { this.askedHeard(); this.remind(); });
   }
 
+  /** With no key for so long what is asked sounds again (ms). */
+  protected get remindAfterMs(): number {
+    return REMIND.afterMs;
+  }
+
   /** What is asked now sounds again if no key comes, a few times. */
   private remind(): void {
     if (this.reminded >= REMIND.times || !this.askedBars()) return;
     this.hearAgain?.remove();
-    this.hearAgain = this.listenSoon(REMIND.afterMs, () => { this.reminded += 1; this.hearAsked(); });
+    this.hearAgain = this.listenSoon(this.remindAfterMs, () => { this.reminded += 1; this.hearAsked(); });
   }
 
-  /** The notes of `written` sounding now when that changed: what sounds may be some of the bars only. */
+  /** The notes of `written` sounding now when that changed: what sounds may be some of the bars only. Asked every frame, whatever the scene shows of it. */
   protected soundingNow(): number[] | undefined {
     const { written } = this.round;
     const lit = this.phase === 'find' ? this.listenAlong?.changed() : undefined;
-    return lit?.map((i) => i + written.notes.findIndex((n) => n.tick >= this.soundsFrom));
+    const now = lit?.map((i) => i + written.notes.findIndex((n) => n.tick >= this.soundsFrom));
+    if (now) this.soundsNow(now.map((i) => written.notes[i]!.midi));
+    return now;
   }
 
   /** Everything is put right: the bars are played, at once so a quick student's next key is judged; not inside the judge's own call. */

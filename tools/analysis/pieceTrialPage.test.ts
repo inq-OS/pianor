@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { GateTrial, HeldStep, PieceTrial, PieceTrialRow, TempoTrialRow } from '../../src/core/autoplay';
-import { renderPieces, renderTempo } from './pieceTrialPage';
+import type { GateTrial, HeldStep, OrderTrialRow, PieceTrial, PieceTrialRow, TempoTrialRow } from '../../src/core/autoplay';
+import { renderOrders, renderPieces, renderTempo } from './pieceTrialPage';
 
 const row = (more: Partial<PieceTrialRow> = {}): PieceTrialRow => ({ days: 9, slowDays: 20, gaveUp: 0, unready: 0, runs: 300, nextDay: 0.94, weekLater: 0.93, ...more });
 const all = <T>(v: T) => ({ fading: v, 'two-store': v, 'known-or-not': v });
@@ -42,6 +42,16 @@ describe('the page of learners taken through pieces (ft_1_71)', () => {
     expect(text).toContain('over 60 / over 60 (75% not won)');
     expect(text).toContain('Before it they won the notes by the line on every run, or went on without after 60 days; the days');
     expect(renderPieces(setup, [trial])).toContain('seed 1. The line');
+  });
+
+  it('ft_1_71.AC9 holds Notes and Pulse in turn beside all of Notes first', () => {
+    const order = (more: Partial<OrderTrialRow> = {}): OrderTrialRow => ({ days: 9, slowDays: 60, gaveUp: 0.125, notesDays: 6, runs: 211.4, nextDay: 0.91, weekLater: 0.8, ...more });
+    const text = renderOrders(setup, [{ piece: 'march', orders: { turns: all(order()), 'notes-first': all(order({ days: 12, notesDays: 60 })) } }]);
+    expect(text).toContain('| march | in turn, as the game has it | 9 / over 60 (13% not won) |');
+    expect(text).toContain('| march | all of Notes first | 12 / over 60 (13% not won) |');
+    expect(text).toContain('| march | in turn, as the game has it | 6; 211 |');
+    expect(text).toContain('| march | all of Notes first | over 60; 211 |');
+    expect(text).toContain('| march | in turn, as the game has it | 91% / 80% |');
   });
 
   it('ft_1_71.AC9 shows the Tempo stage\'s days, its climb and why bars failed', () => {

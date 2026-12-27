@@ -1,6 +1,7 @@
 import { parseChart, type Chart, type PieceMeta } from '../core/chart';
 import { difficultyOf } from '../core/difficulty';
 import { GENERATOR_KINDS } from '../core/generate/generators';
+import { PARTS, isBandPart, partPieceId } from '../core/band/tune';
 import { offeredPieces, type Piece } from './pieceList';
 
 /** One compiled piece file as `virtual:pieces` gives it (`tools/vite-pieces.ts`). */
@@ -65,9 +66,16 @@ export class PieceCatalogue {
     return [...this.build().list];
   }
 
-  /** The offered piece with this id, if any; a song's chart id finds the whole song (ft_1_36 rule 7). */
+  /** The offered piece with this id, if any; a part of a band's tune (ft_1_83), which the lists leave to the band; a song's chart id finds the whole song (ft_1_36 rule 7). */
   find(chartId: string): Piece | undefined {
     return this.build().byId.get(chartId) ?? this.sources.songPiece?.(chartId);
+  }
+
+  /** The band's tunes whose four parts are all offered (ft_1_83), by id, the easiest tune part first. */
+  bandTunes(): string[] {
+    const { byId } = this.build(), end = '-tune';
+    const tunes = this.sources.files.filter(({ meta }) => isBandPart(meta) && meta.id.endsWith(end)).map(({ meta }) => ({ id: meta.id.slice(0, -end.length), level: meta.level }));
+    return tunes.filter(({ id }) => PARTS.every((part) => byId.has(partPieceId(id, part)))).sort((a, b) => a.level - b.level || a.id.localeCompare(b.id)).map(({ id }) => id);
   }
 
   /**
@@ -120,6 +128,7 @@ export class PieceCatalogue {
     if (this.offered && samePieces(this.offered.own, own)) return this.offered;
     const { files, showDrafts } = this.sources;
     const approvedHere = this.sources.approved?.() ?? new Set<string>();
+    const parts = new Set(files.filter(({ meta }) => isBandPart(meta)).map(({ meta }) => meta.id)), isPart = (p: Piece) => parts.has(p.chart.id);
     const compiled: Piece[] = files.map(({ meta, chart, difficulty }) => ({
       chart, status: approvedHere.has(meta.id) ? 'approved' : meta.status, level: meta.level, unlockLevel: meta.unlockLevel ?? meta.level, source: meta.source,
       styles: meta.styles, tags: meta.tags, ...(meta.composer === undefined ? {} : { composer: meta.composer }), ...(difficulty === undefined ? {} : { difficulty }),
@@ -127,8 +136,8 @@ export class PieceCatalogue {
     const samples: Piece[] = showDrafts
       ? this.devSamples().map((chart) => ({ chart, status: 'draft' as const, level: chart.level, unlockLevel: chart.level, source: 'dev sample' }))
       : [];
-    const list = offeredPieces([...compiled, ...samples, ...own.map(scored)], showDrafts);
-    this.offered = { own, list, byId: new Map(list.map((p) => [p.chart.id, p])), candidates: compiled.filter((p) => p.status === 'draft') };
+    const offered = offeredPieces([...compiled, ...samples, ...own.map(scored)], showDrafts), list = offered.filter((p) => !isPart(p));
+    this.offered = { own, list, byId: new Map(offered.map((p) => [p.chart.id, p])), candidates: compiled.filter((p) => p.status === 'draft' && !isPart(p)) };
     return this.offered;
   }
 }

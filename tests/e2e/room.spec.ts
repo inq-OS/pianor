@@ -465,7 +465,7 @@ test.describe('the player room', () => {
   test('ft_1_08.AC11 the stand opens a panel over the room, not darkened, with one picture per trainer whose names are not written; the keyboard reaches only them', async ({ page }) => {
     const errors = await toRoom(page);
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Exercises'));
-    await expect.poll(() => standState(page)).toEqual({ open: true, pictures: ['stand:notes', 'stand:ear', 'stand:shapes', 'stand:chords', 'stand:touch', 'stand:colours', 'stand:sight', 'stand:transpose', 'stand:ending', 'stand:modes', 'stand:steady', 'stand:backing', 'stand:lessons'], darkened: false, reach: ['Note names', 'Ear training', 'Scales and chords', 'Chord from its name', 'Touch: portato, staccato, legato', 'Colors in a row', 'First sight', 'Transpose: move the tune', 'Endings: bring the tune home', 'Major and minor: change the tune', 'A steady beat: play the tune evenly', 'Backing tracks: play along or make your own', 'Lessons'] });
+    await expect.poll(() => standState(page)).toEqual({ open: true, pictures: ['stand:notes', 'stand:ear', 'stand:shapes', 'stand:chords', 'stand:touch', 'stand:colours', 'stand:sight', 'stand:transpose', 'stand:ending', 'stand:modes', 'stand:steady', 'stand:rhythm', 'stand:backing', 'stand:lessons'], darkened: false, reach: ['Note names', 'Ear training', 'Scales and chords', 'Chord from its name', 'Touch: portato, staccato, legato', 'Colors in a row', 'First sight', 'Transpose: move the tune', 'Endings: bring the tune home', 'Major and minor: change the tune', 'A steady beat: play the tune evenly', 'Rhythm: hear it, tap it, play it', 'Backing tracks: play along or make your own', 'Lessons'] });
     // still the room, with no text under the pictures
     expect(await page.evaluate(() => window.__game.scene.getScenes(true).map((x) => x.scene.key))).toContain('profile');
     const texts = await sceneTexts(page, 'profile');
@@ -707,9 +707,9 @@ test.describe('an assigned lesson in the room (core_16 rule 6)', () => {
     });
     await waitForScene(page, 'profile');
     await expect.poll(() => roomTalk(page)).not.toBeNull();
-    expect((await readTalk(page)).map((l) => l.text)).toContain('Half steps: due in 3 days.');
+    expect((await readTalk(page)).map((l) => l.text)).toContain('Black keys in twos and threes: due in 3 days.');
     const phone = () => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { phoneNow: unknown }).phoneNow);
-    expect(await phone()).toEqual({ kind: 'lesson', id: 'half-step', ringing: true });
+    expect(await phone()).toEqual({ kind: 'lesson', id: 'black-keys', ringing: true });
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'The telephone rings: the teacher has a new lesson'));
     await waitForScene(page, 'lesson');
     expectNoErrors(errors);
@@ -726,7 +726,7 @@ test.describe('Kiur offers the road\'s next step (ft_1_45 rule 5)', () => {
     await clickButton(page, 'profiles', 0);
     await waitForScene(page, 'profile');
     await expect.poll(() => roomTalk(page)).not.toBeNull();
-    expect((await roomTalk(page))!.text).toBe('Next on your road: Half steps.');
+    expect((await roomTalk(page))!.text).toBe('Next on your road: Black keys in twos and threes.');
     await pressTalk(page);
     await waitForScene(page, 'lesson');
     expectNoErrors(errors);

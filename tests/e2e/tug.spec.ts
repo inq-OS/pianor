@@ -1,7 +1,7 @@
 // Covers ft_1_21.AC2, AC4, AC5, AC7, AC8, AC15 and AC16: the tug opened from Puuvaim's conversation, over the knoll.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { activeScenes, becomePowerUser, buttonPoint, clickButton, expectNoErrors, letGameRun, openGame, playWithVirtualPiano, sceneButton, showMenuPageWith, waitForScene, type PageErrors } from './helpers';
+import { activeScenes, becomePowerUser, buttonPoint, clickButton, expectNoErrors, letGameRun, loudnessesOf, openGame, playWithVirtualPiano, sceneButton, showMenuPageWith, waitForScene, type PageErrors } from './helpers';
 
 interface TugView { who: 'character' | 'student' | null; turn: number; standing: number; outcome?: 'won' | 'lost' | 'left'; saying: string | null; page: number; closing: boolean; level: number; mode: 'wait' | 'tempo'; nudging: boolean; staff: { turns: number[]; notes: number } | null; live: { right: number; wrong: number } }
 interface TalkState { showing: 'line' | 'student' | 'choices'; node: string }
@@ -135,6 +135,7 @@ test.describe('the tug in the knoll (ft_1_21)', () => {
   test('ft_1_21.AC16 the tug opens from the conversation; ft_1_21.AC5 three won phrases win it; ft_1_21.AC15 the plain oak leaf, the first rung of its ladder (ft_1_21.AC18), is given and stands in the band', async ({ page }) => {
     const errors = await openTug(page);
     expect(await tug(page)).toMatchObject({ who: 'character', standing: 0 });
+    expect(await loudnessesOf(page, knoll, 'tug')).toBeGreaterThan(1); // by his nature (ft_1_82.AC15)
     const first = await round(page, PHRASE);
     // ft_1_21.AC7 the fact after the phrase: the notes right first try
     expect(first).toMatchObject({ standing: 1, saying: '5/5' });

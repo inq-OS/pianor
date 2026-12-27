@@ -1,5 +1,6 @@
 import type { DayString, PieceId } from '../../core/contracts';
 import type { Curriculum } from '../../core/curriculum/curriculum';
+import { turned, type Dial, type Dials, type Nature } from '../../core/character/nature';
 import { ALL_WEEKDAYS, castSettingOf, DEFAULT_NEEDINESS, NEEDINESS, neededShare, setCast, type CastHolder, type CastSetting, type HourWindow } from '../../core/island/cast';
 import { hoursOn, JITTER_STEPS, setHour } from '../../core/island/castHours';
 import type { PresenceRules } from '../../core/island/presenceRules';
@@ -17,9 +18,10 @@ import { WEEK_ORDER } from './testsForm';
 export type CastKind = 'character' | 'wanderer';
 /**
  * `when`: its days, hours, how often and the variance in one line, opening the week's grid (ft_1_50.AC8);
- * `hard`: how hard the piece it plays is, with Easier and Harder (the admin's dashboard only, ft_1_50).
+ * `hard`: how hard the piece it plays is, with Easier and Harder (the admin's dashboard only, ft_1_50);
+ * `nature`: how it plays into the music, opening its dials (the admin's dashboard only, ft_1_82 rule 3).
  */
-export type CastLine = 'on' | 'when' | 'piece' | 'hard' | 'needy' | 'send';
+export type CastLine = 'on' | 'when' | 'piece' | 'hard' | 'nature' | 'needy' | 'send';
 
 /** The lines of a character's or a wanderer's page, top to bottom. A wanderer comes when sent, or by itself with an ailment (ft_1_73): no days, hours or chance. */
 export function castLines(kind: CastKind): CastLine[] {
@@ -119,6 +121,16 @@ export function stepNeediness<T extends CastHolder>(curriculum: T, id: string, b
 /** The piece it teaches (a character) or asks for (a wanderer); undefined is the one under it: its own, or a learned one. */
 export function withPiece<T extends CastHolder>(curriculum: T, id: string, piece: PieceId | undefined, base: CastSetting = {}): T {
   return setCast(curriculum, id, { piece: piece === base.piece ? undefined : piece });
+}
+
+/** One of its dials turned (ft_1_82 rule 3); one back at the character's `own` is dropped. */
+export function withDial<T extends CastHolder>(curriculum: T, id: string, dial: Dial, value: number, own: Dials): T {
+  return setCast(curriculum, id, { nature: turned(curriculum.cast?.characters?.[id]?.nature, dial, value, own) });
+}
+
+/** Every dial as in `nature`: the saved ones, or none for the character's own. */
+export function withNature<T extends CastHolder>(curriculum: T, id: string, nature?: Nature): T {
+  return setCast(curriculum, id, { nature });
 }
 
 export function sentToday(curriculum: CastHolder, id: string, today: DayString): boolean {

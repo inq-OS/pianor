@@ -18,6 +18,8 @@ The pipeline: write or generate `piece.abc` and `piece.meta.json`, run `npm run 
 | [au09](au09-preview-tool.md) | The preview tool (`piece:preview`) |
 | [au10](au10-review-board.md) | The review board (`piece:board`): look, listen and approve drafts from a phone |
 | [au11](au11-songs.md) | Song files (`content/songs/<id>/song.json`): a tree of pieces, groups, links and blanks with the song's tempo, key and meter |
+| [au12](au12-story.md) | The adventure's parts (`content/story/*.story`): puzzles, clues and bottlenecks as a text file, and the check that nobody gets stuck |
+| [au13](au13-band-tunes.md) | Tunes of the student's band (`content/band/<id>/`): four jobs at two levels in one ABC file, cut into eight one-hand pieces |
 <!-- /docs:index -->
 
 ## Ways to create pieces

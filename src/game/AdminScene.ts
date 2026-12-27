@@ -28,10 +28,10 @@ const GAP = 4;
 const HEAD_HEIGHT = 11;
 const SECTION_GAP = 4;
 
-const PIANO_LABELS: Record<PianoSoundKind, StringKey> = { full: 'adminPages.pianoFull', light: 'adminPages.pianoLight', keyboard: 'adminPages.pianoKeyboard' };
+const PIANO_LABELS: Record<PianoSoundKind, StringKey> = { auto: 'adminPages.pianoAuto', full: 'adminPages.pianoFull', light: 'adminPages.pianoLight', keyboard: 'adminPages.pianoKeyboard' };
 const KEYBOARD_LABELS: Record<KeyboardChoice, StringKey> = { 'ez-220': 'adminPages.keyboardEz220', acoustic: 'adminPages.keyboardAcoustic' };
 const LATE_LABELS: Record<LateLightShare, StringKey> = { 0.25: 'adminPages.lateLight25', 0.5: 'adminPages.lateLight50', 0.75: 'adminPages.lateLight75', 1: 'adminPages.lateLight100' };
-const PIANO_NOTES: Record<PianoSoundKind, StringKey> = { full: 'adminPages.pianoFullNote', light: 'adminPages.pianoLightNote', keyboard: 'adminPages.pianoKeyboardNote' };
+const PIANO_NOTES: Record<PianoSoundKind, StringKey> = { auto: 'adminPages.pianoAutoNote', full: 'adminPages.pianoFullNote', light: 'adminPages.pianoLightNote', keyboard: 'adminPages.pianoKeyboardNote' };
 
 /** The dev pages (`?demo=…`, `?autoplay=1`) open only in a dev server, so they are left out of a production build. */
 const DEV_PAGES = [
@@ -111,7 +111,7 @@ export class AdminScene extends AdminAskScene {
     const device: FlowCell[] = [
       { label: t('adminPages.spike'), icon: ICONS.freePlay, onClick: () => this.open('spike.html') },
       { label: t('admin.password'), icon: ICONS.admin, onClick: () => startScene(this, 'adminPassword') },
-      // the piano (ft_0_07.AC3, AC4): full samples, light ones (short and mono), or the attached EZ-220; switched while the game runs
+      // the piano (ft_0_07.AC3, AC4, AC6): by itself, full samples, light ones (short and mono), or the attached EZ-220; switched while the game runs
       {
         label: t(PIANO_LABELS[sound]), icon: ICONS.ear,
         onClick: () => {

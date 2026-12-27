@@ -1,47 +1,62 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { FakeContext } from '../../../tests/helpers/fakeAudio';
-import { Band, BASS_MIDIS, GUITAR_MIDIS } from './Band';
+import { ARCHTOP, Band, BASS_MIDIS, NYLON } from './Band';
+import type { Recordings } from './SamplerPiano';
 
 describe('Band (ft_1_81 rule 5)', () => {
-  const files = [...GUITAR_MIDIS.map((m) => `guitar/${m}`), ...BASS_MIDIS.map((m) => `bass/${m}`)].flatMap((f) => [`${f}-1.mp3`, `${f}-2.mp3`]);
+  const filesOf = (folder: string, of: Recordings) => of.midis
+    .flatMap((m) => [...(of.strokes ?? [0]).flatMap((_, stroke) => of.names(m, stroke)), ...(of.stopped?.names(m) ?? [])]).map((name) => `${folder}/${name}.mp3`);
+  const bass = BASS_MIDIS.flatMap((m) => [`bass/${m}-1.mp3`, `bass/${m}-2.mp3`]);
+  const guitars = { nylon: filesOf('nylon', NYLON), jazz: filesOf('jazz', ARCHTOP), acoustic: filesOf('acoustic', ARCHTOP) };
+  const files = [...bass, ...Object.values(guitars).flat()];
 
   it('ft_1_81.AC5 every recording it asks for is in the game', () => {
     expect(files.filter((f) => !existsSync(`public/audio/${f}`))).toEqual([]);
   });
 
-  it('fetches nothing before it is asked, then both instruments and the piano, and takes turns among a note\'s takes', async () => {
+  it('ft_1_81.AC5 fetches nothing before it is asked, then the bass, the piano and the one guitar, and takes turns among a note\'s takes', async () => {
     const context = new FakeContext();
     const asked: string[] = [];
     const fetchFn = ((url: string) => {
       asked.push(url);
-      const take = url.endsWith('-2.mp3') ? 2 : 1;
+      const take = Number(/-(\d)\.mp3$/.exec(url)?.[1] ?? 1);
       return Promise.resolve({ ok: true, arrayBuffer: () => Promise.resolve(new ArrayBuffer(take)) });
     }) as unknown as typeof fetch;
     const band = new Band(context as unknown as AudioContext, { baseUrl: '/audio/', pianoUrl: '/piano/', output: context.createGain() as unknown as AudioNode, fetchFn });
     expect(asked).toEqual([]);
-    await band.load();
-    expect(asked).toEqual(expect.arrayContaining(files.map((f) => `/audio/${f}`)));
+    await band.load('jazz');
+    expect(asked).toEqual(expect.arrayContaining([...bass, ...guitars.jazz].map((f) => `/audio/${f}`)));
+    expect(asked.filter((url) => url.includes('/nylon/') || url.includes('/acoustic/'))).toEqual([]);
     expect(asked.some((url) => url.startsWith('/piano/'))).toBe(true);
-    for (const player of [band.guitar, band.piano, band.bass]) expect(player.loaded).toBe(true);
-    for (let i = 0; i < 3; i++) band.guitar.noteOn(60, 80);
-    expect(context.sources.map((s) => (s.buffer as { id: number }).id)).toEqual([1, 2, 1]);
+    for (const player of [band.guitars.jazz, band.piano, band.bass]) expect(player.loaded).toBe(true);
+    for (let i = 0; i < 3; i++) band.guitars.jazz.noteOn(60, 80);
+    expect(context.sources.map((s) => (s.buffer as { id: number }).id)).toEqual([1, 2, 3]);
   });
 
-  it('ft_1_81.AC13 a soft stroke of the guitar is darker than a hard one, and the two instruments stand apart', async () => {
+  it('ft_1_81.AC13 a soft, a middle and a hard stroke of the guitar are three recordings, and the two instruments stand apart', async () => {
     const context = new FakeContext();
-    const fetchFn = (() => Promise.resolve({ ok: true, arrayBuffer: () => Promise.resolve(new ArrayBuffer(1)) })) as unknown as typeof fetch;
+    // the fake knows a recording by its length
+    const length = (url: string) => ['-soft-', '-mid-', '-hard-', '-stop-'].findIndex((kind) => url.includes(kind)) + 1;
+    const fetchFn = ((url: string) => Promise.resolve({ ok: true, arrayBuffer: () => Promise.resolve(new ArrayBuffer(length(url))) })) as unknown as typeof fetch;
     const band = new Band(context as unknown as AudioContext, { baseUrl: '/audio/', pianoUrl: '/piano/', output: context.createGain() as unknown as AudioNode, fetchFn });
-    await band.load();
-    band.guitar.noteOn(60, 30);
-    band.guitar.noteOn(64, 100);
-    band.bass.noteOn(36, 72);
-    const [soft, hard] = context.filters.map((f) => f.frequency.value);
-    expect(soft).toBeLessThan(hard!);
-    // the bass and the piano are heard as they were recorded
-    expect(context.filters).toHaveLength(2);
+    await band.load('jazz');
+    for (const velocity of [30, 72, 100]) band.guitars.jazz.noteOn(60, velocity);
+    expect(context.sources.map((s) => (s.buffer as { id: number }).id)).toEqual([1, 2, 3]);
     const [left, right] = context.panners.map((p) => p.pan.value).sort((a, b) => a - b);
     expect(left).toBeLessThan(0);
     expect(right).toBeGreaterThan(0);
+  });
+
+  it('ft_1_81.AC13 the nylon guitar, recorded once at one loudness, is duller struck softly and borrows its neighbour\'s recording struck again', async () => {
+    const context = new FakeContext();
+    const fetchFn = ((url: string) => Promise.resolve({ ok: true, arrayBuffer: () => Promise.resolve(new ArrayBuffer(Number(/(\d+)\.mp3$/.exec(url)?.[1] ?? 1))) })) as unknown as typeof fetch;
+    const band = new Band(context as unknown as AudioContext, { baseUrl: '/audio/', pianoUrl: '/piano/', output: context.createGain() as unknown as AudioNode, fetchFn });
+    Object.assign(context, { sampleRate: 48000 });
+    await band.load('nylon');
+    for (const velocity of [30, 80, 80]) band.guitars.nylon.noteOn(60, velocity);
+    expect(context.sources.map((s) => (s.buffer as { id: number }).id)).toEqual([60, 59, 60]);
+    const [soft, hard] = context.filters.map((f) => f.frequency.value);
+    expect(soft).toBeLessThan(hard!);
   });
 });

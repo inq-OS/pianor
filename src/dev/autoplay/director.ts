@@ -457,7 +457,8 @@ export function startAutoplay(options: AutoplayOptions): AutoplayHandle {
     }
     await waitUntil('the tug', () => {
       if (place.tugState) return true;
-      place.pressTalk();
+      // the choice may lead to one more list first
+      if (!place.chooseTug()) place.pressTalk();
       return undefined;
     });
     status.run = 1;

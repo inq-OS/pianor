@@ -3,6 +3,8 @@ import { FakeContext, fakeFetch } from '../../../tests/helpers/fakeAudio';
 import { KeyboardPiano, type NoteOutput } from '../midi/KeyboardPiano';
 import { RoutedPiano, type RoutedPianoOptions } from './RoutedPiano';
 import { SamplerPiano } from './SamplerPiano';
+import { EZ220_PROFILE, UNKNOWN_PROFILE, YDP166_PROFILE } from '../midi/keyboardProfiles';
+import { CLICK_FROM } from '../../core/transport/latency';
 
 class FakeOut implements NoteOutput {
   readonly sent: number[][] = [];
@@ -17,7 +19,7 @@ function setup(options: RoutedPianoOptions = {}) {
   const samples = new SamplerPiano(ctx.asAudioContext(), {
     baseUrl: '/a/', deferLoad: true, fetchFn: ((u: RequestInfo | URL) => (fetched++, fetchFn(u))),
   });
-  const piano = new RoutedPiano(samples, new KeyboardPiano({ songNowMs: () => 0, domNowMs: () => 0 }), options);
+  const piano = new RoutedPiano(samples, new KeyboardPiano({ toDomTime: (ms) => ms, domNowMs: () => 0 }), options);
   return { ctx, samples, piano, fetched: () => fetched };
 }
 
@@ -104,5 +106,69 @@ describe('the piano the game plays: samples or the EZ-220 (ft_0_07.AC4)', () => 
     piano.setVolume(1);
     piano.allNotesOff();
     expect(out.sent).toEqual([[0xb1, 7, 127], [0xb1, 123, 0]]);
+  });
+});
+
+describe('the piano and the click by themselves (ft_0_07.AC6, AC7)', () => {
+  it('ft_0_07.AC6 auto plays on the EZ-220 once it is there, and loads no samples', async () => {
+    const { piano, fetched } = setup({ waitForSound: true });
+    await piano.setSound('auto');
+    const out = new FakeOut();
+    piano.attachKeyboard(out, EZ220_PROFILE);
+    piano.noteOn(60, 80);
+    expect(out.notes()).toEqual([[0x91, 60, 80]]);
+    expect(fetched()).toBe(0);
+  });
+
+  it('ft_0_07.AC6 auto stays on the samples with a keyboard whose sound is not verified, and the chosen keyboard sound takes any', async () => {
+    for (const profile of [UNKNOWN_PROFILE, YDP166_PROFILE]) {
+      const { piano, fetched } = setup({ sound: 'auto' });
+      const out = new FakeOut();
+      piano.attachKeyboard(out, profile);
+      expect(piano.playsOnKeyboard).toBe(false);
+      await piano.ready;
+      expect(fetched()).toBe(21);
+      await piano.setSound('keyboard');
+      expect(piano.playsOnKeyboard).toBe(true);
+    }
+  });
+
+  it('ft_0_07.AC6 a browser that does not settle MIDI keeps nobody without a sound, and the keyboard still takes over', async () => {
+    const { piano, ctx } = setup({ sound: 'auto' });
+    piano.stopWaiting();
+    await piano.ready;
+    piano.noteOn(60, 80);
+    expect(ctx.sources).toHaveLength(1);
+    piano.attachKeyboard(new FakeOut(), EZ220_PROFILE);
+    expect(piano.playsOnKeyboard).toBe(true);
+  });
+
+  it('ft_0_07.AC6 the EZ-220 leaving and coming back in a piece moves the notes with it', async () => {
+    const { piano, ctx } = setup({ sound: 'auto' });
+    const out = new FakeOut();
+    piano.attachKeyboard(out, EZ220_PROFILE);
+    piano.attachKeyboard(null);
+    await piano.ready;
+    piano.noteOn(60, 80);
+    expect(ctx.sources).toHaveLength(1);
+    piano.attachKeyboard(out, EZ220_PROFILE);
+    expect(ctx.sources[0]!.stoppedAt).not.toBeNull();
+    piano.noteOn(62, 80);
+    expect(out.notes()).toEqual([[0x91, 62, 80]]);
+  });
+
+  it('ft_0_07.AC7 the click follows the piano, and the keys\' delay follows the click', async () => {
+    const { piano } = setup({ sound: 'auto' });
+    expect(piano.click(true, 0)).toBe(false);
+    const out = new FakeOut();
+    piano.attachKeyboard(out, EZ220_PROFILE);
+    expect(piano.click(true, 0)).toBe(true);
+    expect(CLICK_FROM.keyboard).toBe(true);
+    await piano.setSound('full');
+    expect(piano.click(true, 0)).toBe(false);
+    expect(CLICK_FROM.keyboard).toBe(false);
+    await piano.setSound('auto');
+    piano.attachKeyboard(null);
+    expect(CLICK_FROM.keyboard).toBe(false);
   });
 });

@@ -3,32 +3,33 @@ import levelsJson from '../../content/curriculum/levels.json';
 import progressionJson from '../../content/curriculum/progression.json';
 import sightJson from '../../content/trainer/sight.json';
 import { keyName } from '../core/editor/key';
-import { levelsFileSchema, type Chart } from '../core/chart';
+import { levelsFileSchema } from '../core/chart';
 import type { JudgeEvent } from '../core/judge';
 import { coverSpans, type CoverMode } from '../core/layout/sightCover';
 import { parseProgressionConfig } from '../core/progression/config';
-import { referenceWindows } from '../core/generate/similarity';
-import { baselineDue, pulseShare } from '../core/sight/log';
+import { baselineDue, localDay, pulseShare } from '../core/sight/log';
 import { sightMeasures, type SightMeasures } from '../core/sight/measures';
-import { composePassage, focusId, pieceTraits, type Passage, type SightFocus } from '../core/sight/passage';
-import { barMarks, chosenFrame, countPassage, learnedPiece, type BarMark, type CountedPassage } from '../core/sight/round';
+import { countsFor, sightToday, type SightTask } from '../core/sight/assigned';
+import { focusId } from '../core/sight/focus';
+import { composePassage, pieceTraits, type Passage, type SightFocus } from '../core/sight/passage';
+import { barMarks, chosenFrame, countPassage, learnedPiece, type CountedPassage } from '../core/sight/round';
 import { afterFirstSight, firstSightQuest } from '../core/learn/sideQuests';
 import type { SightLog } from '../core/sight/log';
 import { parseSightRules } from '../core/sight/rules';
 import { heldFrame, type Frame } from '../core/sight/staircase';
 import { displayText } from '../core/text/language';
 import { t } from '../core/text/strings';
-import type { PoolContext } from '../core/templates';
+import { trainerRound } from '../core/knowledge/trainerTopics';
 import { contextOf } from './context';
-import { GENERATOR_LADDERS, generatorContext } from './generatorContent';
+import { TRAINER_TOPICS } from './lessonContent';
+import { GENERATOR_LADDERS, passageContext } from './generatorContent';
 import { PlaySession } from './practice/PlaySession';
 import { watchKeyBash } from './practice/bashDoor';
 import { CANCELLED, openOverlay, startScene } from './scenes';
-import { createBitmap } from './ui/pixel/bitmap';
 import { C } from './ui/pixel/palette';
 import { PixelImage } from './ui/pixel/PixelObjects';
 import { PixelScene, type MarkPart, type MenuItem, type ToolbarItem } from './ui/pixel/PixelScene';
-import { SIGHT_ICONS } from './ui/pixel/sightArt';
+import { barStrip, SIGHT_ICONS } from './ui/pixel/sightArt';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 
 const LEVELS = levelsFileSchema.parse(levelsJson).levels;
@@ -40,13 +41,12 @@ const XP_RULES = parseProgressionConfig(progressionJson).sight;
 const NUMBERS_Y = 4;
 const STRIP_Y = 15;
 const STAFF_TOP = 22;
-/** A bar of the strip, in art pixels, and the gap between bars. */
-const STRIP_BAR = { w: 10, h: 4, gap: 2 };
-const STRIP_COLOUR: Readonly<Record<BarMark, number>> = { good: C.green, mid: C.gold, low: C.red };
 /** After a passage a key starts the next one, once the numbers had time to be read and not with a key still being let go (ms of wall time). */
 const AGAIN_PAUSE_MS = 2000;
 /** A frame changed by the wheel writes its passage once the turning stops, so one turn gives one passage (ms). */
 const FRAME_SETTLE_MS = 400;
+/** The teacher's task and its count, beside Back on the strip's line. */
+const TASK = { x: 30, y: 13 };
 /** A level reached, at the right of the numbers. */
 const LEVEL_RIGHT = 18;
 /** The widest intervals the focus offers, in steps of the scale: a second, a third, a fourth, a fifth, an octave. */
@@ -70,18 +70,13 @@ interface FocusChoice {
   chromatic: boolean;
 }
 
+const ANY_FOCUS: FocusChoice = { kind: 'any', widest: 2, fifths: 0, chromatic: false };
+
 /** The result of the passage just played: its measures and, on its first play, what was counted. */
 interface PlayResult {
   measures: SightMeasures;
   counted: CountedPassage | null;
   levelUp: readonly MarkPart[] | null;
-}
-
-/** The phrase generator's content with the runs of eight notes of the hand-written pieces (`referenceWindows`), read once a page load. */
-let cache: { charts: readonly Chart[]; context: PoolContext } | null = null;
-function contentAvoiding(charts: readonly Chart[]): PoolContext {
-  if (cache?.charts.length !== charts.length || cache.charts.some((c, i) => c !== charts[i])) cache = { charts, context: generatorContext(referenceWindows(charts)) };
-  return cache.context;
 }
 
 /**
@@ -100,7 +95,7 @@ export class FirstSightScene extends PixelScene {
   protected override keyboardNavigation = false;
 
   private frame!: Frame;
-  private focus: FocusChoice = { kind: 'any', widest: 2, fifths: 0, chromatic: false };
+  private focus: FocusChoice = ANY_FOCUS;
   private cover: CoverMode = 'none';
   /** The cover of the play on screen, fixed at its first key so the record says what was played with. */
   private playCover: CoverMode = 'none';
@@ -124,6 +119,8 @@ export class FirstSightScene extends PixelScene {
   /** The piece of the quest this was opened from, else null: the piece being learned gives the piece focus (d335). */
   private questPiece: string | null = null;
   private backTo: 'pieceMap' | 'profile' = 'profile';
+  /** What the teacher asks of the trainer a day (rule 13); null when nothing. */
+  private task: SightTask | null = null;
 
   constructor() {
     super('firstSight');
@@ -137,8 +134,10 @@ export class FirstSightScene extends PixelScene {
   override create(): void {
     const { profiles } = contextOf(this);
     this.frame = heldFrame(profiles.sightLog.frame, RULES);
+    // the scene is used again: nothing of the last player's task or its focus stays
+    this.task = null;
     // while a piece is being learned, passages like it come first (d335)
-    if (this.learnedTraits()) this.focus = { ...this.focus, kind: 'piece' };
+    this.focus = { ...ANY_FOCUS, kind: this.learnedTraits() ? 'piece' : 'any' };
     this.result = null;
     this.baseline = null;
     this.input.keyboard?.on('keydown-ESC', () => this.leave());
@@ -156,6 +155,7 @@ export class FirstSightScene extends PixelScene {
     });
     this.newPassage(false);
     super.create();
+    void this.readTask();
   }
 
   protected override back(): void {
@@ -170,6 +170,7 @@ export class FirstSightScene extends PixelScene {
     const { width, scale } = this.px;
     const { profiles } = contextOf(this);
     this.sky();
+    this.drawTask();
     const result = this.result;
     if (result) this.drawNumbers(result);
     else if (this.baseline) this.markLine(width / 2, NUMBERS_Y, [SIGHT_ICONS.baseline, displayText(t('sight.count', { n: this.baseline.done, of: RULES.baseline.passages }))], C.white);
@@ -184,6 +185,33 @@ export class FirstSightScene extends PixelScene {
     this.coverNow();
   }
 
+  /**
+   * The teacher's task (rule 13), read once the screen stands: the trainer opens at its focus, unless a piece's quest set
+   * one or the student was quicker, with a choice of their own or a key. The student may read anything else as well (d305).
+   */
+  private async readTask(): Promise<void> {
+    const { profiles } = contextOf(this);
+    const { passage } = this;
+    const curriculum = await profiles.curriculumOf(profiles.profile.id).catch(() => null);
+    if (!this.scene.isActive()) return;
+    this.task = curriculum?.sight ?? null;
+    if (this.task === null) return;
+    const untouched = this.passage === passage && this.session?.transport?.started === false && this.settle === null && this.baseline === null;
+    if (this.questPiece !== null || !untouched) this.redraw();
+    else this.setFocus(this.task.focus.kind === 'piece' && !this.learnedTraits() ? { kind: 'any' } : this.task.focus);
+  }
+
+  /** The teacher's sheet with the day's passages read of those asked, beside Back; gold once they are done. */
+  private drawTask(): void {
+    if (this.task === null || this.baseline !== null) return;
+    const { profiles } = contextOf(this);
+    const { done, of } = sightToday(this.task, profiles.sightLog, localDay(new Date()));
+    const parts: MarkPart[] = [TOOL_ICONS.homework, displayText(t('sight.count', { n: done, of }))];
+    // dim while the student reads something else, which the count does not take
+    const other = !countsFor(this.task, { focus: focusId(this.passageFocus()), noPiece: this.learnedTraits() === null });
+    this.markLine(TASK.x + this.markWidth(parts) / 2, TASK.y, parts, done >= of ? C.gold : other ? C.lock : C.white);
+  }
+
   /** The numbers after a passage (rule 8): right on time, pulse kept, recovery, the XP, and the strip of bars under them. */
   private drawNumbers({ measures, counted }: PlayResult): void {
     const { width } = this.px;
@@ -195,12 +223,8 @@ export class FirstSightScene extends PixelScene {
     if (counted) parts.push('  ', displayText(t('sight.xp', { xp: counted.xp.total })));
     this.markLine(width / 2, NUMBERS_Y, parts, C.white);
     const marks = barMarks(measures, RULES);
-    const stripWidth = marks.length * (STRIP_BAR.w + STRIP_BAR.gap) - STRIP_BAR.gap;
-    const strip = createBitmap(stripWidth, STRIP_BAR.h);
-    marks.forEach((mark, i) => {
-      for (let y = 0; y < STRIP_BAR.h; y++) for (let x = 0; x < STRIP_BAR.w; x++) strip.pixels[y * stripWidth + i * (STRIP_BAR.w + STRIP_BAR.gap) + x] = STRIP_COLOUR[mark];
-    });
-    this.root.add(new PixelImage(this, Math.floor((width - stripWidth) / 2), STRIP_Y, strip));
+    const strip = barStrip(marks);
+    this.root.add(new PixelImage(this, Math.floor((width - strip.width) / 2), STRIP_Y, strip));
   }
 
   /** The traits of the quest's piece, else of the piece being learned, when there is one and it is in the catalogue (d335). */
@@ -240,7 +264,7 @@ export class FirstSightScene extends PixelScene {
     const focus = this.baseline ? { kind: 'any' as const } : this.passageFocus();
     this.seeds += 1;
     const seed = `${Date.now().toString(36)}-${this.seeds}`;
-    this.passage = composePassage({ seed, frame: this.playFrame, focus }, contentAvoiding(pieces.handWrittenCharts()));
+    this.passage = composePassage({ seed, frame: this.playFrame, focus }, passageContext(pieces.handWrittenCharts()));
     this.again = false;
     this.play(draw);
   }
@@ -294,9 +318,12 @@ export class FirstSightScene extends PixelScene {
     const set = this.baseline;
     const counted = this.again ? null : countPassage(profiles.sightLog, {
       at: new Date(), seed: this.passage.seed, frame: this.playFrame, focus: focusId(set ? { kind: 'any' } : this.passageFocus()), level: this.passage.level, chart: session.chart,
-      cover: this.playCover, measures, ms: performance.now() - this.shownMs, ...(set ? { baseline: { last: set.done + 1 >= RULES.baseline.passages } } : {}),
+      cover: this.playCover, measures, ms: performance.now() - this.shownMs, noPiece: this.learnedTraits() === null, ...(set ? { baseline: { last: set.done + 1 >= RULES.baseline.passages } } : {}),
     }, RULES, XP_RULES, MAX_LEVEL);
     this.result = { measures, counted, levelUp: null };
+    // its evidence (rule 11): the notes right on time, for sight-reading and the focus's topics
+    const round = counted && trainerRound(TRAINER_TOPICS, { kind: 'sight', focus: set ? { kind: 'any' } : this.passageFocus() });
+    if (round) void profiles.addEvidence([{ at: counted.record.at, topics: round.topics, source: 'trainer', ref: round.ref, items: measures.notes, firstTry: measures.rightOnTime }]);
     this.overAtMs = performance.now();
     this.again = true; // played once: from now on the same passage is practice
     if (counted) {

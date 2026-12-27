@@ -20,4 +20,10 @@ describe('the numbered steps of a lesson', () => {
     expect(boxes[0]!.x).toBeGreaterThan(230);
     expect(lessonTrack(320, 6, 290)[0]!.w).toBe(8);
   });
+
+  it('ends before the pictures left of the gear, so the lost-save sign never lies on a step', () => {
+    const boxes = lessonTrack(320, 6, 180, 270);
+    expect(boxes.at(-1)!.x + boxes.at(-1)!.w).toBeLessThanOrEqual(270);
+    expect(boxes[0]!.x).toBeGreaterThan(180);
+  });
 });

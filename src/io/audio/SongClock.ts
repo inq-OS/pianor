@@ -1,6 +1,6 @@
 import type { SongClock } from '../audio';
 import { MS_PER_SECOND } from '../../core/chart';
-import { MIDI_LATENCY } from '../../core/transport/latency';
+import { keysLateMs } from '../../core/transport/latency';
 import { KeysArrived, type AfterWaiting } from './KeysArrived';
 
 /** The part of `AudioContext` the clock needs. */
@@ -37,8 +37,14 @@ export class AudioSongClock implements SongClock {
     return this.nowMs() - (this.domNow() - domMs);
   }
 
+  /** The DOM time at which `songMs` is heard: the inverse of `fromDomTime`, for what sounds outside this computer (MIDI). */
+  toDomTime(songMs: number): number {
+    const now = this.domNow();
+    return now + (songMs - this.fromDomTime(now));
+  }
+
   /** On the clock the keys carry, not `nowMs`: that one runs ahead of it by the sound's output delay, and a real keyboard's own delay is taken off its keys too. */
   keysUntilMs(): number {
-    return this.fromDomTime(this.arrived.untilDomMs()) - MIDI_LATENCY.lateMs;
+    return this.fromDomTime(this.arrived.untilDomMs()) - keysLateMs();
   }
 }

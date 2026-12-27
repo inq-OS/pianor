@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 2,
+  "id": "major-seventh",
+  "version": 1,
+  "topic": "G6",
+  "needs": ["G5"],
+  "encompasses": [{"from": "G6", "to": "G1", "weight": 0.5}, {"from": "G6", "to": "F2", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [60, 64, 67, 67, 71, 60, 64, 67, 71], "marks": [{"from": 0, "to": 2, "kind": "major"}, {"from": 3, "to": 4, "kind": "majorThird"}, {"from": 5, "to": 8, "kind": "majorSeventh"}], "names": "C4 E4 G4 G4 B4 C4 E4 G4 B4", "chords": [3, 1, 1, 4]}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.majorSeventh.pitfall"},
+      {"type": "staff", "notes": [60, 64, 67, 70, 70, 71, 60, 64, 67, 71], "marks": [{"from": 0, "to": 3, "kind": "dominantSeventh"}, {"from": 4, "to": 5, "kind": "half"}, {"from": 6, "to": 9, "kind": "majorSeventh"}], "names": "C4 E4 G4 Bb4 Bb4 B4 C4 E4 G4 B4", "chords": [4, 1, 1, 4]},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "seventh", "kinds": ["majorSeventh", "dominantSeventh"]}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [60, 64, 67, 71, 65, 69, 72, 76, 67, 71, 74, 77, 60, 64, 67, 71], "marks": [{"from": 0, "to": 3, "kind": "majorSeventh"}, {"from": 4, "to": 7, "kind": "majorSeventh"}, {"from": 8, "to": 11, "kind": "dominantSeventh"}, {"from": 12, "to": 15, "kind": "majorSeventh"}], "names": "C4 E4 G4 B4 F4 A4 C5 E5 G4 B4 D5 F5 C4 E4 G4 B4", "chords": [4, 4, 4, 4]},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "seventh", "kinds": ["majorSeventh", "dominantSeventh"]}, "count": 8}
+    ] }
+  ]
+}

@@ -48,7 +48,7 @@ describe('the teacher arrives at the southern harbour (ft_1_27.AC2)', () => {
     expect(actor(first, 'teacher')).toBeUndefined();
     // Kiur's line is said while the galleon is still far out
     const saying = frames.find((f) => scriptView(f).line !== null);
-    expect(scriptView(saying!).line).toMatchObject({ actor: 'kiur', line: 'script.teacher.boatComing' });
+    expect(scriptView(saying!).line).toMatchObject({ actor: 'kiur', line: 'kiur.headsUp.teacher.boat' });
     expect(actor(saying!, 'galleon')).toMatchObject({ x: place('sea-far').x });
     // she steps off only once the galleon is at its berth
     const ashore = frames.find((f) => actor(f, 'teacher') !== undefined)!;

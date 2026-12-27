@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 2,
+  "id": "treble-staff",
+  "version": 1,
+  "topic": "B2",
+  "needs": ["A2", "B7"],
+  "letters": "taught",
+  "encompasses": [{ "from": "B2", "to": "A2", "weight": 0.5 }],
+  "steps": [
+    { "kind": "show", "blocks": [
+      { "type": "staff", "notes": [64, 67, 71, 74, 77, 65, 69, 72, 76], "marks": [] }
+    ] },
+    { "kind": "copy", "blocks": [
+      { "type": "task" }
+    ] },
+    { "kind": "pitfall", "blocks": [
+      { "type": "say", "text": "lessons.trebleStaff.pitfall" },
+      { "type": "staff", "notes": [67, 69, 71, 72], "marks": [{ "from": 0, "to": 1, "kind": "second" }, { "from": 2, "to": 3, "kind": "second" }] },
+      { "type": "task", "reason": "neighbour-key" }
+    ] },
+    { "kind": "try", "blocks": [
+      { "type": "task", "items": { "kind": "read", "of": [{ "notes": "C4" }, { "notes": "D4" }, { "notes": "E4" }, { "notes": "F4" }, { "notes": "G4" }, { "notes": "A4" }, { "notes": "B4" }, { "notes": "C5" }, { "notes": "D5" }, { "notes": "E5" }, { "notes": "F5" }] } }
+    ] },
+    { "kind": "playAlong", "blocks": [
+      { "type": "say", "text": "lessons.line.playAlong" },
+      { "type": "staff", "notes": [67, 69, 71, 67, 72, 71, 69, 67], "marks": [] },
+      { "type": "task" }
+    ] },
+    { "kind": "check", "blocks": [
+      { "type": "task", "items": { "kind": "read", "of": [{ "notes": "C4" }, { "notes": "D4" }, { "notes": "E4" }, { "notes": "F4" }, { "notes": "G4" }, { "notes": "A4" }, { "notes": "B4" }, { "notes": "C5" }, { "notes": "D5" }, { "notes": "E5" }, { "notes": "F5" }] }, "count": 8 }
+    ] }
+  ]
+}

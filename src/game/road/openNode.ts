@@ -6,6 +6,7 @@ import { dayString } from '../../io/teacher/teacherDesk';
 import { contextOf } from '../context';
 import { LESSON_SOURCES, LESSONS, TEST_SPECS } from '../lessonContent';
 import { gatesOf, openLayer } from '../pieceMap/pieceInHand';
+import { trainerChoice } from '../room/standChoices';
 import { startScene } from '../scenes';
 import type Phaser from 'phaser';
 
@@ -40,7 +41,7 @@ export function openRoadNode(scene: Phaser.Scene, node: Pick<RoadNode, 'kind' | 
       void openHelper(scene, node.id);
       return true;
     case 'trainer':
-      startScene(scene, node.ref === 'ear' ? 'earTrainer' : 'firstSight', undefined);
+      startScene(scene, trainerChoice(node.ref).scene, undefined);
       return true;
     case 'milestone':
     case 'group':

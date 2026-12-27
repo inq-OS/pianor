@@ -183,6 +183,35 @@ describe('the student\'s ear level rises by the ear trainer\'s answers (core_22.
   });
 });
 
+describe('the student\'s hands level rises by the pieces played (core_22.AC25)', () => {
+  const hands = shippedLadders('hands')[0]!;
+  const day = '1998-10-01';
+  /** Asked twice over two days, all right. */
+  const played = (...items: string[]) => steady(items.map((item) => [`hands:${item}`, day, 20, 0]));
+
+  it('core_22.AC25 climbs a level at a time, each by its own answers', () => {
+    expect(riseLevel(hands, played('right-hand'), 0)).toBe(1);
+    expect(riseLevel(hands, played('right-hand', 'left-hand', 'by-turns', 'parallel'), 0)).toBe(4);
+  });
+
+  it('core_22.AC25 passes over a level hardly any piece asks once the next one passes, never two in a row', () => {
+    expect(riseLevel(hands, played('right-hand', 'left-hand', 'parallel', 'over-held'), 0)).toBe(5);
+    // a right hand alone with two notes at once has shown nothing of two hands together
+    expect(riseLevel(hands, played('right-hand', 'two-at-once'), 0)).toBe(1);
+    // the reading ladder passes over none
+    expect(riseLevel(reading, steady([[C4, day, 20, 0], [D4, day, 20, 0], [F4, day, 20, 0]]), 0)).toBe(1);
+  });
+
+  it('core_22.AC25 a level asked often enough, or missed more than once in ten, is never passed over', () => {
+    const levelAfter = (asked: number, missed: number) => riseLevel(hands, record([
+      ...['right-hand', 'left-hand', 'parallel'].flatMap((item) => [[`hands:${item}`, day, 60, 0], [`hands:${item}`, '1998-10-02', 60, 0]] as [string, string, number, number][]),
+      ['hands:by-turns', day, asked, missed],
+    ]), 0);
+    expect([levelAfter(4, 0), levelAfter(4, 1), levelAfter(19, 1)]).toEqual([4, 4, 4]);
+    expect([levelAfter(1, 1), levelAfter(2, 2), levelAfter(4, 3), levelAfter(19, 9), levelAfter(20, 3)]).toEqual([2, 2, 2, 2, 2]);
+  });
+});
+
 describe('a key\'s reading demand and the gap rule (ft_0_10.AC12, d356)', () => {
   it('a key needs the lowest level that adds it, on either staff; a key no level holds needs none', () => {
     expect(itemDemand(reading, `note:${C4}`)).toBe(1);

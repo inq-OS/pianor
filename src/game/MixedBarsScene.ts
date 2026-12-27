@@ -15,6 +15,8 @@ const FRAME_ALPHA = 0.5;
 /** A frame goes with the bar just played to its place, and all the `?` blink at a key that begins no bar (ms). */
 const MOVE_MS = 450;
 const BLINK_MS = 130;
+/** A bar left half way waits this long before it is played from its start again (ms). */
+const HALF_WAY_MS = 10_000;
 
 /**
  * The Mend quest's other damage, "the bars mixed up" (ft_1_68 rule 6): four bars sound as written and lie on the staff in another
@@ -60,7 +62,7 @@ export class MixedBarsScene extends MendQuestScene<MixStep, MixRound> {
     this.show({
       chart: judged, section: { whole: this.shown, first: 0 }, shown: { chart: this.shown, faint: [] }, noCursor: true,
       done: written.notes.flatMap((_, i) => { const part = partOf(this.round, i); return part >= 0 && part < this.placed ? [place[i]!] : []; }),
-      keyboard: this.open ? contextOf(this).keyboard : NO_KEYS,
+      keyboard: this.open ? this.heardKeys() : NO_KEYS,
       ...(this.open ? { awaitedKeys: (step) => contextOf(this).awaited?.(step) } : {}),
       callbacks: { onJudged: (event, state) => this.answered(event, state), onCompleted: () => undefined },
     });
@@ -79,6 +81,17 @@ export class MixedBarsScene extends MendQuestScene<MixStep, MixRound> {
 
   protected askedUntil(): number {
     return this.round.parts[this.placed]!.to;
+  }
+
+  protected rightKeys(): readonly number[] {
+    const { notes } = this.round.written;
+    const left = notes.flatMap((n, i) => (partOf(this.round, i) === this.placed && !this.played.has(i) ? [n] : []));
+    const first = Math.min(...left.map((n) => n.tick));
+    return left.filter((n) => n.tick === first).map((n) => n.midi);
+  }
+
+  protected override get remindAfterMs(): number {
+    return this.played.size > 0 ? HALF_WAY_MS : super.remindAfterMs;
   }
 
   /** A part left half way sounds again from its start, and so it is played: its notes are open again. */

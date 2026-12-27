@@ -7,8 +7,8 @@ import type { Rect } from './rect';
 const TRACK = { top: 1, h: 17, widest: 16, narrowest: 9, right: 26, gap: 1 } as const;
 
 /** The boxes of `count` steps on a screen `width` wide whose centred line ends at `lineRight`. */
-export function lessonTrack(width: number, count: number, lineRight: number): Rect[] {
-  const right = width - TRACK.right;
+export function lessonTrack(width: number, count: number, lineRight: number, free = width): Rect[] {
+  const right = Math.min(width - TRACK.right, free);
   const pitch = Math.max(TRACK.narrowest, Math.min(TRACK.widest, Math.floor((right - lineRight - 4) / Math.max(1, count))));
   return Array.from({ length: count }, (_, i) => ({ x: right - (count - i) * pitch, y: TRACK.top, w: pitch - TRACK.gap, h: TRACK.h }));
 }

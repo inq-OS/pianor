@@ -28,7 +28,7 @@ const CHOICE_GAP = 9;
 /** A step button (an inked box, d130), as on the young-player page. */
 const STEP = { w: 22, gap: 3 } as const;
 /** Each part's heading. */
-const PART_TITLE = { notes: 'teacher.learnHelp', learn: 'teacher.learnHelp', book: 'teacher.learnHelp.book', stand: 'teacher.learnHelp.stand', laps: 'teacher.learnHelp.laps', tempo: 'teacher.learnHelp.tempo', numbers: 'teacher.learnHelp.numbers' } as const satisfies Record<LearnHelpPart, string>;
+const PART_TITLE = { notes: 'teacher.learnHelp', learn: 'teacher.learnHelp', book: 'teacher.learnHelp.book', stand: 'teacher.learnHelp.stand', rhythm: 'teacher.learnHelp.stand', band: 'teacher.learnHelp.band', laps: 'teacher.learnHelp.laps', tempo: 'teacher.learnHelp.tempo', numbers: 'teacher.learnHelp.numbers' } as const satisfies Record<LearnHelpPart, string>;
 /** A number's line: what it shows, and what its buttons do to the draft. */
 interface SteppedLine {
   name: string;
@@ -148,7 +148,7 @@ export class TeacherLearnHelpScene extends TeacherPage {
     });
     const last = this.ruleToFoot({ ...book, bottom: book.bottom - REGISTER.pager }, first);
     const rowsEnd = first + entries.length * REGISTER.row;
-    if (part === 'notes' || part === 'learn' || part === 'book' || part === 'stand' || part === 'laps') {
+    if (part !== 'tempo' && part !== 'numbers') {
       // what each aid does, in the lines' order, under them down the left page and on down the right one
       let page = left;
       let y = rowsEnd;
@@ -191,7 +191,7 @@ export class TeacherLearnHelpScene extends TeacherPage {
     let x = right.x + 4;
     const on = helpOn(draft, line);
     const choice = (label: string, chosenNow: boolean, onClick: () => void) => {
-      this.button({ x: x + CHOICE_W / 2, y: y + 3, width: CHOICE_W, height: REGISTER.row + 1, look: 'ink', inkBox: true, inkFilled: true, label, labelWidth: CHOICE_W - 4, onClick }).setActive(chosenNow);
+      this.button({ x: x + CHOICE_W / 2, y: y + 3, width: CHOICE_W, height: REGISTER.row, look: 'ink', inkBox: true, inkFilled: true, label, labelWidth: CHOICE_W - 4, onClick }).setActive(chosenNow);
       x += CHOICE_W + CHOICE_GAP;
     };
     choice(t('teacher.keys.yes'), on, () => this.change(setLearnHelp(draft, line, true)));
@@ -240,7 +240,7 @@ export class TeacherLearnHelpScene extends TeacherPage {
     this.valueLine(left, y, line.name, C.umberDark, line.value, line.own ? C.ink : C.buffDeep);
     let x = right.x;
     const box = (label: string, tooltip: string, onClick: () => void, disabled: boolean) => {
-      this.button({ x: x + STEP.w / 2, y: y + 3, width: STEP.w, height: REGISTER.row + 1, look: 'ink', inkBox: true, label, labelWidth: STEP.w - 4, tooltip, onClick, disabled });
+      this.button({ x: x + STEP.w / 2, y: y + 3, width: STEP.w, height: REGISTER.row, look: 'ink', inkBox: true, label, labelWidth: STEP.w - 4, tooltip, onClick, disabled });
       x += STEP.w + STEP.gap;
     };
     box('-', t('teacher.learnHelp.down'), () => this.change(line.step(-1)), !line.can(-1));

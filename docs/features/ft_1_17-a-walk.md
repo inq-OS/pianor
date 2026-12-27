@@ -3,7 +3,7 @@ id: "ft_1_17"
 title: "Visiting the island: the room's screensaver"
 scope: "Left alone in the room, the game visits the open scenes on Keri, one after another, like someone who lives on the island; any key, note or tap returns to the room; nothing is earned or saved"
 effort: "simple"
-status: "built (d117): visits the open scenes (today the knoll); the maintainer's look on the laptop is open"
+status: "built (d117): visits the open scenes (the knoll, the docks and their hut, the crossroads, the plaza); the maintainer's look on the laptop is open"
 completeness: 85
 depends_on: ["ft_1_08", "ft_1_14", "ft_1_19"]
 ---

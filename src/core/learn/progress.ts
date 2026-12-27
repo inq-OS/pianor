@@ -90,6 +90,8 @@ export interface LearnProgress {
   ear?: SlipProgress;
   /** Where the piece stands in the Mend side quest (ft_1_68 rule 6). Absent before its first round; no version bump (d069.3). */
   mend?: MendProgress;
+  /** The bars (chart bars) raised to gold by plays since the piece was learned (`withGold`): won once, kept for good. Absent: none; no version bump (d069.3). */
+  gold?: number[];
   /** The parts (chunks) that have paid their XP, by their first bar: each pays once (ft_0_10.AC16). Absent: none; no version bump (d069.3). */
   paid?: number[];
   /**
@@ -179,6 +181,7 @@ export const learnProgressSchema = z.object({
   ear: slipProgressSchema.exactOptional(),
   mend: mendProgressSchema.exactOptional(),
   spots: spotsSchema.exactOptional(),
+  gold: z.array(z.int().min(0)).exactOptional(),
   paid: z.array(z.int().min(0)).exactOptional(),
   missed: missedNotesSchema.exactOptional(),
   loop: noteLoopSchema.exactOptional(),
@@ -272,6 +275,11 @@ export const learnSettingsSchema = z.object({
   modes: z.boolean().optional(),
   /** The steady-beat trainer on the stand (ft_1_77 rule 7), the teacher's switch per player; absent reads as on. An optional field, no version bump (d069.3). */
   steady: z.boolean().optional(),
+  /** The rhythm trainer on the stand, and the beats' numbers under its new rhythms (ft_1_78 rules 7 and 11), the teacher's switches per player; absent reads as on. Optional fields, no version bump (d069.3). */
+  rhythm: z.boolean().optional(),
+  rhythmCount: z.boolean().optional(),
+  /** The backing tracks and the band under a song (ft_1_81 rule 17), the teacher's switch per player; absent reads as on. An optional field, no version bump (d069.3). */
+  backing: z.boolean().optional(),
   /**
    * The laps in a row of a section (core_03 rule 11): the count and the slower tempo offered, each switched off for the player by
    * the teacher, and their numbers over the System config values. Absent: both on, as configured. An optional field, no version bump (d069.3).
@@ -358,9 +366,24 @@ export function modesOn(settings: { readonly modes?: boolean | undefined }): boo
   return settings.modes !== false;
 }
 
+/** Whether the player has backing tracks, their own and a song's, and a song's band (ft_1_81 rule 17): unless the teacher switched them off. */
+export function backingOn(settings: { readonly backing?: boolean | undefined }): boolean {
+  return settings.backing !== false;
+}
+
 /** Whether the steady-beat trainer stands among the stand's pictures (ft_1_77 rule 7): on unless the teacher switched it off. */
 export function steadyOn(settings: { readonly steady?: boolean | undefined }): boolean {
   return settings.steady !== false;
+}
+
+/** Whether the rhythm trainer stands among the stand's pictures (ft_1_78 rule 11): on unless the teacher switched it off. */
+export function rhythmOn(settings: { readonly rhythm?: boolean | undefined }): boolean {
+  return settings.rhythm !== false;
+}
+
+/** Whether the rhythm trainer may show the beats' numbers (ft_1_78 rule 7): on unless the teacher switched them off. */
+export function rhythmCountOn(settings: { readonly rhythmCount?: boolean | undefined }): boolean {
+  return settings.rhythmCount !== false;
 }
 
 export type LearnSettings = z.infer<typeof learnSettingsSchema>;
@@ -538,7 +561,7 @@ function countPlay(plan: readonly LearnStep[], counted: LearnProgress, progress:
  * finished with no run that did not count is gold, with one or two silver, with more bronze; a measured run asked again for
  * its uneven pace is such a run too (left to the axioms: AX-1, the harder option, so gold is clean and
  * even at the first try, and nothing is taken away). A chunk or the piece takes the
- * lowest of its parts. The player can always raise it to gold by playing it perfectly three plays in a row (`goldenBars`).
+ * lowest of its parts. The player can always raise it to gold by playing it perfectly three plays in a row (`goldenBars`), and it stays gold (`withGold`).
  */
 export type Medal = 'gold' | 'silver' | 'bronze';
 
@@ -584,6 +607,21 @@ export function goldenBars(log: readonly BarPlay[], pieceId: string, learnedAt: 
   return golden;
 }
 
+/**
+ * Every bar of the piece that shines gold: those kept as won (`gold`), and those the log shows. The log alone would let a gold bar
+ * fade once its plays drop out of the newest `MAX_BAR_PLAYS_PER_PIECE`, or after one slip.
+ */
+export function shiningBars(plan: readonly LearnStep[], progress: LearnProgress, pieceId: string, log: readonly BarPlay[]): Set<number> {
+  return new Set([...(progress.gold ?? []), ...goldenBars(log, pieceId, learnedSince(plan, progress))]);
+}
+
+/** The progress with the gold bars of `log` and of `kept` (an earlier state of the same piece) added to its own; the same object when none is new. A piece learned before `learnedAt` was kept goes by its log alone, as it did. */
+export function withGold(progress: LearnProgress, pieceId: string, log: readonly BarPlay[], kept?: LearnProgress): LearnProgress {
+  const had = new Set(progress.gold);
+  const gold = new Set([...had, ...(kept?.gold ?? []), ...goldenBars(log, pieceId, progress.learnedAt ?? null)]);
+  return gold.size === had.size ? progress : { ...progress, gold: [...gold].sort((a, b) => a - b) };
+}
+
 /** The note a finished chunk becomes: its units as quarters of a whole note (four bars a whole note). */
 export type ChunkNote = 'quarter' | 'half' | 'dotted-half' | 'whole';
 
@@ -609,7 +647,7 @@ export interface LearnRewards {
 
 /**
  * The rewards of AC4: a quarter note per secured unit, merged into one note per finished chunk, and the clef for the learned
- * piece, each with its medal. `golden` (chart bars, from `goldenBars`) raises a unit, and so its chunk and piece, to gold.
+ * piece, each with its medal. `golden` (chart bars, from `shiningBars`) raises a unit, and so its chunk and piece, to gold.
  */
 export function learnRewards(
   plan: readonly LearnStep[], progress: LearnProgress, chart: Chart, golden: ReadonlySet<number> = new Set(),
@@ -678,6 +716,8 @@ export function startOver(progress: LearnProgress, settings: LearnSettings, toda
     ...(progress.touch ? { touch: progress.touch } : {}),
     ...(progress.ear ? { ear: progress.ear } : {}),
     ...(progress.mend ? { mend: progress.mend } : {}),
+    // a bar raised to gold stays gold (ft_1_32.AC4)
+    ...(progress.gold ? { gold: progress.gold } : {}),
     // a part paid once is not paid again (ft_0_10.AC16)
     ...(progress.paid ? { paid: progress.paid } : {}),
     // the mistakes counted are true numbers of what was played (ft_1_67 rule 9)

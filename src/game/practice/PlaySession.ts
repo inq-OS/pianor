@@ -1,5 +1,6 @@
 import levelsJson from '../../../content/curriculum/levels.json';
 import type { ColourLook } from '../../core/young/colours';
+import { noteWasRead } from '../../core/young/fading';
 import { SCORE_SEPARATOR, scoreLines } from '../../core/timing/scoreText';
 import { buildSteps } from '../../core/judge/steps';
 import { awaitedStep } from '../../core/autoplay';
@@ -16,11 +17,13 @@ import { markedTouches, touchCount, type NoteTouch, type PieceTouch, type Touch 
 import { touchMarks } from '../../core/layout/touchMarks';
 import { barIndexAtTick, beatQuarters, firstPrintedBar, fullBarTicks, unrollRepeats, writtenTick, writtenView, type Chart, type PlayChart } from '../../core/chart';
 import { keyAt } from '../../core/chart/key';
-import { meterAt } from '../../core/chart/time';
+import { meterAt, tickToMs } from '../../core/chart/time';
 import { DEFAULT_FOLLOW_RULES, TempoMode, WaitMode, keyLightAfterEvent, keyLightAwaited, keyLightDueMs, keyLightUse, keyLitNow, markKeyLit, replayKeys, startKeyLightPlay, type KeyLightPlay, type KeyLightSettings, type KeyLightUse, type WrongReason, type Hints, type NoteEvent, type TempoStart, type JudgeEvent, type NoteJudged, type PieceResult, type PlaySettings, type PlayState } from '../../core/judge';
 import { countSanctuaryWrong, sanctuaryOpen, startSanctuaryCount, type Sanctuary, type SanctuaryCount } from '../../core/lighting/keyLightPolicy';
 import { barNumbersToShow, type BarNumberSettings } from '../../core/layout/barNumbers';
 import { clickWaveTick, laneDots, waveTick, type LaneLook, type LaneMark } from '../../core/layout/beatLane';
+import { placeChords, type NamedChord } from '../../core/layout/chordLine';
+import { placeOfNote, staffStripes } from '../../core/layout/colourStaff';
 import { loopSpans } from '../../core/layout/loopSpan';
 import { PRIZE, prizeColumn, type PrizeColumn, type PrizeGlyph } from '../../core/layout/learnPrizes';
 import { CLEF_FLIGHT, grownBox, growWithin, SIGN_ARRIVAL } from '../../core/layout/clefFlight';
@@ -131,6 +134,8 @@ export interface PlaySessionOptions {
   askedTouches?: readonly (Touch | null)[];
   /** A song's part names and folds over the staff (ft_1_36 rule 7), by the bars of `chart`. */
   partMarks?: PartMarks;
+  /** The song's chord names over the staff while the student has them on (ft_1_81 rule 19), by the ticks of `chart`; asked each time the staff is drawn. */
+  chordLine?: () => readonly NamedChord[];
   /** Staff spaces left free right of the staff (the column of the prizes of learning, ft_1_32.AC19). */
   roomRight?: number;
   /** A wrong key on the staff from the start, as the run before ended on it (ft_1_32.AC6); gone at the first right key. */
@@ -176,6 +181,11 @@ export interface PlaySessionOptions {
      */
     waitNote?: (reachMs: number | null) => void;
   };
+  /**
+   * Told each awaited single note of a Wait-mode run that tells whether it was read (ft_1_61 rule 17, `noteWasRead`): its
+   * place on the staff (`fadePlace`), and whether it was. A young player's colours fade by it.
+   */
+  noteRead?: (place: string, read: boolean) => void;
   /**
    * Told the keys the judge awaits whenever they change, and none at the end: the microphone's ear for an acoustic piano
    * (ft_Y_25 rule 3). It only guides what the listener tests first; the judge still decides.
@@ -233,6 +243,13 @@ export class PlaySession {
   /** Where the strip's window stood when the staff was last cleared, for the next view (ft_0_16 rule 10). */
   private scrollKept: number | null = null;
   private layoutNow: StaffLayout | null = null;
+  /** The awaited notes as the staff drawn numbers them. */
+  private awaitedShown: readonly number[] = [];
+  /** The tick awaited, and how long after the one before it comes at the piece's tempo: `null` for a run's first (ft_1_61 rule 17). */
+  private awaitedTick: number | null = null;
+  private awaitedAfterMs: number | null = null;
+  /** When the awaited step first got help, a lit key or its faded colours back, from when it was awaited. */
+  private helpAtMs: number | null = null;
   /** The beat lanes as the player tuned them (core_13 rules 2 and 10), and the latest right key: its tick on the staff and its time. */
   private laneLooks: readonly LaneLook[] = [];
   private laneAnchor: { tick: number; atMs: number } | null = null;
@@ -404,6 +421,7 @@ export class PlaySession {
     this.keyLightPlay = startKeyLightPlay();
     this.litStep = null;
     this.offeredStep = null;
+    this.awaitedTick = this.awaitedAfterMs = this.helpAtMs = null;
     const waitMode = () => new WaitMode(this.chart, { hints: this.hints, ...(this.options.moveOnWrong ? { moveOnWrong: true } : {}) });
     let mode = this.transport
       ? new TempoMode(this.chart, this.transport, {
@@ -445,7 +463,13 @@ export class PlaySession {
         this.keyLightPlay = keyLightAfterEvent(this.keyLightPlay, event);
         const now = this.options.now;
         const answer = now && !this.transport ? this.reach.judged(event, now()) : undefined;
-        if (answer && event.type === 'NoteJudged' && event.stepIndex === this.offeredStep) this.options.keyLights?.waitNote?.(answer.firstTry ? answer.latencyMs ?? null : null);
+        if (answer && event.type === 'NoteJudged') {
+          const reachMs = answer.firstTry ? answer.latencyMs ?? null : null;
+          if (event.stepIndex === this.offeredStep) this.options.keyLights?.waitNote?.(reachMs);
+          const place = this.awaitedShown[0] === undefined || !this.layoutNow ? undefined : placeOfNote(this.layoutNow, this.awaitedShown[0]);
+          const read = noteWasRead({ firstTry: answer.firstTry, reachMs: reachMs ?? 0, afterMs: this.awaitedAfterMs, helpAtMs: this.helpAtMs });
+          if (place !== undefined && read !== null) this.options.noteRead?.(place, read);
+        }
         if (event.type === 'NoteJudged' && event.verdict === 'wrong') this.sanctuaryCount = countSanctuaryWrong(this.sanctuaryCount, this.options.keyLights?.gate?.sanctuary(), event.bar);
         this.followKey(event);
         this.followCursor(state);
@@ -488,8 +512,22 @@ export class PlaySession {
     const now = this.options.now;
     if (!now || state.done || state.awaiting.length === 0) return;
     const at = now();
+    this.awaitedShown = this.toWritten(state).awaiting;
+    if (this.keyLightPlay.awaited?.step !== state.stepIndex) {
+      const { tempoMap, ppq } = this.chart;
+      const tick = this.chart.notes[state.awaiting[0]!]!.tick;
+      this.awaitedAfterMs = this.awaitedTick === null || tick < this.awaitedTick ? null : tickToMs(tempoMap, tick, ppq) - tickToMs(tempoMap, this.awaitedTick, ppq);
+      this.awaitedTick = tick;
+      this.helpAtMs = null;
+    }
     this.keyLightPlay = keyLightAwaited(this.keyLightPlay, state.stepIndex, at);
     if (!this.transport) this.reach.awaited(state.stepIndex, state.awaiting.map((i) => this.chart.notes[i]!.midi), at);
+  }
+
+  /** The awaited step got help at `nowMs`; its first counts. */
+  private helped(nowMs: number): void {
+    const { awaited } = this.keyLightPlay;
+    if (awaited) this.helpAtMs ??= nowMs - awaited.atMs;
   }
 
   /**
@@ -502,7 +540,10 @@ export class PlaySession {
     const offered = !state.done && state.awaiting.length > 0 && lights.seen() && lights.settings().enabled && this.lightsOffered(lights, state);
     this.offeredStep = offered ? state.stepIndex : null;
     const lit = offered && keyLitNow(this.keyLightPlay, lights.settings(), state.stepIndex, this.options.now?.());
-    if (lit) this.keyLightPlay = markKeyLit(this.keyLightPlay);
+    if (lit) {
+      this.keyLightPlay = markKeyLit(this.keyLightPlay);
+      if (this.options.now) this.helped(this.options.now());
+    }
     this.litStep = lit ? state.stepIndex : null;
     lights.output.setLitKeys(lit ? state.awaiting.map((i) => this.chart.notes[i]!.midi) : []);
   }
@@ -518,6 +559,19 @@ export class PlaySession {
     if (this.litStep === state.stepIndex) return;
     const due = keyLightDueMs(this.keyLightPlay, lights.settings(), state.stepIndex);
     if (due !== null && nowMs >= due) this.lightAwaited(state);
+  }
+
+  /**
+   * Every frame of a young player's Wait-mode run: a note awaited for `afterMs` shows the colours it had lost again, until it
+   * is played (ft_1_61 rule 17).
+   */
+  tickColours(nowMs: number, afterMs: number): void {
+    if (this.destroyed || this.transport || !this.colourLook?.fades) return;
+    const state = this.controllerNow.getState();
+    const { awaited } = this.keyLightPlay;
+    const back = awaited?.step === state.stepIndex && !state.done && nowMs - awaited.atMs >= afterMs;
+    if (back) this.helped(nowMs);
+    this.view?.setColoursBack(back ? this.awaitedShown : []);
   }
 
   /** Light again from the state as it is: the teacher's policy was read after the first key was awaited. */
@@ -540,6 +594,11 @@ export class PlaySession {
     const note = first === undefined ? undefined : this.chart.notes[first];
     const bar = note === undefined ? -1 : barIndexAtTick(this.chart.bars, note.tick);
     return gate.offered(sanctuaryOpen(this.sanctuaryCount, gate.sanctuary(), bar));
+  }
+
+  /** A key was lit for this pass, also when the light is switched off by now (no first sight, ft_1_49 rule 9). */
+  get keyWasLit(): boolean {
+    return this.keyLightPlay.lit;
   }
 
   /** How this pass used the key light (ft_Y_06 rule 4), for its XP: none, from the start, or after wrong presses. */
@@ -654,15 +713,21 @@ export class PlaySession {
     view.veil(shown?.faint ?? [], shown?.look, shown?.only ? loopSpans(layout, drawn, shown.only) : null);
   }
 
+  /** How the staff is laid out in `area`; `chordRoom` keeps a row over each line for the names of the song's chords. */
+  private layoutOptions(area: { width: number; height: number }, prefs: StaffPrefs, chordRoom: boolean) {
+    // in Tempo mode with the Scores view, room above chords for their stacked scores, so none goes off the page
+    // the staff space range counts CSS pixels, so Windows display scaling keeps the notes as big as the player had them
+    return { viewport: { width: area.width, height: area.height }, scroll: true, ...staffSpaceLimits(this.scene.scale.zoom), scoreRoom: this.transport !== null && this.scoreView === 'number', touchRoom: this.touchShown, chordRoom, staffGap: prefs.staffGap, noteNaming: prefs.noteNaming, ...chordNamesOption(prefs), aligned: prefs.aligned === true, fullNotesAtStart: this.colourLook?.stripes === true, ...(this.options.restingTracks ? { restingTracks: this.options.restingTracks } : {}) };
+  }
+
   /**
    * Draw the staff into `area` (screen pixels), laid out for the player's settings and brought up to date with the
    * judge. A section is drawn at the size of the whole piece, with the whole piece's bar numbers.
    */
   drawStaff(area: { top: number; width: number; height: number }, prefs: StaffPrefs): StaffView {
     const settings = prefs.staffSettings;
-    // in Tempo mode with the Scores view, room above chords for their stacked scores, so none goes off the page
-    // the staff space range counts CSS pixels, so Windows display scaling keeps the notes as big as the player had them
-    const options = { viewport: { width: area.width, height: area.height }, scroll: true, ...staffSpaceLimits(this.scene.scale.zoom), scoreRoom: this.transport !== null && this.scoreView === 'number', touchRoom: this.touchShown, staffGap: prefs.staffGap, noteNaming: prefs.noteNaming, ...chordNamesOption(prefs), aligned: prefs.aligned === true, ...(this.options.restingTracks ? { restingTracks: this.options.restingTracks } : {}) };
+    const chords = this.options.chordLine?.() ?? [];
+    const options = this.layoutOptions(area, prefs, chords.length > 0);
     this.naming = prefs.noteNaming;
     const section = this.options.section;
     const drawn = this.drawn;
@@ -690,6 +755,7 @@ export class PlaySession {
     // the sheet drawn again stands where it stood (ft_0_16 rule 10); the play's line then decides from there
     if (this.scrollKept !== null) this.view.scrollTo(this.scrollKept);
     if (this.options.partMarks) this.view.setPartMarks(this.options.partMarks);
+    if (chords.length > 0) this.view.setChordLine(placeChords(layout, drawn, chords));
     if (this.transport) this.view.followPlayhead(true);
     this.applyState(this.controllerNow.getState());
     if (this.lastWrong) this.showWrongKey(this.lastWrong);
@@ -697,7 +763,7 @@ export class PlaySession {
     if (this.passScoreNow) this.drawPassScore(this.passScoreNow.stars, this.passScoreNow.numbers);
     if (this.chipsNow) this.view.setChips(this.chipsNow);
     this.drawTouch();
-    if (this.colourLook) this.view.setColourLook(this.colourLook);
+    if (this.colourLook) this.setColourLook(this.colourLook);
     if (this.teacherPlays) this.view.setTeacherPlays(true);
     if (this.unevenBars.length > 0) this.view.setUnevenBars(this.unevenBars, this.wrongKeyBars);
     if (this.spots.length > 0) this.setSpots(this.spots);
@@ -738,10 +804,15 @@ export class PlaySession {
   }
   private teacherPlays = false;
 
-  /** A young player's colour staff (ft_1_61 rule 10), kept for every staff drawn again; null, the plain staff. */
-  setColourLook(look: ColourLook | null): void {
+  /**
+   * A young player's colour staff (ft_1_61 rule 10), kept for every staff drawn again; null, the plain staff. True when the
+   * staff must be laid out anew: stripes move a note that fills its bar to the bar's start (rule 16).
+   */
+  setColourLook(look: ColourLook | null): boolean {
+    const moved = (look?.stripes === true) !== (this.colourLook?.stripes === true);
     this.colourLook = look;
-    this.view?.setColourLook(look);
+    this.view?.setColourLook(look, look?.stripes && this.layoutNow ? staffStripes(this.layoutNow, this.drawn) : undefined);
+    return moved;
   }
 
   /**
@@ -1169,7 +1240,8 @@ export class PlaySession {
 
   /**
    * The sitting went over to this layer (ft_1_64 rule 17): its sign, Pulse's time signature or Notes' clef, stands big on the
-   * sheet and drops onto its place in the prize column; with reduced motion it stands there and goes. `endArrival` ends it.
+   * sheet and drops onto its place in the prize column; with reduced motion it stands there and goes. `endArrival` ends it. Called again it starts over
+   * (the hands still play on, ft_1_64.AC13).
    */
   arriveSign(): void {
     const layout = this.layoutNow;
@@ -1191,6 +1263,7 @@ export class PlaySession {
 
   /** The arriving sign is gone: it landed, or the first key was played. */
   endArrival(): void {
+    if (this.arriving) this.scene.tweens.killTweensOf(this.arriving);
     this.arriving?.destroy();
     this.arriving = null;
   }

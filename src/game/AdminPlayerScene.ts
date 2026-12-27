@@ -57,13 +57,15 @@ export class AdminPlayerScene extends AdminAskScene {
   override create(): void {
     super.create();
     const { powerUsers, profileLocks } = contextOf(this);
+    const visit = this.visit;
     void Promise.all([
       powerUsers.isMarked(this.id).catch(() => false),
       profileLocks.hasActivePassword(this.id).catch(() => false),
     ]).then(([marked, locked]) => {
+      if (this.visit !== visit) return;
       this.marked = marked;
       this.locked = locked;
-      if (this.scene.isActive()) this.redraw();
+      this.redraw();
     });
   }
 
@@ -125,29 +127,32 @@ export class AdminPlayerScene extends AdminAskScene {
       return;
     }
     this.busy = true;
+    // a slow save that ends after the page was left, perhaps for another player's, opens nothing
+    const visit = this.visit;
+    const show = (status: string) => { if (this.visit === visit) restartScene(this, { id: row.id, status }); };
     try {
       if (action === 'export') {
         const text = await profiles.exportPlayer(row.id);
         files.download(`pianor-${row.name.replace(/[^\p{L}\p{N}]+/gu, '-')}.json`, text, 'application/json');
-        restartScene(this, { id: row.id, status: t('admin.exported') });
+        show(t('admin.exported'));
       } else if (action === 'delete') {
         const ok = await profiles.deletePlayer(row.id, (id) => profileLocks.hasActivePassword(id));
         // a deleted player's mark must not stay for a later player of the same id
         if (ok) await powerUsers.setMarked(row.id, false).catch(() => undefined);
         // and their password goes with them (d316)
         if (ok) await profileLocks.reset(row.id).catch(() => undefined);
-        if (ok) startScene(this, 'adminPlayers', { status: t('admin.deleted') });
-        else restartScene(this, { id: row.id, status: t(row.id === profiles.profile.id || profiles.profiles.length < 2 ? 'admin.keepOne' : 'menu.playerBusy') });
+        if (ok && this.visit === visit) startScene(this, 'adminPlayers', { status: t('admin.deleted') });
+        else show(t(row.id === profiles.profile.id || profiles.profiles.length < 2 ? 'admin.keepOne' : 'menu.playerBusy'));
       } else if (action === 'powerUser') {
         const on = !row.powerUser;
         await powerUsers.setMarked(row.id, on);
-        restartScene(this, { id: row.id, status: t(on ? 'admin.powerOn' : 'admin.powerOff') });
+        show(t(on ? 'admin.powerOn' : 'admin.powerOff'));
       } else if (action === 'resetPassword') {
         await profileLocks.reset(row.id);
-        restartScene(this, { id: row.id, status: t('admin.passwordCleared') });
+        show(t('admin.passwordCleared'));
       }
     } catch {
-      restartScene(this, { id: row.id, status: t('admin.failed') });
+      show(t('admin.failed'));
     }
   }
 }

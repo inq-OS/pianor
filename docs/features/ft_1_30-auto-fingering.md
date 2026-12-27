@@ -3,7 +3,7 @@ id: "ft_1_30"
 title: "Automatic fingering"
 scope: "A minimum-cost fingering search for each hand (single notes and chords, written fingers kept, the level's hand position or the part's own five keys preferred) behind AUTO in the piece maker, a tool that writes the few numbers a piece needs, a linter warning for a costly written finger, arrows on the staff where the hand moves, and a hand cost per note for the difficulty estimator"
 effort: "medium"
-status: "built: search, AUTO in the piece maker, linter warning, hand-shift arrows, numbers written into pieces, costs tuned on printed books; numbers in all 104 pieces, read by reviewer agents and not by a teacher; the estimator's hands dimension open"
+status: "built: search, AUTO in the piece maker, linter warning, hand-shift arrows, numbers written into pieces, costs tuned on printed books; numbers in all the game's pieces, read by reviewer agents and not by a teacher; the estimator's hands dimension open"
 completeness: 92
 depends_on: ["ft_1_02d"]
 ---

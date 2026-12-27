@@ -11,7 +11,7 @@ depends_on: ["core_04", "core_10", "core_11"]
 
 Stage 1 or 2 of the [characters and teacher programme](../architect/program-characters-teacher.md). Index: [FEATURES.md](FEATURES.md).
 
-Plan F11 and section 4. Later slices: requirement rules per bar and hand with AND/OR (F12), the test (4.7), spaced repetition and the memory trainer (F13).
+Plan F11 and section 4. Later slices: requirement rules per bar and hand with AND/OR (F12) and the memory trainer (F13); spaced repetition is [core_15](core_15-spaced-recall.md), the test the road's ([ft_1_45](ft_1_45-the-students-road.md)).
 
 ## Rules
 
@@ -41,4 +41,4 @@ All AX-3 provisional until built and tried; numbers are content, not code.
 - TODO(R3): a wrong key's onset counted for rhythm (core_12.AC2's last words): `WrongNoteJudged` carries no timing, so today only the notes pressed right (first try or later) give onsets. Needs a judge event change (`docs/futureproofing.md` 1.3, the event version as in d093), approved as below.
 - The wrong key's onset (the first tag above) is approved as an optional field on `WrongNoteJudged` ([d325](../decisions/game.md#d325)).
 - ft_1_26 (released early): the teacher's first screen reads this feature's statuses (ft_1_26); the query part is tagged there.
-- Later (stage 3): requirement rules per bar and hand with AND/OR, the test, spaced repetition and the memory trainer.
+- Later (stage 3): requirement rules per bar and hand with AND/OR and the memory trainer.

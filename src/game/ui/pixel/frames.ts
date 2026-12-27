@@ -238,8 +238,8 @@ export function skyStars(width: number, height: number): SkyStar[] {
 
 /**
  * How many art pixels a label's letters reach past the inside of its button's frame (the outline and the light and dark
- * lines, two pixels all round), on the worst side; 0 or less when they fit.
+ * lines, two pixels all round; `frame` says another width), on the worst side; 0 or less when they fit.
  */
-export function labelOverflow(box: { x: number; y: number; width: number; height: number }, letters: { left: number; top: number; right: number; bottom: number }): number {
-  return Math.max(box.x + 2 - letters.left, letters.right - (box.x + box.width - 2), box.y + 2 - letters.top, letters.bottom - (box.y + box.height - 2));
+export function labelOverflow(box: { x: number; y: number; width: number; height: number }, letters: { left: number; top: number; right: number; bottom: number }, frame = 2): number {
+  return Math.max(box.x + frame - letters.left, letters.right - (box.x + box.width - frame), box.y + frame - letters.top, letters.bottom - (box.y + box.height - frame));
 }

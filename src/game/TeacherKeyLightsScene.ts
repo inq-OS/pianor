@@ -159,7 +159,7 @@ export class TeacherKeyLightsScene extends TeacherPage {
       // a step or an action: a word in an inked box
       const box = (label: string, onClick: () => void, w: number = STEP.w, disabled = false) => {
         w = Math.max(w, this.textWidth(label) + 10);
-        const made = this.button({ x: x + w / 2, y: y + 3, width: w, height: REGISTER.row + 1, look: 'ink', inkBox: true, label, labelWidth: w - 4, onClick, disabled });
+        const made = this.button({ x: x + w / 2, y: y + 3, width: w, height: REGISTER.row, look: 'ink', inkBox: true, label, labelWidth: w - 4, onClick, disabled });
         x += w + STEP.gap;
         return made;
       };

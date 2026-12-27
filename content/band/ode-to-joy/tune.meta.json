@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "id": "ode-to-joy",
+  "title": "Ode to Joy",
+  "titles": {
+    "et": "Ood rõõmule"
+  },
+  "status": "approved",
+  "levels": {
+    "tune": 1,
+    "tune-full": 5,
+    "second": 5,
+    "second-full": 5,
+    "chords": 4,
+    "chords-full": 6,
+    "bass": 7,
+    "bass-full": 7
+  },
+  "phrases": [
+    {
+      "name": "Question",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Answer",
+      "bars": [
+        5,
+        8
+      ]
+    }
+  ],
+  "chords": "C:2 G7:1 C:1 | G7 C | C | C G | C:2 G7:1 C:1 | G7 C | F:2 G7:1 C:1 | G C",
+  "styles": [
+    "classical"
+  ],
+  "source": "Ludwig van Beethoven (died 1827), Symphony No. 9, 1824, the theme's first and second phrase, public domain; written in C, its dotted notes kept for the fuller voice; the setting in parts ours",
+  "license": "public-domain"
+}

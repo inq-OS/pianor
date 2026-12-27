@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 2,
+  "id": "eighth-notes",
+  "version": 1,
+  "topic": "C20",
+  "needs": ["C2"],
+  "encompasses": [{"from": "C20", "to": "C2", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      { "type": "staff", "notes": [71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71], "marks": [], "rhythm": "4 4 4 4 | 8 8 8 8 8 8 8 8 | 8 8 4 8 8 4" }
+    ] },
+    { "kind": "copy", "blocks": [
+      { "type": "task" }
+    ] },
+    { "kind": "pitfall", "blocks": [
+      { "type": "staff", "notes": [71, 71, 71, 71, 71], "marks": [], "rhythm": "4 4 8 8 4" },
+      { "type": "task", "reason": "length" }
+    ] },
+    { "kind": "try", "blocks": [
+      { "type": "task", "items": { "kind": "rhythm", "bars": ["8 8 4 4 4", "4 8 8 4 4", "4 4 8 8 4", "4 4 4 8 8", "8 8 4 8 8 4", "8 8 8 8 2", "2 8 8 4"] } }
+    ] },
+    { "kind": "playAlong", "blocks": [
+      { "type": "say", "text": "lessons.line.playAlong" },
+      { "type": "staff", "notes": [60, 64, 67, 65, 64, 62, 64, 65, 62, 60], "marks": [], "rhythm": "4 4 8 8 4 | 8 8 8 8 2" },
+      { "type": "task" }
+    ] },
+    { "kind": "check", "blocks": [
+      { "type": "task", "items": { "kind": "rhythm", "bars": ["8 8 4 4 4", "4 8 8 4 4", "4 4 8 8 4", "4 4 4 8 8", "8 8 4 8 8 4", "8 8 8 8 2", "2 8 8 4"] }, "count": 5 }
+    ] }
+  ]
+}

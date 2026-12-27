@@ -1,4 +1,6 @@
 import type { Chart } from '../core/chart';
+import { haulRound, type HaulRound } from '../core/band/haul';
+import { partPieceId } from '../core/band/tune';
 import type { JudgeEvent, NoteEvent, NoteJudged } from '../core/judge';
 import { defaultLaneLook, laneY, paceColour, type LaneMark } from '../core/layout/beatLane';
 import type { StepRow } from '../core/learn/rowQuest';
@@ -11,9 +13,10 @@ import { TuneRoundsScene, type TrainerKind } from './quests/TuneRoundsScene';
 /**
  * A steady beat (ft_1_77): four bars of a tune the student knows sound with a pace that sways; the student reads and plays them
  * evenly at a pace of their own, each note's dot on the beat lane tells how it met the beat, and at the end the tune sounds
- * even at that pace. The rules are in `core/steady/`, the clock is Pulse's.
+ * even at that pace. A musician of the student's band (ft_1_83) asks for them on the bass of its own tune, which then sounds over
+ * the student's beat. The rules are in `core/steady/`, the clock is Pulse's.
  */
-export class SteadyScene extends TuneRoundsScene<SteadyStepId, SteadyStep, ChosenSteady> {
+export class SteadyScene extends TuneRoundsScene<SteadyStepId, SteadyStep, ChosenSteady & Partial<HaulRound>> {
   protected readonly kind: TrainerKind<SteadyStep> = { pay: 'steady', steps: STEADY_STEPS, row: () => STEADY_RULES.row, asked: 'steady.listen', whole: 'steady.whole' };
   private judged: JudgeEvent[] = [];
   /** What was played so far, against its beat. */
@@ -34,7 +37,13 @@ export class SteadyScene extends TuneRoundsScene<SteadyStepId, SteadyStep, Chose
     return contextOf(this).profiles.saveSteady(progress);
   }
 
-  protected makeRound(tunes: readonly TransposeTune[], who: RoundFor, step: SteadyStep, seed: string): ChosenSteady | null {
+  protected makeRound(tunes: readonly TransposeTune[], who: RoundFor, step: SteadyStep, seed: string): (ChosenSteady & Partial<HaulRound>) | null {
+    const asked = this.askedBeat;
+    if (asked) {
+      const { pieces } = contextOf(this), bass = pieces.find(partPieceId(asked.tune, 'bass'))?.chart, tune = pieces.find(partPieceId(asked.tune, 'tune'))?.chart;
+      const round = bass && tune ? haulRound({ bass, tune }, asked.rounds, step, seed) : null;
+      return round && { ...round, piece: bass!.id };
+    }
     return nextSteadyRound(tunes, who, step, seed);
   }
 
@@ -96,11 +105,11 @@ export class SteadyScene extends TuneRoundsScene<SteadyStepId, SteadyStep, Chose
   }
 
   protected chartOf(sounds: 'asked' | 'whole'): Chart {
-    return sounds === 'asked' ? this.round.swaying : this.round.tune;
+    return sounds === 'asked' ? this.round.swaying : (this.round.together ?? this.round.tune);
   }
 
-  protected placeOf(_sounds: 'asked' | 'whole', index: number): number {
-    return index;
+  protected placeOf(sounds: 'asked' | 'whole', index: number): number {
+    return sounds === 'whole' ? (this.round.beatOf?.[index] ?? index) : index;
   }
 
   /** Every note stands on the staff, and none is an empty place. */

@@ -1,6 +1,6 @@
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { clickButton, expectNoErrors, menuButton, menuLabels, openGame, profileButton, sceneButton, sceneTexts, waitForScene } from './helpers';
+import { clickButton, expectNoErrors, menuButton, menuLabels, openGame, openSettings, profileButton, sceneButton, sceneTexts, waitForScene } from './helpers';
 
 const SHOTS = process.env.NAMING_SHOTS;
 
@@ -60,6 +60,32 @@ test.describe('Estonian text (ft_0_18)', () => {
     await page.keyboard.press('ArrowUp');
     await expect.poll(() => sceneTexts(page, 'circle')).toContain('H-duur');
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/circle-H-duur.png` });
+    expectNoErrors(errors);
+  });
+
+  test('ft_0_18.AC8 a player chooses English and small letters in the settings; the choice holds after a restart, and is theirs alone', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', null);
+    await openSettings(page);
+    await clickButton(page, 'settings', await sceneButton(page, 'settings', 'Heli ja tekst'));
+    const drawn = () => sceneTexts(page, 'settings');
+    await expect.poll(drawn).toContain('Keel / Language');
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/settings-text-et.png` });
+    await clickButton(page, 'settings', await sceneButton(page, 'settings', 'Suured tähed'));
+    await expect.poll(() => sceneButton(page, 'settings', 'Suured ja väikesed tähed')).toBeGreaterThanOrEqual(0);
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/settings-text-et-small.png` });
+    await clickButton(page, 'settings', await sceneButton(page, 'settings', 'Eesti keel'));
+    await expect.poll(drawn).toContain('Language / Keel');
+    expect(await page.evaluate(() => document.documentElement.lang)).toBe('en');
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/settings-text-en.png` });
+
+    await page.reload();
+    await page.waitForFunction(() => window.__game?.scene.getScenes(true).some((s) => s.scene.key === 'profiles'));
+    expect(await page.evaluate(() => document.documentElement.lang)).toBe('en');
+    // another player still has the page's Estonian
+    await clickButton(page, 'profiles', 1);
+    await waitForScene(page, 'profile');
+    expect(await page.evaluate(() => document.documentElement.lang)).toBe('et');
+    expect(await sceneButton(page, 'profile', 'Harjutused')).toBeGreaterThanOrEqual(0);
     expectNoErrors(errors);
   });
 });

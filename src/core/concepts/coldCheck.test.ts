@@ -35,4 +35,11 @@ describe('the levels against the first answers of a day (core_22.AC22)', () => {
     for (let day = 1; day <= 9; day++) record = keepAnswers(record, [right('reach:64', 700 + day), right('reach:64', 100)], at(day), dayOf);
     expect(coldRows(trunk, record, 2, '1999-01-01').find((r) => r.level === 2)!.ms).toBe(705);
   });
+
+  it('core_22.AC25 a hands level passed over for want of answers is not one the student holds, so its slips say nothing of the rule', () => {
+    let record: PracticeRecord = { items: {}, drill: [] };
+    for (let day = 1; day <= 9; day++) record = keepAnswers(record, [wrong('hands:by-turns'), ...Array.from({ length: 10 }, () => right('hands:parallel'))], at(day), dayOf);
+    const rows = coldRows(shippedLadders('hands')[0]!, record, 4, '1999-01-01');
+    expect(rows.filter((r) => r.asked > 0).map((r) => [r.level, r.held])).toEqual([[3, false], [4, true]]);
+  });
 });

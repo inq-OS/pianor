@@ -1,0 +1,15 @@
+X:201
+T:Row, Row, Row Your Boat
+M:6/8
+L:1/8
+Q:3/8=56
+K:C
+% Two beats in a bar: the oars dip on 1 and on 4, and the left hand rows with them.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!p!!1!C3 C3 | C2 D E3 | E2 D E2 F | G6 |
+!f!!5!ccc !3!GGG | !2!EEE !1!CCC | !p!!5!G2 F E2 D | C6 |]
+V:LH
+!5!C,3 G,3 | C,3 G,3 | C,3 G,3 | E,6 |
+!5!C,3 G,3 | C,3 G,3 | G,3 G,3 | C,6 |]

@@ -1,4 +1,4 @@
-// Covers ft_Y_06.AC6, ft_1_32.AC6, ft_1_11.AC1, ft_0_10.AC6, ft_1_02c.AC1, ft_1_02c.AC3, ft_1_02c.AC4, core_14.AC2, ft_1_39.AC5, core_15.AC3.
+// Covers ft_0_18.AC8, ft_Y_06.AC6, ft_1_32.AC6, ft_1_11.AC1, ft_0_10.AC6, ft_1_02c.AC1, ft_1_02c.AC3, ft_1_02c.AC4, core_14.AC2, ft_1_39.AC5, core_15.AC3.
 import { describe, expect, it } from 'vitest';
 import profileV1 from '../fixtures/saves/profile.v1.json';
 import progressionJson from '../../content/curriculum/progression.json';
@@ -13,6 +13,7 @@ import { ProfileService } from '../../src/game/profile/ProfileService';
 import { MemoryStore } from '../../src/io/storage/MemoryStore';
 import { chartWith } from '../helpers/charts';
 import { compilePiece } from '../../src/core/piece/compile';
+import { setLanguage, showTextOf } from '../../src/core/text/language';
 
 const config = parseProgressionConfig(progressionJson);
 const CATALOGUE = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
@@ -33,19 +34,38 @@ async function setup(store: KeyValueStore = new MemoryStore(), today = () => new
 }
 
 describe('ProfileService', () => {
-  it('core_16.AC9 the rounds of a trainer are First sight\'s counted passages and the ear trainer\'s sessions, for the player in play and any other', async () => {
+  it('core_16.AC9 the rounds of a trainer are First sight\'s counted passages, the ear trainer\'s sessions and the rhythm trainer\'s whole rounds, for the player in play and any other', async () => {
     const { service } = await setup();
     const id = service.profile.id;
-    expect(await service.trainerRoundsOf(id)).toEqual({ sight: 0, ear: 0 });
+    expect(await service.trainerRoundsOf(id)).toEqual({ sight: 0, ear: 0, rhythm: 0 });
     const passage = { at: '1998-10-05T10:00:00.000Z', day: '1998-10-05', seed: 's', frame: { level: 1, bars: 2, bpm: 60, climb: 0 as const }, focus: 'plain', level: 1, cover: 'none' as const, notes: 4, rightOnTime: 4, beats: 8, beatsKept: 8, slips: 0, recovered: 0, xp: 1 };
     await service.saveSight({ ...service.sightLog, passages: [passage, passage] });
     const session = { at: '1998-10-05T10:00:00.000Z', ms: 1000, items: 9, firstTry: 8, xp: 20, best: 6 };
     await service.addTrainerSession({ trainer: 'ear', ...session });
     await service.addTrainerSession({ trainer: 'note', ...session });
-    expect(await service.trainerRoundsOf(id)).toEqual({ sight: 2, ear: 1 });
+    await service.saveRhythm({ rounds: 2, clean: {} });
+    expect(await service.trainerRoundsOf(id)).toEqual({ sight: 2, ear: 1, rhythm: 2 });
     expect(await service.createPlayer('ANNA')).toBe('ok');
     expect(service.profile.id).not.toBe(id);
-    expect(await service.trainerRoundsOf(id)).toEqual({ sight: 2, ear: 1 });
+    expect(await service.trainerRoundsOf(id)).toEqual({ sight: 2, ear: 1, rhythm: 2 });
+  });
+
+  it('ft_1_49.AC10 a piece\'s first sight is kept once with its evidence for sight-reading, pays nothing and is no passage', async () => {
+    const { service } = await setup();
+    const sight = { piece: 'a', at: '1998-10-05T10:00:00.000Z', day: '1998-10-05', tempoPercent: 100, notes: 10, right: 7 };
+    expect(service.isUnseen('a')).toBe(true);
+    expect(await service.keepPieceSight(sight)).toBe(true);
+    expect(await service.keepPieceSight({ ...sight, right: 10 })).toBe(true);
+    expect(service.isUnseen('a')).toBe(false);
+    expect(service.pieceSight('a')).toEqual(sight);
+    expect(service.sightLog.passages).toEqual([]);
+    expect(service.progress.totalXp).toBe(0);
+    const { evidence } = await service.knowledge();
+    expect(evidence).toEqual([{ at: sight.at, topics: ['Q3'], source: 'piece', ref: 'a#sight', items: 10, firstTry: 7 }]);
+    const axis = (await service.skillChartOf(service.profile.id))!.axes.find((a) => a.axis === 'sight')!;
+    expect(axis).toMatchObject({ estimated: false, opens: 'sight' });
+    await service.completePiece(result('b'));
+    expect(service.isUnseen('b')).toBe(false);
   });
 
   it('ft_1_07.AC1: a new install makes no player, and nothing is written until the first name is given', async () => {
@@ -326,6 +346,40 @@ describe('ProfileService', () => {
     expect(service.learnProgressOf('a')).toEqual(kept);
   });
 
+  it('ft_1_32.AC4 a bar played three times perfectly after the piece was learned is kept gold, also when a stage saves its older progress', async () => {
+    const { service, repository } = await setup();
+    const learned = { step: 3, wholeStreak: 0, recall: false, confirm: false, misses: 0, medals: ['bronze' as const, 'bronze' as const, 'bronze' as const], lastDay: '1998-10-04', learnedAt: '1998-10-04T12:00:00.000Z' };
+    expect(await service.saveLearnProgress('a', learned)).toBe(true);
+    const play = (minute: number, firstTry: number) => service.recordBarPlays([{
+      at: `1998-10-05T12:0${minute}:00.000Z`, pieceId: 'a', bar: 2, notes: 2, firstTry, timing: null, mode: 'wait', tempoPercent: 100, section: null, misses: firstTry < 2 ? [{ tick: 3840, track: 'rh', midi: 61 }] : [],
+    }]);
+    for (const minute of [0, 1]) expect(await play(minute, 2)).toBe(true);
+    expect(service.learnProgressOf('a').gold).toBeUndefined();
+    expect(await play(2, 2)).toBe(true);
+    expect(service.learnProgressOf('a').gold).toEqual([2]);
+    expect(await play(3, 1)).toBe(true); // a slip takes nothing away
+    expect(await service.saveLearnProgress('a', { ...learned, misses: 1 })).toBe(true);
+    const restarted = await ProfileService.create({ repository, config, catalogue: () => CATALOGUE, now: () => new Date('1998-10-05T12:10:00.000Z') });
+    expect(restarted.learnProgressOf('a')).toEqual({ ...learned, misses: 1, gold: [2] });
+  });
+
+  it('ft_1_32.AC4 a bar an older save shows gold only by its log stays gold when its next play has a slip', async () => {
+    const { service, repository } = await setup();
+    const play = (minute: number, firstTry: number) => ({
+      at: `1998-10-05T12:0${minute}:00.000Z`, pieceId: 'a', bar: 2, notes: 2, firstTry, timing: null, mode: 'wait' as const, tempoPercent: 100, section: null, misses: firstTry < 2 ? [{ tick: 3840, track: 'rh', midi: 61 }] : [],
+    });
+    const learned = { step: 3, wholeStreak: 0, recall: false, confirm: false, misses: 0, medals: ['bronze' as const], lastDay: '1998-10-04', learnedAt: '1998-10-04T12:00:00.000Z' };
+    expect(await service.saveLearnProgress('a', learned)).toBe(true);
+    expect(await service.recordBarPlays([0, 1, 2].map((minute) => play(minute, 2)))).toBe(true);
+    const loaded = await repository.load(service.profile.id);
+    if (!loaded.ok) throw new Error('the player should load');
+    await repository.save({ ...loaded.profile, learning: { a: learned } });
+    const updated = await ProfileService.create({ repository, config, catalogue: () => CATALOGUE, now: () => new Date('1998-10-05T12:10:00.000Z') });
+    expect(updated.learnProgressOf('a').gold).toBeUndefined();
+    expect(await updated.recordBarPlays([play(5, 1)])).toBe(true);
+    expect(updated.learnProgressOf('a').gold).toEqual([2]);
+  });
+
   it('ft_1_62.AC4 the piece in hand is kept over a restart, and an older save without it reads as none chosen', async () => {
     const { service, repository } = await setup();
     expect(service.chosenInHand).toBeUndefined();
@@ -520,6 +574,21 @@ describe('ft_1_61.AC4: a young player\'s grown wait is kept on the profile', () 
     // a light gone off is kept as such
     expect(await service.keepLightWait({ startS: 5, waitS: null, recent: '' })).toBe(true);
     expect(service.lightWaitOf({ lightAfterS: 5 }).waitS).toBeNull();
+  });
+});
+
+describe('ft_1_61.AC22: how far a young player\'s notes have faded is kept on the profile', () => {
+  it('is empty until a note is read, then the player\'s own, after a switch away and back and on the teacher\'s page', async () => {
+    const { service } = await setup();
+    const first = service.profile.id;
+    expect(service.youngNotes).toEqual({});
+    const notes = { 'treble:E4': { step: 3, recent: '110', day: '2000-01-01' }, 'bass:C3': { step: 0, recent: '1' } } as const;
+    expect(await service.keepYoungNotes(notes)).toBe(true);
+    await service.createPlayer('Second');
+    expect(service.youngNotes).toEqual({});
+    expect((await service.youngProgressOf(first))?.notes).toEqual(notes);
+    expect(await service.switchTo(first)).toBe('ok');
+    expect(service.youngNotes).toEqual(notes);
   });
 });
 
@@ -1188,6 +1257,39 @@ describe('the late key light share (ft_Y_06.AC6)', () => {
   });
 });
 
+describe('the language and letters of the game\'s texts, for each player (ft_0_18.AC8)', () => {
+  it('ft_0_18.AC8 a choice is saved, tells the game at once, and the next player with none is told so', async () => {
+    const store = new MemoryStore();
+    const repository = new ProfileRepository(store, config, { idFactory: (() => { let n = 0; return () => `id-${++n}`; })() });
+    const told: unknown[] = [];
+    const service = await ProfileService.create({ repository, config, catalogue: () => CATALOGUE, askFirstPlayer: true, onChanged: (p) => told.push(p.settings.text) });
+    await service.createPlayer('ANNA');
+    const anna = service.profile.id;
+    expect(told.at(-1)).toBeUndefined();
+    expect(await service.updateText({ language: 'en' })).toBe(true);
+    expect(told.at(-1)).toEqual({ language: 'en' });
+    expect(service.textChoice).toEqual({ language: 'en', letterCase: 'normal' });
+    await service.updateText({ letterCase: 'smallCaps' });
+    expect(service.textChoice).toEqual({ language: 'en', letterCase: 'smallCaps' });
+    await service.createPlayer('MARI');
+    expect(told.at(-1)).toBeUndefined();
+    const saved = await repository.load(anna);
+    expect(saved.ok && saved.profile.settings.text).toEqual({ language: 'en', letterCase: 'smallCaps' });
+  });
+
+  it('ft_0_18.AC8 a new player starts from the page\'s language, whoever was open: an Estonian game names B as H', async () => {
+    setLanguage('et');
+    try {
+      const { service } = await setup();
+      showTextOf({ language: 'en' });
+      await service.createPlayer('MARI');
+      expect(service.noteNaming).toBe('H');
+    } finally {
+      setLanguage('en');
+    }
+  });
+});
+
 describe('the reading level and the gap rule in the service (core_22.AC14, ft_0_10.AC12)', () => {
   const answers = (midi: number, n: number) => Array.from({ length: n }, () => ({ item: `note:${midi}`, firstTry: true }));
   /** The level rises on two days of answers (LEVEL_RISE.days): the same answers kept on two days, the first of them twice over. */
@@ -1270,6 +1372,14 @@ describe('the reading level and the gap rule in the service (core_22.AC14, ft_0_
     await keepOnTwoDays(service, [...kept('value:quarter', 20), ...kept('step:0', 20)]);
     expect(service.ladderLevel('values')).toBe(1);
     expect(service.ladderLevel('intervals')).toBe(1);
+  });
+
+  it('core_22.AC25 what the hands did in played pieces raises the hands level, a row of its own on the card', async () => {
+    const { service } = await setup();
+    await service.createPlayer();
+    expect(service.conceptRows.find((row) => row.id === 'hands')).toMatchObject({ reached: 0, top: 11 });
+    await keepOnTwoDays(service, ['right-hand', 'left-hand', 'by-turns', 'parallel'].flatMap((thing) => Array.from({ length: 20 }, () => ({ item: `hands:${thing}`, firstTry: true }))));
+    expect(service.conceptRows.find((row) => row.id === 'hands')).toMatchObject({ reached: 4, earned: 4 });
   });
 
   it('ft_0_10.AC12 a practice pass above the student\'s note values level pays the bonus, but only once the student has a level there', async () => {

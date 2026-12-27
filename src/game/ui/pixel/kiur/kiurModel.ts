@@ -47,6 +47,27 @@ export interface KiurPose {
   h?: number;
   ox?: number;
   oy?: number;
+  /** The head tipped forward (its bill down), in degrees: preening, pecking; below 0 the bill is raised. */
+  headPitch?: number;
+  /** The body let down on its legs toward the feet, in fine pixels: before a jump, and as he lands. */
+  crouch?: number;
+  /** The feet apart as he walks: 1 his left forward and his right back, -1 the other way. */
+  stride?: number;
+  /** The tail raised (below 0 lowered) from how it hangs, in degrees, and spread to this many times its width. */
+  tail?: number;
+  fan?: number;
+  /**
+   * The open wings at any point of their beat, in place of `wings`: how high they are (degrees over the level, `bank` more on his
+   * left and less on his right), how far out they reach (1 whole, less as they fold on the way up), how far back the tips lie, and how far the back
+   * edge hangs under the front one (0.42 when not given: so a wing seen on its edge is a blade and never a line).
+   */
+  flap?: { angle: number; reach: number; back?: number; bank?: number; hang?: number };
+  /** How far he is drawn as he flies, slim and stretched: 0 standing, 1 flying; by `pitch` when not given. */
+  slim?: number;
+  /** The way he flies: up (over 0) or down, in degrees. */
+  climb?: number;
+  /** His size, 1 when not given: smaller farther off in a place with depth. The feather marks, the eyes and the bill from the front stay as they are. */
+  zoom?: number;
   /** No line round him: for a painted picture, where nothing has an outline (the room). */
   bare?: boolean;
 }
@@ -77,6 +98,12 @@ const DARK_LINE: Run = [C.umberDark];
 const BILL: Run = [C.leg, C.leg, C.legLight];
 const LIGHT: V = [-0.46, 0.72, 0.52];
 const STREAK = C.featherStreak;
+
+/** Every colour he is drawn in, whatever the pose: what the room's painter lights for him, place by place (`kiurTones` in `roomPicture.ts`). */
+export const KIUR_INKS: readonly number[] = [
+  C.umberDeep, C.umberDark, C.umber, C.umberLight, C.buffDeep, C.buffDark, C.buff, C.buffLight, C.downShade, C.down, C.downLight, C.cream,
+  C.leg, C.legDark, C.legLight, C.featherStreak, C.featherInk, C.red, C.pink, C.ink, C.white, C.gold, C.goldLight,
+];
 
 function tone(run: Run, light: number): number {
   if (run.length === 1) return run[0]!;
@@ -137,6 +164,11 @@ const BREAST_ROWS: readonly (readonly [number, readonly number[], number])[] = [
   [-20, [48, 70], 1],
 ];
 
+/** A point part of the way (0 to 1) from one to another; exactly either end at 0 and 1. */
+function between(a: V, b: V, part: number): V {
+  return part <= 0 ? a : part >= 1 ? b : [a[0] + (b[0] - a[0]) * part, a[1] + (b[1] - a[1]) * part, a[2] + (b[2] - a[2]) * part];
+}
+
 class KiurPainter {
   private readonly w: number;
   private readonly h: number;
@@ -147,7 +179,10 @@ class KiurPainter {
   private readonly fluff: number;
   private readonly headTurn: number;
   private readonly headYaw: number;
-  private readonly flying: boolean;
+  private readonly slim: number;
+  private readonly zoom: number;
+  private readonly headPitch: number;
+  private readonly climb: number;
   private readonly sitting: boolean;
   private readonly headC: V;
   private readonly bodyR: V;
@@ -162,18 +197,21 @@ class KiurPainter {
     this.w = pose.w ?? KIUR_SIZE.w;
     this.h = pose.h ?? KIUR_SIZE.h;
     this.ox = pose.ox ?? 24;
-    this.oy = pose.oy ?? 22.2;
+    this.oy = (pose.oy ?? 22.2) + (pose.crouch ?? 0) * (pose.zoom ?? 1);
     this.yaw = rad(pose.yaw);
     this.pitch = rad(pose.pitch ?? 0);
     this.fluff = pose.fluff ?? 0;
     this.headTurn = rad(pose.headYaw ?? 0);
     this.headYaw = this.yaw + this.headTurn;
-    this.flying = (pose.pitch ?? 0) > 30;
+    this.slim = pose.slim ?? ((pose.pitch ?? 0) > 30 ? 1 : 0);
+    this.zoom = pose.zoom ?? 1;
+    this.headPitch = rad(pose.headPitch ?? 0);
+    this.climb = rad(pose.climb ?? 0);
     this.sitting = pose.legs === 'sit';
     const neck = this.tip([0, 12.2 + (pose.headLift ?? 0), 2]);
     const drop = pose.headDrop ?? [0, 0, 0];
     this.headC = [neck[0] + drop[0], neck[1] + drop[1], neck[2] + drop[2]];
-    this.bodyR = this.flying ? [7.6, 7, 12] : [10.4 + this.fluff, 9.6 + this.fluff * 0.6, 9.4 + this.fluff];
+    this.bodyR = between([10.4 + this.fluff, 9.6 + this.fluff * 0.6, 9.4 + this.fluff], [7.6, 7, 12], this.slim);
     this.out = createBitmap(this.w, this.h);
     this.depth = new Float32Array(this.w * this.h).fill(-1e9);
     this.owner = new Uint8Array(this.w * this.h);
@@ -209,11 +247,22 @@ class KiurPainter {
   /** To the picture: `u` right, `v` down, `t` toward the viewer. */
   private view(p: V): Spot {
     const c = Math.cos(this.yaw), s = Math.sin(this.yaw);
-    return { u: this.ox + p[0] * c + p[2] * s, v: this.oy - p[1], t: -p[0] * s + p[2] * c };
+    if (this.climb !== 0) {
+      const cc = Math.cos(this.climb), cs = Math.sin(this.climb);
+      p = [p[0], p[1] * cc + p[2] * cs, -p[1] * cs + p[2] * cc];
+    }
+    return { u: this.ox + p[0] * c * this.zoom + p[2] * s * this.zoom, v: this.oy - p[1] * this.zoom, t: -p[0] * s + p[2] * c };
+  }
+
+  /** A point of the head as it is tipped forward (`headPitch`), and back again. */
+  private nod(p: V, way: 1 | -1 = 1): V {
+    const c = Math.cos(this.headPitch), s = Math.sin(this.headPitch) * way;
+    return [p[0], p[1] * c - p[2] * s, p[1] * s + p[2] * c];
   }
 
   /** A point given in the head's own frame, in the bird's. */
-  private onHead(p: V): V {
+  private onHead(at: V): V {
+    const p = this.nod(at);
     const c = Math.cos(this.headTurn), s = Math.sin(this.headTurn);
     return [this.headC[0] + p[0] * c + p[2] * s, this.headC[1] + p[1], this.headC[2] - p[0] * s + p[2] * c];
   }
@@ -227,8 +276,8 @@ class KiurPainter {
   }
 
   private isOpen(side: number): boolean {
-    const wings = this.pose.wings ?? 'folded';
-    return wings !== 'folded' && (this.pose.openSide === undefined || this.pose.openSide === side);
+    const open = this.pose.flap !== undefined || (this.pose.wings ?? 'folded') !== 'folded';
+    return open && (this.pose.openSide === undefined || this.pose.openSide === side);
   }
 
   private get(x: number, y: number): number {
@@ -257,15 +306,21 @@ class KiurPainter {
   }
 
   private build(): void {
-    const { parts, yaw, fluff, flying } = this;
+    const { parts, yaw, fluff, slim } = this;
     parts.push({ id: BODY, c: [0, 0, 0], r: this.bodyR, yaw, region: bodyRegion });
-    if (!flying) parts.push({ id: BODY, c: this.tip([0, -2.4, -0.8]), r: [11.5 + fluff, 7.8 + fluff * 0.5, 10.2 + fluff], yaw, region: bodyRegion });
+    if (slim < 0.6) parts.push({ id: BODY, c: this.tip([0, -2.4, -0.8]), r: [11.5 + fluff, 7.8 + fluff * 0.5, 10.2 + fluff], yaw, region: bodyRegion });
     parts.push({ id: HEAD, c: this.headC, r: [8.7, 8.5, 8.6], yaw: this.headYaw, region: headRegion });
     // the tail: a flat chain, back and down (straight back when flying), with a pale edge along the outer feathers
+    const lift = rad(this.pose.tail ?? 0), fan = this.pose.fan ?? 1;
+    const raise = (p: V): V => {
+      if (lift === 0) return p;
+      const y = p[1] + 3, z = p[2] + 8;
+      return [p[0], y * Math.cos(lift) - z * Math.sin(lift) - 3, y * Math.sin(lift) + z * Math.cos(lift) - 8];
+    };
     for (let k = 0; k < 7; k++) {
       const f = k / 6;
       const region = (az: number, el: number): Run => (Math.abs(az) > 78 && Math.abs(az) < 102 && Math.abs(el) < 30 && k > 2 ? PALE : TAIL);
-      parts.push({ id: TAIL_PART, c: flying ? [0, 0.5 - 1.5 * f, -9 - 14 * f] : [0, -3.2 - 5.5 * f, -8.5 - 14.5 * f], r: [2.7 - 0.8 * f, 1.3, 2.6], yaw, region });
+      parts.push({ id: TAIL_PART, c: raise(between([0, -3.2 - 5.5 * f, -8.5 - 14.5 * f], [0, 0.5 - 1.5 * f, -9 - 14 * f], slim)), r: [(2.7 - 0.8 * f) * (1 + (fan - 1) * f), 1.3, 2.6], yaw, region });
     }
     // folded wings lie on the body's sides
     for (const side of [-1, 1]) {
@@ -300,8 +355,9 @@ class KiurPainter {
   private leg(side: number): void {
     if (this.pose.legs === 'tucked') return;
     const near = this.view([side * 4.3, 0, 0]).t >= 0;
-    const footY = this.sitting ? -10.6 : -15.4, footZ = this.sitting ? 2.5 : 0.4;
-    const hip = this.view(this.tip([side * 4.2, -8, 0])), heel = this.view([side * 4.5, -12.4, -0.9]), foot = this.view([side * 4.6, footY, footZ]);
+    const crouch = this.pose.crouch ?? 0;
+    const footY = (this.sitting ? -10.6 : -15.4) + crouch, footZ = (this.sitting ? 2.5 : 0.4) + side * (this.pose.stride ?? 0) * 3.4;
+    const hip = this.view(this.tip([side * 4.2, -8, 0])), heel = this.view([side * 4.5, -12.4 + crouch * 0.6, -0.9 - crouch * 0.5]), foot = this.view([side * 4.6, footY, footZ]);
     if (!this.sitting) {
       this.line(hip.u, hip.v, heel.u, heel.v, near ? C.leg : C.legDark, true);
       this.line(heel.u, heel.v, foot.u, foot.v, near ? C.legLight : C.leg, true);
@@ -309,7 +365,7 @@ class KiurPainter {
     }
     for (const [dx, dz] of [[-3, 4.4], [0, 5.4], [3, 4.4], [0, -3]] as const) {
       const toe = this.view([side * 4.6 + dx, footY, footZ + dz]);
-      this.line(foot.u, foot.v + 0.4, toe.u, foot.v + 0.4 + Math.max(0, (toe.t - foot.t) * 0.3), dz < 0 || !near ? C.legDark : C.leg, true);
+      this.line(foot.u, foot.v + 0.4, toe.u, foot.v + 0.4 + Math.max(0, (toe.t - foot.t) * 0.3 * this.zoom), dz < 0 || !near ? C.legDark : C.leg, true);
     }
   }
 
@@ -327,16 +383,19 @@ class KiurPainter {
 
   /** An open wing: a flat tapering blade from the shoulder, with a pale leading edge, a wing bar and a few feather lines. */
   private openWing(side: number): void {
+    const { flap } = this.pose;
     const wings = this.pose.wings === 'folded' ? undefined : this.pose.wings;
     const near = this.near(side);
     const shoulder: V = [side * 5, 3.5, 4.5];
-    const span = WING_SPAN[wings ?? 'mid'];
-    const sag = wings === 'mid' ? 0.2 : 0;
+    const high = flap ? rad(flap.angle + side * (flap.bank ?? 0)) : 0;
+    const span: V = flap ? [23 * flap.reach * Math.cos(high), 21 * flap.reach * Math.sin(high), -(flap.back ?? 4)] : WING_SPAN[wings ?? 'mid'];
+    const sag = flap ? 0 : wings === 'mid' ? 0.2 : 0;
+    const hang = flap ? (flap.hang ?? 0.42) : 0, root = flap ? 12 : 10;
     const at = (f: number, across: number): Spot => {
-      const chord = 10 - 7.5 * f * f;
+      const chord = root - 7.5 * f * f;
       // a pointing wing is held out flat to the viewer, its feathers hanging down; a flying one trails them behind
       if (wings === 'point') return this.view([shoulder[0] + side * span[0] * f, shoulder[1] + span[1] * f - chord * across * 0.8, shoulder[2] + span[2] * f]);
-      return this.view([shoulder[0] + side * span[0] * f, shoulder[1] + span[1] * f - across * 0.8 * sag, shoulder[2] + span[2] * f - chord * across - 2.5 * f * across]);
+      return this.view([shoulder[0] + side * span[0] * f, shoulder[1] + span[1] * f - across * 0.8 * sag - chord * across * hang, shoulder[2] + span[2] * f - chord * across - 2.5 * f * across]);
     };
     const base = near ? C.umberDark : C.umberDeep;
     const steps = 10;
@@ -362,15 +421,15 @@ class KiurPainter {
 
   /** Cast one rounded part: for every pixel the nearest part wins, toned in flat bands by how its surface faces the light. */
   private cast(part: Part): void {
-    const { w, h } = this;
+    const { w, h, zoom } = this;
     const centre = this.view(part.c);
     const cs = Math.cos(part.yaw), sn = Math.sin(part.yaw);
     const [rx, ry, rz] = part.r;
-    const reach = Math.ceil(Math.max(rx, ry, rz)) + 1;
+    const reach = Math.ceil(Math.max(rx, ry, rz) * zoom) + 1;
     for (let py = Math.max(0, Math.floor(centre.v - reach)); py <= Math.min(h - 1, Math.ceil(centre.v + reach)); py++) {
       for (let px = Math.max(0, Math.floor(centre.u - reach)); px <= Math.min(w - 1, Math.ceil(centre.u + reach)); px++) {
         // the ray through this pixel, in the part's own frame: (a0 + a1 d, dv, b0 + b1 d)
-        const du = px - centre.u, dv = -(py - centre.v);
+        const du = (px - centre.u) / zoom, dv = -(py - centre.v) / zoom;
         const a0 = du * cs, a1 = -sn, b0 = du * sn, b1 = cs;
         const qa = (a1 / rx) ** 2 + (b1 / rz) ** 2, qb = 2 * ((a0 * a1) / rx ** 2 + (b0 * b1) / rz ** 2), qc = (a0 / rx) ** 2 + (b0 / rz) ** 2 + (dv / ry) ** 2 - 1;
         const disc = qb * qb - 4 * qa * qc;
@@ -391,7 +450,7 @@ class KiurPainter {
   /** Which colours a point of a part's surface has: by its angle round the part and its height on it. */
   private regionAt(part: Part, local: V, px: number, py: number): Run {
     const [rx, ry, rz] = part.r;
-    const p = part.id === BODY ? this.untip(local) : local;
+    const p = part.id === BODY ? this.untip(local) : part.id === HEAD ? this.nod(local, -1) : local;
     const length = Math.hypot(p[0] / rx, p[1] / ry, p[2] / rz) || 1;
     const az = (Math.atan2(p[0] / rx, p[2] / rz) * 180) / Math.PI;
     const el = (Math.asin(Math.max(-1, Math.min(1, p[1] / ry / length))) * 180) / Math.PI;
@@ -399,9 +458,9 @@ class KiurPainter {
   }
 
   /** The point of a rounded part's surface at an angle round it (`az`) and a height (`el`), in the bird's frame. */
-  private surface(centre: V, r: V, az: number, el: number, tipped: boolean): V {
+  private surface(centre: V, r: V, az: number, el: number): V {
     const q: V = [Math.sin(rad(az)) * Math.cos(rad(el)) * r[0], Math.sin(rad(el)) * r[1], Math.cos(rad(az)) * Math.cos(rad(el)) * r[2]];
-    const p = tipped ? this.tip(q) : q;
+    const p = centre === this.headC ? this.nod(q) : this.tip(q);
     return [centre[0] + p[0], centre[1] + p[1], centre[2] + p[2]];
   }
 
@@ -409,8 +468,8 @@ class KiurPainter {
   private mark(p: V, turn: number, centre: V, id: number, ink: number, length = 1): void {
     const rel: V = [p[0] - centre[0], p[1] - centre[1], p[2] - centre[2]];
     const c = this.view(centre);
-    const u = c.u + rel[0] * Math.cos(turn) + rel[2] * Math.sin(turn);
-    const v = c.v - rel[1];
+    const u = c.u + rel[0] * Math.cos(turn) * this.zoom + rel[2] * Math.sin(turn) * this.zoom;
+    const v = c.v - rel[1] * this.zoom;
     const t = c.t - rel[0] * Math.sin(turn) + rel[2] * Math.cos(turn);
     for (let j = 0; j < length; j++) {
       const x = Math.round(u), y = Math.round(v) + j;
@@ -421,7 +480,7 @@ class KiurPainter {
 
   private bodyMarks(): void {
     const middle: V = [0, 0, 0];
-    const on = (az: number, el: number, length: number): void => this.mark(this.surface(middle, this.bodyR, az, el, true), this.yaw, middle, BODY, STREAK, length);
+    const on = (az: number, el: number, length: number): void => this.mark(this.surface(middle, this.bodyR, az, el), this.yaw, middle, BODY, STREAK, length);
     for (const [el, angles, length] of BREAST_ROWS) {
       for (const az of angles) for (const side of az === 0 ? [1] : [-1, 1]) on(side * az, el, length);
     }
@@ -438,7 +497,7 @@ class KiurPainter {
 
   private headMarks(): void {
     const r: V = [9, 8, 8.6];
-    const on = (az: number, el: number, length: number): void => this.mark(this.surface(this.headC, r, az, el, false), this.headYaw, this.headC, HEAD, STREAK, length);
+    const on = (az: number, el: number, length: number): void => this.mark(this.surface(this.headC, r, az, el), this.headYaw, this.headC, HEAD, STREAK, length);
     for (let k = 0; k < 26; k++) on(-180 + 360 * scatter(k, 21), 36 + 40 * scatter(k, 23), scatter(k, 5) > 0.5 ? 2 : 1); // crown
     for (const az of [140, 165, -165, -140]) for (const el of [14, -2]) on(az, el, 2); // nape
     for (const side of [-1, 1]) for (let k = 0; k < 4; k++) on(side * (25 + k * 3.5), -22 - k * 7, 1); // the moustache line
@@ -464,12 +523,12 @@ class KiurPainter {
   /** An eye: dark with a glint at its upper left and a pale lower lid; wider the more it faces the viewer. */
   private eye(side: number): void {
     const turn = this.headYaw;
-    const d: V = [Math.sin(rad(side * 44)) * Math.cos(rad(5)), Math.sin(rad(5)), Math.cos(rad(44)) * Math.cos(rad(5))];
+    const d = this.nod([Math.sin(rad(side * 44)) * Math.cos(rad(5)), Math.sin(rad(5)), Math.cos(rad(44)) * Math.cos(rad(5))]);
     const toViewer = -d[0] * Math.sin(turn) + d[2] * Math.cos(turn);
     if (toViewer < 0.12) return;
     const head = this.view(this.headC);
-    const u = Math.round(head.u + d[0] * 8.7 * Math.cos(turn) + d[2] * 8.6 * Math.sin(turn));
-    const v = Math.round(head.v - d[1] * 8.5);
+    const u = Math.round(head.u + d[0] * 8.7 * Math.cos(turn) * this.zoom + d[2] * 8.6 * Math.sin(turn) * this.zoom);
+    const v = Math.round(head.v - d[1] * 8.5 * this.zoom);
     const wide = toViewer > 0.6 ? 3 : toViewer > 0.35 ? 2 : 1;
     const x0 = u - (wide >> 1);
     if (this.pose.eyes === 'shut') {
@@ -489,7 +548,7 @@ class KiurPainter {
 
   private frontBill(): void {
     const turn = this.headYaw;
-    if (Math.abs(Math.sin(turn)) >= 0.5 || Math.cos(turn) <= 0 || this.pose.bill === 'hidden') return;
+    if (Math.abs(Math.sin(turn)) >= 0.5 || Math.cos(turn) <= 0 || this.pose.bill === 'hidden' || Math.abs(this.headPitch) > 0.45) return;
     const at = this.view(this.onHead([0, -1.2, 9]));
     const u = Math.round(at.u), v = Math.round(at.v);
     if (this.pose.bill === 'sing') this.stamp(u - 3, v - 3, BILL_SINGING, BILL_LEGEND);

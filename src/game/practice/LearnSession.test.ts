@@ -256,6 +256,15 @@ describe('LearnSession', () => {
     expect(kept.progress).toMatchObject({ bpm: [75], medals: ['gold', 'silver'] });
   });
 
+  it('ft_1_32.AC4 a bar the profile keeps gold in this sitting shines on', () => {
+    const { kept, session } = open({ ...START_PROGRESS, step: 2, wholeStreak: 3, medals: ['silver'], lastDay: '1998-11-22', learnedAt: '1998-11-20T10:00:00.000Z', clef: 'silver' });
+    kept.progress = { ...kept.progress, step: 1 };
+    const again = session();
+    expect(again.rewards().chunks[0]!.quarters).toEqual(['silver']);
+    kept.progress = { ...kept.progress, gold: [0] };
+    expect(again.rewards().chunks[0]!.quarters).toEqual(['gold']);
+  });
+
   it('ft_1_32.AC19 the prizes stay on the staff at the moment the piece is learned, the clef earned and nothing more aimed at', async () => {
     const { session } = open({ ...START_PROGRESS, step: 1, wholeStreak: 2, lastDay: '1998-11-22' });
     const last = session();

@@ -146,7 +146,7 @@ export class SongsScene extends PixelScene {
    */
   private newSongRow(x: number, y: number, width: number): void {
     const button = this.button({
-      x, y, width: width - 4, height: CARD_HEIGHT - 6, label: t('songs.new'), look: 'ink', sharpInk: true, align: 'left', labelWidth: width - 12,
+      x, y, width: width - 4, height: CARD_HEIGHT - 6, label: t('songs.new'), look: 'ink', align: 'left', labelWidth: width - 12,
       onClick: () => {
         // one field at a time: a second press keeps the one open
         if (this.naming) return;
@@ -185,7 +185,7 @@ export class SongsScene extends PixelScene {
     const whole = pieceTitle(song);
     const title = clipToWidth(whole, room, sharpMeasure);
     const button = this.button({
-      x: x - (factsWidth + 6) / 2, y, width: width - factsWidth - 6, height: CARD_HEIGHT / 2, label: title, look: 'ink', sharpInk: true, align: 'left', labelWidth: room,
+      x: x - (factsWidth + 6) / 2, y, width: width - factsWidth - 6, height: CARD_HEIGHT / 2, label: title, look: 'ink', align: 'left', labelWidth: room,
       // a cut title's whole words in its tooltip
       ...wholeIfCut(title, whole),
       onClick: () => startScene(this, 'song', { songId: song.id, ...(this.book ? { book: this.book } : {}) }),

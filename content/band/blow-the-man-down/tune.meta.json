@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "id": "blow-the-man-down",
+  "title": "Blow the Man Down",
+  "titles": {
+    "et": "Blow the Man Down"
+  },
+  "status": "approved",
+  "levels": {
+    "tune": 6,
+    "tune-full": 6,
+    "second": 5,
+    "second-full": 5,
+    "chords": 4,
+    "chords-full": 5,
+    "bass": 7,
+    "bass-full": 7
+  },
+  "phrases": [
+    {
+      "name": "First line",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "Second line",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Third line",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Last line",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "chords": "G | G | G | G | G | C | Am | D | Am | D7 | Am | D7 | G | D7 | G | G",
+  "styles": [
+    "folk"
+  ],
+  "source": "Traditional sea shanty (known by the 1860s; in print with this tune in R. R. Terry's The Shanty Book, 1921, Terry died 1936), public domain; written a fifth above the tunebook; read from the open score file in the PDMX dataset that the character's tunebook names; the four parts ours",
+  "license": "public-domain"
+}

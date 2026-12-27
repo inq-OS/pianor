@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 2,
+  "id": "interval-numbers",
+  "version": 1,
+  "topic": "F1",
+  "needs": ["B7", "A3"],
+  "encompasses": [{ "from": "F1", "to": "B7", "weight": 0.5 }, { "from": "F1", "to": "A3", "weight": 0.5 }],
+  "steps": [
+    { "kind": "show", "blocks": [
+      { "type": "staff", "notes": [60, 62, 60, 64, 60, 65, 60, 67, 60, 69, 60, 71], "marks": [{ "from": 0, "to": 1, "kind": "second" }, { "from": 2, "to": 3, "kind": "third" }, { "from": 4, "to": 5, "kind": "fourth" }, { "from": 6, "to": 7, "kind": "fifth" }, { "from": 8, "to": 9, "kind": "sixth" }, { "from": 10, "to": 11, "kind": "seventh" }] }
+    ] },
+    { "kind": "copy", "blocks": [
+      { "type": "task" }
+    ] },
+    { "kind": "pitfall", "blocks": [
+      { "type": "say", "text": "lessons.intervals.pitfall" },
+      { "type": "staff", "notes": [60, 64, 72, 67], "marks": [{ "from": 0, "to": 1, "kind": "third" }, { "from": 2, "to": 3, "kind": "fourth" }] },
+      { "type": "task", "reason": "neighbour-key" }
+    ] },
+    { "kind": "try", "blocks": [
+      { "type": "say", "text": "lessons.intervals.try" },
+      { "type": "task", "items": { "kind": "interval", "numbers": [2, 3, 4, 5, 6, 7, 8], "direction": "both" } }
+    ] },
+    { "kind": "playAlong", "blocks": [
+      { "type": "say", "text": "lessons.line.playAlong" },
+      { "type": "staff", "notes": [60, 67, 69, 65, 64, 67, 62, 60], "marks": [{ "from": 0, "to": 1, "kind": "fifth" }, { "from": 2, "to": 3, "kind": "third" }] },
+      { "type": "task" }
+    ] },
+    { "kind": "check", "blocks": [
+      { "type": "say", "text": "lessons.intervals.try" },
+      { "type": "task", "items": { "kind": "interval", "numbers": [2, 3, 4, 5, 6, 7, 8], "direction": "both" }, "count": 8 }
+    ] }
+  ]
+}

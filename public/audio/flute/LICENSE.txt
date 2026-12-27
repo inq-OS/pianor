@@ -1,0 +1,6 @@
+Flute: VSCO 2 Community Edition, the long notes with vibrato
+https://github.com/sgossner/VSCO-2-CE
+
+Licence: CC0 1.0 (public domain), https://creativecommons.org/publicdomain/zero/1.0/ ; the library asks to be named where it can be: Versilian Studios (Sam Gossner) and Ivy Audio (Simon Dalzell).
+
+What is here: one recording for every third or fourth half step, named by MIDI number, tuned, cut to 4.5 seconds, mono, its slow swells evened out (the game swells the notes itself), evened in loudness and packed as MP3.

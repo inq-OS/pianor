@@ -53,11 +53,11 @@ AX-0 holds in every pillar: each one is reading and playing from the staff, and 
 
 **The story is the maintainer's.** The maintainer writes the adventure's story part by part, beside the other work, and sets bottlenecks that hold the player until the next part is ready. We build what carries it (puzzles, clues, bottlenecks, an easy way to add a part) and write no story unasked. A bottleneck closes the adventure's next part only, never the room, a piece, a trainer or a character. `AX-3 provisional:` it reads as waiting (fog, a boat due back), never as a puzzle, so nobody hunts for an answer that does not exist yet.
 
-**Owns.** The walk (ft_1_17), Keri and its map (ft_1_18), the scenes (ft_1_19), the scene runtime and walkers (ft_1_24), close-ups (ft_1_38), the sea chart (ft_Y_16), the sky (ft_1_14), place sounds and quiet music (ft_1_40, ft_1_41), seasonal looks (ft_Y_14); [art-direction.md](../art-direction.md), [keri.md](../keri.md), [painter-project.md](painter-project.md).
+**Owns.** The walk (ft_1_17), Keri and its map (ft_1_18), the scenes (ft_1_19), the scene runtime and walkers (ft_1_24), close-ups (ft_1_38), the story in parts (ft_1_84), the sea chart (ft_Y_16), the sky (ft_1_14), place sounds and quiet music (ft_1_40, ft_1_41), seasonal looks (ft_Y_14); [art-direction.md](../art-direction.md), [keri.md](../keri.md), [painter-project.md](painter-project.md).
 
 **Never.** Opens a place the maintainer has not confirmed (d113), or grows faster than the painting allows (d353).
 
-**Code and docs.** `src/core/island`, `scene`, `sky`, the world model in `src/core/world`, the painted plans in `src/core/layout`; `src/game/adventure/AdventureScene.ts`, `sceneScript.ts`, `sceneLife.ts`, `KeriMapScene.ts`; the painters in `src/game/ui/pixel/paint/` and `keri/`, `tools/art/`; `content/world/keri.json`.
+**Code and docs.** `src/core/island`, `scene`, `sky`, `story`, the world model in `src/core/world`, the painted plans in `src/core/layout`; `src/game/adventure/AdventureScene.ts`, `sceneScript.ts`, `sceneLife.ts`, `KeriMapScene.ts`; the painters in `src/game/ui/pixel/paint/` and `keri/`, `tools/art/`; `content/world/keri.json`.
 
 ### 2.5 The shared ground (no pillar)
 

@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 2,
+  "id": "sharp-signatures",
+  "version": 1,
+  "topic": "E3",
+  "needs": ["E2", "D4"],
+  "encompasses": [{ "from": "E3", "to": "E2", "weight": 0.5 }],
+  "steps": [
+    { "kind": "show", "blocks": [
+      { "type": "staff", "notes": [62, 64, 66, 67, 69, 71, 73, 74], "marks": [{ "from": 2, "to": 2, "kind": "sharp" }, { "from": 6, "to": 6, "kind": "sharp" }], "fifths": 2 }
+    ] },
+    { "kind": "copy", "blocks": [
+      { "type": "task" }
+    ] },
+    { "kind": "pitfall", "blocks": [
+      { "type": "say", "text": "lessons.sharpKeys.pitfall" },
+      { "type": "staff", "notes": [66, 67, 78, 76], "marks": [{ "from": 0, "to": 1, "kind": "half" }, { "from": 2, "to": 3, "kind": "whole" }], "fifths": 1 },
+      { "type": "task", "reason": "neighbour-key" }
+    ] },
+    { "kind": "try", "blocks": [
+      { "type": "say", "text": "lessons.sharpKeys.try" },
+      { "type": "task", "items": { "kind": "read", "of": [{ "notes": "D4 E4 F#4 G4", "fifths": 1 }, { "notes": "G4 F#4 E4 D4", "fifths": 1 }, { "notes": "A4 G4 F#4 G4", "fifths": 1 }, { "notes": "D5 E5 F#5 E5", "fifths": 1 }, { "notes": "C5 B4 F#4 G4", "fifths": 1 }, { "notes": "A4 B4 C#5 D5", "fifths": 2 }, { "notes": "D5 C#5 B4 A4", "fifths": 2 }, { "notes": "D4 F#4 A4", "fifths": 2 }, { "notes": "E4 F#4 G4 A4", "fifths": 2 }, { "notes": "B4 C#5 A4 F#4", "fifths": 2 }] } }
+    ] },
+    { "kind": "playAlong", "blocks": [
+      { "type": "say", "text": "lessons.line.playAlong" },
+      { "type": "staff", "notes": [67, 71, 69, 66, 67, 64, 66, 67], "marks": [{ "from": 3, "to": 4, "kind": "half" }], "fifths": 1 },
+      { "type": "task" }
+    ] },
+    { "kind": "check", "blocks": [
+      { "type": "say", "text": "lessons.sharpKeys.try" },
+      { "type": "task", "items": { "kind": "read", "of": [{ "notes": "D4 E4 F#4 G4", "fifths": 1 }, { "notes": "G4 F#4 E4 D4", "fifths": 1 }, { "notes": "A4 G4 F#4 G4", "fifths": 1 }, { "notes": "D5 E5 F#5 E5", "fifths": 1 }, { "notes": "C5 B4 F#4 G4", "fifths": 1 }, { "notes": "A4 B4 C#5 D5", "fifths": 2 }, { "notes": "D5 C#5 B4 A4", "fifths": 2 }, { "notes": "D4 F#4 A4", "fifths": 2 }, { "notes": "E4 F#4 G4 A4", "fifths": 2 }, { "notes": "B4 C#5 A4 F#4", "fifths": 2 }] }, "count": 8 }
+    ] }
+  ]
+}

@@ -31,6 +31,8 @@ export const staffSettingsSchema = z.object({
    * or a number of lines under the line played always kept in sight. Absent in older saves: `FOLLOW_DEFAULT` (no bump, d069.3).
    */
   follow: z.union([z.literal('hidden'), z.literal(1), z.literal(2), z.literal(3)]).optional(),
+  /** The names of the song's chords in a row over the staff (ft_1_81 rule 19). Absent reads as off (no bump, d069.3). */
+  chords: z.boolean().optional(),
 });
 
 export type StaffSettings = z.infer<typeof staffSettingsSchema>;
@@ -44,7 +46,7 @@ export const DEFAULT_STAFF_SETTINGS: StaffSettings = { lines: 2, barsPerLine: 'a
 
 /**
  * The sheet keeps one line under the line played in sight: the eye reads ahead while the hands play (AX-0).
- * AX-3 provisional: one line ahead by default. TODO(R2) in ft_0_16: the default follow.
+ * AX-3 provisional: one line ahead by default. The playtest settles it (ft_0_16).
  */
 export const FOLLOW_DEFAULT: NonNullable<StaffSettings['follow']> = 1;
 
@@ -70,6 +72,15 @@ export function layoutForSettings(chart: Chart, options: StaffLayoutOptions, set
     if (one.fits && one.staffSpace > best!.staffSpace) best = one;
   }
   return best!;
+}
+
+/**
+ * A short tune that goes round with no time to turn a page (ft_1_83): the whole of it on one page whatever the player's lines
+ * are, in two lines when that holds it, else in as many as fit. The bars on a line stay the player's where they can.
+ */
+export function layoutOnOnePage(chart: Chart, options: StaffLayoutOptions, settings: StaffSettings): StaffLayout {
+  const two = layoutForSettings(chart, options, { ...settings, lines: 2 });
+  return two.fits && two.pageCount === 1 ? two : layoutForSettings(chart, options, { ...settings, lines: 'all', barsPerLine: 'auto' });
 }
 
 /**

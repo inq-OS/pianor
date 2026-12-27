@@ -98,23 +98,26 @@ export function startTune(at: number): TuneState {
   return { chord: at, played: 0, started: at };
 }
 
-/** True once every chord of the tune has been planned. */
+/** True once the tune has had its time and its chords have come round to the end. */
 export function tuneDone(tune: Tune, state: TuneState): boolean {
-  return state.played >= tune.chords.length * TUNE_ROUNDS;
+  // half a second of play, for sums of fractions of a second
+  return state.played > 0 && state.played % tune.chords.length === 0 && state.chord - state.started > tuneSeconds(tune) - 0.5;
 }
 
 /**
  * The events of tune `tune` whose chords start before `until` (s), chord by chord; `state` moves on, so the next call
  * carries on. A few notes of each chord, far apart, now and then one with its octave below, now and then a little figure.
+ * `begins` is told each chord's number and start, and answers how long it lasts: as long as is played over it.
  */
-export function planTune(tune: Tune, state: TuneState, until: number, rng: Rng): MusicEvent[] {
+export function planTune(tune: Tune, state: TuneState, until: number, rng: Rng, begins: (played: number, at: number) => number = () => tune.chordSeconds): MusicEvent[] {
   const events: MusicEvent[] = [];
   const pick = (notes: readonly number[]) => notes[Math.floor(rng() * notes.length)]!;
   while (state.chord < until && !tuneDone(tune, state)) {
     const { bass, notes } = tune.chords[state.played % tune.chords.length]!;
     const start = state.chord;
-    const end = start + tune.chordSeconds;
-    events.push({ kind: 'hum', at: start, midi: bass, length: tune.chordSeconds });
+    const seconds = begins(state.played, start);
+    const end = start + seconds;
+    events.push({ kind: 'hum', at: start, midi: bass, length: seconds });
     let t = start + 0.5 + rng() * 1.5;
     while (t < end - 1) {
       events.push({ kind: 'note', at: t, midi: pick(notes), velocity: tune.velocity * (0.8 + rng() * 0.4) });

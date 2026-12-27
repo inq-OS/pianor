@@ -7,7 +7,7 @@ import type { RoomPicture } from './roomPicture.ts';
  * painting takes a few seconds, so it is done once when the game is built, not when the room opens.
  */
 
-const OVERLAYS = ['flames', 'shimmer', 'kiur', 'kiurAwake', 'kiurSill', 'windowOpen', 'zzz', 'steam', 'metronome', 'shield', 'plant', 'hover', 'hall', 'busy', 'steamBusy'] as const;
+const OVERLAYS = ['flames', 'shimmer', 'kiur', 'kiurAwake', 'windowOpen', 'zzz', 'steam', 'metronome', 'shield', 'plant', 'hover', 'hall', 'busy', 'steamBusy', 'depth', 'kiurTones'] as const;
 type OverlayName = (typeof OVERLAYS)[number];
 /** The look of the fire's middle strength is kept whole, the two others as their difference from it. */
 const MIDDLE = 1;

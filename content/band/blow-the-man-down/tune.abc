@@ -1,0 +1,62 @@
+X:1
+T:Blow the Man Down
+M:3/4
+L:1/8
+Q:1/4=132
+K:G
+V:tune clef=treble
+V:tune-full clef=treble
+V:second clef=treble
+V:second-full clef=treble
+V:chords clef=bass
+V:chords-full clef=bass
+V:bass clef=bass
+V:bass-full clef=bass
+V:tune
+d2 |
+d4 d2 | B2 G2 B2 | d4 d2 | B4 B2 |
+d6 | e6 | c4 c2 | A4 B2 |
+c4 c2 | A2 F2 A2 | c4 c2 | A4 A2 |
+d2 d2 d2 | d4 c2 | B2 A2 B2 | G4 |]
+V:tune-full
+d2 |
+d3 e d2 | B2 G2 B2 | d3 e d2 | B4 Bc |
+d4 Bd | e4 ed | c3 B c2 | A4 B2 |
+c3 d c2 | A2 F2 A2 | c3 d c2 | A4 AB |
+d2 d2 d2 | d3 e dc | B3 A B2 | G4 |]
+V:second
+z2 |
+B4 B2 | G6 | B4 B2 | G4 A2 |
+B4 B2 | G4 G2 | A4 A2 | F6 |
+A4 A2 | F2 D2 F2 | A4 A2 | F2 D2 F2 |
+B4 B2 | A4 A2 | G4 D2 | G4 |]
+V:second-full
+z2 |
+B3 c B2 | G2 D2 G2 | B3 c B2 | G4 GA |
+B4 G2 | G2 c2 G2 | A3 G A2 | F2 D2 F2 |
+A3 B A2 | F2 D2 F2 | A3 B A2 | F2 D2 F2 |
+G2 A2 B2 | F2 A2 F2 | G3 F G2 | G4 |]
+V:chords
+z2 |
+[G,B,D]6 | [G,B,D]6 | [G,B,D]6 | [G,B,D]6 |
+[G,B,D]6 | [G,CE]6 | [A,CE]6 | [F,A,D]6 |
+[A,CE]6 | [F,CD]6 | [A,CE]6 | [F,CD]6 |
+[G,B,D]6 | [F,CD]6 | [G,B,D]6 | [G,B,D]4 |]
+V:chords-full
+z2 |
+G,2 [B,D]2 [B,D]2 | G,2 [B,D]2 [B,D]2 | G,2 [B,D]2 [B,D]2 | G,B, DB, DB, |
+G,2 [B,D]2 [B,D]2 | G,2 [CE]2 [CE]2 | A,2 [CE]2 [CE]2 | F,A, DA, DA, |
+A,2 [CE]2 [CE]2 | F,2 [CD]2 [CD]2 | A,2 [CE]2 [CE]2 | F,A, DA, CA, |
+G,2 [B,D]2 [B,D]2 | F,2 [CD]2 [CD]2 | G,B, DB, DB, | G,2 [B,D]2 |]
+V:bass
+z2 |
+G,,6 | D,6 | G,,6 | D,6 |
+G,,6 | C,6 | A,,6 | D,6 |
+A,,6 | D,6 | A,,6 | D,6 |
+G,,6 | D,6 | G,,6 | G,,4 |]
+V:bass-full
+z2 |
+G,,4 D,2 | G,,2 B,,2 D,2 | G,,4 D,2 | G,,2 B,,2 D,2 |
+G,,4 B,,2 | C,2 E,2 C,2 | A,,4 C,2 | D,4 A,,2 |
+A,,2 C,2 E,2 | D,4 C,2 | A,,4 C,2 | D,2 F,2 D,2 |
+G,,4 B,,2 | D,2 C,2 D,2 | G,,4 D,2 | G,,4 |]

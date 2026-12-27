@@ -2,6 +2,8 @@ import type Phaser from 'phaser';
 import { shapePoints, type Point } from '../../../core/layout/colourRow';
 import type { TintBand } from '../../../core/layout/colourStaff';
 import { noteColour, type ColourSet, type Letter } from '../../../core/young/colours';
+import { FADE_STEPS, type FadeStep } from '../../../core/young/fading';
+import type { Bead } from '../../../core/young/songRun';
 import { STAFF_FONT } from '../staff/staffFont';
 
 /**
@@ -73,6 +75,19 @@ export function letterStyle(letter: Letter, set: ColourSet, r: number): Phaser.T
   return { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize: `${Math.round(r * 1.1)}px`, color: hex(ink), ...(light ? { stroke: hex(YOUNG_INK.ink), strokeThickness: Math.max(2, r * 0.14) } : {}) };
 }
 
+/**
+ * A note as far as its colours have faded (rule 17), for a small picture of it: its bubble over its tint, the bubble, the
+ * bubble alone, a real head in its colour, the head as printed. Its letter, where it still has one, is the caller's text.
+ */
+export function drawFadedNote(g: Phaser.GameObjects.Graphics, letter: Letter, set: ColourSet, step: FadeStep, x: number, y: number, r: number): void {
+  if (step === FADE_STEPS.full) g.fillStyle(noteColour(letter, set).fill, TINT_ALPHA).fillRect(x - r * 1.5, y - r * 0.6, r * 3, r * 1.2);
+  if (step < FADE_STEPS.head) return drawBubble(g, letter, set, x, y, r, false);
+  const [rx, ry] = [r * 0.72, r * 0.52];
+  g.fillStyle(YOUNG_INK.ink, 1).fillEllipse(x, y + r * 0.5, rx * 2, ry * 2);
+  if (step === FADE_STEPS.head) g.fillStyle(noteColour(letter, set).fill, 1).fillEllipse(x, y + r * 0.5, rx * 2 - r * 0.24, ry * 2 - r * 0.24);
+  g.lineStyle(r * 0.18, YOUNG_INK.ink, 1).lineBetween(x + rx - r * 0.09, y + r * 0.5, x + rx - r * 0.09, y - r * 1.1);
+}
+
 /** The light of a shine (ft_1_61 rule 11): a warm white burst and a gold halo, plain shapes of the application layer. */
 export const SHINE_INK = { burst: 0xfff4c2, halo: 0xffcf40, glint: 0xffffff } as const;
 
@@ -103,3 +118,31 @@ export function drawGlint(g: Phaser.GameObjects.Graphics, x: number, y: number, 
   fillShape(g, points, SHINE_INK.glint);
   strokeShape(g, points, Math.max(1, s * 0.12), SHINE_INK.halo);
 }
+
+/** A bead's inks: plain once played, gold once right at every first try. */
+export const BEAD_INK = { gold: 0xffc83d, played: 0xd9d9e6 } as const;
+
+/** A phrase's or a song's bead (ft_1_61 rules 12 and 16): a ring while it waits, plain once played, gold with a glint once clean, a gold star once in time too. */
+export function drawBead(g: Phaser.GameObjects.Graphics, bead: Bead, x: number, y: number, r: number): void {
+  const line = Math.max(2, r * 0.18);
+  if (bead === 'steady') {
+    const star = shapePoints('star', x, y, r * 1.3);
+    fillShape(g, star, BEAD_INK.gold);
+    strokeShape(g, star, line, YOUNG_INK.ink);
+    return;
+  }
+  if (bead !== 'todo') g.fillStyle(BEAD_INK[bead === 'clean' ? 'gold' : 'played'], 1).fillCircle(x, y, r);
+  g.lineStyle(line, YOUNG_INK.ink, 1).strokeCircle(x, y, r);
+  if (bead === 'clean') drawGlint(g, x + r * 0.45, y - r * 0.45, r * 0.6);
+}
+
+/** A note's stripe (rule 16) from its bubble's middle to `end`: pale, and painted over its share `filled`, outlined in ink; nothing where the bubble hides it. */
+export function drawStripe(g: Phaser.GameObjects.Graphics, x: number, end: number, y: number, r: number, colour: number, pale: number, filled: number): void {
+  if (end <= x + r) return;
+  const h = r * STRIPE_SHARE;
+  g.fillStyle(pale, 1).fillRect(x, y - h / 2, end - x, h);
+  if (filled > 0) g.fillStyle(colour, 1).fillRect(x, y - h / 2, (end - x) * Math.min(1, filled), h);
+  g.lineStyle(Math.max(1.5, r * 0.07), YOUNG_INK.ink, 1).strokeRect(x, y - h / 2, end - x, h);
+}
+/** `AX-3 provisional:` a stripe's height over its bubble's radius. */
+const STRIPE_SHARE = 0.8;

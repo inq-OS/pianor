@@ -1,0 +1,42 @@
+{
+  "id": "new-world-largo",
+  "title": "Largo from the New World",
+  "titles": {
+    "et": "Largo Uuest Maailmast"
+  },
+  "composer": "Antonín Dvořák",
+  "level": 3,
+  "status": "approved",
+  "hands": [
+    "RH"
+  ],
+  "phrases": [
+    {
+      "name": "Going home",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Home",
+      "bars": [
+        5,
+        8
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "c-position",
+    "thirds",
+    "loud-and-soft"
+  ],
+  "source": "Antonín Dvořák (1841-1904), Symphony No. 9, Op. 95 (1893), Largo, the opening of the theme in C with its dotted rhythm made even, public domain; the setting ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

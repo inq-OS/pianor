@@ -1,0 +1,8 @@
+Archtop guitar: Shinyguitar, played and mapped by D. Smolken (Karoryfer Lecolds)
+https://github.com/sfzinstruments/karoryfer.shinyguitar
+
+Licence: CC0 1.0 (public domain), https://creativecommons.org/publicdomain/zero/1.0/ ; no credit is asked, Pianor gives it.
+
+What is here: the microphone's recordings, made darker. Eleven notes from MIDI 40 to 69, the second, third and
+fourth loudness of four (soft, mid, hard), three takes of each (`<midi>-<stroke>-<take>.mp3`), and the string being stopped
+(`<midi>-stop-<take>.mp3`); cut to 2.3 seconds, the middle stroke to 4.5, mono, evened a little in loudness and packed as MP3.

@@ -3,7 +3,7 @@ id: "ft_1_02d"
 title: "Editor extras"
 scope: "Dotted notes; entering notes from the piano; automatic note length; wheel changes the length; finger numbers; BPM on every piece and in the editor"
 effort: "large"
-status: "partly built: piano entry, automatic length, wheel, BPM, finger numbers, keyboard-only writing, bar editing; dotted half only; per-player helper-mark strength and touch open"
+status: "partly built: piano entry, automatic length, wheel, BPM, finger numbers, keyboard-only writing, bar editing, dotted half, quarter and eighth; dotted rests, per-player helper-mark strength and touch open"
 completeness: 72
 ---
 # ft_1_02d: Editor extras
@@ -12,7 +12,7 @@ Part of ft_1_02 (item 7). An author writes dotted notes, enters notes from the E
 
 ## Rules
 
-1. **Dotted notes.** `LENGTHS` has the dotted half (3 quarters, `6` in the ABC; button "Dot half", key 3). The staff draws a half note with a dot. Dotted quarter and dotted eighth, and dotted rests, are not built.
+1. **Dotted notes.** `LENGTHS` has the dotted half, quarter and eighth (core_09.AC55), each drawn with its dot. Dotted rests are not built.
 2. **Automatic length (d078).** Every note, the first in a bar too, gets the selected length and is only shortened to the longest length that fits before the next note or the barline (`autoLength`). A note never crosses a barline or runs into the next note.
 3. **Wheel.** With no note under the pointer the wheel cycles the length through `WHEEL_LENGTHS` (whole, half, quarter, eighth; `cycleLength`), stopping at the ends (in 3/4 at the half). Over a note the wheel moves it up or down and Ctrl + wheel changes its length (it was the other way round). Number keys and the tablet length buttons still work.
 4. **Fingers.** An optional `finger` (1 to 5) on a note, set with the F key (none, 1 to 5, none) or the 1 to 5 buttons and AUTO on the copy row. The ABC uses `!1!` to `!5!` before the note (inside the brackets for a chord head); no schema bump (additive, d069). The staff draws it right of the head, past its ledger line or dot (`fingerX`); on the practice screen a chord shows the top head's finger unless every head's is on (`headFinger`); the piece maker always shows every head's finger. AUTO is the pure `autoFingers` (`src/core/editor/fingers.ts`), the fingering search of [ft_1_30](ft_1_30-auto-fingering.md).

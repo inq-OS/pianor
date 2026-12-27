@@ -1,0 +1,36 @@
+name: second try for the browser tests
+
+# The check job of a labelled pull request waits for the browser tests (ci.yml), and some of those fail by chance on a slow
+# runner, both tries of a test within the minute. So when they are what turned the check red, the failed parts run once more
+# on new runners; the parts that passed keep their result. A second failure stays red (docs/how-we-work.md, Merging).
+# It runs from main's copy of this file, reads nothing of the pull request's code, and only reruns.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions:
+  actions: write # to rerun the CI run
+
+jobs:
+  rerun:
+    name: rerun the failed browser tests once
+    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 5
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Rerun when the browser tests alone hold the check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        run: |
+          jobs=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/jobs?per_page=100" --jq '.jobs[] | "\(.conclusion) \(.name)"')
+          earlier=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/jobs?per_page=100&filter=all" --jq ".jobs[] | select(.run_attempt < $ATTEMPT) | \"\(.conclusion) \(.name)\"")
+          if grep -qE '^(failure|cancelled|timed_out) browser / ' <<< "$earlier"; then
+            echo "the browser tests had their second try"
+          elif grep -qx 'success static checks' <<< "$jobs" && grep -qx 'success unit tests' <<< "$jobs" && grep -qx 'failure check' <<< "$jobs"; then
+            gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/rerun-failed-jobs"
+          else
+            echo "nothing to rerun: the quick checks failed, or the check passed without the browser tests"
+          fi

@@ -9,7 +9,8 @@ import { appendFileSync } from 'node:fs';
 import { artChanged, codeChanged, musicChanged } from './codeChanged.ts';
 
 const base = process.env['PR_BASE'];
-const files = base ? execFileSync('git', ['diff', '--name-only', `origin/${base}...HEAD`], { encoding: 'utf8' }).split(/\r?\n/).filter(Boolean) : null;
+// a renamed file counts under both names: a piece moved out of a folder a job reads changes that folder
+const files = base ? execFileSync('git', ['diff', '--name-only', '--no-renames', `origin/${base}...HEAD`], { encoding: 'utf8' }).split(/\r?\n/).filter(Boolean) : null;
 const code = codeChanged(files);
 const music = musicChanged(files);
 const art = artChanged(files);

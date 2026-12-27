@@ -24,6 +24,15 @@ describe('AudioSongClock', () => {
     MIDI_LATENCY.lateMs = 0;
   });
 
+  it('ft_0_07.AC7 toDomTime is the moment a song time is heard: a key pressed then carries that song time', () => {
+    const ctx = new FakeContext();
+    ctx.currentTime = 10;
+    ctx.outputTimestamp = { contextTime: 9.96, performanceTime: 5000 };
+    const clock = new AudioSongClock(ctx, () => 5000);
+    expect(clock.toDomTime(10_100)).toBeCloseTo(5140);
+    expect(clock.fromDomTime(clock.toDomTime(10_100))).toBeCloseTo(10_100);
+  });
+
   it('is the audio clock in milliseconds while the context is running', () => {
     const ctx = new FakeContext();
     const clock = new AudioSongClock(ctx, () => 99999);

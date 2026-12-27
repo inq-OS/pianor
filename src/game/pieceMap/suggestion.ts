@@ -1,4 +1,4 @@
-import { demandOf } from '../../core/concepts';
+import { demandOf, playsTogether } from '../../core/concepts';
 import type { Chart } from '../../core/chart';
 import { lastPractised, suggestOn } from '../../core/learn/progress';
 import { pieceLearned } from '../../core/learn/route';
@@ -9,20 +9,27 @@ import { isStudy, piecesThatAreOn, type Piece } from '../pieceList';
 import { HANDS_LADDER, INTERVALS_LADDER, READING_LADDERS, VALUES_LADDER } from '../profile/ladders';
 import { gatesOf } from './pieceInHand';
 
-/** The ladders a piece is measured on; a player holds a level on every one but the hands (core_22 rule 18). */
+/** The ladders a piece is measured on, and those that say the student reads it: how the hands play together is not reading, so the held hands level only raises where the student stands (`standingOf`). */
 const LEVELLED = [...READING_LADDERS, VALUES_LADDER, INTERVALS_LADDER];
 const MEASURED = [...LEVELLED, HANDS_LADDER];
 const LEVELLED_IDS: ReadonlySet<string> = new Set(LEVELLED.map((l) => l.id));
 
 /** Demands already found: a chart is never changed in place. */
 const demands = new WeakMap<Chart, OfferedPiece['demand']>();
+const together = new WeakMap<Chart, boolean>();
+/** Whether both hands play at once in a piece, found once as its demand is. */
+function togetherIn(chart: Chart): boolean {
+  const found = together.get(chart) ?? playsTogether(chart);
+  together.set(chart, found);
+  return found;
+}
 /** What a piece asks on each ladder. */
 export function demandOn(chart: Chart): OfferedPiece['demand'] {
   const demand = demands.get(chart) ?? demandOf(chart, MEASURED).demand;
   demands.set(chart, demand);
   return demand;
 }
-const offeredOf = (piece: Piece): OfferedPiece => ({ id: piece.chart.id, demand: demandOn(piece.chart), points: piece.difficulty ?? 0, study: isStudy(piece) });
+const offeredOf = (piece: Piece): OfferedPiece => ({ id: piece.chart.id, demand: demandOn(piece.chart), points: piece.difficulty ?? 0, study: isStudy(piece), together: togetherIn(piece.chart) });
 
 type Context = Pick<GameContext, 'profiles' | 'pieces'>;
 

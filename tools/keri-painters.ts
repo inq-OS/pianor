@@ -3,6 +3,7 @@ import { keriMapPlan } from '../src/core/layout/keriMap.ts';
 import { crossroadsPlan } from '../src/core/layout/crossroads.ts';
 import { docksPlan } from '../src/core/layout/docks.ts';
 import { lanternPlan } from '../src/core/layout/lantern.ts';
+import { UNDER_WATER_FINE } from '../src/core/layout/underWater.ts';
 import { knollPlan } from '../src/core/layout/knoll.ts';
 import { plazaPlan } from '../src/core/layout/plaza.ts';
 import { roomPlan } from '../src/core/layout/room.ts';
@@ -12,6 +13,9 @@ import { loadWorld, type World } from '../src/core/world/world.ts';
 import { privatePortrait } from '../src/game/room/privatePortrait.ts';
 import { packCrossroads } from '../src/game/ui/pixel/keri/crossroadsPack.ts';
 import { paintCrossroads } from '../src/game/ui/pixel/keri/crossroadsPicture.ts';
+import { paintAboveStill } from '../src/game/ui/pixel/keri/deepAbove.ts';
+import { packDeep } from '../src/game/ui/pixel/keri/deepPack.ts';
+import { deepPalette } from '../src/game/ui/pixel/keri/deepInks.ts';
 import { packDocks } from '../src/game/ui/pixel/keri/docksPack.ts';
 import { paintDocks } from '../src/game/ui/pixel/keri/docksPicture.ts';
 import { paintHutInside } from '../src/game/ui/pixel/keri/hutInside.ts';
@@ -52,6 +56,7 @@ export const PICTURE_ENTRIES: Record<string, readonly string[]> = {
   'docks-hut-inside': ['src/game/ui/pixel/keri/hutInside.ts', 'src/game/ui/pixel/keri/hutPack.ts', 'src/core/layout/docksHut.ts'],
   crossroads: ['src/game/ui/pixel/keri/crossroadsPicture.ts', 'src/game/ui/pixel/keri/crossroadsPack.ts', 'src/core/layout/crossroads.ts'],
   plaza: ['src/game/ui/pixel/keri/plazaPicture.ts', 'src/game/ui/pixel/keri/plazaPack.ts', 'src/core/layout/plaza.ts'],
+  'under-water': ['src/game/ui/pixel/keri/deepAbove.ts', 'src/game/ui/pixel/keri/deepPack.ts', 'src/core/layout/underWater.ts'],
   lantern: ['src/game/ui/pixel/keri/lanternPicture.ts', 'src/game/ui/pixel/keri/lanternPack.ts', 'src/core/layout/lantern.ts'],
 };
 
@@ -109,6 +114,8 @@ const PAINTERS = {
     const plan = plazaPlan();
     return (phase: SkyPhase) => packPlaza(paintPlaza(world, plan, phase));
   },
+  // down into the water beside the statue, ft_1_19
+  'under-water': () => (phase: SkyPhase) => packDeep(paintAboveStill(phase), deepPalette(phase), UNDER_WATER_FINE),
   // the lantern over Keri, the main menu's picture (ft_1_07)
   lantern: ({ world }: Sources) => {
     const plan = lanternPlan();
