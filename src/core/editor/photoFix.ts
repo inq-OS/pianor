@@ -5,7 +5,8 @@
  */
 import { keyAlters, type Alter } from '../chart/key';
 import { STEPS, type Step } from '../chart/pitch';
-import { KEY_HIGH, KEY_LOW, handsOf, soundingMidi, type EditorHand, type EditorNote, type EditorPiece } from './model';
+import { keyAtBar, keyChanges } from './changes';
+import { KEY_HIGH, KEY_LOW, handsOf, mapGraces, setKey, soundingMidi, type EditorHand, type EditorNote, type EditorPiece } from './model';
 
 /** A treble staff read as bass, or the other way round: the same line is twelve letters apart (E4 and G2 on the bottom line). */
 export const CLEF_STEPS = 12;
@@ -42,7 +43,13 @@ export function withFixes(read: EditorPiece, fixes: PhotoFixes): { piece: Editor
   const to = keyAlters(fifths);
   let offKeys = false;
   const moved = { RH: 0, LH: 0 };
-  const put = (n: EditorNote, steps: number): EditorNote => ({ ...putRight(n, steps, from, to), ...(n.grace ? { grace: putRight(n.grace, steps, from, to) } : {}) });
+  // the key put right is the one the sheet starts in: notes after a change of key keep the key read there (core_09.AC107)
+  const changed = Math.min(Infinity, ...keyChanges(read).map((k) => k.bar));
+  const put = (n: EditorNote, steps: number): EditorNote => {
+    const later = n.bar >= changed ? keyAlters(keyAtBar(read, n.bar).fifths) : null;
+    const right = <P extends Pitch>(p: P): P => putRight(p, steps, later ?? from, later ?? to);
+    return mapGraces(right(n), right);
+  };
   const onKeys = (n: EditorNote) => soundingMidi(n) >= KEY_LOW && soundingMidi(n) <= KEY_HIGH;
   for (const hand of ['RH', 'LH'] as const) {
     const notes = read.notes.filter((n) => n.hand === hand);
@@ -55,7 +62,7 @@ export function withFixes(read: EditorPiece, fixes: PhotoFixes): { piece: Editor
       moved[hand] = next;
     }
   }
-  return { piece: { ...read, fifths, notes: read.notes.map((n) => put(n, moved[n.hand] * CLEF_STEPS)) }, offKeys };
+  return { piece: { ...setKey(read, fifths, read.mode), notes: read.notes.map((n) => put(n, moved[n.hand] * CLEF_STEPS)) }, offKeys };
 }
 
 /** Each hand's lowest and highest note, for the hands that have notes: a hand read in the wrong clef sits far off. */

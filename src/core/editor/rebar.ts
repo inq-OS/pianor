@@ -5,11 +5,11 @@
  * is lost. The change is always made, however messy: fixing a re-barred piece is quicker than writing it again. Pure.
  */
 import {
-  barLength, BARS_MIN, pickupTicks, sameMeter, unitTicks, withMeter, type EditorMeter, EDITOR_LENGTHS, LENGTH_TICKS, MAX_BARS, placedRests, PLAIN_RESTS, settleSlurs, tickOf, withRests,
-  type EditorLength, type EditorNote, type EditorPiece, type PlacedRest,
+  barLength, BARS_MIN, pickupTicks, sameMeter, unitTicks, type EditorMeter, EDITOR_LENGTHS, LENGTH_TICKS, MAX_BARS, placedRests, PLAIN_RESTS, settleSlurs, tickOf, wholeFirstBar, withRests,
+  type BarShape, type EditorLength, type EditorNote, type EditorPiece, type PlacedRest,
 } from './model.ts';
+import { keyChanges, keyAtBar, meterAtBar, meterChanges, metersPerBar, meterTicks, withKeysPerBar, withMetersPerBar, type EditorKey } from './changes.ts';
 import { repeatsOf } from './repeats.ts';
-
 
 /** How the notes came through (counted per head): unchanged in length, split into tied notes, or lost past the last bar. */
 export interface RebarReport {
@@ -24,17 +24,11 @@ export interface Rebarred {
   report: RebarReport;
 }
 
-type Shape = Pick<EditorPiece, 'beats' | 'unit' | 'bars' | 'pickup'>;
+type Shape = BarShape;
 
 /** The ticks the piece holds: its bars, a pick-up and the short last bar after it making one whole bar. */
 function capacity(shape: Shape): number {
   return tickOf(shape, shape.bars - 1, 0) + barLength(shape, shape.bars - 1);
-}
-
-/** The fewest bars (BARS_MIN at least, MAX_BARS at most) in which `ticks` fit with this time and pick-up. */
-function barsFor(shape: Omit<Shape, 'bars'>, ticks: number): number {
-  for (let bars = BARS_MIN; bars < MAX_BARS; bars++) if (capacity({ ...shape, bars }) >= ticks) return bars;
-  return MAX_BARS;
 }
 
 /** The place of an absolute tick: its bar and the ticks into it (the bar past the last when it is at or past the end). */
@@ -76,29 +70,72 @@ export function cut<L extends string>(shape: Shape, from: number, to: number, le
   return out;
 }
 
-/**
- * The piece in another time (ft_1_02d.AC56, any the piece maker writes: core_09.AC77). A pick-up keeps its length where the new bar has room for it (else what is left
- * over a whole new bar, or none), so the downbeats after it stay downbeats. The piece keeps at least its length.
- */
-export function rebar(piece: EditorPiece, meter: EditorMeter): Rebarred {
-  const heads = piece.notes.length;
-  if (sameMeter(meter, piece)) return { piece, report: { notes: heads, kept: heads, split: 0, lost: 0 } };
+/** The bars of the piece in its new times, and where a tick of the old ones went. */
+interface Frame {
+  shape: Shape;
+  /** The new tick of an old one: the music after the re-barred stretch waits for its change of time to stand at a bar line. */
+  moved: (tick: number) => number;
+}
+
+/** The shape after the bars from `from` to the next change of time are re-barred; the bars before and after keep their time. */
+function frameOf(piece: EditorPiece, meter: EditorMeter, from: number): Frame {
   // the pick-up in beats of the new meter's note: kept where it is whole beats of it (core_09.AC77), else none
   const unit = unitTicks(meter);
-  const pickupLength = pickupTicks(piece) % (meter.beats * unit);
-  const pickupBeats = pickupLength % unit === 0 ? pickupLength / unit : 0;
-  const timed = withMeter({ beats: piece.beats }, meter);
-  const base: Omit<Shape, 'bars'> = pickupBeats > 0 ? { ...timed, pickup: pickupBeats } : timed;
-  const at = (e: { bar: number; start: number }) => tickOf(piece, e.bar, e.start);
-  const lastEnd = Math.max(0, ...[...piece.notes, ...placedRests(piece)].map((e) => at(e) + LENGTH_TICKS[e.length]));
-  const bars = barsFor(base, Math.max(lastEnd, capacity(piece)));
-  const shape: Shape = { ...base, bars };
+  const pickupLength = pickupTicks(piece) % meterTicks(meter);
+  const pickup = from > 0 ? piece.pickup : pickupLength > 0 && pickupLength % unit === 0 ? pickupLength / unit : undefined;
+  const times = metersPerBar(piece);
+  const next = meterChanges(piece).find((c) => c.bar > from)?.bar;
+  const shapeOf = (count: number): Shape => {
+    const perBar = [...times.slice(0, from), ...Array.from({ length: count }, () => meter), ...(next === undefined ? [] : times.slice(next))].slice(0, MAX_BARS);
+    return { ...withMetersPerBar<Pick<Shape, 'beats' | 'unit' | 'meters'>>({ beats: meter.beats }, perBar), bars: perBar.length, ...(pickup === undefined ? {} : { pickup }) };
+  };
+  if (next === undefined) {
+    const lastEnd = Math.max(0, ...[...piece.notes, ...placedRests(piece)].map((e) => tickOf(piece, e.bar, e.start) + LENGTH_TICKS[e.length]));
+    const ticks = Math.max(lastEnd, capacity(piece));
+    let count = Math.max(1, BARS_MIN - from);
+    while (from + count < MAX_BARS && capacity(shapeOf(count)) < ticks) count++;
+    return { shape: shapeOf(count), moved: (tick) => tick };
+  }
+  // counted without the end of the piece, as the bars after the stretch may go past MAX_BARS
+  const start = tickOf(piece, from, 0), end = tickOf(piece, next, 0), whole = meterTicks(meter);
+  const short = from === 0 && pickup !== undefined ? whole - pickup * unit : 0;
+  const count = Math.max(1, Math.ceil((end - start + short) / whole));
+  const pad = start + count * whole - short - end;
+  return { shape: shapeOf(count), moved: (tick) => (tick >= end ? tick + pad : tick) };
+}
+
+/** The key of every bar of `shape`: a change of key goes to the bar line nearest to where it stood (core_09.AC107). */
+function movedKeys(piece: EditorPiece, { shape, moved }: Frame): EditorKey[] {
+  const keys: EditorKey[] = Array.from({ length: shape.bars }, () => keyAtBar(piece, 0));
+  for (const change of keyChanges(piece)) {
+    const { bar, start } = placeOf(shape, moved(tickOf(piece, change.bar, 0)));
+    const at = Math.max(1, bar + (bar < shape.bars && start * 2 >= barLength(shape, bar) ? 1 : 0));
+    keys.fill({ fifths: change.fifths, mode: change.mode }, at);
+  }
+  return keys;
+}
+
+/**
+ * The piece in another time from bar `fromBar` to its next change of time (ft_1_02d.AC56, core_09.AC108; any time the piece
+ * maker writes: core_09.AC77). A pick-up keeps its length where the new bar has room for it (else what is left over a whole
+ * new bar, or none), so the downbeats after it stay downbeats. The piece keeps at least its length; where the stretch does
+ * not fill its last new bar, the music after it starts at the next bar line.
+ */
+export function rebar(piece: EditorPiece, meter: EditorMeter, fromBar = 0): Rebarred {
+  const heads = piece.notes.length;
+  const from = Math.max(0, Math.min(piece.bars - 1, fromBar));
+  if (sameMeter(meter, meterAtBar(piece, from))) return { piece, report: { notes: heads, kept: heads, split: 0, lost: 0 } };
+  const frame = frameOf(piece, meter, from);
+  const { shape, moved } = frame;
+  // a last bar with no room for what the pick-up takes from it: the pick-up becomes a whole bar first (core_09.AC30)
+  if (shape.pickup !== undefined && barLength(shape, shape.bars - 1) <= 0) return rebar(wholeFirstBar(piece), meter, from);
+  const at = (e: { bar: number; start: number }) => moved(tickOf(piece, e.bar, e.start));
 
   const report: RebarReport = { notes: heads, kept: 0, split: 0, lost: 0 };
   const notes: EditorNote[] = [];
   for (const note of piece.notes) {
-    const from = at(note);
-    const parts = cut(shape, from, from + LENGTH_TICKS[note.length], EDITOR_LENGTHS, (l: EditorLength) => LENGTH_TICKS[l]);
+    const head = at(note);
+    const parts = cut(shape, head, head + LENGTH_TICKS[note.length], EDITOR_LENGTHS, (l: EditorLength) => LENGTH_TICKS[l]);
     if (parts.length === 0) {
       report.lost++;
       continue;
@@ -122,17 +159,18 @@ export function rebar(piece: EditorPiece, meter: EditorMeter): Rebarred {
 
   // in time order, as the edits keep them (a chord's split heads were added head by head)
   notes.sort((x, y) => tickOf(shape, x.bar, x.start) - tickOf(shape, y.bar, y.start));
-  const moved: EditorPiece = { ...withMeter(piece, meter), ...shape, notes };
-  if (pickupBeats === 0) delete moved.pickup;
+  const out: EditorPiece = withKeysPerBar({ ...withMetersPerBar(piece, metersPerBar(shape)), bars: shape.bars, notes }, movedKeys(piece, frame));
+  delete out.pickup;
+  if (shape.pickup !== undefined) out.pickup = shape.pickup;
   // a slur keeps its ends on the notes it joined; `settleSlurs` fits it to what is left
-  if (piece.slurs) moved.slurs = piece.slurs.map((s) => ({ ...s, from: placeOf(shape, at(s.from)), to: placeOf(shape, at(s.to)) }));
+  if (piece.slurs) out.slurs = piece.slurs.map((s) => ({ ...s, from: placeOf(shape, at(s.from)), to: placeOf(shape, at(s.to)) }));
   // a repeat runs from the bar its start sign falls in to the bar its end sign closes
   const repeats = repeatsOf(piece)
-    .map((r) => ({ startBar: placeOf(shape, tickOf(piece, r.startBar, 0)).bar, endBar: placeOf(shape, tickOf(piece, r.endBar, 0) + barLength(piece, r.endBar) - 1).bar }))
-    .filter((r, i, all) => r.endBar < bars && r.startBar <= r.endBar && (i === 0 || r.startBar > all[i - 1]!.endBar));
-  delete moved.repeats;
-  if (repeats.length > 0) moved.repeats = repeats;
-  return { piece: settleSlurs(withRests(moved, rests)), report };
+    .map((r) => ({ startBar: placeOf(shape, at({ bar: r.startBar, start: 0 })).bar, endBar: placeOf(shape, at({ bar: r.endBar, start: barLength(piece, r.endBar) - 1 })).bar }))
+    .filter((r, i, all) => r.endBar < shape.bars && r.startBar <= r.endBar && (i === 0 || r.startBar > all[i - 1]!.endBar));
+  delete out.repeats;
+  if (repeats.length > 0) out.repeats = repeats;
+  return { piece: settleSlurs(withRests(out, rests)), report };
 }
 
 /** The share of heads that came through unchanged, 0 to 100 (100 for a piece with no notes). */

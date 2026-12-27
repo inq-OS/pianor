@@ -3,7 +3,8 @@
  * key. Pure.
  */
 import type { Alter } from '../chart/key.ts';
-import { KEY_HIGH, KEY_LOW, midiOf, pieceProblem, setKey, soundingMidi, type EditorNote, type EditorPiece } from './model.ts';
+import { keysPerBar, withKeysPerBar, type EditorKey } from './changes.ts';
+import { gracesOf, KEY_HIGH, KEY_LOW, mapGraces, midiOf, pieceProblem, soundingMidi, type EditorNote, type EditorPiece } from './model.ts';
 import type { KeyMode } from './key.ts';
 
 type Step = EditorNote['step'];
@@ -54,13 +55,20 @@ export function transposePiece(piece: EditorPiece, fifths: number, mode: KeyMode
 }
 
 function movedBy(piece: EditorPiece, letters: number, halfSteps: number, fifths: number, mode: KeyMode): Transposed {
-  const notes = piece.notes.map((note): EditorNote => ({
-    ...note, ...moved(note, letters, halfSteps), ...(note.grace ? { grace: { ...note.grace, ...moved(note.grace, letters, halfSteps) } } : {}),
-  }));
+  // a later key moves as far round the circle; past seven sharps or flats it is the same key by its other name, a letter on (core_09.AC107)
+  const keyed = keysPerBar(piece).map((k, bar): { key: EditorKey; letters: number } => {
+    if (bar === 0) return { key: { fifths, mode }, letters };
+    const far = k.fifths + fifths - piece.fifths, turn = far > 7 ? -1 : far < -7 ? 1 : 0;
+    return { key: { fifths: far + 12 * turn, mode: k.mode === piece.mode ? mode : k.mode }, letters: letters - turn };
+  });
+  const notes = piece.notes.map((note): EditorNote => {
+    const move = (p: Pitch): Pitch => moved(p, keyed[note.bar]?.letters ?? letters, halfSteps);
+    return mapGraces({ ...note, ...move(note) }, move);
+  });
   const off = (pitch: Pitch) => soundingMidi(pitch) < KEY_LOW || soundingMidi(pitch) > KEY_HIGH;
-  const out = notes.filter((n) => off(n) || (n.grace !== undefined && off(n.grace)));
+  const out = notes.filter((n) => off(n) || gracesOf(n).some(off));
   if (out.length > 0) return { ok: false, bar: Math.min(...out.map((n) => n.bar)) };
-  const next = setKey({ ...piece, notes }, fifths, mode);
+  const next = withKeysPerBar({ ...piece, notes }, keyed.map((k) => k.key));
   // two notes of a chord may ask for one letter once a double sharp is spelled anew: it has no place on the staff
   if (pieceProblem(next) !== null && pieceProblem(piece) === null) return { ok: false, bar: notes.find((_, i) => pieceProblem({ ...next, notes: notes.slice(0, i + 1), slurs: undefined }) !== null)?.bar ?? 0 };
   return { ok: true, piece: next };

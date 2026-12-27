@@ -1499,7 +1499,6 @@ export const stringsEt: Record<StringKey, string> = {
   'editor.tie.bars': 'Pide',
   'editor.tie.bars.tip': 'Seob kõik korduvad kooslused valitud taktides',
   'editor.why.bars-full': 'Lugu on täis, rohkem takte ei mahu.',
-  'editor.why.meter': 'Kopeeritud takt on teises taktimõõdus.',
   'editor.why.no-room': 'Teine noot on teel.',
   'editor.why.duplicate': 'See noot on juba seal.',
   'editor.why.range': 'Seda klahvi klaviatuuril pole.',
