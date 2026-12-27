@@ -1873,7 +1873,6 @@ export const stringsEt: Record<StringKey, string> = {
   'style.original': 'Pianori lugu',
   'info.features': 'Selles loos:',
   'info.songFeatures': 'Selles laulus:',
-  'stats.button': 'S',
   'stats.playsOne': 'Mängitud üks kord',
   'stats.plays': 'Mängitud {count} korda',
   'stats.notYet': 'Pole veel mängitud. Kui mängid selle lõpuni, on siin selle graafik.',

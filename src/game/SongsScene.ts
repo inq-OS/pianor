@@ -76,8 +76,6 @@ export class SongsScene extends BookScene {
   }
 
   protected override keyboardNavigation = true;
-  /** A screen of the application layer (d338): its words and icons sharp on the book's picture, the stars and the frame pixel. */
-  protected override sharpText = true;
 
   constructor() {
     super('songs');

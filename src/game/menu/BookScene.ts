@@ -107,6 +107,8 @@ export interface BookCard {
  * once. A screen says what is listed and what a ribbon does.
  */
 export abstract class BookScene extends PixelScene {
+  /** A screen of the application layer (d338): its words and icons sharp on the book's picture, the frame pixel. */
+  protected override sharpText = true;
   /** The bookmarks as drawn, by mark (for the tests and the keyboard). */
   protected bookmarkButtons = new Map<Bookmark, PixelButton>();
   /** The worksets' ribbons as drawn, by workset (for the tests and the keyboard). */
