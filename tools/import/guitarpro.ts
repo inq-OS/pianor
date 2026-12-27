@@ -186,6 +186,9 @@ function noteXml(beat: Beat<PlayedNote>, voice: number, pitch: { midi: number; f
   return parts.join('');
 }
 
+/** The endings a bar's bracket names ("1", "2,3"), or none. */
+const endingOf = (bar: MasterBar | undefined) => bar?.alternateEndings.join(',') ?? '';
+
 /** The measure's own marks before its notes: divisions, key, meter, tempo and a repeat start. */
 function measureHead(song: Song, m: number, partIndex: number, clef: 'G' | 'F'): string {
   const bar = song.masterBars[m]!;
@@ -200,7 +203,10 @@ function measureHead(song: Song, m: number, partIndex: number, clef: 'G' | 'F'):
   }
   if (m === 0) attrs.push(`<clef><sign>${clef}</sign><line>${clef === 'G' ? 2 : 4}</line></clef>`);
   const out: string[] = [];
-  if (bar.repeatStart) out.push('<barline location="left"><repeat direction="forward"/></barline>');
+  const ending = endingOf(bar);
+  // each bar under a bracket names it: the first of them starts it
+  const bracket = ending !== '' && ending !== endingOf(before ?? undefined) ? `<ending number="${ending}" type="start"/>` : '';
+  if (bar.repeatStart || bracket) out.push(`<barline location="left">${bracket}${bar.repeatStart ? '<repeat direction="forward"/>' : ''}</barline>`);
   if (attrs.length > 0) out.push(`<attributes>${attrs.join('')}</attributes>`);
   // tempo marks go in the first part only, at the start of their bar (a change inside a bar moves to its start)
   if (partIndex === 0) {
@@ -266,10 +272,12 @@ function partXml(song: Song, plan: TrackPlan, partIndex: number, dropped: Droppe
       body.push(xml);
       if (used < length) body.push(`<forward><duration>${length - used}</duration><voice>${v.n}</voice></forward>`);
     });
-    if (bar.alternateEndings.length > 0) dropped.add('first and second endings read as written bars');
     if (bar.jumps.length > 0 || bar.targets.length > 0) dropped.add('D.C., D.S., coda and fine marks left out');
     if (bar.repeatEnd && bar.repeatEnd.playCount !== 2) dropped.add('repeats played more than twice read as played twice');
-    if (bar.repeatEnd) body.push('<barline location="right"><repeat direction="backward"/></barline>');
+    // an older tab names only the first bar of a first ending, which runs to the repeat sign: the reader ends it there
+    const ending = endingOf(bar);
+    const over = ending !== '' && ending !== '1' && ending !== endingOf(song.masterBars[m + 1]) ? `<ending number="${ending}" type="stop"/>` : '';
+    if (over || bar.repeatEnd) body.push(`<barline location="right">${over}${bar.repeatEnd ? '<repeat direction="backward"/>' : ''}</barline>`);
     return `<measure number="${m + 1}"${bar.anacrusis ? ' implicit="yes"' : ''}>${body.join('')}</measure>`;
   });
   return `<part id="P${partIndex + 1}">${measures.join('')}</part>`;
