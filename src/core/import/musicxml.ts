@@ -1748,8 +1748,9 @@ function readRepeats(r: ScoreReader): { repeats: Chart['repeats']; whole: boolea
       pairs.push({ startBar, endBar });
       continue;
     }
+    // a first bracket drawn short of its repeat sign still runs to it: the second time leaves out all before the sign
     const second = next ?? (endBar + 1 < r.measureCount && !r.repeatStarts.includes(endBar + 1) ? { number: '2', startBar: endBar + 1, endBar: endBar + 1 } : undefined);
-    if (inside.length > 1 || first?.number !== '1' || first.startBar < startBar || first.endBar !== endBar || second?.number !== '2') continue;
+    if (inside.length > 1 || first?.number !== '1' || first.startBar < startBar || first.endBar > endBar || second?.number !== '2') continue;
     // a repeat sign at the end of the second ending leads to a third time
     if (r.repeatEnds.some((b) => b >= second.startBar && b <= second.endBar)) continue;
     pairs.push({ startBar, endBar, endings: { first: { startBar: first.startBar, endBar }, second: { startBar: second.startBar, endBar: second.endBar } } });

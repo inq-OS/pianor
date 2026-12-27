@@ -396,6 +396,8 @@ describe('MusicXML to a chart (ft_Y_04.AC3)', () => {
     it('core_09.AC45 a first ending with no end runs to its repeat sign, and a first with no second is left out the second time', () => {
       const open1 = bars(['', left(open('1')), right(back), left(open('2')), '']);
       expect(open1.chart.repeats).toEqual([{ startBar: 0, endBar: 2, endings: { first: { startBar: 1, endBar: 2 }, second: { startBar: 3, endBar: 3 } } }]);
+      const short = bars(['', left(open('1')) + right(close('1')), right(back), left(open('2')) + right(close('2')), '']);
+      expect(short.played).toBe('1 2 3 1 4 5');
       const alone = bars(['', left(open('1')) + right(close('1') + back), '', '']);
       expect(alone.played).toBe('1 2 1 3 4');
       expect(alone.warnings).toEqual([]);
