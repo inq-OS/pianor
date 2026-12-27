@@ -353,6 +353,8 @@ export const TOOL_ICONS = nameIcons('tool', {
   handsPair: art(HAND.map((r, i) => `${mirror(HAND)[i]}${r}`)),
   /** Report a bug: a beetle (after the Kenney 1-Bit Pack's beetle, CC0). */
   bug: art(['.w......w.', 'w........w', 'ww......ww', 'www.ww.www', '.ww.ww.ww.', '...wwww...', '..w.ww.w..', '.w..ww..w.', '...w..w...', '...w..w...']),
+  /** The bug reports kept: the beetle at the head of a list, so it is not taken for the beetle that writes a new one (ft_1_16). */
+  bugList: art(['.w......w........', 'w........w..wwwww', 'ww......ww.......', 'www.ww.www.......', '.ww.ww.ww...wwwww', '...wwww..........', '..w.ww.w.........', '.w..ww..w...wwwww', '...w..w..........', '...w..w..........']),
   /** Played from memory (ft_1_39): the eye crossed out. TODO(painter, R2) in ft_1_39. */
   eyeShut: art(['w..wwww...', '.w....ww..', 'w.w.w...w.', 'w..w.w...w', 'w...w.w..w', '.ww..w.w..', '...www..w.']),
   /** How something looks is wrong (ft_1_16): an eye. */

@@ -280,6 +280,7 @@ export const helpText = {
   'help.firstSight.at.tempo': 'How fast it goes.',
   'help.firstSight.at.cover': 'Hide the notes you are playing, so you must read ahead.',
   'help.firstSight.at.focus': 'What the music trains.',
+  'help.firstSight.at.raised': 'Your level, and the harder level of this music.',
 
   'help.colorRow.title': 'The color row',
   'help.colorRow.what': 'A song as a row of colored dots. Each color is a key.',

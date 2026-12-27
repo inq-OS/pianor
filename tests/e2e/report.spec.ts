@@ -86,7 +86,7 @@ test('ft_1_16.AC5 ft_1_16.AC6 ft_1_16.AC7 the beetle over a piece keeps the pict
   await page.context().route(/^https:\/\/github\.com\//, (route) => route.fulfill({ status: 200, contentType: 'text/html', body: 'issue form' }));
   await clickButton(page, 'practice', await sceneButton(page, 'practice', 'Settings'));
   await waitForScene(page, 'settings');
-  await clickButton(page, 'settings', await sceneButton(page, 'settings', 'Bug reports kept here'));
+  await clickButton(page, 'settings', await sceneButton(page, 'settings', 'List of bug reports kept here'));
   await waitForScene(page, 'report');
   await expect.poll(async () => (await kept(page)).id).toBe(report.id);
   await expect.poll(() => sceneButton(page, 'report', 'GitHub')).toBeGreaterThan(-1);

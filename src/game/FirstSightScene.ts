@@ -9,13 +9,14 @@ import type { CharacterId, DayString } from '../core/contracts';
 import { keyName } from '../core/editor/key';
 import { levelsFileSchema } from '../core/chart';
 import { buildSteps, type JudgeEvent } from '../core/judge';
+import type { Rect } from '../core/layout/rect';
 import { coverSpans, type CoverMode } from '../core/layout/sightCover';
 import { parseProgressionConfig } from '../core/progression/config';
 import { baselineDue, localDay, pulseShare } from '../core/sight/log';
 import { sightMeasures, type SightMeasures } from '../core/sight/measures';
 import { countsFor, sightToday, type SightTask } from '../core/sight/assigned';
 import { focusId } from '../core/sight/focus';
-import { composePassage, pieceTraits, type Passage, type SightFocus } from '../core/sight/passage';
+import { composePassage, passageLevel, pieceTraits, type Passage, type SightFocus } from '../core/sight/passage';
 import { barMarks, chosenFrame, countPassage, learnedPiece, type CountedPassage } from '../core/sight/round';
 import { afterFirstSight, firstSightQuest } from '../core/learn/sideQuests';
 import type { SightLog } from '../core/sight/log';
@@ -32,11 +33,12 @@ import { GENERATOR_LADDERS, passageContext } from './generatorContent';
 import { PlaySession } from './practice/PlaySession';
 import { watchKeyBash } from './practice/bashDoor';
 import { CANCELLED, isLeaving, openOverlay, startScene } from './scenes';
+import { CAP_HEIGHT } from './ui/pixel/font';
 import { C } from './ui/pixel/palette';
 import { PixelImage } from './ui/pixel/PixelObjects';
-import { PixelScene, type MarkPart, type MenuItem, type ToolbarItem } from './ui/pixel/PixelScene';
+import { PixelScene, type MarkPart, type MenuItem, type StripFree, type ToolbarItem } from './ui/pixel/PixelScene';
 import { barStrip, SIGHT_ICONS } from './ui/pixel/sightArt';
-import { TOOL_ICONS } from './ui/pixel/toolArt';
+import { TOOL_ICONS, valueIcon } from './ui/pixel/toolArt';
 import { slipRow } from './ui/sharp/slipShapes';
 import { SharpImage } from './ui/sharp/SharpImage';
 import type { KeriScreen } from './visit/islandVisit';
@@ -67,6 +69,9 @@ const LEVEL_RIGHT = 18;
 /** The widest intervals the focus offers, in steps of the scale: a second, a third, a fourth, a fifth, an octave. */
 const WIDEST = [1, 2, 3, 4, 7] as const;
 const MENU_CELL = { w: 16, h: 16 };
+const FOCUS_COLUMNS = 4;
+/** The room between the strip's buttons and the level a passage is raised to. */
+const RAISED_GAP = 6;
 
 /**
  * Opened from a piece's First sight quest (ft_1_68 rule 2): the passages take their focus from `piece`, and Back returns to
@@ -120,6 +125,8 @@ export class FirstSightScene extends PixelScene {
 
   private frame!: Frame;
   private focus: FocusChoice = ANY_FOCUS;
+  /** Where the sign of a level above the student's stands on the strip (layout cells); null while there is none. */
+  private raisedAt: Rect | null = null;
   private cover: CoverMode = 'none';
   /** The cover of the play on screen, fixed at its first key so the record says what was played with. */
   private playCover: CoverMode = 'none';
@@ -217,9 +224,9 @@ export class FirstSightScene extends PixelScene {
     return 'clock';
   }
 
-  /** The sign that any key starts the count, which the help lights. */
+  /** The signs that any key starts the count and of a level above the student's, which the help lights. */
   override helpAreas(): ReturnType<PixelScene['helpAreas']> {
-    return { ...super.helpAreas(), count: this.session?.staffView?.startArea };
+    return { ...super.helpAreas(), count: this.session?.staffView?.startArea, raised: this.raisedAt ? this.screenArea(this.raisedAt) : null };
   }
 
   protected draw(): void {
@@ -568,20 +575,35 @@ export class FirstSightScene extends PixelScene {
     return kind === 'piece' ? TOOL_ICONS.bookOpen : kind === 'staves' ? TOOL_ICONS.handsBoth : SIGHT_ICONS[kind];
   }
 
-  /** The focus menu: any music, the piece being learned (when there is one), each widest interval, rhythm, a key, both hands. */
-  private focusItems(): MenuItem[] {
+  /** A focus's name in the menu, with the level its passages are written at when that is above the student's own. */
+  private focusName(name: string, focus: SightFocus): string {
+    const level = passageLevel(focus, this.frame.level, LEVELS);
+    return level > this.frame.level ? t('sight.focus.level', { focus: name, level }) : name;
+  }
+
+  /**
+   * The focus menu: any music, the piece being learned (when there is one), each widest interval, rhythm, a key, both hands,
+   * and the styles on a row of their own.
+   */
+  private focusItems(): (MenuItem | null)[] {
     const { kind, widest, style } = this.focus;
-    const items: MenuItem[] = [{ label: t('sight.focus.any'), icon: SIGHT_ICONS.any, active: kind === 'any', tooltip: t('sight.focus.any'), onPick: () => this.setFocus({ kind: 'any' }) }];
+    const items: (MenuItem | null)[] = [{ label: t('sight.focus.any'), icon: SIGHT_ICONS.any, active: kind === 'any', tooltip: t('sight.focus.any'), onPick: () => this.setFocus({ kind: 'any' }) }];
     if (this.learnedTraits()) items.push({ label: t('sight.focus.piece'), icon: TOOL_ICONS.bookOpen, active: kind === 'piece', tooltip: t('sight.focus.piece'), onPick: () => this.setFocus({ kind: 'piece' }) });
     for (const w of WIDEST) {
       const label = t('sight.focus.intervals', { n: w + 1 });
-      items.push({ label: String(w + 1), active: kind === 'intervals' && widest === w, tooltip: label, onPick: () => this.setFocus({ kind: 'intervals', widest: w }) });
+      items.push({ label: String(w + 1), active: kind === 'intervals' && widest === w, tooltip: this.focusName(label, { kind: 'intervals', widest: w }), onPick: () => this.setFocus({ kind: 'intervals', widest: w }) });
     }
     items.push(
       { label: t('sight.focus.rhythm'), icon: SIGHT_ICONS.rhythm, active: kind === 'rhythm', tooltip: t('sight.focus.rhythm'), onPick: () => this.setFocus({ kind: 'rhythm' }) },
       { label: t('sight.focus.key'), icon: SIGHT_ICONS.key, active: kind === 'key', tooltip: t('sight.focus.key'), onPick: () => this.chooseKey() },
-      { label: t('sight.focus.staves'), icon: TOOL_ICONS.handsBoth, active: kind === 'staves', tooltip: t('sight.focus.staves'), onPick: () => this.setFocus({ kind: 'staves' }) },
-      ...STYLES.map((s) => ({ label: t(`sight.focus.${s}`), icon: STYLE_ICONS[s], active: kind === 'style' && style === s, tooltip: t(`sight.focus.${s}`), onPick: () => this.setFocus({ kind: 'style', style: s }) })),
+      { label: t('sight.focus.staves'), icon: TOOL_ICONS.handsBoth, active: kind === 'staves', tooltip: this.focusName(t('sight.focus.staves'), { kind: 'staves' }), onPick: () => this.setFocus({ kind: 'staves' }) },
+    );
+    while (items.length % FOCUS_COLUMNS !== 0) items.push(null);
+    // the styles' row begins with the level they are written at, when that is above the student's
+    const level = passageLevel({ kind: 'style', style }, this.frame.level, LEVELS), tip = t('sight.levelTip');
+    items.push(
+      level > this.frame.level ? { label: `${tip}: ${level}`, icon: valueIcon(TOOL_ICONS.steps, String(level)), tooltip: `${tip}: ${level}`, disabled: true, onPick: () => undefined } : null,
+      ...STYLES.map((s) => ({ label: t(`sight.focus.${s}`), icon: STYLE_ICONS[s], active: kind === 'style' && style === s, tooltip: this.focusName(t(`sight.focus.${s}`), { kind: 'style', style: s }), onPick: () => this.setFocus({ kind: 'style', style: s }) })),
     );
     return items;
   }
@@ -623,7 +645,7 @@ export class FirstSightScene extends PixelScene {
     const focus: ToolbarItem = {
       label: displayText(this.focusLabel()), icon: this.focusIcon(), tooltip: `${t('sight.focusTip')}: ${this.focusLabel()}`, onClick: () => undefined, wheel: false,
       ...(focusValue === undefined ? { iconOnly: true } : { value: displayText(focusValue) }),
-      menu: { items: () => this.focusItems(), cell: MENU_CELL, columns: 4 },
+      menu: { items: () => this.focusItems(), cell: MENU_CELL, columns: FOCUS_COLUMNS },
     };
     const chromatic: ToolbarItem | null = kind === 'key'
       ? { label: displayText(t('sight.chromaticTip')), icon: SIGHT_ICONS.chromatic, iconOnly: true, active: this.focus.chromatic, worn: true, tooltip: t('sight.chromaticTip'), onClick: () => this.setFocus({ chromatic: !this.focus.chromatic }) }
@@ -686,6 +708,21 @@ export class FirstSightScene extends PixelScene {
     const i = this.items();
     if (this.ask) return [null, null, i.click, null, null, null, null, null];
     return [i.level, i.bars, i.click, i.chromatic, i.baseline, null, null, null];
+  }
+
+  /**
+   * A passage above the student's own level (a style starts at level 5): the steps with both levels, "2 < 5", on the
+   * strip, so a page that is suddenly hard says why. Nothing at the student's own level.
+   */
+  protected override afterFrame(free: StripFree | null): void {
+    this.raisedAt = null;
+    const own = this.playFrame.level, { level } = this.passage;
+    if (!free || level <= own) return;
+    const parts: MarkPart[] = [SIGHT_ICONS.level, displayText(t('sight.raised', { own, level }))];
+    const width = this.markWidth(parts);
+    if (free.left + RAISED_GAP + width > free.right) return;
+    this.raisedAt = { x: free.left + RAISED_GAP, y: free.top, w: width, h: free.rows };
+    this.markLine(free.left + RAISED_GAP + width / 2, free.top + Math.round((free.rows - CAP_HEIGHT) / 2), parts, C.white);
   }
 
   private toggleClick(): void {

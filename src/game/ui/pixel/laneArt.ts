@@ -5,12 +5,12 @@ import { C } from './palette';
 /**
  * The pictures of a beat lane's bubble (core_13 rule 10): where it runs (above the staff or between two), each kind of its
  * dots (the dotted line, the click's beats, a note of the top staff over its dot, one of the bottom staff under its dot),
- * the wave's height and width, its place up or down, the blink, a new lane and the next lane; and the two other helpers of the
+ * the wave's height and width, the dots and the wave as groups of those, its place up or down, the blink, a new lane and the next lane; and the two other helpers of the
  * beat, the moving line and the frame lit on the first beat, each struck through while off. White on the bubble, the part each one tunes
  * in gold. Original, a few pixels each; each fits a bubble option (10 rows at most). Named `lane.<id>` (`iconId.ts`): a sharp
  * screen draws the sharp icon of that name (d338).
  */
-export type LaneIconId = 'above' | 'between' | 'ghost' | 'beat' | 'top' | 'bottom' | 'height' | 'reach' | 'move' | 'blink' | 'add' | 'next' | 'line' | 'lineOff' | 'flash' | 'flashOff';
+export type LaneIconId = 'above' | 'between' | 'ghost' | 'beat' | 'top' | 'bottom' | 'height' | 'reach' | 'move' | 'blink' | 'add' | 'next' | 'dots' | 'wave' | 'line' | 'lineOff' | 'flash' | 'flashOff';
 
 const LEGEND = { w: C.white, g: C.goldLight, d: C.dim, r: C.red } as const;
 
@@ -31,6 +31,10 @@ const ICONS: Readonly<Record<LaneIconId, readonly string[]>> = {
   height: ['g......w......', 'g.....w.w.....', 'g....w...w....', 'g....w...w....', 'g...w.....w...', 'g..w.......w..', 'g.w.........w.', 'ww...........w'],
   // a wide wave, an arrow along its foot
   reach: ['.....www.....', '...ww...ww...', '..w.......w..', '.w.........w.', 'w...........w', '.............', 'g...........g', 'ggggggggggggg', 'g...........g'],
+  // a lane whose dots grow from faint to strong: how strong each kind is
+  dots: ['.........ggg.', '....ww..ggggg', 'd.d.ww..ggggg', '........ggggg', '.........ggg.'],
+  // the wave alone, over its lane
+  wave: ['......w......', '.....w.w.....', '....w...w....', '...w.....w...', 'ww.........ww', '.............', 'g.g.g.g.g.g.g'],
   // the lane with an arrow up and an arrow down
   move: ['......g......', '.....ggg.....', '....g.g.g....', '......g......', 'w.w.w.w.w.w.w', '......g......', '....g.g.g....', '.....ggg.....', '......g......'],
   // a note with light round its head

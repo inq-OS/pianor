@@ -1645,7 +1645,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
     const r = this.phoneRect;
     if (!r || !this.sys.isActive() || this.over || this.talk || this.cardOpen || this.standOpen || this.kiurOpen || this.meetOver || this.tunesOpen || this.leaveOpen || this.introStage || this.deskBoard || this.sheetOpen || this.cashIn) return;
     this.phoneBubbleAt = { x: r.x + r.w / 2, y: r.y + r.h / 2 };
-    this.openBubble(this.phoneBubbleAt, { page: 0 });
+    this.openBubble(this.phoneBubbleAt);
     this.phoneBubbleAt = null;
   }
 

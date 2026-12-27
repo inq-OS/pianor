@@ -19,6 +19,9 @@ function bug(): SharpIcon {
   return icon(10, 10, [...legs, disc(5, 2.2, 1.4, W), ellipse(5, 5.6, 2.3, 3.2, { fill: W })]);
 }
 
+/** The beetle at the head of a list: the reports kept. */
+const bugList = (): SharpIcon => icon(17, 10, [...bug().parts, ...[1, 4.4, 7.8].map((y) => rect(12, y, 5, 1.2, W))]);
+
 /** An eye, open. */
 function eye(): SharpIcon {
   return icon(10, 7, [ellipse(5, 3.5, 4.4, 2.9, { stroke: W, width: 1 }), disc(5, 3.5, 1.5, W)]);
@@ -125,7 +128,7 @@ const stop = (): SharpIcon => icon(10, 10, [rect(0, 0, 10, 10, K, 1.4), rect(1, 
 
 /** Registered in `sharpIcons.ts`: by the name of the pixel icon each replaces (`iconId.ts`). */
 export const BUTTON_ICONS: Readonly<Record<string, () => SharpIcon>> = {
-  'tool.bug': bug, 'tool.eye': eye, 'tool.eyeShut': eyeShut, 'tool.wrench': wrench, 'tool.skip': skip, 'tool.young': young, 'tool.alert': alert, 'tool.clickSound': clickSound,
+  'tool.bug': bug, 'tool.bugList': bugList, 'tool.eye': eye, 'tool.eyeShut': eyeShut, 'tool.wrench': wrench, 'tool.skip': skip, 'tool.young': young, 'tool.alert': alert, 'tool.clickSound': clickSound,
   'tool.tiePick': tiePick, 'tool.slurPick': slurPick,
   'tool.touch': () => touched(9, [...dots, slur]), 'tool.touchStaccato': () => touched(9, dots), 'tool.touchLegato': () => touched(9, [slur]),
   'tool.touchOff': () => touched(5, []), 'tool.touchFill': touchFill,
