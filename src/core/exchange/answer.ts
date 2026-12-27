@@ -43,7 +43,7 @@ export interface ExchangeTurn {
   readonly outOfTurn?: number;
   /** Wrong keys that played the question's key at the awaited place (an echo, ft_1_21.AC36); absent in older records. */
   readonly echoes?: number;
-  /** What the answer was worth by the pay ruler as it was played, every note right (`answerWorth`): a pair of the book pays by it; absent in older records. */
+  /** What the answer holds as it was played, every note right (`answerWorth`): a pair of the book pays by it; absent in older records. */
   readonly worth?: number;
   /** A question made for the student (ft_1_52 rule 2), by the ladder and level it was made at (core_22 rule 22); absent for a pair of the book. */
   readonly made?: MadeAt;
@@ -141,14 +141,15 @@ export const MADE_PAY = { base: 2, perLevel: 1 } as const;
 export const madeXp = (level: number, share: number): number => (MADE_PAY.base + MADE_PAY.perLevel * level) * Math.min(1, Math.max(0, share));
 
 /**
- * What an answer from the book pays (ft_1_21.AC28, d356): this much for reading an answer, and what the answer played is worth
- * by the pay ruler (`answerWorth`). AX-3 provisional: with 5 an exchange about a first book's pieces pays no less than its
- * notes paid at 1 XP each, though the ruler gives their short even answers only 1 to 3 points.
+ * What an answer from the book holds for reading it, before its points by the pay ruler (`answerWorth`; ft_1_21.AC28, d356).
+ * AX-3 provisional: with `base` an exchange about a first book's pieces pays about what its notes paid at 1 XP each, though the
+ * ruler gives their short even answers only 1 to 3 points; with `song`, for each of the many short phrases of a character's
+ * whole song (`songRules`), so does the song.
  */
-export const BOOK_PAY = { base: 5 } as const;
+export const BOOK_PAY = { base: 5, song: 2 } as const;
 
-/** The XP of an answer from the book worth `worth` points with `share` (0 to 1) of its notes right first try; a fraction, rounded once an exchange. */
-export const bookXp = (worth: number, share: number): number => (BOOK_PAY.base + Math.max(0, worth)) * Math.min(1, Math.max(0, share));
+/** The XP of an answer from the book that holds `worth` with `share` (0 to 1) of its notes right first try; a fraction, rounded once an exchange. */
+export const bookXp = (worth: number, share: number): number => Math.max(0, worth) * Math.min(1, Math.max(0, share));
 
 /** The exchanges of a day in which a question was answered with a note right, by question (`answersToday`). */
 export type AnsweredToday = ReadonlyMap<string, number>;

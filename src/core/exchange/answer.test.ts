@@ -4,7 +4,7 @@ import { answer, answersToday, exchangeRecord, exchangeXp, EXCHANGE_RULES, bookX
 const rules: ExchangeRules = { ...EXCHANGE_RULES };
 const questions = ['a', 'b', 'c', 'd', 'e'];
 const start = () => startExchange({ visitor: 'wanderer', seed: 's', questions }, rules);
-const turn = (wrong: number, notes = 8) => ({ wrong, firstTry: notes - Math.min(wrong, notes), notes, worth: 3 });
+const turn = (wrong: number, notes = 8) => ({ wrong, firstTry: notes - Math.min(wrong, notes), notes, worth: 8 });
 
 describe('the exchange rules (ft_1_21.AC23)', () => {
   it('ft_1_21.AC23 its numbers are the System config tunables\' defaults (ft_1_63)', () => {
@@ -77,10 +77,10 @@ describe('the exchange rules (ft_1_21.AC23)', () => {
   it('ft_1_21.AC28 ft_0_10.AC14 an answer from the book pays by how hard it was, never by its number of notes', () => {
     const paid = (notes: number, worth: number, firstTry = notes) => exchangeXp({ turns: [{ pair: 'a', firstTry, notes, worth }] });
     // fifteen easy notes against five hard ones
-    expect([paid(15, 2.2), paid(5, 12.1)]).toEqual([7, 17]);
-    expect(paid(30, 2.2)).toBe(paid(6, 2.2));
-    expect(paid(6, 15, 3)).toBe(10);
-    expect([bookXp(3, 0), bookXp(3, 1)]).toEqual([0, 8]);
+    expect([paid(15, 7.2), paid(5, 17.1)]).toEqual([7, 17]);
+    expect(paid(30, 7.2)).toBe(paid(6, 7.2));
+    expect(paid(6, 20, 3)).toBe(10);
+    expect([bookXp(8, 0), bookXp(8, 1)]).toEqual([0, 8]);
   });
 
   it('ft_1_21.AC28 a made question pays the share right first try; one note right pays at least 1, none pays nothing', () => {

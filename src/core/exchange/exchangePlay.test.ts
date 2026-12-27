@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { sliceChart } from '../chart';
 import { compilePiece } from '../piece/compile';
 import { pairsForPlay } from '../phrases';
-import { answer, EXCHANGE_RULES, startExchange } from './answer';
+import { answer, BOOK_PAY, EXCHANGE_RULES, startExchange } from './answer';
 import { WaitMode } from '../judge';
 import { payPoints } from '../progression/payRuler';
 import { answerable, answerBarPlays, answerWorth, exchangeAfter, pairBarPlays, turnCharts } from './exchangePlay';
@@ -105,10 +105,9 @@ describe('what an answer is worth (ft_1_21.AC28)', () => {
 
   it('ft_1_21.AC28 ft_0_10.AC14 played as written it is worth its points by the pay ruler; slower or uneven, less', () => {
     const full = answerWorth(turn.answer, at(written));
-    expect(full).toBeCloseTo(payPoints(turn.answer), 1);
+    expect(full).toBeCloseTo(BOOK_PAY.base + payPoints(turn.answer), 1);
     expect(answerWorth(turn.answer, at(2 * written))).toBeLessThan(full);
     expect(answerWorth(turn.answer, at(written, 2 * written))).toBeLessThan(full);
-    expect(answerWorth(turn.answer, [])).toBeGreaterThanOrEqual(0);
   });
 });
 

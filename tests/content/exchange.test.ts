@@ -102,6 +102,12 @@ const conceptRun = (player: Player, week: string) => {
   return run(player, week, questions.map((q) => (q.kind === 'book' ? q.id : q.made.id)));
 };
 
+/** Every answer's worth by the share of its notes right at the first key, whatever came of its token. */
+const paidFor = ({ turns }: ExchangeState): number => {
+  const xp = turns.reduce((sum, t) => sum + (t.worth! * t.firstTry) / t.notes, 0);
+  return xp > 0 ? Math.max(1, Math.round(xp)) : 0;
+};
+
 describe('the four simulated players over the concept exchange (ft_1_52.AC3)', () => {
   it.each(weekPieces)('ft_1_52.AC3 the perfect player wins, the slipper cracks and finishes, the echo is never stuck, every grade ends (%s)', (week) => {
     const best = conceptRun(perfect, week).state;
@@ -111,7 +117,7 @@ describe('the four simulated players over the concept exchange (ft_1_52.AC3)', (
     expect(slipped.state.turns.every((t) => t.cracked && t.token === 'student')).toBe(true);
     const echoed = conceptRun(echo, week);
     expect(echoed.finished.every(Boolean)).toBe(true);
-    expect(exchangeXp(echoed.state) > 0).toBe(echoed.rightFirst > 0);
+    expect(exchangeXp(echoed.state)).toBe(paidFor(echoed.state));
     for (const grade of [1, 2, 3, 4]) {
       const { state, finished } = conceptRun(graded(grade), week);
       expect(finished.every(Boolean)).toBe(true);
@@ -139,11 +145,11 @@ describe('the four simulated players over every shipped piece (ft_1_21.AC25)', (
   });
 
   it.each(weekPieces)('ft_1_21.AC25 the echoing player loses, is never stuck, and is paid for what was right at the first key (%s)', (week) => {
-    const { state, finished, rightFirst } = run(echo, week);
+    const { state, finished } = run(echo, week);
     expect(finished.every(Boolean)).toBe(true);
     for (const t of state.turns) expect(t.wrong, t.pair).toBeGreaterThan(0);
     expect(state.done).toBe('lost');
-    expect(exchangeXp(state) > 0).toBe(rightFirst > 0);
+    expect(exchangeXp(state)).toBe(paidFor(state));
     const world = recordAnswers({ flags: [], items: [], met: {}, teacherVisits: [] }, state.turns, '2000-01-01');
     const asked = state.turns.map((t) => byId.get(t.pair)!);
     expect(pairBook({ pairs: asked, learnedOn: {}, world }).map((b) => b.state)).toEqual(asked.map(() => 'heard'));
