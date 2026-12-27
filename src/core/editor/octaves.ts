@@ -3,12 +3,16 @@
  * a printed score is copied: under a new 8va they sound an octave higher, and without it an octave lower again. Pure.
  */
 import { OCTAVES_UP, type OctaveLine } from '../chart/octaveLines.ts';
-import type { BarRange } from './bars.ts';
 import { gracesOf, KEY_HIGH, KEY_LOW, mapGraces, soundingMidi, type Edit, type EditorHand, type EditorNote, type EditorOctave, type EditorPiece, type NoteRef, type SlurOnset } from './model.ts';
 import { fittedOctaves, lineOver, octaveSpan, onsetsBetween, withOctaves } from './octaveRules.ts';
 import { onsetTick } from './slurRules.ts';
 import { tieTargetOf, tieWritten } from './ties.ts';
 
+/** Bars from the first to the last, both included (as `BarRange` of the bar edits). */
+interface BarRange {
+  from: number;
+  to: number;
+}
 type Onset = SlurOnset & { hand: EditorHand };
 
 /** A stretch of a hand grown over the ties that reach out of it, so no tie joins a note under the line to one outside; it stops where `free` says no. */
@@ -52,7 +56,8 @@ export function octavesUpOf(piece: EditorPiece, at: Onset): number {
 
 /**
  * The line `kind` over a hand's notes between two ticks, or with null none there. Lines that were there give way, and what
- * they hold outside the stretch stays under them. Refused with no note there, or where a note would leave the keyboard.
+ * they hold outside the stretch stays under them. Refused with no note there, or where a new line would take a note off the
+ * keyboard; a line taken away is never refused: a note that has no key without it keeps its sound and is printed there.
  */
 function setOver(piece: EditorPiece, hand: EditorHand, span: [number, number], kind: OctaveLine | null): Edit {
   if (onsetsBetween(piece, hand, ...span).length === 0) return { ok: false, reason: 'octave-target' };
@@ -66,7 +71,10 @@ function setOver(piece: EditorPiece, hand: EditorHand, span: [number, number], k
     const by = up - octavesUpOf(piece, note);
     if (by === 0) return note;
     const moved = mapGraces({ ...note, octave: note.octave + by }, (g) => ({ ...g, octave: g.octave + by }));
-    if ([moved, ...gracesOf(moved)].some((p) => soundingMidi(p) < KEY_LOW || soundingMidi(p) > KEY_HIGH)) off = true;
+    if ([moved, ...gracesOf(moved)].some((p) => soundingMidi(p) < KEY_LOW || soundingMidi(p) > KEY_HIGH)) {
+      if (!kind) return note;
+      off = true;
+    }
     return moved;
   });
   if (off) return { ok: false, reason: 'octave-range' };

@@ -10,6 +10,8 @@ import { hitTest } from './hitTest';
 import { editorStaff } from './staff';
 import { editorPieceSchema, emptyPiece, placeNote, removeNote, type Edit, type EditorNote, type EditorPiece } from './model';
 import { octaveAt, octaveInto, octaveOverBars, octavesOf, removeOctave, toggleOctaveBars } from './octaves';
+import { moveBar, moveInTime, otherStaff } from './keyCursor';
+import { eraseBefore, vimMotion } from './vim';
 import { rebar } from './rebar';
 import { toggleTie } from './ties';
 
@@ -145,5 +147,30 @@ describe('octave lines in the piece maker (core_09.AC110)', () => {
       }
       expect(printed(now)).toBe(printed(piece));
     }));
+  });
+
+  it('core_09.AC110 a line can always be taken away: a note with no key without it keeps its sound', () => {
+    let piece = ok(toggleOctaveBars(scale(1, 'LH', 2), 'LH', { from: 0, to: 0 }, '8va'));
+    piece = { ...piece, notes: piece.notes.map((n, i) => (i === 0 ? { ...n, step: 'B', octave: 2 } : n)) };
+    for (const gone of [ok(removeOctave(piece, ref(piece, 1))), ok(toggleOctaveBars(piece, 'LH', { from: 0, to: 0 }, '8va'))]) {
+      expect(lines(gone)).toEqual([]);
+      expect(pitches(gone)).toBe('B2 D2 E2 F2');
+    }
+  });
+
+  it('core_09.AC110 the cursor keeps its line or space over the edge of an octave line, and a staff jump lands on the staff', () => {
+    const piece = ok(toggleOctaveBars(scale(3), 'RH', { from: 1, to: 1 }, '8va'));
+    const at = (bar: number, start: number, octave: number) => ({ hand: 'RH' as const, bar, start, step: 'C' as const, octave });
+    expect(moveInTime(piece, at(0, 1440, 5), 1, 'quarter')).toEqual(at(1, 0, 6));
+    expect(moveInTime(piece, at(1, 0, 6), -1, 'quarter')).toEqual(at(0, 1440, 5));
+    expect(vimMotion(piece, at(1, 960, 6), 'first', 1, 'quarter')).toEqual(at(0, 0, 5));
+    expect(moveBar(piece, at(1, 0, 6), 1)).toEqual(at(2, 0, 5));
+    expect(otherStaff(piece, { ...at(1, 0, 3), hand: 'LH', step: 'A' }, 'quarter')).toMatchObject({ hand: 'RH', step: 'F', octave: 5 });
+  });
+
+  it('core_09.AC110 Backspace on the only note under a line leaves the cursor on its line or space', () => {
+    const one = ok(placeNote(emptyPiece({ title: 'T', hands: 'both', beats: 4, bars: 1 }), { hand: 'RH', bar: 0, start: 0, length: 'quarter', step: 'C', octave: 5 }));
+    const piece = ok(octaveInto(one, ref(one, 0), ref(one, 0), '8va'));
+    expect(eraseBefore(piece, { hand: 'RH', bar: 0, start: 480, step: 'C', octave: 5 }, 'quarter').cursor).toEqual({ hand: 'RH', bar: 0, start: 0, step: 'C', octave: 5 });
   });
 });

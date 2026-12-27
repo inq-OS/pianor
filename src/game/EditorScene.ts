@@ -4,7 +4,7 @@ import { mouseAction, wheelAction, type MouseAction, type WheelChanges } from '.
 import { HELP_CARDS, KEY_CAP, KEY_TOUR, type HeldKey, type KeyTourSpot } from '../core/editor/help';
 import { helpGridLayout } from '../core/layout/helpCards';
 import type { Rect } from '../core/layout/rect';
-import { freeStops, moveBar, moveInTime, moveOnGrowing, movePitch, otherStaff, startKeyCursor, withPitch, type KeyCursor } from '../core/editor/keyCursor';
+import { cursorAt, freeStops, moveBar, moveInTime, moveOnGrowing, movePitch, otherStaff, startKeyCursor, withPitch, type KeyCursor } from '../core/editor/keyCursor';
 import { nextLength } from '../core/editor/nextLength';
 import { beatsFit, confirmBeats, firstBarFull, guessBeats, type Beats } from '../core/editor/meterGuess';
 import { keptPercent, rebar, type Rebarred } from '../core/editor/rebar';
@@ -906,7 +906,7 @@ export class EditorScene extends PixelScene {
   private previewGrace(g: Phaser.GameObjects.Graphics, layout: StaffLayout, graceRef: NoteRef, hit: Hit | null): void {
     const S = layout.staffSpace;
     const ink = DEFAULT_THEME.cursor;
-    const pitch = hit?.kind === 'place' ? hit : hit?.kind === 'note' ? this.refOf(hit.noteIndex) : null;
+    const pitch = this.graceAt(hit, graceRef);
     if (!pitch) return;
     for (const grace of this.marksOf(`grace:${pitch.step}${pitch.octave}`, () => graceFromPlace(this.piece, graceRef, pitch.step, pitch.octave)).graces) {
       if (layout.systems[grace.system]?.page !== this.page) continue;
@@ -1346,7 +1346,7 @@ export class EditorScene extends PixelScene {
     if (shift && ctrl) {
       // Ctrl + Shift + left or right: the bar selection grows bar by bar from the cursor's bar
       if (!this.barSel) this.barAnchor = c.bar;
-      const next = moveBar(this.piece, { ...c, start: 0 }, direction);
+      const next = moveBar(this.piece, cursorAt(this.piece, c, { bar: c.bar, start: 0 }), direction);
       this.keyCursor = next;
       this.extendBarSelection(next.bar);
       return;
@@ -2449,10 +2449,16 @@ export class EditorScene extends PixelScene {
   private graceClick(p: Phaser.Input.Pointer): boolean {
     if (!this.graceFor || p.rightButtonDown() || (p.event as MouseEvent | undefined)?.button === 2) return false;
     const hit = this.hit(p);
-    const pitch = hit?.kind === 'place' ? hit : hit?.kind === 'note' ? this.refOf(hit.noteIndex) : null;
+    const pitch = this.graceAt(hit, this.graceFor);
     if (!pitch) return false;
     this.pickGrace((piece, ref) => graceFromPlace(piece, ref, pitch.step, pitch.octave));
     return true;
+  }
+
+  /** The pitch of a pre-note put where `hit` is on the staff: under an octave line it sounds with its own note, not with the column the pointer is in (core_09.AC110). */
+  private graceAt(hit: Hit | null, note: NoteRef): { step: Step; octave: number } | null {
+    const at = hit?.kind === 'place' ? { ...hit, hand: this.handOf(hit.trackId) } : hit?.kind === 'note' ? this.refOf(hit.noteIndex) : null;
+    return at && { step: at.step, octave: at.octave + octavesUpOf(this.piece, note) - octavesUpOf(this.piece, at) };
   }
 
   /** The pitch picked for an armed pre-note: the pick ends and the grace is set on its note (selected again). */
