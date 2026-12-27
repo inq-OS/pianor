@@ -123,7 +123,8 @@ export function judgedAgain({ chart, percent, keys, plan = null }: RunPlayed, of
     events.push(...(mode.advance?.(k.timeMs) ?? []), ...mode.handle(k));
   }
   events.push(...(mode.advance?.(Number.MAX_SAFE_INTEGER) ?? []));
-  const heard = mode instanceof StandInMode ? mode.presses.map((p) => ({ ...p, ms: p.timeMs })) : presses;
+  // on the chart's own clock, the time a fermata was held left out (core_09.AC110)
+  const heard = (mode instanceof StandInMode ? mode.presses : presses).map((p) => ({ ...p, ms: transport.writtenMsAt(p.timeMs)! }));
   return { events, presses: heard, run: performanceRun(chart, events), state: mode.getState() };
 }
 

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { chartFromAbc } from '../../../tests/helpers/charts';
 import { fermataHolds, playbackLengthMs, playbackNotes, playedMs, type Chart } from '../chart';
 import { playedTempoRatio } from '../progression/playXp';
+import { judgedAgain } from '../learn/steadyOffset';
 import { mulberry32 } from '../random';
 import { clickTimeMs, Transport } from '../transport';
 import { buildSteps } from './steps';
@@ -142,6 +143,30 @@ describe('a fermata on the clock of Tempo mode (core_09.AC110)', () => {
     expect(transport.endMs).toBeCloseTo(8 * BEAT, 6);
   });
 
+  it.each([['its upper key', 'E'], ['its own key', 'D'], ['another key', 'C']])('core_09.AC110 a trill goes on through the hold, and the next note, %s, is right when the student plays on', (_, next) => {
+    const trill = chartFromAbc(`C D !fermata!!trill!D2 | ${next} F G A |`), nextMidi = trill.notes[3]!.midi;
+    const { mode } = strict(trill), keys: NoteEvent[] = [key('on', 60, 0), key('off', 60, BEAT - 30), key('on', 62, BEAT), key('off', 62, 2 * BEAT - 30)];
+    // six beats of trill over the two written, ending on its own key
+    const step = 150, count = 2 * Math.floor((6 * BEAT) / step / 2) + 1;
+    for (let k = 0; k < count; k++) keys.push(key('on', k % 2 === 0 ? 62 : 64, 2 * BEAT + k * step), key('off', k % 2 === 0 ? 62 : 64, 2 * BEAT + k * step + 100));
+    const onMs = 2 * BEAT + (count - 1) * step + 700;
+    [nextMidi, 65, 67, 69].forEach((midi, k) => keys.push(key('on', midi, onMs + k * BEAT), key('off', midi, onMs + (k + 1) * BEAT - 30)));
+    const events = play(mode, keys, 16);
+    expect(faults(events)).toEqual([]);
+    expect(rights(events).map((e) => e.timing!.score)).toEqual(Array(7).fill(100));
+  });
+
+  it('core_09.AC110 a trill that runs straight into the next note, on its upper key, gives that note at its own press', () => {
+    const trill = chartFromAbc('C D !fermata!!trill!D2 | E F G A |');
+    const { mode } = strict(trill), ons: [number, number][] = [[60, 0], [62, BEAT], [62, 2 * BEAT], [64, 2 * BEAT + 150], [62, 2 * BEAT + 300]];
+    for (let t = 450; t <= 3 * BEAT; t += 300) ons.push([64, 2 * BEAT + t], [62, 2 * BEAT + t + 150]);
+    const onMs = ons.at(-1)![1] + 200;
+    [64, 65, 67, 69].forEach((midi, k) => ons.push([midi, onMs + k * BEAT]));
+    const events = play(mode, ons.flatMap(([midi, at]) => [key('on', midi, at), key('off', midi, at + 100)]), 16);
+    expect(faults(events)).toEqual([]);
+    expect(rights(events).slice(3).map((e) => e.timeMs)).toEqual([0, 1, 2, 3].map((k) => onMs + k * BEAT));
+  });
+
   it('core_09.AC110 a rest after the fermata is waited out with it, and a grace before the next note is no wrong key', () => {
     const rest = chartFromAbc('C D !fermata!E z | {A}G A B c |');
     const { mode } = strict(rest);
@@ -169,6 +194,14 @@ describe('a fermata on the clock of Tempo mode (core_09.AC110)', () => {
   });
 });
 
+it('core_09.AC110 a play with nobody to wait for holds a fermata for its written time, click and all', () => {
+  const alone = new Transport(chart, { countInBars: 0 });
+  alone.start(0);
+  expect(alone.waitsAt).toBeNull();
+  expect(alone.metronome()!.beats).toBeUndefined();
+  expect(clickTimeMs(alone.metronome()!, 4)).toBeCloseTo(UNHELD + HOLD, 6);
+});
+
 describe('the click at a fermata (core_09.AC110)', () => {
   it('core_09.AC110 clicks through the written note, is silent while it is held, and joins again a beat after the student plays on', () => {
     const { mode, transport } = strict();
@@ -194,6 +227,12 @@ describe('the click at a fermata (core_09.AC110)', () => {
 });
 
 describe('a held fermata in the numbers (core_09.AC110)', () => {
+  it('core_09.AC110 a Performance run judged again tells its keys on the written clock', () => {
+    const { presses, run } = judgedAgain({ chart, percent: 100, keys: keysHeld(chart, () => 5 * BEAT) });
+    presses.forEach((p, k) => expect(p.ms).toBeCloseTo(k * BEAT, 6));
+    expect(run).toMatchObject({ slips: 0, ended: true });
+  });
+
   it('core_09.AC110 Wait mode measures no gap over it, and the pace of a play is not slower for it', () => {
     const wait = new WaitMode(chart), keys = keysHeld(chart, () => 9 * BEAT), events = keys.flatMap((k) => wait.handle(k));
     expect(rights(events)[4]!.intervalErrorMs).toBeNull();

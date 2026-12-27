@@ -1,7 +1,7 @@
-// Covers core_09.AC84, core_09.AC86, core_09.AC87, core_09.AC88, core_09.AC101 to core_09.AC104.
+// Covers core_09.AC84, core_09.AC86, core_09.AC87, core_09.AC88, core_09.AC101 to core_09.AC104, core_09.AC110.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { expectNoErrors, openGame, openPiece, playWithVirtualPiano, results, toScoreScreen } from './helpers';
+import { expectNoErrors, openGame, openPiece, playOnTheClock, playWithVirtualPiano, results, toScoreScreen } from './helpers';
 
 /** `tests/fixtures/e2e/pieces/sign-sampler`: one bar for each group of signs (synthetic, made for these tests). */
 const PIECE = 'Sign Sampler';
@@ -213,6 +213,44 @@ test.describe('signs on the staff (core_09)', () => {
     });
     expect(clefs).toEqual([[0, 'bass'], [1, 'treble']]);
     expect(last).toEqual(['bass', 'treble']);
+    expectNoErrors(errors);
+  });
+});
+
+test.describe('a fermata in Tempo mode (core_09)', () => {
+  test('(core_09.AC110) the beat and the click stop at it, and the student who holds it on is on time and brings both back', async ({ page }) => {
+    test.slow(); // the piece runs at its own speed up to the fermata
+    const errors = await openGame(page);
+    await page.evaluate(() => window.__game.registry.get('context').profiles.updatePlaySettings({ mode: 'tempo', tempoStart: 'firstNote' }));
+    await openPiece(page, PIECE);
+    const { before, next } = await page.evaluate(() => {
+      const { notes } = window.__game.scene.getScene('practice').playSession.chart as { notes: { midi: number; tick: number; articulations?: string[] }[] };
+      const at = notes.find((n) => n.articulations?.includes('fermata'))!.tick;
+      return { before: notes.filter((n) => n.tick <= at), next: notes.find((n) => n.tick > at)! };
+    });
+    const first = before[0]!, clock = () => page.evaluate(() => window.__game.registry.get('context').audio.clock.nowMs() as number);
+    await page.evaluate((midi) => {
+      window.__virtualDevice!.press(midi);
+      window.__virtualDevice!.release(midi);
+    }, first.midi);
+    await playOnTheClock(page, 'practice', before.slice(1));
+    // held four seconds longer than the hold the game itself would play
+    const due = await page.evaluate((tick) => window.__game.scene.getScene('practice').transport.timeOfTick(tick) as number, next.tick);
+    await expect.poll(clock, { timeout: 30_000 }).toBeGreaterThan(due + 4000);
+    const held = await page.evaluate(() => {
+      const scene = window.__game.scene.getScene('practice'), { audio } = window.__game.registry.get('context');
+      const now = audio.clock.nowMs() as number;
+      return { tick: scene.transport.tickAt(scene.playSession.controller.standsAt(now)) as number, clicks: audio.metronome.running as boolean, wanted: scene.metronomeOn as boolean };
+    });
+    expect(held).toEqual({ tick: next.tick, clicks: false, wanted: true });
+    await page.evaluate((midi) => window.__virtualDevice!.press(midi), next.midi);
+    await expect.poll(() => page.evaluate(() => window.__game.registry.get('context').audio.metronome.running as boolean)).toBe(true);
+    const timing = await page.evaluate((tick) => {
+      const { chart, controller } = window.__game.scene.getScene('practice').playSession;
+      return controller.getState().timings[chart.notes.findIndex((n: { tick: number }) => n.tick === tick)] as { verdict: string };
+    }, next.tick);
+    expect(timing.verdict).toBe('on-time');
+    if (process.env.FERMATA_SHOT) await page.screenshot({ path: process.env.FERMATA_SHOT });
     expectNoErrors(errors);
   });
 });

@@ -47,6 +47,25 @@ describe('BandPlayer (ft_1_81 rule 16)', () => {
     expect(tune.ons).toEqual([]);
   });
 
+  it('core_09.AC110 waits at a fermata until the student plays on, and goes on with that note', () => {
+    const timers = new FakeTimers(), bass = new Recorder(), held = { ...chartFromAbc('C D E !fermata!F | G4 |]'), tempoMap: chart.tempoMap };
+    const transport = new Transport(held, { countInBars: 0 }), mode = new TempoMode(held, transport);
+    transport.start(0);
+    new BandPlayer(byJob({ bass }), { nowMs: () => timers.now }, timers).play(score, transport, false);
+    const press = (midi: number) => mode.handle({ kind: 'on', midi, velocity: 80, timeMs: timers.now, source: 'test' });
+    for (const midi of [60, 62, 64, 65]) {
+      press(midi);
+      timers.advance(1000);
+    }
+    timers.advance(5000);
+    expect(bass.ons.map(([midi]) => midi)).toEqual([36]);
+    press(67);
+    timers.advance(100);
+    expect(bass.ons[1]![0]).toBe(37);
+    expect(bass.ons[1]![1]).toBeGreaterThanOrEqual(9000);
+    expect(bass.ons[1]![1]).toBeLessThan(9100);
+  });
+
   it('ft_1_81.AC15 a piece begun by its own first note has the band with it at once', () => {
     const { band, bass, transport, run } = rig(0);
     band.play(score, transport, false);

@@ -149,6 +149,10 @@ export class TempoMode implements PlayMode {
   private stepIndex = 0;
   /** The last step after a fermata that the student has gone on with. */
   private wentOnAt = -1;
+  /** A key that is the next note's or one more of the ornament under the fermata before it: the key after it tells, or a pause. */
+  private perhapsNext: NoteEvent | null = null;
+  /** The key pressed last: an ornament goes to and fro, so the same key twice is no part of it. */
+  private lastKey: number | null = null;
   private pressed = new Set<number>();
   private pressTimes: number[] = [];
   /** When the beat was, by each press: the press itself, or for a note of a roll the place on the beat it stands for (core_09.AC95). */
@@ -165,6 +169,7 @@ export class TempoMode implements PlayMode {
 
   constructor(private readonly chart: Chart, private readonly transport: Transport, options: TempoModeOptions = {}) {
     this.steps = buildSteps(chart);
+    transport.waitForPlayer(this.steps.map((s) => s.tick));
     this.graces = stepGraces(chart, this.steps);
     this.ornaments = stepOrnaments(chart, this.steps);
     this.repeatGaps = repeatGapTicks(chart, this.steps);
@@ -294,6 +299,7 @@ export class TempoMode implements PlayMode {
     if (this.steps.length === 0) return this.tracker.completeIfEmpty(nowMs);
     const events: JudgeEvent[] = [];
     if (!this.transport.started) return events;
+    if (this.perhapsNext && nowMs - this.perhapsNext.timeMs > PRESS_RULES.ornamentPauseMs) events.push(...this.playPerhaps());
     // windows that close and holds that fall due, in time order
     for (;;) {
       const step = this.steps[this.stepIndex];
@@ -434,6 +440,38 @@ export class TempoMode implements PlayMode {
     // a key pressed again with no note-off between (a lost one): its last note was held until now
     const unreleased = this.openHolds.get(event.midi);
     if (unreleased) events.push(...this.decideHold(unreleased, event.timeMs, false));
+    // a key outside the ornament: what came before it was the next note
+    if (this.perhapsNext && !this.ornamentOpen.keys.has(event.midi)) events.push(...this.playPerhaps());
+    this.perhapsNext = null;
+    const ornament = this.maybeOrnament(event);
+    this.lastKey = event.midi;
+    if (ornament) {
+      this.keepOrnament(event);
+      // back on its own note the ornament may rest there: only its neighbour may be the next note
+      const own = this.steps[this.stepIndex - 1]!.noteIndices.some((i) => this.chart.notes[i]!.midi === event.midi);
+      if (!own) this.perhapsNext = event;
+      return events;
+    }
+    return events.concat(this.press(event));
+  }
+
+  /** The key held back was the note after the fermata: judged at its own time. */
+  private playPerhaps(): JudgeEvent[] {
+    const event = this.perhapsNext!;
+    this.perhapsNext = null;
+    return this.press(event);
+  }
+
+  /** Whether a right key for the note after a fermata may as well be the ornament under it, still running (d306). */
+  private maybeOrnament(event: NoteEvent): boolean {
+    const step = this.steps[this.stepIndex];
+    if (!step || !this.standsBefore(step.index) || !step.noteIndices.some((i) => this.chart.notes[i]!.midi === event.midi)) return false;
+    return this.lastKey !== event.midi && this.ornamentOpen.keys.has(event.midi) && event.timeMs - this.ornamentOpen.lastMs <= PRESS_RULES.ornamentPauseMs;
+  }
+
+  /** A key judged against the open step. */
+  private press(event: NoteEvent): JudgeEvent[] {
+    const events: JudgeEvent[] = [];
     const step = this.steps[this.stepIndex];
     if (!step) return events;
     const { from, to } = this.windowOf(step.index);

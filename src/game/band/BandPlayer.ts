@@ -18,6 +18,8 @@ export interface PlayTime {
   readonly endMs: number | null;
   /** How fast it runs, times the pace set; 1 when left out. */
   readonly rate?: number;
+  /** The tick from which the play waits for the student, who still holds a fermata (core_09.AC110); null or left out when it does not. */
+  readonly waitsAt?: number | null;
 }
 
 /** Whoever plays the notes: takes one a little ahead of its time, with its start and end on the song clock and the rate of the play it is in, and falls silent when told. */
@@ -126,6 +128,7 @@ export class BandPlayer {
       const cue = lead ? cueOf(note.tick, lead) : 'play';
       if (cue === 'wait') return;
       if (cue === 'skip') continue;
+      if (time.waitsAt != null && (later > 0 || note.tick >= time.waitsAt)) return;
       const at = time.evenTimeOfTick(note.tick)! + later;
       if (at >= now + (lead ? LED_LOOKAHEAD_MS : LOOKAHEAD_MS)) return;
       // what is past stays out, on joining in and after a held-up main thread: the play's clock did not wait for it

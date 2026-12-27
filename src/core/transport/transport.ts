@@ -95,6 +95,9 @@ export interface CountInGrace {
   endMs: number;
 }
 
+/** Clock times are computed, so one this near a moment is that moment. */
+const ROUNDING_MS = 1e-6;
+
 /** The ms of one tick at a tempo. */
 const ticksMs = (bpm: number, ppq: number): number => MS_PER_MINUTE / (bpm * ppq);
 
@@ -146,12 +149,12 @@ export class Transport {
   private readonly swing: ReturnType<typeof swingMaps>;
 
   /** Where the beat stops for a fermata (core_09.AC110), and how long (ms at the chart's tempo): as written, then as the student held it. */
-  private readonly holds: { readonly tick: number; ms: number; readonly writtenMs: number; over: boolean }[];
+  private readonly holds: { readonly tick: number; ms: number; readonly writtenMs: number; over: boolean; waits: boolean }[];
 
   constructor(private readonly chart: Chart, options: TransportOptions = {}) {
     this.swing = swingMaps(chart);
     const end = options.loops ? chart.bars.at(-1)!.endTick : Infinity;
-    this.holds = fermataHolds(chart).filter((h) => h.tick < end).map((h) => ({ ...h, writtenMs: h.ms, over: false }));
+    this.holds = fermataHolds(chart).filter((h) => h.tick < end).map((h) => ({ ...h, writtenMs: h.ms, over: false, waits: false }));
     const percent = options.tempoPercent ?? 100;
     if (!(percent > 0) || !Number.isFinite(percent)) throw new Error('tempoPercent must be a positive number');
     this.tempoPercent = percent;
@@ -207,6 +210,16 @@ export class Transport {
     this.rateNow = rate;
   }
 
+  /** Somebody plays the notes at `ticks`: a fermata with one of them after it is held until they play on, not for its written time. */
+  waitForPlayer(ticks: readonly number[]): void {
+    for (const h of this.holds) h.waits = ticks.some((tick) => tick >= h.tick);
+  }
+
+  /** The tick from which nobody knows yet when it sounds, for the player still holds the fermata before it; null with none. */
+  get waitsAt(): number | null {
+    return this.holds.find((h) => h.waits && !h.over)?.tick ?? null;
+  }
+
   /** Whether the beat stops for a fermata after `from`, up to `to`. */
   stopsBetween(from: number, to: number): boolean {
     return crossesFermata(this.holds, from, to);
@@ -250,7 +263,7 @@ export class Transport {
       const at = this.chartMsOf(h.tick) - h.ms;
       if (chartMs < at) break;
       // a tick short of the next note, which is not due yet
-      if (chartMs < at + h.ms) return { standsAt: h.tick - 1 };
+      if (chartMs < at + h.ms - ROUNDING_MS) return { standsAt: h.tick - 1 };
       held += h.ms;
     }
     return { ms: chartMs - held };
@@ -459,12 +472,12 @@ export class Transport {
     return out;
   }
 
-  /** The clicks, counted from the grid's start, before the first fermata the student has not gone on from; null with none left. */
+  /** The clicks, counted from the grid's start, before the first fermata the player has not gone on from, or one that ends the piece; null with none left. */
   private get clicksToHold(): number | null {
-    const hold = this.holds.find((h) => !h.over);
-    if (!hold) return null;
+    const end = this.chart.bars.at(-1)!.endTick, stop = this.waitsAt ?? this.holds.find((h) => h.tick >= end)?.tick;
+    if (stop === undefined) return null;
     let clicks = 0;
-    for (let tick = -(this.countInTicks || this.leadTicks); tick < hold.tick; clicks++) tick += pulseTicks(meterAt(this.chart.meterMap, tick), this.chart.ppq);
+    for (let tick = -(this.countInTicks || this.leadTicks); tick < stop; clicks++) tick += pulseTicks(meterAt(this.chart.meterMap, tick), this.chart.ppq);
     return clicks;
   }
 
