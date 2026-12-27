@@ -192,7 +192,7 @@ export function startAutoplay(options: AutoplayOptions): AutoplayHandle {
     const titles = pieceTitles();
     const wanted = pieceId === undefined ? undefined : titleOf(pieceId);
     for (let turn = 0; turn < 50; turn++) {
-      // a curriculum piece's title is cut short beside its hat and days left, so a card is found by the start of its title too
+      // a long title is cut short beside its card's signs, so a card is found by the start of its title too
       const buttons = menu.buttons!;
       const card = wanted === undefined
         ? buttons.find((b) => !b.disabled && [...titles].some((title) => showsTitle(label(b), title)))

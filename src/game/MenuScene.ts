@@ -1301,13 +1301,13 @@ export class MenuScene extends BookScene {
   private curriculumSign(mark: CurriculumMark, { top, mirrored, flip, at }: BookCard): (PixelImage | SharpImage | SceneText)[] {
     const days = mark.finished ? null : String(mark.daysLeft);
     const daysWidth = days === null ? 0 : Math.max(this.textWidth(days, false), NEAR_BAR.w);
-    const width = daysWidth + (days === null ? 0 : SIGN_GAP) + HAT.w;
-    // the middle as on the right page; `flip` mirrors it with the rest
-    const middle = (at(0).x + at(3).x) / 2;
-    const start = Math.round((mirrored ? flip(middle) : middle) - width / 2);
+    // the hat stands in one place, finished or not; the middle as on the right page (`flip` mirrors it with the rest)
+    const pin = at(3).x, parts = at(0).x, middle = (mirrored ? flip(pin) + flip(parts) : pin + parts) / 2;
+    const hatStart = Math.round(middle + (NEAR_BAR.w + SIGN_GAP - HAT.w) / 2);
+    const start = hatStart - SIGN_GAP - daysWidth;
     // its foot level with the small buttons'
     const y = top + CARD_HEIGHT / 2 - 1;
-    const hat = this.iconImage(flip(start + width - HAT.w, HAT.w), y, hatFor(mark)).setName(mark.finished ? `curriculumHat:${mark.medal ?? 'green'}` : 'curriculumHat');
+    const hat = this.iconImage(flip(hatStart, HAT.w), y, hatFor(mark)).setName(mark.finished ? `curriculumHat:${mark.medal ?? 'green'}` : 'curriculumHat');
     if (days === null) return [hat];
     const label = this.label(flip(start, this.textWidth(days, false)), y, days, C.featherStreak, { sharp: false }).setName('curriculumDays');
     const bar = new PixelBar(this, flip(start, NEAR_BAR.w), y + HAT.h - NEAR_BAR.h, NEAR_BAR.w, NEAR_BAR.h, mark.closeness, 'ink');
