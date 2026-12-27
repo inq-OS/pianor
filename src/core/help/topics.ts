@@ -137,7 +137,7 @@ export const HELP_LEADS: { readonly [T in HelpTopic]?: { readonly [P in keyof (t
   kiurBoard: { learn: 'learnNotes', meet: 'meetBoard' },
 };
 
-/** The topics whose staff always waits and colours its notes; practice and first sight say themselves which they do (`PixelScene.helpColours`). */
-export const HELP_WAITS: ReadonlySet<HelpTopic> = new Set(['shapeTrainer', 'lesson', 'test', 'kiurAsks', 'kiurTunes', 'spotTheSlip', 'mend', 'mixedBars', 'wrongSignature', 'storyPuzzle']);
+/** The topics whose staff waits for each note and colours it; a screen with a clock, or with colours of its own at times, says itself (`PixelScene.helpColours`). */
+export const HELP_WAITS: ReadonlySet<HelpTopic> = new Set(['shapeTrainer', 'lesson', 'test', 'kiurAsks', 'kiurTunes', 'spotTheSlip', 'mend', 'mixedBars', 'wrongSignature', 'storyPuzzle', 'transpose', 'modes', 'ending', 'answer', 'birdCall', 'memory', 'byEar']);
 
 export const HELP_TOPIC_NAMES = Object.keys(HELP_TOPICS) as readonly HelpTopic[];

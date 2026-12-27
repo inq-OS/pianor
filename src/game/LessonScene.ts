@@ -1,3 +1,4 @@
+import type { HelpColours } from '../core/help/topics';
 import { asWrittenPlan, octavesOff } from '../core/piano/standIn';
 import { knownMarks, saysTerm } from '../core/lessons/knownMarks';
 import { midiToSpelling, type Spelling } from '../core/chart/pitch';
@@ -862,6 +863,12 @@ export class LessonScene extends PixelScene {
 
   /** Where the numbered steps stand, for the help. */
   private track: readonly Rect[] = [];
+
+  /** A rhythm runs on a clock; a phrase shown as it was touched has colours of its own. */
+  override helpColours(): HelpColours | null {
+    if (this.rhythmNow()) return 'clock';
+    return !this.watched() && this.run.touched() ? null : super.helpColours();
+  }
 
   override helpAreas(): ReturnType<PixelScene['helpAreas']> {
     return { ...super.helpAreas(), steps: areaRound(this.track.map((box) => this.screenArea(box))) };

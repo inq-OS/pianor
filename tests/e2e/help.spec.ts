@@ -174,7 +174,9 @@ test.describe('the help on every screen (ft_1_97)', () => {
     await waitForScene(page, 'byEar');
     const asked = () => page.evaluate(() => (window.__game.scene.getScene('byEar').children.getByName('roundMarks') as unknown as { list: { name: string }[] } | null)?.list.some((o) => o.name.endsWith(':next')) ?? false);
     await expect.poll(asked, { timeout: 40_000 }).toBe(true);
-    expect((await helpOf(page)).parts).toContain('gap');
+    const ear = await helpOf(page);
+    expect(ear.parts).toContain('gap');
+    expect(ear.says[ear.parts.indexOf('staff')]).toContain(helpText['help.colours']);
     await open('lessonBook');
     await waitForScene(page, 'lessonBook');
     await page.keyboard.press('F1');

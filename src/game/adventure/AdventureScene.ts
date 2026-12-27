@@ -170,7 +170,7 @@ import { songIdOfChart } from '../../core/song/chartId';
 import { lastPlayDay } from '../../core/curriculum/fromLog';
 import { dayString } from '../../io/teacher/teacherDesk';
 import { type LifeLayer, type PictureFigure, type SceneDive, type SceneFire, type SceneLife, type ScenePicture, type SceneTower } from './sceneLife';
-import type { HelpTopic } from '../../core/help/topics';
+import type { HelpColours, HelpTopic } from '../../core/help/topics';
 import { areaOfPicture } from '../help/areas';
 
 /** How long the view takes to pan down into a place's second view, or up out of it (ft_1_19). */
@@ -763,6 +763,11 @@ export class AdventureScene extends PixelScene {
     if (this.visiting) return null;
     if (this.exchange || this.teach) return 'exchange';
     return this.evening ? 'evening' : this.book ? 'phraseBook' : 'place';
+  }
+
+  /** The band's evening runs on its clock, in the colours the player chose for Tempo mode. */
+  override helpColours(): HelpColours | null {
+    return this.evening && contextOf(this).profiles.playSettings.scoreView !== 'off' ? 'clock' : super.helpColours();
   }
 
   override helpAreas(): ReturnType<PixelScene['helpAreas']> {

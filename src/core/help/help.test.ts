@@ -16,7 +16,7 @@ describe('the words of the help', () => {
     [helpTitleKey(topic), LIMITS.title] as const,
     ...HELP_ROWS.map((row) => [helpRowKey(topic, row), LIMITS.row] as const),
     ...helpParts(topic).map((part) => [helpPartKey(topic, part.id), LIMITS.part] as const),
-  ]).concat(Object.values(HELP_COLOURS).map((key) => [key, LIMITS.part] as const));
+  ]).concat(Object.values(HELP_COLOURS).map((key) => [key, LIMITS.row] as const));
 
   it('ft_1_97.AC2 every topic has a title, its three rows and a line for each thing it points at, in both languages', () => {
     for (const [key, limit] of asked) for (const words of [helpText, helpTextEt]) {
