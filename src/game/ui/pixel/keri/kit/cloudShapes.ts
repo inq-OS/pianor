@@ -6,16 +6,21 @@ import type { CloudShape } from './clouds.ts';
  * rules the skies of The Curse of Monkey Island (1997) share (`clouds.ts`), never one of its clouds.
  */
 
-/** A long streamer that swells, pinches and swells again into one great head with a wide curl. */
-const comet: CloudShape = { masses: [{ parts: [
-  { through: [[-8, 16, 0.4], [30, 8, 4.5], [70, 10, 7.5], [112, 24, 6.5], [150, 37, 12], [180, 41, 13]] },
-  { egg: [190, 30, 46, 27], tilt: -9, curl: { turns: -1, size: 0.72, eye: 0.3 } },
-] }] };
-/** A thin streamer that waves once and turns back over itself, with sky in its notch. */
-const hook: CloudShape = { masses: [{ parts: [
-  { through: [[-8, 35, 0.4], [34, 26, 3.5], [80, 31, 7], [120, 34, 8.5], [150, 28, 8.5], [166, 17, 7], [152, 8, 7], [134, 10, 7]] },
-  { egg: [128, 11, 23, 10], tilt: -6 },
-] }] };
+/** A broad streamer, forked at its tail, that heaps up into one great roll with two billows on its back. */
+const comet: CloudShape = { masses: [
+  { parts: [{ through: [[22, 40, 0.4], [60, 36, 4], [104, 39, 7], [150, 46, 6]] }] },
+  { melt: 100, parts: [{ egg: [112, 23, 22, 11], tilt: 10 }] },
+  { melt: 110, parts: [{ egg: [142, 18, 24, 13], tilt: 4 }] },
+  { melt: 190, parts: [
+    { through: [[-8, 22, 0.4], [30, 14, 5], [70, 19, 10], [112, 33, 13], [150, 42, 15], [180, 44, 13]] },
+    { egg: [190, 31, 46, 28], tilt: -9, curl: { turns: -1, size: 0.72, eye: 0.3 } },
+  ] },
+] };
+/** A crest: a broad streamer that turns back over itself and runs out to a point, with sky in its notch. */
+const hook: CloudShape = { masses: [
+  { parts: [{ through: [[34, 47, 0.4], [70, 45, 3.5], [112, 44, 5.5], [146, 36, 5]] }] },
+  { parts: [{ through: [[-8, 34, 0.4], [34, 25, 5], [80, 30, 10], [122, 32, 12.5], [152, 24, 12], [160, 12, 9], [142, 5, 6], [118, 8, 3], [102, 15, 0.5]] }] },
+] };
 /** One mass: a great roll owns it, a second and a third open out of it, and all run out in one broad tail. */
 const heap: CloudShape = { masses: [
   { parts: [{ egg: [78, 48, 27, 21], tilt: 14 }] },
@@ -38,16 +43,16 @@ const stack: CloudShape = { masses: [
     { egg: [134, 26, 32, 16], tilt: -10, curl: { turns: -0.8, size: 0.66, eye: 0.4 } },
   ] },
 ] };
-/** A ribbon that swells in the middle and ends in a fat round of its own. */
-const ribbon: CloudShape = { masses: [{ parts: [
-  { through: [[13, 31, 0.4], [41, 21, 3.4], [72, 17, 7.5], [104, 25, 4], [140, 30, 4.5], [162, 27, 6]] },
-  { egg: [169, 19, 25, 17], tilt: -12, curl: { turns: -0.55, size: 0.8, eye: 0.7 } },
-] }] };
-/** A short fat comma, open at its notch. */
-const claw: CloudShape = { masses: [{ parts: [
-  { through: [[0, 30, 0.4], [18, 30, 3.5], [40, 27, 7.5], [58, 18, 8.5], [52, 9, 7.5], [40, 9, 7]] },
-  { egg: [40, 11, 15, 8.5], tilt: -8 },
-] }] };
+/** Two streaks that slide past each other, each with a point at both ends. */
+const ribbon: CloudShape = { masses: [
+  { parts: [{ through: [[40, 14, 0.4], [82, 8, 4], [122, 13, 8.5], [160, 23, 6], [206, 21, 0.4]] }] },
+  { melt: 270, parts: [{ through: [[0, 27, 0.4], [34, 19, 4], [72, 18, 7], [112, 24, 5], [156, 29, 0.4]] }] },
+] };
+/** A short fat crest with a billow on its back, its tip drawn out to a point. */
+const claw: CloudShape = { masses: [
+  { parts: [{ egg: [62, 14, 17, 12], tilt: 20 }] },
+  { melt: 340, parts: [{ through: [[0, 32, 0.4], [18, 31, 4], [40, 27, 8.5], [57, 17, 9], [48, 7, 5.5], [32, 7, 2.6], [22, 11, 0.5]] }] },
+] };
 /** Far off, low over the sea: a flat roll on a thin foot, and a lobe behind it. */
 const lens: CloudShape = { masses: [
   { parts: [{ egg: [32, 6, 13, 4], tilt: -3 }] },
@@ -56,11 +61,14 @@ const lens: CloudShape = { masses: [
     { egg: [54, 6, 17, 4.6], tilt: -4, curl: { turns: -0.5, size: 0.7, eye: 0.7 } },
   ] },
 ] };
-/** Far off: a flat streamer that rolls up at its end. */
-const pair: CloudShape = { masses: [{ parts: [
-  { through: [[0, 8, 0.4], [28, 7, 2.4], [56, 9, 3], [78, 8, 3]] },
-  { egg: [78, 6, 13, 4.8], tilt: -6, curl: { turns: -0.5, size: 0.7, eye: 0.7 } },
-] }] };
+/** Far off: a flat foot with two uneven billows on it, pointed at both ends. */
+const pair: CloudShape = { masses: [
+  { parts: [{ egg: [46, 5.6, 14, 4], tilt: -3 }] },
+  { parts: [
+    { through: [[0, 9, 0.4], [28, 8, 2.4], [60, 9, 3], [84, 8.4, 2], [104, 7.4, 0.4]] },
+    { egg: [68, 6, 13, 4.6], tilt: -6, curl: { turns: -0.5, size: 0.7, eye: 0.7 } },
+  ] },
+] };
 /** Far off: a streak with a point at each end. */
 const streak: CloudShape = { masses: [{ parts: [{ through: [[0, 5, 0.4], [30, 3.6, 2.2], [58, 4, 2.6], [96, 2.4, 0.4]] }] }] };
 export const CLOUDS = { comet, hook, heap, stack, ribbon, claw, lens, pair, streak } as const;

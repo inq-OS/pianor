@@ -14,8 +14,16 @@ describe("the clouds of Keri's skies (ft_1_19.AC9, d111)", () => {
     }
   });
 
+  it('ft_1_19.AC9 no cloud is one tail with one round end: a head has company, a streamer without one runs out to a point', () => {
+    for (const [name, { masses }] of shapes) {
+      if (masses.some((m) => m.parts.some((p) => 'egg' in p))) expect(masses.length, name).toBeGreaterThan(1);
+      for (const { parts } of masses) if (!parts.some((p) => 'egg' in p)) for (const p of parts) if ('through' in p && masses.length === 1) expect(p.through.at(-1)![2], name).toBeLessThan(1);
+    }
+    for (const name of ['hook', 'claw', 'ribbon'] as const) expect((CLOUDS[name].masses.at(-1)!.parts[0] as Streamer).through.at(-1)![2], name).toBeLessThan(1);
+  });
+
   it('ft_1_19.AC9 the parts of a mass flow into each other: no line where a streamer meets its egg but the curl', () => {
-    const [streamer, head] = CLOUDS.comet.masses[0]!.parts as readonly [Streamer, Egg];
+    const [streamer, head] = CLOUDS.comet.masses.at(-1)!.parts as readonly [Streamer, Egg];
     const b = cloudLight({ masses: [{ parts: [streamer, { egg: head.egg, tilt: head.tilt! }] }] }, { ...DAY_CLOUD, shade: 0 });
     // with no shade, everything but the rim is plain white
     for (let y = 2; y < b.height - 2; y++) for (let x = 2; x < b.width - 2; x++) {

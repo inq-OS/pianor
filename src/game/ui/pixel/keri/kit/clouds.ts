@@ -13,6 +13,8 @@ import type { WindWay } from '../../paint/motion.ts';
  *   round a smaller egg. It is thin and grey-blue, firm where it starts and gone where it ends;
  * - the shade is airbrushed along those lines and rims, on the side turned from the light, and goes back to white in the open;
  * - a heap has one great egg, smaller ones before and behind it that flow into it, and one thin tail along its foot;
+ * - never one tail with one round end, whose outline is a rude shape or a tadpole: a head has billows on its back or a second tail, and a streamer
+ *   with no head runs out to a point. Judge every outline filled in black, on its own;
  * - no two curls alike in size, turn or place; some heads have none, only sky in their notch;
  * - big fat ones behind long thin ones; toward the sea small, flat, close together and hazy.
  */
