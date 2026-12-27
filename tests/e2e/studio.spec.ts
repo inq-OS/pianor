@@ -312,6 +312,7 @@ test.describe('the lesson studio (ft_1_43)', () => {
 
     // a stroke on the teacher's picture shows at the same place on the student's screen
     const draw = async (on: Page, from: [number, number], to: [number, number]) => {
+      await expect(on.locator('[data-part="glass"].writes')).toHaveCount(1);
       const box = (await on.locator('[data-part="glass"]').boundingBox())!;
       await on.mouse.move(box.x + from[0] * box.width, box.y + from[1] * box.height);
       await on.mouse.down();
@@ -389,8 +390,9 @@ test.describe('the lesson studio (ft_1_43)', () => {
       await studio.locator('[data-action="teach"]').click();
       const game = await opened;
       await expect(studio.locator('[data-screen="there"] img[data-picture]')).toHaveCount(1);
-      await studio.locator('[data-live-to="0"]').click();
-      await expect(studio.locator('[data-live-step="0"]')).toHaveCount(1);
+      // a step that waits for the student; the first goes on by itself once it is heard
+      await studio.locator('[data-live-to="1"]').click();
+      await expect(studio.locator('[data-live-step="1"]')).toHaveCount(1);
       return game;
     };
     const game = await teach();
@@ -398,14 +400,15 @@ test.describe('the lesson studio (ft_1_43)', () => {
     const box = (await glass.boundingBox())!;
     const to = (x: number, y: number) => studio.mouse.move(box.x + x * box.width, box.y + y * box.height, { steps: 6 });
 
+    const down = async () => { await expect(studio.locator('[data-part="glass"].writes')).toHaveCount(1); await studio.mouse.down(); };
     // the lesson goes on under a stroke: the picture and the stroke stay until the pen lifts
     await to(0.3, 0.4);
-    await studio.mouse.down();
+    await down();
     await to(0.4, 0.5);
     await expect(game.locator('[data-stroke]')).toHaveCount(1);
     const picture = () => studio.locator('[data-part="live-frame"] img').getAttribute('src');
     await game.keyboard.press('PageDown');
-    await expect(studio.locator('[data-live-step="1"]')).toHaveCount(1);
+    await expect(studio.locator('[data-live-step="2"]')).toHaveCount(1);
     await expect(game.locator('[data-stroke]')).toHaveCount(0);
     const before = await picture();
     await to(0.7, 0.5);
@@ -420,10 +423,10 @@ test.describe('the lesson studio (ft_1_43)', () => {
     expect((await strokes.boundingBox())!.width / box.width).toBeGreaterThan(0.38);
 
     // a second step drawn over; the arrows are not for the lesson while End asks, and Esc goes back to it
-    await studio.locator('[data-live-to="2"]').click();
-    await expect(studio.locator('[data-live-step="2"]')).toHaveCount(1);
+    await studio.locator('[data-live-to="3"]').click();
+    await expect(studio.locator('[data-live-step="3"]')).toHaveCount(1);
     await to(0.4, 0.3);
-    await studio.mouse.down();
+    await down();
     await to(0.5, 0.45);
     await studio.mouse.up();
     await expect(game.locator('[data-stroke]')).toHaveCount(1);
@@ -433,12 +436,12 @@ test.describe('the lesson studio (ft_1_43)', () => {
     await studio.keyboard.press('ArrowLeft');
     await studio.keyboard.press('Escape');
     await expect(ask).toHaveCount(0);
-    await expect(studio.locator('[data-live-step="2"]')).toHaveCount(1);
+    await expect(studio.locator('[data-live-step="3"]')).toHaveCount(1);
     // a step's name goes there
     await studio.locator('[data-action="end-live"]').click();
-    await ask.locator('[data-ask-step="0"]').click();
+    await ask.locator('[data-ask-step="1"]').click();
     await expect(ask).toHaveCount(0);
-    await expect(studio.locator('[data-live-step="0"]')).toHaveCount(1);
+    await expect(studio.locator('[data-live-step="1"]')).toHaveCount(1);
 
     // kept from the question, though the student's window is closed by then
     await game.close({ runBeforeUnload: false });
@@ -446,18 +449,15 @@ test.describe('the lesson studio (ft_1_43)', () => {
     await studio.locator('[data-action="end-live"]').click();
     await studio.locator('[data-action="ask-keep"]').click();
     await expect(studio.locator('[data-part="desk"]')).toHaveCount(1);
-    for (const at of [0, 2]) {
-      await studio.locator(`[data-step="${at}"]`).click();
-      await expect(studio.locator('[data-kept]')).toHaveCount(1);
-    }
+    // a step without a staff of its own does not draw it on the desk's picture yet, so its blocks are counted
+    const blocks = (at: number) => studio.locator(`[data-step="${at}"] .count`);
+    await expect(blocks(1)).toContainText('▦ 2');
+    await expect(blocks(3)).toContainText('▦ 3');
 
     // ended without them, the lesson stays as it was
-    await studio.locator('[data-step="1"]').click();
     const second = await teach();
-    await studio.locator('[data-live-to="1"]').click();
-    await expect(studio.locator('[data-live-step="1"]')).toHaveCount(1);
     await to(0.4, 0.3);
-    await studio.mouse.down();
+    await down();
     await to(0.5, 0.45);
     await studio.mouse.up();
     await studio.locator('[data-action="end-live"]').click();
@@ -465,8 +465,8 @@ test.describe('the lesson studio (ft_1_43)', () => {
     const gone = second.waitForEvent('close');
     await studio.locator('[data-action="ask-drop"]').click();
     await gone;
-    await studio.locator('[data-step="1"]').click();
-    await expect(studio.locator('[data-kept]')).toHaveCount(0);
+    await expect(studio.locator('[data-part="desk"]')).toHaveCount(1);
+    await expect(blocks(1)).toContainText('▦ 2');
     expectNoErrors(errors);
   });
 

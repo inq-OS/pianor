@@ -125,3 +125,13 @@ it('the teacher\'s window keeps a drawing as the student\'s window held it, afte
   expect(desk.kept(1, { strokes: [b], cleared: null }, () => null)?.map((s) => s.at)).toEqual([0]);
   expect(desk.kept(1, { strokes: [stroke(0.7)], cleared: null }, () => null)).toBeNull();
 });
+
+it('a stroke stays with the notes it was begun on, though the picture goes to others before it is done', () => {
+  const held = new HeldStrokes(), by = (at: number) => (strokes: readonly PenStroke[]) => strokes.map(({ ink, points }) => ({ ink, on: 'staff' as const, at, points }));
+  const whole: PenStroke = { ink: 'red', points: [[0.1, 0.1], [0.3, 0.1], [0.5, 0.2]] }, begun: PenStroke = { ...whole, points: whole.points.slice(0, 1) };
+  held.drawn(1, { strokes: [begun], cleared: null }, by(0));
+  held.drawn(1, { strokes: [whole], cleared: null }, by(5));
+  expect(held.of(1).map(([, s]) => [s.at, s.points.length])).toEqual([[0, 3]]);
+  held.drawn(1, { strokes: [whole, stroke(0.6)], cleared: null }, by(5));
+  expect(held.of(1).map(([, s]) => s.at)).toEqual([0, 5]);
+});

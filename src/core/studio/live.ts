@@ -135,15 +135,20 @@ export type HoldStrokes = (strokes: readonly PenStroke[]) => KeptStroke[] | null
  */
 export class HeldStrokes {
   private readonly steps = new Map<number, Map<string, KeptStroke>>();
+  /** What holds each stroke of a step, by its place in the drawing and its start: a stroke stays with the notes it was begun on. */
+  private readonly begun = new Map<number, Map<string, HoldStrokes>>();
 
   /** Holds what was just drawn over the step in sight, and forgets what was taken away for good. */
   drawn(step: number, { strokes, cleared }: Drawing, hold: HoldStrokes): void {
-    const was = this.steps.get(step), now = new Map<string, KeptStroke>();
-    for (const stroke of [...strokes, ...(cleared ?? [])]) {
-      const name = nameOf(stroke), held = was?.get(name) ?? hold([thinned(stroke)])?.[0];
+    const was = this.steps.get(step), now = new Map<string, KeptStroke>(), wasBy = this.begun.get(step), nowBy = new Map<string, HoldStrokes>();
+    [...strokes, ...(cleared ?? [])].forEach((stroke, i) => {
+      const name = nameOf(stroke), start = `${i} ${nameOf({ ink: stroke.ink, points: stroke.points.slice(0, 1) })}`, by = wasBy?.get(start) ?? hold;
+      const held = was?.get(name) ?? by([thinned(stroke)])?.[0];
+      nowBy.set(start, by);
       if (held) now.set(name, held);
-    }
+    });
     this.steps.set(step, now);
+    this.begun.set(step, nowBy);
   }
 
   /** The strokes over `step` with how each is held, for the other window. */

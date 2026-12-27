@@ -39,31 +39,40 @@ export function startLiveDesk({ lesson, name, run, start, openScreen, keep, leav
   let shown: string | null = null, opened: Window | null = null;
   /** The newest picture, come while the pen still draws on the step before. */
   let waiting: Blob | null = null;
+  /** The step the picture in sight is of; the pen waits for the picture of a new one. */
+  let seen = -1;
   const channel = openLiveChannel(run, {
     message: (message) => {
       if (message.type === 'left') screen = 'closed';
       else if (message.type === 'hello') {
         screen = 'opening';
+        seen = -1;
         for (const on of board.steps()) channel.send({ type: 'drawing', step: on, drawing: board.on(on) });
         watching();
         channel.send({ type: 'step', step: Math.min(step, count - 1) });
       }
-      else if (message.type === 'screen') { screen = 'there'; step = message.step; shape = message.shape; pen.show(step, shape); }
+      else if (message.type === 'screen') { if (message.step !== step) waiting = null; screen = 'there'; step = message.step; shape = message.shape; pen.show(step, shape); }
       else if (message.type === 'kept') keepStep(message.step, message.strokes);
       else if (message.type === 'held') return held.take(message.step, message.held);
       else if (message.type === 'drawing') { board.take(message.step, message.drawing); if (message.step === step) pen.show(step); }
       else return;
       draw();
     },
-    picture: (blob) => { if (pen.waits) waiting = blob; else showPicture(blob); },
+    picture: (blob) => { if (pen.busy) waiting = blob; else { showPicture(blob); readyPen(); } },
   });
   function showPicture(blob: Blob): void {
     const old = shown;
     waiting = null;
+    seen = step;
     shown = URL.createObjectURL(blob);
     picture.src = shown;
     picture.dataset['picture'] = 'yes';
     if (old) URL.revokeObjectURL(old);
+  }
+  /** The frame holds only a picture, so a press on it can mean nothing but the pen; the pen is down only over the picture of the step it draws on. */
+  function readyPen(): void {
+    if (screen !== 'there') pen.cut();
+    else if (!pen.busy && pen.held !== (seen === step)) pen.hold(seen === step);
   }
   // the student's window knows where its notes and keys stand, so it says how the drawing is held to them
   const pen = new LivePen(board, (on) => channel.send({ type: 'drawing', step: on, drawing: pen.now() }), () => draw(), (on) => { if (screen === 'there') channel.send({ type: 'keep', step: on }); }, true);
@@ -92,15 +101,14 @@ export function startLiveDesk({ lesson, name, run, start, openScreen, keep, leav
   /** Names the steps whose drawing would be lost, before the lesson ends (d286). */
   function ask(then?: () => void): void {
     const box = h('dialog', { class: 'card liveAsk', 'data-part': 'live-ask', 'aria-labelledby': 'liveAskName', onclose: () => box.remove() });
-    // the live page's own keys (arrows, Ctrl+Z) are not for the page under the question
-    box.addEventListener('keydown', (e) => e.stopPropagation());
+    const back = (sort = '') => h('button', { class: sort, 'data-action': 'ask-back', onclick: () => box.close() }, t('studio.live.ask.back'));
     const fill = (refused: boolean) => box.replaceChildren(
-      h('h2', { id: 'liveAskName' }, t(refused ? 'studio.live.ask.refused' : 'studio.live.ask')),
-      h('div', { class: 'askSteps' }, ...board.unkept(count).map((i) => h('button', { 'data-ask-step': String(i), title: t('studio.live.ask.look'), disabled: screen !== 'there', onclick: () => { box.close(); go(i); } }, '✎ ', stepName(i)))),
+      h('h2', { id: 'liveAskName' }, t(!refused ? 'studio.live.ask' : screen === 'there' ? 'studio.live.ask.refused' : 'studio.live.ask.reopen')),
+      h('div', { class: 'askSteps' }, ...board.unkept(count).map((i) => h('button', { 'data-ask-step': String(i), title: t('studio.live.ask.look'), disabled: screen !== 'there', onclick: () => { box.close(); go(i); } }, '✎ ', stepName(i), ' ▸'))),
       h('div', { class: 'askEnds' },
-        !refused && h('button', { class: 'primary', 'data-action': 'ask-keep', autofocus: true, onclick: () => { keepAll(); if (board.unkept(count).length > 0) fill(true); else close(then); } }, '📌 ', t('studio.live.ask.keep')),
+        !refused && h('button', { class: 'primary', 'data-action': 'ask-keep', autofocus: true, onclick: () => { keepAll(); if (board.unkept(count).length === 0) return close(then); fill(true); box.querySelector<HTMLElement>('[data-action="ask-back"]')?.focus(); } }, '📌 ', t('studio.live.ask.keep')),
         h('button', { 'data-action': 'ask-drop', onclick: () => close(then) }, '■ ', t('studio.live.ask.drop')),
-        h('button', { 'data-action': 'ask-back', onclick: () => box.close() }, t('studio.live.ask.back'))));
+        back(refused ? 'primary' : '')));
     fill(false);
     element.append(box);
     box.showModal();
@@ -138,9 +146,8 @@ export function startLiveDesk({ lesson, name, run, start, openScreen, keep, leav
   let told = -1;
   const tell = () => { if (told === step) return; const now = told = step; toPhone.show((at) => phoneNotes(lesson, name, now, stepName, at)); };
   function draw(): void {
-    // the frame holds only a picture, so a press on it can mean nothing but the pen; with no student's window there is nothing to draw on
-    if (pen.held !== (screen === 'there')) pen.hold(screen === 'there');
-    if (waiting && !pen.waits) showPicture(waiting);
+    if (waiting && !pen.busy) showPicture(waiting);
+    readyPen();
     tell();
     element.dataset['liveStep'] = String(step);
     frame.dataset['screen'] = screen;
@@ -160,5 +167,7 @@ export function startLiveDesk({ lesson, name, run, start, openScreen, keep, leav
     card?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
   show();
-  return { element, turn, undo: () => pen.undo(), end };
+  // the page's own keys are not for the lesson under the question
+  const asking = () => element.querySelector('dialog[open]') !== null;
+  return { element, turn: (by) => { if (!asking()) turn(by); }, undo: () => { if (!asking()) pen.undo(); }, end };
 }

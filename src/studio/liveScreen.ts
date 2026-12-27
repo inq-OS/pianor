@@ -5,7 +5,7 @@
  * screen; Page Up and Page Down (a clicker's keys) go a step too.
  */
 import './liveScreen.css';
-import { HeldStrokes, LiveBoard, type HoldStrokes } from '../core/studio/live';
+import { HeldStrokes, LiveBoard, type Drawing, type HoldStrokes } from '../core/studio/live';
 import { t } from '../core/text/strings';
 import type { LiveLesson } from '../game/LessonScene';
 import { openLiveChannel } from '../io/studio/liveChannel';
@@ -20,7 +20,7 @@ const PICTURE_MS = 350;
 export function startLiveScreen(run: string): LiveLesson & { photograph(canvas: HTMLCanvasElement): void } {
   const board = new LiveBoard(), notes = new HeldStrokes();
   let step = 0, count = 0, shape = 9 / 16, go: ((step: number) => void) | null = null, held: (() => HoldStrokes | null) | null = null;
-  /** What held the strokes last drawn over each step: a stroke may be finished after the lesson has gone on. */
+  /** What holds strokes to each step as it was last in sight: one may be drawn as the lesson goes on. */
   const holds = new Map<number, HoldStrokes>();
   /** The step the teacher's window was at when this one opened or was loaded again, gone to once the lesson is on the screen. */
   let wanted: number | null = null;
@@ -31,20 +31,18 @@ export function startLiveScreen(run: string): LiveLesson & { photograph(canvas: 
     message: (message) => {
       if (message.type === 'step') { if (count > 0) go?.(message.step); else wanted = message.step; }
       if (message.type === 'watching') { watched = message.on; taken = 0; }
-      if (message.type === 'drawing') { board.take(message.step, message.drawing); drawn(message.step); if (message.step === step) pen.show(step); bar(); }
+      if (message.type === 'drawing') { board.take(message.step, message.drawing); drawn(message.step, message.drawing); if (message.step === step) pen.show(step); bar(); }
       if (message.type === 'keep' && message.step === step) keep(step);
       if (message.type === 'end') window.close();
     },
   });
   const where = () => { if (count > 0) channel.send({ type: 'screen', step, count, shape }); };
-  const pen = new LivePen(board, (on) => { drawn(on); channel.send({ type: 'drawing', step: on, drawing: pen.now() }); }, () => bar(), (on) => keep(on));
+  const pen = new LivePen(board, (on) => { drawn(on, pen.now()); channel.send({ type: 'drawing', step: on, drawing: pen.now() }); }, () => bar(), (on) => keep(on));
   /** What was just drawn is held to the notes in sight now, or to those its step last showed; the teacher's window hears how. */
-  function drawn(on: number): void {
-    const now = on === step ? held?.() : null;
-    if (now) holds.set(on, now);
-    const hold = holds.get(on);
+  function drawn(on: number, drawing: Drawing): void {
+    const hold = (on === step ? held?.() : null) ?? holds.get(on);
     if (!hold) return;
-    notes.drawn(on, board.on(on), hold);
+    notes.drawn(on, drawing, hold);
     channel.send({ type: 'held', step: on, held: notes.of(on) });
   }
   /** The drawing over the step in sight told to the teacher's window as the lesson keeps it. */
@@ -89,6 +87,7 @@ export function startLiveScreen(run: string): LiveLesson & { photograph(canvas: 
       if (at === step && of === count) return;
       step = at;
       count = of;
+      taken = 0;
       const to = wanted;
       wanted = null;
       if (to !== null && to !== step) setTimeout(() => go?.(to));
@@ -111,12 +110,15 @@ export function startLiveScreen(run: string): LiveLesson & { photograph(canvas: 
         pen.show(step, shape);
         where();
       }
-      const now = performance.now();
+      const now = performance.now(), hold = held?.();
+      if (hold) holds.set(step, hold);
       if (!watched || busy || now - taken < PICTURE_MS) return;
       taken = now;
       busy = true;
       small.getContext('2d')!.drawImage(canvas, 0, 0, small.width, small.height);
-      small.toBlob((picture) => { busy = false; if (picture) channel.picture(picture); }, 'image/webp', 0.8);
+      const of = step;
+      // a picture of the step before would pass for the one the teacher's window now waits for
+      small.toBlob((picture) => { busy = false; if (picture && of === step) channel.picture(picture); }, 'image/webp', 0.8);
     },
   };
 }

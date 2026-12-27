@@ -25,6 +25,8 @@ export class LivePen {
   /** The finger, pen or mouse that draws: another one, or a palm, draws nothing meanwhile. */
   private pointer: number | null = null;
   private told = 0;
+  /** How many points of the stroke under way the other window was told of. */
+  private toldPoints = 0;
   /** The step to show once the stroke under way is done: it is finished on the step it was begun on. */
   private next: { step: number; shape: number } | null = null;
 
@@ -40,9 +42,15 @@ export class LivePen {
     return this.down;
   }
 
-  /** Whether a stroke under way holds the step in sight, though the lesson has gone on. */
-  get waits(): boolean {
-    return this.next !== null;
+  /** Whether a stroke is under way: the picture under it stays until the pen lifts. */
+  get busy(): boolean {
+    return this.drawing !== null;
+  }
+
+  /** The other window is gone: a stroke under way ends where that window last heard of it, so it can still be kept. */
+  cut(): void {
+    this.drawing?.points.splice(this.toldPoints);
+    this.hold(false);
   }
 
   /** The pen is taken up (the glass takes the presses) or put down. */
@@ -112,6 +120,7 @@ export class LivePen {
 
   private tell(e: PointerEvent): void {
     this.told = e.timeStamp;
+    this.toldPoints = this.drawing?.points.length ?? 0;
     this.changed(this.step);
   }
 

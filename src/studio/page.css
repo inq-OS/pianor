@@ -237,6 +237,8 @@ button[aria-pressed='true'] { background: linear-gradient(#ffe39a, var(--brass))
 .liveAsk { max-width: min(720px, 90vw); color: var(--ink); }
 .liveAsk::backdrop { background: rgb(6 18 8 / 55%); }
 .askSteps, .askEnds { display: flex; flex-wrap: wrap; gap: 8px; }
+/* these only go to a step */
+.askSteps button { background: transparent; border-width: 1px; }
 .askEnds { margin-top: 18px; }
 .live .now p { margin: 0 0 8px; font-size: 20px; white-space: pre-wrap; }
 .live .teacherOnly p { white-space: pre-wrap; }
