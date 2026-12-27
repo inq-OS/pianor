@@ -1,5 +1,6 @@
 import { C } from '../pixel/palette';
-import { arc, ellipse, line, polygon, pt, rect, type SharpIcon } from './shapes';
+import type { Pt } from '../staff/glyphs';
+import { arc, ellipse, line, polygon, pt, rect, type SharpIcon, type SharpPart } from './shapes';
 
 /** How many steps a tool grows (`TOOL_LEVELS`), one ray each. */
 const RAYS = 3;
@@ -55,6 +56,81 @@ export function shellMark(size: number): SharpIcon {
       line([pt(s(0.78), s(0.25)), pt(s(0.92), s(0.4))], s(0.05), C.umberDark),
       ellipse(s(0.36), s(0.7), s(0.3), s(0.22), { fill: C.umber, stroke: C.umberDark, width: s(0.06) }),
     ],
+  };
+}
+
+/** The steps of a tool in a row from `x`: a full dot for one it has grown, an empty ring for one to come. */
+const pips = (step: number, x: number, y: number, size: number): SharpPart[] =>
+  Array.from({ length: RAYS }, (_, i) => ellipse(x + i * size * 0.26, y, size * 0.09, size * 0.09, { ...(i < step ? { fill: C.umberDark } : {}), stroke: C.umberDark, width: size * 0.035 }));
+
+/** The rope (ft_1_84 rule 12), `size` cells tall: a coil with its end hanging out, and how far it has grown. */
+export function ropeMark(size: number, step: number): SharpIcon {
+  const s = (n: number) => n * size, coil = (r: number) => ellipse(s(0.5), s(0.46), s(r), s(r * 0.86), { stroke: C.umberDark, width: s(0.15) });
+  const strand = (r: number) => ellipse(s(0.5), s(0.46), s(r), s(r * 0.86), { stroke: C.buff, width: s(0.08) });
+  return {
+    width: s(1.8), height: size,
+    parts: [
+      line([pt(s(0.5), s(0.84)), pt(s(0.8), s(0.9)), pt(s(1.02), s(0.76))], s(0.15), C.umberDark), line([pt(s(0.5), s(0.84)), pt(s(0.8), s(0.9)), pt(s(1.02), s(0.76))], s(0.08), C.buff),
+      coil(0.4), strand(0.4), coil(0.2), strand(0.2),
+      ...pips(step, s(1.16), s(0.46), size),
+    ],
+  };
+}
+
+/** The signal flags (ft_1_84 rule 13), `size` cells tall: three on one line, and how far they have grown. */
+export function flagsMark(size: number, step: number): SharpIcon {
+  const s = (n: number) => n * size, flag = (x: number, one: number, two: number): SharpPart[] => [
+    rect(s(x), s(0.2), s(0.4), s(0.5), C.umberDark), rect(s(x + 0.04), s(0.24), s(0.32), s(0.21), one), rect(s(x + 0.04), s(0.45), s(0.32), s(0.21), two),
+  ];
+  return {
+    width: s(2.2), height: size,
+    parts: [line([pt(0, s(0.16)), pt(s(1.46), s(0.16))], s(0.06), C.umberDark), ...flag(0.04, C.red, C.white), ...flag(0.52, C.blueLight, C.goldLight), ...flag(1, C.white, C.blueDark), ...pips(step, s(1.6), s(0.46), size)],
+  };
+}
+
+/** The tune book (ft_1_84 rule 14), `size` cells tall, open, and beside it a stroke for every line of the piece: full for one played, blue for the one being played, empty for one to come, the ribbon at the one the next try begins with. */
+export function tuneBookMark(size: number, { lines, at, bookmark }: { readonly lines: readonly unknown[]; readonly at: number; readonly bookmark: number }): SharpIcon {
+  const s = (n: number) => n * size, page = (x: number) => rect(s(x), s(0.2), s(0.48), s(0.56), C.white, s(0.03)), place = (i: number) => 1.34 + i * 0.5;
+  return {
+    width: s(place(lines.length)), height: size,
+    parts: [
+      rect(0, s(0.14), s(1.14), s(0.7), C.umberDark, s(0.05)), page(0.07), page(0.59),
+      ...[0.34, 0.46, 0.58].flatMap((y) => [0.12, 0.64].map((x) => line([pt(s(x), s(y)), pt(s(x + 0.38), s(y))], s(0.03), C.dim, 'butt'))),
+      ellipse(s(0.24), s(0.5), s(0.06), s(0.05), { fill: C.umberDark }), ellipse(s(0.4), s(0.4), s(0.06), s(0.05), { fill: C.umberDark }),
+      ...lines.flatMap((_, i) => [
+        rect(s(place(i)), s(0.4), s(0.4), s(0.2), i === at ? C.blueDark : C.umberDark, s(0.04)),
+        ...(i <= at ? [] : [rect(s(place(i) + 0.04), s(0.44), s(0.32), s(0.12), C.buffLight)]),
+      ]),
+      ...(bookmark > 0 ? [polygon([pt(s(place(bookmark)), 0), pt(s(place(bookmark) + 0.18), 0), pt(s(place(bookmark) + 0.18), s(0.36)), pt(s(place(bookmark) + 0.09), s(0.26)), pt(s(place(bookmark)), s(0.36))], C.red)] : []),
+    ],
+  };
+}
+
+/** The tune book's ribbon where the next try begins, `size` cells tall. */
+export const bookmarkRibbon = (size: number): SharpIcon => ({
+  width: size * 0.5, height: size,
+  parts: [polygon([pt(0, 0), pt(size * 0.5, 0), pt(size * 0.5, size), pt(size * 0.25, size * 0.74), pt(0, size)], C.red)],
+});
+
+/** How many straight pieces a hanging rope is drawn in. */
+const BENDS = 10;
+
+/** The rope from one note's head to another's, `space` the staff's space, all in cells: beside two on one beat, hanging under two played in turn. `x` and `y` are where the picture lies. */
+export function ropeTie(from: Pt, to: Pt, space: number): { x: number; y: number; icon: SharpIcon } {
+  const together = Math.abs(to.x - from.x) < 2 * space, sag = together ? 0 : 1.2 * space;
+  const off = together ? pt(-1.5 * space, 0) : pt(0, 0.9 * space), a = pt(together ? Math.min(from.x, to.x) + off.x : from.x, from.y + off.y), b = pt(together ? a.x : to.x, to.y + off.y);
+  const points = Array.from({ length: BENDS + 1 }, (_, i) => {
+    const u = i / BENDS;
+    return pt(a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u + 4 * sag * u * (1 - u));
+  });
+  const edge = space * 0.4, x = Math.min(...points.map((p) => p.x)) - edge, y = Math.min(...points.map((p) => p.y)) - edge;
+  const own = points.map((p) => pt(p.x - x, p.y - y)), knot = (p: Pt) => ellipse(p.x, p.y, space * 0.26, space * 0.26, { fill: C.buff, stroke: C.umberDark, width: space * 0.1 });
+  return {
+    x, y,
+    icon: {
+      width: Math.max(...own.map((p) => p.x)) + edge, height: Math.max(...own.map((p) => p.y)) + edge,
+      parts: [line(own, space * 0.32, C.umberDark), line(own, space * 0.16, C.buff), knot(own[0]!), knot(own.at(-1)!)],
+    },
   };
 }
 

@@ -35,7 +35,7 @@ export class Taps {
 /** How a rhythm stands against the student's own beat. */
 export const tappedRun = (chart: Chart, events: readonly JudgeEvent[]): SteadyRun => steadyRun(chart, events, TAPPED);
 
-/** Whether what was played to its end opens the puzzle: a rhythm on its beat, or notes with as few wrong keys as a line learned may have. */
+/** Whether what was played to its end opens the puzzle: a rhythm on its beat, or notes and chords with as few wrong keys as a line learned may have. A piece goes line by line (`TuneRun`). */
 export function opens({ kind }: StoryPlay, chart: Chart, events: readonly JudgeEvent[]): boolean {
   if (kind === 'rhythm') return tappedRun(chart, events).counts;
   const wrong = events.filter((e) => e.type === 'NoteJudged' && e.verdict !== 'correct').length;
@@ -45,12 +45,15 @@ export function opens({ kind }: StoryPlay, chart: Chart, events: readonly JudgeE
 /** Whether the lamp, grown so many steps, lights all of the puzzle; a puzzle another tool helps with is always lit. */
 export const lampLightsAll = ({ tool }: Puzzle, step: number): boolean => tool?.id !== 'lamp' || step >= tool.step;
 
-/** How many bars, from the first on, a tool that sounds helps with (ft_1_84 rule 10): a small one with one, a grown one with all. */
-export const barsHelped = ({ tool, play }: Puzzle, step: number): number => (tool && step >= tool.step ? play.bars.length : 1);
+/** The bars of a puzzle written bar by bar; a piece's lines are the tune book's (`linesKept`). */
+const barsOf = ({ play }: Puzzle): number => (play.kind === 'piece' ? 1 : play.bars.length);
+
+/** How many bars, from the first on, a tool helps with (ft_1_84 rules 10, 12 and 13): a small one with one, a grown one with all. */
+export const barsHelped = (puzzle: Puzzle, step: number): number => (puzzle.tool && step >= puzzle.tool.step ? barsOf(puzzle) : 1);
 
 /** How many beats a press on the mallet knocks: one bar counted in, and from a grown one the rhythm's bars after it too; 0 without a mallet. */
 export const beatsKnocked = ({ tool, play }: Puzzle, step: number): number =>
-  tool?.id === 'mallet' ? play.beatsPerBar * (step >= tool.step ? play.bars.length + 1 : 1) : 0;
+  tool?.id === 'mallet' && play.kind !== 'piece' ? play.beatsPerBar * (step >= tool.step ? play.bars.length + 1 : 1) : 0;
 
 /** `AX-3 provisional:` how far the student's beat may lie from the mallet's, as a share of it, before the mallet falls silent. */
 const KNOCK_DRIFT = 0.2;

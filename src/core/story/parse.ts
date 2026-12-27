@@ -3,8 +3,11 @@
  * mistake is told with its line, all of them at once, so a file is mended in one go. The guide is docs/authoring/au12-story.md. Pure.
  */
 import { idSchema, type Rect } from '../contracts';
-import { parseNoteName, PIECE_HIGH, PIECE_LOW, spellingToMidi, type Spelling } from '../chart';
-import { STORY_VERSION, TOOL_LEVELS, TOOLS, type PlayedNote, type Puzzle, type Story, type StoryPart, type StoryPlay, type StoryText, type Thing, type ToolId, type Wait } from './model.ts';
+import { chordNameOf, diatonicIndex, parseNoteName, PIECE_HIGH, PIECE_LOW, spellingToMidi, type Spelling } from '../chart';
+import { CHORD_KINDS, chordNotes } from './chords.ts';
+import { STORY_VERSION, TOOL_LEVELS, TOOL_PLAYS, TOOLS, type PlayedNote, type Puzzle, type Story, type StoryPart, type StoryPlay, type StoryText, type Thing, type ToolId, type Wait, type WrittenPlay } from './model.ts';
+import { playChart } from './playChart.ts';
+import { reaches, WIDEST } from './reach.ts';
 
 export interface StoryIssue {
   /** File and line, `part-1.story:12`. */
@@ -22,6 +25,8 @@ const KEYS: Readonly<Record<Kind, readonly string[]>> = {
 const BEATS: readonly number[] = [0.5, 1, 1.5, 2, 3, 4];
 /** Two taps have one gap and nothing to hold it against. */
 const LEAST_TAPS = 3;
+/** What a play is called in what the check says. */
+const CALLED: Readonly<Record<StoryPlay['kind'], string>> = { rhythm: 'a rhythm', notes: 'notes', chords: 'chords', piece: 'a piece' };
 /** Quarter notes in a bar, by the meter as written. */
 const METERS: Readonly<Record<string, number>> = { '2/4': 2, '3/4': 3, '4/4': 4 };
 
@@ -117,9 +122,17 @@ function thingOf(section: Section, part: string, file: string, wrong: Wrong): Th
   const beats = METERS[meter?.value ?? '4/4'] ?? wrong(meter!.line, `the meter is one of ${Object.keys(METERS).join(', ')}`);
   const play = written && beats !== null ? playOf(written.value, beats, written.line, wrong) : null;
   const helped = values.get('tool'), tool = helped ? toolOf(helped.value, helped.line, wrong) : undefined;
-  if (tool?.id === 'mallet' && play?.kind === 'notes') return wrong(helped!.line, 'the mallet helps with a rhythm, not with notes');
-  if (tool?.id === 'shell' && play?.kind === 'rhythm') return wrong(helped!.line, 'the shell helps with notes, not with a rhythm');
+  if (play?.kind === 'piece' && meter) return wrong(meter.line, 'a piece has a meter of its own');
+  const misfit = tool && play ? misfitOf(tool.id, id, play) : null;
+  if (misfit) return wrong(helped!.line, misfit);
   return place && clue && play && tool !== null ? { kind: 'puzzle', ...base, ...place, clue, play, ...(tool ? { tool } : {}) } satisfies Puzzle : null;
+}
+
+/** Why a tool can do nothing for a play, or null. */
+function misfitOf(tool: ToolId, id: string, play: StoryPlay): string | null {
+  const helps = TOOL_PLAYS[tool];
+  if (!helps.includes(play.kind)) return `the ${tool} helps with ${helps.map((kind) => CALLED[kind]).join(' or ')}, not with ${CALLED[play.kind]}`;
+  return tool === 'rope' && play.kind === 'notes' && reaches(playChart(id, play)).length === 0 ? 'the rope helps with a long reach, and no two notes here are a sixth or more apart' : null;
 }
 
 /** `plaza 188 214 40 30`: the scene, then x, y, width and height in its picture. */
@@ -145,17 +158,22 @@ function toolOf(value: string, line: number, wrong: Wrong): { id: ToolId; step: 
   return { id: id as ToolId, step: Number(step) };
 }
 
-/** `rhythm 1 1 2 | 1 1 r1 1` or `notes C4 D4 E4:2 | F#4 G4 r1 C5`: bars between strokes, lengths in quarter notes, `r` a rest. */
+/** `rhythm 1 1 2 | 1 1 r1 1`, `notes C4 D4 E4:2 | F#4 G4 r1 C4+A4`, `chords C:2 G7:2` or `piece twinkle-twinkle`: bars between strokes, lengths in quarter notes, `r` a rest. */
 function playOf(value: string, beatsPerBar: number, line: number, wrong: Wrong): StoryPlay | null {
-  const kind = (['rhythm', 'notes'] as const).find((k) => value.startsWith(`${k} `));
-  if (!kind) return wrong(line, 'play begins with rhythm or notes');
+  const kind = (['rhythm', 'notes', 'chords', 'piece'] as const).find((k) => value.startsWith(`${k} `));
+  if (!kind) return wrong(line, 'play begins with rhythm, notes, chords or piece');
+  if (kind === 'piece') {
+    const piece = value.slice(kind.length).trim();
+    return idSchema.safeParse(piece).success ? { kind, piece } : wrong(line, `"${piece}" is no piece; it is named by its folder in content/pieces`);
+  }
   const bars: PlayedNote[][] = [];
   for (const [i, bar] of value.slice(kind.length).split('|').entries()) {
     const notes: PlayedNote[] = [];
     for (const word of bar.trim().split(/\s+/).filter(Boolean)) {
       const note = noteOf(word, kind);
-      if (!note) return wrong(line, kind === 'rhythm' ? `"${word}" is no length: ${BEATS.join(', ')}, or r and a length for a rest` : `"${word}" is no note: C4, F#4 or Bb3, then :2 for its length, or r1 for a rest`);
-      if (note.pitch && !onKeys(note.pitch)) return wrong(line, `"${word}" is not on the keyboard, which goes from C2 to C7`);
+      if (!note) return wrong(line, `"${word}" is no ${WORDS[kind]}`);
+      if (!note.pitches.every(onKeys)) return wrong(line, `"${word}" is not on the keyboard, which goes from C2 to C7`);
+      if (kind === 'notes' && note.pitches.length > 1 && diatonicIndex(note.pitches.at(-1)!) - diatonicIndex(note.pitches[0]!) > WIDEST) return wrong(line, `"${word}" is wider than an octave, which no small hand takes at once`);
       notes.push(note);
     }
     const sum = notes.reduce((total, n) => total + n.beats, 0);
@@ -168,12 +186,27 @@ function playOf(value: string, beatsPerBar: number, line: number, wrong: Wrong):
   return { kind, bars, beatsPerBar };
 }
 
-function noteOf(word: string, kind: StoryPlay['kind']): PlayedNote | null {
+/** What a word of each kind of play is. */
+const WORDS: Readonly<Record<WrittenPlay['kind'], string>> = {
+  rhythm: `length: ${BEATS.join(', ')}, or r and a length for a rest`,
+  notes: 'note: C4, F#4 or Bb3, C4+A4 for two at once, then :2 for its length, or r1 for a rest',
+  chords: `chord: C, F#m or Bb7 (a letter, then nothing or ${CHORD_KINDS.join(', ')}), then :2 for its length, or r1 for a rest`,
+};
+
+function noteOf(word: string, kind: WrittenPlay['kind']): PlayedNote | null {
   const rest = /^r([\d.]+)$/.exec(word);
-  if (rest) return lengthOf(rest[1]!, null, true);
-  if (kind === 'rhythm') return lengthOf(word, null, false);
-  const note = /^([A-G](?:#|b)?\d)(?::([\d.]+))?$/.exec(word);
-  return note && lengthOf(note[2] ?? '1', parseNoteName(note[1]!), false);
+  if (rest) return lengthOf(rest[1]!, [], true);
+  if (kind === 'rhythm') return lengthOf(word, [], false);
+  const [, what, beats = '1'] = /^([^:]+)(?::([\d.]+))?$/.exec(word) ?? [];
+  if (what === undefined) return null;
+  if (kind === 'chords') {
+    const pitches = chordNotes(what), note = pitches && lengthOf(beats, pitches, false);
+    return note && { ...note, chord: chordNameOf(what)! };
+  }
+  const names = what.split('+');
+  if (!names.every((name) => /^[A-G][#b]?\d$/.test(name))) return null;
+  const pitches = names.map(parseNoteName).sort((a, b) => spellingToMidi(a) - spellingToMidi(b));
+  return new Set(pitches.map(spellingToMidi)).size < pitches.length ? null : lengthOf(beats, pitches, false);
 }
 
 const onKeys = (pitch: Spelling): boolean => {
@@ -181,7 +214,7 @@ const onKeys = (pitch: Spelling): boolean => {
   return midi >= PIECE_LOW && midi <= PIECE_HIGH;
 };
 
-const lengthOf = (written: string, pitch: PlayedNote['pitch'], rest: boolean): PlayedNote | null => {
+const lengthOf = (written: string, pitches: PlayedNote['pitches'], rest: boolean): PlayedNote | null => {
   const beats = Number(written);
-  return BEATS.includes(beats) ? { beats, pitch, rest } : null;
+  return BEATS.includes(beats) ? { beats, pitches, rest } : null;
 };

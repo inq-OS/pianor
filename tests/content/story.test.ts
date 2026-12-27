@@ -1,9 +1,9 @@
 // The adventure's parts in content/story can be played to their end (ft_1_84 rule 6).
 import { describe, expect, it } from 'vitest';
 import { chartSchema } from '../../src/core/chart';
-import { playChart, thingsOf } from '../../src/core/story';
+import { puzzleChart, thingsOf } from '../../src/core/story';
 import { storyLines, storySvg } from '../../tools/story/chart';
-import { checkedStory } from '../../tools/story/load';
+import { approvedPiece, checkedStory } from '../../tools/story/load';
 
 const { story, report } = checkedStory();
 
@@ -13,7 +13,7 @@ describe('the parts of the story in content/story', () => {
   });
 
   it('ft_1_84.AC7 what each puzzle asks for can be drawn and played', () => {
-    for (const thing of thingsOf(story)) if (thing.kind === 'puzzle') expect(chartSchema.safeParse(playChart(thing.id, thing.play)).error?.issues, thing.id).toBeUndefined();
+    for (const thing of thingsOf(story)) if (thing.kind === 'puzzle') expect(chartSchema.safeParse(puzzleChart(thing, 0, approvedPiece)).error?.issues, thing.id).toBeUndefined();
   });
 
   it('ft_1_84.AC8 the chart names every puzzle and wait, in words and as a picture', () => {

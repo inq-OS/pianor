@@ -1,7 +1,8 @@
-// Covers ft_1_84.AC10 to AC13 on the screen: the trial part's marks on the plaza's shed, for a power user.
+// Covers ft_1_84.AC10 to AC19 on the screen: the trial part on the plaza, for a power user.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { becomePowerUser, buttonPoint, clickButton, expectNoErrors, letGameRun, openGame, playAtPace, sceneButton, sceneTexts, waitForScene } from './helpers';
+import { call, choose, key, LOW, nav } from './pianoKeys';
 
 const MARKS = 'There are marks here.', KNOCKING = 'It waits for this rhythm.', FURTHER = 'There is nothing further on yet.';
 const SHOTS = process.env.SHOT_DIR;
@@ -36,6 +37,29 @@ const sounding = (page: Page) => page.evaluate(() => {
   return { knocks: window.__game.registry.get('context').audio.metronome.running as boolean, counted: knocked, plays: listenAlong?.isPlaying ?? false };
 });
 const saying = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('plaza') as unknown as { lookingAt: string | null }).lookingAt);
+/** These puzzles are behind the player. */
+const solved = (page: Page, ...puzzles: string[]) => page.evaluate(async (ids) => {
+  const { profiles } = window.__game.registry.get('context') as unknown as { profiles: { profile: { id: string }; worldOf(id: string): Promise<{ flags: string[] }>; saveWorld(id: string, world: object): Promise<unknown> } }, { id } = profiles.profile;
+  const world = await profiles.worldOf(id);
+  await profiles.saveWorld(id, { ...world, flags: [...world.flags, ...ids.map((one) => `story.${one}`)] });
+}, puzzles);
+/** What the tools put on the staff now: their marks by name, the fingers and the notes left out. */
+const helped = (page: Page) => page.evaluate(() => {
+  const scene = window.__game.scene.getScene('storyPuzzle') as unknown as { chart: { notes: { finger?: number }[] }; session: { staffView: { hidden: ReadonlySet<number> } }; tune: { at: number; bookmark: number } | null; children: { list: Phaser.GameObjects.GameObject[] } };
+  const names: string[] = [], walk = (list: Phaser.GameObjects.GameObject[]) => { for (const o of list) { if (/^puzzle[A-Z]/.test(o.name) && o.name !== 'puzzleMarks') names.push(o.name); walk((o as Phaser.GameObjects.Container).list ?? []); } };
+  walk(scene.children.list);
+  return { names, fingers: scene.chart.notes.filter((n) => n.finger !== undefined).length, hidden: [...scene.session.staffView.hidden], line: scene.tune?.at ?? null, bookmark: scene.tune?.bookmark ?? null };
+});
+/** Keys one after another, in no hurry. */
+const keys = async (page: Page, ...midis: number[]) => {
+  for (const midi of midis) {
+    await page.evaluate((m) => { window.__virtualDevice!.press(m, 80); }, midi);
+    await page.waitForTimeout(120);
+    await page.evaluate((m) => { window.__virtualDevice!.release(m); }, midi);
+    await page.waitForTimeout(60);
+  }
+};
+const phase = (page: Page) => snap(page).then((s) => s.phase);
 /** The room of a new player who is a power user. */
 const open = async (page: Page) => {
   const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
@@ -105,12 +129,8 @@ test.describe('a puzzle of the adventure (ft_1_84)', () => {
   test('ft_1_84.AC14 ft_1_84.AC15 the mallet knocks the beat, the shell sounds the notes until a key is played; the tools lie in the backpack; behind them all the story waits', async ({ page }) => {
     const errors = await open(page);
     await becomePowerUser(page);
-    // the marks before them are solved already
-    await page.evaluate(async () => {
-      const { profiles } = window.__game.registry.get('context') as unknown as { profiles: { profile: { id: string }; worldOf(id: string): Promise<{ flags: string[] }>; saveWorld(id: string, world: object): Promise<unknown> } }, { id } = profiles.profile;
-      const world = await profiles.worldOf(id);
-      await profiles.saveWorld(id, { ...world, flags: [...world.flags, 'story.shed-marks'] });
-    });
+    // the marks before them are solved already, and the puzzles elsewhere on the plaza
+    await solved(page, 'shed-marks', 'net-reach', 'bunting-chords', 'bunting-tune');
     await puzzle(page, 'shed-knock');
     // by itself as the screen opens, one bar from a small mallet, and again at a press
     await expect.poll(() => sounding(page)).toMatchObject({ knocks: true });
@@ -147,6 +167,92 @@ test.describe('a puzzle of the adventure (ft_1_84)', () => {
     await shot(page, '6-wait');
     expectNoErrors(errors);
   });
+
+  test('ft_1_84.AC16 ft_1_84.AC17 the rope ties a long reach and gives the first bar its fingers, the flags write out the first chords; both open for what is written', async ({ page }) => {
+    const errors = await open(page);
+    await becomePowerUser(page);
+    await plaza(page);
+    await press(page, 'plaza', 'It waits for long reaches.');
+    await waitForScene(page, 'storyPuzzle');
+    await expect.poll(() => helped(page)).toMatchObject({ names: ['puzzleTool', 'puzzleRope:2'], fingers: 4 });
+    await shot(page, 'rope-small');
+    await keys(page, 60, 62, 60, 69, 67, 64, 72, 60);
+    await expect.poll(() => phase(page)).toBe('open');
+    await waitForScene(page, 'plaza');
+
+    await press(page, 'plaza', 'It waits for these chords.');
+    await waitForScene(page, 'storyPuzzle');
+    // C and F stand written out; of G and C only the root is there
+    await expect.poll(() => helped(page).then((h) => h.hidden)).toEqual([7, 8, 10, 11]);
+    await shot(page, 'flags-small');
+    await keys(page, 60, 64, 67, 65, 69, 72, 67);
+    // two wrong keys at the G write it out
+    await keys(page, 72);
+    await expect.poll(() => helped(page).then((h) => h.hidden)).toEqual([7, 8, 10, 11]);
+    await keys(page, 72);
+    await expect.poll(() => helped(page).then((h) => h.hidden)).toEqual([10, 11]);
+    await shot(page, 'flags-written-out');
+    await keys(page, 71, 74, 60, 64, 67);
+    expect(await phase(page)).toBe('shut');
+    expect(await helped(page).then((h) => h.hidden)).toEqual([]);
+    await expect.poll(() => snap(page).then((s) => s.again)).toBe(true);
+    await keys(page, 60, 64, 67, 65, 69, 72, 67, 71, 74, 60, 64, 67);
+    await expect.poll(() => phase(page)).toBe('open');
+    await waitForScene(page, 'plaza');
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_84.AC18 a whole tune is played line by line, and after a line with too many wrong keys the book opens at its bookmark', async ({ page }) => {
+    const errors = await open(page);
+    await becomePowerUser(page);
+    await plaza(page);
+    await press(page, 'plaza', 'It waits for a whole tune.');
+    await waitForScene(page, 'storyPuzzle');
+    await expect.poll(() => helped(page)).toMatchObject({ names: ['puzzleTool'], line: 0, bookmark: 0 });
+    await shot(page, 'book-start');
+    const tune = (await snap(page)).notes.map((n) => n.midi), half = tune.length / 2;
+    await keys(page, ...tune.slice(0, half));
+    await expect.poll(() => helped(page)).toMatchObject({ line: 1, bookmark: 1 });
+    await keys(page, 61, 61, 63, ...tune.slice(half));
+    expect(await phase(page)).toBe('shut');
+    await shot(page, 'book-shut');
+    await expect.poll(() => snap(page).then((s) => s.again)).toBe(true);
+    await expect.poll(() => helped(page).then((h) => h.names)).toContain('puzzleBookmark');
+    // the sign that it is played again stands at the bookmark's line, not at the piece's first note
+    const [ribbon, again] = await page.evaluate(() => {
+      const found = new Map<string, number>(), walk = (list: Phaser.GameObjects.GameObject[]) => { for (const o of list) { found.set(o.name, (o as Phaser.GameObjects.Image).y); walk((o as Phaser.GameObjects.Container).list ?? []); } };
+      walk(window.__game.scene.getScene('storyPuzzle').children.list);
+      return [found.get('puzzleBookmark')!, found.get('puzzleMark:again')!];
+    });
+    expect(Math.abs(ribbon - again)).toBeLessThan(40);
+    await shot(page, 'book-bookmark');
+    await keys(page, ...tune.slice(half));
+    await expect.poll(() => phase(page)).toBe('open');
+    await waitForScene(page, 'plaza');
+    await plaza(page);
+    expect(await sceneButton(page, 'plaza', 'It waits for a whole tune.')).toBe(-1);
+    expectNoErrors(errors);
+  });
+
+  for (const id of ['shed-marks', 'shed-sound', 'net-reach', 'bunting-chords', 'bunting-tune']) {
+    test(`ft_1_84.AC19 out of the puzzle ${id} by the piano's own keys`, async ({ page }) => {
+      const errors = await open(page);
+      await becomePowerUser(page);
+      await puzzle(page, id);
+      await call(page, 'storyPuzzle');
+      await shot(page, `out-${id}`);
+      // the calling keys are no tap and no note of the puzzle
+      expect(await page.evaluate(() => (window.__game.scene.getScene('storyPuzzle') as unknown as { judged: object[] }).judged.length)).toBe(0);
+      // the lowest key goes on with the puzzle, the way out takes its note twice
+      await key(page, LOW);
+      await expect.poll(() => nav(page, 'storyPuzzle').then((n) => n.open)).toBe(false);
+      await call(page, 'storyPuzzle');
+      await choose(page, 'storyPuzzle', /^Back$/);
+      await choose(page, 'storyPuzzle', /^Back$/);
+      await waitForScene(page, 'plaza');
+      expectNoErrors(errors);
+    });
+  }
 
   test('ft_1_84.AC13 a student does not meet a part that is not open', async ({ page }) => {
     const errors = await open(page);
