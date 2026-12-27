@@ -5,10 +5,11 @@ import { grain } from '../paint/grain.ts';
 import { hash2, noise2 } from '../paint/noise.ts';
 import { Stage } from '../paint/stage.ts';
 import { paintBowBoat } from './bowBoat.ts';
-import { tintedCloud, type CurlSpec } from './curlCloud.ts';
+import { grown, paintClouds, type SkyCloud } from './kit/clouds.ts';
+import { CLOUDS as SHAPES } from './kit/cloudShapes.ts';
 import { brushOn } from './kit/kit.ts';
 import { leanRock } from './leanRock.ts';
-import { F, fromVillage, of, R, SHARED } from './pierInks.ts';
+import { F, fromVillage, of, SHARED } from './pierInks.ts';
 import { buildPier, EYE, HORIZON, MADE, openArch, pierView, statueShape } from './pierShape.ts';
 import { pierFire, pierFireBurns, type PierFire } from './pierFire.ts';
 import { closed, dryOn, gull, lapped, mirrored, outline, paintSea, seaUnder, shadeOf, sunken, tone } from './pierStage.ts';
@@ -78,16 +79,17 @@ function paintSky(put: Put): void {
   }
 }
 /** The clouds, back to front, their heads to the right: the wind's way. */
-const CLOUDS: readonly { at: Flat; spec: CurlSpec }[] = [
-  { at: [430, 107], spec: { length: 96, girth: 5, belly: 0.5, neck: 1, taper: 0.6, bend: 1, wave: 1, phase: 0.3 } },
-  { at: [-30, 112], spec: { length: 190, girth: 8, belly: 0.55, neck: 1, taper: 0.7, bend: 1, wave: 1, phase: 0.5 } },
-  { at: [548, 94], spec: { length: 124, girth: 6, belly: 0.5, neck: 1, taper: 0.7, bend: 0, wave: 1, phase: 0.1 } },
-  { at: [8, 54], spec: { length: 80, girth: 4, belly: 0.4, neck: 0.8, taper: 0.8, bend: 1, wave: 2, phase: 0.6 } },
-  { at: [52, 74], spec: { length: 140, girth: 19, belly: 0.75, neck: 0.9, taper: 1, bend: 7, wave: 1, phase: 0.2, head: { size: 20, turns: 1.3 } } },
-  { at: [438, 50], spec: { length: 92, girth: 10, belly: 0.7, neck: 0.9, taper: 0.9, bend: 4, wave: 1, phase: 0.7, head: { size: 11, turns: 1.1 } } },
+const CLOUDS: readonly SkyCloud[] = [
+  { at: [-18, 112], shape: grown(SHAPES.pair, 1, 121), far: 0.9 },
+  { at: [118, 116], shape: grown(SHAPES.streak, 0.9, 122), far: 0.9 },
+  { at: [420, 114], shape: grown(SHAPES.lens, 1, 123), far: 0.9 },
+  { at: [536, 108], shape: grown(SHAPES.pair, 0.9, 124), far: 0.8 },
+  { at: [56, 60], shape: grown(SHAPES.stack, 0.85, 125), far: 0.3 },
+  { at: [470, 52], shape: grown(SHAPES.bank, 0.75, 126), far: 0.2 },
+  { at: [-40, 22], shape: grown(SHAPES.swell, 0.7, 127) },
 ];
 function clouds(put: Put): void {
-  for (const { at, spec } of CLOUDS) { const { width, height, pixels } = tintedCloud(spec, false, R.cloud); for (let j = 0; j < height; j++) for (let i = 0; i < width; i++) { const c = pixels[j * width + i]!; if (c && at[1] + j < HORIZON) put(at[0] + i, at[1] + j, c); } }
+  for (const { x, y, bitmap: { width, height, pixels } } of paintClouds(CLOUDS, 1, F.cloud)) { for (let j = 0; j < height; j++) for (let i = 0; i < width; i++) { const c = pixels[j * width + i]!; if (c && y + j < HORIZON) put(x + i, y + j, c); } }
 }
 
 /** The rocks that stand in the water, back to front: a column, the row of the foot, half the width, the height. In small groups, all leaning one way. */

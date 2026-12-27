@@ -1,13 +1,13 @@
 import { clamp01 } from '../paint/ease.ts';
 import { fbm } from '../paint/noise.ts';
 import { norm, rayOf, seen, viewFrom, type V3, type View } from '../paint/stage.ts';
-import { plane, set, type Block, type Bone } from './carving.ts';
+import { plane, set, type Block } from './carving.ts';
 import { STATUE } from './pierShape.ts';
 
 /**
  * The worshipper of the seas in the round, for the views from close by: where her head, arms and hands stand in metres, and
- * a sculptor that finds what each pixel sees of them. Her own measure here: x to the picture's right, y up from the sea,
- * z toward the viewer, from the middle of her. She faces a little to the viewer's right, about 25 degrees.
+ * a sculptor that finds what each pixel sees of them. Her own measure here: from the middle of her, y up from
+ * the sea, x to the right and z toward who looks up at her from the platform; to them she faces a little to the right, about 25 degrees.
  */
 
 /** A shape as the distance from a place to its skin, in metres; below 0 inside. */
@@ -17,21 +17,31 @@ export type Shape = (x: number, y: number, z: number) => number;
 const TURN = (25 * Math.PI) / 180, C = Math.cos(TURN), S = Math.sin(TURN);
 export const her = (l: number, y: number, f: number): V3 => [l * C + f * S, y, f * C - l * S];
 
-/** The viewer: at the platform's edge and a little back over the water, looking up at her. */
-export const BELOW = { w: 640, h: 920, horizon: 770 } as const;
-const FAR = 18, HIGH = 2.4, ASIDE = (-37 * Math.PI) / 180, TILT = Math.tan((14 * Math.PI) / 180), K = 842;
-export const belowView = (): View => viewFrom([STATUE[0] + FAR * Math.cos(ASIDE), HIGH, STATUE[1] + FAR * Math.sin(ASIDE)], [STATUE[0], HIGH + TILT * FAR, STATUE[1]], K, BELOW.w / 2, BELOW.horizon - TILT * K);
-const VIEW = belowView(), FLAT = Math.hypot(VIEW.ahead[0], VIEW.ahead[2]), INTO = [VIEW.ahead[0] / FLAT, VIEW.ahead[2] / FLAT] as const;
-/** A place of hers in the world's metres. */
-export const fromHer = ([x, y, z]: V3): V3 => [STATUE[0] + x * VIEW.right[0] - z * INTO[0], y, STATUE[1] + x * VIEW.right[2] - z * INTO[1]];
-/** Where a place of hers is seen: its column, its row, and how many pixels a metre takes there. */
-export function spot(p: V3): V3 { const [x, y, far] = seen(VIEW, fromHer(p)); return [x, y, K / far]; }
-export const bone = (p: V3, r: number): Bone => { const [x, y, k] = spot(p); return [x, y, r * k]; };
-/** The place a pixel sees on the upright sheet that stands `z` before her middle. */
-export function onSheet(px: number, py: number, z: number): readonly [number, number] {
-  const d = rayOf(VIEW, px, py), x = d[0] * VIEW.right[0] + d[2] * VIEW.right[2], into = d[0] * INTO[0] + d[2] * INTO[1], t = (FAR - z) / into;
-  return [x * t, HIGH + d[1] * t];
+/** Where a viewer of hers stands: how far off and how high over the sea, from which way (degrees in the world, 0 along x), how far the look goes up (degrees), how many pixels a metre takes a metre off; and the picture's size and horizon. */
+interface Stand { far: number; high: number; aside: number; up: number; k: number; w: number; h: number; horizon: number }
+/** One view of her: everything that turns her metres into its pixels. */
+export interface Look { w: number; h: number; horizon: number; view: View;
+  /** Where a place of hers is seen: its column, its row, and how many pixels a metre takes there. */
+  spot: (p: V3) => V3;
+  /** What a pixel looks along, in her own measure: from where, and which way (one metre long). */
+  ray: (px: number, py: number) => readonly [V3, V3];
+  /** How a direction of hers lies to the viewer: right, up, toward. */
+  turned: (n: V3) => V3; far: number }
+function lookFrom({ far, high, aside, up, k, w, h, horizon }: Stand): Look {
+  const a = aside * (Math.PI / 180), tilt = Math.tan(up * (Math.PI / 180)), eye: V3 = [STATUE[0] + far * Math.cos(a), high, STATUE[1] + far * Math.sin(a)], view = viewFrom(eye, [STATUE[0], high + tilt * far, STATUE[1]], k, w / 2, horizon - tilt * k);
+  const right = toHer(view.right), flat = Math.hypot(view.ahead[0], view.ahead[2]), toward = toHer([-view.ahead[0] / flat, 0, -view.ahead[2] / flat]), from = toHer([eye[0] - STATUE[0], high, eye[2] - STATUE[1]]);
+  return { w, h, horizon, view, far, spot: (p) => { const [x, y, off] = seen(view, fromHer(p)); return [x, y, k / off]; }, ray: (px, py) => [from, norm(toHer(rayOf(view, px, py)))], turned: (n) => [n[0] * right[0] + n[2] * right[2], n[1], n[0] * toward[0] + n[2] * toward[2]] };
 }
+/** Her own measure's axes in the world: x and z as they lay for the first view of her. */
+const ASIDE = (-37 * Math.PI) / 180, OUT = [Math.cos(ASIDE), Math.sin(ASIDE)] as const, RIGHT = [-OUT[1], OUT[0]] as const;
+/** A place of hers in the world's metres; and a direction of the world in hers. */
+export const fromHer = ([x, y, z]: V3): V3 => [STATUE[0] + x * RIGHT[0] + z * OUT[0], y, STATUE[1] + x * RIGHT[1] + z * OUT[1]];
+const toHer = ([x, y, z]: V3): V3 => [x * RIGHT[0] + z * RIGHT[1], y, x * OUT[0] + z * OUT[1]];
+
+/** From the platform's edge and a little back over the water, looking up at her. */
+export const BELOW = lookFrom({ far: 18, high: 2.4, aside: -37, up: 14, k: 842, w: 640, h: 920, horizon: 770 });
+/** From beside her, as high as the ledge the climb begins on: her right side, her face turned to the picture's right. */
+export const BESIDE = lookFrom({ far: 11.5, high: 5.9, aside: -76, up: 20, k: 640, w: 640, h: 920, horizon: 644 });
 
 export const ball = (c: V3, r: number): Shape => (x, y, z) => Math.hypot(x - c[0], y - c[1], z - c[2]) - r;
 /** A bar with round ends, `ra` thick at one and `rb` at the other. */
@@ -46,16 +56,16 @@ export function melt(k: number, ...all: readonly Shape[]): Shape {
 
 const SUN = norm([-0.6, 0.62, 0.5]);
 /** Cuts a shape into the block, in the carver's flat planes: `box` is the part of the picture it fills. `soft` metres of looking round make its planes broader, `tell` may give a place another part or tone. */
-export function sculpt(b: Block, shape: Shape, [x0, y0, x1, y1]: readonly [number, number, number, number], part: number, lift = 0, soft = 0, tell?: (p: V3, tone: number) => { part?: number; tone: number }): void {
+export function sculpt(b: Block, look: Look, shape: Shape, [x0, y0, x1, y1]: readonly [number, number, number, number], part: number, lift = 0, soft = 0, tell?: (p: V3, tone: number) => { part?: number; tone: number }): void {
   for (let py = y0; py < y1; py++) for (let px = x0; px < x1; px++) {
-    const d = rayOf(VIEW, px, py), k = Math.hypot(d[0], d[1], d[2]), dx = (d[0] * VIEW.right[0] + d[2] * VIEW.right[2]) / k, dy = d[1] / k, dz = -(d[0] * INTO[0] + d[2] * INTO[1]) / k;
-    let t = (FAR - 4) / -dz, hit = false;
-    for (let i = 0; i < 70; i++) { const e = shape(dx * t, HIGH + dy * t, FAR + dz * t); if (e < 0.006) { hit = true; break; } t += e * 0.9; if (t > 34) break; }
+    const [o, d] = look.ray(px, py), at = (t: number): V3 => [o[0] + d[0] * t, o[1] + d[1] * t, o[2] + d[2] * t];
+    let t = look.far - 4, hit = false;
+    for (let i = 0; i < 70; i++) { const e = shape(...at(t)); if (e < 0.006) { hit = true; break; } t += e * 0.9; if (t > 34) break; }
     if (!hit) continue;
-    const p: V3 = [dx * t, HIGH + dy * t, FAR + dz * t], e = 0.012 + soft, n = norm([shape(p[0] + e, p[1], p[2]) - shape(p[0] - e, p[1], p[2]), shape(p[0], p[1] + e, p[2]) - shape(p[0], p[1] - e, p[2]), shape(p[0], p[1], p[2] + e) - shape(p[0], p[1], p[2] - e)]);
+    const p = at(t), e = 0.012 + soft, n = norm([shape(p[0] + e, p[1], p[2]) - shape(p[0] - e, p[1], p[2]), shape(p[0], p[1] + e, p[2]) - shape(p[0], p[1] - e, p[2]), shape(p[0], p[1], p[2] + e) - shape(p[0], p[1], p[2] - e)]), lit = look.turned(n);
     // a place with stone close before it lies in the dark
     const deep = clamp01((0.24 - shape(p[0] + n[0] * 0.24, p[1] + n[1] * 0.24, p[2] + n[2] * 0.24)) / 0.24);
-    const tone = plane(n[0] * SUN[0] + n[1] * SUN[1] + n[2] * SUN[2] + lift - (soft ? 0.12 : 0.5) * deep + (soft ? 0.05 : 0.16) * (fbm(px / 7, py / 5, 2, 31) - 0.5)), told = tell?.(p, tone);
+    const tone = plane(lit[0] * SUN[0] + lit[1] * SUN[1] + lit[2] * SUN[2] + lift - (soft ? 0.12 : 0.5) * deep + (soft ? 0.05 : 0.16) * (fbm(px / 7, py / 5, 2, 31) - 0.5)), told = tell?.(p, tone);
     set(b, px, py, told?.part ?? part, told?.tone ?? tone);
   }
 }

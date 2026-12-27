@@ -51,8 +51,19 @@ function buckleAt(dx: number, dy: number, r: number): number | undefined {
   if (BORED.has(key)) { if (hole < 1.7) return 0.06; if (hole < 2.7 && dy > hy) return 0.98; }
   return clamp01(0.8 + 0.1 * sun);
 }
-/** Sets the buckle on the belt; done after the chisel, whose strokes would blur what is to be read. */
-export function buckle(b: Block, cx: number, cy: number, r: number): void {
+/** The buckle seen from its side: too narrow for the holes and the sign, so only its rim, the seven keys and the boss. */
+function buckleAside(dx: number, dy: number, r: number): number | undefined {
+  const u = Math.hypot(dx, dy) / r, sun = u ? (-0.6 * dx - 0.75 * dy) / (u * r) : 0;
+  if (u > 1) return undefined;
+  if (u > 0.82) return clamp01(0.7 + 0.3 * sun);
+  if (u > 0.72) return 0.14;
+  if (u < 0.3) return clamp01(0.78 + 0.2 * sun);
+  if (u < 0.42) return 0.12;
+  const turn = ((Math.atan2(dx, -dy) / (2 * Math.PI) + 1) % 1) * 7;
+  return Math.abs(turn - Math.round(turn)) < 0.13 ? 0.18 : clamp01(0.82 + 0.12 * sun);
+}
+/** Sets the buckle on the belt, `turned` as much narrower as it is seen from its side; done after the chisel, whose strokes would blur what is to be read. */
+export function buckle(b: Block, cx: number, cy: number, r: number, turned = 1): void {
   const part = ++b.parts;
-  for (let y = Math.floor(cy - r); y <= cy + r; y++) for (let x = Math.floor(cx - r); x <= cx + r; x++) { const tone = buckleAt(x + 0.5 - cx, y + 0.5 - cy, r); if (tone !== undefined) set(b, x, y, part, tone); }
+  for (let y = Math.floor(cy - r); y <= cy + r; y++) for (let x = Math.floor(cx - r * turned); x <= cx + r * turned; x++) { const tone = (turned < 0.8 ? buckleAside : buckleAt)((x + 0.5 - cx) / turned, y + 0.5 - cy, r); if (tone !== undefined) set(b, x, y, part, tone); }
 }

@@ -3,7 +3,7 @@ import { paintPierBelow } from './pierBelow.ts';
 import { bowlAt, BOWL } from './pierBelowHer.ts';
 import { CRAG_COLOURS } from './pierCrag.ts';
 import { F, SHARED } from './pierInks.ts';
-import { BELOW, spot } from './pierSculpt.ts';
+import { BELOW } from './pierSculpt.ts';
 
 const picture = paintPierBelow();
 const { w: W, h: H } = BELOW;
@@ -31,7 +31,7 @@ describe('the look up at the statue from the platform', () => {
   });
 
   it('ends at the pan: seen from below, whole, with sky over it', () => {
-    const [x, y] = spot([BOWL.x, bowlAt(0), BOWL.z]);
+    const [x, y] = BELOW.spot([BOWL.x, bowlAt(0), BOWL.z]);
     expect(share([...F.iron, ...F.rust], [Math.round(x) - 60, Math.round(y) - 70, Math.round(x) + 60, Math.round(y) - 20])).toBeGreaterThan(0.9);
     expect(share([...F.crag, ...F.iron], [0, 0, W, 90])).toBe(0);
   });

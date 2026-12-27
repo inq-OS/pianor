@@ -35,6 +35,8 @@ function fine(x: number, y: number, key: number): number {
   return hash2(row, Math.floor(u / 5 + 5 * hash2(row, 3, 443)), 444) < 0.3 ? 0 : v / 2.6 - row < 0.42 ? -1 : 0.5;
 }
 
+/** What is told place by place for one view of her: veins, chips, the row above which her skin is her hands (strokes across them read as the lines of a palm), and the box in which the deep shade under her chin lies. */
+export interface Marks { veins: readonly (readonly Point[])[]; chips: readonly (readonly [number, number, number, number])[]; hands: number; chin: readonly [number, number, number, number] }
 /** The veins of the rock: places a line runs through, whatever lies there. None crosses her face, throat or hands: there it reads as a scar or a necklace. */
 const VEINS: readonly (readonly Point[])[] = [
   [[212, 372], [250, 394], [284, 414], [304, 440], [340, 456], [376, 452], [404, 466]],
@@ -52,13 +54,13 @@ function planeOf(x: number, y: number, planes: readonly FacePlane[]): Cut {
   return { key, own: hash2(key, 1, 441), edge: next - best };
 }
 
-/** Above this row of the close-up her skin is her hands: strokes across them read as the lines of a palm. */
-const HANDS = 262;
+/** The marks of the view from the platform. */
+const FROM_BELOW: Marks = { veins: VEINS, chips: CHIPS, hands: 262, chin: [284, 316, 372, 396] };
 /** Which parts are skin and which are cloth; everything else of hers is small (hair, flowers, rope) and only takes the tool's strokes. */
 interface Parts { skin: ReadonlySet<number>; cloth: ReadonlySet<number>; face: Face }
 
 /** Cuts skin and cloth into planes: all of a plane takes the light alike, a little harder than the round form did. */
-function planed(b: Block, was: Float32Array, { skin, cloth, face }: Parts, size: number): void {
+function planed(b: Block, was: Float32Array, { skin, cloth, face }: Parts, size: number, { hands, chin }: Marks): void {
   // seen from afar the planes are smaller and only their light is left: no room for the tool's strokes
   const near = size > 0.8 ? 1 : 0;
   const cuts = new Array<Cut | undefined>(was.length), sums = new Map<number, [number, number]>(), whose = (i: number): number => b.part[i]! * 1e6 + cuts[i]!.key;
@@ -79,7 +81,7 @@ function planed(b: Block, was: Float32Array, { skin, cloth, face }: Parts, size:
       const { at, lift, rough } = face.planes[cut.key]!, fall = Math.max(-1, Math.min(1, ((x + b.x0 - at[0]) * 0.5 + (y + b.y0 - at[1])) / (9 * size)));
       tone = plane(lift, 0.25) - 0.07 * fall + near * (rough ? 0.075 * stroke(x, y, cut, 1, 401) : 0.05 * fine(x, y, cut.key)) + (cut.edge < 1 && fall < 0 ? 0.06 * near : 0);
     }
-    else if (skin.has(part)) tone = plane(0.09 * (cut.own - 0.5)) + (y > HANDS ? near * 0.09 * stroke(x, y, cut, 0.35, 401) : 0);
+    else if (skin.has(part)) tone = plane(0.09 * (cut.own - 0.5)) + (y > hands ? near * 0.09 * stroke(x, y, cut, 0.35, 401) : 0);
     else if (cloth.has(part)) {
       // where two planes of the cloth meet there is a ridge, and the sharp edge beside a deep fold catches the light
       const ridge = cut.edge < 1 ? (cut.own > 0.45 ? 0.12 : -0.1) : 0, arris = x > 0 && was[i - 1]! < 0.2 && b.part[i - 1] === part ? 0.2 : 0;
@@ -88,10 +90,10 @@ function planed(b: Block, was: Float32Array, { skin, cloth, face }: Parts, size:
     b.tone[i] = clamp01(tone);
   }
   // the deep shade under her chin and beside her cheek is cut too: no patch there is one plain tone
-  if (near) for (let y = 316; y < 396; y++) for (let x = 284; x < 372; x++) { const i = y * b.w + x, t = b.tone[i]!; if (b.part[i] && [i, i - 2, i + 2, i - 2 * b.w, i + 2 * b.w].every((j) => b.part[j] === b.part[i] && b.tone[j]! > 0.16 && b.tone[j]! < 0.4)) b.tone[i] = t + 0.13 * fine(x, y, 77) + 0.02; }
+  if (near) for (let y = chin[1]; y < chin[3]; y++) for (let x = chin[0]; x < chin[2]; x++) { const i = y * b.w + x, t = b.tone[i]!; if (b.part[i] && [i, i - 2, i + 2, i - 2 * b.w, i + 2 * b.w].every((j) => b.part[j] === b.part[i] && b.tone[j]! > 0.16 && b.tone[j]! < 0.4)) b.tone[i] = t + 0.13 * fine(x, y, 77) + 0.02; }
 }
-function veined(b: Block, was: Float32Array): void {
-  for (const [n, line] of VEINS.entries()) for (let t = 0; t <= 1; t += 0.0012) {
+function veined(b: Block, was: Float32Array, veins: Marks['veins']): void {
+  for (const [n, line] of veins.entries()) for (let t = 0; t <= 1; t += 0.0012) {
     const [lx, ly] = along(line, t) as [number, number], x = Math.floor(lx), y = Math.floor(ly + 5 * (noise2(lx / 9, n, 421) - 0.5) + 2 * (noise2(lx / 2.5, n, 422) - 0.5)), open = noise2(lx / 12, n * 7, 423);
     if (open < 0.36) continue;
     const i = idx(b, x, y), under = idx(b, x, y + 1);
@@ -100,8 +102,8 @@ function veined(b: Block, was: Float32Array): void {
     if (under >= 0 && b.part[under] && !b.iron[under] && was[under]! > 0.3) b.tone[under] = clamp01(was[under]! + 0.12);
   }
 }
-function chipped(b: Block): void {
-  for (const [n, [cx, cy, rx, ry]] of CHIPS.entries()) for (let y = Math.floor(cy - ry - 1); y <= cy + ry + 1; y++) for (let x = Math.floor(cx - rx - 1); x <= cx + rx + 1; x++) {
+function chipped(b: Block, chips: Marks['chips']): void {
+  for (const [n, [cx, cy, rx, ry]] of chips.entries()) for (let y = Math.floor(cy - ry - 1); y <= cy + ry + 1; y++) for (let x = Math.floor(cx - rx - 1); x <= cx + rx + 1; x++) {
     const dx = (x + 0.5 - cx) / rx, dy = (y + 0.5 - cy) / ry, i = idx(b, x, y);
     if (i < 0 || !b.part[i] || b.iron[i] || Math.hypot(dx, dy) > 0.75 + 0.5 * noise2(x / 2, y / 2, 430 + n)) continue;
     // a hollow: its upper left side turns from the light, its lower right side meets it
@@ -109,10 +111,10 @@ function chipped(b: Block): void {
   }}
 
 /** Works her over with the chisel. `size`: how large she stands in the picture against the close-up from the platform; far off only the planes are left. */
-export function chiselled(b: Block, parts: Parts, size = 1): void {
+export function chiselled(b: Block, parts: Parts, size = 1, marks = FROM_BELOW): void {
   const was = b.tone.slice();
-  planed(b, was, parts, size);
+  planed(b, was, parts, size, marks);
   if (size < 0.8) return;
-  veined(b, was);
-  chipped(b);
+  veined(b, was, marks.veins);
+  chipped(b, marks.chips);
 }
