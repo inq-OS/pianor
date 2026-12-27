@@ -698,7 +698,7 @@ Check: `tests/e2e/kiur-window.spec.ts` "ft_1_66.AC3 ft_1_66.AC4 the lighthouse w
 
 **Learn's Tempo layer (the autotrainer) comes right after Pulse: the click runs through every pass and the final pass shows the tempo alone after a one-bar count-in; its medal is the lower of the share of the target tempo every bar holds and the final pass's steadiness; the teacher configures every aid and number of it per player, and the target tempo per piece.** Features: ft_1_35, ft_1_62.
 
-Bars that will not hold (the plateau) are the piece's sore bars, the bar Kiur's own challenge move asks for (d351). Medals by share: bronze 80%, silver 90%, gold 100% (tunable); steadiness by Pulse's bands (d369).
+Bars that will not hold (the plateau) are the piece's sore bars, looped with the click in Grind the mistakes (ft_1_67). Medals by share: bronze 80%, silver 90%, gold 100% (tunable); steadiness by Pulse's bands (d369).
 
 The tempo climbs by error rate, not by every bar clean (the maintainer's word): a pass counts toward the next step when its wrong-key steps and its off-beat steps each stay within the shared accuracy line (the bronze line of ft_1_67's accuracy lines; off-beat steps up to one in 20 where that is more, as in Pulse, d300), the same rule that judges the final pass, whose steadiness is then the lower of the accuracy medals of those two counts (bronze for the off-beat steps past their line).
 
