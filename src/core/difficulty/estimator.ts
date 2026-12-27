@@ -283,7 +283,7 @@ export function scoreOf(chart: Chart, leads: readonly number[]): Difficulty {
         if (last !== null) b.leapPoints += Math.max(0, Math.abs(steps[0]! - last) - 1);
         last = steps[0]!;
       } else last = null; // a chord is not a melodic jump, and the line after it starts afresh
-      const keys = group.map((n) => n.midi).sort((a, b) => a - b).join(' ');
+      const keys = group.map((n) => `${diatonicIndex(n.spelling)}/${n.midi}`).sort().join(' '); // as written: D flat after C sharp is another letter
       const again = keys === struckKeys;
       struckKeys = keys;
       if (again) {

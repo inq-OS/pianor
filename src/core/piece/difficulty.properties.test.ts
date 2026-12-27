@@ -124,6 +124,14 @@ describe('difficultyOf, properties of the prior (core_08.AC15)', () => {
     );
   });
 
+  it('the same key spelled by the next letter is read as that letter, so an accidental onto it takes no hand shift away', () => {
+    // B flat 2 in the bass, then D2 or D flat 2, C sharp 2 and D2: the hand's five letters are passed on C, whatever D's accidental
+    const line = (rel: number): Spec => ({ fifths: -1, bpm: 160, bars: 1, notes: [[20, 0], [16, rel], [15, 1], [16, 0]].map(([d, r], i): MNote => ({ tick: i * Q, dur: Q, d: d!, rel: r!, track: 'lh' })) });
+    const [plain, flat] = [line(0), line(-1)].map((spec) => difficultyOf(build(spec)).bars[0]!);
+    expect([plain!.features.shifts, flat!.features.shifts]).toEqual([1, 1]);
+    expect(flat!.score).toBeGreaterThanOrEqual(plain!.score);
+  });
+
   it('turning a step into a leap never lowers the pitch part of a bar', async () => {
     await fc.assert(
       fc.property(specArb, fc.nat(), fc.integer({ min: 1, max: 4 }), (spec, at, by) => {
