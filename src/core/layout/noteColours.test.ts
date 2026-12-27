@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { setLanguage } from '../text/language';
 import { colourWords } from '../text/colourWords';
-import { NOTE_COLOURS, NOTE_PALETTES, noteColours, notePalette, showNotePalette, type NotePalette } from './noteColours';
+import { cleanRunColour, NOTE_COLOURS, NOTE_PALETTES, noteColours, notePalette, showNotePalette, type NotePalette } from './noteColours';
 import { STAFF_INK, scoreColour } from './scoreColour';
 import { paceColour } from './beatLane';
 
@@ -71,6 +71,15 @@ describe('the palettes of the played notes', () => {
       expect(noteColours()).toBe(NOTE_COLOURS[palette]);
       expect(scoreColour(null, true)).toBe(NOTE_COLOURS[palette].wrong);
       expect(paceColour({ side: 'even', far: false })).toBe(NOTE_COLOURS[palette].right);
+    }
+  });
+
+  it('ft_0_05.AC5 the boxes of a lesson\'s clean run are won and lost in the palette shown', () => {
+    for (const palette of NOTE_PALETTES) {
+      showNotePalette(palette);
+      const { right, wrong } = NOTE_COLOURS[palette];
+      expect([0, 1, 2].map((i) => cleanRunColour(i, 2, 0))).toEqual([right, right, null]);
+      expect([0, 1, 2].map((i) => cleanRunColour(i, 0, 2))).toEqual([wrong, wrong, null]);
     }
   });
 

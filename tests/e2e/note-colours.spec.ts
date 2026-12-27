@@ -48,6 +48,7 @@ test('ft_0_05.AC5 the settings book steps the palette, and it is saved with the 
   await clickButton(page, 'settings', await sceneButton(page, 'settings', 'If red and green look alike'));
   await expect.poll(() => palette(page)).toBe('blueYellow');
   await shoot(page, 'settings-blueYellow');
-  expect(await page.evaluate(() => (window.__game.registry.get('context').profiles.profile.settings as { noteColours?: string }).noteColours)).toBe('blueYellow');
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => window.__game?.registry.get('context')?.profiles.notePalette ?? null)).toBe('blueYellow');
   expectNoErrors(errors);
 });

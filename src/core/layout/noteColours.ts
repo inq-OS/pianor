@@ -46,3 +46,6 @@ export const notePalette = (): NotePalette => shown;
 
 /** The colours notes are drawn in now. Read them while drawing, never into a constant. */
 export const noteColours = (): NoteColours => NOTE_COLOURS[shown];
+
+/** Box `i` of a lesson's clean run: won with `clean` items in a row, or among the `lost` ones a wrong key has just emptied; null while it is empty. */
+export const cleanRunColour = (i: number, clean: number, lost: number): number | null => (i < clean ? noteColours().right : i < lost ? noteColours().wrong : null);
