@@ -63,7 +63,7 @@ export type Condition =
   | { readonly ails: AilmentPicture }
   /** Which half of a tune the student carries (ft_1_88): none, this character's own, or the other one's. */
   | { readonly half: HalfHeld }
-  /** The character's whole song can be asked now: learned, every part of it on, and no teacher's pick in its place (ft_1_36.AC19). */
+  /** The character's whole song can be asked now: learned, and no teacher's pick in its place (ft_1_36.AC19). */
   | { readonly wholeSong: boolean }
   /** A tune the character taught has not been played for some days (ft_1_22.AC17). */
   | { readonly tuneMissed: boolean }

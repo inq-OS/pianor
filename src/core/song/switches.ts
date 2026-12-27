@@ -48,9 +48,31 @@ export function setLabelOn(rows: readonly SongRow[], off: readonly string[], lab
   return { off: now, changed };
 }
 
-/** Whether every row with `label` is switched on: what its tab in the page's header shows. */
-export function labelOn(rows: readonly SongRow[], off: readonly string[], label: string): boolean {
-  return rows.filter((r) => r.labels.includes(label)).every((r) => !off.includes(r.id));
+/** How many of the rows with `label` are switched on, and of how many. */
+export function labelCount(rows: readonly SongRow[], off: readonly string[], label: string): { on: number; of: number } {
+  const labelled = rows.filter((r) => r.labels.includes(label));
+  return { on: labelled.filter((r) => !off.includes(r.id)).length, of: labelled.length };
+}
+
+/** A mixed choice of a label's parts that presses on the label have covered: the switches as they were, and as the last press left them. */
+export interface LabelMix {
+  readonly label: string;
+  readonly before: readonly string[];
+  readonly now: readonly string[];
+  readonly allOff: boolean;
+}
+
+/**
+ * A press on `label` (rule 16): all on turns off, anything else turns on. A mixed choice comes back by a third press (all
+ * on, all off, as it was): `mix` is what the last press returned, forgotten once a switch was changed any other way.
+ */
+export function pressLabel(rows: readonly SongRow[], off: readonly string[], label: string, mix: LabelMix | null): { off: string[]; changed: boolean; turnedOff: boolean; mix: LabelMix | null } {
+  const kept = mix && mix.label === label && mix.now.length === off.length && mix.now.every((id) => off.includes(id)) ? mix : null;
+  if (kept?.allOff) return { off: [...kept.before], changed: true, turnedOff: false, mix: null };
+  const { on, of } = labelCount(rows, off, label), turnedOff = on === of;
+  const step = setLabelOn(rows, off, label, !turnedOff);
+  const before = kept?.before ?? (on > 0 && on < of ? off : null);
+  return { ...step, turnedOff, mix: before && { label, before, now: step.off, allOff: turnedOff } };
 }
 
 /**

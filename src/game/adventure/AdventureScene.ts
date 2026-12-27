@@ -2148,13 +2148,13 @@ export class AdventureScene extends PixelScene {
    * The pieces `def`'s talk may offer to teach: approved ones, the player's own, and the teacher's pick; a draft only on
    * the plain dev server or for a power user (the drafts switch alone does not make a character teach one).
    */
-  private teachable(def: CharacterDef): string[] {
+  private teachable(def: CharacterDef, { withPartsOff = false }: { withPartsOff?: boolean } = {}): string[] {
     const context = contextOf(this);
     const drafts = context.flags.draftsShown || seesAllOfKeri(this);
     const offer = (piece: string): 'approved' | 'draft' | undefined => {
       const found = context.pieces.find(piece);
       // a whole song is taught only whole: not while the student has a part of it off (its chart then has an id of its own)
-      if (!found || found.chart.id !== piece) return undefined;
+      if (!found || (found.chart.id !== piece && !withPartsOff)) return undefined;
       return found.status === 'approved' || found.own === true || drafts ? 'approved' : 'draft';
     };
     return teachablePieces(CHARACTERS.get(def.id) ?? def, this.curriculum ?? undefined, offer);
@@ -2654,12 +2654,12 @@ export class AdventureScene extends PixelScene {
     return { questions, movePairs, piece: first.turn.piece, heardOn: new Map(book.map((b) => [b.pair, b.heardOn])), ...(concept ? { concept, made: madeLevelsOf(asked), warmUpBook: askable.map(({ pair, chart }) => { const hand = handOf(pair.piece); return { pair, chart, ...(hand ? { hand } : {}) }; }) } : {}) };
   }
 
-  /** The whole song `def` teaches, once the student has learned it (ft_1_36.AC19); null without one, with a part of it off, or with a teacher's pick in its tunes' place. */
+  /** The whole song `def` teaches, once the student has learned it (ft_1_36.AC19); every part of it, also one the student switched off for playing; null without one, or with a teacher's pick in its tunes' place. */
   private wholeSongOf(def: CharacterDef, world: WorldState): Chart | null {
-    const { profiles, pieces } = contextOf(this);
+    const { profiles, songs } = contextOf(this);
     const id = Object.values((CHARACTERS.get(def.id) ?? def).phrases).flatMap((tunes) => tunes ?? []).find((tune) => songIdOfChart(tune) !== null);
-    if (id === undefined || castTeachPiece(this.curriculum ?? undefined, def.id, id) !== id || !this.teachable(def).includes(id)) return null;
-    const chart = pieces.find(id)?.chart;
+    if (id === undefined || castTeachPiece(this.curriculum ?? undefined, def.id, id) !== id || !this.teachable(def, { withPartsOff: true }).includes(id)) return null;
+    const chart = songs.everyPartChart(id);
     return chart && (world.met[def.id]?.taught.includes(id) === true || pieceLearned(chart, profiles.learnProgressOf(id), profiles.learnSettings)) ? chart : null;
   }
 
@@ -3103,9 +3103,9 @@ export class AdventureScene extends PixelScene {
 
   /** The Notes spots of its piece that an answer played right are cleared, as a Notes run clears them (ft_1_52 rule 10); a made pair's piece has none. */
   private clearAnswered(events: readonly JudgeEvent[], turn: TurnCharts): void {
-    const { profiles, pieces } = contextOf(this);
+    const { profiles, pieces, songs } = contextOf(this);
     const progress = profiles.profile.learning?.[turn.piece];
-    const chart = pieces.find(turn.piece)?.chart;
+    const chart = songs.everyPartChart(turn.piece) ?? pieces.find(turn.piece)?.chart;
     if (!progress?.spots || !chart) return;
     const left = spotsAfterAnswer(chart, turn, progress.spots, events);
     if (left.length < progress.spots.length) void this.watchSave(`learn:${turn.piece}`, profiles.saveLearnProgress(turn.piece, withSpots(progress, left)));

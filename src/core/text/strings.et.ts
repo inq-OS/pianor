@@ -191,6 +191,7 @@ export const stringsEt: Record<StringKey, string> = {
   'song.lastPart': 'Üks osa peab jääma sisse.',
   'song.switchGroupOff': 'Rühmaga koos väljas',
   'song.groupOff': 'Selle rühm on välja lülitatud.',
+  'song.starsWait': 'Tärnid: kõik osad sees.',
   'song.add': 'Lisa',
   'song.rename': 'Nimi',
   'song.move': 'Liiguta',

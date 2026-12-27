@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { keyName, meterName, pieceOutline, rowPlay, shownRows, startFolded } from './outline.ts';
 import { resolveSong, type PieceFacts } from './resolve.ts';
 import { songSchema } from './schema.ts';
-import { keepOnePartOn, keepsLastPartOn, labelOn, setLabelOn, setPartOn } from './switches.ts';
+import { keepOnePartOn, keepsLastPartOn, labelCount, pressLabel, setLabelOn, setPartOn } from './switches.ts';
 
 const facts = (title: string, bars: number, phrases: [number, number][] = []): PieceFacts => ({
   title, bars, bpm: 80, key: { fifths: 0, mode: 'major' }, meter: { num: 4, den: 4 },
@@ -97,9 +97,24 @@ describe('the switches of a song', () => {
   it('ft_1_36.AC20 turns every part with a label on or off at once, keeping the last written part on', () => {
     const all = rows();
     expect(setLabelOn(all, [], 'chorus', false)).toEqual({ off: ['b', 'c'], changed: true });
-    expect(labelOn(all, ['b', 'c'], 'chorus')).toBe(false);
+    expect(labelCount(all, ['b', 'c'], 'chorus')).toEqual({ on: 0, of: 2 });
     expect(setLabelOn(all, ['b', 'c'], 'chorus', true)).toEqual({ off: [], changed: true });
     // with the chorus off, turning off every verse leaves the link, the last written part, on
     expect(setLabelOn(all, ['b', 'c'], 'verse', false)).toEqual({ off: ['b', 'c', 'a'], changed: true });
+  });
+
+  it('ft_1_36.AC20 a mixed choice of a label comes back by a third press: all on, all off, as it was; any other switch forgets it', () => {
+    const all = rows(), press = (off: readonly string[], mix: Parameters<typeof pressLabel>[3]) => pressLabel(all, off, 'chorus', mix);
+    expect(labelCount(all, ['b'], 'chorus')).toEqual({ on: 1, of: 2 });
+    const on = press(['b'], null);
+    expect(on.off).toEqual([]);
+    const off = press(on.off, on.mix);
+    expect(off.off).toEqual(['b', 'c']);
+    expect(press(off.off, off.mix)).toMatchObject({ off: ['b'], changed: true, mix: null });
+    // a verse switched off in between: the next press turns the chorus on as ever
+    expect(press([...off.off, 'l'], off.mix)).toMatchObject({ off: ['l'], mix: null });
+    // a choice that was not mixed goes on and off only
+    const plain = press([], null);
+    expect(press(plain.off, plain.mix).off).toEqual([]);
   });
 });
