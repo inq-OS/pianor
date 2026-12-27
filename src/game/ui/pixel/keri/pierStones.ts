@@ -1,3 +1,4 @@
+import { clamp01 } from '../paint/ease.ts';
 import { hash2 } from '../paint/noise.ts';
 import type { V3 } from '../paint/stage.ts';
 import type { Flat } from './plazaBuild.ts';
@@ -5,8 +6,8 @@ import type { Flat } from './plazaBuild.ts';
 /**
  * The way under the water. Over it there is no stair anyone built, only fallen rocks that happen to serve as one: from the
  * third step of the pier's stairs they lead back along its foot, turn, and come down to the sea. Only who stands on the last of
- * them sees what they hide: under the water a real stair begins, old and worn, and goes down into the dark. The pier's picture
- * shows the rocks alone, the look down from them (`pierDown.ts`) both, and the cavern's picture carries the stair on to the bed.
+ * them sees what they hide: under the water a real stair begins, old and worn, and curls round the platform's foot down into the dark. The pier's picture
+ * shows the rocks alone, the look down from them (`pierDown.ts`) both.
  */
 
 /** A rock: its middle on the ground, how high its top lies over the sea and half its width, all in metres. */
@@ -23,10 +24,21 @@ export const WAY: readonly Stone[] = [...FALLEN, ...STONES];
 /** How far a place on the water lies from the nearest of the rocks, over it or under it. */
 export const offStones = (x: number, z: number): number => Math.min(...WAY.map(({ at, r }) => Math.hypot(x - at[0], z - at[1]) - r));
 
-/** The old stair, in metres: the middle of its first step's back edge and how deep that lies, half its width, how long a step is and how far it falls, which way it goes (0 is the picture's right, a quarter turn toward the viewer), and how many steps reach the bed. */
-export const FLIGHT = { from: [45.62, -103.62] as Flat, top: -0.22, half: 0.8, tread: 0.62, fall: 0.279, turn: 61 * (Math.PI / 180), steps: 15 } as const;
-/** A place on it: `k` steps along, `side` from -1 (its left, seen by who looks at the pier) to 1. */
-export const onFlight = (k: number, side: number): Flat => { const c = Math.cos(FLIGHT.turn), s = Math.sin(FLIGHT.turn), far = k * FLIGHT.tread, out = side * FLIGHT.half; return [FLIGHT.from[0] + far * c + out * s, FLIGHT.from[1] - far * s + out * c]; };
+/** The old stair, in metres: the middle of its first step's back edge and how deep that lies, half its width, how long a step is in its middle and how far it falls, and how many are laid. */
+export const FLIGHT = { from: [45.62, -103.62] as Flat, top: -0.2, half: 0.78, tread: 0.66, fall: 0.24, steps: 11 } as const;
+/** Which way it goes after `k` steps (0 is the picture's right, a quarter turn toward the viewer): away from the rocks at first, then round along the platform's foot. */
+const turnAt = (k: number): number => (52 - 66 * clamp01(k / 5.5) ** 0.8) * (Math.PI / 180);
+/** Its middle line, a tenth of a step at a time, from just behind the first step on. */
+const MIDDLE: readonly Flat[] = ((): Flat[] => {
+  const line: Flat[] = [FLIGHT.from], bit = FLIGHT.tread / 10;
+  for (let i = 0; i < 10 * (FLIGHT.steps + 1); i++) { const [x, z] = line[i]!, a = turnAt(i / 10); line.push([x + bit * Math.cos(a), z - bit * Math.sin(a)]); }
+  return line;
+})();
+/** A place on it: `k` steps along, `side` from -1 (the outer edge, nearer the viewer) to 1 (the platform's). */
+export function onFlight(k: number, side: number): Flat {
+  const at = Math.max(0, Math.min(MIDDLE.length - 2, Math.floor(k * 10))), t = k * 10 - at, [a, b] = [MIDDLE[at]!, MIDDLE[at + 1]!], turn = turnAt(k), out = side * FLIGHT.half;
+  return [a[0] + (b[0] - a[0]) * t + out * Math.sin(turn), a[1] + (b[1] - a[1]) * t + out * Math.cos(turn)];
+}
 
 /** A rock's outline: few and uneven sides, widest below its top, the top broken off askew. `ring` is its corner `k` at a height, `out` half widths from its middle, `slope` how much of the top's tilt it takes. */
 export function rockRing({ at: [x0, z0], r }: Stone, seed: number): { sides: number; ring: (k: number, out: number, y: number, slope: number) => V3 } {

@@ -3,7 +3,7 @@ import { clamp01, smoothstep } from '../paint/ease.ts';
 import { fbm, hash2, noise2 } from '../paint/noise.ts';
 import { dot, Stage, viewFrom, type V3 } from '../paint/stage.ts';
 import { F, of, SHARED } from './pierInks.ts';
-import { buildPier, MADE, oldFlight, openArch, SUN } from './pierShape.ts';
+import { buildPier, MADE, oldFlight, ON_STAIR, openArch, SUN } from './pierShape.ts';
 import { seaUnder } from './pierStage.ts';
 
 /**
@@ -16,8 +16,8 @@ export const DOWN_W = 640, DOWN_H = 360;
 const W = DOWN_W, H = DOWN_H;
 /** Over the water before the heap, looking steeply down and in toward the platform. */
 export const downView = (): ReturnType<typeof viewFrom> => viewFrom([46.05, 5.6, -109.6], [46.05, 0, -104], 700, 316, 138);
-/** How many metres down the last of a step can be made out: under five feet. */
-export const SIGHT = 1.45;
+/** How many metres down the last of a step can be made out: about five feet. */
+export const SIGHT = 1.7;
 
 const light = (c: number): number => 0.3 * ((c >> 16) & 255) + 0.59 * ((c >> 8) & 255) + 0.11 * (c & 255), day = SHARED.at('day');
 /** The water from the black of the deep to foam. */
@@ -51,7 +51,9 @@ function rockLight(stage: Stage, i: number): number {
   const top = made === MADE.hewn || made === MADE.floor, u = top ? px : px + 0.7 * pz, v = top ? pz : py, turn = 0.5 + hash2(part, 1, 865), a = u * Math.cos(turn) + v * Math.sin(turn), b = v * Math.cos(turn) - u * Math.sin(turn);
   const stroke = fbm(a * 3 + part, b * 15, 2, 866) - 0.5, bend = noise2(a * 2.6 + part, b * 2.6, 867), plane = Math.floor(2.7 * noise2(a * 1.9 + 7 * part, b * 1.9, 868) * 1.6), crack = Math.abs(bend - 0.5) < 0.012 && noise2(a * 1.3, b * 1.3 + part, 869) > 0.42;
   const base = top ? 0.72 : 0.16 + 0.42 * Math.max(0, sun);
-  return (crack ? base - 0.4 : base + 0.13 * (hash2(plane, part, 870) - 0.5) * 2 * (top ? 1 : 0.7)) + 0.3 * stroke;
+  // a step lies in the shade of the one before it at its back and is worn pale along its front
+  const along = stage.uv[i * 2]! - ON_STAIR, step = made === MADE.hewn && along >= 0 ? 0.2 * smoothstep(0.8, 0.94, along) - 0.5 * smoothstep(0.24, 0.1, along) : 0;
+  return step + (crack ? base - 0.4 : base + 0.13 * (hash2(plane, part, 870) - 0.5) * 2 * (top ? 1 : 0.7)) + 0.3 * stroke;
 }
 function stoneAt(stage: Stage, i: number, x: number, y: number): number {
   const up = height(stage, i), made = stage.made[i]!, t = rockLight(stage, i), reach = 0.16 + 0.12 * noise2(x / 14, y / 14, 871);
@@ -64,7 +66,7 @@ function stoneAt(stage: Stage, i: number, x: number, y: number): number {
 function waterAt(stage: Stage, sea: readonly (V3 | undefined)[], x: number, y: number): number {
   const at = look(stage, x, y, 7, 26, 4.5), g = sea[y * W + x], under = stage.made[at] ? -height(stage, at) : 9, wide = noise2(x / 60, y / 26, 874) - 0.5, drag = noise2(x / 17, y / 2.2, 875) - 0.5;
   // open water: blue where it is seen flat, black where one looks straight down into it
-  let t = 0.42 - 0.38 * smoothstep(30, 350, y + 90 * wide + 40 - 0.16 * Math.abs(x - 370)) + 0.14 * drag;
+  let t = 0.42 - 0.38 * smoothstep(30, 350, y + 90 * wide + 40 - 0.1 * Math.abs(x - 370)) + 0.14 * drag;
   const clear = clamp01(1 - Math.max(0, under) / SIGHT + 0.16 * drag);
   if (clear > 0) {
     const top = stage.made[at] === MADE.hewn, stone = clamp01(rockLight(stage, at) + (top ? 0.1 + 0.24 * net(x, y) + 0.3 * nosed(stage, at) : -0.16));
@@ -101,7 +103,7 @@ function edges(stage: Stage, pic: Uint8Array): void {
 /** A breath that comes up out of the dark, wider apart and larger the nearer it is to the air. */
 function bubbles(put: (x: number, y: number, t: number) => void): void {
   for (let k = 0; k < 9; k++) {
-    const y = 338 - 15 * k - 6 * hash2(k, 1, 883), x = 436 + 7 * Math.sin(k * 1.4) + 5 * hash2(k, 2, 883), r = 1.1 + 0.34 * k * (0.6 + 0.6 * hash2(k, 3, 883));
+    const y = 338 - 15 * k - 6 * hash2(k, 1, 883), x = 592 + 7 * Math.sin(k * 1.4) + 5 * hash2(k, 2, 883), r = 1.1 + 0.34 * k * (0.6 + 0.6 * hash2(k, 3, 883));
     for (let a = 0; a < 6.3; a += 0.15) put(x + r * Math.cos(a), y + r * Math.sin(a), a > 3.3 && a < 5.3 ? 0.95 : 0.4 + 0.03 * k);
     if (r > 2) put(x - r * 0.4, y - r * 0.4, 1);
   }

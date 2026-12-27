@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { seen } from '../paint/stage.ts';
 import { DOWN_W, downView, paintPierDown, SIGHT } from './pierDown.ts';
 import { SHARED } from './pierInks.ts';
+import { rimAt, STATUE } from './pierShape.ts';
 import { FLIGHT, onFlight, STONES } from './pierStones.ts';
 
 describe('the look down from the rocks without the diving gear', () => {
@@ -19,7 +20,14 @@ describe('the look down from the rocks without the diving gear', () => {
     const steps = [0, 1, 2, 3].map((k) => { const [x, z] = onFlight(k + 0.55, 0), [px, py] = seen(downView(), [x, deep(k), z]); return light(px, py); });
     steps.slice(1).forEach((t, k) => { expect(t).toBeLessThan(steps[k]!); });
     expect(steps[0]!).toBeGreaterThan(1.3 * light(560, 160));
-    expect(-deep(5)).toBeGreaterThan(SIGHT);
+    expect(-deep(7)).toBeGreaterThan(SIGHT);
     for (const x of [120, 240, 520]) expect(light(x, 348)).toBeLessThan(0.45 * steps[0]!);
+  });
+
+  it('curls round to the right, clear of the platform, instead of coming at the viewer', () => {
+    const way = [0, 1, 2, 3, 4, 5, 6].map((k) => { const [x, z] = onFlight(k, 0); return seen(downView(), [x, deep(k), z]); }), slope = (k: number): number => (way[k + 1]![1] - way[k]![1]) / (way[k + 1]![0] - way[k]![0]);
+    expect(slope(0)).toBeGreaterThan(0.6);
+    expect(Math.abs(slope(5))).toBeLessThan(0.25);
+    for (let k = 0; k <= FLIGHT.steps; k++) { const [x, z] = onFlight(k, 1), dx = x - STATUE[0], dz = z - STATUE[1]; expect(Math.hypot(dx, dz)).toBeGreaterThan(rimAt(Math.atan2(dz, dx)) + 0.1); }
   });
 });

@@ -34,4 +34,4 @@ TODO(painter, R2): join the two: a press on the rocks beside the pier's stairs l
 
 ## For later play: the cavern's mouth
 
-`shelf/src/game/ui/pixel/keri/deepPicture.ts` and `deepThings.ts`: the dark mouth in the foot of the statue's boulder, worn steps going up into it, the old stair coming down beside it, uneven, as if carved from the rock. Treasures lie inside the cavern, never outside it. Its stair is the lower part of the one that begins under the pier's rocks: `FLIGHT` in `pierStones.ts` holds the numbers of both in metres (step length, drop, width, direction). It paints from the modules above, moved back to the same path.
+`shelf/src/game/ui/pixel/keri/deepPicture.ts` and `deepThings.ts`: the dark mouth in the foot of the statue's boulder, worn steps going up into it, the old stair coming down beside it, uneven, as if carved from the rock. Treasures lie inside the cavern, never outside it. Its stair is the last run of the one that begins under the pier's rocks (`pierStones.ts`) and curls round the platform's foot; `FLIGHT` in the picture's file holds its own metres. It paints from the modules above, moved back to the same path.

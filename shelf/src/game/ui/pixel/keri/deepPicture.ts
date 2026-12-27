@@ -6,7 +6,6 @@ import { cup, cups, fan, fingers, fish, fringe, kelp, star, tube } from './deepG
 import { brushed, deepPalette, F, of, type DeepPicture } from './deepInks.ts';
 import { along, DEEP_H, DEEP_W, paintSlab, type Point, type Put, type Slab } from './deepRock.ts';
 import { anchor, crab, fill, helmeted } from './deepThings.ts';
-import { FLIGHT } from './pierStones.ts';
 import { sand, shade, shafts, water, type Pool, type Shaft } from './deepWater.ts';
 
 /**
@@ -73,7 +72,8 @@ function hewnStair(put: Put, s: Hewn, seed: number): void {
   });
 }
 
-/** The old stair under the pier's rocks (`FLIGHT` in `pierStones.ts`), carried on to the bed; its lowest step's middle lies at `FOOT`. */
+/** The old stair that begins under the pier's rocks (`pierStones.ts`), its last run down to the bed, in metres; its lowest step's middle lies at `FOOT`. */
+const FLIGHT = { half: 0.8, tread: 0.62, fall: 0.279, turn: 61 * (Math.PI / 180), steps: 15 } as const;
 const FOOT: Point = [226, 172];
 /** The steps' front edges from the top down, the lowest one's middle at the `foot`; farther up is farther off, so a metre is shorter there. */
 function flight(): (readonly [number, number, number, number])[] {

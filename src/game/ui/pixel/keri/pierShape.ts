@@ -164,17 +164,19 @@ function rock(b: Build, stone: Stone, seed: number): void {
 }
 
 /** The old stair under the water: long worn slabs, trodden hollow, none quite in line with the next. Only the look down from the rocks lays it (`pierDown.ts`): the pier's picture gives nothing away. */
+/** What a tread's `u` counts from: this at its back, one more at its front edge. */
+export const ON_STAIR = 100;
 export function oldFlight(b: Build): void {
   const off = (k: number, n: number): number => hash2(k, n, 795) - 0.5;
   for (let k = 0; k < FLIGHT.steps; k++) {
     const top = b.part(), front = b.part(), y = FLIGHT.top - k * FLIGHT.fall, left = -1 + 0.16 * off(k, 1), right = 1 + 0.16 * off(k, 2), bits = 8;
     const edge = (e: number, along: number, high: number): V3 => { const side = left + ((right - left) * e) / bits, [x, z] = onFlight(k + along, side); return [x, high - 0.05 * Math.max(0, 1 - side * side) + 0.03 * off(k, 3) * side, z]; }, nose = (e: number): number => 1.04 + 0.1 * (noise2(e / 2.2, k, 796) - 0.5);
     for (let e = 0; e < bits; e++) {
-      const c = (p: V3, n: V3): Corner => corner(p, p[0], p[2], n), out: V3 = [Math.cos(FLIGHT.turn), 0, -Math.sin(FLIGHT.turn)];
-      b.quad(c(edge(e, -0.05, y), UP), c(edge(e + 1, -0.05, y), UP), c(edge(e + 1, nose(e + 1), y), UP), c(edge(e, nose(e), y), UP), MADE.hewn, top);
+      const c = (p: V3, n: V3, u = 0): Corner => corner(p, u, 0, n), ahead = sub(edge(e, 1, 0), edge(e, 0, 0)), out = norm([ahead[0], 0, ahead[2]]);
+      b.quad(c(edge(e, -0.05, y), UP, ON_STAIR), c(edge(e + 1, -0.05, y), UP, ON_STAIR), c(edge(e + 1, nose(e + 1), y), UP, ON_STAIR + 1), c(edge(e, nose(e), y), UP, ON_STAIR + 1), MADE.hewn, top);
       b.quad(c(edge(e, nose(e), y), out), c(edge(e + 1, nose(e + 1), y), out), c(edge(e + 1, nose(e + 1), y - 0.5), out), c(edge(e, nose(e), y - 0.5), out), MADE.hewnSide, front);
     }
-    for (const e of [0, bits]) { const way: V3 = [Math.sin(FLIGHT.turn) * (e ? 1 : -1), 0, Math.cos(FLIGHT.turn) * (e ? 1 : -1)], c = (p: V3): Corner => corner(p, p[0], p[1], way); b.quad(c(edge(e, -0.05, y)), c(edge(e, nose(e), y)), c(edge(e, nose(e), y - 1)), c(edge(e, -0.05, y - 1)), MADE.hewnSide, front); }
+    for (const e of [0, bits]) { const over = sub(edge(e, 0.5, 0), edge(bits / 2, 0.5, 0)), way = norm([over[0], 0, over[2]]), c = (p: V3): Corner => corner(p, p[0], p[1], way); b.quad(c(edge(e, -0.05, y)), c(edge(e, nose(e), y)), c(edge(e, nose(e), y - 1)), c(edge(e, -0.05, y - 1)), MADE.hewnSide, front); }
   }
 }
 
