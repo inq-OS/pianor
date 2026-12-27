@@ -26,7 +26,12 @@ export function stopsInBar(chart: Chart, events: readonly JudgeEvent[], bar: num
   const points = onsetsOf(chart, [...lastKeys.values()]);
   const unmeasured = new Set([...firstKeys].flatMap(([step, e]) => (e.type === 'NoteJudged' && e.verdict === 'correct' && e.intervalErrorMs === null ? [lastKeys.get(step)!.timeMs] : [])));
   const before = new Map(points.slice(1).map((point, i) => [point, points[i]!]));
-  const gaps = gapsOf(points, wrongTimes(events)).filter(({ to }) => !unmeasured.has(to.timeMs) && to.timeMs - before.get(to)!.timeMs < STOP_RULES.awayMs);
+  // a note under a fermata is held as long as the student likes
+  const held = chart.notes.filter((n) => n.articulations?.includes('fermata')).map((n) => n.tick);
+  const gaps = gapsOf(points, wrongTimes(events)).filter(({ to }) => {
+    const from = before.get(to)!;
+    return !unmeasured.has(to.timeMs) && to.timeMs - from.timeMs < STOP_RULES.awayMs && !held.some((tick) => tick >= from.tick && tick < to.tick);
+  });
   if (gaps.length < STOP_RULES.minGaps) return [];
   const usual = median(gaps.map((gap) => gap.pace));
   return gaps.filter(({ pace, to }) => to.bar === bar && pace >= usual * TEMPO_RULES.haltFactor).map(({ to }) => to.tick - start);

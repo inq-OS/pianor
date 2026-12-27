@@ -150,7 +150,7 @@ test.describe('practice analysis (core_10)', () => {
     await waitForScene(page, 'analyze');
     if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/analyze-stops.png` });
     const texts = await sceneTexts(page, 'analyze');
-    expect(texts).toEqual(expect.arrayContaining(['Bars 2-3', 'Bar 3: stopped in 3 of 4 plays']));
+    expect(texts).toEqual(expect.arrayContaining(['Bars 2-3', 'Bar 3: stopped 3/4 plays']));
     const index = await page.evaluate(() => (window.__game.scene.getScene('analyze').buttons as { options: { label: string } }[]).findIndex((b) => b.options.label.startsWith('Practice')));
     await clickButton(page, 'analyze', index);
     await waitForScene(page, 'practice');
@@ -177,7 +177,7 @@ test.describe('practice analysis (core_10)', () => {
     expect(stops).toEqual([[2, 0], [2, 0]]);
     await press(page, 'Analyze');
     await waitForScene(page, 'analyze');
-    expect(await sceneTexts(page, 'analyze')).toEqual(expect.arrayContaining(['Bars 2-3', 'Bar 3: stopped in 2 of 2 plays']));
+    expect(await sceneTexts(page, 'analyze')).toEqual(expect.arrayContaining(['Bars 2-3', 'Bar 3: stopped 2/2 plays']));
     expectNoErrors(errors);
   });
 });

@@ -230,7 +230,7 @@ export class AnalyzeScene extends PixelScene {
     const said = [...(stopped ? [t('analyze.stopped', { n, times: stopped.times, of: stopped.of })] : []), ...(short ? [t('analyze.cutShort', { n, short })] : [])];
     const below = layout.cards[Math.max(0, sections.length - 1)]!;
     let y = below.y + below.h + 6;
-    for (const line of said) y += this.label(below.x, y, line, C.white, { maxWidth: below.w }).height + 3;
+    for (const line of said) y += this.label(below.x, y, line, C.white, { maxWidth: below.w }).height + 1;
     this.drawGraph(layout.plot, hottest, plays);
   }
 

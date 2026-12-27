@@ -66,6 +66,12 @@ describe('stopsInBar (core_10.AC10)', () => {
     expect(two.bars.map((_, bar) => stopsInBar(two, events, bar))).toEqual([[], [1440], [], []]);
   });
 
+  it('core_10.AC10 a note held under a fermata is no stop', () => {
+    const held = { ...chart, notes: chart.notes.map((n, i) => (i === 5 ? { ...n, articulations: ['fermata' as const] } : n)) };
+    const events = play(new WaitMode(held), times(beat, { 6: 4 * beat, 10: 4 * beat }));
+    expect(held.bars.map((_, bar) => stopsInBar(held, events, bar))).toEqual([[], [], [960], []]);
+  });
+
   it('core_10.AC10 says nothing before the play has a pace', () => {
     const events = play(new WaitMode(chart), times(beat, { 2: 4 * beat }));
     expect(stopsInBar(chart, events.slice(0, 3), 0)).toEqual([]);

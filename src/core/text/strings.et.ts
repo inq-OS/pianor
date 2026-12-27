@@ -1210,7 +1210,7 @@ export const stringsEt: Record<StringKey, string> = {
   'analyze.bar': 'Takt {n}',
   'analyze.practise': 'Harjuta {percent}%',
   'analyze.graph': 'Takt {n}: % kohe õigesti',
-  'analyze.stopped': 'Takt {n}: {of} mängust {times} peatusega',
+  'analyze.stopped': 'Takt {n}: peatus {times}/{of} korda',
   'analyze.cutShort': 'Takt {n}: liiga lühikesi noote {short}',
   'analyze.graphEmpty': 'Seda takti pole veel mängitud.',
   'practice.whole': 'Kogu lugu',
