@@ -420,7 +420,8 @@ class ScoreReader {
   readonly slurs: { start: number; end: number }[] = [];
   /** Slurs started and not yet stopped, by part and slur number (MusicXML pairs them so, across voices and staves). */
   readonly openSlurs = new Map<string, number>();
-  endings = false;
+  /** The starts and ends of the endings' brackets (core_09.AC45) as written, each by its number ("1", "1, 2"). */
+  readonly endings: { number: string; bar: number; start: boolean }[] = [];
   readonly pageStarts = new Set<number>([0]);
   readonly systemStarts = new Set<number>([0]);
   readonly sectionEnds = new Set<number>();
@@ -740,7 +741,8 @@ class ScoreReader {
     }
     if (direction === 'forward') this.repeatStarts.push(this.measure);
     if (direction === 'backward') this.repeatEnds.push(this.measure);
-    if (child(el, 'ending')) this.endings = true;
+    const ending = child(el, 'ending')?.attrs;
+    if (ending) this.endings.push({ number: (ending.number ?? '').replace(/[.\s]/g, ''), bar: this.measure, start: ending.type === 'start' });
   }
 
   /** Where a note's head sits and its stem ends, in tenths up from its staff's top line (`fingerHeads`). */
@@ -1460,6 +1462,7 @@ function emptyRepeatSeams(r: ScoreReader): void {
   const renumber = (list: number[], f: (m: number) => number) => list.splice(0, list.length, ...list.map(f));
   renumber(r.repeatStarts, to);
   renumber(r.repeatEnds, toEnd);
+  for (const x of r.endings) x.bar = (x.start ? to : toEnd)(x.bar);
   for (const [set, f] of [[r.pageStarts, to], [r.systemStarts, to], [r.meterShown, to], [r.numberGaps, to], [r.octaveShifts, to], [r.lateParts, to], [r.newPages, to], [r.shortSystems, to], [r.courtesyBars, to], [r.staffKeys, to], [r.sectionEnds, toEnd], [r.finalBars, toEnd]] as const) {
     const next = [...set].map(f);
     set.clear();
@@ -1691,13 +1694,13 @@ function withBarSigns(r: ScoreReader, chart: Chart, ids: ReadonlyMap<string, str
  * The signs of the road (core_09.AC91), each once, at the bar they start or end; left out with a warning when they do not
  * make a road the piece can play. Of two codas drawn with no *To Coda*, the first is where the player leaves.
  */
-function readRoadMap(r: ScoreReader, repeats: Chart['repeats']): Chart['roadMap'] {
+function readRoadMap(r: ScoreReader, { repeats, whole }: ReturnType<typeof readRepeats>): Chart['roadMap'] {
   const lost = (): undefined => {
     r.warn.add('jumps (D.C., D.S., Fine, Coda) not kept: the bars count once, as written');
   };
   if (r.road.length === 0) return undefined;
-  // with the endings left out (`readRepeats`) the way back would play both
-  if (r.endings || r.road.some((x) => x.sign === 'fine' && beforePickup(r, x))) return lost();
+  // with endings left out (`readRepeats`) the way back would play them all
+  if (!whole || r.road.some((x) => x.sign === 'fine' && beforePickup(r, x))) return lost();
   const signs: RoadMark[] = [];
   const add = (sign: RoadSign, bar: number) => {
     if (!signs.some((s) => s.sign === sign && s.bar === bar)) signs.push({ sign, bar });
@@ -1714,20 +1717,48 @@ function readRoadMap(r: ScoreReader, repeats: Chart['repeats']): Chart['roadMap'
   return lost();
 }
 
-/** Plain repeat pairs that follow each other; with first and second endings the written bars count once. */
-function readRepeats(r: ScoreReader): Chart['repeats'] {
-  if (r.repeatEnds.length === 0) return undefined;
-  if (r.endings) {
-    r.warn.add('repeats with first and second endings not kept: the bars count once, as written');
-    return undefined;
-  }
+/** The bars under each ending's bracket, in order. A bracket with no end holds one bar, a first ending's runs to its repeat sign. */
+function endingSpans(r: ScoreReader): { number: string; startBar: number; endBar: number }[] {
+  // every part writes the bracket: each start counts once
+  const starts = r.endings.filter((x, i) => x.start && r.endings.findIndex((y) => y.start && y.bar === x.bar) === i).sort((a, b) => a.bar - b.bar);
+  const stops = r.endings.filter((x) => !x.start).map((x) => x.bar);
+  return starts.map(({ number, bar }, i) => {
+    const before = starts[i + 1]?.bar ?? Infinity;
+    const firstOf = (bars: number[]) => bars.filter((b) => b >= bar && b < before).sort((a, b) => a - b)[0];
+    return { number, startBar: bar, endBar: firstOf(stops) ?? (number === '1' ? firstOf(r.repeatEnds) : undefined) ?? bar };
+  });
+}
+
+/**
+ * Repeat pairs that follow each other, with their first and second endings (core_09.AC45). After a first
+ * ending with no bracket after it the next bar is the second, as the second time goes on there. A repeat with other endings
+ * (a third, a second with no first) is not kept, and its bars count once, as written; `whole` says whether every repeat is.
+ */
+function readRepeats(r: ScoreReader): { repeats: Chart['repeats']; whole: boolean } {
+  const spans = endingSpans(r);
   const pairs: NonNullable<Chart['repeats']> = [];
+  const read = new Set<(typeof spans)[number]>();
   let from = 0;
-  for (const end of [...new Set(r.repeatEnds)].sort((a, b) => a - b)) {
-    pairs.push({ startBar: Math.max(from, ...r.repeatStarts.filter((s) => s >= from && s <= end)), endBar: end });
-    from = end + 1;
+  for (const endBar of [...new Set(r.repeatEnds)].sort((a, b) => a - b)) {
+    const startBar = Math.max(from, ...r.repeatStarts.filter((s) => s >= from && s <= endBar));
+    from = endBar + 1;
+    const inside = spans.filter((s) => s.startBar <= endBar && s.endBar >= startBar);
+    const [first] = inside, next = spans.find((s) => s.startBar === endBar + 1);
+    if (!first && (!next || next.number === '1')) {
+      pairs.push({ startBar, endBar });
+      continue;
+    }
+    const second = next ?? (endBar + 1 < r.measureCount && !r.repeatStarts.includes(endBar + 1) ? { number: '2', startBar: endBar + 1, endBar: endBar + 1 } : undefined);
+    if (inside.length > 1 || first?.number !== '1' || first.startBar < startBar || first.endBar !== endBar || second?.number !== '2') continue;
+    // a repeat sign at the end of the second ending leads to a third time
+    if (r.repeatEnds.some((b) => b >= second.startBar && b <= second.endBar)) continue;
+    pairs.push({ startBar, endBar, endings: { first: { startBar: first.startBar, endBar }, second: { startBar: second.startBar, endBar: second.endBar } } });
+    read.add(first).add(second);
+    from = second.endBar + 1;
   }
-  return pairs;
+  const whole = spans.every((s) => read.has(s));
+  if (!whole) r.warn.add('repeats with endings other than a first and a second not kept: their bars count once, as written');
+  return { repeats: pairs.length > 0 ? pairs : undefined, whole };
 }
 
 function tempoMapOf(r: ScoreReader, at: (mk: Mark<unknown>) => number): Chart['tempoMap'] {
@@ -2059,8 +2090,9 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
   settleSigns(r, notes);
   applyDynamics(r, notes, ids, at);
   const directions = [...chartHairpins(r, ids, bars.at(-1)!.endTick, at), ...chartWords(r, ids, bars.at(-1)!.endTick, at), ...chartPedals(r, ids, bars.at(-1)!.endTick, at), ...chartOctaves(r, ids, bars.at(-1)!.endTick, at), ...chartChords(r, ids, bars.at(-1)!.endTick, at)].sort((a, b) => a.startTick - b.startTick);
-  const repeats = readRepeats(r);
-  const roadMap = readRoadMap(r, repeats);
+  const kept = readRepeats(r);
+  const { repeats } = kept;
+  const roadMap = readRoadMap(r, kept);
   const meterMap = changeMap(
     r.meters.map((mk) => ({ tick: at(mk), value: mk.value })),
     meterAt(0),

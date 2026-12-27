@@ -1,4 +1,4 @@
-// Covers core_09.AC84, core_09.AC86, core_09.AC87, core_09.AC88, core_09.AC101 to core_09.AC104.
+// Covers core_09.AC47, core_09.AC48, core_09.AC84, core_09.AC86, core_09.AC87, core_09.AC88, core_09.AC101 to core_09.AC104.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { expectNoErrors, openGame, openPiece, playWithVirtualPiano, results, toScoreScreen } from './helpers';
@@ -85,6 +85,32 @@ test.describe('signs on the staff (core_09)', () => {
     const at = await page.evaluate(() => window.__game.scene.getScene('practice').playSession.chart.notes.map((n: { midi: number; tick: number }) => [n.tick, n.midi]) as [number, number][]);
     expect(at.at(-1)![0]).toBe(11 * 1920);
     for (const tick of [...new Set(at.map(([t]) => t))]) await playWithVirtualPiano(page, at.filter(([t]) => t === tick).map(([, midi]) => midi));
+    await toScoreScreen(page);
+    expect(await results(page)).toMatchObject({ mistakes: 0 });
+    expectNoErrors(errors);
+  });
+
+  test('(core_09.AC47, core_09.AC48) the cursor goes back after the first ending and over it to the second, and the piece plays to its end', async ({ page }) => {
+    const errors = await openGame(page);
+    await openPiece(page, 'Ending Sampler');
+    const brackets = await page.evaluate(() => (window.__game.scene.getScene('practice').playSession.staffView.layout.endings as { number: number }[]).map((e) => e.number));
+    expect(brackets).toEqual([1, 2]);
+    /** The written bar (from 1) the cursor stands in, read from the staff. */
+    const cursorBar = () => page.evaluate(() => {
+      const { staffView, written } = window.__game.scene.getScene('practice').playSession as unknown as { staffView: { cursors: Set<number> }; written: { notes: { bar: number }[] } };
+      return Math.min(...[...staffView.cursors].map((i) => written.notes[i]!.bar)) + 1;
+    });
+    const at = await page.evaluate(() => window.__game.scene.getScene('practice').playSession.chart.notes.map((n: { midi: number; tick: number }) => [n.tick, n.midi]) as [number, number][]);
+    const bars: number[] = [];
+    for (const tick of [...new Set(at.map(([t]) => t))]) {
+      if (tick % 1920 === 0) {
+        const want = [1, 2, 3, 1, 4, 5][tick / 1920]!;
+        await expect.poll(cursorBar).toBe(want);
+        bars.push(want);
+      }
+      await playWithVirtualPiano(page, at.filter(([t]) => t === tick).map(([, midi]) => midi));
+    }
+    expect(bars).toHaveLength(6);
     await toScoreScreen(page);
     expect(await results(page)).toMatchObject({ mistakes: 0 });
     expectNoErrors(errors);

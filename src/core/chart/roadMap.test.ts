@@ -184,8 +184,15 @@ describe('the signs of the road in a MusicXML score (core_09.AC91)', () => {
     expect(played(chart)).toBe('1 2 1 3');
   });
 
+  it('core_09.AC92 a D.C. after first and second endings goes through the second ending only', () => {
+    const ending = (n: number, back = '') => [`<barline location="left"><ending number="${n}" type="start"/></barline>`, `<barline location="right"><ending number="${n}" type="stop"/>${back}</barline>`] as const;
+    const { chart, warnings } = read(bar(''), bar(...ending(1, '<repeat direction="backward"/>')), bar(...ending(2)), bar('', words('Fine')), bar('', words('D.C. al Fine')));
+    expect(played(chart)).toBe('1 2 1 3 4 5 1 3 4');
+    expect(warnings).not.toContain(lost);
+  });
+
   it('leaves the signs out of a score whose endings it cannot keep, or with a Fine before the next part\'s pick-up', () => {
-    const endings = read(bar(''), bar('<barline location="left"><ending number="1" type="start"/></barline>', '<barline location="right"><ending number="1" type="stop"/><repeat direction="backward"/></barline>'), bar('', words('Fine')), bar('', words('D.C. al Fine')));
+    const endings = read(bar(''), bar('<barline location="left"><ending number="1, 2" type="start"/></barline>', '<barline location="right"><ending number="1, 2" type="stop"/><repeat direction="backward"/></barline>'), bar('', words('Fine')), bar('', words('D.C. al Fine')));
     const half = note.replace('>4</duration>', '>3</duration>').replace('whole', 'half'), quarter = note.replace('>4</duration>', '>1</duration>').replace('whole', 'quarter');
     const inside = read(quarter, bar(''), `${half}${words('Fine', '<sound fine="yes"/>')}${quarter}`, bar('', words('D.C. al Fine')));
     for (const result of [endings, inside]) {
