@@ -58,6 +58,40 @@ export class FingerReader {
   }
 }
 
+/** A note of a hand as `readOn` needs it: its key, when it is struck, and its number if one is written. */
+export interface ReadNote extends KeyRead {
+  start: number;
+  finger?: Finger | undefined;
+}
+
+/**
+ * The finger a student reads on each note of a hand from the written numbers (`FingerReader`), the written ones kept;
+ * undefined where the numbers do not say: before the first one, and on a key outside the hand's five.
+ */
+export function readOn(hand: FingerHand, notes: readonly ReadNote[]): (Finger | undefined)[] {
+  const read: (Finger | undefined)[] = notes.map(() => undefined);
+  const reader = new FingerReader(hand);
+  for (const together of struckTogether(notes)) {
+    // a number anywhere in a chord places the hand for the whole chord
+    const numbered = together.find((i) => notes[i]!.finger !== undefined);
+    if (numbered !== undefined) reader.play(notes[numbered]!, notes[numbered]!.finger!);
+    const fingers = together.map((i) => notes[i]!.finger ?? (numbered === undefined ? reader.read(notes[i]!) : reader.byPlace(notes[i]!.whiteKey)));
+    together.forEach((i, k) => {
+      if (fingers[k] === undefined) return;
+      read[i] = fingers[k];
+      reader.play(notes[i]!, fingers[k]);
+    });
+  }
+  return read;
+}
+
+/** The indexes of the notes that start together, in time order. */
+export function struckTogether(notes: readonly { start: number }[]): number[][] {
+  const onsets = new Map<number, number[]>();
+  notes.forEach((n, i) => onsets.set(n.start, [...(onsets.get(n.start) ?? []), i]));
+  return [...onsets].sort(([a], [b]) => a - b).map(([, together]) => together);
+}
+
 /**
  * The finger each note is preferred on. The level's position (`preferred`) stands when it names every note, when it names
  * none (no table), and when the part is wider than five white keys. Else the five-key place that costs the hand least, and of two that cost
