@@ -48,7 +48,7 @@ const NAME_MARGIN = MAIN_MENU.line.margin;
  * The players' names in the display lettering (d321), in layout cells: the small letters' height, the same however many
  * players there are, and the least a long name is written at before it is cut. AX-3 provisional: the sizes.
  */
-const NAME_LETTERING = { xHeight: 5, least: 2.5 } as const;
+const NAME_LETTERING = { xHeight: 4.8, least: 2.4 } as const;
 /**
  * Where a lettered name's line starts on its line of the sheet, in cells: in from the left as a written name (`PixelButton`),
  * and up from the line's foot; `lean` is the room the italic's last letter leans out past its pen's end; `under` how far

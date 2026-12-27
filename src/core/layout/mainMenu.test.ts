@@ -53,8 +53,8 @@ describe('the main menu: the lantern over Keri on the whole screen, the players 
     const { lantern, horizon } = lanternPlan();
     expect(overlap(title, door)).toBe(false);
     expect(rectBottom(title) * ART_DETAIL).toBeLessThan(horizon);
-    // the scroll's roll rises to the right, under the word's line: only the clef's tail and the line's own scroll reach over its head
-    expect(rectBottom(title) - sheet.y).toBeLessThanOrEqual(6);
+    // the scroll's roll rises from the sheet's top at its left: the flourish ends over it
+    expect(rectBottom(title) - sheet.y).toBeLessThanOrEqual(4);
     // where the word ends the dome is still narrow: a clear strip of sky lies between them
     const right = rectRight(title) * ART_DETAIL, foot = rectBottom(title) * ART_DETAIL;
     const { half } = lantern.glass, roof = lantern.glass.top - LANTERN_SHAPE.cornice * half, up = (roof - foot) / (LANTERN_SHAPE.dome * half);

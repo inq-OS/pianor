@@ -16,19 +16,19 @@ export const MAIN_MENU = {
   /** Lines on the sheet: one for each of the most players a device holds. */
   lines: 8,
   /** The sheet: its width, and how far from the picture's left edge and top it hangs (the roll's open end and its shadow reach past its left). */
-  sheet: { w: 88, left: 30, top: 43 },
+  sheet: { w: 88, left: 30, top: 54 },
   /**
-   * The game's name in the sky over the sheet, right of the door and clear of the lantern's dome: its box, and how tall its
-   * capitals stand, in fine pixels (`paintGameTitle`; `title.test.ts` holds the name to the box).
+   * The game's name in the sky over the sheet, right of the door and clear of the lantern's dome; the flourish under it
+   * stands just over the scroll's roll. Its box, and how tall its capitals stand, in fine pixels (`paintGameTitle`; `title.test.ts` holds the name to the box).
    */
-  title: { left: 28, top: 3, w: 156, h: 46, capital: 46 },
+  title: { left: 28, top: 1, w: 160, h: 57, capital: 43 },
   /** The room over the sheet's first line the scroll's roll takes. */
-  roll: 27,
+  roll: 24,
   /**
    * A line of the list: a player's name, or the outlined free place; `margin` is the room the button keeps round its name.
    * The line holds the longest name the name box takes in its widest letters whole, never cut (`nameFit.test.ts`).
    */
-  line: { w: 80, h: 12, margin: 8 },
+  line: { w: 80, h: 11, margin: 8 },
   /** The bare piano (a keyboard of an octave) and the academic hat (d145), one under the other below the corner's gear: their sizes, the first one's top, the gap between them, and their distance from the screen's right edge. */
   tools: { top: 21, gap: 5, right: 3, piano: { w: 32, h: 12 }, hat: { w: 20, h: 13 } },
 } as const;
