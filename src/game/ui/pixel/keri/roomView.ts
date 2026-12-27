@@ -7,7 +7,8 @@ import { blit, createBitmap, type Bitmap } from '../bitmap.ts';
 import { clamp01 } from '../paint/ease.ts';
 import { fbm, hash2, noise2 } from '../paint/noise.ts';
 import { STAR_SKY, starField } from '../paint/stars.ts';
-import { tintedCloud, type CurlSpec } from './curlCloud.ts';
+import { grown, paintClouds, type SkyCloud } from './kit/clouds.ts';
+import { CLOUDS as SHAPES } from './kit/cloudShapes.ts';
 import { KERI_HOURS, scenePalette, tone } from './keriPalette.ts';
 
 /**
@@ -38,11 +39,12 @@ const LIGHT: Record<SkyPhase, { side: number; disc: 'none' | 'sun' | 'moon' }> =
 };
 
 /** The clouds, by the window they drift in and where in it (shares of its width and height): no two alike. */
-const CLOUDS: readonly { pane: keyof RoomPanes; at: readonly [number, number]; spec: CurlSpec }[] = [
-  { pane: 'left', at: [0.2, 0.12], spec: { length: 30, girth: 8, belly: 0.6, neck: 0.9, taper: 0.9, bend: 3, wave: 1.2, phase: 0.3, rise: 1, head: { size: 7, turns: 1.25 } } },
-  { pane: 'right', at: [0.02, 0.2], spec: { length: 26, girth: 5, belly: 0.5, neck: 1, taper: 0.7, bend: 1, wave: 1, phase: 1.2 } },
-  { pane: 'right', at: [0.4, 0.06], spec: { length: 22, girth: 10, belly: 0.66, neck: 0.9, taper: 1.1, bend: 3, wave: 0.8, phase: 0, rise: 2, head: { size: 7, turns: 1.2 }, curls: [{ at: 0.5, size: 5, turns: 1.1 }] } },
-  { pane: 'side', at: [0.05, 0.3], spec: { length: 24, girth: 3, belly: 0.5, neck: 1, taper: 0.6, bend: 1, wave: 1, phase: 0.6 } },
+const CLOUDS: readonly (SkyCloud & { pane: keyof RoomPanes })[] = [
+  { pane: 'left', at: [0.05, 0.42], shape: grown(SHAPES.pair, 0.4, 121), far: 0.8 },
+  { pane: 'right', at: [0.02, 0.34], shape: grown(SHAPES.streak, 0.4, 122), far: 0.8 },
+  { pane: 'left', at: [0.12, 0.22], shape: grown(SHAPES.claw, 0.5, 123) },
+  { pane: 'right', at: [0.1, 0.16], shape: grown(SHAPES.stack, 0.34, 124) },
+  { pane: 'side', at: [0.0, 0.2], shape: grown(SHAPES.swell, 0.24, 125) },
 ];
 
 /** The lighthouse as it is being painted: its foot's row, its height, the drum's top and radii, its middle at a row (it leans and bows a little), and the pixels it has covered. */
@@ -105,10 +107,10 @@ class View {
   }
 
   private clouds(): void {
-    for (const cloud of CLOUDS) {
-      const p = this.panes[cloud.pane];
-      blit(this.bitmap, tintedCloud(cloud.spec, ROOM_WAY, R.cloud), Math.round(p.x + cloud.at[0] * p.w), Math.round(p.y + cloud.at[1] * p.h));
-    }
+    paintClouds(CLOUDS, ROOM_WAY, F.cloud).forEach(({ x, y, bitmap }, i) => {
+      const p = this.panes[CLOUDS[i]!.pane];
+      blit(this.bitmap, bitmap, Math.round(p.x + x * p.w), Math.round(p.y + y * p.h));
+    });
   }
 
   /**

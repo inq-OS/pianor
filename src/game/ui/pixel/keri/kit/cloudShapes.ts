@@ -13,7 +13,7 @@ const comet: CloudShape = { masses: [
   { melt: 110, parts: [{ egg: [142, 18, 24, 13], tilt: 4 }] },
   { melt: 190, parts: [
     { through: [[-8, 22, 0.4], [30, 14, 5], [70, 19, 10], [112, 33, 13], [150, 42, 15], [180, 44, 13]] },
-    { egg: [190, 31, 46, 28], tilt: -9, curl: { turns: -1, size: 0.72, eye: 0.3 } },
+    { egg: [191, 31, 46, 29], tilt: -9, curl: { turns: -1, size: 0.72, eye: 0.3 } },
   ] },
 ] };
 /** A crest: a broad streamer that turns back over itself and runs out to a point, with sky in its notch. */
@@ -53,6 +53,21 @@ const claw: CloudShape = { masses: [
   { parts: [{ egg: [62, 14, 17, 12], tilt: 20 }] },
   { melt: 340, parts: [{ through: [[0, 32, 0.4], [18, 31, 4], [40, 27, 8.5], [57, 17, 9], [48, 7, 5.5], [32, 7, 2.6], [22, 11, 0.5]] }] },
 ] };
+/** A long low heap: billows that climb toward one roll at its head, over a foot that runs out behind. */
+const bank: CloudShape = { masses: [
+  { parts: [{ egg: [68, 42, 25, 11], tilt: 8 }] },
+  { melt: 110, parts: [{ egg: [108, 30, 32, 15], tilt: -6, curl: { from: 200, turns: -0.7, size: 0.62, eye: 0.5 } }] },
+  { melt: 175, parts: [
+    { through: [[0, 62, 0.4], [34, 58, 4.5], [76, 50, 12], [122, 48, 16], [166, 45, 14]] },
+    { egg: [172, 33, 41, 28], tilt: -10, curl: { turns: -0.9, size: 0.68, eye: 0.35 } },
+  ] },
+] };
+/** A long level streamer with one low roll riding on its back, a point at both ends. */
+const swell: CloudShape = { masses: [
+  { parts: [{ egg: [78, 13, 20, 7], tilt: 4 }] },
+  { melt: 100, parts: [{ egg: [112, 11, 24, 9], tilt: -6, curl: { from: 200, turns: -0.65, size: 0.66, eye: 0.6 } }] },
+  { parts: [{ through: [[0, 23, 0.4], [48, 17, 4.5], [100, 20, 7.5], [160, 24, 5.5], [226, 18, 0.4]] }] },
+] };
 /** Far off, low over the sea: a flat roll on a thin foot, and a lobe behind it. */
 const lens: CloudShape = { masses: [
   { parts: [{ egg: [32, 6, 13, 4], tilt: -3 }] },
@@ -71,4 +86,4 @@ const pair: CloudShape = { masses: [
 ] };
 /** Far off: a streak with a point at each end. */
 const streak: CloudShape = { masses: [{ parts: [{ through: [[0, 5, 0.4], [30, 3.6, 2.2], [58, 4, 2.6], [96, 2.4, 0.4]] }] }] };
-export const CLOUDS = { comet, hook, heap, stack, ribbon, claw, lens, pair, streak } as const;
+export const CLOUDS = { comet, hook, heap, stack, ribbon, claw, bank, swell, lens, pair, streak } as const;

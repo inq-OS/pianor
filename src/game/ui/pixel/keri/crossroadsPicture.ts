@@ -9,7 +9,8 @@ import { clamp01, smoothstep as smooth } from '../paint/ease.ts';
 import type { Overlay } from '../pack.ts';
 import { groundLook, lean, paintLooks, SkyMask, StillPart, swing } from '../paint/motion.ts';
 import { LiveRecorder, type LiveWater } from '../paint/live.ts';
-import { tintedCloud, type CurlSpec } from './curlCloud.ts';
+import { grown, paintClouds, type SkyCloud } from './kit/clouds.ts';
+import { CLOUDS as SHAPES } from './kit/cloudShapes.ts';
 import { KERI_HOURS, scenePalette, tone, type Hour } from './keriPalette.ts';
 import { brushOn, optionsOf, type KitBrush } from './kit/kit.ts';
 import { sea } from './kit/water.ts';
@@ -102,16 +103,19 @@ const SAUNA_BACK = 1.35;
 const MOON = { x: 522, y: 22, r: 8 } as const;
 
 /**
- * The sky's clouds, back to front (d111): a big fat heap high on the right, as on the photograph, long thin
- * streaks low over the sea, no two alike, their heads leading the wind's way.
+ * The sky's clouds, back to front (d111, `kit/clouds.ts`), all leading the wind's way, no two alike: a big fat bank high on
+ * the right, as on the photograph, long ones over the houses, small flat ones low over the land.
  */
-export const CROSSROADS_CLOUDS: readonly { at: readonly [number, number]; spec: CurlSpec }[] = [
-  { at: [18, 128], spec: { length: 70, girth: 5, belly: 0.4, neck: 1, taper: 0.6, bend: 1, wave: 1, phase: 0.5 } },
-  { at: [470, 132], spec: { length: 52, girth: 4, belly: 0.6, neck: 1, taper: 0.6, bend: 1, wave: 1, phase: 1.5 } },
-  { at: [436, 46], spec: { length: 108, girth: 40, belly: 0.62, neck: 0.9, taper: 1.2, bend: 8, wave: 0.7, phase: 0, rise: 6, head: { size: 26, turns: 1.2 }, curls: [{ at: 0.6, size: 21, turns: 1.15 }, { at: 0.3, size: 13, turns: 1.1 }] } },
-  { at: [30, 58], spec: { length: 200, girth: 15, belly: 0.55, neck: 0.85, taper: 0.7, bend: 7, wave: 1.4, phase: 0.6, rise: 2, head: { size: 16, turns: 1.3 }, curls: [{ at: 0.45, size: 10, turns: 1.1 }] } },
-  { at: [250, 92], spec: { length: 100, girth: 12, belly: 0.7, neck: 0.9, taper: 0.9, bend: 5, wave: 1.6, phase: 0.2, head: { size: 11, turns: 1.25 } } },
-  { at: [150, 14], spec: { length: 46, girth: 10, belly: 0.75, neck: 1, taper: 0.8, bend: 3, wave: 0.9, phase: 1.1, head: { size: 9, turns: 1.2 } } },
+export const CROSSROADS_CLOUDS: readonly SkyCloud[] = [
+  { at: [8, 124], shape: grown(SHAPES.lens, 0.9, 41), far: 1 },
+  { at: [92, 130], shape: grown(SHAPES.streak, 0.7, 42, 1.3), far: 1 },
+  { at: [462, 126], shape: grown(SHAPES.pair, 0.9, 43), far: 1 },
+  { at: [556, 122], shape: grown(SHAPES.lens, 0.8, 44), far: 1 },
+  { at: [438, 44], shape: grown(SHAPES.bank, 0.95, 45) },
+  { at: [228, 84], shape: grown(SHAPES.hook, 0.78, 46) },
+  { at: [16, 46], shape: grown(SHAPES.comet, 0.88, 47) },
+  { at: [232, 12], shape: grown(SHAPES.ribbon, 0.72, 48) },
+  { at: [146, 6], shape: grown(SHAPES.claw, 0.85, 49) },
 ];
 
 /**
@@ -431,8 +435,8 @@ class CrossroadsPainter {
     }
   }
 
-  cloud(spec: CurlSpec): Bitmap {
-    return tintedCloud(spec, WAY, R.cloud);
+  clouds(): { x: number; y: number; bitmap: Bitmap }[] {
+    return paintClouds(CROSSROADS_CLOUDS, WAY, F.cloud);
   }
 
   /**
@@ -1586,6 +1590,6 @@ class CrossroadsPainter {
 export function paintCrossroads(world: World, plan: CrossroadsPlan, phase: SkyPhase): CrossroadsPicture {
   const p = new CrossroadsPainter(world, plan, phase);
   const { frames, fore } = p.looks();
-  const clouds = CROSSROADS_CLOUDS.map(({ at, spec }) => ({ x: at[0], y: at[1], bitmap: p.cloud(spec) }));
+  const clouds = p.clouds();
   return { palette: p.palette, frames, fore, clouds, water: p.water!, gull: p.gullTone() };
 }

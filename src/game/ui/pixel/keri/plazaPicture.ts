@@ -10,7 +10,8 @@ import { LiveRecorder, type LiveWater } from '../paint/live.ts';
 import { fbm, hash2, noise2 } from '../paint/noise.ts';
 import type { SmokeTones } from '../paint/smoke.ts';
 import { add, Build, cross, dot, mul, norm, rayOf, seen, Stage, sub, viewFrom, type Corner, type Tri, type V3, type View } from '../paint/stage.ts';
-import { tintedCloud, type CurlSpec } from './curlCloud.ts';
+import { grown, paintClouds, type SkyCloud } from './kit/clouds.ts';
+import { CLOUDS as SHAPES } from './kit/cloudShapes.ts';
 import { bushAt } from './kit/bushes.ts';
 import { brushOn, optionsOf, type KitBrush } from './kit/kit.ts';
 import { sea, type SeaGround } from './kit/water.ts';
@@ -339,7 +340,7 @@ export function paintPlaza(world: World, plan: PlazaPlan, phase: SkyPhase, age: 
     nightfall(pic, w, (i) => (high[i] ? { p: AIR, n: up } : stage.made[i] ? { p: three(stage.at, i), n: three(stage.n, i), unlit: Math.floor(stage.part[i]! / 10) === BOATS } : (ground[i]?.inland ?? -1) > 0 ? { p: ground[i]!.p, n: up } : undefined), b.tris, GREAT_LIGHT, windowLamps());
   }
   live.settle();
-  const picture: Bitmap = { width: w, height: h, pixels: pic }, fore = createBitmap(w, h), clouds = CLOUDS.map(({ at, spec }) => ({ x: at[0], y: at[1], bitmap: tintedCloud(spec, PLAZA_WAY, R.cloud) }));
+  const picture: Bitmap = { width: w, height: h, pixels: pic }, fore = createBitmap(w, h), clouds = paintClouds(CLOUDS, PLAZA_WAY, F.cloud);
   for (let i = 0; i < w * Math.max(...clouds.map((c) => c.y + c.bitmap.height)); i++) if (before[i]) fore.pixels[i] = pic[i]!;
   return {
     palette: plazaPalette(phase), frames: [picture], fore: cropTogether([fore]), clouds, water: live.seal(picture, (i) => covered[i] === 1), gull: F.cloud[0]!,
@@ -356,11 +357,16 @@ function strings(w: number, h: number, night: boolean): Pick<PlazaPicture, 'flag
   return { flags: cloths.map((b) => { const { x, y, frames } = cropTogether([b]); return { x, y, bitmap: frames[0]! }; }), ropes: cropTogether([ropes]) };
 }
 
-const CLOUDS: readonly { at: Flat; spec: CurlSpec }[] = [
-  { at: [330, 30], spec: { length: 82, girth: 5, belly: 0.5, neck: 1, taper: 0.6, bend: 1, wave: 1, phase: 0.3 } },
-  { at: [470, 12], spec: { length: 60, girth: 4, belly: 0.4, neck: 0.8, taper: 0.8, bend: 1, wave: 2, phase: 0.6 } },
-  { at: [30, 16], spec: { length: 74, girth: 9, belly: 0.65, neck: 0.8, taper: 0.9, bend: 3, wave: 1, phase: 0.5, head: { size: 9, turns: 1.1 } } },
-  { at: [168, 6], spec: { length: 112, girth: 17, belly: 0.75, neck: 0.9, taper: 1, bend: 5, wave: 1, phase: 0.2, head: { size: 15, turns: 1.2 } } },
+/** The clouds in the plaza's low strip of sky, back to front: flat ones, no two alike. */
+const CLOUDS: readonly SkyCloud[] = [
+  { at: [4, 33], shape: grown(SHAPES.lens, 0.7, 61), far: 1 },
+  { at: [300, 32], shape: grown(SHAPES.pair, 0.75, 62), far: 1 },
+  { at: [396, 34], shape: grown(SHAPES.streak, 0.7, 63), far: 1 },
+  { at: [478, 30], shape: grown(SHAPES.lens, 0.75, 64), far: 1 },
+  { at: [268, 3], shape: grown(SHAPES.stack, 0.5, 65), far: 0.4 },
+  { at: [22, 4], shape: grown(SHAPES.hook, 0.58, 66) },
+  { at: [136, 6], shape: grown(SHAPES.swell, 0.62, 67) },
+  { at: [398, 1], shape: grown(SHAPES.bank, 0.56, 70) },
 ];
 function paintSea(brush: KitBrush, ground: readonly (Ground | undefined)[], horizon: number, day: boolean): void {
   const w = PLAZA_W, side = (p: V3): Flat => { const d = sub(p, EYE); return [dot(d, ACROSS), dot(d, FLAT)]; };
