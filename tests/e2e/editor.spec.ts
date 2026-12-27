@@ -3272,23 +3272,29 @@ test.describe('piece maker: leaving, Listen, pages and the keys that went nowher
     expectNoErrors(errors);
   });
 
-  test('ft_1_20.AC19 a right click on a bar\'s number offers the time panel', async ({ page }) => {
+  test('ft_1_20.AC19 core_09.AC109 a right click on a bar\'s number offers the time panel: the piece\'s on the first bar, the time from there on a later one', async ({ page }) => {
     const errors = await openGame(page, EDITOR);
     await openEditor(page);
-    const at = await page.evaluate(() => {
+    const numberOf = (index: number) => page.evaluate((i) => {
       type Layout = { staffSpace: number; systems: { topLineY: number }[]; bars: { x: number; system: number }[] };
       const { layout, staffLeft, staffTop } = window.__game.scene.getScene('editor') as unknown as { layout: Layout; staffLeft: number; staffTop: number };
-      const bar = layout.bars[1]!;
+      const bar = layout.bars[i]!;
       const canvas = document.querySelector('canvas')!;
       const rect = canvas.getBoundingClientRect();
       const S = layout.staffSpace;
       return { x: rect.left + ((staffLeft + bar.x + 0.5 * S) / canvas.width) * rect.width, y: rect.top + ((staffTop + layout.systems[bar.system]!.topLineY - 1.95 * S) / canvas.height) * rect.height };
-    });
+    }, index);
     await page.keyboard.press('Escape');
     if ((await panelOf(page)) === 'time') await pressSignature(page, 'time');
-    await page.mouse.click(at.x, at.y, { button: 'right' });
-    await clickButton(page, 'editor', await lastButton(page, 'editor', 'Time and tempo'));
-    await expect.poll(() => panelOf(page)).toBe('time');
+    const timeBar = () => page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { timeBar: number }).timeBar);
+    // the later bar first: the first bar's choice then moves the open panel to the whole piece, never closes it
+    for (const [index, choice] of [[1, 'Time from this bar'], [0, 'Time and tempo']] as const) {
+      const at = await numberOf(index);
+      await page.mouse.click(at.x, at.y, { button: 'right' });
+      await clickButton(page, 'editor', await lastButton(page, 'editor', choice));
+      await expect.poll(() => panelOf(page)).toBe('time');
+      await expect.poll(timeBar).toBe(index);
+    }
     expectNoErrors(errors);
   });
 
