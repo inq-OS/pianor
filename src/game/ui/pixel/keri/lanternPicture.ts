@@ -92,8 +92,8 @@ export const LANTERN_CLOUDS: readonly { at: readonly [number, number]; spec: Cur
   { at: [70, 60], spec: { length: 134, girth: 15, belly: 0.5, neck: 1, taper: 0.7, bend: 3, wave: 1.4, phase: 0.2 } },
   // the big fat one low over the sea, under the sky the game's name will stand in; a small one behind the scroll and one right of the lantern
   { at: [214, 88], spec: { length: 150, girth: 30, belly: 0.74, neck: 0.9, taper: 1.2, bend: 8, wave: 0.7, phase: 0, rise: 8, head: { size: 21, turns: 1.25 }, curls: [{ at: 0.55, size: 16, turns: 1.15 }] } },
-  { at: [2, 96], spec: { length: 104, girth: 9, belly: 0.8, neck: 0.9, taper: 0.9, bend: 5, wave: 1.3, phase: 0.2, head: { size: 11, turns: 1.3 } } },
-  { at: [560, 60], spec: { length: 104, girth: 15, belly: 0.7, neck: 0.95, taper: 0.9, bend: 6, wave: 1.2, phase: 0.45, head: { size: 11, turns: 1.2 } } },
+  { at: [2, 96], spec: { length: 122, girth: 9, belly: 0.8, neck: 0.9, taper: 0.9, bend: 5, wave: 1.3, phase: 0.2, head: { size: 11, turns: 1.3 } } },
+  { at: [566, 56], spec: { length: 74, girth: 17, belly: 0.7, neck: 0.95, taper: 0.9, bend: 6, wave: 1.2, phase: 0.45, head: { size: 14, turns: 1.2 } } },
 ];
 
 export interface LanternCloud {
