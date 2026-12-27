@@ -1,0 +1,61 @@
+{
+  "id": "blow-the-wind-southerly",
+  "title": "Blow the Wind Southerly",
+  "titles": {
+    "et": "Puhu, tuul, lõunast"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "A calm sea",
+      "bars": [
+        0,
+        8
+      ]
+    },
+    {
+      "name": "Waves",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "A high wave",
+      "bars": [
+        17,
+        20
+      ]
+    },
+    {
+      "name": "Calm again",
+      "bars": [
+        21,
+        24
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "c-major",
+    "three-beats",
+    "eighths",
+    "pick-up",
+    "broken-chords",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Song from Northumberland, 19th century, public domain; the notes from the Nottingham Music Database; the key, the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}
