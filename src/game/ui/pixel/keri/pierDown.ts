@@ -3,21 +3,21 @@ import { clamp01, smoothstep } from '../paint/ease.ts';
 import { fbm, hash2, noise2 } from '../paint/noise.ts';
 import { dot, Stage, viewFrom, type V3 } from '../paint/stage.ts';
 import { F, of, SHARED } from './pierInks.ts';
-import { buildPier, MADE, openArch, SUN } from './pierShape.ts';
+import { buildPier, MADE, oldFlight, openArch, SUN } from './pierShape.ts';
 import { seaUnder } from './pierStage.ts';
 
 /**
  * Down from the lowest dry rock of the way under the water (`pierStones.ts`): what a player sees who hops on to the rocks
- * without the diving gear. The next rocks show through a few feet of water, each dimmer than the last, and then there is
- * only the dark, with a breath of bubbles coming up out of it. The same rocks, from the same side, as in the other pictures.
+ * without the diving gear. Under the water the rocks turn into a real stair, old and worn: a few feet of it show, each step
+ * dimmer than the last, and then there is only the dark, with a breath of bubbles coming up out of it. Nothing over the water tells of that stair.
  */
 
 export const DOWN_W = 640, DOWN_H = 360;
 const W = DOWN_W, H = DOWN_H;
 /** Over the water before the heap, looking steeply down and in toward the platform. */
-export const downView = (): ReturnType<typeof viewFrom> => viewFrom([45.35, 6.4, -108.2], [45.35, 0, -103.75], 780, 312, 170);
-/** How many metres down the last of a rock can be made out: about five feet. */
-export const SIGHT = 1.65;
+export const downView = (): ReturnType<typeof viewFrom> => viewFrom([46.05, 5.6, -109.6], [46.05, 0, -104], 700, 316, 138);
+/** How many metres down the last of a step can be made out: under five feet. */
+export const SIGHT = 1.45;
 
 const light = (c: number): number => 0.3 * ((c >> 16) & 255) + 0.59 * ((c >> 8) & 255) + 0.11 * (c & 255), day = SHARED.at('day');
 /** The water from the black of the deep to foam. */
@@ -25,7 +25,9 @@ const WATER = [...new Set([F.iron[0]!, ...F.deep, ...F.sea])].sort((a, b) => lig
 
 export function paintPierDown(): Bitmap {
   const view = downView(), stage = new Stage(W, H, view), pic = new Uint8Array(W * H);
-  stage.lay(buildPier().tris, openArch);
+  const stone = buildPier();
+  oldFlight(stone);
+  stage.lay(stone.tris, openArch);
   const sea = seaUnder(stage, -1);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     // worn stone has no straight edge, and the swell bends what lies under it row by row
@@ -60,18 +62,20 @@ function stoneAt(stage: Stage, i: number, x: number, y: number): number {
 
 /** The water at a place: the stone under it for as long as the light comes back from there, then only the dark, and over all the sky's light on the swell. */
 function waterAt(stage: Stage, sea: readonly (V3 | undefined)[], x: number, y: number): number {
-  const at = look(stage, x, y, 11, 26, 4.5), g = sea[y * W + x], under = stage.made[at] ? -height(stage, at) : 9, wide = noise2(x / 60, y / 26, 874) - 0.5, drag = noise2(x / 17, y / 2.2, 875) - 0.5;
+  const at = look(stage, x, y, 7, 26, 4.5), g = sea[y * W + x], under = stage.made[at] ? -height(stage, at) : 9, wide = noise2(x / 60, y / 26, 874) - 0.5, drag = noise2(x / 17, y / 2.2, 875) - 0.5;
   // open water: blue where it is seen flat, black where one looks straight down into it
-  let t = 0.42 - 0.38 * smoothstep(30, 350, y + 90 * wide - 0.12 * Math.abs(x - 330)) + 0.14 * drag;
+  let t = 0.42 - 0.38 * smoothstep(30, 350, y + 90 * wide + 40 - 0.16 * Math.abs(x - 370)) + 0.14 * drag;
   const clear = clamp01(1 - Math.max(0, under) / SIGHT + 0.16 * drag);
   if (clear > 0) {
-    const top = stage.made[at] === MADE.hewn, stone = clamp01(rockLight(stage, at) + (top ? 0.12 + 0.3 * net(x, y) : -0.12));
-    t += (0.1 + 0.78 * stone - t) * clear ** 0.7;
+    const top = stage.made[at] === MADE.hewn, stone = clamp01(rockLight(stage, at) + (top ? 0.1 + 0.24 * net(x, y) + 0.3 * nosed(stage, at) : -0.16));
+    t += (0.1 + 0.78 * stone - t) * clear ** 0.86;
   }
   // the sky lies on the swell in broken strokes, fewer the steeper one looks down
   if (g) { const f = net(x * 0.8, y * 1.5) * noise2(x / 50 + 9, y / 24, 876); if (f > 0.42 + 0.0006 * y) t += 0.2 - 0.0002 * y; }
   return of(WATER, Math.round(clamp01(t) * 17) / 17);
 }
+/** Whether a place lies on the front edge of a step or a rock's top, rounded by the sea and pale. */
+const nosed = (stage: Stage, i: number): number => (i + 3 * W < W * H && stage.made[i + 3 * W] === MADE.hewnSide ? 1 : 0);
 /** The bright net the swell draws: 1 on its lines, 0 between them. */
 function net(x: number, y: number): number {
   const bend = 14 * noise2(x / 46, y / 21, 877), a = Math.abs(noise2((x + bend) / 30, y / 12, 878) - 0.5), b = Math.abs(noise2((x - bend) / 41, y / 15, 879) - 0.5);

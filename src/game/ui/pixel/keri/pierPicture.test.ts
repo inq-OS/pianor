@@ -40,7 +40,7 @@ describe('the pier from the sea', () => {
     for (const box of [[215, 232, 240, 262], [220, 276, 250, 300], [282, 326, 375, 340]]) expect(wet(box)).toEqual([]);
   });
 
-  it('leads down into the water over rough rocks, each a step on from the last, the first beside the stairs', () => {
+  it('leads down to the water over rough rocks, each a step on from the last, the first beside the stairs', () => {
     for (const [i, { at: [x, z], top }] of STONES.entries()) {
       const [px, pz, last] = i ? [...STONES[i - 1]!.at, STONES[i - 1]!.top] as const : [46.1, -101.3, treadAt(2)] as const;
       expect(Math.hypot(x - px, z - pz), `reach to ${i}`).toBeLessThan(1.35);
@@ -48,9 +48,6 @@ describe('the pier from the sea', () => {
     }
     const spot = (k: number): readonly [number, number] => { const { at: [x, z], top } = STONES[k]!, [px, py] = seen(pierView(), [x, top, z]); return [Math.round(px), Math.round(py)]; };
     for (const k of [1, 2, 4]) { const [x, y] = spot(k); expect(share(F.crag, [x - 2, y, x + 3, y + 1])).toBeGreaterThan(0.7); }
-    // under the water they are pale patches in the sea's own colours
-    const [x, y] = spot(6);
-    expect(share(F.sea.slice(5), [x - 3, y - 1, x + 3, y + 1])).toBeGreaterThan(0.5);
   });
 
   it('has a round platform that holds the foot of the whole stairs', () => {

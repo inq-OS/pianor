@@ -5,7 +5,6 @@ import { hash2 } from '../paint/noise.ts';
 import { cup, cups, fan, fingers, fringe, star, tube } from './deepGrowth.ts';
 import { deepPalette, F, type DeepPicture } from './deepInks.ts';
 import { DEEP_H, DEEP_W, paintSlab, type Put, type Slab } from './deepRock.ts';
-import { aboveCamera, heapOfRocks } from './deepStones.ts';
 import { layDeepLife, type DeepStill } from './deepLife.ts';
 import { sand, shade, shafts, water, type Pool, type Shaft } from './deepWater.ts';
 
@@ -63,7 +62,6 @@ export function paintAboveStill(phase: SkyPhase): DeepStill {
   sand(put, pool, [[318, 200, 104]]);
   shade(out, 350, 76, 150, 34, 0.92);
   slabs(BOULDER, 120);
-  heapOfRocks(put, aboveCamera, { light: 0.46, up: -0.03, far: 0.3 }, 115);
   fringe(put, 300, 44, 18, 13, 121, 0.45); fringe(put, 372, 30, 16, 12, 122, 0.55); cups(put, 262, 46, 11, 9, 5, 123, 6, 0.45); star(put, 330, 50, 9, 124, 0.5);
   const far = out.slice();
   shafts(out, SHAFTS.map(([x, wide, strong]): Shaft => [x, wide, strong * light.shafts]), 250, (x, y) => y < 104 && F.deep.indexOf(out[y * DEEP_W + x]!) < 2);

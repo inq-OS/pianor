@@ -1,7 +1,7 @@
 import { clamp01 } from '../paint/ease.ts';
 import { hash2, noise2 } from '../paint/noise.ts';
 import { add, Build, mul, norm, sub, viewFrom, type Corner, type V3, type View } from '../paint/stage.ts';
-import { rockRing, STATUE_AT, type Stone, WAY } from './pierStones.ts';
+import { FLIGHT, onFlight, rockRing, type Stone, WAY } from './pierStones.ts';
 import { corner, DEG, lathe, type Flat } from './plazaBuild.ts';
 
 /**
@@ -23,7 +23,7 @@ export const MADE = { deck: 1, wall: 2, vault: 3, parapet: 4, coping: 5, tread: 
 // ---- the pier
 
 /** The statue's place, the platform's level and half width, the level of the pier's end. */
-export const STATUE = STATUE_AT, LOW = 0.45, ROUND = 7.4, END = 2.4;
+export const STATUE: Flat = [49, -95], LOW = 0.45, ROUND = 7.4, END = 2.4;
 /** Half the pier's width. */
 export const HALF = 2.15;
 const BEND: readonly Flat[] = [[92, -36], [76, -37], [60, -41], [47, -49], [39, -60], [33, -70], [30, -79], [30.4, -88], [35.4, -95.2], [42.5, -97.6], [46, -97.4]];
@@ -160,6 +160,21 @@ function rock(b: Build, stone: Stone, seed: number): void {
     face(ring(k, 0.84, top, 1), ring(k + 1, 0.84, top, 1), peak, peak, MADE.hewn, crown);
     face(ring(k, 1, top - 0.34 * r - 0.1, 1), ring(k + 1, 1, top - 0.34 * r - 0.1, 1), ring(k + 1, 0.84, top, 1), ring(k, 0.84, top, 1), MADE.hewnSide, flank);
     face(ring(k, 1.3, top - 2, 0), ring(k + 1, 1.3, top - 2, 0), ring(k + 1, 1, top - 0.34 * r - 0.1, 1), ring(k, 1, top - 0.34 * r - 0.1, 1), MADE.hewnSide, flank);
+  }
+}
+
+/** The old stair under the water: long worn slabs, trodden hollow, none quite in line with the next. Only the look down from the rocks lays it (`pierDown.ts`): the pier's picture gives nothing away. */
+export function oldFlight(b: Build): void {
+  const off = (k: number, n: number): number => hash2(k, n, 795) - 0.5;
+  for (let k = 0; k < FLIGHT.steps; k++) {
+    const top = b.part(), front = b.part(), y = FLIGHT.top - k * FLIGHT.fall, left = -1 + 0.16 * off(k, 1), right = 1 + 0.16 * off(k, 2), bits = 8;
+    const edge = (e: number, along: number, high: number): V3 => { const side = left + ((right - left) * e) / bits, [x, z] = onFlight(k + along, side); return [x, high - 0.05 * Math.max(0, 1 - side * side) + 0.03 * off(k, 3) * side, z]; }, nose = (e: number): number => 1.04 + 0.1 * (noise2(e / 2.2, k, 796) - 0.5);
+    for (let e = 0; e < bits; e++) {
+      const c = (p: V3, n: V3): Corner => corner(p, p[0], p[2], n), out: V3 = [Math.cos(FLIGHT.turn), 0, -Math.sin(FLIGHT.turn)];
+      b.quad(c(edge(e, -0.05, y), UP), c(edge(e + 1, -0.05, y), UP), c(edge(e + 1, nose(e + 1), y), UP), c(edge(e, nose(e), y), UP), MADE.hewn, top);
+      b.quad(c(edge(e, nose(e), y), out), c(edge(e + 1, nose(e + 1), y), out), c(edge(e + 1, nose(e + 1), y - 0.5), out), c(edge(e, nose(e), y - 0.5), out), MADE.hewnSide, front);
+    }
+    for (const e of [0, bits]) { const way: V3 = [Math.sin(FLIGHT.turn) * (e ? 1 : -1), 0, Math.cos(FLIGHT.turn) * (e ? 1 : -1)], c = (p: V3): Corner => corner(p, p[0], p[1], way); b.quad(c(edge(e, -0.05, y)), c(edge(e, nose(e), y)), c(edge(e, nose(e), y - 1)), c(edge(e, -0.05, y - 1)), MADE.hewnSide, front); }
   }
 }
 

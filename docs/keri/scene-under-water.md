@@ -11,7 +11,7 @@ Everything down here is ours, not the real island's: nobody has told what lies o
 - **The view is from the top:** sand, and in its middle a boulder like the one under the docks hut, rolled on its side and half gone in the silt: a hint that something mysterious is below. The cavern does not show.
 - Its flat carved top bears some of the rings of the hut's floor, worn until they are barely a hint, and in its centre stands another symbol than the docks have. AX-3 provisional: the symbol, an arch over a dot (the music sign for a hold, which may be taken for an eye).
 - Dawn is pale and a little gold, dusk violet; at night the moon barely reaches the bed.
-- **The way down and up** is the heap of rough fallen rocks beside the pier's stairs, no built or hewn stair: `pierStones.ts` tells it once in metres, from the pier's third step to the bed, and every picture draws the same rocks through its own camera (`deepStones.ts` for the two down here). The press that leads up lies on them.
+- **No stair and no rocks to step on show here**: not a trace of the way down. The old stair is seen only from the pier's rocks, through the first few feet of water, and in the cavern's picture.
 - Only a player with the level (the diving gear) gets here; the others see a few feet of water from the rocks and then the dark ([scene-port.md](../../shelf/docs/keri/scene-port.md)).
 - What moves: the net of light on the sand, breaths of bubbles, a school that swims round the boulder, one curious fish before the carved stone, sparks of plankton at dusk and night. The fish are gone by night.
 
@@ -34,4 +34,4 @@ TODO(painter, R2): join the two: a press on the rocks beside the pier's stairs l
 
 ## For later play: the cavern's mouth
 
-`shelf/src/game/ui/pixel/keri/deepPicture.ts` and `deepThings.ts`: the dark mouth in the foot of the statue's boulder, worn steps going up into it, the pier's heap of rocks coming down beside it. Treasures lie inside the cavern, never outside it. It paints from the modules above, moved back to the same path.
+`shelf/src/game/ui/pixel/keri/deepPicture.ts` and `deepThings.ts`: the dark mouth in the foot of the statue's boulder, worn steps going up into it, the old stair coming down beside it, uneven, as if carved from the rock. Treasures lie inside the cavern, never outside it. Its stair is the lower part of the one that begins under the pier's rocks: `FLIGHT` in `pierStones.ts` holds the numbers of both in metres (step length, drop, width, direction). It paints from the modules above, moved back to the same path.
