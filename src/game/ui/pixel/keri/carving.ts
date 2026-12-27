@@ -67,7 +67,7 @@ export function cut(b: Block, line: readonly Point[], tone: number, broken = 0):
 }
 
 
-export const CARVED: Readonly<Record<string, number>> = { f: 0.95, e: 0.84, d: 0.7, c: 0.54, b: 0.38, a: 0.25, '#': 0.12 };
+export const CARVED: Readonly<Record<string, number>> = { f: 0.95, E: 0.9, e: 0.84, D: 0.77, d: 0.7, C: 0.62, c: 0.54, B: 0.46, b: 0.38, A: 0.31, a: 0.25, '#': 0.12 };
 export function hand(b: Block, rows: readonly string[], x0: number, y0: number, part: number): void {
   rows.forEach((row, y) => [...row].forEach((ch, x) => { const tone = CARVED[ch]; if (tone) set(b, x0 + x, y0 + y, part, tone); }));
 }

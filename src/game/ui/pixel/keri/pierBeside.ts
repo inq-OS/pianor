@@ -41,7 +41,7 @@ function arm(b: Block, wrist: V3, elbow: V3, shoulder: V3, { x, y, rows }: { x: 
 }
 
 /** The sleeve has slid down her raised arm and lies in bunches at the shoulder; behind, it runs on into her back in one line, in front it ends in the fold of the armpit. */
-const NEAR_SLEEVE: readonly Point[] = [[260, 290], [274, 283], [293, 280], [312, 284], [313, 304], [312, 330], [315, 356], [321, 380], [325, 403], [318, 421], [305, 436], [293, 460], [274, 484], [264, 464], [257, 438], [254, 412], [255, 386], [258, 358], [259, 326]];
+const NEAR_SLEEVE: readonly Point[] = [[279, 301], [291, 293], [307, 288], [322, 290], [326, 299], [323, 318], [318, 338], [317, 362], [321, 384], [326, 403], [318, 421], [305, 436], [293, 460], [274, 484], [264, 464], [257, 438], [254, 412], [257, 386], [266, 356], [275, 326]];
 const FAR_SLEEVE: readonly Point[] = [[398, 344], [412, 336], [428, 334], [442, 340], [441, 358], [430, 384], [412, 408], [394, 430], [382, 446], [360, 424], [358, 398], [374, 378], [390, 362]];
 const BODICE: readonly Point[] = [[262, 392], [286, 384], [300, 378], [316, 392], [331, 412], [345, 418], [357, 404], [364, 392], [376, 402], [388, 421], [393, 440], [387, 460], [376, 484], [370, 514], [350, 506], [328, 504], [304, 506], [288, 511], [272, 518], [275, 500], [267, 474], [259, 446], [256, 418]];
 const ROBE: readonly Point[] = [[272, 516], [290, 509], [312, 504], [334, 502], [354, 505], [371, 512], [379, 560], [390, 620], [404, 690], [430, 836], [210, 836], [234, 700], [249, 620], [262, 560]];
@@ -57,7 +57,7 @@ function body(b: Block): Set<number> {
 }
 function nearSleeve(b: Block): number {
   const part = ++b.parts;
-  cloth(b, NEAR_SLEEVE, [{ at: [[269, 294], [268, 330], [266, 366], [263, 404]], deep: 0.5 }, { at: [[282, 292], [283, 322], [279, 356], [272, 392]], deep: 1.6 }, { at: [[299, 292], [300, 322], [299, 350], [294, 372]], deep: 0.6 }, { at: [[322, 398], [306, 398], [286, 390], [268, 372]], deep: 1.7 }, { at: [[324, 404], [306, 414], [286, 414], [264, 402]], deep: 0.8 }, { at: [[320, 412], [302, 430], [284, 440], [264, 438]], deep: 1.5 }], 0.7, part, { hem: 4 });
+  cloth(b, NEAR_SLEEVE, [{ at: [[288, 304], [283, 334], [274, 366], [266, 404]], deep: 0.5 }, { at: [[299, 300], [298, 330], [289, 360], [277, 394]], deep: 1.6 }, { at: [[322, 304], [312, 322], [308, 348], [301, 372]], deep: 1.5 }, { at: [[322, 398], [306, 398], [286, 390], [270, 374]], deep: 1.7 }, { at: [[324, 404], [306, 414], [286, 414], [264, 402]], deep: 0.8 }, { at: [[320, 412], [302, 430], [284, 440], [264, 438]], deep: 1.5 }], 0.7, part, { hem: 5 });
   return part;
 }
 
@@ -116,7 +116,7 @@ function carved(): Carved {
   const beyond = ++b.parts;
   clothes.add(beyond);
   cloth(b, FAR_SLEEVE, [{ at: [[432, 346], [422, 370], [404, 396], [388, 424]], deep: 1.5 }, { at: [[416, 346], [404, 368], [386, 392], [374, 414]], deep: 0.8 }], 0.5, b.parts, { hem: 4 });
-  const near = arm(b, [-1.31, 13.98, 0.54], her(-2, 11.75, 0.42), her(-1, 10.6, 0), NEAR_HAND, 0.02);
+  const near = arm(b, [-1.24, 13.97, 0.66], her(-2, 11.5, 0.72), her(-1, 10.6, 0), NEAR_HAND, 0.02);
   // her head stands before the far arm, her near arm before her head
   const arms = b.part.slice(), tones = b.tone.slice(), { throat, face } = headAside(b);
   skin.add(throat).add(near);
@@ -133,7 +133,7 @@ function carved(): Carved {
   plait(b, [[320, 366, 8], [329, 390, 10.4], [337, 418, 11.6], [341, 446, 11.4], [339, 476, 10.6]], 0.02, 21, true);
   darkSide(b, clothes, [far], beyond);
   handShade(b, [near, far], pans);
-  chiselled(b, { skin, cloth: clothes, face: { part: 0, planes: [] }, polished: face }, 1, MARKS);
+  chiselled(b, { skin, cloth: clothes, face: { part: 0, planes: [] }, asCut: face }, 1, MARKS);
   buckle(b, 361, 510, 23, 0.5);
   return rooted(b, { slabs: SLABS, from: [320, 700], floor: () => H, folds: 24, ledge: { rim: LEDGE, cracks: CRACKS } }, RIM, BESIDE);
 }

@@ -10,8 +10,8 @@ import { BESIDE, sculpt } from './pierSculpt.ts';
  * a little further away than in the look up from the platform, so that brow, nose, lips and chin stand clear against the sky.
  */
 const HEAD = posed((22 * Math.PI) / 180, (10 * Math.PI) / 180), ALL = [0, 0, BESIDE.w, BESIDE.h] as const;
-/** Where the flowers sit round her head: none of the far ones is seen. */
-const FLOWERS = [-2.5, -2.1, -1.72, -1.34, -0.95, -0.55, -0.16, 0.2] as const;
+/** Where the flowers sit round her head: none of the far ones is seen, and her near arm hides those behind. */
+const FLOWERS = [-1.72, -1.34, -0.95, -0.55, -0.16, 0.2] as const;
 
 /** Lays her throat, her hair in long waves drawn back from the parting to the nape, and her face; the parts they are. */
 export function headAside(b: Block): { throat: number; hair: number; face: number } {
