@@ -145,13 +145,27 @@ describe('difficultyOf, properties of the prior (core_08.AC15)', () => {
     );
   });
 
-  it('adding a second hand that moves never lowers the piece score', async () => {
-    await fc.assert(
-      fc.property(addedHandArb, ({ base, added }) => {
-        expect(difficultyOf(build(added)).score).toBeGreaterThanOrEqual(difficultyOf(build(base)).score);
-      }),
-      RUNS,
-    );
+  // Held bar by bar, and for the piece where it is one bar. The piece is the mean of its bars by their presses, so a hand added
+  // to the easiest bar only can draw the mean a little towards that bar (rarely: about once in ten thousand such pieces).
+  const heldByASecondHand = ({ base, added }: { base: Spec; added: Spec }) => {
+    const before = difficultyOf(build(base));
+    const after = difficultyOf(build(added));
+    before.bars.forEach((b, k) => expect(after.bars[k]!.score).toBeGreaterThanOrEqual(b.score));
+    if (base.bars === 1) expect(after.score).toBeGreaterThanOrEqual(before.score);
+  };
+
+  it('adding a second hand that moves never lowers a bar score, nor the score of a one-bar piece', async () => {
+    await fc.assert(fc.property(addedHandArb, heldByASecondHand), RUNS);
+  });
+
+  it('a second hand that repeats one white key takes nothing off the black keys of the first', () => {
+    // B flat 2 and D4 as half notes; the right hand a half note and four eighths on F5
+    const lh: MNote[] = [{ tick: 0, dur: 2 * Q, d: 20, rel: 0, track: 'lh' }, { tick: 2 * Q, dur: 2 * Q, d: 27, rel: 0, track: 'lh' }];
+    const starts = [0, 2 * Q, 2.5 * Q, 3 * Q, 3.5 * Q];
+    const rh = starts.map((tick, i): MNote => ({ tick, dur: i === 0 ? 2 * Q : Q / 2, d: 38, rel: 0, track: 'rh' }));
+    const base: Spec = { fifths: -2, bpm: 51, bars: 1, notes: lh };
+    heldByASecondHand({ base, added: { ...base, notes: [...lh, ...rh] } });
+    expect(difficultyOf(build({ ...base, notes: [...lh, ...rh] })).bars[0]!.features.blackKeys).toBe(difficultyOf(build(base)).bars[0]!.features.blackKeys);
   });
 
   it('a faster written tempo never lowers a bar score nor the piece score', async () => {
