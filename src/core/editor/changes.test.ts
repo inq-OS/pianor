@@ -2,7 +2,8 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { keyAtBar, keyChanges, meterAtBar, meterChanges, metersPerBar, setKeyFrom, withKeysPerBar, withMetersPerBar } from './changes';
-import { barLength, emptyPiece, LENGTH_TICKS, pieceProblem, placeNote, setKey, tickOf, EDITOR_LENGTHS, type EditorMeter, type EditorNote, type EditorPiece } from './model';
+import { copyBars, replaceBars } from './bars';
+import { barLength, emptyPiece, fitBars, setBars, trimBars, LENGTH_TICKS, pieceProblem, placeNote, setKey, tickOf, EDITOR_LENGTHS, type EditorMeter, type EditorNote, type EditorPiece } from './model';
 import { rebar } from './rebar';
 import { transposePiece } from './transpose';
 
@@ -27,6 +28,32 @@ describe('the key from a bar (core_09.AC107)', () => {
     if (!up.ok) throw new Error('refused');
     expect(up.piece.keys).toEqual([{ bar: 1, fifths: -2, mode: 'major' }]);
     expect(up.piece.notes.map((n) => [n.step, n.alter])).toEqual([['B', 0], ['B', -1]]);
+  });
+});
+
+describe('the bars at the end of a piece with changes (core_09.AC107, core_09.AC108)', () => {
+  const p = piece({ keys: [{ bar: 5, ...G }], meters: [{ bar: 5, beats: 3 }] });
+
+  it('core_09.AC107, core_09.AC108 a change with its bar gone does not come back with more bars', () => {
+    expect(setBars(setBars(p, 4), 8)).toEqual(piece());
+  });
+
+  it('core_09.AC107, core_09.AC108 an empty bar with a change stays while writing, and is not saved with nothing after it', () => {
+    expect(fitBars(p)).toMatchObject({ bars: 6, keys: p.keys, meters: p.meters });
+    expect(trimBars({ ...p, notes: [q(0, 0)] })).toEqual({ ...piece({ notes: [q(0, 0)] }), bars: 1 });
+  });
+
+  it('core_09.AC107, core_09.AC108 pasting over the bars before a change on empty bars keeps the change', () => {
+    const over = replaceBars(p, { from: 1, to: 2 }, copyBars(p, { from: 0, to: 1 }));
+    expect(over.ok && over.piece).toMatchObject({ bars: 8, keys: p.keys, meters: p.meters });
+  });
+
+  it('core_09.AC107 a later key far round the circle still gets at most seven signs', () => {
+    const far = transposePiece({ ...setKeyFrom(setKey(piece(), 6, 'major'), 1, { fifths: -7, mode: 'major' }), notes: [q(0, 0, { step: 'F', alter: 1 }), q(1, 0, { step: 'C', alter: -1 })] }, -7, 'major');
+    expect(far.ok && far.piece.keys).toEqual([{ bar: 1, fifths: 4, mode: 'major' }]);
+    expect(far.ok && pieceProblem(far.piece)).toBeNull();
+    // the tonic goes to the tonic: C flat, the key's own first note, becomes E
+    expect(far.ok && far.piece.notes.map((n) => [n.step, n.alter])).toEqual([['C', -1], ['E', 0]]);
   });
 });
 

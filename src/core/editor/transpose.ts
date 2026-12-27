@@ -55,10 +55,12 @@ export function transposePiece(piece: EditorPiece, fifths: number, mode: KeyMode
 }
 
 function movedBy(piece: EditorPiece, letters: number, halfSteps: number, fifths: number, mode: KeyMode): Transposed {
-  // a later key moves as far round the circle; past seven sharps or flats it is the same key by its other name, a letter on (core_09.AC107)
+  // a later key moves as far round the circle; past seven sharps or flats it is the same key by its other name, a letter on for each turn (core_09.AC107)
   const keyed = keysPerBar(piece).map((k, bar): { key: EditorKey; letters: number } => {
     if (bar === 0) return { key: { fifths, mode }, letters };
-    const far = k.fifths + fifths - piece.fifths, turn = far > 7 ? -1 : far < -7 ? 1 : 0;
+    const far = k.fifths + fifths - piece.fifths;
+    let turn = 0;
+    while (Math.abs(far + 12 * turn) > 7) turn -= Math.sign(far);
     return { key: { fifths: far + 12 * turn, mode: k.mode === piece.mode ? mode : k.mode }, letters: letters - turn };
   });
   const notes = piece.notes.map((note): EditorNote => {

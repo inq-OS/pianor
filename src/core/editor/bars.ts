@@ -170,7 +170,10 @@ export function replaceBars(piece: EditorPiece, range: BarRange, clip: Clip): Ed
   if (!inserted.ok) return inserted;
   // the same number of bars in as out: no bar moves, so the repeat signs stay where they were
   const same = clip.bars === range.to - range.from + 1 && piece.repeats ? { repeats: piece.repeats } : {};
-  return { ok: true, piece: { ...inserted.piece, bars: Math.max(inserted.piece.bars, piece.bars), ...same } };
+  const out = { ...inserted.piece, bars: Math.max(inserted.piece.bars, piece.bars), ...same };
+  // empty bars given back at the end keep their key and their time too
+  const put = <T>(perBar: T[], into: readonly T[]) => [...perBar.slice(0, range.from), ...into, ...perBar.slice(range.to + 1)].slice(0, out.bars);
+  return { ok: true, piece: keepInBars(withMetersPerBar(withKeysPerBar(out, put(keysPerBar(piece), keys)), put(metersPerBar(piece), metersPerBar(clip)))) };
 }
 
 /**

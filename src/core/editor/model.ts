@@ -12,7 +12,7 @@ import { MAX_GRACE_GROUP } from '../chart/schema.ts';
 import { NOTE_TICKS, PIECE_BPM, PPQ } from '../chart/time.ts';
 import { DYNAMICS, type Dynamic } from '../chart/dynamics.ts';
 import { ORNAMENT_KINDS } from '../chart/ornaments.ts';
-import { keyAtBar, setKeyFrom, meterAtBar, meterTicks, metersPerBar, wholeBarAt, withMetersPerBar } from './changes.ts';
+import { keyAtBar, keyChanges, keysPerBar, setKeyFrom, meterAtBar, meterChanges, meterTicks, metersPerBar, wholeBarAt, withKeysPerBar, withMetersPerBar } from './changes.ts';
 import type { KeyMode } from './key.ts';
 import { fittedSlurs, slurShapeProblem, sortSlurs } from './slurRules.ts';
 
@@ -706,7 +706,8 @@ export function slotsFor(piece: EditorPiece, hand: EditorHand, bar: number): num
 
 /**
  * More bars keep every note; fewer bars drop the notes and rests in the bars that go (undo brings them back). With a
- * pick-up the last bar is short, so what a new last bar cannot hold goes too; a piece of one bar has no pick-up.
+ * pick-up the last bar is short, so what a new last bar cannot hold goes too; a piece of one bar has no pick-up. A change of
+ * key or time in a bar that goes, goes with it (core_09.AC107, AC108): more bars later do not bring it back.
  */
 export function setBars(piece: EditorPiece, bars: number): EditorPiece {
   const count = clampBars(bars);
@@ -714,16 +715,18 @@ export function setBars(piece: EditorPiece, bars: number): EditorPiece {
   if (count >= 2 && piece.pickup && barLength({ ...piece, bars: count }, count - 1) <= 0) return setBars(wholeFirstBar(piece), bars);
   const shaped = count < 2 ? withoutPickup(piece) : piece;
   const fits = (e: { bar: number; start: number; length: EditorLength }) => e.bar < count && e.start + LENGTH_TICKS[e.length] <= barLength({ ...shaped, bars: count }, e.bar);
-  return settleSlurs(withRests({ ...shaped, bars: count, notes: piece.notes.filter(fits) }, placedRests(piece).filter(fits)));
+  const timed = withMetersPerBar(withKeysPerBar({ ...shaped, bars: count }, keysPerBar(piece).slice(0, count)), metersPerBar(piece).slice(0, count));
+  return settleSlurs(withRests({ ...timed, notes: piece.notes.filter(fits) }, placedRests(piece).filter(fits)));
 }
 
 /**
  * The bars follow the writing (ft_1_02a.AC18): one free bar after the last bar that holds a note, a placed rest or a
  * repeat's end, never fewer than `floor` (one line, BARS_MIN; a song's blank part its song's bars), never more than
- * MAX_BARS. Only empty bars at the end come or go, so nothing written is lost. The same piece when it already fits.
+ * MAX_BARS. A bar where the key or the time changes stays, so the change waits there for its music. Only empty bars at the end
+ * come or go, so nothing written is lost. The same piece when it already fits.
  */
 export function fitBars(piece: EditorPiece, floor = BARS_MIN): EditorPiece {
-  const target = Math.min(MAX_BARS, Math.max(floor, lastWrittenBar(piece) + 2));
+  const target = Math.min(MAX_BARS, Math.max(floor, lastWrittenBar(piece) + 2, ...[...keyChanges(piece), ...meterChanges(piece)].map((c) => c.bar + 1)));
   return target === piece.bars ? piece : setBars(piece, target);
 }
 
