@@ -542,7 +542,7 @@ export const helpTextEt: Record<keyof typeof helpText, string> = {
 
   'help.circle.title': 'Kvindiring',
   'help.circle.what': 'Kõik muusika helistikud ühel rattal. Naabrid erinevad ühe dieesi või bemolli võrra.',
-  'help.circle.do': 'Vajuta rattal helistikku või mängi seda klaveril. Näed selle märke ja kuuled gammat.',
+  'help.circle.do': 'Vajuta rattal helistikku või mängi seda klaveril: kuuled gammat. Keskkoht või Page Down näitab selle akorde.',
   'help.circle.end': 'Sulge see, et minna tagasi mängu juurde.',
   'help.circle.at.staff': 'Valitud helistiku gamma.',
   'help.circle.at.listen': 'Kuula gammat.',

@@ -97,9 +97,6 @@ export function keyLightAvailability(input: AvailabilityInput): KeyLightAvailabi
 export const mayLightKeys = (availability: KeyLightAvailability, playerSwitchOn: boolean): boolean =>
   (availability === 'free' || availability === 'offered') && playerSwitchOn;
 
-/** True when the lighting switch is drawn at all (the settings page row and the practice screen's symbol). */
-export const showsKeyLightSwitch = (availability: KeyLightAvailability): boolean => availability === 'free' || availability === 'offered';
-
 /** The sanctuary's count: wrong presses in one unit (a bar, or the whole piece). */
 export interface SanctuaryCount {
   /** The bar the count belongs to (always 0 for the unit `piece`). */

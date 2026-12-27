@@ -206,36 +206,6 @@ export function inkStar(star: Bitmap, earned: boolean): Bitmap {
   return out;
 }
 
-/** A cheap, repeatable scatter: the same (x, y) always gives the same number. */
-function scatter(x: number, y: number): number {
-  let h = Math.imul(x, 0x27d4eb2d) ^ Math.imul(y, 0x165667b1);
-  h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
-  h ^= h >>> 13;
-  return h >>> 0;
-}
-
-export interface SkyStar {
-  x: number;
-  y: number;
-  color: number;
-}
-
-/**
- * The faint stars of the night sky behind the screens, always in the same places (a position's star does not depend on the
- * screen size, so a resize does not make the sky jump). A list of dots, not a full-screen picture: filling a million
- * screen pixels every frame costs a slow computer more than all the rest of a screen together.
- */
-export function skyStars(width: number, height: number): SkyStar[] {
-  const stars: SkyStar[] = [];
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const n = scatter(x, y) % 900;
-      if (n < 5) stars.push({ x, y, color: n === 0 ? C.panelLight : C.panel });
-    }
-  }
-  return stars;
-}
-
 /**
  * How many art pixels a label's letters reach past the inside of its button's frame (the outline and the light and dark
  * lines, two pixels all round; `frame` says another width), on the worst side; 0 or less when they fit.

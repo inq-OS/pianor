@@ -99,11 +99,6 @@ export function helperState(helper: Helper, today: DayString): HelperState {
   return helper.opens > today ? 'waiting' : 'open';
 }
 
-/** What a helper that went home leaves as its fact: the plays made of the plays asked (ft_1_55 rule 4). */
-export function homeFact(helper: Helper): { made: number; asked: number } {
-  return { made: Math.min(helper.clean, helper.plays), asked: helper.plays };
-}
-
 /** The helpers still to be played (arrived or to arrive, not done, not home) for the player. */
 export function openHelpers(curriculum: Curriculum, player: string, today: DayString): Helper[] {
   return helpersOf(curriculum, player).filter((h) => ['open', 'waiting'].includes(helperState(h, today)));

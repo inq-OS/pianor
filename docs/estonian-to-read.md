@@ -128,14 +128,13 @@ Format: `### <id>: <title>`, then list items `Where`, `Keys` (string keys, `*` f
 ### small: Single words on many screens
 
 - Where: the staff, the piece list, the cards
-- Keys: `staff.*`, `feature.*`, `tag.*`, `card.*`, `room.*`, `homework.*`, `shapes.*`
+- Keys: `staff.*`, `feature.*`, `card.*`, `room.*`, `homework.*`, `shapes.*`
 - Doubt: `staff.legato` "LEGATO" The game itself writes "Legato" elsewhere.
 - Doubt: `feature.keyChange` "Helistik muutub" "Võti" is the clef.
 - Doubt: `feature.meterChange` "Taktimõõt muutub" A beat does not change, the meter does.
 - Doubt: `feature.oddMeter` "Ebatavaline taktimõõt" As above.
 - Doubt: `feature.fastest.thirtySecond` "Kiireim: kolmekümnekahendiknoodid" The usual term.
-- Doubt: `tag.scale` "helirida" The screens say "helirida", "heliredel" and "gamma"; one word for all would be best.
-- Doubt: `room.shapes` "Heliredelid ja akordid" As above.
+- Doubt: `room.shapes` "Heliredelid ja akordid" The screens say "helirida", "heliredel" and "gamma"; one word for all would be best.
 - Doubt: `card.wins` "Võite tegelaste üle" Counted with a number after it.
 - Doubt: `homework.same` "Need taktid on juba kodutööks antud" "Koduseks tööks" is stiff.
 

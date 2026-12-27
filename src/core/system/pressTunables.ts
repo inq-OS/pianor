@@ -22,7 +22,7 @@ export const PRESS_TUNABLES: readonly Tunable[] = [
   ...fieldsOf('input', 'TAP_TEST_RULES', 'tapTest', TAP_TEST_RULES, {
     leastTaps: { feature: 'ft_1_89', note: 'Tap test: fewest taps on the click that give a delay', unit: 'count', min: 3, max: 12, step: 1 },
     maxSpreadMs: { feature: 'ft_1_89', note: 'Tap test: taps further apart than this (median from their middle) are not taken', unit: 'ms', min: 5, max: 100, step: 1 },
-  }, { context: ['MIDI_LATENCY', 'OUTLIER_MS'], measured: 'delay' }),
+  }, { context: ['MIDI_LATENCY'], measured: 'delay' }),
   ...fieldsOf('input', 'SHIFT_RULES', 'shift', SHIFT_RULES, {
     inARow: { feature: 'ft_1_89', note: 'Transposed piano: notes in a row off by the same step before it is noticed', unit: 'count', min: 3, max: 20, step: 1 },
     differentNotes: { feature: 'ft_1_89', note: 'Transposed piano: over at least this many different written notes', unit: 'count', min: 1, max: 10, step: 1 },

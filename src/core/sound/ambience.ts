@@ -124,11 +124,6 @@ export const AMBIENCE_VOLUMES: readonly AmbienceVolume[] = [3, 2, 1, 0];
 export const DEFAULT_AMBIENCE_VOLUME: AmbienceVolume = 2;
 const VOLUME_GAIN: readonly number[] = [0, 0.4, 0.7, 1];
 
-/** The next step a press on the setting moves to: one quieter, and from off round to the loudest. */
-export function nextAmbienceVolume(volume: AmbienceVolume): AmbienceVolume {
-  return AMBIENCE_VOLUMES[(AMBIENCE_VOLUMES.indexOf(volume) + 1) % AMBIENCE_VOLUMES.length]!;
-}
-
 /**
  * How long the place sounds stay down after a note on the piano, in ms: they never cover what the student plays (AX-0),
  * and come back slowly once the playing stops.

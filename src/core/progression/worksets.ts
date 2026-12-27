@@ -23,10 +23,6 @@ export function worksetIds(settings: PiecesSettings, n: Workset): readonly strin
   return (settings.worksets ?? EMPTY)[n - 1]!;
 }
 
-export function isInWorkset(settings: PiecesSettings, n: Workset, pieceId: string): boolean {
-  return worksetIds(settings, n).includes(pieceId);
-}
-
 /**
  * The settings with a piece put into workset `n` (at its end) or taken out of it; the other worksets keep theirs. `at` (ISO)
  * is kept as when it was put in (`worksetAdded`, the tidy card's clock), and dropped once the piece is in no workset.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_AMBIENCE_VOLUME, NOTE_HUSH_LEVEL, SILENCE, ambienceGain, ambienceOf, ambientPlace, keepsPlaceSounds, nextAmbienceVolume } from './ambience';
+import { DEFAULT_AMBIENCE_VOLUME, NOTE_HUSH_LEVEL, SILENCE, ambienceGain, ambienceOf, ambientPlace, keepsPlaceSounds } from './ambience';
 
 describe('place sounds (ft_1_40)', () => {
   it('ft_1_40.AC1 the main menu, the room, the map and the places of the island have sounds; every play screen is silent', () => {
@@ -82,8 +82,7 @@ describe('place sounds (ft_1_40)', () => {
     expect(ambienceGain({ volume: 2, playing: false, sinceNoteMs: 60_000 })).toBe(full);
   });
 
-  it('ft_1_40.AC4 a press goes one step quieter, and from off round to the loudest; off is silent', () => {
-    expect([0, 1, 2, 3].map((v) => nextAmbienceVolume(v as 0 | 1 | 2 | 3))).toEqual([3, 0, 1, 2]);
+  it('ft_1_40.AC4 each step is louder than the one before; off is silent', () => {
     expect(ambienceGain({ volume: 0, playing: false, sinceNoteMs: null })).toBe(0);
     const levels = ([1, 2, 3] as const).map((volume) => ambienceGain({ volume, playing: false, sinceNoteMs: null }));
     expect(levels[0]).toBeLessThan(levels[1]!);

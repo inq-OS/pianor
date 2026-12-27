@@ -4,7 +4,7 @@ import { curriculumDocument } from '../save/documents';
 import { loadPlan } from './plan';
 import { playerRoads } from './playerRoad';
 import { road } from './road';
-import { HELPERS_PLAN_ID, type HelperAsk, helperMark, helperTicks, canSendHelper, helperPlay, helperProposals, helperSeal, helperState, helpersDone, helpersOf, homeFact, sendHelper, sendHelperAgain } from './helper';
+import { HELPERS_PLAN_ID, type HelperAsk, helperMark, helperTicks, canSendHelper, helperPlay, helperProposals, helperSeal, helperState, helpersDone, helpersOf, sendHelper, sendHelperAgain } from './helper';
 
 const empty: Curriculum = { base: 85, pieces: [], calendar: [] };
 const ask: HelperAsk = { piece: 'twinkle', from: 1, to: 2 };
@@ -58,7 +58,7 @@ describe('the teacher\'s helpers', () => {
     expect(helperState(helpersOf(c, 'p1')[0]!, '2000-01-17')).toBe('open');
     const home = helpersOf(c, 'p1')[0]!;
     expect(helperState(home, '2000-01-18')).toBe('home');
-    expect(homeFact(home)).toEqual({ made: 1, asked: 3 });
+    expect(home).toMatchObject({ clean: 1, plays: 3 });
     expect(canSendHelper(c, 'p1', '2000-01-18')).toBe(true);
     const again = sendHelperAgain(c, 'p1', h.id, '2000-01-18');
     expect(helpersOf(again, 'p1')[0]).toMatchObject({ clean: 1, opens: '2000-01-18', due: '2000-01-25' });

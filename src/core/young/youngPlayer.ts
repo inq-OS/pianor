@@ -104,12 +104,6 @@ export const YOUNG_DEFAULTS: YoungPlayer = { lightAfterS: 5 };
 /** The waits the teacher's page steps through, in seconds. */
 export const LIGHT_AFTER_SECONDS: readonly number[] = [3, 5, 8, 10, 15];
 
-/** The next wait on the teacher's page: the next longer choice, round to the shortest after the longest (or from a value not listed). */
-export function nextLightAfter(now: number): number {
-  const at = LIGHT_AFTER_SECONDS.indexOf(now);
-  return LIGHT_AFTER_SECONDS[at < 0 || at === LIGHT_AFTER_SECONDS.length - 1 ? 0 : at + 1]!;
-}
-
 /**
  * The light settings a run uses: the player's own; for a young player the young wait alone, as wrong presses never bring
  * the light sooner (ft_1_61 rule 2: pressing wrong keys is no shortcut to it, AX-1); `waitS` the wait as it grew (rule 4,

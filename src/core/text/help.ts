@@ -543,7 +543,7 @@ export const helpText = {
 
   'help.circle.title': 'The circle of fifths',
   'help.circle.what': 'All the keys of music on one wheel. Neighbors differ by one sharp or flat.',
-  'help.circle.do': 'Press a key on the wheel, or play it on your piano. You see its signs and hear its scale.',
+  'help.circle.do': 'Press a key on the wheel, or play it on your piano, to hear its scale. The middle, or Page Down, shows its chords.',
   'help.circle.end': 'Close it to go back to what you were playing.',
   'help.circle.at.staff': 'The scale of the chosen key.',
   'help.circle.at.listen': 'Hear the scale.',

@@ -35,8 +35,6 @@ export interface ShapeChoice {
   hand: ShapeHand;
 }
 
-/** The widest signature either way: seven sharps or flats. */
-const MOST_FIFTHS = 7;
 const BEATS_PER_BAR = 4;
 const BAR = BEATS_PER_BAR * PPQ;
 /** The tonic's octave for the right hand: from middle C up, on the treble staff. */
@@ -46,12 +44,6 @@ const RH_OCTAVE = 4;
  * to B in octave 2, so no scale climbs more than a few ledger lines above the bass staff.
  */
 const LH_LOW_TONICS = new Set(['F', 'G', 'A', 'B']);
-
-/** The key a fifth up (`step` 1) or down (-1) around the circle of fifths; past seven sharps it comes round to seven flats. */
-export function nextShapeKey(fifths: number, step: 1 | -1): number {
-  const span = 2 * MOST_FIFTHS + 1;
-  return ((((fifths + MOST_FIFTHS + step) % span) + span) % span) - MOST_FIFTHS;
-}
 
 /** The eight notes of the key's scale, tonic to tonic, in the octave the hand plays it in. */
 export function handScale(fifths: number, mode: KeyMode, hand: ShapeHand): Spelling[] {
