@@ -30,18 +30,14 @@ import { KIT_WOOD } from './kit/wood.ts';
  */
 
 /**
- * Keri's shared palette and what only this view has. The iron, the green boards and the wood are the crossroads' and
- * the kit's own; the iron is one tone longer at each end, for the lantern is the picture's largest thing. The
- * plaster and the pale blue tin are the warden's house. The lens is brass in the meadow's dry gold, the glass's frame in the
- * shingle's greys.
+ * Keri's shared palette and what only this view has. The iron is the crossroads' own, from a darker foot to a paler
+ * edge, for the lantern is the picture's largest thing. The lens is brass in the meadow's dry gold, the glass's frame in
+ * the shingle's greys.
  */
 const SHARED = scenePalette({
-  iron: [0x2a0e14, 0x481816, 0x802c20, 0xac4e32, 0xd88a52],
-  plaster: [0x4e4662, 0x8a7c8c, 0xc6b8ae, 0xeee4d0],
-  tin: [0x4a5a74, 0x8098ac, 0xc0d2d8],
-  boards: [0x2e5644, 0x4a927e, 0x9ccec6],
+  iron: [0x1a0a12, 0x481816, 0x802c20, 0xac4e32, 0xe49c62],
   wood: KIT_WOOD,
-}, ['grass', 'dry', 'far', 'shingle', 'stone', 'bush', 'near', 'rose', 'bloom'], { sky: 6 }); // the finest sky the palette's 256 places leave room for
+}, ['grass', 'dry', 'far', 'shingle', 'stone', 'bush', 'near'], { sky: 6 }); // the finest sky the palette's 256 places leave room for
 const R = SHARED.run;
 const F = SHARED.fine;
 
@@ -50,7 +46,7 @@ const TURF = part(F.grass, R.grass[0]!, R.grass[3]!);
 const TURF_DRY = part(F.dry, R.dry[0]!, R.dry[2]!);
 const PEBBLE = part(F.shingle, R.shingle[0]!, R.shingle[3]!);
 /** The runs the grain of scanned paint goes over: not the sky (its tones lie far apart at dusk; the room taught that grain there reads as noise), not the clouds, not the lights. */
-const GRAIN_RUNS = [F.grass, F.dry, F.shingle, F.stone, F.bush, F.iron, F.plaster, F.tin, F.boards, F.wood];
+const GRAIN_RUNS = [F.grass, F.dry, F.shingle, F.stone, F.bush, F.wood];
 
 export function lanternPalette(phase: SkyPhase): readonly number[] {
   return SHARED.at(phase);
@@ -356,7 +352,7 @@ class LanternPainter {
   private owner: Uint16Array = new Uint16Array(0);
   private thing = 0;
   /** The runs lit air lifts a colour along. */
-  private readonly liftRuns: readonly (readonly number[])[] = [F.iron, F.stone, F.shingle, F.grass, F.dry, F.bush, F.plaster, F.tin, F.boards, F.wood, F.far, F.near];
+  private readonly liftRuns: readonly (readonly number[])[] = [F.iron, F.stone, F.shingle, F.grass, F.dry, F.bush, F.wood, F.far, F.near];
   /** The beam's pale blues, dark to light: the sea's lighter half and then the shingle's, paler than any the night's sea has. */
   private readonly beamRun: readonly number[] = [...F.sea.slice(5), ...F.shingle.slice(4, 8)];
   /** The first thing of the lantern: what is numbered from here on is the lantern's own iron and glass. */
@@ -643,9 +639,23 @@ class LanternPainter {
         const draw = () => {
           if (wide >= 4) boulder.paint(brush, cx, foot, optionsOf(boulder, undefined, { wide, high, wet: false, dark: 0 }), r.seed);
           else this.pebbleRock(cx, foot, Math.max(1.2, wide), r.wet, r.seed);
+          if (wide >= 6) this.hewn(cx, foot, wide, high, r.seed);
         };
         if (r.wet && wide >= 4) this.lapped(cx, foot, wide, high, r.seed, look, draw); else draw();
       });
+    }
+  }
+
+  /** The brush on a rock just painted: slanting strokes that part its flat greys, and its shade side and foot nearly black, as the 1991 game's rocks are. */
+  private hewn(cx: number, foot: number, wide: number, high: number, seed: number): void {
+    const { w, h } = this, run = F.stone, side = this.hour.side;
+    for (let y = Math.max(0, Math.floor(foot - high * 1.8)); y <= Math.min(h - 1, foot); y++) for (let x = Math.max(0, Math.floor(cx - wide * 1.7)); x <= Math.min(w - 1, cx + wide * 1.7); x++) {
+      const i = y * w + x, at = this.owner[i] === this.thing ? run.indexOf(this.px[i]!) : -1;
+      if (at < 0) continue;
+      const u = ((x - cx) / wide) * side, up = (foot - y) / high;
+      const stroke = noise2((x + y * 0.6) / 1.6, (y - x * 0.35) / 6, seed + 415) - 0.5 + (hash2(x, y, seed + 416) - 0.5) * 0.3;
+      const shade = clamp01(0.25 - u * 0.55 - up * 0.3);
+      this.px[i] = run[Math.max(0, Math.min(run.length - 1, Math.round(at + stroke * 5 - shade * 5 + (up > 0.7 && u > -0.2 && stroke > 0.1 ? 2 : 0))))]!;
     }
   }
 
@@ -718,12 +728,30 @@ class LanternPainter {
 
   // ---- the lantern
 
-  /** The light across a round body of the lantern at `u` (-1 its left flank, 1 its right): flat reds with one bent border between each two, never a smooth falloff (rule 12) and no streaks, which read as rust. */
-  private round(u: number, x: number, y: number, base = 0.5): number {
+  /**
+   * The light across a round body of the lantern at `u` (-1 its left flank, 1 its right): flat reds, one bent border
+   * between each two (rule 12). The brush shows in them: a few strokes a tone apart that run with the form (down a round
+   * wall, or `along` a ring), the border between two reds hatched by them, and the deepest shade nearly black. No pale
+   * stroke in the shade: that reads as rust.
+   */
+  private round(u: number, x: number, y: number, base = 0.5, along = false): number {
     const side = this.hour.side;
     const rim = u * side > 0.72 ? 0.3 : 0;
-    const t = base + this.hour.face * 0.8 + u * side * 0.46 + rim * (this.hour.face < 0 ? 1.6 : 0) + (noise2(x / 60, y / 40, 401) - 0.5) * 0.16 + (noise2(x / 5, y / 4, 405) - 0.5) * 0.016;
-    return clamp01(Math.round(t * 4) / 4);
+    const t = base + this.hour.face * 0.8 + u * side * 0.46 + rim * (this.hour.face < 0 ? 1.6 : 0) + (noise2(x / 60, y / 40, 401) - 0.5) * 0.16;
+    // the strokes' columns close toward the flanks as the form turns
+    const turn = Math.asin(Math.max(-1, Math.min(1, u))) * 40;
+    const stroke = (along ? noise2(x / 16, y / 1.4, 411) : noise2(turn / 1.6, y / 16, 411)) - 0.5;
+    const flat = clamp01(Math.round((t + stroke * 0.05) * 4) / 4);
+    if (flat <= 0.25) return flat === 0 || t + stroke * 0.12 < 0.16 ? 0.07 : 0.18;
+    // inside a flat red only the strongest strokes show, one tone toward the red next to it
+    const near = t * 4 - Math.round(t * 4);
+    return clamp01(flat + (Math.abs(stroke) > 0.25 && stroke * near > 0 ? Math.sign(stroke) * 0.07 : 0) + near * 0.06);
+  }
+
+  /** A level sheet of iron, `place` its named red: strokes along it a tone darker here and there. */
+  private worn(place: number, x: number, y: number): number {
+    const at = F.iron.indexOf(R.iron[place]!), stroke = noise2(x / 24, y / 1.6, 413);
+    return F.iron[at - (at > 0 && stroke > 0.72 ? 1 : 0)]!;
   }
 
   /** How far a level ring's near edge hangs under its middle at row `y`, as a share of its half width: the eye looks down on what lies under the horizon and a little up at what is over it. */
@@ -791,7 +819,7 @@ class LanternPainter {
     const s = LANTERN_SHAPE, k = s.ring, fy = s.floor, { h } = this;
     const { glass, top } = this.plan.lantern;
     const mid = s.x;
-    const iron = (u: number, x: number, y: number, base = 0.5) => tone(F.iron, this.round(u, x, y, base), x, y, 0);
+    const iron = (u: number, x: number, y: number, base = 0.5, along = false) => tone(F.iron, this.round(u, x, y, base, along), x, y, 0);
     const dark = R.iron[0]!, bright = R.iron[3]!;
     const glassR = s.glassWide * k, corniceTop = glass.top - s.cornice * k, domeR = s.domeWide * k, domeH = s.dome * k;
     const bow = (x: number, r: number, y: number) => Math.sqrt(Math.max(0, 1 - (x / r) ** 2)) * r * this.flat(y);
@@ -815,7 +843,7 @@ class LanternPainter {
         const b = bow(x, k, fy), low = bow(x, k, fy + lip);
         for (let y = Math.round(fy - b); y <= fy + low + lip; y++) {
           const down = y - (fy + b);
-          this.put(mid + x, y, down < 0 ? (x * this.hour.side > -k * 0.35 + noise2(y / 7, 1, 402) * 12 ? bright : R.iron[2]!) : down < 2 ? R.iron[4]! : down > lip - 1 ? dark : iron(x / k, x, y, 0.36));
+          this.put(mid + x, y, down < 0 ? (x * this.hour.side > -k * 0.35 + noise2(y / 7, 1, 402) * 12 ? this.worn(3, x, y) : this.worn(2, x, y)) : down < 2 ? R.iron[4]! : down > lip - 1 ? dark : iron(x / k, x, y, 0.36, true));
         }
       }
       // bolts in the lip
@@ -832,7 +860,7 @@ class LanternPainter {
         const foot = fy + bow(x, glassR, fy), sill = glass.bottom + bow(x, glassR, glass.bottom);
         for (let y = Math.round(glass.bottom - bow(x, glassR, glass.bottom)); y <= foot; y++) {
           const at = y - sill, plate = Math.abs(((Math.asin(Math.max(-1, Math.min(1, x / glassR))) * 5.5 + 40.2) % 1)) < 0.05;
-          this.put(mid + x, y, at < 0 ? R.iron[1]! : at < 2 ? R.iron[4]! : at < 4 || y > foot - 2 || plate ? dark : iron(x / glassR, x, y, 0.44));
+          this.put(mid + x, y, at < 0 ? this.worn(1, x, y) : at < 2 ? R.iron[4]! : at < 4 || y > foot - 2 || plate ? dark : iron(x / glassR, x, y, 0.44));
         }
       }
     });
@@ -842,7 +870,7 @@ class LanternPainter {
       const cr = s.corniceWide * k;
       for (let x = -Math.ceil(cr); x <= cr; x++) {
         const y0 = corniceTop + bow(x, cr, corniceTop), y1 = glass.top + 3 + bow(x, cr, glass.top);
-        for (let y = Math.round(y0); y <= y1; y++) this.put(mid + x, y, y - y0 < 2 ? bright : y1 - y < 2 ? dark : iron(x / cr, x, y, 0.42));
+        for (let y = Math.round(y0); y <= y1; y++) this.put(mid + x, y, y - y0 < 2 ? bright : y1 - y < 2 ? dark : iron(x / cr, x, y, 0.42, true));
       }
       for (let a = 8; a < 176; a += 7.5) {
         const x = Math.cos((a * Math.PI) / 180) * cr * 0.97, y1 = glass.top + 4 + bow(x, cr, glass.top), wide = 2 + Math.round(3 * Math.sin((a * Math.PI) / 180));
@@ -899,13 +927,13 @@ class LanternPainter {
         // the bull's eye: a round glass in the belt's middle
         const eye = Math.hypot(x, y * 1.1) / (lensH * 0.24);
         let c: number;
-        if (eye < 0.5) c = lit ? R.ember[5]! : R.plaster[3]!;
+        if (eye < 0.5) c = lit ? R.ember[5]! : R.shingle[R.shingle.length - 1]!;
         else if (eye < 1) c = lit ? R.ember[4]! : R.dry[R.dry.length - 1]!;
         else if (eye < 1.25) c = lit ? R.ember[3]! : R.dry[0]!;
         // the burning lamp shows through the rings round the eye: two round steps, each ring's seam and the ribs a step darker
         else if (lit && eye < 3.1 && !rim) c = R.ember[(eye < 2.1 ? 3 : 2) - (rib || seam ? 1 : 0)]!;
         else if (rim || rib || (seam && !belt)) c = R.dry[0]!;
-        else c = tone(F.dry, clamp01(0.62 + u * hour.side * 0.34 + (ring % 2 === 0 ? 0.12 : -0.08)), x, y, 0);
+        else c = tone(F.dry, clamp01(0.6 + u * hour.side * 0.42 + (ring % 2 === 0 ? 0.12 : -0.08)), x, y, 0);
         this.put(mid + x, lensY + y, c);
       }
     }
@@ -916,7 +944,7 @@ class LanternPainter {
       for (let y = Math.round(topY - round * this.flat(topY)); y <= footY + round * this.flat(footY); y++) {
         const down = y - (topY + round * this.flat(topY));
         if (this.brassAt(x, y - lensY, lensW, lensH)) continue;
-        this.put(mid + x, y, Math.abs(x) > drum - 1 || (down >= 0 && down < 1) ? R.iron[0]! : down < 0 ? R.iron[3]! : tone(F.iron, this.round(x / drum, x, y, 0.5), x, y, 0));
+        this.put(mid + x, y, Math.abs(x) > drum - 1 || (down >= 0 && down < 1) ? R.iron[0]! : down < 0 ? this.worn(3, x, y) : tone(F.iron, this.round(x / drum, x, y, 0.5), x, y, 0));
       }
     }
   }
