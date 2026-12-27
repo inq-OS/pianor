@@ -16,4 +16,13 @@ describe('the things in the main menu\'s corners', () => {
         }
     }
   });
+
+  it('ft_1_26.AC1 the academic hat is one solid thing: no sky shows through it', () => {
+    const { width, height, pixels } = scrollHat(40);
+    // under the board's first painted row, down to the cap's foot, a column has no gap (the tassel hangs free at the right)
+    for (let x = 1; x < 36; x++) {
+      const rows = Array.from({ length: height }, (_, y) => y).filter((y) => pixels[y * width + x] !== 0);
+      expect(rows.length, `column ${x}`).toBe(rows.at(-1)! - rows[0]! + 1);
+    }
+  });
 });

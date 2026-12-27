@@ -417,6 +417,7 @@ export class PixelButton {
     const drawn: Phaser.GameObjects.GameObject[] = [this.panel, ...(this.sharpPlate ? [this.sharpPlate] : []), ...(this.sharpFrame ? [this.sharpFrame] : []), ...(this.icon ? [this.icon] : []), this.label, ...(this.sublabel ? [this.sublabel] : [])];
     parent.add(drawn);
     this.objects = drawn;
+    if (options.thing) this.attach(options.thing.image);
     this.drawSharpIcon();
     this.drawSharpPlate();
     this.layout();
