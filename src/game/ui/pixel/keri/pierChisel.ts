@@ -94,7 +94,6 @@ function planed(b: Block, was: Float32Array, { skin, cloth, face, polished }: Pa
     }
     b.tone[i] = clamp01(tone);
   }
-  if (polished) combed(b, was, polished);
   // the deep shade under her chin and beside her cheek is cut too: no patch there is one plain tone
   if (near) for (let y = chin[1]; y < chin[3]; y++) for (let x = chin[0]; x < chin[2]; x++) { const i = y * b.w + x, t = b.tone[i]!; if (b.part[i] && [i, i - 2, i + 2, i - 2 * b.w, i + 2 * b.w].every((j) => b.part[j] === b.part[i] && b.tone[j]! > 0.16 && b.tone[j]! < 0.4)) b.tone[i] = t + 0.13 * fine(x, y, 77) + 0.02; }
 }
@@ -120,6 +119,7 @@ function chipped(b: Block, chips: Marks['chips']): void {
 export function chiselled(b: Block, parts: Parts, size = 1, marks = FROM_BELOW): void {
   const was = b.tone.slice();
   planed(b, was, parts, size, marks);
+  if (parts.polished && size > 0.8) combed(b, was, parts.polished);
   if (size < 0.8) return;
   veined(b, was, marks.veins);
   chipped(b, marks.chips);
