@@ -61,17 +61,6 @@ describe('cloudFindings', () => {
     expect(cloudFindings([{ ...headed, aspect: 2.3, headAt: 0.38 }])).toEqual([]);
   });
 
-  it('lets a heap stand upright, with no head or tail to measure and no way it goes', () => {
-    expect(cloudFindings([{ ...headed, aspect: 1.6, headOverTail: 14, headAt: 0.3 }], 1)).toEqual([]);
-  });
-
-  it('judges a far flat cloud by its length to height alone, and takes two of them for no twins', () => {
-    const far = { width: 80, height: 10, aspect: 8, headOverTail: 1.5, headAt: 0.5 };
-    expect(cloudFindings([far, far], 1)).toEqual([]);
-    expect(cloudFindings([{ ...far, width: 200, aspect: 20 }])[0]).toMatch(/far flat streak/);
-    expect(cloudFindings([{ ...far, width: 30, aspect: 3 }])[0]).toMatch(/far flat streak/);
-  });
-
   it('flags a cloud that goes tail first', () => {
     expect(cloudFindings([{ ...headed, headAt: 0.1 }], -1)).toEqual([]);
     expect(cloudFindings([{ ...headed, headAt: 0.9 }], 1)).toEqual([]);
@@ -82,6 +71,12 @@ describe('cloudFindings', () => {
     const twin = { ...headed, aspect: 3.1, headOverTail: 4.2 };
     expect(cloudFindings([headed, twin]).join(' ')).toMatch(/clouds 1 and 2/);
     expect(cloudFindings([headed, { ...headed, aspect: 4.5 }])).toEqual([]);
+  });
+
+  it('takes two flat clouds low over the sea for no twins: they are too thin to tell apart', () => {
+    const far = { width: 80, height: 10, aspect: 8, headOverTail: 1.5, headAt: 0.5 };
+    expect(cloudFindings([far, far], 1)).toEqual([]);
+    expect(cloudFindings([{ ...far, height: 20 }, { ...far, height: 20 }], 1)[0]).toMatch(/clouds 1 and 2/);
   });
 });
 

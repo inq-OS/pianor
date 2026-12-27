@@ -79,7 +79,7 @@ npm run art:diff -- <picture | kit [family] | figures | ui <sheet>> [hour] [--ba
 | A pale highlight (L* above 70) is greyer than the run's most saturated colour | `art:check` |
 | Main subject near the middle (0.4 to 0.6 of the width), a smaller second thing off to one side, dark near shapes as wings on at most two edges (optional: a corner may stay open) | guides PNG, by eye |
 | The horizon at the viewer's eye height for that place, never on the middle row | guides PNG, by eye |
-| A cloud with a head: length 1.4 to 5.5 times its height, head 2 to 9 times the tail, head in the first or last quarter (a fat heap, under 3 times as long as high, carries its bulk nearer the middle). A streak: 7 to 17 times its height. No two clouds of a sky alike | `art:check` clouds, measured on the painted bitmaps |
+| A cloud with a head: length 1.8 to 5.5 times its height, head 2 to 9 times the tail, head in the first or last quarter (a fat heap, under 3 times as long as high, carries its bulk nearer the middle). A streak: 7 to 17 times its height. No two clouds of a sky alike (flat ones up to 13 pixels high are not compared) | `art:check` clouds, measured on the painted bitmaps |
 
 `art:check` measures the whole runs (`fine`). Exempt: `bloom`, `stem` and `rose` (separate colours, not runs; the list is `APART` in `keriPalette.ts`). `sky`, `cloud` and `sea` are checked for steps only; `ember` is a light source. A near-grey run (shingle, stone, ash) has no hue to turn.
 
