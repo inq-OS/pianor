@@ -470,7 +470,7 @@ export const helpTextEt: Record<keyof typeof helpText, string> = {
 
   'help.storyPuzzle.title': 'Mõistatus',
   'help.storyPuzzle.what': 'Miski siin avaneb muusika peale.',
-  'help.storyPuzzle.do': 'Loe vihjet ja mängi joonestikul olevad noodid või koputa rütmi mis tahes klahvil. Akordi nimi ühe noodi kohal küsib tervet akordi.',
+  'help.storyPuzzle.do': 'Loe vihjet. Mängi noodid või koputa rütmi mis tahes klahvil. Akordi nimi ühe noodi kohal küsib tervet akordi.',
   'help.storyPuzzle.end': 'See avaneb, kui kõik on õige. Kiiret ei ole ja võid hiljem tagasi tulla.',
   'help.storyPuzzle.at.staff': 'Mängi see, et avada.',
   'help.storyPuzzle.at.start': 'Alusta uuesti esimesest noodist.',

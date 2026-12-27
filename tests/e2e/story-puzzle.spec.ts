@@ -219,12 +219,14 @@ test.describe('a puzzle of the adventure (ft_1_84)', () => {
     await expect.poll(() => snap(page).then((s) => s.again)).toBe(true);
     await expect.poll(() => helped(page).then((h) => h.names)).toContain('puzzleBookmark');
     // the sign that it is played again stands at the bookmark's line, not at the piece's first note
-    const [ribbon, again] = await page.evaluate(() => {
+    const { ribbon, again, line } = await page.evaluate(() => {
       const found = new Map<string, number>(), walk = (list: Phaser.GameObjects.GameObject[]) => { for (const o of list) { found.set(o.name, (o as Phaser.GameObjects.Image).y); walk((o as Phaser.GameObjects.Container).list ?? []); } };
       walk(window.__game.scene.getScene('storyPuzzle').children.list);
-      return [found.get('puzzleBookmark')!, found.get('puzzleMark:again')!];
+      const { session, px } = window.__game.scene.getScene('storyPuzzle') as unknown as { session: { layout: { systems: { topLineY: number }[] } }; px: { scale: number } }, [first, second] = session.layout.systems;
+      return { ribbon: found.get('puzzleBookmark')!, again: found.get('puzzleMark:again')!, line: (second!.topLineY - first!.topLineY) / px.scale };
     });
-    expect(Math.abs(ribbon - again)).toBeLessThan(40);
+    expect(again).toBeGreaterThan(ribbon - line);
+    expect(again).toBeLessThan(ribbon + line);
     await shot(page, 'book-bookmark');
     await keys(page, ...tune.slice(half));
     await expect.poll(() => phase(page)).toBe('open');

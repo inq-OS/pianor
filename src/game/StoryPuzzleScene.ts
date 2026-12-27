@@ -338,7 +338,9 @@ export class StoryPuzzleScene extends PixelScene {
       const keys = anyKeyMark(MARK * 2);
       image((width - keys.width) / 2, this.mainRows - 2 - SHEET_EDGE * 2 - keys.height, keys, 'puzzleMark:anyKey');
     }
-    if (this.again) image(x - MARK / 2, Math.max(TOP + SHEET_EDGE, TOP + (topLineY - (REACH + 1) * layout.staffSpace) / scale - MARK), slipMark('again', MARK), 'puzzleMark:again');
+    // on a lower line it keeps close to its own staff, clear of the notes above
+    const over = first.system > 0 ? Math.min(topLineY, first.y) - 1.5 * layout.staffSpace : topLineY - (REACH + 1) * layout.staffSpace;
+    if (this.again) image(x - MARK / 2, Math.max(TOP + SHEET_EDGE, TOP + over / scale - MARK), slipMark('again', MARK), 'puzzleMark:again');
     if (!this.lit.includes(0)) image(x - ARROW / 2, TOP + (bottomLineY + 2.5 * layout.staffSpace) / scale, startArrow(ARROW), 'puzzleMark:start');
   }
 

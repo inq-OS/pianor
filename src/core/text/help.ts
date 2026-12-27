@@ -471,7 +471,7 @@ export const helpText = {
 
   'help.storyPuzzle.title': 'A puzzle',
   'help.storyPuzzle.what': 'Something here opens to music.',
-  'help.storyPuzzle.do': 'Read the clue, then play the notes on the staff, or tap the rhythm on any key. A chord name over one note asks for the whole chord.',
+  'help.storyPuzzle.do': 'Read the clue. Play the notes, or tap the rhythm on any key. A chord name over one note asks for the whole chord.',
   'help.storyPuzzle.end': 'It opens when all of it is right. There is no hurry, and you can come back later.',
   'help.storyPuzzle.at.staff': 'Play this to open it.',
   'help.storyPuzzle.at.start': 'Begin again from the first note.',
