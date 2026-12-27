@@ -126,7 +126,7 @@ export function placeClick(piece: EditorPiece, place: Extract<Hit, { kind: 'plac
   const over = placedRests(piece).find((r) => r.hand === hand && r.bar === place.bar && r.start === place.start);
   const base = over ? { ...piece, rests: placedRests(piece).filter((r) => r !== over) } : piece;
   // a new note is spelled with the key of the piece (core_09.AC8)
-  const note = { ...ref, length: autoLength(base, hand, place.bar, place.start, selected), alter: keyAlterOf(piece, place.step) };
+  const note = { ...ref, length: autoLength(base, hand, place.bar, place.start, selected), alter: keyAlterOf(piece, place.step, place.bar) };
   return over ? { kind: 'add', note, over: at } : { kind: 'add', note };
 }
 
