@@ -76,6 +76,8 @@ interface OpenHold {
    * a looped section's wrap. A release is graded against this same moment.
    */
   dueMs: number;
+  /** A release is graded against this moment: `dueMs`, but under a fermata the note's written length, held on as long as the student likes. */
+  fullAtMs: number;
   timing: NoteTiming;
 }
 
@@ -100,6 +102,9 @@ interface OpenHold {
  *   the window is early instead of ignored once the step before is done, each step played
  *   puts the clock on its first press, and the gap from the step before sets the tempo for what comes (`followRate`); a
  *   gap that was waited in sets nothing.
+ * - After a fermata (core_09.AC110) the clock stands until the student plays on: the next step has no end to its window, and
+ *   its first key puts the clock on that press, on time from the fermata's written end on, held or not. On the strict clock a
+ *   wrong key does too, so the piece never stops at a note not found; the following clock waits for the right one anyway.
  * Results come from the shared tracker with timing statistics. Nothing here is punishing: a missed note only scores 0.
  */
 export class TempoMode implements PlayMode {
@@ -142,6 +147,8 @@ export class TempoMode implements PlayMode {
   private readonly stepOver: boolean[];
   private hints: Hints;
   private stepIndex = 0;
+  /** The last step after a fermata that the student has gone on with. */
+  private wentOnAt = -1;
   private pressed = new Set<number>();
   private pressTimes: number[] = [];
   /** When the beat was, by each press: the press itself, or for a note of a roll the place on the beat it stands for (core_09.AC95). */
@@ -213,10 +220,43 @@ export class TempoMode implements PlayMode {
     return this.transport.timeOfTick(this.steps[index]!.tick)!;
   }
 
+  /** The time from tick `from` to `to` on the clock with no fermata held between them, at the even places. */
+  private spanMs(from: number, to: number): number {
+    return this.evenTimeOf(to) - this.evenTimeOf(from) - this.transport.heldMs(from, to);
+  }
+
+  /** How long a fermata is held before step `index`, on the clock. */
+  private heldBeforeMs(index: number): number {
+    return index === 0 || index >= this.steps.length ? 0 : this.transport.heldMs(this.steps[index - 1]!.tick, this.steps[index]!.tick);
+  }
+
+  /** Whether step `index` comes after a fermata, whatever it was held. */
+  private afterFermata(index: number): boolean {
+    return index > 0 && this.transport.stopsBetween(this.steps[index - 1]!.tick, this.steps[index]!.tick);
+  }
+
+  /** Whether the clock stands at a fermata before step `index` until the student plays on. */
+  private standsBefore(index: number): boolean {
+    return index > this.wentOnAt && this.afterFermata(index);
+  }
+
+  /** The step after a fermata is begun by `event`: the clock goes on from that press, or from the fermata's written end when it came sooner. */
+  private playOn(step: PlayStep, event: NoteEvent, rightKey: boolean): void {
+    if (!this.standsBefore(step.index)) return;
+    // an ornament sign on the note begins it too, though on another key (d306)
+    if (!rightKey && this.ornamentedNote(step, step.noteIndices, event.midi) === undefined) {
+      if (this.follow) return;
+      const again = this.steps[step.index - 1]!.noteIndices.some((i) => this.chart.notes[i]!.midi === event.midi);
+      if (again || this.isGracePress(event.midi, event.timeMs) || this.isOrnamentPress(event.midi, event.timeMs)) return;
+    }
+    this.transport.holdUntil(step.tick, Math.max(event.timeMs, this.timeOf(step.index) - this.heldBeforeMs(step.index)), true);
+    this.wentOnAt = step.index;
+  }
+
   /** How long the beat before `tick` lasts on the clock, which the student waited by; the first beat's own for a note in it. */
   private beatMs(tick: number): number {
     const beat = pulseTicks(meterAt(this.chart.meterMap, tick), this.chart.ppq), from = Math.max(0, tick - beat);
-    return this.transport.evenTimeOfTick(from + beat)! - this.transport.evenTimeOfTick(from)!;
+    return this.spanMs(from, from + beat);
   }
 
   /** A looped section: the time from its last step to the next lap's first step (the end of the chart, then its first step again). */
@@ -228,11 +268,12 @@ export class TempoMode implements PlayMode {
 
   /** The clock times between which a press belongs to step `index`. */
   private windowOf(index: number): { from: number; to: number } {
-    const at = this.timeOf(index);
+    const at = this.timeOf(index), held = this.heldBeforeMs(index);
     const wrap = this.loop ? this.wrapGapMs() / 2 : Infinity;
-    const early = index === 0 ? Math.min(this.windows.windowMs, wrap) : Math.min(this.windows.windowMs, (at - this.timeOf(index - 1)) / 2);
-    const late = index + 1 === this.steps.length ? Math.min(this.windows.windowMs, wrap) : Math.min(this.windows.windowMs, (this.timeOf(index + 1) - at) / 2);
-    return { from: at - early, to: at + late };
+    const early = index === 0 ? Math.min(this.windows.windowMs, wrap) : Math.min(this.windows.windowMs, (at - held - this.timeOf(index - 1)) / 2);
+    if (this.standsBefore(index)) return { from: at - held - early, to: Infinity };
+    const late = index + 1 === this.steps.length ? Math.min(this.windows.windowMs, wrap) : Math.min(this.windows.windowMs, (this.timeOf(index + 1) - this.heldBeforeMs(index + 1) - at) / 2);
+    return { from: at - held - early, to: at + late };
   }
 
   /** A looped section: when the next lap's first window opens. Every hold is decided by then, so the lap can wrap on. */
@@ -265,12 +306,16 @@ export class TempoMode implements PlayMode {
       } else if (step && nowMs > to) events.push(...this.closeStep(step, to));
       else break;
     }
+    // held longer than written: the note after the fermata is due when the student plays it
+    const open = this.steps[this.stepIndex];
+    if (open && this.standsBefore(open.index) && nowMs > this.timeOf(open.index)) this.transport.holdUntil(open.tick, nowMs, false);
     return events;
   }
 
-  /** The following clock stands at the end of the open step's window, also in the moment before `advance` is told so. */
+  /** The following clock stands at the end of the open step's window, and either clock at the note after a fermata, also in the moment before `advance` is told so. */
   standsAt(nowMs: number): number {
     const step = this.steps[this.stepIndex];
+    if (step && this.transport.started && this.standsBefore(step.index)) return Math.min(nowMs, this.timeOf(step.index));
     return this.follow && step && this.transport.started ? Math.min(nowMs, this.windowOf(step.index).to) : nowMs;
   }
 
@@ -293,12 +338,13 @@ export class TempoMode implements PlayMode {
     const pressMs = this.waited ? first : Math.max(first, Math.min(...this.beatTimes));
     let rate = this.transport.rate, early = 0;
     const last = this.lastPlayed;
-    if (last && !this.waited && pressMs > last.pressMs) {
+    // a gap over a fermata is the student's own and says nothing of the pace
+    if (last && !this.waited && !this.afterFermata(step.index) && pressMs > last.pressMs) {
       // the gap at the set tempo; in a swing piece the one it was played nearer to, swung or even (core_09.AC80)
       const heard = (this.timeOf(step.index) - this.timeOf(last.index)) * rate;
       const even = (this.evenTimeOf(step.tick) - this.evenTimeOf(this.steps[last.index]!.tick)) * rate;
       const written = nearerGapMs(heard, even, (pressMs - last.pressMs) * rate);
-      const beat = (this.evenTimeOf(step.tick + pulseTicks(meterAt(this.chart.meterMap, step.tick), this.chart.ppq)) - this.evenTimeOf(step.tick)) * rate;
+      const beat = this.spanMs(step.tick, step.tick + pulseTicks(meterAt(this.chart.meterMap, step.tick), this.chart.ppq)) * rate;
       rate = followRate(rate, written / (pressMs - last.pressMs), weighedGain(this.follow!, written, beat));
       // an off-beat eighth played even: its even place is on the press, so the next beat is due where it was
       if (written !== heard) early = (this.timeOf(step.index) - this.evenTimeOf(step.tick)) * this.transport.rate / rate;
@@ -313,7 +359,7 @@ export class TempoMode implements PlayMode {
   private decideHold(open: OpenHold, timeMs: number, full: boolean): JudgeEvent[] {
     this.openHolds.delete(open.key);
     const { timing } = open;
-    const hold = holdAgainst(full ? Infinity : timeMs - open.pressMs, open.dueMs - open.pressMs, this.holdRules);
+    const hold = holdAgainst(full ? Infinity : timeMs - open.pressMs, open.fullAtMs - open.pressMs, this.holdRules);
     // rounded down, so a hold short of full never shows the full press score
     const score = Math.floor(timing.score * hold.factor);
     this.timings[open.noteIndex] = { ...timing, score, pressScore: timing.score, hold: hold.hold };
@@ -401,6 +447,7 @@ export class TempoMode implements PlayMode {
       if (stray) return [...events, stray];
     }
     if (early || (event.timeMs > to && !this.follow)) return events;
+    this.playOn(step, event, rightKey);
 
     const awaiting = step.noteIndices.filter((i) => !this.pressed.has(i));
     // an ornament sign begun in its note's window plays that note (d306): a turn starts on its upper key, so the written key
@@ -467,7 +514,7 @@ export class TempoMode implements PlayMode {
     const note = here ?? onKey(step, false);
     const gap = note === undefined ? null : this.repeatGaps[note]!;
     if (gap === null || !this.transport.started) return null;
-    const ms = this.transport.timeOfTick(step!.tick)! - this.transport.timeOfTick(step!.tick - gap)!;
+    const from = step!.tick - gap, ms = this.transport.timeOfTick(step!.tick)! - this.transport.timeOfTick(from)! - this.transport.heldMs(from, step!.tick);
     // the following clock may have slowed for a late note just before: no longer than the gap at the set tempo
     return ms * Math.min(1, this.transport.rate);
   }
@@ -521,6 +568,8 @@ export class TempoMode implements PlayMode {
 
   /** A press of `midi` at `timeMs` is the grace note of the open step or a later one: at most `PRESS_RULES.graceEarlyMs` before its time. */
   private isGracePress(midi: number, timeMs: number): boolean {
+    // before the note after a fermata its grace may come at any moment
+    if (this.stepIndex < this.steps.length && this.standsBefore(this.stepIndex) && this.graces[this.stepIndex]!.has(midi)) return true;
     // the keys of a glissando, from its first note's time on
     if (slidOver(this.slides[this.stepIndex] ?? [], this.pressed, midi)) return true;
     for (let i = this.stepIndex; i < this.steps.length; i++) {
@@ -573,19 +622,22 @@ export class TempoMode implements PlayMode {
     const endTick = this.endTicks[noteIndex]!;
     const stepTick = this.steps[stepIndex]!.tick;
     // a swing eighth may be played even too (core_09.AC80): its value is the shorter of the two
-    const valueMs = Math.min(
-      this.transport.timeOfTick(endTick)! - writtenMs,
-      this.transport.evenTimeOfTick(endTick)! - this.transport.evenTimeOfTick(stepTick)!,
-    );
-    let dueMs = startMs + fullHoldMs(valueMs, this.holdRules);
+    // a fermata at its end is the student's to hold: the written length is full, and the hold is waited for as long as written
+    const held = this.transport.heldMs(stepTick, endTick);
+    const valueMs = Math.min(this.transport.timeOfTick(endTick)! - writtenMs - held, this.spanMs(stepTick, endTick));
+    let fullAtMs = startMs + fullHoldMs(valueMs, this.holdRules), dueMs = fullAtMs + held;
     // AX-3 provisional: a looped section's last notes count as full once held to the wrap (at most 50 ms before the next
     // lap's first window opens, never before the last window closes), so the scene has wrapped on before that lap's first
     // press; a release before then is graded against that same moment
-    if (this.loop) dueMs = Math.min(dueMs, Math.max(this.windowOf(this.steps.length - 1).to, this.nextLapOpensMs() - LOOP_WRAP_SLACK_MS));
+    if (this.loop) {
+      const wrapMs = Math.max(this.windowOf(this.steps.length - 1).to, this.nextLapOpensMs() - LOOP_WRAP_SLACK_MS);
+      dueMs = Math.min(dueMs, wrapMs);
+      fullAtMs = Math.min(fullAtMs, wrapMs);
+    }
     // a trill or turn lifts its own key again and again, so its note has no length to grade: no lift ends its hold, and played or
     // left out it scores the same (core_09.AC65). It stays open for its length all the same: a wrong key in it is a stray of it
     const key = this.signOf(noteIndex) ? -1 - noteIndex : this.chart.notes[noteIndex]!.midi;
-    this.openHolds.set(key, { key, noteIndex, stepIndex, pressMs, dueMs: Math.max(dueMs, pressMs), timing });
+    this.openHolds.set(key, { key, noteIndex, stepIndex, pressMs, dueMs: Math.max(dueMs, pressMs), fullAtMs: Math.max(fullAtMs, pressMs), timing });
     this.holdsLeft[stepIndex]!++;
   }
 

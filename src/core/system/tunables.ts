@@ -11,6 +11,7 @@ import { AILMENT_RULES } from '../ailment/ailment';
 import { AUTOTRAIN_BOUNDS, AUTOTRAIN_RULES, type AutotrainNumber } from '../autotrain/rules';
 import { ARTICULATION_PLAYBACK } from '../chart/articulations';
 import { DYNAMICS, DYNAMIC_LOUDNESS, type Dynamic } from '../chart/dynamics';
+import { FERMATA_HOLD } from '../chart/fermata';
 import { LOUDNESS_RULES } from '../chart/loudness';
 import { DEFAULT_FOLLOW_RULES, DEFAULT_HOLD_RULES, DEFAULT_TEMPO_WINDOWS } from '../judge/timing';
 import { FOCUS_RULES } from '../learn/stats';
@@ -150,6 +151,10 @@ export const TUNABLES: readonly Tunable[] = [
     accentVelocity: { feature: 'core_09', note: 'Added to the velocity of an accented note', unit: 'velocity', min: 0, max: 60, step: 1 },
     marcatoVelocity: { feature: 'core_09', note: 'Added to the velocity of a marcato note', unit: 'velocity', min: 0, max: 60, step: 1 },
   }, { context: ['PLAYBACK_VELOCITY'] }),
+  ...fieldsOf('playback', 'FERMATA_HOLD', 'fermata', FERMATA_HOLD, {
+    longer: { feature: 'core_09', note: 'A note under a fermata sounds this share of its written length longer when the game plays, and Tempo mode\'s clock stands as long before the next note is due', unit: 'share', min: 0, max: 2, step: 0.1 },
+    mostMs: { feature: 'core_09', note: 'The most a fermata adds, at the written tempo', unit: 'ms', min: 0, max: 6000, step: 100 },
+  }),
   ...fieldsOf('playback', 'DYNAMIC_LOUDNESS', 'dynamicLoudness', DYNAMIC_LOUDNESS, Object.fromEntries(DYNAMICS.map((mark): [Dynamic, Spec] => [
     mark, { feature: 'core_09', note: `How loud a note under ${mark} sounds when the game plays, as a share of a piece with no mark`, unit: 'share', min: 0.1, max: 1.6, step: 0.05 },
   ])) as Record<Dynamic, Spec>, { context: ['LOUDNESS_RULES', 'PLAYBACK_VELOCITY'] }),

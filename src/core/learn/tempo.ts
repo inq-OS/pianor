@@ -1,5 +1,5 @@
 import type { Chart } from '../chart';
-import { gapsPace, heardMs, nearerGapMs, tickToMs } from '../chart';
+import { fermataHolds, gapsPace, heardMs, nearerGapMs, tickToMs } from '../chart';
 import { theilSen } from '../curriculum/evaluate';
 import { buildSteps } from '../judge/steps';
 import type { JudgeEvent } from '../judge/types';
@@ -110,17 +110,19 @@ export interface Onset {
   timeMs: number;
   bar: number;
   hands: readonly ('RH' | 'LH')[];
+  /** How many fermatas come before it: a gap over one is the student's own, no pace (core_09.AC110). */
+  holds: number;
 }
 
 /** The first right key of each step played, with the step's written time, in written order. */
 export function onsetsOf(chart: Chart, events: readonly JudgeEvent[]): Onset[] {
-  const steps = buildSteps(chart);
+  const steps = buildSteps(chart), holds = fermataHolds(chart);
   const onsets = new Map<number, number>();
   for (const e of events) {
     if (e.type === 'NoteJudged' && e.verdict === 'correct' && !onsets.has(e.stepIndex)) onsets.set(e.stepIndex, e.timeMs);
   }
   return [...onsets]
-    .map(([index, timeMs]) => ({ tick: steps[index]!.tick, writtenMs: heardMs(chart, steps[index]!.tick), evenMs: tickToMs(chart.tempoMap, steps[index]!.tick, chart.ppq), timeMs, bar: steps[index]!.bar, hands: steps[index]!.hands }))
+    .map(([index, timeMs]) => ({ tick: steps[index]!.tick, writtenMs: heardMs(chart, steps[index]!.tick), evenMs: tickToMs(chart.tempoMap, steps[index]!.tick, chart.ppq), timeMs, bar: steps[index]!.bar, hands: steps[index]!.hands, holds: holds.filter((h) => h.tick <= steps[index]!.tick).length }))
     .sort((a, b) => a.writtenMs - b.writtenMs);
 }
 
@@ -137,7 +139,7 @@ export const slippedBetween = (a: Pick<Onset, 'timeMs'>, b: Pick<Onset, 'timeMs'
 function gapsOf(points: readonly Onset[], wrongAt: readonly number[]): { pace: number; bar: number }[] {
   const gaps = points.slice(1).flatMap((point, i) => {
     const before = points[i]!;
-    if (slippedBetween(before, point, wrongAt)) return [];
+    if (point.holds !== before.holds || slippedBetween(before, point, wrongAt)) return [];
     return [{ played: point.timeMs - before.timeMs, heard: point.writtenMs - before.writtenMs, even: point.evenMs - before.evenMs, bar: before.bar }];
   });
   const usual = gapsPace(gaps);

@@ -7,6 +7,7 @@ import { ARTICULATION_PLAYBACK, isShortened, markedVelocity, portatoNotes, sound
 import { rollPlaces, ROLL_SHARE, ROLL_STEP_MS } from './rolled.ts';
 import { GLISS_KEY_MS, glissandosOf } from './glissando.ts';
 import { swingOf } from './swing.ts';
+import { fermataHolds, heldBefore, playedMs } from './fermata.ts';
 import { pedalSpans, ringsTo } from './pedal.ts';
 
 /** One sounding note of a chart, with tied notes joined into one. Times are song time from the first tick, in ms. */
@@ -58,7 +59,7 @@ export function touchShare(touch: NonNullable<PlaybackOptions['touch']>): number
  * Each grace note sounds `GRACE_LEAD_MS` before its main note and stops at that note's onset (a group of them one after
  * another); the main note's time is as written. A note with an ornament sign sounds the sign's notes (`ornamentNotes`).
  * A staccato note sounds `ARTICULATION_PLAYBACK.staccatoShare` of its written length, a portato one (a dot under a slur) `portatoShare` and an accented note
- * `ARTICULATION_PLAYBACK.accentVelocity` louder (core_09.AC79). Dynamics, hairpins and sudden accents are heard (core_09.AC87). A glissando runs over the white keys between its notes (core_09.AC98). A rolled chord sounds from its lowest note up (core_09.AC95). A fermata changes nothing in playback yet (AX-3 provisional: TODO(R2) in core_09).
+ * `ARTICULATION_PLAYBACK.accentVelocity` louder (core_09.AC79). Dynamics, hairpins and sudden accents are heard (core_09.AC87). A glissando runs over the white keys between its notes (core_09.AC98). A rolled chord sounds from its lowest note up (core_09.AC95). A note under a fermata is held longer and all after it comes that much later (core_09.AC110, `fermataHolds`).
  */
 export function playbackNotes(chart: Chart, options: PlaybackOptions = {}): PlaybackNote[] {
   const { velocity = PLAYBACK_VELOCITY, tempoScale = 1 } = options;
@@ -72,7 +73,8 @@ export function playbackNotes(chart: Chart, options: PlaybackOptions = {}): Play
 
   // a swing piece's second eighths sound late (core_09.AC80): every tick goes where it is heard
   const swung = swingOf(chart);
-  const ms = (tick: number) => tickToMs(chart.tempoMap, swung ? swung(tick) : tick, chart.ppq) / tempoScale;
+  const stops = fermataHolds(chart);
+  const ms = (tick: number) => (tickToMs(chart.tempoMap, swung ? swung(tick) : tick, chart.ppq) + heldBefore(stops, tick)) / tempoScale;
   const rolls = rollPlaces(chart);
   const rollDelay = (index: number, tick: number) => {
     const roll = rolls.get(index);
@@ -173,10 +175,10 @@ function slurHolds(chart: Chart): Map<number, number> {
   return holds;
 }
 
-/** Time from the start to the end of the last bar, so a final rest is heard too. */
+/** Time from the start to the end of the last bar, so a final rest is heard too, and a fermata on the last note. */
 export function playbackLengthMs(chart: Chart, options: PlaybackOptions = {}): number {
   const { tempoScale = 1 } = options;
-  return tickToMs(chart.tempoMap, chart.bars.at(-1)!.endTick, chart.ppq) / tempoScale;
+  return playedMs(chart, chart.bars.at(-1)!.endTick) / tempoScale;
 }
 
 /** When the last of `notes` stops sounding (ms), 0 for none: the piece maker's Listen ends there, not after its empty bars. */

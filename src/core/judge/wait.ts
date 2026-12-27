@@ -1,6 +1,6 @@
 import { PRESS_RULES } from './pressRules';
 import type { Chart } from '../chart';
-import { heardMs, nearerGapMs, rollPlaces, rollSlackMs, tickToMs, type TieLinks, tieLinks } from '../chart';
+import { crossesFermata, fermataHolds, type FermataHold, heardMs, nearerGapMs, rollPlaces, rollSlackMs, tickToMs, type TieLinks, tieLinks } from '../chart';
 import { classifyWrongNote } from './classify';
 import { ResultTracker } from './results';
 import { SentTwice } from './sentTwice';
@@ -108,6 +108,8 @@ export class WaitMode implements PlayMode {
   private wrongsInStep = 0;
   private lastOnsetMs: number | null = null;
   private lastExpectedMs: number | null = null;
+  /** Where the student may hold on (core_09.AC110). */
+  private readonly fermatas: readonly FermataHold[];
   /** The tick of the step `lastExpectedMs` belongs to (a swing piece measures its even gap from it too). */
   private lastTick: number | null = null;
   private stepOnsetMs: number | null = null;
@@ -136,6 +138,7 @@ export class WaitMode implements PlayMode {
     this.ornaments = stepOrnaments(chart, this.steps);
     this.repeatGaps = repeatGapTicks(chart, this.steps);
     this.rolls = rollPlaces(chart);
+    this.fermatas = fermataHolds(chart);
     this.slides = stepSlides(chart, this.steps);
     this.tracker = new ResultTracker(chart, this.steps);
     this.progress = chart.notes.map(() => 'pending');
@@ -257,6 +260,8 @@ export class WaitMode implements PlayMode {
   /** How far the gap from the last played step to a press at `timeMs` for the step at `tick` is from the written one; null with no step to measure from. */
   private intervalError(tick: number, timeMs: number): number | null {
     if (this.lastOnsetMs === null || this.lastExpectedMs === null || this.lastTick === null) return null;
+    // a gap over a fermata is as long as the student holds it (core_09.AC110)
+    if (crossesFermata(this.fermatas, this.lastTick, tick)) return null;
     // a swing piece's eighths are right at either place (core_09.AC80): the nearer written gap counts
     const playedMs = timeMs - this.lastOnsetMs;
     const swung = heardMs(this.chart, tick) - this.lastExpectedMs;

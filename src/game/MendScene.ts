@@ -1,4 +1,4 @@
-import { clefsOf, tickToMs } from '../core/chart';
+import { clefsOf, playedMs } from '../core/chart';
 import { spellingToMidi, staffPosition } from '../core/chart/pitch';
 import { gapCharts } from '../core/learn/gaps';
 import type { Bars } from '../core/learn/fourBars';
@@ -74,7 +74,7 @@ export class MendScene extends MendQuestScene<GapStep, MendRound> {
 
   protected firstHeardMs(): number {
     const { written, missing } = this.round;
-    return tickToMs(written.tempoMap, written.notes[missing[0]!]!.tick, written.ppq);
+    return playedMs(written, written.notes[missing[0]!]!.tick);
   }
 
   protected askedBars(): Bars | null {

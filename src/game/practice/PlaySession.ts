@@ -18,7 +18,7 @@ import { tieLinks } from '../../core/chart/ties';
 import { TouchWatch } from '../../core/trainer/touchWatch';
 import { markedTouches, touchCount, type NoteTouch, type PieceTouch, type Touch } from '../../core/trainer/touch';
 import { touchMarks } from '../../core/layout/touchMarks';
-import { barIndexAtTick, beatQuarters, firstPrintedBar, fullBarTicks, unrollRepeats, writtenTick, writtenView, type Chart, type PlayChart } from '../../core/chart';
+import { barIndexAtTick, beatQuarters, fermataHolds, firstPrintedBar, fullBarTicks, heldBefore, unrollRepeats, writtenTick, writtenView, type Chart, type PlayChart } from '../../core/chart';
 import { keyAt } from '../../core/chart/key';
 import { meterAt, tickToMs } from '../../core/chart/time';
 import { TempoMode, WaitMode, keyLightAfterEvent, keyLightAwaited, keyLightDueMs, keyLightUse, keyLitNow, markKeyLit, replayKeys, startKeyLightPlay, type KeyLightPlay, type KeyLightSettings, type KeyLightUse, type WrongReason, type Hints, type NoteEvent, type TempoStart, type JudgeEvent, type NoteJudged, type PieceResult, type PlayMode, type PlaySettings, type PlayState } from '../../core/judge';
@@ -373,7 +373,7 @@ export class PlaySession {
     // a looped section's next lap goes on at `startAtMs` with no count-in: the clock was already running; a start on the
     // first note has none either
     const noCountIn = tempo !== undefined && (tempo.startAtMs !== undefined || tempo.start === 'firstNote');
-    this.transport = tempo ? new Transport(this.chart, { tempoPercent: tempo.percent, ...(noCountIn ? { countInBars: 0 } : {}) }) : null;
+    this.transport = tempo ? new Transport(this.chart, { tempoPercent: tempo.percent, loops: tempo.loop === true, ...(noCountIn ? { countInBars: 0 } : {}) }) : null;
     if (tempo?.startAtMs !== undefined) {
       this.transport!.start(tempo.startAtMs);
       // a lap goes on at the pace the one before was left at
@@ -411,12 +411,12 @@ export class PlaySession {
 
   /**
    * Tempo mode: the keys pressed in this run on the played chart's own clock (ms from its first beat, the count-in before it
-   * negative), so a key the judge left out still tells a slip's cause (ft_1_67 rule 9); none in Wait mode or before the start.
+   * negative, the time a fermata was held left out), so a key the judge left out still tells a slip's cause (ft_1_67 rule 9); none in Wait mode or before the start.
    */
   get runPresses(): Press[] {
     const first = this.transport?.timeOfTick(0) ?? null;
     const pressed = this.modeNow instanceof StandInMode ? this.modeNow.presses : this.keysOfRun.filter((k) => k.kind === 'on' && k.velocity > 0);
-    return first === null ? [] : pressed.map((k) => ({ midi: k.midi, timeMs: k.timeMs, ms: k.timeMs - first }));
+    return first === null ? [] : pressed.map((k) => ({ midi: k.midi, timeMs: k.timeMs, ms: this.transport!.writtenMsAt(k.timeMs)! }));
   }
 
   /** Tempo mode: the keys of this run after the one that started its clock, on the played chart's own clock, and the piano's key plan, to judge it again (ft_1_67 rule 14). */
@@ -676,12 +676,18 @@ export class PlaySession {
       const tick = this.chart.notes[state.awaiting[0]!]!.tick;
       // a slowed Tempo run holds its notes longer
       const pace = (this.options.tempo?.percent ?? 100) / 100;
-      this.awaitedAfterMs = this.awaitedTick === null || tick < this.awaitedTick ? null : (tickToMs(tempoMap, tick, ppq) - tickToMs(tempoMap, this.awaitedTick, ppq)) / pace;
+      this.awaitedAfterMs = this.awaitedTick === null || tick < this.awaitedTick ? null : (tickToMs(tempoMap, tick, ppq) - tickToMs(tempoMap, this.awaitedTick, ppq) + this.fermataMs(this.awaitedTick, tick)) / pace;
       this.awaitedTick = tick;
       this.helpAtMs = null;
     }
     this.keyLightPlay = keyLightAwaited(this.keyLightPlay, state.stepIndex, at, this.awaitedAfterMs ?? 0);
     if (!this.transport) this.reach.awaited(state.stepIndex, state.awaiting.map((i) => this.chart.notes[i]!.midi), at);
+  }
+
+  /** How long a fermata between two places in the played chart is held, before a key lights for the note after it. */
+  private fermataMs(from: number, to: number): number {
+    const holds = fermataHolds(this.chart);
+    return heldBefore(holds, to) - heldBefore(holds, from);
   }
 
   /** The awaited step got help at `nowMs`; its first counts. */

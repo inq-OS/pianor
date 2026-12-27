@@ -1,5 +1,5 @@
 import type { Chart, Meter } from '../chart';
-import { MS_PER_MINUTE, swingMaps, beatQuarters, fullBarTicks, groupPulses, msPerBeat, msToTick, pickupTicks, pulseTicks, pulsesPerBar, tickToMs } from '../chart';
+import { MS_PER_MINUTE, swingMaps, beatQuarters, fullBarTicks, groupPulses, crossesFermata, fermataHolds, meterAt, msPerBeat, msToTick, pickupTicks, pulseTicks, pulsesPerBar, tickToMs } from '../chart';
 
 export interface TransportOptions {
   /** Speed as a percent of the piece's own tempo; 100 is as written, more than 100 is faster. Default 100. */
@@ -8,6 +8,8 @@ export interface TransportOptions {
   countInBars?: number;
   /** Ticks counted in besides, whole beats that need not fill a bar: a rhythm played first whose bars change meter (ft_1_39.AC13). */
   countInMore?: number;
+  /** The chart goes round (core_03.AC4): a fermata at its end does not stop the beat, for the next lap begins on it. */
+  loops?: boolean;
 }
 
 /** What the browser metronome needs to click along (`Metronome.start`). */
@@ -143,8 +145,13 @@ export class Transport {
   /** A swing piece's written-to-heard tick map (ft_1_58 rule 5, core_09.AC80); null when it is played even. */
   private readonly swing: ReturnType<typeof swingMaps>;
 
+  /** Where the beat stops for a fermata (core_09.AC110), and how long (ms at the chart's tempo): as written, then as the student held it. */
+  private readonly holds: { readonly tick: number; ms: number; readonly writtenMs: number; over: boolean }[];
+
   constructor(private readonly chart: Chart, options: TransportOptions = {}) {
     this.swing = swingMaps(chart);
+    const end = options.loops ? chart.bars.at(-1)!.endTick : Infinity;
+    this.holds = fermataHolds(chart).filter((h) => h.tick < end).map((h) => ({ ...h, writtenMs: h.ms, over: false }));
     const percent = options.tempoPercent ?? 100;
     if (!(percent > 0) || !Number.isFinite(percent)) throw new Error('tempoPercent must be a positive number');
     this.tempoPercent = percent;
@@ -180,6 +187,7 @@ export class Transport {
     this.startedAtMs = null;
     this.pin = null;
     this.rateNow = 1;
+    for (const h of this.holds) Object.assign(h, { ms: h.writtenMs, over: false });
   }
 
   /** How fast the piece runs against its tempo percent: 1 until the clock follows the player (`follow`). */
@@ -199,6 +207,63 @@ export class Transport {
     this.rateNow = rate;
   }
 
+  /** Whether the beat stops for a fermata after `from`, up to `to`. */
+  stopsBetween(from: number, to: number): boolean {
+    return crossesFermata(this.holds, from, to);
+  }
+
+  /** How long the beat stands for fermatas after `from`, up to `to`, on the clock. */
+  heldMs(from: number, to: number): number {
+    return (this.heldTo(to) - this.heldTo(from)) / (this.speed * this.rateNow);
+  }
+
+  /**
+   * The student holds the fermata before `tick` until clock time `atMs`, where `tick` now sounds: longer or shorter than
+   * written, never less than not at all. What is past stays where it was. `over`: the student has played on, and the beat with them.
+   */
+  holdUntil(tick: number, atMs: number, over: boolean): void {
+    const now = this.timeOfTick(tick), open = this.holds.filter((h) => h.tick <= tick && !h.over), last = open.at(-1);
+    if (!last || now === null) return;
+    const ms = Math.max(0, open.reduce((sum, h) => sum + h.ms, 0) + (atMs - now) * this.speed * this.rateNow);
+    for (const h of open) Object.assign(h, { ms: h === last ? ms : 0, over });
+  }
+
+  /** The fermatas the student has gone on from: when it grows, the click joins again (`clickAgain`). */
+  get holdsOver(): number {
+    return this.holds.filter((h) => h.over).length;
+  }
+
+  /** The click after a fermata: from the beat's return on, never a beat it clicked before the hold. */
+  clickAgain(nowMs: number): MetronomePlan | null {
+    const last = this.holds.filter((h) => h.over).at(-1);
+    return this.metronomeFrom(last ? Math.max(nowMs, this.timeOfTick(last.tick) ?? nowMs) : nowMs);
+  }
+
+  private heldTo(tick: number): number {
+    return this.holds.reduce((sum, h) => (h.tick <= tick ? sum + h.ms : sum), 0);
+  }
+
+  /** The song time `chartMs` with the fermatas before it taken out, or the tick where the beat stands at that moment. */
+  private withoutHolds(chartMs: number): { ms: number } | { standsAt: number } {
+    let held = 0;
+    for (const h of this.holds) {
+      const at = this.chartMsOf(h.tick) - h.ms;
+      if (chartMs < at) break;
+      // a tick short of the next note, which is not due yet
+      if (chartMs < at + h.ms) return { standsAt: h.tick - 1 };
+      held += h.ms;
+    }
+    return { ms: chartMs - held };
+  }
+
+  /** Clock time `timeMs` counted from the first beat with the holds before it taken out: where the notes are written (ms on the clock); null before the start. */
+  writtenMsAt(timeMs: number): number | null {
+    const first = this.timeOfTick(0);
+    if (first === null) return null;
+    const into = (timeMs - first) * this.speed * this.rateNow, at = this.withoutHolds(into);
+    return ('ms' in at ? at.ms : this.chartMsOf(at.standsAt + 1) - this.heldTo(at.standsAt + 1)) / (this.speed * this.rateNow);
+  }
+
   /** Length of the count-in on the clock, in ms. */
   get countInMs(): number {
     return this.ticksToMs(this.countInTicks);
@@ -209,9 +274,9 @@ export class Transport {
     return this.startedAtMs === null ? null : this.startedAtMs + this.countInMs;
   }
 
-  /** Song time of a written tick: where it is heard, so a swing piece's second eighths come late (core_09.AC80). */
+  /** Song time of a written tick: where it is heard, so a swing piece's second eighths come late (core_09.AC80), after the fermatas held before it. */
   private chartMsOf(tick: number, even = false): number {
-    return tickToMs(this.chart.tempoMap, this.swing && !even ? this.swing.heard(tick) : tick, this.chart.ppq);
+    return tickToMs(this.chart.tempoMap, this.swing && !even ? this.swing.heard(tick) : tick, this.chart.ppq) + this.heldTo(tick);
   }
 
   /** Clock time at which `tick` sounds, or null before the start. In a swing piece that is its swung place. */
@@ -239,13 +304,15 @@ export class Transport {
     return this.timeOfTick(this.chart.bars[this.chart.bars.length - 1]!.endTick);
   }
 
-  /** The tick under clock time `timeMs`: negative during the count-in, null before the start. */
+  /** The tick under clock time `timeMs`: negative during the count-in, null before the start; it stands while a fermata is held. */
   tickAt(timeMs: number): number | null {
     const start = this.songStartMs;
     if (start === null) return null;
     const chartMs = this.pin ? this.pin.chartMs + (timeMs - this.pin.atMs) * this.speed * this.rateNow : (timeMs - start) * this.speed;
+    const at = this.withoutHolds(chartMs);
+    if ('standsAt' in at) return at.standsAt;
     // heard ticks: before the song's start (the count-in) at the first tempo
-    const heard = chartMs >= 0 ? msToTick(this.chart.tempoMap, chartMs, this.chart.ppq) : Math.round((chartMs * this.firstBpm * this.chart.ppq) / MS_PER_MINUTE);
+    const heard = chartMs >= 0 ? msToTick(this.chart.tempoMap, at.ms, this.chart.ppq) : Math.round((chartMs * this.firstBpm * this.chart.ppq) / MS_PER_MINUTE);
     // a swing piece is undone to written ticks on both sides of the start, so a swung pick-up does not jump (core_09.AC80)
     return this.swing ? Math.round(this.swing.written(heard)) : heard;
   }
@@ -265,6 +332,7 @@ export class Transport {
 
   /**
    * The metronome that clicks the count-in and the piece (or with `countInOnly` the count-in alone), or null before the start.
+   * It is silent from a fermata not yet gone on from (`clickAgain`).
    * When the count-in ends on a grace note (`countInGraces`), that beat is silent: the grace takes its place.
    */
   metronome(options: { countInOnly?: boolean } = {}): MetronomePlan | null {
@@ -277,6 +345,7 @@ export class Transport {
     const tempos = this.clickTempos(changes);
     if (tempos.length > 0) plan.tempos = tempos;
     if (options.countInOnly) plan.beats = this.countInBeats;
+    else if (this.clicksToHold !== null) plan.beats = this.clicksToHold;
     const graces = this.countInGraces();
     if (graces.length > 0) plan.silentAtMs = [graces[0]!.atMs];
     return plan;
@@ -322,7 +391,8 @@ export class Transport {
     const plan = this.metronome();
     if (plan === null) return null;
     const firstBeat = clickAtOrAfter(plan, nowMs);
-    return { ...plan, startAtMs: clickTimeMs(plan, firstBeat), ...(firstBeat > 0 ? { firstBeat } : {}) };
+    const left = plan.beats === undefined ? {} : { beats: Math.max(0, plan.beats - firstBeat) };
+    return { ...plan, startAtMs: clickTimeMs(plan, firstBeat), ...(firstBeat > 0 ? { firstBeat } : {}), ...left };
   }
 
   private get speed(): number {
@@ -369,13 +439,14 @@ export class Transport {
 
   /**
    * The clicks where the music's own tempo changes (core_09.AC89): every pulse of the piece lasts as long as its ticks do, so a
-   * click falls with the note on it also where a tempo starts between two pulses.
+   * click falls with the note on it also where a tempo starts between two pulses. The pulse a fermata stands in lasts as long
+   * as it was held (core_09.AC110).
    */
   private clickTempos(changes: readonly ClickChange[]): ClickTempo[] {
     const { tempoMap, ppq, bars } = this.chart;
-    if (tempoMap.length < 2) return [];
+    if (tempoMap.length < 2 && this.holds.length === 0) return [];
     const out: ClickTempo[] = [];
-    const evenMs = ticksMs(this.firstBpm, ppq), ms = (tick: number) => (tick < 0 ? tick * evenMs : tickToMs(tempoMap, tick, ppq));
+    const evenMs = ticksMs(this.firstBpm, ppq), ms = (tick: number) => (tick < 0 ? tick * evenMs : tickToMs(tempoMap, tick, ppq) + this.heldTo(tick));
     const end = Math.max(bars.at(-1)!.endTick, tempoMap.at(-1)!.tick);
     let quarters = this.pulse.beatQuarters ?? 1, rate = 1;
     for (let beat = 0, tick = -(this.countInTicks || this.leadTicks); tick < end; beat++) {
@@ -386,6 +457,15 @@ export class Transport {
       tick = next;
     }
     return out;
+  }
+
+  /** The clicks, counted from the grid's start, before the first fermata the student has not gone on from; null with none left. */
+  private get clicksToHold(): number | null {
+    const hold = this.holds.find((h) => !h.over);
+    if (!hold) return null;
+    let clicks = 0;
+    for (let tick = -(this.countInTicks || this.leadTicks); tick < hold.tick; clicks++) tick += pulseTicks(meterAt(this.chart.meterMap, tick), this.chart.ppq);
+    return clicks;
   }
 
   /** The ticks from the bar line before a pick-up to tick 0: the beats the pick-up lacks; 0 without a pick-up. */
