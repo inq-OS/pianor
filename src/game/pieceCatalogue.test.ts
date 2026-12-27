@@ -50,6 +50,14 @@ describe('PieceCatalogue', () => {
     expect(production.drafts()).toEqual([]);
   });
 
+  it('ft_1_36.AC6 a whole song found by its chart id has the difficulty of its notes, and one with no note yet has none', () => {
+    const song = { ...own('song:morning'), own: false }, blank = { ...song, chart: { ...tune('song:blank'), notes: [] } };
+    const built = catalogue({ songPiece: (id) => [song, blank].find((p) => p.chart.id === id) });
+    expect(built.find('song:morning')?.difficulty).toBe(difficultyOf(song.chart).points);
+    expect(built.find('song:blank')?.difficulty).toBeUndefined();
+    expect(ids(built.list())).not.toContain('song:morning');
+  });
+
   it('ft_1_83 finds a part of a band tune by its id and leaves it out of every list to pick from', () => {
     const part = (id: string, status: 'draft' | 'approved'): PieceFile => ({ ...file(id, status), meta: { ...file(id, status).meta, generator: { kind: 'band' } } });
     const built = catalogue({ files: [file('approved-tune', 'approved'), part('shanty-bass', 'approved'), part('shanty-chords', 'draft')], showDrafts: false });

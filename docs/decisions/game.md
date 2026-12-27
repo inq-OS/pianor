@@ -561,7 +561,7 @@ Check: `src/core/errands/schedules.test.ts` "ft_Y_17.AC30 a schedule is due once
 
 **The piece book is taller than the screen and has no strip: its pages run off the screen's foot, and its order, all pieces and songs are one bookmark that draws out to the right.** Features: ft_1_12, ft_1_36.
 
-The open book's foot (the leaves, the cover, the desk) is never seen: the pages end at the last rows with the page numbers on them, and the room won gives each page one more row of pieces (five). The tools bookmark is the first ribbon of the left margin's column, over the others; the pointer on it, or the keyboard on one of its buttons, draws its silk out to the right over the page with the order (its choices open under it), all pieces and, when there are songs and Kiur is not asking for a piece, the songs; it shuts a moment after the pointer and the keyboard have left, and not while an order choice is open. The songs list keeps its strip for now.
+The open book's foot (the leaves, the cover, the desk) is never seen: the pages end at the last rows with the page numbers on them, and the room won gives each page one more row of pieces (five). The tools bookmark is the first ribbon of the left margin's column, over the others; the pointer on it, or the keyboard on one of its buttons, draws its silk out to the right over the page with the order (its choices open under it), all pieces and, when there are songs and Kiur is not asking for a piece, the songs; it shuts a moment after the pointer and the keyboard have left, and not while an order choice is open. The songs list lies the same way (d385).
 
 Check: untestable: a rule of look; the book's end-to-end tests reach the tools through the drawer (`bookTool` in `tests/e2e/helpers.ts`).
 

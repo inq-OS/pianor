@@ -28,6 +28,14 @@ describe('a meter change on the staff (core_09.AC78)', () => {
     expect(time.yNum).toBe(layout.timeSignatures[0]!.yNum);
   });
 
+  it.each([['a new time', ''], ['a new key and time', 'K:D\n']])('core_09.AC78 a repeat that starts at %s stands after the signs and before the notes', (_name, key) => {
+    const chart = chartOf(`c8 | c8 |\nM:3/4\n${key}c6 | c6 |]`);
+    const layout = lay({ ...chart, repeats: [{ startBar: 2, endBar: 3 }] }, 4);
+    const time = layout.timeSignatures[1]!, start = layout.repeatSigns!.find((r) => r.side === 'start')!, first = layout.notes.find((n) => n.bar === 2)!;
+    expect(start.x).toBeGreaterThan(time.x + time.digitHeight * 0.3);
+    expect(start.x + layout.staffSpace).toBeLessThan(first.x - first.headRx);
+  });
+
   it('core_09.AC78 a line that starts with the change shows it where the line keeps its time signature', () => {
     const layout = lay(chartOf('c8 | c8 |\nM:3/4\nc6 | c6 |]'), 2);
     const time = layout.timeSignatures[1]!;

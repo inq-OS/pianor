@@ -2,7 +2,7 @@
 import { readFile } from 'node:fs/promises';
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { activeScenes, allMenuTitles, bookTool, clickButton, clickToolbar, expectNoErrors, lastButton, menuButton, openBubbleFromMore, openGame, playAtPace, pressInBubble, sceneButton, sceneTexts, songsButton, waitForScene } from './helpers';
+import { activeScenes, allMenuTitles, bookTool, clickButton, clickToolbar, expectNoErrors, lastButton, menuButton, openBubbleFromMore, openGame, playAtPace, pressInBubble, pressSongStars, sceneButton, sceneTexts, songsButton, waitForScene } from './helpers';
 
 const partsOff = (page: Page) => page.evaluate(() => [...window.__game.registry.get('context').profiles.songPartsOff('morning-song')] as string[]);
 const rowLabels = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('song').buttons as { options: { label: string; align?: string } }[]).filter((b) => b.options.align === 'left').map((b) => b.options.label));
@@ -62,6 +62,34 @@ test.describe('songs made of pieces', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_36.AC6 the songs list is the piece book open at its songs: the same book in the same place with the same ribbons, and a ribbon goes back to the pieces at that ribbon', async ({ page }) => {
+    const errors = await openGame(page);
+    const book = (key: string) => page.evaluate((k) => {
+      const scene = window.__game.scene.getScene(k) as unknown as { bookShown: { book: unknown; pages: unknown[] }; bookmarkButtons: Map<string, unknown>; worksetButtons: Map<number, unknown>; stripActions(): unknown[] };
+      return { shown: scene.bookShown, ribbons: [...scene.bookmarkButtons.keys(), ...scene.worksetButtons.keys()], strip: scene.stripActions().length };
+    }, key);
+    const pieces = await book('menu');
+    await clickButton(page, 'menu', await bookTool(page, 'Songs'));
+    await waitForScene(page, 'songs');
+    expect(await book('songs')).toEqual(pieces);
+    const point = await page.evaluate(() => {
+      const at = (window.__game.scene.getScene('songs') as unknown as { bookmarkButtons: Map<string, { screenCenter(): { x: number; y: number } }> }).bookmarkButtons.get('character')!.screenCenter();
+      const canvas = document.querySelector('canvas')!, r = canvas.getBoundingClientRect();
+      return { x: r.left + (at.x / canvas.width) * r.width, y: r.top + (at.y / canvas.height) * r.height };
+    });
+    await page.mouse.click(point.x, point.y);
+    await waitForScene(page, 'menu');
+    expect(await page.evaluate(() => (window.__game.scene.getScene('menu') as unknown as { bookmark: string }).bookmark)).toBe('character');
+    // from the drawers of all pieces, opened in the songs, Back is the songs again
+    await clickButton(page, 'menu', await bookTool(page, 'Songs'));
+    await waitForScene(page, 'songs');
+    await clickButton(page, 'songs', await bookTool(page, 'All pieces', 'songs'));
+    await waitForScene(page, 'pieces');
+    await page.keyboard.press('Escape');
+    await waitForScene(page, 'songs');
+    expectNoErrors(errors);
+  });
+
   test('ft_1_36.AC7 ft_1_36.AC8 the song page shows the whole song and the numbered outline; the keyboard walks, unfolds and plays the rows', async ({ page }) => {
     const errors = await openGame(page);
     await openSongPage(page);
@@ -100,11 +128,47 @@ test.describe('songs made of pieces', () => {
     expect(await partsOff(page)).toEqual(['outro']);
     expect(await sceneTexts(page, 'song')).toContain('One part must stay on.');
     // the Verse label in the strip takes both verses out at once
-    await clickButton(page, 'song', await sceneButton(page, 'song', 'Verse'));
+    await clickButton(page, 'song', await sceneButton(page, 'song', 'Verse 2/2'));
     await expect.poll(() => partsOff(page)).toEqual(['outro', 'verse-1', 'verse-2']);
     // the switches are this player's, kept across a reload
     await openGame(page);
     expect(await partsOff(page)).toEqual(['outro', 'verse-1', 'verse-2']);
+    expectNoErrors(errors);
+  });
+
+  const setPartsOff = (page: Page, off: string[]) => page.evaluate(async (ids) => {
+    await window.__game.registry.get('context').profiles.setSongPartsOff('morning-song', ids);
+    (window.__game.scene.getScene('song') as unknown as { redraw(): void }).redraw();
+  }, off);
+
+  test('ft_1_36.AC9 ft_1_36.AC20 with a part off the song\'s stars are pale and say why when pressed; a label says how many of its parts are on, and gives a mixed choice back by a third press', async ({ page }) => {
+    const errors = await openGame(page);
+    await openSongPage(page);
+    const paleStars = () => page.evaluate(() => (window.__game.scene.getScene('song') as unknown as { root: { list: { name: string; alpha: number }[] } }).root.list.filter((o) => o.name === 'starsWait' && o.alpha < 1).length);
+    const label = (name: string) => sceneButton(page, 'song', name);
+    expect(await paleStars()).toBe(0);
+    // a blank that is off changes nothing of the stars: it is not written yet
+    await setPartsOff(page, ['verse-1']);
+    await expect.poll(() => label('Verse 1/2')).toBeGreaterThanOrEqual(0);
+    expect(await paleStars()).toBe(0);
+    await setPartsOff(page, ['verse-1', 'outro']);
+    await expect.poll(paleStars).toBe(5);
+    if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/song-part-off.png` });
+    await clickButton(page, 'song', await label('Stars need all parts on.'));
+    await expect.poll(() => sceneTexts(page, 'song')).toContain('Stars need all parts on.');
+    if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/song-part-off-why.png` });
+    await clickButton(page, 'song', await label('Verse 1/2'));
+    await expect.poll(() => partsOff(page)).toEqual(['outro']);
+    await clickButton(page, 'song', await label('Verse 2/2'));
+    await expect.poll(async () => [...await partsOff(page)].sort()).toEqual(['outro', 'verse-1', 'verse-2']);
+    await clickButton(page, 'song', await label('Verse 0/2'));
+    await expect.poll(() => partsOff(page)).toEqual(['verse-1', 'outro']);
+    // the verses' group off: none of them is in the song, and a press says why, also when the group is folded
+    await setPartsOff(page, ['middle']);
+    await expect.poll(() => label('Verse 0/2')).toBeGreaterThanOrEqual(0);
+    await clickButton(page, 'song', await label('Verse 0/2'));
+    await expect.poll(() => sceneTexts(page, 'song')).toContain('Its group is off.');
+    expect(await partsOff(page)).toEqual(['middle']);
     expectNoErrors(errors);
   });
 
@@ -265,9 +329,7 @@ test.describe('songs made of pieces', () => {
     const errors = await openGame(page);
     await clickButton(page, 'menu', await bookTool(page, 'Songs'));
     await waitForScene(page, 'songs');
-    // the songs list pages three songs at a time: Ständchen is on the second page
-    await clickButton(page, 'songs', await sceneButton(page, 'songs', 'Next'));
-    await clickButton(page, 'songs', await sceneButton(page, 'songs', 'Ständchen'));
+    await clickButton(page, 'songs', await songsButton(page, 'Ständchen'));
     await waitForScene(page, 'song');
     await clickButton(page, 'song', await sceneButton(page, 'song', 'Play Ständchen'));
     await waitForScene(page, 'practice');
@@ -290,15 +352,17 @@ test.describe('songs made of pieces', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_36.AC6 the library files a song by its title, never its pieces, and turns it off as one; the songs list then leaves it out; its i button opens its info card', async ({ page }) => {
+  test('ft_1_36.AC6 the library files a song by its title, never its pieces, and turns it off as one; the songs list then leaves it out; its stars open its info card', async ({ page }) => {
     const errors = await openGame(page);
-    // the info card from the songs list: the song's title, closed by Escape
+    // the info card from the songs list, closed by Escape back to the list
     await clickButton(page, 'menu', await bookTool(page, 'Songs'));
     await waitForScene(page, 'songs');
-    await clickButton(page, 'songs', await sceneButton(page, 'songs', 'i'));
-    await expect.poll(() => sceneTexts(page, 'songs')).toContain('Close');
+    await songsButton(page, 'Made-up Morning');
+    await pressSongStars(page, 'morning-song');
+    await waitForScene(page, 'results');
+    await expect.poll(() => sceneTexts(page, 'results')).toContain('Close');
     await page.keyboard.press('Escape');
-    await expect.poll(() => sceneTexts(page, 'songs')).not.toContain('Close');
+    await waitForScene(page, 'songs');
     await page.keyboard.press('Escape');
     await waitForScene(page, 'menu');
     // the library: one card for the song, none for its pieces
@@ -743,7 +807,8 @@ test.describe('songs made of pieces', () => {
     const errors = await openGame(page);
     await clickButton(page, 'menu', await bookTool(page, 'Songs'));
     await waitForScene(page, 'songs');
-    await clickButton(page, 'songs', await sceneButton(page, 'songs', 'S'));
+    await songsButton(page, 'Made-up Morning');
+    await pressSongStars(page, 'morning-song');
     await waitForScene(page, 'results');
     expect(await sceneButton(page, 'results', 'Back to the songs')).toBeGreaterThanOrEqual(0);
     await page.keyboard.press('Escape');
@@ -952,7 +1017,7 @@ test.describe('songs made of pieces', () => {
     await clickToolbar(page, 'back');
     await waitForScene(page, 'songs');
     const add = async (file: { name: string; mimeType: string; buffer: Buffer }) => {
-      const [chooser] = await Promise.all([page.waitForEvent('filechooser'), clickButton(page, 'songs', await sceneButton(page, 'songs', 'Add a song from a file'))]);
+      const [chooser] = await Promise.all([page.waitForEvent('filechooser'), clickButton(page, 'songs', await bookTool(page, 'Add a song from a file', 'songs'))]);
       await chooser.setFiles(file);
     };
     await add({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{}') });

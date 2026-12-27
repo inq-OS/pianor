@@ -3,7 +3,7 @@
  * the piece as it is and as the edit would leave it; the marks found only in the second are drawn faint over the staff
  * while the pointer waits, so the author sees where a tie, a slur or a pre-note goes before the click. Pure.
  */
-import type { GraceGlyph, SlurGlyph, StaffLayout, TieGlyph } from './staffTypes';
+import type { GraceGlyph, OrnamentGlyph, SlurGlyph, StaffLayout, TieGlyph } from './staffTypes';
 
 /** A finger number an edit would write or change, where the staff draws it. */
 export interface AddedFinger {
@@ -18,6 +18,7 @@ export interface AddedMarks {
   ties: TieGlyph[];
   slurs: SlurGlyph[];
   graces: GraceGlyph[];
+  ornaments: OrnamentGlyph[];
   /** Finger numbers that are new or changed on a note that stays where it was (AUTO, a finger item). */
   fingers: AddedFinger[];
 }
@@ -34,11 +35,11 @@ function added<T>(before: readonly T[], after: readonly T[], key: (g: T) => stri
 
 /** The ties, slurs and pre-notes drawn in `after` and not in `before` (an edit that takes a mark away adds none). */
 export function addedMarks(before: StaffLayout, after: StaffLayout): AddedMarks {
-  return { ties: added(before.ties, after.ties, tieKey), slurs: added(before.slurs, after.slurs, slurKey), graces: added(before.graces, after.graces, graceKey), fingers: addedFingers(before, after) };
+  return { ties: added(before.ties, after.ties, tieKey), slurs: added(before.slurs, after.slurs, slurKey), graces: added(before.graces, after.graces, graceKey), ornaments: added(before.ornaments ?? [], after.ornaments ?? [], (o) => [o.system, r(o.x), r(o.y), o.kind].join(':')), fingers: addedFingers(before, after) };
 }
 
 /** No marks: what a refused edit adds. */
-export const NO_MARKS: AddedMarks = { ties: [], slurs: [], graces: [], fingers: [] };
+export const NO_MARKS: AddedMarks = { ties: [], slurs: [], graces: [], ornaments: [], fingers: [] };
 
 /** The heads whose own finger the edit sets or changes, every head of a chord (ft_1_02d.AC33), matched by their place on the staff (a head that moved shows none). */
 function addedFingers(before: StaffLayout, after: StaffLayout): AddedFinger[] {

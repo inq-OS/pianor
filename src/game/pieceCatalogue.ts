@@ -68,7 +68,11 @@ export class PieceCatalogue {
 
   /** The offered piece with this id, if any; a part of a band's tune (ft_1_83), which the lists leave to the band; a song's chart id finds the whole song (ft_1_36 rule 7). */
   find(chartId: string): Piece | undefined {
-    return this.build().byId.get(chartId) ?? this.sources.songPiece?.(chartId);
+    const piece = this.build().byId.get(chartId);
+    if (piece) return piece;
+    const song = this.sources.songPiece?.(chartId);
+    // a whole song's difficulty is worked out from its notes, as an own piece's
+    return song && scored(song);
   }
 
   /** The band's tunes whose four parts are all offered (ft_1_83), by id, the easiest tune part first. */
