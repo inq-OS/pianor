@@ -221,19 +221,19 @@ describe('recordAttempt', () => {
 
 describe('addExchangeRecord', () => {
   const fresh = () => emptyProfile('p1', 'Test', '1998-10-01T00:00:00.000Z');
-  const won = { at: NOW.toISOString(), visitor: 'puuvaim', outcome: 'won' as const, turns: [{ pair: 'q', wrong: 0, firstTry: 30, notes: 30, token: 'student' as const, cracked: false }], xp: 30 };
+  const won = { at: NOW.toISOString(), visitor: 'puuvaim', outcome: 'won' as const, turns: [{ pair: 'q', wrong: 0, firstTry: 30, notes: 30, worth: 25, token: 'student' as const, cracked: false }], xp: 30 };
 
   it('ft_1_21.AC28 a finished exchange is kept and its XP counts, won or lost; a profile without exchanges still loads', () => {
-    const turn = { pair: 'p@0-1+2-3', wrong: 2, firstTry: 3, notes: 5, token: 'visitor' as const, cracked: true };
-    const out = addExchangeRecord(fresh(), { at: NOW.toISOString(), visitor: 'puuvaim', outcome: 'lost', turns: [turn], xp: 3 }, config);
+    const turn = { pair: 'p@0-1+2-3', wrong: 2, firstTry: 3, notes: 5, worth: 2.5, token: 'visitor' as const, cracked: true };
+    const out = addExchangeRecord(fresh(), { at: NOW.toISOString(), visitor: 'puuvaim', outcome: 'lost', turns: [turn], xp: 5 }, config);
     expect(out.profile.exchanges).toHaveLength(1);
-    expect(out.after.totalXp).toBe(out.before.totalXp + 3);
+    expect(out.after.totalXp).toBe(out.before.totalXp + 5);
     expect(profileSchema.parse(out.profile).exchanges).toEqual(out.profile.exchanges);
     expect(profileSchema.parse(fresh()).exchanges).toBeUndefined();
   });
 
   it('ft_1_21.AC28 the same exchange played over and over in a day pays less from the third time, and in full the next day; kept records stay', () => {
-    const turns = ['a', 'b'].map((pair) => ({ pair, wrong: 0, firstTry: 8, notes: 8, token: 'student' as const, cracked: false }));
+    const turns = ['a', 'b'].map((pair) => ({ pair, wrong: 0, firstTry: 8, notes: 8, worth: 3, token: 'student' as const, cracked: false }));
     const at = (iso: string) => ({ at: iso, visitor: 'puuvaim', outcome: 'won' as const, turns, xp: 16 });
     let p = fresh();
     // the player's day is two hours ahead: the last one, late in the evening by the clock of the record, is the next day
@@ -251,7 +251,7 @@ describe('addExchangeRecord', () => {
   });
 
   it('an exchange that crosses a level reports the level-up, and keeps piece records apart', () => {
-    const out = addExchangeRecord(addExchangeRecord(fresh(), { ...won, turns: [{ ...won.turns[0]!, firstTry: 90, notes: 90 }] }, config).profile, won, config);
+    const out = addExchangeRecord(addExchangeRecord(fresh(), { ...won, turns: [{ ...won.turns[0]!, firstTry: 90, notes: 90, worth: 85 }] }, config).profile, won, config);
     expect(out.events.map((e) => e.type)).toEqual(['LevelUp']);
     expect(out.after.pieces).toEqual({});
   });

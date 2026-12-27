@@ -3,7 +3,7 @@ import { PLAYBACK_VELOCITY, playbackNotes, type Chart } from '../../core/chart';
 import { playsPlainly, type Plays } from '../../core/voices/playing';
 import type { DotState } from '../../core/exchange/concept';
 import { answer, leave, startExchange, tokenNow, type ExchangeRules, type ExchangeState } from '../../core/exchange/answer';
-import type { TurnCharts } from '../../core/exchange/exchangePlay';
+import { answerWorth, type TurnCharts } from '../../core/exchange/exchangePlay';
 import { characterEnds, choiceOf, moveDue, openAnswers, studentFirst, type Move, type MoveTurn } from '../../core/exchange/moves';
 import type { ExchangeWarmUp } from '../../core/exchange/warmUp';
 import { showEndable, showSteps, type ShowOnset, type ShowStep } from '../../core/exchange/show';
@@ -666,7 +666,7 @@ export class ExchangeView {
       onCompleted: () => {
         this.heard = null;
         this.keepHeard(heard, turn);
-        this.afterAnswer();
+        this.afterAnswer(answerWorth(turn.answer, heard));
       },
       onEvents: (events) => {
         heard.push(...events);
@@ -789,14 +789,14 @@ export class ExchangeView {
     return { here: awaiting.map((i) => places[i]!) };
   }
 
-  private afterAnswer(): void {
+  private afterAnswer(worth: number): void {
     this.controller?.dispose();
     this.controller = null;
     this.tellAwaited(null);
     this.playingNow = null;
     // the warm-up is no turn: nothing won or lost
     const warmed = this.warmStage !== null;
-    if (!warmed) this.state = answer(this.state, { wrong: this.wrong, firstTry: this.firstTry, notes: this.notes, outOfTurn: this.outOfTurn, echoes: this.echoes, move: this.moved?.move }, this.rules);
+    if (!warmed) this.state = answer(this.state, { wrong: this.wrong, firstTry: this.firstTry, notes: this.notes, worth, outOfTurn: this.outOfTurn, echoes: this.echoes, move: this.moved?.move }, this.rules);
     // the count only (d312): notes right at the first key of the notes
     this.fact = rightMark(this.firstTry, this.notes);
     this.staff?.view.setPlayed(null);

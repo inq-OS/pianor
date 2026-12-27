@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { sliceChart, type Chart } from '../../src/core/chart';
 import { answer, countAnswer, EXCHANGE_RULES, exchangeXp, startExchange, type ExchangeState } from '../../src/core/exchange/answer';
-import { answerable } from '../../src/core/exchange/exchangePlay';
+import { answerable, answerWorth } from '../../src/core/exchange/exchangePlay';
 import { MOVES, moveTurn, type MovePair } from '../../src/core/exchange/moves';
 import { pairBook, recordAnswers } from '../../src/core/exchange/pairBook';
 import { pickQuestions } from '../../src/core/exchange/picker';
@@ -77,7 +77,7 @@ function run(player: Player, week: string, asked?: readonly string[]): { state: 
     const events = player(a, q, random);
     finished.push(events.some((e) => e.type === 'PieceCompleted'));
     rightFirst += events.filter((e) => e.type === 'NoteJudged' && e.verdict === 'correct' && e.firstTry).length;
-    state = answer(state, countAnswer(events), rules);
+    state = answer(state, { ...countAnswer(events), worth: answerWorth(a, events) }, rules);
   }
   return { state, finished, rightFirst };
 }
@@ -111,7 +111,7 @@ describe('the four simulated players over the concept exchange (ft_1_52.AC3)', (
     expect(slipped.state.turns.every((t) => t.cracked && t.token === 'student')).toBe(true);
     const echoed = conceptRun(echo, week);
     expect(echoed.finished.every(Boolean)).toBe(true);
-    expect(exchangeXp(echoed.state)).toBe(echoed.rightFirst);
+    expect(exchangeXp(echoed.state) > 0).toBe(echoed.rightFirst > 0);
     for (const grade of [1, 2, 3, 4]) {
       const { state, finished } = conceptRun(graded(grade), week);
       expect(finished.every(Boolean)).toBe(true);
@@ -138,15 +138,26 @@ describe('the four simulated players over every shipped piece (ft_1_21.AC25)', (
     expect(state.turns.every((t) => t.cracked && t.wrong === 1 && t.token === 'student' && t.firstTry < t.notes)).toBe(true);
   });
 
-  it.each(weekPieces)('ft_1_21.AC25 the echoing player loses, is never stuck, and is paid for every right note (%s)', (week) => {
+  it.each(weekPieces)('ft_1_21.AC25 the echoing player loses, is never stuck, and is paid for what was right at the first key (%s)', (week) => {
     const { state, finished, rightFirst } = run(echo, week);
     expect(finished.every(Boolean)).toBe(true);
     for (const t of state.turns) expect(t.wrong, t.pair).toBeGreaterThan(0);
     expect(state.done).toBe('lost');
-    expect(exchangeXp(state)).toBe(rightFirst);
+    expect(exchangeXp(state) > 0).toBe(rightFirst > 0);
     const world = recordAnswers({ flags: [], items: [], met: {}, teacherVisits: [] }, state.turns, '2000-01-01');
     const asked = state.turns.map((t) => byId.get(t.pair)!);
     expect(pairBook({ pairs: asked, learnedOn: {}, world }).map((b) => b.state)).toEqual(asked.map(() => 'heard'));
+  });
+
+  it('ft_1_21.AC28 an exchange about a first book\'s pieces pays on average what 1 XP a note right would, within a twentieth or more, whoever plays', () => {
+    const first = weekPieces.filter((piece) => charts.get(piece)!.level <= 3);
+    const easy = pairs.filter((p) => first.includes(p.piece));
+    expect(first.length).toBeGreaterThan(5);
+    for (const grade of [1, 2, 3, 4, 5]) {
+      const runs = first.map((week) => run(graded(grade), week, pickQuestions({ askable: easy, weekPiece: week, rules, seed: `first|${week}` })!));
+      const sum = (of: (r: (typeof runs)[number]) => number) => runs.reduce((all, r) => all + of(r), 0);
+      expect(sum((r) => exchangeXp(r.state)), `grade ${grade}`).toBeGreaterThanOrEqual(0.95 * sum((r) => r.rightFirst));
+    }
   });
 
   it.each(weekPieces)('ft_1_21.AC25 players of every grade of the shared player model end every exchange (%s)', (week) => {
