@@ -4,7 +4,8 @@
  * The weights are fitted on the page order of the old books (core_08 rules 18 and 24, `npx tsx
  * tools/analysis/fit-books-cli.ts --accept`), over what each feature adds (`featureLoad`). They stand at the size that keeps
  * the median piece's score where it was before the first fit. Bars are joined by their plain mean, which ordered the
- * held-out books best. Nobody tunes them by hand: a new fit replaces them. XP does not read them (`progression/payRuler.ts`).
+ * held-out books best. Nobody tunes them by hand: a new fit replaces them. `shifts` and `blackKeys` stand near
+ * their fit and not at it, to keep the median piece's score and every anchor (rule 24). XP does not read them (`progression/payRuler.ts`).
  */
 export const DIFFICULTY_WEIGHTS = {
   bar: {
