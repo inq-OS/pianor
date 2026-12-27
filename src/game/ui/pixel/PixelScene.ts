@@ -10,7 +10,7 @@ import { rectCentre, type Rect } from '../../../core/layout/rect';
 import { dropMenuLayout } from '../../../core/layout/dropMenu';
 import { rowTooltipBox } from '../../../core/layout/tooltip';
 import { t, type StringKey } from '../../../core/text/strings';
-import { clipToWidth, fitToWidth } from '../../../core/text/clip';
+import { clipToWidth, fitToWidth, PLATE_MIN_SCALE } from '../../../core/text/clip';
 import { PianoNavigator, type PianoPlay, type PianoTarget } from '../piano/PianoNavigator';
 import { BOARD_H, PianoWriting } from '../piano/PianoWriting';
 import { FOCUS_LAYOUT, initialFocus, moveFocus, refocus, type FocusLayout, type FocusMove } from '../../../core/layout/focus';
@@ -2854,6 +2854,8 @@ export abstract class PixelScene extends Phaser.Scene {
       const button = new PixelButton(this, container, {
         ...this.sharpMenu(), ...(onHover ? { onHover } : {}),
         ...rectCentre(r), label: item.label, labelWidth: r.w - CELL_PAD, look,
+        // a sign written in letters (15ma, core_09.AC110) is shrunk to its round place, never cut
+        ...(look === 'bubbleChoice' && item.keepCase && item.label.length <= 4 && sharpMeasure(item.label) * PLATE_MIN_SCALE > r.w - CELL_PAD ? { fitted: { lines: [item.label], scale: (r.w - 2) / sharpMeasure(item.label) } } : {}),
         // a music sign on its scrap of parchment is too big for a round option: the sign alone, in the option's colour
         ...(item.icon ? { icon: item.fineIcon ? signOnly(item.icon, BUBBLE_SIGN, BUBBLE_SIGN) : item.icon, iconOnly: true, ...(item.fineIcon ? { fineIcon: true } : {}) } : {}),
         // the name outside the ring, so it hides no option; without the key a badge already shows

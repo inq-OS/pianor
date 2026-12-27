@@ -160,7 +160,7 @@ async function pickInBubble(page: Page, option: string, choice: string): Promise
 
 /** Opens the tie and slur menu (core_09.AC30; one item now) and returns its choices' labels by button index. */
 async function openTieMenu(page: Page): Promise<string[]> {
-  await clickButton(page, 'editor', await editorButton(page, 'Ties and slurs'));
+  await clickButton(page, 'editor', await editorButton(page, 'Ties, slurs and 8va'));
   // a choice drawn as a picture says its word in its label
   return page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { buttons: { objects: { text?: string }[]; options: { label: string } }[] }).buttons.map((b) => b.objects.map((o) => o.text ?? '').join('') || b.options.label));
 }
@@ -1547,6 +1547,56 @@ test.describe('piece maker: the left click, the bubble on a note or a rest, and 
     expectNoErrors(errors);
   });
 
+  test('core_09.AC110 8va over the selected bars or from a note to a note: shown first, the notes stay where written and sound an octave higher', async ({ page }) => {
+    const errors = await openGame(page, EDITOR);
+    await openEditor(page);
+    for (const [bar, start, step] of [[0, 0, 'E'], [0, 960, 'G'], [1, 0, 'F'], [1, 960, 'A'], [2, 0, 'G']] as const) await clickNote(page, bar, start, step);
+    await expect.poll(async () => (await written(page)).notes.length).toBe(5);
+    await page.keyboard.press('Escape');
+    const octaves = () => page.evaluate(() => (window.__game.scene.getScene('editor').history.present as { notes: { octave: number }[] }).notes.map((n) => n.octave));
+    const lines = () => page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { layout: { octaves?: { kind: string }[] } }).layout.octaves?.map((o) => o.kind) ?? []);
+    const drawnAt = () => canvasPoint(page, { bar: 0, start: 0, step: 'E', octave: 4 });
+    const shot = async (name: string) => { if (process.env.OCTAVE_SHOTS) await page.screenshot({ path: `${process.env.OCTAVE_SHOTS}/${name}.png` }); };
+    await shot('before');
+    const eightVa = async (octave = 4) => {
+      await rightClick(page, { bar: 0, start: 0, step: 'E', octave });
+      await clickButton(page, 'editor', await lastButton(page, 'editor', 'Ties, slurs and 8va'));
+      return lastButton(page, 'editor', '8va');
+    };
+    // bars 1 and 2 selected: pointing at 8va shows the line and writes nothing, the click writes it
+    await selectNote(page, 0, 0, 'E');
+    await selectNote(page, 1, 0, 'F', 4, ['Shift']);
+    const point = await buttonPoint(page, 'editor', await eightVa());
+    await page.mouse.move(point.x, point.y, { steps: 3 });
+    await expect.poll(() => ghosts(page)).toBeGreaterThan(0);
+    await shot('bars-menu');
+    expect(await octaves()).toEqual([4, 4, 4, 4, 4]);
+    await page.mouse.click(point.x, point.y);
+    await expect.poll(octaves).toEqual([5, 5, 5, 5, 4]);
+    expect(await lines()).toEqual(['8va']);
+    // the keyboard's cursor stays on the note it was on
+    expect((await keyState(page)).cursor).toMatch(/^RH:0:0:E5/);
+    await shot('bars-done');
+    // the same press again takes it away
+    await clickButton(page, 'editor', await eightVa(5));
+    await expect.poll(octaves).toEqual([4, 4, 4, 4, 4]);
+    expect(await lines()).toEqual([]);
+    await page.keyboard.press('Escape');
+    // from one note to the note clicked next
+    await selectNote(page, 0, 0, 'E');
+    await clickButton(page, 'editor', await eightVa());
+    const end = await canvasPoint(page, { bar: 1, start: 0, step: 'F' });
+    await page.mouse.move(end.x, end.y, { steps: 3 });
+    expect(await octaves()).toEqual([4, 4, 4, 4, 4]);
+    await shot('note-pick');
+    await page.mouse.click(end.x, end.y);
+    await expect.poll(octaves).toEqual([5, 5, 5, 4, 4]);
+    expect(await lines()).toEqual(['8va']);
+    // a note put under the line is written where it was clicked and sounds an octave higher
+    expect(await drawnAt()).not.toEqual(await canvasPoint(page, { bar: 0, start: 0, step: 'E', octave: 5 }));
+    expectNoErrors(errors);
+  });
+
   test('core_09.AC109 the time panel of a later bar closes when an undo takes its bar away', async ({ page }) => {
     const errors = await openGame(page, EDITOR);
     await openEditor(page);
@@ -2924,7 +2974,7 @@ test.describe('piece maker: the cursor follows the pointer, the bubble offers wh
     await lassoBars(page);
     // a right click on a note inside the selection keeps the selection
     await bubbleAt(page, { bar: 0, start: 480, step: 'G' });
-    await clickButton(page, 'editor', await lastButton(page, 'editor', 'Ties and slurs'));
+    await clickButton(page, 'editor', await lastButton(page, 'editor', 'Ties, slurs and 8va'));
     const slur = await lastButton(page, 'editor', 'Slur');
     expect(slur).toBeGreaterThanOrEqual(0);
     // the pointer on SLUR draws the slur faint first (d286)

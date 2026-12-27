@@ -13,12 +13,24 @@ export interface AddedFinger {
   finger: number;
 }
 
+/** An octave line an edit would draw (core_09.AC110): its number from `x`, its dashes from `x1` to `x2` at `y` and the hook to `hook`, on the staff as it stands before the edit. */
+export interface AddedOctave {
+  system: number;
+  number: '8' | '15';
+  x: number;
+  x1: number;
+  x2: number;
+  y: number;
+  hook: number;
+}
+
 /** The marks of `after` that `before` lacks, by where they are drawn. */
 export interface AddedMarks {
   ties: TieGlyph[];
   slurs: SlurGlyph[];
   graces: GraceGlyph[];
   ornaments: OrnamentGlyph[];
+  octaves: AddedOctave[];
   /** Finger numbers that are new or changed on a note that stays where it was (AUTO, a finger item). */
   fingers: AddedFinger[];
 }
@@ -35,11 +47,21 @@ function added<T>(before: readonly T[], after: readonly T[], key: (g: T) => stri
 
 /** The ties, slurs and pre-notes drawn in `after` and not in `before` (an edit that takes a mark away adds none). */
 export function addedMarks(before: StaffLayout, after: StaffLayout): AddedMarks {
-  return { ties: added(before.ties, after.ties, tieKey), slurs: added(before.slurs, after.slurs, slurKey), graces: added(before.graces, after.graces, graceKey), ornaments: added(before.ornaments ?? [], after.ornaments ?? [], (o) => [o.system, r(o.x), r(o.y), o.kind].join(':')), fingers: addedFingers(before, after) };
+  return { ties: added(before.ties, after.ties, tieKey), slurs: added(before.slurs, after.slurs, slurKey), graces: added(before.graces, after.graces, graceKey), ornaments: added(before.ornaments ?? [], after.ornaments ?? [], (o) => [o.system, r(o.x), r(o.y), o.kind].join(':')), octaves: addedOctaves(before, after), fingers: addedFingers(before, after) };
 }
 
 /** No marks: what a refused edit adds. */
-export const NO_MARKS: AddedMarks = { ties: [], slurs: [], graces: [], ornaments: [], fingers: [] };
+export const NO_MARKS: AddedMarks = { ties: [], slurs: [], graces: [], ornaments: [], octaves: [], fingers: [] };
+
+/** A new line makes room for itself, so its height is taken from its staff, which stands elsewhere before the edit. */
+function addedOctaves(before: StaffLayout, after: StaffLayout): AddedOctave[] {
+  return added(before.octaves ?? [], after.octaves ?? [], (o) => [o.system, o.staff, o.kind, r(o.x1), r(o.x2)].join(':')).flatMap((o) => {
+    const was = before.systems[o.system]?.staves[o.staff], now = after.systems[o.system]!.staves[o.staff]!;
+    if (!was) return [];
+    const by = was.topLineY - now.topLineY, sign = after.words?.find((w) => w.index === o.index && w.system === o.system && w.staff === o.staff);
+    return [{ system: o.system, number: o.kind.startsWith('8') ? '8' as const : '15' as const, x: sign?.x ?? o.x1, x1: o.x1, x2: o.x2, y: o.y + by, hook: o.y + by + o.hook }];
+  });
+}
 
 /** The heads whose own finger the edit sets or changes, every head of a chord (ft_1_02d.AC33), matched by their place on the staff (a head that moved shows none). */
 function addedFingers(before: StaffLayout, after: StaffLayout): AddedFinger[] {

@@ -82,6 +82,15 @@ describe('barNumberPlaces', () => {
     const bar = layout.bars[1]!;
     expect(barNumberPlaces(layout, [{ index: 1, number: 100 }])).toEqual([{ index: 1, number: 100, system: bar.system, x: bar.x + 0.25 * S, y: layout.systems[bar.system]!.topLineY - 1.95 * S, width: expect.closeTo(1.76 * S) }]);
   });
+
+  it('core_09.AC110 a number under an octave line stands over it, one beside it stays in its row', () => {
+    const chart = chartWith([0, 1920, 3840].map((tick) => ({ tick, dur: 1920, midi: 79 })));
+    const layout = layoutStaff({ ...chart, directions: [{ track: chart.tracks[0]!.id, kind: '8va', startTick: 0, endTick: 3840 }] }, { viewport: { width: 1366, height: 768 }, staffSpace: 20 });
+    const S = layout.staffSpace, line = layout.octaves![0]!;
+    const [, second, third] = barNumberPlaces(layout, [0, 1, 2].map((index) => ({ index, number: index + 1 })));
+    expect(second!.y + (BAR_NUMBER.height * S) / 2).toBeLessThan(line.y - 0.6 * S);
+    expect(third!.y).toBe(layout.systems[0]!.topLineY - 1.95 * S);
+  });
 });
 
 describe('the bar whose number is under the pointer (ft_1_20.AC19)', () => {
