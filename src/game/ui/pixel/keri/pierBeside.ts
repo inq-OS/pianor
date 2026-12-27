@@ -8,9 +8,9 @@ import { blockAt, hand, plait, type Block, type Point } from './carving.ts';
 import { grown, type SkyCloud } from './kit/clouds.ts';
 import { CLOUDS as SHAPES } from './kit/cloudShapes.ts';
 import { brushOn } from './kit/kit.ts';
-import { headOf, SIDE, wreathBelow } from './pierBelowHer.ts';
 import { band, buckle } from './pierBelt.ts';
 import { FAR_HAND, NEAR_HAND } from './pierBesideHands.ts';
+import { headAside, wreathAside } from './pierBesideHead.ts';
 import { chiselled, type Marks } from './pierChisel.ts';
 import { closeSky, layCarved, rooted, type Carved, type Mass } from './pierClose.ts';
 import { cloth } from './pierCloth.ts';
@@ -40,9 +40,10 @@ function arm(b: Block, wrist: V3, elbow: V3, shoulder: V3, { x, y, rows }: { x: 
   return part;
 }
 
-const NEAR_SLEEVE: readonly Point[] = [[232, 292], [248, 284], [270, 279], [293, 280], [298, 304], [305, 332], [315, 360], [323, 384], [324, 404], [315, 421], [299, 429], [281, 425], [267, 411], [257, 390], [247, 358], [237, 322]];
+/** The sleeve has slid down her raised arm and lies in bunches at the shoulder; behind, it runs on into her back in one line, in front it ends in the fold of the armpit. */
+const NEAR_SLEEVE: readonly Point[] = [[260, 290], [274, 283], [293, 280], [312, 284], [313, 304], [312, 330], [315, 356], [321, 380], [325, 403], [318, 421], [305, 436], [293, 460], [274, 484], [264, 464], [257, 438], [254, 412], [255, 386], [258, 358], [259, 326]];
 const FAR_SLEEVE: readonly Point[] = [[398, 344], [412, 336], [428, 334], [442, 340], [441, 358], [430, 384], [412, 408], [394, 430], [382, 446], [360, 424], [358, 398], [374, 378], [390, 362]];
-const BODICE: readonly Point[] = [[266, 392], [286, 384], [300, 378], [316, 392], [331, 412], [345, 418], [357, 404], [364, 392], [376, 402], [388, 421], [393, 440], [387, 460], [376, 484], [370, 514], [350, 506], [328, 504], [304, 506], [288, 511], [272, 518], [275, 500], [267, 474], [260, 446], [259, 418]];
+const BODICE: readonly Point[] = [[262, 392], [286, 384], [300, 378], [316, 392], [331, 412], [345, 418], [357, 404], [364, 392], [376, 402], [388, 421], [393, 440], [387, 460], [376, 484], [370, 514], [350, 506], [328, 504], [304, 506], [288, 511], [272, 518], [275, 500], [267, 474], [259, 446], [256, 418]];
 const ROBE: readonly Point[] = [[272, 516], [290, 509], [312, 504], [334, 502], [354, 505], [371, 512], [379, 560], [390, 620], [404, 690], [430, 836], [210, 836], [234, 700], [249, 620], [262, 560]];
 /** How deep each fold is cut, from her back to her front: a few troughs, the rest faint. */
 const BODICE_FOLDS = [0.7, 1.6, 0.6, 0.9, 1.8, 0.6, 0.8] as const, ROBE_FOLDS = [0.8, 2.3, 0.6, 0.9, 3, 0.6, 0.8, 2.5, 0.7, 0.8] as const;
@@ -56,7 +57,7 @@ function body(b: Block): Set<number> {
 }
 function nearSleeve(b: Block): number {
   const part = ++b.parts;
-  cloth(b, NEAR_SLEEVE, [{ at: [[243, 298], [247, 330], [258, 366], [274, 404]], deep: 0.8 }, { at: [[256, 292], [262, 326], [275, 362], [294, 400], [306, 414]], deep: 1.9 }, { at: [[271, 290], [276, 312], [288, 344], [301, 376]], deep: 0.7 }, { at: [[285, 289], [290, 312], [300, 344], [313, 380]], deep: 1.5 }], 0.7, part, { hem: 4 });
+  cloth(b, NEAR_SLEEVE, [{ at: [[269, 294], [268, 330], [266, 366], [263, 404]], deep: 0.5 }, { at: [[282, 292], [283, 322], [279, 356], [272, 392]], deep: 1.6 }, { at: [[299, 292], [300, 322], [299, 350], [294, 372]], deep: 0.6 }, { at: [[322, 398], [306, 398], [286, 390], [268, 372]], deep: 1.7 }, { at: [[324, 404], [306, 414], [286, 414], [264, 402]], deep: 0.8 }, { at: [[320, 412], [302, 430], [284, 440], [264, 438]], deep: 1.5 }], 0.7, part, { hem: 4 });
   return part;
 }
 
@@ -115,13 +116,13 @@ function carved(): Carved {
   const beyond = ++b.parts;
   clothes.add(beyond);
   cloth(b, FAR_SLEEVE, [{ at: [[432, 346], [422, 370], [404, 396], [388, 424]], deep: 1.5 }, { at: [[416, 346], [404, 368], [386, 392], [374, 414]], deep: 0.8 }], 0.5, b.parts, { hem: 4 });
-  const near = arm(b, [-1.25, 13.98, 0.69], her(-2, 11.75, -0.2), her(-1, 10.6, 0), NEAR_HAND, 0.02);
+  const near = arm(b, [-1.31, 13.98, 0.54], her(-2, 11.75, 0.42), her(-1, 10.6, 0), NEAR_HAND, 0.02);
   // her head stands before the far arm, her near arm before her head
-  const arms = b.part.slice(), tones = b.tone.slice(), { throat, face, planes } = headOf(b, BESIDE, { throat: ALL, head: ALL, back: true });
-  skin.add(throat).add(face).add(near);
+  const arms = b.part.slice(), tones = b.tone.slice(), { throat, face } = headAside(b);
+  skin.add(throat).add(near);
   for (const p of body(b)) clothes.add(p);
   // the bodice ends at her neck: over it her throat shows
-  wreathBelow(b, BESIDE, SIDE);
+  wreathAside(b);
   arms.forEach((p, i) => { if (p === near) { b.part[i] = p; b.tone[i] = tones[i]!; b.iron[i] = 0; } });
   band(b, [[272, 520, 8.6], [288, 513, 9.6], [310, 508, 10.4], [332, 506, 10.6], [352, 508, 10], [370, 515, 8.6]], 344);
   const under = b.part.slice(), sleeve = nearSleeve(b);
@@ -129,10 +130,10 @@ function carved(): Carved {
   // the sleeve ends round her shoulder: a dark gap under it, and its shade on her side away from the light
   for (let y = 380; y < 450; y++) for (let x = 262; x < 345; x++) { const i = y * W + x, near = (dx: number, dy: number): boolean => b.part[i - dx - dy * W] === sleeve; if (clothes.has(under[i]!) && b.part[i] !== sleeve) { if (near(1, 1) || near(0, 1)) b.tone[i] = 0.12; else if (near(4, 5) || near(6, 9) || near(0, 7)) b.tone[i] = Math.max(0.1, b.tone[i]! - 0.32); } }
   plait(b, [[366, 398, 6], [377, 420, 7], [379, 446, 7], [371, 480, 6.6], [366, 510, 6.4], [373, 552, 6], [381, 592, 5], [384, 612, 3]], -0.1, 21);
-  plait(b, [[318, 350, 10], [326, 380, 11.4], [334, 414, 12], [338, 446, 11.6], [336, 476, 11]], 0.02, 21, true);
+  plait(b, [[320, 366, 8], [329, 390, 10.4], [337, 418, 11.6], [341, 446, 11.4], [339, 476, 10.6]], 0.02, 21, true);
   darkSide(b, clothes, [far], beyond);
   handShade(b, [near, far], pans);
-  chiselled(b, { skin, cloth: clothes, face: { part: face, planes } }, 1, MARKS);
+  chiselled(b, { skin, cloth: clothes, face: { part: 0, planes: [] }, polished: face }, 1, MARKS);
   buckle(b, 361, 510, 23, 0.5);
   return rooted(b, { slabs: SLABS, from: [320, 700], floor: () => H, folds: 24, ledge: { rim: LEDGE, cracks: CRACKS } }, RIM, BESIDE);
 }

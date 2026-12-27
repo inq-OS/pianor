@@ -56,18 +56,23 @@ function planeOf(x: number, y: number, planes: readonly FacePlane[]): Cut {
 
 /** The marks of the view from the platform. */
 const FROM_BELOW: Marks = { veins: VEINS, chips: CHIPS, hands: 262, chin: [284, 316, 372, 396] };
-/** Which parts are skin and which are cloth; everything else of hers is small (hair, flowers, rope) and only takes the tool's strokes. */
-interface Parts { skin: ReadonlySet<number>; cloth: ReadonlySet<number>; face: Face }
+/** Which parts are skin and which are cloth; everything else of hers is small (hair, flowers, rope) and only takes the tool's strokes. `polished`: a part that keeps the shapes it was laid in. */
+interface Parts { skin: ReadonlySet<number>; cloth: ReadonlySet<number>; face: Face; polished?: number }
+
+/** A polished face keeps its shapes; only the fine comb of the last tool is left on it, one way in each cut, clear of the shades that draw eye, nose and mouth. */
+function combed(b: Block, was: Float32Array, polished: number): void {
+  for (let y = 1; y < b.h - 1; y++) for (let x = 1; x < b.w - 1; x++) { const i = y * b.w + x; if (b.part[i] === polished && [i, i - 1, i + 1, i - b.w, i + b.w].every((j) => b.part[j] === polished && Math.abs(was[j]! - was[i]!) < 0.08) && was[i]! > 0.45) { const cut = cutAt(x, y, 13, 16, 431); b.tone[i] = clamp01(was[i]! + 0.05 * (cut.own - 0.5) + (cut.own > 0.35 ? 0.045 * fine(x, y, cut.key) : 0)); } }
+}
 
 /** Cuts skin and cloth into planes: all of a plane takes the light alike, a little harder than the round form did. */
-function planed(b: Block, was: Float32Array, { skin, cloth, face }: Parts, size: number, { hands, chin }: Marks): void {
+function planed(b: Block, was: Float32Array, { skin, cloth, face, polished }: Parts, size: number, { hands, chin }: Marks): void {
   // seen from afar the planes are smaller and only their light is left: no room for the tool's strokes
   const near = size > 0.8 ? 1 : 0;
   const cuts = new Array<Cut | undefined>(was.length), sums = new Map<number, [number, number]>(), whose = (i: number): number => b.part[i]! * 1e6 + cuts[i]!.key;
   for (let y = 0; y < b.h; y++) for (let x = 0; x < b.w; x++) {
     const i = y * b.w + x, part = b.part[i]!, t = was[i]!;
     // iron is not carved, and what is cut deep stays as it is
-    if (!part || b.iron[i] || t < 0.32) continue;
+    if (!part || part === polished || b.iron[i] || t < 0.32) continue;
     cuts[i] = part === face.part ? planeOf(x + b.x0, y + b.y0, face.planes) : skin.has(part) ? cutAt(x, y, 10 * size, 12 * size, 411) : cutAt(x, y, 9 * size, 40 * size, 415);
     const sum = sums.get(whose(i)) ?? [0, 0];
     sum[0] += t; sum[1]++;
@@ -89,6 +94,7 @@ function planed(b: Block, was: Float32Array, { skin, cloth, face }: Parts, size:
     }
     b.tone[i] = clamp01(tone);
   }
+  if (polished) combed(b, was, polished);
   // the deep shade under her chin and beside her cheek is cut too: no patch there is one plain tone
   if (near) for (let y = chin[1]; y < chin[3]; y++) for (let x = chin[0]; x < chin[2]; x++) { const i = y * b.w + x, t = b.tone[i]!; if (b.part[i] && [i, i - 2, i + 2, i - 2 * b.w, i + 2 * b.w].every((j) => b.part[j] === b.part[i] && b.tone[j]! > 0.16 && b.tone[j]! < 0.4)) b.tone[i] = t + 0.13 * fine(x, y, 77) + 0.02; }
 }

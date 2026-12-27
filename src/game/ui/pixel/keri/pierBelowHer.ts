@@ -14,18 +14,25 @@ import { ball, bar, BELOW, her, type Look, melt, sculpt, type Shape } from './pi
 
 /** The middle of her head, how far she turns it and how deep she bows it. */
 const HEAD: V3 = [0.1, 12.05, 0.3], YAW = (14 * Math.PI) / 180, BOW = (17 * Math.PI) / 180;
-const [CY, SY, CB, SB] = [Math.cos(YAW), Math.sin(YAW), Math.cos(BOW), Math.sin(BOW)];
 /** A place on her head: `l` toward her left ear, `u` up to her crown, `f` out of her face; and back. */
-const onHead = (l: number, u: number, f: number): V3 => { const y = u * CB - f * SB, out = u * SB + f * CB; return [HEAD[0] + l * CY + out * SY, HEAD[1] + y, HEAD[2] + out * CY - l * SY]; };
-const inHead = (x: number, y: number, z: number): V3 => { const dx = x - HEAD[0], dy = y - HEAD[1], dz = z - HEAD[2], l = dx * CY - dz * SY, out = dx * SY + dz * CY; return [l, dy * CB + out * SB, out * CB - dy * SB]; };
+export interface Pose { on: (l: number, u: number, f: number) => V3; to: (x: number, y: number, z: number) => V3 }
+/** Her head turned by `yaw` and bowed by `bow`. */
+export function posed(yaw: number, bow: number): Pose {
+  const [CY, SY, CB, SB] = [Math.cos(yaw), Math.sin(yaw), Math.cos(bow), Math.sin(bow)];
+  return {
+    on: (l, u, f) => { const y = u * CB - f * SB, out = u * SB + f * CB; return [HEAD[0] + l * CY + out * SY, HEAD[1] + y, HEAD[2] + out * CY - l * SY]; },
+    to: (x, y, z) => { const dx = x - HEAD[0], dy = y - HEAD[1], dz = z - HEAD[2], l = dx * CY - dz * SY, out = dx * SY + dz * CY; return [l, dy * CB + out * SB, out * CB - dy * SB]; },
+  };
+}
+const { on: onHead, to: inHead } = posed(YAW, BOW);
 const egg = ([a, b, c]: V3, [ra, rb, rc]: V3): Shape => (x, y, z) => { const k = Math.hypot((x - a) / ra, (y - b) / rb, (z - c) / rc); return (k - 1) * Math.min(ra, rb, rc) * (k > 1.4 ? 1 : 0.95); };
-const FACE = melt(0.3, egg([0, -0.1, 0.16], [0.66, 1.08, 0.8]), ball([0, -1, 0.68], 0.21), ball([0.3, -0.28, 0.5], 0.33), ball([-0.3, -0.28, 0.5], 0.33));
+const FACE = melt(0.3, egg([0, -0.1, 0.16], [0.66, 1.08, 0.8]), ball([0, -0.98, 0.58], 0.2), ball([0.3, -0.28, 0.5], 0.33), ball([-0.3, -0.28, 0.5], 0.33));
 const FEATURES = melt(0.1, FACE, bar([0, 0.24, 0.93], [0, -0.26, 1.14], 0.055, 0.08), ball([0, -0.28, 1.12], 0.1), ball([0.095, -0.3, 1.02], 0.07), ball([-0.095, -0.3, 1.02], 0.07),
   bar([0.12, 0.34, 0.92], [0.52, 0.3, 0.68], 0.07, 0.04), bar([-0.12, 0.34, 0.92], [-0.52, 0.3, 0.68], 0.07, 0.04), egg([0.31, 0.08, 0.72], [0.2, 0.13, 0.2]), egg([-0.31, 0.08, 0.72], [0.2, 0.13, 0.2]),
   bar([-0.17, -0.6, 0.86], [0.17, -0.6, 0.86], 0.06), bar([-0.12, -0.71, 0.86], [0.12, -0.71, 0.86], 0.07));
-const HAIR = egg([0, 0.22, -0.1], [0.98, 1.14, 1.0]);
+export const HAIR = egg([0, 0.22, -0.1], [0.98, 1.14, 1.0]);
 const SKULL = melt(0.05, FEATURES, HAIR);
-const THROAT = melt(0.3, bar([0.1, 11.4, 0.05], [0.12, 10.2, 0.1], 0.5, 0.62), bar([0.1, 10.4, 0.0], [0.12, 9.6, 0.3], 0.7, 0.9));
+export const THROAT = melt(0.3, bar([0.1, 11.4, 0.05], [0.12, 10.2, 0.1], 0.5, 0.62), bar([0.1, 10.4, 0.0], [0.12, 9.6, 0.3], 0.7, 0.9));
 
 /** Her face takes fewer and softer planes than the rest: she is polished there. */
 const SKIN = (tone: number): number => (tone > 0.8 ? 0.95 : tone > 0.6 ? 0.88 : tone > 0.45 ? 0.76 : tone > 0.3 ? 0.62 : 0.5);
@@ -36,14 +43,14 @@ export interface FacePlane { at: Point; lift: number; rough: boolean }
 /** The planes a sculptor cuts a face in, each by its middle and its lift: down the midline, then one of each pair to a side (the lift toward the light, the lift away from it). */
 const MIDLINE = [[0.55, 0], [0.12, 0.12], [-0.08, 0.1], [-0.25, 0.14], [-0.47, 0.06], [-0.78, -0.08], [-1, 0.08]] as const;
 const PAIRS = [[0.34, 0.55, 0, 0], [0.3, 0.29, 0.04, -0.04], [0.33, 0.07, 0, 0], [0.16, -0.08, -0.16, -0.16], [0.17, -0.27, -0.08, -0.14], [0.42, -0.2, 0.1, 0.1], [0.66, -0.05, 0, -0.05], [0.66, 0.36, -0.06, -0.06], [0.27, -0.42, -0.02, -0.04], [0.52, -0.46, 0, -0.06], [0.2, -0.66, -0.04, -0.08], [0.36, -0.82, 0.04, 0]] as const;
-export function headOf(b: Block, look: Look, { throat: neck, head, back = false }: Readonly<Record<'throat' | 'head', readonly [number, number, number, number]>> & { readonly back?: boolean }): { face: number; hair: number; throat: number; planes: FacePlane[] } {
+export function headOf(b: Block, look: Look, { throat: neck, head }: Readonly<Record<'throat' | 'head', readonly [number, number, number, number]>>): { face: number; hair: number; throat: number; planes: FacePlane[] } {
   const throat = ++b.parts, hair = ++b.parts, face = ++b.parts;
   sculpt(b, look, THROAT, neck, throat, -0.12);
   sculpt(b, look, (x, y, z) => SKULL(...inHead(x, y, z)), head, hair, 0.05, 0, (p, tone) => {
     const [l, u, f] = inHead(...p);
     if (bare(l, u, f)) return { part: face, tone: SKIN(tone) };
-    // strands from the parting back and down, as the mason's grooves; `back`: from her side one sees them drawn back over the ear into the plait
-    const strand = back ? Math.sin(Math.atan2(f + 0.12, u + 0.95) * 25 + 1.6 * noise2(f * 4, u * 4, 92)) : Math.sin(Math.atan2(u - 1.15, Math.hypot(l, 0.25) * 1.2) * 22 + 1.4 * noise2(l * 6, u * 5, 91));
+    // strands from the parting back and down, as the mason's grooves
+    const strand = Math.sin(Math.atan2(u - 1.15, Math.hypot(l, 0.25) * 1.2) * 22 + 1.4 * noise2(l * 6, u * 5, 91));
     return { tone: strand < -0.72 ? 0.3 : clamp01(tone + 0.1 * strand) };
   });
   for (const p of [throat, hair, face]) b.low.add(p);
@@ -87,11 +94,10 @@ function flower(b: Block, x0: number, y0: number, r: number, turn: number, dark:
     set(b, x, y, part, clamp01((d < 0.27 ? (dx + dy < -0.2 ? 0.5 : 0.16) : d < 0.38 ? 0.46 : petal < 0.34 ? 0.36 : dx + dy > 0.55 ? 0.66 : dx + dy < -0.5 ? 0.97 : 0.86) + dark));
   }
 }
-/** Where the flowers sit round her head for the look up from the platform; and for the look from her side, which sees none of the far ones. */
+/** Where the flowers sit round her head for the look up from the platform. */
 const FRONT = [-1.75, -1.32, -0.92, -0.55, -0.16, 0.22, 0.6, 1.0, 1.4] as const;
-export const SIDE = [-2.5, -2.1, -1.72, -1.34, -0.95, -0.55, -0.16, 0.2] as const;
-export function wreathBelow(b: Block, look: Look = BELOW, places: readonly number[] = FRONT): void {
-  const ring = (a: number, up = 0): readonly [number, number, number] => look.spot(onHead(1.03 * Math.sin(a), 0.5 + up, 1.02 * Math.cos(a) - 0.06));
+export function wreathBelow(b: Block, look: Look = BELOW, places: readonly number[] = FRONT, on = onHead): void {
+  const ring = (a: number, up = 0): readonly [number, number, number] => look.spot(on(1.03 * Math.sin(a), 0.5 + up, 1.02 * Math.cos(a) - 0.06));
   const turns = places.map((a, k) => ({ a, k, up: 0.09 * (hash2(k, 1, 301) - 0.5) + (k % 2 ? 0.08 : -0.05) }));
   // laurel leaves between them, two to each side, a rib down each
   for (const { a, k, up } of turns) for (const g of [-1, 1]) {
