@@ -720,6 +720,7 @@ export class MenuScene extends BookScene {
 
   protected override openBookAt(place: Bookmark | Workset): void {
     this.orGoOn(() => {
+      if (place === this.openAt()) return;
       this.goTo(place);
       this.markPressed = true;
       this.setsOpenFor = null;

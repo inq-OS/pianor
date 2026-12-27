@@ -89,6 +89,13 @@ export class SongsScene extends BookScene {
     this.infoId = null;
     this.naming = false;
     this.notice = null;
+    this.toolsOut = false;
+    this.toolsByHover = false;
+  }
+
+  /** The info card and the new song's title field lie on the page they were opened from. */
+  protected override pagesHeld(): boolean {
+    return this.infoId !== null || this.naming;
   }
 
   /** Esc and Back: close an open info card, else back to the piece book. */

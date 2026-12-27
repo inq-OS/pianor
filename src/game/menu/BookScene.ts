@@ -129,7 +129,7 @@ export abstract class BookScene extends PixelScene {
   protected abstract markList(): readonly Bookmark[];
   /** What the book is open at: its ribbon reaches over the page. */
   protected abstract openAt(): BookPlace;
-  /** A ribbon of another place was pressed. */
+  /** A ribbon was pressed, the open one too. */
   protected abstract openBookAt(place: Bookmark | Workset): void;
 
   override create(): void {
@@ -147,9 +147,14 @@ export abstract class BookScene extends PixelScene {
     return true;
   }
 
+  /** Whether something open over the pages keeps them from turning. */
+  protected pagesHeld(): boolean {
+    return false;
+  }
+
   /** One notch of the wheel: the focus moves to the next or previous piece (`pages`: the same place a page on), turning the page when it must. */
   private wheelStep(step: 1 | -1, pages: boolean): void {
-    if (this.menuOpen) return;
+    if (this.menuOpen || this.pagesHeld()) return;
     const { total, options, first } = this.paging;
     const focused = this.focusedButton;
     const at = focused ? this.pieceButtons.indexOf(focused) : -1;
@@ -369,7 +374,7 @@ export abstract class BookScene extends PixelScene {
       // not one of the screen's `buttons`: those are the pieces and the pager, which the tests and the wheel walk
       const button = this.own(new PixelButton(this, this.root, {
         x: x + w / 2, y: y + TAB.h / 2, width: w, height: TAB.h, label: t(`menu.group.${mark}`), tooltip: t(`menu.group.${mark}`), ...ribbonSymbol(BOOKMARK_ICON[mark](), w),
-        onClick: () => { if (!open) this.openBookAt(mark); },
+        onClick: () => this.openBookAt(mark),
       }));
       button.setActive(open);
       button.attach(silk);
@@ -395,7 +400,7 @@ export abstract class BookScene extends PixelScene {
       const label = t('menu.workset', { n });
       const button = this.own(new PixelButton(this, this.root, {
         x: x + w / 2, y: y + TAB.h / 2, width: w, height: TAB.h, label, tooltip: label, ...ribbonSymbol(recolor(WORKSET_ICON[n], { [C.white]: C.umberDeep }), w, true),
-        onClick: () => { if (!open) this.openBookAt(n); },
+        onClick: () => this.openBookAt(n),
       }));
       button.setActive(open);
       button.attach(silk);
