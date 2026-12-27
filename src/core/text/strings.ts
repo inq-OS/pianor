@@ -1895,7 +1895,6 @@ export const strings = {
   'style.original': 'Pianor tune',
   'info.features': 'In this piece:',
   'info.songFeatures': 'In this song:',
-  'stats.button': 'S',
   'stats.playsOne': 'Played once',
   'stats.plays': 'Played {count} times',
   'stats.notYet': 'Not played yet. Once you play it to the end, its graph shows here.',
