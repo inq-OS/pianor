@@ -47,6 +47,16 @@ describe('learnPace', () => {
     expect(learnPace(song, events(1), 84).beatMs).toBeCloseTo(60000 / 84);
   });
 
+  it('core_13.AC5 core_13.AC6 a key just before a change of tempo still has the beat of its own tempo, and the click its next beat', () => {
+    // eighths at 90, back to 168 after a bar; the latest key is the last eighth before the change
+    const song = chartWith(Array.from({ length: 10 }, (_, i) => ({ tick: i * 240, dur: 240, midi: 60 })), { tempoMap: [{ tick: 0, bpm: 90 }, { tick: 1920, bpm: 168 }] });
+    const mode = new WaitMode(song);
+    const events = Array.from({ length: 8 }, (_, i) => mode.handle({ kind: 'on', midi: 60, velocity: 80, timeMs: 1000 + tickToMs(song.tempoMap, i * 240, 480), source: 'test' })).flat();
+    const pace = learnPace(song, events, null);
+    expect(pace.beatMs).toBeCloseTo(60000 / 90);
+    expect(paceClick(pace)!.startAtMs).toBeCloseTo(1000 + tickToMs(song.tempoMap, 1920, 480));
+  });
+
   it('core_13.AC5 gives no mark to a key whose gap held a wrong key: the time a slip takes to put right is no pace', () => {
     const mode = new WaitMode(chart);
     const press = (midi: number, timeMs: number) => mode.handle({ kind: 'on', midi, velocity: 80, timeMs, source: 'test' });
