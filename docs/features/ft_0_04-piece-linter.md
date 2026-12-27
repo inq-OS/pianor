@@ -15,6 +15,7 @@ The rules of `docs/authoring/au05-linter.md` with `content/curriculum/levels.jso
 - **ft_0_04.AC1** Each hard rule has a failing and a passing test fixture.
 - **ft_0_04.AC2** Warnings are reported separately from errors, and the exit code is non-zero on errors.
 - **ft_0_04.AC3** The level table is reviewed by the maintainer (AX-0.4: Pianor follows no school's method book). [human]
+- **ft_0_04.AC4** Warnings name a key one hand strikes while the other holds it, a bare half step between the hands, a note the finger numbers leave without a finger, one finger on two neighbouring keys, and a tempo in quarters where the beat is a dotted quarter (au05).
 
 ## TODO
 
