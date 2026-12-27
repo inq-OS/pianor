@@ -46,7 +46,7 @@ describe('the main menu: the lantern over Keri on the whole screen, the players 
     expect(rectBottom(full.players[MAX_PLAYERS - 1]!)).toBeLessThanOrEqual(rectBottom(short.sheet) - MAIN_MENU.foot);
   });
 
-  it('the bare piano and the gear lie side by side at the sheet\'s head, over the first line, and stay put whatever the number of players (they must not move when profiles are added)', () => {
+  it('the keyboard and the gear lie side by side at the sheet\'s head, over the first line, and stay put whatever the number of players (they must not move when profiles are added)', () => {
     const first = mainMenuLayout({ ...SCREEN, players: 0, canAdd: true, piano: true });
     for (const n of [0, 1, 4, MAX_PLAYERS - 1]) {
       const { piano, gear, players, add } = mainMenuLayout({ ...SCREEN, players: n, canAdd: true, piano: true });

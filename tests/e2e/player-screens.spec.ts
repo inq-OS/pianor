@@ -58,7 +58,7 @@ test.describe('a new install (ft_1_07.AC1)', () => {
 });
 
 test.describe('main menu (ft_1_07.AC2)', () => {
-  test('one written line per player, the active one marked, then the outlined "+" for a new player, the bare piano, the academic hat and the gear with Credits and Admin under it; no heading and no Free play (ft_1_12.AC1)', async ({ page }) => {
+  test('one written line per player, the active one marked, then the outlined "+" for a new player, the keyboard, the academic hat and the gear with Credits and Admin under it; no heading and no Free play (ft_1_12.AC1)', async ({ page }) => {
     const errors = await openGame(page);
     await openProfiles(page);
     const texts = await sceneTexts(page, 'profiles');

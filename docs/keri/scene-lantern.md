@@ -13,7 +13,7 @@ The viewer hangs in the air about six metres south-south-east of the lantern, at
 
 ## Direction for the picture
 
-- No heading asking who plays (picking a player is implied). No "new player" button: up to the maximum number of players, the next empty slot shows as the outline of a button with "+". Credits (autorid) and admin (haldus) live in the settings (the gear). No piece maker here, but the bare piano can be played from the main menu without tracking, through a button showing a keyboard. The design of the menus is the painter's.
+- No heading asking who plays (picking a player is implied). No "new player" button: up to the maximum number of players, the next empty slot shows as the outline of a button with "+". Credits (autorid) and admin (haldus) live in the settings (the gear). A button showing a keyboard opens the list of own pieces (only with the editor flag). The design of the menus is the painter's.
 - The lighthouse is painted grand, as in every scene; the lantern takes nearly the picture's whole height. The horizon here is straight.
 - The sun in the lantern, with no lower section: the picture fills the whole screen, the lantern on the right, the names down the left one under the other on a parchment like the parchment of the Monkey Island map, below the title "Pianor", and the buttons are done as Monkey Island would do them, never plain boxes. The piano and the settings stay put when the players change.
 - The island below has depth and character: the well house in its size, clear of the warden's house; the bonfire, the terrace and the path shown; houses with character, never plain boxes.
@@ -51,5 +51,5 @@ In the picture's upper left lies the parchment scroll every menu shares (`paintP
 
 - IDEA: gulls round the dome and a boat far out, as the docks have them.
 - IDEA: the helipad and the memorial stone, once the maintainer has said how each looks from above.
-- TODO(painter, R2): waits on the bare piano (ft_1_07.AC11): its button is a small keyboard drawn in ink on the sheet; a painted upright in the picture's manner may suit better.
+- TODO(painter, R2): the button of the own pieces is a small keyboard drawn in ink on the sheet; a painted upright in the picture's manner may suit better.
 - The gear's choices are two words written on a scrap of the same parchment (`openMenu` with `paper`); what Settings shows before a player is picked is still to be decided (AX-3 provisional, d126).
