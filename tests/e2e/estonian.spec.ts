@@ -63,6 +63,20 @@ test.describe('Estonian text (ft_0_18)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_0_18.AC4 the Pieces page files a song under its Estonian title', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', null);
+    await page.evaluate(() => { (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string): void } }).scene.start('pieces'); });
+    await waitForScene(page, 'pieces');
+    await page.evaluate(() => {
+      const pieces = window.__game.scene.getScene('pieces') as unknown as { drawerOf(title: string): { index: number } | null; open: number | null; redraw(): void };
+      pieces.open = pieces.drawerOf('Serenaad')?.index ?? null;
+      pieces.redraw();
+    });
+    await expect.poll(() => sceneTexts(page, 'pieces')).toContain('Serenaad');
+    expect(await page.evaluate(() => (window.__game.scene.getScene('pieces') as unknown as { drawerOf(title: string): unknown }).drawerOf('Ständchen'))).toBeNull();
+    expectNoErrors(errors);
+  });
+
   test('ft_0_18.AC8 a player chooses English and small letters in the settings; the choice holds after a restart, and is theirs alone', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual', null);
     await openSettings(page);

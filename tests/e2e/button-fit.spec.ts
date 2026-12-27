@@ -73,6 +73,31 @@ async function menuModes(page: Page): Promise<string[]> {
   return found;
 }
 
+for (const lang of ['en', 'et'] as const) {
+  test(`the admin page on the laptop full screen keeps every button above the strip and every picture inside its button (${lang})`, async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', lang, 'profiles');
+    // as in `npm run start`, where the draft switch is drawn too: the longest page there is
+    await page.evaluate(() => { window.__game.registry.get('context').flags.draftsShown = false; });
+    await page.evaluate(() => { (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string): void } }).scene.start('adminGate'); });
+    await waitForScene(page, 'adminGate');
+    await page.keyboard.type('pianor');
+    await page.keyboard.press('Enter');
+    await waitForScene(page, 'admin');
+    const wrong = await page.evaluate(() => {
+      type Button = { labelText: string; box: { y: number; height: number }; icon: { height: number } | null; options: { iconOnly?: boolean } };
+      const { buttons, px } = window.__game.scene.getScene('admin') as unknown as { buttons: Button[]; px: { height: number } };
+      const rows = buttons.filter((b) => !b.options.iconOnly);
+      return [
+        ...(rows.length < 14 ? [`only ${rows.length} buttons`] : []),
+        ...rows.filter((b) => b.box.y + b.box.height > px.height).map((b) => `${b.labelText} under the strip`),
+        ...rows.filter((b) => (b.icon?.height ?? 0) > b.box.height).map((b) => `${b.labelText}: picture over the edge`),
+      ];
+    });
+    expect(wrong).toEqual([]);
+    expectNoErrors(errors);
+  });
+}
+
 test.describe('button labels on the laptop full screen (d105)', () => {
 
   test('every label fits inside its button on the menu, settings, pieces, credits, main menu, room, and editor screens', async ({ page }) => {
