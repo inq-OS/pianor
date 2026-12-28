@@ -375,8 +375,8 @@ export class OriginalBookScene extends PixelScene {
 
   /** The lessons the numbers of the open pages lead to (rule 12), each once, with the first number that does. */
   private lessonsOn({ left, right }: NumberSpread): { topic: string; number: number }[] {
-    const { pieces } = contextOf(this);
-    const held = [...left, ...right].flatMap((number) => (this.standing.parts.get(number)?.map((p) => p.piece) ?? [this.standing.held.get(number)]).flatMap((p) => (p ? [{ number, ties: pieces.lessonsOf(p.chart.id) }] : [])));
+    const { pieces, profiles } = contextOf(this);
+    const held = [...left, ...right].flatMap((number) => (this.standing.parts.get(number)?.map((p) => p.piece) ?? [this.standing.held.get(number)]).flatMap((p) => (p && profiles.isPieceOn(p.chart.id) ? [{ number, ties: pieces.lessonsOf(p.chart.id) }] : [])));
     return lessonsAmong(held.map((h) => h.ties)).map((topic) => ({ topic, number: held.find((h) => h.ties.some((l) => l.topic === topic))!.number }));
   }
 
