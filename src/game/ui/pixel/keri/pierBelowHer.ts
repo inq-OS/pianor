@@ -2,7 +2,6 @@ import { clamp01 } from '../paint/ease.ts';
 import { hash2, noise2 } from '../paint/noise.ts';
 import { mix, type V3 } from '../paint/stage.ts';
 import { cut, hand, limb, set, type Block, type Point } from './carving.ts';
-import { FAR_HAND, NEAR_HAND } from './pierBelowHands.ts';
 import { ball, bar, BELOW, her, type Look, melt, sculpt, type Shape } from './pierSculpt.ts';
 
 /**
@@ -13,7 +12,7 @@ import { ball, bar, BELOW, her, type Look, melt, sculpt, type Shape } from './pi
 // ---- her head
 
 /** The middle of her head, how far she turns it and how deep she bows it. */
-const HEAD: V3 = [0.1, 12.05, 0.3], YAW = (14 * Math.PI) / 180, BOW = (17 * Math.PI) / 180;
+const HEAD: V3 = [0.1, 12.05, 0.3], YAW = (14 * Math.PI) / 180, BOW = (-5 * Math.PI) / 180;
 /** A place on her head: `l` toward her left ear, `u` up to her crown, `f` out of her face; and back. */
 export interface Pose { on: (l: number, u: number, f: number) => V3; to: (x: number, y: number, z: number) => V3 }
 /** Her head turned by `yaw` and bowed by `bow`. */
@@ -63,24 +62,11 @@ export function headOf(b: Block, look: Look, { throat: neck, head }: Readonly<Re
     line(0.4, [[g * 0.13, 0.36], [g * 0.24, 0.43], [g * 0.38, 0.43], [g * 0.54, 0.34]], 2);
     line(0.54, [[g * 0.14, 0.1], [g * 0.22, 0.2], [g * 0.36, 0.21], [g * 0.49, 0.1]]);
     groove([[g * 0.13, 0.06], [g * 0.22, -0.01], [g * 0.35, -0.015], [g * 0.52, 0.09]]);
-    line(0.18, [[g * 0.05, -0.36], [g * 0.11, -0.355]], 2);
+    line(0.3, [[g * 0.05, -0.36], [g * 0.11, -0.355]]);
   }
   groove([[-0.22, -0.585], [-0.12, -0.65], [0, -0.635], [0.12, -0.645], [0.25, -0.55]]);
   line(0.5, [[-0.12, -0.82], [0, -0.84], [0.12, -0.82]]);
   return { face, hair, throat, planes: [...MIDLINE.map(([u, lift]) => ({ at: at(0, u), lift, rough: false })), ...PAIRS.flatMap(([l, u, near, away]) => [{ at: at(-l, u), lift: near, rough: l > 0.4 }, { at: at(l, u), lift: away, rough: l > 0.4 }])] };
-}
-
-// ---- the pan, her arms and her hands
-
-/** The pan's middle, the height of its mouth and how far it reaches; how high its underside lies at a distance from the middle. */
-export const BOWL = { x: 0.15, z: 0.1, rim: 15.85, wide: 3.08 } as const;
-export const bowlAt = (r: number): number => 15.55 - 1.43 * Math.max(0, 1 - (r / 2.93) ** 2.3) ** 0.72;
-/** Her arm from the wrist down into the sleeve, and the hand on it. `g`: -1 her right, 1 her left. */
-export function armBelow(b: Block, g: number, lift: number): number {
-  const part = ++b.parts, wrist: V3 = g < 0 ? [-1.22, 13.86, 0.62] : [1.53, 13.93, -0.53], heel: V3 = g < 0 ? [-1.3, 14.06, 0.68] : [1.68, 14.08, -0.5], elbow = her(g * 2.06, 11.85, 0.42), swell = mix(elbow, wrist, 0.35), { x, y, rows } = g < 0 ? NEAR_HAND : FAR_HAND;
-  sculpt(b, BELOW, melt(0.2, bar(heel, wrist, 0.19, 0.21), bar(wrist, swell, 0.2, 0.34), bar(swell, elbow, 0.35, 0.37), bar(elbow, her(g * 1.15, 10.7, 0.1), 0.38, 0.46)), g < 0 ? [170, 230, 330, 460] : [330, 230, 470, 460], part, lift, 0.09);
-  hand(b, rows, x, y, part);
-  return part;
 }
 
 // ---- her wreath

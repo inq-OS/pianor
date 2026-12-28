@@ -3,7 +3,7 @@ import type { Bitmap } from '../bitmap.ts';
 import { clamp01 } from '../paint/ease.ts';
 import { grain } from '../paint/grain.ts';
 import { noise2 } from '../paint/noise.ts';
-import { Stage, type V3 } from '../paint/stage.ts';
+import { Stage } from '../paint/stage.ts';
 import { blockAt, hand, plait, type Block, type Point } from './carving.ts';
 import { grown, type SkyCloud } from './kit/clouds.ts';
 import { CLOUDS as SHAPES } from './kit/cloudShapes.ts';
@@ -15,8 +15,9 @@ import { chiselled, type Marks } from './pierChisel.ts';
 import { closeSky, layCarved, rooted, type Carved, type Mass } from './pierClose.ts';
 import { cloth } from './pierCloth.ts';
 import { F, SHARED } from './pierInks.ts';
-import { chalice, type Chalice } from './pierPan.ts';
-import { bar, BESIDE, her, level, melt, sculpt } from './pierSculpt.ts';
+import { chalice } from './pierPan.ts';
+import { arm, CUP, FAR_ARM, handShade, NEAR_ARM } from './pierHold.ts';
+import { BESIDE, level } from './pierSculpt.ts';
 import { buildPier, openArch, statueShape } from './pierShape.ts';
 import { closed, dryOn, gull, lapped, mirrored, outline, paintSea, seaUnder, shadeOf, sunken, tone } from './pierStage.ts';
 
@@ -34,14 +35,6 @@ const W = WIDE + BACK, CARVED = { ...BESIDE, w: W }, ALL = [0, 0, W, H] as const
 type Put = (x: number, y: number, colour: number) => void;
 
 // ---- her
-
-/** Her arm from the wrist down into the sleeve. */
-function arm(b: Block, wrist: V3, elbow: V3, shoulder: V3, lift: number, full = 1): number {
-  const part = ++b.parts, on = (t: number): V3 => [elbow[0] + t * (wrist[0] - elbow[0]), elbow[1] + t * (wrist[1] - elbow[1]), elbow[2] + t * (wrist[2] - elbow[2])];
-  // a healthy arm: fullest a third below the elbow, from there an even taper to the wrist, which is a little over half as thick
-  sculpt(b, BESIDE, melt(0.16, bar(wrist, on(0.86), 0.235 * full, 0.205 * full), bar(on(0.86), on(0.72), 0.205 * full, 0.23 * full), bar(on(0.72), on(0.3), 0.23 * full, 0.31 * full), bar(on(0.3), elbow, 0.31 * full, 0.29 * full), bar(elbow, shoulder, 0.31 * full, 0.44 * full)), ALL, part, lift, 0.09);
-  return part;
-}
 
 /** The loose sleeve hangs from her raised upper arm and ends open before the elbow; the first points are its opening. */
 const NEAR_SLEEVE: readonly Point[] = [[366, 336], [374, 348], [378, 366], [378, 388], [375, 408], [369, 424], [360, 436], [348, 434], [334, 427], [318, 421], [302, 417], [288, 412], [277, 402], [271, 388], [271, 372], [277, 358], [290, 349], [310, 344], [332, 340], [350, 337]];
@@ -106,17 +99,6 @@ function darkSide(b: Block, clothes: ReadonlySet<number>, away: readonly number[
     }
   }
 }
-/** Where a hand holds the stem: its own dark on the iron, on the side away from the light. */
-function handShade(b: Block, hands: readonly number[], iron: number): void {
-  const was = b.part.slice();
-  for (let y = 200; y < 350; y++) for (let x = 380; x < 520; x++) { const i = y * W + x; if (was[i] === iron && [1, 2, 3, 4, 5].some((d) => hands.includes(was[i - d - d * W]!) || hands.includes(was[i - d]!))) { b.tone[i] = Math.min(b.tone[i]!, 0.06); b.iron[i] = 1; } }
-}
-
-/** Her fire pan stands on a turned stem, as a chalice: she holds it out before her with both hands, one over the other on the stem's two slim places, the pan well above her head. */
-export const CUP: Chalice = {
-  at: her(0.35, 0, 4.2), bowl: 13.8, rim: 14.75, wide: 2.3, cuts: [10.42, 10.8, 11.01, 11.79, 12.11, 12.87, 13.06, 13.74], grows: { leaves: [[0.66, 0.68], [1.16, 0.62], [2.74, 0.7]], shoots: [[1.5, 0.5]], pods: [[0.36, 0.17]], knots: [0.95, 4.18] },
-  stem: [[1.07, 10.2], [1.12, 10.28], [1, 10.4], [0.54, 10.6], [0.34, 10.8], [0.42, 10.9], [0.27, 11.02], [0.27, 11.75], [0.44, 11.9], [0.44, 12], [0.27, 12.14], [0.27, 12.85], [0.42, 12.95], [0.3, 13.06], [0.62, 13.36], [0.66, 13.55], [0.45, 13.8]],
-};
 
 /** The chalice is drawn level and upright, seen straight on from between her two hands; the hands are posed in this view too. */
 export const HELD = level(CARVED, [CUP.at[0], 11.9, CUP.at[2]]);
@@ -124,12 +106,12 @@ export const HELD = level(CARVED, [CUP.at[0], 11.9, CUP.at[2]]);
 function carved(): Carved {
   const b = blockAt(0, 0, W, H);
   // the far forearm comes up behind the foot; the fingers of both hands lie over the stem
-  const far = arm(b, [2.71, 11.32, 2.91], her(1.35, 10.29, 2.02), her(1.05, 10.5, 0), -0.06, 1.1), cup = chalice(b, HELD, CUP), skin = new Set([far]), clothes = new Set<number>();
+  const far = arm(b, BESIDE, HELD, FAR_ARM, -0.06), cup = chalice(b, HELD, CUP), skin = new Set([far]), clothes = new Set<number>();
   hand(b, FAR_HAND.rows, FAR_HAND.x, FAR_HAND.y, far);
   const beyond = ++b.parts;
   clothes.add(beyond);
   cloth(b, FAR_SLEEVE, [{ at: [[390, 388], [398, 412], [406, 434], [412, 454]], deep: 1.4 }, { at: [[404, 387], [412, 406], [417, 424], [419, 440]], deep: 0.8 }, { at: [[378, 396], [384, 420], [392, 440], [403, 460]], deep: 1.1 }], 0.5, b.parts, { hem: 7 });
-  const near = arm(b, [1.78, 12.47, 2.83], her(-0.4, 10.77, 1.93), her(-1, 10.45, 0), 0.02);
+  const near = arm(b, BESIDE, HELD, NEAR_ARM, 0.02);
   hand(b, NEAR_HAND.rows, NEAR_HAND.x, NEAR_HAND.y, near);
   // her head stands before the far arm, her near arm before her head
   const arms = b.part.slice(), tones = b.tone.slice(), { throat, face } = headAside(b);
@@ -149,7 +131,7 @@ function carved(): Carved {
   plait(b, [[334, 366, 8], [341, 388, 10], [349, 413, 11.4], [353, 440, 11.4], [351, 470, 10.6]], 0.02, 21, true);
   for (let y = 340; y < 480; y++) for (let x = 300; x < 392; x++) { const i = y * W + x; if (dressed[i] === sleeve || dressed[i] === near) { b.part[i] = dressed[i]!; b.tone[i] = shades[i]!; } else if ([2, 3].some((d) => dressed[i - d - (d >> 1) * W] === sleeve) && b.part[i] !== dressed[i]) b.tone[i] = Math.max(0.1, b.tone[i]! - 0.34); }
   darkSide(b, clothes, [far, near], beyond);
-  handShade(b, [near, far], cup);
+  handShade(b, [near, far], cup, 200);
   chiselled(b, { skin, cloth: clothes, face: { part: 0, planes: [] }, asCut: face }, 1, MARKS);
   buckle(b, 377, 506, 23, 0.5);
   return rooted(b, { slabs: SLABS, from: [320, 700], floor: () => H, folds: 24, ledge: { rim: LEDGE, cracks: CRACKS } }, RIM, CARVED);

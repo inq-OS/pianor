@@ -55,6 +55,12 @@ export function level({ w, h, view }: Look, at: V3): Sight {
   return { w, h, view: turned, spot: (p) => { const [px, py, off] = seen(turned, fromHer(p)); return [px, py, k / off]; } };
 }
 
+/** The place, as far off as `p`, that `look` sees where `sight` sees `p`: what is drawn in the one view goes on from what is drawn in the other. */
+export function carried(look: Look, sight: Sight, p: V3): V3 {
+  const [x, y] = sight.spot(p), [eye, way] = look.ray(x - 0.5, y - 0.5), far = Math.hypot(p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]);
+  return add(eye, mul(way, far));
+}
+
 export const ball = (c: V3, r: number): Shape => (x, y, z) => Math.hypot(x - c[0], y - c[1], z - c[2]) - r;
 /** A bar with round ends, `ra` thick at one and `rb` at the other. */
 export function bar(a: V3, b: V3, ra: number, rb = ra): Shape {
