@@ -45,6 +45,14 @@ describe('ties and slurs of copied notes', () => {
     expect(made.notes.filter((n) => n.hand === 'LH' && n.bar === 2).map((n) => n.tieNext ?? false)).toEqual([true, false, false]);
   });
 
+  it('ft_1_02g.AC6 a tie into a note written over goes, and the other hand gets no finger numbers', () => {
+    const p = piece([note({ tieNext: true, finger: 5 }), note({ start: 480 }), note({ start: 960 })]);
+    const clip = copyNotes(p, p.notes.filter((n) => n.hand === 'LH' && n.start === 960))!;
+    expect(of(pasteNotes(p, { hand: 'LH', bar: 0, start: 480 }, clip)).notes.find((n) => n.hand === 'LH' && n.start === 0)).not.toHaveProperty('tieNext');
+    const over = pasteNotes(piece([note({ finger: 5 })]), { hand: 'RH', bar: 1, start: 0 }, copyNotes(piece([note({ finger: 5 })]), [note()])!);
+    expect(of(over).notes.find((n) => n.hand === 'RH' && n.bar === 1)).not.toHaveProperty('finger');
+  });
+
   it('ft_1_02g.AC6 a slur between picked notes goes with them, also when they were cut', () => {
     const slur = { hand: 'LH' as const, from: { bar: 0, start: 0 }, to: { bar: 0, start: 960 } };
     const p = { ...piece([note(), note({ start: 480, step: 'D' }), note({ start: 960, step: 'E' })]), slurs: [slur] };

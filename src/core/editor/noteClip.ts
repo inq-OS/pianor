@@ -68,11 +68,25 @@ export function pasteNotes(piece: EditorPiece, at: { hand: EditorHand; bar: numb
     const place = placeAt(piece, from + offset);
     if (!place) return refuse('bar');
     if (place.start + LENGTH_TICKS[note.length] > barLength(piece, place.bar)) return refuse('bar-line');
-    written.push({ ...note, ...place, hand: handFor(note.hand) });
+    const hand = handFor(note.hand), one: EditorNote = { ...note, ...place, hand };
+    // another hand's finger numbers mean nothing here
+    if (hand !== note.hand) {
+      delete one.finger;
+      delete one.fingerAuto;
+    }
+    written.push(one);
   }
   const gone = new Set(meets.map(refKey));
+  // a tie into a note written over goes with it: it never holds on into the paste
+  const stays = piece.notes.filter((n) => !gone.has(refKey(n))).map((n) => {
+    const target = n.tieNext ? tieTargetOf(piece, n) : null;
+    if (!target || !gone.has(refKey(target))) return n;
+    const free = { ...n };
+    delete free.tieNext;
+    return free;
+  });
   const rests = placedRests(piece).filter((r) => !(hands.has(r.hand) && startOf(piece, r) < to && endOf(piece, r) > from));
-  const next = withRests({ ...piece, notes: ordered([...piece.notes.filter((n) => !gone.has(refKey(n))), ...written]) }, rests);
+  const next = withRests({ ...piece, notes: ordered([...stays, ...written]) }, rests);
   // a copied slur is written where it fits, as in a paste of bars
   const slurred = clip.slurs.reduce((now, s) => {
     const [first, last] = [placeAt(piece, from + s.from), placeAt(piece, from + s.to)];

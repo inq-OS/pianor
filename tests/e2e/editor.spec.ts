@@ -1782,7 +1782,7 @@ test.describe('piece maker: the left click, the bubble on a note or a rest, and 
     const errors = await openGame(page, EDITOR);
     await openEditor(page);
     await page.keyboard.press('Control+KeyX');
-    await expect.poll(() => status(page)).toContain('Select bars first');
+    await expect.poll(() => status(page)).toContain('Pick something first');
     const spot = await page.evaluate(() => {
       const scene = window.__game.scene.getScene('editor') as unknown as { messageBox: { image: { y: number; visible: boolean } } | null; bandTop: number | null };
       return { y: scene.messageBox?.image.y, visible: scene.messageBox?.image.visible, band: scene.bandTop };
@@ -2400,7 +2400,10 @@ test.describe('slim tool row with menus', () => {
     await closeBubble(page, 'editor');
     await clickNote(page, 0, 0, 'E');
     await selectNote(page, 0, 0, 'E');
-    // copy is in the bubble on the note, paste in the bubble on a place: there, in the second bar, twice
+    // the bar in both hands: one note alone would be copied as a note (ft_1_02g.AC6)
+    await selectNote(page, 0, 0, 'E', 4, ['Shift']);
+    await page.keyboard.press('KeyH');
+    // copy is in the bubble on the picked bar, paste in the bubble on a place: there, in the second bar, twice
     await clickButton(page, 'editor', await editorButton(page, 'Copy'));
     const before = await bars();
     await closeBubble(page, 'editor');

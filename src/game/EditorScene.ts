@@ -4823,7 +4823,9 @@ export class EditorScene extends PixelScene {
 
   /** Paste, greyed until something is copied: a step that waits for another is shown, never hidden (ft_1_02d.AC35). */
   private pasteOption(): ToolbarItem {
-    return { ...(this.barClip || this.noteClip ? {} : { disabled: true }), label: t('editor.paste'), icon: TOOL_ICONS.paste, shortcut: EDITOR_KEYS.paste.label, onClick: () => undefined, menu: { items: () => this.pasteItems(), cell: { w: PASTE_ITEM_WIDTH, h: BAR_BUTTON_HEIGHT }, columns: 3 } };
+    // copied notes go in once, so the press itself pastes them: no menu of one choice
+    if (this.noteClip) return { label: t('editor.paste'), icon: TOOL_ICONS.paste, tooltip: t('editor.paste.tip'), shortcut: EDITOR_KEYS.paste.label, preview: this.pastePreview(1), onClick: () => this.pasteSelection() };
+    return { ...(this.barClip ? {} : { disabled: true }), label: t('editor.paste'), icon: TOOL_ICONS.paste, shortcut: EDITOR_KEYS.paste.label, onClick: () => undefined, menu: { items: () => this.pasteItems(), cell: { w: PASTE_ITEM_WIDTH, h: BAR_BUTTON_HEIGHT }, columns: 3 } };
   }
 
   private repeatOption(): ToolbarItem {
