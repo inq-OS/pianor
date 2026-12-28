@@ -188,7 +188,7 @@
   {"tick":18720,"dur":480,"midi":54,"spelling":{"step":"G","alter":-1,"octave":3},"track":"lh","voice":1,"bar":13},
   {"tick":18720,"dur":1440,"midi":54,"spelling":{"step":"G","alter":-1,"octave":3},"track":"lh","voice":2,"bar":13},
   {"tick":18880,"dur":160,"midi":94,"spelling":{"step":"B","alter":-1,"octave":6},"track":"rh","voice":1,"bar":13,"finger":4},
-  {"tick":19040,"dur":160,"midi":78,"spelling":{"step":"G","alter":-1,"octave":5},"track":"rh","voice":1,"bar":13,"finger":2},
+  {"tick":19040,"dur":160,"midi":90,"spelling":{"step":"G","alter":-1,"octave":6},"track":"rh","voice":1,"bar":13,"finger":2},
   {"tick":19200,"dur":160,"midi":85,"spelling":{"step":"D","alter":-1,"octave":6},"track":"rh","voice":1,"bar":13,"finger":1},
   {"tick":19200,"dur":480,"midi":58,"spelling":{"step":"B","alter":-1,"octave":3},"track":"lh","voice":1,"bar":13,"articulations":["staccato"]},
   {"tick":19200,"dur":480,"midi":61,"spelling":{"step":"D","alter":-1,"octave":4},"track":"lh","voice":1,"bar":13,"articulations":["staccato"]},

@@ -27,9 +27,10 @@
     "exercise"
   ],
   "tags": [
-    "gurlitt-op82"
+    "gurlitt-op82",
+    "print-checked"
   ],
-  "source": "Cornelius Gurlitt, The First Steps of the Young Pianist Op. 82, No. 21; Kalmus (IMSLP #520318); typed from the scan and checked against it bar by bar",
+  "source": "Cornelius Gurlitt, The First Steps of the Young Pianist Op. 82, No. 21; Kalmus (IMSLP 520318); typed from the scan and compared with it bar by bar twice, by eye and by machine",
   "license": "public-domain",
   "generator": {
     "kind": "manual",

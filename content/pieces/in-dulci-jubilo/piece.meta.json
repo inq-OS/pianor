@@ -1,0 +1,90 @@
+{
+  "id": "in-dulci-jubilo",
+  "title": "In Dulci Jubilo",
+  "titles": {
+    "et": "In dulci jubilo"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The bagpipe",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "The bagpipe sways",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "The dance",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "And home",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "Everybody dances",
+      "bars": [
+        17,
+        20
+      ]
+    },
+    {
+      "name": "Round again",
+      "bars": [
+        21,
+        24
+      ]
+    },
+    {
+      "name": "Up the hill",
+      "bars": [
+        25,
+        28
+      ]
+    },
+    {
+      "name": "The last bow",
+      "bars": [
+        29,
+        32
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "christmas",
+    "f-major",
+    "three-beats",
+    "eighths",
+    "pick-up",
+    "chords",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "German and Latin carol of the 14th century, public domain; the soprano line of the example in the English Wikipedia; the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}
