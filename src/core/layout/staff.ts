@@ -21,12 +21,13 @@ import { ledgerLinePositions, staffPosition, type Clef } from '../chart/pitch.ts
 import type { Chart, ChartGrace, ChartNote, ChartRest, ChartTrack, ChartTuplet } from '../chart/schema.ts';
 import { tupletOf, writtenDurOf } from '../chart/tuplets.ts';
 import { NOTE_TICKS, PPQ, beamStarts, beamTicks, fullBarTicks, meterAt, noteLengthOf, ticksPerBar, type Meter } from '../chart/time.ts';
-import { isJump } from '../chart/roadMap.ts';
+import { isJump, roadTick } from '../chart/roadMap.ts';
 import { cellRooms, layoutBarRepeats, layoutRestRuns, lineCells, restRunOf, shareRestRuns } from './barSigns.ts';
 import { tieLinks } from '../chart/ties.ts';
 import { planBeams, type BeamInput, type BeamRun } from './beams.ts';
 import { ROLL_GAP, ROLL_WIDTH, SLIDE_ROOM, layoutWaves } from './rolls.ts';
 import { touchRoomAbove } from './touchMarks.ts';
+import { DOUBLE_STEP } from './barlines.ts';
 import { ROAD_MIDDLE, ROAD_ROOM, layoutRoad } from './roadSigns.ts';
 import { chordNameText, chordSymbols } from '../chart/chordSymbols.ts';
 import { placeChords } from './chordLine.ts';
@@ -248,6 +249,8 @@ interface AccidentalPlan {
   graceAlterOf: Map<number, number>;
   /** Per clef change inside a bar (`track/tick`): how far the ink of its staff reaches left of the column it stands before, in staff spaces. */
   clefLeftOf: Map<string, number>;
+  /** Per tick inside a bar where the parts change (core_09.AC115): how far left of the notes the double bar line stands. */
+  partLineLeftOf: Map<number, number>;
 }
 
 /**
@@ -405,7 +408,7 @@ function planAccidentals(chart: Chart, staves: readonly StaffSpec[], reminders: 
   }
   slideRooms(chart, leftOf, roomByTick);
   const sortedOnsets = [...onsets].sort((a, b) => a - b);
-  const { clefLeftOf, lineEnds } = planClefs(chart, staves, leftOf, graceLeft, roomByTick);
+  const { clefLeftOf, lineEnds } = planClefs(chart, staves, leftOf, graceLeft, roomByTick), partLineLeftOf = planPartLines(chart, staves, leftOf, roomByTick);
   const roomsOf = new Map<number, BarRoom[]>();
   const roomTotalOf = new Map<number, number>();
   for (const tick of [...roomByTick.keys()].sort((a, b) => a - b)) {
@@ -423,7 +426,7 @@ function planAccidentals(chart: Chart, staves: readonly StaffSpec[], reminders: 
     roomsOf.set(bar, [...(roomsOf.get(bar) ?? []), { from, at: endTick, room }]);
     roomTotalOf.set(bar, (roomTotalOf.get(bar) ?? 0) + room);
   }
-  return { alterOf, columnOf, offsetOf, roomsOf, roomTotalOf, maxRoomTotal: Math.max(0, ...roomTotalOf.values()), courtesy, bracketOf, rollOf, leftOf, graceAlterOf, clefLeftOf };
+  return { alterOf, columnOf, offsetOf, roomsOf, roomTotalOf, maxRoomTotal: Math.max(0, ...roomTotalOf.values()), courtesy, bracketOf, rollOf, leftOf, graceAlterOf, clefLeftOf, partLineLeftOf };
 }
 
 /** The size of a clef written inside the music against the one at a line's start, and the clear room on each side of it, in staff spaces. */
@@ -451,6 +454,50 @@ function planClefs(chart: Chart, staves: readonly StaffSpec[], leftOf: ReadonlyM
     roomByTick.set(tick, { bar: bar.index, room: Math.max(left + own, roomByTick.get(tick)?.room ?? 0) });
   }
   return { clefLeftOf, lineEnds };
+}
+
+/** The clear room on each side of a double bar line inside a bar, in staff spaces. */
+const PART_LINE_GAP = 0.45;
+
+/** The ticks inside bars where the parts of a piece change at a sign of the road (core_09.AC115), each with its bar. */
+const partLines = (chart: Chart): Map<number, number> => new Map((chart.roadMap ?? []).flatMap((s) => (s.upbeat === undefined ? [] : [[roadTick(s, chart.bars), s.bar] as const])));
+
+/** The room of the double bar lines inside bars, each before all the ink at its tick; returns how far left of the notes each stands, by tick. */
+function planPartLines(chart: Chart, staves: readonly StaffSpec[], leftOf: ReadonlyMap<number, number>, roomByTick: Map<number, { bar: number; room: number }>): Map<number, number> {
+  const out = new Map<number, number>();
+  for (const [tick, bar] of partLines(chart)) {
+    const left = Math.max(REST_LEFT, roomByTick.get(tick)?.room ?? 0, ...staves.flatMap((s) => s.notes.filter((e) => e.note.tick === tick).map((e) => leftOf.get(e.index)!))) + PART_LINE_GAP;
+    out.set(tick, left);
+    roomByTick.set(tick, { bar, room: left + DOUBLE_STEP + PART_LINE_GAP });
+  }
+  return out;
+}
+
+/** Puts the double bar line of each change of part inside a bar among the bar lines, through all the staves, and says where each stands. */
+function layoutPartLines(p: Placer, barlines: StaffLayout['barlines']): Map<number, number> {
+  return new Map([...p.accidentalPlan.partLineLeftOf].map(([tick, left]) => {
+    const bar = p.bars[partLines(p.chart).get(tick)!]!, { index: system, topLineY: y1, bottomLineY: y2 } = p.systems[bar.system]!, x = p.xAt(bar, tick, false) - left * p.S;
+    barlines.push({ system, x, y1, y2, kind: 'double' });
+    return [bar.index, x] as const;
+  }));
+}
+
+/** A rest as it is printed: in one piece, or, over a double bar line inside its bar, in the lengths that fill each side of the line. */
+function cutRest(rest: ChartRest, cuts: readonly number[]): ChartRest[] {
+  const cut = cuts.find((c) => rest.tick < c && rest.tick + rest.dur > c);
+  if (cut === undefined) return [rest];
+  const out: ChartRest[] = [];
+  const fill = (from: number, to: number) => {
+    for (let tick = from; tick < to;) {
+      const dur = Object.values(NOTE_TICKS).filter((t) => t <= to - tick).reduce((a, b) => Math.max(a, b), 0);
+      if (dur === 0) return;
+      out.push({ ...rest, tick, dur });
+      tick += dur;
+    }
+  };
+  fill(rest.tick, cut);
+  fill(cut, rest.tick + rest.dur);
+  return out;
 }
 
 /** How much further than its padding a bar's end needs for the dots of a repeat sign, in staff spaces. */
@@ -855,7 +902,7 @@ function keyPlanOf(chart: Chart): KeyPlan {
 }
 
 function staffSpecs(chart: Chart, tracks: readonly ChartTrack[], oneLine = false): StaffSpec[] {
-  const clefOf = clefsOf(chart), leaning = leaningOf(chart);
+  const clefOf = clefsOf(chart), leaning = leaningOf(chart), cuts = [...partLines(chart).keys()];
   const staves = tracks.map((track) => {
     const notes = chart.notes.map((note, index) => ({ note, index })).filter((e) => e.note.track === track.id);
     // A grace belongs to the lowest note of its track and voice that starts on its tick; one that starts on no such note
@@ -865,7 +912,7 @@ function staffSpecs(chart: Chart, tracks: readonly ChartTrack[], oneLine = false
       const mains = notes.filter((e) => e.note.tick === grace.tick && e.note.voice === grace.voice).sort((a, b) => a.note.midi - b.note.midi);
       return mains.length > 0 ? [{ grace, index, main: mains[0]!.index, bar: mains[0]!.note.bar }] : [];
     });
-    const rests = chart.rests.map((rest, index) => ({ rest, index })).filter((e) => e.rest.track === track.id);
+    const rests = chart.rests.flatMap((rest, index) => (rest.track === track.id ? cutRest(rest, cuts).map((part) => ({ rest: part, index })) : []));
     const twoVoiceBars = new Set([...notes.map((e) => e.note), ...rests.map((e) => e.rest)].filter((e) => e.voice === 2).map((e) => e.bar));
     const tuplets = (chart.tuplets ?? []).map((tuplet, index) => ({ tuplet, index })).filter((e) => e.tuplet.track === track.id);
     const clefChanges = oneLine ? [] : (chart.clefChanges ?? []).filter((c) => c.track === track.id);
@@ -1089,7 +1136,7 @@ function planFrame(chart: Chart, staves: readonly StaffSpec[], keys: KeyPlan, me
       }
     }
   }
-  return { plan, request, above, ...rows.feet, below, systemUnits, barTicks, chartBars: chart.bars, fullOf, meters, accidentalPlan, spacing: options.spacing, keys, keyRoomOf, runOf, roadEnds: new Set((chart.roadMap ?? []).filter((s) => s.sign === 'fine' || isJump(s.sign)).map((s) => s.bar)) };
+  return { plan, request, above, ...rows.feet, below, systemUnits, barTicks, chartBars: chart.bars, fullOf, meters, accidentalPlan, spacing: options.spacing, keys, keyRoomOf, runOf, roadEnds: new Set((chart.roadMap ?? []).filter((s) => s.upbeat === undefined && (s.sign === 'fine' || isJump(s.sign))).map((s) => s.bar)) };
 }
 
 /** The staves of one system, top to bottom from `top`, with their lines, clefs and key signatures. */
@@ -1955,7 +2002,7 @@ function layoutStaffRests(p: Placer, staffSpec: StaffSpec, staffIndex: number): 
     // a dotted rest's dot: right of the rest, in the space above the middle line (core_09.AC37)
     const dot = dotted ? { x: x + GLYPH.restDotX * p.S, y: y - p.S / 2 } : null;
     const dot2 = dot && double ? { dot2: { x: dot.x + SECOND_DOT * p.S, y: dot.y } } : {};
-    return { index, system: bar.system, staff: staffIndex, bar: rest.bar, x, y, value, dot, ...dot2, ...(ledger ? { ledgerLines: ledger } : {}) };
+    return { index, tick: rest.tick, system: bar.system, staff: staffIndex, bar: rest.bar, x, y, value, dot, ...dot2, ...(ledger ? { ledgerLines: ledger } : {}) };
   });
 }
 
@@ -1999,7 +2046,7 @@ export function layoutStaff(sounding: Chart, options: StaffLayoutOptions): Staff
   ];
 
   const placer = makePlacer(chart, frame, placed, options.noteNaming ?? 'B', options.chordNames, options.reserve);
-  const clefChanges = layoutClefChanges(placer, staves);
+  const clefChanges = layoutClefChanges(placer, staves), partLineAt = layoutPartLines(placer, placed.barlines);
   const perStaff = staves.map((staffSpec, staffIndex) => {
     const rests = layoutStaffRests(placer, staffSpec, staffIndex).filter((r) => !frame.runOf.has(r.bar));
     const notesAndBeams = layoutStaffNotes(placer, staffSpec, staffIndex, rests);
@@ -2014,7 +2061,7 @@ export function layoutStaff(sounding: Chart, options: StaffLayoutOptions): Staff
   for (const st of perStaff) {
     for (const r of st.rests) {
       const rest = chart.rests[r.index]!;
-      if (rest.voice === 2) dropNames(st.notes.filter((g) => chart.notes[g.index]!.tick === rest.tick), r.y + (REST_REACH + GLYPH.hintGap) * S);
+      if (rest.voice === 2) dropNames(st.notes.filter((g) => chart.notes[g.index]!.tick === r.tick), r.y + (REST_REACH + GLYPH.hintGap) * S);
     }
   }
   // Keep the glyph lists in chart order, which is what the judge and the views index by.
@@ -2050,7 +2097,7 @@ export function layoutStaff(sounding: Chart, options: StaffLayoutOptions): Staff
   const barRepeats = layoutBarRepeats(chart, noteGlyphs, placed.bars, placed.systems), restRuns = layoutRestRuns(frame.runOf, placed.bars, placed.systems, S);
   const drop = (n: NoteGlyph) => n.labelY + ((n.labelLines - 1) * LABEL_LINE + DYNAMIC_DROP) * S;
   const words = layoutWords(chart, { notes: noteGlyphs, systems: placed.systems, bars: placed.bars, hairpins, staffSpace: S }, staves.map((s) => s.track.id), drop);
-  const road = layoutRoad(chart, { systems: placed.systems, bars: placed.bars, staffSpace: S });
+  const road = layoutRoad(chart, { systems: placed.systems, bars: placed.bars, staffSpace: S, partLineAt });
   // the slurs last: one that bows down passes under the names and marks where they ended up
   const slurs = slursOf();
   const outer = octavesOf(slurs, hairpins, false), lines = { octaves: [...between.octaves, ...outer.octaves], words: [...between.words, ...outer.words] };

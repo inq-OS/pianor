@@ -67,6 +67,33 @@ describe('a paste over one hand', () => {
     expect(after.wedges).toEqual([{ ...line, kind: 'crescendo' }, { hand: 'LH', kind: 'crescendo', ...at(2) }]);
   });
 
+  it('ft_1_02d.AC66 a copy cut short brings its lines only as far as it goes, and the notes after it keep theirs', () => {
+    const over = (from: number, to: number) => ({ hand: 'LH' as const, from: { bar: from, start: 0 }, to: { bar: to, start: 0 } });
+    const lined = piece([0, 1, 4, 5, 6].map((bar) => note({ bar })), { slurs: [over(0, 1)], octaves: [{ ...over(0, 1), kind: '8vb' }], wedges: [{ ...over(0, 1), kind: 'crescendo' }, { ...over(5, 6), kind: 'diminuendo' }] });
+    const after = ok(pasteHand(lined, 4, copyBars(lined, left(0, 1)), 'LH', 1));
+    expect(after.slurs).toEqual([over(0, 1)]);
+    expect(after.octaves).toEqual([{ ...over(0, 1), kind: '8vb' }, { ...over(4, 4), kind: '8vb' }]);
+    expect(after.wedges).toEqual([{ ...over(0, 1), kind: 'crescendo' }, { ...over(4, 4), kind: 'crescendo' }, { ...over(5, 6), kind: 'diminuendo' }]);
+  });
+
+  it('ft_1_02d.AC66 ties inside the clip stay, and none joins the paste to the notes around it or one copy to the next', () => {
+    const held = (bar: number, tieNext = true) => note({ bar, length: 'whole', ...(tieNext ? { tieNext } : {}) });
+    const tied = (p: EditorPiece) => p.notes.filter((n) => n.tieNext).map((n) => n.bar).sort();
+    // bars 0 and 1 tied, and 1 tied on to 2; bar 3 tied into 4, bar 7 after the paste
+    const long = piece([held(0), held(1), held(2, false), held(3), held(4, false), held(7, false)]);
+    const after = ok(pasteHand(long, 4, copyBars(long, left(0, 1)), 'LH', 3));
+    expect(tied(after)).toEqual([0, 1, 4]);
+    // the right hand's ties are its own
+    const right = piece([...long.notes, note({ hand: 'RH', bar: 3, length: 'whole', tieNext: true }), note({ hand: 'RH', bar: 4 })]);
+    expect(ok(pasteHand(right, 4, copyBars(right, left(0, 1)), 'LH', 3)).notes.filter((n) => n.hand === 'RH')).toEqual(right.notes.filter((n) => n.hand === 'RH'));
+  });
+
+  it('ft_1_02d.AC66 finger numbers stay with their hand', () => {
+    const fingered = piece([note({ finger: 5 })]), clip = copyBars(fingered, left(0));
+    expect(ok(pasteHand(fingered, 1, clip, 'LH')).notes[1]!.finger).toBe(5);
+    expect(ok(pasteHand(fingered, 1, clip, 'RH')).notes[1]!.finger).toBeUndefined();
+  });
+
   it('ft_1_02d.AC66 is refused whole where a note does not fit its new bar, past the most bars, or for a hand the piece has not', () => {
     const long = copyBars(piece([note({ start: 1440 })]), left(0));
     expect(pasteHand(piece([], { meters: [{ bar: 2, beats: 3 }] }), 1, long, 'LH', 2)).toEqual({ ok: false, reason: 'bar-line' });
@@ -83,11 +110,11 @@ describe('a paste over one hand', () => {
   });
 
   it('ft_1_02d.AC66 whatever is pasted wherever, nothing outside the bars of that hand changes', async () => {
-    const slot = fc.record({ hand: fc.constantFrom<EditorHand>('RH', 'LH'), bar: fc.nat(6), start: fc.constantFrom(0, 480, 960, 1440), step: fc.constantFrom('A', 'B', 'C', 'D'), rest: fc.boolean() });
+    const slot = fc.record({ hand: fc.constantFrom<EditorHand>('RH', 'LH'), bar: fc.nat(6), start: fc.constantFrom(0, 480, 960, 1440), step: fc.constantFrom('A', 'B', 'C', 'D'), rest: fc.boolean(), tieNext: fc.boolean() });
     await fc.assert(fc.property(fc.array(slot, { maxLength: 40 }), fc.nat(6), fc.nat(2), fc.nat(7), fc.integer({ min: 1, max: 5 }), fc.constantFrom<EditorHand>('RH', 'LH'), fc.boolean(), fc.boolean(), fc.boolean(), (slots, from, more, at, count, hand, whole, pickup, slurred) => {
       let q = piece([], { meters: [{ bar: 3, beats: 3 }], keys: [{ bar: 2, fifths: 2, mode: 'major' }], repeats: [{ startBar: 1, endBar: 4 }], ...(pickup ? { pickup: 1 } : {}) });
-      for (const { rest, step, ...place } of slots) {
-        const next = rest ? { ...q, rests: [...(q.rests ?? []), { ...place, length: 'quarter' as const }] } : { ...q, notes: [...q.notes, note({ ...place, step: step as EditorNote['step'] })] };
+      for (const { rest, step, tieNext, ...place } of slots) {
+        const next = rest ? { ...q, rests: [...(q.rests ?? []), { ...place, length: 'quarter' as const }] } : { ...q, notes: [...q.notes, note({ ...place, step: step as EditorNote['step'], ...(tieNext ? { tieNext } : {}) })] };
         if (!pieceProblem(next)) q = next;
       }
       for (const h of ['RH', 'LH'] as const) {
@@ -101,8 +128,16 @@ describe('a paste over one hand', () => {
       if (!out.ok) return;
       expect(pieceProblem(out.piece)).toBeNull();
       const outside = (e: { hand: EditorHand; bar: number }) => e.hand !== hand || e.bar < at || e.bar >= at + count;
-      const word = (e: object) => JSON.stringify(e);
+      // a tie into the bars goes; everything else of a note outside them stays
+      const word = (e: { hand: EditorHand; bar: number }) => JSON.stringify(e.hand === hand && e.bar === at - 1 ? { ...e, tieNext: undefined } : e);
       for (const pick of [(x: EditorPiece) => x.notes, (x: EditorPiece) => x.rests ?? []]) expect(pick(out.piece).filter(outside).map(word).sort()).toEqual(pick(q).filter(outside).map(word).sort());
+      // no line of this hand reaches further outside the bars than one that was there
+      const tick = (o: { bar: number; start: number }) => o.bar * 10_000 + o.start;
+      const lines = (x: EditorPiece) => [...(x.slurs ?? []).map((s) => ({ ...s, kind: 'slur' })), ...(x.wedges ?? [])].filter((l) => l.hand === hand);
+      for (const l of lines(out.piece)) {
+        if (l.from.bar >= at && l.to.bar < at + count) continue;
+        expect(lines(q).some((was) => was.kind === l.kind && tick(was.from) <= tick(l.from) && tick(l.to) <= tick(was.to))).toBe(true);
+      }
       const other = (x: EditorPiece) => [x.slurs, x.wedges].map((lines) => (lines ?? []).filter((l) => l.hand !== hand));
       expect(other(out.piece)).toEqual(other(q));
       expect([out.piece.keys, out.piece.meters, out.piece.repeats, out.piece.pickup]).toEqual([q.keys, q.meters, q.repeats, q.pickup]);
