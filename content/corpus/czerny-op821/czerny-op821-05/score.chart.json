@@ -5,7 +5,7 @@
 "title": "Czerny, Op. 821 No. 5",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":120}],
+"tempoMap": [{"tick":0,"bpm":80}],
 "meterMap": [{"tick":0,"num":3,"den":4}],
 "keyMap": [{"tick":0,"fifths":-1,"mode":"major"}],
 "tracks": [
@@ -128,11 +128,11 @@
   {"tick":7200,"dur":240,"midi":88,"spelling":{"step":"E","alter":0,"octave":6},"track":"rh","voice":1,"bar":5,"finger":4},
   {"tick":7440,"dur":240,"midi":55,"spelling":{"step":"G","alter":0,"octave":3},"track":"lh","voice":1,"bar":5,"finger":1},
   {"tick":7440,"dur":240,"midi":86,"spelling":{"step":"D","alter":0,"octave":6},"track":"rh","voice":1,"bar":5,"finger":3},
-  {"tick":7680,"dur":240,"midi":52,"spelling":{"step":"E","alter":0,"octave":3},"track":"lh","voice":1,"bar":5,"finger":2},
+  {"tick":7680,"dur":240,"midi":50,"spelling":{"step":"D","alter":0,"octave":3},"track":"lh","voice":1,"bar":5,"finger":2},
   {"tick":7680,"dur":240,"midi":84,"spelling":{"step":"C","alter":0,"octave":6},"track":"rh","voice":1,"bar":5,"finger":2},
   {"tick":7920,"dur":240,"midi":55,"spelling":{"step":"G","alter":0,"octave":3},"track":"lh","voice":1,"bar":5},
   {"tick":7920,"dur":240,"midi":82,"spelling":{"step":"B","alter":-1,"octave":5},"track":"rh","voice":1,"bar":5,"finger":3},
-  {"tick":8160,"dur":240,"midi":52,"spelling":{"step":"E","alter":0,"octave":3},"track":"lh","voice":1,"bar":5},
+  {"tick":8160,"dur":240,"midi":50,"spelling":{"step":"D","alter":0,"octave":3},"track":"lh","voice":1,"bar":5},
   {"tick":8160,"dur":240,"midi":81,"spelling":{"step":"A","alter":0,"octave":5},"track":"rh","voice":1,"bar":5,"finger":2},
   {"tick":8400,"dur":240,"midi":55,"spelling":{"step":"G","alter":0,"octave":3},"track":"lh","voice":1,"bar":5},
   {"tick":8400,"dur":240,"midi":79,"spelling":{"step":"G","alter":0,"octave":5},"track":"rh","voice":1,"bar":5,"finger":3},
@@ -167,9 +167,9 @@
   {"tick":10320,"dur":240,"track":"rh","voice":1,"bar":7},
   {"tick":10560,"dur":480,"track":"rh","voice":1,"bar":7},
   {"tick":11040,"dur":480,"track":"rh","voice":1,"bar":7},
-  {"tick":11280,"dur":240,"track":"lh","voice":1,"bar":7},
   {"tick":10320,"dur":240,"track":"lh","voice":2,"bar":7},
-  {"tick":10560,"dur":960,"track":"lh","voice":2,"bar":7}
+  {"tick":10560,"dur":960,"track":"lh","voice":2,"bar":7},
+  {"tick":11280,"dur":240,"track":"lh","voice":1,"bar":7}
 ],
 "bars": [
   {"index":0,"startTick":0,"endTick":1440},
@@ -196,10 +196,15 @@
   {"track":"lh","voice":1,"startTick":10320,"endTick":11040}
 ],
 "graces": [
+  {"track":"rh","voice":1,"tick":7680,"pitch":{"midi":84,"spelling":{"step":"C","alter":0,"octave":6}},"slash":false},
   {"track":"rh","voice":1,"tick":7680,"pitch":{"midi":86,"spelling":{"step":"D","alter":0,"octave":6}},"slash":false},
+  {"track":"rh","voice":1,"tick":8160,"pitch":{"midi":81,"spelling":{"step":"A","alter":0,"octave":5}},"slash":false},
   {"track":"rh","voice":1,"tick":8160,"pitch":{"midi":82,"spelling":{"step":"B","alter":-1,"octave":5}},"slash":false},
+  {"track":"rh","voice":1,"tick":8640,"pitch":{"midi":77,"spelling":{"step":"F","alter":0,"octave":5}},"slash":false},
   {"track":"rh","voice":1,"tick":8640,"pitch":{"midi":79,"spelling":{"step":"G","alter":0,"octave":5}},"slash":false},
-  {"track":"rh","voice":1,"tick":9120,"pitch":{"midi":76,"spelling":{"step":"E","alter":0,"octave":5}},"slash":false}
+  {"track":"rh","voice":1,"tick":9120,"pitch":{"midi":74,"spelling":{"step":"D","alter":0,"octave":5}},"slash":false},
+  {"track":"rh","voice":1,"tick":9120,"pitch":{"midi":76,"spelling":{"step":"E","alter":0,"octave":5}},"slash":false},
+  {"track":"rh","voice":1,"tick":9600,"pitch":{"midi":72,"spelling":{"step":"C","alter":0,"octave":5}},"slash":true}
 ],
 "range": {"low":41,"high":88}
 }

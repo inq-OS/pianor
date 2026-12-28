@@ -75,7 +75,7 @@ Index: [FEATURES.md](FEATURES.md). An agent reads notes and hears nothing, yet a
 ## Tags
 
 - NEEDS-HUMAN: a piano teacher marks the page "14 pieces by ear" (about 20 minutes; `judge-board-cli.ts make --seed teacher --long --page --count 13`, part `teacher-a1`) and sends the copied picks back; until then no person has checked a verdict. An agent then scores them beside its own marks and corrects the limits where the two differ.
-- TODO(R2): compare with a print the corpus bars that differ from a like bar only by a sharp or flat, on the computer that has the prints: `czerny-op840-05` 30 and 38, `lemoine-op37-12` 6 and 22, `-16` 3 and 11, `-25` 34, `-26` 26 and 31, `-42` 38 and 39. Also `lemoine-op37-33` bar 6 (an E held four beats against the E flat of the next chord, where the bars around hold two), which both ways of judging refused.
+- TODO(R2): compare with a print the corpus bars that differ from a like bar only by a sharp or flat, on the computer that has the prints: `czerny-op840-05` 30 and 38.
 - IDEA: the hidden test on whole pieces of the other styles, once there are enough with chord names: blues choruses, rags, and the tunes made for ft_1_94.
 - IDEA: count what tango and bossa nova hold over their chords from the free sets in the research library (section 12), to replace practice in rule 10.
 - IDEA: reviewers with no facts marked real one-hand book phrases below made ones of the same difficulty: are drills and accompaniment figures judged fairly?

@@ -5,7 +5,7 @@
 "title": "Lemoine, Op. 37 No. 16",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":90}],
+"tempoMap": [{"tick":0,"bpm":80}],
 "meterMap": [{"tick":0,"num":2,"den":4}],
 "keyMap": [{"tick":0,"fifths":1,"mode":"major"}],
 "tracks": [

@@ -285,6 +285,8 @@ type ArticulationMark = { kinds: Set<Articulation>; column: number };
 interface MusicHost {
   error(line: number, column: number, message: string): void;
   closeBar(voice: VoiceState, line: number, column: number, atSeam?: boolean): void;
+  /** The next line of the voice's music after a text line; '' at its end. */
+  musicAfter(line: number): string;
   readLength(s: string, from: number, line: number): { dur: number | null; next: number };
   spellNote(voice: VoiceState, note: AbcNote, written: number | undefined): AbcNote;
   addItem(voice: VoiceState, item: AbcItem, line: number, column: number): void;
@@ -535,11 +537,17 @@ class MusicLine {
     const closesSecond = s[i] === '[' || opens || s[j] === ']' || s[j] === '|';
     if (opens) j++;
     else if (s[j] === ']' || s[j] === '|') j++;
-    this.host.closeBar(this.voice, this.line, column, opens || (closesSecond && this.voice.ending?.n === 2) || this.voice.roadMap.some((r) => r.bar === this.voice.bars && r.upbeat === undefined && !atBarStart(r.sign)));
+    this.host.closeBar(this.voice, this.line, column, opens || (closesSecond && this.voice.ending?.n === 2) || this.voice.roadMap.some((r) => r.bar === this.voice.bars && r.upbeat === undefined && !atBarStart(r.sign)) || this.startSignAhead(j));
     this.noSecondEnding();
     if (closesSecond) this.closeSecondEnding();
     if (opens) this.repeatStart(column);
     this.i = this.readEnding(j);
+  }
+
+  /** Whether a segno or a coda stands right after the bar line, on this line of text or the voice's next one. */
+  private startSignAhead(from: number): boolean {
+    const rest = this.s.slice(from);
+    return /^\s*(![^!]+!\s*)*!(segno|coda)!/.test(rest.trim() === '' ? this.host.musicAfter(this.line) : rest);
   }
 
   /** `:|`, `:||`, `:|]`, and `::` or `:|:` (an end and a new start) (core_09.AC17). */
@@ -1120,6 +1128,12 @@ function closeSecond(voice: VoiceState, endBar: number): void {
   if (repeat && endBar >= ending.startBar) repeat.endings = { first: ending.first, second: { startBar: ending.startBar, endBar } };
 }
 
+/** The road signs that say how long the bars of `voice` are: a Fine inside a bar is written in one hand (core_09.AC115) but says of every voice why the pick-up has no rest at the end. */
+function roadOf(voice: VoiceState, voices: Iterable<VoiceState>): readonly RoadMark[] {
+  const road = [...voices].flatMap((v) => v.roadMap);
+  return road.some((r) => r.upbeat !== undefined) ? road : voice.roadMap;
+}
+
 export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
   const diagnostics: Diagnostic[] = [];
   const error = (line: number, column: number, message: string) => void diagnostics.push({ severity: 'error', file, line, column, message });
@@ -1501,6 +1515,12 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
     voice.tick += item.dur;
   };
 
+  /** The next line of the voice's music after text line `line`, past fields like K: and Q:; '' at its end. */
+  const musicAfter = (line: number): string => {
+    const next = lines.slice(line).map((l) => l.replace(/%.*$/, '')).find((l) => l.trim() !== '' && !/^\s*[A-UW-Za-z]:/.test(l));
+    return next === undefined || /^\s*V:/.test(next) ? '' : next;
+  };
+
   for (let index = 0; index < lines.length; index++) {
     const lineNo = index + 1;
     const raw = lines[index]!;
@@ -1525,7 +1545,7 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
       current = newVoice('', lineNo);
       voices.set('', current);
     }
-    new MusicLine({ error, closeBar, readLength, spellNote, addItem, barTicks: barTicksOf, startOverlay, changeClef: (value, line, column) => readKeyChange(value, line, column) }, current, noComment.trimEnd(), lineNo).scan();
+    new MusicLine({ error, closeBar, musicAfter, readLength, spellNote, addItem, barTicks: barTicksOf, startOverlay, changeClef: (value, line, column) => readKeyChange(value, line, column) }, current, noComment.trimEnd(), lineNo).scan();
   }
 
   if (!keySeen) error(lines.length, 1, 'missing K:C line');
@@ -1541,7 +1561,7 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
     checkUnisons(voice, error);
     if (meter) {
       // no meter: already reported, no music was read; the triplets' beats need the pick-up checkBarLengths finds
-      checkBarLengths(voice, meter, error);
+      checkBarLengths(voice, roadOf(voice, voices.values()), meter, error);
       checkTupletBeats(voice, error);
     }
     if (voice.pendingTie) error(voice.pendingTie.line, voice.pendingTie.column, 'a tie must join two notes of the same pitch');
@@ -1702,14 +1722,14 @@ const partsOf = ({ barLengths, barMeters, repeats, roadMap }: VoiceState): Parte
  * that whole bar; without a pick-up every bar, the last too, is whole. A repeated part may have both of its own
  * (core_09.AC116). Sets `voice.pickup`.
  */
-function checkBarLengths(voice: VoiceState, first: Meter, error: (line: number, column: number, message: string) => void): void {
+function checkBarLengths(voice: VoiceState, roadMap: readonly RoadMark[], first: Meter, error: (line: number, column: number, message: string) => void): void {
   const lastIndex = voice.bars - 1, last = voice.lastBar;
   if (last) voice.barLengths[lastIndex] = last.filled;
   const pickupBar = voice.shortBars.find((sb) => sb.bar === 0 && voice.bars > 1);
   if (pickupBar) voice.pickup = pickupBar.filled;
   // a short bar away from any sign was given a whole bar's place (`closeBar`)
   for (const sb of voice.shortBars) voice.barLengths[sb.bar] = sb.filled;
-  const misfits = new Set(misfitBars(partsOf(voice)));
+  const misfits = new Set(misfitBars({ ...partsOf(voice), roadMap: [...roadMap] }));
   let told = false;
   const tell: typeof error = (line, column, message) => {
     told = true;
