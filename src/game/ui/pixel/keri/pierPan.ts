@@ -33,7 +33,7 @@ export function chalice(b: Block, look: Sight, cup: Chalice, lit = false): numbe
       raised.push(i);
       continue;
     }
-    if (up < cup.stem[0]![1] + 0.02) { const { t, ring } = sole(stage, i, mid, cup.stem[0]![0]), hot = lit && ring && noise2(x / 6, y / 3, 324) > 0.4; set(b, x, y, part, hot ? EMBERS[ring] : t, hot ? GLOWS : 1); continue; }
+    if (up < cup.stem[0]![1] + 0.02) { const { t, ring } = sole(stage, i, mid, cup.stem[0]![0]), ember = lit ? glowing(x, y, ring) : undefined; set(b, x, y, part, ember ?? t, ember === undefined ? 1 : GLOWS); continue; }
     if (up < cup.bowl) { set(b, x, y, part, turned(cup, up, l, a), 1); continue; }
     if (r > cup.wide - 0.11) { set(b, x, y, part, clamp01(0.46 + 0.42 * l + 0.22 * (fbm(a * 46, r * 9, 2, 311) - 0.5)), 1); continue; }
     const { t, rust } = iron((r * 2.93) / (cup.wide - 0.11), a, l, dx * 1.2, dz * 1.2, true);
@@ -49,6 +49,8 @@ export function chalice(b: Block, look: Sight, cup: Chalice, lit = false): numbe
 export const GLOWS = 3;
 /** How bright the glow is in the bed of a ring and in the hole in the middle: the darkest of the fire's colours, hardly more than a warm shade on the iron. */
 const EMBERS = { bed: 0, hole: 0.1 } as const;
+/** The glow at a pixel of the foot's underside, if there is any: it runs along the rings with gaps. */
+const glowing = (x: number, y: number, ring?: keyof typeof EMBERS): number | undefined => (ring && noise2(x / 6, y / 3, 324) > 0.4 ? EMBERS[ring] : undefined);
 /**
  * The underside of the foot, `wide` metres to its edge: flat, and cut with the rings of the hut's floor and of the stone under the water (`hutRunes.ts`), at the same
  * distances of one another, by the same hand. In their middle is a small round hole. What they mean is not decided.
