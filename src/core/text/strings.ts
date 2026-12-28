@@ -289,6 +289,7 @@ export const strings = {
   'menu.notYet': 'Not yet: it stays a draft',
   'menu.edit': 'Edit',
   'menu.workset': 'Workset {n}',
+  'menu.cardMore': 'More for this piece',
   'menu.toWorkset': 'Put in a workset',
   'menu.intoWorkset': 'Put in workset {n}',
   'menu.outOfWorkset': 'Take out of workset {n}',

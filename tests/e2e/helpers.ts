@@ -1120,3 +1120,20 @@ export async function wonPrize(page: Page): Promise<{ still: boolean; onSheet: b
     };
   });
 }
+
+/** Opens a card's choices (its three dots, ft_1_12.AC18) in the piece book, unless they are open already. */
+export async function openCardChoices(page: Page, id: string): Promise<void> {
+  const open = () => page.evaluate((k) => {
+    const menu = window.__game.scene.getScene('menu') as unknown as { setsOpenFor: string | null; pinButtons: Map<string, unknown> };
+    return menu.setsOpenFor === k && menu.pinButtons.has(k);
+  }, id);
+  if (await open()) return;
+  const point = await page.evaluate((k) => {
+    const c = (window.__game.scene.getScene('menu') as unknown as { hideButtons: Map<string, { screenCenter(): { x: number; y: number } }> }).hideButtons.get(k)!.screenCenter();
+    const canvas = document.querySelector('canvas')!;
+    const r = canvas.getBoundingClientRect();
+    return { x: r.left + (c.x / canvas.width) * r.width, y: r.top + (c.y / canvas.height) * r.height };
+  }, id);
+  await page.mouse.click(point.x, point.y);
+  await expect.poll(open).toBe(true);
+}

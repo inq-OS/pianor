@@ -271,6 +271,7 @@ export const stringsEt: Record<StringKey, string> = {
   'menu.notYet': 'Veel mitte: jääb mustandiks',
   'menu.edit': 'Muuda',
   'menu.workset': 'Valik {n}',
+  'menu.cardMore': 'Veel selle looga',
   'menu.toWorkset': 'Pane valikusse',
   'menu.intoWorkset': 'Pane valikusse {n}',
   'menu.outOfWorkset': 'Võta valikust {n} välja',

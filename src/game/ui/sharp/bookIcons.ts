@@ -96,6 +96,8 @@ const hat = (): SharpPart[] => {
 };
 
 export const BOOK_ICONS: Readonly<Record<string, () => SharpIcon>> = {
+  // three dots: what else can be done with the piece
+  'tool.cardMore': () => icon(8, 2, [1, 4, 7].map((x) => ellipse(x, 1, 0.95, 0.95, { fill: W }))),
   'tool.toWorkset': () => icon(7, 9, ribbon(true)),
   'tool.fromWorkset': () => icon(7, 9, ribbon(false)),
   // two ribbons with a minus: every piece the tidy card lists
