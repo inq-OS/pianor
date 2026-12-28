@@ -6,7 +6,7 @@ import { MusicPlayer } from './music/MusicPlayer';
 import { Musicians } from './music/Musicians';
 import { sampleName } from './mapping';
 import type { Tune } from '../../core/sound/music';
-import { voiceFile, type Hum, type SceneVoice, type VoiceInstrument } from '../../core/sound/sceneVoices';
+import { voiceFile, type Hum, type Playing, type SceneVoice, type VoiceInstrument } from '../../core/sound/sceneVoices';
 import { Band } from './Band';
 import { Metronome } from './Metronome';
 import { SamplerPiano } from './SamplerPiano';
@@ -52,6 +52,8 @@ export interface CreateAudioOptions {
   voices?: readonly SceneVoice[];
   /** Makes up the figures of those with tunes of their own (ft_1_82). */
   hum?: Hum;
+  /** How much of its music a character plays for the student (ft_1_82 rule 25). */
+  playingOf?: (character: string) => Playing | undefined;
 }
 
 /** Composition root for sound: one `AudioContext`, one song clock, a sampled piano and a metronome on a shared bus, and the place sounds. */
@@ -73,7 +75,7 @@ export function createAudio(options: CreateAudioOptions): AudioSystem {
   const voiceSample = (instrument: VoiceInstrument, midi: number) => fetchBytes(`${bandUrl}${voiceFile(instrument, midi)}`);
   const music = new MusicPlayer(context, {
     tunes: options.tunes ?? [], sample: (midi) => fetchBytes(`${options.baseUrl}${sampleName(midi)}.mp3`),
-    voices: options.voices ?? [], voiceSample, hum: options.hum,
+    voices: options.voices ?? [], voiceSample, hum: options.hum, playingOf: options.playingOf,
   });
   const audition = new Audition(context, { tune: options.tunes?.find((tune) => tune.id === AUDITION.tune), voices: options.voices ?? [], hum: options.hum, piano: () => music.ready(), voiceSample });
 

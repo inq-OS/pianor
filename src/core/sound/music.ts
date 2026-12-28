@@ -138,8 +138,8 @@ export function planTune(tune: Tune, state: TuneState, until: number, rng: Rng, 
 
 /** The player's choice of how loud the music is: 0 off, then three steps, as the place sounds (ft_1_40). */
 export type MusicVolume = AmbienceVolume;
-/** AX-3 provisional: the quiet step, under the place sounds' middle one, since a tune is more noticeable than the wind. */
-export const DEFAULT_MUSIC_VOLUME: MusicVolume = 1;
+/** AX-3 provisional: the middle step, as the place sounds: on the quiet one the music measured no louder than the wind and was missed. */
+export const DEFAULT_MUSIC_VOLUME: MusicVolume = 2;
 const VOLUME_GAIN: readonly number[] = [0, 0.4, 0.7, 1];
 
 export interface MusicMoment {

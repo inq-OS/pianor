@@ -23,7 +23,9 @@ import { walkMs, type Walk } from '../core/island/walks';
 import { dayString } from '../io/teacher/teacherDesk';
 import { ACTORS, CHARACTERS, WANDERER_RULES } from './adventure/scenesData';
 import type { Out } from '../core/island/outings';
-import { forgetCastChanges, leaveWalkers, outOnMap, walksHere } from './visit/castHere';
+import type { Curriculum } from '../core/curriculum/curriculum';
+import { hearMusic } from './visit/nearby';
+import { castSeen, forgetCastChanges, leaveWalkers, outOnMap, walksHere } from './visit/castHere';
 import { mapWalkerFrames } from './ui/pixel/actors/mapWalker';
 import { contextOf } from './context';
 import type { WorldState } from '../core/island/worldState';
@@ -182,6 +184,10 @@ export class KeriMapScene extends PixelScene {
     this.boat = null;
     this.landingSince = null;
     this.watchLanding();
+    // over the map the music goes on that was heard on the ground (ft_1_82 rule 26)
+    let curriculum: Curriculum | null = null;
+    void profiles.curriculumOf(player).then((read) => { curriculum = read; }).catch(() => undefined);
+    hearMusic(this, { at: 'map', cast: () => castSeen(player), world: () => this.kept, curriculum: () => curriculum, day: () => dayString(new Date(context.flags.sky.now ?? Date.now())) });
     super.create();
   }
 

@@ -157,6 +157,8 @@ import { frameFits } from './core/layout/frame';
 import { displayText, setLanguage } from './core/text/language';
 import { t } from './core/text/strings';
 import { C, css } from './game/ui/pixel/palette';
+import { levelWith } from './core/island/company';
+import { playingAt } from './core/voices';
 import { comingLines, linesFromStudent } from './game/humming';
 import { comingPieces } from './game/pieceMap/hand';
 import { loadStaffFont } from './game/ui/staff/staffFont';
@@ -291,6 +293,8 @@ async function startGame(): Promise<void> {
     const book = [pieces.all(), profiles.hiddenPieces] as const;
     return [...comingLines(comingPieces(profiles), ...book), ...linesFromStudent(character, profiles.worldSeen, ...book, profiles.profile.learning ?? {})];
   };
+  // and each plays for them as much of its music as the two have played together (ft_1_82.AC36)
+  cast.playing = (character) => playingAt(levelWith(profiles.playedWith, character));
   songs = new SongCatalogue({ files: bundledSongFiles(), showDrafts, piece: (id) => pieces.find(id), partsOff: (id) => profiles.songPartsOff(id), own: () => ownSongs.list() });
   // power users (ft_Y_20, d317): marked by the admin and protected by their own password (d316)
   const profileLocks = createProfileLocks(store);

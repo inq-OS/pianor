@@ -131,6 +131,7 @@ import { askedOn, askedToday, remindedOn, roomVisit, toldOfOn } from './room/kiu
 import { charactersAvailable, whoToMeet } from '../core/island/available';
 import { placeKey } from '../core/island/presenceRules';
 import type { CastToday } from '../core/island/castToday';
+import { hearMusic } from './visit/nearby';
 import { castHere, startOuting } from './visit/castHere';
 import { RoomTalkView, type RoomLine } from './room/roomTalkView';
 import { afterRoom, introDue, introFlags, lessonBars, roomSteps, stepRuns, type RoomSpot, type RoomStage, type RoomStep } from '../core/intro/intro';
@@ -772,6 +773,8 @@ export class ProfileDashboardScene extends RoomPictureScene {
     startOuting();
     void this.readWorld(this.worldVisit);
     void this.readMap(this.worldVisit);
+    // whoever plays near the house is heard through its window (ft_1_82 rule 26)
+    hearMusic(this, { at: 'room', cast: () => this.cast, world: () => this.world, curriculum: () => this.curriculum, day: () => this.day, present: () => (this.talk || this.over ? null : []) });
     // errands from home: read now and every few seconds while the room is open (ft_Y_17)
     const errandVisit = this.worldVisit;
     void this.readErrands(errandVisit);

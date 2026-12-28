@@ -126,9 +126,15 @@ export function needsMastered(scene: Phaser.Scene): Set<AilmentNeed> {
  * admin's cast defaults under it, the pieces learned, the scenes open to the player. Played, never saved.
  */
 export async function castHere(scene: Phaser.Scene, input: CastHereInput): Promise<{ readonly cast: CastToday; readonly curriculum: Curriculum; readonly learned: number }> {
-  const { at, curriculum, outing, learned } = await standing(scene, input);
-  return { cast: at(outing), curriculum, learned };
+  const { at, curriculum, outing, learned } = await standing(scene, input), cast = at(outing);
+  seen = { player: input.player, cast };
+  return { cast, curriculum, learned };
 }
+
+let seen: { readonly player: string; readonly cast: CastToday } | null = null;
+
+/** Who stands where as it was read last for `player`; null before the first read. */
+export const castSeen = (player: string): CastToday | null => (seen?.player === player ? seen.cast : null);
 
 /** Who walks over the map as the student opens it (ft_1_24.AC5): those who moved since `last`, what they saw there before (`outOnMap`). */
 export async function walksHere(scene: Phaser.Scene, input: CastHereInput, last: Out | null): Promise<Walk[]> {

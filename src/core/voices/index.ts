@@ -11,5 +11,6 @@ export * from './playing.ts';
 export * from './rules.ts';
 export * from './sayings.ts';
 export * from './second.ts';
+export * from './skill.ts';
 export * from './touches.ts';
 export * from './voiced.ts';

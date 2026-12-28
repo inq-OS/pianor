@@ -3,7 +3,6 @@ import { cloudTones, rainClouds } from '../ui/pixel/overcast';
 import { inWeather } from '../ui/pixel/rain';
 import { bandTitle } from '../band/bandTitle';
 import { partPieceId } from '../../core/band/tune';
-import { playedTogether } from '../band/playedTogether';
 import { bandGain } from '../../core/backing/book';
 import { ART_DETAIL } from '../../core/layout/frame';
 import type { VoiceInstrument } from '../../core/sound/sceneVoices';
@@ -26,6 +25,7 @@ import { kiurComesInScene } from '../../core/recall/shoulder';
 import type { ShoulderBack } from '../KiurAsksScene';
 import { offerDue, SHOULDER_FLIGHT, shoulderFlight, shoulderPerch, type ShoulderOffer } from './shoulderOffer';
 import { KIUR_FLIGHT, KIUR_PERCHED } from '../ui/pixel/kiur/kiurFrames';
+import { hearMusic } from '../visit/nearby';
 import { castSceneHere, SCENE_SCREENS, watchVisit, type KeriScreen, type VisitData } from '../visit/islandVisit';
 import { blit, createBitmap, type Bitmap } from '../ui/pixel/bitmap';
 import { stripArt } from '../ui/pixel/keri/stripArt';
@@ -62,7 +62,6 @@ import { comesToday, inHours, keptStanding, standingElsewhere, wandererPlay, typ
 import { KNOLL_FIRE } from '../../core/layout/knoll';
 import { TendedFire } from '../../core/scene/tendedFire';
 import { FIRE_RULES, placesByFire } from '../../core/island/fireEvening';
-import { FAIR_RULES, fairGoers } from '../../core/island/fairDay';
 import { DEFAULT_PRESENCE_RULES, placeKey } from '../../core/island/presenceRules';
 import { snippetChart } from '../../core/errands/snippet';
 import { helperTicks } from '../../core/plans/helper';
@@ -577,11 +576,11 @@ export class AdventureScene extends PixelScene {
     this.overWays.clear();
     this.hintWays();
     this.time.addEvent({ delay: HOURS_LOOK_MS, loop: true, callback: () => this.followHours() });
-    // whoever stands here adds a voice to the scene's music (ft_1_41.AC6), silent while somebody talks
-    const leaves = contextOf(this).placeSounds?.peopled(() => (this.talk || this.wandererLine || this.helperAsking || this.offer || this.scripted ? null : [...this.characterSpots.keys(), ...this.wanderersHere.ids]),
-      // of those the ones of the student's band play together (ft_1_82 rule 17), by the fire whoever plays (rule 22), and on their evenings the one in the shelter (rule 23) or whoever plays in a style (rule 24)
-      (...asked) => (this.world ? playedTogether(this, this.world, { fair: this.fairHere, fire: this.sceneData.id === FIRE_RULES.scene ? this.castNow.fire : undefined, lone: this.castScene === this.castNow.lone?.scene ? this.castNow.lone : undefined }, ...asked) : null));
-    if (leaves) this.events.once('shutdown', leaves);
+    // whoever stands here adds a voice to the scene's music (ft_1_41.AC6), silent while somebody talks; with nobody here whoever plays nearby is heard (ft_1_82 rule 26)
+    hearMusic(this, {
+      at: this.sceneData.id, world: () => this.world, curriculum: () => this.curriculum, day: () => this.castDay, cast: () => (this.today === null ? null : this.castNow),
+      present: () => (this.talk || this.wandererLine || this.helperAsking || this.offer || this.scripted ? null : [...this.characterSpots.keys(), ...this.wanderersHere.ids]),
+    });
     // what still plays when the scene closes is silenced and not kept
     this.events.once('shutdown', () => { this.teach?.stop(); this.teach = null; this.exchange?.stop(); this.exchange = null; this.book?.stop(); this.book = null; this.evening?.stop(); this.evening = null; });
     this.scripted = null;
@@ -1933,12 +1932,6 @@ export class AdventureScene extends PixelScene {
   private withHost(standing: CastToday['characters']): CastToday['characters'] {
     const { bandBack } = this;
     return bandBack?.evening ? { ...standing, ...Object.fromEntries([bandBack.character, ...bandBack.evening.with].filter((id) => mayStandIn(CHARACTERS.get(id) ?? {}, this.castScene)).map((id) => [id, this.castScene])) } : standing;
-  }
-
-  /** Whether the student's whole band plays in this scene today (ft_1_82 rule 19). */
-  private get fairHere(): boolean {
-    return this.sceneData.id === FAIR_RULES.scene && this.world !== null && this.curriculum !== null
-      && fairGoers({ world: this.world, curriculum: this.curriculum, day: this.castDay, characters: CHARACTERS.values() }, DEFAULT_PRESENCE_RULES).length > 0;
   }
 
   /** Who stays for this visit, its hours over or not. */

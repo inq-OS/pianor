@@ -4,8 +4,9 @@ import tunesJson from '../../../../content/music/tunes.json';
 import voicesJson from '../../../../content/music/voices.json';
 import { voicesFileSchema, type Hum, type HumRequest, type PlaceNow } from '../../../core/sound/sceneVoices';
 import { tunesFileSchema, tuneSeconds } from '../../../core/sound/music';
+import { heardHere } from '../../../core/island/earshot';
 import { mulberry32 } from '../../../core/random';
-import { FakeContext } from '../../../../tests/helpers/fakeAudio';
+import { FakeContext, type FakeParam } from '../../../../tests/helpers/fakeAudio';
 import type { MeetingTune } from '../../../core/band/meeting';
 import { pianoTrim } from '../mapping';
 import { MusicPlayer, TuneVoice } from './MusicPlayer';
@@ -176,7 +177,7 @@ describe('the music player (ft_1_41)', () => {
     expect(begun.length).toBeLessThanOrEqual(4);
   });
 
-  it('ft_1_41.AC2 once somebody has been heard the quiet between two tunes is as long as ever', async () => {
+  it('ft_1_41.AC2 where somebody plays only a breath passes between two tunes', async () => {
     const { context, player, runTo } = setup();
     player.setPresent(() => ['fisherman']);
     player.play(at('day'));
@@ -186,7 +187,9 @@ describe('the music player (ft_1_41)', () => {
     while (player.tune !== null) await runTo(context.currentTime + 0.5);
     const ended = context.currentTime;
     while (player.tune === null) await runTo(context.currentTime + 0.5);
-    expect(context.currentTime - ended).toBeGreaterThan(19);
+    const quiet = context.currentTime - ended;
+    expect(quiet).toBeGreaterThan(3);
+    expect(quiet).toBeLessThan(13);
   });
 
   it('figures missed while the timer was held back are let go, not played at once', async () => {
@@ -342,7 +345,7 @@ describe('the music player (ft_1_41)', () => {
     }
   });
 
-  it.each([['while a tune rings out', 3, false], ['between two tunes', 12, false], ['between two tunes, just before a talk', 12, true]] as const)('ft_1_82.AC19 a phrase played %s brings the next tune at once, where somebody can answer', async (_, after, talk) => {
+  it.each([['while a tune rings out', 3, false], ['between two tunes', 5, false], ['between two tunes, during a talk', 5, true]] as const)('ft_1_82.AC19 a phrase played %s brings the next tune at once, where somebody can answer', async (_, after, talk) => {
     const student = [60, 62, 64, 65].map((midi, i) => ({ at: i, len: 1, midi }));
     for (const someone of [true, false]) {
       const asked: number[] = [];
@@ -358,12 +361,12 @@ describe('the music player (ft_1_41)', () => {
       const first = player as unknown as { current: { done: boolean; end: number } | null };
       let t = 0;
       while (!(first.current?.done && t >= first.current.end + 0.5)) await runTo(t += 0.5);
-      await runTo(t += after);
       if (talk) present = null;
+      await runTo(t += after);
       player.answer(student);
       if (talk) {
-        await runTo(t += 8);
-        expect(player.tune).toBeNull();
+        await runTo(t += 3);
+        expect(asked).toEqual([]);
         present = someone ? ['fisherman'] : [];
       }
       await runTo(t + 8);
@@ -601,7 +604,8 @@ describe('the music player (ft_1_41)', () => {
     const ballad = (id: string): MeetingTune => ({ id, own: true, leads: 'traveller', who: ['traveller'], row: 2, rest: 7, stretches: Array.from({ length: 10 }, () => ({ seconds: 2, plays: [{ character: 'traveller', instrument: 'nylon' as const, notes: [note] }] })) });
     const { context, player, runTo } = setup();
     const together = (present: readonly string[], _: unknown, heard: readonly string[]) => (present.includes('traveller') ? ballad(`ballad-${heard.length}`) : null);
-    player.setPresent(() => ['traveller'], together);
+    const docks = () => heardHere('docks');
+    player.setPresent(() => ['traveller'], together, docks);
     player.play(at('night', 3));
     player.setLevel(1);
     await player.ready();
@@ -610,8 +614,8 @@ describe('the music player (ft_1_41)', () => {
     expect(player.tune).toBe('ballad-0');
     // the next view opens, and finds out a moment later who is there
     let here: string[] = [];
-    player.setPresent(() => []);
-    player.setPresent(() => here, together);
+    player.setPresent(() => [], undefined, () => null);
+    player.setPresent(() => here, together, () => (here.length > 0 ? docks() : null));
     await runTo(began + 2);
     here = ['traveller'];
     await runTo(began + 12);
@@ -628,5 +632,45 @@ describe('the music player (ft_1_41)', () => {
     await runTo(context.currentTime + 8);
     expect(player.tune).not.toBe('ballad-1');
     expect(player.playingNow).toBeNull();
+  });
+
+  it('ft_1_82.AC37 the music of a place goes on as the student hears it from the next one, softer and duller, and another place\'s begins anew', async () => {
+    const { context, player, runTo } = setup();
+    const far = { at: 'knoll', level: 0.4, toneHz: 1500 };
+    player.setPresent(() => ['fisherman'], undefined, () => heardHere('knoll'));
+    player.play(at('day'));
+    player.setLevel(1);
+    await player.ready();
+    await runTo(20);
+    const players = player as unknown as { players: { stop: (s: number) => void }; distance: { gain: FakeParam }; air: { frequency: FakeParam } }, stops = vi.spyOn(players.players, 'stop'), tune = player.tune;
+    const reached = (param: FakeParam) => param.calls.filter((c) => c.type === 'linear').at(-1)?.args[0];
+    expect(reached(players.distance.gain)).toBeUndefined();
+    // the scene closes, and the next one tells a moment later who is heard there
+    let heard: typeof far | null = null;
+    player.setPresent(() => [], undefined, () => null);
+    player.setPresent(() => (heard ? ['fisherman'] : []), undefined, () => heard);
+    await runTo(22);
+    heard = far;
+    await runTo(25);
+    expect(stops).not.toHaveBeenCalled();
+    expect(player.tune).toBe(tune);
+    expect(reached(players.distance.gain)).toBe(0.4);
+    expect(reached(players.air.frequency)).toBe(1500);
+    heard = { ...far, at: 'docks' };
+    await runTo(context.currentTime + 1);
+    expect(stops).toHaveBeenCalled();
+  });
+
+  it('ft_1_82.AC37 where nobody is heard in the next place whoever played falls silent within some seconds', async () => {
+    const { context, player, runTo } = setup();
+    player.setPresent(() => ['fisherman'], undefined, () => heardHere('knoll'));
+    player.play(at('day'));
+    player.setLevel(1);
+    await player.ready();
+    await runTo(20);
+    const stop = vi.spyOn((player as unknown as { players: { stop: (s: number) => void } }).players, 'stop');
+    player.setPresent(() => [], undefined, () => null);
+    await runTo(context.currentTime + 5);
+    expect(stop).toHaveBeenCalled();
   });
 });

@@ -15,6 +15,8 @@ import { MADE_PAY } from '../exchange/answer';
 import { TEACH_RULES } from '../exchange/teach';
 import { HALVES_RULES } from '../halves/game';
 import { COMPANY_RULES } from '../island/company';
+import { EARSHOT_RULES } from '../island/earshot';
+import { SKILL_RULES } from '../voices/skill';
 import { DEFAULT_KIUR_RULES } from '../island/kiur';
 import { DEFAULT_PRESENCE_RULES } from '../island/presenceRules';
 import { LAST_WORD_RULES } from '../lastword/game';
@@ -281,6 +283,23 @@ export const PLAY_TUNABLES: readonly Tunable[] = [
     stayDays: { feature: 'ft_1_25', note: 'The same characters are out for this many days', unit: 'days', min: 1, max: 14, step: 1 },
     stayLevels: { feature: 'ft_1_25', note: 'Or until they rose by this many levels in all', unit: 'count', min: 1, max: 20, step: 1 },
   }, { context: ['DEFAULT_PRESENCE_RULES'] }),
+  ...fieldsOf('island', 'SKILL_RULES', 'skill', SKILL_RULES, {
+    full: { feature: 'ft_1_82', note: 'Level with the student from which a character plays all its music, tune after tune', unit: 'levels', min: 1, max: 30, step: 1 },
+    least: { feature: 'ft_1_82', note: 'Lines of a tune a character of the lowest level plays before it stops (a line is a bar or two)', unit: 'count', min: 1, max: 6, step: 1 },
+    most: { feature: 'ft_1_82', note: 'And at most, one that plays all its music', unit: 'count', min: 1, max: 12, step: 1 },
+    pause: { feature: 'ft_1_82', note: 'Phrases then left to the quiet piano at the lowest level, fewer with each level', unit: 'count', min: 0, max: 8, step: 1 },
+    along: { feature: 'ft_1_82', note: 'Level from which a character plays along with another', unit: 'levels', min: 1, max: 30, step: 1 },
+    tunes: { feature: 'ft_1_82', note: 'Tunes a character of the lowest level knows, more with each level', unit: 'count', min: 1, max: 20, step: 1 },
+  }, { context: ['COMPANY_RULES'] }),
+  ...fieldsOf('island', 'EARSHOT_RULES', 'earshot', EARSHOT_RULES, {
+    half: { feature: 'ft_1_82', note: 'Music from another place is half as loud at this distance', unit: 'metres', min: 5, max: 500, step: 5 },
+    far: { feature: 'ft_1_82', note: 'And not heard from farther than this (the knoll is 77 m from the warden\'s house, the plaza 140 m)', unit: 'metres', min: 0, max: 500, step: 5 },
+    dulls: { feature: 'ft_1_82', note: 'Its high tones fall to a third in this distance', unit: 'metres', min: 10, max: 1000, step: 10 },
+  }, { context: ['SKILL_RULES'] }),
+  ...fieldsOf('island', 'EARSHOT_RULES.window', 'earshotWindow', EARSHOT_RULES.window, {
+    level: { feature: 'ft_1_82', note: 'Share of that music the window of the room lets in', unit: 'share', min: 0, max: 1, step: 0.05 },
+    toneHz: { feature: 'ft_1_82', note: 'And the highest tones it lets in', unit: 'Hz', min: 200, max: 12000, step: 100 },
+  }, { context: ['EARSHOT_RULES'] }),
   ...fieldsOf('island', 'DEFAULT_KIUR_RULES', 'kiur', DEFAULT_KIUR_RULES, {
     dailyFromGap: { feature: 'ft_1_27', note: 'Kiur reminds of a piece once a day from this gap between its expected level and the one coming', unit: 'points', min: 0, max: 100, step: 1 },
     everyVisitAboveGap: { feature: 'ft_1_27', note: 'Above this gap on every visit', unit: 'points', min: 0, max: 100, step: 1 },
