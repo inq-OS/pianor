@@ -2,7 +2,7 @@
   "id": "czerny-op840-03",
   "title": "Czerny, Op. 840 No. 3",
   "level": 7,
-  "status": "draft",
+  "status": "approved",
   "hands": [
     "RH",
     "LH"
@@ -98,9 +98,10 @@
   ],
   "tags": [
     "czerny-op840",
-    "open-file"
+    "open-file",
+    "print-checked"
   ],
-  "source": "Carl Czerny, 50 Melodische Übungsstücke Op. 840, No. 3; an open score file from the Mutopia Project (piece 2148, converted from its LilyPond file and checked note for note against its MIDI file) (czerny-op840-3.xml), read by the game's reader and not checked against a print",
+  "source": "Carl Czerny, 50 Melodische Übungsstücke Op. 840, No. 3; an open score file from the Mutopia Project (piece 2148, converted from its LilyPond file and checked note for note against its MIDI file) (czerny-op840-3.xml), read by the game's reader; compared bar by bar with the edition of plate 13572 (IMSLP 419703), and put right where the print differs",
   "license": "public-domain",
   "generator": {
     "kind": "import",
@@ -109,7 +110,10 @@
       "number": 3,
       "part": 1,
       "format": "musicxml",
-      "file": "czerny-op840-3.xml"
+      "file": "czerny-op840-3.xml",
+      "tempoWord": "Andantino con moto",
+      "repeats": "1-16,17-32,33-40,41-48",
+      "fine": 32
     }
   }
 }
