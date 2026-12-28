@@ -207,7 +207,7 @@ What it asks of our room, and how far it is built (d111, art-direction rule 26);
 | 4. Lines that lean and bow: the walls, the beams, the door, the piano | built: the bent view, leaning things, windows and door, sagging beams (d128; B of three strengths was picked) |
 | 5. A pale stroke along edges that face the light | built on edges that look up (a table's top, a lid, a sill) |
 | 6. Warmer, more saturated walls | built (the grade); the walls are warm where light falls and violet in shade |
-| 7. Heaps and crooked stacks | built (pass 5): three ragged stacks of music by the door, one slumped toward the next, and small crooked books on the chest; a TODO above for more |
+| 7. Heaps and crooked stacks | built (pass 5): two ragged stacks of music by the door, the old teaching books standing in front of them, and small crooked books on the chest; a TODO above for more |
 
 ## From the MI subject studies
 

@@ -272,6 +272,18 @@ describe('the painted warden\'s room (ft_1_18.AC3)', () => {
     expect(within(middle(hover), plan.shield, 12)).toBe(true);
   });
 
+  it('ft_1_59 rule 8 the old books have a second look for each strength of the fire, the top one open, on and round the stack only', () => {
+    for (const room of Object.values(rooms)) {
+      const { booksOpen } = room;
+      expect(booksOpen.frames).toHaveLength(room.looks.length);
+      expect(booksOpen.frames[1]!.pixels.filter((p) => p !== 0).length).toBeGreaterThan(400);
+      // on and round the stack's button; the ink line and the lens reach a few pixels past the shape
+      const books = cells(plan.books), frame = booksOpen.frames[1]!;
+      expect(within(booksOpen, books, 8)).toBe(true);
+      expect(within({ x: booksOpen.x + frame.width, y: booksOpen.y + frame.height }, books, 8)).toBe(true);
+    }
+  });
+
   it('ft_1_20.AC15 each object has a second look for each strength of the fire, which changes the picture on and round the object only (the piano lid is closed and opens on hover)', () => {
     for (const room of Object.values(rooms)) {
       let all = 0;
@@ -353,7 +365,7 @@ describe('the painted warden\'s room (ft_1_18.AC3)', () => {
     const back = unpackRoom(JSON.parse(JSON.stringify(packed)) as typeof packed);
     expect(back.palette).toEqual(rooms.night.palette);
     back.looks.forEach((look, i) => expect(look.pixels).toEqual(rooms.night.looks[i]!.pixels));
-    for (const name of ['flames', 'shimmer', 'kiur', 'steam', 'metronome', 'shield', 'plant', 'hover'] as const) {
+    for (const name of ['flames', 'shimmer', 'kiur', 'steam', 'metronome', 'shield', 'plant', 'hover', 'booksOpen'] as const) {
       expect([back[name].x, back[name].y]).toEqual([rooms.night[name].x, rooms.night[name].y]);
       back[name].frames.forEach((f, i) => expect(f).toEqual(rooms.night[name].frames[i]));
     }

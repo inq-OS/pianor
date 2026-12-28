@@ -96,7 +96,7 @@ describe('paper as the rooms of the 1991 game paint it (ft_1_18.AC3)', () => {
     expect(torn).toBeLessThan(18);
   });
 
-  it('ft_1_18.AC3 a sheet lies level on its pile, droops where it hangs over the edge, curls up at a corner and follows a slumped pile down', () => {
+  it('ft_1_18.AC3 a sheet lies level on its pile, droops where it hangs over the edge, and curls up at a corner', () => {
     const level: Hang = { side: 'none', out: 0, curl: 0, corner: [1, 1] };
     const w = 0.5, d = 0.36;
     // nowhere quite flat, but level within millimetres
