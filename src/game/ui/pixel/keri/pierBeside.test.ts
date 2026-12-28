@@ -52,12 +52,12 @@ describe('the look at the statue from the ledge at her side', () => {
     expect(Math.max(...reach) - BACK).toBeLessThan(W - 4);
   });
 
-  it('lets the rings under the foot glow a little while the fire burns, and only then', () => {
+  it('lets the rings under the foot glow very faintly while the fire burns, and only then', () => {
     const ember = new Set<number>(F.ember), night = paintPierBeside('night'), [x, y] = HELD.spot([CUP.at[0], 10.2, CUP.at[2]]);
     const warm = ({ pixels }: { pixels: Uint8Array }): number[] => { const found: number[] = []; for (let py = Math.round(y) - 22; py < y + 22; py++) for (let px = Math.round(x) - BACK - 52; px < x - BACK + 52; px++) { const c = pixels[(py + OVER) * W + px]!; if (ember.has(c)) found.push(F.ember.indexOf(c)); } return found; };
     expect(warm(picture)).toEqual([]);
-    expect(warm(night).length).toBeGreaterThan(200);
-    expect(Math.max(...warm(night)), 'never as bright as a flame').toBeLessThan(F.ember.length * 0.45);
+    expect(warm(night).length).toBeGreaterThan(60);
+    expect(Math.max(...warm(night)), 'only the darkest embers').toBeLessThan(F.ember.length * 0.2);
     // the tallest flame has sky over it
     expect([...night.pixels.subarray(0, 4 * W)].filter((c) => F.ember.indexOf(c) > 3).length).toBeLessThan(20);
   });
