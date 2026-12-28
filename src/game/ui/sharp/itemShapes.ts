@@ -152,6 +152,11 @@ function sign(name: ItemSign): Parts {
     case 'repeatStart': return repeat(false);
     case 'repeatEnd': return repeat(true);
     case 'repeat': return [...repeat(false, -10), ...repeat(true, 10)];
+    case 'endings': return [
+      line([pt(8, 18), pt(8, 9), pt(25, 9), pt(25, 18)], 2, INK, 'butt'), text('1', 16.5, 12, 11, INK, 'center', true),
+      line([pt(31, 18), pt(31, 9), pt(49, 9)], 2, INK, 'butt'), text('2', 40, 12, 11, INK, 'center', true),
+      rect(27, 14, 2, 20, INK),
+    ];
     default: return [];
   }
 }
