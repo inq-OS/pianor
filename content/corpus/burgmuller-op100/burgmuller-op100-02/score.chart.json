@@ -5,9 +5,9 @@
 "title": "Burgmüller, Op. 100 No. 2",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":126}],
+"tempoMap": [{"tick":0,"bpm":152}],
 "meterMap": [{"tick":0,"num":2,"den":4}],
-"keyMap": [{"tick":0,"fifths":0,"mode":"major"}],
+"keyMap": [{"tick":0,"fifths":0,"mode":"minor"}],
 "tracks": [
   {"id":"rh","role":"play","hand":"RH","clef":"treble"},
   {"id":"lh","role":"play","hand":"LH","clef":"bass"}
@@ -218,7 +218,7 @@
   {"tick":23040,"dur":480,"midi":57,"spelling":{"step":"A","alter":0,"octave":3},"track":"lh","voice":1,"bar":24},
   {"tick":23040,"dur":480,"midi":60,"spelling":{"step":"C","alter":0,"octave":4},"track":"lh","voice":1,"bar":24},
   {"tick":23040,"dur":480,"midi":64,"spelling":{"step":"E","alter":0,"octave":4},"track":"lh","voice":1,"bar":24},
-  {"tick":23040,"dur":240,"midi":69,"spelling":{"step":"A","alter":0,"octave":4},"track":"rh","voice":1,"bar":24},
+  {"tick":23040,"dur":480,"midi":69,"spelling":{"step":"A","alter":0,"octave":4},"track":"rh","voice":1,"bar":24},
   {"tick":23520,"dur":480,"midi":57,"spelling":{"step":"A","alter":0,"octave":3},"track":"lh","voice":1,"bar":24},
   {"tick":23520,"dur":480,"midi":60,"spelling":{"step":"C","alter":0,"octave":4},"track":"lh","voice":1,"bar":24},
   {"tick":23520,"dur":480,"midi":64,"spelling":{"step":"E","alter":0,"octave":4},"track":"lh","voice":1,"bar":24},
@@ -322,7 +322,6 @@
   {"tick":20880,"dur":240,"track":"rh","voice":1,"bar":21},
   {"tick":21840,"dur":240,"track":"rh","voice":1,"bar":22},
   {"tick":22080,"dur":240,"track":"rh","voice":1,"bar":23},
-  {"tick":23280,"dur":240,"track":"rh","voice":1,"bar":24},
   {"tick":26640,"dur":240,"track":"rh","voice":1,"bar":27},
   {"tick":27600,"dur":240,"track":"rh","voice":1,"bar":28},
   {"tick":28560,"dur":240,"track":"rh","voice":1,"bar":29},
