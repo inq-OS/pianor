@@ -109,8 +109,10 @@ export function inStyle(track: BackingTrack, style: FigureName, library: readonl
   return { ...setFeel(chords, style), bpm, ...(sound === 'piano' ? { sound } : { sound: 'guitar' as const, guitar: sound }) };
 }
 
-/** Another tempo in the track's bounds, `steps` steps of five away. */
-export function setTempo(track: BackingTrack, steps: number): BackingTrack {
-  const at = Math.round(track.bpm / BPM_STEP + steps) * BPM_STEP;
-  return { ...track, bpm: Math.min(PIECE_BPM.max, Math.max(PIECE_BPM.min, at)) };
+/** The tempos dragged to on the tempo's bar (quarters a minute); single steps go on past its ends, to a piece's own bounds. */
+export const TEMPO_TRACK = { min: 40, max: 240, step: BPM_STEP } as const;
+
+/** The tempo a step of five faster (1) or slower (-1) than `bpm`, in a track's bounds. */
+export function stepTempo(bpm: number, direction: 1 | -1): number {
+  return Math.min(PIECE_BPM.max, Math.max(PIECE_BPM.min, Math.round(bpm / BPM_STEP + direction) * BPM_STEP));
 }

@@ -9,6 +9,7 @@ import type { EndKeys } from '../../../core/navigation/pianoNavigation';
 import { planLines, rowTags } from '../../../core/layout/navLines';
 import { rectCentre, type Rect } from '../../../core/layout/rect';
 import { dropMenuLayout, rowStep } from '../../../core/layout/dropMenu';
+import { WHEEL_STEPS_IDLE, slideBarLayout, slideFraction, slideValueAt, wheelSteps, type SlideBarLayout, type SlideRange } from '../../../core/layout/slideBar';
 import { rowTooltipBox } from '../../../core/layout/tooltip';
 import { t, type StringKey } from '../../../core/text/strings';
 import { clipToWidth, fitToWidth, PLATE_MIN_SCALE } from '../../../core/text/clip';
@@ -61,6 +62,7 @@ import { writingBox } from '../sharp/inkShapes';
 import { namedIcon } from '../sharp/namedIcon';
 import { SharpImage } from '../sharp/SharpImage';
 import type { SharpIcon } from '../sharp/shapes';
+import { STEP_MARKS_WIDTH, stepMarks } from '../sharp/stepMarks';
 import type { WindWay } from './paint/motion';
 import { cloudX, fadeWeights, type CloudCourse } from './windMotion';
 import { STILL_AIR, type Air } from './windField';
@@ -169,7 +171,33 @@ export interface ToolbarItem {
    * (or set with the arrow keys); a drag given up with Esc shows `value` again.
    */
   slider?: BubbleSlider;
+  /** One number on one button of the strip (ft_1_20.AC33): the wheel steps it, a press opens its bar; `onClick` is then not called. */
+  slide?: StripSlide;
   onClick: () => void;
+}
+
+/** A number set on one button of the strip (ft_1_20.AC33): shown on it, stepped by the wheel, dragged on the bar a press opens. */
+export interface StripSlide {
+  /** Which number it is: the bar opened for it stays open when the screen starts anew with another value. */
+  name: string;
+  value: number;
+  /** The track of the bar. */
+  range: SlideRange;
+  /** The value one step more (1) or less (-1); the same value at an end. */
+  next: (value: number, direction: 1 | -1) => number;
+  /** The value as the button writes it. */
+  format: (value: number) => string;
+  /** The value as the bar writes it over its track, when it says more than the button. */
+  says?: (value: number) => string;
+  /** The names of the minus and the plus. */
+  less: string;
+  more: string;
+  /** The value things are played at when nothing is changed: a tick on the track. */
+  normal?: number;
+  /** One step less is offered now: its button is framed. */
+  offered?: boolean;
+  /** Takes the value: once a turn of the wheel or a row of presses has come to rest, or the knob is let go of. */
+  commit: (value: number) => void;
 }
 
 /** The choices an open bubble option shows on the outer ring: none for a slider (ft_1_20.AC26), which has a track there. */
@@ -220,6 +248,14 @@ export interface BubbleSlider {
   /** The value as a number shown on the knob while it moves (`70%`, `+0.5`); absent, none is shown. */
   format?: (value: number) => string;
 }
+
+/** A turn of the wheel, or a row of presses on the minus or the plus, is over after this long: its value is then taken once (ms). */
+const SLIDE_SETTLE_MS = 300;
+/** An open bar is opened again on a screen that starts anew within this long (ms). */
+const SLIDE_AGAIN_MS = 3000;
+
+/** The room the two small arrows take at the right end of a number's button. */
+export const SLIDE_TAIL = STEP_MARKS_WIDTH + 3;
 
 const TOOLBAR_ICON_WIDTH = 22;
 /** Room a band cell keeps round its word (the frame and a margin); a longer word shows its picture instead. */
@@ -286,6 +322,8 @@ export interface MenuItem {
   stay?: boolean;
   /** A choice of a bubble's group that sets a value in a range (ft_1_20.AC26): a pick shows its slider in place of the group's choices, and `onPick` is not called. */
   slider?: BubbleSlider;
+  /** A setting with a row of values turns with the wheel too, up (1) or down (-1); returns when the change is done, as `onPick` does. */
+  wheel?: (direction: 1 | -1) => unknown;
   onPick: () => unknown;
 }
 
@@ -484,7 +522,7 @@ export abstract class PixelScene extends Phaser.Scene {
   protected visit = 0;
   /** The open drop-down menu, if any: its container and its choices (which are also in `buttons` while it is open). */
   /** The open menu; `ring` and `outer` are the bubble's options and open choices for the arrows, `option` closes the choices back to their option; `previews` are its choices' previews, taken away when it closes (a closing menu sends no pointer-out); `shows` marks what it was opened for, and is told when it closes. */
-  private menu: { container: Phaser.GameObjects.Container; buttons: PixelButton[]; focusBefore: FocusBefore; bubble?: boolean; backpack?: boolean; centre?: { x: number; y: number }; aim?: { x: number; y: number }; reopen?: (focus: string | undefined) => void; ring?: PixelButton[]; /** Of a menu the arrows walk: the choice in use, where they start. */ inUse?: PixelButton; /** The choices of a row there: up and down move a row. */ columns?: number; outer?: PixelButton[]; option?: () => void; previews?: ((on: boolean) => void)[]; shows?: (open: boolean) => void; slider?: OpenSlider } | null = null;
+  private menu: { container: Phaser.GameObjects.Container; buttons: PixelButton[]; focusBefore: FocusBefore; bubble?: boolean; backpack?: boolean; centre?: { x: number; y: number }; aim?: { x: number; y: number }; reopen?: (focus: string | undefined) => void; ring?: PixelButton[]; /** Of a menu the arrows walk: the choice in use, where they start. */ inUse?: PixelButton; /** The choices of a row there: up and down move a row. */ columns?: number; outer?: PixelButton[]; option?: () => void; previews?: ((on: boolean) => void)[]; shows?: (open: boolean) => void; slider?: OpenSlider; slide?: { name: string; buttons: PixelButton[]; panel: Rect; track: SlideBarLayout['track']; held: () => number | null; step: (direction: 1 | -1) => void }; /** The wheel over one of its choices. */ wheel?: (at: { x: number; y: number }, way: 1 | -1) => void } | null = null;
   /** F1 in the piece maker: every band item with a key shows it in its corner. */
   protected shortcutsShown = false;
   /**
@@ -1386,8 +1424,13 @@ export abstract class PixelScene extends Phaser.Scene {
   private pianoTargetOf(button: PixelButton): PianoTarget {
     return {
       name: button.labelText, rect: button.rect, disabled: button.disabled, twice: button === this.toolbarButtons.back,
-      press: () => button.press(),
+      press: () => {
+        button.press();
+        // the notes hold the screen still: a step is taken at once, not when it has come to rest
+        this.settleSlide();
+      },
       point: (on) => { if (on) this.focusOn(button); else this.hideFocus(); },
+      ...(this.menu?.slide?.buttons.includes(button) ? { stays: true } : {}),
     };
   }
 
@@ -2140,10 +2183,15 @@ export abstract class PixelScene extends Phaser.Scene {
     }
   }
 
+  /** The room an item with a word or a value needs in the strip, in art pixels; a number on one button keeps its width whatever its value. */
+  private stripWidth(item: ToolbarItem): number {
+    const { slide } = item, texts = slide ? [slide.value, slide.range.min, slide.range.max].map(slide.format) : [item.value ?? item.label];
+    return (item.icon ? stripIconWidth(item) + VALUE_PAD : 0) + Math.max(...texts.map((text) => this.textWidth(text))) + (slide ? SLIDE_TAIL : 0) + CELL_PAD + 2;
+  }
+
   /** How many cells of the strip an item takes: one for a picture, as many as its whole word needs (ft_1_20.AC18). */
   private stripSpan(item: ToolbarItem): number {
-    if (item.icon && item.value !== undefined) return cellSpan(stripIconWidth(item) + VALUE_PAD + this.textWidth(item.value) + CELL_PAD + 2, STRIP_CELL_WIDTH);
-    return item.icon ? 1 : cellSpan(this.textWidth(item.label) + CELL_PAD + 2, STRIP_CELL_WIDTH);
+    return item.icon && item.value === undefined ? 1 : cellSpan(this.stripWidth(item), STRIP_CELL_WIDTH);
   }
 
   /**
@@ -2501,7 +2549,7 @@ export abstract class PixelScene extends Phaser.Scene {
       // for it gets narrower cells, so none is pushed into the bubble
       const crowded = list.length === PIN_DENSE.columns || (list.length < PIN_DENSE.columns && barAt(list, flow).overflow > 0);
       if (this.stripMayNarrow && crowded) {
-        const dense = list.map((a) => (a.icon ? PIN_DENSE.w : this.textWidth(a.label) + CELL_PAD + 2));
+        const dense = list.map((a) => (a.icon && a.value === undefined ? PIN_DENSE.w : this.stripWidth(a)));
         return { list, flow: pinFlow({ spans: list.map(() => 1), dense, ...at }) };
       }
       return { list, flow };
@@ -2741,6 +2789,16 @@ export abstract class PixelScene extends Phaser.Scene {
 
   /** With a slider open, left and right move its knob a step and keep the value (ft_1_20.AC26); true when taken. */
   private sliderKey(e: KeyboardEvent): boolean {
+    const slide = this.menu?.slide;
+    if (slide) {
+      const way = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key] as 1 | -1 | undefined;
+      if (way === undefined && e.key !== 'Enter' && e.key !== ' ') return false;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (way !== undefined) slide.step(way);
+      else if (!e.repeat) this.closeMenu();
+      return true;
+    }
     const slider = this.menu?.slider;
     if (!slider || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return false;
     e.preventDefault();
@@ -3182,7 +3240,15 @@ export abstract class PixelScene extends Phaser.Scene {
       if (choice.switched !== undefined) this.drawSwitch(container, r, choice.switched);
       buttons.push(button);
     });
-    this.menu = { container, buttons, focusBefore: this.focusNow(), previews: items.flatMap((c) => (c.preview ? [c.preview] : [])) };
+    let turning = false;
+    const wheel = (at: { x: number; y: number }, way: 1 | -1) => {
+      const choice = items[boxes.findIndex((r) => at.x >= r.x && at.x < r.x + r.w && at.y >= r.y && at.y < r.y + r.h)];
+      // one turn at a time: the column opens again on the new value first
+      if (!choice?.wheel || turning) return;
+      turning = true;
+      void settle('a setting', () => choice.wheel?.(way)).then(() => this.time.delayedCall(0, () => this.openSetting(index, keyboard)));
+    };
+    this.menu = { container, buttons, focusBefore: this.focusNow(), previews: items.flatMap((c) => (c.preview ? [c.preview] : [])), wheel };
     this.settingOpen = index;
     this.buttons.push(...buttons);
     if (keyboard || this.keyboardNavigation) {
@@ -3215,18 +3281,184 @@ export abstract class PixelScene extends Phaser.Scene {
     const valued = look === 'bandCell' && item.icon !== undefined && item.value !== undefined;
     const label = valued ? item.value! : item.label;
     const tooltip = item.tooltip ?? (valued ? item.label : undefined);
-    const menu = item.menu;
+    const { menu, slide } = item;
     const button: PixelButton = this.button({
       ...at, label, labelWidth: room, look, ...(item.icon ? { icon: item.fineIcon && look === 'bandCell' ? signOnly(item.icon, STRIP_SIGN, STRIP_SIGN) : item.icon, iconOnly: !valued, ...(item.fineIcon ? { fineIcon: true } : {}) } : {}), ...(tooltip ? { tooltip } : {}),
       ...(item.disabled ? { disabled: true } : {}), ...(item.keepCase ? { keepCase: true } : {}), ...(item.main ? { main: true } : {}), ...(item.offered ? { offered: true } : {}),
       // a band item's menu opens above it, toward the staff, where the pointer goes next
-      onClick: menu ? () => this.openMenu(button, menu.items(), { cell: menu.cell, columns: menu.columns, open: 'above' }) : item.onClick,
+      onClick: slide ? () => this.openSlide(slide.name) : menu ? () => this.openMenu(button, menu.items(), { cell: menu.cell, columns: menu.columns, open: 'above' }) : item.onClick,
+      ...(slide ? { tail: SLIDE_TAIL } : {}),
     });
+    if (slide) this.mountSlide(button, slide);
     if (item.active) button.setActive(true);
     if (item.armed) button.setArmed(true);
     if (item.shortcut) this.markKey(button, item.shortcut);
     item.ref?.(button);
     return button;
+  }
+
+  /** The numbers on one button drawn now, by name. */
+  private slides = new Map<string, { button: PixelButton; slide: StripSlide; marks: (value: number) => void }>();
+  /** A value shown and not yet taken: a turn of the wheel or a row of presses is still going on. */
+  private sliding: { name: string; value: number; timer: Phaser.Time.TimerEvent } | null = null;
+  private slideWheel = WHEEL_STEPS_IDLE;
+  /** The bar open, the knob held and the value not yet taken when the screen was cleared (a lap that starts over): they go on on the screen drawn next. */
+  private slideAgain: { name: string; at: number; open: boolean; held: number | null; waiting: number | null } | null = null;
+
+  /** Whether a number's bar is open: a piano key closes it, and the wheel turns no page meanwhile. */
+  protected get slideIsOpen(): boolean {
+    return this.menu?.slide !== undefined;
+  }
+
+  /** The two small arrows at the right of a number's button: it turns up and down; an arrow is dim at its end. */
+  protected mountSlide(button: PixelButton, slide: StripSlide): void {
+    const r = button.rect;
+    const shape = (value: number) => stepMarks(slide.next(value, 1) !== value, slide.next(value, -1) !== value, slide.offered);
+    const first = shape(slide.value);
+    const image = new SharpImage(this, r.x + r.width - STEP_MARKS_WIDTH - VALUE_PAD, r.y + (r.height - first.height) / 2, first, new Map(), this.px.scale);
+    this.root.add(image);
+    button.attach(image);
+    this.slides.set(slide.name, { button, slide, marks: (value) => image.show(shape(value), new Map()) });
+  }
+
+  /** The value a number stands at: the one shown, though not yet taken. */
+  private slideValue(slide: StripSlide): number {
+    return this.sliding?.name === slide.name ? this.sliding.value : slide.value;
+  }
+
+  private showSlide(name: string, value: number): void {
+    const drawn = this.slides.get(name);
+    if (!drawn) return;
+    drawn.button.setLabel(drawn.slide.format(value));
+    drawn.marks(value);
+  }
+
+  private wheelSlide(dy: number, step: (direction: 1 | -1) => void): void {
+    const turned = wheelSteps(this.slideWheel, dy, performance.now());
+    this.slideWheel = turned.state;
+    if (turned.step !== 0) step(turned.step);
+  }
+
+  /** One step of a number: shown at once, taken when the steps have come to rest. */
+  private stepSlide(name: string, direction: 1 | -1): void {
+    const drawn = this.slides.get(name);
+    if (!drawn) return;
+    const now = this.slideValue(drawn.slide), value = drawn.slide.next(now, direction);
+    if (value !== now) this.putSlide(name, value);
+  }
+
+  private putSlide(name: string, value: number): void {
+    this.dropSliding();
+    this.sliding = { name, value, timer: this.time.delayedCall(SLIDE_SETTLE_MS, () => this.settleSlide()) };
+    this.showSlide(name, value);
+  }
+
+  /** Forgets the value that waits, and gives it. */
+  private dropSliding(): { name: string; value: number } | null {
+    const { sliding } = this;
+    sliding?.timer.remove(false);
+    this.sliding = null;
+    return sliding;
+  }
+
+  /** Takes the value shown, if one waits. */
+  private settleSlide(): void {
+    const sliding = this.dropSliding();
+    if (!sliding) return;
+    const slide = this.slides.get(sliding.name)?.slide;
+    if (slide && slide.value !== sliding.value) slide.commit(sliding.value);
+  }
+
+  /**
+   * Opens the bar of the number `name` over its button (ft_1_20.AC33): the knob follows a press and a drag on the track and
+   * its value is taken when it is let go of; the minus, the plus, the arrow keys and the wheel make single steps. It stays
+   * open until a press beside it, Esc, Enter or a key of the piano, also over a screen that starts anew with the value.
+   */
+  protected openSlide(name: string, held: number | null = null): void {
+    const drawn = this.slides.get(name);
+    if (!drawn) return;
+    this.closeMenu();
+    const { slide, button } = drawn, r = button.rect;
+    const whole = { x: 0, y: -this.screenFrame.top, w: this.px.width, h: this.screenFrame.top + this.mainRows + (this.screenFrame.band?.rows ?? 0) };
+    const layout = slideBarLayout({ anchor: { x: r.x, y: r.y, w: r.width, h: r.height }, screen: whole });
+    const container = this.add.container(this.root.x, this.root.y).setScale(this.px.scale).setDepth(MENU_DEPTH);
+    const catcher = this.add.zone(whole.x, whole.y, whole.w, whole.h).setOrigin(0).setInteractive();
+    const { panel } = layout;
+    container.add([catcher, new PixelImage(this, panel.x, panel.y, panelBitmap(panel.w, panel.h, 'panel'))]);
+    const bar = this.drawSlideBar(container, layout, slide);
+    let dragged = held;
+    const step = (direction: 1 | -1) => {
+      // the knob in the hand is the value
+      if (dragged !== null) return;
+      this.stepSlide(name, direction);
+      show(this.slideValue(slide));
+    };
+    const buttons = ([[layout.minus, '-', slide.less, -1, slide.offered === true], [layout.plus, '+', slide.more, 1, false]] as const).map(([box, label, tooltip, way, offered]) =>
+      new PixelButton(this, container, {
+        ...this.sharpMenu(), ...rectCentre(box), label, icon: way < 0 ? TOOL_ICONS.slower : TOOL_ICONS.faster, iconOnly: true, tooltip, look: 'bandCell', ...(offered ? { offered: true } : {}), onClick: () => step(way),
+      }));
+    const show = (value: number) => {
+      bar(value);
+      this.showSlide(name, value);
+      buttons[0]!.setDisabled(slide.next(value, -1) === value);
+      buttons[1]!.setDisabled(slide.next(value, 1) === value);
+    };
+    const inside = (a: { x: number; y: number }, box: Rect) => a.x >= box.x && a.x < box.x + box.w && a.y >= box.y && a.y < box.y + box.h;
+    const follow = (p: Phaser.Input.Pointer) => {
+      // a step still waiting gives way to the knob
+      this.dropSliding();
+      dragged = slideValueAt(this.artPoint(p).x, layout.track, slide.range);
+      show(dragged);
+    };
+    // the press that opened the bar, or one held while the screen started anew, closes nothing with its release
+    let pressed = false;
+    catcher.on('pointerdown', (p: Phaser.Input.Pointer) => {
+      pressed = true;
+      if (!p.rightButtonDown() && inside(this.artPoint(p), layout.hit)) follow(p);
+    });
+    catcher.on('pointerup', (p: Phaser.Input.Pointer) => {
+      if (dragged === null && pressed && !inside(this.artPoint(p), panel)) this.closeMenu();
+    });
+    // the knob is held wherever the finger goes, over the buttons and off the screen too
+    const move = (p: Phaser.Input.Pointer) => { if (dragged !== null) follow(p); };
+    const lift = () => {
+      if (dragged === null) return;
+      this.putSlide(name, dragged);
+      dragged = null;
+      this.time.delayedCall(0, () => this.settleSlide());
+    };
+    this.input.on('pointermove', move).on('pointerup', lift).on('pointerupoutside', lift);
+    container.once('destroy', () => {
+      this.input.off('pointermove', move).off('pointerup', lift).off('pointerupoutside', lift);
+    });
+    this.menu = {
+      container, buttons, focusBefore: this.focusNow(), slide: { name, buttons, panel, track: layout.track, held: () => dragged, step },
+      // a drag given up shows the value in use again
+      shows: (open) => { if (!open && dragged !== null) this.showSlide(name, this.slideValue(slide)); },
+    };
+    this.buttons.push(...buttons);
+    this.hideFocus();
+    show(held ?? this.slideValue(slide));
+  }
+
+  /** The value, the track and the knob of a number's bar; what it gives back draws them at a value. */
+  private drawSlideBar(container: Phaser.GameObjects.Container, { track, value: at }: SlideBarLayout, slide: StripSlide): (value: number) => void {
+    const line = this.add.graphics(), text = this.sceneText(0, at.y, '', { color: C.white, shadow: C.groove });
+    container.add([line, text]);
+    const colour = (index: number) => PALETTE[index] ?? 0xffffff;
+    return (value) => {
+      const shown = (slide.says ?? slide.format)(value), knob = track.x + slideFraction(value, slide.range) * track.w;
+      text.setText(shown);
+      text.setPosition(at.x - this.textWidth(shown) / 2, at.y);
+      line.clear();
+      if (slide.normal !== undefined) line.fillStyle(colour(C.cream), 1).fillRect(track.x + slideFraction(slide.normal, slide.range) * track.w - 0.5, track.y - 6, 1, 12);
+      line.fillStyle(colour(C.ink), 1).fillRoundedRect(track.x - 2, track.y - 2, track.w + 4, 4, 2);
+      line.fillStyle(colour(C.honeyDark), 1).fillRoundedRect(track.x - 1, track.y - 1, track.w + 2, 2, 1);
+      line.fillStyle(colour(C.goldLight), 1).fillRoundedRect(track.x - 1, track.y - 1, knob - track.x + 2, 2, 1);
+      line.fillStyle(colour(C.ink), 1).fillRoundedRect(knob - 5, track.y - 8, 10, 16, 3);
+      line.fillStyle(colour(C.goldLight), 1).fillRoundedRect(knob - 4, track.y - 7, 8, 14, 2);
+      line.fillStyle(colour(C.ink), 1).fillRect(knob - 0.5, track.y - 4, 1, 8);
+    };
   }
 
   /** A fine item picture as a strip cell shows it: its sign alone, as `bandButton` draws it (a new picture after a change). */
@@ -3378,10 +3610,24 @@ export abstract class PixelScene extends Phaser.Scene {
    */
   private inventoryWheel(pointer: Phaser.Input.Pointer, dy: number): void {
     const inventory = this.inventoryBand;
+    if (this.menu?.slide) {
+      const { panel, name, step } = this.menu.slide, at = this.artPoint(pointer);
+      const over = (r: Rect) => at.x >= r.x && at.x < r.x + r.w && at.y >= r.y && at.y < r.y + r.h;
+      const { x, y, width: w, height: h } = this.slides.get(name)!.button.rect;
+      if (over(panel) || over({ x, y, w, h })) this.wheelSlide(dy, step);
+      return;
+    }
+    if (this.menu?.wheel) {
+      const { wheel } = this.menu, at = this.artPoint(pointer);
+      this.wheelSlide(dy, (way) => wheel(at, way));
+      return;
+    }
     if (!inventory || dy === 0 || this.menuOpen || !this.pointerOnInventory(pointer)) return;
     const { x, y } = this.artPoint(pointer);
     const over = inventory.slots.find(({ rect: r }) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h);
     if (!over || over.item.wheel === false) return;
+    const { slide } = over.item;
+    if (slide) return this.wheelSlide(dy, (way) => this.stepSlide(slide.name, way));
     if (over.item.wheel) over.item.wheel(dy < 0 ? 1 : -1);
     else if (over.item.menu && !over.item.disabled) {
       const choices = over.item.menu.items();
@@ -3487,6 +3733,7 @@ export abstract class PixelScene extends Phaser.Scene {
     const press = this.heldPress();
     this.teardown();
     this.afterRebuild(previous);
+    this.openSlideAgain();
     if (kept) {
       kept.reopen(kept.focus);
       if (this.menu) this.menu.focusBefore = kept.before;
@@ -3505,6 +3752,19 @@ export abstract class PixelScene extends Phaser.Scene {
     const pointer = this.input.activePointer;
     const on = pointer.isDown ? this.buttons.find((b) => b.heldSince === pointer.downTime) : undefined;
     return on ? { on: pressPlace(on), since: pointer.downTime } : null;
+  }
+
+  /** The bar open over the screen before this one was drawn opens again: the next step is pressed where the last one was. */
+  private openSlideAgain(): void {
+    const again = this.slideAgain;
+    this.slideAgain = null;
+    if (!again || performance.now() - again.at > SLIDE_AGAIN_MS || !this.slides.has(again.name)) return;
+    const held = this.input.activePointer.isDown ? again.held : null, waiting = again.held !== null && held === null ? again.held : again.waiting;
+    if (waiting !== null) this.putSlide(again.name, waiting);
+    if (!again.open) return;
+    this.openSlide(again.name, held);
+    // the screen is not a new one to the student: a quick second press counts
+    this.screenOpenedAt = Number.NEGATIVE_INFINITY;
   }
 
   private afterRebuild(previous: { x: number; y: number; width: number; height: number } | null): void {
@@ -3547,6 +3807,10 @@ export abstract class PixelScene extends Phaser.Scene {
   private teardown(): void {
     this.inventoryBand = null;
     this.bookShown = null;
+    const { slide } = this.menu ?? {}, waiting = this.dropSliding(), name = slide?.name ?? waiting?.name;
+    if (name !== undefined) this.slideAgain = { name, at: performance.now(), open: slide !== undefined, held: slide?.held() ?? null, waiting: waiting?.value ?? null };
+    // before the menu closes: a drag given up here has no label left to write its value on
+    this.slides.clear();
     this.closeMenu();
     this.buttons.forEach((b) => b.setFocused(false));
     this.animators = [];

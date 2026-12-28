@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { PIECE_BPM } from '../chart';
 import { BPM_MAX, BPM_MIN } from '../editor/model';
-import { CLICK_MAX, RAMP_MAX_PERCENT, CLICK_MIN, METRONOME_BPM, TEMPO_PERCENT, clampMetronomeBpm, clampTempoPercent } from './practiceSpeed';
+import { CLICK_MAX, RAMP_MAX_PERCENT, CLICK_MIN, METRONOME_BPM, TEMPO_PERCENT, clampMetronomeBpm, clampTempoPercent, stepTempoPercent } from './practiceSpeed';
 
 describe('practice speed ranges', () => {
   it('the tempo percent is 30 to 150 in steps of ten, and a value outside is pulled back in', () => {
@@ -10,6 +10,11 @@ describe('practice speed ranges', () => {
     expect(clampTempoPercent(10)).toBe(30);
     expect(clampTempoPercent(80)).toBe(80);
     expect(clampTempoPercent(400)).toBe(150);
+  });
+
+  it('ft_1_20.AC33 a step goes by ten and stops at the ends, and one up never slows a tempo a ramp took past them', () => {
+    expect([stepTempoPercent(100, 1), stepTempoPercent(100, -1), stepTempoPercent(150, 1), stepTempoPercent(30, -1)]).toEqual([110, 90, 150, 30]);
+    expect([stepTempoPercent(170, 1), stepTempoPercent(170, -1)]).toEqual([170, 150]);
   });
 
   it('the metronome clamps to 30 to 1000 BPM, wider than the click keys, so the fastest piece at its highest ramp keeps its pulse', () => {

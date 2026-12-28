@@ -3,7 +3,7 @@ import { fullAccess } from './fullAccess';
 import type { Piece } from './pieceList';
 import { SHIMMER, shimmerDue, shinesOnStaff, youngFeedbackOf } from '../core/young/shine';
 import { PARTNER_STEPS, firstPartnerStep, hasPartner, nextPartnerTurn, partnerChart, type PartnerTurn } from '../core/backing/accompany';
-import { BAND_LEVELS, bandGain, levelBeside, levelOf, trackAt } from '../core/backing/book';
+import { BAND_LEVELS, bandGain, levelBeside, levelOf, trackAt, type BandLevel } from '../core/backing/book';
 import { chordText } from '../core/backing/chordNames';
 import { songChords } from '../core/backing/songBand';
 import { hasBacking } from '../core/backing/songBacking';
@@ -52,7 +52,7 @@ import { barAtPoint } from '../core/layout/barPick';
 import { TAP_SLIP } from '../core/layout/bubble';
 import { WHEEL_IDLE, wheelTurn, type WheelGesture } from '../core/layout/wheelTurn';
 import { marksToOffer } from '../core/progression/markedBars';
-import { DEFAULT_RAMP, RAMP_CHOICES, RAMP_MAX_PERCENT, TEMPO_PERCENT, clampTempoPercent, cleanLap, NO_LAPS, lapRulesFor, lapsAfterBreak, nextChoice, nextTarget, rampAfterLap, scrollRamp, slowerOffered, streakAfterLap, streakMark, toggleUnit, type LapRules, type LapStreak, type TempoRamp, type Transport, type MetronomePlan, clickBpm, clickPlan, nextLapStartMs, stepClickOffset } from '../core/transport';
+import { DEFAULT_RAMP, RAMP_CHOICES, RAMP_MAX_PERCENT, TEMPO_PERCENT, clampTempoPercent, stepTempoPercent, cleanLap, NO_LAPS, lapRulesFor, lapsAfterBreak, nextChoice, nextTarget, rampAfterLap, scrollRamp, slowerOffered, streakAfterLap, streakMark, toggleUnit, type LapRules, type LapStreak, type TempoRamp, type Transport, type MetronomePlan, clickBpm, clickPlan, nextLapStartMs, stepClickOffset } from '../core/transport';
 import { passGrade } from '../core/scoring/grade';
 import { emptyFreePlay, playedToTheEnd, recordFreePlayNote, recordFreePlayRound, summarizeFreePlay, type FreePlaySession } from '../core/scoring/freePlay';
 import { t, type StringKey } from '../core/text/strings';
@@ -96,7 +96,7 @@ import { HELPER_INKS, type HelperInk } from '../core/layout/helperInk';
 import { BAR_NUMBER_MODES, type BarNumberMode } from '../core/layout/barNumbers';
 import { FOLLOW_DEFAULT } from '../core/layout/staffSettings';
 import { BAR_BUTTON_HEIGHT, BAR_EDGE, BAR_GAP, BUBBLE_X, TITLE_X, TOP_BAR } from './ui/pixel/playBars';
-import { PixelScene, type MenuItem, type StripFree, type ToolbarItem } from './ui/pixel/PixelScene';
+import { PixelScene, SLIDE_TAIL, type MenuItem, type StripFree, type StripSlide, type ToolbarItem } from './ui/pixel/PixelScene';
 import { barsAgainIcon, struckThrough, TOOL_ICONS, valueIcon, type ToolIconId } from './ui/pixel/toolArt';
 import { TRAINER_TOUCHES, type TrainerTouch } from '../core/trainer/touchTrainer';
 import type { PieceTouch } from '../core/trainer/touch';
@@ -221,9 +221,10 @@ const BAR_TYPING_MS = 1200;
 const ANALYZE_WIDTH = 56;
 /** The button is as wide as its label needs, never narrower than ANALYZE_WIDTH: Estonian capitals are longer (ft_0_18.AC6); the label wraps when it is wider than the button less 8. */
 const analyzeWidth = () => Math.max(ANALYZE_WIDTH, measure(drawnText(t('analyze.button'))) + 10);
-/** The tools strip: the - and + buttons of the tempo, the room for "100%" between them, and the space either side of the BPM. */
+/** The tools strip: the tempo's button, and the space either side of the BPM. */
+const TEMPO_WIDTH = 42;
+/** The least width of a value's button on the ramp's strip. */
 const STEP_WIDTH = 14;
-const PERCENT_WIDTH = 26;
 /** The picture buttons of the bars: Wait / Tempo (moved here from the settings, for easier access), Click, the hints. */
 const ICON_WIDTH = 22;
 /** The section button's picture, A | -> | B, is wider. */
@@ -1434,7 +1435,7 @@ export class PracticeScene extends PixelScene {
       if (this.learnedGoOn) {
         if (!playingOn) this.learnedGoOn();
       } else if (this.grindWaits) this.startGrindLap();
-      else if (this.bubbleIsOpen || this.settingIsOpen !== null || this.versionsOpen) this.closeMenu();
+      else if (this.bubbleIsOpen || this.settingIsOpen !== null || this.versionsOpen || this.slideIsOpen) this.closeMenu();
     });
     // Esc first brings the screen back from the focus, before any of its usual meanings (ft_0_09 rule 1)
     this.input.keyboard?.on('keydown-ESC', () => (this.staffFocus ? this.setFocus(false) : this.rampOpen && this.rampShown ? this.toggleRamp() : this.picking ? this.cancelPicking() : this.leave()));
@@ -1502,7 +1503,7 @@ export class PracticeScene extends PixelScene {
         return pointer.x >= r.left && pointer.x < r.right && pointer.y >= r.top && pointer.y < r.bottom;
       });
       // over the band's inventory the wheel is the band's (ft_1_20.AC16)
-      if (dy === 0 || this.pointerOnInventory(pointer)) return;
+      if (dy === 0 || this.slideIsOpen || this.pointerOnInventory(pointer)) return;
       if (hit) hit.scroll(dy < 0 ? 1 : -1);
       // elsewhere the wheel turns the staff's pages, one page a swipe however many steps a touchpad sends: down is the next page
       else if (this.playSession.staffView?.scrolls) {
@@ -2389,21 +2390,17 @@ export class PracticeScene extends PixelScene {
     else loadBand(this.keptBacking, audio);
   }
 
-  /** The band's loudness, beside its switch: a step softer or louder, the level it has now in the picture; dim at its end. */
-  private volumeItem(way: 'softer' | 'louder'): MenuItem {
+  /** The band's loudness on one button beside its switch: a press takes the next of its five steps and begins again after the loudest, the wheel turns it both ways. */
+  private volumeItem(): MenuItem {
     const { audio, profiles } = contextOf(this);
-    const level = levelOf(profiles.backings);
-    const to = levelBeside(profiles.backings, way === 'louder' ? 1 : -1);
-    const label = t(`practice.band.${way}`, { level, most: BAND_LEVELS.length });
-    return {
-      label, icon: TOOL_ICONS[`${way}${level}`], stay: true, tooltip: label, disabled: to === null,
-      onPick: () => {
-        if (to === null) return undefined;
-        const book = { ...profiles.backings, level: to };
-        audio.band.setVolume(bandGain(book));
-        return this.watchSave('backing', profiles.saveBackings(book)).then(() => this.redraw());
-      },
+    const take = (level: BandLevel | null) => {
+      if (level === null) return undefined;
+      const book = { ...profiles.backings, level };
+      audio.band.setVolume(bandGain(book));
+      return this.watchSave('backing', profiles.saveBackings(book)).then(() => this.redraw());
     };
+    const level = levelOf(profiles.backings), label = t('practice.bandVolume', { level, most: BAND_LEVELS.length });
+    return { label, icon: TOOL_ICONS[`volume${level}`], stay: true, tooltip: label, onPick: () => take(levelBeside(profiles.backings, 1) ?? BAND_LEVELS[0]), wheel: (way) => take(levelBeside(profiles.backings, way)) };
   }
 
   private bandUnder(transport: Transport): void {
@@ -3018,9 +3015,9 @@ export class PracticeScene extends PixelScene {
       },
     }))];
     const { settings, keys, items } = this.toolbarButtons;
-    const first = [items[0]?.labelText, t('practice.restart'), '-', '+'], last = [settings?.labelText, keys?.labelText];
+    const first = [items[0]?.labelText, t('practice.restart'), t('practice.percent', { n: Math.round(this.percent) })], last = [settings?.labelText, keys?.labelText];
     const rank = ({ name, twice }: PianoTarget): number => (twice || first.includes(name) ? 0 : last.includes(name) ? 2 : 1);
-    const buttons = all.map((target) => (target.name === '-' || target.name === '+' ? { ...target, stays: true } : target)).sort((a, b) => rank(a) - rank(b));
+    const buttons = [...all].sort((a, b) => rank(a) - rank(b));
     // the bars after them: a bar's note starts the play from it, as two presses on it do (core_03 rule 8)
     return [...buttons, ...this.barTargets()];
   }
@@ -3584,8 +3581,7 @@ export class PracticeScene extends PixelScene {
 
   /**
    * The strip along the foot (ft_1_20, d282): Listen or Stop, the teacher's hat, Start again, the mode (a menu of the four ways to play, and
-   * the auto restart in Tempo mode, the hands, and the touch, ft_1_60), slower, the tempo, faster; More (drawn by the frame) opens the bubble. The tempo cell
-   * shows the percent (its BPM in the tooltip) and a press puts it back to 100. Each cell's word is its label (read by tests).
+   * the auto restart in Tempo mode, the hands, and the touch, ft_1_60), the tempo on one button; More (drawn by the frame) opens the bubble. Each cell's word is its label (read by tests).
    */
   protected override stripActions(): ToolbarItem[] {
     // the check-up is the piece as written: only starting over is left
@@ -3601,9 +3597,6 @@ export class PracticeScene extends PixelScene {
     if (this.learn instanceof TouchSession) return [this.listenAction(), ...this.teacherPlaysAction(), restart, this.touchAction(this.learn), focus];
     if (this.learn) return [this.listenAction(), ...this.teacherPlaysAction(), restart, focus];
     const choice = playChoiceOf(this.modeShown);
-    const bpm = stripBpmLabel(this.chart.tempoMap[0]!.bpm, { tempoMode: this.transport !== null, percent: this.percent, clickOn: this.clickOn, offset: this.clickOffset, beatQuarters: this.beatQuarters });
-    // the wheel over the tempo's cells steps it as - and + do: up is faster
-    const tempoWheel = (direction: 1 | -1) => this.setPercent(this.percent + direction * TEMPO_PERCENT.step);
     return [
       this.listenAction(),
       ...this.teacherPlaysAction(),
@@ -3614,11 +3607,34 @@ export class PracticeScene extends PixelScene {
         // a stray scroll never changes how the student plays: the wheel leaves the mode alone
         menu: { items: () => this.modeChoices(), cell: { w: 22, h: 22 }, columns: MODE_COLUMNS }, wheel: false,
       },
-      { label: '-', icon: TOOL_ICONS.slower, ...this.slowerLook(), disabled: this.percent <= TEMPO_PERCENT.min, onClick: () => this.setPercent(this.percent - TEMPO_PERCENT.step), wheel: tempoWheel },
-      { label: t('practice.percent', { n: Math.round(this.percent) }), tooltip: bpm, keepCase: true, onClick: () => this.setPercent(100), wheel: tempoWheel },
-      { label: '+', icon: TOOL_ICONS.faster, tooltip: t('practice.faster'), disabled: this.percent >= TEMPO_PERCENT.max, onClick: () => this.setPercent(this.percent + TEMPO_PERCENT.step), wheel: tempoWheel },
+      this.tempoAction(),
       focus,
     ];
+  }
+
+  /** The tempo on one button (ft_1_20.AC33): the percent, its BPM in the tooltip, framed while a slower one is offered (core_03 rule 11). */
+  private tempoAction(): ToolbarItem {
+    const offered = this.slowerNow;
+    const bpm = stripBpmLabel(this.chart.tempoMap[0]!.bpm, { tempoMode: this.transport !== null, percent: this.percent, clickOn: this.clickOn, offset: this.clickOffset, beatQuarters: this.beatQuarters });
+    const less = offered === null ? t('practice.slower') : `${t('practice.slower')} ${this.slowerMark(offered)}`;
+    const { min, max, step } = TEMPO_PERCENT;
+    return this.tempoItem(this.percent, hotkeyLabel(offered === null ? bpm : less, 'tempo'), {
+      range: { min, max, step }, next: stepTempoPercent, normal: TEMPO_PERCENT.normal, less, offered: offered !== null, commit: (percent) => this.setPercent(percent),
+    });
+  }
+
+  private tempoItem(percent: number, tooltip: string, slide: Pick<StripSlide, 'range' | 'next' | 'less' | 'commit'> & Partial<Pick<StripSlide, 'normal' | 'offered'>>): ToolbarItem {
+    const format = (value: number) => t('practice.percent', { n: Math.round(value) });
+    return {
+      label: format(percent), value: format(percent), icon: TOOL_ICONS.speed, tooltip, keepCase: true, ...(slide.offered ? { offered: true } : {}), onClick: () => undefined,
+      slide: { name: 'tempo', value: percent, format, says: (value) => `${format(value)}  ${tempoMark((this.chart.tempoMap[0]!.bpm * value) / 100, false, this.beatQuarters)}`, more: t('practice.faster'), ...slide },
+    };
+  }
+
+  /** Shift+T: the tempo's bar, opened or closed; nothing where the play has no tempo to set. */
+  private tempoKey(): void {
+    if (this.slideIsOpen) this.closeMenu();
+    else if (!this.staffFocus) this.openSlide('tempo');
   }
 
   /**
@@ -3701,7 +3717,7 @@ export class PracticeScene extends PixelScene {
     if (this.learn instanceof GrindSession || this.learn instanceof TouchSession) return [...(lanes ? [this.groupItem(t('practice.beatGroup'), TOOL_ICONS.click, [lanes, ...this.beatSwitches()])] : []), hints, staff];
     if (this.learn) return [this.groupItem(t('settings.pageLearn'), TOOL_ICONS.learn, this.learnLook()), ...(lanes ? [this.groupItem(t('practice.beatGroup'), TOOL_ICONS.click, [lanes, ...this.beatSwitches()])] : []), hints, staff];
     const click: MenuItem = { label: t('practice.click'), icon: TOOL_ICONS.click, active: this.clickOn, stay: true, tooltip: this.clickTooltip(), onPick: () => this.toggleClick() };
-    const band: MenuItem[] = this.bandOffered ? [{ label: t('practice.band'), icon: TOOL_ICONS.band, active: this.bandOn, stay: true, tooltip: t('practice.bandTip'), onPick: () => this.toggleBand() }, ...(this.bandOn ? [this.volumeItem('softer'), this.volumeItem('louder')] : [])] : [];
+    const band: MenuItem[] = this.bandOffered ? [{ label: t('practice.band'), icon: TOOL_ICONS.band, active: this.bandOn, stay: true, tooltip: t('practice.bandTip'), onPick: () => this.toggleBand() }, ...(this.bandOn ? [this.volumeItem()] : [])] : [];
     const beat = this.groupItem(t('practice.beatGroup'), TOOL_ICONS.click, [click, ...band, ...(lanes ? [lanes, ...this.beatSwitches()] : [])]);
     // lit while either keeps the time; with the band alone the button wears the band's picture, not a click nobody hears
     const heard = this.clickOn ? { ...beat, active: true } : this.bandOn ? { ...beat, icon: TOOL_ICONS.band, active: true } : beat;
@@ -4443,12 +4459,6 @@ export class PracticeScene extends PixelScene {
     return `${MARK.to}${tempoMark((this.chart.tempoMap[0]!.bpm * percent) / 100, false, this.beatQuarters)}`;
   }
 
-  /** The slower button's tooltip, with the tempo it gives, and its look while that tempo is offered (core_03 rule 11). */
-  private slowerLook(): { tooltip: string; offered: boolean } {
-    const offered = this.slowerNow;
-    return { tooltip: offered === null ? t('practice.slower') : `${t('practice.slower')} ${this.slowerMark(offered)}`, offered: offered !== null };
-  }
-
   /** Art rows of the tools strip, with the ramp strip under it while it is shown. */
   private get toolRows(): number {
     return TOOLS_BAR + (this.rampShown ? RAMP_BAR : 0);
@@ -4532,12 +4542,12 @@ export class PracticeScene extends PixelScene {
     const name = t('practice.section');
     const section: ToolbarItem = { label: name, icon: TOOL_ICONS.section, tooltip: hotkeyLabel(name, 'section'), active: this.picking !== null, onClick: () => (this.picking === null ? this.startPicking() : this.cancelPicking()) };
     if (learn.stage !== 'tempo') return [section];
-    const step = (direction: 1 | -1) => this.restartGrind(learn.withTempo(direction));
+    const range = learn.tempoRange;
     return [
       section,
-      { label: '-', icon: TOOL_ICONS.slower, tooltip: t('practice.slower'), disabled: learn.withTempo(-1) === learn.state, onClick: () => step(-1), wheel: step },
-      { label: t('practice.percent', { n: Math.round(learn.percent) }), tooltip: metronomeMarkText(learn.clickBpm, this.beatQuarters), keepCase: true, onClick: () => undefined, wheel: step },
-      { label: '+', icon: TOOL_ICONS.faster, tooltip: t('practice.faster'), disabled: learn.withTempo(1) === learn.state, onClick: () => step(1), wheel: step },
+      this.tempoItem(learn.percent, hotkeyLabel(metronomeMarkText(learn.clickBpm, this.beatQuarters), 'tempo'), {
+        range, next: (percent, way) => Math.min(range.max, Math.max(range.min, percent + way * range.step)), less: t('practice.slower'), commit: (percent) => this.restartGrind(learn.withTempo(percent)),
+      }),
     ];
   }
 
@@ -4692,11 +4702,8 @@ export class PracticeScene extends PixelScene {
       this.button({ x: place(ICON_WIDTH), y, width: ICON_WIDTH, height: h, label: t('practice.autoReset'), icon: TOOL_ICONS.autoReset, iconOnly: true, tooltip: t('practice.autoReset'), onClick: () => this.toggleAutoReset() })
         .setActive(play.autoReset === true);
     }
-    this.button({ x: place(STEP_WIDTH), y, width: STEP_WIDTH, height: h, label: '-', disabled: this.percent <= TEMPO_PERCENT.min, onClick: () => this.setPercent(this.percent - TEMPO_PERCENT.step) });
-    const percent = this.sceneText(x, y - TEXT_RISE, t('practice.percent', { n: Math.round(this.percent) }), { color: C.white, shadow: C.groove });
-    this.root.add(percent);
-    x += PERCENT_WIDTH + BAR_GAP;
-    this.button({ x: place(STEP_WIDTH), y, width: STEP_WIDTH, height: h, label: '+', disabled: this.percent >= TEMPO_PERCENT.max, onClick: () => this.setPercent(this.percent + TEMPO_PERCENT.step) });
+    const tempo = this.tempoAction();
+    this.mountSlide(this.button({ x: place(TEMPO_WIDTH), y, width: TEMPO_WIDTH, height: h, label: tempo.label, offered: tempo.offered === true, tooltip: tempo.tooltip!, tail: SLIDE_TAIL, onClick: () => this.openSlide('tempo') }), tempo.slide!);
     x += BPM_PAD;
     // the piece's own BPM, in Wait mode too; in Tempo mode the effective BPM follows the percent
     const bpm = this.sceneText(x, y - TEXT_RISE, bpmText, { color: C.white, shadow: C.groove });
@@ -5211,6 +5218,7 @@ export class PracticeScene extends PixelScene {
     fingers: () => this.toggle('fingers'),
     focus: () => this.focusKey(),
     versions: () => this.versionsKey(),
+    tempo: () => this.tempoKey(),
   };
 
   /**

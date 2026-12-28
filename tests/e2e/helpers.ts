@@ -633,6 +633,23 @@ export async function clickButton(page: Page, sceneKey: string, index: number): 
   await page.waitForFunction((f) => window.__game.loop.frame >= f + 2, frame);
 }
 
+/** The strip's tempo button on practice (ft_1_20.AC33), by the percent it shows, as an index in `buttons`. */
+export async function tempoButton(page: Page): Promise<number> {
+  const find = () => page.evaluate(() => (window.__game.scene.getScene('practice').buttons as { labelText: string }[]).findIndex((b) => /^\d+%$/.test(b.labelText)));
+  await expect.poll(find).toBeGreaterThanOrEqual(0);
+  return find();
+}
+
+/** One step of practice's tempo with the wheel over its button; back once the screen plays at the new percent. */
+export async function stepTempo(page: Page, direction: 1 | -1): Promise<void> {
+  const percent = () => page.evaluate(() => window.__game.scene.getScene('practice').percent as number);
+  const before = await percent(), at = await buttonPoint(page, 'practice', await tempoButton(page));
+  await page.mouse.move(at.x, at.y);
+  await page.mouse.wheel(0, -100 * direction);
+  await expect.poll(percent).toBe(before + 10 * direction);
+  await waitForScene(page, 'practice');
+}
+
 /**
  * Presses the button with this label. A screen that reads its saves draws itself again meanwhile, and a button more puts
  * every later one at another index: the point is taken only when the label is still at the same index after it.

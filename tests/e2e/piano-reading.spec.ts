@@ -113,10 +113,14 @@ test('ft_1_90.AC19 a step of the tempo pressed again and again keeps its key on 
   await letGameRun(page, 5, 50);
   const slower = async () => Number(Object.entries((await nav(page, 'practice')).on).find(([, name]) => name === '-')?.[0] ?? 0);
   // the staff that is not the first one
-  for (let i = 0; i < 2; i++) {
+  for (let i = 0; i < 4; i++) {
     await call(page, 'practice');
+    await choose(page, 'practice', /^\d+%$/);
     await expect.poll(slower).toBeGreaterThan(0);
     if ((await slower()) < 60) break;
+    // the lowest key closes the tempo's bar, then puts the notes away
+    await key(page, LOW);
+    await expect.poll(async () => Object.values((await nav(page, 'practice')).on)).not.toContain('-');
     await key(page, LOW);
     await expect.poll(async () => (await nav(page, 'practice')).open).toBe(false);
   }

@@ -6,14 +6,14 @@
  * Keys are physical (`KeyboardEvent.code`). The computer-keyboard piano (`QWERTY_OFFSETS`) is always listening and uses most
  * letters, R among them (F4 one octave down), so R as a plain key must stay a note: the section key is Shift+R. A, F and K are
  * not piano keys and work plain. The click is Shift+M for the same reason (M is a piano key). Its speed is Shift+= (the "+" key) and
- * Shift+-: the plain +/- keys are no piano keys, but they would read as the tempo percent buttons, which are marked + and - too.
+ * Shift+-: the plain +/- keys are no piano keys, but they would read as the tempo percent's, whose bar has a + and a - too; Shift+T opens that bar.
  * The space bar starts the play over from the first bar (`reset`); it has no button (the clean-screen rule).
  */
 
 import { barsNumbered } from '../../core/chart/shortBars';
 import { t, type StringKey } from '../../core/text/strings';
 
-export type HotkeyAction = 'section' | 'noteNames' | 'fingers' | 'click' | 'clickFaster' | 'clickSlower' | 'reset' | 'focus' | 'versions';
+export type HotkeyAction = 'section' | 'noteNames' | 'fingers' | 'click' | 'clickFaster' | 'clickSlower' | 'reset' | 'focus' | 'versions' | 'tempo';
 
 /** Key code and the letter shown in brackets, by action. */
 export const HOTKEYS: Readonly<Record<HotkeyAction, { code: string; letter: string; shift?: boolean; name?: StringKey }>> = {
@@ -29,6 +29,8 @@ export const HOTKEYS: Readonly<Record<HotkeyAction, { code: string; letter: stri
   focus: { code: 'KeyK', letter: 'K' },
   /** The versions of the song, opened and closed (ft_1_80 rule 4); V alone is a piano key. */
   versions: { code: 'KeyV', letter: 'Shift+V', shift: true },
+  /** The tempo's bar, opened and closed (ft_1_20.AC33); T alone is a piano key. */
+  tempo: { code: 'KeyT', letter: 'Shift+T', shift: true },
 };
 
 /** The action a key code triggers, or null. */

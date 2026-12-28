@@ -88,6 +88,9 @@ test('ft_1_90.AC11 the tempo is stepped twice with the notes still up, then the 
   const percent = () => page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { percent: number }).percent);
   const before = await percent();
   await call(page, 'practice');
+  // the tempo's button opens its bar, whose minus and plus have notes
+  await choose(page, 'practice', /^\d+%$/);
+  await expect.poll(async () => Object.values((await nav(page, 'practice')).on)).toContain('-');
   await choose(page, 'practice', /^-$/);
   await expect.poll(percent).toBeLessThan(before);
   const once = await percent();
@@ -95,6 +98,9 @@ test('ft_1_90.AC11 the tempo is stepped twice with the notes still up, then the 
   await choose(page, 'practice', /^-$/);
   await expect.poll(percent).toBeLessThan(once);
   await expect.poll(async () => (await nav(page, 'practice')).open).toBe(true);
+  // the lowest key closes the bar, then puts the notes away
+  await key(page, LOW);
+  await expect.poll(async () => Object.values((await nav(page, 'practice')).on)).toContain('Start again');
   await key(page, LOW);
   await expect.poll(async () => (await practice(page)).paused).toBe(false);
   const [note] = (await practice(page)).awaiting;

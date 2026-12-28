@@ -23,6 +23,11 @@ export function clampTempoPercent(percent: number): number {
   return Math.max(TEMPO_PERCENT.min, Math.min(TEMPO_PERCENT.max, percent));
 }
 
+/** One step faster (1) or slower (-1); a tempo a ramp took past the range (`RAMP_MAX_PERCENT`) is never made slower by a step up. */
+export function stepTempoPercent(percent: number, direction: 1 | -1): number {
+  return direction === 1 && percent >= TEMPO_PERCENT.max ? percent : clampTempoPercent(percent + direction * TEMPO_PERCENT.step);
+}
+
 /** The lowest and highest BPM the metronome clicks at, whatever it is asked. */
 export const METRONOME_BPM = { min: PIECE_BPM.min, max: (PIECE_BPM.max * RAMP_MAX_PERCENT) / 100 } as const;
 

@@ -1,6 +1,6 @@
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { activeScene, buttonPoint, clickButton, clickToolbar, expectNoErrors, misplacedWriting, openBubbleFromMore, openGame, sceneButton, waitForScene } from './helpers';
+import { activeScene, buttonPoint, clickButton, clickToolbar, expectNoErrors, misplacedWriting, openBubbleFromMore, openGame, sceneButton, waitForScene, stepTempo } from './helpers';
 
 /**
  * The frame of every screen but the teacher's (ft_1_20, d282): a slim strip of pinned actions at the foot only where a screen
@@ -262,11 +262,9 @@ test.describe('the screens\' buttons in the strip and the bubble (ft_1_20.AC8)',
       const s = window.__game.scene.getScene('practice') as unknown as { percent: number; listening: boolean; hints: { noteNames: boolean }; clickOn: boolean };
       return { percent: s.percent, listening: s.listening, names: s.hints.noteNames, click: s.clickOn };
     });
-    // the tempo cells: slower, the percent (a press puts it back to 100), faster
-    await press(page, 'practice', '-');
-    await expect.poll(async () => (await state()).percent).toBe(90);
-    await press(page, 'practice', '90%');
-    await expect.poll(async () => (await state()).percent).toBe(100);
+    // the tempo is one button (ft_1_20.AC33)
+    await stepTempo(page, -1);
+    expect((await state()).percent).toBe(90);
     // the preferences are on the settings bar (ft_1_20.AC31): each opens above its button and stays open
     await clickButton(page, 'practice', await sceneButton(page, 'practice', 'Note names'));
     await expect.poll(async () => (await state()).names).toBe(true);
