@@ -5,7 +5,7 @@ import { directionsIn } from './directions.ts';
 import { dynamicsBefore } from './dynamics.ts';
 import { markLeft } from './loudness.ts';
 import { chartSchema, type Chart } from './schema.ts';
-import { printedBar } from './time.ts';
+import { printedBar } from './shortBars.ts';
 
 /** Keep the map entries that apply from `offset` to `end`: the one in force at `offset` becomes tick 0, later ones move back. */
 function shiftMap<T extends { tick: number }>(map: readonly T[], offset: number, end: number): T[] {

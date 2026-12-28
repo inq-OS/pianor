@@ -1,6 +1,6 @@
 // Covers ft_1_59.AC7: a book number's printed repeats, where it enters the game.
 import { describe, expect, it } from 'vitest';
-import { parseChart, unrollRepeats } from '../chart';
+import { parseChart, printedNumbers, unrollRepeats } from '../chart';
 import { chartFromAbc } from '../../../tests/helpers/charts';
 import { withPrintedFine, withPrintedRepeats, type PrintedRepeats } from './printedRepeats';
 
@@ -17,7 +17,6 @@ describe('the printed repeats of a book number (ft_1_59 rule 2)', () => {
   it('ft_1_59.AC7 puts the repeat signs back at the bar lines, so the page is as printed and the bars are played twice', () => {
     const r = done(withPrintedRepeats(chart('C4 | D4 | E4 | F4 |'), '1-2,3-4'));
     expect(r.chart.repeats).toEqual([{ startBar: 0, endBar: 1 }, { startBar: 2, endBar: 3 }]);
-    expect(r.writtenOut).toBe(false);
     expect(r.chart.bars).toHaveLength(4);
     expect(heard(r)).toBe('CDCDEFEF');
   });
@@ -32,13 +31,13 @@ describe('the printed repeats of a book number (ft_1_59 rule 2)', () => {
     expect(heard(withPrintedRepeats(chart('C4 | D4 | E4 | F4 | G4 |'), '1-3|4-5'))).toBe('CDECFG');
   });
 
-  it('ft_1_59.AC7 plays out a number whose repeat signs stand inside a bar, every bar whole again', () => {
+  it('ft_1_59.AC7 cuts a bar in two where the repeat signs stand inside it, and plays both parts twice', () => {
     // a beat before the first bar, and before the second half: the signs stand after the third beat of bars 2 and 4
     const r = done(withPrintedRepeats(chart('G | C4 | D3 A | E4 | F3 |'), '0-2,2-4'));
-    expect(r.writtenOut).toBe(true);
-    expect(r.chart.repeats).toBeUndefined();
+    expect(r.chart.repeats).toEqual([{ startBar: 0, endBar: 2 }, { startBar: 3, endBar: 5 }]);
+    expect(printedNumbers(r.chart)).toEqual([0, 1, 2, 2, 3, 4]);
     expect(heard(r)).toBe('GCDGCDAEFAEF');
-    expect(r.chart.bars.map((b) => (b.endTick - b.startTick) / 480)).toEqual([1, 4, 4, 4, 4, 4, 4, 4, 3]);
+    expect(r.chart.bars.map((b) => (b.endTick - b.startTick) / 480)).toEqual([1, 4, 3, 1, 4, 3]);
     expect(r.chart.notes.every((n) => n.tick >= r.chart.bars[n.bar]!.startTick && n.tick < r.chart.bars[n.bar]!.endTick)).toBe(true);
   });
 
@@ -82,10 +81,10 @@ describe('the printed repeats of a book number (ft_1_59 rule 2)', () => {
     expect(heard(r)).toBe('GCDAEEFGCD');
   });
 
-  it('core_09.AC115 plays out a minuet and trio whose repeat signs stand inside bars, and the minuet once more', () => {
+  it('core_09.AC116 plays a minuet and trio whose repeat signs stand inside bars, and the minuet once more', () => {
     const r = done(withPrintedRepeats(chart('G | C4 | D3 A | E4 | F3 |'), '0-2,2-4', 2));
-    expect([r.writtenOut, r.chart.roadMap, r.chart.repeats]).toEqual([true, undefined, undefined]);
+    expect(r.chart.roadMap).toEqual([{ sign: 'fine', bar: 2 }, { sign: 'D.C. al Fine', bar: 5 }]);
     expect(heard(r)).toBe('GCDGCDAEFAEFGCD');
-    expect(r.chart.bars.map((b) => (b.endTick - b.startTick) / 480)).toEqual([1, 4, 4, 4, 4, 4, 4, 4, 4, 4, 3]);
+    expect(r.chart.bars.map((b) => (b.endTick - b.startTick) / 480)).toEqual([1, 4, 3, 1, 4, 3]);
   });
 });

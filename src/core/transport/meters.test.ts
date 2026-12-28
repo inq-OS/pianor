@@ -1,6 +1,6 @@
 // A meter change inside a piece in time (core_09.AC78): the click, the beat lane and a learning run's pace follow each bar's meter.
 import { describe, expect, it } from 'vitest';
-import type { Chart } from '../chart';
+import { unrollRepeats, type Chart } from '../chart';
 import { WaitMode } from '../judge/wait';
 import { laneDots } from '../layout/beatLane';
 import { layoutStaff } from '../layout/staff';
@@ -29,6 +29,16 @@ describe('a meter change in time (core_09.AC78)', () => {
     expect([0, 1, 2, 3, 4, 5, 6].map((n) => clickTimeMs(plan, n))).toEqual([0, 500, 1000, 1500, 2000, 2750, 3500]);
     expect(t.timeOfTick(chart.bars[1]!.startTick)).toBe(2000);
     expect(t.timeOfTick(chart.bars[2]!.startTick)).toBe(3500);
+  });
+
+  it('core_09.AC116 the click counts each bar from its own first beat where only the second part has a pick-up', () => {
+    const t = new Transport(unrollRepeats(chartOf('|: c6 | d6 :|: e2 | f6 | g4 :|', '3/4')).chart, { countInBars: 1 });
+    t.start(0);
+    // three clicks of count-in, four bars of three, the pick-up, and one again at the next bar line; from there on every bar is whole
+    expect(t.metronome()!.changes).toEqual([{ beat: 16, beatsPerBar: 3, beatQuarters: 1 }]);
+    const even = new Transport(unrollRepeats(chartOf('|: G2 | c6 | d4 :|: e2 | f6 | g4 :|', '3/4')).chart, { countInBars: 1 });
+    even.start(0);
+    expect(even.metronome()!.changes).toBeUndefined();
   });
 
   it('core_09.AC78 a click switched on mid-piece joins on the next beat of the bar it is in', () => {

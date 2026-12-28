@@ -30,7 +30,7 @@ import Phaser from 'phaser';
 import { strokePolyline } from './ui/staff/polyline';
 import { DIGITS } from './ui/staff/glyphs';
 import { drawArticulation, drawHairpin } from './ui/staff/markDraw';
-import { firstPrintedBar, levelsFileSchema, lastSoundMs, playbackNotes, staffPosition, OCTAVE_LINES, type OctaveLine, type Chart, type LevelDefinition, type Step } from '../core/chart';
+import { printedNumbers, levelsFileSchema, lastSoundMs, playbackNotes, staffPosition, OCTAVE_LINES, type OctaveLine, type Chart, type LevelDefinition, type Step } from '../core/chart';
 import { toChart } from '../core/editor/chart';
 import { autoFingers } from '../core/editor/fingers';
 import levelsJson from '../../content/curriculum/levels.json';
@@ -4273,7 +4273,7 @@ export class EditorScene extends PixelScene {
    * pick-up is bar 0, as printed (core_09.AC25).
    */
   private shownNumbers(chart: Chart): BarNumber[] {
-    return barNumbersToShow('every', chart.bars.length, 0, firstPrintedBar(chart));
+    return barNumbersToShow('every', chart.bars.length, 0, printedNumbers(chart));
   }
 
   /** The bubble of a time signature, a key signature or a bar's number: the time or the key is changed where it is written, or from any bar's number (ft_1_02d.AC39, core_09.AC109). */

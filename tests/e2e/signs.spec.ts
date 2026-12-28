@@ -1,4 +1,4 @@
-// Covers core_09.AC47, core_09.AC48, core_09.AC84, core_09.AC86, core_09.AC87, core_09.AC88, core_09.AC101 to core_09.AC104, core_09.AC113, core_09.AC115.
+// Covers core_09.AC47, core_09.AC48, core_09.AC84, core_09.AC86, core_09.AC87, core_09.AC88, core_09.AC101 to core_09.AC104, core_09.AC113, core_09.AC115, core_09.AC116.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { expectNoErrors, openGame, openPiece, playOnTheClock, playWithVirtualPiano, results, toScoreScreen } from './helpers';
@@ -104,6 +104,25 @@ test.describe('signs on the staff (core_09)', () => {
     const at = await page.evaluate(() => window.__game.scene.getScene('practice').playSession.chart.notes.map((n: { midi: number; tick: number }) => [n.tick, n.midi]) as [number, number][]);
     // eight bars, then the pick-up, three bars and the two beats up to the Fine
     expect(at.at(-1)![0]).toBe((24 + 1 + 9) * 480);
+    await playWritten(page);
+    expect(await results(page)).toMatchObject({ mistakes: 0 });
+    expectNoErrors(errors);
+  });
+
+  test('(core_09.AC116) a bar cut in two by its repeat signs has one number, and both parts are played twice from their pick-ups', async ({ page }) => {
+    const errors = await openGame(page);
+    await page.evaluate(() => window.__game.registry.get('context').profiles.updateBarNumberSettings({ mode: 'every' }));
+    await openPiece(page, 'Half Bar Sampler');
+    const staff = await page.evaluate(() => {
+      const { layout, barNumbers } = window.__game.scene.getScene('practice').playSession.staffView as unknown as { layout: { repeatSigns: { side: string }[] }; barNumbers: { index: number; number: number }[] };
+      return { signs: layout.repeatSigns.map((r) => r.side), numbers: barNumbers.map((n) => `${n.index}:${n.number}`) };
+    });
+    expect(staff.signs).toEqual(['end', 'start', 'end']);
+    expect(staff.numbers).toEqual(['0:0', '1:1', '2:2', '3:3', '4:4', '6:5', '7:6', '8:7', '9:8']);
+    if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+    // four bars twice, four bars twice, and the first four once more
+    const end = await page.evaluate(() => window.__game.scene.getScene('practice').playSession.chart.bars.at(-1).endTick as number);
+    expect(end).toBe((12 * 5) * 480);
     await playWritten(page);
     expect(await results(page)).toMatchObject({ mistakes: 0 });
     expectNoErrors(errors);

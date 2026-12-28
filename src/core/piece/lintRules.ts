@@ -1,4 +1,4 @@
-import { OWN_PIECE_LICENSE, PPQ, inMeterNotes, meterName, meterNotes, pickupTicks, printedBar, ticksPerBar, noteLengthOf, leaningOf, tupletOf, writtenDurOf, diatonicIndex, midiToSpelling, noteName, type Chart, type ChartNote, type ChartRest, type LevelDefinition, type PieceMeta } from '../chart/index.ts';
+import { OWN_PIECE_LICENSE, PPQ, inMeterNotes, meterName, meterNotes, misfitBars, partedBars, pickupTicks, printedBar, printedNumbers, ticksPerBar, noteLengthOf, leaningOf, tupletOf, writtenDurOf, diatonicIndex, midiToSpelling, noteName, type Chart, type ChartNote, type ChartRest, type LevelDefinition, type PieceMeta } from '../chart/index.ts';
 import type { StyleList } from '../properties/styles.ts';
 import { keyAlters, keyAt, homeStep } from '../chart/key.ts';
 import type { SourceLocation } from './compile.ts';
@@ -78,10 +78,11 @@ function checkMeterHandsClefs({ chart, level, playTracks, error }: LintContext):
 
 /**
  * Every bar has its length and every voice fills it exactly (guards charts that did not come from the compiler): a whole
- * bar, except a pick-up first and then a last bar that makes up the rest of that bar (d120).
+ * bar, except a pick-up first and then a last bar that makes up the rest of that bar (d120), in the whole
+ * piece or in a repeated part (core_09.AC116).
  */
 function checkBarsFilled({ chart, error }: LintContext): void {
-  const pickup = pickupTicks(chart.bars, chart.meterMap, chart.ppq);
+  const pickup = pickupTicks(chart.bars, chart.meterMap, chart.ppq), misfits = new Set(misfitBars(partedBars(chart)));
   for (const bar of chart.bars) {
     const m = [...chart.meterMap].reverse().find((c) => c.tick <= bar.startTick) ?? chart.meterMap[0]!;
     const full = ticksPerBar(m, chart.ppq);
@@ -89,7 +90,7 @@ function checkBarsFilled({ chart, error }: LintContext): void {
     const last = bar.index === chart.bars.length - 1 && bar.index > 0;
     const expected = bar.index === 0 && pickup > 0 ? pickup : last && pickup > 0 ? full - pickup : full;
     const length = barLength(chart, bar.index);
-    if (length === expected) continue;
+    if (length === expected || (length < full && !misfits.has(bar.index))) continue;
     // counted in the time signature's own note: beats in x/4, eighths in x/8, halves in 2/2 (core_09.AC72)
     const why = last && pickup > 0 ? `with a pick-up of ${inMeterNotes(pickup, m)} the last bar needs ${fmt(meterNotes(expected, m))}, so the two make one ${meter} bar` : `${meter} needs ${fmt(meterNotes(expected, m))}`;
     error('bar-length', `this bar is ${inMeterNotes(length, m)} long but ${why}`, { bar: bar.index });
@@ -214,8 +215,8 @@ function checkHandsTogether({ level, playTracks, playNotes, error }: LintContext
 
 /** Length of the piece and of its phrases. */
 function checkLengths({ chart, level, metaFile, error, warn }: LintContext): void {
-  // a pick-up and the last bar make one whole bar (d120), so they count as one
-  const barCount = chart.bars.length - (pickupTicks(chart.bars, chart.meterMap, chart.ppq) > 0 ? 1 : 0);
+  // a pick-up and the last bar make one whole bar (d120), so they count as one, and so do the halves of a bar
+  const barCount = printedNumbers(chart).at(-1)!;
   if (barCount < level.bars.min || barCount > level.bars.max) {
     error('piece-length', `the piece has ${barCount} bars; level ${level.level} needs ${level.bars.min} to ${level.bars.max}`);
   }

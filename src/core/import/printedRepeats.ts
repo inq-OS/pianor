@@ -1,16 +1,15 @@
 /**
  * The repeats a book prints, put back where a number enters the game (ft_1_59 rule 2): the corpus holds every printed bar
  * once and names the repeated ones in the meta (core_08 rule 19). A repeat between bar lines gets its signs back, so the
- * page is as printed and the game plays it twice; signs inside a bar, which no bar line of the game can carry, are played out. Pure.
+ * page is as printed and the game plays it twice; where the signs stand inside a bar, the bar is cut in two there (core_09.AC116). Pure.
  */
-import { unrollRepeats } from '../chart/repeats.ts';
+import { withoutBarSigns } from '../chart/barSigns.ts';
 import { roadProblem, upbeatProblem } from '../chart/roadMap.ts';
 import type { Chart } from '../chart/schema.ts';
 import { meterAt, pickupTicks, ticksPerBar } from '../chart/time.ts';
 
 export type PrintedRepeats =
-  /** `writtenOut`: the bars are played out one after the other, so there are more of them than in the print. */
-  | { ok: true; chart: Chart; writtenOut: boolean }
+  | { ok: true; chart: Chart }
   | { ok: false; reason: string };
 
 /** One repeat as the meta writes it: printed bars, and the last bar of its second ending. */
@@ -34,7 +33,7 @@ function readSpans(text: string): Span[] | string {
   return spans;
 }
 
-/** `chart` with the repeats `text` names ("1-8,9-16": printed bars, 0 the pick-up; "0-8,8-16": the signs stand inside bar 8, as long before its end as the pick-up). Repeats inside a bar are played out, and so is a D.C. al Fine to bar `fine` beside them. */
+/** `chart` with the repeats `text` names ("1-8,9-16": printed bars, 0 the pick-up; "0-8,8-16": the signs stand inside bar 8, as long before its end as the pick-up). A bar with signs inside is cut in two there, and so is the bar `fine` of a D.C. al Fine beside them. */
 export function withPrintedRepeats(chart: Chart, text: string, fine?: number): PrintedRepeats {
   const no = (reason: string): PrintedRepeats => ({ ok: false, reason });
   const spans = readSpans(text);
@@ -52,14 +51,14 @@ export function withPrintedRepeats(chart: Chart, text: string, fine?: number): P
     if (pickup === 0) return no(`"${text}" repeats from inside a bar, but there is no pick-up to say where in it`);
     if (!spans.every(insideBar) || spans.some((s) => s.second)) return no(`"${text}" mixes repeats inside a bar with others`);
     if (fine !== undefined && (fine < 1 || fine >= last)) return no(`the Fine at bar ${fine}: there are ${last} bars`);
-    return playedOut(chart, spans, pickup, fine);
+    return cutAtSigns(chart, spans, pickup, fine);
   }
   const index = (bar: number) => bar - 1 + first;
   const repeats = spans.map(({ from, to, second }) => ({
     startBar: index(from), endBar: index(to),
     ...(second ? { endings: { first: { startBar: index(to - (second.to - second.from)), endBar: index(to) }, second: { startBar: index(second.from), endBar: index(second.to) } } } : {}),
   }));
-  return { ok: true, chart: { ...chart, repeats }, writtenOut: false };
+  return { ok: true, chart: { ...chart, repeats } };
 }
 
 /**
@@ -71,11 +70,11 @@ export function withPrintedFine(chart: Chart, fine: number): PrintedRepeats {
   const pickup = pickupTicks(chart.bars, chart.meterMap);
   const roadMap: Chart['roadMap'] = [pickup > 0 ? { sign: 'fine', bar: fine, upbeat: pickup } : { sign: 'fine', bar: fine - 1 }, { sign: 'D.C. al Fine', bar: chart.bars.length - 1 }];
   const reason = roadProblem(roadMap, chart.repeats, chart.bars.length) ?? upbeatProblem({ ...chart, roadMap });
-  return reason === undefined ? { ok: true, chart: { ...chart, roadMap }, writtenOut: false } : { ok: false, reason: `the Fine at bar ${fine}: ${reason}` };
+  return reason === undefined ? { ok: true, chart: { ...chart, roadMap } } : { ok: false, reason: `the Fine at bar ${fine}: ${reason}` };
 }
 
-/** The number with its repeats inside a bar played out: each such bar cut at its sign, the stretches played twice, then once more to the *Fine* at bar `fine`, the halves joined again. */
-function playedOut(chart: Chart, spans: readonly Span[], pickup: number, fine?: number): PrintedRepeats {
+/** The number with its repeats inside a bar: each such bar cut in two at its sign, the second half the pick-up of the next part, and so the bar of the *Fine*. */
+function cutAtSigns(chart: Chart, spans: readonly Span[], pickup: number, fine?: number): PrintedRepeats {
   const full = (tick: number) => ticksPerBar(meterAt(chart.meterMap, tick), chart.ppq);
   // printed bar n is bar n of the chart, as the pick-up is bar 0; a short last bar ends at its sign
   const cuts = new Map([...spans.map(({ to }) => to), ...(fine === undefined ? [] : [fine])].flatMap((to) => {
@@ -83,19 +82,18 @@ function playedOut(chart: Chart, spans: readonly Span[], pickup: number, fine?: 
     return bar.endTick - bar.startTick === full(bar.startTick) ? [[to, bar.endTick - pickup] as const] : [];
   }));
   for (const [bar, at] of cuts) {
-    if (chart.notes.some((n) => n.tick < at && n.tick + n.dur > at)) return { ok: false, reason: `a note sounds over the repeat sign inside bar ${bar}` };
+    if (chart.notes.some((n) => n.tick < at && (n.tick + n.dur > at || (n.tick + n.dur === at && n.tieNext)))) return { ok: false, reason: `a note sounds over the repeat sign inside bar ${bar}` };
   }
   const at = [...cuts.values()];
   const bars = chart.bars.flatMap(({ startTick, endTick }, i) => {
     const cut = cuts.get(i);
     return cut === undefined ? [{ startTick, endTick }] : [{ startTick, endTick: cut }, { startTick: cut, endTick }];
   }).map((b, index) => ({ index, ...b }));
-  const barOf = (all: Chart['bars'], tick: number) => all.findIndex((b) => tick >= b.startTick && tick < b.endTick);
+  const placed = <T extends { tick: number }>(xs: readonly T[]) => xs.map((x) => ({ ...x, bar: bars.findIndex((b) => x.tick >= b.startTick && x.tick < b.endTick) }));
   const rests = chart.rests.flatMap((r) => {
     const cut = at.find((c) => r.tick < c && r.tick + r.dur > c);
     return cut === undefined ? [r] : [{ ...r, dur: cut - r.tick }, { ...r, tick: cut, dur: r.tick + r.dur - cut }];
   });
-  const placed = <T extends { tick: number }>(all: Chart['bars'], xs: readonly T[]) => xs.map((x) => ({ ...x, bar: barOf(all, x.tick) }));
   let from = 0;
   const repeats = spans.map(({ to }) => {
     const endTick = cuts.get(to) ?? chart.bars[to]!.endTick, startBar = from, endBar = bars.findIndex((b) => b.endTick === endTick);
@@ -105,15 +103,10 @@ function playedOut(chart: Chart, spans: readonly Span[], pickup: number, fine?: 
   const roadMap: Chart['roadMap'] = fine === undefined ? undefined : [{ sign: 'fine', bar: bars.findIndex((b) => b.endTick === cuts.get(fine)) }, { sign: 'D.C. al Fine', bar: bars.length - 1 }];
   const lost = roadProblem(roadMap ?? [], repeats, bars.length);
   if (lost !== undefined) return { ok: false, reason: `the Fine at bar ${fine}: ${lost}` };
-  const played = unrollRepeats({ ...chart, bars, notes: placed(bars, chart.notes), rests: placed(bars, rests), phrases: [], repeats, ...(roadMap ? { roadMap } : {}) }).chart;
-  const joined: Chart['bars'] = [];
-  for (const { startTick, endTick } of played.bars) {
-    const before = joined.at(-1), whole = ticksPerBar(meterAt(played.meterMap, startTick), played.ppq);
-    const halves = before && before.endTick - before.startTick < whole && endTick - startTick < whole && endTick - before.startTick === whole;
-    if (halves) before.endTick = endTick;
-    else joined.push({ index: joined.length, startTick, endTick });
-  }
-  // the keys a chart does without are left out, not undefined, so it compares and writes as any chart
-  const out = Object.fromEntries(Object.entries(played).filter(([, v]) => v !== undefined)) as Chart;
-  return { ok: true, chart: { ...out, bars: joined, notes: placed(joined, played.notes), rests: placed(joined, played.rests) }, writtenOut: true };
+  // a phrase is named by printed bars, so its own ends say on which side of a cut they lie
+  const toBar = (bar: number, end: boolean) => bars.findIndex((b) => (end ? b.endTick === (cuts.get(bar) ?? chart.bars[bar]!.endTick) : b.startTick === (cuts.get(bar - 1) ?? chart.bars[bar]!.startTick)));
+  const phrases = chart.phrases.map((p) => ({ ...p, startBar: toBar(p.startBar, false), endBar: toBar(p.endBar, true) }));
+  // a slur over the sign cannot be played into the repeat: it goes
+  const slurs = chart.slurs?.filter((x) => !at.some((c) => x.startTick < c && x.endTick >= c));
+  return { ok: true, chart: { ...withoutBarSigns(chart), bars, notes: placed(chart.notes), rests: placed(rests), phrases, repeats, ...(slurs ? { slurs } : {}), ...(roadMap ? { roadMap } : {}) } };
 }

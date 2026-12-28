@@ -121,8 +121,8 @@ export function piecesPlugin(piecesDir = 'content/pieces', levelsPath = 'content
       }
       diagnostics.push(...made.check.diagnostics.map((d) => ({ ...d, file: `${corpusDir}/${piece.book}/${d.file}` })), ...made.left.map((message) => ({ severity: 'warning' as const, file, message })));
       const meta = placedMeta(piece, made, ctx), { chart } = made.check.compiled;
-      if (!made.check.ok || !made.scored || !meta || !chart || places.has(placeKey(meta))) continue;
-      found.push({ meta, chart, difficulty: shownPoints(meta.difficulty, difficultyOf(made.scored), outside.get(meta.id)) });
+      if (!made.check.ok || !meta || !chart || places.has(placeKey(meta))) continue;
+      found.push({ meta, chart, difficulty: shownPoints(meta.difficulty, difficultyOf(chart), outside.get(meta.id)) });
     }
     return { pieces: found, diagnostics };
   };

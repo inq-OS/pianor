@@ -2,7 +2,7 @@
  * The facts of a passage as text (core_25 rule 6): bar by bar the chord, each note of the tune with its place and length, what it
  * does against the chord and what it rubs against, so a reviewer judges music and never works out an interval. Pure.
  */
-import { printedBar } from '../chart/time.ts';
+import { printedBar } from '../chart/shortBars.ts';
 import { nameOf, sameChord, type Read } from './findings.ts';
 import { homeClasses, romanOf } from './harmony.ts';
 import { barStart, pitchClass, type Heard } from './sounding.ts';
