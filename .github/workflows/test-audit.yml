@@ -41,8 +41,8 @@ jobs:
       # finishing in six hours. So the files are timed first, and the areas leave the slow ones out.
       - id: slow
         run: |
-          npm run test:audit:times
-          echo "slow=$(cat test-logs/test-audit/slow-files.json)" >> "$GITHUB_OUTPUT"
+          npm run test:audit:times || echo "::warning::a test failed while the files were timed; the areas run all the same"
+          echo "slow=$(cat test-logs/test-audit/slow-files.json || true)" >> "$GITHUB_OUTPUT"
 
   coverage:
     name: per-test coverage

@@ -21,7 +21,7 @@
     "test:long": "vitest run tools/import/clean.realScans.test.ts tools/import/clean.regression.test.ts src/core/templates/instantiate.test.ts src/core/autoplay/rhythmTaps.test.ts tests/content/humming.test.ts src/core/learn/noteLoop.test.ts src/core/autoplay/sweep.test.ts tests/content/exchange.test.ts src/core/judge/humanPlay.test.ts tools/analysis/steadinessFit.test.ts",
     "test:art": "vitest run tools/art/pictureRules.test.ts tools/art/oneSkyOneSea.test.ts Picture.test.ts puuvaim.test.ts",
     "test:audit:coverage": "vitest run --config tools/test-audit/vitest.config.ts --exclude tools/art/pictureRules.test.ts --exclude tools/art/oneSkyOneSea.test.ts --exclude \"src/game/ui/pixel/keri/*Picture.test.ts\" --exclude src/game/ui/pixel/keri/puuvaim.test.ts --exclude tools/import/clean.realScans.test.ts --exclude tools/import/clean.regression.test.ts --exclude src/core/templates/instantiate.test.ts --exclude src/core/autoplay/rhythmTaps.test.ts --exclude tests/content/humming.test.ts",
-    "test:audit:times": "vitest run --config tools/test-audit/vitest.mutants.config.ts --reporter=./tools/test-audit/fileTimes.ts",
+    "test:audit:times": "vitest run --config tools/test-audit/vitest.mutants.config.ts --reporter=default --reporter=./tools/test-audit/fileTimes.ts",
     "test:audit:mutants": "tsx tools/test-audit/mutants-cli.ts",
     "test:audit:report": "tsx tools/test-audit/report-cli.ts",
     "test:e2e": "playwright test",
