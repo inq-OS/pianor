@@ -70,7 +70,7 @@ export function openPieceId(book: string, number: number): string {
 }
 
 /** Phrases of four bars, as the typed pieces have them; a last bar left alone joins the phrase before it. */
-function phrasesOf(bars: number): { name: string; bars: [number, number] }[] {
+export function phrasesOf(bars: number): { name: string; bars: [number, number] }[] {
   const phrases: { name: string; bars: [number, number] }[] = [];
   for (let start = 1; start <= bars; ) {
     let end = Math.min(start + 3, bars);

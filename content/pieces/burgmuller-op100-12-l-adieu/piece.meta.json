@@ -64,7 +64,10 @@
     "kind": "import",
     "params": {
       "format": "musicxml",
-      "file": "burgmuller-op100-12-l-adieu.xml"
+      "file": "burgmuller-op100-12-l-adieu.xml",
+      "book": "burgmuller-op100",
+      "number": 12,
+      "part": 1
     }
   }
 }

@@ -13,26 +13,26 @@
  * sign) is written as a whole bar with rests; each with a warning (ft_Y_04.AC31).
  */
 import { bpmAt, tempoMapWith, wordKind } from '../chart/words.ts';
-import { METERS, PPQ, meterAt, meterName, meterText, ticksPerBar, type Meter } from '../chart/time';
-import { printedAccidentals, type KeyEntry } from '../chart/key';
-import { abcPitch, type Clef } from '../chart/pitch';
-import { MAX_GRACE_GROUP, type Chart, type ChartNote, type ChartTuplet } from '../chart/schema';
-import { slidesTo } from '../chart/glissando';
-import { foldLeaning } from '../chart/leaning';
-import { startsTuplet, tupletOf } from '../chart/tuplets';
-import { chordSymbols, isChordSymbol } from '../chart/chordSymbols';
-import { isOctaveLine } from '../chart/octaveLines';
-import { isPedal } from '../chart/pedal';
-import { isHairpin, SPAN_DECORATION, type Direction, type Hairpin } from '../chart/directions';
-import { ORNAMENT_DECORATION } from '../chart/ornaments';
-import { ARTICULATION_DECORATION, sortedMarks } from '../chart/articulations';
-import { drawnRestRuns, repeatedBars, type BarRepeat, type RestRun } from '../chart/barSigns';
-import { abcRoadSign, atBarStart, type RoadMark } from '../chart/roadMap';
-import { abcBarLine } from '../editor/repeats';
-import { abcKey } from '../editor/key';
-import { cleanTitle } from '../editor/abc';
-import { beatOf, problemLabel, type ImportProblem } from '../editor/fromChart';
-import type { EditorHand } from '../editor/model';
+import { METERS, PPQ, meterAt, meterName, meterText, ticksPerBar, type Meter } from '../chart/time.ts';
+import { printedAccidentals, type KeyEntry } from '../chart/key.ts';
+import { abcPitch, type Clef } from '../chart/pitch.ts';
+import { MAX_GRACE_GROUP, type Chart, type ChartNote, type ChartTuplet } from '../chart/schema.ts';
+import { slidesTo } from '../chart/glissando.ts';
+import { foldLeaning } from '../chart/leaning.ts';
+import { startsTuplet, tupletOf } from '../chart/tuplets.ts';
+import { chordSymbols, isChordSymbol } from '../chart/chordSymbols.ts';
+import { isOctaveLine } from '../chart/octaveLines.ts';
+import { isPedal } from '../chart/pedal.ts';
+import { isHairpin, SPAN_DECORATION, type Direction, type Hairpin } from '../chart/directions.ts';
+import { ORNAMENT_DECORATION } from '../chart/ornaments.ts';
+import { ARTICULATION_DECORATION, sortedMarks } from '../chart/articulations.ts';
+import { drawnRestRuns, repeatedBars, type BarRepeat, type RestRun } from '../chart/barSigns.ts';
+import { abcRoadSign, atBarStart, type RoadMark } from '../chart/roadMap.ts';
+import { abcBarLine } from '../editor/repeats.ts';
+import { abcKey } from '../editor/key.ts';
+import { cleanTitle } from '../editor/abc.ts';
+import { beatOf, problemLabel, type ImportProblem } from '../editor/fromChart.ts';
+import type { EditorHand } from '../editor/model.ts';
 
 export interface ChartAbcOptions {
   /** The title to write; the chart's title when absent. */

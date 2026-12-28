@@ -86,7 +86,10 @@
     "kind": "import",
     "params": {
       "format": "musicxml",
-      "file": "czerny-melodic-study-in-g.xml"
+      "file": "czerny-melodic-study-in-g.xml",
+      "book": "czerny-op840",
+      "number": 7,
+      "part": 1
     }
   }
 }

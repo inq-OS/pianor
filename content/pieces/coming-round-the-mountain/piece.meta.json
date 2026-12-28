@@ -1,0 +1,59 @@
+{
+  "id": "coming-round-the-mountain",
+  "title": "She'll Be Coming Round the Mountain",
+  "titles": {
+    "et": "Ta tuleb ümber mäe"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The wheels",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "Round the bend",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Faster",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "And the last whistle",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "c-major",
+    "ties",
+    "pick-up",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "American song of the 1890s, on the tune of an older spiritual, public domain; the notes from the Nottingham Music Database; the key, the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

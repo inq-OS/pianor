@@ -59,7 +59,10 @@
     "kind": "import",
     "params": {
       "format": "musicxml",
-      "file": "czerny-melodic-study-in-e-minor.xml"
+      "file": "czerny-melodic-study-in-e-minor.xml",
+      "book": "czerny-op840",
+      "number": 10,
+      "part": 1
     }
   }
 }

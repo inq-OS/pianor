@@ -42,6 +42,11 @@
   "source": "Daniel Gottlob Türk (1750-1813), Sechzig Handstücke für angehende Klavierspieler, second part, No. 5; the second edition of the first print (IMSLP #299260); typed from the scan and checked against it bar by bar, public domain; the loud and soft marks ours",
   "license": "public-domain",
   "generator": {
-    "kind": "manual"
+    "kind": "manual",
+    "params": {
+      "book": "turk-handstuecke-2",
+      "number": 5,
+      "part": 1
+    }
   }
 }

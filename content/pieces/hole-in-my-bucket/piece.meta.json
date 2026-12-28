@@ -1,0 +1,61 @@
+{
+  "id": "hole-in-my-bucket",
+  "title": "There's a Hole in My Bucket",
+  "titles": {
+    "et": "Ämbris on auk"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The bucket leaks",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "Then mend it",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "The left hand answers",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "And it still leaks",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "g-major",
+    "three-beats",
+    "eighths",
+    "pick-up",
+    "chords",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "German dialogue song known since about 1700, public domain; the notes from the example in the English Wikipedia; the other hand, the second round, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

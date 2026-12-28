@@ -1,0 +1,15 @@
+X:389
+T:Humpty Dumpty
+M:6/8
+L:1/8
+Q:3/8=56
+K:C
+% An egg on a wall: the tune climbs up twice, and in the last line it comes tumbling down.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!mf!!1!E2!3!G !2!F2!4!A | !2!G!3!A!1!B !2!c3 | !1!E2!3!G !2!F2!5!A | !4!G!2!E!1!C !2!D3 |
+!1!EE!3!G !2!FF!4!A | !2!G!3!A!1!B !2!c3 | !f!!4!ee!2!c !5!ff!4!e | !3!d!2!c!1!B !2!c3 |]
+V:LH
+!5!C,3 !2!F,3 | !1!G,3 !3!E,3 | !5!C,3 !2!F,3 | !3!E,3 !1!G,3 |
+!5!C,3 !2!F,3 | !1!G,3 !3!E,3 | !1!G,3 !2!F,3 | !1!G,3 !5!C,3 |]

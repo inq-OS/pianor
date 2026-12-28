@@ -56,6 +56,11 @@
   "contentVersion": 2,
   "license": "public-domain",
   "generator": {
-    "kind": "manual"
+    "kind": "manual",
+    "params": {
+      "book": "czerny-op599",
+      "number": 42,
+      "part": 1
+    }
   }
 }

@@ -64,6 +64,11 @@
   "source": "Cornelius Gurlitt (1820-1901), The First Steps of the Young Pianist Op. 82, No. 49; from the Kalmus reprint (IMSLP 520318), read by machine and corrected by hand against the print, public domain; the title, the finger numbers and the loud and soft marks ours",
   "license": "public-domain",
   "generator": {
-    "kind": "manual"
+    "kind": "manual",
+    "params": {
+      "book": "gurlitt-op82",
+      "number": 49,
+      "part": 1
+    }
   }
 }

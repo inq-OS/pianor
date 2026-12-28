@@ -81,7 +81,10 @@
     "kind": "import",
     "params": {
       "format": "musicxml",
-      "file": "burg-02-arabesque.xml"
+      "file": "burg-02-arabesque.xml",
+      "book": "burgmuller-op100",
+      "number": 2,
+      "part": 1
     }
   }
 }

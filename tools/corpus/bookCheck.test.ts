@@ -6,8 +6,9 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { parseStyleList } from '../../src/core/properties/styles';
 import { loadLadders } from '../piece/ladders';
 import { loadLevelsFile } from '../piece/levels';
-import { BOOK_INDEX_FILE, bookIndex, bookReport, checkBookNumber, findingLines, noLimitsLevel, readBookIndex, type BookCheckContext } from './bookCheck';
+import { BOOK_INDEX_FILE, approvalProblems, bookIndex, bookReport, checkBookNumber, findingLines, readBookIndex, type BookCheckContext } from './bookCheck';
 import { listCorpus } from './corpus';
+import { noLimitsLevel } from './gameNumber';
 
 const root = join(import.meta.dirname, '../..');
 const ctx: BookCheckContext = {
@@ -88,15 +89,44 @@ describe('a book number checked as the game plays it (ft_1_59 slice 1)', () => {
   });
 });
 
+describe('an approved number (ft_1_59 rule 7)', () => {
+  /** Gurlitt's No. 7 as `id`, its tags and repeats as given. */
+  const tagged = (id: string, tags: string[], repeats?: string, edit?: (abc: string) => string) => {
+    const piece = number(id, edit), path = join(piece.dir, id, 'piece.meta.json');
+    const meta = JSON.parse(readFileSync(path, 'utf-8')) as { generator: { params: Record<string, unknown> } };
+    const params = { ...meta.generator.params };
+    delete params['repeats'];
+    writeFileSync(path, JSON.stringify({ ...meta, tags, generator: { ...meta.generator, params: { ...params, ...(repeats ? { repeats } : {}) } } }));
+    return piece;
+  };
+  const CHECKED = ['print-checked'];
+
+  it('ft_1_59.AC8 may be in the game once compared with its print and checked with the notes and repeats it has now', () => {
+    const index = bookIndex([checkBookNumber(tagged('a-01', CHECKED), ctx)]);
+    expect(approvalProblems(tagged('a-01', CHECKED), index, ctx)).toEqual([]);
+    expect(approvalProblems(tagged('a-01', []), index, ctx)).toEqual([expect.stringMatching(/not tagged print-checked/)]);
+    expect(approvalProblems(tagged('a-01', CHECKED, '1-2'), index, ctx)).toEqual([expect.stringMatching(/changed since/)]);
+    const otherNote = (abc: string) => rhLine(abc, (l) => l.replace('!2!d', '!2!e'));
+    expect(approvalProblems(tagged('a-01', CHECKED, undefined, otherNote), index, ctx)).toEqual([expect.stringMatching(/changed since/)]);
+  });
+
+  it('ft_1_59.AC8 may not be when the check refuses it, or never saw it', () => {
+    const bad = (abc: string) => rhLine(abc, (l) => l.replace('!1!c2 !2!d', '[!2!c!2!e]2 !2!d'));
+    const index = bookIndex([checkBookNumber(tagged('a-02', CHECKED, undefined, bad), ctx)]);
+    expect(approvalProblems(tagged('a-02', CHECKED, undefined, bad), index, ctx)).toEqual(['refused by the check of the books']);
+    expect(approvalProblems(tagged('a-03', CHECKED), index, ctx)).toHaveLength(2);
+  });
+});
+
 describe('the book index (ft_1_59 slice 1)', () => {
   it('ft_1_59.AC2 orders the index by book and number, and refuses a file of another schema version', () => {
-    const one = { id: 'x-2', book: 'x', number: 2, verdict: 'plays' as const, reasons: [], fit: { octaves: 0, folded: 0 }, warnings: {}, profile: null };
+    const one = { id: 'x-2', book: 'x', number: 2, verdict: 'plays' as const, reasons: [], fit: { octaves: 0, folded: 0 }, warnings: {}, notes: null, profile: null };
     const index = bookIndex([one, { ...one, id: 'x-1', number: 1 }, { ...one, id: 'a-9', book: 'a', number: null }]);
     expect(index.numbers.map((n) => n.id)).toEqual(['a-9', 'x-1', 'x-2']);
     expect(bookReport(index)).not.toContain('do not play');
     const path = join(tmp, 'old.index.json');
     writeFileSync(path, JSON.stringify({ schemaVersion: 0, numbers: [] }));
-    expect(() => readBookIndex(path)).toThrow(/schema version 1/);
+    expect(() => readBookIndex(path)).toThrow(/schema version 2/);
   });
 
   it('ft_1_59.AC2 holds a verdict for every number of the corpus (npx tsx tools/corpus/book-check-cli.ts writes it)', () => {

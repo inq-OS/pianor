@@ -1,0 +1,18 @@
+X:369
+T:John Peel
+M:2/4
+L:1/8
+Q:1/4=76
+K:G
+% A hunting song: the right hand calls, then the left hand sings while horns sound above.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!mf!!3!B/!4!c/ | !5!dd !3!BB/!4!c/ | !5!dd !3!B!2!A/!3!B/ | !4!cc !2!AA/!3!B/ | !4!cc !2!A!3!B/!2!A/ |
+!1!GG !5!g3/2g/ | !4!f!3!e !2!d!1!c/!2!B/ | !5!e!3!c/!1!A/ !2!G!1!F/!2!G/ | !3!A2 !2!G z |
+!p![!1!B!3!d]3/2[Bd]/ [Bd]2 | [Bd]3/2[Bd]/ [Bd]2 | [!1!A!2!c]3/2[Ac]/ [Ac]2 | [Ac]3/2[Ac]/ [Ac]2 |
+[!1!G!3!B]2 [!3!B!5!d]2 | [!2!A!4!c]2 [!1!G!3!B]2 | [!2!A!4!c]2 [!1!G!3!B]2 | [!1!F!3!A]2 [!2!G!4!B] |]
+V:LH
+z | !5!G,2 !1!D2 | G,2 D2 | !5!F,2 !1!D2 | F,2 D2 | !5!G,2 !3!B,2 | !1!D2 !5!G,2 | !1!C2 !5!D,2 | !1!D,2 !5!G,,!f!!3!B,,/!2!C,/ |
+!1!D,D, !3!B,,B,,/!2!C,/ | !1!D,D, !3!B,,!4!A,,/!3!B,,/ | !2!C,C, !4!A,,A,,/!3!B,,/ | !2!C,C, !4!A,,!3!B,,/!4!A,,/ |
+!5!G,,G,, !1!G,3/2G,/ | !2!F,!3!E, !1!D,!2!C,/!3!B,,/ | !1!E,!2!C,/!3!A,,/ !4!G,,!5!F,,/!4!G,,/ | !3!A,,2 !4!G,, |]

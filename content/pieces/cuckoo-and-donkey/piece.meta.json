@@ -1,0 +1,53 @@
+{
+  "id": "cuckoo-and-donkey",
+  "title": "The Cuckoo and the Donkey",
+  "titles": {
+    "et": "Kägu ja eesel"
+  },
+  "composer": "Carl Friedrich Zelter",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The quarrel",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "Cuckoo!",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Both at once",
+      "bars": [
+        9,
+        12
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "f-major",
+    "eighths",
+    "pick-up",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Carl Friedrich Zelter (1758-1832), Der Kuckuck und der Esel (about 1810), public domain; the notes from the example in the English Wikipedia; the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

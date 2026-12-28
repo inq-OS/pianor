@@ -50,7 +50,10 @@
     "kind": "import",
     "params": {
       "format": "musicxml",
-      "file": "burgmuller-op100-08-la-gracieuse.xml"
+      "file": "burgmuller-op100-08-la-gracieuse.xml",
+      "book": "burgmuller-op100",
+      "number": 8,
+      "part": 1
     }
   }
 }
