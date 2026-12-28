@@ -57,7 +57,7 @@ export function learnPace(chart: Chart, events: readonly JudgeEvent[], baselineB
   const place = placeInBar(chart, last.bar, last.tick, beats);
   const before = points[points.length - 2];
   let mark: PaceMark | null = null;
-  if (bpm !== null && before && last.writtenMs > before.writtenMs && last.timeMs > before.timeMs && !slippedBetween(before, last, wrongTimes(events))) {
+  if (bpm !== null && before && last.holds === before.holds && last.writtenMs > before.writtenMs && last.timeMs > before.timeMs && !slippedBetween(before, last, wrongTimes(events))) {
     // the pace as played against written time: 2 is half the written tempo
     const pace = chart.tempoMap[0]!.bpm / bpm;
     const playedMs = last.timeMs - before.timeMs;

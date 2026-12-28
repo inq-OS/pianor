@@ -41,7 +41,7 @@ export interface Clip {
   octaves?: EditorOctave[];
   /** The wedges over the copied notes, cut to the bars (core_09.AC111). */
   wedges?: EditorWedge[];
-  /** The clefs of each copied bar (core_09.AC113; empty bars put in have none): bars keep their clefs where they are pasted. */
+  /** The clefs of each copied bar (core_09.AC114; empty bars put in have none): bars keep their clefs where they are pasted. */
   clefs?: BarClefs[];
 }
 
@@ -105,7 +105,7 @@ function removeBars(whole: EditorPiece, range: BarRange): EditorPiece {
   const out = <T>(perBar: T[]) => perBar.filter((_, bar) => !inRange(bar, range));
   const repeats = movedRepeats(piece, shift, (r) => !inRange(r.startBar, range) && !inRange(r.endBar, range));
   // a cut last bar makes another bar the short one (core_09.AC30)
-  // the later bars keep their key, their time and their clefs, whatever bar they move to (core_09.AC107, AC108, AC113)
+  // the later bars keep their key, their time and their clefs, whatever bar they move to (core_09.AC107, AC108, AC114)
   const timed = withClefsPerBar(withMetersPerBar(withKeysPerBar({ ...moved, ...repeats }, out(keysPerBar(piece))), out(metersPerBar(piece))), out(clefsPerBar(piece)));
   return keepInBars(withSlurs(withRests(timed, rests.map((r) => ({ ...r, bar: shift(r.bar) }))), slurs));
 }
@@ -134,7 +134,7 @@ function lastContentBar(notes: EditorNote[], rests: PlacedRest[]): number {
  * Inserts the clip `times` times in a row before bar `at` (at the piece's end when `at` is its bar count). Bars after it
  * move forward. The piece gets as long as its content needs, but never shorter than it was: empty bars at the end are
  * used up before the piece grows. The bars that go in keep the time they were copied in (core_09.AC108) and are in the key of
- * the bar before them (core_09.AC107) or in `keys`, one a bar; so with the clefs, where the clip brings none (core_09.AC113).
+ * the bar before them (core_09.AC107) or in `keys`, one a bar; so with the clefs, where the clip brings none (core_09.AC114).
  * The bars after them keep their own.
  */
 export function insertBars(before: EditorPiece, at: number, clip: Clip, times = 1, keys?: readonly EditorKey[]): Edit {
@@ -190,7 +190,7 @@ export function insertBars(before: EditorPiece, at: number, clip: Clip, times = 
  * its length, so pasting over empty bars does not make it shorter.
  */
 export function replaceBars(piece: EditorPiece, range: BarRange, clip: Clip): Edit {
-  // the pasted bars are in the key of the bars they replace (core_09.AC107), and in their clefs when they bring none (core_09.AC113)
+  // the pasted bars are in the key of the bars they replace (core_09.AC107), and in their clefs when they bring none (core_09.AC114)
   const keys = Array.from({ length: clip.bars }, (_, i) => keyAtBar(piece, Math.min(range.to, range.from + i)));
   const clefs = clip.clefs ?? Array.from({ length: clip.bars }, (_, i) => clefsPerBar(piece)[Math.min(range.to, range.from + i)]!);
   const inserted = insertBars(removeBars(piece, range), range.from, clip, 1, keys);

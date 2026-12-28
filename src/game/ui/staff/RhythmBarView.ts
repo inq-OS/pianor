@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { staffSpaceLimits } from '../../../core/layout/canvasSize';
-import { SCORE_COLOURS } from '../../../core/layout/scoreColour';
+import { noteColours } from '../../../core/layout/noteColours';
 import { askedBoxes, beatMarks, countSigns, lackOf, pressBoxes, rhythmStaff, rhythmX, type LaneBox } from '../../../core/layout/rhythmLane';
 import { layoutStaff, type StaffLayout } from '../../../core/layout/staff';
 import { handRuns, type BarHand, type BarRun, type RhythmMark, type RhythmRun } from '../../../core/rhythm';
@@ -24,7 +24,10 @@ const TITLE = { y: 0.055, size: 0.045, clear: 0.085 } as const;
 /** The numbers and the lanes of a long rhythm, whose notes are small, are never smaller than this share of the sheet's height. */
 const LEAST = { numbers: 0.036, lane: 0.055 } as const;
 const COLOURS = {
-  right: DEFAULT_THEME.correct, off: SCORE_COLOURS.mistimedWorst, wrong: DEFAULT_THEME.wrong, game: DEFAULT_THEME.ink, faint: 0x8a7a5c, line: 0xe0a800,
+  get right() { return noteColours().right; },
+  get off() { return noteColours().mistimedWorst; },
+  get wrong() { return noteColours().wrong; },
+  game: DEFAULT_THEME.ink, faint: 0x8a7a5c, line: 0xe0a800,
 } as const;
 const colourOf = (mark: RhythmMark): number | null =>
   mark === 'open' ? null : mark === 'right' ? COLOURS.right : mark === 'missed' || mark === 'extra' ? COLOURS.wrong : COLOURS.off;

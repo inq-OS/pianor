@@ -1,5 +1,5 @@
 /**
- * What another clef would change on the staff, for its preview before it is written (core_09.AC113, d286): the clef, and each
+ * What another clef would change on the staff, for its preview before it is written (core_09.AC114, d286): the clef, and each
  * note head on the line or space it moves to. All of it is placed on the staff as it stands now. Pure.
  */
 import { clefsOf } from '../chart/clefs';

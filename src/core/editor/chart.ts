@@ -80,7 +80,7 @@ export function toChart(piece: EditorPiece, options: { id: string; level?: numbe
     tempoMap: [{ tick: 0, bpm: bpmOf(piece) }],
     meterMap,
     keyMap: [{ tick: 0, fifths: piece.fifths, mode: piece.mode }, ...keyChanges(piece).map((k) => ({ tick: barStartTick(piece, k.bar), fifths: k.fifths, mode: k.mode }))],
-    // the clef each hand starts in, and its changes (core_09.AC113)
+    // the clef each hand starts in, and its changes (core_09.AC114)
     ...withClefs(hands.map((hand) => ({ id: hand.toLowerCase(), role: 'play', hand, clef: HAND_CLEF[hand] })), clefsWritten(piece).map((c) => ({ track: c.hand.toLowerCase(), tick: c.tick, clef: c.clef }))),
     notes,
     rests,

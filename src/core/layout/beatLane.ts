@@ -1,7 +1,7 @@
 import { fullBarTicks, groupPulses, meterAt, pulsesPerBar, pulseTicks, type Chart } from '../chart';
 import type { StaffLayout } from './staff';
 import type { PaceMark } from './beat';
-import { SCORE_COLOURS } from './scoreColour';
+import { noteColours } from './noteColours';
 import type { BarLayout } from './staffTypes';
 import { tickX } from './tickX';
 
@@ -202,9 +202,6 @@ export function previewWaves(quarters: number, ppq: number, loopTicks: number): 
   return { student: (at - behind) * ppq, click: at * ppq };
 }
 
-/** The colours of a played note's dot against the student's own pace (core_13.AC5): green in step, yellow a little off, orange far off; never red, which is a wrong or missed note (d384). */
-export const PACE_COLOURS = { even: SCORE_COLOURS.good, near: SCORE_COLOURS.mistimed, far: SCORE_COLOURS.mistimedWorst } as const;
-
 /** A played key's colour on its dot; a Pulse run's (ft_1_64 rule 12) also has a short arrow early or late. */
 export type LaneMark = Pick<PaceMark, 'side' | 'far'> & { arrow?: boolean };
 
@@ -221,9 +218,11 @@ export function laneArrow(mark: LaneMark, x: number, y: number, r: number): { x:
   return [{ x: base, y: y - 1.2 * r }, { x: tip, y }, { x: base, y: y + 1.2 * r }];
 }
 
+/** The colour of a played note's dot against the student's own pace (core_13.AC5): green in step, yellow a little off, orange far off; never red, which is a wrong or missed note (d384). */
 export function paceColour(mark: Pick<PaceMark, 'side' | 'far'>): number {
-  if (mark.side === 'even') return PACE_COLOURS.even;
-  return mark.far ? PACE_COLOURS.far : PACE_COLOURS.near;
+  const { right, mistimed, mistimedWorst } = noteColours();
+  if (mark.side === 'even') return right;
+  return mark.far ? mistimedWorst : mistimed;
 }
 
 /**

@@ -189,4 +189,56 @@ test.describe('note-name trainer (ft_0_17)', () => {
     expect(saved).toBe('H');
     expectNoErrors(errors);
   });
+
+  test('core_22.AC28 the strip names the key the next reading level waits for, its numbers move with each answer, and the teacher can switch it off', async ({ page }) => {
+    const errors = await openTrainer(page);
+    // no answers yet: nothing waits
+    const sign = () => page.evaluate(() => {
+      const scene = window.__game.scene.getScene('noteTrainer') as unknown as { waitShown: { item: string } | null; root: { list: { name: string; text?: string }[] } };
+      const texts = scene.root.list.filter((o) => o.name === 'levelWait').map((o) => o.text ?? '').filter((text) => text !== '');
+      return scene.waitShown ? [scene.waitShown.item, ...texts] : texts;
+    });
+    expect(await sign()).toEqual([]);
+    // two days of answers: C4, D4 and E4 read in 1.8 s, F4 always right but in 3.2 s
+    const seed = (missed: number) => page.evaluate(async (misses) => {
+      const { profiles } = window.__game.registry.get('context') as unknown as { profiles: { keepAnswers(a: unknown[], drill: boolean, now: Date): Promise<boolean> } };
+      const day = 24 * 3600 * 1000;
+      for (const ago of [2, 1]) {
+        const answers = [60, 62, 64, 65].flatMap((midi) => Array.from({ length: 10 }, (_, i) => (midi === 65 && i < misses ? { item: `note:${midi}`, firstTry: false } : { item: `note:${midi}`, firstTry: true, latencyMs: midi === 65 ? 3200 : 1800 })));
+        await profiles.keepAnswers(answers, false, new Date(Date.now() - ago * day));
+      }
+    }, missed);
+    const again = async () => {
+      await page.evaluate(() => { (window.__game.scene.getScene('noteTrainer') as unknown as { scene: { restart(): void } }).scene.restart(); });
+      await waitForScene(page, 'noteTrainer');
+    };
+    await seed(0);
+    await again();
+    await expect.poll(sign).toEqual(['note:65', '3', '3.2 → 1.8 s']);
+    await seed(3);
+    await again();
+    await expect.poll(sign).toEqual(['note:65', '3', '✓17 → 18/20']);
+    // the round's own answers count at once: F4 missed again
+    for (let i = 0; i < 40 && (await target(page)) !== 65; i++) await playWithVirtualPiano(page, [await target(page)]);
+    expect(await target(page)).toBe(65);
+    await playWithVirtualPiano(page, [wrongKey(65)]);
+    await expect.poll(sign).not.toEqual(['note:65', '3', '✓17 → 18/20']);
+    // answers that raise the level while the trainer is open: the button follows once the record is read again
+    const level = () => page.evaluate(() => (window.__game.scene.getScene('noteTrainer') as unknown as { levelAt: number }).levelAt);
+    expect(await level()).toBe(2);
+    await page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context') as unknown as { profiles: { keepAnswers(a: unknown[], drill: boolean): Promise<boolean> } };
+      await profiles.keepAnswers([60, 62, 64, 65].flatMap((midi) => Array.from({ length: 120 }, () => ({ item: `note:${midi}`, firstTry: true, latencyMs: 1800 }))), false);
+      await (window.__game.scene.getScene('noteTrainer') as unknown as { readBook(): Promise<void> }).readBook();
+    });
+    await expect.poll(level).toBe(3);
+    // a step of content has no level to wait for, and the teacher's switch takes the sign away
+    await clickAndRedraw(page, 'noteTrainer', await bandAction(page, 0));
+    expect(await sign()).toEqual([]);
+    await page.evaluate(() => (window.__game.registry.get('context') as unknown as { profiles: { updateLearnSettings(c: unknown): Promise<unknown> } }).profiles.updateLearnSettings({ waitSign: false }));
+    await again();
+    await page.waitForTimeout(300);
+    expect(await sign()).toEqual([]);
+    expectNoErrors(errors);
+  });
 });

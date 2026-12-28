@@ -15,7 +15,7 @@ export type Hit =
   | { kind: 'key'; staff: number; system: number; bar: number; /** On a change of key inside the line (core_09.AC109). */ inside?: true }
   /** A time signature, at the start of a line or at a change inside it: a press there opens the time choice of that bar. */
   | { kind: 'time'; bar: number }
-  /** A clef written inside the music (core_09.AC113), on its hand's staff at the tick it changes from. */
+  /** A clef written inside the music (core_09.AC114), on its hand's staff at the tick it changes from. */
   | { kind: 'clef'; trackId: string; tick: number }
   | {
       kind: 'place';

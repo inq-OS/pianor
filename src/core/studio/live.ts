@@ -43,6 +43,8 @@ const messageSchema = z.discriminatedUnion('type', [
   /** The teacher keeps the drawing over a step in the lesson: the lesson screen, which knows where its notes and keys stand, says how. */
   z.object({ type: z.literal('keep'), step: at }).strict(),
   z.object({ type: z.literal('kept'), step: at, strokes: z.array(keptStrokeSchema) }).strict(),
+  /** How the lesson screen holds what is drawn over a step: the teacher's window can keep it when that step, or the screen itself, is gone. */
+  z.object({ type: z.literal('held'), step: at, held: z.array(z.tuple([z.string(), keptStrokeSchema])) }).strict(),
   /** The teacher ended the lesson: the lesson screen closes. */
   z.object({ type: z.literal('end') }).strict(),
   /** The lesson screen was closed. */
@@ -55,6 +57,9 @@ export function liveMessage(data: unknown): LiveMessage | null {
   const read = messageSchema.safeParse(data);
   return read.success ? read.data : null;
 }
+
+/** What a stroke is known by in both windows. */
+const nameOf = (stroke: PenStroke): string => JSON.stringify(stroke);
 
 /** What the pen drew over each step. */
 export class LiveBoard {
@@ -96,6 +101,15 @@ export class LiveBoard {
     return JSON.stringify(this.on(step).strokes) !== (this.kept.get(step) ?? '[]');
   }
 
+  /** The steps of a lesson of `count` with a stroke that ending it now would lose; one kept and taken back is in the lesson still. */
+  unkept(count: number): number[] {
+    const lost = (step: number) => {
+      const kept = new Set((JSON.parse(this.kept.get(step) ?? '[]') as PenStroke[]).map(nameOf));
+      return this.on(step).strokes.some((stroke) => !kept.has(nameOf(stroke)));
+    };
+    return this.steps().filter((step) => step < count && lost(step)).sort((a, b) => a - b);
+  }
+
   /** Whether a drawing over `step` was kept, whatever was done to it since. */
   wasKept(step: number): boolean {
     return (this.kept.get(step) ?? '[]') !== '[]';
@@ -121,21 +135,37 @@ export type HoldStrokes = (strokes: readonly PenStroke[]) => KeptStroke[] | null
  */
 export class HeldStrokes {
   private readonly steps = new Map<number, Map<string, KeptStroke>>();
+  /** What holds each stroke of a step, by its place in the drawing and its start: a stroke stays with the notes it was begun on. */
+  private readonly begun = new Map<number, Map<string, HoldStrokes>>();
 
   /** Holds what was just drawn over the step in sight, and forgets what was taken away for good. */
   drawn(step: number, { strokes, cleared }: Drawing, hold: HoldStrokes): void {
-    const was = this.steps.get(step), now = new Map<string, KeptStroke>();
-    for (const stroke of [...strokes, ...(cleared ?? [])]) {
-      const name = JSON.stringify(stroke), held = was?.get(name) ?? hold([thinned(stroke)])?.[0];
+    const was = this.steps.get(step), now = new Map<string, KeptStroke>(), wasBy = this.begun.get(step), nowBy = new Map<string, HoldStrokes>();
+    [...strokes, ...(cleared ?? [])].forEach((stroke, i) => {
+      const name = nameOf(stroke), start = `${i} ${nameOf({ ink: stroke.ink, points: stroke.points.slice(0, 1) })}`, by = wasBy?.get(start) ?? hold;
+      const held = was?.get(name) ?? by([thinned(stroke)])?.[0];
+      nowBy.set(start, by);
       if (held) now.set(name, held);
-    }
+    });
     this.steps.set(step, now);
+    this.begun.set(step, nowBy);
+  }
+
+  /** The strokes over `step` with how each is held, for the other window. */
+  of(step: number): [string, KeptStroke][] {
+    return [...this.steps.get(step) ?? []];
+  }
+
+  /** The other window's strokes over `step`; one held before stays as it was, since a screen opened again may show another root. */
+  take(step: number, held: readonly [string, KeptStroke][]): void {
+    const was = this.steps.get(step);
+    this.steps.set(step, new Map(held.map(([name, stroke]) => [name, was?.get(name) ?? stroke])));
   }
 
   /** The drawing as the lesson keeps it; null when a stroke of it is held to nothing yet. */
   kept(step: number, drawing: Drawing, hold: HoldStrokes): KeptStroke[] | null {
     this.drawn(step, drawing, hold);
-    const held = drawing.strokes.flatMap((stroke) => this.steps.get(step)!.get(JSON.stringify(stroke)) ?? []);
+    const held = drawing.strokes.flatMap((stroke) => this.steps.get(step)!.get(nameOf(stroke)) ?? []);
     return held.length === drawing.strokes.length ? held : null;
   }
 }

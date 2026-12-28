@@ -50,18 +50,20 @@ export function navTag(midi: number, lit: boolean, bubble = false, pressed: numb
     parts: [
       rect(0, 0, NAV_TAG.w, NAV_TAG.h, C.ink, 2), rect(0.5, 0.5, NAV_TAG.w - 1, NAV_TAG.h - 1, lit ? C.gold : C.umberDark, 1.7),
       rect(1.2, 1.2, NAV_TAG.w - 2.4, NAV_TAG.h - 2.4, lit ? C.goldLight : C.cream, 1.2),
-      ...lines, ...dots, ...clefParts(clef), ...ledgers, ...(bubble ? [] : [stem, ellipse(x, y, r * 1.35, r, { fill: ink })]),
+      ...lines, ...dots, ...clefParts(clef, 2.6, TOP, S), ...ledgers, ...(bubble ? [] : [stem, ellipse(x, y, r * 1.35, r, { fill: ink })]),
     ],
   };
 }
 
-function clefParts(clef: Clef): SharpPart[] {
-  const at = (p: { readonly x: number; readonly y: number }, up: number) => pt(2.6 + p.x * S, TOP + (p.y - up) * S);
-  if (clef === 'treble') return [line(TREBLE_CLEF_STROKE.map((p) => at(p, 1.5)), 0.62, C.ink)];
+/** A clef on a small staff whose top line is at `top`, `space` between its lines, from `left`. */
+export function clefParts(clef: Clef, left: number, top: number, space: number): SharpPart[] {
+  const at = (p: { readonly x: number; readonly y: number }, up: number) => pt(left + p.x * space, top + (p.y - up) * space);
+  const fine = space / S;
+  if (clef === 'treble') return [line(TREBLE_CLEF_STROKE.map((p) => at(p, 1.5)), 0.62 * fine, C.ink)];
   const ball = at(BASS_CLEF_BALL, 0);
   return [
-    line(BASS_CLEF_STROKE.map((p) => at(p, 0)), 0.75, C.ink), ellipse(ball.x, ball.y, BASS_CLEF_BALL.r * S, BASS_CLEF_BALL.r * S, { fill: C.ink }),
-    ...BASS_CLEF_DOTS.map((p) => at(p, 0)).map(({ x, y }) => ellipse(x, y, 0.45, 0.45, { fill: C.ink })),
+    line(BASS_CLEF_STROKE.map((p) => at(p, 0)), 0.75 * fine, C.ink), ellipse(ball.x, ball.y, BASS_CLEF_BALL.r * space, BASS_CLEF_BALL.r * space, { fill: C.ink }),
+    ...BASS_CLEF_DOTS.map((p) => at(p, 0)).map(({ x, y }) => ellipse(x, y, 0.45 * fine, 0.45 * fine, { fill: C.ink })),
   ];
 }
 

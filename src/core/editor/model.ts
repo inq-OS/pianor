@@ -145,7 +145,7 @@ const editorOctaveSchema = z.object({ hand: z.enum(['RH', 'LH']), kind: z.enum(O
 /** A wedge (core_09.AC111): the notes of one hand get louder or softer from its first onset to its last. */
 const editorWedgeSchema = z.object({ hand: z.enum(['RH', 'LH']), kind: z.enum(HAIRPINS), from: slurOnsetSchema, to: slurOnsetSchema });
 
-/** A clef change (core_09.AC113): from this place on the hand's staff is in `clef`; the notes are kept as they sound. */
+/** A clef change (core_09.AC114): from this place on the hand's staff is in `clef`; the notes are kept as they sound. */
 const editorClefSchema = z.object({ hand: z.enum(['RH', 'LH']), bar: z.int().min(0), start: z.int().min(0), clef: z.enum(['treble', 'bass']) });
 
 export const editorPieceSchema = z.object({
@@ -178,7 +178,7 @@ export const editorPieceSchema = z.object({
   octaves: z.array(editorOctaveSchema).optional(),
   /** Loudness wedges (core_09.AC111); absent in pieces from before, which read as before. Kept fitted to the notes. */
   wedges: z.array(editorWedgeSchema).optional(),
-  /** Clef changes (core_09.AC113); absent in pieces from before, whose right hand is in the treble clef and left hand in the bass clef. */
+  /** Clef changes (core_09.AC114); absent in pieces from before, whose right hand is in the treble clef and left hand in the bass clef. */
   clefs: z.array(editorClefSchema).optional(),
   /**
    * A pick-up (core_09.AC30): bar 0 holds only this many beats (fewer than the meter's) and the last bar the rest, so the
@@ -745,7 +745,7 @@ export function slotsFor(piece: EditorPiece, hand: EditorHand, bar: number): num
 /**
  * More bars keep every note; fewer bars drop the notes and rests in the bars that go (undo brings them back). With a
  * pick-up the last bar is short, so what a new last bar cannot hold goes too; a piece of one bar has no pick-up. A change of
- * key, time or clef in a bar that goes, goes with it (core_09.AC107, AC108, AC113): more bars later do not bring it back.
+ * key, time or clef in a bar that goes, goes with it (core_09.AC107, AC108, AC114): more bars later do not bring it back.
  */
 export function setBars(piece: EditorPiece, bars: number): EditorPiece {
   const count = clampBars(bars);

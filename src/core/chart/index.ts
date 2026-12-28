@@ -22,3 +22,4 @@ export * from './octaveLines.ts';
 export * from './chordSymbols.ts';
 export * from './clefs.ts';
 export * from './swing.ts';
+export * from './fermata.ts';

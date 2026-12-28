@@ -296,7 +296,7 @@ class Taker {
     if (n > 0) this.warnings.push(`${plural(n, 'sudden accent (sf, sfz, fp)', 'sudden accents (sf, sfz, fp)')} the piece maker cannot write yet left out`);
   }
 
-  /** The clef each hand starts in and its changes (core_09.AC113); the rest one stands before is kept as a rest of its own, so the clef stays there. */
+  /** The clef each hand starts in and its changes (core_09.AC114); the rest one stands before is kept as a rest of its own, so the clef stays there. */
   clefs(): void {
     const { handOf, bars } = this.frame;
     const first = this.chart.tracks.flatMap((t) => (handOf.has(t.id) ? [{ hand: handOf.get(t.id)!, bar: 0, start: 0, clef: t.clef }] : []));

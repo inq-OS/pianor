@@ -27,7 +27,7 @@ export function onMiddleLine(piece: EditorPiece, at: Pick<KeyCursor, 'hand' | 'b
   return { hand: at.hand, bar: at.bar, start: at.start, ...naturalAtPosition(MIDDLE_LINE, clefAt(piece, at)) };
 }
 
-/** The cursor at another place on the same line or space: an octave line or a clef that changes between the two changes its key (core_09.AC110, AC113). */
+/** The cursor at another place on the same line or space: an octave line or a clef that changes between the two changes its key (core_09.AC110, AC114). */
 export function cursorAt(piece: EditorPiece, cursor: KeyCursor, to: { bar: number; start: number }): KeyCursor {
   const next = { ...cursor, ...to }, moved = { ...next, ...pitchThere(piece, cursor, next) };
   return onKeys(moved) ? moved : next;
@@ -35,7 +35,7 @@ export function cursorAt(piece: EditorPiece, cursor: KeyCursor, to: { bar: numbe
 
 /**
  * The cursor after the clef or the octave line over it changed: on the note it was on, else on the line or space it was on; where
- * that is off the keyboard, on the staff's middle line (core_09.AC110, AC113).
+ * that is off the keyboard, on the staff's middle line (core_09.AC110, AC114).
  */
 export function cursorKept(before: EditorPiece, after: EditorPiece, c: KeyCursor): KeyCursor {
   const by = octavesUpOf(after, c) - octavesUpOf(before, c);
@@ -133,7 +133,7 @@ const STAFF_STOPS: readonly { hand: EditorHand; position: number }[] = [
 export function otherStaff(piece: EditorPiece, cursor: KeyCursor, length: EditorLength, direction: 1 | -1 = 1): KeyCursor {
   const hands = handsOf(piece);
   // the stops are places on the staff, so the cursor is measured by where it is printed, each staff by its own clef: a staff
-  // in the other clef (core_09.AC113) or under an octave line (core_09.AC110) keeps its stops in the same order
+  // in the other clef (core_09.AC114) or under an octave line (core_09.AC110) keeps its stops in the same order
   const heightOf = (hand: EditorHand, position: number) => {
     const { step, octave } = naturalAtPosition(position, HAND_CLEF[hand]);
     return midiOf(step, octave);

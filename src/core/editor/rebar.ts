@@ -171,7 +171,7 @@ export function rebar(piece: EditorPiece, meter: EditorMeter, fromBar = 0): Reba
   const over = <T extends HandLine>(lines: readonly T[]): T[] => lines.map((o) => ({ ...o, from: placeOf(shape, at(o.from)), to: placeOf(shape, lastEnd(o.hand, tickOf(piece, o.to.bar, o.to.start)) - 1) }));
   if (piece.octaves) out.octaves = over(piece.octaves);
   if (piece.wedges) out.wedges = over(piece.wedges);
-  // a clef stays before the note it stood before (core_09.AC113)
+  // a clef stays before the note it stood before (core_09.AC114)
   const clefed = withClefs(out, (piece.clefs ?? []).map((c) => ({ ...c, ...(c.bar === 0 && c.start === 0 ? {} : placeOf(shape, at(c))) })).filter((c) => c.bar < shape.bars));
   // a repeat runs from the bar its start sign falls in to the bar its end sign closes
   const repeats = repeatsOf(piece)

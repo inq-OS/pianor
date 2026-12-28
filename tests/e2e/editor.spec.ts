@@ -1707,7 +1707,7 @@ test.describe('piece maker: the left click, the bubble on a note or a rest, and 
     expectNoErrors(errors);
   });
 
-  test('core_09.AC113 the other clef: over the selected bars, from a note or an empty place, at the start of a line, and away again', async ({ page }) => {
+  test('core_09.AC114 the other clef: over the selected bars, from a note or an empty place, at the start of a line, and away again', async ({ page }) => {
     const errors = await openGame(page, EDITOR);
     await openEditor(page);
     await page.evaluate(() => {

@@ -63,7 +63,7 @@ export function withFixes(read: EditorPiece, fixes: PhotoFixes): { piece: Editor
       moved[hand] = next;
     }
   }
-  // a hand moved up was in the treble clef on the sheet where it was read in the bass clef, one moved down the other way round (core_09.AC113)
+  // a hand moved up was in the treble clef on the sheet where it was read in the bass clef, one moved down the other way round (core_09.AC114)
   const right = (hand: EditorHand, clef: Clef): Clef => (moved[hand] === 0 ? clef : moved[hand] > 0 ? 'treble' : 'bass');
   const of = (bar: BarClefs, hand: EditorHand) => ({ first: right(hand, bar[hand].first), inside: bar[hand].inside.map((c) => ({ ...c, clef: right(hand, c.clef) })) });
   const clefed = withClefsPerBar(setKey(read, fifths, read.mode), clefsPerBar(read).map((bar) => ({ RH: of(bar, 'RH'), LH: of(bar, 'LH') })));

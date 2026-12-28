@@ -1,5 +1,5 @@
 /**
- * The clef changes of an own piece as it keeps them (core_09.AC113): each at a place of one hand, from there on to the next.
+ * The clef changes of an own piece as it keeps them (core_09.AC114): each at a place of one hand, from there on to the next.
  * A right hand starts in the treble clef and a left hand in the bass clef; one that starts in the other says so at the first
  * place of the piece. An edit that moves bars reads the clefs bar by bar, moves the bars and writes them back, as the key and
  * the time are (`changes.ts`), so a clef goes with its bars and one that changes nothing is gone.

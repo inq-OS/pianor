@@ -53,7 +53,7 @@ function voice(piece: EditorPiece, hand: EditorHand): string {
     ...wedgesOf(piece).map((w) => ({ ...w, ...SPAN_DECORATION[w.kind] })),
   ].filter((o) => o.hand === hand);
   const lineAt = (end: 'from' | 'to', bar: number, start: number) => lines.filter((o) => o[end].bar === bar && o[end].start === start).map((o) => (end === 'from' ? o.open : o.close)).join('');
-  // a clef inside the music stands before its note or rest and all its signs (core_09.AC113)
+  // a clef inside the music stands before its note or rest and all its signs (core_09.AC114)
   const clefs = new Map(clefsWritten(piece).filter((c) => c.hand === hand && c.tick > 0).map((c) => [`${c.bar}:${c.start}`, `[K:clef=${c.clef}]`]));
   for (let b = 0; b < piece.bars; b++) {
     const inBar = piece.notes.filter((n) => n.hand === hand && n.bar === b);

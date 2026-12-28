@@ -50,8 +50,8 @@ describe('articulations in ABC (core_09.AC79)', () => {
 });
 
 describe('articulations in playback and judging (core_09.AC79)', () => {
-  it('core_09.AC79 sounds a staccato note for half its length and an accented note louder; a fermata changes nothing yet', () => {
-    const chart = chartOf('.C !>!D !fermata!E F |]');
+  it('core_09.AC79 sounds a staccato note for half its length and an accented note louder', () => {
+    const chart = chartOf('.C !>!D E F |]');
     const [c, d, e] = playbackNotes(chart);
     const quarterMs = tickToMs(chart.tempoMap, 480, chart.ppq);
     expect(c!.endMs - c!.startMs).toBeCloseTo(quarterMs * ARTICULATION_PLAYBACK.staccatoShare);

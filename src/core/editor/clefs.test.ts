@@ -1,4 +1,4 @@
-// Covers core_09.AC113 (clef changes in the piece maker).
+// Covers core_09.AC114 (clef changes in the piece maker).
 import { describe, expect, it } from 'vitest';
 import { toAbc } from './abc';
 import { clearBars, copyBars, cutBars, insertBars, insertBlankBars, replaceBars } from './bars';
@@ -30,7 +30,7 @@ const list = (piece: EditorPiece) => clefsWritten(piece).map((c) => `${c.hand} $
 const chartOf = (piece: EditorPiece) => toChart(piece, { id: 'x' });
 const SCREEN = { width: 1200, height: 700 };
 
-describe('core_09.AC113 clef changes in the piece maker', () => {
+describe('core_09.AC114 clef changes in the piece maker', () => {
   it('writes the other clef from a note on, keeps every note as it sounds, and the same press takes it away', () => {
     const piece = quarters(4), turned = turnClef(piece, rh(1, 960));
     expect(list(turned)).toEqual(['RH 1:960 bass']);

@@ -2546,7 +2546,7 @@ export class EditorScene extends PixelScene {
     return true;
   }
 
-  /** The pitch of a pre-note put where `hit` is on the staff: under an octave line or after a clef it is read as its own note is, not as the column the pointer is in (core_09.AC110, AC113). */
+  /** The pitch of a pre-note put where `hit` is on the staff: under an octave line or after a clef it is read as its own note is, not as the column the pointer is in (core_09.AC110, AC114). */
   private graceAt(hit: Hit | null, note: NoteRef): { step: Step; octave: number } | null {
     const at = hit?.kind === 'place' ? { ...hit, hand: this.handOf(hit.trackId) } : hit?.kind === 'note' ? this.refOf(hit.noteIndex) : null;
     return at && pitchThere(this.piece, at, note);
@@ -4281,7 +4281,7 @@ export class EditorScene extends PixelScene {
 
   /** The bubble of a time signature, a key signature or a bar's number: the time or the key is changed where it is written, or from any bar's number (ft_1_02d.AC39, core_09.AC109). */
   private signOptions(hit: Hit | null, at: { x: number; y: number } | null): (ToolbarItem | null)[] | null {
-    // a clef inside the music: Delete in its slot takes the change away (core_09.AC113)
+    // a clef inside the music: Delete in its slot takes the change away (core_09.AC114)
     if (hit?.kind === 'clef' && this.chart) {
       const bar = this.chart.bars.findIndex((b) => hit.tick >= b.startTick && hit.tick < b.endTick);
       const place = { hand: this.handOf(hit.trackId), bar, start: hit.tick - this.chart.bars[bar]!.startTick };
@@ -4304,7 +4304,7 @@ export class EditorScene extends PixelScene {
     if (hit?.kind === 'key') {
       const bar = this.keyStart(hit.bar);
       const open = circleItem(() => this.openCircle(bar));
-      // the clef of the staff pressed, changed from where it was written (core_09.AC113)
+      // the clef of the staff pressed, changed from where it was written (core_09.AC114)
       const hand = this.handOf(this.layout?.systems[hit.system]?.staves[hit.staff]?.trackId ?? 'rh');
       const from = clefStart(this.piece, { hand, bar: hit.bar, start: 0 });
       const clef = hit.inside ? null : this.clefOption(from, () => turnClef(this.piece, from), 'line');
@@ -4499,7 +4499,7 @@ sel ? this.barMarkOption() : note ? this.dynamicOption(note.dynamic) : null,
    * The bubble on an empty place of the staff: notes or rests from here, paste only with something copied (ft_1_02d.AC35),
    * the repeat, and "remove repeat" on a bar inside a repeat (ft_1_02d.AC39); how played notes are written is on the
    * settings bar (`settingsItems`). The key's circle is the bubble of the clef and the key signature, and slot 7 of More's, where a
-   * place has the other clef from there on (core_09.AC113).
+   * place has the other clef from there on (core_09.AC114).
    */
   private placeOptions(fromMore = false): (ToolbarItem | null)[] {
     const inRepeat = this.bubbleBar !== null ? repeatAt(this.piece, this.bubbleBar) : null;
@@ -4902,7 +4902,7 @@ sel ? this.barMarkOption() : note ? this.dynamicOption(note.dynamic) : null,
   }
 
   /**
-   * The clef (core_09.AC113), after the octave lines: from the selected note on, over the selected bars for the hand whose
+   * The clef (core_09.AC114), after the octave lines: from the selected note on, over the selected bars for the hand whose
    * staff was pressed (rests take a clef too, so never the other hand), or by the T key from the cursor's empty place.
    */
   private clefItems(): MenuItem[] {
@@ -4914,7 +4914,7 @@ sel ? this.barMarkOption() : note ? this.dynamicOption(note.dynamic) : null,
   }
 
   /**
-   * One press writes the other clef than the one at `at` (core_09.AC113). Where a change stands, the choice is that change's
+   * One press writes the other clef than the one at `at` (core_09.AC114). Where a change stands, the choice is that change's
    * clef, lit, and the press takes it away. The clef and the heads on their new lines are shown first (d286).
    * `reach`: from here, over the bars, or the clef of a line's start, whose own bar is named.
    */

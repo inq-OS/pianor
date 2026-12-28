@@ -38,6 +38,7 @@ import type { ItemAnswer } from '../../core/trainer/noteBook';
 import { knowledgeSkillChart, skillChart, type SkillChart } from '../../core/progression/skillChart';
 import { DEFAULT_STUDENT_LOOK, studentLookSchema, type StudentLook } from '../../core/character/studentLook';
 import { playSettingsSchema, type PlaySettings } from '../../core/judge/playSettings';
+import type { NotePalette } from '../../core/layout/noteColours';
 import { barNumberSettingsSchema, type BarNumberSettings } from '../../core/layout/barNumbers';
 import { keyboardSettingsSchema, type KeyboardSettings } from '../../core/layout/keyboardSettings';
 import type { NoteNaming } from '../../core/text/noteName';
@@ -298,6 +299,17 @@ export class ProfileService {
   /** Save the language or the letter case of the texts. False when the storage refused; it still holds for this session. */
   async updateText(changes: TextChoice): Promise<boolean> {
     this.active = { ...this.active, settings: { ...this.active.settings, text: { ...this.active.settings.text, ...changes } } };
+    return this.persist();
+  }
+
+  /** The palette the active player's played notes are coloured in (ft_0_05.AC5). */
+  get notePalette(): NotePalette {
+    return this.active.settings.noteColours ?? 'standard';
+  }
+
+  /** Change the active player's note palette and save; false when the save failed (it still holds for this session). */
+  updateNotePalette(noteColours: NotePalette): Promise<boolean> {
+    this.active = { ...this.active, settings: { ...this.active.settings, noteColours } };
     return this.persist();
   }
 
