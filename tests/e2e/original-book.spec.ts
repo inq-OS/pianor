@@ -81,6 +81,15 @@ test('ft_1_59.AC12 a number\'s dots put it into a workset and its asterisk says 
   await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('ArrowLeft');
   expect(await page.evaluate(() => { const s = window.__game.scene.getScene('originalBook') as unknown as { focusedButton: unknown; slipButtons: unknown[] }; return s.slipButtons.includes(s.focusedButton); })).toBe(true);
+  // a number the piece book does not list stands in the workset it was put into (made so here: No. 1 taken off the list)
+  const listed = await page.evaluate((id) => {
+    const { pieces } = window.__game.registry.get('context') as unknown as { pieces: { list(): { chart: { id: string } }[]; numbers(): unknown[]; find(id: string): unknown } };
+    const all = pieces.list().filter((p) => p.chart.id !== id), number = pieces.find(id);
+    pieces.list = () => all;
+    pieces.numbers = () => [number];
+    return all.length;
+  }, NUMBER_1);
+  expect(listed).toBeGreaterThan(0);
   // Esc closes the choices and stays in the book
   await page.keyboard.press('Escape');
   await expect.poll(async () => (await book(page)).slip).toBe(0);
@@ -91,6 +100,16 @@ test('ft_1_59.AC12 a number\'s dots put it into a workset and its asterisk says 
     const { text, list } = o as { text?: string; list?: unknown[] };
     return [text ?? '', ...(list ?? []).map(words)];
   })))).toContain('a semitone higher and lower too');
+
+  await page.evaluate(() => { (window.__game.scene.getScene('originalBook') as unknown as { scene: { start(k: string): void } }).scene.start('menu'); });
+  await waitForScene(page, 'menu');
+  const shown = (workset: number | null) => page.evaluate((n) => {
+    const menu = window.__game.scene.getScene('menu') as unknown as { workset: number | null; bookPieces(): { chart: { id: string } }[] };
+    menu.workset = n;
+    return menu.bookPieces().map((p) => p.chart.id);
+  }, workset);
+  expect(await shown(3)).toContain(NUMBER_1);
+  expect(await shown(null)).not.toContain(NUMBER_1);
   expectNoErrors(errors);
 });
 
@@ -115,5 +134,49 @@ test('ft_1_59.AC10 the book opens at the next number once some are learned', asy
   await page.keyboard.press('Enter');
   await waitForScene(page, 'practice');
   expect(await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { startData: { chartId: string } }).startData.chartId)).toBe('czerny-op599-10');
+  expectNoErrors(errors);
+});
+
+test('ft_1_59.AC11 a learned number opens to be played, and its details, its results and the end of learning lead back to its page', async ({ page }) => {
+  const errors = await openGame(page, '?device=virtual&learn=1');
+  await page.evaluate(async (id) => {
+    const { profiles } = window.__game.registry.get('context') as unknown as { profiles: { saveLearnProgress(id: string, progress: object): Promise<void> } };
+    await profiles.saveLearnProgress(id, { step: 0, wholeStreak: 0, recall: false, confirm: false, misses: 0, medals: [], clef: 'gold', lastDay: '1998-11-18', learnedAt: '1998-11-18T10:00:00.000Z' });
+  }, NUMBER_1);
+  await toRoom(page);
+  await press(page, 'Old piano books', 'profile');
+  await waitForScene(page, 'originalBook');
+
+  await press(page, 'Number 1');
+  await waitForScene(page, 'practice');
+  const started = await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { startData: { chartId: string; learn?: boolean } }).startData);
+  expect(started.chartId).toBe(NUMBER_1);
+  expect(started.learn).toBeUndefined();
+  // where a number just learned goes on
+  await page.evaluate(() => { (window.__game.scene.getScene('practice') as unknown as { afterLearned(): void }).afterLearned(); });
+  await waitForScene(page, 'originalBook');
+  expect((await book(page)).open).toBe(1);
+
+  // the details behind the dots
+  await pressAt(page, 'moreButtons', 1);
+  await expect.poll(async () => (await book(page)).slip).toBe(4);
+  await page.evaluate(() => { const s = window.__game.scene.getScene('originalBook') as unknown as { slipButtons: unknown[]; focusOn(b: unknown): void }; s.focusOn(s.slipButtons[0]); });
+  await page.keyboard.press('Enter');
+  await waitForScene(page, 'results');
+  await page.keyboard.press('Escape');
+  await waitForScene(page, 'originalBook');
+  expect((await book(page)).open).toBe(1);
+
+  // the score of a play
+  await press(page, 'Number 1');
+  await waitForScene(page, 'practice');
+  await page.evaluate(() => {
+    const scene = window.__game.scene.getScene('practice') as unknown as { startData: { fromSong: object }; scene: { start(k: string, d: object): void } };
+    scene.scene.start('results', { chartId: 'czerny-op599-01', fromSong: scene.startData.fromSong });
+  });
+  await waitForScene(page, 'results');
+  await press(page, 'Back to the book', 'results');
+  await waitForScene(page, 'originalBook');
+  expect((await book(page)).open).toBe(1);
   expectNoErrors(errors);
 });
