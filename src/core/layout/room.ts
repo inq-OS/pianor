@@ -113,8 +113,8 @@ export const ROOM = {
    */
   chest: CHEST,
   desk: DESK,
-  /** The old teaching books in their stack by the door (ft_1_59 rule 8), in the foreground: the box round all four. */
-  books: { x: 1.25, z: 3.73, w: 0.39, d: 0.27, y0: 0.19, y1: 0.451, turn: -32 } as Block,
+  /** The old teaching books in their stack by the door (ft_1_59 rule 8), in the foreground: the box round them all, from the floor under the picture's lower edge. */
+  books: { x: 1.25, z: 3.73, w: 0.39, d: 0.27, y0: 0, y1: 0.403, turn: -32 } as Block,
   /**
    * How the openings lean, as nothing in a drawn room is plumb: metres along the wall for each metre a window or the
    * door rises. The set and the holes in its walls are built from these.

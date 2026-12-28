@@ -305,14 +305,13 @@ export interface PaperPiece { stack: number; kind: 'book' | 'sheaf' | 'sheet'; x
 interface Stack { x: number; z: number; turn: number; w: number; d: number; top: number; sheets: number }
 
 /**
- * The stacks on the floor by the door, where the firewood lay: a tall one in the corner, a low bed of paper beside it
- * that the old teaching books stand on (`oldBooks` in `roomSet`, no loose sheets on it), and a low one to their left.
+ * The stacks on the floor by the door, where the firewood lay: a tall one in the corner and a low one to the left, with
+ * the old teaching books standing on the floor between them (`oldBooks` in `roomSet`).
  * They stand far enough into the room for their sides to be seen: a pile of paper is known by its side, leaf on leaf (the
  * map maker's pile).
  */
 const STACKS: readonly Stack[] = [
   { x: 1.633, z: 3.927, turn: -49, w: 0.5, d: 0.36, top: 0.42, sheets: 3 },
-  { x: 1.357, z: 3.772, turn: -32.7, w: 0.4, d: 0.34, top: 0.19, sheets: 0 },
   { x: 1.004, z: 3.583, turn: -20, w: 0.5, d: 0.34, top: 0.23, sheets: 2 },
 ];
 

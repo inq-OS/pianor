@@ -215,8 +215,8 @@ export interface RoomPicture {
   plant: Overlay;
   /** The contour round the shield, the one thing a press reaches that has no second look: shown under the pointer. */
   hover: Overlay;
-  /** The same contour round the stack of old teaching books (ft_1_59 rule 8). */
-  booksHover: Overlay;
+  /** The old teaching books' second look (ft_1_59 rule 8): the top one open, a frame for each strength of the fire. */
+  booksOpen: Overlay;
   /**
    * Each object's second look (ft_1_20.AC15): what of the picture changes when it wakes under the pointer, a frame for each
    * strength of the fire (`FIRE_LOOKS`), to lie on the look of the same strength.
@@ -237,7 +237,7 @@ export interface RoomPicture {
  * The contour (ft_1_20; for the MVP a simple contour highlight): a light line `HOVER_LINE` fine pixels wide
  * round the thing's painted shape, and the room's ink outside it, so it reads on a light wall and on a dark beam alike.
  * AX-3 provisional: the colours and the width. The room's objects wake under the pointer instead (ft_1_20.AC15), so the
- * contour is the shield's and the old books'.
+ * contour is the shield's alone.
  */
 export const HOVER_LINE = 2;
 export const HOVER_COLOURS = { line: C.cream, edge: C.ink } as const;
@@ -517,11 +517,6 @@ class RoomPainter {
     return out;
   }
 
-  /** The contour round the things of `groups`, as they show in the picture. */
-  outlined(groups: readonly number[]): Overlay {
-    return cropTogether([this.contour(this.shapeOf(groups))]);
-  }
-
   /** The shield's hover contour: the game lays it under the living things, which hide a line that runs behind them. */
   hover(shield: Overlay): Overlay {
     return cropTogether([this.contour(this.overlayShape(shield))]);
@@ -558,6 +553,13 @@ class RoomPainter {
       for (const p of [this, woken]) p.shapeOf(PRESSABLE_GROUPS[other]).forEach((v, i) => { if (v) mask[i] = 0; });
     }
     return mask;
+  }
+
+  /** Where the old books may change the picture when the top one opens: their shape at rest and open, two pixels more. */
+  booksMask(woken: RoomPainter): Uint8Array {
+    const own = this.shapeOf(BOOK_GROUPS);
+    woken.shapeOf(BOOK_GROUPS).forEach((v, i) => { if (v) own[i] = 1; });
+    return grown(own, this.fine.w, this.fine.h, 2);
   }
 
   /** The room's depth in bytes (`ROOM_DEPTH`), with `standing` sprites laid in at their own distance. */
@@ -640,16 +642,22 @@ class RoomPainter {
  * rest. One painting serves them all, as no object's waking reaches another's place.
  */
 function awakeLayers(rest: RoomPainter, restLooks: readonly Bitmap[], woken: RoomPainter, wokenLooks: readonly Bitmap[]): Record<RoomObject, Overlay> {
-  return Object.fromEntries(ROOM_OBJECTS.map((thing) => {
-    const mask = rest.awakeMask(thing, woken);
-    const frames = wokenLooks.map((look, n) => {
-      const out = createBitmap(look.width, look.height);
-      const before = restLooks[n]!.pixels;
-      look.pixels.forEach((p, i) => { if (mask[i] && p !== before[i]) out.pixels[i] = p; });
-      return out;
-    });
-    return [thing, cropTogether(frames)];
-  })) as Record<RoomObject, Overlay>;
+  return Object.fromEntries(ROOM_OBJECTS.map((thing) => [thing, changed(rest.awakeMask(thing, woken), restLooks, wokenLooks)])) as Record<RoomObject, Overlay>;
+}
+
+/** The old books open, as what that changes. */
+function booksLayer(rest: RoomPainter, restLooks: readonly Bitmap[], woken: RoomPainter, wokenLooks: readonly Bitmap[]): Overlay {
+  return changed(rest.booksMask(woken), restLooks, wokenLooks);
+}
+
+/** Of each woken look, the pixels inside `mask` that differ from the look at rest. */
+function changed(mask: Uint8Array, restLooks: readonly Bitmap[], wokenLooks: readonly Bitmap[]): Overlay {
+  return cropTogether(wokenLooks.map((look, n) => {
+    const out = createBitmap(look.width, look.height);
+    const before = restLooks[n]!.pixels;
+    look.pixels.forEach((p, i) => { if (mask[i] && p !== before[i]) out.pixels[i] = p; });
+    return out;
+  }));
 }
 
 /** The groups the desk at work changes: the desk and what lies on it, its chair, the mug on the piano, the sill's mug. */
@@ -737,7 +745,7 @@ export function paintRoom(fine: { w: number; h: number }, camera: RoomCamera, ph
     kiurTones: p.kiurTones(),
     ...busyLayers(p, looks, fine, camera, phase, portrait, art),
     hover: p.hover(shield),
-    booksHover: p.outlined(BOOK_GROUPS),
+    booksOpen: booksLayer(p, looks, woken, wokenLooks),
     awake: awakeLayers(p, looks, woken, wokenLooks),
     hall: woken.hall(),
   };

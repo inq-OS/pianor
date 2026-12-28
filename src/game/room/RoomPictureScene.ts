@@ -76,8 +76,8 @@ export interface PaintedRoom {
   readonly wake: (thing: RoomObject, over: boolean) => void;
   /** The contour round the shield, hidden at rest (ft_1_20.AC14). */
   readonly contour: PixelImage;
-  /** The contour round the stack of old books, hidden at rest (ft_1_59 rule 8). */
-  readonly booksContour: PixelImage;
+  /** Opens and shuts the top one of the old books, shut at rest (ft_1_59 rule 8). */
+  readonly openBooks: (over: boolean) => void;
   /** Kiur, who moves about (ft_1_66). */
   readonly kiur: LivingKiur;
   /** Where who waits in the doorway stands, in layout cells; null with nobody drawn there. */
@@ -170,7 +170,14 @@ export abstract class RoomPictureScene extends PixelScene {
     this.blend([this.fineImage(0, 0, createBitmap(1, 1)), glint], (time) => glowAt(time * 0.6, 2, seed + 31));
     // the contour round the shield, which has no second look, shown while the pointer is on it (ft_1_20.AC14)
     const contour = this.laid(picture.hover, at, palette)[0]!.setVisible(false).setName('hover:shield');
-    const booksContour = this.laid(picture.booksHover, at, palette)[0]!.setVisible(false).setName('hover:books');
+    const books = this.laid(picture.booksOpen, at, palette);
+    let open = false;
+    books.forEach((frame, i) => frame.setAlpha(0).setName(`awake:books:${i}`));
+    this.blend(books, glow, () => (open ? 1 : 0));
+    const openBooks = (over: boolean): void => {
+      open = over;
+      books.forEach((frame) => frame.setAlpha(over ? 1 : 0));
+    };
     // the rank shield of the level earned from XP (ft_1_09), over the piano beside the portrait
     const progress = contextOf(this).profiles.progress;
     const shields = this.laid(picture.shield, at, palette);
@@ -203,7 +210,7 @@ export abstract class RoomPictureScene extends PixelScene {
     const teacher = shown.teacher ? this.teacherStands(at, picture.hall, look) : null;
     const door = shown.errands.door && !teacher && !doorKept ? this.waiting(shown.errands.door, at, plan.objects.door, picture.hall, look) : null;
     this.roomParts = this.root.length;
-    return { at, wake, contour, booksContour, kiur, door, teacher };
+    return { at, wake, contour, openBooks, kiur, door, teacher };
   }
 
   /** An overlay of the picture as images, one per frame, at its place. */

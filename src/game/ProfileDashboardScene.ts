@@ -856,7 +856,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
     this.deskButton(at, plan.desk);
     this.phone(at, plan.phone);
     this.pieceStrip();
-    if (!this.introStage) this.bookStack(box(plan.books), room.booksContour);
+    if (!this.introStage) this.bookStack(box(plan.books), room.openBooks);
     const teacher = room.teacher && this.teacherHere ? this.teacher(room.teacher) : null;
     this.teacherHead = teacher;
     // the carrier of errands from home waits in the doorway after the teacher (ft_Y_17.AC3)
@@ -894,11 +894,11 @@ export class ProfileDashboardScene extends RoomPictureScene {
   }
 
   /** The old teaching books by the door (ft_1_59 rule 8), painted into the room: a press opens the top one. */
-  private bookStack(r: Rect, contour: PixelImage): void {
+  private bookStack(r: Rect, open: (over: boolean) => void): void {
     const label = t('room.books');
     this.button({
       ...rectCentre(r), label, tooltip: label, picture: createBitmap(r.w, r.h),
-      onHover: (over) => contour.setVisible(over), onClick: () => startScene(this, 'originalBook', { book: ORIGINAL_BOOKS[0]!.id }),
+      onHover: open, onClick: () => startScene(this, 'originalBook', { book: ORIGINAL_BOOKS[0]!.id }),
     });
   }
 
