@@ -14,6 +14,7 @@ import { clefsAtEnd, clefsAtStart, clefsPerBar, handsClefs, withClefsPerBar, typ
 import { fittedLines, lineBetween, lineSpan, shiftedLines, withOctaves, withWedges, type HandLine } from './handLines';
 import { moveNotes } from './noteEdits';
 import { octavesOf } from './octaves';
+import { lastBarOf, repeatsWithBars, repeatsWithoutBars } from './repeats';
 import { pasteWedge, wedgesOf } from './wedges';
 import { fittedSlurs, slurProblem } from './slurRules';
 
@@ -134,7 +135,7 @@ function removeBars(whole: EditorPiece, range: BarRange): EditorPiece {
   const kept = <K extends string>(lines: readonly HandLine<K>[] | undefined) => shiftedLines(fittedLines({ ...piece, notes }, lines), shift);
   const moved = { ...withWedges(withOctaves(piece, kept(piece.octaves)), kept(piece.wedges)), bars: Math.max(BARS_MIN, piece.bars - count), notes: notes.map((n) => ({ ...n, bar: shift(n.bar) })) };
   const out = <T>(perBar: T[]) => perBar.filter((_, bar) => !inRange(bar, range));
-  const repeats = movedRepeats(piece, shift, (r) => !inRange(r.startBar, range) && !inRange(r.endBar, range));
+  const repeats = piece.repeats ? { repeats: repeatsWithoutBars(piece.repeats, range.from, range.to) } : {};
   // a cut last bar makes another bar the short one (core_09.AC30)
   // the later bars keep their key, their time and their clefs, whatever bar they move to (core_09.AC107, AC108, AC114)
   const timed = withClefsPerBar(withMetersPerBar(withKeysPerBar({ ...moved, ...repeats }, out(keysPerBar(piece))), out(metersPerBar(piece))), out(clefsPerBar(piece)));
@@ -148,12 +149,6 @@ function removeBars(whole: EditorPiece, range: BarRange): EditorPiece {
 export function clearBars(piece: EditorPiece, range: BarSelection, hands: readonly EditorHand[] = range.hands ?? ['RH', 'LH']): EditorPiece {
   const goes = (e: { hand: EditorHand; bar: number }) => inRange(e.bar, range) && hands.includes(e.hand);
   return settleSlurs(withRests({ ...piece, notes: piece.notes.filter((n) => !goes(n)) }, placedRests(piece).filter((r) => !goes(r))));
-}
-
-/** The piece's repeat signs moved by `shift` (a repeat around an insert gets longer), without the ones `keep` drops; none stays none. */
-function movedRepeats(piece: EditorPiece, shift: (bar: number) => number, keep: (r: { startBar: number; endBar: number }) => boolean = () => true): Pick<EditorPiece, 'repeats'> {
-  if (!piece.repeats) return {};
-  return { repeats: piece.repeats.filter(keep).map((r) => ({ startBar: shift(r.startBar), endBar: shift(r.endBar) })) };
 }
 
 /** The last bar with a note or a placed rest, or -1 for an empty piece. */
@@ -202,8 +197,8 @@ export function insertBars(before: EditorPiece, at: number, clip: Clip, times = 
     ...copies.flatMap((offset) => clip.rests.map((r) => ({ ...r, bar: at + offset + r.bar }))),
   ];
   // a moved repeat keeps its bars: the piece grows for it like for a note
-  const repeats = movedRepeats(piece, shift);
-  const lastRepeatBar = Math.max(-1, ...(repeats.repeats ?? []).map((r) => r.endBar));
+  const repeats = piece.repeats ? { repeats: repeatsWithBars(piece.repeats, at, count) } : {};
+  const lastRepeatBar = Math.max(-1, ...(repeats.repeats ?? []).map(lastBarOf));
   const lastChange = Math.max(-1, ...[...keyChanges(piece), ...meterChanges(piece), ...(piece.clefs ?? [])].map((c) => shift(c.bar)));
   const bars = Math.max(piece.bars, lastContentBar(notes, rests) + 1, lastRepeatBar + 1, lastChange + 1);
   if (bars > MAX_BARS) return refuse('bars-full');

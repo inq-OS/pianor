@@ -6,7 +6,7 @@ import type { StaffLayout } from '../layout/staff';
 import { toChart } from './chart';
 import { hitTest, placeClick, pointOf, targetOf } from './hitTest';
 import { EDITOR_LENGTHS, emptyPiece, placeNote, placeRest, restLengthFor, type EditorHands, type EditorLength, type EditorPiece } from './model';
-import { barBoxes, barsInRect, columnWidth, drawnWhileWriting, editorFrame, editorStaff, firstBarOfPage, keyNameSpot, pageOfBar, repeatPreview, RESERVE_CHORD, snapBar, RESERVE_HIGH, RESERVE_LOW, shadowsFor, targetBox } from './staff';
+import { barBoxes, barsInRect, columnWidth, drawnWhileWriting, editorFrame, editorStaff, endingsPreview, firstBarOfPage, keyNameSpot, pageOfBar, repeatPreview, RESERVE_CHORD, snapBar, RESERVE_HIGH, RESERVE_LOW, shadowsFor, targetBox } from './staff';
 
 /** The editor's staff area on 1280x720 and on the 1366x768 laptop at 4x, on 960x540 at 3x, and on a 1920x1080 screen. */
 const VIEWPORTS = [{ width: 1280, height: 296 }, { width: 1366, height: 344 }, { width: 960, height: 222 }, { width: 1920, height: 864 }];
@@ -311,6 +311,13 @@ describe('the highlight of selected bars', () => {
     // a repeat that runs on to the next page shows only its start sign here, and only its end sign there
     expect(repeatPreview(layout, 0, 2, 0).signs.map((s) => s.side)).toEqual(['start']);
     expect(repeatPreview(layout, 0, 2, 1)).toEqual({ boxes: [{ x1: 0, x2: 100, y1: 40, y2: 100, page: 1 }], signs: [{ side: 'end', x: 100, y1: 40, y2: 100 }] });
+  });
+
+  it('core_09.AC117 the brackets of two endings stand over their bars, a piece per line, on the page shown', () => {
+    const endings = { first: { startBar: 1, endBar: 1 }, second: { startBar: 2, endBar: 2 } };
+    expect(endingsPreview(layout, endings, 0)).toEqual([{ number: 1, x1: 100, x2: 200, y: 40, first: true, last: true }]);
+    expect(endingsPreview(layout, endings, 1)).toEqual([{ number: 2, x1: 0, x2: 100, y: 40, first: true, last: true }]);
+    expect(endingsPreview(layout, { first: { startBar: 0, endBar: 2 }, second: { startBar: 3, endBar: 3 } }, 1)).toEqual([{ number: 1, x1: 0, x2: 100, y: 40, first: false, last: true }]);
   });
 
   it('ft_1_02d.AC31 a repeat sign snaps to the bar line nearest the pointer, on the line of music the pointer is on', () => {

@@ -3,6 +3,7 @@
  * hands, meter and key decide, so writing a note never resizes the staff or moves the clef. Where a note can go, a shadow
  * note shows it. Time that nothing takes is not drawn as rests while writing; the piece as played has them. Pure.
  */
+import type { EditorRepeat } from './repeats.ts';
 import { naturalAtPosition, type Clef } from '../chart/pitch';
 import type { Chart } from '../chart/schema';
 import { NOTE_TICKS } from '../chart/time';
@@ -220,6 +221,15 @@ export function repeatPreview(layout: StaffLayout, startBar: number | null, bar:
   if (first?.page === page) signs.push({ side: 'start', x: first.x1, y1: first.y1, y2: first.y2 });
   if (last?.page === page) signs.push({ side: 'end', x: last.x2, y1: last.y1, y2: last.y2 });
   return { boxes: all.filter((b) => b.page === page), signs };
+}
+
+/** The brackets of two endings over the bars as they are laid out now, on the page shown (d286, core_09.AC117): a piece per line, the number where the ending starts; on the bracket itself where it is drawn already. */
+export function endingsPreview(layout: StaffLayout, endings: NonNullable<EditorRepeat['endings']>, page: number): { number: 1 | 2; x1: number; x2: number; y: number; first: boolean; last: boolean }[] {
+  return ([[1, endings.first], [2, endings.second]] as const).flatMap(([number, { startBar, endBar }]) => {
+    const boxes = barBoxes(layout, { from: startBar, to: endBar });
+    const lines = [...new Set(boxes.map((b) => `${b.page}|${b.y1}`))].map((line) => boxes.filter((b) => `${b.page}|${b.y1}` === line));
+    return lines.map((line, i) => ({ page: line[0]!.page, number, x1: line[0]!.x1, x2: line.at(-1)!.x2, y: layout.endings?.find((e) => e.number === number && e.x1 === line[0]!.x1 && layout.systems[e.system]!.topLineY - layout.staffSpace === line[0]!.y1)?.y ?? line[0]!.y1, first: i === 0, last: i === lines.length - 1 }));
+  }).filter((b) => b.page === page).map(({ number, x1, x2, y, first, last }) => ({ number, x1, x2, y, first, last }));
 }
 
 /**

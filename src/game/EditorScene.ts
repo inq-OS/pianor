@@ -1,5 +1,5 @@
 import { handShiftMap } from '../core/fingering/shifts';
-import { removeRepeatAt, repeatAround, repeatAt } from '../core/editor/repeats';
+import { endingsAt, lastBarOf, removeRepeatAt, repeatAround, repeatAt } from '../core/editor/repeats';
 import { mouseAction, wheelAction, type MouseAction, type WheelChanges } from '../core/editor/mouse';
 import { HELP_CARDS, KEY_CAP, KEY_TOUR, type HeldKey, type KeyTourSpot } from '../core/editor/help';
 import { helpGridLayout } from '../core/layout/helpCards';
@@ -54,7 +54,7 @@ import { PPQ } from '../core/chart/time';
 import { cursorAfter, cursorOf, spellKey, staffFor, type StaffMode } from '../core/editor/playEntry';
 import type { NoteEvent } from '../core/judge/types';
 import { hitTest, placeClick, pointOf, targetOf, type ActionTarget, type EntryMode, type Hit, type HitReach } from '../core/editor/hitTest';
-import { barBoxes, drawnWhileWriting, editorStaff, firstBarOfPage, keyNameSpot, pageOfBar, repeatPreview, shadowsFor, snapBar, targetBox } from '../core/editor/staff';
+import { barBoxes, drawnWhileWriting, editorStaff, endingsPreview, firstBarOfPage, keyNameSpot, pageOfBar, repeatPreview, shadowsFor, snapBar, targetBox } from '../core/editor/staff';
 import { onRepeatHandle, repeatCopies, repeatGhostBoxes, repeatHandleBox } from '../core/editor/repeatHandle';
 import chordsJson from '../../content/trainer/chords.json';
 import { nameChord } from '../core/trainer/chordNamer';
@@ -4720,9 +4720,9 @@ export class EditorScene extends PixelScene {
 
   /** What is done to the picked bars as bars: as many empty ones before them, the repeat round them, the other hand, or more of them. */
   private barsOption(sel: BarSelection): ToolbarItem {
-    const insert = this.insertOption(sel.from, sel.to - sel.from + 1), repeat = this.repeatOption();
-    const items = (): MenuItem[] => [...[insert, repeat, this.handsOption(sel), this.widerOption()].map(({ label, icon, fineIcon, tooltip, preview, disabled, onClick }) => ({ label, onPick: onClick, ...(icon ? { icon } : {}), ...(fineIcon ? { fineIcon } : {}), ...(tooltip ? { tooltip } : {}), ...(preview ? { preview } : {}), ...(disabled ? { disabled } : {}) })), ...this.moveItems()];
-    return { label: t('editor.bars'), icon: TOOL_ICONS.insertBars, tooltip: t('editor.bars.tip'), onClick: () => undefined, menu: { items, cell: ITEM_MENU_CELL, columns: 4 + MOVES.length } };
+    const insert = this.insertOption(sel.from, sel.to - sel.from + 1), repeat = this.repeatOption(), endings = this.endingsItem(sel.from, sel.to);
+    const items = (): MenuItem[] => [...[insert, repeat, this.handsOption(sel), this.widerOption()].map(({ label, icon, fineIcon, tooltip, preview, disabled, onClick }) => ({ label, onPick: onClick, ...(icon ? { icon } : {}), ...(fineIcon ? { fineIcon } : {}), ...(tooltip ? { tooltip } : {}), ...(preview ? { preview } : {}), ...(disabled ? { disabled } : {}) })), ...this.moveItems(), ...(endings ? [endings] : [])];
+    return { label: t('editor.bars'), icon: TOOL_ICONS.insertBars, tooltip: t('editor.bars.tip'), onClick: () => undefined, menu: { items, cell: ITEM_MENU_CELL, columns: 4 + MOVES.length + (endings ? 1 : 0) } };
   }
 
   /** The loudness of the selected note: its dynamic, and the wedge that starts on it (core_09.AC111). */
@@ -4853,11 +4853,11 @@ export class EditorScene extends PixelScene {
     return [
       { label: t(`editor.entry.${this.entry}`), icon: this.lengthPicture(this.length), fineIcon: true, onClick: () => undefined, menu: { items: () => this.entryItems(), cell: ITEM_MENU_CELL, columns: 2 } },
       this.pasteOption(),
-      this.repeatOption(),
+      inRepeat && bar !== null ? this.inRepeatOption(bar) : this.repeatOption(),
       ...(bar === null ? [null, null] : this.fromBarOptions(bar)),
       bar === null ? null : this.insertOption(bar, 1),
       inRepeat && bar !== null
-        ? { label: t('editor.repeat.remove'), icon: TOOL_ICONS.trash, tooltip: t('editor.repeat.remove'), preview: this.barsPreview(inRepeat.startBar, inRepeat.endBar), onClick: () => this.change(removeRepeatAt(this.piece, bar)) }
+        ? { label: t('editor.repeat.remove'), icon: TOOL_ICONS.trash, tooltip: t('editor.repeat.remove'), preview: this.barsPreview(inRepeat.startBar, lastBarOf(inRepeat)), onClick: () => this.change(removeRepeatAt(this.piece, bar)) }
         : null,
       fromMore ? circleItem(() => this.openCircle()) : place && this.clefOption(place, () => turnClef(this.piece, place), 'from'),
     ];
@@ -4899,6 +4899,43 @@ export class EditorScene extends PixelScene {
     // copied notes go in once, so the press itself pastes them: no menu of one choice
     if (this.noteClip) return { label: t('editor.paste'), icon: TOOL_ICONS.paste, tooltip: t('editor.paste.tip'), shortcut: EDITOR_KEYS.paste.label, preview: this.pastePreview(1), onClick: () => this.pasteSelection() };
     return { ...(this.barClip ? {} : { disabled: true }), label: t('editor.paste'), icon: TOOL_ICONS.paste, shortcut: EDITOR_KEYS.paste.label, onClick: () => undefined, menu: { items: () => this.pasteItems(), cell: { w: PASTE_ITEM_WIDTH, h: BAR_BUTTON_HEIGHT }, columns: 3 } };
+  }
+
+  /** Slot 2 on a bar in a repeat (core_09.AC117): another repeat, or first and second endings from this bar. */
+  private inRepeatOption(bar: number): ToolbarItem {
+    const repeat = this.repeatOption(), items = (): MenuItem[] => [
+      { label: repeat.label, icon: itemPicture('repeat'), fineIcon: true, tooltip: t('editor.repeat.tip'), onPick: () => this.pressRepeat(bar) },
+      this.endingsItem(bar) ?? { label: t('editor.endings'), icon: itemPicture('endings'), fineIcon: true, disabled: true, tooltip: t('editor.endings.why'), onPick: () => undefined },
+    ];
+    return { ...repeat, tooltip: t('editor.repeat.menu'), onClick: () => undefined, menu: { items, cell: ITEM_MENU_CELL, columns: 2 } };
+  }
+
+  /** First and second endings from a bar, or over the bars from it to `to`; where they stand, lit, and a press takes both away. Null where none can go. */
+  private endingsItem(from: number, to?: number): MenuItem | null {
+    const edit = endingsAt(this.piece, from, MAX_BARS, to);
+    if (!edit) return null;
+    const preview = (on: boolean): void => {
+      const { startBar } = edit.repeat.endings.first, ink = edit.removes ? DEFAULT_THEME.wrong : DEFAULT_THEME.cursor;
+      this.barsPreview(startBar, lastBarOf(edit.repeat), ink)(on);
+      if (on && this.layout) this.drawEndingsGhost(this.itemGhostGraphics(), this.layout, edit.repeat.endings, ink);
+    };
+    const tooltip = t(edit.removes ? 'editor.endings.remove' : to === undefined ? 'editor.endings.tip' : 'editor.endings.bars.tip');
+    return { label: t('editor.endings'), icon: itemPicture('endings'), fineIcon: true, active: edit.removes, tooltip, preview, onPick: () => this.change(edit.piece) };
+  }
+
+  /** The two brackets with their numbers, over the bars as they stand. */
+  private drawEndingsGhost(g: Phaser.GameObjects.Graphics, layout: StaffLayout, endings: Parameters<typeof endingsPreview>[1], ink: number): void {
+    const S = layout.staffSpace, dot = Math.max(1, S * 0.24);
+    for (const e of endingsPreview(layout, endings, this.page)) {
+      const y = this.staffTop + e.y;
+      g.lineStyle(Math.max(2, S * 0.14), ink, 0.85).lineBetween(e.x1, y, e.x2, y);
+      if (e.first) g.lineBetween(e.x1, y, e.x1, y + 1.2 * S);
+      if (e.last && e.number === 1) g.lineBetween(e.x2, y, e.x2, y + 1.2 * S);
+      if (!e.first) continue;
+      (DIGITS[String(e.number)] ?? []).forEach((row, ry) => [...row].forEach((on, rx) => {
+        if (on === '#') g.fillStyle(ink, 0.85).fillRect(e.x1 + 0.6 * S + rx * dot, y + 0.3 * S + ry * dot, dot, dot);
+      }));
+    }
   }
 
   private repeatOption(): ToolbarItem {

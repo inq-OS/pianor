@@ -86,7 +86,7 @@ describe('a chart as a piece of the piece maker (ft_Y_04.AC6)', () => {
     expect(twice.ok && twice.problems.map(problemLabel)).toEqual(['bar 1, beat 2 (right hand): a slur over another slur']);
   });
 
-  it('ft_Y_04.AC6 a repeat with first and second endings is left out with a warning, the plain repeats kept', () => {
+  it('ft_Y_04.AC6 repeats come in, with first and second endings too (core_09.AC117)', () => {
     const line = (side: string, inner: string) => `<barline location="${side}">${inner}</barline>`;
     const back = '<repeat direction="backward"/>';
     const r = convert(score([
@@ -94,9 +94,9 @@ describe('a chart as a piece of the piece maker (ft_Y_04.AC6)', () => {
       `${line('left', '<ending number="1" type="start"/>')}${n('E', 4, 8)}${line('right', `<ending number="1" type="stop"/>${back}`)}`,
       `${line('left', '<ending number="2" type="start"/>')}${n('F', 4, 8)}${line('right', '<ending number="2" type="stop"/>')}`,
     ]));
-    expect(r.piece.repeats).toEqual([{ startBar: 0, endBar: 0 }]);
+    expect(r.piece.repeats).toEqual([{ startBar: 0, endBar: 0 }, { startBar: 1, endBar: 2, endings: { first: { startBar: 2, endBar: 2 }, second: { startBar: 3, endBar: 3 } } }]);
     expect(r.piece.notes).toHaveLength(4);
-    expect(r.warnings).toEqual([expect.stringContaining('repeats with first and second endings')]);
+    expect(r.warnings).toEqual([]);
   });
 
   it('ft_Y_04.AC6 slurs and dynamics read from MusicXML come in', () => {
