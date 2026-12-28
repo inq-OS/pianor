@@ -77,9 +77,10 @@
   ],
   "tags": [
     "lemoine-op37",
-    "open-file"
+    "open-file",
+    "print-checked"
   ],
-  "source": "Henry Lemoine, Études enfantines Op. 37, No. 43; an open score file from the PDMX dataset (QmaYaHuseatKuhxin7yBu7Kx1CH9VzxbaR5khoBot918z3.mxl), read by the game's reader and not checked against a print",
+  "source": "Henry Lemoine, Études enfantines Op. 37, No. 43; an open score file from the PDMX dataset (QmaYaHuseatKuhxin7yBu7Kx1CH9VzxbaR5khoBot918z3.mxl), read by the game's reader; compared bar by bar with the Schirmer edition of 1893 (IMSLP 16929), and put right where the print differs",
   "license": "CC0-1.0",
   "generator": {
     "kind": "import",
@@ -88,7 +89,8 @@
       "number": 43,
       "part": 1,
       "format": "musicxml",
-      "file": "QmaYaHuseatKuhxin7yBu7Kx1CH9VzxbaR5khoBot918z3.mxl"
+      "file": "QmaYaHuseatKuhxin7yBu7Kx1CH9VzxbaR5khoBot918z3.mxl",
+      "tempoWord": "Allegro moderato"
     }
   }
 }

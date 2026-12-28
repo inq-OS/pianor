@@ -96,4 +96,31 @@ describe('the printed repeats of a book number (ft_1_59 rule 2)', () => {
     expect(heard(r)).toBe('GCDGCDAEFAEFGCD');
     expect(r.chart.bars.map((b) => (b.endTick - b.startTick) / 480)).toEqual([1, 4, 3, 1, 4, 3]);
   });
+
+  it('ft_1_59.AC7 plays a D.S. al Fine: from the end back to the sign after the pick-up, and on to the Fine', () => {
+    const whole = chart('G | C4 | D3 A | E4 | F3 |'), bars = whole.bars.map((b, i) => (i === 4 ? { ...b, endTick: b.endTick + 480 } : b));
+    const r = done(withPrintedFine({ ...whole, bars }, 2, 1));
+    expect(r.chart.roadMap).toEqual([{ sign: 'segno', bar: 1 }, { sign: 'fine', bar: 2, upbeat: 480 }, { sign: 'D.S. al Fine', bar: 4 }]);
+    expect(heard(r)).toBe('GCDAEFCD');
+  });
+
+  it('ft_1_59.AC7 plays a D.S. al Fine back to a sign inside a bar, where the first part takes up its pick-up after the introduction', () => {
+    const whole = chart('C4 | D3 G | E4 | F3 A | B4 | c4 |'), cuts = [1, 3];
+    const bars = whole.bars.flatMap((b, i) => (cuts.includes(i) ? [{ ...b, endTick: b.endTick - 480 }, { ...b, startTick: b.endTick - 480 }] : [b])).map((b, index) => ({ ...b, index }));
+    const cut = { ...whole, bars: bars.map((b, i) => (i === 7 ? { ...b, endTick: b.endTick - 480 } : b)), notes: whole.notes.map((n) => ({ ...n, bar: bars.findIndex((b) => n.tick >= b.startTick && n.tick < b.endTick), dur: Math.min(n.dur, 1440) })) };
+    const r = done(withPrintedFine(cut, 4, 2));
+    expect(r.chart.roadMap).toEqual([{ sign: 'segno', bar: 2 }, { sign: 'fine', bar: 4 }, { sign: 'D.S. al Fine', bar: 7 }]);
+    expect(heard(r)).toBe('CDGEFABCGEF');
+  });
+
+  it('ft_1_59.AC7 refuses a sign that stands after the Fine or in no bar, with the reason', () => {
+    const four = chart('C4 | D4 | E4 | F4 |');
+    expect(reason(withPrintedFine(four, 2, 3))).toMatch(/segno at bar 3/);
+    expect(reason(withPrintedFine(four, 2, 9))).toMatch(/segno at bar 9/);
+  });
+
+  it('core_09.AC116 repeats the parts after a first one that is played once, from inside its last bar', () => {
+    const r = done(withPrintedRepeats(chart('G | C4 | D3 A | E4 | F3 B | c4 | d3 |'), '2-4,4-6', 2));
+    expect(heard(r)).toBe('GCDAEFAEFBCDBCDGCD');
+  });
 });

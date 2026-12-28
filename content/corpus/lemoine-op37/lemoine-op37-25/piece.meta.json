@@ -126,13 +126,6 @@
         65,
         68
       ]
-    },
-    {
-      "name": "Bars 69-72",
-      "bars": [
-        69,
-        72
-      ]
     }
   ],
   "styles": [
@@ -140,9 +133,10 @@
   ],
   "tags": [
     "lemoine-op37",
-    "open-file"
+    "open-file",
+    "print-checked"
   ],
-  "source": "Henry Lemoine, Études enfantines Op. 37, No. 25; an open score file from the PDMX dataset (QmcibUVKciUYWV84FmNEgG1Fz1KBDoGPapXVx6Y3KfS6B6.mxl), read by the game's reader and not checked against a print",
+  "source": "Henry Lemoine, Études enfantines Op. 37, No. 25; an open score file from the PDMX dataset (QmcibUVKciUYWV84FmNEgG1Fz1KBDoGPapXVx6Y3KfS6B6.mxl), read by the game's reader; compared bar by bar with the Schirmer edition of 1893 (IMSLP 16929), and put right where the print differs",
   "license": "CC0-1.0",
   "generator": {
     "kind": "import",
@@ -152,7 +146,10 @@
       "part": 1,
       "format": "musicxml",
       "file": "QmcibUVKciUYWV84FmNEgG1Fz1KBDoGPapXVx6Y3KfS6B6.mxl",
-      "repeats": "39-55"
+      "repeats": "36-52,52-68",
+      "tempoWord": "Mouvement de Valse",
+      "fine": 36,
+      "segno": 4
     }
   }
 }

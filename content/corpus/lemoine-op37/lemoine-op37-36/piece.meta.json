@@ -58,10 +58,10 @@
       ]
     },
     {
-      "name": "Bars 29-33",
+      "name": "Bars 29-32",
       "bars": [
         29,
-        33
+        32
       ]
     }
   ],
@@ -70,9 +70,10 @@
   ],
   "tags": [
     "lemoine-op37",
-    "open-file"
+    "open-file",
+    "print-checked"
   ],
-  "source": "Henry Lemoine, Études enfantines Op. 37, No. 36; an open score file from the PDMX dataset (QmYCLDXeG1pN2pPmKXkQuaQgxpfNECaDUvjmtAF5wN8jAs.mxl), read by the game's reader and not checked against a print",
+  "source": "Henry Lemoine, Études enfantines Op. 37, No. 36; an open score file from the PDMX dataset (QmYCLDXeG1pN2pPmKXkQuaQgxpfNECaDUvjmtAF5wN8jAs.mxl), read by the game's reader; compared bar by bar with the Schirmer edition of 1893 (IMSLP 16929), and put right where the print differs",
   "license": "CC0-1.0",
   "generator": {
     "kind": "import",
@@ -81,7 +82,10 @@
       "number": 36,
       "part": 1,
       "format": "musicxml",
-      "file": "QmYCLDXeG1pN2pPmKXkQuaQgxpfNECaDUvjmtAF5wN8jAs.mxl"
+      "file": "QmYCLDXeG1pN2pPmKXkQuaQgxpfNECaDUvjmtAF5wN8jAs.mxl",
+      "tempoWord": "Allegretto, quasi Allegro",
+      "fine": 16,
+      "segno": 1
     }
   }
 }

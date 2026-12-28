@@ -82,6 +82,28 @@ describe('core_09.AC116 a printed bar cut in two by a repeat sign', () => {
     expect(misfitBars(partedBars(chart('G/ | C3 | D3 :| E3 | F5/2 |]')))).toEqual([]);
   });
 
+  it('takes a whole last bar that a D.S. leads back to the bar after the pick-up, when the Fine leaves the pick-up its beat', () => {
+    const DAL_SEGNO = 'G | !segno! C3 | D2 !fine! A | E3 | F3 !D.S.alfine! |';
+    expect(errors(DAL_SEGNO)).toEqual([]);
+    expect(heard(DAL_SEGNO)).toBe('GCDAEFCD');
+    expect(errors('G | !segno! C3 | D3 !fine! | E3 | F3 !D.S.alfine! |')).not.toEqual([]);
+  });
+
+  it('takes the D.S. of a two-hand piece whose signs only the right hand writes', () => {
+    const { diagnostics } = parseAbc('X:1\nT:x\nM:3/4\nL:1/4\nQ:1/4=60\nK:C\nV:RH\nG | !segno! C3 | D2 !fine! A | E3 | F3 !D.S.alfine! |\nV:LH clef=bass\nz | C,3 | D,2 z | E,3 | F,3 |\n');
+    expect(diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
+  });
+
+  it('cuts a bar at a segno inside it, on the same line of text or the next', () => {
+    for (const gap of [' ', '\n']) {
+      const INTRO = `C3 | D2 |${gap}!segno! G | E3 | F2 !fine! | A | B3 | c2 !D.S.alfine! |`;
+      expect(errors(INTRO)).toEqual([]);
+      expect(beats(INTRO)).toEqual([3, 2, 1, 3, 2, 1, 3, 2]);
+      expect(printedNumbers(chart(INTRO))).toEqual([1, 2, 2, 3, 4, 4, 5, 6]);
+      expect(heard(INTRO)).toBe('CDGEFABCGEF');
+    }
+  });
+
   it('refuses a whole last bar that goes back into a pick-up, in the second part as in the first', () => {
     for (const abc of ['|: G | C3 | D3 :|', '|: G | C3 | D2 :|: A | E3 | F3 :|']) expect(errors(abc).length, abc).toBeGreaterThan(0);
   });

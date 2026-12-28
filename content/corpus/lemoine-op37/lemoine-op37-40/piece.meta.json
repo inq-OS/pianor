@@ -63,9 +63,10 @@
   ],
   "tags": [
     "lemoine-op37",
-    "open-file"
+    "open-file",
+    "print-checked"
   ],
-  "source": "Henry Lemoine, Études enfantines Op. 37, No. 40; an open score file from the PDMX dataset (QmVnqoCSpfXukuHqS1szmjLPEFvH4xUrC3HAuRxNuWBW3E.mxl), read by the game's reader and not checked against a print",
+  "source": "Henry Lemoine, Études enfantines Op. 37, No. 40; an open score file from the PDMX dataset (QmVnqoCSpfXukuHqS1szmjLPEFvH4xUrC3HAuRxNuWBW3E.mxl), read by the game's reader; compared bar by bar with the Schirmer edition of 1893 (IMSLP 16929), and put right where the print differs",
   "license": "CC0-1.0",
   "generator": {
     "kind": "import",
@@ -74,7 +75,9 @@
       "number": 40,
       "part": 1,
       "format": "musicxml",
-      "file": "QmVnqoCSpfXukuHqS1szmjLPEFvH4xUrC3HAuRxNuWBW3E.mxl"
+      "file": "QmVnqoCSpfXukuHqS1szmjLPEFvH4xUrC3HAuRxNuWBW3E.mxl",
+      "tempoWord": "Andantino",
+      "fine": 8
     }
   }
 }

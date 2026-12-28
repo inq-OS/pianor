@@ -41,12 +41,13 @@ export function noLimitsLevel(levels: readonly LevelDefinition[]): LevelDefiniti
   return { ...last, range: { low: 36, high: 96 }, bars: { min: 1, max: 10_000 }, maxLeapSteps: 1_000 };
 }
 
-/** The number with what its meta says of the way through it: the printed repeats (`repeats`), then the *Fine* of a D.C. al Fine (`fine`). */
-function asPrinted(chart: Chart, { repeats, fine }: Readonly<Record<string, unknown>>): PrintedRepeats {
-  const repeated: PrintedRepeats = typeof repeats !== 'string' ? { ok: true, chart } : prefixed('repeats', withPrintedRepeats(chart, repeats, typeof fine === 'number' ? fine : undefined));
+/** The number with what its meta says of the way through it: the printed repeats (`repeats`), then the *Fine* of a D.C. al Fine (`fine`), or of a D.S. al Fine with the bar of its sign (`segno`). */
+function asPrinted(chart: Chart, { repeats, fine, segno }: Readonly<Record<string, unknown>>): PrintedRepeats {
+  const ends = typeof fine === 'number' ? fine : undefined, back = typeof segno === 'number' ? segno : undefined;
+  const repeated: PrintedRepeats = typeof repeats !== 'string' ? { ok: true, chart } : prefixed('repeats', withPrintedRepeats(chart, repeats, back === undefined ? ends : undefined));
   // where the signs stand inside bars, the Fine is in with them
-  if (!repeated.ok || repeated.chart.roadMap || typeof fine !== 'number') return repeated;
-  return prefixed('fine', withPrintedFine(repeated.chart, fine));
+  if (!repeated.ok || repeated.chart.roadMap || ends === undefined) return repeated;
+  return prefixed('fine', withPrintedFine(repeated.chart, ends, back));
 }
 
 const prefixed = (what: string, made: PrintedRepeats): PrintedRepeats => (made.ok ? made : { ok: false, reason: `${what}: ${made.reason}` });

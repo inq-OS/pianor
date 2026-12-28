@@ -63,13 +63,6 @@
         29,
         32
       ]
-    },
-    {
-      "name": "Bars 33-35",
-      "bars": [
-        33,
-        35
-      ]
     }
   ],
   "styles": [
@@ -77,9 +70,10 @@
   ],
   "tags": [
     "lemoine-op37",
-    "open-file"
+    "open-file",
+    "print-checked"
   ],
-  "source": "Henry Lemoine, Études enfantines Op. 37, No. 21; an open score file from the PDMX dataset (Qmaeb2NaNBDbg1Ed6FAXJ58gQAoSLwk56Yti9wFvwHk5Y1.mxl), read by the game's reader and not checked against a print",
+  "source": "Henry Lemoine, Études enfantines Op. 37, No. 21; an open score file from the PDMX dataset (Qmaeb2NaNBDbg1Ed6FAXJ58gQAoSLwk56Yti9wFvwHk5Y1.mxl), read by the game's reader; compared bar by bar with the Schirmer edition of 1893 (IMSLP 16929), and put right where the print differs",
   "license": "CC0-1.0",
   "generator": {
     "kind": "import",
@@ -89,7 +83,9 @@
       "part": 1,
       "format": "musicxml",
       "file": "Qmaeb2NaNBDbg1Ed6FAXJ58gQAoSLwk56Yti9wFvwHk5Y1.mxl",
-      "repeats": "9-17,18-26,27-35"
+      "repeats": "8-16,16-24,24-32",
+      "tempoWord": "Andantino",
+      "fine": 16
     }
   }
 }
