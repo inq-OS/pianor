@@ -3,7 +3,7 @@
  * the piece as it is and as the edit would leave it; the marks found only in the second are drawn faint over the staff
  * while the pointer waits, so the author sees where a tie, a slur or a pre-note goes before the click. Pure.
  */
-import type { GraceGlyph, OrnamentGlyph, SlurGlyph, StaffLayout, TieGlyph } from './staffTypes';
+import type { ArticulationGlyph, GraceGlyph, HairpinGlyph, OrnamentGlyph, SlurGlyph, StaffLayout, TieGlyph } from './staffTypes';
 
 /** A finger number an edit would write or change, where the staff draws it. */
 export interface AddedFinger {
@@ -31,6 +31,9 @@ export interface AddedMarks {
   graces: GraceGlyph[];
   ornaments: OrnamentGlyph[];
   octaves: AddedOctave[];
+  /** Loudness wedges (core_09.AC111) and the marks of how a note is played (core_09.AC112), each at the height it has on the staff it is drawn over. */
+  hairpins: HairpinGlyph[];
+  articulations: ArticulationGlyph[];
   /** Finger numbers that are new or changed on a note that stays where it was (AUTO, a finger item). */
   fingers: AddedFinger[];
 }
@@ -45,23 +48,52 @@ function added<T>(before: readonly T[], after: readonly T[], key: (g: T) => stri
   return after.filter((g) => !had.has(key(g)));
 }
 
-/** The ties, slurs and pre-notes drawn in `after` and not in `before` (an edit that takes a mark away adds none). */
-export function addedMarks(before: StaffLayout, after: StaffLayout): AddedMarks {
+/**
+ * The marks drawn in `after` and not in `before` (an edit that takes a mark away adds none). They are drawn over the staff `on`:
+ * `before` for what an edit would add, `after` for what it would take away (the two layouts are then given the other way round).
+ */
+export function addedMarks(before: StaffLayout, after: StaffLayout, on: StaffLayout = before): AddedMarks {
+  // a new grace note moves the notes beside it, and their marks with them: those are not new
+  if (after.graces.length > before.graces.length) return { ...NO_MARKS, graces: added(before.graces, after.graces, graceKey) };
+  // a wedge or a mark on a note writes nothing else either; what stands near only moves aside for it (core_09.AC111, AC112)
+  const hairpins = onStaff(added(before.hairpins ?? [], after.hairpins ?? [], (h) => [h.system, h.staff, h.kind, r(h.x1), r(h.x2)].join(':')), after, on);
+  const articulations = onStaff(added(before.articulations ?? [], after.articulations ?? [], (a) => [a.system, a.staff, r(a.x), a.kind, a.note].join(':')), after, on);
+  if (hairpins.length + articulations.length > 0) return { ...NO_MARKS, hairpins, articulations };
   // an octave line writes nothing else; the curves near it only make room for it, which is no new curve (core_09.AC110)
-  const octaves = addedOctaves(before, after);
+  const octaves = addedOctaves(before, after, on);
   if (octaves.length > 0) return { ...NO_MARKS, octaves };
-  return { ties: added(before.ties, after.ties, tieKey), slurs: added(before.slurs, after.slurs, slurKey), graces: added(before.graces, after.graces, graceKey), ornaments: added(before.ornaments ?? [], after.ornaments ?? [], (o) => [o.system, r(o.x), r(o.y), o.kind].join(':')), octaves, fingers: addedFingers(before, after) };
+  return { ties: added(before.ties, after.ties, tieKey), slurs: added(before.slurs, after.slurs, slurKey), graces: added(before.graces, after.graces, graceKey), ornaments: added(before.ornaments ?? [], after.ornaments ?? [], (o) => [o.system, r(o.x), r(o.y), o.kind].join(':')), octaves, hairpins, articulations, fingers: addedFingers(before, after) };
+}
+
+/** The wedges and marks of `before` that an edit writing others takes away with it (a wedge cut short, the accent under a marcato), as they stand now. */
+export function replacedMarks(before: StaffLayout, after: StaffLayout): AddedMarks {
+  const { hairpins, articulations } = addedMarks(after, before, before);
+  return { ...NO_MARKS, hairpins, articulations };
 }
 
 /** No marks: what a refused edit adds. */
-export const NO_MARKS: AddedMarks = { ties: [], slurs: [], graces: [], ornaments: [], octaves: [], fingers: [] };
+export const NO_MARKS: AddedMarks = { ties: [], slurs: [], graces: [], ornaments: [], octaves: [], hairpins: [], articulations: [], fingers: [] };
 
-/** A new line makes room for itself, so its height is taken from its staff, which stands elsewhere before the edit. */
-function addedOctaves(before: StaffLayout, after: StaffLayout): AddedOctave[] {
+/** How far the staff of a mark of `after` stands from its place in `on`: a new mark makes room for itself, and its staff may move. */
+function staffShift(after: StaffLayout, on: StaffLayout, mark: { system: number; staff: number }): number | null {
+  const there = on.systems[mark.system]?.staves[mark.staff];
+  return there ? there.topLineY - after.systems[mark.system]!.staves[mark.staff]!.topLineY : null;
+}
+
+/** Marks of `after` at their height over the staff as it stands in `on`. */
+function onStaff<T extends { system: number; staff: number; y: number }>(marks: readonly T[], after: StaffLayout, on: StaffLayout): T[] {
+  return marks.flatMap((mark) => {
+    const by = staffShift(after, on, mark);
+    return by === null ? [] : [{ ...mark, y: mark.y + by }];
+  });
+}
+
+/** The new octave lines, each with its number, over the staff as it stands in `on`. */
+function addedOctaves(before: StaffLayout, after: StaffLayout, on: StaffLayout): AddedOctave[] {
   return added(before.octaves ?? [], after.octaves ?? [], (o) => [o.system, o.staff, o.kind, r(o.x1), r(o.x2)].join(':')).flatMap((o) => {
-    const was = before.systems[o.system]?.staves[o.staff], now = after.systems[o.system]!.staves[o.staff]!;
-    if (!was) return [];
-    const by = was.topLineY - now.topLineY, sign = after.words?.find((w) => w.index === o.index && w.system === o.system && w.staff === o.staff);
+    const by = staffShift(after, on, o);
+    if (by === null) return [];
+    const sign = after.words?.find((w) => w.index === o.index && w.system === o.system && w.staff === o.staff);
     return [{ system: o.system, number: o.kind.startsWith('8') ? '8' as const : '15' as const, x: sign?.x ?? o.x1, x1: o.x1, x2: o.x2, y: o.y + by, hook: o.y + by + o.hook }];
   });
 }

@@ -57,3 +57,34 @@ describe('faintSpans', () => {
     expect(spans.find((s) => s.system === 0)!.left).toBeLessThan(staff.systems[0]!.left);
   });
 });
+
+describe('a key change inside a line', () => {
+  // two flats, then none from bar 1 on, then one sharp from bar 3 on: all on one line
+  const flats = chartFromAbc('CDEF GABc|cBAG FEDC|CDEF GABc|cBAG FEDC|', { length: '1/8', key: 'Gm' });
+  const bar = flats.bars[1]!.startTick;
+  const changing: typeof flats = { ...flats, keyMap: [...flats.keyMap, { tick: bar, fifths: 0, mode: 'major' }, { tick: 3 * bar, fifths: 1, mode: 'major' }] };
+  const staff = layoutStaff(changing, { viewport: { width: 1280, height: 720 }, barsPerLine: 4 });
+  const covered = (spans: readonly { left: number; right: number }[], x: number) => spans.some((s) => x >= s.left && x <= s.right);
+  const signsOf = (index: number) => staff.keySignature.filter((k) => k.bar === index);
+
+  it('ft_1_32.AC20 stays in ink before the bars read by it, with the notes of its own bar faint', () => {
+    expect([signsOf(1).length, signsOf(3).length]).toEqual([2, 1]);
+    const spans = faintSpans(staff, [{ from: 0, to: 1 }, { from: 3, to: 3 }]);
+    expect(signsOf(1).filter((k) => covered(spans, k.x))).toEqual([]);
+    expect(staff.notes.filter((n) => n.bar < 2 && !covered(spans, n.x))).toEqual([]);
+    // the change after the bars played says nothing about them
+    expect(signsOf(3).filter((k) => !covered(spans, k.x))).toEqual([]);
+  });
+
+  it('fades once a later change is the one the bars are read by', () => {
+    const spans = faintSpans(staff, [{ from: 0, to: 2 }]);
+    expect(signsOf(1).filter((k) => !covered(spans, k.x))).toEqual([]);
+    expect(signsOf(3).filter((k) => covered(spans, k.x))).toEqual([]);
+  });
+
+  it('ft_1_32.AC28 stays in ink in the bar of a missed note\'s loop that starts past it', () => {
+    const { outside } = loopSpans(staff, changing, { from: bar + 4 * E, to: bar + 6 * E });
+    expect(signsOf(1).filter((k) => covered(outside, k.x))).toEqual([]);
+    expect(staff.notes.filter((n) => n.bar === 1 && n.x < staff.notes.find((m) => changing.notes[m.index]!.tick === bar + 3 * E)!.x && !covered(outside, n.x))).toEqual([]);
+  });
+});

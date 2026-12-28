@@ -14,17 +14,22 @@ import { deleteNotes, eraseBefore, nearestPitch, pitchAbove, snapToNote, stepsTo
 import { samePitchNotAdjacent, tieAll } from '../core/editor/ties';
 import { addArc, arcInto, curveOn, removeArc } from '../core/editor/arcs';
 import { octaveAt, octaveInto, octaveOverBars, octavesUpOf, removeOctave, toggleOctaveBars } from '../core/editor/octaves';
+import { removeWedge, toggleWedgeBars, wedgeAt, wedgeInto, wedgeOverBars } from '../core/editor/wedges';
+import { markOverBars, marksWritten, toggleMark, toggleMarkBars } from '../core/editor/marks';
 import { slurBars, tieBars } from '../core/editor/rangeArcs';
 import { changeStart, keyAtBar, keyChanges, meterAtBar, meterChanges, setKeyFrom } from '../core/editor/changes';
 import { ornamentWritten, toggleOrnament } from '../core/editor/ornaments';
+import { HAIRPINS, isHairpin, type Hairpin } from '../core/chart/directions';
+import type { Articulation } from '../core/chart/articulations';
 import { ORNAMENT_KINDS } from '../core/chart/ornaments';
 import { ORNAMENT_STROKES } from './ui/staff/glyphs';
 import { graceFromKey, graceFromPlace, removeGrace, takesGrace } from '../core/editor/graces';
 import { BAR_NUMBER, barNumbersToShow, barOfNumberAt, type BarNumber } from '../core/layout/barNumbers';
-import { addedMarks, NO_MARKS, pendingArc, slurPoints, tiePoints, type AddedMarks } from '../core/layout/preview';
+import { addedMarks, NO_MARKS, pendingArc, replacedMarks, slurPoints, tiePoints, type AddedMarks } from '../core/layout/preview';
 import Phaser from 'phaser';
 import { strokePolyline } from './ui/staff/polyline';
 import { DIGITS } from './ui/staff/glyphs';
+import { drawArticulation, drawHairpin } from './ui/staff/markDraw';
 import { firstPrintedBar, levelsFileSchema, lastSoundMs, playbackNotes, staffPosition, OCTAVE_LINES, type OctaveLine, type Chart, type LevelDefinition, type Step } from '../core/chart';
 import { toChart } from '../core/editor/chart';
 import { autoFingers } from '../core/editor/fingers';
@@ -187,6 +192,11 @@ const PIANO_KEYS = /^(Key[A-Z]|Digit[0-9]|Comma|Period|Semicolon|Slash|ArrowLeft
 
 /** The band's pictures of a dynamic (a blank scrap for none) and of a repeat sign (`itemArt.ts`). */
 const dynamicPicture = (mark: Dynamic | undefined): Bitmap => itemPicture(mark ? `dynamic.${mark}` : 'blank');
+/** The marks of how a note is played, in the order the menus show them: the two most common first of their pairs. */
+const NOTE_MARKS: readonly Articulation[] = ['staccato', 'tenuto', 'accent', 'marcato', 'staccatissimo', 'fermata'];
+/** A line drawn from one note to another: an octave line (core_09.AC110) or a loudness wedge (core_09.AC111). */
+type NoteLine = OctaveLine | Hairpin;
+const lineInto = (piece: EditorPiece, from: NoteRef, into: NoteRef, kind: NoteLine): Edit => (isHairpin(kind) ? wedgeInto(piece, from, into, kind) : octaveInto(piece, from, into, kind));
 /** The accidental item's sign for each alter. */
 const ACCIDENTAL_SIGN: Readonly<Record<Alter, 'sharp' | 'flat' | 'natural'>> = { 1: 'sharp', [-1]: 'flat', 0: 'natural' };
 
@@ -285,10 +295,10 @@ export class EditorScene extends PixelScene {
    * tie when that is the same key right after, else a slur. Only one pick waits at a time.
    */
   private arcFrom: NoteRef | null = null;
-  /** The note an octave line starts on while its last note is asked for (core_09.AC110). */
-  private octaveFrom: { ref: NoteRef; kind: OctaveLine } | null = null;
+  /** The note an octave line or a wedge starts on while its last note is asked for (core_09.AC110, AC111). */
+  private lineFrom: { ref: NoteRef; kind: NoteLine } | null = null;
   /** The last pick preview laid out (d286): the piece it was made on, its target and the marks the click would add. */
-  private previewCache: { piece: EditorPiece; key: string; marks: AddedMarks } | null = null;
+  private previewCache: { piece: EditorPiece; key: string; marks: AddedMarks; gone: AddedMarks } | null = null;
   /** Where a menu item's preview is drawn while the pointer rests on it (d286). */
   private itemGhost: Phaser.GameObjects.Graphics | null = null;
   /** The repeat item's pick: waiting for the bar the repeat starts on, then for the bar it ends on. */
@@ -491,7 +501,7 @@ export class EditorScene extends PixelScene {
     const back = EditorScene.returning;
     EditorScene.returning = null;
     this.selected = null;
-    this.arcFrom = this.octaveFrom = null;
+    this.arcFrom = this.lineFrom = null;
     this.repeatPick = null;
     this.barSel = null;
     this.barAnchor = null;
@@ -865,9 +875,24 @@ export class EditorScene extends PixelScene {
   private previewPick(p: Phaser.Input.Pointer, hit: Hit | null): void {
     if (!this.ghost || !this.layout || this.menuOpen) return;
     if (this.arcFrom) this.previewArc(this.ghost, this.layout, this.arcFrom, p, hit);
-    else if (this.octaveFrom) this.previewOctave(this.ghost, this.layout, this.octaveFrom, hit);
+    else if (this.lineFrom) this.previewLine(this.ghost, this.layout, this.lineFrom, hit);
     else if (this.graceFor) this.previewGrace(this.ghost, this.layout, this.graceFor, hit);
     else if (this.repeatPick) this.previewRepeat(this.ghost, this.layout, this.repeatPick.startBar, this.repeatBarAt(p));
+  }
+
+  /** The pick's mark to the note the arrows brought the cursor to, as for the pointer on it; none on an empty place. */
+  private previewPickAtCursor(): void {
+    if (!this.pickWaits() || !this.keyCursor) return;
+    this.ghost?.clear();
+    const end = this.pickNoteAt(this.keyCursor);
+    if (end) this.previewPick(this.input.activePointer, { kind: 'note', noteIndex: this.indexOf(end) });
+  }
+
+  /** The note a pick ends on at the cursor: the arrows keep the cursor's own height, so it is the note of that beat nearest to it. */
+  private pickNoteAt(c: KeyCursor): NoteRef | null {
+    const away = (n: NoteRef) => Math.abs(midiOf(n.step, n.octave) - midiOf(c.step, c.octave));
+    const chord = this.piece.notes.filter((n) => n.hand === c.hand && n.bar === c.bar && n.start === c.start);
+    return chord.length > 0 ? chord.reduce((a, b) => (away(b) < away(a) ? b : a)) : null;
   }
 
   /** A waiting tie or slur (ft_1_02d.AC25): its first note ringed, and the curve to the note under the pointer or to the pointer. */
@@ -893,13 +918,13 @@ export class EditorScene extends PixelScene {
     strokePolyline(g.lineStyle(Math.max(2, S * 0.12), ink, 0.7), pendingArc(start, end, up, S * 2));
   }
 
-  /** A waiting octave line (core_09.AC110): its first note ringed, and the line to the note under the pointer. */
-  private previewOctave(g: Phaser.GameObjects.Graphics, layout: StaffLayout, { ref, kind }: { ref: NoteRef; kind: OctaveLine }, hit: Hit | null): void {
+  /** A waiting octave line or wedge (core_09.AC110, AC111): its first note ringed, and the line to the note under the pointer. */
+  private previewLine(g: Phaser.GameObjects.Graphics, layout: StaffLayout, { ref, kind }: { ref: NoteRef; kind: NoteLine }, hit: Hit | null): void {
     const S = layout.staffSpace, from = layout.notes.find((n) => n.index === this.indexOf(ref));
     if (from && layout.systems[from.system]?.page === this.page) g.lineStyle(Math.max(1, S * 0.12), DEFAULT_THEME.cursor, 0.9).strokeEllipse(from.x, this.staffTop + from.y, from.headRx * 2 + S * 0.6, from.headRy * 2 + S * 0.6);
     // off a note a click only ends the pick, so no line is shown there
     const into = hit?.kind === 'note' ? this.refOf(hit.noteIndex) : null;
-    if (into && hit?.kind === 'note') this.drawMarks(g, layout, this.marksOf(`octave:${kind}:${hit.noteIndex}`, () => octaveInto(this.piece, ref, into, kind)));
+    if (into && hit?.kind === 'note') this.drawEdit(g, layout, `line:${kind}:${hit.noteIndex}`, () => lineInto(this.piece, ref, into, kind));
   }
 
   /** A waiting pre-note (ft_1_02d.AC26): the small head the click would write, at the pitch under the pointer. */
@@ -966,6 +991,8 @@ export class EditorScene extends PixelScene {
       for (let x = o.x2; x > o.x1; x -= 1.15 * S) g.lineBetween(Math.max(o.x1, x - 0.7 * S), y, x, y);
       g.lineBetween(o.x2, y, o.x2, this.staffTop + o.hook);
     }
+    for (const pin of marks.hairpins) if (onPage(pin.system)) drawHairpin(g, { ...pin, y: this.staffTop + pin.y }, S, ink, 0.85);
+    for (const mark of marks.articulations) if (onPage(mark.system)) drawArticulation(g, { ...mark, y: this.staffTop + mark.y }, S, ink, 0.85);
     // a finger as the staff's 3 x 5 digit, faint where its number will stand
     const dot = Math.max(1, S * 0.2);
     for (const f of marks.fingers) {
@@ -985,7 +1012,7 @@ export class EditorScene extends PixelScene {
     return (on) => {
       const g = this.itemGhostGraphics();
       g.clear();
-      if (on && this.layout) this.drawMarks(g, this.layout, this.marksOf(key, edit));
+      if (on && this.layout) this.drawEdit(g, this.layout, key, edit);
     };
   }
 
@@ -1000,7 +1027,7 @@ export class EditorScene extends PixelScene {
       const made = on ? edit() : null;
       if (!made?.ok || !this.layout) return;
       const after = editorStaff(made.piece, toChart(made.piece, { id: this.id ?? DRAFT_ID }), this.staffViewport());
-      this.drawMarks(g, this.layout, addedMarks(after, this.layout), DEFAULT_THEME.wrong);
+      this.drawMarks(g, this.layout, addedMarks(after, this.layout, this.layout), DEFAULT_THEME.wrong);
     };
   }
 
@@ -1055,9 +1082,17 @@ export class EditorScene extends PixelScene {
   private marksOf(key: string, edit: () => Edit): AddedMarks {
     if (this.previewCache?.piece === this.piece && this.previewCache.key === key) return this.previewCache.marks;
     const made = edit();
-    const marks = made.ok && this.layout ? addedMarks(this.layout, editorStaff(made.piece, toChart(made.piece, { id: this.id ?? DRAFT_ID }), this.staffViewport())) : NO_MARKS;
-    this.previewCache = { piece: this.piece, key, marks };
+    const after = made.ok && this.layout ? editorStaff(made.piece, toChart(made.piece, { id: this.id ?? DRAFT_ID }), this.staffViewport()) : null;
+    const marks = after ? addedMarks(this.layout!, after) : NO_MARKS;
+    this.previewCache = { piece: this.piece, key, marks, gone: after ? replacedMarks(this.layout!, after) : NO_MARKS };
     return marks;
+  }
+
+  /** What an edit writes in the cursor's blue, and in red the wedge or mark that gives way to it (core_09.AC111, AC112). */
+  private drawEdit(g: Phaser.GameObjects.Graphics, layout: StaffLayout, key: string, edit: () => Edit): void {
+    const marks = this.marksOf(key, edit);
+    this.drawMarks(g, layout, this.previewCache!.gone, DEFAULT_THEME.wrong);
+    this.drawMarks(g, layout, marks);
   }
 
   /** What an action at `hit` changes: the chord under it or in its column, a placed rest, or the room a new note takes. */
@@ -1335,6 +1370,7 @@ export class EditorScene extends PixelScene {
     else if (enter) this.enterKey(c, e.shiftKey, ctrl, e.altKey);
     else if (!shown) this.setKeyCursor(c);
     else this.arrowKey(c, code, ctrl, e.shiftKey);
+    this.previewPickAtCursor();
     return true;
   }
 
@@ -1396,6 +1432,11 @@ export class EditorScene extends PixelScene {
    * note or the bar line, or makes the note there that long (ft_1_02d.AC22).
    */
   private enterKey(c: KeyCursor, shift: boolean, ctrl: boolean, alt = false): void {
+    // while a tie, a slur or a line waits for its last note, Enter takes the one under the cursor (core_09.AC111)
+    if (this.pickWaits() && !shift && !ctrl) {
+      const end = this.pickNoteAt(c);
+      return end ? this.endPick(end) : this.say(this.pickMessage());
+    }
     // on a placed rest Enter makes it a step longer and Ctrl + Enter moves on, as on a note (ft_1_02d.AC17, AC22)
     const rest = shift ? undefined : this.restAt(c);
     if (rest) {
@@ -1663,7 +1704,7 @@ export class EditorScene extends PixelScene {
       rests: () => this.lengthKey('rest'),
       accidentals: () => this.cycleAccidental(),
       ties: () => this.openArcKeyMenu(),
-      dynamics: () => this.openKeyMenu('dynamics', this.dynamicItems(), this.nextDynamicIndex(), ITEM_MENU_CELL, 7),
+      dynamics: () => this.openDynamicKeyMenu(),
       fingers: () => this.fingerKey(),
       repeats: () => this.pressRepeat(),
       staff: () => this.openKeyMenu('staff', this.staffItems(), (STAFF_ORDER.indexOf(this.staffMode) + 1) % STAFF_ORDER.length, { w: 40, h: BAR_BUTTON_HEIGHT }, 3),
@@ -1679,6 +1720,14 @@ export class EditorScene extends PixelScene {
     const items = this.lengthItems(entry);
     const digits = LENGTH_ORDER.map((l) => Object.entries(KEY_LENGTHS).find(([code, v]) => v === l && code.startsWith('Digit'))![0].slice('Digit'.length));
     this.openKeyMenu(entry === 'note' ? 'notes' : 'rests', items, LENGTH_ORDER.indexOf('quarter'), ITEM_MENU_CELL, LENGTH_ORDER.length, digits);
+  }
+
+  /** D: the dynamics and wedges of the selected note; with bars selected their wedges and marks, none of them the menu's own first choice. */
+  private openDynamicKeyMenu(): void {
+    this.bubbleHand = null;
+    const items = this.barSel ? this.barMarkItems() : this.dynamicItems();
+    if (items.length === 0) return this.say(t('editor.why.no-note'), MESSAGE_MS);
+    this.openKeyMenu('dynamics', items, this.barSel ? items.length : this.nextDynamicIndex(), ITEM_MENU_CELL, items.length);
   }
 
   /** T: the tie and slur items that apply here, each with its own number whatever is left out (ft_1_02d.AC35), or why there are none. */
@@ -1882,7 +1931,7 @@ export class EditorScene extends PixelScene {
     return next === undefined ? DYNAMICS.length : DYNAMICS.indexOf(next);
   }
 
-  /** The dynamics for the selected note, pp to ff and none; the one it has is lit. */
+  /** The dynamics for the selected note, pp to ff and none, the one it has lit; then the two wedges from it (core_09.AC111). */
   private dynamicItems(): MenuItem[] {
     const current = this.selected ? findNote(this.piece, this.selected)?.dynamic : undefined;
     const set = (mark: (typeof DYNAMICS)[number] | undefined) => () => {
@@ -1891,7 +1940,46 @@ export class EditorScene extends PixelScene {
       this.showDynamic(mark);
     };
     // no mark: the dashed empty picture, named in its tooltip (the marks keep their case: pp is not PP)
-    return [...DYNAMICS, undefined].map((mark) => ({ ...(mark ? { label: mark, keepCase: true, icon: dynamicPicture(mark), fineIcon: true } : { label: t('editor.dyn.off'), icon: TOOL_ICONS.blank }), active: mark === current, onPick: set(mark) }));
+    const dynamics = [...DYNAMICS, undefined].map((mark): MenuItem => ({ ...(mark ? { label: mark, keepCase: true, icon: dynamicPicture(mark), fineIcon: true } : { label: t('editor.dyn.off'), icon: TOOL_ICONS.blank }), active: mark === current, onPick: set(mark) }));
+    return [...dynamics, ...this.wedgeItems()];
+  }
+
+  /**
+   * The two loudness wedges (core_09.AC111). With bars selected: over the notes of one hand there, that of the staff pressed; one
+   * that holds them all is lit, and a second press takes it away. On a note: from it to the note clicked next, or the lit wedge over it away.
+   */
+  private wedgeItems(): MenuItem[] {
+    const sel = this.barSel, ref = this.selected;
+    const hand = sel ? this.barsHand(sel) : ref?.hand ?? null;
+    if (!hand) return [];
+    const now = sel ? wedgeOverBars(this.piece, hand, sel) : wedgeAt(this.piece, ref!)?.kind ?? null;
+    return HAIRPINS.map((kind, i): MenuItem => {
+      const lit = kind === now, edit = () => (sel ? toggleWedgeBars(this.piece, hand, sel, kind) : lit ? removeWedge(this.piece, ref!) : wedgeInto(this.piece, ref!, ref!, kind));
+      const span = sel ? `${hand}${sel.from}-${sel.to}` : `${hand}${ref!.bar}:${ref!.start}`;
+      return {
+        label: t(`editor.wedge.${kind}`), icon: itemPicture(`wedge.${kind}`), fineIcon: true, active: lit, apart: !sel && i === 0,
+        tooltip: t(lit ? 'editor.wedge.remove' : sel ? `editor.wedge.${kind}.bars` : `editor.wedge.${kind}.tip`),
+        preview: lit ? this.removalPreview(edit) : this.itemPreview(`wedge:${kind}:${span}`, edit),
+        // a note pressed inside the bars stays selected, so the bubble opened again has the same slots
+        onPick: () => (sel || lit ? this.apply(edit(), ref) : this.armLine(kind)),
+      };
+    });
+  }
+
+  /** One mark of how a note is played, on or off by a press, its own lit, shown first over the staff (core_09.AC112). */
+  private markItem(kind: Articulation, lit: boolean, key: string, edit: () => Edit, keep: NoteRef | null, apart = false): MenuItem {
+    return { label: t(`editor.mark.${kind}`), icon: itemPicture(`mark.${kind}`), fineIcon: true, tooltip: t(`editor.mark.${kind}.tip`), active: lit, apart, preview: lit ? this.removalPreview(edit) : this.itemPreview(`mark:${kind}:${key}`, edit), onPick: () => this.apply(edit(), keep) };
+  }
+
+  /** With bars selected: the wedges and the marks over the notes of one hand there; a fermata is for one note, so not here. */
+  private barMarkItems(): MenuItem[] {
+    const sel = this.barSel, hand = sel && this.barsHand(sel);
+    if (!sel || !hand) return [];
+    const marks = NOTE_MARKS.filter((kind) => kind !== 'fermata').flatMap((kind, i): MenuItem[] => {
+      const edit = () => toggleMarkBars(this.piece, hand, sel, kind);
+      return edit().ok ? [this.markItem(kind, markOverBars(this.piece, hand, sel, kind), `${hand}${sel.from}-${sel.to}`, edit, this.selected, i === 0)] : [];
+    });
+    return [...this.wedgeItems(), ...marks];
   }
 
   /** The staff the played notes go on: Auto, treble, bass, the one in use lit; the default is the next, so M then Enter does what a click does. */
@@ -2009,7 +2097,7 @@ export class EditorScene extends PixelScene {
     // a pick waits for the next note click (core_09.AC13); an edit keeps it while its note still exists
     // any other edit (an item pressed) ends the repeat's pick, so later clicks write again
     if (this.repeatPick) this.disarm();
-    const waits = this.arcFrom ?? this.octaveFrom?.ref;
+    const waits = this.arcFrom ?? this.lineFrom?.ref;
     if ((waits && !findNote(edit.piece, waits)) || (this.graceFor && !findNote(edit.piece, this.graceFor))) this.disarm();
     this.keepFixBars();
     const before = this.piece;
@@ -2405,18 +2493,18 @@ export class EditorScene extends PixelScene {
     this.hover(this.input.activePointer);
   }
 
-  /** An octave line put on or taken off: the note it was asked from stays selected, at the octave it sounds in now (core_09.AC110). */
-  private applyOctave(edit: Edit, ref: NoteRef): void {
+  /** An octave line or a wedge put on or taken off: the note it was asked from stays selected, at the octave it sounds in now (core_09.AC110). */
+  private applyLine(edit: Edit, ref: NoteRef): void {
     const by = edit.ok ? octavesUpOf(edit.piece, ref) - octavesUpOf(this.piece, ref) : 0;
     this.apply(edit, { ...ref, octave: ref.octave + by });
   }
 
-  /** 8va, 8vb, 15ma or 15mb from the selected note: the note clicked next is the last under it (core_09.AC110). */
-  private armOctave(kind: OctaveLine): void {
+  /** An octave line or a wedge from the selected note: the note clicked next is the last under it (core_09.AC110, AC111). */
+  private armLine(kind: NoteLine): void {
     if (!this.selected) return this.say(t('editor.arc.none'), MESSAGE_MS);
     const ref = this.selected;
     this.disarm();
-    this.octaveFrom = { ref, kind };
+    this.lineFrom = { ref, kind };
     this.say(this.pickMessage());
     this.hover(this.input.activePointer);
   }
@@ -2473,23 +2561,23 @@ export class EditorScene extends PixelScene {
   private pickMessage(): string {
     if (this.graceFor) return t('editor.grace.pick');
     if (this.repeatPick) return t(this.repeatPick.startBar === null ? 'editor.repeat.pickStart' : 'editor.repeat.pickEnd');
-    if (this.octaveFrom) return t('editor.octave.pick', { sign: this.octaveFrom.kind });
+    if (this.lineFrom) return isHairpin(this.lineFrom.kind) ? t('editor.wedge.pick') : t('editor.octave.pick', { sign: this.lineFrom.kind });
     return this.arcFrom ? t('editor.arc.pick') : '';
   }
 
-  /** Whether a tie, a slur or an octave line waits for its end note. */
+  /** Whether a tie, a slur, an octave line or a wedge waits for its end note. */
   private pickWaits(): boolean {
-    return this.arcFrom !== null || this.octaveFrom !== null;
+    return this.arcFrom !== null || this.lineFrom !== null;
   }
 
   /** The click on the note a waiting tie or slur ends on: the pick ends and the edit is made from its first note. */
   private endPick(ref: NoteRef): void {
-    const from = this.arcFrom, octave = this.octaveFrom;
-    if (octave) {
-      const edit = octaveInto(this.piece, octave.ref, ref, octave.kind);
+    const from = this.arcFrom, line = this.lineFrom;
+    if (line) {
+      const edit = lineInto(this.piece, line.ref, ref, line.kind);
       // a slip onto the other hand says why, and the pick goes on
       if (edit.ok) this.disarm();
-      return this.applyOctave(edit, octave.ref);
+      return this.applyLine(edit, line.ref);
     }
     this.disarm();
     if (from) this.apply(arcInto(this.piece, from, ref), from);
@@ -2500,7 +2588,7 @@ export class EditorScene extends PixelScene {
     if (this.pickWaits() || this.graceFor || this.repeatPick) this.say('');
     // the repeat's start bar was shown as a selected bar while the end was asked for
     if (this.repeatPick?.startBar !== null && this.repeatPick?.startBar !== undefined) this.barSel = null;
-    this.arcFrom = this.octaveFrom = null;
+    this.arcFrom = this.lineFrom = null;
     this.graceFor = null;
     this.repeatPick = null;
     this.repeatButton?.setActive(false);
@@ -4256,8 +4344,8 @@ export class EditorScene extends PixelScene {
 
   /**
    * The bubble on a note or the selected bars: what is done to them, each option only where it applies (ft_1_02d.AC35). On a
-   * note: 0 length, 1 accidental, 2 delete, 3 tie or slur, 4 dynamic, 5 fingers, 6 what goes beside it (a second, grace notes, an ornament, ft_1_02d.AC64), 7 copy; with bars selected
-   * slot 6 is paste instead, so the eight fit one page and Copy never moves to a second. With bars selected and no note under the pointer the note's options are gone,
+   * note: 0 length, 1 accidental and the marks of how it is played, 2 delete, 3 tie or slur, 4 dynamic and wedges, 5 fingers, 6 what goes beside it (a second, grace notes, an ornament, ft_1_02d.AC64), 7 copy; with bars selected
+   * slot 6 is paste instead, so the eight fit one page and Copy never moves to a second, and slot 4 is the wedges and marks over those bars. With bars selected and no note under the pointer the note's options are gone,
    * 1 is paste and 5 empty bars before them (their slots on an empty place) and 6 the repeat round the selected bars, so all fit one page. A repeat is never
    * offered on a note.
    */
@@ -4266,17 +4354,17 @@ export class EditorScene extends PixelScene {
     const sign = ACCIDENTAL_SIGN[note?.alter ?? 1];
     const sel = this.barSel;
     const arcs = this.arcItems();
+    const marks = this.markItems().length > 0;
     const paste = sel ? this.pasteOption() : null;
-    const onNote = <T,>(item: T): T | null => (note ? item : null);
     return [
       // the clicked note's own length, and opening it keeps notes or rests as they are (ft_1_02d.AC55)
       note ? { label: t(`editor.length.${note.length}` as StringKey), icon: this.lengthPicture(note.length, 'note'), fineIcon: true, onClick: () => undefined, menu: { items: () => this.lengthItems('note', note.length), cell: ITEM_MENU_CELL, columns: LENGTH_ORDER.length } } : null,
       note
-        ? { label: t(`editor.acc.${sign}`), icon: itemPicture(sign), fineIcon: true, tooltip: t('editor.acc.tip'), shortcut: EDITOR_KEYS.accidentals.label, onClick: () => undefined, menu: { items: () => this.accidentalItems(), cell: ITEM_MENU_CELL, columns: 3 } }
+        ? { label: t(`editor.acc.${sign}`), icon: itemPicture(marks ? `marked.${sign}` : sign), fineIcon: true, tooltip: t(marks ? 'editor.acc.marks.tip' : 'editor.acc.tip'), shortcut: EDITOR_KEYS.accidentals.label, onClick: () => undefined, menu: { items: () => this.accidentalItems(), cell: ITEM_MENU_CELL, columns: 9 } }
         : paste,
       note || sel ? { label: t('editor.delete'), icon: TOOL_ICONS.trash, shortcut: EDITOR_KEYS.delete.label, onClick: () => (sel ? this.change(clearBars(this.piece, sel)) : this.deleteSelected()) } : null,
       arcs.length > 0 ? { label: t('editor.arc.menu'), icon: itemPicture('curves'), fineIcon: true, shortcut: EDITOR_KEYS.ties.label, onClick: () => undefined, menu: { items: () => this.arcItems(), cell: ITEM_MENU_CELL, columns: arcs.length } } : null,
-      onNote({ label: note?.dynamic ?? t('editor.dyn.off'), icon: note?.dynamic ? dynamicPicture(note.dynamic) : TOOL_ICONS.blank, ...(note?.dynamic ? { fineIcon: true, keepCase: true } : {}), tooltip: note?.dynamic ? t('editor.dyn.tip') : `${t('editor.dyn.off')}: ${t('editor.dyn.tip')}`, shortcut: EDITOR_KEYS.dynamics.label, onClick: () => undefined, menu: { items: () => this.dynamicItems(), cell: ITEM_MENU_CELL, columns: 7 } }),
+sel ? this.barMarkOption() : note ? this.dynamicOption(note.dynamic) : null,
       note
         ? { label: t('editor.finger.menu'), icon: TOOL_ICONS.fingers, shortcut: EDITOR_KEYS.fingers.label, onClick: () => undefined, menu: { items: () => this.fingerItems(), cell: FINGER_MENU_CELL, columns: 6 } }
         : sel ? this.insertOption(sel.from, sel.to - sel.from + 1) : null,
@@ -4284,6 +4372,18 @@ export class EditorScene extends PixelScene {
       note ? (sel ? paste : this.besideOption()) : sel ? this.repeatOption() : null,
       note || sel ? { label: t('editor.copy'), icon: TOOL_ICONS.copy, shortcut: EDITOR_KEYS.copy.label, onClick: () => this.copyBar() } : null,
     ];
+  }
+
+  /** The loudness of the selected note: its dynamic, and the wedge that starts on it (core_09.AC111). */
+  private dynamicOption(mark: Dynamic | undefined): ToolbarItem {
+    const tip = t('editor.dyn.tip');
+    return { label: mark ?? t('editor.dyn.off'), icon: mark ? dynamicPicture(mark) : itemPicture('loudness'), fineIcon: true, keepCase: mark !== undefined, tooltip: mark ? tip : `${t('editor.dyn.off')}: ${tip}`, shortcut: EDITOR_KEYS.dynamics.label, onClick: () => undefined, menu: { items: () => this.dynamicItems(), cell: ITEM_MENU_CELL, columns: 9 } };
+  }
+
+  /** The wedges and marks over the selected bars (core_09.AC111, AC112); none where they hold no note. */
+  private barMarkOption(): ToolbarItem | null {
+    const items = this.barMarkItems();
+    return items.length === 0 ? null : { label: t('editor.barMarks'), icon: itemPicture('barMarks'), fineIcon: true, tooltip: t('editor.barMarks.tip'), shortcut: EDITOR_KEYS.dynamics.label, onClick: () => undefined, menu: { items: () => this.barMarkItems(), cell: ITEM_MENU_CELL, columns: items.length } };
   }
 
   /** What goes beside the selected note (ft_1_02d.AC64), always this one menu; none where nothing can go. */
@@ -4500,13 +4600,24 @@ export class EditorScene extends PixelScene {
     };
   }
 
-  /** Sharp, flat and natural for the selected note, its own lit. */
+  /** The marks of how the selected note is played (core_09.AC112), its own lit; none on the second note of a tie. */
+  private markItems(): MenuItem[] {
+    const ref = this.selected;
+    if (!ref || this.barSel) return [];
+    const now = marksWritten(this.piece, ref);
+    return NOTE_MARKS.flatMap((kind, i): MenuItem[] => {
+      const edit = () => toggleMark(this.piece, ref, kind);
+      return edit().ok ? [this.markItem(kind, now.includes(kind), `${ref.hand}${ref.bar}:${ref.start}`, edit, ref, i === 0)] : [];
+    });
+  }
+
+  /** Sharp, flat and natural for the selected note, its own lit; then the marks of how it is played. */
   private accidentalItems(): MenuItem[] {
     const now = this.selectedAlter();
-    return ([1, -1, 0] as const).map((alter) => {
+    return [...([1, -1, 0] as const).map((alter) => {
       const sign = ACCIDENTAL_SIGN[alter];
       return { label: t(`editor.acc.${sign}`), icon: itemPicture(sign), fineIcon: true, active: alter === now, onPick: () => this.accidental(alter) };
-    });
+    }), ...this.markItems()];
   }
 
   /** Notes or rests from now on, the one in use lit, each at the length in use. */
@@ -4804,7 +4915,7 @@ export class EditorScene extends PixelScene {
    */
   private octaveItems(): MenuItem[] {
     const sel = this.barSel, ref = this.selected;
-    const hand = sel ? this.octaveHand(sel) : ref?.hand ?? null;
+    const hand = sel ? this.barsHand(sel) : ref?.hand ?? null;
     if (!hand) return [];
     const now = sel ? octaveOverBars(this.piece, hand, sel) : octaveAt(this.piece, ref!)?.kind ?? null;
     return OCTAVE_LINES.flatMap((kind, i): MenuItem[] => {
@@ -4816,13 +4927,13 @@ export class EditorScene extends PixelScene {
         label: kind, keepCase: true, active: lit, disabled: !can, ...(sel ? { shortcut: String(i + 3) } : {}),
         tooltip: t(can ? (lit ? 'editor.octave.remove' : `editor.octave.${kind}`) : 'editor.why.octave-range', { sign: kind }),
         preview: lit ? this.removalPreview(edit) : this.itemPreview(`octave:${kind}:${span}`, edit),
-        onPick: () => (sel ? this.apply(edit(), null) : lit ? this.applyOctave(edit(), ref!) : this.armOctave(kind)),
+        onPick: () => (sel ? this.apply(edit(), null) : lit ? this.applyLine(edit(), ref!) : this.armLine(kind)),
       }];
     });
   }
 
-  /** The hand an octave line over the bars goes to: that of the staff pressed, or the other one where only it has notes there. */
-  private octaveHand(sel: BarRange): EditorHand | null {
+  /** The hand a line or a mark over the bars goes to: that of the staff pressed, or the other one where only it has notes there. */
+  private barsHand(sel: BarRange): EditorHand | null {
     const wanted = this.bubbleHand ?? this.keyCursor?.hand ?? 'RH';
     const has = (hand: EditorHand) => this.piece.notes.some((n) => n.hand === hand && n.bar >= sel.from && n.bar <= sel.to);
     return [wanted, wanted === 'RH' ? 'LH' as const : 'RH' as const].find(has) ?? null;

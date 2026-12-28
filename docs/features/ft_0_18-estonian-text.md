@@ -40,5 +40,4 @@ The whole game is in Estonian and in capitals, because the game is made for Esto
 Work tags ([how-we-work.md](../how-we-work.md)).
 
 - NEEDS-HUMAN: the visual check of the screens (AC6), the native-speaker check of the wording and the font sheet (AC3), and the changed labels in rule 8.
-- TODO(R2): the Pieces page lists a song by its English title in Estonian too (`PiecesScene`, which takes `song.title` and not `pieceTitle`; AC4).
 - TODO(painter, R2): the settings band's loudspeaker opens Sound and text: add a letter to it, so a grown-up who reads no Estonian finds the language there.

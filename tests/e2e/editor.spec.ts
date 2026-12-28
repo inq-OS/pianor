@@ -1608,6 +1608,102 @@ test.describe('piece maker: the left click, the bubble on a note or a rest, and 
     expectNoErrors(errors);
   });
 
+  test('core_09.AC111 core_09.AC112 a loudness wedge and marks: over the selected bars or on a note, shown first, and away with a second press', async ({ page }) => {
+    const errors = await openGame(page, EDITOR);
+    await openEditor(page);
+    for (const [bar, start, step] of [[0, 0, 'E'], [0, 960, 'G'], [1, 0, 'F'], [1, 960, 'A'], [2, 0, 'G']] as const) await clickNote(page, bar, start, step);
+    await expect.poll(async () => (await written(page)).notes.length).toBe(5);
+    const left = await canvasPoint(page, { hand: 'LH', bar: 0, start: 960, step: 'C', octave: 3 });
+    await page.mouse.click(left.x, left.y);
+    await expect.poll(async () => (await written(page)).notes.length).toBe(6);
+    await page.keyboard.press('Escape');
+    const drawn = () => page.evaluate(() => {
+      const { layout } = window.__game.scene.getScene('editor') as unknown as { layout: { hairpins?: { kind: string }[]; articulations?: { kind: string; note: number }[] } };
+      return { wedges: layout.hairpins?.map((h) => h.kind) ?? [], marks: layout.articulations?.map((a) => a.kind) ?? [] };
+    });
+    const shot = async (name: string) => { if (process.env.WEDGE_SHOTS) await page.screenshot({ path: `${process.env.WEDGE_SHOTS}/${name}.png` }); };
+    await shot('before');
+    const choice = async (menu: string, name: string) => {
+      await rightClick(page, { bar: 0, start: 0, step: 'E' });
+      await clickButton(page, 'editor', await lastButton(page, 'editor', menu));
+      return buttonPoint(page, 'editor', await lastButton(page, 'editor', name));
+    };
+    // bars 1 and 2 selected: pointing at a choice shows it and writes nothing, the click writes it
+    await selectNote(page, 0, 0, 'E');
+    await selectNote(page, 1, 0, 'F', 4, ['Shift']);
+    let point = await choice('Wedges and marks', 'Crescendo');
+    await page.mouse.move(point.x, point.y, { steps: 3 });
+    await expect.poll(() => ghosts(page)).toBeGreaterThan(0);
+    await page.waitForTimeout(500);
+    await shot('bars-menu');
+    expect(await drawn()).toEqual({ wedges: [], marks: [] });
+    await page.mouse.click(point.x, point.y);
+    await expect.poll(drawn).toEqual({ wedges: ['crescendo'], marks: [] });
+    point = await choice('Wedges and marks', 'Staccato');
+    await page.mouse.move(point.x, point.y, { steps: 3 });
+    await page.waitForTimeout(500);
+    await shot('bars-staccato');
+    await page.mouse.click(point.x, point.y);
+    // the four notes of the right hand there, not the left hand's
+    await expect.poll(drawn).toEqual({ wedges: ['crescendo'], marks: ['staccato', 'staccato', 'staccato', 'staccato'] });
+    await page.waitForTimeout(500);
+    await shot('bars-done');
+    // D opens the same choices by number; no key takes one by itself
+    await page.keyboard.press('KeyD');
+    await page.keyboard.press('Digit1');
+    await expect.poll(async () => (await drawn()).wedges).toEqual([]);
+    await page.keyboard.press('KeyD');
+    await page.keyboard.press('Digit3');
+    await expect.poll(drawn).toEqual({ wedges: [], marks: [] });
+    await page.keyboard.press('KeyD');
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    // from one note to the note clicked next; a slip onto the other hand says why, and the pick goes on
+    await selectNote(page, 0, 0, 'E');
+    point = await choice('No dynamic mark', 'Diminuendo');
+    await page.mouse.move(point.x, point.y, { steps: 3 });
+    await page.waitForTimeout(500);
+    await shot('note-loudness');
+    await page.mouse.click(point.x, point.y);
+    const end = await canvasPoint(page, { bar: 1, start: 0, step: 'F' });
+    await page.mouse.move(end.x, end.y, { steps: 3 });
+    await page.waitForTimeout(500);
+    await shot('note-pick');
+    expect((await drawn()).wedges).toEqual([]);
+    await page.mouse.click(left.x, left.y);
+    await expect.poll(() => status(page)).toContain('one hand');
+    await page.mouse.click(end.x, end.y);
+    await expect.poll(async () => (await drawn()).wedges).toEqual(['diminuendo']);
+    // the same from the keyboard: D and 8, the arrows to the last note, Enter; the wedge it takes the place of shows red
+    await page.keyboard.press('KeyD');
+    await page.keyboard.press('Digit8');
+    await page.keyboard.press('ArrowRight');
+    await shot('key-pick');
+    expect((await drawn()).wedges).toEqual(['diminuendo']);
+    await page.keyboard.press('Enter');
+    await expect.poll(async () => (await drawn()).wedges).toEqual(['crescendo', 'diminuendo']);
+    expect((await written(page)).notes).toHaveLength(6);
+    await page.keyboard.press('Control+KeyZ');
+    await expect.poll(async () => (await drawn()).wedges).toEqual(['diminuendo']);
+    // an accent on the note, beside its sharp and flat
+    point = await choice('=', 'Accent');
+    await page.mouse.move(point.x, point.y, { steps: 3 });
+    await page.waitForTimeout(500);
+    await shot('note-marks');
+    await page.mouse.click(point.x, point.y);
+    await expect.poll(async () => (await drawn()).marks).toEqual(['accent']);
+    await page.waitForTimeout(500);
+    await shot('note-done');
+    // the wedge over the note is lit, red while pointed at, and goes with a press
+    point = await choice('No dynamic mark', 'Diminuendo');
+    await page.mouse.move(point.x, point.y, { steps: 3 });
+    await page.waitForTimeout(500);
+    await shot('note-remove');
+    await page.mouse.click(point.x, point.y);
+    await expect.poll(drawn).toEqual({ wedges: [], marks: ['accent'] });
+    expectNoErrors(errors);
+  });
+
   test('core_09.AC109 the time panel of a later bar closes when an undo takes its bar away', async ({ page }) => {
     const errors = await openGame(page, EDITOR);
     await openEditor(page);

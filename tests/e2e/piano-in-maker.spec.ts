@@ -52,7 +52,8 @@ test('ft_1_90.AC16 a tune is written, one of its notes chosen by bar and note an
   await choose(page, 'editor', /E4$/);
   await expect.poll(() => names(page)).toContain('Delete');
   await choose(page, 'editor', /^=$/);
-  await expect.poll(() => names(page)).toEqual(['#', 'b', '=']);
+  // the marks of how it is played stand beside the signs (core_09.AC112)
+  await expect.poll(() => names(page)).toEqual(expect.arrayContaining(['#', 'b', '=', 'Staccato', 'Accent']));
   await letGameRun(page, 3, 50);
   await shot(page, '44-maker-acc');
   // the lowest key goes back to the options, and again to the staff
