@@ -1,0 +1,23 @@
+[
+  {"number": 1, "bar": 9, "hand": "RH", "fingers": true, "printed": "C5/480(2)+E5/480(4) D5/480(3) C5/480(1) B4/480(2)"},
+  {"number": 1, "bar": 10, "hand": "LH", "printed": "F4/240 D4/240 G4/240 F4/240 E4/240 F4/240 E4/240 C4/240"},
+  {"number": 1, "bar": 18, "hand": "LH", "printed": "F4/240 D4/240 G4/240 F4/240 E4/240 F4/240 E4/240 C4/240"},
+  {"number": 3, "bar": 22, "hand": "RH", "printed": "E5/480 F5/480 G5/480 A5/480"},
+  {"number": 3, "bar": 22, "hand": "LH", "printed": "C4/240 G4/240 D4/240 G4/240 E4/240 G4/240 F4/240 G4/240"},
+  {"number": 3, "bar": 24, "hand": "LH", "printed": "B3/240 G4/240 G3/240 F4/240 C4/480+E4/480"},
+  {"number": 4, "bar": 27, "hand": "LH", "fingers": true, "printed": "C4/960+C4/960(2) A3/960(4)+C4/960(2)"},
+  {"number": 11, "bar": 19, "hand": "LH", "printed": "G3/480 E3/240~+B3/240~ E3/480+B3/480"},
+  {"number": 12, "bar": 25, "hand": "RH", "printed": "A4/120 F4/120 A4/120 F4/120 A4/120 F4/120 G4/120 E4/120"},
+  {"number": 12, "bar": 41, "hand": "RH", "printed": "A4/120 F4/120 A4/120 F4/120 A4/120 F4/120 G4/120 E4/120"},
+  {"number": 15, "bar": 18, "hand": "RH", "printed": "A4/240+B4/480 F#4/240 D#4/240+A4/240 F#4/240+G#4/480 E4/240"},
+  {"number": 15, "bar": 34, "hand": "RH", "printed": "A4/240+B4/480 F#4/240 D#4/240+A4/240 F#4/240+G#4/480 E4/240"},
+  {"number": 15, "bar": 19, "hand": "RH", "printed": "G#4/240+G#4/240 F#4/240+A#4/240 D#4/240+B#4/240 C#5/240 D#5/240 E5/240"},
+  {"number": 15, "bar": 35, "hand": "RH", "printed": "G#4/240+G#4/240 F#4/240+A#4/240 D#4/240+B#4/240 C#5/240 D#5/240 E5/240"},
+  {"number": 15, "bar": 19, "hand": "LH", "printed": "G#3/1440 F#4/240 E4/240 C#4/240"},
+  {"number": 15, "bar": 35, "hand": "LH", "printed": "G#3/1440 F#4/240 E4/240 C#4/240"},
+  {"number": 16, "bar": 26, "hand": "RH", "printed": "B4/240 A4/240 G4/240 A4/240+G5/240"},
+  {"number": 16, "bar": 26, "hand": "LH", "printed": "A3/480+D4/240 C4/240 B3/240+B3/480 D#4/240"},
+  {"number": 16, "bar": 27, "hand": "RH", "printed": "G4/960+F#5/240 E5/240 D#5/240 E5/240"},
+  {"number": 16, "bar": 27, "hand": "LH", "printed": "E4/960"},
+  {"number": 35, "bar": 24, "hand": "LH", "printed": "C3/1440 Eb4/480"}
+]
