@@ -1,6 +1,8 @@
 import { EDITOR_LENGTHS } from '../../../core/editor/model';
 import type { Articulation } from '../../../core/chart/articulations';
 import type { Hairpin } from '../../../core/chart/directions';
+import type { Clef } from '../../../core/chart/pitch';
+import { BASS_CLEF_BALL, BASS_CLEF_DOTS, BASS_CLEF_STROKE, TREBLE_CLEF_STROKE } from '../staff/glyphs';
 import { DYNAMICS, type Dynamic } from '../../../core/chart/dynamics';
 import { createBitmap, type Bitmap } from './bitmap';
 import { iconNameOf, nameIcon } from './iconId';
@@ -35,6 +37,8 @@ export type ItemSign =
   | 'repeatEnd'
   /** Both repeat signs on one scrap: the piece maker's one repeat item. */
   | 'repeat'
+  /** First and second endings: the two brackets with their numbers. */
+  | 'endings'
   /** The two loudness wedges, and the menu of a note's loudness: an f over a wedge. */
   | `wedge.${Hairpin}`
   | 'loudness'
@@ -44,6 +48,8 @@ export type ItemSign =
   | `marked.${'sharp' | 'flat' | 'natural'}`
   /** The menu of the wedges and marks over selected bars: a wedge over a note with its dot. */
   | 'barMarks'
+  /** The clef a hand goes on in. */
+  | `clef.${Clef}`
   /** A scrap with nothing written on it: the dynamic item while the selected note has no mark. */
   | 'blank';
 
@@ -79,6 +85,9 @@ export const ITEM_SIGNS: readonly ItemSign[] = [
   'marked.flat',
   'marked.natural',
   'barMarks',
+  'clef.treble',
+  'clef.bass',
+  'endings',
 ];
 
 /** The skin of a scrap, dark to light: its torn rim, the grain and the pale body (the sheet's own pale pick). */
@@ -239,9 +248,18 @@ function articulation(kind: Articulation): Shape {
   }
 }
 
+/** The staff's own clefs. */
+function clef(kind: Clef): Shape {
+  const at = (S: number, dx: number, dy: number) => (p: { x: number; y: number }) => [28 + (p.x - dx) * S, 20 + (p.y - dy) * S] as const;
+  if (kind === 'treble') return stroke(TREBLE_CLEF_STROKE.map(at(4.6, 1.35, 3.55)), 1.3);
+  const place = at(9, 1.55, 1.75), [x, y] = place(BASS_CLEF_BALL);
+  return union(stroke(BASS_CLEF_STROKE.map(place), 1.8), ellipse(x, y, BASS_CLEF_BALL.r * 9, BASS_CLEF_BALL.r * 9), ...BASS_CLEF_DOTS.map(place).map(([cx, cy]) => ellipse(cx, cy, 2, 2)));
+}
+
 function sign(name: ItemSign): Shape {
   if (name.startsWith('note.')) return note(name.slice(5) as LengthId);
   if (name.startsWith('rest.')) return rest(name.slice(5) as LengthId);
+  if (name.startsWith('clef.')) return clef(name.slice(5) as Clef);
   if (name.startsWith('wedge.')) return wedge(name.slice(6) as Hairpin, 8, 48, 20, 16);
   if (name.startsWith('mark.')) return marked(name.slice(5) as Articulation);
   if (name.startsWith('marked.')) {
@@ -269,6 +287,11 @@ function sign(name: ItemSign): Shape {
       const end = repeat(true);
       return union((x, y) => start(x + 10, y), (x, y) => end(x - 10, y));
     }
+    case 'endings': return union(
+      rect(7, 8, 26, 10), rect(7, 8, 9, 18), rect(24, 8, 26, 18), letters(['.x.', 'xx.', '.x.', '.x.', 'xxx'], 13, 15),
+      rect(30, 8, 49, 10), rect(30, 8, 32, 18), letters(['xx.', '..x', '.x.', 'x..', 'xxx'], 37, 15),
+      rect(27, 14, 29, 34),
+    );
     default: return () => false;
   }
 }

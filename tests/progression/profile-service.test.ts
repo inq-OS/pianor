@@ -1244,8 +1244,8 @@ describe('ProfileService and the knowledge document (core_14, ft_1_39 slice 2)',
     expect(await play(14)).toBe(true);
     const kept = (await repository.loadKnowledge(service.profile.id)).evidence;
     expect(kept.map((e) => [e.ref, e.items, e.firstTry])).toEqual([['test', 6, 6], ['test:1-1', 2, 2], ['test', 6, 6], ['test#retained', 6, 6], ['test', 6, 6]]);
-    // a Wait play has no rhythm topics; the Tempo section has its own bar's, the dotted note among them
-    expect(kept[0]!.topics).toEqual(['B1', 'B2', 'B5']);
+    // a Wait play has no rhythm topics; the hand never leaves C to G, the five-finger position (P2); the Tempo section has its own bar's, the dotted note among them
+    expect(kept[0]!.topics).toEqual(['B1', 'B2', 'B5', 'P2']);
     expect(kept[1]!.topics).toEqual(expect.arrayContaining(['C1', 'C4', 'P7']));
     expect(kept.every((e) => e.source === 'piece' && e.latencyMs === undefined)).toBe(true);
     expect((await service.knowledge()).ladder?.B2).toBe('proficient');
