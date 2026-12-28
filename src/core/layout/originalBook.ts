@@ -18,6 +18,9 @@ const ROW = { number: 23, staff: 27, dots: 15, gap: 1 } as const;
 /** The most a chapter's row takes on the title page. */
 const CHAPTER_ROW = 17;
 
+/** A row for another book of the stack at the title page's foot. */
+const OTHER_ROW = 15;
+
 /** One number's row on a page. */
 export interface NumberRow {
   /** The whole row, but the dots' press: what opens the number. */
@@ -72,18 +75,22 @@ export interface TitlePage {
   readonly subtitle: number;
   readonly opus: number;
   readonly learned: number;
+  /** At the left page's foot a row for each of the other books. */
+  readonly others: readonly Rect[];
   /** A row for each chapter on the right page. */
   readonly chapters: readonly Rect[];
 }
 
-/** The title page in the open book over `book`, with `chapters` chapters. */
-export function titlePage(book: Rect, chapters: number): TitlePage {
+/** The title page in the open book over `book`, with `chapters` chapters and `others` more books on the stack. */
+export function titlePage(book: Rect, chapters: number, others = 0): TitlePage {
   const { left, right } = bookPages(book);
   const first = right.y + HEAD, room = right.y + right.h - FOLIO - 2 - first, h = Math.min(CHAPTER_ROW, Math.floor(room / Math.max(1, chapters)));
-  const at = (share: number) => left.y + Math.round((left.h - FOLIO) * share);
+  const foot = left.y + left.h - FOLIO - 2, lines = left.h - FOLIO - others * OTHER_ROW;
+  const at = (share: number) => left.y + Math.round(lines * share);
   return {
     centre: left.x + Math.floor(left.w / 2), w: left.w - 2 * INSET,
     composer: at(0.12), title: [at(0.36), at(0.48)], subtitle: at(0.56), opus: at(0.67), learned: at(0.82),
+    others: Array.from({ length: others }, (_, i) => ({ x: left.x + INSET, y: foot - (others - i) * OTHER_ROW, w: left.w - 2 * INSET, h: OTHER_ROW })),
     chapters: Array.from({ length: chapters }, (_, i) => ({ x: right.x + INSET, y: first + i * h, w: right.w - 2 * INSET, h })),
   };
 }

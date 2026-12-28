@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "gurlitt-op82",
+  "composer": "Cornelius Gurlitt",
+  "opus": "Op. 82",
+  "numbers": 100,
+  "chapters": [
+    { "id": "fiveNotes", "from": 1 },
+    { "id": "eighths", "from": 15 },
+    { "id": "bass", "from": 26 },
+    { "id": "keys", "from": 32 },
+    { "id": "sixteenths", "from": 40 },
+    { "id": "triplets", "from": 47 },
+    { "id": "grace", "from": 68 },
+    { "id": "last", "from": 86 }
+  ],
+  "remarks": []
+}

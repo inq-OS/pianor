@@ -73,7 +73,8 @@ import { assignedReminder } from '../core/island/kiur';
 import { nodeName } from './road/nodeName';
 import { learnBook, takeTurns } from './ui/pixel/standArt';
 import { bookStack } from './ui/pixel/bookStack';
-import { ORIGINAL_BOOKS } from './originalBooks';
+import { LAST_BOOK } from './OriginalBookScene';
+import { bookOnTop } from './originalBooks';
 import { tunePile, tunesPicture } from './ui/pixel/tuneSheets';
 import { tunesWait } from '../core/placing';
 import { KIUR_PERCHED } from './ui/pixel/kiur/kiurFrames';
@@ -861,7 +862,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
     const picture = this.fineImage(x * ART_DETAIL, y * ART_DETAIL, resting).setName('bookStack');
     this.button({
       x: x + w / 2, y: y + h / 2, width: w, height: h, label, tooltip: label, picture: createBitmap(w, h),
-      onHover: (over) => picture.setBitmap(over ? lit : resting), onClick: () => startScene(this, 'originalBook', { book: ORIGINAL_BOOKS[0]!.id }),
+      onHover: (over) => picture.setBitmap(over ? lit : resting), onClick: () => startScene(this, 'originalBook', { book: bookOnTop(contextOf(this), this.registry.get(LAST_BOOK) as string | undefined) }),
     });
   }
 

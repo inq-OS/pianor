@@ -46,6 +46,8 @@ const BARE = { x: 1.5, y: 1.5 } as const;
 const MEDAL = 9;
 /** A number shows so many bars at its start, or fewer where its notes would be smaller than `least` layout cells a staff space. AX-3 provisional. */
 const BARS = { most: 4, least: 0.95 } as const;
+/** The game's registry keeps the book open last in this visit here, for the stack in the room. */
+export const LAST_BOOK = 'lastOriginalBook';
 /** How long "not in the game yet" stays by a number that was pressed (ms of wall time). */
 const NOT_HERE_MS = 1500;
 
@@ -76,7 +78,7 @@ export class OriginalBookScene extends PixelScene {
   private spreads: readonly NumberSpread[] = [];
   /** The pages it is open at: 0 the title page, then `spreads`. */
   private open = 0;
-  private standing: BookStanding = { held: new Map(), learned: new Set(), next: null };
+  private standing: BookStanding = { held: new Map(), parts: new Map(), learned: new Set(), next: null };
   /** The number whose three dots are open, or null. */
   private slipOf: number | null = null;
   /** The number pressed last that the game has not yet. */
@@ -88,6 +90,7 @@ export class OriginalBookScene extends PixelScene {
   private slipButtons: PixelButton[] = [];
   /** The things of the page as drawn, for the help and the tests. */
   protected chapterButtons: PixelButton[] = [];
+  protected otherBooks: PixelButton[] = [];
   protected numberButtons = new Map<number, PixelButton>();
   protected moreButtons = new Map<number, PixelButton>();
   protected remarkButtons = new Map<number, PixelButton>();
@@ -98,6 +101,7 @@ export class OriginalBookScene extends PixelScene {
 
   init(data: OriginalBookData): void {
     this.book = originalBook(data.book) ?? ORIGINAL_BOOKS[0]!;
+    this.registry.set(LAST_BOOK, this.book.id);
     this.spreads = numberSpreads(this.book);
     this.standing = bookStanding(contextOf(this), this.book);
     const { learned, next } = this.standing;
@@ -136,12 +140,13 @@ export class OriginalBookScene extends PixelScene {
 
   override helpAreas(): ReturnType<PixelScene['helpAreas']> {
     const boxes = (buttons: Iterable<PixelButton>) => [...buttons].map((b) => b.screenRect());
-    return { ...super.helpAreas(), chapter: boxes(this.chapterButtons), number: boxes(this.numberButtons.values()), more: boxes(this.moreButtons.values()) };
+    return { ...super.helpAreas(), chapter: boxes(this.chapterButtons), book: boxes(this.otherBooks), number: boxes(this.numberButtons.values()), more: boxes(this.moreButtons.values()) };
   }
 
   protected draw(): void {
     this.sky();
     this.chapterButtons = [];
+    this.otherBooks = [];
     this.numberButtons.clear();
     this.moreButtons.clear();
     this.remarkButtons.clear();
@@ -160,7 +165,7 @@ export class OriginalBookScene extends PixelScene {
   /** The title page: whose book it is and how much of it is learned; on the right page the chapters, the one of the next number in red. */
   private title(book: Rect): void {
     const { held, learned, next } = this.standing;
-    const chapters = chaptersOf(this.book), at = titlePage(book, chapters.length);
+    const chapters = chaptersOf(this.book), others = ORIGINAL_BOOKS.filter((b) => b !== this.book), at = titlePage(book, chapters.length, others.length);
     const centred = (y: number, value: string, colour: number, scale: number): void => {
       const text = this.label(0, y, value, colour), size = Math.min(scale, at.w / text.width);
       text.setScale(size).setX(at.centre - (text.width * size) / 2);
@@ -175,9 +180,22 @@ export class OriginalBookScene extends PixelScene {
       if (lettered) lettered.centreOn(at.centre);
       else centred(at.title[i]! - CAP_HEIGHT, line, C.white, SCALE.composer);
     });
-    centred(at.subtitle, t(bookSubtitleKey(this.book.id) as StringKey), C.umberDark, 1);
+    const subtitle = bookSubtitleKey(this.book.id);
+    if (isStringKey(subtitle)) centred(at.subtitle, t(subtitle), C.umberDark, 1);
     centred(at.opus, this.book.opus, C.umberDark, 1);
     centred(at.learned, `${learned.size} / ${this.book.numbers}`, C.gold, SCALE.learned);
+    others.forEach((other, i) => {
+      const row = at.others[i]!, name = t('book.other', { composer: other.composer, opus: other.opus });
+      const text = this.line(0, row.y + Math.floor((row.h - CAP_HEIGHT) / 2), name, row.w - 10, C.white, SCALE.chapter);
+      const wide = text.width * text.scaleX, x = at.centre - wide / 2;
+      const sign = this.label(x - 7, text.y, MARK.late, C.umberDark).setScale(SCALE.chapter);
+      const button = this.button({
+        ...rectCentre(row), width: row.w, height: row.h, label: name, keepCase: true, ownLabel: true, look: 'ink', picture: createBitmap(row.w, row.h),
+        onClick: () => startScene(this, 'originalBook', { book: other.id }),
+      });
+      button.attach(text.setX(x), sign);
+      this.otherBooks.push(button);
+    });
     chapters.forEach((chapter, i) => {
       const row = at.chapters[i]!, here = next !== null && next >= chapter.from && next <= chapter.to;
       const some = [...held.keys()].some((n) => n >= chapter.from && n <= chapter.to);
@@ -243,6 +261,8 @@ export class OriginalBookScene extends PixelScene {
     const { profiles, flags } = contextOf(this);
     const medal = flags.learn ? pieceClef(piece.chart, profiles.learnProgressOf(piece.chart.id), profiles.learnSettings, profiles.practiceFor(piece.chart.id)) : null;
     if (medal) this.root.add(drawMedalClef(this, medal, row.medal, clefSpaceFor(MEDAL)).setName(`medal:${medal}`));
+    const part = this.standing.parts.get(number);
+    if (part && !medal) button.attach(this.label(0, row.medal.y - CAP_HEIGHT / 2, `${part.at}/${part.of}`, C.umberDark).setScale(SCALE.small).setX(row.medal.x - 5).setName('part'));
     this.staff(piece.chart, row.staff);
     const more = this.button({
       ...rectCentre(row.dots), width: row.dots.w, height: row.dots.h, label: t('menu.cardMore'), tooltip: t('menu.cardMore'), look: 'ink', icon: TOOL_ICONS.cardMore, iconOnly: true,

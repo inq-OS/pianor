@@ -136,7 +136,7 @@ describe('PieceCatalogue', () => {
     expect(ids(built.list())).toEqual(['approved-tune', 'book-2a', 'book-2b']);
     expect(ids(built.numbers())).toEqual(['book-1', 'book-3']);
     expect(built.find('book-3')?.chart.id).toBe('book-3');
-    expect([...built.bookNumbers('old-book')].map(([n, p]) => [n, p.chart.id])).toEqual([[1, 'book-1'], [2, 'book-2a'], [3, 'book-3']]);
+    expect([...built.bookNumbers('old-book')].map(([n, parts]) => [n, ids(parts)])).toEqual([[1, ['book-1']], [2, ['book-2a', 'book-2b']], [3, ['book-3']]]);
     expect(built.bookNumbers('another-book').size).toBe(0);
     expect(built.bundledIds()).toContain('book-1');
   });

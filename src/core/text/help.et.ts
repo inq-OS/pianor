@@ -308,6 +308,7 @@ export const helpTextEt: Record<keyof typeof helpText, string> = {
   'help.originalBook.do': 'Vajuta numbrit, et seda õppida. Punane on järgmiseks parim.',
   'help.originalBook.end': 'Õpitud number saab oma võtme ja alati võid seda uuesti mängida.',
   'help.originalBook.at.chapter': 'Peatükk. Punane tähendab järgmist.',
+  'help.originalBook.at.book': 'Teine raamat virnast.',
   'help.originalBook.at.number': 'Number oma esimeste taktidega.',
   'help.originalBook.at.more': 'Kuidas seda mängiti ja sinu valikud.',
   'help.originalBook.at.next': 'Pöörab lehte.',

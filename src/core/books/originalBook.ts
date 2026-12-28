@@ -50,6 +50,20 @@ export const bookSubtitleKey = (book: string): string => `book.${book}.subtitle`
 export const chapterKey = (book: string, chapter: string): string => `book.${book}.chapter.${chapter}`;
 export const remarkKey = (book: string, remark: string): string => `book.${book}.remark.${remark}`;
 
+/**
+ * The book the stack in the room opens: the one read last in this visit, else the one the piece in hand is from, else the first
+ * the student has learned in, else the top one. `books` are in the stack's order. AX-3 provisional.
+ */
+export function bookToOpen(books: readonly { readonly id: string; readonly inHand: boolean; readonly learned: number }[], last?: string): string | undefined {
+  return (books.find((b) => b.id === last) ?? books.find((b) => b.inHand) ?? books.find((b) => b.learned > 0) ?? books[0])?.id;
+}
+
+/** Of a number's parts, by whether each is learned and how often it was played whole, the one its row opens: the first not learned, else the one played least. */
+export function partToOpen(parts: readonly { readonly learned: boolean; readonly plays: number }[]): number {
+  const next = parts.findIndex((p) => !p.learned);
+  return next >= 0 ? next : parts.reduce((least, p, i) => (p.plays < parts[least]!.plays ? i : least), 0);
+}
+
 /** So many numbers stand on a page. */
 export const NUMBERS_A_PAGE = 5;
 

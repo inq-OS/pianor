@@ -309,6 +309,7 @@ export const helpText = {
   'help.originalBook.do': 'Press a number to learn it. The red one is the best next.',
   'help.originalBook.end': 'A learned number gets its clef, and you can always play it again.',
   'help.originalBook.at.chapter': 'A chapter. Red means next.',
+  'help.originalBook.at.book': 'Another book of the stack.',
   'help.originalBook.at.number': 'A number, by its first bars.',
   'help.originalBook.at.more': 'How it was played, and your worksets.',
   'help.originalBook.at.next': 'Turns the page.',

@@ -89,16 +89,15 @@ export class PieceCatalogue {
 
   /**
    * What the game has of the old teaching book `book` (ft_1_59), by number: the pieces out of it, wherever they are listed, and the
-   * numbers beside them. Of a number cut in two its first part.
+   * numbers beside them; a number in parts has them in their order.
    */
-  bookNumbers(book: string): Map<number, Piece> {
-    const { byId } = this.build(), found = new Map<number, { piece: Piece; part: number }>();
+  bookNumbers(book: string): Map<number, Piece[]> {
+    const { byId } = this.build(), found = new Map<number, { piece: Piece; part: number }[]>();
     for (const { meta } of [...this.sources.files, ...(this.sources.numbers ?? [])]) {
       const place = bookPlace(meta), piece = byId.get(meta.id);
-      if (!piece || place?.book !== book || (found.get(place.number)?.part ?? Infinity) <= place.part) continue;
-      found.set(place.number, { piece, part: place.part });
+      if (piece && place?.book === book) found.set(place.number, [...(found.get(place.number) ?? []), { piece, part: place.part }]);
     }
-    return new Map([...found].sort(([a], [b]) => a - b).map(([number, { piece }]) => [number, piece]));
+    return new Map([...found].sort(([a], [b]) => a - b).map(([number, parts]) => [number, parts.sort((a, b) => a.part - b.part).map(({ piece }) => piece)]));
   }
 
   /** The band's tunes whose four parts are all offered (ft_1_83), by id, the easiest tune part first. */
