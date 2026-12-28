@@ -1128,10 +1128,10 @@ function closeSecond(voice: VoiceState, endBar: number): void {
   if (repeat && endBar >= ending.startBar) repeat.endings = { first: ending.first, second: { startBar: ending.startBar, endBar } };
 }
 
-/** A Fine inside a bar is written in one hand (core_09.AC115), and says of both why the pick-up has no rest at the end: then every voice's road signs, else undefined. */
-function sharedRoad(voices: readonly VoiceState[]): readonly RoadMark[] | undefined {
-  const road = voices.flatMap((v) => v.roadMap);
-  return road.some((r) => r.upbeat !== undefined) ? road : undefined;
+/** The road signs that say how long the bars of `voice` are: a Fine inside a bar is written in one hand (core_09.AC115) but says of every voice why the pick-up has no rest at the end. */
+function roadOf(voice: VoiceState, voices: Iterable<VoiceState>): readonly RoadMark[] {
+  const road = [...voices].flatMap((v) => v.roadMap);
+  return road.some((r) => r.upbeat !== undefined) ? road : voice.roadMap;
 }
 
 export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
@@ -1550,7 +1550,6 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
 
   if (!keySeen) error(lines.length, 1, 'missing K:C line');
   const lastLine = lines.length;
-  const shared = sharedRoad([...voices.values()]);
   for (const voice of voices.values()) {
     if (voice.openTuplet) {
       error(voice.openTuplet.line, voice.openTuplet.column, `a tuplet needs ${countWord(voice.openTuplet.members)} notes after its "(${voice.openTuplet.actual}"`);
@@ -1562,7 +1561,7 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
     checkUnisons(voice, error);
     if (meter) {
       // no meter: already reported, no music was read; the triplets' beats need the pick-up checkBarLengths finds
-      checkBarLengths(voice, shared ?? voice.roadMap, meter, error);
+      checkBarLengths(voice, roadOf(voice, voices.values()), meter, error);
       checkTupletBeats(voice, error);
     }
     if (voice.pendingTie) error(voice.pendingTie.line, voice.pendingTie.column, 'a tie must join two notes of the same pitch');
