@@ -160,7 +160,7 @@ function lastContentBar(notes: EditorNote[], rests: PlacedRest[]): number {
 }
 
 /** The clip's slurs, octave lines and wedges over its notes, which stand from bar `at` on, each only where it fits. */
-export function withClipLines(piece: EditorPiece, clip: Clip, at: number): EditorPiece {
+export function withClipLines(piece: EditorPiece, clip: Pick<Clip, 'slurs' | 'octaves' | 'wedges'>, at: number): EditorPiece {
   let next = piece;
   for (const s of clip.slurs ?? []) {
     const slur: EditorSlur = { hand: s.hand, from: { bar: at + s.from.bar, start: s.from.start }, to: { bar: at + s.to.bar, start: s.to.start } };
