@@ -78,5 +78,6 @@
   {"number": 97, "bar": 4, "hand": "RH", "printed": "B5/240 G5/240 D5/240 B4/240"},
   {"number": 97, "bar": 8, "hand": "LH", "printed": "G2/240 D3/240+G3/240+B3/240 G2/240"},
   {"number": 100, "bar": 13, "hand": "RH", "printed": "Bb5/160 Db5/160 Gb5/160 Bb5/160 Db6/160 Gb6/160 Bb6/160 Gb6/160 Db6/160"},
-  {"number": 100, "bar": 13, "hand": "LH", "printed": "Gb3/480+Gb3/1440 Bb3/480+Db4/480 Bb3/480+Db4/480"}
+  {"number": 100, "bar": 13, "hand": "LH", "printed": "Gb3/480+Gb3/1440 Bb3/480+Db4/480 Bb3/480+Db4/480"},
+  {"number": 100, "bar": 14, "hand": "RH", "printed": "Db7/160 Bb6/160 Gb6/160 Db6/160 Bb5/160 Gb5/160 Db5/160 Gb5/160 Bb5/160"}
 ]

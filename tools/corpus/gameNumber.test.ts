@@ -79,7 +79,7 @@ describe('a book number as the game holds it (ft_1_59 rule 2)', () => {
 describe('the approved numbers in the build (ft_1_59 rule 7)', () => {
   it('ft_1_59.AC8 gives the approved numbers beside the pieces, never among them, and no draft', () => {
     copied('some', 'czerny-op599-11', { status: 'approved' });
-    copied('some', 'czerny-op599-12');
+    copied('some', 'czerny-op599-12', { status: 'draft' });
     expect(approvedNumbers(join(tmp, 'some')).map((p) => p.folder)).toEqual(['czerny-op599-11']);
     mkdirSync(join(tmp, 'no-pieces'), { recursive: true });
     const { pieces, books } = build('some');
