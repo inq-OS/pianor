@@ -28,7 +28,7 @@ describe('the areas the weekly mutation run is split into (docs/testing.md secti
   });
 
   it('gives the rest of a root to its catch-all area, so a new folder is mutated without a change here', () => {
-    expect(areaOf('src/core/some-new-folder/rule.ts')).toBe('core-rest');
+    expect(areaOf('src/core/some-new-folder/rule.ts')).toBe('core-others');
     expect(areaOf('tools/some-new-tool/run.ts')).toBe('tools-rest');
     expect(areaOf('src/core/layout/staff.ts')).toBe('layout');
     expect(areaOf('src/core/layout/staff.test.ts')).toBeNull();
@@ -62,7 +62,7 @@ describe('the areas the weekly mutation run is split into (docs/testing.md secti
 
   it('turns an area into globs that name its folders, and a catch-all into its root without the named folders', () => {
     expect(mutateGlobs('layout')).toEqual(expect.arrayContaining(['src/core/layout/**/*.ts', '!**/*.test.ts']));
-    const rest = mutateGlobs('core-rest');
+    const rest = mutateGlobs('core-others');
     expect(rest).toContain('src/core/**/*.ts');
     expect(rest).toContain('!src/core/layout/**');
     expect(rest).not.toContain('!src/core/**');

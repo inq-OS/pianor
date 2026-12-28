@@ -1,8 +1,9 @@
 /**
  * The areas the weekly mutation run is split into (docs/testing.md section 12): one GitHub job each, of a similar size
  * (about 2,000 to 10,000 lines, fewer where many tests run the code), so the whole of src/core, src/io and tools/ is mutated in parallel within a few hours.
- * The last area of each root (`core-rest`, `tools-rest`) takes every folder no other area names, so a new folder is
- * mutated without a change here.
+ * The last area of each root (`core-others`, `tools-rest`) takes every folder no other area names, so a new folder is
+ * mutated without a change here. An area that gives folders away takes a new id: the report compares and keeps results by id
+ * (`report.ts`).
  */
 export interface AuditArea {
   readonly id: string;
@@ -33,11 +34,11 @@ export const AUDIT_AREAS: readonly AuditArea[] = [
   { id: 'phrases', folders: ['src/core/phrases'] },
   { id: 'concepts', folders: ['src/core/concepts'] },
   { id: 'variation', folders: ['src/core/variation', 'src/core/curriculum', 'src/core/listen', 'src/core/transport'] },
-  // Taken out of `core-rest`, which grows with every new folder: at seven times its size its first run alone ran out of time.
+  // Taken out of `core-others`, which grows with every new folder: at seven times its size its first run alone ran out of time.
   { id: 'band', folders: ['src/core/backing', 'src/core/band', 'src/core/solo', 'src/core/lastword', 'src/core/scene', 'src/core/sound', 'src/core/musicality'] },
   { id: 'voices', folders: ['src/core/voices', 'src/core/rhythm', 'src/core/sight', 'src/core/young', 'src/core/placing', 'src/core/transpose', 'src/core/story', 'src/core/dialogue'] },
   { id: 'studio', folders: ['src/core/studio', 'src/core/system', 'src/core/autotrain', 'src/core/admin', 'src/core/character', 'src/core/room', 'src/core/save', 'src/core/navigation'] },
-  { id: 'core-rest', folders: ['src/core'], catchAll: true },
+  { id: 'core-others', folders: ['src/core'], catchAll: true },
   { id: 'io', folders: ['src/io'] },
   { id: 'tools-import', folders: ['tools/import'] },
   { id: 'tools-analysis', folders: ['tools/analysis', 'tools/corpus'] },
