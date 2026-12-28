@@ -33,6 +33,10 @@ export const AUDIT_AREAS: readonly AuditArea[] = [
   { id: 'phrases', folders: ['src/core/phrases'] },
   { id: 'concepts', folders: ['src/core/concepts'] },
   { id: 'variation', folders: ['src/core/variation', 'src/core/curriculum', 'src/core/listen', 'src/core/transport'] },
+  // Taken out of `core-rest`, which grows with every new folder: at seven times its size its first run alone ran out of time.
+  { id: 'band', folders: ['src/core/backing', 'src/core/band', 'src/core/solo', 'src/core/lastword', 'src/core/scene', 'src/core/sound', 'src/core/musicality'] },
+  { id: 'voices', folders: ['src/core/voices', 'src/core/rhythm', 'src/core/sight', 'src/core/young', 'src/core/placing', 'src/core/transpose', 'src/core/story', 'src/core/dialogue'] },
+  { id: 'studio', folders: ['src/core/studio', 'src/core/system', 'src/core/autotrain', 'src/core/admin', 'src/core/character', 'src/core/room', 'src/core/save', 'src/core/navigation'] },
   { id: 'core-rest', folders: ['src/core'], catchAll: true },
   { id: 'io', folders: ['src/io'] },
   { id: 'tools-import', folders: ['tools/import'] },
