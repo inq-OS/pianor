@@ -73,8 +73,8 @@ function waits(world: CompanyWorld, id: CharacterId, day: DayString): boolean {
 /**
  * The company on `day` of the characters `may` meet by now, in the order they come to the island. Whoever was met stays known; `first` are
  * known from the start and one more for each who has the level `together`. First come those the student left something open with, who leave a
- * place for somebody else; then one who is new; then those seen in this stay, so that who was met yesterday is found again; then the one not
- * seen for `longest`; then the others by a draw of the stay in which each level above the lowest halves the chance.
+ * place for somebody else; then one who is new; then those seen in this stay, so that who was met yesterday is found again; then one of
+ * those not seen for `longest`; then the others by a draw of the stay in which each level above the lowest halves the chance.
  */
 export function companyOn(day: DayString, played: PlayedWith, may: readonly CharacterId[], world: CompanyWorld, rules: CompanyRules = COMPANY_RULES): Company {
   const level = (id: CharacterId) => levelWith(played, id), high = may.filter((id) => level(id) >= rules.together), most = high.length >= 2 ? rules.most : rules.first;
@@ -85,6 +85,7 @@ export function companyOn(day: DayString, played: PlayedWith, may: readonly Char
   const draws = new Map(met.map((id) => [id, Random.derive('company', id, stay).next() ** (2 ** (level(id) - lowest))]));
   const known = [...met].sort((a, b) => draws.get(b)! - draws.get(a)!);
   const open = known.filter((id) => waits(world, id, day)).slice(0, Math.max(0, most - 1)), here = known.filter((id) => seen(id) >= begun);
-  const missed = known.filter((id) => begun - seen(id) > rules.longest).sort((a, b) => seen(a) - seen(b)).slice(0, 1);
+  // by a draw without the level, not the longest unseen first: one the student passes by, or who is out when they are not, would keep the turn
+  const turn = (id: CharacterId) => Random.derive('missed', id, stay).next(), missed = known.filter((id) => begun - seen(id) > rules.longest).sort((a, b) => turn(b) - turn(a)).slice(0, 1);
   return { order: [...new Set([...open, ...fresh, ...here, ...missed, ...known])], most, together: new Set(high) };
 }

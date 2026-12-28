@@ -10,8 +10,10 @@ const all = ['fisherman', 'oak', 'scholar', 'birdwatcher', 'fiddler'];
 const met = (...ids: string[]): WorldState => ({ ...empty, met: Object.fromEntries(ids.map((id) => [id, { firstDay: DAY, lastDay: DAY, taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 as const } }])) });
 const at = (levels: Record<string, number>): PlayedWith => Object.fromEntries(Object.entries(levels).map(([id, level]) => [id, { points: level - 1, on: '1998-11-01', of: 10, right: 10, worth: 1 }]));
 const on = (played: PlayedWith, world: WorldState, day = DAY) => companyOn(day, played, all, world);
-/** On how many of 600 days `id` is among the first `most`. */
-const share = (id: string, played: PlayedWith, world: WorldState) => Array.from({ length: 600 }, (_, i) => on(played, world, shiftDay(DAY, i))).filter(({ order, most }) => order.slice(0, most).includes(id)).length / 600;
+/** The world with everybody met spoken with on `day`. */
+const spoken = (world: WorldState, day: string): WorldState => ({ ...world, met: Object.fromEntries(Object.entries(world.met).map(([id, record]) => [id, { ...record, lastDay: day }])) });
+/** On how many of 600 days `id` is among the first `most`, everybody spoken with a week before. */
+const share = (id: string, played: PlayedWith, world: WorldState) => Array.from({ length: 600 }, (_, i) => on(played, spoken(world, shiftDay(DAY, i - 7)), shiftDay(DAY, i))).filter(({ order, most }) => order.slice(0, most).includes(id)).length / 600;
 
 describe('which characters are out, by the playing with them (ft_1_25)', () => {
   it('ft_1_25.AC12 a day with a character raises its level by how many notes were right at the first try, and not before a few notes', () => {
@@ -72,12 +74,12 @@ describe('which characters are out, by the playing with them (ft_1_25)', () => {
     expect(new Set(Array.from({ length: 12 }, (_, i) => on({}, met(...all), shiftDay(start, 3 * i)).order[0])).size).toBeGreaterThan(2);
   });
 
-  /** The most days in a row `id` is not among those out over a year in which the student sees whoever is. */
-  const longestAway = (id: CharacterId, played: PlayedWith, start: WorldState): number => {
+  /** The most days in a row `id` is not among those out over a year in which the student speaks with whoever is, but for `passedBy`; `never` finds no place. */
+  const longestAway = (id: CharacterId, played: PlayedWith, start: WorldState, passedBy?: CharacterId, never?: CharacterId): number => {
     let world = start, away = 0, longest = 0;
     for (let i = 0; i < 365; i++) {
-      const day = shiftDay(DAY, i), { order, most } = on(played, world, day), out = order.slice(0, most);
-      world = { ...world, met: { ...world.met, ...Object.fromEntries(out.map((who) => [who, { ...world.met[who]!, lastDay: day }])) } };
+      const day = shiftDay(DAY, i), { order, most } = on(played, world, day), out = order.filter((who) => who !== never).slice(0, most);
+      world = { ...world, met: { ...world.met, ...Object.fromEntries(out.filter((who) => who !== passedBy).map((who) => [who, { ...world.met[who]!, lastDay: day }])) } };
       away = out.includes(id) ? 0 : away + 1;
       longest = Math.max(longest, away);
     }
@@ -85,7 +87,13 @@ describe('which characters are out, by the playing with them (ft_1_25)', () => {
   };
 
   it('ft_1_25.AC14 one of a level far above the others is still out within some weeks', () => {
-    for (const id of ['fisherman', 'oak']) expect(longestAway(id, at({ fisherman: 30, oak: 30 }), met(...all))).toBeLessThan(30);
+    for (const id of ['fisherman', 'oak']) {
+      const played = at({ fisherman: 30, oak: 30 });
+      expect(longestAway(id, played, met(...all))).toBeLessThan(30);
+      // one the student never speaks with, or never finds, does not keep the turn
+      expect(longestAway(id, played, met(...all), 'scholar')).toBeLessThan(60);
+      expect(longestAway(id, played, met(...all), undefined, 'scholar')).toBeLessThan(60);
+    }
   });
 
   it('ft_1_25.AC15 those with something left open leave a place for the others, however long they wait', () => {
