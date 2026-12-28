@@ -256,7 +256,9 @@ test.describe('the parts of a piece from the song list (core_06)', () => {
     }, { first: parts[0]!.startBar, last: parts[0]!.endBar });
     expect(await goldStars(1)).toBe(5);
     await page.screenshot({ path: 'test-results/part-stars.png' });
-    // a part's play button practises that part's bars as a section
+    // a part's row, chosen, has a play button that practises that part's bars as a section
+    await page.evaluate((i) => (window.__game.scene.getScene('song') as unknown as { items: ({ row: { id: string } } | null)[]; pressRow(id: string): void }).pressRow((window.__game.scene.getScene('song') as unknown as { items: ({ row: { id: string } } | null)[] }).items[i]!.row.id), 1);
+    await expect.poll(() => sceneButton(page, 'song', `Play ${parts[0]!.name}`)).toBeGreaterThanOrEqual(0);
     await clickButton(page, 'song', await sceneButton(page, 'song', `Play ${parts[0]!.name}`));
     await waitForScene(page, 'practice');
     expect(await practising(page)).toBe(`au-clair-de-la-lune#bars-${parts[0]!.startBar + 1}-${parts[0]!.endBar + 1}`);
