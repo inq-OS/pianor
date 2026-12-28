@@ -4,7 +4,7 @@
 import { type Page } from '@playwright/test';
 import { VOICE_RULES } from '../../src/core/voices/rules';
 import { expect, test } from './fixtures';
-import { activeScenes, becomePowerUser, clickButton, expectNoErrors, letGameRun, LITTLE_STEPS, loudnessesOf, menuButton, openGame, playWithVirtualPiano, pressInPanel, sceneButton, setShortPiano, waitForScene } from './helpers';
+import { activeScenes, becomePowerUser, clickButton, expectNoErrors, letGameRun, LITTLE_STEPS, loudnessesOf, menuButton, openGame, playWithVirtualPiano, pressInPanel, sceneButton, setShortPiano, waitForScene, buttonPoint } from './helpers';
 import { answerKeys, askForExchange, endPhrase, exchange, type ExchangeView, knoll, LEARNED, openExchange, seedStudent } from './exchanges';
 
 /** The student's own way from the pieces to the knoll: the room, its door, the map of Keri. */
@@ -452,6 +452,41 @@ test.describe('the exchange in the knoll (ft_1_21)', () => {
     // the won exchange gives the first rung of Puuvaim's ladder
     expect(kept.items).toEqual(['oak-leaf']);
     expect(kept.pairs).toBeGreaterThanOrEqual(3);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_20.AC34 the speed of examples stands beside the door while the character asks: its question begins again at the speed chosen, Esc closes only the bar', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual&actors=1', 'en');
+    await openExchange(page);
+    const length = () => page.evaluate((k) => {
+      const { exchange: view } = window.__game.scene.getScene(k) as unknown as { exchange: { player: { isPlaying: boolean; lengthMs: number } } | null };
+      return view?.player.isPlaying ? view.player.lengthMs : null;
+    }, knoll);
+    const button = () => page.evaluate((k) => {
+      const scene = window.__game.scene.getScene(k) as unknown as { buttons: unknown[]; slides: Map<string, { button: unknown }>; slideIsOpen: boolean };
+      return { at: scene.buttons.indexOf(scene.slides.get('exampleSpeed')?.button), open: scene.slideIsOpen };
+    }, knoll);
+    const speed = () => page.evaluate(() => window.__game.registry.get('context').profiles.exampleSpeed as number);
+    await expect.poll(async () => (await button()).at).toBeGreaterThanOrEqual(0);
+    if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/speed-exchange.png` });
+    const usual = (await length())!;
+    const at = await buttonPoint(page, knoll, (await button()).at);
+    await page.mouse.click(at.x, at.y);
+    await expect.poll(async () => (await button()).open).toBe(true);
+    for (const percent of [125, 150, 175, 200]) {
+      await page.keyboard.press('ArrowRight');
+      await expect.poll(speed).toBe(percent);
+    }
+    await expect.poll(length).toBeCloseTo(usual / 2, 0);
+    if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/speed-exchange-open.png` });
+    await page.keyboard.press('Escape');
+    await expect.poll(async () => (await button()).open).toBe(false);
+    if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/speed-exchange-set.png` });
+    expect(await exchange(page)).not.toBeNull();
+    // the exchange over, the button goes with it
+    await page.keyboard.press('Escape');
+    await expect.poll(() => exchange(page)).toBeNull();
+    await expect.poll(async () => (await button()).at).toBe(-1);
     expectNoErrors(errors);
   });
 

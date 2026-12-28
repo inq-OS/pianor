@@ -44,6 +44,7 @@ import { startScene } from './scenes';
 import { goBackFrom, type OriginalBookReturn } from './songReturn';
 import { goOnByKey } from './adventure/goOnByKey';
 import { contextOf } from './context';
+import { exampleRate, exampleSpeedItem } from './exampleSpeed';
 import { watchKeyBash } from './practice/bashDoor';
 import { drawMedalClef } from './practice/prizeGlyphs';
 import { CAP_HEIGHT } from './ui/pixel/font';
@@ -209,6 +210,8 @@ export class LessonScene extends PixelScene {
   private timers: Phaser.Time.TimerEvent[] = [];
   /** What `playNotes` still has to play, the keys it holds down now, and which strike of a question found by ear sounds. */
   private soundTimers: Phaser.Time.TimerEvent[] = [];
+  /** Plays what `playNotes` played last again. */
+  private soundsAgain: (() => void) | null = null;
   private readonly sounding = new Set<number>();
   private heardAt: number | null = null;
   /** The finger marks laid out on the keyboard at the foot as last drawn (ft_1_44), for the tests; null with none. */
@@ -1168,28 +1171,49 @@ export class LessonScene extends PixelScene {
     this.redraw();
   }
 
+  /** The lesson's notes are to be held or tapped in time: what sounds has the pace asked. */
+  private get timed(): boolean {
+    return this.rhythmNow() || this.run.current()?.touch !== undefined;
+  }
+
+  /** How long a beat of what Kiur plays is (ms), at the player's own speed of examples (ft_1_20.AC34). */
+  private get noteMs(): number {
+    return this.timed ? SHOW_NOTE_MS : SHOW_NOTE_MS / exampleRate(this);
+  }
+
+  /** Another speed was chosen: what sounds begins again with it. */
+  private playAnew(): void {
+    if (this.showing !== null) this.playShow();
+    else if (this.soundTimers.length > 0) this.soundsAgain?.();
+    this.redraw();
+  }
+
   /** Plays an item's notes in place of what sounded before; `strike` is told which of them begins, and null when they are over. */
   private playNotes(item: Heard, afterMs = 0, strike?: (at: number | null) => void): void {
     this.stopSound();
-    const { piano } = contextOf(this).audio, { sounds, beats } = soundsOf(item);
+    this.soundsAgain = () => this.playNotes(item, 0, strike);
+    const { piano } = contextOf(this).audio, { sounds, beats } = soundsOf(item), { noteMs } = this;
     const at = (ms: number, then: () => void): void => void this.soundTimers.push(this.time.delayedCall(afterMs + ms, then));
     sounds.forEach(({ notes, from, to, velocity }, i) => {
       const keys = notes.map((n) => item.answer[n]!);
-      at(from * SHOW_NOTE_MS, () => {
+      at(from * noteMs, () => {
         for (const key of keys) {
           piano.noteOn(key, velocity);
           this.sounding.add(key);
         }
         strike?.(i);
       });
-      at(to * SHOW_NOTE_MS, () => {
+      at(to * noteMs, () => {
         for (const key of keys) {
           piano.noteOff(key);
           this.sounding.delete(key);
         }
       });
     });
-    if (strike) at(beats * SHOW_NOTE_MS, () => strike(null));
+    at(beats * noteMs, () => {
+      this.soundTimers = [];
+      strike?.(null);
+    });
   }
 
   /** What `playNotes` plays stops, and only that; the key the student just struck, `struck`, is theirs and sounds on. */
@@ -1304,18 +1328,18 @@ export class LessonScene extends PixelScene {
     this.stopShow();
     const item = this.showItem();
     if (!item) return;
-    const { sounds, beats } = soundsOf(item);
+    const { sounds, beats } = soundsOf(item), { noteMs } = this;
     for (const { notes, from, to, velocity } of sounds) {
       this.showTimers.push(
-        this.time.delayedCall(SHOW_START_MS + from * SHOW_NOTE_MS, () => {
+        this.time.delayedCall(SHOW_START_MS + from * noteMs, () => {
           this.showing = [...notes];
           notes.forEach((n) => piano.noteOn(item.answer[n]!, velocity));
           this.redraw();
         }),
-        this.time.delayedCall(SHOW_START_MS + to * SHOW_NOTE_MS, () => notes.forEach((n) => piano.noteOff(item.answer[n]!))),
+        this.time.delayedCall(SHOW_START_MS + to * noteMs, () => notes.forEach((n) => piano.noteOff(item.answer[n]!))),
       );
     }
-    this.showTimers.push(this.time.delayedCall(SHOW_START_MS + beats * SHOW_NOTE_MS, () => this.endShow()));
+    this.showTimers.push(this.time.delayedCall(SHOW_START_MS + beats * noteMs, () => this.endShow()));
   }
 
   /** Kiur's show is over (played through, or cut short by a key): after a Show the student copies it; another watched step waits for a key or ▶. */
@@ -1359,7 +1383,7 @@ export class LessonScene extends PixelScene {
     const items: ToolbarItem[] = [];
     // from memory, in the check, there is nothing to hear: it would be the answer
     const mute = this.run.step() === 'check' && this.run.current()?.memory === true;
-    if (!mute && (playing ? earOn(playing, rhythm) : !rhythm)) items.push({ label: t('ear.playAgain'), icon: ICONS.ear, iconOnly: true, tooltip: t('ear.playAgain'), ref: (ear) => this.lightEar(ear), onClick: () => this.listenAgain() });
+    if (!mute && (playing ? earOn(playing, rhythm) : !rhythm)) items.push({ label: t('ear.playAgain'), icon: ICONS.ear, iconOnly: true, tooltip: t('ear.playAgain'), ref: (ear) => this.lightEar(ear), onClick: () => this.listenAgain() }, exampleSpeedItem(this, () => this.playAnew(), this.timed));
     if (this.run.step() === 'show' && this.rhythmNow()) items.push({ label: t('lessons.next'), icon: TOOL_ICONS.play, iconOnly: true, tooltip: t('lessons.next'), main: true, onClick: () => this.endShow() });
     if (this.watched() && this.run.step() !== 'show') items.push({ label: t('lessons.next'), icon: TOOL_ICONS.play, iconOnly: true, tooltip: t('lessons.next'), main: true, goesOn: this.showing === null, onClick: () => this.goOn() });
     if (this.run.step() === 'done') {

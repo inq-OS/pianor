@@ -36,11 +36,12 @@ export interface SlideBarLayout {
   value: { x: number; y: number };
 }
 
-/** The bar over the button `anchor`, centred on it, whole on the screen. */
+/** The bar over the button `anchor`, or under it at the top of the screen, centred on it, whole on the screen. */
 export function slideBarLayout(input: { anchor: Rect; screen: Rect }): SlideBarLayout {
   const { anchor, screen } = input;
   const x = clamp(Math.round(anchor.x + (anchor.w - PANEL.w) / 2), screen.x + 2, screen.x + screen.w - PANEL.w - 2);
-  const y = Math.max(screen.y, anchor.y - RISE - PANEL.h);
+  // no room over a button at the top of the screen: under it, so the button and its value stay seen
+  const over = anchor.y - RISE - PANEL.h, y = over >= screen.y ? over : anchor.y + anchor.h + RISE;
   const row = y + PANEL.h - PAD - STEP.h;
   const minus = { x: x + PAD, y: row, ...STEP }, plus = { x: x + PANEL.w - PAD - STEP.w, y: row, ...STEP };
   const from = minus.x + minus.w + TRACK_CLEAR, w = plus.x - TRACK_CLEAR - from;

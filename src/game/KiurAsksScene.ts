@@ -15,6 +15,7 @@ import { shortFormItem } from './lessonContent';
 import { startScene } from './scenes';
 import type { KeriScreen } from './visit/islandVisit';
 import { contextOf } from './context';
+import { exampleRate, exampleSpeedItem } from './exampleSpeed';
 import { watchKeyBash } from './practice/bashDoor';
 import { C } from './ui/pixel/palette';
 import type { Bitmap } from './ui/pixel/bitmap';
@@ -240,22 +241,31 @@ export class KiurAsksScene extends PixelScene {
     if (now?.phase === 'copy') this.playNotes(now.item);
   }
 
+  /** The card asks how long notes are held: its pace is the one asked. */
+  private get timed(): boolean {
+    return this.run.current()?.item.touch !== undefined;
+  }
+
+  /** Plays what sounded last again. */
+  private sounds: (() => void) | null = null;
+
   /** Kiur plays `item`'s notes one after another, each lighting its key (the first `lit` of them; the others are for the student to find) and taking the staff's cursor. */
   private playNotes(item: Heard, lit = Infinity): void {
     const { piano } = contextOf(this).audio;
     this.stopPlaying();
-    const { sounds, beats } = soundsOf(item);
+    const { sounds, beats } = soundsOf(item), noteMs = this.timed ? NOTE_MS : NOTE_MS / exampleRate(this);
+    this.sounds = () => this.playNotes(item, lit);
     for (const { notes, from, to, velocity } of sounds) {
       this.playTimers.push(
-        this.time.delayedCall(START_MS + from * NOTE_MS, () => {
+        this.time.delayedCall(START_MS + from * noteMs, () => {
           this.playing = { at: notes, keys: notes.filter((n) => n < lit).map((n) => item.answer[n]!) };
           notes.forEach((n) => piano.noteOn(item.answer[n]!, velocity));
           this.redraw();
         }),
-        this.time.delayedCall(START_MS + to * NOTE_MS, () => notes.forEach((n) => piano.noteOff(item.answer[n]!))),
+        this.time.delayedCall(START_MS + to * noteMs, () => notes.forEach((n) => piano.noteOff(item.answer[n]!))),
       );
     }
-    this.playTimers.push(this.time.delayedCall(START_MS + beats * NOTE_MS, () => this.stopPlaying()));
+    this.playTimers.push(this.time.delayedCall(START_MS + beats * noteMs, () => this.stopPlaying()));
   }
 
   private stopPlaying(): void {
@@ -281,7 +291,7 @@ export class KiurAsksScene extends PixelScene {
   }
 
   protected override toolbarItems(): ToolbarItem[] {
-    return [{ label: t('ear.playAgain'), icon: ICONS.ear, iconOnly: true, tooltip: t('ear.playAgain'), onClick: () => this.listenAgain() }];
+    return [{ label: t('ear.playAgain'), icon: ICONS.ear, iconOnly: true, tooltip: t('ear.playAgain'), onClick: () => this.listenAgain() }, exampleSpeedItem(this, () => { if (this.playing !== null) this.sounds?.(); else this.redraw(); }, this.timed)];
   }
 
   protected override bandActions(): ToolbarItem[] {

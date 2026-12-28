@@ -17,6 +17,7 @@ import type { CharacterId, Facing, ItemId, PieceId, ScriptId } from '../../core/
 import type { SceneLook } from '../../core/sky/sceneLook';
 import { isStringKey, t, type StringKey } from '../../core/text/strings';
 import { contextOf } from '../context';
+import { exampleSpeedItem } from '../exampleSpeed';
 import { dialsNow } from '../humming';
 import { motionAllowed } from '../motion';
 import { isLeaving, startScene } from '../scenes';
@@ -560,7 +561,8 @@ export class AdventureScene extends PixelScene {
     // while a conversation is open its keys are its own, ahead of the screen's keyboard navigation
     this.onWindowKey((e) => {
       // under Kiur's door the keys are the door's
-      if (this.sys.isPaused()) return;
+      // nor while the bar of a number is open: the arrows, Enter and Esc are its own
+      if (this.sys.isPaused() || this.slideIsOpen) return;
       if (!(this.talk?.key(e) ?? this.teach?.key(e) ?? this.exchange?.key(e) ?? this.book?.key(e) ?? this.evening?.key(e)) && !goesOnBy(e, this.teach ?? this.exchange)) return;
       e.preventDefault();
       e.stopImmediatePropagation();
@@ -756,6 +758,7 @@ export class AdventureScene extends PixelScene {
   override update(time: number): void {
     super.update(time);
     this.evening?.update();
+    this.floatSpeed();
   }
 
   /** A round over the scene is another screen to the student than the place it is in. */
@@ -1870,6 +1873,12 @@ export class AdventureScene extends PixelScene {
   /** The hour, the wind and the weather the scene shows. */
   private lookNow(): Pick<SceneLook, 'phase' | 'wind' | 'weather'> {
     return this.look ?? lookNow(this);
+  }
+
+  /** Beside the corner Back stands the speed of what the one playing over the scene plays (ft_1_20.AC34); games played together on a beat have none. */
+  private floatSpeed(): void {
+    const view = this.teach ?? this.exchange;
+    this.floatSlide(view instanceof TeachView || view instanceof ExchangeView || view instanceof LastWordView ? () => exampleSpeedItem(this, () => view.playAnew()) : null);
   }
 
   /** How a character plays its written music now, by the dials the admin turned for it too (ft_1_82 rule 11). */

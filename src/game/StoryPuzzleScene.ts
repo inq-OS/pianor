@@ -7,6 +7,7 @@ import { barsHeard, barsHelped, beatsKnocked, lampLightsAll, leavesTheKnock, lit
 import { displayText } from '../core/text/language';
 import { t, type StringKey } from '../core/text/strings';
 import { contextOf } from './context';
+import { exampleSpeedItem } from './exampleSpeed';
 import { onceSent } from './adventure/onceSent';
 import { storyLine, storyPuzzle } from './adventure/storyData';
 import { watchKeyBash } from './practice/bashDoor';
@@ -184,8 +185,13 @@ export class StoryPuzzleScene extends PixelScene {
     const { metronome } = contextOf(this).audio, beats = beatsKnocked(this.puzzle, step), bars = barsHeard(this.puzzle, step);
     this.beats = beats;
     if (beats > 0) metronome.start({ bpm: this.bpm, beatsPerBar: this.beatsPerBar, beats });
-    if (bars > 0) this.listenAlong?.start(sliceChart(this.chart, 0, bars - 1), 100, () => this.redraw());
+    if (bars > 0) this.listenAlong?.start(sliceChart(this.chart, 0, bars - 1), this.ownTempo ? 100 : contextOf(this).profiles.exampleSpeed, () => this.redraw());
     this.redraw();
+  }
+
+  /** The puzzle asks for a rhythm: what sounds keeps the beat the mallet knocks. */
+  private get ownTempo(): boolean {
+    return this.puzzle.play.kind === 'rhythm';
   }
 
   /** A piece is past the line its try began with. */
@@ -426,6 +432,8 @@ export class StoryPuzzleScene extends PixelScene {
     return [
       { label: displayText(label), icon: TOOL_ICONS.repeat, iconOnly: true, tooltip: label, disabled: this.phase === 'open' || (this.judged.length === 0 && !this.tuneBegun), onClick: () => this.startOver() },
       ...(sounds ? [{ label: displayText(t(sounds.label)), icon: sounds.icon, iconOnly: true, tooltip: t(sounds.label), disabled: this.phase !== 'play', active: this.knocked !== null || this.listenAlong?.isPlaying === true, onClick: () => this.useTool(this.toolStep) }] : []),
+      // the mallet knocks a beat to be tapped: only a tune heard has an example's speed
+      ...(this.puzzle?.tool?.id === 'shell' ? [exampleSpeedItem(this, () => { if (this.listenAlong?.isPlaying) this.useTool(this.toolStep); else this.redraw(); }, this.ownTempo)] : []),
     ];
   }
 

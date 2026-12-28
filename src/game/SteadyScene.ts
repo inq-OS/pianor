@@ -55,7 +55,7 @@ export class SteadyScene extends PacedTuneScene<SteadyStepId, SteadyStep, Chosen
   /** The student's own pace carries the tune at the end. */
   protected override get percent(): number {
     const { bpm } = this.run;
-    return this.phase === 'over' && bpm !== null ? (100 * bpm) / this.round.tune.tempoMap[0]!.bpm : 100;
+    return this.phase === 'over' && bpm !== null ? (100 * bpm) / this.round.tune.tempoMap[0]!.bpm : super.percent;
   }
 
   protected chartOf(sounds: 'asked' | 'whole'): Chart {

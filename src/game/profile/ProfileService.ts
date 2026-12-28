@@ -25,6 +25,7 @@ import { DEFAULT_LEARN_SETTINGS, START_PROGRESS, learnProgressSchema, learnSetti
 import { t } from '../../core/text/strings';
 import type { PlayerLock } from '../../core/progression/repository';
 import type { KeyLightSettings, KeyLightUse, PieceResult } from '../../core/judge';
+import { EXAMPLE_SPEED } from '../../core/progression/exampleSpeed';
 import { keyLightHelps } from '../../core/progression/xp';
 import { exercisePot, ExerciseSitting, stepToAskAgain, type ExercisePay, type ExercisePot, type ExerciseWorth } from '../../core/progression/exercisePay';
 import type { LinePay } from '../../core/progression/playXp';
@@ -630,6 +631,18 @@ export class ProfileService {
   async updateAmbienceVolume(volume: AmbienceVolume): Promise<boolean> {
     const value = profileSettingsSchema.shape.ambience.parse(volume);
     this.active = { ...this.active, settings: { ...this.active.settings, ambience: value } };
+    return this.persist();
+  }
+
+  /** How fast examples sound for the active player, in percent of their tempo (ft_1_20.AC34). */
+  get exampleSpeed(): number {
+    return this.active.settings.exampleSpeed ?? EXAMPLE_SPEED.normal;
+  }
+
+  /** Change how fast examples sound and save; like `updateAmbienceVolume`. */
+  async updateExampleSpeed(percent: number): Promise<boolean> {
+    const value = profileSettingsSchema.shape.exampleSpeed.parse(percent);
+    this.active = { ...this.active, settings: { ...this.active.settings, exampleSpeed: value } };
     return this.persist();
   }
 

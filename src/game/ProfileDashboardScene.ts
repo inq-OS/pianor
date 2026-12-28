@@ -40,6 +40,7 @@ import { hasPhrases, phraseBookOver } from './adventure/studentPhrases';
 import { phraseBookPicture } from './ui/pixel/phraseBookArt';
 import { createBitmap, recolor, type Bitmap } from './ui/pixel/bitmap';
 import { contextOf } from './context';
+import { exampleSpeedItem } from './exampleSpeed';
 import { tunePieces } from './pieceList';
 import { isLeaving, startScene } from './scenes';
 import { kiurComes } from '../core/recall/shoulder';
@@ -784,7 +785,8 @@ export class ProfileDashboardScene extends RoomPictureScene {
     // while an exchange plays, or Kiur or the teacher speaks, the keys are theirs, ahead of the room's keyboard navigation
     this.onWindowKey((e) => {
       // under an overlay the keys are the overlay's
-      if (this.sys.isPaused()) return;
+      // nor while the bar of a number is open
+      if (this.sys.isPaused() || this.slideIsOpen) return;
       if (!this.over?.key(e) && !this.talk?.key(e) && !goesOnBy(e, this.trainer)) return;
       e.preventDefault();
       e.stopImmediatePropagation();
@@ -803,6 +805,9 @@ export class ProfileDashboardScene extends RoomPictureScene {
 
   override update(time: number): void {
     super.update(time);
+    const { trainer } = this;
+    // the speed of what is played over the room (ft_1_20.AC34)
+    this.floatSlide(trainer ? () => exampleSpeedItem(this, () => trainer.playAnew()) : null);
     const sounding = this.exampleHeard?.changed();
     if (sounding) this.exampleStaff?.setCursor(sounding);
     // while Kiur or the teacher asks or speaks, or the phrase book is open, the room is not left alone
@@ -3304,7 +3309,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
       const { audio, placeSounds } = contextOf(this);
       placeSounds?.setPlaying(true);
       this.exampleHeard = new ListenAlong(audio.piano, audio.clock);
-      this.exampleHeard.start(chart, 100, () => {
+      this.exampleHeard.start(chart, contextOf(this).profiles.exampleSpeed, () => {
         this.hushExample();
         this.redraw();
       });
