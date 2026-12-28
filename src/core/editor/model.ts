@@ -238,6 +238,10 @@ export type NoteRef = Pick<EditorNote, 'hand' | 'bar' | 'start' | 'step' | 'octa
 
 export type Refusal =
   | 'bar-line' // it would run past the end of its bar (the staff draws no ties)
+  | 'bar-cross' // a note that moves would lie over a bar line (ft_1_02g.AC8)
+  | 'piece-start' // a note would move to before the piece (ft_1_02g.AC8)
+  | 'line-over' // a slur or line that moves would go over a note that stays (ft_1_02g.AC7)
+  | 'line-way' // a slur or line that moves would meet another one there (ft_1_02g.AC7)
   | 'no-room' // another note of the same hand is in the way (a different start or length)
   | 'duplicate' // the same pitch is already there at that start
   | 'range' // not a key a piece may use

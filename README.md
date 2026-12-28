@@ -233,6 +233,14 @@ Many of the game's rules come from published work. These are the sources it lean
 
 The code is MIT licensed (see [`LICENSE`](LICENSE)). Every piece is original or in the public domain, and records its source and licence in its own file.
 
+**Copyright: the European Union is our baseline.** We call a piece of music public domain when it is free in the EU: every writer of it died over 70 years ago. Other countries have other terms, and it is up to you to follow the law where you live. This is not legal advice.
+
+If you are in the **United States**:
+
+- A work published less than 95 years ago can still be protected there, even when it is free in the EU.
+- Copying, sharing, recording or performing such a work in public can need the rights holder's permission.
+- Pieces in this repository that we know to be protected in the US: **none**. Any such piece will be named here, so you can leave it out.
+
 Weather over the island: optional patterns from the open records of **NOAA**; the optional real weather is **weather data by [Open-Meteo.com](https://open-meteo.com/)** (CC BY 4.0).
 
 Piano sound: **Salamander Grand Piano by Alexander Holm** (Yamaha C5), licensed CC BY 3.0. Guitars and double bass of the backing tracks: **Shinyguitar and Meatbass by Karoryfer Samples** and the **Spanish classical guitar and hand percussion by FreePats** (CC0). Harmonica and harp in the scenes' music and the saxophone of the backing tracks: **VCSL, the Versilian Community Sample Library** (CC0); accordion: **Button Accordion HN by FreePats** (CC0); clarinet, flute, fiddle and muted trumpet: **VSCO 2 Community Edition by Versilian Studios (Sam Gossner) and Ivy Audio (Simon Dalzell)** (CC0). Other art and sound sources are listed in [`docs/assets.md`](docs/assets.md).

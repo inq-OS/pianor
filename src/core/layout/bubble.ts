@@ -156,7 +156,9 @@ export function sausageOutline(centre: { x: number; y: number }, choices: readon
   const radius = choices.reduce((sum, r) => sum + Math.hypot(mid(r).x, mid(r).y), 0) / choices.length;
   const turn = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
   const angles = choices.map((r) => Math.atan2(mid(r).y, mid(r).x));
-  const base = angles[0]!;
+  // measured from the middle, as the arc may reach round more than half the ring
+  const [a0, a1] = [angles[(angles.length - 1) >> 1]!, angles[angles.length >> 1]!];
+  const base = a0 + turn(a1 - a0) / 2;
   const spread = angles.map((a) => turn(a - base));
   const [from, to] = [base + Math.min(...spread), base + Math.max(...spread)];
   const reach = Math.max(...choices.map((r) => r.w)) / 2 + SAUSAGE_REACH;

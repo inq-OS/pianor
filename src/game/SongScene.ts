@@ -350,6 +350,7 @@ export class SongScene extends PixelScene {
   }
 
   private select(id: string | null, page = this.page): void {
+    if (id !== this.selected) this.setsOpenFor = null;
     this.selected = id;
     this.keysShown = true;
     this.page = page;
@@ -1091,14 +1092,17 @@ export class SongScene extends PixelScene {
     const chartId = song ? songChartId(song.id) : 'chartId' in this.opened ? this.opened.chartId : '';
     const end = SMALL + GAP + this.clefRoom;
     const shown = plateLabel(title, width - end - 14, 1, fits).text;
+    // not chosen, the row has no button and is pressed up to its end
+    const pressed = this.selected === null ? width - end : width;
     const name = this.button({
-      x: left + (width - end) / 2, y: top + CARD_HEIGHT / 4, width: width - end, height: CARD_HEIGHT / 2, look: 'ink', align: 'left',
+      x: left + pressed / 2, y: top + CARD_HEIGHT / 4, width: pressed, height: CARD_HEIGHT / 2, look: 'ink', align: 'left',
       label: shown, labelWidth: width - end - 10, ...wholeIfCut(shown, title), onClick: () => this.pressRow(null),
     });
     name.setActive(this.selected === null);
     // picking for Kiur the button learns what the song asks next (rule 15), and there is none when that is nothing
     const pick = this.kiurPick(outline, undefined);
-    if (pick !== null) this.playButton(left + width - SMALL / 2 - 2, top + CARD_HEIGHT / 4, t(this.pickKey(), { name: pick?.name ?? title }), true, () => this.play(outline, undefined));
+    // only the chosen row has its button (rule 6)
+    if (pick !== null && this.selected === null) this.playButton(left + width - SMALL / 2 - 2, top + CARD_HEIGHT / 4, t(this.pickKey(), { name: pick?.name ?? title }), true, () => this.play(outline, undefined));
     const whole = this.opened.book && song ? contextOf(this).songs.joinedChart(song)?.chart : undefined;
     if (whole) this.clefSign(whole, left + width - 2 - SMALL - GAP, top + CARD_HEIGHT / 4);
     const line = top + 19;
@@ -1197,7 +1201,7 @@ export class SongScene extends PixelScene {
       this.switchBox(outline, row, x, mid);
       x += SMALL + GAP + 1;
     }
-    // the fold triangle, answering over the row's whole height
+    // the fold sign, answering over the row's whole height
     if (item.folds) {
       this.button({
         x: x + SMALL / 2, y: top + CARD_HEIGHT / 2, width: SMALL, height: CARD_HEIGHT - 2, look: 'ink',
@@ -1217,8 +1221,10 @@ export class SongScene extends PixelScene {
     // the count of hidden rows is drawn only in what the name leaves (below), never by cutting the name
     const room = nameRight - x - 8 - (mark ? mark.width + 3 : 0);
     const { text: label, scale } = rowLabel(row.number, row.name, room);
+    // not chosen, a row has no play button and is pressed up to its end (a blank keeps its pen)
+    const pressEnd = this.selected === row.id || row.kind === 'blank' ? nameRight : right;
     const nameButton = this.button({
-      x: (x + nameRight) / 2, y: mid, width: nameRight - x, height: CARD_HEIGHT / 2, look: 'ink', align: 'left',
+      x: (x + pressEnd) / 2, y: mid, width: pressEnd - x, height: CARD_HEIGHT / 2, look: 'ink', align: 'left',
       label, labelWidth: room, ...(mark ? { icon: mark } : {}),
       // a name cut short is read whole in its tooltip (ft_1_36.AC23)
       ...wholeIfCut(label, `${row.number} ${row.name}`),
@@ -1294,12 +1300,13 @@ export class SongScene extends PixelScene {
     if (keepsLastPartOn(outline.rows, this.off, row.id)) box.setAlpha(OFF_FADE);
   }
 
-  /** The button at a row's right end: play (rule 6), or on a blank of an own song a pen that writes it in the piece maker (rule 11). */
+  /** The buttons at a row's right end: play and the workset on the chosen row alone (rule 6), or on a blank of an own song a pen that writes it in the piece maker (rule 11). */
   private rowEnd(outline: ResolvedSong, row: SongRow, x: number, y: number): void {
+    const chosen = this.selected === row.id;
     const sets = this.worksetPiece(outline, row);
-    if (sets !== null) this.worksetButtons(sets, x - SMALL - 2 * PLAY_GAP, y);
+    if (chosen && sets !== null) this.worksetButtons(sets, x - SMALL - 2 * PLAY_GAP, y);
     if (rowPlay(row, outline.rows)) {
-      this.playButton(x, y, t(this.pickKey(), { name: row.name }), this.kiurPick(outline, row) !== null, () => this.play(outline, row));
+      if (chosen) this.playButton(x, y, t(this.pickKey(), { name: row.name }), this.kiurPick(outline, row) !== null, () => this.play(outline, row));
       return;
     }
     const own = this.ownSong;
