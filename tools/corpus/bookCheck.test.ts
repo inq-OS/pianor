@@ -49,10 +49,12 @@ describe('a book number checked as the game plays it (ft_1_59 slice 1)', () => {
     expect(checked.verdict).toBe('plays');
   });
 
-  it('ft_1_59.AC1 a number whose notes stay put has no torn step, and none in the book index is left without its warning', () => {
+  it('ft_1_59.AC1 a number whose notes stay put has no torn step, and one with a passage moved out of a run is told of it', () => {
     expect(checkBookNumber(number('t-08'), ctx).warnings[TORN_STEP]).toBeUndefined();
-    const torn = readBookIndex(join(root, 'content/corpus', BOOK_INDEX_FILE)).numbers.filter((n) => n.warnings[TORN_STEP] !== undefined);
-    expect(torn.every((n) => n.fit.folded > 0 && n.warnings[TORN_STEP]! > 0)).toBe(true);
+    // a number of the corpus with one torn step, checked anew
+    const torn = readBookIndex(join(root, 'content/corpus', BOOK_INDEX_FILE)).numbers.find((n) => n.warnings[TORN_STEP] !== undefined)!;
+    const piece = listCorpus(join(root, 'content/corpus')).find((p) => p.folder === torn.id)!;
+    expect(checkBookNumber(piece, ctx).warnings[TORN_STEP]).toBe(torn.warnings[TORN_STEP]);
   });
 
   it('ft_1_59.AC3 refuses a number whose printed fingers no hand can play, with the reason, never mending it', () => {

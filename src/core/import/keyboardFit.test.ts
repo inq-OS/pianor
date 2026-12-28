@@ -101,4 +101,36 @@ describe('fitting a printed number to the keyboard (ft_1_59 rule 2)', () => {
     expect(fit.folded).toBe(8);
     expect(fit.broken).toBe(0);
   });
+
+  // a C2 under the first note keeps the number from moving whole; `music` then climbs over C7 (c' is C6 here, c'' C7)
+  const overTheTop = (music: string) => {
+    const chart = chartFromAbc(`C,,2 z2 | ${music}`, { length: '1/4' }), fit = fitToKeyboard(chart);
+    expect(fit.octaves).toBe(0);
+    expect(parseChart(fit.chart).ok).toBe(true);
+    /** The octaves each note moved. */
+    return { ...fit, by: chart.notes.map((n, i) => (fit.chart.notes[i]!.midi - n.midi) / 12) };
+  };
+
+  // a long even line on the keys before it, too long to move along
+  const before = "f' g' f' g' | ".repeat(8), still = Array.from({ length: 33 }, () => 0);
+
+  it('ft_1_59.AC1 cuts at a rest, though the cut after it moves a note less', () => {
+    expect(overTheTop(`${before}a' z b' d'' |`).by).toEqual([...still, 0, -1, -1]);
+  });
+
+  it('ft_1_59.AC1 cuts at a bar line, though a cut inside the bar moves fewer notes', () => {
+    expect(overTheTop(`${before}a' b' c'' d'' |`).by).toEqual([...still, -1, -1, -1, -1]);
+  });
+
+  it('ft_1_59.AC1 never cuts inside a tied note, however long it is', () => {
+    expect(overTheTop(`${"c''4- | ".repeat(8)}[c''d'']4 |`).by.slice(1)).toEqual(Array.from({ length: 10 }, () => -1));
+  });
+
+  it('ft_1_59.AC1 counts a printed step, and a repeated note, that no cut could keep', () => {
+    // one high D in a long line of one repeated note: the passage begins and ends inside it
+    const line = (n: string) => `${`${n} ${n} ${n} ${n} | `.repeat(12)}`;
+    const torn = overTheTop(`${line("c''")} c'' c'' d'' c'' | ${line("c''")}`);
+    expect(torn.broken).toBeGreaterThan(0);
+    expect(overTheTop("g' a' b' c'' |").broken).toBe(0);
+  });
 });

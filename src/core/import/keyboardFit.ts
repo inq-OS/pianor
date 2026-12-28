@@ -11,7 +11,7 @@ export interface KeyboardFit {
   octaves: number;
   /** Notes, graces and ornament notes moved by octaves into the keys when no whole octave fits the number (a note folded onto a key its chord already holds is dropped, and counted). */
   folded: number;
-  /** Places in a hand where a printed step became a leap (`BROKEN`): a passage no better cut was found for. */
+  /** Places in a hand where a printed step or repeated note became a leap (`BROKEN`): a passage no better cut was found for. */
   broken: number;
 }
 
@@ -26,12 +26,14 @@ const COST = {
   cut: [[2, 16], [4, 10], [7, 6], [Infinity, 3]] as const,
   /** The share of it left where the hand rests between the two, and where a new bar begins. */
   afterRest: 0.3, atBar: 0.7,
+  /** A cut inside a tied note, which is one note: never. */
+  tied: 10_000,
   /** Each beat a hand is moved, for each octave: the fewer notes away from their print, the better. */
   beat: 1,
   /** A note still outside the keys after its passage moved, which then moves alone. */
   alone: 40,
 } as const;
-/** A printed step of at most `step` half steps that became `leap` or more. */
+/** A printed step of at most `step` half steps, a repeated note too, that became `leap` or more. */
 const BROKEN = { step: 2, leap: 10 } as const;
 
 const outside = (midi: number) => midi < PIECE_LOW || midi > PIECE_HIGH;
@@ -75,6 +77,8 @@ interface Strike {
   readonly tick: number;
   readonly end: number;
   readonly midis: readonly number[];
+  /** Where the last note tied on from here goes on; before `tick` with none. */
+  readonly tiedTo: number;
 }
 
 /** Each hand's strikes in time. */
@@ -87,6 +91,7 @@ function strikes(chart: Chart): Map<string, Strike[]> {
   }
   return new Map([...hands].map(([track, at]) => [track, [...at].sort(([a], [b]) => a - b).map(([tick, notes]) => ({
     tick, end: Math.max(...notes.map((n) => n.tick + n.dur)), midis: notes.map((n) => n.midi),
+    tiedTo: Math.max(-1, ...notes.filter((n) => n.tieNext).map((n) => n.tick + n.dur)),
   }))]));
 }
 
@@ -99,8 +104,17 @@ function passages(chart: Chart): Map<string, number> {
   for (const [track, hand] of strikes(chart)) {
     const shifts = [...new Set([0, ...hand.flatMap((s) => s.midis.map(into))])];
     if (shifts.length === 1) continue;
-    const cut = (from: Strike, to: Strike, octaves: number): number => {
+    // the last tick a note tied on before each strike reaches: no cut up to there
+    let reach = -1;
+    const held = hand.map(({ tick, tiedTo }) => {
+      const within = tick <= reach;
+      reach = Math.max(reach, tiedTo);
+      return within;
+    });
+    const cut = (i: number, octaves: number): number => {
+      const from = hand[i - 1]!, to = hand[i]!;
       if (octaves === 0) return 0;
+      if (held[i]) return COST.tied;
       const interval = apart(from, to), torn = COST.cut.find(([most]) => interval <= most)![1];
       return torn * (to.tick > from.end ? COST.afterRest : 1) * (bars.has(to.tick) ? COST.atBar : 1);
     };
@@ -111,9 +125,9 @@ function passages(chart: Chart): Map<string, number> {
     let cost = shifts.map((shift) => stay(0, shift));
     const back: number[][] = [];
     for (let i = 1; i < hand.length; i++) {
-      const best = shifts.map((shift) => shifts.map((was, j) => cost[j]! + cut(hand[i - 1]!, hand[i]!, shift - was)).reduce((at, c, j, all) => (c < all[at]! ? j : at), 0));
+      const best = shifts.map((shift) => shifts.map((was, j) => cost[j]! + cut(i, shift - was)).reduce((at, c, j, all) => (c < all[at]! ? j : at), 0));
       back.push(best);
-      cost = shifts.map((shift, k) => cost[best[k]!]! + cut(hand[i - 1]!, hand[i]!, shift - shifts[best[k]!]!) + stay(i, shift));
+      cost = shifts.map((shift, k) => cost[best[k]!]! + cut(i, shift - shifts[best[k]!]!) + stay(i, shift));
     }
     let k = cost.indexOf(Math.min(...cost));
     for (let i = hand.length - 1; i >= 0; i--) {
@@ -131,7 +145,7 @@ function brokenSteps(chart: Chart, fitted: Chart): number {
   for (const [track, hand] of strikes(chart)) hand.slice(1).forEach((to, i) => {
     const top = (s: Strike | undefined) => Math.max(...(s?.midis ?? []));
     const played = after.get(track)!, printed = Math.abs(top(to) - top(hand[i]));
-    if (printed > 0 && printed <= BROKEN.step && Math.abs(top(played[i + 1]) - top(played[i])) >= BROKEN.leap) broken++;
+    if (printed <= BROKEN.step && Math.abs(top(played[i + 1]) - top(played[i])) >= BROKEN.leap) broken++;
   });
   return broken;
 }
