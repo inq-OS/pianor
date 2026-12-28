@@ -3,23 +3,26 @@
  * written, also when it has no notes yet (the compiler refuses an empty piece). A test proves it equals what the ABC
  * compiler makes of the editor's ABC, so what the editor shows is what the game will play. Pure.
  */
-import { PPQ } from '../chart/time';
-import { chartSchema, type Chart } from '../chart/schema';
-import { withClefs } from '../chart/clefs';
-import { barLength, barStartTick, bpmOf, gracesOf, handsOf, meterOf, LENGTH_TICKS, restsFor, soundingMidi, tickOf, type EditorNote, type EditorPiece } from './model';
-import { cleanTitle } from './abc';
-import { repeatsOf } from './repeats';
-import { roadMarks } from './road';
-import { octavesOf } from './octaves';
-import { marksWritten } from './marks';
-import { wedgesOf } from './wedges';
-import { clefsWritten } from './clefs';
-import { HAND_CLEF } from './handClefs';
-import { slursOf } from './slurRules';
-import { tieWritten } from './ties';
-import { graceWritten } from './graces';
-import { keyChanges, meterChanges, wholeBarAt } from './changes';
-import { ornamentNeighbours, ornamentWritten } from './ornaments';
+import { PPQ } from '../chart/time.ts';
+import { chartSchema, type Chart } from '../chart/schema.ts';
+import type { Direction } from '../chart/directions.ts';
+import { tempoMapWith } from '../chart/words.ts';
+import { withClefs } from '../chart/clefs.ts';
+import { barLength, barStartTick, bpmOf, gracesOf, handsOf, meterOf, LENGTH_TICKS, restsFor, soundingMidi, tickOf, type EditorNote, type EditorPiece } from './model.ts';
+import { cleanTitle } from './abc.ts';
+import { repeatsOf } from './repeats.ts';
+import { roadMarks } from './road.ts';
+import { octavesOf } from './octaves.ts';
+import { marksWritten } from './marks.ts';
+import { wedgesOf } from './wedges.ts';
+import { wordDirections } from './words.ts';
+import { clefsWritten } from './clefs.ts';
+import { HAND_CLEF } from './handClefs.ts';
+import { slursOf } from './slurRules.ts';
+import { tieWritten } from './ties.ts';
+import { graceWritten } from './graces.ts';
+import { keyChanges, meterChanges, wholeBarAt } from './changes.ts';
+import { ornamentNeighbours, ornamentWritten } from './ornaments.ts';
 
 /** A pitch as the chart keeps it. */
 const pitchOf = (p: Pick<EditorNote, 'step' | 'octave' | 'alter'>) => ({ midi: soundingMidi(p), spelling: { step: p.step, alter: p.alter, octave: p.octave } });
@@ -63,13 +66,15 @@ export function toChart(piece: EditorPiece, options: { id: string; level?: numbe
       return [{ track: n.hand.toLowerCase(), voice: 1, tick: tickOf(piece, n.bar, n.start), kind, ...(upper ? { upper: pitchOf(upper) } : {}), ...(lower ? { lower: pitchOf(lower) } : {}) }];
     })
     .sort((a, b) => a.tick - b.tick || order(a.track) - order(b.track));
-  // the octave lines and the wedges, to where the last note under each ends (core_09.AC110, AC111), as the compiler orders them
-  const directions = [...octavesOf(piece), ...wedgesOf(piece)]
-    .map((o) => {
+  // the words (core_09.AC119), and the octave lines and the wedges to where the last note under each ends (core_09.AC110, AC111), as the compiler orders them
+  const directions = [...wordDirections(piece), ...[...octavesOf(piece), ...wedgesOf(piece)]
+    .map((o): Direction => {
       const last = piece.notes.find((n) => n.hand === o.hand && n.bar === o.to.bar && n.start === o.to.start)!;
       return { track: o.hand.toLowerCase(), kind: o.kind, startTick: tickOf(piece, o.from.bar, o.from.start), endTick: tickOf(piece, o.to.bar, o.to.start) + LENGTH_TICKS[last.length] };
-    })
+    })]
     .sort((a, b) => a.startTick - b.startTick || order(a.track) - order(b.track) || a.endTick - b.endTick);
+  const bars = Array.from({ length: piece.bars }, (_, index) => ({ index, startTick: barStartTick(piece, index), endTick: barStartTick(piece, index) + barLength(piece, index) }));
+  const ways = { ...(repeatsOf(piece).length > 0 ? { repeats: repeatsOf(piece) } : {}), ...(piece.road ? { roadMap: roadMarks(piece) } : {}) };
   const midis = notes.map((n) => n.midi);
   const meterMap = [{ tick: 0, ...meterOf(piece) }, ...meterChanges(piece).map((m) => ({ tick: barStartTick(piece, m.bar), ...meterOf(m) }))];
   return chartSchema.parse({
@@ -79,7 +84,8 @@ export function toChart(piece: EditorPiece, options: { id: string; level?: numbe
     title: cleanTitle(piece.title),
     level: options.level ?? 1,
     ppq: PPQ,
-    tempoMap: [{ tick: 0, bpm: bpmOf(piece) }],
+    // the tempo with what the words do to it (core_09.AC89, AC119)
+    tempoMap: tempoMapWith([{ tick: 0, bpm: bpmOf(piece) }], directions, bars, ways),
     meterMap,
     keyMap: [{ tick: 0, fifths: piece.fifths, mode: piece.mode }, ...keyChanges(piece).map((k) => ({ tick: barStartTick(piece, k.bar), fifths: k.fifths, mode: k.mode }))],
     // the clef each hand starts in, and its changes (core_09.AC114)
@@ -87,10 +93,9 @@ export function toChart(piece: EditorPiece, options: { id: string; level?: numbe
     notes,
     rests,
     // a pick-up is a short bar 0 and the last bar holds the rest (core_09.AC30), as the compiler makes them
-    bars: Array.from({ length: piece.bars }, (_, index) => ({ index, startTick: barStartTick(piece, index), endTick: barStartTick(piece, index) + barLength(piece, index) })),
+    bars,
     phrases: [],
-    ...(repeatsOf(piece).length > 0 ? { repeats: repeatsOf(piece) } : {}),
-    ...(piece.road ? { roadMap: roadMarks(piece) } : {}),
+    ...ways,
     ...(slurs.length > 0 ? { slurs } : {}),
     ...(directions.length > 0 ? { directions } : {}),
     ...(graces.length > 0 ? { graces } : {}),
