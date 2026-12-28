@@ -30,6 +30,17 @@ describe('the clef a passage is read in (ft_1_59.AC7)', () => {
     expect(clefsOfLeft(`${LOW} | C, E, e E, | ${LOW}`)).toEqual(['bass']);
   });
 
+  it('keeps the clef the book gives a hand that never goes far off its staff', () => {
+    const chart = chartOf('C E G E | C E G E'), treble: Chart = { ...chart, tracks: chart.tracks.map((t) => ({ ...t, clef: 'treble' })) };
+    expect(withReadableClefs(treble)).toEqual(treble);
+  });
+
+  it('changes inside a bar at a leap to the other staff, and not where the notes run on (as the right hand of Czerny Op. 599 No. 86)', () => {
+    const G = 'G,, G,, G,, G,,';
+    expect(clefsOfLeft(`${G} | G,, g g g | g g g g | g G,, G,, G,,`)).toEqual(['bass', 'treble lh 5', 'bass lh 13']);
+    expect(clefsOfLeft(`${G} | C, G, C G | c e g e | ${HIGH}`)).toEqual(['bass', 'treble lh 8']);
+  });
+
   it('keeps the changes a chart holds already, and every note', () => {
     const chart = chartOf(`${LOW} | ${HIGH} | ${HIGH}`), held: Chart = { ...chart, clefChanges: [{ track: 'lh', tick: 3840, clef: 'treble' }] };
     expect(withReadableClefs(held)).toBe(held);
