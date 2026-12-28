@@ -316,10 +316,13 @@ interface Checkup {
   errand?: string;
 }
 
-/** The chart with the way it was moved before its title, where a long one is never cut, as the button that moved it shows it. */
+/**
+ * The chart with the way it was moved before its title, as the button that moved it shows it; the composer's name, which stands
+ * under the title, leaves it so that the number still fits the bar.
+ */
 function withTitleSign(chart: Chart, by: SemitoneMove): Chart {
-  const sign = t(by > 0 ? 'book.higherSign' : 'book.lowerSign'), { titles } = chart;
-  return { ...chart, title: `${sign} ${chart.title}`, ...(titles?.et ? { titles: { et: `${sign} ${titles.et}` } } : {}) };
+  const { titles } = chart, signed = (title: string): string => `${t(by > 0 ? 'book.higherSign' : 'book.lowerSign')} ${title.replace(/^[^,]+, (?=Op\. )/, '')}`;
+  return { ...chart, title: signed(chart.title), ...(titles?.et ? { titles: { et: signed(titles.et) } } : {}) };
 }
 
 /** What the scene is started with; a restart (a new tempo, a section, the next lap) passes it on with a change. */
@@ -2225,6 +2228,7 @@ export class PracticeScene extends PixelScene {
           ...this.youngResults(),
           ...(this.faded.length > 0 && this.young ? { faded: { changes: this.faded, young: this.young } } : {}),
           ...(this.startData.fromSong ? { fromSong: this.startData.fromSong } : {}),
+          ...(this.movedAway ? { moved: this.startData.moved } : {}),
         });
       });
       return;
@@ -2570,6 +2574,8 @@ export class PracticeScene extends PixelScene {
       hand: this.handNow,
     });
     this.sightEvents = may ? [] : null;
+    // its notes have been met a semitone away: the piece as written is no first sight after that
+    if (this.movedAway) void profiles.markHeard(id).catch((error: unknown) => console.error('markHeard failed', error));
   }
 
   /** Whether the pass so far may still be a first sight: what helped it is not known to the pass picked up after the settings. */
@@ -4642,8 +4648,8 @@ export class PracticeScene extends PixelScene {
     this.stopMetronome();
     this.loopTimer?.remove();
     // Back opens the piece again as it was being practised: its section, hand and tempo (core_10.AC8)
-    const { section, hand, ramp, fromSong, lap } = withoutTurns(this.startData);
-    startScene(this, 'analyze', { chartId: this.fullChart.id, from: { percent: this.percent, ...(section ? { section } : {}), ...(hand ? { hand } : {}), ...(ramp ? { ramp } : {}), ...(fromSong ? { fromSong } : {}), ...(bandOf(fromSong) && lap !== undefined ? { lap } : {}) } });
+    const { section, hand, ramp, fromSong, lap, moved } = withoutTurns(this.startData);
+    startScene(this, 'analyze', { chartId: this.fullChart.id, from: { percent: this.percent, ...(moved ? { moved } : {}), ...(section ? { section } : {}), ...(hand ? { hand } : {}), ...(ramp ? { ramp } : {}), ...(fromSong ? { fromSong } : {}), ...(bandOf(fromSong) && lap !== undefined ? { lap } : {}) } });
   }
 
   /** The piece's chords and backing track (ft_1_81 rule 10); Back opens the piece again as it was being practised. */

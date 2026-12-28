@@ -34,6 +34,7 @@ import { SharpImage } from './ui/sharp/SharpImage';
 import { VERSION_SIGN, versionRow, versionRowWidth, versionSign } from './ui/sharp/versionShapes';
 import type { VersionsByHand } from '../core/piece/versionsByHand';
 import { OutcomeScene } from './results/OutcomeScene';
+import type { PracticeData } from './PracticeScene';
 import type { SongReturn } from './songReturn';
 import { SPARKLE, STAR_FULL } from './ui/pixel/sprites';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
@@ -79,6 +80,8 @@ export interface ResultsData {
   chartId: string;
   /** A song's play (ft_1_36): Back and the pieces button lead to the songs list or song page it started from. */
   fromSong?: SongReturn | undefined;
+  /** Played a semitone away (ft_1_59 rule 10): Play again plays it there again. */
+  moved?: PracticeData['moved'];
   /** The session's keys and passes (ft_1_12); none for a single result. */
   summary?: FreePlaySummary;
   /** The last pass finished, if any. */
@@ -108,6 +111,7 @@ export type DetailsTab = 'info' | 'stats' | 'versions';
  */
 export class ResultsScene extends OutcomeScene {
   private chartId = '';
+  private moved: PracticeData['moved'];
   private summary: FreePlaySummary | null = null;
   /** The last pass (kept for the tests and the autoplay director). */
   private result: PieceResult | null = null;
@@ -166,6 +170,7 @@ export class ResultsScene extends OutcomeScene {
     this.fadedShown = 0;
     this.lampsShown = 0;
     this.fromSong = data.fromSong;
+    this.moved = data.moved;
     this.autoShown = data.auto === true;
     this.tab = data.tab ?? 'stats';
     this.infoFromBook = data.tab === 'info';
@@ -275,7 +280,7 @@ export class ResultsScene extends OutcomeScene {
   private play(): void {
     const context = contextOf(this);
     const versions = songVersions(context).get(this.chartId);
-    const start = () => startScene(this, 'practice', { chartId: this.chartId, ...(this.fromSong ? { fromSong: this.fromSong } : {}) });
+    const start = () => startScene(this, 'practice', { chartId: this.chartId, ...(this.fromSong ? { fromSong: this.fromSong } : {}), ...(this.moved ? { moved: this.moved } : {}) });
     if (!versions || this.summary !== null || this.outcome !== null) start();
     else void context.profiles.chooseVersion(this.chartId, versions).catch(() => false).then(() => { if (this.scene.isActive()) start(); });
   }

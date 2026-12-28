@@ -56,7 +56,7 @@ const BARE = { x: 1.5, y: 1.5 } as const;
 /** The prize in front of a number: its height, and the room the figures have after it. */
 const PRIZE = { h: 13, clear: 3.5 } as const;
 /** The sign of a number moved a semitone, against the usual line, inside its box in the choices. */
-const MOVE_SIGN = 0.55;
+const MOVE_SIGN = 0.75;
 /** In the list of books the red mark's room in front of a composer. */
 const BOOK_INDENT = 8;
 /** The pips of a number in parts: their size, from one to the next, under their press's top. */
@@ -324,7 +324,7 @@ export class OriginalBookScene extends PixelScene {
     if (remark) {
       // the book's remark behind an asterisk, as in the print: a press, or the pointer on it, says its one line
       const said = t(remarkKey(this.book.id, remark.id) as StringKey);
-      const sign: PixelButton = this.button({ ...rectCentre(row.remark), width: row.remark.w, height: row.remark.h, label: said, tooltip: said, look: 'ink', ownLabel: true, keepCase: true, picture: createBitmap(row.remark.w, row.remark.h), onClick: () => (movesOf(this.book, number) ? this.openSlipOf(number) : sign.sayName()) });
+      const sign: PixelButton = this.button({ ...rectCentre(row.remark), width: row.remark.w, height: row.remark.h, label: said, tooltip: said, look: 'ink', ownLabel: true, keepCase: true, picture: createBitmap(row.remark.w, row.remark.h), onClick: () => (remark.moves ? this.openMovesOf(number) : sign.sayName()) });
       sign.attach(this.label(row.remarkSign.x, row.remarkSign.y, '*', C.white).setScale(SCALE.number));
       this.remarkButtons.set(number, sign);
     }
@@ -393,11 +393,12 @@ export class OriginalBookScene extends PixelScene {
     // the number they belong to, framed, as the slip may lie over its neighbour
     const row = this.numberButtons.get(number)!.rect;
     layer.add(this.add.rectangle(row.x, row.y, row.width, row.height).setOrigin(0, 0).setStrokeStyle(0.5, PALETTE[C.gold]));
+    const moves = this.moveTools(number, piece);
     const slip = drawChoicesSlip({
       scene: this, root: layer, width: this.px.width, outer: { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }, size: INFO_SIZE,
       tools: [{ label: t('info.button'), look: { tooltip: t('menu.details'), keepCase: true }, onClick: () => startScene(this, 'results', { chartId: id, tab: 'info', fromSong: this.comeBack(number) }) },
-        { label: t(pinned ? 'book.unpin' : 'book.pin'), look: { icon: TOOL_ICONS.pin, iconOnly: true, inkFilled: true }, active: pinned, onClick: () => saved(profiles.setPiecePinned(id, !pinned)) },
-        ...this.moveTools(number, piece)],
+        ...moves,
+        { label: t(pinned ? 'book.unpin' : 'book.pin'), look: { icon: TOOL_ICONS.pin, iconOnly: true, inkFilled: true }, active: pinned, onClick: () => saved(profiles.setPiecePinned(id, !pinned)) }],
       inside: (n) => profiles.worksetIds(n).includes(id),
       toggle: (n: Workset, inside) => saved(inside ? profiles.takeOutOfWorkset(n, [id]) : profiles.setInWorkset(n, id, true)),
     });
@@ -408,6 +409,13 @@ export class OriginalBookScene extends PixelScene {
   private openSlipOf(number: number): void {
     this.slipOf = number;
     this.redraw();
+  }
+
+  /** From the number's asterisk: its choices, at the first one the remark asks for. */
+  private openMovesOf(number: number): void {
+    this.openSlipOf(number);
+    const first = this.slipButtons[1]; // after the details (`slip`)
+    if (first) this.focusOn(first);
   }
 
   /** The number a semitone higher or lower, where the book asks for it (rule 10): a press plays it there. */
