@@ -91,6 +91,11 @@ describe('the topics of a piece\'s bars (core_14 rule 2)', () => {
     const edited = { ...chart, notes: chart.notes.map((n, i) => (i === 0 ? { ...n, tieNext: true } : n)) };
     expect(pieceVersionKey(edited)).not.toBe(pieceVersionKey(chart));
     expect(cache.of(edited)).not.toBe(first);
+    const fingered = (fingers: number[]) => ({ ...chart, notes: chart.notes.map((n, i) => ({ ...n, finger: fingers[i]! })) });
+    const crosses = (fingers: number[]) => cache.of(fingered(fingers)).flat().includes('P3');
+    expect([crosses([1, 2, 3, 4]), crosses([1, 2, 1, 2])]).toEqual([false, true]);
+    const tuplet = { track: 'rh', voice: 1, startTick: 0, endTick: 2 * Q, actual: 5, normal: 4 };
+    expect(pieceVersionKey({ ...chart, tuplets: [tuplet] })).not.toBe(pieceVersionKey(chart));
     expect(pieceVersionKey({ ...chart, contentVersion: 4 })).not.toBe(pieceVersionKey(chart));
   });
 });

@@ -154,16 +154,17 @@ function fingerprint(text: string): string {
 }
 
 /**
- * A piece version: its id, its content version and a fingerprint of what the analysis reads (the notes, rests, grace notes,
- * bars, tracks and the meter and key maps), so a piece edited without a new content version (the editor's own) is found again.
+ * A piece version: its id, its content version and a fingerprint of what the analysis reads (the notes with
+ * their fingers, tuplets, rests, grace notes, bars, tracks and the meter and key maps), so a piece edited without a new content version (the editor's own) is found again.
  */
 export function pieceVersionKey(chart: Chart): string {
   const read = {
-    notes: chart.notes.map((n) => [n.tick, n.dur, n.midi, n.spelling.step, n.spelling.alter, n.spelling.octave, n.track, n.voice, n.bar, n.tieNext === true]),
+    notes: chart.notes.map((n) => [n.tick, n.dur, n.midi, n.spelling.step, n.spelling.alter, n.spelling.octave, n.track, n.voice, n.bar, n.tieNext === true, n.finger ?? 0]),
     rests: chart.rests.map((r) => [r.tick, r.dur, r.track, r.voice, r.bar]),
     graces: (chart.graces ?? []).map((g) => [g.tick, g.track, g.voice, g.pitch.midi]),
     bars: chart.bars.map((b) => [b.startTick, b.endTick]),
     tracks: chart.tracks.map((t) => [t.id, t.role, t.hand, t.clef]),
+    tuplets: (chart.tuplets ?? []).map((t) => [t.track, t.voice, t.startTick, t.endTick, t.actual]),
     ...(chart.clefChanges ? { clefs: chart.clefChanges.map((c) => [c.track, c.tick, c.clef]) } : {}),
     meter: chart.meterMap,
     key: chart.keyMap,

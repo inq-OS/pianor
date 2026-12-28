@@ -2,7 +2,7 @@
  * What a number of an old teaching book holds that a lesson could teach (ft_1_59 rule 12): named facts, each with the share
  * of the number's played bars that show it, 0 to 1. Read from the notes, rests, repeats and finger numbers alone, which are
  * compared with the print; its curves, dots and loudness marks are not, so they make no fact. Finer than core_14's
- * `barFacts`, which says what a play is evidence of. Pure: no DOM, no engine.
+ * `barFacts`, which says what a play is evidence of and takes some of these facts for it. Pure: no DOM, no engine.
  */
 import { diatonicIndex, isCompound, isOctaveLine, meterAt, meterName, pitchClass, PPQ, staffPosition, asPrinted, clefsOf, pickupTicks, fullBarTicks, tieLinks, tieChain, type Chart, type ChartNote, type Meter } from '../chart/index.ts';
 import { keyAlters } from '../chart/key.ts';

@@ -21,8 +21,8 @@ const number = (name: string, usual: number): number => {
 };
 
 const cards = LESSONS.flatMap((lesson) => lessonCards(lesson, new Date(0).toISOString(), 0));
-/** What a plain piece in a sharp and a flat key for both hands asks. */
-const PIECE = ['B1', 'B2', 'B3', 'B4', 'B7', 'B8', 'D3', 'E3', 'E4', 'A6'];
+/** What a plain piece in a sharp and a flat key for both hands asks: its reading, and the figures its hands play. */
+const PIECE = ['B1', 'B2', 'B3', 'B4', 'B7', 'B8', 'D3', 'E3', 'E4', 'A6', 'P3', 'G5', 'G14', 'H13', 'C20'];
 const inPiece = cards.filter((card) => PIECE.includes(card.topic));
 const config = { ...RECALL_CONFIG, retention: number('retention', RECALL_CONFIG.retention) }, credit = recallCredit(TOPIC_GRAPH.encompasses, config);
 const options: RecallTrialOptions = {
