@@ -2002,7 +2002,7 @@ function layoutStaffRests(p: Placer, staffSpec: StaffSpec, staffIndex: number): 
     // a dotted rest's dot: right of the rest, in the space above the middle line (core_09.AC37)
     const dot = dotted ? { x: x + GLYPH.restDotX * p.S, y: y - p.S / 2 } : null;
     const dot2 = dot && double ? { dot2: { x: dot.x + SECOND_DOT * p.S, y: dot.y } } : {};
-    return { index, system: bar.system, staff: staffIndex, bar: rest.bar, x, y, value, dot, ...dot2, ...(ledger ? { ledgerLines: ledger } : {}) };
+    return { index, tick: rest.tick, system: bar.system, staff: staffIndex, bar: rest.bar, x, y, value, dot, ...dot2, ...(ledger ? { ledgerLines: ledger } : {}) };
   });
 }
 
@@ -2061,7 +2061,7 @@ export function layoutStaff(sounding: Chart, options: StaffLayoutOptions): Staff
   for (const st of perStaff) {
     for (const r of st.rests) {
       const rest = chart.rests[r.index]!;
-      if (rest.voice === 2) dropNames(st.notes.filter((g) => chart.notes[g.index]!.tick === rest.tick), r.y + (REST_REACH + GLYPH.hintGap) * S);
+      if (rest.voice === 2) dropNames(st.notes.filter((g) => chart.notes[g.index]!.tick === r.tick), r.y + (REST_REACH + GLYPH.hintGap) * S);
     }
   }
   // Keep the glyph lists in chart order, which is what the judge and the views index by.

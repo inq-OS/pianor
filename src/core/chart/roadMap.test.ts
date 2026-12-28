@@ -232,6 +232,12 @@ describe('a sign of the road inside a bar, before the pick-up of the next part (
     }
   });
 
+  it('core_09.AC115 keeps the name of a note clear of the part of a cut rest under it', () => {
+    const cut = staffOf(chartOf('G | C4 | D3 !fine! C & z4 | F4 | G3 !D.C.alfine! |]')), apart = staffOf(chartOf('G | C4 | D3 !fine! C & z3 z | F4 | G3 !D.C.alfine! |]'));
+    expect(cut.rests.map((r) => r.tick)).toEqual(apart.rests.map((r) => r.tick));
+    expect(cut.notes.map((n) => n.labelY)).toEqual(apart.notes.map((n) => n.labelY));
+  });
+
   it('core_09.AC115 a D.C. that ends its part inside a bar stands before the coda that starts there', () => {
     const chart = chartOf('G | C3 !dacoda! D | E3 !D.C.alcoda! !coda! F | A3 |]'), written = chartToAbc(chart);
     expect(chart.roadMap!.map((s) => s.sign)).toEqual(['toCoda', 'D.C. al Coda', 'coda']);
