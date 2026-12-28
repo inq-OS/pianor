@@ -133,4 +133,69 @@ describe('fitting a printed number to the keyboard (ft_1_59 rule 2)', () => {
     expect(torn.broken).toBeGreaterThan(0);
     expect(overTheTop("g' a' b' c'' |").broken).toBe(0);
   });
+
+  /** The octaves each strike of a hand moved, by its place in the hand; the hands are ABC in sixteenths. */
+  const inBothHands = (right: string, left: string) => {
+    const chart = chartFromAbc(`V:RH\n${right}\nV:LH\n${left}`, { length: '1/16', meter: '2/4' }), fit = fitToKeyboard(chart);
+    expect(fit.octaves).toBe(0);
+    expect(parseChart(fit.chart).ok).toBe(true);
+    const by = (track: string) => chart.notes.flatMap((n, k) => (n.track === track ? [(fit.chart.notes[k]!.midi - n.midi) / 12] : []));
+    return { rh: by('rh'), lh: by('lh'), broken: fit.broken };
+  };
+  // a C2 keeps the number from moving whole
+  const low = "C,,2 z6 |";
+
+  it('ft_1_59.AC1 a passage that would run into the keys of the other hand takes that hand along', () => {
+    // the right hand falls from D7 to G4 in one run; an octave down its last notes would be the left hand's own keys
+    const { rh, lh, broken } = inBothHands("z8 | e''d''c''b' a'g'f'e' | d'c'ba gfed | c8 |", `${low} z8 | z4 [Ac]2[Ac]2 | [Gc]8 |`);
+    expect(rh.every((o) => o === -1)).toBe(true);
+    expect(lh).toEqual([0, -1, -1, -1, -1, -1, -1]);
+    expect(broken).toBe(0);
+  });
+
+  it('ft_1_59.AC1 a passage ends before it would cross a key the other hand holds', () => {
+    // the run comes down over a bar line, and a chord held from the middle keeps the left hand where it is
+    const { rh, lh } = inBothHands("z8 | d''2c''2 g'4 | egeg egeg | egeg egeg |", `${low} z8 | [C,E]8- | [C,E]8 |`);
+    expect(rh.slice(0, 3)).toEqual([-1, -1, -1]);
+    expect(rh.slice(3).every((o) => o === 0)).toBe(true);
+    expect(lh.every((o) => o === 0)).toBe(true);
+  });
+
+  it('ft_1_59.AC1 cuts after a long note, where a line ends, and not inside the run that follows it', () => {
+    const { rh, broken } = inBothHands("z8 | cdef g4 | g'a'g'a' b'a'b'c'' | d''8 |", `${low} z8 | z8 | z8 |`);
+    expect(rh).toEqual([0, 0, 0, 0, 0, ...Array.from({ length: 9 }, () => -1)]);
+    expect(broken).toBe(0);
+  });
+
+  it('ft_1_59.AC1 the one note off the keys before a run moves alone where the whole run would cross the other hand', () => {
+    const { rh, lh } = inBothHands("z8 | [G,Cc'']8 | [G,Cc'']8 |", "C,,2 z4 z2 | B,,,C,,D,,E,, F,,G,,A,,B,, | C,D,E,F, G,4 |");
+    expect(rh.every((o) => o === 0)).toBe(true);
+    // the C before the rest goes with it, the run stays
+    expect(lh).toEqual([1, 1, ...Array.from({ length: 12 }, () => 0)]);
+  });
+
+  // a slow even line around the top keys, too long to move along
+  const slow = "g'4f'4 | ".repeat(16), under = (bars: number) => `${low} ${'z8 | '.repeat(bars - 1)}`;
+
+  it('ft_1_59.AC1 counts a step torn after a long note, though that is where a cut hurts least, and none after a rest', () => {
+    const dotted = inBothHands(`${slow}g'6a'2 | b'6c''2 | d''6c''2 | b'6a'2 | ${slow}`, under(36));
+    expect(new Set(dotted.rh)).toEqual(new Set([0, -1]));
+    expect(dotted.broken).toBeGreaterThan(0);
+    const rested = inBothHands(`${slow}c''4 z4 | d''4 z4 | c''4 z4 | ${slow}`, under(35));
+    expect(new Set(rested.rh)).toEqual(new Set([0, -1]));
+    expect(rested.broken).toBe(0);
+  });
+
+  it('ft_1_59.AC1 lets chords go down between two of them, as they are no line', () => {
+    // block chords a step apart, the highest over the top key: it moves with the one it shares a bar with, though single notes would take their run along
+    const chords = "[c'e'g']4[d'f'a']4 | ".repeat(4);
+    const { rh } = inBothHands(`${chords}[g'b'd'']4[d'f'a']4 | ${chords}`, under(9));
+    expect(rh.map((o, i) => (o === 0 ? -1 : i)).filter((i) => i >= 0)).toEqual([24, 25, 26, 27, 28, 29]);
+  });
+
+  it('ft_1_59.AC1 moves a few notes more rather than leap far within a sixteenth', () => {
+    // the climb to D7 begins with a fall from B5 to D5, which a cut there would make a fall of 21 half steps
+    const { rh } = inBothHands(`z8 | ${"gaga gaga | ".repeat(4)}gaga a4 | baab defg | abc'd' e'f'g'a' | b'c''d''c'' d''c''d''c'' | d''8 |`, under(10));
+    expect(rh).toEqual([...Array.from({ length: 37 }, () => 0), ...Array.from({ length: 25 }, () => -1)]);
+  });
 });

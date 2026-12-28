@@ -2,7 +2,7 @@
   "id": "burgmuller-op100-09",
   "title": "Burgmüller, Op. 100 No. 9",
   "level": 7,
-  "status": "draft",
+  "status": "approved",
   "hands": [
     "RH",
     "LH"
@@ -112,9 +112,10 @@
   ],
   "tags": [
     "burgmuller-op100",
-    "open-file"
+    "open-file",
+    "print-checked"
   ],
-  "source": "Friedrich Burgmüller, 25 Études faciles et progressives Op. 100, No. 9; an open score file from the Mutopia Project (piece 220, converted from its LilyPond file and checked note for note against its MIDI file) (burgmuller-op100-9.xml), read by the game's reader and not checked against a print",
+  "source": "Friedrich Burgmüller, 25 Études faciles et progressives Op. 100, No. 9; an open score file from the Mutopia Project (piece 220, converted from its LilyPond file and checked note for note against its MIDI file) (burgmuller-op100-9.xml), read by the game's reader; compared bar by bar, by eye and by machine, with Edition Peters, ed. Adolf Ruthardt (IMSLP 57500), and put right where the print differs, whose metronome number lacks the dot its 6/8 needs",
   "license": "public-domain",
   "generator": {
     "kind": "import",
@@ -124,7 +125,9 @@
       "part": 1,
       "format": "musicxml",
       "file": "burgmuller-op100-9.xml",
-      "repeats": "29-36"
+      "repeats": "29-36",
+      "tempoWord": "Allegro vivace",
+      "metronome": 198
     }
   }
 }
