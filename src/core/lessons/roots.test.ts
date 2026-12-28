@@ -82,6 +82,17 @@ describe('a step on a list of roots', () => {
     }
   });
 
+  it('puts a drawing back as written by the root it was begun on, though the lesson has gone on since', () => {
+    const drawing = { type: 'drawing', strokes: [{ ink: 'blue', on: 'keys', points: [[28, 0.5]] }] };
+    const source = lesson({ kind: 'show', roots: [0, 7], blocks: [staff([60, 64, 67]), drawing] }, end), run = new LessonRun(source, 's');
+    run.next();
+    expect(run.round()).toEqual({ at: 2, of: 2 });
+    const there = onRoot(source, rootGroups(source)[0]!, 1).steps[0]!.blocks[1]!, second = run.asWritten();
+    run.next();
+    expect(run.step()).toBe('explain');
+    expect(second(there.type === 'drawing' ? there.strokes : [])).toEqual(drawing.strokes);
+  });
+
   it('says which roots the keyboard has room for', () => {
     expect(rootFits(lesson({ kind: 'show', blocks: [staff([84, 91])] }), 0, 0, 7)).toBe(true);
     expect(rootFits(lesson({ kind: 'show', blocks: [staff([36, 96])] }), 0, 0, 7)).toBe(false);

@@ -467,7 +467,7 @@ async function start(): Promise<void> {
       h('button', { class: 'ghost', title: t('studio.undo'), 'aria-label': t('studio.undo'), disabled: onStudentPage() ? busy || givings.back.length === 0 : !history.canUndo, onclick: undo }, '↶'),
       h('button', { class: 'ghost', title: t('studio.redo'), 'aria-label': t('studio.redo'), disabled: onStudentPage() ? busy || givings.forward.length === 0 : !history.canRedo, onclick: redo }, '↷'),
       savedSign,
-      h('button', { class: 'ghost', title: t('studio.lock'), 'aria-label': t('studio.lock'), onclick: () => { live?.desk.end(); if (open) leaveLesson(); sessionStorage.removeItem(STUDIO_OPEN); closed(); } }, '🔒'),
+      h('button', { class: 'ghost', title: t('studio.lock'), 'aria-label': t('studio.lock'), onclick: () => { const lock = () => { if (open) leaveLesson(); sessionStorage.removeItem(STUDIO_OPEN); closed(); }; if (live) live.desk.end(lock); else lock(); } }, '🔒'),
     );
     showSaved();
     sheet = null;

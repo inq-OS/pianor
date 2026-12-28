@@ -288,10 +288,12 @@ export class LessonRun {
     return group && group.roots.length > 1 ? { at: (this.rounds.get(group) ?? 0) + 1, of: group.roots.length } : null;
   }
 
-  /** Strokes drawn over the step now, as they stand on the step as written. */
-  asWritten(strokes: readonly KeptStroke[]): KeptStroke[] {
-    const group = this.groupNow();
-    return group ? strokesAsWritten(this.lesson, group, this.rounds.get(group) ?? 0, this.stepIndex, strokes) : [...strokes];
+  /** What turns strokes drawn over the step as it is now into strokes on the step as written, also once the lesson has gone on. */
+  asWritten(): (strokes: readonly KeptStroke[]) => KeptStroke[] {
+    const group = this.groupNow(), at = this.stepIndex;
+    if (!group) return (strokes) => [...strokes];
+    const round = this.rounds.get(group) ?? 0;
+    return (strokes) => strokesAsWritten(this.lesson, group, round, at, strokes);
   }
 
   /** Where a right answer leads: out of steps with a root left, to the first of them on the next root (core_17 rule 11). */
