@@ -207,7 +207,7 @@ function rails(put: Put, near: (x: number, y: number, far: number) => boolean): 
 }
 
 /** The rocks in the water: column and row of the foot, half width, height, which way and how far they lean, and whether they are blocks (a few flat faces) or leaning beds. */
-const ROCKS = [[156, 170, 13, 21, 0.5, 1], [147, 172, 6, 8, 0.8, 1], [184, 150, 5, 5, 1, 0], [133, 178, 4, 3, 1, 0], [130, 209, 6, 5, -0.6, 1], [121, 246, 23, 19, -0.7, 1], [101, 249, 8, 13, -0.3, 1], [137, 252, 5, 5, 0.8, 0], [62, 272, 13, 27, 0.7, 0], [78, 277, 12, 14, 0.9, 0], [48, 278, 6, 6, 0.2, 1], [521, 206, 12, 12, -1, 1], [541, 209, 4, 4, -1, 0], [505, 196, 4, 3, -1, 0], [470, 322, 10, 7, -0.6, 1], [493, 312, 4, 3, -1, 0], [452, 341, 5, 4, -1, 0]] as const;
+const ROCKS = [[156, 170, 13, 21, 0.5, 1], [147, 172, 6, 8, 0.8, 1], [184, 150, 5, 5, 1, 0], [133, 178, 4, 3, 1, 0], [130, 209, 6, 5, -0.6, 1], [121, 246, 23, 19, -0.7, 1], [101, 249, 8, 13, -0.3, 1], [137, 252, 5, 5, 0.8, 0], [62, 272, 13, 27, 0.7, 0], [73, 278, 8, 9, 0.9, 0], [48, 278, 6, 6, 0.2, 1], [521, 206, 12, 12, -1, 1], [541, 209, 4, 4, -1, 0], [505, 196, 4, 3, -1, 0], [470, 322, 10, 7, -0.6, 1], [493, 312, 4, 3, -1, 0], [452, 341, 5, 4, -1, 0]] as const;
 
 function bushes(): { x: number; z: number; r: number }[] {
   const out: { x: number; z: number; r: number }[] = [], places = Object.values(SPOT);
@@ -272,7 +272,7 @@ function stones(put: Put, near: (x: number, y: number, far: number) => boolean):
   };
   ROCKS.forEach(([x, y, w, h, lean, block], n) => rock(x, y, w, h, lean, 730 + n, 9e8, block === 1));
   const [dx, dy, df] = seen(MAP_VIEW, [SPOT.docks[0], 0, SPOT.docks[1]]);
-  rock(Math.round(dx), Math.round(dy) + 8, 27, 38, 0.1, 765, df + 6, true);
+  rock(Math.round(dx), Math.round(dy) + 8, 24, 34, 0.1, 765, df + 6, true);
   const [sx, sy, sf] = seen(MAP_VIEW, [SPOT.statue[0], 0, SPOT.statue[1]]);
   rock(Math.round(sx) - 1, Math.round(sy) + 4, 16, 19, 0.2, 762, sf + 2, true);
 }

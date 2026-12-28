@@ -78,7 +78,7 @@ export const alongShore = (x: number, z: number): number => lineAt(COAST, x, z, 
 
 /** Where each place stands. */
 export const SPOT = {
-  light: [11, 31.5], plaza: [43, -14], crossroads: [-77, 50], knoll: [-75, -17], docks: [-112.5, 144.4], jetty: [-124, 121], memorial: [-24, 50],
+  light: [11, 31.5], plaza: [43, -14], crossroads: [-77, 50], signpost: [-60, 11.5], knoll: [-75, -17], docks: [-112.5, 144.4], jetty: [-124, 121], memorial: [-24, 50],
   well: [-84, 29], statue: [98, -130.7], fire: [-84, -12], pine: [-67, -35],
 } as const satisfies Record<string, Flat>;
 

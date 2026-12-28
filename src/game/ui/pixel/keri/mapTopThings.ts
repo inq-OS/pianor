@@ -87,10 +87,10 @@ function tower(b: Build): void {
 
 /** A pine is a sprite; its foot stands here. */
 function signpost(b: Build): void {
-  const o = onLand([SPOT.crossroads[0] - 1, SPOT.crossroads[1] - 7]);
+  const o = onLand(SPOT.signpost);
   b.pole([o, add(o, [0.4, 10, 0.4]), add(o, [0.2, 18, 1])], () => 1.25, MADE.post, 920, 8);
   // three crooked boards; the ends point down the ways
-  for (const [n, [y, turn, long]] of ([[15.4, 118, 5.8], [11.6, 292, 5.6], [7.8, 62, 4.8]] as const).entries()) {
+  for (const [n, [y, turn, long]] of ([[15.4, 118, 4.7], [11.6, 292, 5.6], [7.8, 62, 4]] as const).entries()) {
     const d: V3 = [Math.cos(turn * DEG), [0.3, 0.16, -0.24][n]!, Math.sin(turn * DEG)], c = add(add(o, [-0.9, y, 0.8]), mul(d, long * 0.7));
     b.box(c, mul(norm(cross(d, [0, 1, 0])), 0.4), [0, 1.7, 0], mul(d, long), MADE.sign, 921 + n);
     // the board's pointed end
@@ -121,19 +121,19 @@ function memorial(b: Build): void {
   for (let i = 0; i < 6; i++) for (let j = 0; j < 3; j++) b.quad({ ...flag(i / 6, 24.4 - 1.9 * j), v: j }, { ...flag((i + 1) / 6, 24.4 - 1.9 * j), v: j }, { ...flag((i + 1) / 6, 22.5 - 1.9 * j), v: j + 1 }, { ...flag(i / 6, 22.5 - 1.9 * j), v: j + 1 }, MADE.cloth, FLAG);
 }
 /** The hut on its boulder, its deck and its thatch; the boulder is a sprite. */
-export const DOCKS = { deck: 15, half: 11.6 } as const;
+export const DOCKS = { deck: 13.6, half: 9.9 } as const;
 function docks(b: Build): void {
   const o: V3 = [SPOT.docks[0], 0, SPOT.docks[1]], { deck, half } = DOCKS;
   lathe(b, o, [[half - 3, deck - 3], [half, deck - 1.3], [half + 0.2, deck], [0, deck + 0.1]], (i) => (i === 3 ? MADE.deck : MADE.leg), 950, 28);
   // the hut's wall of boards, set back under the eaves, and the posts that carry them; a rail between the posts
-  lathe(b, add(o, [0, deck, 0]), [[7.2, 0], [7.2, 11]], MADE.hutWall, 952, 26);
+  lathe(b, add(o, [0, deck, 0]), [[6.1, 0], [6.1, 9.4]], MADE.hutWall, 952, 26);
   for (let i = 0; i < 9; i++) {
     const at = (k: number, y: number): V3 => { const a = k * 0.698 + 0.42; return add(o, [(half - 0.9) * Math.cos(a), deck + y, (half - 0.9) * Math.sin(a)]); };
-    b.pole([at(i, 0), at(i, 11.4)], () => 0.85, MADE.leg, 953, 6);
-    if (i !== 5) b.pole([at(i, 3.6), at(i + 1, 3.4)], () => 0.5, MADE.leg, 954, 5);
+    b.pole([at(i, 0), at(i, 9.7)], () => 0.8, MADE.leg, 953, 6);
+    if (i !== 5) b.pole([at(i, 3.2), at(i + 1, 3)], () => 0.5, MADE.leg, 954, 5);
   }
-  lathe(b, add(o, [0, deck + 10.2, 0]), [[14, 0], [12.6, 2.6], [8.6, 6.6], [4.4, 11], [1.5, 14.6], [1.1, 15.4], [1.3, 17], [0, 17.8]], MADE.thatch, 960, 30);
-  lathe(b, add(o, [0, deck + 10.2, 0]), [[13.9, 0.1], [8, 2.6], [0, 4]], MADE.hollow, 961, 24);
+  lathe(b, add(o, [0, deck + 8.7, 0]), [[11.9, 0], [10.7, 2.2], [7.3, 5.6], [3.7, 9.4], [1.3, 12.4], [1, 13.1], [1.2, 14.5], [0, 15.2]], MADE.thatch, 960, 30);
+  lathe(b, add(o, [0, deck + 8.7, 0]), [[11.8, 0.1], [6.8, 2.2], [0, 3.4]], MADE.hollow, 961, 24);
   boardwalk(b);
   boat(b, [-124, 0, 172], 1.66, 1.75);
 }
@@ -157,7 +157,7 @@ function boardwalk(b: Build): void {
     }
   }
   // the stair along the boulder's face, its two cheeks and its treads
-  const low: V3 = [-126, 6.2, 156], high: V3 = [-124.6, DOCKS.deck, 145], rise = sub(high, low);
+  const low: V3 = [-126, 6.2, 156], high: V3 = [-122.9, DOCKS.deck, 145], rise = sub(high, low);
   for (const g of [-1, 1]) b.pole([add(low, [2.8 * g, -0.6, 0]), add(high, [2.8 * g, -0.6, 0])], () => 0.5, MADE.leg, 977, 5);
   for (let i = 0; i < 7; i++) b.box(add(low, mul(rise, (i + 0.5) / 7)), [3, 0.2 * (hash2(i, 1, 626) - 0.5), 0], [0, 0.32, 0], [0, 0, 0.7], MADE.walk, 20001);
   // what the fisherman keeps on the landing: a barrel
