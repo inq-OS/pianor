@@ -198,4 +198,40 @@ describe('fitting a printed number to the keyboard (ft_1_59 rule 2)', () => {
     const { rh } = inBothHands(`z8 | ${"gaga gaga | ".repeat(4)}gaga a4 | baab defg | abc'd' e'f'g'a' | b'c''d''c'' d''c''d''c'' | d''8 |`, under(10));
     expect(rh).toEqual([...Array.from({ length: 37 }, () => 0), ...Array.from({ length: 25 }, () => -1)]);
   });
+
+  it('ft_1_59.AC1 counts a grace that no cut could keep beside its note', () => {
+    // the slow line is too long to move along, and D7 is only a grace in it
+    const { rh, broken } = inBothHands(`${slow}g'4{d''}c''4 | ${slow}`, under(33));
+    expect(rh.every((o) => o === 0)).toBe(true);
+    expect(broken).toBe(1);
+  });
+
+  it('ft_1_59.AC1 a passage does not lay a note on a key just before the other hand strikes it', () => {
+    // an octave down the run begins on the D4 the left hand strikes a sixteenth later
+    const { rh, lh } = inBothHands("z8 | a'4 bagf | edef gabc' | d'e'f'g' a'b'c''d'' | c''4 z4 | z8 |", `${low} z8 | [F,A,]2D2 [F,A,]2D2 | [G,B,]2D2 [G,B,]2D2 | [G,B,]2D2 [G,B,]2D2 | z8 |`);
+    expect(rh.slice(5).every((o) => o === -1)).toBe(true);
+    expect(lh.slice(5, 9)).toEqual([-1, -1, -1, -1]);
+  });
+
+  it('ft_1_59.AC1 a passage does not end on the key the other hand strikes next, though its own hand goes home on that beat', () => {
+    // an octave down the fall D7 B6 A6 C6 would end on the C5 the left hand strikes with the next bar
+    const { rh, lh } = inBothHands(`z8 | d''2b'2a'2c'2 | ${"egeg egeg | ".repeat(4)}`, `${low} z8 | c4 z4 | ${"z8 | ".repeat(3)}`);
+    expect(rh.slice(0, 4)).toEqual([-1, -1, -1, 0]);
+    expect(lh.every((o) => o === 0)).toBe(true);
+  });
+
+  it('ft_1_59.AC1 counts a run of graces torn in its middle', () => {
+    const { broken } = inBothHands(`${slow}g'4{d''c''}b'4 | ${slow}`, under(33));
+    expect(broken).toBe(1);
+  });
+
+  it('ft_1_59.AC1 drops the printed fingers that led over a cut, and keeps those farther off and those beside a rest', () => {
+    const fingers = (right: string) => {
+      const chart = chartFromAbc(`V:RH\n${right}\nV:LH\n${under(right.split('|').length - 1)}`, { length: '1/16', meter: '2/4' });
+      return fitToKeyboard(chart).chart.notes.filter((n) => n.track === 'rh').slice(60).map((n) => n.finger ?? 0);
+    };
+    const start = `z8 | ${"!1!g!2!a!1!g!2!a !1!g!2!a!1!g!2!a | ".repeat(8)}`;
+    expect(fingers(`${start}!3!c''!5!d''!4!c''!3!a' !2!f'!1!d'!4!c'!3!a | !2!f!1!d!4!c!3!A !2!F!1!D!2!F!3!A |`)).toEqual([1, 0, 0, 0, 0, 0, 0, 3, 2, 1, 4, 3, 2, 1, 4, 3, 2, 1, 2, 3]);
+    expect(fingers(`${start}!1!g4 z4 | !3!c''!5!d''!4!c''!3!b' !4!c''4 | z8 |`)).toEqual([1, 2, 1, 2, 1, 3, 5, 4, 3, 4]);
+  });
 });
