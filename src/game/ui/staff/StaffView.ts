@@ -43,8 +43,8 @@ import { AGAIN_PLACE, againPlace, type PlaceBox } from '../../../core/layout/aga
 import { SPOT_MARK, spotMarks, spotTagHeight } from '../../../core/layout/spotMarks';
 import type { AskedAgain } from '../../../core/learn/askedAgain';
 import { isSudden, type Dynamic, type Sudden } from '../../../core/chart/dynamics';
-import { ACCIDENTAL_STROKES, COURTESY_ARC, ORNAMENT_STROKES, BASS_CLEF_BALL, BASS_CLEF_DOTS, BASS_CLEF_STROKE, BRACE_PATH, CODA_CROSS, CODA_OVAL, DIGITS, QUARTER_REST_STROKE, SEGNO_DOTS, SEGNO_SLASH, SEGNO_STROKE, SIMILE_DOTS, SIMILE_SLASH, TREBLE_CLEF_STROKE, type Pt } from './glyphs';
-import { drawArticulation, drawHairpin } from './markDraw';
+import { COURTESY_ARC, ORNAMENT_STROKES, BASS_CLEF_BALL, BASS_CLEF_DOTS, BASS_CLEF_STROKE, BRACE_PATH, CODA_CROSS, CODA_OVAL, DIGITS, QUARTER_REST_STROKE, SEGNO_DOTS, SEGNO_SLASH, SEGNO_STROKE, SIMILE_DOTS, SIMILE_SLASH, TREBLE_CLEF_STROKE, type Pt } from './glyphs';
+import { drawAccidental, drawArticulation, drawHairpin } from './markDraw';
 import { drawOctaveTag, OCTAVE_TAG } from './octaveTag';
 import { STAFF_FONT } from './staffFont';
 import { CAP_HEIGHT, drawnText, renderMarks } from '../pixel/font';
@@ -2021,7 +2021,7 @@ export class StaffView {
     // the percussion clef of a rhythm on one line (ft_1_78): two thick bars
     g.fillStyle(theme.ink, 1);
     for (const clef of here(layout.percussion ?? [])) for (const x of [-0.55, 0.15]) g.fillRect(clef.x + x * S, clef.y - clef.h / 2, 0.4 * S, clef.h);
-    for (const k of here(layout.keySignature)) this.drawAccidental(g, k.alter, k.x, k.y, theme.ink);
+    for (const k of here(layout.keySignature)) drawAccidental(g, k.alter, k.x, k.y, this.layout.staffSpace, theme.ink);
     for (const ts of here(layout.timeSignatures)) {
       if (ts.sign) {
         this.drawMeterSign(g, ts.sign, ts.x, (ts.yNum + ts.yDen) / 2);
@@ -2671,7 +2671,7 @@ export class StaffView {
     }
     if (mark.accidental !== null) {
       g.setAlpha(PLAYED_ALPHA);
-      this.drawAccidental(g, mark.accidental, mark.accidentalX, mark.y, color);
+      drawAccidental(g, mark.accidental, mark.accidentalX, mark.y, this.layout.staffSpace, color);
       g.setAlpha(1);
     }
   }
@@ -2694,7 +2694,7 @@ export class StaffView {
     g.lineStyle(this.lineWidth(), this.theme.ink, 1);
     for (const ledger of grace.ledgerLines) g.lineBetween(ledger.x1, ledger.y, ledger.x2, ledger.y);
     g.fillStyle(color, 1).fillEllipse(grace.x, grace.y, grace.headRx * 2, grace.headRy * 2);
-    if (grace.accidental) this.drawAccidental(g, grace.accidental.alter, grace.accidental.x, grace.accidental.y, color, k);
+    if (grace.accidental) drawAccidental(g, grace.accidental.alter, grace.accidental.x, grace.accidental.y, this.layout.staffSpace, color, k);
     const stem = grace.stem;
     const thin = Math.max(1.5, S * 0.13 * k);
     g.lineStyle(thin, color, 1).lineBetween(stem.x, stem.y1, stem.x, stem.y2);
@@ -2742,7 +2742,7 @@ export class StaffView {
 
   /** A note's accidental, a courtesy one between its brackets (core_09.AC96). */
   private drawSign(g: Phaser.GameObjects.Graphics, sign: AccidentalGlyph, color: number, scale = 1): void {
-    this.drawAccidental(g, sign.alter, sign.x, sign.y, color, scale);
+    drawAccidental(g, sign.alter, sign.x, sign.y, this.layout.staffSpace, color, scale);
     if (!sign.courtesy) return;
     const S = this.layout.staffSpace, half = ACCIDENTAL_BOX[accidentalKind(sign.alter)].width / 2 + 0.1;
     for (const side of [-1, 1]) {
@@ -2769,16 +2769,6 @@ export class StaffView {
     const S = this.layout.staffSpace;
     strokePolyline(this.notesGfx.lineStyle(Math.max(2, S * 0.14), this.isPast(slide.system, slide.x1) ? PAST_GREY : this.theme.ink, 1), slidePoints(slide, S));
     this.slidesDrawn++;
-  }
-
-  /** A sharp, flat or natural centred on (cx, cy), drawn from its strokes (`ACCIDENTAL_STROKES`), at `scale` of its size (a grace's is smaller). */
-  private drawAccidental(g: Phaser.GameObjects.Graphics, alter: number, cx: number, cy: number, color: number, scale = 1): void {
-    const S = this.layout.staffSpace * scale;
-    for (const stroke of ACCIDENTAL_STROKES[accidentalKind(alter)]) {
-      g.lineStyle(Math.max(scale < 1 ? 1.5 : 2, stroke.width * S), color, 1).beginPath();
-      stroke.points.forEach((p, i) => (i === 0 ? g.moveTo(cx + p.x * S, cy + p.y * S) : g.lineTo(cx + p.x * S, cy + p.y * S)));
-      g.strokePath();
-    }
   }
 
   /** A flag at the tip of an eighth's (or a slashed grace's) stem: a curl that falls away to the right (stem up) or rises (stem down), at `scale` of its size. */
