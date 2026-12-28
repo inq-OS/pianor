@@ -118,7 +118,6 @@ The switch is the list of books on the shelf (`ORIGINAL_BOOKS`): a book on it ta
 - TODO(R2): Beyer No. 2 (both parts) and Czerny Nos. 3 and 6 are written in C and come to rest on G, so the linter says they miss the tonic: read the print's key and tell a home from the written key (core_18) before any of them serves a tune trainer.
 - TODO(painter, R2): the study's dumbbell on the card (`DUMBBELL` in `iconArt.ts`) is a plain sketch.
 - TODO(painter, R2): the stack of books by the room's door (slice 4).
-- TODO(R2): the facts of `numberFacts` that a play is judged on (dominant seventh, broken chords, syncopation, a clef change) as topics of a piece's bars (core_14's `piece-topics.json`), so playing a number tells what the student knows of them; measured first, as a play's topics also push back recall cards (core_15).
 - TODO(R2): lessons the books ask for and nobody wrote, by about how many of some 370 numbers hold it: sixteenth notes (90; C2 names them, its lesson stops at the quarter, C7 starts at the thirty-second), thirds in a row in one hand (40), one key struck again and again with changing fingers (35), 3/8 time (20), sixths in one hand, a hand that jumps over an octave. A topic is a new row of the learning catalog first.
 - TODO(R2): Beyer's 12 studies move when his own book opens (Moving the 22 studies).
 - TODO(R2): the rest of rule 10 (slice 4): a remark that can be done (the number a semitone higher too) as a button that moves the number; the remarks on Czerny Nos. 74 and 80, which are small staves and are left out so far; the preface.

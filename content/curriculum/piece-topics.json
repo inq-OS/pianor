@@ -24,6 +24,22 @@
     "cutTime": ["C9"],
     "compoundMeter": ["C10"],
     "pickup": ["C12"],
-    "tuplets": ["C14"]
+    "tuplets": ["C14"],
+    "clefChange": ["B10"],
+    "eighths": ["C20"],
+    "thirtySeconds": ["C7"],
+    "doubleDotted": ["C5"],
+    "syncopation": ["C13"],
+    "otherTuplets": ["C15"],
+    "twoAgainstThree": ["C17"],
+    "oddMeter": ["C18"],
+    "dominantSeventh": ["G5"],
+    "brokenChords": ["G14"],
+    "alberti": ["H13"],
+    "waltz": ["H13"],
+    "fiveFingers": ["P2"],
+    "crossing": ["P3"],
+    "scaleRun": ["P4"],
+    "longArpeggio": ["P5"]
   }
 }
