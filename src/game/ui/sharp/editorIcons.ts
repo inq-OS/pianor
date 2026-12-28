@@ -104,7 +104,7 @@ export const EDITOR_ICONS: Readonly<Record<string, () => SharpIcon>> = {
     ...([[0.5, 0.5, 1, 1], [12.5, 0.5, -1, 1], [0.5, 7.5, 1, -1], [12.5, 7.5, -1, -1]] as const).map(([x, y, sx, sy]) => line([pt(x + sx * 3, y), pt(x, y), pt(x, y + sy * 2)], THIN, W, 'butt')),
     head(4.1, 4, 1.9, 1.3), head(8.9, 4, 1.9, 1.3),
   ]),
-  'tool.pickHands': () => icon(13, 8, [polygon([pt(0, 0), pt(13, 0), pt(13, 3), pt(0, 3)], W), box(0, 5, 12, 2)]),
+  'tool.pickHands': () => icon(13, 8, [polygon([pt(0, 0), pt(13, 0), pt(13, 3), pt(0, 3)], W), box(0, 5, 12, 7)]),
   // the key and the time from a bar on: a bar line, and after it a sharp or a 4 over a 4
   'tool.keyFrom': () => icon(9, 9, [
     line([pt(0.5, 0), pt(0.5, 9)], 1, W, 'butt'), line([pt(4.5, 1.2), pt(4.5, 8)], 0.8, W, 'butt'), line([pt(6.5, 1), pt(6.5, 7.8)], 0.8, W, 'butt'),

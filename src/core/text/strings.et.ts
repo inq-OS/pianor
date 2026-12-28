@@ -1530,7 +1530,7 @@ export const stringsEt: Record<StringKey, string> = {
   'editor.bars': 'Taktid',
   'editor.bars.tip': 'Tühjad taktid, kordus, teine käsi või rohkem takte',
   'editor.copy.done': 'Takt kopeeritud.',
-  'editor.cut.none': 'Vali enne midagi: lohista kast või Shift-klõpsa takte.',
+  'editor.cut.none': 'Vali enne midagi: lohista kast või Shift-klõpsa.',
   'editor.cut.done': 'Takid lõigatud.',
   'editor.insert.none': 'Vali enne takt (Shift-klõps sellel), siis vajuta Insert.',
   'editor.cursor.none': 'Vii kursor enne noodile.',

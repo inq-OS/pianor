@@ -1551,7 +1551,7 @@ export const strings = {
   'editor.bars': 'Bars',
   'editor.bars.tip': 'Empty bars, a repeat, the other hand, or more bars',
   'editor.copy.done': 'Bar copied.',
-  'editor.cut.none': 'Pick something first: drag a box, or Shift-click bars.',
+  'editor.cut.none': 'Pick something first: drag a box or Shift-click.',
   'editor.cut.done': 'Bars cut.',
   'editor.insert.none': 'Select a bar first (Shift-click it), then press Insert.',
   'editor.cursor.none': 'Move the cursor onto a note first.',
