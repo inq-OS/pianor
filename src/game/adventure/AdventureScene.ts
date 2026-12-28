@@ -82,6 +82,7 @@ import { glideAt } from '../../core/layout/glide';
 import { EXIT_ARROWS, PLAY_SIGN } from '../ui/pixel/exitArrowArt';
 import { clearOfWords, WORDED_GAP, standPanel } from '../../core/layout/standPanel';
 import { panelBitmap } from '../ui/pixel/frames';
+import type { LegTurn } from '../ui/pixel/keri/pierPack';
 import { learnBook } from '../ui/pixel/standArt';
 import type { ToolbarItem } from '../ui/pixel/PixelScene';
 import { MODE_COLOURS } from '../../core/variation';
@@ -1193,7 +1194,7 @@ export class AdventureScene extends PixelScene {
     if (stand === round.front) return null;
     const leg = this.loaded(round.legs, this.legKey(round, stand, beside));
     if (!leg) return 'loading';
-    return { palette: own.palette, frames: [leg[stand < last ? 0 : leg.length - 1]!], clouds: [], fore: { x: 0, y: 0, frames: [] } };
+    return { palette: own.palette, frames: [round.seen(leg[stand < last ? 0 : leg.length - 1]!, this.look!.phase)], clouds: [], fore: { x: 0, y: 0, frames: [] } };
   }
 
   /** The ways on round the place, to the left and to the right, over all else that is pressed there. */
@@ -1231,14 +1232,14 @@ export class AdventureScene extends PixelScene {
     if (!leg || !this.roundOver || !motionAllowed()) return this.redraw();
     const { width, height } = leg[0]!, view = new LiveImage(this, at.x, at.y, width, height, palette).setScale(1 / ART_DETAIL).setName('turning');
     this.roundOver.add(view);
-    const far = leg.length - 1, steps = (time: number): Bitmap => { const come = glideAt(time, far * TURN_MS, far); return leg[to > stand ? come : far - come]!; };
-    view.show(steps(0).pixels);
+    const far = leg.length - 1, phase = this.look!.phase, steps = (time: number): LegTurn => { const come = glideAt(time, far * TURN_MS, far); return leg[to > stand ? come : far - come]!; }, show = (turn: LegTurn): LiveImage => view.show(round.seen(turn, phase).pixels);
+    show(steps(0));
     let start: number | null = null, shown = steps(0), landed = false;
     this.animators.push((time) => {
       if (landed) return;
       start ??= time;
       const now = steps(time - start);
-      if (now !== shown) view.show((shown = now).pixels);
+      if (now !== shown) show((shown = now));
       if (time - start < far * TURN_MS) return;
       landed = true;
       // drawn again after this frame's animators, not in the middle of them

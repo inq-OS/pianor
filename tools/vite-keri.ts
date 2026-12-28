@@ -93,6 +93,9 @@ export function keep(folder: string, part: string, text: string): void {
   renameSync(half, join(folder, `${part}.json`));
 }
 
+/** How much memory a painting worker may fill before it cleans up: left alone, one that paints many pictures in a row takes three times as much. */
+const WORKER_MB = 1500;
+
 /** The newest few paintings of each picture stay in the cache; older ones, and the files of an older cache layout, go. */
 export function pruneCache(cache = CACHE): void {
   try {
@@ -131,7 +134,7 @@ async function paintAtOnce(jobs: readonly Job[], portrait: unknown, stop: AbortS
   const workers: Worker[] = [];
   let next = 0;
   const run = (): Promise<void> => new Promise((resolveRun, reject) => {
-    const worker = new Worker(resolve(WORKER), { workerData: { portrait }, execArgv: ['--import', 'tsx'] });
+    const worker = new Worker(resolve(WORKER), { workerData: { portrait }, execArgv: ['--import', 'tsx'], resourceLimits: { maxOldGenerationSizeMb: WORKER_MB } });
     workers.push(worker);
     let finished = false;
     const give = (): void => {

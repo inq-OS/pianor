@@ -121,6 +121,7 @@ export function paintPierArrival(phase: SkyPhase = 'day'): PierLookUp {
   grain(pic, W, [F.crag], { seed: 11, strength: 0.05, keep: (i) => rough(i) || skin(i) });
   grain(pic, W, [F.iron, F.rust], { seed: 13, strength: 0.14 });
   // the lowest screen is the walk's own picture: she stands over it
-  all.set(paintPierRound(FRONT).pixels, PIER_FOOT * W);
+  const { pixels, warm } = paintPierRound(FRONT);
+  all.set(burns ? pixels.map((c, i) => warm[i] || c) : pixels, PIER_FOOT * W);
   return { width: W, height: H + OVER, pixels: all, palette: SHARED.at(phase), gull: F.cloud[0]!, fire: burns ? { ...spot, box, before } : null };
 }

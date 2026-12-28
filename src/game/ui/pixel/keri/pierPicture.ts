@@ -93,11 +93,11 @@ export function paintPier(phase: SkyPhase = 'day'): PierPicture {
 /** The clouds, back to front, their heads to the right: the wind's way. */
 const CLOUDS: readonly SkyCloud[] = [
   { at: [-18, 112], shape: grown(SHAPES.pair, 1, 121), far: 0.9 },
-  { at: [118, 116], shape: grown(SHAPES.streak, 0.9, 122), far: 0.9 },
+  { at: [118, 116], shape: grown(SHAPES.streak, 1.05, 122), far: 0.9 },
   { at: [420, 114], shape: grown(SHAPES.lens, 1, 123), far: 0.9 },
   { at: [536, 108], shape: grown(SHAPES.pair, 0.9, 124), far: 0.8 },
   { at: [56, 60], shape: grown(SHAPES.stack, 0.85, 125), far: 0.3 },
-  { at: [470, 52], shape: grown(SHAPES.bank, 0.75, 126), far: 0.2 },
+  { at: [470, 52], shape: grown(SHAPES.bank, 0.75, 136), far: 0.2 },
   { at: [-40, 22], shape: grown(SHAPES.swell, 0.7, 127) },
 ];
 

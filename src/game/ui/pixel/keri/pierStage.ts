@@ -85,14 +85,15 @@ function nearSwell(brush: KitBrush, pic: Uint8Array, water: readonly (V3 | undef
 
 /** The dark of the pier on the water, mirrored and broken along the swell, and its shade: each a few steps down the sea's run. */
 export function mirrored(pic: Uint8Array, tris: readonly Tri[], view: View, water: readonly (V3 | undefined)[], shaded: (p: V3) => boolean, { w: W, h: H, horizon }: { w: number; h: number; horizon: number }): void {
-  const under = new Stage(W, H, view), down = (c: Tri['a']): Tri['a'] => ({ ...c, p: [c.p[0], -c.p[1], c.p[2]] }), place = new Map(F.sea.map((c, k) => [c, k]));
-  under.lay(tris.map((t) => ({ ...t, a: down(t.a), b: down(t.b), c: down(t.c) })), openArch);
+  // what stands upside down under the water is the thing itself, seen from as far below it
+  const down = (p: V3): V3 => [p[0], -p[1], p[2]], under = new Stage(W, H, { ...view, eye: down(view.eye), ahead: down(view.ahead), right: down(view.right), up: down(view.up) }), place = new Map(F.sea.map((c, k) => [c, k]));
+  under.lay(tris, openArch, horizon + 40);
   for (let y = horizon + 40; y < H; y++) for (let x = 0; x < W; x++) {
     const i = y * W + x, g = water[i], k = place.get(pic[i]!);
     if (!g || k === undefined) continue;
     // the swell pushes the image aside row by row
-    const wave = Math.round(7 * (noise2(x / 13, y / 1.5, 755) - 0.5)), j = y * W + Math.max(0, Math.min(W - 1, x + wave)), hit = under.made[j]! > 0 && under.at[j * 3 + 1]! < 0;
-    const deep = hit ? -under.at[j * 3 + 1]! : 0, seenThere = hit && noise2(x / 9, y / 1.3, 756) > 0.2 + 0.12 * deep, dim = shaded([g[0] + 0.5 * (noise2(x / 9, y / 1.6, 757) - 0.5), 0.02, g[2]]);
+    const wave = Math.round(7 * (noise2(x / 13, y / 1.5, 755) - 0.5)), j = y * W + Math.max(0, Math.min(W - 1, x + wave)), high = under.at[j * 3 + 1]!, hit = under.made[j]! > 0 && high > 0;
+    const deep = hit ? high : 0, seenThere = hit && noise2(x / 9, y / 1.3, 756) > 0.2 + 0.12 * deep, dim = shaded([g[0] + 0.5 * (noise2(x / 9, y / 1.6, 757) - 0.5), 0.02, g[2]]);
     const steps = (seenThere ? 3 : 0) + (dim ? 2 : 0) + (underPier(g[0], g[2]) ? 4 : 0);
     if (steps) pic[i] = F.sea[Math.max(0, k - steps)]!;
   }

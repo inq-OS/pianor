@@ -40,6 +40,12 @@ describe('the walk round the lower platform', () => {
     }
   });
 
+  it('takes the fire\'s light where the view from the sea shows it: on the stairs and the pier, never on her rock in the pan\'s shadow', () => {
+    const [stairs, front] = [PIER_WALK.from, PIER_STANDS[PIER_FRONT].at].map((turn) => paintPierRound(turn).warm);
+    expect(share(stairs!, F.ember, [20, 100, 240, 240]), 'the stairs').toBeGreaterThan(0.15);
+    expect(share(front!, F.ember, [180, 0, 460, 240]), 'her rock').toBeLessThan(0.005);
+  });
+
   it('leaves the circle at the end: sheltered water with a free berth, where a visitor\'s boat can lie', () => {
     const berth = [200, 200, 400, 300] as const, free = paintPierRound(PIER_WALK.to).pixels, taken = paintPierRound(PIER_WALK.to, true).pixels;
     expect(share(free, F.sea, berth)).toBeGreaterThan(0.98);

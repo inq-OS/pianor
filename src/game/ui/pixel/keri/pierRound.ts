@@ -17,6 +17,7 @@ import { closed, dryOn, lapped, mirrored, outline, seaUnder, shadeOf, sunken, to
 import { nearFloorTone, nearWallTone } from './pierStone.ts';
 import { offStones } from './pierStones.ts';
 import { castTone, layGear, slung, woodTone } from './pierGear.ts';
+import { warmed } from './pierWarm.ts';
 import { FALLEN, fallenTone, KERB, layWorn, wornTone } from './pierWorn.ts';
 import { DEG } from './plazaBuild.ts';
 
@@ -66,6 +67,7 @@ const ROUND: readonly { way: number; over: number; shape: SkyCloud['shape'] }[] 
 ];
 /** How many columns the whole round of the horizon is. */
 const CIRCLE = 2 * Math.PI * WALK.k;
+let painted: readonly Bitmap[] | undefined;
 function roundSky(pic: Uint8Array, way: number): void {
   const { w, h, horizon } = SCREEN, low = START + horizon, put: Put = (x, y, c) => { if (x >= 0 && y >= 0 && x < w && y < h) pic[y * w + x] = c; };
   const from = way * DEG * WALK.k;
@@ -73,8 +75,10 @@ function roundSky(pic: Uint8Array, way: number): void {
     const row = (y + low - horizon) >> 1, along = (((x - from) % CIRCLE) + CIRCLE) % CIRCLE;
     put(x, y, of(F.sky, clamp01(0.03 + 0.93 * Math.max(0, (y + low - horizon) / low) ** 1.25 + 0.12 * (noise2(along / 120 + row * 0.13, row / 5, 76) - 0.5))));
   }
-  for (const { way: lies, over, shape } of ROUND) {
-    const [cloud] = paintClouds([{ at: [0, 0], shape, far: 0.9 }], 1, F.cloud), { width, height, pixels } = cloud!.bitmap;
+  // the same clouds in every picture of the walk: painted once
+  painted ??= ROUND.map(({ shape }) => paintClouds([{ at: [0, 0], shape, far: 0.9 }], 1, F.cloud)[0]!.bitmap);
+  for (const [n, { way: lies, over }] of ROUND.entries()) {
+    const { width, height, pixels } = painted[n]!;
     let x0 = Math.round(from - lies * DEG * WALK.k + w / 2 - width / 2);
     while (x0 < -CIRCLE / 2) x0 += CIRCLE;
     while (x0 > CIRCLE / 2) x0 -= CIRCLE;
@@ -165,11 +169,13 @@ export function layLoose(put: Put, stage: Stage, horizon: number, visitor = fals
   moored(put, stage, horizon, visitor);
 }
 
+/** A turn of the walk, and over it the colours of what the fire lights while it burns, 0 where it does not reach. */
+export interface PierTurn extends Bitmap { warm: Uint8Array }
 /** One picture of the walk, a screen large: `at` in degrees, from `PIER_WALK.from` to `PIER_WALK.to`; `visitor`: whether a boat lies at the berth. */
-export function paintPierRound(at: number, visitor = false): Bitmap {
+export function paintPierRound(at: number, visitor = false): PierTurn {
   const { w, h, horizon } = SCREEN, pic = new Uint8Array(w * h), put: Put = (x, y, c) => { if (x >= 0 && y >= 0 && x < w && y < h) pic[Math.floor(y) * w + Math.floor(x)] = c; };
   roundSky(pic, wayOf(stopAt(at)));
   const stage = paintGround(pic, at, SCREEN);
   layLoose(put, stage, horizon, visitor);
-  return { width: w, height: h, pixels: pic };
+  return { width: w, height: h, pixels: pic, warm: warmed(pic, stage, seaUnder(stage, horizon)) };
 }

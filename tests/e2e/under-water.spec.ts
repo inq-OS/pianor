@@ -10,7 +10,7 @@ test('ft_1_19.AC14 under the water the light, the bubbles and the fish move by d
   const first = await page.locator('canvas').screenshot();
   await letGameRun(page, 6, 100);
   expect(first.equals(await page.locator('canvas').screenshot())).toBe(false);
-  const up = await sceneButton(page, 'under-water', 'The pier');
+  const up = await sceneButton(page, 'under-water', 'Down to the water');
   expect(up).toBeGreaterThanOrEqual(0);
   await clickButton(page, 'under-water', up);
   await expect.poll(() => activeScenes(page)).not.toContain('under-water');

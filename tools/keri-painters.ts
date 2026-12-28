@@ -95,7 +95,8 @@ export interface Sources {
 function paintLeg(leg: string): PackedLeg {
   const at = PIER_LEGS.find(({ id }) => id === leg);
   if (!at) throw new Error(`no leg "${leg}" of the walk round the platform`);
-  return { w: PIER_FINE.w, h: PIER_FINE.h, turns: legTurns(at).map((turn) => deflateRawSync(paintPierRound(turn).pixels, { level: 9 }).toString('base64')) };
+  const turns = legTurns(at).map((turn) => paintPierRound(turn)), deflated = (flat: Uint8Array): string => deflateRawSync(flat, { level: 9 }).toString('base64');
+  return { w: PIER_FINE.w, h: PIER_FINE.h, turns: turns.map(({ pixels }) => deflated(pixels)), warm: turns.map(({ warm }) => deflated(warm)) };
 }
 
 /**

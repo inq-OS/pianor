@@ -59,13 +59,24 @@ export const unpackDown = (packed: PackedDown): PierDown => ({ ...unpackFrames(p
 
 /**
  * A leg of the walk round the platform (`PIER_LEGS`): the pictures of its turns, the same at every hour of the sky, for only
- * their colours change. There are many, so they travel deflated, which the browser undoes by itself, and in legs, so that the first is soon there.
+ * their colours change, and what the fire lights of each. There are many, so they travel deflated, which the browser undoes by itself, and in legs, so that the first is soon there.
  */
-export interface PackedLeg { w: number; h: number; turns: readonly string[] }
-export type Leg = readonly Bitmap[];
-export async function unpackLeg({ w, h, turns }: PackedLeg): Promise<Leg> {
-  return Promise.all(turns.map(async (text) => {
-    const flat = new Response(new Blob([toBytes(text)]).stream().pipeThrough(new DecompressionStream('deflate-raw')));
-    return { width: w, height: h, pixels: new Uint8Array(await flat.arrayBuffer()) };
+export interface PackedLeg { w: number; h: number; turns: readonly string[]; warm: readonly string[] }
+/** A picture of the walk, and the places of it that change colour while the fire burns. */
+export interface LegTurn extends Bitmap { readonly warm: { readonly at: Uint32Array; readonly colours: Uint8Array } }
+export type Leg = readonly LegTurn[];
+const inflated = async (text: string): Promise<Uint8Array> => new Uint8Array(await new Response(new Blob([toBytes(text)]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+export async function unpackLeg({ w, h, turns, warm }: PackedLeg): Promise<Leg> {
+  return Promise.all(turns.map(async (text, n) => {
+    const pixels = await inflated(text), lit = await inflated(warm[n]!), at: number[] = [];
+    lit.forEach((c, i) => { if (c) at.push(i); });
+    return { width: w, height: h, pixels, warm: { at: Uint32Array.from(at), colours: Uint8Array.from(at, (i) => lit[i]!) } };
   }));
+}
+/** A turn of the walk as it is seen: with the fire's light on it while the fire `burns`. */
+export function turnSeen({ width, height, pixels, warm }: LegTurn, burns: boolean): Bitmap {
+  if (!burns) return { width, height, pixels };
+  const lit = pixels.slice();
+  warm.at.forEach((i, k) => { lit[i] = warm.colours[k]!; });
+  return { width, height, pixels: lit };
 }

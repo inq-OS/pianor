@@ -5,7 +5,7 @@ import { characterDefSchema } from '../character/character';
 import type { Curriculum } from '../curriculum/curriculum';
 import { Random } from '../random';
 import { sceneDataSchema } from '../scene/scene';
-import { castSceneOf, wholePlaces } from '../world/openScenes';
+import { castSceneOf, meetingPlaces } from '../world/openScenes';
 import { loadWorld } from '../world/world';
 import { characterPlace, drawScene, mayStandIn, wandererPlace, type Haunt, type Likes } from './haunts';
 import { DEFAULT_PRESENCE_RULES, daysBetween, presence } from './presenceRules';
@@ -16,7 +16,7 @@ const characters = load(import.meta.glob<unknown>('../../../content/characters/*
 const scenes = load(import.meta.glob<unknown>('../../../content/scenes/*.json', { eager: true, import: 'default' })).map((raw) => sceneDataSchema.parse(raw));
 const wanderers = parseWandererRules(wanderersJson);
 const everyScene = loadWorld(keri).scenes ?? [];
-const all = wholePlaces(everyScene);
+const all = meetingPlaces(everyScene);
 const open = all.filter((s) => s.closed !== true);
 const ids = (haunts: readonly Haunt[]) => haunts.map((s) => s.id).sort();
 const plain: Curriculum = { base: 85, pieces: [], calendar: [] };
@@ -119,7 +119,8 @@ describe('the characters as content (ft_1_25.AC7)', () => {
   });
 
   it('ft_1_25.AC7 no two who may share a scene on a day stand on one place, the wanderer included', () => {
-    for (const scene of scenes) {
+    // where nobody can stand, nobody shares a place
+    for (const scene of scenes.filter((s) => s.places.length > 0)) {
       // a part of a place (the docks' hut) holds the place's characters, and no wanderer
       const cast = castSceneOf(everyScene, scene.id);
       const taken = characters.filter((c) => mayStandIn(c, cast)).map((c) => characterPlace(c, scene, cast)?.id).filter((id) => id !== undefined);

@@ -13,6 +13,7 @@ import type { StringKey } from '../../core/text/strings';
 import type { SceneLook } from '../../core/sky/sceneLook';
 import type { SkyPhase } from '../../core/sky/skyPhase';
 import { createBitmap, type Bitmap } from '../ui/pixel/bitmap';
+import { turnSeen, type Leg, type LegTurn } from '../ui/pixel/keri/pierPack';
 import { layDeepLife } from '../ui/pixel/keri/deepLife';
 import type { Lamp } from '../ui/pixel/keri/fireLight';
 import { PAN } from '../ui/pixel/keri/hutFairy';
@@ -118,7 +119,9 @@ export interface SceneRound {
   readonly stands: readonly string[];
   readonly front: number;
   /** The legs by the stand each sets out from: the pictures to the next stand, both with it. */
-  readonly legs: LoadedPictures<string, readonly Bitmap[]>;
+  readonly legs: LoadedPictures<string, Leg>;
+  /** A picture of the way as it is seen at the hour. */
+  readonly seen: (turn: LegTurn, phase: SkyPhase) => Bitmap;
   /** The horizon's row on the way, where the scene's own picture is taller. */
   readonly horizon: number;
   /** What a press on the way on or back is called. */
@@ -412,7 +415,7 @@ const PIER_PLATFORM_LIFE: SceneLife<NonNullable<ReturnType<(typeof PAINTED)['pie
   motes: ({ frames, fire }, look) => (fire && frames[0]!.height > PIER_FINE.h && pierFireBurns(look.phase) ? [{ source: () => pierGlow(pierLamps, look.phase, fire, 420), most: 3 }] : []),
   gulls: { n: 3, span: 6, box: PIER_HIGH_GULLS },
   tower: { foot: PIER_FOOT, top: PIER_TOP, wall: PIER_ROCK, arrow: PIER_ROCK },
-  round: { stands: PIER_STANDS.map(({ id }) => id), front: PIER_FRONT, legs: PAINTED['pier-walk'] as LoadedPictures<string, readonly Bitmap[]>, horizon: PIER_PLATFORM_HORIZON - PIER_FOOT, name: 'scene.pier.round' },
+  round: { stands: PIER_STANDS.map(({ id }) => id), front: PIER_FRONT, legs: PAINTED['pier-walk'] as LoadedPictures<string, Leg>, seen: (turn, phase) => turnSeen(turn, pierFireBurns(phase)), horizon: PIER_PLATFORM_HORIZON - PIER_FOOT, name: 'scene.pier.round' },
 };
 
 /** Down from the rocks beside the pier's stairs (ft_1_19): a few feet of an old stair under the water, and then the dark. */
