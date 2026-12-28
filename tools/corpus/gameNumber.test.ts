@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { isBandPart } from '../../src/core/band/tune';
-import { unrollRepeats, type Chart, type PieceMeta } from '../../src/core/chart';
+import { misfitBars, partedBars, printedNumbers, unrollRepeats, type Chart, type PieceMeta } from '../../src/core/chart';
 import { loadLevelsFile } from '../piece/levels';
 import { contentStyles } from '../piece/styles';
 import { piecesPlugin } from '../vite-pieces';
@@ -56,17 +56,24 @@ describe('a book number as the game holds it (ft_1_59 rule 2)', () => {
     expect(unrollRepeats(chart).writtenBar.map((b) => b + 1)).toEqual([...to(1, fine), ...to(1, fine), ...to(fine + 1, last), ...to(1, fine)]);
   });
 
-  it('ft_1_59.AC7 has a repeat from inside a bar played out, named in phrases to its last bar', () => {
+  it('ft_1_59.AC7 keeps the repeat signs inside a bar: the bar is cut in two there and has one number', () => {
     // a beat of pick-up, 16 printed bars in two halves, each played twice
     const chart = chartOf('czerny-op599-43');
-    expect(chart.repeats).toBeUndefined();
-    expect(chart.bars).toHaveLength(33);
-    expect(chart.phrases.at(-1)!.endBar).toBe(32);
+    expect(chart.repeats).toEqual([{ startBar: 0, endBar: 8 }, { startBar: 9, endBar: 17 }]);
+    expect(printedNumbers(chart)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 8, 9, 10, 11, 12, 13, 14, 15, 16]);
+    expect(chart.phrases.at(-1)!.endBar).toBe(17);
   });
 
-  it('ft_1_59.AC7 scores as its print, every printed bar once, so playing a repeat out makes it no harder', () => {
-    const made = real('czerny-op599-43');
-    expect(made.ok && made.scored!.bars.length).toBe(17);
+  it.each([['beyer-op101-64', 16], ['beyer-op101-67', 16], ['beyer-op101-82', 29], ['beyer-op101-103', 12], ['gurlitt-op82-45', 17]])('core_09.AC116 %s, whose score file cut a bar at its repeat signs, has them there and %i printed bars', (id, last) => {
+    const made = real(id);
+    if (!made.ok || !made.check.compiled.chart) throw new Error(made.ok ? JSON.stringify(made.check.diagnostics) : made.reasons.join());
+    const { chart } = made.check.compiled;
+    expect(printedNumbers(chart).at(-1)).toBe(last);
+    expect(chart.phrases.at(-1)!.endBar).toBe(chart.bars.length - 1);
+    expect(made.left.filter((w) => /shorter|pick-up/.test(w))).toEqual([]);
+    expect(made.check.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
+    // the beat goes on over every repeat
+    expect(misfitBars(partedBars(chart))).toEqual([]);
   });
 
   it('ft_1_59.AC7 is refused with the reason when its meta names bars it does not have', () => {

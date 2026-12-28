@@ -30,10 +30,10 @@
       ]
     },
     {
-      "name": "Bars 13-17",
+      "name": "Bars 13-16",
       "bars": [
         13,
-        17
+        16
       ]
     }
   ],
@@ -57,7 +57,7 @@
       "format": "musicxml",
       "file": "beyer-op101-chunk-08.pdf",
       "reader": "Audiveris",
-      "repeats": "9-17",
+      "repeats": "8-16",
       "tempoWord": "Moderato"
     }
   }

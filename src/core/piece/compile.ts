@@ -1,5 +1,5 @@
 import { tempoMapWith } from '../chart/words.ts';
-import { PPQ, barIndexAtTick, barRepeatProblem, chartSchema, crossingParts, inRoadOrder, pulsesPerBar, ticksPerBar, pieceMetaSchema, withClefs, type BarSpan, type Chart, type MeterChange, type PieceMeta, type Spelling } from '../chart/index.ts';
+import { PPQ, barIndexAtTick, barsNumbered, barRepeatProblem, chartSchema, crossingParts, inRoadOrder, printedNumbers, pulsesPerBar, pieceMetaSchema, withClefs, type BarSpan, type Chart, type MeterChange, type PieceMeta, type Spelling } from '../chart/index.ts';
 import { chordsOfSymbols, writtenBars } from '../backing/chordNames.ts';
 import type { BackingKey } from '../backing/degree.ts';
 import { formatIssues } from '../issues.ts';
@@ -141,13 +141,18 @@ export function compilePiece(input: CompileInput): CompileResult {
   }
 
   // Printed bar numbers (d120, core_09.AC25): with a pick-up it is bar 0 and the first full bar is 1, so bar n is index n.
-  const firstPrinted = pickup > 0 ? 0 : 1;
-  checkPhrases(meta.phrases, barCount, firstPrinted, metaFile, error);
-  checkPairs(meta.pairs, barCount, firstPrinted, metaFile, error);
-  checkChords(meta.chords, parsed.key, meterMap, barCount - 1 + firstPrinted, metaFile, error);
+  const lengths = voices[0]!.voice.barLengths;
+  if (voices.some((v) => v.voice.barLengths.some((length, i) => length !== lengths[i]))) {
+    error(abcFile, 'every voice must have its short bars at the same places, as long as each other');
+    return failedMeta;
+  }
+  const bars = barSpans(lengths);
+  const numbers = printedNumbers({ bars, meterMap, ppq: PPQ, repeats, ...roadOf(voices.map((v) => v.voice)) });
+  checkPhrases(meta.phrases, numbers, metaFile, error);
+  checkPairs(meta.pairs, numbers, metaFile, error);
+  checkChords(meta.chords, parsed.key, meterMap, numbers.at(-1)!, metaFile, error);
   if (hasErrors(diagnostics)) return failedMeta;
 
-  const bars = barSpans(pickup, meterMap, barCount, endTick);
   const barOf = (tick: number) => barIndexAtTick(bars, tick);
   const noted = voices
     .flatMap(({ voice, trackIndex, track }) =>
@@ -210,8 +215,8 @@ export function compilePiece(input: CompileInput): CompileResult {
     notes,
     rests,
     bars,
-    phrases: meta.phrases.map((p) => ({ name: p.name, startBar: p.bars[0] - firstPrinted, endBar: p.bars[1] - firstPrinted })),
-    ...pairsField(meta.pairs, firstPrinted),
+    phrases: meta.phrases.map((p) => ({ name: p.name, ...spanOf(p.bars, numbers) })),
+    ...pairsField(meta.pairs, numbers),
     ...chordsField(meta.chords ?? chordsOfSymbols({ bars, meterMap, ...marks })),
     ...(repeats.length > 0 ? { repeats } : {}),
     ...road,
@@ -227,58 +232,50 @@ export function compilePiece(input: CompileInput): CompileResult {
   return checked === null ? failedMeta : { chart: checked, meta, diagnostics, sources: { notes: noted.map((e) => e.where), rests: restful.map((e) => e.where) } };
 }
 
-/**
- * The bars of a piece (d120): a pick-up (`pickup` ticks, 0 for none) is a short bar 0, then full bars; the last ends at
- * `endTick`, short by the pick-up's length when there is one (the parser holds each voice to that). Each bar is as long as the
- * meter it starts in (core_09.AC78); the parser holds every change to a bar line.
- */
-function barSpans(pickup: number, meterMap: readonly MeterChange[], barCount: number, endTick: number): BarSpan[] {
-  const bars: BarSpan[] = [];
+/** The bars of a piece (d120, core_09.AC78, AC116) by their lengths, which the parser holds each voice to. */
+function barSpans(lengths: readonly number[]): BarSpan[] {
   let tick = 0;
-  for (let index = 0; index < barCount; index++) {
-    const meter = [...meterMap].reverse().find((m) => m.tick <= tick) ?? meterMap[0]!;
-    const length = index === 0 && pickup > 0 ? pickup : ticksPerBar(meter);
-    const end = index === barCount - 1 ? endTick : tick + length;
-    bars.push({ index, startTick: tick, endTick: end });
-    tick = end;
-  }
-  return bars;
+  return lengths.map((length, index) => ({ index, startTick: tick, endTick: (tick += length) }));
 }
 
 /**
  * Each phrase's bars must fit the piece, and phrases may nest but not cross (a part is a section of the piece). Bars are
- * numbered as printed: from `firstPrinted` (0 with a pick-up, else 1).
+ * numbered as printed (`printedNumbers`).
  */
-function checkPhrases(phrases: PieceMeta['phrases'], barCount: number, firstPrinted: number, metaFile: string, error: (file: string, message: string) => void): void {
-  const lastPrinted = barCount - 1 + firstPrinted;
+function checkPhrases(phrases: PieceMeta['phrases'], numbers: readonly number[], metaFile: string, error: (file: string, message: string) => void): void {
+  const firstPrinted = numbers[0]!, lastPrinted = numbers.at(-1)!;
   for (const phrase of phrases) {
     const [first, last] = phrase.bars;
     if (first > last || first < firstPrinted || last > lastPrinted) {
-      error(metaFile, `phrase "${phrase.name}": bars ${first} to ${last} do not fit a piece of ${firstPrinted === 0 ? `bars 0 to ${lastPrinted} (bar 0 is the pick-up)` : `${barCount} bars`}`);
+      error(metaFile, `phrase "${phrase.name}": bars ${first} to ${last} do not fit a piece of ${firstPrinted === 0 ? `bars 0 to ${lastPrinted} (bar 0 is the pick-up)` : `${lastPrinted} bars`}`);
     }
   }
-  const parts = phrases.map((p) => ({ name: p.name, startBar: p.bars[0] - firstPrinted, endBar: p.bars[1] - firstPrinted }));
+  const parts = phrases.map((p) => ({ name: p.name, ...spanOf(p.bars, numbers) }));
   for (const [a, b] of crossingParts(parts)) {
     error(metaFile, `phrases "${a.name}" and "${b.name}" cross; parts may nest but not cross`);
   }
 }
 
-const printedSpan = ([first, last]: readonly [number, number], firstPrinted: number) => ({ startBar: first - firstPrinted, endBar: last - firstPrinted });
+/** The printed bars `first` to `last` as the chart counts them; past the piece only where `checkPhrases` has said so. */
+function spanOf([first, last]: readonly [number, number], numbers: readonly number[]): { startBar: number; endBar: number } {
+  const bars = barsNumbered(numbers, first, last);
+  return { startBar: bars?.first ?? first - numbers[0]!, endBar: bars?.last ?? last - numbers[0]! };
+}
 
 /** The meta's pairs as the chart keeps them, 0-based (core_18 rule 5); none written, no field. */
-const pairsField = (pairs: PieceMeta['pairs'], firstPrinted: number): Pick<Chart, 'pairs'> =>
-  pairs ? { pairs: pairs.map((p) => ({ question: printedSpan(p.question, firstPrinted), answer: printedSpan(p.answer, firstPrinted) })) } : {};
+const pairsField = (pairs: PieceMeta['pairs'], numbers: readonly number[]): Pick<Chart, 'pairs'> =>
+  pairs ? { pairs: pairs.map((p) => ({ question: spanOf(p.question, numbers), answer: spanOf(p.answer, numbers) })) } : {};
 
 /** The meta's pair override (core_18 rule 5, AC5): each half inside the piece, the question before its answer. */
-function checkPairs(pairs: PieceMeta['pairs'], barCount: number, firstPrinted: number, metaFile: string, error: (file: string, message: string) => void): void {
-  const lastPrinted = barCount - 1 + firstPrinted;
+function checkPairs(pairs: PieceMeta['pairs'], numbers: readonly number[], metaFile: string, error: (file: string, message: string) => void): void {
+  const firstPrinted = numbers[0]!, lastPrinted = numbers.at(-1)!;
   const fits = ([first, last]: readonly [number, number]) => first <= last && first >= firstPrinted && last <= lastPrinted;
   const seen = new Set<string>();
   (pairs ?? []).forEach(({ question, answer }, i) => {
     const key = `${question.join('-')}+${answer.join('-')}`;
     if (seen.has(key)) error(metaFile, `pair ${i + 1}: listed twice`);
     seen.add(key);
-    if (!fits(question) || !fits(answer)) error(metaFile, `pair ${i + 1}: bars ${question.join(' to ')} and ${answer.join(' to ')} do not fit a piece of ${firstPrinted === 0 ? `bars 0 to ${lastPrinted}` : `${barCount} bars`}`);
+    if (!fits(question) || !fits(answer)) error(metaFile, `pair ${i + 1}: bars ${question.join(' to ')} and ${answer.join(' to ')} do not fit a piece of ${firstPrinted === 0 ? `bars 0 to ${lastPrinted}` : `${lastPrinted} bars`}`);
     else if (question[1] >= answer[0]) error(metaFile, `pair ${i + 1}: the question (bars ${question.join(' to ')}) must end before its answer (bars ${answer.join(' to ')}) begins`);
   });
 }

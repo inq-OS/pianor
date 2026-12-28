@@ -7,7 +7,7 @@
  * `weights.ts`, the scale in `scale.ts`, a passage of a chart in `passage.ts`.
  */
 import { tempoChanges } from '../chart/words.ts';
-import { barIndexAtTick, clefsOf, diatonicIndex, pickupTicks, PPQ, tickToMs, ticksPerBar, type Chart, type ChartNote } from '../chart/index.ts';
+import { barIndexAtTick, barLeads, clefsOf, diatonicIndex, printedNumbers, PPQ, tickToMs, type Chart, type ChartNote } from '../chart/index.ts';
 import { keyAlters } from '../chart/key.ts';
 import { isBlackKey } from '../chart/pitch.ts';
 import { tieChain, tieLinks, type TieLinks } from '../chart/ties.ts';
@@ -174,35 +174,12 @@ function phaseKey(phase: number): 'half' | 'quarter' | 'third' | 'other' | null 
 }
 const PHASE_WEIGHT = { half: 1, quarter: 1, third: 2.5, other: 2 } as const;
 
-/**
- * The ticks of its meter each bar lacks before its first note: what a pick-up leaves out, and what stood before the second
- * part of a bar cut in two (a repeat that begins inside a bar); 0 for every other bar. The beat is counted from there, so an
- * eighth before the first bar line does not move every beat after it.
- */
-export function leadIns(chart: Chart): number[] {
-  const bars = chart.bars.map((b) => {
-    const meter = [...chart.meterMap].reverse().find((m) => m.tick <= b.startTick) ?? chart.meterMap[0]!;
-    const length = b.endTick - b.startTick;
-    return { length, whole: ticksPerBar(meter) };
-  });
-  const out: number[] = [];
-  bars.forEach(({ length, whole }, i) => {
-    const before = bars[i - 1];
-    // the part before it lacks what this one holds, and is no second part itself
-    const second = before !== undefined && out[i - 1] === 0 && before.whole === whole && before.length + length === whole;
-    out.push(second ? before.length : 0);
-  });
-  // a first bar cut in two is no pick-up
-  if (pickupTicks(chart.bars, chart.meterMap) > 0 && out[1] === 0) out[0] = bars[0]!.whole - bars[0]!.length;
-  return out;
-}
-
 /** Difficulty of the notes and rests the student plays, per bar and for the whole piece. */
 export function difficultyOf(chart: Chart): Difficulty {
-  return scoreOf(chart, leadIns(chart));
+  return scoreOf(chart, barLeads(chart));
 }
 
-/** `difficultyOf` with each bar's lead-in given (`leadIns`): a passage keeps those of the piece it is cut from. */
+/** `difficultyOf` with each bar's lead-in given (`barLeads`: the beat is counted from the ticks a pick-up or a second half of a bar lacks): a passage keeps those of the piece it is cut from. */
 export function scoreOf(chart: Chart, leads: readonly number[]): Difficulty {
   const play = new Map(chart.tracks.filter((t) => t.role === 'play').map((t) => [t.id, t]));
   const handOf = (track: string) => play.get(track)!.hand ?? track;
@@ -301,7 +278,7 @@ export function scoreOf(chart: Chart, leads: readonly number[]): Difficulty {
   handMotion(notes, pressed, groupsByHand, handOf, (n, kind) => bars[n.bar]!.motion[kind]++);
 
   const w = DIFFICULTY_WEIGHTS;
-  const pickup = pickupTicks(chart.bars, chart.meterMap) > 0;
+  const numbers = printedNumbers(chart);
   const scored = bars.map((b) => {
     const places = new Set([...b.phases].map(phaseKey));
     const rhythm = Math.max(0, [...places].reduce((sum, key) => sum + (key ? PHASE_WEIGHT[key] : 0), 0) - 1);
@@ -324,7 +301,7 @@ export function scoreOf(chart: Chart, leads: readonly number[]): Difficulty {
     };
     const raw = noParts();
     if (b.presses > 0) for (const key of Object.keys(BAR_DIMENSION) as (keyof typeof BAR_DIMENSION)[]) raw[BAR_DIMENSION[key]] += w.bar[key] * featureLoad(features[key]);
-    return { bar: { index: b.bar.index, printed: b.bar.index + (pickup ? 0 : 1), score: round(sumParts(raw)), parts: roundParts(raw), features }, raw };
+    return { bar: { index: b.bar.index, printed: numbers[b.bar.index]!, score: round(sumParts(raw)), parts: roundParts(raw), features }, raw };
   });
   const barResults = scored.map((s) => s.bar);
 

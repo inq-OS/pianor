@@ -51,17 +51,10 @@
       ]
     },
     {
-      "name": "Bars 25-28",
+      "name": "Bars 25-29",
       "bars": [
         25,
-        28
-      ]
-    },
-    {
-      "name": "Bars 29-31",
-      "bars": [
-        29,
-        31
+        29
       ]
     }
   ],
@@ -85,7 +78,7 @@
       "format": "musicxml",
       "file": "beyer-op101-chunk-10.pdf",
       "reader": "Audiveris",
-      "repeats": "0-8,9-17",
+      "repeats": "0-8,8-16",
       "tempoWord": "Allegretto"
     }
   }

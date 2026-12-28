@@ -2,7 +2,7 @@
 import { expect, it } from 'vitest';
 import type { Chart } from '../../src/core/chart/index.ts';
 import { diatonicIndex, spellingToMidi, STEPS } from '../../src/core/chart/pitch.ts';
-import { printedBar } from '../../src/core/chart/time.ts';
+import { printedBar } from '../../src/core/chart/shortBars.ts';
 import { nearCopies } from '../../src/core/import/nearCopies.ts';
 import { Random } from '../../src/core/random.ts';
 import { loadLevelsFile } from '../piece/levels.ts';

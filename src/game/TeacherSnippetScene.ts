@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { firstPrintedBar } from '../core/chart';
+import { numberIn, printedNumbers, type BarNumbering } from '../core/chart';
 import { openListOf, sendList, setPlayers, type Carrier, type Prize } from '../core/errands/errands';
 import { printedSpan } from '../core/errands/printedBars';
 import { snippetHand } from '../core/errands/snippet';
@@ -191,7 +191,7 @@ export class TeacherSnippetScene extends PixelScene {
     this.label(8, 1, heading, C.gold, { maxWidth: width - 48 });
     if (marking) this.label(8, 10, this.names.fit(draft.piece, width - 48, (value) => this.textWidth(value)), C.white);
     if (!marking && snippet) {
-      this.label(8, 10, t('home.snippet.goal', { ...printedSpan(snippet, firstPrintedBar(chart)), start: snippet.startBpm, goal: snippet.goalBpm, step: snippet.stepBpm, laps: snippet.goalLaps }), C.white, { maxWidth: width - 16 });
+      this.label(8, 10, t('home.snippet.goal', { ...printedSpan(snippet, printedNumbers(chart)), start: snippet.startBpm, goal: snippet.goalBpm, step: snippet.stepBpm, laps: snippet.goalLaps }), C.white, { maxWidth: width - 16 });
     }
     const top = this.mainTop + STAFF_TOP * scale;
     const options = {
@@ -233,9 +233,9 @@ export class TeacherSnippetScene extends PixelScene {
   }
 
   /** What the staff prints at the piece's first bar: 0 for a pick-up. */
-  private firstOf(piece: string): 0 | 1 {
+  private firstOf(piece: string): BarNumbering {
     const chart = contextOf(this).pieces.find(piece)?.chart;
-    return chart ? firstPrintedBar(chart) : 1;
+    return chart ? printedNumbers(chart) : 1;
   }
 
   /** The piece's name over the left page, a ruled line a field with its value, and its steps in inked boxes on the right page. */
@@ -246,7 +246,7 @@ export class TeacherSnippetScene extends PixelScene {
     const width = (value: string) => this.textWidth(value);
     const bars = draft.bars;
     const rows: [string, string][] = [
-      [t('teacher.snippet.field.bars'), bars && bars.last !== null ? `${bars.first + this.firstOf(draft.piece)}-${bars.last + this.firstOf(draft.piece)}` : '-'],
+      [t('teacher.snippet.field.bars'), bars && bars.last !== null ? `${numberIn(this.firstOf(draft.piece), bars.first)}-${numberIn(this.firstOf(draft.piece), bars.last)}` : '-'],
       ...SNIPPET_FIELDS.map((field): [string, string] => [t(`teacher.snippet.field.${field}`), this.fieldValue(draft, field)]),
     ];
     rows.forEach(([name, value], i) => {

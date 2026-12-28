@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { defaultPlan } from '../core/plans/assignment';
-import { firstPrintedBar } from '../core/chart';
+import { numberIn, printedNumbers, type BarNumbering } from '../core/chart';
 import { printedSpan } from '../core/errands/printedBars';
 import { HELPER_RULES, canSendHelper, helperMark, helperProposals, helperState, helpersOf, missedPieces, openHelpers, type Helper, type HelperAsk } from '../core/plans/helper';
 import { barAtPoint } from '../core/layout/barPick';
@@ -177,9 +177,9 @@ export class TeacherHelperScene extends PixelScene {
   }
 
   /** What the staff prints at the piece's first bar: 0 for a pick-up. */
-  private firstOf(piece: string): 0 | 1 {
+  private firstOf(piece: string): BarNumbering {
     const chart = this.chartOf(piece);
-    return chart ? firstPrintedBar(chart) : 1;
+    return chart ? printedNumbers(chart) : 1;
   }
 
   private markOf(piece: string, helper: Parameters<typeof helperMark>[0]): string {
@@ -304,7 +304,7 @@ export class TeacherHelperScene extends PixelScene {
     const width = (value: string) => this.textWidth(value);
     const bars = draft.bars;
     const rows: [string, string][] = [
-      [t('teacher.snippet.field.bars'), bars && bars.last !== null ? `${bars.first + this.firstOf(draft.piece)}-${bars.last + this.firstOf(draft.piece)}` : '-'],
+      [t('teacher.snippet.field.bars'), bars && bars.last !== null ? `${numberIn(this.firstOf(draft.piece), bars.first)}-${numberIn(this.firstOf(draft.piece), bars.last)}` : '-'],
       ...HELPER_FIELDS.map((field): [string, string] => [t(`teacher.helper.field.${field}`), this.fieldValue(draft, field)]),
     ];
     rows.forEach(([name, value], i) => {
