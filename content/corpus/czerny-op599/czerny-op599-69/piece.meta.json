@@ -42,9 +42,10 @@
   ],
   "tags": [
     "czerny-op599",
-    "open-file"
+    "open-file",
+    "print-checked"
   ],
-  "source": "Carl Czerny, Op. 599, No. 69; an open score file from the PDMX dataset (QmcnHx5NQFbrBC7NxcNec9Zn4WcEVxTi9JQc3ZcqtRht3y.mxl), read by the game's reader and not checked against a print",
+  "source": "Carl Czerny, Op. 599, No. 69; an open score file from the PDMX dataset (QmcnHx5NQFbrBC7NxcNec9Zn4WcEVxTi9JQc3ZcqtRht3y.mxl), read by the game's reader; compared bar by bar with the Schirmer print of 1893 (IMSLP 105466)",
   "license": "CC0-1.0",
   "generator": {
     "kind": "import",
@@ -54,6 +55,7 @@
       "part": 1,
       "format": "musicxml",
       "file": "QmcnHx5NQFbrBC7NxcNec9Zn4WcEVxTi9JQc3ZcqtRht3y.mxl",
+      "tempoWord": "Allegretto",
       "repeats": "1-8,9-16"
     }
   }

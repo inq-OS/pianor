@@ -28,9 +28,11 @@
   ],
   "tags": [
     "czerny-op599",
-    "machine-read"
+    "machine-read",
+    "hand-corrected",
+    "print-checked"
   ],
-  "source": "Carl Czerny, Op. 599, No. 9; read by machine (Audiveris) from the typeset edition on IMSLP (#856415), pages 1-5, and not checked against a print",
+  "source": "Carl Czerny, Op. 599, No. 9; read by machine (Audiveris) from the typeset edition on IMSLP (#856415), pages 1-5; compared bar by bar with the Schirmer print of 1893 (IMSLP 105466) and corrected to it",
   "license": "CC0-1.0",
   "generator": {
     "kind": "import",

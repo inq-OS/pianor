@@ -55,9 +55,10 @@
     "exercise"
   ],
   "tags": [
-    "czerny-op599"
+    "czerny-op599",
+    "print-checked"
   ],
-  "source": "Carl Czerny, Op. 599, No. 30; G. Schirmer, ed. Giuseppe Buonamici (IMSLP #105466); typed from the scan and checked against it bar by bar. LH dotted-half bass notes held under the eighth figures are not typed (the beam's first eighth is the bass note); bar 6 RH 16ths and bar 22 first note unsure",
+  "source": "Carl Czerny, Op. 599, No. 30; G. Schirmer, ed. Giuseppe Buonamici (IMSLP #105466); typed from the scan and compared with it bar by bar twice, by eye and by machine. The unison eighth over the held dotted half of the LH (bars 1-7, 17-23) is typed once, as the held note",
   "license": "public-domain",
   "generator": {
     "kind": "manual",
