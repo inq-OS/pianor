@@ -8,7 +8,8 @@ import { asPrinted } from '../chart/octaveLines.ts';
 import { diatonicIndex, noteName } from '../chart/pitch.ts';
 import type { Chart, ChartNote } from '../chart/schema.ts';
 import { tieLinks } from '../chart/ties.ts';
-import { barIndexAtTick, fullBarTicks, noteLengthOf, pulseTicks, ticksPerBar, type MeterChange } from '../chart/time.ts';
+import { barIndexAtTick, noteLengthOf, pulseTicks, ticksPerBar, type MeterChange } from '../chart/time.ts';
+import { barLeads } from '../chart/shortBars.ts';
 import { handsThings } from './hands.ts';
 import { levelsByThing, MAX_INTERVAL_STEPS, type Ladder } from './ladder.ts';
 
@@ -139,13 +140,9 @@ function findValues(chart: Chart, notes: readonly ChartNote[], play: Tracks, add
   const tupletName = (t: { actual: number; normal: number }) => (t.actual === 3 && t.normal === 2 ? 'triplet' : `tuplet ${t.actual}:${t.normal}`);
   const lengthName = (ticks: number) => noteLengthOf(ticks) ?? `of ${ticks} ticks`;
   const meterAt = (tick: number): MeterChange => [...chart.meterMap].reverse().find((m) => m.tick <= tick) ?? chart.meterMap[0]!;
-  const full = fullBarTicks(chart.meterMap);
-  // Where a note sits against the pulse: counted from its bar's start, or back from the end of a pick-up bar.
-  const intoPulse = (bar: number, tick: number, pulse: number) => {
-    const span = chart.bars[bar]!;
-    const from = bar === 0 && span.endTick - span.startTick < full ? span.endTick - full : span.startTick;
-    return (tick - from) % pulse;
-  };
+  const leads = barLeads(chart);
+  // Where a note sits against the pulse: counted from its bar's start, or back from the end of a pick-up or of the second half of a bar.
+  const intoPulse = (bar: number, tick: number, pulse: number) => (tick - chart.bars[bar]!.startTick + leads[bar]!) % pulse;
   const continued = new Set([...tieLinks(chart, new Set(play.keys())).continuations].map((i) => chart.notes[i]!));
   const indexOf = new Map(chart.notes.map((n, i) => [n, i]));
 

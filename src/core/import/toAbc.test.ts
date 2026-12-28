@@ -342,7 +342,7 @@ describe('what a piano plays where the subset has no sign (ft_Y_04.AC31)', () =>
     const notes = [v(1, 0, 1920, 60), v(1, 1920, 480, 62), v(1, 2400, 1440, 64), v(1, 3840, 1920, 65)].map((n, i) => ({ ...n, bar: i }));
     const out = write({ ...four, bars, notes });
     expect(out.abc).toContain('C8 | z6 D2 | E6 z2 | F8 |]');
-    expect(out.warnings).toEqual(['bar 2 is shorter than the others: it is written as a whole bar with rests in front', 'bar 3 is shorter than the others: it is written as a whole bar with rests after it']);
+    expect(out.warnings).toEqual(['bar 2 is shorter than the others: it is written as a whole bar with rests in front', 'bar 2 is shorter than the others: it is written as a whole bar with rests after it']);
   });
 });
 

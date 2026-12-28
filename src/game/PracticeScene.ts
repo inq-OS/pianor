@@ -9,7 +9,7 @@ import { songChords } from '../core/backing/songBand';
 import { hasBacking } from '../core/backing/songBacking';
 import type { BackingTrack } from '../core/backing/track';
 import type { NamedChord } from '../core/layout/chordLine';
-import { firstPrintedBar, isChordSymbol, isSection, MS_PER_MINUTE, sectionHasNotes, sliceChart, writtenNotes, type Chart } from '../core/chart';
+import { isChordSymbol, isSection, MS_PER_MINUTE, printedBar, printedNumbers, sectionHasNotes, sliceChart, writtenNotes, type BarNumbering, type Chart } from '../core/chart';
 import { backFromAway, followedPercent, playMeasure, type PlayedOnset } from '../core/progression/playXp';
 import { sharePercent } from '../core/text/sharePercent';
 import { pieceTitle } from '../core/text/pieceTitle';
@@ -50,7 +50,6 @@ import { PLAY_CHOICES, choiceSettings, followsPlayer, playChoiceOf, type PlayCho
 import { barAtPoint } from '../core/layout/barPick';
 import { TAP_SLIP } from '../core/layout/bubble';
 import { WHEEL_IDLE, wheelTurn, type WheelGesture } from '../core/layout/wheelTurn';
-import { printedBar } from '../core/chart/time';
 import { marksToOffer } from '../core/progression/markedBars';
 import { DEFAULT_RAMP, RAMP_CHOICES, RAMP_MAX_PERCENT, TEMPO_PERCENT, clampTempoPercent, cleanLap, NO_LAPS, lapRulesFor, lapsAfterBreak, nextChoice, nextTarget, rampAfterLap, scrollRamp, slowerOffered, streakAfterLap, streakMark, toggleUnit, type LapRules, type LapStreak, type TempoRamp, type Transport, type MetronomePlan, clickBpm, clickPlan, nextLapStartMs, stepClickOffset } from '../core/transport';
 import { passGrade } from '../core/scoring/grade';
@@ -1996,7 +1995,7 @@ export class PracticeScene extends PixelScene {
 
   /** What typing a bar number needs: the piece's bars, numbered as printed (a pick-up is 0, core_09.AC25). */
   private chordContext(): ChordContext {
-    return { barCount: this.fullChart.bars.length, inSection: this.startData.section !== undefined, firstPrinted: firstPrintedBar(this.fullChart) };
+    return { barCount: this.fullChart.bars.length, inSection: this.startData.section !== undefined, numbers: printedNumbers(this.fullChart) };
   }
 
   private get transport(): Transport | null {
@@ -2963,13 +2962,13 @@ export class PracticeScene extends PixelScene {
     return !this.staffFocus;
   }
 
-  override reportFirstBar(): 0 | 1 {
-    return firstPrintedBar(this.fullChart);
+  override reportNumbers(): BarNumbering {
+    return printedNumbers(this.fullChart);
   }
 
   override reportBar(): number | undefined {
     const bar = this.playSession?.barNow ?? null;
-    return bar === null ? undefined : bar + (this.startData.section?.first ?? 0) + firstPrintedBar(this.fullChart);
+    return bar === null ? undefined : printedBar(this.fullChart, bar + (this.startData.section?.first ?? 0));
   }
 
   /** What is wanted most on the first page of notes: the way out, hear it, again, the tempo; the gear and the on-screen keys last. */
@@ -4541,7 +4540,7 @@ export class PracticeScene extends PixelScene {
     const press = (box: Rect, label: string, onClick: () => void) => make({ ...rectCentre(box), label, tooltip: label, picture: createBitmap(box.w, box.h), onClick });
     for (const { index, box } of row.chips) {
       const chip = chips[index]!;
-      const names = { stage: t(LAYER_NAME[chip.stage]), bar: chip.bar + firstPrintedBar(this.fullChart) };
+      const names = { stage: t(LAYER_NAME[chip.stage]), bar: printedBar(this.fullChart, chip.bar) };
       picture(box, chipShape(box, chip, meter), `chip:${chip.stage}:${chip.bar}:${chip.cleared ? 'cleared' : chip.current ? 'current' : 'open'}`);
       // a cleared chip only says so
       press(box, chip.cleared ? t('grind.chipCleared', names) : t('grind.chip', { ...names, count: chip.count }), () => {

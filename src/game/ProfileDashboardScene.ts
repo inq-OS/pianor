@@ -1,5 +1,5 @@
 import { bandMembers } from '../core/band/persuade';
-import { firstPrintedBar } from '../core/chart';
+import { printedNumbers } from '../core/chart';
 import { playsSongs } from '../core/young/youngPlayer';
 import { conceptRowsLayout } from '../core/layout/conceptRows';
 import { ART_DETAIL } from '../core/layout/frame';
@@ -1222,7 +1222,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
   private verdict(player: string, heard: NonNullable<RoomData['checkup']>, log: PracticeLog, statuses: readonly PieceStatus[]): boolean {
     const chart = contextOf(this).pieces.find(heard.piece)?.chart;
     const expected = statuses.find((s) => s.piece === heard.piece)?.expected;
-    const play = chart === undefined ? null : checkupPlay(log, heard.piece, chart.bars.length, heard.since, DEFAULT_EVALUATION_RULES, firstPrintedBar(chart));
+    const play = chart === undefined ? null : checkupPlay(log, heard.piece, chart.bars.length, heard.since, DEFAULT_EVALUATION_RULES, printedNumbers(chart));
     if (play === null || expected === undefined) return false;
     // heard once: Phaser starts the room with this data again when it is next started with none
     this.heardSince = heard.since;
@@ -2356,7 +2356,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
       // the parent's words start with a capital, as the game's own lines do, however they were typed
       const words = parentText(e.words);
       const chart = mission && contextOf(this).pieces.find(mission.snippet.piece)?.chart;
-      const bars = mission && printedSpan(mission.snippet, chart ? firstPrintedBar(chart) : 1);
+      const bars = mission && printedSpan(mission.snippet, chart ? printedNumbers(chart) : 1);
       const named = bars ? `${words} ${bars.from}-${bars.to}` : words;
       const shown = mission ? `${named} ${goal}` : words;
       const plateW = mission ? measure(drawnText(goal)) + 8 : 0;

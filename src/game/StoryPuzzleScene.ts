@@ -1,5 +1,5 @@
 import type { JudgeEvent, NoteEvent } from '../core/judge';
-import { firstPrintedBar, sliceChart, type Chart } from '../core/chart';
+import { printedNumbers, sliceChart, type Chart } from '../core/chart';
 import { defaultLaneLook, type LaneMark } from '../core/layout/beatLane';
 import { DEFAULT_DURATION_HELP } from '../core/layout/durationHelp';
 import { shownWithPiece } from '../core/learn/view';
@@ -161,7 +161,7 @@ export class StoryPuzzleScene extends PixelScene {
     const whole = sliceChart(this.chart, page.from, page.to);
     return {
       chart: sliceChart(this.chart, line.from, line.to), section: { whole, first: 0 },
-      shown: { ...shownWithPiece(whole, { firstBar: line.from - page.from, lastBar: line.to - page.from }), look: 'dim', numbered: { first: page.from, printed: firstPrintedBar(this.chart) } },
+      shown: { ...shownWithPiece(whole, { firstBar: line.from - page.from, lastBar: line.to - page.from }), look: 'dim', numbered: { first: page.from, printed: printedNumbers(this.chart) } },
     };
   }
 

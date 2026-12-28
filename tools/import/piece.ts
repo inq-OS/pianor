@@ -12,7 +12,7 @@
 import { basename, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { sliceChart, type LevelDefinition } from '../../src/core/chart';
-import { printedBar } from '../../src/core/chart/time';
+import { printedBar } from '../../src/core/chart/shortBars';
 import type { MusicXmlResult } from '../../src/core/import/musicxml';
 import { beginnerArrangement, chordsToKeep, wholeBars } from '../../src/core/import/beginner';
 import { nearCopyLines } from '../../src/core/import/nearCopies';

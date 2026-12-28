@@ -4,7 +4,7 @@
  */
 import { z } from 'zod';
 import type { Chart } from '../chart';
-import { printedBar } from '../chart/time.ts';
+import { printedBar } from '../chart/shortBars.ts';
 import { FINDING_KINDS, findingsOf, type Finding, type FindingKind, type Read } from './findings.ts';
 import { harmonyOf } from './harmony.ts';
 import { soundingOf } from './sounding.ts';
