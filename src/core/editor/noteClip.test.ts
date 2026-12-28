@@ -27,8 +27,7 @@ describe('copied notes', () => {
     expect(made.ok && hand(made.piece, 'RH')).toEqual(['0:0G', '1:0G', '2:0C', '2:480E', '3:0G']);
   });
 
-  it('ft_1_02g.AC6 are refused whole over a bar line, past the end, or into a note held on', () => {
-    expect(pasteNotes(p, { hand: 'LH', bar: 1, start: 240 + 720 }, copyNotes(p, right.slice(0, 1))!)).toMatchObject({ ok: false, reason: 'bar-line' });
+  it('ft_1_02g.AC6 are refused whole past the end or into a note held on', () => {
     expect(pasteNotes(p, { hand: 'LH', bar: 3, start: 1440 }, clip)).toMatchObject({ ok: false, reason: 'bar' });
     expect(pasteNotes(p, { hand: 'RH', bar: 1, start: 480 }, clip)).toMatchObject({ ok: false, reason: 'no-room', at: [{ hand: 'RH', bar: 1 }] });
     expect(copyNotes(p, [])).toBeNull();

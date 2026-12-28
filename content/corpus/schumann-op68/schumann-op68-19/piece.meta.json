@@ -2,7 +2,7 @@
   "id": "schumann-op68-19",
   "title": "Schumann, Op. 68 No. 19",
   "level": 7,
-  "status": "draft",
+  "status": "approved",
   "hands": [
     "RH",
     "LH"
@@ -37,10 +37,10 @@
       ]
     },
     {
-      "name": "Bars 17-21",
+      "name": "Bars 17-20",
       "bars": [
         17,
-        21
+        20
       ]
     }
   ],
@@ -49,9 +49,10 @@
   ],
   "tags": [
     "schumann-op68",
-    "open-file"
+    "open-file",
+    "print-checked"
   ],
-  "source": "Robert Schumann, Album für die Jugend Op. 68, No. 19; an open score file from the PDMX dataset (QmTJXhw9fpnpkvxUQ8n7s1L4zt4CZaBK9LWmjn9A1zmV4T.mxl), read by the game's reader and not checked against a print",
+  "source": "Robert Schumann, Album für die Jugend Op. 68, No. 19; an open score file from the PDMX dataset (QmTJXhw9fpnpkvxUQ8n7s1L4zt4CZaBK9LWmjn9A1zmV4T.mxl), read by the game's reader; compared bar by bar with the first edition (Schuberth, IMSLP 300406), and put right where the print differs",
   "license": "CC0-1.0",
   "generator": {
     "kind": "import",
@@ -60,7 +61,9 @@
       "number": 19,
       "part": 1,
       "format": "musicxml",
-      "file": "QmTJXhw9fpnpkvxUQ8n7s1L4zt4CZaBK9LWmjn9A1zmV4T.mxl"
+      "file": "QmTJXhw9fpnpkvxUQ8n7s1L4zt4CZaBK9LWmjn9A1zmV4T.mxl",
+      "tempoWord": "Nicht schnell",
+      "metronome": 130
     }
   }
 }
