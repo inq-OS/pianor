@@ -134,7 +134,8 @@ const TONES: Readonly<Record<number, (q: Spot, l: Light) => number>> = {
   [MADE.thatch]: thatch,
   [MADE.pier]: (q, l) => pierTop(q, l.light),
   [MADE.pierSide]: (q) => pierSide(q),
-  [MADE.carved]: (q, l) => of(F.crag, (l.dark ? 0.24 : 0.36 + 0.34 * clamp01(q.sun)) + l.rough),
+  // paler than the rock she is hewn from, and than the iron she holds
+  [MADE.carved]: (q, l) => of(F.crag, (l.dark ? 0.44 : 0.62 + 0.3 * clamp01(q.sun)) + l.rough),
   [MADE.pan]: (_, l) => of(F.crag, l.dark ? 0.08 : 0.26),
   [MADE.bed]: (_, l) => of(F.turf, l.light + 2 * l.rough),
   [MADE.cloth]: flagTone,

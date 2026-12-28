@@ -27,6 +27,7 @@ import { paintHut } from '../../src/game/ui/pixel/keri/hutPicture.ts';
 import { hutPalette, hutRuns } from '../../src/game/ui/pixel/keri/hutScene.ts';
 import { smokeFrames } from '../../src/game/ui/pixel/paint/smoke.ts';
 import { INKS as MAP_TOP_INKS } from '../../src/game/ui/pixel/keri/mapTopInks.ts';
+import { MAP_ROOM } from '../../src/game/ui/pixel/keri/mapTopGround.ts';
 import { paintMapTop } from '../../src/game/ui/pixel/keri/mapTopPicture.ts';
 import { mapRuns, paintMap } from '../../src/game/ui/pixel/keri/mapPicture.ts';
 import { BEAM_HALF_TURN_MS, drawBeam } from '../../src/game/ui/pixel/keri/beam.ts';
@@ -157,7 +158,7 @@ export const PICTURES: Record<string, (phase: SkyPhase) => ToolPicture> = {
   // the map's top half drawn anew, not in the game yet; its scroll has colours of its own and lies over it
   'map-top'(phase) {
     const picture = paintMapTop(phase);
-    return { bitmap: laid(picture.frames[0]!, ...picture.clouds), palette: picture.palette, day: MAP_TOP_INKS.at('day'), clouds: picture.clouds.map((c) => c.bitmap), way: MAP_WAY, runs: MAP_TOP_INKS.fine, kinds: SHARED_KINDS, shared: true, moving: [] };
+    return { bitmap: laid(picture.frames[0]!, ...picture.clouds.map((c) => ({ ...c, x: c.x + MAP_ROOM.side, y: c.y + MAP_ROOM.up }))), palette: picture.palette, day: MAP_TOP_INKS.at('day'), clouds: picture.clouds.map((c) => c.bitmap), way: MAP_WAY, runs: Object.fromEntries(Object.entries(MAP_TOP_INKS.fine).filter(([, run]) => run.length > 0)), kinds: { ...SHARED_KINDS, firelit: 'light' }, shared: true, moving: [] };
   },
   knoll(phase) {
     const plan = knollPlan();

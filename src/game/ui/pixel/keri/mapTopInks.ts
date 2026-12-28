@@ -20,9 +20,9 @@ const OWN = {
   hut: [0x2a7462, 0x7cbeb0],
   thatch: [0x6e4a2a, 0xa87c38, 0xd2ac50, 0xe0c88c],
   /** What an open fire lights in the dark: its own light, no hour changes it. */
-  firelit: [0x38361c, 0x6c5828, 0xac8038, 0xe0b458],
+  firelit: [0x38361c, 0x524622, 0x6c5828, 0x826432, 0x9a7836, 0xb08c3e, 0xc8a04c, 0xe0b460],
 } as const;
-export const INKS = scenePalette(OWN, [], { burning: ['firelit'] });
+export const INKS = scenePalette(OWN, [], { burning: ['firelit'], ownSea: true });
 export const R = INKS.run, F = INKS.fine;
 
 /** One tone of a run at `t` (0 dark, 1 light). */

@@ -196,16 +196,18 @@ function pier(b: Build): void {
     along += long;
   }
 }
-/** She who holds the pan, on her boulder (a sprite): her robe, her raised arms, the wide pan. Her height is the pier scene's times one and a half. */
+/** She who holds the fire, on her boulder (a sprite), as on the pier: she looks out to sea, away from the pier, her robe sweeping back, and
+ * holds the fire pan before her as a chalice, both hands at its stem, the pan above her head. `along` her look, `up` from her boulder's top, in metres. */
+const her = (along: number, up: number, across = 0): V3 => add([SPOT.statue[0], 7.6 + up, SPOT.statue[1]], [across - 0.3 * along, 0, -0.95 * along]);
+/** The chalice: how far out before her it stands; and where its fire burns. */
+const CHALICE = 9.2;
+export const PAN_FIRE: V3 = her(CHALICE, 28.4);
 function statue(b: Build): void {
-  const o: V3 = [SPOT.statue[0], 0, SPOT.statue[1]], k = 1.12, r: V3 = [0.34, 0, -0.94];
-  lathe(b, add(o, [0, 7 * k, 0]), ([[4, -1], [3, 3], [1.9, 7.4], [1.8, 9], [2.3, 11], [1, 12.8], [0.8, 13.2]] as const).map(([a, y]): Flat => [a * k, y * k]), MADE.carved, 990, 16);
-  lathe(b, add(o, [0, 20.3 * k, 0]), ([[0.5, 0], [1.4, 0.9], [1.5, 1.9], [0.7, 2.9], [0, 3]] as const).map(([a, y]): Flat => [a * k, y * k]), MADE.carved, 991, 12);
-  for (const g of [-1, 1]) {
-    const p = (side: number, y: number): V3 => add(add(o, mul(r, side * g * k)), [0, y * k, 0]);
-    b.pole([p(1.7, 17.8), p(3.8, 20.2), p(3.4, 25.4)], (t) => (0.95 - 0.3 * t) * k, MADE.carved, 992, 8);
-  }
-  lathe(b, add(o, [0, 25 * k, 0]), ([[1.6, 0], [5.4, 1.3], [6.2, 2.5], [5.4, 2.4], [0, 1.8]] as const).map(([a, y]): Flat => [a * k, y * k]), (i) => (i > 3 ? MADE.ash : MADE.pan), 995, 24);
+  // the robe, swept back from the foot to a narrow waist, the bust over it, and her head on a slim neck
+  b.pole([her(-3, -1), her(-1.8, 4), her(-0.8, 8.5), her(0, 12), her(0.5, 15.2), her(0.2, 17.6)], (t) => [4.4, 3.4, 2.4, 1.7, 2.5, 1.5][Math.round(t * 5)]!, MADE.carved, 990, 14);
+  lathe(b, her(0.5, 17), [[0.9, 0], [0.9, 1.6], [2, 2.6], [2.4, 4.2], [1.9, 5.8], [0, 6.6]], MADE.carved, 991, 12);
+  for (const g of [-1, 1]) b.pole([her(0.8, 16.4, 1.9 * g), her(5, 17 + 0.5 * g, 1.3 * g), her(CHALICE - 0.3, 19 + g, 0.3 * g)], (t) => 1.25 - 0.3 * t, MADE.carved, 992, 8);
+  lathe(b, her(CHALICE, 14.6), [[0, 0], [2.8, 0.1], [2.8, 0.9], [1, 2], [1, 7.8], [2.6, 9], [5.2, 10.8], [6.2, 12.8], [5.6, 12.8], [0, 11.8]], (i) => (i > 8 ? MADE.ash : MADE.pan), 995, 24);
 }
 /** The ring of stones by the shore, its logs round it; the fire is out by day. */
 function firePlace(b: Build): void {

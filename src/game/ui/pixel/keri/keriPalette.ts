@@ -196,11 +196,12 @@ export function lit(hex: Hex, hour: Hour): Hex {
  * light range needs more colours between its tones than the day does). `smooth.sky` is the sky's largest step of
  * lightness where a scene lays its sky without dither or grain (the sky and background should
  * be butter smooth): a run of `MAX_STEP` steps shows its bands then, a run of steps of 3 does not. `smooth.burning` names the own runs that are a light's own colours: no hour changes them and no colour is put between them.
+ * `smooth.ownSea`: the scene paints its water in a run of its own, so the shared sea takes no places.
  */
 export function scenePalette<Own extends string = never, Use extends Material = Material>(
   own: Readonly<Record<Own, readonly Hex[]>> = {} as Record<Own, readonly Hex[]>,
   use: readonly Use[] = MATERIAL_NAMES as Use[],
-  smooth: { sky?: number; burning?: readonly NoInfer<Own>[] } = {},
+  smooth: { sky?: number; burning?: readonly NoInfer<Own>[]; ownSea?: boolean } = {},
 ): ScenePalette<Own, Use> {
   const ownNames = Object.keys(own) as Own[];
   const laid: ((phase: SkyPhase) => readonly Hex[])[] = [];
@@ -224,7 +225,7 @@ export function scenePalette<Own extends string = never, Use extends Material = 
   const hour = (pick: (hour: Hour) => readonly Hex[]) => (phase: SkyPhase): readonly Hex[] => pick(KERI_HOURS[phase]);
   const land = (run: readonly Hex[]) => (phase: SkyPhase): readonly Hex[] => run.map((hex) => lit(hex, KERI_HOURS[phase]));
 
-  const sky = lay(hour((h) => h.sky), true, Math.min(MAX_STEP, smooth.sky ?? MAX_STEP)), cloud = lay(hour((h) => h.cloud), true), sea = lay(hour((h) => h.sea), true);
+  const sky = lay(hour((h) => h.sky), true, Math.min(MAX_STEP, smooth.sky ?? MAX_STEP)), cloud = lay(hour((h) => h.cloud), true), sea = smooth.ownSea ? { tones: [], all: [] } : lay(hour((h) => h.sea), true);
   const foam = lay(hour((h) => [h.foam]), false), lights = lay(hour((h) => h.lights), false);
   const material = {} as Record<Material, { tones: number[]; all: number[] }>;
   for (const name of MATERIAL_NAMES) if (name === 'ink' || use.includes(name as Use)) material[name] = lay(land(MATERIALS[name]), !APART.has(name));

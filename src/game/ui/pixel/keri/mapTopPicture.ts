@@ -8,7 +8,7 @@ import { paintClouds, grown, type SkyCloud } from './kit/clouds.ts';
 import { CLOUDS as SHAPES } from './kit/cloudShapes.ts';
 import { bushAt } from './kit/bushes.ts';
 import { brushOn, type KitBrush } from './kit/kit.ts';
-import { alongShore, bent, inland, landHeight, lineAt, MAP_TOP, MAP_VIEW, offWay, onLand, onPlaza, seaAt, SPOT, SUN, TAIL, upBank, wayAt, type Flat } from './mapTopGround.ts';
+import { alongShore, bent, inland, landHeight, lineAt, MAP_ROOM, MAP_TOP, MAP_VIEW, offWay, onLand, onPlaza, seaAt, SPOT, SUN, TAIL, upBank, wayAt, type Flat } from './mapTopGround.ts';
 import { compass, mapTopScroll, type MapScroll } from './mapTopChart.ts';
 import { F, INKS, of } from './mapTopInks.ts';
 import { MADE, mapTopBuild, SHADELESS } from './mapTopThings.ts';
@@ -25,7 +25,13 @@ import { seaRock } from './seaRock.ts';
  */
 
 type Put = (x: number, y: number, colour: number) => void;
-const { w: W, h: H } = MAP_TOP;
+/**
+ * The picture is painted larger than the part every screen shows (`MAP_TOP`): more sea left and right and more sky above. Columns
+ * and rows count from that part's corner, so `X0` and `Y0` are below nought; `put` and `near` take them so, `cell` is a pixel's place in the picture.
+ */
+const { w: MAIN, h: H } = MAP_TOP, X0 = -MAP_ROOM.side, Y0 = -MAP_ROOM.up, X1 = MAIN + MAP_ROOM.side, W = X1 - X0, ROWS = H - Y0;
+const cell = (x: number, y: number): number => (y - Y0) * W + x - X0;
+const inPicture = (x: number, y: number): boolean => x >= X0 && x < X1 && y >= Y0 && y < H;
 
 export const MAP_TOP_CLOUDS: readonly SkyCloud[] = [
   { at: [186, 26], shape: grown(SHAPES.hook, 0.62, 141) },
@@ -43,11 +49,11 @@ export interface MapTopPicture {
 
 /** How far each pixel lies from the land in the picture, in pixels; a step down counts more, for the sea lies aslant. */
 function offLand(isLand: (i: number) => boolean): Float32Array {
-  const d = new Float32Array(W * H), down = 1.55, askew = 1.85;
+  const d = new Float32Array(W * ROWS), down = 1.55, askew = 1.85;
   for (let i = 0; i < d.length; i++) d[i] = isLand(i) ? 0 : 1e6;
-  const least = (i: number, x: number, y: number, dx: number, dy: number, far: number): void => { const X = x + dx, Y = y + dy; if (X >= 0 && X < W && Y >= 0 && Y < H) d[i] = Math.min(d[i]!, d[Y * W + X]! + far); };
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; least(i, x, y, -1, 0, 1); least(i, x, y, 0, -1, down); least(i, x, y, -1, -1, askew); least(i, x, y, 1, -1, askew); }
-  for (let y = H - 1; y >= 0; y--) for (let x = W - 1; x >= 0; x--) { const i = y * W + x; least(i, x, y, 1, 0, 1); least(i, x, y, 0, 1, down); least(i, x, y, 1, 1, askew); least(i, x, y, -1, 1, askew); }
+  const least = (i: number, x: number, y: number, dx: number, dy: number, far: number): void => { const X = x + dx, Y = y + dy; if (inPicture(X, Y)) d[i] = Math.min(d[i]!, d[cell(X, Y)]! + far); };
+  for (let y = Y0; y < H; y++) for (let x = X0; x < X1; x++) { const i = cell(x, y); least(i, x, y, -1, 0, 1); least(i, x, y, 0, -1, down); least(i, x, y, -1, -1, askew); least(i, x, y, 1, -1, askew); }
+  for (let y = H - 1; y >= Y0; y--) for (let x = X1 - 1; x >= X0; x--) { const i = cell(x, y); least(i, x, y, 1, 0, 1); least(i, x, y, 0, 1, down); least(i, x, y, 1, 1, askew); least(i, x, y, -1, 1, askew); }
   return d;
 }
 
@@ -61,9 +67,9 @@ function shoal(x: number, z: number): { shallow: number; off: number; along: num
 }
 
 function sea(put: Put, off: Float32Array): void {
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const at = seaAt(rayOf(MAP_VIEW, x, y)), i = y * W + x;
-    if (!at) { put(x, y, of(F.sky, 0.72 + 0.3 * smooth(0, 14, y))); continue; }
+  for (let y = Y0; y < H; y++) for (let x = X0; x < X1; x++) {
+    const at = seaAt(rayOf(MAP_VIEW, x, y)), i = cell(x, y);
+    if (!at) { put(x, y, of(F.sky, 0.72 + 0.3 * smooth(0, 14, y) - 0.4 * smooth(0, Y0, y + 7 * (fbm(x / 60, y / 7, 2, 688) - 0.5)))); continue; }
     const d = off[i]! + 3 * (fbm(x / 13, y / 8, 2, 671) - 0.5);
     // the open sea: broad patches of lighter and darker blue, as washes run into each other
     let t = 0.25 + 0.42 * (fbm(x / 80, y / 30, 3, 672) - 0.5) + 0.16 * (fbm(x / 16, y / 5, 2, 673) - 0.5) + 0.1 * smooth(40, 0, y);
@@ -80,9 +86,11 @@ function sea(put: Put, off: Float32Array): void {
     put(x, y, of(F.water, clamp01(t)));
   }
   // the swell's own strokes: a pale dash with a dark one under it, longer toward the viewer
-  for (let n = 0; n < 230; n++) {
-    const x = Math.floor(W * hash2(n, 1, 683)), y = Math.floor(14 + (H - 16) * hash2(n, 2, 683)), i = y * W + x;
-    if (off[i]! < 34) continue;
+  for (let n = 0; n < 230 + 60; n++) {
+    const across = hash2(n, 1, 683), y = Math.floor(14 + (H - 16) * hash2(n, 2, 683));
+    // the last ones lie beside the part every screen shows
+    const x = Math.floor(n < 230 ? MAIN * across : across < 0.5 ? X0 * 2 * across : MAIN + (X1 - MAIN) * (across * 2 - 1));
+    if (off[cell(x, y)]! < 34) continue;
     const at = seaAt(rayOf(MAP_VIEW, x, y));
     if (at && at.x > 90 && at.z < 0 && shoal(at.x, at.z).shallow > 0) continue;
     const long = 3 + Math.round((2 + y / 46) * hash2(n, 3, 683));
@@ -165,7 +173,7 @@ const turfLight = (x: number, z: number, sun: number): number => clamp01(0.49 + 
  */
 function dabs(put: Put, stage: Stage, shaded: (p: V3) => boolean): void {
   for (let y = 60; y < H; y++) for (let k = 0; k < 74; k++) {
-    const x = Math.floor(W * hash2(k, y, 760)), i = y * W + x;
+    const x = Math.floor(MAIN * hash2(k, y, 760)), i = cell(x, y);
     if (stage.made[i] !== MADE.land) continue;
     const u = stage.uv[i * 2]!, v = stage.uv[i * 2 + 1]!;
     if (upBank(u, v) < 1.15 || offWay(u, v) < 1.4 || onPlaza(u, v) < 1.25 || Math.hypot(u - SPOT.fire[0], v - SPOT.fire[1]) < 15) continue;
@@ -173,7 +181,7 @@ function dabs(put: Put, stage: Stage, shaded: (p: V3) => boolean): void {
     // the slope toward the right of the picture tips the stroke
     const tip = Math.max(-1.1, Math.min(1.1, n[2] * 2.4)), long = 3 + Math.round(5 * h(0)), light = cast ? 0.12 : turfLight(u, v, dot(n, SUN)) + 0.34 * (h(1) - 0.42);
     for (let s = 0; s < long; s++) {
-      const t = s / (long - 1) - 0.5, X = x + s, Y = Math.round(y + tip * t * long * 0.6 + 5 * t * t * (0.5 + h(2))), on = (dy: number): boolean => X < W && Y + dy >= 0 && Y + dy < H && stage.made[(Y + dy) * W + X] === MADE.land && Math.abs(stage.far[(Y + dy) * W + X]! - stage.far[i]!) < 14 && upBank(stage.uv[((Y + dy) * W + X) * 2]!, stage.uv[((Y + dy) * W + X) * 2 + 1]!) > 1.05 && offWay(stage.uv[((Y + dy) * W + X) * 2]!, stage.uv[((Y + dy) * W + X) * 2 + 1]!) > 0.6;
+      const t = s / (long - 1) - 0.5, X = x + s, Y = Math.round(y + tip * t * long * 0.6 + 5 * t * t * (0.5 + h(2))), on = (dy: number): boolean => inPicture(X, Y + dy) && stage.made[cell(X, Y + dy)] === MADE.land && Math.abs(stage.far[cell(X, Y + dy)]! - stage.far[i]!) < 14 && upBank(stage.uv[cell(X, Y + dy) * 2]!, stage.uv[cell(X, Y + dy) * 2 + 1]!) > 1.05 && offWay(stage.uv[cell(X, Y + dy) * 2]!, stage.uv[cell(X, Y + dy) * 2 + 1]!) > 0.6;
       if (on(0)) put(X, Y, of(F.turf, clamp01(light)));
       if (on(1) && h(3) > 0.35) put(X, Y + 1, of(F.turf, clamp01(light - 0.24)));
     }
@@ -185,12 +193,12 @@ function outline(stage: Stage, pic: Uint8Array): void {
   const runs = Object.values(F), darkest = new Map<number, number>();
   for (const run of runs) for (const c of run) if (!darkest.has(c)) darkest.set(c, of(run, 0.07));
   const from = pic.slice();
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const i = y * W + x, made = stage.made[i]!;
+  for (let y = Y0; y < H; y++) for (let x = X0; x < X1; x++) {
+    const i = cell(x, y), made = stage.made[i]!;
     if (made <= MADE.land || made === MADE.cloth || made === MADE.pan || made === MADE.walk || made === MADE.rail) continue;
     for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]] as const) {
-      const X = x + dx, Y = y + dy, k = Y * W + X;
-      if (X < 0 || Y < 0 || X >= W || Y >= H || stage.part[k] === stage.part[i]) continue;
+      const X = x + dx, Y = y + dy, k = cell(X, Y);
+      if (!inPicture(X, Y) || stage.part[k] === stage.part[i]) continue;
       const step = stage.far[k]! - stage.far[i]!, same = Math.floor(stage.part[k]! / 10) === Math.floor(stage.part[i]! / 10) && stage.made[k]! > MADE.land;
       if (step > (same ? 1.2 : 0.4)) { pic[i] = darkest.get(from[i]!) ?? from[i]!; break; }
     }
@@ -227,7 +235,7 @@ const HOUSE_ROOM: readonly (readonly [number, number, number])[] = [[43, 12, 26]
 
 /** Paints the top half at an hour. */
 export function paintMapTop(phase: SkyPhase): MapTopPicture {
-  const { things, land } = mapTopBuild(), stage = new Stage(W, H, MAP_VIEW), out = createBitmap(W, H), pic = out.pixels;
+  const { things, land } = mapTopBuild(), stage = new Stage(W, ROWS, { ...MAP_VIEW, cx: MAP_VIEW.cx - X0, cy: MAP_VIEW.cy - Y0 }), out = createBitmap(W, ROWS), pic = out.pixels;
   stage.lay(land.tris);
   stage.lay(things.tris);
   // what the sun does not reach: the same shapes seen from the sun
@@ -235,27 +243,28 @@ export function paintMapTop(phase: SkyPhase): MapTopPicture {
   dark.lay(things.tris.filter((t) => !SHADELESS.has(t.part)));
   dark.lay(land.tris);
   const shaded = (p: V3): boolean => { const s = seen(dark.view, p), x = Math.floor(s[0]), y = Math.floor(s[1]); return x >= 0 && y >= 0 && x < size && y < size && dark.far[y * size + x]! < s[2] - 1.6; };
-  const put: Put = (x, y, c) => { const px = Math.round(x), py = Math.round(y); if (px >= 0 && py >= 0 && px < W && py < H) pic[py * W + px] = c; };
+  const put: Put = (x, y, c) => { const px = Math.round(x), py = Math.round(y); if (inPicture(px, py)) pic[cell(px, py)] = c; };
+  const column = (i: number): number => (i % W) + X0, row = (i: number): number => Math.floor(i / W) + Y0;
   // the water's edge runs between the net's knots: what lies under it is sea
-  for (let i = 0; i < pic.length; i++) if (stage.made[i] === MADE.land && inland(stage.uv[i * 2]!, stage.uv[i * 2 + 1]!) < 0.6 * noise2((i % W) / 5, i / W / 4, 688)) { stage.made[i] = 0; stage.part[i] = 0; stage.far[i] = 1e9; }
+  for (let i = 0; i < pic.length; i++) if (stage.made[i] === MADE.land && inland(stage.uv[i * 2]!, stage.uv[i * 2 + 1]!) < 0.6 * noise2(column(i) / 5, (i / W + Y0 - X0 / W) / 4, 688)) { stage.made[i] = 0; stage.part[i] = 0; stage.far[i] = 1e9; }
   const off = offLand((i) => stage.made[i] !== 0 && stage.at[i * 3 + 1]! < 6 + (stage.made[i] === MADE.land ? 99 : 0));
   sea(put, off);
-  breakers((x, y, c) => { const i = Math.round(y) * W + Math.round(x); if (!stage.made[i]) put(x, y, c); });
+  breakers((x, y, c) => { if (!stage.made[cell(Math.round(x), Math.round(y))]) put(x, y, c); });
   for (let i = 0; i < pic.length; i++) {
     const made = stage.made[i]!;
     if (!made) continue;
     const three = (a: Float32Array): V3 => [a[i * 3]!, a[i * 3 + 1]!, a[i * 3 + 2]!], at = three(stage.at), n = three(stage.n), u = stage.uv[i * 2]!, v = stage.uv[i * 2 + 1]!, cast = shaded(add(at, mul(n, 0.8)));
-    if (made === MADE.land) pic[i] = landTone(u, v, n, cast, i % W, Math.floor(i / W));
+    if (made === MADE.land) pic[i] = landTone(u, v, n, cast, column(i), row(i));
     else pic[i] = thingTone({ made, part: stage.part[i]!, u, v, n, at, sun: cast ? Math.min(-0.01, dot(n, SUN)) : dot(n, SUN), lit: mapWindowsLit(phase) });
   }
   dabs(put, stage, shaded);
   outline(stage, pic);
-  const near = (x: number, y: number, far: number): boolean => { const px = Math.round(x), py = Math.round(y); return px >= 0 && py >= 0 && px < W && py < H && stage.far[py * W + px]! > far; };
+  const near = (x: number, y: number, far: number): boolean => { const px = Math.round(x), py = Math.round(y); return inPicture(px, py) && stage.far[cell(px, py)]! > far; };
   rails(put, near);
-  const brush = brushOn(out, INKS, phase, 0.6);
+  const whole = brushOn(out, INKS, phase, 0.6), brush: KitBrush = { ...whole, put, under: (x, y) => whole.under?.(x - X0, y - Y0) };
   stones(put, near);
-  growth(put, near, brush, (x, y) => stage.made[Math.round(y) * W + Math.round(x)] === MADE.land);
-  grain(pic, W, [F.water, F.shoal, F.turf, F.cliff, F.lime, F.crag, F.tin, F.red, F.boards, F.thatch], { seed: 720, strength: 0.27 });
+  growth(put, near, brush, (x, y) => stage.made[cell(Math.round(x), Math.round(y))] === MADE.land);
+  grain(pic, W, [F.water, F.shoal, F.turf, F.cliff, F.lime, F.crag, F.tin, F.red, F.boards, F.thatch], { seed: 720, strength: 0.27, corner: { x: X0, y: Y0 } });
   if (mapFiresBurn(phase)) fireShine(pic, stage);
   compass(put, 588, 322, 24);
   return { palette: INKS.at(phase), frames: [out], clouds: paintClouds(MAP_TOP_CLOUDS, 1, INKS.run.cloud), scroll: mapTopScroll() };

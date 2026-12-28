@@ -11,8 +11,9 @@ import { fbm, noise2 } from '../paint/noise.ts';
 
 export type Flat = readonly [x: number, z: number];
 
-/** The picture, in fine pixels. */
+/** The part of the picture every screen shows, in fine pixels, and what is painted beside and above it for larger windows. */
 export const MAP_TOP = { w: 640, h: 360 } as const;
+export const MAP_ROOM = { side: 80, up: 44 } as const;
 
 /** The drawn shore, round the whole island; its western end lies behind the viewer. */
 const COAST: readonly Flat[] = [
