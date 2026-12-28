@@ -2,9 +2,9 @@
 id: "ft_1_02d"
 title: "Editor extras"
 scope: "Dotted notes and rests; entering notes from the piano; automatic note length; wheel changes the length; finger numbers; BPM on every piece and in the editor"
-effort: "done"
-status: "built: dotted notes and rests, piano entry, automatic length, wheel, BPM, finger numbers, keyboard-only writing, bar editing by key and mouse, reading helps that fade, a second written by touch"
-completeness: 100
+effort: "medium"
+status: "built: dotted notes and rests, piano entry, automatic length, wheel, BPM, finger numbers, keyboard-only writing, bar editing by key and mouse, reading helps that fade, a second written by touch; the edits of one hand and of chosen notes, not yet reached from the screen"
+completeness: 95
 ---
 # ft_1_02d: Editor extras
 
@@ -82,6 +82,8 @@ Part of ft_1_02 (item 7). An author writes dotted notes, enters notes from the E
 - **ft_1_02d.AC62** A bar number is pressed within a staff space to each side of its digits and two spaces above them, never on the staff under it.
 - **ft_1_02d.AC63** Empty bars go in by mouse as by the Insert key: slot 5 of the bubble of an empty place (one bar before it) and of selected bars (as many as are selected, before them); the bar line they come in at is marked while the pointer rests on the option, its picture says how many, up to nine, and it is greyed after the last written bar. `AX-3 provisional:` the slot.
 - **ft_1_02d.AC64** The bubble of a note has, in slot 6, another note beside it: the note a step above, the note a step below, each as long as the note, in the key and sounding with it (`placeBeside`), or a grace note before it (core_09.AC35); its head is shown faint while the pointer rests on the choice, only what can go there is offered, and the new note is selected. So a second is written by touch too. The same menu holds the ornaments and takes a grace note away (core_09.AC109), so the slot always means the same. `AX-3 provisional:` the grace note is one press further for it.
+- **ft_1_02d.AC65** Any notes given change together (`src/core/editor/noteEdits.ts`): sharp, flat or natural, up or down, or taken away. All of them change or none does; they are judged as they stand afterwards, so one never blocks the next; every other note and the rest of the piece stay exactly as they were. The edit gives the notes' new places, so the next edit can take the same ones, or names the notes in the way.
+- **ft_1_02d.AC66** Selected bars can be of one hand (`BarSelection`, `src/core/editor/bars.ts`): copy, cut, clear and move then take that hand only and no bar line moves. A paste over one hand (`pasteHand`, `src/core/editor/handBars.ts`) writes over that hand's bars only, again and again over a longer stretch; a clip of both hands gives that hand's notes, and one of the other hand goes on this staff. It is refused whole when a note does not fit in its new bar.
 
 ## TODO
 
@@ -98,7 +100,8 @@ Work tags ([how-we-work.md](../how-we-work.md)).
 - NEEDS-HUMAN: the feel of the 1 s and 2 s hold steps and of the 150 ms tap on the real EZ-220 (timing unverified, `docs/hardware-notes.md`); also the tablet wheel and touch.
 - NEEDS-HUMAN: how the lasso and the drag-repeat handle feel with a real mouse.
 - IDEA(Later): a bar map for each bar operation (old bar index to new, or removed), a small pure helper beside `bars.ts`, so phrases and tricky spots follow bars through an edit instead of being reset.
-- IDEA(Later): a per-hand bar selection (treble or bass only), and copy and paste buttons for tablets.
+- TODO(R2): the staff's way to AC65 and AC66: pick one hand's bars or some notes by mouse and by key, and copy, cut, paste, clear, move and set sharps or flats on just those. The vim p and bars played again (`writePunch`) then keep to that hand too.
+- IDEA(Later): copy and paste buttons for tablets.
 - NEEDS-HUMAN: the piece maker by touch on an Android tablet: a tap writes on an empty place and selects a note (AC50), a long press opens the bubble, whose Length changes the note.
 - IDEA(Later): the rest of the key table: [ and ] move the note or chord under the cursor an eighth (joining a chord of the same length where it lands), Shift + [ and ] swap it with its neighbour, and a note-level selection (Shift + left or right goes to the length).
 - IDEA: a faint shadow per beat for where the next note would go; deferred until the pick-up setting has been tried.
