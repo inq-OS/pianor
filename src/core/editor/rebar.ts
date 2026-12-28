@@ -175,6 +175,9 @@ export function rebar(piece: EditorPiece, meter: EditorMeter, fromBar = 0): Reba
   const clefed = withClefs(out, (piece.clefs ?? []).map((c) => ({ ...c, ...(c.bar === 0 && c.start === 0 ? {} : placeOf(shape, at(c))) })).filter((c) => c.bar < shape.bars));
   // a repeat runs from the bar its start sign falls in to the bar its end sign closes
   const repeats = repeatsRebarred(repeatsOf(piece), (bar, side) => {
+    // a bar filled up to its line, where a stretch in one time ends, still ends there: the next bar starts on that line
+    const next = side === 'end' && bar + 1 < piece.bars ? placeOf(shape, at({ bar: bar + 1, start: 0 })) : null;
+    if (next?.start === 0 && next.bar > 0) return { bar: next.bar - 1, line: true };
     const place = placeOf(shape, at({ bar, start: side === 'start' ? 0 : barLength(piece, bar) - 1 }));
     return { bar: place.bar, line: side === 'start' ? place.start === 0 : place.start === barLength(shape, place.bar) - 1 };
   }, shape.bars);

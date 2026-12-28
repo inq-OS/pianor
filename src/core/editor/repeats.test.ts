@@ -158,6 +158,11 @@ describe('core_09.AC117 first and second endings in the piece maker', () => {
     expect(shown(rebar(ended({ ...two, repeats: [{ startBar: 0, endBar: 1 }] }, 1), { beats: 4 }).piece)).toEqual(['0-0']);
   });
 
+  it('stay when a stretch in one time takes another and its last bar is filled up to the line they end on', () => {
+    const mixed = { ...eight, meters: [{ bar: 4, beats: 3 as const }], notes: eight.notes.map((n) => (n.bar < 4 ? n : { ...n, length: 'dottedHalf' as const })) };
+    expect(shown(rebar(ended({ ...mixed, repeats: [{ startBar: 0, endBar: 3 }] }, 3), { beats: 3 }, 0).piece)).toEqual(['0-5 [4-5|6-6]']);
+  });
+
   it('that do not fit their repeat in a changed file are left out', () => {
     expect(shown({ ...eight, repeats: [{ startBar: 0, endBar: 3, endings: { first: { startBar: 2, endBar: 2 }, second: { startBar: 6, endBar: 6 } } }] })).toEqual(['0-3']);
   });
