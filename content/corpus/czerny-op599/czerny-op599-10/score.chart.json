@@ -5,7 +5,7 @@
 "title": "Czerny, Op. 599 No. 10",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":120}],
+"tempoMap": [{"tick":0,"bpm":80}],
 "meterMap": [{"tick":0,"num":4,"den":4}],
 "keyMap": [{"tick":0,"fifths":0,"mode":"major"}],
 "tracks": [
@@ -51,7 +51,6 @@
   {"tick":4800,"dur":960,"midi":83,"spelling":{"step":"B","alter":0,"octave":5},"track":"rh","voice":1,"bar":2},
   {"tick":5760,"dur":1920,"midi":60,"spelling":{"step":"C","alter":0,"octave":4},"track":"lh","voice":1,"bar":3},
   {"tick":5760,"dur":1920,"midi":64,"spelling":{"step":"E","alter":0,"octave":4},"track":"lh","voice":1,"bar":3},
-  {"tick":5760,"dur":1920,"midi":67,"spelling":{"step":"G","alter":0,"octave":4},"track":"lh","voice":1,"bar":3},
   {"tick":5760,"dur":1920,"midi":76,"spelling":{"step":"E","alter":0,"octave":5},"track":"rh","voice":1,"bar":3},
   {"tick":5760,"dur":1920,"midi":79,"spelling":{"step":"G","alter":0,"octave":5},"track":"rh","voice":1,"bar":3},
   {"tick":5760,"dur":1920,"midi":84,"spelling":{"step":"C","alter":0,"octave":6},"track":"rh","voice":1,"bar":3},

@@ -5,7 +5,7 @@
 "title": "Czerny, Op. 599 No. 46",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":120}],
+"tempoMap": [{"tick":0,"bpm":100}],
 "meterMap": [{"tick":0,"num":3,"den":8}],
 "keyMap": [{"tick":0,"fifths":0,"mode":"major"}],
 "tracks": [
@@ -359,9 +359,9 @@
   {"tick":22080,"dur":240,"midi":64,"spelling":{"step":"E","alter":0,"octave":4},"track":"lh","voice":1,"bar":30,"articulations":["staccato"]},
   {"tick":22080,"dur":120,"midi":91,"spelling":{"step":"G","alter":0,"octave":6},"track":"rh","voice":1,"bar":30},
   {"tick":22200,"dur":120,"midi":88,"spelling":{"step":"E","alter":0,"octave":6},"track":"rh","voice":1,"bar":30},
-  {"tick":22320,"dur":480,"midi":60,"spelling":{"step":"C","alter":0,"octave":4},"track":"lh","voice":1,"bar":31},
-  {"tick":22320,"dur":480,"midi":64,"spelling":{"step":"E","alter":0,"octave":4},"track":"lh","voice":1,"bar":31},
-  {"tick":22320,"dur":480,"midi":84,"spelling":{"step":"C","alter":0,"octave":6},"track":"rh","voice":1,"bar":31}
+  {"tick":22320,"dur":240,"midi":60,"spelling":{"step":"C","alter":0,"octave":4},"track":"lh","voice":1,"bar":31},
+  {"tick":22320,"dur":240,"midi":64,"spelling":{"step":"E","alter":0,"octave":4},"track":"lh","voice":1,"bar":31},
+  {"tick":22320,"dur":240,"midi":84,"spelling":{"step":"C","alter":0,"octave":6},"track":"rh","voice":1,"bar":31}
 ],
 "rests": [
   {"tick":0,"dur":240,"track":"rh","voice":1,"bar":0},
@@ -376,6 +376,8 @@
   {"tick":14400,"dur":240,"track":"lh","voice":1,"bar":20},
   {"tick":17040,"dur":240,"track":"lh","voice":1,"bar":23},
   {"tick":17280,"dur":240,"track":"rh","voice":1,"bar":24},
+  {"tick":22560,"dur":240,"track":"lh","voice":1,"bar":31},
+  {"tick":22560,"dur":240,"track":"rh","voice":1,"bar":31},
   {"tick":22800,"dur":240,"track":"lh","voice":1,"bar":31},
   {"tick":22800,"dur":240,"track":"rh","voice":1,"bar":31}
 ],

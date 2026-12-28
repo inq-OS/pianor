@@ -42,9 +42,11 @@
   ],
   "tags": [
     "czerny-op599",
-    "open-file"
+    "open-file",
+    "hand-corrected",
+    "print-checked"
   ],
-  "source": "Carl Czerny, Op. 599, No. 63; an open score file from the PDMX dataset (QmWRxYQDfXpXsQj9RbrcVMza6LNZk7PLTYYcXTcZnurZD5.mxl), read by the game's reader and not checked against a print",
+  "source": "Carl Czerny, Op. 599, No. 63; an open score file from the PDMX dataset (QmWRxYQDfXpXsQj9RbrcVMza6LNZk7PLTYYcXTcZnurZD5.mxl), read by the game's reader; compared bar by bar with the Schirmer print of 1893 (IMSLP 105466) and corrected to it",
   "license": "CC0-1.0",
   "generator": {
     "kind": "import",
@@ -54,6 +56,7 @@
       "part": 1,
       "format": "musicxml",
       "file": "QmWRxYQDfXpXsQj9RbrcVMza6LNZk7PLTYYcXTcZnurZD5.mxl",
+      "tempoWord": "Allegro",
       "repeats": "1-8,9-16"
     }
   }
