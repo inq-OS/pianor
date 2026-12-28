@@ -34,7 +34,7 @@ function readSpans(text: string): Span[] | string {
   return spans;
 }
 
-/** `chart` with the repeats `text` names ("1-8,9-16": printed bars, 0 the pick-up; "0-8,8-16": the signs stand inside bar 8, as long before its end as the pick-up). Repeats inside a bar are played out, and so is a D.C. al Fine to bar `fine` beside them. */
+/** `chart` with the repeats `text` names ("1-8,9-16": printed bars, 0 the pick-up; "0-8,8-16": the signs stand inside bar 8, as long before its end as the pick-up; "0-8,9-17": bars 8 and 9 are that bar already cut at the sign). Repeats inside a bar are played out, and so is a D.C. al Fine to bar `fine` beside them. */
 export function withPrintedRepeats(chart: Chart, text: string, fine?: number): PrintedRepeats {
   const no = (reason: string): PrintedRepeats => ({ ok: false, reason });
   const spans = readSpans(text);
