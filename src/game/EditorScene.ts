@@ -140,7 +140,7 @@ const STEP_WIDTH = 16;
 const TIME_CELL = { w: 30, h: 18 } as const;
 const TIME_COLUMNS = 5;
 /** As high as the panel's line leaves room for, for a finger. */
-const TIME_BUTTON_HEIGHT = 17;
+const TIME_BUTTON_HEIGHT = 16;
 /** A meter button of the A time's question. */
 const KEY_WIDTH = 26;
 /** A button with a note or a rest on it. */
@@ -5832,7 +5832,7 @@ export class EditorScene extends PixelScene {
   private ringTimeGroup(group: TimeGroup): void {
     const r = this.timeButtons[group]?.rect;
     this.timeRing?.clear();
-    if (r) this.timeRing?.lineStyle(1, PALETTE[C.goldLight] ?? 0xffffff, 1).strokeRect(r.x - 1.5, r.y - 1.5, r.width + 3, r.height + 3);
+    if (r) this.timeRing?.lineStyle(1, PALETTE[C.goldLight] ?? 0xffffff, 1).strokeRect(r.x - 0.5, r.y - 0.5, r.width + 1, r.height + 1);
   }
 
   /** 2, 3, 4, 6 or 9 in the time panel: that time, as stepping to it would set it. */
