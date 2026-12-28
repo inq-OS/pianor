@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { cardShowing, showsTitle } from './menuCard';
 
 describe('the autoplay finds a piece card by its title', () => {
-  it('takes the whole title, or its start cut with an ellipsis beside a curriculum hat', () => {
+  it('takes the whole title, or its start cut with an ellipsis beside other signs', () => {
     expect(showsTitle('Au Clair de la Lune', 'Au Clair de la Lune')).toBe(true);
     expect(showsTitle('Au Clair de l…', 'Au Clair de la Lune')).toBe(true);
     expect(showsTitle('Au Clair de l', 'Au Clair de la Lune')).toBe(false);
