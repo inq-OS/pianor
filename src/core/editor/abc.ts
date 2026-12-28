@@ -3,10 +3,12 @@
  * same path as every other one (compiler, linter, the game's loader). Pure.
  */
 import { abcBarLine, repeatsOf } from './repeats.ts';
+import { roadMarks } from './road.ts';
 import { tieWritten } from './ties.ts';
 import { graceWritten } from './graces.ts';
 import { ornamentWritten } from './ornaments.ts';
 import { keyChanges, meterChanges } from './changes.ts';
+import { abcRoadSign, atBarStart } from '../chart/roadMap.ts';
 import { ORNAMENT_DECORATION } from '../chart/ornaments.ts';
 import { ARTICULATION_DECORATION } from '../chart/articulations.ts';
 import { SPAN_DECORATION } from '../chart/directions.ts';
@@ -43,6 +45,7 @@ function accidentalOf(alter: Alter, keyAlter: Alter, held: Alter | undefined): s
 function voice(piece: EditorPiece, hand: EditorHand): string {
   const bars: string[] = [];
   const rests = restsFor(piece, hand);
+  const road = hand === handsOf(piece)[0] ? roadMarks(piece) : [];
   // the slurs of this hand, by the onset each starts and ends on: a chord is slurred as a whole (core_09.AC30)
   const written = slursOf(piece).filter((s) => s.hand === hand);
   const opens = new Set(written.map((s) => `${s.from.bar}:${s.from.start}`));
@@ -100,7 +103,9 @@ function voice(piece: EditorPiece, hand: EditorHand): string {
       ...chords,
       ...rests.filter((r) => r.bar === b).map((r) => ({ start: r.start, text: r.length === 'bar' ? 'Z' : `z${ABC_LENGTH[r.length]}` })),
     ].sort((x, y) => x.start - y.start);
-    bars.push(events.map((e) => `${clefs.get(`${b}:${e.start}`) ?? ''}${e.text}`).join(' '));
+    // the signs of the way back round the bar, in the first hand only: one is enough (core_09.AC118)
+    const signs = (starts: boolean) => road.filter((s) => s.bar === b && atBarStart(s.sign) === starts).map((s) => abcRoadSign(s.sign));
+    bars.push([...signs(true), ...events.map((e) => `${clefs.get(`${b}:${e.start}`) ?? ''}${e.text}`), ...signs(false)].join(' '));
   }
   // bar lines with the repeat signs (core_09.AC20)
   const repeats = repeatsOf(piece);

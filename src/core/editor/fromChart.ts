@@ -24,6 +24,8 @@ import {
 import { meterTicks, wholeBarAt, withKeysPerBar, withMetersPerBar } from './changes.ts';
 import { setGraces } from './graces.ts';
 import { toggleOrnament } from './ornaments.ts';
+import { repeatsOf } from './repeats.ts';
+import { roadFromMarks } from './road.ts';
 import { tieTargetOf } from './ties.ts';
 import { lineBetween, lineOver, lineSpan, onsetsBetween, withOctaves, withWedges, type HandLine } from './handLines.ts';
 import { withClefs } from './handClefs.ts';
@@ -364,11 +366,11 @@ class Taker {
   }
 
   repeats(): void {
-    const written = (this.chart.repeats ?? []).filter((r) => r.endBar < this.frame.bars);
-    const repeats = written.filter((r) => !r.endings);
-    if (repeats.length < written.length) this.warnings.push('repeats with first and second endings the piece maker cannot write yet left out: their bars count once, as written');
+    const repeats = repeatsOf({ repeats: this.chart.repeats, bars: this.frame.bars });
     if (repeats.length > 0) this.piece = { ...this.piece, repeats };
-    if (this.chart.roadMap) this.warnings.push('the D.C. or D.S. and its signs the piece maker cannot write yet left out: the bars count once, as written');
+    const road = this.chart.roadMap && roadFromMarks(this.chart.roadMap);
+    if (road && this.frame.bars === this.chart.bars.length) this.piece = { ...this.piece, road };
+    else if (road !== undefined) this.warnings.push('the D.C. or D.S. and its signs left out, one stands inside a bar or past the last bar taken: the bars count once, as written');
     if (this.chart.barRepeats) this.warnings.push('the bar repeat signs the piece maker cannot write yet written out');
   }
 }

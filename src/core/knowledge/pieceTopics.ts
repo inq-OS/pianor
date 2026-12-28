@@ -5,14 +5,26 @@
  * no engine.
  */
 import { z } from 'zod';
+import { factBars, type NumberFact } from '../books/numberFacts';
 import { asPrinted, clefsOf, pickupTicks, staffPosition, type Chart } from '../chart';
 import { difficultyOf, lengthKind } from '../difficulty';
 import type { TopicId } from './topics';
 
+/**
+ * Read as the numbers of the old books are (`factBars`, ft_1_59 rule 12): what the student reads or plays as it stands. What
+ * has to be named (which minor, which inversion, the chromatic scale) stays with the lessons' and recall's own questions: a
+ * play does not show that the student knows it, and would put its recall card off (core_15 rule 4, AX-1).
+ */
+const READ_AS_NUMBERS = [
+  'eighths', 'thirtySeconds', 'doubleDotted', 'syncopation', 'otherTuplets', 'twoAgainstThree', 'oddMeter',
+  'dominantSeventh', 'brokenChords', 'alberti', 'waltz', 'fiveFingers', 'crossing', 'scaleRun', 'longArpeggio',
+] as const satisfies readonly NumberFact[];
+
 /** What a bar can hold, as the table names it: read from the piece analysis and the chart's maps. */
 export const PIECE_FACTS = [
   'notes', 'treble', 'bass', 'bothClefs', 'ledger', 'leaps', 'chords', 'twoVoices', 'accidentals', 'sharpKey', 'flatKey', 'shifts',
-  'handsTogether', 'graces', 'rests', 'dotted', 'ties', 'simpleMeter', 'cutTime', 'compoundMeter', 'pickup', 'tuplets',
+  'handsTogether', 'graces', 'rests', 'dotted', 'ties', 'simpleMeter', 'cutTime', 'compoundMeter', 'pickup', 'tuplets', 'clefChange',
+  ...READ_AS_NUMBERS,
 ] as const;
 export type PieceFact = (typeof PIECE_FACTS)[number];
 
@@ -47,7 +59,7 @@ const COMPOUND = new Set(['6/8', '9/8', '12/8']);
 /**
  * Each bar's facts, by bar index of the chart: from `difficultyOf`'s bar features (notes pressed, skips, five-finger shifts,
  * chords, accidentals, voices, hands together, grace notes) and from the chart itself for the clefs, ledger lines, key,
- * meter, pick-up and the written lengths. Only play tracks count; accompaniment is not read.
+ * meter, pick-up and the written lengths, and what the old books' numbers are read for. Only play tracks count; accompaniment is not read.
  */
 export function barFacts(chart: Chart): ReadonlySet<PieceFact>[] {
   const analysis = difficultyOf(chart);
@@ -108,6 +120,12 @@ export function barFacts(chart: Chart): ReadonlySet<PieceFact>[] {
   clefs.forEach((c, i) => {
     if (c.size > 1) facts[i]!.add('bothClefs');
   });
+  for (const c of chart.clefChanges ?? []) {
+    const at = chart.bars.findIndex((b) => c.tick >= b.startTick && c.tick < b.endTick);
+    if (play.has(c.track)) facts[at]?.add('clefChange');
+  }
+  const read = factBars(chart);
+  for (const fact of READ_AS_NUMBERS) for (const bar of read.get(fact) ?? []) facts[bar]!.add(fact);
   return facts;
 }
 
@@ -136,16 +154,17 @@ function fingerprint(text: string): string {
 }
 
 /**
- * A piece version: its id, its content version and a fingerprint of what the analysis reads (the notes, rests, grace notes,
- * bars, tracks and the meter and key maps), so a piece edited without a new content version (the editor's own) is found again.
+ * A piece version: its id, its content version and a fingerprint of what the analysis reads (the notes with
+ * their fingers, tuplets, rests, grace notes, bars, tracks and the meter and key maps), so a piece edited without a new content version (the editor's own) is found again.
  */
 export function pieceVersionKey(chart: Chart): string {
   const read = {
-    notes: chart.notes.map((n) => [n.tick, n.dur, n.midi, n.spelling.step, n.spelling.alter, n.spelling.octave, n.track, n.voice, n.bar, n.tieNext === true]),
+    notes: chart.notes.map((n) => [n.tick, n.dur, n.midi, n.spelling.step, n.spelling.alter, n.spelling.octave, n.track, n.voice, n.bar, n.tieNext === true, n.finger ?? 0]),
     rests: chart.rests.map((r) => [r.tick, r.dur, r.track, r.voice, r.bar]),
     graces: (chart.graces ?? []).map((g) => [g.tick, g.track, g.voice, g.pitch.midi]),
     bars: chart.bars.map((b) => [b.startTick, b.endTick]),
     tracks: chart.tracks.map((t) => [t.id, t.role, t.hand, t.clef]),
+    tuplets: (chart.tuplets ?? []).map((t) => [t.track, t.voice, t.startTick, t.endTick, t.actual]),
     ...(chart.clefChanges ? { clefs: chart.clefChanges.map((c) => [c.track, c.tick, c.clef]) } : {}),
     meter: chart.meterMap,
     key: chart.keyMap,

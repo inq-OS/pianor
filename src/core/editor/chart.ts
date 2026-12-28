@@ -9,6 +9,7 @@ import { withClefs } from '../chart/clefs';
 import { barLength, barStartTick, bpmOf, gracesOf, handsOf, meterOf, LENGTH_TICKS, restsFor, soundingMidi, tickOf, type EditorNote, type EditorPiece } from './model';
 import { cleanTitle } from './abc';
 import { repeatsOf } from './repeats';
+import { roadMarks } from './road';
 import { octavesOf } from './octaves';
 import { marksWritten } from './marks';
 import { wedgesOf } from './wedges';
@@ -89,6 +90,7 @@ export function toChart(piece: EditorPiece, options: { id: string; level?: numbe
     bars: Array.from({ length: piece.bars }, (_, index) => ({ index, startTick: barStartTick(piece, index), endTick: barStartTick(piece, index) + barLength(piece, index) })),
     phrases: [],
     ...(repeatsOf(piece).length > 0 ? { repeats: repeatsOf(piece) } : {}),
+    ...(piece.road ? { roadMap: roadMarks(piece) } : {}),
     ...(slurs.length > 0 ? { slurs } : {}),
     ...(directions.length > 0 ? { directions } : {}),
     ...(graces.length > 0 ? { graces } : {}),
