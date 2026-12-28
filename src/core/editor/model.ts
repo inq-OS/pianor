@@ -18,6 +18,7 @@ import { keyAtBar, keyChanges, keysPerBar, setKeyFrom, meterAtBar, meterChanges,
 import type { KeyMode } from './key.ts';
 import { clefsPerBar, withClefsPerBar } from './handClefs.ts';
 import { fittedLines, withOctaves, withWedges } from './handLines.ts';
+import { lastBarOf } from './repeats.ts';
 import { fittedSlurs, slurShapeProblem, sortSlurs } from './slurRules.ts';
 
 export type EditorHand = 'RH' | 'LH';
@@ -150,6 +151,8 @@ const editorWedgeSchema = z.object({ hand: z.enum(['RH', 'LH']), kind: z.enum(HA
 /** A clef change (core_09.AC114): from this place on the hand's staff is in `clef`; the notes are kept as they sound. */
 const editorClefSchema = z.object({ hand: z.enum(['RH', 'LH']), bar: z.int().min(0), start: z.int().min(0), clef: z.enum(['treble', 'bass']) });
 
+const barSpan = { startBar: z.int().min(0), endBar: z.int().min(0) };
+
 export const editorPieceSchema = z.object({
   title: z.string().max(TITLE_MAX),
   hands: z.enum(['RH', 'LH', 'both']),
@@ -172,8 +175,8 @@ export const editorPieceSchema = z.object({
    * and no placed rest takes is rest as well (`restsFor`), so a placed rest only matters where the next note goes.
    */
   rests: z.array(placedRestSchema).optional(),
-  /** Repeats (core_09.AC20), written bars played twice; absent in pieces from before, which read as before. */
-  repeats: z.array(z.object({ startBar: z.int().min(0), endBar: z.int().min(0) })).optional(),
+  /** Repeats (core_09.AC20), written bars played twice, with first and second endings where they have them (core_09.AC117); absent in pieces from before, which read as before. */
+  repeats: z.array(z.object({ ...barSpan, endings: z.object({ first: z.object(barSpan), second: z.object(barSpan) }).optional() })).optional(),
   /** Slurs (core_09.AC30); absent in pieces from before, which read as before. Kept fitted to the notes (`settleSlurs`). */
   slurs: z.array(editorSlurSchema).optional(),
   /** Octave lines (core_09.AC110); absent in pieces from before, which read as before. Kept fitted to the notes. */
@@ -797,7 +800,7 @@ export function trimBars(piece: EditorPiece, keep = 1): EditorPiece {
 function lastWrittenBar(piece: EditorPiece): number {
   let last = -1;
   for (const e of [...piece.notes, ...placedRests(piece)]) last = Math.max(last, e.bar);
-  for (const r of piece.repeats ?? []) last = Math.max(last, r.endBar);
+  for (const r of piece.repeats ?? []) last = Math.max(last, lastBarOf(r));
   return last;
 }
 

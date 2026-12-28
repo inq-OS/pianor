@@ -1,5 +1,6 @@
 import { handShiftMap } from '../core/fingering/shifts';
-import { removeRepeatAt, repeatAround, repeatAt } from '../core/editor/repeats';
+import { endingsPreview } from '../core/editor/endingsPreview';
+import { endingsAt, lastBarOf, type EndingsEdit, removeRepeatAt, repeatAround, repeatAt } from '../core/editor/repeats';
 import { mouseAction, wheelAction, type MouseAction, type WheelChanges } from '../core/editor/mouse';
 import { HELP_CARDS, KEY_CAP, KEY_TOUR, type HeldKey, type KeyTourSpot } from '../core/editor/help';
 import { helpGridLayout } from '../core/layout/helpCards';
@@ -4775,15 +4776,22 @@ export class EditorScene extends PixelScene {
       this.barAnchor = hit.bar;
       this.barHand = this.handOf(hit.trackId);
       this.selectSpot(hit);
-      const options = this.placeOptions();
-      // on a rest the author placed, Delete takes the note's Delete slot (ft_1_02d.AC53)
-      const rest = this.restAt({ hand: this.handOf(hit.trackId), bar: hit.bar, start: hit.start });
-      if (rest) options[2] = { label: t('editor.delete'), icon: TOOL_ICONS.trash, shortcut: EDITOR_KEYS.delete.label, onClick: () => this.apply(removeRest(this.piece, rest), null) };
-      return trimSlots(options);
+      return trimSlots(this.spotOptions({ hand: this.handOf(hit.trackId), bar: hit.bar, start: hit.start }));
     }
     if (at === null && (this.selected || this.pick())) return trimSlots(this.noteOptions());
     // More stands on no place: the key's circle has its slot there too
     return trimSlots(this.placeOptions(at === null));
+  }
+
+  /** The options on an empty place; on a rest the author placed, Delete takes the note's Delete slot (ft_1_02d.AC53). */
+  private spotOptions(place: Parameters<EditorScene['restAt']>[0]): (ToolbarItem | null)[] {
+    const options = this.placeOptions(), rest = this.restAt(place);
+    if (!rest) return options;
+    options[2] = { label: t('editor.delete'), icon: TOOL_ICONS.trash, shortcut: EDITOR_KEYS.delete.label, onClick: () => this.apply(removeRest(this.piece, rest), null) };
+    // the repeat it stands in is changed from the slot that removes it (core_09.AC117)
+    const remove = this.removeRepeatItem(place.bar);
+    if (remove) options[6] = this.inRepeatOption(place.bar, [remove]);
+    return options;
   }
 
   /**
@@ -4848,9 +4856,9 @@ export class EditorScene extends PixelScene {
 
   /** What is done to the picked bars as bars: as many empty ones before them, the repeat round them, the other hand, or more of them. */
   private barsOption(sel: BarSelection): ToolbarItem {
-    const insert = this.insertOption(sel.from, sel.to - sel.from + 1), repeat = this.repeatOption();
-    const items = (): MenuItem[] => [...[insert, repeat, this.handsOption(sel), this.widerOption()].map(({ label, icon, fineIcon, tooltip, preview, disabled, onClick }) => ({ label, onPick: onClick, ...(icon ? { icon } : {}), ...(fineIcon ? { fineIcon } : {}), ...(tooltip ? { tooltip } : {}), ...(preview ? { preview } : {}), ...(disabled ? { disabled } : {}) })), ...this.moveItems()];
-    return { label: t('editor.bars'), icon: TOOL_ICONS.insertBars, tooltip: t('editor.bars.tip'), onClick: () => undefined, menu: { items, cell: ITEM_MENU_CELL, columns: 4 + MOVES.length } };
+    const insert = this.insertOption(sel.from, sel.to - sel.from + 1), repeat = this.repeatOption(), endings = this.endingsItems(sel.from, sel.to);
+    const items = (): MenuItem[] => [...[insert, repeat, this.handsOption(sel), this.widerOption()].map(({ label, icon, fineIcon, tooltip, preview, disabled, onClick }) => ({ label, onPick: onClick, ...(icon ? { icon } : {}), ...(fineIcon ? { fineIcon } : {}), ...(tooltip ? { tooltip } : {}), ...(preview ? { preview } : {}), ...(disabled ? { disabled } : {}) })), ...this.moveItems(), ...endings];
+    return { label: t('editor.bars'), icon: TOOL_ICONS.insertBars, tooltip: t('editor.bars.tip'), onClick: () => undefined, menu: { items, cell: ITEM_MENU_CELL, columns: 4 + MOVES.length + endings.length } };
   }
 
   /** The loudness of the selected note: its dynamic, and the wedge that starts on it (core_09.AC111). */
@@ -4981,17 +4989,14 @@ export class EditorScene extends PixelScene {
    * place has the other clef from there on (core_09.AC114).
    */
   private placeOptions(fromMore = false): (ToolbarItem | null)[] {
-    const inRepeat = this.bubbleBar !== null ? repeatAt(this.piece, this.bubbleBar) : null;
-    const bar = this.bubbleBar, place = this.keyCursor;
+    const bar = this.bubbleBar, place = this.keyCursor, remove = bar === null ? null : this.removeRepeatItem(bar);
     return [
       { label: t(`editor.entry.${this.entry}`), icon: this.lengthPicture(this.length), fineIcon: true, onClick: () => undefined, menu: { items: () => this.entryItems(), cell: ITEM_MENU_CELL, columns: 2 } },
       this.pasteOption(),
-      this.repeatOption(),
+      remove && bar !== null ? this.inRepeatOption(bar) : this.repeatOption(),
       ...(bar === null ? [null, null] : this.fromBarOptions(bar)),
       bar === null ? null : this.insertOption(bar, 1),
-      inRepeat && bar !== null
-        ? { label: t('editor.repeat.remove'), icon: TOOL_ICONS.trash, tooltip: t('editor.repeat.remove'), preview: this.barsPreview(inRepeat.startBar, inRepeat.endBar), onClick: () => this.change(removeRepeatAt(this.piece, bar)) }
-        : null,
+      remove && { label: remove.label, icon: TOOL_ICONS.trash, tooltip: remove.label, preview: remove.preview!, onClick: remove.onPick },
       fromMore ? circleItem(() => this.openCircle()) : place && this.clefOption(place, () => turnClef(this.piece, place), 'from'),
     ];
   }
@@ -5032,6 +5037,54 @@ export class EditorScene extends PixelScene {
     // copied notes go in once, so the press itself pastes them: no menu of one choice
     if (this.noteClip) return { label: t('editor.paste'), icon: TOOL_ICONS.paste, tooltip: t('editor.paste.tip'), shortcut: EDITOR_KEYS.paste.label, preview: this.pastePreview(1), onClick: () => this.pasteSelection() };
     return { ...(this.barClip ? {} : { disabled: true }), label: t('editor.paste'), icon: TOOL_ICONS.paste, shortcut: EDITOR_KEYS.paste.label, onClick: () => undefined, menu: { items: () => this.pasteItems(), cell: { w: PASTE_ITEM_WIDTH, h: BAR_BUTTON_HEIGHT }, columns: 3 } };
+  }
+
+  /** The repeat a bar lies in, taken away with its endings (ft_1_02d.AC39); null in none. */
+  private removeRepeatItem(bar: number): MenuItem | null {
+    const r = repeatAt(this.piece, bar), label = t('editor.repeat.remove');
+    return r && { label, icon: TOOL_ICONS.trash, tooltip: label, preview: this.barsPreview(r.startBar, lastBarOf(r)), onPick: () => this.change(removeRepeatAt(this.piece, bar)) };
+  }
+
+  /** Slot 2 on a bar in a repeat (core_09.AC117): a new repeat, or first and second endings from this bar; `more` after them. */
+  private inRepeatOption(bar: number, more: readonly MenuItem[] = []): ToolbarItem {
+    const old = repeatAt(this.piece, bar)!, items = (): MenuItem[] => [
+      { label: t('editor.repeat'), icon: itemPicture('repeat'), fineIcon: true, tooltip: t('editor.repeat.from'), preview: this.barsPreview(old.startBar, lastBarOf(old)), onPick: () => this.pressRepeat(bar) },
+      ...this.endingsItems(bar), ...more,
+    ];
+    return { ...this.repeatOption(), tooltip: t('editor.repeat.menu'), onClick: () => undefined, menu: { items, cell: ITEM_MENU_CELL, columns: 2 + more.length } };
+  }
+
+  /**
+   * First and second endings from a bar, or over the bars picked from it to `to`: lit where they stand, a press taking both away;
+   * greyed with the reason where none can go; none outside a repeat.
+   */
+  private endingsItems(from: number, to?: number): MenuItem[] {
+    const edit = endingsAt(this.piece, from, MAX_BARS, to), item = { label: t('editor.endings'), icon: itemPicture('endings'), fineIcon: true };
+    if (!edit) return [];
+    if (typeof edit === 'string') return [{ ...item, disabled: true, tooltip: t(`editor.endings.why.${edit}`), onPick: () => undefined }];
+    return [{ ...item, active: edit.removes, tooltip: t(edit.removes ? 'editor.endings.remove' : 'editor.endings.tip'), preview: this.endingsGhost(edit), onPick: () => this.change(edit.piece) }];
+  }
+
+  /** The two brackets with their numbers over the bars as they stand, those bars lit; only the brackets, red, where they go: the bars stay. */
+  private endingsGhost(edit: EndingsEdit): (on: boolean) => void {
+    return (on) => {
+      const g = this.itemGhostGraphics(), layout = this.layout;
+      g.clear();
+      if (!on || !layout) return;
+      const S = layout.staffSpace, dot = Math.max(1, S * 0.24), ink = edit.removes ? DEFAULT_THEME.wrong : DEFAULT_THEME.cursor;
+      const { boxes, brackets } = endingsPreview(layout, edit.endings, this.page);
+      if (!edit.removes) for (const b of boxes) g.fillStyle(ink, 0.12).fillRect(b.x1, this.staffTop + b.y1, b.x2 - b.x1, b.y2 - b.y1).lineStyle(1, ink, 0.7).strokeRect(b.x1, this.staffTop + b.y1, b.x2 - b.x1, b.y2 - b.y1);
+      for (const e of brackets) {
+        const y = this.staffTop + e.y;
+        g.lineStyle(Math.max(2, S * 0.14), ink, 0.85).lineBetween(e.x1, y, e.x2, y);
+        if (e.first) g.lineBetween(e.x1, y, e.x1, y + 1.2 * S);
+        if (e.last && e.number === 1) g.lineBetween(e.x2, y, e.x2, y + 1.2 * S);
+        if (!e.first) continue;
+        (DIGITS[String(e.number)] ?? []).forEach((row, ry) => [...row].forEach((on, rx) => {
+          if (on === '#') g.fillStyle(ink, 0.85).fillRect(e.x1 + 0.6 * S + rx * dot, y + 0.3 * S + ry * dot, dot, dot);
+        }));
+      }
+    };
   }
 
   private repeatOption(): ToolbarItem {

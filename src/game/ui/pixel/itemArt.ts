@@ -37,6 +37,8 @@ export type ItemSign =
   | 'repeatEnd'
   /** Both repeat signs on one scrap: the piece maker's one repeat item. */
   | 'repeat'
+  /** First and second endings: the two brackets with their numbers. */
+  | 'endings'
   /** The two loudness wedges, and the menu of a note's loudness: an f over a wedge. */
   | `wedge.${Hairpin}`
   | 'loudness'
@@ -85,6 +87,7 @@ export const ITEM_SIGNS: readonly ItemSign[] = [
   'barMarks',
   'clef.treble',
   'clef.bass',
+  'endings',
 ];
 
 /** The skin of a scrap, dark to light: its torn rim, the grain and the pale body (the sheet's own pale pick). */
@@ -284,6 +287,11 @@ function sign(name: ItemSign): Shape {
       const end = repeat(true);
       return union((x, y) => start(x + 10, y), (x, y) => end(x - 10, y));
     }
+    case 'endings': return union(
+      rect(7, 8, 26, 10), rect(7, 8, 9, 18), rect(24, 8, 26, 18), letters(['.x.', 'xx.', '.x.', '.x.', 'xxx'], 13, 15),
+      rect(30, 8, 49, 10), rect(30, 8, 32, 18), letters(['xx.', '..x', '.x.', 'x..', 'xxx'], 37, 15),
+      rect(27, 14, 29, 34),
+    );
     default: return () => false;
   }
 }

@@ -1748,6 +1748,82 @@ test.describe('piece maker: the left click, the bubble on a note or a rest, and 
     expectNoErrors(errors);
   });
 
+  test('core_09.AC117 first and second endings: from a bar of a repeat, over the selected bars, and away again', async ({ page }) => {
+    const errors = await openGame(page, EDITOR);
+    await openEditor(page);
+    await page.evaluate(() => {
+      const scene = window.__game.scene.getScene('editor') as unknown as { history: { present: { notes: unknown[] } }; change(piece: unknown): void };
+      const tune = ['CEGE', 'DFAF', 'EGCG', 'DGEC', 'CEGC'].flatMap((bar, b) => [...bar].map((step, i) => ({ hand: 'RH', bar: b, start: i * 480, length: 'quarter', step, octave: 4, alter: 0 })));
+      scene.change({ ...scene.history.present, notes: [...tune, ...[0, 1, 2, 3, 4].map((bar) => ({ hand: 'LH', bar, start: 0, length: 'whole', step: 'C', octave: 3, alter: 0 }))], repeats: [{ startBar: 0, endBar: 3 }] });
+    });
+    const brackets = () => page.evaluate(() => {
+      const { layout, chart } = window.__game.scene.getScene('editor') as unknown as { chart: { repeats?: { endings?: { first: { startBar: number; endBar: number }; second: { startBar: number; endBar: number } } }[] }; layout: { endings?: { number: number }[] } };
+      const e = chart.repeats?.[0]?.endings;
+      return [e ? `${e.first.startBar}-${e.first.endBar} ${e.second.startBar}-${e.second.endBar}` : 'none', (layout.endings ?? []).map((g) => g.number).join('')];
+    });
+    await expect.poll(brackets).toEqual(['none', '']);
+    await signShot(page, 'endings-before');
+    const at = (bar: number) => canvasPoint(page, { hand: 'LH', bar, start: 960, step: 'F', octave: 3 });
+    const pointAt = async (label: string) => {
+      const point = await buttonPoint(page, 'editor', await lastButton(page, 'editor', label));
+      await page.mouse.move(point.x, point.y, { steps: 3 });
+      await page.waitForTimeout(500);
+      return point;
+    };
+    const openRepeatMenu = async (bar: number) => {
+      const spot = await at(bar);
+      await page.mouse.click(spot.x, spot.y, { button: 'right' });
+      await clickButton(page, 'editor', await lastButton(page, 'editor', '|: :|'));
+    };
+    // from the last bar of the repeat: it is the first ending, the bar after it the second; shown first
+    await openRepeatMenu(3);
+    let point = await pointAt('First and second ending');
+    await signShot(page, 'endings-menu');
+    expect(await brackets()).toEqual(['none', '']);
+    await page.mouse.click(point.x, point.y);
+    await expect.poll(brackets).toEqual(['3-3 4-4', '12']);
+    await page.mouse.move(5, 5);
+    await page.waitForTimeout(500);
+    await signShot(page, 'endings-done');
+    // in the second ending the same choice takes both away
+    await openRepeatMenu(4);
+    point = await pointAt('First and second ending');
+    await signShot(page, 'endings-remove');
+    await page.mouse.click(point.x, point.y);
+    await expect.poll(brackets).toEqual(['none', '']);
+    // over the selected bars 3 to 5: two bars for the first, one for the second
+    point = await canvasPoint(page, { hand: 'LH', bar: 2, start: 0, step: 'C', octave: 3 });
+    await page.mouse.click(point.x, point.y);
+    point = await at(4);
+    await page.keyboard.down('Shift');
+    await page.mouse.click(point.x, point.y);
+    await page.keyboard.up('Shift');
+    await page.mouse.click(point.x, point.y, { button: 'right' });
+    await clickButton(page, 'editor', await lastButton(page, 'editor', 'Bars'));
+    point = await pointAt('First and second ending');
+    await signShot(page, 'endings-bars');
+    await page.mouse.click(point.x, point.y);
+    await expect.poll(brackets).toEqual(['2-3 4-4', '12']);
+    // on a rest the author placed Delete has slot 2: the repeat's menu stands in slot 6, with its own way to remove it
+    await page.evaluate(() => {
+      const scene = window.__game.scene.getScene('editor') as unknown as { history: { present: { notes: { hand: string; bar: number }[] } }; change(piece: unknown): void };
+      scene.change({ ...scene.history.present, notes: scene.history.present.notes.filter((n) => n.hand === 'RH' || n.bar !== 1), rests: [{ hand: 'LH', bar: 1, start: 0, length: 'half' }] });
+    });
+    await page.keyboard.press('Escape');
+    point = await canvasPoint(page, { hand: 'LH', bar: 1, start: 0, step: 'A', octave: 3 });
+    await page.mouse.click(point.x, point.y, { button: 'right' });
+    await clickButton(page, 'editor', await lastButton(page, 'editor', '|: :|'));
+    await pointAt('Remove this repeat');
+    point = await pointAt('First and second ending');
+    await page.mouse.click(point.x, point.y);
+    await expect.poll(brackets).toEqual(['1-3 4-6', '12']);
+    await page.keyboard.press('Control+KeyZ');
+    await page.keyboard.press('Control+KeyZ');
+    await page.keyboard.press('Control+KeyZ');
+    await expect.poll(brackets).toEqual(['none', '']);
+    expectNoErrors(errors);
+  });
+
   test('core_09.AC114 the other clef: over the selected bars, from a note or an empty place, at the start of a line, and away again', async ({ page }) => {
     const errors = await openGame(page, EDITOR);
     await openEditor(page);
