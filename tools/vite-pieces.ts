@@ -14,6 +14,7 @@ import { BAND_DIR, checkBandTune, listBandTunes } from './piece/band.ts';
 import { contentStyles } from './piece/styles.ts';
 import { approvedNumbers, gameNumber, placedMeta } from './corpus/gameNumber.ts';
 import { bookPlace } from '../src/core/books/place.ts';
+import { LESSON_TIES_FILE, tiesByPiece } from './corpus/lessonTies.ts';
 import { PLACES_FILE, PRIVATE_PLACES_FILE, readPlaces } from './piece/outsidePlaces.ts';
 
 const VIRTUAL_ID = 'virtual:pieces';
@@ -32,6 +33,7 @@ const RESOLVED_ID = `\0${VIRTUAL_ID}`;
  * The approved numbers of the old teaching books (`content/corpus/`, ft_1_59 rule 7) come beside the pieces, as `bookNumbers`:
  * they belong to their book's shelf, so nothing that lists the pieces shows them. A number `content/pieces` already holds
  * (by its id, or by the place its meta names) is left out: one number is one piece, and that one is the student's.
+ * A number of an old book, in either list, carries the lessons it leads to (`lessons`, ft_1_59 rule 12).
  * Each carries whether the staff can draw it (`drawn`), so the game need not lay out the whole book to list it.
  * The page reloads when a piece file changes. The dev server also answers the preview tool's requests (`previewApi.ts`).
  */
@@ -143,6 +145,12 @@ export function piecesPlugin(piecesDir = 'content/pieces', levelsPath = 'content
       const { pieces, omittedIds, diagnostics } = collect();
       const books = collectBooks(pieces);
       diagnostics.push(...books.diagnostics);
+      // the lessons each number of an old book leads to, whichever list holds it (ft_1_59 rule 12)
+      const ties = tiesByPiece([...pieces, ...books.pieces].map((p) => ({ meta: p['meta'] as PieceMeta, chart: p.chart })));
+      for (const p of [...pieces, ...books.pieces]) {
+        const own = ties.get((p['meta'] as PieceMeta).id);
+        if (own) p['lessons'] = own.ties;
+      }
       let advice = 0;
       for (const d of diagnostics) {
         const text = formatDiagnostic(d);
@@ -154,6 +162,7 @@ export function piecesPlugin(piecesDir = 'content/pieces', levelsPath = 'content
       }
       if (advice > 0) this.warn(`${advice} piece advice warning${advice === 1 ? '' : 's'}: \`npm run piece:lint\` lists them`);
       this.addWatchFile(levelsFile);
+      this.addWatchFile(resolve(LESSON_TIES_FILE));
       for (const file of placesFiles) if (existsSync(file)) this.addWatchFile(file);
       // the staff's answer is the same on every machine, and laying out the whole book would hold up the start of the game
       const drawn = (all: typeof pieces) => JSON.stringify(all.map((p) => ({ ...p, drawn: staffDraws(p.chart) })));

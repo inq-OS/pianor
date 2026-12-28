@@ -1,4 +1,4 @@
-// Covers ft_1_02d.AC56, ft_1_02d.AC57, ft_Y_04.AC27, ft_Y_04.AC29, ft_Y_04.AC30, ft_1_02e.AC1, ft_1_02e.AC2, ft_1_02e.AC3, ft_1_02e.AC4, ft_1_02e.AC5, ft_1_02e.AC6, ft_1_02e.AC7, ft_1_02e.AC8, ft_1_02d.AC25, ft_1_02d.AC34, ft_1_02d.AC35, ft_1_02d.AC36, ft_1_02d.AC37, ft_1_02d.AC38, ft_1_02d.AC39, ft_1_02d.AC31, ft_1_02d.AC32, ft_1_02d.AC33, ft_1_29.AC4, ft_1_02d.AC24, ft_1_33.AC1, ft_1_33.AC3, ft_Y_04.AC16, ft_Y_04.AC17, ft_Y_04.AC26, ft_1_02d.AC19, ft_1_02d.AC14, ft_1_02d.AC15, ft_1_02d.AC16, ft_1_02d.AC17, ft_1_02d.AC18, ft_1_02a.AC3, ft_1_02a.AC10, ft_1_02a.AC11, ft_1_02a.AC12, ft_1_02b.AC4, ft_1_02d.AC3, ft_1_02d.AC8, ft_1_02d.AC9, ft_1_02d.AC10, ft_1_02d.AC11, ft_1_02d.AC12, core_09.AC8, core_09.AC35, core_09.AC36, core_09.AC30, ft_1_02a.AC14, ft_1_02a.AC18, ft_1_02g.AC1, ft_1_02g.AC2, ft_1_02g.AC3, ft_1_02g.AC4, ft_1_02g.AC5, ft_1_02g.AC6, ft_1_02g.AC7, ft_1_02g.AC8, ft_1_02g.AC10, ft_1_02g.AC11, ft_1_02g.AC12, ft_1_02g.AC13, ft_1_02g.AC14, ft_1_02g.AC15.
+// Covers ft_1_02d.AC56, ft_1_02d.AC57, ft_Y_04.AC27, ft_Y_04.AC29, ft_Y_04.AC30, ft_1_02e.AC1, ft_1_02e.AC2, ft_1_02e.AC3, ft_1_02e.AC4, ft_1_02e.AC5, ft_1_02e.AC6, ft_1_02e.AC7, ft_1_02e.AC8, ft_1_02d.AC25, ft_1_02d.AC34, ft_1_02d.AC35, ft_1_02d.AC36, ft_1_02d.AC37, ft_1_02d.AC38, ft_1_02d.AC39, ft_1_02d.AC31, ft_1_02d.AC32, ft_1_02d.AC33, ft_1_29.AC4, ft_1_02d.AC24, ft_1_33.AC1, ft_1_33.AC3, ft_Y_04.AC16, ft_Y_04.AC17, ft_Y_04.AC26, ft_1_02d.AC19, ft_1_02d.AC14, ft_1_02d.AC15, ft_1_02d.AC16, ft_1_02d.AC17, ft_1_02d.AC18, ft_1_02a.AC3, ft_1_02a.AC10, ft_1_02a.AC11, ft_1_02a.AC12, ft_1_02b.AC4, ft_1_02d.AC3, ft_1_02d.AC8, ft_1_02d.AC9, ft_1_02d.AC10, ft_1_02d.AC11, ft_1_02d.AC12, core_09.AC8, core_09.AC35, core_09.AC36, core_09.AC30, ft_1_02a.AC14, ft_1_02a.AC18, ft_1_02g.AC1, ft_1_02g.AC2, ft_1_02g.AC3, ft_1_02g.AC4, ft_1_02g.AC5, ft_1_02g.AC6, ft_1_02g.AC7, ft_1_02g.AC8, ft_1_02g.AC10, ft_1_02g.AC11, ft_1_02g.AC12, ft_1_02g.AC13, ft_1_02g.AC14, ft_1_02g.AC15, ft_1_02g.AC16.
 import { readFileSync } from 'node:fs';
 import { PASTE_CONFIRM_MS } from '../../src/core/editor/bars';
 import { musicXmlToChart } from '../../src/core/import/musicxml';
@@ -2588,6 +2588,48 @@ test.describe('slim tool row with menus', () => {
     await page.keyboard.press('Control+ArrowRight');
     await page.keyboard.press('Control+KeyV');
     expect(await page.evaluate(() => (window.__game.scene.getScene('editor').history.present as { wedges?: { from: { bar: number } }[] }).wedges?.map((w) => w.from.bar))).toEqual([0, 2]);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_02g.AC16 a finger, a sign or a loudness is shown on the notes while the pointer rests on it, and gone after', async ({ page }) => {
+    const errors = await openTwoHands(page);
+    const before = await signed(page);
+    const shown = () => page.evaluate(() => {
+      const scene = window.__game.scene.getScene('editor') as unknown as { itemGhost: { commandBuffer: unknown[] } | null; itemGhostTexts: { text: string }[] };
+      return { drawn: (scene.itemGhost?.commandBuffer.length ?? 0) > 0, texts: scene.itemGhostTexts.map((text) => text.text) };
+    });
+    const hover = async (label: string) => {
+      const at = await lastButton(page, 'editor', label);
+      const spot = await page.evaluate((i) => {
+        const canvas = document.querySelector('canvas')!, box = canvas.getBoundingClientRect();
+        const c = (window.__game.scene.getScene('editor') as unknown as { buttons: { screenCenter(): { x: number; y: number } }[] }).buttons[i]!.screenCenter();
+        return { x: box.left + (c.x * box.width) / canvas.width, y: box.top + (c.y * box.height) / canvas.height };
+      }, at);
+      await page.mouse.move(spot.x, spot.y, { steps: 4 });
+    };
+    const c = await point(page, 'RH', 0, 0, 'C', 5), e = await point(page, 'RH', 0, 0, 'E', 5);
+    await dragBox(page, { x: e.x - 25, y: e.y - 25 }, { x: c.x + 25, y: c.y + 25 });
+    await page.mouse.click(c.x, c.y, { button: 'right' });
+    await clickButton(page, 'editor', await lastButton(page, 'editor', 'Fingers'));
+    await hover('4');
+    await expect.poll(async () => (await shown()).texts).toEqual(['4', '4']);
+    await page.keyboard.press('Escape');
+    await expect.poll(async () => (await shown()).texts).toEqual([]);
+    await page.keyboard.press('Escape');
+    // a sign is drawn, not written; nothing is changed by looking
+    await page.mouse.click(e.x, e.y);
+    await page.mouse.click(e.x, e.y, { button: 'right' });
+    await clickButton(page, 'editor', await lastButton(page, 'editor', '='));
+    await hover('b');
+    await expect.poll(shown).toEqual({ drawn: true, texts: [] });
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await page.mouse.click(e.x, e.y);
+    await page.keyboard.press('KeyD');
+    await hover('f');
+    await expect.poll(async () => (await shown()).texts).toEqual(['f']);
+    await page.keyboard.press('Escape');
+    expect(await signed(page)).toEqual(before);
     expectNoErrors(errors);
   });
 

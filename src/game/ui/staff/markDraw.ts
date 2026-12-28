@@ -1,7 +1,8 @@
 import type Phaser from 'phaser';
 import type { Clef } from '../../../core/chart/pitch';
+import { accidentalKind } from '../../../core/layout/accidentals';
 import type { ArticulationGlyph, HairpinGlyph } from '../../../core/layout/staffTypes';
-import { BASS_CLEF_BALL, BASS_CLEF_DOTS, BASS_CLEF_STROKE, TREBLE_CLEF_STROKE } from './glyphs';
+import { ACCIDENTAL_STROKES, BASS_CLEF_BALL, BASS_CLEF_DOTS, BASS_CLEF_STROKE, TREBLE_CLEF_STROKE } from './glyphs';
 
 /**
  * An articulation mark at its place, `S` pixels to a staff space: a staccato dot, a staccatissimo wedge pointing at its head,
@@ -28,6 +29,16 @@ export function drawArticulation(g: Phaser.GameObjects.Graphics, mark: Articulat
     g.arc(x, y + h / 2, w / 2, Math.PI, 2 * Math.PI, false);
     g.strokePath();
     g.fillStyle(color, alpha).fillCircle(x, y + h / 2 - S * 0.12, S * 0.15);
+  }
+}
+
+/** A sharp, flat or natural centred on (cx, cy), drawn from its strokes (`ACCIDENTAL_STROKES`), at `scale` of its size (a grace's is smaller). */
+export function drawAccidental(g: Phaser.GameObjects.Graphics, alter: number, cx: number, cy: number, staffSpace: number, color: number, scale = 1, alpha = 1): void {
+  const S = staffSpace * scale;
+  for (const stroke of ACCIDENTAL_STROKES[accidentalKind(alter)]) {
+    g.lineStyle(Math.max(scale < 1 ? 1.5 : 2, stroke.width * S), color, alpha).beginPath();
+    stroke.points.forEach((p, i) => (i === 0 ? g.moveTo(cx + p.x * S, cy + p.y * S) : g.lineTo(cx + p.x * S, cy + p.y * S)));
+    g.strokePath();
   }
 }
 
