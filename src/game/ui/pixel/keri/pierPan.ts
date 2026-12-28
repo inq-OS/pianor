@@ -6,11 +6,13 @@ import { BOWL, bowlAt } from './pierBelowHer.ts';
 import { fromHer, type Look } from './pierSculpt.ts';
 import { lathe, type Flat } from './plazaBuild.ts';
 
+/** A pan's shape: how high its underside is at `r` metres from its middle, and how far its edge lies under that of the look up from the platform. */
+export interface Dish { at: (r: number) => number; lower: number }
 /** The pan from below: hammered iron in plates round a boss, two rings of rivets, rust that ran down to its lowest place. */
-export function pan(b: Block, look: Look): void {
-  const { w: W, h: H } = look, build = new Build(), stage = new Stage(W, H, look.view), part = ++b.parts, prof: Flat[] = [[0, bowlAt(0)]], mid = fromHer([BOWL.x, 0, BOWL.z]);
-  for (let r = 0.2; r < 2.93; r += 0.13) prof.push([r, bowlAt(r)]);
-  for (const [r, y] of [[2.95, 15.5], [3.06, 15.55], [3.1, 15.7], [3.06, 15.84], [2.9, 15.86]] as const) prof.push([r, y]);
+export function pan(b: Block, look: Look, { at, lower }: Dish = { at: bowlAt, lower: 0 }): void {
+  const { w: W, h: H } = look, build = new Build(), stage = new Stage(W, H, look.view), part = ++b.parts, prof: Flat[] = [[0, at(0)]], mid = fromHer([BOWL.x, 0, BOWL.z]);
+  for (let r = 0.2; r < 2.93; r += 0.13) prof.push([r, at(r)]);
+  for (const [r, y] of [[2.95, 15.5], [3.06, 15.55], [3.1, 15.7], [3.06, 15.84], [2.9, 15.86]] as const) prof.push([r, y - lower]);
   lathe(build, mid, prof, () => 1, 1, 96);
   stage.lay(build.tris, () => false);
   // the light: a little from the upper left, and the sea's own light from below

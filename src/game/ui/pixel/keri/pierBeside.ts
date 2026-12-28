@@ -15,7 +15,7 @@ import { chiselled, type Marks } from './pierChisel.ts';
 import { closeSky, layCarved, rooted, type Carved, type Mass } from './pierClose.ts';
 import { cloth } from './pierCloth.ts';
 import { F, SHARED } from './pierInks.ts';
-import { pan } from './pierPan.ts';
+import { pan, type Dish } from './pierPan.ts';
 import { bar, BESIDE, her, melt, sculpt } from './pierSculpt.ts';
 import { buildPier, openArch, statueShape } from './pierShape.ts';
 import { closed, dryOn, gull, lapped, mirrored, outline, paintSea, seaUnder, shadeOf, sunken, tone } from './pierStage.ts';
@@ -109,14 +109,17 @@ function handShade(b: Block, hands: readonly number[], iron: number): void {
   for (let y = 30; y < 262; y++) for (let x = 200; x < 480; x++) { const i = y * W + x; if (was[i] === iron && [1, 2, 3, 4, 5].some((d) => hands.includes(was[i - d - d * W]!) || hands.includes(was[i - d]!))) { b.tone[i] = Math.min(b.tone[i]!, 0.06); b.iron[i] = 1; } }
 }
 
+/** The pan is a shallow dish: its belly must not hide the far edge from here, or her far hand has nothing to hold that one can see. */
+export const DISH: Dish = { at: (r) => 15.05 - 0.75 * Math.max(0, 1 - (r / 2.93) ** 2), lower: 0.5 };
+
 function carved(): Carved {
   const b = blockAt(0, 0, W, H);
-  pan(b, BESIDE);
-  const pans = b.parts, far = arm(b, [3.36, 14.67, 0.69], her(2.2, 12.35, 0.9), her(1.05, 10.7, 0), FAR_HAND, -0.22), skin = new Set([far]), clothes = new Set<number>();
+  pan(b, BESIDE, DISH);
+  const pans = b.parts, far = arm(b, [2.10, 14.58, 0.90], her(1.85, 12.2, 1.4), her(1.05, 10.7, 0), FAR_HAND, -0.22), skin = new Set([far]), clothes = new Set<number>();
   const beyond = ++b.parts;
   clothes.add(beyond);
   cloth(b, FAR_SLEEVE, [{ at: [[394, 350], [402, 376], [412, 404], [424, 438]], deep: 1.5 }, { at: [[412, 364], [422, 388], [429, 410], [430, 436]], deep: 0.8 }, { at: [[378, 352], [384, 374], [394, 396], [408, 424]], deep: 1.1 }], 0.5, b.parts, { hem: 4 });
-  const near = arm(b, [-2.19, 14.69, 1.74], her(-2.2, 12.35, 0.9), her(-1, 10.7, 0), NEAR_HAND, 0.02);
+  const near = arm(b, [-1.46, 14.61, 1.55], her(-2.2, 12.2, 0.9), her(-1, 10.7, 0), NEAR_HAND, 0.02);
   // her head stands before the far arm, her near arm before her head
   const arms = b.part.slice(), tones = b.tone.slice(), { throat, face } = headAside(b);
   skin.add(throat).add(near);
