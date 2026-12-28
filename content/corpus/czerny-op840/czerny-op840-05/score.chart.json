@@ -5,11 +5,11 @@
 "title": "Czerny, Op. 840 No. 5",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":120}],
+"tempoMap": [{"tick":0,"bpm":100}],
 "meterMap": [{"tick":0,"num":2,"den":4}],
 "keyMap": [
   {"tick":0,"fifths":0,"mode":"major"},
-  {"tick":23040,"fifths":-3,"mode":"major"}
+  {"tick":23040,"fifths":-3,"mode":"minor"}
 ],
 "tracks": [
   {"id":"rh","role":"play","hand":"RH","clef":"treble"},
@@ -133,7 +133,7 @@
   {"tick":6240,"dur":480,"midi":43,"spelling":{"step":"G","alter":0,"octave":2},"track":"lh","voice":2,"bar":6},
   {"tick":6240,"dur":240,"midi":74,"spelling":{"step":"D","alter":0,"octave":5},"track":"rh","voice":1,"bar":6},
   {"tick":6480,"dur":240,"midi":47,"spelling":{"step":"B","alter":0,"octave":2},"track":"lh","voice":1,"bar":6},
-  {"tick":6480,"dur":240,"midi":50,"spelling":{"step":"D","alter":0,"octave":3},"track":"lh","voice":1,"bar":6},
+  {"tick":6480,"dur":240,"midi":53,"spelling":{"step":"F","alter":0,"octave":3},"track":"lh","voice":1,"bar":6},
   {"tick":6480,"dur":60,"midi":79,"spelling":{"step":"G","alter":0,"octave":5},"track":"rh","voice":1,"bar":6},
   {"tick":6540,"dur":60,"midi":77,"spelling":{"step":"F","alter":0,"octave":5},"track":"rh","voice":1,"bar":6},
   {"tick":6600,"dur":60,"midi":76,"spelling":{"step":"E","alter":0,"octave":5},"track":"rh","voice":1,"bar":6},
@@ -280,7 +280,7 @@
   {"tick":14340,"dur":60,"midi":90,"spelling":{"step":"F","alter":1,"octave":6},"track":"rh","voice":1,"bar":14},
   {"tick":14400,"dur":240,"midi":55,"spelling":{"step":"G","alter":0,"octave":3},"track":"lh","voice":2,"bar":15},
   {"tick":14400,"dur":240,"midi":59,"spelling":{"step":"B","alter":0,"octave":3},"track":"lh","voice":1,"bar":15},
-  {"tick":14400,"dur":120,"midi":88,"spelling":{"step":"E","alter":0,"octave":6},"track":"rh","voice":1,"bar":15},
+  {"tick":14400,"dur":120,"midi":91,"spelling":{"step":"G","alter":0,"octave":6},"track":"rh","voice":1,"bar":15},
   {"tick":14520,"dur":120,"midi":86,"spelling":{"step":"D","alter":0,"octave":6},"track":"rh","voice":1,"bar":15},
   {"tick":14640,"dur":120,"midi":83,"spelling":{"step":"B","alter":0,"octave":5},"track":"rh","voice":1,"bar":15},
   {"tick":14760,"dur":120,"midi":79,"spelling":{"step":"G","alter":0,"octave":5},"track":"rh","voice":1,"bar":15},
@@ -587,7 +587,7 @@
   {"tick":35880,"dur":120,"midi":53,"spelling":{"step":"F","alter":0,"octave":3},"track":"lh","voice":1,"bar":37},
   {"tick":36000,"dur":240,"midi":44,"spelling":{"step":"A","alter":-1,"octave":2},"track":"lh","voice":1,"bar":37},
   {"tick":36000,"dur":120,"midi":82,"spelling":{"step":"B","alter":-1,"octave":5},"track":"rh","voice":1,"bar":37},
-  {"tick":36120,"dur":120,"midi":81,"spelling":{"step":"A","alter":0,"octave":5},"track":"rh","voice":1,"bar":37},
+  {"tick":36120,"dur":120,"midi":80,"spelling":{"step":"A","alter":-1,"octave":5},"track":"rh","voice":1,"bar":37},
   {"tick":36240,"dur":120,"midi":79,"spelling":{"step":"G","alter":0,"octave":5},"track":"rh","voice":1,"bar":37},
   {"tick":36360,"dur":120,"midi":77,"spelling":{"step":"F","alter":0,"octave":5},"track":"rh","voice":1,"bar":37},
   {"tick":36480,"dur":120,"midi":43,"spelling":{"step":"G","alter":0,"octave":2},"track":"lh","voice":1,"bar":38},

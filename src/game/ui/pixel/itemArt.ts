@@ -1,6 +1,8 @@
 import { EDITOR_LENGTHS } from '../../../core/editor/model';
 import type { Articulation } from '../../../core/chart/articulations';
 import type { Hairpin } from '../../../core/chart/directions';
+import type { Clef } from '../../../core/chart/pitch';
+import { BASS_CLEF_BALL, BASS_CLEF_DOTS, BASS_CLEF_STROKE, CODA_CROSS, CODA_OVAL, ROAD_WORDS, SEGNO_DOTS, SEGNO_SLASH, SEGNO_STROKE, TREBLE_CLEF_STROKE, type Pt } from '../staff/glyphs';
 import { DYNAMICS, type Dynamic } from '../../../core/chart/dynamics';
 import { createBitmap, type Bitmap } from './bitmap';
 import { iconNameOf, nameIcon } from './iconId';
@@ -20,6 +22,10 @@ import { C } from './palette';
  */
 export const ITEM_SIZE = { width: 56, height: 40 } as const;
 
+/** The signs of a D.C. or a D.S. (core_09.AC118). */
+const ROAD_ITEMS = ['D.C.', 'D.S.', 'segno', 'fine', 'toCoda', 'coda'] as const;
+export type RoadItem = (typeof ROAD_ITEMS)[number];
+
 export type ItemSign =
   | `note.${LengthId}`
   | `rest.${LengthId}`
@@ -35,6 +41,10 @@ export type ItemSign =
   | 'repeatEnd'
   /** Both repeat signs on one scrap: the piece maker's one repeat item. */
   | 'repeat'
+  /** First and second endings: the two brackets with their numbers. */
+  | 'endings'
+  /** The signs of the way back: D.C., D.S., and what they need. */
+  | `road.${RoadItem}`
   /** The two loudness wedges, and the menu of a note's loudness: an f over a wedge. */
   | `wedge.${Hairpin}`
   | 'loudness'
@@ -44,6 +54,8 @@ export type ItemSign =
   | `marked.${'sharp' | 'flat' | 'natural'}`
   /** The menu of the wedges and marks over selected bars: a wedge over a note with its dot. */
   | 'barMarks'
+  /** The clef a hand goes on in. */
+  | `clef.${Clef}`
   /** A scrap with nothing written on it: the dynamic item while the selected note has no mark. */
   | 'blank';
 
@@ -79,6 +91,10 @@ export const ITEM_SIGNS: readonly ItemSign[] = [
   'marked.flat',
   'marked.natural',
   'barMarks',
+  'clef.treble',
+  'clef.bass',
+  'endings',
+  ...ROAD_ITEMS.map((s) => `road.${s}` as const),
 ];
 
 /** The skin of a scrap, dark to light: its torn rim, the grain and the pale body (the sheet's own pale pick). */
@@ -239,9 +255,31 @@ function articulation(kind: Articulation): Shape {
   }
 }
 
+/** The staff's own clefs. */
+function clef(kind: Clef): Shape {
+  const at = (S: number, dx: number, dy: number) => (p: { x: number; y: number }) => [28 + (p.x - dx) * S, 20 + (p.y - dy) * S] as const;
+  if (kind === 'treble') return stroke(TREBLE_CLEF_STROKE.map(at(4.6, 1.35, 3.55)), 1.3);
+  const place = at(9, 1.55, 1.75), [x, y] = place(BASS_CLEF_BALL);
+  return union(stroke(BASS_CLEF_STROKE.map(place), 1.8), ellipse(x, y, BASS_CLEF_BALL.r * 9, BASS_CLEF_BALL.r * 9), ...BASS_CLEF_DOTS.map(place).map(([cx, cy]) => ellipse(cx, cy, 2, 2)));
+}
+
+/** A sign of the way back: the staff's segno or coda, or its words. */
+function road(item: RoadItem): Shape {
+  const at = (x: number, S: number) => (p: Pt) => [x + p.x * S, 20 + p.y * S] as const;
+  const coda = (x: number, S: number) => union(minus(ellipse(x, 20, (CODA_OVAL.width / 2) * S + 1.4, (CODA_OVAL.height / 2) * S + 1.4), ellipse(x, 20, (CODA_OVAL.width / 2) * S - 1.4, (CODA_OVAL.height / 2) * S - 1.4)), ...CODA_CROSS.map((l) => stroke(l.map(at(x, S)), 1.1)));
+  const words = (word: keyof typeof ROAD_WORDS, x: number, zoom: number) => letters(ROAD_WORDS[word].map((row) => row.replaceAll('#', 'x')), x, 20 - 2.5 * zoom, zoom);
+  if (item === 'segno') return union(stroke(SEGNO_STROKE.map(at(28, 15)), 1.8), stroke(SEGNO_SLASH.map(at(28, 15)), 1.2), ...SEGNO_DOTS.map(at(28, 15)).map(([x, y]) => ellipse(x, y, 2, 2)));
+  if (item === 'coda') return coda(28, 16);
+  if (item === 'toCoda') return union(words('To', 7, 2.5), coda(39, 13));
+  if (item === 'fine') return words('Fine', 4, 3);
+  return words(item, 9, 3);
+}
+
 function sign(name: ItemSign): Shape {
   if (name.startsWith('note.')) return note(name.slice(5) as LengthId);
   if (name.startsWith('rest.')) return rest(name.slice(5) as LengthId);
+  if (name.startsWith('clef.')) return clef(name.slice(5) as Clef);
+  if (name.startsWith('road.')) return road(name.slice(5) as RoadItem);
   if (name.startsWith('wedge.')) return wedge(name.slice(6) as Hairpin, 8, 48, 20, 16);
   if (name.startsWith('mark.')) return marked(name.slice(5) as Articulation);
   if (name.startsWith('marked.')) {
@@ -269,6 +307,11 @@ function sign(name: ItemSign): Shape {
       const end = repeat(true);
       return union((x, y) => start(x + 10, y), (x, y) => end(x - 10, y));
     }
+    case 'endings': return union(
+      rect(7, 8, 26, 10), rect(7, 8, 9, 18), rect(24, 8, 26, 18), letters(['.x.', 'xx.', '.x.', '.x.', 'xxx'], 13, 15),
+      rect(30, 8, 49, 10), rect(30, 8, 32, 18), letters(['xx.', '..x', '.x.', 'x..', 'xxx'], 37, 15),
+      rect(27, 14, 29, 34),
+    );
     default: return () => false;
   }
 }
