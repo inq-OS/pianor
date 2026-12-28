@@ -279,6 +279,8 @@ export interface PixelButtonOptions {
   /** A small picture at the left of the label (ft_1_08, `iconArt.ts`); with `iconOnly` the picture alone, centred, for a button too small for its text. */
   icon?: Bitmap;
   iconOnly?: boolean;
+  /** The keyboard's focus shows the tooltip of this button with a label too: a word whose meaning only the tooltip says. */
+  focusTip?: boolean;
   /** With `iconOnly`: the middle of the room the icon is centred in, from the button's left side; its own middle by default (a bookmark's symbol at its ribbon's outer end). */
   iconAt?: number;
   /** The icon is drawn on the fine grid (d110), `ART_DETAIL` pixels to a cell: the piece maker's items in the band's slots (`itemArt.ts`). */
@@ -568,7 +570,7 @@ export class PixelButton {
   }
 
   private unlabelled(): boolean {
-    return this.options.picture !== undefined || this.options.iconOnly === true;
+    return this.options.picture !== undefined || this.options.iconOnly === true || this.options.focusTip === true;
   }
 
   /** The pointer is gone, as when it leaves the canvas: what moving off the button does. */

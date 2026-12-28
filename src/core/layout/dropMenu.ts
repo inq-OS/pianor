@@ -82,3 +82,10 @@ export function listGrid(count: number, cell: { w: number; h: number }, space: {
   const widest = Math.floor((space.width - 2 * pad - (columns - 1) * gap) / columns);
   return { columns, cell: { w: Math.min(cell.w, widest), h: cell.h } };
 }
+
+/** The choice a row on (`by` the choices of a row) or back (`-by`) from `at` of `count`: a short last row gives its last one, and the first and last row end the way. */
+export function rowStep(at: number, by: number, count: number): number {
+  const to = at + by, size = Math.abs(by);
+  if (to < 0) return at;
+  return to < count ? to : Math.floor(at / size) < Math.floor((count - 1) / size) ? count - 1 : at;
+}

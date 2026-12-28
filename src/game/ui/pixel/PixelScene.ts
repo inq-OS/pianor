@@ -8,7 +8,7 @@ import type { PixelView } from '../../../core/layout/pixelView';
 import type { EndKeys } from '../../../core/navigation/pianoNavigation';
 import { planLines, rowTags } from '../../../core/layout/navLines';
 import { rectCentre, type Rect } from '../../../core/layout/rect';
-import { dropMenuLayout } from '../../../core/layout/dropMenu';
+import { dropMenuLayout, rowStep } from '../../../core/layout/dropMenu';
 import { rowTooltipBox } from '../../../core/layout/tooltip';
 import { t, type StringKey } from '../../../core/text/strings';
 import { clipToWidth, fitToWidth, PLATE_MIN_SCALE } from '../../../core/text/clip';
@@ -484,7 +484,7 @@ export abstract class PixelScene extends Phaser.Scene {
   protected visit = 0;
   /** The open drop-down menu, if any: its container and its choices (which are also in `buttons` while it is open). */
   /** The open menu; `ring` and `outer` are the bubble's options and open choices for the arrows, `option` closes the choices back to their option; `previews` are its choices' previews, taken away when it closes (a closing menu sends no pointer-out); `shows` marks what it was opened for, and is told when it closes. */
-  private menu: { container: Phaser.GameObjects.Container; buttons: PixelButton[]; focusBefore: FocusBefore; bubble?: boolean; backpack?: boolean; centre?: { x: number; y: number }; aim?: { x: number; y: number }; reopen?: (focus: string | undefined) => void; ring?: PixelButton[]; /** Of a menu the arrows walk: the choice in use, where they start. */ inUse?: PixelButton; outer?: PixelButton[]; option?: () => void; previews?: ((on: boolean) => void)[]; shows?: (open: boolean) => void; slider?: OpenSlider } | null = null;
+  private menu: { container: Phaser.GameObjects.Container; buttons: PixelButton[]; focusBefore: FocusBefore; bubble?: boolean; backpack?: boolean; centre?: { x: number; y: number }; aim?: { x: number; y: number }; reopen?: (focus: string | undefined) => void; ring?: PixelButton[]; /** Of a menu the arrows walk: the choice in use, where they start. */ inUse?: PixelButton; /** The choices of a row there: up and down move a row. */ columns?: number; outer?: PixelButton[]; option?: () => void; previews?: ((on: boolean) => void)[]; shows?: (open: boolean) => void; slider?: OpenSlider } | null = null;
   /** F1 in the piece maker: every band item with a key shows it in its corner. */
   protected shortcutsShown = false;
   /**
@@ -1539,6 +1539,7 @@ export abstract class PixelScene extends Phaser.Scene {
         ...this.sharpMenu(), ...rectCentre(layout.cells[i]!), label: item.label, iconOnly: item.icon !== undefined || item.drawing !== undefined,
         ...(item.drawing ? { icon: createBitmap(1, 1) } : {}),
         ...(item.icon ? { icon: item.icon } : {}), ...(item.fineIcon ? { fineIcon: true } : {}), ...(item.tooltip ? { tooltip: item.tooltip } : {}), ...(item.keepCase ? { keepCase: true } : {}),
+        ...(options.tapShows && item.tooltip ? { focusTip: true } : {}),
         ...(options.names ? { tooltipAt: (size, screen) => rowTooltipBox({ ...layout.cells[i]!, x: layout.panel.x, w: layout.panel.w }, size, screen) } : {}),
         ...(item.disabled ? { disabled: true } : {}), ...(options.paper ? { look: options.itemLook ?? ('ink' as const) } : {}),
         ...(item.preview ? { onHover: item.preview } : {}),
@@ -1575,7 +1576,7 @@ export abstract class PixelScene extends Phaser.Scene {
       buttons.push(button);
     });
     const inUse = buttons[Math.max(0, items.filter((item) => item !== null).findIndex((item) => item.active === true))];
-    this.menu = { container, buttons, focusBefore: this.focusNow(), previews: items.flatMap((item) => (item?.preview ? [item.preview] : [])), ...(options.shows ? { shows: options.shows } : {}), ...(options.walk && inUse ? { ring: buttons, inUse } : {}) };
+    this.menu = { container, buttons, focusBefore: this.focusNow(), previews: items.flatMap((item) => (item?.preview ? [item.preview] : [])), ...(options.shows ? { shows: options.shows } : {}), ...(options.walk && inUse ? { ring: buttons, inUse, columns: options.columns } : {}) };
     options.shows?.(true);
     this.buttons.push(...buttons);
     if (options.walk === 'keyboard') this.focusOn(inUse);
@@ -2783,7 +2784,9 @@ export abstract class PixelScene extends Phaser.Scene {
       e.stopImmediatePropagation();
       const from = this.focusedButton ?? this.menu?.inUse;
       const at = from ? ring.indexOf(from) : -1;
-      this.focusOn(ring[at < 0 ? 0 : (at + walk + ring.length) % ring.length]);
+      const row = e.key === 'ArrowDown' || e.key === 'ArrowUp' ? this.menu?.columns ?? 1 : 1;
+      const to = row > 1 ? rowStep(at, walk * row, ring.length) : (at + walk + ring.length) % ring.length;
+      this.focusOn(ring[at < 0 ? 0 : to]);
       return true;
     }
     return false;

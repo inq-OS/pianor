@@ -12,7 +12,7 @@ import { tieAll } from '../editor/ties';
 import { setFingers } from '../editor/pick';
 import { emptyPiece, setDynamic, type Edit, type EditorNote, type EditorPiece, type NoteRef } from '../editor/model';
 import { editorStaff } from '../editor/staff';
-import { addedMarks, curvePoints, NO_MARKS, noteMarks, pendingArc, replacedMarks, slurPoints, tiePoints } from './preview';
+import { addedMarks, addedWords, curvePoints, NO_MARKS, noteMarks, pendingArc, replacedMarks, slurPoints, tiePoints } from './preview';
 
 const n = (bar: number, start: number, step: EditorNote['step']): EditorNote => ({ hand: 'RH', bar, start, length: 'quarter', step, octave: 4, alter: 0 });
 /** Right hand: C C E G in bar 0. */
@@ -211,5 +211,19 @@ describe('ft_1_02g.AC16 a sign, a finger or a loudness mark before it is set', (
   it('ft_1_02g.AC16 what is there already shows nothing', () => {
     const { marks, gone } = same(piece, setAlters(piece, piece.notes, 0));
     expect([marks, gone]).toEqual([NO_MARKS, NO_MARKS]);
+  });
+
+  it('core_09.AC119 a new word is shown alone over the staff as it stands, also when it moves its neighbour, and one taken away as it stands now', () => {
+    const drawn = (p: EditorPiece) => ({ chart: toChart(p, { id: 'own-test' }), layout: layoutOf(p) });
+    const one: EditorPiece = { ...piece, notes: [n(0, 0, 'C'), { ...n(0, 480, 'D'), word: 'espressivo' }] };
+    const two: EditorPiece = { ...one, notes: one.notes.map((x, i) => (i === 0 ? { ...x, word: 'ritenuto' } : x)) };
+    const [bare, was, after] = [drawn({ ...one, notes: [n(0, 0, 'C'), n(0, 480, 'D')] }), drawn(one), drawn(two)];
+    expect(after.layout.words!.find((w) => w.text === 'espressivo')!.x).not.toBe(was.layout.words![0]!.x);
+    expect(addedWords(was, after).map((w) => w.text)).toEqual(['ritenuto']);
+    expect(addedWords(after, was)).toEqual([]);
+    expect(addedWords(bare, was, was.layout)).toEqual(was.layout.words);
+    // the staff moves down for its first row of words; the preview stands over the staff where it is
+    const [word] = addedWords(bare, was);
+    expect(word!.y - bare.layout.systems[0]!.topLineY).toBeCloseTo(was.layout.words![0]!.y - was.layout.systems[0]!.topLineY);
   });
 });

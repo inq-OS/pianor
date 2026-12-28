@@ -89,9 +89,9 @@ describe('ft_1_02g.AC9 what is written on and over the notes', () => {
   });
 
   it('ft_1_02g.AC9 the loudness of a chord stays with the notes that stay', () => {
-    const p = piece([note({ dynamic: 'f' }), note({ step: 'E' })]);
+    const p = piece([note({ dynamic: 'f', word: 'dolce' }), note({ step: 'E' })]);
     const next = made(shiftNotes(p, [p.notes[0]!], EIGHTH * 4)).piece;
-    expect(next.notes.map((n) => [n.step, n.start, n.dynamic])).toEqual([['E', 0, 'f'], ['C', 960, undefined]]);
+    expect(next.notes.map((n) => [n.step, n.start, n.dynamic, n.word])).toEqual([['E', 0, 'f', 'dolce'], ['C', 960, undefined, undefined]]);
   });
 
   it('ft_1_02g.AC9 a line follows the end that moves', () => {
