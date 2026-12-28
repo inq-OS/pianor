@@ -82,8 +82,12 @@ test('ft_1_74.AC6 ft_1_74.AC8 ft_1_74.AC9 Kiur offers a reader his tunes, they w
   await waitForScene(page, 'kiurTunes');
   await expect.poll(() => tune(page), { timeout: 20_000 }).not.toBeNull();
   await shot(page, 'tune');
-  // a page turned is turned back
   const first = (await tune(page))!.id;
+  // Space never skips a tune still to be played (ft_Y_13.AC7)
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(300);
+  expect((await tune(page))?.id).toBe(first);
+  // a page turned is turned back
   await press(page, 'kiurTunes', 'Next tune');
   await expect.poll(async () => (await tune(page))?.id, { timeout: 20_000 }).not.toBe(first);
   // a stray key, once the staff takes keys, does not make the page turned final

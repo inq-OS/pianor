@@ -783,6 +783,8 @@ export class ProfileDashboardScene extends RoomPictureScene {
     } });
     // while an exchange plays, or Kiur or the teacher speaks, the keys are theirs, ahead of the room's keyboard navigation
     this.onWindowKey((e) => {
+      // under an overlay the keys are the overlay's
+      if (this.sys.isPaused()) return;
       if (!this.over?.key(e) && !this.talk?.key(e) && !goesOnBy(e, this.trainer)) return;
       e.preventDefault();
       e.stopImmediatePropagation();

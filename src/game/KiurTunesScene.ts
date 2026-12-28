@@ -6,6 +6,7 @@ import { t } from '../core/text/strings';
 import type { MadeQuestion } from '../core/templates';
 import { dayString } from '../io/teacher/teacherDesk';
 import { madeQuestionsHere } from './adventure/madeQuestions';
+import { goOnByKey } from './adventure/goOnByKey';
 import { contextOf } from './context';
 import { GENERATOR_LADDERS } from './generatorContent';
 import { watchKeyBash } from './practice/bashDoor';
@@ -92,6 +93,8 @@ export class KiurTunesScene extends PixelScene {
     this.riseFrom();
     this.input.keyboard?.on('keydown-ESC', () => this.leave());
     for (const key of ['ENTER', 'SPACE']) this.input.keyboard?.on(`keydown-${key}`, () => { if (this.found) this.leave(); });
+    // no key turns the page of a tune still played, only what was found at the end
+    goOnByKey(this, () => (this.found ? { atEnd: true, press: () => this.leave() } : null));
     watchKeyBash(this, contextOf(this).keyboard, () => this.toRoom());
     this.events.once('shutdown', () => {
       this.keep();
@@ -277,8 +280,8 @@ export class KiurTunesScene extends PixelScene {
   private items(): { back: ToolbarItem; next: ToolbarItem; close: ToolbarItem } {
     return {
       back: { label: t('kiurTunes.back'), icon: TOOL_ICONS.undo, iconOnly: true, tooltip: t('kiurTunes.back'), disabled: !this.run.canTurnBack, onClick: () => this.turnBack() },
-      next: { label: t('kiurTunes.next'), icon: TOOL_ICONS.skip, iconOnly: true, tooltip: t('kiurTunes.next'), disabled: this.now === null, main: true, goesOn: true, onClick: () => this.skip() },
-      close: { label: t('kiurTunes.close'), icon: TOOL_ICONS.tick, iconOnly: true, tooltip: t('kiurTunes.close'), main: true, goesOn: true, onClick: () => this.leave() },
+      next: { label: t('kiurTunes.next'), icon: TOOL_ICONS.skip, iconOnly: true, tooltip: t('kiurTunes.next'), disabled: this.now === null, main: true, onClick: () => this.skip() },
+      close: { label: t('kiurTunes.close'), icon: TOOL_ICONS.tick, iconOnly: true, tooltip: t('kiurTunes.close'), main: true, onClick: () => this.leave() },
     };
   }
 

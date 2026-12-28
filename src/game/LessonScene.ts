@@ -42,6 +42,7 @@ import { LESSON_BOOK_PLAN, LESSON_CATALOG, LESSON_SOURCES, LESSONS, RECALL_CONFI
 import { numberForLesson, openBookNumber, type LessonNumber } from './bookNumber';
 import { startScene } from './scenes';
 import { goBackFrom, type OriginalBookReturn } from './songReturn';
+import { goOnByKey } from './adventure/goOnByKey';
 import { contextOf } from './context';
 import { watchKeyBash } from './practice/bashDoor';
 import { drawMedalClef } from './practice/prizeGlyphs';
@@ -300,6 +301,7 @@ export class LessonScene extends PixelScene {
       if (event.kind === 'on' && event.velocity > 0 && this.run.heardNow()) this.stopSound(event.midi);
       this.answered(this.run.cleanRun(), this.run.press(event));
     });
+    goOnByKey(this, () => (this.run.step() === 'done' && !this.asking ? { atEnd: true, press: () => this.goesOnNow()?.() } : null));
     if (this.preview?.live) {
       this.events.once('shutdown', this.preview.live.onStep((step) => this.goToStep(step)));
       this.events.once('shutdown', this.preview.live.onKeep(() => this.heldTo()));
@@ -407,6 +409,8 @@ export class LessonScene extends PixelScene {
   /** No: the lesson goes on where it was; a watched step plays from its start. */
   private stay(): void {
     this.asking = false;
+    // the question's ring goes with it, so Space goes on in the lesson again
+    this.hideFocus();
     this.takeUp();
   }
 
@@ -1356,8 +1360,8 @@ export class LessonScene extends PixelScene {
     // from memory, in the check, there is nothing to hear: it would be the answer
     const mute = this.run.step() === 'check' && this.run.current()?.memory === true;
     if (!mute && (playing ? earOn(playing, rhythm) : !rhythm)) items.push({ label: t('ear.playAgain'), icon: ICONS.ear, iconOnly: true, tooltip: t('ear.playAgain'), ref: (ear) => this.lightEar(ear), onClick: () => this.listenAgain() });
-    if (this.run.step() === 'show' && this.rhythmNow()) items.push({ label: t('lessons.next'), icon: TOOL_ICONS.play, iconOnly: true, tooltip: t('lessons.next'), main: true, goesOn: true, onClick: () => this.endShow() });
-    if (this.watched() && this.run.step() !== 'show') items.push({ label: t('lessons.next'), icon: TOOL_ICONS.play, iconOnly: true, tooltip: t('lessons.next'), main: true, goesOn: true, onClick: () => this.goOn() });
+    if (this.run.step() === 'show' && this.rhythmNow()) items.push({ label: t('lessons.next'), icon: TOOL_ICONS.play, iconOnly: true, tooltip: t('lessons.next'), main: true, onClick: () => this.endShow() });
+    if (this.watched() && this.run.step() !== 'show') items.push({ label: t('lessons.next'), icon: TOOL_ICONS.play, iconOnly: true, tooltip: t('lessons.next'), main: true, goesOn: this.showing === null, onClick: () => this.goOn() });
     if (this.run.step() === 'done') {
       // a teacher's own lesson is not in the lesson book: the back arrow takes it to the road
       // and one played from the studio is over: Again, or its window is closed

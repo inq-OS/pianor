@@ -12,6 +12,7 @@ import { askLine, keysWaiting, drawGiven, drawRead, LESSON_FINGERS, type WrongNo
 import { LESSONS, TEST_GENERATORS, TEST_SPECS } from './lessonContent';
 import type { TestReturn } from './road/openNode';
 import { startScene } from './scenes';
+import { goOnByKey } from './adventure/goOnByKey';
 import { contextOf } from './context';
 import { C } from './ui/pixel/palette';
 import type { Bitmap } from './ui/pixel/bitmap';
@@ -107,6 +108,7 @@ export class TestScene extends PixelScene {
       }
       this.redraw();
     });
+    goOnByKey(this, () => (this.result ? { atEnd: true, press: () => this.again() } : null));
     super.create();
     if (!this.run) this.back();
   }
@@ -209,7 +211,7 @@ export class TestScene extends PixelScene {
   /** Again, once the test is answered: a new draw of items, nothing lost (core_16.AC5). */
   protected override toolbarItems(): ToolbarItem[] {
     if (!this.result) return [];
-    return [{ label: t('test.again'), icon: TOOL_ICONS.repeat, iconOnly: true, tooltip: t('test.again'), onClick: () => this.again() }];
+    return [{ label: t('test.again'), icon: TOOL_ICONS.repeat, iconOnly: true, tooltip: t('test.again'), goesOn: true, onClick: () => this.again() }];
   }
 
   protected override bandActions(): ToolbarItem[] {

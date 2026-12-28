@@ -148,6 +148,8 @@ test.describe('theory lessons (ft_1_39)', () => {
     await page.keyboard.press('Enter');
     await expect.poll(() => sceneTexts(page, 'lesson')).not.toContain('Leave the lesson?');
     expect((await run(page)).step).toBe('pitfall');
+    // the question's focus is gone with it, so Space goes on in the lesson and presses no hidden button (ft_Y_13.AC7)
+    expect(await page.evaluate(() => (window.__game.scene.getScene('lesson') as unknown as { focusShown: boolean }).focusShown)).toBe(false);
     // ft_1_39.AC7: the number of a done step plays it again, then the lesson goes on where it was
     await clickButton(page, 'lesson', await sceneButton(page, 'lesson', 'Play step 2 again'));
     await expect.poll(async () => (await run(page)).step).toBe('copy');
