@@ -15,11 +15,13 @@ const FOLIO = 11;
 const HEAD = 13;
 /** Along a row from its outer left: the sign of a remark, the number's column up to `number`, the staff, the dots' press at the end. */
 const ROW = { number: 23, staff: 27, dots: 15, gap: 1 } as const;
+/** The line of signs at a played number's foot. */
+const SIGNS = 8;
 /** The most a chapter's row takes on the title page. */
 const CHAPTER_ROW = 17;
 
 /** A row for another book of the stack at the title page's foot. */
-const OTHER_ROW = 15;
+const OTHER_ROW = 20;
 
 /** One number's row on a page. */
 export interface NumberRow {
@@ -31,9 +33,13 @@ export interface NumberRow {
   readonly remarkSign: { readonly x: number; readonly y: number };
   /** Where the number's figures end, and its rows' top. */
   readonly number: { readonly right: number; readonly y: number };
-  /** The medal's centre, under the number. */
-  readonly medal: { readonly x: number; readonly y: number };
+  /** The line of a played number's signs along the row's foot: its first sign, the clef, stands under the number, the others under the staff. */
+  readonly signs: { readonly clef: number; readonly y: number; readonly x: number; readonly end: number };
+  /** The press of the parts of a number in parts, over the lower half of the number's column; it lies over `open`. */
+  readonly parts: Rect;
   readonly staff: Rect;
+  /** The staff of a played number, over the line of its signs. */
+  readonly staffOverSigns: Rect;
   /** The three dots' press, the row's whole height. */
   readonly dots: Rect;
 }
@@ -58,8 +64,10 @@ export function numberPages(book: Rect): { left: NumberPage; right: NumberPage }
           remarkSign: { x: x + 2, y: y + 16 },
           open: { x: x + 9, y, w: dots.x - x - 9, h },
           number: { right: x + ROW.number, y: y + 4 },
-          medal: { x: x + ROW.number - 4, y: y + 20 },
+          signs: { clef: x + ROW.number - 4, y: y + h - SIGNS, x: x + ROW.staff + 2, end: dots.x - 2 },
+          parts: { x: x + 9, y: y + 13, w: ROW.staff - 9, h: h - 13 },
           staff: { x: x + ROW.staff, y, w: dots.x - x - ROW.staff, h },
+          staffOverSigns: { x: x + ROW.staff, y, w: dots.x - x - ROW.staff, h: h - SIGNS },
           dots,
         };
       }),
@@ -93,7 +101,7 @@ export function titlePage(book: Rect, chapters: number, others = 0): TitlePage {
   return {
     centre: left.x + Math.floor(left.w / 2), w: left.w - 2 * INSET,
     composer: at(0.12), title: [at(0.36), at(0.48)], subtitle: at(0.56), opus: at(0.67), learned: at(0.82),
-    others: Array.from({ length: others }, (_, i) => ({ x: left.x + INSET, y: foot - (others - i) * OTHER_ROW, w: left.w - 2 * INSET, h: OTHER_ROW })),
+    others: Array.from({ length: others }, (_, i) => ({ x: left.x + INSET, y: foot - (others - i) * OTHER_ROW, w: left.w - 2 * INSET, h: OTHER_ROW - 2 })),
     chapters: Array.from({ length: chapters }, (_, i) => ({ x: right.x + INSET, y: first + i * h, w: right.w - 2 * INSET, h })),
   };
 }

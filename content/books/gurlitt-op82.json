@@ -7,7 +7,7 @@
   "chapters": [
     { "id": "treble", "from": 1 },
     { "id": "bass", "from": 26 },
-    { "id": "keys", "from": 32 },
+    { "id": "keys", "from": 31 },
     { "id": "shorter", "from": 40 },
     { "id": "grace", "from": 68 },
     { "id": "last", "from": 86 }

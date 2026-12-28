@@ -3152,6 +3152,7 @@ export const strings = {
   'book.unpin': 'No longer first among your pieces',
   'room.books': 'Old piano books',
   'results.book': 'Back to the book',
+  'book.part': 'Part {n} of {of}',
   'book.other': '{composer}, {opus}',
   // the chapters' names are ours: what is new in the notes there
   'book.gurlitt-op82.title': 'The First Steps of the Young Pianist',

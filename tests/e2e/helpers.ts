@@ -126,8 +126,9 @@ export async function toScoreScreen(page: Page): Promise<void> {
     const g = window.__game;
     const active = g.scene.getScenes(true).map((s) => s.scene.key);
     if (active.includes('results')) return true;
-    const practice = g.scene.getScene('practice') as unknown as { pendingPass: unknown };
-    return active.includes('practice') && practice.pendingPass !== null;
+    // on a slow machine the piece has started again by now: its pass is among `passes` then
+    const practice = g.scene.getScene('practice') as unknown as { pendingPass: unknown; passes: unknown[] };
+    return active.includes('practice') && (practice.pendingPass !== null || practice.passes.length > 0);
   });
   if (!(await activeScenes(page)).includes('results')) await page.keyboard.press('Escape');
   await waitForScene(page, 'results');

@@ -13,7 +13,7 @@ it('ft_1_59.AC14 each chapter of Gurlitt Op. 82 starts where its name first hold
   const lasts = (...shares: number[]) => (chart: Chart) => chart.notes.some((n) => shares.includes(n.dur / chart.ppq));
   expect({
     // both hands in the treble clef up to here
-    bass: first((c) => c.tracks.some((t) => t.clef === 'bass')), keys: first((c) => c.keyMap.some((k) => k.fifths !== 0)),
+    bass: first((c) => c.tracks.some((t) => t.clef === 'bass')), keys: first((c) => c.notes.some((n) => n.spelling.alter !== 0)),
     shorter: Math.min(first(lasts(1 / 4)), first(lasts(1 / 3))), grace: first((c) => (c.graces ?? []).length > 0),
   }).toEqual(Object.fromEntries(gurlitt.chapters.filter((c) => !['treble', 'last'].includes(c.id)).map((c) => [c.id, c.from])));
 });

@@ -9,8 +9,8 @@ import { demandOn } from './pieceMap/demand';
 export interface BookStanding {
   /** Each number by what its row shows and opens: of a number in parts, one of them (`partToOpen`). */
   readonly held: ReadonlyMap<number, Piece>;
-  /** Which part that is, from 1 on, and of how many; only for a number in parts. */
-  readonly parts: ReadonlyMap<number, { readonly at: number; readonly of: number }>;
+  /** The parts of a number in parts, in their order, those turned off left out while another is on. */
+  readonly parts: ReadonlyMap<number, readonly { readonly piece: Piece; readonly learned: boolean }[]>;
   readonly learned: ReadonlySet<number>;
   readonly next: number | null;
 }
@@ -21,25 +21,28 @@ const learnedBy = ({ profiles }: Player, { chart }: Piece): boolean => pieceLear
 
 export function bookStanding(player: Player, book: OriginalBook): BookStanding {
   const { pieces, profiles } = player, isOn = ({ chart }: Piece) => profiles.isPieceOn(chart.id);
-  const held = new Map<number, Piece>(), parts = new Map<number, { at: number; of: number }>(), learned = new Set<number>();
+  const held = new Map<number, Piece>(), parts = new Map<number, { piece: Piece; learned: boolean }[]>(), learned = new Set<number>();
   for (const [number, all] of pieces.bookNumbers(book.id)) {
     // a part turned off is passed over while another is on
-    const open = all.some(isOn) ? all.filter(isOn) : all;
-    const piece = open[partToOpen(open.map((p) => ({ learned: learnedBy(player, p), plays: profiles.recordFor(p.chart.id)?.completions ?? 0 })))]!;
-    held.set(number, piece);
-    if (all.length > 1) parts.set(number, { at: all.indexOf(piece) + 1, of: all.length });
-    if (open.every((p) => learnedBy(player, p))) learned.add(number);
+    const open = (all.some(isOn) ? all.filter(isOn) : all).map((piece) => ({ piece, learned: learnedBy(player, piece), plays: profiles.recordFor(piece.chart.id)?.completions ?? 0 }));
+    held.set(number, open[partToOpen(open)]!.piece);
+    if (open.length > 1) parts.set(number, open);
+    if (open.every((p) => p.learned)) learned.add(number);
   }
   // a number turned off keeps its place in the book and is never the next one
   const next = nextNumber([...held].filter(([, p]) => isOn(p)).map(([number, { chart }]) => ({ number, demand: demandOn(chart), learned: learned.has(number) })), profiles.ladderLevels);
   return { held, parts, learned, next };
 }
 
-/** The book a press on the stack opens (`bookToOpen`), `last` the one open last in this visit. */
-export function bookOnTop(player: Player, last?: string): string {
+/** The book open last in this visit and whose it was: another player on the same device does not get it. */
+let last: { readonly player: string; readonly book: string } | null = null;
+export const keepLastBook = ({ profiles }: Player, book: string): void => void (last = { player: profiles.profile.id, book });
+
+/** The book a press on the stack opens (`bookToOpen`). */
+export function bookOnTop(player: Player): string {
   const books = ORIGINAL_BOOKS.map(({ id }) => {
     const pieces = [...player.pieces.bookNumbers(id).values()].flat();
     return { id, inHand: pieces.some((p) => p.chart.id === player.profiles.chosenInHand), learned: pieces.filter((p) => learnedBy(player, p)).length };
   });
-  return bookToOpen(books, last)!;
+  return bookToOpen(books, last?.player === player.profiles.profile.id ? last.book : undefined)!;
 }

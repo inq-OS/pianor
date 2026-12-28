@@ -6,18 +6,17 @@ import { rectCentre, type Rect } from '../core/layout/rect';
 import { staffSpaceLimits } from '../core/layout/canvasSize';
 import { layoutStaff } from '../core/layout/staff';
 import type { StaffLayout } from '../core/layout/staffTypes';
-import { pieceClef } from '../core/learn/route';
 import type { Workset } from '../core/progression/worksets';
 import { MARK } from '../core/text/marks';
 import { isStringKey, t, type StringKey } from '../core/text/strings';
 import { contextOf } from './context';
 import { drawChoicesSlip } from './menu/ChoicesSlip';
 import { INFO_SIZE } from './menu/BookScene';
-import { bookStanding, type BookStanding } from './bookStanding';
+import { bookStanding, keepLastBook, type BookStanding } from './bookStanding';
 import { ORIGINAL_BOOKS, originalBook } from './originalBooks';
 import type { Piece } from './pieceList';
 import { watchKeyBash } from './practice/bashDoor';
-import { clefSpaceFor, drawMedalClef } from './practice/prizeGlyphs';
+import { everPlayed, prizeSigns } from './practice/prizeSigns';
 import { startScene } from './scenes';
 import { INKS } from './ui/lettering/lettering';
 import { createBitmap } from './ui/pixel/bitmap';
@@ -34,6 +33,8 @@ export interface OriginalBookData {
   book: string;
   /** Open it at the page of this number: the student comes back from it. Left out, at the next number, or at the title page with nothing learned yet. */
   number?: number;
+  /** Open it at its title page, whatever is learned: the student came from another book's, where the way back is. */
+  title?: boolean;
 }
 
 /** A chapter's name in the display lettering, as the lesson book's heading (`LessonBookScene`), and the title's; layout cells. AX-3 provisional: the sizes. */
@@ -43,14 +44,14 @@ const TITLE = { xHeight: 7, least: 4 } as const;
 const SCALE = { number: 1.35, learned: 1.6, composer: 1.25, small: 0.85, chapter: 0.8 } as const;
 /** The layout keeps so much bare paper round a staff (cells, across and up): the page has its own, so the staff is laid out that much larger. */
 const BARE = { x: 1.5, y: 1.5 } as const;
-/** The medal under a number, its height. */
-const MEDAL = 9;
-/** The pips of a number in parts. */
-const PIP = { radius: 1.1, step: 3.6 } as const;
+/** The signs of a played number: their size against the piece book's, so all of them fit under a staff, and the room between two. */
+const SIGN = { scale: 0.8, gap: 3 } as const;
+/** How much of a chapter is learned, a line filling up under its numbers. */
+const DONE_LINE = { h: 1.4, under: 2 } as const;
+/** The pips of a number in parts: their size, from one to the next, under their press's top: between the number and its clef. */
+const PIP = { radius: 1.4, step: 4.4, under: 5.5 } as const;
 /** A number shows so many bars at its start, or fewer where its notes would be smaller than `least` layout cells a staff space. AX-3 provisional. */
 const BARS = { most: 4, least: 0.95 } as const;
-/** The game's registry keeps the book open last in this visit here, for the stack in the room. */
-export const LAST_BOOK = 'lastOriginalBook';
 /** How long "not in the game yet" stays by a number that was pressed (ms of wall time). */
 const NOT_HERE_MS = 1500;
 
@@ -97,6 +98,9 @@ export class OriginalBookScene extends PixelScene {
   protected numberButtons = new Map<number, PixelButton>();
   protected moreButtons = new Map<number, PixelButton>();
   protected remarkButtons = new Map<number, PixelButton>();
+  protected partButtons = new Map<number, PixelButton>();
+  /** The part the student turned a number to. */
+  private readonly partOf = new Map<number, number>();
 
   constructor() {
     super('originalBook');
@@ -104,11 +108,12 @@ export class OriginalBookScene extends PixelScene {
 
   init(data: OriginalBookData): void {
     this.book = originalBook(data.book) ?? ORIGINAL_BOOKS[0]!;
-    this.registry.set(LAST_BOOK, this.book.id);
+    keepLastBook(contextOf(this), this.book.id);
+    this.partOf.clear();
     this.spreads = numberSpreads(this.book);
     this.standing = bookStanding(contextOf(this), this.book);
     const { learned, next } = this.standing;
-    const at = data.number ?? (learned.size > 0 ? next : null);
+    const at = data.title ? null : data.number ?? (learned.size > 0 ? next : null);
     this.open = at === null ? 0 : spreadOf(this.book, at);
     this.slipOf = null;
     this.notHere = null;
@@ -153,6 +158,7 @@ export class OriginalBookScene extends PixelScene {
     this.numberButtons.clear();
     this.moreButtons.clear();
     this.remarkButtons.clear();
+    this.partButtons.clear();
     const book = this.bookOnScreen();
     this.openBook(book);
     this.inkWriting = true;
@@ -161,7 +167,7 @@ export class OriginalBookScene extends PixelScene {
     else this.title(book);
     this.bookPager({ page: this.open, pages: this.spreads.length + 1 }, book, (to) => this.turnTo(to));
     this.inkWriting = false;
-    const slip = this.slipOf === null ? undefined : this.standing.held.get(this.slipOf);
+    const slip = this.slipOf === null ? undefined : this.shown(this.slipOf);
     if (slip) this.slip(slip, this.moreButtons.get(this.slipOf!)!);
   }
 
@@ -188,16 +194,11 @@ export class OriginalBookScene extends PixelScene {
     centred(at.opus, this.book.opus, C.umberDark, 1);
     centred(at.learned, `${learned.size} / ${this.book.numbers}`, C.gold, SCALE.learned);
     others.forEach((other, i) => {
-      const row = at.others[i]!, name = t('book.other', { composer: other.composer, opus: other.opus });
-      const text = this.line(0, row.y + Math.floor((row.h - CAP_HEIGHT) / 2), name, row.w - 10, C.white, SCALE.chapter);
-      const wide = text.width * text.scaleX, x = at.centre - wide / 2;
-      const sign = this.label(x - 7, text.y, MARK.late, C.umberDark).setScale(SCALE.chapter);
-      const button = this.button({
-        ...rectCentre(row), width: row.w, height: row.h, label: name, keepCase: true, ownLabel: true, look: 'ink', picture: createBitmap(row.w, row.h),
-        onClick: () => startScene(this, 'originalBook', { book: other.id }),
-      });
-      button.attach(text.setX(x), sign);
-      this.otherBooks.push(button);
+      const row = at.others[i]!, label = t('book.other', { composer: other.composer, opus: other.opus });
+      this.otherBooks.push(this.button({
+        ...rectCentre(row), width: row.w, height: row.h, label, keepCase: true, look: 'ink', inkBox: true, icon: TOOL_ICONS.bookOpen,
+        onClick: () => startScene(this, 'originalBook', { book: other.id, title: true }),
+      }));
     });
     chapters.forEach((chapter, i) => {
       const row = at.chapters[i]!, here = next !== null && next >= chapter.from && next <= chapter.to;
@@ -208,6 +209,8 @@ export class OriginalBookScene extends PixelScene {
       numbers.setX(row.x + row.w - numbers.width * numbers.scaleX - 1);
       const text = this.line(row.x + 6, y, name, numbers.x - row.x - 9, colour, SCALE.chapter);
       const sign = here ? this.label(row.x, y, MARK.late, C.gold) : null;
+      const done = [...learned].filter((n) => n >= chapter.from && n <= chapter.to).length;
+      if (done > 0) this.doneLine(chapter.id, { x: numbers.x, y: y + CAP_HEIGHT + DONE_LINE.under, w: numbers.width * numbers.scaleX }, done / (chapter.to - chapter.from + 1));
       const button = this.button({
         ...rectCentre(row), width: row.w, height: row.h, label: name, keepCase: true, ownLabel: true, look: 'ink', picture: createBitmap(row.w, row.h),
         onClick: () => this.turnTo(spreadOf(this.book, chapter.from)),
@@ -215,6 +218,12 @@ export class OriginalBookScene extends PixelScene {
       button.attach(text, numbers, ...(sign ? [sign] : []));
       this.chapterButtons.push(button);
     });
+  }
+
+  /** Under a chapter's numbers a pale line, filled from the left as far as its numbers are learned. */
+  private doneLine(chapter: string, at: { x: number; y: number; w: number }, share: number): void {
+    this.root.add(this.add.rectangle(at.x, at.y, at.w, DONE_LINE.h, PALETTE[C.umber], 0.35).setOrigin(0, 0));
+    this.root.add(this.add.rectangle(at.x, at.y, at.w * share, DONE_LINE.h, PALETTE[C.umberDark]).setOrigin(0, 0).setName(`done:${chapter}`));
   }
 
   /** Two pages of numbers under their chapter's heading, which leads back to the chapters. */
@@ -239,7 +248,7 @@ export class OriginalBookScene extends PixelScene {
   }
 
   private row(number: number, row: NumberRow): void {
-    const held = this.standing.held.get(number), off = held !== undefined && !contextOf(this).profiles.isPieceOn(held.chart.id);
+    const held = this.shown(number), off = held !== undefined && !contextOf(this).profiles.isPieceOn(held.chart.id);
     const piece = off ? undefined : held, next = number === this.standing.next;
     const figures = this.label(0, row.number.y, String(number), next ? C.gold : piece ? C.white : C.umber);
     figures.setScale(SCALE.number).setX(row.number.right - figures.width * SCALE.number);
@@ -262,17 +271,9 @@ export class OriginalBookScene extends PixelScene {
       sign.attach(this.label(row.remarkSign.x, row.remarkSign.y, '*', C.white).setScale(SCALE.number));
       this.remarkButtons.set(number, sign);
     }
-    const { profiles, flags } = contextOf(this);
-    const medal = flags.learn ? pieceClef(piece.chart, profiles.learnProgressOf(piece.chart.id), profiles.learnSettings, profiles.practiceFor(piece.chart.id)) : null;
-    if (medal) this.root.add(drawMedalClef(this, medal, row.medal, clefSpaceFor(MEDAL)).setName(`medal:${medal}`));
-    const part = this.standing.parts.get(number);
-    // a number in parts: a pip for each in the medal's place, filled up to the one that opens
-    if (part && !medal) for (let i = 0; i < part.of; i++) {
-      const pip = this.add.circle(row.number.right - (part.of - 1 - i) * PIP.step - PIP.radius, row.medal.y - 1, PIP.radius).setStrokeStyle(0.5, PALETTE[C.umberDark]).setName('part');
-      if (i < part.at) pip.setFillStyle(PALETTE[C.umberDark]);
-      this.root.add(pip);
-    }
-    this.staff(piece.chart, row.staff);
+    this.partPips(number, piece, row);
+    const under = everPlayed(contextOf(this), piece) && this.signs(piece, row);
+    this.staff(piece.chart, under ? row.staffOverSigns : row.staff);
     const more = this.button({
       ...rectCentre(row.dots), width: row.dots.w, height: row.dots.h, label: t('menu.cardMore'), tooltip: t('menu.cardMore'), look: 'ink', icon: TOOL_ICONS.cardMore, iconOnly: true,
       onClick: () => {
@@ -281,6 +282,54 @@ export class OriginalBookScene extends PixelScene {
       },
     });
     this.moreButtons.set(number, more);
+  }
+
+  /**
+   * What the student won on a played number, by the signs of the piece book's card (`prizeSigns`) along the row's foot: the
+   * clef under the number, the others under the staff, and at the line's end the number's own level. True when something stands under the staff.
+   */
+  private signs(piece: Piece, { signs: at }: NumberRow): boolean {
+    const context = contextOf(this), [clef, ...others] = prizeSigns(context, piece).reverse();
+    if (clef) this.iconImage(at.clef - (clef.bitmap.width * SIGN.scale) / 2, at.y, clef.bitmap).setScale(SIGN.scale).setName(clef.name);
+    let x = at.x;
+    for (const { bitmap, name } of others) {
+      this.iconImage(x, at.y + ((clef!.bitmap.height - bitmap.height) * SIGN.scale) / 2, bitmap).setScale(SIGN.scale).setName(name);
+      x += bitmap.width * SIGN.scale + SIGN.gap;
+    }
+    const record = context.profiles.recordFor(piece.chart.id);
+    if (!record) return others.length > 0;
+    const level = this.sceneText(0, at.y + 1, t('menu.pieceLevel', { level: record.level.level }), { color: C.umberDeep }).setScale(SCALE.small).setName('pieceLevel');
+    level.setX(at.end - level.width * SCALE.small);
+    if (level.x > x) this.root.add(level);
+    else level.destroy();
+    return true;
+  }
+
+  /** Under a number in parts a pip for each, filled once it is learned, the one the row shows ringed in red; a press shows the next part. */
+  private partPips(number: number, piece: Piece, row: NumberRow): void {
+    const parts = this.standing.parts.get(number);
+    if (!parts) return;
+    const at = parts.findIndex((p) => p.piece === piece), label = t('book.part', { n: at + 1, of: parts.length });
+    const press: PixelButton = this.button({
+      ...rectCentre(row.parts), width: row.parts.w, height: row.parts.h, label, tooltip: label, ownLabel: true, look: 'ink', picture: createBitmap(row.parts.w, row.parts.h),
+      onClick: () => {
+        this.partOf.set(number, (at + 1) % parts.length);
+        this.redraw();
+      },
+    });
+    parts.forEach(({ learned }, i) => {
+      const x = row.parts.x + row.parts.w / 2 + (i - (parts.length - 1) / 2) * PIP.step, shown = i === at;
+      const pip = this.add.circle(x, row.parts.y + PIP.under, PIP.radius).setStrokeStyle(shown ? 0.9 : 0.5, PALETTE[shown ? C.redDark : C.umberDark]);
+      if (learned) pip.setFillStyle(PALETTE[C.umberDark]);
+      this.root.add(pip);
+    });
+    this.partButtons.set(number, press);
+  }
+
+  /** The piece a number's row shows: of a number in parts the one the student turned to, else the one `bookStanding` opens. */
+  private shown(number: number): Piece | undefined {
+    const turned = this.partOf.get(number);
+    return (turned === undefined ? undefined : this.standing.parts.get(number)?.[turned]?.piece) ?? this.standing.held.get(number);
   }
 
   /** The number's first bars on the page itself, no sheet under them. */
@@ -335,9 +384,9 @@ export class OriginalBookScene extends PixelScene {
 
   /** To the page of the next number; from there, the number itself. */
   private toNext(): void {
-    const { next, held } = this.standing;
+    const { next } = this.standing;
     if (next === null) return;
-    const page = spreadOf(this.book, next), piece = held.get(next);
+    const page = spreadOf(this.book, next), piece = this.shown(next);
     if (page !== this.open) this.turnTo(page);
     else if (piece) this.openNumber(next, piece);
   }
