@@ -15,7 +15,7 @@ import { chiselled, type Marks } from './pierChisel.ts';
 import { closeSky, layCarved, rooted, type Carved, type Mass } from './pierClose.ts';
 import { cloth } from './pierCloth.ts';
 import { F, SHARED } from './pierInks.ts';
-import { pan, type Dish } from './pierPan.ts';
+import { chalice, type Chalice } from './pierPan.ts';
 import { bar, BESIDE, her, melt, sculpt } from './pierSculpt.ts';
 import { buildPier, openArch, statueShape } from './pierShape.ts';
 import { closed, dryOn, gull, lapped, mirrored, outline, paintSea, seaUnder, shadeOf, sunken, tone } from './pierStage.ts';
@@ -32,18 +32,17 @@ type Put = (x: number, y: number, colour: number) => void;
 
 // ---- her
 
-/** Her arm from the wrist down into the sleeve, and the hand on it. */
-function arm(b: Block, wrist: V3, elbow: V3, shoulder: V3, { x, y, rows }: { x: number; y: number; rows: readonly string[] }, lift: number, full = 1): number {
+/** Her arm from the wrist down into the sleeve. */
+function arm(b: Block, wrist: V3, elbow: V3, shoulder: V3, lift: number, full = 1): number {
   const part = ++b.parts, on = (t: number): V3 => [elbow[0] + t * (wrist[0] - elbow[0]), elbow[1] + t * (wrist[1] - elbow[1]), elbow[2] + t * (wrist[2] - elbow[2])];
   // a healthy arm: fullest a third below the elbow, from there an even taper to the wrist, which is a little over half as thick
   sculpt(b, BESIDE, melt(0.16, bar(wrist, on(0.72), 0.198 * full, 0.23 * full), bar(on(0.72), on(0.3), 0.23 * full, 0.31 * full), bar(on(0.3), elbow, 0.31 * full, 0.29 * full), bar(elbow, shoulder, 0.31 * full, 0.44 * full)), ALL, part, lift, 0.09);
-  hand(b, rows, x, y, part);
   return part;
 }
 
-/** The sleeve has slid down her raised arm and hangs as a loose bag behind the shoulder, its shade on her back; in front it ends in the fold of the armpit. */
-const NEAR_SLEEVE: readonly Point[] = [[277, 308], [290, 298], [306, 292], [322, 294], [331, 303], [329, 320], [324, 340], [323, 360], [327, 380], [326, 398], [314, 410], [298, 420], [280, 430], [262, 432], [247, 424], [237, 406], [233, 384], [239, 360], [251, 338], [264, 320]];
-const FAR_SLEEVE: readonly Point[] = [[372, 344], [386, 341], [400, 348], [413, 360], [426, 370], [432, 386], [437, 408], [438, 430], [430, 446], [419, 449], [407, 438], [396, 424], [384, 410], [370, 404], [362, 384]];
+/** The loose sleeve hangs from her raised upper arm and ends open before the elbow; the first points are its opening. */
+const NEAR_SLEEVE: readonly Point[] = [[366, 336], [374, 348], [378, 366], [378, 388], [375, 408], [369, 424], [360, 436], [348, 434], [334, 427], [318, 421], [302, 417], [288, 412], [277, 402], [271, 388], [271, 372], [277, 358], [290, 349], [310, 344], [332, 340], [350, 337]];
+const FAR_SLEEVE: readonly Point[] = [[412, 386], [420, 396], [424, 414], [423, 434], [418, 452], [410, 464], [401, 466], [392, 456], [384, 440], [376, 424], [370, 406], [376, 392], [394, 386]];
 const BODICE: readonly Point[] = [[272, 392], [288, 384], [302, 378], [322, 388], [342, 400], [358, 402], [371, 392], [382, 396], [394, 410], [402, 427], [403, 442], [398, 460], [391, 478], [386, 496], [385, 512], [364, 506], [342, 504], [320, 506], [304, 511], [291, 518], [291, 500], [286, 478], [278, 454], [271, 428]];
 const ROBE: readonly Point[] = [[290, 518], [308, 510], [330, 505], [352, 503], [374, 505], [385, 510], [391, 550], [393, 600], [391, 660], [394, 730], [412, 790], [428, 836], [206, 836], [204, 780], [210, 720], [226, 660], [250, 600], [274, 552]];
 /** How deep each fold is cut, from her back to her front: a few troughs, the rest faint. */
@@ -58,14 +57,14 @@ function body(b: Block): Set<number> {
 }
 function nearSleeve(b: Block): number {
   const part = ++b.parts;
-  cloth(b, NEAR_SLEEVE, [{ at: [[283, 312], [270, 334], [258, 358], [252, 380]], deep: 0.7 }, { at: [[304, 300], [299, 328], [284, 352], [264, 370]], deep: 1.4 }, { at: [[327, 332], [314, 358], [288, 378], [246, 386]], deep: 2 }, { at: [[325, 360], [308, 384], [284, 398], [250, 404]], deep: 1.5 }, { at: [[326, 382], [311, 401], [290, 412], [264, 420]], deep: 0.8 }], 0.7, part, { hem: 5, shade: [[284, 393, 40, 9, -0.55], [282, 424, 46, 12, -0.75], [316, 346, 12, 36, -0.3]] });
+  cloth(b, NEAR_SLEEVE, [{ at: [[292, 352], [308, 380], [332, 406], [358, 426]], deep: 1.8 }, { at: [[320, 344], [336, 366], [354, 390], [370, 408]], deep: 1.5 }, { at: [[279, 366], [286, 388], [304, 406], [336, 422]], deep: 1.2 }, { at: [[346, 339], [358, 354], [368, 370], [375, 384]], deep: 0.8 }], 0.72, part, { hem: 7, shade: [[326, 424, 60, 14, -0.5], [356, 404, 24, 34, -0.22]] });
   return part;
 }
 
 const MARKS: Marks = {
   veins: [[[238, 330], [268, 344], [292, 366], [320, 380]], [[256, 566], [290, 578], [330, 572], [366, 590], [388, 598]], [[246, 640], [282, 656], [318, 650], [352, 668]]],
-  chips: [[240, 290, 4, 3], [436, 346, 3, 2.6], [282, 540, 2.6, 5], [352, 560, 2.6, 4], [262, 610, 3, 5], [368, 640, 3, 4], [300, 470, 3, 4]],
-  hands: 240, chin: [300, 330, 372, 400],
+  chips: [[240, 290, 4, 3], [282, 540, 2.6, 5], [352, 560, 2.6, 4], [262, 610, 3, 5], [368, 640, 3, 4], [300, 470, 3, 4]],
+  hands: 300, chin: [300, 330, 372, 400],
 };
 const RIM: readonly Point[] = [[206, 716], [236, 738], [262, 764], [296, 784], [330, 790], [362, 780], [392, 756], [436, 730]];
 
@@ -91,7 +90,7 @@ const CRACKS: readonly (readonly Point[])[] = [
 
 /** Where her body turns from the sun, from her throat to her foot; the ridge of a fold carries it now to one side, now to the other. */
 const TURNS: readonly Point[] = [[384, 380], [368, 412], [372, 446], [360, 486], [356, 520], [368, 566], [362, 620], [360, 690], [354, 740], [368, 836]];
-/** The great light and shade on her: her front lies in one shade with a hard edge, and the pan throws another over her crown and the far sleeve. */
+/** The great light and shade on her: her front lies in one shade with a hard edge, and the pan throws another over her brow. */
 function darkSide(b: Block, clothes: ReadonlySet<number>, away: readonly number[], beyond: number): void {
   for (let y = 240; y < 836; y++) {
     const k = Math.max(1, TURNS.findIndex((p) => p[1] >= y)), [ax, ay] = TURNS[k - 1]!, [bx, by] = TURNS[k]!, edge = ax + ((bx - ax) * clamp01((y - ay) / (by - ay))) + 5 * (noise2(y / 9, 1, 852) - 0.5);
@@ -104,23 +103,28 @@ function darkSide(b: Block, clothes: ReadonlySet<number>, away: readonly number[
     }
   }
 }
-/** Where a hand bears the pan: its own dark on the iron, on the side away from the light. */
+/** Where a hand holds the stem: its own dark on the iron, on the side away from the light. */
 function handShade(b: Block, hands: readonly number[], iron: number): void {
   const was = b.part.slice();
-  for (let y = 30; y < 262; y++) for (let x = 200; x < 480; x++) { const i = y * W + x; if (was[i] === iron && [1, 2, 3, 4, 5].some((d) => hands.includes(was[i - d - d * W]!) || hands.includes(was[i - d]!))) { b.tone[i] = Math.min(b.tone[i]!, 0.06); b.iron[i] = 1; } }
+  for (let y = 200; y < 350; y++) for (let x = 380; x < 520; x++) { const i = y * W + x; if (was[i] === iron && [1, 2, 3, 4, 5].some((d) => hands.includes(was[i - d - d * W]!) || hands.includes(was[i - d]!))) { b.tone[i] = Math.min(b.tone[i]!, 0.06); b.iron[i] = 1; } }
 }
 
-/** The pan is a shallow dish: its belly must not hide the far edge from here, or her far hand has nothing to hold that one can see. */
-export const DISH: Dish = { at: (r) => 15.05 - 0.75 * Math.max(0, 1 - (r / 2.93) ** 2), lower: 0.5 };
+/** Her fire pan stands on a turned stem, as a chalice: she holds it out before her with both hands, one over the other on the stem's two slim places, the pan well above her head. */
+export const CUP: Chalice = {
+  at: her(0.35, 0, 3.82), bowl: 13.8, rim: 14.75, wide: 2.3, vase: [13.12, 13.7], cuts: [10.42, 10.8, 11.01, 11.79, 12.11, 12.87, 13.06, 13.74],
+  stem: [[0.95, 10.2], [1, 10.28], [0.9, 10.4], [0.5, 10.6], [0.34, 10.8], [0.42, 10.9], [0.27, 11.02], [0.27, 11.75], [0.44, 11.9], [0.44, 12], [0.27, 12.14], [0.27, 12.85], [0.42, 12.95], [0.3, 13.06], [0.62, 13.36], [0.66, 13.55], [0.45, 13.8]],
+};
 
 function carved(): Carved {
   const b = blockAt(0, 0, W, H);
-  pan(b, BESIDE, DISH);
-  const pans = b.parts, far = arm(b, [2.87, 14.43, 1.30], her(2.3, 12.1, 1), her(1.05, 10.7, 0), FAR_HAND, -0.06, 1.1), skin = new Set([far]), clothes = new Set<number>();
+  // the far forearm comes up behind the foot; the fingers of both hands lie over the stem
+  const far = arm(b, [2.70, 11.23, 2.72], her(1.43, 10, 1.95), her(1.05, 10.5, 0), -0.06, 1.1), cup = chalice(b, BESIDE, CUP), skin = new Set([far]), clothes = new Set<number>();
+  hand(b, FAR_HAND.rows, FAR_HAND.x, FAR_HAND.y, far);
   const beyond = ++b.parts;
   clothes.add(beyond);
-  cloth(b, FAR_SLEEVE, [{ at: [[394, 350], [402, 376], [412, 404], [424, 438]], deep: 1.5 }, { at: [[412, 364], [422, 388], [429, 410], [430, 436]], deep: 0.8 }, { at: [[378, 352], [384, 374], [394, 396], [408, 424]], deep: 1.1 }], 0.5, b.parts, { hem: 4 });
-  const near = arm(b, [-1.52, 14.55, 1.37], her(-2.15, 12.05, 1.18), her(-1, 10.7, 0), NEAR_HAND, 0.02);
+  cloth(b, FAR_SLEEVE, [{ at: [[390, 388], [398, 412], [406, 434], [412, 454]], deep: 1.4 }, { at: [[404, 387], [412, 406], [417, 424], [419, 440]], deep: 0.8 }, { at: [[378, 396], [384, 420], [392, 440], [403, 460]], deep: 1.1 }], 0.5, b.parts, { hem: 7 });
+  const near = arm(b, [1.46, 12.13, 2.52], her(-0.5, 10.33, 2), her(-1, 10.45, 0), 0.02);
+  hand(b, NEAR_HAND.rows, NEAR_HAND.x, NEAR_HAND.y, near);
   // her head stands before the far arm, her near arm before her head
   const arms = b.part.slice(), tones = b.tone.slice(), { throat, face } = headAside(b);
   skin.add(throat).add(near);
@@ -132,14 +136,14 @@ function carved(): Carved {
   const under = b.part.slice(), sleeve = nearSleeve(b);
   clothes.add(sleeve);
   // the sleeve ends round her shoulder: a dark gap under it, and its shade on her side away from the light
-  for (let y = 380; y < 476; y++) for (let x = 226; x < 345; x++) { const i = y * W + x, near = (dx: number, dy: number): boolean => b.part[i - dx - dy * W] === sleeve; if (clothes.has(under[i]!) && b.part[i] !== sleeve) { if (near(1, 1) || near(0, 1)) b.tone[i] = 0.12; else if (near(4, 5) || near(6, 9) || near(0, 7) || near(2, 14) || near(4, 19)) b.tone[i] = Math.max(0.1, b.tone[i]! - 0.32); } }
+  for (let y = 380; y < 500; y++) for (let x = 226; x < 400; x++) { const i = y * W + x, near = (dx: number, dy: number): boolean => b.part[i - dx - dy * W] === sleeve; if (clothes.has(under[i]!) && b.part[i] !== sleeve) { if (near(1, 1) || near(0, 1)) b.tone[i] = 0.12; else if (near(4, 5) || near(6, 9) || near(0, 7) || near(2, 14) || near(4, 19)) b.tone[i] = Math.max(0.1, b.tone[i]! - 0.32); } }
   plait(b, [[374, 398, 6], [389, 416, 7], [394, 440, 7], [387, 474, 6.6], [383, 506, 6.4], [386, 552, 6], [387, 592, 5], [386, 612, 3]], -0.1, 21);
   // her near braid lies on her breast; the sleeve of the raised arm hangs before it and throws its shade on it
   const dressed = b.part.slice(), shades = b.tone.slice();
   plait(b, [[334, 366, 8], [341, 388, 10], [349, 413, 11.4], [353, 440, 11.4], [351, 470, 10.6]], 0.02, 21, true);
-  for (let y = 350; y < 440; y++) for (let x = 300; x < 372; x++) { const i = y * W + x; if (dressed[i] === sleeve || dressed[i] === near) { b.part[i] = dressed[i]!; b.tone[i] = shades[i]!; } else if ([2, 3].some((d) => dressed[i - d - (d >> 1) * W] === sleeve) && b.part[i] !== dressed[i]) b.tone[i] = Math.max(0.1, b.tone[i]! - 0.34); }
+  for (let y = 340; y < 480; y++) for (let x = 300; x < 392; x++) { const i = y * W + x; if (dressed[i] === sleeve || dressed[i] === near) { b.part[i] = dressed[i]!; b.tone[i] = shades[i]!; } else if ([2, 3].some((d) => dressed[i - d - (d >> 1) * W] === sleeve) && b.part[i] !== dressed[i]) b.tone[i] = Math.max(0.1, b.tone[i]! - 0.34); }
   darkSide(b, clothes, [far, near], beyond);
-  handShade(b, [near, far], pans);
+  handShade(b, [near, far], cup);
   chiselled(b, { skin, cloth: clothes, face: { part: 0, planes: [] }, asCut: face }, 1, MARKS);
   buckle(b, 377, 506, 23, 0.5);
   return rooted(b, { slabs: SLABS, from: [320, 700], floor: () => H, folds: 24, ledge: { rim: LEDGE, cracks: CRACKS } }, RIM, BESIDE);
@@ -172,7 +176,7 @@ export function paintPierBeside(phase: SkyPhase = 'day'): Bitmap {
   for (let i = 0; i < pic.length; i++) if (dry(i)) pic[i] = tone(stage, i, shaded);
   outline(stage, pic, dry);
   lapped(stage, pic, dry, water, horizon);
-  for (const [x, y, size] of [[118, 120, 12], [152, 142, 8], [548, 300, 9]] as const) gull(put, x, y, size);
+  for (const [x, y, size] of [[118, 120, 12], [152, 142, 8], [606, 316, 9]] as const) gull(put, x, y, size);
   layCarved(put, carved(), BESIDE, H - 2);
   const rough = (x: number, y: number): boolean => y > 690 + 60 * noise2(x / 9, y / 16, 343) + (x > 230 && x < 420 ? 60 : 0), skin = (x: number, y: number): boolean => y < 262 || (x > 300 && y < 400);
   grain(pic, W, [F.crag], { seed: 9, strength: 0.18, keep: (i) => !rough(i % W, Math.floor(i / W)) });

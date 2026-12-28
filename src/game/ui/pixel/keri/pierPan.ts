@@ -6,13 +6,11 @@ import { BOWL, bowlAt } from './pierBelowHer.ts';
 import { fromHer, type Look } from './pierSculpt.ts';
 import { lathe, type Flat } from './plazaBuild.ts';
 
-/** A pan's shape: how high its underside is at `r` metres from its middle, and how far its edge lies under that of the look up from the platform. */
-export interface Dish { at: (r: number) => number; lower: number }
 /** The pan from below: hammered iron in plates round a boss, two rings of rivets, rust that ran down to its lowest place. */
-export function pan(b: Block, look: Look, { at, lower }: Dish = { at: bowlAt, lower: 0 }): void {
-  const { w: W, h: H } = look, build = new Build(), stage = new Stage(W, H, look.view), part = ++b.parts, prof: Flat[] = [[0, at(0)]], mid = fromHer([BOWL.x, 0, BOWL.z]);
-  for (let r = 0.2; r < 2.93; r += 0.13) prof.push([r, at(r)]);
-  for (const [r, y] of [[2.95, 15.5], [3.06, 15.55], [3.1, 15.7], [3.06, 15.84], [2.9, 15.86]] as const) prof.push([r, y - lower]);
+export function pan(b: Block, look: Look): void {
+  const { w: W, h: H } = look, build = new Build(), stage = new Stage(W, H, look.view), part = ++b.parts, prof: Flat[] = [[0, bowlAt(0)]], mid = fromHer([BOWL.x, 0, BOWL.z]);
+  for (let r = 0.2; r < 2.93; r += 0.13) prof.push([r, bowlAt(r)]);
+  for (const [r, y] of [[2.95, 15.5], [3.06, 15.55], [3.1, 15.7], [3.06, 15.84], [2.9, 15.86]] as const) prof.push([r, y]);
   lathe(build, mid, prof, () => 1, 1, 96);
   stage.lay(build.tris, () => false);
   // the light: a little from the upper left, and the sea's own light from below
@@ -26,6 +24,41 @@ export function pan(b: Block, look: Look, { at, lower }: Dish = { at: bowlAt, lo
     set(b, x, y, part, t, 1);
     if (rust && noise2(x / 1.6, y / 2.4, 315) > 0.24) b.iron[(y - b.y0) * b.w + x - b.x0] = 2;
   }
+}
+
+/** The pan on a stem, as a chalice: where it stands, the outline of foot and stem from below (how thick, how high), the lines cut round it, where it swells into a fluted vase, and the pan: how high its lowest place and its edge are, how wide it is. */
+export interface Chalice { at: V3; stem: readonly Flat[]; cuts: readonly number[]; vase: readonly [number, number]; bowl: number; rim: number; wide: number }
+function outlined({ stem, bowl, rim, wide }: Chalice): Flat[] {
+  const prof: Flat[] = [[0, stem[0]![1]], stem[0]!], neck = stem.at(-1)![0];
+  for (let i = 1; i < stem.length; i++) for (let k = 1; k <= 5; k++) { const [r0, y0] = stem[i - 1]!, [r1, y1] = stem[i]!, t = k / 5; prof.push([r0 + (r1 - r0) * t * t * (3 - 2 * t), y0 + (y1 - y0) * t]); }
+  for (let u = 0.06; u < 1; u += 0.05) prof.push([neck + (wide - 0.12 - neck) * u, bowl + (rim - 0.35 - bowl) * u * u]);
+  return [...prof, [wide - 0.1, rim - 0.35], [wide - 0.02, rim - 0.3], [wide, rim - 0.16], [wide - 0.04, rim - 0.02], [wide - 0.2, rim]];
+}
+/** The chalice from below: the pan's own hammered iron, the stem and the foot turned and worn smooth by the hands. */
+export function chalice(b: Block, look: Look, cup: Chalice): number {
+  const { w: W, h: H } = look, build = new Build(), stage = new Stage(W, H, look.view), part = ++b.parts, mid = fromHer([cup.at[0], 0, cup.at[2]]), [rx, , rz] = stage.view.right, sun = norm([-0.8 * rx, -0.1, -0.8 * rz]);
+  lathe(build, mid, outlined(cup), () => 1, 1, 96);
+  stage.lay(build.tris, () => false);
+  for (let i = 0; i < stage.made.length; i++) {
+    if (!stage.made[i]) continue;
+    const x = i % W, y = Math.floor(i / W), dx = stage.at[i * 3]! - mid[0], up = stage.at[i * 3 + 1]!, dz = stage.at[i * 3 + 2]! - mid[2], r = Math.hypot(dx, dz), a = Math.atan2(dz, dx) / (2 * Math.PI) + 0.5, l = dot([stage.n[i * 3]!, stage.n[i * 3 + 1]!, stage.n[i * 3 + 2]!], sun);
+    if (up < cup.bowl) { set(b, x, y, part, turned(cup, r, up, l, a), 1); continue; }
+    if (r > cup.wide - 0.11) { set(b, x, y, part, clamp01(0.46 + 0.42 * l + 0.22 * (fbm(a * 46, r * 9, 2, 311) - 0.5)), 1); continue; }
+    const { t, rust } = iron((r * 2.93) / (cup.wide - 0.11), a, l, dx * 1.2, dz * 1.2);
+    set(b, x, y, part, t, 1);
+    if (rust && noise2(x / 1.6, y / 2.4, 315) > 0.36) b.iron[(y - b.y0) * b.w + x - b.x0] = 2;
+  }
+  return part;
+}
+/** The iron of foot and stem in a few flat tones round the bar, the cut lines, the vase's flutes, and the dark right under the pan. */
+function turned({ stem, cuts, vase, bowl }: Chalice, r: number, up: number, l: number, a: number): number {
+  const [wide, low] = stem[0]!;
+  if (up < low + 0.02) return r > wide * 0.84 ? 0.34 : Math.abs(r - wide * 0.74) < 0.025 ? 0.06 : 0.2 + 0.1 * (fbm(a * 20, r * 5, 2, 321) - 0.5);
+  if (cuts.some((y) => Math.abs(up - y) < 0.022)) return 0.05;
+  const lobe = up > vase[0] && up < vase[1] ? (((a * 16) % 1) + 1) % 1 : 0.4;
+  if (lobe < 0.12) return 0.1;
+  const t = 0.4 + 0.52 * l + 0.24 * (0.4 - lobe) + 0.14 * (fbm(a * 9, up * 3, 2, 322) - 0.5) - 0.28 * clamp01((up - bowl + 0.4) / 0.4);
+  return t > 0.72 ? 0.86 : t > 0.54 ? 0.62 : t > 0.36 ? 0.46 : t > 0.16 ? 0.3 : 0.16;
 }
 /** The pan's iron at a place on its underside: `r` from its middle, `a` the part of a turn, `l` how it takes the light. */
 function iron(r: number, a: number, l: number, dx: number, dz: number): { t: number; rust: boolean } {

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOWL } from './pierBelowHer.ts';
-import { DISH, paintPierBeside } from './pierBeside.ts';
+import { CUP, paintPierBeside } from './pierBeside.ts';
 import { CRAG_COLOURS } from './pierCrag.ts';
 import { F, SHARED } from './pierInks.ts';
 import { BESIDE } from './pierSculpt.ts';
@@ -29,10 +28,15 @@ describe('the look at the statue from the ledge at her side', () => {
   });
 
   it('keeps her belt, her head and the pan over the start screen, for the climb', () => {
-    const [x, y] = BESIDE.spot([BOWL.x, DISH.at(0), BOWL.z]);
-    expect(y).toBeLessThan(H - 2 * 360 + 100);
-    expect(share([...F.iron, ...F.rust], [Math.round(x) + 4, Math.round(y) - 60, Math.round(x) + 50, Math.round(y) - 20])).toBeGreaterThan(0.9);
+    const [x, y] = BESIDE.spot([CUP.at[0], CUP.rim, CUP.at[2]]);
+    expect(y).toBeLessThan(H - 2 * 360);
+    expect(share([...F.iron, ...F.rust], [Math.round(x) - 60, Math.round(y) - 10, Math.round(x) + 60, Math.round(y) + 10])).toBeGreaterThan(0.9);
     expect(share([...F.iron, ...F.rust], [0, H - 360, W / 4, H - 260])).toBeLessThan(0.02);
     expect(share([...F.crag, ...F.iron], [0, 0, W, 40])).toBe(0);
+  });
+
+  it('shows all of the pan: none of it is cut off by the edge of the picture', () => {
+    const reach = [...Array(96).keys()].map((k) => BESIDE.spot([CUP.at[0] + CUP.wide * Math.cos(k / 15.3), CUP.rim - 0.16, CUP.at[2] + CUP.wide * Math.sin(k / 15.3)])[0]);
+    expect(Math.max(...reach)).toBeLessThan(W - 4);
   });
 });
