@@ -18,9 +18,10 @@ async function overflowing(page: Page, key: string): Promise<string[]> {
 /** Texts in the pixel font that run past the bottom or the right edge of the screen. */
 async function offScreen(page: Page, key: string): Promise<string[]> {
   return page.evaluate((k) => {
-    const scene = window.__game.scene.getScene(k) as unknown as { px: { width: number; height: number; scale: number }; scale: { height: number }; root: { list: { pixelText?: boolean; sharpText?: boolean; visible: boolean; text: string; x: number; y: number; width: number; height: number; scaleX: number; scaleY: number }[] } };
+    const scene = window.__game.scene.getScene(k) as unknown as { px: { width: number; height: number; scale: number }; scale: { height: number }; root: { y: number; list: { pixelText?: boolean; sharpText?: boolean; visible: boolean; text: string; x: number; y: number; width: number; height: number; scaleX: number; scaleY: number }[] } };
     // the band (ft_1_20) lies under the main area: the screen runs on to the canvas's foot
-    const bottom = Math.floor(scene.scale.height / scene.px.scale);
+    // a toolbar (d338) moves the main area down, and every text with it
+    const bottom = Math.floor((scene.scale.height - scene.root.y) / scene.px.scale);
     return scene.root.list
       // a picture button keeps its name as a hidden label: only what is drawn counts
       // a text's width and height are before its scale: a big title is twice them, a shrunk sharp line less (d338)
@@ -72,6 +73,31 @@ async function menuModes(page: Page): Promise<string[]> {
   return found;
 }
 
+for (const lang of ['en', 'et'] as const) {
+  test(`the admin page on the laptop full screen keeps every button above the strip and every picture inside its button (${lang})`, async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', lang, 'profiles');
+    // as in `npm run start`, where the draft switch is drawn too: the longest page there is
+    await page.evaluate(() => { window.__game.registry.get('context').flags.draftsShown = false; });
+    await page.evaluate(() => { (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string): void } }).scene.start('adminGate'); });
+    await waitForScene(page, 'adminGate');
+    await page.keyboard.type('pianor');
+    await page.keyboard.press('Enter');
+    await waitForScene(page, 'admin');
+    const wrong = await page.evaluate(() => {
+      type Button = { labelText: string; box: { y: number; height: number }; icon: { height: number } | null; options: { iconOnly?: boolean } };
+      const { buttons, px } = window.__game.scene.getScene('admin') as unknown as { buttons: Button[]; px: { height: number } };
+      const rows = buttons.filter((b) => !b.options.iconOnly);
+      return [
+        ...(rows.length < 14 ? [`only ${rows.length} buttons`] : []),
+        ...rows.filter((b) => b.box.y + b.box.height > px.height).map((b) => `${b.labelText} under the strip`),
+        ...rows.filter((b) => (b.icon?.height ?? 0) > b.box.height).map((b) => `${b.labelText}: picture over the edge`),
+      ];
+    });
+    expect(wrong).toEqual([]);
+    expectNoErrors(errors);
+  });
+}
+
 test.describe('button labels on the laptop full screen (d105)', () => {
 
   test('every label fits inside its button on the menu, settings, pieces, credits, main menu, room, and editor screens', async ({ page }) => {
@@ -108,7 +134,7 @@ async function overlapping(page: Page, key: string): Promise<string[]> {
   return page.evaluate((k) => {
     type Text = { pixelText?: boolean; sharpText?: boolean; visible: boolean; text: string; x: number; y: number; scaleX: number; scaleY: number; letterBox: { left: number; top: number; right: number; bottom: number } };
     type Box = { left: number; top: number; right: number; bottom: number };
-    const scene = window.__game.scene.getScene(k) as unknown as { root: { list: Text[] }; buttons: { objects: unknown[]; box: { x: number; y: number; width: number; height: number } }[] };
+    const scene = window.__game.scene.getScene(k) as unknown as { root: { list: Text[] }; buttons: { objects: unknown[]; options: { look?: string; inkBox?: boolean; icon?: unknown; iconOnly?: boolean }; box: { x: number; y: number; width: number; height: number } }[] };
     const hit = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
     const own = new Set(scene.buttons.flatMap((b) => b.objects));
     const texts = scene.root.list
@@ -118,8 +144,15 @@ async function overlapping(page: Page, key: string): Promise<string[]> {
     texts.forEach((a, i) => texts.slice(i + 1).forEach((b) => {
       if (hit(a.box, b.box)) found.push(`${k}: "${a.text}" overlaps "${b.text}"`);
     }));
+    // a line in ink without a box is pressed as a whole and draws nothing but its label, held against the other texts above
+    const drawn = scene.buttons.filter(({ options: o }) => o.look !== 'ink' || o.inkBox === true || o.icon !== undefined);
     for (const text of texts.filter((t) => t.free)) {
-      for (const { box } of scene.buttons) if (hit(text.box, { left: box.x, top: box.y, right: box.x + box.width, bottom: box.y + box.height })) found.push(`${k}: "${text.text}" runs onto a button`);
+      for (const { box: b, options } of drawn) {
+        const box = { left: b.x, top: b.y, right: b.x + b.width, bottom: b.y + b.height };
+        // a box that writes no label itself may hold the lines written in it, whole
+        const inside = options.iconOnly === true && text.box.left >= box.left && text.box.right <= box.right && text.box.top >= box.top && text.box.bottom <= box.bottom;
+        if (hit(text.box, box) && !inside) found.push(`${k}: "${text.text}" runs onto a button`);
+      }
     }
     return found;
   }, key);
@@ -160,7 +193,7 @@ test.describe('sharp labels on the application layer (d338)', () => {
     });
     const found: string[] = [];
     const screens: [string, object][] = [
-      ['generatorBench', {}], ['backing', {}], ['band', {}], ['teacherPassword', {}], ['adminPassword', {}], ['teacherGate', {}], ['teacherPlans', { player }], ['teacherMarks', { player }],
+      ['generatorBench', {}], ['pianoSetup', {}], ['backing', {}], ['band', {}], ['teacherPassword', {}], ['adminPassword', {}], ['teacherGate', {}], ['teacherPlans', { player }], ['teacherMarks', { player }],
       ['teacherCards', { player }], ['teacher', { view: 'setup', player }], ['teacher', { view: 'homework', player }],
     ];
     for (const [key, data] of screens) {
@@ -173,7 +206,7 @@ test.describe('sharp labels on the application layer (d338)', () => {
 
   for (const lang of ['en', 'et'] as const) {
     test(`every label fits inside its button on the learning stats, analysis, lessons, beat lanes and trainers in ${lang}`, async ({ page }) => {
-      test.setTimeout(120_000);
+      test.slow();
       const errors = await openGame(page, '?device=virtual', lang);
       const found: string[] = [];
       const screens: [string, object][] = [
@@ -190,7 +223,7 @@ test.describe('sharp labels on the application layer (d338)', () => {
 test.describe('sharp labels on the admin, teacher and name screens (d338)', () => {
   for (const lang of ['en', 'et'] as const) {
     test(`every label fits inside its button and no two texts overlap on the admin, teacher and name screens in ${lang}`, async ({ page }) => {
-      test.setTimeout(180_000);
+      test.slow();
       const errors = await openGame(page, '?device=virtual', lang);
       const id: string = await page.evaluate(async () => {
         const context = window.__game.registry.get('context');
@@ -198,10 +231,26 @@ test.describe('sharp labels on the admin, teacher and name screens (d338)', () =
         await context.teacher.lock.check('pianor');
         return context.profiles.profile.id;
       });
+      // a piece set and played often enough for every number of its statistics (ft_1_26.AC5)
+      await page.evaluate(async (player) => {
+        const { profiles } = window.__game.registry.get('context');
+        const now = Date.now(), date = new Date(now);
+        const today = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+        await profiles.recordBarPlays([4, 3, 2, 1].flatMap((ago) => [0, 1, 2, 3].map((bar) => ({
+          at: new Date(now - ago * 86_400_000 + bar * 1000).toISOString(), pieceId: 'little-steps', bar, notes: 4, firstTry: 4 - (ago % 2), timing: 90, mode: 'tempo', tempoPercent: 100, section: null, misses: [],
+          hands: { RH: { notes: 2, firstTry: 2, onTime: 2 }, LH: { notes: 2, firstTry: 2 - (ago % 2), onTime: 1 } },
+        }))));
+        // a note missed in pieces of long names, in many bars (ft_1_26.AC14)
+        await profiles.recordBarPlays(['little-steps', 'czerny-op599-02', 'czerny-op599-03'].flatMap((pieceId) => Array.from({ length: 8 }, (_, bar) => ({
+          at: new Date(now - 60_000 + bar * 1000).toISOString(), pieceId, bar, notes: 4, firstTry: 3, timing: null, mode: 'wait', tempoPercent: 100, section: null, misses: [{ tick: 0, track: 'melody', midi: 65 }],
+        }))));
+        await profiles.keepAnswers(Array.from({ length: 4 }, () => ({ item: 'note:65', firstTry: false })), false);
+        await profiles.saveCurriculum(player, { base: 85, calendar: [{ day: today, kind: 'lesson', text: 'Left hand alone in bars five to eight, then both hands slowly with the count said aloud' }, { day: today, kind: 'note', text: 'Bring the blue book' }], pieces: [{ piece: 'little-steps', deadline: new Date(now + 20 * 86_400_000).toISOString().slice(0, 10), priority: 5 }] });
+      }, id);
       const found: string[] = [];
       const screens: [string, object][] = [
-        ['name', {}], ['admin', {}], ['adminPlayers', {}], ['adminPlayer', { id }], ['adminCast', {}],
-        ['teacher', {}], ['teacherPiece', { player: id }], ['teacherTests', { player: id }], ['teacherSkills', { player: id }], ['teacherNotes', { player: id }],
+        ['name', {}], ['look', {}], ['admin', {}], ['adminPlayers', {}], ['adminPlayer', { id }], ['adminCast', {}],
+        ['teacher', {}], ['teacher', { player: id, view: 'homework' }], ['teacherStats', { player: id, piece: 'little-steps' }], ['teacherCalendar', { player: id }], ['teacherRequest', { player: id }], ['teacherPiece', { player: id }], ['teacherTests', { player: id }], ['teacherSkills', { player: id }], ['teacherNotes', { player: id }], ['teacherNotes', { player: id, midi: 65 }],
         ['teacherSnippet', { player: id }], ['teacherHelper', { player: id }], ['teacherCast', { player: id }], ['teacherKeyLights', { player: id }],
         ['teacherYoung', { player: id }], ['teacherLearnHelp', { player: id }], ['teacherStartLevels', { player: id }], ['teacherSight', { player: id }],
       ];
@@ -252,7 +301,7 @@ async function notePoint(page: Page, place: { bar: number; start: number; step: 
 test.describe('sharp labels on the piece maker and the piece lists (d338)', () => {
   for (const lang of ['en', 'et'] as const) {
     test(`every label fits inside its button and no two texts overlap on the piece maker, its leave panel, the pieces, the song book and a song in ${lang}`, async ({ page }) => {
-      test.setTimeout(120_000);
+      test.slow();
       const errors = await openGame(page, '?device=virtual', lang);
       const found: string[] = [];
       for (const key of ['pieces', 'songs']) {
@@ -270,7 +319,7 @@ test.describe('sharp labels on the piece maker and the piece lists (d338)', () =
       await page.mouse.click(note.x, note.y, { button: 'right' });
       found.push(...(await overflowing(page, 'editor')), ...(await offScreen(page, 'editor')));
       await page.keyboard.press('Escape');
-      await page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { scene: { launch(key: string): void } }).scene.launch('editorLeave'));
+      await page.evaluate(() => { (window.__game.scene.getScene('editor') as unknown as { scene: { launch(key: string): void } }).scene.launch('editorLeave'); });
       await waitForScene(page, 'editorLeave');
       found.push(...(await overflowing(page, 'editorLeave')), ...(await offScreen(page, 'editorLeave')));
       expect(found).toEqual([]);
@@ -282,7 +331,7 @@ test.describe('sharp labels on the piece maker and the piece lists (d338)', () =
 test.describe('sharp words on the piece list and in the room (d338 piece 6)', () => {
   for (const lang of ['en', 'et'] as const) {
     test(`every label fits and none overlaps on the piece list, the room's player card and leave question, and the no-save notices in ${lang}`, async ({ page }) => {
-      test.setTimeout(180_000);
+      test.slow();
       const errors = await openGame(page, '?device=virtual', lang);
       const found: string[] = [...(await menuModes(page)), ...(await overlapping(page, 'menu'))];
       // the notices of a profile that cannot be saved, on the main menu and on the piece list

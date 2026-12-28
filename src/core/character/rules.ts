@@ -13,12 +13,15 @@
  */
 import type { Conversation } from '../dialogue/conversation';
 import type { ItemId, PieceId } from '../contracts';
-import { knownFlag, type CharacterDef } from './character';
+import { songIdOfChart } from '../song/chartId';
+import { aboutKey, knownFlag, type CharacterDef } from './character';
 
 /** What the content holds, as the check needs it. */
 export interface CharacterFacts {
   /** A piece's bar count and its meta's source and licence, or undefined when no such piece compiles. */
   readonly piece: (piece: PieceId) => { readonly bars: number; readonly source: string; readonly license: string; readonly status?: 'draft' | 'approved' } | undefined;
+  /** The ids of the pieces a song is made of, in song order, or undefined when there is no such song. */
+  readonly song: (id: string) => readonly PieceId[] | undefined;
   /** A conversation, or undefined when there is no such conversation. */
   readonly conversation: (id: string) => Conversation | undefined;
   /** An item's name key and picture key, or undefined when it is not in `content/items/items.json`. */
@@ -75,6 +78,7 @@ function levelProblems(def: CharacterDef, facts: CharacterFacts, say: Say): numb
     const pieces = def.phrases[level as 1 | 2 | 3] ?? [];
     if (pieces.length === 0) say(`level ${level} teaches no piece`);
     for (const piece of pieces) {
+      if (songIdOfChart(piece) !== null) continue; // `songProblems`
       const meta = facts.piece(piece);
       if (meta === undefined) { say(`level ${level}: piece ${piece} does not exist or does not compile`); continue; }
       if (meta.bars < LEVEL_BARS.min || meta.bars > LEVEL_BARS.max) say(`level ${level}: piece ${piece} has ${meta.bars} bars, not ${LEVEL_BARS.min} to ${LEVEL_BARS.max}`);
@@ -85,7 +89,23 @@ function levelProblems(def: CharacterDef, facts: CharacterFacts, say: Say): numb
       if (!real && !manner && !approvedOwn) say(`level ${level}: piece ${piece} is not a real public-domain piece (source "${meta.source}", licence ${meta.license})`);
     }
   }
+  songProblems(def, facts, say);
   return levels;
+}
+
+/** A whole song (`song:<id>`) it teaches: the last of its tunes, after each of the song's pieces in song order, and its talk offers it by question and answer. */
+function songProblems(def: CharacterDef, facts: CharacterFacts, say: Say): void {
+  const tunes = Object.entries(def.phrases).sort(([a], [b]) => Number(a) - Number(b)).flatMap(([, pieces]) => pieces ?? []);
+  for (const [at, tune] of tunes.entries()) {
+    const id = songIdOfChart(tune);
+    if (id === null) continue;
+    const parts = facts.song(id);
+    if (parts === undefined) { say(`song ${id} does not exist`); continue; }
+    const before = tunes.slice(0, at).filter((piece) => parts.includes(piece));
+    if (at !== tunes.length - 1 || before.join() !== [...new Set(parts)].join()) say(`it does not teach song ${id} piece by piece and then whole, its last tune (${parts.join(', ')}, ${tune})`);
+    const nodes = Object.values(facts.conversation(def.conversation)?.nodes ?? {});
+    if (!nodes.some((node) => node.effects?.some((e) => 'exchange' in e && e.exchange === 'song'))) say(`its talk never asks song ${id} whole (a node with exchange "song")`);
+  }
 }
 
 /** Its talk: each piece's background told, a lesson on its specialty, its name learned only by asking. */
@@ -96,7 +116,7 @@ function talkProblems(def: CharacterDef, facts: CharacterFacts, say: Say, checkT
   const spoken = new Set(nodes.map((node) => node.line));
   const taughtHere = new Set(nodes.flatMap((node) => node.effects?.flatMap((e) => ('teach' in e ? [e.teach] : [])) ?? []));
   for (const piece of Object.values(def.phrases).flat()) {
-    const about = `piece.${piece}.about`;
+    const about = aboutKey(piece);
     checkText(about, `piece ${piece}'s background`);
     if (taughtHere.has(piece) && !spoken.has(about)) say(`piece ${piece}'s background (${about}) is never said in its talk`);
   }

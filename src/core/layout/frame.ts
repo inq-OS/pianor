@@ -69,7 +69,7 @@ export interface FrameView {
 export const BAND_KEEPS_TOOLBAR = false;
 
 export interface FrameOptions {
-  /** Draw the action and inventory band at the foot (ft_1_20): every framed screen but the tug (d129). */
+  /** Draw the action and inventory band at the foot (ft_1_20): every framed screen. */
   band: boolean;
   /** With the band: keep the toolbar too. `BAND_KEEPS_TOOLBAR` by default; only tests pass it. */
   toolbar?: boolean;
@@ -85,7 +85,7 @@ export interface FrameOptions {
 }
 
 /**
- * How tall the board is that a talk or a tug lays over the foot of a painted place (ft_1_21, ft_1_22): the height the old
+ * How tall the board is that a talk or an exchange lays over the foot of a painted place (ft_1_21, ft_1_22): the height the old
  * band had, which its pictures are painted for.
  */
 export const BOARD_ROWS = 56;
@@ -111,6 +111,10 @@ export interface ToolbarInput {
   back: boolean;
   /** The settings gear: false on the settings screen itself. */
   settings: boolean;
+  /** The "?" that opens the screen's help (ft_1_97). */
+  help?: boolean;
+  /** The beetle that reports a bug (ft_1_16); none in a release build. */
+  report?: boolean;
   /** The on-screen keyboard switch at the right end: only on the settings screen (a developer's tool, d099). */
   keys: boolean;
   /** The active player's name, rank and XP, or null on a screen without a player (the profile picker, admin). */
@@ -128,6 +132,10 @@ export interface ToolbarLayout {
   xpText: Rect | null;
   items: { rect: Rect; iconOnly: boolean }[];
   settings: Rect | null;
+  /** The "?" (ft_1_97): left of settings, whose place stays free where there is none; null when not asked for. */
+  help: Rect | null;
+  /** The beetle (ft_1_16): left of settings and the "?", or in its place where there is none; null when not asked for. */
+  report: Rect | null;
   keys: Rect | null;
   /** False when even narrow icons-only items do not fit: a screen's test must fail. */
   fits: boolean;
@@ -138,11 +146,19 @@ const GAP = 3;
 /** Room between the left group (Back, the player) and the right group (the buttons). */
 const SPLIT = 6;
 const BUTTON_HEIGHT = 16;
+/** The beetle that reports a bug (ft_1_16), left of the gear: a small sign, narrower than a button. */
+const REPORT_WIDTH = 12;
+/** The room between it and the gear. */
+const REPORT_APART = 5;
+/** The "?" of the help (ft_1_97), beside the gear: a square, so a crowded bar keeps its room. */
+const HELP_WIDTH = BUTTON_HEIGHT;
 const BUTTON_Y = (TOOLBAR_ROWS - BUTTON_HEIGHT) / 2;
 const ICON_WIDTH = 22;
 /** The last step for a bar too full for icons: the icons closer together and only as narrow as the bar needs, at the narrowest a square as high as the button. */
 const NARROW_ICON_WIDTH = BUTTON_HEIGHT;
 const NARROW_GAP = 2;
+/** The most a button with a word and no icon gives up of its width on a bar too full. */
+const WORD_SHAVED = 12;
 const TEXT_HEIGHT = 7;
 const TEXT_Y = Math.floor((TOOLBAR_ROWS - TEXT_HEIGHT) / 2);
 const NAME_GAP = 6;
@@ -156,28 +172,41 @@ const MIN_NAME_WIDTH = 24;
  * Where everything on the toolbar goes (d088), AX-3 provisional order: at the left Back, the name, the rank and the XP bar
  * with its numbers; at the right the screen's own items, then settings, then the keyboard switch (settings screen only, d099) at the right end. When it
  * does not fit, the XP numbers go first, then the screen's items show as icons only, then those icons narrow to squares,
- * then a long name is narrowed.
+ * then buttons with only a word give up a little width, then a long name is narrowed.
  */
 export function toolbarLayout(input: ToolbarInput): ToolbarLayout {
   for (const [xpNumbers, iconsOnly, narrow] of [[true, false, false], [false, false, false], [false, true, false], [false, true, true]] as const) {
     const layout = place(input, xpNumbers, iconsOnly, narrow);
     if (layout.fits) return layout;
   }
-  const last = place(input, false, true, true);
+  let last = place(input, false, true, true);
+  // a crowded bar without a gear: the beetle takes the gear's free place
+  const atEdge = input.report === true && !input.settings;
+  if (atEdge) last = place(input, false, true, true, atEdge);
+  if (last.fits) return last;
+  // items that are a word and no icon share what is missing, each at most `WORD_SHAVED`: its letters are drawn a little smaller
+  const words = input.items.filter((item) => item.iconWidth > ICON_WIDTH).length;
+  if (words > 0) {
+    const missing = (last.name ? rectRight(last.xpBar!) : last.back ? rectRight(last.back) + GAP + 1 : EDGE) + SPLIT - rightStart(last, input.width);
+    const shave = Math.min(WORD_SHAVED, Math.ceil(missing / words));
+    input = { ...input, items: input.items.map((item) => (item.iconWidth > ICON_WIDTH ? { width: Math.max(ICON_WIDTH, item.width - shave), iconWidth: Math.max(ICON_WIDTH + 1, item.iconWidth - shave) } : item)) };
+    last = place(input, false, true, true, atEdge);
+    if (last.fits) return last;
+  }
   if (!input.player || !last.name) return last;
   // last, a name longer than the name screen allows (an imported save may have 40 letters) gets only the room left;
   // the scene cuts its text to `name.w`
   const over = rectRight(last.xpBar!) + SPLIT - rightStart(last, input.width);
   const nameWidth = Math.max(MIN_NAME_WIDTH, last.name.w - over);
-  return place({ ...input, player: { ...input.player, nameWidth } }, false, true, true);
+  return place({ ...input, player: { ...input.player, nameWidth } }, false, true, true, atEdge);
 }
 
-/** Where the right group starts: the first item, or settings, or the keyboard switch, or the right edge. */
+/** Where the right group starts: the first item, or the beetle, or settings, or the keyboard switch, or the right edge. */
 function rightStart(layout: ToolbarLayout, width: number): number {
-  return layout.items[0]?.rect.x ?? layout.settings?.x ?? layout.keys?.x ?? width - EDGE;
+  return layout.items[0]?.rect.x ?? layout.report?.x ?? layout.help?.x ?? layout.settings?.x ?? layout.keys?.x ?? width - EDGE;
 }
 
-function place(input: ToolbarInput, xpNumbers: boolean, iconsOnly: boolean, narrow: boolean): ToolbarLayout {
+function place(input: ToolbarInput, xpNumbers: boolean, iconsOnly: boolean, narrow: boolean, reportAtEdge = false): ToolbarLayout {
   const button = (x: number, w: number): Rect => ({ x, y: BUTTON_Y, w, h: BUTTON_HEIGHT });
   const text = (x: number, w: number): Rect => ({ x, y: TEXT_Y, w, h: TEXT_HEIGHT });
 
@@ -210,6 +239,19 @@ function place(input: ToolbarInput, xpNumbers: boolean, iconsOnly: boolean, narr
     settings = button(right - ICON_WIDTH, ICON_WIDTH);
     right = settings.x - GAP;
   }
+  let help: Rect | null = null;
+  if (input.help) {
+    // the gear's place stays free on a screen without one, so the sign is in one place on every screen
+    help = button((reportAtEdge ? right : Math.min(right, input.width - EDGE - ICON_WIDTH - GAP)) - HELP_WIDTH, HELP_WIDTH);
+    right = help.x - GAP;
+  }
+  let report: Rect | null = null;
+  if (input.report) {
+    // one place on every screen, where a gear would be stays free on one without it; apart from the gear, so a press meant for
+    // that does not stop the play
+    report = button((reportAtEdge ? right : Math.min(right, input.width - EDGE - ICON_WIDTH - GAP) - REPORT_APART) - REPORT_WIDTH, REPORT_WIDTH);
+    right = report.x - GAP;
+  }
   // an item without an icon keeps its word (its icon width is its whole width, wider than an icon), so it never narrows
   const gap = narrow ? NARROW_GAP : GAP;
   const narrows = (item: { iconWidth: number }) => narrow && item.iconWidth <= ICON_WIDTH;
@@ -225,7 +267,7 @@ function place(input: ToolbarInput, xpNumbers: boolean, iconsOnly: boolean, narr
     return { rect, iconOnly: iconsOnly };
   });
   const rightStart = widths.length > 0 ? right - itemsWidth : right;
-  return { back, name, rank, xpBar, xpText, items, settings, keys, fits: leftEnd + SPLIT <= rightStart };
+  return { back, name, rank, xpBar, xpText, items, settings, help, report, keys, fits: leftEnd + SPLIT <= rightStart };
 }
 
 /**
@@ -233,7 +275,7 @@ function place(input: ToolbarInput, xpNumbers: boolean, iconsOnly: boolean, narr
  * stay as the door and the gear in the places they had in the toolbar): the toolbar's own places, now over the
  * top corners of the main area. In rows from the screen's top.
  */
-export function frameCorners(width: number): { back: Rect; settings: Rect } {
-  const bar = toolbarLayout({ width, back: true, settings: true, keys: false, player: null, items: [] });
-  return { back: bar.back!, settings: bar.settings! };
+export function frameCorners(width: number, options: { help?: boolean } = {}): { back: Rect; settings: Rect; help: Rect | null; report: Rect } {
+  const bar = toolbarLayout({ width, back: true, settings: true, help: options.help === true, report: true, keys: false, player: null, items: [] });
+  return { back: bar.back!, settings: bar.settings!, help: bar.help, report: bar.report! };
 }

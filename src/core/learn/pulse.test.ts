@@ -54,7 +54,8 @@ describe('a note in time (ft_1_64 rule 5)', () => {
     expect(bandOf(0.21, 600)).toBe('out');
     // at a fast beat of 120 ms, 25% of a beat is 30 ms: within the floor, so gold
     expect(bandOf(0.25, 120)).toBe('gold');
-    expect(bandOf(0.3, 120)).toBe('out');
+    // on a quick beat two hands a little apart are still in time: bronze is never narrower than its own floor
+    expect([bandOf(0.24, 250), bandOf(0.25, 250)]).toEqual(['bronze', 'out']);
   });
 });
 
@@ -136,7 +137,7 @@ describe('the bar and the run (ft_1_64 rules 6 and 8)', () => {
     }
   });
 
-  it('ft_1_64.AC3 a join and the whole piece count with a wrong key and a key off the beat, each within the silver line, at silver at most, a run of one chunk and the recall check do not', () => {
+  it('ft_1_64.AC3 a join and the whole piece count with a wrong key and a key off the beat, each within its line, at silver at most, a run of one chunk and the recall check do not', () => {
     const plan = pulsePlan(quarters(16));
     const at = (kind: string, more: Partial<PulseProgress> = {}): PulseProgress => ({ ...START_PULSE, step: plan.findIndex((s) => s.kind === kind), lastDay: '2000-01-05', ...more });
     /** The step's bars played at a steady pace, some steps late by a share of the beat, a wrong key before others, all kept as the next run. */
@@ -161,6 +162,21 @@ describe('the bar and the run (ft_1_64 rules 6 and 8)', () => {
     // no steadier than its notes in time: a bronze run stays bronze
     expect(after(at('join'), { 20: 0.18, 21: -0.18 }, [6]).tests!.at(-1)).toMatchObject({ counts: true, medal: 'bronze' });
     expect(after(at('join', { recall: true }), {}, [6])).toMatchObject({ recall: true });
+    // a longer run may have one note in 20 off the beat (three of 64), never as many wrong keys
+    const last = at('whole', { streak: 1, streakMedals: ['gold'] });
+    expect(after(last, { 12: 0.4, 24: 0.4, 40: 0.4 })).toMatchObject({ step: plan.length, signature: 'silver' });
+    expect(after(last, { 12: 0.4, 24: 0.4, 40: 0.4, 50: 0.4 })).toMatchObject({ step: last.step, uneven: 1 });
+    expect(after(last, {}, [12, 24, 40])).toMatchObject({ step: last.step, uneven: 1 });
+    // `longOff` is that share: with more of it a join passes too, and a chunk's own run stays strict
+    const { longOff } = PULSE_RULES;
+    PULSE_RULES.longOff = 0.1;
+    try {
+      expect(after(at('join'), { 12: 0.4, 20: 0.4 })).toMatchObject({ step: at('join').step + 1, uneven: 0 });
+      expect(after(at('join'), {}, [6, 12])).toMatchObject({ step: at('join').step, uneven: 1 });
+      expect(after(at('confirm'), { 9: 0.4 })).toMatchObject({ step: at('confirm').step, uneven: 1 });
+    } finally {
+      PULSE_RULES.longOff = longOff;
+    }
   });
 
   it('ft_1_64.AC3 does not count a run that drifts more than the limit, even when the clock follows every note', () => {
@@ -172,6 +188,21 @@ describe('the bar and the run (ft_1_64 rules 6 and 8)', () => {
     expect(run.bars.every((b) => b?.even)).toBe(true);
     expect(run.drift).toBeGreaterThan(PULSE_RULES.driftMax);
     expect(run.counts).toBe(false);
+  });
+
+  it('ft_1_64.AC3 does not take the unevenness of a short run for a change of its tempo', () => {
+    const chart = quarters(3);
+    // an even pace whose gaps lie to either side of it, by chance the longer ones first
+    const gaps = [1.14, 0.94, 1.12, 0.96, 1.13, 0.93, 1.08, 0.87, 1.08, 0.86, 1.02];
+    const times = gaps.reduce<number[]>((at, gap) => [...at, at.at(-1)! + 600 * gap], [1000]);
+    const run = pulseRun(chart, played(chart, times), 100);
+    expect(Math.abs(run.drift)).toBeGreaterThanOrEqual(PULSE_RULES.driftMax);
+    expect([run.drifted, run.counts]).toEqual([false, true]);
+  });
+
+  it('ft_1_64.AC3 a run of three notes has no unevenness to tell a change of tempo from: the limit alone holds it', () => {
+    const chart = chartWith([60, 62, 64].map((midi, i) => ({ tick: i * 480, dur: 480, midi })));
+    expect(pulseRun(chart, played(chart, [1000, 1600, 2080]), 100)).toMatchObject({ drifted: true, counts: false });
   });
 
   it('ft_1_64.AC6 locks onto a steady pace 30% above the start and has every note in time', () => {

@@ -30,3 +30,11 @@ describe('the focus key (ft_0_09 rule 1)', () => {
     expect(hotkeyLabel(t('practice.focusTip'), 'focus')).toMatch(/^Ainult .*\[K\]$/);
   });
 });
+
+describe('the versions key (ft_1_80 rule 4)', () => {
+  it('ft_1_80.AC13 Shift+V opens the versions, and V alone stays a key of the computer-keyboard piano', () => {
+    expect(actionForCode('KeyV', true)).toBe('versions');
+    expect(actionForCode('KeyV')).toBeNull();
+    expect(hotkeyLabel(t('practice.versions'), 'versions')).toMatch(/\[Shift\+V\]$/);
+  });
+});

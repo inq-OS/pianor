@@ -1,4 +1,5 @@
 import type { GameAudio } from '../../io/audio';
+import { ClickAfterHold } from './clickAfterHold';
 import type { PlaySession } from './PlaySession';
 
 /**
@@ -8,6 +9,7 @@ import type { PlaySession } from './PlaySession';
 export class ClockRun {
   private clicking = false;
   private stopped = false;
+  private readonly afterHold = new ClickAfterHold();
   /** The beat of the count-in shown now. */
   private counted: number | null = null;
 
@@ -26,6 +28,8 @@ export class ClockRun {
       if (plan) metronome.start(plan);
       this.clicking = plan !== null;
     }
+    const again = this.afterHold.update(transport, now);
+    if (again && this.clicking) metronome.start(again);
     const beat = transport.countIn(now)?.inBar ?? null;
     if (beat !== this.counted) {
       this.counted = beat;

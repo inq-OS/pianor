@@ -10,7 +10,8 @@ import type { Chart } from '../chart';
 import { WaitMode } from '../judge/wait';
 import type { LearnStep } from '../learn/plan';
 import { DEFAULT_LEARN_SETTINGS, type LearnProgress } from '../learn/progress';
-import { afterPulseRun, currentPulseRun, pulseByLine, pulseHelpDue, pulsePlan, pulseRun, pulseSitDown, pulseStartBpm, pulseWon, START_PULSE, type PulseAt, type PulseProgress, type PulseRun } from '../learn/pulse';
+import { afterPulseRun, currentPulseRun, pulseByLine, pulseHelpDue, pulsePlan, pulseRun, pulseRunAsWritten, pulseSitDown, pulseStartBpm, pulseWon, START_PULSE, type PulseAt, type PulseProgress, type PulseRun } from '../learn/pulse';
+import { afterPulseLap, afterUnevenRun, loopedPulseRun } from '../learn/pulseLoop';
 import { LearnRunJudge } from '../learn/run';
 import { pulseDue } from '../learn/stageOrder';
 import { baselineBpm } from '../learn/tempo';
@@ -29,7 +30,7 @@ export function pulseByGate(gate: LearnGate, at: Pick<PulseAt, 'kind' | 'step'>,
 }
 
 /** The runs of the Pulse stage of `piece` (`PulseSession`'s moves); `learn` is where Notes stands. */
-function pulseRuns(piece: Chart, student: PieceStudent, learn: () => Pick<LearnProgress, 'bpm'>, gate: LearnGate): StageRuns & { readonly steps: number; readonly progress: () => PulseProgress } {
+function pulseRuns(piece: Chart, student: PieceStudent, learn: () => Pick<LearnProgress, 'bpm'>, gate: LearnGate, loop = true): StageRuns & { readonly steps: number; readonly progress: () => PulseProgress } {
   const plan: readonly LearnStep[] = pulsePlan(piece);
   let progress: PulseProgress = START_PULSE;
   return {
@@ -38,12 +39,17 @@ function pulseRuns(piece: Chart, student: PieceStudent, learn: () => Pick<LearnP
     sitDown: (today) => (progress = pulseSitDown(plan, progress, today)),
     won: () => pulseWon(plan, progress),
     run: (at, today) => {
-      const now = currentPulseRun(plan, progress);
-      const step = now.kind === 'step' ? progress.step : null;
-      const section = student.sectionOf(now.step);
-      const { events, reached } = student.play(section, { first: now.firstBar, last: now.lastBar }, at, new LearnRunJudge(undefined, { playOn: true }));
-      const run = pulseRun(section.chart, events, pulseStartBpm(progress, learn().bpm ?? []));
-      progress = afterPulseRun(plan, progress, run, today, { helped: pulseHelpDue(progress, true), read: (step, played) => pulseByGate(gate, step, played) });
+      const now = loopedPulseRun(currentPulseRun(plan, progress), progress.loop);
+      const section = student.sectionOf(now);
+      const { events, reached } = student.play(section, { first: now.firstBar, last: now.lastBar }, at, new LearnRunJudge(undefined, { playOn: true }), !now.loop);
+      const run = pulseRunAsWritten(pulseRun(section.chart, events, pulseStartBpm(progress, learn().bpm ?? [])), section.written.map((bar) => bar - now.firstBar));
+      if (now.loop) {
+        progress = afterPulseLap(progress, run, today);
+        return { reached, step: null };
+      }
+      const step = now.kind === 'step' ? progress.step : null, before = progress;
+      progress = afterPulseRun(plan, before, run, today, { helped: pulseHelpDue(before, true), read: (step, played) => pulseByGate(gate, step, played) });
+      if (loop) progress = afterUnevenRun(plan, now, before, progress, run);
       return { reached, step, passed: step !== null && progress.step > step };
     },
   };
@@ -59,9 +65,9 @@ export function playPulse(piece: Chart, student: PieceStudent, learn: Pick<Learn
 export const STAGE_ORDERS = ['turns', 'notes-first'] as const;
 export type StageOrder = (typeof STAGE_ORDERS)[number];
 
-/** Notes and Pulse of `piece` in one order, by the game's gates, from the first day: the day each was won, and how the piece goes after both. */
-export function playInOrder(piece: Chart, student: PieceStudent, order: StageOrder, days: number): StageJourney & { readonly notesOn: number | null } {
-  const notes = notesRuns(piece, student, GAME_GATE), pulse = pulseRuns(piece, student, notes.progress, GAME_GATE);
+/** Notes and Pulse of `piece` in one order, by the game's gates, from the first day: the day each was won, how the piece goes after both, and where each stands. `loops` off leaves out the loops of what will not come, to hold the game against itself. */
+export function playInOrder(piece: Chart, student: PieceStudent, order: StageOrder, days: number, loops = true): StageJourney & { readonly notesOn: number | null; readonly pulse: PulseProgress; readonly notes: LearnProgress } {
+  const notes = notesRuns(piece, student, GAME_GATE, loops), pulse = pulseRuns(piece, student, notes.progress, GAME_GATE, loops);
   let day = 0, notesOn: number | null = null;
   const pulseNow = (today: string) => notes.won() || (order === 'turns' && !pulse.won() && pulseDue(piece, { ...notes.progress(), pulse: pulse.progress() }, DEFAULT_LEARN_SETTINGS, today));
   const journey = playDays(notes.steps + pulse.steps, 0, days, student.options, {
@@ -81,7 +87,7 @@ export function playInOrder(piece: Chart, student: PieceStudent, order: StageOrd
       return run;
     },
   });
-  return { ...journey, notesOn };
+  return { ...journey, notesOn, pulse: pulse.progress(), notes: notes.progress() };
 }
 
 /** The Tempo stage from day `fromDay`: the director's runs (`autotrainJourney`), the learner taking each as fast as it is asked. */
@@ -131,7 +137,7 @@ export interface OrderTrialRow extends Pick<PieceTrialRow, 'days' | 'slowDays' |
 export function trialOrder(piece: Chart, order: StageOrder, options: PieceTrialOptions): ByTheory<OrderTrialRow> {
   const crowd = crowdOf(options, (theory, seed) => {
     const student = new PieceStudent(piece, { ...options, theory, seed, firstSight: options.firstSight ?? PIECE_TRIAL_RULES.firstSight });
-    const { wonOn, notesOn, runs, lastDay } = playInOrder(piece, student, order, options.days);
+    const { wonOn, notesOn, runs, lastDay } = playInOrder(piece, student, order, options.days, options.noteLoop);
     return { wonOn, notesOn, runs, nextDay: student.inTimeOn(lastDay + 1), weekLater: student.inTimeOn(lastDay + 7) };
   });
   return byTheory((theory) => {

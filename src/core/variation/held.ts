@@ -3,7 +3,7 @@
  * `held-home` and `home-fifth` textures hold it under a made pair (core_21 rule 28), on the same numbers. Pure.
  */
 import type { Chart, ChartNote, ChartTrack } from '../chart';
-import { keyAt, tonicStep } from '../chart/key.ts';
+import { keyAt, homeStep } from '../chart/key.ts';
 import { diatonicIndex, pitchClass, spellingToMidi, STEPS, type Spelling } from '../chart/pitch.ts';
 import { noteLengthOf } from '../chart/time.ts';
 import { GRIND_SHARE, HELD_TOP } from '../templates/index.ts';
@@ -21,7 +21,7 @@ export function held(change: Extract<Change, { kind: 'held' }>, phrase: KnownPhr
   if (notes.some((n) => left.has(n.track))) return refuse('nothing-to-change', 'the left hand plays already');
   const fifths = keyAt(chart.keyMap, chart.bars[bars.from]!.startTick);
   if (notes.some((n) => keyAt(chart.keyMap, n.tick).fifths !== fifths.fifths)) return refuse('nothing-to-change', 'the phrase changes its key');
-  const letter = STEPS.indexOf(tonicStep(fifths.fifths, fifths.mode));
+  const letter = STEPS.indexOf(homeStep(fifths));
   // the highest home note a held left hand takes, and the fifth nearest it: above while the hand still reaches it there
   const home = letter + 7 * Math.floor((HELD_TOP - letter) / 7);
   const fifth = home + 4 <= HELD_TOP ? home + 4 : home - 3;

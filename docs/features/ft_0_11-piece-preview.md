@@ -24,6 +24,7 @@ Index: [FEATURES.md](FEATURES.md). Here a person looks at, hears and approves th
 - **ft_0_11.AC2** Unapproved pieces are hidden from the game outside dev mode.
 - **ft_0_11.AC3** The maintainer can look at, listen to and approve a draft piece from a phone, and a piece that changed after it was looked at is never approved by that pick.
 - **ft_0_11.AC4** A superuser alone sees the book's Drafts bookmark, plays a draft from it, and approves it (every player of the device has it at once, and the meta file says approved where Pianor's own server runs) or leaves it a draft with Not yet.
+- **ft_0_11.AC5** Whether the staff can draw a bundled piece is asked once, when the game is built (`drawn` in `virtual:pieces`), so opening the piece list lays out only the student's own pieces (`src/game/pieceCatalogue.test.ts`, `tools/vite-pieces.test.ts`).
 
 ## TODO
 

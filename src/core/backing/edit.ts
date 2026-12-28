@@ -2,7 +2,8 @@
 import { PIECE_BPM, pulsesPerBar } from '../chart/time.ts';
 import { BACKING_LIMITS, BACKING_SCHEMA_VERSION, barsText, parseBars, type BackingBar, type BackingSection, type BackingTrack, type Feel, type Progression } from './track.ts';
 import { swingsByItself } from './feel.ts';
-import { inOtherMode, type BackingKey, type DegreeChord } from './degree.ts';
+import { FIGURES, fitsFigure, type FigureName } from './figures.ts';
+import { inOtherMode, numeralOf, type BackingKey, type DegreeChord } from './degree.ts';
 
 const BPM_STEP = 5;
 
@@ -84,8 +85,34 @@ export function removeTurn(track: BackingTrack, turn: number): BackingTrack | nu
 /** Played another way; the ways that ask for swing bring it, the others are even until asked. */
 export const setFeel = (track: BackingTrack, feel: Feel): BackingTrack => ({ ...track, feel, swing: swingsByItself(feel) });
 
-/** Another tempo in the track's bounds, `steps` steps of five away. */
-export function setTempo(track: BackingTrack, steps: number): BackingTrack {
-  const at = Math.round(track.bpm / BPM_STEP + steps) * BPM_STEP;
-  return { ...track, bpm: Math.min(PIECE_BPM.max, Math.max(PIECE_BPM.min, at)) };
+/** The track's bars in another meter: a bar's chords share its beats anew, and one with more chords than beats becomes two. */
+function inMeter(track: BackingTrack, meter: BackingTrack['meter']): BackingTrack {
+  const beats = pulsesPerBar(meter);
+  const sections = track.sections.map((s) => {
+    const bars = barsOf(track, s.name).flatMap((bar) => Array.from({ length: Math.ceil(bar.length / beats) }, (_, i) => bar.slice(i * beats, (i + 1) * beats)));
+    return { name: s.name, bars: bars.map((bar) => bar.map((c) => numeralOf(c.chord)).join(' ')).join(' | ') };
+  });
+  return { ...track, meter, sections };
+}
+
+/**
+ * An own track played in a style (ft_1_94): in its meter and tempo and on its instrument, over the style's own chords while
+ * nobody has set a chord or a section by hand, else over the track's; null when its bars in the new meter are too many to keep.
+ */
+export function inStyle(track: BackingTrack, style: FigureName, library: readonly Progression[]): BackingTrack | null {
+  const { meter, bpm, sound } = FIGURES[style];
+  const own = library.find((p) => p.feel === style);
+  const untouched = track.sections.length === 1 && track.form.length === 1 && track.sections[0]!.from !== undefined;
+  const chords = own && untouched ? { ...track, meter, mode: own.mode, sections: [{ name: track.sections[0]!.name, bars: own.bars, from: own.id }] }
+    : fitsFigure(style, track.meter) ? track : inMeter(track, meter);
+  if (chords.sections.some((s) => barsOf(chords, s.name).length > BACKING_LIMITS.bars)) return null;
+  return { ...setFeel(chords, style), bpm, ...(sound === 'piano' ? { sound } : { sound: 'guitar' as const, guitar: sound }) };
+}
+
+/** The tempos dragged to on the tempo's bar (quarters a minute); single steps go on past its ends, to a piece's own bounds. */
+export const TEMPO_TRACK = { min: 40, max: 240, step: BPM_STEP } as const;
+
+/** The tempo a step of five faster (1) or slower (-1) than `bpm`, in a track's bounds. */
+export function stepTempo(bpm: number, direction: 1 | -1): number {
+  return Math.min(PIECE_BPM.max, Math.max(PIECE_BPM.min, Math.round(bpm / BPM_STEP + direction) * BPM_STEP));
 }

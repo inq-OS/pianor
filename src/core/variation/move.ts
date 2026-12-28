@@ -4,8 +4,9 @@
  * same way (core_21 rule 30); a phrase of a book has a chart and no derivation, so it is moved note by note. Pure.
  */
 import type { ChartNote } from '../chart';
-import { keyAt, tonicStep } from '../chart/key.ts';
-import { diatonicIndex, isBlackKey, spellingToMidi, staffPosition, STEPS, type Clef, type Spelling } from '../chart/pitch.ts';
+import { clefsOf } from '../chart/clefs.ts';
+import { homeStep, inMode, keyAt, modeOf, type ModeName } from '../chart/key.ts';
+import { diatonicIndex, isBlackKey, spellingToMidi, staffPosition, STEPS, type Spelling } from '../chart/pitch.ts';
 import type { Change, Hand, KnownPhrase, Refusal } from './contract.ts';
 import { notesIn } from './gate.ts';
 import { handFor, lettersAway, rebuilt, refuse, tracksOf, type Changed } from './parts.ts';
@@ -30,7 +31,7 @@ export function key(change: Extract<Change, { kind: 'key' }>, phrase: KnownPhras
   const from = keyAt(chart.keyMap, start);
   if (chart.keyMap.some((k) => k.tick > start && k.tick < end)) return refuse('nothing-to-change', 'the phrase changes its key itself');
   if (from.fifths === change.arg) return refuse('bad-argument', `the phrase is already in the key of ${change.arg} fifths`);
-  const tonic = (fifths: number) => STEPS.indexOf(tonicStep(fifths, from.mode));
+  const tonic = (fifths: number) => STEPS.indexOf(homeStep({ ...from, fifths }));
   const up = (tonic(change.arg) - tonic(from.fifths) + 7) % 7;
   const notes = notesIn(phrase);
   // up or down to the new home note: the nearer way, unless it alone leaves the staff; C to C sharp stays on its letters
@@ -47,12 +48,12 @@ export function key(change: Extract<Change, { kind: 'key' }>, phrase: KnownPhras
 }
 
 /** The moved phrase under its new signature, and its mode where that is new too, the piece's own again after it. */
-export function inKeyOf(phrase: KnownPhrase, moved: Changed, fifths: number, mode = keyAt(phrase.chart.keyMap, phrase.chart.bars[phrase.bars.from]!.startTick).mode): Changed {
+export function inKeyOf(phrase: KnownPhrase, moved: Changed, fifths: number, mode: ModeName = modeOf(keyAt(phrase.chart.keyMap, phrase.chart.bars[phrase.bars.from]!.startTick))): Changed {
   const { chart, bars } = phrase;
   const start = chart.bars[bars.from]!.startTick, end = chart.bars[bars.to]!.endTick;
   const keyMap = [
     ...chart.keyMap.filter((k) => k.tick < start),
-    { tick: start, fifths, mode },
+    { tick: start, fifths, ...inMode(mode) },
     ...(end < chart.bars.at(-1)!.endTick ? [{ ...keyAt(chart.keyMap, end), tick: end }] : []),
     ...chart.keyMap.filter((k) => k.tick > end),
   ];
@@ -75,7 +76,7 @@ export function homesOf(phrase: KnownPhrase): Home[] {
   const start = chart.bars[bars.from]!.startTick, end = chart.bars[bars.to]!.endTick;
   if (chart.keyMap.some((k) => k.tick > start && k.tick < end)) return [];
   const from = keyAt(chart.keyMap, start);
-  const tonic = (fifths: number) => STEPS.indexOf(tonicStep(fifths, from.mode));
+  const tonic = (fifths: number) => STEPS.indexOf(homeStep({ ...from, fifths }));
   return HOME_FIFTHS.flatMap((fifths) => {
     const semitones = (((fifths - from.fifths) * 7) % 12 + 12) % 12;
     if (semitones === 0) return [];
@@ -88,15 +89,16 @@ export function homesOf(phrase: KnownPhrase): Home[] {
 
 /**
  * The whole phrase at another home, every interval kept (core_19 rule 8): `key` with the way named, and also where no note meets
- * the new signature. Refused as `key` is where most notes newly need a ledger line or one a double sharp or flat.
+ * the new signature. Refused as `key` is where most notes newly need a ledger line or one a double sharp or flat; with
+ * `asAsked`, a move a book asks for, such a note is named by the next letter instead, and the fingers stay or go as it says.
  */
-export function atHome(phrase: KnownPhrase, home: Home): Changed | Refusal {
+export function atHome(phrase: KnownPhrase, home: Home, asAsked?: { readonly fingers: boolean }): Changed | Refusal {
   const from = keyAt(phrase.chart.keyMap, phrase.chart.bars[phrase.bars.from]!.startTick).fifths;
-  const to = (s: Spelling) => lettersAway(s, home.letters, from, home.fifths);
+  const away = (s: Spelling) => lettersAway(s, home.letters, from, home.fifths), to = asAsked ? (s: Spelling) => singleSign(away(s)) : away;
   const notes = notesIn(phrase);
   const off = notes.find((n) => spellingToMidi(to(n.spelling)) !== n.midi + home.semitones);
   if (off) return refuse('bad-argument', `${home.letters} letters and ${home.fifths} fifths are not ${home.semitones} semitones away`);
-  const fingers = leftPosition(phrase) === null && !notes.some((n) => (n.finger === 1 || n.finger === 5) && isBlackKey(n.midi + home.semitones));
+  const fingers = asAsked?.fingers ?? (leftPosition(phrase) === null && !notes.some((n) => (n.finger === 1 || n.finger === 5) && isBlackKey(n.midi + home.semitones)));
   const moved = moveAll(phrase, to, fingers);
   return 'reason' in moved ? moved : inKeyOf(phrase, moved, home.fifths);
 }
@@ -129,6 +131,13 @@ function moveAll(phrase: KnownPhrase, to: (s: Spelling) => Spelling, fingers: bo
   return { hand: handFor({ kind: 'shift', arg: 1 }, phrase), ...rebuilt(phrase.chart, moves, { move: (n) => to(n.spelling), fingers }) };
 }
 
+/** The same key by the next letter where `s` has a double sharp or flat, else `s`. */
+function singleSign(s: Spelling): Spelling {
+  if (Math.abs(s.alter) < 2) return s;
+  const letter = diatonicIndex(s) + Math.sign(s.alter), next = { step: STEPS[((letter % 7) + 7) % 7]!, octave: Math.floor(letter / 7), alter: 0 };
+  return { ...next, alter: spellingToMidi(s) - spellingToMidi(next) };
+}
+
 const midiAway = (s: Spelling, letters: number, from: number, to = from) => spellingToMidi(lettersAway(s, letters, from, to));
 
 /** The hand that plays the phrase over more than five fingers, or null: a phrase in one position keeps its fingers where it is moved. */
@@ -143,9 +152,9 @@ function leftPosition(phrase: KnownPhrase): Hand | null {
 
 /** How many of the notes a move takes past the first ledger line of their staff (middle C on the treble staff) that stood within it. */
 function offStaff(phrase: KnownPhrase, notes: readonly ChartNote[], to: (s: Spelling) => Spelling): number {
-  const clefOf = new Map<string, Clef>(phrase.chart.tracks.map((t) => [t.id, t.clef]));
+  const clefOf = clefsOf(phrase.chart);
   const past = (n: ChartNote, s: Spelling) => {
-    const position = staffPosition(s, clefOf.get(n.track) ?? 'treble');
+    const position = staffPosition(s, clefOf(n.track, n.tick));
     return position < -2 || position > 10;
   };
   return notes.filter((n) => past(n, to(n.spelling)) && !past(n, n.spelling)).length;

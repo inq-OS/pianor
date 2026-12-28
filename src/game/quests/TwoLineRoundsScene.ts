@@ -1,3 +1,4 @@
+import type { HelpColours } from '../../core/help/topics';
 import type { Chart } from '../../core/chart';
 import type { JudgeEvent, NoteEvent, NoteJudged, WrongNoteJudged } from '../../core/judge';
 import { gapSlots } from '../../core/layout/gapSlots';
@@ -69,6 +70,11 @@ export abstract class TwoLineRoundsScene<S extends string, Step extends LineStep
     return this.step.pace === 'clock' ? TRANSPOSE_RULES.pace * 100 : 100;
   }
 
+  /** A round in time colours no note while it runs. */
+  override helpColours(): HelpColours | null {
+    return this.inTime ? null : super.helpColours();
+  }
+
   protected override get inTime(): boolean {
     return this.run !== null && this.phase === 'play';
   }
@@ -91,11 +97,12 @@ export abstract class TwoLineRoundsScene<S extends string, Step extends LineStep
     this.place = place;
     this.session?.destroy();
     this.session = new PlaySession(this, {
+      asWritten: true,
       // one line stands as large as two would, so the second finds its place at the end
       chart: judged, section: { whole: widest ?? (offPage ? both.chart : shown), first: 0 }, shown: { chart: shown, faint: [] }, gaps: true,
       hints: { noteNames: false, fingers: false },
       keyboard: this.judgeKeys,
-      awaitedKeys: (step) => contextOf(this).awaited?.(step),
+      awaitedKeys: (step) => contextOf(this).awaited?.(step && { ...step, others: this.rightStarts() }),
       ...(inTime ? { tempo: { percent: this.percent, scoreView: 'off', start: 'anyKey' } } : {}),
       callbacks: {
         onJudged: (event, state) => {
@@ -107,6 +114,11 @@ export abstract class TwoLineRoundsScene<S extends string, Step extends LineStep
         onCompleted: () => this.finish(),
       },
     });
+  }
+
+  /** Every key that starts the tune right while several do, for the keys of a short piano (ft_1_89 rule 7). */
+  protected rightStarts(): number[] {
+    return [];
   }
 
   /** The right first key starts a round in time: it is counted in, and the tune comes from its first note. */
@@ -151,6 +163,7 @@ export abstract class TwoLineRoundsScene<S extends string, Step extends LineStep
     this.place = place;
     this.session?.destroy();
     this.session = new PlaySession(this, {
+      asWritten: true,
       chart: judged, section: { whole: this.widest ?? shown, first: 0 }, shown: { chart: shown, faint: [] }, noCursor: true,
       done: this.page.asked.map((i, k) => ({ at: place[i]!, k })).filter(({ k }) => !this.lost.has(k)).map(({ at }) => at),
       hints: { noteNames: false, fingers: false }, keyboard: this.judgeKeys, callbacks: { onJudged: () => undefined, onCompleted: () => undefined },

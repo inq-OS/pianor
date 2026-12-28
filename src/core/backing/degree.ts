@@ -3,6 +3,7 @@
  * moves every chord at once and each is spelled as that key writes it. Pure.
  */
 import { spellingToMidi, pitchClass, type Spelling } from '../chart/pitch.ts';
+import { plainKey, type OldMode } from '../chart/key.ts';
 import type { KeyMode } from '../editor/key.ts';
 import { scaleSpellings } from '../trainer/scaleChart.ts';
 
@@ -13,10 +14,18 @@ export const CHORD_TONES = {
 } as const satisfies Record<string, readonly number[]>;
 export type ChordSuffix = `${keyof typeof CHORD_TONES}`;
 
+/** Major or minor; an old mode a chart's key names (`colour`) is read as the one of the two on its home note. */
 export interface BackingKey {
   readonly fifths: number;
   readonly mode: KeyMode;
+  readonly colour?: OldMode | undefined;
 }
+
+/** The steps of the key's scale from its home note. */
+const scaleOf = (key: BackingKey) => {
+  const { fifths, mode } = plainKey(key);
+  return scaleSpellings(fifths, mode);
+};
 
 export interface DegreeChord {
   /** The step of the key's own scale the root stands on, 1 for the home note to 7 (the natural minor's in a minor key). */
@@ -59,7 +68,7 @@ export function parseNumeral(text: string): DegreeChord | null {
 }
 
 export function chordInKey(key: BackingKey, chord: DegreeChord): KeyedChord {
-  const home = scaleSpellings(key.fifths, key.mode)[chord.degree - 1]!;
+  const home = scaleOf(key)[chord.degree - 1]!;
   const root = { step: home.step, alter: home.alter + chord.alter };
   const pc = pitchClass(spellingToMidi({ ...root, octave: 4 }));
   return { root, suffix: chord.suffix, tones: CHORD_TONES[chord.suffix].map((t) => pitchClass(pc + t)) };
@@ -67,7 +76,7 @@ export function chordInKey(key: BackingKey, chord: DegreeChord): KeyedChord {
 
 /** The place in the key of a chord known by its root's pitch class, on the scale's own note where one has it. */
 export function degreeIn(key: BackingKey, root: number, suffix: ChordSuffix): DegreeChord {
-  const scale = scaleSpellings(key.fifths, key.mode).slice(0, NUMERALS.length).map((s) => pitchClass(spellingToMidi(s)));
+  const scale = scaleOf(key).slice(0, NUMERALS.length).map((s) => pitchClass(spellingToMidi(s)));
   const own = scale.indexOf(pitchClass(root));
   if (own >= 0) return { degree: own + 1, alter: 0, suffix };
   // off the scale: the raised seventh and fourth lead up, every other root is the note above, lowered

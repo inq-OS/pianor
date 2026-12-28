@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 2,
+  "id": "chord-symbols",
+  "version": 1,
+  "topic": "G4",
+  "needs": ["E6", "G2", "G5", "G6", "G7", "G10"],
+  "encompasses": [{"from": "G4", "to": "G1", "weight": 0.5}, {"from": "G4", "to": "G5", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [60, 64, 67, 60, 63, 67, 60, 63, 66, 60, 64, 68], "marks": [{"from": 0, "to": 2, "kind": "major"}, {"from": 3, "to": 5, "kind": "minor"}, {"from": 6, "to": 8, "kind": "diminished"}, {"from": 9, "to": 11, "kind": "augmented"}], "names": "C4 E4 G4 C4 Eb4 G4 C4 Eb4 Gb4 C4 E4 G#4", "chords": [3, 3, 3, 3]}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "id": "sevenths", "kind": "show", "blocks": [
+      {"type": "staff", "notes": [60, 65, 67, 60, 64, 67, 70, 60, 64, 67, 71, 60, 63, 67, 70], "marks": [{"from": 0, "to": 2, "kind": "suspendedFourth"}, {"from": 3, "to": 6, "kind": "dominantSeventh"}, {"from": 7, "to": 10, "kind": "majorSeventh"}, {"from": 11, "to": 14, "kind": "minorSeventh"}], "names": "C4 F4 G4 C4 E4 G4 Bb4 C4 E4 G4 B4 C4 Eb4 G4 Bb4", "chords": [3, 4, 4, 4]}
+    ] },
+    { "id": "sevenths-copy", "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.symbols.pitfall"},
+      {"type": "staff", "notes": [67, 71, 74, 78, 67, 70, 74, 77], "marks": [{"from": 0, "to": 3, "kind": "majorSeventh"}, {"from": 4, "to": 7, "kind": "minorSeventh"}], "names": "G4 B4 D5 F#5 G4 Bb4 D5 F5", "chords": [4, 4]},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "id": "plus", "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.symbols.plus"},
+      {"type": "staff", "notes": [65, 69, 73, 65, 69, 72, 75], "marks": [{"from": 0, "to": 2, "kind": "augmented"}, {"from": 3, "to": 6, "kind": "dominantSeventh"}], "names": "F4 A4 C#5 F4 A4 C5 Eb5", "chords": [3, 4]},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "symbol", "kinds": ["major", "minor", "diminished", "augmented", "suspendedFourth", "dominantSeventh", "majorSeventh", "minorSeventh"]}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [60, 64, 67, 69, 72, 76, 62, 65, 69, 72, 67, 72, 74, 67, 71, 74, 77, 60, 64, 67, 71], "marks": [{"from": 0, "to": 2, "kind": "major"}, {"from": 3, "to": 5, "kind": "minor"}, {"from": 6, "to": 9, "kind": "minorSeventh"}, {"from": 10, "to": 12, "kind": "suspendedFourth"}, {"from": 13, "to": 16, "kind": "dominantSeventh"}, {"from": 17, "to": 20, "kind": "majorSeventh"}], "names": "C4 E4 G4 A4 C5 E5 D4 F4 A4 C5 G4 C5 D5 G4 B4 D5 F5 C4 E4 G4 B4", "chords": [3, 3, 4, 3, 4, 4]},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "symbol", "kinds": ["major", "minor", "diminished", "augmented", "suspendedFourth", "dominantSeventh", "majorSeventh", "minorSeventh"]}, "count": 8}
+    ] }
+  ]
+}

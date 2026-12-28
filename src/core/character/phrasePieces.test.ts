@@ -9,4 +9,8 @@ describe('phrasePieceCharacters', () => {
     ]);
     expect([...owners]).toEqual([['puuvaim-1', 'puuvaim'], ['puuvaim-3', 'puuvaim'], ['shared', 'puuvaim'], ['other-2', 'other']]);
   });
+
+  it('ft_1_36.AC19 leaves a whole song out, so Play on it from the songs list plays it and does not ask for it to be learned before its pieces', () => {
+    expect([...phrasePieceCharacters([{ id: 'scholar', phrases: { 1: ['scholar-1', 'song:air'] } }]).keys()]).toEqual(['scholar-1']);
+  });
 });

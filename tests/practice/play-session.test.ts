@@ -1,9 +1,14 @@
 // The play session: one component that wires the staff, the judge and Kiur's bubble for Practice and the tug.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import littleSteps from '../fixtures/charts/little-steps.v2.json';
+import { chartWith } from '../helpers/charts';
 import { chartSchema, sliceChart } from '../../src/core/chart';
+import { tickToMs } from '../../src/core/chart/time';
 import { defaultLaneLook } from '../../src/core/layout/beatLane';
-import type { NoteJudged, PieceResult } from '../../src/core/judge';
+import type { NoteEvent, NoteJudged, PieceResult } from '../../src/core/judge';
+import { DEFAULT_FOLLOW_RULES } from '../../src/core/judge/timing';
+import { PIANO_SHIFT } from '../../src/core/piano/shiftWatch';
+import { PIANO_KEYS } from '../../src/core/piano/standIn';
 import { composePerformance } from '../../src/io/mock/performance';
 import { ScriptedKeyboard } from '../../src/io/mock/ScriptedKeyboard';
 
@@ -28,6 +33,10 @@ class FakeStaff {
   setPlayhead(playhead: unknown) { this.playheads.push(playhead); }
   followPlayhead(on: boolean) { this.following = on; }
   durationMarks: { bands: unknown[]; ghosts: unknown[] }[] = [];
+  standIns: readonly number[] = [];
+  setStandIns(octaves: readonly number[]) { this.standIns = octaves; }
+  pianoShiftShown = 0;
+  setPianoShift(semitones: number) { this.pianoShiftShown = semitones; }
   setDurationMarks(marks: { bands: unknown[]; ghosts: unknown[] }) { this.durationMarks.push(marks); }
   handShifts: ReadonlyMap<number, 'up' | 'down'>[] = [];
   setHandShifts(shifts: ReadonlyMap<number, 'up' | 'down'>) { this.handShifts.push(shifts); }
@@ -159,12 +168,63 @@ describe('PlaySession', () => {
     expect(setup().session.touchMarked).toBe(false);
   });
 
+  it('ft_1_89.AC9 on a short piano the awaited keys are the ones that play, each once, and the staff marks their octaves', () => {
+    const { scene } = fakeScene();
+    const told: (readonly number[])[] = [];
+    // C2 with C3 lies on the key C3; the C6 after them on C5
+    const wide = chartWith([{ tick: 0, dur: 480, midi: 36, track: 'lh' }, { tick: 0, dur: 480, midi: 48, track: 'lh' }, { tick: 480, dur: 480, midi: 84 }]);
+    PIANO_KEYS.now = { low: 48, high: 72 };
+    try {
+      const session = new PlaySession(scene, {
+        chart: wide, keyboard: new ScriptedKeyboard([]), awaitedKeys: (step) => { if (step) told.push(step.keys); },
+        callbacks: { onJudged: () => undefined, onCompleted: () => undefined },
+      });
+      session.drawStaff(area, prefs);
+      expect(told.at(-1)).toEqual([48]);
+      expect(views.at(-1)!.standIns).toEqual([1, 0, -1]);
+    } finally {
+      PIANO_KEYS.now = null;
+    }
+  });
+
+  it('ft_1_89.AC11 a piano on Transpose is shown on the staff, also on the next one drawn; not to a quest that asks for other keys, nor through the microphone', () => {
+    const shiftShown = (options: { asWritten?: boolean }, source: string) => {
+      PIANO_SHIFT.reset();
+      const keys: ((event: NoteEvent) => void)[] = [];
+      const keyboard = { id: 'k', getStatus: () => ({ state: 'connected' as const, name: null }), onStatus: () => () => undefined, dispose: () => undefined, onNote: (l: (event: NoteEvent) => void) => { keys.push(l); return () => undefined; } };
+      const session = new PlaySession(fakeScene().scene, { chart, keyboard, ...options, callbacks: { onJudged: () => undefined, onCompleted: () => undefined } });
+      session.drawStaff(area, prefs);
+      let timeMs = 0;
+      const press = (midi: number) => {
+        timeMs += 600;
+        for (const l of keys) l({ kind: 'on', midi, velocity: 80, timeMs, source });
+        for (const l of keys) l({ kind: 'off', midi, velocity: 0, timeMs: timeMs + 100, source });
+      };
+      for (const note of chart.notes.slice(0, 5)) { press(note.midi + 1); press(note.midi); }
+      const shown = views.at(-1)!.pianoShiftShown;
+      session.drawStaff(area, prefs);
+      expect(views.at(-1)!.pianoShiftShown).toBe(shown);
+      // the piano goes while the staff stays: the next key takes the sign away
+      PIANO_SHIFT.reset();
+      press(chart.notes[5]!.midi);
+      expect(views.at(-1)!.pianoShiftShown).toBe(0);
+      return shown;
+    };
+    try {
+      expect(shiftShown({}, 'midi')).toBe(1);
+      expect(shiftShown({ asWritten: true }, 'midi')).toBe(0);
+      expect(shiftShown({}, 'microphone')).toBe(0);
+    } finally {
+      PIANO_SHIFT.reset();
+    }
+  });
+
   it('ft_1_57.AC21 the auto-player may leave a key out only where the clock runs on: a clock that follows it would wait for good', () => {
     const movesOn = (follow: boolean): (boolean | undefined)[] => {
       const { scene, advance } = fakeScene();
       const told: (boolean | undefined)[] = [];
       const session = new PlaySession(scene, {
-        chart, keyboard: new ScriptedKeyboard([]), tempo: { percent: 100, scoreView: 'number', startAtMs: 0, follow },
+        chart, keyboard: new ScriptedKeyboard([]), tempo: { percent: 100, scoreView: 'number', startAtMs: 0, ...(follow ? { follow: DEFAULT_FOLLOW_RULES } : {}) },
         awaitedKeys: (step) => { if (step) told.push(step.movesOn); },
         callbacks: { onJudged: () => undefined, onCompleted: () => undefined },
       });
@@ -212,8 +272,8 @@ describe('PlaySession', () => {
     expect(learning.layout!.width).toBeLessThan(plain.layout!.width);
   });
 
-  it('ft_1_12.AC7: a wrong note shows the key played on the staff, no sentence, flashes the awaited notes and clears the flash', () => {
-    const { session, keyboard, advance, judged } = setup({ mistakes: [{ stepIndex: 1, kind: 'wrong-octave' }] });
+  it('ft_1_12.AC7: a wrong note shows the key played on the staff, no sentence, and never turns the note still waited for red', () => {
+    const { session, keyboard, judged } = setup({ mistakes: [{ stepIndex: 1, kind: 'wrong-octave' }] });
     const view = session.drawStaff(area, prefs) as unknown as FakeStaff;
     const mascot = { setMood: vi.fn() };
     session.setMascot(mascot as never);
@@ -224,9 +284,7 @@ describe('PlaySession', () => {
     expect(bubble.shown.filter((m) => m !== '')).toEqual([]);
     expect(view.played.at(-1)).toMatchObject({ mark: expect.objectContaining({ spelling: expect.any(Object) }), name: expect.stringMatching(/^[A-H]/) });
     expect(mascot.setMood).toHaveBeenCalledWith('hmm', expect.any(Number));
-    expect(view.flashes).toEqual([[1]]);
-    advance(700);
-    expect(view.flashes.at(-1)).toBeNull();
+    expect(view.flashes).toEqual([]);
   });
 
   it('a right note clears the bubble, unless a held message is still on', () => {
@@ -300,7 +358,8 @@ describe('PlaySession', () => {
     expect(session.staffView).toBeNull();
     session.drawStaff(area, prefs);
     for (let i = 0; i < 3; i++) keyboard.step();
-    expect(pending()).toBe(1); // the flash (no sentence any more, ft_1_12.AC7)
+    session.say('Round 2!', 2000);
+    expect(pending()).toBe(1); // what is said is still to be cleared
     session.destroy();
     expect(pending()).toBe(0);
     const count = judged.length;
@@ -310,23 +369,24 @@ describe('PlaySession', () => {
 });
 
 describe('a young player\'s waiting key light (ft_1_61.AC4, AC6)', () => {
-  function young(mistakes: Parameters<typeof composePerformance>[1] = {}) {
+  function young(mistakes: Parameters<typeof composePerformance>[1] = {}, played = chart, percent?: number) {
     const { scene } = fakeScene();
-    const keyboard = new ScriptedKeyboard(composePerformance(chart, mistakes));
+    const keyboard = new ScriptedKeyboard(composePerformance(played, mistakes));
     const clock = { ms: 0 };
     const counted: (number | null)[] = [];
+    const held: number[] = [];
     const lit: number[][] = [];
     const session = new PlaySession(scene, {
-      chart, keyboard, now: () => clock.ms,
+      chart: played, keyboard, now: () => clock.ms, ...(percent === undefined ? {} : { tempo: { percent, scoreView: 'colour' as const, startAtMs: 0 } }),
       keyLights: {
         settings: () => ({ enabled: true, afterWrong: Number.POSITIVE_INFINITY, afterSeconds: 5 }),
         output: { setLitKeys: (keys: readonly number[]) => lit.push([...keys]) } as never,
         seen: () => true,
-        waitNote: (ms) => counted.push(ms),
+        waitNote: (ms, heldMs) => { counted.push(ms); held.push(heldMs); },
       },
       callbacks: { onJudged: () => undefined, onCompleted: () => undefined },
     });
-    return { session, keyboard, clock, counted, lit };
+    return { session, keyboard, clock, counted, held, lit };
   }
 
   /** The notes told as read or not while the chart is played with `mistakes`, `gapMs` between two events of the keyboard. */
@@ -366,6 +426,30 @@ describe('a young player\'s waiting key light (ft_1_61.AC4, AC6)', () => {
     clock.ms = 5000;
     session.tickLights(5000);
     expect(session.lightWaitFraction(5000)).toBeNull();
+  });
+
+  it('ft_1_61.AC31 the wait on a note starts after the note before it, so a held note never brings the light', () => {
+    // at 10 beats a minute the first note lasts 6 s, longer than the wait of 5
+    const { session, keyboard, clock, held, lit } = young({}, { ...chart, tempoMap: [{ tick: 0, bpm: 10 }] });
+    const beatMs = 6000, length = (chart.notes[1]!.tick - chart.notes[0]!.tick) / chart.ppq * beatMs;
+    clock.ms = 1000;
+    keyboard.step();
+    expect(session.lightWaitFraction(1000 + length - 1)).toBeNull();
+    session.tickLights(clock.ms = 1000 + length + 4900);
+    expect(session.lightWaitFraction(clock.ms)).toBeCloseTo(0.98);
+    expect(lit.at(-1)).toEqual([]);
+    session.tickLights(clock.ms = 1000 + length + 5000);
+    expect(lit.at(-1)).toEqual([chart.notes[1]!.midi]);
+    keyboard.flush();
+    expect(held.slice(0, 2)).toEqual([0, length]);
+  });
+
+  it('ft_1_61.AC31 in a Tempo run at half speed the note before is held twice as long, and the wait starts after that', () => {
+    const { session, clock } = young({}, chart, 50);
+    while (session.controller.getState().stepIndex < 1) session.advance(clock.ms += 10);
+    const length = tickToMs(chart.tempoMap, chart.notes[1]!.tick) - tickToMs(chart.tempoMap, chart.notes[0]!.tick);
+    expect(session.lightWaitFraction(clock.ms + 2 * length - 1)).toBeNull();
+    expect(session.lightWaitFraction(clock.ms + 2 * length + 2500)).toBeCloseTo(0.5);
   });
 
   it('ft_1_61.AC4 each awaited note of a lit run is told once, with its time, or null after a wrong key', () => {

@@ -6,6 +6,7 @@ import type { CharacterDef } from '../character/character';
 import type { SceneData, StandingPlace } from '../scene/scene';
 import { placesInstead } from '../scene/ground';
 import type { CastToday } from './castToday';
+import { placeAlone, type LoneEvening } from './stormEvening';
 import { characterPlace, mayStandIn, wandererPlace, type Roamer } from './haunts';
 
 /** Who was brought here (true) or sent away (false), by id. */
@@ -20,17 +21,18 @@ export interface ScenePerson { readonly id: string; readonly wanderer: boolean; 
 /** Whether one is here, can be brought here, finds it full, or never comes to this scene. */
 export type CastState = 'here' | 'free' | 'full' | 'never';
 
-/** Everybody the game has, with their place in `scene`: none in a scene they never come to. */
-export function scenePeople(scene: Pick<SceneData, 'id' | 'places'>, at: CastScene, characters: Iterable<CharacterDef>, wanderers: Iterable<Roamer & { readonly id: string }>): ScenePerson[] {
+/** Everybody the game has, with their place in `scene`: none in a scene they never come to; `lone`: the stormy evening one plays through alone. */
+export function scenePeople(scene: Pick<SceneData, 'id' | 'places'>, at: CastScene, characters: Iterable<CharacterDef>, wanderers: Iterable<Roamer & { readonly id: string }>, lone?: LoneEvening): ScenePerson[] {
+  const alone = placeAlone(scene, at.characters, lone);
   return [
-    ...[...characters].map((c) => ({ id: c.id, wanderer: false, place: mayStandIn(c, at.characters) ? characterPlace(c, scene) : undefined })),
+    ...[...characters].map((c) => ({ id: c.id, wanderer: false, place: alone.get(c.id) ?? (mayStandIn(c, at.characters) ? characterPlace(c, scene, at.characters) : undefined) })),
     ...[...wanderers].map((w) => ({ id: w.id, wanderer: true, place: mayStandIn(w, at.own) ? wandererPlace(scene) : undefined })),
   ];
 }
 
 /** Who of `people` stands here in `cast`. */
 export function castHereNow(cast: Pick<CastToday, 'characters' | 'wanderers'>, at: CastScene, people: readonly ScenePerson[]): Set<string> {
-  return new Set(people.filter((p) => (p.wanderer ? cast.wanderers[p.id]?.scene === at.own : cast.characters[p.id] === at.characters)).map((p) => p.id));
+  return new Set(people.filter((p) => (p.wanderer ? cast.wanderers[p.id]?.scene === at.own : p.place !== undefined && cast.characters[p.id] === at.characters)).map((p) => p.id));
 }
 
 /** `cast` with `changes` over it: one brought here stands nowhere else, and one sent away stands nowhere. */

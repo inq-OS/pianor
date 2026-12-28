@@ -1,0 +1,13 @@
+X:1
+T:Leader and Choir
+M:4/4
+L:1/8
+Q:1/4=69
+K:Dm
+% The oak spirit's old song (difficulty 1), written in the manner of a runo song: the right hand leads a line, the left hand, the choir, comes in on its last notes and sings it back; the last line all together.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!4!FF GF ED EE | z8 | FF GF EC D2 | z8 | !5!GG FE FG EE | FF GF EC D2 |]
+V:LH
+z6 !3!E,E, | F,F, G,F, E,D, E,E, | z6 D,2 | F,F, G,F, E,C, D,2 | z6 E,E, | F,F, G,F, E,C, D,2 |]

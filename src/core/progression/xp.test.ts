@@ -160,6 +160,24 @@ describe('levelForXp', () => {
   });
 });
 
+describe('what a practice aid costs (core_07)', () => {
+  const NEW: PieceHistory = { completions: 0, bestStars: 0 };
+  const pays = (hints: Partial<PieceResult['hints']>) => computePassXp(result({ hints: { noteNames: 0, fingers: 0, ...hints } }), NEW, config, 100).hintFactor;
+
+  it('core_07.AC1 note names and fingers cost up to 40 percent each by the share of notes read with them, never more than half together', () => {
+    expect(pays({})).toBe(1);
+    expect(pays({ noteNames: 5 })).toBeCloseTo(0.8);
+    expect(pays({ noteNames: 10 })).toBeCloseTo(0.6);
+    expect(pays({ fingers: 10 })).toBeCloseTo(0.6);
+    expect(pays({ noteNames: 10, fingers: 10 })).toBe(0.5);
+  });
+
+  it('core_07.AC2 a lit key costs 40 percent, or half of that when it came only after wrong presses', () => {
+    expect(applyHelpFactors(100, ['litKey'], modifiers, false)).toBe(60);
+    expect(applyHelpFactors(100, ['litKey'], modifiers, true)).toBe(80);
+  });
+});
+
 describe('applyHelpFactors (core_07)', () => {
   it('with no helps the XP is unchanged', () => {
     expect(applyHelpFactors(70, [], modifiers, false)).toBe(70);
@@ -175,7 +193,7 @@ describe('applyHelpFactors (core_07)', () => {
     expect(applyHelpFactors(70, ['noteNames', 'noteNames'], modifiers, false)).toBe(42);
   });
 
-  it('a play that earned XP keeps at least 1 XP, however many helps are on', () => {
+  it('core_07.AC3 a play that earned XP keeps at least 1 XP, however many helps are on', () => {
     const everyHelp = ['noteNames', 'fingerNumbers', 'litKey', 'onScreenKeyboard', 'metronome'] as const;
     expect(applyHelpFactors(1, everyHelp, modifiers, false)).toBe(1);
     expect(applyHelpFactors(2, everyHelp, modifiers, false)).toBe(1);

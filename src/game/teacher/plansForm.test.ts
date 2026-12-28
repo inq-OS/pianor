@@ -1,6 +1,8 @@
 // Covers core_16.AC4: the assignment the Plans page gives, read by the road.
 import { describe, expect, it } from 'vitest';
-import { draftAssignment, giveDraft, listPage, newLessonDraft, newPlanDraft, stepPlanDraft } from './plansForm';
+import { draftAssignment, giveDraft, listPage, newLessonDraft, newOwnPlanDraft, newPlanDraft, ownPlanGiven, stepPlanDraft } from './plansForm';
+import type { Curriculum } from '../../core/curriculum/curriculum';
+import type { Plan } from '../../core/plans/plan';
 import { OWN_LESSONS_PLAN } from '../../core/plans/ownLessons';
 
 const today = '1999-01-10';
@@ -49,6 +51,28 @@ describe('a teacher\'s own lesson given on the Plans page (ft_1_43.AC7)', () => 
 
   it('a plan\'s draft gives the whole plan, as before', () => {
     expect(giveDraft(empty, newPlanDraft('lesson-book', today), 'p-1').assignments).toEqual([draftAssignment(newPlanDraft('lesson-book', today), 'p-1')]);
+  });
+});
+
+describe('a plan written on the studio\'s plans desk, given on the Plans page (ft_1_43 rule 5)', () => {
+  const empty: Curriculum = { base: 85, calendar: [], pieces: [] };
+  const own: Plan = { schemaVersion: 1, id: 'my-plan', version: 1, title: 'Summer', nodes: [{ id: 'a', kind: 'lesson', ref: 'half-step' }], links: [] };
+
+  it('gives the student a copy of the plan with its assignment, and is ticked then', () => {
+    expect(ownPlanGiven(empty, own)).toBe('no');
+    const given = giveDraft(empty, newOwnPlanDraft(own, today), 'p-1');
+    expect(given.assignments).toMatchObject([{ plan: 'my-plan', players: ['p-1'], opens: today }]);
+    expect(given.plans).toMatchObject([{ plan: 'my-plan', own }]);
+    expect(ownPlanGiven(given, own)).toBe('same');
+  });
+
+  it('a plan changed in the studio since is marked, and giving it again gives it as it now is', () => {
+    const given = giveDraft(empty, newOwnPlanDraft(own, today), 'p-1');
+    const after: Plan = { ...own, nodes: [...own.nodes, { id: 'b', kind: 'lesson', ref: 'whole-step' }] };
+    expect(ownPlanGiven(given, after)).toBe('changed');
+    const again = giveDraft(given, newOwnPlanDraft(after, today), 'p-1');
+    expect(ownPlanGiven(again, after)).toBe('same');
+    expect(again.plans).toHaveLength(1);
   });
 });
 

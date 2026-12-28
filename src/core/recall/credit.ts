@@ -6,6 +6,9 @@
  * pushed back, never forward, the stability raised, never lowered. A card credited long before it was due gets little: the
  * part is scaled by the share of its interval already gone. Pure: no DOM, no engine; time from the records (ISO strings).
  *
+ * A play of a piece credits only for the bars it still read (`readCredit`): one played by heart tells nothing of the topics
+ * in it, and would keep their cards away for good.
+ *
  * `AX-3 provisional:` the credit walks down the chain of links, the weights multiplied, the strongest path kept; a record on
  * a card's own topic credits it by the content's `sameTopic` weight (a played piece gives its own topics review credit,
  * program-curriculum choice 3); a record on several topics credits a card once, by its strongest link; a card never
@@ -102,3 +105,9 @@ export function recallCredit(encompasses: readonly Encompasses[], config: Recall
     return moved ? { ...knowledge, cards } : knowledge;
   };
 }
+
+/**
+ * The credit of one play whose record is `read` where only its bars still read count (ft_1_51 rule 1; null: it was all by
+ * heart): that record's, whatever is kept as evidence.
+ */
+export const readCredit = (credit: Credit | undefined, read: Evidence | null): Credit | undefined => credit && ((knowledge) => (read ? credit(knowledge, [read]) : knowledge));

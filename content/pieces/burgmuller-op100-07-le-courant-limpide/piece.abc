@@ -1,0 +1,23 @@
+X:341
+T:Le courant limpide, Op. 100 No. 7
+M:4/4
+L:1/8
+Q:1/4=176
+K:G
+% A clear stream: one tune floats on quick triplets that never stop.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+(3z !p!!5!G D (3z G D (3z !5!A D (3z !4!F !2!D & !1!B,2 B,2 C2 !1!A,2 | (3z G D (3z G D (3z !5!B G (3z !5!d !3!B & B,2 B,2 !1!D2 !1!G2 | (!1!B2 B2 c2 !1!A2 & (3z !5!g d (3z g d (3z !5!a d (3z !5!f !3!d | B2 !1!B2 !1!G2 (3z !5!A !4!G) & (3z !5!g !2!d (3z !5!e d (3z !5!c B !1!D2 |
+(3z !5!G D (3z G D (3z !5!A D (3z !4!F !2!D & !1!B,2 B,2 C2 !1!A,2 | (3z G D (3z G D (3z !5!B G (3z !5!d !3!B & B,2 B,2 !1!D2 !1!G2 | (!1!B2 B2 c2 !1!A2 & (3z !5!g d (3z g d (3z !5!a d (3z !5!f !3!d | (3B !2!d !5!g) (3(!1!g !2!b !3!d' !5!g'2) z2 |
+(3z (!4!f !1!A) (3z (f A) (3z (e A) (3z (f A) | (3z (!5!g !1!A) (3z (!4!e A) (3z (!2!^c A) (3z (!3!d A) | (3z (!3!e A) (3z (!4!f A) (3z (!5!g A) (3z (!3!e A) | (3z (f A) (3z (e A) (3z (d A) (3z (e A) |
+(3z (f A) (3z (f A) (3z (e A) (3z (f A) | (3z (!5!g !1!A) (3z (!4!e A) (3z (!2!^c A) (3z (!3!d A) | (3z (!3!e A) (3z (!4!f A) (3z (!5!g A) (3z (!3!^c A | (3!4!d) (e d (3c B A (3!4!G F E (3D !3!^C !2!=C) |
+(3z !p!!5!G D (3z G D (3z !5!A D (3z !4!F !2!D & !1!B,2 B,2 C2 !1!A,2 | (3z G D (3z G D (3z !5!B G (3z !5!d !3!B & B,2 B,2 !1!D2 !1!G2 | (!1!B2 B2 c2 !1!A2 & (3z !5!g d (3z g d (3z !5!a d (3z !5!f !3!d | B2 !1!B2 !1!G2 (3z !5!A !4!G) & (3z !5!g !2!d (3z !5!e d (3z !5!c B !1!D2 |
+(3z !5!G D (3z G D (3z !5!A D (3z !4!F !2!D & !1!B,2 B,2 C2 !1!A,2 | (3z G D (3z G D (3z !5!B G (3z !5!d !3!B & B,2 B,2 !1!D2 !1!G2 | (!1!B2 B2 c2 !1!A2 & (3z !5!g d (3z g d (3z !5!a d (3z !5!f !3!d | (3B !2!d !5!g) (3(!1!g !2!b !3!d' !5!g'2) z2 |]
+V:LH
+(!5!G,,2 D,2 G,,2 D,2 | G,,2 D,2 G,,2 D,2) | (G,,2 D,2 G,,2 D,2 | !5!G,,2 D,2 G,,2 D,2) |
+(G,,2 D,2 G,,2 D,2 | G,,2 D,2 G,,2 D,2) | (G,,2 D,2 G,,2 D,2 | G,,2 D,2 G,,2) z2 |
+!p!(!2!D2 !5!A,2 !3!^C2 D2 | E2 ^C2 A,2 B,2) | (^C2 D2 E2 C2 | !2!D2 !1!G2 F2 !1!E2) |
+!p!(D2 !5!A,2 !3!^C2 D2 | E2 ^C2 A,2 B,2) | (^C2 D2 !1!E2 !2!G2 | !3!F2) z6 |
+(!5!G,,2 D,2 G,,2 D,2 | G,,2 D,2 G,,2 D,2) | (G,,2 D,2 G,,2 D,2 | !5!G,,2 D,2 G,,2 D,2) |
+(G,,2 D,2 G,,2 D,2 | G,,2 D,2 G,,2 D,2) | (G,,2 D,2 G,,2 D,2 | G,,2 D,2 G,,2) z2 |]

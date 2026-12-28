@@ -1,0 +1,39 @@
+{
+  "id": "sign-sampler",
+  "title": "Sign Sampler",
+  "titles": { "et": "Märgiproov" },
+  "level": 7,
+  "status": "draft",
+  "hands": [
+    "RH"
+  ],
+  "phrases": [
+    {
+      "name": "Touch",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Loudness",
+      "bars": [
+        5,
+        7
+      ]
+    }
+  ],
+  "styles": [
+    "original"
+  ],
+  "tags": [
+    "c-position",
+    "steps",
+    "articulation"
+  ],
+  "source": "original",
+  "license": "CC0-1.0",
+  "generator": {
+    "kind": "manual"
+  }
+}

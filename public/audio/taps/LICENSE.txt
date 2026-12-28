@@ -1,0 +1,7 @@
+Claps, egg shaker, box drum (cajon) and sticks (claves): "World and rare percussion", FreePats project
+https://freepats.zenvoid.org/Percussion/world-and-rare-percussion.html
+The claves in it are made from the Versilian Community Sample Library (CC0).
+
+Licence: CC0 1.0 (public domain), https://creativecommons.org/publicdomain/zero/1.0/ ; no credit is asked, Pianor gives it.
+
+What is here: 22 of its recordings (`<sound>-<take>.mp3`), evened in loudness, cut to 0.42 seconds at most, mono and packed as MP3.

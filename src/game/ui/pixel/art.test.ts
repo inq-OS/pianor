@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { blit, createBitmap, flipX, flipY, fromAscii, inkBounds, inkCount, recolor, scale2x, toRgba } from './bitmap';
 import { CAP_HEIGHT, TAIL, letterBoxOf, renderText } from './font';
-import { barBitmap, focusRingBitmap, labelOverflow, panelBitmap, skyStars, type PanelKind } from './frames';
+import { barBitmap, focusRingBitmap, labelOverflow, panelBitmap, type PanelKind } from './frames';
 import { C, PALETTE, RAMPS, css } from './palette';
 import { LOCK, SPARKLE, STAR_EMPTY, STAR_FULL } from './sprites';
 
@@ -198,22 +198,6 @@ describe('barBitmap', () => {
     expect(at(b, 10, 2)).toBe(C.goldLight);
     expect(at(b, 10, 6)).toBe(C.goldDark);
     expect(() => barBitmap(3, 9, 0.5)).toThrow();
-  });
-});
-
-describe('skyStars', () => {
-  it('is a few faint stars: the same dots in the same places every time, in dim colours', () => {
-    const stars = skyStars(342, 192);
-    expect(stars.length).toBeGreaterThan(100);
-    expect(stars.length).toBeLessThan(0.02 * 342 * 192);
-    expect(skyStars(342, 192)).toEqual(stars);
-    expect(stars.every((s) => (s.color === C.panel || s.color === C.panelLight) && s.x >= 0 && s.x < 342 && s.y >= 0 && s.y < 192)).toBe(true);
-  });
-
-  it('keeps every star where it is when the screen gets bigger, so a resize does not make the sky jump', () => {
-    const small = skyStars(100, 80);
-    const big = skyStars(200, 160).filter((s) => s.x < 100 && s.y < 80);
-    expect(big).toEqual(small);
   });
 });
 

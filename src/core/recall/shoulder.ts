@@ -1,6 +1,6 @@
 /**
  * Kiur asks on the shoulder (ft_1_46): when he comes, and one visit's asking. He comes on the day's first room visit with
- * due cards, never while a tug, a teaching, a check-up, a test or a talk is on; he asks at most `SHOULDER_RULES.cards`
+ * due cards, never while an exchange, a teaching, a check-up, a test or a talk is on; he asks at most `SHOULDER_RULES.cards`
  * of core_15's daily queue, each answered on the keys from the card's item (`recallItem`). A right first try is a dot and
  * the next card. A wrong key keeps the card's answer as a miss at once (core_15 rates it again) and plays the short form:
  * its lesson's short form's notes (core_17 rule 6, `shortFormOf`), else the item's answer, which the student copies with
@@ -23,16 +23,16 @@ import type { RecallAnswer } from './recall';
 export const SHOULDER_RULES = {
   /** `AX-3 provisional:` the most cards a visit asks. */
   cards: 3,
-} as const;
+};
 
-/** Whether Kiur comes to the shoulder now (rule 1, AC1, AC4). */
-export function kiurComes(input: { readonly firstVisitToday: boolean; readonly due: number; readonly busy: boolean }): boolean {
-  return input.firstVisitToday && input.due > 0 && !input.busy;
+/** Whether Kiur comes to the shoulder now (rule 1, AC1, AC4); `askedToday`: he came to the room today already, before the game was started again. */
+export function kiurComes(input: { readonly firstVisitToday: boolean; readonly askedToday: boolean; readonly due: number; readonly busy: boolean }): boolean {
+  return input.firstVisitToday && !input.askedToday && input.due > 0 && !input.busy;
 }
 
 /**
  * Whether Kiur comes once more, in a scene (rule 1): with cards still due after the room's asking, at most once a day in a
- * scene, never while a tug, a teaching, a script or a talk is on there (AC4).
+ * scene, never while an exchange, a teaching, a script or a talk is on there (AC4).
  */
 export function kiurComesInScene(input: { readonly askedInSceneToday: boolean; readonly due: number; readonly busy: boolean }): boolean {
   return !input.askedInSceneToday && input.due > 0 && !input.busy;
@@ -43,6 +43,8 @@ export interface ShoulderNow {
   readonly card: RecallCard;
   readonly item: LessonItem;
   readonly played: number;
+  /** Where in the answer a wrong key came first. */
+  readonly slipped: readonly number[];
   readonly phase: 'ask' | 'copy';
 }
 
@@ -64,6 +66,8 @@ export class ShoulderRun {
   /** The card's wrong keys and when each right key of the item went down (ms on the key clock), for its pay. */
   private misses = 0;
   private rightMs: number[] = [];
+  /** The places of the answer still to strike in a strike where a wrong key came: their notes, right in the end, are drawn apart (d384). */
+  private slipped: number[] = [];
 
   /** `clock` gives ms for the answer time; `now` the ISO time an answer is kept at. */
   constructor(
@@ -86,7 +90,7 @@ export class ShoulderRun {
 
   current(): ShoulderNow | null {
     const card = this.cards[this.index];
-    return card ? { card, item: this.item()!, played: this.played, phase: this.phase } : null;
+    return card ? { card, item: this.item()!, played: this.played, slipped: this.slipped, phase: this.phase } : null;
   }
 
   /** The item now: the card's, or after a miss the one copied. */
@@ -107,6 +111,7 @@ export class ShoulderRun {
     if (!card || !item || this.played >= item.answer.length) return { verdict: 'ignored' };
     const taken = takeKey(item, this.played, event.midi);
     if (!taken) {
+      this.slipped.push(...strikeLeft(item.answer.length, item.chords, this.played));
       this.misses += 1;
       // a miss is kept at once; the short form follows, its answer to copy from its first note
       if (this.phase === 'ask') {
@@ -114,6 +119,7 @@ export class ShoulderRun {
         this.phase = 'copy';
         this.played = 0;
         this.rightMs = [];
+        this.slipped = [];
         this.copy = this.shortFormOf(card);
       }
       return { verdict: 'wrong', midi: event.midi };
@@ -127,6 +133,7 @@ export class ShoulderRun {
     this.pay(`recall:${card.id}`, { notes: item.answer, ms: this.rightMs, misses: this.misses }, skillOfTopic(card.topic));
     this.misses = 0;
     this.rightMs = [];
+    this.slipped = [];
     if (this.phase === 'ask') this.keep(card, true);
     this.index += 1;
     this.played = 0;

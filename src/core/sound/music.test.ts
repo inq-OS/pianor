@@ -3,13 +3,13 @@ import { describe, expect, it } from 'vitest';
 import tunesJson from '../../../content/music/tunes.json';
 import { mulberry32 } from '../random';
 import { SKY_PHASES } from '../sky/skyPhase';
-import { LOWEST_NOTE, musicGain, nextTune, planTune, startTune, tuneDone, tuneSeconds, tunesFileSchema, type Tune } from './music';
+import { LOWEST_NOTE, PART_CHORDS, musicGain, nextTune, planTune, startTune, tuneDone, tuneSeconds, tunesFileSchema, type Tune } from './music';
 
 const file = tunesFileSchema.parse(tunesJson);
 
 describe('the tunes (ft_1_41)', () => {
-  it('ft_1_41.AC1 three tunes for each time of day, recorded with their source and licence', () => {
-    for (const phase of SKY_PHASES) expect(file.tunes.filter((t) => t.phase === phase)).toHaveLength(3);
+  it('ft_1_41.AC1 six tunes for each time of day, recorded with their source and licence', () => {
+    for (const phase of SKY_PHASES) expect(file.tunes.filter((t) => t.phase === phase)).toHaveLength(6);
     expect(file.license).toBe('CC0-1.0');
   });
 
@@ -18,6 +18,15 @@ describe('the tunes (ft_1_41)', () => {
       for (const chord of tune.chords) for (const n of chord.notes) expect(n - 12).toBeGreaterThanOrEqual(LOWEST_NOTE);
       expect(tuneSeconds(tune)).toBeGreaterThanOrEqual(60);
       expect(tuneSeconds(tune)).toBeLessThanOrEqual(240);
+    }
+  });
+
+  it('ft_1_41.AC1 no tune is another one in a different key', () => {
+    // each chord by how far its root is from the first one's and whether its third is minor
+    const steps = ({ chords }: Tune) => chords.map(({ bass, notes }) => `${(bass - chords[0]!.bass + 24) % 12}${notes.some((n) => (n - bass) % 12 === 3) ? 'm' : ''}`);
+    for (const [i, a] of file.tunes.entries()) for (const b of file.tunes.slice(i + 1)) {
+      const theirs = steps(b);
+      expect(steps(a).filter((step, k) => step === theirs[k]).length, `${a.id} and ${b.id}`).toBeLessThan(8);
     }
   });
 
@@ -33,10 +42,10 @@ describe('the next tune (ft_1_41)', () => {
     const heard: string[] = [];
     for (let i = 0; i < 30; i++) heard.push(nextTune(file.tunes, 'night', heard, rng)!.id);
     const night = file.tunes.filter((t) => t.phase === 'night').map((t) => t.id).sort();
-    for (let i = 0; i + 3 <= 30; i += 3) expect(heard.slice(i, i + 3).sort()).toEqual(night);
+    for (let i = 0; i + 6 <= 30; i += 6) expect(heard.slice(i, i + 6).sort()).toEqual(night);
     for (let i = 1; i < 30; i++) expect(heard[i]).not.toBe(heard[i - 1]);
     // shuffled: the rounds do not all come in the same order
-    expect(new Set([0, 3, 6, 9, 12, 15].map((i) => heard.slice(i, i + 3).join()))).not.toHaveProperty('size', 1);
+    expect(new Set([0, 6, 12, 18, 24].map((i) => heard.slice(i, i + 6).join()))).not.toHaveProperty('size', 1);
   });
 
   it('ft_1_41.AC2 takes the tunes of the time of day it is now', () => {
@@ -56,8 +65,8 @@ describe('a tune planned (ft_1_41)', () => {
     const events = [...planTune(tune, state, 40, rng), ...planTune(tune, state, 1000, rng)];
     expect(tuneDone(tune, state)).toBe(true);
     const hums = events.filter((e) => e.kind === 'hum');
-    expect(hums).toHaveLength(tune.chords.length * 2);
-    expect(hums.map((h) => h.midi)).toEqual([...tune.chords, ...tune.chords].map((c) => c.bass));
+    expect(hums).toHaveLength(tune.chords.length);
+    expect(hums.map((h) => h.midi)).toEqual(tune.chords.map((c) => c.bass));
     for (const e of events) {
       if (e.kind !== 'note') continue;
       const chord = tune.chords[Math.floor((e.at - 10) / tune.chordSeconds) % tune.chords.length]!;
@@ -66,6 +75,25 @@ describe('a tune planned (ft_1_41)', () => {
     const notes = events.filter((e) => e.kind === 'note').length;
     expect(notes / tuneSeconds(tune)).toBeLessThan(1);
     expect(events.at(-1)!.at).toBeLessThanOrEqual(10 + tuneSeconds(tune));
+  });
+
+  it('ft_1_41.AC1 has a second part that is not the first again and does not end where the first begins', () => {
+    for (const { id, chords } of file.tunes) {
+      expect(chords, id).toHaveLength(2 * PART_CHORDS);
+      const [first, second] = [chords.slice(0, PART_CHORDS), chords.slice(PART_CHORDS)];
+      expect(second.map((c) => c.bass % 12), id).not.toEqual(first.map((c) => c.bass % 12));
+      expect(second.at(-1)!.bass % 12, id).not.toBe(first[0]!.bass % 12);
+      // some chord of it is new to the ear
+      expect(second.some((c) => first.every((f) => f.bass % 12 !== c.bass % 12)), id).toBe(true);
+    }
+  });
+
+  it('ft_1_41.AC1 ends with a part, however long its chords were while somebody came and went', () => {
+    for (const slow of file.tunes) for (let left = 1; left < 40; left++) {
+      const state = startTune(0);
+      planTune(slow, state, 10_000, mulberry32(4), (played) => (played < left ? 6 : slow.chordSeconds));
+      expect(state.chord, `${slow.id}, left at chord ${left}`).toBeLessThanOrEqual(240);
+    }
   });
 
   it('carries on where the last call stopped, chord by chord', () => {

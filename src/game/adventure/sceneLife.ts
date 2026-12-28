@@ -1,18 +1,19 @@
 import type { Rect } from '../../core/layout/rect';
-import { crossroadsPlan, crossroadsView } from '../../core/layout/crossroads';
-import { docksPlan, docksView } from '../../core/layout/docks';
+import { CROSSROADS_WAY, crossroadsPlan, crossroadsView } from '../../core/layout/crossroads';
+import { DOCKS_WAY, docksPlan, docksView } from '../../core/layout/docks';
 import { DOCKS_HUT_HORIZON, DOCKS_HUT_INSIDE_HORIZON, DOCKS_HUT_MOON, DOCKS_HUT_WAY, docksHutView } from '../../core/layout/docksHut';
-import { KNOLL_MOON, knollPlan, knollView } from '../../core/layout/knoll';
+import { LIGHTHOUSE_FOOT_DEPTH, LIGHTHOUSE_FOOT_HORIZON, LIGHTHOUSE_GULLS, LIGHTHOUSE_TOP, LIGHTHOUSE_WALL, LIGHTHOUSE_WAYS, lighthouseFootView } from '../../core/layout/lighthouseFoot';
+import { KNOLL_MOON, KNOLL_WAY, knollPlan, knollView } from '../../core/layout/knoll';
 import { PLAZA_SMOKE, PLAZA_WAY, plazaPlan, plazaView } from '../../core/layout/plaza';
 import { UNDER_WATER_FINE, underWaterView } from '../../core/layout/underWater';
 import type { SceneLook } from '../../core/sky/sceneLook';
 import type { SkyPhase } from '../../core/sky/skyPhase';
 import { createBitmap, type Bitmap } from '../ui/pixel/bitmap';
 import { layDeepLife } from '../ui/pixel/keri/deepLife';
-import { DOCKS_WAY } from '../ui/pixel/keri/docksPicture';
 import type { Lamp } from '../ui/pixel/keri/fireLight';
 import { PAN } from '../ui/pixel/keri/hutFairy';
 import { hutFireBox, hutFireBurns, hutGlow, layHutFire } from '../ui/pixel/keri/hutFire';
+import { BLAZE_BOX, blazeGlow, layBlaze } from '../ui/pixel/keri/knollFeast';
 import { PAINTED } from '../ui/pixel/keri/keriPictures';
 import type { LoadedPictures, Overlay } from '../ui/pixel/pack';
 import type { LiveWater } from '../ui/pixel/paint/live';
@@ -85,18 +86,41 @@ export interface SceneDive<P extends ScenePicture = ScenePicture> {
 }
 
 /**
+ * A picture taller than the screen that one looks up (the lighthouse's foot, ft_1_19.AC15): the visit starts at its foot, a
+ * press on `wall` glides the view up to its top, and a press there or Back glides it down again. The scene file's areas and
+ * places count from the first screen's corner, the painter's from the whole picture's.
+ */
+export interface SceneTower {
+  /** How far down the picture the first screen starts, and the screen one sees looking up (fine pixels). */
+  readonly foot: number;
+  readonly top: number;
+  /** Where a press looks up, layout cells from the first screen's corner; what stands before the wall takes its own presses. */
+  readonly wall: Rect;
+  /** The part of it whose top the arrow stands at, clear of what stands before it. */
+  readonly arrow: Rect;
+}
+
+/** Whether the fireflies fly: not by day, and never in the rain. */
+const firefliesOut = ({ phase, weather }: Pick<SceneLook, 'phase' | 'weather'>): boolean => phase !== 'day' && weather !== 'rain';
+
+/**
  * How one painted place lives (ft_1_24.AC1): what is the picture's and not the scene data's. Where the picture sits
  * on the screen, its wind and clouds, the layers that move over it (embers, smoke, a lamp).
  * `AdventureScene` draws any scene with its life; a new place adds one entry here and a `content/scenes/<id>.json`.
  */
+/** An open fire of a place as it is kept (`TendedFire`): how high it burns now (0 to 1), whether nothing moves (reduced motion), and whether a jolly evening is held by it (ft_1_82 rule 22). */
+export interface SceneFire { readonly high: () => number; readonly still: boolean; readonly feast: boolean }
+
 export interface SceneLife<P extends ScenePicture = ScenePicture> {
   readonly pictures: LoadedPictures<SkyPhase, P>;
   /** The picture's box and the strip under it, in layout cells, for the screen and the strip's rows (0 under the band). */
   view(screen: { w: number; h: number }, stripRows: number): { picture: Rect; strip: Rect };
   /** The horizon's row (fine pixels): a cloud higher in the sky is nearer and goes faster. */
   readonly horizon: number;
-  /** The way the wind blows in this view. */
+  /** The way the island's wind blows in this view: `windWay` of the way the viewer looks. */
   readonly way: WindWay;
+  /** The place is looked at from under a roof: rain falls beyond it. */
+  readonly roofed?: true;
   /** However little of the sky the day's cover leaves, at least this many clouds show. */
   readonly leastClouds: number;
   /** Boxes of the sky (fine pixels) the clouds start off at this hour, so something is not hidden the moment the scene opens. */
@@ -106,16 +130,18 @@ export interface SceneLife<P extends ScenePicture = ScenePicture> {
    * every place, so no new one is left a still picture.
    */
   readonly living: Living;
-  /** The layers over what stands before the sky, back to front. */
-  layers(picture: P, look: SceneLook, seed: number): LifeLayer[];
+  /** The layers over what stands before the sky, back to front. `fire`, here and below: the place's open fire as it is kept now. */
+  layers(picture: P, look: SceneLook, seed: number, fire?: SceneFire): LifeLayer[];
   /** What the scene draws afresh as it runs, over the layers (a thread of smoke the gusts bend), on the place's wind. */
-  live?(picture: P, look: SceneLook, air: Air, seed: number): LiveLayer[];
+  live?(picture: P, look: SceneLook, air: Air, seed: number, fire?: SceneFire): LiveLayer[];
   /** Motes that glow over the picture (`motes.ts`: sparks, fireflies), each source with the most it shows at once. */
-  motes?(picture: P, look: SceneLook, air: Air, seed: number): { source: (time: number) => readonly Mote[]; most: number }[];
+  motes?(picture: P, look: SceneLook, air: Air, seed: number, fire?: SceneFire): { source: (time: number) => readonly Mote[]; most: number }[];
   /** The gulls over the sea by day (`flock.ts`): how many, how wide their wings, and the box of sky they keep to (fine pixels). */
   readonly gulls?: { readonly n: number; readonly span: number; readonly box: { x: number; y: number; w: number; h: number } };
   /** A second view under this one, where the place has one. */
   readonly dive?: SceneDive<P>;
+  /** Where the picture is taller than the screen: how one looks up it. */
+  readonly tower?: SceneTower;
   /**
    * The figures this picture paints for a script's actors, by the actor's sheet id (ft_1_24.AC6): its looks in the picture's
    * palette and lit for the hour, stepped `ms` each, laid behind the layer marked `cover`. The actor file's size and anchor
@@ -160,28 +186,44 @@ function smokeLayer(air: Air, foot: { x: number; y: number }, tones: SmokeTones,
 /** A lamp of a place is lit from dusk through the night. */
 const lampLitAt = (phase: SkyPhase): boolean => phase === 'dusk' || phase === 'night';
 
+/** The lamps the knoll's high fire was made of when it was last drawn, for its glow. */
+let blazeLamps: readonly Lamp[] = [];
+
 /** The grassy knoll with the bonfire place (ft_1_19.AC9, d113): the embers' glow and the thread of smoke over the grass. */
 const KNOLL_LIFE: SceneLife<NonNullable<ReturnType<typeof PAINTED.knoll.ready>>> = {
   pictures: PAINTED.knoll,
   living: SCENE_LIVING.knoll!,
   view: knollView,
   horizon: knoll.horizon,
-  // the wind of this view blows east, to the viewer's left
-  way: -1,
+  way: KNOLL_WAY,
   leastClouds: 5,
   // at night the clouds start off the moon
   clearAt: offMoon(KNOLL_MOON),
-  layers: (picture) => [
-    // the embers glow up and down in no set rhythm (`flicker.ts`)
-    { overlay: picture.embers, ms: 0, level: (time) => glowAt(time, picture.embers.frames.length, 3) },
-  ],
-  // the smoke shows by day and in the half light, not at night (no smoke at night)
-  live: (picture, look, air) => (look.phase === 'night' ? [] : [smokeLayer(air, knoll.fire, picture.smoke)]),
+  layers: (picture, _look, _seed, fire) => {
+    const n = picture.embers.frames.length, { ground, rack } = picture.feast, dark: Overlay = { ...ground, frames: [createBitmap(ground.frames[0]!.width, ground.frames[0]!.height), ground.frames[0]!] };
+    const high = (): number => fire?.high() ?? 0, still = fire?.still === true && high() > 0;
+    return [
+      // the embers glow up and down in no set rhythm (`flicker.ts`), and lie hot under a high fire
+      still ? { overlay: { ...picture.embers, frames: [picture.embers.frames[n - 1]!] }, ms: 0 }
+        : { overlay: picture.embers, ms: 0, level: (time) => glowAt(time, n, 3) * (1 - high()) + (0.6 + 0.4 * glowAt(time, 2, 3)) * (n - 1) * high() },
+      still ? { overlay: ground, ms: 0 } : { overlay: dark, ms: 0, level: high },
+      ...(fire?.feast ? [{ overlay: rack, ms: 0 }] : []),
+    ];
+  },
+  // the smoke shows by day and in the half light, not at night (no smoke at night); a fire that burns high has none
+  live: (picture, look, air, _seed, fire) => {
+    const high = (): number => fire?.high() ?? 0, smoke = smokeLayer(air, knoll.fire, picture.smoke);
+    return [
+      { ...BLAZE_BOX, draw: (time, out) => { blazeLamps = layBlaze(out, picture.feast, air.way, time, high()); } },
+      ...(look.phase === 'night' ? [] : [{ ...smoke, draw: (time: number, out: Uint8Array) => { if (high() < 0.3) smoke.draw(time, out); } }]),
+    ];
+  },
   motes: (picture, look, air, seed) => [
+    { source: () => blazeGlow(blazeLamps, look.phase), most: 3 },
     // sparks off the whole bed of embers, more when they flare, swirling up; steady, never a burst
     { source: (time) => sparksAt(time, knoll.fire, air, (t) => glowAt(t, picture.embers.frames.length, 3) / (picture.embers.frames.length - 1), seed, 48, KNOLL_COALS), most: 96 },
     // fireflies over the grass from dusk to dawn
-    ...(look.phase === 'day' ? [] : [{ source: (time: number) => firefliesAt(time, KNOLL_FIREFLIES, 7, seed), most: 7 }]),
+    ...(!firefliesOut(look) ? [] : [{ source: (time: number) => firefliesAt(time, KNOLL_FIREFLIES, 7, seed), most: 7 }]),
   ],
   gulls: { n: 3, span: 4, box: { x: 150, y: 28, w: 470, h: 46 } },
 };
@@ -235,12 +277,30 @@ const DOCKS_HUT_INSIDE_LIFE: SceneLife<NonNullable<ReturnType<(typeof PAINTED)['
   living: SCENE_LIVING['docks-hut-inside']!,
   view: docksHutView,
   horizon: DOCKS_HUT_INSIDE_HORIZON,
+  roofed: true,
   way: DOCKS_HUT_WAY,
   leastClouds: 2,
   clearAt: offMoon(DOCKS_HUT_MOON),
   layers: () => [],
   gulls: { n: 3, span: 3, box: { x: 90, y: 40, w: 440, h: 50 } },
 };
+
+/** One side of the lighthouse's foot (ft_1_19): the clouds and the gulls pass behind the red top one looks up to, the yellow flowers sway in the corner. */
+const lighthouseLife = (scene: 'lighthouse-foot' | 'lighthouse-back'): SceneLife<NonNullable<ReturnType<(typeof PAINTED)['lighthouse-foot']['ready']>>> => ({
+  pictures: PAINTED[scene],
+  living: SCENE_LIVING[scene]!,
+  view: lighthouseFootView,
+  horizon: LIGHTHOUSE_FOOT_HORIZON,
+  way: LIGHTHOUSE_WAYS[scene === 'lighthouse-back' ? 'back' : 'doors'],
+  leastClouds: 3,
+  layers: ({ flowers }) => [
+    { overlay: { x: 0, y: 0, frames: [createBitmap(1, 1)] }, ms: 0, blown: flowers.bunches.map(({ x, y, frames }) => ({ kind: 'weed' as const, x, y, bitmap: frames[0]! })) },
+    { overlay: flowers.leaves, ms: 0 },
+  ],
+  motes: (_picture, look, _air, seed) => (!firefliesOut(look) ? [] : [{ source: (time) => firefliesAt(time, { x: 60, y: LIGHTHOUSE_FOOT_DEPTH + 215, w: 520, h: 120 }, 8, seed), most: 8 }]),
+  gulls: { n: 4, span: 5, box: LIGHTHOUSE_GULLS },
+  tower: { foot: LIGHTHOUSE_FOOT_DEPTH, top: LIGHTHOUSE_TOP, wall: LIGHTHOUSE_WALL, arrow: scene === 'lighthouse-back' ? { ...LIGHTHOUSE_WALL, w: 200 } : LIGHTHOUSE_WALL },
+});
 
 const crossroads = crossroadsPlan();
 
@@ -250,11 +310,10 @@ const CROSSROADS_LIFE: SceneLife<NonNullable<ReturnType<typeof PAINTED.crossroad
   living: SCENE_LIVING.crossroads!,
   view: crossroadsView,
   horizon: crossroads.horizon,
-  // the wind of this view blows from the south-west, to the viewer's left
-  way: -1,
+  way: CROSSROADS_WAY,
   leastClouds: 4,
   layers: () => [],
-  motes: (_picture, look, _air, seed) => (look.phase === 'day' ? [] : [{ source: (time) => firefliesAt(time, { x: 20, y: 180, w: 560, h: 110 }, 8, seed), most: 8 }]),
+  motes: (_picture, look, _air, seed) => (!firefliesOut(look) ? [] : [{ source: (time) => firefliesAt(time, { x: 20, y: 180, w: 560, h: 110 }, 8, seed), most: 8 }]),
   gulls: { n: 2, span: 3, box: { x: 60, y: 44, w: 520, h: 64 } },
 };
 
@@ -274,7 +333,7 @@ const PLAZA_LIFE: SceneLife<NonNullable<ReturnType<typeof PAINTED.plaza.ready>>>
   ],
   // as on the knoll itself, no smoke at night
   live: (picture, look, air) => (look.phase === 'night' ? [] : [smokeLayer(air, plaza.fire, picture.smoke, PLAZA_SMOKE)]),
-  motes: (_picture, look, _air, seed) => (look.phase === 'day' ? [] : [{ source: (time) => firefliesAt(time, { x: 10, y: 262, w: 200, h: 50 }, 7, seed), most: 7 }]),
+  motes: (_picture, look, _air, seed) => (!firefliesOut(look) ? [] : [{ source: (time) => firefliesAt(time, { x: 10, y: 262, w: 200, h: 50 }, 7, seed), most: 7 }]),
   gulls: { n: 4, span: 3, box: { x: 60, y: 52, w: 270, h: 46 } },
 };
 
@@ -296,6 +355,8 @@ export const SCENE_LIVES: Readonly<Record<string, SceneLife>> = {
   docks: DOCKS_LIFE,
   'docks-hut': DOCKS_HUT_LIFE,
   'docks-hut-inside': DOCKS_HUT_INSIDE_LIFE,
+  'lighthouse-foot': lighthouseLife('lighthouse-foot'),
+  'lighthouse-back': lighthouseLife('lighthouse-back'),
   crossroads: CROSSROADS_LIFE,
   plaza: PLAZA_LIFE,
   'under-water': UNDER_WATER_LIFE,

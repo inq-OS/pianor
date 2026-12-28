@@ -172,6 +172,8 @@ Voices pianor is likely to use:
 |---|---|---|---|---|
 | 001 | Grand Piano 1 (the panel default) | 0 | 112 | 1 |
 | 002 | Bright Piano | 0 | 0 | 2 |
+| 039 | Acoustic Bass (the band's bass, ft_1_81) | 0 | 0 | 33 |
+| (General MIDI) | nylon guitar (the voice over the band); that the EZ-220 has it at 0/0 is assumed | 0 | 0 | 25 |
 
 ### Drum kits (voices 141 to 153)
 

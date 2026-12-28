@@ -1,3 +1,4 @@
+import { abcKey } from '../editor/key.ts';
 import { resolveSong, type PieceFacts, type ResolvedSong, type SongRow } from './resolve.ts';
 import type { SongKey, SongMeter } from './schema.ts';
 
@@ -72,8 +73,12 @@ export function pieceOutline(pieceId: string, facts: PieceFacts): ResolvedSong {
   return { ...song, rows };
 }
 
-/** A key's name for a row (rule 3): the major or minor key of its signature, "C", "G", "Am", "F#m". */
+/** A key's name for a row (rule 3): the major or minor key of its signature, "C", "G", "Am", "F#m", or the old mode it is in, "D dor". */
 export function keyName(key: SongKey): string {
+  if (key.colour) {
+    const name = abcKey(key.fifths, key.mode, key.colour);
+    return `${name.slice(0, -3).replace('b', '♭')} ${name.slice(-3)}`;
+  }
   const majors = ['C♭', 'G♭', 'D♭', 'A♭', 'E♭', 'B♭', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F#', 'C#'];
   const minors = ['A♭', 'E♭', 'B♭', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F#', 'C#', 'G#', 'D#', 'A#'];
   return key.mode === 'major' ? majors[key.fifths + 7]! : `${minors[key.fifths + 7]!}m`;

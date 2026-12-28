@@ -10,6 +10,7 @@
     { "name": "Early in the morning", "bars": [5, 8] }
   ],
   "chords": "Dm | Dm | C | C | Dm | Dm | C | Dm",
+  "kind": "sea",
   "styles": ["folk"],
   "source": "Traditional sea shanty (\"What Shall We Do with the Drunken Sailor\", 19th century), public domain; the setting in parts ours",
   "license": "public-domain"

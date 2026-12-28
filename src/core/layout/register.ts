@@ -50,10 +50,10 @@ export function registerLayout(width: number, height: number): RegisterLayout {
   };
 }
 
-/** Words written one after another along a line `width` wide, `gap` apart, a new line when the next does not fit: each one's x from the line's start and its line. */
-export function flowLine(widths: readonly number[], width: number, gap: number): { x: number; line: number }[] {
+/** Words written one after another along a line `width` wide, `gap` apart, a new line when the next does not fit: each one's x from the line's start and its line. The first line begins at `from`. */
+export function flowLine(widths: readonly number[], width: number, gap: number, from = 0): { x: number; line: number }[] {
   const out: { x: number; line: number }[] = [];
-  let x = 0, line = 0;
+  let x = from, line = 0;
   for (const w of widths) {
     if (x > 0 && x + w > width) {
       x = 0;

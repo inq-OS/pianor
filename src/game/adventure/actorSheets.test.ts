@@ -6,7 +6,7 @@ import { unknownFeatures } from '../ui/pixel/actors/features';
 import { actorFrames, actorPose, castAhead, castSize } from './actorSheets';
 import { placeActor } from '../../core/scene/actorRuntime';
 import { PUUVAIM_SPRITE } from '../ui/pixel/keri/puuvaim';
-import { sceneDataSchema } from '../../core/scene/scene';
+import { sceneDataSchema, SEATS } from '../../core/scene/scene';
 import knollScene from '../../../content/scenes/knoll.json';
 
 const dir = new URL('../../../content/actors/', import.meta.url);
@@ -58,6 +58,15 @@ describe('the actors drawn in the scenes (ft_1_24.AC3)', () => {
     expect(actorPose(fisherman, 'idle', 'day', 0, 1, 'side', 'log')!.art).toMatchObject({ rgba });
   });
 
+  it('ft_1_82.AC33 seated on a log or a ledge the traveler plays the guitar, the lantern put down', () => {
+    const traveler = templates.find((a) => a.id === 'traveller')!, features = traveler.template!.features;
+    expect(features.held).toBe('lantern');
+    for (const seat of ['log', 'ledge'] as const) {
+      const { rgba } = figureFrames({ ...features, held: 'guitar', heldColour: 'tan' }, 'idle', { hour: 'day', seat })[0]!;
+      expect(actorPose(traveler, 'idle', 'day', 0, 1, 'side', seat)!.art).toMatchObject({ rgba });
+    }
+  });
+
   it('ft_1_24.AC10 a walk is seen from the side, from the front and from behind, each frame its own, and is cast ahead frame by frame', () => {
     const villager = templates.find((a) => a.id === 'villager')!, puuvaim = actors.find((a) => a.id === 'puuvaim')!;
     const rgba = (seen: 'side' | 'toward' | 'away') => { const { art } = actorPose(villager, 'walk', 'dawn', 1, 1, seen)!; return 'rgba' in art ? art.rgba : null; };
@@ -70,6 +79,15 @@ describe('the actors drawn in the scenes (ft_1_24.AC3)', () => {
     // and the listening and playing frames, so nobody stands still for one who turns to another (ft_1_24.AC12)
     expect(cast).toBe(3 * villager.states.walk!.frames + villager.states.listen!.frames + villager.states.play!.frames);
     expect(castAhead(puuvaim, 'dusk', 2)).toBe(false);
+  });
+
+  it('seats a template on a place with a seat, near or far: a lower frame whose anchor is the seat, its legs under a ledge', () => {
+    const villager = templates.find((a) => a.id === 'villager')!;
+    for (const cast of [1, 1.5, 2]) for (const seat of SEATS) {
+      const sits = actorPose(villager, 'talk', 'day', 0, cast, 'side', seat)!, stands = actorPose(villager, 'talk', 'day', 0, cast)!;
+      expect(sits.anchor.y, `${seat} ${cast}`).toBeLessThan(stands.anchor.y);
+      if (seat === 'ledge') expect(sits.art.height - sits.anchor.y).toBeGreaterThan(15 * cast);
+    }
   });
 
   it('draws a sheet actor from its sheet and an actor with no art as nothing (its box)', () => {

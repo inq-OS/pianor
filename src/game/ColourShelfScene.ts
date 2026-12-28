@@ -3,12 +3,13 @@ import { shelfCard, type Box } from '../core/layout/colourShelf';
 import { keyPointer, sceneXOfPage, shapePoints } from '../core/layout/colourRow';
 import { displayText, language } from '../core/text/language';
 import { t } from '../core/text/strings';
-import { noteColour, type ColourSet } from '../core/young/colours';
+import { letterText, noteColour, type ColourSet } from '../core/young/colours';
 import { rowKeys } from '../core/young/rowPlay';
 import { liftedKey, pressShelf, shelfPages, SHELF_KEYS, SHELF_RULES, SHELF_START, SHELF_TURN, type Shelf } from '../core/young/shelf';
+import { playedLater } from '../core/chart';
 import { phraseNotes, tuneForHand, type YoungSong } from '../core/young/songs';
 import { isClean, songKey, type SongMark } from '../core/young/songRun';
-import { songHand, songsOnStaff, youngHelpOn, type YoungPlayer } from '../core/young/youngPlayer';
+import { songHand, songWay, youngHelpOn, type YoungPlayer } from '../core/young/youngPlayer';
 import { contextOf } from './context';
 import { watchKeyBash } from './practice/bashDoor';
 import { ChartPlayer } from './preview/ChartPlayer';
@@ -23,6 +24,7 @@ import { KiurHopper } from './ui/young/KiurHopper';
 import { MIX_PICTURE, songPicture, TURN_PICTURE } from './ui/young/songPictures';
 import { showKeyStickers } from './young/keyStickers';
 import { YOUNG_SONGS } from './young/songs';
+import { areaOf, areaRound } from './help/areas';
 
 export interface ColourShelfData {
   /** The song just played: its page opens. */
@@ -93,7 +95,7 @@ export class ColourShelfScene extends PixelScene {
 
   /** How the student's stage left the song: on the big staff its songs are learned anew (rule 14). */
   private markOf(card: Card): SongMark | null {
-    return card === 'mix' ? null : contextOf(this).profiles.youngSongs[songKey(card.id, songsOnStaff(this.young), this.hand)] ?? null;
+    return card === 'mix' ? null : contextOf(this).profiles.youngSongs[songKey(card.id, songWay(this.young))] ?? null;
   }
 
   private get cards(): readonly Card[] {
@@ -179,7 +181,7 @@ export class ColourShelfScene extends PixelScene {
     if (card === 'mix') return;
     const { notes, lengthMs } = phraseNotes(card, tuneForHand(card.phrases[0]!, this.hand));
     const after = 400;
-    this.player.start(notes.map((n) => ({ ...n, startMs: n.startMs + after, endMs: n.endMs + after })), lengthMs + after);
+    this.player.start(playedLater(notes, after), lengthMs + after);
   }
 
   private open(card: number): void {
@@ -217,9 +219,9 @@ export class ColourShelfScene extends PixelScene {
     if (!this.kiur || this.kiur.dot === null) return;
     const midi = rowKeys(this.hand).low + WHITE_STEPS[at]!;
     const rect = contextOf(this).keyboardSwitch.keyRect?.(midi) ?? null;
-    const to = rect && { x: sceneXOfPage(rect.left + rect.width / 2, this.game.canvas.getBoundingClientRect(), this.scale.width), y: this.scale.height - 1 };
+    const to = rect && { x: sceneXOfPage(rect.left + rect.width / 2, this.game.canvas.getBoundingClientRect(), this.scale.width), y: this.mainTop + this.mainRows * this.px.scale };
     const pointer = to && keyPointer(key, key.r, to);
-    if (pointer) this.kiur.pointAt(midi, pointer, colour, YOUNG_INK.ink);
+    if (pointer) this.kiur.pointAt([{ key: midi, pointer, colour }], YOUNG_INK.ink);
     else this.kiur.clearPoint();
   }
 
@@ -232,6 +234,10 @@ export class ColourShelfScene extends PixelScene {
     this.ring = null;
     for (const thing of this.things) thing.destroy();
     this.things = [];
+  }
+
+  override helpAreas(): ReturnType<PixelScene['helpAreas']> {
+    return { ...super.helpAreas(), songs: areaRound(this.cards.map((_, i) => areaOf(shelfCard(i, this.cardsArea, false).card))) };
   }
 
   protected draw(): void {
@@ -278,7 +284,7 @@ export class ColourShelfScene extends PixelScene {
     const outline = shapePoints(colour.shape, key.x, key.y, key.r);
     fillShape(over, outline, colour.fill);
     strokeShape(over, outline, Math.max(2, key.r * 0.1), SHELF_INK.edge);
-    if (this.letters) this.keep(this.add.text(key.x, key.y, letter, letterStyle(letter, this.set, key.r)).setOrigin(0.5, 0.5));
+    if (this.letters) this.keep(this.add.text(key.x, key.y, letterText(letter, contextOf(this).profiles.noteNaming), letterStyle(letter, this.set, key.r)).setOrigin(0.5, 0.5));
     if (mark) {
       const r = card.w * 0.075;
       const x = card.x + card.w - r * 1.7;

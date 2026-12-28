@@ -4,12 +4,16 @@
  * the metronome and note playback are all placed on it.
  */
 import type { Dials } from '../core/character/nature';
+import type { TapSound } from '../core/backing/figures';
 import type { Guitar } from '../core/backing/track';
+import type { MeetingTune } from '../core/band/meeting';
 import type { BirdNote } from '../core/sound/kiurSong';
+import type { Rng } from '../core/sound/music';
 import type { Unsubscribe } from './keyboard';
 import type { PianoSoundKind } from '../core/sound/pianoSound';
 import type { AmbienceSet } from '../core/sound/ambience';
-import type { PlaceNow, VoiceInstrument, VoiceNote } from '../core/sound/sceneVoices';
+import type { Home } from '../core/sound/leadIn';
+import type { Phrase, PlaceNow, VoiceInstrument, VoiceNote } from '../core/sound/sceneVoices';
 
 /**
  * How far ahead (ms) sounds are handed to Web Audio: the metronome places its clicks this far ahead, and a scheduled note
@@ -67,13 +71,15 @@ export interface MetronomeSound {
    * Start clicking. The first beat is at `startAtMs` song time, or as soon as possible; with `beats`, stop after that many.
    * Beats at a time in `silentAtMs` are counted and reported but not clicked (a count-in's grace note, d121).
    * `beatQuarters` is one click's length in quarters when it is not a quarter (1.5 in 6/8, 2 in 2/2, d332); `bpm` stays quarter beats.
+   * `groupBeats` are the clicks of a bar that start a group in an odd meter, clicked as high as the first but no louder than the rest (core_09.AC99).
    * With `takeOverAtMs` a click already running (one without `beats`) goes on up to that song time and this one follows it, no
    * beat lost or clicked twice (a section's next lap, core_03.AC4); without it the old click stops at once.
    * `onComputer` keeps this click on the computer's speakers even where the keyboard would sound it (ft_0_07.AC7): for a click
    * before or under music that plays from there, so the two are heard together.
+   * `share` makes the click softer than its full loudness, 0 to 1 (ft_1_02f.AC14).
    * `firstBeat` numbers the first click when it joins a bar part-way (default 0, the bar's first beat, which is accented).
    */
-  start(options: { bpm: number; beatsPerBar: number; beatQuarters?: number; startAtMs?: number; beats?: number; silentAtMs?: readonly number[]; firstBeat?: number; changes?: readonly { beat: number; beatsPerBar: number; beatQuarters: number }[]; takeOverAtMs?: number; onComputer?: boolean }): void;
+  start(options: { bpm: number; beatsPerBar: number; beatQuarters?: number; groupBeats?: readonly number[]; startAtMs?: number; beats?: number; silentAtMs?: readonly number[]; firstBeat?: number; changes?: readonly { beat: number; beatsPerBar: number; beatQuarters: number; groupBeats?: readonly number[] }[]; tempos?: readonly { beat: number; rate: number }[]; takeOverAtMs?: number; onComputer?: boolean; share?: number }): void;
   stop(): void;
   /** Change tempo (quarter beats a minute, the click keeps its `beatQuarters`); it applies from the next beat. */
   setBpm(bpm: number): void;
@@ -92,13 +98,24 @@ export interface AmbienceSound {
 }
 
 /** The quiet music (ft_1_41): the tunes of a time of day, one after another, under the piano. */
+/** What those of the student's band among the characters `present` play together (ft_1_82 rule 17), at this hour and in this wind; `heard` are the ids of the tunes they played already. Null where there is no band. */
+export type Together = (present: readonly string[], now: PlaceNow, heard: readonly string[], rng: Rng) => MeetingTune | null;
+
 export interface MusicSound {
   /** Music of the time of day `place` reads when each tune begins, or none (null): left for a screen without music, it fades out. The characters' phrases follow the hour and the wind as they change. */
   play(place: (() => PlaceNow) | null): void;
   /** Who is in the scene, each adding a voice to the music (ft_1_41.AC6); null while somebody talks there. */
-  setPresent(present: () => readonly string[] | null): void;
+  setPresent(present: () => readonly string[] | null, together?: Together): void;
+  /** The student has just played `phrase` and stopped: the next of them to play answers it (ft_1_82 rule 15). */
+  answer(phrase: Phrase): void;
+  /** The screen with music was left for a piece at home in `home`: two chords lead into its key in place of the fade, until the student plays (ft_1_41.AC9). */
+  leadInto(home: Home): void;
+  /** Something else begins to sound: what leads into a piece ends. */
+  giveWay(): void;
   /** Who of them is heard at this moment, if any. */
   readonly playingNow: string | null;
+  /** Whether a character is heard at this moment, also one of several who play together. */
+  plays(character: string): boolean;
   /** The id of the tune of its own a character was heard playing just now (ft_1_82.AC13), or null. */
   tuneOf(character: string): string | null;
   /** The overall loudness, 0 to 1, reached over `seconds` (a short ramp by default). */
@@ -118,22 +135,80 @@ export interface BandInstrument extends PianoSound {
   readonly playable: boolean;
 }
 
+/** The band's players on the keyboard: `piano` for the chords and a song's tune, `lead` for the voice over them. */
+export interface BandOnKeyboard {
+  readonly piano: BandPlayerSound;
+  readonly bass: BandPlayerSound;
+  readonly lead: BandPlayerSound;
+}
+
+/** What a player of the band is asked to do. */
+export type BandPlayerSound = Pick<PianoSound, 'noteOn' | 'noteOff' | 'allNotesOff'>;
+
+/** A note blown at song time `atMs` until `endMs`. */
+export interface HornNote {
+  readonly midi: number;
+  /** MIDI velocity, 1 to 127. */
+  readonly velocity: number;
+  readonly atMs: number;
+  readonly endMs: number;
+  /** The key it slides out of, when it is joined to the note before, and when the one joined to it begins. */
+  readonly from?: number;
+  readonly intoMs?: number;
+  /** Half steps under its pitch it begins. */
+  readonly scoop: number;
+}
+
+/** A wind instrument of the band: a note is told whole, for how it ends depends on what comes after it. */
+export interface HornSound {
+  /** There are recordings to play. */
+  readonly playable: boolean;
+  /** Fetches its recordings the first time. Never rejects. */
+  load(): Promise<void>;
+  blow(note: HornNote): void;
+  /** Silences every note, also one due later. */
+  allNotesOff(): void;
+}
+
+/** Hand percussion: each beat is struck once and rings out by itself. */
+export interface TapPlayer {
+  /** Fetches the recordings the first time; resolves when they can sound. Never rejects. */
+  load(): Promise<void>;
+  /** Beats `sound` so that its stroke is heard at `atMs`; silent while its recordings are still being fetched. */
+  tap(sound: TapSound, velocity: number, atMs: number): void;
+  /** Stops what sounds and drops what is still to come. */
+  allNotesOff(): void;
+}
+
 /**
  * The instruments of a backing track (ft_1_81): one of its guitars or a piano for its chords, a double bass, and that piano for a song's
  * tune. They are not the student's own piano, so a note the band lets go never cuts one the student holds.
  */
 export interface BandSound {
+  /**
+   * The band as the attached keyboard's own voices (ft_1_81 rule 22), for a track whose chords are the piano's; null while the
+   * game's notes sound from the computer, or the keyboard is not known to play several voices. Ask at every note: it comes and goes.
+   */
+  readonly onKeyboard: BandOnKeyboard | null;
   readonly guitars: Readonly<Record<Guitar, BandInstrument>>;
   readonly piano: PianoSound;
   readonly bass: PianoSound;
+  /** The border guard's saxophone, fetched when it is first asked for. */
+  readonly sax: HornSound;
+  /** The hands beside the band (ft_1_94), fetched when first asked for. */
+  readonly taps: TapPlayer;
   /** Fetches the piano, the bass and this one guitar, each the first time it is asked for; resolves when all can play. Never rejects. */
   load(guitar: Guitar): Promise<void>;
+  /** How loud the whole band is, 1 as it was balanced; heard at once, what sounds now too. */
+  setVolume(volume: number): void;
 }
 
 /** The musicians of the student's band (ft_1_83): each plays the notes of its part at their exact times. */
 export interface MusiciansSound {
   /** Fetches an instrument's recordings the first time; resolves when it can play. Never rejects. */
   load(instrument: VoiceInstrument): Promise<void>;
+  /** Whether it has been fetched and can sound; false as well where its recordings could not be. */
+  has(instrument: VoiceInstrument): boolean;
   /** Plays `notes`, their times in seconds from song time `atMs`. */
   play(instrument: VoiceInstrument, notes: readonly VoiceNote[], atMs: number): void;
   /** Everybody falls silent, and what was still to come is dropped. */

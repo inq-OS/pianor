@@ -1,10 +1,11 @@
+import { PRESS_RULES } from '../../core/judge/pressRules';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import littleSteps from '../../../tests/fixtures/charts/little-steps.v2.json';
 import handsTogether from '../../../tests/golden/hands-together.chart.json';
 import { chartWith } from '../../../tests/helpers/charts';
 import { chartSchema } from '../../core/chart';
-import { DEFAULT_TOGETHER_WINDOW_MS, TempoMode, WaitMode, type JudgeEvent, type NoteEvent, type NoteJudged } from '../../core/judge';
+import { TempoMode, WaitMode, type JudgeEvent, type NoteEvent, type NoteJudged } from '../../core/judge';
 import { Transport } from '../../core/transport';
 import { composePerformance, playThroughDevice, wrongKeyFor, type TimedNoteEvent } from './performance';
 import { ManualScheduler } from './scheduler';
@@ -125,7 +126,7 @@ describe('two hands: together or apart', () => {
 
   it('together is the default: both keys of a two-hand step land within the together window', () => {
     const first = ons();
-    expect(first[1]!.atMs - first[0]!.atMs).toBeLessThanOrEqual(DEFAULT_TOGETHER_WINDOW_MS);
+    expect(first[1]!.atMs - first[0]!.atMs).toBeLessThanOrEqual(PRESS_RULES.togetherMs);
     expect(finish().result.bothHands).toEqual({ notes: 8, together: 8 });
     expect(finish({ hands: 'together' }).result.bothHands).toEqual({ notes: 8, together: 8 });
   });
@@ -133,7 +134,7 @@ describe('two hands: together or apart', () => {
   it('apart presses one hand, then the other after a gap longer than the together window, and the judge still finishes the piece', () => {
     const events = ons({ hands: 'apart' });
     expect(events[1]!.atMs - events[0]!.atMs).toBe(500);
-    expect(500).toBeGreaterThan(DEFAULT_TOGETHER_WINDOW_MS);
+    expect(500).toBeGreaterThan(PRESS_RULES.togetherMs);
     const { result } = finish({ hands: 'apart' });
     expect(result.accuracy).toBe(1);
     expect(result.mistakes).toBe(0);

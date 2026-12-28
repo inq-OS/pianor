@@ -4,7 +4,7 @@ import { KIUR_SIZE, paintKiur, type KiurPose } from './kiurModel.ts';
 
 /**
  * Kiur's pictures, each a pose of the one model (`kiurModel.ts`, d114): his three moods, the turn-around (front, sides,
- * back), perched, asleep, flying and pointing at the door. All on the fine grid (d110): draw one with
+ * back), perched, asleep, flying and pointing at a key. All on the fine grid (d110): draw one with
  * `PixelScene.fineImage`, or scale a `PixelImage` by `1 / ART_DETAIL`.
  */
 
@@ -31,6 +31,10 @@ export const KIUR_MOODS = {
   cheer: singing(),
   hmm: paintKiur({ yaw: 24, headYaw: 14, headLift: 0.8, eyes: 'up' }),
 } as const;
+
+/** Pointing down at a key, a wing held out and down to that side of the screen and his bill after it (ft_1_61 rule 9). */
+const pointing = (side: -1 | 1): Bitmap => paintKiur({ yaw: 0, headYaw: 26 * side, headPitch: 14, flap: { angle: -45, reach: 0.85, back: 0 }, openSide: side });
+export const KIUR_POINTING = { left: pointing(-1), right: pointing(1) } as const;
 
 /** The turn-around, facing the screen's right where he has a side: front, front quarter, side, back quarter, back. */
 export const KIUR_TURN: readonly Bitmap[] = [0, 45, 90, 135, 180].map((yaw) => paintKiur({ yaw }));

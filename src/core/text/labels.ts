@@ -1,11 +1,5 @@
 import { strings, t, type StringKey } from './strings';
 
-/** How a piece's tag reads on its info card: its string key when there is one, otherwise the id with spaces for dashes. */
-export function tagLabel(tag: string): string {
-  const key = `tag.${tag}`;
-  return key in strings ? t(key as StringKey) : tag.replace(/-/g, ' ');
-}
-
 /** A problem the piece checker found, as the editor gets it: the lint rule and bar when known, and the checker's own text. */
 export interface PieceProblem {
   rule?: string;

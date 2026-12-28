@@ -20,7 +20,7 @@ export const teacherCardSchema = z.object({
   slug: z.string().regex(/^[a-z0-9-]{1,40}$/),
   topic: z.string().min(1),
   kind: z.enum(CARD_KINDS),
-  /** `AX-3 provisional:` only the generators the lessons make (`step`, `majorScale`) until core_17 brings more. */
+  /** Any generator the lessons' checks use, with its args. */
   ask: itemsSchema,
 }).strict();
 

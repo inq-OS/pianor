@@ -82,6 +82,23 @@ describe('barNumberPlaces', () => {
     const bar = layout.bars[1]!;
     expect(barNumberPlaces(layout, [{ index: 1, number: 100 }])).toEqual([{ index: 1, number: 100, system: bar.system, x: bar.x + 0.25 * S, y: layout.systems[bar.system]!.topLineY - 1.95 * S, width: expect.closeTo(1.76 * S) }]);
   });
+
+  it('core_09.AC110 a number under an octave line stands over it, one beside it stays in its row', () => {
+    const chart = chartWith([0, 1920, 3840].map((tick) => ({ tick, dur: 1920, midi: 79 })));
+    const layout = layoutStaff({ ...chart, directions: [{ track: chart.tracks[0]!.id, kind: '8va', startTick: 0, endTick: 3840 }] }, { viewport: { width: 1366, height: 768 }, staffSpace: 20 });
+    const S = layout.staffSpace, line = layout.octaves![0]!;
+    const [, second, third] = barNumberPlaces(layout, [0, 1, 2].map((index) => ({ index, number: index + 1 })));
+    expect(second!.y + (BAR_NUMBER.height * S) / 2).toBeLessThan(line.y - 0.6 * S);
+    expect(third!.y).toBe(layout.systems[0]!.topLineY - 1.95 * S);
+  });
+
+  it('core_09.AC117 a number under the bracket of an ending stands over it, the bars before and after keep theirs in the row', () => {
+    const chart = chartWith([0, 1920, 3840, 5760].map((tick) => ({ tick, dur: 1920, midi: 67 })));
+    const layout = layoutStaff({ ...chart, repeats: [{ startBar: 0, endBar: 1, endings: { first: { startBar: 1, endBar: 1 }, second: { startBar: 2, endBar: 2 } } }] }, { viewport: { width: 1366, height: 768 }, staffSpace: 20 });
+    const S = layout.staffSpace, row = layout.systems[0]!.topLineY - 1.95 * S;
+    const places = barNumberPlaces(layout, [0, 1, 2, 3].map((index) => ({ index, number: index + 1 })));
+    expect(places.map((p) => (p.y + (BAR_NUMBER.height * S) / 2 < layout.endings![0]!.y ? 'over' : p.y === row ? 'row' : 'met'))).toEqual(['row', 'over', 'over', 'row']);
+  });
 });
 
 describe('the bar whose number is under the pointer (ft_1_20.AC19)', () => {
@@ -90,13 +107,17 @@ describe('the bar whose number is under the pointer (ft_1_20.AC19)', () => {
   const layout = editorStaff(piece, chart, { width: 1536, height: 620 });
   const all = barNumbersToShow('every', 12);
 
-  it('ft_1_20.AC19 finds every number on its page and nothing on the staff under it', () => {
+  it('ft_1_20.AC19 ft_1_02d.AC62 finds every number on its page and nothing on the staff under it', () => {
     for (const n of all) {
       const box = barNumberBox(layout, n)!;
       const system = layout.systems[layout.bars[n.index]!.system]!;
       expect(barOfNumberAt(layout, all, { x: box.x + box.w / 2, y: box.y + box.h / 2 }, system.page)).toBe(n.index);
       expect(barOfNumberAt(layout, all, { x: box.x + box.w / 2, y: box.y + box.h / 2 }, 99)).toBeNull();
       expect(barOfNumberAt(layout, all, { x: box.x, y: system.topLineY }, system.page)).toBeNull();
+      // ft_1_02d.AC62: a wide press area, away from the staff
+      const S = layout.staffSpace;
+      expect(barOfNumberAt(layout, all, { x: box.x + box.w + 0.9 * S, y: box.y - 1.9 * S }, system.page)).toBe(n.index);
+      expect(barOfNumberAt(layout, all, { x: box.x, y: box.y - 2.1 * S }, system.page)).toBeNull();
     }
     expect(barNumberBox(layout, { index: 99, number: 100 })).toBeNull();
   });

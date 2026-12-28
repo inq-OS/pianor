@@ -24,7 +24,7 @@ When a small change grows past a quarter of the picture (`art:diff` says "a big 
 
 1. Know the place: the reference photographs of Keri and the world model (`content/world/keri.json`). `python3 -I .claude/skills/study-a-picture/refcat.py about <scene>` gives it on one page from the Keri photo map: where the place is, the view, the code, what was changed from the real island on purpose, and the photographs that feed the scene (`refcat.py sheet --scene <scene>` to open them, `--placed` for the ones the maintainer placed, `--tags <thing> --atlas` to see them over the 1991 game's rooms most like them). Invent no house, path or landmark: write `KERI-TODO` and ask (art-direction rule 14).
 2. Look at ten or more real examples of what you paint. The 1991 game is in the MI2 atlas ([study-a-picture](../study-a-picture/SKILL.md) section 9): `refcat.py find --tags mi2,<setting>,<hour>` for the rooms (a broad word such as `stones` or `plants`, or a place of the game such as `woodtick` or `cliff`, works too: `projects/painter/vocabulary/atlas-words.md`), `refcat.py swatches --subject <subject>` for each subject in the scene, and the subject's page in `projects/painter/vocabulary/`; a subject with fewer than five swatches gets more first. The CMI skies are in the local references. Write what they share in the scene's file under `docs/keri/`.
-3. **List the things in the picture and read their artist's notes** (the `artists-notes` skill, `projects/painter/artists-notes/`): stones, grass, bushes, trees, paths, lamps and fire each have a house recipe with a model scene, its code and its atlas words. Paint each by its recipe, with the kit's type of it where there is one (`src/game/ui/pixel/keri/kit/`; `npm run art:render -- kit` shows every type and variant to choose from); a thing with no note gets one after the maintainer has picked.
+3. **List the things in the picture and read their artist's notes** (the `artists-notes` skill, `projects/painter/artists-notes/`): stones, grass, bushes, trees, paths, lamps and fire each have a house recipe with a model scene, its code and its atlas words. Paint each by its recipe, with the kit's type of it where there is one (`src/game/ui/pixel/keri/kit/`; `npm run art:render -- kit` shows every type and variant to choose from); a thing with no note gets one after the maintainer has picked. People are drawn and checked by the `draw-people` skill.
 4. Read the measured study, `private/painter/keri/analysis/README.md` (local, not in git). It found **no golden ratio and no rule of thirds**: do not compose to them.
 5. **Sketching the view of a place** (pencil views before any painting): one of the options always puts the place's centrepiece in the focus. Turn or shift the view until it sits in the middle, no side stays empty, and the ways in and out can be read.
 
@@ -32,7 +32,7 @@ When a small change grows past a quarter of the picture (`art:diff` says "a big 
 
 - Outdoors: flat pixel art, back to front, from Keri's shared palette (`keriPalette.ts`), with no private colours. Indoors: the lit set, painted over after its light is computed (rule 26: two hues, streaks, a dark foreground, a wobbling lens; place sprites through `lensPlace`). Which manner applies is in art-direction section 3.
 - Long colour runs are laid as **bands and brush strokes that follow the form**, with ordered dither only between neighbours of one run. A computed smooth falloff over a volume is not allowed ("too 3D").
-- Clouds come from `curlCloud.ts`, each its own spec. Streaks with no head are their own class.
+- Clouds come from the kit (`keri/kit/clouds.ts`, shapes in `cloudShapes.ts`), each its own size and seed; the note is `projects/painter/artists-notes/clouds.md`. Look at each outline filled in black: never one tail with one round end.
 - Ground is never one flat tone with things set on it (art-direction rule 23): grass is broken marks of 1 to 3 pixels in many tones of its run over swells of light and dark, with dry and earth colours mixed in and growth of every height; `blades` and `swellEdges` in `knollPicture.ts` are the model. A landform is not a symmetric ball in the middle, and a patch of ground is no oval (rule 24).
 - A thing was found or worn, never made in a factory (rule 25): crooked, thicker at one end, broken ends, no two alike, shaped by light and shade and its shade on the ground, with no line round a small thing outdoors.
 
@@ -44,6 +44,16 @@ A place is not done when its picture is (the small details and nuances of one sc
 2. Answer the five questions for the place in `src/game/adventure/sceneLiving.ts`: **fire, water, wind, birds, small life**. Each is a sentence saying what moves, or `none:` and why. `SceneLife.living` is required and `sceneLiving.test.ts` fails without it. For a room or the map, walk the same five by hand and say the answers in the scene's file under `docs/keri/`.
 3. Paint nothing organic as a loop of frames. Paint the thing once and let the game move it with the shared tools (`windField.ts`, `flicker.ts`, `motes.ts`, `flock.ts`, `sway.ts`, `wisps.ts`, `leap.ts`, `liveWater.ts`); a thing the wind moves is painted in still air and cut out (recipe step 8 of the note).
 4. Show it moving: a few seconds of the place recorded from the game goes to the maintainer beside the stills, since a still cannot show a fire that bites.
+
+## 2c. A place with a second view
+
+A close-up, an inside or a view from the other side is a scene `within` its place (`content/world/keri.json`). What two views show of the same place is told once, in metres, and never set by eye in each (d382):
+
+1. List the spots a person can be at that more than one view could show: a seat, a door, the foot of a stair. If there is none and nobody is met in the new view, stop here.
+2. Give the new picture's camera, metres on the place's plan to fine pixels, in `CAMERAS` (`tools/art/sharedSpots.ts`). The stone or wood of a spot stands in the shared model all the views are painted from, so it is the same thing in each.
+3. Write each spot once in `SPOTS`: where, the way one looks, the seat, and for **every** view of the place the scene's place that shows it, or `hidden`. Look for what still shows of a hidden one: a cap over a rim is a place with `beyond`, not `hidden`.
+4. Run `npx vitest run tools/art/sharedSpots.test.ts`: it prints the `x`, `y`, `scale` and `facing` to put into each `content/scenes/*.json`. Left and right are not guessed: two views from opposite sides turn them round, and a view from inside may not.
+5. Look at every view. If somebody must stand elsewhere to look right in one, `moved` says how far and why, at most half a person.
 
 ## 3. Check what can be measured
 
@@ -69,7 +79,7 @@ npm run art:diff -- <picture | kit [family] | figures | ui <sheet>> [hour] [--ba
 | A pale highlight (L* above 70) is greyer than the run's most saturated colour | `art:check` |
 | Main subject near the middle (0.4 to 0.6 of the width), a smaller second thing off to one side, dark near shapes as wings on at most two edges (optional: a corner may stay open) | guides PNG, by eye |
 | The horizon at the viewer's eye height for that place, never on the middle row | guides PNG, by eye |
-| A cloud with a head: length 1.8 to 5.5 times its height, head 2 to 9 times the tail, head in the first or last quarter (a fat heap, under 3 times as long as high, carries its bulk nearer the middle). A streak: 7 to 17 times its height. No two clouds of a sky alike | `art:check` clouds, measured on the painted bitmaps |
+| A cloud with a head: length 1.8 to 5.5 times its height, head 2 to 9 times the tail, head in the first or last quarter (a fat heap, under 3 times as long as high, carries its bulk nearer the middle). A streak: 7 to 17 times its height. No two clouds of a sky alike (flat ones up to 13 pixels high are not compared) | `art:check` clouds, measured on the painted bitmaps |
 
 `art:check` measures the whole runs (`fine`). Exempt: `bloom`, `stem` and `rose` (separate colours, not runs; the list is `APART` in `keriPalette.ts`). `sky`, `cloud` and `sea` are checked for steps only; `ember` is a light source. A near-grey run (shingle, stone, ash) has no hue to turn.
 

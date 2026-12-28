@@ -1,13 +1,16 @@
+import { TRAINER_LIVES } from '../core/trainer/lives';
+import { keyFor, noteOfKey } from '../core/piano/standIn';
 import stepsJson from '../../content/trainer/steps.json';
-import { readingRange } from '../core/trainer/readingRound';
+import { growingRange, nextNoteLevel, readingRange } from '../core/trainer/readingRound';
 import type { TrainerRange } from '../core/trainer/noteTrainer';
-import type { ExercisePay } from '../core/progression/exercisePay';
-import { createDrillRound, createRound, NOTE_TRAINER_LIVES, noteWorth, pressKey, tellLost, type PressVerdict, type TrainerRound } from '../core/trainer/noteTrainer';
-import { createDrillQueue, drillDue, drillNotes, noteAnswerItem, NoteTally, type PracticeRecord } from '../core/trainer/noteDrill';
+import { QUICK_MS, type ExercisePay } from '../core/progression/exercisePay';
+import { AskByNeed } from '../core/trainer/askByNeed';
+import { createDrillRound, createRound, giveKey, noteWorth, pressKey, regrown, tellLost, type PressVerdict, type TrainerRound } from '../core/trainer/noteTrainer';
+import { createDrillQueue, drillDue, drillNotes, itemMidi, keepNoteAnswers, noteAnswerItem, NoteTally, type PracticeRecord } from '../core/trainer/noteDrill';
 import { dayString } from '../io/teacher/teacherDesk';
 import { roundResultLine } from '../core/trainer/trainerResult';
 import { loadTrainerSteps, rangeOf } from '../core/trainer/steps';
-import { noteTrainerLayout } from '../core/trainer/staffFrame';
+import { noteTrainerLayout, octaveRoom } from '../core/trainer/staffFrame';
 import { displayText } from '../core/text/language';
 import { t } from '../core/text/strings';
 import { noteLabel } from '../core/text/noteName';
@@ -15,21 +18,35 @@ import { trainerChart } from '../core/trainer/noteChart';
 import { playedMark } from '../core/layout/playedMark';
 import { SPARKLE } from './ui/pixel/sprites';
 import { contextOf } from './context';
+import { levelWait, type LevelWait } from '../core/concepts';
+import { waitSignOn } from '../core/learn/progress';
+import { midiToSpelling } from '../core/chart/pitch';
+import { rightToMark, timeToMark } from '../core/text/marks';
 import { READING_LADDERS } from './profile/ladders';
+import { ExerciseLight } from './young/ExerciseLight';
 import { RoundEvidence } from './trainerEvidence';
 import { SessionKeeper } from './trainerSessionKeeper';
+import { recolor, type Bitmap } from './ui/pixel/bitmap';
 import { C } from './ui/pixel/palette';
-import { PixelScene, type MarkPart, type ToolbarItem } from './ui/pixel/PixelScene';
+import { PixelScene, type MarkPart, type StripFree, type ToolbarItem } from './ui/pixel/PixelScene';
+import { CAP_HEIGHT } from './ui/pixel/font';
 import { heartRow, heartRowWidth } from './ui/pixel/hearts';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
+import { noteSign, NOTE_SIGN } from './ui/sharp/noteSign';
+import { SharpImage } from './ui/sharp/SharpImage';
 import { StaffView } from './ui/staff/StaffView';
 import { openOverlay, startScene } from './scenes';
 import { circleItem } from './CircleOfFifthsScene';
 import { staffSpaceLimits } from '../core/layout/canvasSize';
 import { watchKeyBash } from './practice/bashDoor';
 import { markTipFor } from './markTip';
+import { watchPianoShift } from './pianoShift';
+import { PIANO_SHIFT } from '../core/piano/shiftWatch';
+import type { NoteEvent } from '../core/judge/types';
 
 /** The one line under the hearts: the round's result once it is over, else a new player level. */
+/** A tip's plate stands between the hearts and the paper, clear of both. */
+const TIP_Y = 22;
 const LINE_Y = 26;
 /** The staff starts under the hearts and the words, in art pixels, and fills the rest of the main area. */
 const STAFF_TOP = 36;
@@ -45,6 +62,9 @@ const LEVEL_STEP = -1;
 
 /** The student's local day of an ISO time, as the drill's cards count days (ft_1_51). */
 const dayOf = (iso: string): string => dayString(new Date(iso));
+
+/** The room between the parts of the waiting key's sign in the strip (art pixels). */
+const WAIT_GAP = 5;
 
 /** How wide the drill's count at the top centre is (art pixels): the auto-player's hand stands right of it. */
 const DRILL_MARK_WIDTH = 30;
@@ -72,7 +92,7 @@ export class NoteTrainerScene extends PixelScene {
   protected override keyboardNavigation = false;
 
   private stepIndex = LEVEL_STEP;
-  /** The reading level's round range, taken when the round started (the level may rise during it). */
+  /** The reading level's round range, from the levels when the round started (they may rise during it), growing as the round does (ft_0_17.AC15). */
   private levelRange: TrainerRange = readingRange(READING_LADDERS, {});
   private levelAt = 0;
   private round!: TrainerRound;
@@ -81,7 +101,7 @@ export class NoteTrainerScene extends PixelScene {
   private wrong: { reason: string; midi: number } | null = null;
   /** The one-time tip naming the mark just shown, until the next press (d312); null with none. */
   markTip: string | null = null;
-  /** When the round ended, on `performance.now()` (ms); null while it runs. */
+  /** When the round ended, on `playNow` (ms); null while it runs. */
   private overAtMs: number | null = null;
   private unsubscribe: (() => void) | null = null;
   private roundCount = 0;
@@ -102,8 +122,14 @@ export class NoteTrainerScene extends PixelScene {
   private drillStep = 0;
   /** The player's note record and drill as last read; null before it is read. */
   private book: PracticeRecord | null = null;
+  /** What this visit asks next, by the student's need (ft_0_17.AC15). */
+  private needs = new AskByNeed('note', QUICK_MS.note);
   /** The round just lost, whose last note's miss the pay is still to hear (`tellLost`); null when none. */
   private lost: TrainerRound | null = null;
+  /** The key the next level waits for, as last drawn in the strip (read by the end-to-end test). */
+  private waitShown: LevelWait | null = null;
+  /** A young player's key light (ft_1_61 rule 20). */
+  private light!: ExerciseLight;
 
   constructor() {
     super('noteTrainer');
@@ -112,15 +138,18 @@ export class NoteTrainerScene extends PixelScene {
   override create(): void {
     this.leaving = false; // the scene object is kept between visits
     this.input.keyboard?.on('keydown-ESC', () => this.leave());
-    this.keeper = new SessionKeeper(contextOf(this).profiles, 'note');
+    this.keeper = new SessionKeeper(contextOf(this).profiles, 'note', () => this.playNow());
+    this.light = new ExerciseLight(this, { showWait: (fraction) => this.staff?.setWaitRing(fraction, 0) });
     this.events.once('shutdown', () => {
       this.stopListening();
+      this.light.stop();
       this.endLost();
       this.evidence?.keep();
       void this.keepNotes();
       this.keeper.finish();
     });
     this.book = null;
+    this.needs = new AskByNeed('note', QUICK_MS.note);
     void this.readBook();
     // key bashing brings Kiur to the door here too (ft_1_15.AC8); the door is the way out
     watchKeyBash(this, contextOf(this).keyboard, () => this.leave());
@@ -148,16 +177,16 @@ export class NoteTrainerScene extends PixelScene {
     this.sky();
 
     // the lives as hearts in the middle above the staff, a lost one grey (AC3)
-    const total = NOTE_TRAINER_LIVES;
+    const total = TRAINER_LIVES.note;
     // a drill has no lives: the cards still to name stand where the hearts are (ft_1_51 rule 5)
     if (this.round.drill) {
       this.shownHearts = null;
       this.markLine(width / 2, 8, [TOOL_ICONS.drill, String(this.round.drill.queue.length)], C.white);
-      this.topCentreTaken = DRILL_MARK_WIDTH;
+      this.takeTop((width - DRILL_MARK_WIDTH) / 2, DRILL_MARK_WIDTH);
     } else {
       this.shownHearts = { lit: this.round.lives, total };
       for (const heart of heartRow(this, width, this.round.lives, total)) this.root.add(heart);
-      this.topCentreTaken = heartRowWidth(total);
+      this.takeTop((width - heartRowWidth(total)) / 2, heartRowWidth(total));
     }
 
     this.drawPot(this.round.drill ? null : noteWorth(this.rangeFor(this.stepIndex)));
@@ -166,7 +195,7 @@ export class NoteTrainerScene extends PixelScene {
     // its number and a sparkle (d312: no sentence; a wrong key is shown on the staff)
     if (this.round.over) this.label(0, LINE_Y, roundResultLine({ unit: 'notes', right: this.round.found, xp: this.round.xp }), C.white).centerAt(width / 2);
     else if (this.levelUp !== null) this.markLine(width / 2, LINE_Y, [SPARKLE, ...this.levelUp, SPARKLE], C.gold);
-    else if (this.markTip !== null) this.markTipAt(width / 2, LINE_Y, this.markTip);
+    else if (this.markTip !== null) this.markTipAt(width / 2, TIP_Y, this.markTip);
     // the XP the last name paid, a number only: it grows with the run of right names (ft_0_17.AC13)
     else if (this.lastEarned > 0) this.label(0, LINE_Y, `+${this.lastEarned}`, C.gold).centerAt(width / 2);
 
@@ -180,16 +209,57 @@ export class NoteTrainerScene extends PixelScene {
     const height = Math.max(1, (this.mainRows - STAFF_TOP - 4) * scale);
     const options = { viewport: { width: this.scale.width, height }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming };
     // the same staff for every note and for the steps of the same size, so it never moves under the student (ft_0_17.AC7)
-    const ranges = [...steps.map(rangeOf), this.levelRange];
+    const ranges = [...steps.map(rangeOf), octaveRoom(this.levelRange)];
     const layout = noteTrainerLayout(this.round.target, ranges, this.staffStep === LEVEL_STEP ? steps.length : this.staffStep, options, profiles.staffSettings);
     // the note shown is the key the microphone of an acoustic piano listens for first (ft_Y_25 rule 3), and the one the auto-player plays (ft_1_57)
-    contextOf(this).awaited?.(this.round.over ? null : { keys: [this.round.target], id: `${this.roundCount}:${this.round.found}:${this.round.target}` });
+    const asked = this.round.over ? null : { keys: [this.round.target], id: `${this.roundCount}:${this.round.found}:${this.round.target}` };
+    contextOf(this).awaited?.(asked);
+    this.light.ask(asked, keyFor);
     this.staff = new StaffView(this, layout, undefined, { noteNames: this.wrong !== null, fingers: false }, { x: 0, y: top }, []);
+    this.staff.setPianoShift(PIANO_SHIFT.shift);
+    this.staff.setStandIns([(keyFor(this.round.target) - this.round.target) / 12]);
     // a wrong key stands beside the note as practice shows it (d312): the played key's ghost with its name, an 8 for an octave off
     if (this.wrong) {
       const mark = playedMark(layout, trainerChart(this.round.target, this.rangeFor(this.staffStep)), [0], this.wrong.midi);
       this.staff.setPlayed(mark, mark ? noteLabel(mark.spelling, profiles.noteNaming) : '', this.wrong.reason === 'wrong-octave');
     }
+  }
+
+  /**
+   * The key the next reading level waits for (core_22 rule 23), the round's answers so far included, so its numbers move as the
+   * student plays; null in a drill and a step of content, and when nothing but more play is missing.
+   */
+  private waitingKey(): LevelWait | null {
+    const { profiles } = contextOf(this);
+    if (this.stepIndex !== LEVEL_STEP || this.drilling || this.book === null || !waitSignOn(profiles.learnSettings)) return null;
+    const levels = profiles.ladderLevels;
+    const to = nextNoteLevel(READING_LADDERS, levels);
+    const ladder = READING_LADDERS.find((l) => l.id === to?.ladder);
+    if (!ladder) return null;
+    const record = keepNoteAnswers(this.book, this.notes.soFar, new Date().toISOString(), dayOf);
+    return levelWait(ladder, record, (levels[ladder.id] ?? 0) + 1, READING_LADDERS);
+  }
+
+  /**
+   * The waiting key stands in the strip, off the staff: the next level's number after the level's symbol, the key as a note to
+   * read (its name would give the asked note away), then how many of its answers were right or its time, and the number to reach.
+   */
+  protected override afterFrame(free: StripFree | null): void {
+    this.waitShown = free && this.waitingKey();
+    if (!free || !this.waitShown) return;
+    const wait = this.waitShown, midi = itemMidi(wait.item)!;
+    const dim = (icon: Bitmap) => recolor(icon, { [C.white]: C.dim });
+    const level: MarkPart[] = [dim(TOOL_ICONS.noteNames), String(this.levelAt + 1)];
+    const numbers: MarkPart[] = wait.why === 'missed' ? [rightToMark(wait.right, wait.goal, wait.asked)] : [dim(wait.pieces ? TOOL_ICONS.pieces : TOOL_ICONS.wait), timeToMark(wait.ms, wait.ownMs)];
+    const [levelWidth, numbersWidth] = [this.markWidth(level), this.markWidth(numbers)];
+    const left = free.left + WAIT_GAP, noteAt = left + levelWidth + WAIT_GAP, numbersAt = noteAt + NOTE_SIGN.w + WAIT_GAP;
+    if (numbersAt + numbersWidth > free.right) return;
+    const y = free.top + Math.floor((free.rows - CAP_HEIGHT) / 2);
+    const drawn = this.root.length;
+    this.markLine(left + levelWidth / 2, y, level, C.dim);
+    this.root.add(new SharpImage(this, noteAt, free.top + Math.floor((free.rows - NOTE_SIGN.h) / 2), noteSign(midiToSpelling(midi), midi < 60 ? 'bass' : 'treble'), new Map(), this.root.scaleX));
+    this.markLine(numbersAt + numbersWidth / 2, y, numbers, C.dim);
+    for (const part of this.root.list.slice(drawn)) part.setName('levelWait');
   }
 
   /** The keys of a step choice: the reading level's, or a step's of content. */
@@ -214,9 +284,7 @@ export class NoteTrainerScene extends PixelScene {
   private startRound(index: number, drill: TrainerRound | null = null): void {
     this.stepIndex = index;
     const levels = contextOf(this).profiles.ladderLevels;
-    // the reading level a player sees is the sum over the branches (core_22 rule 19)
-    this.levelAt = READING_LADDERS.reduce((sum, l) => sum + (levels[l.id] ?? 0), 0);
-    this.levelRange = readingRange(READING_LADDERS, levels);
+    this.levelAt = this.readingLevel();
     this.roundCount += 1;
     this.wrong = null;
     this.levelUp = null;
@@ -224,18 +292,21 @@ export class NoteTrainerScene extends PixelScene {
     this.overAtMs = null;
     this.stopListening();
     this.endLost();
+    // after the lost round's last miss is told: what is unsure decides how far ahead the round goes (ft_0_17.AC15)
+    const growing = growingRange(READING_LADDERS, levels, (item) => this.needs.unsure(item));
+    this.levelRange = growing();
     this.evidence?.keep();
     this.keeper.session.nextItem();
     // a right name pays by what the student has shown of that note, saved at once (ft_0_17.AC13, AC3)
     void this.keepNotes();
-    this.round = drill ?? createRound(this.rangeFor(index), `${Date.now()}-${this.roundCount}`, this.notePay());
-    this.notes.show(this.round.target, performance.now());
-    this.evidence = new RoundEvidence(contextOf(this).profiles, { kind: 'noteNames', step: this.staffStep === LEVEL_STEP ? `reading-${this.levelAt}` : steps[this.staffStep]!.id });
+    this.round = drill ?? createRound(index === LEVEL_STEP ? growing : this.rangeFor(index), `${Date.now()}-${this.roundCount}`, this.notePay(), this.needs);
+    this.notes.show(this.round.target, this.playNow());
+    this.evidence = new RoundEvidence(contextOf(this).profiles, { kind: 'noteNames', step: this.staffStep === LEVEL_STEP ? `reading-${this.levelAt}` : steps[this.staffStep]!.id }, () => this.playNow());
     this.unsubscribe = contextOf(this).keyboard.onNote((event) => {
       // nothing is judged while the circle of fifths is open over the trainer (ft_1_28)
       if (event.kind !== 'on' || event.velocity === 0 || !this.scene.isActive()) return;
       // a key pressed with the one that lost the last life can still be the right one (AC8), so the rule hears it first
-      if (this.press(event.midi, event.timeMs) === 'over') this.againIfOver();
+      if (this.press(event) === 'over') this.againIfOver();
     });
     this.redraw();
   }
@@ -264,7 +335,14 @@ export class NoteTrainerScene extends PixelScene {
   }
 
   private notePay(): ExercisePay {
-    return this.exercisePay(() => this.notes.waited(performance.now()));
+    const waited = () => this.notes.waited(this.playNow());
+    return this.needs.hears(this.exercisePay(waited), waited);
+  }
+
+  /** The reading level a player sees: the sum over the branches (core_22 rule 19). */
+  private readingLevel(): number {
+    const levels = contextOf(this).profiles.ladderLevels;
+    return READING_LADDERS.reduce((sum, l) => sum + (levels[l.id] ?? 0), 0);
   }
 
   private hasDrill(): boolean {
@@ -276,6 +354,14 @@ export class NoteTrainerScene extends PixelScene {
     return contextOf(this).profiles.practiceRecordOf().then((book) => {
       if (!this.scene.isActive()) return;
       this.book = book;
+      // the answers just kept may have raised the level
+      this.levelAt = this.readingLevel();
+      // the visit's first reading, just after its first note was shown: that note stays, the next ones come by need (ft_0_17.AC15)
+      // its notes and what they hold are counted with it at once, so the XP goal never jumps at the first answer
+      if (this.needs.start(book) && !this.drilling) {
+        this.round = regrown(this.round);
+        if (this.stepIndex === LEVEL_STEP) this.levelRange = this.round.range;
+      }
       this.redraw();
     });
   }
@@ -327,7 +413,7 @@ export class NoteTrainerScene extends PixelScene {
 
   /** A key or a click after the last life starts a new round, once the pause is over (AC3: the student can retry at once). */
   private againIfOver(): void {
-    if (this.overAtMs !== null && performance.now() - this.overAtMs >= AGAIN_PAUSE_MS) this.again();
+    if (this.overAtMs !== null && this.playNow() - this.overAtMs >= AGAIN_PAUSE_MS) this.again();
   }
 
   /** The letter naming, B or H (ft_0_17.AC4): saved to the active player, and the name on the note after a wrong press follows it. */
@@ -340,12 +426,16 @@ export class NoteTrainerScene extends PixelScene {
    * One key press goes to the rule, with its time so keys pressed together are one press (AC8). A wrong press puts the name
    * on the note (and words for a wrong octave); a right one clears them and the next note comes. Returns the rule's verdict.
    */
-  private press(midi: number, atMs: number): PressVerdict {
+  private press({ midi: key, timeMs, source }: NoteEvent): PressVerdict {
+    const { target, found } = this.round, midi = noteOfKey(key, target);
     const before = contextOf(this).profiles.progress;
-    const result = pressKey(this.round, midi, atMs);
+    // a key that was lit is given away, as a name is (ft_1_61 rule 20)
+    const { given } = this.light;
+    const result = pressKey(given ? giveKey(this.round) : this.round, midi, timeMs);
     if (result.verdict === 'over' || result.verdict === 'joined') return result.verdict;
     // the 8 of a wrong octave is named in words the first time this player sees it (d312)
     this.markTip = result.verdict === 'wrong' && result.reason === 'wrong-octave' ? markTipFor(this, 'octave') : null;
+    this.markTip = watchPianoShift(this, { source, midi, verdict: result.verdict, stepIndex: found, run: `notes${this.roundCount}` }, target, keyFor(target)) ?? this.markTip;
     if (result.verdict === 'wrong' && result.reason) {
       this.wrong = { reason: result.reason, midi };
       this.evidence?.miss();
@@ -356,17 +446,20 @@ export class NoteTrainerScene extends PixelScene {
       this.wrong = null;
       // a name read without help is a first try (a key pressed with a wrong one takes the miss back, AC8)
       this.evidence?.right(result.firstTry);
-      this.notes.right(result.firstTry, performance.now());
+      this.light.noteRead(result.firstTry);
+      if (given) this.notes.miss();
+      this.notes.right(result.firstTry, this.playNow());
       this.keeper.session.right(result.earned, result.firstTry);
       this.lastEarned = result.earned;
       // the round's pay saved the XP of a right name at once (ft_0_17.AC3); a name given away earns none (AC9)
       this.showLevel(this.risen(before));
     }
     this.round = result.round;
+    if (this.stepIndex === LEVEL_STEP && !this.drilling) this.levelRange = this.round.range;
     // the next note is shown: its answer time runs from now (ft_1_51 rule 1)
-    if (result.verdict === 'correct' && !this.round.over) this.notes.show(this.round.target, performance.now());
+    if (result.verdict === 'correct' && !this.round.over) this.notes.show(this.round.target, this.playNow());
     // a right key pressed with the last life's wrong one takes the end back (AC8)
-    this.overAtMs = this.round.over ? (this.overAtMs ?? performance.now()) : null;
+    this.overAtMs = this.round.over ? (this.overAtMs ?? this.playNow()) : null;
     this.lost = this.round.over ? this.round : null;
     if (this.round.over) this.evidence?.keep();
     this.redraw();

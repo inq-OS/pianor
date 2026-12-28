@@ -34,6 +34,22 @@ export interface SpotlightLayout {
 
 const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
 
+/** `spot` in the light with a little room round it, and the dark parts of `area` round that. */
+export function lightIn(area: Rect, spot: Rect): { light: Rect; shades: Rect[] } {
+  const { pad } = SPOTLIGHT, right = area.x + area.w, foot = area.y + area.h;
+  const x0 = clamp(spot.x - pad, area.x, right), y0 = clamp(spot.y - pad, area.y, foot);
+  const x1 = clamp(spot.x + spot.w + pad, x0, right), y1 = clamp(spot.y + spot.h + pad, y0, foot);
+  return {
+    light: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 },
+    shades: [
+      { x: area.x, y: area.y, w: area.w, h: y0 - area.y },
+      { x: area.x, y: y1, w: area.w, h: foot - y1 },
+      { x: area.x, y: y0, w: x0 - area.x, h: y1 - y0 },
+      { x: x1, y: y0, w: right - x1, h: y1 - y0 },
+    ].filter((r) => r.w > 0 && r.h > 0),
+  };
+}
+
 export function spotlightLayout(input: { screen: Size; spot: Rect | null; kiur: Size; line: Size; skip?: Size }): SpotlightLayout {
   const plan = placeShown(input);
   return { ...plan, skip: input.skip ? skipCorner(input.screen, input.skip, taken(plan, input)) : null };
@@ -58,9 +74,18 @@ function skipCorner(screen: Size, size: Size, busy: readonly Rect[]): { x: numbe
   return corners.find(clear) ?? corners[0]!;
 }
 
+/** The arrow's x: at the light's middle, or where Kiur or his line reach into its row (a light as tall as the staff), the nearest place along the light clear of them. */
+function arrowClear(at: { readonly x: number; readonly y: number }, light: Rect, words: readonly Rect[]): number {
+  const { arrow, gap } = SPOTLIGHT;
+  const inRow = words.filter((r) => at.y < r.y + r.h && r.y < at.y + arrow.h);
+  const clear = (x: number) => inRow.every((r) => x + arrow.w + gap <= r.x || r.x + r.w + gap <= x);
+  const places = [at.x, ...inRow.flatMap((r) => [r.x - gap - arrow.w, r.x + r.w + gap])].filter((x) => x >= light.x && x + arrow.w <= light.x + light.w && clear(x));
+  return places.sort((a, b) => Math.abs(a - at.x) - Math.abs(b - at.x))[0] ?? at.x;
+}
+
 function placeShown(input: { screen: Size; spot: Rect | null; kiur: Size; line: Size }): Omit<SpotlightLayout, 'skip'> {
   const { screen, kiur, line } = input;
-  const { pad, margin, gap, arrow } = SPOTLIGHT;
+  const { margin, gap, arrow } = SPOTLIGHT;
   const rowH = Math.max(kiur.h, line.h);
   const rowW = kiur.w + gap + line.w;
   if (input.spot === null) {
@@ -69,16 +94,8 @@ function placeShown(input: { screen: Size; spot: Rect | null; kiur: Size; line: 
     const y = clamp(Math.floor((screen.h - rowH) / 2), margin, screen.h - rowH - margin);
     return { shades: [{ x: 0, y: 0, w: screen.w, h: screen.h }], light: null, arrow: null, kiur: { x, y: y + rowH - kiur.h, facing: 'right' }, line: { x: x + kiur.w + gap, y: y + Math.floor((kiur.h - line.h) / 2) } };
   }
-  const s = input.spot;
-  const x0 = clamp(s.x - pad, 0, screen.w), y0 = clamp(s.y - pad, 0, screen.h);
-  const x1 = clamp(s.x + s.w + pad, x0, screen.w), y1 = clamp(s.y + s.h + pad, y0, screen.h);
-  const light: Rect = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
-  const shades: Rect[] = [
-    { x: 0, y: 0, w: screen.w, h: y0 },
-    { x: 0, y: y1, w: screen.w, h: screen.h - y1 },
-    { x: 0, y: y0, w: x0, h: y1 - y0 },
-    { x: x1, y: y0, w: screen.w - x1, h: y1 - y0 },
-  ].filter((r) => r.w > 0 && r.h > 0);
+  const { light, shades } = lightIn({ x: 0, y: 0, w: screen.w, h: screen.h }, input.spot);
+  const x0 = light.x, y0 = light.y, x1 = x0 + light.w, y1 = y0 + light.h;
   // Kiur and his line go where there is more room, above or below the light, with the arrow between them and it
   const below = screen.h - y1 >= y0;
   const points = below ? 'up' : 'down';
@@ -90,11 +107,12 @@ function placeShown(input: { screen: Size; spot: Rect | null; kiur: Size; line: 
   const kiurLeft = cx >= screen.w / 2;
   const kx = kiurLeft ? margin : screen.w - margin - kiur.w;
   const lineX = kiurLeft ? clamp(kx + kiur.w + gap, margin, screen.w - margin - line.w) : clamp(kx - gap - line.w, margin, screen.w - margin - line.w);
+  const kiurAt = { x: kx, y: rowTop + rowH - kiur.h }, lineAt = { x: lineX, y: rowTop + Math.max(0, Math.floor((kiur.h - line.h) / 2)) };
   return {
     shades,
     light,
-    arrow: arrowAt,
-    kiur: { x: kx, y: rowTop + rowH - kiur.h, facing: kiurLeft ? 'right' : 'left' },
-    line: { x: lineX, y: rowTop + Math.max(0, Math.floor((kiur.h - line.h) / 2)) },
+    arrow: { ...arrowAt, x: arrowClear(arrowAt, light, [{ ...kiurAt, ...kiur }, { ...lineAt, ...line }]) },
+    kiur: { ...kiurAt, facing: kiurLeft ? 'right' : 'left' },
+    line: lineAt,
   };
 }

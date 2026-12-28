@@ -1,15 +1,18 @@
 import progressionsJson from '../../../content/backing/progressions.json';
+import { BAND_LEVELS, EMPTY_BOOK, bandGain, backingBookSchema, levelOf, levelBeside, trackAt, withTrack } from './book';
 import { describe, expect, it } from 'vitest';
 import { chartSchema } from '../chart/schema';
 import { METERS, pulsesPerBar } from '../chart/time';
 import { chordChoices, chordInKey, degreeIn, inOtherMode, numeralOf, parseNumeral } from './degree';
-import { addBar, addTurn, barsOf, fillSection, removeChord, removeTurn, setChord, setTempo, splitChord, toKey, trackFrom } from './edit';
+import { addBar, addTurn, barsOf, fillSection, inStyle, removeChord, removeTurn, setChord, splitChord, stepTempo, toKey, trackFrom } from './edit';
 import { backingChart } from './feel';
 import { chordSpellings, fittingNotes } from './fittingNotes';
 import { placeAt, roundOf, shownNow } from './round';
 import { BACKING_LIMITS, FEELS, backingTrackSchema, barsText, loadProgressions, parseBars, playedBars, type BackingTrack } from './track';
 
 const progressions = loadProgressions(progressionsJson);
+/** A progression as an own track plays it: a style's own in that style's meter. */
+const tracked = (p: (typeof progressions)[number]) => (p.feel ? inStyle(trackFrom(p), p.feel, progressions)! : trackFrom(p));
 const named = (id: string) => progressions.find((p) => p.id === id)!;
 const C = { fifths: 0, mode: 'major' } as const;
 const am = { fifths: 0, mode: 'minor' } as const;
@@ -135,8 +138,8 @@ describe('a track and its form (ft_1_81 rule 3)', () => {
     expect(fillSection(two, 'B', named('blues')).sections[1]).toMatchObject({ from: 'blues' });
     expect(toKey(two, { fifths: 2, mode: 'major' })).toMatchObject({ fifths: 2, sections: two.sections });
     expect(barsOf(toKey(two, am), 'A').flat().map((c) => numeralOf(c.chord))).toEqual(['i', 'iv']);
-    expect(setTempo({ ...two, bpm: 92 }, 1).bpm).toBe(95);
-    expect(setTempo({ ...two, bpm: 30 }, -1).bpm).toBe(30);
+    expect(stepTempo(92, 1)).toBe(95);
+    expect(stepTempo(30, -1)).toBe(30);
   });
 });
 
@@ -145,7 +148,7 @@ describe('the parts (ft_1_81 rule 4)', () => {
 
   it('ft_1_81.AC2 keeps the bass and the chords in their own bands, and the chords near one another', () => {
     for (const p of progressions) for (const feel of FEELS) {
-      const t = { ...trackFrom(p), feel, sound: 'piano' as const };
+      const t = { ...tracked(p), feel, sound: 'piano' as const };
       for (const n of heard(t, 'bass')) expect(n.midi).toBeGreaterThanOrEqual(28);
       // a walking third may reach over the band, never into the chords' own
       for (const n of heard(t, 'bass')) expect(n.midi).toBeLessThan(50);
@@ -217,6 +220,11 @@ describe('the notes that fit (ft_1_81 rule 6)', () => {
     expect(chordSpellings(C, chord('iiø7')).map((s) => s.step + s.alter)).toEqual(['D0', 'F0', 'A-1', 'C0']);
   });
 
+  it('ft_1_81.AC6 writes a chord note that would need three flats with the letter below', () => {
+    // C flat, E double flat, G double flat, and A flat for B triple flat, which no staff writes
+    expect(chordSpellings({ fifths: -4, mode: 'minor' }, chord('bv°7')).map((s) => s.step + s.alter)).toEqual(['C-1', 'E-2', 'G-2', 'A-1']);
+  });
+
   it('ft_1_81.AC5 the bar shown is the one that sounds, though a change waits; only a section just opened stays open before the band is there', () => {
     const two = fillSection(addTurn(trackFrom(named('three-chords')), null, named('home-and-fifth'))!, 'B', named('round-of-four'));
     const round = roundOf(two);
@@ -229,12 +237,44 @@ describe('the notes that fit (ft_1_81 rule 6)', () => {
     expect(see(two, 1, { ...at(0, null), begun: false })).toEqual(['B', 0, 'I', null]);
     expect(see(two, 0, at(5, null))).toEqual(['B', 1, 'V', 0]);
     // a faster tempo asked for at the end of A: B sounds next and is shown
-    expect(see(setTempo(two, 1), 0, at(5, 'change'))).toEqual(['B', 1, 'V', 0]);
+    expect(see({ ...two, bpm: stepTempo(two.bpm, 1) }, 0, at(5, 'change'))).toEqual(['B', 1, 'V', 0]);
     // section B pressed while A sounds
     expect(see(two, 1, at(1, 'jump'))).toEqual(['B', 0, 'I', null]);
     // a bar with other chords from the next bar on: the bar stays, its old chord still sounds
     expect(see(fillSection(two, 'A', named('turnaround')), 0, at(1, 'change'))).toEqual(['A', 1, 'IV', null]);
     // the section that sounds was taken out
     expect(see(removeTurn(two, 1)!, 0, at(6, 'change'))).toEqual(['A', 0, 'I', null]);
+  });
+});
+
+describe('the tracks kept with the player (ft_1_81 rule 9)', () => {
+  it("ft_1_81.AC8 a song's changed chords are there again after saving, beside own tracks and other songs, until the song's own are asked for", () => {
+    const track = trackFrom(named('three-chords'));
+    const changed = fillSection(track, 'A', named('turnaround'));
+    let book = withTrack(withTrack(withTrack(EMPTY_BOOK, { own: 0 }, track), { song: 'one' }, track), { song: 'two' }, track);
+    book = backingBookSchema.parse(JSON.parse(JSON.stringify(withTrack(book, { song: 'one' }, changed))));
+    expect(changed).not.toEqual(track);
+    expect(trackAt(book, { song: 'one' })).toEqual(changed);
+    expect(trackAt(book, { song: 'two' })).toEqual(track);
+    expect(trackAt(book, { own: 0 })).toEqual(track);
+    const back = withTrack(book, { song: 'one' }, null);
+    expect(trackAt(back, { song: 'one' })).toBeNull();
+    expect(trackAt(back, { song: 'two' })).toEqual(track);
+  });
+});
+
+describe('how loud the band is (ft_1_81 rule 21)', () => {
+  it('ft_1_81.AC21 is as it was balanced until it is set, each step louder than the one before, with an end on either side', () => {
+    expect(bandGain(EMPTY_BOOK)).toBe(1);
+    const gains = BAND_LEVELS.map((level) => bandGain({ ...EMPTY_BOOK, level }));
+    expect(gains.every((gain, i) => i === 0 || gain > gains[i - 1]!)).toBe(true);
+    expect(BAND_LEVELS.map((level) => levelBeside({ ...EMPTY_BOOK, level }, 1))).toEqual([2, 3, 4, 5, null]);
+    expect(BAND_LEVELS.map((level) => levelBeside({ ...EMPTY_BOOK, level }, -1))).toEqual([null, 1, 2, 3, 4]);
+  });
+
+  it('ft_1_81.AC21 stays while tracks change, and a book kept before it had one reads as it was', () => {
+    const quiet = withTrack({ ...EMPTY_BOOK, level: 1 }, { song: 'x' }, null);
+    expect(levelOf(backingBookSchema.parse(quiet))).toBe(1);
+    expect(levelOf(backingBookSchema.parse({ own: [], last: 0, songs: {} }))).toBe(3);
   });
 });

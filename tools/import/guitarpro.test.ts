@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Beat, FrettedNote, MasterBar, NoteValue, PitchedTrack, Song, StringedTrack, Track } from 'guitarpro-parser';
+import { playedRanges } from '../../src/core/chart/roadMap.ts';
 import { musicXmlToChart } from '../../src/core/import/musicxml.ts';
 import { surveyReport, surveyTab } from './tabSurvey.ts';
 import { decompressBcfzLenient, guitarProToChart, guitarProToMusicXml, isGuitarProFile, readGuitarPro, soundsOctaveLower, swingOf } from './guitarpro.ts';
@@ -198,6 +199,17 @@ describe('Guitar Pro tabs as notes (ft_1_58.AC8)', () => {
     expect(readGuitarPro(data, () => { throw new Error('the compressed data ends at byte 20'); })).toEqual({ ok: false, reason: 'the compressed data ends at byte 20' });
   });
 
+  it('ft_1_58.AC8 first and second endings are played as the tab plays them, each bar under the bracket named or only the first', () => {
+    const played = (endings: number[][]) => {
+      const bars = endings.map((alternateEndings, i) => masterBar(i, { alternateEndings, ...(i === 2 ? { repeatEnd: { playCount: 2 } } : {}) }));
+      const s = song([guitar(endings.map((_, i) => [beat(0, [note(60 + i)], 'whole')]))], bars);
+      const { chart } = chartOf(s);
+      return playedRanges(chart).flatMap(([a, b]) => Array.from({ length: b - a + 1 }, (_, i) => a + i + 1)).join(' ');
+    };
+    expect(played([[], [1], [1], [2], [2], []])).toBe('1 2 3 1 4 5 6');
+    expect(played([[], [1], [], [2], [], []])).toBe('1 2 3 1 4 5 6');
+  });
+
   it('ft_1_58.AC8 writes marks, changes and every guitar effect it leaves out, and a pitched track at its pitch', () => {
     const bars = [
       masterBar(0, { repeatStart: true, tripletFeel: 'triplet16th' }),
@@ -228,7 +240,7 @@ describe('Guitar Pro tabs as notes (ft_1_58.AC8)', () => {
     expect(xml).toContain('<part-name>track 2 (pitched)</part-name>');
     expect(warnings).toEqual(expect.arrayContaining([
       'tremolo picking played as one note (1)', 'whammy bar left out (1)', 'harmonics played as the fretted note (1)', 'trills played as the main note (1)',
-      'vibrato left out (1)', 'overlapping beats in a voice left out (1)', 'overfull bars cut at the bar line (1)', 'first and second endings read as written bars (2)',
+      'vibrato left out (1)', 'overlapping beats in a voice left out (1)', 'overfull bars cut at the bar line (1)',
       'D.C., D.S., coda and fine marks left out (2)', 'repeats played more than twice read as played twice (2)',
     ]));
     expect(swingOf(s)).toEqual({ swing: false, warning: 'a feel other than eighth triplets played even (1 bars)' });
@@ -242,8 +254,8 @@ describe('Guitar Pro tabs as notes (ft_1_58.AC8)', () => {
     const bass = guitar([[beat(0, [note(28)], 'whole')]], { index: 1, name: 'Bass', program: 33, tuning: [43, 38, 33, 28] });
     const row = surveyTab('two.gp5', musicXmlToChart(guitarProToMusicXml(song([guitar([[beat(0, [note(60)], 'whole')]]), bass], [masterBar(0)])).xml, 'two'));
     expect(row.parts.map((p) => p.endsWith('✓'))).toEqual([true, true]);
-    const five = song([guitar([[beat(0, [note(60)], 'whole'), beat(4 * Q, [note(62)])]])], [masterBar(0, { timeSignature: { numerator: 5, denominator: 4 }, durationTicks: 5 * Q })]);
-    const refused = surveyTab('five.gp5', musicXmlToChart(guitarProToMusicXml(five).xml, 'five'));
+    const seven = song([guitar([[beat(0, [note(60)], 'whole'), ...[4, 5, 6].map((k) => beat(k * Q, [note(62)]))]])], [masterBar(0, { timeSignature: { numerator: 7, denominator: 4 }, durationTicks: 7 * Q })]);
+    const refused = surveyTab('seven.gp5', musicXmlToChart(guitarProToMusicXml(seven).xml, 'seven'));
     expect(refused.parts[0]).toMatch(/✗ /);
   });
 

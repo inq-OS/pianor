@@ -79,9 +79,9 @@ describe('a song of the colour row, phrase by phrase (ft_1_61)', () => {
   it('ft_1_61.AC18 and AC23 counts the songs played and the clean ones, the row and the big staff apart, and each hand', () => {
     const ids = ['a', 'b', 'c'];
     const marks = { a: 'clean', b: 'played', 'a/staff': 'played', 'b/staff/left': 'clean', 'c/left': 'played', gone: 'clean' } as const;
-    expect(songCounts(ids, marks, false, 'right')).toEqual({ played: 2, clean: 1, of: 3 });
-    expect(songCounts(ids, marks, true, 'right')).toEqual({ played: 1, clean: 0, of: 3 });
-    expect(songCounts(ids, marks, false, 'left')).toEqual({ played: 1, clean: 0, of: 3 });
-    expect(songCounts(ids, marks, true, 'left')).toEqual({ played: 1, clean: 1, of: 3 });
+    expect(songCounts(ids, marks, { onStaff: false, hand: 'right', pairs: false })).toEqual({ played: 2, clean: 1, of: 3 });
+    expect(songCounts(ids, marks, { onStaff: true, hand: 'right', pairs: false })).toEqual({ played: 1, clean: 0, of: 3 });
+    expect(songCounts(ids, marks, { onStaff: false, hand: 'left', pairs: false })).toEqual({ played: 1, clean: 0, of: 3 });
+    expect(songCounts(ids, marks, { onStaff: true, hand: 'left', pairs: false })).toEqual({ played: 1, clean: 1, of: 3 });
   });
 });

@@ -1,6 +1,6 @@
-// Covers ft_1_62.AC5, ft_1_68.AC1, ft_1_67.AC6 (the pins' places).
+// Covers ft_1_62.AC5, ft_1_62.AC12, ft_1_62.AC14, ft_1_68.AC1, ft_1_67.AC6 (the pins' places).
 import { describe, expect, it } from 'vitest';
-import { barMeter, barPips, mapLayout, MAP, MAX_BAR_PIPS, MISTAKE_PIN, pinPlace, QUEST, questPlace, ROOM_MAP, roomMapLayout, roomMapPaper, stagesAhead, TUCKED, tuckedLayout, tuckedPin } from './pieceMap';
+import { barMeter, barPips, MAP, MAX_BAR_PIPS, MISTAKE_PIN, pinPlace, QUEST, questPlace, ROOM_MAP, roomMapLayout, roomMapPaper, stagesAhead, TRINKET, TUCKED, tuckedLayout, tuckedPin } from './pieceMap';
 import type { Rect } from './rect';
 import { offTable, onTable, paperOnTable, tableOf } from './table';
 import { roomPlan, roomView } from './room';
@@ -8,7 +8,6 @@ import { roomPlan, roomView } from './room';
 const SCREEN = { w: 320, h: 180 };
 const inside = (inner: Rect, outer: Rect) => inner.x >= outer.x && inner.y >= outer.y && inner.x + inner.w <= outer.x + outer.w && inner.y + inner.h <= outer.y + outer.h;
 const overlap = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
-const whole = { x: 0, y: 0, ...SCREEN };
 
 describe('the tucked map at the room\'s lower left (ft_1_62 rule 5)', () => {
   it('ft_1_62.AC5 holds its title and its gates on the screen\'s lower left, apart, for one to all seven layers', () => {
@@ -78,31 +77,15 @@ describe('the tucked map at the room\'s lower left (ft_1_62 rule 5)', () => {
   });
 });
 
-describe('the map pulled out (ft_1_62 rule 6)', () => {
-  it('keeps the gates and their numbers on the screen, apart, and clear of the title, prizes and swap', () => {
-    for (let n = 1; n <= 7; n++) {
-      const m = mapLayout(SCREEN, 16, 28, n);
-      const fixed = [m.title, ...m.prizes, m.swap];
-      m.gates.forEach(({ gate, under }, i) => {
-        expect(inside(gate, whole)).toBe(true);
-        expect(inside(under, whole)).toBe(true);
-        for (const f of fixed) expect(overlap(gate, f)).toBe(false);
-        if (i > 0) expect(overlap(gate, m.gates[i - 1]!.gate)).toBe(false);
-      });
-      expect(m.prizes).toHaveLength(n);
-      expect(m.gates[0]!.gate.w).toBe(MAP.gate);
-    }
-  });
-});
-
 describe('a gate\'s bars as pips (ft_1_62 rule 4)', () => {
-  it('draws one dot per bar, the done ones filled, eight to a row, centred; a long piece keeps its number', () => {
+  it('draws one dot per bar, the done ones filled, in one row, centred; a long piece keeps its number', () => {
     const four = barPips(3, 4, { x: 0, y: 10, w: 40 })!;
     expect(four.map((p) => p.filled)).toEqual([true, true, true, false]);
     expect(four.every((p) => p.cy === four[0]!.cy)).toBe(true);
     expect((four[0]!.cx + four[3]!.cx) / 2).toBe(20);
     const twelve = barPips(0, 12, { x: 0, y: 10, w: 40 })!;
-    expect(new Set(twelve.map((p) => p.cy)).size).toBe(2);
+    expect(new Set(twelve.map((p) => p.cy)).size).toBe(1);
+    expect(twelve.every((p, i) => i === 0 || p.cx - p.r >= twelve[i - 1]!.cx + p.r)).toBe(true);
     expect(twelve.every((p) => p.cx - p.r >= 0 && p.cx + p.r <= 40)).toBe(true);
     expect(barPips(1, MAX_BAR_PIPS + 1, { x: 0, y: 0, w: 40 })).toBeNull();
   });
@@ -150,6 +133,52 @@ describe('the one map in the room: tucked and pulled out (ft_1_62, the maintaine
     }
   });
 
+  it('ft_1_62.AC12 under every stage its name, its bars and one number more end on the screen, also with the settings bar shown', () => {
+    for (const screen of [SCREEN, { w: 320, h: 166 }, { w: 400, h: 225 }]) {
+      const paper = roomMapPaper(screen), table = tableOf(paper);
+      const { gates } = roomMapLayout(paper, 4, 0, screen.w);
+      for (const { under } of gates) {
+        const at = onTable(table, under.x + under.w / 2, under.y);
+        // a line of the sharp text is 11 cells, 9 of them letters; the bars' row with its gaps takes 7
+        const size = ROOM_MAP.words.scale * at.scale;
+        expect(at.y + (11 + 9) * size + 7).toBeLessThanOrEqual(screen.h);
+      }
+    }
+  });
+
+  it('ft_1_62.AC14 the days practised stand on the screen, also with the settings bar shown, clear of the stages, their side quests and the legend', () => {
+    for (const screen of [SCREEN, { w: 320, h: 166 }, { w: 400, h: 225 }]) {
+      const paper = roomMapPaper(screen), table = tableOf(paper);
+      const { days, gates, legend } = roomMapLayout(paper, 4, 0, screen.w);
+      const taken = [legend!.box, ...gates.flatMap((g, i) => [g.gate, g.under, ...Object.values(questPlace(g, i % 2 === 0, 0))])];
+      for (const box of [days!.leaf, days!.count]) {
+        for (const other of taken) expect(overlap(box, other)).toBe(false);
+        const foot = onTable(table, box.x + box.w, box.y + box.h);
+        expect(foot.x).toBeLessThanOrEqual(screen.w);
+        // the number stands upright from its line: 9 cells of letters
+        expect(onTable(table, box.x, box.y).y + 9 * foot.scale).toBeLessThanOrEqual(screen.h);
+        expect(foot.y).toBeLessThanOrEqual(screen.h);
+      }
+    }
+  });
+
+  it('ft_1_62.AC15 the trinkets of the side quests won stand on the screen, also with the settings bar shown, clear of each other, the days, the stages, their side quests and the legend', () => {
+    for (const screen of [SCREEN, { w: 320, h: 166 }, { w: 400, h: 225 }]) {
+      const paper = roomMapPaper(screen), table = tableOf(paper);
+      const { days, gates, legend, trinkets } = roomMapLayout(paper, 4, 0, screen.w);
+      const taken = [legend!.box, days!.leaf, days!.count, ...gates.flatMap((g, i) => [g.gate, g.under, ...Object.values(questPlace(g, i % 2 === 0, 0))])];
+      expect(trinkets).toHaveLength(TRINKET.places);
+      trinkets!.forEach((box, i) => {
+        for (const other of [...taken, ...trinkets!.slice(i + 1)]) expect(overlap(box, other)).toBe(false);
+        // each stands square on, as painted, on its place's foot
+        const foot = onTable(table, box.x + box.w / 2, box.y + box.h);
+        expect(foot.y).toBeLessThanOrEqual(screen.h);
+        expect(foot.x - box.w / 2).toBeGreaterThanOrEqual(0);
+        expect(foot.x + box.w / 2).toBeLessThanOrEqual(screen.w);
+      });
+    }
+  });
+
   it('ft_1_62.AC8 the map\'s legend lies in its top right corner, on the screen, clear of the title and the stages; its first row is the swap', () => {
     for (const screen of [SCREEN, { w: 400, h: 225 }])
     for (let n = 1; n <= 3; n++) {
@@ -190,7 +219,7 @@ describe('the one map in the room: tucked and pulled out (ft_1_62, the maintaine
 });
 
 describe('a side quest on the room\'s map (ft_1_68 rule 1)', () => {
-  it('ft_1_68.AC1 lies off the path beside its stage, smaller than a gate, its count under or beside it, clear of every stage, the words under them and the title', () => {
+  it('ft_1_68.AC1 lies off the path beside its stage, smaller than a gate, its count under it, clear of every stage, the words under them and the title', () => {
     const paper = roomMapPaper(SCREEN);
     const layout = roomMapLayout(paper, 4);
     expect(QUEST.size).toBeLessThan(MAP.gate);
@@ -212,13 +241,12 @@ describe('a side quest on the room\'s map (ft_1_68 rule 1)', () => {
     // two quests beside one stage stand side by side
     const [one, two] = [0, 1].map((k) => questPlace(layout.gates[0]!, true, k));
     expect(overlap(one!.mark, two!.mark) || overlap(one!.count, two!.count)).toBe(false);
-    // the count sits under its own seal, as wide as the seal or wider
-    expect(one!.count.y).toBeGreaterThan(one!.mark.y + one!.mark.h - 1);
-    expect(one!.count.x).toBeLessThanOrEqual(one!.mark.x);
-    // at a high stage it stands right beside the seal
-    const high = questPlace(layout.gates[1]!, false, 0);
-    expect(high.count.x).toBe(high.mark.x + high.mark.w);
-    expect(overlap({ ...high.count, x: high.mark.x }, high.mark)).toBe(true);
+    // the count sits under its own counter, as wide as the counter or wider, at a low stage and at a high one
+    for (const { mark, count } of [one!, questPlace(layout.gates[1]!, false, 0)]) {
+      expect(count.y).toBe(mark.y + mark.h);
+      expect(count.x + count.w / 2).toBe(mark.x + mark.w / 2);
+      expect(count.w).toBeGreaterThanOrEqual(mark.w);
+    }
   });
 });
 

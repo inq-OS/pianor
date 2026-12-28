@@ -2,7 +2,7 @@
  * What the changes of core_19 rule 3 share: the hand a change works on, its notes and melody line, and the chart written again
  * with some notes moved. Pure.
  */
-import type { Chart, ChartNote } from '../chart';
+import { chartWithoutSymbols, type Chart, type ChartNote } from '../chart';
 import { keyAlters, keyAt } from '../chart/key.ts';
 import { diatonicIndex, spellingToMidi, STEPS, type Spelling } from '../chart/pitch.ts';
 import { melodyOf } from '../phrases/index.ts';
@@ -47,7 +47,9 @@ export interface WholeMove {
  * note move with it where a whole hand moves (`whole`); a tie that crosses the phrase's edge on a moved note is cut, since
  * its two notes no longer match.
  */
-export function rebuilt(chart: Chart, to: ReadonlyMap<ChartNote, Spelling>, whole: WholeMove | null): { chart: Chart; moved: MovedNote[] } {
+export function rebuilt(from: Chart, to: ReadonlyMap<ChartNote, Spelling>, whole: WholeMove | null): { chart: Chart; moved: MovedNote[] } {
+  // the chord symbols over the old notes do not fit a hand moved whole (core_09.AC104)
+  const chart = whole ? chartWithoutSymbols(from) : from;
   const moved: MovedNote[] = [];
   const movedAt = new Set<string>();
   const notes = chart.notes.map((n) => {

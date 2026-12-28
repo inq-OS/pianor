@@ -138,6 +138,21 @@ describe('the voices of those present (ft_1_41)', () => {
     expect(play([[1, [a, b]], [2, [a, b]], [3, [a, b]]], 5)).toEqual([false, false, false]);
   });
 
+  it('ft_1_82.AC19 what the student has just played is offered before what another has, as theirs, and whether the phrase offered was answered is told', () => {
+    const offered: Pick<HumRequest, 'answers' | 'asked'>[] = [];
+    const student = [60, 62, 64, 65].map((midi, at) => ({ at, len: 1, midi }));
+    const hum = (answered: boolean): Hum => (_voice, { answers, asked }) => {
+      offered.push({ answers, asked });
+      return { phrase: [{ at: 0, len: 1, midi: 72 }], said: 'a note', tune: 'own', line: 0, midi: 72, notes: [{ at: 0, length: 1, midi: 72, level: 0.4, slur: false }], answered };
+    };
+    const all = voices.map((v) => v.character), state = startVoices(), rng = mulberry32(1);
+    let at = 0;
+    const next = (played: number, answered: boolean, phrase?: typeof student) => { const plan = planVoices(tunes[0]!, played, at, all, voices, state, rng, { hum: hum(answered), student: phrase }); at += plan.seconds; return plan.answered; };
+    expect([next(1, true), next(2, true), next(3, true, student), next(1, false, student)]).toEqual([true, true, true, false]);
+    expect(offered.map((o) => o.asked)).toEqual([false, false, true, true]);
+    expect(offered[2]!.answers).toBe(student);
+  });
+
   it('ft_1_82.AC16 the one whose turn is next often plays along with the last phrase before it, never alone, over the first of a turn, or with one that has nothing under it', () => {
     const note = { length: 1, level: 0.4, slur: false };
     const asked: [string, string][] = [];

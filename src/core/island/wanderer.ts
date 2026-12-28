@@ -1,5 +1,5 @@
 /**
- * Wanderers (ft_1_37): visitors the teacher sends, or who come by themselves with an ailment (ft_1_73), who teach nothing and have no tug. One stands in an open scene on the day
+ * Wanderers (ft_1_37): visitors the teacher sends, or who come by themselves with an ailment (ft_1_73), who teach nothing and ask no questions. One stands in an open scene on the day
  * it was sent or came and asks the student to play one piece with the staff; a play that reaches its neediness's share gives a plain
  * keepsake into the backpack, one a wanderer a day; one that does not gives none and takes nothing (AX-1, AX-2). Numbers in
  * content/world/wanderers.json. Pure. AX-3 provisional.
@@ -28,10 +28,10 @@ const wandererSchema = z.strictObject({
   habits: z.array(habitSchema).min(1).optional(),
   /** What it says of the habit that waits for the student, with the pieces still to learn in `{left}` (ft_1_25.AC10). */
   waits: stringKeySchema.optional(),
-  /** The share of days it comes by itself with one of the ailments it may have (ft_1_73), and for each its own words: asking for help, and once it is well. */
+  /** The share of days it comes by itself with one of the ailments it may have (ft_1_73), and for each its own words: asking for help, asking for the pleasure of it, and once it is well. */
   unwell: z.strictObject({
     chance: z.number().min(0).max(1),
-    ailments: z.array(z.strictObject({ ailment: ailmentSchema, ask: stringKeySchema, well: stringKeySchema })).min(1)
+    ailments: z.array(z.strictObject({ ailment: ailmentSchema, ask: stringKeySchema, pleasure: stringKeySchema, well: stringKeySchema })).min(1)
       .refine((all) => new Set(all.map((a) => a.ailment.picture)).size === all.length, 'each ailment of a wanderer has its own picture'),
   }).optional(),
 });
@@ -59,26 +59,16 @@ export const DEFAULT_WANDERER_RULES: WandererRules = {
   keepsakes: ['copper-coin', 'silver-coin', 'glass-bead', 'brass-button'],
   wanderers: [
     {
-      id: 'traveller', name: 'wanderer.traveller.name', actor: 'traveller', likes: { village: 4 },
+      id: 'sailor', name: 'wanderer.sailor.name', actor: 'sailor', likes: { village: 4 },
       habits: [{ after: { learned: 3 }, likes: { nature: 2 } }, { when: { phases: ['dusk', 'night'] }, likes: { fire: 6 } }, { when: { winds: [3] }, likes: { fire: 1, village: 10 } }],
-      waits: 'wanderer.traveller.waits',
+      waits: 'wanderer.sailor.waits',
       unwell: {
         chance: 0.25,
         ailments: [
-          { ailment: { need: 'home', picture: 'far-home' }, ask: 'wanderer.traveller.unwell', well: 'wanderer.traveller.well' },
-          { ailment: { need: 'pulse', picture: 'rough-sea' }, ask: 'wanderer.traveller.seasick', well: 'wanderer.traveller.steady' },
+          { ailment: { need: 'home', picture: 'far-home' }, ask: 'wanderer.sailor.unwell', pleasure: 'wanderer.sailor.homeAgain', well: 'wanderer.sailor.well' },
+          { ailment: { need: 'pulse', picture: 'rough-sea' }, ask: 'wanderer.sailor.seasick', pleasure: 'wanderer.sailor.walkAlong', well: 'wanderer.sailor.steady' },
         ],
       },
-    },
-    { id: 'scholar', name: 'wanderer.scholar.name', actor: 'scholar', likes: { village: 3, nature: 3 }, habits: [{ when: { winds: [3] }, likes: { nature: 8 } }] },
-    { id: 'birdwatcher', name: 'wanderer.birdwatcher.name', actor: 'birdwatcher', likes: { nature: 6, water: 4 }, habits: [{ when: { winds: [3] }, likes: { nature: 1, water: 0, village: 8 } }] },
-    {
-      id: 'fiddler', name: 'wanderer.fiddler.name', actor: 'fiddler', likes: { water: 4, village: 3 },
-      habits: [{ when: { phases: ['dusk', 'night'] }, likes: { fire: 6 } }, { when: { winds: [3] }, likes: { fire: 1, water: 1, village: 10 } }],
-    },
-    {
-      id: 'technician', name: 'wanderer.technician.name', actor: 'technician', likes: { village: 6, water: 3 },
-      habits: [{ when: { phases: ['night'] }, likes: { fire: 5 } }, { when: { winds: [3] }, likes: { fire: 1, water: 1, village: 10 } }],
     },
   ],
 };
@@ -147,8 +137,8 @@ export function wanderersAiling(curriculum: Curriculum, day: DayString, here: It
   return rules.wanderers.flatMap(({ id, unwell }) => (unwell && ids.has(id) && namedPiece(curriculum, id, day) === undefined ? [{ id, ailments: unwell.ailments.map((a) => a.ailment), visitor: true }] : []));
 }
 
-/** What the wanderer `id` says of the ailment with `picture`: asking for help, and once it is well; undefined when it has none such. */
-export function wandererWords(rules: Pick<WandererRules, 'wanderers'>, id: string, picture: string | undefined): { readonly ask: string; readonly well: string } | undefined {
+/** What the wanderer `id` says of the ailment with `picture`: asking for help, asking for the pleasure of it (ft_1_73.AC11), and once it is well; undefined when it has none such. */
+export function wandererWords(rules: Pick<WandererRules, 'wanderers'>, id: string, picture: string | undefined): { readonly ask: string; readonly pleasure: string; readonly well: string } | undefined {
   return rules.wanderers.find((w) => w.id === id)?.unwell?.ailments.find((a) => a.ailment.picture === picture);
 }
 

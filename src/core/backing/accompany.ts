@@ -41,6 +41,13 @@ interface Room {
 /** The lengths a note is written in; a longer one is tied. */
 const LENGTHS = { simple: [1920, 1440, 960, 720, 480, 240], compound: [1440, 720, 480, 240] } as const;
 
+/** Cuts `[from, to)` into lengths a note can be written with. */
+export function cutLengths(from: number, to: number, compound: boolean): [tick: number, dur: number][] {
+  const lengths = LENGTHS[compound ? 'compound' : 'simple'], parts: [number, number][] = [];
+  for (let at = from; at < to; at += parts.at(-1)![1]) parts.push([at, lengths.find((l) => l <= to - at) ?? to - at]);
+  return parts;
+}
+
 const TRACK = 'partner';
 
 /** The room under the tune for a left hand, or null where the tune itself goes too low for one. */
@@ -146,13 +153,7 @@ export function partnerChart(chart: Chart, kept: BackingTrack | null, step: numb
   const full = pulsesPerBar(track.meter) * pulse;
   const notes: ChartNote[] = [];
   const rests: Chart['rests'] = [];
-  const lengths = LENGTHS[compound ? 'compound' : 'simple'];
-  /** Cuts `[from, to)` into written lengths. */
-  const cut = (from: number, to: number): [tick: number, dur: number][] => {
-    const parts: [number, number][] = [];
-    for (let at = from; at < to; at += parts.at(-1)![1]) parts.push([at, lengths.find((l) => l <= to - at) ?? to - at]);
-    return parts;
-  };
+  const cut = (from: number, to: number) => cutLengths(from, to, compound);
   const bars = playedBars(track);
   /** The bass note of a chord nearest to the one before, with room for its chord over it. */
   const bass = (degree: DegreeChord, before: number) => {
@@ -207,6 +208,7 @@ export function partnerChart(chart: Chart, kept: BackingTrack | null, step: numb
     notes: both, rests: [...stays(chart.rests), ...rests].sort((a, b) => a.tick - b.tick),
     ...(chart.slurs ? { slurs: stays(chart.slurs) } : {}), ...(chart.graces ? { graces: stays(chart.graces) } : {}),
     ...(chart.ornaments ? { ornaments: stays(chart.ornaments) } : {}), ...(chart.tuplets ? { tuplets: stays(chart.tuplets) } : {}),
+    ...(chart.directions ? { directions: stays(chart.directions) } : {}), ...(chart.clefChanges ? { clefChanges: stays(chart.clefChanges) } : {}),
     range: { low: Math.min(...midis), high: Math.max(...midis) },
   };
 }

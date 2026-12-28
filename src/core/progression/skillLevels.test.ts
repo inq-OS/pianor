@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { PieceResult } from '../judge/types';
 import { parseProgressionConfig } from './config';
 import progressionJson from '../../../content/curriculum/progression.json';
-import { addTrainerXp, addTugRecord, deriveProgress, emptyProfile, payExercise, payLine, profileSchema, recordAttempt, type ProfileData } from './profile';
+import { addTrainerXp, addExchangeRecord, deriveProgress, emptyProfile, payExercise, payLine, profileSchema, recordAttempt, type ProfileData } from './profile';
 import { SKILL_AXES } from './skillChart';
 import { skillOfItem, skillOfLadder, skillOfTopic, skillStanding, trainedXp, type SkillStandings } from './skillLevels';
 
@@ -17,8 +17,8 @@ const result = (chartId: string): PieceResult => ({
 
 describe('the six skills (ft_1_79)', () => {
   it('ft_1_79.AC1 every exercise, lesson, topic and ladder trains one skill', () => {
-    expect(['note:60', 'steady:x', 'shape:0_major_scale_RH', 'touch:portato_RH', 'ear:up7', 'slip:a:1', 'chord:C-major', 'pair:C>F', 'modes:x', 'tune:values:3', 'tune:reading-c4:2', 'piece:a', 'tug:fox:a'].map(skillOfItem))
-      .toEqual(['reading', 'rhythm', 'technique', 'technique', 'ear', 'ear', 'theory', 'theory', 'theory', 'rhythm', 'reading', 'repertoire', 'repertoire']);
+    expect(['note:60', 'steady:x', 'slow:x', 'shape:0_major_scale_RH', 'touch:portato_RH', 'joined:x', 'ear:up7', 'slip:a:1', 'byear:x', 'chord:C-major', 'pair:C>F', 'modes:x', 'tune:values:3', 'tune:reading-c4:2', 'piece:a', 'tug:fox:a'].map(skillOfItem))
+      .toEqual(['reading', 'rhythm', 'rhythm', 'technique', 'technique', 'technique', 'ear', 'ear', 'ear', 'theory', 'theory', 'theory', 'rhythm', 'reading', 'repertoire', 'repertoire']);
     expect(['B1', 'C2', 'E2', 'O1', 'P3'].map(skillOfTopic)).toEqual(['reading', 'rhythm', 'theory', 'ear', 'technique']);
     expect(['reading-g2', 'values', 'intervals', 'ear', 'hands'].map(skillOfLadder)).toEqual(['reading', 'rhythm', 'reading', 'ear', 'technique']);
   });
@@ -28,7 +28,7 @@ describe('the six skills (ft_1_79)', () => {
     p = payExercise(p, 'ear:up7', { ...RIGHT, full: 10.6 }, 1, DAY, config).profile;
     p = payLine(p, 'recall:a', { notes: [60, 64, 67], ms: [0, 1000, 2000], misses: 0 }, DAY, config, 'rhythm').profile;
     p = addTrainerXp(p, 'technique', 33.3, config).profile;
-    p = addTugRecord(p, { characterId: 'puuvaim', pieceId: 'a', won: true, potentialXp: 30, exchanges: 2, xp: 30 }, config, new Date('1998-10-26T10:00:00Z')).profile;
+    p = addExchangeRecord(p, { at: '1998-10-26T10:00:00Z', visitor: 'puuvaim', outcome: 'won', turns: [{ pair: 'q', wrong: 0, firstTry: 30, notes: 30, worth: 30, token: 'student' as const, cracked: false }], xp: 30 }, config).profile;
     const { skills, totalXp } = deriveProgress(p, config);
     expect(sum(skills)).toBe(totalXp);
     expect([skills.reading.xp, skills.ear.xp]).toEqual([10, 10]);
@@ -70,10 +70,10 @@ describe('the six skills (ft_1_79)', () => {
     expect(p.trainerXp).toBe(111);
   });
 
-  it('ft_1_79.AC3 a tug won or a piece played before the next exercise takes nothing from an older save\'s skills', () => {
+  it('ft_1_79.AC3 an exchange won or a piece played before the next exercise takes nothing from an older save\'s skills', () => {
     const old: ProfileData = { ...profile(), trainerXp: 300, trainerItems: { 'note:60': { n: 5, day: DAY, today: 1 } } };
     let p = recordAttempt(old, result('a'), config, new Date('1998-10-26T10:00:00Z')).profile;
-    for (let i = 0; i < 5; i++) p = addTugRecord(p, { characterId: 'puuvaim', pieceId: `p${i}`, won: true, potentialXp: 30, exchanges: 2, xp: 30 }, config, new Date('1998-10-26T10:00:00Z')).profile;
+    for (let i = 0; i < 5; i++) p = addExchangeRecord(p, { at: '1998-10-26T10:00:00Z', visitor: 'puuvaim', outcome: 'won', turns: [{ pair: 'q', wrong: 0, firstTry: 30, notes: 30, worth: 30, token: 'student' as const, cracked: false }], xp: 30 }, config).profile;
     expect(deriveProgress(p, config).skills.reading).toEqual(deriveProgress(old, config).skills.reading);
   });
 

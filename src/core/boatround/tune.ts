@@ -75,7 +75,7 @@ function stride({ steps, lengths }: Phrase, i: number): number {
 }
 
 /** A phrase by itself. */
-function alone(phrase: Phrase, ground: readonly number[]): number {
+export function phraseWorth(phrase: Phrase, ground: readonly number[]): number {
   const { steps } = phrase;
   let score = chords(phrase, ground), turns = 0, going = 0;
   for (let i = 1; i < steps.length; i++) {
@@ -171,12 +171,12 @@ export interface RoundTune { readonly phrases: readonly Phrase[]; readonly score
 
 /** Makes a round tune by weighing every rule at once over the whole (simulated annealing); it stops every few changes, so a screen can make one between its frames. */
 export function* tuneInSteps(ask: TuneRequest, random: Random): Generator<undefined, RoundTune> {
-  const rhythms = RHYTHMS.filter((r) => ask.eighths || !r.includes(1));
+  const all = RHYTHMS.filter((r) => ask.eighths || !r.includes(1));
   let best: RoundTune | null = null;
   for (let start = 0; start < SEARCH.starts; start++) {
     const ground = random.pick(GROUNDS);
-    const worth = (tune: readonly Phrase[]) => tune.reduce((sum, p, i) => sum + alone(p, ground) + 1.1 * together(p, tune[(i + PHRASES - 1) % PHRASES]!), whole(tune, ask));
-    let tune: Phrase[] = Array.from({ length: PHRASES }, () => { const lengths = random.pick(rhythms); return { lengths, steps: lengths.map(() => random.int(ask.low, ask.high)) }; });
+    const worth = (tune: readonly Phrase[]) => tune.reduce((sum, p, i) => sum + phraseWorth(p, ground) + 1.1 * together(p, tune[(i + PHRASES - 1) % PHRASES]!), whole(tune, ask));
+    let tune: Phrase[] = Array.from({ length: PHRASES }, () => { const lengths = random.pick(all); return { lengths, steps: lengths.map(() => random.int(ask.low, ask.high)) }; });
     let now = worth(tune);
     for (let k = 0; k < SEARCH.changes; k++) {
       if (k % SEARCH.step === 0) yield;
@@ -184,7 +184,7 @@ export function* tuneInSteps(ask: TuneRequest, random: Random): Generator<undefi
       let { lengths } = tune[at]!;
       const kind = random.int(0, 99);
       if (kind < 8) {
-        lengths = random.pick(rhythms);
+        lengths = random.pick(all);
         steps.splice(0, steps.length, ...lengths.map((_, i) => tune[at]!.steps[Math.min(i, tune[at]!.steps.length - 1)]!));
       } else for (let n = kind < 40 ? 2 : 1; n > 0; n--) {
         const i = random.int(0, steps.length - 1);

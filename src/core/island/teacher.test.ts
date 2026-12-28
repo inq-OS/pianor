@@ -28,7 +28,7 @@ const status = (piece: string): PieceStatus => ({
 /** Most urgent first, as curriculumStatuses gives them: b, c, a. */
 const statuses = [status('b'), status('c'), status('a')];
 const input = (over: Partial<PresenceInput>): PresenceInput => ({
-  day: '1998-11-18', practiceMinutes: 0, practiceMinutesToday: 0, characters: [], world: empty, curriculum, statuses: [], cleanPlaysSinceLostTug: {}, ...over,
+  day: '1998-11-18', practiceMinutes: 0, practiceMinutesToday: 0, characters: [], world: empty, curriculum, statuses: [], ...over,
 });
 
 describe('when the teacher lands (ft_1_25.AC4)', () => {

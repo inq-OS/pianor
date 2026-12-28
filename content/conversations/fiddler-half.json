@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "fiddler-half",
+  "start": "go",
+  "nodes": {
+    "go": {
+      "speaker": "character",
+      "line": "talk.fiddler.halvesGo",
+      "effects": [
+        {
+          "leave": true
+        }
+      ]
+    }
+  }
+}

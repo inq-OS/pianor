@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { LITTLE_STEPS, clickButton, expectNoErrors, openGame, openPiece, playWithVirtualPiano, sceneButton, waitForScene } from './helpers';
+import { LITTLE_STEPS, clickButton, expectNoErrors, openGame, openPiece, playWithVirtualPiano, sceneButton, waitForScene, stepTempo } from './helpers';
 
 /** The teacher plays (ft_1_26.AC13): with the hat on the strip lit, nothing played is judged, counted or saved. */
 
@@ -77,7 +77,7 @@ test.describe('the teacher plays (ft_1_26.AC13)', () => {
     const errors = await openGame(page);
     await openPiece(page, 'Little Steps');
     await pressHat(page);
-    await clickButton(page, 'practice', await sceneButton(page, 'practice', '-'));
+    await stepTempo(page, -1);
     await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as Practice).percent)).toBeLessThan(100);
     await expect.poll(async () => (await look(page)).hat).toBe(true);
     await playWithVirtualPiano(page, WRONG);
@@ -104,7 +104,7 @@ test.describe('the teacher plays (ft_1_26.AC13)', () => {
 
   test('ft_1_26.AC13 a learning run is not ended by the teacher\'s keys and is asked again from its start, so no pause is measured', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual&learn=1');
-    await page.evaluate(() => (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: object): void } }).scene.start('practice', { chartId: 'little-steps', learn: true }));
+    await page.evaluate(() => { (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: object): void } }).scene.start('practice', { chartId: 'little-steps', learn: true }); });
     await waitForScene(page, 'practice');
     const progress = () => page.evaluate(() => JSON.stringify(window.__game.registry.get('context').profiles.learnProgressOf('little-steps')));
     const before = await progress();

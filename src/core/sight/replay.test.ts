@@ -9,19 +9,20 @@ import formsJson from '../../../content/templates/forms.json';
 import cellsJson from '../../../content/templates/rhythm-cells.json';
 import handCellsJson from '../../../content/templates/rhythm-cells-by-hand.json';
 import { shippedLadders } from '../../../tests/helpers/ladders';
+import { styleBook } from '../../../tests/helpers/styleBook';
 import { levelsFileSchema, type Chart } from '../chart';
 import { compilePiece } from '../piece/compile';
 import { parseStyleList } from '../properties/styles';
-import { parseTemplates, type MakingRepository, type PoolContext } from '../templates';
+import { parseTemplates, type MakingRepository } from '../templates';
 import { focusId } from './focus';
 import { sightRecord, type SightRecord } from './log';
 import { sightMeasures } from './measures';
-import { composePassage, pieceTraits, type SightFocus } from './passage';
+import { composePassage, pieceTraits, type PassageContext, type SightFocus } from './passage';
 import { barsAgain, passageAgain, passagePrint } from './replay';
 
 const read = (json: unknown) => parseTemplates(json).templates;
 const repo = { cells: read(cellsJson), handCells: read(handCellsJson), figures: read(figuresJson), beatFigures: read(beatJson), forms: read(formsJson), cadences: read(cadencesJson) } as unknown as MakingRepository;
-const context: PoolContext = { ladders: shippedLadders('reading', 'values', 'intervals', 'hands'), repo, levels: levelsFileSchema.parse(levelsJson).levels, styles: parseStyleList(stylesJson) };
+const context: PassageContext = { book: styleBook, ladders: shippedLadders('reading', 'values', 'intervals', 'hands'), repo, levels: levelsFileSchema.parse(levelsJson).levels, styles: parseStyleList(stylesJson) };
 const frame = { level: 3, bars: 4, bpm: 60, climb: 0 as const };
 const piece = compilePiece({
   abc: 'X:1\nT:p\nM:3/4\nL:1/4\nQ:1/4=80\nK:D\nD3/2 E/2 F | G2 F | E D E | F3 | A3/2 G/2 F | E2 D | E F E | D3 |]\n',
@@ -35,7 +36,7 @@ function played(focus: SightFocus): { record: SightRecord; chart: Chart } {
   const measures = sightMeasures(chart, []);
   return { chart, record: sightRecord({ at: new Date(Date.UTC(2000, 0, 5)), day: '2000-01-05', seed, frame, focus: focusId(focus), level, cover: 'none', measures, xp: 1, print: passagePrint(chart) }) };
 }
-const focuses: SightFocus[] = [{ kind: 'any' }, { kind: 'intervals', widest: 2 }, { kind: 'key', fifths: -2, chromatic: false }, { kind: 'piece', piece: pieceTraits(piece, context.ladders) }];
+const focuses: SightFocus[] = [{ kind: 'any' }, { kind: 'intervals', widest: 2 }, { kind: 'key', fifths: -2, chromatic: false }, { kind: 'style', style: 'manouche' }, { kind: 'piece', piece: pieceTraits(piece, context.ladders) }];
 
 describe('a passage looked at again', () => {
   it.each(focuses)('ft_1_49.AC12 is note for note the one that was read: $kind', (focus) => {

@@ -20,6 +20,12 @@ describe('the colour row\'s tunes (ft_1_61)', () => {
     expect(letters('C C D D | C D C D | E F G A | B c d e |]', 2)).toEqual(['CCDDCDCD']);
   });
 
+  it('ft_1_61.AC7 a passage that leaps over more than an octave and a half ends before the leap', () => {
+    // C4 up to F5 is seventeen half steps, up to G5 nineteen
+    expect(letters('C E C E | C E f2 |]')).toEqual(['CECECEF']);
+    expect(letters('C E C E | C E g2 |]')).toEqual(['CECE']);
+  });
+
   it('ft_1_61.AC7 lengths come in beats, tied notes join into one dot', () => {
     const [tune] = rowTunes([{ level: 1, chart: chartOf('C D E2- | E2 D C |]') }], 3);
     expect(tune!.dots.map((d) => [d.letter, d.beats])).toEqual([['C', 1], ['D', 1], ['E', 4], ['D', 1], ['C', 1]]);

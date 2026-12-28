@@ -1,0 +1,54 @@
+{
+  "id": "beethoven-shepherds-song",
+  "title": "Shepherds' Song",
+  "titles": {
+    "et": "Karjaste laul"
+  },
+  "composer": "Ludwig van Beethoven",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Over a drone",
+      "bars": [
+        1,
+        8
+      ]
+    },
+    {
+      "name": "The stream runs",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "The left hand sings",
+      "bars": [
+        17,
+        24
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "f-major",
+    "six-eight",
+    "broken-chords",
+    "melody-in-the-left-hand",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Ludwig van Beethoven (1770-1827), the main theme of the last movement of the Pastoral Symphony Op. 68 (1808), public domain; the third time the tune is given to the left hand; the accompaniment, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

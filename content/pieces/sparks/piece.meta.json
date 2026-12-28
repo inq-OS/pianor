@@ -1,0 +1,52 @@
+{
+  "id": "sparks",
+  "title": "Sparks",
+  "titles": {
+    "et": "Sädemed"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "chords": "Gm6 | Gm6 | Cm6 | Cm6 | D7 | D7 | Gm6 | D7 | Gm6 | G7 | Cm6 | Cm6 | Gm6 | D7 | Gm6 | Gm6",
+  "phrases": [
+    {
+      "name": "First part",
+      "bars": [
+        1,
+        8
+      ]
+    },
+    {
+      "name": "Last part",
+      "bars": [
+        9,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "jazz",
+    "original"
+  ],
+  "tags": [
+    "two-hands",
+    "manouche",
+    "triplets",
+    "arpeggio",
+    "minor-key"
+  ],
+  "source": "composed by an AI agent (Claude Opus 5.6) for Pianor; original",
+  "license": "CC0-1.0",
+  "generator": {
+    "kind": "ai",
+    "params": {
+      "model": "Claude Opus 5.6",
+      "theme": "sparks going up from a fire, three at a time",
+      "prompt": "docs/authoring/au07-agent-composing.md"
+    }
+  }
+}

@@ -70,11 +70,12 @@ test.describe('two hands on a grand staff', () => {
     expectNoErrors(errors);
   });
 
-  test('a wrong key flashes both awaited notes, shows the key played, does not stop the piece and costs the bonus for that step', async ({ page }) => {
+  test('a wrong key shows the key played, leaves both awaited notes black, does not stop the piece and costs the bonus for that step', async ({ page }) => {
     const errors = await openGame(page, OPEN);
     await openPiece(page, 'Both Hands');
     await playStepsWithVirtualPiano(page, [[61]]); // C#4, next to the awaited C4
-    await expect.poll(async () => (await practice(page)).wrong.length).toBe(2);
+    await expect.poll(() => page.evaluate(() => window.__game.scene.getScene('practice').playSession.wrongKey?.midi ?? null)).toBe(61);
+    expect((await practice(page)).wrong).toEqual([]);
     expect((await practice(page)).stepIndex).toBe(0);
     expect(await page.evaluate(() => window.__game.scene.getScene('practice').playSession.staffView?.playedShown ?? null)).toMatch(/^C/); // ft_1_12.AC7: what was played, no sentence
     await playStepsWithVirtualPiano(page, BOTH_HANDS);

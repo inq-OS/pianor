@@ -15,8 +15,8 @@ R2. Index: [FEATURES.md](FEATURES.md).
 A piece is made of logical parts the student can practise and level up one by one. A part is a named bar range: the chart's `phrases[]`.
 
 1. The meta file gets named parts (`phrases`: a name and 1-based bars). Parts may **nest** (a tricky 4 bars inside "A") but never **cross**, so every bar has one innermost part. The generators and the editor (ft_1_02) can fill them in later.
-2. In the piece list (`MenuScene`; the song list of the room's book until [ft_1_12](ft_1_12-training-piano.md) merged the two), a piece with parts has a small parts button that opens the song page with the piece at its root (`SongScene`, [ft_1_36](ft_1_36-songs.md)), the whole piece first and its parts as rows; a part's play button starts section practice on its bars (core_03). A tap on the card itself plays the whole piece.
-3. Part stars and progress are in slice B (AC7, AC8). Part plays earn no XP.
+2. In the piece list (`MenuScene`; the song list of the room's book until [ft_1_12](ft_1_12-training-piano.md) merged the two), a piece with parts has a parts button among its card's choices (ft_1_12.AC18) that opens the song page with the piece at its root (`SongScene`, [ft_1_36](ft_1_36-songs.md)), the whole piece first and its parts as rows; a part's play button, there once its row is chosen, starts section practice on its bars (core_03). A tap on the card itself plays the whole piece.
+3. A part's row on the song page shows its best stars, worked out from the practice log (`partStars`, AC7, AC8). Part plays earn no XP.
 
 ## Acceptance criteria
 
@@ -31,7 +31,7 @@ Slice A:
 Slice B:
 
 - **core_06.AC7** A part's stars come from its full plays only: a play that went through every bar of the part, whole piece or section alike. Its accuracy is notes right first time over notes, rated by the five-star grade (`passStarsFor`); a complete play earns at least one star. Pure, from the practice log (core_10).
-- **core_06.AC8** The part cards show the part's best stars (0 to 5, the empty ones dark). Part plays earn no XP and change no piece stats.
+- **core_06.AC8** The part rows of the song page show the part's best stars (0 to 5, the empty ones dark). Part plays earn no XP and change no piece stats.
 
 Needs core_03 and core_04.
 

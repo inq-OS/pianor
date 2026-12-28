@@ -9,11 +9,15 @@ import { ART_DETAIL } from '../../../core/layout/frame';
 import { TOOLTIP_DELAY_MS, tooltipBox } from '../../../core/layout/tooltip';
 import { GRADE_STARS } from '../../../core/scoring/stars';
 import { SharpText, type SceneText } from './SharpText';
-import { iconNameOf } from './iconId';
+import { iconNameOf, keepsColours } from './iconId';
 import { SharpImage } from '../sharp/SharpImage';
 import { inkFrame } from '../sharp/inkShapes';
 import { sharpIcon } from '../sharp/sharpIcons';
 import { iconColours, type SharpIcon } from '../sharp/shapes';
+
+/** The layers over the staff (Kiur, the corner buttons), and where a button's tip stands: over the sheet of music, its prizes and those layers, under the menus. */
+export const OVER_STAFF_DEPTH = 20;
+const TIP_DEPTH = 30;
 
 /** A second click this soon after its screen opened belongs to the double click that opened it. */
 const DOUBLE_CLICK_MS = 600;
@@ -121,6 +125,30 @@ export class LiveImage extends Phaser.GameObjects.Image {
     const key = this.textureKey;
     super.destroy(fromScene);
     textures?.remove(key);
+  }
+}
+
+/** A box filled with one bitmap over and over (a sheet of rain), which `slideTo` moves within it; both in the bitmap's own pixels. */
+export class TiledImage extends Phaser.GameObjects.TileSprite {
+  private readonly ownTexture: string;
+
+  constructor(scene: Phaser.Scene, x: number, y: number, width: number, height: number, private readonly tile: RgbaArt) {
+    const key = makeTexture(scene, tile);
+    super(scene, x, y, width, height, key);
+    this.ownTexture = key;
+    this.setOrigin(0, 0);
+    scene.add.existing(this);
+  }
+
+  slideTo(x: number, y: number): this {
+    // kept within one tile, so that it stays exact however long the screen is open
+    return this.setTilePosition(-x % this.tile.width, -y % this.tile.height);
+  }
+
+  override destroy(fromScene?: boolean): void {
+    const textures = this.scene?.textures;
+    super.destroy(fromScene);
+    textures?.remove(this.ownTexture);
   }
 }
 
@@ -237,6 +265,8 @@ export interface PixelButtonOptions {
   big?: boolean;
   /** `left` puts the label at the left edge (cards), `right` at the right edge (a card on a book's left page); the default centres it. */
   align?: 'center' | 'left' | 'right';
+  /** Room kept free at the right end for a small picture the scene draws there (the arrows of a number's button), in art pixels. */
+  tail?: number;
   /** Width available to the label in art pixels; the panel width less a margin by default. */
   labelWidth?: number;
   /**
@@ -244,11 +274,15 @@ export interface PixelButtonOptions {
    * at this scale, in place of `plateLabel`'s fit. `label` stays the whole text, for tests and screen readers.
    */
   fitted?: { lines: readonly string[]; scale: number };
+  /** What the help says of the button where its words say too little (ft_1_97): a setting's picture with its name written beside it. */
+  helpText?: string;
   /** A locked button looks dim and does nothing. */
   disabled?: boolean;
   /** A small picture at the left of the label (ft_1_08, `iconArt.ts`); with `iconOnly` the picture alone, centred, for a button too small for its text. */
   icon?: Bitmap;
   iconOnly?: boolean;
+  /** The keyboard's focus shows the tooltip of this button with a label too: a word whose meaning only the tooltip says. */
+  focusTip?: boolean;
   /** With `iconOnly`: the middle of the room the icon is centred in, from the button's left side; its own middle by default (a bookmark's symbol at its ribbon's outer end). */
   iconAt?: number;
   /** The icon is drawn on the fine grid (d110), `ART_DETAIL` pixels to a cell: the piece maker's items in the band's slots (`itemArt.ts`). */
@@ -272,6 +306,11 @@ export interface PixelButtonOptions {
    */
   picture?: Bitmap;
   /**
+   * The button is this image alone, a bare thing on the fine grid the scene has placed (the main menu's corners): lighter
+   * under the pointer, a fine pixel lower while pressed. Its label shows as a picture's does.
+   */
+  thing?: { image: PixelImage; art: Bitmap };
+  /**
    * A line on a slanted sheet (the menu scroll's): how many art pixels the box rises from its left end to its right. It
    * is then pressed on that slanted box, not the upright one, so lines rising side by side never take each other's press,
    * and its focus ring leans with it.
@@ -289,6 +328,9 @@ export interface PixelButtonOptions {
   onHover?: (over: boolean) => void;
   onClick: () => void;
 }
+
+/** The palette of a bare thing under the pointer: every colour a quarter of the way to pale honey, but its dark outline. */
+const LIT_PALETTE: readonly number[] = PALETTE.map((rgb, place) => place === C.groove ? rgb : [16, 8, 0].reduce((out, s) => out | (Math.round(((rgb >> s) & 255) * 0.75 + ((0xfff0c8 >> s) & 255) * 0.25) << s), 0));
 
 /** A small button written on a page of the book: its ink box, its icon, its letters and its tooltip all sharp (d338). */
 export const SHARP_INK_BOX = { look: 'ink', inkBox: true, sharpInk: true, sharp: true, sharpIcon: true } as const;
@@ -311,6 +353,9 @@ function leaning(bitmap: Bitmap, rise: number, width: number): Bitmap {
   return out;
 }
 
+/** How much of a faded button is left (`fade`). */
+const FADED = 0.2;
+
 /** A tappable panel with a label. Fires on release, so the tap that started a new scene cannot press a button there. */
 export class PixelButton {
   readonly objects: Phaser.GameObjects.GameObject[];
@@ -321,6 +366,8 @@ export class PixelButton {
   /** Screen pixels to an art pixel of the container the button is in: a sharp label is rendered at it. */
   private readonly zoom: number;
   private readonly look: NonNullable<PixelButtonOptions['look']>;
+  /** The row a bare thing stands at while it is not pressed. */
+  private readonly thingTop: number;
   private active = false;
   private armed = false;
   private ring: PixelImage | null = null;
@@ -344,6 +391,8 @@ export class PixelButton {
   /** The box or line of a button written on paper, drawn sharp in place of its pixel one (`sharpInk`); null elsewhere. */
   private sharpFrame: SharpImage | null = null;
   private tip: (PixelImage | SceneText)[] = [];
+  /** The tip's own layer while it shows: the button's may lie under the staff. */
+  private tipLayer: Phaser.GameObjects.Container | null = null;
   private tipTimer: Phaser.Time.TimerEvent | null = null;
 
   constructor(scene: Phaser.Scene, parent: Phaser.GameObjects.Container, private readonly options: PixelButtonOptions) {
@@ -353,6 +402,7 @@ export class PixelButton {
     this.disabled = options.disabled === true;
     this.look = options.look ?? 'button';
     this.zoom = parent.scaleX;
+    this.thingTop = options.thing?.image.y ?? 0;
     const left = Math.floor(options.x - width / 2);
     const top = Math.floor(options.y - height / 2);
     this.box = { x: left, y: top, width, height };
@@ -374,6 +424,7 @@ export class PixelButton {
     const drawn: Phaser.GameObjects.GameObject[] = [this.panel, ...(this.sharpPlate ? [this.sharpPlate] : []), ...(this.sharpFrame ? [this.sharpFrame] : []), ...(this.icon ? [this.icon] : []), this.label, ...(this.sublabel ? [this.sublabel] : [])];
     parent.add(drawn);
     this.objects = drawn;
+    if (options.thing) this.attach(options.thing.image);
     this.drawSharpIcon();
     this.drawSharpPlate();
     this.layout();
@@ -392,6 +443,8 @@ export class PixelButton {
       this.scheduleTooltip();
     };
     this.panel.on('pointerover', enter);
+    // a layer cleared away with its buttons takes the tip along
+    this.panel.once('destroy', () => this.hideTooltip());
     // a button that moved out from under a resting pointer and back (`setArea`) hears no `pointerover`: Phaser never saw it go
     this.panel.on('pointermove', (pointer: Phaser.Input.Pointer) => { if (!this.pointerIn) enter(pointer); });
     this.panel.on('pointerout', () => {
@@ -470,6 +523,11 @@ export class PixelButton {
     return this.options.label;
   }
 
+  /** Whether it is a form's button, in a box of its own: not a word written on a page. */
+  get boxed(): boolean {
+    return this.options.inkBox === true || this.look !== 'ink';
+  }
+
   /** The button's rectangle in art pixels, for placing things on it. */
   get rect(): { x: number; y: number; width: number; height: number } {
     return this.box;
@@ -514,13 +572,23 @@ export class PixelButton {
   }
 
   private unlabelled(): boolean {
-    return this.options.picture !== undefined || this.options.iconOnly === true;
+    return this.options.picture !== undefined || this.options.iconOnly === true || this.options.focusTip === true;
   }
 
   /** The pointer is gone, as when it leaves the canvas: what moving off the button does. */
   leave(): void {
     this.panel.emit('pointerout');
   }
+
+  /** Faint while something under it must be read (a bubble's options over a choice's preview, d286), and as it was after. */
+  fade(on: boolean): void {
+    if (on === (this.unfaded !== null)) return;
+    if (on) this.unfaded = new Map(this.objects.map((o) => [o, (o as unknown as { alpha: number }).alpha]));
+    for (const [o, alpha] of this.unfaded!) if (o.scene) (o as unknown as { setAlpha(a: number): void }).setAlpha(on ? alpha * FADED : alpha);
+    if (!on) this.unfaded = null;
+  }
+
+  private unfaded: Map<Phaser.GameObjects.GameObject, number> | null = null;
 
   /** See-through by `alpha` (0 to 1), panel, picture and label together: a piece turned off, a map place not yet open. */
   setAlpha(alpha: number): void {
@@ -567,11 +635,13 @@ export class PixelButton {
     if (this.pointerIn && !this.panel.getBounds().contains(pointer.worldX, pointer.worldY)) this.leave();
   }
 
-  /** Put a clear press area just over `layer` in the drawing order: of two that overlap, the one put there first takes the press. The button was made after `layer`. */
+  /** Put a clear press area just over `layer` in the drawing order: of two that overlap, the one put there first takes the press. */
   layOver(layer: Phaser.GameObjects.GameObject): void {
     const parent = this.panel.parentContainer;
-    // the panel lies over the layer already: `moveAbove` would leave it where it is
-    parent?.moveTo(this.panel, parent.getIndex(layer) + 1);
+    if (!parent) return;
+    // one that lies over the layer already `moveAbove` would leave where it is; one from under it leaves its place first, so the layer is one lower
+    const at = parent.getIndex(layer);
+    parent.moveTo(this.panel, parent.getIndex(this.panel) < at ? at : at + 1);
   }
 
   /** Show or hide the whole button; a hidden one takes no pointer (a drawer that opens on hover keeps its buttons shut until then). */
@@ -650,6 +720,25 @@ export class PixelButton {
     return { left: m.tx, top: m.ty, right: m.tx + this.box.width * Math.abs(m.scaleX), bottom: m.ty + this.box.height * Math.abs(m.scaleY) };
   }
 
+  /** Whether it is drawn now (`setShown`). */
+  get inSight(): boolean {
+    return this.panel.visible;
+  }
+
+  /** Whether its label can be read on it, written by the button or by the screen. */
+  get showsWords(): boolean {
+    return this.options.ownLabel === true || (!this.options.iconOnly && !this.options.picture);
+  }
+
+  get helpText(): string | null {
+    return this.options.helpText ?? null;
+  }
+
+  /** The words the button is known by: its label, and its tooltip where it has one. */
+  get words(): readonly string[] {
+    return [this.labelText, ...(this.options.tooltip ? [this.options.tooltip] : [])];
+  }
+
   /** The tooltip's text while it is shown, else null. */
   get tooltipShown(): string | null {
     return this.tip.length > 0 ? this.tooltipText() : null;
@@ -665,6 +754,12 @@ export class PixelButton {
   /** Each line of the label as drawn, in art pixels (`PixelText.lineBoxes`); none for a button that draws no label. */
   textLines(): { x: number; y: number; width: number; height: number }[] {
     return this.options.iconOnly || this.options.picture || this.options.ownLabel ? [] : this.label.lineBoxes();
+  }
+
+  /** Where the words of a line of a list end, in layout cells; undefined for a button with a box, or whose label is not its own. */
+  get wordsEnd(): number | undefined {
+    const lines = this.boxed || this.options.align !== 'left' ? [] : this.textLines();
+    return lines.length === 0 ? undefined : Math.min(this.box.x + this.box.width, this.label.x + this.label.width * this.labelScale + 2);
   }
 
   /** The label and sublabel as drawn, with how far their letters reach past the frame (`labelOverflow`); tests read it. */
@@ -777,6 +872,7 @@ export class PixelButton {
 
   /** The icon as drawn: an action's picture in the band is in its letters' colour, pale honey, lighter under the pointer and gold when switched on (ft_1_20); any other as given. */
   private iconShown(icon: Bitmap): Bitmap {
+    if (keepsColours(icon)) return icon;
     // a picture drawn with an outline keeps a pale fill inside its inked line; a line drawing (the tick, the delete key) is all ink
     // a drawing on its own slip of paper (the settings' pictures): the slip goes, the drawing is inked onto the page, its colours kept
     if (this.look === 'ink' && this.options.inkBox && icon.pixels.includes(C.cream)) return recolor(icon, { [C.cream]: 0, [C.ink]: this.inkColour() });
@@ -886,6 +982,7 @@ export class PixelButton {
 
   private paint(): void {
     this.panel.setBitmap(this.face());
+    this.paintThing();
     this.sharpFrame?.show(this.inkShape(), new Map());
     this.drawSharpPlate();
     if (this.icon && this.iconArt && (this.look === 'bandCell' || this.isBubble() || this.look === 'ink')) {
@@ -895,6 +992,13 @@ export class PixelButton {
     this.label.setOptions(this.labelStyle());
     this.sublabel?.setOptions(this.subStyle());
     this.layout();
+  }
+
+  private paintThing(): void {
+    const { thing } = this.options;
+    if (!thing) return;
+    thing.image.setBitmap(thing.art, this.hover || this.down ? LIT_PALETTE : PALETTE);
+    thing.image.y = this.thingTop + (this.down ? 1 / ART_DETAIL : 0);
   }
 
   private tooltipText(): string | null {
@@ -923,14 +1027,16 @@ export class PixelButton {
     const bubble = new PixelImage(scene, at.x, at.y, panelBitmap(at.w, at.h, 'bubble'));
     letters.x = at.x + 4;
     letters.y = at.y + 4 - letters.letterBox.top;
-    parent.add([bubble, letters]);
+    const world = parent.getWorldTransformMatrix();
+    this.tipLayer = scene.add.container(world.tx, world.ty, [bubble, letters]).setScale(world.scaleX, world.scaleY).setDepth(Math.max(TIP_DEPTH, parent.depth));
     this.tip = [bubble, letters];
   }
 
   private hideTooltip(): void {
     this.tipTimer?.remove(false);
     this.tipTimer = null;
-    this.tip.forEach((o) => o.destroy());
+    this.tipLayer?.destroy();
+    this.tipLayer = null;
     this.tip = [];
   }
 
@@ -962,7 +1068,7 @@ export class PixelButton {
       this.sharpImage?.setPosition(this.icon.x, this.icon.y);
     }
     // with an icon the label is centred in the room right of it
-    const cx = x + iconWidth + (width - iconWidth) / 2;
+    const cx = x + iconWidth + (width - iconWidth - (this.options.tail ?? 0)) / 2;
     const align = this.options.align ?? 'center';
     const placed = (w: number, inset: number): number => (align === 'left' ? x + 6 + inset : align === 'right' ? x + width - 6 - w : Math.floor(cx - w / 2));
     this.label.x = placed(this.label.width * big, iconWidth);

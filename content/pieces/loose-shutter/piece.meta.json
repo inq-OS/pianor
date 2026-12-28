@@ -1,0 +1,51 @@
+{
+  "id": "loose-shutter",
+  "title": "Loose Shutter",
+  "titles": {
+    "et": "Lahtine aknaluuk"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "chords": "Dm6 | Dm6 | A7 | Dm6 | Dm6 | Gm6 | A7 | Dm6 | Dm6 | D7 | Gm6 | Gm6 | Dm6 | A7 | Dm6 | Dm6",
+  "phrases": [
+    {
+      "name": "First part",
+      "bars": [
+        1,
+        8
+      ]
+    },
+    {
+      "name": "Last part",
+      "bars": [
+        9,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "jazz",
+    "original"
+  ],
+  "tags": [
+    "two-hands",
+    "manouche",
+    "diminished",
+    "minor-key"
+  ],
+  "source": "composed by an AI agent (Claude Opus 5.6) for Pianor; original",
+  "license": "CC0-1.0",
+  "generator": {
+    "kind": "ai",
+    "params": {
+      "model": "Claude Opus 5.6",
+      "theme": "a shutter that swings open and falls shut in the wind",
+      "prompt": "docs/authoring/au07-agent-composing.md"
+    }
+  }
+}

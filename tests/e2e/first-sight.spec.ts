@@ -7,6 +7,7 @@ import { expect, test } from './fixtures';
 import { LITTLE_STEPS, bandAction, clickButton, clickToolbar, expectNoErrors, openDetails, openFromStand, openGame, openPiece, openSettings, playOnTheClock, playWithKeys, playWithVirtualPiano, profileButton, reachButton, sceneButton, sceneTexts, toScoreScreen, totalXp, waitForScene } from './helpers';
 
 const SCENE = 'firstSight';
+const BARS_TIP = 'Bars in a passage';
 type View = {
   passage: { seed: string; chart: { notes: unknown[]; bars: unknown[]; tempoMap: { bpm: number }[] } };
   result: { measures: { notes: number; rightOnTime: number }; counted: { xp: { total: number } } | null } | null;
@@ -77,6 +78,71 @@ test.describe('First sight (ft_1_49)', () => {
     await page.waitForTimeout(2100);
     await playWithVirtualPiano(page, [60]);
     await expect.poll(() => snap(page).then((x) => x.seed)).not.toBe(seed);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_58.AC14 the focus menu offers jazz manouche, cool jazz and a blues: the passage is swung, or a waltz, and counts as read in that style', async ({ page }) => {
+    const errors = await openSight(page);
+    const { seed } = await snap(page);
+    await page.evaluate((key) => (window.__game.scene.getScene(key) as unknown as { setFrame(change: object): void }).setFrame({ level: 6 }), SCENE);
+    // the new level's passage comes a moment later and would close a menu opened before it
+    await expect.poll(() => snap(page).then((x) => x.seed)).not.toBe(seed);
+    for (const [label, style] of [['Blues, swung', 'blues'], ['Cool jazz, swung', 'cool'], ['Jazz manouche, swung or a waltz', 'manouche']] as const) {
+      const now = await page.evaluate((key) => (window.__game.scene.getScene(key) as unknown as { focusLabel(): string }).focusLabel(), SCENE);
+      await clickButton(page, SCENE, await reachButton(page, SCENE, `Focus: what the passages train: ${now}`));
+      await expect.poll(async () => (await sceneButton(page, SCENE, label)) >= 0).toBe(true);
+      if (process.env.SIGHT_PREVIEW) await page.screenshot({ path: `${process.env.SIGHT_PREVIEW}-menu-${style}.png` });
+      await clickButton(page, SCENE, await sceneButton(page, SCENE, label));
+      await expect.poll(() => page.evaluate((key) => {
+        const v = window.__game.scene.getScene(key) as unknown as { passage: { chart: { swing?: boolean }; meta: string; abc: string } };
+        return [v.passage.chart.swing ?? v.passage.abc.includes('M:3/4'), (JSON.parse(v.passage.meta) as { tags: string[] }).tags];
+      }, SCENE)).toEqual([true, [style]]);
+      if (process.env.SIGHT_PREVIEW) await page.screenshot({ path: `${process.env.SIGHT_PREVIEW}-${style}.png` });
+    }
+    await playWithVirtualPiano(page, [60]);
+    await expect.poll(() => snap(page).then((x) => x.done), { timeout: 30_000 }).toBe(true);
+    expect(await page.evaluate(() => (window.__game.registry.get('context') as { profiles: { sightLog: { passages: { focus: string }[] } } }).profiles.sightLog.passages.at(-1)!.focus)).toBe('style-manouche');
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_58.AC19 a style above the student\'s level says so: the focus menu names its level, the strip shows both levels, and at the student\'s own level there is no sign', async ({ page }) => {
+    const errors = await openSight(page);
+    const setFrame = (level: number) => page.evaluate(({ key, level }) => (window.__game.scene.getScene(key) as unknown as View).setFrame({ level }), { key: SCENE, level });
+    await setFrame(2);
+    await expect.poll(() => page.evaluate((key) => (window.__game.scene.getScene(key) as unknown as { passage: { level: number } }).passage.level, SCENE)).toBe(2);
+    expect((await sceneTexts(page, SCENE)).join(' ')).not.toContain('<');
+    // a piece being learned that is above the student's level
+    await page.evaluate((key) => { (window.__game.scene.getScene(key) as unknown as { learnedTraits(): object }).learnedTraits = () => ({ level: 4 }); }, SCENE);
+    await clickButton(page, SCENE, await reachButton(page, SCENE, 'Focus: what the passages train: Any music'));
+    const cool = async () => page.evaluate((key) => (window.__game.scene.getScene(key).buttons as { options: { label: string; tooltip?: string } }[]).find((b) => b.options.label === 'Cool jazz, swung')?.options.tooltip, SCENE);
+    await expect.poll(cool).toBe('Cool jazz, swung: level 5');
+    expect(await page.evaluate((key) => (window.__game.scene.getScene(key).buttons as { options: { label: string; tooltip?: string } }[]).find((b) => b.options.label === 'Like my piece')?.options.tooltip, SCENE)).toBe('Like my piece: level 4');
+    expect(await sceneButton(page, SCENE, 'Level of the passages: 5')).toBeGreaterThanOrEqual(0); // at the head of the styles' row
+    await clickButton(page, SCENE, await sceneButton(page, SCENE, 'Cool jazz, swung'));
+    await expect.poll(() => sceneTexts(page, SCENE)).toContain('2 < 5');
+    await setFrame(6);
+    await expect.poll(async () => (await sceneTexts(page, SCENE)).join(' ')).not.toContain('<');
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_58.AC17 the bars button offers the whole twelve bars in a blues, and eight again in another style', async ({ page }) => {
+    const errors = await openSight(page);
+    const pickFocus = async (label: string) => {
+      const now = await page.evaluate((key) => (window.__game.scene.getScene(key) as unknown as { focusLabel(): string }).focusLabel(), SCENE);
+      await clickButton(page, SCENE, await reachButton(page, SCENE, `Focus: what the passages train: ${now}`));
+      await expect.poll(async () => (await sceneButton(page, SCENE, label)) >= 0).toBe(true);
+      await clickButton(page, SCENE, await sceneButton(page, SCENE, label));
+    };
+    const bars = () => page.evaluate((key) => (window.__game.scene.getScene(key) as unknown as { passage: { chart: { bars: unknown[] } } }).passage.chart.bars.length, SCENE);
+    await pickFocus('Blues, swung');
+    await clickButton(page, SCENE, await reachButton(page, SCENE, BARS_TIP));
+    if (process.env.SIGHT_PREVIEW) await page.screenshot({ path: `${process.env.SIGHT_PREVIEW}-bars.png` });
+    await expect.poll(async () => (await sceneButton(page, SCENE, '12')) >= 0).toBe(true);
+    await clickButton(page, SCENE, await sceneButton(page, SCENE, '12'));
+    await expect.poll(bars).toBe(12);
+    if (process.env.SIGHT_PREVIEW) await page.screenshot({ path: `${process.env.SIGHT_PREVIEW}-twelve.png` });
+    await pickFocus('Cool jazz, swung');
+    await expect.poll(bars).toBe(8);
     expectNoErrors(errors);
   });
 

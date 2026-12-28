@@ -3,8 +3,8 @@ id: "ft_Y_25"
 title: "Hearing an acoustic piano"
 scope: "An acoustic piano plays the game through a microphone (built-in or USB) or a pickup on the soundboard: the game hears which keys were struck and when, tested against the keys it awaits, and sends them as ordinary note events; a key sensor strip under the keys (bought or built) needs no game change because it is a USB-MIDI keyboard"
 effort: "large"
-status: "started: slice 1 built (the listener in core, the microphone as a keyboard, the admin page's acoustic piano turns it on, Wait mode and the note trainer give it the awaited keys); tested on synthetic sound only, never on a real piano"
-completeness: 25
+status: "started: the listener reads single notes of a real upright it never heard (offline, on open recordings), its keys play Wait mode and the note trainer; chords are read less surely; Tempo mode takes it and reads the microphone's delay from the click (synthetic sound only), and nobody has tried it on a piano in the room"
+completeness: 45
 depends_on: ["ft_0_06", "ft_0_08", "core_01", "ft_Y_06"]
 ---
 # ft_Y_25: Hearing an acoustic piano
@@ -25,11 +25,11 @@ listener that calls a right note wrong teaches the wrong thing, so being sure co
    through a USB audio interface (a Hi-Z input for piezo discs). One input at a time; two are not combined (the study,
    section 3.2: triangulation, Doppler and two-device beamforming do not help). The browser's voice processing is off.
 3. **The awaited keys guide the ear, never the verdict.** The screen gives the listener the keys the judge awaits (from
-   the play state, where the key-light hint is fed) and the listener tests those and their likely mistakes first. It
+   the play state, where the key-light hint is fed) and the listener asks less evidence for those than for the others. It
    reports only what it heard; the judge decides. A key the sound does not support is never reported, awaited or not.
 4. **Late events, true times.** An event carries the corrected time of the key's strike, not the time it was recognised.
    The listener reports how late its events arrive (`lagMs`); in Tempo mode the judge's clock runs that far behind the
-   playhead, so no window closes before its notes can arrive.
+   playhead, so no window closes before its notes can arrive. The mark under a note comes that much later than with a cable.
 5. **Calibration** on a plain application page (d338), per computer in the admin settings: choose the input and see its
    level; three seconds of silence for the noise floor; a few keys for the piano's tuning (pianos sit at 440 to 442 Hz
    or below); the input's latency, measured by a click the microphone hears, or by eight taps with headphones; and, by
@@ -55,19 +55,17 @@ listener that calls a right note wrong teaches the wrong thing, so being sure co
    speakers while its MIDI is recorded (exact labels for free), then an acoustic piano: every key once, slow scales,
    the level 1 pieces, chords, each with the laptop's microphone and a USB microphone on the music desk. With
    them, measure the detector offline: keys right, keys missed, keys invented, octave mistakes, timestamp error.
-1. **Built.** The listener in `src/core/listen/` (spectral-flux onsets, inharmonic key combs read from spectral peaks, an
-   octave check by odd partials, iterative cancellation, the awaited keys' lower bar, a key left out where it is only the
-   leftover of a lower key's partials, releases by a -20 dB fall), tested on synthetic piano sound (`testTones.ts`); the
-   `MicrophoneKeyboard` in `src/io/audio/mic/` (a capture worklet on the audio thread, the listener on the main thread: a
-   Worker was not needed at this cost); the admin page's acoustic piano turns it on and says whether the browser allowed
-   it; practice (Wait mode) and the note trainer give it the awaited keys; the game's piano never sounds its keys. The
-   seam is `MicrophoneInput` (d341). Not done here: the time a microphone adds before a sample reaches the browser is
-   not taken off yet (it needs the calibration of slice 2, and Wait mode does not judge timing), and the metronome's click
-   and the game's own notes can still be heard as keys (rule 6, slice 2): until then, play with the click off or with
-   headphones. NEEDS-HUMAN: Little Steps in Wait mode on a real acoustic piano with the laptop's microphone and with a
-   USB one (AC7).
-1b. TODO(R3): settle the listener's provisional numbers on the spike's recordings: `ONSET_RULES`, `PITCH_RULES` and the
-   inharmonicity curve (`keys.ts`, fitted per key from "every key once" once calibration has it).
+1. **Built.** The listener in `src/core/listen/`: every 11 ms the sound is gathered into bands a third of a half step wide
+   (`bands.ts`), a small trained detector (`detector.ts`, about 4,500 numbers) gives each key a chance that it was just struck, and
+   `listener.ts` sends the keys that are sure enough 32 ms after the first sign of a strike, awaited keys on less, timed
+   where the sound rose most; a key is let go on a -20 dB fall. The `MicrophoneKeyboard` in `src/io/audio/mic/` (a capture
+   worklet on the audio thread, the listener on the main thread); the admin page's acoustic piano turns it on and says
+   whether the browser allowed it; practice (Wait mode) and the note trainer give it the awaited keys; the game's piano
+   never sounds its keys. The seam is `MicrophoneInput` (d341). What it reads right and wrong on real pianos is in the study,
+   section 8. Not done here: the game's own notes can still be heard as keys (rule 6, slice 2). NEEDS-HUMAN: Little Steps
+   in Wait mode on a real acoustic piano with the laptop's microphone and with a USB one (AC7).
+1b. TODO(R3): surer chords. The awaited keys need less to show, and that same help lets a key of the chord that was not struck
+   pass now and then; a larger check run once a strike would need no such help. Measure it as in the study, section 8.
 1c. TODO(R3): while the acoustic piano is chosen and the microphone is not on (refused, none, failed), the practice and
    trainer screens show a crossed-microphone symbol (d312), so a student is never left playing to a game that cannot
    hear (ergonomics review of slice 1). It waits on a sketch the maintainer has seen (d282). Until then only the admin
@@ -80,7 +78,15 @@ listener that calls a right note wrong teaches the wrong thing, so being sure co
    cut a loud note is not heard; a note that rings on through 200 ms or more of lost sound is let go and heard as struck again;
    clicks less than 200 ms apart with exact zeros between them keep a key sounding. Tested on synthetic sound only.
 2. TODO(R3): the calibration page (rule 5), sketched for the maintainer first; the game's own sound (rule 6).
-3. TODO(R3): Tempo mode through a listener (rule 4), holds out of the score (rule 7).
+3. **Built.** Tempo mode through the microphone (rules 4, 5 and 7), on every screen with a clock. While it listens, the moment
+   the judges are moved to (`SongClock.keysUntilMs`) is where the listener has answered up to, about 250 ms behind the playhead,
+   and at most 900 ms if the sound stops coming. The way from a click to the ear and from the piano to the samples is read
+   from the metronome's own clicks in the microphone's sound (`ClickDelay`): three that agree set it, within a count-in of
+   four, and it is taken off every key; before that, or with headphones, what the browser says of its delays is. No run and no
+   rhythm bar judges a hold (`RELEASES`). Tried on synthetic sound only.
+   TODO(R3): three known flaws, small: a run started by the first key hears of it late, so its first click sounds up to 0.2 s
+   late; an ember of the taking of turns may dim at the bar line for a last eighth played late but in time, which then still
+   counts; and in notes closer than about 0.35 s the awaited keys told to the listener are still those of the note before.
 4. IDEA(Later): per-piano key templates from "every key once", for chords and two hands.
 5. IDEA(Later): playing freely with nothing awaited (writing a piece by playing) through a streaming transcription
    model, loaded only from the game's local server.

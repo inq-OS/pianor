@@ -10,11 +10,14 @@
  */
 import type { Alter } from '../chart/key';
 import type { Spelling } from '../chart/pitch';
-import { PPQ } from '../chart/time';
+import { beatQuarters, PPQ, pulsesPerBar } from '../chart/time';
+import { clampMetronomeBpm } from '../transport/practiceSpeed';
 import {
-  barLength, barOffset, barStartTick, barTicks, GRID, LENGTH_TICKS, MAX_BARS, placedRests, placeNote,
+  barLength, barOffset, barStartTick, barTicks, GRID, KEY_HIGH, KEY_LOW, LENGTH_TICKS, MAX_BARS, meterOf, placedRests, placeNote,
   type EditorHand, type EditorLength, type EditorMeter, type EditorPiece,
 } from './model';
+import { clearBars, type BarRange } from './bars';
+import { keyAtBar, meterAtBar, meterChanges, wholeBarAt } from './changes';
 import { ensureBars, spellKey, staffFor, type StaffMode } from './playEntry';
 
 /** The grid a take snaps to: the shortest note it writes. */
@@ -36,6 +39,8 @@ export interface TakeOptions {
   readonly now: number;
   /** How a key that starts at a tick is written; by the piece's key when absent (`spellKey`). */
   readonly spell?: (midi: number, tick: number) => Spelling;
+  /** The tick nothing sounds past: a note held over it is cut there (the end of the bars played again, `writePunch`). */
+  readonly until?: number;
 }
 
 /** A key the take could not write, and why. */
@@ -62,6 +67,20 @@ export function takeStartBar(piece: EditorPiece): number {
 /** Song milliseconds to take ticks: `ms` after the take's first bar line at `bpm` quarter beats a minute. */
 export function takeTick(ms: number, startMs: number, bpm: number): number {
   return ((ms - startMs) * bpm * PPQ) / 60_000;
+}
+
+/** What the click counts while a take runs from `startBar`: that bar's time, and each later change of time at its click (core_09.AC108). */
+export function takeClicks(piece: EditorPiece, startBar: number): { beatsPerBar: number; beatQuarters: number; changes: { beat: number; beatsPerBar: number; beatQuarters: number }[] } {
+  const clicksOf = (bar: number) => {
+    const meter = meterOf(meterAtBar(piece, bar));
+    return { beatsPerBar: pulsesPerBar(meter), beatQuarters: beatQuarters(meter) };
+  };
+  const changes = meterChanges(piece).filter((m) => m.bar > startBar).map(({ bar }) => {
+    let beat = 0;
+    for (let b = startBar; b < bar; b++) beat += clicksOf(b).beatsPerBar;
+    return { beat, ...clicksOf(bar) };
+  });
+  return { ...clicksOf(startBar), changes };
 }
 
 /** How many of the `beats` of silence that end a take are left at `now`, 0 when it ends (ft_1_02f.AC6): all of them while a key is held or since less than a beat. */
@@ -143,7 +162,7 @@ export function writeTake(base: EditorPiece, startBar: number, keys: readonly Ta
       dropped.push({ midi: key.midi, down: key.down, why: 'before the start' });
       continue;
     }
-    const to = Math.max(from + grid, snap(key.up ?? o.now));
+    const to = Math.min(Math.max(from + grid, snap(key.up ?? o.now)), o.until ?? Infinity);
     const hand = staffFor(key.midi, o.staff);
     const chord = onsets.find((c) => c.hand === hand && c.from === from);
     if (chord) {
@@ -178,7 +197,7 @@ export function writeTake(base: EditorPiece, startBar: number, keys: readonly Ta
       }
       const room = Math.min(c.to - tick, barLength(piece, place.bar) - place.start);
       let start = place.start;
-      for (const length of runLengths(barOffset(piece, place.bar) + place.start, room - (room % GRID), { pulse: pulseTicks(piece), bar: barTicks(piece) })) {
+      for (const length of runLengths(barOffset(piece, place.bar) + place.start, room - (room % GRID), { pulse: pulseTicks(meterAtBar(piece, place.bar)), bar: wholeBarAt(piece, place.bar) })) {
         parts.push({ bar: place.bar, start, length });
         start += LENGTH_TICKS[length];
       }
@@ -189,7 +208,7 @@ export function writeTake(base: EditorPiece, startBar: number, keys: readonly Ta
       continue;
     }
     for (const key of c.keys) {
-      const { step, octave, alter } = o.spell?.(key.midi, c.from) ?? spellKey(piece, key.midi);
+      const { step, octave, alter } = o.spell?.(key.midi, c.from) ?? spellKey(keyAtBar(piece, parts[0]!.bar), key.midi);
       const spelled = { step, octave, alter: alter as Alter };
       let next = piece;
       let refused: TakeDrop['why'] | null = null;
@@ -206,4 +225,71 @@ export function writeTake(base: EditorPiece, startBar: number, keys: readonly Ta
     }
   }
   return { piece, dropped };
+}
+
+/** Whether a piece can hold the key: one of the piano's. */
+export const holdsKey = (midi: number): boolean => midi >= KEY_LOW && midi <= KEY_HIGH;
+
+/** How long the bars of `range` last, in ticks: a take over them ends there by itself (ft_1_02f.AC11). */
+export function rangeTicks(piece: EditorPiece, range: BarRange): number {
+  return barStartTick(piece, range.to) + barLength(piece, range.to) - barStartTick(piece, range.from);
+}
+
+/**
+ * Bars played again (ft_1_02f.AC11): the take over the bars of `range`, which takes the place of what they held. Only as far as
+ * the take has come, so the bars it has not reached stay as they were when it is stopped early; and only on the staves it has
+ * keys for, so the tune is played again without losing the left hand. A key that starts after the bars is no part of it, a
+ * note held over their end is cut there, and a tie into them from the bar before goes: its note was struck again.
+ */
+export function writePunch(base: EditorPiece, range: BarRange, keys: readonly TakeKey[], o: Omit<TakeOptions, 'until'>): TakeResult {
+  const grid = TAKE_GRID_TICKS[o.grid];
+  const snap = (tick: number) => Math.round(tick / grid) * grid;
+  const until = rangeTicks(base, range);
+  const played = keys.filter((k) => snap(k.down) < until);
+  // a key the piece cannot hold is only counted: it empties no staff, reaches no bar and cuts no note
+  const inside = played.filter((k) => holdsKey(k.midi));
+  const unheld = played.filter((k) => !holdsKey(k.midi)).map((k): TakeDrop => ({ midi: k.midi, down: k.down, why: 'outside the keyboard' }));
+  if (inside.length === 0) return { piece: base, dropped: unheld };
+  const ends = inside.map((k) => Math.max(Math.max(0, snap(k.down)) + grid, snap(k.up ?? o.now)));
+  const reached = placeOfTick(base, range.from, Math.min(until, Math.max(snap(o.now), ...ends)) - 1)?.bar ?? range.to;
+  const hands = [...new Set(inside.map((k) => staffFor(k.midi, o.staff)))];
+  const cleared = clearBars(base, { from: range.from, to: Math.min(range.to, reached) }, hands);
+  const struck = {
+    ...cleared,
+    notes: cleared.notes.map((n) => {
+      if (!n.tieNext || n.bar !== range.from - 1 || !hands.includes(n.hand) || n.start + LENGTH_TICKS[n.length] < barLength(base, n.bar)) return n;
+      const free = { ...n };
+      delete free.tieNext;
+      return free;
+    }),
+  };
+  const taken = writeTake(struck, range.from, inside, { ...o, until });
+  return { piece: taken.piece, dropped: [...unheld, ...taken.dropped] };
+}
+
+/** The tempos a take can be played at, in percent of the piece's own (ft_1_02f.AC12). `AX-3 provisional.` */
+export const TAKE_PERCENTS = [100, 75, 50] as const;
+export type TakePercent = (typeof TAKE_PERCENTS)[number];
+
+/** The tempo a take runs at: `percent` of the piece's, no slower than the click goes. The keys and the click both keep it. */
+export function takeBpm(pieceBpm: number, percent: TakePercent): number {
+  return clampMetronomeBpm((pieceBpm * percent) / 100);
+}
+
+/**
+ * The keys that come after bars played again have ended by themselves (ft_1_02f.AC13): the student often plays on into the next
+ * bar, and that must not start the bars once more over what was just written. Keys only sound until none has been down for
+ * `restMs`; the next key then starts a take.
+ */
+export interface PlayingOn {
+  readonly held: readonly number[];
+  readonly lastMs: number;
+  readonly restMs: number;
+}
+
+/** A key while playing on: what is held now, or null when the key comes after the rest and starts a take. */
+export function playOn(state: PlayingOn, key: { midi: number; down: boolean; atMs: number }): PlayingOn | null {
+  if (key.down && state.held.length === 0 && key.atMs - state.lastMs >= state.restMs) return null;
+  const held = state.held.filter((m) => m !== key.midi);
+  return { ...state, held: key.down ? [...held, key.midi] : held, lastMs: key.atMs };
 }

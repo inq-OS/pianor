@@ -26,7 +26,7 @@ export interface SceneData {
 /** @public */
 export interface Hotspot { readonly id: string; readonly area: Rect; readonly name: StringKey; readonly look: StringKey; readonly place?: PlaceId; /** The game it opens while a character is there (ft_1_87). */ readonly game?: 'ember' }
 /** @public */
-export interface StandingPlace { readonly id: PlaceId; readonly x: number; readonly y: number; readonly facing: Facing; /** default 1 */ readonly scale?: number; /** Whoever is here sits, on a log of the picture (`x`, `y` is the ground under the hip). */ readonly seat?: 'log' }
+export interface StandingPlace { readonly id: PlaceId; readonly x: number; readonly y: number; readonly facing: Facing; /** default 1 */ readonly scale?: number; /** who is here sits: on a log, or on a ledge with the legs over it, seen from the side */ readonly seat?: Seat; /** who is here is seen through the picture: all that stands before its sky covers them */ readonly beyond?: true }
 /** The ground of a scene as its picture shows it: the lines one walks on, how large one is at a height of the picture, and where the ways out leave it. */
 export interface Ground {
   /** Each a line of points (x, y) for the feet; one whose end touches another line meets it. */
@@ -47,6 +47,10 @@ export interface Exit {
   readonly arrow: ExitWay;
 }
 
+/** What a person on a place may sit on; the place's point is then the seat, a log's the ground before it. */
+export const SEATS = ['log', 'ledge'] as const;
+export type Seat = (typeof SEATS)[number];
+
 /** The eight ways an exit's arrow can point, the slanting ones named up or down first. */
 export const EXIT_WAYS = ['left', 'right', 'up', 'down', 'up-left', 'up-right', 'down-left', 'down-right'] as const;
 export type ExitWay = (typeof EXIT_WAYS)[number];
@@ -66,7 +70,8 @@ const standingPlaceSchema = z.strictObject({
   y: z.number().int().min(0),
   facing: facingSchema,
   scale: z.exactOptional(z.number().positive()),
-  seat: z.exactOptional(z.literal('log')),
+  seat: z.exactOptional(z.enum(SEATS)),
+  beyond: z.exactOptional(z.literal(true)),
 });
 
 const groundSchema = z.strictObject({

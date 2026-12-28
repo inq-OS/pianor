@@ -148,6 +148,8 @@ A fat roll with its coil lies on the tall stack, as the map maker's charts lie.
 
 Art review 4 of the repaint (on pass 5 before the answers below, advisory): needs a pass; copy guard clear; the chest's books look like a crooked pile of real books, the stacks stand on the drawn outline, but the music still looks like blocks and no page showed a staff. Answered in that pass: the stacks' pages are written half again as large (`LARGE_HAND`: at that distance five lines 3 cm apart ran into one band), with firmer ruled lines; the slumped pile has three sheets down its stair, each turned its own way, the last curled at its upper corner (it read as one cushion); a pile's side is a tone darker than the page on it, so it stands off the sunlit floor; the roll is paper-coloured, lit along its top, with the sheet wound three times at its end (it read as a pipe); the pale sheet on the chest's lid is gone (it lit the dark corner and looked like a button); the tea table's book is thinner and shows its back; the stacks have no light of their own by night. Left: the piano's book of pieces is still the blue shut book (it is the piano's own and changes when the piano is awake); dawn's light, from review 3. The share of bright, strongly coloured pixels: 3.8% by day, 5.3% at dawn, 7.9% at dusk, 2.0% at night (pass 4: 3.5, 5.1, 7.1, 2.0).
 
+The old teaching books (ft_1_59 rule 8) are painted into the room: fat books stacked crooked on the floor where the middle stack of music stood, so high that the stack runs out of the picture's lower edge (`oldBooks` in `keri/roomSet.ts`, `ROOM.books`), brass bands and a dark title patch on their backs, no words. Under the pointer the top book lies open (their second look, `booksOpen`); a press opens the book. By night they are dark shapes.
+
 What was studied is in the pattern book ([paper and books](../../projects/painter/vocabulary/paper-and-books.md)).
 
 After pass 5 references were gathered to refine the windows and the door. The atlas's rooms with windows and doors (`find --tags indoor,window`, `indoor,door`) were set beside ours at the same size (the windows and door sheet). Pass 6:
@@ -205,7 +207,7 @@ What it asks of our room, and how far it is built (d111, art-direction rule 26);
 | 4. Lines that lean and bow: the walls, the beams, the door, the piano | built: the bent view, leaning things, windows and door, sagging beams (d128; B of three strengths was picked) |
 | 5. A pale stroke along edges that face the light | built on edges that look up (a table's top, a lid, a sill) |
 | 6. Warmer, more saturated walls | built (the grade); the walls are warm where light falls and violet in shade |
-| 7. Heaps and crooked stacks | built (pass 5): three ragged stacks of music by the door, one slumped toward the next, and small crooked books on the chest; a TODO above for more |
+| 7. Heaps and crooked stacks | built (pass 5): two ragged stacks of music by the door, the old teaching books standing in front of them, and small crooked books on the chest; a TODO above for more |
 
 ## From the MI subject studies
 
@@ -227,4 +229,4 @@ What the subject studies of the 1991 game (projects/painter/vocabulary/) find in
 
 **Window**
 
-By day the window sea already matches MI2's dark far band (mi2-bg-2-028, mi2-bg-1-046). Rocks, trees, bushes and outdoor ground do not appear; grass.md's table row for this window (level green stripes) is out of date.
+The window's sky and sea are the island's shared ones (art-direction rule 27). Rocks, trees, bushes and outdoor ground do not appear; grass.md's table row for this window (level green stripes) is out of date.

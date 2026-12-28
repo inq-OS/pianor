@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 2,
+  "id": "accompaniment-patterns",
+  "version": 1,
+  "topic": "H13",
+  "needs": ["G14", "C8", "B3"],
+  "encompasses": [{"from": "H13", "to": "G14", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [48, 55, 52, 55, 36, 48, 52, 55, 43, 48, 52, 55], "marks": [{"from": 0, "to": 3, "kind": "alberti"}, {"from": 4, "to": 11, "kind": "stride"}], "names": "C3 G3 E3 G3 C2 C3 E3 G3 G2 C3 E3 G3", "chords": [1, 1, 1, 1, 1, 3, 1, 3]}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "id": "waltz", "kind": "show", "blocks": [
+      {"type": "staff", "notes": [48, 52, 55, 52, 55, 48, 52, 55, 52, 55], "marks": [{"from": 0, "to": 4, "kind": "waltz"}, {"from": 5, "to": 9, "kind": "waltz"}], "names": "C3 E3 G3 E3 G3 C3 E3 G3 E3 G3", "chords": [1, 2, 2, 1, 2, 2], "measure": "three"}
+    ] },
+    { "id": "waltz-copy", "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.accompany.alberti"},
+      {"type": "staff", "notes": [45, 52, 48, 52], "marks": [{"from": 0, "to": 3, "kind": "alberti"}], "names": "A2 E3 C3 E3"},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "id": "waltz-pitfall", "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.accompany.waltz"},
+      {"type": "staff", "notes": [50, 53, 57, 53, 57], "marks": [{"from": 0, "to": 4, "kind": "waltz"}], "names": "D3 F3 A3 F3 A3", "chords": [1, 2, 2], "measure": "three"},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "pattern", "patterns": ["alberti", "waltz", "stride"]}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [48, 52, 55, 52, 55, 50, 53, 57, 53, 57, 43, 47, 50, 47, 50, 48, 52, 55, 52, 55], "marks": [{"from": 0, "to": 4, "kind": "waltz"}, {"from": 5, "to": 9, "kind": "waltz"}, {"from": 10, "to": 14, "kind": "waltz"}, {"from": 15, "to": 19, "kind": "waltz"}], "names": "C3 E3 G3 E3 G3 D3 F3 A3 F3 A3 G2 B2 D3 B2 D3 C3 E3 G3 E3 G3", "chords": [1, 2, 2, 1, 2, 2, 1, 2, 2, 1, 2, 2], "measure": "three"},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "pattern", "patterns": ["alberti", "waltz", "stride"]}, "count": 6}
+    ] }
+  ]
+}

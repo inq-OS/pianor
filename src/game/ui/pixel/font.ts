@@ -128,6 +128,8 @@ const GLYPHS: Readonly<Record<string, readonly string[]>> = {
   '#': g('.#.#.', '#####', '.#.#.', '.#.#.', '#####', '.#.#.', '.....'),
   // the flat sign, for key names (ft_1_28): the same shape as the flat on the staff, so "B♭" never reads as two letters
   '♭': g('#....', '#....', '#....', '###..', '#..#.', '#.#..', '##...'),
+  // a diminished chord's ring (vii°)
+  '°': g('.##.', '#..#', '#..#', '.##.', '....', '....', '....'),
   // a quarter note, for a tempo (ft_1_36 rule 3: "♩ 80")
   '♩': g('...#.', '...#.', '...#.', '...#.', '.###.', '####.', '.##..'),
   // the beat's note of other meters (d332, core_09.AC74): the dot of a dotted quarter beside its head ("♩·60" in 6/8), a

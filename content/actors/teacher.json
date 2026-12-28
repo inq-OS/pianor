@@ -1,10 +1,62 @@
 {
   "schemaVersion": 1,
   "id": "teacher",
-  "sheet": "teacher",
-  "size": { "w": 32, "h": 64 },
-  "anchor": { "x": 16, "y": 63 },
+  "template": {
+    "features": {
+      "skin": "fair",
+      "hair": "bun",
+      "hairColour": "ash",
+      "nose": "button",
+      "face": "lips",
+      "top": "longcoat",
+      "topColour": "charcoal",
+      "accentColour": "indigo",
+      "bottom": "longskirt",
+      "bottomColour": "soot",
+      "feet": "boots",
+      "feetColour": "black",
+      "neckwear": "scarf",
+      "trimColour": "red",
+      "held": "folder",
+      "heldColour": "gold",
+      "pocket": "metronome",
+      "build": "thin",
+      "height": "tall"
+    }
+  },
+  "size": {
+    "w": 72,
+    "h": 104
+  },
+  "anchor": {
+    "x": 34,
+    "y": 101
+  },
   "states": {
-    "idle": { "frames": 1, "fps": 1, "loop": true }
+    "idle": {
+      "frames": 4,
+      "fps": 3,
+      "loop": true
+    },
+    "talk": {
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    "listen": {
+      "frames": 4,
+      "fps": 2,
+      "loop": true
+    },
+    "play": {
+      "frames": 4,
+      "fps": 3,
+      "loop": true
+    },
+    "walk": {
+      "frames": 6,
+      "fps": 8,
+      "loop": true
+    }
   }
 }

@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { FakeTimers } from '../../../tests/helpers/fakeAudio';
 import { chartFromAbc } from '../../../tests/helpers/charts';
 import type { BandScore } from '../../core/band/score';
+import { ChordPlay } from '../../core/band/chordPlay';
+import { LEAD_RULES } from '../../core/band/following';
+import { TempoMode } from '../../core/judge/tempo';
 import { Transport } from '../../core/transport';
 import { BandPlayer, byJob } from './BandPlayer';
 
@@ -42,6 +45,25 @@ describe('BandPlayer (ft_1_81 rule 16)', () => {
     expect(chords.ons).toEqual([[60, 8000], [61, 12000]]);
     expect(bass.offs[0]).toEqual([36, 6940]);
     expect(tune.ons).toEqual([]);
+  });
+
+  it('core_09.AC113 waits at a fermata until the student plays on, and goes on with that note', () => {
+    const timers = new FakeTimers(), bass = new Recorder(), held = { ...chartFromAbc('C D E !fermata!F | G4 |]'), tempoMap: chart.tempoMap };
+    const transport = new Transport(held, { countInBars: 0 }), mode = new TempoMode(held, transport);
+    transport.start(0);
+    new BandPlayer(byJob({ bass }), { nowMs: () => timers.now }, timers).play(score, transport, false);
+    const press = (midi: number) => mode.handle({ kind: 'on', midi, velocity: 80, timeMs: timers.now, source: 'test' });
+    for (const midi of [60, 62, 64, 65]) {
+      press(midi);
+      timers.advance(1000);
+    }
+    timers.advance(5000);
+    expect(bass.ons.map(([midi]) => midi)).toEqual([36]);
+    press(67);
+    timers.advance(100);
+    expect(bass.ons[1]![0]).toBe(37);
+    expect(bass.ons[1]![1]).toBeGreaterThanOrEqual(9000);
+    expect(bass.ons[1]![1]).toBeLessThan(9100);
   });
 
   it('ft_1_81.AC15 a piece begun by its own first note has the band with it at once', () => {
@@ -123,5 +145,83 @@ describe('BandPlayer (ft_1_81 rule 16)', () => {
     run(9000);
     expect(bass.ons).toHaveLength(2);
     expect(bass.silenced).toBe(2);
+  });
+});
+
+describe('BandPlayer under a student who gives the beat (ft_1_83 rule 7, step 3)', () => {
+  /** The tune of `chart`, and a bass on every half beat of it. */
+  const TICKS = [0, 480, 960, 1440, 1920], halves: BandScore = Array.from({ length: 16 }, (_, i) => ({ job: 'bass' as const, midi: i, velocity: 70, tick: i * 240, end: i * 240 + 240 }));
+  /** Plays the tune with the keys down at `presses`, the clock the student's; when each bass note sounded. */
+  function led(presses: readonly number[], loops = false) {
+    const { band, bass, transport, run } = rig(0), timers = { now: 0 }, mode = new TempoMode(chart, transport, { start: 'firstNote', follow: LEAD_RULES });
+    const at = () => mode.getState().stepIndex;
+    band.play(halves, transport, loops, halves, () => ({ played: TICKS[at() - 1] ?? null, awaited: TICKS[at()] ?? null }));
+    const until = (ms: number) => { for (; timers.now < ms; timers.now += 10) { run(10); mode.advance(timers.now + 10); } };
+    presses.forEach((ms, i) => {
+      until(ms);
+      mode.handle({ kind: 'on', midi: chart.notes[i]!.midi, velocity: 80, timeMs: ms, source: 'test' });
+      band.beat();
+    });
+    until(presses.at(-1)! + 6000);
+    return new Map(bass.ons);
+  }
+
+  it('ft_1_83.AC8 sounds with the student\'s key, however late or early it comes, and waits for it as long as it takes', () => {
+    const presses = [1000, 1900, 3100, 7000, 7700], heard = led(presses);
+    presses.forEach((ms, i) => expect(Math.abs(heard.get(i * 2)! - ms)).toBeLessThanOrEqual(20));
+    // the half beat before the long wait is played, nothing after it
+    expect(heard.get(5)!).toBeLessThan(4000);
+  });
+
+  it('ft_1_83.AC8 takes up the pace of the student between the keys, and plays on by itself after the last', () => {
+    const presses = [1000, 1700, 2400, 3100, 3800], heard = led(presses);
+    // half of the gap just played, 350 ms; the tune's own tempo would give 500
+    expect(heard.get(7)! - presses[3]!).toBeLessThan(400);
+    expect(heard.get(7)! - presses[3]!).toBeGreaterThan(300);
+    expect([...heard.keys()]).toEqual(Array.from({ length: 16 }, (_, i) => i));
+  });
+
+  it('ft_1_83.AC8 leaves out what the student has gone past', () => {
+    expect(led([1000, 1100, 2100, 3100, 4100]).has(1)).toBe(false);
+  });
+
+  it('ft_1_83.AC9 goes on with other notes from where it is, and plays none of what it handed over again', () => {
+    const { band, bass, chords, transport, run } = rig(0), other = score.map((n) => ('job' in n ? { ...n, midi: n.midi + 12 } : n));
+    band.play(score, transport, false);
+    transport.start(0);
+    run(100);
+    expect(bass.ons.map(([midi]) => midi)).toEqual([36]);
+    band.revise(other, 0);
+    run(20000);
+    expect(bass.ons.map(([midi]) => midi)).toEqual([36, 49]);
+    expect(chords.ons.map(([midi]) => midi)).toEqual([72, 73]);
+  });
+
+  it.each([['long after its time', 5000], ['a little late', 2100], ['a little early', 1950]])('ft_1_83.AC9 a chord of one finger, given %s, has the band with it once and on the new chord, though it waits for more fingers first', (_, second) => {
+    const { band, bass, transport, run } = rig(0), hand = new ChordPlay([2000, 2000]), from = [0, 960], timers = { now: 0 };
+    const under = () => [0, 480, 960, 1440].map((tick) => ({ job: 'bass' as const, midi: tick / 480 + (hand.keys[tick < 960 ? 0 : 1]![0] ?? 100), velocity: 70, tick, end: tick + 480 }));
+    const at = (place: number | null) => (place === null ? null : from[place]!);
+    band.play(under(), transport, false, under(), () => ({ played: at(hand.lead.played), awaited: at(hand.lead.awaited) }));
+    const step = (ms: number) => {
+      for (; timers.now < ms; timers.now += 10) {
+        run(10);
+        const taken = hand.take(timers.now + 10);
+        if (!taken) continue;
+        if (!transport.started) transport.startAtTick(from[taken.place]!, timers.now + 10);
+        transport.follow(from[taken.place]!, timers.now + 10, taken.rate);
+        band.revise(under(), from[taken.place]!);
+        band.beat();
+      }
+    };
+    hand.press(36, 0);
+    step(second);
+    hand.press(48, second);
+    step(second + 4000);
+    expect(bass.ons.map(([midi]) => midi)).toEqual([36, 37, 50, 51]);
+    expect(bass.ons[2]![1] - second).toBeLessThanOrEqual(90);
+  });
+
+  it('ft_1_83.AC8 begins no new lap before the student does', () => {
+    expect([...led([1000, 2000, 3000, 4000, 5000], true).entries()].filter(([, ms]) => ms > 9000)).toEqual([]);
   });
 });

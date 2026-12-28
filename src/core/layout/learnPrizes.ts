@@ -25,6 +25,36 @@ export const PRIZE = {
   clefBox: { w: 2.6, h: 7 },
 } as const;
 
+/** The ticks of a piece's plays: circles in rows of `perRow`, this far apart, each a place for one play (staff spaces). */
+export const PLAY_TICKS = { r: 0.72, pitch: 1.62, perRow: 3 } as const;
+
+/** One play's place: done (a tick in it), or the next one asked (`next`), or a later one. */
+export interface PlayTick {
+  readonly x: number;
+  readonly y: number;
+  readonly r: number;
+  /** `tomorrow`: counted on another day only, one a day, and today's is done. */
+  readonly state: 'done' | 'next' | 'later' | 'tomorrow';
+}
+
+/**
+ * The plays of a whole piece as circles to tick (ft_1_31 rule 8), in the prizes' column whose right edge is at `right`, clear
+ * under the tallest the column gets (a chunk's quarters), so they never move as the prizes change. With them the box round them all.
+ */
+export function playTicks(staffSpace: number, right: number, plays: { readonly done: number; readonly of: number; readonly tomorrow?: boolean }): { ticks: PlayTick[]; box: { x: number; y: number; w: number; h: number } } {
+  const S = staffSpace, { r, pitch, perRow } = PLAY_TICKS;
+  const cx = right - (PRIZE.room * S) / 2, columns = Math.min(perRow, plays.of), rows = Math.ceil(plays.of / perRow);
+  const top = (PRIZE.top + PRIZE.clefBox.h * PRIZE.clefScale + PRIZE.gap + PRIZE.stem + 3 * PRIZE.step + PRIZE.headRy + PRIZE.gap + r) * S;
+  const ticks = Array.from({ length: plays.of }, (_, i): PlayTick => ({
+    x: cx + ((i % perRow) - (columns - 1) / 2) * pitch * S,
+    y: top + Math.floor(i / perRow) * pitch * S,
+    r: r * S,
+    state: i < plays.done ? 'done' : plays.tomorrow ? 'tomorrow' : i === plays.done ? 'next' : 'later',
+  }));
+  const w = ((columns - 1) * pitch + 2 * r) * S, h = ((rows - 1) * pitch + 2 * r) * S;
+  return { ticks, box: { x: cx - w / 2, y: top - r * S, w, h } };
+}
+
 export interface PrizeGlyph {
   kind: ChunkNote | 'clef';
   /** A bar's quarter, a chunk's note, or the piece's clef; `index` is the bar in its chunk, the chunk, or 0. */
@@ -52,7 +82,8 @@ export interface PrizeColumn {
  * the top of the sheet (y 0) down, for a staff of `staffSpace`.
  */
 export function prizeColumn(staffSpace: number, right: number, rewards: LearnRewards, focus: PrizeFocus): PrizeColumn {
-  if (rewards.chunks.length === 0) return { glyphs: [], stem: null };
+  // a whole song has no chunks to earn, only its clef (ft_1_36 rule 15)
+  if (rewards.chunks.length === 0 && rewards.piece === null && !focus.clef) return { glyphs: [], stem: null };
   const S = staffSpace;
   const cx = right - (PRIZE.room * S) / 2;
   const glyphs: PrizeGlyph[] = [];
@@ -61,6 +92,7 @@ export function prizeColumn(staffSpace: number, right: number, rewards: LearnRew
   const h = PRIZE.clefBox.h * PRIZE.clefScale * S;
   const clefTop = PRIZE.top * S;
   glyphs.push({ kind: 'clef', role: 'piece', index: 0, medal: rewards.piece, lit: focus.clef, x: cx - w / 2, y: clefTop, box: { x: cx - w / 2 - 0.6 * S, y: clefTop - 0.4 * S, w: w + 1.2 * S, h: h + 0.8 * S } });
+  if (rewards.chunks.length === 0) return { glyphs, stem: null };
   let y = clefTop + h + PRIZE.gap * S;
   // heads stacked a step apart from the lowest up, every second one on the other side of the stem, as in a chord of seconds
   const headBox = (x: number, hy: number, rx: number) => ({ x: x - rx - 0.25 * S, y: hy - PRIZE.headRy * S - 0.25 * S, w: 2 * rx + 0.5 * S, h: 2 * PRIZE.headRy * S + 0.5 * S });

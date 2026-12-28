@@ -26,10 +26,10 @@ export const TEMPLATE_STATES: Readonly<Record<ActorState, TemplateState>> = {
     fps: 6,
     loop: true,
     frames: () => [
-      { mouth: 'open', near: { at: [5, -9], bend: -1 } },
-      { mouth: 'shut', near: { at: [6, -8], bend: -1 }, headFwd: 0.9 },
-      { mouth: 'round', near: { at: [7, -6], bend: -1 } },
-      { mouth: 'shut', near: { at: [5.5, -9], bend: -1 }, brows: 'up' },
+      { mouth: 'open', near: { at: [10, -8], bend: -1 } },
+      { mouth: 'shut', near: { at: [11, -7], bend: -1 }, headFwd: 0.9 },
+      { mouth: 'round', near: { at: [12, -5], bend: -1 } },
+      { mouth: 'shut', near: { at: [10.5, -8], bend: -1 }, brows: 'up' },
     ],
   },
   listen: {
@@ -53,7 +53,13 @@ export const TEMPLATE_STATES: Readonly<Record<ActorState, TemplateState>> = {
             { holding: 'play', lean: 0.2, sway: 0, eyes: 'shut' },
             { holding: 'play', lean: 1.0, bob: -0.4, sway: -0.5, eyes: 'shut', brows: 'up' },
           ]
-        : [],
+        : look.held === 'guitar'
+          // bent over the strings, the eyes on the hand at the neck
+          ? [{ holding: 'play', eyes: 'down' }, { holding: 'play', eyes: 'down', headFwd: 1 }, { holding: 'play', eyes: 'shut', headFwd: 1, headDy: -0.5 }, { holding: 'play', eyes: 'down' }]
+          : look.held === 'accordion'
+            // the bellows drawn out and pressed in again, the head bent to it
+            ? [{ holding: 'play', sway: 0, eyes: 'down' }, { holding: 'play', sway: 1.6, headFwd: 0.9 }, { holding: 'play', sway: 3, eyes: 'shut', headFwd: 1, headDy: -0.5, bob: -0.4 }, { holding: 'play', sway: 1.6, eyes: 'down' }]
+            : [],
   },
   walk: {
     fps: 8,
@@ -74,8 +80,8 @@ export const TEMPLATE_STATES: Readonly<Record<ActorState, TemplateState>> = {
           farFoot: [-Math.sin(t) * stride - 0.2 * size, farUp],
           nearToe: nearUp > 0.5 ? -0.8 : 0,
           farToe: farUp > 0.5 ? -0.8 : 0,
-          near: { at: [(-Math.sin(t) * 4.5 + 2) * size, -reach * 0.86], bend: -1 },
-          far: { at: [(Math.sin(t) * 4.5 + 1.5) * size, -reach * 0.86], bend: -1 },
+          near: { at: [(-Math.sin(t) * 6 + 2) * size, -reach * 0.86], bend: -1 },
+          far: { at: [(Math.sin(t) * 6 + 2) * size, -reach * 0.86], bend: -1 },
         };
       }),
   },

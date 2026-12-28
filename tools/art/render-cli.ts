@@ -5,7 +5,7 @@ import { pngBytes } from './png.ts';
 import { KIT_FAMILIES, type KitFamily } from '../../src/game/ui/pixel/keri/kit/kit.ts';
 import { kitSheet } from './kitSheet.ts';
 import { letteringSheet } from './letteringSheet.ts';
-import { figureSheet } from './figureSheet.ts';
+import { figureSheet, partsSheet, posesSheet } from './figureSheet.ts';
 import { PICTURES } from './pictures.ts';
 import { UI_SHEETS, uiSheet, type UiSheet } from './stripSheet.ts';
 import { errandExports, errandMock } from './errandSheet.ts';
@@ -29,7 +29,9 @@ import { join } from 'node:path';
  * `npm run art:render -- lettering [file]` paints the display lettering's sample sheet at 1920 x 1080 (`letteringSheet.ts`, d321).
  *
  * `npm run art:render -- figures [hour] [file] [zoom]` paints the template character's sheet: the sample people in every
- * state and a row of generated islanders (`figureSheet.ts`, d144); its zoom defaults to 3.
+ * state and a row of generated islanders (`figureSheet.ts`, d144); its zoom defaults to 3. `figures poses` and
+ * `figures parts` paint everyone near the viewer, in every pose and cut into head, shoulders, hands, legs and feet, to be
+ * checked by the `draw-people` skill; their zoom defaults to 1 and 2.
  *
  * `npm run art:render -- errands <room|desk|kit|board> [hour] [visitor] [file] [zoom]` paints errands from home (ft_Y_17) on a mock
  * screen (`errandSheet.ts`): the room with a visitor in the doorway and the list open, or every picture of the feature;
@@ -85,11 +87,12 @@ if (name === 'ui') {
 }
 // the kit's sheet takes a family before the hour: `kit stones night`
 const family = name === 'kit' && KIT_FAMILIES.includes(args[0] as KitFamily) ? args.shift() : undefined;
-const [hour = 'day', file, zoom = name === 'kit' || name === 'figures' ? '3' : '1'] = args;
+const near = name === 'figures' && (args[0] === 'poses' || args[0] === 'parts') ? args.shift() : undefined;
+const [hour = 'day', file, zoom = near === 'parts' ? '2' : near ? '1' : name === 'kit' || name === 'figures' ? '3' : '1'] = args;
 const paint = name === 'kit' ? (phase: SkyPhase) => kitSheet(phase, family) : PICTURES[name];
 if (name === 'figures' && SKY_PHASES.includes(hour as SkyPhase)) {
-  const sheet = figureSheet(hour as SkyPhase);
-  const out = file ?? `test-logs/art/figures-${hour}.png`;
+  const sheet = (near === 'poses' ? posesSheet : near === 'parts' ? partsSheet : figureSheet)(hour as SkyPhase);
+  const out = file ?? `test-logs/art/${['figures', near, hour].filter(Boolean).join('-')}.png`;
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, pngBytes(sheet, Number(zoom)));
   console.log(`${out}: ${sheet.width} x ${sheet.height} fine pixels at ${zoom}x, ${sheet.palette.length - 1} colours`);
@@ -98,7 +101,7 @@ if (name === 'figures' && SKY_PHASES.includes(hour as SkyPhase)) {
 if (!paint || !SKY_PHASES.includes(hour as SkyPhase)) {
   console.error(`usage: npm run art:render -- <${Object.keys(PICTURES).join('|')}> [${SKY_PHASES.join('|')}] [file.png] [zoom]`);
   console.error(`       npm run art:render -- kit [${KIT_FAMILIES.join('|')}] [${SKY_PHASES.join('|')}] [file.png] [zoom]`);
-  console.error(`       npm run art:render -- figures [${SKY_PHASES.join('|')}] [file.png] [zoom]`);
+  console.error(`       npm run art:render -- figures [poses|parts] [${SKY_PHASES.join('|')}] [file.png] [zoom]`);
   process.exit(2);
 }
 const started = Date.now();

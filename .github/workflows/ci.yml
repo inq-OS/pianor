@@ -10,8 +10,8 @@ name: CI
 #     check job, and so the merge, waits for them; a failed part runs a second time on a new machine (rerun-browser.yml),
 #     and with the label taken off the check passes without them
 #   - label `ci:visual` on a pull request: also the screenshot tests alone (the visual area)
-#   Adding a label and editing the description are handled by pr-events.yml, so this workflow never makes a run whose
-#   check job is skipped: on the pull request, "CI / check" is always the result of the last push.
+#   Adding a label and editing the description are handled by pr-events.yml, so this workflow runs for a push alone: on the
+#   pull request, "CI / check" is always the result of the last push, skipped when everything it needs passed.
 #   - nightly on main and a manual run: everything, every area (no push to main runs CI; pull requests run the browser
 #     tests only with a label, so the nightly run is what catches a merge that broke one; a red one is fixed first)
 on:
@@ -43,7 +43,12 @@ jobs:
     # not always(): the check of a run that a new push replaced would still queue for a machine, and the new push waits for it.
     # In a cancelled run GitHub marks this job cancelled, not skipped, so it never counts as passed; and a needed job that ran
     # out of time does not make the run cancelled, so the check is still started (both tried on a pull request, d090), and fails.
-    if: ${{ !cancelled() && !github.event.pull_request.draft }}
+    # When everything passed there is nothing left to judge: the job is skipped, which takes no machine, and GitHub counts a
+    # skipped required check as passed, also when a rerun turned a red run green (tried on a branch).
+    if: >-
+      !cancelled() && !github.event.pull_request.draft &&
+      !(needs.static.result == 'success' && needs.unit.result == 'success' &&
+      (needs.browser.result == 'success' || needs.browser.result == 'skipped'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -104,21 +109,22 @@ jobs:
         run: node --experimental-strip-types --no-warnings tools/ci/branch-name-cli.ts
       # No package's install script runs in the job that holds the private list secret.
       - run: npm ci --ignore-scripts
+      - uses: ./.github/actions/paintings
+        if: env.CODE == 'true'
       - name: Known vulnerabilities in the shipped dependencies (SEC-17, docs/home-network-security.md)
         run: npm audit --omit=dev --audit-level=high
       - run: npm run typecheck
         if: env.CODE == 'true'
       - run: npm run lint
         if: env.CODE == 'true'
-      - name: Static analysis (type-aware lint, unused code, duplication; docs/architecture/static-analysis.md)
+      # The longest tests: the scan cleaner on whole pages, simulated players over every level, the generator, the characters'
+      # voices over their whole range, and the sweeps of the note loop, the auto-player and the exchanges over the book. The unit
+      # tests, with a third of their time in these few files, were what every pull request waited for.
+      # The static analysis (type-aware lint, unused code, duplication; docs/architecture/static-analysis.md) is one long run
+      # on one core, so it goes beside them.
+      - name: The longest tests (without coverage), beside the static analysis
         if: env.CODE == 'true'
-        run: npm run analyze
-      # The scan cleaner's pixel loops on real and drawn pages: about 20 seconds as they are, near five minutes under coverage,
-      # which they barely add to (tools/import/clean.ts is covered by its own tests), so they run here without it, beside the
-      # unit tests rather than after them.
-      - name: Scan cleaner on real and drawn pages (without coverage)
-        if: env.CODE == 'true'
-        run: npm run test:scans
+        run: bash tools/ci/side-by-side.sh "npm run test:long" "npm run analyze"
       - name: Docs check (the private list is checked in privacy.yml)
         run: npm run docs:check
       - name: Docs touched with the change (a pull request that changes src/core, tools or the curriculum)
@@ -146,12 +152,14 @@ jobs:
           AT_PUSH: ${{ join(github.event.pull_request.labels.*.name, ' ') }}
         run: bash tools/ci/browser-labels.sh
 
-  # The unit and property tests with the coverage gate, the longest step, in a job of their own beside the static checks.
+  # The unit and property tests, the longest step, in a job of their own beside the static checks. The coverage gate counts in the
+  # nightly and manual runs: counting made the tests every pull request waits for nearly twice as long, and says nothing about
+  # whether they pass (d090).
   unit:
     name: unit tests
     if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60 # at night with the coverage count, which takes about half an hour
     outputs:
       e2e: ${{ steps.labels.outputs.e2e }}
       visual: ${{ steps.labels.outputs.visual }}
@@ -169,9 +177,9 @@ jobs:
         run: node --experimental-strip-types --no-warnings tools/ci/code-changed-cli.ts
       - run: npm ci --ignore-scripts
         if: env.CODE == 'true'
-      - name: Unit and property tests, with the coverage gate on src/core and tools (the art rules run in their own job)
+      - name: Unit and property tests (the art rules run in their own job; the coverage gate counts at night)
         if: env.CODE == 'true'
-        run: npm run test:coverage
+        run: npm run ${{ github.event_name == 'pull_request' && 'test:unit' || 'test:coverage' }}
       # Last, so that a label added while this job ran counts; the static checks and the unit tests both read, and one yes is enough.
       - name: Are the browser tests asked for
         id: labels
@@ -245,21 +253,6 @@ jobs:
         if: env.MUSIC == 'true'
       - run: npm run autoplay:check
         if: env.MUSIC == 'true'
-      # The change report (ft_1_57.AC19): the grades' accuracy, finished share and XP on the base beside this branch, in the
-      # job summary, so a change in how the game judges or pays shows even when nothing fails. The base runs from its own
-      # worktree with this checkout's packages; a base whose sweep has no --json yet gives the branch alone.
-      - name: Auto-player grades beside the base (job summary)
-        if: env.MUSIC == 'true' && github.event_name == 'pull_request'
-        # a report, never a gate: a step that cannot sweep the base or the branch leaves the job green
-        continue-on-error: true
-        env:
-          PR_BASE: ${{ github.base_ref }}
-        run: |
-          npm run -s autoplay:grades -- --json /tmp/grades-head.json > /dev/null || echo 'the branch sweep reported findings (the check above lists them)'
-          git worktree add --detach /tmp/base "origin/$PR_BASE"
-          ln -s "$PWD/node_modules" /tmp/base/node_modules
-          (cd /tmp/base && npx tsx tools/analysis/autoplay-sweep-cli.ts --runs 10 --json /tmp/grades-base.json > /dev/null) || true
-          npx tsx tools/analysis/grade-change-cli.ts /tmp/grades-base.json /tmp/grades-head.json >> "$GITHUB_STEP_SUMMARY"
 
   # The browser jobs (browser-tests.yml): on a pull request with a ci: label once the quick checks passed (failed ones skip
   # them; rerunning the failed jobs or a new push brings them back), and in the nightly and manual runs whatever those say.
@@ -275,6 +268,9 @@ jobs:
       needs.static.outputs.visual == 'true' || needs.unit.outputs.visual == 'true')) ||
       (github.event.pull_request.draft && (contains(github.event.pull_request.labels.*.name, 'ci:e2e') ||
       contains(github.event.pull_request.labels.*.name, 'ci:visual'))))
+    permissions:
+      contents: read
+      pull-requests: write # a failed test is told on the pull request at once
     uses: ./.github/workflows/browser-tests.yml
     with:
       full: ${{ github.event_name != 'pull_request' }}

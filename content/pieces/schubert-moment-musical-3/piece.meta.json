@@ -1,0 +1,106 @@
+{
+  "id": "schubert-moment-musical-3",
+  "title": "Moment musical in F minor",
+  "titles": {
+    "et": "Muusikaline moment f-moll"
+  },
+  "composer": "Franz Schubert",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The hop begins",
+      "bars": [
+        1,
+        2
+      ]
+    },
+    {
+      "name": "On tiptoe",
+      "bars": [
+        3,
+        10
+      ]
+    },
+    {
+      "name": "Again",
+      "bars": [
+        11,
+        18
+      ]
+    },
+    {
+      "name": "In A flat",
+      "bars": [
+        19,
+        26
+      ]
+    },
+    {
+      "name": "In A flat again",
+      "bars": [
+        27,
+        34
+      ]
+    },
+    {
+      "name": "Big chords",
+      "bars": [
+        35,
+        42
+      ]
+    },
+    {
+      "name": "Big chords again",
+      "bars": [
+        43,
+        50
+      ]
+    },
+    {
+      "name": "On tiptoe, softer",
+      "bars": [
+        51,
+        58
+      ]
+    },
+    {
+      "name": "Farther off",
+      "bars": [
+        59,
+        64
+      ]
+    },
+    {
+      "name": "Fading in the sun",
+      "bars": [
+        65,
+        78
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "f-minor",
+    "two-four",
+    "ornaments",
+    "leaps",
+    "two-voices",
+    "two-hands"
+  ],
+  "source": "Franz Schubert (1797-1828), Moment musical Op. 94 No. 3, D. 780 (1823), public domain; from the public-domain typesetting of the Mutopia Project (SchubertF/D780/MomentsNo3, after Sauer & Leidersdorf, Vienna 1827), converted by our own script and equal note for note to its MIDI file; the loud and soft marks partly ours; the finger numbers ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "format": "musicxml",
+      "file": "schubert-moment-musical-3.xml"
+    }
+  }
+}

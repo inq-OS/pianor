@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 2,
+  "id": "slash-chords",
+  "version": 1,
+  "topic": "G13",
+  "needs": ["G3", "B4"],
+  "encompasses": [{"from": "G13", "to": "G3", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [48, 60, 64, 67, 52, 60, 64, 67, 43, 60, 64, 67, 43, 65, 69, 72], "marks": [{"from": 0, "to": 3, "kind": "slash"}, {"from": 4, "to": 7, "kind": "slash"}, {"from": 8, "to": 11, "kind": "slash"}, {"from": 12, "to": 15, "kind": "slash"}], "names": "C3 C4 E4 G4 E3 C4 E4 G4 G2 C4 E4 G4 G2 F4 A4 C5", "chords": [4, 4, 4, 4]}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.slash.pitfall"},
+      {"type": "staff", "notes": [43, 65, 69, 72, 53, 67, 71, 74], "marks": [{"from": 0, "to": 3, "kind": "slash"}, {"from": 4, "to": 7, "kind": "slash"}], "names": "G2 F4 A4 C5 F3 G4 B4 D5", "chords": [4, 4]},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "slash"}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [45, 60, 64, 69, 43, 60, 64, 69, 41, 60, 65, 69, 43, 60, 65, 69, 48, 60, 64, 67], "marks": [{"from": 0, "to": 3, "kind": "slash"}, {"from": 4, "to": 7, "kind": "slash"}, {"from": 8, "to": 11, "kind": "slash"}, {"from": 12, "to": 15, "kind": "slash"}, {"from": 16, "to": 19, "kind": "slash"}], "names": "A2 C4 E4 A4 G2 C4 E4 A4 F2 C4 F4 A4 G2 C4 F4 A4 C3 C4 E4 G4", "chords": [4, 4, 4, 4, 4]},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "slash"}, "count": 9}
+    ] }
+  ]
+}

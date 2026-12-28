@@ -9,7 +9,7 @@ The auto-player's check (ft_1_57 rule 9, d349) imports each piece as the game wo
 
 1. **Add the element's bar to `ELEMENTS`** in `tools/analysis/madePieces.ts` (one 4/4 bar in sixteenths, first voice starting and ending on c): the check then plays it alone in each hand and paired with every other element, at once and tied. Then **write a small piece that uses the element** (a few bars, both hands where it matters) as a unit test in `src/core/autoplay/elements.test.ts` or the judge's `src/core/judge/elements.*.test.ts`, and run `sweep` on `playedCharts` of it: no finding. Write it failing first when it guards a bug.
 2. **Run the check on real pieces** that hold the element, as one background task:
-   - `npm run autoplay:check`: every bundled and corpus piece (what CI runs, with the exchange's answers, the tug's phrases, looped sections, made pairs and made pieces, about 2.5 minutes on 4 cores; `npm run check` already plays the pieces the branch touches);
+   - `npm run autoplay:check`: every bundled and corpus piece (what CI runs, with the exchange's answers, a trainer's phrases, looped sections, made pairs and made pieces, about 2.5 minutes on 4 cores; `npm run check` already plays the pieces the branch touches);
    - `npx tsx tools/analysis/autoplay-sweep-cli.ts --check --runs 2 <folders or .mxl/.musicxml/.ly files>`: any other pieces, such as the importer's test set in `/mnt/project-files/import-tests/`.
 3. **Read the findings** (the command exits 1 when there are any):
    - `stall`: a chart never reached its end: the judge waits for something the player cannot give, or the time ran out. A rules bug.
@@ -20,7 +20,8 @@ The auto-player's check (ft_1_57 rule 9, d349) imports each piece as the game wo
    - `crash`: the rules threw, or a learning step would not slice.
    - "files not played": the piece did not import. That is the importer's to fix, not a play finding.
 4. **Start from the repro:** the check writes its first findings, each cut to the smallest section that still shows it, as ready unit tests in `test-logs/autoplay-repro/`. Copy one into `src/core/autoplay/`, name it for the behaviour, and fix until it passes.
-5. **Fix the cause, never the finding:** a fault in the player model is fixed in `src/core/autoplay` with its own test, so every later check stands on it.
-6. **Say it in the PR:** the command run, the number of pieces and charts, and the findings or "no findings".
+5. **A change to judging, scoring or XP:** `npm run autoplay:grades` prints how the players of every grade fare on `origin/main` beside your branch (about a minute); say in the PR whether each marked move is meant.
+6. **Fix the cause, never the finding:** a fault in the player model is fixed in `src/core/autoplay` with its own test, so every later check stands on it.
+7. **Say it in the PR:** the command run, the number of pieces and charts, and the findings or "no findings".
 
 What it does not see: how the staff draws the element (screenshots and the staff's own tests), and real hands on the EZ-220 (needs human).

@@ -31,4 +31,13 @@ describe('the band of the keys within reach', () => {
     const wide = reachBands(layout, chart, { low: 65, high: 71 })[1]!;
     expect(wide.h - bands[1]!.h).toBeCloseTo(layout.staffSpace / 2);
   });
+
+  it('ft_1_72.AC3 reaches to its outer key as each line writes it, a D sharp in one and an E flat in the other', () => {
+    const [sharp, flat] = [{ step: 'D', alter: 1, octave: 4 }, { step: 'E', alter: -1, octave: 4 }] as const;
+    const plain = chartWith([60, 63, 64, 60, 60, 63, 64, 60].map((midi, i) => ({ tick: i * 480, dur: 480, midi })));
+    const twice = { ...plain, notes: plain.notes.map((n, i) => (n.midi === 63 ? { ...n, spelling: i < 4 ? sharp : flat } : n)) };
+    const page = layoutStaff(twice, { viewport: { width: 700, height: 500 }, barsPerLine: 1 }), both = reachBands(page, twice, { low: 63, high: 64 });
+    for (const [note, s] of [[1, 0], [5, 1]] as const) expect(page.notes[note]!.y).toBeLessThan(both[s]!.y + both[s]!.h);
+    expect(both[0]!.h - both[1]!.h).toBeCloseTo(page.staffSpace / 2);
+  });
 });

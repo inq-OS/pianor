@@ -19,17 +19,13 @@ async function finish(page: Page, title: string, midis: number[]): Promise<void>
 }
 
 
-/**
- * The piece's level is written on its card when the card has room: a card on the left page, with the bookmarks' margin, has none (ft_1_12
- * TODO), so a piece there is asked for its level in its record instead of its card.
- */
-async function levelOnCard(page: Page, title: string): Promise<void> {
-  const left = await page.evaluate((name) => {
-    const menu = window.__game.scene.getScene('menu') as unknown as { px: { width: number }; pieceButtons: { options: { label: string }; rect: { x: number } }[] };
-    return menu.pieceButtons.find((b) => b.options.label === name)!.rect.x < menu.px.width / 2;
-  }, title);
-  if (!left) expect(await sceneTexts(page, 'menu')).toEqual(expect.arrayContaining(['Rank 2']));
-  else expect((await progress(page)).pieceXp).toBeGreaterThan(0);
+/** The played piece's level stands on its card, whichever page of the book the card is on. */
+async function levelOnCard(page: Page): Promise<void> {
+  const written = await page.evaluate(() => {
+    const menu = window.__game.scene.getScene('menu') as unknown as { root: { list: { name: string; text?: string }[] } };
+    return menu.root.list.filter((o) => o.name === 'pieceLevel').map((o) => o.text);
+  });
+  expect(written).toEqual(['Level 2']);
 }
 
 test.describe('earning XP and levels', () => {
@@ -38,7 +34,7 @@ test.describe('earning XP and levels', () => {
     expect(await progress(page)).toMatchObject({ xp: 0, level: 1, name: 'TUVI' });
     await finish(page, 'Little Steps', LITTLE_STEPS);
     const texts = await sceneTexts(page, 'results');
-    expect(texts).toEqual(expect.arrayContaining(['+70 XP', 'Rank 2   20 / 100 XP']));
+    expect(texts).toEqual(expect.arrayContaining(['+70 XP', 'Level 2   20 / 100 XP']));
     expect(texts).not.toContain('First time bonus'); // no breakdown of the XP
     const after = await progress(page);
     expect(after).toMatchObject({ level: 1, attempts: 1, pieceXp: 70 });
@@ -57,14 +53,14 @@ test.describe('earning XP and levels', () => {
     await clickButton(page, 'results', await bandAction(page, 'results', 1)); // More pieces
     await waitForScene(page, 'menu');
     await showMenuPageWith(page, 'Little Steps');
-    await levelOnCard(page, 'Little Steps'); // the card's piece level (the player's is in the room, ft_1_20.AC13)
+    await levelOnCard(page); // the card's piece level (the player's is in the room, ft_1_20.AC13)
     // the level is never written over the card's small buttons nor the left page's bookmarks, in the two-page book either
     const overlaps = await page.evaluate(() => {
       type Rect = { x: number; y: number; width: number; height: number };
       type Small = Map<string, { rect: Rect }>;
-      const menu = window.__game.scene.getScene('menu') as unknown as { root: { list: (Rect & { text?: string })[] }; starsButtons: Small; partsButtons: Small; hideButtons: Small; pinButtons: Small; bookmarkButtons: Small };
+      const menu = window.__game.scene.getScene('menu') as unknown as { root: { list: (Rect & { name: string })[] }; starsButtons: Small; partsButtons: Small; hideButtons: Small; pinButtons: Small; bookmarkButtons: Small };
       const small = [menu.starsButtons, menu.partsButtons, menu.hideButtons, menu.pinButtons, menu.bookmarkButtons].flatMap((m) => [...m.values()].map((b) => b.rect));
-      const levels = menu.root.list.filter((o) => o.text === 'Rank 2');
+      const levels = menu.root.list.filter((o) => o.name === 'pieceLevel');
       if (small.length === 0) return -1;
       return levels.flatMap((l) => small.filter((r) => l.x < r.x + r.width && r.x < l.x + l.width && l.y < r.y + r.height && r.y < l.y + l.height)).length;
     });
@@ -102,7 +98,7 @@ test.describe('saves', () => {
     await toPieceList(page);
     expect(await progress(page)).toEqual(before);
     await showMenuPageWith(page, 'Little Steps');
-    await levelOnCard(page, 'Little Steps'); // the piece's level on its card
+    await levelOnCard(page); // the piece's level on its card
     expectNoErrors(errors);
   });
 

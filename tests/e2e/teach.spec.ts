@@ -4,13 +4,13 @@ import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { activeScenes, clickButton, expectNoErrors, letGameRun, loudnessesOf, openGame, playWithVirtualPiano, sceneButton, waitForScene, type PageErrors } from './helpers';
 
-interface TalkState { showing: 'line' | 'student' | 'choices'; node: string }
+interface TalkState { showing: 'line' | 'student' | 'choices'; node: string; line: string }
 interface Teach { who: 'character' | 'student' | null; piece: string; level: number; tries: boolean[]; outcome?: 'heard' | 'notYet'; saying: string | null; closing: boolean; staff: boolean; notFirst: number[]; nudging: boolean }
 
 const knoll = 'knoll';
 const teach = (page: Page) => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { teachState: Teach | null }).teachState, knoll);
 const talk = (page: Page) => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { talkState: TalkState | null }).talkState, knoll);
-const endPhrase = (page: Page) => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { endTugPhrase(): void }).endTugPhrase(), knoll);
+const endPhrase = (page: Page) => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { endPhrase(): void }).endPhrase(), knoll);
 const taughtOn = (page: Page) => page.evaluate(async () => {
   const { profiles } = window.__game.registry.get('context');
   const world = (await profiles.worldOf(profiles.profile.id)) as { met: Record<string, { taughtOn?: Record<string, string> }> };
@@ -62,10 +62,10 @@ test.describe('Puuvaim teaches his phrase in the knoll (ft_1_22.AC3)', () => {
     expect(await loudnessesOf(page, knoll, 'teach')).toBeGreaterThan(1);
     // the fact is the count (d312): the staff shows the wrong keys
     const missed = await tryIt(page, MISSED);
-    expect(missed).toMatchObject({ tries: [false], saying: '13/26' });
+    expect(missed).toMatchObject({ tries: [false], saying: '✓13/26' });
     // the staff marks the thirteen notes found only after a wrong key, not every note as right
     expect(missed.notFirst).toHaveLength(13);
-    expect(await tryIt(page, TUNE)).toMatchObject({ tries: [false, true], outcome: 'heard', saying: '26/26' });
+    expect(await tryIt(page, TUNE)).toMatchObject({ tries: [false, true], outcome: 'heard', saying: '✓26/26' });
     await expect.poll(async () => (await teach(page))?.saying).toContain('You played my tune');
     expect((await teach(page))!.staff).toBe(false);
     await page.keyboard.press('Space');
@@ -152,6 +152,79 @@ test.describe('Puuvaim teaches his phrase bar by bar (ft_1_32.AC15)', () => {
     await page.keyboard.press('Escape');
     await waitForScene(page, knoll);
     await expect.poll(() => taught(page)).toEqual(['both-hands']);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_22.AC19 his first piece known, he teaches the next and tells its story; a piece the teacher picked for him is taught instead', async ({ page }) => {
+    const errors = await openTeach(page, true);
+    await waitForScene(page, 'practice');
+    await page.evaluate(() => window.__game.registry.get('context').profiles.saveLearnProgress('both-hands', {
+      step: 999, wholeStreak: 0, recall: false, confirm: false, misses: 0, medals: [], lastDay: '1998-11-21', stepBars: 1, handsApart: true,
+    }));
+    await page.keyboard.press('Escape');
+    await waitForScene(page, knoll);
+    await expect.poll(() => taught(page)).toEqual(['both-hands']);
+
+    /** Asks for a tune: the line he says of it, and the piece learning opens on. */
+    const askTune = async () => {
+      await letGameRun(page, 3, 50);
+      expect(await page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { talkTo(id: string): Promise<boolean> }).talkTo('puuvaim'), knoll)).toBe(true);
+      const pick = async () => {
+        for (let i = 0; i < 12 && (await talk(page))?.showing !== 'choices'; i++) await page.keyboard.press('Space');
+        const { node } = (await talk(page))!;
+        await page.keyboard.press('2'); // "Teach me a tune!", or "Something else." while he wants something himself (ft_1_73), as on some days
+        await page.keyboard.press('Space');
+        return node;
+      };
+      // what he opens with differs by day: anything but his menu leads there by its second choice
+      for (let i = 0; i < 3 && !['ask', 'menu'].includes(await pick()); i++);
+      await expect.poll(async () => (await talk(page))?.node).toBe('teach');
+      const { line } = (await talk(page))!;
+      for (let i = 0; i < 20 && (await activeScenes(page)).includes(knoll) && (await talk(page)) !== null; i++) await page.keyboard.press('Space');
+      await waitForScene(page, 'practice');
+      const piece = await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { fullChart: { id: string } }).fullChart.id);
+      await page.keyboard.press('Escape');
+      await waitForScene(page, knoll);
+      return { line, piece };
+    };
+    // the first talk after the teaching only sends the student to practise
+    await letGameRun(page, 3, 50);
+    await page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { talkTo(id: string): Promise<boolean> }).talkTo('puuvaim'), knoll);
+    for (let i = 0; i < 6 && (await talk(page)) !== null; i++) await page.keyboard.press('Space');
+    expect(await askTune()).toEqual({ line: 'piece.runo-song.about', piece: 'runo-song' });
+
+    await page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context');
+      await profiles.saveCurriculum(profiles.profile.id, { base: 85, pieces: [], calendar: [], cast: { characters: { puuvaim: { piece: 'little-steps' } } } });
+    });
+    await page.evaluate((k) => { (window.__game.scene.getScene(k) as unknown as { scene: { restart(): void } }).scene.restart(); }, knoll);
+    await waitForScene(page, knoll);
+    expect(await askTune()).toEqual({ line: 'talk.tuneChosen', piece: 'little-steps' });
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_22.AC23 the lamp technician, whose lullaby the student knows, teaches another tune and tells its story', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual&actors=1&learn=1&now=1998-11-20T12:00:00&wind=1');
+    await page.evaluate(async (k) => {
+      const { profiles } = window.__game.registry.get('context'), { id } = profiles.profile;
+      const met = { firstDay: '1998-11-18', lastDay: '1998-11-19', taught: ['technician-1'], taughtOn: { 'technician-1': '1998-11-19' }, tugs: { won: 0, lost: 0, bestLevel: 0 } };
+      await profiles.saveWorld(id, { ...(await profiles.worldOf(id))!, flags: ['met-technician', 'known-technician', 'technician-taught-said'], met: { technician: met } });
+      window.__game.scene.stop('menu');
+      window.__game.scene.start(k);
+    }, knoll);
+    await waitForScene(page, knoll);
+    await letGameRun(page, 3, 50);
+    expect(await page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { talkTo(id: string): Promise<boolean> }).talkTo('technician'), knoll)).toBe(true);
+    // the band's wish comes first; "Let's talk about something else." leads on to the lesson
+    for (let i = 0; i < 12 && (await talk(page))?.showing !== 'choices'; i++) await page.keyboard.press('Space');
+    expect(await talk(page)).toMatchObject({ node: 'band-soft' });
+    await page.keyboard.press('2');
+    await expect.poll(async () => { const now = await talk(page); if (now?.showing !== 'choices') await page.keyboard.press('Space'); return now; }).toMatchObject({ node: 'menu', showing: 'choices' });
+    await page.keyboard.press('1'); // "Teach me a song!"
+    await expect.poll(async () => { if ((await talk(page))?.showing === 'student') await page.keyboard.press('Space'); return talk(page); }).toMatchObject({ node: 'teach', line: 'piece.technician-2.about' });
+    for (let i = 0; i < 12 && (await activeScenes(page)).includes(knoll) && (await talk(page)) !== null; i++) await page.keyboard.press('Space');
+    await waitForScene(page, 'practice');
+    expect(await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { fullChart: { id: string } }).fullChart.id)).toBe('technician-2');
     expectNoErrors(errors);
   });
 });

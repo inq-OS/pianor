@@ -3,7 +3,7 @@
  * reading is, its phrases as the sections of the form, and its tune to lay over the backing. Pure.
  */
 import type { Chart } from '../chart/schema.ts';
-import { keyAt } from '../chart/key.ts';
+import { keyAt, plainKey } from '../chart/key.ts';
 import { PIECE_BPM, PPQ, meterAt, pulsesPerBar, ticksPerBar } from '../chart/time.ts';
 import { readMusic, type Harmony, type Heard } from '../musicality/index.ts';
 import { writtenBars } from './chordNames.ts';
@@ -94,11 +94,15 @@ function feelFor(chart: Chart): Feel {
   return chart.swing ? 'pompe' : 'turns';
 }
 
-/** The written bar the song's round begins with, after a pick-up, or null for a piece with no whole bar or one whose meter changes. */
+/** The written bar the song's round begins with, after a pick-up, or null for a piece with no whole bar, one whose meter changes one in groups of its own, or one with a bar cut in two inside it (core_09.AC116). */
 export function firstBar(chart: Chart): number | null {
-  if (chart.meterMap.length > 1) return null;
+  // a nine in uneven groups has no feel that fits it (core_09.AC99)
+  if (chart.meterMap.length > 1 || chart.meterMap[0]!.groups) return null;
   const { num, den } = meterAt(chart.meterMap, 0);
-  const first = chart.bars.findIndex((b) => b.endTick - b.startTick >= ticksPerBar({ num, den }, PPQ));
+  const isWhole = (b: Chart['bars'][number]) => b.endTick - b.startTick >= ticksPerBar({ num, den }, PPQ);
+  // `AX-3 provisional:` the round is whole bars, so a piece with short ones inside has no backing
+  if (chart.bars.slice(1, -1).some((b) => !isWhole(b))) return null;
+  const first = chart.bars.findIndex(isWhole);
   return first < 0 || first > 1 ? null : first;
 }
 
@@ -115,8 +119,7 @@ export function songBacking(chart: Chart, limit: number = BACKING_LIMITS.bars): 
   const full = ticksPerBar(meter, PPQ);
   const { sounding, harmony } = readMusic(chart);
   const shown = chart.bars.slice(first, first + limit);
-  const { fifths, mode } = keyAt(chart.keyMap, 0);
-  const key = { fifths, mode };
+  const key = plainKey(keyAt(chart.keyMap, 0));
   const readBars = () => {
     const read = chordsOf(harmony, tuneChords(chart, sounding));
     return shown.map((bar) => readBar(key, read.filter((_, i) => sounding.pulses[i]!.bar === bar.index), beats));

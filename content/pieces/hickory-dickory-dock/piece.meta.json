@@ -1,0 +1,60 @@
+{
+  "id": "hickory-dickory-dock",
+  "title": "Hickory Dickory Dock",
+  "titles": {
+    "et": "Hickory, dickory, dock"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The mouse runs up",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "And down",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Up on the left",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "And down",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "c-major",
+    "six-eight",
+    "eighths",
+    "ties",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "English nursery rhyme, 18th century, public domain; the notes from the example in the English Wikipedia; the key, the other hand, the second round, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

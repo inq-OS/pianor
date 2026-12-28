@@ -1,0 +1,56 @@
+{
+  "id": "moldau",
+  "title": "The Moldau",
+  "titles": {
+    "et": "Vltava"
+  },
+  "composer": "Bedřich Smetana",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The river starts",
+      "bars": [
+        0,
+        8
+      ]
+    },
+    {
+      "name": "The left hand sings",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "The river runs wide",
+      "bars": [
+        17,
+        24
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "e-minor",
+    "six-eight",
+    "eighths",
+    "broken-chords",
+    "pick-up",
+    "loud-and-soft",
+    "melody-in-the-left-hand",
+    "two-hands"
+  ],
+  "source": "Bedřich Smetana (1824-1884), the main theme of Vltava (The Moldau, 1874), public domain; the second time the tune is given to the left hand; the accompaniment, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

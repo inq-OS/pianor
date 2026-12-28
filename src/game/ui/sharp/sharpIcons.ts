@@ -1,15 +1,16 @@
 import { BAR_NUMBER_MODES } from '../../../core/layout/barNumbers';
+import { NOTE_PALETTES } from '../../../core/layout/noteColours';
 import { ADMIN_ICONS } from './adminIcons';
 import { BOOK_ICONS, bookPicture } from './bookIcons';
 import { BUTTON_ICONS } from './buttonIcons';
 import { EDITOR_ICONS } from './editorIcons';
 import { ICON_SHAPES } from './iconShapes';
 import { ITEM_ICONS, itemSignCut } from './itemShapes';
-import { PRACTICE_ICON_SHAPES } from './practiceIcons';
+import { PRACTICE_ICON_SHAPES, barsAgainPicture } from './practiceIcons';
 import { TRAINER_ICON_SHAPES } from './trainerIcons';
 import {
   accidentalShape, ambienceShape, barNumbersShape, barsShape, beatLaneShape, chordLabelsShape, durationShape, effectsShape, fingersShape, followShape, keyLightsAfterShape,
-  keyLightsShape, learnHandsShape, learnStepShape, linesShape, liveTempoShape, markersFromShape, markersShape, musicShape, namingShape, paceClickShape, scoreShape,
+  keyLightsShape, learnHandsShape, learnStepShape, linesShape, liveTempoShape, markersFromShape, markersShape, musicShape, namingShape, notePaletteShape, paceClickShape, scoreShape,
   signatureShape, staffGapShape,
 } from './settingShapes';
 import { LEARN_HANDS } from '../../../core/learn/plan';
@@ -32,6 +33,7 @@ const SHAPES: ReadonlyMap<string, () => SharpIcon> = new Map<string, () => Sharp
   ...Object.entries({ ...PRACTICE_ICON_SHAPES, ...TRAINER_ICON_SHAPES, ...ADMIN_ICONS }),
   ...Object.entries({ ...EDITOR_ICONS, ...ITEM_ICONS, ...BOOK_ICONS, ...BUTTON_ICONS }),
   ...family('score', ['off', 'colour', 'number'] as const, scoreShape),
+  ...family('noteColours', NOTE_PALETTES, notePaletteShape),
   ...family('staffGap', ['short', 'wide'] as const, staffGapShape),
   ...family('lines', [1, 2, 3, 4, 'all'] as const, linesShape),
   ...family('follow', ['hidden', 1, 2, 3] as const, followShape),
@@ -63,11 +65,11 @@ export const SHARP_ICON_IDS: readonly string[] = [...SHAPES.keys()];
 
 const made = new Map<string, SharpIcon>();
 
-/** The sharp icon named `id`, or null where the icon is still only pixel art. An item's sign cut (`itemSignCut`) and the book's sized pictures (`bookPicture`) are made for their box. */
+/** The sharp icon named `id`, or null where the icon is still only pixel art. An item's sign cut (`itemSignCut`) and the book's sized pictures (`bookPicture`) are made for their box, the bars marked last (`barsAgainPicture`) for their numbers. */
 export function sharpIcon(id: string): SharpIcon | null {
   const cached = made.get(id);
   if (cached) return cached;
-  const shape = SHAPES.get(id)?.() ?? itemSignCut(id) ?? bookPicture(id);
+  const shape = SHAPES.get(id)?.() ?? itemSignCut(id) ?? bookPicture(id) ?? barsAgainPicture(id);
   if (!shape) return null;
   made.set(id, shape);
   return shape;

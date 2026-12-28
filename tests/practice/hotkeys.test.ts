@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { QWERTY_OFFSETS } from '../../src/io/mock/QwertyKeyboard';
-import { hasGlyph, measure } from '../../src/game/ui/pixel/font';
-import { HOTKEYS, firstFitting, IDLE, actionForCode, isResetKey, chordStep, digitForCode, hotkeyLabel, typedBarRange, type Chord, type ChordContext, type ChordEffect } from '../../src/game/practice/hotkeys';
+import { hasGlyph } from '../../src/game/ui/pixel/font';
+import { HOTKEYS, IDLE, actionForCode, chordStep, digitForCode, hotkeyLabel, typedBarRange, type Chord, type ChordContext, type ChordEffect } from '../../src/game/practice/hotkeys';
 
 const ctx = (barCount: number, inSection = false): ChordContext => ({ barCount, inSection });
 
@@ -24,13 +24,6 @@ describe('practice hotkeys', () => {
     }
   });
 
-  it('takes the longest label that fits and the shortest when none does', () => {
-    const labels = ['Whole piece [Shift+R]', 'Whole [Shift+R]', 'Whole piece', 'Whole'];
-    expect(firstFitting(labels, 200, measure)).toBe(labels[0]);
-    expect(firstFitting(labels, measure('Whole piece') + 10, measure)).toBe('Whole piece');
-    expect(firstFitting(labels, 5, measure)).toBe('Whole');
-  });
-
   it('shows the letter in brackets after the label', () => {
     expect(hotkeyLabel('Section', 'section')).toBe('Section [Shift+R]');
     expect(hotkeyLabel('Fingers', 'fingers')).toBe('Fingers [F]');
@@ -46,11 +39,8 @@ describe('practice hotkeys', () => {
   });
 
   it('ft_1_12.AC8 the plain space bar starts the play over, and it is no key of the computer-keyboard piano', () => {
-    const key = (code: string, mods: Partial<Record<'shiftKey' | 'ctrlKey' | 'metaKey' | 'altKey', boolean>> = {}) => ({ code, shiftKey: false, ctrlKey: false, metaKey: false, altKey: false, ...mods });
     expect(actionForCode('Space')).toBe('reset');
-    expect(isResetKey(key('Space'))).toBe(true);
-    for (const mod of ['shiftKey', 'ctrlKey', 'metaKey', 'altKey'] as const) expect(isResetKey(key('Space', { [mod]: true }))).toBe(false);
-    expect(isResetKey(key('Enter'))).toBe(false);
+    expect(actionForCode('Space', true)).toBeNull();
     expect(QWERTY_OFFSETS.Space).toBeUndefined();
   });
 
@@ -88,12 +78,19 @@ describe('practice hotkeys', () => {
   });
 
   it('core_09.AC25 with a pick-up the typed numbers are the printed ones: 0 is the pick-up, 1 the first full bar', () => {
-    const c: ChordContext = { barCount: 9, inSection: false, firstPrinted: 0 };
+    const c: ChordContext = { barCount: 9, inSection: false, numbers: [0, 1, 2, 3, 4, 5, 6, 7, 8] };
     expect(typedBarRange(c)).toEqual({ first: 0, last: 8 });
     expect(run(['KeyR', 'Digit1', 'Digit2'], c).effects.at(-1)).toEqual({ kind: 'section', first: 1, last: 2 });
     expect(run(['KeyR', 'Digit0', 'timeout', 'Digit8'], c).effects.at(-1)).toEqual({ kind: 'section', first: 0, last: 8 });
     expect(run(['KeyR', 'Digit9'], c).effects.at(-1)).toEqual({ kind: 'rejected' });
     expect(typedBarRange(ctx(8))).toEqual({ first: 1, last: 8 });
+  });
+
+  it('core_09.AC116 a bar cut in two is one number: from it starts at its first half, from the next bar with the pick-up before it', () => {
+    const c: ChordContext = { barCount: 6, inSection: false, numbers: [0, 1, 2, 2, 3, 4] };
+    expect(typedBarRange(c)).toEqual({ first: 0, last: 4 });
+    expect(run(['KeyR', 'Digit1', 'Digit2'], c).effects.at(-1)).toEqual({ kind: 'section', first: 1, last: 2 });
+    expect(run(['KeyR', 'Digit4', 'Digit3'], c).effects.at(-1)).toEqual({ kind: 'section', first: 3, last: 5 });
   });
 
   it('waits for Enter or the pause when a longer number is possible', () => {

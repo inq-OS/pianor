@@ -8,7 +8,7 @@ import {
   cadenceIdOf, cellIdOf, figureIdOf, formIdOf, loadsOf, madeSource, poolFor, thingsOfCell, thingsOfFigure,
   type MadeRequest, type MadeSource, type MakingRepository, type PoolContext, type PoolRequest, type PoolResult,
 } from '../templates/index.ts';
-import { minorShare, type VoicePack, type Voices } from './pack.ts';
+import { modeShares, type VoicePack, type Voices } from './pack.ts';
 
 /** What of a voice is drawn, each 0 for not at all. */
 export interface Mix {
@@ -71,9 +71,9 @@ const chancesOf = (moves: VoicePack['moves']) => moves.map((row) => { const all 
 /** AX-3 provisional: how much likelier than in a plain draw a voice's phrase ends on a long note, as a song's lines do. */
 const LONG_ENDINGS = 3;
 
-/** The generator's context as a voice draws from it: its templates, minor keys as often as its tunes stand in them, and its moves. */
-export function voicedContext(context: PoolContext, pack: VoicePack, mix: Mix): PoolContext {
-  return { ...context, repo: voicedRepository(context.repo, pack, mix), taste: { minor: { share: minorShare(pack), weight: mix.share }, moves: { chances: chancesOf(pack.moves), weight: mix.moves }, rest: LONG_ENDINGS } };
+/** The generator's context as a voice draws from it: its templates, each mode as often as its tunes stand in it, and its moves; `darker` moves the modes with its mood (`modeShares`). */
+export function voicedContext(context: PoolContext, pack: VoicePack, mix: Mix, darker = 0): PoolContext {
+  return { ...context, repo: voicedRepository(context.repo, pack, mix), taste: { modes: { shares: modeShares(pack, darker), weight: mix.share }, moves: { chances: chancesOf(pack.moves), weight: mix.moves }, rest: LONG_ENDINGS } };
 }
 
 /** The most a voice is mixed in: a level can need a shape its few tunes never play, so the books keep a word. */
@@ -102,8 +102,8 @@ export function voicedSource(context: PoolContext, voices: Voices): MadeSource {
     const { voice } = request;
     const pack = voice && voices.get(voice.id);
     if (!pack || voice.share <= 0) return plain(request);
-    const key = `${voice.id}/${voice.share}`;
-    const voiced = contexts.get(key) ?? voicedContext(context, pack, { share: Math.min(MOST_SHARE, voice.share), ...VOICE_MARKS });
+    const key = `${voice.id}/${voice.share}/${voice.colour ?? 0}`;
+    const voiced = contexts.get(key) ?? voicedContext(context, pack, { share: Math.min(MOST_SHARE, voice.share), ...VOICE_MARKS }, voice.colour);
     contexts.set(key, voiced);
     return madeSource(context, (asked) => voicedPool(asked, context, voiced))(request).map((q) => ({ ...q, voice }));
   };

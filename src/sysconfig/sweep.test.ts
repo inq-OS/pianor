@@ -7,7 +7,7 @@ describe('the parameter sweep over the code (ft_1_63)', () => {
 
   it('ft_1_63.AC3 finds the rules\' numbers in every area by itself, each tunable among them', () => {
     const names = new Set(rows.map((r) => r.name));
-    for (const name of ['DEFAULT_TEMPO_WINDOWS', 'DEFAULT_HOLD_RULES', 'DOUBLE_PRESS_MS', 'BOUNCE_MS', 'KEYBOARD_VELOCITY', 'MIDI_LATENCY', 'TEMPO_RULES', 'FOCUS_RULES', 'ONSET_RULES', 'SCHEDULE_LOOKAHEAD_MS']) {
+    for (const name of ['DEFAULT_TEMPO_WINDOWS', 'DEFAULT_HOLD_RULES', 'PRESS_RULES', 'KEYBOARD_VELOCITY', 'MIDI_LATENCY', 'TEMPO_RULES', 'FOCUS_RULES', 'ONSET_RULES', 'SCHEDULE_LOOKAHEAD_MS']) {
       expect(names.has(name), name).toBe(true);
     }
     const editable = new Set(rows.flatMap((r) => r.tunables.map((t) => t.id)));

@@ -1,23 +1,32 @@
-import { METERS, PPQ, inMeterNotes, meterName, meterNotes, spellingToMidi, ticksPerBar, type Meter, type Spelling } from '../chart/index.ts';
-import { keyAlters } from '../chart/key.ts';
-import { isDynamic, type Dynamic } from '../chart/dynamics.ts';
+import { METERS, METER_SIGNS, PPQ, groupedMeter, inMeterNotes, isCompound, meterName, meterNotes, meterText, pulseTicks, sameMeter, spellingToMidi, ticksPerBar, type Clef, type Meter, type MeterChange, type Spelling } from '../chart/index.ts';
+import { abcOctaveLine, type OctaveLine } from '../chart/octaveLines.ts';
+import { CHORD_SUFFIXES, chordNameOf } from '../chart/chordSymbols.ts';
+import { leadsOf, misfitBars, type PartedBars } from '../chart/shortBars.ts';
+import { startsTuplet } from '../chart/tuplets.ts';
+import { inMode, keyAlters, MODE_COLOURS, sameKey, type KeyName, type ModeName } from '../chart/key.ts';
+import { isDynamic, isSudden, type Dynamic, type Sudden } from '../chart/dynamics.ts';
+import { tempoFromWords, wordKind } from '../chart/words.ts';
+import { ABC_ROAD_SIGNS, abcRoadSign, atBarStart, type RoadMark, type RoadSign } from '../chart/roadMap.ts';
+import { abcSpan, isAtPlace, type Direction, type Hairpin } from '../chart/directions.ts';
 import { SWING_METERS } from '../chart/swing.ts';
-import { ABC_ARTICULATIONS, sortedMarks, type Articulation } from '../chart/articulations.ts';
+import { ABC_ARTICULATIONS, opposedMark, sortedMarks, type Articulation } from '../chart/articulations.ts';
 import { ABC_ORNAMENTS, neighbourLetter, usesLower, usesUpper, type OrnamentKind } from '../chart/ornaments.ts';
 import { MAX_GRACE_GROUP } from '../chart/schema.ts';
 
-/** Key signatures by name, for K: lines. Major keys: C G D A E B F# C# F Bb Eb Ab Db Gb Cb. */
-const MAJOR_KEYS: Record<string, number> = { C: 0, G: 1, D: 2, A: 3, E: 4, B: 5, 'F#': 6, 'C#': 7, F: -1, Bb: -2, Eb: -3, Ab: -4, Db: -5, Gb: -6, Cb: -7 };
-/** Minor keys by tonic; the signature is the one of the relative major. */
-const MINOR_KEYS: Record<string, number> = { A: 0, E: 1, B: 2, 'F#': 3, 'C#': 4, 'G#': 5, 'D#': 6, 'A#': 7, D: -1, G: -2, C: -3, F: -4, Bb: -5, Eb: -6, Ab: -7 };
+/** How many fifths a natural letter lies from C; a sharp puts it seven more up, a flat seven down. */
+const LETTER_FIFTHS: Readonly<Record<string, number>> = { F: -1, C: 0, G: 1, D: 2, A: 3, E: 4, B: 5 };
+/** The words of a mode after the home note, by the three letters ABC reads. */
+const MODE_WORDS: Readonly<Record<string, ModeName>> = { maj: 'major', ion: 'major', min: 'minor', aeo: 'minor', mix: 'mixolydian', dor: 'dorian', phr: 'phrygian', lyd: 'lydian', loc: 'locrian' };
+const MOST_SIGNS = 7;
 
-/** Reads a K: name such as `C`, `Cmaj`, `G`, `F#m`, `Bb`, `Dmin`: its signature (fifths) and mode. Undefined for anything else (modes such as Dor). */
-export function readKey(name: string): { fifths: number; mode: 'major' | 'minor' } | undefined {
-  const m = /^([A-G][#b]?)(maj|major|min|minor|m)?$/.exec(name);
-  if (!m) return undefined;
-  const minor = ['min', 'minor', 'm'].includes(m[2] ?? '');
-  const fifths = (minor ? MINOR_KEYS : MAJOR_KEYS)[m[1]!];
-  return fifths === undefined ? undefined : { fifths, mode: minor ? 'minor' : 'major' };
+/** Reads a K: name such as `C`, `Cmaj`, `F#m`, `Bb`, `Dmin`, `Ddor`, `GMixolydian`: its signature (fifths) and mode. Undefined for anything else. */
+export function readKey(name: string): KeyName | undefined {
+  const m = /^([A-G])([#b]?)(m|(maj|min)(?:or)?|(ion|aeol|dor|phryg|lyd|mixolyd|locr)ian|(ion|aeo|dor|phr|lyd|mix|loc))?$/i.exec(name);
+  if (!m || !/^[A-G]/.test(name)) return undefined;
+  const word = m[3] ?? 'maj', mode = word === 'm' ? 'minor' : MODE_WORDS[word.slice(0, 3).toLowerCase()];
+  if (mode === undefined) return undefined;
+  const home = LETTER_FIFTHS[m[1]!]! + (m[2] === '#' ? 7 : m[2] ? -7 : 0), fifths = home - MODE_COLOURS[mode];
+  return Math.abs(fifths) > MOST_SIGNS ? undefined : { fifths, ...inMode(mode) };
 }
 
 /** Reads an accidental before a note: ^ sharp, ^^ double sharp, _ flat, __ double flat, = natural. `alter` is undefined when none is written. */
@@ -32,7 +41,7 @@ import type { Diagnostic } from './diagnostics.ts';
 /**
  * A strict reader for the beginner subset of ABC notation (docs/authoring/au02-abc-subset.md).
  * Anything outside the subset is an error with a line and column, never silently accepted:
- * tuplets other than triplets, chord symbols, other decorations, key changes.
+ * words and chord symbols it does not know, other decorations, overlays over several bars.
  * It turns text into notes and rests on a tick timeline; checking against a level is the linter's job.
  */
 
@@ -48,8 +57,18 @@ export interface AbcNote {
   tieNext?: boolean;
   /** A dynamic mark written before this note (or chord): it holds from here on (core_09.AC14). */
   dynamic?: Dynamic;
-  /** Staccato, accent and fermata written before this note or its chord (core_09.AC79). */
+  /** A sudden accent written before this note or chord: sf, sfz or fp (core_09.AC87). */
+  sudden?: Sudden;
+  /** The touch, accent and fermata marks written before this note or its chord (core_09.AC79). */
   articulations?: Articulation[];
+  /** On every note of a chord after `!arpeggio!` (core_09.AC95). */
+  rolled?: true;
+  /** `!courtesy!` before the note: its accidental is printed though not needed (core_09.AC96). */
+  courtesy?: true;
+  /** The small note of a long appoggiatura, `{c1}` (core_09.AC97). */
+  leaning?: true;
+  /** After `!~(!`: a glissando to the next note, so many half steps up or down (core_09.AC98). */
+  gliss?: number;
 }
 
 /** A grace note written before a note: no length (core_09.AC31, d121); `{gab}C` writes a group of them (core_09.AC60). `slash` is `{/g}`. */
@@ -80,6 +99,8 @@ export interface AbcVoice {
   bars: number;
   /** The ticks of a short first bar, a pick-up (d120); 0 without one. The next bar starts here. */
   pickup: number;
+  /** The ticks of every bar (core_09.AC116). */
+  barLengths: number[];
   /** Where the music ends: the end of the last bar, which may be short (d120). */
   endTick: number;
   /**
@@ -94,6 +115,16 @@ export interface AbcVoice {
    * first member's start to the last's (core_09.AC49, AC81, d163); `voice: 2` in an overlay.
    */
   tuplets: { startTick: number; endTick: number; actual: number; normal: number; voice?: 2 }[];
+  /** Directions along the staff: hairpins, from `!<(!` to where the note before `!<)!` ends (core_09.AC86), and words, `"^dolce"` (core_09.AC88). */
+  directions: Omit<Direction, 'track'>[];
+  /** The signs of the road, `!D.C.alfine!`, `!fine!` (core_09.AC91). */
+  roadMap: RoadMark[];
+  /** The bars marked `!simile!`, printed as a bar repeat sign (core_09.AC93). */
+  barRepeats: { bar: number; line: number }[];
+  /** The rests of two bars or more, `Z4` (core_09.AC94). */
+  restRuns: BarSpan[];
+  /** The clefs written inside the music, `[K:clef=bass]` or a K: line, from where they stand on (core_09.AC90). */
+  clefChanges: { tick: number; clef: Clef }[];
   /** Where the V: line was written. */
   line: number;
 }
@@ -109,19 +140,30 @@ export interface AbcRepeat extends BarSpan {
   endings?: { first: BarSpan; second: BarSpan };
 }
 
+/** A tempo written in a Q: line: from `tick`, in quarters a minute, with its word if it has one. */
+export interface TempoWritten {
+  tick: number;
+  bpm: number;
+  text?: string;
+}
+
 export interface ParsedAbc {
   title?: string;
-  meter?: { num: number; den: number };
+  meter?: Meter;
   /** Quarter-note beats per minute. */
   bpm?: number;
+  /** The word of the header's `Q:` (core_09.AC88): `Q:"Allegro" 1/4=120`. */
+  tempoWord?: string;
+  /** The tempos a Q: line in the music changes to, each from a bar line, in time order (core_09.AC89); absent when there are none. */
+  tempoChanges?: TempoWritten[];
   /** `R:swing`: even eighths played long and short (ft_1_58 rule 5, core_09.AC80). */
   swing?: true;
   /** The K: signature; C major when the piece has none yet. */
-  key: { fifths: number; mode: 'major' | 'minor' };
+  key: KeyName;
   /** The keys a K: line in the music changes to, each from a bar line, in time order (core_09.AC56); absent when the key never changes. */
-  keyChanges?: { tick: number; fifths: number; mode: 'major' | 'minor' }[];
+  keyChanges?: (KeyName & { tick: number })[];
   /** The meters an M: line in the music changes to, each from a bar line, in time order (core_09.AC78); absent when the meter never changes. */
-  meterChanges?: { tick: number; num: number; den: number }[];
+  meterChanges?: MeterChange[];
   voices: AbcVoice[];
   diagnostics: Diagnostic[];
 }
@@ -165,6 +207,8 @@ function carryAccidentals(layer: Layer): void {
 }
 
 interface VoiceState extends AbcVoice, Layer {
+  /** The Q: lines written in this voice's music (core_09.AC89), where they stand in the text. */
+  tempos: (TempoWritten & { line: number; column: number })[];
   /** 2 between a `&` and the next bar line: the music goes to voice 2 of this hand (core_09.AC52, d164). */
   layer: 1 | 2;
   /** Voice 1's own state while voice 2 is written; voice 2's state between overlays. */
@@ -172,7 +216,8 @@ interface VoiceState extends AbcVoice, Layer {
   /** This bar has an overlay; `mainFilled` is how much voice 1 holds in it. */
   overlaid: boolean;
   mainFilled: number;
-  /** Bars shorter than the meter, where their bar line is: only a pick-up (the first) or the last may be short (d120). */
+  barMeters: Meter[];
+  /** Bars shorter than the meter, where their bar line is; `misfitBars` says which may be (d120, core_09.AC116). */
   shortBars: { bar: number; filled: number; meter: Meter; line: number; column: number }[];
   /** The last bar closed so far, to check at the end that it and a pick-up make one whole bar (d120), in its own meter. */
   lastBar: { filled: number; errored: boolean; meter: Meter; line: number; column: number } | null;
@@ -187,8 +232,16 @@ interface VoiceState extends AbcVoice, Layer {
    * From Layer: `openSlur` is the slur a `(` opened, until its `)` (`startTick` set by the first note after it,
    * core_09.AC26); `accidentals` are those written in this bar, by pitch (step and octave, e.g. F#4 is "F4"), to the bar line.
    */
+  /** The hairpin a `!<(!` or `!>(!` opened, until its close (core_09.AC86). */
+  /** Where the pedal went down, until it comes up (core_09.AC100). */
+  openPedal: number | null;
+  /** The octave line that is open (core_09.AC103). */
+  openOctave: { kind: OctaveLine; startTick: number; line: number; column: number } | null;
+  openSpan: { kind: Hairpin; startTick: number; line: number; column: number } | null;
+  /** The glissando a `!~(!` opened, from the note after it to the next, which `!~)!` marks (core_09.AC98); `from` once that note is read. */
+  openGliss: { line: number; column: number; from?: AbcNote } | null;
   /** Each triplet read, where it starts in its bar, to check once the pick-up is known that it starts on a beat. */
-  tupletStarts: { bar: number; offset: number; line: number; column: number; span: number }[];
+  tupletStarts: { bar: number; offset: number; meter: Meter; line: number; column: number; span: number }[];
   /** The key changes this voice wrote, each at a bar line (core_09.AC56), with the K: name and where it was written. */
   keyChanges: KeyChange[];
   /** The meter changes this voice wrote, each at a bar line (core_09.AC78), with where it was written. */
@@ -202,11 +255,9 @@ interface MeterChangeWritten extends Meter {
   column: number;
 }
 
-interface KeyChange {
+interface KeyChange extends KeyName {
   tick: number;
   bar: number;
-  fifths: number;
-  mode: 'major' | 'minor';
   name: string;
   line: number;
   column: number;
@@ -218,24 +269,32 @@ const countWord = (n: number): string => COUNT_WORDS[n] ?? String(n);
 /** The time a tuplet of p notes is usually played in, for the ratio a refusal suggests (five sixteenths in the time of four). */
 const USUAL_NORMAL: Readonly<Record<number, number>> = { 2: 3, 3: 2, 4: 3, 5: 4, 6: 4, 7: 4, 8: 6, 9: 8 };
 
+/** The time ABC gives a bare count in any meter: `(2` and `(4` in the time of three, `(3` in the time of two. */
+const FIXED_NORMAL: Readonly<Record<number, number>> = { 2: 3, 3: 2, 4: 3 };
+
 const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
 
 type Finger = { value: number; column: number };
-type DynamicMark = { value: Dynamic; column: number };
-type GraceMark = { notes: AbcNote[]; slash: boolean; column: number };
+type DynamicMark = { value: Dynamic | Sudden; column: number };
+/** `long`: the length a long appoggiatura takes from its note (core_09.AC97). */
+type GraceMark = { notes: AbcNote[]; slash: boolean; column: number; long?: number };
 type OrnamentMark = { kind: OrnamentKind; column: number };
 type ArticulationMark = { kinds: Set<Articulation>; column: number };
 
 /** What a line of music needs from the parser around it: error reports, and the helpers that keep a voice on its bar grid. */
 interface MusicHost {
   error(line: number, column: number, message: string): void;
-  closeBar(voice: VoiceState, line: number, column: number): void;
+  closeBar(voice: VoiceState, line: number, column: number, atSeam?: boolean): void;
+  /** The next line of the voice's music after a text line; '' at its end. */
+  musicAfter(line: number): string;
   readLength(s: string, from: number, line: number): { dur: number | null; next: number };
   spellNote(voice: VoiceState, note: AbcNote, written: number | undefined): AbcNote;
   addItem(voice: VoiceState, item: AbcItem, line: number, column: number): void;
   /** The length of a whole bar where `voice` stands, in the meter it is in (core_09.AC78). */
   barTicks(voice: VoiceState): number;
   startOverlay(voice: VoiceState, line: number, column: number): void;
+  /** A clef written inside the music, `[K:clef=bass]` (core_09.AC90). */
+  changeClef(value: string, line: number, column: number): void;
 }
 
 /** Scans one line of music into a voice: a position in the line and the fingering waiting for its note. */
@@ -249,6 +308,12 @@ class MusicLine {
   private ornament: OrnamentMark | undefined;
   /** Articulation marks read, waiting for their note or chord (core_09.AC79). */
   private marks: ArticulationMark | undefined;
+  /** Where an `!arpeggio!` waiting for its chord was written (core_09.AC95). */
+  private roll: number | undefined;
+  /** Where a `!courtesy!` waiting for its note was written (core_09.AC96). */
+  private courtesy: number | undefined;
+  /** Where a `!~)!` waiting for its note was written (core_09.AC98). */
+  private glissEnd: number | undefined;
 
   constructor(
     private readonly host: MusicHost,
@@ -276,6 +341,8 @@ class MusicLine {
   private flushFinger(message: string): void {
     if (this.finger) this.error(this.finger.column, message);
     this.finger = undefined;
+    if (this.courtesy !== undefined) this.error(this.courtesy, '!courtesy! goes right before its note (inside the brackets of a chord)');
+    this.courtesy = undefined;
   }
 
   /** Report a dynamic mark that found no note to go on, and drop it. */
@@ -290,13 +357,57 @@ class MusicLine {
     this.grace = undefined;
     if (this.ornament) this.error(this.ornament.column, 'an ornament needs a note after it');
     this.ornament = undefined;
-    if (this.marks) this.error(this.marks.column, 'a staccato, accent or fermata needs a note after it');
+    if (this.marks) this.error(this.marks.column, 'a touch, accent or fermata mark needs a note after it');
     this.marks = undefined;
+    this.noRoll('needs a chord after it');
+    if (this.glissEnd !== undefined) this.error(this.glissEnd, '!~)! needs a note after it');
+    this.glissEnd = undefined;
+  }
+
+  /** Report an `!arpeggio!` that has no chord to go on, and drop it. */
+  private noRoll(why: string): void {
+    if (this.roll !== undefined) this.error(this.roll, `!arpeggio! ${why}`);
+    this.roll = undefined;
+  }
+
+  /** `!~(!` before the first note of a glissando (core_09.AC98). */
+  private startGliss(column: number): void {
+    if (this.voice.layer === 2) this.error(column, 'a glissando in voice 2 (after &) is not supported');
+    else if (this.voice.openGliss) this.error(column, 'a glissando must end before the next one starts');
+    else this.voice.openGliss = { line: this.line, column };
+  }
+
+  /** The note after a `!~(!` starts its glissando; the one after that must end it (core_09.AC98). */
+  private slide(notes: readonly AbcNote[], column: number): void {
+    const v = this.voice, ends = this.glissEnd, open = v.openGliss;
+    this.glissEnd = undefined;
+    if (v.layer === 2 || !open) {
+      if (ends !== undefined) this.error(ends, 'this glissando has no start (write !~(! before its first note)');
+      return;
+    }
+    if (notes.length > 1) this.error(column, 'a glissando goes from one single note to another, not from or to a chord');
+    else if (open.from === undefined) {
+      if (ends !== undefined) this.error(ends, 'a glissando needs two notes');
+      v.openGliss = { ...open, from: notes[0]! };
+      return;
+    } else if (ends === undefined) this.host.error(open.line, open.column, 'a glissando ends on the next note: write !~)! before it');
+    else if (Math.abs(notes[0]!.midi - open.from.midi) < 3) this.error(column, 'a glissando needs keys between its two notes');
+    else open.from.gliss = notes[0]!.midi - open.from.midi;
+    v.openGliss = null;
+  }
+
+  /** Mark the chord after an `!arpeggio!` as rolled (core_09.AC95). */
+  private rollChord(notes: readonly AbcNote[]): void {
+    if (notes.length < 2) return this.noRoll('goes on a chord, not on a single note');
+    if (notes.some((n) => this.voice.pendingTie?.midis.includes(n.midi))) return this.noRoll('cannot go on the second chord of a tie');
+    if (this.roll !== undefined) for (const n of notes) n.rolled = true;
+    this.roll = undefined;
   }
 
   /** Keep an articulation mark for the next note or chord; one mark twice is refused. */
   private addMark(kind: Articulation, column: number): void {
     if (this.marks?.kinds.has(kind)) this.error(column, `a note takes one ${kind}`);
+    else if (this.marks && opposedMark(kind, this.marks.kinds)) this.error(column, `a note cannot be both ${opposedMark(kind, this.marks.kinds)} and ${kind}`);
     else if (this.marks) this.marks.kinds.add(kind);
     else this.marks = { kinds: new Set([kind]), column };
   }
@@ -341,14 +452,23 @@ class MusicLine {
     const slash = body.startsWith('/');
     const notes: AbcNote[] = [];
     let k = slash ? 1 : 0;
+    let long: number | undefined;
     while (k < body.length) {
       if (body[k] === ' ') {
         k++;
         continue;
       }
       if (/[0-9/]/.test(body[k]!)) {
-        this.error(column, 'a grace note has no length (write the length on the main note)');
-        return;
+        // `{c1}B2`: a long appoggiatura, which takes that much of the note after it (core_09.AC97)
+        const { dur, next } = this.host.readLength(body, k, this.line);
+        if (dur === null) return;
+        if (slash || notes.length !== 1 || body.slice(next).trim() !== '') {
+          this.error(column, 'only a single grace with no slash has a length, a long appoggiatura: "{c1}B2"');
+          return;
+        }
+        long = dur;
+        k = next;
+        continue;
       }
       const acc = readAccidental(body, k);
       const p = readPitch(body, acc.next);
@@ -371,11 +491,11 @@ class MusicLine {
       this.error(column, 'a note takes one grace group: write its notes in one pair of braces');
       return;
     }
-    this.grace = { notes, slash, column };
+    this.grace = { notes, slash, column, ...(long === undefined ? {} : { long }) };
   }
 
   /** The dynamic written before the next note or chord, if any. */
-  private takeDynamic(): Dynamic | undefined {
+  private takeDynamic(): Dynamic | Sudden | undefined {
     const d = this.dynamic?.value;
     this.dynamic = undefined;
     return d;
@@ -396,7 +516,7 @@ class MusicLine {
     else if (ch === '[' && /[0-9]/.test(s[i + 1] ?? '')) this.i = this.readEnding(i);
     else if (ch === ':') this.readRepeatEnd();
     else if (ch === '!') return this.readDecoration();
-    else if (ch === '[') return this.readChord();
+    else if (ch === '[') return this.readClefField() || this.readChord();
     else if (ch === '{') this.readGrace();
     else if (ch === 'z' || ch === 'Z') this.readRest();
     else if (/[A-Ga-g^_=]/.test(ch)) this.readNote();
@@ -417,11 +537,17 @@ class MusicLine {
     const closesSecond = s[i] === '[' || opens || s[j] === ']' || s[j] === '|';
     if (opens) j++;
     else if (s[j] === ']' || s[j] === '|') j++;
-    this.host.closeBar(this.voice, this.line, column);
+    this.host.closeBar(this.voice, this.line, column, opens || (closesSecond && this.voice.ending?.n === 2) || this.voice.roadMap.some((r) => r.bar === this.voice.bars && r.upbeat === undefined && !atBarStart(r.sign)) || this.startSignAhead(j));
     this.noSecondEnding();
     if (closesSecond) this.closeSecondEnding();
     if (opens) this.repeatStart(column);
     this.i = this.readEnding(j);
+  }
+
+  /** Whether a segno or a coda stands right after the bar line, on this line of text or the voice's next one. */
+  private startSignAhead(from: number): boolean {
+    const rest = this.s.slice(from);
+    return /^\s*(![^!]+!\s*)*!(segno|coda)!/.test(rest.trim() === '' ? this.host.musicAfter(this.line) : rest);
   }
 
   /** `:|`, `:||`, `:|]`, and `::` or `:|:` (an end and a new start) (core_09.AC17). */
@@ -434,7 +560,7 @@ class MusicLine {
     const both = s[j] === ':' || (s[j] === '|' && s[j + 1] === ':');
     if (s[j] === '|') j++;
     if (s[j] === ':' || s[j] === ']' || s[j] === '|') j++;
-    this.host.closeBar(this.voice, this.line, column);
+    this.host.closeBar(this.voice, this.line, column, true);
     this.noSecondEnding();
     this.closeSecondEnding();
     const v = this.voice;
@@ -523,14 +649,113 @@ class MusicLine {
     const name = this.s.slice(this.i + 1, close);
     const ornament = ABC_ORNAMENTS[name];
     const mark = ABC_ARTICULATIONS[name];
+    const span = abcSpan(name), octave = abcOctaveLine(name);
+    const road = Object.hasOwn(ABC_ROAD_SIGNS, name) ? ABC_ROAD_SIGNS[name] : undefined;
     if (mark) this.addMark(mark, this.i + 1);
     else if (/^[1-5]$/.test(name)) this.finger = { value: Number(name), column: this.i + 1 };
-    else if (isDynamic(name)) this.dynamic = { value: name, column: this.i + 1 };
+    else if (span) this.readSpan(span, this.i + 1);
+    else if (octave) this.readOctaveLine(octave, this.i + 1);
+    else if (name === 'ped' || name === 'ped-up') this.readPedal(name === 'ped', this.i + 1);
+    else if (name === 'arpeggio') this.roll = this.i + 1;
+    else if (name === '~(') this.startGliss(this.i + 1);
+    else if (name === '~)') this.glissEnd = this.i + 1;
+    else if (name === 'courtesy') this.courtesy = this.i + 1;
+    else if (name === 'simile') this.readSimile(this.i + 1);
+    else if (road) this.readRoadSign(road, this.i + 1, close + 1);
+    else if ((isDynamic(name) || isSudden(name)) && this.dynamic && (isSudden(name) || isSudden(this.dynamic.value))) this.error(this.i + 1, `a note takes one loudness mark, not ${this.dynamic.value} and ${name}`);
+    else if (isDynamic(name) || isSudden(name)) this.dynamic = { value: name, column: this.i + 1 };
     else if (ornament && this.ornament) this.error(this.i + 1, 'a note takes one ornament');
     else if (ornament) this.ornament = { kind: ornament, column: this.i + 1 };
-    else this.unsupported(this.i + 1, `the decoration !${name}! (only fingerings !1! to !5!, dynamics, !staccato!, !accent! (!>!), !fermata! and !trill!, !mordent!, !uppermordent!, !turn!)`);
+    else this.unsupported(this.i + 1, `the decoration !${name}! (only fingerings !1! to !5!, dynamics, !sf!, !sfz!, !fp!, hairpins !<(! !<)! !>(! !>)!, !staccato!, !wedge!, !tenuto!, !accent! (!>!), !marcato! (!^!), !fermata! and !trill!, !mordent!, !uppermordent!, !turn!, !arpeggio! before a chord, !courtesy! before a note, !~(! and !~)! before the two notes of a glissando, !ped! and !ped-up! for the sustain pedal, !8va(! and !8va)! (8vb, 15ma, 15mb) round the notes of an octave line, and the signs !segno!, !coda!, !dacoda!, !fine!, !D.C.! and !D.S.! with alfine or alcoda, and !simile! for a bar printed as a bar repeat sign)`);
     this.i = close + 1;
     return true;
+  }
+
+  /** `!simile!` right after a bar line (core_09.AC93): the bar, written out, is printed as a bar repeat sign. */
+  private readSimile(column: number): void {
+    const v = this.voice;
+    if (v.tick !== v.barStart || v.layer === 2) this.error(column, '!simile! stands right after the bar line that starts its bar');
+    else if (v.bars === 0) this.error(column, '!simile!: a bar repeat sign needs a bar before it');
+    else v.barRepeats.push({ bar: v.bars, line: this.line });
+  }
+
+  /**
+   * A sign of the road (core_09.AC91): the segno and the coda right after a bar line, the others right before the one that ends
+   * their bar, or any of them inside a bar, as long before its end as the pick-up lasts (core_09.AC115).
+   */
+  private readRoadSign(sign: RoadSign, column: number, after: number): void {
+    const v = this.voice;
+    const starts = atBarStart(sign);
+    // a whole-bar rest closes its bar itself
+    const rested = /Z\d*\s*(![A-Za-z.]+!\s*)*$/.test(this.s.slice(0, column - 1)) && v.tick === v.barStart;
+    const begun = rested || v.tick !== v.barStart || v.layer === 2;
+    const next = /^(?:\s|![A-Za-z.]+!)*([|:]|$)/.exec(this.s.slice(after));
+    // at a line's end the bar line may come on the next one: then the bar must be full
+    const endsBar = next !== null && (next[1] !== '' || rested || v.tick - v.barStart >= this.host.barTicks(v));
+    const first = v.shortBars[0], pickup = first?.bar === 0 && v.bars > 0 && v.layer !== 2 ? first.filled : 0, into = v.tick - v.barStart;
+    if (!endsBar && into > 0 && pickup > 0 && into + pickup === this.host.barTicks(v)) v.roadMap.push({ sign, bar: v.bars, upbeat: pickup });
+    else if (starts && begun) this.error(column, `${abcRoadSign(sign)} stands right after the bar line that starts its bar`);
+    else if (!starts && !(begun && endsBar)) this.error(column, `${abcRoadSign(sign)} stands right before the bar line that ends its bar`);
+    else v.roadMap.push({ sign, bar: rested ? v.bars - 1 : v.bars });
+  }
+
+  /** `"^dolce"`: words over the note after them (core_09.AC88); `"_..."` reads the same, the staff has its own place for each kind. `"Am7"` is a chord symbol (core_09.AC104). */
+  private readWords(column: number): void {
+    const { s, voice: v } = this;
+    const close = s.indexOf('"', this.i + 1);
+    const text = s.slice(this.i + 2, close < 0 ? s.length : close).trim(), place = s[this.i + 1];
+    this.i = close < 0 ? s.length : close + 1;
+    if (close < 0) return this.error(column, 'words need a second quotation mark');
+    if (place !== '^' && place !== '_') return this.readChordSymbol(`${place ?? ''}${text}`, column);
+    const kind = wordKind(text);
+    if (!kind) this.error(column, `"${text}" is no word of music the game knows (src/core/chart/words.ts)`);
+    else if (kind === 'tempo') this.error(column, `a tempo word goes in a Q: line: Q:"${text}" 1/4=${tempoFromWords(text) ?? 100}`);
+    else v.directions.push({ kind: 'words', text, startTick: v.tick, endTick: v.tick });
+  }
+
+  private readChordSymbol(text: string, column: number): void {
+    const v = this.voice, name = chordNameOf(text);
+    if (name === undefined) return this.error(column, `"${text}" is no chord symbol the game knows (a root, b or #, then one of ${CHORD_SUFFIXES.join(', ')}, and a bass after a slash; words along the staff are written "^dolce")`);
+    v.directions.push({ kind: 'chord', text: name, startTick: v.tick, endTick: v.tick });
+  }
+
+  /** The pedal goes down or comes up here (core_09.AC100); `!ped!` while it is down changes it: up and down at once. */
+  private readPedal(down: boolean, column: number): void {
+    const v = this.voice;
+    if (v.layer === 2) return this.error(column, 'the pedal is written in the first of two lines (before the &)');
+    if (!down && v.openPedal === null) return this.error(column, '!ped-up!: the pedal is not down (write !ped! where it goes down)');
+    closePedal(v);
+    v.openPedal = down ? v.tick : null;
+  }
+
+  /** An octave line's start before its first note, or its end after its last (core_09.AC103); the notes are written as they sound. */
+  private readOctaveLine({ kind, opens }: { kind: OctaveLine; opens: boolean }, column: number): void {
+    const v = this.voice, open = v.openOctave;
+    if (v.layer === 2) return this.error(column, 'an octave line is written in the first of two lines (before the &)');
+    if (opens) {
+      if (open) this.error(column, 'an octave line must end before the next one starts');
+      else v.openOctave = { kind, startTick: v.tick, line: this.line, column };
+      return;
+    }
+    if (open?.kind !== kind) return this.error(column, `this ${kind} has no start (write !${kind}(! before its first note)`);
+    v.openOctave = null;
+    if (v.tick <= open.startTick) this.error(column, 'an octave line needs a note under it (write its end after the last note)');
+    else v.directions.push({ kind, startTick: open.startTick, endTick: v.tick });
+  }
+
+  /** A hairpin's open side before its first note, or its close after its last (core_09.AC86). */
+  private readSpan({ kind, opens }: { kind: Hairpin; opens: boolean }, column: number): void {
+    const v = this.voice;
+    const open = v.openSpan;
+    if (opens) {
+      if (open) this.error(column, 'a hairpin must end before the next one starts');
+      else v.openSpan = { kind, startTick: v.tick, line: this.line, column };
+      return;
+    }
+    if (open?.kind !== kind) return this.error(column, `this ${kind} has no start (write ${kind === 'crescendo' ? '!<(!' : '!>(!'} before its first note)`);
+    v.openSpan = null;
+    if (v.tick <= open.startTick) this.error(column, 'a hairpin needs a note under it (write its end after the last note)');
+    else v.directions.push({ kind, startTick: open.startTick, endTick: v.tick });
   }
 
   /** An optional accidental and a pitch, spelled for this bar, with the fingering written before it. Null when no pitch follows. */
@@ -545,6 +770,8 @@ class MusicLine {
     const note = this.host.spellNote(this.voice, p.note, acc.alter);
     const f = this.takeFinger();
     if (f !== undefined) note.finger = f;
+    if (this.courtesy !== undefined) note.courtesy = true;
+    this.courtesy = undefined;
     return note;
   }
 
@@ -553,6 +780,15 @@ class MusicLine {
     const note = this.readSpelledNote();
     if (note) this.commitNotes([note], column);
     else this.error(column, 'an accidental must be followed by a note');
+  }
+
+  /** `[K:clef=bass]`: the voice's clef from here on. Any other inline field is `readChord`'s to refuse. */
+  private readClefField(): boolean {
+    const field = /^\[K:\s*((?:clef=\S*?|treble|bass))\s*\]/.exec(this.s.slice(this.i));
+    if (!field) return false;
+    this.host.changeClef(field[1]!, this.line, this.i + 1);
+    this.i += field[0].length;
+    return true;
   }
 
   /** `[CEG]2`: notes struck together, with their fingerings inside the brackets. False when the chord never closes. */
@@ -631,7 +867,10 @@ class MusicLine {
     const ornament = this.takeOrnament();
     if (ornament) this.error(ornament.column, 'an ornament cannot go on a rest');
     const marks = this.takeMarks();
-    if (marks) this.error(marks.column, 'a staccato, accent or fermata cannot go on a rest');
+    if (marks) this.error(marks.column, 'a touch, accent or fermata mark cannot go on a rest');
+    this.noRoll('cannot go on a rest');
+    if (voice.openGliss && voice.layer === 1) this.host.error(voice.openGliss.line, voice.openGliss.column, 'a glissando goes from one note right to the next, with no rest between');
+    if (voice.layer === 1) voice.openGliss = null;
     this.flushFinger('a rest cannot have a fingering');
     this.flushDynamic();
     this.i++;
@@ -656,6 +895,7 @@ class MusicLine {
       this.error(voice.openTuplet.column, 'a tuplet cannot hold a whole-bar rest (Z)');
       voice.openTuplet = null;
     }
+    if (bars > 1) voice.restRuns.push({ startBar: voice.bars, endBar: voice.bars + bars - 1 });
     for (let b = 0; b < bars; b++) {
       const whole = this.host.barTicks(voice);
       voice.items.push({ kind: 'rest', tick: voice.tick, dur: whole, line, column, ...(voice.layer === 2 ? { voice: 2 as const } : {}) });
@@ -714,8 +954,8 @@ class MusicLine {
   /**
    * `(3` opens a triplet over the next three notes, chords or rests (core_09.AC49, d163); `(p:q:r` opens a tuplet of r
    * members played as p in the time of q (r is p when left out), such as `(5:4:5` for five sixteenths in a beat or
-   * `(3:2:2` for a triplet of a quarter and an eighth (core_09.AC81). A bare number other than 3 is refused: ABC's own
-   * default for it depends on the meter, so its ratio must be written. A tuplet inside a tuplet is refused.
+   * `(3:2:2` for a triplet of a quarter and an eighth (core_09.AC81). `(2` and `(4` are played in the time of three
+   * (core_09.AC101); any other bare number is refused: ABC's own default for it depends on the meter, so its ratio must be written. A tuplet inside a tuplet is refused.
    */
   private readTuplet(): void {
     const { s, voice } = this;
@@ -726,8 +966,8 @@ class MusicLine {
     this.i = j;
     const [p, q, r] = text.slice(1).split(':').map((x) => (x === '' ? undefined : Number(x)));
     if (p === undefined || p < 2 || p > 9) return this.error(column, `the tuplet "${text}" is not supported (a tuplet holds 2 to 9 notes)`);
-    if (q === undefined && p !== 3) return this.error(column, `the tuplet "${text}" needs its ratio: write "(${p}:${USUAL_NORMAL[p]}:${p}" (${countWord(p)} notes in the time of the number after the colon)`);
-    const normal = q ?? 2;
+    if (q === undefined && !(p in FIXED_NORMAL)) return this.error(column, `the tuplet "${text}" needs its ratio: write "(${p}:${USUAL_NORMAL[p]}:${p}" (${countWord(p)} notes in the time of the number after the colon)`);
+    const normal = q ?? FIXED_NORMAL[p]!;
     const members = r ?? p;
     if (normal < 1 || normal > 9 || normal === p || members < 1 || members > 12) return this.error(column, `the tuplet "${text}" is not supported`);
     if (voice.openTuplet) {
@@ -755,9 +995,7 @@ class MusicLine {
       this.error(column, 'unexpected "}" (a grace note starts with "{")');
       this.i++;
     } else if (ch === '"') {
-      this.unsupported(column, 'chord symbols and text annotations');
-      const close = s.indexOf('"', this.i + 1);
-      this.i = close < 0 ? s.length : close + 1;
+      this.readWords(column);
     } else if (ch === '&') {
       this.readOverlay();
     } else if (ch === '\\') {
@@ -782,8 +1020,11 @@ class MusicLine {
     const ornamentMark = this.takeOrnament();
     const marks = this.takeMarks();
     // the marks of a tied note are written on its first note: one on the second would be drawn but never heard or judged
-    if (marks && voice.pendingTie && notes.some((n) => voice.pendingTie!.midis.includes(n.midi))) this.error(marks.column, 'a staccato, accent or fermata cannot go on the second note of a tie (write it on the first)');
+    if (marks && voice.pendingTie && notes.some((n) => voice.pendingTie!.midis.includes(n.midi))) this.error(marks.column, 'a touch, accent or fermata mark cannot go on the second note of a tie (write it on the first)');
     else if (marks) for (const n of notes) n.articulations = sortedMarks(marks.kinds);
+    this.rollChord(notes);
+    const sliding = voice.openGliss !== null && voice.layer === 1;
+    this.slide(notes, column);
     const { dur, next } = this.host.readLength(s, this.i, line);
     this.i = next;
     let tie: { midis: number[]; pitches: string[]; line: number; column: number } | null = null;
@@ -800,15 +1041,39 @@ class MusicLine {
     }
     // A chord carries its dynamic on its lowest note only, so the mark is drawn once.
     const dynamic = this.takeDynamic();
-    if (dynamic !== undefined && notes[0]) notes[0].dynamic = dynamic;
+    if (dynamic !== undefined && notes[0]) Object.assign(notes[0], isSudden(dynamic) ? { sudden: dynamic } : { dynamic });
     // A grace note sits before this note: not on a tie's second note, and the last never with the same pitch (core_09.AC31).
     let before: AbcGrace[] | undefined;
+    let main = dur;
     if (grace && voice.pendingTie) this.error(grace.column, 'a grace note cannot come before the second note of a tie');
     else if (grace && notes[0] && grace.notes.at(-1)!.midi === notes[0].midi) this.error(grace.column, 'a grace note cannot have the same pitch as its main note');
+    else if (grace?.long !== undefined && sliding) this.error(grace.column, 'a glissando cannot start or end at a long appoggiatura');
+    else if (grace?.long !== undefined) main = this.leanOn(grace, notes, dur, column);
     else if (grace) before = grace.notes.map((note) => ({ note, slash: grace.slash, line, column: grace.column }));
     const ornament = ornamentMark ? this.ornamentOn(ornamentMark, notes) : undefined;
-    this.host.addItem(voice, { kind: 'notes', tick: voice.tick, dur, notes, line, column, ...(before ? { graces: before } : {}), ...(ornament ? { ornament } : {}) }, line, column);
+    this.host.addItem(voice, { kind: 'notes', tick: voice.tick, dur: main, notes, line, column, ...(before ? { graces: before } : {}), ...(ornament ? { ornament } : {}) }, line, column);
     if (tie) voice.pendingTie = tie;
+  }
+
+  /**
+   * The small note of a long appoggiatura goes in before its main note, with the loudness mark written before both and a slur
+   * to the main note (core_09.AC97). Returns what is left of the main note's length.
+   */
+  private leanOn(grace: GraceMark, notes: AbcNote[], dur: number, column: number): number {
+    const { voice: v, line } = this, long = grace.long!, main = notes[0]!;
+    const refused = v.openTuplet ? 'a long appoggiatura cannot stand in a tuplet' : long >= dur ? 'a long appoggiatura must be shorter than the note it leans on' : undefined;
+    if (refused) {
+      this.error(grace.column, refused);
+      return dur;
+    }
+    const small: AbcNote = { ...grace.notes[0]!, leaning: true, ...(main.dynamic ? { dynamic: main.dynamic } : {}), ...(main.sudden ? { sudden: main.sudden } : {}) };
+    delete main.dynamic;
+    delete main.sudden;
+    const from = v.tick;
+    const slurred = v.openSlur !== null;
+    this.host.addItem(v, { kind: 'notes', tick: from, dur: long, notes: [small], line, column }, line, column);
+    if (!slurred) v.slurs.push({ startTick: from, endTick: v.tick, ...(v.layer === 2 ? { voice: 2 as const } : {}) });
+    return dur - long;
   }
 
   /**
@@ -863,6 +1128,12 @@ function closeSecond(voice: VoiceState, endBar: number): void {
   if (repeat && endBar >= ending.startBar) repeat.endings = { first: ending.first, second: { startBar: ending.startBar, endBar } };
 }
 
+/** The road signs that say how long the bars of `voice` are: a Fine inside a bar is written in one hand (core_09.AC115) but says of every voice why the pick-up has no rest at the end. */
+function roadOf(voice: VoiceState, voices: Iterable<VoiceState>): readonly RoadMark[] {
+  const road = [...voices].flatMap((v) => v.roadMap);
+  return road.some((r) => r.upbeat !== undefined) ? road : voice.roadMap;
+}
+
 export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
   const diagnostics: Diagnostic[] = [];
   const error = (line: number, column: number, message: string) => void diagnostics.push({ severity: 'error', file, line, column, message });
@@ -870,17 +1141,18 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
 
   const voices = new Map<string, VoiceState>();
   const newVoice = (id: string, line: number): VoiceState => ({
-    id, items: [], bars: 0, pickup: 0, endTick: 0, shortBars: [], lastBar: null, repeats: [], repeatOpen: null, ending: null, awaitSecond: null, openSlur: null, slurs: [], tuplets: [], openTuplet: null, tupletStarts: [], line, tick: 0, barStart: 0, barErrored: false, pendingTie: null, accidentals: new Map(), keyChanges: [], meterChanges: [],
+    id, items: [], bars: 0, pickup: 0, endTick: 0, barLengths: [], barMeters: [], shortBars: [], lastBar: null, repeats: [], repeatOpen: null, ending: null, awaitSecond: null, openSlur: null, slurs: [], tuplets: [], directions: [], roadMap: [], barRepeats: [], restRuns: [], clefChanges: [], tempos: [], openPedal: null, openOctave: null, openSpan: null, openGliss: null, openTuplet: null, tupletStarts: [], line, tick: 0, barStart: 0, barErrored: false, pendingTie: null, accidentals: new Map(), keyChanges: [], meterChanges: [],
     layer: 1, other: newLayer(), overlaid: false, mainFilled: 0,
   });
 
   let title: string | undefined;
-  let meter: { num: number; den: number } | undefined;
+  let meter: Meter | undefined;
   let bpm: number | undefined;
+  let tempoWord: string | undefined;
   const swingMark: { at?: { line: number; column: number } } = {};
   let unit: { num: number; den: number } | undefined;
   let keySeen = false;
-  let keyInfo: { fifths: number; mode: 'major' | 'minor' } = { fifths: 0, mode: 'major' };
+  let keyInfo: KeyName = { fifths: 0, mode: 'major' };
   let signature = keyAlters(0);
   let meterBroken = false;
   let barTicks = 0;
@@ -894,7 +1166,9 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
       error(line, column, `clef "${value}" is not supported (use treble or bass)`);
       return undefined;
     }
-    if (voice) voice.clef = value;
+    // once the voice has music, a clef holds from where it stands
+    if (voice && (voice.tick > 0 || voice.layer === 2)) voice.clefChanges.push({ tick: voice.tick, clef: value });
+    else if (voice) voice.clef = value;
     return value;
   };
 
@@ -915,13 +1189,18 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
     return perMinute;
   };
 
-  /** "3/4", "C" or "C|" as a meter the game reads, or undefined after reporting it. */
+  /** "3/4", "C", "C|" or, with its groups written out (core_09.AC99), "3+2+2/8" or "(3+2+2)/8" as a meter the game reads, or undefined after reporting it. */
   const readMeter = (value: string, line: number, column: number): Meter | undefined => {
-    const normalised = value === 'C' ? '4/4' : value === 'C|' ? '2/2' : value;
+    const grouped = /^(\()?([1-9]\d?(?:\+[1-9]\d?)+)(\))?\/(\d+)$/.exec(value);
+    const written = grouped && !grouped[1] === !grouped[3] ? groupedMeter(grouped[2]!.split('+').map(Number), Number(grouped[4])) : undefined;
+    const sign = METER_SIGNS.find((s) => s.abc === value);
+    if (sign) return { ...sign.meter };
+    const normalised = written ? meterName(written) : value;
     if (!SUPPORTED_METERS.includes(normalised)) {
       error(line, column, `meter "${value}" is not supported yet (use ${SUPPORTED_METERS.join(', ')})`);
       return undefined;
     }
+    if (written) return written;
     const [num, den] = normalised.split('/').map(Number) as [number, number];
     return { num, den };
   };
@@ -945,7 +1224,7 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
       return;
     }
     const now = meterNowOf(voice);
-    if (now.num === named.num && now.den === named.den) return;
+    if (sameMeter(now, named)) return;
     voice.meterChanges.push({ tick: voice.tick, bar: voice.bars, ...named, line, column });
   };
 
@@ -963,22 +1242,29 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
   };
 
   /** The key in force for `voice` where it stands: its latest change, or the header's. */
-  const keyNowOf = (voice: VoiceState): { fifths: number; mode: 'major' | 'minor' } => voice.keyChanges[voice.keyChanges.length - 1] ?? keyInfo;
+  const keyNowOf = (voice: VoiceState): KeyName => voice.keyChanges[voice.keyChanges.length - 1] ?? keyInfo;
 
   /**
    * A K: line in the music (core_09.AC56): the key changes from the bar line the voice stands at. Every voice writes it at
-   * the same bar (checked at the end), so each hand reads its own notes in the key it is in, as a written score does.
+   * the same bar (checked at the end), so each hand reads its own notes in the key it is in, as a written score does. A
+   * clef on it (`K:clef=bass`, or after the key) is this voice's alone (core_09.AC90).
    */
   const readKeyChange = (value: string, line: number, column: number): void => {
-    const [key, ...rest] = value.split(/\s+/);
-    if (rest.length > 0) return error(line, column, `"${rest[0]}": a clef or other setting is not supported in a key change (write only the key, e.g. K:G)`);
+    const words = value.split(/\s+/), clef = /^(?:clef=)?(treble|bass)$|^clef=(\S+)$/.exec(words.at(-1)!);
+    if (clef) {
+      if (!current || current.tick === 0) return error(line, column, 'the first clef goes in the header: write it in the V: line, e.g. V:LH clef=bass');
+      setClef(current, clef[1] ?? clef[2]!, line, column);
+      words.pop();
+      if (words.length === 0) return;
+    }
+    const [key, ...rest] = words;
+    if (rest.length > 0) return error(line, column, `"${rest[0]}" is not supported in a key change (write only the key and a clef, e.g. K:G clef=bass)`);
     const named = readKey(key ?? '');
-    if (!named) return error(line, column, `key "${key ?? ''}" is not supported yet (use a major or minor key such as C, G, F#m or Bb)`);
+    if (!named) return error(line, column, `key "${key ?? ''}" is not supported yet (use a key such as C, G, F#m, Bb or Ddor)`);
     const voice = current;
     if (!voice || voice.tick === 0) return error(line, column, 'the first key goes in the header: write it in the K: line before the music');
     if (voice.tick !== voice.barStart || voice.layer === 2) return error(line, column, 'a key change must stand at a bar line: write the K: line on its own line after a |');
-    const now = keyNowOf(voice);
-    if (now.fifths === named.fifths && now.mode === named.mode) return;
+    if (sameKey(keyNowOf(voice), named)) return;
     voice.keyChanges.push({ tick: voice.tick, bar: voice.bars, ...named, name: key!, line, column });
   };
 
@@ -990,7 +1276,7 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
     if (named) {
       keyInfo = named;
       signature = keyAlters(named.fifths);
-    } else error(line, column, `key "${key ?? ''}" is not supported yet (use a major or minor key such as C, G, F#m or Bb)`);
+    } else error(line, column, `key "${key ?? ''}" is not supported yet (use a key such as C, G, F#m, Bb or Ddor)`);
     for (const token of rest) {
       const clef = /^clef=(\S+)$/.exec(token);
       if (clef) clefFromKey = setClef(null, clef[1]!, line, column);
@@ -1027,8 +1313,9 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
     M: readMeterField,
     L: readUnitField,
     Q: (value, line, column) => {
-      if (keySeen) return error(line, column, 'tempo changes inside the piece are not supported');
-      bpm = readTempo(value, line, column);
+      const read = readTempoLine(value, readTempo, line, column, error);
+      if (keySeen) return writeTempoChange(current, read, line, column, error);
+      ({ bpm, text: tempoWord } = read);
     },
     K: readKeyField,
     V: readVoiceField,
@@ -1047,8 +1334,12 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
     else if (!IGNORED_FIELDS.has(letter)) error(line, valueColumn - 2, `field "${letter}:" is not supported`);
   };
 
-  /** Close the current bar at a bar line (or the end of the music). `line`/`column` locate the bar line. */
-  const closeBar = (voice: VoiceState, line: number, column: number): void => {
+  /** Whether the bar being read starts a part of the piece, so it may be a pick-up (`misfitBars` holds it to its rule at the end). */
+  const startsPart = ({ bars, repeats, repeatOpen, roadMap }: VoiceState): boolean =>
+    repeatOpen === bars || repeats.some((r) => r.endBar === bars - 1 || r.endings?.second.endBar === bars - 1) || roadMap.some((r) => r.upbeat === undefined && r.bar === (atBarStart(r.sign) ? bars : bars - 1));
+
+  /** Close the current bar at a bar line (or the end of the music). `line`/`column` locate the bar line; `atSeam`: a repeat sign stands at it. */
+  const closeBar = (voice: VoiceState, line: number, column: number, atSeam = false): void => {
     if (voice.openTuplet) {
       error(voice.openTuplet.line, voice.openTuplet.column, `a tuplet cannot cross a bar line (its ${countWord(voice.openTuplet.members)} notes must be in one bar)`);
       voice.openTuplet = null;
@@ -1065,8 +1356,12 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
     // Whether a short bar is allowed is known at the end: the first (a pick-up) and the last may be short (d120).
     if (short) voice.shortBars.push({ bar: voice.bars, filled, meter: meterNowOf(voice), line, column });
     voice.lastBar = { filled, errored: voice.barErrored, meter: meterNowOf(voice), line, column };
-    // A pick-up's bar ends where its notes end; otherwise stay on the bar grid so one mistake does not shift every later bar.
-    voice.tick = short && voice.bars === 0 ? filled : voice.barStart + whole;
+    // A pick-up's bar ends where its notes end, and so does a bar beside a repeat sign or a sign of the road, where a printed bar may be cut in two
+    // (core_09.AC116); otherwise stay on the bar grid so one mistake does not shift every later bar.
+    const parted = short && (voice.bars === 0 || atSeam || startsPart(voice));
+    voice.tick = voice.barStart + (parted ? filled : whole);
+    voice.barLengths.push(voice.tick - voice.barStart);
+    voice.barMeters.push(meterNowOf(voice));
     voice.barStart = voice.tick;
     voice.bars++;
     voice.barErrored = false;
@@ -1195,7 +1490,7 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
         return item;
       }
       voice.tuplets.push({ startTick: t.startTick, endTick: voice.tick, actual: t.actual, normal: t.normal, ...(voice.layer === 2 ? { voice: 2 as const } : {}) });
-      voice.tupletStarts.push({ bar: voice.bars, offset: t.startTick - voice.barStart, line: t.line, column: t.column, span });
+      voice.tupletStarts.push({ bar: voice.bars, offset: t.startTick - voice.barStart, meter: meterNowOf(voice), line: t.line, column: t.column, span });
     }
     return { ...item, dur: (item.dur * t.normal) / t.actual };
   };
@@ -1218,6 +1513,12 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
     if (item.kind === 'notes' && voice.openSlur?.startTick === null) voice.openSlur.startTick = item.tick;
     voice.items.push(item);
     voice.tick += item.dur;
+  };
+
+  /** The next line of the voice's music after text line `line`, past fields like K: and Q:; '' at its end. */
+  const musicAfter = (line: number): string => {
+    const next = lines.slice(line).map((l) => l.replace(/%.*$/, '')).find((l) => l.trim() !== '' && !/^\s*[A-UW-Za-z]:/.test(l));
+    return next === undefined || /^\s*V:/.test(next) ? '' : next;
   };
 
   for (let index = 0; index < lines.length; index++) {
@@ -1244,7 +1545,7 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
       current = newVoice('', lineNo);
       voices.set('', current);
     }
-    new MusicLine({ error, closeBar, readLength, spellNote, addItem, barTicks: barTicksOf, startOverlay }, current, noComment.trimEnd(), lineNo).scan();
+    new MusicLine({ error, closeBar, musicAfter, readLength, spellNote, addItem, barTicks: barTicksOf, startOverlay, changeClef: (value, line, column) => readKeyChange(value, line, column) }, current, noComment.trimEnd(), lineNo).scan();
   }
 
   if (!keySeen) error(lines.length, 1, 'missing K:C line');
@@ -1260,8 +1561,8 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
     checkUnisons(voice, error);
     if (meter) {
       // no meter: already reported, no music was read; the triplets' beats need the pick-up checkBarLengths finds
-      checkBarLengths(voice, meter, error);
-      checkTupletBeats(voice, ticksPerBar(meter), error); // the header's meter: it counts only bar 0's pick-up, before any change
+      checkBarLengths(voice, roadOf(voice, voices.values()), meter, error);
+      checkTupletBeats(voice, error);
     }
     if (voice.pendingTie) error(voice.pendingTie.line, voice.pendingTie.column, 'a tie must join two notes of the same pitch');
     if (voice.repeatOpen !== null) error(lastLine, 1, `the repeat that starts at bar ${printedIn(voice, voice.repeatOpen)} needs a :| where it ends`);
@@ -1269,18 +1570,69 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
     if (voice.ending?.n === 1) error(voice.ending.line, voice.ending.column, 'a first ending needs a :| where it ends');
     // a second ending nothing closed holds one bar (core_09.AC45)
     if (voice.ending?.n === 2) closeSecond(voice, Math.min(voice.bars - 1, voice.ending.startBar));
-    if (voice.openSlur) error(voice.openSlur.line, voice.openSlur.column, 'a slur that starts here is not closed with ")"');
+    checkOpenSpans(voice, error);
     if (voice.items.length === 0 && voice.id !== '') warn(voice.line, 1, `voice ${voice.id} has no music`);
     if (clefFromKey) voice.clef ??= clefFromKey;
   }
   const keyChanges = checkKeyChanges([...voices.values()], error);
   const meterChanges = checkMeterChanges([...voices.values()], error);
+  const tempoChanges = checkTempoChanges([...voices.values()], error);
 
-  const result: ParsedAbc = { voices: [...voices.values()].map(({ id, clef, items, bars, pickup, endTick, repeats, slurs, tuplets, line }) => ({ id, ...(clef ? { clef } : {}), items, bars, pickup, endTick, repeats, slurs, tuplets, line })), key: keyInfo, ...keyChanges, ...meterChanges, diagnostics };
+  const result: ParsedAbc = { voices: [...voices.values()].map(({ id, clef, items, bars, pickup, barLengths, endTick, repeats, slurs, tuplets, directions, roadMap, barRepeats, restRuns, clefChanges, line }) => ({ id, ...(clef ? { clef } : {}), items, bars, pickup, barLengths, endTick, repeats, slurs, tuplets, directions, roadMap, barRepeats, restRuns, clefChanges, line })), key: keyInfo, ...keyChanges, ...meterChanges, ...tempoChanges, diagnostics };
   if (title !== undefined) result.title = title;
   if (meter) result.meter = meter;
   if (bpm !== undefined) result.bpm = bpm;
+  if (tempoWord !== undefined) result.tempoWord = tempoWord;
   return { ...result, ...swingField(swingMark.at, meter, error) };
+}
+
+/** The pedal comes up where the voice stands, when it is down. */
+function closePedal(v: Pick<VoiceState, 'openPedal' | 'directions' | 'tick'>): void {
+  if (v.openPedal !== null && v.tick > v.openPedal) v.directions.push({ kind: 'pedal', startTick: v.openPedal, endTick: v.tick });
+  v.openPedal = null;
+}
+
+/** A slur, a hairpin or a glissando still open at the end of its voice, and words with no music after them. */
+function checkOpenSpans(voice: VoiceState, error: (line: number, column: number, message: string) => void): void {
+  const { openSlur, openSpan, openGliss, openOctave, directions, tick, line } = voice;
+  // a pedal with no end is down to the end of the piece
+  closePedal(voice);
+  if (openSlur) error(openSlur.line, openSlur.column, 'a slur that starts here is not closed with ")"');
+  if (openSpan) error(openSpan.line, openSpan.column, `a ${openSpan.kind} that starts here has no end`);
+  if (openOctave) error(openOctave.line, openOctave.column, `the ${openOctave.kind} that starts here has no end (write !${openOctave.kind})! after its last note)`);
+  if (openGliss) error(openGliss.line, openGliss.column, 'a glissando that starts here has no end (write !~)! before the next note)');
+  for (const d of directions) if (isAtPlace(d) && d.startTick >= tick) error(line, 1, `the ${d.kind === 'chord' ? 'chord symbol' : 'words'} "${d.text!}" need${d.kind === 'chord' ? 's' : ''} a note after them`);
+}
+
+type Report = (line: number, column: number, message: string) => void;
+
+/** A Q: line's word and number (core_09.AC88): `"Allegro" 1/4=120`, a number alone, or a tempo word alone, which stands for its usual tempo. */
+function readTempoLine(value: string, readNumber: (value: string, line: number, column: number) => number | undefined, line: number, column: number, error: Report): { bpm: number | undefined; text: string | undefined } {
+  const [, text, number] = /^(?:"([^"]*)"\s*)?(.*)$/.exec(value)!;
+  if (text === undefined) return { bpm: readNumber(value, line, column), text };
+  const kind = wordKind(text), usual = tempoFromWords(text);
+  if (kind !== 'tempo' && kind !== 'character') error(line, column, `"${text}" is no tempo word the game knows (src/core/chart/words.ts)`);
+  else if (number === '' && usual === undefined) error(line, column, `"${text}" says no tempo by itself: write its number too, Q:"${text}" 1/4=100`);
+  return { bpm: number === '' ? usual : readNumber(number!, line, column), text };
+}
+
+/** A Q: line in the music (core_09.AC89): the tempo from the bar line the voice stands at. One voice is enough. */
+function writeTempoChange(voice: VoiceState | undefined, { bpm, text }: { bpm: number | undefined; text: string | undefined }, line: number, column: number, error: Report): void {
+  if (!voice || voice.tick === 0) return error(line, column, 'the first tempo goes in the header: write it in the Q: line before K:');
+  if (voice.tick !== voice.barStart || voice.layer === 2) return error(line, column, 'a tempo change must stand at a bar line: write the Q: line on its own line after a |');
+  if (bpm !== undefined) voice.tempos.push({ tick: voice.tick, bpm, ...(text === undefined ? {} : { text }), line, column });
+}
+
+/** The tempo changes of the piece, in time order: voices that write one at the same place must agree, and it needs music after it. */
+function checkTempoChanges(voices: readonly VoiceState[], error: Report): Pick<ParsedAbc, 'tempoChanges'> {
+  const all = new Map<number, TempoWritten>();
+  for (const voice of voices) for (const { line, column, ...change } of voice.tempos) {
+    const other = all.get(change.tick);
+    if (change.tick >= voice.tick) error(line, column, 'a tempo change needs music after it');
+    else if (other && (other.bpm !== change.bpm || other.text !== change.text)) error(line, column, 'the voices write different tempos at this bar line');
+    else all.set(change.tick, change);
+  }
+  return all.size === 0 ? {} : { tempoChanges: [...all.values()].sort((a, b) => a.tick - b.tick) };
 }
 
 /** `{ swing: true }` when `R:swing` was read and the meter swings (core_09.AC80): x/4 or 2/2; a meter in eighths is refused at the R: line. */
@@ -1307,14 +1659,14 @@ function checkKeyChanges(written: readonly VoiceState[], error: (line: number, c
   for (const change of [...all.values()].sort((a, b) => a.tick - b.tick)) {
     for (const voice of voices) {
       const own = voice.keyChanges.find((c) => c.tick === change.tick);
-      if (own && own.fifths === change.fifths && own.mode === change.mode) continue;
+      if (own && sameKey(own, change)) continue;
       agree = false;
       const where = own ?? change;
       error(where.line, where.column, `every voice changes key at the same bar: voice ${voice.id} has no K:${change.name} at bar ${printedIn(voice, change.bar)}`);
     }
   }
   if (!agree || all.size === 0) return {};
-  return { keyChanges: [...all.values()].sort((a, b) => a.tick - b.tick).map(({ tick, fifths, mode }) => ({ tick, fifths, mode })) };
+  return { keyChanges: [...all.values()].sort((a, b) => a.tick - b.tick).map(({ tick, fifths, mode, colour }) => ({ tick, fifths, mode, ...(colour ? { colour } : {}) })) };
 }
 
 /**
@@ -1332,14 +1684,14 @@ function checkMeterChanges(written: readonly VoiceState[], error: (line: number,
   for (const change of [...all.values()].sort((a, b) => a.tick - b.tick)) {
     for (const voice of voices) {
       const own = voice.meterChanges.find((c) => c.tick === change.tick);
-      if (own && own.num === change.num && own.den === change.den) continue;
+      if (own && sameMeter(own, change)) continue;
       agree = false;
       const where = own ?? change;
-      error(where.line, where.column, `every voice changes meter at the same bar: voice ${voice.id} has no M:${meterName(change)} at bar ${printedIn(voice, change.bar)}`);
+      error(where.line, where.column, `every voice changes meter at the same bar: voice ${voice.id} has no M:${meterText(change)} at bar ${printedIn(voice, change.bar)}`);
     }
   }
   if (!agree || all.size === 0) return {};
-  return { meterChanges: [...all.values()].sort((a, b) => a.tick - b.tick).map(({ tick, num, den }) => ({ tick, num, den })) };
+  return { meterChanges: [...all.values()].sort((a, b) => a.tick - b.tick).map(({ tick, num, den, groups, sign }) => ({ tick, num, den, ...(groups ? { groups } : {}), ...(sign ? { sign } : {}) })) };
 }
 
 /** AX-3 provisional (d164): one key cannot be held and pressed again, so a pitch the other voice still holds (or starts on the same tick) is refused. */
@@ -1360,37 +1712,57 @@ function checkUnisons(voice: VoiceState, error: (line: number, column: number, m
   }
 }
 
+/** The voice's bars as `misfitBars` and `leadsOf` read them. */
+const partsOf = ({ barLengths, barMeters, repeats, roadMap }: VoiceState): PartedBars => ({
+  bars: barLengths.map((length, i) => ({ length, whole: ticksPerBar(barMeters[i]!), pulse: pulseTicks(barMeters[i]!) })), repeats, roadMap,
+});
+
 /**
  * d120: the first bar may be a short pick-up, and then the last bar holds the rest of
- * that whole bar; without a pick-up every bar, the last too, is whole. Sets `voice.pickup`.
+ * that whole bar; without a pick-up every bar, the last too, is whole. A repeated part may have both of its own
+ * (core_09.AC116). Sets `voice.pickup`.
  */
-function checkBarLengths(voice: VoiceState, first: Meter, error: (line: number, column: number, message: string) => void): void {
+function checkBarLengths(voice: VoiceState, roadMap: readonly RoadMark[], first: Meter, error: (line: number, column: number, message: string) => void): void {
+  const lastIndex = voice.bars - 1, last = voice.lastBar;
+  if (last) voice.barLengths[lastIndex] = last.filled;
   const pickupBar = voice.shortBars.find((sb) => sb.bar === 0 && voice.bars > 1);
   if (pickupBar) voice.pickup = pickupBar.filled;
-  const lastIndex = voice.bars - 1;
+  // a short bar away from any sign was given a whole bar's place (`closeBar`)
+  for (const sb of voice.shortBars) voice.barLengths[sb.bar] = sb.filled;
+  const misfits = new Set(misfitBars({ ...partsOf(voice), roadMap: [...roadMap] }));
+  let told = false;
+  const tell: typeof error = (line, column, message) => {
+    told = true;
+    error(line, column, message);
+  };
   // counted in the time signature's own note: beats (quarters) in x/4, eighths in x/8, halves in 2/2 (core_09.AC67), each bar in its own meter (core_09.AC78)
   for (const sb of voice.shortBars) {
-    if (sb === pickupBar || (sb.bar === lastIndex && voice.pickup > 0)) continue;
-    error(sb.line, sb.column, `bar ${printedIn(voice, sb.bar)} has ${inMeterNotes(sb.filled, sb.meter)} but ${meterName(sb.meter)} needs ${meterNotes(ticksPerBar(sb.meter), sb.meter)}`);
+    if (!misfits.has(sb.bar) || sb === pickupBar || (sb.bar === lastIndex && voice.pickup > 0)) continue;
+    tell(sb.line, sb.column, `bar ${printedIn(voice, sb.bar)} has ${inMeterNotes(sb.filled, sb.meter)} but ${meterName(sb.meter)} needs ${meterNotes(ticksPerBar(sb.meter), sb.meter)}`);
   }
-  const last = voice.lastBar;
   // AX-3 provisional (core_09.AC78): after a meter change the last bar makes up a whole bar of its own meter with the pick-up
   const lastMeter = last?.meter ?? first;
   const lastTicks = ticksPerBar(lastMeter);
-  if (voice.pickup > 0 && last && !last.errored && last.filled !== lastTicks - voice.pickup) {
-    error(last.line, last.column, `with a pick-up of ${inMeterNotes(voice.pickup, lastMeter)} the last bar needs ${inMeterNotes(lastTicks - voice.pickup, lastMeter)}, so the two make one ${meterName(lastMeter)} bar (it has ${meterNotes(last.filled, lastMeter)})`);
+  if ((misfits.has(0) || misfits.has(lastIndex)) && voice.pickup > 0 && last && !last.errored && last.filled !== lastTicks - voice.pickup) {
+    tell(last.line, last.column, `with a pick-up of ${inMeterNotes(voice.pickup, lastMeter)} the last bar needs ${inMeterNotes(lastTicks - voice.pickup, lastMeter)}, so the two make one ${meterName(lastMeter)} bar (it has ${meterNotes(last.filled, lastMeter)})`);
     // the first bar may be a mistake rather than a pick-up: say so where it is
-    error(pickupBar!.line, pickupBar!.column, `bar 1 has ${inMeterNotes(pickupBar!.filled, first)}: if it is not a pick-up, ${meterName(first)} needs ${meterNotes(ticksPerBar(first), first)}`);
+    if (misfits.has(0)) error(pickupBar!.line, pickupBar!.column, `bar 1 has ${inMeterNotes(pickupBar!.filled, first)}: if it is not a pick-up, ${meterName(first)} needs ${meterNotes(ticksPerBar(first), first)}`);
   }
+  const off = voice.shortBars.find((sb) => misfits.has(sb.bar));
+  if (!told && off && !last?.errored) error(off.line, off.column, `bar ${printedIn(voice, off.bar)} has ${inMeterNotes(off.filled, off.meter)}: with the bars it is played beside, the beat does not go on`);
 }
 
 /**
- * A tuplet is a beat group (core_09.AC49, AC81, d163): it starts on a beat of its bar, counted in a pick-up from the bar's end
- * (d120), or half-way through one when it fills half a beat. Runs after `checkBarLengths`, which knows the pick-up.
+ * A tuplet is a beat group (core_09.AC49, AC81, d163): it starts on a beat of its bar, counted in a pick-up, and in the second half of a bar cut in two, from the bar's end
+ * (d120), or half-way through one when it fills half a beat; in a compound meter one that fills
+ * a dotted-quarter beat starts on such a beat (core_09.AC101). Runs after `checkBarLengths`, which knows the pick-up.
  */
-function checkTupletBeats(voice: VoiceState, barTicks: number, error: (line: number, column: number, message: string) => void): void {
+function checkTupletBeats(voice: VoiceState, error: (line: number, column: number, message: string) => void): void {
+  const leads = leadsOf(partsOf(voice));
   for (const t of voice.tupletStarts) {
-    const fromBeat = t.bar === 0 && voice.pickup > 0 ? t.offset + barTicks - voice.pickup : t.offset;
-    if (fromBeat % Math.min(PPQ, t.span) !== 0) error(t.line, t.column, t.span < PPQ ? 'a tuplet in half a beat must start on a beat or half-way through one (three sixteenths fill an eighth)' : 'a tuplet must start on a beat (three eighths fill one beat, three quarters two)');
+    const fromBeat = t.offset + (leads[t.bar] ?? 0);
+    if (startsTuplet(fromBeat, t.span, t.meter)) continue;
+    error(t.line, t.column, isCompound(t.meter) ? 'a tuplet must start on a beat (in this meter a beat is three eighths, which the two notes of a "(2" fill)'
+      : t.span < PPQ ? 'a tuplet in half a beat must start on a beat or half-way through one (three sixteenths fill an eighth)' : 'a tuplet must start on a beat (three eighths fill one beat, three quarters two)');
   }
 }

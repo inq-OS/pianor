@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 2,
+  "id": "hand-signs",
+  "version": 1,
+  "topic": "L3",
+  "needs": ["B4", "A5"],
+  "encompasses": [{"from": "L3", "to": "B4", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [60, 64, 67, 72, 76, 72, 67, 64, 60], "marks": [{"from": 0, "to": 0, "kind": "leftHand"}, {"from": 3, "to": 3, "kind": "rightHand"}, {"from": 6, "to": 6, "kind": "leftHand"}], "names": "C4 E4 G4 C5 E5 C5 G4 E4 C4", "beats": [1, 1, 1, 1, 1, 1, 1, 1, 4], "words": [[0, "m.s."], [3, "m.d."], [6, "m.s."]]}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "id": "cross", "kind": "show", "blocks": [
+      {"type": "staff", "notes": [60, 64, 67, 64, 67, 72, 67, 64, 60], "marks": [{"from": 1, "to": 1, "kind": "rightHand"}, {"from": 5, "to": 5, "kind": "leftHand"}], "names": "C4 E4 G4 E4 G4 C5 G4 E4 C4", "beats": [2, 1, 1, 1, 1, 2, 1, 1, 2], "words": [[0, "m.s."], [1, "m.d."], [5, "m.s."], [6, "m.d."]]}
+    ] },
+    { "id": "cross-copy", "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "staff", "notes": [67, 72, 67, 64, 60, 64, 67], "marks": [{"from": 0, "to": 0, "kind": "rightHand"}, {"from": 3, "to": 3, "kind": "leftHand"}, {"from": 6, "to": 6, "kind": "rightHand"}], "names": "G4 C5 G4 E4 C4 E4 G4", "measure": "three", "beats": [1, 1, 1, 1, 1, 1, 3], "words": [[0, "m.d."], [3, "m.s."], [6, "m.d."]]},
+      {"type": "task", "reason": "length"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "find", "of": [{"notes": "C4 E4 G4 C5 E5 D5 C5 G4", "beats": [1, 1, 1, 1, 1, 1, 1, 1], "words": [[0, "m.s."], [3, "m.d."]], "asks": "leftHand"}, {"notes": "C4 G4 C5 E5 D5 B4 G4 D4", "beats": [1, 1, 1, 1, 1, 1, 1, 1], "words": [[0, "m.s."], [2, "m.d."], [6, "m.s."]], "asks": "rightHand"}, {"notes": "C4 E4 G4 C5 G4 E4", "beats": [2, 1, 1, 2, 1, 1], "words": [[0, "m.s."], [1, "m.d."], [3, "m.s."], [4, "m.d."]], "asks": "leftHand"}, {"notes": "A4 E4 C4 E4 A4 C5 E5 C5", "beats": [1, 1, 1, 1, 1, 1, 1, 1], "words": [[0, "m.s."], [4, "m.d."]], "asks": "rightHand"}, {"notes": "D5 B4 G4 D4 G4 B4", "beats": [2, 1, 1, 2, 1, 1], "words": [[0, "m.d."], [1, "m.s."], [3, "m.d."], [4, "m.s."]], "asks": "rightHand"}, {"notes": "E5 C5 G4 E4 D4 G4 B4 D5", "beats": [1, 1, 1, 1, 1, 1, 1, 1], "words": [[0, "m.d."], [2, "m.s."], [6, "m.d."]], "asks": "rightHand"}, {"notes": "D5 A4 F4 D4 E4 G4 C5 E5", "beats": [1, 1, 1, 1, 1, 1, 1, 1], "words": [[0, "m.d."], [2, "m.s."], [6, "m.d."]], "asks": "leftHand"}]}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [60, 64, 67, 72, 65, 69, 72, 77, 67, 71, 74, 77, 76, 72, 60], "marks": [], "names": "C4 E4 G4 C5 F4 A4 C5 F5 G4 B4 D5 F5 E5 C5 C4", "beats": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2], "words": [[0, "m.s."], [2, "m.d."], [4, "m.s."], [6, "m.d."], [8, "m.s."], [10, "m.d."], [14, "m.s."]]},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "find", "of": [{"notes": "C4 E4 G4 C5 E5 D5 C5 G4", "beats": [1, 1, 1, 1, 1, 1, 1, 1], "words": [[0, "m.s."], [3, "m.d."]], "asks": "leftHand"}, {"notes": "C4 G4 C5 E5 D5 B4 G4 D4", "beats": [1, 1, 1, 1, 1, 1, 1, 1], "words": [[0, "m.s."], [2, "m.d."], [6, "m.s."]], "asks": "rightHand"}, {"notes": "C4 E4 G4 C5 G4 E4", "beats": [2, 1, 1, 2, 1, 1], "words": [[0, "m.s."], [1, "m.d."], [3, "m.s."], [4, "m.d."]], "asks": "leftHand"}, {"notes": "A4 E4 C4 E4 A4 C5 E5 C5", "beats": [1, 1, 1, 1, 1, 1, 1, 1], "words": [[0, "m.s."], [4, "m.d."]], "asks": "rightHand"}, {"notes": "D5 B4 G4 D4 G4 B4", "beats": [2, 1, 1, 2, 1, 1], "words": [[0, "m.d."], [1, "m.s."], [3, "m.d."], [4, "m.s."]], "asks": "rightHand"}, {"notes": "E5 C5 G4 E4 D4 G4 B4 D5", "beats": [1, 1, 1, 1, 1, 1, 1, 1], "words": [[0, "m.d."], [2, "m.s."], [6, "m.d."]], "asks": "rightHand"}, {"notes": "D5 A4 F4 D4 E4 G4 C5 E5", "beats": [1, 1, 1, 1, 1, 1, 1, 1], "words": [[0, "m.d."], [2, "m.s."], [6, "m.d."]], "asks": "leftHand"}]}, "count": 6}
+    ] }
+  ]
+}

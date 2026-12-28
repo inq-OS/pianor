@@ -3,8 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { flatPay, lineXp } from '../progression/playXp';
 import catalogJson from '../../../content/lessons/catalog.json';
 import halfStep from '../../../content/lessons/half-step.json';
+import harmonicMinor from '../../../content/lessons/harmonic-minor.json';
 import majorScale from '../../../content/lessons/major-scale.json';
+import melodicMinor from '../../../content/lessons/melodic-minor.json';
+import pentatonicScales from '../../../content/lessons/pentatonic-scales.json';
 import triads from '../../../content/lessons/triads.json';
+import fromMemory from '../../../content/lessons/playing-from-memory.json';
 import trebleStaff from '../../../content/lessons/treble-staff.json';
 import type { NoteEvent } from '../judge/types.ts';
 import { noteName } from '../chart/pitch.ts';
@@ -14,7 +18,7 @@ import { strings } from '../text/strings.ts';
 import { loadCatalog } from './catalog.ts';
 import { loadLessons, type Lesson } from './lesson.ts';
 import { lessonSourceSchema } from './source.ts';
-import { awaitsShown, LESSON_RULES, LessonRun, staffsItem, type LessonPress } from './run.ts';
+import { awaitsShown, LESSON_RULES, LessonRun, staffItem, staffsItem, type LessonPress } from './run.ts';
 
 const [lesson] = loadLessons([halfStep], loadCatalog(catalogJson), (k) => k in strings) as [Lesson];
 const source = lessonSourceSchema.parse(halfStep);
@@ -93,6 +97,7 @@ describe('a lesson runs its six steps in order (ft_1_39.AC3)', () => {
     const run = runAt('copy');
     expect(run.current()!.answer).toEqual(lesson.show.notes);
     expect(run.press(on(wrongFor(run)))).toMatchObject({ verdict: 'wrong' });
+    expect(run.current()!.slipped).toEqual([run.current()!.played]);
     expect(run.current()!.played).toBe(0);
     expect(run.press(on(lesson.show.notes[0]!))).toMatchObject({ verdict: 'right' });
     expect(run.current()!.played).toBe(1);
@@ -147,6 +152,11 @@ describe('what is asked of the student (ft_1_39.AC3, ft_1_39.AC5)', () => {
     };
     expect(neighbour(halfStep)).toMatchObject({ reason: 'neighbour-key', pitfall: true });
     expect(neighbour(majorScale)).toMatchObject({ reason: 'neighbour-key', pitfall: true });
+    // a scale asked up and down has more than the card's one step to miss
+    expect(neighbour(harmonicMinor)).toMatchObject({ reason: 'neighbour-key', pitfall: true });
+    expect(neighbour(melodicMinor)).toMatchObject({ reason: 'neighbour-key', pitfall: false });
+    // the card shows another scale than the one asked by name
+    expect(neighbour(pentatonicScales)).toMatchObject({ reason: 'neighbour-key', pitfall: false });
     expect(neighbour(trebleStaff)).toMatchObject({ reason: 'neighbour-key', pitfall: false });
   });
 
@@ -286,6 +296,22 @@ describe('a lesson a teacher wrote plays as written (ft_1_43.AC2)', () => {
     ],
   });
 
+  it('leaves out ties and slurs that a change of the notes left behind', () => {
+    const over = (notes: number[]) => lessonSourceSchema.parse({ ...mine, steps: [{ kind: 'explain', blocks: [{ type: 'staff', notes, marks: [], ties: [2], slurs: [[0, 1]] }] }] });
+    expect(new LessonRun(over([60, 62, 64]), 's').playing()!.staff).toMatchObject({ ties: [2], slurs: [[0, 1]] });
+    const left = new LessonRun(over([60, 62]), 's').playing()!.staff!;
+    expect([left.ties, left.slurs]).toEqual([undefined, undefined]);
+  });
+
+  it('ft_1_39.AC12 writes a new key where a bar starts, and leaves it out with its marks where the staff changed under it', () => {
+    const over = (more: object) => lessonSourceSchema.parse({ ...mine, steps: [{ kind: 'explain', blocks: [{ type: 'staff', notes: [67, 66, 69, 67, 65, 69, 70, 65], names: 'G4 F#4 A4 G4 F4 A4 Bb4 F4', fifths: 1, change: [4, -1], marks: [{ from: 1, to: 1, kind: 'sharp' }, { from: 6, to: 6, kind: 'flat' }], ...more }] }] });
+    const staff = new LessonRun(over({}), 's').playing()!.staff!;
+    expect(staff.marks).toHaveLength(2);
+    expect(lessonChart({ ...staffItem(staff), played: 0 }, false).keyMap).toMatchObject([{ fifths: 1 }, { tick: 1920, fifths: -1 }]);
+    const left = new LessonRun(over({ chords: [2, 2, 2, 2] }), 's').playing()!.staff!;
+    expect([left.change, left.marks.map((mark) => mark.kind)]).toEqual([undefined, ['sharp']]);
+  });
+
   it('ft_1_43.AC2 goes through its own steps in order, the watched one by next', () => {
     const run = new LessonRun(mine, 's');
     expect(run.count()).toBe(5);
@@ -317,6 +343,14 @@ describe('a lesson a teacher wrote plays as written (ft_1_43.AC2)', () => {
 
   it('ft_1_43.AC2 a teacher-only note is never in the step the student plays', () => {
     expect(new LessonRun(mine, 's').playing()!.say).not.toContain('slowly');
+  });
+
+  it('ft_1_43 rule 7: sent back to an earlier step by the teacher, the lesson goes on to the step after it, not to where it had been', () => {
+    const run = new LessonRun(source, 'seed');
+    run.startAt(5);
+    run.startAt(1);
+    while (run.at() === 1) playRight(run);
+    expect(run.at()).toBe(2);
   });
 
   it('ft_1_43 rule 3: Play this step starts the lesson at the chosen step', () => {
@@ -486,6 +520,25 @@ describe('a lesson on chords (ft_1_39.AC12)', () => {
     expect(run.current()!.answer).toEqual([fifth, third, root]);
     run.press(on(root));
     expect(run.current()!.played).toBe(0);
+  });
+
+  it('ft_1_39.AC12 after a wrong key in a chord, all its keys still to strike are right only after it, as in practice', () => {
+    const run = runAt('try', 'seed', triads);
+    const [root, third] = run.current()!.answer as [number, number, number];
+    run.press(on(root));
+    run.press(on(third + 1));
+    expect(run.current()!.slipped).toEqual([1, 2]);
+  });
+
+  it('ft_1_39.AC12 a phrase from memory begins again after a wrong key, which says for which place it was struck', () => {
+    const run = new LessonRun(lessonSourceSchema.parse(fromMemory), 'seed');
+    run.next();
+    for (let i = 0; i < 80 && !run.current()?.memory; i++) if (run.current()) playRight(run); else run.next();
+    const [first, second] = run.current()!.answer as [number, number];
+    run.press(on(first));
+    expect(run.press(on(second + 1))).toMatchObject({ verdict: 'wrong', from: 1 });
+    expect(run.current()).toMatchObject({ played: 0, slipped: [] });
+    expect(run.press(on(first + 1))).not.toHaveProperty('from');
   });
 
   it('ft_1_39.AC12 a chord of a staff struck out of order: the note played turns green, the others still wait', () => {

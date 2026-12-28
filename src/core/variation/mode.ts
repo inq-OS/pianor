@@ -3,34 +3,36 @@
  * The colours are the seven modes in a row, each one lowered note darker than the one before it, so a colour is a number: how
  * many flats its signature has more than the major's on the same home note. Pure.
  */
-import type { Chart, ChartNote } from '../chart';
-import { keyAlters, keyAt, tonicStep } from '../chart/key.ts';
+import type { ChartNote } from '../chart';
+import { homeStep, keyAlters, keyAt, MODE_COLOURS, modeOf } from '../chart/key.ts';
 import { isBlackKey, spellingToMidi, STEPS, type Spelling } from '../chart/pitch.ts';
 import { NOTE_TICKS } from '../chart/time.ts';
 import type { Change, KnownPhrase, Refusal } from './contract.ts';
 import { notesIn } from './gate.ts';
+import { homeless, linesOf, signsIn, type PitchOf } from './modeParts.ts';
 import { inKeyOf } from './move.ts';
+import { oldMode } from './oldMode.ts';
 import { handFor, rebuilt, refuse, tracksOf, type Changed } from './parts.ts';
 
-/** The modes by their colour, brightest first. */
-export const MODE_COLOURS = { lydian: -1, major: 0, mixolydian: 1, dorian: 2, minor: 3, phrygian: 4, locrian: 5 } as const;
-/** The colours a phrase can be turned to: those a chart's key can name. */
-export const MODE_ARGS: readonly number[] = [MODE_COLOURS.major, MODE_COLOURS.minor];
+/** The colours a phrase can be turned to: all but Locrian, whose fifth falls and leaves no chord to come home to. */
+export const MODE_ARGS: readonly number[] = Object.values(MODE_COLOURS).filter((c) => c !== MODE_COLOURS.locrian);
 /** The furthest signature a key takes. */
 const MOST_SIGNS = 7;
 /** Degrees over the home note, in letters. */
 const [THIRD, SIXTH, SEVENTH] = [2, 5, 6];
 
 export function mode(change: Extract<Change, { kind: 'mode' }>, phrase: KnownPhrase): Changed | Refusal {
-  if (!MODE_ARGS.includes(change.arg)) return refuse('bad-argument', `mode takes the colour of a key a chart can name (major ${MODE_COLOURS.major}, minor ${MODE_COLOURS.minor}), not ${String(change.arg)}`);
+  if (!MODE_ARGS.includes(change.arg)) return refuse('bad-argument', `mode takes a colour of ${MODE_ARGS.join(', ')}, not ${String(change.arg)}`);
   const { chart, bars } = phrase;
   const start = chart.bars[bars.from]!.startTick, end = chart.bars[bars.to]!.endTick;
   if (chart.keyMap.some((k) => k.tick > start && k.tick < end)) return refuse('nothing-to-change', 'the phrase changes its key itself');
-  const key = keyAt(chart.keyMap, start), now = MODE_COLOURS[key.mode];
-  if (now === change.arg) return refuse('bad-argument', `the phrase is in ${key.mode} already`);
+  const key = keyAt(chart.keyMap, start), now = MODE_COLOURS[modeOf(key)];
+  if (now === change.arg) return refuse('bad-argument', `the phrase is in ${modeOf(key)} already`);
   const fifths = key.fifths - (change.arg - now);
   if (Math.abs(fifths) > MOST_SIGNS) return refuse('bad-argument', `its signature would have ${Math.abs(fifths)} sharps or flats`);
-  const from = keyAlters(key.fifths), to = keyAlters(fifths), home = STEPS.indexOf(tonicStep(key.fifths, key.mode));
+  if (key.colour) return refuse('nothing-to-change', `the phrase is in an old mode (${key.colour}) by itself`);
+  if (change.arg !== MODE_COLOURS.major && change.arg !== MODE_COLOURS.minor) return oldMode(phrase, change.arg);
+  const from = keyAlters(key.fifths), to = keyAlters(fifths), home = STEPS.indexOf(homeStep(key));
   const degree = (s: Spelling) => (STEPS.indexOf(s.step) - home + 7) % 7;
   const darker = change.arg > now, notes = notesIn(phrase);
   // a note the two colours write differently must be the key's own, or its colour is lent already; a minor tune may raise its
@@ -62,41 +64,6 @@ export function mode(change: Extract<Change, { kind: 'mode' }>, phrase: KnownPhr
   const ornaments = made.chart.ornaments?.map((o) => (here(o) ? { ...o, ...(o.upper ? { upper: third(o.upper) } : {}), ...(o.lower ? { lower: third(o.lower) } : {}) } : o));
   const whole = { ...made.chart, ...(graces ? { graces } : {}), ...(ornaments ? { ornaments } : {}) };
   return inKeyOf(phrase, { hand, ...made, chart: whole }, fifths, change.arg === MODE_COLOURS.minor ? 'minor' : 'major');
-}
-
-/** A pitch of a grace note or an ornament. */
-interface PitchOf { spelling: Spelling; midi: number }
-
-/** The pitches of the phrase's graces and ornaments, each with the notes it stands on. */
-function signsIn(chart: Chart, notes: readonly ChartNote[]): { readonly spelling: Spelling; readonly on: readonly ChartNote[] }[] {
-  const on = (at: { readonly track: string; readonly tick: number }) => notes.filter((n) => n.track === at.track && n.tick === at.tick);
-  return [
-    ...(chart.graces ?? []).map((g) => ({ spelling: g.pitch.spelling, on: on(g) })),
-    ...(chart.ornaments ?? []).flatMap((o) => [o.upper, o.lower].flatMap((p) => (p ? [{ spelling: p.spelling, on: on(o) }] : []))),
-  ].filter((p) => p.on.length > 0);
-}
-
-/** The phrase's voices, each in time order and with the bar after it, for its last note is read by what follows; a voice in chords is as many lines as its widest chord has notes, counted from the top. */
-function linesOf(chart: Chart, notes: readonly ChartNote[]): Map<string, ChartNote[]> {
-  const first = Math.min(...notes.map((n) => n.bar)), last = Math.max(...notes.map((n) => n.bar));
-  const voices = new Map<string, Map<number, ChartNote[]>>();
-  for (const n of chart.notes) {
-    if (n.bar < first || n.bar > last + 1) continue;
-    const id = `${n.track}#${n.voice}`, voice = voices.get(id) ?? new Map<number, ChartNote[]>();
-    voices.set(id, voice.set(n.tick, [...(voice.get(n.tick) ?? []), n]));
-  }
-  return new Map([...voices].flatMap(([id, voice]) => {
-    const chords = [...voice].sort(([a], [b]) => a - b).map(([, chord]) => chord.sort((a, b) => b.midi - a.midi));
-    return Array.from({ length: Math.max(...chords.map((c) => c.length)) }, (_, k) => [`${id}#${k}`, chords.map((c) => c[Math.min(k, c.length - 1)]!)] as const);
-  }));
-}
-
-/** The home note never sounds, or once in passing: a quarter or shorter, neither the first note nor among the last. */
-function homeless(chart: Chart, notes: readonly ChartNote[], degree: (s: Spelling) => number): boolean {
-  const homes = notes.filter((n) => degree(n.spelling) === 0);
-  if (homes.length !== 1) return homes.length === 0;
-  const ticks = notes.map((n) => n.tick), home = homes[0]!;
-  return home.dur <= chart.ppq && home.tick !== Math.min(...ticks) && home.tick !== Math.max(...ticks);
 }
 
 /** A tune with nothing under it that ends on its third, with no home note in its last bar. */

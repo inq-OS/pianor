@@ -50,8 +50,8 @@ describe('articulations in ABC (core_09.AC79)', () => {
 });
 
 describe('articulations in playback and judging (core_09.AC79)', () => {
-  it('core_09.AC79 sounds a staccato note for half its length and an accented note louder; a fermata changes nothing yet', () => {
-    const chart = chartOf('.C !>!D !fermata!E F |]');
+  it('core_09.AC79 sounds a staccato note for half its length and an accented note louder', () => {
+    const chart = chartOf('.C !>!D E F |]');
     const [c, d, e] = playbackNotes(chart);
     const quarterMs = tickToMs(chart.tempoMap, 480, chart.ppq);
     expect(c!.endMs - c!.startMs).toBeCloseTo(quarterMs * ARTICULATION_PLAYBACK.staccatoShare);
@@ -115,6 +115,16 @@ describe('articulations on the staff (core_09.AC79)', () => {
     expect(accentLow!.y).toBeGreaterThan(dotLow!.y);
     const staff = layout.systems[fermata!.system]!.staves[fermata!.staff]!;
     expect(fermata!.y + fermata!.height / 2).toBeLessThan(staff.topLineY);
+  });
+
+  it('core_09.AC79 no staff line runs through a staccato dot, whether its head stands on a line or in a space', () => {
+    const layout = layoutStaff(chartOf('.E .F .G .A | .B .c .d .e | .f .g .C .D |]'), { viewport: VIEWPORT }), S = layout.staffSpace;
+    for (const dot of layout.articulations!) {
+      const head = layout.notes.find((n) => n.index === dot.note)!, staff = layout.systems[dot.system]!.staves[dot.staff]!;
+      for (let line = 0; line < 5; line++) expect(Math.abs(staff.topLineY + line * S - dot.y), `note ${dot.note}, line ${line}`).toBeGreaterThan(dot.height / 2);
+      expect(Math.abs(dot.y - head.y) / S).toBeGreaterThan(0.95);
+      expect(Math.abs(dot.y - head.y) / S).toBeLessThan(1.55);
+    }
   });
 
   it('core_09.AC79 draws a chord\'s marks once, beyond its outer head', () => {

@@ -7,7 +7,7 @@ import { activeScene, bubbleOpen, buttonPoint, clickButton, expectNoErrors, last
  * used actions and More, the bubble the rest; a right click, More or Shift + F10 opens it, and closing it hits nothing under it.
  */
 const startScene = (page: Page, key: string, data: object = {}) =>
-  page.evaluate(({ k, d }) => (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start(k, d), { k: key, d: data });
+  page.evaluate(({ k, d }) => { (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start(k, d); }, { k: key, d: data });
 
 /** The canvas point of art cell (x, y) of scene `key`'s main area. */
 const artPoint = (page: Page, key: string, x: number, y: number) =>
@@ -37,7 +37,7 @@ test.describe('the bubble and the strip (ft_1_20, d282)', () => {
     await waitForScene(page, 'practice');
     // the strip is 17 rows: 163 of the 180 rows are the screen's
     expect((await practice(page)).rows).toBe(163);
-    expect(await stripLabels(page, 'practice')).toEqual(['Listen', 'Teacher plays', 'Start again', 'Wait', '-', '100%', '+', 'Focus']);
+    expect(await stripLabels(page, 'practice')).toEqual(['Listen', 'Teacher plays', 'Start again', 'Wait', '100%', 'Focus']);
     expect(await lastButton(page, 'practice', 'Note names')).toBe(-1);
     // a right click on the staff opens the bubble round the pointer
     const staff = await artPoint(page, 'practice', 160, 80);
@@ -50,7 +50,7 @@ test.describe('the bubble and the strip (ft_1_20, d282)', () => {
     await page.keyboard.press('Escape');
     await expect.poll(() => bubbleOpen(page, 'practice')).toBe(false);
     expect(await activeScene(page)).toBe('practice');
-    expect(await stripLabels(page, 'practice')).toEqual(['Listen', 'Teacher plays', 'Start again', 'Wait', '-', '100%', '+', 'Focus']);
+    expect(await stripLabels(page, 'practice')).toEqual(['Listen', 'Teacher plays', 'Start again', 'Wait', '100%', 'Focus']);
     expectNoErrors(errors);
   });
 
@@ -417,6 +417,22 @@ test.describe('the two-finger tap on a touch screen (ft_1_20.AC25)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_20.AC25 when the game stands still between the two fingers, the first one\'s long press gives way: the bubble is midway between them, and a pinch closes it', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual');
+    await startScene(page, 'practice', { chartId: 'little-steps' });
+    await waitForScene(page, 'practice');
+    const [a, b] = [await artPoint(page, 'practice', 140, 80), await artPoint(page, 'practice', 180, 80)];
+    await twoFingers(page, a, b, { lateMs: 700 });
+    await expect.poll(() => bubbleOpen(page, 'practice')).toBe(true);
+    const centre = await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { menu: { centre: { x: number; y: number } } }).menu.centre);
+    expect(Math.abs(centre.x - 160)).toBeLessThanOrEqual(1);
+    await page.keyboard.press('Escape');
+    await expect.poll(() => bubbleOpen(page, 'practice')).toBe(false);
+    await twoFingers(page, a, b, { lateMs: 700, slide: 60 });
+    await expect.poll(() => bubbleOpen(page, 'practice')).toBe(false);
+    expectNoErrors(errors);
+  });
+
   /** Where practice starts the play from: a tap on a bar restarts it with a section from that bar. */
   const section = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { startData: { section?: { first: number } } }).startData.section?.first ?? null);
 
@@ -492,41 +508,34 @@ test.describe('the two-finger tap on a touch screen (ft_1_20.AC25)', () => {
   });
 });
 
-test.describe('the bubble\'s pages (ft_1_20 rule 2)', () => {
-  test('ft_1_20.AC27 a bubble closed on its second page opens again on its first, from a right click as from More', async ({ page }) => {
+test.describe('one ring and no second page (ft_1_20 rule 2)', () => {
+  test('ft_1_20.AC27 a row of beat dots has every option on one ring, no More in it; a group opens its sliders, a slider\'s slot or Esc goes back to the group', async ({ page }) => {
     const errors = await openGame(page);
     await startScene(page, 'beat-lanes', {});
     await waitForScene(page, 'beat-lanes');
-    // the beat dots' page: a lane's bubble has two pages (its place first, the wave's width on the second)
-    const lane = await page.evaluate(() => {
-      const s = window.__game.scene.getScene('beat-lanes') as unknown as { laneYs(): number[] };
-      const canvas = document.querySelector('canvas')!;
-      const rect = canvas.getBoundingClientRect();
-      const y = s.laneYs()[0];
-      return y === undefined ? null : { x: rect.left + rect.width / 2, y: rect.top + (y / canvas.height) * rect.height };
+    const menu = () => page.evaluate(() => {
+      const s = window.__game.scene.getScene('beat-lanes') as unknown as { menu: { slider?: object; ring: { options: { label: string } }[]; outer: { options: { label: string } }[] } | null };
+      return { ring: s.menu?.ring.map((b) => b.options.label) ?? [], outer: s.menu?.outer.map((b) => b.options.label) ?? [], slider: s.menu?.slider !== undefined };
     });
-    expect(lane).not.toBeNull();
-    const rightClick = async () => {
-      await page.mouse.click(lane!.x, lane!.y, { button: 'right' });
-      await expect.poll(() => bubbleOpen(page, 'beat-lanes')).toBe(true);
-    };
-    await rightClick();
-    await expect.poll(() => lastButton(page, 'beat-lanes', 'Where the row runs')).toBeGreaterThanOrEqual(0);
-    await clickButton(page, 'beat-lanes', await lastButton(page, 'beat-lanes', 'More'));
-    await expect.poll(() => lastButton(page, 'beat-lanes', 'How wide the wave is')).toBeGreaterThanOrEqual(0);
-    await page.keyboard.press('Escape');
-    await expect.poll(() => bubbleOpen(page, 'beat-lanes')).toBe(false);
-    // opened anew, the first option is in its slot again
-    await rightClick();
-    await expect.poll(() => lastButton(page, 'beat-lanes', 'Where the row runs')).toBeGreaterThanOrEqual(0);
-    expect(await lastButton(page, 'beat-lanes', 'How wide the wave is')).toBe(-1);
-    await clickButton(page, 'beat-lanes', await lastButton(page, 'beat-lanes', 'More'));
-    await expect.poll(() => lastButton(page, 'beat-lanes', 'How wide the wave is')).toBeGreaterThanOrEqual(0);
-    await page.keyboard.press('Escape');
-    await expect.poll(() => bubbleOpen(page, 'beat-lanes')).toBe(false);
+    const press = async (label: string) => clickButton(page, 'beat-lanes', await lastButton(page, 'beat-lanes', label));
+    const dots = ['The dotted line', 'The beat dots', "Dots of the top staff's notes", "Dots of the bottom staff's notes"];
     await openBubble(page, 'beat-lanes');
-    await expect.poll(() => lastButton(page, 'beat-lanes', 'The dotted line')).toBeGreaterThanOrEqual(0);
-    expect(await lastButton(page, 'beat-lanes', 'How wide the wave is')).toBe(-1);
+    expect((await menu()).ring).toEqual(['Where the row runs', 'How strong the dots are', 'The wave', 'Move the row up or down', 'What the wave follows', 'Add a row of dots']);
+    await press('How strong the dots are');
+    await expect.poll(async () => (await menu()).outer).toEqual(dots);
+    // the slider stands in place of the choices, and the group's slot wears its name
+    await press('The beat dots');
+    await expect.poll(menu).toMatchObject({ slider: true, outer: [] });
+    expect((await menu()).ring[1]).toBe('The beat dots');
+    await press('The beat dots');
+    await expect.poll(menu).toMatchObject({ slider: false, outer: dots });
+    await press('The dotted line');
+    await expect.poll(menu).toMatchObject({ slider: true });
+    await page.keyboard.press('Escape');
+    await expect.poll(menu).toMatchObject({ slider: false, outer: dots });
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await expect.poll(() => bubbleOpen(page, 'beat-lanes')).toBe(false);
     expectNoErrors(errors);
   });
 });

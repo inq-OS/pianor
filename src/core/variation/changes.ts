@@ -30,7 +30,7 @@ export function octave(change: Extract<Change, { kind: 'octave' }>, phrase: Know
 /**
  * `widen`: one step of the melody (a second between two notes of one hand) widened to the interval `arg` (3 a third ...
  * 8 an octave) by moving its second note away within the key; never the phrase's first or last note, never a note held
- * by a tie or sounding in a chord. The seed picks the step.
+ * by a tie or sounding in a chord, nor one with an ornament (its neighbours belong to its place). The seed picks the step.
  */
 export function widen(change: Extract<Change, { kind: 'widen' }>, phrase: KnownPhrase, seed: string): Changed | Refusal {
   if (!Number.isInteger(change.arg) || change.arg < 3 || change.arg > WIDEN_MAX) return refuse('bad-argument', `widen takes a third to an octave (3 to ${WIDEN_MAX}), not ${String(change.arg)}`);
@@ -41,11 +41,12 @@ export function widen(change: Extract<Change, { kind: 'widen' }>, phrase: KnownP
   const notes = line.map((l) => l.note);
   const others = chart.notes.filter((n) => tracksOf(chart, hand === 'RH' ? 'LH' : 'RH').has(n.track));
   const steps: { to: ChartNote; spelling: Spelling }[] = [];
+  const ornamented = new Set((chart.ornaments ?? []).map((o) => `${o.track}@${o.tick}`));
   const spoilt = new Map<string, number>();
   for (let i = 1; i < line.length - 1; i++) {
     const a = line[i - 1]!;
     const b = line[i]!;
-    if (!a.single || !b.single || b.note.tieNext) continue;
+    if (!a.single || !b.single || b.note.tieNext || ornamented.has(`${b.note.track}@${b.note.tick}`)) continue;
     const size = diatonicIndex(b.note.spelling) - diatonicIndex(a.note.spelling);
     // a step of the key: both notes the key's own, so a chromatic neighbour is never taken for a step
     if (Math.abs(size) !== 1 || !inKey(chart, a.note) || !inKey(chart, b.note)) continue;

@@ -1,6 +1,8 @@
 import { C } from '../pixel/palette';
 import { QUARTER_REST_STROKE, smoothPath, type Pt } from '../staff/glyphs';
-import { PRACTICE_ICON_SHAPES, quarterNote } from './practiceIcons';
+import { BUTTON_ICONS } from './buttonIcons';
+import { EDITOR_ICONS } from './editorIcons';
+import { handRight, mirrored, PRACTICE_ICON_SHAPES, quarterNote } from './practiceIcons';
 import { ellipse, line, loop, polygon, pt, rect, text, type SharpIcon, type SharpPart } from './shapes';
 
 /**
@@ -51,6 +53,11 @@ const SIGHT: Readonly<Record<string, () => SharpIcon>> = {
   any: () => icon(9, 9, [loop([pt(0.5, 0.5), pt(8.5, 0.5), pt(8.5, 8.5), pt(0.5, 8.5)], 1, W), ...[[2.5, 2.5], [6.5, 2.5], [4.5, 4.5], [2.5, 6.5], [6.5, 6.5]].map(([x, y]) => ellipse(x!, y!, 0.8, 0.8, { fill: W }))]),
   // two notes apart, a bracket over the gap
   intervals: () => icon(9, 8, [line([pt(0.5, 2), pt(0.5, 0.5), pt(8.5, 0.5), pt(8.5, 2)], 1, W), ellipse(7.4, 3.7, 1.5, 1, { fill: W }), ellipse(1.6, 6.7, 1.5, 1, { fill: W })]),
+  // a note on the staff, the middle line parted round its head
+  noteOnStaff: () => icon(10, 8, [
+    ...[1.5, 7.5].map((y) => line([pt(0, y), pt(10, y)], THIN, W, 'butt')), line([pt(0, 4.5), pt(1.2, 4.5)], THIN, W, 'butt'), line([pt(6.8, 4.5), pt(10, 4.5)], THIN, W, 'butt'),
+    ellipse(3.9, 4.6, 2, 1.45, { fill: W }), line([pt(5.6, 0), pt(5.6, 4.4)], THIN, W, 'butt'),
+  ]),
   // two eighths under one beam, and a quarter
   rhythm: () => icon(10, 7, [
     rect(1.1, 0, 4.9, 1.2, W),
@@ -79,6 +86,10 @@ const SIGHT: Readonly<Record<string, () => SharpIcon>> = {
   bars: () => icon(9, 7, [0, 4, 8].map((x) => column(x, 0, 6, W, 1))),
 };
 
+const LINE: SharpPart[] = [...staffRows(13, [1, 3, 5, 7]), column(6, 0, 8, LG, 1)];
+const FRAME: SharpPart[] = [loop([pt(0.5, 0.5), pt(12.5, 0.5), pt(12.5, 8.5), pt(0.5, 8.5)], 1, LG), ...[2, 4, 6].map((y) => line([pt(2.5, y + 0.5), pt(10.5, y + 0.5)], THIN, W, 'butt'))];
+const STRUCK: SharpPart = line([pt(0.6, 8.4), pt(12.4, 0.6)], 1, C.red);
+
 const LANE: Readonly<Record<string, () => SharpIcon>> = {
   above: () => icon(13, 8, [...dotted(0, 12, 0, LG), ...staffRows(13, [3, 5, 7])]),
   between: () => icon(13, 9, [...staffRows(13, [0, 2, 6, 8]), ...dotted(0, 12, 4, LG)]),
@@ -93,6 +104,9 @@ const LANE: Readonly<Record<string, () => SharpIcon>> = {
     line(smoothPath([pt(0.5, 4.5), pt(2.5, 2.2), pt(4.5, 1), pt(6.5, 0.5), pt(8.5, 1), pt(10.5, 2.2), pt(12.5, 4.5)], 4), THIN, W),
     row(0, 12, 7, LG, 1), column(0, 6, 8, LG, 1), column(12, 6, 8, LG, 1),
   ]),
+  // a lane whose dots grow from faint to strong, and the wave alone over its lane: the two groups of sliders
+  dots: () => icon(13, 5, [...dotted(0, 12, 2, C.dim), ellipse(5.2, 2.5, 1.2, 1.2, { fill: W }), ellipse(10.4, 2.5, 2.4, 2.4, { fill: LG })]),
+  wave: () => icon(13, 7, [line(smoothPath([pt(0.5, 4.6), pt(2.6, 4.2), pt(4.4, 2), pt(6.5, 0.6), pt(8.6, 2), pt(10.4, 4.2), pt(12.5, 4.6)], 4), THIN, W), ...dotted(0, 12, 6, LG)]),
   // the lane with an arrow up and an arrow down
   move: () => icon(13, 9, [
     ...dotted(0, 12, 4, W),
@@ -105,6 +119,11 @@ const LANE: Readonly<Record<string, () => SharpIcon>> = {
   next: () => icon(13, 6, [...dotted(0, 12, 0, W), ...dotted(0, 6, 3, LG), line([pt(10.5, 0.8), pt(10.5, 3)], THIN, LG, 'butt'), polygon([pt(9, 2.9), pt(12, 2.9), pt(10.5, 4.8)], LG), ...dotted(0, 12, 5, W)]),
   // a lane and a plus
   add: () => icon(13, 7, [line([pt(9.5, 0.2), pt(9.5, 4.8)], 1, LG, 'butt'), line([pt(7.2, 2.5), pt(11.8, 2.5)], 1, LG, 'butt'), ...dotted(0, 12, 6, W)]),
+  // a staff with the moving line through it, and a staff in its lit frame; each struck through while off
+  line: () => icon(13, 9, LINE),
+  lineOff: () => icon(13, 9, [...LINE, STRUCK]),
+  flash: () => icon(13, 9, FRAME),
+  flashOff: () => icon(13, 9, [...FRAME, STRUCK]),
 };
 
 /** An eighth's flag from the top of a stem at x. */
@@ -182,27 +201,41 @@ function valueGlyph(value: string, cx: number, y: number): Parts {
       line([pt(cx - 0.7, y + 0.3), pt(cx - 0.7, y + 4.7)], 0.8, W, 'butt'), line([pt(cx + 0.7, y + 0.3), pt(cx + 0.7, y + 4.7)], 0.8, W, 'butt'),
       line([pt(cx - 1.5, y + 1.6), pt(cx + 1.5, y + 1.6)], 0.8, W, 'butt'), line([pt(cx - 1.5, y + 3.4), pt(cx + 1.5, y + 3.4)], 0.8, W, 'butt'),
     ];
-    default: return [text(value, cx, y, 5, W)];
+    default: return [text(value, cx, value.length > 1 ? y + 0.4 : y, value.length > 1 ? 4.2 : 5, W)];
   }
 }
 
 /** The settings of the practice bubble that `valueIcon` writes a value under, and every glyph it may write. */
-const VALUED = ['tool.handsPair', 'tool.staff', 'tool.barNumbers', 'tool.scoreNumber', 'tool.follow', 'tool.steps', 'tool.markers', 'tool.speed', 'tool.click'] as const;
-const VALUE_GLYPHS = ['0', '1', '2', '3', '4', '5', '-', 'x', 'v', '#', 'A'] as const;
+const VALUED = ['tool.handsPair', 'tool.staff', 'tool.barNumbers', 'tool.scoreNumber', 'tool.follow', 'tool.steps', 'tool.markers', 'tool.speed', 'tool.click', 'tool.insertBars', 'tool.clickSound'] as const;
+const VALUE_GLYPHS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '-', 'x', 'v', '#', 'A', '100', '75', '50'] as const;
 
 function valued(base: SharpIcon, value: string): SharpIcon {
-  const width = Math.max(base.width, 3);
+  const width = Math.max(base.width, 4 * value.length - 1);
   return icon(width, base.height + 6, [...translate([...base.parts], Math.floor((width - base.width) / 2), 0), ...valueGlyph(value, width / 2, base.height + 1)]);
+}
+
+/** The two hands side by side, each a good two thirds of the one alone. */
+function smallHands(): Parts {
+  const k = 0.65, small = handRight().map((part): SharpPart => {
+    const by = (p: Pt) => pt(p.x * k, p.y * k);
+    return part.kind === 'line' ? { ...part, points: part.points.map(by), width: part.width * k } : part.kind === 'polygon' ? { ...part, points: part.points.map(by) } : part;
+  });
+  return [...mirrored(6.7, small), ...translate(small, 7.3, 0)];
 }
 
 export const TRAINER_ICON_SHAPES: Readonly<Record<string, () => SharpIcon>> = {
   // the beats' numbers under a rhythm (ft_1_78)
   'rhythm.numbers': () => icon(11, 5, [text('123', 5.5, 0.3, 4.4, W)]),
+  // three bar lines on the rhythm's one line: how many bars it has
+  'rhythm.bars': () => icon(11, 5, [row(0, 10, 2, W), ...[0.5, 5.5, 10.5].map((x) => line([pt(x, 0), pt(x, 5)], 1, W, 'butt'))]),
+  // both hands, small enough for one button; by turns an arrow leads from one to the other
+  'rhythm.both': () => icon(14, 7, smallHands()),
+  'rhythm.turns': () => icon(14, 10, [...smallHands(), line([pt(3, 8.5), pt(10, 8.5)], 0.9, W), polygon([pt(9.3, 7.1), pt(11.5, 8.5), pt(9.3, 9.9)], W)]),
   ...Object.fromEntries(Object.entries(SIGHT).map(([id, shape]) => [`sight.${id}`, shape])),
   ...Object.fromEntries(Object.entries(LANE).map(([id, shape]) => [`lane.${id}`, shape])),
   ...Object.fromEntries(Object.entries(NOTE).map(([id, shape]) => [`note.${id}`, shape])),
   ...Object.fromEntries(Object.entries(REST).map(([id, shape]) => [`rest.${id}`, shape])),
   'resume.continue': () => resumeShape('continue'),
   'resume.over': () => resumeShape('over'),
-  ...Object.fromEntries(VALUED.flatMap((id) => VALUE_GLYPHS.map((value) => [`${id}.value.${value}`, () => valued(PRACTICE_ICON_SHAPES[id]!(), value)]))),
+  ...Object.fromEntries(VALUED.flatMap((id) => VALUE_GLYPHS.map((value) => [`${id}.value.${value}`, () => valued((PRACTICE_ICON_SHAPES[id] ?? BUTTON_ICONS[id] ?? EDITOR_ICONS[id])!(), value)]))),
 };

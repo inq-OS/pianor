@@ -1,6 +1,6 @@
 // Covers the mouse buttons of the piece editor: the middle button places, the left one selects.
 import { describe, expect, it } from 'vitest';
-import { clickOutcome, mouseAction } from './mouse';
+import { clickOutcome, mouseAction, wheelAction } from './mouse';
 
 describe('mouse buttons in the piece editor', () => {
   it('the middle button places (adds notes and rests, lengthens a note)', () => {
@@ -38,5 +38,11 @@ describe('mouse buttons in the piece editor', () => {
     expect(clickOutcome({ button: 0, altKey: true, shiftKey: false }, 'place')).toBe('write');
     expect(clickOutcome({ button: 0, altKey: false, shiftKey: true }, 'place')).toBe('extend');
     expect(clickOutcome({ button: 2, altKey: false, shiftKey: false }, 'place')).toBe('none');
+  });
+});
+
+describe('the wheel on a note (ft_1_02d.AC60)', () => {
+  it('ft_1_02d.AC60 changes what the setting says, and with Ctrl the other', () => {
+    expect([wheelAction('pitch', false), wheelAction('pitch', true), wheelAction('length', false), wheelAction('length', true)]).toEqual(['pitch', 'length', 'length', 'pitch']);
   });
 });

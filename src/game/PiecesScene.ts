@@ -20,6 +20,7 @@ import { CABINET_PALETTE, drawerLabelBox, paintCabinet, paintDrawerFront, paintD
 import { paintedOnce } from './ui/pixel/paintedOnce';
 import { startScene } from './scenes';
 import type { MenuData } from './MenuScene';
+import type { SongsData } from './SongsScene';
 import type { SettingsData } from './SettingsScene';
 
 const MARGIN = 12;
@@ -43,6 +44,8 @@ const BIN_WIDTH = 12;
 /** `back`: the catalogue was opened from the book (ft_1_02c.AC9), and Back goes to that book again, not to Settings. */
 export interface PiecesData {
   back?: MenuData;
+  /** Opened from the songs list: Back goes to it again. */
+  songs?: SongsData;
   /** Opened from Settings: the settings screen as it was (where it goes back to, its page), given back on the way out. */
   settings?: SettingsData;
 }
@@ -54,7 +57,7 @@ interface Filed { id: string; title: string; song?: true }
  * Every piece (hand-written, generated and own), where the active player turns each one on or off, as a library's card
  * catalogue (ft_1_02c.AC7): a cabinet of drawers sorted by first letter (`libraryDrawers`), a
  * drawer with no pieces a blank front that takes no tap; an open drawer shows its index cards, one per piece, and a tap
- * on a card turns its piece on or off. A piece that is off is hidden from the menu and from the tugs; its stars stay.
+ * on a card turns its piece on or off. A piece that is off is hidden from the menu and from the exchanges; its stars stay.
  * The last piece that is on cannot be turned off. The rules live in `core/progression/pieceSwitch`; this screen only
  * draws them and saves through `ProfileService`.
  */
@@ -82,10 +85,12 @@ export class PiecesScene extends PixelScene {
 
   /** The book the catalogue was opened from, if any (ft_1_02c.AC9). */
   private fromBook: MenuData | null = null;
+  private fromSongs: SongsData | null = null;
   private fromSettings: SettingsData = {};
 
   init(data?: PiecesData): void {
     this.fromBook = data?.back ?? null;
+    this.fromSongs = data?.songs ?? null;
     this.fromSettings = data?.settings ?? {};
     this.page = 0;
     this.open = null;
@@ -106,7 +111,8 @@ export class PiecesScene extends PixelScene {
       this.redraw();
       return;
     }
-    if (this.fromBook) startScene(this, 'menu', this.fromBook);
+    if (this.fromSongs) startScene(this, 'songs', this.fromSongs);
+    else if (this.fromBook) startScene(this, 'menu', this.fromBook);
     else startScene(this, 'settings', this.fromSettings);
   }
 
@@ -120,8 +126,8 @@ export class PiecesScene extends PixelScene {
     const { pieces, songs } = contextOf(this);
     // a song's pieces are not filed on their own: the song is, by its title
     const inSongs = songs.pieceIds();
-    const filed: Filed[] = pieces.list().filter((piece) => !inSongs.has(piece.chart.id)).map((piece) => ({ id: piece.chart.id, title: pieceTitle(piece.chart) }));
-    return libraryDrawers([...filed, ...songs.list().map((song): Filed => ({ id: songChartId(song.id), title: song.title, song: true }))]);
+    const filed: Filed[] = pieces.all().filter((piece) => !inSongs.has(piece.chart.id)).map((piece) => ({ id: piece.chart.id, title: pieceTitle(piece.chart) }));
+    return libraryDrawers([...filed, ...songs.list().map((song): Filed => ({ id: songChartId(song.id), title: pieceTitle(song), song: true }))]);
   }
 
   protected draw(): void {
@@ -154,6 +160,11 @@ export class PiecesScene extends PixelScene {
   private painted(box: Box, key: string, paint: (w: number, h: number) => ReturnType<typeof paintCabinet>): PixelImage {
     const w = box.w * ART_DETAIL, h = box.h * ART_DETAIL;
     return this.fineImage(box.x * ART_DETAIL, box.y * ART_DETAIL, paintedOnce(`${key}:${w}x${h}`, () => paint(w, h)), CABINET_PALETTE);
+  }
+
+  override helpAreas(): ReturnType<PixelScene['helpAreas']> {
+    const labels = new Set(this.drawers().map((d) => d.label));
+    return { ...super.helpAreas(), drawer: this.open === null ? this.buttons.filter((b) => labels.has(b.labelText)).map((b) => b.screenRect()) : null };
   }
 
   /** The cabinet: a front for each drawer, labelled and pullable where it holds pieces, blank where it does not. */

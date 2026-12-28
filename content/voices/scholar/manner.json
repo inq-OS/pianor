@@ -10,6 +10,7 @@
     "dawn": { "talk": -0.1, "firm": -0.1 },
     "dusk": { "talk": 0.1, "wander": 0.1 },
     "night": { "pace": -0.15, "firm": -0.25, "wander": 0.15 },
-    "storm": { "pace": 0.25, "talk": 0.15, "high": 0.1 }
+    "storm": { "pace": 0.25, "talk": 0.15, "high": 0.1 },
+    "rain": { "talk": -0.1, "high": 0.1, "wander": 0.15 }
   }
 }

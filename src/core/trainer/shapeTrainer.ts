@@ -5,11 +5,14 @@
  * notes played right, by what the chart is worth (`payScore`, which counts the key's sharps or flats) and by how even the
  * tempo was (`core/trainer/evenness.ts`), so a lost round keeps the XP of the notes it got. Pure: no DOM, no engine. Never saved.
  */
+import { TRAINER_LIVES } from './lives';
 import type { Chart, ChartNote } from '../chart/schema.ts';
 import { spellingToMidi, type Spelling } from '../chart/pitch.ts';
 import { PPQ } from '../chart/time.ts';
 import type { KeyMode } from '../editor/key.ts';
 import { WaitMode } from '../judge/wait.ts';
+import type { PlayMode } from '../judge/types.ts';
+import { onPianoKeys } from '../piano/standIn.ts';
 import type { NoteEvent, PlayState, WrongReason } from '../judge/types.ts';
 import { scaleSpellings } from './scaleChart.ts';
 import { flatExercisePay, type ExercisePay, type ExerciseWorth } from '../progression/exercisePay.ts';
@@ -18,7 +21,6 @@ import { payScore } from '../progression/payRuler.ts';
 import { beatTimes, type Onset } from './evenness.ts';
 import { shapeItem } from './trainerItems.ts';
 
-export const SHAPE_LIVES = 3;
 /** The right answers a clean round counts for in its item's run (ft_0_10.AC11): a scale is many notes. */
 const SHAPE_COUNTS = 3;
 
@@ -33,8 +35,6 @@ export interface ShapeChoice {
   hand: ShapeHand;
 }
 
-/** The widest signature either way: seven sharps or flats. */
-const MOST_FIFTHS = 7;
 const BEATS_PER_BAR = 4;
 const BAR = BEATS_PER_BAR * PPQ;
 /** The tonic's octave for the right hand: from middle C up, on the treble staff. */
@@ -44,12 +44,6 @@ const RH_OCTAVE = 4;
  * to B in octave 2, so no scale climbs more than a few ledger lines above the bass staff.
  */
 const LH_LOW_TONICS = new Set(['F', 'G', 'A', 'B']);
-
-/** The key a fifth up (`step` 1) or down (-1) around the circle of fifths; past seven sharps it comes round to seven flats. */
-export function nextShapeKey(fifths: number, step: 1 | -1): number {
-  const span = 2 * MOST_FIFTHS + 1;
-  return ((((fifths + MOST_FIFTHS + step) % span) + span) % span) - MOST_FIFTHS;
-}
 
 /** The eight notes of the key's scale, tonic to tonic, in the octave the hand plays it in. */
 export function handScale(fifths: number, mode: KeyMode, hand: ShapeHand): Spelling[] {
@@ -125,10 +119,14 @@ export type ShapePress =
 
 /** One round of a shape: Wait mode with three lives. The same chart, the same round. */
 export class ShapeRound {
-  private readonly wait: WaitMode;
-  private lives = SHAPE_LIVES;
+  private readonly wait: PlayMode;
+  /** The hearts this round began with, whatever is set meanwhile. */
+  private readonly fullLives = TRAINER_LIVES.shape;
+  private lives = this.fullLives;
   private xp = 0;
   private right = 0;
+  /** Notes played once their keys were lit (ft_1_61 rule 20). */
+  private given = 0;
   private outcome: ShapeOutcome = 'playing';
   private isSettled = false;
   private readonly onsets: Onset[] = [];
@@ -136,22 +134,24 @@ export class ShapeRound {
 
   /** `item` names the shape (`shape:...`): the round is one answer of it, paid by `pay` when settled (ft_0_10 reward signals). */
   constructor(readonly chart: Chart, private readonly item = 'shape', private readonly pay: ExercisePay = flatExercisePay) {
-    this.wait = new WaitMode(chart);
+    this.wait = onPianoKeys(chart, new WaitMode(chart));
     this.score = payScore(chart);
   }
 
-  press(event: NoteEvent): ShapePress {
+  /** One key. `lit`: the awaited keys were lit (ft_1_61 rule 20), so a right one goes on but is not counted as played right. */
+  press(event: NoteEvent, lit = false): ShapePress {
     if (this.outcome !== 'playing') return { verdict: 'over' };
     let result: ShapePress = { verdict: 'ignored' };
     for (const judged of this.wait.handle(event)) {
       if (judged.type === 'PieceCompleted') this.outcome = 'won';
       if (judged.type !== 'NoteJudged') continue;
       if (judged.verdict === 'correct') {
-        this.right += 1;
+        if (lit) this.given += 1;
+        else this.right += 1;
         // the time of each moment of the chart, the first key of a chord: how even the tempo was is read from them
         const beats = this.chart.notes[judged.noteIndex]!.tick / PPQ;
         if (this.onsets.length === 0 || this.onsets.at(-1)!.beats !== beats) this.onsets.push({ ms: event.timeMs, beats });
-        result = { verdict: 'correct', firstTry: judged.firstTry };
+        result = { verdict: 'correct', firstTry: judged.firstTry && !lit };
       } else {
         this.lives -= 1;
         if (this.lives === 0) this.outcome = 'lost';
@@ -163,17 +163,22 @@ export class ShapeRound {
 
   /**
    * Pay the round, once, by the share of its notes played right and by the tempo's evenness, of what the chart's score is worth.
-   * A clean round counts for three right answers, and each wrong key for one fewer (ft_0_10.AC11). Called when the round is over or left; a round with no right note pays nothing. Returns the XP paid.
+   * A clean round counts for three right answers, and each wrong key or lit note for one fewer (ft_0_10.AC11). Called when the round is over or left; a round with no right note pays nothing. Returns the XP paid.
    */
   settle(): number {
     if (this.isSettled) return 0;
     this.isSettled = true;
     if (this.right === 0) return 0;
     const share = this.right / this.chart.notes.length;
-    const slips = SHAPE_LIVES - this.lives;
+    const slips = this.fullLives - this.lives + this.given;
     const how = slips > 0 ? 'missed' : this.outcome === 'won' ? 'right' : 'left';
-    this.xp = this.pay(this.item, { how, full: shapeFull(this.score), share: share * steadinessShare(steadinessOf(beatTimes(this.onsets))), counts: Math.max(1, SHAPE_COUNTS - slips) });
+    this.xp = this.pay(this.item, { how, full: shapeFull(this.score), share: share * steadinessShare(steadinessOf(beatTimes(this.onsets))), counts: Math.max(1, SHAPE_COUNTS - slips), inWhole: true });
     return this.xp;
+  }
+
+  /** No wrong key and no lit note so far. */
+  get clean(): boolean {
+    return this.lives === this.fullLives && this.given === 0;
   }
 
   /** What the round's item holds (ft_0_10.AC11). */

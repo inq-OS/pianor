@@ -1,8 +1,8 @@
-// Covers ft_1_59.AC5, ft_1_02c.AC1, ft_1_02c.AC5, ft_1_02c.AC7, ft_1_02c.AC9, ft_1_65.AC4, core_06.AC4, ft_1_36.AC13, ft_1_02b.AC9.
+// Covers ft_1_59.AC5, ft_1_02c.AC1, ft_1_02c.AC5, ft_1_02c.AC7, ft_1_02c.AC9, ft_1_65.AC4, core_06.AC4, core_06.AC8, ft_1_36.AC13, ft_1_02b.AC9.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { emptyPiece, placeNote, type EditorPiece } from '../../src/core/editor/model';
-import { allMenuTitles, addPlayer, bookTool, clickButton, expectNoErrors, goToMainMenu, letteredTexts, menuButton, openGame, pickProfile, sceneButton, sceneTexts, showMenuPageWith, waitForScene, playerName } from './helpers';
+import { allMenuTitles, addPlayer, bookTool, clickButton, expectNoErrors, goToMainMenu, letteredTexts, menuButton, openCardChoices, openGame, pickProfile, sceneButton, sceneTexts, showMenuPageWith, waitForScene, playerName } from './helpers';
 
 const PIECE = 'Cave Rumble';
 
@@ -15,6 +15,19 @@ const buttonIndex = (page: Page, scene: string, label: string) =>
 
 const hidden = (page: Page) => page.evaluate(() => [...window.__game.registry.get('context').profiles.hiddenPieces] as string[]);
 
+/** Turns the cabinet to the page with the drawer `label`. */
+async function turnToDrawer(page: Page, label: string): Promise<void> {
+  // the drawer may stand on a page before this one: turn back to the first page, then on
+  for (const way of ['Previous', 'Next']) {
+    for (let turn = 0; turn < 200 && (await buttonIndex(page, 'pieces', label)) < 0; turn++) {
+      const button = await buttonIndex(page, 'pieces', way);
+      // on the first page Previous is drawn but pressing it does nothing, and so is Next on the last
+      if (button < 0 || (await page.evaluate((i) => (window.__game.scene.getScene('pieces').buttons[i] as { disabled: boolean }).disabled, button))) break;
+      await clickButton(page, 'pieces', button);
+    }
+  }
+}
+
 /**
  * Open the catalogue's drawer that holds this piece (ft_1_02c.AC7): turn the cabinet's pages to it, click its front, and
  * return the button index of the piece's index card in the open drawer.
@@ -22,14 +35,7 @@ const hidden = (page: Page) => page.evaluate(() => [...window.__game.registry.ge
 async function openDrawerWith(page: Page, title: string): Promise<number> {
   const drawer = await page.evaluate((t) => (window.__game.scene.getScene('pieces') as unknown as { drawerOf(title: string): { label: string; index: number } | null }).drawerOf(t), title);
   expect(drawer, `"${title}" is in a drawer of the catalogue`).not.toBeNull();
-  // the drawer may stand on a page before this one: turn back to the first page, then on
-  for (const way of ['Previous', 'Next']) {
-    for (let turn = 0; turn < 20 && (await buttonIndex(page, 'pieces', drawer!.label)) < 0; turn++) {
-      const button = await buttonIndex(page, 'pieces', way);
-      if (button < 0) break;
-      await clickButton(page, 'pieces', button);
-    }
-  }
+  await turnToDrawer(page, drawer!.label);
   await clickButton(page, 'pieces', await buttonIndex(page, 'pieces', drawer!.label));
   await expect.poll(() => buttonIndex(page, 'pieces', title)).toBeGreaterThanOrEqual(0);
   return buttonIndex(page, 'pieces', title);
@@ -61,7 +67,7 @@ test.describe('turning pieces on and off', () => {
     await openPieces(page);
     expect(await sceneTexts(page, 'pieces')).toEqual(expect.arrayContaining(['Pieces']));
     // the drawers' labels are sharp text (d338), not display lettering
-    expect(await sceneTexts(page, 'pieces')).toContain('A');
+    expect((await sceneTexts(page, 'pieces')).filter((text) => /^A[a-z]{0,2}(-A[a-z]{0,2})?$/.test(text))).not.toEqual([]); // A, or Al, or Al-An as the book grows
     expect(await letteredTexts(page, 'pieces')).toEqual([]);
     const card = await openDrawerWith(page, PIECE);
     // and the piece's title on its index card, sharp too
@@ -133,36 +139,51 @@ test.describe('taking a piece out of the book (ft_1_02c.AC9) and the card\'s but
     expectNoErrors(errors);
   });
 
-  test('ft_1_65.AC4 a card\'s small buttons are P and the pin, and the workset button stands apart at the card\'s outer end', async ({ page }) => {
+  test("ft_1_65.AC4 ft_1_12.AC18 a card has one small button; it opens P, the pin and 1, 2, 3 in that order on both pages, and Esc closes them", async ({ page }) => {
     const errors = await openGame(page);
-    // every card on the first spread: its small buttons' centres left to right, by kind, and which page it is on
-    const cards = await page.evaluate(() => {
-      type Small = Map<string, { rect: { x: number; width: number } }>;
-      const menu = window.__game.scene.getScene('menu') as unknown as { partsButtons: Small; pinButtons: Small; hideButtons: Small; px: { width: number } };
-      return [...menu.hideButtons.keys()].map((id) => {
-        const kinds = { P: menu.partsButtons, pin: menu.pinButtons, hide: menu.hideButtons };
-        const at = Object.entries(kinds).flatMap(([kind, map]) => {
-          const b = map.get(id);
-          return b ? [{ kind, x: b.rect.x, w: b.rect.width }] : [];
-        }).sort((a, b) => a.x - b.x);
-        return { left: at[0]!.x < menu.px.width / 2, at };
-      });
+    type Small = Map<unknown, { rect: { x: number; width: number } }>;
+    const seen = () => page.evaluate(() => {
+      const menu = window.__game.scene.getScene('menu') as unknown as Record<'partsButtons' | 'pinButtons' | 'hideButtons' | 'worksetChoices', Small> & { px: { width: number } };
+      const box = (kind: string, map: Small) => [...map].map(([key, b]) => ({ kind: kind === 'set' ? String(key) : kind, x: b.rect.x, end: b.rect.x + b.rect.width }));
+      return {
+        width: menu.px.width, dots: [...menu.hideButtons].map(([id, b]) => ({ id: String(id), x: b.rect.x, end: b.rect.x + b.rect.width })),
+        choices: [...box('P', menu.partsButtons), ...box('pin', menu.pinButtons), ...box('set', menu.worksetChoices)].sort((a, b) => a.x - b.x),
+      };
     });
-    expect(cards.some((c) => c.left)).toBe(true);
-    expect(cards.some((c) => !c.left)).toBe(true);
-    for (const card of cards) {
-      const order = card.at.map((b) => b.kind);
-      // the same order on both pages; the hide at the outer end: the left page's left, the right page's right
-      expect(order.filter((k) => k !== 'hide')).toEqual((card.left ? ['pin', 'P'] : ['P', 'pin']).filter((k) => order.includes(k)));
-      if (!order.includes('hide')) continue;
-      expect(order.indexOf('hide')).toBe(card.left ? 0 : order.length - 1);
-      // the pin stands just inside the workset button, and P (the parts) a wider gap further in, where the workset choices open
-      const gap = (a: { x: number; w: number }, b: { x: number }) => b.x - (a.x + a.w);
-      const inward = card.left ? card.at : [...card.at].reverse();
-      const pairGap = (i: number) => (card.left ? gap(inward[i]!, inward[i + 1]!) : gap(inward[i + 1]!, inward[i]!));
-      if (order.includes('pin')) expect(inward[1]!.kind).toBe('pin');
-      if (order.length === 3) expect(pairGap(1)).toBeGreaterThan(pairGap(0));
+    const rest = await seen();
+    expect(rest.choices).toEqual([]);
+    const left = rest.dots.filter((d) => d.x < rest.width / 2), right = rest.dots.filter((d) => d.x > rest.width / 2);
+    // the first card of each page that has parts
+    const withParts = await page.evaluate(() => {
+      const menu = window.__game.scene.getScene('menu') as unknown as { slots: { id: string }[]; shown: { chart: { id: string } }[]; hasParts(piece: unknown): boolean };
+      return menu.slots.map((s) => s.id).filter((id) => menu.hasParts(menu.shown.find((p) => p.chart.id === id)));
+    });
+    for (const dots of [left, right].map((on) => on.find((d) => withParts.includes(d.id))!)) {
+      await openCardChoices(page, dots.id);
+      const { choices } = await seen();
+      expect(choices.map((c) => c.kind)).toEqual(['P', 'pin', '1', '2', '3']);
+      // beside the three dots, toward the spine, on their own page
+      if (dots.x < rest.width / 2) {
+        expect(choices[0]!.x).toBeGreaterThan(dots.end);
+        expect(choices.at(-1)!.end).toBeLessThan(rest.width / 2);
+      } else {
+        expect(choices.at(-1)!.end).toBeLessThan(dots.x);
+        expect(choices[0]!.x).toBeGreaterThan(rest.width / 2);
+      }
+      await page.keyboard.press('Escape');
+      await expect.poll(async () => (await seen()).choices).toEqual([]);
     }
+    // a page turned closes them too, and so does the pin, whose piece goes to the first page
+    const openFor = () => page.evaluate(() => (window.__game.scene.getScene('menu') as unknown as { setsOpenFor: string | null }).setsOpenFor);
+    await openCardChoices(page, left[0]!.id);
+    await page.keyboard.press('PageDown'); // the first press takes the focus to a piece
+    await page.keyboard.press('PageDown');
+    await expect.poll(openFor).toBeNull();
+    const { dots } = await seen();
+    await openCardChoices(page, dots[0]!.id);
+    await page.evaluate((id) => (window.__game.scene.getScene('menu') as unknown as { pinButtons: Map<string, { options: { onClick(): void } }> }).pinButtons.get(id)!.options.onClick(), dots[0]!.id);
+    await expect.poll(() => page.evaluate(() => (window.__game.registry.get('context') as { profiles: { pinnedPieceIds: string[] } }).profiles.pinnedPieceIds)).toEqual([dots[0]!.id]);
+    expect(await openFor()).toBeNull();
     expectNoErrors(errors);
   });
 
@@ -202,7 +223,7 @@ test.describe('the parts of a piece from the song list (core_06)', () => {
   }, chartId);
   const practising = (page: Page) => page.evaluate(() => window.__game.scene.getScene('practice').chart.id as string);
 
-  test('core_06.AC4 ft_1_36.AC13 a tap on a piece plays it at once; the P button of a piece with parts opens the song page with the whole piece first and then its parts, and a part\'s play button practises its bars', async ({ page }) => {
+  test('core_06.AC4 core_06.AC8 ft_1_36.AC13 a tap on a piece plays it at once; the P button of a piece with parts opens the song page with the whole piece first and then its parts, and a part\'s play button practises its bars', async ({ page }) => {
     const errors = await openGame(page);
     // a piece with parts: its card plays the whole piece at once (AX-3 provisional in MenuScene: the parts are behind P)
     await clickButton(page, 'menu', await showMenuPageWith(page, 'Au Clair de la Lune'));
@@ -212,6 +233,7 @@ test.describe('the parts of a piece from the song list (core_06)', () => {
     await waitForScene(page, 'menu');
     // its P button opens the song page with the piece at its root: the whole piece first, then one row per part with its bars
     await showMenuPageWith(page, 'Au Clair de la Lune');
+    await openCardChoices(page, 'au-clair-de-la-lune');
     const point = await partsButtonPoint(page, 'au-clair-de-la-lune');
     expect(point, 'a piece with parts has a P button').not.toBeNull();
     await page.mouse.click(point!.x, point!.y);
@@ -223,7 +245,25 @@ test.describe('the parts of a piece from the song list (core_06)', () => {
     expect(rows.length).toBe(parts.length + 1);
     expect(rows[1]).toBe(`1 ${parts[0]!.name}`);
     expect(await sceneTexts(page, 'song')).toContain(`${parts[0]!.startBar + 1}-${parts[0]!.endBar + 1}`);
-    // a part's play button practises that part's bars as a section
+    // a part never played has no gold star; after a full play of its bars, all right first time, it has five (core_06.AC8)
+    const goldStars = (at: number) => page.evaluate((at) => {
+      const scene = window.__game.scene.getScene('song') as unknown as { rowRects: Map<string, { top: number; depth?: number }>; root: { list: { name: string; y: number }[] } };
+      const { top } = [...scene.rowRects.values()][at]!;
+      return scene.root.list.filter((o) => o.name === 'partStar:full' && o.y > top && o.y < top + 40).length;
+    }, at);
+    expect(await goldStars(1)).toBe(0);
+    await page.evaluate(async ({ first, last }) => {
+      const bars = Array.from({ length: last - first + 1 }, (_, i) => ({
+        at: '2000-01-01T10:00:00.000Z', pieceId: 'au-clair-de-la-lune', bar: first + i, notes: 4, firstTry: 4, timing: null, mode: 'wait', tempoPercent: 100, section: { first, last }, misses: [],
+      }));
+      await window.__game.registry.get('context').profiles.recordBarPlays(bars);
+      (window.__game.scene.getScene('song') as unknown as { redraw(): void }).redraw();
+    }, { first: parts[0]!.startBar, last: parts[0]!.endBar });
+    expect(await goldStars(1)).toBe(5);
+    await page.screenshot({ path: 'test-results/part-stars.png' });
+    // a part's row, chosen, has a play button that practises that part's bars as a section
+    await page.evaluate((i) => (window.__game.scene.getScene('song') as unknown as { items: ({ row: { id: string } } | null)[]; pressRow(id: string): void }).pressRow((window.__game.scene.getScene('song') as unknown as { items: ({ row: { id: string } } | null)[] }).items[i]!.row.id), 1);
+    await expect.poll(() => sceneButton(page, 'song', `Play ${parts[0]!.name}`)).toBeGreaterThanOrEqual(0);
     await clickButton(page, 'song', await sceneButton(page, 'song', `Play ${parts[0]!.name}`));
     await waitForScene(page, 'practice');
     expect(await practising(page)).toBe(`au-clair-de-la-lune#bars-${parts[0]!.startBar + 1}-${parts[0]!.endBar + 1}`);
@@ -250,7 +290,14 @@ test.describe('deleting an own piece (ft_1_02b.AC9)', () => {
     await saveOwn(page);
     await openPieces(page);
     // the numbers of a teaching book are whole on their drawers' small plates (ft_1_02c.AC7)
-    expect(await sceneTexts(page, 'pieces')).toEqual(expect.arrayContaining(['Be 9-10', 'Cz 6-10']));
+    const books = await page.evaluate(() => {
+      const labels = (window.__game.scene.getScene('pieces') as unknown as { drawers(): { label: string }[] }).drawers().map((d) => d.label);
+      return ['Be ', 'Cz '].map((book) => labels.filter((l) => l.startsWith(book)).sort((x, y) => y.length - x.length)[0]!);
+    });
+    for (const label of books) {
+      await turnToDrawer(page, label);
+      expect(await sceneTexts(page, 'pieces')).toContain(label);
+    }
     await openDrawerWith(page, TITLE);
     // an ordinary player has no bin: the card's tap only turns the piece on or off
     expect(await buttonIndex(page, 'pieces', 'Delete')).toBe(-1);
@@ -261,7 +308,7 @@ test.describe('deleting an own piece (ft_1_02b.AC9)', () => {
       await ctx.powerUsers.setMarked(id, true);
       await ctx.powerUsers.refresh(id);
     });
-    await page.evaluate(() => (window.__game.scene.getScene('pieces') as unknown as { scene: { restart(): void } }).scene.restart());
+    await page.evaluate(() => { (window.__game.scene.getScene('pieces') as unknown as { scene: { restart(): void } }).scene.restart(); });
     await waitForScene(page, 'pieces');
     await openDrawerWith(page, TITLE);
     await expect.poll(() => buttonIndex(page, 'pieces', 'Delete')).toBeGreaterThanOrEqual(0);
@@ -285,11 +332,16 @@ test.describe('deleting an own piece (ft_1_02b.AC9)', () => {
   });
 });
 
-test('ft_1_59.AC5 a study of an old teaching book stands in the book with its sign after the tunes, and opens to be played', async ({ page }) => {
+test('ft_1_59.AC5 a study of an old teaching book, pinned, stands in the piece book with its sign, and opens to be played', async ({ page }) => {
   const errors = await openGame(page);
-  const titles = await allMenuTitles(page);
-  expect(titles.filter((title) => /^(Beyer|Czerny), Op\./.test(title))).toHaveLength(22);
-  expect(titles.indexOf('Beyer, Op. 101 No. 3')).toBeGreaterThan(titles.indexOf('Rowing Home'));
+  const studies = async () => (await allMenuTitles(page)).filter((title) => /^(Beyer|Czerny), Op\./.test(title));
+  // a book on the shelf has its own studies (ft_1_59.AC13)
+  expect(await studies()).toEqual([]);
+  await page.evaluate(async () => {
+    await (window.__game.registry.get('context') as unknown as { profiles: { setPiecePinned(id: string, on: boolean): Promise<unknown> } }).profiles.setPiecePinned('beyer-op101-03', true);
+    (window.__game.scene.getScene('menu') as unknown as { redraw(): void }).redraw();
+  });
+  await expect.poll(studies).toEqual(['Beyer, Op. 101 No. 3']);
 
   const index = await showMenuPageWith(page, 'Beyer, Op. 101 No. 3');
   const signs = () => page.evaluate(() => (window.__game.scene.getScene('menu') as unknown as { root: { getAll(key: string, value: string): unknown[] } }).root.getAll('name', 'studySign').length);

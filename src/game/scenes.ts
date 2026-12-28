@@ -5,11 +5,13 @@ import type { ColourShelfData } from './ColourShelfScene';
 import type { FirstSightData } from './FirstSightScene';
 import type { BackingData } from './BackingScene';
 import type { BandData } from './BandScene';
+import type { OwnChordsData } from './OwnChordsScene';
 import type { ShapeTrainerData } from './ShapeTrainerScene';
 import type { StoryPuzzleData } from './StoryPuzzleScene';
 import type { AskData } from './quests/TuneRoundsScene';
 import type { QuestSceneData } from './quests/FourBarsScene';
 import type { EditorData } from './EditorScene';
+import type { LookData } from './LookScene';
 import type { NameData } from './NameScene';
 import type { SongData } from './SongScene';
 import type { SongsData } from './SongsScene';
@@ -21,6 +23,7 @@ import type { BeatLanesData } from './BeatLanesScene';
 import type { PiecesData } from './PiecesScene';
 import type { AnalyzeData } from './AnalyzeScene';
 import type { LearnStatsData } from './LearnStatsScene';
+import type { PieceMapReadData } from './PieceMapReadScene';
 import type { PieceMapData } from './PieceMapScene';
 import type { AdminData } from './AdminScene';
 import type { AdminPlayersData } from './AdminPlayersScene';
@@ -29,6 +32,9 @@ import type { CircleKey } from '../core/layout/circleOfFifths';
 import type { TeacherData } from './TeacherScene';
 import type { TeacherPieceData } from './TeacherPieceScene';
 import type { TeacherTestsData } from './TeacherTestsScene';
+import type { TeacherCalendarData } from './TeacherCalendarScene';
+import type { TeacherRequestData } from './TeacherRequestScene';
+import type { TeacherStatsData } from './TeacherStatsScene';
 import type { TeacherSkillsData } from './TeacherSkillsScene';
 import type { TeacherNotesData } from './TeacherNotesScene';
 import type { TeacherPlansData } from './TeacherPlansScene';
@@ -50,11 +56,15 @@ import type { RoomData } from './ProfileDashboardScene';
 import type { IntroData } from './IntroScene';
 import type { MapData } from './KeriMapScene';
 import type { LessonBookData } from './LessonBookScene';
+import type { OriginalBookData } from './OriginalBookScene';
 import type { RoadSceneData } from './RoadScene';
 import type { LessonData } from './LessonScene';
+import type { RhythmData } from './RhythmScene';
 import type { KiurAsksData } from './KiurAsksScene';
 import type { TeacherSightData } from './TeacherSightScene';
 import type { TeacherStartLevelsData } from './TeacherStartLevelsScene';
+import type { HelpData } from './HelpScene';
+import type { ReportData } from './ReportScene';
 import type { ProfilesData } from './ProfilesScene';
 import type { GateChoiceData } from './GateChoiceScene';
 import type { HomeworkCardData } from './HomeworkCardScene';
@@ -62,6 +72,7 @@ import type { ProfileGateData } from './ProfileGateScene';
 import type { ProfilePasswordData } from './ProfilePasswordScene';
 import type { AdminCastData } from './AdminCastScene';
 import type { GeneratorBenchData } from './GeneratorBenchScene';
+import type { PianoSetupData } from './PianoSetupScene';
 import type { PowerUserData } from './PowerUserGateScene';
 
 /**
@@ -75,6 +86,7 @@ export interface SceneData {
   'profilePassword': ProfilePasswordData;
   'profile': RoomData | undefined;
   'noteTrainer': undefined;
+  'pianoSetup': PianoSetupData | undefined;
   'earTrainer': undefined;
   'shapeTrainer': ShapeTrainerData | undefined;
   'touchTrainer': undefined;
@@ -86,15 +98,24 @@ export interface SceneData {
   'mend': QuestSceneData;
   'transpose': AskData | undefined;
   'ending': AskData | undefined;
+  'birdCall': AskData | undefined;
+  'soft': AskData | undefined;
+  'memory': AskData | undefined;
+  'answer': AskData | undefined;
   'modes': AskData | undefined;
   'steady': AskData | undefined;
-  'rhythm': undefined;
+  'joined': AskData | undefined;
+  'slow': AskData | undefined;
+  'byEar': AskData | undefined;
+  'rhythm': RhythmData | undefined;
   'backing': BackingData | undefined;
   'storyPuzzle': StoryPuzzleData;
   'band': BandData | undefined;
+  'ownChords': OwnChordsData;
   'mixedBars': QuestSceneData;
   'wrongSignature': QuestSceneData;
   'lessonBook': LessonBookData | undefined;
+  'originalBook': OriginalBookData;
   'road': RoadSceneData | undefined;
   'lesson': LessonData;
   'kiurAsks': KiurAsksData;
@@ -112,6 +133,9 @@ export interface SceneData {
   'teacherPiece': TeacherPieceData;
   'teacherTests': TeacherTestsData;
   'teacherSkills': TeacherSkillsData;
+  'teacherStats': TeacherStatsData;
+  'teacherCalendar': TeacherCalendarData;
+  'teacherRequest': TeacherRequestData;
   'teacherNotes': TeacherNotesData;
   'teacherPlans': TeacherPlansData;
   'teacherMarks': TeacherMarksData;
@@ -128,9 +152,12 @@ export interface SceneData {
   'teacherPassword': { player?: string } | undefined;
   'teacherHome': PowerUserData | undefined;
   'name': NameData;
+  'look': LookData | undefined;
   'song': SongData;
   'songs': SongsData | undefined;
   'credits': undefined;
+  'report': ReportData | undefined;
+  'help': HelpData;
   'goodbye': undefined;
   'settings': SettingsData | undefined;
   'beat-lanes': BeatLanesData | undefined;
@@ -141,6 +168,7 @@ export interface SceneData {
   'analyze': AnalyzeData;
   'learn-stats': LearnStatsData;
   'pieceMap': PieceMapData | undefined;
+  'pieceMapRead': PieceMapReadData;
   'editor': EditorData;
   'preview': PreviewData;
   'staff-demo': undefined;
@@ -161,6 +189,8 @@ export interface SceneData {
   'docks': VisitData | undefined;
   'docks-hut': VisitData | undefined;
   'docks-hut-inside': VisitData | undefined;
+  'lighthouse-foot': VisitData | undefined;
+  'lighthouse-back': VisitData | undefined;
   'plaza': VisitData | undefined;
   'under-water': VisitData | undefined;
 }
@@ -255,6 +285,10 @@ export interface SceneResult {
   'circle': 'closed' | CircleKey;
   /** Tuning the beat lanes over the practice screen (core_13 rule 10): it closed, whatever was kept is saved. */
   'beat-lanes': 'closed';
+  /** A bug report over any screen (ft_1_16): it is kept, or was deleted, and the screen goes on. */
+  'report': 'closed';
+  /** The help over any screen (ft_1_97): it closed, or one of the screen's own doors on its card was pressed, by its place. */
+  'help': 'closed' | number;
 }
 
 export type OverlayKey = keyof SceneResult;

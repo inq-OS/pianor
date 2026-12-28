@@ -1,4 +1,4 @@
-// Covers ft_1_50.AC10, ft_Y_17.AC1, ft_Y_17.AC9, ft_Y_17.AC13, ft_Y_17.AC14, ft_Y_17.AC15, ft_Y_17.AC20, ft_Y_17.AC21, ft_Y_17.AC22, ft_Y_17.AC23, ft_Y_17.AC24, ft_Y_17.AC25, ft_Y_17.AC26, ft_Y_17.AC27, ft_Y_17.AC28, ft_Y_17.AC35, ft_Y_17.AC36, ft_Y_17.AC38, ft_Y_17.AC39, ft_Y_17.AC41, ft_Y_17.AC42, ft_Y_17.AC43, ft_Y_18.AC3, ft_Y_18.AC4, ft_Y_18.AC6, ft_Y_18.AC8, ft_Y_18.AC9, ft_Y_18.AC10, ft_Y_18.AC11, ft_Y_19.AC1, ft_Y_19.AC2, ft_Y_19.AC3, ft_Y_19.AC4, ft_Y_19.AC5, ft_Y_20.AC6, ft_Y_27.AC7, ft_1_55.AC13.
+// Covers ft_1_43.AC10, ft_1_50.AC10, ft_Y_17.AC1, ft_Y_17.AC9, ft_Y_17.AC13, ft_Y_17.AC14, ft_Y_17.AC15, ft_Y_17.AC20, ft_Y_17.AC21, ft_Y_17.AC22, ft_Y_17.AC23, ft_Y_17.AC24, ft_Y_17.AC25, ft_Y_17.AC26, ft_Y_17.AC27, ft_Y_17.AC28, ft_Y_17.AC35, ft_Y_17.AC36, ft_Y_17.AC38, ft_Y_17.AC39, ft_Y_17.AC41, ft_Y_17.AC42, ft_Y_17.AC43, ft_Y_18.AC3, ft_Y_18.AC4, ft_Y_18.AC6, ft_Y_18.AC8, ft_Y_18.AC9, ft_Y_18.AC10, ft_Y_18.AC11, ft_Y_19.AC1, ft_Y_19.AC2, ft_Y_19.AC3, ft_Y_19.AC4, ft_Y_19.AC5, ft_Y_20.AC6, ft_Y_27.AC7, ft_1_55.AC13, ft_1_62.AC13.
 import { hkdfSync } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { encode as encodeJpeg } from 'jpeg-js';
@@ -70,7 +70,7 @@ async function phone(browser: Browser, port: number): Promise<BrowserContext> {
 
 /**
  * Pairs a phone for the power user at the screen (ft_Y_17.AC20) and waits for its key. The test server's home file outlives a
- * run, so a file near its 8 phones (or any, with `fresh`: no coin record of an earlier run's phone) is first emptied with Unpair all.
+ * test, so a file near its 8 phones (or any, with `fresh`: no coin record of an earlier test's phone) is first emptied with Unpair all.
  */
 async function pairMine(page: Page, fresh = false): Promise<void> {
   const shown = () => page.evaluate(() => window.__game.scene.getScene('teacherHome').shown);
@@ -88,7 +88,7 @@ async function pairMine(page: Page, fresh = false): Promise<void> {
 }
 
 test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
-  // one home file on the test server for every page: a test that turns the helper on must not run beside one in a room
+  // one home file for the tests of one browser: one that turns the helper on must not run beside one in a room
   test.describe.configure({ mode: 'serial' });
 
   test('ft_Y_20.AC6 the teacher\'s screen has no errands any more', async ({ page }) => {
@@ -112,7 +112,7 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
 
   test('ft_1_50.AC10 a player who is not a power user cannot open the character dashboard the power user\'s way', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
-    await page.evaluate(() => window.__game.scene.start('adminCast', { from: 'teacherHome', room: true }));
+    await page.evaluate(() => { window.__game.scene.start('adminCast', { from: 'teacherHome', room: true }); });
     await waitForScene(page, 'profiles');
     expect(await page.evaluate(() => window.__game.scene.getScenes(true).some((s) => s.sys.settings.key === 'adminCast'))).toBe(false);
     expectNoErrors(errors);
@@ -128,6 +128,28 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await page.mouse.click(point.x, point.y);
     await page.waitForURL(/timing\.html/);
     await expect(page.getByRole('heading', { name: 'Timing lab' })).toBeVisible();
+    expectNoErrors(errors);
+  });
+
+  test("ft_1_62.AC13 The players' maps on the errand manager turns through the players' maps, each with their own piece, and Back returns to it", async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await page.evaluate(() => window.__game.registry.get('context').profiles.holdPiece('little-steps'));
+    await openErrands(page);
+    await expect.poll(() => sceneButton(page, 'teacherHome', "The players' maps")).toBeGreaterThanOrEqual(0);
+    await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', "The players' maps"));
+    await waitForScene(page, 'pieceMapRead');
+    const [first, second] = await page.evaluate(() => (window.__game.registry.get('context').profiles.profiles as { name: string }[]).map((p) => p.name));
+    await expect.poll(() => sceneTexts(page, 'pieceMapRead')).toContain('Notes');
+    // another player with no piece: a line says so; the first one's map comes back
+    await clickButton(page, 'pieceMapRead', await sceneButton(page, 'pieceMapRead', second!));
+    await expect.poll(() => sceneTexts(page, 'pieceMapRead')).toContain('No piece in hand yet');
+    expect(await sceneTexts(page, 'pieceMapRead')).not.toContain('Notes');
+    await clickButton(page, 'pieceMapRead', await sceneButton(page, 'pieceMapRead', first!));
+    await expect.poll(() => sceneTexts(page, 'pieceMapRead')).toContain('Notes');
+    // looked at only: the piece in hand is as it was
+    expect(await page.evaluate(() => window.__game.registry.get('context').profiles.chosenInHand)).toBe('little-steps');
+    await clickToolbar(page, 'back');
+    await waitForScene(page, 'teacherHome');
     expectNoErrors(errors);
   });
 
@@ -569,6 +591,57 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await parent.close();
     expectNoErrors(errors);
   });
+
+  test('ft_1_43.AC10 while a lesson is taught in live mode the paired phone shows the teacher\'s notes of the step, and none once it ends', async ({ page, context }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    const paired = await page.evaluate(async () => {
+      const { home } = window.__game.registry.get('context').teacher;
+      const on = await home.setHelper(true), key = await home.pair({ owner: 'teacher', name: 'Teacher' });
+      return { port: on.ok ? on.value.homePort as number : 0, key: key.ok ? key.value as string : '' };
+    });
+    expect(paired.key).not.toBe('');
+    await clickButton(page, 'profiles', await profileButton(page, 'Teacher'));
+    await waitForScene(page, 'teacherGate');
+    await page.keyboard.type('pianor');
+    await page.keyboard.press('Enter');
+    await waitForScene(page, 'teacher');
+    const opens = page.waitForEvent('popup');
+    await clickButton(page, 'teacher', await sceneButton(page, 'teacher', 'Studio'));
+    const studio = await opens;
+    await context.route(/index\.html\?.*live=/, async (route) => {
+      const url = new URL(route.request().url());
+      if (url.searchParams.has('device')) return route.fallback();
+      await route.fulfill({ status: 302, headers: { location: `${url.toString()}&device=virtual&loop=timer&players=test&intro=0&learn=0` } });
+    });
+    await studio.getByRole('searchbox').first().fill('half steps');
+    await studio.locator('[data-shipped="half-step"]').getByRole('button', { name: /Copy to mine/ }).click();
+    await studio.locator('[data-lesson="my-half-step"]').getByRole('button', { name: /Open/ }).click();
+    await studio.locator('[data-block-type="note"]').click();
+    await studio.locator('[data-part="teacher-notes"] textarea').fill('Sing it first');
+    await studio.locator('[data-part="teacher-notes"] textarea').blur();
+    await expect(studio.locator('[data-saved="yes"]')).toHaveCount(1);
+    const opened = studio.waitForEvent('popup');
+    await studio.locator('[data-action="teach"]').click();
+    const game = await opened;
+    await game.waitForFunction(() => (window as { __game?: unknown }).__game !== undefined);
+    await waitForScene(game, 'lesson');
+
+    const parent = await context.newPage();
+    await parent.setViewportSize({ width: 390, height: 844 });
+    await parent.goto(`http://127.0.0.1:${paired.port}/?lang=en#k=${paired.key}`);
+    await parent.getByRole('tab', { name: /Lessons/ }).click();
+    const card = parent.locator('.teaching');
+    await expect(card).toContainText('1/6');
+    await expect(card.locator('.teacherNote').first()).toHaveText('Sing it first');
+    await parent.screenshot({ path: 'test-results/phone-live-notes.png' });
+    await studio.locator('[data-action="live-next"]').click();
+    await expect(card).toContainText('2/6', { timeout: 15_000 });
+    await studio.locator('[data-action="end-live"]').click();
+    await expect(card).toHaveCount(0, { timeout: 15_000 });
+    await parent.close();
+    expectNoErrors(errors);
+  });
+
   test("ft_Y_17.AC35 ft_Y_17.AC36 on the parent's page a list that takes over the screen carries a piece to practice, its bars and goal shown before it is sent", async ({ page, context }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await openErrands(page);
@@ -587,7 +660,7 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     // one with a pick-up, whose first bar the staff prints as 0
     const offered = await page.evaluate(async (player) => {
       const { teacher } = window.__game.registry.get('context');
-      // the test server's file outlives a run: this player's lists of an earlier run go
+      // the test server's file outlives a test: this player's lists of an earlier test go
       await teacher.home.change((book: Book) => ({ ok: true, book: { ...book, players: [...book.players.filter((p) => p.id !== player).slice(-8), { id: player, name: 'Pia' }], lists: book.lists.filter((l) => l.player !== player) } }));
       const read = await teacher.home.readBook();
       return ((read.book as Book).pieces ?? []).find((p) => (p.bars ?? 0) >= 4 && p.bpm !== undefined && p.first === 0)!;
@@ -648,7 +721,7 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     const player = 'e2e-block';
     type Book = { players: { id: string }[]; lists: { player: string; state: string; takeover?: boolean; block?: { button?: string }; clock?: unknown; errands: { words: string; tick?: string }[] }[] };
     await page.evaluate(async (player) => {
-      // the test server's file outlives a run: this player's lists of an earlier run go
+      // the test server's file outlives a test: this player's lists of an earlier test go
       await window.__game.registry.get('context').teacher.home.change((book: Book) => ({ ok: true, book: { ...book, players: [...book.players.filter((p) => p.id !== player).slice(-8), { id: player, name: 'Bo' }], lists: book.lists.filter((l) => l.player !== player) } }));
     }, player);
     const list = () => page.evaluate(async (player) => {
@@ -702,7 +775,7 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     const id = `remove-${Date.now().toString(36)}`;
     type Book = { players: { id: string }[]; lists: { id: string; player: string; state: string; errands: { id: string; words: string; steps?: { id: string }[] }[] }[] };
     await page.evaluate(async ({ player, id }) => {
-      // the test server's file outlives a run: this player's lists of an earlier run go
+      // the test server's file outlives a test: this player's lists of an earlier test go
       const done = await window.__game.registry.get('context').teacher.home.change((book: Book) => ({ ok: true, book: {
         ...book, players: [...book.players.filter((p) => p.id !== player).slice(-8), { id: player, name: 'Cy' }],
         lists: [...book.lists.filter((l) => l.player !== player), {
@@ -774,7 +847,7 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
       return read.ok ? ((read.book as Book).board ?? []).map((t) => t.errands.map((e) => e.words).join(', ')) : null;
     });
     await page.evaluate(async (player) => {
-      // the test server's file outlives a run: this player's lists and the board of an earlier run go
+      // the test server's file outlives a test: this player's lists and the board of an earlier test go
       const done = await window.__game.registry.get('context').teacher.home.change((book: Book) => ({ ok: true, book: {
         ...book, players: [...book.players.filter((p) => p.id !== player).slice(-8), { id: player, name: 'Di' }], lists: book.lists.filter((l) => l.player !== player), board: [],
       } }));
@@ -834,7 +907,7 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     const player = 'e2e-steps';
     await page.evaluate(async (player) => {
       type Book = { players: { id: string }[]; lists: { player: string }[]; offers?: { player: string }[]; schedules?: { player: string }[] };
-      // the test server's file outlives a run: this player's lists, offers and repeating lists of an earlier run go
+      // the test server's file outlives a test: this player's lists, offers and repeating lists of an earlier test go
       await window.__game.registry.get('context').teacher.home.change((book: Book) => ({
         ok: true, book: {
           ...book, players: [...book.players.filter((p) => p.id !== player).slice(-8), { id: player, name: 'Yen' }], lists: book.lists.filter((l) => l.player !== player),

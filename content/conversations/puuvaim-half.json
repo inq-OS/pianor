@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "puuvaim-half",
+  "start": "go",
+  "nodes": {
+    "go": {
+      "speaker": "character",
+      "line": "talk.puuvaim.halvesGo",
+      "effects": [
+        {
+          "leave": true
+        }
+      ]
+    }
+  }
+}

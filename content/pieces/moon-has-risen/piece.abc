@@ -1,0 +1,15 @@
+X:298
+T:The Moon Has Risen
+M:4/4
+L:1/4
+Q:1/4=72
+K:F
+% An evening song: calm steps in both hands, the second time with fuller chords.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!p!!1!F | !2!G !1!F !4!B !3!A | !2!G2 !1!F !3!A | A A !5!d !4!c | !3!B2 !2!A A | A A !3!B !2!A | !1!G3 !mf![!1!C!4!F] | [!2!E!5!G] [!1!C!4!F] [!1!F!4!B] [!1!F!3!A] |
+[!1!E!2!G]2 [!1!C!3!F] [!2!F!4!A] | [!1!E!4!A] [!1!F!3!A] [!1!F!5!d] [!1!^F!4!c] | [!1!G!3!B]2 [!1!F!2!A] [!1!F!2!A] | [FA] [FA] [!1!F!4!B] [!1!F!3!A] | [!1!E!2!G] [!2!E!5!G] [!1!C!4!F] |]
+V:LH
+!2!F, | !3!E, !2!F, !4!D, !2!F, | !5!B,, !4!C, !2!F, F, | !5!^C, !4!D, !5!B,, !1!^F, | !2!G, !5!C, !2!F, !1!F, | !2!D, !3!C, !4!B,, !5!A,, | !2!C, !3!B,, !4!A,, !5!F,, | !2!C, !1!F, !3!D, !1!F, |
+!2!C, !3!B,, !4!A,, !5!F,, | !2!^C, !1!D, !3!B,, !4!A,, | !5!G,, !1!C, !5!F,, !1!F, | !2!D, !3!C, !4!B,, !5!A,, | !3!C, !1!C, !5!F,, |]

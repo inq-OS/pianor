@@ -1,0 +1,53 @@
+{
+  "id": "skye-boat-song",
+  "title": "Skye Boat Song",
+  "titles": {
+    "et": "Skye paadilaul"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Over the sea",
+      "bars": [
+        1,
+        8
+      ]
+    },
+    {
+      "name": "Wind and waves",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "Over the sea again",
+      "bars": [
+        17,
+        24
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "g-major",
+    "six-eight",
+    "dotted-eighth",
+    "broken-chords",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "The Skye Boat Song, a Scottish song tune printed in 1884, public domain; the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

@@ -89,6 +89,15 @@ export async function openGame(page: Page, query = '?device=virtual', lang: 'en'
   if (!params.has('fill')) params.set('fill', '0');
   // awake, Kiur flies about the room (ft_1_66): only his own tests let him, with `kiur=free`
   if (!params.has('kiur')) params.set('kiur', 'abed');
+  // on her day the teacher's boat lands on the map before she is in the room (ft_1_27.AC2): only its own test asks for it, with `landing=1`
+  if (!params.has('landing')) params.set('landing', '0');
+  // a real day may be wet (ft_1_14.AC10), which changes the look, the sounds and who sits by the fire: only its own tests ask for rain
+  if (!params.has('weather')) params.set('weather', 'clear');
+  // and in a breeze, or a storm on the day the tests run has Kiur speak of it; `wind=day`, `weather=day` for the day's own
+  if (!params.has('wind')) params.set('wind', '1');
+  for (const own of ['wind', 'weather']) if (params.get(own) === 'day') params.delete(own);
+  // some evenings have music that brings a character out, and Kiur speaks of it: only a test that names its day meets them
+  if (!params.has('evenings') && !params.has('now')) params.set('evenings', '0');
   // a new install asks for the first player's name (ft_1_07.AC1); the tests start on the four test players instead
   if (!params.has('players')) params.set('players', 'test');
   await page.goto(`/?${params.toString()}`);
@@ -117,8 +126,9 @@ export async function toScoreScreen(page: Page): Promise<void> {
     const g = window.__game;
     const active = g.scene.getScenes(true).map((s) => s.scene.key);
     if (active.includes('results')) return true;
-    const practice = g.scene.getScene('practice') as unknown as { pendingPass: unknown };
-    return active.includes('practice') && practice.pendingPass !== null;
+    // on a slow machine the piece has started again by now: its pass is among `passes` then
+    const practice = g.scene.getScene('practice') as unknown as { pendingPass: unknown; passes: unknown[] };
+    return active.includes('practice') && (practice.pendingPass !== null || practice.passes.length > 0);
   });
   if (!(await activeScenes(page)).includes('results')) await page.keyboard.press('Escape');
   await waitForScene(page, 'results');
@@ -139,7 +149,8 @@ export async function toPieceList(page: Page): Promise<void> {
 }
 
 /**
- * The index of the button with this label on a scene shown now, or -1. A label that is not on the screen may be an option
+ * The index of the button with this label on a scene shown now, or soon after (`BUTTON_COMES_MS`); -1 when it does not come.
+ * A label that is not on the screen may be an option
  * of the bubble (ft_1_20, d282): the bubble is opened from More (as a player would press it) and its options are looked at too.
  */
 export async function sceneButton(page: Page, sceneKey: string, label: string): Promise<number> {
@@ -172,7 +183,8 @@ export async function sceneButton(page: Page, sceneKey: string, label: string): 
   const set = await inSettings(page, sceneKey, label);
   if (set >= 0) return set;
   const opened = await openBubbleFromMore(page, sceneKey);
-  if (!opened) return -1;
+  // a screen that reads a save first draws its buttons a moment after it opens
+  if (!opened) return comesLater(page, find);
   const inRing = await find();
   if (inRing >= 0) return inRing;
   // the rare options of a ring are grouped under one slot (d282): open each group in turn
@@ -185,6 +197,21 @@ export async function sceneButton(page: Page, sceneKey: string, label: string): 
   }
   return -1;
 }
+
+/** How long a button may take to come on a slow machine before a test is told that it is not there (ms). */
+const BUTTON_COMES_MS = 1500;
+
+/** The index `find` gives once it finds something, or -1 when nothing has come in `BUTTON_COMES_MS`. */
+async function comesLater(page: Page, find: () => Promise<number>): Promise<number> {
+  const until = Date.now() + BUTTON_COMES_MS;
+  for (let found = await find(); ; found = await find()) {
+    if (found >= 0 || Date.now() > until) return found;
+    await page.waitForTimeout(50);
+  }
+}
+
+/** The first piece the teacher's page offers to add: the pieces are read from the player's save, and written in her register (d145). */
+export const firstPieceOffered = (page: Page) => comesLater(page, () => page.evaluate(() => (window.__game.scene.getScene('teacherPiece').buttons as { options: { look?: string } }[]).findIndex((b) => b.options.look === 'ink')));
 
 /** The last button `label` on the scene, opening the open bubble's groups in turn when it is not shown (d282); -1 when it is nowhere. */
 async function inGroups(page: Page, key: string, label: string): Promise<number> {
@@ -199,6 +226,12 @@ async function inGroups(page: Page, key: string, label: string): Promise<number>
   }
   return -1;
 }
+
+/** The button a character is pressed by: others on the scene are "???" too. */
+export const pressOf = (page: Page, scene: string, id: string) => page.evaluate(([s, who]) => {
+  const { buttons, presses } = window.__game.scene.getScene(s) as unknown as { buttons: object[]; presses: Map<string, object> };
+  return buttons.indexOf(presses.get(who)!);
+}, [scene, id] as const);
 
 /** The names of the bubble's group slots (d282): the practice ring's rare tools. */
 const BUBBLE_GROUPS = ['Tools'];
@@ -341,7 +374,8 @@ export async function openFromStand(page: Page, name: string): Promise<void> {
  */
 export async function pressInPanel(page: Page, sceneKey: string, opener: string, name: string): Promise<void> {
   await expect(async () => {
-    if ((await sceneButton(page, sceneKey, name)) < 0) await clickButton(page, sceneKey, await sceneButton(page, sceneKey, opener));
+    // a first look, which does not wait: the panel is shut nearly every time
+    if ((await lastButton(page, sceneKey, name)) < 0) await clickButton(page, sceneKey, await sceneButton(page, sceneKey, opener));
     await expect.poll(() => sceneButton(page, sceneKey, name), { timeout: 2_000 }).toBeGreaterThanOrEqual(0);
   }).toPass();
   await clickButton(page, sceneKey, await sceneButton(page, sceneKey, name));
@@ -358,7 +392,7 @@ export async function goToMainMenu(page: Page): Promise<void> {
 export async function leaveRoom(page: Page): Promise<void> {
   // a line of Kiur's (a curriculum piece's advice) can open as the room is read and take the first Back, and while it is
   // read the corner shows no Back: Escape closes it, then Back asks
-  for (let tries = 0; tries < 4 && (await sceneButton(page, 'profile', 'Yes')) < 0; tries++) {
+  for (let tries = 0; tries < 4 && (await lastButton(page, 'profile', 'Yes')) < 0; tries++) {
     const back = await sceneButton(page, 'profile', 'Change player');
     if (back >= 0) await clickButton(page, 'profile', back);
     else await page.keyboard.press('Escape');
@@ -453,13 +487,15 @@ export async function sceneTexts(page: Page, key: string): Promise<string[]> {
     const found: string[] = [];
     const visit = (nodes: Node[]) => {
       for (const o of nodes) {
-        if (!o.visible) continue;
+        // the "?" of the help stands in every screen's corner and is none of the screen's words (ft_1_97)
+        if (!o.visible || o === sign) continue;
         if ((o.type === 'Text' || o.pixelText === true || o.sharpText === true) && typeof o.text === 'string') found.push(o.text);
         // a sharp text (d338) is one text, its runs inside it are not read again; one drawn as a picture (a mark chip) is not read at all
         if (o.type === 'Container' && o.list && o.sharpText === undefined) visit(o.list);
       }
     };
-    visit(window.__game.scene.getScene(k).children.list as Node[]);
+    const scene = window.__game.scene.getScene(k), sign = (scene as unknown as { helpButton?: { label: Node } | null }).helpButton?.label;
+    visit(scene.children.list as Node[]);
     return found;
   }, key);
 }
@@ -535,14 +571,31 @@ async function buttonDrawn(page: Page, sceneKey: string, index: number): Promise
   }), { key: sceneKey, i: index });
 }
 
-/** The middle of a scene's button on the page, for the real mouse: the canvas starts below the toolbar. */
-export function buttonPoint(page: Page, sceneKey: string, index: number): Promise<{ x: number; y: number }> {
+/**
+ * The middle of a scene's button on the page, for the real mouse: the canvas starts below the toolbar. The button has been drawn by
+ * then: a pointer moved onto one that was not would light nothing until it moves again.
+ */
+export async function buttonPoint(page: Page, sceneKey: string, index: number): Promise<{ x: number; y: number }> {
+  await buttonDrawn(page, sceneKey, index);
   return page.evaluate(
     ({ key, i }) => {
       const scene = window.__game.scene.getScene(key);
       // a missing button says so (a label not found gives -1; a screen drawn again meanwhile can have fewer buttons)
       if (!scene.buttons[i]) throw new Error(`no button ${i} on ${key}: ${scene.buttons.length} buttons`);
       const center = scene.buttons[i].screenCenter() as { x: number; y: number };
+      // where people stand before one another or before a thing, as the day has it, a player presses the part of it that shows
+      const { presses, flames, root } = scene as unknown as { flames?: { area: { x: number; y: number; w: number; h: number } } | null; presses?: Map<string, { rect: { x: number; y: number; width: number; height: number } }>; root?: { scaleX: number } };
+      const people = [...(presses instanceof Map ? presses.values() : [])], button = scene.buttons[i] as unknown as (typeof people)[number], own = button.rect;
+      if (people.length > 0 && root) {
+        const fire = flames && people.includes(button) ? [{ x: flames.area.x, y: flames.area.y, width: flames.area.w, height: flames.area.h }] : [];
+        const others = [...people.filter((b) => b !== button).map((b) => b.rect), ...fire], middle = { x: own.x + own.width / 2, y: own.y + own.height / 2 };
+        const free = [0, -0.35, 0.35, -0.2, 0.2].flatMap((v) => [0, -0.15, 0.15, -0.3, 0.3, -0.42, 0.42].map((h) => ({ x: middle.x + h * own.width, y: middle.y + v * own.height })))
+          .find((at) => others.every((o) => at.x < o.x - 1 || at.x > o.x + o.width + 1 || at.y < o.y - 1 || at.y > o.y + o.height + 1));
+        if (free) {
+          center.x += (free.x - middle.x) * root.scaleX;
+          center.y += (free.y - middle.y) * root.scaleX;
+        }
+      }
       const canvas = document.querySelector('canvas')!;
       const rect = canvas.getBoundingClientRect();
       return { x: rect.left + (center.x / canvas.width) * rect.width, y: rect.top + (center.y / canvas.height) * rect.height };
@@ -552,33 +605,61 @@ export function buttonPoint(page: Page, sceneKey: string, index: number): Promis
 }
 
 /**
- * The index in `buttons` of one of the piece book's tools (its order, 'All pieces', 'Songs'), after the pointer has been put on the tools
+ * The index in `buttons` of one of the tools of the piece book (its order, 'All pieces', 'Songs') or of its songs list, after the pointer has been put on the tools
  * bookmark at the top of the book's left margin so that it draws its drawer out: until then the buttons are shut and take no press.
  */
-export async function bookTool(page: Page, label: string): Promise<number> {
-  const index = await sceneButton(page, 'menu', label);
-  const handle = await page.evaluate(({ i }) => {
-    const scene = window.__game.scene.getScene('menu') as unknown as { buttons: { rect: { x: number; y: number; width: number; height: number }; screenCenter(): { x: number; y: number } }[]; root: { scaleX: number } };
+export async function bookTool(page: Page, label: string, sceneKey: 'menu' | 'songs' = 'menu'): Promise<number> {
+  const index = await sceneButton(page, sceneKey, label);
+  const handle = await page.evaluate(({ i, key }) => {
+    const scene = window.__game.scene.getScene(key) as unknown as { buttons: { rect: { x: number; y: number; width: number; height: number }; screenCenter(): { x: number; y: number } }[]; root: { scaleX: number } };
     const canvas = document.querySelector('canvas')!;
     const r = canvas.getBoundingClientRect();
     const k = scene.root.scaleX * r.width / canvas.width;
     const b = scene.buttons[i]!, c = b.screenCenter();
     // the handle's middle is 13 cells in, on the tool's row
     return { x: r.left + (c.x / canvas.width) * r.width - (b.rect.x + b.rect.width / 2 - 13) * k, y: r.top + (c.y / canvas.height) * r.height };
-  }, { i: index });
+  }, { i: index, key: sceneKey });
   await page.mouse.move(handle.x, handle.y);
-  await expect.poll(() => page.evaluate(({ i }) => (window.__game.scene.getScene('menu') as unknown as { buttons: { objects: { visible: boolean }[] }[] }).buttons[i]!.objects[0]!.visible, { i: index })).toBe(true);
+  await expect.poll(() => page.evaluate(({ i, key }) => (window.__game.scene.getScene(key) as unknown as { buttons: { objects: { visible: boolean }[] }[] }).buttons[i]!.objects[0]!.visible, { i: index, key: sceneKey })).toBe(true);
   // a press finds only what was drawn last: before the drawer's first frame it would go to the card beneath
   await letGameRun(page, 2);
   return index;
 }
 
 export async function clickButton(page: Page, sceneKey: string, index: number): Promise<void> {
-  await buttonDrawn(page, sceneKey, index);
   const point = await buttonPoint(page, sceneKey, index);
   const frame = await page.evaluate(() => window.__game.loop.frame);
   await page.mouse.click(point.x, point.y);
   await page.waitForFunction((f) => window.__game.loop.frame >= f + 2, frame);
+}
+
+/** The strip's tempo button on practice (ft_1_20.AC33), by the percent it shows, as an index in `buttons`. */
+export async function tempoButton(page: Page): Promise<number> {
+  const find = () => page.evaluate(() => (window.__game.scene.getScene('practice').buttons as { labelText: string }[]).findIndex((b) => /^\d+%$/.test(b.labelText)));
+  await expect.poll(find).toBeGreaterThanOrEqual(0);
+  return find();
+}
+
+/** One step of practice's tempo with the wheel over its button; back once the screen plays at the new percent. */
+export async function stepTempo(page: Page, direction: 1 | -1): Promise<void> {
+  const percent = () => page.evaluate(() => window.__game.scene.getScene('practice').percent as number);
+  const before = await percent(), at = await buttonPoint(page, 'practice', await tempoButton(page));
+  await page.mouse.move(at.x, at.y);
+  await page.mouse.wheel(0, -100 * direction);
+  await expect.poll(percent).toBe(before + 10 * direction);
+  await waitForScene(page, 'practice');
+}
+
+/**
+ * Presses the button with this label. A screen that reads its saves draws itself again meanwhile, and a button more puts
+ * every later one at another index: the point is taken only when the label is still at the same index after it.
+ */
+export async function pressButton(page: Page, sceneKey: string, label: string): Promise<void> {
+  await expect(async () => {
+    const index = await sceneButton(page, sceneKey, label), point = await buttonPoint(page, sceneKey, index);
+    expect(await sceneButton(page, sceneKey, label)).toBe(index);
+    await page.mouse.click(point.x, point.y);
+  }).toPass();
 }
 
 /**
@@ -652,18 +733,18 @@ export async function playWithVirtualPiano(page: Page, midis: number[]): Promise
   }, midis);
 }
 
-/** Each key at its written time on the clock that runs in the scene `key` (its session's transport): those of one tick together. */
+/** Each key at its written time on the clock that runs in the scene `key` (its session's transport): those of one tick together. A key carries that time, so a busy machine does not make it late. */
 export async function playOnTheClock(page: Page, key: string, notes: readonly { readonly midi: number; readonly tick: number }[]): Promise<void> {
   await page.evaluate(({ scene, due }) => new Promise<void>((done) => {
     const left = [...due].sort((a, b) => a.tick - b.tick);
     const step = () => {
       const { session, playSession } = window.__game.scene.getScene(scene) as unknown as Record<'session' | 'playSession', { transport?: { timeOfTick(tick: number): number | null } | null } | null | undefined>;
       const transport = session?.transport ?? playSession?.transport; // the practice screen's own `session` is its score so far
-      const now = window.__game.registry.get('context').audio.clock.nowMs();
+      const { clock } = window.__game.registry.get('context').audio, now = clock.nowMs();
       while (left.length > 0 && (transport?.timeOfTick(left[0]!.tick) ?? Infinity) <= now) {
-        const { midi } = left.shift()!;
-        window.__virtualDevice!.press(midi, 80);
-        window.__virtualDevice!.release(midi);
+        const { midi, tick } = left.shift()!, at = clock.toDomTime(transport!.timeOfTick(tick)!);
+        window.__virtualDevice!.press(midi, 80, at);
+        window.__virtualDevice!.release(midi, at);
       }
       if (left.length === 0) done();
       else setTimeout(step, 5);
@@ -674,12 +755,13 @@ export async function playOnTheClock(page: Page, key: string, notes: readonly { 
 
 /**
  * The notes in Wait mode at `quarterMs` a quarter, each with exactly its own time (synthetic MIDI events: a slow frame of the test
- * machine is not the student's unevenness); `off` moves a note by so many quarters, by its place in the tune.
+ * machine is not the student's unevenness); `off` moves a note by so many quarters, by its place in the tune. The first comes
+ * after a moment: the key that ended the round before, pressed again at once, is taken for one press sent twice (`PRESS_RULES.doubleMs`).
  */
 export async function playAtPace(page: Page, notes: readonly { readonly midi: number; readonly tick: number }[], quarterMs: number, off: Readonly<Record<number, number>> = {}): Promise<void> {
   await page.evaluate(({ due, ms }) => new Promise<void>((done) => {
     const { keyboard, audio } = window.__game.registry.get('context') as unknown as { keyboard: { notes: { emit(e: object): void } }; audio: { clock: { nowMs(): number } } };
-    const from = audio.clock.nowMs(), left = [...due].sort((a, b) => a.at - b.at);
+    const from = audio.clock.nowMs() + 100, left = [...due].sort((a, b) => a.at - b.at);
     const step = () => {
       while (left.length > 0 && from + left[0]!.at * ms <= audio.clock.nowMs()) {
         const { midi, at } = left.shift()!, timeMs = from + at * ms;
@@ -692,6 +774,29 @@ export async function playAtPace(page: Page, notes: readonly { readonly midi: nu
     step();
   }), { due: notes.map(({ midi, tick }, i) => ({ midi, at: tick / 480 + (off[i] ?? 0) })), ms: quarterMs });
 }
+
+export type HeldNote = { midi: number; tick: number; dur: number };
+/** The shortest note of `playHeld` (ms): the touch judge takes a note of 150 ms or less for a slip (`TOUCH_RULES.slipMs`). */
+const SHORTEST_HELD_MS = 200;
+/** Each note at 400 ms a quarter, slower where the tune drawn has notes too short to be judged at that pace; its key held for `share` of its length. */
+export const playHeld = (page: Page, notes: readonly HeldNote[], share: (i: number) => number) => {
+  const msPerTick = Math.max(400 / 480, SHORTEST_HELD_MS / Math.min(...notes.map(({ dur }) => dur)));
+  return page.evaluate((keys) => new Promise<void>((done) => {
+    const { keyboard, audio } = window.__game.registry.get('context') as unknown as { keyboard: { notes: { emit(e: object): void } }; audio: { clock: { nowMs(): number } } };
+    const from = audio.clock.nowMs(), left = [...keys].sort((a, b) => a.ms - b.ms);
+    const step = () => {
+      while (left.length > 0 && from + left[0]!.ms <= audio.clock.nowMs()) {
+        const { kind, midi, ms } = left.shift()!;
+        keyboard.notes.emit({ kind, midi, velocity: kind === 'on' ? 80 : 0, timeMs: from + ms, source: 'midi' });
+      }
+      if (left.length === 0) done();
+      else setTimeout(step, 5);
+    };
+    step();
+  }), notes.flatMap(({ midi, tick, dur }, i) => [{ kind: 'on', midi, ms: tick * msPerTick }, { kind: 'off', midi, ms: (tick + dur * share(i)) * msPerTick }]));
+};
+/** Held as the marks ask: a joined note a little into the next, a short one for less than half its time. */
+export const heldAsWritten = (asked: readonly (string | null)[]) => (i: number) => (asked[i] === 'staccato' ? 0.4 : asked[i] === 'legato' ? 1.05 : 0.9);
 
 /** Little Steps: C D E F | G F | F E D C | C */
 export const LITTLE_STEPS = [60, 62, 64, 65, 67, 65, 65, 64, 62, 60, 60];
@@ -744,10 +849,17 @@ export async function pickUnderGear(page: Page, label: string): Promise<void> {
   await clickButton(page, 'profiles', await profileButton(page, label));
 }
 
-/** From the profiles screen: New player (the outlined "+" in the next free place), a name typed on the name box (ft_1_07.AC10), and the new player's room. */
+/** From the profiles screen: New player (the outlined "+" in the next free place), a name typed on the name box (ft_1_07.AC10), the page of the look left as it is (ft_1_07.AC18), and the new player's room. */
 export async function addPlayer(page: Page, name: string): Promise<void> {
   await clickButton(page, 'profiles', await profileButton(page, 'New player'));
   await typeName(page, name);
+  await lookDone(page);
+}
+
+/** On the page of the student's look (ft_1_07.AC18): Done, and the new player's room. */
+export async function lookDone(page: Page): Promise<void> {
+  await waitForScene(page, 'look');
+  await clickButton(page, 'look', await sceneButton(page, 'look', 'DONE'));
   await waitForScene(page, 'profile');
 }
 
@@ -787,18 +899,8 @@ export async function menuLabels(page: Page): Promise<string[]> {
 /** True for a piece card's label, false for the menu's own buttons (a picture button such as the Back door shows no text). */
 export const isPieceLabel = (label: string) => label !== '' && !['Previous', 'Next', 'Back', 'Settings', '+ New piece', 'Order', 'All pieces', 'Composer'].includes(label);
 
-/** Go back to the first page of the menu, clicking Previous as a player would. */
-/** The menu's Previous or Next in either language (the band leaves fewer cards on a page, so Estonian runs turn pages too). */
+/** The menu's Next in either language. */
 const NEXT_WORDS = ['Next', 'Järgmine', 'JÄRGMINE'];
-
-async function pagerButton(page: Page, which: 'Previous' | 'Next'): Promise<number> {
-  const words = which === 'Next' ? NEXT_WORDS : ['Previous', 'Eelmine', 'EELMINE'];
-  for (const word of words) {
-    const index = await menuButton(page, word);
-    if (index >= 0) return index;
-  }
-  return -1;
-}
 
 /**
  * Turn the menu's page with a real click on its Previous or Next and wait for the new page. A page turn draws the menu
@@ -810,32 +912,29 @@ export async function turnMenuPage(page: Page, index: number): Promise<void> {
   await waitForScene(page, 'menu');
 }
 
-/** Open the menu at its first page, at once and not by pressing Previous a page at a time: ft_1_12.AC12 tests the turning itself. */
-async function rewindMenu(page: Page): Promise<void> {
-  const previous = await pagerButton(page, 'Previous');
-  if (previous < 0) return;
-  await page.evaluate(() => {
-    const menu = window.__game.scene.getScene('menu') as unknown as { page: number; redraw(): void };
-    if (menu.page === 0) return;
-    menu.page = 0;
-    menu.redraw();
-  });
-  await waitForScene(page, 'menu');
-}
-
-/** Turn to the page of the menu that has a button with this label (from the first page, clicking Next) and return its index. */
+/**
+ * Open the page of the menu that has a button with this label and return its index: read page by page in one call to the
+ * game, as `menuTitles` does, however many pages the book has by now. The turning itself is tested in `practice.spec.ts`.
+ */
 export async function showMenuPageWith(page: Page, label: string): Promise<number> {
-  await rewindMenu(page);
-  for (let turn = 0; turn < 20; turn++) {
-    const index = await menuButton(page, label);
-    if (index >= 0) return index;
-    const next = await pagerButton(page, 'Next');
-    expect(next, `"${label}" is in the menu`).toBeGreaterThanOrEqual(0);
-    // the last page's Next is disabled and redraws nothing: `turnMenuPage` would wait for the test's timeout
-    if (await page.evaluate((i) => (window.__game.scene.getScene('menu').buttons[i] as { disabled: boolean }).disabled, next)) break;
-    await turnMenuPage(page, next);
-  }
-  throw new Error(`"${label}" is not on any page of the menu`);
+  await page.evaluate(({ t, nextWords }) => {
+    const menu = window.__game.scene.getScene('menu') as unknown as { page: number; redraw(): void; buttons: { disabled: boolean; objects: { text?: string }[]; options: { label: string } }[] };
+    const same = (drawn: string | undefined) => drawn === t || (drawn !== undefined && drawn.length > 4 && drawn.endsWith('…') && t.startsWith(drawn.slice(0, -1)));
+    for (let at = 0; ; at++) {
+      if (menu.page !== at) {
+        menu.page = at;
+        menu.redraw();
+      }
+      if (menu.buttons.some((b) => b.objects.some((o) => same(o.text)) || same(b.options.label))) return;
+      // the last page's Next is disabled; a short or an empty book has none
+      if (!menu.buttons.some((b) => !b.disabled && nextWords.includes(b.options.label))) return;
+    }
+  }, { t: label, nextWords: NEXT_WORDS });
+  await waitForScene(page, 'menu');
+  const index = await menuButton(page, label);
+  expect(index, `"${label}" is in the menu`).toBeGreaterThanOrEqual(0);
+  await buttonDrawn(page, 'menu', index);
+  return index;
 }
 
 /** Open a piece from the menu with a real click, turning to the page it is on first. */
@@ -967,9 +1066,104 @@ export const roundsKept = (page: Page) => page.evaluate(() => {
   return rounds.map(({ kind, step, of, right, wrong, counted, plays, left }) => ({ kind, step, of, right, wrong, counted, ...(plays ? { plays } : {}), ...(left ? { left } : {}) }));
 });
 
-/** How many loudnesses the phrase a character plays now has, in the scene's exchange, teaching or tug: one when it is played plainly. */
-export const loudnessesOf = (page: Page, scene: string, view: 'exchange' | 'teach' | 'tug'): Promise<number> =>
+/** How many loudnesses the phrase a character plays now has, in the scene's exchange or teaching: one when it is played plainly. */
+export const loudnessesOf = (page: Page, scene: string, view: 'exchange' | 'teach'): Promise<number> =>
   page.evaluate(([key, of]) => {
     const { player } = (window.__game.scene.getScene(key!) as unknown as Record<string, { player: { notes: { velocity: number }[] } }>)[of!]!;
     return new Set(player.notes.map((n) => n.velocity)).size;
   }, [scene, view]);
+
+/** The attached piano (the virtual one, or a test's own) as its setup would keep it: only the keys `low` to `high`, nothing else on it (ft_1_89 rule 7). */
+export async function setShortPiano(page: Page, low: number, high: number): Promise<void> {
+  await page.evaluate(async ([low, high]) => {
+    const { pianos } = window.__game.registry.get('context');
+    await pianos!.save(pianos!.attached()!.key, { low: low!, high: high!, light: null, sound: null, drums: false, delay: null });
+  }, [low, high]);
+}
+
+/** What Kiur's or the teacher's exchange over the room shows (ft_1_21.AC14); null when none is open. */
+export const trainerState = (page: Page) =>
+  page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { trainerState: { who: 'visitor' | 'student' | null; turn: number; done: string | null } | null }).trainerState);
+/** Cuts the question playing over the room short. */
+export const endTrainerPhrase = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { endTrainerPhrase(): void }).endTrainerPhrase());
+/** The keys of the answer the student plays now over the room. */
+export const trainerKeys = (page: Page) =>
+  page.evaluate(() => ((window.__game.scene.getScene('profile') as unknown as { trainerPhrase: { notes: { midi: number }[] } | null }).trainerPhrase?.notes ?? []).map((n) => n.midi));
+/** One question over the room, the `turn`th from 0: cut short, then answered with `wrong` wrong keys first. */
+export async function answerInRoom(page: Page, turn: number, wrong = 0): Promise<void> {
+  await expect.poll(async () => (await trainerState(page))?.turn, { timeout: 15_000 }).toBe(turn);
+  // the question may have ended by itself by now: then it is the student's turn already
+  await expect.poll(async () => {
+    const who = (await trainerState(page))?.who;
+    if (who === 'visitor') await endTrainerPhrase(page);
+    return who;
+  }).toBe('student');
+  const keys = await trainerKeys(page);
+  await playWithVirtualPiano(page, [...Array.from({ length: wrong }, () => (keys.includes(61) ? 63 : 61)), ...keys]);
+  await expect.poll(async () => (await trainerState(page))?.turn).toBe(turn + 1);
+}
+
+/** The button `label` of the songs list, on whichever of its pages it stands (the page is turned to first). */
+export async function songsButton(page: Page, label: string): Promise<number> {
+  let index = await sceneButton(page, 'songs', label);
+  for (let at = 0; index < 0 && at < 10; at++) {
+    await page.evaluate((n) => {
+      const songs = window.__game.scene.getScene('songs') as unknown as { page: number; redraw(): void };
+      songs.page = n;
+      songs.redraw();
+    }, at);
+    index = await sceneButton(page, 'songs', label);
+  }
+  expect(index, `"${label}" is in the songs list`).toBeGreaterThanOrEqual(0);
+  await buttonDrawn(page, 'songs', index);
+  return index;
+}
+
+/** Presses a song's stars in the songs list, which open its details. */
+export async function pressSongStars(page: Page, songId: string): Promise<void> {
+  const point = await page.evaluate((id) => {
+    const at = (window.__game.scene.getScene('songs') as unknown as { starsButtons: Map<string, { screenCenter(): { x: number; y: number } }> }).starsButtons.get(id)!.screenCenter();
+    const canvas = document.querySelector('canvas')!, r = canvas.getBoundingClientRect();
+    return { x: r.left + (at.x / canvas.width) * r.width, y: r.top + (at.y / canvas.height) * r.height };
+  }, songId);
+  await page.mouse.click(point.x, point.y);
+}
+
+/**
+ * The won prize on the practice screen (ft_1_32.AC22): whether it stands still in its place and wholly on the sheet, so
+ * nothing of it is on the bar above, with the sign that a key goes on under it; `at` is its centre and scale. Null with none.
+ */
+export async function wonPrize(page: Page): Promise<{ still: boolean; onSheet: boolean; goOn: boolean; at: { x: number; y: number; scale: number } } | null> {
+  return page.evaluate(() => {
+    const scene = window.__game.scene.getScene('practice') as unknown as {
+      clefFlight: { from: { x: number; y: number; w: number; h: number } } | null;
+      playSession: { clef: { x: number; y: number; scale: number } | null; goOn: unknown[]; sheetArea: { x: number; y: number; w: number; h: number } };
+    };
+    const { clef, goOn, sheetArea: sheet } = scene.playSession;
+    const box = scene.clefFlight?.from;
+    if (!clef || !box) return null;
+    return {
+      still: Math.abs(clef.x - (box.x + box.w / 2)) < 1 && Math.abs(clef.y - (box.y + box.h / 2)) < 1,
+      onSheet: box.x > sheet.x && box.y > sheet.y && box.x + box.w < sheet.x + sheet.w && box.y + box.h < sheet.y + sheet.h,
+      goOn: goOn.length > 0,
+      at: { x: Math.round(clef.x), y: Math.round(clef.y), scale: Math.round(clef.scale * 100) / 100 },
+    };
+  });
+}
+
+/** Opens a card's choices (its three dots, ft_1_12.AC18) in the piece book, unless they are open already. */
+export async function openCardChoices(page: Page, id: string): Promise<void> {
+  const open = () => page.evaluate((k) => {
+    const menu = window.__game.scene.getScene('menu') as unknown as { setsOpenFor: string | null; pinButtons: Map<string, unknown> };
+    return menu.setsOpenFor === k && menu.pinButtons.has(k);
+  }, id);
+  if (await open()) return;
+  const point = await page.evaluate((k) => {
+    const c = (window.__game.scene.getScene('menu') as unknown as { hideButtons: Map<string, { screenCenter(): { x: number; y: number } }> }).hideButtons.get(k)!.screenCenter();
+    const canvas = document.querySelector('canvas')!;
+    const r = canvas.getBoundingClientRect();
+    return { x: r.left + (c.x / canvas.width) * r.width, y: r.top + (c.y / canvas.height) * r.height };
+  }, id);
+  await page.mouse.click(point.x, point.y);
+  await expect.poll(open).toBe(true);
+}

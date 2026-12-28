@@ -2,7 +2,7 @@
 
 Piano learning for beginners of any age on a USB-MIDI keyboard (reference: Yamaha EZ-220, 61 keys): an early-1990s-style point-and-click adventure on Keri island, where characters trade phrases with the student (d129, d132), over a staff-reading and playing trainer with XP and levels.
 
-**Read only what your change touches:** the feature's file in `docs/features/`, only the ledger entries it touches (`grep -n <feature id> docs/decisions/DECISIONS.md` lists a feature's entries; read each by its `## dNNN` heading, never a whole ledger), and its guide: `docs/architecture.md` (code), `docs/authoring/AUTHORING.md` (pieces), `docs/testing.md`, `docs/sprites.md` (pixel art), `docs/art-direction.md` (places), `docs/futureproofing.md` (seams), `docs/knowledge/` (what we know and might use: the research library), `docs/home-network-security.md` (the home port), `docs/commands.md`.
+**Read only what your change touches:** the feature's file in `docs/features/`, only the ledger entries it touches (`grep -n <feature id> docs/decisions/DECISIONS.md` lists a feature's entries; read each by its `## dNNN` heading, never a whole ledger), and its guide: `docs/architecture.md` (code), `docs/authoring/AUTHORING.md` (pieces), `docs/testing.md`, `docs/sprites.md` (pixel art), `docs/art-direction.md` (places), `docs/futureproofing.md` (seams), `docs/knowledge/` (what we know and might use: the research library), `docs/home-network-security.md` (the home port), `docs/commands.md` (engine tools: `docs/commands-music.md`).
 
 ## Where things are
 
@@ -25,7 +25,7 @@ They rank above every decision, feature and design doc; in a conflict **AX-0 dec
 - **Staff notation is core:** the staff is the main view and the student reads every note from it.
 - **Symbols over words (d312):** while the student plays, feedback is symbols and numbers on or by the staff, never sentences.
 - **Young beginner first:** big readable notes, objective feedback (AX-2.1), no punishing fail state (a lost challenge still earns XP and never takes any away). Wait mode is the MVP play mode.
-- **Pieces are custom or public domain,** never copyrighted music or copied charts; each meta file records `source` and `license`. Pieces written in the game's editor get `license: "NaN"` and stay private (browser storage or `private/`), never committed.
+- **Pieces are custom or public domain by EU law** (d386), never copyrighted music or copied charts; each meta file records `source` and `license`. Pieces written in the game's editor get `license: "NaN"` and stay private (browser storage or `private/`), never committed.
 - **Two layers of look (d338):** the application's own screens use sharp text (`STAFF_FONT`) and symbols; pixel art is only the adventure on top. Unsure which: ask, and leave as is.
 - **Pixel-art look:** free packs (CC0 first, CC BY with credit) over redrawing, each in `docs/assets.md`, fitted to palette and grid (d084). Places are painted like Monkey Island 2 as first released in 1991, matched as closely as a picture needs and painted by us, never traced or downscaled from a specific picture (d111, d320), with no shadow or vignette over a picture. Reference pictures stay local. Never another game's own pixels, names or music in the game.
 
@@ -79,7 +79,7 @@ MIDI 60 is middle C (C4); the EZ-220 spans MIDI 36 (C2) to 96 (C7); pieces stay 
 
 ## Skills
 
-Load the fitting skill in `.claude/skills/` first: `write-ui-text` (player text), `use-free-art-packs` (icons, sprites), `paint-a-scene`, `artists-notes` (shared things), `art-review` (painter PRs), `study-a-picture`, `axiom-call` (product questions), `log-decision`, `save-format-bump` (saves), `check-musical-element` (note lengths, ties, voices, judging, imported pieces), `judge-music` (does it sound good: any tune you judge or write), `before-pr`, `file-issue`, `fault-hunt` (the weekly hunt), `search-before-building` (new territory, or before a costly build or data job; starts the `researcher` agent for a big one).
+Load the fitting skill in `.claude/skills/` first: `write-ui-text` (player text), `use-free-art-packs` (icons, sprites), `paint-a-scene`, `artists-notes` (shared things), `draw-people` (any person drawn, posed or placed), `art-review` (painter PRs), `study-a-picture`, `axiom-call` (product questions), `log-decision`, `save-format-bump` (saves), `check-musical-element` (note lengths, ties, voices, judging, imported pieces), `judge-music` (does it sound good: any tune you judge or write), `before-pr`, `file-issue`, `fault-hunt` (the weekly hunt), `search-before-building` (new territory, or before a costly build or data job; starts the `researcher` agent for a big one).
 
 ## Definition of done (any task)
 

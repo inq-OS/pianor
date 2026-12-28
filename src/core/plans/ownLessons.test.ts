@@ -39,6 +39,14 @@ describe('a teacher\'s own lesson given to a student (ft_1_43.AC7)', () => {
     expect(done?.road.nodes.find((n) => n.id === 'my-lesson')?.state).toBe('done');
   });
 
+  it('a lesson given for a later day is on the road from that day, the others before it', () => {
+    const given = giveOwnLesson(giveOwnLesson(empty, 'now', { ...fields, opens: '1999-01-01' }), 'later', { ...fields, opens: '1999-01-05' });
+    const shown = (curriculum: Curriculum, today: string) => playerRoads({ curriculum, shipped: new Map(), who: { id: 'p-1' }, today, medals: {}, piecesDone: new Set(), tests: new Set() }).map((r) => r.plan.nodes.map((n) => n.id));
+    expect(shown(given, '1999-01-04')).toEqual([['now']]);
+    expect(shown(given, '1999-01-05')).toEqual([['now', 'later']]);
+    expect(shown(giveOwnLesson(empty, 'later', { ...fields, opens: '1999-01-05' }), '1999-01-04')).toEqual([]);
+  });
+
   it('taking a lesson back takes its node out, joins its neighbours, and leaves the others given', () => {
     let c = empty;
     for (const id of ['a', 'b', 'c']) c = giveOwnLesson(c, id, fields);

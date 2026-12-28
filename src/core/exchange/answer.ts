@@ -5,6 +5,7 @@
  * judge and hands each finished answer in here.
  */
 import { againToday } from '../progression/trainerReward';
+import type { Move } from './moveIds';
 
 /** The exchange's numbers (program-concepts section 8, choice 2). */
 export interface ExchangeRules {
@@ -16,13 +17,17 @@ export interface ExchangeRules {
   weekShare: number;
   /** A visitor offers the exchange from this many askable pairs. */
   minPairs: number;
+  /** The characters make their own moves after a clean answer (1) or never (0) (ft_1_21.AC37). */
+  moves: number;
+  /** Every question is asked, whoever is ahead, and more tokens than the visitor win (a character's whole song, `songRules`). */
+  toEnd?: boolean;
 }
 
 /**
  * The numbers in force: tunables on the System config page (ft_1_63, the exchange group), so they can be tried at the home
  * trial with no build; read at call time, never copied. `AX-3 provisional:` all four (d362 set `minPairs`).
  */
-export const EXCHANGE_RULES: ExchangeRules = { tokensToWin: 3, wrongToLose: 2, weekShare: 0.5, minPairs: 3 };
+export const EXCHANGE_RULES: ExchangeRules = { tokensToWin: 3, wrongToLose: 2, weekShare: 0.5, minPairs: 3, moves: 1 };
 
 export type Token = 'whole' | 'cracked';
 
@@ -38,14 +43,20 @@ export interface ExchangeTurn {
   readonly outOfTurn?: number;
   /** Wrong keys that played the question's key at the awaited place (an echo, ft_1_21.AC36); absent in older records. */
   readonly echoes?: number;
+  /** What the answer holds as it was played, every note right (`answerWorth`): a pair of the book pays by it; absent in older records. */
+  readonly worth?: number;
   /** A question made for the student (ft_1_52 rule 2), by the ladder and level it was made at (core_22 rule 22); absent for a pair of the book. */
   readonly made?: MadeAt;
+  /** The character's move the question was asked with (ft_1_21.AC37); absent when asked plainly and in older records. */
+  readonly move?: Move;
 }
 
 /** What a made question was made for: a level of a concept ladder. */
 export interface MadeAt {
   readonly ladder: string;
   readonly level: number;
+  /** How far on the level lies where its ladder is one branch of several (`readingPlace`): what it pays by; absent for any other ladder. */
+  readonly place?: number | undefined;
   /** The voice of the character it was drawn in, and how strongly it was mixed in (ft_1_70); absent for a plain draw and in older records. */
   readonly voice?: string | undefined;
   readonly voiceShare?: number | undefined;
@@ -83,7 +94,7 @@ export function startExchange(input: { visitor: string; seed: string; questions:
     asked.set(q, (asked.get(q) ?? 0) + 1);
     if (asked.get(q)! > 2 || input.questions[i - 1] === q) throw new Error('an exchange asks a pair at most twice, never twice in a row');
   });
-  if (input.questions.length < maxTurns(rules)) throw new Error(`an exchange needs ${maxTurns(rules)} questions`);
+  if (!rules.toEnd && input.questions.length < maxTurns(rules)) throw new Error(`an exchange needs ${maxTurns(rules)} questions`);
   return { visitor: input.visitor, seed: input.seed, questions: [...input.questions], turns: [], student: 0, visitorTokens: 0 };
 }
 
@@ -96,19 +107,23 @@ export function tokenNow(wrong: number, rules: ExchangeRules): Token | 'visitor'
   return wrong === 0 ? 'whole' : 'cracked';
 }
 
+/** How an exchange of `turns` questions played to its end stands: over only after the last one; as many tokens each is not won. */
+const atLast = (student: number, visitor: number, turns: number): 'won' | 'lost' | undefined => (student + visitor < turns ? undefined : student > visitor ? 'won' : 'lost');
+
 /** The current turn's answer, played to its end: the token goes, and the exchange ends at `tokensToWin`. */
-export function answer(state: ExchangeState, played: { wrong: number; firstTry: number; notes: number; outOfTurn?: number; echoes?: number }, rules: ExchangeRules): ExchangeState {
+export function answer(state: ExchangeState, played: { wrong: number; firstTry: number; notes: number; worth?: number; outOfTurn?: number; echoes?: number; move?: Move | undefined }, rules: ExchangeRules): ExchangeState {
   const pair = currentQuestion(state);
   if (pair === null) throw new Error('the exchange is over');
   const toVisitor = played.wrong >= rules.wrongToLose;
-  const { outOfTurn, echoes, ...counts } = played;
+  const { outOfTurn, echoes, move, ...counts } = played;
   const turn: ExchangeTurn = {
     pair, ...counts, token: toVisitor ? 'visitor' : 'student', cracked: played.wrong > 0,
-    ...(outOfTurn ? { outOfTurn } : {}), ...(echoes ? { echoes } : {}),
+    ...(outOfTurn ? { outOfTurn } : {}), ...(echoes ? { echoes } : {}), ...(move ? { move } : {}),
   };
   const student = state.student + (toVisitor ? 0 : 1);
   const visitorTokens = state.visitorTokens + (toVisitor ? 1 : 0);
-  const done = student >= rules.tokensToWin ? 'won' : visitorTokens >= rules.tokensToWin ? 'lost' : undefined;
+  const done = rules.toEnd ? atLast(student, visitorTokens, state.questions.length)
+    : student >= rules.tokensToWin ? 'won' : visitorTokens >= rules.tokensToWin ? 'lost' : undefined;
   return { ...state, turns: [...state.turns, turn], student, visitorTokens, ...(done ? { done } : {}) };
 }
 
@@ -124,6 +139,17 @@ export const MADE_PAY = { base: 2, perLevel: 1 } as const;
 
 /** The XP of a made question of `level` with `share` (0 to 1) of its answer's notes right first try; a fraction, rounded once an exchange. */
 export const madeXp = (level: number, share: number): number => (MADE_PAY.base + MADE_PAY.perLevel * level) * Math.min(1, Math.max(0, share));
+
+/**
+ * What an answer from the book holds for reading it, before its points by the pay ruler (`answerWorth`; ft_1_21.AC28, d356).
+ * AX-3 provisional: with `base` an exchange about a first book's pieces pays about what its notes paid at 1 XP each, though the
+ * ruler gives their short even answers only 1 to 3 points; with `song`, for each of the many short phrases of a character's
+ * whole song (`songRules`), so does the song.
+ */
+export const BOOK_PAY = { base: 5, song: 2 } as const;
+
+/** The XP of an answer from the book that holds `worth` with `share` (0 to 1) of its notes right first try; a fraction, rounded once an exchange. */
+export const bookXp = (worth: number, share: number): number => Math.max(0, worth) * Math.min(1, Math.max(0, share));
 
 /** The exchanges of a day in which a question was answered with a note right, by question (`answersToday`). */
 export type AnsweredToday = ReadonlyMap<string, number>;
@@ -144,17 +170,17 @@ export function answersToday(exchanges: readonly { readonly at: string; readonly
 }
 
 /** What the pay reads of a turn, as played or as saved. */
-export type PaidTurn = Pick<ExchangeTurn, 'pair' | 'firstTry' | 'notes'> & { readonly made?: MadeAt | undefined };
+export type PaidTurn = Pick<ExchangeTurn, 'pair' | 'firstTry' | 'notes'> & { readonly worth?: number | undefined; readonly made?: MadeAt | undefined };
 
 /**
- * What the turns pay, win, lose or left: a pair of the book 1 XP a note right first try, a made one by its level (`madeXp`);
+ * What the turns pay, win, lose or left: a pair of the book by how hard its answer was as played (`bookXp`), a made one by its level (`madeXp`);
  * a question answered in two exchanges `today` pays half from then on, each time half the time before (`againToday`); a note
  * right pays at least 1.
  */
 export function exchangeXp({ turns }: { readonly turns: readonly PaidTurn[] }, today: AnsweredToday = new Map()): number {
   let xp = 0;
-  for (const { pair, made, firstTry, notes } of turns) {
-    if (firstTry > 0) xp += (made ? madeXp(made.level, firstTry / notes) : firstTry) * againToday(today.get(pair) ?? 0);
+  for (const { pair, made, worth, firstTry, notes } of turns) {
+    if (firstTry > 0) xp += (made ? madeXp(made.place ?? made.level, firstTry / notes) : bookXp(worth ?? 0, firstTry / notes)) * againToday(today.get(pair) ?? 0);
   }
   return xp > 0 ? Math.max(1, Math.round(xp)) : 0;
 }

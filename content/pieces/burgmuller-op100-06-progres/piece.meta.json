@@ -53,7 +53,10 @@
     "kind": "import",
     "params": {
       "format": "musicxml",
-      "file": "burg-06-progres.xml"
+      "file": "burg-06-progres.xml",
+      "book": "burgmuller-op100",
+      "number": 6,
+      "part": 1
     }
   }
 }

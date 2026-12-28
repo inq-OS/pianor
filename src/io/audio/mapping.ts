@@ -16,6 +16,16 @@ export function sampleName(midi: number): string {
   return `${FILE_NAMES[midi % 12]}${Math.floor(midi / 12) - 1}`;
 }
 
+/**
+ * How much louder (dB) each piano recording is played than it was made, so that the keyboard is even: some were recorded up to
+ * 5 dB louder than their neighbours, which every tune over them would limp by. Measured on the files, both channels, weighted as
+ * the ear hears (0.1 to 1 s of each), against a smooth line through all 21; one within half a decibel of it is left alone.
+ */
+const PIANO_TRIM_DB: Readonly<Record<number, number>> = { 36: -1, 39: -1, 42: -1, 45: 1, 48: 2.5, 57: 2.5, 60: -1.5, 78: -3, 84: 2, 87: -3.5, 90: 1, 96: 1 };
+
+/** The gain that evens the piano recording of `sampleMidi` with its neighbours. */
+export const pianoTrim = (sampleMidi: number): number => 10 ** ((PIANO_TRIM_DB[sampleMidi] ?? 0) / 20);
+
 /** The sample closest to `midi` (the lower one on a tie), so a note is shifted by at most 1.5 semitones. */
 export function nearestSample(midi: number): number {
   return SAMPLE_MIDIS.reduce((best, m) => {

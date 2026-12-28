@@ -15,8 +15,8 @@ export interface PlayerStats {
   passes: number;
   /** Pieces whose best pass earned five stars. */
   fiveStarPieces: number;
-  /** Tugs the student won (ft_1_21). */
-  tugsWon: number;
+  /** Exchanges won against characters, and the old saves' tugs (ft_1_21). */
+  wins: number;
 }
 
 export function playerStats(profile: ProfileData, progress: ProgressSummary): PlayerStats {
@@ -29,6 +29,6 @@ export function playerStats(profile: ProfileData, progress: ProgressSummary): Pl
     piecesPlayed: pieces.length,
     passes: pieces.reduce((sum, p) => sum + p.completions, 0),
     fiveStarPieces: pieces.filter((p) => p.bestGrade === 5).length,
-    tugsWon: profile.tugs.filter((tug) => tug.won).length,
+    wins: profile.tugs.filter((tug) => tug.won).length + (profile.exchanges ?? []).filter((e) => e.outcome === 'won').length,
   };
 }

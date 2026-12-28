@@ -170,10 +170,11 @@ test.describe('the player room', () => {
     await clickButton(page, 'keriMap', await sceneButton(page, 'keriMap', 'Grassy knoll'));
     await waitForScene(page, 'knoll');
     const cast = await page.evaluate(() => {
-      const scene = window.__game.scene.getScene('knoll') as unknown as { children: { list: unknown[] } };
+      const scene = window.__game.scene.getScene('knoll') as unknown as { children: { list: unknown[] }; figureStage: { layer: unknown } | null };
       const names: string[] = [];
       const walk = (list: unknown[]): void => {
         for (const o of list as { name?: string; list?: unknown[] }[]) {
+          if (o === scene.figureStage?.layer) continue; // the characters here today, who may wear the villager's figure
           if (o.name?.startsWith('actor:')) names.push(o.name);
           if (o.list) walk(o.list);
         }
@@ -203,15 +204,16 @@ test.describe('the player room', () => {
           animators: unknown[];
           buttons: { rect: { x: number; y: number; width: number; height: number }; options: { label: string } }[];
           toolbarButtons: { back: unknown; settings: unknown };
-          root: { list: { type: string; visible: boolean; x: number; y: number; width: number; height: number; scaleX: number }[] };
+          root: { list: { type: string; name: string; visible: boolean; x: number; y: number; width: number; height: number; scaleX: number }[] };
         };
         const fine = scene.root.list.filter((o) => o.type === 'Image' && o.scaleX === 0.5);
         return {
           size: scene.px,
           // the whole map: as large as the main area, in fine pixels
           maps: fine.filter((o) => o.width === scene.px.width * 2 && o.height === scene.px.height * 2).map((o) => o.visible),
-          // the clouds: wide, low pictures (under the band no toolbar beam stands above the map; a cloud's middle may lie above its top)
-          clouds: fine.filter((o) => o.height < 70 && o.width > 80).map((o) => o.x),
+          // the clouds: wide, low pictures, higher than a name plate
+          clouds: fine.filter((o) => o.height > 20 && o.height < 70 && o.width > 60).map((o) => o.x),
+          plates: scene.root.list.filter((o) => o.name === 'placeName').length,
           animators: scene.animators.length,
           // on the picture: not the door, the gear and the backpack over its corners (ft_1_20)
           buttons: scene.buttons.filter((b) => b !== scene.toolbarButtons.back && b !== scene.toolbarButtons.settings && b.options.label !== 'Backpack').map((b) => b.rect).filter((r) => r.y >= 0 && r.y < scene.px.height),
@@ -223,8 +225,11 @@ test.describe('the player room', () => {
     expect(first.maps).toHaveLength(2);
     expect(first.maps).toContain(true);
     expect(first.clouds).toHaveLength(3);
-    // the sea, the lamp, the gulls' flock (ft_1_19.AC13) and three clouds move
-    expect(first.animators).toBe(6);
+    // the sea, the lamp, the gulls' flock (ft_1_19.AC13) and three clouds move, and the fisherman's boat on a day it is afloat
+    expect(first.animators).toBeGreaterThanOrEqual(6);
+    expect(first.animators).toBeLessThanOrEqual(7);
+    // every place stands under its name, one plate for each and one more that shows under the pointer
+    expect(first.plates).toBe(10);
     // the warden's house, the knoll, the docks, the crossroads and the plaza (ft_1_19.AC2: the scenes a new player has open; the
     // pier and the terrace are shelved off the map)
     expect(first.buttons).toHaveLength(5);
@@ -358,8 +363,8 @@ test.describe('the player room', () => {
     expect(picture.y).toBe(Math.floor((height - picture.h) / 2));
     // piano, door, stand, the shield, which opens the player's card (ft_1_20.AC13), Kiur the trainer (ft_1_21.AC14) and
     // the telephone on the round table (ft_1_34), and the piece in hand at the room's foot (ft_1_62) with its lit gate over it, as a new player has one suggested
-    // (core_26); the window is no button since d117
-    expect(buttons).toHaveLength(8);
+    // (core_26), and the stack of old piano books by the door (ft_1_59.AC11); the window is no button since d117
+    expect(buttons).toHaveLength(9);
     for (const b of buttons) {
       expect(b.x).toBeGreaterThanOrEqual(picture.x);
       expect(b.y).toBeGreaterThanOrEqual(picture.y);
@@ -398,21 +403,21 @@ test.describe('the player room', () => {
   test('ft_1_20.AC15 an object wakes into its second look while the pointer is on it and rests again when it leaves; one object wakes at a time', async ({ page }) => {
     const errors = await toRoom(page);
     // each object's second look is a frame for each strength of the fire, clear (alpha 0) while the object rests; of an
-    // awake object's frames the one of the fire's strength of the moment shows. Kiur woken on the bed is one more frame, clear while he sleeps; he can be woken only once a character is met (tug.spec)
+    // awake object's frames the one of the fire's strength of the moment shows. Kiur woken on the bed is one more frame, clear while he sleeps; he can be woken only once a character is met
     const awake = () =>
       page.evaluate(() => {
         const list = (window.__game.scene.getScene('profile') as unknown as { root: { list: { name: string; visible: boolean; alpha: number }[] } }).root.list;
         const frames = list.filter((o) => o.name.startsWith('awake:'));
         return { frames: frames.length, woken: [...new Set(frames.filter((o) => o.alpha === 1).map((o) => o.name.split(':')[1]))], seen: frames.filter((o) => o.alpha === 1 && o.visible).length };
       });
-    expect(await awake()).toEqual({ frames: 10, woken: [], seen: 0 });
-    for (const [label, thing] of [['Piano', 'piano'], ['Door', 'door'], ['Exercises', 'easel']] as const) {
+    expect(await awake()).toEqual({ frames: 13, woken: [], seen: 0 });
+    for (const [label, thing] of [['Piano', 'piano'], ['Door', 'door'], ['Exercises', 'easel'], ['Old piano books', 'books']] as const) {
       const c = await buttonPoint(page, 'profile', await sceneButton(page, 'profile', label));
       await page.mouse.move(c.x, c.y);
-      await expect.poll(awake, thing).toEqual({ frames: 10, woken: [thing], seen: 1 });
+      await expect.poll(awake, thing).toEqual({ frames: 13, woken: [thing], seen: 1 });
     }
     await page.mouse.move(2, 2);
-    await expect.poll(awake).toEqual({ frames: 10, woken: [], seen: 0 });
+    await expect.poll(awake).toEqual({ frames: 13, woken: [], seen: 0 });
     expectNoErrors(errors);
   });
 
@@ -465,7 +470,7 @@ test.describe('the player room', () => {
   test('ft_1_08.AC11 the stand opens a panel over the room, not darkened, with one picture per trainer whose names are not written; the keyboard reaches only them', async ({ page }) => {
     const errors = await toRoom(page);
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Exercises'));
-    await expect.poll(() => standState(page)).toEqual({ open: true, pictures: ['stand:notes', 'stand:ear', 'stand:shapes', 'stand:chords', 'stand:touch', 'stand:colours', 'stand:sight', 'stand:transpose', 'stand:ending', 'stand:modes', 'stand:steady', 'stand:rhythm', 'stand:backing', 'stand:lessons'], darkened: false, reach: ['Note names', 'Ear training', 'Scales and chords', 'Chord from its name', 'Touch: portato, staccato, legato', 'Colors in a row', 'First sight', 'Transpose: move the tune', 'Endings: bring the tune home', 'Major and minor: change the tune', 'A steady beat: play the tune evenly', 'Rhythm: hear it, tap it, play it', 'Backing tracks: play along or make your own', 'Lessons'] });
+    await expect.poll(() => standState(page)).toEqual({ open: true, pictures: ['stand:notes', 'stand:ear', 'stand:shapes', 'stand:chords', 'stand:touch', 'stand:colours', 'stand:sight', 'stand:transpose', 'stand:ending', 'stand:modes', 'stand:steady', 'stand:slow', 'stand:joined', 'stand:byEar', 'stand:rhythm', 'stand:backing', 'stand:lessons'], darkened: false, reach: ['Note names', 'Ear training', 'Scales and chords', 'Chord from its name', 'Touch: portato, staccato, legato', 'Colors in a row', 'First sight', 'Transpose: move the tune', 'Endings: bring the tune home', 'Major and minor: change the tune', 'A steady beat: play the tune evenly', 'A slow pace: hold the tune back', 'Joined and short notes: hold each as written', 'Missing notes: find them by ear', 'Rhythm: hear it, tap it, play it', 'Backing tracks: play along or make your own', 'Lessons'] });
     // still the room, with no text under the pictures
     expect(await page.evaluate(() => window.__game.scene.getScenes(true).map((x) => x.scene.key))).toContain('profile');
     const texts = await sceneTexts(page, 'profile');
@@ -505,7 +510,7 @@ test.describe('the player room', () => {
 test.describe('the room window sky (ft_1_14.AC8)', () => {
   test('ft_1_14.AC8 ?sky=dusk gives the room window the dusk phase; the room decides it when it opens', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual&sky=dusk', 'en', 'profiles');
-    await page.evaluate(() => window.__game.scene.start('profile'));
+    await page.evaluate(() => { window.__game.scene.start('profile'); });
     await waitForScene(page, 'profile');
     const phase = await page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { look: { phase: string } | null }).look?.phase);
     expect(phase).toBe('dusk');
@@ -553,7 +558,7 @@ test.describe("Kiur and the teacher speak in the room (ft_1_27)", () => {
     expect(said[0]!.text).toBe('Little Steps: 0 of 3 plays so far. After 3 I can say how close you are.');
     expect(await roomTalk(page)).toBeNull();
     // the room again the same day: the reminder was said today, and the boat is far away
-    await page.evaluate(() => window.__game.scene.start('profile'));
+    await page.evaluate(() => { window.__game.scene.start('profile'); });
     await waitForScene(page, 'profile');
     await letGameRun(page, 5, 300);
     expect(await roomTalk(page)).toBeNull();
@@ -587,7 +592,7 @@ test.describe("Kiur and the teacher speak in the room (ft_1_27)", () => {
     });
     expect(visits).toEqual([{ day: expect.any(String), piece: 'little-steps', result: 'passed', at: expect.any(String) }]);
     // she passed it: on the next visit nobody speaks of it
-    await page.evaluate(() => window.__game.scene.start('profile'));
+    await page.evaluate(() => { window.__game.scene.start('profile'); });
     await waitForScene(page, 'profile');
     await letGameRun(page, 5, 300);
     expect(await roomTalk(page)).toBeNull();
@@ -1005,9 +1010,9 @@ test.describe('the way out of the room, and what the room and the map say', () =
     expectNoErrors(errors);
   });
 
-  test('ft_0_06 with the piano unplugged a piano in warm light shows in the room\'s and the map\'s corner, a press says No keyboard found, and it goes when plugged back in', async ({ page }) => {
+  test('ft_0_06 with the piano unplugged a piano in warm light shows in the room\'s and the map\'s corner, a press says No piano found, and it goes when plugged back in', async ({ page }) => {
     const errors = await toRoom(page);
-    const sign = (key: string) => sceneButton(page, key, 'No keyboard found');
+    const sign = (key: string) => sceneButton(page, key, 'No piano found');
     expect(await sign('profile')).toBe(-1);
     await page.evaluate(() => (window as unknown as { __virtualDevice: { disconnect(): void } }).__virtualDevice.disconnect());
     await expect.poll(() => sign('profile')).toBeGreaterThanOrEqual(0);
@@ -1015,7 +1020,7 @@ test.describe('the way out of the room, and what the room and the map say', () =
     const at = await sign('profile');
     expect(await page.evaluate((i) => (window.__game.scene.getScene('profile').buttons[i].objects[0] as { alpha: number }).alpha, at)).toBe(1);
     await clickButton(page, 'profile', at);
-    await expect.poll(() => tooltipOf(page, at)).toBe('No keyboard found');
+    await expect.poll(() => tooltipOf(page, at)).toBe('No piano found');
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Door'));
     await waitForScene(page, 'keriMap');
     expect(await sign('keriMap')).toBeGreaterThanOrEqual(0);
@@ -1024,13 +1029,13 @@ test.describe('the way out of the room, and what the room and the map say', () =
     expectNoErrors(errors);
   });
 
-  test('Kiur\'s board writes Learn and Tug under its pictures, and the piece book opened for his tug is titled for it', async ({ page }) => {
+  test('Kiur\'s board writes Learn and Take turns under its pictures, and the piece book opened for his questions is titled for it', async ({ page }) => {
     const errors = await toRoom(page);
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Kiur'));
-    await expect.poll(() => sceneTexts(page, 'profile')).toEqual(expect.arrayContaining(['Learn', 'Tug']));
-    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Tug'));
+    await expect.poll(() => sceneTexts(page, 'profile')).toEqual(expect.arrayContaining(['Learn', 'Take turns']));
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Take turns'));
     await waitForScene(page, 'menu');
-    await expect.poll(() => sceneTexts(page, 'menu')).toContain('Tug with Kiur');
+    await expect.poll(() => sceneTexts(page, 'menu')).toContain('Take turns with Kiur');
     expectNoErrors(errors);
   });
 });

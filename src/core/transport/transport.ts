@@ -1,11 +1,15 @@
-import type { Chart } from '../chart';
-import { MS_PER_MINUTE, swingMaps, beatQuarters, fullBarTicks, msPerBeat, msToTick, pickupTicks, pulseTicks, pulsesPerBar, tickToMs } from '../chart';
+import type { Chart, Meter } from '../chart';
+import { MS_PER_MINUTE, barLeads, swingMaps, beatQuarters, fullBarTicks, groupPulses, crossesFermata, fermataHolds, meterAt, msPerBeat, msToTick, pulseTicks, pulsesPerBar, tickToMs, ticksPerBar } from '../chart';
 
 export interface TransportOptions {
   /** Speed as a percent of the piece's own tempo; 100 is as written, more than 100 is faster. Default 100. */
   tempoPercent?: number;
   /** Whole bars counted in before tick 0, and with a pick-up also the beats it lacks (core_09.AC23). Default 1. */
   countInBars?: number;
+  /** Ticks counted in besides, whole beats that need not fill a bar: a rhythm played first whose bars change meter (ft_1_39.AC13). */
+  countInMore?: number;
+  /** The chart goes round (core_03.AC4): a fermata at its end does not stop the beat, for the next lap begins on it. */
+  loops?: boolean;
 }
 
 /** What the browser metronome needs to click along (`Metronome.start`). */
@@ -16,6 +20,8 @@ export interface MetronomePlan {
   beatsPerBar: number;
   /** One click in quarters when it is not a quarter: 1.5 in 6/8, 2 in 2/2, 0.5 in 3/8 (d332); a quarter when left out. */
   beatQuarters?: number;
+  /** The clicks of a bar (from 0) that start a group in an odd meter, clicked higher (core_09.AC99): [2, 4] in 7/8; absent in an even one. */
+  groupBeats?: number[];
   startAtMs: number;
   /** The number of the first click, counted from the start, when the click joins later (`metronomeFrom`); 0 when left out. */
   firstBeat?: number;
@@ -25,43 +31,57 @@ export interface MetronomePlan {
   silentAtMs?: number[];
   /** Where the meter changes (core_09.AC78): from click `beat` (counted from the grid's start) the bar and pulse are these; absent with one meter. */
   changes?: ClickChange[];
+  /** Where the music's own tempo changes (core_09.AC89): from click `beat` on it goes at `rate` times `bpm`; absent with one tempo. */
+  tempos?: ClickTempo[];
 }
+
+/** A change of the click's speed, at a click counted from the grid's start: `rate` against the plan's tempo. */
+export interface ClickTempo {
+  beat: number;
+  rate: number;
+}
+
+/** What of a plan says when its clicks fall. */
+type ClickTimes = Pick<MetronomePlan, 'bpm' | 'beatQuarters' | 'startAtMs' | 'firstBeat' | 'changes' | 'tempos'>;
+
+/** The ms from click `n` of `plan` to the next. */
+function clickStepMs(plan: ClickTimes, n: number): number {
+  const quarters = plan.changes?.filter((c) => c.beat <= n).at(-1)?.beatQuarters ?? plan.beatQuarters ?? 1;
+  return (msPerBeat(plan.bpm) * quarters) / clickRate(plan.tempos, n);
+}
+
+/** How fast click `n` goes against the plan's tempo (core_09.AC89). */
+export const clickRate = (tempos: readonly ClickTempo[] | undefined, n: number): number => tempos?.filter((t) => t.beat <= n).at(-1)?.rate ?? 1;
+
+/** The clicks after `from` where the pulse or the tempo changes, in order. */
+const clickTurns = (plan: ClickTimes, from: number): number[] =>
+  [...new Set([...(plan.changes ?? []), ...(plan.tempos ?? [])].map((c) => c.beat).filter((b) => b > from))].sort((a, b) => a - b);
 
 /** A change of the click's bar and pulse at a meter change (core_09.AC78), at a click counted from the grid's start. */
 export interface ClickChange {
   beat: number;
   beatsPerBar: number;
   beatQuarters: number;
+  groupBeats?: number[];
 }
 
-/** The clock time of click `n` of `plan`: its pulse up to the first change, then each change's own (core_09.AC78). */
-export function clickTimeMs(plan: Pick<MetronomePlan, 'bpm' | 'beatQuarters' | 'startAtMs' | 'firstBeat' | 'changes'>, n: number): number {
-  const quarterMs = msPerBeat(plan.bpm);
+/** The clock time of click `n` of `plan`: its pulse and tempo up to the first change, then each change's own (core_09.AC78, AC89). */
+export function clickTimeMs(plan: ClickTimes, n: number): number {
   let ms = plan.startAtMs;
   let at = plan.firstBeat ?? 0;
-  let quarters = plan.beatQuarters ?? 1;
-  for (const c of plan.changes ?? []) {
-    if (c.beat <= at) {
-      quarters = c.beatQuarters;
-      continue;
-    }
-    if (c.beat > n) break;
-    ms += (c.beat - at) * quarters * quarterMs;
-    at = c.beat;
-    quarters = c.beatQuarters;
+  for (const turn of clickTurns(plan, at)) {
+    if (turn > n) break;
+    ms += (turn - at) * clickStepMs(plan, at);
+    at = turn;
   }
-  return ms + (n - at) * quarters * quarterMs;
+  return ms + (n - at) * clickStepMs(plan, at);
 }
 
 /** The first click of `plan` at or after `nowMs` (none before its own first): its number, counted from the grid's start. */
-export function clickAtOrAfter(plan: Pick<MetronomePlan, 'bpm' | 'beatQuarters' | 'startAtMs' | 'firstBeat' | 'changes'>, nowMs: number): number {
+export function clickAtOrAfter(plan: ClickTimes, nowMs: number): number {
   let n = plan.firstBeat ?? 0;
-  const ends = [...(plan.changes ?? []).map((c) => c.beat).filter((b) => b > n), Number.POSITIVE_INFINITY];
-  for (const end of ends) {
-    const from = clickTimeMs(plan, n);
-    const quarters = [...(plan.changes ?? [])].reverse().find((c) => c.beat <= n)?.beatQuarters ?? plan.beatQuarters ?? 1;
-    const step = msPerBeat(plan.bpm) * quarters;
-    const k = n + Math.max(0, Math.ceil((nowMs - from) / step - 1e-9));
+  for (const end of [...clickTurns(plan, n), Number.POSITIVE_INFINITY]) {
+    const k = n + Math.max(0, Math.ceil((nowMs - clickTimeMs(plan, n)) / clickStepMs(plan, n) - 1e-9));
     if (k < end) return k;
     n = end;
   }
@@ -75,15 +95,27 @@ export interface CountInGrace {
   endMs: number;
 }
 
+/** Clock times are computed, so one this near a moment is that moment. */
+const ROUNDING_MS = 1e-6;
+
+/** The ms of one tick at a tempo. */
+const ticksMs = (bpm: number, ppq: number): number => MS_PER_MINUTE / (bpm * ppq);
+
 /** What the metronome clicks for a chart: the tempo (quarter BPM), the pulses in a bar and a pulse's length (d332). */
-export type ClickPlan = Pick<MetronomePlan, 'bpm' | 'beatsPerBar' | 'beatQuarters'>;
+export type ClickPlan = Pick<MetronomePlan, 'bpm' | 'beatsPerBar' | 'beatQuarters' | 'groupBeats'>;
+
+/** The clicks that start a group, as a plan holds them: left out in an even meter (core_09.AC99). */
+export function groupBeatsOf(meter: Meter): Pick<MetronomePlan, 'groupBeats'> {
+  const groupBeats = groupPulses(meter);
+  return groupBeats.length > 0 ? { groupBeats } : {};
+}
 
 /** The pulse of a chart's meter as the metronome takes it: `beatQuarters` only when a click is not a quarter (d332). */
-export function pulseOf(chart: Chart): Pick<MetronomePlan, 'beatsPerBar' | 'beatQuarters'> {
+export function pulseOf(chart: Chart): Pick<MetronomePlan, 'beatsPerBar' | 'beatQuarters' | 'groupBeats'> {
   // a whole bar, not bars[0], which is short in a piece with a pick-up (core_09.AC22)
   const meter = chart.meterMap[0]!;
   const quarters = beatQuarters(meter, chart.ppq);
-  return { beatsPerBar: pulsesPerBar(meter, chart.ppq), ...(quarters === 1 ? {} : { beatQuarters: quarters }) };
+  return { beatsPerBar: pulsesPerBar(meter, chart.ppq), ...(quarters === 1 ? {} : { beatQuarters: quarters }), ...groupBeatsOf(meter) };
 }
 
 /** The ms between two clicks of `plan`: its pulse at its tempo. */
@@ -108,6 +140,7 @@ export function metronomeFor(chart: Chart, tempoPercent = 100): ClickPlan {
 export class Transport {
   readonly tempoPercent: number;
   readonly countInBars: number;
+  private readonly countInMore: number;
   private startedAtMs: number | null = null;
   /** The following clock (core_01.AC12): where the piece was last pinned to the clock; null while it runs as started. */
   private pin: { chartMs: number; atMs: number } | null = null;
@@ -115,16 +148,27 @@ export class Transport {
   /** A swing piece's written-to-heard tick map (ft_1_58 rule 5, core_09.AC80); null when it is played even. */
   private readonly swing: ReturnType<typeof swingMaps>;
 
+  /** Where the beat stops for a fermata (core_09.AC113), and how long (ms at the chart's tempo): as written, then as the student held it. */
+  private readonly holds: { readonly tick: number; ms: number; readonly writtenMs: number; over: boolean; waits: boolean }[];
+
   constructor(private readonly chart: Chart, options: TransportOptions = {}) {
     this.swing = swingMaps(chart);
+    const end = options.loops ? chart.bars.at(-1)!.endTick : Infinity;
+    this.holds = fermataHolds(chart).filter((h) => h.tick < end).map((h) => ({ ...h, writtenMs: h.ms, over: false, waits: false }));
     const percent = options.tempoPercent ?? 100;
     if (!(percent > 0) || !Number.isFinite(percent)) throw new Error('tempoPercent must be a positive number');
     this.tempoPercent = percent;
     this.countInBars = Math.max(0, Math.floor(options.countInBars ?? 1));
+    this.countInMore = options.countInMore ?? 0;
   }
 
   get started(): boolean {
     return this.startedAtMs !== null;
+  }
+
+  /** The beats of the bar a start will count in, while the start is waited for; null once begun, or with no count-in. */
+  get countAhead(): number | null {
+    return this.startedAtMs === null && this.countInBars > 0 ? this.pulse.beatsPerBar : null;
   }
 
   /** Begin at clock time `atMs`. Returns false (and changes nothing) when it has already begun. */
@@ -146,6 +190,7 @@ export class Transport {
     this.startedAtMs = null;
     this.pin = null;
     this.rateNow = 1;
+    for (const h of this.holds) Object.assign(h, { ms: h.writtenMs, over: false });
   }
 
   /** How fast the piece runs against its tempo percent: 1 until the clock follows the player (`follow`). */
@@ -165,6 +210,73 @@ export class Transport {
     this.rateNow = rate;
   }
 
+  /** Somebody plays the notes at `ticks`: a fermata with one of them after it is held until they play on, not for its written time. */
+  waitForPlayer(ticks: readonly number[]): void {
+    for (const h of this.holds) h.waits = ticks.some((tick) => tick >= h.tick);
+  }
+
+  /** The tick from which nobody knows yet when it sounds, for the player still holds the fermata before it; null with none. */
+  get waitsAt(): number | null {
+    return this.holds.find((h) => h.waits && !h.over)?.tick ?? null;
+  }
+
+  /** Whether the beat stops for a fermata after `from`, up to `to`. */
+  stopsBetween(from: number, to: number): boolean {
+    return crossesFermata(this.holds, from, to);
+  }
+
+  /** How long the beat stands for fermatas after `from`, up to `to`, on the clock. */
+  heldMs(from: number, to: number): number {
+    return (this.heldTo(to) - this.heldTo(from)) / (this.speed * this.rateNow);
+  }
+
+  /**
+   * The student holds the fermata before `tick` until clock time `atMs`, where `tick` now sounds: longer or shorter than
+   * written, never less than not at all. What is past stays where it was. `over`: the student has played on, and the beat with them.
+   */
+  holdUntil(tick: number, atMs: number, over: boolean): void {
+    const now = this.timeOfTick(tick), open = this.holds.filter((h) => h.tick <= tick && !h.over), last = open.at(-1);
+    if (!last || now === null) return;
+    const ms = Math.max(0, open.reduce((sum, h) => sum + h.ms, 0) + (atMs - now) * this.speed * this.rateNow);
+    for (const h of open) Object.assign(h, { ms: h === last ? ms : 0, over });
+  }
+
+  /** The fermatas the student has gone on from: when it grows, the click joins again (`clickAgain`). */
+  get holdsOver(): number {
+    return this.holds.filter((h) => h.over).length;
+  }
+
+  /** The click after a fermata: from the beat's return on, never a beat it clicked before the hold. */
+  clickAgain(nowMs: number): MetronomePlan | null {
+    const last = this.holds.filter((h) => h.over).at(-1);
+    return this.metronomeFrom(last ? Math.max(nowMs, this.timeOfTick(last.tick) ?? nowMs) : nowMs);
+  }
+
+  private heldTo(tick: number): number {
+    return this.holds.reduce((sum, h) => (h.tick <= tick ? sum + h.ms : sum), 0);
+  }
+
+  /** The song time `chartMs` with the fermatas before it taken out, or the tick where the beat stands at that moment. */
+  private withoutHolds(chartMs: number): { ms: number } | { standsAt: number } {
+    let held = 0;
+    for (const h of this.holds) {
+      const at = this.chartMsOf(h.tick) - h.ms;
+      if (chartMs < at) break;
+      // a tick short of the next note, which is not due yet
+      if (chartMs < at + h.ms - ROUNDING_MS) return { standsAt: h.tick - 1 };
+      held += h.ms;
+    }
+    return { ms: chartMs - held };
+  }
+
+  /** Clock time `timeMs` counted from the first beat with the holds before it taken out: where the notes are written (ms on the clock); null before the start. */
+  writtenMsAt(timeMs: number): number | null {
+    const first = this.timeOfTick(0);
+    if (first === null) return null;
+    const into = (timeMs - first) * this.speed * this.rateNow, at = this.withoutHolds(into);
+    return ('ms' in at ? at.ms : this.chartMsOf(at.standsAt + 1) - this.heldTo(at.standsAt + 1)) / (this.speed * this.rateNow);
+  }
+
   /** Length of the count-in on the clock, in ms. */
   get countInMs(): number {
     return this.ticksToMs(this.countInTicks);
@@ -175,9 +287,9 @@ export class Transport {
     return this.startedAtMs === null ? null : this.startedAtMs + this.countInMs;
   }
 
-  /** Song time of a written tick: where it is heard, so a swing piece's second eighths come late (core_09.AC80). */
+  /** Song time of a written tick: where it is heard, so a swing piece's second eighths come late (core_09.AC80), after the fermatas held before it. */
   private chartMsOf(tick: number, even = false): number {
-    return tickToMs(this.chart.tempoMap, this.swing && !even ? this.swing.heard(tick) : tick, this.chart.ppq);
+    return tickToMs(this.chart.tempoMap, this.swing && !even ? this.swing.heard(tick) : tick, this.chart.ppq) + this.heldTo(tick);
   }
 
   /** Clock time at which `tick` sounds, or null before the start. In a swing piece that is its swung place. */
@@ -205,13 +317,15 @@ export class Transport {
     return this.timeOfTick(this.chart.bars[this.chart.bars.length - 1]!.endTick);
   }
 
-  /** The tick under clock time `timeMs`: negative during the count-in, null before the start. */
+  /** The tick under clock time `timeMs`: negative during the count-in, null before the start; it stands while a fermata is held. */
   tickAt(timeMs: number): number | null {
     const start = this.songStartMs;
     if (start === null) return null;
     const chartMs = this.pin ? this.pin.chartMs + (timeMs - this.pin.atMs) * this.speed * this.rateNow : (timeMs - start) * this.speed;
+    const at = this.withoutHolds(chartMs);
+    if ('standsAt' in at) return at.standsAt;
     // heard ticks: before the song's start (the count-in) at the first tempo
-    const heard = chartMs >= 0 ? msToTick(this.chart.tempoMap, chartMs, this.chart.ppq) : Math.round((chartMs * this.firstBpm * this.chart.ppq) / MS_PER_MINUTE);
+    const heard = chartMs >= 0 ? msToTick(this.chart.tempoMap, at.ms, this.chart.ppq) : Math.round((chartMs * this.firstBpm * this.chart.ppq) / MS_PER_MINUTE);
     // a swing piece is undone to written ticks on both sides of the start, so a swung pick-up does not jump (core_09.AC80)
     return this.swing ? Math.round(this.swing.written(heard)) : heard;
   }
@@ -231,6 +345,7 @@ export class Transport {
 
   /**
    * The metronome that clicks the count-in and the piece (or with `countInOnly` the count-in alone), or null before the start.
+   * It is silent from a fermata not yet gone on from (`clickAgain`).
    * When the count-in ends on a grace note (`countInGraces`), that beat is silent: the grace takes its place.
    */
   metronome(options: { countInOnly?: boolean } = {}): MetronomePlan | null {
@@ -240,7 +355,10 @@ export class Transport {
     const plan: MetronomePlan = { bpm: this.firstBpm * this.speed, ...this.pulse, startAtMs: gridStartMs };
     const changes = this.clickChanges;
     if (changes.length > 0) plan.changes = changes;
+    const tempos = this.clickTempos(changes);
+    if (tempos.length > 0) plan.tempos = tempos;
     if (options.countInOnly) plan.beats = this.countInBeats;
+    else if (this.clicksToHold !== null) plan.beats = this.clicksToHold;
     const graces = this.countInGraces();
     if (graces.length > 0) plan.silentAtMs = [graces[0]!.atMs];
     return plan;
@@ -286,7 +404,8 @@ export class Transport {
     const plan = this.metronome();
     if (plan === null) return null;
     const firstBeat = clickAtOrAfter(plan, nowMs);
-    return { ...plan, startAtMs: clickTimeMs(plan, firstBeat), ...(firstBeat > 0 ? { firstBeat } : {}) };
+    const left = plan.beats === undefined ? {} : { beats: Math.max(0, plan.beats - firstBeat) };
+    return { ...plan, startAtMs: clickTimeMs(plan, firstBeat), ...(firstBeat > 0 ? { firstBeat } : {}), ...left };
   }
 
   private get speed(): number {
@@ -303,7 +422,7 @@ export class Transport {
   }
 
   /** The meter's pulse, which the click counts (d332). */
-  private get pulse(): Pick<MetronomePlan, 'beatsPerBar' | 'beatQuarters'> {
+  private get pulse(): Pick<MetronomePlan, 'beatsPerBar' | 'beatQuarters' | 'groupBeats'> {
     return pulseOf(this.chart);
   }
 
@@ -314,32 +433,66 @@ export class Transport {
 
   /**
    * The clicks where the meter changes (core_09.AC78): counted on the grid from its downbeat (the count-in's start, or the bar
-   * line before a pick-up), each meter's pulses up to the next change, which always stands at a bar line.
+   * line before a pick-up), each meter's pulses up to the next change, which always stands at a bar line. Where a part with no
+   * pick-up meets one with its own (core_09.AC116), the bar begins off that grid, and the click counts from it anew.
    */
   private get clickChanges(): ClickChange[] {
     const map = this.chart.meterMap;
     const out: ClickChange[] = [];
-    let tick = -(this.countInBars * this.barTicks + this.leadTicks);
+    let tick = -(this.countInTicks || this.leadTicks);
     let beat = 0;
     let pulse = pulseTicks(map[0]!, this.chart.ppq);
-    for (const m of map.slice(1)) {
-      beat += Math.round((m.tick - tick) / pulse);
-      tick = m.tick;
+    for (const { startTick, endTick } of this.chart.bars) {
+      const m = meterAt(map, startTick), whole = ticksPerBar(m, this.chart.ppq), turns = m.tick === startTick && startTick > 0;
+      const off = endTick - startTick === whole && (startTick - tick) % whole !== 0 && (startTick - tick) % pulse === 0;
+      if (!turns && !off) continue;
+      beat += Math.round((startTick - tick) / pulse);
+      tick = startTick;
       pulse = pulseTicks(m, this.chart.ppq);
-      out.push({ beat, beatsPerBar: pulsesPerBar(m, this.chart.ppq), beatQuarters: beatQuarters(m, this.chart.ppq) });
+      out.push({ beat, beatsPerBar: pulsesPerBar(m, this.chart.ppq), beatQuarters: beatQuarters(m, this.chart.ppq), ...groupBeatsOf(m) });
     }
     return out;
   }
 
+  /**
+   * The clicks where the music's own tempo changes (core_09.AC89): every pulse of the piece lasts as long as its ticks do, so a
+   * click falls with the note on it also where a tempo starts between two pulses. The pulse a fermata stands in lasts as long
+   * as it was held (core_09.AC113).
+   */
+  private clickTempos(changes: readonly ClickChange[]): ClickTempo[] {
+    const { tempoMap, ppq, bars } = this.chart;
+    if (tempoMap.length < 2 && this.holds.length === 0) return [];
+    const out: ClickTempo[] = [];
+    const evenMs = ticksMs(this.firstBpm, ppq), ms = (tick: number) => (tick < 0 ? tick * evenMs : tickToMs(tempoMap, tick, ppq) + this.heldTo(tick));
+    const end = Math.max(bars.at(-1)!.endTick, tempoMap.at(-1)!.tick);
+    let quarters = this.pulse.beatQuarters ?? 1, rate = 1;
+    for (let beat = 0, tick = -(this.countInTicks || this.leadTicks); tick < end; beat++) {
+      quarters = changes.find((c) => c.beat === beat)?.beatQuarters ?? quarters;
+      const next = tick + quarters * ppq, now = ((next - tick) * evenMs) / (ms(next) - ms(tick));
+      if (Math.abs(now - rate) > 1e-9) out.push({ beat, rate: now });
+      rate = now;
+      tick = next;
+    }
+    return out;
+  }
+
+  /** The clicks, counted from the grid's start, before the first fermata the player has not gone on from, or one that ends the piece; null with none left. */
+  private get clicksToHold(): number | null {
+    const end = this.chart.bars.at(-1)!.endTick, stop = this.waitsAt ?? this.holds.find((h) => h.tick >= end)?.tick;
+    if (stop === undefined) return null;
+    let clicks = 0;
+    for (let tick = -(this.countInTicks || this.leadTicks); tick < stop; clicks++) tick += pulseTicks(meterAt(this.chart.meterMap, tick), this.chart.ppq);
+    return clicks;
+  }
+
   /** The ticks from the bar line before a pick-up to tick 0: the beats the pick-up lacks; 0 without a pick-up. */
   private get leadTicks(): number {
-    const pickup = pickupTicks(this.chart.bars, this.chart.meterMap, this.chart.ppq);
-    return pickup > 0 ? this.barTicks - pickup : 0;
+    return barLeads(this.chart)[0]!;
   }
 
   /** Whole bars, then the beats a pick-up lacks (core_09.AC23); none at all with no count-in bars. */
   private get countInTicks(): number {
-    return this.countInBars === 0 ? 0 : this.barTicks * this.countInBars + this.leadTicks;
+    return this.countInBars === 0 ? 0 : this.barTicks * this.countInBars + this.countInMore + this.leadTicks;
   }
 
   /** The clicks of the count-in: a part beat before a pick-up that starts off the beat is clicked as a whole one. */

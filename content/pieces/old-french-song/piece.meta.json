@@ -1,0 +1,62 @@
+{
+  "id": "old-french-song",
+  "title": "Old French Song",
+  "titles": {
+    "et": "Vana prantsuse laul"
+  },
+  "composer": "Pyotr Ilyich Tchaikovsky",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The song",
+      "bars": [
+        0,
+        8
+      ]
+    },
+    {
+      "name": "The song again",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "A walk",
+      "bars": [
+        17,
+        24
+      ]
+    },
+    {
+      "name": "The song, once more",
+      "bars": [
+        25,
+        32
+      ]
+    }
+  ],
+  "styles": [
+    "classical",
+    "folk"
+  ],
+  "tags": [
+    "g-minor",
+    "two-four",
+    "eighths",
+    "voices",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Pyotr Ilyich Tchaikovsky (1840-1893), Album for the Young Op. 39 (1878), No. 16, on an old French tune, public domain; read from the Mutopia Project's public-domain typesetting (piece 2080, after Schirmer 1904); the last bar shortened by the pick-up",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

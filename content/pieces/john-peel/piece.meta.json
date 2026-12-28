@@ -1,0 +1,61 @@
+{
+  "id": "john-peel",
+  "title": "John Peel",
+  "titles": {
+    "et": "John Peel"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The call",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "Over the hills",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "The left hand calls",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Over the hills, and home",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "g-major",
+    "two-four",
+    "eighths",
+    "sixteenths",
+    "pick-up",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "English hunting song of the 1820s on an older tune, public domain; the notes from the Nottingham Music Database; the key, the note lengths halved, the other hand, the second round, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

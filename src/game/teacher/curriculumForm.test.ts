@@ -32,7 +32,7 @@ describe('setting a curriculum piece (ft_1_26.AC3)', () => {
     expect(fieldValues(lower, curriculum).base).toBe(80);
     expect(stepField(lower, 'base', 5, today, curriculum).overrides).toBeUndefined();
     const y = stepField(cp, 'atLeast', 1, today, curriculum);
-    expect(y.overrides).toEqual({ retain: { atLeast: 4, belowAtMost: 2, byAtMost: 15 } });
+    expect(y.overrides).toEqual({ retain: { atLeast: 4, belowAtMost: 3, byAtMost: 30 } });
     expect(stepField(cp, 'lastPlays', 5, today, curriculum).overrides).toEqual({ lastPlays: 15 });
     expect(stepField(cp, 'byAtMost', 100, today, curriculum).overrides?.retain?.byAtMost).toBe(50);
   });

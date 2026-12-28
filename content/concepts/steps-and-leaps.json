@@ -4,5 +4,6 @@
   "ladder": "intervals",
   "change": { "kind": "widen", "arg": 3 },
   "carrier": "puuvaim",
-  "madeQuestions": 2
+  "madeQuestions": 2,
+  "aheadQuestions": 2
 }

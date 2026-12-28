@@ -1,12 +1,13 @@
 // The hidden test of a judge of music (core_25 rule 7). Usage:
-//   npx tsx tools/analysis/judge-board-cli.ts make --seed <word> [--long] [--tuned] [--count 24] [--passages <file>] [--out <folder>] [--keys <folder>]
+//   npx tsx tools/analysis/judge-board-cli.ts make --seed <word> [--long] [--tuned] [--page] [--count 24] [--passages <file>] [--out <folder>] [--keys <folder>]
 //   npx tsx tools/analysis/judge-board-cli.ts score --board <seed>-a [--board <seed>-b] --keys <folder> <marks file>...
 //   npx tsx tools/analysis/judge-board-cli.ts rates [--passages <file>]
 // `make` writes a pair of boards in parts of 14 tunes, each part plain (`<board>1.txt`) and with its facts (`<board>1-facts.txt`),
 // and their keys into another folder, which no reader is given. `--long` takes longer pieces, `--tuned` the books the rules were
-// tuned on. `score` reads one reader's replies as they are (or the board page's copied picks) for the boards named; the file of
+// tuned on. `--page` adds a page a part that plays the tunes to a person (`<board>1.html`); `--count 13` makes one part of each
+// board. `score` reads one reader's replies as they are (or the board page's copied picks) for the boards named; the file of
 // a board's part begins with that part's name. `rates` counts anew how many real passages hold each finding. `--passages` adds
-// passages that may not be committed (private folk tunes, jazz solos): a JSON list of {style, from, tuned, chart}.
+// passages that may not be committed (private folk tunes, jazz solos): a JSON list of {style, from, tuned, cut, chart}.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { z } from 'zod';
@@ -16,6 +17,7 @@ import { listCorpus } from '../corpus/corpus.ts';
 import { loadLevelsFile } from '../piece/levels.ts';
 import { parseMarks, type Mark } from './boardControls.ts';
 import { bookPassages, isTuned, longPieces } from './judgePassages.ts';
+import { judgePage } from './judgePage.ts';
 import { judgeBoards, type JudgeKey, parseJudgeKey, RATES_FILE, scoreJudge, scoreText, type Passage } from './judgeTest.ts';
 import { SPOIL_KINDS, SPOILS } from './spoils.ts';
 
@@ -24,12 +26,12 @@ const all = (name: string) => args.flatMap((a, i) => (a === `--${name}` && args[
 const one = (name: string, otherwise = '') => all(name)[0] ?? otherwise;
 const has = (name: string) => args.includes(`--${name}`);
 const usage = (): never => {
-  console.error('usage: judge-board-cli.ts make --seed <word> [--long] [--tuned] | score --board <name> --keys <folder> <marks>... | rates (see the top of the file)');
+  console.error('usage: judge-board-cli.ts make --seed <word> [--long] [--tuned] [--page] | score --board <name> --keys <folder> <marks>... | rates (see the top of the file)');
   process.exit(2);
 };
 const json = (file: string): unknown => JSON.parse(readFileSync(file, 'utf8'));
 
-const privateSchema = z.array(z.object({ style: z.string(), from: z.string(), tuned: z.boolean(), chart: chartSchema }));
+const privateSchema = z.array(z.object({ style: z.string(), from: z.string(), tuned: z.boolean(), cut: z.boolean().default(false), chart: chartSchema }));
 const levels = () => loadLevelsFile('content/curriculum/levels.json').levels;
 const booksOf = (tuned: boolean) => listCorpus('content/corpus').filter((p) => isTuned(p) === tuned);
 const privates = (tuned: boolean): Passage[] => (one('passages') ? privateSchema.parse(json(one('passages'))).filter((p) => p.tuned === tuned).map((p) => ({ ...p, chart: p.chart })) : []);
@@ -48,9 +50,10 @@ function make(): void {
   const kinds = SPOIL_KINDS.filter((k) => (!tuned || !SPOILS[k].held) && (!long || SPOILS[k].grade === 'subtle'));
   const [out, keys] = [one('out', 'test-logs/judge'), one('keys', 'test-logs/judge-keys')];
   for (const folder of [out, keys]) mkdirSync(folder, { recursive: true });
-  for (const { key, sheets, facts } of judgeBoards(passages, counts, kinds, seed, rates())) {
+  for (const { key, sheets, facts, parts } of judgeBoards(passages, counts, kinds, seed, rates())) {
     sheets.forEach((s, i) => writeFileSync(join(out, `${key.board}${i + 1}.txt`), s));
     facts.forEach((s, i) => writeFileSync(join(out, `${key.board}${i + 1}-facts.txt`), s));
+    if (has('page')) parts.forEach((p, i) => writeFileSync(join(out, `${key.board}${i + 1}.html`), judgePage(p, `${key.board}${i + 1}`)));
     writeFileSync(join(keys, `${key.board}.json`), JSON.stringify(key));
     console.log(`${key.board}: ${key.tunes.length} tunes in ${sheets.length} parts, in ${out}; the key is in ${keys}`);
   }
@@ -68,8 +71,8 @@ function score(): void {
 }
 
 function writeRates(): void {
-  const passages = [...bookPassages([...booksOf(true), ...booksOf(false)], levels()), ...privates(true)];
-  const read = [...new Set(passages.map((p) => p.style))].map((s) => [s, ratesOf(passages.filter((p) => p.style === s).map((p) => p.chart))] as const);
+  const passages = [...bookPassages([...booksOf(true), ...booksOf(false)], levels()), ...privates(true), ...privates(false)];
+  const read = [...new Set(passages.map((p) => p.style))].map((s) => [s, ratesOf(passages.filter((p) => p.style === s), s)] as const);
   const styles = { ...rates().styles, ...Object.fromEntries(read) };
   parseRates({ schemaVersion: RATES_SCHEMA_VERSION, styles });
   writeFileSync(RATES_FILE, `{"schemaVersion": ${RATES_SCHEMA_VERSION}, "styles": {\n${Object.entries(styles).map(([k, v]) => `${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(',\n')}\n}}\n`);

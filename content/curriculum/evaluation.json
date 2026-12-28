@@ -7,7 +7,7 @@
   },
   "base": 85,
   "lastPlays": 10,
-  "retain": { "atLeast": 3, "belowAtMost": 2, "byAtMost": 15 },
+  "retain": { "atLeast": 3, "belowAtMost": 3, "byAtMost": 30 },
   "minPlays": 3,
   "trendDays": 14,
   "minPracticeDays": 3,

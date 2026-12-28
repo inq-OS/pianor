@@ -1,0 +1,61 @@
+{
+  "id": "turkey-in-the-straw",
+  "title": "Turkey in the Straw",
+  "titles": {
+    "et": "Kalkun õlgedes"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Running",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "Running, with a hop",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Hopping",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Stamping home",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "g-major",
+    "eighths",
+    "syncopation",
+    "pick-up",
+    "chords",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "American fiddle tune, printed about 1834, public domain; the notes from the Nottingham Music Database; the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 2,
+  "id": "half-diminished-seventh",
+  "version": 1,
+  "topic": "G8",
+  "needs": ["G7", "G2"],
+  "encompasses": [{"from": "G8", "to": "G7", "weight": 0.5}, {"from": "G8", "to": "G2", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [62, 65, 68, 68, 72, 62, 65, 68, 72], "marks": [{"from": 0, "to": 2, "kind": "diminished"}, {"from": 3, "to": 4, "kind": "majorThird"}, {"from": 5, "to": 8, "kind": "halfDiminishedSeventh"}], "names": "D4 F4 Ab4 Ab4 C5 D4 F4 Ab4 C5", "chords": [3, 1, 1, 4]}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.halfDiminished.pitfall"},
+      {"type": "staff", "notes": [64, 67, 71, 74, 71, 70, 64, 67, 70, 74], "marks": [{"from": 0, "to": 3, "kind": "minorSeventh"}, {"from": 4, "to": 5, "kind": "half"}, {"from": 6, "to": 9, "kind": "halfDiminishedSeventh"}], "names": "E4 G4 B4 D5 B4 Bb4 E4 G4 Bb4 D5", "chords": [4, 1, 1, 4]},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "seventh", "kinds": ["halfDiminishedSeventh", "minorSeventh"]}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [62, 65, 68, 72, 67, 71, 74, 77, 60, 63, 67, 60, 63, 67], "marks": [{"from": 0, "to": 3, "kind": "halfDiminishedSeventh"}, {"from": 4, "to": 7, "kind": "dominantSeventh"}, {"from": 8, "to": 10, "kind": "minor"}, {"from": 11, "to": 13, "kind": "minor"}], "names": "D4 F4 Ab4 C5 G4 B4 D5 F5 C4 Eb4 G4 C4 Eb4 G4", "chords": [4, 4, 3, 3]},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "seventh", "kinds": ["halfDiminishedSeventh", "minorSeventh"]}, "count": 8}
+    ] }
+  ]
+}

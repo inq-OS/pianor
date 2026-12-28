@@ -43,6 +43,12 @@ describe('a round of the mixed-up bars (ft_1_68 rule 6)', () => {
     expect(mixed.tuplets).toHaveLength(1);
   });
 
+  it('core_09.AC88 a word goes along with the bar it stands in, also on its first beat', () => {
+    const { written, parts } = mixRound(chartFromAbc('"^dolce"C2 G2 | "^cantabile"A2 "^simile"E2 | F2 D2 | G4 |]'), 'order', 's')!;
+    const bar = 1920, said = mixedChart(written, parts, [2, 0, 3, 1]).directions!.map((d) => [d.text, d.startTick]);
+    expect(said).toEqual([['dolce', bar], ['cantabile', 3 * bar], ['simile', 3 * bar + 960]]);
+  });
+
   it.each([
     ['two bars are the same', 'C2 G2 | A2 E2 | C2 G2 | G4 |]'],
     ['two bars have the same keys in another rhythm', 'C2 G2 | A2 E2 | C3 G | G4 |]'],

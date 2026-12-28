@@ -85,6 +85,8 @@ export class BookTool {
   private closed = false;
   private poll: number | null = null;
   private readonly escape = (e: KeyboardEvent) => {
+    // under a bug report (ft_1_16) the keys are its own
+    if (this.root.hidden) return;
     // the browser's own undo and redo would reach the piece maker's title field behind the tool: only the tool's fields take them
     if ((e.ctrlKey || e.metaKey) && ['KeyZ', 'KeyY'].includes(e.code) && !(e.target instanceof Node && this.root.contains(e.target))) e.preventDefault();
     if (e.key !== 'Escape') return;

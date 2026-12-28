@@ -5,7 +5,7 @@ import { C } from './palette';
 
 /**
  * The drawn parts of the main menu (ft_1_07) that are no painted picture: the scrap the gear's choices are written on,
- * the outlined free line, the keyboard of the bare piano and the mark of the active player. The scroll the players are
+ * the outlined free line, the keyboard of the own pieces and the mark of the active player. The scroll the players are
  * written on is the one every menu shares (`paint/parchmentScroll.ts`). Not plain box buttons but the way the 1991 game
  * would do it, on parchment.
  */
@@ -104,8 +104,7 @@ export function activeMark(): Bitmap {
 }
 
 /**
- * The academic hat at the scroll's head, between the keyboard and the gear (ft_1_26.AC1, d145; picked
- * painted): a mortarboard seen a little from above, its board lit from the upper left, the cap under
+ * The small academic hat of a curriculum piece in the book and of the week's piece on the map (the main menu's larger one is `scrollHat`, d145): a mortarboard seen a little from above, its board lit from the upper left, the cap under
  * it, and a gold tassel hanging from the button over its right edge. 16 by 13 cells, in the game's colours.
  */
 export const HAT = { w: 16, h: 13 } as const;

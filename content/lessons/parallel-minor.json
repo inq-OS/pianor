@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 2,
+  "id": "parallel-minor",
+  "version": 1,
+  "topic": "E8",
+  "needs": ["E9", "E6"],
+  "encompasses": [{"from": "E8", "to": "E9", "weight": 0.5}, {"from": "E8", "to": "F2", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [64, 69, 71, 60, 64, 67, 63, 68, 70, 60, 63, 67], "marks": [{"from": 0, "to": 0, "kind": "mediant"}, {"from": 1, "to": 1, "kind": "submediant"}, {"from": 2, "to": 2, "kind": "leading"}, {"from": 3, "to": 5, "kind": "major"}, {"from": 6, "to": 6, "kind": "mediant"}, {"from": 7, "to": 7, "kind": "submediant"}, {"from": 8, "to": 8, "kind": "leading"}, {"from": 9, "to": 11, "kind": "minor"}], "names": "E4 A4 B4 C4 E4 G4 Eb4 Ab4 Bb4 C4 Eb4 G4", "chords": [1, 1, 1, 3, 1, 1, 1, 3]}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.parallelMinor.pitfall"},
+      {"type": "staff", "notes": [67, 71, 74, 76, 67, 70, 74, 75], "marks": [{"from": 0, "to": 2, "kind": "major"}, {"from": 3, "to": 3, "kind": "submediant"}, {"from": 4, "to": 6, "kind": "minor"}, {"from": 7, "to": 7, "kind": "submediant"}], "names": "G4 B4 D5 E5 G4 Bb4 D5 Eb5", "chords": [3, 1, 3, 1], "fifths": 1},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "parallel"}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [64, 69, 67, 60, 63, 68, 67, 60], "marks": [{"from": 0, "to": 0, "kind": "mediant"}, {"from": 1, "to": 1, "kind": "submediant"}, {"from": 4, "to": 4, "kind": "mediant"}, {"from": 5, "to": 5, "kind": "submediant"}], "names": "E4 A4 G4 C4 Eb4 Ab4 G4 C4"},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "parallel"}, "count": 8}
+    ] }
+  ]
+}

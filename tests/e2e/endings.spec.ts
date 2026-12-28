@@ -2,7 +2,7 @@
 // Endings from the stand: a tune stops before its end, and the student brings it home.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { clickToolbar, expectNoErrors, openFromStand, openGame, playWithVirtualPiano, roundsKept, sceneTexts, waitForScene } from './helpers';
+import { clickToolbar, expectNoErrors, openFromStand, openGame, playWithVirtualPiano, roundsKept, sceneTexts, setShortPiano, waitForScene } from './helpers';
 
 const SCENE = 'ending';
 const SHOTS = process.env.SHOT_DIR;
@@ -150,5 +150,22 @@ test('ft_1_59.AC6 the rounds are drawn from tunes: a study with a tune is among 
   const tunes = await page.evaluate((key) => (window.__game.scene.getScene(key) as unknown as { tunes: { chart: { id: string } }[] }).tunes.map((tune) => tune.chart.id), SCENE);
   expect(tunes).toEqual(expect.arrayContaining(['twinkle-twinkle', 'beyer-op101-10']));
   expect(tunes).not.toContain('beyer-op101-03');
+  expectNoErrors(errors);
+});
+
+test('ft_1_89.AC12 on a short piano the home note is played on its stand-in key', async ({ page }) => {
+  const errors = await openEndings(page);
+  await expect.poll(() => snap(page).then((s) => s.playing)).toBe('asked');
+  const [home] = (await snap(page)).own;
+  // the piano starts right over the home note, so the key an octave up is the one to press
+  await setShortPiano(page, home! + 1, home! + 25);
+  await expect.poll(() => snap(page).then((s) => s.playing), { timeout: 30_000 }).toBeNull();
+  await playWithVirtualPiano(page, [home! + 12]);
+  await expect.poll(() => snap(page).then((s) => [s.phase, s.missed.length])).toEqual(['over', 0]);
+  // it stands where it is written, not an octave up where it was played
+  expect(await page.evaluate((key) => {
+    const v = window.__game.scene.getScene(key) as unknown as { stand: { octave: number }[]; round: { written: { notes: { spelling: { octave: number } }[] }; missing: number[] } };
+    return v.stand[0]!.octave - v.round.written.notes[v.round.missing[0]!]!.spelling.octave;
+  }, SCENE)).toBe(0);
   expectNoErrors(errors);
 });

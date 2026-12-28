@@ -1,0 +1,70 @@
+{
+  "id": "chopin-prelude-in-b-minor",
+  "title": "Prelude in B minor",
+  "titles": {
+    "et": "Prelüüd h-moll"
+  },
+  "composer": "Frédéric Chopin",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The cello",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "A climb",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "The cello again",
+      "bars": [
+        9,
+        14
+      ]
+    },
+    {
+      "name": "A long way down",
+      "bars": [
+        15,
+        22
+      ]
+    },
+    {
+      "name": "Fading",
+      "bars": [
+        23,
+        26
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "b-minor",
+    "three-four",
+    "left-hand-melody",
+    "chords",
+    "two-hands"
+  ],
+  "source": "Frédéric Chopin (1810-1849), Prelude Op. 28 No. 6 (1839), public domain; from the public-domain typesetting of the Mutopia Project (ChopinFF/O28/Chop-28-6, after the Peters edition), converted by our own script and equal note for note to its MIDI file; the bass notes of bars 22 and 23 an octave higher, because the piano has 61 keys; two notes of the right hand's chords (bars 3 and 12) left out where the left hand needs the key",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "format": "musicxml",
+      "file": "chopin-prelude-in-b-minor.xml"
+    }
+  }
+}

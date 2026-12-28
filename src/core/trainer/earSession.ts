@@ -6,6 +6,8 @@
 import { z } from 'zod';
 import { PIECE_HIGH, PIECE_LOW } from '../chart/pitch';
 import { Random } from '../random';
+import type { AskByNeed } from './askByNeed';
+import { earItem } from './trainerItems';
 
 const midiKey = z.number().int().min(PIECE_LOW).max(PIECE_HIGH);
 
@@ -75,12 +77,14 @@ const sameNotes = (a: readonly number[], b: readonly number[] | null): boolean =
 
 /**
  * Question number `index` (seeded: the same seed, index and progress give the same notes). It never repeats the previous
- * question when the set has another.
+ * question when the set has another. With `needs`, chosen by need as a step's questions are (ft_1_10.AC21).
  */
-export function pickSessionQuestion(seed: string, index: number, session: EarSession, good: number, previous: readonly number[] | null): number[] {
+export function pickSessionQuestion(seed: string, index: number, session: EarSession, good: number, previous: readonly number[] | null, needs?: AskByNeed): number[] {
   const asks = sessionQuestions(session, good);
   const fresh = asks.filter((a) => !sameNotes(a, previous));
-  return [...Random.derive(seed, index).pick(fresh.length > 0 ? fresh : asks)];
+  const from = fresh.length > 0 ? fresh : asks;
+  const random = Random.derive(seed, index);
+  return [...(needs ? needs.next(random, from, earItem) : random.pick(from))];
 }
 
 /** The diatonic number of an interval of `semitones` (its size, up or down): 1 unison, 2 second, ... 8 octave; null past an octave. */

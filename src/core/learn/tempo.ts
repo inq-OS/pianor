@@ -1,5 +1,5 @@
 import type { Chart } from '../chart';
-import { gapsPace, heardMs, nearerGapMs, tickToMs } from '../chart';
+import { fermataHolds, gapsPace, heardMs, nearerGapMs, tickToMs } from '../chart';
 import { theilSen } from '../curriculum/evaluate';
 import { buildSteps } from '../judge/steps';
 import type { JudgeEvent } from '../judge/types';
@@ -59,7 +59,7 @@ export interface RunTempo {
 /** A median absolute deviation times this is the standard deviation of a normal spread. */
 const MAD_TO_SD = 1.4826;
 
-const median = (values: readonly number[]): number => {
+export const median = (values: readonly number[]): number => {
   const sorted = [...values].sort((a, b) => a - b);
   const mid = sorted.length >> 1;
   return sorted.length % 2 === 1 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2;
@@ -110,17 +110,19 @@ export interface Onset {
   timeMs: number;
   bar: number;
   hands: readonly ('RH' | 'LH')[];
+  /** How many fermatas come before it: a gap over one is the student's own, no pace (core_09.AC113). */
+  holds: number;
 }
 
 /** The first right key of each step played, with the step's written time, in written order. */
 export function onsetsOf(chart: Chart, events: readonly JudgeEvent[]): Onset[] {
-  const steps = buildSteps(chart);
+  const steps = buildSteps(chart), holds = fermataHolds(chart);
   const onsets = new Map<number, number>();
   for (const e of events) {
     if (e.type === 'NoteJudged' && e.verdict === 'correct' && !onsets.has(e.stepIndex)) onsets.set(e.stepIndex, e.timeMs);
   }
   return [...onsets]
-    .map(([index, timeMs]) => ({ tick: steps[index]!.tick, writtenMs: heardMs(chart, steps[index]!.tick), evenMs: tickToMs(chart.tempoMap, steps[index]!.tick, chart.ppq), timeMs, bar: steps[index]!.bar, hands: steps[index]!.hands }))
+    .map(([index, timeMs]) => ({ tick: steps[index]!.tick, writtenMs: heardMs(chart, steps[index]!.tick), evenMs: tickToMs(chart.tempoMap, steps[index]!.tick, chart.ppq), timeMs, bar: steps[index]!.bar, hands: steps[index]!.hands, holds: holds.filter((h) => h.tick <= steps[index]!.tick).length }))
     .sort((a, b) => a.writtenMs - b.writtenMs);
 }
 
@@ -132,17 +134,17 @@ export const slippedBetween = (a: Pick<Onset, 'timeMs'>, b: Pick<Onset, 'timeMs'
 
 /**
  * Each gap between neighbouring onsets as played against its written length (2 is half the written tempo), with the bar it
- * begins in; a gap a wrong key was played in (`wrongAt`) is none.
+ * begins in and the step it leads to; a gap a wrong key was played in (`wrongAt`) is none.
  */
-function gapsOf(points: readonly Onset[], wrongAt: readonly number[]): { pace: number; bar: number }[] {
+export function gapsOf(points: readonly Onset[], wrongAt: readonly number[]): { pace: number; bar: number; to: Onset }[] {
   const gaps = points.slice(1).flatMap((point, i) => {
     const before = points[i]!;
-    if (slippedBetween(before, point, wrongAt)) return [];
-    return [{ played: point.timeMs - before.timeMs, heard: point.writtenMs - before.writtenMs, even: point.evenMs - before.evenMs, bar: before.bar }];
+    if (point.holds !== before.holds || slippedBetween(before, point, wrongAt)) return [];
+    return [{ played: point.timeMs - before.timeMs, heard: point.writtenMs - before.writtenMs, even: point.evenMs - before.evenMs, bar: before.bar, to: point }];
   });
   const usual = gapsPace(gaps);
   // two steps with the same key time (a replay, a burst of keys) are no gap to measure
-  return gaps.filter((g) => g.played > 0 && g.heard > 0 && g.even > 0).map((g) => ({ pace: g.played / nearerGapMs(g.heard, g.even, g.played / usual), bar: g.bar }));
+  return gaps.filter((g) => g.played > 0 && g.heard > 0 && g.even > 0).map((g) => ({ pace: g.played / nearerGapMs(g.heard, g.even, g.played / usual), bar: g.bar, to: g.to }));
 }
 
 const robustSpread = (paces: readonly number[], usual: number): number => MAD_TO_SD * median(paces.map((p) => Math.abs(p / usual - 1)));

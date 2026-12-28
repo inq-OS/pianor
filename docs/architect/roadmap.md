@@ -7,14 +7,14 @@ The game is a barrel: it holds only as much as its shortest stave (d153). Each a
 | Area | Features | What holds it back |
 |---|---|---|
 | Getting it to a player | ft_0_14, [release.md](../release.md) | the Windows zip never run on a real PC, so 0.1b is not released |
-| Pieces to play | ft_0_02, core_05 to core_09, core_18, core_19, core_21, core_22, core_25, ft_Y_04, ft_1_36, ft_1_58, ft_1_59, ft_1_65, ft_1_80, ft_Y_23, ft_Y_24 | 143 approved pieces, 22 of them studies of the old teaching books and 28 at levels 1 to 4; the character songs (R3) not written; about 400 more numbers of those books sit in the corpus as drafts, not in the game ([ft_1_59](../features/ft_1_59-books-in-the-game.md)); no made phrase yet checked by a student's play |
-| Home and family | ft_1_07, ft_1_16, ft_Y_17 to ft_Y_20, ft_Y_26 | roles, turn and mark and the Windows photo import of the teacher's phone; errands from home not tried on a real phone or behind the Windows firewall; the bare piano |
-| Characters and challenges | ft_1_21 to ft_1_23, ft_1_37, ft_1_50, ft_1_52, ft_1_55, ft_1_70, ft_1_73, ft_1_82, ft_1_83 | the exchange that replaces the tug ([program-concepts.md](program-concepts.md)) is built, with two concept characters (ft_1_52: the oak spirit's steps and leaps, the fisherman's note values): both wait on a home trial; then the later rules, the phrase book and the other characters |
-| The teacher and the curriculum | core_12, core_14 to core_17, core_26, ft_1_26, ft_1_27, ft_1_34, ft_1_43 to ft_1_47, ft_1_74 | statistics, calendar and requests; the teacher's figure; the curriculum programme ([program-curriculum.md](program-curriculum.md)) is built plain: the rest of the studio document, the lessons desk's other blocks and the look are open |
+| Pieces to play | ft_0_02, core_05 to core_09, core_18, core_19, core_21, core_22, core_25, ft_Y_04, ft_1_36, ft_1_58, ft_1_59, ft_1_65, ft_1_80, ft_Y_23, ft_Y_24 | 367 approved pieces, 22 of them studies of the old teaching books and 30 at levels 1 to 4; the character songs (R3) not written; about 400 more numbers of those books sit in the corpus as drafts, not in the game ([ft_1_59](../features/ft_1_59-books-in-the-game.md)); no made phrase yet checked by a student's play |
+| Home and family | ft_1_07, ft_1_16, ft_Y_17 to ft_Y_20, ft_Y_26 | roles, turn and mark and the Windows photo import of the teacher's phone; errands from home not tried on a real phone or behind the Windows firewall |
+| Characters and challenges | ft_1_21 to ft_1_23, ft_1_37, ft_1_50, ft_1_52, ft_1_55, ft_1_70, ft_1_73, ft_1_82, ft_1_83 | the exchange of question and answer ([program-concepts.md](program-concepts.md)) is built, with two concept characters (ft_1_52: the oak spirit's steps and leaps, the fisherman's note values): both wait on a home trial; then the later rules, the phrase book and the other characters |
+| The teacher and the curriculum | core_12, core_14 to core_17, core_26, ft_1_26, ft_1_27, ft_1_34, ft_1_43 to ft_1_47, ft_1_74 | statistics, calendar and requests; the teacher's locks; the curriculum programme ([program-curriculum.md](program-curriculum.md)) is built plain: the rest of the studio document, the lessons desk's other blocks and the look are open |
 | Learning a new piece | ft_1_32, ft_1_35, ft_1_62, ft_1_64, ft_1_67, ft_1_68 | all four stages and the side quests are built; their numbers are not set by real play; a song taught in levels |
 | The world of Keri | ft_1_14, ft_1_17 to ft_1_19, ft_1_24, ft_1_25, ft_1_38, ft_1_66, ft_1_84, ft_Y_14, ft_Y_16 | the next places wait on the maintainer (d113); the close-ups (ft_1_38) planned |
 | The EZ-220 | ft_0_01, ft_Y_06, ft_Y_27, ft_1_60, core_23, ft_Y_28 | the key lights are built, on the screen and on the keyboard, and not yet seen lighting in the game on the real EZ-220; Tempo latency calibration |
-| Theory and ear | ft_0_17, ft_1_10, ft_1_28, ft_1_29, ft_1_39, ft_1_48, ft_1_51, ft_1_72, ft_1_75 to ft_1_78, ft_Y_22 | the lesson book's slice 2 (the picture layout's preview tool, the medal's mark in the book); the rhythm trainer (ft_1_78, slices 4 to 6) |
+| Theory and ear | ft_0_17, ft_1_10, ft_1_28, ft_1_29, ft_1_39, ft_1_48, ft_1_51, ft_1_72, ft_1_75 to ft_1_78, ft_Y_22 | the lesson book's slice 2 (the picture layout's preview tool, the medal's mark in the book); the rhythm trainer (ft_1_78, slices 5 and 6) |
 | The piece maker | ft_1_02a, ft_1_02b, ft_1_02c, ft_1_02d, ft_1_02e, ft_1_02f, ft_1_30, ft_1_33, ft_1_69 | per-player helper-mark strength and touch; the dev-server save; held items from ft_1_20 |
 | Screens and controls | ft_0_00, ft_0_03, ft_0_04, ft_0_18, ft_1_08, ft_1_20, ft_1_31, ft_1_61, ft_1_63, ft_Y_12, ft_Y_13, core_11 | held items on the pointer (ft_1_20.AC4); the young player's colour notes and key light not tried |
 | Reading and playing | ft_0_05 to ft_0_09, ft_0_11 to ft_0_13, ft_0_15, ft_0_16, core_01 to core_04, core_10, core_13, ft_1_11, ft_1_12, ft_1_49, ft_1_81, ft_Y_21, ft_Y_25 | First sight still composes on the page itself, not in a worker; the acoustic piano |
@@ -62,7 +62,7 @@ Open work is a doc tag (d116). `npm run todo` counts and lists a release's work 
 
 **Theme:** the student learns a new piece bar by bar, practises the hard spots, sees progress over time, and the family takes part from home.
 
-Built in R2 so far: practice analysis (core_10), Tempo note lengths and the following clock (core_01 f to h), the notation of real classics (core_09), the training piano (ft_1_12), the pitch trainer (ft_1_10), the circle of fifths (ft_1_28), the scales and chords trainer (ft_1_29 slices A to D), learning a piece (ft_1_32 slices 1 to 4), songs (ft_1_36 slices 1 to 3 in part), the bubble, the strip and the backpack (ft_1_20), the tug with Puuvaim (ft_1_21), the teacher's cast (ft_1_37), errands from home with the home port's security (ft_Y_17, steps S1 to S3 of [home-network-security.md](../home-network-security.md)), power users and each player's password (ft_Y_20, ft_1_07), the manager's piece maker steps 1 and 2a (ft_Y_19), key-light hints on the screen (ft_Y_06), the lesson book's slice 1 (ft_1_39).
+Built in R2 so far: practice analysis (core_10), Tempo note lengths and the following clock (core_01 f to h), the notation of real classics (core_09), the training piano (ft_1_12), the pitch trainer (ft_1_10), the circle of fifths (ft_1_28), the scales and chords trainer (ft_1_29 slices A to D), learning a piece (ft_1_32 slices 1 to 4), songs (ft_1_36 slices 1 to 3 in part), the bubble, the strip and the backpack (ft_1_20), the exchange with every character (ft_1_21), the teacher's cast (ft_1_37), errands from home with the home port's security (ft_Y_17, steps S1 to S3 of [home-network-security.md](../home-network-security.md)), power users and each player's password (ft_Y_20, ft_1_07), the manager's piece maker steps 1 and 2a (ft_Y_19), key-light hints on the screen (ft_Y_06), the lesson book's slice 1 (ft_1_39).
 
 | Open | What | Size |
 |---|---|---|
@@ -75,7 +75,6 @@ Built in R2 so far: practice analysis (core_10), Tempo note lengths and the foll
 | – | The next save round: the opacity steps of helper marks, the piece maker's wheel setting, the text settings (capitals or normal text, Estonian or English, per player) | large |
 | core_01 slice d | Tempo latency calibration: a short tap-along at the start of each Tempo session (spike: 77 to 129 ms between runs, steady inside a run; `docs/hardware-notes.md`) | simple |
 | ft_Y_06 | The real key lights are built (channel 0, velocity 1): the maintainer checks them on the keyboard | simple |
-| ft_1_07 | The bare piano (AC11) | medium |
 | ft_1_02b, ft_1_02d | The dev-server save of own pieces; per-player helper-mark strength and touch | simple |
 | painter | The painter's R2 tags: the staff screens and the inventory sheet ([painter-project.md](painter-project.md) section 6) | medium |
 
@@ -91,7 +90,7 @@ Built in R2 so far: practice analysis (core_10), Tempo note lengths and the foll
 
 **The characters and the teacher run as one programme** ([program-characters-teacher.md](program-characters-teacher.md)): stages 1 (foundations) and 2 (the gameplay MVP) make R3; stage 3 is R4 "Living characters".
 
-**Theme:** characters met in the scenes of Keri, one after another: each teaches a part of a piece, the student practises it, then shows it in the character's tug of phrases (ft_1_21, d135). The parent tunes the numbers while watching, and the teacher brings sheets from lessons in with a phone.
+**Theme:** characters met in the scenes of Keri, one after another: each teaches a part of a piece, the student practises it, then shows it in the character's exchange (ft_1_21, d135). The parent tunes the numbers while watching, and the teacher brings sheets from lessons in with a phone.
 
 | Content | What | Size |
 |---|---|---|

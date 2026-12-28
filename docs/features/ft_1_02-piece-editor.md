@@ -1,9 +1,9 @@
 ---
 id: "ft_1_02"
 title: "Piece editor, pieces on and off"
-scope: "Click notes onto the staff; own pieces private (licence `NaN`); turn pieces on and off per player. Built in five parts:"
+scope: "Click notes onto the staff; own pieces private (licence `NaN`); turn pieces on and off per player. Built in parts:"
 effort: "split"
-status: "split into five parts, each with its own file"
+status: "split into parts, each with its own file"
 ---
 # ft_1_02: Piece editor and turning pieces on and off
 
@@ -17,6 +17,7 @@ An "Add piece" screen where anyone writes a piece by clicking on the staff, with
 - [ft_1_02d](ft_1_02d-editor-extras.md): dotted notes, entering notes from the piano, and the other editor extras.
 - [ft_1_02e](ft_1_02e-vim-keys.md): opt-in vim keys.
 - [ft_1_02f](ft_1_02f-write-by-playing.md): writing a piece by playing in time, and the new piece card.
+- [ft_1_02g](ft_1_02g-pick-any-part.md): picking any part of a piece and changing it at once.
 
 ## Rules
 
@@ -29,7 +30,7 @@ An "Add piece" screen where anyone writes a piece by clicking on the staff, with
 
 ## Acceptance criteria
 
-Model and hit testing are unit and property tested (any sequence of edits keeps every bar exactly full and every note inside its bar; undo restores the exact previous state; hit testing round-trips with the layout for every staff position and eighth). An end-to-end test writes a two-bar piece with mouse and keys, saves it (licence `NaN`, outside `content/pieces/`), finds it in the menu, plays it with the virtual player and earns XP. An editor-written piece compiles and lints the same as the same piece written in ABC. Turning a piece off hides it from the menu and the tugs and survives a reload, separately per player. Touch controls are tested with synthetic pointer events. **Human:** write a piece with it on the laptop and on the tablet.
+Model and hit testing are unit and property tested (any sequence of edits keeps every bar exactly full and every note inside its bar; undo restores the exact previous state; hit testing round-trips with the layout for every staff position and eighth). An end-to-end test writes a two-bar piece with mouse and keys, saves it (licence `NaN`, outside `content/pieces/`), finds it in the menu, plays it with the virtual player and earns XP. An editor-written piece compiles and lints the same as the same piece written in ABC. Turning a piece off hides it from the menu and the exchanges and survives a reload, separately per player. Touch controls are tested with synthetic pointer events. **Human:** write a piece with it on the laptop and on the tablet.
 
 ## TODO
 

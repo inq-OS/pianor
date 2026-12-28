@@ -32,8 +32,13 @@ export function markedTouches(chart: Pick<Chart, 'notes' | 'slurs'>): (Touch | n
  * study measures a portato's share. TODO(R2) in ft_1_60: set them from the student's real runs.
  */
 export const TOUCH_RULES = {
-  /** A share under this is a staccatissimo. */
+  /** A share under this is a staccatissimo; one asked as a staccato is still right when the key was down for `staccatoMs`. */
   staccatoFrom: 0.25,
+  /**
+   * Where a staccato is asked, a key down this long (ms) is long enough for it however late the next one comes: a finger plays a
+   * short note in about a tenth of a second at any pace, which is under `staccatoFrom` of a slow beat.
+   */
+  staccatoMs: 80,
   /** A share from `staccatoFrom` under this is a staccato. */
   portatoFrom: 0.55,
   /** A share from `portatoFrom` under this is a portato, unless its gap is under `portatoGapMs` (then a tenuto). */
@@ -88,7 +93,8 @@ export type NoteTouch =
 function judgeHold(asked: Touch, heldMs: number | null, slotMs: number, rules: TouchRules): NoteTouch {
   const share = heldMs === null ? 1 : heldMs / slotMs;
   const gapMs = heldMs === null ? 0 : slotMs - heldMs;
-  const touch = heldMs === null ? 'legato' : touchOf(share, gapMs, rules);
+  const read = heldMs === null ? 'legato' : touchOf(share, gapMs, rules);
+  const touch = asked === 'staccato' && read === 'staccatissimo' && heldMs! >= rules.staccatoMs ? 'staccato' : read;
   return { kind: 'judged', share, gapMs, touch, verdict: touchVerdict(asked, touch) };
 }
 

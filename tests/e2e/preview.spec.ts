@@ -91,12 +91,12 @@ test.describe('piece preview page', () => {
     const text = (await abc.inputValue()).replace('G2 F2', 'G2 C2'); // a fifth down: too big a jump for level 1
     await abc.fill(text);
     const diagnostics = page.getByTestId('diagnostics');
-    await expect(diagnostics).toContainText('level 1 allows at most a step', { timeout: 5000 });
+    await expect(diagnostics).toContainText('level 1 allows at most a step');
     await expect(diagnostics).toContainText('[leap]');
     await expect(diagnostics.locator('li').first()).toContainText('scratch/piece.abc:');
     // a syntax error: no chart, no staff, and the buttons that need one are off
     await abc.fill(text.replace('C4 |]', 'C4 $ |]'));
-    await expect(diagnostics).toContainText('error', { timeout: 5000 });
+    await expect(diagnostics).toContainText('error');
     await expect(page.getByTestId('listen')).toBeDisabled();
     await expect(page.getByTestId('play-along')).toBeDisabled();
     expect(await staff(page)).toBeNull();
@@ -115,7 +115,7 @@ test.describe('piece preview page', () => {
     expect(before?.notes).toBe(11);
     const abc = page.getByTestId('abc');
     await abc.fill((await abc.inputValue()).replace('C4 |]', 'C2 D2 | E4 |]'));
-    await expect.poll(async () => (await staff(page))?.notes, { timeout: 5000 }).toBe(13);
+    await expect.poll(async () => (await staff(page))?.notes).toBe(13);
     await page.reload();
     await page.waitForFunction(() => window.__game?.scene.getScene('preview'));
     await page.getByTestId('piece-scratch').click();
@@ -129,8 +129,8 @@ test.describe('piece preview page', () => {
     const voices = () => page.evaluate(() => window.__game.registry.get('context').audio.piano.voiceCount as number);
     await page.getByTestId('listen').click();
     await expect(page.getByTestId('listen')).toHaveText('Stop');
-    await expect.poll(voices, { timeout: 5000 }).toBeGreaterThan(0);
-    await expect.poll(async () => (await staff(page))?.lit.length ?? 0, { timeout: 5000 }).toBeGreaterThan(0);
+    await expect.poll(voices).toBeGreaterThan(0);
+    await expect.poll(async () => (await staff(page))?.lit.length ?? 0).toBeGreaterThan(0);
     await page.getByTestId('listen').click();
     await expect(page.getByTestId('listen')).toHaveText('Listen');
     expect((await staff(page))?.lit).toEqual([]);
@@ -144,7 +144,7 @@ test.describe('piece preview page', () => {
     await abc.fill((await abc.inputValue()).replace('Q:1/4=80', 'Q:1/4=300')); // 11 notes in about 4 seconds
     // wait until the page has taken the edit (it checks 250 ms after typing stops, and a new chart stops playback)
     await expect
-      .poll(() => page.evaluate(() => window.__game.scene.getScene('preview').state().show.chart?.tempoMap[0].bpm), { timeout: 5000 })
+      .poll(() => page.evaluate(() => window.__game.scene.getScene('preview').state().show.chart?.tempoMap[0].bpm))
       .toBe(300);
     await page.getByTestId('listen').click();
     await expect(page.getByTestId('listen')).toHaveText('Stop');
@@ -261,11 +261,11 @@ test.describe('approving a piece', () => {
     await expect(page.getByTestId('approve')).toBeEnabled();
     const abc = page.getByTestId('abc');
     await abc.fill((await abc.inputValue()).replace('C4 |]', 'C4 $ |]'));
-    await expect(page.getByTestId('approve')).toBeDisabled({ timeout: 5000 });
+    await expect(page.getByTestId('approve')).toBeDisabled();
     await page.getByRole('button', { name: 'Undo my edits' }).click();
     await expect(page.getByTestId('approve')).toBeEnabled();
     await abc.fill(`${await abc.inputValue()}% a comment\n`); // still valid, but not saved to the file
-    await expect(page.getByTestId('approve')).toBeDisabled({ timeout: 5000 });
+    await expect(page.getByTestId('approve')).toBeDisabled();
     await expect(page.locator('body')).toContainText('your edits are not saved');
   });
 

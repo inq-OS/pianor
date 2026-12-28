@@ -1,4 +1,4 @@
-import { heardMs, nearerGapMs, tickToMs } from '../chart';
+import { crossesFermata, fermataHolds, heardMs, nearerGapMs, tickToMs } from '../chart';
 import type { Chart } from '../chart';
 import { midiToSpelling } from '../chart/pitch';
 import { PPQ } from '../chart/time';
@@ -64,7 +64,7 @@ interface Gap {
 /** The gaps the student played, in chart order; the gap over a time away (`resumed`) is none. */
 function gapsOf(chart: Chart, onsets: readonly PlayedOnset[]): Gap[] {
   const ms = moments(onsets);
-  const gaps: Gap[] = [];
+  const gaps: Gap[] = [], holds = fermataHolds(chart);
   for (let i = 1; i < ms.length; i++) {
     const [a, b] = [ms[i - 1]!, ms[i]!];
     const gap = {
@@ -72,6 +72,8 @@ function gapsOf(chart: Chart, onsets: readonly PlayedOnset[]): Gap[] {
       heard: heardMs(chart, b.tick) - heardMs(chart, a.tick),
       even: tickToMs(chart.tempoMap, b.tick, chart.ppq) - tickToMs(chart.tempoMap, a.tick, chart.ppq),
     };
+    // over a fermata the student holds on as long as they like: no pace, no stop
+    if (crossesFermata(holds, a.tick, b.tick)) continue;
     if (!b.resumed && gap.took > 0 && gap.heard > 0 && gap.even > 0) gaps.push(gap);
   }
   return gaps;

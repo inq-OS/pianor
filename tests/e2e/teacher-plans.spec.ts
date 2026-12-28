@@ -1,4 +1,6 @@
 import lessonBook from '../../content/curricula/lesson-book.json' with { type: 'json' };
+import manouche from '../../content/curricula/manouche.json' with { type: 'json' };
+import styles from '../../content/curricula/styles.json' with { type: 'json' };
 import type { Page } from '@playwright/test';
 import { clickButton, expectNoErrors, openGame, profileButton, sceneButton, waitForScene } from './helpers';
 import { expect, test } from './fixtures';
@@ -69,7 +71,7 @@ test.describe('the teacher gives a plan (core_16)', () => {
     expect(await given(page)).toHaveLength(1);
 
     // the player's room: the wall chart opens a road with the lessons
-    await page.evaluate(() => (window.__game.scene.getScene('teacherPlans') as unknown as { scene: { start(k: string): void } }).scene.start('profiles'));
+    await page.evaluate(() => { (window.__game.scene.getScene('teacherPlans') as unknown as { scene: { start(k: string): void } }).scene.start('profiles'); });
     await waitForScene(page, 'profiles');
     await clickButton(page, 'profiles', 0);
     await waitForScene(page, 'profile');
@@ -77,6 +79,35 @@ test.describe('the teacher gives a plan (core_16)', () => {
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Your road'));
     await waitForScene(page, 'road');
     expect((await wholeRoad(page)).sort()).toEqual([...BOOK].sort());
+    expectNoErrors(errors);
+  });
+
+  for (const [tag, plan, name] of [['ft_1_58.AC13', manouche, 'Jazz manouche'], ['ft_1_94.AC9', styles, 'Twelve styles']] as const) test(`${tag} the teacher gives the course ${name}, and the player's road shows its lessons and pieces`, async ({ page }) => {
+    const errors = await toPlans(page);
+    const nodes = plan.nodes.filter((n) => n.kind !== 'group').map((n) => n.id).sort();
+    await expect.poll(async () => (await sceneButton(page, 'teacherPlans', name)) >= 0).toBe(true);
+    await clickButton(page, 'teacherPlans', await sceneButton(page, 'teacherPlans', name));
+    await expect.poll(async () => (await preview(page))?.nodes.length ?? 0).toBeGreaterThan(0);
+    await clickButton(page, 'teacherPlans', await sceneButton(page, 'teacherPlans', 'Give'));
+    await expect.poll(async () => (await given(page)).map((g) => g.plan)).toEqual([plan.id]);
+
+    await page.evaluate(() => { (window.__game.scene.getScene('teacherPlans') as unknown as { scene: { start(k: string): void } }).scene.start('profiles'); });
+    await waitForScene(page, 'profiles');
+    await clickButton(page, 'profiles', 0);
+    await waitForScene(page, 'profile');
+    await expect.poll(async () => (await sceneButton(page, 'profile', 'Your road')) >= 0).toBe(true);
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Your road'));
+    await waitForScene(page, 'road');
+    expect((await wholeRoad(page)).sort()).toEqual(nodes);
+    expectNoErrors(errors);
+  });
+
+  test('the plans given and the plans to give begin on one line, each under its own heading', async ({ page }) => {
+    const errors = await toPlans(page);
+    const headings = () => page.evaluate(() => (window.__game.scene.getScene('teacherPlans') as unknown as { root: { list: { text?: string; y: number }[] } }).root.list.filter((o) => /^Plans (given to|to give)/.test(o.text ?? '')).map((o) => o.y));
+    await expect.poll(async () => (await headings()).length).toBe(2);
+    const [given, toGive] = await headings();
+    expect(given).toBe(toGive);
     expectNoErrors(errors);
   });
 
@@ -113,7 +144,7 @@ test.describe('the teacher gives a plan (core_16)', () => {
     await expect.poll(async () => (await sceneButton(page, 'teacherPlans', 'First weeks, own')) >= 0).toBe(true);
 
     // the player's road shows the copy
-    await page.evaluate(() => (window.__game.scene.getScene('teacherPlans') as unknown as { scene: { start(k: string): void } }).scene.start('profiles'));
+    await page.evaluate(() => { (window.__game.scene.getScene('teacherPlans') as unknown as { scene: { start(k: string): void } }).scene.start('profiles'); });
     await waitForScene(page, 'profiles');
     await clickButton(page, 'profiles', 0);
     await waitForScene(page, 'profile');

@@ -10,15 +10,18 @@ import formsJson from '../../../content/templates/forms.json';
 import cellsJson from '../../../content/templates/rhythm-cells.json';
 import handCellsJson from '../../../content/templates/rhythm-cells-by-hand.json';
 import { shippedLadders } from '../../../tests/helpers/ladders';
+import { styleBook } from '../../../tests/helpers/styleBook';
 import { levelsFileSchema, type Chart } from '../chart';
 import { checkPiece } from '../piece/check';
 import { compilePiece } from '../piece/compile';
 import { parseStyleList } from '../properties/styles';
 import { melodiesOf, referenceWindows, sharesWindow } from '../generate/similarity';
 import { keyAlters } from '../chart/key';
-import { parseTemplates, type MakingRepository, type PoolContext } from '../templates';
+import foundJson from '../../../content/bank/found-loads.json';
+import tonalJson from '../../../content/bank/tonal-model.json';
+import { parseFoundLoads, parseTemplates, parseTonalModel, type MakingRepository } from '../templates';
 import { focusId } from './focus';
-import { composePassage, passageLevel, pieceTraits, type SightFocus } from './passage';
+import { composePassage, PassageError, passageLevel, pieceTraits, type PassageContext, type SightFocus } from './passage';
 import type { Frame } from './staircase';
 
 const { levels } = levelsFileSchema.parse(levelsJson);
@@ -26,7 +29,11 @@ const styles = parseStyleList(stylesJson);
 const read = (json: unknown) => parseTemplates(json).templates;
 const repo = { cells: read(cellsJson), handCells: read(handCellsJson), figures: read(figuresJson), beatFigures: read(beatJson), forms: read(formsJson), cadences: read(cadencesJson) } as unknown as MakingRepository;
 const ladders = shippedLadders('reading', 'values', 'intervals', 'hands');
-const context: PoolContext = { ladders, repo, levels, styles };
+const context: PassageContext = { ladders, repo, levels, styles, book: styleBook };
+const found = parseFoundLoads(foundJson), tonal = parseTonalModel(tonalJson);
+if (!found.ok || !tonal.ok) throw new Error('the books\' loads or moves do not read');
+/** What the game makes passages from (`generatorContent.ts`): with the books' loads and moves as well. */
+const gameContext: PassageContext = { ...context, found: found.found, tonal: tonal.model };
 const frame = (level: number, bars = 4, bpm = 60): Frame => ({ level, bars, bpm, climb: 0 });
 
 const piece = compilePiece({
@@ -54,6 +61,8 @@ const FOCUSES: SightFocus[] = [
   { kind: 'key', fifths: -3, chromatic: false },
   { kind: 'key', fifths: 4, chromatic: true },
   { kind: 'staves' },
+  { kind: 'style', style: 'manouche' },
+  { kind: 'style', style: 'cool' },
   { kind: 'piece', piece: pieceTraits(piece, ladders) },
 ];
 
@@ -121,6 +130,33 @@ describe('composing a First sight passage', () => {
     }
   });
 
+  it('the left hand takes a bass and its chord apart from the sixth level of the frame, and holds four notes at the seventh', () => {
+    const left = (level: number) => Array.from({ length: 25 }, (_, s) => {
+      const { chart } = composePassage({ seed: `whole-${s}`, frame: frame(level), focus: { kind: 'staves' } }, context);
+      const notes = chart.notes.filter((n) => chart.tracks.find((t) => t.id === n.track)!.hand === 'LH');
+      return chart.bars.map(({ index }) => [...new Set(notes.filter((n) => n.bar === index).map((n) => n.tick))].sort((a, b) => a - b).map((tick) => notes.filter((n) => n.tick === tick).length));
+    }).flat();
+    const apart = (level: number) => left(level).filter((bar) => bar.length > 1 && bar[0] === 1 && bar[1]! > 1).length;
+    const most = (level: number) => Math.max(...left(level).flat());
+    expect([apart(5), most(6), most(7)]).toEqual([0, 3, 4]);
+    expect(apart(6)).toBeGreaterThan(0);
+  }, 60_000);
+
+  it.each(['manouche', 'cool'] as const)('ft_1_58.AC14 a passage in the %s style is swung, or a waltz, at the tempo and length asked, from level 5 up', (style) => {
+    for (const [level, bars] of [[1, 4], [5, 8], [6, 4], [7, 8]] as const) {
+      const made = composePassage({ seed: 'st', frame: frame(level, bars, 90), focus: { kind: 'style', style } }, context);
+      expect([made.level, made.chart.swing ?? made.abc.includes('M:3/4'), made.chart.tempoMap[0]!.bpm, made.chart.bars.length]).toEqual([Math.max(5, level), true, 90, bars]);
+    }
+  });
+
+  it('ft_1_58.AC14 without the cells of the styles there is no passage of one', () => {
+    expect(() => composePassage({ seed: 'x', frame: frame(5), focus: { kind: 'style', style: 'cool' } }, { ladders, repo, levels, styles })).toThrow(PassageError);
+  });
+
+  it('ft_1_58.AC14 a passage of any other focus is not swung', () => {
+    expect(composePassage({ seed: 'plain', frame: frame(6), focus: { kind: 'any' } }, context).chart.swing).toBeUndefined();
+  });
+
   it('every key gives a passage at the first level and at a wide one, with its chromatic neighbours a half step from their note', () => {
     for (let fifths = -7; fifths <= 7; fifths++) {
       for (const [level, seed] of [[1, 'c1'], [1, 'c2'], [1, 'c3'], [5, 'c1']] as const) {
@@ -137,10 +173,17 @@ describe('composing a First sight passage', () => {
     }
   }, 60_000);
 
+  it('ft_1_49.AC1 with the books\' loads, as the game makes it, a key of many signs always gives a passage with a chromatic neighbour', () => {
+    for (const [seed, fifths] of [['b0', 6], ['t4', -5], ['d1', -7], ['d2', -5]] as const) {
+      const { chart } = composePassage({ seed, frame: frame(3), focus: { kind: 'key', fifths, chromatic: true } }, gameContext);
+      expect(chart.notes.some((n) => !inKey(n, fifths)), `${seed} in ${fifths}`).toBe(true);
+    }
+  }, 60_000);
+
   it('a rhythm passage keeps to a few cells', () => {
     for (let s = 0; s < 6; s++) {
       const { derivation } = composePassage({ seed: `cells-${s}`, frame: frame(5, 8), focus: { kind: 'rhythm' } }, context);
-      expect(new Set(derivation.bars.map((b) => b.cell)).size).toBeLessThanOrEqual(5);
+      expect(new Set(derivation!.bars.map((b) => b.cell)).size).toBeLessThanOrEqual(5);
     }
   });
 
@@ -194,7 +237,7 @@ describe('composing a First sight passage', () => {
     for (let s = 0; s < 10; s++) {
       const p = composePassage({ seed: `w${s}`, frame: frame(1, 8), focus: { kind: 'piece', piece: pieceTraits(piece, ladders) } }, { ...context, avoid });
       expect(melodiesOf(p.chart).some((m) => sharesWindow(m, avoid))).toBe(false);
-      if (p.derivation.bars.every((b) => cells.has(b.cell))) own++;
+      if (p.derivation!.bars.every((b) => cells.has(b.cell))) own++;
     }
     // on the piece's own cells wherever they make a passage
     expect(own).toBeGreaterThanOrEqual(8);
@@ -217,6 +260,6 @@ describe('composing a First sight passage', () => {
   });
 
   it('names its focus for the log', () => {
-    expect(FOCUSES.map(focusId)).toEqual(['any', 'intervals-2', 'rhythm', 'key-3b', 'key-4s-chromatic', 'staves', 'piece-p']);
+    expect(FOCUSES.map(focusId)).toEqual(['any', 'intervals-2', 'rhythm', 'key-3b', 'key-4s-chromatic', 'staves', 'style-manouche', 'style-cool', 'piece-p']);
   });
 });

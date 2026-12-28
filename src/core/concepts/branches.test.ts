@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { compilePiece } from '../piece/compile';
 import type { PracticeRecord } from '../trainer/noteBook';
-import { bothStavesAt, demandOf, furthestReading, judgeConcept, ladderRows, readingBranches, riseLevel } from './index';
+import { bothStavesAt, branchesToClimb, demandOf, furthestReading, judgeConcept, ladderRows, readingBranches, readingPlace, riseLevel } from './index';
 import { SHIPPED_LADDERS, shippedLadders } from '../../../tests/helpers/ladders';
 
 const branches = readingBranches(SHIPPED_LADDERS);
@@ -19,6 +19,23 @@ function record(items: Readonly<Record<string, number>>): PracticeRecord {
 }
 
 describe('the reading ladder as branches (core_22.AC19)', () => {
+  it('ft_1_52.AC10 the branches to climb are the open ones below their top, the least climbed first, then in teaching order', () => {
+    const climb = (levels: Record<string, number>) => branchesToClimb(branches, levels).map((l) => l.id);
+    expect(climb({})).toEqual(['reading-c4']);
+    // C4 is climbed to 7 of 10, G4 to 1 of 3, C3 has just opened
+    expect(climb({ 'reading-c4': 7, 'reading-g4': 1 })).toEqual(['reading-c3', 'reading-g4', 'reading-c4']);
+    expect(climb({ 'reading-c4': 10, 'reading-g4': 3 })).toEqual(['reading-c3', 'reading-c5']);
+    expect(climb(Object.fromEntries(branches.map((l) => [l.id, l.levels.length])))).toEqual([]);
+  });
+
+  it('ft_1_52.AC10 a branch\'s level has its place after the ground the branch grows from', () => {
+    const place = (id: string, level: number) => readingPlace(branches, id, level);
+    expect([place('reading-c4', 3), place('reading-c3', 1), place('reading-c5', 2)]).toEqual([3, 8, 8]);
+    // C4 to 7, C3 to 5, G2 to 3
+    expect(place('reading-c2', 6)).toBe(21);
+    expect(place('reading-c6', 9)).toBe(23);
+  });
+
   it('core_22.AC19 one high note raises only its own branch', () => {
     expect(reads('V:RH\nC D E F | G F E D | C2 c2 |')).toEqual({ 'reading-c4': 4, 'reading-c5': 1 });
   });

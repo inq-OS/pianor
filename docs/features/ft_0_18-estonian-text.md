@@ -3,7 +3,7 @@ id: "ft_0_18"
 title: "Estonian text in capitals"
 scope: "Every word the student sees is Estonian and in capitals: a catalog per language, the letter case applied at the render boundary, the Estonian capitals Õ Ä Ö Ü Š Ž in the pixel font, Estonian piece titles where given; a player may choose English, and small letters in the characters' talk; the tests open the English game with a URL switch"
 effort: "medium"
-status: "in progress: built, human checks and content names open"
+status: "in progress: built, human checks and the song titles on the Pieces page open"
 completeness: 65
 ---
 # ft_0_18: Estonian text in capitals
@@ -15,7 +15,7 @@ The whole game is in Estonian and in capitals, because the game is made for Esto
 1. Catalogs keep normal sentence case (`src/core/text/strings.et.ts`, typed, every English key has an Estonian entry with the same placeholders). The case is applied once where text is drawn (`displayText`, `PixelText`): a capital is a full capital, every other letter a small capital (d086).
 2. Language: the page's is Estonian, and `?lang=en` gives the English game (`src/core/text/language.ts`); end-to-end tests open with it (`tests/e2e/helpers.ts`). A player may choose their own (rule 10).
 3. Õ Ä Ö Ü Š Ž have their marks inside the capital height in the pixel font (`src/game/ui/pixel/font.ts`).
-4. Estonian piece titles: optional `titles.et` in piece meta and chart (`src/core/text/pieceTitle.ts`; about two pieces in three; generated pieces get one too). Content names are not done yet.
+4. Estonian piece titles: optional `titles.et` in piece meta and chart (`src/core/text/pieceTitle.ts`; about two pieces in three; generated pieces get one too).
 5. A new Estonian player defaults to letter naming `H` (`defaultNoteNaming`).
 6. Note-name hints, finger numbers and section marks are not words and are never changed.
 7. Label fit is measured (`labelFit`, `tests/e2e/button-fit.spec.ts`) over menu, settings, pieces, profiles, room, admin, credits, editor, practice and the stats screen with no saved play; results, rundown and the stats numbers need saved play and are not checked.
@@ -40,5 +40,4 @@ The whole game is in Estonian and in capitals, because the game is made for Esto
 Work tags ([how-we-work.md](../how-we-work.md)).
 
 - NEEDS-HUMAN: the visual check of the screens (AC6), the native-speaker check of the wording and the font sheet (AC3), and the changed labels in rule 8.
-- TODO(R2): content names in Estonian (AC4).
 - TODO(painter, R2): the settings band's loudspeaker opens Sound and text: add a letter to it, so a grown-up who reads no Estonian finds the language there.

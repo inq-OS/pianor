@@ -18,6 +18,7 @@ const BESIDE_BACK = 32;
  */
 export abstract class TeacherPage extends PixelScene {
   protected override sharpText = true;
+  protected override pianoByLine = true;
 
   /** `value` at `scale`, its capitals' middle kept where the full-size ones' would be. */
   protected scaled(x: number, top: number, value: string, color: number, scale: number): SceneText {
@@ -86,5 +87,15 @@ export abstract class TeacherPage extends PixelScene {
     const wide = this.textWidth(shown) * scale;
     this.scaled(page.x + page.w - wide, top, shown, valueColor, scale);
     this.label(page.x, top, name, nameColor, { maxWidth: page.w - wide - 6 });
+  }
+
+  /** As many of the ranges, the worst first, as fit `room`: never half a number. */
+  protected wholeRanges(ranges: readonly string[], room: number): string {
+    let shown = ranges[0] ?? '';
+    for (const range of ranges.slice(1)) {
+      if (this.textWidth(`${shown}, ${range}`) > room) break;
+      shown = `${shown}, ${range}`;
+    }
+    return shown;
   }
 }

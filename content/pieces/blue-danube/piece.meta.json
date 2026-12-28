@@ -1,0 +1,61 @@
+{
+  "id": "blue-danube",
+  "title": "The Blue Danube",
+  "titles": {
+    "et": "Ilusal sinisel Doonaul"
+  },
+  "composer": "Johann Strauss II",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "By the river",
+      "bars": [
+        0,
+        8
+      ]
+    },
+    {
+      "name": "Higher",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "Up to the top",
+      "bars": [
+        17,
+        24
+      ]
+    },
+    {
+      "name": "Round and home",
+      "bars": [
+        25,
+        32
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "c-major",
+    "three-beats",
+    "pick-up",
+    "broken-chords",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Johann Strauss II (1825-1899), An der schönen blauen Donau, Op. 314 (1866), the first waltz tune, set in C major, public domain; the easy left hand and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

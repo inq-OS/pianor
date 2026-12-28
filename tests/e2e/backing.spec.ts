@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { clickButton, expectNoErrors, lastButton, openFromStand, openGame, openPiece, pickChoice, pressPracticeButton, profileButton, sceneButton, sceneTexts, totalXp, waitForScene } from './helpers';
+import { clickButton, expectNoErrors, lastButton, openFromStand, openGame, openPiece, pickChoice, pressPracticeButton, profileButton, sceneButton, sceneTexts, settingOpen, totalXp, waitForScene, buttonPoint } from './helpers';
 
 /** Backing tracks (ft_1_81): the player's own from the room's stand, and a song's from its practice screen. */
 
@@ -86,6 +86,45 @@ test.describe('backing tracks (ft_1_81)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_94.AC4 ft_1_94.AC3 ft_1_94.AC5 a style is picked by name, brings its rhythm and chords, is heard and found again, and undo takes it back', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await openOwnTracks(page);
+    const before = await track(page);
+    await pick(page, 'How it is played: Bass and chord', 'Valse musette');
+    await expect.poll(() => track(page)).toMatchObject({ feel: 'musette', meter: { num: 3, den: 4 }, mode: 'minor', guitar: 'jazz' });
+    await expect.poll(() => sceneTexts(page, 'backing')).toContain('My tracks: Valse musette, 3/4');
+    await press(page, 'Undo');
+    await expect.poll(() => track(page)).toEqual(before);
+    await pick(page, 'How it is played: Bass and chord', 'Flamenco rumba');
+    await expect.poll(async () => (await section(page, 'A'))?.startsWith('i | VII | VI | V')).toBe(true);
+    await press(page, 'Play');
+    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('backing') as unknown as { player: { where(): { begun: boolean } | null } }).player.where()?.begun)).toBe(true);
+    // the claps are fetched and heard
+    await expect.poll(() => page.evaluate(() => (window.__game.registry.get('context').audio.band.taps as { sounding: Set<unknown> }).sounding.size)).toBeGreaterThan(0);
+    await page.keyboard.press('Space');
+    const made = await track(page);
+    await page.keyboard.press('Escape');
+    await waitForScene(page, 'profile');
+    await openFromStand(page, 'Backing tracks: play along or make your own');
+    await waitForScene(page, 'backing');
+    expect(await track(page)).toEqual(made);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_94.AC3 trading bars ends with a style in a meter it has no bars for, and undo brings it back', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await openOwnTracks(page);
+    const trades = () => page.evaluate(() => (window.__game.scene.getScene('backing') as unknown as { trade: object | null }).trade !== null);
+    await press(page, 'Trade four bars: the game plays, you answer');
+    await expect.poll(trades).toBe(true);
+    await pick(page, 'How it is played: Bass and chord', 'Blues shuffle');
+    await expect.poll(async () => (await track(page)).feel).toBe('blues');
+    expect(await trades()).toBe(false);
+    await press(page, 'Undo');
+    await expect.poll(trades).toBe(true);
+    expectNoErrors(errors);
+  });
+
   test('ft_1_81.AC16 a section is made longer than the screen by hand, bar by bar, and every bar of it can be reached', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await openOwnTracks(page);
@@ -104,7 +143,20 @@ test.describe('backing tracks (ft_1_81)', () => {
     await expect.poll(async () => (await section(page, 'A'))?.split('|').length).toBe(12);
     expect(await sceneButton(page, 'backing', 'Next page')).toBe(-1);
     const last = (await section(page, 'A'))!.split('|').at(-1)!.trim();
+    // three rows of bars, and every name stays inside its own
+    expect(await page.evaluate(() => (window.__game.scene.getScene('backing') as unknown as { buttons: { labelFit(): { label: string; overflow: number } }[] }).buttons.map((b) => b.labelFit()).filter((f) => f.overflow > 0))).toEqual([]);
     // the last bar stands twice, and the lines turn to the new one
+    await clickButton(page, 'backing', await lastButton(page, 'backing', 'G7'));
+    // under the last of three rows too, the menu leaves the chord it changes in sight, framed until it closes
+    interface Menued { menu: { buttons: { rect: { y: number } }[] } | null; boxes: { box: { y: number; h: number } }[]; changedBox: { commandBuffer: unknown[] } }
+    const menued = () => page.evaluate(() => {
+      const { menu, boxes, changedBox } = window.__game.scene.getScene('backing') as unknown as Menued;
+      const foot = Math.max(...boxes.map(({ box }) => box.y + box.h));
+      return { framed: changedBox.commandBuffer.length > 0, clear: menu === null || menu.buttons.every((b) => b.rect.y >= foot - 1) };
+    });
+    expect(await menued()).toEqual({ framed: true, clear: true });
+    await page.keyboard.press('Escape');
+    await expect.poll(menued).toEqual({ framed: false, clear: true });
     await clickButton(page, 'backing', await lastButton(page, 'backing', 'G7'));
     await press(page, 'One more bar like this one');
     await expect.poll(async () => (await section(page, 'A'))?.split('|').map((bar) => bar.trim()).slice(-2)).toEqual([last, last]);
@@ -155,7 +207,7 @@ test.describe('backing tracks (ft_1_81)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_81.AC9 ft_1_81.AC12 from a song: its written chords stand there, one is set by hand and undone, and Back is the song again', async ({ page }) => {
+  test('ft_1_81.AC8 ft_1_81.AC9 ft_1_81.AC12 from a song: its written chords stand there, one is set by hand and undone, a change is kept, and Back is the song again', async ({ page }) => {
     const errors = await openGame(page);
     await openPiece(page, 'Jingle Bells');
     await pressPracticeButton(page, 'Chords and backing track');
@@ -178,6 +230,13 @@ test.describe('backing tracks (ft_1_81)', () => {
     await expect.poll(() => track(page)).toEqual(read);
     await pick(page, 'Chords of section A', 'I  IV  V  I');
     await expect.poll(() => section(page, 'A')).toBe('I | IV | V | I');
+    // the changed chords are there again after leaving, until the song's own are asked for
+    const changed = await track(page);
+    await page.keyboard.press('Escape');
+    await waitForScene(page, 'practice');
+    await pressPracticeButton(page, 'Chords and backing track');
+    await waitForScene(page, 'backing');
+    await expect.poll(() => track(page)).toEqual(changed);
     await pick(page, 'Chords of section A', 'The song\'s own chords');
     await expect.poll(() => track(page)).toEqual(read);
     await page.keyboard.press('Escape');
@@ -192,7 +251,9 @@ test.describe('backing tracks (ft_1_81)', () => {
     await pick(page, 'Chords of section A', '12-bar blues');
     const xp = await totalXp(page);
     await press(page, 'Trade four bars: the game plays, you answer');
+    await press(page, 'Tempo');
     for (let i = 0; i < 10; i++) await press(page, 'Faster');
+    await page.keyboard.press('Escape');
     await press(page, 'Play');
     interface Trading { player: { where(): { bar: number } | null }; trade: { now(at: number): { turn: string | null } } | null; tradeAt: number; lines: { chart: { notes: { midi: number }[] } | null; number: { text: string } | null }[] }
     const see = () => page.evaluate(() => {
@@ -225,13 +286,49 @@ test.describe('backing tracks (ft_1_81)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_81.AC20 a saxophone plays over a track that swings, is switched off again, and is not offered over one that does not', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await openOwnTracks(page);
+    // four chords in even eighths: nothing for it
+    await expect.poll(() => sceneButton(page, 'backing', 'Saxophone: needs swing, four beats to a bar')).toBeGreaterThanOrEqual(0);
+    await press(page, 'Swing');
+    await press(page, 'A saxophone plays over the band');
+    interface Blown { player: { players: { sax: { playable: boolean; blow(note: { midi: number }): void } } }; round: { lead?: { blown?: boolean } } }
+    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('backing') as unknown as Blown).player.players.sax.playable), { timeout: 15_000 }).toBe(true);
+    await page.evaluate(() => {
+      const { sax } = (window.__game.scene.getScene('backing') as unknown as Blown).player.players;
+      const seen = ((window as unknown as { blown: number[] }).blown = []) as number[];
+      const blow = sax.blow.bind(sax);
+      sax.blow = (note) => { seen.push(note.midi); blow(note); };
+    });
+    const blown = () => page.evaluate(() => (window as unknown as { blown: number[] }).blown.length);
+    await press(page, 'Play');
+    await expect.poll(blown, { timeout: 20_000 }).toBeGreaterThan(5);
+    await press(page, 'A saxophone plays over the band');
+    expect(await page.evaluate(() => (window.__game.scene.getScene('backing') as unknown as Blown).round.lead)).toBeUndefined();
+    expect(await playing(page)).toBe(true);
+    // the bar it was in is played out, and then the band is alone
+    await page.waitForTimeout(3000);
+    const last = await blown();
+    await page.waitForTimeout(3000);
+    expect(await blown()).toBe(last);
+    // in a trade it says the game's four bars
+    await press(page, 'Trade four bars: the game plays, you answer');
+    await press(page, 'A saxophone plays the game\'s bars');
+    expect(await page.evaluate(() => (window.__game.scene.getScene('backing') as unknown as Blown).round.lead?.blown)).toBe(true);
+    expectNoErrors(errors);
+  });
+
   test('ft_1_81.AC15 a song over its band: switched on in Wait it brings Tempo, plays under the marked bars lap after lap on the beat, and is gone without a trace when it is switched off', async ({ page }) => {
     const errors = await openGame(page);
     await openPiece(page, 'Jingle Bells');
-    // every note of the band as it is handed over, on the song clock
+    // every note of the band as it is handed over, on the song clock, and the times the page stood still
     await page.evaluate(() => {
-      const { band } = window.__game.registry.get('context').audio as { band: { bass: { noteOn(midi: number, velocity: number, at: number): void } } };
-      const heard: number[] = [];
+      const { band, clock } = window.__game.registry.get('context').audio as { band: { bass: { noteOn(midi: number, velocity: number, at: number): void } }; clock: { nowMs(): number } };
+      const heard: number[] = [], stood: { from: number; to: number }[] = [];
+      let looked = clock.nowMs();
+      setInterval(() => { const now = clock.nowMs(); if (now - looked > 200) stood.push({ from: looked, to: now }); looked = now; }, 20);
+      (window as unknown as { stood: typeof stood }).stood = stood;
       const play = band.bass.noteOn.bind(band.bass);
       band.bass.noteOn = (midi, velocity, at) => { heard.push(at); play(midi, velocity, at); };
       (window as unknown as { heard: number[] }).heard = heard;
@@ -240,7 +337,8 @@ test.describe('backing tracks (ft_1_81)', () => {
     interface Practice { transport: { evenTimeOfTick(tick: number): number | null } | null; clickOn: boolean; startData: { lap?: number } }
     const practice = () => page.evaluate(() => {
       const scene = window.__game.scene.getScene('practice') as unknown as Practice;
-      return { tempo: scene.transport !== null, click: scene.clickOn, lap: scene.startData.lap ?? 0, begins: scene.transport?.evenTimeOfTick(0) ?? null };
+      const begins = scene.transport?.evenTimeOfTick(0) ?? null, half = scene.transport?.evenTimeOfTick(960) ?? null;
+      return { tempo: scene.transport !== null, click: scene.clickOn, lap: scene.startData.lap ?? 0, begins, step: half! - begins! };
     });
     expect((await practice()).tempo).toBe(false);
     await pickChoice(page, 'practice', 'Beat', 'Band');
@@ -256,15 +354,19 @@ test.describe('backing tracks (ft_1_81)', () => {
     // any key begins the count, and the band comes in with the first bar
     await page.evaluate(() => { window.__virtualDevice!.press(64, 80); window.__virtualDevice!.release(64); });
     await expect.poll(async () => (await practice()).begins).not.toBeNull();
-    const { begins } = await practice();
+    const { begins, step } = await practice();
     await expect.poll(async () => (await practice()).lap, { timeout: 20_000 }).toBe(2);
     // a lap is told with its last judged note, before its bars end: the next downbeat is handed over a moment later
     await expect.poll(async () => (await heard()).length).toBeGreaterThan(8);
     const times = await heard();
-    expect(times[0]).toBeCloseTo(begins!, 0);
-    // the same step from note to note, over the ends of the laps too
-    const steps = times.slice(1).map((at, i) => at - times[i]!);
-    for (const step of steps) expect(step).toBeCloseTo(steps[0]!, 0);
+    // one on each half of a bar, over the ends of the laps too; the band hands its notes over 300 ms ahead (`LOOKAHEAD_MS`), so only
+    // one that fell due while the test machine held the page up as long may come late or stay out
+    const stood = await page.evaluate(() => (window as unknown as { stood: { from: number; to: number }[] }).stood);
+    const due = Array.from({ length: Math.round((times.at(-1)! - begins!) / step) + 1 }, (_, i) => begins! + i * step);
+    const missed = due.filter((at) => !times.some((t) => Math.abs(t - at) < 0.5));
+    expect(missed.filter((at) => !stood.some(({ from, to }) => from < at && at < to + 1))).toEqual([]);
+    expect(times.length).toBeLessThanOrEqual(due.length);
+    expect(due.length - missed.length).toBeGreaterThan(4);
     // the student's own way to play was never changed, and is there again without the band
     const mode = () => page.evaluate(() => window.__game.registry.get('context').profiles.playSettings.mode as string);
     expect(await mode()).toBe('wait');
@@ -369,9 +471,14 @@ test.describe('backing tracks (ft_1_81)', () => {
       const { transport } = window.__game.scene.getScene('practice') as unknown as Practice;
       const now = (window.__game.registry.get('context').audio as { clock: { nowMs(): number } }).clock.nowMs();
       const device = window.__virtualDevice!;
+      // each key carries its meant moment, as a real MIDI message does: a timer that fires late on a busy machine makes no key late
+      const at = (tick: number, send: (stamp: number) => void) => {
+        const due = transport!.evenTimeOfTick(tick)! - now, stamp = performance.now() + due;
+        setTimeout(() => send(stamp), Math.max(0, due - 40));
+      };
       for (const bar of [0, 1]) for (const midi of [48, 52, 55]) {
-        setTimeout(() => device.press(midi, 80), transport!.evenTimeOfTick(bar * 1920)! - now);
-        setTimeout(() => device.release(midi), transport!.evenTimeOfTick(bar * 1920 + 1800)! - now);
+        at(bar * 1920, (stamp) => device.press(midi, 80, stamp));
+        at(bar * 1920 + 1800, (stamp) => device.release(midi, stamp));
       }
     });
     await expect.poll(practice, { timeout: 20_000, intervals: [50] }).toMatchObject({ hand: 'RH', lap: 1, step: 3, plays: 'bass,chords', kept: true, marks: ['A ♩88 ↻2', 'B', '⇄'] });
@@ -465,6 +572,57 @@ test.describe('backing tracks (ft_1_81)', () => {
       const { startData, fullChart } = window.__game.scene.getScene('practice') as unknown as { startData: object; fullChart: { tracks: { id: string }[] } };
       return { kept: Object.keys(startData).filter((k) => ['turns', 'hand', 'band'].includes(k)), made: fullChart.tracks.some((t) => t.id === 'partner') };
     })).toEqual({ kept: [], made: false });
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_81.AC21 the band is set louder or softer where its sound is chosen and beside its switch, and stays so for every track', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await openOwnTracks(page);
+    const level = () => page.evaluate(() => window.__game.registry.get('context').profiles.backings.level as number | undefined);
+    const gain = () => page.evaluate(() => Math.round((window.__game.registry.get('context').audio.band as { all: GainNode }).all.gain.value * 100) / 100);
+    await expect.poll(gain).toBe(1);
+    const sound = (await track(page)).sound;
+    await pick(page, 'The chords are played on: Nylon strings', 'Band volume 5/5');
+    await expect.poll(level).toBe(5);
+    await expect.poll(gain).toBe(2.5);
+    // the menu stays for the ear to try another, and the instrument is the one it was
+    await press(page, 'Band volume 2/5');
+    await expect.poll(gain).toBe(0.63);
+    expect((await track(page)).sound).toBe(sound);
+    await page.keyboard.press('Escape');
+    // a change taken back leaves the loudness alone
+    await press(page, 'Tempo');
+    await press(page, 'Faster');
+    await page.keyboard.press('Escape');
+    await press(page, 'Undo');
+    expect(await level()).toBe(2);
+    // the band under a song is as loud, and its switch has the loudness beside it
+    await openGame(page);
+    await openPiece(page, 'Jingle Bells');
+    await pickChoice(page, 'practice', 'Beat', 'Band');
+    await expect.poll(gain).toBe(0.63);
+    const step = async (label: string) => {
+      // it looks into the settings bar's groups for it: switched on in Wait, the band began the piece anew and closed them
+      await expect.poll(() => sceneButton(page, 'practice', label), label).toBeGreaterThanOrEqual(0);
+      await clickButton(page, 'practice', await sceneButton(page, 'practice', label));
+    };
+    await step('Band volume 2/5');
+    await expect.poll(gain).toBe(1);
+    // the wheel turns it both ways; a press after the loudest begins again at the softest
+    const at = await buttonPoint(page, 'practice', await sceneButton(page, 'practice', 'Band volume 3/5'));
+    await page.mouse.move(at.x, at.y);
+    await page.mouse.wheel(0, 100);
+    await expect.poll(gain).toBe(0.63);
+    for (const now of [2, 3, 4, 5]) await step(`Band volume ${now}/5`);
+    await expect.poll(gain).toBe(0.4);
+    expect(await level()).toBe(1);
+    // the Beat button pressed again closes its choices and changes none of them (ft_1_20.AC31)
+    await expect.poll(() => settingOpen(page, 'practice')).not.toBeNull();
+    await clickButton(page, 'practice', await sceneButton(page, 'practice', 'Beat'));
+    await expect.poll(() => settingOpen(page, 'practice')).toBeNull();
+    await page.waitForTimeout(300);
+    expect(await settingOpen(page, 'practice')).toBeNull();
+    expect(await level()).toBe(1);
     expectNoErrors(errors);
   });
 });

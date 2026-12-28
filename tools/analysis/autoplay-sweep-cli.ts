@@ -145,7 +145,7 @@ if (check) {
   const report = sweep(played.pieces, { runs, seed, order: !sections });
   report.findings.unshift(...played.refused);
   process.stdout.write(render(report, played.pieces.length, (Date.now() - started) / 1000));
-  // --json FILE: the grades for the change report (grade-change-cli.ts)
+  // --json FILE: the grades for the change report (grade-change-cli.ts, which runs this on two commits)
   if (args.includes('--json')) writeFileSync(arg('json', 'test-logs/autoplay-grades.json'), JSON.stringify({ runs: report.runs, findings: report.findings.length, grades: report.grades }));
   process.exitCode = report.findings.length > 0 ? 1 : 0;
 }

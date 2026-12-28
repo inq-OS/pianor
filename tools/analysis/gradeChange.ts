@@ -1,7 +1,7 @@
 /**
  * The change report (ft_1_57 testing tool 7, AC19): how the auto-player's grades fare on a branch beside its base, each
- * grade's accuracy, finished share and XP a run in Wait and Tempo mode, so a change in how the game judges or pays shows in
- * the pull request even when no check fails. Read from two `autoplay-sweep-cli.ts --json` files of the same sweep.
+ * grade's accuracy, finished share and XP a run in Wait and Tempo mode, so a change in how the game judges or pays shows
+ * even when no check fails. Read from two `autoplay-sweep-cli.ts --json` files of the same sweep.
  */
 export interface GradeRow {
   mode: string;

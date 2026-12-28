@@ -2,7 +2,7 @@ import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import littleSteps from '../../../tests/fixtures/charts/little-steps.v2.json';
 import { chartSchema } from '../../core/chart';
-import { DEFAULT_TEMPO_WINDOWS, TempoMode, WaitMode, buildSteps, type JudgeEvent, type NoteMissed, type PieceCompleted, type WrongNoteJudged } from '../../core/judge';
+import { windowsAt, TempoMode, WaitMode, buildSteps, type JudgeEvent, type NoteMissed, type PieceCompleted, type WrongNoteJudged } from '../../core/judge';
 import { Transport } from '../../core/transport';
 import type { TimedNoteEvent } from '../../io/mock/performance';
 import shippedLittleSteps from '../../../content/dev/charts/little-steps.chart.json';
@@ -154,7 +154,8 @@ describe('the shipped messy-tempo scenario', () => {
     events.push(...mode.advance(transport.timeOfTick(shipped.notes.at(-1)!.tick)! + 10_000));
     const errors = events.flatMap((e) => (e.type === 'NoteJudged' && e.verdict !== 'wrong' && e.timing ? [e.timing.errorMs] : []));
     expect(errors.length).toBeGreaterThan(0);
-    for (const errorMs of errors) expect(Math.abs(Math.abs(errorMs) - DEFAULT_TEMPO_WINDOWS.goodMs), `error ${errorMs}`).toBeGreaterThanOrEqual(20);
+    const beatMs = transport.timeOfTick(shipped.ppq)! - transport.timeOfTick(0)!, { goodMs } = windowsAt(beatMs);
+    for (const errorMs of errors) expect(Math.abs(Math.abs(errorMs) - goodMs), `error ${errorMs}`).toBeGreaterThanOrEqual(20);
     const timing = completed(events).result.timing!;
     expect(timing.early).toBeGreaterThan(0);
     expect(timing.late).toBeGreaterThan(0);

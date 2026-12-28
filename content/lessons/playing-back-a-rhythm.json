@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 2,
+  "id": "playing-back-a-rhythm",
+  "version": 1,
+  "topic": "O6",
+  "needs": ["C20", "C3", "C4"],
+  "encompasses": [{"from": "O6", "to": "C20", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [71, 71, 71, 71, 71, 71, 71, 71, 71, 71], "marks": [], "rhythm": "4 4 2 | 4 4 4 r4 | 8 8 4 2"}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "staff", "notes": [71, 71, 71, 71], "marks": [], "rhythm": "4 8 8 2"},
+      {"type": "task", "reason": "length"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "rhythm", "heard": true, "bars": ["4 4 2", "2 4 4", "2 4 r4", "8 8 4 2", "4 8 8 2", "2 8 8 4", "4 r4 4 4", "4 4 4 r4", "8 8 8 8 2", "4. 8 2", "2 4. 8", "4 4 8 8 4"]}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [60, 64, 67, 65, 64, 65, 64, 62, 64, 67, 65, 64, 62, 64, 60], "marks": [], "rhythm": "4 4 8 8 4 | 4. 8 2 | 4 4 8 8 4 | 2 2"},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "rhythm", "heard": true, "bars": ["4 4 2", "2 4 4", "2 4 r4", "8 8 4 2", "4 8 8 2", "2 8 8 4", "4 r4 4 4", "4 4 4 r4", "8 8 8 8 2", "4. 8 2", "2 4. 8", "4 4 8 8 4"]}, "count": 6}
+    ] }
+  ]
+}

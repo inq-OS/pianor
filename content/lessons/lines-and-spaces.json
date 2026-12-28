@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 2,
+  "id": "lines-and-spaces",
+  "version": 1,
+  "topic": "B1",
+  "needs": ["A2", "B7"],
+  "encompasses": [{"from": "B1", "to": "A2", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [64, 67, 71, 74, 77], "marks": [{"from": 0, "to": 0, "kind": "line"}, {"from": 1, "to": 1, "kind": "line"}, {"from": 2, "to": 2, "kind": "line"}, {"from": 3, "to": 3, "kind": "line"}, {"from": 4, "to": 4, "kind": "line"}], "names": "E4 G4 B4 D5 F5"}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "id": "spaces", "kind": "show", "blocks": [
+      {"type": "staff", "notes": [65, 69, 72, 76], "marks": [{"from": 0, "to": 0, "kind": "space"}, {"from": 1, "to": 1, "kind": "space"}, {"from": 2, "to": 2, "kind": "space"}, {"from": 3, "to": 3, "kind": "space"}], "names": "F4 A4 C5 E5"}
+    ] },
+    { "id": "spaces-copy", "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.linesSpaces.pitfall"},
+      {"type": "staff", "notes": [77, 76, 64, 65], "marks": [{"from": 0, "to": 0, "kind": "line"}, {"from": 1, "to": 1, "kind": "space"}, {"from": 2, "to": 2, "kind": "line"}, {"from": 3, "to": 3, "kind": "space"}], "names": "F5 E5 E4 F4"},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "staffPlace"}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [64, 65, 67, 69, 67, 71, 72, 74, 76, 77, 74, 71], "marks": [], "names": "E4 F4 G4 A4 G4 B4 C5 D5 E5 F5 D5 B4"},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "staffPlace"}, "count": 8}
+    ] }
+  ]
+}

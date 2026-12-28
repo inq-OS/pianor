@@ -1,17 +1,9 @@
 import type { NoteTiming } from '../judge/types';
 import { DEFAULT_TEMPO_WINDOWS, timingOf, type TempoWindows } from '../judge/timing';
+import { noteColours } from './noteColours';
 
 /** The ink of the staff: notes, staff lines and the played-key line. One value, shared by the score colours and the staff view. */
 export const STAFF_INK = 0x1b1b2f;
-
-/** The colours of the score view of Tempo mode (red missed, black to grey fine, yellow to orange mistimed). */
-export const SCORE_COLOURS = {
-  missed: 0xd7263d,
-  good: STAFF_INK, // the ink of the staff, so a perfect note looks like any note
-  goodFaded: 0x8c8c9c, // grey: still fine, but not dead on
-  mistimed: 0xffc83d, // yellow
-  mistimedWorst: 0xff7a00, // orange
-} as const;
 
 const channel = (from: number, to: number, shift: number, t: number) => {
   const a = (from >> shift) & 0xff;
@@ -26,25 +18,25 @@ export function mixColour(from: number, to: number, t: number): number {
 }
 
 /**
- * The colour of a note after it was played or missed: `null` for a note not decided yet (it keeps the staff's colour).
- * On time: black fading to grey the further from dead on, up to the on-time window. Beyond it (early or late): yellow
+ * The colour of a note after it was played or missed, in the player's palette (`noteColours`): `null` for a note not decided yet (it keeps the staff's colour).
+ * On time: green, pale green after a wrong key in its step (`retried`). Beyond the on-time window (early or late): yellow
  * turning orange by the press's score, all orange at 0: at speed the window is cut (`timingOf`), so the same slip in ms
  * scores lower and shows deeper. Missed: red.
  * With hold grading: a note let go before its full hold is yellow turning orange by how early it was let go
  * (`hold` 99 is almost yellow, 0 is orange). When the press was early or late too, the worse of the two shows.
  * A hold of 100, or none, leaves the colour as it was without hold grading.
  */
-export function scoreColour(timing: NoteTiming | null, missed: boolean, windows: TempoWindows = DEFAULT_TEMPO_WINDOWS): number | null {
-  if (missed) return SCORE_COLOURS.missed;
+export function scoreColour(timing: NoteTiming | null, missed: boolean, windows: TempoWindows = DEFAULT_TEMPO_WINDOWS, retried = false): number | null {
+  const { right, retried: afterWrong, mistimed, mistimedWorst, wrong } = noteColours();
+  if (missed) return wrong;
   if (timing === null) return null;
-  const distance = Math.abs(timing.errorMs);
   const yellowScore = Math.max(1, timingOf(windows.goodMs + 1, windows).score); // the best a mistimed note of a whole window scores
   const pressT = 1 - (timing.pressScore ?? timing.score) / yellowScore;
   if (timing.hold === undefined || timing.hold >= 100) {
-    if (timing.verdict === 'on-time') return mixColour(SCORE_COLOURS.good, SCORE_COLOURS.goodFaded, distance / Math.max(1, windows.goodMs));
-    return mixColour(SCORE_COLOURS.mistimed, SCORE_COLOURS.mistimedWorst, pressT);
+    if (timing.verdict === 'on-time') return retried ? afterWrong : right;
+    return mixColour(mistimed, mistimedWorst, pressT);
   }
   const holdT = 1 - timing.hold / 100;
   const t = timing.verdict === 'on-time' ? holdT : Math.max(pressT, holdT);
-  return mixColour(SCORE_COLOURS.mistimed, SCORE_COLOURS.mistimedWorst, t);
+  return mixColour(mistimed, mistimedWorst, t);
 }

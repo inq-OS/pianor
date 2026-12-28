@@ -1,0 +1,50 @@
+{
+  "id": "quick-kettle",
+  "title": "Quick Kettle",
+  "titles": {
+    "et": "Kiire katel"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "chords": "F | C7 | C7 | F | D7 | Gm | C7 | F | F | C7 | C7 | F | Bb | F D7 | Gm C7 | F",
+  "phrases": [
+    {
+      "name": "First part",
+      "bars": [
+        1,
+        8
+      ]
+    },
+    {
+      "name": "Last part",
+      "bars": [
+        9,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk",
+    "original"
+  ],
+  "tags": [
+    "two-hands",
+    "choro",
+    "two-four"
+  ],
+  "source": "composed by an AI agent (Claude Opus 5.6) for Pianor; original",
+  "license": "CC0-1.0",
+  "generator": {
+    "kind": "ai",
+    "params": {
+      "model": "Claude Opus 5.6",
+      "theme": "a kettle that will not stand still",
+      "prompt": "docs/authoring/au07-agent-composing.md"
+    }
+  }
+}

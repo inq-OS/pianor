@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "id": "gaudeamus",
+  "title": "Gaudeamus igitur",
+  "titles": {
+    "et": "Gaudeamus igitur"
+  },
+  "status": "approved",
+  "source": "Old student song, the tune published 1788, public domain; the dotted notes written even",
+  "license": "public-domain",
+  "bpm": 100,
+  "key": {
+    "fifths": -1,
+    "mode": "major"
+  },
+  "meter": {
+    "num": 3,
+    "den": 4
+  },
+  "nodes": [
+    {
+      "kind": "piece",
+      "id": "opening",
+      "piece": "scholar-1",
+      "name": "Opening line"
+    },
+    {
+      "kind": "piece",
+      "id": "close",
+      "piece": "scholar-4",
+      "name": "Middle and close"
+    }
+  ]
+}

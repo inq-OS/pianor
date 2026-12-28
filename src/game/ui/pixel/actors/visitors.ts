@@ -40,7 +40,12 @@ export function hallwayScale(): number {
  * into the room (mirrored), so the thing it brings is held out past the doorway's jamb toward the student.
  */
 export function hallwayFrames(id: VisitorId, hour: SkyPhase = 'day', scale = hallwayScale(), state: 'idle' | 'talk' = 'idle'): FigureFrame[] {
-  return figureFrames(VISITORS[id], state, { scale, hour }).map(mirrored);
+  return inHallway(VISITORS[id], hour, state, scale);
+}
+
+/** Anybody waiting in the hallway as a visitor does: the teacher too, by her actor's features (ft_1_27.AC2). */
+export function inHallway(features: Readonly<Record<string, string>>, hour: SkyPhase, state: 'idle' | 'talk', scale = hallwayScale()): FigureFrame[] {
+  return figureFrames(features, state, { scale, hour }).map(mirrored);
 }
 
 /** The frame turned left for right, about its anchor. */

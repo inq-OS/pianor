@@ -13,8 +13,8 @@ export const keyHz = (midi: number, a4Hz = 440): number => a4Hz * 2 ** ((midi - 
 
 /**
  * A typical inharmonicity for a key: about 0.00015 at middle C, rising about 0.7 of a doubling per octave towards the treble
- * and falling gently towards the bass. `AX-3 provisional:` a textbook curve, not this piano's (TODO(R3) in ft_Y_25: fit it per
- * key from the calibration's "every key once").
+ * and falling gently towards the bass. `AX-3 provisional:` a textbook curve, not this piano's; it only places the few
+ * partials read for a key's loudness and its release.
  */
 export const inharmonicity = (midi: number): number => 0.000_15 * 2 ** ((0.7 * (midi - 60)) / 12);
 

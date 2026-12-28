@@ -4,7 +4,7 @@
 // over it; the round ends when the last key is up, with its count and XP. The toolbar switches the touch and the hand.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { clickButton, expectNoErrors, openFromStand, openGame, profileButton, sceneButton, sceneTexts, totalXp, waitForScene } from './helpers';
+import { clickButton, expectNoErrors, openFromStand, openGame, playWithVirtualPiano, profileButton, sceneButton, sceneTexts, setShortPiano, totalXp, waitForScene } from './helpers';
 
 const SCENE = 'touchTrainer';
 type View = {
@@ -24,18 +24,20 @@ const openTrainer = async (page: Page) => {
   return errors;
 };
 
-/** Play the line on the virtual keyboard: a press every `slotMs`, each key held `share` of its slot (the last note two beats). */
+/** Play the line on the virtual keyboard: a press every `slotMs`, each key held `share` of its slot (the last note two beats). Each key says when it was meant, so a late timer does not change it. */
 const playLine = (page: Page, share: number, slotMs: number) =>
   page.evaluate(async ([key, share, slotMs]) => {
     const scene = window.__game.scene.getScene(key) as unknown as View;
     const { notes, ppq } = scene.round.chart;
-    const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    const until = (at: number) => new Promise((r) => setTimeout(r, at - performance.now()));
+    let at = performance.now();
     for (const note of notes) {
       const hold = share * slotMs * (note.dur / ppq);
-      window.__virtualDevice!.press(note.midi, 64);
-      await wait(hold);
-      window.__virtualDevice!.release(note.midi);
-      await wait(slotMs - hold);
+      window.__virtualDevice!.press(note.midi, 64, at);
+      await until(at + hold);
+      window.__virtualDevice!.release(note.midi, at + hold);
+      // the last note is held past its slot
+      await until(at += Math.max(hold, slotMs));
     }
   }, [SCENE, share, slotMs] as const);
 
@@ -57,7 +59,7 @@ test.describe('touch trainer (ft_1_60)', () => {
     expect(marks.filter((m) => m.verdict === 'right').length).toBe(state.right);
     if (process.env.TOUCH_SHOTS) await page.screenshot({ path: `${process.env.TOUCH_SHOTS}/portato.png` });
     await expect.poll(() => totalXp(page)).toBe(before + state.xp);
-    await expect.poll(() => sceneTexts(page, SCENE)).toContain(`${state.right}/9  +${state.xp} XP`);
+    await expect.poll(() => sceneTexts(page, SCENE)).toContain(`✓${state.right}/9  +${state.xp} XP`);
     expectNoErrors(errors);
   });
 
@@ -65,17 +67,16 @@ test.describe('touch trainer (ft_1_60)', () => {
     const errors = await openTrainer(page);
     await page.evaluate(async (key) => {
       const { notes } = (window.__game.scene.getScene(key) as unknown as View).round.chart;
-      const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-      const start = performance.now();
+      const until = (at: number) => new Promise((r) => setTimeout(r, at - performance.now()));
+      let at = performance.now();
       for (const [i, note] of notes.entries()) {
-        window.__virtualDevice!.press(note.midi, 64);
-        if (i > 0) window.__virtualDevice!.release(notes[i - 1]!.midi);
-        await wait(400);
+        window.__virtualDevice!.press(note.midi, 64, at);
+        if (i > 0) window.__virtualDevice!.release(notes[i - 1]!.midi, at);
+        await until(at += 400);
       }
-      // the last note (two beats) is judged by the pace of the notes before it, which late timers draw out on a slow
-      // machine: held four beats of that pace, it is long there too
-      await wait((3 * (performance.now() - start)) / notes.length);
-      window.__virtualDevice!.release(notes.at(-1)!.midi);
+      // the last note (two beats) is held four
+      await until(at += 1200);
+      window.__virtualDevice!.release(notes.at(-1)!.midi, at);
     }, SCENE);
     await expect.poll(() => view(page, (v) => v.round.state())).toMatchObject({ done: true, right: 0 });
     expect((await view(page, (v) => v.marksShown)).every((m) => m.verdict === 'long')).toBe(true);
@@ -102,14 +103,15 @@ test.describe('touch trainer (ft_1_60)', () => {
     // two notes give the pace; the third is held down
     await page.evaluate(async (key) => {
       const { notes } = (window.__game.scene.getScene(key) as unknown as View).round.chart;
-      const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+      const until = (at: number) => new Promise((r) => setTimeout(r, at - performance.now()));
+      let at = performance.now();
       for (const note of notes.slice(0, 2)) {
-        window.__virtualDevice!.press(note.midi, 64);
-        await wait(350);
-        window.__virtualDevice!.release(note.midi);
-        await wait(150);
+        window.__virtualDevice!.press(note.midi, 64, at);
+        await until(at + 350);
+        window.__virtualDevice!.release(note.midi, at + 350);
+        await until(at += 500);
       }
-      window.__virtualDevice!.press(notes[2]!.midi, 64);
+      window.__virtualDevice!.press(notes[2]!.midi, 64, at);
     }, SCENE);
     await expect.poll(() => view(page, (v) => v.marksShown[2]!.live ?? 0)).toBeGreaterThan(0.2);
     const first = await view(page, (v) => v.marksShown[2]!.live!);
@@ -122,3 +124,40 @@ test.describe('touch trainer (ft_1_60)', () => {
   });
 });
 
+test.describe('another piano at the touch trainer (ft_1_89)', () => {
+  const signs = (page: Page) => page.evaluate((key) => {
+    const { staff } = window.__game.scene.getScene(key) as unknown as { staff: { standInsShown: number; pianoShiftShown: number } };
+    return { marked: staff.standInsShown, shift: staff.pianoShiftShown };
+  }, SCENE);
+  const judged = (page: Page) => view(page, (v) => (v.round as unknown as { play(): { stepIndex: number } }).play().stepIndex);
+
+  test('ft_1_89.AC12 on a short piano the notes it lacks are marked and played on their stand-in keys', async ({ page }) => {
+    const errors = await openTrainer(page);
+    await setShortPiano(page, 65, 89);
+    await page.evaluate((key) => (window.__game.scene.getScene(key) as unknown as { redraw(): void }).redraw(), SCENE);
+    const notes = await view(page, (v) => v.round.chart.notes.map((n) => n.midi));
+    const key = (midi: number) => (midi < 65 ? midi + 12 : midi);
+    expect((await signs(page)).marked).toBe(notes.filter((midi) => midi < 65).length);
+    for (const [i, midi] of notes.slice(0, 4).entries()) {
+      await playWithVirtualPiano(page, [key(midi)]);
+      await expect.poll(() => judged(page)).toBe(i + 1);
+    }
+    // a key that stands in for nothing asked is a wrong key
+    await playWithVirtualPiano(page, [71]);
+    expect(await judged(page)).toBe(4);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_89.AC11 a piano left on Transpose is noticed here too, and forgotten when the keys come right', async ({ page }) => {
+    const errors = await openTrainer(page);
+    const notes = await view(page, (v) => v.round.chart.notes.map((n) => n.midi));
+    for (const midi of notes.slice(0, 5)) {
+      expect((await signs(page)).shift).toBe(0);
+      await playWithVirtualPiano(page, [midi + 2, midi]);
+    }
+    expect((await signs(page)).shift).toBe(2);
+    await playWithVirtualPiano(page, notes.slice(5, 8));
+    expect((await signs(page)).shift).toBe(0);
+    expectNoErrors(errors);
+  });
+});

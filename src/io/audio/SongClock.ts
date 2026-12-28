@@ -3,6 +3,9 @@ import { MS_PER_SECOND } from '../../core/chart';
 import { keysLateMs } from '../../core/transport/latency';
 import { KeysArrived, type AfterWaiting } from './KeysArrived';
 
+/** A microphone that falls silent holds the judge's clock back no longer than this (ms): most of a second covers Bluetooth speakers. */
+const MOST_HEARD_LATE_MS = 900;
+
 /** The part of `AudioContext` the clock needs. */
 export interface ClockContext {
   readonly currentTime: number;
@@ -19,6 +22,8 @@ export interface ClockContext {
 export class AudioSongClock implements SongClock {
   private readonly startedAtDom: number;
   private readonly arrived: KeysArrived;
+  /** The song time a microphone has listened up to, null while none listens (ft_Y_25): its keys come later than a keyboard's. */
+  heardUntilMs: (() => number | null) | null = null;
 
   constructor(private readonly context: ClockContext, private readonly domNow: () => number = () => performance.now(), afterWaiting?: AfterWaiting) {
     this.startedAtDom = domNow();
@@ -45,6 +50,8 @@ export class AudioSongClock implements SongClock {
 
   /** On the clock the keys carry, not `nowMs`: that one runs ahead of it by the sound's output delay, and a real keyboard's own delay is taken off its keys too. */
   keysUntilMs(): number {
-    return this.fromDomTime(this.arrived.untilDomMs()) - keysLateMs();
+    const pressed = this.fromDomTime(this.arrived.untilDomMs()) - keysLateMs();
+    const heard = this.heardUntilMs?.() ?? null;
+    return heard === null ? pressed : Math.min(pressed, Math.max(heard, pressed - MOST_HEARD_LATE_MS));
   }
 }

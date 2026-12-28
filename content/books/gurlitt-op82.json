@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "gurlitt-op82",
+  "composer": "Cornelius Gurlitt",
+  "opus": "Op. 82",
+  "numbers": 100,
+  "chapters": [
+    { "id": "treble", "from": 1 },
+    { "id": "bass", "from": 26 },
+    { "id": "keys", "from": 31 },
+    { "id": "shorter", "from": 40 },
+    { "id": "grace", "from": 68 },
+    { "id": "last", "from": 86 }
+  ],
+  "remarks": []
+}

@@ -19,7 +19,7 @@ describe('the mastery ladder (core_14 rule 3)', () => {
   it('core_14.AC4 the content table holds rule 3\'s AX-3 provisional numbers', () => {
     expect(rules).toEqual({
       seen: { items: 1 },
-      practised: { medal: 'bronze', answers: { sources: ['trainer', 'lesson', 'recall', 'test'], firstTry: 20, share: 0.8 } },
+      practised: { medal: 'bronze', answers: { sources: ['trainer', 'lesson', 'recall', 'test'], firstTry: 20, share: 0.85, last: 80 } },
       proficient: { recall: { reviews: 3, share: 0.8 }, piece: { retained: '#retained' } },
       mastered: { test: { share: 0.9 }, teacher: { mark: 3 } },
     });
@@ -43,15 +43,26 @@ describe('the mastery ladder (core_14 rule 3)', () => {
     expect(evidenceRung(keepMedal(emptyKnowledge(), 'no-such-lesson', 'gold'), 'D1', ctx)).toBe('new');
   });
 
-  it('core_14.AC4 practised: 20 first-try answers at 80 percent, summed over the answer sources', () => {
-    expect(rung([rec('trainer', ['B2'], 15, 12), rec('lesson', ['B2'], 10, 8)])).toBe('practised');
-    expect(rung([rec('trainer', ['B2'], 24, 19)])).toBe('seen'); // 19 first tries
-    expect(rung([rec('trainer', ['B2'], 26, 20)])).toBe('seen'); // 77 percent
-    expect(rung([rec('trainer', ['B2'], 25, 20)])).toBe('practised');
-    expect(rung([rec('recall', ['B2'], 25, 20)])).toBe('practised');
-    // a test's answers count too (core_14 slice 4): two tests of 12 below the pass, 20 first tries at 83 percent
-    expect(rung([rec('test', ['B2'], 12, 10), rec('test', ['B2'], 12, 10)])).toBe('practised');
+  it('core_14.AC4 practised: 20 first-try answers at 85 percent of the newest, summed over the answer sources', () => {
+    expect(rung([rec('trainer', ['B2'], 14, 12), rec('lesson', ['B2'], 9, 8)])).toBe('practised');
+    expect(rung([rec('trainer', ['B2'], 22, 19)])).toBe('seen'); // 19 first tries
+    expect(rung([rec('trainer', ['B2'], 24, 20)])).toBe('seen'); // 83 percent
+    expect(rung([rec('trainer', ['B2'], 23, 20)])).toBe('practised');
+    expect(rung([rec('recall', ['B2'], 23, 20)])).toBe('practised');
+    // a test's answers count too (core_14 slice 4): two tests of 12 below the pass, 21 first tries at 88 percent
+    expect(rung([rec('test', ['B2'], 16, 14), rec('test', ['B2'], 8, 7)])).toBe('practised');
     expect(rung([rec('piece', ['B2'], 25, 25)])).toBe('seen'); // a piece's notes are not answers
+  });
+
+  it('core_14.AC4 practised: the first clumsy answers do not hold a topic back once the newest 80 are right', () => {
+    const clumsy = Array.from({ length: 10 }, (_, i) => rec('trainer', ['B2'], 20, 10, day(i)));
+    const better = Array.from({ length: 4 }, (_, i) => rec('trainer', ['B2'], 20, 18, day(20 + i)));
+    expect(rung([...clumsy, ...better.slice(1)])).toBe('seen'); // the oldest of the newest 80 are still clumsy
+    expect(rung([...clumsy, ...better])).toBe('practised');
+    // the other way round the newest answers say it is not there yet
+    expect(rung([...better, ...clumsy])).toBe('seen');
+    // folded records fill what the kept ones lack
+    expect(evidenceRung(addEvidence(emptyKnowledge(), [...clumsy, ...better], { perTopic: 2, total: 100 }), 'B2', ctx)).toBe('seen');
   });
 
   it('core_14.AC4 proficient: three recall reviews passed on separate days', () => {

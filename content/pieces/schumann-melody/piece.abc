@@ -1,0 +1,21 @@
+X:258
+T:Melody
+M:4/4
+L:1/8
+Q:1/4=100
+K:C
+% The right hand sings; the left hand runs softly under it and keeps moving.
+V:RH clef=treble
+V:LH clef=treble
+V:RH
+!p!(!5!e2 d2 c2 B2 | !1!A c B d c2 G2) | (!5!g2 f2 e2 !1!c2 | !4!B2 [!1!^F!3!A]2 !2!G2) z2 |
+(!3!d2 c2 B2) z2 | (!3!f2 e2 d2) z2 | (!5!a2 g2 f2 e2 | !1!d !4!f e g !4!f3 !3!d) & z4 !1!A !2!c !1!B z |
+([!3!c!5!e]2 !4!d2 !3!c2 !2!B2 | !1!A c B d c2 G2) | (!5!a2 !4!g2 [!1!B!3!f]2 [!1!c!2!e]2 | !1!d !4!f !1!B !3!d !2!c2) z2 |
+(!3!d2 c2 B2) z2 | (!3!f2 e2 d2) z2 | (!5!a2 g2 f2 e2 | !1!d !4!f e g !4!f3 !3!d) & z4 !1!A !2!c !1!B z |
+([!3!c!5!e]2 !4!d2 !3!c2 !2!B2 | !1!A c B d c2 G2) | (!5!a2 !4!g2 [!1!B!3!f]2 [!1!c!2!e]2 | !1!d !4!f !1!B !3!d !2!c2) z2 |]
+V:LH
+(!5!C G F G E G C E | !2!F D G F E F E D) | (!3!E G D G C G E G | !4!D G !2!C !1!D !3!B, !1!D !5!G,2) |
+(!2!F G E G D G ^F G) | (!3!D G C G B, G ^F G) | (!2!F G E G !3!D G C G | B, G !4!C !3!^C !2!D2 G2) |
+(!5!C G F G E G C E | !2!F D G F E F E C) | (!4!F !1!c !5!E !1!c !5!D !2!G !5!C !1!G | !3!F A G F E !1!G !5!C E) |
+(!2!F G E G D G ^F G) | (!3!D G C G B, G ^F G) | (!2!F G E G !3!D G C G | B, G !4!C !3!^C !2!D2 G2) |
+(!5!C G F G E G C E | !2!F D G F E F E C) | (!4!F !1!c !5!E !1!c !5!D !2!G !5!C !1!G | !3!F A G F E !1!G !5!C2) |]

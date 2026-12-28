@@ -1,0 +1,41 @@
+{
+  "id": "roll-sampler",
+  "title": "Roll Sampler",
+  "titles": {
+    "et": "Arpedžoproov"
+  },
+  "level": 7,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Quick",
+      "bars": [
+        1,
+        2
+      ]
+    },
+    {
+      "name": "Calm",
+      "bars": [
+        3,
+        4
+      ]
+    }
+  ],
+  "styles": [
+    "original"
+  ],
+  "tags": [
+    "c-position",
+    "steps"
+  ],
+  "source": "original",
+  "license": "CC0-1.0",
+  "generator": {
+    "kind": "manual"
+  }
+}

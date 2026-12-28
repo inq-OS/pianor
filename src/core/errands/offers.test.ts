@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  addErrands, changeList,
   confirmErrand, emptyBook, errandBookSchema, lineSaid, openListOf, prizeGiven, sendBack, sendList, setPlayers, takeBack, tickErrand, type ErrandBook, type Step,
 } from './errands';
 import { DELIVERERS, GRACE_PRESETS, callDeliverer, clockOf, lapseLists, offersFor, removeOffer, setOffer, type Offer } from './offers';
@@ -155,5 +156,37 @@ describe('errands from home: an offer\'s time and its grace (ft_Y_17.AC26)', () 
     expect(calls).toBeGreaterThan(100);
     expect(waits).toBeGreaterThan(100);
     expect(closed).toBeGreaterThan(50);
+  });
+});
+
+describe('a list sent back once its time is up', () => {
+  const called = (over: Partial<Offer> = {}) => ok(callDeliverer(ok(setOffer(base, offer({ errands: [{ words: 'tidy up' }], minutes: 15, autoReject: true, ...over }))), 'p1', 'pizza-courier', 'l1', T0));
+  const sentBack = (book: ErrandBook, at: number) => ok(sendBack(ok(tickErrand(book, 'l1', 'e1')), 'l1', 'e1', undefined, undefined, at));
+
+  it('ft_Y_17.AC26 ticked in time and sent back after it, the list waits for the parent and does not close by itself', () => {
+    const book = sentBack(called(), T0 + 60 * MIN);
+    expect(openListOf(lapseLists(book, T0 + 61 * MIN), 'p1')?.errands[0]!.state).toBe('sent-back');
+    expect(clockOf(openListOf(book, 'p1')!, T0 + 61 * MIN)?.over).toBe(true);
+  });
+
+  it('ft_Y_17.AC26 an errand added after the time is up, to a list all ticked, is there to be done', () => {
+    const late = T0 + 60 * MIN, ticked = ok(tickErrand(called(), 'l1', 'e1'));
+    expect(openListOf(lapseLists(ok(addErrands(ticked, 'l1', [{ words: 'one more' }], late)), late), 'p1')?.errands).toHaveLength(2);
+  });
+
+  it('ft_Y_17.AC26 an errand put in by changing the list after its time is up waits too; a change to a list left undone does not hold it open', () => {
+    const late = T0 + 60 * MIN;
+    const more = (book: ErrandBook) => {
+      const { carrier, prize } = openListOf(book, 'p1')!;
+      return lapseLists(ok(changeList(book, 'l1', { carrier, prize, errands: [{ words: 'tidy up', keep: 'e1' }, { words: 'one more' }] }, late)), late);
+    };
+    expect(openListOf(more(ok(tickErrand(called(), 'l1', 'e1'))), 'p1')?.errands).toHaveLength(2);
+    expect(openListOf(more(called()), 'p1')).toBeUndefined();
+  });
+
+  it('ft_Y_17.AC26 sent back while time or grace is left, it still closes when that is up', () => {
+    const book = sentBack(called({ grace: { count: 1, minutes: 5 } }), T0 + 16 * MIN);
+    expect(openListOf(lapseLists(book, T0 + 19 * MIN), 'p1')).toBeDefined();
+    expect(openListOf(lapseLists(book, T0 + 20 * MIN), 'p1')).toBeUndefined();
   });
 });

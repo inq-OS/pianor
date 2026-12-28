@@ -4,7 +4,7 @@ import type { Chart } from '../../core/chart';
 import type { JudgeEvent, NoteJudged, PlayMode, PlayState } from '../../core/judge';
 import { playedMark } from '../../core/layout/playedMark';
 import type { Rect } from '../../core/layout/rect';
-import { noteLabel, type NoteNaming } from '../../core/text/noteName';
+import { noteLabel } from '../../core/text/noteName';
 import type { KeyboardInput } from '../../io/keyboard';
 import { contextOf } from '../context';
 import { notesReadInto } from '../practice/notesRead';
@@ -15,7 +15,7 @@ import { onceSent } from './onceSent';
 import { overlayCatcher } from './overlayExit';
 import { SheetArt } from './sheetArt';
 import type { TalkPlace } from './talkView';
-import type { TugDevices } from './tugView';
+import type { SceneDevices } from './sceneDevices';
 
 /** How often a game on the clock goes on, how far ahead of the clock its notes are handed over, and from a start to its first click (ms). */
 export const TICK_MS = 16;
@@ -23,16 +23,20 @@ export const AHEAD_MS = 40;
 /** The count over the student's next note: as tall as this many staff spaces, so it is read from the keys. */
 export const COUNT_SIZE = 2;
 export const LEAD_MS = 150;
+/** Its page offered once more after its end lies there this long, and goes by itself (AX-3 provisional). */
+export const AGAIN_MS = 15_000;
 
 /** What a game on a page of the staff is given: where it may draw, the instruments and the staff itself. */
 export interface SheetInput {
   /** The scene under its top bar, in screen pixels. */
   readonly area: Rect;
   readonly place: TalkPlace;
-  readonly devices: TugDevices & { readonly naming?: NoteNaming };
-  /** The page fitted into its rectangle, four bars a line. */
-  readonly page: (chart: Chart, rect: Rect) => ExchangeStaff;
+  readonly devices: SceneDevices;
+  /** The page fitted into its rectangle, four bars a line or as many as said. */
+  readonly page: (chart: Chart, rect: Rect, barsALine?: number) => ExchangeStaff;
   readonly door?: Rect;
+  /** Played to its end just now: its page is there once more, and goes by itself when nobody plays. */
+  readonly again?: boolean;
 }
 
 export type RightNote = Exclude<NoteJudged, { verdict: 'wrong' }>;
@@ -130,7 +134,7 @@ export abstract class SheetGame {
   protected listen(kind: string, chart: Chart, mode: PlayMode | undefined, clock: HeardClock | null, heard: Heard): PlayState {
     this.controller?.dispose();
     const read = notesReadInto(this.scene, chart), mark = phraseMark(kind);
-    const tell = (state: PlayState) => tellAwaited(this.scene, awaitedStep(chart, state, mark, clock?.timeOfTick, clock?.waits));
+    const tell = (state: PlayState) => tellAwaited(this.scene, awaitedStep(chart, state, mark, clock?.timeOfTick, clock?.waits), chart);
     this.controller = new PracticeController(chart, this.keyboard, {
       onChange: (state) => {
         tell(state);

@@ -8,14 +8,14 @@ import type { RoundNote } from './round.ts';
 
 /**
  * How a stroke falls: down on a beat of the pump, back on its second and fourth beat, the light one up between them, or a
- * chord by itself, short or left to ring.
+ * chord by itself, short, held lightly or left to ring.
  */
-export type Stroke = 'down' | 'back' | 'up' | 'short' | 'ring';
+export type Stroke = 'down' | 'back' | 'up' | 'short' | 'light' | 'ring';
 
 /** Times in ms, shares of 1. `AX-3 provisional:` set by ear on one swing track. */
 const HAND = {
   /** From one string to the next, and how much later at most. */
-  cross: { down: [11, 5], back: [11, 5], up: [7, 0], short: [12, 5], ring: [38, 8] },
+  cross: { down: [11, 5], back: [11, 5], up: [7, 0], short: [12, 5], light: [14, 5], ring: [38, 8] },
   /** How long a stroke of the pump sounds before the hand lifts, and how much longer at most; never over this share of its written beat. */
   damped: { down: [240, 50], back: [150, 30], up: [70, 0] },
   beatShare: 0.8,
@@ -30,7 +30,7 @@ const HAND = {
 /** One chord's notes, struck together as written, as a stroke of the pick. `beatMs` is the time it has until the next. */
 function struck(chord: readonly RoundNote[], stroke: Stroke, beatMs: number, random: Random): RoundNote[] {
   const between = ([from, spread]: readonly [number, number]) => from + random.next() * spread;
-  const damped = stroke === 'short' || stroke === 'ring' ? null : between(HAND.damped[stroke]);
+  const damped = stroke === 'short' || stroke === 'light' || stroke === 'ring' ? null : between(HAND.damped[stroke]);
   const reach = random.next() * HAND.late;
   const step = between(HAND.cross[stroke]);
   const time = Math.min(beatMs, ...chord.map((n) => n.endMs - n.startMs)) * HAND.crossShare;

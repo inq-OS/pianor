@@ -1,0 +1,13 @@
+X:266
+T:Little Piece in B flat
+M:3/8
+L:1/8
+Q:3/8=44
+K:Bb
+% A gentle turn in three: both hands move all the time, mostly in steps.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!mf!!4!f2 !2!d | !5!g2 !4!f | !3!e2 !1!c | !4!f2 !3!e | !p!!2!d !1!c !2!d | !3!e !2!d !1!c | !f!!2!B !3!c !1!A | !2!B2 z |]
+V:LH
+!3!D !5!B, !1!F | z !2!E !3!D | !1!C !5!F, !2!E | z !1!D !2!C | !3!B, !4!A, !3!B, | !1!G, !2!F, !3!E, | !4!D, !3!E, !2!F, | !5!B,,2 z |]

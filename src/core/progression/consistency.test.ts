@@ -24,4 +24,10 @@ describe('firstReachesConsistency', () => {
     const lost = [...passes, sloppy('1998-10-04'), sloppy('1998-10-04'), sloppy('1998-10-04'), clean('1998-10-05')];
     expect(firstReachesConsistency(lost)).toBe(false);
   });
+
+  it('is still paid once to a piece with one spoiled pass, when that pass has left the last ten', () => {
+    const passes = [clean('1998-10-01'), { ...sloppy('1998-10-01'), grade: 0.6 }, ...['02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12', '13'].map((day) => clean(`1998-10-${day}`))];
+    const paid = passes.flatMap((_, n) => (firstReachesConsistency(passes.slice(0, n + 1)) ? [n + 1] : []));
+    expect(paid).toEqual([12]);
+  });
 });

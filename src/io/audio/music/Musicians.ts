@@ -22,6 +22,10 @@ export class Musicians implements MusiciansSound {
     return this.players.load(instrument);
   }
 
+  has(instrument: VoiceInstrument): boolean {
+    return this.players.has(instrument);
+  }
+
   play(instrument: VoiceInstrument, notes: readonly VoiceNote[], atMs: number): void {
     if (notes.length > 0) this.players.play({ character: instrument, instrument, notes: notes.map((note) => ({ ...note, at: note.at + atMs / MS_PER_SECOND })) });
   }

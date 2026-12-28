@@ -1,0 +1,19 @@
+X:290
+T:The Moldau
+M:6/8
+L:1/8
+Q:3/8=50
+K:Em
+% A river tune: waves in the left hand, then the left hand sings, then the river runs wide.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!p!!1!B, | !2!E2 !3!F !1!G2 !2!A | !3!B2 B B3 | !4!c3 c3 | !3!B3- B2 B | !2!A3 A2 A | !1!G2 !2!A !1!G2 G | !3!F3 F2 F |
+!2!E3- E2 z | z !p![!1!E!3!G] [EG] z [EG] [EG] | z [EG] [EG] z [EG] [EG] | z [!1!E!4!A] [EA] z [EA] [EA] | z [!1!E!3!G] [EG] z [EG] [EG] | z [!1!E!5!c] [Ec] z [Ec] [Ec] | z [!1!E!4!B] [EB] z [EB] [EB] | z [!1!^D!4!A] [DA] z [DA] [DA] |
+[!1!E!3!G]3- [EG] z !f!!1!B | !2!e2 !3!f !1!g2 !2!a | !3!b2 b b3 | !4!c'3 c'3 | !3!b3- b2 b | !2!a3 a2 a | !1!g2 !2!a !1!g2 g | !3!f3 f2 f |
+!2!e3- e2 |]
+V:LH
+z | !5!E, !3!G, !1!B, E, G, B, | !5!E, !3!G, !1!B, E, G, B, | !5!C, !3!E, !1!G, C, E, G, | !5!E, !3!G, !1!B, E, G, B, | !5!C, !3!E, !1!A, !5!C, E, A, | !5!E, !3!G, !1!B, E, G, B, | !5!B,, !2!F, !1!A, B,, F, A, |
+[!4!E,!1!B,]3- [E,B,]2 !mf!!5!B,, | !4!E,2 !3!F, !2!G,2 !1!A, | !3!B,2 B, B,3 | !2!C3 C3 | !3!B,3- B,2 B, | !1!A,3 A,2 A, | !2!G,2 !1!A, !2!G,2 G, | !3!F,3 F,2 F, |
+!4!E,3- E,2 z | !5!E, !2!B, !1!E !2!B, E B, | !5!E, !2!B, !1!E !2!B, E B, | !5!C, !2!G, !1!C !2!G, C G, | !5!E, !2!B, !1!E !2!B, E B, | !5!C, !3!E, !1!A, !3!E, A, E, | !5!E, !2!B, !1!E !2!B, E B, | !5!B,, !2!F, !1!A, !2!F, A, F, |
+[!5!E,!1!B,]3- [E,B,]2 |]

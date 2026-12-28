@@ -75,7 +75,7 @@ export class WrongSignatureScene extends MendQuestScene<SignStep, SignRound> {
   protected showStaff(): void {
     const { asked, round } = this;
     this.show({ chart: signPage(round, this.mended), noCursor: true, keyboard: NO_KEYS, callbacks: { onJudged: () => undefined, onCompleted: () => undefined } });
-    contextOf(this).awaited?.(this.open && asked ? { keys: [round.written.notes[asked.note]!.midi], id: `${round.gap}:${this.progress.rounds}:${this.mended.size}` } : null);
+    contextOf(this).awaited?.(this.open && asked ? { keys: [round.written.notes[asked.note]!.midi], others: round.written.notes.filter((n) => round.wrong.some((w) => w.letter === n.spelling.step && !this.mended.has(w.letter))).map((n) => n.midi), id: `${round.gap}:${this.progress.rounds}:${this.mended.size}` } : null);
   }
 
   protected firstHeardMs(): number {

@@ -13,7 +13,6 @@ import { restartScene, startScene } from './scenes';
 import { LOCK } from './ui/pixel/sprites';
 import { ICONS } from './ui/pixel/iconArt';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
-import { keyLightsAfterSymbol } from './ui/pixel/settingArt';
 import { AdminAskScene, type FlowCell } from './AdminAskScene';
 
 /** What the admin screen shows on arrival: what last happened (a device note, a failure). */
@@ -22,11 +21,13 @@ export interface AdminData {
 }
 
 const MARGIN = 6;
-const FIRST_Y = 26;
+const FIRST_Y = 24;
 const ROW_HEIGHT = 14;
 const GAP = 4;
+/** Between rows: tight, so a dev server's two rows of dev pages stand clear of the strip on the laptop's full screen in either language. */
+const ROW_GAP = 2;
 const HEAD_HEIGHT = 11;
-const SECTION_GAP = 4;
+const SECTION_GAP = 2;
 
 const PIANO_LABELS: Record<PianoSoundKind, StringKey> = { auto: 'adminPages.pianoAuto', full: 'adminPages.pianoFull', light: 'adminPages.pianoLight', keyboard: 'adminPages.pianoKeyboard' };
 const KEYBOARD_LABELS: Record<KeyboardChoice, StringKey> = { 'ez-220': 'adminPages.keyboardEz220', acoustic: 'adminPages.keyboardAcoustic' };
@@ -103,7 +104,7 @@ export class AdminScene extends AdminAskScene {
       // how late the keyboard and the computer are, and the MIDI timing log's switch (ft_Y_27): grown-ups only; beside Characters,
       // as on the power user's errand manager, so the device list keeps its rows and the dev pages stay on the screen
       { label: t('adminPages.timing'), icon: ICONS.ear, onClick: () => this.open('timing.html') },
-    ], area(FIRST_Y), ROW_HEIGHT, GAP);
+    ], area(FIRST_Y), ROW_HEIGHT, GAP, ROW_GAP);
 
     const sound = contextOf(this).adminSettings.pianoSound;
     const late = contextOf(this).adminSettings.lateLightShare;
@@ -125,7 +126,7 @@ export class AdminScene extends AdminAskScene {
             .catch(() => restartScene(this, { status: t('admin.failed') }));
         },
       },
-      // the keyboard this computer plays (ft_Y_06 rule 8): EZ-220, or an acoustic piano, where no screen mentions key lighting
+      // the keyboard this computer plays (ft_Y_06 rule 8): one on the USB cable, or an acoustic piano, where no screen mentions key lighting
       {
         label: t(KEYBOARD_LABELS[keyboard]), icon: ICONS.freePlay,
         onClick: () => {
@@ -143,11 +144,11 @@ export class AdminScene extends AdminAskScene {
         },
       },
     ];
-    // what a key lit only after wrong presses costs (ft_Y_06.AC6): the picture is the keyboard with the key lit after two misses;
+    // what a key lit only after wrong presses costs (ft_Y_06.AC6): the practice strip's key and lit bulb;
     // not drawn where the keyboard cannot light keys
     if (keyLightsOnDevice(contextOf(this))) {
       device.push({
-        label: t(LATE_LABELS[late]), icon: keyLightsAfterSymbol(2),
+        label: t(LATE_LABELS[late]), icon: TOOL_ICONS.keyLightOn,
         onClick: () => {
           const to = nextLateLightShare(late);
           void admin.setLateLightShare(to)
@@ -163,7 +164,7 @@ export class AdminScene extends AdminAskScene {
     // a keyboard this list lacks: the project's issue form in the browser, where the model is written (ft_Y_06 rule 9); nothing is
     // sent from here; last, apart from the keyboard button, and its own arrow-out icon says it leaves the game
     device.push({ label: t('adminPages.requestDevice'), icon: TOOL_ICONS.external, onClick: () => { window.open(DEVICE_SUPPORT_URL, '_blank', 'noopener'); } });
-    top = this.flow(device, area(heading(top, 'admin.device')), ROW_HEIGHT, GAP);
+    top = this.flow(device, area(heading(top, 'admin.device')), ROW_HEIGHT, GAP, ROW_GAP);
 
     if (!flags.devTools) return;
     const dev: FlowCell[] = DEV_PAGES.map((page) => ({ label: t(page.key), icon: TOOL_ICONS.link, onClick: () => this.open(page.query) }));
@@ -176,7 +177,7 @@ export class AdminScene extends AdminAskScene {
           .catch(() => restartScene(this, { status: t('admin.failed') })),
       });
     }
-    this.flow(dev, area(heading(top, 'admin.devPages')), ROW_HEIGHT, GAP);
+    this.flow(dev, area(heading(top, 'admin.devPages')), ROW_HEIGHT, GAP, ROW_GAP);
   }
 
   /** Opens a page of the game in this tab, or another (same origin, so the same saves). */
@@ -194,6 +195,8 @@ export class AdminScene extends AdminAskScene {
       { label: t('adminPages.system'), icon: ICONS.settings, iconOnly: true, tooltip: t('adminPages.system'), onClick: () => this.open('system.html', '_blank') },
       // the generator workbench (ft_1_69): ask the phrase generator, listen and mark; a die on the strip, as the page's rows are full
       { label: t('bench.title'), icon: ICONS.dice, iconOnly: true, tooltip: t('bench.title'), onClick: () => startScene(this, 'generatorBench') },
+      // teach the game the piano attached by USB (ft_1_89): its keys, lights and sound; on the strip for the same reason
+      { label: t('pianoSetup.title'), icon: ICONS.freePlay, iconOnly: true, tooltip: t('pianoSetup.title'), onClick: () => startScene(this, 'pianoSetup', { from: 'admin' }) },
     ];
   }
 }

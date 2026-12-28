@@ -6,11 +6,17 @@
  * notes, never when it is its turn nor how they sound. Pure: one seed gives one figure.
  */
 import { pitchClass } from '../chart/pitch.ts';
-import type { Random } from '../random.ts';
+import { Random } from '../random.ts';
 import { scaleOver, type Phrase, type TunePlace } from '../sound/sceneVoices.ts';
+import type { Cell } from '../solo/cells.ts';
 import { ExactChain, leapGoesOn, type ChainModel } from '../templates/index.ts';
+import { isAfter, isTouch, isUnder, type HabitNow } from './habitNames.ts';
+import { dressed } from './habits.ts';
+import type { Dressed, Round } from './habitRules.ts';
+import { colourOver, JAZZ, jazzLine } from './jazz.ts';
 import type { Manner } from './manner.ts';
-import type { Line, LineNote, Sayings } from './sayings.ts';
+import type { HeardLine, Line, LineNote, Sayings } from './sayings.ts';
+import { strung } from './strings.ts';
 
 export interface Moment {
   /** Nobody else plays: it has the music to itself and says more. */
@@ -25,11 +31,13 @@ export interface SceneChord {
 export interface FigureRequest {
   readonly sayings: Sayings;
   /** Lines it has from somebody else, the student: hummed now and then as they are, so that they are known again. */
-  readonly heardFrom?: readonly Line[] | undefined;
+  readonly heardFrom?: readonly HeardLine[] | undefined;
   /** How often each degree goes to each other in its tunes (`movesIn`). */
   readonly moves: readonly (readonly number[])[];
   readonly manner: Manner;
   readonly moment: Moment;
+  /** The phrases of a jazz player: with them it makes up its new lines, not from its tunes' moves (`jazz.ts`). */
+  readonly cells?: readonly Cell[] | undefined;
   /** The chord sounding now, and all of the tune's, from which its scale is read. */
   readonly chord: SceneChord;
   readonly chords: readonly SceneChord[];
@@ -37,14 +45,22 @@ export interface FigureRequest {
   readonly range: { readonly low: number; readonly high: number };
   /** Whether its strings ring on (a harp, a guitar): the chord's notes then sound together, over a bass note of its own. */
   readonly rings: boolean;
+  /** What this player may do round a tune just now (`habitsNow`); without any the tune is played plain. */
+  readonly habits?: readonly HabitNow[] | undefined;
   /** The seconds to fill, from its first note to the end of its last; it takes no more. */
   readonly seconds: number;
   /** What it played before in this place, the latest last (`Figure.said`). */
   readonly heard: readonly string[];
+  /** The tunes it took up in this place, the latest last: one does not come again so soon. */
+  readonly begun?: readonly string[] | undefined;
   /** The line it played last: the tune goes on from there. */
   readonly after?: TunePlace | undefined;
   /** The phrase another has just played, for it to answer. */
   readonly answers?: Phrase | undefined;
+  /** Its own phrase just before this one: a jazz player goes on from it. */
+  readonly before?: Phrase | undefined;
+  /** It is the student's, so it is answered wherever that fits, not now and then. */
+  readonly asked?: boolean | undefined;
 }
 
 /** One note, in seconds from the figure's start; `level` 0 to 1; `slur`: joined to the note before without a new breath. */
@@ -54,6 +70,8 @@ export interface FigureNote {
   readonly midi: number;
   readonly level: number;
   readonly slur: boolean;
+  /** Half steps it is slid or bent up from. */
+  readonly slide?: number;
 }
 
 /** How a line was used: as it is, its beginning, its beginning again a step away, or its rhythm with new notes; or an answer to what another has just played. */
@@ -61,7 +79,13 @@ export type Way = 'whole' | 'head' | 'twice' | 'new' | 'answer';
 
 export interface Figure extends TunePlace {
   readonly notes: readonly FigureNote[];
-  /** The tune alone, without what strings play under it. */
+  /** The same when another plays along: what a blown or bowed instrument's habits put after the tune or under it would crowd the other, so it is left out. */
+  readonly beside: readonly FigureNote[];
+  /** Which of the player's habits are in it. */
+  readonly did: readonly string[];
+  /** And which are in `beside`. */
+  readonly besideDid: readonly string[];
+  /** The tune alone, without what strings play under it or a player's habits add. */
   readonly melody: readonly FigureNote[];
   /** The note it begins on, without what strings play under it. */
   readonly first: number;
@@ -77,6 +101,14 @@ export interface Figure extends TunePlace {
 export const FIGURE_RULES = {
   /** Seconds a beat of its tunes lasts. */
   beat: [0.9, 0.3],
+  /** And a beat of the lines a jazz player makes up, whose eighths swing. */
+  swung: [0.72, 0.42],
+  /** How much of its time is played before its last note, where it can. */
+  filled: 0.6,
+  /** How much louder its notes off the beat are. */
+  offBeat: 1.12,
+  /** Half steps such a line goes from the middle of its range, up and down. */
+  reach: 11,
   /** How far a tune in long notes and one in short notes are played equally quick: 0 as written, 1 alike. */
   even: 0.8,
   /** The fewest and the most notes that make a phrase. */
@@ -89,6 +121,10 @@ export const FIGURE_RULES = {
   develop: [0.1, 0.9],
   /** Of what it develops, how much gets new notes. */
   fresh: 0.4,
+  /** The same of a jazz player, where its tune would have fitted as it is. */
+  improvises: 0.75,
+  /** And how many lines it makes up at most before it has one to play: each costs about a millisecond, and the game waits for it. */
+  lines: 24,
   /** How often it answers the phrase another has just played, when it is its turn. */
   answer: 0.5,
   /** How much likelier such an answer's notes go the way the other's went (or all the other way about) than against it. */
@@ -97,8 +133,13 @@ export const FIGURE_RULES = {
   company: 0.4,
   /** How often a new tune is one it has from the student, before its call or another of its own. */
   borrows: 0.25,
+  /** And how often it is the piece the student is about to learn, which fits fewer chords as it is never bent to one. */
+  comes: 0.5,
   /** How often a new tune is the call's; one that does not fit the chord gives way to another. */
   call: 0.3,
+  /** A tune does not come again before so many others have been taken up, the call sooner; half of its tunes where it has fewer. */
+  rests: 6,
+  callRests: 4,
   /** The most lines of a tune played before another. */
   verse: 6,
   /** How much quicker and slower than its nature it plays a line to fill its time. */
@@ -155,12 +196,18 @@ export function sceneScale({ chord, chords, range }: Pick<FigureRequest, 'chord'
 /** Whether a note can be held: none of the chord's own lies a half step beside it and rubs. */
 const clear = (midi: number, chord: SceneChord): boolean => !chord.notes.some((n) => Math.abs(n - midi) === 1);
 
+/** By chord: how each of the twelve pitch classes stands to it. Asked for every note of every try, so it is worked out once. */
+const strains = new WeakMap<SceneChord, readonly number[]>();
+
 /** How a note stands to the chord: 0 its own, more the worse a long one would sound. */
 function strain(midi: number, chord: SceneChord): number {
-  const own = [chord.bass, ...chord.notes].map(pitchClass);
-  const pc = pitchClass(midi);
-  if (own.includes(pc)) return 0;
-  return own.some((o) => (pc - o + 12) % 12 === 1) ? 3 : 1;
+  let table = strains.get(chord);
+  if (!table) {
+    const own = [chord.bass, ...chord.notes].map(pitchClass);
+    table = Array.from({ length: 12 }, (_, pc) => (own.includes(pc) ? 0 : own.some((o) => (pc - o + 12) % 12 === 1) ? 3 : 1));
+    strains.set(chord, table);
+  }
+  return table[pitchClass(midi)]!;
 }
 
 /** Whether a note can end a figure: the chord's root, third or fifth. */
@@ -205,6 +252,8 @@ function wrong({ notes, beat, borrowed }: Sung, midis: readonly number[], { chor
 interface Sung {
   /** A tune of somebody else's, played as it is. */
   readonly borrowed: boolean;
+  /** Never bent to the chord. */
+  readonly exact: boolean;
   readonly notes: readonly LineNote[];
   readonly beat: number;
 }
@@ -243,7 +292,7 @@ function places(sung: Sung, request: FigureRequest, scale: readonly number[]): (
   };
   const spread = Array.from({ length: range.high - range.low + 1 }, (_, i) => range.low + i);
   const exact = spread.flatMap((t) => weigh(notes.map((n) => t + n.half - notes[0]!.half)));
-  if (exact.length > 0) return exact;
+  if (exact.length > 0 || sung.exact) return exact;
   // moved along the scale its steps stay and some of them change size: the same tune in another colour
   return scale.flatMap((_, from) => weigh(notes.map((n) => scale[from + n.step - notes[0]!.step]!)));
 }
@@ -257,33 +306,33 @@ function fresh({ notes, beat }: Sung, request: FigureRequest, scale: readonly nu
   const above = scale.map((m) => pitchClass(m - chords[0]!.bass));
   const home = above.indexOf(Math.min(...above));
   const degree = (place: number) => (((place - home) % 7) + 7) % 7;
-  const size = scale.length;
+  // all that stays the same through the search is worked out once: how each note sits, and where the tune may go from it
+  const seats = scale.map((midi, place) => ({ place, midi, held: strain(midi, chord) === 0, ends: rests(midi, chord) })).filter(({ midi }) => midi >= low);
+  const begins = seats.map((to) => ({ ...to, likely: Math.exp(-(((to.midi - middle) / 5) ** 2) - joined(to.midi, request)) }));
+  const goes = scale.map((from, at) => {
+    const row = moves[degree(at)]!, all = row.reduce((a, b) => a + b, 0) + 0.7, passing = strain(from, chord) > 0;
+    return seats.flatMap((to) => {
+      const move = to.midi - from, far = Math.abs(move);
+      if (far > 12 || [6, 10, 11].includes(far) || (passing && far > 2)) return [];
+      const near = Math.exp(-far / 5) * Math.exp(-(((to.midi - middle) / 8) ** 2));
+      return [{ ...to, move, likely: ((row[degree(to.place)]! + 0.1) / all) * near * (to.held ? 2 : 1), state: to.place * 64 + (move + 15) * 2 + (move === 0 ? 1 : 0) }];
+    });
+  });
   const model: ChainModel<number> = {
     length: notes.length,
     accept: () => true,
     // a state is the last place, the move that led to it and whether it was struck twice
     each(at, state, visit) {
       const last = at === notes.length - 1;
-      const from = Math.floor(state / 64);
-      const came = Math.floor((state % 64) / 2) - 15;
-      const twice = state % 2 === 1;
-      const long = at === 0 || last || notes[at]!.len * beat >= FIGURE_RULES.long;
-      for (let to = 0; to < size; to++) {
-        const midi = scale[to]!;
-        if (midi < low) continue;
-        if (last ? !rests(midi, chord) : long && strain(midi, chord) > 0) continue;
-        if (at === 0) {
-          visit(Math.exp(-(((midi - middle) / 5) ** 2) - joined(midi, request)), to * 64 + 30, 1, () => to);
-          continue;
-        }
-        const move = midi - scale[from]!;
-        if (Math.abs(move) > 12 || [6, 10, 11].includes(Math.abs(move)) || (move === 0 && twice) || !leapGoesOn(came, move)) continue;
-        if (strain(scale[from]!, chord) > 0 && Math.abs(move) > 2) continue;
-        const row = moves[degree(from)]!;
-        const likely = (row[degree(to)]! + 0.1) / (row.reduce((a, b) => a + b, 0) + 0.7);
-        const near = Math.exp(-Math.abs(move) / 5) * Math.exp(-(((midi - middle) / 8) ** 2));
-        const alike = shape && Math.sign(move) === shape[at] ? FIGURE_RULES.alike : 1;
-        visit(likely * near * alike * (strain(midi, chord) === 0 ? 2 : 1), to * 64 + (Math.max(-15, Math.min(15, move)) + 15) * 2 + (move === 0 ? 1 : 0), 1, () => to);
+      const sits = (to: { held: boolean; ends: boolean }) => (last ? to.ends : to.held || (at > 0 && notes[at]!.len * beat < FIGURE_RULES.long));
+      if (at === 0) {
+        for (const to of begins) if (sits(to)) visit(to.likely, to.place * 64 + 30, 1, () => to.place);
+        return;
+      }
+      const came = Math.floor((state % 64) / 2) - 15, twice = state % 2 === 1;
+      for (const to of goes[Math.floor(state / 64)]!) {
+        if (!sits(to) || (to.move === 0 && twice) || !leapGoesOn(came, to.move)) continue;
+        visit(to.likely * (shape && Math.sign(to.move) === shape[at] ? FIGURE_RULES.alike : 1), to.state, 1, () => to.place);
       }
     },
   };
@@ -304,7 +353,7 @@ function say(line: Line, way: Way, request: FigureRequest, scale: readonly numbe
   const natural = between(FIGURE_RULES.beat, manner.pace) / (line.notes.at(-1)!.at / (line.notes.length - 1)) ** FIGURE_RULES.even;
   const room = (seconds - FIGURE_RULES.rest) / FIGURE_RULES.stretch;
   const beats = room / natural / FIGURE_RULES.fill[0];
-  const borrowed = request.heardFrom?.includes(line) === true;
+  const lent = request.heardFrom?.find((l) => l === line), borrowed = lent !== undefined;
   // how much of what there is time for it says, all of a tune it has from the student; an answer is as long as what it answers, however few words this one has
   const talk = manner.talk * (1 - FIGURE_RULES.company) + (moment.alone ? FIGURE_RULES.company : 0);
   const fitting = Math.min(FIGURE_RULES.most, (way === 'twice' ? twice(line.notes, 1) : line.notes).filter((n) => n.at <= beats).length);
@@ -319,7 +368,7 @@ function say(line: Line, way: Way, request: FigureRequest, scale: readonly numbe
   if (notes.at(-1)!.at > beats) return null;
   // as quick as its nature, a little slower or quicker so that the last note comes just before the next phrase
   const beat = Math.min(natural * FIGURE_RULES.fill[1], room / notes.at(-1)!.at);
-  const sung = { notes, beat, borrowed };
+  const sung = { notes, beat, borrowed, exact: lent?.exact === true };
   let midis: number[] | null;
   if (way === 'new') midis = fresh(sung, request, scale, random);
   else if (way === 'answer') {
@@ -332,9 +381,61 @@ function say(line: Line, way: Way, request: FigureRequest, scale: readonly numbe
   }
   if (!midis || wrong(sung, midis, request, new Set(scale))) return null;
   const melody = timed(notes, midis, beat, request, random);
-  const played = ringing(melody, request, beat).map((n) => ({ ...n, length: Math.min(n.length, seconds - n.at) }));
+  return figureOf(line, way, notes, midis, melody, beat, request, scale, borrowed);
+}
+
+/** The figure these notes make, `melody` as they are timed. */
+function figureOf({ tune, line }: Line, way: Way, notes: readonly LineNote[], midis: readonly number[], melody: FigureNote[], beat: number, request: FigureRequest, scale: readonly number[], borrowed: boolean): Figure {
   const said = notes.map((n, i) => `${midis[i]! - midis[0]!}:${n.len}`).join(' ');
-  return { notes: played, melody, tune: line.tune, line: line.line, first: midis[0]!, midi: midis.at(-1)!, way, said, phrase: way === 'answer' ? [] : notes.map(({ at, len }, i) => ({ at, len, midi: midis[i]! })) };
+  // the hands draw their own lots, so which tune is played never hangs on what is done round it
+  const by = (now: readonly HabitNow[]) => {
+    const { notes: made, did } = withHabits(notes, melody, beat, { ...request, habits: now }, scale, borrowed, line, Random.derive('hands', said, melody.at(-1)!.at));
+    return { did, notes: made.map((n) => ({ ...n, length: Math.min(n.length, request.seconds - n.at) })) };
+  };
+  const { habits = [], rings } = request;
+  const { notes: played, did } = by(habits);
+  const crowds = !rings && habits.some(({ is }) => isAfter(is) || isUnder(is));
+  const beside = crowds ? by(habits.filter(({ is }) => isTouch(is))) : { notes: played, did };
+  return { notes: played, did, beside: beside.notes, besideDid: beside.did, melody, tune, line, first: midis[0]!, midi: midis.at(-1)!, way, said, phrase: way === 'answer' ? [] : notes.map(({ at, len }, i) => ({ at, len, midi: midis[i]! })) };
+}
+
+/** A line of a jazz player's own over the chord, in the room there is, or null where nothing it tried sits well there; `left`: how many it may still try. */
+function improvised(cells: readonly Cell[], line: Line, request: FigureRequest, scale: readonly number[], left: { lines: number }, random: Random): Figure | null {
+  const { manner, moment, chord, seconds } = request;
+  const room = (seconds - FIGURE_RULES.rest) / FIGURE_RULES.stretch;
+  const natural = between(FIGURE_RULES.swung, manner.pace);
+  // a little quicker where the shortest line would not fit its time
+  const beat = Math.max(natural / FIGURE_RULES.fill[1], Math.min(natural, room / (JAZZ.fewest + 0.01)));
+  const talk = manner.talk * (1 - FIGURE_RULES.company) + (moment.alone ? FIGURE_RULES.company : 0);
+  const middle = middleOf(request), { low, high } = singing(request);
+  const range = { low: Math.max(low, Math.round(middle) - FIGURE_RULES.reach), high: Math.min(high, Math.round(middle) + FIGURE_RULES.reach) };
+  const over = { root: pitchClass(chord.bass), colour: colourOver(chord.bass, chord.notes, scale) };
+  const inScale = new Set(scale);
+  let spare: Figure | null = null;
+  for (let i = 0; i < TRIES / 16 && left.lines > 0; i++) {
+    left.lines--;
+    const made = jazzLine(cells, over, room / beat, range, talk, random, request.before);
+    // no time for a line, however often it tries
+    if (!made) left.lines = 0;
+    if (!made) break;
+    // it comes to rest on the last note that can be held over this chord
+    const end = made.map(({ midi, len }, k) => rests(midi, chord) && clear(midi, chord) && (len > 0.5 || k === made.length - 1)).lastIndexOf(true);
+    const kept = made.slice(0, end + 1);
+    if (kept.length < FIGURE_RULES.fewest) continue;
+    const midis = kept.map((n) => n.midi);
+    // where a phrase ends its last note is held through the breath, as in a slow song
+    const notes = kept.map(({ at, len, midi }, k) => {
+      const wait = (kept[k + 1]?.at ?? at + len) - at;
+      return { at, len: wait - len > 0.5 && rests(midi, chord) && clear(midi, chord) ? wait - FIGURE_RULES.breath / beat : len, half: midi, step: 0 };
+    });
+    if (wrong({ notes, beat, borrowed: false, exact: false }, midis, request, inScale)) continue;
+    // leaning on the notes off the beat, no two alike
+    const melody = timed(notes, midis, beat, request, random).map((n, k) => ({ ...n, level: n.level * (notes[k]!.at % 1 > 0.4 ? FIGURE_RULES.offBeat : 1) * (0.92 + random.next() * 0.16) }));
+    const figure = figureOf(line, 'new', notes, midis, melody, beat, request, scale, false);
+    if (melody.at(-1)!.at >= room * FIGURE_RULES.filled) return figure;
+    spare ??= figure;
+  }
+  return spare;
 }
 
 /** Beats made seconds, as a person would: no two alike, slower into the last note, which is held on toward the next phrase; louder toward the top. */
@@ -355,17 +456,27 @@ function timed(notes: readonly LineNote[], midis: readonly number[], beat: numbe
   });
 }
 
+/** The tune on strings: each of the chord's notes rings on till another rubs against it. */
+const ringsOn = (notes: readonly FigureNote[], chord: SceneChord): FigureNote[] =>
+  notes.map((n, i) => {
+    const rub = notes.find((later, j) => j > i && Math.abs(later.midi - n.midi) <= 1);
+    const free = rub ? rub.at - n.at : Infinity;
+    return { ...n, slur: false, length: strain(n.midi, chord) === 0 && clear(n.midi, chord) ? Math.min(free, Math.max(n.length, FIGURE_RULES.ring)) : n.length };
+  });
+
+/** A string struck again stops ringing. */
+function struckOnce(notes: readonly FigureNote[]): FigureNote[] {
+  const all = [...notes].sort((a, b) => a.at - b.at);
+  return all.map((n) => ({ ...n, length: Math.min(n.length, ...all.filter((m) => m.at > n.at && m.midi === n.midi).map((m) => m.at - n.at)) }));
+}
+
 /**
  * The figure on strings: a chord note rings on, where it can be held, until a note a half step away would rub against it, the others are let go for
  * the next. A low note of the chord carries it, and where the tune waits the notes between are picked, so the strings never stop.
  */
 function ringing(notes: FigureNote[], { rings, chord, range, seconds }: FigureRequest, beat: number): FigureNote[] {
   if (!rings) return notes;
-  const rung = notes.map((n, i) => {
-    const rub = notes.find((later, j) => j > i && Math.abs(later.midi - n.midi) <= 1);
-    const free = rub ? rub.at - n.at : Infinity;
-    return { ...n, slur: false, length: strain(n.midi, chord) === 0 && clear(n.midi, chord) ? Math.min(free, Math.max(n.length, FIGURE_RULES.ring)) : n.length };
-  });
+  const rung = ringsOn(notes, chord);
   const lowest = Math.min(...notes.map((n) => n.midi));
   const under = Array.from({ length: Math.max(0, lowest - range.low) }, (_, i) => range.low + i).find((m) => pitchClass(m) === pitchClass(chord.bass) && clear(m, chord) && lowest - m >= FIGURE_RULES.apart);
   const bass = under === undefined ? [] : [{ ...rung[0]!, midi: under, length: FIGURE_RULES.ring, level: rung[0]!.level * FIGURE_RULES.under }];
@@ -386,26 +497,50 @@ function ringing(notes: FigureNote[], { rings, chord, range, seconds }: FigureRe
       return { at, length: FIGURE_RULES.ring, midi: inner[place < inner.length ? place : round - place]!, level: n.level * FIGURE_RULES.picked, slur: false };
     });
   });
-  // a string struck again stops ringing
-  const all = [...bass, ...rung, ...picked].sort((a, b) => a.at - b.at);
-  return all.map((n) => ({ ...n, length: Math.min(n.length, ...all.filter((m) => m.at > n.at && m.midi === n.midi).map((m) => m.at - n.at)) }));
+  return struckOnce([...bass, ...rung, ...picked]);
+}
+
+/** The tune as its player's hands play it: with the habits it has, or plain. */
+function withHabits(notes: readonly LineNote[], melody: FigureNote[], beat: number, request: FigureRequest, scale: readonly number[], borrowed: boolean, line: number, random: Random): Dressed {
+  const { habits = [], rings, chord, seconds, manner } = request;
+  if (habits.length === 0) return { notes: ringing(melody, request, beat), did: [] };
+  const last = notes.at(-1)!;
+  // where each beat falls between the notes as they are played, no two alike; the last note's go on evenly
+  const when = (at: number) => {
+    const i = notes.filter((n) => n.at <= at).length - 1, from = notes[i]!, to = notes[i + 1];
+    return melody[i]!.at + (to ? ((at - from.at) / (to.at - from.at)) * (melody[i + 1]!.at - melody[i]!.at) : (at - from.at) * beat);
+  };
+  const beats = Array.from({ length: Math.ceil(last.at + (seconds - melody.at(-1)!.at) / beat) }, (_, i) => when(i)).filter((at) => at < seconds);
+  const held = scale.filter((m) => strain(m, chord) === 0 && clear(m, chord)), triad = held.filter((m) => rests(m, chord));
+  const round: Round = { habits, talk: manner.talk, line, scale, held, plain: new Set(triad.map(pitchClass)).size > 1 ? triad : held, bass: chord.bass, seconds, beats, borrowed };
+  if (!rings) return dressed(melody, round, random);
+  const { notes: played, did } = strung(ringsOn(melody, chord), round, (tune) => ringing(melody, request, beat).filter((n) => !tune.some((t) => t.at === n.at && t.midi === n.midi)), random);
+  return { notes: struckOnce(played), did };
 }
 
 const TRIES = 200;
 
 /** The lines to try, the best first: the tune's next, the one after it, how other tunes begin, and at last any line. */
-function* tries({ sayings: { lines }, heardFrom = [], manner, after }: FigureRequest, random: Random): Generator<Line> {
+function* tries({ sayings: { lines }, heardFrom = [], begun = [], manner, after }: FigureRequest, random: Random): Generator<Line> {
   const known = [...lines, ...heardFrom];
   for (const on of [1, 2]) {
     const next = after && after.line + on < FIGURE_RULES.verse ? known.find((l) => l.tune === after.tune && l.line === after.line + on) : undefined;
     for (let i = 0; next && i < TRIES / 16; i++) yield next;
   }
-  const openings = lines.filter((l) => l.line === 0);
+  const first = lines.filter((l) => l.line === 0);
+  const rests = Math.min(FIGURE_RULES.rests, Math.floor(first.length / 2));
+  const lately = [...begun].reverse();
+  const rested = ({ tune, exact = false }: HeardLine) => !lately.slice(0, Math.min(rests, exact || tune === manner.call ? FIGURE_RULES.callRests : rests)).includes(tune);
+  const openings = first.filter(rested), any = lines.filter(rested);
   const call = openings.filter((l) => l.tune === manner.call);
-  const borrowed = heardFrom.filter((l) => l.line === 0);
+  const lent = heardFrom.filter(rested), coming = lent.filter((l) => l.exact === true), borrowed = lent.filter((l) => l.line === 0 && l.exact !== true);
   // asked once for each figure: another try would make every tune that hardly fits rarer still
+  if (coming.length > 0 && random.chance(FIGURE_RULES.comes)) {
+    // where its beginning does not fit the chord, another of its lines may
+    for (let i = 0; i < TRIES / 16; i++) yield i < 2 ? coming.find((l) => l.line === 0) ?? coming[0]! : random.pick(coming);
+  }
   if (borrowed.length > 0 && random.chance(FIGURE_RULES.borrows)) for (let i = 0; i < TRIES / 16; i++) yield random.pick(borrowed);
-  for (let i = 0; i < TRIES; i++) yield random.pick(i > TRIES / 2 ? lines : call.length > 0 && random.chance(FIGURE_RULES.call) ? call : openings);
+  for (let i = 0; i < TRIES; i++) yield random.pick(i > TRIES / 2 ? any : call.length > 0 && random.chance(FIGURE_RULES.call) ? call : openings);
 }
 
 /**
@@ -413,10 +548,10 @@ function* tries({ sayings: { lines }, heardFrom = [], manner, after }: FigureReq
  * as this one's tunes do, or null where that does not fit. Its own tune is only put off: the next phrase goes on from where it was.
  */
 function answer(request: FigureRequest, scale: readonly number[], random: Random): Figure | null {
-  const { answers, after, manner } = request;
-  if (!answers || answers.length < FIGURE_RULES.fewest || !random.chance(FIGURE_RULES.answer)) return null;
-  const line: Line = { tune: after?.tune ?? manner.call, line: after?.line ?? -1, notes: answers.map(({ at, len, midi }) => ({ at, len, half: midi, step: 0 })) };
-  for (let i = 0; i < TRIES / 16; i++) {
+  const { answers, asked = false, after, manner } = request;
+  if (!answers || answers.length < FIGURE_RULES.fewest || !(asked || random.chance(FIGURE_RULES.answer))) return null;
+  const line: Line = { tune: after?.tune ?? manner.call, line: after?.line ?? -1, notes: answers.map(({ at, len, midi }) => ({ at: at - answers[0]!.at, len, half: midi, step: 0 })) };
+  for (let i = 0; i < TRIES / (asked ? 4 : 16); i++) {
     const figure = say(line, 'answer', request, scale, random);
     if (figure) return figure;
   }
@@ -429,18 +564,20 @@ export function makeFigure(request: FigureRequest, random: Random): Figure | nul
   const recent = new Set(request.heard.slice(-FIGURE_RULES.forget));
   const unfit = new Set<Line>();
   // one so short that a silence would follow it, or far from where the last one ended, is played only where nothing better fits
-  const runsOn = ({ notes, first }: Figure) =>
-    request.seconds - Math.max(...notes.map((n) => n.at + n.length)) <= FIGURE_RULES.breath && (!request.after || Math.abs(first - request.after.midi) <= FIGURE_RULES.near);
+  const runsOn = ({ melody, first }: Figure) =>
+    request.seconds - Math.max(...melody.map((n) => n.at + n.length)) <= FIGURE_RULES.breath && (!request.after || Math.abs(first - request.after.midi) <= FIGURE_RULES.near);
   const taken = answer(request, scale, random);
   if (taken && !recent.has(taken.said) && runsOn(taken)) return taken;
+  const left: { lines: number } = { lines: FIGURE_RULES.lines };
   let spare: Figure | null = null;
   for (const line of tries(request, random)) {
     // a line that does not fit as it is may fit in part, or with new notes
     const borrowed = request.heardFrom?.includes(line) === true;
     const develop = unfit.has(line) || (!borrowed && random.chance(between(FIGURE_RULES.develop, request.manner.wander)));
     // somebody else's tune is known again by its beginning, never by its rhythm with other notes
-    const way: Way = !develop ? 'whole' : borrowed ? 'head' : random.chance(FIGURE_RULES.fresh) ? 'new' : random.chance(0.5) ? 'head' : 'twice';
-    const figure = say(line, way, request, scale, random);
+    const anew = request.cells && left.lines === 0 ? 0 : request.cells && !unfit.has(line) ? FIGURE_RULES.improvises : FIGURE_RULES.fresh;
+    const way: Way = !develop ? 'whole' : borrowed ? 'head' : random.chance(anew) ? 'new' : random.chance(0.5) ? 'head' : 'twice';
+    const figure = way === 'new' && request.cells ? improvised(request.cells, line, request, scale, left, random) : say(line, way, request, scale, random);
     if (figure && !recent.has(figure.said)) {
       if (runsOn(figure)) return figure;
       spare ??= figure;

@@ -1,6 +1,7 @@
-import { C } from '../pixel/palette';
+import type { NotePalette } from '../../../core/layout/noteColours';
+import { C, NOTE_PALETTE_ART } from '../pixel/palette';
 import { smoothPath, type Pt } from '../staff/glyphs';
-import { arc, ellipse, line, loop, polygon, pt, rect, text, type SharpIcon, type SharpPart } from './shapes';
+import { arc, ellipse, line, loop, polygon, pt, rect, scaleParts, text, type SharpIcon, type SharpPart } from './shapes';
 
 /**
  * The practice screen's, the score screens' and the trainers' button icons as sharp shapes (d338), in the one flat set of
@@ -15,11 +16,26 @@ const G = C.gold;
 const LINE = 1.1;
 /** A thin line: a staff line, a line of writing. */
 const THIN = 0.9;
+/**
+ * A shape as wide as its half widths say on both sides of a straight axis, from `at` along `towards` (radians): each step is
+ * how far along the axis and how far out to a side, joined by smooth curves.
+ */
+function turned(at: Pt, towards: number, steps: readonly (readonly [number, number])[]): Pt[] {
+  const [dx, dy] = [Math.cos(towards), Math.sin(towards)];
+  const side = smoothPath(steps.map(([along, out]) => pt(along, out)), 6);
+  const place = (along: number, out: number) => pt(at.x + along * dx - out * dy, at.y + along * dy + out * dx);
+  return [...side.map((p) => place(p.x, p.y)), ...side.map((p) => place(p.x, -p.y)).reverse()];
+}
+const GUITAR_TAIL = pt(1.2, 8.8), GUITAR_LEAN = -0.25 * Math.PI;
+/** A guitar lying aslant: the body of one piece with its waist, the sound hole and the bridge cut out of it, a thin neck and the head. */
 const GUITAR: readonly SharpPart[] = [
-  ellipse(3, 7, 2.3, 2.2, { stroke: W, width: 1.4 }),
-  ellipse(5.1, 5.1, 1.7, 1.6, { fill: W }),
-  line([pt(5.2, 5), pt(8.4, 1.6)], 1.3, W, 'butt'),
-  line([pt(7.9, 0.7), pt(9.4, 2.1)], 1.5, W, 'butt'),
+  {
+    kind: 'polygon', fill: W,
+    points: turned(GUITAR_TAIL, GUITAR_LEAN, [[0, 0], [0.15, 1.5], [1, 2.55], [2.3, 2.7], [3.6, 2.2], [4.5, 1.75], [5.4, 1.95], [6.4, 2], [7.2, 1.4], [7.5, 0]]),
+    holes: [turned(GUITAR_TAIL, GUITAR_LEAN, [[4.1, 0], [4.35, 0.75], [5, 1], [5.65, 0.75], [5.9, 0]]), turned(GUITAR_TAIL, GUITAR_LEAN, [[1.5, 0], [1.5, 1.3], [2.2, 1.3], [2.2, 0]])],
+  },
+  line([pt(6.2, 3.8), pt(8.6, 1.4)], 1, W, 'butt'),
+  line([pt(8.2, 1.8), pt(9.4, 0.6)], 1.7, W, 'butt'),
 ];
 
 type Parts = SharpPart[];
@@ -36,6 +52,12 @@ export const quarterNote = (cx: number, cy: number, top: number, colour: number 
   line([pt(cx + rx - 0.45, cy - 0.2), pt(cx + rx - 0.45, top)], 0.9, colour, 'butt'),
 ];
 
+/** The four colours of a note palette as patches, as the pixel icon has them (`toolArt.ts`). */
+function patches(palette: NotePalette): SharpIcon {
+  const { right, retried, mistimed, wrong } = NOTE_PALETTE_ART[palette];
+  return icon(13, 10, [rect(0, 0, 13, 10, C.cream, 1), rect(1, 1, 5, 3.5, right, 0.6), rect(7, 1, 5, 3.5, retried, 0.6), rect(1, 5.5, 5, 3.5, mistimed, 0.6), rect(7, 5.5, 5, 3.5, wrong, 0.6)]);
+}
+
 /** An arrow along a row from x0 to its tip at x1, its head `half` high each way. */
 const arrowRight = (x0: number, x1: number, y: number, half: number, colour: number = W): Parts => [
   line([pt(x0, y), pt(x1 - half, y)], LINE, colour, 'butt'),
@@ -50,6 +72,9 @@ const repeatLoop = (): Parts => [
   line(smoothPath([pt(6.8, 7.2), pt(2.6, 7.2), pt(0.8, 5.3), pt(0.8, 2.7), pt(2.6, 0.9), pt(8.2, 0.9), pt(10.2, 2.3), pt(10.5, 3.9)], 6), LINE, W),
   polygon([pt(8, 3.7), pt(13, 3.7), pt(10.5, 6.8)], W),
 ];
+
+/** Rising bars, `level` of the five at their height and the rest a stub. */
+const volume = (level: number): Parts => [0, 1, 2, 3, 4].map((i) => { const h = i < level ? 2 + 2 * i : 1; return rect(2.55 * i, 10 - h, 1.8, h, W, 0.3); });
 
 /** The hourglass of Wait and of the deadline, its glass between two plates. */
 const hourglass = (width: number, height: number, sand: number): Parts => {
@@ -68,7 +93,7 @@ const runningNote = (noteColour: number, arrowY: number, height: number): Parts 
 ];
 
 /** An open hand seen from above, palm down, its thumb on the left. */
-const handRight = (): Parts => [
+export const handRight = (): Parts => [
   ...[3.5, 5.5, 7.5].map((x) => line([pt(x, 0.7), pt(x, 5)], 1.25, W)),
   line([pt(9.35, 1.7), pt(9.35, 5)], 1.2, W),
   line([pt(1.1, 3.6), pt(2.4, 6.4)], 1.25, W),
@@ -115,6 +140,16 @@ const pageDown = (): Parts => [rect(3, 0, 3, 4, W), polygon([pt(0, 3.2), pt(9, 3
 /** The three voices of a chord from column `x`, `w` long, in a picture of how a backing is played. */
 const chordAt = (x: number, w: number): Parts => [0, 2.5, 5].map((y) => rect(x, y, w, 1.3, W, 0.5));
 
+/** The picture of `barsAgainIcon` by its id: the loop, and under it the bars' numbers, smaller when they are long; null for any other id. */
+export function barsAgainPicture(id: string): SharpIcon | null {
+  const bars = /^tool\.barsAgain\.(\d+(?:-\d+)?)$/.exec(id)?.[1];
+  if (bars === undefined) return null;
+  return icon(18, 14, [...scaleParts(repeatLoop(), 1, pt(0, 0), pt(3, 0)), letter(bars, 9, 9, Math.min(4.8, 20 / bars.length))]);
+}
+
+/** The open ring of the letter C, from its lower end round the left to its upper end. */
+const NAME_ARC = [0.25 * Math.PI, 1.75 * Math.PI] as const;
+
 export const PRACTICE_ICON_SHAPES: Readonly<Record<string, () => SharpIcon>> = {
   // the play modes (core_01): Wait's hourglass, Tempo's running note, the note under a fermata that waits, the gold first note
   'tool.wait': () => icon(7, 7, hourglass(7, 7, W)),
@@ -146,6 +181,13 @@ export const PRACTICE_ICON_SHAPES: Readonly<Record<string, () => SharpIcon>> = {
     ellipse(3, 5.8, 1.5, 1.1, { fill: W }),
   ]),
   'tool.noteNamesOn': () => icon(10, 10, [...quarterNote(2.1, 8.4, 0), letter('C', 8.25, 5.2, 4.2)]),
+  // how strong the reading helps stand: the name's stroke thick, thin or in dots
+  'tool.helpFull': () => icon(11, 9, [...quarterNote(2.1, 7.5, 0), arc(8.5, 5.9, 1.7, ...NAME_ARC, 1.6, W)]),
+  'tool.helpSoft': () => icon(11, 9, [...quarterNote(2.1, 7.5, 0), arc(8.5, 5.9, 1.9, ...NAME_ARC, 0.7, W)]),
+  'tool.helpFaint': () => icon(11, 9, [...quarterNote(2.1, 7.5, 0), ...[0, 1, 2, 3, 4].map((i) => {
+    const at = NAME_ARC[0] + ((NAME_ARC[1] - NAME_ARC[0]) * i) / 4;
+    return ellipse(8.5 + 1.95 * Math.cos(at), 5.9 + 1.95 * Math.sin(at), 0.42, 0.42, { fill: W });
+  })]),
   // three fingers in skin with their numbers, outlined in ink
   'tool.fingers': () => icon(13, 10, [
     rect(0, 0.2, 13, 9.8, K, 1.6),
@@ -194,7 +236,8 @@ export const PRACTICE_ICON_SHAPES: Readonly<Record<string, () => SharpIcon>> = {
     line([pt(0.5, 1.3), pt(1.5, 0.5), pt(1.5, 4.5)], THIN, W), line([pt(0.5, 4.5), pt(2.6, 4.5)], THIN, W, 'butt'),
     line([pt(4.1, 1.2), pt(4.8, 0.55), pt(5.8, 0.55), pt(6.4, 1.3), pt(6.1, 2.2), pt(4.4, 4.45), pt(6.55, 4.45)], THIN, W),
   ]),
-  'tool.scoreColour': () => icon(9, 3, [rect(0, 0, 3, 3, W, 0.5), rect(4, 0, 1, 3, W), rect(6, 0, 3, 3, G, 0.5)]),
+  'tool.scoreColour': () => icon(9, 3, [rect(0, 0, 3, 3, C.leafLight, 0.5), rect(4, 0, 1, 3, W), rect(6, 0, 3, 3, G, 0.5)]),
+  'tool.notes.standard': () => patches('standard'), 'tool.notes.redGreen': () => patches('redGreen'), 'tool.notes.blueYellow': () => patches('blueYellow'), 'tool.notes.lightDark': () => patches('lightDark'),
   'tool.scoreNumber': () => icon(5, 5, [letter('9', 2.5, 0, 5)]),
   'tool.markers': () => icon(10, 7, [ellipse(4, 3.5, 3.5, 3, { stroke: W, width: 1 }), ellipse(4, 3.5, 1.7, 1.15, { fill: W })]),
   'tool.keyLight': () => icon(13, 10, keyAndBulb(false)),
@@ -216,8 +259,17 @@ export const PRACTICE_ICON_SHAPES: Readonly<Record<string, () => SharpIcon>> = {
   ]),
   'tool.guitar': () => icon(10, 10, [...GUITAR]),
   // the same guitar, sounding: the song's band
-  'tool.band': () => icon(14, 10, [...GUITAR, arc(8.4, 5.5, 2, -0.3 * Math.PI, 0.3 * Math.PI, THIN, W), arc(8.4, 5.5, 4.4, -0.3 * Math.PI, 0.3 * Math.PI, THIN, W)]),
+  'tool.band': () => icon(14, 10, [...GUITAR, arc(5, 5, 5, -0.06 * Math.PI, 0.24 * Math.PI, LINE, W), arc(5, 5, 7.7, -0.06 * Math.PI, 0.18 * Math.PI, LINE, W)]),
+  // the band goes after the student's note, which is gold (ft_1_83 rule 7, step 3)
+  'tool.bandFollows': () => icon(20, 10, [...GUITAR, ...arrowRight(10.2, 14.4, 6.5, 1.8), ...quarterNote(16.6, 8.4, 0, G, { rx: 2.2 })]),
+  // the same, after the student's chord (step 4)
+  'tool.bandChords': () => icon(20, 10, [...GUITAR, ...arrowRight(10.2, 14.4, 6.5, 1.8), ...quarterNote(16.6, 8.7, 0, G, { rx: 2.1, ry: 1.2 }), ...quarterNote(16.6, 5.8, 0, G, { rx: 2.1, ry: 1.2 }), ...quarterNote(16.6, 2.9, 0, G, { rx: 2.1, ry: 1.2 })]),
   'tool.pianoKeys': () => icon(11, 9, [loop([pt(0.5, 0.5), pt(10.5, 0.5), pt(10.5, 8.5), pt(0.5, 8.5)], 1, W), column(3.4, 4.5, 7.5, 0.8), column(6.6, 4.5, 7.5, 0.8), rect(2.8, 0.5, 2.1, 4.6, W, 0.3), rect(6.1, 0.5, 2.1, 4.6, W, 0.3)]),
+  'tool.volume1': () => icon(12, 10, volume(1)),
+  'tool.volume2': () => icon(12, 10, volume(2)),
+  'tool.volume3': () => icon(12, 10, volume(3)),
+  'tool.volume4': () => icon(12, 10, volume(4)),
+  'tool.volume5': () => icon(12, 10, volume(5)),
   'tool.chordLine': () => icon(11, 10, [letter('C7', 5.5, 0, 6), ...lines(11, [7, 9])]),
   'tool.halves': () => icon(13, 8, [loop([pt(0.5, 0.5), pt(12.5, 0.5), pt(12.5, 7.5), pt(0.5, 7.5)], 1, W), column(6.5, 1, 7, 1)]),
   // two beamed eighths over their lengths: long, short
@@ -227,8 +279,19 @@ export const PRACTICE_ICON_SHAPES: Readonly<Record<string, () => SharpIcon>> = {
   'tool.feelTurns': () => icon(12, 9, [...chordAt(3.6, 2), ...chordAt(9.6, 2), rect(0.4, 7.5, 2, 1.3, G, 0.5), rect(6.4, 7.5, 2, 1.3, G, 0.5)]),
   'tool.feelBroken': () => icon(12, 9, [rect(0.4, 7.5, 2, 1.3, G, 0.5), rect(3.4, 5, 2, 1.3, W, 0.5), rect(6.4, 2.5, 2, 1.3, W, 0.5), rect(9.4, 0, 2, 1.3, W, 0.5)]),
   'tool.feelPompe': () => icon(12, 9, [...chordAt(0.4, 1.1), ...chordAt(3.2, 2), ...chordAt(6.4, 1.1), ...chordAt(9.2, 2), rect(0.4, 7.5, 2, 1.3, G, 0.5), rect(6.4, 7.5, 2, 1.3, G, 0.5)]),
+  // hard strokes in three, three and two, light ones between, over the bass
+  'tool.feelStyle': () => icon(12, 9, [...[0.4, 4.8, 9.2].map((x) => rect(x, 0.2, 1.8, 5, W, 0.5)), ...[3, 7.4].map((x) => rect(x, 2.6, 1, 2.6, W, 0.4)), rect(0.4, 7.5, 3.4, 1.3, G, 0.5), rect(4.8, 7.5, 3.4, 1.3, G, 0.5), rect(9.2, 7.5, 2.4, 1.3, G, 0.5)]),
   'tool.feelWalk': () => icon(12, 9, [rect(0.4, 7.7, 2, 1.3, G, 0.5), rect(3.4, 6, 2, 1.3, G, 0.5), rect(6.4, 4.3, 2, 1.3, G, 0.5), rect(9.4, 2.6, 2, 1.3, G, 0.5), rect(3.4, 0.2, 2, 1.3, W, 0.5), rect(9.4, 0.2, 2, 1.3, W, 0.5)]),
   'tool.trade': () => icon(12, 10, [line([pt(0.4, 2.3), pt(9, 2.3)], 1.4, G, 'butt'), polygon([pt(8, 0), pt(12, 2.3), pt(8, 4.6)], G), line([pt(3, 7.7), pt(11.6, 7.7)], 1.4, W, 'butt'), polygon([pt(4, 5.4), pt(0, 7.7), pt(4, 10)], W)]),
+  // a saxophone: mouthpiece and neck, the body growing wider down to its bow, the bell turned up and flared, two keys beside it
+  'tool.saxophone': () => icon(10, 10, [
+    line(smoothPath([pt(0.6, 1.9), pt(1.7, 1.1), pt(3, 0.75), pt(3.8, 1.3), pt(4.05, 2.6)], 5), 1.1, W),
+    polygon(smoothPath([
+      pt(3.5, 2.4), pt(3.35, 4.6), pt(3.2, 6.8), pt(3.5, 8.6), pt(5, 9.8), pt(7, 9.6), pt(8.3, 8.2), pt(8.7, 6), pt(9, 4.4), pt(9.9, 3.1),
+      pt(8.2, 3.3), pt(6.2, 3.1), pt(6.9, 4.5), pt(6.75, 6.2), pt(6.2, 7), pt(5.6, 6.8), pt(5.2, 5.2), pt(4.6, 2.4), pt(3.5, 2.4),
+    ], 4), W),
+    ellipse(1.9, 4.6, 0.75, 0.75, { fill: G }), ellipse(1.7, 6.9, 0.75, 0.75, { fill: G }),
+  ]),
   'tool.slower': () => icon(10, 2, [rect(0, 0, 10, 2, W, 0.4)]),
   'tool.faster': () => icon(10, 10, [rect(4, 0, 2, 10, W, 0.4), rect(0, 4, 10, 2, W, 0.4)]),
   'tool.pageDown': () => icon(9, 8, pageDown()),

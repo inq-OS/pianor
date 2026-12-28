@@ -47,6 +47,7 @@
     }
   ],
   "chords": "G | G C | G | G:3 D:1 | Em | Em:3 Am:1 | D | D | G | Am | Em | Em C | G | D C | G | G",
+  "kind": "quiet",
   "styles": [
     "folk"
   ],

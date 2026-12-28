@@ -59,7 +59,7 @@ export interface PieceJourneyOptions {
   readonly days: number;
   /** The share of the piece that comes right at first sight, the middle learner's (default `firstSight`): low is a piece above their level. */
   readonly firstSight?: number;
-  /** Whether a note missed again is looped (ft_1_32 rule 24), as the game does; false leaves the loop out, to hold it against. Default true. */
+  /** Whether the loops of what will not come are played (ft_1_32 rules 24 and 26, ft_1_64 rule 19), as the game does; false leaves them out, to hold it against. Default true. */
   readonly noteLoop?: boolean;
   /** Per written bar, how much less often it comes right when new (`LearnerOptions.harder`): planted, never read off the game's own difficulty score. */
   readonly harder?: readonly number[];

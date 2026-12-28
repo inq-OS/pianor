@@ -1,0 +1,51 @@
+{
+  "id": "toreador-song",
+  "title": "Toreador Song",
+  "titles": {
+    "et": "Toreadoori laul"
+  },
+  "composer": "Georges Bizet",
+  "level": 7,
+  "unlockLevel": 5,
+  "status": "approved",
+  "hands": [
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The march",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "A quiet look around",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "The march again",
+      "bars": [
+        9,
+        12
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "f-major",
+    "dotted-eighth",
+    "loud-and-soft",
+    "left-hand"
+  ],
+  "source": "Georges Bizet (1838-1875), Carmen (1875), the refrain of the Toreador Song, set for the left hand alone, public domain; the return with its last bar and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

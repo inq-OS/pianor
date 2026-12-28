@@ -50,9 +50,29 @@ export interface LineArea extends Size {
 
 const SENTENCE_END = /(?<=[.!?…])\s+/u;
 
+/** How much narrower each try of `withoutLoneWord` wraps, and the narrowest it goes, as a share of the width. */
+const NARROWER = { step: 4, least: 0.5 } as const;
+
+/**
+ * `text` wrapped to `width`; when it takes more than one page and the last holds a single word, wrapped as little narrower
+ * as gives that page more words on the same number of rows (as it was where no width does).
+ */
+function withoutLoneWord(text: string, wrap: (text: string, width: number) => string[], width: number, rows: number): string[] {
+  const usual = wrap(text, width);
+  const lone = (wrapped: readonly string[]) => wrapped.length > rows && wrapped.length % rows === 1 % rows && !wrapped[wrapped.length - 1]!.includes(' ');
+  if (!lone(usual)) return usual;
+  for (let w = width - NARROWER.step; w >= width * NARROWER.least; w -= NARROWER.step) {
+    const tried = wrap(text, w);
+    if (tried.length > usual.length) break;
+    if (!lone(tried)) return tried;
+  }
+  return usual;
+}
+
 /**
  * A spoken line in pages, each its wrapped rows (at most `rows`): sentences are kept together on a page while they fit,
- * a sentence too long for one page is cut between rows. `wrap` is the game font's (`font.ts`), so this stays pure.
+ * a sentence too long for one page is cut between rows, wrapped narrower where that keeps the last page from holding one
+ * word alone. `wrap` is the game font's (`font.ts`), so this stays pure.
  */
 export function talkPages(text: string, wrap: (text: string, width: number) => string[], width: number = TALK.lineWidth, rows: number = TALK.lineRows): string[][] {
   const sentences = text.trim().split(SENTENCE_END).filter((s) => s !== '');
@@ -62,7 +82,7 @@ export function talkPages(text: string, wrap: (text: string, width: number) => s
     if (page === '') return;
     // a page's sentences each on their own row when each fits one (no word left alone on a row), else wrapped as one text
     const own = page.split(SENTENCE_END).map((one) => wrap(one, width));
-    const wrapped = own.length > 1 && own.every((r) => r.length === 1) && own.length <= rows ? own.flat() : wrap(page, width);
+    const wrapped = own.length > 1 && own.every((r) => r.length === 1) && own.length <= rows ? own.flat() : withoutLoneWord(page, wrap, width, rows);
     for (let at = 0; at < wrapped.length; at += rows) pages.push(wrapped.slice(at, at + rows));
     page = '';
   };

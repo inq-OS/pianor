@@ -55,6 +55,13 @@ describe('a round of the Mend quest (ft_1_68 rule 6)', () => {
     for (const step of ['heard', 'two', 'bar'] as const) expect(rounds(one, step).every((r) => r.fallen.length === 0)).toBe(true);
   });
 
+  it('ft_1_68.AC7 a fallen note carries no hairpin of its bars', () => {
+    const swelling = { ...one, directions: [{ track: 'rh', kind: 'crescendo' as const, startTick: 0, endTick: one.bars.at(-1)!.endTick }] };
+    const round = rounds(swelling, 'far')[0]!;
+    expect(round.written.directions).toHaveLength(1);
+    expect(fallenChart(round, round.fallen[0]!).directions).toBeUndefined();
+  });
+
   it('ft_1_68.AC7 neither the height nor the place of a fallen note tells which is the missing one', () => {
     for (const step of ['far', 'near'] as const) {
       const height = [0, 0, 0], place = [0, 0, 0];
@@ -117,9 +124,9 @@ describe('a round of the Mend quest (ft_1_68 rule 6)', () => {
   it('is the same for the same seed, and never asks the gap of the round before', () => {
     let last = mendRound(one, 'heard', 'a')!.gap;
     for (const seed of seeds) {
-      const round = mendRound(one, 'heard', seed, last)!;
+      const round = mendRound(one, 'heard', seed, { last })!;
       expect(round.gap).not.toBe(last);
-      expect(mendRound(one, 'heard', seed, last)).toEqual(round);
+      expect(mendRound(one, 'heard', seed, { last })).toEqual(round);
       last = round.gap;
     }
   });

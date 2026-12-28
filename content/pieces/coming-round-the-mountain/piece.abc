@@ -1,0 +1,15 @@
+X:364
+T:She'll Be Coming Round the Mountain
+M:4/4
+L:1/4
+Q:1/4=132
+K:C
+% A train song: the left hand is the wheels, and it whistles twice when the tune stands still.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!mf!!2!G!3!A | !5!cccc | !3!A!2!G!1!E!2!G | !5!c4- | c2 !1!c!2!d | !3!eeee | !5!ggg!3!e | !2!d4- | d2 !5!g!4!f |
+!f!!3!e2 e2 | !2!d!1!c3 | c2 c2 | !4!ff2f | !3!e2 e2 | !2!dddd | !1!c4- | c2 |]
+V:LH
+z2 | !5!C,!1!G,C,G, | !5!C,!1!G,C,G, | !5!C,!1!G,C,G, | [!3!E,!1!G,][E,G,] z2 | !5!C,!1!G,C,G, | !5!C,!1!G,C,G, | !4!D,!1!G,D,G, | [!2!F,!1!G,][F,G,] z2 |
+!5!C,!1!G,C,G, | !5!C,!1!G,C,G, | !5!C,!1!A,C,A, | C,A,C,A, | !5!C,!1!G,C,G, | !4!D,!1!G,D,G, | !5!C,!3!E,!1!G,!3!E, | [!3!E,!1!G,] !5!C, |]

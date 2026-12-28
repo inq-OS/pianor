@@ -1,5 +1,6 @@
 import { KEY_BASH_LIMIT, KeyBashGuard } from '../../core/judge/keyBash';
 import type { KeyboardInput } from '../../io/keyboard';
+import { PixelScene } from '../ui/pixel/PixelScene';
 import { openOverlay } from '../scenes';
 
 /**
@@ -23,4 +24,6 @@ export function watchKeyBash(scene: Phaser.Scene, keyboard: KeyboardInput, out: 
     });
   });
   scene.events.once('shutdown', unsubscribe);
+  // the same stop as the notes of the piano's keys come up (ft_1_90 rule 11)
+  if (scene instanceof PixelScene && !scene.goesByKeys) scene.playsPiano(on);
 }

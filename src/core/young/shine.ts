@@ -28,10 +28,10 @@ export function youngFeedbackOf(young: YoungPlayer | undefined): YoungFeedback {
  * game already has), so the same sound means "well done" wherever it is heard.
  */
 export const SHIMMER: EffectId = 'prize';
-/** A clean tune of the colour row ends with a step up that comes to rest (ft_1_42's `cashInPaid`). `AX-3 provisional.` TODO(R2) in ft_1_61. */
+/** A clean tune of the colour row ends with a step up that comes to rest (ft_1_42's `cashInPaid`). `AX-3 provisional.` */
 export const CLEAN_TUNE: EffectId = 'cashInPaid';
 
-/** `AX-3 provisional:` how long a shine's burst of light lasts (ms); after it the note keeps a small glint. TODO(R2) in ft_1_61. */
+/** `AX-3 provisional:` how long a shine's burst of light lasts (ms); after it the note keeps a small glint. */
 export const SHINE_MS = 700;
 
 /** How far a shine's burst has gone, 0 to 1, `sinceMs` after the note shone; null before it shone, 1 once over (the glint stays). */
@@ -50,14 +50,14 @@ export function glowOf(state: 'pending' | 'correct' | 'retried' | 'wrong'): Note
 
 /**
  * `AX-3 provisional:` a chord's notes are judged one by one, a few ms apart: one shimmer for them all, the first, and no
- * other within this many ms. TODO(R2) in ft_1_61.
+ * other within this many ms.
  */
 export const SHIMMER_GAP_MS = 150;
 
 /** Whether a shimmer is due at `nowMs`, after the last one at `lastMs` (null: none yet). */
 export const shimmerDue = (lastMs: number | null, nowMs: number): boolean => lastMs === null || nowMs - lastMs >= SHIMMER_GAP_MS;
 
-/** `AX-3 provisional:` a clean tune of the colour row shines once more, dot after dot, this many ms apart. TODO(R2) in ft_1_61. */
+/** `AX-3 provisional:` a clean tune of the colour row shines once more, dot after dot, this many ms apart. */
 export const SWEEP_STEP_MS = 110;
 
 /** The shine of dot `index` in the sweep of a clean tune that ended `sinceMs` ago: as `shinePhase`, the dot's turn delayed by its place. */

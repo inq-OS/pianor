@@ -59,14 +59,17 @@ export function touchRoomAbove(size: number): number {
 
 /**
  * The band of held share each touch asks, as drawn (legato drawn to the bar's end), in a slot of `slotMs`: at speed the gaps
- * the ear needs (`portatoGapMs`, `legatoGapMs`) end a band sooner, as the judge ends it (`touchOf`).
+ * the ear needs (`portatoGapMs`, `legatoGapMs`) end a band sooner, and at a slow pace a staccato's begins sooner (`staccatoMs`),
+ * as the judge has them (`judgeTouch`). With no slot known the bands are the plain shares.
  */
 export function touchBand(touch: Touch, rules: TouchRules = TOUCH_RULES, slotMs = Infinity): { from: number; to: number } {
   const legato = Math.max(rules.portatoFrom, Math.min(rules.legatoFrom, 1 - rules.legatoGapMs / slotMs));
   const tenuto = Math.max(rules.portatoFrom, Math.min(rules.tenutoFrom, legato, 1 - rules.portatoGapMs / slotMs));
+  // it overlaps the staccatissimo's: a quick tap in a slow tune is right for either
+  const staccato = Number.isFinite(slotMs) ? Math.min(rules.staccatoFrom, rules.staccatoMs / slotMs) : rules.staccatoFrom;
   switch (touch) {
     case 'staccatissimo': return { from: 0, to: rules.staccatoFrom };
-    case 'staccato': return { from: rules.staccatoFrom, to: rules.portatoFrom };
+    case 'staccato': return { from: staccato, to: rules.portatoFrom };
     case 'portato': return { from: rules.portatoFrom, to: tenuto };
     case 'tenuto': return { from: tenuto, to: legato };
     case 'legato': return { from: legato, to: 1 };

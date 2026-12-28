@@ -1,4 +1,5 @@
-import pieceFiles, { omittedIds } from 'virtual:pieces';
+import pieceFiles, { bookNumbers, omittedIds } from 'virtual:pieces';
+import { ORIGINAL_BOOKS } from './originalBooks';
 import type { PieceCatalogueSources } from './pieceCatalogue';
 
 export type { Piece } from './pieceList';
@@ -11,10 +12,10 @@ const devModules: Record<string, unknown> = import.meta.env.DEV
   ? import.meta.glob('../../content/dev/charts/*.chart.json', { eager: true, import: 'default' })
   : {};
 
-/** What this build ships: the compiled pieces, the ids of the ones it left out and the dev samples (for `PieceCatalogue`). */
-export function bundledPieceSources(): Pick<PieceCatalogueSources, 'files' | 'omittedIds' | 'devCharts'> {
+/** What this build ships: the compiled pieces, the old books' numbers, the ids of the ones it left out and the dev samples (for `PieceCatalogue`). */
+export function bundledPieceSources(): Pick<PieceCatalogueSources, 'files' | 'numbers' | 'shelf' | 'omittedIds' | 'devCharts'> {
   const devCharts = Object.entries(devModules).sort(([a], [b]) => a.localeCompare(b)).map(([, raw]) => raw);
-  return { files: pieceFiles, omittedIds, devCharts };
+  return { files: pieceFiles, numbers: bookNumbers, shelf: ORIGINAL_BOOKS.map((b) => b.id), omittedIds, devCharts };
 }
 
 /** The end-to-end tests' own songs (`tests/fixtures/e2e/songs`), in the tests' bundle only (`VITE_PIANOR_E2E`, playwright.config.ts). */

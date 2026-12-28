@@ -131,4 +131,11 @@ describe('assignments (core_16 rule 6)', () => {
     expect(roadPlanIds(c, mia, '1998-11-01')).toEqual([DEFAULT_PLAN_ID, 'lesson-book']);
     expect(roadPlanIds(c, mia, '1998-11-10')).toEqual([DEFAULT_PLAN_ID, 'lesson-book', 'steps']);
   });
+
+  it('a plan of the teacher\'s own given with an opening day is on the road from that day, one kept without an assignment at once', () => {
+    const own = { plans: [{ plan: 'my-plan', own: { ...steps, id: 'my-plan' } }], assignments: [{ plan: 'my-plan', players: ['p-1'], opens: '1998-11-10' }] };
+    expect(roadPlanIds(own, mia, '1998-11-09')).toEqual([DEFAULT_PLAN_ID]);
+    expect(roadPlanIds(own, mia, '1998-11-10')).toEqual([DEFAULT_PLAN_ID, 'my-plan']);
+    expect(roadPlanIds({ plans: own.plans }, mia, '1998-11-09')).toEqual([DEFAULT_PLAN_ID, 'my-plan']);
+  });
 });

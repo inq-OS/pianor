@@ -38,6 +38,7 @@ describe('the topics of a trainer\'s setting (core_14 rule 2)', () => {
     expect(topicsOf({ kind: 'intervals', widest: 2 })).toEqual(['Q3', 'B7', 'F1']);
     expect(topicsOf({ kind: 'rhythm' })).toEqual(['Q3', 'C2']);
     expect(topicsOf({ kind: 'staves' })).toEqual(['Q3', 'B4']);
+    expect(topicsOf({ kind: 'style', style: 'manouche' })).toEqual(['Q3', 'C16', 'D3']);
     expect(topicsOf({ kind: 'key', fifths: 2, chromatic: false })).toEqual(['Q3', 'E3']);
     expect(topicsOf({ kind: 'key', fifths: -1, chromatic: true })).toEqual(['Q3', 'E4', 'D3']);
     expect(topicsOf({ kind: 'key', fifths: 0, chromatic: false })).toEqual(['Q3']);

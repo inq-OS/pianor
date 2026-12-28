@@ -1,13 +1,16 @@
 import { bandMembers } from '../core/band/persuade';
-import { firstPrintedBar } from '../core/chart';
+import { printedNumbers } from '../core/chart';
 import { playsSongs } from '../core/young/youngPlayer';
 import { conceptRowsLayout } from '../core/layout/conceptRows';
 import { ART_DETAIL } from '../core/layout/frame';
 import { FOCUS_LAYOUT, type FocusLayout } from '../core/layout/focus';
+import { MARK } from '../core/text/marks';
 import { strings, t, type StringKey as TextKey } from '../core/text/strings';
 import { ROOM_OBJECTS, roomPlan, type RoomObject } from '../core/layout/room';
 import { rectCentre, rectRight, type Rect } from '../core/layout/rect';
-import { PixelBar, PixelButton, PixelImage, PixelText } from './ui/pixel/PixelObjects';
+import { windowButton } from '../core/layout/roomWindow';
+import { PixelBar, PixelButton, PixelImage, PixelText, type RgbaArt } from './ui/pixel/PixelObjects';
+import { studentFace } from './ui/pixel/studentArt';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { panelBitmap } from './ui/pixel/frames';
 import { C, PALETTE } from './ui/pixel/palette';
@@ -19,24 +22,37 @@ import { keepRoom, roomLeft, type RoomErrands, type RoomShown } from './room/roo
 import { playerStats } from '../core/progression/playerStats';
 import { SKILL_AXES } from '../core/progression/skillChart';
 import { skillOfLadder, type Skill } from '../core/progression/skillLevels';
+import { StaffView } from './ui/staff/StaffView';
+import { layoutInRect } from '../core/layout/staffSettings';
+import { staffSpaceLimits } from '../core/layout/canvasSize';
+import { levelAhead, levelExample, type LevelExample } from '../core/piece/levelExample';
+import type { LadderRow } from '../core/concepts';
+import { LEVEL_LADDERS } from './profile/ladders';
+import { ListenAlong } from './practice/ListenAlong';
 import { ladderDots, symbolBitmap } from './ui/pixel/skillArt';
 import type { CornerSymbol } from './ui/pixel/cornerArt';
-import type { ToolbarItem } from './ui/pixel/PixelScene';
-import { backpackOf } from './adventure/backpack';
+import type { PianoPlay, PianoTarget } from './ui/piano/PianoNavigator';
+import { heldAgain } from './ui/pixel/heldPress';
+import { pressPlace, type ToolbarItem } from './ui/pixel/PixelScene';
+import { backpackOf, tunePages } from './adventure/backpack';
+import type { PhraseBookView } from './adventure/phraseBookView';
+import { hasPhrases, phraseBookOver } from './adventure/studentPhrases';
+import { phraseBookPicture } from './ui/pixel/phraseBookArt';
 import { createBitmap, recolor, type Bitmap } from './ui/pixel/bitmap';
 import { contextOf } from './context';
 import { tunePieces } from './pieceList';
-import { startScene } from './scenes';
+import { isLeaving, startScene } from './scenes';
 import { kiurComes } from '../core/recall/shoulder';
 import type { RecallCard } from '../core/recall/cards';
 import { feedsAxis } from '../core/knowledge/skills';
 import { KNOWLEDGE_RULES } from './lessonContent';
-import { STAND_GAP, STAND_ROW, WORDED_GAP, standPanel } from '../core/layout/standPanel';
+import { STAND_GAP, STAND_ROW, WORDED_GAP, standPanel, wordedPanel } from '../core/layout/standPanel';
+import { learnedHand } from '../core/learn/progress';
 import { pieceLearned } from '../core/learn/route';
 import { gameBlock } from '../core/errands/block';
 import { deliverList, lineSaid, openListOf, prizeGiven, takeoverList, takeoverWaiting, tickErrand, untickErrand, type Carrier, type ErrandBook, type ErrandList, type ErrandStep, type Step } from '../core/errands/errands';
 import { printedSpan } from '../core/errands/printedBars';
-import { goalReached, snippetGoalMark, snippetPractice, type Snippet, type SnippetProgress } from '../core/errands/snippet';
+import { goalReached, snippetFits, snippetGoalMark, snippetPractice, type Snippet, type SnippetProgress } from '../core/errands/snippet';
 import { DOOR_CARRIERS, byPhone, phoneCall, phoneRings, ringNotes, ringingSeconds, type RingPattern } from '../core/errands/phoneRing';
 import { askToCashIn, carrierCall, errandPiece, errandsInBackpack, errandVerdict, type CarrierCall } from '../core/errands/visit';
 import { errandCues } from '../core/sound/effects';
@@ -63,7 +79,8 @@ import { DEFAULT_BOARD_RINGS, claimTask, tasksFor, unseenTasks, type BoardTask }
 import { telephoneCall, type TelephoneCall } from '../core/curriculum/phoneCall';
 import { assignedReminder } from '../core/island/kiur';
 import { nodeName } from './road/nodeName';
-import { learnBook, tugRope } from './ui/pixel/standArt';
+import { learnBook, takeTurns } from './ui/pixel/standArt';
+import { bookOnTop } from './bookStanding';
 import { tunePile, tunesPicture } from './ui/pixel/tuneSheets';
 import { tunesWait } from '../core/placing';
 import { KIUR_PERCHED } from './ui/pixel/kiur/kiurFrames';
@@ -72,25 +89,31 @@ import { BRASS_PALETTE, PLATE_MARGIN, brassCorners, brassPlate } from './ui/pixe
 import { paintedOnce } from './ui/pixel/paintedOnce';
 import { motionAllowed } from './motion';
 import { idleLongEnough } from '../core/visit/islandVisit';
-import { visitable, visitNext } from './visit/islandVisit';
+import { SCENE_SCREENS, sceneKinds, visitable, visitNext } from './visit/islandVisit';
 import { helperToday } from '../core/plans/helper';
 import type { WorldState } from '../core/island/worldState';
-import { trainerLevel, trainerRules } from '../core/exchange/tugPlay';
-import { tugGate } from '../core/exchange/tugGate';
-import { playResultsFromLog } from '../core/curriculum/fromLog';
-import { TUG_RULES } from './adventure/scenesData';
-import { TugView } from './adventure/tugView';
-import { tugStaff } from './adventure/tugStaff';
+import { answerBarPlays } from '../core/exchange/exchangePlay';
+import { trainerQuestions, trainerRules } from '../core/exchange/trainer';
+import type { BarSpan } from '../core/phrases';
+import { ACTORS, CHARACTERS, WANDERER_RULES } from './adventure/scenesData';
+import { characterKnown } from '../core/character/character';
+import { postcard } from './room/postcard';
+import { lineText } from './adventure/sceneScript';
+import { ExchangeView } from './adventure/exchangeView';
+import { goOnByKey } from './adventure/goOnByKey';
+import { ExerciseLight } from './young/ExerciseLight';
+import { answerStaves, bandStaff, exchangeStaff } from './adventure/sceneStaff';
 import type { Curriculum } from '../core/curriculum/curriculum';
 import { sightToday } from '../core/sight/assigned';
 import { localDay } from '../core/sight/log';
 import { DEFAULT_EVALUATION_RULES } from '../core/curriculum/evaluate';
 import type { PieceStatus } from '../core/curriculum/play';
 import { EMPTY_PRACTICE_LOG, type PracticeLog } from '../core/progression';
-import { parseKiurRules } from '../core/island/kiur';
-import { parsePresenceRules } from '../core/island/presenceRules';
+import { DEFAULT_KIUR_RULES } from '../core/island/kiur';
+import { DEFAULT_PRESENCE_RULES } from '../core/island/presenceRules';
 import { checkupPlay, holdCheckup, remindsIn, roomTalk } from '../core/island/roomTalk';
 import type { TeacherLine } from '../core/island/teacher';
+import { landingDue, teacherToday } from '../core/island/teacherToday';
 import type { KiurLine } from '../core/island/kiur';
 import type { DayString } from '../core/contracts';
 import { pieceTitle } from '../core/text/pieceTitle';
@@ -104,23 +127,22 @@ import { polygon, pt } from './ui/sharp/shapes';
 import { fullAccess } from './fullAccess';
 import { teacherStatuses } from './teacher/teacherStatuses';
 import { pieceChoices, playerWeek, settlePhoneAsks, type PhoneLessonsDeps } from './teacher/phoneLessons';
-import { remindedOn, roomVisit, toldOfOn } from './room/kiurDay';
-import { charactersAvailable } from '../core/island/available';
+import { askedOn, askedToday, remindedOn, roomVisit, toldOfOn } from './room/kiurDay';
+import { charactersAvailable, whoToMeet } from '../core/island/available';
 import { placeKey } from '../core/island/presenceRules';
 import type { CastToday } from '../core/island/castToday';
 import { castHere, startOuting } from './visit/castHere';
 import { RoomTalkView, type RoomLine } from './room/roomTalkView';
-import kiurRulesJson from '../../content/world/kiur.json';
 import { afterRoom, introDue, introFlags, lessonBars, roomSteps, stepRuns, type RoomSpot, type RoomStage, type RoomStep } from '../core/intro/intro';
+import type { HelpTopic } from '../core/help/topics';
 import { INTRO } from './intro/introContent';
 import { beatQuarters, sliceChart, type Chart } from '../core/chart';
 import { openOverlay } from './scenes';
-import presenceRulesJson from '../../content/world/presence.json';
 import { ROOM_MAP, stagesAhead, TUCKED, tuckedLayout, tuckedPin, type TuckedLayout } from '../core/layout/pieceMap';
 import { onTable } from '../core/layout/table';
 import { gatesOf, LAYER_NAME, pressGate } from './pieceMap/pieceInHand';
 import { readExercise, type RoomExercise } from './pieceMap/exercise';
-import { readHand, type HeldPiece } from './pieceMap/hand';
+import { handLeft, readHand, type HeldPiece } from './pieceMap/hand';
 import { LEARN_LAYERS } from '../core/learn/pieceMap';
 import { spotStageOf } from '../core/learn/spots';
 import { PAPER } from './ui/sharp/pieceMapShapes';
@@ -130,18 +152,18 @@ import { BRASS_NOTE, paintBrassNote } from './ui/pixel/paint/brassNote';
 import { paintPushpin, pushpinPalette } from './ui/pixel/paint/pushpin';
 import { totemPalette } from './ui/pixel/paint/totem';
 
-const KIUR_RULES = parseKiurRules(kiurRulesJson);
-const PRESENCE_RULES = parsePresenceRules(presenceRulesJson);
 
 /** What the room is opened with: the teacher's check-up just played (ft_1_27.AC2), its piece and when it began. */
 export interface RoomData {
   checkup?: { piece: string; since: string };
-  /** The piece picked for Kiur the trainer (ft_1_21.AC14): his tug on it opens in the room. */
-  kiurTug?: string;
+  /** The piece picked for Kiur the trainer (ft_1_21.AC14): his questions about it open in the room. */
+  kiurAsks?: string;
   /** The first-run intro goes on at this stage (ft_1_31): back from one of its plays, or from the map; `skip`: Esc there skipped it. */
   intro?: RoomStage | 'skip';
   /** Back from the play the carrier of errands from home asked for (ft_Y_17.AC3): the list, the piece and when the play began. */
   errand?: { list: string; piece: string; since: string };
+  /** Back from a tune of the phrase book (ft_1_22.AC20): the pages it lay open at. */
+  book?: number;
 }
 
 /** How often the room reads the errand book while it is open (ft_Y_17; AX-3 provisional). */
@@ -152,8 +174,6 @@ const DESK_ASK_MS = 3000;
 const CARRIER_WORD_ROWS = 11;
 /** A second press this soon after the carrier's ask showed is a double tap, never an answer (d293). */
 const DOUBLE_TAP_MS = 600;
-
-/** The teacher's place while she is in the room (ft_1_27.AC2): in the doorway she came through, a placeholder box until her look is painted. */
 
 /** What each object in the room opens, and its name (ft_1_08.AC6): a scene, or the stand's panel of trainers (ft_1_08.AC11). */
 const OBJECTS: Record<RoomObject, { target: 'menu' | 'keriMap' | 'stand'; label: () => string }> = {
@@ -187,9 +207,13 @@ const CARD_ROW = 11;
 const CARD_ROW_GAP = 5;
 const CARD_MARK_WIDTH = 19;
 const CARD_NUMBER_WIDTH = 12;
-/** The room the backpack takes over the card's top right corner. */
-const CARD_CORNER = 20;
-const CLOSE = { width: 22, height: 16 } as const;
+/** The sheet of a ladder's next level (ft_0_10.AC19): the height of the line over it. */
+const CARD_NEXT_HEAD = 18;
+/** The ink of the notes the student knows already on it, so the new ones stand out with no colour of right or wrong (d384). */
+const NOTE_KNOWN = 0x9a9aa6;
+/** The player's face on the card: the room it stands in and the gap to the name, in cells, and how much of the head shows, in fine pixels. */
+const CARD_FACE = { w: 29, gap: 4, rows: 52 } as const;
+const CLOSE = { width: 26, height: 12 } as const;
 /** The rows Kiur's board grows by for the words under its two pictures. */
 const KIUR_WORD_ROWS = 13;
 /** The room a board's scroll keeps round its choices for its rolls, in cells: over the top, under the foot, at each side. */
@@ -213,6 +237,8 @@ const INTRO_SKIP = { pad: 10, margin: 4 } as const;
  * ft_1_20.AC15); the shield gets a contour instead (ft_1_20.AC14). The picture is a low band; the strip under it is kept free for the verb buttons and the inventory to come.
  * Placement is `core/layout/room.ts`.
  */
+/** Kiur sent out through the window has this long to be back, in milliseconds: then what he brings is shown without him (ft_1_66 rule 14). */
+const MEET_AT_MOST_MS = 4500;
 /** A press this soon after a finger lifted is that finger's (ms). */
 const TOUCH_JUST_MS = 500;
 /** How far the lit gate's press reaches round its mark on the room's strip, in layout cells (ft_1_62 rule 5; d293). */
@@ -239,7 +265,7 @@ function boardHeard(player: string): Set<string> {
 }
 
 export class ProfileDashboardScene extends RoomPictureScene {
-  /** The power user's hand (ft_1_57): Kiur's tug opens over the room, so a grade can be set before it starts. */
+  /** The power user's hand (ft_1_57): Kiur's exchange opens over the room, so a grade can be set before it starts. */
   protected override autoPlayHere = true;
   protected override keyboardNavigation = true;
   protected override pianoSign = true;
@@ -257,12 +283,30 @@ export class ProfileDashboardScene extends RoomPictureScene {
   /** Of them, the skills' rows and the open skill's train button, null while nothing trains it. */
   private cardRows: readonly PixelButton[] = [];
   private cardTrain: PixelButton | null = null;
+  /** The card's buttons line by line, as Up and Down go through them; none while a sheet lies on it. */
+  private cardLines: PixelButton[][] = [];
+  /** The concept ladder whose next level lies on the card as a sheet (ft_0_10.AC19), by id; its row's button on the card. */
+  private cardLadder: string | null = null;
+  private ladderButtons = new Map<string, PixelButton>();
+  /** The example on the sheet, its staff, and its sound while it plays. */
+  private example: { ladder: string; shown: LevelExample } | null = null;
+  private exampleStaff: StaffView | null = null;
+  private exampleHeard: ListenAlong | null = null;
   /** The stand's panel of trainers is open over the room (ft_1_08.AC11): its pictures are then the only buttons the keyboard reaches. */
   private standOpen = false;
   private standButtons: PixelButton[] = [];
-  /** Kiur's question is open over the room (ft_1_32 rule 14): learn a song bar by bar, or tug one; its two buttons are then the only ones the keyboard reaches. */
+  /** Kiur's question is open over the room (ft_1_32 rule 14): learn a song bar by bar, or answer questions about one; its two buttons are then the only ones the keyboard reaches. */
   private kiurOpen = false;
   private kiurButtons: PixelButton[] = [];
+  /** The open window pressed (ft_1_66 rule 14): Kiur is on his way out and back, then the faces of who can be met lie over the room; one picked, he takes the student there. */
+  private meet: 'shut' | 'sent' | 'open' | 'ride' = 'shut';
+  /** Goes to the place picked, as the two are out of sight or the student will not wait. */
+  private rideTo: (() => void) | null = null;
+  /** The longest the student waits for him, counted anew each time he is sent. */
+  private fetching: Phaser.Time.TimerEvent | null = null;
+  private meetButtons: PixelButton[] = [];
+  /** Who stands where now, as last read. */
+  private cast: CastToday | null = null;
   /** Kiur offers his new tunes (ft_1_74 rule 7): the board with Play and Later is open. */
   private tunesOpen = false;
   private tunesButtons: PixelButton[] = [];
@@ -275,9 +319,9 @@ export class ProfileDashboardScene extends RoomPictureScene {
   private phoneTop: { x: number; y: number } | null = null;
   /** The player's curriculum, for the telephone's call (ft_1_34); null until read, or when there is none. */
   private curriculum: Curriculum | null = null;
-  /** The player's world (ft_1_21.AC14: whose tug Kiur practises); null until read. */
+  /** The player's world (ft_1_25); null until read. */
   private world: WorldState | null = null;
-  /** False when the world could not be read: then a practice tug's cool-down is not written over it. */
+  /** False when the world could not be read: then nothing is written over it. */
   private worldSaves = false;
   /** The player's road (ft_1_45), read once a visit; null until read. */
   private road: RoadData | null = null;
@@ -287,12 +331,20 @@ export class ProfileDashboardScene extends RoomPictureScene {
   private weekWritten = false;
   /** True while the phone's asks are being applied, so a read meanwhile does not apply them twice (ft_Y_18.AC9). */
   private settling = false;
-  /** Kiur's practice tug over the room (ft_1_21.AC14), and the layer it draws on. */
-  private tug: TugView | null = null;
+  /** Kiur's or the teacher's questions over the room (ft_1_21.AC14), and the layer they draw on. */
+  private trainer: ExchangeView | null = null;
   /** A list that takes over being handed over (ft_Y_17.AC35), so a read meanwhile does not hand it over twice. */
   private handingOver = false;
-  private tugLayer: Phaser.GameObjects.Container | null = null;
-  /** The piece picked for Kiur the trainer on the way here (`RoomData.kiurTug`), until his tug on it opens. */
+  /** The student's phrase book open over the room (ft_1_22.AC20). */
+  private book: PhraseBookView | null = null;
+  /** The pages it opens at again as the student comes back from one of its tunes; null when they come from anywhere else. */
+  private bookBack: number | null = null;
+  /** What is played or read over the room now, one at a time: the room's own things wait meanwhile. */
+  private get over(): ExchangeView | PhraseBookView | null {
+    return this.trainer ?? this.book;
+  }
+  private trainerLayer: Phaser.GameObjects.Container | null = null;
+  /** The piece picked for Kiur the trainer on the way here (`RoomData.kiurAsks`), until his questions about it open. */
   private kiurPiece: string | null = null;
   /** The check-up played just before this visit (`RoomData.checkup`); the teacher gives her verdict on it. */
   private heard: RoomData['checkup'] | null = null;
@@ -309,7 +361,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
   /** What Kiur and the teacher say on this visit (ft_1_27.AC2, AC3), and the layer it draws on; null when nothing is said. */
   private talk: RoomTalkView | null = null;
   private talkLayer: Phaser.GameObjects.Container | null = null;
-  /** The intro's skip button over the teacher's talk and the tug, as drawn now. */
+  /** The intro's skip button over the teacher's talk and questions, as drawn now. */
   private skipLayer: Phaser.GameObjects.Container | null = null;
   /** The skip button was pressed: the stage running now ends the intro instead of going on. */
   private introSkipped = false;
@@ -322,7 +374,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
   /** The errands, and the teacher in the doorway and her call, as the room last showed them, until read on this visit (`roomLeft`). */
   private errandsLeft: RoomErrands | null = null;
   private worldLeft: Pick<RoomShown, 'teacher' | 'call'> | null = null;
-  /** Her head while she stands there, where her lines and her tug are said. */
+  /** Her head while she stands there, where her lines are said. */
   private teacherHead: { x: number; y: number } | null = null;
   /** The intro's stage to go on with on this visit (`RoomData.intro`), until the world is read; then the stage running, or null. */
   private introNext: RoomStage | 'skip' | null = null;
@@ -339,7 +391,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
   private errandRev = -1;
   /** The telephone ringing for a new errand (ft_Y_17.AC18): the timer that plays it, until its rings are done or it is pressed. */
   private errandRing: Phaser.Time.TimerEvent | null = null;
-  /** An errand came during a tug: the telephone rings once the tug is over (ft_Y_17.AC29). */
+  /** An errand came during an exchange: the telephone rings once it is over (ft_Y_17.AC29). */
   private ringHeld = false;
   /** The telephone rings for an open task on the whiteboard (ft_Y_17.AC40): answered or rung out, the tasks show in its bubble. */
   private boardRing = false;
@@ -395,8 +447,9 @@ export class ProfileDashboardScene extends RoomPictureScene {
     // Phaser starts a scene with its last data when none is given: a check-up is heard once
     const checkup = data?.checkup ?? null;
     this.heard = checkup !== null && checkup.since !== this.heardSince ? checkup : null;
-    this.kiurPiece = data?.kiurTug ?? null;
+    this.kiurPiece = data?.kiurAsks ?? null;
     this.introNext = data?.intro ?? null;
+    this.bookBack = data?.book ?? null;
     const errand = data?.errand ?? null;
     this.errandBack = errand !== null && errand.since !== this.errandHeardSince ? errand : null;
   }
@@ -407,7 +460,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
   }
 
   protected override back(): void {
-    if (this.tug) return this.tug.leave();
+    if (this.over) return this.over.leave();
     if (this.talk) return this.talk.leave();
     // Esc closes the list sheet, and is Not now to the carrier's ask
     if (this.sheetOpen) return this.showSheet(false);
@@ -417,6 +470,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
     // between the intro's steps Esc does nothing: its spotlight and talks take it
     if (this.introStage) return;
     // Esc and Back close the player's card first
+    if (this.cardLadder !== null) return this.closeNext();
     if (this.cardOpen) {
       this.showCard(false);
       return;
@@ -429,11 +483,18 @@ export class ProfileDashboardScene extends RoomPictureScene {
       this.showKiur(false);
       return;
     }
+    if (this.meet === 'ride') return this.kiurHasLeft();
+    if (this.meetOver) {
+      this.showMeet('shut');
+      return;
+    }
     if (this.tunesOpen) {
       this.showTunes(false);
       return;
     }
-    if (this.leaveOpen) this.showLeave(false);
+    if (this.leaveOpen) return this.showLeave(false);
+    // on his way to fetch them: he brings nothing
+    if (this.meet === 'sent') this.meet = 'shut';
     // Esc never leaves the room: the player list is behind the corner Back and its question (`askLeave`)
   }
 
@@ -446,17 +507,30 @@ export class ProfileDashboardScene extends RoomPictureScene {
     // so the player list and its management stay reachable (ft_Y_17.AC44)
     if (this.sheetOpen && this.takenOver() && !this.leaveOpen) return this.showLeave(true);
     // the list sheet, the carrier's ask, a cash-in and the desk too: the door the student knows closes what they look at
-    if (this.tug || this.talk || this.introStage || this.cardOpen || this.standOpen || this.kiurOpen || this.tunesOpen || this.sheetOpen || this.carrierLine?.ask || this.cashIn || this.deskBoard) return this.back();
+    if (this.over || this.talk || this.introStage || this.cardOpen || this.standOpen || this.kiurOpen || this.meetOver || this.tunesOpen || this.sheetOpen || this.carrierLine?.ask || this.cashIn || this.deskBoard) return this.back();
     if (!this.leaveOpen) this.showLeave(true);
   }
 
   /**
    * On the card the right arrow opens a skill's row and goes to the button that trains it (or stays on the row while
-   * nothing does), and the left arrow goes back to that row.
+   * nothing does), and the left arrow goes back to that row. While Kiur carries the student off any key is there at once.
    */
   protected override screenKey(e: KeyboardEvent): boolean {
+    if (this.meet === 'ride') {
+      // a key still held from the choice, or pressed twice, does not cut the ride
+      if (!e.repeat && this.tapSettled) this.kiurHasLeft();
+      return true;
+    }
     const { focusedButton } = this;
-    if (!this.cardOpen || !focusedButton) return false;
+    if (!this.cardOpen || this.cardLadder !== null || !focusedButton) return false;
+    // Up and Down go line by line: a skill's row is as wide as the card, so by the middles of the buttons a line would be skipped
+    const line = this.cardLines.findIndex((of) => of.includes(focusedButton));
+    if (line >= 0 && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+      const to = this.cardLines.at((line + (e.key === 'ArrowUp' ? -1 : 1)) % this.cardLines.length)!, middle = (b: PixelButton) => b.rect.x + b.rect.width / 2;
+      const away = (b: PixelButton) => Math.abs(middle(b) - middle(focusedButton));
+      this.focusOn(this.cardRows.includes(focusedButton) ? to[0] : [...to].sort((a, b) => away(a) - away(b))[0]);
+      return true;
+    }
     if (e.key === 'ArrowLeft' && focusedButton === this.cardTrain) {
       this.focusOn(this.cardRows[SKILL_AXES.indexOf(this.cardSkill)]);
       return true;
@@ -474,8 +548,38 @@ export class ProfileDashboardScene extends RoomPictureScene {
     this.redraw();
   }
 
+  /** Kiur's or the teacher's exchange, or a pair of the phrase book, played over the room. */
+  protected override playedHere(): PianoPlay | null {
+    const { trainer } = this;
+    if (this.book) return this.book.listening ? {} : null;
+    return trainer && { when: () => !trainer.atEnd, held: () => trainer.hold(), back: () => trainer.goOn() };
+  }
+
+  /** Between the intro's steps nothing is to be chosen (ft_1_90 rule 13). */
+  protected override pianoFree(): boolean {
+    return !(this.introStage && !this.talk && !this.over) && !isLeaving(this);
+  }
+
+  protected override pianoTargets(): PianoTarget[] {
+    if (this.playedHere()) return this.pianoWayOut();
+    if (this.book) return this.book.places();
+    return this.talk ? this.talk.pianoTargets() : super.pianoTargets();
+  }
+
+  /** The room's corner asks whether to change the player, which the lowest key does not. */
+  protected override pianoBackIsCorner(): boolean {
+    return false;
+  }
+
+  /** From the room itself there is no way back but the door's question, which has a note of its own. */
+  protected override pianoHome(): boolean {
+    return (this.roomFree || this.trainer !== null) && !this.menuOpen;
+  }
+
   protected override focusables(): PixelButton[] {
-    if (this.tug || this.talk) return [];
+    // under an exchange the corner is still the way out, ringed when its note points at it
+    if (this.over) return this.toolbarButtons.back ? [this.toolbarButtons.back] : [];
+    if (this.talk) return [];
     if (this.leaveOpen) return this.leaveButtons;
     if (this.sheetOpen) return this.sheetButtons;
     if (this.carrierLine?.ask) return this.carrierButtons;
@@ -483,6 +587,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
     if (this.deskBoard) return this.deskButtons;
     if (this.cardOpen) return this.cardButtons;
     if (this.kiurOpen) return this.kiurButtons;
+    if (this.meetOver) return this.meetButtons;
     if (this.tunesOpen) return this.tunesButtons;
     return this.standOpen ? this.standButtons : super.focusables();
   }
@@ -490,8 +595,15 @@ export class ProfileDashboardScene extends RoomPictureScene {
   private showCard(open: boolean): void {
     // the card and the backpack's menu never lie one over the other: opening the card closes the backpack
     if (open) this.closeMenu();
+    const byKeys = this.focusedButton !== undefined;
     this.cardOpen = open;
+    this.cardLadder = null;
+    this.hushExample();
     this.redraw();
+    if (!open) return;
+    // the keyboard starts on the open skill's row, not on what lies nearest the shield
+    this.focusOn(this.cardRows[SKILL_AXES.indexOf(this.cardSkill)]);
+    if (!byKeys) this.hideFocus();
   }
 
   /** Opening the backpack closes the player's card. */
@@ -506,7 +618,73 @@ export class ProfileDashboardScene extends RoomPictureScene {
 
   private showKiur(open: boolean): void {
     this.kiurOpen = open;
+    this.answered();
     this.redraw();
+  }
+
+  /** A press just changed what lies over the room: the second tap of a double tap presses nothing there (`PixelButton`, `tapSettled`). */
+  private answered(): void {
+    this.screenOpenedAt = performance.now();
+  }
+
+  private get tapSettled(): boolean {
+    return performance.now() - this.screenOpenedAt >= DOUBLE_TAP_MS;
+  }
+
+  /** The faces lie over the room, or he is taking the student along. */
+  private get meetOver(): boolean {
+    return this.meet === 'open' || this.meet === 'ride';
+  }
+
+  private showMeet(meet: ProfileDashboardScene['meet']): void {
+    // nobody known yet (a press in the room's first moment): no empty board
+    this.meet = meet === 'open' && this.toMeet().length === 0 ? 'shut' : meet;
+    this.answered();
+    this.redraw();
+  }
+
+  /**
+   * The open window is pressed (ft_1_66 rule 14): Kiur flies out and brings who can be met; pressed again while he is on his way, or
+   * with reduced motion, they are shown at once.
+   */
+  private pressWindow(): void {
+    if (this.meet === 'sent' || !motionAllowed()) return this.showMeet('open');
+    this.meet = 'sent';
+    this.answered();
+    // a slow machine never leaves the student waiting for a bird
+    const visit = this.worldVisit;
+    this.fetching?.remove();
+    this.fetching = this.time.delayedCall(MEET_AT_MOST_MS, () => { if (visit === this.worldVisit) this.kiurIsBack(); });
+  }
+
+  protected override get kiurSent(): boolean {
+    return this.meet === 'sent';
+  }
+
+  /** Off on Kiur's back to whom the student picked; any press or key meanwhile is there at once, and so it is with reduced motion. */
+  private rideOff(go: () => void): void {
+    if (!motionAllowed()) return go();
+    this.rideTo = go;
+    this.showMeet('ride');
+    const visit = this.worldVisit;
+    this.time.delayedCall(MEET_AT_MOST_MS, () => { if (visit === this.worldVisit) this.kiurHasLeft(); });
+  }
+
+  protected override get kiurCarries(): boolean {
+    return this.meet === 'ride';
+  }
+
+  protected override kiurHasLeft(): void {
+    const go = this.rideTo;
+    this.rideTo = null;
+    if (go && this.sys.isActive()) go();
+  }
+
+  protected override kiurIsBack(): void {
+    if (this.meet !== 'sent') return;
+    // something else was opened meanwhile: that stays, and he brings nothing
+    this.meet = 'shut';
+    if (this.roomFree) this.time.delayedCall(0, () => { if (this.sys.isActive() && this.roomFree) this.showMeet('open'); });
   }
 
   private showTunes(open: boolean): void {
@@ -516,19 +694,26 @@ export class ProfileDashboardScene extends RoomPictureScene {
 
   /** Nothing lies open over the room and nobody plays or speaks. */
   private get roomFree(): boolean {
-    return !(this.tug || this.talk || this.introStage || this.cardOpen || this.standOpen || this.kiurOpen || this.tunesOpen || this.leaveOpen || this.sheetOpen || this.carrierLine?.ask || this.cashIn || this.deskBoard);
+    return !(this.over || this.talk || this.introStage || this.cardOpen || this.standOpen || this.kiurOpen || this.meetOver || this.tunesOpen || this.leaveOpen || this.sheetOpen || this.carrierLine?.ask || this.cashIn || this.deskBoard);
   }
 
   /** The student's items, in the backpack in the top right corner (ft_1_21.AC15, ft_1_20, d282). */
   protected override backpackItems(): ToolbarItem[] {
-    return [...backpackOf(this.world, this.road ? prizesEarnedBy(this.road.roads, contextOf(this).pieces, this.road.ownLessons) : undefined), ...this.errandItems()];
+    // the phrase book first, as in the places on Keri
+    const book: ToolbarItem[] = !this.introStage && hasPhrases(this, this.world) ? [{ label: t('book.name'), icon: phraseBookPicture(), fineIcon: true, tooltip: t('book.name'), onClick: () => this.openPhraseBook() }] : [];
+    return [...book, ...tunePages(contextOf(this).profiles.profile.rounds), ...backpackOf(this.world, this.road ? prizesEarnedBy(this.road.roads, contextOf(this).pieces, this.road.ownLessons) : undefined), ...this.errandItems()];
   }
 
   /** A scene object is reused on every visit: each visit to the room decides its sky again (ft_1_14 AC8). */
   override create(): void {
     this.cardOpen = false;
+    this.cardLadder = null;
     this.standOpen = false;
     this.kiurOpen = false;
+    this.meet = 'shut';
+    this.rideTo = null;
+    this.fetching = null;
+    this.cast = null;
     this.tunesOpen = false;
     this.bringsTunes = false;
     this.leaveOpen = false;
@@ -549,11 +734,13 @@ export class ProfileDashboardScene extends RoomPictureScene {
     this.held = undefined;
     this.suggested = null;
     this.exercise = null;
-    this.tug = null;
+    this.trainer = null;
+    this.book = null;
     this.talk = null;
     this.checkupPiece = null;
     this.teacherHere = false;
     // what is read a moment later stands as the student last saw it, so coming back from the map nothing jumps (ft_1_62.AC10)
+    this.held = handLeft(contextOf(this));
     const left = roomLeft(contextOf(this).profiles.profile.id);
     this.windowOpen = left.windowOpen;
     this.errandsLeft = left.errands;
@@ -594,30 +781,30 @@ export class ProfileDashboardScene extends RoomPictureScene {
       const board = this.deskBoard;
       if (board && todayOf(new Date(contextOf(this).flags.sky.now ?? Date.now())).minute !== board.clock.minute) void this.openDesk();
     } });
-    // while the practice tug plays, or Kiur or the teacher speaks, the keys are theirs, ahead of the room's keyboard navigation
+    // while an exchange plays, or Kiur or the teacher speaks, the keys are theirs, ahead of the room's keyboard navigation
     this.onWindowKey((e) => {
-      if (!this.tug?.key(e) && !this.talk?.key(e)) return;
+      if (!this.over?.key(e) && !this.talk?.key(e)) return;
       e.preventDefault();
       e.stopImmediatePropagation();
     });
-    // a practice tug still playing when the room closes is silenced and not kept
+    goOnByKey(this, () => this.trainer);
+    // an exchange still playing when the room closes is silenced and not kept
     this.events.once('shutdown', () => {
-      if (this.tug) contextOf(this).placeSounds?.setPlaying(false);
-      this.tug?.stop();
-      this.tug = null;
+      if (this.over) contextOf(this).placeSounds?.setPlaying(false);
+      this.hushExample();
+      this.over?.stop();
+      this.trainer = null;
+      this.book = null;
     });
     super.create();
   }
 
   override update(time: number): void {
     super.update(time);
-    // the practice tug's judge follows the song clock (Tempo mode); while it is open the room is not left alone
-    if (this.tug) {
-      this.tug.update();
-      this.touched = true;
-    }
-    // nor while someone speaks
-    if (this.talk) this.touched = true;
+    const sounding = this.exampleHeard?.changed();
+    if (sounding) this.exampleStaff?.setCursor(sounding);
+    // while Kiur or the teacher asks or speaks, or the phrase book is open, the room is not left alone
+    if (this.over || this.talk || this.exampleHeard) this.touched = true;
     // left alone long enough, the room goes visiting the island's open scenes by itself (ft_1_17.AC4); never in the
     // self-playing demo, never with reduced motion
     if (this.touched || this.lastInput === null) this.lastInput = time;
@@ -629,9 +816,10 @@ export class ProfileDashboardScene extends RoomPictureScene {
   }
 
   protected override clear(): void {
-    this.tug?.clear();
-    this.tugLayer?.destroy();
-    this.tugLayer = null;
+    this.exampleStaff = null;
+    this.over?.clear();
+    this.trainerLayer?.destroy();
+    this.trainerLayer = null;
     this.talk?.clear();
     this.talkLayer?.destroy();
     this.talkLayer = null;
@@ -659,13 +847,16 @@ export class ProfileDashboardScene extends RoomPictureScene {
     }
     // the shield opens the player's card; under the band alone the player's name is written into it (ft_1_20.AC13)
     const shield = { x: at.x + Math.floor(plan.shield.x / ART_DETAIL), y: at.y + Math.floor(plan.shield.y / ART_DETAIL), w: Math.ceil(plan.shield.w / ART_DETAIL), h: Math.ceil(plan.shield.h / ART_DETAIL) };
-    const last = this.button({ ...rectCentre(shield), label: t('room.shield'), tooltip: t('room.shield'), picture: createBitmap(shield.w, shield.h), onHover: (over) => room.contour.setVisible(over), onClick: () => this.showCard(true) });
-    this.kiur(room.kiur, last);
+    const card = this.button({ ...rectCentre(shield), label: t('room.shield'), tooltip: t('room.shield'), picture: createBitmap(shield.w, shield.h), onHover: (over) => room.contour.setVisible(over), onClick: () => this.showCard(true) });
+    // while somebody can be met the lighthouse window stands open and is pressed (ft_1_66 rule 14); it lies under Kiur on its sill
+    const window = box(windowButton()), lit = shown.windowOpen ? this.brassMark({ x: window.x + 2, y: window.y + 2, w: window.w - 4, h: window.h - 4 }) : null;
+    this.kiur(room.kiur, lit ? this.button({ ...rectCentre(window), label: t('room.window'), tooltip: t('room.window'), picture: createBitmap(window.w, window.h), onHover: lit, onClick: () => this.pressWindow() }) : card);
     // the desk is the student's board from the first list on (ft_Y_17 step 6); before that it is only a desk (AC7);
     // made before the telephone, which stands in front of it, so a press on the telephone is the telephone's
     this.deskButton(at, plan.desk);
     this.phone(at, plan.phone);
     this.pieceStrip();
+    if (!this.introStage) this.bookStack(box(plan.books), room.openBooks);
     const teacher = room.teacher && this.teacherHere ? this.teacher(room.teacher) : null;
     this.teacherHead = teacher;
     // the carrier of errands from home waits in the doorway after the teacher (ft_Y_17.AC3)
@@ -674,7 +865,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
       piano: box(plan.objects.piano), door: box(plan.objects.door), stand: box(plan.objects.easel), shield,
       kiur: room.kiur.box(),
     };
-    if (this.talk && !this.tug) {
+    if (this.talk && !this.over) {
       this.talkLayer = this.overlayLayer();
       this.talk.drawIn(this.talkLayer, {
         area: { w: this.px.width, h: this.mainRows },
@@ -685,6 +876,8 @@ export class ProfileDashboardScene extends RoomPictureScene {
     }
     this.standButtons = this.standOpen ? this.stand(at) : [];
     this.kiurButtons = this.kiurOpen ? this.kiurAsks(at) : [];
+    this.meetButtons = this.meet === 'open' ? this.meetBoard(at) : [];
+    if (this.meet === 'ride') this.root.add(this.add.rectangle(0, 0, this.px.width, this.px.height, 0x000000, 0).setOrigin(0, 0).setInteractive().on('pointerdown', () => { if (this.tapSettled) this.kiurHasLeft(); }));
     this.tunesButtons = this.tunesOffer();
     this.cardButtons = this.cardOpen ? this.card() : [];
     this.leaveButtons = this.leaveOpen ? this.leaveQuestion() : [];
@@ -693,11 +886,20 @@ export class ProfileDashboardScene extends RoomPictureScene {
     // the list sheet lies over the desk, which opens it (ft_Y_17.AC19)
     // the door's question stands over a held sheet (ft_Y_17.AC44); No brings the sheet back
     this.sheetButtons = this.sheetDrawn() ? this.errandSheet() : [];
-    if (this.tug) {
-      this.tugLayer = this.overlayLayer();
-      this.tug.redrawIn(this.tugLayer);
+    if (this.over) {
+      this.trainerLayer = this.overlayLayer();
+      this.over.redrawIn(this.trainerLayer);
     }
-    if (this.introStage && (this.talk || this.tug)) this.introSkipButton();
+    if (this.introStage && (this.talk || this.over)) this.introSkipButton();
+  }
+
+  /** The old teaching books by the door (ft_1_59 rule 8), painted into the room: a press opens the top one. */
+  private bookStack(r: Rect, open: (over: boolean) => void): void {
+    const label = t('room.books');
+    this.button({
+      ...rectCentre(r), label, tooltip: label, picture: createBitmap(r.w, r.h),
+      onHover: open, onClick: () => startScene(this, 'originalBook', { book: bookOnTop(contextOf(this)) }),
+    });
   }
 
   /**
@@ -836,7 +1038,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
 
   /**
    * The intro's skip button (the intro needs a skip button) in the top right corner, over
-   * the teacher's talk and the tug, which take every press on the screen under it; Kiur's spotlight has its own.
+   * the teacher's talk and questions, which take every press on the screen under it; Kiur's spotlight has its own.
    */
   private introSkipButton(): void {
     const label = t('intro.skip');
@@ -846,12 +1048,12 @@ export class ProfileDashboardScene extends RoomPictureScene {
     this.buttons.push(button);
   }
 
-  /** The skip button: the talk or the tug running now is left, and the intro ends there, kept as done. */
+  /** The skip button: the talk or the exchange running now is left, and the intro ends there, kept as done. */
   private skipIntro(): void {
     if (!this.introStage) return;
     this.introSkipped = true;
     if (this.talk) return this.talk.leave();
-    if (this.tug) return this.tug.leave();
+    if (this.over) return this.over.leave();
     this.endIntro(contextOf(this).profiles.profile.id);
   }
 
@@ -867,7 +1069,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
 
   /**
    * The active player's world, curriculum and practice log, read once a visit (`visit`, so a read that finishes after the
-   * room was opened again is dropped); once here, Kiur can offer a practice tug, and Kiur and the teacher speak.
+   * room was opened again is dropped); once here, Kiur can ask questions about a piece, and Kiur and the teacher speak.
    */
 
   private async readWorld(visit: number, late = false): Promise<void> {
@@ -890,23 +1092,16 @@ export class ProfileDashboardScene extends RoomPictureScene {
       this.dueNow = due;
       this.bringsTunes = tunes;
     }
-    if (!late && this.introDue(log ?? EMPTY_PRACTICE_LOG)) {
-      const stage = this.introNext ?? 'tour';
-      this.introNext = null;
-      if (stage !== 'skip') {
-        this.worldLeft = null;
-        void this.runIntro(player, stage, visit);
-        return;
-      }
-      this.endIntro(player);
-    }
+    if (!late && this.introStarts(player, log ?? EMPTY_PRACTICE_LOG, visit)) return;
     // who stands where now: the lighthouse window and Kiur both tell of it (ft_1_66, ft_1_25.AC5)
     const cast = curriculum === null ? null : await this.castNow(player, curriculum, log ?? EMPTY_PRACTICE_LOG);
     if (visit !== this.worldVisit || !this.sys.isActive()) return;
     // the telephone rings once the curriculum is read (ft_1_34)
     const changed = this.takeCurriculum(curriculum);
+    if (!late && this.showsLanding(player, curriculum, log ?? EMPTY_PRACTICE_LOG)) return;
     this.showAvailable(cast);
     if (curriculum !== null) this.speak(player, curriculum, log ?? EMPTY_PRACTICE_LOG, cast, late);
+    this.openBookAgain();
     if (!late) void this.askOnShoulder(visit);
     // the telephone's ring, heard once as it starts ringing (ft_1_42, ft_1_34)
     if (changed && this.call()?.ringing) contextOf(this).soundEffects?.play('phoneRings');
@@ -914,6 +1109,50 @@ export class ProfileDashboardScene extends RoomPictureScene {
     // drawn again only when the read changed the room: someone speaks (a redraw under the pointer drops its hover)
     // or the card was opened meanwhile: its axes with cards due open Kiur's asking (ft_1_47 rule 4)
     if ((this.talk || (this.cardOpen && this.dueNow.length > 0)) && this.sys.isActive()) this.redraw();
+  }
+
+  /** Back from a tune of the phrase book: the book lies open where it did (ft_1_22.AC20). */
+  private openBookAgain(): void {
+    const at = this.bookBack;
+    this.bookBack = null;
+    if (at !== null) this.openPhraseBook(at);
+  }
+
+  /** The first-run intro when it is due (ft_1_31): true when a stage of it starts, false when there is none or it was skipped. */
+  private introStarts(player: string, log: PracticeLog, visit: number): boolean {
+    if (!this.introDue(log)) return false;
+    const stage = this.introNext ?? 'tour';
+    this.introNext = null;
+    if (stage === 'skip') {
+      this.endIntro(player);
+      return false;
+    }
+    this.worldLeft = null;
+    void this.runIntro(player, stage, visit);
+    return true;
+  }
+
+  /** The curriculum's statuses today, most urgent first, as the teacher measures them. */
+  private statusesOf(curriculum: Curriculum, log: PracticeLog): PieceStatus[] {
+    const { pieces } = contextOf(this);
+    return teacherStatuses(curriculum, log, (id) => pieces.find(id)?.chart.bars.length, this.day, (iso) => dayString(new Date(iso)));
+  }
+
+  /**
+   * On the day the teacher comes, the first visit once she has landed shows it first (ft_1_27.AC2): the map, where her boat
+   * sails in and she walks to the house; then this room again, with her in the doorway. Once a day, and never over something
+   * the student has begun here or come back with. True when the map opens.
+   */
+  private showsLanding(player: string, curriculum: Curriculum | null, log: PracticeLog): boolean {
+    const { flags } = contextOf(this);
+    if (curriculum === null || flags.landing === false || flags.autoplay || !motionAllowed()) return false;
+    const now = this.now(), minutes = now.getHours() * 60 + now.getMinutes();
+    const today = teacherToday({ day: this.day, minutes, curriculum, statuses: this.statusesOf(curriculum, log), world: this.world! }, DEFAULT_PRESENCE_RULES);
+    const busy = Boolean(this.heard || this.errandBack || this.kiurPiece || this.menuOpen) || !this.roomFree;
+    if (!landingDue(today, { seenToday: askedToday(player, 'landing', this.day), busy })) return false;
+    askedOn(player, 'landing', this.day);
+    startScene(this, 'keriMap', { landing: true });
+    return true;
   }
 
   /** Takes the curriculum just read; true when the telephone starts or stops ringing by it, or what the room was left with goes. */
@@ -932,10 +1171,13 @@ export class ProfileDashboardScene extends RoomPictureScene {
    */
   private showAvailable(cast: CastToday | null): void {
     if (!this.sys.isActive()) return;
+    this.cast = cast;
     const open = charactersAvailable(cast);
+    // the last one left while the student looks at the postcards: the board goes with the window
+    if (!open && this.meet === 'open') this.meet = 'shut';
     if (open === this.windowOpen) return;
     this.windowOpen = open;
-    if (!this.tug) this.redraw();
+    if (!this.over) this.redraw();
   }
 
   /** What lies on the room's map (ft_1_62 rule 1, core_26); a visit that has ended draws nothing in the next one. */
@@ -967,22 +1209,23 @@ export class ProfileDashboardScene extends RoomPictureScene {
    * is that moment, when only her arrival is said (Kiur's heads-up that she landed, then her line).
    */
   private speak(player: string, curriculum: Curriculum, log: PracticeLog, cast: CastToday | null, late = false): void {
-    const { pieces } = contextOf(this);
-    const barsOf = (id: string) => pieces.find(id)?.chart.bars.length;
-    const statuses = teacherStatuses(curriculum, log, barsOf, this.day, (iso) => dayString(new Date(iso)));
+    const statuses = this.statusesOf(curriculum, log);
     const heard = this.heard;
     this.heard = null;
     if (heard && this.verdict(player, heard, log, statuses)) return;
     const now = this.now();
-    const moment = late ? { occasion: 'room' as const, visit: 0, remindedToday: true, here: undefined } : this.moment;
+    const moment = late ? { occasion: 'room' as const, visit: 0, remindedToday: true, here: undefined, lone: undefined } : this.moment;
+    const { characters: here, fire, lone }: Partial<CastToday> = cast ?? {};
     const talk = roomTalk({
-      here: cast?.characters, ...moment, day: this.day, minutes: now.getHours() * 60 + now.getMinutes(), curriculum, statuses, world: this.world!,
-      kiurRules: KIUR_RULES, presenceRules: PRESENCE_RULES, minPlays: DEFAULT_EVALUATION_RULES.minPlays,
+      here, fire, lone, ...moment, day: this.day, minutes: now.getHours() * 60 + now.getMinutes(), curriculum, statuses, world: this.world!,
+      kiurRules: DEFAULT_KIUR_RULES, presenceRules: DEFAULT_PRESENCE_RULES, minPlays: DEFAULT_EVALUATION_RULES.minPlays,
       assigned: this.road ? assignedReminder(this.road.assigned, roadMap(this.road), this.day) : null,
       helper: this.helperNote(player, curriculum),
     });
     if (remindsIn(talk.kiur)) remindedOn(player, this.day);
     toldOfOn(player, this.day, talk.tellsOf);
+    // she is seen in the room now, so her boat does not sail in after this
+    if (talk.checkup !== null) askedOn(player, 'landing', this.day);
     if (late && talk.checkup === null) return this.waitForTeacher(talk.next, now);
     this.waitForTeacher(talk.next, now);
     const lines: RoomLine[] = (late ? talk.kiur.filter((l) => !remindsIn([l])) : talk.kiur).map((l) => ({ who: 'kiur', text: this.lineText(l) }));
@@ -1012,7 +1255,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
 
   /**
    * The teacher comes at `next` (minutes after midnight) today: the room reads again then and she arrives, unless the
-   * student is busy with a tug or a talk then (she comes on the next visit).
+   * student is busy with an exchange or a talk then (she comes on the next visit).
    */
   private waitForTeacher(next: number | null, now: Date): void {
     this.teacherTimer?.remove();
@@ -1022,7 +1265,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
     const visit = this.worldVisit;
     this.teacherTimer = this.time.delayedCall(Math.max(0, wait), () => {
       this.teacherTimer = null;
-      if (visit === this.worldVisit && !this.talk && !this.tug && this.sys.isActive()) void this.readWorld(visit, true);
+      if (visit === this.worldVisit && !this.talk && !this.over && this.sys.isActive()) void this.readWorld(visit, true);
     });
   }
 
@@ -1030,7 +1273,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
   private verdict(player: string, heard: NonNullable<RoomData['checkup']>, log: PracticeLog, statuses: readonly PieceStatus[]): boolean {
     const chart = contextOf(this).pieces.find(heard.piece)?.chart;
     const expected = statuses.find((s) => s.piece === heard.piece)?.expected;
-    const play = chart === undefined ? null : checkupPlay(log, heard.piece, chart.bars.length, heard.since, DEFAULT_EVALUATION_RULES, firstPrintedBar(chart));
+    const play = chart === undefined ? null : checkupPlay(log, heard.piece, chart.bars.length, heard.since, DEFAULT_EVALUATION_RULES, printedNumbers(chart));
     if (play === null || expected === undefined) return false;
     // heard once: Phaser starts the room with this data again when it is next started with none
     this.heardSince = heard.since;
@@ -1080,7 +1323,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
   }
 
   /**
-   * Kiur asks the due recall cards on the day's first visit (ft_1_46.AC1), never while a tug, the intro or the teacher's
+   * Kiur asks the due recall cards on the day's first visit (ft_1_46.AC1), never while an exchange, the intro or the teacher's
    * check-up is on (AC4); after the lines said now, when there are some. The cards are read once the world is, on every
    * visit, for the skill chart's axes (ft_1_47 rule 4).
    */
@@ -1088,8 +1331,10 @@ export class ProfileDashboardScene extends RoomPictureScene {
     const due = await contextOf(this).profiles.dueCards(this.now()).catch(() => []);
     if (visit !== this.worldVisit || !this.sys.isActive()) return;
     this.dueNow = due;
-    const busy = this.tug !== null || this.teacherHere || this.introStage !== null || this.checkupPiece !== null;
-    if (!kiurComes({ firstVisitToday: this.moment.visit === 0, due: due.length, busy })) return;
+    const busy = this.over !== null || this.teacherHere || this.introStage !== null || this.checkupPiece !== null;
+    const player = contextOf(this).profiles.profile.id;
+    if (!kiurComes({ firstVisitToday: this.moment.visit === 0, askedToday: askedToday(player, 'room', this.day), due: due.length, busy })) return;
+    askedOn(player, 'room', this.day);
     if (this.talk) this.shoulderAfterTalk = true;
     else this.askNow();
   }
@@ -1125,8 +1370,10 @@ export class ProfileDashboardScene extends RoomPictureScene {
       return !b.disabled && x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height;
     });
     if (!hit) return false;
+    const place = pressPlace(hit);
     this.talk?.leave();
-    hit.press();
+    // the room is drawn again as the line closes: the button pressed is the new one in its place
+    (heldAgain(place, this.buttons.map(pressPlace))?.button ?? hit).press();
     return true;
   }
 
@@ -1140,6 +1387,19 @@ export class ProfileDashboardScene extends RoomPictureScene {
     this.talk?.press();
   }
 
+  /** The teacher's line showing now and when she has said it, on the game's clock. */
+  private teacherSays: { readonly line: string; readonly until: number } | null = null;
+
+  protected override teacherSpeaks(): number {
+    const now = this.game.loop.time, said = this.talk?.state;
+    if (said?.who !== 'teacher') this.teacherSays = null;
+    else {
+      const line = `${said.index}:${said.page}:${said.text}`;
+      if (this.teacherSays?.line !== line) this.teacherSays = { line, until: now + readingMs(said.text) };
+    }
+    return Math.max(0, (this.teacherSays?.until ?? 0) - now);
+  }
+
   /** The teacher in the doorway (ft_1_27.AC2), standing at `r` as the room painted her. Returns her head, where her lines are said. */
   private teacher(r: Rect): { x: number; y: number } {
     // while her check-up waits, pressing her starts it (after Esc on a line, or back from the map)
@@ -1149,7 +1409,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
     return { x: r.x + Math.round(r.w / 2), y: r.y };
   }
 
-  /** He keeps still, turned to the student, while he speaks, is asked or tugs, and while a board lies over the room. */
+  /** He keeps still, turned to the student, while he speaks, is asked or asks, and while a board lies over the room. */
   protected override get kiurHeld(): boolean {
     return !this.roomFree;
   }
@@ -1161,14 +1421,14 @@ export class ProfileDashboardScene extends RoomPictureScene {
 
   /**
    * Kiur is pressed to teach or to train, wherever he sits or flies (ft_1_32 rule 14, ft_1_21.AC14, ft_1_66): he asks whether to learn a
-   * song bar by bar or to tug one (`kiurAsks`); the piece book opens for that, and a piece picked to tug comes back here for his tug. A
+   * song bar by bar or to answer his questions about one (`kiurAsks`); the piece book opens for that, and a piece picked for questions comes back here. A
    * clear box that goes with him; under the pointer he looks up and stays (`wake`), and wakes if he slept. Sitting he takes the press
    * before the thing he sits on (`last`, the button made before his); in flight the room's things take theirs first, so none meant for
    * the piano is lost to a bird passing.
    */
   private kiur({ box, head, wake, follow, picture }: LivingKiur, last: PixelButton): void {
     // while someone speaks he can still be pressed (the line closes, `pressThrough`)
-    if (this.tug || this.cardOpen || this.standOpen || this.kiurOpen || this.tunesOpen || this.leaveOpen || this.introStage) return;
+    if (this.over || this.cardOpen || this.standOpen || this.kiurOpen || this.meetOver || this.tunesOpen || this.leaveOpen || this.introStage) return;
     const r = box();
     const button = this.button({ ...rectCentre(r), label: t('room.kiur'), picture: createBitmap(r.w, r.h), onHover: wake, onClick: () => { wake(false); this.showKiur(true); } });
     let passing = false;
@@ -1178,44 +1438,77 @@ export class ProfileDashboardScene extends RoomPictureScene {
       passing = flying;
       button.layOver(flying ? picture : last.objects[0]!);
     });
-    // back from the piece book with a piece: his tug opens once the room is drawn
+    // back from the piece book with a piece: his questions open once the room is drawn
     const piece = this.kiurPiece;
     if (piece === null) return;
     this.kiurPiece = null;
-    this.time.delayedCall(0, () => { if (this.sys.isActive() && !this.tug && !this.talk) this.kiurTug(head(), piece); });
+    this.time.delayedCall(0, () => { if (this.sys.isActive() && !this.over && !this.talk) this.kiurQuestions(head(), piece); });
   }
 
   /**
    * Kiur's question (ft_1_32 rule 14): a board over the room with two pictures, an open music book to learn a song bar by
-   * bar and a rope with its rag to tug one, each opening the piece book for it, each with its word written under it (a
+   * bar and two phrases, one in each player's ink, to take turns on one, each opening the piece book for it, each with its word written under it (a
    * tablet has no hover to show a bubble; AX-3 provisional). A press beside the board closes it. Placement is the stand's (`standPanel`).
    */
   private kiurAsks(at: Rect): PixelButton[] {
-    const choices: readonly { id: 'learn' | 'tug' | 'tunes'; name: TextKey; picture: () => Bitmap }[] = [
-      { id: 'learn', name: 'room.kiur.learn', picture: learnBook }, { id: 'tug', name: 'room.kiur.tug', picture: tugRope },
+    const choices: readonly { id: 'learn' | 'turns' | 'tunes' | 'meet'; name: TextKey; picture: () => Bitmap | RgbaArt }[] = [
+      { id: 'learn', name: 'room.kiur.learn', picture: learnBook }, { id: 'turns', name: 'room.kiur.turns', picture: takeTurns },
       // the tunes put off wait here (ft_1_74 rule 7)
       ...(tunesWait(contextOf(this).profiles.placing) ? [{ id: 'tunes', name: 'room.kiur.tunes', picture: tunesPicture } as const] : []),
+      // on the open window's sill he lies over half of it: whoever meant the window finds the same here (ft_1_66 rule 14)
+      ...this.toMeet().slice(0, 1).map(({ art }) => ({ id: 'meet', name: 'room.kiur.meet', picture: () => art }) as const),
     ];
-    const { panel, cells } = standPanel(at, choices.length, WORDED_GAP);
+    const open = { learn: () => startScene(this, 'menu', { forKiur: 'learn' }), turns: () => startScene(this, 'menu', { forKiur: 'turns' }), tunes: () => startScene(this, 'kiurTunes'), meet: () => { this.showKiur(false); this.pressWindow(); } };
+    return this.kiurBoard(at, 'kiur', choices.map(({ id, name, picture }) => ({ id, word: t(name), label: t(name), art: picture(), pick: open[id] })), () => this.showKiur(false));
+  }
+
+  /**
+   * Who can be met now, brought by Kiur (ft_1_66 rule 14): a picture postcard of each at the place where they stand, with the name
+   * on a plate ("???" until the student has asked it, ft_1_22.AC10). A press on one takes the student there.
+   */
+  private meetBoard(at: Rect): PixelButton[] {
+    return this.kiurBoard(at, 'meet', this.toMeet(), () => this.showMeet('shut'));
+  }
+
+  /** Who can be met now, each with their postcard and the way there. */
+  private toMeet(): { id: string; word: string; label: string; art: RgbaArt; pick: () => void }[] {
+    return whoToMeet(this.cast).flatMap(({ id, kind, scene }) => {
+      const screen = SCENE_SCREENS[scene];
+      if (!screen) return [];
+      const character = CHARACTERS.get(id), wanderer = WANDERER_RULES.wanderers.find((w) => w.id === id);
+      const name = kind === 'helper' ? t('helper.label') : wanderer ? lineText(wanderer.name) : !character || !characterKnown(this.world?.flags ?? [], id) ? t('character.unknown') : character.name.kind === 'generated' ? id : lineText(character.name.name);
+      const actor = kind === 'helper' ? undefined : ACTORS.get((wanderer ?? character)?.actor ?? '');
+      return [{ id, word: name, label: t('room.window.meet', { name, place: screen.label() }), art: postcard(actor ?? null, sceneKinds(scene)), pick: () => this.rideOff(() => startScene(this, screen.scene)) }];
+    });
+  }
+
+  /** A scroll of parchment over the room with pictures to choose from, each its word on a brass plate under it; a press beside it closes it. */
+  private kiurBoard(at: Rect, board: 'kiur' | 'meet', choices: readonly { id: string; word: string; label: string; art: Bitmap | RgbaArt; pick: () => void }[], close: () => void): PixelButton[] {
+    const plates = choices.map(({ word }) => Math.ceil(measure(drawnText(word)) + (2 * PLATE_MARGIN.x) / ART_DETAIL));
+    const { panel, cells } = wordedPanel(at, plates);
     const outside = this.add.rectangle(0, 0, this.px.width, this.px.height, 0x000000, 0).setOrigin(0, 0).setInteractive();
-    outside.on('pointerup', () => this.showKiur(false));
+    // only a press that began beside the board closes it, and not the second tap of the one that opened it
+    let began = false;
+    outside.on('pointerdown', () => { began = this.tapSettled; });
+    outside.on('pointerup', () => { if (began) close(); });
     this.root.add(outside);
     // the board is a scroll of parchment, grown by a row for the words under the pictures; it takes its own presses
     // a word's plate may be wider than its picture (Köievedu): the scroll widens on both sides to hold it
-    const reach = Math.max(0, ...choices.map((choice, i) => Math.ceil((measure(drawnText(t(choice.name))) + PLATE_MARGIN.x) / 2 - cells[i]!.w / 2)));
-    this.choiceScroll(panel, reach, panel.h + KIUR_WORD_ROWS, 'kiurPanel');
-    return choices.map((choice, i) => {
+    const reach = Math.max(0, ...choices.map(({ word }, i) => Math.ceil((measure(drawnText(word)) + PLATE_MARGIN.x) / 2 - cells[i]!.w / 2)));
+    this.choiceScroll(panel, reach, panel.h + KIUR_WORD_ROWS, `${board}Panel`);
+    return choices.map(({ id, word, label, art, pick }, i) => {
       const cell = cells[i]!;
       // a picture, its word engraved on a brass plate under it; under the pointer brass corners mark it and the plate brightens
       const frame = this.brassMark(cell);
-      const plate = this.brassWord(cell.x + cell.w / 2, cell.y + cell.h + 4, t(choice.name), `kiurWord:${choice.id}`);
-      const art = choice.picture();
-      this.fineImage(cell.x * ART_DETAIL + Math.floor((cell.w * ART_DETAIL - art.width) / 2), cell.y * ART_DETAIL + Math.floor((cell.h * ART_DETAIL - art.height) / 2), art).setName(`kiur:${choice.id}`);
+      const plate = this.brassWord(cell.x + cell.w / 2, cell.y + cell.h + 4, word, `${board}Word:${id}`);
+      this.fineImage(cell.x * ART_DETAIL + Math.floor((cell.w * ART_DETAIL - art.width) / 2), cell.y * ART_DETAIL + Math.floor((cell.h * ART_DETAIL - art.height) / 2), art).setName(`${board}:${id}`);
       const light = (over: boolean) => {
         frame(over);
         plate(over);
       };
-      return this.button({ ...rectCentre(cell), label: t(choice.name), picture: createBitmap(cell.w, cell.h), onHover: light, onClick: () => (choice.id === 'tunes' ? startScene(this, 'kiurTunes') : startScene(this, 'menu', { forKiur: choice.id })) });
+      // the plate looks the most like a button, so it is pressed too
+      const wide = Math.max(cell.w, plates[i]!), press = { x: cell.x - Math.floor((wide - cell.w) / 2), y: cell.y, w: wide, h: cell.h + KIUR_WORD_ROWS };
+      return this.button({ ...rectCentre(press), label, picture: createBitmap(press.w, press.h), onHover: light, onClick: pick });
     });
   }
 
@@ -1285,7 +1578,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
   /** Reads the errand book (a server without the helper answers nothing, and nothing shows); a play the carrier asked for is heard then. */
   private async readErrands(visit: number): Promise<void> {
     const read = await contextOf(this).teacher.home.readBook();
-    // an unchanged book is read again only while a list that takes over waits to be handed over (after a tug, a failed write)
+    // an unchanged book is read again only while a list that takes over waits to be handed over (after an exchange, a failed write)
     const pending = this.errandBook ? takeoverWaiting(this.errandBook, contextOf(this).profiles.profile.id) : undefined;
     // and while a list's time is over and it still has to close by itself (a timed block, ft_Y_17.AC38; a failed write)
     const lapsing = read.ok && lapseLists(read.book, Date.now()) !== read.book;
@@ -1293,7 +1586,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
     // from here on the room shows the errands as read; with no book to read, nothing of them
     const left = this.errandsLeft;
     this.errandsLeft = null;
-    if (!read.ok && left && (left.busy || left.door || left.ringing) && !this.tug) this.redraw();
+    if (!read.ok && left && (left.busy || left.door || left.ringing) && !this.over) this.redraw();
     if (!read.ok || (read.rev === this.errandRev && !pending && !lapsing)) return;
     const before = this.errandShown();
     // the knock of a carrier come to the door, a cash-in answered on the phone (ft_1_42)
@@ -1307,7 +1600,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
     if (lapseLists(read.book, Date.now()) !== read.book) void this.changeErrands((b) => ({ ok: true, book: lapseLists(b, Date.now()) }), visit);
     // a repeating list whose time has come today is sent, once (ft_Y_17.AC30)
     const today = todayOf(new Date(contextOf(this).flags.sky.now ?? Date.now()));
-    if (dueSchedules(read.book, today).length > 0) void this.changeErrands((b) => applySchedules(b, today, repeatId()), visit);
+    if (dueSchedules(read.book, today).length > 0) void this.changeErrands((b) => applySchedules(b, today, repeatId(), Date.now()), visit);
     if (waitingAsks(read.book).length > 0) void this.settleAsks(visit, read.book);
     if (!this.weekWritten && weekWanted(read.book, contextOf(this).profiles.profile.id)) {
       this.weekWritten = true;
@@ -1320,28 +1613,28 @@ export class ProfileDashboardScene extends RoomPictureScene {
       await this.hearErrandPlay(back, visit);
       return;
     }
-    // a list that takes over is handed over at once, with no ring to answer (ft_Y_17.AC35); a tug ends first
+    // a list that takes over is handed over at once, with no ring to answer (ft_Y_17.AC35); an exchange ends first
     const waiting = takeoverWaiting(read.book, contextOf(this).profiles.profile.id);
-    if (waiting && !this.tug) {
+    if (waiting && !this.over) {
       void this.handOverTakeover(waiting.id, visit);
       return;
     }
     if (ring) {
-      // a new errand waits for the end of a tug, unless the parent let it ring over play (ft_Y_17.AC29)
+      // a new errand waits for the end of an exchange, unless the parent let it ring over play (ft_Y_17.AC29)
       const overPlay = (read.book.ringOverPlay ?? []).includes(contextOf(this).profiles.profile.id);
-      if (this.tug && !overPlay) this.ringHeld = true;
-      else this.ringForErrand(this.tug !== null);
+      if (this.over && !overPlay) this.ringHeld = true;
+      else this.ringForErrand(this.over !== null);
     }
     else this.quietRead(read.book, before);
   }
 
   /** A read that rings for no errand: an open task on the whiteboard may ring, a ring for nothing any more stops, a change redraws. */
   private quietRead(book: ErrandBook, before: string): void {
-    // an open task on the whiteboard rings once for this player, then shows by itself (ft_Y_17.AC40); never over a tug
-    if (!this.errandRing && !this.tug && this.freshTasks(book).length > 0) this.ringForBoard(book);
+    // an open task on the whiteboard rings once for this player, then shows by itself (ft_Y_17.AC40); never over an exchange
+    if (!this.errandRing && !this.over && this.freshTasks(book).length > 0) this.ringForBoard(book);
     // ringing for nothing any more (the parent took the list back): it stops
     else if (this.errandRing && !this.boardRing && !this.phoneErrand() && !errandsInBackpack(book, contextOf(this).profiles.profile.id).list) this.stopErrandRing();
-    else if (this.errandShown() !== before && !this.tug) this.redraw();
+    else if (this.errandShown() !== before && !this.over) this.redraw();
   }
 
   /**
@@ -1371,7 +1664,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
       },
     });
     this.errandRing = timer;
-    if (!this.tug && this.sys.isActive()) this.redraw();
+    if (!this.over && this.sys.isActive()) this.redraw();
   }
 
   /**
@@ -1401,20 +1694,20 @@ export class ProfileDashboardScene extends RoomPictureScene {
   private showBoard(): void {
     this.boardRing = false;
     const r = this.phoneRect;
-    if (!r || !this.sys.isActive() || this.tug || this.talk || this.cardOpen || this.standOpen || this.kiurOpen || this.tunesOpen || this.leaveOpen || this.introStage || this.deskBoard || this.sheetOpen || this.cashIn) return;
+    if (!r || !this.sys.isActive() || this.over || this.talk || this.cardOpen || this.standOpen || this.kiurOpen || this.meetOver || this.tunesOpen || this.leaveOpen || this.introStage || this.deskBoard || this.sheetOpen || this.cashIn) return;
     this.phoneBubbleAt = { x: r.x + r.w / 2, y: r.y + r.h / 2 };
-    this.openBubble(this.phoneBubbleAt, { page: 0 });
+    this.openBubble(this.phoneBubbleAt);
     this.phoneBubbleAt = null;
   }
 
-  /** A tug is over: an errand that came during it rings now (ft_Y_17.AC29). */
-  private afterTug(): void {
+  /** An exchange is over: an errand that came during it rings now (ft_Y_17.AC29). */
+  private afterTrainer(): void {
     if (!this.ringHeld || !this.sys.isActive()) return;
     this.ringHeld = false;
     this.ringForErrand();
   }
 
-  /** Test handle: an errand came during a tug and waits for its end. */
+  /** Test handle: an errand came during an exchange and waits for its end. */
   get errandRingHeld(): boolean {
     return this.ringHeld;
   }
@@ -1425,7 +1718,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
     if (!this.errandRing) return;
     this.errandRing.remove();
     this.errandRing = null;
-    if (!this.tug && this.sys.isActive()) this.redraw();
+    if (!this.over && this.sys.isActive()) this.redraw();
   }
 
   /** Test handle: whether the telephone rings for a new errand now. */
@@ -1477,7 +1770,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
     if (visit !== this.worldVisit || !this.sys.isActive() || curriculum === null) return;
     const changed = this.takeCurriculum(curriculum);
     if (changed && this.call()?.ringing) contextOf(this).soundEffects?.play('phoneRings');
-    if (changed && !this.talk && !this.tug) this.redraw();
+    if (changed && !this.talk && !this.over) this.redraw();
   }
 
   /** Applies a rule of `core/errands` to the book, then reads it again. True when it was written. */
@@ -1514,11 +1807,11 @@ export class ProfileDashboardScene extends RoomPictureScene {
    */
   private async pressCarrier(): Promise<void> {
     const call = this.doorCall();
-    if (!call || this.talk || this.tug || this.carrierLine?.ask) return;
+    if (!call || this.talk || this.over || this.carrierLine?.ask) return;
     const visit = this.worldVisit;
     const { profiles, pieces } = contextOf(this);
     if (call.kind === 'deliver') {
-      const learned = tunePieces(pieces.list()).map((p) => p.chart).filter((chart) => pieceLearned(chart, profiles.learnProgressOf(chart.id), profiles.learnSettings)).map((c) => c.id);
+      const learned = tunePieces(pieces.all()).map((p) => p.chart).filter((chart) => pieceLearned(chart, profiles.learnProgressOf(chart.id), profiles.learnSettings)).map((c) => c.id);
       const piece = errandPiece(call.list, learned);
       if (piece === undefined) {
         // AX-3 provisional: with no piece learned yet the list comes with no play
@@ -2114,7 +2407,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
       // the parent's words start with a capital, as the game's own lines do, however they were typed
       const words = parentText(e.words);
       const chart = mission && contextOf(this).pieces.find(mission.snippet.piece)?.chart;
-      const bars = mission && printedSpan(mission.snippet, chart ? firstPrintedBar(chart) : 1);
+      const bars = mission && printedSpan(mission.snippet, chart ? printedNumbers(chart) : 1);
       const named = bars ? `${words} ${bars.from}-${bars.to}` : words;
       const shown = mission ? `${named} ${goal}` : words;
       const plateW = mission ? measure(drawnText(goal)) + 8 : 0;
@@ -2131,8 +2424,8 @@ export class ProfileDashboardScene extends RoomPictureScene {
         const chart = contextOf(this).pieces.find(mission.snippet.piece)?.chart;
         return [this.button({
           x: x + SHEET.pad + row.width / 2, y: top + SHEET.box / 2, width: row.width, height: SHEET.box, label: shown, picture: row,
-          // a confirmed snippet is done; a piece no longer here cannot be opened
-          disabled: e.state === 'confirmed' || !chart,
+          // a confirmed snippet is done; a piece no longer here, or now too short for the bars, cannot be opened (ft_Y_21.AC1)
+          disabled: e.state === 'confirmed' || !chart || !snippetFits(mission.snippet, chart.bars.length),
           onClick: () => {
             if (!chart) return;
             const at = snippetPractice(mission.snippet, mission.progress, chart.tempoMap[0]!.bpm);
@@ -2324,7 +2617,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
     this.button({
       ...rectCentre(r), label: t(this.boardRing ? 'room.phone.ringing.board' : errand ? 'room.phone.ringing.errand' : call?.ringing ? (call.kind === 'lesson' ? 'room.phone.ringing.lesson' : 'room.phone.ringing') : 'room.phone'), picture: createBitmap(r.w, r.h),
       onClick: () => {
-        if (this.tug || this.talk || this.cardOpen || this.standOpen || this.kiurOpen || this.tunesOpen || this.leaveOpen || this.introStage) return;
+        if (this.over || this.talk || this.cardOpen || this.standOpen || this.kiurOpen || this.meetOver || this.tunesOpen || this.leaveOpen || this.introStage) return;
         // ringing for an open task on the whiteboard: the press answers it and the tasks show (ft_Y_17.AC40)
         if (this.boardRing) {
           this.stopErrandRing();
@@ -2453,16 +2746,16 @@ export class ProfileDashboardScene extends RoomPictureScene {
 
   /** The called deliverer's list on the desk, open as its sheet, unless the room was left or something else opened meanwhile. */
   private async openListAfterCall(visit: number): Promise<void> {
-    if (visit !== this.worldVisit || this.deskBoard || this.tug || this.talk || this.cashIn) return this.redraw();
+    if (visit !== this.worldVisit || this.deskBoard || this.over || this.talk || this.cashIn) return this.redraw();
     await this.openDesk();
     if (this.deskBoard) this.showSheet(true);
   }
 
   /**
-   * A piece picked to tug with Kiur: his tug opens once the piece is learned (ft_1_32 rule 15); before that he says to learn
-   * it with him first, and nothing is played. With learning off (`?learn=0`) every piece may be tugged.
+   * A piece picked for Kiur's questions: they open once the piece is learned (ft_1_32 rule 15); before that he says to learn
+   * it with him first, and nothing is played. With learning off (`?learn=0`) every piece may be asked about.
    */
-  private kiurTug(head: { x: number; y: number }, piece: string): void {
+  private kiurQuestions(head: { x: number; y: number }, piece: string): void {
     const { pieces, profiles, flags } = contextOf(this);
     const chart = pieces.find(piece)?.chart;
     if (!chart) return;
@@ -2471,7 +2764,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
       this.redraw();
       return;
     }
-    this.openPractice(head, piece);
+    this.openTrainer({ who: 'kiur', chart, head }, () => this.redraw());
   }
 
   /**
@@ -2481,8 +2774,10 @@ export class ProfileDashboardScene extends RoomPictureScene {
    */
   private introDue(log: PracticeLog): boolean {
     const { flags, profiles } = contextOf(this);
-    if (flags.autoplay || flags.intro === 'off') return false;
+    if (flags.autoplay) return false;
+    // one asked for again in the help (ft_1_97) goes on whatever the page's switch says of the first one
     if (this.introNext !== null) return true;
+    if (flags.intro === 'off') return false;
     if (!this.worldSaves && flags.intro !== 'force') return false;
     const played = profiles.profile.attempts.length > 0 || log.bars.length > 0;
     return introDue({ flags: this.world!.flags, played, mode: flags.intro });
@@ -2505,7 +2800,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
   /**
    * One stage of the first-run intro in the room (ft_1_31.AC2, AC4): its steps said in runs, Kiur's under the spotlight
    * overlay (`IntroScene`), the teacher's from the doorway; then what follows (`afterRoom`): the next stage, a play on the
-   * practice screen with the lesson, the tug over the room, or the end. Esc in a spotlight or a talk skips the rest of the
+   * practice screen with the lesson, the teacher's questions over the room, or the end. Esc in a spotlight or a talk skips the rest of the
    * intro, kept as done (AX-3 provisional).
    */
   private async runIntro(player: string, stage: RoomStage, visit: number): Promise<void> {
@@ -2537,7 +2832,32 @@ export class ProfileDashboardScene extends RoomPictureScene {
       startScene(this, 'practice', { chartId: piece, section: { first, last }, intro: { stage: next.stage, passes: next.passes } });
       return;
     }
-    this.introTug(player, lesson, visit);
+    // the teacher asks about the lesson's bars, on the whole piece so its bars go into the log under their own numbers
+    const { piece, first, last } = lessonBars(INTRO), chart = contextOf(this).pieces.find(piece)?.chart;
+    const over = () => {
+      if (visit !== this.worldVisit) return;
+      if (this.introSkipped) this.endIntro(player);
+      else void this.runIntro(player, 'end', visit);
+    };
+    const head = this.teacherHead ?? { x: Math.round(this.px.width / 2), y: 20 };
+    if (!chart || !this.openTrainer({ who: 'teacher', chart, head, within: { from: first, to: last } }, over)) over();
+  }
+
+  /** What is open over the room has its own help (ft_1_97 rule 6); a line that waits for an answer and the intro have none. */
+  override helpTopic(): HelpTopic | null {
+    if (this.introStage) return null;
+    if (this.trainer) return 'exchange';
+    if (this.book) return 'phraseBook';
+    if (this.standOpen) return 'exercises';
+    if (this.cardOpen) return 'yourCard';
+    if (this.kiurOpen) return 'kiurBoard';
+    if (this.meetOver) return 'meetBoard';
+    return this.talk || this.tunesOpen || this.leaveOpen || this.sheetOpen || this.carrierLine?.ask || this.cashIn || this.deskBoard ? null : 'room';
+  }
+
+  override helpDoors(): readonly { label: string; open: () => void }[] {
+    // the room anew, with nothing open over it
+    return this.helpTopic() === 'room' ? [{ label: t('help.intro'), open: () => startScene(this, 'profile', { intro: 'tour' }) }] : [];
   }
 
   /** The intro's text for a line: every line may name the passes practise asks for. */
@@ -2571,35 +2891,6 @@ export class ProfileDashboardScene extends RoomPictureScene {
     });
   }
 
-  /** The intro's tug: the teacher against the student on the lesson, at level 1, keeping nothing (as Kiur's practice tug). */
-  private introTug(player: string, lesson: Chart, visit: number): void {
-    const context = contextOf(this);
-    // the place and its effects fall silent while the student plays (ft_1_40.AC3, ft_1_42.AC3)
-    context.placeSounds?.setPlaying(true);
-    this.tug = TugView.open(this, this.overlayLayer(), {
-      chart: lesson,
-      character: { id: 'teacher' },
-      kind: 'practiceTug',
-      level: 1,
-      rules: trainerRules(TUG_RULES),
-      place: { area: { w: this.px.width, h: this.mainRows }, head: this.teacherHead ?? { x: Math.round(this.px.width / 2), y: 20 } },
-      devices: { piano: context.audio.piano, clock: context.audio.clock, keyboard: context.keyboard, metronome: context.audio.metronome, naming: context.profiles.noteNaming },
-      // the student reads the phrases on the staff, never from memory (ft_1_21.AC33)
-      staff: (c) => tugStaff(this, c, { top: this.mainTop, rows: this.mainRows, scale: this.px.scale }),
-    }, {
-      playing: () => undefined,
-      ended: () => {
-        this.tug = null;
-        context.placeSounds?.setPlaying(false);
-        if (visit !== this.worldVisit || !this.sys.isActive()) return;
-        this.afterTug();
-        if (this.introSkipped) this.endIntro(player);
-        else void this.runIntro(player, 'end', visit);
-      },
-    });
-    this.redraw();
-  }
-
   /** The intro is over, played to its end or skipped: kept as done, and the room is the player's again. */
   private endIntro(player: string): void {
     this.keepIntro(player, 'done');
@@ -2617,48 +2908,88 @@ export class ProfileDashboardScene extends RoomPictureScene {
   }
 
   /**
-   * Kiur the trainer's tug over the room on `piece` (AC14): the tug's rules won and lost at `practiceSteps`, at the
-   * highest level the piece is practised for (`trainerLevel`), never shut by the practice gate; nothing is kept.
+   * Kiur the trainer's questions about a piece over the room (ft_1_21.AC14), or the teacher's about the first lesson's bars
+   * (ft_1_31): the exchange first to two, always asked plainly. What is answered is practice of the piece's bars; nothing is
+   * won or lost, no XP and no record. False for a piece with nothing to ask. `over`: it ended and the room is still open.
    */
-  private openPractice(head: { x: number; y: number }, piece: string): void {
-    const context = contextOf(this);
-    const chart = context.pieces.find(piece)?.chart;
-    if (!chart) return;
-    const plays = playResultsFromLog(context.profiles.profile.practice, chart.id, chart.bars.length, (iso) => dayString(new Date(iso)), DEFAULT_EVALUATION_RULES);
-    const level = trainerLevel((l) => tugGate({ plays, piece: chart.id, level: l, rules: TUG_RULES, lastPlays: DEFAULT_EVALUATION_RULES.lastPlays, cleanPlaysSinceLost: 0, cooldownCleanPlays: 0 }).open);
+  private openTrainer(ask: { readonly who: 'kiur' | 'teacher'; readonly chart: Chart; readonly head: { x: number; y: number }; readonly within?: BarSpan }, over: () => void): boolean {
+    const context = contextOf(this), { profiles, audio } = context, { who, chart, head, within } = ask;
+    const player = profiles.profile.id, piece = chart.id, seed = `${who}|${new Date().toISOString()}`;
+    const questions = trainerQuestions(chart, piece, seed, { ...(within ? { within } : {}), hand: learnedHand(profiles.learnProgressOf(piece)) });
+    if (!questions) return false;
+    const frame = { top: this.mainTop, rows: this.mainRows, scale: this.px.scale };
+    // the place and its effects fall silent while the student plays (ft_1_40.AC3, ft_1_42.AC3)
     context.placeSounds?.setPlaying(true);
-    this.tug = TugView.open(this, this.overlayLayer(), {
-      chart,
-      character: { id: 'kiur' },
-      kind: 'practiceTug',
-      level,
-      rules: trainerRules(TUG_RULES),
+    this.trainer = ExchangeView.open(this, this.overlayLayer(), {
+      visitor: who, seed, questions, rules: trainerRules(), once: who === 'teacher',
       place: { area: { w: this.px.width, h: this.mainRows }, head },
-      devices: { piano: context.audio.piano, clock: context.audio.clock, keyboard: context.keyboard, metronome: context.audio.metronome, naming: context.profiles.noteNaming },
-      // the student reads the phrases on the staff, never from memory (ft_1_21.AC33)
-      staff: (c) => tugStaff(this, c, { top: this.mainTop, rows: this.mainRows, scale: this.px.scale }),
-      ...(this.cornerDoor ? { door: this.cornerDoor } : {}),
+      devices: { piano: audio.piano, clock: audio.clock, keyboard: context.keyboard, naming: profiles.noteNaming, light: (showWait) => new ExerciseLight(this, { showWait, teaching: { character: who, piece } }) },
+      staff: (c, level) => exchangeStaff(this, c, frame, level),
+      answers: (charts) => answerStaves(this, charts, frame),
+      // the intro's corner holds its skip button
+      ...(this.cornerDoor && who === 'kiur' ? { door: this.cornerDoor } : {}),
     }, {
       playing: () => undefined,
-      ended: () => {
-        this.tug = null;
+      answered: (events, turn) => { if (profiles.profile.id === player) void profiles.recordBarPlays(answerBarPlays(events, turn, new Date().toISOString())); },
+      ended: (_state, again) => {
+        this.trainer = null;
         context.placeSounds?.setPlaying(false);
         if (!this.sys.isActive()) return;
-        this.afterTug();
+        // asked again at once, the ring held meanwhile waits on
+        if (again && this.openTrainer(ask, over)) return;
+        this.afterTrainer();
+        over();
+      },
+    });
+    this.redraw();
+    return true;
+  }
+
+  /** The phrase book opened from the backpack over the room (ft_1_22.AC20), at the pages `at`. */
+  openPhraseBook(at = 0): boolean {
+    if (!this.roomFree || !hasPhrases(this, this.world)) return false;
+    const door = this.cornerDoor;
+    this.book = phraseBookOver(this, this.overlayLayer(), {
+      world: this.world, at,
+      area: this.underCorner(door),
+      big: (chart) => bandStaff(this, chart, { top: this.mainTop, rows: this.mainRows, scale: this.px.scale }),
+      place: { area: { w: this.px.width, h: this.mainRows } },
+      ...(door ? { door } : {}),
+      from: 'profile',
+      ended: () => {
+        this.book = null;
+        if (!this.sys.isActive()) return;
+        this.afterTrainer();
         this.redraw();
       },
     });
     this.redraw();
+    return true;
   }
 
-  /** Kiur's practice tug open now, for the tests. */
-  get tugState(): TugView['view'] | null {
-    return this.tug?.view ?? null;
+  /** The phrase book open now, for the tests. */
+  get bookState(): PhraseBookView['view'] | null {
+    return this.book?.view ?? null;
   }
 
-  /** Ends the phrase playing now in the practice tug, for the tests. */
-  endTugPhrase(): void {
-    this.tug?.endPhrase();
+  /** The pair the student plays from the book now, for the tests and the self-playing demo. */
+  get bookPhrase(): Chart | null {
+    return this.book?.phrase ?? null;
+  }
+
+  /** Kiur's or the teacher's exchange open now, for the tests and the self-playing demo. */
+  get trainerState(): ExchangeView['view'] | null {
+    return this.trainer?.view ?? null;
+  }
+
+  /** The answer the student plays now, for the tests. */
+  get trainerPhrase(): Chart | null {
+    return this.trainer?.studentPhrase ?? null;
+  }
+
+  /** Ends the question playing now, for the tests. */
+  endTrainerPhrase(): void {
+    this.trainer?.endPhrase();
   }
 
   /** Whether a musician has joined the student's band (ft_1_83): then the stand has the band's page. */
@@ -2764,34 +3095,49 @@ export class ProfileDashboardScene extends RoomPictureScene {
     // lost at every rank up
     const xp = stats.xpForLevel === null ? t('menu.xpTop', { xp: stats.totalXp }) : t('card.xpTotal', { xp: stats.totalXp });
     const toNext = stats.xpForLevel === null ? null : t('card.toNext', { xp: stats.xpIntoLevel, next: stats.xpForLevel, level: stats.level + 1 });
-    const barBlock = toNext === null ? 0 : CARD_BAR_ROWS + CARD_LINE;
+    // the top rank has no bar and no next one, but keeps their room: Close stands at the end of it
+    const barBlock = CARD_BAR_ROWS + CARD_LINE;
     const skillsBlock = CARD_SKILL.row * SKILL_AXES.length;
     const h = 2 * CARD_PAD + CARD_LINE + barBlock + CARD_GAP + skillsBlock + CARD_GAP + CARD_DETAIL_HEIGHT;
     const { width, height } = this.px;
     const x = Math.floor((width - CARD_WIDTH) / 2);
     const y = Math.max(0, Math.floor((this.mainRows - h) / 2));
+    // the second tap of a double tap that took the sheet away does not close the card too
+    const stepBack = () => { if (this.cardLadder !== null || this.tapSettled) this.back(); };
     // the room behind it darkens, and a press there closes the card
     const shade = this.add.rectangle(0, 0, width, height, 0x000000, 0.5).setOrigin(0, 0).setInteractive();
-    shade.on('pointerup', () => this.showCard(false));
+    shade.on('pointerup', stepBack);
     this.root.add(shade);
     // the card itself takes its presses, so only a press beside it closes it
     this.root.add(new PixelImage(this, x, y, panelBitmap(CARD_WIDTH, h, 'panel')).setInteractive());
-    const name = this.label(x + CARD_PAD, y + CARD_PAD, profiles.profile.name, C.gold, { sharp: true });
+    // a button with the player's own face on it, in the student's hat (d154), left of the name: a press opens the page where the look is chosen
+    const headRows = CARD_LINE + barBlock, left = x + CARD_PAD + CARD_FACE.w + CARD_FACE.gap;
+    const face = studentFace(profiles.studentLook, Math.min(CARD_FACE.rows, headRows * ART_DETAIL));
+    const look = this.button({ ...rectCentre({ x: x + CARD_PAD, y: y + CARD_PAD - 2, w: CARD_FACE.w, h: headRows + 2 }), label: t('look.open'), tooltip: t('look.open'), sharp: true, icon: createBitmap(1, 1), iconOnly: true, onClick: () => startScene(this, 'look', { returnTo: { key: 'profile' } }) });
+    const picture = this.fineImage((x + CARD_PAD) * ART_DETAIL + Math.round((CARD_FACE.w * ART_DETAIL - face.width) / 2), (y + CARD_PAD + headRows - 1) * ART_DETAIL - face.height, face).setName('card:face');
+    look.attach(picture);
+    const name = this.label(left, y + CARD_PAD, profiles.profile.name, C.gold, { sharp: true });
     const rank = this.label(name.x + name.width + 8, y + CARD_PAD, t('menu.level', { level: stats.level }), C.white, { sharp: true });
-    this.label(rank.x + rank.width + 8, y + CARD_PAD, xp, C.white, { sharp: true });
+    // the long line of the top rank goes in the bar's room, clear of the signs over the card's corner
+    if (toNext === null) this.label(left, y + CARD_PAD + CARD_LINE + CARD_BAR_ROWS + 1, xp, C.white, { sharp: true });
+    else this.label(rank.x + rank.width + 8, y + CARD_PAD, xp, C.white, { sharp: true });
     if (toNext !== null && stats.xpForLevel !== null) {
       const barY = y + CARD_PAD + CARD_LINE + 1;
-      this.root.add(new PixelBar(this, x + CARD_PAD, barY, CARD_WIDTH - 2 * CARD_PAD, 5, stats.xpIntoLevel / stats.xpForLevel));
-      this.label(x + CARD_PAD, barY + CARD_BAR_ROWS, toNext, C.white, { sharp: true });
+      this.root.add(new PixelBar(this, left, barY, x + CARD_WIDTH - CARD_PAD - left, 5, stats.xpIntoLevel / stats.xpForLevel));
+      this.label(left, barY + CARD_BAR_ROWS, toNext, C.white, { sharp: true });
     }
     const skillsTop = y + CARD_PAD + CARD_LINE + barBlock + CARD_GAP;
+    // at the end of the line under the bar, for the backpack and the report's sign stay over the card's corner and may be pressed from here
+    const close = this.button({ x: x + CARD_WIDTH - CARD_PAD - CLOSE.width / 2, y: y + CARD_PAD + CARD_LINE + CARD_BAR_ROWS + 5, ...CLOSE, label: t('card.close'), sharp: true, icon: TOOL_ICONS.close, iconOnly: true, tooltip: t('card.close'), onClick: stepBack });
+    const row = this.cardLadder === null ? undefined : profiles.conceptRows.find((r) => r.id === this.cardLadder);
+    this.cardLines = [];
+    if (row) return [...this.nextLevel(row, { x: x + CARD_PAD, y: skillsTop, w: CARD_WIDTH - 2 * CARD_PAD, h: y + h - CARD_PAD - skillsTop }), close, look];
     const skills = SKILL_AXES.map((skill, i) => this.skillRow(skill, x, skillsTop + CARD_SKILL.row * i));
-    const feeders = this.skillDetail(this.cardSkill, x, skillsTop + skillsBlock + CARD_GAP);
+    const { ladders, lines, train } = this.skillDetail(this.cardSkill, x, skillsTop + skillsBlock + CARD_GAP);
     this.cardRows = skills;
-    this.cardTrain = feeders.at(-1) ?? null;
-    // left of the backpack, which stays over the card's corner and may be opened from here
-    const close = this.button({ x: x + CARD_WIDTH - CARD_PAD - CLOSE.width / 2 + 2 - CARD_CORNER, y: y + CARD_PAD + 2, ...CLOSE, label: t('card.close'), sharp: true, icon: TOOL_ICONS.close, iconOnly: true, tooltip: t('card.close'), onClick: () => this.showCard(false) });
-    return [close, ...skills, ...feeders];
+    this.cardTrain = train;
+    this.cardLines = [[close, look], ...skills.map((b) => [b]), ...lines, ...(train ? [[train]] : [])];
+    return [close, look, ...skills, ...ladders, ...(train ? [train] : [])];
   }
 
   /** Shows `skill`'s detail on the card. */
@@ -2833,7 +3179,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
    * What a skill is made of, under the skills: its concept ladders, a dot per level (d361), and what else the save counts of it.
    * Its button opens what trains it (ft_1_47 rule 4): Kiur's asking when questions on it are due, else its trainer.
    */
-  private skillDetail(skill: Skill, x: number, top: number): PixelButton[] {
+  private skillDetail(skill: Skill, x: number, top: number): { ladders: PixelButton[]; lines: PixelButton[][]; train: PixelButton | null } {
     const { profiles } = contextOf(this);
     const rows = profiles.conceptRows.filter((row) => skillOfLadder(row.id) === skill);
     const left = x + CARD_PAD;
@@ -2841,12 +3187,15 @@ export class ProfileDashboardScene extends RoomPictureScene {
     // the letters give way to small pictures: TODO(painter, R2) in core_22
     const symbols = rows.map((row) => symbolBitmap(row.kind, row.reached > 0, 'card'));
     const symbolRoom = Math.max(0, ...symbols.map((b) => b.width)) + 2;
-    const { cells, lines } = conceptRowsLayout(rows, CARD_WIDTH - 2 * CARD_PAD, symbolRoom, CARD_ROW_GAP);
-    rows.forEach((row, i) => {
+    const { cells, lines: count } = conceptRowsLayout(rows, CARD_WIDTH - 2 * CARD_PAD, symbolRoom, CARD_ROW_GAP);
+    this.ladderButtons = new Map(rows.map((row, i) => {
       const cell = cells[i]!;
       const rowX = left + cell.x;
       const rowY = top + CARD_ROW * cell.line;
       const symbol = symbols[i]!;
+      // a dark plate under each row says that it can be pressed
+      const plate = { x: rowX - 1, y: rowY - 1, w: cell.w + 2, h: CARD_ROW - 1 };
+      this.root.add(this.add.rectangle(plate.x, plate.y, plate.w, plate.h, PALETTE[C.panelDark]).setOrigin(0, 0));
       if (cell.symbol) this.root.add(new PixelImage(this, rowX, rowY, symbol));
       const textX = rowX + (cell.symbol ? symbolRoom : 0);
       if (row.mark !== undefined) this.label(textX, rowY + 1, row.mark, row.reached > 0 ? C.white : C.dim, { sharp: true });
@@ -2856,13 +3205,16 @@ export class ProfileDashboardScene extends RoomPictureScene {
       reached.x = numberX + CARD_NUMBER_WIDTH - reached.width;
       const dots = ladderDots(row.reached, row.top, 3, 1, row.earned);
       this.root.add(new PixelImage(this, numberX + CARD_NUMBER_WIDTH + 3, rowY + Math.floor((symbol.height - dots.height) / 2), dots));
-    });
+      return [row.id, this.ladderButton(row, plate)];
+    }));
+    const ladders = [...this.ladderButtons.values()];
+    const lines = Array.from({ length: count }, (_, line) => ladders.filter((_b, i) => cells[i]!.line === line));
     const stats = playerStats(profiles.profile, profiles.progress);
     const counts: [string, number][] = skill === 'repertoire'
-      ? [[t('card.pieces'), stats.piecesPlayed], [t('card.passes'), stats.passes], [t('card.fiveStars'), stats.fiveStarPieces], [t('card.tugsWon'), stats.tugsWon]]
+      ? [[t('card.pieces'), stats.piecesPlayed], [t('card.passes'), stats.passes], [t('card.fiveStars'), stats.fiveStarPieces], [t('card.wins'), stats.wins]]
       : [];
     counts.forEach(([label, value], i) => {
-      const lineY = top + CARD_ROW * lines + CARD_LINE * i + 1;
+      const lineY = top + CARD_ROW * count + CARD_LINE * i + 1;
       this.label(left, lineY, label, C.dim, { sharp: true });
       const shown = this.label(0, lineY, String(value), C.white, { sharp: true });
       shown.x = left + CARD_COUNT_WIDTH - shown.width;
@@ -2873,12 +3225,96 @@ export class ProfileDashboardScene extends RoomPictureScene {
     const feeder = feederScene(onStand ? opens : 'piano');
     const scene = feeder === 'menu' ? this.pianoOpens(feeder) : feeder;
     const due = this.dueNow.filter((c) => feedsAxis(KNOWLEDGE_RULES.skills, skill, c.topic));
-    if (scene === null && due.length === 0) return [];
+    if (scene === null && due.length === 0) return { ladders, lines, train: null };
     const label = t(due.length > 0 ? 'card.asks' : 'card.train', { skill: t(`skill.${skill}`) });
-    return [this.button({
+    const train = this.button({
       x: x + CARD_WIDTH - CARD_PAD - CARD_TRAIN.width / 2, y: top + CARD_DETAIL_HEIGHT - CARD_TRAIN.height / 2, ...CARD_TRAIN, label, sharp: true, icon: TOOL_ICONS.play, iconOnly: true, tooltip: label,
       onClick: () => (due.length > 0 ? startScene(this, 'kiurAsks', { cards: due }) : scene !== null && startScene(this, scene)),
-    })];
+    });
+    return { ladders, lines, train };
+  }
+
+  /** A concept ladder's row as a button: a press shows its next level (ft_0_10.AC19). It lights up under the pointer, as a skill's row does. */
+  private ladderButton(row: LadderRow, box: Rect): PixelButton {
+    const lit = this.add.rectangle(box.x, box.y, box.w, box.h, PALETTE[C.white], 0.15).setOrigin(0, 0).setVisible(false);
+    this.root.add(lit);
+    const step = [row.mark, levelAhead(row)].filter((part) => part !== undefined).join(' ');
+    const label = t(row.reached < row.top ? 'card.next' : 'card.last', { step });
+    return this.button({
+      ...rectCentre(box), label, tooltip: label, sharp: true, picture: createBitmap(box.w, box.h),
+      onHover: (over) => lit.active && lit.setVisible(over),
+      onClick: () => this.openNext(row.id),
+    });
+  }
+
+  private openNext(ladder: string): void {
+    const byKeys = this.focusedButton !== undefined;
+    this.cardLadder = ladder;
+    this.redraw();
+    if (byKeys) this.focusOn(this.cardButtons[0]);
+  }
+
+  /** From the sheet back to the card, the keyboard on the row it was opened from. */
+  private closeNext(): void {
+    const from = this.cardLadder!, byKeys = this.focusedButton !== undefined;
+    this.cardLadder = null;
+    this.hushExample();
+    // the sheet's Close and the card's stand in one place: a double tap closes one of them
+    this.answered();
+    this.redraw();
+    if (byKeys) this.focusOn(this.ladderButtons.get(from));
+  }
+
+  /**
+   * The next level of a concept ladder as a sheet over the card's skills (ft_0_10.AC19): the ladder's symbol and mark, the
+   * number of the level and its dots, and its example on the staff, the known notes fainter than the new thing, with a button that plays it.
+   * A climbed ladder shows its last level. Returns its buttons.
+   */
+  private nextLevel(row: LadderRow, box: Rect): PixelButton[] {
+    const { profiles } = contextOf(this), { scale } = this.px;
+    const level = levelAhead(row);
+    if (this.example?.ladder !== row.id || this.example.shown.level !== level) this.example = { ladder: row.id, shown: levelExample(LEVEL_LADDERS.find((l) => l.id === row.id)!, level, LEVEL_LADDERS) };
+    const { chart, known } = this.example.shown;
+    const middle = box.y + CARD_NEXT_HEAD / 2, textY = Math.round(middle - CAP_HEIGHT / 2);
+    const symbol = symbolBitmap(row.kind, true, 'card');
+    this.root.add(new PixelImage(this, box.x, Math.round(middle - symbol.height / 2), symbol));
+    let x = box.x + symbol.width + 4;
+    if (row.mark !== undefined) x += this.label(x, textY, row.mark, C.white, { sharp: true }).width + 6;
+    // the level reached in gold and the way to the next in white, so the next one never looks earned
+    if (row.reached < row.top) x += this.label(x, textY, String(row.reached), C.gold, { sharp: true }).width + 4;
+    x += this.label(x, textY, row.reached < row.top ? `${MARK.to} ${level}` : String(level), row.reached < row.top ? C.white : C.gold, { sharp: true }).setName(`card:next:${row.id}:${level}`).width + 6;
+    const dots = ladderDots(row.reached, row.top, 5, 1, row.earned);
+    this.root.add(new PixelImage(this, x, Math.round(middle - dots.height / 2), dots));
+    const on = this.exampleHeard !== null, label = t(on ? 'practice.listenStop' : 'practice.listen');
+    const listen = this.button({ x: box.x + box.w - CARD_TRAIN.width / 2, y: middle, ...CARD_TRAIN, label, tooltip: label, sharp: true, icon: TOOL_ICONS[on ? 'stop' : 'sound'], iconOnly: true, onClick: () => this.hearExample(chart) });
+    const sheet = { x: this.root.x + box.x * scale, y: this.root.y + (box.y + CARD_NEXT_HEAD) * scale, w: box.w * scale, h: (box.h - CARD_NEXT_HEAD) * scale };
+    const layout = layoutInRect(chart, { viewport: { width: sheet.w, height: sheet.h }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming }, [4, 2]);
+    this.exampleStaff = this.own(new StaffView(this, layout, undefined, { noteNames: false, fingers: false }, { x: sheet.x, y: sheet.y }, [], { x: sheet.x, width: sheet.w }));
+    this.exampleStaff.setInks(new Map(known.map((i) => [i, NOTE_KNOWN])));
+    this.exampleHeard?.relight();
+    return [listen];
+  }
+
+  /** Plays the example, or stops it; the room is quiet meanwhile. */
+  private hearExample(chart: Chart): void {
+    if (this.exampleHeard) this.hushExample();
+    else {
+      const { audio, placeSounds } = contextOf(this);
+      placeSounds?.setPlaying(true);
+      this.exampleHeard = new ListenAlong(audio.piano, audio.clock);
+      this.exampleHeard.start(chart, 100, () => {
+        this.hushExample();
+        this.redraw();
+      });
+    }
+    this.redraw();
+  }
+
+  private hushExample(): void {
+    if (!this.exampleHeard) return;
+    this.exampleHeard.stop();
+    this.exampleHeard = null;
+    contextOf(this).placeSounds?.setPlaying(false);
   }
 
   /**

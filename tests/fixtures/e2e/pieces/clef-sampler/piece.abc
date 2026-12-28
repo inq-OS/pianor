@@ -1,0 +1,15 @@
+X:47
+T:Clef Sampler
+M:4/4
+L:1/4
+Q:1/4=100
+K:G
+% Clef changes inside a staff (synthetic, for the tests): at a bar line, inside a bar, before a sharp, before a rest, at a line's end and a repeat, in both hands.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+G A B c | d B A G | [K:bass]D, E, F, G, | A,2 [K:treble]B d |
+g f e d | |: c B [K:clef=bass]G,/A,/B, | C2 D2 | G,4 :|
+V:LH
+G,,4 | G,,2 D,2 | [K:clef=treble]B2 d2 | f [K:bass]^C, D,2 |
+G,,2 [K:treble]z2 | |: c2 e2 | [K:bass]A,, C, D,2 | G,,4 :|

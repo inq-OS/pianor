@@ -28,7 +28,7 @@ export const NO_LIFE = 'none:';
 /** The places' lists, by scene id (`content/scenes/<id>.json`). */
 export const SCENE_LIVING: Readonly<Record<string, Living>> = {
   knoll: {
-    fire: 'the embers glow up and down in no set rhythm; sharp sparks leave the whole bed and swirl and dance up on the fire\'s eddies, some into the sky, steady with no burst; a thread of smoke by day and in the half light, none at night',
+    fire: 'the embers glow up and down in no set rhythm; sharp sparks leave the whole bed and swirl and dance up on the fire\'s eddies, some into the sky, steady with no burst; a thread of smoke by day and in the half light, none at night; with somebody around it a high fire licks and tears in the breeze instead, its glow going with it',
     water: 'the far sea is lit live: strokes and glints come and go on their own',
     wind: 'the smoke leans in a gust and the sparks a little downwind; clouds surge with the gusts; the grass and the stems stand still',
     birds: 'three gulls fly as a flock over the sea by day and in the half light',
@@ -54,6 +54,20 @@ export const SCENE_LIVING: Readonly<Record<string, Living>> = {
     wind: 'clouds surge with the gusts behind the posts; the net and the drying fish hang still',
     birds: 'three gulls fly as a flock by day and in the half light, behind the posts',
     small: 'none: the floor is what the place is for, so nothing moves over it',
+  },
+  'lighthouse-foot': {
+    fire: 'the lamp high in the lighthouse burns steady behind its glass at dusk and night, and its beam stands out over the student',
+    water: 'none: the tower hides the sea from its own foot',
+    wind: 'clouds surge with the gusts behind the red top; the yellow flowers in the corner sway in bunches, faster in a gust',
+    birds: 'four gulls fly as a flock round the red top by day and in the half light, seen as one looks up',
+    small: 'fireflies light up and fade over the grass from dusk to dawn',
+  },
+  'lighthouse-back': {
+    fire: 'the lamp high in the lighthouse burns steady behind its glass at dusk and night, and its beam stands out over the student',
+    water: 'none: the tower hides the sea from its own foot',
+    wind: 'clouds surge with the gusts behind the red top; the yellow flowers in the corner sway in bunches, faster in a gust',
+    birds: 'four gulls fly as a flock round the red top by day and in the half light, seen as one looks up',
+    small: 'fireflies light up and fade over the grass from dusk to dawn',
   },
   crossroads: {
     fire: 'none: no fire or lamp burns in this view; the window\'s light stands still until a look of its own is painted',

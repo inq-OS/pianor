@@ -4,48 +4,63 @@ import Phaser from 'phaser';
 import { strokePolyline } from './polyline';
 import type { NoteProgress, NoteTiming } from '../../../core/judge/types';
 import type { PlaySettings } from '../../../core/judge/playSettings';
+import { rollPoints, slidePoints } from '../../../core/layout/rolls';
+import { ACCIDENTAL_BOX } from '../../../core/layout/accidentals';
 import { partBracket } from '../../../core/layout/partBracket';
 import { SHIFT_ARROW, shiftPlaces } from '../../../core/layout/staffGap';
+import { HELPER_INK_SHARE, type HelperInk } from '../../../core/layout/helperInk';
 import { BAR_NUMBER, barNumberPlaces, type BarNumber } from '../../../core/layout/barNumbers';
 import type { Playhead } from '../../../core/layout/playhead';
 import type { DurationMarks } from '../../../core/layout/durationHelp';
 import type { TouchMark } from '../../../core/layout/touchMarks';
-import { SCORE_COLOURS, STAFF_INK, scoreColour } from '../../../core/layout/scoreColour';
+import { noteColours } from '../../../core/layout/noteColours';
+import { mixColour, STAFF_INK, scoreColour } from '../../../core/layout/scoreColour';
 import { unevenBarMarks } from '../../../core/layout/unevenBars';
 import { rowUnderSystem } from '../../../core/layout/passScore';
 import { MARKER_RING, markerRingY } from '../../../core/learn/markers';
 import { wordFits, wordWidth } from '../../../core/layout/dynamicWords';
 import type { PlayedMark } from '../../../core/layout/playedMark';
+import { frameOf } from '../../../core/layout/beatHelpers';
 import { dotLook, laneArrow, laneLift, liftedY, paceColour, type LaneDot, type LaneLook, type LaneMark } from '../../../core/layout/beatLane';
-import { markHeight } from '../../../core/layout/markHeight';
+import { highestInk, markHeight } from '../../../core/layout/markHeight';
 import { barShapes } from '../../../core/layout/barlines';
-import { LABEL_LINE, accidentalKind, pageOfNotes, type BeamGlyph, type NoteGlyph, type NoteValue, type SlurGlyph, type StaffLayout, type TieGlyph, type TupletGlyph } from '../../../core/layout/staff';
-import type { ArticulationGlyph, GraceGlyph, OrnamentGlyph } from '../../../core/layout/staffTypes';
+import { beamsApart } from '../../../core/layout/beams';
+import { FLAGS_OF, LABEL_LINE, METER_SIGN_WIDTH, accidentalKind, pageOfNotes, type AccidentalGlyph, type BeamGlyph, type NoteGlyph, type NoteValue, type RollGlyph, type SlideGlyph, type SlurGlyph, type StaffLayout, type TieGlyph, type TupletGlyph } from '../../../core/layout/staff';
+import type { MeterSign } from '../../../core/chart/time';
+import type { ArticulationGlyph, BarRepeatGlyph, GraceGlyph, HairpinGlyph, OctaveGlyph, OrnamentGlyph, PedalGlyph, RestRunGlyph } from '../../../core/layout/staffTypes';
+import { ROAD_SIGN_WIDTH } from '../../../core/layout/roadSigns';
+import { PEDAL_HOOK } from '../../../core/layout/pedal';
+import { WORD_SIZE } from '../../../core/layout/words';
 import { slurPoints, tiePoints } from '../../../core/layout/preview';
 import { STAFF_LAYERS, type StaffLayer } from './layers';
-import { addSheet } from './sheetGround';
+import { addSheet, bareGround } from './sheetGround';
 import { PARCHMENT_PAPER } from '../pixel/paint/parchment';
 import { t } from '../../../core/text/strings';
-import { MARK, timesMark } from '../../../core/text/marks';
-import type { LoopSpans } from '../../../core/layout/loopSpan';
+import { MARK, missesMark, shiftMark } from '../../../core/text/marks';
+import { faintSpans, type LoopSpans } from '../../../core/layout/loopSpan';
 import { RUN_MARK, runMarkPlace } from '../../../core/layout/runMark';
-import { spotMarks, spotTagHeight } from '../../../core/layout/spotMarks';
-import type { SpotStage } from '../../../core/learn/spots';
-import type { Dynamic } from '../../../core/chart/dynamics';
-import { ACCIDENTAL_STROKES, ORNAMENT_STROKES, BASS_CLEF_BALL, BASS_CLEF_DOTS, BASS_CLEF_STROKE, BRACE_PATH, DIGITS, QUARTER_REST_STROKE, TREBLE_CLEF_STROKE, type Pt } from './glyphs';
+import { AGAIN_PLACE, againPlace, type PlaceBox } from '../../../core/layout/againPlace';
+import { SPOT_MARK, spotMarks, spotTagHeight } from '../../../core/layout/spotMarks';
+import type { AskedAgain } from '../../../core/learn/askedAgain';
+import { isSudden, type Dynamic, type Sudden } from '../../../core/chart/dynamics';
+import { COURTESY_ARC, ORNAMENT_STROKES, BRACE_PATH, DIGITS, QUARTER_REST_STROKE, SIMILE_DOTS, SIMILE_SLASH, type Pt } from './glyphs';
+import { drawAccidental, drawArticulation, drawClef, drawHairpin, drawRoadSign } from './markDraw';
+import { drawOctaveTag, OCTAVE_TAG } from './octaveTag';
 import { STAFF_FONT } from './staffFont';
 import { CAP_HEIGHT, drawnText, renderMarks } from '../pixel/font';
-import { C, PALETTE } from '../pixel/palette';
+import { C, hexCss, PALETTE } from '../pixel/palette';
 import { PixelImage } from '../pixel/PixelObjects';
 import { SharpImage } from '../sharp/SharpImage';
-import { STAGE_COLOUR, tagShape, tagWidth } from '../sharp/grindShapes';
+import { againShape, countStartShape } from '../sharp/againShapes';
+import type { SharpIcon } from '../sharp/shapes';
+import { tagColour, tagShape, tagWidth, type TagSign } from '../sharp/grindShapes';
 import { motionAllowed } from '../../motion';
 import { drawnLines, followScroll, lineInSight, linesNeedDrawing, lineTop, pageScroll, scrollRange, type DrawnLines, type ScrollFollow } from '../../../core/layout/sheetScroll';
 import { StaffStrip } from './strip';
-import { markPlace, noteBubbles, printedStems, tintBands, type NoteBubble, type TintBand } from '../../../core/layout/colourStaff';
-import { noteColour, type ColourLook, type ColourSet } from '../../../core/young/colours';
+import { beatSide, markPlace, noteBubbles, printedStems, tintBands, type NoteBubble, type TintBand } from '../../../core/layout/colourStaff';
+import { letterText, noteColour, type ColourLook } from '../../../core/young/colours';
 import { FADE_STEPS, type FadeStep } from '../../../core/young/fading';
-import { crossOut, drawBubble, drawColourMark, drawShine, drawStripe, drawTints, letterStyle, type ColourMark } from '../young/colourDraw';
+import { crossOut, drawBubble, drawColourMark, drawShine, drawStripe, drawTints, drawWaitRing, letterStyle, overGround, type ColourMark } from '../young/colourDraw';
 import { glowOf, SHINE_MS, type NoteGlow } from '../../../core/young/shine';
 
 /** A mark over the bars: a text in the staff's font, or a picture in the pixel font (d312). */
@@ -61,8 +76,6 @@ const SECTION_MARK_SIZE = 1.25;
 const CHORD_SIZE = { usual: 1.4, most: 2, least: 18 } as const;
 /** A chip's paper, a shade lighter than the page so it stands off it. */
 const CHIP_PAPER = 0xfbf1d3;
-/** The ring of a young player's waiting key light (ft_1_61 rule 6): the key light's gold over a pale track (AX-3 provisional). */
-const WAIT_RING = { fill: 0xe0a800, track: 0xd8cfb8 } as const;
 
 /** The gold of the teacher's hat at the cursor (ft_1_26.AC13): the strip's lit gold. */
 const HAT_DISC = 0xffc83d;
@@ -97,16 +110,20 @@ export interface StaffTheme {
 
 /** The light of a note's head as a blinking lane's wave passes it (core_13 rule 10): a warm gold. */
 const LANE_BLINK = 0xf5b700;
+/** The line and the first-beat flash (core_13 rules 3 and 5). `AX-3 provisional:` colours, widths and strengths. */
+const BEAT_LINE = { colour: 0x2f6fed, alpha: 0.55, width: 0.14 } as const;
+const BEAT_FLASH = { colour: 0xd98a00, alpha: 0.75, width: 0.26, corner: 0.7 } as const;
 
 /** High-contrast defaults for a small student on a laptop screen. */
 export const DEFAULT_THEME: StaffTheme = {
   // the flat colour of the parchment the staff lies on (d119): what is drawn in the sheet's own colour, a half note's inside
   paper: PARCHMENT_PAPER,
   ink: STAFF_INK,
-  correct: 0x1f9d55,
-  // the orange of a mistimed note in Tempo mode: right in the end, not at the first try
-  retried: SCORE_COLOURS.mistimedWorst,
-  wrong: SCORE_COLOURS.missed,
+  // the notes' colours in the player's palette, read as they are drawn (`noteColours`)
+  get correct() { return noteColours().right; },
+  // right in the end, not at the first try; orange is for a note off the beat alone (d384)
+  get retried() { return noteColours().retried; },
+  get wrong() { return noteColours().wrong; },
   cursor: 0x2b6cff,
   // Halfway between the old highlight (0xdbe7ff) and the paper, so the box is softer.
   cursorFill: 0xeceff1,
@@ -132,7 +149,12 @@ export interface PartMarks {
  * The touch marks' colours (ft_1_60): the band asked a light green that stands off the parchment, the hold green when right, orange when let go too early and
  * blue when held too long (orange and blue stay apart for colour-blind eyes). AX-3 provisional.
  */
-export const TOUCH_COLOURS = { band: 0x9ccfae, right: 0x1f9d55, short: SCORE_COLOURS.mistimedWorst, long: 0x2b6cff, unjudged: 0x9a9a9a, filling: STAFF_INK, target: STAFF_INK } as const;
+export const TOUCH_COLOURS = {
+  get band() { return noteColours().band; },
+  get right() { return noteColours().right; },
+  get short() { return noteColours().mistimedWorst; },
+  long: 0x2b6cff, unjudged: 0x9a9a9a, filling: STAFF_INK, target: STAFF_INK,
+} as const;
 
 /** AX-3 provisional: a marker's red from a pale pink at the threshold (shade near 0) to a full red (1). */
 const MARKER_LIGHT = [0xf2, 0xa8, 0xa8] as const;
@@ -147,6 +169,9 @@ const DYNAMIC_WORD_KEY: Record<Dynamic, 'staff.dyn.pp' | 'staff.dyn.p' | 'staff.
   pp: 'staff.dyn.pp', p: 'staff.dyn.p', mp: 'staff.dyn.mp', mf: 'staff.dyn.mf', f: 'staff.dyn.f', ff: 'staff.dyn.ff',
 };
 
+/** The word beside a dynamic mark while the note names show; a sudden accent has none, its sign is learned as it stands. */
+const wordOf = (mark: Dynamic | Sudden): string => (isSudden(mark) ? '' : t(DYNAMIC_WORD_KEY[mark]));
+
 /** A section being chosen or practised: bars with a soft background, and letters (A, B) over its first and last bar. Bar indexes of the layout. */
 export interface SectionMarks {
   tint: readonly number[];
@@ -155,16 +180,20 @@ export interface SectionMarks {
   /** Over a bar, in the pixel font (d312): A with its tempo and lap ("A ♩70 ↻2"), B, the ▶ of a play from a bar; `goal` a snippet's reached count, written after it in gold. */
   letters: readonly { bar: number; text: string; goal?: string }[];
   /**
-   * A Tempo run's looped bars (ft_1_35 rule 15): framed in ink, their mark (`↻2`, `♩77▲ ↻3`) dark on a light pill at their right
+   * A Tempo run's looped bars (ft_1_35 rule 15): framed in ink, their mark (`↻ ✓ _`, `♩77▲→84`) dark on a light pill at their right
    * end (`runMarkPlace`), clear of the lane's dots and the notes; no pill with an empty mark (the grind's loop, ft_1_67 rule 11).
    */
   run?: { first: number; last: number; text: string };
+  /** Why the learning run that starts at `bar` is asked again (ft_1_32 rule 22): its picture on a pill by the run's first note (`againPlace`). */
+  again?: { bar: number; why: AskedAgain };
+  /** The start is waited for: any key counts in this many beats and is no note yet (core_01 rule 8), a picture by the first note (`againPlace`). */
+  start?: number;
 }
 
 /** A chip of the grind screen on the staff (ft_1_67 rule 11): its steps, each the chart's note indexes in it, its stage and count. */
 export interface StaffSpot {
   steps: readonly (readonly number[])[];
-  stage: SpotStage;
+  stage: TagSign;
   count: number;
   current: boolean;
   /** The piece's time signature, Pulse's symbol. */
@@ -176,6 +205,8 @@ export interface StaffHints {
   fingers: boolean;
   /** Show the finger of every head of a chord, each beside its head (the per-player setting); off shows the top head's only. */
   chordFingers?: boolean;
+  /** How strong the names, the fingers and the bar numbers stand, set as the staff is made; full when absent. */
+  ink?: HelperInk;
 }
 
 type NoteSelection = number | readonly number[] | null;
@@ -194,21 +225,20 @@ const DURATION_BLUE = 0x7aa5ff;
 const DURATION_BAND_ALPHA = 0.38;
 const DURATION_GHOST = 0x2b6cff;
 const DURATION_GHOST_ALPHA = 0.28;
-/** The key that was played: faint, in the wrong colour, its name under it (ft_1_12.AC7). */
-const PLAYED_ALPHA = 0.55;
+/** The key that was played, in the wrong colour with its name under it (ft_1_12.AC7): strong, for it alone says that a key was wrong (d384). */
+const PLAYED_ALPHA = 0.85;
 /** A young player's wrong key shows its colour stronger, so the colour reads under its cross (ft_1_61 rule 10). */
 const COLOUR_PLAYED_ALPHA = 0.85;
 /** A wrong key of the colour staff without marks shows its colour this faintly (ft_1_61 rule 11). */
 const COLOUR_WRONG_FAINT = 0.6;
 /** The staff's bubbles are small: their shine is drawn this much bigger, to be seen at a glance (ft_1_61 rule 11). */
 const STAFF_SHINE_SCALE = 1.35;
-/** A missed note's colour is covered this far by the sheet (ft_1_61 rule 11). `AX-3 provisional.` TODO(R2) in ft_1_61. */
+/** A missed note's colour is covered this far by the sheet (ft_1_61 rule 11). `AX-3 provisional.` */
 const FADED_SHARE = 0.7;
-/** `AX-3 provisional:` how much thicker the staff lines are over a young player's tints. TODO(R2) in ft_1_61. */
+/** `AX-3 provisional:` how much thicker the staff lines are over a young player's tints. */
 const TINTED_LINE = 1.6;
-/** The played key's name and its octave mark are darker than its ghost head, so they read on the paper (d312). */
+/** The played key's name and its octave mark are as strong as its head, so they read on the paper (d312). */
 const PLAYED_NAME_ALPHA = 0.85;
-const PLAYED_INK = '#d7263d';
 const PLAYED_NAME_GAP = 1.7;
 /** The bar and line numbers shown while the sheet is scrolled by hand (ft_0_16 rule 12) go this long after it stops, then fade. */
 export const SCROLL_NUMBERS_MS = 5000;
@@ -232,6 +262,24 @@ const RUN_FRAME_GAP = 0.7;
 /** The room a missed note's loop keeps between its outer heads and its frame, in staff spaces. AX-3 provisional. */
 const LOOP_FRAME_GAP = 0.3;
 const VEIL_PAPER = PARCHMENT_PAPER;
+/** A stripe not painted yet shows its colour this faintly over the sheet (ft_1_61 rule 16): lighter than on the colour row, to stand out from a tinted line or space. */
+const PALE_STRIPE = 0.12;
+/** The parts a stripe is painted in: a finer change is not drawn. */
+const STRIPE_STEPS = 60;
+/** The ring round the awaited note's arrow, in staff spaces: its middle from the arrow's `tipY` (the edge away from the note), and its radius, clear of the arrow's corners and still on an exchange's low sheet. */
+const RING = { centre: 0.45, radius: 0.95 } as const;
+
+/** A stand-in note's mark, in staff spaces: its distance from the head, from the staff, from a name and from the clef, its height, half its arrow's and half its width; `over`: from a sign by the clef to the piano's over it, clear of the beat lane. */
+const STAND_IN = { over: 1.8, away: 2, clear: 1.3, name: 1.5, tag: OCTAVE_TAG.height, gap: 0.6, half: 1.3 };
+
+/** The staves a scene shows now, in the order they were drawn. */
+const shownStaves = new WeakMap<Phaser.Scene, Set<StaffView>>();
+
+export function stavesOf(scene: Phaser.Scene): Set<StaffView> {
+  let staves = shownStaves.get(scene);
+  if (!staves) shownStaves.set(scene, staves = new Set());
+  return staves;
+}
 
 /**
  * Draws a `StaffLayout`: one staff, or a grand staff with a brace. It reads play state (note states, which notes are
@@ -271,6 +319,8 @@ export class StaffView {
   private lanePpq = 480;
   private readonly playheadGfx: Phaser.GameObjects.Graphics;
   private readonly notesGfx: Phaser.GameObjects.Graphics;
+  /** The notes' stripes on the colour staff (ft_1_61 rule 16), on a layer of their own: a held key paints one every frame. */
+  private readonly stripeGfx: Phaser.GameObjects.Graphics;
   /**
    * A young player's colour staff (ft_1_61 rule 10, `setColourLook`): the notes as coloured bubbles with their letters, the
    * lines and spaces tinted, and marks under the notes played; null, the plain staff.
@@ -283,6 +333,8 @@ export class StaffView {
   private printed: ReturnType<typeof printedStems> | null = null;
   /** Where each note's stripe runs, by chart note (ft_1_61 rule 16); empty with the stripes off. */
   private stripes: ReadonlyMap<number, { readonly x1: number; readonly x2: number }> = new Map();
+  /** How much of each note's stripe is painted, 0 to 1, by chart note (`setStripeFills`); none, every stripe is pale. */
+  private stripeFills: readonly number[] = [];
   private tints: TintBand[] = [];
   /** Each bubble's letter, by slot (null on a resting staff, or with the letters off). */
   private bubbleLetters: (Phaser.GameObjects.Text | null)[] = [];
@@ -295,30 +347,16 @@ export class StaffView {
   private readonly labels: LazyTexts;
   /** The second label line of a chord named under its notes (core_09.AC59), by the same slot as `labels`; null where there is none. */
   private readonly nameLabels: LazyTexts;
+  /** The share of the ink the names, the fingers and the bar numbers have (`core/layout/helperInk`). */
+  private helperShare = 1;
   /** The note-name hint of each grace note (core_09.AC32), small, under its head; in the order of `layout.graces`. */
   private readonly graceLabels: Phaser.GameObjects.Text[] = [];
   /** The graces drawn on the page shown, with the head centre each was drawn at (for tests: what is drawn, not only the layout). */
   private gracesDrawn: { index: number; x: number; y: number; slash: boolean }[] = [];
-  /**
-   * A staccato dot, an accent (a wedge opening to the left) or a fermata (an arc over a dot) at its place (core_09.AC79), in
-   * the ink colour, grey once passed.
-   */
+  /** An articulation mark at its place (`markDraw.ts`), in the ink colour, grey once passed. */
   private drawArticulation(mark: ArticulationGlyph): void {
-    const S = this.layout.staffSpace;
-    const color = this.isPast(mark.system, mark.x) ? PAST_GREY : this.theme.ink;
-    const g = this.notesGfx;
-    const { x, y, width: w, height: h } = mark;
-    if (mark.kind === 'staccato') g.fillStyle(color, 1).fillCircle(x, y, S * 0.17);
-    else if (mark.kind === 'accent') {
-      g.lineStyle(Math.max(1.5, S * 0.12), color, 1).beginPath();
-      g.moveTo(x - w / 2, y - h / 2).lineTo(x + w / 2, y).lineTo(x - w / 2, y + h / 2);
-      g.strokePath();
-    } else {
-      g.lineStyle(Math.max(1.5, S * 0.14), color, 1).beginPath();
-      g.arc(x, y + h / 2, w / 2, Math.PI, 2 * Math.PI, false);
-      g.strokePath();
-      g.fillStyle(color, 1).fillCircle(x, y + h / 2 - S * 0.12, S * 0.15);
-    }
+    drawArticulation(this.notesGfx, mark, this.layout.staffSpace, this.isPast(mark.system, mark.x) ? PAST_GREY : this.theme.ink);
+    const { x, y } = mark;
     this.articulationsDrawn.push({ note: mark.note, x, y, kind: mark.kind });
   }
 
@@ -356,6 +394,58 @@ export class StaffView {
     return this.swingDrawn;
   }
 
+  /** A hairpin's two lines (core_09.AC86), in the colour of the dynamic marks it stands between. */
+  private drawHairpin(pin: HairpinGlyph): void {
+    drawHairpin(this.notesGfx, pin, this.layout.staffSpace, Phaser.Display.Color.HexStringToColor(this.theme.hint).color);
+    this.hairpinsDrawn.push(pin);
+  }
+
+  /** The pedal's line (core_09.AC100): a hook up where it goes down or comes up, half a notch on each side where it is changed. */
+  private drawPedal({ x1, x2, y, start, end }: PedalGlyph): void {
+    const g = this.notesGfx, S = this.layout.staffSpace, top = y - PEDAL_HOOK * S, slope = 0.45 * S;
+    g.lineStyle(Math.max(1.5, S * 0.12), Phaser.Display.Color.HexStringToColor(this.theme.sectionInk).color, 1);
+    const from = start === 'change' ? x1 + slope : x1, to = end === 'change' ? x2 - slope : x2;
+    g.lineBetween(from, y, to, y);
+    if (start !== 'none') g.lineBetween(x1, top, from, y);
+    if (end !== 'none') g.lineBetween(to, y, x2, top);
+  }
+
+  /** An octave line's dashes and the hook at its end (core_09.AC103); its sign is among the words. */
+  private drawOctaveLine({ x1, x2, y, hook }: OctaveGlyph): void {
+    const g = this.notesGfx, S = this.layout.staffSpace, dash = 0.7 * S, gap = 0.45 * S;
+    g.lineStyle(Math.max(1.5, S * 0.12), Phaser.Display.Color.HexStringToColor(this.theme.sectionInk).color, 1);
+    // from the right, so that the last dash meets the hook
+    for (let x = x2; x > x1; x -= dash + gap) g.lineBetween(Math.max(x1, x - dash), y, x, y);
+    if (hook !== 0) g.lineBetween(x2, y, x2, y + hook);
+  }
+
+  /** The hairpins drawn on the page shown (for tests). */
+  get hairpinsShown(): readonly HairpinGlyph[] {
+    return this.hairpinsDrawn;
+  }
+
+  private hairpinsDrawn: HairpinGlyph[] = [];
+
+  /** The words along the staves of the page shown (for tests). */
+  get wordsShown(): string[] {
+    return this.wordTexts.filter((w) => w.text.visible).map((w) => w.text.text);
+  }
+
+  /** Leaves out the words of these directions while a preview shows others in their place; none shows them all again. */
+  hideWords(directions: readonly number[]): void {
+    for (const w of this.wordTexts) if (w.word !== undefined) w.text.setVisible(this.onPage(w.system) && !directions.includes(w.word));
+  }
+
+  /** The segnos and codas drawn on the page shown (for tests). */
+  get roadSignsShown(): readonly string[] {
+    return this.roadSignsDrawn;
+  }
+
+  /** The bar repeat signs and the numbers of the rests of many bars drawn on the page shown (core_09.AC93, AC94). */
+  get barSignsShown(): { repeats: readonly number[]; rests: readonly number[] } {
+    return { repeats: this.repeatsDrawn, rests: this.restRunsDrawn };
+  }
+
   /** The articulation marks drawn on the page shown (for tests: what is drawn, not only the layout). */
   get articulationsShown(): readonly { note: number; x: number; y: number; kind: string }[] {
     return this.articulationsDrawn;
@@ -364,6 +454,9 @@ export class StaffView {
   /** The ornament signs drawn on the page shown (core_09.AC60). */
   private ornamentsDrawn: { index: number; x: number; y: number; kind: string }[] = [];
   private articulationsDrawn: { note: number; x: number; y: number; kind: string }[] = [];
+  private roadSignsDrawn: string[] = [];
+  private repeatsDrawn: number[] = [];
+  private restRunsDrawn: number[] = [];
   private swingDrawn = false;
   private readonly fingerTexts: LazyTexts;
   /** Where the hand moves along the keyboard (ft_1_30.AC10): an arrow above the staff over the note, shown with the finger numbers. */
@@ -371,22 +464,26 @@ export class StaffView {
   private shiftGfx: Phaser.GameObjects.Graphics | null = null;
   private shiftsDrawn = { up: 0, down: 0 };
   /** Mistake markers (ft_1_32.AC5): a circle over a note missed again and again, its shade 0 to 1 (light to full red). */
-  private markers: { x: number; y: number; shade: number; system: number }[] = [];
+  private markers: { note: number; x: number; y: number; shade: number; system: number }[] = [];
   private markerGfx: Phaser.GameObjects.Graphics | null = null;
-  private markersDrawn = 0;
+  private markersDrawn: readonly { x: number; y: number; shade: number }[] = [];
   /** The touch marks (ft_1_60): a hold bar over each note, and the graphics they are drawn on; none until set. */
   private touchMarks: readonly TouchMark[] = [];
   private touchGfx: Phaser.GameObjects.Graphics | null = null;
   /** Tempo mode: the score number of each note, drawn where the finger would be. */
   private readonly scoreTexts: LazyTexts;
   /** Dynamic marks (core_09.AC15): the letters on the staff, and the word beside them while note names are on. */
-  private readonly dynamicTexts: { mark: Phaser.GameObjects.Text; word: Phaser.GameObjects.Text; system: number; fits: boolean }[] = [];
+  private readonly dynamicTexts: { mark: Phaser.GameObjects.Text; word: Phaser.GameObjects.Text; system: number; note: number; fits: boolean }[] = [];
+  /** The words along the staves (core_09.AC88). */
+  private readonly wordTexts: { text: Phaser.GameObjects.Text; system: number; word?: number }[] = [];
   /** The word LEGATO above each slur (core_09.AC27), shown with the note names like a dynamic word. */
-  private readonly slurTexts: { text: Phaser.GameObjects.Text; system: number }[] = [];
+  private readonly slurTexts: { text: Phaser.GameObjects.Text; system: number; note: number }[] = [];
   /** Tempo mode: the colour a played or missed note takes (null keeps the staff's colour). */
   private scoreColours: (number | null)[];
   /** Tempo mode: the score number written over each note (by slot), or null; kept so a page turn or a strip's move shows the right ones. */
   private scoreNumbers: (string | null)[] = [];
+  /** Tempo mode: which side of the beat each note came, or missed, for a young player's staff (`beatSide`), by slot. */
+  private beatSides: ReturnType<typeof beatSide>[] = [];
   private followsPlayhead = false;
   private playhead: Playhead | null = null;
   /** Tempo mode: how many notes the playhead has passed (they are drawn grey). */
@@ -401,6 +498,11 @@ export class StaffView {
   private teacherPlays = false;
   /** Chart notes not drawn, with their beams, ties, slurs and tuplets (the exchange's answer before the student's turn). */
   private hidden: ReadonlySet<number> = new Set();
+  /** The cursor is drawn on a hidden awaited note too. */
+  private hiddenCursor = false;
+  private hiddenRests: ReadonlySet<number> = new Set();
+  /** Hidden notes whose places are framed. */
+  private places: ReadonlySet<number> = new Set();
   /** The key that was played after a wrong press (ft_1_12.AC7), drawn faint beside the awaited note, and its name. */
   private played: PlayedMark | null = null;
   private playedName: Phaser.GameObjects.Text | null = null;
@@ -421,9 +523,16 @@ export class StaffView {
   /** A Tempo run's frame and pill with its mark (`SectionMarks.run`), each with its system. */
   /** The counted mistakes marked on the staff (ft_1_67 rule 11), with what is drawn for them, each with its system. */
   private spots: readonly StaffSpot[] = [];
+  /** The sign of a piano on Transpose (`setPianoShift`). */
+  private shiftSignObjects: { object: Phaser.GameObjects.Text | Phaser.GameObjects.Graphics; system: number }[] = [];
+  private pianoShift = 0;
+  private standInObjects: { object: Phaser.GameObjects.Text | Phaser.GameObjects.Graphics; system: number }[] = [];
   private spotObjects: { object: Phaser.GameObjects.Image | Phaser.GameObjects.Graphics; system: number }[] = [];
   private runObjects: { object: Phaser.GameObjects.Image | Phaser.GameObjects.Graphics; system: number }[] = [];
   private runValue: string | null = null;
+  private againValue: AskedAgain['kind'] | null = null;
+  /** Where the sign of a start that is waited for stands, in layout pixels. */
+  private startBox: PlaceBox | null = null;
   /** A song's part names over their first bars and its folds (ft_1_36 rule 7); drawn with the marks, kept apart from a section's. */
   private partMarks: PartMarks | null = null;
   private readonly chordTexts: { text: Phaser.GameObjects.Text; system: number }[] = [];
@@ -457,15 +566,16 @@ export class StaffView {
     readonly origin: { x: number; y: number } = { x: 0, y: 0 },
     /** The small numbers above bar lines (`core/layout/barNumbers`); none by default. */
     private readonly barNumbers: readonly BarNumber[] = [],
-    /** Where the sheet of parchment starts and how wide it is, for a staff moved in from the sides of its area (d119), and how far over the layout it reaches (the exchange's strip); the layout's own area by default. */
-    ground?: { x: number; width: number; above?: number },
+    /** Where the sheet of parchment starts and how wide it is, for a staff moved in from the sides of its area (d119), and how far over the layout it reaches (the exchange's strip); the layout's own area by default; null with no sheet, on a page the scene has painted. */
+    ground?: { x: number; width: number; above?: number } | null,
   ) {
+    stavesOf(scene).add(this);
     this.states = layout.notes.map(() => 'pending');
     this.scoreColours = layout.notes.map(() => null);
     this.hints = hints;
     // Creation order is draw order: the sheet, its coloured bars, then the highlight boxes, then the staff lines, notes and playhead on top.
     // A strip's sheet is the window's: as tall as the window, under the lines of its first window, and it stays put.
-    this.sheet = addSheet(scene, layout.scroll ? firstWindow(layout) : layout, origin, ground);
+    this.sheet = ground === null ? bareGround(scene) : addSheet(scene, layout.scroll ? firstWindow(layout) : layout, origin, ground);
     // the window ends where the torn edges begin, so no line scrolls out over the desk
     const { top: edgeTop, bottom: edgeBottom } = this.sheet.edges;
     this.strip = layout.scroll ? new StaffStrip(scene, origin, { x: origin.x, y: origin.y + edgeTop, width: layout.width, height: Math.max(1, layout.scroll.view - edgeTop - edgeBottom) }, scrollRange(layout).max, (y) => this.stripMoved(y)) : null;
@@ -478,43 +588,63 @@ export class StaffView {
     this.laneGfx = layers.lane;
     this.blinkGfx = layers.blink;
     this.paper = layers.lines;
+    this.stripeGfx = layers.stripes;
     this.notesGfx = layers.notes;
     this.playheadGfx = layers.playhead;
     this.ringGfx = this.own(scene.add.graphics());
-    for (const g of [this.paperBg, this.paper, this.cursorGfx, this.durationGfx, this.laneGfx, this.notesGfx, this.blinkGfx, this.playheadGfx, this.ringGfx]) g.setPosition(origin.x, origin.y);
+    for (const g of [this.paperBg, this.paper, this.cursorGfx, this.durationGfx, this.laneGfx, this.stripeGfx, this.notesGfx, this.blinkGfx, this.playheadGfx, this.ringGfx]) g.setPosition(origin.x, origin.y);
     this.drawStaff();
     const fontSize = `${Math.round(layout.staffSpace * 1.1)}px`;
     // a word that would run into the next mark of its staff is not drawn (core_09.AC15)
     const marked = layout.notes.filter((n) => n.dynamic !== null);
-    const fits = wordFits(marked.map((n) => ({ system: n.system, staff: n.staff, column: n.column, word: t(DYNAMIC_WORD_KEY[n.dynamic!.text]) })), layout.staffSpace);
+    const fits = wordFits(marked.map((n) => ({ system: n.system, staff: n.staff, column: n.column, word: wordOf(n.dynamic!.text) })), layout.staffSpace);
     let markIndex = 0;
     const style = { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize, color: theme.hint };
+    // the reading helps fade into the paper by the student's own step, the music's own marks never
+    const share = HELPER_INK_SHARE[hints.ink ?? 'full'];
+    this.helperShare = share;
+    const faded = (css: string) => (share === 1 ? css : `#${mixColour(theme.paper, Number.parseInt(css.slice(1), 16), share).toString(16).padStart(6, '0')}`);
+    const helpStyle = { ...style, color: faded(theme.hint) };
+    // names in a row are what is read there (`nameRow`): bigger, and as dark as the notes' own signs, the fingers beside them too
+    const nameStyle = layout.nameSize === undefined ? helpStyle : { ...style, fontSize: `${Math.round(layout.staffSpace * layout.nameSize)}px`, color: faded(theme.chordName) };
     const at = (slot: number) => layout.notes[slot]!;
     // a chord's name stands on a second line under its notes (core_09.AC59), one text per line so each sits on its own line
-    this.labels = new LazyTexts((slot) => this.own(scene.add.text(origin.x + at(slot).column, origin.y + at(slot).labelY, at(slot).label.split('\n')[0] ?? '', style).setOrigin(0.5)));
+    this.labels = new LazyTexts((slot) => this.own(scene.add.text(origin.x + at(slot).column, origin.y + at(slot).labelY, at(slot).label.split('\n')[0] ?? '', nameStyle).setOrigin(0.5)));
     this.nameLabels = new LazyTexts((slot) => {
       const name = at(slot).label.split('\n')[1];
-      return name === undefined ? null : this.own(scene.add.text(origin.x + at(slot).column, origin.y + at(slot).labelY + LABEL_LINE * layout.staffSpace, name, { ...style, color: theme.chordName }).setOrigin(0.5));
+      return name === undefined ? null : this.own(scene.add.text(origin.x + at(slot).column, origin.y + at(slot).labelY + LABEL_LINE * layout.staffSpace, name, { ...style, color: faded(theme.chordName) }).setOrigin(0.5));
     });
     // a finger sits beside its head, level with it; the text is set by setHints
-    this.fingerTexts = new LazyTexts((slot) => this.own(scene.add.text(origin.x + at(slot).fingerX, origin.y + at(slot).y, '', style).setOrigin(0.5)));
+    this.fingerTexts = new LazyTexts((slot) => this.own(scene.add.text(origin.x + at(slot).fingerX, origin.y + at(slot).y, '', { ...helpStyle, color: nameStyle.color }).setOrigin(0.5)));
     this.scoreTexts = new LazyTexts((slot) => this.own(scene.add.text(origin.x + at(slot).column, origin.y + at(slot).scoreY, '', { ...style, color: '#1b1b2f' }).setOrigin(0.5).setVisible(false)));
     for (const n of layout.notes) {
       if (n.dynamic) {
         const mark = this.own(scene.add.text(origin.x + n.dynamic.x, origin.y + n.dynamic.y, n.dynamic.text, { ...style, fontStyle: 'bold italic' }).setOrigin(0.5));
-        const word = this.own(scene.add.text(origin.x + n.dynamic.x + 1.2 * layout.staffSpace, origin.y + n.dynamic.y, t(DYNAMIC_WORD_KEY[n.dynamic.text]), { ...style, fontSize: `${Math.round(layout.staffSpace * 0.9)}px` }).setOrigin(0, 0.5));
-        this.dynamicTexts.push({ mark, word, system: n.system, fits: fits[markIndex++]! && wordWidth(t(DYNAMIC_WORD_KEY[n.dynamic.text]), layout.staffSpace) <= (n.dynamic.wordRoom ?? Infinity) });
+        const word = this.own(scene.add.text(origin.x + n.dynamic.x + 1.2 * layout.staffSpace, origin.y + n.dynamic.y, wordOf(n.dynamic.text), { ...style, fontSize: `${Math.round(layout.staffSpace * 0.9)}px` }).setOrigin(0, 0.5));
+        this.dynamicTexts.push({ mark, word, system: n.system, note: n.index, fits: fits[markIndex++]! && wordWidth(wordOf(n.dynamic.text), layout.staffSpace) <= (n.dynamic.wordRoom ?? Infinity) });
       }
     }
+    for (const w of layout.words ?? []) {
+      const look = { fontFamily: STAFF_FONT, fontStyle: w.strong ? 'bold' : 'italic', fontSize: `${Math.round(layout.staffSpace * WORD_SIZE)}px`, color: theme.sectionInk };
+      const text = this.own(scene.add.text(origin.x + w.x, origin.y + w.y, w.text, look).setOrigin(0, 0.5));
+      this.wordTexts.push({ text: text.setScale(Math.min(1, w.width / text.width)), system: w.system, word: w.index });
+    }
+    if (layout.chordSymbols) this.drawChordNames([]);
+    for (const w of layout.road ?? []) {
+      if (w.text === '') continue;
+      const look = { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize: `${Math.round(layout.staffSpace * WORD_SIZE)}px`, color: theme.sectionInk };
+      const text = this.own(scene.add.text(origin.x + w.x, origin.y + w.y, w.text, look).setOrigin(0, 0.5));
+      this.wordTexts.push({ text: text.setScale(Math.min(1, (w.width - (w.glyph ? ROAD_SIGN_WIDTH * layout.staffSpace : 0)) / text.width)), system: w.system });
+    }
     for (const g of layout.graces) {
-      const style = { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize: `${Math.max(8, Math.round(layout.staffSpace * 1.1 * g.scale))}px`, color: theme.hint };
+      const style = { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize: `${Math.max(8, Math.round(layout.staffSpace * 1.1 * g.scale))}px`, color: faded(theme.hint) };
       this.graceLabels.push(this.own(scene.add.text(origin.x + g.x, origin.y + g.labelY, g.label, style).setOrigin(0.5)));
     }
     // one word per slur, above the half that starts it (a slur across a line break has its word on the first line)
     for (const slur of layout.slurs) {
       if (slur.from === null) continue;
       const word = this.own(scene.add.text(origin.x + slur.label.x, origin.y + slur.label.y, t('staff.legato'), { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize: `${Math.round(layout.staffSpace * 0.9)}px`, color: theme.hint }).setOrigin(0.5, 1));
-      this.slurTexts.push({ text: word, system: slur.system });
+      this.slurTexts.push({ text: word, system: slur.system, note: slur.from });
     }
     this.setHints(hints);
     this.drawNotes();
@@ -524,8 +654,9 @@ export class StaffView {
     this.hints = hints;
     // a young player's letters stand in the bubbles: the names under the notes would say them twice
     const names = hints.noteNames && this.colourLook?.letters !== true;
+    const inSign = this.notesInSigns();
     this.layout.notes.forEach((n, slot) => {
-      const shown = this.onPage(n.system);
+      const shown = this.onPage(n.system) && !inSign.has(n.index);
       this.labels.show(slot, shown && names);
       this.nameLabels.show(slot, shown && names);
       const digit = hints.chordFingers ? n.headFinger : n.finger;
@@ -535,16 +666,18 @@ export class StaffView {
     this.drawShifts();
     this.drawMarkers();
     this.drawTouch();
-    this.layout.graces.forEach((g, slot) => this.graceLabels[slot]!.setVisible(this.onPage(g.system) && hints.noteNames));
+    this.layout.graces.forEach((g, slot) => this.graceLabels[slot]!.setVisible(this.onPage(g.system) && hints.noteNames && !inSign.has(g.main)));
     for (const d of this.dynamicTexts) {
-      d.mark.setVisible(this.onPage(d.system));
-      d.word.setVisible(this.onPage(d.system) && hints.noteNames && d.fits);
+      const drawn = this.onPage(d.system) && !inSign.has(d.note);
+      d.mark.setVisible(drawn);
+      d.word.setVisible(drawn && hints.noteNames && d.fits);
     }
+    for (const word of this.wordTexts) word.text.setVisible(this.onPage(word.system));
     for (const mark of this.markTexts) mark.text.setVisible(this.onPage(mark.system));
-    for (const o of [...this.runObjects, ...this.spotObjects]) o.object.setVisible(this.onPage(o.system));
+    for (const o of [...this.runObjects, ...this.spotObjects, ...this.standInObjects, ...this.shiftSignObjects]) o.object.setVisible(this.onPage(o.system));
     for (const mark of [...this.partTexts, ...this.chordTexts]) mark.text.setVisible(this.onPage(mark.system));
     if (this.chipValues.length > 0) this.drawChips();
-    for (const slur of this.slurTexts) slur.text.setVisible(this.onPage(slur.system) && hints.noteNames);
+    for (const slur of this.slurTexts) slur.text.setVisible(this.onPage(slur.system) && hints.noteNames && !inSign.has(slur.note));
     for (const v of this.veils) v.image.setVisible(this.onPage(v.system));
     for (const v of this.covers) v.image.setVisible(this.onPage(v.system));
     this.showScoreNumbers();
@@ -567,8 +700,8 @@ export class StaffView {
 
   /**
    * Draw the bars of `ranges` (inclusive) very faint (ft_1_32.AC20): a copy of the sheet, nearly opaque, laid over each run of
-   * them on a line. The bar lines that bound the bars played stay in ink; a line that starts faint is veiled from its clef,
-   * and one that ends faint to its end. With a `loop` inside the bars played (a missed note's,
+   * them on a line. The bar lines that bound the bars played stay in ink, and so do the clef and key signature of a line
+   * with a bar played on it (`faintSpans`). With a `loop` inside the bars played (a missed note's,
    * ft_1_32 rule 24) the rest of its bars is faint too, and the run's mark frames the loop alone. Lay it before anything drawn over the staff that must stay clear (the prizes, the markers).
    */
   veil(ranges: readonly { from: number; to: number }[], look: 'faint' | 'dim' = 'faint', loop: LoopSpans | null = null): void {
@@ -577,27 +710,12 @@ export class StaffView {
     this.veiled = ranges;
     this.loop = loop;
     const { layout } = this;
-    const S = layout.staffSpace;
-    // dimmed (a Tempo run, ft_1_35 rule 15): lightly, and only from the staff's left end, never over the sheet's torn edge
+    // dimmed (a Tempo run, ft_1_35 rule 15): lightly. Both only from the staff's left end (two staves' brace too), never over
+    // the sheet's torn edge and the desk past it
     const alpha = look === 'dim' ? DIM_ALPHA : VEIL_ALPHA;
-    const faint = (bar: number) => ranges.some((r) => bar >= r.from && bar <= r.to);
-    for (const here of layout.systems) {
-      const bars = layout.bars.filter((b) => b.system === here.index);
-      const lineRight = Math.max(...layout.staffLines.filter((l) => l.system === here.index).map((l) => l.x2)) + 0.3 * S;
-      let k = 0;
-      while (k < bars.length) {
-        if (!faint(bars[k]!.index)) {
-          k++;
-          continue;
-        }
-        let end = k;
-        while (end + 1 < bars.length && faint(bars[end + 1]!.index)) end++;
-        const lineLeft = look === 'dim' ? here.left - 0.3 * S : -0.2 * S;
-        const left = k === 0 ? lineLeft : bars[k]!.x + 0.2 * S;
-        const right = end === bars.length - 1 ? lineRight : bars[end]!.x + bars[end]!.width - 0.2 * S;
-        this.veilOver(here.index, left, right, alpha, this.veils, look === 'dim');
-        k = end + 1;
-      }
+    for (const s of faintSpans(layout, ranges)) {
+      const line = layout.systems[s.system]!;
+      this.veilOver(s.system, Math.max(s.left, line.left - (look !== 'dim' && line.staves.length > 1 ? 1.6 : 0.3) * layout.staffSpace), s.right, alpha, this.veils, look === 'dim');
     }
     for (const s of loop?.outside ?? []) this.veilOver(s.system, s.left, s.right, alpha, this.veils, look === 'dim');
   }
@@ -655,14 +773,22 @@ export class StaffView {
    * The screen y of the marks over a line's bars (a section's letters, a song's part names): just over the top staff, or
    * over the beat lane's dots when they would stand on them, so the words never sit on the dots; on a line with no room
    * above its dots they stay where they were (`core/layout/markHeight`). `span`: the mark's own left and right on the staff; it also stands over a
-   * mistake ring there (`setMarkers`), so neither hides the other.
+   * mistake ring there (`setMarkers`), so neither hides the other. `ink`: the highest ink under the mark, which it clears where there is room.
    */
-  private markY(system: number, span?: { left: number; right: number }): number {
+  private markY(system: number, span?: { left: number; right: number }, ink = Infinity): number {
     const S = this.layout.staffSpace;
     const base = this.layout.systems[system]!.topLineY - 1.95 * S;
     const rings = span === undefined ? [] : this.markers.filter((m) => m.system === system && m.x + MARKER_RING.radius * S > span.left && m.x - MARKER_RING.radius * S < span.right);
     const dots = this.lanes.flatMap((lane) => lane.dots).filter((d) => d.system === system);
-    return this.origin.y + S * markHeight({ base: base / S, dots: dots.map((d) => d.y / S), rings: rings.map((m) => m.y / S), ceiling: (this.layout.systems[system]!.chords?.foot ?? 0) / S });
+    return this.origin.y + S * markHeight({ base: base / S, dots: dots.map((d) => d.y / S), rings: rings.map((m) => m.y / S), ink: ink / S, ceiling: (this.layout.systems[system]!.rowFoot ?? 0) / S });
+  }
+
+  /** Each part's name with its tempo at its height over its first bar, clear of the bar's own ink too, as its bracket runs over all of it. */
+  private placePartNames(): void {
+    for (const { text, bar: index } of this.partTexts) {
+      const bar = index === undefined ? undefined : this.layout.bars[index]; // a fold's words stay under the staff
+      if (bar) text.setY(this.markY(bar.system, undefined, highestInk(this.layout, bar.system, bar.x, bar.x + bar.width)));
+    }
   }
 
   /** Each section letter at its height, clear of the lane's dots and of the mistake rings beside it; its gold count (`of`) on one line with it. */
@@ -715,9 +841,51 @@ export class StaffView {
   private drawRunMark(): void {
     for (const o of this.runObjects) o.object.destroy();
     this.runObjects = [];
+    const { again, start } = this.section ?? {};
+    const drawn = this.drawRun();
+    const sign = again ? this.drawStartSign(again.bar, againShape(again.why), drawn) : null;
+    this.againValue = sign && again ? again.why.kind : null;
+    this.startBox = start !== undefined ? this.drawStartSign(Math.min(...this.layout.notes.map((n) => n.bar)), countStartShape(start), [...drawn, ...(sign ? [sign] : [])]) : null;
+    for (const o of this.runObjects) o.object.setVisible(this.onPage(o.system));
+  }
+
+  /** The rings over missed notes (`setMarkers`), as boxes in layout pixels. */
+  private ringBoxes(): PlaceBox[] {
+    const r = MARKER_RING.radius * this.layout.staffSpace;
+    return this.markers.map((m) => ({ left: m.x - r, right: m.x + r, top: m.y - r, bottom: m.y + r }));
+  }
+
+  /** A picture on a pill by the first note of `bar` (`SectionMarks.again`, `start`), clear of `drawn`, what the run's marks take already; its box, null with no room. */
+  private drawStartSign(bar: number, picture: SharpIcon, drawn: readonly PlaceBox[]): PlaceBox | null {
+    const { layout, loop } = this;
+    const S = layout.staffSpace;
+    const notes = layout.notes.filter((n) => n.bar === bar);
+    const system = notes[0]?.system ?? 0;
+    const inLoop = loop?.inside.find((s) => s.system === system);
+    const from = Math.min(...notes.map((n) => n.column).filter((x) => !inLoop || x > inLoop.left));
+    if (!Number.isFinite(from)) return null;
+    const place = againPlace(layout, { system, from }, picture.width / picture.height, this.lanes.flatMap((lane) => lane.dots), [...drawn, ...this.ringBoxes()], layout.height);
+    if (!place) return null;
+    const x = this.origin.x + place.x, y = this.origin.y + place.y;
+    const pill = this.pill(x, y, place.w, place.h);
+    const image = this.own(new SharpImage(this.scene, x + AGAIN_PLACE.pad * S, y + AGAIN_PLACE.pad * S, picture, new Map(), 1, place.height / picture.height).setDepth(3));
+    this.runObjects.push({ object: pill, system }, { object: image, system });
+    return { left: place.x, right: place.x + place.w, top: place.y, bottom: place.y + place.h };
+  }
+
+  /** A light pill with an ink rim, on which a mark stands. */
+  private pill(x: number, y: number, w: number, h: number): Phaser.GameObjects.Graphics {
+    const pill = this.own(this.scene.add.graphics().setDepth(2));
+    pill.fillStyle(CHIP_PAPER, 1).fillRoundedRect(x, y, w, h, h / 2);
+    return pill.lineStyle(Math.max(1, Math.round(this.layout.staffSpace / 8)), STAFF_INK, 1).strokeRoundedRect(x, y, w, h, h / 2);
+  }
+
+  /** The run's frame and mark drawn; the boxes they take, in layout pixels. */
+  private drawRun(): PlaceBox[] {
     const run = this.section?.run;
     this.runValue = run?.text || null;
-    if (!run) return;
+    if (!run) return [];
+    const drawn: PlaceBox[] = [];
     const { layout } = this;
     const S = layout.staffSpace;
     const ink = Math.max(1, Math.round(S / 8));
@@ -732,11 +900,11 @@ export class StaffView {
       const y1 = Math.min(line.topLineY - RUN_FRAME_GAP * S, (loop?.top ?? Infinity) - LOOP_FRAME_GAP * S);
       const y2 = Math.max(line.bottomLineY + RUN_FRAME_GAP * S, (loop?.bottom ?? -Infinity) + LOOP_FRAME_GAP * S);
       frame.lineStyle(ink, STAFF_INK, 0.55).strokeRoundedRect(this.origin.x + x1, this.origin.y + y1, x2 - x1, y2 - y1, 0.5 * S);
+      drawn.push({ left: x1, right: x2, top: y1, bottom: y2 });
     }
     const system = layout.bars.find((b) => b.index === run.first)?.system ?? 0;
     this.runObjects.push({ object: frame, system });
-    frame.setVisible(this.onPage(system));
-    if (run.text === '') return;
+    if (run.text === '') return drawn;
     const dots = this.lanes.flatMap((lane) => lane.dots);
     const measure = (size: number) => {
       const zoom = Math.max(1, Math.round((MARK_CAP * S * size) / CAP_HEIGHT));
@@ -744,19 +912,18 @@ export class StaffView {
       return { w: image.width * zoom, h: image.height * zoom };
     };
     const place = runMarkPlace(layout, dots, run.first, run.last, measure, framed?.find((s) => s.system === system));
-    if (!place) return;
-    const pill = this.own(this.scene.add.graphics().setDepth(2));
+    if (!place) return drawn;
     const x = this.origin.x + place.x;
     const y = this.origin.y + place.y;
-    pill.fillStyle(CHIP_PAPER, 1).fillRoundedRect(x, y, place.w, place.h, place.h / 2);
-    pill.lineStyle(ink, STAFF_INK, 1).strokeRoundedRect(x, y, place.w, place.h, place.h / 2);
+    const pill = this.pill(x, y, place.w, place.h);
     const label = this.markImage(x + RUN_MARK.padX * S, y + place.h / 2, run.text, C.brownDark, place.size, { [MARK.up]: C.goldDark }).setDepth(3);
     this.runObjects.push({ object: pill, system }, { object: label, system });
-    for (const o of this.runObjects) o.object.setVisible(this.onPage(o.system));
+    drawn.push({ left: place.x, right: place.x + place.w, top: place.y, bottom: place.y + place.h });
+    return drawn;
   }
 
   /**
-   * Mark the counted mistakes of the grind screen (ft_1_67 rule 11): a column in its stage's colour over each step, edged while
+   * Mark the counted mistakes of the grind screen (ft_1_67 rule 11), or the stops on the Analyze screen (core_10 rule 5): a column in its stage's colour over each step, edged while
    * its chip is worked on, and a tag with the stage's symbol and the count over a chip's first step (`spotMarks`).
    */
   setSpots(spots: readonly StaffSpot[]): void {
@@ -764,19 +931,97 @@ export class StaffView {
     this.drawSpots();
   }
 
+  /**
+   * Marks the notes the piano has no key for (ft_1_89 rule 7): the octave sign's number, 8 (15 for two), and an arrow the
+   * way to its key, on that side of the note, clear of the staff and of the note's name. `octaves` per chart note: 1 an octave higher than written, -1 lower, 0 its own key.
+   * `firstOnly`: the whole piece is moved, said once by the clef of each line of music.
+   */
+  setStandIns(octaves: readonly number[], firstOnly = false): void {
+    for (const o of this.standInObjects) o.object.destroy();
+    this.standInObjects = [];
+    const S = this.layout.staffSpace;
+    if (firstOnly) {
+      const off = octaves.find((o) => o !== 0) ?? 0;
+      // by the clef, over the key and the meter, where print puts what holds for the whole line
+      if (off !== 0) for (const c of this.layout.clefs) if (c.staff === 0) this.drawStandIn(c.system, c.x + c.w + STAND_IN.gap * S, this.layout.systems[c.system]!.staves[0]!.topLineY - STAND_IN.clear * S, off);
+    } else {
+      for (const n of this.layout.notes) {
+        const off = octaves[n.index] ?? 0;
+        if (off === 0) continue;
+        const { topLineY, bottomLineY } = this.layout.systems[n.system]!.staves[n.staff]!;
+        const side = off > 0 ? 1 : -1;
+        const outside = off > 0 ? Math.max(n.y + STAND_IN.away * S, bottomLineY + STAND_IN.clear * S) : Math.min(n.y - STAND_IN.away * S, topLineY - STAND_IN.clear * S);
+        const onName = n.label !== '' && Math.abs(n.labelY - outside) < STAND_IN.name * S;
+        const y = onName ? n.labelY + side * STAND_IN.name * S : outside;
+        // past the cursor's arrow, which stands under or over the column when the note is awaited
+        const { tipY, direction } = this.layout.systems[n.system]!.staves[n.staff]!.arrow, way = direction === 'up' ? 1 : -1;
+        const onArrow = way === side && Math.abs(y - (tipY - (way * 0.45) * S)) < (STAND_IN.tag / 2 + 0.5) * S;
+        this.drawStandIn(n.system, n.x - STAND_IN.half * S, onArrow ? tipY + way * (STAND_IN.tag / 2 + 0.2) * S : y, off);
+      }
+    }
+    for (const o of this.standInObjects) o.object.setVisible(this.onPage(o.system));
+  }
+
+  /** One octave sign in its tag, from `left` on around `y`: an instruction, so never bare as the 8 beside a wrong key is. */
+  private drawStandIn(system: number, left: number, y: number, octaves: number): void {
+    const { text, tag } = drawOctaveTag(this.scene, this.origin.x + left, this.origin.y + y, octaves, { space: this.layout.staffSpace, ink: this.theme.sectionInk, paper: this.theme.paper, line: this.lineWidth() });
+    this.standInObjects.push({ object: this.own(text), system }, { object: this.own(tag), system });
+  }
+
+  /**
+   * The piano sends every key `semitones` beside its own (ft_1_89 rule 9; 0: it does not): on each line of music a little
+   * keyboard and what to do at it, "+2→0", light on dark so it is not taken for the 8 that sends the hand to another key.
+   */
+  setPianoShift(semitones: number): void {
+    this.pianoShift = semitones;
+    for (const o of this.shiftSignObjects) o.object.destroy();
+    this.shiftSignObjects = [];
+    if (semitones === 0) return;
+    const S = this.layout.staffSpace;
+    const h = STAND_IN.tag * S, pad = 0.3 * S, key = 0.42 * S;
+    const paper = Phaser.Display.Color.IntegerToColor(this.theme.paper).rgba;
+    const ink = Phaser.Display.Color.HexStringToColor(this.theme.sectionInk).color;
+    for (const c of this.layout.clefs) {
+      if (c.staff !== 0) continue;
+      // from over the clef on, so it ends before the first note's column
+      const x0 = this.origin.x + c.x + c.w / 2;
+      const cy = this.origin.y + this.layout.systems[c.system]!.staves[0]!.topLineY - (STAND_IN.clear + STAND_IN.over) * S;
+      const g = this.own(this.scene.add.graphics());
+      const top = cy - h * 0.3, tall = h * 0.6;
+      const text = this.own(this.scene.add.text(x0 + 2 * pad + 3 * key, cy, `${shiftMark(semitones)}${MARK.to}0`, { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize: `${Math.round(S * 1.3)}px`, color: paper }).setOrigin(0, 0.5).setDepth(1));
+      g.fillStyle(ink, 1).fillRoundedRect(x0, cy - h / 2, text.x + text.width + pad - x0, h, 0.35 * S);
+      g.fillStyle(this.theme.paper, 1).fillRect(x0 + pad, top, 3 * key, tall);
+      g.fillStyle(ink, 1);
+      for (let i = 1; i < 3; i++) g.fillRect(x0 + pad + i * key - this.lineWidth() / 2, top, this.lineWidth(), tall);
+      for (let i = 1; i < 3; i++) g.fillRect(x0 + pad + i * key - key * 0.3, top, key * 0.6, tall * 0.6);
+      this.shiftSignObjects.push({ object: g, system: c.system }, { object: text, system: c.system });
+    }
+    for (const o of this.shiftSignObjects) o.object.setVisible(this.onPage(o.system));
+  }
+
+  /** The piano's shift the staff says now, for tests; 0: none. */
+  get pianoShiftShown(): number {
+    return this.shiftSignObjects.length > 0 ? this.pianoShift : 0;
+  }
+
+  /** How many notes are marked as played on another octave's key, for tests. */
+  get standInsShown(): number {
+    return this.standInObjects.length / 2;
+  }
+
   /** The mistakes marked now, for tests: the stage and count of each tag. */
   get spotsShown(): string[] {
-    return this.spotObjects.length > 0 ? this.spots.map((s) => `${s.stage}${timesMark(s.count)}`) : [];
+    return this.spotObjects.length > 0 ? this.spots.map((s) => `${s.stage}${missesMark(s.count)}`) : [];
   }
 
   private drawSpots(): void {
     for (const o of this.spotObjects) o.object.destroy();
     this.spotObjects = [];
-    const S = this.layout.staffSpace, h = spotTagHeight(S, this.scene.scale.height);
+    const S = this.layout.staffSpace, h = spotTagHeight(S, this.scene.scale.height, this.spots.some((s) => s.stage === 'stop') ? SPOT_MARK.stopLeast : undefined);
     const places = spotMarks(this.layout, this.spots.map((s) => ({ steps: s.steps, tagWidth: tagWidth(h, s.count) })), { dots: this.lanes.flatMap((lane) => lane.dots), top: this.sheet.edges.top, tagHeight: h });
     this.spots.forEach((spot, i) => {
       const { columns, tag } = places[i]!;
-      const colour = PALETTE[STAGE_COLOUR[spot.stage]]!;
+      const colour = PALETTE[tagColour(spot.stage)]!;
       for (const c of columns) {
         const g = this.own(this.scene.add.graphics().setDepth(1));
         g.fillStyle(colour, spot.current ? 0.3 : 0.18).fillRoundedRect(this.origin.x + c.x, this.origin.y + c.y, c.w, c.h, 0.4 * S);
@@ -816,6 +1061,7 @@ export class StaffView {
         if (tempo.bar === index) this.partTexts.push({ text: this.markImage(x + label.displayWidth + 0.6 * S, this.markY(bar.system), tempo.text, C.brownDark, SECTION_MARK_SIZE), system: bar.system, value: tempo.text, bar: index });
       }
     }
+    this.placePartNames();
     for (const at of this.foldsAt()) {
       const y = this.origin.y + this.layout.systems[at.system]!.bottomLineY + 2.2 * S;
       this.partTexts.push({ text: this.markImage(this.origin.x + at.x + 0.3 * S, y, at.text, C.lock, 0.75), system: at.system, value: at.text });
@@ -827,17 +1073,22 @@ export class StaffView {
 
   /** The names of the song's chords in their row over the staff (ft_1_81 rule 19), each narrowed to the room before the next. */
   setChordLine(chords: readonly PlacedChord[]): void {
+    this.drawChordNames(chords);
+    this.drawLane(true);
+  }
+
+  private drawChordNames(chords: readonly PlacedChord[]): void {
     for (const { text } of this.chordTexts) text.destroy();
     this.chordTexts.length = 0;
     const S = this.layout.staffSpace;
     const size = Math.max(CHORD_SIZE.usual * S, Math.min(CHORD_SIZE.most * S, CHORD_SIZE.least / this.scene.scale.zoom));
     const style = { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize: `${Math.round(size)}px`, color: this.theme.chordName };
-    for (const { x, y, room, name, system } of chords) {
+    // the symbols the piece prints stand in the same row, in place of the song's chords as read (core_09.AC104)
+    for (const { x, y, room, name, system } of this.layout.chordSymbols ?? chords) {
       const text = this.own(this.scene.add.text(this.origin.x + x, this.origin.y + y, name, style).setOrigin(0, 0.5));
       text.setScale(Math.min(1, room / text.width)).setVisible(this.onPage(system));
       this.chordTexts.push({ text, system });
     }
-    this.drawLane(true);
   }
 
   /** The chord names over the staff as they read, for tests. */
@@ -852,6 +1103,16 @@ export class StaffView {
   private markImage(x: number, y: number, text: string, colour: number, size = 1, accents: Readonly<Record<string, number>> = {}): Phaser.GameObjects.Image {
     const zoom = Math.max(1, Math.round((MARK_CAP * this.layout.staffSpace * size) / CAP_HEIGHT));
     return this.own(new PixelImage(this.scene, x, y, renderMarks(drawnText(text), colour, accents)).setOrigin(0, 0.5).setScale(zoom));
+  }
+
+  /** Why the run is asked again, as the staff shows it now (ft_1_32 rule 22), for tests. */
+  get againShown(): AskedAgain['kind'] | null {
+    return this.againValue;
+  }
+
+  /** The beats on the sign of a start that is waited for, null when none is drawn. */
+  get startShown(): number | null {
+    return this.startBox ? this.section?.start ?? null : null;
   }
 
   /** The marks over the bars as they read, for tests: "A ♩70 ↻1", "B". */
@@ -1015,7 +1276,7 @@ export class StaffView {
       if (shade === undefined || shade <= 0 || seen.has(n.index)) continue;
       seen.add(n.index);
       const { staves, chords } = this.layout.systems[n.system]!;
-      this.markers.push({ x: n.column, y: markerRingY(staves[n.staff]!.topLineY, n.y, S, n.staff === 0 && chords !== undefined), shade: Math.min(1, shade), system: n.system });
+      this.markers.push({ note: n.index, x: n.column, y: markerRingY(staves[n.staff]!.topLineY, n.y, S, n.staff === 0 && chords !== undefined), shade: Math.min(1, shade), system: n.system });
     }
     this.placeSectionMarks();
     if (!this.markerGfx) this.markerGfx = this.own(this.scene.add.graphics().setPosition(this.origin.x, this.origin.y));
@@ -1109,23 +1370,42 @@ export class StaffView {
 
   /** The mistake markers drawn on the page shown (for tests). */
   get markersShown(): number {
-    return this.markersDrawn;
+    return this.markersDrawn.length;
+  }
+
+  /** Round each mistake marker in sight, in screen pixels (the help lights them, ft_1_97). */
+  get markerAreas(): PlaceBox[] {
+    const r = MARKER_RING.radius * this.layout.staffSpace;
+    return this.markersDrawn.flatMap((m) => this.inSight({ left: m.x - r, right: m.x + r, top: m.y - r, bottom: m.y + r }) ?? []);
+  }
+
+  /** Round the sign that any key starts the count, in screen pixels; null while it is not in sight. */
+  get startArea(): PlaceBox | null {
+    return this.startBox && this.onPage(Math.min(...this.layout.notes.map((n) => n.system))) ? this.inSight(this.startBox) : null;
+  }
+
+  /** A box of the layout in screen pixels, where the sheet is scrolled to now; null when its middle is out of the window. */
+  private inSight({ left, right, top, bottom }: PlaceBox): PlaceBox | null {
+    const { layout, origin } = this, from = this.scrollY, middle = (top + bottom) / 2;
+    if (middle < from || middle > from + (layout.scroll?.view ?? layout.height)) return null;
+    return { left: origin.x + left, right: origin.x + right, top: origin.y - from + top, bottom: origin.y - from + bottom };
   }
 
   /** A ring per marker on the page shown, its red as deep as its shade. */
   private drawMarkers(): void {
     const g = this.markerGfx;
-    this.markersDrawn = 0;
+    this.markersDrawn = [];
     if (!g) return;
     g.clear();
     const S = this.layout.staffSpace;
-    for (const m of this.markers) {
-      if (!this.onPage(m.system)) continue;
+    // a note played right in this run has no ring any more: green under a red ring said both
+    const right = new Set(this.layout.notes.filter((_, slot) => this.states[slot] === 'correct').map((n) => n.index));
+    this.markersDrawn = this.markers.filter((m) => this.onPage(m.system) && !right.has(m.note));
+    for (const m of this.markersDrawn) {
       g.lineStyle(Math.max(1.5, 0.28 * S), markerColour(m.shade), 1);
       g.strokeCircle(m.x, m.y, MARKER_RING.radius * S);
-      this.markersDrawn++;
     }
-    g.fillStyle(SCORE_COLOURS.missed, 1);
+    g.fillStyle(this.theme.wrong, 1);
     for (const u of this.uneven) {
       if (!this.onPage(u.system)) continue;
       // a bracket under the bar, its ends turned up toward the staff
@@ -1134,7 +1414,7 @@ export class StaffView {
       g.fillRect(u.x + u.width - u.height, u.y - u.rise, u.height, u.rise + u.height);
     }
     // a wrong key in the bar (d312): a cross under the bracket's middle. AX-3 provisional.
-    g.lineStyle(Math.max(1.5, 0.3 * this.layout.staffSpace), SCORE_COLOURS.missed, 1);
+    g.lineStyle(Math.max(1.5, 0.3 * this.layout.staffSpace), this.theme.wrong, 1);
     for (const u of this.wrongKey) {
       if (!this.onPage(u.system)) continue;
       const half = 0.4 * this.layout.staffSpace;
@@ -1162,7 +1442,8 @@ export class StaffView {
     g.fillStyle(colour, 1);
     // the notes and chords that show a finger number, by where they stand
     const where = (n: { system: number; staff: number; x: number }) => `${n.system}:${n.staff}:${n.x}`;
-    const fingered = new Set(this.layout.notes.filter((n) => (this.hints.chordFingers ? n.headFinger : n.finger) !== null).map((n) => where({ ...n, x: n.column })));
+    const inSign = this.notesInSigns();
+    const fingered = new Set(this.layout.notes.filter((n) => !inSign.has(n.index) && (this.hints.chordFingers ? n.headFinger : n.finger) !== null).map((n) => where({ ...n, x: n.column })));
     for (const shift of this.shifts) {
       if (!this.onPage(shift.system) || !fingered.has(where({ ...shift, x: shift.column }))) continue;
       const d = shift.direction === 'up' ? 1 : -1;
@@ -1192,7 +1473,7 @@ export class StaffView {
     this.lanes = lanes;
     this.lanePpq = ppq;
     // a note stands over its dot: the heads at the dot's column on its line
-    const seen = new Set<string>();
+    const seen = new Set<string>(), inSign = this.notesInSigns();
     this.blinkHeads = [];
     for (const { dots, look } of lanes) {
       if (!look.blink) continue;
@@ -1200,14 +1481,14 @@ export class StaffView {
         const key = `${d.system}:${d.tick}`;
         if (!d.note || seen.has(key)) continue;
         seen.add(key);
-        const heads = this.layout.notes.filter((n) => n.system === d.system && Math.abs(n.column - d.x) < 0.5).map((n) => ({ x: n.x, y: n.y, rx: n.headRx, ry: n.headRy }));
+        const heads = this.layout.notes.filter((n) => !inSign.has(n.index) && n.system === d.system && Math.abs(n.column - d.x) < 0.5).map((n) => ({ x: n.x, y: n.y, rx: n.headRx, ry: n.headRy }));
         if (heads.length > 0) this.blinkHeads.push({ tick: d.tick, system: d.system, reach: look.wave.reach, follow: look.follow, heads });
       }
     }
     this.drawLane(true);
     // the marks over the bars keep clear of the dots
     this.placeSectionMarks();
-    for (const mark of this.partTexts) if (mark.bar !== undefined) mark.text.setY(this.markY(mark.system)); // a fold's words stay under the staff
+    this.placePartNames();
     if (this.partMarks) this.drawStaff();
     this.drawRunMark();
     this.drawSpots();
@@ -1222,6 +1503,34 @@ export class StaffView {
     this.clickWave = clickWave;
     this.laneMarks = marks;
     this.drawLane(false);
+  }
+
+  /**
+   * The two other helpers of the beat (core_13 rules 3 and 5): the line where it stands now (null hides it), and how brightly
+   * the frame of its line of music shines (null: not lit). Drawn with the lanes, under the staff lines and the notes.
+   */
+  setBeatHelp(line: Playhead | null, flash: { system: number; light: number } | null): void {
+    this.beatLineAt = line;
+    this.beatFlash = flash && flash.light > 0 ? flash : null;
+    this.drawLane(false);
+  }
+  private beatLineAt: Playhead | null = null;
+  private beatFlash: { system: number; light: number } | null = null;
+
+  /** Where the line stands on the page shown and how brightly the frame shines (end-to-end tests). */
+  beatHelpShown(): { line: number | null; system: number | null; flash: number } {
+    const line = this.beatLineAt && this.onPage(this.beatLineAt.system) ? this.beatLineAt : null;
+    return { line: line?.x ?? null, system: line?.system ?? null, flash: this.beatFlash && this.onPage(this.beatFlash.system) ? this.beatFlash.light : 0 };
+  }
+
+  private drawBeatHelp(g: Phaser.GameObjects.Graphics): void {
+    const S = this.layout.staffSpace;
+    const { beatFlash: flash, beatLineAt: line } = this;
+    if (flash && this.onPage(flash.system)) {
+      const frame = frameOf(this.layout, flash.system);
+      g.lineStyle(Math.max(2, BEAT_FLASH.width * S), BEAT_FLASH.colour, BEAT_FLASH.alpha * flash.light).strokeRoundedRect(frame.x, frame.y, frame.w, frame.h, BEAT_FLASH.corner * S);
+    }
+    if (line && this.onPage(line.system)) g.lineStyle(Math.max(1.5, BEAT_LINE.width * S), BEAT_LINE.colour, BEAT_LINE.alpha).lineBetween(line.x, line.y1, line.x, line.y2);
   }
 
   /** How many lane dots this page shows, how many the wave lifts now and how many keys are coloured (end-to-end tests). */
@@ -1259,11 +1568,12 @@ export class StaffView {
    */
   private drawLane(force: boolean): void {
     const round = (w: number | null | undefined) => (w === null || w === undefined ? '' : Math.round(w));
-    const shows = `${this.page}|${round(this.laneWave)}|${round(this.clickWave)}|${this.laneMarks.size}`;
+    const shows = `${this.page}|${round(this.laneWave)}|${round(this.clickWave)}|${this.laneMarks.size}|${this.beatLineAt ? `${this.beatLineAt.system}:${this.beatLineAt.x.toFixed(1)}` : ''}|${this.beatFlash ? `${this.beatFlash.system}:${this.beatFlash.light.toFixed(2)}` : ''}`;
     if (!force && shows === this.laneDrawn) return;
     this.laneDrawn = shows;
     const g = this.laneGfx;
     g.clear();
+    this.drawBeatHelp(g);
     const S = this.layout.staffSpace;
     // the words over a bar (a section's A with its tempo and lap, B, a part's name) sit on the lane's row: no dot under them
     const words = [...this.markTexts, ...this.partTexts, ...this.chordTexts].map(({ text, system }) => ({ system, x1: text.x - this.origin.x - 0.2 * S, x2: text.x - this.origin.x + text.displayWidth + 0.2 * S, y1: text.y - this.origin.y - text.displayHeight / 2, y2: text.y - this.origin.y + text.displayHeight / 2 }));
@@ -1275,12 +1585,14 @@ export class StaffView {
         if (strength <= 0) continue;
         const lift = this.liftOf(dot, look);
         const mark = this.markOf(dot);
-        const size = role === 'downbeat' ? 0.3 : role === 'ghost' ? 0.09 : 0.22;
-                const alpha = mark ? 1 : (role === 'downbeat' ? 0.55 : role === 'ghost' ? 0.22 : 0.4) * strength;
+        const size = role === 'downbeat' ? 0.3 : role === 'group' ? 0.26 : role === 'ghost' ? 0.09 : 0.22;
+                const alpha = mark ? 1 : (role === 'downbeat' || role === 'group' ? 0.55 : role === 'ghost' ? 0.22 : 0.4) * strength;
         g.fillStyle(mark ? paceColour(mark) : this.theme.ink, Math.min(1, alpha + lift * 0.4 * strength));
         const r = size * S * (1 + 0.35 * lift);
         const y = liftedY(dot.y, lift * (role === 'ghost' ? 0.55 : 1) * look.wave.height * S, r, this.sheet.edges.top);
         g.fillCircle(dot.x, y, r);
+        // yellow and orange are pale on the parchment: a thin rim holds the dot's edge
+        if (mark && mark.side !== 'even') g.lineStyle(Math.max(1, 0.04 * S), this.theme.ink, 0.6).strokeCircle(dot.x, y, r);
         // a Pulse run's key early or late: its short arrow beside the dot (ft_1_64 rule 12)
         const arrow = mark ? laneArrow(mark, dot.x, y, Math.max(r, 0.25 * S)) : null;
         if (arrow) g.fillTriangle(arrow[0]!.x, arrow[0]!.y, arrow[1]!.x, arrow[1]!.y, arrow[2]!.x, arrow[2]!.y);
@@ -1324,7 +1636,7 @@ export class StaffView {
     this.drawNotes();
     this.drawPlayhead();
     if (!fade) return;
-    const targets = [this.paperBg, this.paper, this.cursorGfx, this.durationGfx, this.laneGfx, this.notesGfx, this.playheadGfx, ...this.labels.made(), ...this.nameLabels.made(), ...this.graceLabels, ...this.fingerTexts.made(), ...(this.shiftGfx ? [this.shiftGfx] : []), ...(this.markerGfx ? [this.markerGfx] : []), ...(this.touchGfx ? [this.touchGfx] : []), ...this.scoreTexts.made(), ...this.markTexts.map((m) => m.text), ...[...this.partTexts, ...this.chordTexts].map((m) => m.text), ...this.dynamicTexts.flatMap((d) => [d.mark, d.word]), ...this.slurTexts.map((s) => s.text), ...this.bubbleLetters.filter((l) => l !== null)];
+    const targets = [this.paperBg, this.paper, this.cursorGfx, this.durationGfx, this.laneGfx, this.stripeGfx, this.notesGfx, this.playheadGfx, ...this.labels.made(), ...this.nameLabels.made(), ...this.graceLabels, ...this.fingerTexts.made(), ...(this.shiftGfx ? [this.shiftGfx] : []), ...(this.markerGfx ? [this.markerGfx] : []), ...(this.touchGfx ? [this.touchGfx] : []), ...this.scoreTexts.made(), ...this.markTexts.map((m) => m.text), ...[...this.partTexts, ...this.chordTexts].map((m) => m.text), ...this.dynamicTexts.flatMap((d) => [d.mark, d.word]), ...this.slurTexts.map((s) => s.text), ...this.wordTexts.map((w) => w.text), ...this.bubbleLetters.filter((l) => l !== null)];
     this.scene.tweens.killTweensOf(targets);
     this.scene.tweens.add({ targets, alpha: { from: 0.2, to: 1 }, duration: PAGE_FADE_MS });
   }
@@ -1334,12 +1646,13 @@ export class StaffView {
     if (slot < 0) return;
     this.states[slot] = state;
     this.drawNotes();
+    if (this.markers.length > 0) this.drawMarkers();
   }
 
   /**
    * Show play progress from the judge: `progress` is indexed by chart note, `cursorNotes` are the notes awaited now
    * (one per hand in a two-hand step; each is highlighted on its own staff). `retried` marks, by chart note, the notes
-   * right only after a wrong key (Wait mode): they keep their own colour.
+   * right only after a wrong key: they keep their own colour.
    */
   applyProgress(progress: readonly NoteProgress[], cursorNotes: NoteSelection, retried?: readonly boolean[]): void {
     this.layout.notes.forEach((n, slot) => {
@@ -1348,9 +1661,13 @@ export class StaffView {
     this.cursors = toSet(cursorNotes);
     this.followCursor();
     this.drawNotes();
+    if (this.markers.length > 0) this.drawMarkers();
   }
 
-  /** Briefly show notes in the wrong colour (null clears them). The scene decides how long. */
+  /**
+   * Briefly show notes in the wrong colour (null clears them): a bar missed, or a note the editor refuses. The scene decides how
+   * long. A note still waited for never takes it: the wrong key itself is shown (`setPlayed`, d384).
+   */
   flashWrong(noteIndexes: NoteSelection): void {
     this.wrong = toSet(noteIndexes);
     this.drawNotes();
@@ -1366,13 +1683,14 @@ export class StaffView {
   /**
    * Tempo mode: show each note's timing the way the player chose. `timings` and `progress` come from the play state; with the
    * view 'off' nothing is coloured, with 'colour' played and missed notes take the score colour, with 'number' the score
-   * is written over the note as well.
+   * is written over the note as well. `retried` as in `applyProgress`.
    */
-  applyTimings(progress: readonly NoteProgress[], timings: readonly (NoteTiming | null)[] | undefined, view: PlaySettings['scoreView']): void {
+  applyTimings(progress: readonly NoteProgress[], timings: readonly (NoteTiming | null)[] | undefined, view: PlaySettings['scoreView'], retried?: readonly boolean[]): void {
     this.layout.notes.forEach((n, slot) => {
       const missed = progress[n.index] === 'missed';
       const timing = timings?.[n.index] ?? null;
-      this.scoreColours[slot] = view === 'off' ? null : scoreColour(timing, missed);
+      this.scoreColours[slot] = view === 'off' ? null : scoreColour(timing, missed, undefined, retried?.[n.index] === true);
+      this.beatSides[slot] = view === 'off' ? null : beatSide(timing, missed);
       this.scoreNumbers[slot] = view === 'number' && (missed || timing !== null) ? (missed ? '0' : String(timing!.score)) : null;
     });
     this.showScoreNumbers();
@@ -1472,8 +1790,19 @@ export class StaffView {
     this.onScrolled?.(y);
   }
 
+  /** The first line of music in sight, in screen pixels: what the help shows as the staff (ft_1_97); null while none is. */
+  firstLineArea(): { left: number; top: number; right: number; bottom: number } | null {
+    const { layout, origin } = this, room = 2 * layout.staffSpace, from = this.scrollY, to = from + (layout.scroll?.view ?? layout.height);
+    const seen = layout.staffLines.filter((l) => this.onPage(l.system) && l.y >= from && l.y <= to);
+    const lines = seen.filter((l) => l.system === seen[0]!.system);
+    if (lines.length === 0) return null;
+    const y = origin.y - from;
+    return { left: origin.x + Math.min(...lines.map((l) => l.x1)), top: y + Math.min(...lines.map((l) => l.y)) - room, right: origin.x + Math.max(...lines.map((l) => l.x2)), bottom: y + Math.max(...lines.map((l) => l.y)) + room };
+  }
+
   destroy(): void {
-    [this.paperBg, this.paper, this.cursorGfx, this.durationGfx, this.laneGfx, this.notesGfx, this.playheadGfx, this.ringGfx, ...this.labels.made(), ...this.nameLabels.made(), ...this.graceLabels, ...this.fingerTexts.made(), ...(this.shiftGfx ? [this.shiftGfx] : []), ...(this.markerGfx ? [this.markerGfx] : []), ...this.scoreTexts.made(), ...this.markTexts.map((m) => m.text), ...[...this.partTexts, ...this.chordTexts].map((m) => m.text), ...this.dynamicTexts.flatMap((d) => [d.mark, d.word]), ...this.slurTexts.map((s) => s.text), ...[...this.runObjects, ...this.spotObjects].map((o) => o.object)].forEach((o) => o.destroy());
+    stavesOf(this.scene).delete(this);
+    [this.paperBg, this.paper, this.cursorGfx, this.durationGfx, this.laneGfx, this.stripeGfx, this.notesGfx, this.playheadGfx, this.ringGfx, ...this.labels.made(), ...this.nameLabels.made(), ...this.graceLabels, ...this.fingerTexts.made(), ...(this.shiftGfx ? [this.shiftGfx] : []), ...(this.markerGfx ? [this.markerGfx] : []), ...this.scoreTexts.made(), ...this.markTexts.map((m) => m.text), ...[...this.partTexts, ...this.chordTexts].map((m) => m.text), ...this.dynamicTexts.flatMap((d) => [d.mark, d.word]), ...this.slurTexts.map((s) => s.text), ...this.wordTexts.map((w) => w.text), ...[...this.runObjects, ...this.spotObjects, ...this.standInObjects, ...this.shiftSignObjects].map((o) => o.object)].forEach((o) => o.destroy());
     this.playedName?.destroy();
     this.playedOctave?.destroy();
     for (const text of this.bubbleLetters) text?.destroy();
@@ -1491,26 +1820,21 @@ export class StaffView {
   }
 
   /**
-   * The ring by the awaited note's arrow (ft_1_61 rule 6): `fraction` of it filled, 0 to 1, as the key light's wait runs;
-   * null takes it away. Drawn on the outer side of the arrow, in the key light's gold, over a pale track.
+   * The ring round the awaited note's arrow (ft_1_61 rule 6): `fraction` of it filled, 0 to 1, as the key light's wait runs;
+   * null takes it away. `at`: the note it stands by where no arrow shows, in the arrow's place. In the key light's gold, over a pale track.
    */
-  setWaitRing(fraction: number | null): void {
-    const n = fraction === null ? undefined : this.layout.notes.find((g) => this.cursors.has(g.index));
+  setWaitRing(fraction: number | null, at?: number): void {
+    const n = fraction === null ? undefined : this.layout.notes.find((g) => (at === undefined ? this.cursors.has(g.index) : g.index === at));
     const shown = n === undefined || !this.onPage(n.system) ? -1 : Math.round(Math.min(1, Math.max(0, fraction!)) * 48);
     const key = shown < 0 || n === undefined ? '' : `${n.index}:${shown}`;
     if (key === this.ringShown) return;
     this.ringShown = key;
-    const g = this.ringGfx;
-    g.clear();
+    this.ringGfx.clear();
     if (shown < 0 || n === undefined) return;
     const S = this.layout.staffSpace;
     const arrow = this.layout.systems[n.system]!.staves[n.staff]!.arrow;
-    const cy = arrow.tipY + (arrow.direction === 'up' ? 1.9 : -1.9) * S;
-    const radius = 0.85 * S;
-    g.lineStyle(0.35 * S, WAIT_RING.track, 1).strokeCircle(n.column, cy, radius);
-    if (shown === 0) return;
-    const start = -Math.PI / 2;
-    g.lineStyle(0.35 * S, WAIT_RING.fill, 1).beginPath().arc(n.column, cy, radius, start, start + (shown / 48) * Math.PI * 2, false).strokePath();
+    const cy = arrow.tipY + (arrow.direction === 'up' ? -RING.centre : RING.centre) * S;
+    drawWaitRing(this.ringGfx, n.column, cy, RING.radius * S, shown / 48);
   }
 
   /** Marks a thing drawn on the staff as the strip's, so it scrolls with the lines (a no-op on a staff of pages). */
@@ -1697,23 +2021,29 @@ export class StaffView {
       });
       g.strokePath();
     }
-    for (const clef of here(layout.clefs)) {
-      if (clef.clef === 'treble') this.stroke(g, TREBLE_CLEF_STROKE, clef.x, clef.y, S * 0.3);
-      else {
-        this.stroke(g, BASS_CLEF_STROKE, clef.x, clef.y, S * 0.32);
-        g.fillStyle(theme.ink, 1).fillCircle(clef.x + BASS_CLEF_BALL.x * S, clef.y + BASS_CLEF_BALL.y * S, BASS_CLEF_BALL.r * S);
-        for (const dot of BASS_CLEF_DOTS) g.fillCircle(clef.x + dot.x * S, clef.y + dot.y * S, S * 0.2);
-      }
-    }
+    for (const clef of here([...layout.clefs, ...(layout.clefChanges ?? [])])) this.drawClef(g, clef);
+    this.roadSignsDrawn = here(layout.road ?? []).flatMap((w) => {
+      if (!w.glyph) return [];
+      drawRoadSign(g, w.glyph, w.x + w.width - (ROAD_SIGN_WIDTH / 2) * S, w.y, S, theme.ink);
+      return [w.glyph];
+    });
     // the percussion clef of a rhythm on one line (ft_1_78): two thick bars
     g.fillStyle(theme.ink, 1);
     for (const clef of here(layout.percussion ?? [])) for (const x of [-0.55, 0.15]) g.fillRect(clef.x + x * S, clef.y - clef.h / 2, 0.4 * S, clef.h);
-    for (const k of here(layout.keySignature)) this.drawAccidental(g, k.alter, k.x, k.y, theme.ink);
+    for (const k of here(layout.keySignature)) drawAccidental(g, k.alter, k.x, k.y, this.layout.staffSpace, theme.ink);
     for (const ts of here(layout.timeSignatures)) {
+      if (ts.sign) {
+        this.drawMeterSign(g, ts.sign, ts.x, (ts.yNum + ts.yDen) / 2);
+        continue;
+      }
       this.drawNumber(g, ts.num, ts.x, ts.yNum, ts.digitHeight);
       this.drawNumber(g, ts.den, ts.x, ts.yDen, ts.digitHeight);
     }
+    this.restRunsDrawn = [];
+    for (const run of here(layout.restRuns ?? [])) this.drawRestRun(g, run);
+    const signs = this.barRepeats();
     for (const rest of here(layout.rests)) {
+      if (this.hiddenRests.has(rest.index) || signs.some((s) => s.bar === rest.bar && s.staff === rest.staff)) continue;
       g.lineStyle(this.lineWidth(), this.theme.ink, 1);
       for (const ledger of rest.ledgerLines ?? []) g.lineBetween(ledger.x1, ledger.y, ledger.x2, ledger.y);
       this.drawRest(g, rest.value, rest.x, rest.y);
@@ -1747,17 +2077,34 @@ export class StaffView {
    */
   private drawBarNumbers(g: Phaser.GameObjects.Graphics): void {
     const S = this.layout.staffSpace;
+    const ink = mixColour(this.theme.paper, this.theme.ink, this.helperShare);
     for (const at of barNumberPlaces(this.layout, this.barNumbers)) {
-      if (this.onPage(at.system)) this.drawNumber(g, at.number, at.x + at.width / 2, at.y, BAR_NUMBER.height * S);
+      if (this.onPage(at.system)) this.drawNumber(g, at.number, at.x + at.width / 2, at.y, BAR_NUMBER.height * S, ink);
     }
   }
 
   /** Stroke a glyph path given in staff spaces from the box origin (x0, y0). */
-  private stroke(g: Phaser.GameObjects.Graphics, path: readonly Pt[], x0: number, y0: number, width: number): void {
-    const S = this.layout.staffSpace;
-    g.lineStyle(width, this.theme.ink, 1).beginPath();
+  /** A clef from its top left corner; one written inside the music is smaller (core_09.AC90). */
+  private drawClef(g: Phaser.GameObjects.Graphics, clef: StaffLayout['clefs'][number] & { scale?: number }): void {
+    drawClef(g, clef, this.layout.staffSpace, this.theme.ink);
+  }
+
+  private stroke(g: Phaser.GameObjects.Graphics, path: readonly Pt[], x0: number, y0: number, width: number, S = this.layout.staffSpace, color = this.theme.ink): void {
+    g.lineStyle(width, color, 1).beginPath();
     path.forEach((p, i) => (i === 0 ? g.moveTo(x0 + p.x * S, y0 + p.y * S) : g.lineTo(x0 + p.x * S, y0 + p.y * S)));
     g.strokePath();
+  }
+
+  /** The C of common time, thick on its left and ending in a dot, or with the stroke of cut time through it (core_09.AC102). */
+  private drawMeterSign(g: Phaser.GameObjects.Graphics, sign: MeterSign, x: number, y: number): void {
+    const S = this.layout.staffSpace, w = METER_SIGN_WIDTH * S, STEPS = 24, open = 0.72;
+    const edge = (rx: number, ry: number, dx: number) => Array.from({ length: STEPS + 1 }, (_, i) => {
+      const at = open + ((2 * Math.PI - 2 * open) * i) / STEPS;
+      return new Phaser.Math.Vector2(x + dx + rx * Math.cos(at), y + ry * Math.sin(at));
+    });
+    g.fillStyle(this.theme.ink, 1).fillPoints([...edge(w / 2, S, 0), ...edge(w * 0.4, S * 0.86, w * 0.09).reverse()], true);
+    g.fillCircle(x + w * 0.33, y - S * 0.52, S * 0.24);
+    if (sign === 'cut') g.lineStyle(Math.max(1.5, S * 0.14), this.theme.ink, 1).lineBetween(x, y - 1.6 * S, x, y + 1.6 * S);
   }
 
   private drawNumber(g: Phaser.GameObjects.Graphics, value: number, cx: number, cy: number, height: number, colour = this.theme.ink): void {
@@ -1803,6 +2150,39 @@ export class StaffView {
     } else this.stroke(g, QUARTER_REST_STROKE, x - S * 0.5, y - S * 1.5, S * 0.28);
   }
 
+  /**
+   * The bar repeat signs drawn (core_09.AC93). A young player's colour staff has its bubbles written out, and a bar with a
+   * note left out (a question) is written out too: the sign would give it away.
+   */
+  private barRepeats(): readonly BarRepeatGlyph[] {
+    return this.colourLook ? [] : (this.layout.barRepeats ?? []).filter((r) => !r.notes.some((n) => this.hidden.has(n)));
+  }
+
+  /** The notes a bar repeat sign stands for: they are played and judged, and not drawn. */
+  private notesInSigns(): ReadonlySet<number> {
+    return new Set(this.barRepeats().flatMap((r) => r.notes));
+  }
+
+  /** A bar repeat sign, in the colour of its notes: wrong while one is, right once all are. */
+  private drawBarRepeat(sign: BarRepeatGlyph): void {
+    const S = this.layout.staffSpace, g = this.notesGfx;
+    const color = this.isPast(sign.system, sign.x) ? PAST_GREY : this.runColour(sign.notes, sign.system, sign.staff);
+    this.stroke(g, SIMILE_SLASH, sign.x, sign.y, S * 0.42, S, color);
+    g.fillStyle(color, 1);
+    for (const dot of SIMILE_DOTS) g.fillCircle(sign.x + dot.x * S, sign.y + dot.y * S, S * 0.22);
+    this.repeatsDrawn.push(sign.bar);
+  }
+
+  /** A rest of many bars (core_09.AC94): a thick bar on the middle line, closed at both ends, and its number of bars. */
+  private drawRestRun(g: Phaser.GameObjects.Graphics, run: RestRunGlyph): void {
+    const S = this.layout.staffSpace, end = Math.max(2, S * 0.16);
+    g.fillStyle(this.theme.ink, 1).fillRect(run.x1, run.y - S * 0.4, run.x2 - run.x1, S * 0.8);
+    for (const x of [run.x1, run.x2]) g.fillRect(x - end / 2, run.y - S, end, 2 * S);
+    if (!run.number) return;
+    this.drawNumber(g, run.count, run.number.x, run.number.y, run.number.height);
+    this.restRunsDrawn.push(run.count);
+  }
+
   /** Whether a staff of a system is a resting hand's, drawn to be read and not played (ft_1_32.AC18). */
   private resting(system: number, staff: number): boolean {
     return this.layout.systems[system]?.staves[staff]?.resting === true;
@@ -1826,10 +2206,30 @@ export class StaffView {
     this.drawNotes();
   }
 
-  /** Leave chart notes undrawn, staff lines and bar lines kept (ft_1_21.AC26: the answer's bars empty while the visitor asks). */
-  setHidden(notes: Iterable<number>): void {
+  /**
+   * Leave chart notes undrawn, staff lines and bar lines kept (ft_1_21.AC26: the answer's bars empty while the visitor asks);
+   * `keepCursor`: the cursor still marks the place of an awaited one (ft_1_21.AC37, a note read ahead).
+   */
+  setHidden(notes: Iterable<number>, keepCursor = false): void {
     this.hidden = new Set(notes);
+    this.hiddenCursor = keepCursor;
+    // a bar repeat sign gives way to its bar's rests
+    if (this.layout.barRepeats) this.drawStaff();
     this.drawNotes();
+  }
+
+  /** Frame the places of notes that are hidden, for a note still to come: the cursor's box, its arrow only where the cursor is, whatever pitch the chart has there. */
+  setPlaces(notes: Iterable<number>): void {
+    this.places = new Set(notes);
+    this.drawNotes();
+  }
+
+  /** The rests not drawn, by their place in the chart: those of a part somebody else reads. */
+  setHiddenRests(rests: Iterable<number>): void {
+    const next = new Set(rests);
+    if (next.size === this.hiddenRests.size && [...next].every((r) => this.hiddenRests.has(r))) return;
+    this.hiddenRests = next;
+    this.drawStaff();
   }
 
   /** The teacher plays (ft_1_26.AC13): the academic hat in place of the cursor's first arrow, so the staff says that nothing is judged. */
@@ -1851,6 +2251,14 @@ export class StaffView {
   }
   private hatScale = 1;
   private nod: Phaser.Time.TimerEvent | null = null;
+
+  /** Labels stand over the staves (a lesson's marks): the upper staff's arrow would stand on them, so its cursor is the box alone. */
+  setLabelled(on: boolean): void {
+    if (this.labelled === on) return;
+    this.labelled = on;
+    this.drawNotes();
+  }
+  private labelled = false;
 
   /** The cursor's box fill and arrow in their own colours (the note the visitor plays), or the theme's with null. */
   setCursorInk(ink: { box: number; arrow: number } | null): void {
@@ -1878,7 +2286,7 @@ export class StaffView {
       this.bubbleLetters = this.bubbles.map((b) => {
         const n = this.layout.notes[b.slot]!;
         if (this.resting(n.system, n.staff)) return null;
-        return this.own(this.scene.add.text(this.origin.x + b.x, this.origin.y + b.y, b.letter, letterStyle(b.letter, look.set, b.r)).setOrigin(0.5, 0.5).setVisible(false));
+        return this.own(this.scene.add.text(this.origin.x + b.x, this.origin.y + b.y, letterText(b.letter, look.naming), letterStyle(b.letter, look.set, b.r)).setOrigin(0.5, 0.5).setVisible(false));
       });
     }
     this.drawStaff();
@@ -1936,18 +2344,18 @@ export class StaffView {
   private drawColourNote(n: NoteGlyph, slot: number): void {
     const look = this.colourLook!;
     const bubble = this.bubbles[slot]!;
-    if (n.accidental) this.drawAccidental(this.notesGfx, n.accidental.alter, n.accidental.x - bubble.r * 0.25, n.accidental.y, this.theme.ink);
+    if (n.accidental) this.drawSign(this.notesGfx, { ...n.accidental, x: n.accidental.x - bubble.r * 0.25 }, this.theme.ink);
     if (this.printed?.stems.has(slot)) this.drawStem(n, this.theme.ink);
     const plain = this.fadeSteps[slot] === FADE_STEPS.plain;
     if (this.printedHead(slot)) this.drawHead(n, this.theme.ink, plain ? this.theme.ink : noteColour(bubble.letter, look.set).fill);
     else drawBubble(this.notesGfx, bubble.letter, look.set, bubble.x, bubble.y, bubble.r, this.cursors.has(n.index));
     // a wrong key shows as its own colour crossed out (`drawPlayed`); the awaited note keeps its colour and its arrow
-    const state = this.states[slot] ?? 'pending';
-    if (!look.marks) {
-      this.drawGlow(slot, glowOf(state), bubble);
-      return;
-    }
-    const mark: ColourMark = state === 'correct' ? 'tick' : state === 'retried' ? 'ring' : state === 'wrong' ? 'cross' : null;
+    const side = this.beatSides[slot] ?? null;
+    const state = side === 'missed' ? 'wrong' : this.states[slot] ?? 'pending';
+    if (!look.marks) this.drawGlow(slot, glowOf(state), bubble);
+    // in time with a click, a key off the beat says which side it came, with the teacher's marks or without
+    const off = side === 'early' || side === 'late' ? side : null;
+    const mark: ColourMark = off ?? (!look.marks ? null : state === 'correct' ? 'tick' : state === 'retried' ? 'ring' : state === 'wrong' ? 'cross' : null);
     this.colourMarks[slot] = mark;
     const place = mark ? markPlace(this.layout, slot) : null;
     if (place) drawColourMark(this.notesGfx, mark, place.x, place.y, place.size);
@@ -2002,9 +2410,14 @@ export class StaffView {
   /** The marks of how notes go together and are played: ornaments, articulations, swing, beams, tuplets, slurs. */
   private drawHowMarks(shown: (index: number | null) => boolean): void {
     const { layout } = this;
-    for (const sign of layout.ornaments ?? []) if (this.onPage(sign.system)) this.drawOrnament(sign);
+    const inSign = this.notesInSigns();
+    for (const sign of layout.ornaments ?? []) if (this.onPage(sign.system) && !inSign.has(sign.main)) this.drawOrnament(sign);
     // a mark stands by its note's height, so one left standing would tell where a missing note goes
     for (const mark of layout.articulations ?? []) if (this.onPage(mark.system) && shown(mark.note)) this.drawArticulation(mark);
+    this.drawWaves(shown);
+    for (const pedal of layout.pedals ?? []) if (this.onPage(pedal.system)) this.drawPedal(pedal);
+    for (const line of layout.octaves ?? []) if (this.onPage(line.system)) this.drawOctaveLine(line);
+    for (const pin of layout.hairpins ?? []) if (this.onPage(pin.system)) this.drawHairpin(pin);
     if (layout.swingMark && this.onPage(layout.swingMark.system)) this.drawSwingMark(layout.swingMark);
     for (const beam of layout.beams) if (this.onPage(beam.system) && beam.notes.every(shown)) this.drawBeam(beam);
     for (const tuplet of layout.tuplets) if (this.onPage(tuplet.system) && tuplet.notes.every(shown)) this.drawTuplet(tuplet);
@@ -2021,19 +2434,37 @@ export class StaffView {
     const heads = new Set(this.bubbles.filter((b) => this.printedHead(b.slot)).map((b) => layout.notes[b.slot]!.index));
     const real = (index: number | null) => shown(index) && (index === null || heads.has(index));
     for (const mark of layout.articulations ?? []) if (this.onPage(mark.system) && real(mark.note)) this.drawArticulation(mark);
+    this.drawWaves(real);
     for (const tuplet of layout.tuplets) if (this.onPage(tuplet.system) && tuplet.notes.every(real)) this.drawTuplet(tuplet);
     for (const slur of layout.slurs) if (this.onPage(slur.system) && real(slur.from) && real(slur.to)) this.drawSlur(slur);
   }
 
-  /** The notes' stripes, under every bubble (ft_1_61 rule 16). */
-  private drawStripes(set: ColourSet, shown: (index: number | null) => boolean): void {
+  /** How much of each note's stripe is painted now, by chart note (`stripeFills`, ft_1_61 rule 16); drawn only when it shows. */
+  setStripeFills(fills: readonly number[]): void {
+    if (this.stripes.size === 0) return;
+    const steps = (of: readonly number[]) => of.map((f) => Math.floor(f * STRIPE_STEPS)).join();
+    if (steps(fills) === steps(this.stripeFills)) return;
+    this.stripeFills = fills;
+    this.drawStripes();
+  }
+
+  /** The stripes painted so far, 0 to 1 by chart note (end-to-end tests). */
+  get stripesPainted(): readonly number[] {
+    return this.stripeFills;
+  }
+
+  /** The notes' stripes, under every bubble (ft_1_61 rule 16): pale, and painted as far as each is filled. */
+  private drawStripes(): void {
+    const set = this.colourLook?.set;
+    this.stripeGfx.clear();
+    if (!set || this.stripes.size === 0) return;
     for (const bubble of this.bubbles) {
       const n = this.layout.notes[bubble.slot]!;
       const stripe = this.stripes.get(n.index);
       // a real head tells its length itself
-      if (!stripe || this.printedHead(bubble.slot) || !this.onPage(n.system) || !shown(n.index) || this.resting(n.system, n.staff)) continue;
+      if (!stripe || this.printedHead(bubble.slot) || !this.onPage(n.system) || this.hidden.has(n.index) || this.resting(n.system, n.staff)) continue;
       const { fill } = noteColour(bubble.letter, set);
-      drawStripe(this.notesGfx, stripe.x1, stripe.x2, bubble.y, bubble.r, fill, fill, 1);
+      drawStripe(this.stripeGfx, stripe.x1, stripe.x2, bubble.y, bubble.r, fill, overGround(fill, PALE_STRIPE, this.theme.paper), this.stripeFills[n.index] ?? 0);
     }
   }
 
@@ -2048,7 +2479,7 @@ export class StaffView {
       g.fillStyle(color, 1).fillEllipse(n.x, n.y, w, h);
       if (line > 0) g.fillStyle(fill, 1).fillEllipse(n.x, n.y, w - line * 2, h - line * 2);
     } else {
-      const thick = S * (n.value === 'whole' ? 0.32 : 0.24);
+      const thick = S * (n.value === 'whole' ? 0.32 : 0.24) * (n.scale ?? 1);
       g.fillStyle(this.theme.paper, 1).fillEllipse(n.x, n.y, w, h);
       g.lineStyle(thick, color, 1).strokeEllipse(n.x, n.y, w - thick, h - thick * 0.6);
       if (line > 0) g.lineStyle(thick - line, fill, 1).strokeEllipse(n.x, n.y, w - thick, h - thick * 0.6);
@@ -2057,12 +2488,12 @@ export class StaffView {
     if (n.dot2) g.fillCircle(n.dot2.x, n.dot2.y, S * 0.14);
   }
 
-  /** A note's stem with its flags. */
-  private drawStem(n: NoteGlyph, color: number): void {
+  /** A note's stem with its flags; `flags` where its beam is not drawn. */
+  private drawStem(n: NoteGlyph, color: number, flags = n.flags): void {
     const S = this.layout.staffSpace;
     if (!n.stem) return;
     this.notesGfx.lineStyle(Math.max(2, S * 0.13), color, 1).lineBetween(n.stem.x, n.stem.y1, n.stem.x, n.stem.y2);
-    for (let k = 0; k < n.flags; k++) this.drawFlagAt({ ...n.stem, y2: n.stem.y2 + (n.stem.up ? 1 : -1) * k * S * 0.8 }, color);
+    for (let k = 0; k < flags; k++) this.drawFlagAt({ ...n.stem, y2: n.stem.y2 + (n.stem.up ? 1 : -1) * k * S * 0.8 * (n.scale ?? 1) }, color, n.scale);
   }
 
   private drawNotes(): void {
@@ -2072,16 +2503,26 @@ export class StaffView {
     this.cursorGfx.clear();
     // a chord's heads share one cursor box and arrow, drawn once per column
     const cursored = new Set<string>();
-    const shown = (index: number | null) => index === null || !this.hidden.has(index);
+    const inSign = this.notesInSigns();
+    const shown = (index: number | null) => index === null || !(this.hidden.has(index) || inSign.has(index));
+    const apart = beamsApart(layout.beams, this.hidden);
     this.colourMarks = [];
     this.colourGlows = [];
-    if (this.colourLook && this.stripes.size > 0) this.drawStripes(this.colourLook.set, shown);
+    this.drawStripes();
     layout.notes.forEach((n: NoteGlyph, slot) => {
-      if (!this.onPage(n.system) || !shown(n.index)) return;
-      const color = this.noteColor(slot);
+      const hidden = this.hidden.has(n.index);
+      if (this.onPage(n.system) && hidden && this.places.has(n.index)) this.drawCursor(n, this.cursors.has(n.index) ? 'arrow' : 'none');
+      if (!this.onPage(n.system) || (hidden && !this.hiddenCursor)) return;
       if (this.cursors.has(n.index) && !cursored.has(`${n.system}/${n.staff}/${n.column}`)) {
         cursored.add(`${n.system}/${n.staff}/${n.column}`);
-        this.drawCursor(n, this.teacherPlays ? (cursored.size === 1 ? 'hat' : 'none') : 'arrow');
+        this.drawCursor(n, this.teacherPlays ? (cursored.size === 1 ? 'hat' : 'none') : this.labelled && layout.systems[n.system]!.staves[n.staff]!.arrow.direction === 'down' ? 'none' : 'arrow');
+      }
+      if (hidden) return;
+      const color = this.noteColor(slot);
+      if (inSign.has(n.index)) {
+        // a timed run tells how each note was played: its head alone, in its colour (Tempo mode)
+        if (this.scoreColours[slot] !== null) this.drawHead(n, color);
+        return;
       }
       g.lineStyle(this.lineWidth(), theme.ink, 1);
       for (const ledger of n.ledgerLines) g.lineBetween(ledger.x1, ledger.y, ledger.x2, ledger.y);
@@ -2090,14 +2531,19 @@ export class StaffView {
         return;
       }
       this.drawHead(n, color);
-      if (n.accidental) this.drawAccidental(g, n.accidental.alter, n.accidental.x, n.accidental.y, color);
-      this.drawStem(n, color);
+      if (n.accidental) this.drawSign(g, n.accidental, color, n.scale);
+      this.drawStem(n, color, n.index !== null && apart.has(n.index) ? FLAGS_OF[n.value] : n.flags);
     });
     this.gracesDrawn = [];
     this.ornamentsDrawn = [];
     this.articulationsDrawn = [];
+    this.rollsDrawn = [];
+    this.slidesDrawn = 0;
+    this.hairpinsDrawn = [];
     this.swingDrawn = false;
-    for (const grace of layout.graces) if (this.onPage(grace.system)) this.drawGrace(grace);
+    this.repeatsDrawn = [];
+    for (const sign of this.barRepeats()) if (this.onPage(sign.system)) this.drawBarRepeat(sign);
+    for (const grace of layout.graces) if (this.onPage(grace.system) && !inSign.has(grace.main)) this.drawGrace(grace);
     // a young player's bubbles carry no lengths (ft_1_61 rule 10): no beams, tuplets, slurs or marks of how to play until
     // their notes are real heads (rule 17); the ties stay, joining a bubble to the one it holds on into
     if (this.colourLook === null) this.drawHowMarks(shown);
@@ -2120,7 +2566,7 @@ export class StaffView {
     // a young player's wrong key shows its colour: no name under it
     if (mark && this.onPage(mark.system) && !this.colourLook) {
       const S = this.layout.staffSpace;
-      const style = { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize: `${Math.round(S * 1.1)}px`, color: PLAYED_INK };
+      const style = { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize: `${Math.round(S * 1.1)}px`, color: hexCss(this.theme.wrong) };
       this.playedName = this.own(this.scene.add.text(this.origin.x + mark.x, this.origin.y + mark.nameUnder + PLAYED_NAME_GAP * S, name, style).setOrigin(0.5).setAlpha(PLAYED_NAME_ALPHA));
       // an octave off names its reason as a mark (d312): an 8 right of the played head, which stands an octave from the awaited one
       if (octave) this.playedOctave = this.own(this.scene.add.text(this.origin.x + mark.x + mark.rx + 0.5 * S, this.origin.y + mark.y, MARK.octave, style).setOrigin(0, 0.5).setAlpha(PLAYED_NAME_ALPHA));
@@ -2158,9 +2604,10 @@ export class StaffView {
     if (!glyph) return;
     const S = this.layout.staffSpace;
     const top = this.layout.systems[glyph.system]!.staves[glyph.staff]!.topLineY;
-    // between the beat lane and the staff's top line (or the note, when it stands higher), clear of both
+    // between the beat lane and the staff's top line (or the note with its stem, when it stands higher), clear of both
+    const high = Math.min(top, glyph.y - S, glyph.stem?.y1 ?? Infinity, glyph.stem?.y2 ?? Infinity);
     const style = { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize: `${Math.round(S * size)}px`, color: ink ?? this.theme.sectionInk };
-    this.countText = this.own(this.scene.add.text(this.origin.x + glyph.column, this.origin.y + Math.min(top, glyph.y - S) + 0.15 * S, String(beat), style).setOrigin(0.5, 1));
+    this.countText = this.own(this.scene.add.text(this.origin.x + glyph.column, this.origin.y + high + 0.15 * S, String(beat), style).setOrigin(0.5, 1));
   }
 
   /** The count-in's beat shown over the staff, for tests; null when none is. */
@@ -2214,7 +2661,7 @@ export class StaffView {
     }
     if (mark.accidental !== null) {
       g.setAlpha(PLAYED_ALPHA);
-      this.drawAccidental(g, mark.accidental, mark.accidentalX, mark.y, color);
+      drawAccidental(g, mark.accidental, mark.accidentalX, mark.y, this.layout.staffSpace, color);
       g.setAlpha(1);
     }
   }
@@ -2237,7 +2684,7 @@ export class StaffView {
     g.lineStyle(this.lineWidth(), this.theme.ink, 1);
     for (const ledger of grace.ledgerLines) g.lineBetween(ledger.x1, ledger.y, ledger.x2, ledger.y);
     g.fillStyle(color, 1).fillEllipse(grace.x, grace.y, grace.headRx * 2, grace.headRy * 2);
-    if (grace.accidental) this.drawAccidental(g, grace.accidental.alter, grace.accidental.x, grace.accidental.y, color, k);
+    if (grace.accidental) drawAccidental(g, grace.accidental.alter, grace.accidental.x, grace.accidental.y, this.layout.staffSpace, color, k);
     const stem = grace.stem;
     const thin = Math.max(1.5, S * 0.13 * k);
     g.lineStyle(thin, color, 1).lineBetween(stem.x, stem.y1, stem.x, stem.y2);
@@ -2266,19 +2713,52 @@ export class StaffView {
     this.ornamentsDrawn.push({ index: sign.index, x: sign.x, y: sign.y, kind: sign.kind });
   }
 
+  private slidesDrawn = 0;
+  /** How many glissando lines are drawn on the page shown (end-to-end tests). */
+  get slidesShown(): number {
+    return this.slidesDrawn;
+  }
+
+  private rollsDrawn: number[] = [];
+  /** How many notes each rolled chord drawn on the page shown has (end-to-end tests). */
+  get rollsShown(): readonly number[] {
+    return this.rollsDrawn;
+  }
+
   /** The ornament signs drawn on the page shown (for tests: what is drawn, not only the layout). */
   get ornamentsShown(): readonly { index: number; x: number; y: number; kind: string }[] {
     return this.ornamentsDrawn;
   }
 
-  /** A sharp, flat or natural centred on (cx, cy), drawn from its strokes (`ACCIDENTAL_STROKES`), at `scale` of its size (a grace's is smaller). */
-  private drawAccidental(g: Phaser.GameObjects.Graphics, alter: number, cx: number, cy: number, color: number, scale = 1): void {
-    const S = this.layout.staffSpace * scale;
-    for (const stroke of ACCIDENTAL_STROKES[accidentalKind(alter)]) {
-      g.lineStyle(Math.max(scale < 1 ? 1.5 : 2, stroke.width * S), color, 1).beginPath();
-      stroke.points.forEach((p, i) => (i === 0 ? g.moveTo(cx + p.x * S, cy + p.y * S) : g.lineTo(cx + p.x * S, cy + p.y * S)));
-      g.strokePath();
+  /** A note's accidental, a courtesy one between its brackets (core_09.AC96). */
+  private drawSign(g: Phaser.GameObjects.Graphics, sign: AccidentalGlyph, color: number, scale = 1): void {
+    drawAccidental(g, sign.alter, sign.x, sign.y, this.layout.staffSpace, color, scale);
+    if (!sign.courtesy) return;
+    const S = this.layout.staffSpace, half = ACCIDENTAL_BOX[accidentalKind(sign.alter)].width / 2 + 0.1;
+    for (const side of [-1, 1]) {
+      const points = COURTESY_ARC.map((p) => ({ x: sign.x + side * (half + p.x) * S, y: sign.y + p.y * S }));
+      strokePolyline(g.lineStyle(Math.max(1.5, S * 0.12), color, 1), points);
     }
+  }
+
+  /** The wavy line before a rolled chord (core_09.AC95), grey once passed. */
+  private drawRoll(roll: RollGlyph): void {
+    const S = this.layout.staffSpace;
+    strokePolyline(this.notesGfx.lineStyle(Math.max(2, S * 0.16), this.isPast(roll.system, roll.x) ? PAST_GREY : this.theme.ink, 1), rollPoints(roll, S));
+    this.rollsDrawn.push(roll.notes.length);
+  }
+
+  /** The wavy lines of rolled chords and glissandos whose notes are all `there`. */
+  private drawWaves(there: (index: number | null) => boolean): void {
+    for (const roll of this.layout.rolls ?? []) if (this.onPage(roll.system) && roll.notes.every(there)) this.drawRoll(roll);
+    for (const slide of this.layout.slides ?? []) if (this.onPage(slide.system) && there(slide.from) && there(slide.to)) this.drawSlide(slide);
+  }
+
+  /** The wavy line of a glissando (core_09.AC98), grey once its first note is passed. */
+  private drawSlide(slide: SlideGlyph): void {
+    const S = this.layout.staffSpace;
+    strokePolyline(this.notesGfx.lineStyle(Math.max(2, S * 0.14), this.isPast(slide.system, slide.x1) ? PAST_GREY : this.theme.ink, 1), slidePoints(slide, S));
+    this.slidesDrawn++;
   }
 
   /** A flag at the tip of an eighth's (or a slashed grace's) stem: a curl that falls away to the right (stem up) or rises (stem down), at `scale` of its size. */
@@ -2306,15 +2786,20 @@ export class StaffView {
     strokePolyline(this.notesGfx.lineStyle(Math.max(2, S * 0.1), this.theme.ink, 1), slurPoints(slur));
   }
 
+  /** The colour of what stands for several notes, a beam or a bar repeat sign: theirs once all are right (the retried colour if one was). */
+  private runColour(notes: readonly number[], system: number, staff: number): number {
+    if (this.resting(system, staff)) return PAST_GREY;
+    if (notes.some((index) => this.wrong.has(index))) return this.theme.wrong;
+    const states = notes.map((index) => this.states[this.layout.notes.findIndex((n) => n.index === index)]);
+    if (!states.every((state) => state === 'correct' || state === 'retried')) return this.theme.ink;
+    return states.includes('retried') ? this.theme.retried : this.theme.correct;
+  }
+
   /** The beams of a run of eighths and sixteenths, in the colour of its notes once all are right (the retried colour if one was). */
   private drawBeam(beam: BeamGlyph, ink?: number): void {
     const S = this.layout.staffSpace;
-    const slots = beam.notes.map((index) => this.layout.notes.findIndex((n) => n.index === index));
-    const wrong = beam.notes.some((index) => this.wrong.has(index));
-    const done = slots.every((slot) => this.states[slot] === 'correct' || this.states[slot] === 'retried');
-    const retried = slots.some((slot) => this.states[slot] === 'retried');
     // on a young player's staff nothing turns green or red: a colour names a note
-    const color = ink ?? (this.resting(beam.system, beam.staff) ? PAST_GREY : wrong ? this.theme.wrong : done ? (retried ? this.theme.retried : this.theme.correct) : this.theme.ink);
+    const color = ink ?? this.runColour(beam.notes, beam.system, beam.staff);
     const half = Math.max(2, S * 0.13) / 2;
     const top = beam.up ? beam.y : beam.y - beam.thickness;
     this.notesGfx.fillStyle(color, 1).fillRect(beam.x1 - half, top, beam.x2 - beam.x1 + half * 2, beam.thickness);
@@ -2383,7 +2868,7 @@ function firstWindow(layout: StaffLayout): StaffLayout {
   const lines = (system: number) => system < layout.linesPerPage;
   return {
     ...layout, height: layout.scroll?.view ?? layout.height, systems: layout.systems.filter((s) => lines(s.index)),
-    staffLines: layout.staffLines.filter((l) => lines(l.system)), clefs: layout.clefs.filter((c) => lines(c.system)), braces: layout.braces.filter((b) => lines(b.system)),
+    staffLines: layout.staffLines.filter((l) => lines(l.system)), clefs: layout.clefs.filter((c) => lines(c.system)), ...(layout.clefChanges ? { clefChanges: layout.clefChanges.filter((c) => lines(c.system)) } : {}), braces: layout.braces.filter((b) => lines(b.system)),
   };
 }
 

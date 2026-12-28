@@ -28,6 +28,12 @@ function reserveOf(groups: readonly { clef: Clef; keys: readonly number[] }[]): 
 
 const keysOf = (range: TrainerRange) => Array.from({ length: range.high - range.low + 1 }, (_, i) => range.low + i);
 
+/**
+ * A reading level's range with room to the C below and above it: its notes grow while the student plays (ft_0_17.AC15), and the
+ * staff then moves at most when they reach another octave.
+ */
+export const octaveRoom = ({ low, high }: TrainerRange): TrainerRange => ({ low: Math.floor(low / 12) * 12, high: Math.ceil(high / 12) * 12 });
+
 /** The note trainer's reserve for the keys `range`: each in the clef `clefOfRange` gives it (bass below middle C, treble from it up). */
 function rangeReserve(range: TrainerRange): StaffReserve {
   const keys = keysOf(range);

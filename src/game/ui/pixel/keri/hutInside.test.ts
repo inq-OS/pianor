@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Bitmap } from '../bitmap.ts';
-import { INSIDE_H, INSIDE_W, paintHutInside } from './hutInside.ts';
+import { seen, type V3 } from '../paint/stage.ts';
+import { INSIDE_H, INSIDE_W, insideView, paintHutInside } from './hutInside.ts';
+import { inOutcrop, OUTCROP, OUTCROP_SEAT } from './hutTimber.ts';
 import { layerSigns, LAYERS, runeDepth, runeStrokes, SPIRAL } from './hutRunes.ts';
 import { hutStill } from './hutLayers.ts';
 import { hutRuns } from './hutScene.ts';
@@ -54,5 +56,16 @@ describe('the hut from inside', () => {
     expect(count(runs['crag']!, 200, 440, 200, 340)).toBeGreaterThan(0.95);
     expect(count(runs['crag']!, 552, 580, 56, 86)).toBeGreaterThan(0.4);
     expect(count(runs['sky']!, 500, 550, 30, 70)).toBeGreaterThan(0.9);
+  });
+});
+
+describe('the outcrop the fisherman sits on', () => {
+  const [x, y, z] = OUTCROP_SEAT, turn = (OUTCROP.faces * Math.PI) / 180, to = (out: number, down: number): V3 => [x + out * Math.cos(turn), y - down, z + out * Math.sin(turn)];
+
+  it('carries him, and has open air where his shins and boots hang, which no rim hides from inside', () => {
+    expect(inOutcrop(x, y - 0.1, z)).toBe(true);
+    for (const down of [0.1, 0.25, 0.45]) expect(inOutcrop(...to(0.42, down))).toBe(false);
+    const [bx, by] = seen(insideView(), to(0.42, 0.45)), stone = new Set(hutRuns().crag);
+    expect(stone.has(picture.pixels[Math.round(by) * INSIDE_W + Math.round(bx) - 6]!)).toBe(false);
   });
 });

@@ -50,7 +50,7 @@ describe('tunables (ft_1_63)', () => {
     expect(applyTunables({ 'playback.marks.portatoShare': 0.5, 'playback.marks.staccatoShare': 0.6 }).refused.map((r) => r.reason)).toEqual(['out-of-order', 'out-of-order']);
     expect(ARTICULATION_PLAYBACK.portatoShare).toBe(0.75);
     applyTunables({ 'playback.marks.portatoShare': 0.85, 'playback.marks.accentVelocity': 30 });
-    expect(ARTICULATION_PLAYBACK).toEqual({ staccatoShare: 0.5, portatoShare: 0.85, accentVelocity: 30 });
+    expect(ARTICULATION_PLAYBACK).toEqual({ staccatissimoShare: 0.2, staccatoShare: 0.5, portatoShare: 0.85, accentVelocity: 30, marcatoVelocity: 34 });
   });
 
   it('ft_1_63.AC4 a changed value counts where the rule reads it', () => {
@@ -154,7 +154,7 @@ describe('the parameter sweep (ft_1_63)', () => {
 
   it('ties a rules object to its tunables', () => {
     const rows = parametersOf('/src/core/judge/timing.ts', { DEFAULT_TEMPO_WINDOWS }, 'export const DEFAULT_TEMPO_WINDOWS = {};');
-    expect(rows[0]!.tunables.map((t) => t.key)).toEqual(['perfectMs', 'goodMs', 'windowMs']);
+    expect(rows[0]!.tunables.map((t) => t.key)).toEqual(['perfectMs', 'goodMs', 'goodBeats', 'windowMs']);
     const nested = parametersOf('/src/core/velocity/velocity.ts', { KEYBOARD_VELOCITY }, 'export const KEYBOARD_VELOCITY = {};');
     expect(nested[0]!.tunables).toHaveLength(6);
   });

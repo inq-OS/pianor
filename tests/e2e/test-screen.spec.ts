@@ -66,7 +66,7 @@ test.describe('a test on the road (core_16)', () => {
     await answerAll(page);
     await expect.poll(async () => (await shown(page)).result).toMatchObject({ items: 8, firstTry: 8 });
     expect((await shown(page)).passed).toBe(true);
-    await expect.poll(async () => (await sceneTexts(page, 'test')).includes('8/8')).toBe(true);
+    await expect.poll(async () => (await sceneTexts(page, 'test')).includes('✓8/8')).toBe(true);
     expect(await sceneTexts(page, 'test')).toContain('2');
     await page.screenshot({ path: 'test-results/skills-risen-test.png' });
     await shot(page, '2-test-passed');

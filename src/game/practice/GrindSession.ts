@@ -1,7 +1,7 @@
 import { autotrainRulesFor } from '../../core/autotrain/rules';
 import { playedBars } from '../../core/autotrain/verdict';
 import type { Chart } from '../../core/chart';
-import { afterGrindLap, chipCleared, grindLap, grindOutcomes, grindRings, openGrind, pickChip, setGrindLoop, stepGrindTempo, type GrindChip, type GrindContext, type GrindLap, type GrindState } from '../../core/learn/grind';
+import { afterGrindLap, chipCleared, grindLap, grindOutcomes, grindRings, openGrind, pickChip, grindTempoRange, setGrindLoop, setGrindTempo, type GrindChip, type GrindContext, type GrindLap, type GrindState } from '../../core/learn/grind';
 import { performancePercent } from '../../core/learn/performance';
 import type { RunOutcome } from '../../core/learn/progress';
 import { pulseStartBpm, START_PULSE } from '../../core/learn/pulse';
@@ -73,8 +73,13 @@ export class GrindSession extends LapSession<GrindLap> {
     return pickChip(this.state, at);
   }
 
-  withTempo(direction: 1 | -1): GrindState {
-    return stepGrindTempo(this.context, this.state, direction);
+  withTempo(percent: number): GrindState {
+    return setGrindTempo(this.context, this.state, percent);
+  }
+
+  /** What the tempo of a Tempo mistake's laps can be set to, in percent. */
+  get tempoRange(): { min: number; max: number; step: number } {
+    return { ...grindTempoRange(this.context), step: this.context.tempoStep };
   }
 
   withLoop(first: number, last: number): GrindState {

@@ -1,6 +1,9 @@
 import type { PlaybackNote } from '../../core/chart';
 import type { PianoSound, SongClock } from '../../io/audio';
 
+/** What a tune is played on: the piano, or a musician of the island (`musicianKeys`). */
+export type TuneSound = Pick<PianoSound, 'noteOn' | 'noteOff' | 'allNotesOff'>;
+
 export interface PlayerTimers {
   setInterval(run: () => void, ms: number): unknown;
   clearInterval(handle: unknown): void;
@@ -33,7 +36,7 @@ export class ChartPlayer {
   private onEnd: (() => void) | undefined;
 
   constructor(
-    private readonly piano: PianoSound,
+    private readonly piano: TuneSound,
     private readonly clock: SongClock,
     private readonly timers: PlayerTimers = realTimers,
   ) {}
@@ -81,9 +84,10 @@ export class ChartPlayer {
     const elapsed = this.clock.nowMs() - this.startAtMs;
     while (this.next < this.notes.length && this.notes[this.next]!.startMs <= elapsed + LOOKAHEAD_MS) {
       const note = this.notes[this.next++]!;
-      const length = note.endMs - note.startMs;
+      // the pedal holds the sound on after the key is up (core_09.AC100)
+      const endMs = note.ringMs ?? note.endMs, length = endMs - note.startMs;
       // Let go a little before the end (at most 60 ms, a tenth of a short note) so the same key can sound again.
-      const release = note.endMs - Math.min(60, length * 0.1);
+      const release = endMs - Math.min(60, length * 0.1);
       this.piano.noteOn(note.midi, note.velocity, this.startAtMs + note.startMs);
       this.piano.noteOff(note.midi, this.startAtMs + release);
     }

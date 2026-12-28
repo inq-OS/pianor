@@ -7,6 +7,7 @@ import { midiToSpelling, pitchClass } from '../chart/pitch.ts';
 import { SWING_METERS } from '../chart/swing.ts';
 import { PPQ, buildBars, isCompound, pulseTicks, pulsesPerBar } from '../chart/time.ts';
 import { chordInKey, type KeyedChord } from './degree.ts';
+import { FIGURES, bassHits, chordHits, fitsFigure, isFigure, type BassSign, type FigureName } from './figures.ts';
 import { guitarShape, shapeKeys, type Shape } from './guitarShapes.ts';
 import { playedBars, type BackingTrack, type Feel } from './track.ts';
 
@@ -37,11 +38,13 @@ function nearestKey(pc: number, near: number, band: { low: number; high: number 
 
 /**
  * The chord's notes in the chord hand's band, moved as little as possible from the chord before; a chord of four notes
- * leaves out its fifth, which the ear misses least, unless the fifth is what makes it that chord.
+ * leaves out its fifth, which the ear misses least, unless the fifth is what makes it that chord. A major seventh leaves
+ * out its root instead, which would lie a half step from the seventh and which the bass has anyway.
  */
 function voice(chord: KeyedChord, before: readonly number[]): number[] {
-  const plainFifth = pitchClass(chord.tones[0]! + 7);
-  const tones = chord.tones.length > 3 ? chord.tones.filter((t) => t !== plainFifth) : chord.tones;
+  const [root] = chord.tones as [number];
+  const leftOut = chord.tones[3] === pitchClass(root + 11) ? root : pitchClass(root + 7);
+  const tones = chord.tones.length > 3 ? chord.tones.filter((t) => t !== leftOut) : chord.tones;
   const centre = before.length > 0 ? before.reduce((a, b) => a + b, 0) / before.length : (CHORDS.low + CHORDS.high) / 2;
   const shapes = tones.map((_, turn) => {
     const keys: number[] = [];
@@ -82,13 +85,15 @@ export function backingChart(track: BackingTrack): Chart {
   let voicing: number[] = [];
   let shape: Shape | null = null;
   let root = (BASS.low + BASS.high) / 2;
-  const hits = chords.flatMap((span, i) => {
+  const figure = isFigure(track.feel) && fitsFigure(track.feel, track.meter) ? track.feel : null;
+  const playing = chords.map((span, i): Playing => {
     if (track.sound === 'guitar') voicing = shapeKeys((shape = guitarShape(span.chord, shape)));
     else voicing = voice(span.chord, voicing);
     root = nearestKey(span.chord.tones[0]!, root, BASS);
     const next = chords[(i + 1) % chords.length]!.chord;
-    return PLAY[track.feel]({ span, voicing, root, next, beat, compound, perBar: pulsesPerBar(track.meter) });
+    return { span, voicing, root, next, beat, compound, perBar: pulsesPerBar(track.meter) };
   });
+  const hits = figure ? figured(figure, playing, beat) : playing.flatMap(isFigure(track.feel) ? turns : PLAY[track.feel]);
   const notes = hits.map((h): ChartNote => ({
     tick: h.tick, dur: h.dur, midi: h.midi, spelling: midiToSpelling(h.midi, flats), track: h.track, voice: 1,
     bar: spans.findIndex((b) => h.tick < b.endTick),
@@ -124,6 +129,16 @@ function fifthOf(p: Playing): number {
   return p.root + up - 12 >= BASS.low ? p.root + up - 12 : p.root + up;
 }
 
+/** The bass's note for a style's sign: a minor chord keeps its own third, and the sixth lies a whole step over the fifth. */
+function bassNote(p: Playing, sign: BassSign, climbs: boolean): number {
+  // a bass that climbs to the sixth starts low enough to stay under the chords' own keys
+  const root = climbs && p.root + 9 >= CHORDS.low ? p.root - 12 : p.root;
+  if (sign === 'r') return root;
+  if (sign === 'f' && !climbs) return fifthOf(p);
+  const [first, third, fifth] = p.span.chord.tones as [number, number, number];
+  return root + (sign === 's' ? 9 : pitchClass((sign === 't' ? third : fifth) - first));
+}
+
 /** Bass on the strong beats, root and fifth in turn; the chord on the others. */
 function turns(p: Playing): Hit[] {
   const { span, beat } = p;
@@ -140,15 +155,71 @@ function turns(p: Playing): Hit[] {
     : chordAt(p, span.tick + b * beat, beat, { short: true })));
 }
 
-const PLAY: Readonly<Record<Feel, (p: Playing) => Hit[]>> = {
+/**
+ * A style's signs laid over the chords: each stroke takes the chord that sounds then. A new chord is always heard: its first
+ * bass note is its root, and where the row has no bass or no stroke while it lasts, it gets one.
+ */
+function figured(name: FigureName, playing: readonly Playing[], beat: number): Hit[] {
+  const figure = FIGURES[name];
+  const step = beat / figure.steps;
+  const last = playing.at(-1)!.span;
+  const total = Math.round((last.tick + last.beats * beat) / step);
+  const end = (p: Playing) => p.span.tick + p.span.beats * beat;
+  const climbs = figure.bass.includes('s');
+  const [basses, strokes] = [bassHits(figure, total), chordHits(figure, total)];
+  /** Where in its bar the row's first stroke falls. */
+  const entry = strokes[0]!.step * step;
+  const same = (i: number) => playing[i]!.span.chord.tones.join() === playing[i - 1]?.span.chord.tones.join();
+  return playing.flatMap((p, i) => {
+    const { tick } = p.span;
+    const inside = ({ step: at }: { readonly step: number }) => at * step >= tick && at * step < end(p);
+    // a chord that stays is held over the bar line, until the hand strikes again
+    let until = i;
+    while (until + 1 < playing.length && same(until + 1)) until++;
+    const bass = basses.filter(inside).map((hit, n) => {
+      const at = hit.step * step;
+      return bassAt(at, Math.min(hit.length * step, end(p) - at), bassNote(p, n === 0 && !same(i) ? 'r' : hit.sign, climbs));
+    });
+    const struck = strokes.filter(inside).flatMap(({ step: from, length, sign }) => {
+      const dur = Math.min(length * step, end(playing[until]!) - from * step);
+      // a stroke of one small step is short already
+      return chordAt(p, from * step, dur, sign === 'l' || sign === 'o' ? {} : { ...(dur > step ? { short: true } : {}), ...(sign === 'X' ? { accent: true } : {}) });
+    });
+    if (same(i)) return [...bass, ...struck];
+    const enters = tick + entry < end(p) ? tick + entry : tick;
+    return [
+      ...(bass.length > 0 ? bass : [bassAt(tick, end(p) - tick, bassNote(p, 'r', climbs))]),
+      ...(struck.length > 0 ? struck : chordAt(p, enters, end(p) - enters)),
+    ];
+  });
+}
+
+/**
+ * The strings the fingers pluck over the thumb's lowest one, `count` of them: those with the notes that make the chord what
+ * it is (its third, its seventh or sixth, a fifth that is not the plain one), and else the highest.
+ */
+function fingers(p: Playing, count: number): number[] {
+  const [root, third, fifth, top] = p.span.chord.tones as [number, number, number, number?];
+  const telling = [third, ...(top === undefined ? [] : [top]), ...(fifth === pitchClass(root + 7) ? [] : [fifth])];
+  const [low, ...rest] = p.voicing;
+  const upper = rest.reverse();
+  const chosen: number[] = [];
+  for (const tone of telling) {
+    const key = [low!, ...chosen].some((k) => pitchClass(k) === tone) ? undefined : upper.find((k) => pitchClass(k) === tone);
+    if (key !== undefined && chosen.length < count) chosen.push(key);
+  }
+  for (const key of upper) if (chosen.length < count && !chosen.includes(key)) chosen.push(key);
+  return chosen.sort((a, b) => a - b);
+}
+
+const PLAY: Readonly<Record<Exclude<Feel, FigureName>, (p: Playing) => Hit[]>> = {
   held: (p) => [bassAt(p.span.tick, p.span.beats * p.beat, p.root), ...chordAt(p, p.span.tick, p.span.beats * p.beat)],
   turns,
   broken: (p) => {
     const step = p.compound ? p.beat / 3 : p.beat / 2;
-    const [low, middle, high] = [p.voicing[0]!, p.voicing.at(-2)!, p.voicing.at(-1)!];
+    const plucks = fingers(p, p.compound || p.voicing.length <= 3 ? 2 : 3);
     // the thumb and three fingers on a guitar's strings; a hand of three notes goes back to its highest
-    const four = p.voicing.length > 3 ? [low, p.voicing.at(-3)!, middle, high] : [low, high, middle, high];
-    const row = p.compound ? [low, middle, high] : four;
+    const row = [p.voicing[0]!, ...(p.compound || plucks.length > 2 ? plucks : [plucks[1]!, plucks[0]!, plucks[1]!])];
     const plucked = Array.from({ length: (p.span.beats * p.beat) / step }, (_, i) => row[i % row.length]!);
     return [
       bassAt(p.span.tick, p.span.beats * p.beat, p.root),

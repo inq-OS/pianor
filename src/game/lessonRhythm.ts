@@ -1,13 +1,13 @@
 import type { NoteEvent } from '../core/judge';
 import type { LessonItem } from '../core/lessons/lesson';
-import { rhythmQuestion } from '../core/lessons/rhythm';
+import { beatsFor, rhythmQuestion } from '../core/lessons/rhythm';
 import type { BarPlayed } from '../core/lessons/run';
-import { PPQ } from '../core/chart';
-import { RhythmRun } from '../core/rhythm';
+import { msPerBeat, PPQ } from '../core/chart';
+import { handRuns, runOf, type BarRun } from '../core/rhythm';
 import type { GameContext } from './context';
 import type { RhythmBarView } from './ui/staff/RhythmBarView';
 
-/** `AX-3 provisional:` the tempo a lesson's bars are asked at, a little over the trainer's first (beats a minute). */
+/** `AX-3 provisional:` the tempo a lesson's bars are asked at, a little over the trainer's first (beats a minute, the beat of the bar's own meter: a half note in 2/2, a dotted quarter in 6/8). */
 export const LESSON_BPM = 72;
 /** How a bar went stands this long: longer where there is something to see; a key goes on only after a while, so a late tap wipes nothing (ms). */
 const SHOWN_MS = { right: 1200, missed: 3000 } as const;
@@ -27,7 +27,7 @@ let broughtAt = -Infinity;
  * `over` comes when that has stood long enough to be seen. The scene draws it (`RhythmBarView`).
  */
 export class LessonBar {
-  readonly run: RhythmRun;
+  readonly run: BarRun;
   view: RhythmBarView | null = null;
   private clicking = false;
   private sounded = 0;
@@ -35,7 +35,7 @@ export class LessonBar {
   private done = false;
 
   constructor(readonly id: string, item: LessonItem, private readonly audio: GameContext['audio'], private readonly heard: boolean, private readonly on: { readonly judged?: (played: BarPlayed) => void; readonly over: () => void }) {
-    this.run = new RhythmRun(rhythmQuestion(item, LESSON_BPM, heard));
+    this.run = runOf(rhythmQuestion(item, beatsFor(item, LESSON_BPM), heard || item.unseen === true));
   }
 
   /** The game's own bar begins by itself, with its count. */
@@ -82,7 +82,7 @@ export class LessonBar {
         this.hush();
         this.overAt = performance.now();
         if (this.heard) this.finish();
-        else this.on.judged?.({ counts: run.counts, ms: run.lane().map((press) => (press.from / PPQ) * (60_000 / LESSON_BPM)) });
+        else this.on.judged?.({ counts: run.counts, ms: handRuns(run).flatMap((one) => one.lane()).sort((a, b) => a.from - b.from).map((press) => (press.from / PPQ) * msPerBeat(run.question.chart.tempoMap[0]!.bpm)) });
       }
     } else if (performance.now() - this.overAt! > SHOWN_MS[run.counts ? 'right' : 'missed']) this.finish();
     if (!this.done) this.view?.paint(now, { running: this.running, asks: this.running && this.waits });
@@ -92,14 +92,14 @@ export class LessonBar {
     const { run, audio } = this;
     if (!run.transport.started) return;
     if (!this.clicking) {
-      const plan = run.transport.metronome();
+      const plan = run.metronome();
       if (plan) audio.metronome.start(plan);
       this.clicking = true;
     }
-    const heard = run.heardAt(), midis = run.question.chart.notes.map((n) => n.midi);
+    const heard = run.heardAt();
     for (let next = heard[this.sounded]; next && next.fromMs <= now + AHEAD_MS; next = heard[this.sounded]) {
-      audio.piano.noteOn(midis[0]!, VELOCITY, Math.max(now, next.fromMs));
-      audio.piano.noteOff(midis[0]!, next.toMs - LET_GO * (next.toMs - next.fromMs));
+      audio.piano.noteOn(next.midi, VELOCITY, Math.max(now, next.fromMs));
+      audio.piano.noteOff(next.midi, next.toMs - LET_GO * (next.toMs - next.fromMs));
       this.sounded += 1;
     }
   }

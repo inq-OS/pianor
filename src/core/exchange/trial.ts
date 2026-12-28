@@ -1,7 +1,7 @@
 /**
  * The home trial read from the game (ft_1_21.AC36, AC30): of what the trial sheet asks the maintainer to watch, the game
  * counts three itself. Keys pressed while the visitor plays (the turn), wrong keys that play the question again where the
- * answer differs (an echo, the tug's old failure), and an exchange left before its end; and from its records, whether the
+ * answer differs (an echo), and an exchange left before its end; and from its records, whether the
  * student came back on other days. Pure.
  */
 import type { Chart } from '../chart';

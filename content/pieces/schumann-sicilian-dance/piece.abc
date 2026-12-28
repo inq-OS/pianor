@@ -1,0 +1,25 @@
+X:281
+T:Sicilian Dance
+M:6/8
+L:1/8
+Q:3/8=56
+K:Am
+% A rocking dance in minor: a long note, then three light steps up.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!p!!5!e | !2!^G2 G G A B | !3!A2 !2!A !1!A2 !5!e | !2!^G2 G G A B |
+A3- A2 !1!G | !2!^F2 F !1!F !3!^A !5!^c | !4!B2 B !5!B2 !f!!4!A | !3!G ^F E !5!B2 !1!B, |
+!3!E3- E2 !5!g | !2!^A2 A A !3!B !4!^c | !3!B2 !2!B !1!B2 !5!g | !2!^A2 A A !3!B !4!^c |
+{^c}!1!B3- B2 [!2!^F!4!A] | !3!G2 G !3!G !2!^F !1!E | [!1!E!5!c]2 [Ec] [Ec]2 !f!!4!c | !3!B A G d2 !1!D |
+!2!G2 !f![!1!E!3!^G]- [EG]2 !p!!5!e | !2!^G2 G G A B | !3!A2 !2!A !1!A2 !5!e | !2!^G2 G G A B |
+A3- A2 !1!G | !2!^F2 F !1!F !3!^A !5!^c | !4!B2 B !5!B2 !f!!4!A | !3!G ^F E !5!B2 !1!B, |
+!3!E3- E2 |]
+V:LH
+z | [!4!B,!2!D]2 [B,D] [B,D]3 | [!3!C!1!E]2 [CE] [CE]3 | [B,D]2 [B,D] [B,D]3 |
+[CE]3- [CE]2 [!3!B,!1!D] | [!4!^A,!2!^C]2 [A,C] [A,C]3 | [!3!B,!1!^D]2 [B,D] [B,D]2 !2!B, | !1!E2 !4!G, !1!B,2 !5!B,, |
+!3!E,3- E,2 z | [!4!^C!2!E]2 [CE] [CE]3 | [!3!^D!1!^F]2 [DF] [DF]3 | [^CE]2 [CE] [CE]3 |
+[^D^F]3- [DF]2 D | E2 E E z2 | [!3!A,!1!C]2 [A,C] [A,C]2 !1!C | !3!B, !4!A, !5!G, !1!D2 !5!D, |
+!3!E,2 [!3!E,!1!B,]- [!3!E,!1!B,]2 z | [!4!B,!2!D]2 [B,D] [B,D]3 | [!3!C!1!E]2 [CE] [CE]3 | [B,D]2 [B,D] [B,D]3 |
+[CE]3- [CE]2 [!3!B,!1!D] | [!4!^A,!2!^C]2 [A,C] [A,C]3 | [!3!B,!1!^D]2 [B,D] [B,D]2 !2!B, | !1!E2 !4!G, !1!B,2 !5!B,, |
+!3!E,3- E,2 |]

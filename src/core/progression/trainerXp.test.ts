@@ -3,7 +3,7 @@ import progressionJson from '../../../content/curriculum/progression.json';
 import { parseProgressionConfig } from './config';
 import { lineXp } from './playXp';
 import type { ExerciseAnswer } from './exercisePay';
-import { addTrainerSession, addTrainerXp, addTugRecord, payExercise, throughBuffer, deriveProgress, emptyProfile, payLine, profileSchema, TRAINER_SESSIONS_KEPT } from './profile';
+import { addTrainerSession, addTrainerXp, payExercise, throughBuffer, deriveProgress, emptyProfile, payLine, profileSchema, TRAINER_SESSIONS_KEPT } from './profile';
 
 const config = parseProgressionConfig(progressionJson);
 const profile = () => emptyProfile('p1', 'Test', '1998-10-27T09:00:00.000Z');
@@ -167,32 +167,5 @@ describe('an exercise is paid for doing better than before, through the buffer (
     expect(xpOf(p)).toBe(1);
     expect(p.trainerItems?.['ear:60']).toEqual({ n: 1, day: DAY, today: 1, paid: 0.25 });
     expect(profileSchema.parse(p)).toEqual(p);
-  });
-});
-
-describe('a character tug won again the same day pays less (ft_0_10.AC11)', () => {
-  const NOW = new Date('1998-10-27T12:00:00.000Z');
-  const won = { characterId: 'puuvaim', pieceId: 'p', won: true, potentialXp: 60, exchanges: 4, xp: 60 };
-
-  it('ft_0_10.AC11 the first wins of a day pay the prize while the tug is new, later ones fall fast', () => {
-    let p = profile();
-    const paid: number[] = [];
-    for (let i = 0; i < 4; i++) {
-      const out = addTugRecord(p, won, config, NOW);
-      paid.push(out.tug.xp);
-      p = out.profile;
-    }
-    expect(paid).toEqual([60, 60, 60, 15]);
-    expect(addTugRecord(p, won, config, new Date('1998-10-28T12:00:00.000Z')).tug.xp).toBe(60);
-  });
-
-  it('ft_0_10.AC11 the day is the player\'s own, as for every other item; a lost tug uses up nothing', () => {
-    let p = profile();
-    // late evening in a time zone east of UTC: the UTC day is the day before
-    for (let i = 0; i < 4; i++) p = addTugRecord(p, won, config, new Date('1998-10-26T23:30:00.000Z'), '1998-10-27').profile;
-    expect(addTugRecord(p, won, config, new Date('1998-10-27T00:30:00.000Z'), '1998-10-27').tug.xp).toBeLessThan(60);
-    const lost = addTugRecord(profile(), { ...won, won: false, xp: 10 }, config, NOW);
-    expect(lost.tug.xp).toBe(10);
-    expect(lost.profile.trainerItems?.['tug:puuvaim:p']).toBeUndefined();
   });
 });

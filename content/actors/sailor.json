@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "id": "sailor",
+  "template": {
+    "features": {
+      "hair": "short",
+      "hairColour": "chestnut",
+      "headwear": "beanie",
+      "beard": "moustache",
+      "nose": "bulb",
+      "top": "striped",
+      "topColour": "navy",
+      "bottom": "trousers",
+      "bottomColour": "grey",
+      "feet": "boots",
+      "neckwear": "none"
+    }
+  },
+  "size": {
+    "w": 72,
+    "h": 104
+  },
+  "anchor": {
+    "x": 34,
+    "y": 101
+  },
+  "states": {
+    "idle": {
+      "frames": 4,
+      "fps": 3,
+      "loop": true
+    },
+    "talk": {
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    "listen": {
+      "frames": 4,
+      "fps": 2,
+      "loop": true
+    },
+    "play": {
+      "frames": 4,
+      "fps": 3,
+      "loop": true
+    },
+    "walk": {
+      "frames": 6,
+      "fps": 8,
+      "loop": true
+    }
+  }
+}

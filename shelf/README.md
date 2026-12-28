@@ -13,6 +13,8 @@ The tree mirrors the repository: `shelf/<path>` is the file's own path. To bring
 - **The cavern's mouth under the water** (`src/game/ui/pixel/keri/deepPicture.ts`, `deepThings.ts`): painted, for later play; it paints from the `deep*` modules of the scene `under-water`. Notes: `docs/keri/scene-under-water.md`.
 - **World entries**: `content/world/scenes-shelved.json` holds the `port` and `terrace` scene entries (places and notes) of `content/world/keri.json`; the map's terrace landmark stays in the world, it is the deck the map draws.
 
+- **The old cloud brush** (`src/game/ui/pixel/keri/curlCloud.ts` with its test), which the harbour's and the terrace's pictures still draw with; when either comes back, give it the kit's clouds (`kit/clouds.ts`) instead.
+
 ## Wiring to put back
 
 `content/world/keri.json` scene entries; `tools/vite-keri.ts` (`PAINTERS`) and `tools/art/pictures.ts`; `src/virtual-keri.d.ts` and `keriPictures.ts`; `sceneLife.ts` and `sceneLiving.ts` (the `SceneLife` of each, still generic: `dive`, `figures`); `islandVisit.ts`, `scenes.ts`, `AdventureScene.ts`'s `isAdventureScene`, `KiurAsksScene.ts`'s `ShoulderBack`; wanderer scene lists (`wanderer.ts`, `content/world/wanderers.json`); `tools/art/pictureRules.test.ts` and `tools/e2e/areas.ts`. The low picture size `LOW_PICTURE = { w: 320, h: 124 }` was in `src/core/layout/room.ts`; the swimmers type is now `Swimmers` in `swimMotion.ts` (was `PortSwimmers`); the fish-jump layer (`leap.ts`) and `bobAt` (`sway.ts`) stay in the engine, unused.

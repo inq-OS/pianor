@@ -4,7 +4,8 @@
  * when most of the hand lands on ledger lines. Pure.
  */
 import type { Chart, ChartNote } from '../chart';
-import { keyAlters, keyAt, tonicStep } from '../chart/key.ts';
+import { clefsOf } from '../chart/clefs.ts';
+import { keyAlters, keyAt, homeStep } from '../chart/key.ts';
 import { ledgerLinePositions, spellingToMidi, staffPosition } from '../chart/pitch.ts';
 import { phrasesOf } from '../phrases/index.ts';
 import { meterAt, PPQ, pulseTicks } from '../chart/time.ts';
@@ -69,7 +70,7 @@ function inCadence(chart: Chart, line: readonly ChartNote[], i: number, midi: nu
   const phrases = phrasesOf(chart, chart.id);
   if (phrases.some((p) => p.bars.to === note.bar) && !line.some((n) => n.bar === note.bar && n.tick > note.tick)) return true;
   const key = keyAt(chart.keyMap, note.tick);
-  const step = tonicStep(key.fifths, key.mode);
+  const step = homeStep(key);
   const home = pitchClass(spellingToMidi({ step, alter: keyAlters(key.fifths)[step], octave: 4 }));
   const nextHome = pitchClass(line[i + 1]!.midi) === home;
   if (nextHome && (pitchClass(note.midi + 1) === home || pitchClass(midi + 1) === home)) return true;
@@ -138,10 +139,10 @@ function hasCopy(chart: Chart, note: ChartNote): boolean {
 
 /** Whether most of an octave's moved notes now need a ledger line they did not need before. */
 export function mostlyOnLedgers(chart: Chart, moved: ReadonlyMap<ChartNote, { step: ChartNote['spelling']['step']; alter: number; octave: number }>): boolean {
-  const clefOf = new Map(chart.tracks.map((t) => [t.id, t.clef]));
+  const clefOf = clefsOf(chart);
   let newly = 0;
   for (const [n, to] of moved) {
-    const clef = clefOf.get(n.track) ?? 'treble';
+    const clef = clefOf(n.track, n.tick);
     const lines = (s: { step: ChartNote['spelling']['step']; alter: number; octave: number }) => ledgerLinePositions(staffPosition(s, clef)).length;
     if (lines(to) > 0 && lines(n.spelling) === 0) newly++;
   }

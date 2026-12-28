@@ -60,8 +60,8 @@ export function paintSea(brush: KitBrush, pic: Uint8Array, water: readonly (V3 |
     },
   };
   for (let y = horizon; y < h; y++) for (let x = 0; x < w; x++) if (water[y * w + x] || y === horizon) brush.put(x, y, of(F.sea, y < horizon + 2 ? 0.12 : 0.6));
-  const o = optionsOf(sea, undefined, { band: 40, way: 1, mix: 0 });
-  sea.paint({ ...brush, run: { ...brush.run, foam: of(F.sea, 0.8) } }, ground, o, 0);
+  const o = optionsOf(sea, undefined, { way: 1 });
+  sea.paint(brush, ground, o, 0);
   rings.paint(brush, ground, o, 0);
   nearSwell(brush, pic, water, { w, h, horizon, trough });
 }

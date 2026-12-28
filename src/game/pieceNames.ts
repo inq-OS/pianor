@@ -15,8 +15,8 @@ export interface PieceNames {
   fit(id: string, room: number, measure: (text: string) => number): string;
 }
 
-export function pieceNames(pieces: { list(): readonly Named[]; find(id: string): Named | undefined }): PieceNames {
-  const notes = twinNotes(pieces.list().map(({ chart, difficulty }) => ({ id: chart.id, title: pieceTitle(chart), points: difficulty ?? null, bars: chart.bars.length, notes: chart.notes.length })));
+export function pieceNames(pieces: { all(): readonly Named[]; find(id: string): Named | undefined }): PieceNames {
+  const notes = twinNotes(pieces.all().map(({ chart, difficulty }) => ({ id: chart.id, title: pieceTitle(chart), points: difficulty ?? null, bars: chart.bars.length, notes: chart.notes.length })));
   const fit: PieceNames['fit'] = (id, room, measure) => {
     const chart = pieces.find(id)?.chart;
     return titleWithNote(chart ? pieceTitle(chart) : id, notes.get(id), room, measure);

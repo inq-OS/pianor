@@ -1,4 +1,4 @@
-import { tickToMs } from '../core/chart';
+import { clefsOf, playedMs } from '../core/chart';
 import { spellingToMidi, staffPosition } from '../core/chart/pitch';
 import { gapCharts } from '../core/learn/gaps';
 import type { Bars } from '../core/learn/fourBars';
@@ -47,7 +47,7 @@ export class MendScene extends MendQuestScene<GapStep, MendRound> {
   }
 
   protected makeRound(step: GapStep, seed: string, last: string | undefined): MendRound {
-    return mendRound(this.piece, step, seed, last)!;
+    return mendRound(this.piece, step, seed, { last })!;
   }
 
   protected override startFind(): void {
@@ -65,7 +65,7 @@ export class MendScene extends MendQuestScene<GapStep, MendRound> {
     const { judged, shown, place } = gapCharts(written, missing);
     this.place = place;
     this.show({
-      chart: judged, section: { whole: shown, first: 0 }, shown: { chart: shown, faint: [] }, gaps: true, noCursor: true,
+      chart: judged, section: { whole: shown, first: 0 }, shown: { chart: shown, faint: [] }, gaps: true, noCursor: true, asWritten: true,
       keyboard: this.open ? this.heardKeys() : NO_KEYS,
       ...(this.open ? { awaitedKeys: (step) => contextOf(this).awaited?.(step) } : {}),
       callbacks: { onJudged: (event, state) => this.answered(event, state), onCompleted: () => this.putRight() },
@@ -74,7 +74,7 @@ export class MendScene extends MendQuestScene<GapStep, MendRound> {
 
   protected firstHeardMs(): number {
     const { written, missing } = this.round;
-    return tickToMs(written.tempoMap, written.notes[missing[0]!]!.tick, written.ppq);
+    return playedMs(written, written.notes[missing[0]!]!.tick);
   }
 
   protected askedBars(): Bars | null {
@@ -188,7 +188,7 @@ export class MendScene extends MendQuestScene<GapStep, MendRound> {
     const own = written.notes[missing[0]!]!.midi;
     const top = this.mainRows - SCRAPS.rows - 1;
     const boxes = scrapBoxes(fallen.length, { x: 0, y: top, w: this.px.width, h: SCRAPS.rows }, SCRAPS.ratio, SCRAPS.gap);
-    const positions = fallen.map((s) => staffPosition(s, written.tracks[0]!.clef));
+    const positions = fallen.map((s) => staffPosition(s, clefsOf(written)(written.notes[missing[0]!]!.track, written.notes[missing[0]!]!.tick)));
     const reserve = { shortestTicks: written.notes[missing[0]!]!.dur, low: Math.min(...positions), high: Math.max(...positions), widestChord: 0 };
     const staffSpace = scrapStaffSpace(boxes[0]!.w * scale, boxes[0]!.h * scale);
     fallen.forEach((spelling, i) => {

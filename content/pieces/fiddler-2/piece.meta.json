@@ -1,0 +1,41 @@
+{
+  "id": "fiddler-2",
+  "title": "Skära havre",
+  "titles": {
+    "et": "Skära havre"
+  },
+  "level": 5,
+  "status": "approved",
+  "hands": [
+    "RH"
+  ],
+  "phrases": [
+    {
+      "name": "Cutting oats",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Who will bind them",
+      "bars": [
+        5,
+        8
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "phrase",
+    "fiddler"
+  ],
+  "chords": "C F | C | C F | G C | C F | G C | C F | G C",
+  "source": "traditional Swedish harvest dance, in the arrangement of Gustaf Hägg (died 1925) published 1920, public domain; moved from G to C major",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

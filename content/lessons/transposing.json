@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 2,
+  "id": "transposing",
+  "version": 1,
+  "topic": "E17",
+  "needs": ["E3", "E4", "E6"],
+  "encompasses": [{"from": "E17", "to": "E6", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [60, 62, 64, 60, 67, 69, 71, 67], "marks": [{"from": 0, "to": 0, "kind": "tonic"}, {"from": 1, "to": 1, "kind": "supertonic"}, {"from": 2, "to": 2, "kind": "mediant"}, {"from": 3, "to": 3, "kind": "tonic"}, {"from": 4, "to": 4, "kind": "tonic"}, {"from": 5, "to": 5, "kind": "supertonic"}, {"from": 6, "to": 6, "kind": "mediant"}, {"from": 7, "to": 7, "kind": "tonic"}], "names": "C4 D4 E4 C4 G4 A4 B4 G4", "change": [4, 1]}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.transpose.pitfall"},
+      {"type": "staff", "notes": [60, 62, 64, 60, 62, 64, 66, 62], "marks": [{"from": 6, "to": 6, "kind": "sharp"}], "names": "C4 D4 E4 C4 D4 E4 F#4 D4", "change": [4, 2]},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "id": "down", "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.transpose.down"},
+      {"type": "staff", "notes": [67, 69, 74, 72, 65, 67, 72, 70], "marks": [{"from": 7, "to": 7, "kind": "flat"}], "names": "G4 A4 D5 C5 F4 G4 C5 Bb4", "change": [4, -1], "fifths": 1},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "transpose"}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [67, 71, 69, 67, 72, 76, 74, 72], "marks": [], "names": "G4 B4 A4 G4 C5 E5 D5 C5", "change": [4, 0], "fifths": 1},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "transpose"}, "count": 8}
+    ] }
+  ]
+}

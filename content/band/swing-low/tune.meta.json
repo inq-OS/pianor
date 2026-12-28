@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "id": "swing-low",
+  "title": "Swing Low, Sweet Chariot",
+  "titles": {
+    "et": "Swing Low, Sweet Chariot"
+  },
+  "status": "approved",
+  "levels": {
+    "tune": 6,
+    "tune-full": 6,
+    "second": 6,
+    "second-full": 6,
+    "chords": 4,
+    "chords-full": 5,
+    "bass": 7,
+    "bass-full": 7
+  },
+  "phrases": [
+    {
+      "name": "First line",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Second line",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Third line",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Last line",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "chords": "G | C:3 G:1 | G:2 Em:2 | D7 | G | C:3 G:1 | G:3 D7:1 | G | G | C:3 G:1 | G:2 Em:2 | D7 | G | C:3 G:1 | G:3 D7:1 | G",
+  "kind": "feast",
+  "styles": [
+    "jazz"
+  ],
+  "source": "Traditional spiritual, set down by Theodore F. Seward (died 1902), 1872, public domain; read from the open score file in the PDMX dataset that the character's tunebook names; the setting in parts ours",
+  "license": "public-domain"
+}

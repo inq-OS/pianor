@@ -8,7 +8,7 @@ import type { Curriculum } from '../../src/core/curriculum/curriculum';
 import { DEFAULT_EVALUATION_RULES, curriculumStatuses } from '../../src/core/curriculum/evaluate';
 import type { PlayResult } from '../../src/core/curriculum/play';
 import { DEFAULT_KIUR_RULES, kiurAdvice, kiurSays } from '../../src/core/island/kiur';
-import { daysBetween, meetCharacter, presence, recordTug, type PresenceRules } from '../../src/core/island/presenceRules';
+import { daysBetween, meetCharacter, presence, type PresenceRules } from '../../src/core/island/presenceRules';
 import type { Haunt } from '../../src/core/island/haunts';
 import type { WorldState } from '../../src/core/island/worldState';
 import { checkupVerdict, checkupsDue, passedPieces, recordCheckup } from '../../src/core/island/teacher';
@@ -29,17 +29,13 @@ export interface SimulationOptions {
   readonly deadlineAfter: number;
   /** The teacher's weekly test days (0 Sunday to 6 Saturday); none by default, so the deadline's check-up shows alone. */
   readonly testWeekdays: readonly number[];
-  /** The student loses the first tug with each character, to show the cool-down. */
-  readonly loseFirstTug: boolean;
-  /** Clean plays of a lost tug's piece on a practice day, drawn from this range (the cool-down, ft_1_25.AC3). */
-  readonly cleanPlays: readonly [number, number];
   /** Plays of the curriculum piece on a practice day, drawn from this range; their scores start near `score.start`, rise by `score.perDay` a day and vary by up to ± `score.noise`. */
   readonly plays: readonly [number, number];
   readonly score: { readonly start: number; readonly perDay: number; readonly noise: number };
 }
 
 export const DEFAULT_SIMULATION: Omit<SimulationOptions, 'characters' | 'rules'> = {
-  start: '1998-11-18', days: 30, seed: 1, minutes: [5, 25], restChance: 0.25, deadlineAfter: 20, testWeekdays: [], loseFirstTug: true, cleanPlays: [0, 2],
+  start: '1998-11-18', days: 30, seed: 1, minutes: [5, 25], restChance: 0.25, deadlineAfter: 20, testWeekdays: [],
   plays: [1, 3], score: { start: 60, perDay: 1.5, noise: 8 },
 };
 
@@ -47,8 +43,6 @@ export interface SimulatedDay {
   readonly day: string;
   readonly minutesToday: number;
   readonly minutesTotal: number;
-  /** Clean plays of each character's lost-tug piece since the tug. */
-  readonly clean: Readonly<Record<string, number>>;
   readonly where: Readonly<Record<string, string>>;
   readonly boat: number | null;
   /** What Kiur says on opening the game: string keys with their numbers (ft_1_27.AC3). */
@@ -63,7 +57,6 @@ export function simulate(options: SimulationOptions): SimulatedDay[] {
   const curriculum: Curriculum = { base: 85, pieces: [{ piece: 'little-steps', deadline: addDays(options.start, options.deadlineAfter), priority: 5 }], calendar: [], testWeekdays: options.testWeekdays };
   let world: WorldState = { flags: [], items: [], met: {}, teacherVisits: [] };
   let total = 0;
-  const clean: Record<string, number> = {};
   const plays: PlayResult[] = [];
   return days.map((day, index) => {
     const today = random.chance(options.restChance) ? 0 : random.int(options.minutes[0], options.minutes[1]);
@@ -89,22 +82,14 @@ export function simulate(options: SimulationOptions): SimulatedDay[] {
       checkup = { piece: due, score: heard.score, expected, result };
     }
     total += today;
-    if (today > 0) for (const id of Object.keys(clean)) clean[id]! += random.int(options.cleanPlays[0], options.cleanPlays[1]);
-    const p = presence({ day, practiceMinutes: total, practiceMinutesToday: today, characters: options.characters, openScenes: options.openScenes, world, curriculum, statuses: [], cleanPlaysSinceLostTug: { ...clean } }, options.rules);
+    const p = presence({ day, practiceMinutes: total, practiceMinutesToday: today, characters: options.characters, openScenes: options.openScenes, world, curriculum, statuses: [] }, options.rules);
     const where: Record<string, string> = {};
     for (const def of options.characters) {
       const w = p.characters[def.id]!.where;
       where[def.id] = w.at === 'scene' ? w.scene : w.at;
-      if (w.at === 'scene' && today > 0) {
-        const first = world.met[def.id] === undefined;
-        world = meetCharacter(world, def.id, day);
-        if (first && options.loseFirstTug) {
-          world = recordTug(world, def.id, { outcome: 'lost', level: 1, piece: def.phrases[1]?.[0] ?? def.id, at: `${day}T20:00:00.000Z` });
-          clean[def.id] = 0;
-        }
-      }
+      if (w.at === 'scene' && today > 0) world = meetCharacter(world, def.id, day);
     }
-    return { day, minutesToday: today, minutesTotal: total, clean: { ...clean }, where, boat: p.teacherBoat?.progress ?? null, kiur, ...(checkup ? { checkup } : {}) };
+    return { day, minutesToday: today, minutesTotal: total, where, boat: p.teacherBoat?.progress ?? null, kiur, ...(checkup ? { checkup } : {}) };
   });
 }
 
@@ -117,7 +102,7 @@ export function formatSimulation(days: readonly SimulatedDay[]): string {
   const ids = Object.keys(days[0]?.where ?? {});
   const lines = days.map((d) => {
     const boat = d.boat === null ? '' : ` boat ${Math.round(d.boat * 100)}%`;
-    const where = ids.map((id) => `${id}: ${d.where[id]}${d.clean[id] === undefined ? '' : ` (${d.clean[id]} clean since the lost tug)`}`).join('  ');
+    const where = ids.map((id) => `${id}: ${d.where[id]}`).join('  ');
     const kiur = d.kiur.length === 0 ? '' : `  kiur: ${d.kiur.join('; ')}`;
     const checkup = d.checkup === undefined ? '' : `  check-up ${d.checkup.piece}: ${d.checkup.score} of ${d.checkup.expected}, ${d.checkup.result}`;
     return `${d.day}  ${String(d.minutesToday).padStart(3)} min (total ${String(d.minutesTotal).padStart(4)})  ${where}${boat}${kiur}${checkup}`;

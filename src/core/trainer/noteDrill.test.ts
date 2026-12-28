@@ -17,6 +17,15 @@ const answers = (midi: number, rights: number, misses: number, ms = 1000): NoteA
 ];
 
 describe('the note record (ft_1_51.AC1)', () => {
+  it('core_22.AC28 the answers so far can be read and stay to be kept', () => {
+    const tally = new NoteTally();
+    tally.show(60, 0);
+    tally.right(true, 900);
+    expect(tally.soFar).toEqual([{ midi: 60, firstTry: true, latencyMs: 900 }]);
+    expect(tally.take()).toHaveLength(1);
+    expect(tally.soFar).toEqual([]);
+  });
+
   it('ft_1_51.AC1: a wrong first press is one miss however many wrong presses follow', () => {
     const tally = new NoteTally();
     tally.show(60, 0);
@@ -229,6 +238,13 @@ describe('notes from played pieces (ft_1_51.AC1)', () => {
     tally.judged({ type: 'NoteMissed', v: 2, timeMs: 0, midi: 67, noteIndex: 2, stepIndex: 1, bar: 1, hints });
     tally.judged(right(2, 69, true, 0, true));
     expect(tally.take().map((a) => [a.midi, a.firstTry])).toEqual([[60, true], [64, true], [67, false]]);
+  });
+
+  it('ft_1_61.AC27: a right key that was lit was shown, not read: the note is a miss', () => {
+    const tally = new PieceNoteTally();
+    tally.judged(right(0, 60, true, 0), true);
+    tally.judged(right(1, 62, true, 0));
+    expect(tally.take().map((a) => [a.midi, a.firstTry])).toEqual([[60, false], [62, true]]);
   });
 
   it('ft_1_51.AC1: a wrong press nearest another note of the step is not this note\'s miss', () => {

@@ -1,0 +1,41 @@
+{
+  "id": "pedal-sampler",
+  "title": "Pedal Sampler",
+  "titles": {
+    "et": "Pedaaliproov"
+  },
+  "level": 7,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Quick",
+      "bars": [
+        1,
+        3
+      ]
+    },
+    {
+      "name": "Calm",
+      "bars": [
+        4,
+        6
+      ]
+    }
+  ],
+  "styles": [
+    "original"
+  ],
+  "tags": [
+    "c-position",
+    "steps"
+  ],
+  "source": "original",
+  "license": "CC0-1.0",
+  "generator": {
+    "kind": "manual"
+  }
+}

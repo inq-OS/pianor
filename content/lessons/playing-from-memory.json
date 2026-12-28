@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 2,
+  "id": "playing-from-memory",
+  "version": 1,
+  "topic": "Q4",
+  "needs": ["N1"],
+  "encompasses": [{"from": "Q4", "to": "N1", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [60, 64, 62, 60, 60, 64, 62, 60, 67], "marks": [{"from": 0, "to": 3, "kind": "motif"}, {"from": 4, "to": 7, "kind": "motifAgain"}], "names": "C4 E4 D4 C4 C4 E4 D4 C4 G4", "beats": [1, 1, 1, 1, 1, 1, 1, 1, 4]}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "staff", "notes": [64, 65, 67, 64, 64, 65, 67, 64, 60], "marks": [{"from": 0, "to": 3, "kind": "motif"}, {"from": 4, "to": 7, "kind": "motifAgain"}], "names": "E4 F4 G4 E4 E4 F4 G4 E4 C4", "beats": [1, 1, 1, 1, 1, 1, 1, 1, 4]},
+      {"type": "task", "reason": "length"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "read", "memory": true, "of": [{"notes": "C4 D4 E4 C4 G4", "beats": [1, 1, 1, 1, 4]}, {"notes": "G4 E4 G4 E4 C4", "beats": [1, 1, 1, 1, 4]}, {"notes": "E4 F4 G4 E4 F4 G4", "beats": [1, 1, 2, 1, 1, 2]}, {"notes": "C4 E4 G4 E4 C4", "beats": [1, 1, 1, 1, 4]}, {"notes": "G4 F4 E4 D4 C4", "beats": [1, 1, 1, 1, 4]}, {"notes": "E4 D4 C4 E4 D4 C4", "beats": [1, 1, 2, 1, 1, 2]}, {"notes": "D4 E4 F4 D4 D4 E4 F4 D4"}, {"notes": "C4 G4 E4 C4", "beats": [2, 2, 2, 2]}, {"notes": "G4 A4 G4 E4 G4 A4 G4 E4"}, {"notes": "E4 E4 F4 F4 G4", "beats": [1, 1, 1, 1, 4]}]}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [60, 64, 67, 64, 65, 62, 60, 60, 64, 67, 64, 65, 62, 60], "marks": [], "names": "C4 E4 G4 E4 F4 D4 C4 C4 E4 G4 E4 F4 D4 C4", "beats": [1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 2]},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "read", "memory": true, "of": [{"notes": "C4 D4 E4 C4 G4", "beats": [1, 1, 1, 1, 4]}, {"notes": "G4 E4 G4 E4 C4", "beats": [1, 1, 1, 1, 4]}, {"notes": "E4 F4 G4 E4 F4 G4", "beats": [1, 1, 2, 1, 1, 2]}, {"notes": "C4 E4 G4 E4 C4", "beats": [1, 1, 1, 1, 4]}, {"notes": "G4 F4 E4 D4 C4", "beats": [1, 1, 1, 1, 4]}, {"notes": "E4 D4 C4 E4 D4 C4", "beats": [1, 1, 2, 1, 1, 2]}, {"notes": "D4 E4 F4 D4 D4 E4 F4 D4"}, {"notes": "C4 G4 E4 C4", "beats": [2, 2, 2, 2]}, {"notes": "G4 A4 G4 E4 G4 A4 G4 E4"}, {"notes": "E4 E4 F4 F4 G4", "beats": [1, 1, 1, 1, 4]}]}, "count": 6}
+    ] }
+  ]
+}

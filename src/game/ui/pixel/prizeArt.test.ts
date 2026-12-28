@@ -4,7 +4,7 @@ import itemsJson from '../../../../content/items/items.json';
 import { parseItems } from '../../../core/item/item';
 import { inkBounds, inkCount } from './bitmap';
 import { ITEM_SIZE } from './itemArt';
-import { acorn, ACORN_INK, BACKING_INK, BACKINGS, bagPicture, BELL_INK, FEATHER_INK, FLOAT_INK, goldenLeaf, gullFeather, holedStone, NEEDLE_INK, netFloat, netNeedle, shipsBell, STONE_INK, LEAF_INK, leafReach, OAK_LEAF_INK, oakLeaf, PRIZE_PICTURES, prizePicture, SEED_INK, seedOfLife } from './prizeArt';
+import { acorn, ACORN_INK, BACKING_INK, BACKINGS, bagPicture, BELL_INK, FEATHER_INK, FLOAT_INK, glowing, goldenLeaf, gullFeather, holedStone, NEEDLE_INK, netFloat, netNeedle, shipsBell, STONE_INK, LEAF_INK, leafReach, OAK_LEAF_INK, oakLeaf, PRIZE_PICTURES, prizePicture, SEED_INK, seedOfLife } from './prizeArt';
 
 describe('the prizes\' pictures in the band (ft_1_21.AC15)', () => {
   it('ft_1_21.AC15 every picture key in the items file is drawn, at the size of a band item', () => {
@@ -73,6 +73,28 @@ describe('the prizes\' pictures in the band (ft_1_21.AC15)', () => {
     const stone = holedStone();
     expect(stone.pixels[20 * stone.width + 33]).toBe(0);
     expect(stone.pixels[20 * stone.width + 20]).not.toBe(0);
+  });
+});
+
+describe('the light of a prize won with no token lost (ft_1_52 rule 5)', () => {
+  it('ft_1_52.AC4 every prize stands whole in a light that goes all the way round it and is not cut off by the picture\'s edge', () => {
+    for (const key of ['oak-leaf', 'acorn', 'golden-leaf', 'singing-branch', 'seed-of-life']) {
+      const thing = prizePicture(key)!, lit = glowing(thing), { height } = thing;
+      thing.pixels.forEach((p, i) => { if (p) expect(lit.pixels[i]).toBe(p); });
+      // room over and under it for all three rings of the light
+      const { top, bottom } = inkBounds(thing)!;
+      expect(top, key).toBeGreaterThanOrEqual(3);
+      expect(bottom, key).toBeLessThanOrEqual(height - 3);
+    }
+    // no gap between the thing and its light
+    const leaf = oakLeaf(), lit = glowing(leaf), w = leaf.width;
+    leaf.pixels.forEach((p, i) => { if (p) for (const near of [i - 1, i + 1, i - w, i + w]) expect(lit.pixels[near]).not.toBe(0); });
+  });
+
+  it('ft_1_52.AC4 the loose sparks round the treasure throw no light of their own', () => {
+    const seed = seedOfLife(), lit = glowing(seed), spark = { x: 9, y: 22 };
+    expect(seed.pixels[spark.y * seed.width + spark.x]).not.toBe(0);
+    expect(lit.pixels[spark.y * seed.width + spark.x + 2]).toBe(0);
   });
 });
 

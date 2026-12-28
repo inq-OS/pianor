@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "fisherman-half",
+  "start": "go",
+  "nodes": {
+    "go": {
+      "speaker": "character",
+      "line": "talk.fisherman.halvesGo",
+      "effects": [
+        {
+          "leave": true
+        }
+      ]
+    }
+  }
+}

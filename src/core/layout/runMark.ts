@@ -33,7 +33,7 @@ export interface RunMarkPlace {
 /**
  * The pill of the mark over written bars `first` to `last` of `layout`, whose mark measures `markBox(size)` (layout pixels) at
  * each size, with the lane's `dots` as drawn; null when the first bar is not laid out. `beside`: the frame
- * of a loop inside its bars (`loopSpans`): the pill stands past its end (before its start where the line ends), over faint notes
+ * of a loop inside its bars (`loopSpans`): the pill stands past its end (before its start where the line ends, at its end where neither has room), over faint notes
  * and never where the cursor's arrow comes.
  */
 export function runMarkPlace(layout: StaffLayout, dots: readonly { system: number; y: number }[], first: number, last: number, markBox: (size: number) => { w: number; h: number }, beside?: { left: number; right: number }): RunMarkPlace | null {
@@ -48,7 +48,11 @@ export function runMarkPlace(layout: StaffLayout, dots: readonly { system: numbe
   const endOf = (w: number) => {
     if (!beside) return barsEnd;
     const past = beside.right + R.inset * S + w;
-    return past <= line.right ? past : beside.left - R.inset * S;
+    if (past <= line.right) return past;
+    // a frame that fills its line leaves room on neither side, and the clef is never covered: the pill hangs at its end
+    const before = beside.left - R.inset * S;
+    const lineStart = Math.min(...layout.bars.filter((b) => b.system === bar.system).map((b) => b.x));
+    return before - w >= lineStart ? before : beside.right - R.inset * S;
   };
   const before = layout.systems[bar.system - 1];
   const sheetTop = (before && before.page === line.page ? (before.bottomLineY + line.topLineY) / 2 : 0) + R.clear * S;

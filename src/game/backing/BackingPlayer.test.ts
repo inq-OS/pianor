@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { FakeTimers } from '../../../tests/helpers/fakeAudio';
 import { trackFrom } from '../../core/backing/edit';
 import { roundOf, type Round, type RoundNote } from '../../core/backing/round';
+import type { HornSound } from '../../io/audio';
 import { BackingPlayer } from './BackingPlayer';
 
 class Recorder {
@@ -14,6 +15,21 @@ class Recorder {
   allNotesOff() { this.silenced++; }
 }
 
+/** A saxophone that writes down what it is told. */
+class Horn {
+  readonly notes: Parameters<HornSound['blow']>[0][] = [];
+  playable = true;
+  blow(note: Parameters<HornSound['blow']>[0]) { this.notes.push(note); }
+  allNotesOff() { this.notes.length = 0; }
+}
+
+/** Hands that write down what they beat. */
+class Hands {
+  readonly beats: { sound: string; at: number }[] = [];
+  tap(sound: string, _velocity: number, at: number) { this.beats.push({ sound, at: Math.round(at) }); }
+  allNotesOff() { this.beats.length = 0; }
+}
+
 const track = trackFrom({ id: 'one', mode: 'major', step: 1, bars: 'I' });
 const note = (part: RoundNote['part'], midi: number, startMs: number): RoundNote => ({ part, midi, velocity: 70, startMs, endMs: startMs + 200 });
 /** Bars of one second; the bass plays its bar's number on the first beat. */
@@ -24,7 +40,7 @@ function rig() {
   const timers = new FakeTimers();
   let held = 0;
   const guitar = new Recorder();
-  const players = { nylon: guitar, jazz: new Recorder(), acoustic: new Recorder(), piano: new Recorder(), bass: new Recorder() };
+  const players = { nylon: guitar, jazz: new Recorder(), acoustic: new Recorder(), piano: new Recorder(), bass: new Recorder(), sax: new Horn(), taps: new Hands() };
   const player = new BackingPlayer(players, { nowMs: () => timers.now + held }, timers);
   return { player, guitar, ...players, run: (ms: number) => timers.advance(ms), stall: (ms: number) => { held += ms; } };
 }
@@ -36,6 +52,18 @@ describe('BackingPlayer (ft_1_81 rule 5)', () => {
     run(8000);
     expect(bass.ons.slice(0, 7)).toEqual([0, 1, 2, 0, 1, 2, 0].map((midi, i) => ({ midi, at: 1000 + i * 1000 })));
     expect(bass.offs[0]).toEqual({ midi: 0, at: 1180 });
+  });
+
+  it('ft_1_94.AC5 the hands of a style beat with the band, lap after lap, and leave with it', () => {
+    const { player, taps, run } = rig();
+    player.start({ ...round(1), taps: [{ sound: 'clap', velocity: 90, startMs: 250 }] }, 1000);
+    run(2500);
+    expect(taps.beats).toEqual([1250, 2250].map((at) => ({ sound: 'clap', at })));
+    player.change(round(1));
+    run(3000);
+    expect(taps.beats.length).toBeLessThanOrEqual(3);
+    player.stop();
+    expect(taps.beats).toEqual([]);
   });
 
   it('ft_1_81.AC5 the chords go over to the guitar the track asks for', () => {
@@ -194,6 +222,38 @@ describe('BackingPlayer (ft_1_81 rule 5)', () => {
     expect(asked.slice(4)).toEqual([[4, 2]]);
   });
 
+  it('ft_1_81.AC20 gives a blown lead to the saxophone, whole and with what it is joined to; until its recordings are there the piano has it', () => {
+    const { player, piano, sax, run } = rig();
+    const blown = [{ midi: 60, velocity: 90, startMs: 0, endMs: 400, blown: { intoMs: 420, scoop: 1 } }, { midi: 62, velocity: 90, startMs: 420, endMs: 800, blown: { from: 60 } }];
+    sax.playable = false;
+    player.start({ ...round(2), lead: { notesAt: () => blown } }, 1000);
+    run(1000);
+    expect(piano.ons.map((n) => n.midi)).toEqual([60]);
+    sax.playable = true;
+    run(1000);
+    expect(sax.notes.slice(0, 2)).toEqual([{ midi: 62, velocity: 90, atMs: 1420, endMs: 1800, from: 60, scoop: 0 }, { midi: 60, velocity: 90, atMs: 2000, endMs: 2400, intoMs: 2420, scoop: 1 }]);
+    expect(piano.ons).toHaveLength(1);
+    player.stop();
+    expect(sax.notes).toEqual([]);
+  });
+
+  it('ft_1_93.AC1 plays so many bars and no more, asks its lead nothing after them, and tells when each bar sounds', () => {
+    const { player, bass, run } = rig();
+    const asked: [number, number][] = [];
+    const lead = { notesAt: (bar: number) => { asked.push([bar, player.msOf(bar)]); return []; } };
+    player.start({ ...round(2), lead }, 1000, 0, 5);
+    expect(player.endMs).toBe(6000);
+    run(1500);
+    player.endAt(3);
+    expect(player.endMs).toBe(4000);
+    run(6000);
+    expect(bass.ons.map((n) => n.at)).toEqual([1000, 2000, 3000]);
+    expect(asked).toEqual([[0, 1000], [1, 2000], [2, 3000]]);
+    // the clock goes on, so whoever asks sees that it is over
+    expect(player.barOf(4500)).toBe(3.5);
+    expect(player.msOf(3.5)).toBe(4500);
+  });
+
   it('ft_1_81.AC11 tells which bar of the play a moment is in, through a change of tempo and a jump', () => {
     const { player, run } = rig();
     expect(player.barOf(0)).toBeNull();
@@ -207,5 +267,56 @@ describe('BackingPlayer (ft_1_81 rule 5)', () => {
     run(450);
     expect(player.barOf(3250)).toBeCloseTo(2.5);
     expect(player.where()!.ms).toBeCloseTo(250);
+  });
+
+  it('ft_1_81.AC22 a piano\'s round is played whole by the keyboard while one can, a guitar\'s never, and by the computer once the keyboard is gone', () => {
+    const timers = new FakeTimers();
+    const computer = { nylon: new Recorder(), jazz: new Recorder(), acoustic: new Recorder(), piano: new Recorder(), bass: new Recorder() };
+    const keys = { piano: new Recorder(), bass: new Recorder(), lead: new Recorder() };
+    let there = true;
+    const player = new BackingPlayer({ ...computer, sax: new Horn(), taps: new Hands() }, { nowMs: () => timers.now }, timers, () => (there ? keys : null));
+    const lead: Round = { ...round(1, 'piano'), lead: { notesAt: () => [{ midi: 72, velocity: 70, startMs: 0, endMs: 400 }] } };
+    player.start(lead, 1000);
+    timers.advance(1300);
+    expect([keys.piano, keys.bass, keys.lead].map((voice) => voice.ons.map((n) => n.midi))).toEqual([[60], [0], [72]]);
+    expect(Object.values(computer).flatMap((voice) => voice.ons)).toEqual([]);
+    there = false;
+    timers.advance(2000);
+    expect([computer.piano, computer.bass, computer.nylon].map((voice) => voice.ons.length > 0)).toEqual([true, true, true]);
+    player.stop();
+
+    there = true;
+    const heard = keys.piano.ons.length + keys.bass.ons.length;
+    player.start(round(1, 'guitar'), timers.now + 100);
+    timers.advance(2000);
+    expect(keys.piano.ons.length + keys.bass.ons.length).toBe(heard);
+    player.stop();
+    expect(keys.piano.silenced).toBeGreaterThan(0);
+  });
+
+  it('ft_1_81.AC22 the saxophone switched on or off in the middle of the music moves the band at a bar line, never within a bar', () => {
+    const timers = new FakeTimers();
+    const computer = { nylon: new Recorder(), jazz: new Recorder(), acoustic: new Recorder(), piano: new Recorder(), bass: new Recorder() };
+    const keys = { piano: new Recorder(), bass: new Recorder(), lead: new Recorder() };
+    const player = new BackingPlayer({ ...computer, sax: new Horn(), taps: new Hands() }, { nowMs: () => timers.now }, timers, () => keys);
+    const heard = () => [computer, keys].map((where) => [...where.bass.ons, ...where.piano.ons].map((n) => n.at).sort((a, b) => a - b));
+    const hands = new Hands();
+    // the keyboard's voices play without the computer's hands (ft_1_94 rule 8)
+    const alone = new BackingPlayer({ ...computer, sax: new Horn(), taps: hands }, { nowMs: () => timers.now }, timers, () => keys);
+    alone.start({ ...round(1, 'piano'), taps: [{ sound: 'box', velocity: 90, startMs: 0 }] }, 100);
+    expect(hands.beats).toEqual([]);
+    alone.stop();
+    for (const { ons } of [keys.piano, keys.bass]) ons.length = 0;
+    player.start({ ...round(1, 'piano'), blown: true }, 1000);
+    // the bar that begins at 1000 is on its way, its chord at 1500 not yet
+    timers.advance(1000);
+    player.change(round(1, 'piano'));
+    timers.advance(1600);
+    expect(heard()).toEqual([[1000, 1500], [2000, 2500]]);
+    player.change({ ...round(1, 'piano'), blown: true });
+    timers.advance(1000);
+    expect(heard()).toEqual([[1000, 1500, 3000, 3500], [2000, 2500]]);
+    player.stop();
+    expect(keys.piano.silenced).toBeGreaterThan(0);
   });
 });

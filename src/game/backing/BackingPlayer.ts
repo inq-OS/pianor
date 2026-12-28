@@ -1,18 +1,19 @@
 import type { BackingPart, LeadNote, Round, Sounding } from '../../core/backing/round';
 import type { Guitar } from '../../core/backing/track';
-import type { BandInstrument, SongClock } from '../../io/audio';
+import type { BandInstrument, BandOnKeyboard, HornSound, SongClock, TapPlayer } from '../../io/audio';
 import { LOOKAHEAD_MS, SAME_MS, TICK_MS, handNote, type Instrument } from '../band/handNote';
 import { realTimers, type PlayerTimers } from '../preview/ChartPlayer';
 
 /** How soon before its time a note is handed over at the latest. */
 const SEND_MARGIN_MS = 20;
 
-export type Players = Readonly<Record<'piano' | 'bass', Instrument> & Record<Guitar, Instrument & Pick<BandInstrument, 'playable'>>>;
+type Strings = Readonly<Record<'piano' | 'bass', Instrument> & Record<Guitar, Instrument & Pick<BandInstrument, 'playable'>>>;
+export type Players = Strings & { readonly sax: Pick<HornSound, 'playable' | 'blow' | 'allNotesOff'>; readonly taps: Pick<TapPlayer, 'tap' | 'allNotesOff'> };
 
-const instrumentOf = (part: BackingPart, round: Round): keyof Players => (part === 'tune' ? 'piano' : part === 'bass' ? 'bass' : round.sound === 'piano' ? 'piano' : round.guitar);
+const instrumentOf = (part: BackingPart, round: Round): keyof Strings => (part === 'tune' ? 'piano' : part === 'bass' ? 'bass' : round.sound === 'piano' ? 'piano' : round.guitar);
 
 /** Who leads over the band: the one of the two that does not play its chords, so the two voices are told apart. */
-const leaderOf = (round: Round): keyof Players => (round.sound === 'piano' ? round.guitar : 'piano');
+const leaderOf = (round: Round): keyof Strings => (round.sound === 'piano' ? round.guitar : 'piano');
 
 /** Where a round lies on the song clock: when its bar 0 began, or would have, and which bar of the play that was. */
 interface Laid {
@@ -31,6 +32,8 @@ const barAt = ({ round, startAtMs, firstBar }: Laid, ms: number): number => firs
 export class BackingPlayer {
   /** The guitar that could be heard last. */
   private guitar: Guitar | null = null;
+  /** The keyboard's voices, once this play has used them: a stop silences them wherever the band plays by then. */
+  private keys: BandOnKeyboard | null = null;
   private handle: unknown = null;
   private round: Round | null = null;
   /** The song time bar 0 of the round now playing began, or would have begun. */
@@ -47,22 +50,30 @@ export class BackingPlayer {
   private last: (Laid & { readonly untilMs: number; readonly jumps: boolean }) | null = null;
   /** The song time of the first note's bar. */
   private beginsMs = 0;
+  /** The bar of the play nothing begins from any more; it goes round without end when none is given. */
+  private endBar = Infinity;
 
-  constructor(private readonly players: Players, private readonly clock: Pick<SongClock, 'nowMs'>, private readonly timers: PlayerTimers = realTimers) {}
+  constructor(private readonly players: Players, private readonly clock: Pick<SongClock, 'nowMs'>, private readonly timers: PlayerTimers = realTimers, private readonly keyboard: () => BandOnKeyboard | null = () => null) {}
 
   get isPlaying(): boolean {
     return this.handle !== null;
   }
 
-  /** From bar `bar` of the round, at song time `atMs`. */
-  start(round: Round, atMs: number, bar = 0): void {
+  /** From bar `bar` of the round, at song time `atMs`; for `bars` bars, or until it is stopped. */
+  start(round: Round, atMs: number, bar = 0, bars = Infinity): void {
     this.stop();
     this.round = round;
     this.startAtMs = atMs - bar * round.barMs;
     this.firstBar = -bar;
+    this.endBar = bars;
     this.sentUntilMs = this.beginsMs = atMs;
     this.handle = this.timers.setInterval(() => this.tick(), TICK_MS);
     this.tick();
+  }
+
+  /** Nothing begins from bar `bar` of the play on; what was handed over still sounds. */
+  endAt(bar: number): void {
+    this.endBar = bar;
   }
 
   stop(): void {
@@ -74,6 +85,8 @@ export class BackingPlayer {
     this.last = null;
     this.lead = null;
     for (const player of Object.values(this.players)) player.allNotesOff();
+    if (this.keys) for (const player of [this.keys.piano, this.keys.bass, this.keys.lead]) player.allNotesOff();
+    this.keys = null;
   }
 
   /** The changed round takes over at the next bar, on the same bar of the form (a shorter one begins again) or on bar `to`. */
@@ -107,16 +120,23 @@ export class BackingPlayer {
     return barAt(this.last && songMs < this.last.untilMs ? this.last : this.laid, songMs);
   }
 
+  /** The keyboard's own voices play the whole of a round whose chords are the piano's while they can (rule 22), so all of it comes from one place; null for a round the computer plays. */
+  keysFor(round: Round): BandOnKeyboard | null {
+    return round.sound === 'piano' && !round.blown ? this.keyboard() : null;
+  }
+
   private get laid(): Laid {
     return { round: this.round!, startAtMs: this.startAtMs, firstBar: this.firstBar };
   }
 
   private tick(): void {
     const now = this.clock.nowMs();
+    // all of it is handed over: nothing waits any more, and the clock runs on past the end
+    if (this.sentUntilMs >= this.endMs) return;
     // the main thread was held up past what was handed over: the music waited, and goes on from there
     const late = now + SEND_MARGIN_MS - this.sentUntilMs;
     if (late > 0) this.shift(late);
-    const until = now + LOOKAHEAD_MS;
+    const until = Math.min(now + LOOKAHEAD_MS, this.endMs);
     while (this.sentUntilMs < until) {
       const end = Math.min(until, this.coming?.atMs ?? Infinity);
       if (end > this.sentUntilMs) this.send(this.round!, this.sentUntilMs, end);
@@ -129,6 +149,16 @@ export class BackingPlayer {
         this.coming = null;
       }
     }
+  }
+
+  /** When bar `endBar` of the play begins, on the song clock. */
+  get endMs(): number {
+    return this.msOf(this.endBar);
+  }
+
+  /** The other way round from `barOf`: when a moment of the round now playing, in bars from the start of the play, is due. */
+  msOf(bar: number): number {
+    return this.round ? this.startAtMs + (bar - this.firstBar) * this.round.barMs : Infinity;
   }
 
   private shift(ms: number): void {
@@ -146,7 +176,12 @@ export class BackingPlayer {
       const base = this.startAtMs + lap * length;
       for (const note of round.notes) {
         const at = base + note.startMs;
-        if (at >= from - SAME_MS && at < to - SAME_MS) this.hand(instrumentOf(note.part, round), note, base);
+        if (at >= from - SAME_MS && at < to - SAME_MS) this.hand(note.part, round, note, base);
+      }
+      // the keyboard's voices play alone: recorded hands from the computer would come from another place (ft_1_81 rule 22)
+      if (round.taps && !this.keysFor(round)) for (const { sound, velocity, startMs } of round.taps) {
+        const at = base + startMs;
+        if (at >= from - SAME_MS && at < to - SAME_MS) this.players.taps.tap(sound, velocity, at);
       }
     }
     if (round.lead) this.sendLead(round, from, to);
@@ -161,19 +196,30 @@ export class BackingPlayer {
       const base = this.startAtMs + own * barMs;
       for (const note of this.lead.notes) {
         const at = base + note.startMs;
-        if (at >= from - SAME_MS && at < to - SAME_MS) this.hand(leaderOf(round), note, base);
+        if (at >= from - SAME_MS && at < to - SAME_MS) this.sing(round, note, base);
       }
     }
   }
 
   /** A guitar still being fetched leaves its notes to the one before it, or to the piano, so no chord falls silent. */
-  private playing(asked: keyof Players): keyof Players {
+  private playing(asked: keyof Strings): keyof Strings {
     if (asked === 'piano' || asked === 'bass') return asked;
     if (this.players[asked].playable) this.guitar = asked;
     return this.guitar ?? 'piano';
   }
 
-  private hand(instrument: keyof Players, note: LeadNote, base: number): void {
-    handNote(this.players[this.playing(instrument)], note, base + note.startMs, base + note.endMs);
+  /** A note of the lead: a saxophone still being fetched leaves it to the guitar or the piano. */
+  private sing(round: Round, note: LeadNote, base: number): void {
+    const { sax } = this.players;
+    if (!note.blown || !sax.playable) return this.hand('lead', round, note, base);
+    const { from, intoMs, scoop } = note.blown;
+    sax.blow({ midi: note.midi, velocity: note.velocity, atMs: base + note.startMs, endMs: base + note.endMs, ...(from === undefined ? {} : { from }), ...(intoMs === undefined ? {} : { intoMs: base + intoMs }), scoop: scoop ?? 0 });
+  }
+
+  private hand(part: BackingPart | 'lead', round: Round, note: LeadNote, base: number): void {
+    const keys = this.keysFor(round);
+    this.keys = keys ?? this.keys;
+    const player = keys ? keys[part === 'bass' || part === 'lead' ? part : 'piano'] : this.players[this.playing(part === 'lead' ? leaderOf(round) : instrumentOf(part, round))];
+    handNote(player, note, base + note.startMs, base + note.endMs);
   }
 }

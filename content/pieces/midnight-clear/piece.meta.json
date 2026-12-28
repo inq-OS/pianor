@@ -1,0 +1,64 @@
+{
+  "id": "midnight-clear",
+  "title": "It Came Upon the Midnight Clear",
+  "titles": {
+    "et": "Selgel keskööl"
+  },
+  "composer": "Richard Storrs Willis",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The midnight clear",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "Harps of gold",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Peace on the earth",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "The world lay still",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "christmas",
+    "c-major",
+    "six-eight",
+    "eighths",
+    "pick-up",
+    "accidentals",
+    "broken-chords",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Richard Storrs Willis (1819-1900), Carol (1850), public domain; the notes from the example in the English Wikipedia, the first of its two tunes; the key, the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

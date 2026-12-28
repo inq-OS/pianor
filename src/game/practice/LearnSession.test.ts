@@ -43,6 +43,25 @@ describe('LearnSession', () => {
     return { kept, session: () => LearnSession.open(profileOf, piece, '1998-11-22')! };
   }
 
+  it('ft_1_32.AC32 says why a run is asked again: uneven, rushed, note names shown; nothing for one that counts or that a wrong key stopped', async () => {
+    const chunk = { ...START_PROGRESS, step: 1, medals: ['gold' as const] };
+    const run = async (saved: LearnProgress, times: number[], names = false, wrongAt?: number) => {
+      const s = open(saved).session();
+      const mode = new WaitMode(s.chart);
+      times.forEach((timeMs, i) => {
+        if (s.verdict.state === 'going') s.push(mode.handle({ kind: 'on', midi: midis[i]! + (i === wrongAt ? 1 : 0), velocity: 80, timeMs, source: 'test' }), s.chart);
+      });
+      const { state } = s.verdict;
+      await s.finish(state === 'rushed' ? 'unsteady' : state === 'stopped' ? 'stopped' : s.outcomeOf(s.chart, names).outcome);
+      return s.askedAgain;
+    };
+    expect(await run(chunk, [0, 500, 1000, 5000])).toEqual({ kind: 'uneven' });
+    expect(await run({ ...chunk, bpm: [40] }, [0, 200, 400, 600])).toEqual({ kind: 'rushed' });
+    expect(await run(chunk, [0, 500, 1000, 1500], true)).toEqual({ kind: 'names' });
+    expect(await run(chunk, [0, 500, 1000, 1500])).toBeNull();
+    expect(await run(chunk, [0, 500, 1000, 1500], false, 2)).toBeNull();
+  });
+
   it('ft_1_32.AC28 loops a note missed in two runs, then asks the step again with its misses as they were', async () => {
     const { kept, session } = open();
     /** The run's keys as asked, the key at `wrong` (its place) played wrong first; the run ends there. */
@@ -75,6 +94,14 @@ describe('LearnSession', () => {
     expect(kept.progress).toMatchObject({ step: 0, misses: 2, medals: [] });
     await run();
     expect(kept.progress).toMatchObject({ step: 1, medals: ['silver'] });
+  });
+
+  it('ft_1_32.AC33 core_24.AC6 the loop of the hardest bar is kept as one of its own kind', async () => {
+    const saved: LearnProgress = { ...START_PROGRESS, lastDay: '1998-11-22', loop: { tick: 0, from: 0, to: 960, clean: 1, laps: 1, bar: 0 } };
+    const { kept, session } = open(saved);
+    await session().finish('perfect');
+    expect(kept.rounds).toEqual([{ kind: 'bar-loop', step: 'grow', piece: piece.id, asked: '0', of: 2, right: 2, wrong: 0, counted: true }]);
+    expect(session().run.kind).toBe('step');
   });
 
   it('core_24.AC6 the loop of a step for one hand is kept with that hand', async () => {
@@ -122,6 +149,15 @@ describe('LearnSession', () => {
     next.carriedBpm = 75;
     playRun(next, [0, 500, 1000]);
     expect(next.paceToCarry).toBe(120); // its own pace, three keys a half second apart
+  });
+
+  it('core_13.AC5 a song that ends in a slower part starts its next play at the pace of its first tempo', () => {
+    const song = { ...piece, tempoMap: [{ tick: 0, bpm: 120 }, { tick: 960, bpm: 60 }] };
+    const run = open().session();
+    const mode = new WaitMode(song);
+    [0, 500, 1000, 2000].forEach((timeMs, i) => run.push(mode.handle({ kind: 'on', midi: midis[i]!, velocity: 80, timeMs, source: 'test' }), song));
+    expect(run.pace?.beatMs).toBeCloseTo(1000);
+    expect(run.paceToCarry).toBe(120);
   });
 
   it('ft_1_64.AC12 the first chunk confirmed goes on to Pulse, and its last growing step does not', async () => {
@@ -224,6 +260,14 @@ describe('LearnSession', () => {
     await last.finish(played.outcome, played.bpm);
     expect(last.learned).toBe(true);
     expect(kept.progress.bpm?.at(-1)).toBe(75);
+  });
+
+  it('ft_1_31.AC9 counts the plays of the whole piece that end the learning', async () => {
+    expect(open({ ...START_PROGRESS }).session().plays).toEqual({ done: 0, of: 3 });
+    const last = open({ ...START_PROGRESS, step: 1, wholeStreak: 2, lastDay: '1998-11-22' }).session();
+    expect(last.plays).toEqual({ done: 2, of: 3 });
+    await last.finish('perfect', 75);
+    expect(last.plays).toEqual({ done: 3, of: 3 });
   });
 
   it('still has the run that learned the piece once it is learned, for the screen drawn again under its end', async () => {

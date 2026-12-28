@@ -119,7 +119,7 @@ export function grindRings(ctx: GrindContext, state: GrindState): { held: number
  */
 export function grindOutcomes(piece: Chart, lap: GrindLap, pulse: PulseRun, bars: readonly PlayedBar[]): StepOutcome[] {
   const read = barReader(bars);
-  const barOf = (i: number) => (lap.clock === 'fixed' && (bars[i]?.bar ?? 0) <= lap.lastBar ? read(i) : { slow: false });
+  const barOf = (i: number) => (lap.clock !== 'fixed' ? { slow: false } : (bars[i]?.bar ?? 0) <= lap.lastBar ? read(i) : { ...read(i), slow: false });
   return measuredOutcomes(piece, tempoRunChart(piece, lap), lap.firstBar, pulse, { timed: lap.timed, barOf });
 }
 
@@ -174,12 +174,16 @@ export function pickChip(state: GrindState, at: number): GrindState {
   return state.chips[at] ? { chips: state.chips, at, held: 0, laps: 0 } : state;
 }
 
-/** The student sets the lap tempo of a Tempo chip a step up (1) or down (-1), never above Performance's: its laps start from none. */
-export function stepGrindTempo(ctx: GrindContext, state: GrindState, direction: 1 | -1): GrindState {
+/** The lowest and highest tempo (percent) a Tempo mistake's laps can start at. */
+export function grindTempoRange({ target }: GrindContext): { min: number; max: number } {
+  return { min: Math.min(MIN_TEMPO_PERCENT, target), max: target };
+}
+
+/** The student sets the lap tempo of a Tempo chip to `percent`, never above Performance's: its laps start from none; the same state where nothing changes. */
+export function setGrindTempo(ctx: GrindContext, state: GrindState, percent: number): GrindState {
   if (state.chips[state.at]!.stage !== 'tempo') return state;
-  const now = grindLap(ctx, state).percent;
-  const percent = Math.min(ctx.target, Math.max(Math.min(MIN_TEMPO_PERCENT, ctx.target), now + direction * ctx.tempoStep));
-  return percent === now ? state : { ...state, held: 0, laps: 0, percent };
+  const { min, max } = grindTempoRange(ctx), to = Math.min(max, Math.max(min, percent));
+  return to === grindLap(ctx, state).percent ? state : { ...state, held: 0, laps: 0, percent: to };
 }
 
 /** The student marks the loop's ends, A and B (core_03): kept wide enough to hold the chip's bar; its laps start from none. */

@@ -6,7 +6,7 @@
     "startRight": { "value": 0.6, "from": "published", "about": "first tries right on a thing just met: 55 to 75 in 100 across school subjects (Koedinger 2023), 65 to 75 for adult beginners on a 17-note tune (Wiseheart 2017)" },
     "startSpread": { "value": 0.07, "from": "published", "about": "how far learners differ in it (standard deviation), from the same two ranges" },
     "speedSpread": { "value": 0.45, "from": "invented", "about": "how far learners differ in speed of learning (log-normal); studies disagree on its size (Koedinger 2023, Lee 2026)" },
-    "steadyRate": { "value": 0.5, "from": "invented", "about": "how fast steadiness and quickness grow beside being right; children gain accuracy fastest (Savion-Lemieux 2009)" },
+    "steadyRate": { "value": 2, "from": "published", "about": "how fast steadiness and quickness grow beside being right: adults new to the piano strayed 212 ms on a 17-note tune at first, 123 after five minutes, 105 after ten (Wiseheart 2017, five groups together); children may be slower" },
     "spreadMsNew": { "value": 220, "from": "published", "about": "timing scatter on a thing just met: 170 to 277 ms at 850 ms a note (Wiseheart 2017)" },
     "spreadMsKnown": { "value": 60, "from": "invented", "about": "timing scatter on a thing known well; the study's beginners reached 71 to 100 ms in one session; college players' polished takes of easy songs stray 28 ms, eight in ten between 18 and 113 (Jiang 2023's recordings)" },
     "thinkShareNew": { "value": 0.5, "from": "invented", "about": "share of steps before which the learner stops to think, on a thing just met" },

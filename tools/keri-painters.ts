@@ -1,5 +1,4 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { keriMapPlan } from '../src/core/layout/keriMap.ts';
 import { crossroadsPlan } from '../src/core/layout/crossroads.ts';
 import { docksPlan } from '../src/core/layout/docks.ts';
 import { lanternPlan } from '../src/core/layout/lantern.ts';
@@ -19,6 +18,8 @@ import { deepPalette } from '../src/game/ui/pixel/keri/deepInks.ts';
 import { packDocks } from '../src/game/ui/pixel/keri/docksPack.ts';
 import { paintDocks } from '../src/game/ui/pixel/keri/docksPicture.ts';
 import { paintHutInside } from '../src/game/ui/pixel/keri/hutInside.ts';
+import { packFoot } from '../src/game/ui/pixel/keri/footPack.ts';
+import { paintFoot } from '../src/game/ui/pixel/keri/footPicture.ts';
 import { packHut, packHutOutside } from '../src/game/ui/pixel/keri/hutPack.ts';
 import { paintHut } from '../src/game/ui/pixel/keri/hutPicture.ts';
 import { packLantern } from '../src/game/ui/pixel/keri/lanternPack.ts';
@@ -26,7 +27,7 @@ import { paintLantern } from '../src/game/ui/pixel/keri/lanternPicture.ts';
 import { packKnoll } from '../src/game/ui/pixel/keri/knollPack.ts';
 import { paintKnoll } from '../src/game/ui/pixel/keri/knollPicture.ts';
 import { packMap } from '../src/game/ui/pixel/keri/mapPack.ts';
-import { paintMap } from '../src/game/ui/pixel/keri/mapPicture.ts';
+import { paintMapTop } from '../src/game/ui/pixel/keri/mapTopPicture.ts';
 import { packPlaza } from '../src/game/ui/pixel/keri/plazaPack.ts';
 import { paintPlaza } from '../src/game/ui/pixel/keri/plazaPicture.ts';
 import { roomArt } from '../src/game/ui/pixel/keri/roomLife.ts';
@@ -49,11 +50,13 @@ export const PRIVATE_PORTRAIT_FILE = 'private/room/portrait.json';
  */
 export const PICTURE_ENTRIES: Record<string, readonly string[]> = {
   room: ['src/game/ui/pixel/keri/roomPicture.ts', 'src/game/ui/pixel/keri/roomPack.ts', 'src/game/ui/pixel/keri/roomLife.ts', 'src/core/layout/room.ts', 'src/game/room/privatePortrait.ts'],
-  map: ['src/game/ui/pixel/keri/mapPicture.ts', 'src/game/ui/pixel/keri/mapPack.ts', 'src/core/layout/keriMap.ts'],
+  map: ['src/game/ui/pixel/keri/mapTopPicture.ts', 'src/game/ui/pixel/keri/mapPack.ts'],
   knoll: ['src/game/ui/pixel/keri/knollPicture.ts', 'src/game/ui/pixel/keri/knollPack.ts', 'src/core/layout/knoll.ts'],
   docks: ['src/game/ui/pixel/keri/docksPicture.ts', 'src/game/ui/pixel/keri/docksPack.ts', 'src/core/layout/docks.ts'],
   'docks-hut': ['src/game/ui/pixel/keri/hutPicture.ts', 'src/game/ui/pixel/keri/hutPack.ts', 'src/core/layout/docksHut.ts'],
   'docks-hut-inside': ['src/game/ui/pixel/keri/hutInside.ts', 'src/game/ui/pixel/keri/hutPack.ts', 'src/core/layout/docksHut.ts'],
+  'lighthouse-foot': ['src/game/ui/pixel/keri/footPicture.ts', 'src/game/ui/pixel/keri/footPack.ts', 'src/core/layout/lighthouseFoot.ts'],
+  'lighthouse-back': ['src/game/ui/pixel/keri/footPicture.ts', 'src/game/ui/pixel/keri/footPack.ts', 'src/core/layout/lighthouseFoot.ts'],
   crossroads: ['src/game/ui/pixel/keri/crossroadsPicture.ts', 'src/game/ui/pixel/keri/crossroadsPack.ts', 'src/core/layout/crossroads.ts'],
   plaza: ['src/game/ui/pixel/keri/plazaPicture.ts', 'src/game/ui/pixel/keri/plazaPack.ts', 'src/core/layout/plaza.ts'],
   'under-water': ['src/game/ui/pixel/keri/deepAbove.ts', 'src/game/ui/pixel/keri/deepPack.ts', 'src/core/layout/underWater.ts'],
@@ -87,10 +90,8 @@ const PAINTERS = {
     const plan = roomPlan({ w: art.portrait.width, h: art.portrait.height });
     return (phase: SkyPhase) => packRoom(paintRoom(plan.fine, plan.camera, phase, plan, art));
   },
-  map: ({ world }: Sources) => {
-    const plan = keriMapPlan(world);
-    return (phase: SkyPhase) => packMap(paintMap(plan, phase));
-  },
+  // the travel map, ft_1_18.AC2: a caricature with numbers of its own (`mapTopGround.ts`), not the world model's metres
+  map: () => (phase: SkyPhase) => packMap(paintMapTop(phase)),
   // the grassy knoll, ft_1_19.AC9
   knoll: ({ world }: Sources) => {
     const plan = knollPlan();
@@ -104,6 +105,9 @@ const PAINTERS = {
   // the docks' hut, from the sea and from inside with no sign out on its floor yet, ft_1_19
   'docks-hut': () => (phase: SkyPhase) => packHutOutside(paintHut(phase)),
   'docks-hut-inside': () => (phase: SkyPhase) => packHut(paintHutInside(phase)),
+  // the lighthouse's foot, at the iron doors and at the anchor round the tower, ft_1_19
+  'lighthouse-foot': () => (phase: SkyPhase) => packFoot(paintFoot(phase, 'doors')),
+  'lighthouse-back': () => (phase: SkyPhase) => packFoot(paintFoot(phase, 'back')),
   // the crossroads, the path's fork by the green hut (d113)
   crossroads: ({ world }: Sources) => {
     const plan = crossroadsPlan();
@@ -116,10 +120,10 @@ const PAINTERS = {
   },
   // down into the water beside the statue, ft_1_19
   'under-water': () => (phase: SkyPhase) => packDeep(paintAboveStill(phase), deepPalette(phase), UNDER_WATER_FINE),
-  // the lantern over Keri, the main menu's picture (ft_1_07)
-  lantern: ({ world }: Sources) => {
+  // the lantern over the open sea, the main menu's picture (ft_1_07)
+  lantern: () => {
     const plan = lanternPlan();
-    return (phase: SkyPhase) => packLantern(paintLantern(world, plan, phase));
+    return (phase: SkyPhase) => packLantern(paintLantern(plan, phase));
   },
 } as const;
 export const KERI_PICTURES = Object.keys(PAINTERS);

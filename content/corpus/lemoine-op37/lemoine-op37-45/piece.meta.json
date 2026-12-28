@@ -2,7 +2,7 @@
   "id": "lemoine-op37-45",
   "title": "Lemoine, Op. 37 No. 45",
   "level": 7,
-  "status": "draft",
+  "status": "approved",
   "hands": [
     "RH",
     "LH"
@@ -49,9 +49,10 @@
   ],
   "tags": [
     "lemoine-op37",
-    "open-file"
+    "open-file",
+    "print-checked"
   ],
-  "source": "Henry Lemoine, Études enfantines Op. 37, No. 45; an open score file from the PDMX dataset (QmWftP3RBg1To9Afb1eYP2TWjSf5qosWso3WsZvCAm9Gh1.mxl), read by the game's reader and not checked against a print",
+  "source": "Henry Lemoine, Études enfantines Op. 37, No. 45; an open score file from the PDMX dataset (QmWftP3RBg1To9Afb1eYP2TWjSf5qosWso3WsZvCAm9Gh1.mxl), read by the game's reader; compared bar by bar with the Schirmer edition of 1893 (IMSLP 16929), and put right where the print differs",
   "license": "CC0-1.0",
   "generator": {
     "kind": "import",
@@ -60,7 +61,9 @@
       "number": 45,
       "part": 1,
       "format": "musicxml",
-      "file": "QmWftP3RBg1To9Afb1eYP2TWjSf5qosWso3WsZvCAm9Gh1.mxl"
+      "file": "QmWftP3RBg1To9Afb1eYP2TWjSf5qosWso3WsZvCAm9Gh1.mxl",
+      "tempoWord": "Moderato",
+      "fine": 8
     }
   }
 }

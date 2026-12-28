@@ -1,8 +1,9 @@
-import { fullBarTicks, meterAt, pulseTicks, type Chart } from '../chart';
-import { accidentalRoomAt, barInner, type StaffLayout } from './staff';
+import { barLeads, groupPulses, meterAt, pulsesPerBar, pulseTicks, type Chart } from '../chart';
+import type { StaffLayout } from './staff';
 import type { PaceMark } from './beat';
-import { SCORE_COLOURS } from './scoreColour';
+import { noteColours } from './noteColours';
 import type { BarLayout } from './staffTypes';
+import { tickX } from './tickX';
 
 /**
  * The beat lane (core_13 rule 2): a row of faint dots along each line of the staff, above it or between its two staves,
@@ -12,7 +13,7 @@ import type { BarLayout } from './staffTypes';
  */
 export type LanePlace = 'above' | 'between' | 'off';
 
-export type LaneDotKind = 'ghost' | 'beat' | 'downbeat';
+export type LaneDotKind = 'ghost' | 'beat' | 'group' | 'downbeat';
 
 export interface LaneDot {
   system: number;
@@ -35,7 +36,7 @@ const GHOSTS_PER_BEAT = 8;
 
 /**
  * `AX-3 provisional:` the lane above a staff sits this many staff spaces over its top line, and at least `ABOVE_INK` over
- * the highest head, stem or ledger line of the line's top staff where the sheet has room for it; a dot closer than `MERGE` staff spaces to a note's column
+ * the highest head, stem, ledger line or sign of the line's top staff where the sheet has room for it; a dot closer than `MERGE` staff spaces to a note's column
  * at the same tick is moved onto that column.
  */
 const ABOVE_LINE = 1.5;
@@ -43,30 +44,6 @@ const ABOVE_INK = 1;
 /** The lane above a staff never goes nearer the top of the staff's area than this, in staff spaces: it stays on the sheet. */
 const ABOVE_EDGE = 0.9;
 const MERGE = 1.5;
-
-/** The x of `tick` in `bar` (the drawn chart's ticks), as the notes are placed (`xAt` in staff.ts). */
-export function tickX(layout: StaffLayout, chart: Chart, bar: BarLayout, tick: number): number {
-  const S = layout.staffSpace;
-  const span = chart.bars[bar.index]!;
-  const offset = tick - span.startTick;
-  const inner = barInner(bar, S);
-  const room = accidentalRoomAt(bar, tick) * S;
-  const columns = bar.columns;
-  if (columns && columns.length > 0) {
-    // bars as wide as their columns: between two columns in proportion, past the last towards the bar's end
-    const points = [...columns.map((c) => ({ tick: c.tick, x: c.x })), { tick: span.endTick - span.startTick, x: inner.left + inner.width }];
-    for (let i = points.length - 1; i >= 0; i--) {
-      const p = points[i]!;
-      if (offset < p.tick) continue;
-      const next = points[i + 1];
-      if (!next || next.tick === p.tick) return p.x;
-      return p.x + ((offset - p.tick) / (next.tick - p.tick)) * (next.x - p.x);
-    }
-    return inner.left;
-  }
-  const length = span.endTick - span.startTick;
-  return inner.left + (offset / length) * (inner.width - bar.roomTotal * S) + room;
-}
 
 /**
  * Where the lane puts `tick` in `bar` (core_13 rule 2): as the notes are placed (`tickX`) up to the bar's last beat or last
@@ -100,19 +77,21 @@ export function laneY(layout: StaffLayout, system: number, place: Exclude<LanePl
     if (n.system !== system || n.staff !== 0) continue;
     ink = Math.min(ink, n.y - n.headRy, ...(n.stem ? [n.stem.y1, n.stem.y2] : []), ...n.ledgerLines.map((l) => l.y));
   }
+  // a fermata, a marcato or an ornament sign over the staff stays clear of the dots (core_09.AC84)
+  for (const mark of [...(layout.articulations ?? []), ...(layout.ornaments ?? [])]) if (mark.system === system && mark.staff === 0) ink = Math.min(ink, mark.y - mark.height / 2);
   return Math.max(ABOVE_EDGE * S, Math.min(line.topLineY - ABOVE_LINE * S, ink - ABOVE_INK * S));
 }
 
 /**
  * The lane's dots for `chart` (the chart the staff draws) laid out as `layout`, at `place`; none when it is off. Beats are
- * the meter's pulse counted from the bar's start, as the click counts them (d332: a dotted quarter in 6/8); a short first
- * bar (a pick-up) counts back from its end.
+ * the meter's pulse counted from the bar's start, as the click counts them (d332: a dotted quarter in 6/8); a pick-up
+ * and the second half of a bar cut in two count back from its end.
  */
 export function laneDots(layout: StaffLayout, chart: Chart, place: LanePlace, offset = 0): LaneDot[] {
   if (place === 'off') return [];
   const S = layout.staffSpace;
   const step = chart.ppq / GHOSTS_PER_BEAT;
-  const full = fullBarTicks(chart.meterMap, chart.ppq);
+  const leads = barLeads(chart);
   // moved by the player `offset` staff spaces down (up when negative), and never off the sheet's top
   const ys = layout.systems.map((s) => Math.max(ABOVE_EDGE * S, laneY(layout, s.index, place) + offset * S));
   // the columns of the notes, one a tick and bar, and the staves they are on
@@ -126,22 +105,27 @@ export function laneDots(layout: StaffLayout, chart: Chart, place: LanePlace, of
     stavesAt.set(key, (stavesAt.get(key) ?? new Set()).add(n.staff));
   }
   const stavesOf = (bar: number, tick: number) => [...(stavesAt.get(`${bar}:${tick}`) ?? [])].sort();
-  const dots: LaneDot[] = [];
+  const dots: LaneDot[] = [], runs = layout.restRuns ?? [];
   for (const bar of layout.bars) {
     const span = chart.bars[bar.index];
     if (!span) continue;
     const y = ys[bar.system]!;
     // each bar counts its own meter's pulse (core_09.AC78)
-    const pulse = pulseTicks(meterAt(chart.meterMap, span.startTick), chart.ppq);
+    const meter = meterAt(chart.meterMap, span.startTick), pulse = pulseTicks(meter, chart.ppq);
+    // the pulses that start a group in an odd meter (core_09.AC99), counted from the start of the whole bar
+    const groups = groupPulses(meter), before = pulsesPerBar(meter, chart.ppq);
     // a pick-up counts back from its end, so its last beat is the bar's last
-    const pickUp = bar.index === 0 && span.endTick - span.startTick < full;
+    const pickUp = leads[bar.index]! > 0;
     const origin = pickUp ? span.endTick - Math.ceil((span.endTick - span.startTick) / pulse) * pulse : span.startTick;
+    const skipped = pickUp ? before - (span.endTick - origin) / pulse : 0;
     const reach = barReach(layout, chart, bar, origin, columns);
     const own = new Set<number>();
     for (let tick = origin; tick < span.endTick; tick += step) {
       if (tick < span.startTick) continue;
       const beat = (tick - origin) % pulse === 0;
-      const kind: LaneDotKind = !beat ? 'ghost' : tick === span.startTick && !pickUp ? 'downbeat' : 'beat';
+      const kind: LaneDotKind = !beat ? 'ghost' : tick === span.startTick && !pickUp ? 'downbeat' : groups.includes((tick - origin) / pulse + skipped) ? 'group' : 'beat';
+      // a rest of many bars has no room for more than its beats
+      if (!beat && runs.some((r) => bar.index >= r.firstBar && bar.index < r.firstBar + r.count)) continue;
       const x = reach(tick);
       const column = columns.get(`${bar.index}:${tick}`);
       if (column !== undefined && Math.abs(column - x) < MERGE * S) {
@@ -149,7 +133,7 @@ export function laneDots(layout: StaffLayout, chart: Chart, place: LanePlace, of
         own.add(tick);
       } else dots.push({ system: bar.system, x, y, tick, kind, note: false, staves: [], grid: true });
     }
-    // notes off the grid (a triplet, a whole note centred in its bar) get a dot of their own
+    // notes off the grid (a triplet) get a dot of their own
     for (const [key, column] of columns) {
       const [barIndex, tickText] = key.split(':');
       const tick = Number(tickText);
@@ -218,9 +202,6 @@ export function previewWaves(quarters: number, ppq: number, loopTicks: number): 
   return { student: (at - behind) * ppq, click: at * ppq };
 }
 
-/** The colours of a played note's dot against the student's own pace (core_13.AC5): green in step, orange a little off, red far off. */
-export const PACE_COLOURS = { even: 0x1f9d55, near: 0xff7a00, far: SCORE_COLOURS.missed } as const;
-
 /** A played key's colour on its dot; a Pulse run's (ft_1_64 rule 12) also has a short arrow early or late. */
 export type LaneMark = Pick<PaceMark, 'side' | 'far'> & { arrow?: boolean };
 
@@ -237,9 +218,11 @@ export function laneArrow(mark: LaneMark, x: number, y: number, r: number): { x:
   return [{ x: base, y: y - 1.2 * r }, { x: tip, y }, { x: base, y: y + 1.2 * r }];
 }
 
+/** The colour of a played note's dot against the student's own pace (core_13.AC5): green in step, yellow a little off, orange far off; never red, which is a wrong or missed note (d384). */
 export function paceColour(mark: Pick<PaceMark, 'side' | 'far'>): number {
-  if (mark.side === 'even') return PACE_COLOURS.even;
-  return mark.far ? PACE_COLOURS.far : PACE_COLOURS.near;
+  const { right, mistimed, mistimedWorst } = noteColours();
+  if (mark.side === 'even') return right;
+  return mark.far ? mistimedWorst : mistimed;
 }
 
 /**
@@ -268,8 +251,8 @@ export function defaultLaneLook(place: Exclude<LanePlace, 'off'> = 'between'): L
 
 /**
  * How `dot` is drawn in `look`: as a note dot as strong as the strongest staff it stands for, else as its beat (the bar's
- * first: `downbeat`) or ghost, whichever is stronger; `strength` 0 to 1, 0 leaves it out. A note dot off the grid (a
- * triplet, a whole note centred in its bar) has no beat or ghost to fall back to.
+ * first: `downbeat`, a group's first in an odd meter: `group`) or ghost, whichever is stronger; `strength` 0 to 1, 0 leaves it out. A note dot off the grid (a
+ * triplet) has no beat or ghost to fall back to.
  */
 export function dotLook(dot: LaneDot, look: LaneLook): { role: LaneDotKind | 'note'; strength: number } {
   const grid = dot.grid ? (dot.kind === 'ghost' ? look.dots.ghost : look.dots.beat) : 0;

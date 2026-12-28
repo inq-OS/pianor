@@ -1,13 +1,14 @@
-// Covers ft_0_18.AC8, ft_Y_06.AC6, ft_1_32.AC6, ft_1_11.AC1, ft_0_10.AC6, ft_1_02c.AC1, ft_1_02c.AC3, ft_1_02c.AC4, core_14.AC2, ft_1_39.AC5, core_15.AC3.
+// Covers ft_0_18.AC8, ft_Y_06.AC6, ft_1_32.AC6, ft_1_11.AC1, ft_0_10.AC6, ft_1_02c.AC1, ft_1_02c.AC3, ft_1_02c.AC4, core_14.AC2, ft_1_39.AC5, core_15.AC3, ft_1_62.AC13.
 import { describe, expect, it } from 'vitest';
 import profileV1 from '../fixtures/saves/profile.v1.json';
 import progressionJson from '../../content/curriculum/progression.json';
 import type { PieceResult } from '../../src/core/judge';
 import { ProfileRepository, parseProgressionConfig, type BarPlay, type KeyValueStore } from '../../src/core/progression';
 import type { ExerciseAnswer } from '../../src/core/progression/exercisePay';
+import { DEFAULT_STUDENT_LOOK } from '../../src/core/character/studentLook';
 import modifiersJson from '../../content/curriculum/modifiers.json';
 import { loadModifierTable } from '../../src/core/progression/modifiers';
-import { DEFAULT_LEARN_SETTINGS } from '../../src/core/learn/progress';
+import { DEFAULT_LEARN_SETTINGS, START_PROGRESS } from '../../src/core/learn/progress';
 import { webPlayerLock, type LockRequester } from '../../src/io/storage/playerLock';
 import { ProfileService } from '../../src/game/profile/ProfileService';
 import { MemoryStore } from '../../src/io/storage/MemoryStore';
@@ -34,6 +35,18 @@ async function setup(store: KeyValueStore = new MemoryStore(), today = () => new
 }
 
 describe('ProfileService', () => {
+  it('ft_1_07.AC18 the student\'s look is each player\'s own, the default until one is chosen, and is kept over a restart', async () => {
+    const store = new MemoryStore();
+    const { service } = await setup(store);
+    expect(await service.createPlayer('ANNA')).toBe('ok');
+    expect(service.studentLook).toEqual(DEFAULT_STUDENT_LOOK);
+    const look = { hat: 'tricorn', stripes: 'moss', hair: 'plaits', hairColour: 'auburn' } as const;
+    expect(await service.updateStudentLook(look)).toBe(true);
+    expect((await setup(store)).service.studentLook).toEqual(look);
+    expect(await service.createPlayer('MARI')).toBe('ok');
+    expect(service.studentLook).toEqual(DEFAULT_STUDENT_LOOK);
+  });
+
   it('core_16.AC9 the rounds of a trainer are First sight\'s counted passages, the ear trainer\'s sessions and the rhythm trainer\'s whole rounds, for the player in play and any other', async () => {
     const { service } = await setup();
     const id = service.profile.id;
@@ -66,6 +79,22 @@ describe('ProfileService', () => {
     expect(axis).toMatchObject({ estimated: false, opens: 'sight' });
     await service.completePiece(result('b'));
     expect(service.isUnseen('b')).toBe(false);
+  });
+
+  it('ft_1_62.AC13 a player\'s map records are of the piece asked for, else the one in hand, else the one being learned, for the player in play and any other', async () => {
+    const { service } = await setup();
+    const id = service.profile.id;
+    expect(await service.pieceRecordsOf(id)).toMatchObject({ piece: undefined, kept: START_PROGRESS, practice: [] });
+    const progress = { ...START_PROGRESS, step: 2, lastDay: '1998-10-05' };
+    await service.saveLearnProgress('a', progress);
+    expect(await service.pieceRecordsOf(id)).toMatchObject({ piece: 'a', kept: { step: 2 } });
+    await service.holdPiece('b');
+    expect(await service.pieceRecordsOf(id)).toMatchObject({ piece: 'b', kept: START_PROGRESS });
+    expect(await service.createPlayer('ANNA')).toBe('ok');
+    expect(await service.pieceRecordsOf(id)).toMatchObject({ piece: 'b', kept: START_PROGRESS });
+    expect(await service.pieceRecordsOf(id, 'a')).toMatchObject({ piece: 'a', kept: { step: 2 } });
+    expect(await service.pieceRecordsOf(service.profile.id)).toMatchObject({ piece: undefined });
+    expect(await service.pieceRecordsOf('nobody')).toBeNull();
   });
 
   it('ft_1_07.AC1: a new install makes no player, and nothing is written until the first name is given', async () => {
@@ -435,6 +464,19 @@ describe('ProfileService', () => {
     expect(restarted.staffGap).toBe('short');
   });
 
+  it('ft_1_02d.AC61 the reading helps stand full for a new player and an old save, and their strength is saved per player', async () => {
+    const store = new MemoryStore();
+    const { service } = await setup(store);
+    expect(service.helperInk).toBe('full');
+    expect('helperInk' in service.profile.settings).toBe(false);
+    expect(await service.updateHelperInk('faint')).toBe(true);
+    await expect(service.updateHelperInk('gone' as never)).rejects.toThrow();
+    const restarted = (await setup(store)).service;
+    expect(restarted.helperInk).toBe('faint');
+    await restarted.createPlayer();
+    expect(restarted.helperInk).toBe('full');
+  });
+
   it('ft_1_11.AC1: the note duration helper is off in both hands for a new player and an old save, is saved per hand and player, and survives a restart', async () => {
     const store = new MemoryStore();
     const { service } = await setup(store);
@@ -451,16 +493,14 @@ describe('ProfileService', () => {
     expect(restarted.durationHelp).toEqual({ RH: 'off', LH: 'off' });
   });
 
-  it('ft_1_21.AC9 a finished tug adds its XP, is saved, and shows in progress after a restart', async () => {
+  it('ft_1_21.AC9 a finished exchange adds its XP, is saved, and shows in progress after a restart', async () => {
     const store = new MemoryStore();
     const { service } = await setup(store);
-    const outcome = await service.completeTug({ characterId: 'puuvaim', pieceId: 'a', won: false, potentialXp: 30, exchanges: 1, xp: 8 });
-    expect(outcome.saved).toBe(true);
-    expect(outcome.events.map((e) => e.type)).toEqual(['TugFinished']);
+    expect((await service.completeExchange({ at: '1998-10-26T10:00:00Z', visitor: 'puuvaim', outcome: 'lost', turns: [{ pair: 'p@0-1+2-3', wrong: 2, firstTry: 8, notes: 9, worth: 9, token: 'visitor', cracked: true }], xp: 8 })).saved).toBe(true);
     expect(service.progress.totalXp).toBe(8);
     const restarted = (await setup(store)).service;
     expect(restarted.progress.totalXp).toBe(8);
-    expect(restarted.profile.tugs).toHaveLength(1);
+    expect(restarted.profile.exchanges).toHaveLength(1);
   });
 
   it('reports why an import failed and leaves the active player alone', async () => {
@@ -1204,11 +1244,44 @@ describe('ProfileService and the knowledge document (core_14, ft_1_39 slice 2)',
     expect(await play(14)).toBe(true);
     const kept = (await repository.loadKnowledge(service.profile.id)).evidence;
     expect(kept.map((e) => [e.ref, e.items, e.firstTry])).toEqual([['test', 6, 6], ['test:1-1', 2, 2], ['test', 6, 6], ['test#retained', 6, 6], ['test', 6, 6]]);
-    // a Wait play has no rhythm topics; the Tempo section has its own bar's, the dotted note among them
-    expect(kept[0]!.topics).toEqual(['B1', 'B2', 'B5']);
+    // a Wait play has no rhythm topics; the hand never leaves C to G, the five-finger position (P2); the Tempo section has its own bar's, the dotted note among them
+    expect(kept[0]!.topics).toEqual(['B1', 'B2', 'B5', 'P2']);
     expect(kept[1]!.topics).toEqual(expect.arrayContaining(['C1', 'C4', 'P7']));
     expect(kept.every((e) => e.source === 'piece' && e.latencyMs === undefined)).toBe(true);
     expect((await service.knowledge()).ladder?.B2).toBe('proficient');
+  });
+
+  it('core_15 rule 1: a due card asks what its lesson asks today, and is reviewed so; one that cannot be drawn is not asked, but stays held', async () => {
+    const { service, repository } = await setup();
+    const fsrs = { due: '1998-10-01T12:00:00.000Z', stability: 0, difficulty: 0, reps: 0, lapses: 0 };
+    await service.keepLessonMedal('half-step', 'gold', [
+      { id: 'half-step#check', topic: 'D2', ask: { kind: 'name', generator: 'step', args: { semitones: 2, direction: 'up' } }, fsrs },
+      { id: 'gone#check', topic: 'D1', ask: { kind: 'name', generator: 'chordName' }, fsrs },
+    ]);
+    const due = await service.dueCards(new Date('1998-10-05T12:00:00.000Z'));
+    expect(due.map((c) => [c.id, c.topic, c.ask.args])).toEqual([['half-step#check', 'D1', { semitones: 1, direction: 'up' }]]);
+    expect(await service.reviewRecall([{ card: 'half-step#check', answer: { at: '1998-10-05T12:00:00.000Z', firstTry: true, hint: false, latencyMs: 900 } }])).toBe(true);
+    const kept = await repository.loadKnowledge(service.profile.id);
+    expect(kept.evidence.map((e) => e.topics)).toEqual([['D1']]);
+    expect(kept.cards!.map((c) => [c.id, c.fsrs.reps])).toEqual([['half-step#check', 1], ['gone#check', 0]]);
+  });
+
+  it('core_15.AC3 a piece pushes its topics\' cards back while it is read, and no more once it is played by heart, though each play stays evidence', async () => {
+    const { service, repository } = await setup();
+    const chart = chartWith([60, 62, 64, 65].map((midi, i) => ({ tick: i * 480, dur: 480, midi })));
+    const bars = (day: number): BarPlay[] => [{ at: `1998-10-${day}T16:00:00.000Z`, pieceId: chart.id, bar: 0, notes: 4, firstTry: 4, timing: null, mode: 'wait', tempoPercent: 100, section: null, misses: [] }];
+    const fsrs = { due: '1998-10-20T12:00:00.000Z', stability: 10, difficulty: 5.28, reps: 2, lapses: 0, last: '1998-10-10T12:00:00.000Z' };
+    await service.keepLessonMedal('treble-staff', 'gold', [{ id: 'treble-staff#check', topic: 'B2', ask: { kind: 'name', generator: 'read', args: { of: [{ notes: 'G4' }] } }, fsrs }]);
+    const due: string[] = [];
+    for (const day of [11, 12, 13, 14]) {
+      await service.recordBarPlays(bars(day));
+      expect(await service.addPlayEvidence(chart, bars(day))).toBe(true);
+      due.push((await repository.loadKnowledge(service.profile.id)).cards![0]!.fsrs.due);
+    }
+    expect(Date.parse(due[0]!)).toBeGreaterThan(Date.parse(fsrs.due));
+    expect(Date.parse(due[1]!)).toBeGreaterThan(Date.parse(due[0]!));
+    expect(due.slice(2)).toEqual([due[1], due[1]]);
+    expect((await service.knowledge()).evidence).toHaveLength(4);
   });
 
   it('core_14.AC3 a retained piece whose first retained play kept no record is marked by the next play kept, and only once', async () => {

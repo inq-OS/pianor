@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TOOLTIP_DELAY_MS, tooltipBox } from './tooltip';
+import { TOOLTIP_DELAY_MS, rowTooltipBox, tooltipBox } from './tooltip';
 
 const screen = { w: 320, h: 180 };
 
@@ -35,5 +35,14 @@ describe('tooltipBox (ft_1_08)', () => {
 
   it('ft_1_08.AC5 waits about 0.6 s before it shows', () => {
     expect(TOOLTIP_DELAY_MS).toBe(600);
+  });
+});
+
+describe('rowTooltipBox (ft_1_80 rule 4)', () => {
+  it('ft_1_80.AC13 stands beside its row, never over another: right, else left, else as any tooltip', () => {
+    expect(rowTooltipBox({ x: 100, y: 40, w: 90, h: 22 }, { w: 60, h: 15 }, screen)).toEqual({ x: 192, y: 44, w: 60, h: 15 });
+    expect(rowTooltipBox({ x: 200, y: 40, w: 90, h: 22 }, { w: 60, h: 15 }, screen)).toEqual({ x: 138, y: 44, w: 60, h: 15 });
+    const wide = { x: 40, y: 40, w: 240, h: 22 };
+    expect(rowTooltipBox(wide, { w: 60, h: 15 }, screen)).toEqual(tooltipBox(wide, { w: 60, h: 15 }, screen));
   });
 });

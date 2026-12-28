@@ -12,18 +12,18 @@ const empty = { get: () => Promise.resolve(null) } as unknown as KeyValueStore;
 async function page() {
   const lock = createPasswordLock(empty, 'k', DEFAULT_TEACHER_RECORD);
   await lock.check('pianor');
-  let press = (): void => undefined;
+  let press = (): void => undefined, pianoPress = (): void => undefined;
   const start = vi.fn();
   const moves: [string, object | undefined][] = [];
   const scene = {
     registry: { get: () => ({ teacher: { lock } }) },
     sys: { getStatus: () => 5 },
     time: { delayedCall: (ms: number, then: () => void) => setTimeout(then, ms) },
-    events: { once: () => undefined, off: () => undefined },
+    events: { on: (_event: string, then: () => void) => { pianoPress = then; }, once: () => undefined, off: () => undefined },
     scene: { start: (key: string, data?: object) => { start(key); moves.push([key, data]); } },
     input: { on: (_event: string, then: () => void) => { press = then; } },
   } as never;
-  return { lock, scene, start, moves, press: () => press() };
+  return { lock, scene, start, moves, press: () => press(), pianoPress: () => pianoPress() };
 }
 
 describe('the password window of a teacher\'s page (ft_1_26.AC1)', () => {
@@ -39,6 +39,14 @@ describe('the password window of a teacher\'s page (ft_1_26.AC1)', () => {
     expect(start).not.toHaveBeenCalled();
     vi.advanceTimersByTime(MINUTE);
     expect(start).toHaveBeenCalledExactlyOnceWith('teacherGate');
+  });
+
+  it("ft_1_90.AC17 a press by the piano's notes starts them again as well", async () => {
+    const { lock, scene, pianoPress } = await page();
+    guardTeacher(scene);
+    vi.advanceTimersByTime(25 * MINUTE);
+    pianoPress();
+    expect(lock.unlockedFor()).toBe(30 * MINUTE);
   });
 
   it('ft_1_26.AC1 opening a page starts the 30 minutes again, and a locked page goes to the gate at once', async () => {

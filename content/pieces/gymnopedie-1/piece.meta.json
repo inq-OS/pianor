@@ -1,0 +1,71 @@
+{
+  "id": "gymnopedie-1",
+  "title": "Gymnopédie No. 1",
+  "titles": {
+    "et": "Gümnopeedia nr 1"
+  },
+  "composer": "Erik Satie",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Low note, soft chord",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "The tune floats in",
+      "bars": [
+        5,
+        12
+      ]
+    },
+    {
+      "name": "Again, and lower",
+      "bars": [
+        13,
+        21
+      ]
+    },
+    {
+      "name": "It turns darker",
+      "bars": [
+        22,
+        31
+      ]
+    },
+    {
+      "name": "A quiet end",
+      "bars": [
+        32,
+        39
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "d-major",
+    "three-four",
+    "chords",
+    "ties",
+    "slow",
+    "two-hands"
+  ],
+  "source": "Erik Satie (1866-1925), Gymnopédie No. 1 (1888), public domain; from the public-domain typesetting of the Mutopia Project (SatieE/gymnopedie_1, after the Dover edition), converted by our own script and equal note for note to its MIDI file; its second half and second ending played, without the repeat; the chords of bars 1 to 18 and 32 to 36 given to the left hand, which plays them; the slurs of the tune partly left out; the slow tempo ours; the bass notes of bars 18 and 22 an octave higher, because the piano has 61 keys; one doubled note left out of the chords of bars 24 to 26 and 29 to 31, too wide for a smaller hand; a loud mark of bar 9 left out as doubtful; the F sharp left out of the chords of bars 9 to 12, where the right hand holds that key",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "format": "musicxml",
+      "file": "gymnopedie-1.xml"
+    }
+  }
+}

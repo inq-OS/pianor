@@ -23,4 +23,11 @@ describe('pieces of one title told apart in a list', () => {
     expect(titleWithNote('River Song', 'Beginner', 17, width)).toBe('River S… Beginner');
     expect(titleWithNote('River Song', undefined, 6, width)).toBe('River…');
   });
+
+  it('ft_1_80.AC12 a title too long keeps the number it ends in, so studies of one book are told apart', () => {
+    expect(titleWithNote('Czerny, Op. 599 No. 2', undefined, 21, width)).toBe('Czerny, Op. 599 No. 2');
+    expect(titleWithNote('Czerny, Op. 599 No. 2', undefined, 18, width)).toBe('Czerny, Op.… No. 2');
+    expect(titleWithNote('Czerny, Op. 599 No. 13', undefined, 18, width)).toBe('Czerny, Op… No. 13');
+    expect(titleWithNote('Czerny, Op. 599 No. 2', undefined, 5, width)).toBe('Czer…');
+  });
 });

@@ -2,7 +2,7 @@ import { CUT_MARK } from '../../core/text/clip';
 
 /**
  * Whether a menu card's label `shown` is the piece title `title`: the whole title, or its start cut with an ellipsis where the card's
- * signs (a curriculum piece's hat and days left, a character's bubble) leave too little room (`clipToWidth`, ft_1_26.AC8).
+ * signs (a character's bubble, the prizes) leave too little room (`clipToWidth`, ft_1_12.AC14).
  */
 export function showsTitle(raw: string, title: string): boolean {
   // a long title is written on two lines (`titleLines`): its label holds the break as a newline

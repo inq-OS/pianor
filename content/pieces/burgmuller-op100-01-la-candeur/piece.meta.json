@@ -67,7 +67,10 @@
     "kind": "import",
     "params": {
       "format": "musicxml",
-      "file": "burg-01-candeur.xml"
+      "file": "burg-01-candeur.xml",
+      "book": "burgmuller-op100",
+      "number": 1,
+      "part": 1
     }
   }
 }

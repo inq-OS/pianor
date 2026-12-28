@@ -1,6 +1,6 @@
 // Covers ft_1_20 (actions in a bubble, a pinned strip and a backpack, d282).
 import { describe, expect, it } from 'vitest';
-import { BUBBLE_SLOTS, PLATE_REACH, SAUSAGE_REACH, SLIDER_CELLS, PIN_COLUMNS, PIN_DENSE, nextChoice, settingsBar, settingsColumn, sliderArc, sliderFraction, sliderPoint, sliderStep, PINCH_SLIDE, PIN_ROWS, TAP_SLIP, TWO_FINGER_TOGETHER_MS, bubbleLayout, bubblePage, bubblePress, bubbleTooltipBox, cellSpan, crosshairLines, sausageOutline, keyBadgeBox, pinFlow, pinRows, twoFingerTap, twoFingersSlid, wheelChoice } from './bubble';
+import { BUBBLE_SLOTS, PLATE_REACH, SAUSAGE_REACH, SLIDER_CELLS, PIN_COLUMNS, PIN_DENSE, nextChoice, settingsBar, settingsColumn, settingsTooltipBox, sliderArc, sliderFraction, sliderPoint, sliderStep, PINCH_SLIDE, PIN_ROWS, TAP_SLIP, TWO_FINGER_TOGETHER_MS, bubbleLayout, bubbleRing, bubblePress, bubbleTooltipBox, cellSpan, crosshairLines, sausageOutline, keyBadgeBox, pinFlow, pinRows, twoFingerTap, twoFingersSlid, wheelChoice } from './bubble';
 import { rectBottom, rectRight, type Rect } from './rect';
 
 const SCREEN = { w: 320, h: 180 };
@@ -155,13 +155,11 @@ describe('the bubble (ft_1_20, d282)', () => {
     expect(overStaff(lengths)).toBeLessThan(overStaff(bubbleLayout({ at: { x: 30, y: 50 }, options: 8, screen: MAKER, open: { option: 0, choices: 8 } })));
   });
 
-  it('ft_1_20.AC19 more options than slots: the last slot is More and turns to the rest', () => {
-    const first = bubblePage({ options: 11, page: 0 });
-    expect(first.slots).toEqual([0, 1, 2, 3, 4, 5, 6, 'more']);
-    expect(first.pages).toBe(2);
-    expect(bubblePage({ options: 11, page: 1 }).slots).toEqual([7, 8, 9, 10, null, null, null, 'more']);
-    expect(bubblePage({ options: 11, page: 2 }).page).toBe(0);
-    expect(bubblePage({ options: 5, page: 0 }).slots).toEqual([0, 1, 2, 3, 4, null, null, null]);
+  it('ft_1_20.AC19 ft_1_20.AC27 more options than slots: the last slot groups the rest, and no option is on a second page', () => {
+    expect(bubbleRing(5)).toEqual({ ring: [0, 1, 2, 3, 4], rest: [] });
+    expect(bubbleRing(8)).toEqual({ ring: [0, 1, 2, 3, 4, 5, 6, 7], rest: [] });
+    expect(bubbleRing(11)).toEqual({ ring: [0, 1, 2, 3, 4, 5, 6], rest: [7, 8, 9, 10] });
+    expect(bubbleRing(0)).toEqual({ ring: [], rest: [] });
   });
 });
 
@@ -386,8 +384,9 @@ describe('the bubble\'s centre (ft_1_20.AC29)', () => {
 });
 
 describe('the choices\' sausage drawn sharp (d338)', () => {
-  it('ft_1_20.AC20 wraps every choice: each choice\'s box lies inside the outline, and the outline stays near them', () => {
-    const layout = bubbleLayout({ at: { x: 160, y: 100 }, options: BUBBLE_SLOTS, screen: SCREEN, open: { option: 2, choices: 5 } });
+  // from few choices to so many that the row reaches round more than half the ring
+  it.each([[2, 5], [5, 9], [6, 11]])('ft_1_20.AC20 wraps every choice, open between the first and the last: option %i with %i choices', (option, choices) => {
+    const layout = bubbleLayout({ at: { x: 160, y: 100 }, options: BUBBLE_SLOTS, screen: SCREEN, open: { option, choices } });
     const outline = sausageOutline(layout.centre, layout.choices);
     // inside by the winding of the polygon round the point
     const inside = (p: { x: number; y: number }) => {
@@ -400,6 +399,9 @@ describe('the choices\' sausage drawn sharp (d338)', () => {
     };
     for (const r of layout.choices) for (const p of [{ x: r.x + 1, y: r.y + r.h / 2 }, { x: r.x + r.w - 1, y: r.y + r.h / 2 }, { x: r.x + r.w / 2, y: r.y + 1 }, { x: r.x + r.w / 2, y: r.y + r.h - 1 }]) expect(inside(p)).toBe(true);
     expect(inside(layout.centre)).toBe(false);
+    // the ring between the last choice and the first, the long way from the row's middle, is empty
+    const mid = layout.choices[choices >> 1]!, { x, y } = layout.centre;
+    expect(inside({ x: 2 * x - mid.x - mid.w / 2, y: 2 * y - mid.y - mid.h / 2 })).toBe(false);
   });
 });
 
@@ -500,5 +502,21 @@ describe('a press on the bubble off its buttons (ft_1_20.AC19)', () => {
     expect(bubblePress(open, at(open, 80, 0))).toEqual({ kind: 'close' });
     // near the centre the options still answer
     expect(bubblePress(open, at(open, 20, Math.PI + 0.35))).toMatchObject({ kind: 'option' });
+  });
+});
+
+describe('the name of a setting\'s choice (ft_1_20.AC31)', () => {
+  it('ft_1_20.AC31 stands beside the column, level with its choice, over no other choice, on either side of the screen', () => {
+    const screen = { x: 0, y: 24, w: 320, h: 140 };
+    for (const x of [4, 290]) for (const count of [2, 5, 9]) {
+      const boxes = settingsColumn({ anchor: { x, y: 162, w: 18, h: 15 }, count, screen });
+      boxes.forEach((_, at) => {
+        const name = settingsTooltipBox(boxes, at, { w: 155, h: 12 }, { w: 320, h: 180 });
+        for (const b of boxes) expect(name.x >= b.x + b.w || name.x + name.w <= b.x).toBe(true);
+        expect(name.x).toBeGreaterThanOrEqual(0);
+        expect(name.x + name.w).toBeLessThanOrEqual(320);
+        expect(Math.abs(name.y + name.h / 2 - (boxes[at]!.y + boxes[at]!.h / 2))).toBeLessThanOrEqual(1);
+      });
+    }
   });
 });

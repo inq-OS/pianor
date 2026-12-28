@@ -192,6 +192,55 @@ export function totalsByTopic(knowledge: Knowledge): Map<TopicId, SourceTotals> 
   return all;
 }
 
+/** How far back the newest answers are read: records are taken newest first until both are reached. */
+export interface RecentWindow {
+  readonly items: number;
+  readonly records: number;
+}
+
+/**
+ * Every topic's newest answers of `sources`, summed by `groupOf` (each source apart, or some together): what a student knows
+ * now is told by them, while the totals of a whole life keep the first clumsy tries for good (core_14 rule 3). Where the kept
+ * records do not reach back far enough, the folded ones fill the rest at their share.
+ */
+export function recentByTopic(knowledge: Knowledge, sources: ReadonlySet<EvidenceSource>, groupOf: (source: EvidenceSource) => string, least: RecentWindow): Map<TopicId, Map<string, { items: number; firstTry: number }>> {
+  const all = new Map<TopicId, Map<string, { items: number; firstTry: number; records: number }>>();
+  const of = (topic: TopicId, source: EvidenceSource) => {
+    const groups = all.get(topic) ?? new Map<string, { items: number; firstTry: number; records: number }>();
+    all.set(topic, groups);
+    const sum = groups.get(groupOf(source)) ?? { items: 0, firstTry: 0, records: 0 };
+    groups.set(groupOf(source), sum);
+    return sum;
+  };
+  for (const e of [...knowledge.evidence].reverse()) {
+    if (!sources.has(e.source) || e.items === 0) continue;
+    for (const topic of new Set(e.topics)) {
+      const sum = of(topic, e.source);
+      if (sum.items >= least.items && sum.records >= least.records) continue;
+      sum.items += e.items;
+      sum.firstTry += e.firstTry;
+      sum.records += 1;
+    }
+  }
+  for (const [topic, bySource] of Object.entries(knowledge.summaries)) {
+    const folded = new Map<string, { items: number; firstTry: number }>();
+    for (const source of sources) {
+      const s = bySource[source];
+      if (!s || s.items === 0) continue;
+      const before = folded.get(groupOf(source)) ?? { items: 0, firstTry: 0 };
+      folded.set(groupOf(source), { items: before.items + s.items, firstTry: before.firstTry + s.firstTry });
+      of(topic, source);
+    }
+    for (const [group, s] of folded) {
+      const sum = all.get(topic)!.get(group)!;
+      const rest = Math.min(s.items, Math.max(0, least.items - sum.items));
+      sum.items += rest;
+      sum.firstTry += (rest * s.firstTry) / s.items;
+    }
+  }
+  return all;
+}
+
 export const MEDAL_RANK: Readonly<Record<Medal, number>> = { bronze: 1, silver: 2, gold: 3 };
 
 /** The lesson's medal kept: the better of the one held and `medal`, never lowered (ft_1_39.AC5); then `raise` runs. */

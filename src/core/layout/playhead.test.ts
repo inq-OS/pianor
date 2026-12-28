@@ -5,7 +5,8 @@ import littleSteps from '../../../tests/fixtures/charts/little-steps.v2.json';
 import { chartSchema } from '../chart';
 import { DEFAULT_TEMPO_WINDOWS, timingOf } from '../judge/timing';
 import { playheadAt } from './playhead';
-import { SCORE_COLOURS, mixColour, scoreColour } from './scoreColour';
+import { NOTE_COLOURS } from './noteColours';
+import { mixColour, scoreColour } from './scoreColour';
 import { compilePiece } from '../piece/compile';
 import { layoutStaff } from './staff';
 
@@ -30,13 +31,7 @@ describe('playheadAt', () => {
   });
 
   it('stays within a note head of every note it reaches, so the student can play when the line touches the note', () => {
-    // A note that fills its bar is centred in it (a whole note in 4/4), not placed by time: the line meets it on the way.
-    const timed = wide.notes.filter((n) => {
-      const bar = chart.bars[n.bar]!;
-      return chart.notes[n.index]!.dur !== bar.endTick - bar.startTick;
-    });
-    expect(timed.length).toBe(10);
-    for (const note of timed) {
+    for (const note of wide.notes) {
       const tick = chart.notes[note.index]!.tick;
       const distance = Math.abs(playheadAt(wide, chart, tick).x - note.column);
       expect(distance).toBeLessThanOrEqual(1.6 * S + 1e-9);
@@ -88,19 +83,16 @@ describe('scoreColour', () => {
 
   it('has no colour for a note that is not decided yet and red for a missed one', () => {
     expect(scoreColour(null, false)).toBeNull();
-    expect(scoreColour(null, true)).toBe(SCORE_COLOURS.missed);
+    expect(scoreColour(null, true)).toBe(NOTE_COLOURS.standard.wrong);
   });
 
-  it('is black for a dead-on note and fades to grey at the edge of on time', () => {
-    expect(scoreColour(timingOf(0), false)).toBe(SCORE_COLOURS.good);
-    expect(scoreColour(timingOf(w.goodMs), false)).toBe(SCORE_COLOURS.goodFaded);
-    const half = scoreColour(timingOf(w.goodMs / 2), false)!;
-    expect(half).toBe(mixColour(SCORE_COLOURS.good, SCORE_COLOURS.goodFaded, 0.5));
+  it('core_01.AC3 is the green of a right note all over the on-time window, never the ink of a note still waited for', () => {
+    for (const errorMs of [0, w.goodMs / 2, w.goodMs, -w.goodMs]) expect(scoreColour(timingOf(errorMs), false)).toBe(NOTE_COLOURS.standard.right);
   });
 
   it('is yellow just past on time and orange at the edge of the playing window, early or late alike', () => {
-    expect(scoreColour(timingOf(w.goodMs + 1), false)).toBe(mixColour(SCORE_COLOURS.mistimed, SCORE_COLOURS.mistimedWorst, 1 / (w.windowMs - w.goodMs)));
-    expect(scoreColour(timingOf(w.windowMs), false)).toBe(SCORE_COLOURS.mistimedWorst);
+    expect(scoreColour(timingOf(w.goodMs + 1), false)).toBe(mixColour(NOTE_COLOURS.standard.mistimed, NOTE_COLOURS.standard.mistimedWorst, 1 / (w.windowMs - w.goodMs)));
+    expect(scoreColour(timingOf(w.windowMs), false)).toBe(NOTE_COLOURS.standard.mistimedWorst);
     expect(scoreColour(timingOf(-250), false)).toBe(scoreColour(timingOf(250), false));
   });
 

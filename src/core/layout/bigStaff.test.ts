@@ -1,7 +1,7 @@
 // Covers ft_1_61.AC17 (the songs on the big staff: each bubble at its note's height).
 import { describe, expect, it } from 'vitest';
 import songsJson from '../../../content/young/songs.json';
-import { parseSongs, songForHand } from '../young/songs';
+import { parseSongs, songForHand, songWithPairs } from '../young/songs';
 import { stripesOf } from './colourRow';
 import { bigStaffLayout, BIG_STAFF, staffNeeds } from './bigStaff';
 
@@ -66,5 +66,28 @@ describe('the big staff of the colour row (ft_1_61)', () => {
     expect(bands('used').map((b) => b.letter)).toEqual(['C', 'D', 'E']);
     expect(bands('all')).toHaveLength(11);
     expect(bands(false)).toEqual([]);
+  });
+
+  it('ft_1_61.AC24 the two bubbles of a pair stand at their own heights and never cover each other; the under one is on the staff for the lines, the tint and the range too', () => {
+    for (const song of songs) for (const hand of ['right', 'left'] as const) {
+      const clef = hand === 'left' ? 'bass' : 'treble';
+      const paired = songForHand(songWithPairs(song), hand);
+      const needs = staffNeeds(paired.phrases.flatMap((p) => p.dots), clef);
+      for (const area of areas) for (const { id, dots } of paired.phrases) {
+        const { dots: at, radius, staff } = bigStaffLayout(dots, 0, needs, area, 'used', clef);
+        dots.forEach((dot, i) => {
+          const place = at[i]!;
+          expect(place.under !== undefined, id).toBe(dot.under !== undefined);
+          if (place.under === undefined) return;
+          expect(place.under - place.y, id).toBeGreaterThanOrEqual(2 * place.r! - 1e-9);
+          expect(place.r!, id).toBeGreaterThan(radius * 0.75);
+          expect(place.under + place.r!).toBeLessThan(area.y + area.height);
+          expect(staff.bands.map((b) => b.letter)).toContain(dot.under!.letter);
+        });
+      }
+    }
+    const [c] = [[{ letter: 'E', midi: 64, beats: 1, under: { letter: 'C', midi: 60 } }]] as const;
+    expect(staffNeeds(c, 'treble')).toEqual({ low: -2, high: 0 });
+    expect(bigStaffLayout(c, 0, staffNeeds(c, 'treble'), areas[0]!, 'used', 'treble').staff.ledgers).toHaveLength(1);
   });
 });

@@ -24,7 +24,7 @@ export const MARK = {
   swap: '⇄',
   /** Back on the beat after a slip (ft_1_67 rule 7). */
   recovered: '↶',
-  /** How many times a thing happened: "×4" mistakes on a stage's pin (ft_1_67 rule 10). */
+  /** How many times a thing was done: "×4" tries. */
   times: '×',
   tempo: '♩',
   octave: '8',
@@ -36,6 +36,27 @@ export const MARK = {
 /** A count against its total: "3/5". */
 export function countMark(right: number, total: number): string {
   return `${right}/${total}`;
+}
+
+/** What came right of all there was, the result of a round: "✓4/4". The ✓ keeps it from reading as a time signature, which "4/4" alone does. */
+export function rightMark(right: number, total: number): string {
+  return `${MARK.right}${countMark(right, total)}`;
+}
+
+/** Mistakes counted: "✗4" (ft_1_67 rule 10); beside a stage's symbol "4/4 ×2" read as music. */
+export function missesMark(n: number): string {
+  return `${MARK.wrong}${n}`;
+}
+
+/** A time beside the one to come down to, in seconds: "3.2 → 1.8 s" (core_22 rule 23). */
+export function timeToMark(ms: number, toMs: number): string {
+  const s = (of: number) => (of / 1000).toFixed(1);
+  return `${s(ms)} ${MARK.to} ${s(toMs)} s`;
+}
+
+/** What came right and how many would do, of all there was: "✓16 → 18/20" (core_22 rule 23). */
+export function rightToMark(right: number, goal: number, total: number): string {
+  return `${MARK.right}${right} ${MARK.to} ${countMark(goal, total)}`;
 }
 
 /** How many times: "×4". */
@@ -69,7 +90,7 @@ export interface Miss {
 }
 
 /**
- * A wrong key where there is no staff to draw it on (the ear trainer, the tug): the awaited note's name with ✓, the played
+ * A wrong key where there is no staff to draw it on (the ear trainer, the exchange): the awaited note's name with ✓, the played
  * one's with ✗, then the reason's mark, so the arrow always says where the played key was against a named note:
  * "E✓ F✗ ½▲". An octave off names the letter once, as both keys have it: "C✓ 8▲".
  */
@@ -116,6 +137,12 @@ export function tempoMark(bpm: number | string, rose = false, beatQuarters = 1):
   return `${tempoNote(beatQuarters)}${value}${rose ? MARK.up : ''}`;
 }
 
+/** The tempo of what sounds and the one coming next: "♩60→65"; "♩60" while it stays. */
+export function nextTempoMark(bpm: number, next = bpm, beatQuarters = 1): string {
+  const [from, to] = [beatTempo(bpm, beatQuarters), beatTempo(next, beatQuarters)];
+  return from === to ? tempoMark(bpm, false, beatQuarters) : `${tempoMark(bpm, false, beatQuarters)}${MARK.to}${to}`;
+}
+
 /** A metronome mark as printed over a score, "♩ = 84" (ft_1_35 rule 15: the Tempo layer's pass tempo), in the beat's note. */
 export function metronomeMarkText(quarterBpm: number, beatQuarters = 1): string {
   return `${tempoNote(beatQuarters)} = ${beatTempo(quarterBpm, beatQuarters)}`;
@@ -131,11 +158,16 @@ export function barsMark(first: number, last: number): string {
   return first === last ? String(first) : `${first}-${last}`;
 }
 
+/** A number of semitones with its sign, as a piano's Transpose shows it (ft_1_89): "+2", "−3". */
+export function shiftMark(semitones: number): string {
+  return semitones > 0 ? `+${semitones}` : `−${-semitones}`;
+}
+
 /** A mark a student may not know yet, taught once per player with its word the first time it is shown (d312). */
-export type TaughtMark = 'octave' | 'half';
+export type TaughtMark = 'octave' | 'half' | 'shift';
 
 /** The tip that names each taught mark the first time a player sees it: a tooltip's words, said once. */
-export const MARK_TIP_KEYS = { octave: 'marks.octaveTip', half: 'marks.halfTip' } as const;
+export const MARK_TIP_KEYS = { octave: 'marks.octaveTip', half: 'marks.halfTip', shift: 'marks.shiftTip' } as const;
 
 /** The taught marks a judgement shows: a wrong octave's 8, a neighbour key's ½ (a wrong letter has only its arrow). */
 export function taughtMarkOf(reason: WrongReason): TaughtMark | null {

@@ -1,6 +1,6 @@
 // Covers core_22.AC20: the hands ladder's finder, read once with the estimator's motions.
 import { describe, expect, it } from 'vitest';
-import { chartFromAbc } from '../../../tests/helpers/charts';
+import { chartFromAbc, chartWith } from '../../../tests/helpers/charts';
 import { findThings, itemOfThing, parseLadder, playsTogether, recordItemsOf, thingsByPlace } from './index';
 
 const things = (abc: string) => new Set(findThings(chartFromAbc(abc), 'hands').map((f) => f.thing));
@@ -19,6 +19,14 @@ describe('what a passage holds of the hands ladder (core_22.AC20)', () => {
     expect(things('C D E F |')).toEqual(new Set(['right hand']));
     expect(things(two('C D E F |', 'z4 |'))).toEqual(new Set(['right hand']));
     expect(things(two('z4 |', 'C, D, E, F, |'))).toEqual(new Set(['left hand']));
+  });
+
+  it('core_22.AC20 a key two voices of one hand share is not two keys at once', () => {
+    const chart = chartWith([{ tick: 0, dur: 480, midi: 60 }, { tick: 0, dur: 1920, midi: 60 }, { tick: 480, dur: 480, midi: 62 }]);
+    chart.notes[1]!.voice = 2;
+    const shared = new Set(findThings(chart, 'hands').map((f) => f.thing));
+    expect(shared.has('two at once')).toBe(false);
+    expect(shared.has('two voices')).toBe(true);
   });
 
   it('core_22.AC20 the hands by turns: one hand plays while the other is silent, right after the other alone', () => {

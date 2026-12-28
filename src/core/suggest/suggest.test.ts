@@ -116,6 +116,20 @@ describe('the suggestion over the days (core_26)', () => {
     expect(shown({ log: first.log, offered: LIBRARY.slice(1) })).toBe('right');
   });
 
+  it('ft_1_36.AC19 the next part of a song begun goes before every other piece, the same all day, until it is left lying for days', () => {
+    const follows = piece('part-2', 12, { c4: 6 });
+    const first = suggestToday(input({ follows }))!;
+    expect(first.shown).toMatchObject({ piece: 'part-2', step: 6 + 12 });
+    expect(suggestToday(input({ follows, log: first.log }))!.log).toBe(first.log);
+    let log: readonly Suggested[] = [];
+    const days = Array.from({ length: 5 }, (_, i) => {
+      const s = suggestToday(input({ follows, log, today: shiftDay(DAY, i) }))!;
+      log = s.log;
+      return s.shown.piece;
+    });
+    expect(days).toEqual(['part-2', 'part-2', 'part-2', 'first', 'first']);
+  });
+
   it('core_26.AC3 a suggestion nobody takes gives way after three days and comes back two weeks later', () => {
     const days = ignored(19);
     expect(days.slice(0, 3)).toEqual(['first', 'first', 'first']);

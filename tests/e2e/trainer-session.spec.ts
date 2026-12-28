@@ -13,8 +13,10 @@ const playWithVirtualPiano = async (page: Page, midis: number[]) => {
     await playTogether(page, [midi]);
   }
 };
+/** Stamped at one moment, as a piano sends them. */
 const holdTogether = (page: Page, keys: number[]) => page.evaluate((notes) => {
-  for (const midi of notes) window.__virtualDevice!.press(midi, 80);
+  const at = performance.now();
+  for (const midi of notes) window.__virtualDevice!.press(midi, 80, at);
   for (const midi of notes) window.__virtualDevice!.release(midi);
 }, keys);
 
@@ -145,6 +147,32 @@ test.describe('trainer XP runs and session summaries', () => {
     expect(await sessions(page)).toEqual([expect.objectContaining({ trainer: 'note', items: 7, firstTry: 6, xp: paid.total, best: 6 })]);
     await page.waitForTimeout(700);
     await page.keyboard.press('Space');
+    await waitForScene(page, 'profile');
+    expectNoErrors(errors);
+  });
+
+  test('ft_0_10.AC7 a student who plays on as the trainer is left still sees the summary; a key after a quiet moment closes it', async ({ page }) => {
+    const errors = await openTrainer(page, 'Note names', 'noteTrainer');
+    for (let i = 0; i < 5; i++) await playWithVirtualPiano(page, [await noteTarget(page)]);
+    // two seconds of notes a quarter of a second apart, from the moment the summary comes: the page itself waits for it, as on a
+    // slow machine a call from here comes after the first moment in which nothing closes it; each key has the time a student
+    // presses it, as a piano's own keys do, however late the page gets to it
+    const played = page.evaluate(async () => {
+      const shown = () => window.__game.scene.getScenes(true).some((scene) => scene.scene.key === 'trainerSummary');
+      while (!shown()) await new Promise((resolve) => setTimeout(resolve, 10));
+      const from = performance.now();
+      for (let i = 0; i < 8; i++) {
+        window.__virtualDevice!.press(60 + (i % 5), 80, from + 250 * i);
+        window.__virtualDevice!.release(60 + (i % 5), from + 250 * i + 50);
+        await new Promise((resolve) => setTimeout(resolve, 250));
+      }
+      return shown();
+    });
+    await leave(page);
+    const stood = await played;
+    expect(stood).toBe(true);
+    await page.waitForTimeout(1500);
+    await playWithVirtualPiano(page, [60]);
     await waitForScene(page, 'profile');
     expectNoErrors(errors);
   });

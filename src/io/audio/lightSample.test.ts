@@ -5,10 +5,16 @@ describe('the light piano\'s samples (ft_0_07.AC3)', () => {
   const rate = 100;
   const long = (value: number) => new Float32Array(16 * rate).fill(value);
 
-  it('is one channel, the average of the recording\'s, cut to its length', () => {
+  it('is one channel, the louder of the recording\'s, as loud as both were, cut to its length', () => {
     const out = lightChannel([long(0.2), long(0.6)], rate);
     expect(out).toHaveLength(LIGHT_SECONDS * rate);
-    expect(out[0]).toBeCloseTo(0.4);
+    expect(out[0]).toBeCloseTo(Math.sqrt((0.2 ** 2 + 0.6 ** 2) / 2));
+  });
+
+  it('ft_0_07.AC3 a string the two microphones hear at opposite moments does not cancel itself', () => {
+    const string = long(0).map((_, i) => Math.sin(i / 3));
+    const out = lightChannel([string, string.map((v) => -v)], rate);
+    expect(Math.max(...out)).toBeCloseTo(Math.max(...string), 1);
   });
 
   it('fades to silence over its last second and is whole before it', () => {

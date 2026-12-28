@@ -61,12 +61,12 @@ export function roundFromTunes<R extends { readonly bars: BarSpan }>(tunes: read
 
 /** The next round of `step`; null when no tune serves it. */
 export function nextTransposeRound(tunes: readonly TransposeTune[], who: RoundFor, step: TransposeStep, seed: string, options: VariationOptions = {}): ChosenRound | null {
-  return roundFromTunes(tunes, who, seed, spansOf, (chart, spans) => transposeRound(spans.map((bars) => ({ chart, bars })), step, `${seed}#${chart.id}`, options));
+  return roundFromTunes(tunes, who, seed, roundBars, (chart, spans) => transposeRound(spans.map((bars) => ({ chart, bars })), step, `${seed}#${chart.id}`, options));
 }
 
 /** The bars of a chart a round can take, found once per chart: a chart never changes. */
 const spans = new WeakMap<Chart, readonly BarSpan[]>();
-function spansOf(chart: Chart): readonly BarSpan[] {
+export function roundBars(chart: Chart): readonly BarSpan[] {
   const kept = spans.get(chart) ?? transposeBars(chart);
   spans.set(chart, kept);
   return kept;

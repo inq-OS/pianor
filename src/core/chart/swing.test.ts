@@ -176,6 +176,15 @@ describe('the swing mark on the staff (core_09.AC80)', () => {
     expect(layoutStaff(chartOf('cdef gabc\' |]', 'M:4/4\nL:1/8'), { viewport: { width: 1366, height: 768 } }).swingMark).toBeUndefined();
   });
 
+  it('core_09.AC80 draws the whole mark on the page where little room is left above the staff', () => {
+    for (const height of [200, 300, 480]) {
+      const layout = layoutStaff(chartOf('cdef gabc\' |]'), { viewport: { width: 1366, height } });
+      // two notes with their stems, the beam and the 3 over it: under three staff spaces, and the paper's worn edge
+      expect(layout.swingMark!.y - 3.6 * layout.staffSpace, `height ${height}`).toBeGreaterThanOrEqual(0);
+      expect(layout.swingMark!.y).toBeLessThan(layout.systems[0]!.topLineY - 0.5 * layout.staffSpace);
+    }
+  });
+
   it('core_09.AC80 leaves a beat with a triplet or a run in it straight: its notes sound where they are written, the eighths around still swing', () => {
     const chart = chartOf('(3CDE F2 G A B c |');
     const ticks = chart.notes.map((n) => n.tick);

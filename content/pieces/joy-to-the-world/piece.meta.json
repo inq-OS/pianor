@@ -1,0 +1,72 @@
+{
+  "id": "joy-to-the-world",
+  "title": "Joy to the World",
+  "titles": {
+    "et": "Rõõm kogu maailmale"
+  },
+  "composer": "Lowell Mason",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Down the scale",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Up again",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bells below",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Drums",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "All together",
+      "bars": [
+        17,
+        20
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "christmas",
+    "d-major",
+    "two-four",
+    "chords",
+    "eighths",
+    "sixteenths",
+    "dotted-eighth",
+    "dotted-quarter",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Lowell Mason (1792-1872), Antioch (1848 setting), public domain; the soprano line of the example in the English Wikipedia; the left hand ours, its repeated notes after the bass of the same example, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

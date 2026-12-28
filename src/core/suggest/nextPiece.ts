@@ -43,9 +43,9 @@ export interface Standing {
  * Where the student stands from their held `levels` and the pieces they `known`: a known piece shows everything it holds. The
  * ladders in `levelled` are those a piece is read by; of the others (the hands) and of the points, a piece whose every
  * levelled ladder the student reads says `readShare`, beside a level held there, so a reader new to the game does not begin with the
- * first tune.
+ * first tune. `beside` are pieces they know that are not offered (switched off, a part of a song, their own): they show as much.
  */
-export function standingOf(input: { readonly levels: Readonly<Record<string, number>>; readonly levelled: ReadonlySet<string>; readonly offered: readonly OfferedPiece[]; readonly known: ReadonlySet<string> }, rules: SuggestRules = SUGGEST_RULES): Standing {
+export function standingOf(input: { readonly levels: Readonly<Record<string, number>>; readonly levelled: ReadonlySet<string>; readonly offered: readonly OfferedPiece[]; readonly known: ReadonlySet<string>; readonly beside?: readonly OfferedPiece[] | undefined }, rules: SuggestRules = SUGGEST_RULES): Standing {
   const levels: Record<string, number> = { ...input.levels };
   let points = 0;
   const shows = (piece: OfferedPiece, share: number) => {
@@ -56,7 +56,8 @@ export function standingOf(input: { readonly levels: Readonly<Record<string, num
     if (input.known.has(piece.id)) shows(piece, 1);
     else if (Object.entries(piece.demand).every(([ladder, level]) => !input.levelled.has(ladder) || level <= (input.levels[ladder] ?? 0))) shows(piece, rules.readShare);
   }
-  const known = input.offered.filter((p) => input.known.has(p.id));
+  const beside = input.beside ?? [], known = [...input.offered.filter((p) => input.known.has(p.id)), ...beside];
+  for (const piece of beside) shows(piece, 1);
   return { levels, points, pieces: known.length, together: known.some((p) => p.together) };
 }
 
@@ -91,6 +92,9 @@ export interface Choice {
 
 const byId = (a: OfferedPiece, b: OfferedPiece) => (a.id < b.id ? -1 : 1);
 
+/** `stepTo` as the log keeps it, rounded to a tenth. */
+export const roundedStep = (piece: OfferedPiece, standing: Standing, rules: SuggestRules = SUGGEST_RULES): number => Math.round(stepTo(piece, standing, rules) * 10) / 10;
+
 /**
  * The piece to play next: of the pieces not known the nearest (`distanceTo`); with every piece known, the easiest whose stages
  * are not all won. Null when nothing is left. The piece in hand is passed over, and those `resting` while anything else is left.
@@ -103,7 +107,7 @@ export function choosePiece(input: { readonly offered: readonly OfferedPiece[]; 
   const awake = (p: OfferedPiece) => !resting.has(p.id);
   const piece = fresh.find(awake) ?? again.find(awake) ?? fresh[0] ?? again[0];
   if (piece === undefined) return null;
-  return { piece: piece.id, step: Math.round(stepTo(piece, standing, rules) * 10) / 10, ...(known.has(piece.id) ? { again: true as const } : {}) };
+  return { piece: piece.id, step: roundedStep(piece, standing, rules), ...(known.has(piece.id) ? { again: true as const } : {}) };
 }
 
 /**

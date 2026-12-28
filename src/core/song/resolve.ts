@@ -1,5 +1,6 @@
 import { partsInOrder } from '../chart/parts.ts';
 import type { Chart } from '../chart/schema.ts';
+import { sameKey } from '../chart/key.ts';
 import type { Song, SongKey, SongLink, SongMeter, SongNode, SongValues } from './schema.ts';
 
 /** What the song tree needs to know of one written piece, read from its chart. */
@@ -22,7 +23,7 @@ export function pieceFactsOf(chart: Chart): PieceFacts {
     title: chart.title,
     bars: chart.bars.length,
     bpm: chart.tempoMap[0]!.bpm,
-    key: { fifths: key.fifths, mode: key.mode },
+    key: { fifths: key.fifths, mode: key.mode, ...(key.colour ? { colour: key.colour } : {}) },
     meter: { num: meter.num, den: meter.den },
     phrases: chart.phrases,
   };
@@ -81,7 +82,6 @@ export interface ResolvedSong {
   rows: SongRow[];
 }
 
-const sameKey = (a: SongKey, b: SongKey) => a.fifths === b.fifths && a.mode === b.mode;
 const sameMeter = (a: SongMeter, b: SongMeter) => a.num === b.num && a.den === b.den;
 
 function valueOf<T>(set: T | undefined, written: T | undefined, parent: T, same: (a: T, b: T) => boolean): RowValue<T> {

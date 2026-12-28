@@ -1,3 +1,4 @@
+import { goOnByKey } from './adventure/goOnByKey';
 import { spotlightLayout } from '../core/layout/spotlight';
 import type { Rect } from '../core/layout/rect';
 import { fromAscii, flipX, flipY, scale2x, type Bitmap } from './ui/pixel/bitmap';
@@ -91,6 +92,8 @@ export class IntroScene extends PixelScene {
       e.preventDefault();
       e.stopImmediatePropagation();
     });
+    // any key of the piano turns the page as a press does, once its words have stood a while (ft_1_90 rule 12)
+    goOnByKey(this, () => (this.steps[this.step] ? { atEnd: true, standing: `${this.step}/${this.page}`, press: () => this.press() } : null));
     super.create();
     // nothing to show: closed at once, as read
     if (this.steps.length === 0) this.time.delayedCall(0, () => this.close('read'));
@@ -128,7 +131,9 @@ export class IntroScene extends PixelScene {
     const { width, scale } = this.px;
     const top = this.mainTopRows;
     const screen = { w: width, h: Math.floor(this.scale.height / scale) };
-    const words = spokenLine(spokenPages(s.text)[this.page] ?? [], talkColour('kiur'));
+    const pages = spokenPages(s.text);
+    // the arrow of a page with more after it, as the teacher's and the characters' lines have
+    const words = spokenLine(pages[this.page] ?? [], talkColour('kiur'), this.page + 1 < pages.length);
     const skipLabel = t('intro.skip');
     const skip = { w: measure(drawnText(skipLabel)) + SKIP_PAD, h: BAR_BUTTON_HEIGHT };
     const plan = spotlightLayout({ screen, spot: s.spot, kiur: { w: KIUR_DOOR.width, h: KIUR_DOOR.height }, line: { w: words.width, h: words.height }, ...(this.skippable ? { skip } : {}) });

@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 2,
+  "id": "sonata-form",
+  "version": 1,
+  "topic": "N9",
+  "needs": ["N5", "E17"],
+  "encompasses": [{"from": "N9", "to": "N5", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [60, 62, 64, 74, 72, 71, 60, 62, 64, 67, 65, 64], "marks": [{"from": 0, "to": 2, "kind": "firstTheme"}, {"from": 3, "to": 5, "kind": "secondAway"}, {"from": 6, "to": 8, "kind": "firstTheme"}, {"from": 9, "to": 11, "kind": "secondHome"}], "names": "C4 D4 E4 D5 C5 B4 C4 D4 E4 G4 F4 E4", "beats": [1, 1, 2, 1, 1, 2, 1, 1, 2, 1, 1, 2]}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "id": "whole", "kind": "show", "blocks": [
+      {"type": "staff", "notes": [60, 62, 64, 74, 72, 71, 65, 62, 69, 60, 62, 64, 67, 65, 64], "marks": [{"from": 0, "to": 5, "kind": "exposition"}, {"from": 6, "to": 8, "kind": "development"}, {"from": 9, "to": 14, "kind": "recapitulation"}], "names": "C4 D4 E4 D5 C5 B4 F4 D4 A4 C4 D4 E4 G4 F4 E4", "beats": [1, 1, 2, 1, 1, 2, 1, 1, 2, 1, 1, 2, 1, 1, 2]}
+    ] },
+    { "id": "whole-copy", "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "staff", "notes": [64, 67, 60, 74, 71, 67, 64, 67, 60, 67, 64, 60], "marks": [{"from": 0, "to": 2, "kind": "firstTheme"}, {"from": 3, "to": 5, "kind": "secondAway"}, {"from": 6, "to": 8, "kind": "firstTheme"}, {"from": 9, "to": 11, "kind": "secondHome"}], "names": "E4 G4 C4 D5 B4 G4 E4 G4 C4 G4 E4 C4", "beats": [1, 1, 2, 1, 1, 2, 1, 1, 2, 1, 1, 2]},
+      {"type": "task", "reason": "length"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "find", "of": [{"notes": "G4 E4 C4 B4 A4 G4 A4 F4 D4 G4 E4 C4 E4 D4 C4", "beats": [1, 1, 2, 1, 1, 2, 1, 1, 2, 1, 1, 2, 1, 1, 2], "asks": "development", "parts": [3, 6, 9, 12]}, {"notes": "C4 E4 G4 D5 B4 G4 A4 D5 F4 C4 E4 G4 G4 E4 C4", "beats": [1, 1, 2, 1, 1, 2, 1, 1, 2, 1, 1, 2, 1, 1, 2], "asks": "secondHome", "parts": [3, 6, 9, 12]}, {"notes": "E4 C4 D4 E4 G4 A4 B4 F4 D4 G4 E4 A4 F4 E4 C4 D4 E4 C4 D4 E4", "beats": [1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 2, 2, 1, 1, 1, 1, 2, 1, 1], "asks": "recapitulation", "parts": [4, 7, 13, 17]}, {"notes": "C4 G4 B4 G4 A4 B4 A4 F4 D4 C4 G4 E4 C4 D4 E4", "beats": [2, 2, 1, 1, 1, 1, 1, 1, 2, 2, 2, 1, 1, 1, 1], "asks": "secondAway", "parts": [2, 6, 9, 11]}, {"notes": "E4 G4 F4 D4 B4 G4 D4 A4 F4 E4 B3 E4 G4 F4 D4 E4 C4", "beats": [1, 1, 1, 1, 2, 2, 1, 1, 1, 1, 4, 1, 1, 1, 1, 2, 2], "asks": "recapitulation", "parts": [4, 6, 11, 15]}, {"notes": "G4 E4 C4 D5 C5 B4 A4 F4 A4 D4 F4 B4 G4 G4 E4 C4 G4 F4 E4 D4", "beats": [1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 1, 2, 1, 1, 1, 1, 1], "asks": "development", "parts": [3, 7, 13, 16]}]}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [60, 64, 67, 64, 71, 74, 69, 67, 65, 69, 62, 65, 60, 64, 67, 64, 64, 67, 62, 60], "marks": [], "names": "C4 E4 G4 E4 B4 D5 A4 G4 F4 A4 D4 F4 C4 E4 G4 E4 E4 G4 D4 C4", "beats": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "find", "of": [{"notes": "G4 E4 C4 B4 A4 G4 A4 F4 D4 G4 E4 C4 E4 D4 C4", "beats": [1, 1, 2, 1, 1, 2, 1, 1, 2, 1, 1, 2, 1, 1, 2], "asks": "development", "parts": [3, 6, 9, 12]}, {"notes": "C4 E4 G4 D5 B4 G4 A4 D5 F4 C4 E4 G4 G4 E4 C4", "beats": [1, 1, 2, 1, 1, 2, 1, 1, 2, 1, 1, 2, 1, 1, 2], "asks": "secondHome", "parts": [3, 6, 9, 12]}, {"notes": "E4 C4 D4 E4 G4 A4 B4 F4 D4 G4 E4 A4 F4 E4 C4 D4 E4 C4 D4 E4", "beats": [1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 2, 2, 1, 1, 1, 1, 2, 1, 1], "asks": "recapitulation", "parts": [4, 7, 13, 17]}, {"notes": "C4 G4 B4 G4 A4 B4 A4 F4 D4 C4 G4 E4 C4 D4 E4", "beats": [2, 2, 1, 1, 1, 1, 1, 1, 2, 2, 2, 1, 1, 1, 1], "asks": "secondAway", "parts": [2, 6, 9, 11]}, {"notes": "E4 G4 F4 D4 B4 G4 D4 A4 F4 E4 B3 E4 G4 F4 D4 E4 C4", "beats": [1, 1, 1, 1, 2, 2, 1, 1, 1, 1, 4, 1, 1, 1, 1, 2, 2], "asks": "recapitulation", "parts": [4, 6, 11, 15]}, {"notes": "G4 E4 C4 D5 C5 B4 A4 F4 A4 D4 F4 B4 G4 G4 E4 C4 G4 F4 E4 D4", "beats": [1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 1, 2, 1, 1, 1, 1, 1], "asks": "development", "parts": [3, 7, 13, 16]}]}, "count": 6}
+    ] }
+  ]
+}

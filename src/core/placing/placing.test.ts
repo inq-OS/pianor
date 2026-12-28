@@ -52,6 +52,10 @@ describe('what a tune of the placing round tells (ft_1_74.AC1)', () => {
     const { pace } = answersOfTune(chart, play(chart), ladders);
     expect(answersOfTune(chart, play(chart, { beatMs: 1600 }), ladders, pace).answers.filter((a) => a.outcome === 'slow')).toHaveLength(8);
   });
+  it('ft_1_74.AC1 a note under an octave line is asked where it is printed', () => {
+    const asked = (chart: Chart) => answersOfTune(chart, play(chart), ladders).answers.map((a) => a.asked);
+    expect(asked(tune("!8va(!c d e d!8va)!"))).toEqual(asked(tune('C D E D')));
+  });
   it('ft_1_74.AC1 a length held as written is right, one held as another is wrong', () => {
     const chart = tune('C D E F|G2 F2|E D C D|C4');
     const lengths = (events: JudgeEvent[]) => answersOfTune(chart, events, ladders).answers.filter((a) => a.kind === 'length' && a.asked[0]!.level === 2).map((a) => a.outcome);

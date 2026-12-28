@@ -2,7 +2,7 @@ import { complexityOf } from '../../../core/properties/complexity';
 import { C } from '../pixel/palette';
 import { INSIGNIA_HEIGHT, INSIGNIA_WIDTH, insigniaIcon } from './insigniaShapes';
 import { quarterNote } from './practiceIcons';
-import { ellipse, line, polygon, pt, rect, scaleParts, text, type SharpIcon, type SharpPart } from './shapes';
+import { ellipse, line, polygon, pt, scaleParts, text, type SharpIcon, type SharpPart } from './shapes';
 
 /** What a version of a song shows of itself: how hard (null: not known), its shortest note in quarters, and its bars. */
 export interface VersionFacts {
@@ -55,33 +55,59 @@ export function versionRow(facts: VersionFacts, lit: boolean): SharpIcon {
   return { width: versionRowWidth(facts), height: VERSION_ROW_HEIGHT, parts };
 }
 
-export const VERSION_BUTTON = { w: 44, h: 12 } as const;
+export const VERSION_SIGN = { w: 13, h: 11 } as const;
 
-/** The version playing now, on the button beside the title: its insignia, smaller, and an arrow down that says there are others. */
-export function versionButtonIcon(points: number | null): SharpIcon {
-  const complexity = points === null ? null : complexityOf(points);
-  const k = VERSION_BUTTON.h / INSIGNIA_HEIGHT;
+/** Each sheet's paper, the front one first: one further back lies in the shade of those before it. */
+const SHEET_PAPER = [C.cream, C.buffLight, C.buff] as const;
+/** A sheet of music in the sign: its size, its turned corner, and how far the one behind it stands to the right and up. */
+const SHEET = { w: 8, h: 9, corner: 2.4, right: 2.2, up: 0.8 };
+
+/** One sheet, its lower left corner at (`x`, `foot`), with an ink edge and the corner at its top right cut off. */
+function sheet(x: number, foot: number, paper: number): SharpPart[] {
+  const outline = (inset: number) => {
+    const l = x + inset, r = x + SHEET.w - inset, t = foot - SHEET.h + inset, b = foot - inset, c = SHEET.corner - inset * 0.4;
+    return [pt(l, t), pt(r - c, t), pt(r, t + c), pt(r, b), pt(l, b)];
+  };
+  return [polygon(outline(0), C.umberDark), polygon(outline(0.65), paper)];
+}
+
+/**
+ * The sign of a song of more than one version, on its card, its details tab and the button in practice (ft_1_80 rule 1):
+ * sheets of music one behind another, one for each version, three at most. The front one has its corner turned over and a
+ * pair of eighth notes on it; the ones behind darken.
+ */
+export function versionSign(count: number): SharpIcon {
+  const sheets = Math.min(3, Math.max(1, count));
+  const foot = VERSION_SIGN.h - 0.2;
+  const top = foot - SHEET.h, right = SHEET.w;
   return {
-    width: VERSION_BUTTON.w, height: VERSION_BUTTON.h,
+    width: VERSION_SIGN.w, height: VERSION_SIGN.h,
     parts: [
-      ...scaleParts(insigniaIcon(complexity?.grade ?? null, complexity?.stars ?? 0).parts, k, pt(0, 0), pt(0, 0)),
-      { kind: 'polygon', points: [pt(36, 4.5), pt(42, 4.5), pt(39, 8.5)], fill: C.white },
+      ...Array.from({ length: sheets }, (_, i) => sheets - 1 - i).flatMap((back) => sheet(back * SHEET.right, foot - back * SHEET.up, SHEET_PAPER[back]!)),
+      polygon([pt(right - SHEET.corner, top), pt(right, top + SHEET.corner), pt(right - SHEET.corner, top + SHEET.corner)], C.umber),
+      ellipse(2.4, foot - 2, 1.05, 0.8, { fill: C.ink }), ellipse(5.4, foot - 2.4, 1.05, 0.8, { fill: C.ink }),
+      polygon([pt(2.8, foot - 6), pt(6.4, foot - 6.4), pt(6.4, foot - 5.1), pt(2.8, foot - 4.7)], C.ink),
+      line([pt(3.1, foot - 5.6), pt(3.1, foot - 2)], 0.6, C.ink, 'butt'), line([pt(6.1, foot - 6), pt(6.1, foot - 2.4)], 0.6, C.ink, 'butt'),
     ],
   };
 }
 
-export const VERSION_SIGN = { w: 13, h: 11 } as const;
+/** Where the insignia stands on the button, after the sheets. */
+const BUTTON_INSIGNIA_X = VERSION_SIGN.w + 3;
 
-/** The sign of a song of more than one version on its card (ft_1_80 rule 1): sheets one behind another, one for each version, three at most. */
-export function versionSign(count: number): SharpIcon {
-  const sheets = Math.min(3, count);
+export const VERSION_BUTTON = { w: BUTTON_INSIGNIA_X + 44, h: 12 } as const;
+
+/** On the button beside the title: the sheets the song's card has in the book, the insignia of the version playing now, smaller, and an arrow down. */
+export function versionButtonIcon(points: number | null, count: number): SharpIcon {
+  const complexity = points === null ? null : complexityOf(points);
+  const x = BUTTON_INSIGNIA_X;
   return {
-    width: VERSION_SIGN.w, height: VERSION_SIGN.h,
-    parts: Array.from({ length: sheets }, (_, i) => sheets - 1 - i).flatMap((back): SharpPart[] => [
-      rect(back * 2.4, (2 - back) * 1.4, 7.6, 8, C.umberDark, 0.6),
-      rect(back * 2.4 + 0.8, (2 - back) * 1.4 + 0.8, 6, 6.4, C.cream, 0.3),
-      ...(back === 0 ? [line([pt(2, 5.9), pt(5.6, 5.9)], 0.7, C.umberDark), line([pt(2, 7.8), pt(5.6, 7.8)], 0.7, C.umberDark)] : []),
-    ]),
+    width: VERSION_BUTTON.w, height: VERSION_BUTTON.h,
+    parts: [
+      ...scaleParts(versionSign(count).parts, 1, pt(0, 0), pt(0, 0.5)),
+      ...scaleParts(insigniaIcon(complexity?.grade ?? null, complexity?.stars ?? 0).parts, VERSION_BUTTON.h / INSIGNIA_HEIGHT, pt(0, 0), pt(x, 0)),
+      polygon([pt(x + 36, 4.5), pt(x + 42, 4.5), pt(x + 39, 8.5)], C.white),
+    ],
   };
 }
 

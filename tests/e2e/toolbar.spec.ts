@@ -75,7 +75,7 @@ test.describe('the toolbar of the teacher\'s screens (d088)', () => {
 
   test('settings opens from any screen and its Back returns to that screen', async ({ page }) => {
     const errors = await openGame(page);
-    await page.evaluate(() => (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start('results', { chartId: 'little-steps' }));
+    await page.evaluate(() => { (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start('results', { chartId: 'little-steps' }); });
     await waitForScene(page, 'results');
     await clickToolbar(page, 'settings');
     await waitForScene(page, 'settings');

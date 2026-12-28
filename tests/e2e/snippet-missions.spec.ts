@@ -19,6 +19,18 @@ async function tapBar(page: Page, bar: number): Promise<void> {
   }, bar);
 }
 
+/** Presses the piece whose name starts with `name`, on whichever page of the list it stands: the list grows with the book. */
+async function pickPiece(page: Page, name: string): Promise<void> {
+  const find = (start: string) => page.evaluate((start) => (window.__game.scene.getScene('teacherSnippet').buttons as { options: { label: string }; disabled: boolean }[]).findIndex((b) => b.options.label.startsWith(start) && !b.disabled), start);
+  for (let turn = 1; (await find(name)) < 0; turn++) {
+    const next = await find('Next');
+    expect(next, `"${name}" is on a page of the list`).toBeGreaterThanOrEqual(0);
+    await clickButton(page, 'teacherSnippet', next);
+    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('teacherSnippet') as unknown as { start: { page?: number } }).start.page)).toBe(turn);
+  }
+  await clickButton(page, 'teacherSnippet', await find(name));
+}
+
 const openLists = (page: Page) => page.evaluate(async () => {
   const { teacher, profiles } = window.__game.registry.get('context');
   const read = await teacher.home.readBook();
@@ -35,11 +47,10 @@ test.describe('snippet missions: the teacher writes and sends one (ft_Y_21, d318
     await page.keyboard.type('pianor');
     await page.keyboard.press('Enter');
     await waitForScene(page, 'teacher');
-    await clickButton(page, 'teacher', await sceneButton(page, 'teacher', 'Snippet'));
+    await clickButton(page, 'teacher', await sceneButton(page, 'teacher', 'Mission'));
     await waitForScene(page, 'teacherSnippet');
-    await expect.poll(() => sceneTexts(page, 'teacherSnippet')).toContain('Snippet: pick a piece');
-    const au = await page.evaluate(() => (window.__game.scene.getScene('teacherSnippet').buttons as { options: { label: string } }[]).findIndex((b) => b.options.label.startsWith('Au Clair')));
-    await clickButton(page, 'teacherSnippet', au);
+    await expect.poll(() => sceneTexts(page, 'teacherSnippet')).toContain('Mission: pick a piece');
+    await pickPiece(page, 'Au Clair');
     await expect.poll(async () => (await sceneTexts(page, 'teacherSnippet')).join(' ')).toContain('Tap the first bar, then the last');
     // nothing can go on before both bars are marked (no silent step, d286)
     const next = await sceneButton(page, 'teacherSnippet', 'Next');
@@ -186,6 +197,44 @@ test.describe('snippet missions: the student practises one (ft_Y_21)', () => {
     await expect.poll(async () => (await marks())[0] ?? '').toMatch(/^A ♩66 ↻1 ✓2\/2$/u);
     await page.keyboard.press('Escape');
     await waitForScene(page, 'profile');
+    await page.evaluate(async (list) => {
+      await window.__game.registry.get('context').teacher.home.change((book: { lists: List[] }) => ({ ok: true, book: { ...book, lists: book.lists.map((l) => (l.id === list ? { ...l, state: 'withdrawn' } : l)) } }));
+    }, list);
+    expectNoErrors(errors);
+  });
+
+  test('ft_Y_21.AC1 a snippet whose bars the piece no longer has stands on the list and cannot be opened', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await clickButton(page, 'profiles', 0);
+    await waitForScene(page, 'profile');
+    // the piece was made shorter after the errand was sent: its bars are past the end
+    const list = await page.evaluate(async () => {
+      const { teacher, profiles } = window.__game.registry.get('context');
+      const player = profiles.profile.id as string;
+      const errand = (id: string, from: number, to: number) => ({
+        id, picture: 'snippet', words: 'Au Clair de la Lune', state: 'open', lineOwed: false,
+        snippet: { piece: 'au-clair-de-la-lune', from, to, startBpm: 53, stepBpm: 5, goalBpm: 66, goalLaps: 2 }, progress: { bpm: 53, streak: 0 },
+      });
+      const list = `l-short-${Date.now().toString(36)}`;
+      const done = await teacher.home.change((book: { players: { id: string; name: string }[]; lists: List[] }) => ({
+        ok: true,
+        book: {
+          ...book, players: [...book.players.filter((p) => p.id !== player).slice(-8), { id: player, name: 'A' }],
+          lists: [...book.lists.map((l) => (l.player === player && ['sent', 'delivered', 'complete'].includes(l.state) ? { ...l, state: 'withdrawn' } : l)),
+            { id: list, player, carrier: { kind: 'kiur' }, prize: { kind: 'none' }, state: 'delivered', errands: [errand('e1', 3, 4), errand('e2', 90, 91)] }],
+        },
+      }));
+      if (!done.ok) throw new Error(`the book was not written: ${done.why}`);
+      return list;
+    });
+    const states = () => page.evaluate((list) => {
+      const room = window.__game.scene.getScene('profile') as unknown as {
+        errandBook: { lists: List[] } | null; openErrandSheet(): void; errandsShown: { sheet: boolean }; buttons: { options: { label: string; disabled?: boolean } }[];
+      };
+      if (!room.errandsShown.sheet && room.errandBook?.lists.some((l) => l.id === list && l.state === 'delivered')) room.openErrandSheet();
+      return room.buttons.filter((b) => b.options.label.startsWith('Au Clair de la Lune')).map((b) => b.options.disabled === true);
+    }, list);
+    await expect.poll(states, { timeout: 15_000 }).toEqual([false, true]);
     await page.evaluate(async (list) => {
       await window.__game.registry.get('context').teacher.home.change((book: { lists: List[] }) => ({ ok: true, book: { ...book, lists: book.lists.map((l) => (l.id === list ? { ...l, state: 'withdrawn' } : l)) } }));
     }, list);

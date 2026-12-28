@@ -1,4 +1,5 @@
-import { KNOLL_CLEARING, KNOLL_FIRE, KNOLL_MOON, KNOLL_PLATEAU, knollCrest, knollShore, type KnollPlan, type KnollShore } from '../../../../core/layout/knoll.ts';
+import { paintSky as paintKeriSky } from './kit/sky.ts';
+import { KNOLL_CLEARING, KNOLL_FIRE, KNOLL_MOON, KNOLL_PLATEAU, KNOLL_WAY as WAY, knollCrest, knollShore, type KnollPlan, type KnollShore } from '../../../../core/layout/knoll.ts';
 import type { SkyPhase } from '../../../../core/sky/skyPhase.ts';
 import type { World } from '../../../../core/world/world.ts';
 import { createBitmap, type Bitmap } from '../bitmap.ts';
@@ -10,12 +11,16 @@ import { lean, paintLooks, SkyMask, StillPart } from '../paint/motion.ts';
 import { LiveRecorder, type LiveWater } from '../paint/live.ts';
 import { moonlitFoot } from '../paint/moonlit.ts';
 import type { SmokeTones } from '../paint/smoke.ts';
-import { tintedCloud, type CurlSpec } from './curlCloud.ts';
-import { KERI_HOURS, scenePalette, type Hour } from './keriPalette.ts';
+import { paintRack, type KnollFeast } from './knollFeast.ts';
+import { paintHearth } from './knollHearth.ts';
+import { grown, paintClouds, type SkyCloud } from './kit/clouds.ts';
+import { CLOUDS as SHAPES } from './kit/cloudShapes.ts';
+import { KERI_HOURS, KNOLL_PALETTE, type Hour } from './keriPalette.ts';
 import { bushAt, rose, stem } from './kit/bushes.ts';
 import { blades, blooms, clump, grassDryness, gravel, meadow, moss, swells, type ClumpDepth } from './kit/grass.ts';
-import { optionsOf, type KitBrush, type KitGround } from './kit/kit.ts';
-import { beside, lump, part, scatter } from './kit/shape.ts';
+import { brushOn, optionsOf, type KitBrush, type KitGround } from './kit/kit.ts';
+import { sea } from './kit/water.ts';
+import { lump, part, scatter } from './kit/shape.ts';
 
 /**
  * The picture of the grassy knoll (ft_1_19.AC9), painted as pixel art and not as a lit set: 2D pixel art with
@@ -47,7 +52,7 @@ const LIGHT: Record<SkyPhase, { side: number; glint: number; warm: number }> = {
 };
 
 /** The knoll paints with Keri's shared palette alone; it has no colours of its own. */
-const SHARED = scenePalette();
+const SHARED = KNOLL_PALETTE;
 /** A run's named tones, for things painted flat (a blade, a pebble, a stroke). */
 const R = SHARED.run;
 /** The whole runs, with the colours between the named tones, for what shades off (the sky, the sea, the hill's body); d111. */
@@ -74,40 +79,31 @@ export const EMBER_LOOKS = [0, 1, 2] as const;
  * other in a loop (a few-frame loop, as the painted adventure games moved their water and their grass).
  */
 export const KNOLL_FRAMES = 8;
-/** The wind of this view blows east, which is to the viewer's left. */
-const WAY = -1;
 
 /**
- * The sky's clouds, back to front (d111): each one stroke that rolls up into a head, no two alike, the big
- * fat ones behind the long thin ones, and small flat ones low over the sea. Each has its left edge and top in fine
- * pixels. The sky round the night's moon is left clear.
+ * The sky's clouds, back to front (d111, `kit/clouds.ts`), all leading the wind's way, no two alike: the fat ones behind the
+ * long thin ones, small flat ones low over the sea. The sky round the night's moon is left clear.
  */
-export const KNOLL_CLOUDS: readonly { at: readonly [number, number]; spec: CurlSpec }[] = [
-  // low over the sea, far off: flat streaks and small curls
-  { at: [14, 113], spec: { length: 64, girth: 5, belly: 0.4, neck: 1, taper: 0.6, bend: 1, wave: 1, phase: 0.5 } },
-  { at: [236, 116], spec: { length: 46, girth: 4, belly: 0.6, neck: 1, taper: 0.6, bend: 1, wave: 1, phase: 1.5 } },
-  { at: [404, 110], spec: { length: 58, girth: 6, belly: 0.75, neck: 1, taper: 0.7, bend: 2, wave: 0.8, phase: 0.2, head: { size: 6, turns: 1.1 } } },
-  { at: [548, 115], spec: { length: 84, girth: 5, belly: 0.5, neck: 1, taper: 0.5, bend: 1, wave: 1.2, phase: 0.9 } },
-  // the big fat ones
-  { at: [40, 27], spec: { length: 96, girth: 38, belly: 0.78, neck: 0.9, taper: 1.2, bend: 12, wave: 0.7, phase: 0, rise: 12, head: { size: 26, turns: 1.25 }, curls: [{ at: 0.58, size: 23, turns: 1.15 }, { at: 0.24, size: 14, turns: 1.1 }] } },
-  { at: [452, 50], spec: { length: 80, girth: 22, belly: 0.7, neck: 0.8, taper: 1.3, bend: 5, wave: 1, phase: 0.4, head: { size: 17, turns: 1.2 }, curls: [{ at: 0.6, size: 15, turns: 1.1, forward: true }] } },
-  // the long thin ones, in front of them: none sweeps up or down like a comet, and no two are mirror images; a long one that rises and falls once, a short heap with its bulk in the middle, a long one that waves with a curl breaking forward
-  { at: [84, 62], spec: { length: 160, girth: 18, belly: 0.5, neck: 0.9, taper: 0.65, bend: 6, wave: 1.3, phase: 1.4, rise: 2, head: { size: 18, turns: 1.25 }, curls: [{ at: 0.55, size: 12, turns: 1.1 }] } },
-  { at: [214, 26], spec: { length: 64, girth: 36, belly: 0.55, neck: 0.95, taper: 1.2, bend: 3, wave: 0.6, phase: 0.3, rise: 2, head: { size: 21, turns: 1.15 }, curls: [{ at: 0.6, size: 17, turns: 1.1 }, { at: 0.42, size: 12, turns: 1.05 }] } },
-  { at: [430, 30], spec: { length: 128, girth: 20, belly: 0.55, neck: 0.9, taper: 0.9, bend: 5, wave: 2.2, phase: 0.1, rise: 0, head: { size: 21, turns: 1.25 }, curls: [{ at: 0.5, size: 12, turns: 1.1, forward: true }] } },
-  // and two small ones on their own
-  { at: [316, 76], spec: { length: 44, girth: 9, belly: 0.8, neck: 1, taper: 0.8, bend: 4, wave: 0.9, phase: 1.1, head: { size: 9, turns: 1.2 } } },
-  { at: [596, 74], spec: { length: 24, girth: 6, belly: 0.8, neck: 1, taper: 0.8, bend: 2, wave: 0.6, phase: 0.3, head: { size: 6, turns: 1.1 } } },
+export const KNOLL_CLOUDS: readonly SkyCloud[] = [
+  // low over the sea, far off, small and close together
+  { at: [10, 110], shape: grown(SHAPES.lens, 0.85, 21), far: 1 },
+  { at: [236, 108], shape: grown(SHAPES.pair, 0.75, 22), far: 1 },
+  { at: [326, 115], shape: grown(SHAPES.streak, 0.7, 23, 1.3), far: 1 },
+  { at: [404, 109], shape: grown(SHAPES.pair, 0.85, 24), far: 1 },
+  { at: [510, 112], shape: grown(SHAPES.lens, 0.7, 25), far: 1 },
+  { at: [572, 115], shape: grown(SHAPES.streak, 0.7, 26), far: 1 },
+  // the heaps behind
+  { at: [262, 8], shape: grown(SHAPES.heap, 0.66, 27) },
+  { at: [44, 1], shape: grown(SHAPES.stack, 0.52, 28), far: 0.5 },
+  // the long ones before them
+  { at: [430, 60], shape: grown(SHAPES.hook, 0.72, 29) },
+  { at: [426, 6], shape: grown(SHAPES.comet, 0.85, 30) },
+  { at: [576, 72], shape: grown(SHAPES.claw, 0.7, 31) },
 ];
 
 /** The far meadow's streaks: the pale greens and the golds, without their darkest. */
 const MEADOW = part(F.far, R.far[1]!, R.far[3]!), MEADOW_DRY = part(F.dry, R.dry[1]!, R.dry[3]!);
 
-
-/** A wave's stroke is this many places up the sea's whole run from the water under it, and its shadow as many down. */
-const WAVE = 2;
-/** The knoll's strokes lie about twice as thick as the kit's sea's (`LiveWater.cover`). */
-const KNOLL_STROKES = 2.2;
 
 /**
  * The dog roses (kibuvits) that close the left side, before the ground that carries on to the left (corner
@@ -230,6 +226,8 @@ export interface KnollPicture {
   embers: Overlay;
   /** The smoke's tones (`paint/smoke.ts`): its lit side, its middle, where it leaves the embers, its shaded side. */
   smoke: SmokeTones;
+  /** The high fire's light, and what a jolly evening adds (`knollFeast.ts`). */
+  feast: KnollFeast;
   /** What moves on the sea (its strokes, the glints, the surf), lit as the game runs (`paint/live.ts`). */
   water: LiveWater;
   /** The gulls' colour, a place of the palette (`flock.ts`); the game flies them by day. */
@@ -300,7 +298,7 @@ class KnollPainter {
   /** The plateau as the kit's grass sees it: its crest, how far down a pixel is, its light, the trodden place, what is covered. */
   private readonly ground: KitGround;
 
-  constructor(world: World, plan: KnollPlan, phase: SkyPhase) {
+  constructor(world: World, plan: KnollPlan, private readonly phase: SkyPhase) {
     this.w = plan.fine.w;
     this.h = plan.fine.h;
     this.hz = plan.horizon;
@@ -311,8 +309,7 @@ class KnollPainter {
     this.front = new Uint8Array(this.w * this.h);
     this.land = new StillPart(this.w * this.h);
     this.sky = new SkyMask(this.w, this.h);
-    // the wind of this view blows east, to the viewer's left
-    this.live = new LiveRecorder(this.w, this.h, () => this.px, this.hz, -1, R.foam, KNOLL_STROKES);
+    this.live = new LiveRecorder(this.w, this.h, () => this.px, this.hz, WAY, R.foam);
     const inside = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < this.w && y < this.h;
     this.ground = {
       width: this.w,
@@ -358,12 +355,9 @@ class KnollPainter {
   private paintSky(): void {
     const { w, hz, hour } = this;
     this.sky.sky = true;
-    for (let y = 0; y <= hz; y++) for (let x = 0; x < w; x++) {
-      let t = Math.pow(y / hz, 0.85);
-      // the low sun warms the sky on its side, near the horizon
-      if (hour.warm !== 0) t += 0.3 * clamp01(hour.warm > 0 ? (x - w * 0.3) / (w * 0.7) : (w * 0.7 - x) / (w * 0.7)) * (y / hz) ** 2 - 0.12;
-      this.put(x, y, scatter(F.sky, clamp01(t), x, y, 1));
-    }
+    // the low sun warms the sky on its side, near the horizon
+    const warm = (x: number, down: number): number => 0.3 * clamp01(hour.warm > 0 ? (x - w * 0.3) / (w * 0.7) : (w * 0.7 - x) / (w * 0.7)) * down ** 2 - 0.12;
+    paintKeriSky((x, y, c) => this.put(x, y, c), F.sky, { width: w, horizon: hz, ...(hour.warm === 0 ? {} : { warm }) });
     if (hour.night) this.stars();
     // the haze over the far water
     for (let x = 0; x < w; x++) if (hash2(x >> 2, 3, 14) > 0.3) this.put(x, hz - 1, R.sky[4]!);
@@ -382,42 +376,20 @@ class KnollPainter {
     }
   }
 
-  /** A cloud (`curlCloud`) in the hour's colours. The wind of this view blows to the left, so the cloud's head leads there. */
-  cloud(spec: CurlSpec): Bitmap {
-    return tintedCloud(spec, true, R.cloud);
+  /** The sky's clouds in the hour's colours. */
+  clouds(): { x: number; y: number; bitmap: Bitmap }[] {
+    return paintClouds(KNOLL_CLOUDS, WAY, F.cloud);
   }
 
   // ---- the sea
 
-  /** The sea's tone at a pixel: dark under the horizon, paler toward the viewer and palest in the shallows. */
-  private seaTone(x: number, y: number): number {
-    const depth = y - this.hz;
-    if (depth <= 1) return 0;
-    let t = 0.2 + 0.5 * clamp01(depth / 50);
-    const water = this.shore[x]!.water;
-    if (water <= this.crest[x]!) t += 0.3 * smooth(7, 0, water - y);
-    // the light's road on the water: paler under the sun or the moon
-    t += 0.14 * Math.exp(-(((x - this.hour.glint) / (30 + depth * 1.6)) ** 2));
-    return clamp01(t);
-  }
-
   private paintSea(): void {
-    const { w, hz } = this;
-    const end = (x: number): number => Math.ceil(this.landTop(x)) + 1;
-    for (let x = 0; x < w; x++) for (let y = hz; y <= end(x); y++) this.put(x, y, scatter(F.sea, this.seaTone(x, y), x, y, 1.5));
-    // wave strokes: short and close under the horizon, longer and further apart toward the viewer, each a lighter line
-    // with a darker one under it near the viewer; the game lights them as it runs (`paint/live.ts`)
-    let y = hz + 3;
-    for (let row = 0; y < hz + 64; row++) {
-      const depth = y - hz;
-      for (let px = 0; px < w; px++) {
-        if (y >= end(px) - 1) continue;
-        const base = this.seaTone(px, y);
-        this.live.stroke(px, y, beside(F.sea, base, WAVE), 0, depth > 10 && y + 1 < end(px) - 1 ? beside(F.sea, base, -WAVE) : 0);
-      }
-      y += Math.max(2, Math.round(1.6 + depth * 0.085));
-    }
-    this.seaLights(end);
+    const { w, hz } = this, end = Array.from({ length: w }, (_, x) => Math.ceil(this.landTop(x)) + 1);
+    sea.paint({ ...brushOn({ width: w, height: this.h, pixels: this.px }, SHARED, this.phase, 0), live: this.live }, {
+      width: w, height: this.h, horizon: hz, glint: this.hour.glint, stands: [],
+      place: (x, y) => (y > end[x]! ? null : { rows: this.shore[x]!.water <= this.crest[x]! ? this.shore[x]!.water - y : Infinity }),
+    }, optionsOf(sea, undefined, { way: WAY }), 0);
+    this.seaLights((x) => end[x]!);
   }
 
   /** What lies on the water: the light's glints, a ship far out, and the surf along the shore. */
@@ -1017,6 +989,34 @@ class KnollPainter {
   }
 
   /**
+   * What a high fire adds to the picture (`knollFeast.ts`): its wood, its coals and the ring's stones in its light (`knollHearth.ts`), and its light
+   * on the grass round it, after the bonfire (mi2-bg-0-005): the lit tips go warm, tuft by tuft, in three flat rings, and what is dark between them
+   * stays the hour's own. With it `front`, 1 where something stands before the flames. Call after `frames`.
+   */
+  blaze(): Pick<KnollFeast, 'ground' | 'front'> {
+    const { w, h, hour, px } = this, out = createBitmap(w, h), front = createBitmap(w, h), at = KNOLL_FIRE;
+    const place = new Map<number, number>();
+    for (const run of [F.dry, F.far, F.grass]) run.forEach((c, k) => place.set(c, k / (run.length - 1)));
+    // by day the sun outshines it
+    const reach = hour.night ? 1 : hour.glow > 0.3 ? 0.6 : 0;
+    for (let y = at.y - 14; reach > 0 && y < Math.min(h, at.y + 70); y++) for (let x = Math.max(0, at.x - 170); x < Math.min(w, at.x + 170); x++) {
+      const light = place.get(px[y * w + x]!);
+      if (light === undefined || light < 0.45 || this.front[y * w + x]) continue;
+      const far = Math.hypot(x - at.x, (y - at.y) * 2.4) / (150 * reach);
+      // tuft by tuft, fewer the farther off: a whole sheet of orange reads as lava
+      if (far >= 1 || hash2(x >> 1, y, 208) > 0.7 * (1 - far) * light ** 0.5) continue;
+      const ring = far < 0.42 ? 2 : far < 0.68 ? 1 : 0;
+      out.pixels[y * w + x] = R.ember[ring]!;
+    }
+    const on = (bitmap: Bitmap) => (x: number, y: number, c = 1): void => {
+      const i = Math.round(y) * w + Math.round(x);
+      if (!this.front[i]) bitmap.pixels[i] = c;
+    };
+    paintHearth(on(out), on(front), this.ringStones(), { ...R, strength: hour.night ? 1 : reach > 0 ? 0.88 : 0.2 });
+    return { ground: cropTogether([out]), front: cropTogether([front]) };
+  }
+
+  /**
    * The embers at each strength, and their light on the ash and the stones round them (stronger as the hour is darker).
    * Only pixels that nothing stands before. Call after `frames`.
    */
@@ -1093,7 +1093,7 @@ function emberAt(heat: number, strength: number): number {
 /** Paints the knoll of `world` as planned, for one hour of the sky. */
 export function paintKnoll(world: World, plan: KnollPlan, phase: SkyPhase): KnollPicture {
   const p = new KnollPainter(world, plan, phase);
-  const clouds = KNOLL_CLOUDS.map(({ at, spec }) => ({ x: at[0], y: at[1], bitmap: p.cloud(spec) }));
+  const clouds = p.clouds();
   const { frames, fore } = p.frames(Math.max(...clouds.map((c) => c.y + c.bitmap.height)));
-  return { palette: p.palette, frames, fore, clouds, embers: p.embers(), smoke: KNOLL_SMOKE, water: p.water!, gull: p.gullTone() };
+  return { palette: p.palette, frames, fore, clouds, embers: p.embers(), smoke: KNOLL_SMOKE, feast: { rack: paintRack(R), ...p.blaze(), ember: R.ember }, water: p.water!, gull: p.gullTone() };
 }

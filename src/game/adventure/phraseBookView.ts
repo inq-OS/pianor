@@ -1,42 +1,66 @@
 import type Phaser from 'phaser';
 import type { Chart } from '../../core/chart';
-import { bookSpreads, type BookSpread } from '../../core/exchange/bookPages';
-import { handsOf } from '../../core/learn/plan';
+import { pairLines, rowsOf, wholeBook, type BookSpread } from '../../core/exchange/bookPages';
 import type { TurnCharts } from '../../core/exchange/exchangePlay';
 import type { PairState } from '../../core/exchange/pairBook';
+import { ART_DETAIL } from '../../core/layout/frame';
 import type { PairKind } from '../../core/phrases';
-import { homeMark } from '../ui/pixel/phraseBookArt';
+import { drawnText, measure } from '../ui/pixel/font';
+import type { Bitmap } from '../ui/pixel/bitmap';
+import { answerMark, homeMark, pairButton, questionMark } from '../ui/pixel/phraseBookArt';
+import { learnBook } from '../ui/pixel/standArt';
 import type { JudgeEvent, NoteJudged, PlayState } from '../../core/judge';
 import { playedMark } from '../../core/layout/playedMark';
 import type { Rect } from '../../core/layout/rect';
 import { awaitedStep } from '../../core/autoplay';
+import { clipToWidth, wrapToWidth } from '../../core/text/clip';
 import { noteLabel, type NoteNaming } from '../../core/text/noteName';
+import { rightMark } from '../../core/text/marks';
 import type { KeyboardInput } from '../../io/keyboard';
 import { contextOf } from '../context';
-import { notesReadInto } from '../practice/notesRead';
+import { barReader, notesReadInto } from '../practice/notesRead';
 import { PracticeController } from '../practice/PracticeController';
 import { markChipBitmap } from '../ui/pixel/markChip';
-import { PixelImage, PixelText } from '../ui/pixel/PixelObjects';
+import { PixelImage, PixelText, type RgbaArt } from '../ui/pixel/PixelObjects';
 import { C } from '../ui/pixel/palette';
-import { phraseMark, tellAwaited } from './awaitedKeys';
+import { markStandIns, phraseMark, tellAwaited } from './awaitedKeys';
 import { STUDENT_INK, VISITOR_INK, type ExchangeStaff } from './exchangeView';
 import { overlayCatcher } from './overlayExit';
 
 /** How long the count after a pair stays before the book opens again. */
 const FACT_MS = 2000;
-/** A staff row on a page, in screen pixels on a 1920 wide screen; a piece's title takes half a row (`bookSpreads`). */
-const ROW_H = 120;
-/** The page's top, under its ring or coin. */
-const HEAD_H = 80;
+/** A staff row on a page, in screen pixels on a 1920 wide screen; a piece's title takes half a row (`wholeBook`). */
+const ROW_H = 170;
+/** The page's top, under the ring or coin that hangs on its edge. */
+const HEAD_H = 30;
 const COVER = 0x5c3a21;
 const PAPER = 0xf3e4be;
 const GOLD = 0xf2b630;
 const GOLD_EDGE = 0x9a5b13;
 const INK_FAINT = 0xd9c79c;
 
-/** A pair's staff rows: two for a two-hand pair (a grand staff). */
-function rowsOf(entry: BookPairEntry): number {
-  return handsOf(entry.turn.staff).length > 1 ? 2 : 1;
+/** The room at a pair's end for the button that says it can be played. */
+const PLAY_W = 96;
+/** What a taught tune's title takes, in rows: its teacher's face stands beside it. */
+const TUNE_HEAD = 0.7;
+/** The room between two tunes, in screen pixels on a 1920 wide screen. */
+const TUNE_GAP = 24;
+
+/** A friend's face beside the teacher's, as a share of it, and the most room all of them take, in cells. */
+const FRIEND_SIDE = 0.7;
+const FRIENDS_ROOM = 34;
+
+/** A tune a character taught (ft_1_22.AC18), with how it begins. */
+export interface BookTuneEntry {
+  readonly id: string;
+  readonly piece: string;
+  readonly title: string;
+  readonly state: PairState;
+  readonly start: Chart;
+  /** Its teacher's face, `side` fine pixels a side. */
+  readonly face: (side: number) => RgbaArt | null;
+  /** Those the student took it to (ft_1_95.AC6), and the one who still waits for it. */
+  readonly friends: readonly { readonly id: string; readonly waits: boolean; readonly face: (side: number) => RgbaArt | null }[];
 }
 
 /** A pair in the book, with its charts and its piece's title. */
@@ -53,6 +77,8 @@ export interface BookPairEntry {
 export interface PhraseBookHandlers {
   /** A pair was played (to its end, or left midway): its judge events, kept as practice of the piece's bars. */
   played(events: readonly JudgeEvent[], turn: TurnCharts, firstTry: number): void;
+  /** A taught tune was pressed on the open pages `at`: the piano opens on it. */
+  tune(piece: string, at: number): void;
   /** The book is closed. */
   ended(): void;
 }
@@ -60,7 +86,8 @@ export interface PhraseBookHandlers {
 /**
  * The phrase book opened from the backpack (ft_1_22.AC13, the sketch the maintainer chose): two pages over the scene, the
  * heard pairs on the left under a blue ring, mine on the right under a gold coin, by piece, each a one-line staff in the
- * visitor's violet and the student's blue. A pair pressed is played whole by the student in Wait mode on the big staff
+ * visitor's violet and the student's blue. Before them the tunes the characters taught (AC18), each its teacher's face, its
+ * title and how it begins, with an open music book: pressed, the piano opens on it. A pair pressed is played whole by the student in Wait mode on the big staff
  * (question and answer, the two colours kept as a reading guide); the count of notes right first try follows (d312), then
  * the book again. The arrow keys, or a press on a page's lower outer corner, turn the pages; Esc closes the book, or leaves
  * a pair being played with what was played kept.
@@ -71,7 +98,7 @@ export class PhraseBookView {
   private readonly objects: Phaser.GameObjects.GameObject[] = [];
   private readonly staves: ExchangeStaff[] = [];
   /** Where each pair of the open spread lies on the screen, for a press. */
-  private hits: { pair: string; rect: Rect }[] = [];
+  private hits: { pair: string; rect: Rect; /** Its title, off the notes, where it has one. */ head?: Rect }[] = [];
   private turnHits: { step: -1 | 1; rect: Rect }[] = [];
   private playing: BookPairEntry | null = null;
   private controller: PracticeController | null = null;
@@ -82,16 +109,20 @@ export class PhraseBookView {
   private timer: Phaser.Time.TimerEvent | null = null;
   private done = false;
   private readonly byId: Map<string, BookPairEntry>;
+  private readonly tunes: Map<string, BookTuneEntry>;
 
   constructor(
     private readonly scene: Phaser.Scene,
     private layer: Phaser.GameObjects.Container,
     private readonly input: {
       readonly entries: readonly BookPairEntry[];
+      readonly tunes: readonly BookTuneEntry[];
+      /** The pages it opens at; the first by default. */
+      readonly at?: number;
       /** The book's area on the screen, in screen pixels. */
       readonly area: Rect;
-      /** A staff of `chart` fitted into `rect` (a page's row), or the big staff under the scene when no rect is given. */
-      readonly staff: (chart: Chart, rect?: Rect) => ExchangeStaff;
+      /** A staff of `chart` fitted into `rect` on a page, its lines the best of `perLine` bars, or the big staff under the scene when no rect is given. */
+      readonly staff: (chart: Chart, rect?: Rect, perLine?: readonly number[]) => ExchangeStaff;
       readonly devices: { readonly keyboard: KeyboardInput; readonly naming?: NoteNaming };
       readonly place: { readonly area: { readonly w: number; readonly h: number } };
       readonly door?: Rect;
@@ -101,8 +132,13 @@ export class PhraseBookView {
     private readonly handlers: PhraseBookHandlers,
   ) {
     this.byId = new Map(input.entries.map((e) => [e.pair, e]));
-    const rows = Math.max(1, Math.floor((input.area.h - 2 * this.margin() - HEAD_H * this.zoom()) / (ROW_H * this.zoom())));
-    this.spreads = bookSpreads(input.entries.map((e) => ({ ...e, rows: rowsOf(e) })), input.perPage ?? rows);
+    this.tunes = new Map(input.tunes.map((e) => [e.id, e]));
+    const rows = Math.max(1, Math.floor(2 * (input.area.h - 2 * this.margin() - HEAD_H * this.zoom()) / (ROW_H * this.zoom())) / 2);
+    this.spreads = wholeBook(
+      input.tunes.map((e) => ({ pair: e.id, piece: e.id, state: e.state, rows: rowsOf(e.start), head: TUNE_HEAD })),
+      input.entries.map((e) => ({ ...e, rows: pairLines(e.turn).rows })), input.perPage ?? rows,
+    );
+    this.spread = Math.max(0, Math.min(input.at ?? 0, this.spreads.length - 1));
     this.draw();
   }
 
@@ -134,14 +170,41 @@ export class PhraseBookView {
   pressAt(x: number, y: number): void {
     if (this.playing) return;
     const inside = (r: Rect) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
-    const pair = this.hits.find((h) => inside(h.rect));
-    if (pair) return this.open(pair.pair);
+    // the corner first: on a full page it lies over the last tune or pair
     const turn = this.turnHits.find((h) => inside(h.rect));
-    if (turn) this.turn(turn.step);
+    if (turn) return this.turn(turn.step);
+    const pair = this.hits.find((h) => inside(h.rect));
+    if (pair) this.open(pair.pair);
   }
 
-  /** Opens a pair to play (a press on it; the tests call it directly). */
+  /** Whether a pair is being played now, its count not yet shown. */
+  get listening(): boolean {
+    return this.playing !== null && this.fact === null;
+  }
+
+  /** What can be pressed on the open pages, with its place in layout cells and all of what a press on it may hit: the tunes and pairs as they stand, then the corners. */
+  places(): { name: string; rect: { x: number; y: number; width: number; height: number }; hit: { x: number; y: number; width: number; height: number }; press: () => void; point: (on: boolean) => void }[] {
+    if (this.playing) return [];
+    const all = [...this.hits.map(({ pair, rect, head }) => ({ name: pair, rect: head ?? rect, hit: rect, press: () => this.open(pair) })), ...this.turnHits.map(({ step, rect }) => ({ name: `page ${step}`, rect, hit: rect, press: () => this.turn(step) }))];
+    const inCells = ({ x, y, w, h }: Rect) => { const from = this.cell(x, y), to = this.cell(x + w, y + h); return { ...from, width: to.x - from.x, height: to.y - from.y }; };
+    return all.map(({ name, rect, hit, press }) => ({ name, rect: inCells(rect), hit: inCells(hit), press, point: (on) => this.ringOn(on ? inCells(rect) : null) }));
+  }
+
+  private ring: Phaser.GameObjects.Graphics | null = null;
+  /** The ring on the thing the pointer or a note of the piano points at. */
+  private ringOn(at: { x: number; y: number; width: number; height: number } | null): void {
+    this.ring?.destroy();
+    this.ring = null;
+    if (!at || this.done) return;
+    this.ring = this.add(this.scene.add.graphics().lineStyle(2, GOLD, 1).strokeRect(at.x, at.y, at.width, at.height).setName('bookRing'));
+    // under the marks over the notes, which may reach out of a paper's top
+    this.layer.moveTo(this.ring, 0);
+  }
+
+  /** Opens a pair to play, or a taught tune at the piano (a press on it; the tests call it directly). */
   open(pair: string): void {
+    const tune = this.tunes.get(pair);
+    if (tune && !this.playing && !this.done) return this.handlers.tune(tune.piece, this.spread);
     const entry = this.byId.get(pair);
     if (!entry || this.playing || this.done) return;
     this.playing = entry;
@@ -152,6 +215,11 @@ export class PhraseBookView {
   back(): void {
     if (this.playing) this.leavePair();
     else this.close();
+  }
+
+  /** As the exchange and the other views over a screen name it. */
+  leave(): void {
+    this.back();
   }
 
   /** Closes the book. */
@@ -212,12 +280,12 @@ export class PhraseBookView {
     this.firstTry = 0;
     this.fact = null;
     this.played = null;
-    const notesRead = notesReadInto(this.scene);
+    const notesRead = notesReadInto(this.scene, undefined, barReader(() => contextOf(this.scene).profiles.profile.practice, turn.piece, turn.staff, (bar) => bar + turn.answerInPiece.first - turn.answerBars.from));
     const mark = phraseMark('book');
     this.controller = new PracticeController(turn.staff, this.input.devices.keyboard, {
       onChange: (state) => {
         this.played = state;
-        tellAwaited(this.scene, awaitedStep(turn.staff, state, mark));
+        tellAwaited(this.scene, awaitedStep(turn.staff, state, mark), turn.staff);
         this.showPlayed();
       },
       onJudged: (event: NoteJudged, state) => {
@@ -229,7 +297,7 @@ export class PhraseBookView {
         const notes = this.played?.noteProgress.length ?? 0;
         this.keep();
         this.halt();
-        this.fact = `${this.firstTry}/${notes}`;
+        this.fact = rightMark(this.firstTry, notes);
         this.draw();
         this.timer = this.scene.time.delayedCall(FACT_MS, () => {
           this.timer = null;
@@ -246,7 +314,7 @@ export class PhraseBookView {
         if (log) for (const event of events) log.judged(event);
       },
     });
-    tellAwaited(this.scene, awaitedStep(turn.staff, this.controller.getState(), mark));
+    tellAwaited(this.scene, awaitedStep(turn.staff, this.controller.getState(), mark), turn.staff);
     this.draw();
   }
 
@@ -312,9 +380,12 @@ export class PhraseBookView {
     this.clear();
     if (this.done) return;
     const pointer = this.scene.input.activePointer;
-    overlayCatcher(this.scene, (o) => this.add(o), this.input.place.area, this.input.door, () => this.pressAt(pointer.x, pointer.y));
+    const catcher = overlayCatcher(this.scene, (o) => this.add(o), this.input.place.area, this.input.door, () => this.pressAt(pointer.x, pointer.y));
     if (this.playing) return this.drawPlaying(this.playing);
     this.drawBook();
+    // what a press would open is lit under the pointer (d286)
+    const light = () => this.ringOn(this.places().find(({ hit: r }) => { const at = this.cell(pointer.x, pointer.y); return at.x >= r.x && at.x < r.x + r.width && at.y >= r.y && at.y < r.y + r.height; })?.rect ?? null);
+    catcher.on('pointermove', light).on('pointerdown', light).on('pointerout', () => this.ringOn(null));
   }
 
   /** The pair being played on the big staff under the scene, and its count once played. */
@@ -322,6 +393,9 @@ export class PhraseBookView {
     const staff = this.input.staff(entry.turn.staff);
     this.staves.push(staff);
     staff.view.setInks(this.inks(entry.turn));
+    markStandIns(staff.view, [{ chart: entry.turn.staff }]);
+    this.drawParts(staff, entry.turn);
+    if (entry.kind === 'question-answer') this.drawHome(staff, entry.turn);
     this.showPlayed();
     if (this.fact === null) return;
     const chip = markChipBitmap(this.fact);
@@ -329,16 +403,65 @@ export class PhraseBookView {
     this.add(new PixelImage(this.scene, at.x - Math.floor(chip.width / 2), at.y - chip.height - 3, chip).setName('bookFact'));
   }
 
+  /** Whose part it is by shape as well as by colour: a violet diamond over the question's first note, a blue disc over the answer's. */
+  private drawParts(staff: ExchangeStaff, turn: TurnCharts): void {
+    const parts = [{ first: turn.questionOnStaff[0], mark: questionMark(), name: 'bookQuestion' }, { first: turn.answerOnStaff[0], mark: answerMark(), name: 'bookAnswer' }];
+    for (const { first, mark, name } of parts) this.drawOver(staff, first, mark, name);
+  }
+
+  /** The sign that a pair is there to be played, a wooden button at the end of its paper (`rect`), as the game's own play buttons look. */
+  private drawPlayMark(rect: Rect): void {
+    const mark = pairButton(), scale = this.layer.scaleX || 1, end = this.cell(rect.x + rect.w, rect.y);
+    this.addUnder(new PixelImage(this.scene, end.x + 1, end.y + Math.round((rect.h / scale - mark.height) / 2), mark).setName('bookPairPlay'));
+  }
+
+  /** `mark` over the staff at a note, clear of a head or a stem that stands higher than the staff. */
+  private drawOver(staff: ExchangeStaff, note: number | undefined, mark: Bitmap, name: string): void {
+    const glyph = note === undefined ? undefined : staff.layout.notes.find((n) => n.index === note);
+    if (!glyph) return;
+    // above the system's top staff, whichever hand has the note
+    const { staffSpace, systems, notes } = staff.layout;
+    const tops = notes.filter((n) => n.system === glyph.system && Math.abs(n.column - glyph.column) < 3 * staffSpace).flatMap((n) => [n.y - n.headRy, ...(n.stem ? [n.stem.y1, n.stem.y2] : [])]);
+    const top = Math.min(systems[glyph.system]!.topLineY - staffSpace / 2, ...tops) - staffSpace / 2;
+    const at = this.cell(staff.view.origin.x + glyph.column, staff.view.origin.y + top);
+    this.add(new PixelImage(this.scene, at.x - Math.floor(mark.width / 2), at.y - mark.height, mark).setName(name));
+  }
+
   /** The home mark over the note where the answer lands home (d362; TODO(painter) in ft_1_22). */
   private drawHome(staff: ExchangeStaff, turn: TurnCharts): void {
-    const last = turn.answerOnStaff.at(-1);
-    const glyph = last === undefined ? undefined : staff.layout.notes.find((n) => n.index === last);
-    if (!glyph) return;
-    // above the system's top staff, whichever hand ends the answer
-    const top = staff.layout.systems[glyph.system]!.topLineY;
-    const mark = homeMark();
-    const at = this.cell(staff.view.origin.x + glyph.column, staff.view.origin.y + top - staff.layout.staffSpace);
-    this.add(new PixelImage(this.scene, at.x - Math.floor(mark.width / 2), at.y - mark.height, mark).setName('bookHome'));
+    this.drawOver(staff, turn.answerOnStaff.at(-1), homeMark(), 'bookHome');
+  }
+
+  /** A taught tune on a page from `y`: its teacher's face, its title, the open music book of a press that opens the piano, and its first line. Gives its height. */
+  private drawTune(tune: BookTuneEntry, x: number, y: number, w: number): number {
+    const z = this.zoom(), head = TUNE_HEAD * ROW_H * z, scale = this.layer.scaleX || 1, cells = Math.floor(head / scale) - 2;
+    const at = this.cell(x + 20 * z, y), end = this.cell(x + w - 20 * z, y);
+    const face = tune.face(cells * ART_DETAIL), book = learnBook();
+    if (face) this.addUnder(new PixelImage(this.scene, at.x, at.y + 1, face).setScale(1 / ART_DETAIL).setName('bookFace'));
+    const left = at.x + cells + 3, shown = end.x - book.width / ART_DETAIL, right = shown - this.drawFriends(tune.friends, shown - 2, at.y, cells);
+    // two lines at most beside the face
+    const width = (text: string) => measure(drawnText(text)), room = right - left - 3;
+    const [first = '', ...rest] = wrapToWidth(tune.title, room, width);
+    const words = [first, ...(rest.length > 0 ? [clipToWidth(rest.join(' '), room, width)] : [])].join('\n');
+    const title = this.addUnder(new PixelText(this.scene, left, at.y, words, { color: C.ink }).setName('bookTitle'));
+    title.setY(at.y + Math.max(1, Math.round((cells + 2 - title.height) / 2)));
+    this.addUnder(new PixelImage(this.scene, shown, at.y + Math.round((cells + 2 - book.height / ART_DETAIL) / 2), book).setScale(1 / ART_DETAIL).setName('bookPlay'));
+    const rect = { x: x + 10 * z, y: y + head, w: w - 20 * z, h: rowsOf(tune.start) * ROW_H * z };
+    this.staves.push(this.input.staff(tune.start, rect));
+    this.hits.push({ pair: tune.id, rect: { x: rect.x, y, w: rect.w, h: head + rect.h }, head: { x: rect.x, y, w: rect.w, h: head } });
+    return head + rect.h;
+  }
+
+  /** The small faces of those who have the tune from the student, right-aligned at `end`, closer together the more they are; the one who waits for it pale. Gives the width they take. */
+  private drawFriends(friends: BookTuneEntry['friends'], end: number, top: number, cells: number): number {
+    if (friends.length === 0) return 0;
+    const side = Math.round(cells * FRIEND_SIDE), step = Math.min(side + 1, Math.floor((FRIENDS_ROOM - side) / Math.max(1, friends.length - 1)));
+    const width = side + step * (friends.length - 1);
+    friends.forEach(({ waits, face }, i) => {
+      const art = face(side * ART_DETAIL);
+      if (art) this.addUnder(new PixelImage(this.scene, end - width + i * step, top + cells + 1 - side, art).setScale(1 / ART_DETAIL).setAlpha(waits ? 0.4 : 1).setName(waits ? 'bookWaits' : 'bookFriend'));
+    });
+    return width + 2;
   }
 
   /** The open spread: two pages, the heard pairs left under a blue ring, mine right under a gold coin. */
@@ -362,8 +485,8 @@ export class PhraseBookView {
       box(page.x, area.y + m, pageW, area.h - 2 * m, PAPER);
       // the page's mark: a blue ring for heard, a gold coin for mine
       const r = Math.max(4, Math.round(16 * z / scale));
-      const c = this.cell(page.x + 40 * z, area.y + m + 40 * z);
-      if (page.state === 'heard') g.lineStyle(Math.max(1, 4 * z / scale), STUDENT_INK, 1).strokeCircle(c.x, c.y, r);
+      const c = this.cell(page.x + 40 * z, area.y + m);
+      if (page.state === 'heard') g.fillStyle(PAPER, 1).fillCircle(c.x, c.y, r).lineStyle(Math.max(1, 4 * z / scale), STUDENT_INK, 1).strokeCircle(c.x, c.y, r);
       else g.fillStyle(GOLD, 1).fillCircle(c.x, c.y, r).lineStyle(Math.max(1, 3 * z / scale), GOLD_EDGE, 1).strokeCircle(c.x, c.y, r);
       let y = area.y + m + HEAD_H * z;
       const groups = page.state === 'heard' ? spread.heard : spread.mine;
@@ -373,7 +496,15 @@ export class PhraseBookView {
         g.lineStyle(Math.max(1, 2 * z / scale), INK_FAINT, 1);
         for (let line = 0; line < 5; line++) g.lineBetween(a.x, a.y + line * 3 * z * 4 / scale, b.x, a.y + line * 3 * z * 4 / scale);
       }
+      // the tunes of a page stand a little apart where it has the room, so a title is not read as the staff's above it
+      const tall = groups.reduce((sum, { piece }) => { const tune = this.tunes.get(piece); return sum + (tune ? (TUNE_HEAD + rowsOf(tune.start)) * ROW_H * z : 0); }, 0);
+      const gap = Math.max(0, Math.min(TUNE_GAP * z, (area.y + area.h - m - y - tall) / Math.max(1, groups.length - 1)));
       for (const group of groups) {
+        const tune = this.tunes.get(group.pairs[0]!);
+        if (tune) {
+          y += this.drawTune(tune, page.x, y, pageW) + gap;
+          continue;
+        }
         const first = this.byId.get(group.pairs[0]!);
         const at = this.cell(page.x + 30 * z, y);
         this.addUnder(new PixelText(this.scene, at.x, at.y, first?.title ?? group.piece, { color: C.ink }).setName('bookTitle'));
@@ -381,11 +512,14 @@ export class PhraseBookView {
         for (const id of group.pairs) {
           const entry = this.byId.get(id);
           if (!entry) continue;
-          const rect = { x: page.x + 10 * z, y, w: pageW - 20 * z, h: rowsOf(entry) * ROW_H * z };
-          const staff = this.input.staff(entry.turn.staff, rect);
+          const { rows, perLine } = pairLines(entry.turn);
+          const rect = { x: page.x + 10 * z, y, w: pageW - 20 * z, h: rows * ROW_H * z }, paper = { ...rect, w: rect.w - PLAY_W * z };
+          const staff = this.input.staff(entry.turn.staff, paper, perLine);
           staff.view.setInks(this.inks(entry.turn));
           this.staves.push(staff);
           this.hits.push({ pair: id, rect });
+          this.drawParts(staff, entry.turn);
+          this.drawPlayMark(paper);
           if (entry.kind === 'question-answer') this.drawHome(staff, entry.turn);
           y += rect.h;
         }

@@ -7,7 +7,7 @@
  * AX-3 provisional: an offer is used once; the clock stops mattering once every line is ticked.
  */
 import {
-  done, errandListSchema, offerSchema, openListOf, refuse, sendList, deliverList, type ErrandBook, type ErrandList, type Offer, type Step,
+  done, errandListSchema, fitsList, offerSchema, openListOf, refuse, sendList, deliverList, type ErrandBook, type ErrandList, type Offer, type Step,
   type TOKENS, type VISITORS,
 } from './errands';
 
@@ -38,6 +38,7 @@ export function offersFor(book: ErrandBook, player: string): Offer[] {
 export function setOffer(book: ErrandBook, offer: Offer): Step {
   const parsed = offerSchema.safeParse(offer);
   if (!parsed.success) return refuse('bad-value');
+  if (!fitsList(offer.errands)) return refuse('bad-list');
   if (!book.players.some((p) => p.id === offer.player)) return refuse('no-player');
   const was = book.offers.find((o) => o.player === offer.player && o.deliverer === offer.deliverer);
   const others = book.offers.filter((o) => o !== was);

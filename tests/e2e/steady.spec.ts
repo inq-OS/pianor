@@ -1,7 +1,7 @@
 // Covers ft_1_77.AC5 (and AC3, AC6 on the screen).
 // A steady beat from the stand: a known tune sways, and the student plays it evenly at a pace of their own.
 import { type Page } from '@playwright/test';
-import { PACE_COLOURS } from '../../src/core/layout/beatLane';
+import { NOTE_COLOURS } from '../../src/core/layout/noteColours';
 import { expect, test } from './fixtures';
 import { clickButton, clickToolbar, expectNoErrors, openFromStand, openGame, playAtPace, playWithVirtualPiano, roundsKept, sceneButton, sceneTexts, waitForScene } from './helpers';
 
@@ -14,7 +14,7 @@ const shot = async (page: Page, name: string) => {
   await page.screenshot({ path: `${SHOTS}/${name}.png` });
 };
 
-type Note = { midi: number; tick: number };
+type Note = { midi: number; tick: number; dur: number; tieNext?: boolean };
 type View = {
   phase: string; sounds: string; step: { id: string }; percent: number;
   round: { tune: { notes: Note[]; tempoMap: { bpm: number }[] } };
@@ -25,9 +25,11 @@ type View = {
 };
 const snap = (page: Page) => page.evaluate((key) => {
   const v = window.__game.scene.getScene(key) as unknown as View;
+  // the tune is drawn by chance, and some hold a note over by a tie: that is no second key
+  const { notes } = v.round.tune, struck = notes.filter((n) => !notes.some((m) => m.tieNext && m.midi === n.midi && m.tick + m.dur === n.tick));
   return {
     phase: v.phase, step: v.step.id, playing: v.listenAlong?.isPlaying === true ? v.sounds : null, ended: v.ended, off: v.run.off, lateTick: v.run.notes.find((n) => n.side === 'late')?.tick, sides: v.run.notes.map((n) => n.side),
-    pace: Math.round((v.percent / 100) * v.round.tune.tempoMap[0]!.bpm), notes: v.round.tune.notes.map(({ midi, tick }) => ({ midi, tick })),
+    pace: Math.round((v.percent / 100) * v.round.tune.tempoMap[0]!.bpm), notes: struck.map((n) => ({ midi: n.midi, tick: n.tick, place: notes.indexOf(n) })),
     marks: v.children.getByName('roundMarks')?.list.map((o) => o.name).filter((n) => /^(gap|roundMark)/.test(n)) ?? [],
   };
 }, SCENE);
@@ -90,8 +92,8 @@ test.describe('A steady beat (ft_1_77)', () => {
     expect(over.marks).toEqual([]);
     expect(await kept(page)).toMatchObject({ cleared: [], row: 0, rounds: 3 });
     // the note that came late is told on the staff too, once it is over
-    const lateAt = notes.findIndex((n) => n.tick === over.lateTick);
-    expect(await page.evaluate(([key, i]) => (window.__game.scene.getScene(key) as unknown as { session: { staffView: { noteColourOf(i: number): number } } }).session.staffView.noteColourOf(i), [SCENE, lateAt] as const)).toBe(PACE_COLOURS.far);
+    const lateAt = notes.find((n) => n.tick === over.lateTick)!.place;
+    expect(await page.evaluate(([key, i]) => (window.__game.scene.getScene(key) as unknown as { session: { staffView: { noteColourOf(i: number): number } } }).session.staffView.noteColourOf(i), [SCENE, lateAt] as const)).toBe(NOTE_COLOURS.standard.mistimedWorst);
     const steps = new Set(notes.map((n) => n.tick)).size;
     expect(await roundsKept(page)).toEqual([{ kind: 'steady', step: 'beats', of: steps, right: steps - over.off, wrong: 0, counted: false }]);
     await shot(page, '4-stopped');
@@ -136,8 +138,9 @@ test.describe('A steady beat (ft_1_77)', () => {
     const { step, notes } = await snap(page);
     expect(step).toBe('hands');
     await shot(page, '5-hands');
-    // one note a little late, which this step lets off
-    await playAtPace(page, notes, 600, { [notes.length - 1]: 0.22 });
+    // the last place a little late, all its keys together, which this step lets off in a tune of seven places or more
+    const last = notes.at(-1)!.tick, lets = new Set(notes.map((n) => n.tick)).size >= 7;
+    await playAtPace(page, notes, 600, Object.fromEntries(notes.flatMap((n, i) => (lets && n.tick === last ? [[i, 0.22]] : []))));
     await expect.poll(() => snap(page).then((s) => [s.phase, s.ended?.row])).toEqual(['over', 3]);
     expect((await kept(page)).cleared).toContain('hands');
     await shot(page, '6-hands-over');
@@ -167,7 +170,7 @@ test.describe('A steady beat (ft_1_77)', () => {
   });
 
   for (const lang of ['en', 'et'] as const) {
-    test(`ft_1_77.AC6 the teacher finds its switch and what each switch of the page does, in ${lang}`, async ({ page }) => {
+    test(`ft_1_77.AC6 ft_1_91.AC6 ft_1_96.AC6 the teacher finds its switch and what each switch of the page does, in ${lang}`, async ({ page }) => {
       const errors = await openGame(page, '?device=virtual', lang);
       await page.evaluate(() => { window.__game.scene.stop('menu'); window.__game.scene.start('teacherGate'); });
       await waitForScene(page, 'teacherGate');
@@ -177,12 +180,15 @@ test.describe('A steady beat (ft_1_77)', () => {
       await page.evaluate(() => { const player = window.__game.registry.get('context').profiles.profile.id; window.__game.scene.stop('teacher'); window.__game.scene.start('teacherLearnHelp', { player }); });
       await waitForScene(page, 'teacherLearnHelp');
       await page.waitForFunction(() => (window.__game.scene.getScene('teacherLearnHelp') as unknown as { learnHelp: unknown }).learnHelp !== null);
-      // a note with no room for it is left out: all four stand, on the 1920x1080 screen where a line is shortest
+      // a note with no room for it is left out: each stands, on the 1920x1080 screen where a line is shortest
       const ends = lang === 'en' ? ['another key.', 'finds its end.', 'minor, or back.', 'it evenly.'] : ['helistikus.', 'leiab lõpu.', 'või tagasi.', 'ühtlaselt.'];
       // the stand's page, wherever the pages before it leave it
       const next = lang === 'en' ? 'Next' : 'Järgmine';
       while (!(await sceneTexts(page, 'teacherLearnHelp')).join(' ').includes(ends[0]!)) await clickButton(page, 'teacherLearnHelp', await sceneButton(page, 'teacherLearnHelp', next));
-      for (const end of ends) await expect.poll(() => sceneTexts(page, 'teacherLearnHelp').then((all) => all.join(' '))).toContain(end);
+      for (const end of ends.slice(0, 3)) await expect.poll(() => sceneTexts(page, 'teacherLearnHelp').then((all) => all.join(' '))).toContain(end);
+      // how a tune is played is on a page of its own after them
+      await clickButton(page, 'teacherLearnHelp', await sceneButton(page, 'teacherLearnHelp', next));
+      for (const end of [ends[3]!, ...(lang === 'en' ? ['holds it slow.', 'dots ask.'] : ['selle aeglasena.', 'punktid näitavad.'])]) await expect.poll(() => sceneTexts(page, 'teacherLearnHelp').then((all) => all.join(' '))).toContain(end);
       await shot(page, `teacher-${lang}`);
       expectNoErrors(errors);
     });

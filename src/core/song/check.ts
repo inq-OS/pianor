@@ -1,4 +1,5 @@
 import { formatIssues } from '../issues.ts';
+import { modeOf, sameKey } from '../chart/key.ts';
 import type { Diagnostic } from '../piece/diagnostics.ts';
 import type { PieceFacts } from './resolve.ts';
 import { piecesInTwoSongs, songSchema, walkSong, type Song, type SongKey, type SongNode, type SongValues } from './schema.ts';
@@ -9,7 +10,7 @@ export interface SongCheck {
   diagnostics: Diagnostic[];
 }
 
-const keyName = (k: SongKey) => `${k.fifths >= 0 ? `${k.fifths} sharp(s)` : `${-k.fifths} flat(s)`} ${k.mode}`;
+const keyName = (k: SongKey) => `${k.fifths >= 0 ? `${k.fifths} sharp(s)` : `${-k.fifths} flat(s)`} ${modeOf(k)}`;
 
 /**
  * Check one song file (ft_1_36 rule 14, AC5): the schema and the tree's rules, every piece found, and every piece that
@@ -48,7 +49,7 @@ export function checkSong(input: { file: string; text: string }, facts: (pieceId
       }
       const whose = (set: unknown) => (set === undefined ? 'the tempo it follows is' : 'its own tempo is');
       if (piece.bpm !== values.bpm) error(`${where(node)}: piece "${node.piece}" is written at ${piece.bpm} BPM and ${whose(node.bpm)} ${values.bpm}`);
-      if (piece.key.fifths !== values.key.fifths || piece.key.mode !== values.key.mode) {
+      if (!sameKey(piece.key, values.key)) {
         error(`${where(node)}: piece "${node.piece}" is written in ${keyName(piece.key)} and ${node.key === undefined ? 'the key it follows is' : 'its own key is'} ${keyName(values.key)}`);
       }
     }

@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { PARTS, partPieceId } from '../../src/core/band/tune';
+import { BOTHS, PARTS, partPieceId } from '../../src/core/band/tune';
 import { BAND_DIR, checkBandTune, listBandTunes } from '../../tools/piece/band';
 import { readCheckInputs } from '../../tools/analysis/autoplayInputs';
 import { loadLevelsFile } from '../../tools/piece/levels';
@@ -11,10 +11,10 @@ import { loadLevelsFile } from '../../tools/piece/levels';
 const { levels } = loadLevelsFile('content/curriculum/levels.json');
 
 describe('the tunes of the band', () => {
-  it.each(listBandTunes())('ft_1_83.AC2 %s has all its parts, and no two of them clash', (id) => {
+  it.each(listBandTunes())('ft_1_83.AC2 %s has all its parts and its tune with the chords, and no two of them clash', (id) => {
     const { pieces, diagnostics } = checkBandTune(BAND_DIR, id, levels);
     expect(diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
-    expect(pieces.map((p) => p.meta.id)).toEqual(PARTS.map((part) => partPieceId(id, part)));
+    expect(pieces.map((p) => p.meta.id)).toEqual([...PARTS, ...BOTHS].map((part) => partPieceId(id, part)));
     // it goes round and round, so it is short (a pick-up aside)
     const { bars: all } = pieces[0]!.chart, length = (bar: (typeof all)[number]) => bar.endTick - bar.startTick;
     const bars = all.length - (length(all[0]!) < length(all[1]!) ? 1 : 0);

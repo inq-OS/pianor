@@ -4,7 +4,8 @@
  * writer's hand and keyboard, not progress; it is cheap to move later. Pure: storage is in the caller.
  */
 
-import type { TakeGrid } from './recordTake';
+import type { WheelChanges } from './mouse';
+import { TAKE_PERCENTS, type TakeGrid, type TakePercent } from './recordTake';
 
 /** Version of the stored record; a change needs a migration step here. */
 export const ENTRY_PREFS_VERSION = 1;
@@ -32,6 +33,22 @@ export interface EntryPrefs {
   readonly askOnNew?: boolean;
   /** The click sounds while a take runs (ft_1_02f.AC9). Optional and additive: absent reads as on. */
   readonly takeClick?: boolean;
+  /** How loud that click is (ft_1_02f.AC14), a place in `CLICK_LEVELS`. Optional and additive: absent reads as the loudest, as before. */
+  readonly takeClickLevel?: ClickLevel;
+  /** The tempo a take is played at, in percent of the piece's (ft_1_02f.AC12). Optional and additive: absent reads as 100. */
+  readonly takePercent?: TakePercent;
+  /** What the plain wheel changes on a note (ft_1_02d.AC60). Optional and additive: absent reads as its pitch. */
+  readonly wheelChanges?: WheelChanges;
+}
+
+/** The click's loudness in a take, softest first: its share of the full click. `AX-3 provisional:` the shares. */
+export const CLICK_LEVELS = { soft: 0.25, middle: 0.5, loud: 1 } as const;
+export type ClickLevel = keyof typeof CLICK_LEVELS;
+
+/** The next loudness a press steps to: off, soft, middle, loud and off again. */
+export function nextClick(now: ClickLevel | 'off'): ClickLevel | 'off' {
+  const order = ['off', 'soft', 'middle', 'loud'] as const;
+  return order[(order.indexOf(now) + 1) % order.length]!;
 }
 
 export type WriteMode = 'off' | 'step' | 'played';
@@ -57,6 +74,8 @@ export function serializeEntryPrefs(prefs: EntryPrefs): string {
     schemaVersion: prefs.schemaVersion, shortTapEighth: prefs.shortTapEighth, ...(prefs.vimKeys ? { vimKeys: true } : {}), ...(prefs.followPointer ? { followPointer: true } : {}),
     ...(prefs.writeMode && prefs.writeMode !== 'step' ? { writeMode: prefs.writeMode } : {}), ...(prefs.takeGrid && prefs.takeGrid !== 'eighth' ? { takeGrid: prefs.takeGrid } : {}),
     ...(prefs.askOnNew === false ? { askOnNew: false } : {}), ...(prefs.takeClick === false ? { takeClick: false } : {}),
+    ...(prefs.takeClickLevel && prefs.takeClickLevel !== 'loud' ? { takeClickLevel: prefs.takeClickLevel } : {}), ...(prefs.takePercent && prefs.takePercent !== 100 ? { takePercent: prefs.takePercent } : {}),
+    ...(prefs.wheelChanges === 'length' ? { wheelChanges: 'length' as const } : {}),
   });
 }
 
@@ -73,7 +92,7 @@ export function parseEntryPrefs(text: string | null): EntryPrefs {
     return DEFAULT_ENTRY_PREFS;
   }
   if (typeof value !== 'object' || value === null) return DEFAULT_ENTRY_PREFS;
-  const { schemaVersion, shortTapEighth, vimKeys, followPointer, writeMode, takeGrid, askOnNew, takeClick } = value as Record<string, unknown>;
+  const { schemaVersion, shortTapEighth, vimKeys, followPointer, writeMode, takeGrid, askOnNew, takeClick, takeClickLevel, takePercent, wheelChanges } = value as Record<string, unknown>;
   if (schemaVersion !== ENTRY_PREFS_VERSION || typeof shortTapEighth !== 'boolean') return DEFAULT_ENTRY_PREFS;
   // a mistyped optional field reads as its default and never spoils the settings beside it
   return {
@@ -81,5 +100,8 @@ export function parseEntryPrefs(text: string | null): EntryPrefs {
     ...(WRITE_MODES.includes(writeMode as WriteMode) && writeMode !== 'step' ? { writeMode: writeMode as WriteMode } : {}),
     ...(TAKE_GRIDS.includes(takeGrid as TakeGrid) && takeGrid !== 'eighth' ? { takeGrid: takeGrid as TakeGrid } : {}),
     ...(askOnNew === false ? { askOnNew: false } : {}), ...(takeClick === false ? { takeClick: false } : {}),
+    ...(takeClickLevel === 'soft' || takeClickLevel === 'middle' ? { takeClickLevel } : {}),
+    ...(TAKE_PERCENTS.includes(takePercent as TakePercent) && takePercent !== 100 ? { takePercent: takePercent as TakePercent } : {}),
+    ...(wheelChanges === 'length' ? { wheelChanges } : {}),
   };
 }

@@ -1,7 +1,7 @@
-import type { PianoSound } from '../../io/audio';
+import type { BandPlayerSound } from '../../io/audio';
 
 /** An instrument of the band, as the players that keep the beat use it. */
-export type Instrument = Pick<PianoSound, 'noteOn' | 'noteOff' | 'allNotesOff'>;
+export type Instrument = BandPlayerSound;
 
 /** How far ahead notes are handed to the instruments, and how often: a main thread held up for less than this is never heard. */
 export const LOOKAHEAD_MS = 300;

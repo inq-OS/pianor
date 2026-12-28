@@ -5,7 +5,7 @@ import littleSteps from '../../../tests/golden/little-steps.chart.json';
 import { chartWith } from '../../../tests/helpers/charts';
 import { chartSchema, sliceChart } from '../chart';
 import { layoutStaff } from './staff';
-import { DEFAULT_STAFF_SETTINGS, READABLE_STAFF_SPACE, followOf, layoutForSettings, layoutSection, staffSettingsSchema, type StaffSettings } from './staffSettings';
+import { DEFAULT_STAFF_SETTINGS, READABLE_STAFF_SPACE, followOf, layoutForSettings, layoutOnPaper, layoutOverFoot, layoutWholeOnPaper, layoutSection, staffSettingsSchema, type StaffSettings } from './staffSettings';
 
 /** The practice screen's staff area at 1366x768 (the window minus 52 art pixels of bars at 4x). */
 const LAPTOP = { width: 1366, height: 768 - 52 * 4 };
@@ -136,5 +136,57 @@ describe('ft_0_16.AC15 when the sheet follows the play', () => {
     expect(followOf({ ...DEFAULT_STAFF_SETTINGS, follow: 'hidden' })).toEqual({ mode: 'hidden' });
     for (const lines of [1, 2, 3] as const) expect(followOf({ ...DEFAULT_STAFF_SETTINGS, follow: lines })).toEqual({ mode: 'ahead', lines });
     expect(staffSettingsSchema.safeParse({ lines: 2, barsPerLine: 'auto', follow: 4 }).success).toBe(false);
+  });
+});
+
+describe('ft_1_39.AC12 a lesson\'s staff stays on its paper', () => {
+  const settings: StaffSettings = { lines: 'all', barsPerLine: 'auto' }, options = { viewport: { width: 1280, height: 330 }, minStaffSpace: 12 };
+  const long = chartWith(Array.from({ length: 64 }, (_, i) => ({ tick: i * 480, dur: 480, midi: [60, 62, 64, 65, 67][i % 5]! })));
+
+  it('turns pages only when all the lines do not fit', () => {
+    expect(layoutForSettings(long, options, settings).fits).toBe(false);
+    // whatever number of lines the player has set
+    for (const lines of [2, 3, 4, 'all'] as const) {
+      const paged = layoutOnPaper(long, options, { ...settings, lines });
+      expect([paged.fits, paged.pageCount > 1], String(lines)).toEqual([true, true]);
+    }
+    const room = { viewport: LAPTOP };
+    expect(layoutOnPaper(steps, room, settings)).toEqual(layoutForSettings(steps, room, settings));
+  });
+
+  it('ft_1_39.AC15 a tune to find a place in is all on its paper, whatever lines the player likes', () => {
+    const tune = (count: number) => chartWith(Array.from({ length: count * 4 }, (_, i) => ({ tick: i * 480, dur: 480, midi: 60 + (i % 3) * 2 })));
+    for (const viewport of [{ width: 1900, height: 700 }, { width: 1260, height: 520 }]) for (const lines of [1, 2, 'all'] as const) for (const count of [3, 5, 6, 7]) {
+      const whole = layoutWholeOnPaper(tune(count), { viewport, maxStaffSpace: 40, minStaffSpace: 6 }, { lines, barsPerLine: 'auto' });
+      expect([whole.fits, whole.pageCount, whole.systems.reduce((sum, line) => sum + line.barCount, 0)], `${count} bars, ${lines} lines, ${viewport.width}`).toEqual([true, 1, count]);
+    }
+  });
+
+  it('a phrase of five bars on a low paper goes on one line, where its notes are bigger; one of four stays as it was', () => {
+    const settings: StaffSettings = { lines: 2, barsPerLine: 'auto' }, options = { viewport: { width: 1900, height: 420 }, maxStaffSpace: 40, minStaffSpace: 6 };
+    const bars = (count: number) => chartWith(Array.from({ length: count * 4 }, (_, i) => ({ tick: i * 480, dur: 480, midi: 60 + (i % 3) * 2 })));
+    const five = layoutOnPaper(bars(5), options, settings);
+    expect(five.systems).toHaveLength(1);
+    expect(five.staffSpace).toBeGreaterThan(layoutForSettings(bars(5), options, settings).staffSpace);
+    expect(layoutOnPaper(bars(4), options, settings)).toEqual(layoutForSettings(bars(4), options, settings));
+  });
+});
+
+describe('a staff over what stands at the foot of its paper', () => {
+  const paper = { width: 1920, height: 540 }, foot = 190;
+  const lay = (height: number) => layoutOnPaper(steps, { viewport: { ...paper, height } }, DEFAULT_STAFF_SETTINGS);
+  const past = (layout: ReturnType<typeof lay>) => layout.systems.at(-1)!.cursorTipY + foot - paper.height;
+
+  it('ft_1_39.AC23 leaves the foot free and keeps the notes as big as the rest of the paper holds', () => {
+    const layout = layoutOverFoot(lay, paper.height, past, 8);
+    expect(past(lay(paper.height))).toBeGreaterThan(0);
+    expect(past(layout)).toBeLessThanOrEqual(0);
+    expect(layout.height).toBe(paper.height);
+    // no more is given up than the foot itself takes
+    expect(layout.staffSpace).toBeGreaterThanOrEqual(lay(paper.height - foot).staffSpace);
+  });
+
+  it('is left as it is where the foot is free already', () => {
+    expect(layoutOverFoot(lay, paper.height, () => 0, 8)).toEqual(lay(paper.height));
   });
 });

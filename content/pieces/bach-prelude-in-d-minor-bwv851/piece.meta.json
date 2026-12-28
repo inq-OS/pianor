@@ -1,0 +1,71 @@
+{
+  "id": "bach-prelude-in-d-minor-bwv851",
+  "title": "Prelude in D minor",
+  "titles": {
+    "et": "Prelüüd d-moll"
+  },
+  "composer": "J. S. Bach",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Rolling",
+      "bars": [
+        1,
+        6
+      ]
+    },
+    {
+      "name": "In the low keys",
+      "bars": [
+        7,
+        11
+      ]
+    },
+    {
+      "name": "Climbing back",
+      "bars": [
+        12,
+        15
+      ]
+    },
+    {
+      "name": "Over one long note",
+      "bars": [
+        16,
+        20
+      ]
+    },
+    {
+      "name": "Falling through the dark",
+      "bars": [
+        21,
+        26
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "d-minor",
+    "four-four",
+    "triplets",
+    "broken-chords",
+    "fast",
+    "two-hands"
+  ],
+  "source": "Johann Sebastian Bach (1685-1750), The Well-Tempered Clavier, Book I (1722), Prelude No. 6, BWV 851, public domain; from the public-domain typesetting of the Mutopia Project (BachJS/BWV851/bwv851a, after Breitkopf & Härtel 1866), converted by our own script and equal note for note to its MIDI file; the finger numbers ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "format": "musicxml",
+      "file": "bach-prelude-in-d-minor-bwv851.xml"
+    }
+  }
+}

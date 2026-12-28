@@ -171,4 +171,17 @@ describe('the piano and the click by themselves (ft_0_07.AC6, AC7)', () => {
     piano.attachKeyboard(null);
     expect(CLICK_FROM.keyboard).toBe(false);
   });
+
+  it('ft_1_81.AC22 tells the band when the game\'s notes leave the keyboard, by another choice of sound or by the keyboard going', async () => {
+    const { piano } = setup({ sound: 'auto' });
+    let left = 0;
+    piano.leavesKeyboard = () => { left++; };
+    piano.attachKeyboard(new FakeOut(), EZ220_PROFILE);
+    expect(left).toBe(0);
+    await piano.setSound('light');
+    expect(left).toBe(1);
+    await piano.setSound('auto');
+    piano.attachKeyboard(null);
+    expect(left).toBe(2);
+  });
 });

@@ -110,7 +110,7 @@ describe('TempoMode: the following clock (core_01.AC12)', () => {
     expect(rights(mode.handle(on(60, 9000)))).toHaveLength(1);
   });
 
-  it('core_01.AC12 the tempo leans toward the pace played, a quarter of the way at each note', () => {
+  it('core_01.AC12 the tempo leans toward the pace played, a share of the way at each note', () => {
     const { transport, mode } = following();
     // 10% slower than set: gaps of 550 ms
     mode.handle(on(62, 1550));
@@ -121,6 +121,30 @@ describe('TempoMode: the following clock (core_01.AC12)', () => {
     expect(third.timing!.errorMs).toBeGreaterThan(0);
     expect(third.timing!.errorMs).toBeLessThan(50);
     expect(third.timing!.verdict).toBe('on-time');
+  });
+
+  it('core_01.AC12 one sixteenth a little short moves the tempo by its share of a beat, so the long note after it is on time', () => {
+    const sixteenths = chartWith([...[60, 62, 64, 65].map((midi, i) => ({ tick: i * 120, dur: 120, midi })), { tick: 480, dur: 960, midi: 67 }, { tick: 1440, dur: 480, midi: 69 }]);
+    const { transport, mode } = following(DEFAULT_FOLLOW_RULES, sixteenths);
+    [62, 64].forEach((midi, i) => mode.handle(on(midi, 1125 + i * 125)));
+    // 40 ms early, then the long note where it belongs
+    mode.handle(on(65, 1335));
+    expect(transport.rate).toBeLessThan(1.05);
+    mode.handle(on(67, 1500));
+    expect(Math.abs(rights(mode.handle(on(69, 2500)))[0]!.timing!.errorMs)).toBeLessThan(25);
+  });
+
+  it('core_01.AC12 a swing piece played at the set tempo keeps it, its eighths swung or even, and the notes on the beat stay on time', () => {
+    const swing = { ...chartWith([...Array.from({ length: 16 }, (_, i) => ({ tick: i * 240, dur: 240, midi: 60 + (i % 8) })), { tick: 3840, dur: 960, midi: 72 }, { tick: 4800, dur: 960, midi: 74 }]), swing: true as const };
+    for (const swung of [true, false]) {
+      const { transport, mode } = following(DEFAULT_FOLLOW_RULES, swing);
+      swing.notes.slice(1).forEach((note) => {
+        const offBeat = note.tick % 480 === 240 && swung ? BEAT / 6 : 0; // two to one: a sixth of a beat after the middle
+        const [judged] = rights(mode.handle(on(note.midi, 1000 + (note.tick / 480) * BEAT + offBeat)));
+        expect(Math.abs(judged!.timing!.errorMs), `${swung ? 'swung' : 'even'}, tick ${note.tick}`).toBeLessThan(1);
+        expect(transport.rate).toBeCloseTo(1, 6);
+      });
+    }
   });
 
   it('core_01.AC12 the tempo stays inside the band, and a gap that was waited in does not move it', () => {
@@ -135,6 +159,19 @@ describe('TempoMode: the following clock (core_01.AC12)', () => {
     mode.advance(at + 5000);
     mode.handle(on(mode.getState().awaiting.map((i) => melody.notes[i]!.midi)[0]!, at + 5000));
     expect(transport.rate).toBe(before);
+  });
+
+  it('core_01.AC12 a fast repeated key is a new press though the clock has slowed for the notes before it', () => {
+    // four quarters, then one key twice, a triplet eighth (167 ms) apart: a second press after 70 ms is early, not a key sent twice
+    const repeat = chartWith([...[60, 62, 64, 65].map((midi, i) => ({ tick: i * 480, dur: 480, midi })), { tick: 1920, dur: 160, midi: 67 }, { tick: 2080, dur: 160, midi: 67 }]);
+    const { transport, mode } = following(DEFAULT_FOLLOW_RULES, repeat);
+    [62, 64, 65, 67].forEach((midi, i) => {
+      mode.advance(1000 + (i + 1) * 640);
+      mode.handle(on(midi, 1000 + (i + 1) * 640));
+    });
+    expect(transport.rate).toBeLessThan(0.87);
+    mode.handle({ ...on(67, 3620), kind: 'off', velocity: 0 });
+    expect(rights(mode.handle(on(67, 3630)))).toHaveLength(1);
   });
 
   it('core_01.AC12 with a band of 0 the tempo is kept and only the waiting is left', () => {

@@ -42,6 +42,16 @@ The rules an agent or a check judges written music by ([core_25](../../features/
 22. **Rhythm agrees with the meter,** or goes against it on purpose and says so by doing it again. Long notes fall on beats; a single bar whose long note sits between beats in an even tune stumbles.
 23. **The odd one out.** When a bar or phrase comes back, or moves up or down as a sequence, and one note or one bar of the copy does not match, that is where a wrong note hides: practice, and the way editors find misprints.
 
+## Jazz and blues: colours, and the notes that must move
+
+Counted over 450 solos of the Weimar Jazz Database, 140 old standards of OpenEWLD and 38 early R&B songs of CoCoPops. A **long** note lasts a beat or more; it **steps off** when the next note lies one or two half steps away.
+
+24. **Half of a solo's notes lie outside the plain chord, and three in ten of a written tune's.** Ninths and thirteenths are 9 to 13% of a solo's notes over major and dominant chords, as many long ones, and most of those do not step off: they are colours, at home without a resolution. So is the major seventh over a major chord (6% of the long notes) and the fourth over a minor one (12 to 14%).
+25. **The fourth over a major chord is the note to avoid.** It passes freely (6% of a solo's notes) and is hardly ever held (under 1% of the long ones; in tunes 1.5%, and 91% of those step off). Over a dominant a solo holds it as often as the ninth; a written tune seldom does (3%), and half of those step off.
+26. **Rarely held:** the flat ninth over a major chord (0.1% of a tune's long notes), the major third over a minor one (0.2%), the major seventh over a dominant (0.8%), the flat ninth or thirteenth over a dominant that is not on its way to a minor chord (1%). Each must move by step.
+27. **Half steps into a chord note are the language:** 11% of the chord notes of a solo are reached from a half step below, 10% from above, 7% from both sides, one after the other. A note from outside the chord that goes on by a half step needs no other excuse.
+28. **The blues holds its flat third and flat seventh over major chords:** the flat third is as common as the major one (10% of the tune's notes each), 10% of the long notes, and four in five stay where they are. The flat fifth passes (0.4%, and most step off).
+
 ## What a style changes
 
 | Style | What it allows |
@@ -50,8 +60,13 @@ The rules an agent or a check judges written music by ([core_25](../../features/
 | Folk tunes | Ends off the home note, a flat seventh, old modes (the raised fourth or sixth, the flat second), a few notes only, odd phrase lengths. One line alone holds no harmony to clash with |
 | Romantic pieces | Long leaning notes on the beat, chromatic neighbours, chords borrowed from the minor, far keys, the tune inside or under the chords |
 | Waltz | Bass on one, chords on two and three; the tune may hold a rub over the whole bar if it then steps |
-| Jazz, manouche | Sevenths, ninths and thirteenths are at home and need no resolution; half steps into a chord note from below or above, flat thirds and fifths, notes between the beats, lines that end on the ninth or sixth. Still wrong: a long note a half step above a chord's third, fifth or root that neither moves nor returns, and a line that ignores the chords for bars |
+| Jazz, cool, bossa nova | Rules 24 to 27. Notes between the beats, lines that end on the ninth, the sixth or the major seventh. Still wrong: a long note a half step above a chord's third, fifth or root that neither moves nor returns, and a line that ignores the chords for bars |
+| Manouche, noir, tango | As jazz, and the minor chord at rest with its major seventh or its sixth (practice). Tango and choro are plainer: most of their chords have no more than a seventh |
+| Blues | Rule 28. One riff over two chords, unchanged or with its third lowered, is the style |
+| Ragtime, choro, musette | Half-step neighbours from below, and chords broken over a ninth: in Joplin 13% of the top notes lie outside the key, 47% of those pass or are neighbours. Notes held over the beat against an even bass. The end is a plain home chord (45 of 47 rags, 209 of 295 choros) |
+| Klezmer | Old modes: the flat second and, a step and a half over it, the major third (the flat second is 12% of notes and falls home 62% of the time), or the raised fourth; the leap of a step and a half between them is no fault. In the staff's minor key such a tune ends on the fifth or the fourth step, and is at home there |
+| Flamenco | The home chord is the major one on the fifth step of the staff's minor key; chords fall to it step by step (iv, III, II, I counted from it), and its flat second is at home (practice) |
 
 ## What we do not know
 
-No number was found for left-hand patterns, waltzes, old modes or manouche, and none for how much each fault bothers a listener. People without training hear plain wrong chords well and subtle ones hardly (Fitzroy and Sanders 2013), and trained pianists miss most small wrong notes that fit the harmony. The limits therefore wait for ratings by a teacher or a student ([core_25](../../features/core_25-judging-music.md) rule 8).
+No number was found for left-hand patterns, waltzes, tango, flamenco, musette or manouche, whose rows above rest on practice, and none for how much each fault bothers a listener. People without training hear plain wrong chords well and subtle ones hardly (Fitzroy and Sanders 2013), and trained pianists miss most small wrong notes that fit the harmony. The limits therefore wait for ratings by a teacher or a student ([core_25](../../features/core_25-judging-music.md) rule 8).

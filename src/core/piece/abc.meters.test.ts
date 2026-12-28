@@ -42,7 +42,7 @@ describe('a meter change inside a piece (core_09.AC78)', () => {
     expect(errors('c d\nM:3/4\ne f |]')).toEqual([expect.stringMatching(/meter change must stand at a bar line/)]);
     expect(errors('M:3/4\nc3 |]')[0]).toMatch(/the first meter goes in the header/);
     expect(errors('c4 |]\nM:3/4\n')).toEqual([expect.stringMatching(/needs music after it/)]);
-    expect(errors('c4 |\nM:5/4\nc4 c |]')[0]).toMatch(/meter "5\/4" is not supported/);
+    expect(errors('c4 |\nM:7/4\nc4 c3 |]')[0]).toMatch(/meter "7\/4" is not supported/);
   });
 
   it('core_09.AC78 a change to the meter already in force adds nothing', () => {

@@ -91,7 +91,7 @@ Check: untestable: a review rule for dependencies, checked against docs/dependen
 
 Thin engine, fat data (`docs/futureproofing.md` section 3, CLAUDE.md Architecture rules); each content file is parsed by its schema in a test.
 
-Check: `src/core/progression/modifiers.test.ts` "loads and validates the shipped table"; `src/core/exchange/tug.test.ts` "content/challenge/rules.json parses and holds the defaults"; `tools/piece/compile.test.ts` "builds every piece into <id>.chart.json that the game can load"
+Check: `src/core/progression/modifiers.test.ts` "loads and validates the shipped table"; `tools/piece/compile.test.ts` "builds every piece into <id>.chart.json that the game can load"
 
 ## d240
 
@@ -124,3 +124,11 @@ Check: `tests/e2e/studio.spec.ts` "ft_1_43.AC2 a lesson written in the studio pl
 Like a calibration table loaded from flash at boot: the code keeps the defaults, the record (schema version 1) keeps only what differs, and `applyTunables` writes it into the objects before any rule runs, skipping a value that is unknown, not a number or out of bounds. A tunable's field is read at call time and never copied into another constant at load, so every rule sees the value without passing it down. The sweep lists every exported capitals constant of numbers in `src/core` and `src/io` read-only, so nothing has to be added to a list for the page to show it; making one tunable is a `fieldsOf` block in `src/core/system/tunables.ts` with bounds, a note and read-only context. The keyboard's delay (`MIDI_LATENCY.lateMs`, 0 by default) is taken off real MIDI keys at the input. Because a tuned value is costly to lose, every save keeps the record it replaces in the browser and a copy on disk through the game's own server, and the record exports and imports as a file. A change is first tried live in the running game (the tabs hear it on a `BroadcastChannel`) and saved only on an answer; unanswered after 15 minutes and 60 seconds it reverts, so a wrong value is never kept by accident.
 
 Check: `src/core/system/system.test.ts` "ft_1_63.AC1 writes stored values in at start, reports the ones it refuses, and keeps the rest at the code value"
+
+## d383
+
+**Keri's weather is drawn by chance with the same odds all year, so no season favours one style of evening and music; the patterns of real past weather and the real weather are options a grown-up chooses.** Features: ft_1_14, ft_Y_14.
+
+`WEATHER_RULES.source` on the System config page: 0 the even draw, 1 the patterns by month out of open records (`npm run weather:climate` writes their table into the code), 2 the real weather, an experiment. A drawn day is the same on every computer. Only at 2 does the game go on the internet: it asks Open-Meteo once as it starts, with the place set there (the lighthouse's at first) to a tenth of a degree, so that it names no house, and nothing of the players, and without an answer within two seconds the even draw stands. The service is free for non-commercial use, which this game is; its data are CC BY 4.0 and none are kept or shipped, so no asset of the game has a non-commercial licence.
+
+Check: `src/core/sky/climate.test.ts` "ft_1_14.AC11 unless a grown-up chose otherwise, no month has more storms, rain or calm than another"; `src/io/weather/onlineWeather.test.ts` "ft_1_14.AC12 no internet, a refusal and a strange answer give no days and no error"

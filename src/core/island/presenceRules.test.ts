@@ -7,7 +7,7 @@ import { dayNumber } from '../curriculum/evaluate';
 import { Random } from '../random';
 import type { PresenceInput } from './presence';
 import {
-  DEFAULT_PRESENCE_RULES, TEACHER_ID, daysBetween, eligible, headsUpLine, headsUps, longestWait, meetCharacter, parsePresenceRules, presence, recordTug, teacherBoat, turnsUp,
+  DEFAULT_PRESENCE_RULES, TEACHER_ID, daysBetween, eligible, headsUpLine, headsUps, longestWait, meetCharacter, parsePresenceRules, presence, recordExchange, teacherBoat, turnsUp,
 } from './presenceRules';
 import type { WorldState } from './worldState';
 
@@ -18,7 +18,7 @@ const twoScenes: CharacterDef = { ...puuvaim, id: 'wanderer', scenes: ['knoll', 
 const empty: WorldState = { flags: [], items: [], met: {}, teacherVisits: [] };
 const noCurriculum: Curriculum = { base: 85, pieces: [], calendar: [] };
 const input = (over: Partial<PresenceInput> = {}): PresenceInput => ({
-  day: '1998-11-18', practiceMinutes: 100, practiceMinutesToday: 10, characters: [puuvaim], world: empty, curriculum: noCurriculum, statuses: [], cleanPlaysSinceLostTug: {}, ...over,
+  day: '1998-11-18', practiceMinutes: 100, practiceMinutesToday: 10, characters: [puuvaim], world: empty, curriculum: noCurriculum, statuses: [], ...over,
 });
 
 describe('the presence rules as content', () => {
@@ -28,27 +28,22 @@ describe('the presence rules as content', () => {
   });
 });
 
-describe('eligibility: met by practising, the cool-down counted in practice (ft_1_25.AC2, ft_1_25.AC3)', () => {
+describe('eligibility: met by practising (ft_1_25.AC2, ft_1_25.AC3)', () => {
   // ft_1_21.AC12
   it('needs the practice threshold, never time', () => {
-    expect(eligible(puuvaim, undefined, 29.9)).toBe(false);
-    expect(eligible(puuvaim, undefined, 30)).toBe(true);
+    expect(eligible(puuvaim, 29.9)).toBe(false);
+    expect(eligible(puuvaim, 30)).toBe(true);
   });
 
-  it('ft_1_25.AC3 after a lost tug stays away until the piece is played clean three more times, whatever the minutes', () => {
-    const world = recordTug(meetCharacter(empty, 'puuvaim', '1998-11-18'), 'puuvaim', { outcome: 'lost', level: 1, piece: 'puuvaim-1', at: '1998-11-18T16:00:00.000Z' });
-    const met = world.met['puuvaim'];
-    expect(eligible(puuvaim, met, 10_000, 2)).toBe(false);
-    expect(eligible(puuvaim, met, 10_000)).toBe(false);
-    expect(eligible(puuvaim, met, 100, 3)).toBe(true);
-    const day = '1998-11-19';
-    expect(presence(input({ day, world, characters: [{ ...puuvaim, meet: { ...puuvaim.meet, cooldownCleanPlays: 3 } }], cleanPlaysSinceLostTug: { puuvaim: 2 } }), { ...rules, maxDaysAway: 0 }).characters['puuvaim']!.where).toEqual({ at: 'away' });
-    expect(presence(input({ day, world, cleanPlaysSinceLostTug: { puuvaim: 3 } }), { ...rules, maxDaysAway: 0 }).characters['puuvaim']!.where.at).toBe('scene');
+  it('ft_1_25.AC3 one who won or lost an exchange stays as near as before, also in a save of a tug lost long ago', () => {
+    const met = meetCharacter(empty, 'puuvaim', '1998-11-18');
+    const old = { ...met, met: { puuvaim: { ...met.met['puuvaim']!, lastLostTug: { piece: 'puuvaim-1', at: '1998-11-18T16:00:00.000Z' } } } };
+    for (const world of [recordExchange(met, 'puuvaim', 'lost'), old]) expect(presence(input({ day: '1998-11-19', world }), { ...rules, maxDaysAway: 0 }).characters['puuvaim']!.where.at).toBe('scene');
   });
 
   it('ft_1_83.AC1 one who comes to hear the band stays away until that evening was played, and is met from the day after', () => {
     const guest = { ...puuvaim, id: 'guest', meet: { ...puuvaim.meet, evening: 'fisherman' } }, host = (evening: { on: string; playedOn?: string }) => ({ ...empty, band: { musicians: {}, evenings: { fisherman: evening } } });
-    const there = (world: typeof empty) => presence(input({ day: '1998-11-19', world, characters: [guest], cleanPlaysSinceLostTug: {} }), { ...rules, maxDaysAway: 0 }).characters['guest']!.where.at;
+    const there = (world: typeof empty) => presence(input({ day: '1998-11-19', world, characters: [guest], }), { ...rules, maxDaysAway: 0 }).characters['guest']!.where.at;
     expect(there(empty)).toBe('away');
     expect(there(host({ on: '1998-11-18' }))).toBe('away');
     expect(there(host({ on: '1998-11-18', playedOn: '1998-11-19' }))).toBe('away');
@@ -56,7 +51,7 @@ describe('eligibility: met by practising, the cool-down counted in practice (ft_
   });
 
   it('the teacher is never met this way: she comes by boat', () => {
-    expect(eligible(teacher, undefined, 10_000)).toBe(false);
+    expect(eligible(teacher, 10_000)).toBe(false);
   });
 });
 
@@ -195,14 +190,10 @@ describe('the world document records (ft_1_25.AC1)', () => {
     expect(empty.met).toEqual({});
   });
 
-  it('a won tug raises the best level, a lost one starts the cool-down, a left one changes nothing', () => {
-    const met = meetCharacter(empty, 'puuvaim', '1998-11-18');
-    const won = recordTug(met, 'puuvaim', { outcome: 'won', level: 2, piece: 'puuvaim-1', at: '1998-11-18T15:00:00.000Z' });
-    expect(won.met['puuvaim']!.tugs).toEqual({ won: 1, lost: 0, bestLevel: 2 });
-    expect(recordTug(won, 'puuvaim', { outcome: 'won', level: 1, piece: 'puuvaim-1', at: '1998-11-18T16:00:00.000Z' }).met['puuvaim']!.tugs.bestLevel).toBe(2);
-    const lost = recordTug(won, 'puuvaim', { outcome: 'lost', level: 3, piece: 'puuvaim-1', at: '1998-11-18T17:00:00.000Z' });
-    expect(lost.met['puuvaim']).toMatchObject({ tugs: { won: 1, lost: 1, bestLevel: 2 }, lastLostTug: { piece: 'puuvaim-1', at: '1998-11-18T17:00:00.000Z' } });
-    expect(recordTug(lost, 'puuvaim', { outcome: 'left', level: 3, piece: 'puuvaim-1', at: '1998-11-18T18:00:00.000Z' })).toBe(lost);
-    expect(() => recordTug(empty, 'puuvaim', { outcome: 'won', level: 1, piece: 'puuvaim-1', at: '1998-11-18T10:00:00.000Z' })).toThrow(RangeError);
+  it('an exchange won or lost is counted, and only with one who was met', () => {
+    const won = recordExchange(meetCharacter(empty, 'puuvaim', '1998-11-18'), 'puuvaim', 'won');
+    expect(won.met['puuvaim']!.tugs).toEqual({ won: 1, lost: 0, bestLevel: 0 });
+    expect(recordExchange(won, 'puuvaim', 'lost').met['puuvaim']!.tugs).toEqual({ won: 1, lost: 1, bestLevel: 0 });
+    expect(() => recordExchange(empty, 'puuvaim', 'won')).toThrow(RangeError);
   });
 });

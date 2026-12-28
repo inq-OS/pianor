@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 2,
+  "id": "sequences",
+  "version": 1,
+  "topic": "N3",
+  "needs": ["B7", "F1"],
+  "encompasses": [{"from": "N3", "to": "F1", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [60, 62, 64, 62, 64, 65, 64, 65, 67], "marks": [{"from": 0, "to": 2, "kind": "motif"}, {"from": 3, "to": 5, "kind": "sequence"}, {"from": 6, "to": 8, "kind": "sequence"}], "names": "C4 D4 E4 D4 E4 F4 E4 F4 G4", "measure": "three"}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.sequence.pitfall"},
+      {"type": "staff", "notes": [67, 65, 64, 65, 64, 62], "marks": [{"from": 0, "to": 2, "kind": "motif"}, {"from": 3, "to": 5, "kind": "sequence"}], "names": "G4 F4 E4 F4 E4 D4", "measure": "three"},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "id": "skip", "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.sequence.skip"},
+      {"type": "staff", "notes": [60, 64, 62, 64, 67, 65], "marks": [{"from": 0, "to": 2, "kind": "motif"}, {"from": 3, "to": 5, "kind": "sequence"}], "names": "C4 E4 D4 E4 G4 F4", "measure": "three"},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "sequence"}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [64, 67, 65, 62, 65, 64, 60, 64, 62], "marks": [], "names": "E4 G4 F4 D4 F4 E4 C4 E4 D4", "measure": "three"},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "sequence"}, "count": 8}
+    ] }
+  ]
+}

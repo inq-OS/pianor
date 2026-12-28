@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import handsTogether from '../../../tests/golden/hands-together.chart.json';
 import { chartWith } from '../../../tests/helpers/charts';
 import { chartSchema } from '../chart';
-import { COLOUR_STAFF, fadePlace, markPlace, noteBubbles, placeOfNote, printedStems, staffStripes, tintBands } from './colourStaff';
+import { beatSide, COLOUR_STAFF, fadePlace, markPlace, noteBubbles, placeOfNote, printedStems, staffStripes, tintBands } from './colourStaff';
 import { layoutStaff } from './staff';
 
 const view = { viewport: { width: 1366, height: 768 } };
@@ -18,6 +18,14 @@ describe('the young player\'s colour staff (ft_1_61 rule 10)', () => {
       expect([b.x, b.y]).toEqual([tune.notes[slot]!.x, tune.notes[slot]!.y]);
       expect(b.r).toBeCloseTo(COLOUR_STAFF.bubble * tune.staffSpace);
     });
+  });
+
+  it('ft_1_61.AC30 a note in time with a click says which side of the beat its key came, or that it was missed', () => {
+    expect(beatSide({ verdict: 'early' }, false)).toBe('early');
+    expect(beatSide({ verdict: 'late' }, false)).toBe('late');
+    expect(beatSide({ verdict: 'on-time' }, false)).toBeNull();
+    expect(beatSide(null, true)).toBe('missed');
+    expect(beatSide(null, false)).toBeNull();
   });
 
   it('ft_1_61.AC10 tints the lines and spaces of a treble staff E on the bottom line to F on the top, one band each, touching', () => {
@@ -130,10 +138,8 @@ describe('the young player\'s colour staff (ft_1_61 rule 10)', () => {
 
   it('ft_1_61.AC21 a note that fills its bar stands at the start of its stripe, not in the middle of the bar', () => {
     const chart = chartWith([{ tick: 0, dur: 1920, midi: 60 }]);
-    const layout = layoutStaff(chart, { ...view, fullNotesAtStart: true });
+    const layout = layoutStaff(chart, view);
     const [whole] = layout.notes;
-    const plain = layoutStaff(chart, view).notes[0]!;
-    expect(whole!.x).toBeLessThan(plain.x);
     expect(staffStripes(layout, chart).get(whole!.index)!.x1).toBe(whole!.x);
   });
 });

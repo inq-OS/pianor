@@ -1,0 +1,127 @@
+{
+  "id": "beethoven-minuet-op49-no2",
+  "title": "Minuet from the Sonatina in G",
+  "titles": {
+    "et": "Menuett sonatiinist G-duur"
+  },
+  "composer": "Ludwig van Beethoven",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The tune",
+      "bars": [
+        0,
+        8
+      ]
+    },
+    {
+      "name": "A sigh",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "The tune, higher",
+      "bars": [
+        13,
+        20
+      ]
+    },
+    {
+      "name": "Scales in both hands",
+      "bars": [
+        21,
+        27
+      ]
+    },
+    {
+      "name": "In D",
+      "bars": [
+        28,
+        35
+      ]
+    },
+    {
+      "name": "Up the keys",
+      "bars": [
+        36,
+        47
+      ]
+    },
+    {
+      "name": "The tune again",
+      "bars": [
+        48,
+        55
+      ]
+    },
+    {
+      "name": "A sigh, and higher",
+      "bars": [
+        56,
+        67
+      ]
+    },
+    {
+      "name": "Trumpets in C",
+      "bars": [
+        68,
+        75
+      ]
+    },
+    {
+      "name": "Trumpets again",
+      "bars": [
+        76,
+        87
+      ]
+    },
+    {
+      "name": "The tune comes back",
+      "bars": [
+        88,
+        95
+      ]
+    },
+    {
+      "name": "A sigh, and higher once more",
+      "bars": [
+        96,
+        107
+      ]
+    },
+    {
+      "name": "Goodbye",
+      "bars": [
+        108,
+        120
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "g-major",
+    "three-four",
+    "dotted-eighth",
+    "scales",
+    "key-change",
+    "two-hands"
+  ],
+  "source": "Ludwig van Beethoven (1770-1827), Piano Sonata Op. 49 No. 2 (about 1796), second movement, Tempo di Menuetto, public domain; from the public-domain typesetting of the Mutopia Project (BeethovenLv/O49/LVB_Sonate_49no2_2, after Breitkopf & Härtel 1862-1865), converted by our own script and equal note for note to its MIDI file; the loud and soft marks partly ours; the finger numbers ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "format": "musicxml",
+      "file": "beethoven-minuet-op49-no2.xml"
+    }
+  }
+}

@@ -1,8 +1,10 @@
+import { TRAINER_LIVES } from '../core/trainer/lives';
+import { awaitedKeys, keyPlanOf, octavesOff, plannedKey } from '../core/piano/standIn';
 import { keyName } from '../core/editor/key';
 import type { WrongReason } from '../core/judge/types';
 import { layoutForSettings } from '../core/layout/staffSettings';
 import { staffSpaceLimits } from '../core/layout/canvasSize';
-import { SHAPE_LIVES, ShapeRound, shapeChart, type ShapeChoice } from '../core/trainer/shapeTrainer';
+import { ShapeRound, shapeChart, type ShapeChoice } from '../core/trainer/shapeTrainer';
 import { playedMark } from '../core/layout/playedMark';
 import { noteLabel } from '../core/text/noteName';
 import { roundResultLine } from '../core/trainer/trainerResult';
@@ -14,6 +16,7 @@ import { displayText } from '../core/text/language';
 import { t } from '../core/text/strings';
 import { CANCELLED, openOverlay, startScene } from './scenes';
 import { contextOf } from './context';
+import { ExerciseLight } from './young/ExerciseLight';
 import { RoundEvidence } from './trainerEvidence';
 import { SessionKeeper } from './trainerSessionKeeper';
 import { C } from './ui/pixel/palette';
@@ -23,6 +26,8 @@ import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { StaffView } from './ui/staff/StaffView';
 import { watchKeyBash } from './practice/bashDoor';
 import { markTipFor } from './markTip';
+import { watchPianoShift } from './pianoShift';
+import { PIANO_SHIFT } from '../core/piano/shiftWatch';
 import { createQueue, drillItems, dueCount, ItemTally, nextInDrill, type DrillQueue, type PracticeRecord } from '../core/trainer/practiceRecord';
 import { shapeItem, shapeOfItem } from '../core/trainer/trainerItems';
 import { dayString } from '../io/teacher/teacherDesk';
@@ -31,11 +36,11 @@ import { dayString } from '../io/teacher/teacherDesk';
 const dayOf = (iso: string): string => dayString(new Date(iso));
 
 /** The line under the hearts: the switcher's key, or the round's result (a wrong key is shown on the staff, d312). */
+/** A tip's plate stands between the hearts and the paper, clear of both, in the place of the key's name. */
+const TIP_Y = 22;
 const WORDS_Y = 26;
 /** The staff starts under the hearts and the words, in art pixels, and fills the rest of the main area. */
 const STAFF_TOP = 36;
-/** A wrong key flashes the awaited notes this long (ms of wall time). */
-const WRONG_FLASH_MS = 400;
 /** After a round ends a key starts the next one, but not the key that ended it (ms of wall time). */
 const AGAIN_PAUSE_MS = 1000;
 /** The live chord name of the keys held (slice D): at the left, level with the words; a new level at the right. */
@@ -52,7 +57,7 @@ export interface ShapeTrainerData {
 
 /**
  * Play a scale or a chord (ft_1_29 slice A): a key, a shape (the scale up and down, or the triad) and a hand, drawn on the
- * staff and played in Wait mode. Three lives; a wrong key costs one, flashes the awaited note and puts the names on the
+ * staff and played in Wait mode. Three lives; a wrong key costs one, stands red beside the awaited note and puts the names on the
  * notes (ft_0_17.AC1); every right note's XP is saved at once, so a lost round keeps it. The rules are `core/trainer/
  * shapeTrainer.ts`; this scene draws the staff and the hearts and hands each key to the round. The key is chosen on the
  * circle of fifths; the shape and the hand are buttons on the toolbar. The shape button's third choice is the scale switcher
@@ -88,6 +93,8 @@ export class ShapeTrainerScene extends PixelScene {
   /** The chord the keys held make, named live at the left (ft_1_29 slice D); null when they make none. */
   private held: Chord | null = null;
   private round!: ShapeRound;
+  /** A young player's key light (ft_1_61 rule 20). */
+  private light!: ExerciseLight;
   private staff: StaffView | null = null;
   /** The last key was wrong: its reason, and the names stand on the notes; null until then. */
   private wrong: { reason: WrongReason; direction: 'higher' | 'lower' } | null = null;
@@ -99,7 +106,6 @@ export class ShapeTrainerScene extends PixelScene {
   private level: readonly MarkPart[] | null = null;
   private overAtMs: number | null = null;
   private unsubscribe: (() => void) | null = null;
-  private flashTimer: Phaser.Time.TimerEvent | null = null;
 
   constructor() {
     super('shapeTrainer');
@@ -114,8 +120,10 @@ export class ShapeTrainerScene extends PixelScene {
   override create(): void {
     this.leaving = false; // the scene object is kept between visits
     this.input.keyboard?.on('keydown-ESC', () => this.leave());
-    this.keeper = new SessionKeeper(contextOf(this).profiles, 'shape');
+    this.keeper = new SessionKeeper(contextOf(this).profiles, 'shape', () => this.playNow());
+    this.light = new ExerciseLight(this, { showWait: (fraction) => this.staff?.setWaitRing(fraction) });
     this.events.once('shutdown', () => {
+      this.light.stop();
       contextOf(this).awaited?.(null);
       this.stopListening();
       this.evidence?.keep();
@@ -149,20 +157,23 @@ export class ShapeTrainerScene extends PixelScene {
     const { profiles } = contextOf(this);
     this.sky();
     const state = this.round.state();
-    for (const heart of heartRow(this, width, state.lives, SHAPE_LIVES)) this.root.add(heart);
-    this.topCentreTaken = heartRowWidth(SHAPE_LIVES);
+    for (const heart of heartRow(this, width, state.lives, TRAINER_LIVES.shape)) this.root.add(heart);
+    this.takeTop((width - heartRowWidth(TRAINER_LIVES.shape)) / 2, heartRowWidth(TRAINER_LIVES.shape));
     this.drawPot(this.drillRound ? null : this.round.worth);
     const play = this.round.play();
     // the keys awaited, for the power user's auto-player (ft_1_57.AC5)
     const chart = this.round.chart;
-    contextOf(this).awaited?.(state.outcome !== 'playing' || play.done ? null : { keys: play.awaiting.map((i) => chart.notes[i]!.midi), id: `${this.roundCount}:${play.stepIndex}` });
+    const asked = state.outcome !== 'playing' || play.done ? null : { keys: play.awaiting.map((i) => chart.notes[i]!.midi), id: `${this.roundCount}:${play.stepIndex}` };
+    const plan = keyPlanOf(chart);
+    contextOf(this).awaited?.(awaitedKeys(asked, plan));
+    this.light.ask(asked, (midi) => plannedKey(midi, plan));
     // after the round, its result in one line: the notes played right of the round's, and the XP (won or lost)
     if (state.outcome !== 'playing') this.label(0, WORDS_Y, roundResultLine({ unit: 'notes', right: state.right, total: this.round.chart.notes.length, xp: state.xp }), C.white).centerAt(width / 2);
+    else if (this.markTip !== null) this.markTipAt(width / 2, TIP_Y, this.markTip);
     else if (this.switcher) {
       // the key of the bar the cursor is in: the name changes as the bar does (AC3)
       this.label(0, WORDS_Y, keyName(this.keyOnScreen(), 'major', profiles.noteNaming), C.white).centerAt(width / 2);
     }
-    if (state.outcome === 'playing' && this.markTip !== null) this.markTipAt(width / 2, WORDS_Y + 10, this.markTip);
     // a new level: its rank shield and number at the right (d312)
     if (this.level !== null) this.markLine(width - LEVEL_RIGHT - LEVEL_HALF, WORDS_Y, this.level, C.gold);
 
@@ -171,7 +182,9 @@ export class ShapeTrainerScene extends PixelScene {
     const options = { viewport: { width: this.scale.width, height }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming };
     const layout = layoutForSettings(this.round.chart, options, profiles.staffSettings);
     this.staff = new StaffView(this, layout, undefined, { noteNames: this.wrong !== null, fingers: false }, { x: 0, y: top }, []);
-    this.staff.applyProgress(play.noteProgress, play.awaiting);
+    this.staff.setPianoShift(PIANO_SHIFT.shift);
+    this.staff.setStandIns(octavesOff(this.round.chart, plan), plan?.move !== 0);
+    this.staff.applyProgress(play.noteProgress, play.awaiting, play.retried);
     // the wrong key as practice shows it: its ghost beside the awaited note with its name and sharp or flat, an 8 for an octave off
     if (this.playedWrong) {
       const mark = playedMark(layout, this.round.chart, play.awaiting, this.playedWrong.midi);
@@ -203,7 +216,7 @@ export class ShapeTrainerScene extends PixelScene {
       this.switcher = false;
     }
     const { fifths, mode, shape, hand } = this.choice;
-    const evidence = new RoundEvidence(contextOf(this).profiles, this.switcher ? { kind: 'switcher', hand } : { kind: 'shape', shape, mode, fifths, hand });
+    const evidence = new RoundEvidence(contextOf(this).profiles, this.switcher ? { kind: 'switcher', hand } : { kind: 'shape', shape, mode, fifths, hand }, () => this.playNow());
     this.evidence = evidence;
     if (this.switcher) {
       const { chart, keys } = switcherChart(`${Date.now()}-${this.roundCount}`, this.choice.hand);
@@ -212,11 +225,11 @@ export class ShapeTrainerScene extends PixelScene {
       const item = `switcher:${this.choice.hand}`;
       this.round = new ShapeRound(chart, item, this.exercisePay());
       this.barKeys = keys;
-      this.asked.show(item, performance.now());
+      this.asked.show(item, this.playNow());
     } else {
       this.round = new ShapeRound(shapeChart(this.choice), shapeItem(this.choice), this.exercisePay());
       this.barKeys = [];
-      this.asked.show(shapeItem(this.choice), performance.now());
+      this.asked.show(shapeItem(this.choice), this.playNow());
     }
     this.unsubscribe = contextOf(this).keyboard.onNote((event) => {
       // nothing is judged while the circle of fifths is open over the trainer
@@ -230,7 +243,9 @@ export class ShapeTrainerScene extends PixelScene {
         if (event.kind === 'on' && event.velocity > 0) this.againIfOver();
         return;
       }
-      const result = this.round.press(event);
+      const before = this.round.play();
+      const lit = this.light.given;
+      const result = this.round.press({ ...event, timeMs: this.playTime(event.timeMs) }, lit);
       const held = nameChord(CHORDS, this.round.play().heldKeys, { fifths: this.keyOnScreen() });
       const heldChanged = held?.name !== this.held?.name;
       this.held = held;
@@ -240,6 +255,9 @@ export class ShapeTrainerScene extends PixelScene {
       }
       // the 8 of a wrong octave is named in words the first time this player sees it (d312)
       this.markTip = result.verdict === 'wrong' && result.reason === 'wrong-octave' ? markTipFor(this, 'octave') : null;
+      const { chart } = this.round, plan = keyPlanOf(chart), note = before.awaiting.length === 1 ? chart.notes[before.awaiting[0]!]!.midi : null;
+      // the wrong keys of a line moved whole come moved back
+      this.markTip = watchPianoShift(this, { source: event.source, midi: result.verdict === 'wrong' ? result.midi : event.midi, verdict: result.verdict, stepIndex: before.stepIndex, run: `shape${this.roundCount}` }, note, note !== null && plan?.move === 0 ? plannedKey(note, plan) : note) ?? this.markTip;
       if (result.verdict === 'wrong') {
         this.wrong = { reason: result.reason, direction: result.direction };
         this.playedWrong = { midi: result.midi, reason: result.reason };
@@ -248,18 +266,19 @@ export class ShapeTrainerScene extends PixelScene {
         this.keeper.session.miss();
       } else if (result.verdict === 'correct') {
         this.playedWrong = null;
-        evidence.right();
+        // a note whose key was lit was shown, not read
+        evidence.right(lit ? false : undefined);
+        if (lit) this.asked.miss();
         this.keeper.session.right(0, result.firstTry);
       }
       if (this.round.state().outcome !== 'playing') {
-        this.overAtMs = performance.now();
+        this.overAtMs = this.playNow();
         evidence.keep();
         this.endOfShape();
         // the round pays now, for the notes played right, so a lost round keeps their XP
         this.level = this.settle() ?? this.level;
       }
       this.redraw();
-      if (result.verdict === 'wrong') this.flash();
     });
     this.redraw();
   }
@@ -285,22 +304,15 @@ export class ShapeTrainerScene extends PixelScene {
     return this.barKeys[bar] ?? this.choice.fifths;
   }
 
-  /** The awaited notes flash red for a moment after a wrong key. */
-  private flash(): void {
-    this.flashTimer?.remove();
-    this.staff?.flashWrong(this.round.play().awaiting);
-    this.flashTimer = this.time.delayedCall(WRONG_FLASH_MS, () => this.staff?.flashWrong(null));
-  }
-
   /**
    * The round is over: its shape into the record (ft_1_51 rule 1); in a drill, played with no wrong key it leaves the drill,
    * else it comes back a few shapes later, and an empty drill ends (rule 5).
    */
   private endOfShape(): void {
-    if (this.round.state().outcome === 'won') this.asked.right(performance.now());
+    if (this.round.state().outcome === 'won') this.asked.right(this.playNow());
     const drill = this.drillRound;
     if (this.drill && this.drillRound) {
-      this.drill = nextInDrill(this.drill, this.round.state().lives === SHAPE_LIVES);
+      this.drill = nextInDrill(this.drill, this.round.clean);
       if (this.drill.queue.length === 0) this.drill = null;
     }
     void this.keepAsked(drill);
@@ -343,7 +355,7 @@ export class ShapeTrainerScene extends PixelScene {
 
   /** A key or a click after the round starts a new one, once the pause is over. */
   private againIfOver(): void {
-    if (this.overAtMs !== null && performance.now() - this.overAtMs >= AGAIN_PAUSE_MS) this.startRound();
+    if (this.overAtMs !== null && this.playNow() - this.overAtMs >= AGAIN_PAUSE_MS) this.startRound();
   }
 
   /** Change the choice and start over with it. */

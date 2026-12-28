@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { pitchClass } from '../chart/pitch.ts';
+import cellsJson from '../../../content/solo/jazz-cells.json';
 import { Random } from '../random.ts';
+import { loadCells } from '../solo/cells.ts';
 import { FIGURE_RULES, makeFigure, mannerNow, parseManner, parseSayings, sceneScale, type Figure, type FigureRequest, type Manner } from './index.ts';
 
 // synthetic tunes: a call that climbs the chord, and lines by step
@@ -103,6 +105,19 @@ describe('a figure over the chord (ft_1_82)', () => {
     expect(figures().some((f) => f.tune.startsWith('yours:'))).toBe(false);
   });
 
+  it('ft_1_82.AC18 a tune it took up rests while others have their turn, the call shorter, and half of them where there are few', () => {
+    const many = parseSayings({ schemaVersion: 1, id: 'many', lines: ['call', ...'abcdefghijkl'].map((tune, i) => line(tune, 0, [[0, 0], [2, 1], [4, 2], [i % 2 ? 7 : 5, i % 2 ? 4 : 3], [4, 2], [0, 0]], [1, 1, i % 3 ? 1 : 0.5, 1, 1, 2])) });
+    const next = (begun: string[], of = many) => new Set(figures({ sayings: of, begun }, 80).map((f) => f.tune));
+    for (const tune of [...'abcdef']) expect(next([...'abcdef']).has(tune), tune).toBe(false);
+    expect(next(['a', ...'bcdefg']).has('a')).toBe(true);
+    expect(next(['call', 'a', 'b', 'c']).has('call')).toBe(false);
+    expect(next(['call', 'a', 'b', 'c', 'd']).has('call')).toBe(true);
+    // the only tune of a voice never rests, of two one does
+    const one = parseSayings({ ...many, lines: [line('call', 0, [[0, 0], [2, 1], [4, 2], [7, 4], [4, 2], [0, 0]], [1, 1, 1, 1, 1, 2])] });
+    expect([...next(['call'], one)]).toEqual(['call']);
+    expect([...next(['walk', 'call'], sayings)]).toEqual(['walk']);
+  });
+
   it('ft_1_82.AC4 each dial moves what it names', () => {
     const gap = (all: readonly Figure[]) => mean(all.flatMap(({ notes }) => notes.slice(1).map((n, i) => n.at - notes[i]!.at)));
     const size = (all: readonly Figure[]) => mean(all.map((f) => f.notes.length));
@@ -169,6 +184,12 @@ describe('a figure over the chord (ft_1_82)', () => {
     expect(steps.filter((s) => s === '1,8').length / steps.length).toBeGreaterThan(0.5);
   });
 
+  it('ft_1_82.AC19 the student\'s phrase it answers nearly always, not every other time', () => {
+    const answers = [0, 1.5, 2, 3, 4].map((at, i, all) => ({ at, len: (all[i + 1] ?? 6) - at, midi: [60, 62, 64, 62, 60][i]! }));
+    const made = figures({ answers, asked: true });
+    expect(made.filter((f) => f.way === 'answer').length / made.length).toBeGreaterThan(0.85);
+  });
+
   it('ft_1_82.AC12 it answers the phrase another has just played about every other time, in its rhythm and its shape or that turned over, and its own tune goes on after', () => {
     const answers = [0, 1.5, 2, 3, 4].map((at, i, all) => ({ at, len: (all[i + 1] ?? 6) - at, midi: [60, 62, 64, 62, 60][i]! }));
     const after = { tune: 'walk', line: 0, midi: 67 };
@@ -194,6 +215,31 @@ describe('a figure over the chord (ft_1_82)', () => {
     const made = figures({ manner: { ...manner, wander: 1 } }, 400);
     expect(Math.min(...made.map((f) => f.said.split(' ').length))).toBeGreaterThanOrEqual(FIGURE_RULES.fewest);
     expect(made.some((f) => f.way === 'twice')).toBe(true);
+  });
+
+  it('ft_1_82.AC22 a jazz player makes up lines of its own that lean into the chord from outside and fill their time, and plays its tunes as they are', () => {
+    const cells = loadCells(cellsJson), low = { low: 50, high: 78 };
+    // chords as full as the island's own
+    const chords = [{ bass: 36, notes: [60, 64, 67, 71, 74] }, { bass: 41, notes: [57, 60, 64, 65, 67] }, { bass: 38, notes: [57, 60, 64, 65, 69] }];
+    const outside: string[] = [];
+    for (const chord of chords) {
+      const scale = sceneScale({ ...request, chord, chords, range: low });
+      const made = figures({ chord, chords, cells, range: low, manner: { ...manner, wander: 1 } }, 40);
+      const own = made.filter((f) => f.way === 'new');
+      expect(own.length / made.length).toBeGreaterThan(0.1);
+      expect(mean(own.map((f) => f.notes.at(-1)!.at))).toBeGreaterThan(2);
+      for (const { notes, said } of own) {
+        expect(Math.max(...notes.map((n) => n.at + n.length)), said).toBeLessThanOrEqual(request.seconds);
+        expect([0, 3, 4, 7], said).toContain(pitchClass(notes.at(-1)!.midi - chord.bass));
+        notes.forEach((n, i) => {
+          if (scale.includes(n.midi)) return;
+          outside.push(said);
+          expect(Math.abs(notes[i + 1]!.midi - n.midi), said).toBe(1);
+        });
+      }
+      for (const f of made.filter((x) => x.way !== 'new')) expect(f.notes.every((n) => scale.includes(n.midi))).toBe(true);
+    }
+    expect(new Set(outside).size).toBeGreaterThan(10);
   });
 
   it('ft_1_82.AC2 says nothing where nothing of its fits', () => {
@@ -226,6 +272,15 @@ describe('a character\'s nature (ft_1_82 rule 3)', () => {
     const stormyNight = mannerNow(feeling, { phase: 'night', wind: 3 });
     expect([stormyNight.pace, stormyNight.firm, stormyNight.talk].map((x) => Math.round(x * 100))).toEqual([20, 70, 100]);
     expect(stormyNight.call).toBe('call');
-    expect(() => parseManner({ schemaVersion: 1, ...manner, feels: { rain: { pace: 0.1 } } })).toThrow();
+    expect(() => parseManner({ schemaVersion: 1, ...manner, feels: { fog: { pace: 0.1 } } })).toThrow();
+  });
+
+  it('ft_1_82.AC34 is turned by rain too, beside the hour; in a storm the storm alone is felt', () => {
+    const feeling = parseManner({ schemaVersion: 1, ...manner, feels: { night: { pace: -0.1 }, storm: { firm: 0.2 }, rain: { pace: -0.1, talk: 0.1 } } });
+    const dials = (now: Parameters<typeof mannerNow>[1]) => { const { pace, talk, firm } = mannerNow(feeling, now); return [pace - feeling.pace, talk - feeling.talk, firm - feeling.firm].map((x) => Math.round(x * 100) + 0); };
+    expect(dials({ phase: 'day', wind: 1, weather: 'rain' })).toEqual([-10, 10, 0]);
+    expect(dials({ phase: 'night', wind: 1, weather: 'rain' })).toEqual([-20, 10, 0]);
+    expect(dials({ phase: 'day', wind: 3, weather: 'rain' })).toEqual([0, 0, 20]);
+    expect(dials({ phase: 'day', wind: 1, weather: 'clear' })).toEqual([0, 0, 0]);
   });
 });

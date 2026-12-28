@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { answer, answersToday, exchangeRecord, exchangeXp, EXCHANGE_RULES, madeXp, leave, maxTurns, startExchange, tokenNow, type ExchangeRules, type MadeAt } from './answer';
+import { answer, answersToday, exchangeRecord, exchangeXp, EXCHANGE_RULES, bookXp, madeXp, leave, maxTurns, startExchange, tokenNow, type ExchangeRules, type MadeAt } from './answer';
 
 const rules: ExchangeRules = { ...EXCHANGE_RULES };
 const questions = ['a', 'b', 'c', 'd', 'e'];
 const start = () => startExchange({ visitor: 'wanderer', seed: 's', questions }, rules);
-const turn = (wrong: number, notes = 8) => ({ wrong, firstTry: notes - Math.min(wrong, notes), notes });
+const turn = (wrong: number, notes = 8) => ({ wrong, firstTry: notes - Math.min(wrong, notes), notes, worth: 8 });
 
 describe('the exchange rules (ft_1_21.AC23)', () => {
   it('ft_1_21.AC23 its numbers are the System config tunables\' defaults (ft_1_63)', () => {
-    expect(rules).toEqual({ tokensToWin: 3, wrongToLose: 2, weekShare: 0.5, minPairs: 3 });
+    expect(rules).toEqual({ tokensToWin: 3, wrongToLose: 2, weekShare: 0.5, minPairs: 3, moves: 1 });
     expect(maxTurns(rules)).toBe(5);
   });
 
@@ -52,23 +52,35 @@ describe('the exchange rules (ft_1_21.AC23)', () => {
     expect(s.turns.map((t) => t.pair)).toEqual(['a', 'b']);
   });
 
-  it('ft_1_21.AC28 leaving keeps what was played; the record pays 1 XP a note right first try, win or lose', () => {
+  it('ft_1_21.AC28 leaving keeps what was played; the record pays the worth of the answers by the share right first try, win or lose', () => {
     let s = answer(start(), turn(3, 8), rules);
     s = leave(s);
     expect(s.done).toBe('left');
     expect(exchangeXp(s)).toBe(5);
     let lost = start();
     for (const w of [2, 2, 2]) lost = answer(lost, turn(w, 6), rules);
-    expect(exchangeRecord(lost, '2000-01-10T08:00:00Z')).toEqual({ at: '2000-01-10T08:00:00Z', visitor: 'wanderer', outcome: 'lost', turns: lost.turns, xp: 12 });
+    expect(exchangeRecord(lost, '2000-01-10T08:00:00Z')).toEqual({ at: '2000-01-10T08:00:00Z', visitor: 'wanderer', outcome: 'lost', turns: lost.turns, xp: 16 });
   });
 
-  it('ft_1_21.AC28 a made question pays by its level: a harder one always more, whatever its notes, a pair of the book by its notes', () => {
+  it('ft_1_21.AC28 a made question pays by its level: a harder one always more, whatever its notes, a pair of the book by its worth', () => {
     for (let level = 1; level < 20; level++) expect(madeXp(level + 1, 1)).toBeGreaterThan(madeXp(level, 1));
+    // a level of a far reading branch pays by its place, after the ground the branch grows from (ft_1_52 rule 11)
+    const paid = (made: MadeAt) => exchangeXp({ turns: [{ pair: 'a', firstTry: 4, notes: 4, made }] });
+    expect([paid({ ladder: 'reading-c2', level: 6, place: 21 }), paid({ ladder: 'reading-c4', level: 6, place: 6 }), paid({ ladder: 'values', level: 6 })]).toEqual([23, 8, 8]);
     let s = start();
     for (const t of [turn(0, 12), turn(0, 6), turn(1, 8)]) s = answer(s, t, rules);
     const made = new Map([['a', { ladder: 'intervals', level: 3 }], ['b', { ladder: 'intervals', level: 10 }]]);
-    // 5 for twelve notes of level 3, 12 for six of level 10, and 7 notes right of the pair of the book
+    // 5 for twelve notes of level 3, 12 for six of level 10, and 7 of the 8 notes right of a pair of the book that holds 8
     expect(exchangeRecord(s, '2000-01-10T08:00:00Z', made)!.xp).toBe(5 + 12 + 7);
+  });
+
+  it('ft_1_21.AC28 ft_0_10.AC14 an answer from the book pays by how hard it was, never by its number of notes', () => {
+    const paid = (notes: number, worth: number, firstTry = notes) => exchangeXp({ turns: [{ pair: 'a', firstTry, notes, worth }] });
+    // fifteen easy notes against five hard ones
+    expect([paid(15, 7.2), paid(5, 17.1)]).toEqual([7, 17]);
+    expect(paid(30, 7.2)).toBe(paid(6, 7.2));
+    expect(paid(6, 20, 3)).toBe(10);
+    expect([bookXp(8, 0), bookXp(8, 1)]).toEqual([0, 8]);
   });
 
   it('ft_1_21.AC28 a made question pays the share right first try; one note right pays at least 1, none pays nothing', () => {
@@ -81,7 +93,7 @@ describe('the exchange rules (ft_1_21.AC23)', () => {
     const [t] = answer(start(), turn(0, 16), rules).turns;
     const again = (made?: MadeAt) => [0, 1, 2, 3, 9].map((times) => exchangeXp({ turns: [{ ...t!, ...(made ? { made } : {}) }] }, new Map([['a', times]])));
     expect(again({ ladder: 'intervals', level: 6 })).toEqual([8, 8, 4, 2, 1]);
-    expect(again()).toEqual([16, 16, 8, 4, 1]);
+    expect(again()).toEqual([8, 8, 4, 2, 1]);
   });
 
   it('ft_1_21.AC28 a book of three pairs, asked twice each in an exchange, pays in full again when it is tried again', () => {

@@ -65,15 +65,6 @@ function spreadOf(s: { readonly n: number; readonly sum: number; readonly sumSq:
   return { mean, spread: Math.sqrt(Math.max(0, s.sumSq / s.n - mean * mean)) };
 }
 
-/**
- * The clean plays of `piece` that ended after `since` (an ISO time): whole-piece plays with every note right the first time
- * (ft_1_25.AC3, ft_1_21.AC13: the cool-down after a lost tug); timing is not asked, as the judge is pitch first.
- */
-export function cleanPlaysSince(log: PracticeLog, piece: PieceId, barCount: number, since: string): number {
-  const from = Date.parse(since);
-  return wholePlays(log, piece, barCount).filter((p) => Date.parse(p.at) > from && p.clean).length;
-}
-
 /** The local day of every whole clean play of `piece` (every note right first try, no wrong key), oldest first (ft_1_22.AC5). */
 export function cleanPlayDays(log: PracticeLog, piece: PieceId, barCount: number, dayOf: (iso: string) => DayString): DayString[] {
   return wholePlays(log, piece, barCount).filter((p) => p.clean).map((p) => dayOf(p.at));
@@ -88,6 +79,12 @@ export function wellPlayDays(log: PracticeLog, piece: PieceId, barCount: number,
   const well = (p: PlaySummary) =>
     p.auto !== true && p.notes > 0 && p.firstTry / p.notes >= PLAYED_WELL.accuracy && (p.mode === 'wait' || (p.onTime / p.notes) * 100 >= PLAYED_WELL.timingScore);
   return wholePlays(log, piece, barCount).filter(well).map((p) => dayOf(p.at));
+}
+
+/** The local day `piece` was last played whole by the student, however it went; null when never (ft_1_22.AC17). */
+export function lastPlayDay(log: PracticeLog, piece: PieceId, barCount: number, dayOf: (iso: string) => DayString): DayString | null {
+  const last = wholePlays(log, piece, barCount).filter((p) => p.auto !== true).at(-1);
+  return last === undefined ? null : dayOf(last.at);
 }
 
 /**

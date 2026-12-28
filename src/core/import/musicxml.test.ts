@@ -1,7 +1,9 @@
 // Covers ft_Y_04.AC3, ft_Y_04.AC4.
 import { describe, expect, it } from 'vitest';
 import type { Chart } from '../chart/schema';
-import { DEFAULT_BPM, musicXmlToChart, mxlRootPath, tempoFromWords } from './musicxml';
+import { DEFAULT_BPM, musicXmlToChart, mxlRootPath } from './musicxml';
+import { playedRanges } from '../chart/roadMap';
+import { tempoFromWords } from '../chart/words';
 
 /** synthetic: a score of one part, its measures given as the XML inside each <measure>. */
 function score(measures: string[], opts: { parts?: string[][]; head?: string; implicitFirst?: boolean } = {}): string {
@@ -44,6 +46,14 @@ describe('MusicXML to a chart (ft_Y_04.AC3)', () => {
     ]);
     expect(chart.tracks).toEqual([{ id: 'p1s1', role: 'play', hand: 'RH', clef: 'treble' }]);
     expect(chart.range).toEqual({ low: 58, high: 67 });
+  });
+
+  it('reads the old modes of a key, and a mode of no signature as major', () => {
+    const key = (mode: string) => read(score([`<attributes><divisions>1</divisions><key><fifths>0</fifths><mode>${mode}</mode></key><time><beats>4</beats><beat-type>4</beat-type></time></attributes>${n('D', 4, 4)}`])).chart.keyMap[0];
+    expect(['dorian', 'mixolydian', 'aeolian', 'ionian', 'none'].map(key)).toEqual([
+      { tick: 0, fifths: 0, mode: 'minor', colour: 'dorian' }, { tick: 0, fifths: 0, mode: 'major', colour: 'mixolydian' },
+      { tick: 0, fifths: 0, mode: 'minor' }, { tick: 0, fifths: 0, mode: 'major' }, { tick: 0, fifths: 0, mode: 'major' },
+    ]);
   });
 
   it('chords share an onset; backup and forward move the time; a second voice gets voice 2', () => {
@@ -149,10 +159,10 @@ describe('MusicXML to a chart (ft_Y_04.AC3)', () => {
     expect(chart.tempoMap).toEqual([{ tick: 0, bpm: 80 }]);
   });
 
-  it('ft_Y_04.AC3 dynamic marks go on the next note of their staff; marks other than pp to ff are said', () => {
+  it('ft_Y_04.AC3 dynamic marks go on the next note of their staff; a mark the game has no sign for is said', () => {
     const dyn = (mark: string, staff = 1) => `<direction><direction-type><dynamics><${mark}/></dynamics></direction-type><staff>${staff}</staff></direction>`;
     const { chart, warnings } = read(
-      score([`${attrs('<staves>2</staves>')}${dyn('p')}${n('C', 5, 2, '<staff>1</staff>')}${dyn('sfz')}${n('D', 5, 2, '<staff>1</staff>')}<backup><duration>4</duration></backup>${dyn('f', 2)}${n('C', 3, 4, '<staff>2</staff>')}`, `${n('E', 5, 4, '<staff>1</staff><notations><dynamics><mf/></dynamics></notations>')}${dyn('ff', 2)}`]),
+      score([`${attrs('<staves>2</staves>')}${dyn('p')}${n('C', 5, 2, '<staff>1</staff>')}${dyn('rfz')}${n('D', 5, 2, '<staff>1</staff>')}<backup><duration>4</duration></backup>${dyn('f', 2)}${n('C', 3, 4, '<staff>2</staff>')}`, `${n('E', 5, 4, '<staff>1</staff><notations><dynamics><mf/></dynamics></notations>')}${dyn('ff', 2)}`]),
     );
     expect(chart.notes.map((x) => [x.midi, x.dynamic])).toEqual([
       [48, 'f'],
@@ -160,7 +170,19 @@ describe('MusicXML to a chart (ft_Y_04.AC3)', () => {
       [74, undefined],
       [76, 'mf'],
     ]);
-    expect(warnings).toEqual(expect.arrayContaining(['dynamic marks other than pp, p, mp, mf, f and ff left out', 'dynamic marks after the last note of their staff left out']));
+    expect(warnings).toEqual(expect.arrayContaining(['dynamic marks other than pp, p, mp, mf, f, ff, sf, sfz and fp left out', 'dynamic marks after the last note of their staff left out']));
+  });
+
+  it('core_09.AC86, core_09.AC87 wedges and sudden accents come in; a wedge that never stops is said', () => {
+    const sign = (inner: string) => `<direction><direction-type>${inner}</direction-type><staff>1</staff></direction>`;
+    const wedge = (type: string) => sign(`<wedge type="${type}"/>`);
+    const { chart, warnings } = read(score([
+      `${attrs()}${wedge('crescendo')}${n('C', 4, 1)}${n('D', 4, 1)}${wedge('stop')}${wedge('diminuendo')}${n('E', 4, 1)}${n('F', 4, 1)}${wedge('stop')}`,
+      `${sign('<dynamics><sfz/></dynamics>')}${n('G', 4, 2)}${sign('<dynamics><fp/></dynamics>')}${n('A', 4, 1)}${wedge('crescendo')}${n('B', 4, 1)}`,
+    ]));
+    expect(chart.directions).toEqual([{ track: 'p1s1', kind: 'crescendo', startTick: 0, endTick: 960 }, { track: 'p1s1', kind: 'diminuendo', startTick: 960, endTick: 1920 }]);
+    expect(chart.notes.map((x) => x.sudden)).toEqual([undefined, undefined, undefined, undefined, 'sfz', 'fp', undefined]);
+    expect(warnings).toContain('hairpins that never end left out');
   });
 
   it('ft_Y_04.AC3 slurs join notes of one voice; across voices, nested or unclosed ones are said', () => {
@@ -328,7 +350,7 @@ describe('MusicXML to a chart (ft_Y_04.AC3)', () => {
     expect(bare.warnings).toEqual(expect.arrayContaining(['no time signature: 4/4 assumed', 'time signatures that are not a number over a number ignored', 'keys without fifths (non-traditional keys) read as C']));
   });
 
-  it('plain repeats are kept, a missing start repeats from the top, and endings leave the bars as written', () => {
+  it('plain repeats are kept, and a missing start repeats from the top', () => {
     const fwd = '<barline location="left"><repeat direction="forward"/></barline>';
     const back = '<barline location="right"><repeat direction="backward"/></barline>';
     const bars = (b: string[]) => read(score([`${attrs()}${n('C', 4, 4)}${b[0] ?? ''}`, `${n('D', 4, 4)}${b[1] ?? ''}`, `${n('E', 4, 4)}${b[2] ?? ''}`]));
@@ -338,17 +360,81 @@ describe('MusicXML to a chart (ft_Y_04.AC3)', () => {
       { startBar: 0, endBar: 1 },
       { startBar: 2, endBar: 2 },
     ]);
-    const endings = bars(['', `<barline><ending number="1" type="start"/></barline>${back}`, '']);
-    expect(endings.chart.repeats).toBeUndefined();
-    expect(endings.warnings).toContain('repeats with first and second endings not kept: the bars count once, as written');
   });
 
-  it('says so when a score jumps back (D.C., D.S.) or repeats more than twice, which the piece does not keep', () => {
+  // synthetic: no real reading with endings is in the fixtures yet; the shapes are those of public-domain scores (rags, quartets)
+  describe('first and second endings (core_09.AC45, core_09.AC46)', () => {
+    const left = (inner: string) => `<barline location="left">${inner}</barline>`;
+    const right = (inner: string) => `<barline location="right">${inner}</barline>`;
+    const open = (number: string) => `<ending number="${number}" type="start"/>`;
+    const close = (number: string, type = 'stop') => `<ending number="${number}" type="${type}"/>`;
+    const fwd = '<repeat direction="forward"/>', back = '<repeat direction="backward"/>';
+    const lost = 'repeats with endings other than a first and a second not kept: their bars count once, as written';
+    /** A score of one whole note a bar, `marks` the barlines of each bar; `parts` parts write the same ones. */
+    const bars = (marks: string[], parts = 1) => {
+      const part = marks.map((m, i) => `${i === 0 ? attrs() : ''}${m}${n('CDEFGAB'[i % 7]!, 4, 4)}`);
+      const { chart, warnings } = read(score([], { parts: Array.from({ length: parts }, (_, p) => (p === 0 ? [`<sound tempo="90"/>${part[0]!}`, ...part.slice(1)] : part)) }));
+      return { chart, warnings, played: playedRanges(chart).flatMap(([a, b]) => Array.from({ length: b - a + 1 }, (_, i) => a + i + 1)).join(' ') };
+    };
+
+    it('core_09.AC45 plays the first ending the first time and the second in its place, and keeps the other repeats of the piece', () => {
+      const r = bars(['', left(fwd), left(open('1')) + right(close('1') + back), left(open('2')) + right(close('2', 'discontinue')), '', right(back), ''], 2);
+      expect(r.chart.repeats).toEqual([
+        { startBar: 1, endBar: 2, endings: { first: { startBar: 2, endBar: 2 }, second: { startBar: 3, endBar: 3 } } },
+        { startBar: 4, endBar: 5 },
+      ]);
+      expect(r.played).toBe('1 2 3 2 4 5 6 5 6 7');
+      expect(r.warnings).toEqual([]);
+    });
+
+    it('core_09.AC45 reads endings of several bars, their numbers written "1." and "2."', () => {
+      const r = bars(['', left(open('1.')), right(close('1.') + back), left(open('2.')), right(close('2.')), '']);
+      expect(r.played).toBe('1 2 3 1 4 5 6');
+      expect(r.warnings).toEqual([]);
+    });
+
+    it('core_09.AC45 a first ending with no end runs to its repeat sign, and a first with no second is left out the second time', () => {
+      const open1 = bars(['', left(open('1')), right(back), left(open('2')), '']);
+      expect(open1.chart.repeats).toEqual([{ startBar: 0, endBar: 2, endings: { first: { startBar: 1, endBar: 2 }, second: { startBar: 3, endBar: 3 } } }]);
+      const short = bars(['', left(open('1')) + right(close('1')), right(back), left(open('2')) + right(close('2')), '']);
+      expect(short.played).toBe('1 2 3 1 4 5');
+      const alone = bars(['', left(open('1')) + right(close('1') + back), '', '']);
+      expect(alone.played).toBe('1 2 1 3 4');
+      expect(alone.warnings).toEqual([]);
+    });
+
+    it('core_09.AC45 a repeat that starts under the second bracket ends it, and one that starts with it is not played wrong in silence', () => {
+      const first = left(open('1')) + right(close('1') + back);
+      const under = bars(['', first, left(open('2')), left(fwd) + right(close('2')), right(back), '']);
+      expect(under.played).toBe('1 2 1 3 4 5 4 5 6');
+      expect(under.warnings).toEqual([]);
+      // the bar would be the second ending and the start of the next repeat at once
+      const withIt = bars(['', first, left(open('2') + fwd) + right(close('2')), right(back), '']);
+      const noStart = bars(['', first, '', right(back), '']);
+      expect([withIt.played, noStart.played]).toEqual(['1 2 3 4 5', '1 2 3 4 3 4 5']);
+      for (const r of [withIt, noStart]) expect(r.warnings).toContain(lost);
+    });
+
+    it('core_09.AC45 leaves out only the repeat whose endings it cannot play, and says so', () => {
+      const plain = [right(back), ''];
+      const third = [left(open('1, 2')) + right(close('1, 2') + back), left(open('3')) + right(close('3')), ''];
+      const thrice = [left(open('1')) + right(close('1') + back), left(open('2')) + right(close('2') + back), left(open('3')) + right(close('3')), ''];
+      const firstLost = [right(close('') + back), left(open('2')) + right(close('2')), ''];
+      const nothingAfter = [left(open('1')) + right(close('1') + back)];
+      for (const odd of [third, thrice, firstLost, nothingAfter]) {
+        const r = bars([...plain, ...odd]);
+        expect(r.chart.repeats).toEqual([{ startBar: 0, endBar: 0 }]);
+        expect(r.warnings).toContain(lost);
+      }
+    });
+  });
+
+  it('says so when the signs of a score lead nowhere (a D.S. with no segno) or it repeats more than twice, which the piece does not keep', () => {
     const jump = 'jumps (D.C., D.S., Fine, Coda) not kept: the bars count once, as written';
     const words = (text: string) => `<direction><direction-type><words>${text}</words></direction-type></direction>`;
     const read1 = (extra: string) => read(score([`${attrs()}${n('C', 4, 4)}${extra}`])).warnings;
-    for (const text of ['D.C. al Fine', 'D. S. al Coda', 'DC al Fine', 'D.C al Fine', 'Da Capo', 'dal segno', 'To Coda', 'Fine', 'Fine.']) expect(read1(words(text)), text).toContain(jump);
-    expect(read1('<direction><direction-type><words/></direction-type><sound dacapo="yes"/></direction>')).toContain(jump);
+    for (const text of ['D.C. al Fine', 'D. S. al Coda', 'DC al Fine', 'D.C al Fine', 'dal segno', 'To Coda', 'Fine', 'Fine.']) expect(read1(words(text)), text).toContain(jump);
+    expect(read1('<direction><direction-type><words/></direction-type><sound dalsegno="s"/></direction>')).toContain(jump);
     for (const text of ['Allegro', 'con fine espressione', 'dolce', 'm.d. s.']) expect(read1(words(text)), text).not.toContain(jump);
     const thrice = '<barline location="right"><repeat direction="backward" times="3"/></barline>';
     expect(read1(thrice)).toContain('repeats played more than twice kept as played twice');
@@ -373,7 +459,7 @@ describe('MusicXML to a chart (ft_Y_04.AC3)', () => {
     expect(warnings).toContain('staves past the second read as the left hand');
   });
 
-  it('notes what it simplified: microtones, clef changes, C clefs, a fifth voice, a backup past the start', () => {
+  it('notes what it simplified: microtones, C clefs, a fifth voice, a backup past the start', () => {
     const voices = [1, 2, 3, 4, 5].map((v) => `${n('C', 4, 4, `<voice>${v}</voice>`)}<backup><duration>4</duration></backup>`).join('');
     const { chart, warnings } = read(
       score([`${attrs('<clef><sign>C</sign></clef>')}${voices}<backup><duration>9</duration></backup>${n('D', 4, 4, '<alter>0.5</alter>')}`, `<attributes><clef><sign>F</sign></clef></attributes>${n('E', 3, 4)}`]),
@@ -385,7 +471,6 @@ describe('MusicXML to a chart (ft_Y_04.AC3)', () => {
         'voices past the fourth in a staff merged into the fourth',
         'a backup past the start of a measure clamped',
         'microtones rounded to the nearest semitone',
-        'clef changes inside a staff not kept (the staff keeps its first clef)',
       ]),
     );
   });
@@ -459,7 +544,13 @@ describe('the score inside a .mxl (ft_Y_04.AC4)', () => {
 
 describe('articulation marks (ft_Y_04.AC41)', () => {
   const marked = (inner: string) => `<notations>${inner}</notations>`;
-  it('ft_Y_04.AC41 staccato, accent and fermata are read onto their notes, a staccatissimo as a staccato and a strong accent as an accent', () => {
+  it('ft_Y_04.AC41 two opposed signs on the notes of one chord come in as one, so the piece still compiles', () => {
+    const second = n('E', 5, 1, marked('<articulations><strong-accent/><staccatissimo/></articulations>')).replace('<note>', '<note><chord/>');
+    const { chart } = read(score([`${attrs('', 1)}${n('C', 5, 1, marked('<articulations><accent/><staccato/></articulations>'))}${second}${n('F', 5, 3)}`]));
+    expect(chart.notes.slice(0, 2).map((x) => x.articulations)).toEqual([['staccatissimo', 'accent'], ['staccatissimo', 'accent']]);
+  });
+
+  it('ft_Y_04.AC41 staccato, accent and fermata are read onto their notes, a staccatissimo, a tenuto and a strong accent (a marcato) too', () => {
     const bar = [
       n('C', 5, 1, marked('<articulations><staccato/></articulations>')),
       n('D', 5, 1, marked('<articulations><accent/><staccato/></articulations>')),
@@ -467,7 +558,7 @@ describe('articulation marks (ft_Y_04.AC41)', () => {
       n('F', 5, 1, marked('<fermata/>')),
     ].join('');
     const { chart } = read(score([`${attrs('', 1)}${bar}`]));
-    expect(chart.notes.map((x) => x.articulations)).toEqual([['staccato'], ['staccato', 'accent'], ['staccato', 'accent'], ['fermata']]);
+    expect(chart.notes.map((x) => x.articulations)).toEqual([['staccato'], ['staccato', 'accent'], ['staccatissimo', 'marcato'], ['fermata']]);
     const plain = read(score([`${attrs('', 1)}${n('C', 5, 4)}`]));
     expect('articulations' in plain.chart.notes[0]!).toBe(false);
   });

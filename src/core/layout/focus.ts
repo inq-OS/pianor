@@ -12,6 +12,8 @@ export interface FocusRect {
   width: number;
   height: number;
   disabled?: boolean;
+  /** A sign of the frame's corners (Back, the backpack, the gear), not one of the screen's own things. */
+  corner?: boolean;
 }
 
 const centre = (r: FocusRect) => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 });
@@ -42,17 +44,23 @@ export interface FocusLayout {
   across: number;
   /** A button drifting more than this many times its distance ahead is taken only when nothing lies nearer the line. */
   cone: number;
+  /** The corners' signs are taken only when none of the screen's own things lies that way; from one of them they are like any other. */
+  cornersLast: boolean;
+  /** Up and Down never leave the screen's own things for a corner's sign, not even round the end; Left and Right do. */
+  cornersAside?: boolean;
 }
 
 /**
- * The two layouts (ft_Y_13): on a screen of rows and columns (`grid`) drift counts double, so a move keeps its row; over a
+ * The layouts (ft_Y_13): on a screen of rows and columns (`grid`) drift counts double, so a move keeps its row; over a
  * picture whose things stand in no rows (the room, `picture`) it counts half, so Left and Right go through the things in
- * their order across the screen, a thing far above or below (a corner) only when nothing lies that way nearer the line.
- * AX-3 provisional: the weights.
+ * their order across the screen, a corner, or a thing far above or below, only when nothing else lies that way.
+ * On a list with signs in the corners round it (`list`, the main menu) Up and Down go round the list alone, so a step past its
+ * end never lands on the door that leaves. AX-3 provisional: the weights.
  */
 export const FOCUS_LAYOUT = {
-  grid: { across: 2, cone: Infinity },
-  picture: { across: 0.5, cone: 3 },
+  grid: { across: 2, cone: Infinity, cornersLast: false },
+  picture: { across: 0.5, cone: 3, cornersLast: true },
+  list: { across: 0.5, cone: Infinity, cornersLast: true, cornersAside: true },
 } as const satisfies Record<string, FocusLayout>;
 
 /**
@@ -71,10 +79,12 @@ export function moveFocus(rects: readonly FocusRect[], current: number, move: Fo
   let farScore = -Infinity;
   rects.forEach((r, i) => {
     if (i === current || !enabled(r)) return;
+    if (layout.cornersAside && r.corner === true && from.corner !== true && (move === 'up' || move === 'down')) return;
     const { along, across } = offsets(from, r, move);
     if (along > 0) {
       const score = along + layout.across * across;
-      for (const k of across <= layout.cone * along ? [0, 1] : [1]) {
+      const last = layout.cornersLast && r.corner === true && from.corner !== true;
+      for (const k of !last && across <= layout.cone * along ? [0, 1] : [1]) {
         if (score < bestScore[k]!) {
           best[k] = i;
           bestScore[k] = score;

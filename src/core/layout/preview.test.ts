@@ -1,13 +1,18 @@
-// Covers ft_1_02d.AC25, ft_1_02d.AC26, ft_1_02d.AC29, ft_1_02d.AC30, ft_1_02d.AC33 (d286: every pick shows its result before the click).
+// Covers ft_1_02d.AC25, ft_1_02d.AC26, ft_1_02d.AC29, ft_1_02d.AC30, ft_1_02d.AC33, ft_1_02g.AC16 (d286: every pick shows its result before the click).
 import { describe, expect, it } from 'vitest';
 import { arcInto } from '../editor/arcs';
 import { toChart } from '../editor/chart';
 import { autoFingers } from '../editor/fingers';
 import { graceFromPlace } from '../editor/graces';
+import { toggleMark } from '../editor/marks';
+import { setAlters } from '../editor/noteEdits';
+import { octaveInto } from '../editor/octaves';
+import { wedgeInto } from '../editor/wedges';
 import { tieAll } from '../editor/ties';
-import { emptyPiece, type Edit, type EditorNote, type EditorPiece, type NoteRef } from '../editor/model';
+import { setFingers } from '../editor/pick';
+import { emptyPiece, setDynamic, type Edit, type EditorNote, type EditorPiece, type NoteRef } from '../editor/model';
 import { editorStaff } from '../editor/staff';
-import { addedMarks, curvePoints, NO_MARKS, pendingArc, slurPoints, tiePoints } from './preview';
+import { addedMarks, addedWords, curvePoints, NO_MARKS, noteMarks, pendingArc, replacedMarks, slurPoints, tiePoints } from './preview';
 
 const n = (bar: number, start: number, step: EditorNote['step']): EditorNote => ({ hand: 'RH', bar, start, length: 'quarter', step, octave: 4, alter: 0 });
 /** Right hand: C C E G in bar 0. */
@@ -46,6 +51,51 @@ describe('the preview of a pick (d286)', () => {
     expect(addedMarks(layoutOf(piece), layoutOf(piece))).toEqual(NO_MARKS);
   });
 
+  it('core_09.AC110 an octave line shows itself on its staff as it stands now, and no curve beside it as new', () => {
+    const slurred = made(arcInto(piece, at(0, 'C'), at(1440, 'G')));
+    const before = layoutOf(slurred), marks = addedMarks(before, layoutOf(made(octaveInto(slurred, at(0, 'C'), at(1440, 'G'), '8va'))));
+    expect(marks).toEqual({ ...NO_MARKS, octaves: [expect.objectContaining({ system: 0, number: '8' })] });
+    const line = marks.octaves[0]!, staff = before.systems[0]!.staves[0]!;
+    expect(line.y).toBeLessThan(staff.topLineY);
+    expect(line.hook).toBeGreaterThan(line.y);
+  });
+
+  it('core_09.AC111 core_09.AC112 a wedge or a mark shows itself alone, at its height over the staff as it stands, also when it is taken away', () => {
+    const slurred = made(arcInto(piece, at(0, 'C'), at(1440, 'G')));
+    const plain = layoutOf(slurred), top = plain.systems[0]!.staves[0]!.topLineY;
+    const wedged = layoutOf(made(wedgeInto(slurred, at(0, 'C'), at(960, 'E'), 'crescendo')));
+    const wedge = addedMarks(plain, wedged);
+    expect(wedge).toEqual({ ...NO_MARKS, hairpins: [expect.objectContaining({ system: 0, kind: 'crescendo' })] });
+    expect(wedge.hairpins[0]!.y - top).toBeCloseTo(wedged.hairpins![0]!.y - wedged.systems[0]!.staves[0]!.topLineY);
+    const dotted = layoutOf(made(toggleMark(slurred, at(960, 'E'), 'staccato')));
+    expect(addedMarks(plain, dotted)).toEqual({ ...NO_MARKS, articulations: [expect.objectContaining({ note: 2, kind: 'staccato' })] });
+    // the mark that gives way, as it stands now
+    const accented = made(toggleMark(slurred, at(960, 'E'), 'accent'));
+    expect(replacedMarks(layoutOf(accented), layoutOf(made(toggleMark(accented, at(960, 'E'), 'marcato'))))).toEqual({ ...NO_MARKS, articulations: layoutOf(accented).articulations });
+    expect(replacedMarks(plain, wedged)).toEqual(NO_MARKS);
+    // taken away: drawn where the staff has it now
+    expect(addedMarks(plain, wedged, wedged).hairpins).toEqual(wedged.hairpins);
+    expect(addedMarks(plain, dotted, dotted).articulations).toEqual(dotted.articulations);
+  });
+
+  it('core_09.AC111 core_09.AC112 a grace note shows beside a mark, a wedge and an octave line that move aside for it', () => {
+    for (const edit of [toggleMark(piece, at(1440, 'G'), 'staccato'), wedgeInto(piece, at(960, 'E'), at(1440, 'G'), 'crescendo'), octaveInto(piece, at(0, 'C'), at(480, 'C'), '8va')]) {
+      const before = made(edit);
+      expect(addedMarks(layoutOf(before), layoutOf(made(graceFromPlace(before, at(960, 'E'), 'D', 4)))).graces).toHaveLength(1);
+    }
+  });
+
+  it('core_09.AC112 a note\'s name goes under the dot or the accent at its head, never over it, and the other names stay', () => {
+    const plain = layoutOf(piece);
+    for (const kind of ['staccato', 'accent'] as const) {
+      const marked = layoutOf(made(toggleMark(piece, at(960, 'E'), kind))), mark = marked.articulations![0]!;
+      expect(mark.below).toBe(true);
+      const name = (l: typeof plain, i: number) => l.notes.find((h) => h.index === i)!.labelY;
+      expect(name(marked, 2) - 0.55 * marked.staffSpace).toBeGreaterThan(mark.y + mark.height / 2);
+      expect(name(marked, 3)).toBe(name(plain, 3));
+    }
+  });
+
   it('ft_1_02d.AC26 a pre-note pick shows the small head before its note at the pointed place', () => {
     const marks = addedMarks(layoutOf(piece), layoutOf(made(graceFromPlace(piece, at(960, 'E'), 'D', 4))));
     expect(marks.graces).toHaveLength(1);
@@ -82,19 +132,98 @@ describe('the preview of a pick (d286)', () => {
 
   it('ft_1_02d.AC30 AUTO shows the finger it would write on each note that gets one, where the staff draws fingers', () => {
     const after = autoFingers(piece, { fingerings: {} }).piece;
-    const marks = addedMarks(layoutOf(piece), layoutOf(after));
+    const marks = noteMarks(layoutOf(piece), layoutOf(after)).added;
     expect(marks.fingers).toHaveLength(after.notes.filter((x) => x.finger !== undefined).length);
     expect(marks.fingers.length).toBeGreaterThan(0);
     const drawn = layoutOf(after).notes.find((h) => h.headFinger !== null)!;
-    expect(marks.fingers).toContainEqual({ system: drawn.system, x: drawn.fingerX, y: drawn.fingerY, finger: drawn.headFinger });
+    expect(marks.fingers).toContainEqual({ system: drawn.system, x: drawn.fingerX, y: drawn.y, finger: drawn.headFinger });
     // fingers that stay as they were show nothing
-    expect(addedMarks(layoutOf(after), layoutOf(after)).fingers).toEqual([]);
+    expect(noteMarks(layoutOf(after), layoutOf(after)).added.fingers).toEqual([]);
   });
 
   it('ft_1_02d.AC33 the finger preview shows every note of a chord, not only the top one', () => {
     const dyad: EditorPiece = { ...piece, notes: [n(0, 0, 'C'), n(0, 0, 'E')] };
     const after = autoFingers(dyad, { fingerings: {} }).piece;
     expect(after.notes.every((x) => x.finger !== undefined)).toBe(true);
-    expect(addedMarks(layoutOf(dyad), layoutOf(after)).fingers).toHaveLength(2);
+    expect(noteMarks(layoutOf(dyad), layoutOf(after)).added.fingers).toHaveLength(2);
+  });
+});
+
+describe('ft_1_02g.AC16 a sign, a finger or a loudness mark before it is set', () => {
+  const same = (p: EditorPiece, edit: ReturnType<typeof setAlters>) => {
+    if (!edit.ok) throw new Error(edit.reason);
+    const [before, after] = [layoutOf(p), layoutOf(edit.piece)];
+    const { added, gone } = noteMarks(before, after);
+    return { before, marks: added, gone };
+  };
+
+  it('ft_1_02g.AC16 a sharp on several notes stands left of each of their heads as they stand now, and nowhere else', () => {
+    const { before, marks, gone } = same(piece, setAlters(piece, [at(0, 'C'), at(1440, 'G')], 1));
+    // the second C is natural again, which the staff then has to say
+    expect(marks.signs.map((s) => s.alter)).toEqual([1, 0, 1]);
+    marks.signs.forEach((sign, i) => {
+      const head = before.notes[[0, 1, 3][i]!]!;
+      expect(sign.y).toBeCloseTo(head.y);
+      expect(sign.x).toBeLessThan(head.x - head.headRx);
+      expect(sign.x).toBeGreaterThan(head.x - 2.5 * before.staffSpace);
+    });
+    expect(gone).toEqual(NO_MARKS);
+  });
+
+  it('ft_1_02g.AC16 one that takes the place of another stands beside it, and the other is told', () => {
+    const sharp = { ...piece, notes: piece.notes.map((x) => (x.step === 'E' ? { ...x, alter: 1 as const, finger: 2 as const, dynamic: 'p' as const } : x)) };
+    const flat = same(sharp, setAlters(sharp, [at(960, 'E')], -1));
+    expect([flat.gone.signs.map((s) => s.alter), flat.marks.signs.map((s) => s.alter)]).toEqual([[1], [-1]]);
+    expect(flat.marks.signs[0]!.x).toBeLessThan(flat.gone.signs[0]!.x - flat.before.staffSpace / 2);
+    const finger = same(sharp, setFingers(sharp, [at(960, 'E')], 4));
+    expect([finger.gone.fingers.map((f) => f.finger), finger.marks.fingers.map((f) => f.finger)]).toEqual([[2], [4]]);
+    expect(finger.marks.fingers[0]!.x).toBeGreaterThan(finger.gone.fingers[0]!.x);
+    const loud = noteMarks(layoutOf(sharp), layoutOf(made(setDynamic(sharp, at(960, 'E'), 'f'))));
+    expect([loud.gone.dynamics.map((d) => d.text), loud.added.dynamics.map((d) => d.text)]).toEqual([['p'], ['f']]);
+    expect(loud.added.dynamics[0]!.y).toBeGreaterThan(loud.gone.dynamics[0]!.y);
+    // taken away: only what goes
+    const off = noteMarks(layoutOf(sharp), layoutOf(made(setDynamic(sharp, at(960, 'E'), undefined))));
+    expect([off.gone.dynamics.map((d) => d.text), off.added]).toEqual([['p'], NO_MARKS]);
+  });
+
+  it('ft_1_02g.AC16 the marks that only make room for it are no change', () => {
+    const slur = { hand: 'RH' as const, from: { bar: 0, start: 480 }, to: { bar: 0, start: 1440 } };
+    const full: EditorPiece = { ...piece, notes: piece.notes.map((x, i) => (i === 3 ? { ...x, marks: ['staccato' as const], ornament: 'trill' as const } : x)), slurs: [slur], octaves: [{ ...slur, kind: '8va' }], wedges: [{ ...slur, from: { bar: 0, start: 0 }, kind: 'crescendo' }] };
+    const { marks, gone } = same(full, setAlters(full, [at(0, 'C')], 1));
+    expect([marks, gone]).toEqual([{ ...NO_MARKS, signs: marks.signs }, NO_MARKS]);
+    // the C under the 8va is printed on another line, so it needs no natural
+    expect(marks.signs.map((s) => s.alter)).toEqual([1]);
+    const loud = noteMarks(layoutOf(full), layoutOf(made(setDynamic(full, at(0, 'C'), 'f'))));
+    expect(loud.added).toEqual({ ...NO_MARKS, dynamics: [expect.objectContaining({ text: 'f' })] });
+  });
+
+  it('ft_1_02g.AC16 in a chord a new sign stands left of the signs there are, also where the keys change places', () => {
+    const chord: EditorPiece = { ...piece, notes: [n(0, 0, 'C'), { ...n(0, 0, 'E'), alter: 1 }, n(0, 0, 'G')] };
+    const one = same(chord, setAlters(chord, [at(0, 'G')], 1));
+    const there = one.before.notes.find((x) => x.accidental)!.accidental!;
+    expect(one.marks.signs).toHaveLength(1);
+    expect(one.marks.signs[0]!.x).toBeLessThan(there.x - one.before.staffSpace * 0.8);
+    const second: EditorPiece = { ...piece, notes: [{ ...n(0, 0, 'E'), alter: 1 }, { ...n(0, 0, 'F'), alter: 1 }] };
+    const swapped = same(second, setAlters(second, [at(0, 'F')], -1));
+    expect([swapped.gone.signs.map((s) => s.alter), swapped.marks.signs.map((s) => s.alter)]).toEqual([[1], [-1]]);
+  });
+
+  it('ft_1_02g.AC16 what is there already shows nothing', () => {
+    const { marks, gone } = same(piece, setAlters(piece, piece.notes, 0));
+    expect([marks, gone]).toEqual([NO_MARKS, NO_MARKS]);
+  });
+
+  it('core_09.AC119 a new word is shown alone over the staff as it stands, also when it moves its neighbour, and one taken away as it stands now', () => {
+    const drawn = (p: EditorPiece) => ({ chart: toChart(p, { id: 'own-test' }), layout: layoutOf(p) });
+    const one: EditorPiece = { ...piece, notes: [n(0, 0, 'C'), { ...n(0, 480, 'D'), word: 'espressivo' }] };
+    const two: EditorPiece = { ...one, notes: one.notes.map((x, i) => (i === 0 ? { ...x, word: 'ritenuto' } : x)) };
+    const [bare, was, after] = [drawn({ ...one, notes: [n(0, 0, 'C'), n(0, 480, 'D')] }), drawn(one), drawn(two)];
+    expect(after.layout.words!.find((w) => w.text === 'espressivo')!.x).not.toBe(was.layout.words![0]!.x);
+    expect(addedWords(was, after).map((w) => w.text)).toEqual(['ritenuto']);
+    expect(addedWords(after, was)).toEqual([]);
+    expect(addedWords(bare, was, was.layout)).toEqual(was.layout.words);
+    // the staff moves down for its first row of words; the preview stands over the staff where it is
+    const [word] = addedWords(bare, was);
+    expect(word!.y - bare.layout.systems[0]!.topLineY).toBeCloseTo(was.layout.words![0]!.y - was.layout.systems[0]!.topLineY);
   });
 });

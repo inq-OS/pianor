@@ -15,9 +15,9 @@ import { TOOL_ICONS } from './toolArt';
  * pixels, so a test and a preview tool can draw it without the engine.
  */
 
-/** The symbol of each axis: note names, the running note (Tempo), a hand, an ear, an open book, a song book. */
+/** The symbol of each axis: a note on the staff, the running note (Tempo), a hand, an ear, an open book, a song book. */
 const SYMBOLS: Readonly<Record<SkillAxisId, () => Bitmap>> & Readonly<Record<string, (() => Bitmap) | undefined>> = {
-  reading: () => TOOL_ICONS.noteNames,
+  reading: () => SIGHT_ICONS.noteOnStaff,
   // reading music never seen (ft_1_49), an axis the content adds: the eye
   sight: () => SIGHT_ICONS.eye,
   rhythm: () => TOOL_ICONS.tempo,

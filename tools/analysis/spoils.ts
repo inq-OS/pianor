@@ -5,7 +5,8 @@
  */
 import { midiToSpelling, pitchClass, type Chart, type ChartNote } from '../../src/core/chart/index.ts';
 import { keyAlters, keyAt } from '../../src/core/chart/key.ts';
-import { meterAt, pulseTicks } from '../../src/core/chart/time.ts';
+import { firstPrintedBar, meterAt, pulseTicks } from '../../src/core/chart/time.ts';
+import { harmonyUnder, readMusic } from '../../src/core/musicality/index.ts';
 import type { Random } from '../../src/core/random.ts';
 import { breakLeap, breakMeter, moveInKey } from './boardControls.ts';
 
@@ -57,27 +58,36 @@ const spelled = (n: ChartNote, midi: number, flats: boolean): ChartNote => ({ ..
 const far = (a: ChartNote | undefined, midi: number, by: number) => a === undefined || Math.abs(a.midi - midi) > by;
 const under = (chart: Chart, n: ChartNote) => underOf(chart).filter((o) => o.tick < n.tick + n.dur && n.tick < o.tick + o.dur);
 
+/** Whether a note is at home in the chord written over it, the colours of `style` with it: putting it there spoils nothing. */
+function homeIn(chart: Chart, style: string): (n: ChartNote) => boolean {
+  const { harmony } = readMusic(chart, style);
+  return (n) => {
+    const { given, chord } = harmonyUnder(harmony, { tick: n.tick, end: n.tick + n.dur });
+    return given && chord !== null && [...chord.tones, ...chord.colours].includes(pitchClass(n.midi));
+  };
+}
+
 /** One note of the tune replaced by one of what `choices` offers for it. */
-function oneNote(chart: Chart, random: Random, choices: (n: ChartNote, before: ChartNote | undefined, after: ChartNote | undefined) => ChartNote[]): Chart | null {
+function oneNote(chart: Chart, style: string, random: Random, choices: (n: ChartNote, before: ChartNote | undefined, after: ChartNote | undefined) => ChartNote[]): Chart | null {
   const tune = line(chart);
   if (!tune) return null;
-  const pulse = pulseOf(chart);
+  const [pulse, home] = [pulseOf(chart), homeIn(chart, style)];
   const open = tune.slice(1, -1).flatMap((n, i) => {
     if (bound(chart, n) || n.dur < pulse / 2 || (n.tick - chart.bars[n.bar]!.startTick) % pulse !== 0) return [];
-    return choices(n, tune[i], tune[i + 2]).map((to) => [n, to] as const);
+    return choices(n, tune[i], tune[i + 2]).filter((to) => !home(to)).map((to) => [n, to] as const);
   });
   return open.length === 0 ? null : replaced(chart, new Map([random.pick(open)]));
 }
 
-function clash(chart: Chart, random: Random): Chart | null {
-  return oneNote(chart, random, (n, before, after) => [1, -1, 2, -2].map((s) => moveInKey(n, s, fifthsOf(chart))).filter((to) =>
+function clash(chart: Chart, random: Random, style: string): Chart | null {
+  return oneNote(chart, style, random, (n, before, after) => [1, -1, 2, -2].map((s) => moveInKey(n, s, fifthsOf(chart))).filter((to) =>
     n.dur >= pulseOf(chart) && far(before, to.midi, 2) && far(after, to.midi, 2) && under(chart, n).some((o) => [1, 11].includes(pitchClass(to.midi - o.midi)) && Math.min(o.tick + o.dur, n.tick + n.dur) - Math.max(o.tick, n.tick) >= pulseOf(chart) / 2)));
 }
 
-function sign(chart: Chart, random: Random): Chart | null {
+function sign(chart: Chart, random: Random, style: string): Chart | null {
   const { fifths } = keyAt(chart.keyMap, 0);
   const own = new Set(Object.entries(keyAlters(fifths)).map(([step, alter]) => pitchClass({ C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[step]! + alter)));
-  return oneNote(chart, random, (n, before, after) => [1, -1].map((s) => spelled(n, n.midi + s, s < 0)).filter((to) => !own.has(pitchClass(to.midi)) && !chart.notes.some((o) => Math.abs(o.bar - n.bar) <= 1 && pitchClass(o.midi) === pitchClass(to.midi)) && far(before, to.midi, 1) && far(after, to.midi, 1)));
+  return oneNote(chart, style, random, (n, before, after) => [1, -1].map((s) => spelled(n, n.midi + s, s < 0)).filter((to) => !own.has(pitchClass(to.midi)) && !chart.notes.some((o) => Math.abs(o.bar - n.bar) <= 1 && pitchClass(o.midi) === pitchClass(to.midi)) && far(before, to.midi, 1) && far(after, to.midi, 1)));
 }
 
 /** The share of the tune's length in a bar that a left hand's pitches hold. */
@@ -127,27 +137,27 @@ function behind(chart: Chart): Chart | null {
 
 const fits = (chart: Chart) => chart.bars.reduce((s, b) => s + agrees(barOf(tuneOf(chart), b.index), barOf(underOf(chart), b.index)), 0) / chart.bars.length;
 
-function end(chart: Chart, random: Random): Chart | null {
+function end(chart: Chart, random: Random, style: string): Chart | null {
   const tune = line(chart);
   const last = tune?.at(-1);
   if (!last || bound(chart, last)) return null;
   const { fifths, mode } = chart.keyMap[0]!;
   const tonic = pitchClass(fifths * 7 + (mode === 'minor' ? 9 : 0));
   if (pitchClass(last.midi) !== tonic) return null;
-  return replaced(chart, new Map([[last, moveInKey(last, random.pick([-1, 1, 3, -2]), fifths)]]));
+  const home = homeIn(chart, style);
+  const open = [-1, 1, 3, -2].map((s) => moveInKey(last, s, fifths)).filter((to) => !home(to));
+  return open.length === 0 ? null : replaced(chart, new Map([[last, random.pick(open)]]));
 }
 
-function drift(chart: Chart, random: Random): Chart | null {
+function drift(chart: Chart, random: Random, style: string): Chart | null {
   const tune = line(chart);
   if (!tune || tune.length < 14) return null;
   const inner = tune.slice(2, -2).filter((n) => !bound(chart, n));
   const third = Math.floor(inner.length / 3);
   if (third < 1) return null;
-  const to = new Map([0, 1, 2].map((k) => {
-    const n = inner[k * third + random.int(0, third - 1)]!;
-    return [n, moveInKey(n, random.pick([2, 3, -2, -3]), fifthsOf(chart))] as const;
-  }));
-  return replaced(chart, to);
+  const home = homeIn(chart, style);
+  const open = [0, 1, 2].map((k) => inner.slice(k * third, (k + 1) * third).flatMap((n) => [2, 3, -2, -3].map((s) => [n, moveInKey(n, s, fifthsOf(chart))] as const)).filter(([, to]) => !home(to)));
+  return open.some((o) => o.length === 0) ? null : replaced(chart, new Map(open.map((o) => random.pick(o))));
 }
 
 function shuffle(chart: Chart, random: Random): Chart | null {
@@ -184,8 +194,23 @@ function rhythm(chart: Chart, random: Random): Chart | null {
   return replaced({ ...chart, slurs: undefined }, new Map([...open[first]!, ...open[first + 1]!]));
 }
 
+/** The written chords from bar `from` on moved with the notes. */
+function chordsMoved(chart: Chart, from: number, by: number, flats: boolean): Chart {
+  if (chart.chords === undefined) return chart;
+  const bars = chart.chords.split('|').map((b) => b.trim());
+  // one written bar for each whole bar: a pick-up has none
+  const whole = from - (firstPrintedBar(chart) === 0 ? 1 : 0);
+  let last = '';
+  const full = bars.map((b) => (last = b === '%' ? last : b));
+  const moved = full.map((b, i) => (i < whole ? b : b.replace(/(^|[\s/])([A-G])([b#]?)/g, (_, gap: string, step: string, sign: string) => {
+    const { step: to, alter } = midiToSpelling(60 + pitchClass({ C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[step]! + (sign === '#' ? 1 : sign === 'b' ? -1 : 0) + by), flats);
+    return `${gap}${to}${alter > 0 ? '#' : alter < 0 ? 'b' : ''}`;
+  })));
+  return { ...chart, chords: moved.join(' | ') };
+}
+
 /** Every note from bar `from` on moved by half steps, spelled anew. */
-const shifted = (chart: Chart, from: number, by: number): Chart => replaced(chart, new Map(chart.notes.filter((n) => n.bar >= from).map((n) => [n, spelled(n, n.midi + by, false)])));
+const shifted = (chart: Chart, from: number, by: number): Chart => replaced(chordsMoved(chart, from, by, false), new Map(chart.notes.filter((n) => n.bar >= from).map((n) => [n, spelled(n, n.midi + by, false)])));
 
 function dull(chart: Chart): Chart | null {
   const last = chart.bars.length - 1;
@@ -193,13 +218,14 @@ function dull(chart: Chart): Chart | null {
   return reordered(chart, 'RH', chart.bars.map((b) => (b.index === last ? last : 0)));
 }
 
-export function spoil(kind: SpoilKind, chart: Chart, random: Random): Chart | null {
+/** `style` says which notes are at home over written chords. */
+export function spoil(kind: SpoilKind, chart: Chart, random: Random, style = 'book'): Chart | null {
   switch (kind) {
-    case 'clash': return clash(chart, random);
-    case 'sign': return sign(chart, random);
+    case 'clash': return clash(chart, random, style);
+    case 'sign': return sign(chart, random, style);
     case 'chord': return chord(chart, random);
-    case 'end': return end(chart, random);
-    case 'drift': return drift(chart, random);
+    case 'end': return end(chart, random, style);
+    case 'drift': return drift(chart, random, style);
     case 'leap': return line(chart) ? breakLeap(chart, 'RH', random) : null;
     case 'shuffle': return shuffle(chart, random);
     case 'late': return line(chart) ? breakMeter({ ...chart, slurs: undefined, ornaments: undefined, graces: undefined }, 'RH') : null;
@@ -221,7 +247,7 @@ export function harmless(kind: HarmlessKind, chart: Chart, random: Random): Char
     if (open.length === 0 || chart.keyMap.length > 1) return null;
     const [by, fifths] = random.pick(open);
     const key = { ...chart.keyMap[0]!, fifths: fifthsOf(chart) + fifths };
-    return replaced({ ...chart, keyMap: [key] }, new Map(chart.notes.map((n) => [n, spelled(n, n.midi + by, key.fifths < 0)])));
+    return replaced({ ...chordsMoved(chart, 0, by, key.fifths < 0), keyMap: [key] }, new Map(chart.notes.map((n) => [n, spelled(n, n.midi + by, key.fifths < 0)])));
   }
   const tune = line(chart);
   if (!tune || tied(chart)) return null;

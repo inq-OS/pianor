@@ -48,6 +48,8 @@ describe('the made-pair sheet (core_21.AC13)', () => {
     const page = renderMadePairBoard(board, 'board');
     expect(page).toContain(`"maxRefused":${BOARD_MAX_REFUSED}`);
     expect(page).toContain('Sounds fine');
+    expect(page).toContain('made by the phrase generator');
+    expect(page).toContain(`"label":"${board[0]!.ladder} ${board[0]!.level}: `);
     expect(page.match(/<\/script>/g)).toHaveLength(3);
   }, 180_000);
 

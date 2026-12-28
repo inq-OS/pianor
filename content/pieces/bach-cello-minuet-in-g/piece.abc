@@ -1,0 +1,14 @@
+X:273
+T:Cello Minuet in G
+M:3/4
+L:1/8
+Q:1/4=80
+K:G
+% A dance for a cello alone, now for the left hand: a wide jump up, then steps down.
+V:LH clef=bass
+!mf!!5!G,,!2!D, !1!B,2 !3!A,B,/2C/2 | B,A, !1!G,F, G,!4!D, | E,!2!G, !1!CA, !4!F,!1!D | [!4!D,!1!B,]4 [!5!D,!1!A,]2 |
+!5!A,,!2!F, !1!C2 !3!B,C/2D/2 | CB, A,!1!G, F,!4!E, | F,G,/2A,/2 G,F, E,F, | !1!D,2 !2!A,,2 !5!D,,2 |
+!p!!1!D,!3!F, !2!A,2 G,A,/2B,/2 | A,!1!G, F,E, D,F, | !5!B,,D, !2!^G,!1!A, !2!B,!1!D | !5!A,,!1!D CB, !1!C2 |
+!4!^D,!3!F, !2!A,C B,A, | !1!B,!2!E, !5!G,,!3!A, CB, | A,!1!G, F,E, !5!B,,!1!^D, | !5!E,,3!1!E, D,!4!C, |
+!mf!!5!B,,!4!D, G,2 D,E,/2=F,/2 | =F,D, E,!1!C, !5!C,,!1!B,, | !4!^C,E, !1!A,2 E,F,/2G,/2 | G,E, F,!1!D, !5!D,,!2!A,, |
+!f!D,!3!F, !2!A,!1!C B,!1!D | !3!E,G, !3!B,!2!D !4!CE | !1!D!3!F, !1!G,!2!B,, !5!D,,!2!F, | [!5!G,,!1!G,]6 |]

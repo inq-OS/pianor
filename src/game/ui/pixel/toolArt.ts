@@ -1,6 +1,7 @@
 import { blit, createBitmap, fromAscii, type Bitmap } from './bitmap';
-import { iconNameOf, nameIcon, nameIcons } from './iconId';
-import { C } from './palette';
+import { iconNameOf, keepColours, nameIcon, nameIcons } from './iconId';
+import type { NotePalette } from '../../../core/layout/noteColours';
+import { C, NOTE_PALETTE_ART } from './palette';
 
 /**
  * The pictures on the practice screen's buttons: an hourglass or a running note for Wait and Tempo, a metronome for
@@ -8,7 +9,7 @@ import { C } from './palette';
  * hints; for the editor's toolbar (d088) a floppy disk for Save and an arrow into or out of a tray for Import and
  * Export; a loop for start over and the trainers' new round, an ear with a loop for the ear trainer's repeat, stairs for the note trainer's step, and undo, redo, a bin, play, stop, backspace and a tick for the piece maker and the name box. Original, drawn for this project (the Kenney pack page refused the download, and these are a few pixels each). Each fits inside a 14 pixel bar button with its frame (10 rows at most).
  */
-export type ToolIconId = 'wait' | 'follow' | 'tempo' | 'tempoFirstNote' | 'autoReset' | 'click' | 'section' | 'noteNames' | 'noteNamesOn' | 'keyLight' | 'keyLightOn' | 'fingers' | 'save' | 'importFile' | 'exportFile' | 'repeat' | 'listenRepeat' | 'steps' | 'statsPane' | 'undo' | 'redo' | 'trash' | 'play' | 'stop' | 'backspace' | 'tick' | 'pieces' | 'copy' | 'paste' | 'tie' | 'tiePick' | 'tieAll' | 'slur' | 'slurPick' | 'grace' | 'circle' | 'more' | 'close' | 'analyse' | 'staff' | 'shortTap' | 'timePanel' | 'speed' | 'spread' | 'wobble' | 'scale' | 'triad' | 'handLeft' | 'handRight' | 'bug' | 'learn' | 'sectionShort' | 'toWorkset' | 'fromWorkset' | 'workset1' | 'workset2' | 'workset3' | 'pin' | 'pointerFollow' | 'pointerStill' | 'orderBook' | 'orderAchieved' | 'orderDeadline' | 'orderTitle' | 'orderRecent' | 'order' | 'composer' | 'teacherHat' | 'bookOpen' | 'head' | 'young' | 'songs' | 'folded' | 'unfolded' | 'link' | 'external' | 'blank' | 'add' | 'slower' | 'faster' | 'rename' | 'move' | 'meter' | 'write' | 'learnGraph' | 'sound' | 'focus' | 'focusOut' | 'pageUp' | 'pageDown' | 'markers' | 'ribbon' | 'handsBoth' | 'handsPair' | 'gapShort' | 'gapWide' | 'barNumbers' | 'scoreColour' | 'scoreNumber' | 'drill' | 'touch' | 'touchStaccato' | 'touchLegato' | 'touchOff' | 'touchFill' | 'wrench' | 'skip' | 'clickSound' | 'draftSeal' | 'alert' | 'homework' | 'guitar' | 'band' | 'pianoKeys' | 'swing' | 'feelHeld' | 'feelTurns' | 'feelBroken' | 'feelPompe' | 'feelWalk' | 'trade' | 'halves' | 'chordLine';
+export type ToolIconId = keyof typeof TOOL_ICONS;
 
 const LEGEND = { k: C.ink, w: C.white, g: C.gold, G: C.goldDark, s: C.skin } as const;
 
@@ -105,10 +106,20 @@ function recolorInk(b: Bitmap): Bitmap {
   return out;
 }
 
+/** The four colours of a note palette as patches on a slip of paper, never tinted. */
+function patches(palette: NotePalette): Bitmap {
+  const { right, retried, mistimed, wrong } = NOTE_PALETTE_ART[palette];
+  const edge = 'p'.repeat(13);
+  return keepColours(fromAscii([edge, ...Array<string>(3).fill('paaaaapbbbbbp'), edge, edge, ...Array<string>(3).fill('pcccccpdddddp'), edge], { p: C.cream, a: right, b: retried, c: mistimed, d: wrong }));
+}
+
 const PAGE_DOWN = ['...www...', '...www...', '...www...', 'wwwwwwwww', '.wwwwwww.', '..wwwww..', '...www...', '....w....'];
 
-/** Named `tool.<id>` (`iconId.ts`): a sharp screen draws the sharp icon of that name (d338). */
-export const TOOL_ICONS: Readonly<Record<ToolIconId, Bitmap>> = nameIcons('tool', {
+/**
+ * Named `tool.<id>` (`iconId.ts`): a sharp screen draws the sharp icon of that name (d338). A new picture goes here and
+ * nowhere else: `ToolIconId` is read off this list.
+ */
+export const TOOL_ICONS = nameIcons('tool', {
   /** The bubble's staff and learning choices (d323): a ring round a note (the mistake marker), both hands, two staves close and far apart, bar numbers, the timing view's colours and points. */
   markers: art(['..wwww....', '.w....w...', 'w..ww..w..', 'w.wwww.w..', 'w..ww..w..', '.w....w...', '..wwww....']),
   /** The teacher's homework (ft_1_55.AC17): the helper's note, a sheet with its corner turned and a tick on it. */
@@ -119,7 +130,9 @@ export const TOOL_ICONS: Readonly<Record<ToolIconId, Bitmap>> = nameIcons('tool'
   gapShort: art(['wwwwwwwwww', '..........', 'wwwwwwwwww', '..........', 'wwwwwwwwww', '..........', 'wwwwwwwwww']),
   gapWide: art(['wwwwwwwwww', '..........', 'wwwwwwwwww', '..........', '..........', '..........', 'wwwwwwwwww', '..........', 'wwwwwwwwww']),
   barNumbers: art(['.w..ww.', 'ww.w..w', '.w...w.', '.w..w..', 'www.www']),
-  scoreColour: art(['www.w.ggg', 'www.w.ggg', 'www.w.ggg']),
+  scoreColour: fromAscii(['lll.w.ggg', 'lll.w.ggg', 'lll.w.ggg'], { ...LEGEND, l: C.leafLight }),
+  /** The palettes of the played notes (ft_0_05.AC5): four patches, right and right after a wrong key over off the beat and wrong. */
+  'notes.standard': patches('standard'), 'notes.redGreen': patches('redGreen'), 'notes.blueYellow': patches('blueYellow'), 'notes.lightDark': patches('lightDark'),
   scoreNumber: art(['.www.', 'w...w', '.wwww', '....w', '.www.']),
   /** The settings book's Sound page (ft_1_40): a loudspeaker with two sound arcs going out. */
   sound: art(['....w.....', '...ww...w.', 'wwwww..w.w', 'wwwww.w..w', 'wwwww.w..w', 'wwwww.w..w', 'wwwww..w.w', '...ww...w.', '....w.....']),
@@ -141,6 +154,46 @@ export const TOOL_ICONS: Readonly<Record<ToolIconId, Bitmap>> = nameIcons('tool'
   pointerFollow: art(['w.........', 'ww........', 'w.w.......', 'w..w......', 'w...w.....', 'w..ww..ww.', 'ww..w.w..w', '.....w...w', '.......ww.']),
   /** The cursor stays where a click or a key put it: the mouse's arrow alone. */
   pointerStill: art(['w.....', 'ww....', 'w.w...', 'w..w..', 'w...w.', 'w..ww.', 'ww..w.']),
+  /** What the wheel changes on a note (ft_1_02d.AC60): a mouse with its wheel, and arrows up and down, or to the sides. */
+  wheelPitch: art(['.wwwww.......', 'w.....w...w..', 'w..w..w..www.', 'w..w..w.wwwww', 'w..w..w......', 'w.....w......', 'w.....w.wwwww', 'w.....w..www.', 'w.....w...w..', '.wwwww.......']),
+  wheelLength: art(['.wwwww.........', 'w.....w........', 'w..w..w........', 'w..w..w..w...w.', 'w..w..w.ww...ww', 'w.....w.wwwwwww', 'w.....w.ww...ww', 'w.....w..w...w.', 'w.....w........', '.wwwww.........']),
+  /** Empty bars put in (ft_1_02d.AC63): a bar of one line's staff with a plus in it. */
+  insertBars: art(['wwwwwwwwwww', 'w.........w', 'w....w....w', 'w....w....w', 'w..wwwww..w', 'w....w....w', 'w....w....w', 'w.........w', 'wwwwwwwwwww']),
+  /** A second beside a note (ft_1_02d.AC64): a note and a plus; the note an outline and the new one full, above it or below it. */
+  noteBeside: art(['....w......', '....w......', '....w...w..', '....w...w..', '....w.wwwww', '....w...w..', '.wwww...w..', 'wwwww......', '.www.......']),
+  /** Every note like this one picked (ft_1_02g.AC3): three equal heads in a dashed frame. */
+  pickAlike: art(['ww.www.www.ww', 'w...........w', '.............', 'w.ww.ww.ww..w', 'w.ww.ww.ww..w', '.............', 'w...........w', 'ww.www.www.ww']),
+  /** The picked bars in the next hands (ft_1_02g.AC2): two staves, one full, one hollow. */
+  pickHands: art(['wwwwwwwwwwwww', 'wwwwwwwwwwwww', 'wwwwwwwwwwwww', '.............', '.............', 'wwwwwwwwwwwww', 'w...........w', 'wwwwwwwwwwwww']),
+  /** What is picked an eighth (one arrow) or a beat (two) earlier or later, and to the other hand (ft_1_02g.AC7, AC8). */
+  moveEarlier: art(['...w.....', '..ww.....', '.wwwwwwww', 'wwwwwwwww', '.wwwwwwww', '..ww.....', '...w.....']),
+  moveLater: art(['.....w...', '.....ww..', 'wwwwwwww.', 'wwwwwwwww', 'wwwwwwww.', '.....ww..', '.....w...']),
+  beatEarlier: art(['...w...w...', '..ww..ww...', '.www.wwwwww', 'wwwwwwwwwww', '.www.wwwwww', '..ww..ww...', '...w...w...']),
+  beatLater: art(['...w...w...', '...ww..ww..', 'wwwwww.www.', 'wwwwwwwwwww', 'wwwwww.www.', '...ww..ww..', '...w...w...']),
+  otherHand: art(['..w......', '.www..w..', 'wwwww.w..', '..w...w..', '..w...w..', '..w.wwwww', '..w..www.', '......w..']),
+  /** A passage at half or twice its lengths (ft_1_02g.AC11): two arrows pointing in, or out, at a bar line. */
+  halfLengths: art(['......w......', '..w...w...w..', '..ww..w..ww..', 'wwwww.w.wwwww', '..ww..w..ww..', '..w...w...w..', '......w......']),
+  twiceLengths: art(['......w......', '..w...w...w..', '.ww...w...ww.', 'wwwww.w.wwwww', '.ww...w...ww.', '..w...w...w..', '......w......']),
+  /** Signs as in the key (AC12): a sharp and a flat before a note. */
+  asInKey: art(['.w.w..w......', 'wwwww.w......', '.w.w..www....', '.w.w..w.w.ww.', 'wwwww.ww.wwww', '.w.w..w...ww.']),
+  /** The rest of a hand picked (AC13): heads in a frame open on the right. */
+  pickRest: art(['wwww...w.....', 'w......ww....', 'w......www...', 'w.ww.wwwwwwww', 'w.ww.wwwwwwww', 'w......www...', 'w......ww....', 'wwww...w.....']),
+  secondAbove: art(['......www..', '.....wwwww.', '.www..www..', 'w...w......', '.www.......']),
+  secondBelow: art(['......www..', '.....w...w.', '.www..www..', 'wwwww......', '.www.......']),
+  /** The key and the time from a bar on (core_09.AC109): a bar line, and after it a sharp or a 4 over a 4. */
+  keyFrom: art(['w........', 'w...w.w..', 'w..wwwww.', 'w...w.w..', 'w...w.w..', 'w...w.w..', 'w..wwwww.', 'w...w.w..', 'w........']),
+  timeFrom: art(['w..w..w', 'w..w..w', 'w..wwww', 'w.....w', 'w......', 'w..w..w', 'w..w..w', 'w..wwww', 'w.....w']),
+  /** One grace note fewer: the grace note and a minus. */
+  graceRemove: art(['....w......', '....ww.....', '....w.w....', '....w......', '....w.wwwww', '....w......', '.wwww......', 'wwwww......', '.www.......']),
+  /** The ornament signs (core_09.AC106), as the staff prints them. */
+  trill: art(['..w........', '.www.......', '..w.w.ww.w.', '..w.ww..w.w', '..w.w......', '..w.w......', '...ww......']),
+  upperMordent: art(['...........', '..w...w...w', '.w.w.w.w.w.', 'w...w...w..', '...........']),
+  lowerMordent: art(['.....w.....', '.....w.....', '.....w.....', '..w..ww...w', '.w.w.w.w.w.', 'w...ww..w..', '.....w.....', '.....w.....', '.....w.....']),
+  turn: art(['...........', '.ww....www.', 'w..w..w...w', 'w...ww..w.w', '.www....ww.']),
+  /** How strong the reading helps stand (ft_1_02d.AC61): a note and its name, the letter's stroke thick, thin or in dots. */
+  helpFull: art(['....w......', '....w......', '....w......', '....w..www.', '....w.wwwww', '....w.ww...', '.wwww.ww...', 'wwwww.wwwww', '.www...www.']),
+  helpSoft: art(['....w......', '....w......', '....w......', '....w..www.', '....w.w...w', '....w.w....', '.wwww.w....', 'wwwww.w...w', '.www...www.']),
+  helpFaint: art(['....w......', '....w......', '....w......', '....w...w..', '....w.w...w', '....w......', '.wwww.w....', 'wwwww.....w', '.www....w..']),
   /** The time panel: a 4 over a 4. */
   timePanel: art(['w..w', 'w..w', 'wwww', '...w', '....', 'w..w', 'w..w', 'wwww', '...w']),
   close: art(['w.....w', '.w...w.', '..w.w..', '...w...', '..w.w..', '.w...w.', 'w.....w']),
@@ -180,14 +233,18 @@ export const TOOL_ICONS: Readonly<Record<ToolIconId, Bitmap>> = nameIcons('tool'
   bookOpen: art(['.ww.....ww.', 'w..ww.ww..w', 'w....w....w', 'w.ww.w.ww.w', 'w....w....w', 'w.ww.w.ww.w', 'w....w....w', 'wwwwwwwwwww']),
   /** The characters' pieces' bookmark (ft_1_12.AC10): a head, dark hair over a face. */
   head: fromAscii(['...kkkk...', '.kkkkkkkk.', 'kkkkkkkkkk', 'kksssssskk', 'kssksskssk', 'kssssssssk', 'kssskksssk', '.kssssssk.', '..kkkkkk..'], LEGEND),
-  /** The teacher's young-player page (ft_1_61): a small figure, white clothes. AX-3 provisional, TODO(painter, R2) in ft_1_61. */
-  young: fromAscii(['....kk....', '...kssk...', '...kssk...', '....kk....', '..wwwwww..', '.w.wwww.w.', '...wwww...', '...w..w...', '...w..w...'], LEGEND),
+  /** The teacher's young-player page (ft_1_61): a child holding up a red and a gold note bubble. */
+  young: fromAscii(['...kkkk...', '..knnnnk..', 'rrknssnkgg', 'rrksssskgg', '.w.kkkk.w.', '..wwwwww..', '...wwww...', '...wwww...', '...w..w...'], { ...LEGEND, n: C.brown, r: C.red, g: C.gold }),
   /** The teacher's pieces' bookmark (ft_1_12.AC10): a small white mortarboard with its gold tassel, to fit a ribbon. */
   teacherHat: fromAscii(['.....ww.....', '...wwwwww...', '.wwwwwwwwww.', 'wwwwwwwwwwwg', '..wwwwwww..g', '..wwwwwww..g', '..wwwwwww.gg', '...........g'], LEGEND),
   /** The order button itself: an arrow up beside an arrow down. */
   /** The book's composer filter (ft_1_12.AC15): a quill. TODO(painter, R2) in ft_1_12. */
   composer: art(['.......www', '......wwww', '.....www.w', '....www.w.', '...www.w..', '..wwwww...', '.ww.......', 'w.........']),
+  /** The book's style filter (core_05.AC6): a label on its string. TODO(painter, R2) in core_05. */
+  style: art(['...wwwwwww', '..wwwwwwww', '.wwwwwwwww', 'ww..wwwwww', 'ww..wwwwww', '.wwwwwwwww', '..wwwwwwww', '...wwwwwww']),
   order: art(['.w.....', 'www..w.', 'wwww.w.', '.w...w.', '.w...w.', '.w.wwww', '.w..ww.', '.w...w.']),
+  /** A piece card's choices (ft_1_12.AC18): three dots. */
+  cardMore: art(['ww.ww.ww', 'ww.ww.ww']),
   /** Put a piece into a workset (ft_1_65 rule 4): a bookmark with a plus on it. */
   toWorkset: art(['wwwwwww', 'w.....w', 'w..w..w', 'w.www.w', 'w..w..w', 'w.....w', 'w..w..w', 'w.w.w.w', 'ww...ww']),
   /** Take a piece out of the open workset (ft_1_65 rule 5): the same bookmark with a minus, so it reads as out of this workset, not hidden. */
@@ -204,9 +261,9 @@ export const TOOL_ICONS: Readonly<Record<ToolIconId, Bitmap>> = nameIcons('tool'
   pieces: art(['wwwwwwwww', 'w.......w', 'wwwwwwwww', '.........', 'wwwwwwwww', 'w.......w', 'wwwwwwwww', '.........', 'wwwwwwwww']),
   /** The piece book's song bookmark (ft_1_36 rule 13): a bookmark with a note on it; the painter's picture replaces it. */
   songs: art(['wwwwwwwww', 'w....ww.w', 'w....w.ww', 'w....w..w', 'w..www..w', 'w.wwww..w', 'w..ww...w', 'w.......w', 'w..w.w..w', 'ww.....ww']),
-  /** A song page's fold triangle (ft_1_36 rule 10): pointing right while its rows are folded away, down while they show. */
-  folded: art(['w....', 'ww...', 'www..', 'wwww.', 'www..', 'ww...', 'w....']),
-  unfolded: art(['wwwwwww', '.wwwww.', '..www..', '...w...']),
+  /** A song page's fold sign (ft_1_36 rule 10), an open angle so it is not taken for play: pointing right while its rows are folded away, down while they show. */
+  folded: art(['ww...', '.ww..', '..ww.', '...ww', '..ww.', '.ww..', 'ww...']),
+  unfolded: art(['ww...ww', '.ww.ww.', '..www..', '...w...']),
   /** Two white piano keys with their black one, and a lightbulb beside: the key light off and on (ft_Y_06). */
   keyLight: fromAscii(['wwkkkww..www.', 'wwkkkww.w...w', 'wwkkkww.w...w', 'wwkkkww.w...w', 'wwkkkww..www.', 'wwkkkww......', 'www.www..www.', 'www.www...w..', 'www.www......', 'www.www......'], LEGEND),
   keyLightOn: fromAscii(['wwkkkww..ggg.', 'wwkkkww.ggggg', 'wwkkkww.ggggg', 'wwkkkww.ggggg', 'wwkkkww..ggg.', 'wwkkkww......', 'www.www..www.', 'www.www...w..', 'www.www......', 'www.www......'], LEGEND),
@@ -226,10 +283,14 @@ export const TOOL_ICONS: Readonly<Record<ToolIconId, Bitmap>> = nameIcons('tool'
   /** Write a part in the piece maker (slot 5 and a blank row's button): a note with a pen across its stem, unlike Name's pencil. */
   write: art(['...w....ww', '...w...ww.', '...w..ww..', '...w.ww...', '...www....', '.wwww.....', 'wwwww.....', '.www......']),
   meter: art(['www', '..w', '.ww', '..w', 'www', 'w.w', 'w.w', 'www', '..w', '..w']),
-  /** A song's chords and backing track (ft_1_81): a guitar. AX-3 provisional, TODO(painter, R2) in ft_1_81. */
+  /** A song's chords and backing track (ft_1_81): a guitar; the screens show the sharp one of `practiceIcons.ts`. */
   guitar: art(['.......www', '.......ww.', '......w...', '.....w....', '.wwww.....', 'wwwww.....', 'ww..www...', 'ww..www...', 'wwwwww....', '.wwww.....']),
-  /** The song's band under the student (ft_1_81): the guitar of its backing, sounding. AX-3 provisional, TODO(painter, R2) in ft_1_81. */
+  /** The song's band under the student (ft_1_81): the guitar of its backing, sounding. */
   band: art(['.......www....', '.......ww.....', '......w.......', '.....w......w.', '.wwww....w...w', 'wwwww.....w..w', 'ww..www...w..w', 'ww..www...w..w', 'wwwwww...w...w', '.wwww.......w.']),
+  /** The band goes after the student's note (ft_1_83). */
+  bandFollows: art(['.......www.........g', '.......ww..........g', '......w............g', '.....w......w......g', '.wwww.......ww.....g', 'wwwww......www.....g', 'ww..www.....ww.....g', 'ww..www.....w...gggg', 'wwwwww.........ggggg', '.wwww...........ggg.']),
+  /** The band goes by the student's chords (ft_1_83). */
+  bandChords: art(['.......www.........g', '.......ww..........g', '......w.........gggg', '.....w......w...gggg', '.wwww.......ww.....g', 'wwwww......www..gggg', 'ww..www.....ww..gggg', 'ww..www.....w......g', 'wwwwww..........gggg', '.wwww...........gggg']),
   /** The backing's chords on the piano (ft_1_81): three white keys and their black ones. */
   pianoKeys: art(['wwwwwwwwwww', 'w.ww.w.ww.w', 'w.ww.w.ww.w', 'w.ww.w.ww.w', 'w.ww.w.ww.w', 'w...w.w...w', 'w...w.w...w', 'w...w.w...w', 'wwwwwwwwwww']),
   /** Swing: two beamed eighths, the first long, the second short. */
@@ -239,11 +300,20 @@ export const TOOL_ICONS: Readonly<Record<ToolIconId, Bitmap>> = nameIcons('tool'
   feelTurns: art(['....ww....ww', '....ww....ww', '............', '....ww....ww', '............', '....ww....ww', '............', 'gg....gg....', 'gg....gg....']),
   feelBroken: art(['.........ww.', '.........ww.', '......ww....', '......ww....', '............', '...ww.......', '...ww.......', 'gg..........', 'gg..........']),
   feelPompe: art(['w..ww.w..ww.', 'w..ww.w..ww.', '............', 'w..ww.w..ww.', '............', 'w..ww.w..ww.', '............', 'gg....gg....', 'gg....gg....']),
+  feelStyle: art(['ww.w.ww.w.ww', 'ww.w.ww.w.ww', 'ww...ww...ww', '............', '............', '............', '............', 'ggg.ggg.ggg.', 'ggg.ggg.ggg.']),
   feelWalk: art(['...ww....ww.', '...ww....ww.', '............', '.........gg.', '......gggg..', '......gg....', '...gg.......', 'gggg........', 'gg..........']),
+  // a saxophone: the neck and mouthpiece, the long body, the bell turned up
+  saxophone: art(['.www......', 'ww.ww.....', '....w.....', '....ww....', '....gw..ww', '....ww.www', '....gw.ww.', '....wwwww.', '....wwwww.', '.....www..']),
   /** A chord in two halves (ft_1_81): a bar's box with a line down its middle. */
   halves: art(['wwwwwwwwwwwww', 'w.....w.....w', 'w.....w.....w', 'w.....w.....w', 'w.....w.....w', 'w.....w.....w', 'w.....w.....w', 'wwwwwwwwwwwww']),
   /** The song's chord names over the staff (ft_1_81 rule 19): a C7 over staff lines. */
   chordLine: art(['.wwww.wwwww', 'w.........w', 'w........w.', 'w........w.', 'w.......w..', '.wwww...w..', '...........', 'wwwwwwwwwww', '...........', 'wwwwwwwwwww']),
+  /** How loud the band is (ft_1_81 rule 21): rising bars on a line, one more with each step. */
+  volume1: art(['............', '............', '............', '............', '............', '............', '............', '............', 'w...........', 'wwwwwwwwwwww']),
+  volume2: art(['............', '............', '............', '............', '............', '............', '...w........', '...w........', 'w..w........', 'wwwwwwwwwwww']),
+  volume3: art(['............', '............', '............', '............', '.....w......', '.....w......', '...w.w......', '...w.w......', 'w..w.w......', 'wwwwwwwwwwww']),
+  volume4: art(['............', '............', '........w...', '........w...', '.....w..w...', '.....w..w...', '...w.w..w...', '...w.w..w...', 'w..w.w..w...', 'wwwwwwwwwwww']),
+  volume5: art(['...........w', '...........w', '........w..w', '........w..w', '.....w..w..w', '.....w..w..w', '...w.w..w..w', '...w.w..w..w', 'w..w.w..w..w', 'wwwwwwwwwwww']),
   /** Trading bars (ft_1_81): one way in gold, the answer back in white. */
   trade: art(['.......g....', '........gg..', 'gggggggggggg', '........gg..', '.......g....', '....w.......', '..ww........', 'wwwwwwwwwwww', '..ww........', '....w.......']),
   /** Start over (practice, the score's Play again, a trainer's new round): a loop with an arrow. */
@@ -312,6 +382,12 @@ export const TOOL_ICONS: Readonly<Record<ToolIconId, Bitmap>> = nameIcons('tool'
   handsPair: art(HAND.map((r, i) => `${mirror(HAND)[i]}${r}`)),
   /** Report a bug: a beetle (after the Kenney 1-Bit Pack's beetle, CC0). */
   bug: art(['.w......w.', 'w........w', 'ww......ww', 'www.ww.www', '.ww.ww.ww.', '...wwww...', '..w.ww.w..', '.w..ww..w.', '...w..w...', '...w..w...']),
+  /** The bug reports kept: the beetle at the head of a list, so it is not taken for the beetle that writes a new one (ft_1_16). */
+  bugList: art(['.w......w........', 'w........w..wwwww', 'ww......ww.......', 'www.ww.www.......', '.ww.ww.ww...wwwww', '...wwww..........', '..w.ww.w.........', '.w..ww..w...wwwww', '...w..w..........', '...w..w..........']),
+  /** Played from memory (ft_1_39): the eye crossed out. TODO(painter, R2) in ft_1_39. */
+  eyeShut: art(['w..wwww...', '.w....ww..', 'w.w.w...w.', 'w..w.w...w', 'w...w.w..w', '.ww..w.w..', '...www..w.']),
+  /** How something looks is wrong (ft_1_16): an eye. */
+  eye: art(['...wwww...', '.ww....ww.', 'w...ww...w', 'w..wwww..w', 'w...ww...w', '.ww....ww.', '...wwww...']),
   /** The settings' Learning page: a book (after the Kenney 1-Bit Pack's book, CC0). */
   learn: art(['wwwwwwwwww', '.wwwwwwwww', 'w.w.....ww', '.ww.www.ww', '.ww.....ww', '.wwwwwwwww', '.wwwwwwwww', '..wwwwwwww', 'w.wwwwwwww', '.wwwwwwwww']),
   // four bars rising, the last one gold: the stats pane of the latest plays (ft_1_12)
@@ -332,7 +408,10 @@ export const TOOL_ICONS: Readonly<Record<ToolIconId, Bitmap>> = nameIcons('tool'
 const VALUE_GLYPHS: Readonly<Record<string, readonly string[]>> = {
   '0': ['www', 'w.w', 'w.w', 'w.w', 'www'], '1': ['.w.', 'ww.', '.w.', '.w.', 'www'], '2': ['ww.', '..w', '.w.', 'w..', 'www'],
   '3': ['ww.', '..w', '.w.', '..w', 'ww.'], '4': ['w.w', 'w.w', 'www', '..w', '..w'], '5': ['www', 'w..', 'ww.', '..w', 'ww.'],
+  '6': ['.ww', 'w..', 'www', 'w.w', 'www'], '7': ['www', '..w', '.w.', '.w.', '.w.'], '8': ['www', 'w.w', 'www', 'w.w', 'www'], '9': ['www', 'w.w', 'www', '..w', 'ww.'],
   '-': ['...', '...', 'www', '...', '...'], x: ['w.w', 'w.w', '.w.', 'w.w', 'w.w'], v: ['..w', '..w', 'w.w', '.ww', '.w.'], '#': ['w.w', 'www', 'w.w', 'www', 'w.w'], A: LETTERS['A']!,
+  // the tempo of a take (ft_1_02f.AC12)
+  '100': ['.w..www.www', 'ww..w.w.w.w', '.w..w.w.w.w', '.w..w.w.w.w', 'www.www.www'], '75': ['www.www', '..w.w..', '.w..ww.', '.w....w', '.w..ww.'], '50': ['www.www', 'w...w.w', 'ww..w.w', '..w.w.w', 'ww..www'],
 };
 
 /** The glyphs `valueIcon` writes. */
@@ -340,17 +419,27 @@ export const VALUE_GLYPH_IDS: readonly string[] = Object.keys(VALUE_GLYPHS);
 
 /**
  * A setting's picture with its current value written under it (d282): one plate of a group of settings in the bubble shows
- * which setting it is and what it is set to, a press moves it to the next value. `value` is one glyph of `VALUE_GLYPHS`.
+ * which setting it is and what it is set to, a press moves it to the next value. `value` is one of `VALUE_GLYPHS`.
  * Named `<icon>.value.<glyph>` after a named icon (`iconId.ts`), so a sharp screen draws its sharp picture (d338).
  */
 export function valueIcon(icon: Bitmap, value: string): Bitmap {
   const glyph = VALUE_GLYPHS[value];
   if (!glyph) return icon;
-  const out = createBitmap(Math.max(icon.width, 3), icon.height + 1 + glyph.length);
+  const out = createBitmap(Math.max(icon.width, glyph[0]!.length), icon.height + 1 + glyph.length);
   blit(out, icon, Math.floor((out.width - icon.width) / 2), 0);
-  blit(out, fromAscii(glyph, LEGEND), Math.floor((out.width - 3) / 2), icon.height + 1);
+  blit(out, fromAscii(glyph, LEGEND), Math.floor((out.width - glyph[0]!.length) / 2), icon.height + 1);
   const name = iconNameOf(icon);
   return name && !name.recolour ? nameIcon(out, `${name.id}.value.${value}`) : out;
+}
+
+/**
+ * The bars marked last, once more (core_03 rule 12): the loop of start over with the bars' numbers under it ("5-8"). Named
+ * `tool.barsAgain.<bars>`, so a sharp screen writes the numbers (`barsAgainPicture`); the pixels alone are the loop. TODO(painter, R2) in core_03.
+ */
+export function barsAgainIcon(bars: string): Bitmap {
+  const out = createBitmap(18, 14);
+  blit(out, TOOL_ICONS.repeat, 3, 0);
+  return nameIcon(out, `tool.barsAgain.${bars}`);
 }
 
 /**

@@ -40,7 +40,7 @@ const CLEAR = 1.4;
 function firstAhead(layout: StaffLayout, chart: Chart, bar: number, end: number): number | null {
   const xs = [
     ...layout.notes.filter((n) => n.bar === bar && chart.notes[n.index]!.tick >= end).map((n) => n.x),
-    ...layout.rests.filter((r) => r.bar === bar && chart.rests[r.index]!.tick >= end).map((r) => r.x),
+    ...layout.rests.filter((r) => r.bar === bar && r.tick >= end).map((r) => r.x),
   ];
   return xs.length === 0 ? null : Math.min(...xs) - CLEAR * layout.staffSpace;
 }

@@ -56,6 +56,17 @@ export default tseslint.config(
     },
   },
   {
+    // What a page function returns is copied out of the browser: Phaser's scene calls return the whole game with it, seconds of
+    // work each time. In braces the function returns nothing. (Repeats the first block, which it replaces.)
+    files: ['tests/e2e/**/*.ts'],
+    rules: {
+      'no-restricted-syntax': ['error', THEN_FAILED, {
+        selector: 'CallExpression[callee.property.name="evaluate"] > ArrowFunctionExpression > CallExpression.body[callee.property.name=/^(start|stop|launch|restart|run|sleep|wake|pause|resume|switch)$/]',
+        message: 'Put the body in braces, `() => { ... }`: this returns the whole game, and copying it out of the page takes seconds.',
+      }],
+    },
+  },
+  {
     // Size limits that flag only the outliers: cyclomatic complexity (the number of paths through a function, as a C
     // metrics tool reports it) and nesting depth. The few functions above them are listed in docs/architecture/static-analysis.md.
     files: ['src/**/*.ts', 'tools/**/*.ts'],

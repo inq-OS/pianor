@@ -50,7 +50,7 @@ test('ft_1_67.AC6 the strip and the map carry a pin at each stage with counted m
   await waitForScene(page, 'pieceMap');
   await expect.poll(() => named(page, 'pieceMap', 'pin:')).toEqual(['pin:notes', 'pin:pulse', 'pin:tempo']);
   expect(await named(page, 'pieceMap', 'pinCount:')).toHaveLength(3);
-  await expect.poll(() => sceneTexts(page, 'pieceMap')).toEqual(expect.arrayContaining(['×4', '×2', '×12']));
+  await expect.poll(() => sceneTexts(page, 'pieceMap')).toEqual(expect.arrayContaining(['✗4', '✗2', '✗12']));
   // the map has swung open
   await page.waitForTimeout(800);
   await shot(page, 'pins-2-map');
@@ -86,7 +86,7 @@ test('ft_1_67.AC7 a gate with mistakes offers two choices; a press beside them g
 });
 
 test('ft_1_67.AC7 the grind plays each mistake\'s loop until it is held twice in a row, clears it and goes on to the next; the last one leads back to the map', async ({ page }) => {
-  test.setTimeout(120_000);
+  test.slow();
   const errors = await toRoom(page);
   await toChoice(page, 'Notes');
   // a key on the piano picks the grind

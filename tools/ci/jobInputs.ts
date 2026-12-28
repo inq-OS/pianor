@@ -47,11 +47,11 @@ function follow(roots: readonly string[], scripts: string): JobInputs {
 }
 
 /**
- * What the CI `auto-player check` job reads: the sweep and the report of the grades beside the base. Run from the
- * repository's root; Node built-ins only (both run before `npm ci`).
+ * What the CI `auto-player check` job reads: the sweep. Run from the repository's root; Node built-ins only (it runs
+ * before `npm ci`).
  */
 export function musicInputs(): JobInputs {
-  return follow(['tools/analysis/autoplay-sweep-cli.ts', 'tools/analysis/grade-change-cli.ts'], `${scriptOf('autoplay:check')} ${scriptOf('autoplay:grades')}`);
+  return follow(['tools/analysis/autoplay-sweep-cli.ts'], scriptOf('autoplay:check'));
 }
 
 /** What the CI `art rules` job reads: the test files the `test:art` script names (Vitest takes a name's end), all they paint and Vitest's setup file. */

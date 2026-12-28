@@ -142,6 +142,9 @@ describe('hands apart', () => {
     expect(right.tracks.filter((t) => t.role === 'play').map((t) => t.hand)).toEqual(['RH']);
     expect(buildSteps(right).flatMap((s) => s.noteIndices.map((i) => right.notes[i]!.midi))).toEqual([64, 64]);
     expect(handChart(chart, undefined)).toBe(chart);
+    // the piece's own notes, not copies checked again: a lesson asks for a hand's chart at every run
+    expect(right.notes).toBe(chart.notes);
+    expect(handChart(chart, 'RH')).toBe(right);
   });
 });
 

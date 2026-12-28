@@ -1,0 +1,19 @@
+X:370
+T:Hickory Dickory Dock
+M:6/8
+L:1/8
+Q:3/8=66
+K:C
+% A mouse runs up the clock: the left hand ticks, then the mouse runs up on its side.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!mf!!1!E!2!F!3!G !1!G!2!A!3!B | !4!c3- c2!2!G | !1!E!2!F!3!G !1!G!2!A!3!B | !4!c3- c2!1!G |
+!5!c2c !4!B2B | !3!A2A !2!G3 | !3!G!4!A!3!G !2!F!1!E!2!D | !1!C4 z2 |
+!p!!3!e3 !1!c3 | !1!c!2!d!3!e !5!g3 | !3!e3 !1!c3 | !1!c!2!d!3!e !5!g3 |
+!3!e3 !2!d3 | !1!c3 !3!e3 | !2!d3 !1!B3 | !2!c6 |]
+V:LH
+!5!C, z2 !1!G, z2 | !5!C, z2 !1!G, z2 | !5!C, z2 !1!G, z2 | !5!C, z2 !1!G, z2 |
+!3!E,3 !1!G,3 | !2!F,3 !3!E,3 | !1!G,3 G,3 | !5!C,4 z2 |
+!f!!5!E,!4!F,!3!G, !4!G,!3!A,!2!B, | !1!C3- C2!3!G, | !5!E,!4!F,!3!G, !4!G,!3!A,!2!B, | !1!C3- C2!4!G, |
+!1!C2C !2!B,2B, | !3!A,2A, !4!G,3 | !2!G,!1!A,!2!G, !3!F,!1!E,!2!D, | !3!C,6 |]

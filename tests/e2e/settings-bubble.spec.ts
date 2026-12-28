@@ -10,7 +10,7 @@ import { clickButton, expectNoErrors, lastButton, openBubble, openGame, settingB
  * right-click bubble keeps what is done with the music.
  */
 const startScene = (page: Page, key: string, data: object = {}) =>
-  page.evaluate(({ k, d }) => (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start(k, d), { k: key, d: data });
+  page.evaluate(({ k, d }) => { (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start(k, d); }, { k: key, d: data });
 
 const profiles = (page: Page) =>
   page.evaluate(() => {

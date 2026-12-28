@@ -8,21 +8,16 @@
  * `AX-3 provisional:` a topic with no generator is passed over; the teacher's written steps wait for core_17's format 2.
  */
 import type { NoteEvent } from '../judge/types';
-import { lessonItems, type Lesson, type LessonItem, type LessonItems } from '../lessons/lesson';
-import { takeKey } from '../lessons/strikes';
+import { lessonItems, staysInLesson, type Lesson, type LessonItem, type LessonItems } from '../lessons/lesson';
+import { strikeLeft, takeKey } from '../lessons/strikes';
 import type { TestResult } from '../knowledge/assessment';
 import type { TopicId } from '../knowledge/topics';
 import type { TestSpec } from './plan';
 import type { PlayedLine } from '../progression/playXp';
 
-/** Each topic's item generator: the check items of the lesson that teaches it; a rhythm, tapped in time, has none here. */
+/** Each topic's item generator: the check items of the lesson that teaches it; those only the lesson itself asks (`staysInLesson`) have none here. */
 export function lessonGenerators(lessons: readonly Lesson[]): Map<TopicId, LessonItems> {
-  return new Map(lessons.filter((l) => l.check.items.kind !== 'rhythm').map((l) => [l.topic, l.check.items]));
-}
-
-/** Whether a spec has a topic the game can draw items for. */
-export function canAsk(spec: TestSpec, generators: ReadonlyMap<TopicId, LessonItems>): boolean {
-  return spec.topics.some((t) => generators.has(t));
+  return new Map(lessons.filter((l) => !staysInLesson(l.check.items)).map((l) => [l.topic, l.check.items]));
 }
 
 export interface TestNow {
@@ -32,6 +27,8 @@ export interface TestNow {
   readonly item: LessonItem;
   /** The notes of its answer played so far. */
   readonly played: number;
+  /** Where in the answer a wrong key came first. */
+  readonly slipped: readonly number[];
 }
 
 /** A press; a finished item carries its line read, for its pay (ft_0_10.AC10). */
@@ -49,6 +46,8 @@ export class TestRun {
   /** The item's wrong keys and when each right key went down (ms on the key clock), for its line. */
   private misses = 0;
   private rightMs: number[] = [];
+  /** The places of the answer still to strike in a strike where a wrong key came: their notes, right in the end, are drawn apart (d384). */
+  private slipped: number[] = [];
   private readonly marks: TestDot[];
   private shownAt: number;
   private readonly times: number[] = [];
@@ -74,7 +73,7 @@ export class TestRun {
 
   current(): TestNow | null {
     const item = this.items[this.index];
-    return item ? { index: this.index, topic: this.topics[this.index]!, item, played: this.played } : null;
+    return item ? { index: this.index, topic: this.topics[this.index]!, item, played: this.played, slipped: this.slipped } : null;
   }
 
   /** The key awaited now and an id new for each key of each item (ft_1_57.AC5), or null once the test is over. */
@@ -90,6 +89,7 @@ export class TestRun {
     if (this.played === 0 && !this.wrong) this.times.push(Math.max(0, Math.round(this.clock() - this.shownAt)));
     const taken = takeKey(item, this.played, event.midi);
     if (!taken) {
+      this.slipped.push(...strikeLeft(item.answer.length, item.chords, this.played));
       this.wrong = true;
       this.misses += 1;
       return { verdict: 'wrong', midi: event.midi };
@@ -101,6 +101,7 @@ export class TestRun {
     const line: PlayedLine = { notes: item.answer, ms: this.rightMs, misses: this.misses };
     this.misses = 0;
     this.rightMs = [];
+    this.slipped = [];
     this.marks[this.index] = this.wrong ? 'miss' : 'right';
     this.index += 1;
     this.played = 0;

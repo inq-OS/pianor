@@ -20,17 +20,17 @@ Build now: the schema and the validator. Build later: renderer and judge support
 ### 1.2 The judge consumes abstract events and has pluggable play modes
 
 - Input is `NoteEvent { kind, midi, velocity, timeMs, source, loudness? }` (`src/core/judge/types.ts`; `timeMs` is on the song/audio clock, with the keyboard's delay taken off a real MIDI key; `loudness` 0 to 1 is the press's touch on the player's or the keyboard's range, and rules read it, never the raw velocity, d367), never a Web MIDI object. The same events can come from the EZ-220, the mock keyboard, a recorded replay, a different keyboard, or later an audio pitch detector.
-- Play mode is a strategy behind one interface (`PlayMode`): **Wait** and **Tempo** (core_01) built, with looping play (ft_1_12) over either; **Echo/call-and-response** later. The tug calls a mode, it does not reimplement judging.
+- Play mode is a strategy behind one interface (`PlayMode`): **Wait** and **Tempo** (core_01) built, with looping play (ft_1_12) over either; **Echo/call-and-response** later. An exchange calls a mode, it does not reimplement judging.
 - The judge outputs domain events (section 1.3), not UI instructions.
 
 ### 1.3 Domain events are the seam between systems
 
-The core emits `NoteJudged`, `BarCompleted`, `PhraseCompleted`, `PieceCompleted` (with accuracy, timing, hints used). Progression listens to them now. The tug, achievements, a parent dashboard and analytics can listen to the same stream later without touching the judge. Keep the event types versioned and documented.
+The core emits `NoteJudged`, `BarCompleted`, `PhraseCompleted`, `PieceCompleted` (with accuracy, timing, hints used). Progression listens to them now. The exchange, achievements, a parent dashboard and analytics can listen to the same stream later without touching the judge. Keep the event types versioned and documented.
 
 ### 1.4 Rendering is split: layout, view, state
 
 - A **pure layout function** turns chart plus viewport into positioned glyphs (testable, no Phaser).
-- A **view** draws those glyphs. The staff view is the main one; a keyboard view or the tug's overlay are other views over the same chart and the same play state.
+- A **view** draws those glyphs. The staff view is the main one; a keyboard view or an exchange's overlay are other views over the same chart and the same play state.
 - A **play state** object (cursor, per-note status) is the only thing views read. Views never decide correctness.
 
 This is what keeps other views cheap, and stops Phaser from leaking into rules.
@@ -52,8 +52,8 @@ One audio-clock-based song time inside the core, in ticks; the io layer converts
 
 | Future feature | Early protection | Not built yet |
 |---|---|---|
-| Tempo mode, rhythm scoring | `PlayMode` strategy (`TempoMode` built, core_01); note events carry timing; tempo map in chart; timing windows and the song transport built | Rhythm scoring beyond the tug's Tempo levels |
-| Challenges with characters (d129, d290) | Domain events; `PhraseResult`; the tug's rules and the characters are data with schemas and versions; one tug record per finished tug in the save (d290) | More characters and their tugs (ft_1_21, ft_1_22) |
+| Tempo mode, rhythm scoring | `PlayMode` strategy (`TempoMode` built, core_01); note events carry timing; tempo map in chart; timing windows and the song transport built | Rhythm scoring in an exchange |
+| Challenges with characters (d129, d290) | Domain events; `PhraseResult`; the exchange's numbers are tunables and the characters data with schemas and versions; one record per exchange in the save, an older save's tug records still read (d290) | More characters and their ways of asking (ft_1_21, ft_1_22) |
 | Key lighting, hints | `KeyLightOutput` interface; hints are an options object with a cost in results; one pure availability function (device, run kind, teacher's policy, player's switch) that every screen asks (d336, d337) | Nothing: `MidiKeyLights` lights the EZ-220 (ft_Y_06) |
 | Accompaniment / backing tracks | `tracks[]` with roles; audio engine plays non-played tracks | Accompaniment generation |
 | Bass clef, grand staff, accidentals, key signatures | Spelled pitch, clef per track, key signature map; layout function written clef-aware | Nothing: all built (core_09) |

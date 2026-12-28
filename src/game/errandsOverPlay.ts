@@ -27,7 +27,7 @@ export function watchErrandsOverPlay(context: Pick<GameContext, 'teacher' | 'pro
       if (!read.ok || inRoom()) return;
       // a repeating list whose time has come is sent away from the room too (ft_Y_17.AC30): it rings here only if the parent let it
       const today = todayOf(new Date(context.flags.sky.now ?? Date.now()));
-      if (dueSchedules(read.book, today).length > 0) await context.teacher.home.change((b) => applySchedules(b, today, repeatId()));
+      if (dueSchedules(read.book, today).length > 0) await context.teacher.home.change((b) => applySchedules(b, today, repeatId(), Date.now()));
       const player = context.profiles.profile.id;
       if (before && ringsOverPlay(before, read.book, player)) context.soundEffects?.playNotes(ringNotes({ ...context.adminSettings.phoneRing, rings: 1 }), 0, true);
       before = read.book;

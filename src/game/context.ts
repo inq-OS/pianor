@@ -1,4 +1,5 @@
-import type { LessonSource } from '../core/lessons/source';
+import type { EndKeys } from '../core/navigation/pianoNavigation';
+import type { LessonPreview } from './LessonScene';
 import type { PlayTimingLog } from '../core/timing/midiLog';
 import type { AdminSettings } from '../core/admin/adminSettings';
 import type { GameAudio } from '../io/audio';
@@ -14,14 +15,18 @@ import type { PasswordLock } from '../io/admin/passwordLock';
 import type { TeacherDesk } from '../io/teacher/teacherDesk';
 import type { ProfileLockAccess } from '../io/admin/profileLocks';
 import type { TextFiles } from '../io/files';
-import type { AutoPlayControl, AwaitedStep, KeyboardInput, KeyLightOutput, MicrophoneInput } from '../io/keyboard';
+import type { KeyWatch } from '../io/KeyGate';
+import type { AutoPlayControl, AwaitedStep, KeyboardInput, KeyLightOutput, MicrophoneInput, PianoSetupDesk } from '../io/keyboard';
 import type { OwnPieces } from './editor/OwnPieces';
 import type { OwnSongs } from './OwnSongs';
 import type { PieceCatalogue } from './pieceCatalogue';
 import type { SongCatalogue } from './songCatalogue';
 import type { ProfileService } from './profile/ProfileService';
 import type { SkyPhase } from '../core/sky/skyPhase';
+import type { Weather } from '../core/sky/weather';
 import type { Wind } from '../core/sky/wind';
+import type { Help } from './help/Help';
+import type { Reports } from './report/reports';
 import type { SaveSign } from './saveSign';
 
 /** How the dev staff demo (`?demo=staff`) lays out: a number left out is null and the scene uses its own. */
@@ -53,7 +58,7 @@ export interface GameFlags {
   /** The staff demo's view settings. */
   staffDemo: StaffDemoView;
   /** Dev-only sky switches (ft_1_14 AC6): a forced phase and an instant; both null in a production build. */
-  sky: { phase: SkyPhase | null; now: number | null; wind: Wind | null };
+  sky: { phase: SkyPhase | null; now: number | null; wind: Wind | null; weather: Weather | null };
   /** True in a dev server: the admin screen lists the dev pages and the draft switch. False in a production build. */
   devTools: boolean;
   /** Dev-only autoplay (`?autoplay=1`): the game starts on the piece list, where the director expects it. False in a production build. */
@@ -70,6 +75,10 @@ export interface GameFlags {
   worksetFill?: boolean;
   /** Kiur keeps to his bed in the living room (`?kiur=abed`, dev). */
   kiurAbed?: boolean;
+  /** The teacher's landing is shown on the map on the day she comes (ft_1_27.AC2); off with `?landing=0` (dev). Absent reads as on. */
+  landing?: boolean;
+  /** Evenings of music by the fire, in a style and alone bring characters out (ft_1_82 rules 22 to 24); off with `?evenings=0` (dev). Absent reads as on. */
+  evenings?: boolean;
 }
 
 /** The on-screen keyboard switch (ft_Y_12, d088, d099): the page owns the keyboard, the settings screen's toolbar shows it. */
@@ -88,6 +97,8 @@ export interface KeyboardSwitch {
   setPale?(pale: boolean): void;
   /** Only the keys from `low` to `high` shown (the youngest student's one octave, ft_1_61), or all with null. Absent in a stub. */
   setRange?(range: { low: number; high: number } | null): void;
+  /** An arrowhead at the top of each on-screen key given, in its colour: "press here" (ft_1_61 rule 9); null takes them off. Absent in a stub. */
+  setPointed?(keys: ReadonlyMap<number, string> | null): void;
   /** Where an on-screen key is on the page, or null while it is not shown. Absent in a stub. */
   keyRect?(midi: number): DOMRect | null;
 }
@@ -95,10 +106,11 @@ export interface KeyboardSwitch {
 /** What scenes get from the composition root (`src/main.ts`): interfaces only, never implementations. */
 export interface GameContext {
   /** Every way to play, merged. */
-  keyboard: KeyboardInput;
+  /** The player's keys, less those that navigate (`KeyGate`, ft_1_90). */
+  keyboard: KeyboardInput & Partial<KeyWatch>;
   /** Where "show the next key" goes. */
   lights: KeyLightOutput;
-  /** The microphone that hears an acoustic piano (ft_Y_25): on while the admin page's keyboard is `acoustic`; absent without one. */
+  /** The microphone that hears an acoustic piano (ft_Y_25): on while the admin page's keyboard is `acoustic` and while the piano setup tries it (ft_1_89); absent without one. */
   microphone?: MicrophoneInput | null;
   /**
    * What the game awaits now (null: nothing), told by every screen that waits for keys: the microphone's ear and the
@@ -148,19 +160,29 @@ export interface GameContext {
   /** The teacher's desk behind the academic hat (ft_1_26, d140): her own password, the curricula and their statuses. */
   teacher: TeacherDesk;
   /** Play this step (ft_1_43): the studio's lesson and step this tab was opened to play, saving nothing; null as usual. */
-  lessonPreview?: { source: LessonSource; step: number } | null;
+  lessonPreview?: LessonPreview | null;
   /** The MIDI timing log (ft_Y_27): told when a piece starts and ends and what the judge made of each key; absent on dev pages. */
   timingLog?: PlayTimingLog;
   /** The device's admin settings, read once at start; the admin hub updates it when it saves a change. */
   adminSettings: AdminSettings;
   /** Whether the connected keyboard is known to light keys (true), known not to (false), or unknown or none (undefined; ft_Y_06 rule 8). */
   connectedLights?: () => boolean | undefined;
+  /** The lowest and highest key of the piano being played, for getting about with them (ft_1_90); null when nobody told the game. */
+  pianoEnds?: () => EndKeys | null;
+  /** The two end keys of the piano being played, whoever plays; null while they are not known. */
+  pianoRange?: () => EndKeys | null;
+  /** The attached MIDI piano's setup (ft_1_89). Absent on a dev page. */
+  pianos?: PianoSetupDesk;
   /** Text files to and from the player's device (piece files in the editor). */
   files: TextFiles;
   /** False when the browser blocks storage, so progress is lost when the page closes. */
   savesPersist: boolean;
   /** The lost-save sign left of the gear: a save whose result a screen does not show itself goes through it. */
   saveSign: SaveSign;
+  /** Help on every screen (ft_1_97): the "?" and F1. Absent on dev pages. */
+  help?: Help;
+  /** Bug reports (ft_1_16): every screen has a beetle for one while this is there. Absent in a release build and on dev pages. */
+  reports?: Reports;
   /** The on-screen keyboard switch on the settings screen's toolbar (d099). */
   keyboardSwitch: KeyboardSwitch;
 }

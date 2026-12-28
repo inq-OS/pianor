@@ -29,6 +29,16 @@ const catalogue = (over: Partial<PieceCatalogueSources> = {}) => new PieceCatalo
 const ids = (pieces: readonly Piece[]) => pieces.map((p) => p.chart.id).sort();
 
 describe('PieceCatalogue', () => {
+  it('ft_0_11.AC5 lays out no bundled piece whose build said whether the staff draws it, and leaves out one it cannot draw', () => {
+    vi.mocked(layoutStaff).mockClear();
+    const built = catalogue({ files: [{ ...file('drawn', 'approved'), drawn: true }, { ...file('not-drawn', 'approved'), drawn: false }], devCharts: [], showDrafts: false });
+    expect(ids(built.list())).toEqual(['drawn']);
+    expect(layoutStaff).not.toHaveBeenCalled();
+    // a file with no answer, and the student's own piece, are still asked here
+    expect(ids(catalogue({ files: [file('unasked', 'approved')], devCharts: [], ownPieces: () => [{ ...own('mine'), status: 'approved' }] }).list())).toEqual(['mine', 'unasked']);
+    expect(layoutStaff).toHaveBeenCalledTimes(2);
+  });
+
   it('offers drafts and the dev samples only when built to show drafts', () => {
     expect(ids(catalogue().list())).toEqual(['approved-tune', 'dev-sample', 'draft-tune']);
     const production = catalogue({ showDrafts: false });
@@ -48,6 +58,14 @@ describe('PieceCatalogue', () => {
     expect(ids(production.list())).toEqual(['approved-tune', 'draft-tune']);
     expect(production.find('draft-tune')?.status).toBe('approved');
     expect(production.drafts()).toEqual([]);
+  });
+
+  it('ft_1_36.AC6 a whole song found by its chart id has the difficulty of its notes, and one with no note yet has none', () => {
+    const song = { ...own('song:morning'), own: false }, blank = { ...song, chart: { ...tune('song:blank'), notes: [] } };
+    const built = catalogue({ songPiece: (id) => [song, blank].find((p) => p.chart.id === id) });
+    expect(built.find('song:morning')?.difficulty).toBe(difficultyOf(song.chart).points);
+    expect(built.find('song:blank')?.difficulty).toBeUndefined();
+    expect(ids(built.list())).not.toContain('song:morning');
   });
 
   it('ft_1_83 finds a part of a band tune by its id and leaves it out of every list to pick from', () => {
@@ -107,6 +125,40 @@ describe('PieceCatalogue', () => {
     expect(spy).not.toHaveBeenCalled();
     mine = [];
     expect(ids(pieces.list())).not.toContain('my-own-tune');
+  });
+
+  it('ft_1_59.AC9 finds the numbers of an old teaching book without listing them, each once on its book\'s page', () => {
+    const number = (id: string, n: number, part?: number, book = 'old-book'): PieceFile => {
+      const made = file(id, 'approved');
+      return { ...made, meta: { ...made.meta, generator: { name: 'book', params: { book, number: n, ...(part === undefined ? {} : { part }) } } } as unknown as PieceMeta };
+    };
+    const built = catalogue({ files: [number('approved-tune', 1, 1, 'a-third-book'), number('book-2b', 2, 2), number('book-2a', 2, 1)], numbers: [number('book-3', 3), number('book-1', 1)], devCharts: [], showDrafts: false });
+    expect(ids(built.list())).toEqual(['approved-tune', 'book-2a', 'book-2b']);
+    // no screen has a page for them yet, so nobody is offered one
+    expect(built.numbers()).toEqual([]);
+    expect(built.all().map((p) => p.chart.id).sort()).toEqual(['approved-tune', 'book-2a', 'book-2b']);
+    expect(built.shelvedAt('book-3')).toBeUndefined();
+    expect(built.find('book-3')?.chart.id).toBe('book-3');
+    expect([...built.bookNumbers('old-book')].map(([n, parts]) => [n, ids(parts)])).toEqual([[1, ['book-1']], [2, ['book-2a', 'book-2b']], [3, ['book-3']]]);
+    expect(built.bookNumbers('another-book').size).toBe(0);
+    expect(built.bundledIds()).toContain('book-1');
+  });
+
+  it('ft_1_59.AC13 a study leaves the list for its book on the shelf, a waltz out of the same book stays, and the book off the shelf brings its studies back', () => {
+    const from = (id: string, n: number, styles: string[]): PieceFile => {
+      const made = file(id, 'approved');
+      return { ...made, meta: { ...made.meta, styles, generator: { params: { book: 'old-book', number: n } } } as unknown as PieceMeta };
+    };
+    const files = [from('waltz', 9, ['classical']), from('study-2', 2, ['exercise']), from('tuneful-study', 1, ['exercise', 'classical'])];
+    const shelved = catalogue({ files, numbers: [from('number-3', 3, ['exercise'])], shelf: ['old-book'], devCharts: [], showDrafts: false });
+    expect(ids(shelved.list())).toEqual(['waltz']);
+    expect(shelved.numbers().map((p) => p.chart.id)).toEqual(['tuneful-study', 'study-2', 'number-3']);
+    expect(shelved.all().map((p) => p.chart.id)).toEqual(['waltz', 'tuneful-study', 'study-2', 'number-3']);
+    expect(shelved.shelvedAt('study-2')).toMatchObject({ book: 'old-book', number: 2 });
+    expect(shelved.shelvedAt('waltz')).toBeUndefined();
+    expect([...shelved.bookNumbers('old-book').keys()]).toEqual([1, 2, 3, 9]);
+    expect(shelved.find('study-2')?.chart.id).toBe('study-2');
+    expect(ids(catalogue({ files, devCharts: [], showDrafts: false }).list())).toEqual(['study-2', 'tuneful-study', 'waltz']);
   });
 });
 

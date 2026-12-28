@@ -15,12 +15,23 @@ export function mouseAction(event: { button: number; altKey: boolean; shiftKey: 
   return event.shiftKey ? 'extend' : 'select';
 }
 
-/** What a click (pressed and let go without a drag) does on an empty place or on a note head. */
-export type ClickOutcome = 'write' | 'lengthen' | 'select' | 'extend' | 'none';
+/** What the plain wheel changes on a note; Ctrl + wheel changes the other (ft_1_02d.AC60). */
+export type WheelChanges = 'pitch' | 'length';
 
-export function clickOutcome(event: { button: number; altKey: boolean; shiftKey: boolean }, on: 'place' | 'note'): ClickOutcome {
+/** What a turn of the wheel over a note changes, for the setting and whether Ctrl is held. */
+export function wheelAction(setting: WheelChanges, ctrl: boolean): WheelChanges {
+  if (!ctrl) return setting;
+  return setting === 'pitch' ? 'length' : 'pitch';
+}
+
+/** What a click (pressed and let go without a drag) does on an empty place or on a note head. */
+export type ClickOutcome = 'write' | 'lengthen' | 'select' | 'extend' | 'join' | 'none';
+
+export function clickOutcome(event: { button: number; altKey: boolean; shiftKey: boolean; ctrlKey?: boolean }, on: 'place' | 'note'): ClickOutcome {
   const action = mouseAction(event);
   if (action === 'none' || action === 'extend') return action;
+  // Ctrl + left adds a note to those picked, or takes it out, and never writes (ft_1_02g.AC1)
+  if (event.ctrlKey && action === 'select') return on === 'note' ? 'join' : 'none';
   if (on === 'place') return 'write';
   return action === 'place' ? 'lengthen' : 'select';
 }

@@ -1,5 +1,8 @@
 import { EMPTY_BOOK, type BackingBook } from '../../core/backing/book';
 import { START_RHYTHM, type RhythmProgress } from '../../core/rhythm/progress';
+import { START_BY_EAR, type ByEarProgress } from '../../core/byear/progress';
+import { START_JOINED, type JoinedProgress } from '../../core/joined/progress';
+import { START_SLOW, type SlowProgress } from '../../core/slow/progress';
 import { START_STEADY, type SteadyProgress } from '../../core/steady/progress';
 import { START_ENDING, type EndingProgress } from '../../core/ending/progress';
 import { START_MODE, type ModeProgress } from '../../core/mode/progress';
@@ -15,6 +18,7 @@ import { DEFAULT_AMBIENCE_VOLUME, type AmbienceVolume } from '../../core/sound/a
 import { DEFAULT_MUSIC_VOLUME, type MusicVolume } from '../../core/sound/music';
 import { DEFAULT_EFFECTS_VOLUME, type EffectsVolume } from '../../core/sound/effects';
 import { earTrainerSettingsSchema, type EarTrainerSettings } from '../../core/trainer/earSettings';
+import { trainerRounds } from '../road/trainerRounds';
 import type { PlanTrainer } from '../../core/plans/plan';
 import { earSessionSchema, type EarSession } from '../../core/trainer/earSession';
 import { DEFAULT_LEARN_SETTINGS, START_PROGRESS, learnProgressSchema, learnSettingsSchema, withGold, type LearnProgress, type LearnSettings } from '../../core/learn/progress';
@@ -32,7 +36,9 @@ import { addItems, emptyKind, emptyRecord, keepAnswers, type PracticeRecord } fr
 import type { ItemAnswer } from '../../core/trainer/noteBook';
 
 import { knowledgeSkillChart, skillChart, type SkillChart } from '../../core/progression/skillChart';
+import { DEFAULT_STUDENT_LOOK, studentLookSchema, type StudentLook } from '../../core/character/studentLook';
 import { playSettingsSchema, type PlaySettings } from '../../core/judge/playSettings';
+import type { NotePalette } from '../../core/layout/noteColours';
 import { barNumberSettingsSchema, type BarNumberSettings } from '../../core/layout/barNumbers';
 import { keyboardSettingsSchema, type KeyboardSettings } from '../../core/layout/keyboardSettings';
 import type { NoteNaming } from '../../core/text/noteName';
@@ -44,11 +50,12 @@ import { raiseKnowledge, skillBest } from '../../core/knowledge/skills';
 import { currentSkills } from '../../core/recall/strength';
 import { keepTestResult, teacherMarkEvidence, type TeacherMark, type TestResult } from '../../core/knowledge/assessment';
 import type { TestSpec } from '../../core/plans/plan';
-import type { RecallCard } from '../../core/recall/cards';
+import { askableCards, type RecallCard } from '../../core/recall/cards';
+import { readCredit } from '../../core/recall/credit';
 import { addCards, dailyQueue, reviewCard, type RecallAnswer } from '../../core/recall/recall';
 import { fitDue, fitRecall } from '../../core/recall/fit';
 import { addTeacherCards, removeTeacherCards } from '../../core/recall/teacherCards';
-import { KNOWLEDGE_RULES, PIECE_BAR_TOPICS, PIECE_TOPICS, RECALL_CONFIG, RECALL_CREDIT, TOPIC_GRAPH, TRAINER_TOPICS } from '../lessonContent';
+import { KNOWLEDGE_RULES, PIECE_BAR_TOPICS, PIECE_TOPICS, LESSONS, RECALL_CONFIG, RECALL_CREDIT, TOPIC_GRAPH, TRAINER_TOPICS } from '../lessonContent';
 import { marksRetained, pieceEvidence } from '../../core/knowledge/pieceEvidence';
 import { DEFAULT_EVALUATION_RULES } from '../../core/curriculum/evaluate';
 import { playResultsFromLog } from '../../core/curriculum/fromLog';
@@ -56,13 +63,17 @@ import type { Chart } from '../../core/chart';
 import { withTempoTarget } from '../../core/autotrain/teacher';
 import type { Medal } from '../../core/learn/progress';
 import { staffSettingsSchema, type StaffSettings } from '../../core/layout/staffSettings';
+import { DEFAULT_HELPER_INK, helperInkSchema, type HelperInk } from '../../core/layout/helperInk';
 import { DEFAULT_DURATION_HELP, durationHelpSchema, type DurationHelp } from '../../core/layout/durationHelp';
 import {
-  DEFAULT_PLAY_INFO, addEarPoints, keyLightSettingsSchema, addTrainerXp, addTrainerSession, payLine, payExercise, earnedLevels, heldLevels, withLadderLevels, canTurnOff, deriveProgress, pinnedPieces, withPiecePinned, withPinsReleased, chosenVersions, withVersionChosen, worksetIds, withInWorkset, lastWorkset, withWorksetOpened, worksetsMade, withFirstFill, withOutOfWorkset, withTidyShown, tidyDueToday, type Workset, type PiecesSettings, profileSettingsSchema, isPieceOn, pieceHistory, pieceStats, recordAttempt, addTugRecord, addExchangeRecord, type ExchangeRecordData, setPieceOn, songPartsOff, startPercent, withSongPartsOff,
-  type BarPlay, type PracticeLog, type TugInput, type HistoryPoint, type PieceStats, type PlayInfo, appendBarPlays, piecePlays, roundLasted, withRound, type Round,
-  type PieceRecord, type ProfileData, type ProfileRepository, type ProfileSummary, type ProgressEvent, type ProgressionConfig,
+  DEFAULT_PLAY_INFO, addEarPoints, keyLightSettingsSchema, addTrainerXp, addTrainerSession, payLine, payExercise, earnedLevels, heldLevels, withLadderLevels, canTurnOff, deriveProgress, pinnedPieces, withPiecePinned, withPinsReleased, chosenVersions, withVersionChosen, worksetIds, withInWorkset, lastWorkset, withWorksetOpened, worksetsMade, withFirstFill, withOutOfWorkset, withPutBack, takenOut, type TakenOut, withTidyShown, tidyDueToday, type Workset, type PiecesSettings, profileSettingsSchema, isPieceOn, pieceHistory, pieceStats, recordAttempt, addExchangeRecord, type ExchangeRecordData, setPieceOn, songPartsOff, startPercent, withSongPartsOff,
+  type BarPlay, type PracticeLog, type HistoryPoint, type PieceStats, type PlayInfo, appendBarPlays, piecePlays, roundLasted, withRound, type Round,
+  markedBars, sameMarkedBars, type MarkedBars, type PieceRecord, type ProfileData, type ProfileRepository, type ProfileSummary, type ProgressEvent, type ProgressionConfig,
   type ProgressSummary,
+  barsReadIn,
 } from '../../core/progression';
+import type { TempoRamp } from '../../core/transport';
+import { practiceDays } from '../../core/progression/practiceDays';
 import type { TrainerItemSeen } from '../../core/progression/trainerReward';
 import { withDone, withTaken, type Suggested, type SuggestedExercise } from '../../core/suggest';
 import { PlayerKeeper, type KnowledgeOutcome, type SwitchResult } from './PlayerKeeper';
@@ -71,10 +82,8 @@ import { stretch } from '../../core/difficulty';
 import { keepRound, kiurOffers, offered, placingSchema, readsAbove, type PlacedRound, type Placing } from '../../core/placing';
 import { demandOf, gapFactor, ladderRows, type Ladder, type LadderRow } from '../../core/concepts';
 import { defaultLetterCase, pageLanguage, type Language, type LetterCaseChoice, type TextChoice } from '../../core/text/language';
-import { EAR_LADDER, HANDS_LADDER, INTERVALS_LADDER, READING_LADDERS, VALUES_LADDER } from './ladders';
+import { INTERVALS_LADDER, LEVEL_LADDERS, READING_LADDERS, VALUES_LADDER } from './ladders';
 
-/** The ladders a student level is kept on, raised by the practice record (core_22.AC14). */
-const LEVEL_LADDERS: readonly Ladder[] = [...READING_LADDERS, VALUES_LADDER, INTERVALS_LADDER, EAR_LADDER, HANDS_LADDER];
 /** A player with no suggestion yet: one list, so an unchanged one is told by itself. */
 const NO_SUGGESTIONS: readonly Suggested[] = [];
 const NO_EXERCISES: readonly SuggestedExercise[] = [];
@@ -93,7 +102,7 @@ export interface CompletionOutcome {
   after: ProgressSummary;
   /** False when writing the save failed (full or blocked storage): progress still counts for this session. */
   saved: boolean;
-  /** After a piece (not a tug): what the history now says about it. */
+  /** After a piece (not an exchange): what the history now says about it. */
   stats?: PieceStats;
   /** The piece's first sight, when this play was the first of it ever (ft_1_49 rule 9). */
   sight?: PieceSight;
@@ -135,6 +144,9 @@ export type { SwitchResult } from './PlayerKeeper';
 export type FingerNumbers = 'off' | 'top' | 'all';
 /** What the hint label under a chord says (core_09.AC59). */
 export type ChordLabels = 'notes' | 'name' | 'both';
+
+/** On how many of the player's own days `piece` was practised. */
+const daysOf = (profile: Pick<ProfileData, 'practice'>, piece: string): number => practiceDays(profile.practice, piece, dayOf);
 
 /**
  * The game's view of progress: the active profile, its XP and level, each piece's record, and the few things scenes
@@ -248,6 +260,17 @@ export class ProfileService {
     return this.persist();
   }
 
+  /** How strong the note names, finger numbers and bar numbers stand on the staff; full where nothing is saved. */
+  get helperInk(): HelperInk {
+    return this.active.settings.helperInk ?? DEFAULT_HELPER_INK;
+  }
+
+  /** Change how strong the reading helps stand on the staff, and save. */
+  async updateHelperInk(value: HelperInk): Promise<boolean> {
+    this.active = { ...this.active, settings: { ...this.active.settings, helperInk: helperInkSchema.parse(value) } };
+    return this.persist();
+  }
+
   /** Whether a chord shows the finger of every head; absent in older saves reads as off. */
   get chordFingers(): boolean {
     return this.active.settings.chordFingers ?? false;
@@ -274,6 +297,17 @@ export class ProfileService {
   /** Save the language or the letter case of the texts. False when the storage refused; it still holds for this session. */
   async updateText(changes: TextChoice): Promise<boolean> {
     this.active = { ...this.active, settings: { ...this.active.settings, text: { ...this.active.settings.text, ...changes } } };
+    return this.persist();
+  }
+
+  /** The palette the active player's played notes are coloured in (ft_0_05.AC5). */
+  get notePalette(): NotePalette {
+    return this.active.settings.noteColours ?? 'standard';
+  }
+
+  /** Change the active player's note palette and save; false when the save failed (it still holds for this session). */
+  updateNotePalette(noteColours: NotePalette): Promise<boolean> {
+    this.active = { ...this.active, settings: { ...this.active.settings, noteColours } };
     return this.persist();
   }
 
@@ -346,6 +380,39 @@ export class ProfileService {
   /** Keep where the active player stands in the steady-beat trainer, and save; false when the save failed (it still holds for this session). */
   async saveSteady(progress: SteadyProgress): Promise<boolean> {
     this.active = { ...this.active, steady: progress };
+    return this.persist();
+  }
+
+  /** Where the active player stands in notes by ear (ft_1_92 rule 6); the start for a new player. */
+  get byEarProgress(): ByEarProgress {
+    return this.active.byEar ?? START_BY_EAR;
+  }
+
+  /** Keep where the active player stands in notes by ear, and save; false when the save failed (it still holds for this session). */
+  async saveByEar(progress: ByEarProgress): Promise<boolean> {
+    this.active = { ...this.active, byEar: progress };
+    return this.persist();
+  }
+
+  /** Where the active player stands in holding a slow pace (ft_1_96 rule 6); the start for a new player. */
+  get slowProgress(): SlowProgress {
+    return this.active.slow ?? START_SLOW;
+  }
+
+  /** Keep where the active player stands in holding a slow pace, and save; false when the save failed (it still holds for this session). */
+  async saveSlow(progress: SlowProgress): Promise<boolean> {
+    this.active = { ...this.active, slow: progress };
+    return this.persist();
+  }
+
+  /** Where the active player stands in joining notes (ft_1_91 rule 6); the start for a new player. */
+  get joinedProgress(): JoinedProgress {
+    return this.active.joined ?? START_JOINED;
+  }
+
+  /** Keep where the active player stands in joining notes, and save; false when the save failed (it still holds for this session). */
+  async saveJoined(progress: JoinedProgress): Promise<boolean> {
+    this.active = { ...this.active, joined: progress };
     return this.persist();
   }
 
@@ -546,6 +613,17 @@ export class ProfileService {
   /** How loud the place sounds are for the active player (ft_1_40). */
   get ambienceVolume(): AmbienceVolume {
     return (this.active.settings.ambience ?? DEFAULT_AMBIENCE_VOLUME) as AmbienceVolume;
+  }
+
+  /** How the active player's student looks (ft_1_07.AC18). */
+  get studentLook(): StudentLook {
+    return this.active.settings.look ?? DEFAULT_STUDENT_LOOK;
+  }
+
+  /** Dress the active player's student and save; like `updateNoteNaming`. */
+  async updateStudentLook(look: StudentLook): Promise<boolean> {
+    this.active = { ...this.active, settings: { ...this.active.settings, look: studentLookSchema.parse(look) } };
+    return this.persist();
   }
 
   /** Change how loud the place sounds are and save; like `updateNoteNaming`. */
@@ -807,7 +885,7 @@ export class ProfileService {
     return this.active.settings.pieces.hidden;
   }
 
-  /** Whether a piece is on for the active player. Off pieces are hidden from the menu and the tugs but keep their stars. */
+  /** Whether a piece is on for the active player. Off pieces are hidden from the menu but keep their stars. */
   isPieceOn(pieceId: string): boolean {
     return isPieceOn(this.active.settings.pieces, pieceId);
   }
@@ -878,6 +956,16 @@ export class ProfileService {
   /** Take every piece of `ids` out of the active player's workset `n` at once (the tidy card, ft_1_65 rule 8). */
   takeOutOfWorkset(n: Workset, ids: readonly string[]): Promise<boolean> {
     return this.changePieces(withOutOfWorkset(this.active.settings.pieces, n, ids));
+  }
+
+  /** What taking `ids` out of the active player's workset `n` would leave to put back (ft_1_65 rule 5), or null. */
+  takenOut(n: Workset, ids: readonly string[]): TakenOut | null {
+    return takenOut(this.active.settings.pieces, n, ids);
+  }
+
+  /** Put back what a take-out took, at its old place with its old put-in times (ft_1_65 rule 5). */
+  putBack(back: TakenOut): Promise<boolean> {
+    return this.changePieces(withPutBack(this.active.settings.pieces, back));
   }
 
   /** When each piece in the active player's worksets was put in (ISO, by id; ft_1_65 rule 8). */
@@ -953,7 +1041,7 @@ export class ProfileService {
     return this.persist();
   }
 
-  /** Take a finished piece's or tug's new profile, save it, and say what changed. */
+  /** Take a finished piece's or exchange's new profile, save it, and say what changed. */
   private async commit(outcome: { profile: ProfileData; events: ProgressEvent[]; before: ProgressSummary; after: ProgressSummary }): Promise<CompletionOutcome> {
     this.active = outcome.profile;
     this.derived = outcome.after;
@@ -1003,6 +1091,19 @@ export class ProfileService {
     return startPercent(this.active.attempts, pieceId);
   }
 
+  /** The bars the active player marked last in a piece, with their tempo and ramp (core_03 rule 12); undefined before any. */
+  markedBarsOf(pieceId: string): MarkedBars | undefined {
+    return this.active.markedBars?.[pieceId];
+  }
+
+  /** Keep the bars marked in a piece as they are now and save, when that changes anything; false when the save failed. */
+  async keepMarkedBars(pieceId: string, section: { first: number; last: number }, percent: number, ramp: TempoRamp | undefined): Promise<boolean> {
+    const now = markedBars(section, percent, ramp);
+    if (sameMarkedBars(this.markedBarsOf(pieceId), now)) return true;
+    this.active = { ...this.active, markedBars: { ...this.active.markedBars, [pieceId]: now } };
+    return this.persist();
+  }
+
   /**
    * Add bar plays of a play to the active player's practice log and save (core_10). Nothing is written for an empty list.
    * Section plays are kept here but never change the piece stats (core_04). A bar these plays raise to gold is kept with the
@@ -1031,6 +1132,11 @@ export class ProfileService {
     return this.persist();
   }
 
+  /** On how many days the active player practised a piece, for its map (ft_1_62 rule 10). */
+  practiceDaysFor(pieceId: string): number {
+    return daysOf(this.active, pieceId);
+  }
+
   /** The bar plays of one piece, oldest first, for the practice view (core_10). */
   practiceFor(pieceId: string): BarPlay[] {
     return piecePlays(this.active.practice, pieceId);
@@ -1054,7 +1160,7 @@ export class ProfileService {
   /** The rounds any player has played of the trainers a plan may ask for (core_16 rule 1), read only: First sight's counted passages, the ear trainer's sessions, the rhythm trainer's rounds played to the end. */
   async trainerRoundsOf(id: string): Promise<Record<PlanTrainer, number>> {
     const profile = id === this.active.id ? this.active : await this.keeper.read(id);
-    return { sight: profile?.sight?.passages.length ?? 0, ear: (profile?.trainerSessions ?? []).filter((s) => s.trainer === 'ear').length, rhythm: profile?.rhythm?.rounds ?? 0 };
+    return trainerRounds(profile);
   }
 
   /**
@@ -1074,6 +1180,22 @@ export class ProfileService {
     if (id === this.active.id) return this.learnProgressOf(pieceId);
     const profile = await this.keeper.read(id);
     return profile ? (profile.learning?.[pieceId] ?? START_PROGRESS) : null;
+  }
+
+  /**
+   * All that a player's piece map shows (ft_1_62 rule 9), read only, of `pieceId` or else of the piece they have in hand, or
+   * are learning; `piece` is undefined when they have none. The active player's from memory, another's from its save; null when
+   * that save cannot be read.
+   */
+  async pieceRecordsOf(id: string, pieceId?: string): Promise<{ piece: string | undefined; kept: LearnProgress; settings: LearnSettings; practice: BarPlay[]; sight: SightLog; days: number } | null> {
+    const profile = id === this.active.id ? this.active : await this.keeper.read(id).catch(() => null);
+    if (!profile) return null;
+    const piece = pieceId ?? profile.inHand ?? learnedPiece(profile.learning) ?? undefined;
+    return {
+      piece, kept: (piece === undefined ? undefined : profile.learning?.[piece]) ?? START_PROGRESS, settings: profile.settings.learn ?? DEFAULT_LEARN_SETTINGS,
+      practice: piece === undefined ? [] : piecePlays(profile.practice, piece), sight: profile.sight ?? EMPTY_SIGHT_LOG,
+      days: piece === undefined ? 0 : daysOf(profile, piece),
+    };
   }
 
   /**
@@ -1134,6 +1256,16 @@ export class ProfileService {
     return this.keeper.readWorld(id);
   }
 
+  /** The active player's world as last read or saved here, for what cannot wait for the store (the characters' humming); null before. */
+  get worldSeen(): WorldState | null {
+    return this.keeper.worldSeen(this.active.id);
+  }
+
+  /** The active player's curriculum as last read or saved here, as `worldSeen`. */
+  get curriculumSeen(): Curriculum | null {
+    return this.keeper.curriculumSeen(this.active.id);
+  }
+
   /** Saves a player's world alone, the other documents untouched (core_11.AC4); false when the save failed. */
   saveWorld(id: string, world: WorldState): Promise<boolean> {
     return this.keeper.writeWorld(id, world);
@@ -1179,6 +1311,8 @@ export class ProfileService {
     const plays = last.section === null
       ? playResultsFromLog(this.active.practice, chart.id, chart.bars.length, (iso) => dayString(new Date(iso)), DEFAULT_EVALUATION_RULES)
       : [];
+    // a bar known by heart is evidence, but no review of the topics in it
+    const read = pieceEvidence(barsReadIn(this.active.practice, bars), barTopics, PIECE_TOPICS);
     // the plays are read now, before the curriculum: a play kept meanwhile is not this one
     const isThis = plays.at(-1)?.at === Date.parse(last.at);
     const curriculum = isThis ? await this.curriculumOf(id) : null;
@@ -1187,7 +1321,7 @@ export class ProfileService {
     return (await this.updateKnowledge((k) => {
       const retained = isThis && marksRetained(plays, chart.id, DEFAULT_EVALUATION_RULES, k, curriculum);
       const record = pieceEvidence(bars, barTopics, PIECE_TOPICS, { retained });
-      return record ? addEvidence(k, [record], KNOWLEDGE_CAP, RAISE, RECALL_CREDIT) : k;
+      return record ? addEvidence(k, [record], KNOWLEDGE_CAP, RAISE, readCredit(RECALL_CREDIT, read)) : k;
     })).saved;
   }
 
@@ -1235,7 +1369,9 @@ export class ProfileService {
 
   /** The active player's recall cards due today (core_15's daily queue), most overdue first; none when the knowledge cannot be read. */
   async dueCards(now: Date = new Date()): Promise<RecallCard[]> {
-    return dailyQueue(await this.knowledge(), now.toISOString(), RECALL_CONFIG, (iso) => dayString(new Date(iso)));
+    const knowledge = await this.knowledge();
+    const cards = askableCards(knowledge.cards ?? [], LESSONS);
+    return dailyQueue({ ...knowledge, cards }, now.toISOString(), RECALL_CONFIG, (iso) => dayString(new Date(iso)));
   }
 
   /**
@@ -1246,7 +1382,9 @@ export class ProfileService {
   async reviewRecall(answers: readonly { readonly card: string; readonly answer: RecallAnswer }[]): Promise<boolean> {
     if (answers.length === 0) return true;
     return (await this.updateKnowledge((k) => {
-      let next = k;
+      // reviewed as it was asked (`dueCards`): by what its lesson asks today
+      const asked = new Map(askableCards(k.cards ?? [], LESSONS).map((c) => [c.id, c]));
+      let next = k.cards ? { ...k, cards: k.cards.map((c) => asked.get(c.id) ?? c) } : k;
       for (const { card, answer } of answers) {
         if (!(next.cards ?? []).some((c) => c.id === card)) continue;
         next = reviewCard(next, card, answer, RECALL_CONFIG, { raise: RAISE, ...(RECALL_CREDIT ? { credit: RECALL_CREDIT } : {}) }).knowledge;
@@ -1363,15 +1501,6 @@ export class ProfileService {
     return this.keeper.changeKnowledge(id, change);
   }
 
-  /**
-   * Record a finished tug and its XP and save (ft_1_21.AC9). Kept in memory even if the save fails.
-   */
-  async completeTug(input: TugInput): Promise<CompletionOutcome> {
-    const now = this.options.now?.() ?? new Date();
-    const outcome = addTugRecord(this.active, input, this.options.config, now, dayString(now));
-    return this.commit(outcome);
-  }
-
   /** Save a finished exchange of question and answer (ft_1_21.AC28): its XP counts, won or lost. */
   async completeExchange(record: ExchangeRecordData): Promise<CompletionOutcome> {
     return this.commit(addExchangeRecord(this.active, record, this.options.config, (iso) => dayString(new Date(iso))));
@@ -1407,8 +1536,11 @@ export class ProfileService {
   }
 
   /** Opens a player; `busy` when another window has them. */
-  switchTo(id: string): Promise<SwitchResult> {
-    return this.keeper.open(id);
+  async switchTo(id: string): Promise<SwitchResult> {
+    const result = await this.keeper.open(id);
+    // the first picture of the visit needs them at once: the weather of the player's day (ft_1_14.AC13)
+    if (result === 'ok') await this.keeper.look(id);
+    return result;
   }
 
   /** The next player after the active one, wrapping round. The game uses the profiles screen (ft_1_07); this stays for tests and the on-screen keyboard spec. */
@@ -1456,7 +1588,9 @@ export class ProfileService {
   async importPlayer(text: string, mode: 'new' | 'replace'): Promise<{ ok: true } | { ok: false; errors: string[]; full?: true }> {
     // a new player needs room on the device (ft_1_07.AC10); replacing one does not
     if (mode === 'new' && !this.canAddPlayer) return { ok: false, errors: [`At most ${MAX_PLAYERS} players.`], full: true };
-    return this.keeper.importPlayer(text, mode);
+    const result = await this.keeper.importPlayer(text, mode);
+    if (result.ok) await this.keeper.look(this.active.id);
+    return result;
   }
 
   /** The keeper has put `profile` in memory: what the screens show follows. */

@@ -2,7 +2,7 @@
   "id": "gurlitt-op82-68",
   "title": "Gurlitt, Op. 82 No. 68",
   "level": 7,
-  "status": "draft",
+  "status": "approved",
   "hands": [
     "RH",
     "LH"
@@ -57,9 +57,10 @@
   "tags": [
     "gurlitt-op82",
     "machine-read",
-    "hand-corrected"
+    "hand-corrected",
+    "print-checked"
   ],
-  "source": "Cornelius Gurlitt, The First Steps of the Young Pianist Op. 82, No. 68; read by machine (Audiveris) from the Kalmus reprint on IMSLP (IMSLP 520318), pages 22-26, wrong bars corrected by hand against the print",
+  "source": "Cornelius Gurlitt, The First Steps of the Young Pianist Op. 82, No. 68; read by machine (Audiveris) from the Kalmus reprint on IMSLP (IMSLP 520318), pages 22-26, wrong bars corrected by hand; compared with the print bar by bar, by eye and by machine",
   "license": "public-domain",
   "generator": {
     "kind": "import",
@@ -69,7 +70,8 @@
       "part": 1,
       "format": "musicxml",
       "file": "gurlitt-op82-chunk-05.pdf",
-      "reader": "Audiveris"
+      "reader": "Audiveris",
+      "tempoWord": "Allegretto"
     }
   }
 }

@@ -36,7 +36,7 @@ export function longPieces(pieces: readonly CorpusPiece[], levels: readonly Leve
     if (!read || read.bars.length < LONG_BARS.least || new Set(read.notes.map((n) => n.track)).size < 2) return [];
     const fitted = fitToKeyboard(read).chart;
     const cut = fitted.bars.length > LONG_BARS.whole;
-    const chart = { ...(cut ? sliceChart(fitted, 0, LONG_BARS.cut - 1) : fitted), repeats: undefined };
+    const chart = { ...(cut ? sliceChart(fitted, 0, LONG_BARS.cut - 1) : fitted), repeats: undefined, roadMap: undefined };
     return boardAbc(chart) === null ? [] : [{ style: 'book', from: piece.folder, chart, cut }];
   });
 }

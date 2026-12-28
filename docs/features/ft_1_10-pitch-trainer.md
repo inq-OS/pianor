@@ -58,6 +58,7 @@ Release R2. The note-name trainer (ft_0_17) asks "which key is this note on the 
 - **ft_1_10.AC18** With the quiz off, a session can **show the interval** (its short name and way, `+M3`) with the answer.
 - **ft_1_10.AC19** **Numbers.** A button on the toolbar opens the ear numbers: each note, each interval over every first note, and for the interval chosen how it went from each first note, with asks, share missed and the median time, and the quiz's share missed, over the last 7 or 30 days or all (`earStats.ts`, read from the practice record, items `ear:`, `eari:60:up4` and `eaq:up4`; the drill's kind stays `ear`).
 - **ft_1_10.AC20** **Given first note.** In a session an interval's first note is given by default: it sounds, its name stands by the slots, and it counts as found, so only the second note is to find (relative pitch, AX-0: finding both asks for absolute pitch). A toggle in the box turns it off.
+- **ft_1_10.AC21** The questions of a step and of a session come by need, as the note trainer's do (ft_0_17.AC15): a missed note or interval comes back once three others were asked, an interval from any first note, and those often missed or slow come more often (`src/core/trainer/askByNeed.test.ts`).
 
 ## AX-3 provisional choices
 

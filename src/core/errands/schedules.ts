@@ -6,7 +6,7 @@
  * AX-3 provisional: a day the game was not running is not made up; a full open list takes none that time; the dial shows
  * from an hour ago to eleven hours ahead.
  */
-import { addErrands, done, openListOf, refuse, scheduleSchema, sendList, MAX_ERRANDS, REPEAT_COLOURS, type ErrandBook, type Schedule, type Step } from './errands';
+import { addErrands, done, fitsList, openListOf, refuse, scheduleSchema, sendList, MAX_ERRANDS, REPEAT_COLOURS, type ErrandBook, type Schedule, type Step } from './errands';
 
 /** The laptop's day as the schedules read it: its date (`YYYY-MM-DD`), weekday (0 Monday) and minute after midnight. */
 export interface Today {
@@ -38,6 +38,7 @@ export function repeatId(now = Date.now()): () => string {
 export function setSchedule(book: ErrandBook, schedule: Schedule): Step {
   const parsed = scheduleSchema.safeParse(schedule);
   if (!parsed.success) return refuse('bad-value');
+  if (!fitsList(schedule.errands)) return refuse('bad-list');
   if (!book.players.some((p) => p.id === schedule.player)) return refuse('no-player');
   const was = book.schedules.find((s) => s.id === schedule.id);
   const others = book.schedules.filter((s) => s !== was);
@@ -56,24 +57,29 @@ export function removeSchedule(book: ErrandBook, id: string): Step {
 
 /**
  * The schedules due now: today is one of their days, their time has come, and they were not sent today. While a player's
- * finished list waits for its prize it takes no errand and lets no other list in, so their schedules are due once it is prized.
+ * finished list waits for its prize it takes no errand and lets no other list in, so their schedules are due once it is
+ * prized; a block (ft_Y_17.AC38) holds one errand alone, so while it is on they wait too.
  */
 export function dueSchedules(book: ErrandBook, today: Today): Schedule[] {
-  return book.schedules.filter((s) => s.days.includes(today.weekday) && today.minute >= s.at && s.last !== today.day && openListOf(book, s.player)?.state !== 'complete');
+  const takes = (player: string) => {
+    const open = openListOf(book, player);
+    return open?.state !== 'complete' && open?.block === undefined;
+  };
+  return book.schedules.filter((s) => s.days.includes(today.weekday) && today.minute >= s.at && s.last !== today.day && takes(s.player));
 }
 
 /**
  * Sends what is due: each schedule's errands as a list to its player (its id from `newId`), or added to the player's open
  * list; a full open list takes none this time. Each due schedule is marked sent today either way.
  */
-export function applySchedules(book: ErrandBook, today: Today, newId: () => string): Step {
+export function applySchedules(book: ErrandBook, today: Today, newId: () => string, now?: number): Step {
   let next = book;
   for (const s of dueSchedules(book, today)) {
     const errands = s.errands.map((e) => ({ ...e, ...(s.by ? { by: s.by } : {}), colour: s.colour ?? 0 }));
     const open = openListOf(next, s.player);
     const step = !open
       ? sendList(next, { id: newId(), player: s.player, carrier: s.carrier, prize: s.prize, ...(s.takeover ? { takeover: true } : {}), errands })
-      : open.errands.length + errands.length <= MAX_ERRANDS ? addErrands(next, open.id, errands) : done(next);
+      : open.errands.length + errands.length <= MAX_ERRANDS ? addErrands(next, open.id, errands, now) : done(next);
     if (step.ok) next = step.book;
     next = { ...next, schedules: next.schedules.map((x) => (x.id === s.id ? { ...x, last: today.day } : x)) };
   }

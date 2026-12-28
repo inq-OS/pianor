@@ -1,0 +1,49 @@
+{
+  "id": "warm-sand-beginner",
+  "title": "Warm Sand",
+  "titles": {
+    "et": "Soe liiv"
+  },
+  "level": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "chords": "Gmaj7 | Em7 | Am7 | D7 | Bm7 | E7 | Am7 | D7 | Gmaj7 | G7 | Cmaj7 | Cm6 | Bm7 | E7 | Am7 D7 | G6",
+  "phrases": [
+    {
+      "name": "First part",
+      "bars": [
+        1,
+        8
+      ]
+    },
+    {
+      "name": "Last part",
+      "bars": [
+        9,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "jazz",
+    "original"
+  ],
+  "tags": [
+    "two-hands",
+    "bossa-nova",
+    "beginner"
+  ],
+  "source": "composed by an AI agent (Claude Opus 5.6) for Pianor; original",
+  "license": "CC0-1.0",
+  "generator": {
+    "kind": "ai",
+    "params": {
+      "model": "Claude Opus 5.6",
+      "theme": "walking on warm sand in the evening",
+      "prompt": "docs/authoring/au07-agent-composing.md"
+    }
+  }
+}

@@ -62,6 +62,11 @@ export class NoteTally {
     this.shown = null;
   }
 
+  /** The answers so far, left in. */
+  get soFar(): readonly NoteAnswer[] {
+    return this.answers;
+  }
+
   /** The answers so far, taken out (each kept once). */
   take(): NoteAnswer[] {
     const taken = this.answers;
@@ -82,8 +87,8 @@ export class PieceNoteTally {
   private lastStep = -1;
   private answers: NoteAnswer[] = [];
 
-  /** One judge event; other kinds are passed over. */
-  judged(event: JudgeEvent): void {
+  /** One judge event; other kinds are passed over. `lit`: the awaited keys were lit (ft_1_61 rule 20), so a right one was shown, not read: a miss. */
+  judged(event: JudgeEvent, lit = false): void {
     if (event.type === 'PieceCompleted') {
       this.newPass();
       return;
@@ -98,7 +103,7 @@ export class PieceNoteTally {
     this.seen.add(key);
     // the judge's firstTry is the whole step's: a wrong press was already this note's miss when it was nearest this note,
     // and another note's when not, so a right press here is right
-    if (event.type === 'NoteJudged' && event.verdict === 'correct') {
+    if (event.type === 'NoteJudged' && event.verdict === 'correct' && !lit) {
       const late = event.intervalErrorMs;
       this.answers.push(late === null ? { midi, firstTry: true } : { midi, firstTry: true, lateMs: Math.max(0, Math.round(late)) });
     } else this.answers.push({ midi, firstTry: false });

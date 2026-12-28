@@ -23,9 +23,9 @@ export interface Cloud { x: number; y: number; bitmap: Bitmap }
 /** Records the water that moves while `pixels` are painted. */
 export const hutRecorder = (w: number, h: number, pixels: Uint8Array, horizon: number): LiveRecorder => new LiveRecorder(w, h, () => pixels, horizon, DOCKS_HUT_WAY, SHARED.run.foam);
 
-/** `out` is the finished picture, 0 wherever the sky is bare; `covered` tells where something was painted over the moving water. */
-export function hutLayers(size: { w: number; h: number }, out: Uint8Array, sky: Uint8Array, clouds: Cloud[], live: LiveRecorder, covered: Uint8Array, phase: SkyPhase): HutLayers {
-  const { w, h } = size, reach = w * Math.max(...clouds.map((c) => c.y + c.bitmap.height));
+/** `out` is the finished picture, 0 wherever the sky is bare; `covered` tells where something was painted over the moving water; `through` is the row down to which somebody is seen through what stands before the sky. */
+export function hutLayers(size: { w: number; h: number }, out: Uint8Array, sky: Uint8Array, clouds: Cloud[], live: LiveRecorder, covered: Uint8Array, phase: SkyPhase, through = 0): HutLayers {
+  const { w, h } = size, reach = w * Math.max(through, ...clouds.map((c) => c.y + c.bitmap.height));
   const fore = out.map((c, i) => (i < reach ? c : 0)), picture: Bitmap = { width: w, height: h, pixels: out.map((c, i) => c || sky[i]!) };
   live.settle();
   return {

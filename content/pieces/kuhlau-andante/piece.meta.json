@@ -1,0 +1,64 @@
+{
+  "id": "kuhlau-andante",
+  "title": "Andante from a sonatina",
+  "titles": {
+    "et": "Andante sonatiinist"
+  },
+  "composer": "Friedrich Kuhlau",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The song",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "It walks away",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Waiting",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "The song again",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "f-major",
+    "six-eight",
+    "chords",
+    "accidentals",
+    "slow",
+    "two-hands"
+  ],
+  "source": "Friedrich Kuhlau (1786-1832), Sonatina Op. 20 No. 1, second movement, public domain; from the public-domain typesetting of the Mutopia Project (KuhlauF/O20/sonatine-1-andante, after B. Schott), converted by our own script and equal note for note to its MIDI file; without the repeat",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "format": "musicxml",
+      "file": "kuhlau-andante.xml"
+    }
+  }
+}

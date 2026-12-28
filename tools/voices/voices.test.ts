@@ -3,7 +3,7 @@ import type { Chart } from '../../src/core/chart';
 import { parseSayings, type LineNote } from '../../src/core/voices';
 import { buildSayings, buildVoices, MOST_LIFT } from './build';
 import { learnVoices, wordsOf } from './tell';
-import { colourOf, readTunebook } from './tunebook';
+import { colourOf, degreesOf, readTunebook } from './tunebook';
 
 const tune = (id: string, key: string, body: string, license = 'public-domain') =>
   `X:1\nT:${id}\nR:${id}\nS:synthetic\nZ:${license}\nM:4/4\nL:1/4\nQ:1/4=100\nK:${key}\n${body} |]\n`;
@@ -25,6 +25,12 @@ describe('a voice\'s tunebook (ft_1_70 rule 1)', () => {
     const colours = [['C', 'C D E F | G A B c'], ['C', 'C D E F | G A _B c'], ['C', 'C D E ^F | G A B c'], ['Am', 'A B c d | e f g a'], ['Am', 'A B c d | e ^f g a'], ['Am', 'A _B c d | e f g a']] as const;
     expect(colours.map(([key, body]) => colourOf(charts(tune('t', key, body))[0]!))).toEqual(['ionian', 'mixolydian', 'lydian', 'aeolian', 'dorian', 'phrygian']);
   });
+});
+
+it('ft_1_70.AC3 the degrees of a made phrase in an old mode count from its own home note', () => {
+  const { chart } = readTunebook('X:1\nT:T\nR:t\nS:test\nZ:CC0-1.0\nM:4/4\nL:1/4\nK:Ddor\nD E F G | A4 |]')[0]!;
+  expect(chart.keyMap[0]).toMatchObject({ mode: 'minor', colour: 'dorian' });
+  expect(degreesOf(chart)).toEqual([0, 1, 2, 3, 4]);
 });
 
 describe('building the voices (ft_1_70 rules 3 and 4)', () => {

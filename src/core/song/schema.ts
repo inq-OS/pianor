@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { pieceTitlesSchema } from '../chart/schema.ts';
+import type { KeyName } from '../chart/key.ts';
+import { colourFits, keyShape, pieceTitlesSchema } from '../chart/schema.ts';
 
 /** Song file format (ft_1_36 rule 14): `content/songs/<id>/song.json`. */
 export const SONG_SCHEMA_VERSION = 1;
@@ -7,11 +8,8 @@ export const SONG_SCHEMA_VERSION = 1;
 /** At most this many levels of groups under the song (ft_1_36 rule 1, `AX-3 provisional:`). */
 export const MAX_GROUP_DEPTH = 4;
 
-export interface SongKey {
-  /** Key signature as MusicXML `fifths` (-7 to 7), as in a chart's key map. */
-  fifths: number;
-  mode: 'major' | 'minor';
-}
+/** A key as in a chart's key map. */
+export type SongKey = KeyName;
 
 export interface SongMeter {
   num: number;
@@ -85,7 +83,7 @@ export interface Song extends SongValues {
 }
 
 const idSchema = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'use lowercase words joined by dashes');
-const keySchema = z.strictObject({ fifths: z.int().min(-7).max(7), mode: z.enum(['major', 'minor']) });
+const keySchema = z.strictObject(keyShape).refine(...colourFits);
 const meterSchema = z.strictObject({ num: z.int().positive(), den: z.union([z.literal(1), z.literal(2), z.literal(4), z.literal(8), z.literal(16)]) });
 const bpmSchema = z.number().min(30).max(500);
 const labelsSchema = z.array(z.string().min(1)).optional();

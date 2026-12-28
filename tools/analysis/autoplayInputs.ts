@@ -13,7 +13,8 @@ import { basename, dirname, extname, join } from 'node:path';
 import type { Chart } from '../../src/core/chart';
 import { chartToAbc } from '../../src/core/import/toAbc.ts';
 import { compilePiece } from '../../src/core/piece/compile.ts';
-import { bandTuneMetaSchema, partPieces } from '../../src/core/band/tune.ts';
+import { handsApart } from '../../src/core/band/bothHands.ts';
+import { bandTuneMetaSchema, BOTH, bothPiece, BOTHS, partPieces, type BandTuneMeta } from '../../src/core/band/tune.ts';
 import { readMusicXmlFile } from './scoreFile.ts';
 
 export interface CheckInputs {
@@ -86,17 +87,22 @@ function fromAbc(dir: string): Chart {
   return compiled(readFileSync(join(dir, 'piece.abc'), 'utf-8'), readFileSync(join(dir, 'piece.meta.json'), 'utf-8'));
 }
 
-/** The parts of a band's tune, each a piece of its own; a meta file that cannot be read refuses the tune, not the check. */
+/** The parts of a band's tune, each a piece of its own, and the tune with its chords; a meta file that cannot be read refuses the tune, not the check. */
 function bandParts(dir: string, out: Walk): void {
-  let parts: ReturnType<typeof partPieces>;
+  let tune: BandTuneMeta, text: string;
   try {
-    parts = partPieces(bandTuneMetaSchema.parse(JSON.parse(readFileSync(join(dir, 'tune.meta.json'), 'utf-8'))), readFileSync(join(dir, 'tune.abc'), 'utf-8'));
+    tune = bandTuneMetaSchema.parse(JSON.parse(readFileSync(join(dir, 'tune.meta.json'), 'utf-8')));
+    text = readFileSync(join(dir, 'tune.abc'), 'utf-8');
   } catch (error) {
     return add(out, basename(dir), () => {
       throw error;
     });
   }
-  for (const { id, abc, meta } of parts) add(out, id, () => compiled(abc, meta));
+  for (const { id, abc, meta } of partPieces(tune, text)) add(out, id, () => compiled(abc, meta));
+  for (const both of BOTHS) {
+    const { id, abc, meta } = bothPiece(tune, text, both, tune.levels[BOTH[both][0]]);
+    add(out, id, () => handsApart(compiled(abc, meta)));
+  }
 }
 
 function compiled(abc: string, meta: string): Chart {

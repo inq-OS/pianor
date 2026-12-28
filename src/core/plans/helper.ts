@@ -9,6 +9,7 @@ import { z } from 'zod';
 import { isCalendarDay, storedDaySchema, type DayString } from '../contracts';
 import type { Curriculum } from '../curriculum/curriculum';
 import { dayNumber } from '../curriculum/evaluate';
+import type { BarNumbering } from '../chart/shortBars';
 import { printedSpan } from '../errands/printedBars';
 import { Random } from '../random';
 import { piecePlays, type PracticeLog } from '../progression/practiceLog';
@@ -97,11 +98,6 @@ export function helperState(helper: Helper, today: DayString): HelperState {
   if (helper.clean >= helper.plays) return 'done';
   if (today > helper.due) return 'home';
   return helper.opens > today ? 'waiting' : 'open';
-}
-
-/** What a helper that went home leaves as its fact: the plays made of the plays asked (ft_1_55 rule 4). */
-export function homeFact(helper: Helper): { made: number; asked: number } {
-  return { made: Math.min(helper.clean, helper.plays), asked: helper.plays };
 }
 
 /** The helpers still to be played (arrived or to arrive, not done, not home) for the player. */
@@ -253,7 +249,7 @@ export function helperTicks(clean: number, plays: number): string {
 }
 
 /** The ask as symbols only (d312, ft_1_55.AC7): the bars as the staff prints them (`first`, `printedSpan`), the hand when one, and the ticks to earn. */
-export function helperMark(helper: Pick<Helper, 'from' | 'to' | 'hand' | 'plays' | 'clean'>, first: 0 | 1 = 1): string {
+export function helperMark(helper: Pick<Helper, 'from' | 'to' | 'hand' | 'plays' | 'clean'>, first: BarNumbering = 1): string {
   const bars = printedSpan(helper, first);
   const hand = helper.hand === undefined ? '' : helper.hand === 'left' ? ' L' : ' R';
   return `♪${bars.from}-${bars.to}${hand}  ${helperTicks(helper.clean, helper.plays)}`;

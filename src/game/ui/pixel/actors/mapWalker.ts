@@ -27,7 +27,7 @@ export interface WalkerFrame {
 
 type Tone = readonly [keyof Look['ramps'], number];
 const COLOUR: Readonly<Record<string, Tone>> = {
-  H: ['accent', 2], C: ['top', 2], l: ['top', 3], R: ['hair', 2], W: ['hair', 3], S: ['skin', 3], T: ['bottom', 1],
+  H: ['accent', 2], C: ['top', 2], l: ['top', 3], R: ['hair', 2], W: ['hair', 3], S: ['skin', 3], T: ['bottom', 1], t: ['trim', 3],
 };
 
 const FACE: Readonly<Record<WalkerView, string>> = { side: '.RS.', toward: '.SS.', away: '.RR.' };
@@ -46,7 +46,7 @@ function hatRow(k: Look): string {
 /** The two steps of a person walking on the map, one pixel a block, the feet on the last row; facing right from the side. */
 export function walkerFrames(k: Look, view: WalkerView): WalkerFrame[] {
   return LEGS[view].map((legs) => {
-    const face = k.beard === 'full' && view !== 'away' ? (view === 'side' ? '.WS.' : '.WW.') : FACE[view];
+    const face = view === 'away' && k.neckwear === 'scarf' ? '.tt.' : k.beard === 'full' && view !== 'away' ? (view === 'side' ? '.WS.' : '.WW.') : FACE[view];
     // a child is a row shorter: the face goes under the hat's edge
     const rows = k.child ? [hatRow(k), '.Cl.', legs] : [hatRow(k), face, '.Cl.', legs];
     const rgba = new Uint8Array(WIDE * HIGH * 4);

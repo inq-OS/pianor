@@ -1,0 +1,55 @@
+X:1
+T:Swing Low, Sweet Chariot
+R:swing
+M:4/4
+L:1/8
+Q:1/4=104
+K:G
+V:tune clef=treble
+V:tune-full clef=treble
+V:second clef=treble
+V:second-full clef=treble
+V:chords clef=bass
+V:chords-full clef=bass
+V:bass clef=bass
+V:bass-full clef=bass
+V:tune
+B2 G4 B2 | G4 E2 D2 | G2 G2 B2 d2 | d8 |
+d2 B4 d2 | G4 E2 D2 | G2 G2 B2 A2 | G6 B2 |
+d2 G2 D2 G2 | G4 E2 D2 | G2 G2 B2 d2 | d6 d2 |
+d2 B2 B2 G2 | G4 E2 D2 | G2 G2 B2 A2 | G8 |]
+V:tune-full
+B2 G3 A B2 | G3 G E D3 | GG GG BB d2 | d6 A2 |
+d2 B4 ed | G3 G E D3 | GG GG BB A2 | G6 B2 |
+d2 GD G2 GG | GG G2 E D3 | GG GG BB d2 | d6 d2 |
+d2 BA B2 G2 | GG GG E D3 | GG GG BB A2 | G8 |]
+V:second
+G2 D4 G2 | E4 C2 B,2 | D4 G4 | F2 A2 F4 |
+B2 G4 B2 | E4 C2 B,2 | D4 G2 F2 | D2 B,2 D4 |
+B2 D2 B,4 | E4 C2 B,2 | D4 G4 | F2 A2 F4 |
+B2 G4 D2 | E4 C2 B,2 | D4 G2 F2 | D2 E2 D4 |]
+V:second-full
+G2 DE D2 G2 | E3 E C B,3 | D2 DE G2 GB | F2 A2 FG A2 |
+B2 GA G2 B2 | E2 CD C B,3 | D2 DE G2 F2 | D2 B,D E2 D2 |
+B2 D2 B,2 DE | E2 CD C B,3 | D2 DE G2 GB | F2 A2 cA F2 |
+B2 GA G2 D2 | E3 E C B,3 | D2 DE G2 F2 | D2 ED B,2 D2 |]
+V:chords
+[D,G,B,]8 | [E,G,C]6 [D,G,B,]2 | [D,G,B,]4 [E,G,B,]4 | [D,F,C]8 |
+[D,G,B,]8 | [E,G,C]6 [D,G,B,]2 | [D,G,B,]6 [D,F,C]2 | [D,G,B,]8 |
+[D,G,B,]8 | [E,G,C]6 [D,G,B,]2 | [D,G,B,]4 [E,G,B,]4 | [D,F,C]8 |
+[D,G,B,]8 | [E,G,C]6 [D,G,B,]2 | [D,G,B,]6 [D,F,C]2 | [D,G,B,]8 |]
+V:chords-full
+z2 [D,G,B,]2 z2 [D,G,B,]2 | z2 [E,G,C]2 z2 [D,G,B,]2 | z2 [D,G,B,]2 z2 [E,G,B,]2 | [D,F,C]3 [D,F,C] z4 |
+z2 [D,G,B,]2 z2 [D,G,B,]2 | z2 [E,G,C]2 z2 [D,G,B,]2 | z2 [D,G,B,]2 z2 [D,F,C]2 | [D,G,B,]3 [D,G,B,] z4 |
+z2 [D,G,B,]2 z2 [D,G,B,]2 | z2 [E,G,C]2 z2 [D,G,B,]2 | z2 [D,G,B,]2 z2 [E,G,B,]2 | [D,F,C]3 [D,F,C] z4 |
+z2 [D,G,B,]2 z2 [D,G,B,]2 | z2 [E,G,C]2 z2 [D,G,B,]2 | z2 [D,G,B,]2 z2 [D,F,C]2 | [D,G,B,]3 [D,G,B,] z2 [D,G,B,]2 |]
+V:bass
+G,,4 B,,4 | C,4 G,,4 | G,,4 E,,4 | D,,4 A,,4 |
+G,,4 B,,4 | C,4 G,,4 | G,,4 D,,4 | G,,4 B,,4 |
+G,,4 B,,4 | C,4 G,,4 | G,,4 E,,4 | D,,4 A,,4 |
+G,,4 B,,4 | C,4 G,,4 | G,,4 D,,4 | G,,4 G,,4 |]
+V:bass-full
+G,,2 B,,2 D,2 B,,2 | C,2 E,2 C,2 G,,2 | G,,2 D,,2 E,,2 G,,2 | D,,2 F,,2 A,,2 F,,2 |
+G,,2 B,,2 D,2 B,,2 | C,2 G,,2 E,,2 G,,2 | G,,2 B,,2 D,2 D,,2 | G,,2 D,,2 G,,A,, B,,2 |
+G,,2 B,,2 D,2 B,,2 | C,2 E,2 C,2 G,,2 | G,,2 D,,2 E,,2 G,,2 | D,,2 F,,2 A,,2 F,,2 |
+G,,2 B,,2 D,2 B,,2 | C,2 G,,2 E,,2 G,,2 | G,,2 B,,2 D,2 D,,2 | G,,2 D,,2 G,,4 |]

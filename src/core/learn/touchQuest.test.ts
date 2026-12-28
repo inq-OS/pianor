@@ -1,7 +1,8 @@
 // Covers ft_1_68.AC1 (when Touch appears), ft_1_68.AC3 (what each choice asks) and ft_1_68.AC4 (what counts).
 import { describe, expect, it } from 'vitest';
 import { chartFromAbc, chartWith } from '../../../tests/helpers/charts';
-import type { NoteTouch, Touch } from '../trainer/touch';
+import { ARTICULATION_PLAYBACK } from '../chart/articulations';
+import { touchOf, type NoteTouch, type Touch } from '../trainer/touch';
 import { DEFAULT_LEARN_SETTINGS, learnProgressSchema, START_PROGRESS, startOver } from './progress';
 import { SIDE_QUEST_RULES } from './sideQuests';
 import { afterTouchRun, askTouch, questTouches, START_TOUCH, touchChunks, touchQuestFits, touchQuestStatus, touchRun, type TouchProgress } from './touchQuest';
@@ -16,6 +17,11 @@ describe('what the Touch quest asks (ft_1_68 rule 3)', () => {
   it('ft_1_68.AC3 as marked: a dot staccato, a dot under a slur portato, a slur legato but not its last note, unmarked notes nothing', () => {
     const piece = chartFromAbc('.C D (E F | G) A (.B .c) | c4 | c4 |');
     expect(questTouches(piece)).toEqual(['staccato', null, 'legato', 'legato', null, null, 'portato', 'portato', null, null]);
+  });
+
+  it('ft_1_68.AC3 a wedge is asked as a staccatissimo, and held as the game plays it, it is right', () => {
+    expect(questTouches(chartFromAbc('!wedge!C !tenuto!.D E F | c4 |')).slice(0, 2)).toEqual(['staccatissimo', 'portato']);
+    expect(touchOf(ARTICULATION_PLAYBACK.staccatissimoShare, 300)).toBe('staccatissimo');
   });
 
   it('ft_1_68.AC3 at a repeat a note is asked only what both its passes can give: a slur over the repeat sign ends at the jump', () => {

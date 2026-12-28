@@ -50,7 +50,24 @@ describe('selectAreas', () => {
   it('runs every area for a file no area names, so nothing is skipped silently', () => {
     const sel = select(['src/newThing.ts']);
     expect(sel.all).toBe(true);
-    expect(sel.reasons).toEqual(['src/newThing.ts is in no area → all areas']);
+    expect(sel.reasons).toEqual(['src/newThing.ts is in no area of its own → all areas']);
+  });
+});
+
+describe('an area that runs beside the others', () => {
+  const areas: E2eArea[] = AREAS.map((a) => (a.name === 'visual' ? { ...a, beside: true } : a));
+  it('does not claim a path: a new screen only the screenshots name runs every area', () => {
+    const sel = selectAreas(['src/game/NewScene.ts'], areas, SHARED, NONE);
+    expect(sel.all).toBe(true);
+    expect(sel.reasons).toEqual(['src/game/NewScene.ts is in no area of its own → all areas']);
+  });
+
+  it('runs with the area that does', () => {
+    expect(selectAreas(['src/game/PracticeScene.ts'], areas, SHARED, NONE).areas).toEqual(['practice', 'visual']);
+  });
+
+  it('runs alone when its own spec changed', () => {
+    expect(selectAreas(['tests/e2e/visual.spec.ts'], areas, SHARED, NONE).areas).toEqual(['visual']);
   });
 });
 

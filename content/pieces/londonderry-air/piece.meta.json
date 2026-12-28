@@ -1,0 +1,61 @@
+{
+  "id": "londonderry-air",
+  "title": "Londonderry Air",
+  "titles": {
+    "et": "Londonderry viis"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Low and calm",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "Again, and to rest",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Climbing",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "The high note, and home",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "f-major",
+    "eighths",
+    "dotted-quarter",
+    "pick-up",
+    "broken-chords",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Irish air, printed in 1855, also sung as Danny Boy, public domain; the notes from the example in the English Wikipedia; the key, the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

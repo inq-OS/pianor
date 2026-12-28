@@ -3,7 +3,8 @@ import { barNumbersToShow, type BarNumberMode } from '../../../core/layout/barNu
 import type { DurationMark } from '../../../core/layout/durationHelp';
 import type { StaffSettings } from '../../../core/layout/staffSettings';
 import { keySignaturePositions } from '../../../core/layout/staff';
-import { C } from '../pixel/palette';
+import type { NotePalette } from '../../../core/layout/noteColours';
+import { C, NOTE_PALETTE_ART } from '../pixel/palette';
 import { ACCIDENTAL_STROKES, BRACE_PATH, QUARTER_REST_STROKE, smoothPath, type Pt } from '../staff/glyphs';
 import type { LearnHands } from '../../../core/learn/plan';
 import { LEARN_HANDS_PICTURE } from '../pixel/settingArt';
@@ -74,12 +75,17 @@ const soundArcs = (volume: number): Parts => Array.from({ length: volume }, (_, 
 
 export function scoreShape(view: PlaySettings['scoreView']): SharpIcon {
   const top = view === 'number' ? 8 : 6;
-  const colours = view === 'colour' ? [INK, C.gold, C.red] : [INK, INK, INK];
+  const colours = view === 'colour' ? [C.leaf, C.gold, C.red] : [INK, INK, INK];
   const scores = ['9', '6', '0'];
   return picture([
     ...staff(top),
     ...[6, 15, 24].flatMap((x, i) => [...note(x, top + 9 - 3 * i, colours[i]), ...(view === 'number' ? [digits(x, 0, scores[i]!)] : [])]),
   ]);
+}
+
+export function notePaletteShape(palette: NotePalette): SharpIcon {
+  const { right, retried, mistimed, wrong } = NOTE_PALETTE_ART[palette];
+  return picture([...staff(6), ...[right, retried, mistimed, wrong].flatMap((colour, i) => note(4 + 8 * i, 15 - 3 * (i % 2), colour))]);
 }
 
 export function staffGapShape(gap: 'short' | 'wide'): SharpIcon {

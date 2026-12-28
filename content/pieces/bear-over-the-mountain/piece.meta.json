@@ -1,0 +1,53 @@
+{
+  "id": "bear-over-the-mountain",
+  "title": "The Bear Went Over the Mountain",
+  "titles": {
+    "et": "Karu läks üle mäe"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Up the mountain",
+      "bars": [
+        0,
+        8
+      ]
+    },
+    {
+      "name": "On the top",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "And down again",
+      "bars": [
+        13,
+        20
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "g-major",
+    "six-eight",
+    "eighths",
+    "pick-up",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Malbrough s'en va-t-en guerre, a French folk tune of the 18th century, sung in English as The Bear Went Over the Mountain and For He's a Jolly Good Fellow, public domain; the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

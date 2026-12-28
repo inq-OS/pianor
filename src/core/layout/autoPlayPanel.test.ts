@@ -9,7 +9,8 @@ const apart = (a: Rect, b: Rect) => rectRight(a) <= b.x || rectRight(b) <= a.x |
 
 describe('the auto-player panel (ft_1_57 rule 5)', () => {
   for (const width of [320, 480]) {
-    const corner = frameCorners(width).settings;
+    const settings = frameCorners(width).settings;
+    const corner = { ...settings, x: Math.round(width / 2 - settings.w / 2) };
     const panel = autoPlayPanel(width, corner);
     const all = [...panel.grades, panel.dice, ...panel.rows.flatMap((r) => [r.label, r.minus, r.value, r.plus]), panel.seed, panel.reset, panel.play];
 
@@ -18,6 +19,13 @@ describe('the auto-player panel (ft_1_57 rule 5)', () => {
       expect(panel.box.y).toBeGreaterThanOrEqual(corner.y + corner.h);
       expect(panel.box.x).toBeGreaterThanOrEqual(0);
       expect(rectRight(panel.box)).toBeLessThanOrEqual(width);
+    });
+
+    it(`hangs under a hand off the centre, never past the screen's sides, at width ${width}`, () => {
+      const beside = autoPlayPanel(width, { ...corner, x: corner.x + 25 }).box;
+      expect(Math.abs(beside.x - panel.box.x - 25)).toBeLessThanOrEqual(1);
+      expect(autoPlayPanel(width, { ...corner, x: 27 }).box.x).toBeGreaterThanOrEqual(0);
+      expect(rectRight(autoPlayPanel(width, settings).box)).toBeLessThanOrEqual(width);
     });
 
     it(`keeps every control inside it and none on another, at width ${width}`, () => {

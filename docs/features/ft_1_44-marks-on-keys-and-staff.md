@@ -3,8 +3,8 @@ id: "ft_1_44"
 title: "Marks on the keyboard and the staff, step by step"
 scope: "What a lesson or a teacher draws over the staff and the on-screen keyboard: finger marks in slots on each key (five on a white key, three on a black) with number and hand colour, filled from auto-fingering presets; a fade by step so earlier chords dim and the current one is bright with its index; tie lines between the same finger in successive chords; arrows, brackets, boxes and free strokes; sounds played but not shown; each step adds to, replaces or fades the marks before it"
 effort: "large"
-status: "partly built: finger marks on a keyboard at the foot of the lesson screen, step by step (fade, add, replace, ties, rings, the step's index), put on the keys in the studio and filled from the auto-fingering; hidden sounds; staff marks, free strokes and the range setting are next"
-completeness: 45
+status: "partly built: finger marks on a keyboard at the foot of the lesson screen, step by step (fade, add, replace, ties, rings, the step's index), put on the keys in the studio and filled from the auto-fingering; hidden sounds; the lessons' own marks put on the staff in the studio; arrows, boxes, colours on a head, free strokes and the range setting are next"
+completeness: 52
 depends_on: ["ft_1_30", "ft_1_12", "ft_0_05", "core_17"]
 ---
 # ft_1_44: Marks on the keyboard and the staff
@@ -50,13 +50,14 @@ AX-0: the marks help the student find and finger the notes read on the staff; th
 - **The layout** (rule 9): `fingerView` in `src/core/layout/fingerMarks.ts` (slots, fade, ties, rings, step), and `lessonKeys` in `src/core/layout/lessonKeys.ts` lays the keys and the marks in a box, each mark's size letting a key's slots stand apart (AC1), with the fingers of marks off the range named at that edge. Sketched by `npm run art:finger-marks`.
 - **The lesson screen** draws the keyboard at the foot of the main area when the lesson has marks, the staff above it: a disc in the finger's colour (`FINGER_COLOURS`, Okabe-Ito) with its number, the step's index small at its corner, older steps faded, ties and rings; a mark off the keyboard is an arrow at that edge with its fingers.
 - **The studio** (ft_1_43's desk): the rail's Fingers block; a press on a key puts the next free finger there, a press on a key with a mark moves it to the key's next slot (`pressFingerKey` in `src/core/studio/edit.ts`); the block's tools set each mark's finger and hand, take a mark off, set how the marks before show (fade, stay, go) and fill the marks from the staff's notes (rule 2). A new block on a step with a staff starts from that preset. The stage draws the marks of the steps so far as the lesson screen does.
+- **Marks on the staff** (rule 7, the lessons' own kinds): a note chosen on the studio's staff offers every mark that is true from it to the next note, over its chord, on it alone or up to a note the teacher picks (half and whole steps, intervals, chord names, places in the key, scales, cadences); a press puts one on or takes it off, a mark under the pointer is shown faint first, and a false mark is never put (`src/core/studio/staffMarks.ts`). The desk draws them as the lesson screen does, with the same words and colours (`src/game/markText.ts`, `drawMarks` in `src/studio/staffSvg.ts`); a mark the notes no longer bear out is not drawn.
 - **Presets** (rule 2, AC4): `presetFingers` in `src/core/fingering/preset.ts` runs ft_1_30's search over the chords placed before (kept as written) and the new one.
 - **Hidden sounds** (rule 8, AC5): a sound block not shown is asked back by ear; nothing is drawn or lit for it.
 - `AX-3 provisional:` a step's marks fade the ones before unless it says otherwise; a left hand's mark is a rounded square (shape, not only colour); the keyboard spans C3 to C5 widened to every mark of the lesson; on a step that also lights keys, the stage's key presses go to the finger marks.
-- Tests: `src/core/layout/fingerMarks.test.ts`, `src/core/layout/lessonKeys.test.ts`, `src/core/fingering/preset.test.ts`, `src/core/lessons/run.test.ts`, `src/core/lessons/source.test.ts`, `src/core/studio/edit.test.ts`, `tests/e2e/studio.spec.ts` (marks put in the studio, played in the lesson screen).
+- Tests: `src/core/layout/fingerMarks.test.ts`, `src/core/layout/lessonKeys.test.ts`, `src/core/fingering/preset.test.ts`, `src/core/lessons/run.test.ts`, `src/core/lessons/source.test.ts`, `src/core/studio/edit.test.ts`, `src/core/studio/staffMarks.test.ts`, `tests/e2e/studio.spec.ts` (marks put in the studio, played in the lesson screen).
 
 ## TODO
 
-- TODO(R3): staff marks (rule 7: bracket, box, arrow, numeral, colour on a note head), free strokes and the studio's drawing tools (slice 3).
+- TODO(R3): the staff marks a teacher draws freely (rule 7: box, arrow, numeral of their own, colour on a note head), free strokes and the studio's drawing tools (slice 3).
 - TODO(R3): the keyboard range as a setting (rule 10: default, auto, by hand) and the hand shadow's toggle (rule 11) in the lesson screen; both are in the layout.
 - IDEA(Later): a mark dragged to another key or slot in the studio (now presses).

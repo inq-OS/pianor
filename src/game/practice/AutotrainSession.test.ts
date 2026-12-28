@@ -3,6 +3,7 @@
 // mistake record) on the practice screen's session.
 import { describe, expect, it } from 'vitest';
 import { chartWith } from '../../../tests/helpers/charts';
+import { AUTOTRAIN_RULES } from '../../core/autotrain/rules';
 import { startTempoProgress, type TempoProgress } from '../../core/autotrain/progress';
 import { buildSteps } from '../../core/judge/steps';
 import { WaitMode } from '../../core/judge/wait';
@@ -95,6 +96,22 @@ describe('AutotrainSession', () => {
       expect(lap.chart.notes.map((n) => n.midi)).toEqual([60, 62, 64, 65, 60]); // bar 2 and the first note of bar 3
       expect(lap.wholePiece).toBe(false);
       expect(lap.shown.chart.notes.slice(0, 5).map((n) => n.tick)).toEqual([1920, 2400, 2880, 3360, 3840]);
+      // ft_1_35 rule 15: the frame goes round the note that ends the lap, and the ticks still to make stand on the mark
+      expect(lap.shown.only).toEqual({ from: 1920, to: 3840 });
+      expect(lap.fixLaps).toEqual({ clean: 0, of: 2 });
+    }
+  });
+
+  it('ft_1_35.AC2 a fix whose laps run out shows only the clean laps really made in a row', async () => {
+    for (const [clean, lit, made] of [[0, false, 1], [0, true, 0], [1, false, 2]] as const) {
+      const last: TempoProgress = { ...startTempoProgress(4, 70), state: 'fix', fix: { bar: 1, clean, wrongLaps: 0, laps: AUTOTRAIN_RULES.lapsMax - 1, waitNext: false }, current: { from: 1, bars: [true, null, null, null], fixed: [1], walked: [], rushed: [] }, lastDay: DAY };
+      const { kept, session } = open(withTempo(last));
+      const lap = session();
+      playRun(lap, quarterOf(lap));
+      lap.lit = lit;
+      await lap.finish(lap.outcomeOf(lap.chart, false).outcome);
+      expect(kept.progress.tempo).toMatchObject({ state: 'pass' });
+      expect(lap.fixLaps).toEqual({ clean: made, of: 2 });
     }
   });
 
@@ -110,7 +127,11 @@ describe('AutotrainSession', () => {
     await lapWith(true);
     expect(kept.progress.tempo?.fix).toMatchObject({ clean: 0, laps: 1 });
     await lapWith(false);
-    await lapWith(false);
+    expect(session().fixLaps).toEqual({ clean: 1, of: 2 });
+    const ending = session();
+    playRun(ending, quarterOf(ending));
+    await ending.finish(ending.outcomeOf(ending.chart, false).outcome);
+    expect(ending.fixLaps).toEqual({ clean: 2, of: 2 }); // the lap that ends the fix shows every tick made
     expect(kept.progress.tempo).toMatchObject({ state: 'pass', current: { from: 1 } });
     const resumed = session();
     expect(resumed.tempoRun).toMatchObject({ kind: 'pass', firstBar: 1, lastBar: 3 });
@@ -164,9 +185,9 @@ describe('AutotrainSession', () => {
     const flat: TempoProgress = { ...startTempoProgress(4, 70), held: [70, 70, 70, 0], missed: [3], flat: 2, lastDay: DAY };
     const { kept, session } = open(withTempo(flat));
     const s = session();
-    // the first and third keys of bar 4 late, the others early: bar 4 alone uneven, a wobble the pass plays through, with its
+    // each key of bar 4 later than the one before: bar 4 alone uneven, a wobble the pass plays through, with its
     // steps off the beat past the accuracy line, so the pass does not count
-    expect(playRun(s, quarterOf(s), { late: { 12: 300, 14: 300 } }).every((stop) => stop === null)).toBe(true);
+    expect(playRun(s, quarterOf(s), { late: { 12: 300, 13: 600, 14: 900, 15: 1200 } }).every((stop) => stop === null)).toBe(true);
     await s.finish(s.outcomeOf(s.chart, false).outcome);
     expect(kept.progress.tempo).toMatchObject({ state: 'plateau', sore: [3] });
     expect(s.learned).toBe(true);
@@ -190,8 +211,8 @@ describe('AutotrainSession', () => {
     const { kept, session } = open(withTempo(won));
     const s = session(true);
     expect(s.tempoRun.kind).toBe('final');
-    // the first and third keys of bar 2 late: steps off the beat past the accuracy line, the final pass does not count
-    playRun(s, 500, { late: { 4: 300, 6: 300 } });
+    // each key of bar 4 later than the one before: steps off the beat past the accuracy line, the final pass does not count
+    playRun(s, 500, { late: { 12: 300, 13: 600, 14: 900, 15: 1200 } });
     await s.finish(s.outcomeOf(s.chart, false).outcome);
     expect(kept.progress.tempo).toMatchObject({ state: 'pass', clickFirst: true });
     // the screen restarts with no learnNext (back from the settings, a toggle): the opened marker keeps it from sitting down

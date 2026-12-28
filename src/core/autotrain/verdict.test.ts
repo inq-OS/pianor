@@ -79,7 +79,71 @@ describe('a bar clean, even and at tempo (ft_1_35 rule 4)', () => {
     // a wrong key before step 9 (bar 3), step 6 late (bar 2), bar 4 played a fifth slower than the click
     const events = played(chart, at(chart, 600, (i) => (i === 6 ? 150 : 0) + (i >= 12 ? (i - 11) * 150 : 0)), [9]);
     const bars = playedBars(chart, pulseRun(chart, events, null, { fixedBpm: 100 }), 100 / 1.2, [0, 1, 2, 3], rules, null);
-    expect(bars.map((b) => [b.notes, b.wrongNotes, b.offNotes])).toEqual([[4, 0, 0], [4, 0, 2], [4, 1, 0], [4, 0, 4]]);
+    expect(bars.map((b) => [b.notes, b.wrongNotes, b.offNotes])).toEqual([[4, 0, 0], [4, 0, 1], [4, 1, 0], [4, 0, 4]]);
+  });
+
+  it('ft_1_35.AC6 counts a late note once when the next is back on the click, twice when that one is late too', () => {
+    const chart = quarters(3);
+    const read = (extra: (i: number) => number) => playedBars(chart, pulseRun(chart, played(chart, at(chart, 600, extra)), null, { fixedBpm: 100 }), 100 / 1.2, [0, 1, 2], rules, null);
+    expect(read((i) => (i === 6 ? 150 : 0)).map((b) => [b.offNotes, b.back])).toEqual([[0, undefined], [1, [7]], [0, undefined]]);
+    // over the bar line: the late note's bar has the mistake, the next bar none
+    expect(read((i) => (i === 7 ? 150 : 0)).map((b) => [b.offNotes, b.back])).toEqual([[0, undefined], [1, undefined], [0, [8]]]);
+    // late, then early by as much: neither stands on the click
+    expect(read((i) => (i === 5 ? 150 : i === 6 ? -150 : 0)).map((b) => b.offNotes)).toEqual([0, 2, 0]);
+  });
+
+  it('ft_1_35.AC6 a late or early last note of a bar leaves the next bar clean and at tempo, whatever that bar holds', () => {
+    // two bars of quarters, then a bar of one whole note and a bar of quarters
+    const chart = chartWith([...Array.from({ length: 8 }, (_, i) => ({ tick: i * 480, dur: 480, midi: 60 + (i % 4) })), { tick: 3840, dur: 1920, midi: 64 }, ...Array.from({ length: 4 }, (_, i) => ({ tick: 5760 + i * 480, dur: 480, midi: 60 + i }))]);
+    const read = (late: number, clock: { fixedBpm?: number }) => playedBars(chart, pulseRun(chart, played(chart, at(chart, 600, (i) => (i === 7 ? late * 600 : 0))), 100, clock), 100 / 1.2, [0, 1, 2, 3], rules, null);
+    for (const late of [0.25, -0.25, 0.4, -0.4]) {
+      // on the click, and on the clock that follows the student in the final pass
+      for (const clock of [{ fixedBpm: 100 }, {}]) {
+        expect(read(late, clock).map((b) => [b.verdict, b.offNotes]), `${late} ${JSON.stringify(clock)}`).toEqual([['clean', 0], ['uneven', 1], ['clean', 0], ['clean', 0]]);
+      }
+    }
+  });
+
+  it('ft_1_35.AC6 an early last note of a short bar is no rush while the pass goes on, nor after the next note', () => {
+    const chart = chartFromAbc('C D | E F | G A | B c |', { meter: '2/4' });
+    const events = played(chart, at(chart, 600, (i) => (i === 3 ? -180 : 0)));
+    const upTo = (steps: number, awaited: number | null) => playedBars(chart, pulseRun(chart, events.filter((e) => e.type !== 'NoteJudged' || e.stepIndex < steps), null, { fixedBpm: 100 }), 100 / (chart.tempoMap[0]!.bpm / 100), [0, 1, 2, 3], rules, awaited);
+    expect(upTo(4, 2).at(-1)).toMatchObject({ verdict: 'uneven', offNotes: 1, done: true });
+    expect(upTo(5, 2)[1]).toMatchObject({ verdict: 'uneven', offNotes: 1 });
+  });
+
+  it('ft_1_35.AC6 a last note a little late or early, inside the band, makes no short bar slow; a steady slowness does', () => {
+    const chart = chartFromAbc('C D E | F G A | B c B | A G F |', { meter: '3/4' });
+    const bpm = chart.tempoMap[0]!.bpm;
+    const read = (extra: (i: number) => number) => playedBars(chart, pulseRun(chart, played(chart, at(chart, 600, extra)), null, { fixedBpm: 100 }), (100 * 100) / bpm, [0, 1, 2, 3], rules, null).map((b) => [b.verdict, b.offNotes]);
+    const fine = Array.from({ length: 4 }, () => ['clean', 0]);
+    for (const late of [0.18, -0.18]) expect(read((i) => (i === 5 ? late * 600 : 0)), String(late)).toEqual(fine);
+    expect(read((i) => i * 48).slice(1)).toEqual([['slow', 3], ['slow', 3], ['slow', 3]]);
+  });
+
+  it('ft_1_35.AC6 a slightly late last note, still in the band, costs nothing in the final pass, whose clock it moves', () => {
+    const verdicts = (meter: string, bars: string, bpm: number, step: number, lateMs: number) => {
+      const chart = chartFromAbc(bars, { meter, length: '1/8' });
+      const count = chart.bars.length;
+      const run = pulseRun(chart, played(chart, at(chart, 60000 / bpm, (i) => (i === step ? lateMs : 0))), bpm);
+      return playedBars(chart, run, (100 * bpm) / chart.tempoMap[0]!.bpm, Array.from({ length: count }, (_, i) => i), rules, null).map((b) => [b.verdict, b.offNotes]);
+    };
+    // a quick beat, where two hands 50 ms apart are in time, and a slow one at the band's edge
+    expect(verdicts('3/8', 'CDE|FGA|Bcd|cBA|GFE|DEF|', 160, 5, 53)).toEqual(Array.from({ length: 6 }, () => ['clean', 0]));
+    expect(verdicts('6/8', 'CDEFGA|BcdcBA|GFEDEF|GABcBA|GFEDEF|EDCDEC|', 60, 11, 290)).toEqual(Array.from({ length: 6 }, () => ['clean', 0]));
+  });
+
+  it('ft_1_35.AC6 counts one pause as the one step it held back, not as every step of its bar', () => {
+    const chart = quarters(3);
+    const counted = (extra: (i: number) => number) => playedBars(chart, pulseRun(chart, played(chart, at(chart, 600, extra)), null, { fixedBpm: 100 }), 100 / 1.2, [0, 1, 2], rules, null).map((b) => b.offNotes);
+    // step 6 comes 300 ms late and the rest after it, all in time from there: bar 2 is an eighth longer than the click's
+    expect(counted((i) => (i >= 6 ? 300 : 0))).toEqual([0, 1, 0]);
+    // a bar steadily slower than the click by more than its limit, each gap in time: every step of it
+    expect(counted((i) => (i >= 4 ? (Math.min(i, 7) - 3) * 60 : 0))).toEqual([0, 4, 0]);
+    // a bar with no gap in time has its steps off the beat by themselves: two half notes, the second one late
+    const halves = chartWith(Array.from({ length: 4 }, (_, i) => ({ tick: i * 960, dur: 960, midi: 60 + i })));
+    const late = pulseRun(halves, played(halves, at(halves, 600, (i) => (i >= 1 ? 300 : 0))), null, { fixedBpm: 100 });
+    expect(playedBars(halves, late, 100 / 1.2, [0, 1], rules, null).map((b) => b.offNotes)).toEqual([1, 0]);
   });
 
   it('ft_1_35.AC1 calls a bar done only once the step awaited is past it', () => {

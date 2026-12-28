@@ -1,0 +1,61 @@
+{
+  "id": "kommt-ein-vogel",
+  "title": "A Bird Comes Flying",
+  "titles": {
+    "et": "Lendas lind aknale"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The bird comes",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "With a letter",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "High up",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "And away",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "c-major",
+    "three-beats",
+    "eighths",
+    "pick-up",
+    "chords",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Austrian song, 1820s (Kommt ein Vogel geflogen), public domain; the notes from the example in the English Wikipedia; the key, the second round an octave higher, the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "id": "technician-3",
+  "title": "Abide with Me",
+  "titles": {
+    "et": "Oh jää minuga"
+  },
+  "level": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Evening falls",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "The light goes",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Nobody near",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Stay",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "phrase",
+    "technician",
+    "two-hands"
+  ],
+  "source": "William Henry Monk (died 1889), the hymn tune \"Eventide\", published 1861, public domain; moved from E flat to C major, the left hand ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

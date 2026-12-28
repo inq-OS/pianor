@@ -142,6 +142,19 @@ describe('a player\'s save has one owner (core_11.AC9)', () => {
     }
   });
 
+  it('a window does not write the curriculum it read before over the one another window gave since, until it reads it again', async () => {
+    const { service, ann, open } = await setup();
+    const studio = await open();
+    const old = (await service.curriculumOf(ann))!;
+    const read = (await studio.curriculumOf(ann))!;
+    expect(await studio.saveCurriculum(ann, { ...read, assignments: [{ plan: 'lesson-book', players: [ann] }] })).toBe(true);
+    expect(await service.saveCurriculum(ann, { ...old, base: 70 })).toBe(false);
+    const now = (await service.curriculumOf(ann))!;
+    expect(now.assignments).toHaveLength(1);
+    expect(await service.saveCurriculum(ann, { ...now, base: 70 })).toBe(true);
+    expect(await service.saveCurriculum(ann, { ...now, base: 75 })).toBe(true);
+  });
+
   it('core_11.AC9 a page closed at any write leaves both players whole, with all that was answered as saved', async () => {
     let writes = Infinity;
     let points = 0;

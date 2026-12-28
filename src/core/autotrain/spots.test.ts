@@ -50,10 +50,10 @@ describe('a Tempo run into the shared mistake record (ft_1_35 rules 10 and 17)',
     const { stage, outcomes } = outcomesOf(piece, PASS, { wrongBefore: [5], late: { 9: 300 } });
     expect(stage).toBe('tempo');
     expect(outcomes).toHaveLength(16);
-    // the late key, and the key after it on time but a gap short, both off by Pulse's reading
-    expect(outcomes.filter((o) => o.slip !== null)).toEqual([{ bar: 1, tick: 2400, slip: 'notes' }, { bar: 2, tick: 4320, slip: 'pulse' }, { bar: 2, tick: 4800, slip: 'pulse' }]);
+    // the late key; the key after it, on time but a gap short, is right
+    expect(outcomes.filter((o) => o.slip !== null)).toEqual([{ bar: 1, tick: 2400, slip: 'notes' }, { bar: 2, tick: 4320, slip: 'pulse' }]);
     const spots = afterStageRun([], stage, outcomes);
-    expect(spots).toEqual([{ bar: 1, tick: 2400, stage: 'notes', count: 1 }, { bar: 2, tick: 4320, stage: 'pulse', count: 1 }, { bar: 2, tick: 4800, stage: 'pulse', count: 1 }]);
+    expect(spots).toEqual([{ bar: 1, tick: 2400, stage: 'notes', count: 1 }, { bar: 2, tick: 4320, stage: 'pulse', count: 1 }]);
     // a later run with every step right and on the beat clears them, and a Tempo spot of an earlier plateau with them
     const sore: Spot = { bar: 3, tick: 5760, stage: 'tempo', count: 1 };
     const clean = outcomesOf(piece, PASS);

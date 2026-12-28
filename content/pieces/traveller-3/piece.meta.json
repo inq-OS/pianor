@@ -1,0 +1,42 @@
+{
+  "id": "traveller-3",
+  "title": "Loch Lomond",
+  "titles": {
+    "et": "Loch Lomond"
+  },
+  "level": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The high road",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "The low road",
+      "bars": [
+        5,
+        8
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "phrase",
+    "traveller",
+    "two-hands"
+  ],
+  "source": "traditional Scottish song, published 1841, public domain; its refrain in G major, the dotted notes written even, the left hand ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "id": "technician-2",
+  "title": "Guter Mond",
+  "titles": {
+    "et": "Hea kuu"
+  },
+  "level": 6,
+  "status": "approved",
+  "hands": [
+    "RH"
+  ],
+  "phrases": [
+    {
+      "name": "Good moon",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Through the evening clouds",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "So quietly",
+      "bars": [
+        9,
+        12
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "phrase",
+    "technician"
+  ],
+  "chords": "G | D7 | G D7 | G | D7 | G | C | D7 | G | D7 | G D7 | G",
+  "source": "traditional tune, with words by Karl Enslin (died 1875), published 1851, public domain; the whole tune, in G major",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

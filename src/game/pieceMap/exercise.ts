@@ -23,7 +23,8 @@ import { chordCard, earCard, noteCard, scaleCard } from '../ui/pixel/exerciseArt
 import { EAR_LADDER, READING_LADDERS } from '../profile/ladders';
 import { loadRoad } from '../road/roadData';
 import { startScene } from '../scenes';
-import { demandOn, knownTo } from './suggestion';
+import { demandOn } from './demand';
+import { knownTo } from './suggestion';
 
 type Context = Pick<GameContext, 'profiles' | 'pieces' | 'teacher'>;
 
@@ -50,7 +51,7 @@ export async function readExercise(context: Context, inHand: Chart, now: Date = 
   const roads = await loadRoad(context).then((r) => (r.unread ? null : r.roads)).catch(() => null);
   if (roads === null || nextRoad(roads) !== null || profiles.profile.id !== player) return null;
   const today = dayString(now), levels = profiles.ladderLevels;
-  const played = pieces.list().map((p) => p.chart).filter((chart) => chart.id === inHand.id || knownTo(context, chart));
+  const played = pieces.all().map((p) => p.chart).filter((chart) => chart.id === inHand.id || knownTo(context, chart));
   // what the trainer holds where it opens for the student: the next reading level, the row of the ear level
   const worth = { note: () => noteWorth(readingRange(READING_LADDERS, levels)), ear: () => earWorth(rowQuestions(earRowFor(earRows, earLevelOf(profiles.earPoints).level))) };
   // the scales and chords of the piece in hand the student has not shown yet: each still holds XP

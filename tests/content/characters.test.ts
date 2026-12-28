@@ -10,6 +10,8 @@ import { conversationSchema } from '../../src/core/dialogue/conversation';
 import { RECALL_KINDS, RECALL_WORDS, TITLE_FITS, type RecallKind } from '../../src/core/dialogue/recall';
 import { tunesAwaited } from '../../src/core/island/habits';
 import { parseWandererRules } from '../../src/core/island/wanderer';
+import { songIdOfChart } from '../../src/core/song/chartId';
+import { songSchema, walkSong } from '../../src/core/song/schema';
 import { voicesFileSchema } from '../../src/core/sound/sceneVoices';
 import { parseItems } from '../../src/core/item/item';
 import { strings, type StringKey } from '../../src/core/text/strings';
@@ -43,7 +45,16 @@ const items = parseItems(read('content/items/items.json'));
 const characters = readdirSync(join(root, 'content/characters')).filter((f) => f.endsWith('.json'))
   .map((f) => characterDefSchema.parse(read(`content/characters/${f}`)));
 
+/** The pieces each song is made of, in song order. */
+const songs = new Map(readdirSync(join(root, 'content/songs'), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => {
+  const song = songSchema.parse(read(`content/songs/${d.name}/song.json`));
+  return [song.id, walkSong(song.nodes).flatMap(({ node }) => (node.kind === 'piece' ? [node.piece] : []))] as const;
+}));
+/** The tunes with a piece of their own that a character teaches. */
+const tunesOf = (c: CharacterDef) => Object.values(c.phrases).flat().filter((id) => songIdOfChart(id) === null);
+
 const facts: CharacterFacts = {
+  song: (id) => songs.get(id),
   piece: (id) => pieces.get(id),
   conversation: (id) => conversations.get(id),
   item: (id) => items.get(id),
@@ -78,6 +89,29 @@ describe('every character keeps the character rules (content/characters)', () =>
     }
   });
 
+  it('ft_1_22.AC3 whoever teaches says how a teaching went, in both languages', () => {
+    for (const def of characters.filter((c) => Object.values(c.phrases).flat().length > 0)) {
+      for (const [end, names] of [['teachHeard', []], ['teachNotYet', ['right', 'total']]] as const) {
+        const key = `talk.${def.id}.${end}` as StringKey;
+        for (const text of [strings[key], stringsEt[key]]) expect([...new Set([...(text ?? 'silent').matchAll(/\{(\w+)[^}]*\}/g)].map((m) => m[1]!))].sort(), `${key}: ${text}`).toEqual(names);
+        expect(key in strings, key).toBe(true);
+      }
+    }
+  });
+
+  /** The teachers with one tune so far (the TODO in ft_1_22): a name goes from here once its tunes are in. */
+  const ONE_TUNE = ['border-guard'];
+
+  it('ft_1_22.AC23 whoever teaches has three tunes or more, one of them for both hands, so there is something new to ask for', () => {
+    const teachers = characters.filter((c) => Object.values(c.phrases).flat().length > 0);
+    expect(teachers.filter((c) => Object.values(c.phrases).flat().length < 3).map((c) => c.id).sort()).toEqual(ONE_TUNE);
+    for (const def of teachers.filter((c) => !ONE_TUNE.includes(c.id))) {
+      const taught = tunesOf(def), hands = taught.map((id) => (read(`content/pieces/${id}/piece.meta.json`) as { hands: string[] }).hands.length);
+      expect(taught.length, def.id).toBeGreaterThanOrEqual(3);
+      expect(hands, def.id).toContain(2);
+    }
+  });
+
   /** The memories a character can never have: of habits that wait for the student, of help to one never unwell. */
   const neverRecalls = (def: CharacterDef): readonly RecallKind[] => [...(tunesAwaited(def, 0) === null ? ['waits' as const] : []), ...(def.ailments ? [] : ['healed' as const])];
 
@@ -89,7 +123,8 @@ describe('every character keeps the character rules (content/characters)', () =>
       for (const [kind, keys] of Object.entries(recalls)) {
         for (const text of keys.flatMap((key) => [strings[key as StringKey], stringsEt[key as StringKey]])) {
           const names = [...text.matchAll(/\{(\w+)[^}]*\}/g)].map((m) => m[1]!);
-          expect([...new Set(names)].sort(), text).toEqual([...(RECALL_WORDS[kind as RecallKind] ?? [])].sort());
+          // a line of how the exchange went may do without the count: who won is enough
+          if (kind !== 'answers' || names.length > 0) expect([...new Set(names)].sort(), text).toEqual([...(RECALL_WORDS[kind as RecallKind] ?? [])].sort());
           // the tunes it hums are named elsewhere (ft_1_82.AC13)
           if (text.includes('{tune}')) continue;
           for (const said of text.includes('{piece}') ? titles.map((title) => text.replace('{piece}', title)) : [text.replace(/\{\w+\|[^|]*\|([^}]*)\}/g, '$1')]) if (spokenPages(said).length > 1) long.push(said);
@@ -105,6 +140,8 @@ describe('every character keeps the character rules (content/characters)', () =>
     for (const { character, tunes } of voices.filter((v) => v.tunes !== undefined)) {
       const { sayings } = loadHumming(tunes!);
       expect(Object.keys(sayings.titles ?? {}).sort()).toEqual([...new Set(sayings.lines.map((l) => l.tune))].sort());
+      // a voice made ready before its character comes to the island: nobody can ask it yet, and the lines are asked for the day it comes
+      if (!wanderers.includes(character) && !characters.some((c) => c.id === character)) continue;
       const recalls = conversations.get(characters.find((c) => c.id === character)?.conversation ?? '')?.recalls;
       const keys = wanderers.includes(character) ? ['wanderer.hummed', 'wanderer.hummedBook', 'wanderer.hummedYours'] : [...recalls?.hummed ?? [], ...recalls?.hummedBook ?? [], ...recalls?.hummedYours ?? []];
       expect(keys.length, character).toBeGreaterThanOrEqual(3);
@@ -113,6 +150,22 @@ describe('every character keeps the character rules (content/characters)', () =>
       expect(said.filter((text) => spokenPages(text).length > 1), character).toEqual([]);
       expect(said.filter((text) => [...drawnText(text)].some((letter) => !hasGlyph(letter))), character).toEqual([]);
     }
+  });
+
+  it('ft_1_95.AC2 what a character says of a tune sent to another or to it names both for every tune and friend, with letters the font has: what it remembers on one page, the rest on two at most', () => {
+    const taught = [...new Set(characters.flatMap(tunesOf))].flatMap((id) => { const { title, titles: other } = read(`content/pieces/${id}/piece.meta.json`) as { title: string; titles?: { et?: string } }; return [[title, other?.et ?? title] as const]; });
+    const long: string[] = [];
+    for (const def of characters) for (const [key, words] of [[`talk.${def.id}.carry.asks`, ['name', 'tune']], [`talk.${def.id}.carry.arrives`, ['name', 'tune']], [`talk.${def.id}.recall.carried`, ['name', 'tune']], [`talk.${def.id}.carry.heard`, []], ['talk.carry.hummed', ['name', 'tune']], ['talk.carry.place', ['name', 'place']], ['talk.carry.waits', ['name', 'place']]] as const) {
+      for (const [language, lines] of [strings, stringsEt].entries()) {
+        const text = lines[key as StringKey];
+        expect([...new Set([...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]!))].sort(), key).toEqual(words);
+        for (const friend of characters) for (const tune of taught) {
+          const said = text.replaceAll('{name}', lines[`character.${friend.id}.name` as StringKey]).replaceAll('{tune}', tune[language]!).replace('{place}', lines['map.scene.plaza.at']);
+          if (spokenPages(said).length > (/\.(asks|arrives)$/.test(key) ? 2 : 1) || [...drawnText(said)].some((letter) => !hasGlyph(letter))) long.push(said);
+        }
+      }
+    }
+    expect([...new Set(long)]).toEqual([]);
   });
 
   it('ft_1_22.AC15 what a character says of another names one who comes to the island and where it stands, one page long at every place', () => {
@@ -141,7 +194,4 @@ describe('every character keeps the character rules (content/characters)', () =>
   it('ft_1_21.AC18 no prize is on two characters\' ladders', () => {
     expect(castProblems(characters)).toEqual([]);
   });
-
-  // The final tug of the whole song waits for the song levels: TODO(R2) in ft_1_32 slice 4.
-  it.todo('the final level is the whole song as a tug (ft_1_32 slice 4, not built yet)');
 });

@@ -8,9 +8,13 @@ import type { Chart } from '../chart/schema';
 import { NOTE_TICKS } from '../chart/time';
 import { layoutStaff, type BarSpacing, type StaffLayout, type StaffLayoutOptions } from '../layout/staff';
 import { toChart } from './chart';
+import { wordDirections } from './words';
 import type { ActionTarget } from './hitTest';
+import { clefsWritten } from './clefs';
+import { HAND_CLEF } from './handClefs';
 import { keyNames } from './key';
-import { barTicks, handsOf, LENGTH_TICKS, placedRests, slotsFor, tickOf, type EditorHand, type EditorPiece } from './model';
+import { keyAtBar, wholeBarAt } from './changes';
+import { handsOf, LENGTH_TICKS, placedRests, slotsFor, tickOf, type EditorHand, type EditorPiece } from './model';
 
 /**
  * The staff positions every staff keeps room for: one ledger line below and above, C4 to A5 on the treble staff and E2
@@ -62,9 +66,9 @@ export function editorSpacing(piece: EditorPiece): BarSpacing[] {
 
 /** Every bar full of eighths: the widest a bar of this meter can be, which the staff size leaves room for. */
 function fullBars(piece: EditorPiece): BarSpacing[] {
-  const eighths = barTicks(piece) / NOTE_TICKS.eighth;
-  const columns = Array.from({ length: eighths }, (_, i) => ({ tick: i * NOTE_TICKS.eighth, width: columnWidth(NOTE_TICKS.eighth) }));
-  return Array.from({ length: piece.bars }, () => ({ columns }));
+  return Array.from({ length: piece.bars }, (_, bar) => ({
+    columns: Array.from({ length: wholeBarAt(piece, bar) / NOTE_TICKS.eighth }, (_c, i) => ({ tick: i * NOTE_TICKS.eighth, width: columnWidth(NOTE_TICKS.eighth) })),
+  }));
 }
 
 type Viewport = StaffLayoutOptions['viewport'];
@@ -76,10 +80,11 @@ const frameOptions = (viewport: Viewport): StaffLayoutOptions => ({
 /**
  * The staff size and the lines on a page for a piece on this screen: the largest staff where a bar full of eighths fits a
  * line and two lines fit the height, or, when two lines would make it small, one larger line. Only the hands, meter and key
- * of the piece count (it is decided without its notes), so writing never changes it.
+ * of the piece count (it is decided without its notes), so writing notes never changes it; its first word along the staff may, for the row it needs.
  */
 export function editorFrame(piece: EditorPiece, viewport: Viewport): { staffSpace: number; linesPerPage: number } {
-  const frame = toChart({ ...piece, notes: [], rests: [] }, { id: 'frame' });
+  const words = wordDirections(piece);
+  const frame: Chart = { ...toChart({ ...piece, notes: [], rests: [] }, { id: 'frame' }), ...(words.length > 0 ? { directions: words } : {}) };
   const spacing = fullBars(piece);
   const largest = (lines: number) => {
     for (let s = MAX_STAFF_SPACE; s >= MIN_STAFF_SPACE; s--) {
@@ -92,9 +97,9 @@ export function editorFrame(piece: EditorPiece, viewport: Viewport): { staffSpac
   return { staffSpace: largest(1) ?? MIN_STAFF_SPACE, linesPerPage: 1 };
 }
 
-/** The staff the editor draws and hit-tests for `piece`, whose chart is `chart` (`toChart`). */
-export function editorStaff(piece: EditorPiece, chart: Chart, viewport: Viewport): StaffLayout {
-  return layoutStaff(chart, { ...frameOptions(viewport), ...editorFrame(piece, viewport), spacing: editorSpacing(piece) });
+/** The staff the editor draws and hit-tests for `piece`, whose chart is `chart` (`toChart`); `framed`, for a preview: the piece whose size it keeps. */
+export function editorStaff(piece: EditorPiece, chart: Chart, viewport: Viewport, framed = piece): StaffLayout {
+  return layoutStaff(chart, { ...frameOptions(viewport), ...editorFrame(framed, viewport), spacing: editorSpacing(piece) });
 }
 
 /**
@@ -135,14 +140,16 @@ export interface Shadow {
 /** A shadow note at every place a note can go, drawn at the tonic of the key. */
 export function shadowsFor(piece: EditorPiece, layout: StaffLayout): Shadow[] {
   const shadows: Shadow[] = [];
+  const clefs = clefsWritten(piece);
   for (const bar of layout.bars) {
     const system = layout.systems[bar.system]!;
     for (const staff of system.staves) {
       const hand: EditorHand = staff.trackId === 'lh' ? 'LH' : 'RH';
-      const position = tonicPosition(piece, staff.clef);
       for (const start of slotsFor(piece, hand, bar.index)) {
         const x = bar.columns?.find((c) => c.tick === start)?.x;
         if (x === undefined) continue;
+        const tick = tickOf(piece, bar.index, start);
+        const position = tonicPosition(keyAtBar(piece, bar.index), clefs.filter((c) => c.hand === hand && c.tick <= tick).at(-1)?.clef ?? HAND_CLEF[hand]);
         shadows.push({ hand, bar: bar.index, start, staff: staff.index, page: system.page, x, y: staff.bottomLineY - (position * layout.staffSpace) / 2, position });
       }
     }
@@ -240,10 +247,11 @@ export function snapBar(layout: StaffLayout, page: number, point: { x: number; y
  * Where the key's name (C, Em) shows while the pointer is on a key signature (ft_1_02d.AC32): over the middle of the
  * signature's sharps or flats, or of the clef when the key has none, a staff space and a half above the top line.
  */
-export function keyNameSpot(layout: StaffLayout, system: number): { x: number; y: number } | null {
+export function keyNameSpot(layout: StaffLayout, system: number, inBar?: number): { x: number; y: number } | null {
   const line = layout.systems[system];
   if (!line) return null;
-  const signs = layout.keySignature.filter((k) => k.system === system);
+  // the signature at the line's start, or the change of key in bar `inBar` of it (core_09.AC109)
+  const signs = layout.keySignature.filter((k) => k.system === system && k.bar === inBar);
   const clefs = layout.clefs.filter((c) => c.system === system);
   const xs = signs.length > 0 ? signs.map((k) => k.x) : clefs.map((c) => c.x + c.w / 2);
   const x = xs.length > 0 ? (Math.min(...xs) + Math.max(...xs)) / 2 : line.left;

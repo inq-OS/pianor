@@ -6,7 +6,7 @@
  * file's own words (its title, names, dates) reach the repository. This module names the piece and writes both. Pure.
  */
 import { basename } from 'node:path';
-import { pickupTicks, type Chart } from '../../src/core/chart/index.ts';
+import { meterAt, printedNumbers, ticksPerBar, type Chart } from '../../src/core/chart/index.ts';
 import type { MusicXmlResult } from '../../src/core/import/musicxml.ts';
 
 /** The licences an open file may come with: given away (CC0) or marked as public domain. */
@@ -70,7 +70,7 @@ export function openPieceId(book: string, number: number): string {
 }
 
 /** Phrases of four bars, as the typed pieces have them; a last bar left alone joins the phrase before it. */
-function phrasesOf(bars: number): { name: string; bars: [number, number] }[] {
+export function phrasesOf(bars: number): { name: string; bars: [number, number] }[] {
   const phrases: { name: string; bars: [number, number] }[] = [];
   for (let start = 1; start <= bars; ) {
     let end = Math.min(start + 3, bars);
@@ -82,8 +82,10 @@ function phrasesOf(bars: number): { name: string; bars: [number, number] }[] {
 }
 
 /** The repeats as the meta holds them ("1-8,9-16": printed bars, counted from 1 after a pick-up), or null when none. */
-function repeatsOf(chart: Chart, pickup: number): string | null {
-  const spans = (chart.repeats ?? []).map((r) => `${Math.max(1, r.startBar + 1 - pickup)}-${r.endBar + 1 - pickup}`);
+function repeatsOf(chart: Chart, numbers: readonly number[]): string | null {
+  const isShort = ({ startTick, endTick }: Chart['bars'][number]) => endTick - startTick < ticksPerBar(meterAt(chart.meterMap, startTick), chart.ppq);
+  // a repeat takes the pick-up with it only where it ends inside a bar (core_09.AC116)
+  const spans = (chart.repeats ?? []).map((r) => `${isShort(chart.bars[r.endBar]!) ? numbers[r.startBar]! : Math.max(1, numbers[r.startBar]!)}-${numbers[r.endBar]!}`);
   return spans.length > 0 ? spans.join(',') : null;
 }
 
@@ -114,11 +116,13 @@ export function openPiece(pick: OpenPick, read: MusicXmlResult): OpenPiece {
   // every printed bar once (rule 19): the repeat signs are named in the meta, both endings stay in the bars
   const once: Chart = { ...chart, id, title, level: CORPUS_LEVEL };
   delete once.repeats;
+  delete once.roadMap;
   delete once.titles;
-  const pickup = pickupTicks(chart.bars, chart.meterMap) > 0 ? 1 : 0;
-  const repeats = repeatsOf(chart, pickup);
+  // numbered from the chart the corpus keeps, which has no signs of its own
+  const numbers = printedNumbers(once);
+  const repeats = repeatsOf(chart, numbers);
   const meta = {
-    id, title, level: CORPUS_LEVEL, status: 'draft', hands, phrases: phrasesOf(chart.bars.length - pickup), styles: [book.style], tags: [pick.book, pick.machine ? MACHINE_TAG : 'open-file'],
+    id, title, level: CORPUS_LEVEL, status: 'draft', hands, phrases: phrasesOf(numbers.at(-1)!), styles: [book.style], tags: [pick.book, pick.machine ? MACHINE_TAG : 'open-file'],
     source: pick.machine
       ? `${book.work}, No. ${pick.number}; read by machine (${pick.machine.reader}) from ${pick.origin}, ${pick.machine.pages}, and not checked against a print`
       : `${book.work}, No. ${pick.number}; an open score file from ${pick.origin} (${basename(pick.file)}), read by the game's reader and not checked against a print`,

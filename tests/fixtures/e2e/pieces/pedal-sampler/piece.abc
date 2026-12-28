@@ -1,0 +1,13 @@
+X:53
+T:Pedal Sampler
+M:4/4
+L:1/4
+Q:1/4=80
+K:G
+% The sustain pedal: held, changed and let go, over a line's end (synthetic, for the tests).
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+G2 B2 | A2 c2 | B c d2 | e2 d2 | c B A2 | G4 |]
+V:LH
+!ped!G,,2 D,2 | !ped!A,,2 E,2 | !ped!G,, D, !ped!B,, D, | !p!!ped!C,2 G,2!ped-up! | z2 !ped!D,,2 | !ped!G,,4 |]

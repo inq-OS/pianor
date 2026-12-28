@@ -68,6 +68,18 @@ describe('a chart written as a game piece (ft_Y_04.AC9)', () => {
 
   it('ft_Y_04.AC9 keeps meter, key, tempo, fingerings, dynamics, ties, slurs, grace notes and repeats', () => {
     roundTrip(head('', '3/4', 'Dm') + '!p!!1!D2 (!2!E2 F2 | {/^G}A6- | A2) !f!{B}c2 (d2 | e2 d2) c2 |: [D^F]6- | [DF]6 :|: A2 G2 F2 | E6 :|]');
+    expect(roundTrip(head('', '4/4', 'Gdor') + 'G2 B2 d2 e2 |\nK:Cmix\nc2 B2 c4 |]').abc).toContain('K:Gdor');
+  });
+
+  it('ft_Y_04.AC9 keeps first and second endings (core_09.AC45)', () => {
+    const of = (rh: string) => roundTrip(head() + rh);
+    const out = of('C8 |: D8 |1 E8 | F8 :|2 G8 | A8 || B8 |: c8 |1 d8 :|2 e8 |: f8 :| g8 |]');
+    expect(out.warnings).toEqual([]);
+    expect(out.abc).toMatch(/\|1\s[^|]*\|[^|]*:\|2\s[^|]*\|[^|]*\|\|/);
+    of('C8 |1 D8 :|2 E8 |]');
+    of('|: C8 |1 D8 :|2 E8 || F8 | G8 |]');
+    // two hands write the same bar lines
+    roundTrip(twoHands('C8 |1 D8 :|2 E8 || F8 |]', 'C,8 |1 D,8 :|2 E,8 || F,8 |]'), ['RH', 'LH']);
   });
 
   it('ft_Y_04.AC9 keeps a pick-up, and breaks long voices into lines of four bars', () => {
@@ -151,12 +163,13 @@ describe('a chart written as a game piece (ft_Y_04.AC9)', () => {
     expect(write(r.chart).abc).toContain('V:RH\nF8 |\nK:G\nF8 |]');
   });
 
-  it('ft_Y_04.AC9 the title from the options, cleaned for ABC; a tempo change kept as the first tempo', () => {
+  it('ft_Y_04.AC9 the title from the options, cleaned for ABC; a tempo change at a bar line gets its own Q: line', () => {
     const chart = compile(head() + 'C8 | D8 |]');
     const out = write({ ...chart, tempoMap: [{ tick: 0, bpm: 72.4 }, { tick: 1920, bpm: 100 }] }, { title: 'Song % one\nline' });
     expect(out.abc).toContain('T:Song one line\n');
     expect(out.abc).toContain('Q:1/4=72\n');
-    expect(out.warnings).toEqual(['tempo changes are left out: the whole piece goes at 72 beats a minute']);
+    expect(out.abc).toContain('Q:1/4=100\nD8');
+    expect(out.warnings).toEqual([]);
   });
 });
 
@@ -164,7 +177,7 @@ describe('what the game piece cannot hold (ft_Y_04.AC10)', () => {
   const base = compile(head() + 'C2 D2 E2 F2 | G8 |]');
 
   it('ft_Y_04.AC10 refuses the whole piece for a meter it does not read or a key change inside a bar', () => {
-    expect(chartToAbc({ ...base, meterMap: [{ tick: 0, num: 5, den: 4 }] })).toMatchObject({ ok: false, reason: 'the meter 5/4: the game reads 4/4, 3/4, 2/4, 2/2, 3/8, 6/8, 9/8 and 12/8' });
+    expect(chartToAbc({ ...base, meterMap: [{ tick: 0, num: 7, den: 4 }] })).toMatchObject({ ok: false, reason: 'the meter 7/4: the game reads 4/4, 3/4, 2/4, 2/2, 3/8, 6/8, 9/8, 12/8, 5/4, 5/8 and 7/8' });
     expect(chartToAbc({ ...base, keyMap: [...base.keyMap, { tick: 2400, fifths: 1, mode: 'major' }] })).toMatchObject({ ok: false, reason: 'the key changes inside bar 2: the game changes key at a bar line' });
   });
 
@@ -329,7 +342,7 @@ describe('what a piano plays where the subset has no sign (ft_Y_04.AC31)', () =>
     const notes = [v(1, 0, 1920, 60), v(1, 1920, 480, 62), v(1, 2400, 1440, 64), v(1, 3840, 1920, 65)].map((n, i) => ({ ...n, bar: i }));
     const out = write({ ...four, bars, notes });
     expect(out.abc).toContain('C8 | z6 D2 | E6 z2 | F8 |]');
-    expect(out.warnings).toEqual(['bar 2 is shorter than the others: it is written as a whole bar with rests in front', 'bar 3 is shorter than the others: it is written as a whole bar with rests after it']);
+    expect(out.warnings).toEqual(['bar 2 is shorter than the others: it is written as a whole bar with rests in front', 'bar 2 is shorter than the others: it is written as a whole bar with rests after it']);
   });
 });
 

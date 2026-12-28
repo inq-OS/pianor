@@ -1,0 +1,15 @@
+X:277
+T:Cello Bourrée in C minor
+M:4/4
+L:1/8
+Q:1/2=60
+K:Cm
+% The partner of the bourrée in C, in minor: soft steps, one hand alone.
+V:LH clef=bass
+!p!!4!CD | E2 DC =B,2 C2 | !3!D!1!C !2!=B,!3!=A, !1!G,!2!F, !3!E,!4!D, | E,G, F,E, D,F, E,D, |
+!1!C,=B,, C,!4!D, E,F, G,!3!=A, | B,2 A,!1!G, F,2 E,2 | D,E, F,G, A,B, C!3!D | E2 D!1!C B,A, !1!G,F, |
+E,6 E,F, | !mf!!1!G,2 !4!G,F, G,2 =A,2 | B,=A, B,C !3!B,C D!2!B, | G,B, =A,B, CB, A,!1!G, |
+^F,2 =E,F, D,2 !1!DC | !p!D2 !4!E,D, E,2 !1!G,2 | !4!C=B, CD E2 D2 | !1!CB, =A,G, B,A, !1!G,^F, |
+G,2 !2!D,2 !5!G,,2 G,!3!A, | !mf!!2!B,2 A,!1!G, F,=E, F,G, | B,A, G,F, !1!D4- | D!5!=B, CD ED CE |
+!3!D!1!C !2!=B,!3!=A, !1!G,!2!F, !3!E,!4!D, | !p!E,D, F,E, G,!3!F, !2!A,!1!G, | !5!G,,=A,, =B,,C, D,!3!E, F,D, | F,E, D,C, !2!E,D, !1!C,=B,, |
+[!5!C,,!1!C,]6 |]

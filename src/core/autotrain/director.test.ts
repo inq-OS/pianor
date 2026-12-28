@@ -96,23 +96,23 @@ describe('the pass (ft_1_35 rules 3, 4, 9)', () => {
   });
 
   it('ft_1_35.AC4 a long and a short piece with the same error rate climb alike, wrong keys and off-beat steps counted apart', () => {
-    /** One complete pass of a piece of `bars` bars at 70%: a wrong key in each of `wrong` bars (each fixed), `off` bars uneven, eight bars apart. */
+    /** One complete pass of a piece of `bars` bars at 70%: a wrong key in each of `wrong` bars (each fixed), eight bars apart, `off` bars uneven, four apart. */
     const rate = (bars: number, wrong: number, off: number) => {
       const c = ctxOf(undefined, quarters(bars));
-      const bad = (n: number, from: number) => (b: number) => b >= from && (b - from) % 8 === 0 && (b - from) / 8 < n;
+      const bad = (n: number, from: number, every: number) => (b: number) => b >= from && (b - from) % every === 0 && (b - from) / every < n;
       let p = startTempoProgress(bars, 70);
       for (let i = 0; i < 50; i++) {
         const fixed = p.current.fixed;
-        const r = play(c, p, (b) => (bad(wrong, 0)(b) && !fixed.includes(b) ? 'wrong' : bad(off, 4)(b) ? 'uneven' : 'clean'));
+        const r = play(c, p, (b) => (bad(wrong, 0, 8)(b) && !fixed.includes(b) ? 'wrong' : bad(off, 2, 4)(b) ? 'uneven' : 'clean'));
         p = r.p;
         if (r.run.kind === 'pass' && p.tests!.at(-1)!.stop === undefined) break;
       }
       return p.counted ?? 0;
     };
-    // 200 and 400 steps: bronze lines of 5 and 10 slips (ACCURACY_RULES)
-    expect([rate(50, 5, 5), rate(100, 10, 10)]).toEqual([1, 1]);
-    expect([rate(50, 5, 0), rate(100, 0, 10)]).toEqual([1, 1]);
-    expect([rate(50, 6, 0), rate(50, 0, 6), rate(100, 11, 0), rate(100, 0, 11)]).toEqual([0, 0, 0, 0]);
+    // 200 and 400 steps: bronze lines of 5 and 10 wrong keys (ACCURACY_RULES), one step in 20 off the beat
+    expect([rate(50, 5, 10), rate(100, 10, 20)]).toEqual([1, 1]);
+    expect([rate(50, 5, 0), rate(100, 0, 20)]).toEqual([1, 1]);
+    expect([rate(50, 6, 0), rate(50, 0, 11), rate(100, 11, 0), rate(100, 0, 21)]).toEqual([0, 0, 0, 0]);
   });
 
   it('ft_1_35.AC4 a bar played twice in a pass (a repeat) holds only when every playing of it does', () => {
@@ -323,9 +323,9 @@ describe('the final pass and the medal (ft_1_35 rules 5, 12, 13)', () => {
       const played = barsOf(run).map((b) => ({ ...b, wrongNotes: b.bar < wrong ? 1 : 0, offNotes: b.bar >= bars - off ? 1 : 0 }));
       return afterTempoRun(c, p, run, { bars: played, complete: true }, DAY).wonAt;
     };
-    // 200 and 400 steps: bronze lines of 5 and 10 slips, each kind counted apart; a short piece keeps the floor of 3
-    expect([rate(50, 5, 5), rate(100, 10, 10), rate(4, 3, 3)]).toEqual([100, 100, 100]);
-    expect([rate(50, 6, 0), rate(50, 0, 6), rate(100, 11, 0), rate(4, 4, 0)]).toEqual([undefined, undefined, undefined, undefined]);
+    // 200 and 400 steps: bronze lines of 5 and 10 wrong keys, one step in 20 off the beat; a short piece keeps the floor of 3
+    expect([rate(50, 5, 10), rate(100, 10, 20), rate(4, 3, 3)]).toEqual([100, 100, 100]);
+    expect([rate(50, 6, 0), rate(50, 0, 11), rate(100, 11, 0), rate(4, 4, 0), rate(4, 0, 4)]).toEqual([undefined, undefined, undefined, undefined, undefined]);
   });
 
   it('ft_1_35.AC6 a stop fails the final pass whatever the rate', () => {

@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 2,
+  "id": "turn-over",
+  "version": 1,
+  "topic": "F6",
+  "needs": ["F2", "F3"],
+  "encompasses": [{"from": "F6", "to": "F2", "weight": 0.5}, {"from": "F6", "to": "F3", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [60, 64, 64, 72, 60, 65, 65, 72, 60, 62, 62, 72], "marks": [{"from": 0, "to": 3, "kind": "turned"}, {"from": 4, "to": 7, "kind": "turned"}, {"from": 8, "to": 11, "kind": "turned"}], "names": "C4 E4 E4 C5 C4 F4 F4 C5 C4 D4 D4 C5", "chords": [2, 2, 2, 2, 2, 2]}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.turnOver.pitfall"},
+      {"type": "staff", "notes": [67, 74, 74, 79], "marks": [{"from": 0, "to": 3, "kind": "turned"}], "names": "G4 D5 D5 G5", "chords": [2, 2]},
+      {"type": "task", "reason": "wrong-letter"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "invert"}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [60, 64, 64, 72, 62, 67, 67, 74, 64, 67, 67, 76, 60, 67, 67, 72], "marks": [{"from": 0, "to": 3, "kind": "turned"}, {"from": 4, "to": 7, "kind": "turned"}, {"from": 8, "to": 11, "kind": "turned"}, {"from": 12, "to": 15, "kind": "turned"}], "names": "C4 E4 E4 C5 D4 G4 G4 D5 E4 G4 G4 E5 C4 G4 G4 C5", "chords": [2, 2, 2, 2, 2, 2, 2, 2]},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "invert"}, "count": 8}
+    ] }
+  ]
+}

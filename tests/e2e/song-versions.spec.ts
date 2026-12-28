@@ -1,9 +1,9 @@
-// Covers ft_1_80.AC1, ft_1_80.AC3, ft_1_80.AC4, ft_1_80.AC5, ft_1_80.AC6, ft_1_80.AC8, ft_1_80.AC9, ft_1_80.AC11, ft_1_80.AC12.
+// Covers ft_1_80.AC1, ft_1_80.AC3, ft_1_80.AC4, ft_1_80.AC5, ft_1_80.AC6, ft_1_80.AC8, ft_1_80.AC9, ft_1_80.AC11, ft_1_80.AC12, ft_1_80.AC13.
 // One song, one card (ft_1_80): three made-up versions of one song are one entry of the book, and the button beside the title
 // in practice switches between them.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { E2E_FIXED_TIME, clickButton, expectNoErrors, makePowerUser, openDetails, openGame, openPiece, openRoomPiano, profileButton, sceneTexts, showMenuPageWith, waitForScene } from './helpers';
+import { E2E_FIXED_TIME, clickButton, expectNoErrors, makePowerUser, openDetails, openCardChoices, openGame, openPiece, openRoomPiano, profileButton, sceneTexts, showMenuPageWith, waitForScene } from './helpers';
 
 type Button = { options: { label: string }; screenCenter(): { x: number; y: number } };
 type Files = { meta: { id: string; title: string; status: string }; chart: { id: string; title: string }; difficulty?: number }[];
@@ -85,6 +85,45 @@ test('ft_1_80.AC1 ft_1_80.AC4 ft_1_80.AC5 three versions are one card, and the b
   expectNoErrors(errors);
 });
 
+test('ft_1_80.AC13 Shift+V opens the versions, the arrows walk them, Esc closes them and Enter picks one', async ({ page }) => {
+  await page.clock.setFixedTime(E2E_FIXED_TIME).catch(() => undefined);
+  const errors = await openGame(page);
+  await addVersions(page);
+  await openPiece(page, 'River Song');
+  await waitForScene(page, 'practice');
+  /** The place of the choice the keyboard is on: null with the menu closed, -1 with no focus. */
+  const focused = () => page.evaluate(() => {
+    const scene = window.__game.scene.getScene('practice') as unknown as { menu: { buttons: unknown[] } | null; focusedButton?: unknown };
+    return scene.menu ? scene.menu.buttons.indexOf(scene.focusedButton) : null;
+  });
+  await page.keyboard.press('Shift+V');
+  await expect.poll(focused).toBe(0);
+  await shot(page, '14-key');
+  await page.keyboard.press('Shift+V');
+  await expect.poll(focused).toBeNull();
+  await page.keyboard.press('Shift+V');
+  await page.keyboard.press('ArrowDown');
+  await expect.poll(focused).toBe(1);
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('ArrowUp');
+  await expect.poll(focused).toBe(2);
+  // Esc closes the choice and stays in the piece
+  await page.keyboard.press('Escape');
+  await expect.poll(focused).toBeNull();
+  await waitForScene(page, 'practice');
+  expect(await playing(page)).toBe(VERSIONS[0]);
+  // opened with the mouse, the arrows walk it from the version played, and Space does not start the play over under it
+  await openVersions(page);
+  expect(await focused()).toBe(-1);
+  await page.keyboard.press('Space');
+  expect(await focused()).toBe(-1);
+  await page.keyboard.press('ArrowDown');
+  await expect.poll(focused).toBe(1);
+  await page.keyboard.press('Enter');
+  await expect.poll(() => playing(page)).toBe(VERSIONS[1]);
+  expectNoErrors(errors);
+});
+
 test('ft_1_80.AC6 a workset and a pin hold the song, whichever version was put in', async ({ page }) => {
   const errors = await openGame(page);
   await addVersions(page);
@@ -108,10 +147,12 @@ test('ft_1_80.AC6 a workset and a pin hold the song, whichever version was put i
     return results.heldAsSong();
   }, VERSIONS[2])).toBe(true);
   // one press lets go of both pins
+  await openCardChoices(page, VERSIONS[2]);
   await press(page, await page.evaluate((id) => (window.__game.scene.getScene('menu') as unknown as { pinButtons: Map<string, Button> }).pinButtons.get(id)!.screenCenter(), VERSIONS[2]));
   await expect.poll(() => page.evaluate(() => (window.__game.registry.get('context') as { profiles: { pinnedPieceIds: string[] } }).profiles.pinnedPieceIds.length)).toBe(0);
-  // its button takes the song out of the workset whole
-  await press(page, await page.evaluate((id) => (window.__game.scene.getScene('menu') as unknown as { hideButtons: Map<string, Button> }).hideButtons.get(id)!.screenCenter(), VERSIONS[2]));
+  await openCardChoices(page, VERSIONS[2]);
+  // its lit numeral takes the song out of the workset whole
+  await press(page, await page.evaluate(() => (window.__game.scene.getScene('menu') as unknown as { worksetChoices: Map<number, Button> }).worksetChoices.get(2)!.screenCenter()));
   await expect.poll(() => page.evaluate(() => (window.__game.registry.get('context') as { profiles: { worksetIds(n: number): string[] } }).profiles.worksetIds(2).length)).toBe(0);
   expectNoErrors(errors);
 });
@@ -133,11 +174,11 @@ test('ft_1_80.AC8 ft_1_80.AC9 a superuser joins a piece to a song and separates 
   const errors = await openGame(page);
   await addVersions(page);
   await makePowerUser(page);
-  // one of the three has another title
+  // one of the three has another title, liker the song's than any title in the book
   await page.evaluate((id) => {
     const { pieces } = window.__game.registry.get('context') as { pieces: { sources: { files: Files }; refresh(): void } };
     const file = pieces.sources.files.find((f) => f.meta.id === id)!;
-    file.meta.title = file.chart.title = 'Down the River';
+    file.meta.title = file.chart.title = 'Down the River Song';
     pieces.refresh();
     window.__game.scene.start('menu', {});
   }, VERSIONS[1]);
@@ -151,15 +192,15 @@ test('ft_1_80.AC8 ft_1_80.AC9 a superuser joins a piece to a song and separates 
   await shot(page, '6-versions');
 
   await pressOn(page, 'Join another piece to this song');
-  await expect.poll(async () => (await details(page)).buttons[0]).toBe('Down the River');
+  await expect.poll(async () => (await details(page)).buttons[0]).toBe('Down the River Song');
   await shot(page, '7-pick');
-  await pressOn(page, 'Down the River');
+  await pressOn(page, 'Down the River Song');
   await expect.poll(async () => (await details(page)).show).toBe('join');
   await shot(page, '8-join');
   // nothing is kept until the tick: the way back leaves two songs
   await page.keyboard.press('Escape');
   await expect.poll(async () => (await details(page)).show).toBe('pick');
-  await pressOn(page, 'Down the River');
+  await pressOn(page, 'Down the River Song');
   await expect.poll(async () => (await details(page)).show).toBe('join');
   await pressOn(page, 'Do it');
   await expect.poll(async () => (await details(page)).buttons.filter((b) => b.includes('River')).length).toBe(3);
@@ -173,15 +214,15 @@ test('ft_1_80.AC8 ft_1_80.AC9 a superuser joins a piece to a song and separates 
   await page.keyboard.press('PageDown');
   await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('results') as unknown as Results).versionsView.page)).toBe(1);
   await page.keyboard.press('PageUp');
-  await expect.poll(async () => (await details(page)).buttons[0]).toBe('Down the River');
-  await pressOn(page, 'Down the River');
+  await expect.poll(async () => (await details(page)).buttons[0]).toBe('Down the River Song');
+  await pressOn(page, 'Down the River Song');
   await expect.poll(async () => (await details(page)).show).toBe('join');
   await pressOn(page, 'Do it');
   await expect.poll(async () => (await details(page)).buttons.filter((b) => b.includes('River')).length).toBe(3);
 
   await settled(page);
   // a press on a version turns the screen to it, and Play makes the song open at it
-  await pressOn(page, 'Down the River');
+  await pressOn(page, 'Down the River Song');
   await expect.poll(async () => (await details(page)).id).toBe(VERSIONS[1]);
   expect((await details(page)).tab).toBe('stats');
   await shot(page, '11-turned');
@@ -217,7 +258,7 @@ test('ft_1_80.AC11 a student turns between the versions on the details screen an
   await page.keyboard.press('Escape');
   await waitForScene(page, 'menu');
   expect(await cards(page)).toEqual([VERSIONS[2]]);
-  await page.evaluate(() => window.__game.scene.start('results', { chartId: 'hot-cross-buns', tab: 'stats' }));
+  await page.evaluate(() => { window.__game.scene.start('results', { chartId: 'hot-cross-buns', tab: 'stats' }); });
   await waitForScene(page, 'results');
   expect((await details(page)).tabs).toEqual(['info', 'stats']);
   expectNoErrors(errors);

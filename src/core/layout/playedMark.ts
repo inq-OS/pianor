@@ -4,10 +4,11 @@
  * names what was played and says nothing about which way to go, so the student still reads the awaited note.
  * Pure: the practice view only draws it.
  */
+import { octavesUpAt } from '../chart/octaveLines.ts';
 import { ledgerLinePositions, midiToSpelling, staffPosition, type Chart, type Spelling } from '../chart';
 import { keyAlters, keyAt } from '../chart/key';
 import { ACCIDENTAL_BOX, accidentalKind } from './accidentals';
-import type { StaffLayout } from './staffTypes';
+import { staffClefAt, type StaffLayout } from './staffTypes';
 
 export interface PlayedMark {
   system: number;
@@ -61,7 +62,9 @@ export function playedMark(layout: StaffLayout, chart: Chart, awaited: readonly 
   const S = layout.staffSpace;
   const low = Math.min(-2 * MAX_LEDGERS, nearest.position - 2);
   const high = Math.max(8 + 2 * MAX_LEDGERS, nearest.position + 2);
-  const played = staffPosition(spelling, staff.clef);
+  // under an octave line a key stands where the line has it printed (core_09.AC103)
+  const { track, tick } = chart.notes[nearest.index]!;
+  const played = staffPosition(spelling, staffClefAt(staff, nearest.column)) - 7 * octavesUpAt(chart)(track, tick);
   const beyond = played > high ? 'above' : played < low ? 'below' : null;
   const position = Math.min(high, Math.max(low, played));
   const yOf = (p: number) => staff.bottomLineY - (p * S) / 2;

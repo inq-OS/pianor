@@ -34,6 +34,16 @@ describe('sliceChart', () => {
     expect(isSection(chart)).toBe(false);
   });
 
+  it('cuts the same bars of a chart once, and any bars again after many others were asked', () => {
+    const section = sliceChart(chart, 1, 2);
+    expect(sliceChart(chart, 1, 2)).toBe(section);
+    expect(sliceChart({ ...chart }, 1, 2)).not.toBe(section);
+    const long = chartWith(Array.from({ length: 80 }, (_, i) => ({ tick: i * 1920, dur: 1920, midi: 60 + (i % 12) })));
+    const cuts = long.bars.map((_, i) => sliceChart(long, i, i).notes.map((n) => n.midi));
+    expect(cuts).toEqual(long.notes.map((n) => [n.midi]));
+    expect(sliceChart(long, 0, 0).notes.map((n) => n.midi)).toEqual([60]);
+  });
+
   it('the whole piece as a section is the piece with another id', () => {
     const whole = sliceChart(chart, 0, chart.bars.length - 1);
     expect(whole.notes).toEqual(chart.notes);

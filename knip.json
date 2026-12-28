@@ -1,16 +1,16 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "entry": [
+    "eslint.analyze.config.js",
     ".claude/hooks/*.mjs",
     "tools/**/cli.ts",
     "tools/**/*-cli.ts",
     "tools/vite-keri-worker.ts",
     "tools/docs/privacy-ci.ts",
-    "src/home/main.ts",
-    "tools/test-audit/vitest.mutants.config.ts"
+    "src/home/main.ts"
   ],
   "ignore": ["shelf/**"],
   "ignoreExportsUsedInFile": true,
-  "ignoreBinaries": ["jq", "pwsh", "pdftoppm"],
+  "ignoreBinaries": ["jq", "pwsh", "pdftoppm", "ffmpeg"],
   "ignoreDependencies": ["@stryker-mutator/vitest-runner"]
 }

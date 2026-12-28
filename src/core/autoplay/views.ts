@@ -1,9 +1,7 @@
 import { sliceChart, type Chart } from '../chart';
 import { handChart, handsOf, LEARN_HANDS, learnPlan, oneHand } from '../learn/plan';
-import { pickupTicks } from '../chart/time';
 import { answerable, turnCharts } from '../exchange/exchangePlay';
-import { DEFAULT_TUG_RULES, tugPart, tugPhrases } from '../exchange/tug';
-import { turnChartBars } from '../exchange/tugPlay';
+import { neighbours } from '../exchange/trainer';
 import { pairsForPlay } from '../phrases';
 import type { SweepFinding } from './sweep';
 
@@ -12,8 +10,7 @@ import type { SweepFinding } from './sweep';
  * plays it, each hand alone as one-hand practice plays it (`oneHand`), and every step of learning it bar by bar in every
  * hands mode (`learnPlan`, the chart `LearnSession` plays: `handChart` of `sliceChart`), each answer the exchange asks of it
  * (`turnCharts` of every sure pair, with both hands and with each hand alone, as a piece last learned with one hand is
- * answered, where that hand has something to play), and every phrase the student plays in its tug (`tugPhrases`, both passes, levels 1 and 2), each once. A piece
- * that imports and draws but cannot be played through shows in one of them. A step the slicer refuses is a finding of its own.
+ * answered, where that hand has something to play), and every short phrase a trainer may ask (`neighbours`), each once. A piece that imports and draws but cannot be played through shows in one of them. A step the slicer refuses is a finding of its own.
  */
 export function playedCharts(id: string, chart: Chart): { charts: { id: string; chart: Chart }[]; refused: SweepFinding[] } {
   const charts: { id: string; chart: Chart }[] = [{ id, chart }];
@@ -48,13 +45,11 @@ export function playedCharts(id: string, chart: Chart): { charts: { id: string; 
       add(`${id} exchange bars ${pair.answer.bars.from + 1}-${pair.answer.bars.to + 1}${hand ? ` ${hand}` : ''}`, () => turnCharts(chart, pair, hand).answer, 'the exchange\'s answer', pair.answer.bars.from + 1);
     }
   }
-  const pickup = pickupTicks(chart.bars, chart.meterMap, chart.ppq) > 0;
-  const full = chart.bars.length - (pickup ? 1 : 0);
-  if (full >= 1) {
-    // level 1 plays the first half, so its last phrase can be one bar short of level 2's
-    for (const phrase of [1, 2].flatMap((level) => tugPhrases(tugPart(full, level as 1 | 2), pickup, DEFAULT_TUG_RULES.phraseBars))) {
-      const { first, last } = turnChartBars(phrase, pickup);
-      add(`${id} tug bars ${first + 1}-${last + 1}`, () => sliceChart(chart, first, last), 'the tug\'s phrase', first + 1);
+  // the short phrases a trainer asks of a piece with few sure pairs, each the answer to the one before
+  for (const bars of [2, 1]) {
+    for (const pair of neighbours(chart, id, bars).filter((p) => answerable(chart, p))) {
+      const { from, to } = pair.answer.bars;
+      add(`${id} exchange bars ${from + 1}-${to + 1}`, () => turnCharts(chart, pair).answer, 'the trainer\'s answer', from + 1);
     }
   }
   return { charts, refused };

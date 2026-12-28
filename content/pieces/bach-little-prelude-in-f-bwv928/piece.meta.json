@@ -1,0 +1,71 @@
+{
+  "id": "bach-little-prelude-in-f-bwv928",
+  "title": "Little Prelude in F major",
+  "titles": {
+    "et": "Väike prelüüd F-duur"
+  },
+  "composer": "J. S. Bach",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The call and its answer",
+      "bars": [
+        1,
+        5
+      ]
+    },
+    {
+      "name": "Climbing",
+      "bars": [
+        6,
+        8
+      ]
+    },
+    {
+      "name": "Through the minor keys",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "Turning home",
+      "bars": [
+        17,
+        19
+      ]
+    },
+    {
+      "name": "The call again",
+      "bars": [
+        20,
+        24
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "f-major",
+    "four-four",
+    "sixteenths",
+    "two-voices",
+    "chords",
+    "two-hands"
+  ],
+  "source": "Johann Sebastian Bach (1685-1750), Little Prelude BWV 928, public domain; from the public-domain typesetting of the Mutopia Project (BachJS/BWV928/bach-praeludium-10, after the Bach-Gesellschaft edition), converted by our own script and equal to its MIDI file but for two notes mended: the chord on beat 2 of bar 20 as in bar 1, and the G sharp in the last beat of bar 16; the finger numbers ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "format": "musicxml",
+      "file": "bach-little-prelude-in-f-bwv928.xml"
+    }
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "id": "clementi-sonatina-3",
+  "title": "Sonatina in C, third movement",
+  "titles": {
+    "et": "Sonatiin C-duur, III osa"
+  },
+  "composer": "Muzio Clementi",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The dance",
+      "bars": [
+        1,
+        8
+      ]
+    },
+    {
+      "name": "The dance, loud",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "A question",
+      "bars": [
+        17,
+        24
+      ]
+    },
+    {
+      "name": "Runs",
+      "bars": [
+        25,
+        34
+      ]
+    },
+    {
+      "name": "The dance again",
+      "bars": [
+        35,
+        50
+      ]
+    },
+    {
+      "name": "A question again",
+      "bars": [
+        51,
+        58
+      ]
+    },
+    {
+      "name": "The last run",
+      "bars": [
+        59,
+        70
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "c-major",
+    "three-eight",
+    "sixteenths",
+    "broken-chords",
+    "two-hands"
+  ],
+  "source": "Muzio Clementi (1752-1832), Sonatina in C Op. 36 No. 1 (1797), third movement, public domain; from the public-domain typesetting of the Mutopia Project (ClementiM/O36/sonatina-1, after the Sonatina Album, G. Schirmer 1893), converted by our own script and equal note for note to its MIDI file; without the repeats; the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "format": "musicxml",
+      "file": "clementi-sonatina-3.xml"
+    }
+  }
+}

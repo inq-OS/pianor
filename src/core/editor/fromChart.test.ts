@@ -4,7 +4,8 @@ import { musicXmlToChart } from '../import/musicxml';
 import { compilePiece } from '../piece/compile';
 import type { Chart } from '../chart/schema';
 import { beatOf, fromChart, problemLabel, type ImportProblem } from './fromChart';
-import { MAX_BARS, pieceProblem } from './model';
+import { toChart } from './chart';
+import { emptyPiece, MAX_BARS, pieceProblem } from './model';
 
 /** synthetic: a one-part score, each measure the XML inside its <measure>. */
 function score(measures: string[], opts: { beats?: number; beatType?: number; divisions?: number; staves?: number; parts?: number } = {}): string {
@@ -27,26 +28,34 @@ const convert = (text: string) => {
 const where = (ps: ImportProblem[]) => ps.map((p) => [p.bar, p.beat, p.hand]);
 
 describe('a chart with grace groups and ornament signs in the piece maker (core_09.AC66)', () => {
-  it('core_09.AC66 reports a grace group and an ornament sign, takes their notes plain and drops nothing silently', () => {
+  it('core_09.AC66 takes a grace group and an ornament sign, and lists the ones whose note it cannot take', () => {
     const compiled = compilePiece({
       abc: 'X:1\nT:T\nM:4/4\nL:1/4\nQ:1/4=90\nK:C\n{ed}C !trill!D E F | G4 |]',
       meta: JSON.stringify({ id: 'orn', title: 'Orn', level: 1, status: 'draft', hands: ['RH'], phrases: [], source: 'test', license: 'CC0-1.0', generator: { kind: 'hand' } }),
     });
     const r = fromChart(compiled.chart!);
     if (!r.ok) throw new Error(r.reason);
-    expect(r.problems.map((p) => [p.bar, p.beat, p.what])).toEqual([[1, 1, 'a group of grace notes'], [1, 2, 'an ornament sign (trill, mordent or turn)']]);
-    expect(r.piece.notes.map((n) => n.grace)).toEqual([undefined, undefined, undefined, undefined, undefined]);
+    expect(r.problems).toEqual([]);
+    expect(r.piece.notes.map((n) => [n.grace?.step, n.moreGraces?.[0]?.step, n.ornament])[0]).toEqual(['E', 'D', undefined]);
+    expect(r.piece.notes.map((n) => n.ornament)).toEqual([undefined, 'trill', undefined, undefined, undefined]);
+    // a note of a length with no button takes its signs with it
+    const odd = fromChart({ ...compiled.chart!, notes: compiled.chart!.notes.map((n) => (n.bar === 0 ? { ...n, dur: 100 } : n)) });
+    expect(odd.ok && odd.problems.map((p) => p.what).filter((w) => w.includes('main note'))).toEqual(['a grace note whose main note was not taken', 'an ornament sign whose main note was not taken']);
   });
 });
 
 describe('a chart as a piece of the piece maker (ft_Y_04.AC6)', () => {
-  it('ft_Y_04.AC6 says how many staccato, accent and fermata marks it leaves out', () => {
+  it('ft_Y_04.AC6 takes staccato, accent and fermata marks with their notes, and no warning (core_09.AC112)', () => {
     const chart = chartOf(score([`${n('C', 4, 2)}${n('D', 4, 2)}${n('E', 4, 4)}`]));
     const marked = (count: number) => fromChart({ ...chart, notes: chart.notes.map((x, i) => (i < count ? { ...x, articulations: ['staccato'] } : x)) });
     expect(marked(0)).toMatchObject({ ok: true, warnings: [] });
-    expect(marked(1)).toMatchObject({ ok: true, problems: [], warnings: ['1 note has a staccato, accent or fermata mark, which the piece maker cannot write yet: taken without it'] });
-    expect(marked(2)).toMatchObject({ ok: true, warnings: [expect.stringMatching(/^2 notes have /)] });
-    // a note that is not taken at all is listed as a problem, not counted here
+    // an old mode keeps its signature and notes
+    const plain = chartOf(score([n('C', 4, 8)]));
+    expect(fromChart({ ...plain, keyMap: [{ tick: 0, fifths: 0, mode: 'minor', colour: 'dorian' }] })).toMatchObject({ ok: true, warnings: ['the key is dorian; the piece maker writes major and minor, so it became minor with the same signature'] });
+    const two = marked(2);
+    expect(two).toMatchObject({ ok: true, problems: [], warnings: [] });
+    expect(two.ok && two.piece.notes.map((x) => x.marks)).toEqual([['staccato'], ['staccato'], undefined]);
+    // a note that is not taken at all is listed as a problem alone
     const triplet = fromChart({ ...chart, notes: chart.notes.map((x, i) => (i === 0 ? { ...x, dur: 160, articulations: ['staccato'] } : x)) });
     expect(triplet).toMatchObject({ ok: true, warnings: [], problems: [{ bar: 1, beat: 1 }] });
   });
@@ -76,6 +85,27 @@ describe('a chart as a piece of the piece maker (ft_Y_04.AC6)', () => {
     // a slur over another is listed, not kept
     const twice = fromChart({ ...withMarks, slurs: [...withMarks.slurs!, { track, voice: 1, startTick: 480, endTick: 1440 }] });
     expect(twice.ok && twice.problems.map(problemLabel)).toEqual(['bar 1, beat 2 (right hand): a slur over another slur']);
+  });
+
+  it('ft_Y_04.AC6 repeats come in, with first and second endings too (core_09.AC117)', () => {
+    const line = (side: string, inner: string) => `<barline location="${side}">${inner}</barline>`;
+    const back = '<repeat direction="backward"/>';
+    const r = convert(score([
+      `${n('C', 4, 8)}${line('right', back)}`, n('D', 4, 8),
+      `${line('left', '<ending number="1" type="start"/>')}${n('E', 4, 8)}${line('right', `<ending number="1" type="stop"/>${back}`)}`,
+      `${line('left', '<ending number="2" type="start"/>')}${n('F', 4, 8)}${line('right', '<ending number="2" type="stop"/>')}`,
+    ]));
+    expect(r.piece.repeats).toEqual([{ startBar: 0, endBar: 0 }, { startBar: 1, endBar: 2, endings: { first: { startBar: 2, endBar: 2 }, second: { startBar: 3, endBar: 3 } } }]);
+    expect(r.piece.notes).toHaveLength(4);
+    expect(r.warnings).toEqual([]);
+  });
+
+  it('core_09.AC118 a D.C. or D.S. comes in with its signs; one inside a bar is left out and said so', () => {
+    const chart = toChart({ ...emptyPiece({ title: 'Back', hands: 'RH', beats: 4, bars: 5 }), notes: [0, 1, 2, 3, 4].map((bar) => ({ hand: 'RH', bar, start: 0, length: 'whole', step: 'C', octave: 4, alter: 0 })), road: { segno: 1, toCoda: 1, coda: 4 } }, { id: 'own-back' });
+    const back = fromChart(chart);
+    expect(back.ok && [back.piece.road, back.warnings]).toEqual([{ segno: 1, toCoda: 1, coda: 4 }, []]);
+    const inside = fromChart({ ...chart, roadMap: [{ sign: 'fine', bar: 1, upbeat: 480 }, { sign: 'D.C. al Fine', bar: 4 }] });
+    expect(inside.ok && [inside.piece.road, inside.warnings.length]).toEqual([undefined, 1]);
   });
 
   it('ft_Y_04.AC6 slurs and dynamics read from MusicXML come in', () => {
@@ -152,8 +182,21 @@ describe('what the piece maker cannot hold (ft_Y_04.AC7)', () => {
     };
     expect(refused(score([n('C', 4, 10)], { beats: 5, beatType: 4 }))).toContain('5/4');
     expect(refused(score([n('C', 4, 10)], { beats: 5 }))).toContain('5/4');
-    expect(refused(score([`<attributes><time><beats>3</beats><beat-type>4</beat-type></time></attributes>${n('C', 4, 6)}`, n('C', 4, 8)].reverse()))).toContain('meter changes');
     expect(refused(score([n('C', 4, 8)], { parts: 2 }))).toContain('two parts for the right hand');
+    const plain = chartOf(score([n('C', 4, 8), n('C', 4, 8)]));
+    const reason = (chart: Chart) => { const r = fromChart(chart); return r.ok ? null : r.reason; };
+    expect(reason({ ...plain, keyMap: [...plain.keyMap, { tick: 480, fifths: 1, mode: 'major' }] })).toBe('the key changes inside a bar');
+    expect(reason({ ...plain, meterMap: [...plain.meterMap, { tick: 480, num: 3, den: 4 }] })).toBe('the meter changes inside a bar');
+    expect(reason({ ...plain, meterMap: [...plain.meterMap, { tick: 1920, num: 5, den: 4 }] })).toContain('5/4');
+  });
+
+  it('core_09.AC107, core_09.AC108 takes a change of key and of time at a bar line, each bar checked in its own time', () => {
+    const change = '<attributes><key><fifths>1</fifths></key><time><beats>3</beats><beat-type>4</beat-type></time></attributes>';
+    const r = convert(score([n('C', 4, 8), `${change}${n('F', 4, 6, '<alter>1</alter>')}`, n('G', 4, 6)]));
+    expect([r.problems, r.warnings]).toEqual([[], []]);
+    expect([r.piece.beats, r.piece.meters, r.piece.fifths, r.piece.keys]).toEqual([4, [{ bar: 1, beats: 3 }], 0, [{ bar: 1, fifths: 1, mode: 'major' }]]);
+    expect(r.piece.notes.map((x) => [x.bar, x.start, x.length])).toEqual([[0, 0, 'whole'], [1, 0, 'dottedHalf'], [2, 0, 'dottedHalf']]);
+    expect(pieceProblem(r.piece)).toBeNull();
   });
 
   it('ft_Y_04.AC7 a short first bar (a pick-up, or a bar the photo reading read short) becomes a whole bar with its notes at the end, named to check', () => {

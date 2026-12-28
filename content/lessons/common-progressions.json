@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 2,
+  "id": "common-progressions",
+  "version": 1,
+  "topic": "H5",
+  "needs": ["H1", "G3"],
+  "encompasses": [{"from": "H5", "to": "H1", "weight": 0.5}, {"from": "H5", "to": "H2", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [60, 64, 67, 67, 71, 74, 69, 72, 76, 65, 69, 72], "marks": [{"from": 0, "to": 2, "kind": "one"}, {"from": 3, "to": 5, "kind": "five"}, {"from": 6, "to": 8, "kind": "six"}, {"from": 9, "to": 11, "kind": "four"}], "names": "C4 E4 G4 G4 B4 D5 A4 C5 E5 F4 A4 C5", "chords": [3, 3, 3, 3]}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.progressions.home"},
+      {"type": "staff", "notes": [64, 67, 71, 69, 73, 76, 62, 66, 69], "marks": [{"from": 0, "to": 2, "kind": "two"}, {"from": 3, "to": 5, "kind": "five"}, {"from": 6, "to": 8, "kind": "one"}], "names": "E4 G4 B4 A4 C#5 E5 D4 F#4 A4", "chords": [3, 3, 3], "fifths": 2},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "id": "four", "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.progressions.four"},
+      {"type": "staff", "notes": [67, 71, 74, 64, 67, 71, 60, 64, 67, 62, 66, 69], "marks": [{"from": 0, "to": 2, "kind": "one"}, {"from": 3, "to": 5, "kind": "six"}, {"from": 6, "to": 8, "kind": "four"}, {"from": 9, "to": 11, "kind": "five"}], "names": "G4 B4 D5 E4 G4 B4 C4 E4 G4 D4 F#4 A4", "chords": [3, 3, 3, 3], "fifths": 1},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "progression", "of": [["one", "five", "six", "four"], ["two", "five", "one"], ["one", "six", "four", "five"]]}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [60, 64, 67, 62, 67, 71, 60, 64, 69, 60, 65, 69, 62, 65, 69, 62, 67, 71, 64, 67, 72], "marks": [{"from": 0, "to": 2, "kind": "one"}, {"from": 3, "to": 5, "kind": "five"}, {"from": 6, "to": 8, "kind": "six"}, {"from": 9, "to": 11, "kind": "four"}, {"from": 12, "to": 14, "kind": "two"}, {"from": 15, "to": 17, "kind": "five"}, {"from": 18, "to": 20, "kind": "one"}], "names": "C4 E4 G4 D4 G4 B4 C4 E4 A4 C4 F4 A4 D4 F4 A4 D4 G4 B4 E4 G4 C5", "chords": [3, 3, 3, 3, 3, 3, 3]},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "progression", "of": [["one", "five", "six", "four"], ["two", "five", "one"], ["one", "six", "four", "five"]]}, "count": 6}
+    ] }
+  ]
+}

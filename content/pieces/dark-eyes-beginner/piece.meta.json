@@ -1,0 +1,52 @@
+{
+  "id": "dark-eyes-beginner",
+  "title": "Dark Eyes",
+  "titles": {
+    "et": "Mustad silmad"
+  },
+  "composer": "Florian Hermann",
+  "level": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "chords": "A7 | A7 | Dm | Dm | A7 | A7 | Bb | Bb | Gm6 | Gm6 | Dm | Dm | A7 | A7 | Dm | Dm",
+  "phrases": [
+    {
+      "name": "First part",
+      "bars": [
+        1,
+        8
+      ]
+    },
+    {
+      "name": "Second part",
+      "bars": [
+        9,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "jazz",
+    "folk"
+  ],
+  "tags": [
+    "two-hands",
+    "manouche",
+    "arrangement",
+    "minor-key",
+    "beginner",
+    "three-four"
+  ],
+  "source": "Florian Hermann (1822-1892), from his Valse hommage, published 1879; words by Yevhen Hrebinka (1812-1848) not used. The tune read from a band print of 1926 (Carl Fischer, New York), public domain. Only the old tune is taken from it, nothing its arrangers Harry Horlick and Gregory Stone or its orchestrator M. L. Lake added. The tune simplified onto the beats; the left hand and the chords are ours. The tied notes are struck again, and the last note is held where the print ends on a high D. Moved from C minor to D minor.",
+  "license": "public-domain",
+  "generator": {
+    "kind": "ai",
+    "params": {
+      "model": "Claude Opus 5.6",
+      "prompt": "docs/authoring/au07-agent-composing.md"
+    }
+  }
+}

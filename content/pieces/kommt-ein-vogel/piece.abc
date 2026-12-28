@@ -1,0 +1,15 @@
+X:380
+T:A Bird Comes Flying
+M:3/4
+L:1/8
+Q:1/4=112
+K:C
+% A little bird brings a letter: the second time it sings an octave higher.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!mf!!3!E!4!F | !5!G2!3!E2E2 | E2!2!D2D!3!E | !4!F2!2!D2D!5!A | !4!G4 !3!E!4!F | !5!G2!3!E2E2 | E2!2!D2D!3!E | !4!F2!1!B,2B,2 | !2!C4 !p!!3!e!4!f |
+!5!g2!3!e2e2 | e2!2!d2d!3!e | !4!f2!2!d2d!5!a | !4!g4 !3!e!4!f | !5!g2!3!e2e2 | e2!2!d2d!3!e | !4!f2!1!B2B2 | !2!c4 |]
+V:LH
+z2 | !5!C,4!3!E,2 | !1!G,4!2!F,2 | !1!G,4!2!F,2 | !3!E,4!5!C,2 | C,4!3!E,2 | !1!G,4!2!F,2 | !1!G,6 | !5!C,4 z2 |
+z2[!3!E,!1!G,]2[E,G,]2 | z2[!2!F,!1!G,]2[F,G,]2 | z2[!2!F,!1!G,]2[F,G,]2 | z2[!3!E,!1!G,]2[E,G,]2 | z2[!3!E,!1!G,]2[E,G,]2 | z2[!2!F,!1!G,]2[F,G,]2 | z2[!2!F,!1!G,]2[F,G,]2 | !5!C,4 |]

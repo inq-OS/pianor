@@ -84,7 +84,8 @@ const ladderName = (id: string) => {
 const branchMark = (id: string): string | undefined => GENERATOR_LADDERS.find((l) => l.id === id)?.branch?.mark;
 const TEXTURE_KEYS: Readonly<Record<TextureKind | 'one', StringKey>> = {
   one: 'bench.texture.one', 'hands-by-turns': 'bench.texture.byTurns', unison: 'bench.texture.unison', 'held-home': 'bench.texture.heldHome',
-  'home-fifth': 'bench.texture.homeFifth', 'open-fifth': 'bench.texture.openFifth', 'broken-fifth': 'bench.texture.brokenFifth', chords: 'bench.texture.chords',
+  'home-fifth': 'bench.texture.homeFifth', 'open-fifth': 'bench.texture.openFifth', 'broken-fifth': 'bench.texture.brokenFifth', chords: 'bench.texture.chords', 'moving-bass': 'bench.texture.movingBass', 'broken-chord': 'bench.texture.brokenChord', 'two-of-chord': 'bench.texture.twoOfChord',
+  'bass-and-chord': 'bench.texture.bassAndChord', 'full-chords': 'bench.texture.fullChords', 'bass-and-voice': 'bench.texture.bassAndVoice',
 };
 // typed by every kind the generator remakes: a new kind fails the typecheck here until the page offers it
 const REMAKE_KIND_KEYS: Readonly<Record<RemakeChange['kind'], StringKey>> = {
@@ -103,7 +104,7 @@ const changeWords = (change: RemakeChange): string => {
   }
 };
 const PIN_KEYS: Readonly<Partial<Record<string, StringKey>>> = {
-  form: 'bench.pin.form', meter: 'bench.pin.meter', key: 'bench.pin.key', hand: 'bench.pin.hand', texture: 'bench.pin.texture', style: 'bench.pin.style',
+  form: 'bench.pin.form', meter: 'bench.pin.meter', key: 'bench.pin.key', hand: 'bench.pin.hand', texture: 'bench.pin.texture',
 };
 const pinName = (name: string) => {
   const key = PIN_KEYS[name];
@@ -157,7 +158,7 @@ export class GeneratorBenchScene extends PixelScene {
     else guardAdmin(this);
     const ctx = contextOf(this);
     this.player = new ChartPlayer(ctx.audio.piano, ctx.audio.clock);
-    this.client = new BenchClient(() => referenceWindows(ctx.pieces.list().filter((p) => !p.own).map((p) => p.chart)));
+    this.client = new BenchClient(() => referenceWindows(ctx.pieces.all().filter((p) => !p.own).map((p) => p.chart)));
     void ctx.generatorMarks?.read().then((marks) => {
       this.marks = marks;
       if (this.scene.isActive()) this.redraw();
@@ -392,7 +393,6 @@ export class GeneratorBenchScene extends PixelScene {
     switch (name) {
       case 'ladder': return t('bench.knob.ladder');
       case 'level': return t('bench.knob.level');
-      case 'style': return t('bench.knob.style');
       case 'count': return t('bench.knob.count');
       case 'seed': return t('bench.knob.seed');
       default: return name;

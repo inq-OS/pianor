@@ -11,10 +11,10 @@ import { JOB_PLACE, PARTS, jobOf, type PartId } from './tune.ts';
 
 export type BandParts = Readonly<Record<PartId, Chart>>;
 
-interface Sounding { readonly from: number; readonly to: number; readonly midi: number }
+export interface Sounding { readonly from: number; readonly to: number; readonly midi: number }
 
 /** The notes as they sound: a note tied to the next one is held on. */
-function sounding(chart: Chart): Sounding[] {
+export function sounding(chart: Chart): Sounding[] {
   const { continuations } = tieLinks(chart, new Set(chart.tracks.map((t) => t.id)));
   const held = (note: ChartNote): number => {
     const next = note.tieNext ? chart.notes.find((n) => n.midi === note.midi && n.tick === note.tick + note.dur) : undefined;
@@ -23,10 +23,10 @@ function sounding(chart: Chart): Sounding[] {
   return chart.notes.filter((_, i) => !continuations.has(i)).map((n) => ({ from: n.tick, to: held(n), midi: n.midi }));
 }
 
-interface Span { readonly chord: KeyedChord; readonly from: number; readonly to: number }
+export interface Span { readonly chord: KeyedChord; readonly from: number; readonly to: number }
 
 /** The written chords on the chart's ticks; null when they cannot be read or are not one entry a whole bar. */
-function chordSpans(chart: Chart, chords: string): Span[] | null {
+export function chordSpans(chart: Chart, chords: string): Span[] | null {
   const meter = meterAt(chart.meterMap, 0), key = chart.keyMap[0]!, beat = pulseTicks(meter);
   const bars = writtenBars(key, chords, pulsesPerBar(meter));
   const pickup = chart.bars[0]!.endTick - chart.bars[0]!.startTick < beat * pulsesPerBar(meter) ? 1 : 0;
@@ -115,3 +115,11 @@ function clashes(one: PartId, other: PartId, high: readonly Sounding[], low: rea
     return found;
   }))];
 }
+
+/** The notes with a tie only where the next one is still the same key. */
+export const untied = (notes: readonly ChartNote[]): ChartNote[] => notes.map((note) => {
+  if (!note.tieNext || notes.some((n) => n.midi === note.midi && n.track === note.track && n.tick === note.tick + note.dur)) return note;
+  const alone = { ...note };
+  delete alone.tieNext;
+  return alone;
+});

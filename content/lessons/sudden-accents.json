@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 2,
+  "id": "sudden-accents",
+  "version": 1,
+  "topic": "K3",
+  "needs": ["I4", "K1"],
+  "encompasses": [{"from": "K3", "to": "I4", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [67, 64, 62, 65, 69, 65, 60, 64], "marks": [{"from": 2, "to": 2, "kind": "sforzando"}, {"from": 6, "to": 6, "kind": "sforzato"}], "names": "G4 E4 D4 F4 A4 F4 C4 E4", "signs": [[0, "p"], [2, "sf"], [6, "sfz"]]}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "id": "loud-then-soft", "kind": "show", "blocks": [
+      {"type": "staff", "notes": [64, 65, 67, 65, 62, 64, 65, 64], "marks": [{"from": 0, "to": 0, "kind": "fortePiano"}, {"from": 4, "to": 4, "kind": "fortePiano"}], "names": "E4 F4 G4 F4 D4 E4 F4 E4", "signs": [[0, "fp"], [4, "fp"]]}
+    ] },
+    { "id": "loud-then-soft-copy", "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "staff", "notes": [62, 64, 65, 64, 67, 65, 62], "marks": [{"from": 1, "to": 1, "kind": "sforzando"}], "names": "D4 E4 F4 E4 G4 F4 D4", "beats": [1, 1, 1, 1, 1, 1, 2], "signs": [[0, "p"], [1, "sf"]]},
+      {"type": "task", "reason": "length"}
+    ] },
+    { "id": "after", "kind": "pitfall", "blocks": [
+      {"type": "staff", "notes": [60, 64, 62, 65, 64, 62, 60], "marks": [{"from": 2, "to": 2, "kind": "fortePiano"}], "names": "C4 E4 D4 F4 E4 D4 C4", "beats": [1, 1, 1, 1, 1, 1, 2], "signs": [[2, "fp"]]},
+      {"type": "task", "reason": "length"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "read", "touch": true, "of": [{"notes": "C4 E4 G4 E4 F4 D4 C4", "beats": [1, 1, 1, 1, 1, 1, 2], "signs": [[0, "p"], [2, "sf"]]}, {"notes": "G4 F4 E4 D4 E4 F4 G4", "beats": [1, 1, 1, 1, 1, 1, 2], "signs": [[0, "p"], [3, "sfz"]]}, {"notes": "E4 D4 E4 F4 G4 E4 C4", "beats": [1, 1, 1, 1, 1, 1, 2], "signs": [[0, "fp"]]}, {"notes": "A4 F4 G4 E4 F4 D4 E4", "beats": [1, 1, 1, 1, 1, 1, 2], "signs": [[0, "p"], [1, "sf"], [4, "sf"]]}, {"notes": "C5 B4 A4 G4 A4 F4 G4", "beats": [1, 1, 1, 1, 1, 1, 2], "signs": [[0, "p"], [2, "sfz"]]}, {"notes": "F4 E4 G4 A4 F4 E4 D4", "beats": [1, 1, 1, 1, 1, 1, 2], "signs": [[2, "fp"]]}, {"notes": "D4 G4 E4 F4 D4 E4 C4", "beats": [1, 1, 1, 1, 1, 1, 2], "signs": [[2, "fp"]]}, {"notes": "E4 G4 F4 D4 E4 C4 D4", "beats": [1, 1, 1, 1, 1, 1, 2], "signs": [[0, "p"], [1, "sfz"]]}]}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [60, 64, 65, 69, 67, 64, 62, 60, 64, 65, 67, 65, 62, 60], "marks": [], "names": "C4 E4 F4 A4 G4 E4 D4 C4 E4 F4 G4 F4 D4 C4", "beats": [1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 2], "signs": [[0, "p"], [3, "sf"], [7, "p"], [10, "sf"]]},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "read", "touch": true, "of": [{"notes": "C4 E4 G4 E4 F4 D4 C4", "beats": [1, 1, 1, 1, 1, 1, 2], "signs": [[0, "p"], [2, "sf"]]}, {"notes": "G4 F4 E4 D4 E4 F4 G4", "beats": [1, 1, 1, 1, 1, 1, 2], "signs": [[0, "p"], [3, "sfz"]]}, {"notes": "E4 D4 E4 F4 G4 E4 C4", "beats": [1, 1, 1, 1, 1, 1, 2], "signs": [[0, "fp"]]}, {"notes": "A4 F4 G4 E4 F4 D4 E4", "beats": [1, 1, 1, 1, 1, 1, 2], "signs": [[0, "p"], [1, "sf"], [4, "sf"]]}, {"notes": "C5 B4 A4 G4 A4 F4 G4", "beats": [1, 1, 1, 1, 1, 1, 2], "signs": [[0, "p"], [2, "sfz"]]}, {"notes": "F4 E4 G4 A4 F4 E4 D4", "beats": [1, 1, 1, 1, 1, 1, 2], "signs": [[2, "fp"]]}, {"notes": "D4 G4 E4 F4 D4 E4 C4", "beats": [1, 1, 1, 1, 1, 1, 2], "signs": [[2, "fp"]]}, {"notes": "E4 G4 F4 D4 E4 C4 D4", "beats": [1, 1, 1, 1, 1, 1, 2], "signs": [[0, "p"], [1, "sfz"]]}]}, "count": 7}
+    ] }
+  ]
+}

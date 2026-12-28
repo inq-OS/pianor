@@ -5,19 +5,22 @@ import { flowLine, placeColumns, REGISTER, registerRows, type RegisterLayout } f
 import { weekBars } from '../core/layout/weekBars';
 import type { Medal, PieceStatus, StatusColour } from '../core/curriculum/play';
 import { clipToWidth } from '../core/text/clip';
-import { fitScale, SMALLEST_BUTTON_SCALE, SMALLEST_SCALE } from '../core/text/fitText';
+import { fitScale, noteLines, SMALLEST_BUTTON_SCALE, SMALLEST_SCALE } from '../core/text/fitText';
 import type { Curriculum, CurriculumPiece } from '../core/curriculum/curriculum';
 import { language } from '../core/text/language';
-import { t, type StringKey } from '../core/text/strings';
+import { t } from '../core/text/strings';
 import { markStudioOpen } from '../studio/gate';
+import { stuckNow } from '../core/learn/stepRows';
 import { formatBarList } from '../core/piece/barList';
 import { EMPTY_PRACTICE_LOG, type PracticeLog } from '../core/progression';
+import { lastLesson } from '../core/curriculum/calendar';
 import { practiceMinutesOn } from '../core/progression/practiceTime';
 import { dayString } from '../io/teacher/teacherDesk';
 import { teacherStatuses } from './teacher/teacherStatuses';
 import { guardTeacher, leaveFor } from './adminGuard';
 import { contextOf } from './context';
 import { pieceNames, type PieceNames } from './pieceNames';
+import { dayAndMonth } from './teacher/dayAndMonth';
 import { giving } from './teacher/giving';
 import { keyLightsOnDevice } from './keyLightsOnDevice';
 import { startScene } from './scenes';
@@ -28,6 +31,8 @@ import { TeacherPage } from './TeacherPage';
 import { ICONS } from './ui/pixel/iconArt';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { LOCK } from './ui/pixel/sprites';
+import { SharpImage } from './ui/sharp/SharpImage';
+import { ellipse, text } from './ui/sharp/shapes';
 
 /** The teacher's three pages of a player: what was played this week, the pieces set, and how the game is set up for them. */
 export type TeacherView = 'week' | 'homework' | 'setup';
@@ -47,8 +52,12 @@ const UNDER_NAMES = 3;
 /** The dot of a piece's status at the line's start, the room it takes, and its medal's dot, in fine pixels and cells. */
 const DOT = { fine: 11, cells: 8 } as const;
 const MEDAL = { fine: 9, cells: 7 } as const;
+/** The mark of a piece the student is stuck in now (ft_1_64 rule 18), and the room it takes after the name. */
+const STUCK = { size: 8, cells: 11 } as const;
 /** The room between two columns of marks, and between a column's words and the rule before it. */
 const COLUMN = { gap: 8, rule: 4 } as const;
+/** The room at the end of a line of marks for the arrow that says it opens. */
+const OPENS = 6;
 /** Bare paper between a piece's name and the rule before its date. */
 const NAME_ROOM = 9;
 /** How far in from its box a line written as an ink button starts (`PixelButton`, left aligned): the box starts that much before the name. */
@@ -104,6 +113,8 @@ export class TeacherScene extends TeacherPage {
   /** The chosen player's curriculum and its statuses, most urgent first; null while they are read (or when they cannot be). */
   private curriculum: Curriculum | null = null;
   private statuses: PieceStatus[] | null = null;
+  /** The pieces the player is stuck in now, in Learn's Notes or Pulse (ft_1_64 rule 18). */
+  private stuck: ReadonlySet<string> = new Set();
   private failed = false;
 
   constructor() {
@@ -118,6 +129,7 @@ export class TeacherScene extends TeacherPage {
     this.page = data?.page ?? 0;
     this.curriculum = null;
     this.statuses = null;
+    this.stuck = new Set();
     this.failed = false;
   }
 
@@ -127,8 +139,10 @@ export class TeacherScene extends TeacherPage {
     super.create();
     guardTeacher(this);
     const { player, visit } = this;
-    void Promise.all([profiles.curriculumOf(player), profiles.practiceLogOf(player).catch(() => null)]).then(([curriculum, log]) => {
+    void Promise.all([profiles.curriculumOf(player), profiles.bookSourcesOf(player).catch(() => null)]).then(([curriculum, sources]) => {
       if (this.visit !== visit) return;
+      const log = sources?.practice ?? null;
+      this.stuck = new Set(Object.entries(sources?.learning ?? {}).flatMap(([piece, progress]) => (stuckNow(progress) ? [piece] : [])));
       if (curriculum === null) this.failed = true;
       else {
         const today = dayString(new Date());
@@ -205,6 +219,19 @@ export class TeacherScene extends TeacherPage {
       const said = t('teacher.week.played', { days: week.days, of: WEEK_DAYS, minutes: week.minutes });
       this.label(end - this.textWidth(said), book.top + REGISTER.row + 6, said, C.umberDark);
     }
+    // what was written of the last lesson, where the next one starts from (ft_1_26.AC4): a press opens that day
+    const lesson = this.curriculum === null ? null : lastLesson(this.curriculum, dayString(new Date()));
+    if (lesson !== null) {
+      const said = t('teacher.week.lesson', { day: dayAndMonth(lesson.day), text: lesson.text });
+      const { lines, scale } = noteLines(said, end - left.x, (v) => this.textWidth(v));
+      const height = REGISTER.row * lines.length;
+      lines.forEach((line, i) => this.scaled(left.x, top + 2 + i * REGISTER.row, line, C.ink, scale));
+      this.button({
+        x: (left.x - INK_INDENT + end) / 2, y: top - 1 + height / 2, width: end - left.x + INK_INDENT, height, look: 'ink', iconOnly: true, label: said,
+        onClick: () => startScene(this, 'teacherCalendar', { player: this.player, day: lesson.day }),
+      });
+      top += height;
+    }
     if (week.rows.length === 0) {
       this.note({ x: left.x, w: end - left.x }, top + 2, t('teacher.week.none'), C.dim);
       return;
@@ -221,21 +248,23 @@ export class TeacherScene extends TeacherPage {
     this.ruling({ ...book, left: { x: left.x, w: end - left.x }, right: { x: end, w: 0 } }, Array.from({ length: rows.length + 1 }, (_, i) => first + i * REGISTER.row - 2), [], top, top);
     const names = pieceNames(contextOf(this).pieces);
     rows.forEach((row, i) => this.drawWeekRow(row, names, first + i * REGISTER.row, at, barsRoom, left.x));
-    this.drawMarksKey({ x: left.x, w: end - left.x }, first + rows.length * REGISTER.row + 2, rows.some((r) => r.missed.length > 0 && !weekBars(r.bars.length, barsRoom).numbered));
+    this.drawMarksKey({ x: left.x, w: end - left.x }, first + rows.length * REGISTER.row + 2, rows.some((r) => r.missed.length > 0 && !weekBars(r.bars.length, barsRoom).numbered), rows.some((r) => this.stuck.has(r.piece)));
     if (slice.paged) this.pager(slice, (page) => startScene(this, 'teacher', { player: this.player, view: 'week', page }));
   }
 
   private drawWeekRow(row: WeekRow, names: PieceNames, y: number, at: { bars: number; days: number; due: number; end: number }, barsRoom: number, x: number): void {
     const chart = contextOf(this).pieces.find(row.piece)?.chart;
-    const room = at.bars - x - WEEK.gap;
+    const stuck = this.stuck.has(row.piece);
+    const room = at.bars - x - WEEK.gap - (stuck ? STUCK.cells : 0);
     // a long name in smaller letters before it is cut: a book piece's number stands at its end
-    const name = names.fit(row.piece, room / SMALLEST_BUTTON_SCALE, (v) => this.textWidth(v));
+    const name = names.fit(row.piece, (room - 1) / SMALLEST_BUTTON_SCALE, (v) => this.textWidth(v));
     this.button({
       // the whole line, bars and all
       x: (x - INK_INDENT + at.end) / 2, y: y + 4, width: at.end - x + INK_INDENT, height: REGISTER.row, look: 'ink', align: 'left', label: name, labelWidth: room, disabled: !chart,
       // a piece not played has nothing to analyse: it opens on what was set
       onClick: () => (row.days > 0 ? startScene(this, 'analyze', { chartId: row.piece, teacher: this.player }) : startScene(this, 'teacherPiece', { player: this.player, piece: row.piece })),
     });
+    if (stuck) this.drawStuck(x + this.textWidth(name) * fitScale(this.textWidth(name), room, SMALLEST_BUTTON_SCALE) + 3, y);
     const played = row.days > 0;
     this.label(at.days, y, played ? String(row.days) : '-', played ? C.ink : C.dim);
     const due = row.due === null ? '-' : dayAndMonth(row.due);
@@ -258,23 +287,20 @@ export class TeacherScene extends TeacherPage {
     }
   }
 
-  /** As many of the ranges, the worst first, as fit `room`: never half a number. */
-  private wholeRanges(ranges: readonly string[], room: number): string {
-    let shown = ranges[0] ?? '';
-    for (const range of ranges.slice(1)) {
-      if (this.textWidth(`${shown}, ${range}`) > room) break;
-      shown = `${shown}, ${range}`;
-    }
-    return shown;
+  /** The mark of a piece the student is stuck in now: a red disc with !, at (`x`, `y`) of a line's letters. */
+  private drawStuck(x: number, y: number): void {
+    const { size } = STUCK, r = size / 2;
+    this.root.add(new SharpImage(this, x, y - 0.5, { width: size, height: size, parts: [ellipse(r, r, r, r, { fill: C.redDark }), text('!', r, size * 0.2, size * 0.6, C.white)] }, new Map(), this.root.scaleX).setName('stuck'));
   }
 
   /** What the bars' marks say, a box and its words each, under the list. */
-  private drawMarksKey(line: { x: number; w: number }, y: number, numbers: boolean): void {
+  private drawMarksKey(line: { x: number; w: number }, y: number, numbers: boolean, stuck: boolean): void {
     const boxes = [...BAR_MARKS.map((mark) => ({ mark, words: t(`teacher.week.${mark}`) })), { mark: null, words: t('teacher.week.unplayed') }];
     // the red numbers beside a long piece's strip, said in their own red
     const worst = numbers ? t('teacher.week.worst') : '';
-    const written = [...boxes.map((b) => b.words), worst].reduce((sum, w) => sum + this.textWidth(w), 0) * SMALLEST_BUTTON_SCALE;
-    const gap = Math.min(10, (line.w - written - boxes.length * 10) / boxes.length);
+    const stuckWords = stuck ? t('teacher.key.stuck') : '';
+    const written = [...boxes.map((b) => b.words), worst, stuckWords].reduce((sum, w) => sum + this.textWidth(w), 0) * SMALLEST_BUTTON_SCALE;
+    const gap = Math.min(10, (line.w - written - (boxes.length + (stuck ? 1 : 0)) * 10) / (boxes.length + (stuck ? 1 : 0)));
     let x = line.x;
     for (const { mark, words } of boxes) {
       this.fineImage(Math.round(x * 2), y * 2 - 1, barBoxes([mark], { step: 16, width: 16 }, 18), BAR_MARK_PALETTE);
@@ -282,6 +308,13 @@ export class TeacherScene extends TeacherPage {
       x += 10 + this.textWidth(words) * SMALLEST_BUTTON_SCALE + gap;
     }
     if (numbers) this.scaled(x, y, worst, C.redDark, SMALLEST_BUTTON_SCALE);
+    if (stuck) this.drawStuckKey(numbers ? x + this.textWidth(worst) * SMALLEST_BUTTON_SCALE + gap : x, y);
+  }
+
+  /** What the mark of `drawStuck` says, under the list. */
+  private drawStuckKey(x: number, y: number): void {
+    this.drawStuck(x, y);
+    this.scaled(x + STUCK.size + 2, y, t('teacher.key.stuck'), C.umberDark, SMALLEST_BUTTON_SCALE);
   }
 
   /** How the game is set up for this player: a line a page, its button and what it is for. */
@@ -344,22 +377,35 @@ export class TeacherScene extends TeacherPage {
     const lines = slice.paged ? fit.paged : fit.single;
     const rules = Array.from({ length: lines + 1 }, (_, i) => first + i * REGISTER.row - 2);
     // the red margin runs between the status dots and the names, clear of both
-    this.ruling(book, rules, [at.deadline - COLUMN.rule, ...at.rules, at.end + COLUMN.rule - 1], below, first + lines * REGISTER.row - 2);
+    this.ruling(book, rules, [at.deadline - COLUMN.rule, ...at.rules], below, first + lines * REGISTER.row - 2);
     rows.forEach(({ status, cells }, i) => {
       const y = first + i * REGISTER.row;
-      this.fineImage((left.x - 1) * 2, y * 2, inkDot(SWATCH_COLOUR[status.colour], DOT.fine));
-      const room = at.deadline - at.piece - NAME_ROOM - (status.medal ? MEDAL.cells : 0);
-      const name = names.fit(status.piece, room, (v) => this.textWidth(v));
+      const stuck = this.stuck.has(status.piece);
+      this.fineImage((left.x - 1) * 2, y * 2, inkDot(SWATCH_COLOUR[status.colour], DOT.fine, status.colour === 'strongGreen'));
+      const room = at.deadline - at.piece - NAME_ROOM - (status.medal ? MEDAL.cells : 0) - (stuck ? STUCK.cells : 0);
+      const name = names.fit(status.piece, room - 1, (v) => this.textWidth(v));
       // the piece's name opens it for setting (ft_1_26.AC3)
       this.button({
         x: at.piece - INK_INDENT + (room + INK_INDENT) / 2, y: y + 4, width: room + INK_INDENT, height: REGISTER.row + 2, look: 'ink', align: 'left',
         label: name, labelWidth: room, onClick: () => startScene(this, 'teacherPiece', { player: this.player, piece: status.piece }),
       });
       if (status.medal) this.fineImage((at.piece + this.textWidth(name) + 3) * 2, y * 2 + 1, inkDot(MEDAL_COLOUR[status.medal], MEDAL.fine));
+      if (stuck) this.drawStuck(at.piece + this.textWidth(name) + 3 + (status.medal ? MEDAL.cells : 0), y);
       this.label(at.deadline, y, cells.deadline, C.ink);
       for (const key of MARKS) this.label(at[key], y, cells[key], key === 'delta' && cells.delta.startsWith('-') && cells.delta !== '-' ? C.redDark : C.ink);
+      // the marks open what they are made of: the piece's plays, their statistics and the trend (ft_1_26.AC5)
+      if (pieces.find(status.piece)) {
+        const end = book.right.x + book.right.w;
+        this.label(end - this.textWidth('›'), y, '›', C.ink);
+        const from = book.right.x - 2;
+        this.button({
+          x: (from + end) / 2, y: y + 4, width: end - from, height: REGISTER.row, look: 'ink', iconOnly: true, label: `${t('teacher.stats')}: ${name}`, tooltip: t('teacher.stats'),
+          onClick: () => startScene(this, 'teacherStats', { player: this.player, piece: status.piece, page: slice.page }),
+        });
+      }
     });
     this.drawKey(book.right, first + lines * REGISTER.row + 1);
+    if (rows.some(({ status }) => this.stuck.has(status.piece))) this.drawStuckKey(left.x, first + lines * REGISTER.row + 1);
     if (slice.paged) this.pager(slice, (page) => startScene(this, 'teacher', { player: this.player, view: 'homework', page }));
   }
 
@@ -371,7 +417,7 @@ export class TeacherScene extends TeacherPage {
     const scale = Math.min(SMALLEST_SCALE, fitScale(words.reduce((sum, w) => sum + this.textWidth(w), 0), room, SMALLEST_BUTTON_SCALE));
     let x = page.x;
     STATUS_COLOURS.forEach((colour, i) => {
-      this.fineImage(x * 2, y * 2, inkDot(SWATCH_COLOUR[colour], DOT.fine));
+      this.fineImage(x * 2, y * 2, inkDot(SWATCH_COLOUR[colour], DOT.fine, colour === 'strongGreen'));
       this.scaled(x + DOT.cells, y, words[i]!, C.umberDark, scale);
       x += DOT.cells + this.textWidth(words[i]!) * scale + gap;
     });
@@ -442,7 +488,7 @@ export class TeacherScene extends TeacherPage {
   private columnsOf(book: RegisterLayout, rows: readonly Record<Column, string>[]): Record<Column, number> & { end: number; rules: number[] } {
     const widest = (key: Exclude<Column, 'piece'>) => Math.max(this.textWidth(t(`teacher.col.${key}` as const)), ...rows.map((r) => this.textWidth(r[key])));
     const widths = MARKS.map((key) => widest(key));
-    const placed = placeColumns(widths, book.right.w - COLUMN.rule, COLUMN.gap);
+    const placed = placeColumns(widths, book.right.w - COLUMN.rule - OPENS, COLUMN.gap);
     const xs = placed.x.map((x) => book.right.x + x);
     const rules = xs.slice(1).map((x, i) => Math.round((xs[i]! + widths[i]! + x) / 2));
     const at = { piece: book.left.x + DOT.cells, deadline: book.left.x + book.left.w - widest('deadline'), end: book.right.x + placed.end, rules } as Record<Column, number> & { end: number; rules: number[] };
@@ -471,6 +517,8 @@ export class TeacherScene extends TeacherPage {
     const disabled = this.curriculum === null;
     switch (this.view) {
       case 'week': return [
+        // the player's months with deadlines, tests, practice and her own lessons and notes (ft_1_26.AC4)
+        { label: t('teacher.calendar'), onClick: () => startScene(this, 'teacherCalendar', { player }) },
         // the notes the player reads worst, from the trainer and played pieces, and their note drill (ft_1_51)
         { label: t('teacher.notes'), icon: TOOL_ICONS.drill, onClick: () => startScene(this, 'teacherNotes', { player }) },
         // per topic of the player's plans: the rung, the last results and a mark for what the game cannot hear (ft_1_43 rule 6)
@@ -480,9 +528,9 @@ export class TeacherScene extends TeacherPage {
       ];
       case 'homework': return [
         // a helper for a few bars of a piece, with the game's three proposals (ft_1_55)
-        { label: t('teacher.helper'), disabled, onClick: () => startScene(this, 'teacherHelper', { player }) },
+        { label: t('teacher.helper'), tooltip: t('teacher.helper.tip'), disabled, onClick: () => startScene(this, 'teacherHelper', { player }) },
         // a snippet mission for this player, sent as a list of its own (ft_Y_21, d318)
-        { label: t('teacher.snippet'), onClick: () => startScene(this, 'teacherSnippet', { player }) },
+        { label: t('teacher.snippet'), tooltip: t('teacher.snippet.tip'), onClick: () => startScene(this, 'teacherSnippet', { player }) },
         // the plans given to this player, and a shipped plan to give, with its road shown first (core_16 rule 6)
         { label: t('teacher.plans'), disabled, onClick: () => startScene(this, 'teacherPlans', { player }) },
         // the teacher's own recall cards for the player, Kiur asks them as the lessons' (core_15 rule 1)
@@ -490,13 +538,14 @@ export class TeacherScene extends TeacherPage {
         // when she comes to test: the weekly days, the time, a test ordered for later (ft_1_26.AC9)
         { label: t('teacher.tests'), disabled, onClick: () => startScene(this, 'teacherTests', { player }) },
       ];
-      case 'setup': return [{ label: t('teacher.password'), icon: ICONS.admin, onClick: () => startScene(this, 'teacherPassword', { player }) }];
+      case 'setup': return [
+        // to the developer: a bug, an improvement, an idea or a letter (ft_1_26.AC6)
+        { label: t('teacher.request'), icon: TOOL_ICONS.external, onClick: () => startScene(this, 'teacherRequest', { player }) },
+        { label: t('teacher.password'), icon: ICONS.admin, onClick: () => startScene(this, 'teacherPassword', { player }) },
+      ];
     }
   }
 }
-
-/** A date as the day and the month's name: numbers alone read as day and month to one, month and day to another. */
-const dayAndMonth = (day: string): string => t('stats.date', { day: Number(day.slice(8)), month: t(`month.${Number(day.slice(5, 7))}` as StringKey) });
 
 /** What a piece's row says in each column: a dash where nothing is measured yet. */
 function rowCells(status: PieceStatus, set: CurriculumPiece, title: string): Record<Column, string> {

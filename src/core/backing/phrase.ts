@@ -9,6 +9,7 @@ import { keyAlters } from '../chart/key.ts';
 import { PPQ, pulseTicks, ticksPerBar } from '../chart/time.ts';
 import type { Random } from '../random.ts';
 import { ExactChain, MOVE_LIMIT, cellWeight, dullProblem, leapGoesOn, marksOf, type ChainModel, type Length, type MoveCounts, type RhythmCell } from '../templates/index.ts';
+import type { Cell } from '../solo/cells.ts';
 import { chordInKey, type BackingKey, type DegreeChord } from './degree.ts';
 import { chordSpellings } from './fittingNotes.ts';
 import type { BackingBar, BackingTrack } from './track.ts';
@@ -21,6 +22,8 @@ export interface PhraseContent {
   readonly cells: readonly RhythmCell[];
   readonly moves: MoveCounts;
   readonly widest: number;
+  /** A saxophone's riffs and closes in lengths the student reads (`riffTrade.ts`). */
+  readonly riffs?: readonly Cell[];
 }
 
 export interface PhraseNote {

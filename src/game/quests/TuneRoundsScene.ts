@@ -1,4 +1,5 @@
 import { AILMENT_RULES, helpRound } from '../../core/ailment/ailment';
+import { shareMark } from '../../core/band/evening';
 import { askedRound, PERSUADE_RULES } from '../../core/band/persuade';
 import type { Chart } from '../../core/chart';
 import type { CharacterId, DayString } from '../../core/contracts';
@@ -8,6 +9,7 @@ import { DEFAULT_DURATION_HELP } from '../../core/layout/durationHelp';
 import { gapSlots } from '../../core/layout/gapSlots';
 import { afterStepMiss, afterStepRound, rowToward, stepNow, stepsToTry, type StepRow } from '../../core/learn/rowQuest';
 import type { BarSpan } from '../../core/phrases';
+import type { VoiceInstrument } from '../../core/sound/sceneVoices';
 import { roundAnswers, type Round as KeptRound } from '../../core/progression/roundLog';
 import { displayText } from '../../core/text/language';
 import { t, type StringKey } from '../../core/text/strings';
@@ -17,9 +19,10 @@ import { contextOf } from '../context';
 import { tunePieces } from '../pieceList';
 import { watchKeyBash } from '../practice/bashDoor';
 import { ListenAlong } from '../practice/ListenAlong';
+import { musicianKeys } from '../band/musicianKeys';
 import type { PlaySession } from '../practice/PlaySession';
 import { isLeaving, startScene } from '../scenes';
-import { ailmentPicture, type AskPicture } from '../ui/pixel/ailmentArt';
+import { ailmentPicture, isBandPicture, type AskPicture } from '../ui/pixel/ailmentArt';
 import type { Bitmap } from '../ui/pixel/bitmap';
 import { ICONS } from '../ui/pixel/iconArt';
 import { C } from '../ui/pixel/palette';
@@ -43,12 +46,12 @@ const REMIND = { afterMs: 8000, times: 2 } as const;
 const STEP_CELL = { w: 16, h: 16 };
 
 /**
- * A character asks for the rounds: one who is unwell (ft_1_73), or with `band`, a tune's id, a musician who asks for a beat under
- * that tune (ft_1_83). Who, its own picture of it, how many counted rounds helped so far, on which day, and the place to go back to;
- * `wish`, the colour it asks a tune in, where its need leaves that open.
+ * A character asks for the rounds: one who is unwell (ft_1_73), or with `band`, a tune's id, a musician who asks for its own rounds,
+ * a beat under that tune, a call to find by ear or the tune played softly (ft_1_83). Who, its own picture of it, how many counted rounds helped so far, on which day, and the place to go back to;
+ * `wish`, the colour it asks a tune in, where its need leaves that open; `pleasure`, it is well and asks for the pleasure of it (ft_1_73.AC11).
  */
 export interface AskData {
-  readonly ask: { readonly character: CharacterId; readonly picture: AskPicture; readonly helped: number; readonly day: DayString; readonly scene: KeriScreen; readonly wish?: number; readonly band?: string };
+  readonly ask: { readonly character: CharacterId; readonly picture: AskPicture; readonly helped: number; readonly day: DayString; readonly scene: KeriScreen; readonly wish?: number; readonly pleasure?: boolean; readonly band?: string };
 }
 
 /** The counted rounds that are enough for who asks. */
@@ -92,14 +95,16 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   private again = false;
   private askedAgain = false;
   protected session: PlaySession | null = null;
-  private listenAlong: ListenAlong | null = null;
+  protected listenAlong: ListenAlong | null = null;
+  /** The musician's instrument `listenAlong` sounds on; null: the piano. */
+  private playedOn: VoiceInstrument | null = null;
   protected phase: 'play' | 'over' = 'play';
   /** How many of the missing notes are back, which had a wrong key first, and what the last wrong key missed at which note; notes by their index on the staff. */
   protected put = 0;
   protected missed = new Set<number>();
   private miss: { readonly mark: MissMark; readonly note: number } | null = null;
   /** The wrong keys of the round, for its pay and the round log. */
-  private wrongKeys = 0;
+  protected wrongKeys = 0;
   /** What sounds now: what is asked, or the whole tune at the end. */
   private sounds: 'asked' | 'whole' = 'asked';
   private pay!: ExercisePay;
@@ -153,9 +158,20 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   protected get emptyPlaces(): boolean {
     return true;
   }
+  /** The musician's instrument that plays what sounds, once whoever opens the scene has fetched it; null: the piano. */
+  protected get voice(): VoiceInstrument | null {
+    return null;
+  }
   /** What sounds is played at so many percent of the tune's own pace. */
   protected get percent(): number {
     return 100;
+  }
+  /** What is asked sounds again this long after a wrong key, unless another comes (ms). */
+  protected get againAfterMissMs(): number {
+    return REMIND.afterMs;
+  }
+  protected get lineBars(): number {
+    return 4;
   }
   /** What the step asks beside its number: the clock. */
   protected get stepSign(): Bitmap | null {
@@ -164,6 +180,10 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   /** Every note asked was played at last. */
   protected get allCame(): boolean {
     return true;
+  }
+  /** A round that counts by a share of its notes: how many came right, told at the end, with how many it takes where that is not a page's share; null where it is all or nothing. */
+  protected get tally(): { readonly of: number; readonly right: number; readonly need?: number } | null {
+    return null;
   }
   /** Where the foot of the end's tick stands, in the staff's own pixels; over the last note's place where not told. */
   protected tickFoot?(): number;
@@ -175,9 +195,23 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   protected get unseen(): number[] {
     return this.missing;
   }
+  /** Nothing may sound that would tell the notes asked now, as those played from memory. */
+  protected get silent(): boolean {
+    return false;
+  }
+  /** While nothing may sound, the ear's button begins the round again from what is read, for one who forgot it. */
+  protected readAgain?(): void;
+  /** Whether even a right key played along with what sounds first only ends the listening: where most keys are right it would answer by chance. */
+  protected get listensFirst(): boolean {
+    return false;
+  }
+  /** A key that is no answer now, as a note given: it sounds, and no judge hears of it. */
+  protected isGiven?(midi: number): boolean;
   /** A key about to be judged, and one that was. */
   protected beforeJudged?(event: NoteEvent): void;
   protected afterJudged?(event: NoteEvent): void;
+  /** The notes `lit` of what sounds began or ended just now, by their index in it. */
+  protected sounded?(sounds: 'asked' | 'whole', lit: readonly number[]): void;
   /** What stands under the empty places, and what else the staff shows. */
   protected drawUnder?(layer: Phaser.GameObjects.Container, image: (x: number, y: number, icon: SharpIcon, name: string) => void): void;
 
@@ -191,7 +225,7 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     this.picked = null;
     this.askedAgain = false;
     this.pay = this.exercisePay();
-    this.tunes = transposeTunes(tunePieces(pieces.list()), profiles.learningRecords, profiles.learnSettings);
+    this.tunes = transposeTunes(tunePieces(pieces.all()), profiles.learningRecords, profiles.learnSettings);
     // back from Settings with the character already well, or no tune to play: nothing more to ask here
     if (this.ask?.well || !this.newRound()) {
       this.leave();
@@ -225,11 +259,15 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   private playKey(event: NoteEvent): void {
     if (event.kind === 'on' && event.velocity > 0 && !this.heard) {
       this.heard = true;
-      if (!this.isRight(event.midi)) {
+      if (this.listensFirst || !this.isRight(event.midi)) {
         this.stopSound(event.midi);
         this.remind();
         return;
       }
+    }
+    if (this.isGiven?.(event.midi)) {
+      if (event.kind === 'on' && event.velocity > 0) this.keyHeard(event.midi);
+      return;
     }
     this.beforeJudged?.(event);
     this.toJudge?.(event);
@@ -241,8 +279,8 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     return this.ask?.wish;
   }
 
-  /** The band's tune a musician asks the beat of, and how many rounds of it were counted; null for any other rounds. */
-  protected get askedBeat(): { readonly tune: string; readonly rounds: number } | null {
+  /** The band's tune of the musician who asks, and how many of its rounds were counted; null for any other rounds. */
+  protected get askedBand(): { readonly tune: string; readonly rounds: number } | null {
     return this.ask?.band === undefined ? null : { tune: this.ask.band, rounds: this.ask.rounds };
   }
 
@@ -292,7 +330,7 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     this.miss = null;
     this.wrongKeys = 0;
     this.ended = null;
-    this.startedMs = performance.now();
+    this.startedMs = this.playNow();
     this.heardTimes = 0;
     this.slipped = new Set();
     this.showRound();
@@ -309,10 +347,10 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   }
 
   /** Nothing sounds and no key comes: what is asked again, a few times. */
-  private remind(): void {
-    if (this.phase !== 'play' || this.reminded >= REMIND.times) return;
+  private remind(afterMs: number = REMIND.afterMs): void {
+    if (this.phase !== 'play' || this.silent || this.reminded >= REMIND.times) return;
     this.reminded += 1;
-    this.hearSoon(REMIND.afterMs);
+    this.hearSoon(afterMs);
   }
 
   /** A key for the note asked now: the right one writes it; a wrong one stands in its place with the sign of what it missed. */
@@ -328,10 +366,14 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
       this.miss = this.inTime ? null : mark && { mark, note };
       this.keepMiss(before);
     }
-    if (this.inTime) return;
-    this.stopSound(event.midi);
+    if (!this.inTime) this.keyHeard(event.midi, event.verdict === 'correct' ? undefined : this.againAfterMissMs);
+  }
+
+  /** A key ends what sounds, and what is asked sounds again after a while. */
+  private keyHeard(midi: number, againAfterMs?: number): void {
+    this.stopSound(midi);
     this.reminded = 0;
-    this.remind();
+    this.remind(againAfterMs);
   }
 
   /** A note went wrong in a round that counted `before`: if it does not now, leaving the round does not save the row. */
@@ -401,7 +443,7 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   private logRound(end: { readonly counted: boolean; readonly xp?: number; readonly left?: true }): void {
     void contextOf(this).profiles.logRound({
       kind: this.kind.pay, step: this.step.id, piece: this.round.piece, asked: this.what, ...this.answers(), wrong: this.wrongKeys,
-      ms: Math.round(performance.now() - this.startedMs), ...(this.heardTimes > 1 ? { heard: this.heardTimes - 1 } : {}), ...(this.ask ? { by: this.ask.character } : {}), ...end,
+      ms: Math.round(this.playNow() - this.startedMs), ...(this.heardTimes > 1 ? { heard: this.heardTimes - 1 } : {}), ...(this.ask ? { by: this.ask.character } : {}), ...end,
     });
   }
 
@@ -416,7 +458,7 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
       const world = await profiles.worldOf(player);
       // a save that cannot be read is never written over
       if (!world) return;
-      const next = ask.picture === 'net' ? askedRound(world, ask.character, ask.day) : helpRound(world, ask.character, counted, ask.day, ask.picture);
+      const next = isBandPicture(ask.picture) ? askedRound(world, ask.character, ask.day) : helpRound(world, ask.character, counted, ask.day, ask.picture);
       await this.watchSave(`world:${player}`, profiles.saveWorld(player, next));
     };
     this.keeping = this.keeping.then(keep);
@@ -430,11 +472,15 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
 
   /** What is asked, or the whole tune, from its first bar. */
   private playLine(which: 'asked' | 'whole'): void {
-    const { piano, clock } = contextOf(this).audio;
+    const { piano, musicians, clock } = contextOf(this).audio;
     this.sounds = which;
-    if (which === 'asked') this.heardTimes += 1;
     this.hearAgain?.remove();
-    this.listenAlong ??= new ListenAlong(piano, clock);
+    // the piano speaks for an instrument whose recordings have not come yet
+    const on = this.voice !== null && musicians.has(this.voice) ? this.voice : null;
+    if (which === 'asked') this.heardTimes += 1;
+    if (this.playedOn !== on) this.listenAlong = null;
+    this.playedOn = on;
+    this.listenAlong ??= new ListenAlong(on === null ? piano : musicianKeys(musicians, on), clock);
     this.listenAlong.start(this.chartOf(which), this.percent, () => { this.heard = true; this.stopSound(); this.remind(); });
     this.redraw();
   }
@@ -449,7 +495,9 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   /** The notes light up where they stand as they sound. */
   override update(): void {
     const lit = this.listenAlong?.changed();
-    if (lit) this.session?.staffView?.setCursor(lit.length > 0 ? lit.map((i) => this.placeOf(this.sounds, i)) : null);
+    if (!lit) return;
+    this.session?.staffView?.setCursor(lit.length > 0 ? lit.map((i) => this.placeOf(this.sounds, i)) : null);
+    this.sounded?.(this.sounds, lit);
   }
 
   protected draw(): void {
@@ -459,15 +507,17 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     this.drawCount();
     const { scale } = this.px;
     const { staffGap, noteNaming, barNumberSettings, durationHelp, chordLabels } = contextOf(this).profiles;
-    // four bars to a line, so lines stand one over the other, bar under bar
+    // as many bars to every line, so lines stand one over the other, bar under bar
     session.drawStaff({ top: this.mainTop + STAFF_TOP * scale, width: this.scale.width, height: Math.max(1, (this.mainRows - STAFF_TOP - 2) * scale) }, {
-      staffSettings: { lines: 'all', barsPerLine: 4 }, staffGap, noteNaming, barNumberSettings, chordLabels, aligned: true,
+      staffSettings: { lines: 'all', barsPerLine: this.lineBars }, staffGap, noteNaming, barNumberSettings, chordLabels, aligned: true,
       // a helper drawn where a note is missing would tell it
       durationHelp: missing.length > 0 && this.emptyPlaces ? DEFAULT_DURATION_HELP : durationHelp,
     });
     const view = session.staffView;
-    view?.setHidden(this.unseen);
-    view?.setCursor(this.emptyPlaces || this.listening ? null : this.askedNow);
+    const { unseen } = this, read = this.askedNow.filter((i) => !unseen.includes(i));
+    view?.setHidden(unseen);
+    // an empty place has its own mark
+    view?.setCursor(read.length === 0 || this.listening ? null : read);
     this.listenAlong?.relight();
     this.drawMarks(this.overStaff().setName('roundMarks'));
   }
@@ -481,19 +531,22 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     // a step that comes back says so, or it would look like steps lost
     const back = this.again ? [TOOL_ICONS.repeat, ' '] : [];
     const step = ask
-      ? this.markLine(width / 2 - 24, COUNT_Y, [{ fine: ailmentPicture(ask.picture, ask.well) }, ...sign])
+      ? this.markLine(width / 2 - 24, COUNT_Y, [{ fine: ailmentPicture(ask.picture, ask.well || ask.pleasure) }, ...sign])
       : this.markLine(width / 2 - 24, COUNT_Y, [...back, TOOL_ICONS.steps, displayText(t('sight.count', { n: steps.indexOf(this.step) + 1, of: steps.length })), ...sign], C.white);
     const row = ask ? slipRow(ask.rounds, roundsAsked(ask), TICK) : slipRow(this.ended?.row ?? (this.again ? 0 : rowToward(this.progress, this.step.id)), this.again ? 1 : need(), TICK);
     const x = step.x + step.width + 6;
     this.root.add(new SharpImage(this, x, COUNT_Y, row, new Map(), this.root.scaleX).setName('questRow'));
-    if (this.ended && this.ended.xp > 0) {
-      const paid = [displayText(t('sight.xp', { xp: this.ended.xp })), ...this.ended.rose];
+    this.takeTop(x, row.width);
+    const { ended, tally } = this;
+    if (ended && (ended.xp > 0 || tally)) {
+      const came = tally ? [displayText(shareMark(tally.right, tally.of, this.counts(), tally.need)), ...(ended.xp > 0 ? ['  '] : [])] : [];
+      const paid = [...came, ...(ended.xp > 0 ? [displayText(t('sight.xp', { xp: ended.xp }))] : []), ...ended.rose];
       this.markLine(x + row.width + 10 + this.markWidth(paid) / 2, COUNT_Y, paid, C.white);
     }
   }
 
   /** What is asked sounds, or is about to. */
-  private get listening(): boolean {
+  protected get listening(): boolean {
     return !this.heard || this.listenAlong?.isPlaying === true;
   }
 
@@ -534,10 +587,16 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
       menu: { items: () => all.map((step, i) => ({ label: String(i + 1), active: step === this.step, tooltip: t('transpose.stepTip'), onPick: () => pick(step) })), cell: STEP_CELL, columns: all.length },
     };
     const label = t(listening ? 'slip.stop' : over ? this.kind.whole : this.kind.asked);
-    const listen: ToolbarItem = { label: displayText(label), icon: listening ? TOOL_ICONS.stop : ICONS.ear, iconOnly: true, tooltip: label, disabled: this.inTime, onClick: () => (listening ? this.stopSound() : this.playLine(over ? 'whole' : 'asked')) };
+    const listen: ToolbarItem = { label: displayText(label), icon: listening ? TOOL_ICONS.stop : ICONS.ear, iconOnly: true, tooltip: label, disabled: this.inTime || (this.silent && !over && !this.readAgain), onClick: () => this.listenPressed(over) };
     const next: ToolbarItem = { label: displayText(t('slip.next')), icon: TOOL_ICONS.skip, iconOnly: true, tooltip: t('slip.next'), disabled: !over, main: true, onClick: () => this.next() };
     // a character asks at the student's own step
     return this.ask ? [listen, next] : [steps, listen, next];
+  }
+
+  private listenPressed(over: boolean): void {
+    if (this.listenAlong?.isPlaying) return this.stopSound();
+    if (this.silent && !over) this.readAgain?.();
+    this.playLine(over ? 'whole' : 'asked');
   }
 
   /** Back to the stand; or, once the help is kept, to the character who asked. */

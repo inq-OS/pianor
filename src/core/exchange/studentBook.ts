@@ -9,6 +9,7 @@ import { wellPlayDays } from '../curriculum/fromLog';
 import type { WorldState } from '../island/worldState';
 import { pairsForPlay, type Pair } from '../phrases';
 import type { PracticeLog } from '../progression/practiceLog';
+import { songIdOfChart } from '../song/chartId';
 import { answerable } from './exchangePlay';
 import { pairBook, type BookPair } from './pairBook';
 
@@ -18,6 +19,13 @@ export interface StudentBook {
 }
 
 const EMPTY_WORLD: WorldState = { flags: [], items: [], met: {}, teacherVisits: [] };
+
+/** The notes of a pair's bars, wherever in a piece they stand. */
+function musicOf({ pair: { question, answer }, chart }: { readonly pair: Pair; readonly chart: Chart }): string {
+  const from = chart.bars[question.bars.from]!.startTick;
+  const inPair = (bar: number) => [question, answer].some((half) => bar >= half.bars.from && bar <= half.bars.to);
+  return chart.notes.filter((n) => inPair(n.bar)).map((n) => `${n.tick - from}:${n.dur}:${n.midi}`).join(' ');
+}
 
 export function studentBook(input: {
   learning: Readonly<Record<PieceId, { readonly learnedAt?: string }>>;
@@ -38,10 +46,13 @@ export function studentBook(input: {
     if (new Set(days).size >= 2) wellOn[id] = days;
   }
   const pieceIds = new Set([...Object.keys(learnedOn), ...Object.keys(wellOn), ...Object.values(world.met).flatMap((m) => m.taught), ...Object.keys(world.pairs ?? {}).map((id) => id.split('@')[0]!)]);
-  const pairs = [...pieceIds].flatMap((id) => {
+  const found = [...pieceIds].flatMap((id) => {
     const chart = input.chartOf(id);
     return chart ? pairsForPlay(chart, id).map((pair) => ({ pair, chart })) : [];
   });
+  // a whole song holds its pieces' pairs again: only those that cross from one piece to the next are its own
+  const inPieces = new Set(found.filter(({ pair }) => songIdOfChart(pair.piece) === null).map(musicOf));
+  const pairs = found.filter((p) => songIdOfChart(p.pair.piece) === null || !inPieces.has(musicOf(p)));
   return { pairs, book: pairBook({ pairs: pairs.map((p) => p.pair), learnedOn, world, wellOn }) };
 }
 

@@ -1,9 +1,9 @@
 import type { Chart } from '../core/chart';
 import type { StepRow } from '../core/learn/rowQuest';
-import { colourName, MODE_STEPS, MODE_RULES, modeCounts, modeMiss, modePage, nextModeRound, type ChosenMode, type ModeStep, type ModeStepId } from '../core/mode';
+import { colourFor, colourName, MODE_STEPS, MODE_RULES, modeCounts, modeMiss, modePage, nextModeRound, type ChosenMode, type ModeStep, type ModeStepId } from '../core/mode';
 import { Random } from '../core/random';
 import type { RoundFor, TransposeTune } from '../core/transpose';
-import { MODE_ARGS } from '../core/variation';
+import { MODE_COLOURS } from '../core/variation';
 import { contextOf } from './context';
 import { MARK, STAFF_TOP } from './quests/FourBarsScene';
 import type { TrainerKind } from './quests/TuneRoundsScene';
@@ -40,7 +40,7 @@ export class ModeScene extends TwoLineRoundsScene<ModeStepId, ModeStep, ChosenMo
 
   protected makeRound(tunes: readonly TransposeTune[], who: RoundFor, step: ModeStep, seed: string): ChosenMode | null {
     const { wish } = this;
-    const colours = wish === undefined ? new Random(`colour#${seed}`).shuffle(MODE_ARGS) : [wish];
+    const colours = wish === undefined ? new Random(`colour#${seed}`).shuffle(step.pair.map((m) => MODE_COLOURS[m])) : [colourFor(step, wish)];
     for (const to of colours) {
       const round = nextModeRound(tunes, who, step, to, seed);
       if (round) return round;

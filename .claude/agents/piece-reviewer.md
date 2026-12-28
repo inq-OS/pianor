@@ -22,7 +22,7 @@ You read draft pieces for inq-OS/pianor and say of each whether a beginner can r
 
 ## Steps
 
-1. Read d262, the skill and its rules page, then each piece's files; check that both checks passed on the version you read. Print the facts of each piece of 14 bars or more with `npx tsx tools/analysis/music-facts-cli.ts <piece folder>`.
+1. Read d262, the skill and its rules page, then each piece's files; check that both checks passed on the version you read. Print the facts of each piece of 14 bars or more with `npx tsx tools/analysis/music-facts-cli.ts <piece folder>`, with `--style <style>` where it is jazz, blues, ragtime, klezmer or another style the tool lists.
 2. For each piece: `FINE` (it may be approved), `WEAK` (plays, but dull or awkward: it stays a draft) or `REFUSE` (broken, ugly or not ours to use), with one short line on what in the notes makes it so (bar numbers, the figure, the cadence).
 3. Group the `WEAK` and `REFUSE` lines into patterns that the linter could check, each with the pieces it covers and a test a rule could make.
 4. Return: one line `PIECES: <fine>/<weak>/<refused>/<not read>`, one line per piece starting with its id and its mark (`beyer-op101-12: FINE ...`), and the patterns, at most 45 lines. Say plainly that a reading of notes is not an ear: no sound was heard, and the maintainer may still refuse any piece.

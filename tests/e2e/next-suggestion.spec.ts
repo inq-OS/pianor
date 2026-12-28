@@ -219,6 +219,22 @@ test('core_26.AC10 with every step of a plan done the map opens the piece\'s own
 test.describe('on a touch screen', () => {
   test.use({ hasTouch: true });
 
+  test('core_26.AC4 a first tap on it while Kiur speaks closes his line and names the piece', async ({ page }) => {
+    // a stormy evening: on coming back to the room Kiur tells of the ballads in the docks' hut
+    const errors = await toRoom(page, '?device=virtual&learn=1&sky=dusk&now=1998-11-26T18:00:00&wind=3');
+    await leftForDays(page, 'both-hands');
+    await roomAgain(page);
+    const speaks = () => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { talkState: object | null }).talkState !== null);
+    await expect.poll(speaks).toBe(true);
+    await expect.poll(async () => (await nextLabels(page)).length).toBe(1);
+    const label = (await nextLabels(page))[0]!;
+    const at = await buttonPoint(page, 'profile', await sceneButton(page, 'profile', label));
+    await page.touchscreen.tap(at.x, at.y);
+    await expect.poll(() => page.evaluate((l) => (window.__game.scene.getScene('profile').buttons as { options: { label: string }; tooltipShown: string | null }[]).find((b) => b.options.label === l)?.tooltipShown, label)).toBe(label);
+    expect(await speaks()).toBe(false);
+    expectNoErrors(errors);
+  });
+
   test('core_26.AC4 the pointer\'s first tap names the suggested piece, the next opens it', async ({ page }) => {
     const errors = await toRoom(page);
     await leftForDays(page, 'both-hands');

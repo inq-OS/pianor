@@ -11,7 +11,7 @@ import type { CharacterId, PieceId } from '../contracts';
 export type KeyboardChoice = 'ez-220' | 'acoustic';
 
 /**
- * A teaching run is one a teacher's tool starts or governs (learning, a character's teach and tug, the autotrainer, a plan
+ * A teaching run is one a teacher's tool starts or governs (learning, a character's teach and exchange, the autotrainer, a plan
  * node, a check-up); every other play of a piece is standalone and never limited.
  */
 export type RunKind = 'standalone' | 'teaching';
@@ -96,9 +96,6 @@ export function keyLightAvailability(input: AvailabilityInput): KeyLightAvailabi
 /** True when a key may be lit now: the run allows it and the player's one switch is on. */
 export const mayLightKeys = (availability: KeyLightAvailability, playerSwitchOn: boolean): boolean =>
   (availability === 'free' || availability === 'offered') && playerSwitchOn;
-
-/** True when the lighting switch is drawn at all (the settings page row and the practice screen's symbol). */
-export const showsKeyLightSwitch = (availability: KeyLightAvailability): boolean => availability === 'free' || availability === 'offered';
 
 /** The sanctuary's count: wrong presses in one unit (a bar, or the whole piece). */
 export interface SanctuaryCount {

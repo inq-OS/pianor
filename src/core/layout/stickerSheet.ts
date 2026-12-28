@@ -4,7 +4,8 @@
  * each goes, and a line of a known length shows that the page came out at its real size. A page of its own (HTML with an
  * inline picture in millimetres), made from the same colours as the row, so a sticker always matches its bubble. Pure.
  */
-import { LETTERS, noteColour, type ColourSet, type Letter } from '../young/colours';
+import { LETTERS, letterText, noteColour, type ColourSet, type Letter } from '../young/colours';
+import type { NoteNaming } from '../text/noteName';
 import { shapePoints } from './colourRow';
 
 /**
@@ -25,17 +26,17 @@ const hex = (colour: number): string => `#${colour.toString(16).padStart(6, '0')
 const n = (value: number): string => String(Math.round(value * 100) / 100);
 const escaped = (words: string): string => words.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-function dot(letter: Letter, set: ColourSet, letters: boolean, cx: number, cy: number, r: number): string {
+function dot(letter: Letter, set: ColourSet, letters: NoteNaming | null, cx: number, cy: number, r: number): string {
   const { fill, ink, shape } = noteColour(letter, set);
   const points = shapePoints(shape, cx, cy, r).map(([x, y]) => `${n(x)},${n(y)}`).join(' ');
-  const word = letters ? `<text x="${n(cx)}" y="${n(cy + r * 0.36)}" font-size="${n(r)}" fill="${hex(ink)}">${letter}</text>` : '';
+  const word = letters ? `<text x="${n(cx)}" y="${n(cy + r * 0.36)}" font-size="${n(r)}" fill="${hex(ink)}">${letterText(letter, letters)}</text>` : '';
   return `<polygon points="${points}" fill="${hex(fill)}" stroke="#1e1b2e" stroke-width="0.3"/>${word}`;
 }
 
 /** The letters of the sheet in order: every octave from C to B, then the piano's highest C. */
 export const stickerLetters = (): Letter[] => [...Array.from({ length: STICKER_SHEET.octaves }, () => LETTERS).flat(), 'C'];
 
-function stickers(set: ColourSet, letters: boolean): string {
+function stickers(set: ColourSet, letters: NoteNaming | null): string {
   const { sticker: s, dot: r } = STICKER_SHEET;
   const cells = stickerLetters().map((letter, i) => {
     const x = (i % LETTERS.length) * s;
@@ -47,7 +48,7 @@ function stickers(set: ColourSet, letters: boolean): string {
 }
 
 /** One octave of keys with each white key's dot on it. */
-function octave(set: ColourSet, letters: boolean): string {
+function octave(set: ColourSet, letters: NoteNaming | null): string {
   const { width: w, height: h, black } = STICKER_SHEET.key;
   const whites = LETTERS.map((letter, i) => `<rect x="${i * w}" y="0" width="${w}" height="${h}" fill="#ffffff" stroke="#1e1b2e" stroke-width="0.4"/>${dot(letter, set, letters, (i + 0.5) * w, h - 9, w * 0.38)}`);
   const blacks = [1, 2, 4, 5, 6].map((i) => `<rect x="${n(i * w - w * 0.3)}" y="0" width="${n(w * 0.6)}" height="${black}" fill="#1e1b2e"/>`);
@@ -57,8 +58,8 @@ function octave(set: ColourSet, letters: boolean): string {
 const picture = (width: number, height: number, inside: string): string =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="${width + 1}mm" height="${height + 1}mm" viewBox="-0.5 -0.5 ${width + 1} ${height + 1}" font-family="sans-serif" font-weight="bold" text-anchor="middle">${inside}</svg>`;
 
-/** The whole page, ready to print. */
-export function stickerSheet(look: { set: ColourSet; letters: boolean; language: string }, words: StickerWords): string {
+/** The whole page, ready to print; `letters` is how the player reads the letters (d087), null for stickers with none. */
+export function stickerSheet(look: { set: ColourSet; letters: NoteNaming | null; language: string }, words: StickerWords): string {
   const { ruler } = STICKER_SHEET;
   const line = picture(ruler, 4, `<path d="M0 0V4M0 2H${ruler}M${ruler} 0V4" fill="none" stroke="#1e1b2e" stroke-width="0.4"/>`);
   return `<!doctype html><html lang="${escaped(look.language)}"><head><meta charset="utf-8"><title>${escaped(words.title)}</title><style>

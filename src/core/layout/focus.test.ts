@@ -65,8 +65,8 @@ describe('keyboard focus', () => {
 describe('keyboard focus over a picture (the room)', () => {
   // the room's things by their centres: the corners' Back, backpack and gear on top, the shield on the wall, Kiur on the bed,
   // the piano, the easel, the telephone and the door, at their places in no rows
-  const at = (x: number, y: number): FocusRect => ({ x: x - 5, y: y - 5, width: 10, height: 10 });
-  const room = { back: at(15, 10), backpack: at(281, 10), gear: at(305, 10), shield: at(177, 35), kiur: at(40, 75), piano: at(156, 82), easel: at(209, 77), phone: at(283, 54), door: at(305, 70) };
+  const at = (x: number, y: number, corner = false): FocusRect => ({ x: x - 5, y: y - 5, width: 10, height: 10, corner });
+  const room = { back: at(15, 10, true), backpack: at(262, 10, true), gear: at(305, 10, true), shield: at(177, 35), kiur: at(40, 75), piano: at(156, 82), easel: at(209, 77), phone: at(283, 54), door: at(305, 70) };
   const names = Object.keys(room) as (keyof typeof room)[];
   const rects = names.map((n) => room[n]);
   const walk = (from: keyof typeof room, move: 'left' | 'right', steps: number) => {
@@ -87,8 +87,34 @@ describe('keyboard focus over a picture (the room)', () => {
     expect(walk('door', 'left', 5)).toEqual(['phone', 'easel', 'shield', 'piano', 'kiur']);
   });
 
+  it('ft_Y_13.AC1 a corner comes only when nothing else lies that way, and from one corner the next is reached along the top', () => {
+    const up = (from: keyof typeof room) => names[moveFocus(rects, names.indexOf(from), 'up', true, FOCUS_LAYOUT.picture)];
+    expect(up('door')).toBe('phone');
+    expect(up('phone')).toBe('backpack');
+    expect(up('easel')).toBe('shield');
+    expect(walk('backpack', 'right', 1)).toEqual(['gear']);
+  });
+
   it('ft_Y_13.AC1 a grid keeps its rows: Right stays on the row even with a nearer button on the next', () => {
     expect(moveFocus(grid, 0, 'right', true, FOCUS_LAYOUT.grid)).toBe(1);
     expect(moveFocus(grid, 2, 'up', true, FOCUS_LAYOUT.picture)).toBe(0);
+  });
+});
+
+describe('keyboard focus down a list with signs in the corners (the main menu)', () => {
+  const box = (x: number, y: number, corner = false): FocusRect => ({ x: x - 5, y: y - 5, width: 10, height: 10, corner });
+  const menu = { door: box(15, 10, true), first: box(74, 85), second: box(74, 96), plus: box(74, 107), gear: box(305, 10, true), piano: box(301, 27, true) };
+  const names = Object.keys(menu) as (keyof typeof menu)[];
+  const to = (from: keyof typeof menu, move: 'up' | 'down' | 'left' | 'right') => names[moveFocus(names.map((n) => menu[n]), names.indexOf(from), move, true, FOCUS_LAYOUT.list)];
+
+  it('ft_Y_13.AC1 Up from the first line and Down from the last go round the list, never to the door that leaves', () => {
+    expect([to('first', 'up'), to('plus', 'down'), to('first', 'down')]).toEqual(['plus', 'first', 'second']);
+  });
+
+  it('ft_Y_13.AC1 the corners are reached by Left and Right, and lead back to the list', () => {
+    expect(to('first', 'left')).toBe('door');
+    expect(['gear', 'piano']).toContain(to('first', 'right'));
+    expect(to('gear', 'down')).toBe('piano');
+    expect(['first', 'second', 'plus']).toContain(to('piano', 'left'));
   });
 });

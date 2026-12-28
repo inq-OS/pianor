@@ -1,7 +1,8 @@
 // Covers ft_0_17.AC2 (a wrong press costs a life and gives a reason), ft_0_17.AC3 (three lives; the third loss ends the round; XP kept).
+import { TRAINER_LIVES } from './lives';
 import { describe, expect, it } from 'vitest';
 import { Random } from '../random';
-import { NOTE_TRAINER_CHORD_WINDOW_MS, NOTE_TRAINER_LIVES, createDrillRound, createRound, noteWorth, pickTarget, pressKey, tellLost } from './noteTrainer';
+import { NOTE_ROUND_RULES, createDrillRound, createRound, giveKey, noteWorth, pickTarget, pressKey, tellLost } from './noteTrainer';
 import { NOTE_RULES } from './noteDrill';
 
 const RANGE = { low: 60, high: 72 };
@@ -9,7 +10,7 @@ const RANGE = { low: 60, high: 72 };
 describe('note-name trainer rules', () => {
   it('starts with three lives, no XP and a target inside the range', () => {
     const round = createRound(RANGE, 'seed-1');
-    expect(NOTE_TRAINER_LIVES).toBe(3);
+    expect(TRAINER_LIVES.note).toBe(3);
     expect(round.lives).toBe(3);
     expect(round.xp).toBe(0);
     expect(round.over).toBe(false);
@@ -97,7 +98,7 @@ describe('a slipped chord is one press (ft_0_17.AC8)', () => {
     const round = createRound(RANGE, 'chord-1');
     const first = pressKey(round, wrongOf(round.target), 1000);
     expect(first.verdict).toBe('wrong');
-    const second = pressKey(first.round, round.target, 1000 + NOTE_TRAINER_CHORD_WINDOW_MS);
+    const second = pressKey(first.round, round.target, 1000 + NOTE_ROUND_RULES.togetherMs);
     expect(second.verdict).toBe('correct');
     expect(second.round.lives).toBe(3);
     expect(second.round.xp).toBe(1);
@@ -146,7 +147,7 @@ describe('a slipped chord is one press (ft_0_17.AC8)', () => {
     const told: string[] = [];
     const round = createRound(RANGE, 'pay-3', (_key, { how }) => { told.push(how); return 1; });
     const first = pressKey(round, wrongOf(round.target), 5000);
-    expect(pressKey(first.round, round.target, 5000 + NOTE_TRAINER_CHORD_WINDOW_MS).earned).toBe(1);
+    expect(pressKey(first.round, round.target, 5000 + NOTE_ROUND_RULES.togetherMs).earned).toBe(1);
     expect(told).toEqual(['right']);
   });
 
@@ -158,6 +159,13 @@ describe('a slipped chord is one press (ft_0_17.AC8)', () => {
     const wrong = pressKey(right.round, wrongOf(right.round.target));
     expect(wrong.firstTry).toBe(false);
     expect(pressKey(wrong.round, right.round.target).firstTry).toBe(false);
+  });
+
+  it('ft_0_17.AC8: two keys at one moment are one press, though the clock read them a little out of order', () => {
+    const round = createRound({ low: 60, high: 60 }, 'chord-3');
+    const first = pressKey(round, 61, 1000);
+    expect(pressKey(first.round, 62, 994).verdict).toBe('joined');
+    expect(pressKey(first.round, 60, 994).verdict).toBe('correct');
   });
 
   it('ft_0_17.AC8: two wrong keys together cost one life', () => {
@@ -179,7 +187,7 @@ describe('a slipped chord is one press (ft_0_17.AC8)', () => {
   it('ft_0_17.AC8: a key after the window is a press of its own', () => {
     const round = createRound({ low: 60, high: 60 }, 'chord-4');
     const first = pressKey(round, 62, 0);
-    const second = pressKey(first.round, 64, NOTE_TRAINER_CHORD_WINDOW_MS + 1);
+    const second = pressKey(first.round, 64, NOTE_ROUND_RULES.togetherMs + 1);
     expect(second.verdict).toBe('wrong');
     expect(second.round.lives).toBe(1);
   });
@@ -263,7 +271,7 @@ describe('white keys only (ft_0_17.AC10)', () => {
     expect(round.target).toBe(60);
     const wrong = pressKey(round, 61);
     expect(wrong.verdict).toBe('wrong');
-    expect(wrong.round.lives).toBe(NOTE_TRAINER_LIVES);
+    expect(wrong.round.lives).toBe(TRAINER_LIVES.note);
     round = pressKey(wrong.round, 60).round;
     expect(round.target).toBe(62);
     expect(round.drill!.queue).toEqual([62, 64, 65, 60, 67]);
@@ -289,5 +297,16 @@ describe('white keys only (ft_0_17.AC10)', () => {
     const after = pressKey(pressKey(round, 61, 1000).round, 60, 1010);
     expect(after.firstTry).toBe(true);
     expect(after.round.drill!.queue).toEqual([62]);
+  });
+});
+
+describe('a note whose key was lit (ft_1_61 rule 20)', () => {
+  it('ft_1_61.AC25 is found with no life lost and no XP, and in a drill comes back', () => {
+    const round = giveKey(createRound(RANGE, 'lit'));
+    const result = pressKey(round, round.target);
+    expect(result).toMatchObject({ verdict: 'correct', earned: 0, firstTry: false, round: { lives: 3, xp: 0, found: 1, named: false } });
+    const drill = giveKey(createDrillRound(RANGE, { queue: [60, 62], returns: {} }));
+    expect(pressKey(drill, 60).round.drill!.queue).toContain(60);
+    expect(pressKey(createDrillRound(RANGE, { queue: [60, 62], returns: {} }), 60).round.drill!.queue).not.toContain(60);
   });
 });

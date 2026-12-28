@@ -1,10 +1,10 @@
-// Covers ft_1_07.AC1, ft_1_07.AC2, ft_1_07.AC3, ft_1_07.AC4, ft_1_07.AC6, ft_1_07.AC8, ft_1_07.AC10, ft_1_32.AC25.
+// Covers ft_1_07.AC1, ft_1_07.AC2, ft_1_07.AC3, ft_1_07.AC4, ft_1_07.AC6, ft_1_07.AC8, ft_1_07.AC10, ft_1_32.AC25, ft_1_62.AC13.
 // The main menu (who is playing, and free play), the player's room (the profile screen, with Settings and Quit), the book
 // (song list) and the admin page with its name picker. progress.spec.ts covers the first checks; these tests add the
 // buttons and the paths it did not reach.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { activeScene, addPlayer, adminConfirmed, openAdminPlayer, allMenuTitles, firstMenuTitles, showMenuPageWith, bookTool, buttonPoint, clickButton, clickToolbar, expectNoErrors, lastButton, goToMainMenu, letGameRun, letteredTexts, letteringPainted, menuButton, nameDone, openAdminPage, openGame, openPiece, pickUnderGear, playerName, profileButton, sceneButton, sceneTexts, typeName, waitForScene, leaveRoom } from './helpers';
+import { activeScene, addPlayer, adminConfirmed, openAdminPlayer, allMenuTitles, firstMenuTitles, showMenuPageWith, bookTool, buttonPoint, clickButton, clickToolbar, expectNoErrors, firstPieceOffered, lastButton, lookDone, goToMainMenu, letGameRun, letteredTexts, letteringPainted, menuButton, nameDone, openAdminPage, openCardChoices, openGame, openPiece, pickUnderGear, playerName, profileButton, sceneButton, sceneTexts, typeName, waitForScene, leaveRoom } from './helpers';
 
 /** The main menu: from the piece list, the room's Quit goes there (`goToMainMenu`). */
 const openProfiles = async (page: Page) => {
@@ -45,7 +45,7 @@ test.describe('a new install (ft_1_07.AC1)', () => {
     expect(await toolbarBack()).toBe(false);
     expect(await profileCount(page)).toBe(0);
     await typeName(page, 'ANNA');
-    await waitForScene(page, 'profile');
+    await lookDone(page);
     expect(await playerName(page)).toBe('ANNA');
     expect(await page.evaluate(() => (window.__game.registry.get('context').profiles.profiles as { name: string }[]).map((p) => p.name))).toEqual(['ANNA']);
     // the next start asks nothing: the main menu with that one player
@@ -58,7 +58,7 @@ test.describe('a new install (ft_1_07.AC1)', () => {
 });
 
 test.describe('main menu (ft_1_07.AC2)', () => {
-  test('one written line per player, the active one marked, then the outlined "+" for a new player, the bare piano, the academic hat and the gear with Credits and Admin under it; no heading and no Free play (ft_1_12.AC1)', async ({ page }) => {
+  test('one written line per player, the active one marked, then the outlined "+" for a new player, the keyboard, the academic hat and the gear with Credits and Admin under it; no heading and no Free play (ft_1_12.AC1)', async ({ page }) => {
     const errors = await openGame(page);
     await openProfiles(page);
     const texts = await sceneTexts(page, 'profiles');
@@ -145,7 +145,7 @@ test.describe('main menu (ft_1_07.AC2)', () => {
     expectNoErrors(errors);
   });
 
-  test('the players are written on the scroll in the display lettering, Estonian letters too, each inside its line and under the head; a name it cannot write is sharp', async ({ page }) => {
+  test('the players are written on the scroll in the display lettering, Estonian letters too, each inside its slanted line; a name it cannot write is sharp', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await page.evaluate(async () => {
       const profiles = window.__game.registry.get('context').profiles;
@@ -160,14 +160,13 @@ test.describe('main menu (ft_1_07.AC2)', () => {
       type Text = { lettering?: boolean; sharpText?: boolean; visible: boolean; text: string; x: number; y: number; letterBox: Box };
       type Button = { objects: unknown[]; rect: { x: number; y: number; width: number; height: number } };
       const scene = window.__game.scene.getScene('profiles') as unknown as { root: { list: Text[] }; buttons: Button[] };
-      // the pictures at the sheet's head (the piano, the hat, the gear) are 14 cells tall, a line 13 and as wide as the sheet's lines
-      const head = Math.max(...scene.buttons.filter((b) => b.rect.height === 14).map((b) => b.rect.y + b.rect.height));
-      const lines = scene.buttons.filter((b) => b.rect.height === 13 && b.rect.width === 80);
+      // the sheet's lines are the only buttons 80 cells wide; each slants up to the right by 8 degrees, as its letters do
+      const lines = scene.buttons.filter((b) => b.rect.width === 80), rise = 80 * Math.tan((8 * Math.PI) / 180);
       const foot = Math.max(...lines.map((b) => b.rect.y + b.rect.height));
       return scene.root.list.filter((o) => o.sharpText === true && o.visible).map((o) => {
         const line = lines.find((b) => b.objects.includes(o));
         const ink = { left: o.x + o.letterBox.left, top: o.y + o.letterBox.top, right: o.x + o.letterBox.right, bottom: o.y + o.letterBox.bottom };
-        const inside = line !== undefined && ink.left >= line.rect.x && ink.right <= line.rect.x + line.rect.width && ink.top >= head && ink.bottom <= foot + 2;
+        const inside = line !== undefined && ink.left >= line.rect.x && ink.right <= line.rect.x + line.rect.width && ink.top >= line.rect.y - rise && ink.bottom <= foot + 2;
         return { text: o.text, lettered: o.lettering === true, inside };
       });
     });
@@ -429,7 +428,7 @@ test.describe('admin page (ft_1_07.AC6, AC15)', () => {
     await page.keyboard.type('mari--liis');
     await expect.poll(() => sceneTexts(page, 'name')).toContain('MARI-LIIS');
     await page.keyboard.press('Enter');
-    await waitForScene(page, 'profile');
+    await lookDone(page);
     expect(await playerName(page)).toBe('MARI-LIIS');
     await leaveRoom(page);
     await clickButton(page, 'profiles', await profileButton(page, 'New player'));
@@ -437,7 +436,7 @@ test.describe('admin page (ft_1_07.AC6, AC15)', () => {
     await page.keyboard.type(' william ');
     await expect.poll(() => sceneTexts(page, 'name')).toContain('WILLIAM ');
     await page.keyboard.press('Enter');
-    await waitForScene(page, 'profile');
+    await lookDone(page);
     expect(await playerName(page)).toBe('WILLIAM');
     expectNoErrors(errors);
   });
@@ -823,7 +822,7 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     // the more urgent (here: higher priority) piece first, then the other, each with its deadline, priority and expected level
     expect(texts.slice(first, first + 7)).toEqual(['zz-nope', '1 Dec', '9', '-', '94', '-', '-']);
     expect(texts.slice(first + 7, first + 14)).toEqual([expect.stringMatching(/^Au Clair/), '20 Dec', '2', '-', '87', '-', '-']);
-    expect(texts).toEqual(expect.arrayContaining(['due', 'prio', 'level', 'goal', 'trend', 'delta']));
+    expect(texts).toEqual(expect.arrayContaining(['due', 'prio', 'level', 'goal', 'trend', 'gap']));
     // the key of the dots under the list
     expect(texts).toEqual(expect.arrayContaining(['few plays', 'learning', 'learned']));
     await page.screenshot({ path: 'test-results/teacher-list.png' });
@@ -840,8 +839,7 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     await waitForScene(page, 'teacher');
     await clickButton(page, 'teacher', await sceneButton(page, 'teacher', 'Add a piece'));
     await waitForScene(page, 'teacherPiece');
-    // the first piece offered (the toolbar's Back is button 0 or later; the pieces are written in her register, d145)
-    const first = await page.evaluate(() => (window.__game.scene.getScene('teacherPiece').buttons as { options: { look?: string } }[]).findIndex((b) => b.options.look === 'ink'));
+    const first = await firstPieceOffered(page);
     await clickButton(page, 'teacherPiece', first);
     await expect.poll(() => sceneTexts(page, 'teacherPiece')).toContain('Priority (1 to 10)');
     const piece: string = await page.evaluate(() => (window.__game.scene.getScene('teacherPiece') as unknown as { draft: { piece: string } }).draft.piece);
@@ -910,6 +908,47 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     expectNoErrors(errors);
   });
 
+  test("ft_1_62.AC13 Map on her piece page shows that player's piece map, with nothing on it to press, and Back returns to the page with its unsaved change", async ({ page }) => {
+    const errors = await openGame(page);
+    const first: string = await page.evaluate(async () => {
+      const context = window.__game.registry.get('context');
+      const { id, name } = context.profiles.profile as { id: string; name: string };
+      await context.profiles.saveLearnProgress('au-clair-de-la-lune', {
+        step: 9, wholeStreak: 0, recall: false, confirm: false, misses: 0, unsteady: 0, medals: ['gold', 'silver', 'gold', 'gold'], lastDay: '1998-10-05', bpm: [90], stepBars: 1,
+      });
+      // another player is active: the map comes from the first one's save
+      await context.profiles.createPlayer('Second');
+      await context.teacher.lock.check('pianor');
+      for (const scene of window.__game.scene.getScenes(true)) window.__game.scene.stop(scene.scene.key);
+      window.__game.scene.start('teacherPiece', { player: id, piece: 'au-clair-de-la-lune' });
+      return name;
+    });
+    await waitForScene(page, 'teacherPiece');
+    await expect.poll(() => sceneTexts(page, 'teacherPiece')).toContain('Priority (1 to 10)');
+    await clickButton(page, 'teacherPiece', (await sceneButtonsLabelled(page, 'teacherPiece', '+1'))[1]!);
+    const priority = () => page.evaluate(() => (window.__game.scene.getScene('teacherPiece') as unknown as { draft: { priority: number } | null }).draft?.priority);
+    await expect.poll(priority).toBe(6);
+    // her Tempo target and More left open survive the look too
+    const target = () => page.evaluate(() => (window.__game.scene.getScene('teacherPiece') as unknown as { tempoTarget: number | null }).tempoTarget);
+    await expect.poll(target).toBe(100);
+    await clickButton(page, 'teacherPiece', (await sceneButtonsLabelled(page, 'teacherPiece', '-5'))[0]!);
+    await expect.poll(target).toBe(95);
+    await clickButton(page, 'teacherPiece', await sceneButton(page, 'teacherPiece', 'More'));
+    await expect.poll(() => sceneButton(page, 'teacherPiece', 'Less')).toBeGreaterThanOrEqual(0);
+    await clickButton(page, 'teacherPiece', await sceneButton(page, 'teacherPiece', 'Map'));
+    await waitForScene(page, 'pieceMapRead');
+    // the player's own tempo stands under the learned Notes; no stage, quest, legend row or name is a button
+    await expect.poll(async () => (await sceneTexts(page, 'pieceMapRead')).some((text) => /90$/.test(text))).toBe(true);
+    expect(await sceneTexts(page, 'pieceMapRead')).toEqual(expect.arrayContaining(['Notes', first]));
+    expect(await page.evaluate(() => (window.__game.scene.getScene('pieceMapRead') as unknown as { buttons: { options: { label?: string } }[] }).buttons.map((b) => b.options.label))).toEqual(['Back']);
+    await clickToolbar(page, 'back');
+    await waitForScene(page, 'teacherPiece');
+    await expect.poll(priority).toBe(6);
+    await expect.poll(target).toBe(95);
+    expect(await sceneButton(page, 'teacherPiece', 'Less')).toBeGreaterThanOrEqual(0);
+    expectNoErrors(errors);
+  });
+
   test('ft_1_26.AC9 she sets the test days and the time and orders a test for later, each saved in the curriculum at once', async ({ page }) => {
     const errors = await openGame(page);
     await openProfiles(page);
@@ -949,7 +988,7 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     const press = async (label: string) => clickButton(page, 'adminCast', await sceneButton(page, 'adminCast', label));
     const stored = () => page.evaluate(async () => ((await window.__game.registry.get('context').castDefaults.read()) as { cast: unknown }).cast);
     // the table: a row each, with what it is set to for every player
-    await expect.poll(texts).toEqual(expect.arrayContaining(['Character', 'When', 'How often', 'Piece', 'How hard', 'Neediness', 'Oak spirit', 'every day', '50%', '3: 60 80 95%', 'when sent']));
+    await expect.poll(texts).toEqual(expect.arrayContaining(['Character', 'When', 'How often', 'Piece', 'How hard', 'Neediness', 'Oak spirit', 'every day', '50%', '3: ✗2', 'when sent']));
     await page.screenshot({ path: 'test-results/admin-cast-table.png' });
     // a name opens its settings, where it stands and its own pieces over them
     await press('Oak spirit');
@@ -957,7 +996,7 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     await press('Off');
     await press('+1');
     await press('Harder');
-    await expect.poll(texts).toEqual(expect.arrayContaining(['no', '4: 70 90 100%', 'Not saved yet']));
+    await expect.poll(texts).toEqual(expect.arrayContaining(['no', '4: ✗1', 'Not saved yet']));
     // the week's grid (ft_1_50.AC8, AC9): a drag over Monday's first eight hours turns them off, + steps the variance
     await press('Hours');
     await expect.poll(texts).toEqual(expect.arrayContaining(['When Oak spirit comes', 'How often', '±0 min']));
@@ -975,7 +1014,7 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     // Back returns to the table, which shows the change
     await clickToolbar(page, 'back');
     await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('adminCast') as unknown as { showsTable: boolean }).showsTable)).toBe(true);
-    await expect.poll(texts).toEqual(expect.arrayContaining(['off', '4: 70 90 100%']));
+    await expect.poll(texts).toEqual(expect.arrayContaining(['off', '4: ✗1']));
     // something not saved: Back from the table says so first, then leaves without saving
     await press('Oak spirit');
     await press('-1');
@@ -999,7 +1038,7 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     await waitForScene(page, 'teacherCast');
     await expect.poll(() => sceneButton(page, 'teacherCast', 'Oak spirit')).toBeGreaterThan(-1);
     await clickButton(page, 'teacherCast', await sceneButton(page, 'teacherCast', 'Oak spirit'));
-    await expect.poll(() => sceneTexts(page, 'teacherCast')).toEqual(expect.arrayContaining(['no', '4: 70 90 100%']));
+    await expect.poll(() => sceneTexts(page, 'teacherCast')).toEqual(expect.arrayContaining(['no', '4: ✗1']));
     expectNoErrors(errors);
   });
 
@@ -1082,8 +1121,8 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     await expect.poll(() => sceneButton(page, 'teacher', 'Characters')).toBeGreaterThan(-1);
     await clickButton(page, 'teacher', await sceneButton(page, 'teacher', 'Characters'));
     await waitForScene(page, 'teacherCast');
-    // the defaults: on, every day, 50 per cent, its own piece, neediness 3 with the tug's level shares
-    await expect.poll(() => sceneTexts(page, 'teacherCast')).toEqual(expect.arrayContaining(['Comes', 'yes', 'days 7/7, 50%, ±0 min', 'its own', '3: 60 80 95%']));
+    // the defaults: on, every day, 50 per cent, its own piece, neediness 3 with the wrong keys that lose a question
+    await expect.poll(() => sceneTexts(page, 'teacherCast')).toEqual(expect.arrayContaining(['Comes', 'yes', 'days 7/7, 50%, ±0 min', 'its own', '3: ✗2']));
     const saved = () => page.evaluate(async () => {
       const { profiles } = window.__game.registry.get('context');
       return ((await profiles.curriculumOf(profiles.profile.id)) as { cast?: unknown }).cast;
@@ -1097,19 +1136,19 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     await clickToolbar(page, 'back');
     await press('+1');
     // shown on the page, and nothing kept until Save (d286)
-    await expect.poll(() => sceneTexts(page, 'teacherCast')).toEqual(expect.arrayContaining(['no', 'days 6/7, 60%, ±0 min', '4: 70 90 100%', 'Not saved yet']));
+    await expect.poll(() => sceneTexts(page, 'teacherCast')).toEqual(expect.arrayContaining(['no', 'days 6/7, 60%, ±0 min', '4: ✗1', 'Not saved yet']));
     expect(await saved()).toBeUndefined();
     await press('Save');
     await page.screenshot({ path: 'test-results/teacher-cast-character.png' });
     const first = await page.evaluate(() => (window.__game.scene.getScene('teacherCast') as unknown as { chosen: string }).chosen);
     await expect.poll(saved).toEqual({ characters: { [first]: { on: false, weekdays: [1, 2, 3, 4, 5, 6], chance: 0.6, neediness: 4 } } });
     // the wanderer: sent for today
-    await press('Traveler');
+    await press('Sailor');
     await expect.poll(() => sceneTexts(page, 'teacherCast')).toEqual(expect.arrayContaining(['a learned piece', '3: 80%', 'not sent']));
     await press('Send');
     await expect.poll(() => sceneTexts(page, 'teacherCast')).toContain('sent');
     await press('Save');
-    await expect.poll(async () => ((await saved()) as { sent?: { wanderer: string }[] }).sent?.map((s) => s.wanderer)).toEqual(['traveller']);
+    await expect.poll(async () => ((await saved()) as { sent?: { wanderer: string }[] }).sent?.map((s) => s.wanderer)).toEqual(['sailor']);
     await page.screenshot({ path: 'test-results/teacher-cast.png' });
     // Back with something not saved says so first, and leaves without saving on a second press
     await press('+1');
@@ -1117,11 +1156,11 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     await expect.poll(() => sceneTexts(page, 'teacherCast')).toContain('Not saved. Back again leaves without saving.');
     await clickToolbar(page, 'back');
     await waitForScene(page, 'teacher');
-    expect(await saved()).not.toHaveProperty('characters.traveller');
+    expect(await saved()).not.toHaveProperty('characters.sailor');
     expectNoErrors(errors);
   });
 
-  test("ft_1_26.AC8 a curriculum piece has the teacher's hat on its title line in the piece book; the others have none", async ({ page }) => {
+  test("ft_1_26.AC8 a curriculum piece has the teacher's hat on its card's second line in the piece book; the others have none", async ({ page }) => {
     const errors = await openGame(page);
     const title: string = await page.evaluate(async () => {
       const context = window.__game.registry.get('context');
@@ -1134,12 +1173,30 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     const hats = () => page.evaluate((label) => {
       const scene = window.__game.scene.getScene('menu') as unknown as { root: { list: { name: string; x: number; y: number }[] }; buttons: { options: { label: string }; rect: { x: number; y: number; width: number; height: number } }[] };
       const card = scene.buttons.find((b) => b.options.label === label)!.rect;
-      return scene.root.list.filter((o) => o.name === 'curriculumHat').map((o) => (o.x >= card.x + card.width || o.x < card.x) && o.y >= card.y && o.y < card.y + card.height);
+      return scene.root.list.filter((o) => o.name === 'curriculumHat').map((o) => o.y >= card.y + card.height - 1 && o.y < card.y + 2 * card.height);
     }, title);
-    // one hat, on the curriculum piece's title line just past its title (away from the spine), with the days left to its deadline beside it (nothing played yet)
+    // one hat, under the curriculum piece's title line, with the days left to its deadline beside it (nothing played yet)
     await expect.poll(hats).toEqual([true]);
     const days = await page.evaluate(() => (window.__game.scene.getScene('menu') as unknown as { root: { list: { name: string; text?: string }[] } }).root.list.filter((o) => o.name === 'curriculumDays').length);
     expect(days).toBe(1);
+    expectNoErrors(errors);
+  });
+
+  test("ft_1_26.AC8 a long Estonian title is as whole on a curriculum piece's card as on any other", async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'et');
+    const pieces = ['chord-steps', 'maple-dance', 'both-hands'];
+    await page.evaluate(async (ids) => {
+      const { profiles } = window.__game.registry.get('context');
+      await profiles.saveCurriculum(profiles.profile.id, { base: 85, calendar: [], pieces: ids.map((piece) => ({ piece, deadline: '1998-12-20', priority: 5 })) });
+      const menu = window.__game.scene.getScene('menu') as unknown as { bookmark: string; scene: { restart(): void } };
+      menu.bookmark = 'curriculum';
+      menu.scene.restart();
+    }, pieces);
+    await waitForScene(page, 'menu');
+    const hats = () => page.evaluate(() => (window.__game.scene.getScene('menu') as unknown as { root: { list: { name: string }[] } }).root.list.filter((o) => o.name === 'curriculumHat').length);
+    await expect.poll(hats).toBe(pieces.length);
+    const titles = await page.evaluate(() => (window.__game.scene.getScene('menu') as unknown as { pieceButtons: { options: { fitted: { lines: string[] } } }[] }).pieceButtons.map((b) => b.options.fitted.lines.join(' ')));
+    expect(titles.sort()).toEqual(['Akordiastmed', 'Mõlemad käed', 'Vahtratants']);
     expectNoErrors(errors);
   });
 
@@ -1209,6 +1266,7 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     const before = await firstMenuTitles(page);
     const press = async (title: string) => {
       await showMenuPageWith(page, title);
+      await openCardChoices(page, await page.evaluate((t) => window.__game.registry.get('context').pieces.list().find((p: { chart: { title: string } }) => p.chart.title === t).chart.id as string, title));
       const point = await page.evaluate((t) => {
         const menu = window.__game.scene.getScene('menu') as unknown as { pinButtons: Map<string, { screenCenter(): { x: number; y: number } }> };
         const piece = window.__game.registry.get('context').pieces.list().find((p: { chart: { title: string } }) => p.chart.title === t);
@@ -1299,6 +1357,21 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_12.AC11 the press after the pointer drew the tools bookmark out leaves it out also when the page was drawn anew in between', async ({ page }) => {
+    const errors = await openGame(page);
+    const out = () => page.evaluate(() => window.__game.scene.getScene('menu').toolsOut as boolean);
+    const pressHere = async () => { await page.mouse.down(); await page.mouse.up(); };
+    await bookTool(page, 'Songs');
+    await page.evaluate(() => (window.__game.scene.getScene('menu') as unknown as { redraw(): void }).redraw());
+    await letGameRun(page, 2);
+    await pressHere();
+    await letGameRun(page, 5, 300);
+    expect(await out()).toBe(true);
+    await pressHere();
+    await expect.poll(out).toBe(false);
+    expectNoErrors(errors);
+  });
+
   test('ft_1_12.AC11 a press on the tools bookmark that the pointer has just drawn out leaves it out; the next press shuts it', async ({ page }) => {
     const errors = await openGame(page);
     const out = () => page.evaluate(() => window.__game.scene.getScene('menu').toolsOut as boolean);
@@ -1319,6 +1392,15 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     const everyPiece = await shown();
     expect(everyPiece.filter((c) => c === 'Carl Czerny').length).toBeGreaterThan(0);
     await clickButton(page, 'menu', await bookTool(page, 'Composer'));
+    // every choice is on the screen, however many composers there are
+    const cut = await page.evaluate(() => {
+      const menu = window.__game.scene.getScene('menu') as unknown as { composers: string[]; buttons: { labelText: string; rect: { x: number; y: number; width: number; height: number } }[]; px: { width: number; height: number } };
+      const names = new Set(menu.composers.flatMap((c) => [c, c.split(' ').at(-1)!, c.split(' ').slice(-2).join(' ')]));
+      const choices = menu.buttons.filter((b) => names.has(b.labelText));
+      return { all: choices.length >= menu.composers.length, off: choices.filter(({ rect: r }) => r.x < 0 || r.x + r.width > menu.px.width || r.y + r.height > menu.px.height).map((b) => b.labelText) };
+    });
+    expect(cut).toEqual({ all: true, off: [] });
+    await page.screenshot({ path: test.info().outputPath('composers.png') });
     // the choices: every composer (a picture), then the composers by surname, the whole name in the tooltip
     await clickButton(page, 'menu', await lastButton(page, 'menu', 'Czerny'));
     await expect.poll(async () => [...new Set(await shown())]).toEqual(['Carl Czerny']);
@@ -1341,6 +1423,40 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     expect(chip?.label).toBe('Czerny');
     await page.mouse.click(chip!.x, chip!.y);
     await expect.poll(() => shown()).toEqual(everyPiece);
+    expectNoErrors(errors);
+  });
+
+  test('core_05.AC6 the style button in the tools bookmark filters the book to one style, beside the composer, each with its chip', async ({ page }) => {
+    const errors = await openGame(page);
+    await waitForScene(page, 'menu');
+    const shown = () => page.evaluate(() => (window.__game.scene.getScene('menu') as unknown as { shown: { composer?: string; styles?: string[] }[] }).shown.map((p) => ({ composer: p.composer ?? null, styles: p.styles ?? [] })));
+    const every = await shown();
+    await clickButton(page, 'menu', await bookTool(page, 'Style'));
+    await page.screenshot({ path: test.info().outputPath('style-choices.png') });
+    await clickButton(page, 'menu', await lastButton(page, 'menu', 'Classical'));
+    const classical = every.filter((p) => p.styles.includes('classical'));
+    expect(classical.length).toBeGreaterThan(0);
+    await expect.poll(shown).toEqual(classical);
+    // with a composer too: only the pieces of both, and the two chips one under the other inside the left page
+    await clickButton(page, 'menu', await bookTool(page, 'Composer'));
+    await clickButton(page, 'menu', await lastButton(page, 'menu', 'Czerny'));
+    const both = classical.filter((p) => p.composer === 'Carl Czerny');
+    await expect.poll(shown).toEqual(both);
+    await page.screenshot({ path: test.info().outputPath('style-and-composer.png') });
+    type Chip = { labelText: string; rect: { x: number; y: number; width: number }; screenCenter(): { x: number; y: number } };
+    const chips = await page.evaluate(() => {
+      const menu = window.__game.scene.getScene('menu') as unknown as { composerChipButton: Chip; styleChipButton: Chip; px: { width: number } };
+      const canvas = document.querySelector('canvas')!;
+      const r = canvas.getBoundingClientRect();
+      const at = (b: Chip) => { const c = b.screenCenter(); return { label: b.labelText, right: b.rect.x + b.rect.width, y: r.top + (c.y / canvas.height) * r.height, x: r.left + (c.x / canvas.width) * r.width }; };
+      return { composer: at(menu.composerChipButton), style: at(menu.styleChipButton), middle: menu.px.width / 2 };
+    });
+    expect([chips.composer.label, chips.style.label]).toEqual(['Czerny', 'Classical']);
+    expect(chips.style.y).toBeGreaterThan(chips.composer.y);
+    expect(Math.max(chips.style.right, chips.composer.right)).toBeLessThan(chips.middle);
+    // a press on the style's chip takes the style away and keeps the composer
+    await page.mouse.click(chips.style.x, chips.style.y);
+    await expect.poll(shown).toEqual(every.filter((p) => p.composer === 'Carl Czerny'));
     expectNoErrors(errors);
   });
 

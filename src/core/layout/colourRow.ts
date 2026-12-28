@@ -10,6 +10,8 @@ export const ROW_LAYOUT = {
   /** A dot's width over its cell's, and its height at most over the area's. */
   dotOfCell: 0.72,
   dotOfHeight: 0.32,
+  /** The same in a song with two notes at once, whose second bubble hangs under the first (rule 19). */
+  pairOfHeight: 0.22,
 } as const;
 
 export interface RowDotPlace {
@@ -17,6 +19,10 @@ export interface RowDotPlace {
   readonly y: number;
   /** Where the note's stripe ends (rule 16); absent with the stripes off, and for the song's shortest note. */
   readonly end?: number;
+  /** The second bubble of a pair (rule 19): how high its middle is. */
+  readonly under?: number;
+  /** The radius of the bubbles here where they are smaller than the page's: a pair a third apart touches and never covers. */
+  readonly r?: number;
 }
 
 export interface ColourRowLayout {
@@ -26,7 +32,7 @@ export interface ColourRowLayout {
   readonly count: number;
   /** Places of the page's dots, `first` onwards. */
   readonly dots: readonly RowDotPlace[];
-  /** The line the dots sit on, and where the ticks go under them. */
+  /** The line the dots sit on, and where the ticks go under them (under a pair, one bubble lower). */
   readonly lineY: number;
   readonly markY: number;
   readonly left: number;
@@ -71,19 +77,19 @@ export function onLine({ cells, least }: NoteCells, stripes: boolean, left: numb
   return cells.map(({ from, to }) => ({ x: left + from * width + half, ...(stripes && (to - from) > least * 1.01 ? { end: left + to * width - half + r } : {}) }));
 }
 
-/** The page of `dots` that holds `focus` (the awaited dot, or the last one when every dot is played), laid out in `area`; with `stripes` spaced in time, a stripe to each note. */
-export function colourRowLayout(dots: number, focus: number, area: { x: number; y: number; width: number; height: number }, stripes?: Stripes): ColourRowLayout {
+/** The page of `dots` that holds `focus` (the awaited dot, or the last one when every dot is played), laid out in `area`; with `stripes` spaced in time, a stripe to each note; `pairs`: which dots have a second note under them, in a song that has any. */
+export function colourRowLayout(dots: number, focus: number, area: { x: number; y: number; width: number; height: number }, stripes?: Stripes, pairs?: readonly boolean[]): ColourRowLayout {
   const per = ROW_LAYOUT.perPage;
   const { first, count, shown } = rowPage(dots, focus);
   const cell = area.width / Math.min(per, Math.max(1, dots));
   const width = stripes ? area.width : cell * shown;
   const places = noteCells(count, shown, stripes?.beats.slice(first, first + count), stripes?.least);
-  const radius = Math.max(4, Math.min((places.least * width * ROW_LAYOUT.dotOfCell) / 2, (area.height * ROW_LAYOUT.dotOfHeight) / 2));
+  const radius = Math.max(4, Math.min((places.least * width * ROW_LAYOUT.dotOfCell) / 2, (area.height * (pairs ? ROW_LAYOUT.pairOfHeight : ROW_LAYOUT.dotOfHeight)) / 2));
   const left = area.x + (area.width - width) / 2;
   const lineY = area.y + area.height * 0.42;
   return {
     radius, first, count, lineY, markY: lineY + radius * 1.45, left: left + cell * 0.2, right: left + width - cell * 0.2,
-    dots: onLine(places, stripes !== undefined, left, width, radius).map((place) => ({ ...place, y: lineY })),
+    dots: onLine(places, stripes !== undefined, left, width, radius).map((place, i) => ({ ...place, y: lineY, ...(pairs?.[first + i] ? { under: lineY + 2 * radius } : {}) })),
   };
 }
 
@@ -150,27 +156,24 @@ export function fillLevel(points: readonly Point[], fill: number): number {
   return bottom - (bottom - top) * Math.min(1, Math.max(0, fill));
 }
 
-/** The pointer from the awaited bubble down to its key: dash segments [x1, y1, x2, y2], the arrowhead's three corners, a line width. */
+/** The pointer from the awaited bubble down to its key: dash segments [x1, y1, x2, y2] and a line width; the arrowhead stands on the key itself. */
 export interface KeyPointer {
   readonly dashes: readonly (readonly [number, number, number, number])[];
-  readonly head: readonly [number, number, number, number, number, number];
   readonly width: number;
 }
 
-/** Dash and gap lengths, the arrowhead's length (its half width over that) and the line's width, in bubble radii; the pointer starts this far under the bubble's centre. */
-export const KEY_POINTER = { dash: 0.35, gap: 0.25, head: 0.55, headHalf: 0.5, width: 0.12, start: 1.3 } as const;
+/** Dash and gap lengths and the line's width, in bubble radii; the pointer starts this far under the bubble's centre. */
+export const KEY_POINTER = { dash: 0.35, gap: 0.25, width: 0.12, start: 1.3 } as const;
 
 /**
- * Kiur's pointer from the awaited bubble (centre `from`, radius `r`) to the key it asks for, whose top middle is at `to` (ft_1_61
- * rule 9, the on-screen keys shown): a dashed line, then an arrowhead pointing straight down, its tip on `to`, so it reads as
- * "press here" wherever the key is. Null when `to` is not below the bubble.
+ * Kiur's pointer from the awaited bubble (centre `from`, radius `r`) towards the key it asks for (ft_1_61 rule 9, the
+ * on-screen keys shown): a dashed line to `to`, the sheet's foot over the key. The strip of buttons lies between the sheet and the
+ * keys, so the arrowhead is on the key (`KeyboardSwitch.setPointed`), never over a button. Null when `to` is not below the bubble.
  */
 export function keyPointer(from: { x: number; y: number }, r: number, to: { x: number; y: number }): KeyPointer | null {
   const start = { x: from.x, y: from.y + r * KEY_POINTER.start };
-  const head = r * KEY_POINTER.head;
-  const base = { x: to.x, y: to.y - head };
-  const dx = base.x - start.x;
-  const dy = base.y - start.y;
+  const dx = to.x - start.x;
+  const dy = to.y - start.y;
   const line = Math.hypot(dx, dy);
   if (dy <= 0 || line <= 0) return null;
   const ux = dx / line;
@@ -180,8 +183,7 @@ export function keyPointer(from: { x: number; y: number }, r: number, to: { x: n
     const end = Math.min(line, at + r * KEY_POINTER.dash);
     dashes.push([start.x + ux * at, start.y + uy * at, start.x + ux * end, start.y + uy * end]);
   }
-  const half = head * KEY_POINTER.headHalf;
-  return { dashes, head: [to.x, to.y, base.x - half, base.y, base.x + half, base.y], width: Math.max(2, r * KEY_POINTER.width) };
+  return { dashes, width: Math.max(2, r * KEY_POINTER.width) };
 }
 
 /** A page x (the on-screen keys are page elements) as a scene x, for a canvas at `canvas` on the page drawn `sceneWidth` wide. */

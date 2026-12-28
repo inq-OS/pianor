@@ -11,6 +11,8 @@
 | `stones/boulder` | a heap of round lumps in flat bands: on the shore, in the water, dark in a near corner | `middle`, `small`, `big`, `in-water` (wet foot, foam ring), `foreground` (the dark end of the run) | picked |
 | `stones/pebble` | one flat lump of four tones; the shingle is hundreds of them, far to near | `pebble`, `grey`, `brown` (red granite), `cobble`, `foreground` | picked |
 
+**Rocks out in open water** are not boulders: `src/game/ui/pixel/keri/seaRock.ts` (the main menu's sea) paints leaning wedges of dipping beds, more than half of each nearly black, a pale lip only on the lit side, a group leaning one way, a pale shoal and broken foam at the foot.
+
 Wanted as candidates: a flat slab or ledge (atlas `cliff`: mi2-bg-1-058), a stack of shore stones, a mossy stone showing through turf (the knoll). Custom: none (the boulder under the docks' hut is the kit's boulder, placed by `rock()`).
 
 ## Recipe

@@ -17,14 +17,11 @@ describe('the presence simulator (ft_1_25.AC6)', () => {
     expect(run({ seed: 2 })).not.toEqual(days);
   });
 
-  it('shows the threshold, the cool-down after the lost first tug (in clean plays, ft_1_25.AC3), and the boat landing on the deadline', () => {
+  it('shows the threshold and the boat landing on the deadline', () => {
     const days = run();
     const first = days.findIndex((d) => d.where['puuvaim'] !== 'away');
     expect(days[first]!.minutesTotal).toBeGreaterThanOrEqual(puuvaim.meet.practiceMinutes);
-    const meetDay = days.findIndex((d, i) => i >= first && d.minutesToday > 0 && d.where['puuvaim'] !== 'away');
-    const back = days.findIndex((d, i) => i > meetDay && d.where['puuvaim'] !== 'away');
-    expect(days[back]!.clean['puuvaim']).toBeGreaterThanOrEqual(puuvaim.meet.cooldownCleanPlays);
-    for (let i = meetDay + 1; i < back; i++) if (days[i]!.where['puuvaim'] !== 'away') throw new Error(`day ${i}`);
+    expect(days.slice(0, first).every((d) => d.minutesTotal < puuvaim.meet.practiceMinutes || d.where['puuvaim'] === 'away')).toBe(true);
     expect(days[20]!.boat).toBe(1);
     expect(days[21]!.boat).toBeNull();
   });

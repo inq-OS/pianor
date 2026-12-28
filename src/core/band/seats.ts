@@ -70,6 +70,9 @@ export function sittersFor(seats: Seats, job: Job, members: readonly Member[]): 
   return [STUDENT, ...able, ...(students ? [] : [null])];
 }
 
+/** The seats as they are played: with `both` hands the student has the chords beside the tune, and whoever sat on them rests. */
+export const playedSeats = (seats: Seats, both: boolean): Seats => (both && seats.tune === STUDENT ? { ...seats, chords: STUDENT } : seats);
+
 /** The band in the student's room: the tune, who does which job, and whether the student plays the fuller part. */
 export type BandRoom = NonNullable<NonNullable<WorldState['band']>['room']>;
 

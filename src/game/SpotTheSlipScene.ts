@@ -1,4 +1,4 @@
-import { tickToMs, type Chart } from '../core/chart';
+import { playedMs, type Chart } from '../core/chart';
 import type { Bars } from '../core/learn/fourBars';
 import { handChart } from '../core/learn/plan';
 import { afterMiss, type RowProgress } from '../core/learn/rowQuest';
@@ -72,7 +72,7 @@ export class SpotTheSlipScene extends FourBarsScene<SlipStep, SlipRound> {
     // a hidden tab stops the timer below, not the sound
     this.playOut(heard, () => this.openBars());
     this.firstBar?.remove();
-    this.firstBar = this.open ? null : this.time.delayedCall(tickToMs(heard.tempoMap, heard.bars[places[0]!.to]!.endTick, heard.ppq), () => this.openBars());
+    this.firstBar = this.open ? null : this.time.delayedCall(playedMs(heard, heard.bars[places[0]!.to]!.endTick), () => this.openBars());
   }
 
   protected override stopListening(keep?: number): void {

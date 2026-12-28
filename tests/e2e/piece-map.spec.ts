@@ -1,7 +1,7 @@
-// Covers ft_1_32.AC27, ft_1_62.AC4, ft_1_62.AC5, ft_1_62.AC6, ft_1_62.AC7, ft_1_62.AC8, ft_1_62.AC9, ft_1_62.AC10, ft_1_64.AC5, ft_1_64.AC7, ft_1_64.AC8, ft_1_64.AC9, ft_1_64.AC12, ft_1_64.AC13, ft_1_35.AC6, ft_1_68.AC1, ft_1_68.AC2.
+// Covers ft_1_32.AC27, ft_1_62.AC4, ft_1_62.AC5, ft_1_62.AC6, ft_1_62.AC7, ft_1_62.AC8, ft_1_62.AC9, ft_1_62.AC10, ft_1_62.AC11, ft_1_62.AC14, ft_1_64.AC5, ft_1_64.AC7, ft_1_64.AC8, ft_1_64.AC9, ft_1_64.AC12, ft_1_64.AC13, ft_1_64.AC16, ft_1_35.AC6, ft_1_68.AC1, ft_1_68.AC2.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { bookTool, clickButton, clickToolbar, expectNoErrors, goToMainMenu, openGame, openPiece, playWithVirtualPiano, profileButton, sceneButton, sceneTexts, showMenuPageWith, waitForScene } from './helpers';
+import { bookTool, clickButton, clickToolbar, expectNoErrors, goToMainMenu, letGameRun, openGame, openPiece, playWithVirtualPiano, profileButton, sceneButton, sceneTexts, showMenuPageWith, songsButton, waitForScene, wonPrize } from './helpers';
 
 /** From the main menu into the room of the first player, with learning on, as the student comes in. */
 async function toRoom(page: Page) {
@@ -72,6 +72,69 @@ test('ft_1_62.AC6 ft_1_62.AC7 the strip\'s lit gate starts learning and comes ba
   await waitForScene(page, 'pieceMap');
   await clickToolbar(page, 'back');
   await waitForScene(page, 'profile');
+  expectNoErrors(errors);
+});
+
+/** The middle of the word `value` as it is drawn on the map, in page pixels. */
+const wordOnMap = (page: Page, value: string) => page.evaluate((word) => {
+  const { root } = window.__game.scene.getScene('pieceMap') as unknown as { root: { x: number; y: number; scaleX: number; list: { text?: string; x: number; y: number; width: number; height: number; scaleX: number; scaleY: number }[] } };
+  const text = root.list.find((o) => o.text === word);
+  if (!text) throw new Error(`no word ${word} on the map`);
+  const canvas = document.querySelector('canvas')!, rect = canvas.getBoundingClientRect(), k = rect.width / canvas.width;
+  return { x: rect.left + (root.x + (text.x + (text.width * text.scaleX) / 2) * root.scaleX) * k, y: rect.top + (root.y + (text.y + (text.height * text.scaleY) / 2) * root.scaleX) * k };
+}, value);
+
+test('ft_1_62.AC7 the word under a stage opens the stage as its picture does', async ({ page }) => {
+  const errors = await toRoom(page);
+  await page.evaluate(() => {
+    void window.__game.registry.get('context').profiles.holdPiece('little-steps');
+    window.__game.scene.stop('profile');
+    window.__game.scene.start('pieceMap');
+  });
+  await waitForScene(page, 'pieceMap');
+  await expect.poll(() => sceneTexts(page, 'pieceMap')).toEqual(expect.arrayContaining(['Little Steps', 'Notes']));
+  await letGameRun(page, 2);
+  const word = await wordOnMap(page, 'Notes');
+  await page.mouse.click(word.x, word.y);
+  await waitForScene(page, 'practice');
+  expect(await learning(page)).toBe(true);
+  expectNoErrors(errors);
+});
+
+test('ft_1_62.AC11 Back swings the map shut to where it lies tucked, then the room opens', async ({ page }) => {
+  const errors = await toRoom(page);
+  await page.evaluate(() => window.__game.registry.get('context').profiles.holdPiece('little-steps'));
+  /** Opens the map, waits until it lies open and presses Back twice: how far its paper has turned each time the game steps, until the room is there, and whether its strip is there too. */
+  const rolled = async () => {
+    await page.evaluate(() => {
+      for (const key of ['profile', 'pieceMap']) window.__game.scene.stop(key);
+      window.__game.scene.start('pieceMap');
+    });
+    await waitForScene(page, 'pieceMap');
+    await expect.poll(() => sceneButton(page, 'pieceMap', 'Notes')).toBeGreaterThanOrEqual(0);
+    return page.evaluate(() => new Promise<{ turned: number[]; strip: boolean }>((resolve) => {
+      const scene = window.__game.scene.getScene('pieceMap') as unknown as { back(): void; swung: { sheet: { image: { rotation: number } }[] } | null };
+      const paper = scene.swung!.sheet[0]!.image, turned: number[] = [];
+      let done = false;
+      const step = () => {
+        // still opening, or told already: nothing
+        if (done || (turned.length === 0 && paper.rotation !== 0)) return;
+        if (turned.length === 0) { scene.back(); scene.back(); }
+        if (window.__game.scene.getScenes(true).some((s) => s.scene.key === 'profile')) {
+          done = true;
+          const room = window.__game.scene.getScene('profile') as unknown as { buttons: { options: { label: string } }[] };
+          resolve({ turned, strip: room.buttons.some((b) => b.options.label === 'Notes') });
+        } else turned.push(paper.rotation);
+      };
+      window.__game.events.on('step', step);
+    }));
+  };
+  const { turned, strip } = await rolled();
+  expect(turned.length).toBeGreaterThan(2);
+  expect(Math.abs(turned.at(-1)!)).toBeGreaterThan(0.8);
+  expect(turned.map(Math.abs)).toEqual(turned.map(Math.abs).sort((a, b) => a - b));
+  // the room is drawn with its strip from the first moment
+  expect(strip).toBe(true);
   expectNoErrors(errors);
 });
 
@@ -154,11 +217,11 @@ test('ft_1_32.AC27 Kiur\'s Learn book opens the songs; a song\'s piece is learne
   // the songs alone: no new song, no whole-song play
   const texts = await sceneTexts(page, 'songs');
   expect(texts).not.toContain('+ New song');
-  expect(await sceneButton(page, 'songs', 'Play Morning Song')).toBe(-1);
-  await clickButton(page, 'songs', await sceneButton(page, 'songs', 'Morning Song'));
+  expect(await sceneButton(page, 'songs', 'Play Made-up Morning')).toBe(-1);
+  await clickButton(page, 'songs', await songsButton(page, 'Made-up Morning'));
   await waitForScene(page, 'song');
   // the whole song is not a piece: no button learns it; the first piece, the intro, is selected and learns
-  expect(await sceneButton(page, 'song', 'Learn Morning Song')).toBe(-1);
+  expect(await sceneButton(page, 'song', 'Learn Made-up Morning')).toBe(-1);
   expect(await page.evaluate(() => (window.__game.scene.getScene('song') as unknown as { buttons: { options: { label: string } }[] }).buttons
     .filter((b) => b.options.label === 'Learn Intro').length)).toBeGreaterThanOrEqual(1);
   expect(await page.evaluate(() => (window.__game.scene.getScene('song') as unknown as { selected: string | null }).selected)).not.toBeNull();
@@ -191,7 +254,7 @@ test('ft_1_62.AC9 the map\'s swap takes a song\'s piece in hand from its song pa
   await waitForScene(page, 'menu');
   await clickButton(page, 'menu', await bookTool(page, 'Songs'));
   await waitForScene(page, 'songs');
-  await clickButton(page, 'songs', await sceneButton(page, 'songs', 'Morning Song'));
+  await clickButton(page, 'songs', await songsButton(page, 'Made-up Morning'));
   await waitForScene(page, 'song');
   await press(page, 'song', 'Take Intro in hand');
   await waitForScene(page, 'pieceMap');
@@ -331,8 +394,8 @@ test('ft_1_64.AC5 ft_1_64.AC8 the second even whole run wins Pulse: its time sig
   await waitForScene(page, 'practice');
   await playInTime(page, (await pulseKeys(page)).keys, 600);
   await expect.poll(async () => (await pulseProgress(page) as { signature?: string } | undefined)?.signature, { timeout: 10_000 }).toMatch(/gold|silver|bronze/);
-  // the time signature has lifted off the column and grown where it stood; a key goes on to the book
-  await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { playSession: { clef: { scale: number } | null } }).playSession.clef?.scale ?? 0)).toBe(2);
+  // the time signature has lifted off the column and grown in the middle of the sheet; a key goes on to the book
+  await expect.poll(() => wonPrize(page)).toMatchObject({ still: true, onSheet: true, goOn: true });
   // the won moment stays until a key: then the book opens
   await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { learnedGoOn: unknown }).learnedGoOn !== null), { timeout: 10_000 }).toBe(true);
   // the flight can be over within a few frames on a busy machine: the book's signs are noted at every frame, from before the key
@@ -343,7 +406,7 @@ test('ft_1_64.AC5 ft_1_64.AC8 the second even whole run wins Pulse: its time sig
       const scene = window.__game.scene.getScenes(true).find((x) => x.scene.key === 'menu') as unknown as { children: { list: { name: string; list?: { name: string }[] }[] } } | undefined;
       const names = scene?.children.list.flatMap((o) => [o, ...(o.list ?? [])]).map((o) => o.name).filter((n) => n === 'clefFlight' || /^signaturePrize:(gold|silver|bronze)$/.test(n)).join(' ') ?? '';
       if (names !== '' && names !== seen.at(-1)) seen.push(names);
-      requestAnimationFrame(look);
+      window.__game.events.once('poststep', look);
     };
     look();
     window.__virtualDevice!.press(60, 80);
@@ -393,6 +456,35 @@ test('ft_1_35.AC6 the book\'s card shows the metronome mark beside the time sign
   expectNoErrors(errors);
 });
 
+test('ft_1_64.AC16 a Pulse step that gives way for the day leaves its faint time signature beside Notes\' arriving clef', async ({ page }) => {
+  const errors = await toRoom(page);
+  // the first chunk is confirmed in Notes, and its Pulse step has one try left today
+  await page.evaluate(async () => {
+    const { profiles } = window.__game.registry.get('context');
+    profiles.holdPiece('both-hands');
+    const today = new Date();
+    const day = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    const missed = { day, step: 0, kind: 'confirm', firstBar: 0, bpm: 100, spread: 30, drift: 0, stops: 0, counts: false, bars: [40, 40, 40, 40] };
+    await profiles.saveLearnProgress('both-hands', {
+      ...profiles.learnProgressOf('both-hands'), step: 5, lastDay: day, medals: ['gold', 'gold', 'gold', 'gold', 'gold'], stepBars: 1,
+      pulse: { step: 0, streak: 0, streakMedals: [], recall: false, uneven: 0, lastDay: day, units: [], chunks: [], bpm: 100, tests: Array.from({ length: 5 }, () => missed) },
+    });
+    window.__game.scene.stop('profile');
+    window.__game.scene.start('pieceMap');
+  });
+  await waitForScene(page, 'pieceMap');
+  await press(page, 'pieceMap', 'Pulse');
+  await waitForScene(page, 'practice');
+  const { layer, keys } = await pulseKeys(page);
+  expect(layer).toBe('pulse');
+  await playInTime(page, keys, 600, { stretch: (i) => (i % 2 === 0 ? 1.35 : 0.7) });
+  await page.waitForFunction(() => {
+    const { learn, playSession } = window.__game.scene.getScene('practice') as unknown as { learn: { layer?: string } | null; playSession: { gaveWayShown: boolean; signArriving: boolean } | null };
+    return learn?.layer === undefined && playSession?.signArriving === true && playSession.gaveWayShown;
+  }, undefined, { timeout: 10_000 });
+  expectNoErrors(errors);
+});
+
 test('ft_1_64.AC12 ft_1_64.AC13 a chunk confirmed in Notes goes on in Pulse on the same bars and, once even, back to Notes; the map lights Pulse while it is due', async ({ page }) => {
   const errors = await toRoom(page);
   // the first chunk is grown; its confirmation play is next
@@ -418,17 +510,24 @@ test('ft_1_64.AC12 ft_1_64.AC13 a chunk confirmed in Notes goes on in Pulse on t
   await shot('1-notes-chunk');
   await playInTime(page, notes.keys, 500);
   await shot('2-notes-confirmed');
-  // the hands play on past the end of the chunk and into Pulse: those keys start nothing, and its sign stays (ft_1_64.AC13)
+  // the hands play on past the end of the chunk and into Pulse: those keys start nothing, and its sign stays (ft_1_64.AC13).
+  // The keys are stamped evenly, as a keyboard stamps them: on a busy machine the page stands still while Pulse is laid out,
+  // and a key stamped after that would count as the first after a pause
   const signStays = await page.evaluate(async () => {
     const practice = () => window.__game.scene.getScene('practice') as unknown as { learn: { layer?: string } | null; playSession: { signArriving: boolean } | null };
     const arrives = () => practice().learn?.layer === 'pulse' && practice().playSession?.signArriving === true;
-    const tap = async () => {
-      window.__virtualDevice!.press(71, 80);
-      window.__virtualDevice!.release(71);
-      await new Promise((resolve) => setTimeout(resolve, 200));
+    const everyMs = 200;
+    let at = performance.now();
+    const tap = () => {
+      window.__virtualDevice!.press(71, 80, at);
+      window.__virtualDevice!.release(71, at);
+      at += everyMs;
     };
-    for (let i = 0; i < 50 && !arrives(); i++) await tap();
-    for (let i = 0; i < 3; i++) await tap();
+    const wait = () => new Promise((resolve) => setTimeout(resolve, everyMs));
+    for (let i = 0; i < 50 && !arrives(); i++) { tap(); await wait(); }
+    for (let i = 0; i < 3; i++) { tap(); await wait(); }
+    // looked at right after a key, which shows the sign anew unless one before it has started the run
+    tap();
     return arrives();
   });
   expect(signStays).toBe(true);
@@ -494,7 +593,48 @@ test('ft_1_64.AC9 after three uneven runs of a step the next run clicks from its
   expectNoErrors(errors);
 });
 
-test('ft_1_64.AC9 ft_1_32.AC29 ft_1_32.AC31 the teacher turns the help click, the new piece heard first and the loop of a missed note off for a player on the Learn help page, and Save keeps it', async ({ page }) => {
+test('ft_1_64.AC17 a Pulse step that failed again and again brings its hardest bars alone, framed, and after one even lap the step again', async ({ page }) => {
+  const errors = await toRoom(page);
+  await page.evaluate(() => {
+    const profiles = window.__game.registry.get('context').profiles, day = new Date();
+    const lastDay = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
+    profiles.holdPiece('little-steps');
+    // on the first four bars four runs in a row did not count, three of them for bar 3
+    return profiles.saveLearnProgress('little-steps', {
+      ...profiles.learnProgressOf('little-steps'),
+      pulse: { step: 0, streak: 0, streakMedals: [], recall: false, uneven: 4, lastDay, units: [], chunks: [], bpm: 100, failed: { runs: 4, bars: [{ bar: 1, runs: 1 }, { bar: 2, runs: 3 }] } },
+    });
+  });
+  await page.evaluate(() => {
+    window.__game.scene.stop('profile');
+    window.__game.scene.start('pieceMap');
+  });
+  await waitForScene(page, 'pieceMap');
+  await press(page, 'pieceMap', 'Pulse');
+  await waitForScene(page, 'practice');
+  const asked = () => page.evaluate(() => {
+    const scene = window.__game.scene.getScene('practice') as unknown as { learn: { run: { kind: string; firstBar: number; lastBar: number } }; ownSectionMarks(): { run?: { text: string } } | null };
+    const { kind, firstBar, lastBar } = scene.learn.run;
+    return { kind, firstBar, lastBar, mark: scene.ownSectionMarks()?.run?.text ?? null };
+  });
+  expect(await asked()).toEqual({ kind: 'step', firstBar: 0, lastBar: 3, mark: null });
+  const step = (await pulseKeys(page)).keys;
+  await playInTime(page, step, 500, { wrongBefore: [step.length - 2, step.length - 1] });
+  await expect.poll(asked, { timeout: 10_000 }).toEqual({ kind: 'loop', firstBar: 1, lastBar: 2, mark: '↻ _' });
+  // the lap is asked once the marks of the run before have been seen
+  await expect.poll(() => page.evaluate(() => {
+    const scene = window.__game.scene.getScene('practice') as unknown as { afterLearnRun: boolean; leaving: boolean };
+    return scene.afterLearnRun && !scene.leaving;
+  }), { timeout: 10_000 }).toBe(true);
+  if (process.env.LOOP_SHOTS) await page.screenshot({ path: `${process.env.LOOP_SHOTS}/5-pulse-loop.png` });
+  const lap = (await pulseKeys(page)).keys;
+  expect(lap.length).toBeLessThan(step.length);
+  await playInTime(page, lap, 500);
+  await expect.poll(asked, { timeout: 10_000 }).toMatchObject({ kind: 'step', firstBar: 0, lastBar: 3 });
+  expectNoErrors(errors);
+});
+
+test('ft_1_64.AC9 ft_1_64.AC17 ft_1_32.AC29 ft_1_32.AC31 the teacher turns the help click, the loops, the new piece heard first off for a player on the Learn help page, and Save keeps it', async ({ page }) => {
   const errors = await openGame(page);
   await goToMainMenu(page);
   await clickButton(page, 'profiles', await profileButton(page, 'Teacher'));
@@ -524,6 +664,9 @@ test('ft_1_64.AC9 ft_1_32.AC29 ft_1_32.AC31 the teacher turns the help click, th
   await expect.poll(() => sceneTexts(page, 'teacherLearnHelp')).toContain('Pulse: help click');
   await clickButton(page, 'teacherLearnHelp', await no(0));
   await expect.poll(draft).toEqual([false, false, false]);
+  expect(await words()).toContain('the hardest bar and its lead-in are played alone until even, 6 times at most.');
+  await clickButton(page, 'teacherLearnHelp', await no(1));
+  await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('teacherLearnHelp') as unknown as { learnHelp: { pulseLoop?: boolean } | null }).learnHelp?.pulseLoop)).toBe(false);
   if (process.env.LOOP_SHOTS) await page.screenshot({ path: `${process.env.LOOP_SHOTS}/4-teacher.png` });
   await press(page, 'teacherLearnHelp', 'Save');
   const player = await page.evaluate(() => (window.__game.scene.getScene('teacherLearnHelp') as unknown as { player: string }).player);
@@ -539,10 +682,11 @@ const mapQuests = (page: Page) => page.evaluate(() => {
     quests: map.questsShown.map((q) => ({ layer: q.layer, beside: q.beside, won: q.won, count: `${q.numbers[0]?.done}/${q.numbers[0]?.of}` })),
     gates: map.gatesShown.map((g) => g.layer), next: map.gatesShown.find((g) => g.next)?.layer ?? null,
     open: map.root.getByName('quest:firstSight:open') !== null, won: map.root.getByName('quest:firstSight:won') !== null,
+    trinket: map.root.getByName('trinket:firstSight') !== null,
   };
 });
 
-test('ft_1_68.AC1 ft_1_68.AC2 the First sight quest stands beside Notes off the path, opens First sight on the piece, is won by its passages and puts an eye on the book card', async ({ page }) => {
+test('ft_1_62.AC15 ft_1_68.AC1 ft_1_68.AC2 the First sight quest stands beside Notes off the path, opens First sight on the piece, is won by its passages, stands its trinket on the map and puts an eye on the book card', async ({ page }) => {
   const errors = await toRoom(page);
   await page.evaluate(() => window.__game.registry.get('context').profiles.holdPiece('little-steps'));
   await page.evaluate(() => {
@@ -551,7 +695,7 @@ test('ft_1_68.AC1 ft_1_68.AC2 the First sight quest stands beside Notes off the 
   });
   await waitForScene(page, 'pieceMap');
   // beside Notes with its count, never a gate: the lit next gate is still Notes
-  await expect.poll(() => mapQuests(page)).toEqual({ quests: [{ layer: 'firstSight', beside: 'notes', won: false, count: '0/10' }, { layer: 'mend', beside: 'performance', won: false, count: expect.stringMatching(/^0\/\d+$/) }], gates: ['notes', 'pulse', 'tempo', 'performance'], next: 'notes', open: true, won: false });
+  await expect.poll(() => mapQuests(page)).toEqual({ quests: [{ layer: 'firstSight', beside: 'notes', won: false, count: '0/10' }, { layer: 'mend', beside: 'performance', won: false, count: expect.stringMatching(/^0\/\d+$/) }], gates: ['notes', 'pulse', 'tempo', 'performance'], next: 'notes', open: true, won: false, trinket: false });
   if (QUEST_SHOTS) {
     // the map's words show once it has swung open
     await page.waitForTimeout(1_000);
@@ -584,7 +728,7 @@ test('ft_1_68.AC1 ft_1_68.AC2 the First sight quest stands beside Notes off the 
   // Back returns to the map: the quest won, the gates as they were
   await clickToolbar(page, 'back');
   await waitForScene(page, 'pieceMap');
-  await expect.poll(() => mapQuests(page)).toMatchObject({ quests: [{ layer: 'firstSight', won: true, count: '10/10' }, { layer: 'mend', won: false }], next: 'notes', open: false, won: true });
+  await expect.poll(() => mapQuests(page)).toMatchObject({ quests: [{ layer: 'firstSight', won: true, count: '10/10' }, { layer: 'mend', won: false }], next: 'notes', open: false, won: true, trinket: true });
   if (QUEST_SHOTS) {
     // the map's words show once it has swung open
     await page.waitForTimeout(1_000);
@@ -621,7 +765,7 @@ test('ft_1_62.AC10 the room behind the map stays as it was left and moves on, an
     const { profiles } = window.__game.registry.get('context');
     const d = new Date();
     const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    await profiles.saveCurriculum(profiles.profiles[0].id, { base: 85, pieces: [], calendar: [], cast: { sent: [{ wanderer: 'traveller', day, piece: 'little-steps' }] } });
+    await profiles.saveCurriculum(profiles.profiles[0].id, { base: 85, pieces: [], calendar: [], cast: { sent: [{ wanderer: 'sailor', day, piece: 'little-steps' }] } });
   });
   await clickButton(page, 'profiles', 0);
   await waitForScene(page, 'profile');
@@ -691,7 +835,7 @@ test('ft_1_62.AC10 the teacher waiting in the doorway stands there under the map
     room.carrierLine = { carrier: { kind: 'visitor', id: 'ice-cream-seller' }, text: 'Hello', ask: false };
     room.redraw();
   });
-  const doorway = async (key: string) => (await roomAt(page, key)).map((p) => p.name).filter((n) => n === 'teacher' || n.startsWith('carrier'));
+  const doorway = async (key: string) => (await roomAt(page, key)).filter((p) => p.visible).map((p) => p.name).filter((n) => n === 'teacher' || n.startsWith('carrier'));
   expect(await doorway('profile')).toEqual(['teacher']);
   const left = await roomAt(page, 'profile', 60_000);
   // a piece due lies on a road, whose steps open the map: straight there
@@ -717,5 +861,24 @@ test('ft_1_62.AC10 the teacher waiting in the doorway stands there under the map
   const seen = await page.evaluate(() => (window as unknown as { seenTeacher: boolean[] }).seenTeacher);
   expect(seen.length).toBeGreaterThan(0);
   expect(seen).not.toContain(false);
+  expectNoErrors(errors);
+});
+
+test('ft_1_62.AC14 the map shows the days the piece was practised once there is one, each day once', async ({ page }) => {
+  const errors = await toRoom(page);
+  await page.evaluate(() => window.__game.registry.get('context').profiles.holdPiece('little-steps'));
+  const days = () => page.evaluate(() => (window.__game.scene.getScene('pieceMap') as unknown as { root: { list: { name: string; text?: string }[] } }).root.list.find((o) => o.name === 'practiceDays')?.text);
+  const openMap = async () => {
+    await page.evaluate(() => { for (const s of window.__game.scene.getScenes(true)) window.__game.scene.stop(s.scene.key); window.__game.scene.start('pieceMap'); });
+    await waitForScene(page, 'pieceMap');
+    await expect.poll(() => sceneButton(page, 'pieceMap', 'Notes')).toBeGreaterThanOrEqual(0);
+  };
+  await openMap();
+  expect(await days()).toBeUndefined();
+  await page.evaluate(() => window.__game.registry.get('context').profiles.recordBarPlays(['1998-10-05T10:00:00.000Z', '1998-10-05T11:00:00.000Z', '1998-10-07T10:00:00.000Z'].map((at) => ({
+    at, pieceId: 'little-steps', bar: 0, mode: 'wait', tempoPercent: 100, notes: 4, firstTry: 4, timing: null, section: null, misses: [],
+  }))));
+  await openMap();
+  await expect.poll(days).toBe('2');
   expectNoErrors(errors);
 });

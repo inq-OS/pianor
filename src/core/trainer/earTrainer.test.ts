@@ -3,27 +3,7 @@
 // ft_1_10.AC10 (5 round stars, one dimmed per miss), ft_1_10.AC11 (any key continues and never counts as an answer).
 import { describe, expect, it } from 'vitest';
 import { ExerciseSitting, exerciseXp, recordExercise } from '../progression/exercisePay';
-import {
-  EAR_ANSWER_MIN_MS,
-  EAR_NEXT_PAUSE_MS,
-  EAR_ROUND_STARS,
-  EAR_STAR_POINTS,
-  earKeyAction,
-  earAnswer, earWorth, rowQuestions,
-  earLevelOf,
-  chooseEarStep,
-  earRowFor,
-  earStepOf,
-  earStepReached,
-  isRepeatDue,
-  pickQuestion,
-  pointsForMisses,
-  pressEar,
-  repeatAfterMs,
-  roundStars,
-  startQuestion,
-  starsNeeded,
-} from './earTrainer';
+import { EAR_TIMES, EAR_ROUND_STARS, EAR_STAR_POINTS, earKeyAction, earAnswer, earWorth, rowQuestions, earLevelOf, chooseEarStep, earRowFor, earStepOf, earStepReached, isRepeatDue, pickQuestion, pointsForMisses, pressEar, repeatAfterMs, roundStars, startQuestion, starsNeeded } from './earTrainer';
 
 const SINGLE = { mode: 'single' as const, keys: [60, 64, 67] };
 const TWO = { mode: 'two' as const, keys: [60, 64, 67] };
@@ -228,20 +208,20 @@ describe('any key continues; that key is never an answer (ft_1_10.AC11)', () => 
 
   it('after a round, a key continues once the answer was shown for a moment', () => {
     expect(earKeyAction(done, 1000)).toBe('ignore');
-    expect(earKeyAction(done, 1000 + EAR_ANSWER_MIN_MS - 1)).toBe('ignore');
-    expect(earKeyAction(done, 1000 + EAR_ANSWER_MIN_MS)).toBe('continue');
+    expect(earKeyAction(done, 1000 + EAR_TIMES.answerMinMs - 1)).toBe('ignore');
+    expect(earKeyAction(done, 1000 + EAR_TIMES.answerMinMs)).toBe('continue');
   });
 
   it('keys before the next question sounds are not answers (so the continuing key never counts as a miss)', () => {
     expect(earKeyAction(open, 5000 - 1)).toBe('ignore');
-    expect(earKeyAction(open, 5000 - EAR_NEXT_PAUSE_MS)).toBe('ignore');
+    expect(earKeyAction(open, 5000 - EAR_TIMES.nextPauseMs)).toBe('ignore');
     expect(earKeyAction(open, 5000)).toBe('answer');
     expect(earKeyAction(open, 9000)).toBe('answer');
   });
 
   it('the pause after a key is the swallow window, so a press in the same moment as the continue is ignored', () => {
     const continuedAt = 2000;
-    const next = { done: false, doneAtMs: null, soundsAtMs: continuedAt + EAR_NEXT_PAUSE_MS };
+    const next = { done: false, doneAtMs: null, soundsAtMs: continuedAt + EAR_TIMES.nextPauseMs };
     expect(earKeyAction(next, continuedAt)).toBe('ignore');
   });
 });
@@ -281,8 +261,8 @@ describe('a found question as the XP counts it (ft_1_10.AC14)', () => {
 describe('ft_1_10.AC17 keys with the interval quiz', () => {
   const open = { done: true, doneAtMs: 0, soundsAtMs: 0, quiz: 'open' as const };
   it('an answer key answers the quiz, any other key skips it, with no penalty', () => {
-    expect(earKeyAction(open, EAR_ANSWER_MIN_MS, true)).toBe('quiz');
-    expect(earKeyAction(open, EAR_ANSWER_MIN_MS, false)).toBe('continue');
+    expect(earKeyAction(open, EAR_TIMES.answerMinMs, true)).toBe('quiz');
+    expect(earKeyAction(open, EAR_TIMES.answerMinMs, false)).toBe('continue');
   });
   it('an answer key never starts the next round, before or after the answer', () => {
     expect(earKeyAction({ ...open, quiz: 'answered' }, 5000, true)).toBe('ignore');

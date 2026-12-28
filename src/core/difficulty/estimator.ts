@@ -3,15 +3,18 @@
  * d157: 0 to 100 points in five grades of 20, Beginner to Master, five stars a grade. Its Beginner grade is the ten steps of
  * d138 (1 a few notes in five-finger position, 10 a whole first-year piece in full complexity), two points each. It
  * proposes; its checks confirm (d138), and a teacher may overrule with the `difficulty` in the meta file, counted in half stars (1 to 50). Pure: it reads only ticks, spelled pitches and the chart's maps, so dotted notes,
- * triplets, a second voice in one hand and imported pieces are scored the day the compiler can make them.
+ * triplets, a second voice in one hand and imported pieces are scored the day the compiler can make them. The weights are in
+ * `weights.ts`, the scale in `scale.ts`, a passage of a chart in `passage.ts`.
  */
-import { barIndexAtTick, diatonicIndex, pickupTicks, PPQ, tickToMs, type Chart, type ChartNote } from '../chart/index.ts';
+import { tempoChanges } from '../chart/words.ts';
+import { barIndexAtTick, barLeads, clefsOf, diatonicIndex, printedNumbers, PPQ, tickToMs, type Chart, type ChartNote } from '../chart/index.ts';
 import { keyAlters } from '../chart/key.ts';
 import { isBlackKey } from '../chart/pitch.ts';
-import { tieLinks } from '../chart/ties.ts';
-import { sliceChart } from '../chart/section.ts';
+import { tieChain, tieLinks, type TieLinks } from '../chart/ties.ts';
 import { complexityOf } from '../properties/complexity.ts';
-import { handMotion } from '../concepts/index.ts';
+import { handMotion, oneToAKey } from '../concepts/index.ts';
+import { pointsOf, scaleOf } from './scale.ts';
+import { DIFFICULTY_WEIGHTS } from './weights.ts';
 
 /** What makes one bar hard, measured over the notes the student plays (play tracks; accompaniment is not counted). */
 export interface BarFeatures {
@@ -23,13 +26,15 @@ export interface BarFeatures {
   rhythm: number;
   /** Melodic jumps beyond a step, in diatonic steps (a third 1, a fifth 3), the jump into the bar included. */
   leapPoints: number;
-  /** Times a hand must leave its five-finger position. */
+  /** Times a hand must leave its five-finger position; the keys it just struck, struck again, keep it where it is. */
   shifts: number;
+  /** Chords wider than five fingers struck again on the keys they were just struck on: no shift and no cost in the score; only XP still counts them (`progression/payRuler.ts`). */
+  wideAgain: number;
   /** Notes whose sharp, flat or natural is not the key signature's. */
   accidentals: number;
-  /** The share of the bar's sounding time, over its pressed notes, that is on black keys, 0 to 1: a note split in two changes nothing. */
+  /** The share of each hand's sounding time in the bar, over its pressed notes, that is on black keys, the hands added up (0 to 2): a note split in two changes nothing, and a hand on white keys takes nothing off the other's. */
   blackKeys: number;
-  /** Extra keys one hand presses together (a three-note chord is 2). */
+  /** Extra keys one hand presses together (a three-note chord is 2); a key two voices share is one key. */
   chordNotes: number;
   /**
    * How the hands move against each other (program-difficulty section 4.4), each a share of the bar's presses, 0 to 1. A
@@ -125,59 +130,6 @@ export interface Difficulty {
 }
 
 /**
- * The weights are fitted on the page order of the old books (core_08 rules 18 and 24, `npx tsx
- * tools/analysis/fit-books-cli.ts --accept`), over what each feature adds (`featureLoad`). They stand at the size that keeps
- * the median piece's score where it was before the first fit. Bars are joined by their plain mean, which ordered the
- * held-out books best. Nobody tunes them by hand: a new fit replaces them. XP does not read them (`progression/payRuler.ts`).
- */
-export const DIFFICULTY_WEIGHTS = {
-  bar: {
-    onsetsPerSecond: 1.53,
-    rhythm: 1.2,
-    leapPoints: 0.18,
-    shifts: 2.13,
-    accidentals: 1.68,
-    blackKeys: 10.95,
-    chordNotes: 0.66,
-    /** The books ask nothing for the first three beyond their notes; they keep a little, so the order of core_08 rule 2 holds. */
-    handsParallel: 0.1,
-    handsOverHeld: 0.3,
-    handsContrary: 0.6,
-    handsTwoRhythms: 3.26,
-    extraVoices: 3.74,
-    graces: 1.88,
-  },
-  piece: {
-    /** How much the hardest bar counts above the mean of the bars: none, the plain mean ordered the held-out books best (4.4). */
-    peak: 0,
-    /** What one change of each kind counts inside `changesLoad`. */
-    meterChanges: 1.28,
-    keyChanges: 1.93,
-    tempoChanges: 0.64,
-    keySignature: 0.84,
-    /** Per semitone beyond a five-finger span (7 semitones). */
-    range: 0.22,
-    bothClefs: 1.81,
-    /** Per doubling of the length beyond 4 bars. */
-    length: 1.79,
-  },
-  /**
-   * Score at which each step of the scale from 2 to 10 starts: the Beginner grade (d138, d157). Steps 2 to 6 are
-   * set by the anchors (every Beginner anchor lands in its band; a held fifth under a tune is step 5 at most), and steps 7 to
-   * 10 take equal ratios up to `beginnerEnd`, since no anchor scores in between yet.
-   */
-  scaleStarts: [2.5, 3.9, 5.3, 7.1, 10.0, 11.5, 13.3, 15.3, 17.6],
-  /** Score at which the Beginner grade ends (20 points) and Intermediate starts. */
-  beginnerEnd: 20.3,
-  /**
-   * How fast the points above Beginner climb towards 100: 20 + 80 (1 - e^(-(score - beginnerEnd) / tail)). Set so
-   * the points fitted to the publisher's levels of CIPI's works (core_08 rule 15) stay where they were. AX-3 provisional: the
-   * mapping of those levels onto the points.
-   */
-  tail: 42,
-} as const;
-
-/**
  * What a bar's feature counts: its power of three quarters (core_08 rule 24), so each further shift, leap or note of a bar
  * adds less than the one before it. A broken chord that only changes its notes is one thing to learn, however many keys it takes.
  */
@@ -190,6 +142,13 @@ export const featureLoad = (value: number): number => value ** 0.75;
 export function changesLoad(piece: Pick<PieceFeatures, 'meterChanges' | 'keyChanges' | 'tempoChanges'>): number {
   const w = DIFFICULTY_WEIGHTS.piece;
   return Math.log2(1 + w.meterChanges * piece.meterChanges + w.keyChanges * piece.keyChanges + w.tempoChanges * piece.tempoChanges);
+}
+
+/** How long a pressed note sounds in its own bar, the notes tied after it there included: a half note, or two quarters tied. */
+function heldInBar(chart: Chart, ties: TieLinks, n: ChartNote): number {
+  if (!n.tieNext) return n.dur;
+  const own = tieChain(ties, chart.notes.indexOf(n)).map((i) => chart.notes[i]!).filter((m) => m.bar === n.bar);
+  return own.reduce((sum, m) => sum + m.dur, n.dur);
 }
 
 type LengthKind = 'plain' | 'dotted' | 'tuplet';
@@ -217,13 +176,20 @@ const PHASE_WEIGHT = { half: 1, quarter: 1, third: 2.5, other: 2 } as const;
 
 /** Difficulty of the notes and rests the student plays, per bar and for the whole piece. */
 export function difficultyOf(chart: Chart): Difficulty {
+  return scoreOf(chart, barLeads(chart));
+}
+
+/** `difficultyOf` with each bar's lead-in given (`barLeads`: the beat is counted from the ticks a pick-up or a second half of a bar lacks): a passage keeps those of the piece it is cut from. */
+export function scoreOf(chart: Chart, leads: readonly number[]): Difficulty {
   const play = new Map(chart.tracks.filter((t) => t.role === 'play').map((t) => [t.id, t]));
   const handOf = (track: string) => play.get(track)!.hand ?? track;
   const notes = chart.notes.filter((n) => play.has(n.track));
   const rests = chart.rests.filter((r) => play.has(r.track));
   const graces = (chart.graces ?? []).filter((g) => play.has(g.track));
-  const continued = new Set([...tieLinks(chart, new Set(play.keys())).continuations].map((i) => chart.notes[i]!));
-  const pressed = notes.filter((n) => !continued.has(n));
+  const ties = tieLinks(chart, new Set(play.keys()));
+  const continued = new Set([...ties.continuations].map((i) => chart.notes[i]!));
+  const struck = notes.filter((n) => !continued.has(n));
+  const pressed = oneToAKey(struck, handOf, (n) => heldInBar(chart, ties, n));
 
   const bars = chart.bars.map((bar) => ({
     bar,
@@ -233,17 +199,19 @@ export function difficultyOf(chart: Chart): Difficulty {
     phases: new Set<number>(),
     leapPoints: 0,
     shifts: 0,
+    wideAgain: 0,
     accidentals: 0,
-    noteTicks: 0,
-    blackTicks: 0,
+    /** Per hand: the ticks its pressed notes sound, and those on black keys. */
+    sounding: new Map<string, { all: number; black: number }>(),
     chordNotes: 0,
     motion: { parallel: 0, overHeld: 0, contrary: 0, twoRhythms: 0 },
     voices: new Map<string, Set<number>>(),
     graces: 0,
   }));
 
-  for (const n of notes) bars[n.bar]!.phases.add(n.tick % PPQ);
-  for (const r of rests) bars[r.bar]!.phases.add(r.tick % PPQ);
+  const phaseIn = (bar: number, tick: number) => (tick - chart.bars[bar]!.startTick + leads[bar]!) % PPQ;
+  for (const n of notes) bars[n.bar]!.phases.add(phaseIn(n.bar, n.tick));
+  for (const r of rests) bars[r.bar]!.phases.add(phaseIn(r.bar, r.tick));
   for (const g of graces) {
     const b = bars[barIndexAtTick(chart.bars, g.tick)]!;
     b.graces++;
@@ -256,8 +224,15 @@ export function difficultyOf(chart: Chart): Difficulty {
     b.presses++;
     b.onsets.add(`${handOf(n.track)}|${n.tick}`);
     if (n.spelling.alter !== keyAlters(keyAt(n.tick).fifths)[n.spelling.step]) b.accidentals++;
-    b.noteTicks += n.dur;
-    if (isBlackKey(n.midi)) b.blackTicks += n.dur;
+    const held = heldInBar(chart, ties, n);
+    const sounding = b.sounding.get(handOf(n.track)) ?? { all: 0, black: 0 };
+    sounding.all += held;
+    if (isBlackKey(n.midi)) sounding.black += held;
+    b.sounding.set(handOf(n.track), sounding);
+  }
+  // a key two voices share is one press, but still two voices to read
+  for (const n of struck) {
+    const b = bars[n.bar]!;
     const voices = b.voices.get(handOf(n.track)) ?? new Set<number>();
     b.voices.set(handOf(n.track), voices.add(n.voice));
   }
@@ -273,6 +248,7 @@ export function difficultyOf(chart: Chart): Difficulty {
     // The notes since the last shift; while they fit five fingers (a span of 4 diatonic steps) the hand need not move.
     let span: { low: number; high: number } | null = null;
     let last: number | null = null;
+    let struckKeys = '';
     for (const tick of [...groups.keys()].sort((a, b) => a - b)) {
       const group = groups.get(tick)!;
       const b = bars[group[0]!.bar]!;
@@ -284,6 +260,13 @@ export function difficultyOf(chart: Chart): Difficulty {
         if (last !== null) b.leapPoints += Math.max(0, Math.abs(steps[0]! - last) - 1);
         last = steps[0]!;
       } else last = null; // a chord is not a melodic jump, and the line after it starts afresh
+      const keys = group.map((n) => `${diatonicIndex(n.spelling)}/${n.midi}`).sort().join(' '); // as written: D flat after C sharp is another letter
+      const again = keys === struckKeys;
+      struckKeys = keys;
+      if (again) {
+        b.wideAgain += Number(max - min > 4);
+        continue;
+      }
       const grown: { low: number; high: number } = span ? { low: Math.min(span.low, min), high: Math.max(span.high, max) } : { low: min, high: max };
       if (span && grown.high - grown.low > 4) {
         b.shifts++;
@@ -295,7 +278,7 @@ export function difficultyOf(chart: Chart): Difficulty {
   handMotion(notes, pressed, groupsByHand, handOf, (n, kind) => bars[n.bar]!.motion[kind]++);
 
   const w = DIFFICULTY_WEIGHTS;
-  const pickup = pickupTicks(chart.bars, chart.meterMap) > 0;
+  const numbers = printedNumbers(chart);
   const scored = bars.map((b) => {
     const places = new Set([...b.phases].map(phaseKey));
     const rhythm = Math.max(0, [...places].reduce((sum, key) => sum + (key ? PHASE_WEIGHT[key] : 0), 0) - 1);
@@ -305,8 +288,9 @@ export function difficultyOf(chart: Chart): Difficulty {
       rhythm,
       leapPoints: b.leapPoints,
       shifts: b.shifts,
+      wideAgain: b.wideAgain,
       accidentals: b.accidentals,
-      blackKeys: b.noteTicks > 0 ? round(b.blackTicks / b.noteTicks) : 0,
+      blackKeys: round([...b.sounding.values()].reduce((sum, h) => sum + h.black / h.all, 0)),
       chordNotes: b.chordNotes,
       handsParallel: b.presses > 0 ? round(b.motion.parallel / b.presses) : 0,
       handsOverHeld: b.presses > 0 ? round(b.motion.overHeld / b.presses) : 0,
@@ -317,7 +301,7 @@ export function difficultyOf(chart: Chart): Difficulty {
     };
     const raw = noParts();
     if (b.presses > 0) for (const key of Object.keys(BAR_DIMENSION) as (keyof typeof BAR_DIMENSION)[]) raw[BAR_DIMENSION[key]] += w.bar[key] * featureLoad(features[key]);
-    return { bar: { index: b.bar.index, printed: b.bar.index + (pickup ? 0 : 1), score: round(sumParts(raw)), parts: roundParts(raw), features }, raw };
+    return { bar: { index: b.bar.index, printed: numbers[b.bar.index]!, score: round(sumParts(raw)), parts: roundParts(raw), features }, raw };
   });
   const barResults = scored.map((s) => s.bar);
 
@@ -333,15 +317,15 @@ export function difficultyOf(chart: Chart): Difficulty {
     .map((b) => b.index)
     .sort((a, b) => a - b);
 
-  const steps = pressed.map((n) => diatonicIndex(n.spelling));
+  const steps = pressed.map((n) => diatonicIndex(n.spelling)), clefOf = clefsOf(chart);
   const piece: PieceFeatures = {
     bars: chart.bars.length,
     meterChanges: chart.meterMap.length - 1,
     keyChanges: chart.keyMap.length - 1,
-    tempoChanges: chart.tempoMap.length - 1,
+    tempoChanges: tempoChanges(chart.tempoMap),
     keySignature: Math.abs(chart.keyMap[0]!.fifths),
     range: steps.length > 0 ? Math.max(...steps) - Math.min(...steps) : 0,
-    bothClefs: new Set([...play.values()].map((t) => t.clef)).size > 1 && new Set(pressed.map((n) => play.get(n.track)!.clef)).size > 1,
+    bothClefs: new Set(pressed.map((n) => clefOf(n.track, n.tick))).size > 1,
   };
   const parts = noParts();
   for (const d of DIMENSIONS) parts[d] = meanParts[d] + w.piece.peak * ((peakBar?.raw[d] ?? 0) - meanParts[d]);
@@ -354,19 +338,6 @@ export function difficultyOf(chart: Chart): Difficulty {
   return { scale: scaleOf(score), points: pointsOf(score), score: round(score), parts: roundParts(parts), bars: barResults, hardest, piece };
 }
 
-/** Where the steps and the points of a score are cut (the fields of `DIFFICULTY_WEIGHTS`). */
-export interface PointLimits {
-  readonly scaleStarts: readonly number[];
-  readonly beginnerEnd: number;
-  readonly tail: number;
-}
-
-/** The half star (1 to 50, d157) for an estimator score; 1 to 10 are the steps of d138. A higher score never gets a lower one. */
-export function scaleOf(score: number): number {
-  if (score >= DIFFICULTY_WEIGHTS.beginnerEnd) return Math.ceil(pointsOf(score) / 2);
-  return 1 + DIFFICULTY_WEIGHTS.scaleStarts.filter((start) => score >= start).length;
-}
-
 /**
  * One line for the people who check pieces (the linter and the piece preview, core_08.AC3), never for the student:
  * "difficulty 6/100, beginner 1.5 stars, proposed (confirmed 3 half stars, score 3.1, hardest bars 2, 5)".
@@ -375,131 +346,4 @@ export function difficultySummary(d: Difficulty, confirmed?: number): string {
   const hardest = d.hardest.length > 0 ? `, hardest bars ${d.hardest.map((i) => d.bars.find((b) => b.index === i)!.printed).join(', ')}` : '';
   const { grade, stars } = complexityOf(d.points);
   return `difficulty ${d.points}/100, ${grade} ${stars} stars, proposed (${confirmed === undefined ? 'not confirmed' : `confirmed ${confirmed} half stars`}, score ${d.score}${hardest})`;
-}
-
-/** The points of a difficulty a person confirmed in half stars (1 to 50, d157): two points each. */
-export function confirmedPoints(halfStars: number): number {
-  return 2 * halfStars;
-}
-
-/** Added to a score before its logarithm, so the easiest pieces are not pulled far apart: a grade is a step that grows with the score (core_08 rule 25). AX-3 provisional. */
-const SCORE_FROM = 5;
-export const logScore = (score: number): number => Math.log(score + SCORE_FROM);
-export const fromLogScore = (value: number): number => Math.max(0, Math.exp(value) - SCORE_FROM);
-
-/** What the sources outside the notes (exam boards, plays) say of one piece, on our own score's scale (core_08 rule 26). */
-export interface OutsidePlace {
-  /** The score they would give it. */
-  score: number;
-  /** Their say against our own score's, 0 to 1. */
-  weight: number;
-}
-
-/** Our score of a piece and the outside's, each by its say; a piece nobody else rated keeps ours, so all stand on one scale. */
-export function joinedScore(own: number, outside: OutsidePlace | undefined): number {
-  if (!outside) return own;
-  return fromLogScore((1 - outside.weight) * logScore(own) + outside.weight * logScore(outside.score));
-}
-
-/** The points the game shows for a piece (d157): those of the half stars a person confirmed, else of its score joined with what others say of it. */
-export function shownPoints(confirmed: number | undefined, proposed: Difficulty, outside?: OutsidePlace): number {
-  if (confirmed !== undefined) return confirmedPoints(confirmed);
-  return outside ? pointsOf(joinedScore(proposed.score, outside)) : proposed.points;
-}
-
-/**
- * The points above Beginner, 21 to 100, for a score at or past `beginnerEnd`: 20 + 80 (1 - e^(-(score - beginnerEnd) / tail)),
- * so they climb towards 100 and never fall. `tools/analysis/gradeFit.ts` fits `tail` to graded pieces (core_08.AC12).
- */
-export function upperPoints(score: number, beginnerEnd: number, tail: number): number {
-  return Math.min(100, 20 + Math.max(1, Math.round(80 * (1 - Math.exp(-(score - beginnerEnd) / tail)))));
-}
-
-/**
- * The points 1 to 100 of d157 for an estimator score. Below `beginnerEnd` each step N of d138 is the points 2N-1 and 2N (the
- * second for the upper half of its cut-offs), so the Beginner grade is the curriculum; above it they climb towards 100
- * (`tail`, AX-3 provisional). A higher score never gets fewer points.
- */
-export function pointsOf(score: number): number {
-  return pointsWithin(score, DIFFICULTY_WEIGHTS);
-}
-
-/** `pointsOf` for a score that is cut at limits of its own. */
-export function pointsWithin(score: number, limits: PointLimits): number {
-  if (score >= limits.beginnerEnd) return upperPoints(score, limits.beginnerEnd, limits.tail);
-  const starts = [0, ...limits.scaleStarts, limits.beginnerEnd];
-  const step = 1 + limits.scaleStarts.filter((start) => score >= start).length;
-  const within = (score - starts[step - 1]!) / (starts[step]! - starts[step - 1]!);
-  return 2 * step - (within >= 0.5 ? 0 : 1);
-}
-
-/**
- * `pointsWithin` before it is rounded to whole points: it climbs evenly through the middle of each point, so a hair's breadth of
- * score is a hair's breadth of points. At least 1.
- */
-export function evenPointsWithin(score: number, limits: PointLimits): number {
-  if (score >= limits.beginnerEnd) return Math.max(20.5, 20 + 80 * (1 - Math.exp(-(score - limits.beginnerEnd) / limits.tail)));
-  const starts = [0, ...limits.scaleStarts, limits.beginnerEnd];
-  const step = 1 + limits.scaleStarts.filter((start) => score >= start).length;
-  const within = (score - starts[step - 1]!) / (starts[step]! - starts[step - 1]!);
-  return Math.max(1, 2 * step - 1.5 + 2 * within);
-}
-
-/** A stretch of written bars, 0-based and inclusive. */
-export interface BarRange {
-  first: number;
-  last: number;
-}
-
-/**
- * The bar ranges of a chart joined into one chart, played one after the other in the order given; its bars are numbered
- * afresh from 0, so `passageBars(ranges)[i]` is the written bar of its bar i. A note tied into a range from a bar outside
- * it starts there. What `difficultyOfPassage` and the profile of a passage (core_22) read.
- */
-export function passageChart(chart: Chart, ranges: readonly BarRange[]): Chart {
-  if (ranges.length === 0) throw new Error('a passage needs at least one bar range');
-  const slices = ranges.map((r) => sliceChart(chart, r.first, r.last));
-  const joined: Chart = { ...slices[0]!, notes: [], rests: [], bars: [], tempoMap: [], meterMap: [], keyMap: [], graces: [], tuplets: [], repeats: [], phrases: [] };
-  const sameAsLast = <T extends { tick: number }>(map: T[], entry: T) => map.length > 0 && JSON.stringify({ ...map.at(-1)!, tick: 0 }) === JSON.stringify({ ...entry, tick: 0 });
-  let tick = 0;
-  let bar = 0;
-  for (const slice of slices) {
-    for (const name of ['tempoMap', 'meterMap', 'keyMap'] as const) {
-      const map = joined[name] as { tick: number }[];
-      for (const entry of slice[name] as { tick: number }[]) if (!sameAsLast(map, entry)) map.push({ ...entry, tick: entry.tick + tick });
-    }
-    joined.notes.push(...slice.notes.map((n) => ({ ...n, tick: n.tick + tick, bar: n.bar + bar })));
-    joined.rests.push(...slice.rests.map((r) => ({ ...r, tick: r.tick + tick, bar: r.bar + bar })));
-    joined.graces!.push(...(slice.graces ?? []).map((g) => ({ ...g, tick: g.tick + tick })));
-    joined.tuplets!.push(...(slice.tuplets ?? []).map((t) => ({ ...t, startTick: t.startTick + tick, endTick: t.endTick + tick })));
-    joined.bars.push(...slice.bars.map((b) => ({ index: b.index + bar, startTick: b.startTick + tick, endTick: b.endTick + tick })));
-    tick = joined.bars.at(-1)!.endTick;
-    bar = joined.bars.length;
-  }
-  return joined;
-}
-
-/** The written bar of each bar of `passageChart(chart, ranges)`, in its order. */
-export function passageBars(ranges: readonly BarRange[]): number[] {
-  return ranges.flatMap((r) => Array.from({ length: r.last - r.first + 1 }, (_, i) => r.first + i));
-}
-
-/**
- * Difficulty of any passage: written bar ranges played one after the other, in the order given (a part, the tug's turn,
- * a section the loop repeats, or part A straight into part C). The jumps and hand shifts across each seam count, and the
- * bars come back with their written index and printed number; a bar given twice (a loop) is listed once in `hardest`.
- * A note tied into a range from a bar outside it counts as pressed: the passage starts there, so the player presses it.
- * Pure, like `difficultyOf`.
- */
-export function difficultyOfPassage(chart: Chart, ranges: readonly BarRange[]): Difficulty {
-  const joined = passageChart(chart, ranges);
-  const d = difficultyOf(joined);
-  const written = passageBars(ranges);
-  const printedOffset = pickupTicks(chart.bars, chart.meterMap) > 0 ? 0 : 1;
-  return { ...d, bars: d.bars.map((b, i) => ({ ...b, index: written[i]!, printed: written[i]! + printedOffset })), hardest: [...new Set(d.hardest.map((i) => written[i]!))] };
-}
-
-/** Each named part of the piece (its `phrases`, core_06) with its own difficulty, in the chart's order. */
-export function partDifficulties(chart: Chart): { name: string; difficulty: Difficulty }[] {
-  return chart.phrases.map((p) => ({ name: p.name, difficulty: difficultyOfPassage(chart, [{ first: p.startBar, last: p.endBar }]) }));
 }

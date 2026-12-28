@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { defaultPlan } from '../core/plans/assignment';
-import { firstPrintedBar } from '../core/chart';
+import { numberIn, printedNumbers, type BarNumbering } from '../core/chart';
 import { printedSpan } from '../core/errands/printedBars';
 import { HELPER_RULES, canSendHelper, helperMark, helperProposals, helperState, helpersOf, missedPieces, openHelpers, type Helper, type HelperAsk } from '../core/plans/helper';
 import { barAtPoint } from '../core/layout/barPick';
@@ -50,6 +50,7 @@ export class TeacherHelperScene extends PixelScene {
   protected override toolbarPlayer = false;
   protected override keyboardNavigation = true;
   protected override sharpText = true;
+  protected override pianoByLine = true;
   private start: TeacherHelperData = { player: '' };
   private stage: Stage = 'piece';
   private draft: HelperDraft | null = null;
@@ -176,9 +177,9 @@ export class TeacherHelperScene extends PixelScene {
   }
 
   /** What the staff prints at the piece's first bar: 0 for a pick-up. */
-  private firstOf(piece: string): 0 | 1 {
+  private firstOf(piece: string): BarNumbering {
     const chart = this.chartOf(piece);
-    return chart ? firstPrintedBar(chart) : 1;
+    return chart ? printedNumbers(chart) : 1;
   }
 
   private markOf(piece: string, helper: Parameters<typeof helperMark>[0]): string {
@@ -207,7 +208,7 @@ export class TeacherHelperScene extends PixelScene {
       const y = first + i * REGISTER.row;
       const mark = this.markOf(p.piece, { from: p.from, to: p.to, ...(p.hand === undefined ? {} : { hand: p.hand }), plays: p.plays ?? HELPER_RULES.playsDefault, clean: 0 });
       this.button({
-        x: book.left.x + book.left.w / 2, y: y + 4, width: book.left.w, height: REGISTER.row + 2, look: 'ink', align: 'left', inkBox: true,
+        x: book.left.x + book.left.w / 2, y: y + 4, width: book.left.w, height: REGISTER.row, look: 'ink', align: 'left', inkBox: true,
         label: this.titled(p.piece, mark, book.left.w - 6, `${i + 1} `), labelWidth: book.left.w - 6,
         // a proposal goes straight to its preview on the staff (d286), with Change for the numbers
         onClick: () => { this.draft = draftFromProposal(p, chart.bars.length, this.handsOf(p.piece)); this.staffPage = 0; this.go('preview'); },
@@ -221,14 +222,14 @@ export class TeacherHelperScene extends PixelScene {
         const chart = this.chartOf(h.piece);
         if (!chart) return;
         this.button({
-          x: book.left.x + book.left.w / 2, y: first + i * REGISTER.row + 4, width: book.left.w, height: REGISTER.row + 2, look: 'ink', align: 'left', inkBox: true,
+          x: book.left.x + book.left.w / 2, y: first + i * REGISTER.row + 4, width: book.left.w, height: REGISTER.row, look: 'ink', align: 'left', inkBox: true,
           label: this.titled(h.piece, this.markOf(h.piece, h), book.left.w - 6), labelWidth: book.left.w - 6,
           onClick: () => void this.again(h.id),
         });
       });
       first += this.home.length * REGISTER.row + 4;
     }
-    const all = pieces.list();
+    const all = pieces.all();
     // the pieces go on under what stands on the left page, where a line of them still fits, and down the whole right page
     const fits = (top: number, room: 'single' | 'paged') => (book.bottom - top < REGISTER.row + REGISTER.pager ? 0 : registerRows(top, book.bottom, REGISTER.row)[room]);
     const slice = pageOf(all.length, this.start.page ?? 0, { singlePageMax: fits(first, 'single') + fits(book.top, 'single'), perPage: fits(first, 'paged') + fits(book.top, 'paged') });
@@ -303,7 +304,7 @@ export class TeacherHelperScene extends PixelScene {
     const width = (value: string) => this.textWidth(value);
     const bars = draft.bars;
     const rows: [string, string][] = [
-      [t('teacher.snippet.field.bars'), bars && bars.last !== null ? `${bars.first + this.firstOf(draft.piece)}-${bars.last + this.firstOf(draft.piece)}` : '-'],
+      [t('teacher.snippet.field.bars'), bars && bars.last !== null ? `${numberIn(this.firstOf(draft.piece), bars.first)}-${numberIn(this.firstOf(draft.piece), bars.last)}` : '-'],
       ...HELPER_FIELDS.map((field): [string, string] => [t(`teacher.helper.field.${field}`), this.fieldValue(draft, field)]),
     ];
     rows.forEach(([name, value], i) => {

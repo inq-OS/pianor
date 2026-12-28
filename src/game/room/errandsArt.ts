@@ -3,9 +3,9 @@
  * tokens in the backpack, the small house of "at home") and the names it says. The pictures themselves are painted in
  * `ui/pixel/errandArt.ts`; a carrier with no painted figure yet (Kiur, a wanderer) keeps a placeholder box in the doorway.
  */
-import wanderers from '../../../content/world/wanderers.json';
 import type { Carrier, ErrandState, Prize, TOKENS } from '../../core/errands/errands';
 import { coinPicture, ERRAND_PICTURES, TOKEN_IDS, tokenPicture as paintedToken, type ErrandId, type TickState, type TokenId } from '../ui/pixel/errandArt';
+import { personName } from '../../core/text/personName';
 import { t, type StringKey } from '../../core/text/strings';
 import type { Rect } from '../../core/layout/rect';
 import type { FigureFrame } from '../ui/pixel/actors/figure';
@@ -59,8 +59,7 @@ export function goalPlate(w: number, h: number, reached: boolean, unit = 1): Bit
 export function carrierLabel(carrier: Carrier): string {
   if (carrier.kind === 'kiur') return t('room.kiur');
   if (carrier.kind === 'visitor') return t(`errands.visitor.${carrier.id}` as StringKey);
-  const wanderer = wanderers.wanderers.find((w) => w.id === carrier.id);
-  return wanderer ? t(wanderer.name as StringKey) : carrier.id;
+  return personName(carrier.id);
 }
 
 /** The prize as the carrier names it. */

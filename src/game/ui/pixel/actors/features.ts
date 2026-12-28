@@ -1,6 +1,6 @@
 import { Random } from '../../../../core/random';
 import type { Look, Ramp } from './figureModel';
-import { COLOURS, ghostly, ramp, SKINS, type ColourName } from './ramps';
+import { BY_HAND, COLOURS, ghostly, ramp, SKINS, type ColourName } from './ramps';
 
 /**
  * The template character's feature set (d142, d144): what `ActorDef.template.features` names. Every key has a list of
@@ -9,11 +9,11 @@ import { COLOURS, ghostly, ramp, SKINS, type ColourName } from './ramps';
  */
 export const FEATURE_SET = {
   skin: Object.keys(SKINS) as (keyof typeof SKINS)[],
-  hair: ['none', 'short', 'bun', 'long', 'bald', 'curly'],
-  hairColour: ['black', 'dark-brown', 'chestnut', 'auburn', 'ash', 'grey'],
-  headwear: ['none', 'cap', 'brimhat', 'beanie', 'stocking', 'papercap'],
+  hair: ['none', 'short', 'bun', 'long', 'bald', 'curly', 'plaits'],
+  hairColour: ['black', 'dark-brown', 'chestnut', 'auburn', 'ash', 'grey', 'blond'],
+  headwear: ['none', 'cap', 'brimhat', 'beanie', 'stocking', 'papercap', 'bobble', 'beret', 'souwester', 'sunhat', 'kerchief', 'tricorn'],
   beard: ['none', 'full', 'moustache'],
-  nose: ['button', 'long', 'hook', 'bulb'],
+  nose: ['button', 'long', 'bulb'],
   face: ['plain', 'lips'],
   top: ['shirt', 'coat', 'longcoat', 'jacket', 'sweater', 'vest', 'striped'],
   topColour: Object.keys(COLOURS) as ColourName[],
@@ -24,8 +24,8 @@ export const FEATURE_SET = {
   feetColour: ['leather', 'oak', 'soot', 'rust', 'black'],
   neckwear: ['none', 'scarf'],
   trimColour: Object.keys(COLOURS) as ColourName[],
-  held: ['none', 'folder', 'sax', 'lantern', 'rod', 'reel', 'cone', 'fish'],
-  heldColour: ['brass', 'gold', 'oak', 'tan', 'grey'],
+  held: ['none', 'folder', 'sax', 'lantern', 'rod', 'reel', 'cone', 'fish', 'guitar', 'accordion'],
+  heldColour: ['brass', 'gold', 'oak', 'tan', 'grey', 'scarlet'],
   pocket: ['none', 'metronome'],
   build: ['thin', 'normal', 'stout'],
   height: ['short', 'normal', 'tall'],
@@ -64,7 +64,7 @@ export function lookFromFeatures(features: Readonly<Record<string, string>>, nam
   const f = <K extends FeatureKey>(key: K) => option(features, key);
   const ghost = f('kind') === 'ghost';
   const child = f('age') === 'child';
-  const tone = (colour: ColourName, opts?: { spread?: number }): Ramp => (ghost ? ghostly(COLOURS[colour]) : ramp(COLOURS[colour], opts));
+  const tone = (colour: ColourName, opts?: { spread?: number }): Ramp => (ghost ? ghostly(COLOURS[colour]) : (BY_HAND[colour] ?? ramp(COLOURS[colour], opts)));
   const skin: Ramp = ghost ? ghostly(SKINS[f('skin')][2]) : SKINS[f('skin')];
   return {
     name,
@@ -116,7 +116,7 @@ export function generateFeatures(seed: string | number): TemplateFeatures {
   return {
     skin: r.weighted([['fair', 4], ['ruddy', 3], ['tan', 2], ['deep', 1]] as const),
     hair,
-    hairColour: r.pick(FEATURE_SET.hairColour),
+    hairColour: r.pick(['black', 'dark-brown', 'chestnut', 'auburn', 'ash', 'grey'] as const),
     headwear: r.weighted([['none', 5], ['beanie', 2], ['brimhat', 1], ['cap', 1]] as const),
     beard: woman ? 'none' : r.weighted([['none', 3], ['full', 2], ['moustache', 2]] as const),
     nose: r.pick(FEATURE_SET.nose),
@@ -148,7 +148,7 @@ export const SAMPLE_PEOPLE: readonly { readonly name: string; readonly features:
   },
   {
     name: 'a border guard',
-    features: { skin: 'tan', hair: 'short', hairColour: 'chestnut', headwear: 'cap', beard: 'moustache', nose: 'hook', top: 'jacket', topColour: 'olive', accentColour: 'khaki', bottomColour: 'moss', feet: 'boots', feetColour: 'oak', trimColour: 'scarlet', held: 'sax', heldColour: 'brass', height: 'tall' },
+    features: { skin: 'tan', hair: 'short', hairColour: 'chestnut', headwear: 'cap', beard: 'moustache', nose: 'long', top: 'jacket', topColour: 'olive', accentColour: 'khaki', bottomColour: 'moss', feet: 'boots', feetColour: 'oak', trimColour: 'scarlet', held: 'sax', heldColour: 'brass', height: 'tall' },
   },
   {
     name: "a keeper's ghost",
@@ -175,7 +175,7 @@ export const SAMPLE_PEOPLE: readonly { readonly name: string; readonly features:
 export const SAMPLE_CHILDREN: readonly { readonly name: string; readonly features: TemplateFeatures }[] = [
   {
     name: 'the student: a striped sailor shirt and a red stocking cap',
-    features: { age: 'child', skin: 'fair', hair: 'short', hairColour: 'chestnut', headwear: 'stocking', top: 'striped', topColour: 'sail', trimColour: 'navy', accentColour: 'red', bottomColour: 'denim', feet: 'boots', feetColour: 'black' },
+    features: { age: 'child', skin: 'fair', hair: 'short', hairColour: 'chestnut', headwear: 'stocking', top: 'striped', topColour: 'sail', trimColour: 'navy', accentColour: 'cherry', bottomColour: 'denim', feet: 'boots', feetColour: 'black' },
   },
   {
     name: 'a child in a raincoat',

@@ -4,6 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { referenceWindows, melodiesOf, sharesWindow, WINDOW } from '../../src/core/generate/similarity';
+import { profileOf } from '../../src/core/difficulty';
 import { madeSource, poolFor, type MadePair } from '../../src/core/templates';
 import { voicedContext, voicedPool, voicedSource, VOICE_MARKS, VOICE_RULES } from '../../src/core/voices';
 import { generatorContext, SHIPPED_VOICES } from '../../src/game/generatorContent';
@@ -88,6 +89,13 @@ describe('the shipped voices (ft_1_70)', () => {
     // the whole of a small set at the very first level still leaves something to draw
     const first = { 'reading-c4': 1, values: 1, intervals: 2, hands: 1 };
     for (const id of SHIPPED_VOICES.keys()) expect(source({ ladder: 'intervals', level: 2, levels: first, count: 1, seed: 'whole', voice: { id, share: 1 } }), id).toHaveLength(1);
+    // his darker day (ft_1_73.AC4, AC16): other phrases than usual, some in Mixolydian, asking for nothing more
+    const day = (colour: number) => source({ ...request, count: 12, voice: { id: 'fisherman', share: VOICE_RULES.share, ...(colour ? { colour } : {}) } }).map((q) => q.chart);
+    const mixolydian = (charts: ReturnType<typeof day>) => charts.filter((c) => c.keyMap[0]!.colour === 'mixolydian').length;
+    const [usual, darker] = [day(0), day(1)];
+    expect(mixolydian(usual)).toBe(0);
+    expect(mixolydian(darker)).toBeGreaterThanOrEqual(2);
+    for (const chart of darker) for (const [ladder, at] of Object.entries(profileOf(chart, context.ladders).demand)) expect(at, ladder).toBeLessThanOrEqual((levels as Record<string, number>)[ladder] ?? 0);
     const voice = { id: 'fisherman', share: VOICE_RULES.share };
     expect(source({ ...asked, voice }).map((made) => [made.voice, made.held])).toEqual([[voice, true]]);
   });

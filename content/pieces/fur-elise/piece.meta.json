@@ -1,0 +1,92 @@
+{
+  "id": "fur-elise",
+  "title": "For Elise",
+  "titles": {
+    "et": "Elisele"
+  },
+  "composer": "Ludwig van Beethoven",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The tune",
+      "bars": [
+        0,
+        8
+      ]
+    },
+    {
+      "name": "Middle, and the tune",
+      "bars": [
+        9,
+        22
+      ]
+    },
+    {
+      "name": "A song in F",
+      "bars": [
+        23,
+        31
+      ]
+    },
+    {
+      "name": "Running",
+      "bars": [
+        32,
+        37
+      ]
+    },
+    {
+      "name": "The tune again",
+      "bars": [
+        38,
+        59
+      ]
+    },
+    {
+      "name": "The storm",
+      "bars": [
+        60,
+        76
+      ]
+    },
+    {
+      "name": "Up and down the keys",
+      "bars": [
+        77,
+        81
+      ]
+    },
+    {
+      "name": "The tune for the last time",
+      "bars": [
+        82,
+        103
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "a-minor",
+    "three-eight",
+    "sixteenths",
+    "triplets",
+    "broken-chords",
+    "two-hands"
+  ],
+  "source": "Ludwig van Beethoven (1770-1827), Bagatelle in A minor WoO 59 (1810), public domain; from the public-domain typesetting of the Mutopia Project (BeethovenLv/WoO59, after Breitkopf & Härtel 1888), converted by our own script and equal note for note to its MIDI file; played through once, without the repeats; the bass notes of bars 69, 79 and 105 of the print an octave higher and three high notes of the run in the last part written out otherwise, because the piano has 61 keys; the left hand's answers on E and D sharp an octave lower; four loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "format": "musicxml",
+      "file": "fur-elise.xml"
+    }
+  }
+}

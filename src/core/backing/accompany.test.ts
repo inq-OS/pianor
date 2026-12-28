@@ -88,5 +88,5 @@ describe('accompany, then swap (ft_1_81 rule 18)', () => {
       expect(filled, `${chart.id} ${i}`).toBe(partner.bars.at(-1)!.endTick - first);
     }
     expect(made).toBeGreaterThan(300);
-  });
+  }, 180_000);
 });

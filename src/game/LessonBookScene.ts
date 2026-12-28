@@ -3,6 +3,7 @@ import { suggestedLesson } from '../core/lessons/path';
 import type { Medal } from '../core/learn/progress';
 import { lessonBookLayout } from '../core/layout/lessonBook';
 import { rectCentre } from '../core/layout/rect';
+import { MARK } from '../core/text/marks';
 import { t, type StringKey } from '../core/text/strings';
 import { LESSON_BOOK_PLAN, LESSON_CATALOG, LESSONS } from './lessonContent';
 import { startScene } from './scenes';
@@ -13,6 +14,7 @@ import { CAP_HEIGHT } from './ui/pixel/font';
 import { clefSpaceFor, drawMedalClef } from './practice/prizeGlyphs';
 import { INKS } from './ui/lettering/lettering';
 import { C } from './ui/pixel/palette';
+import type { PixelButton } from './ui/pixel/PixelObjects';
 import { PixelScene } from './ui/pixel/PixelScene';
 import type { SceneText } from './ui/pixel/SharpText';
 
@@ -24,8 +26,8 @@ const NOT_YET_MS = 1500;
  * AX-3 provisional: the sizes.
  */
 const HEADING = { xHeight: 4.5, least: 3.5, baseline: 8.5 } as const;
-/** The smallest a line of the book is written in the sharp text before it is cut: four fifths. */
-const ROW_SHRINK = 0.8;
+/** The smallest a line of the book is written in the sharp text before it is cut: the longest topic names still fit a column whole. */
+const ROW_SHRINK = 0.55;
 /** A lesson's medal before its name: the clef's rows, and the room it takes. */
 const MEDAL = { h: 9, w: 6 } as const;
 
@@ -36,12 +38,14 @@ export interface LessonBookData {
 
 /**
  * The lesson book (ft_1_39 rule 1, d303), opened from the stand: every topic of the learning catalog, one area a spread. A topic with a written lesson opens it; the rest are ghosted placeholders that say "not written yet"
- * when pressed. The suggested next lesson (rule 13) is written in red ink with "Next" after it. Nothing is locked (rule 2).
+ * when pressed. The suggested next lesson (rule 13) is written in red ink with ▶ before it. Nothing is locked (rule 2).
  * Left and Right turn the spread, Enter opens the suggested lesson, Esc leaves; a tab per area at the foot.
  */
 export class LessonBookScene extends PixelScene {
   /** A screen of the application layer (d338): its words and icons sharp, Kiur, the frame and the prizes pixel. */
   protected override sharpText = true;
+  protected override pianoNavigation = true;
+  protected override pianoByLine = true;
   /** The area the book is open at (its index in the catalog), one a spread. */
   private area = 0;
   /** The placeholder pressed last, saying "not written yet" for a moment. */
@@ -49,6 +53,8 @@ export class LessonBookScene extends PixelScene {
   private notYetTimer: Phaser.Time.TimerEvent | null = null;
   /** Each lesson's medal by lesson id, read from the knowledge document (ft_1_39 slice 2); empty until it is read. */
   private medals: Readonly<Record<string, Medal>> = {};
+  /** The titles of the open page that have a lesson, for the help. */
+  private written: PixelButton[] = [];
   /** The book was opened at an area, or the student turned the page: the suggestion no longer moves it. */
   private areaFixed = false;
 
@@ -84,12 +90,19 @@ export class LessonBookScene extends PixelScene {
     this.leave();
   }
 
+  override helpAreas(): ReturnType<PixelScene['helpAreas']> {
+    return { ...super.helpAreas(), lesson: this.written.map((b) => b.screenRect()) };
+  }
+
   protected draw(): void {
     this.sky();
     const areas = LESSON_CATALOG.areas;
     const area = areas[this.area]!;
-    const layout = lessonBookLayout(this.px.width, this.mainRows, area.topics.length, areas.length);
-    this.register();
+    // the student's big book, as the pieces and the songs are written in (d385)
+    const book = this.bookOnScreen();
+    const layout = lessonBookLayout(book, area.topics.length, areas.length);
+    this.openBook(book);
+    this.inkWriting = true;
     const suggested = suggestedLesson(LESSON_BOOK_PLAN, LESSONS, this.medals);
     // the heading starts right of the door when the door sits in the book's corner
     const headingX = Math.max(layout.heading.x, this.titleX(layout.heading.x));
@@ -98,6 +111,7 @@ export class LessonBookScene extends PixelScene {
     // the book's title in the display lettering's front set, in the book's black ink (d321, d338); the sharp text when it lacks a letter
     const lettered = this.lettering(headingX, layout.heading.y + HEADING.baseline, headings, { set: 'front', ink: INKS.book, xHeight: HEADING.xHeight, least: HEADING.least, room: headingRoom });
     if (!lettered) this.bookLine(headingX, layout.heading.y, headings, headingRoom, C.umberDark);
+    this.written = [];
     area.topics.forEach((topic, k) => {
       const lesson = LESSONS.find((l) => l.topic === topic.id);
       const name = t(topicNameKey(topic.id) as StringKey);
@@ -106,19 +120,20 @@ export class LessonBookScene extends PixelScene {
       const colour = lesson === undefined ? C.umberLight : lesson === suggested ? C.gold : C.white;
       // a lesson with a medal wears it before its name: the clef in gold, silver or bronze, as at the lesson's end (AX-3 provisional)
       const medal = lesson ? this.medals[lesson.id] : undefined;
-      const inset = medal ? MEDAL.w + 2 : 0;
+      const sign = lesson === suggested ? this.label(row.x, row.y, MARK.late, colour) : null;
+      const inset = medal ? MEDAL.w + 2 : sign ? sign.width + 3 : 0;
       const clef = medal ? drawMedalClef(this, medal, { x: row.x + MEDAL.w / 2, y: row.y + CAP_HEIGHT / 2 }, clefSpaceFor(MEDAL.h)).setName(`medal:${medal}`) : null;
       if (clef) this.root.add(clef);
-      const text = this.bookLine(row.x + inset, row.y, [name], row.w - inset, colour);
+      // a topic with no lesson yet says so in its own place for a moment
+      const text = this.bookLine(row.x + inset, row.y, [this.notYet === topic.id ? t('lessons.notYet') : name], row.w - inset, colour);
       const shown = inset + Math.ceil(text.width * text.scaleX);
-      const after = lesson === suggested ? t('lessons.next') : this.notYet === topic.id ? t('lessons.notYet') : null;
-      const note: SceneText | null = after ? this.label(row.x + shown + 4, row.y, after, lesson ? C.gold : C.umber) : null;
       const box = { x: row.x - 1, y: row.y - 1, w: Math.min(row.w, shown + 2), h: text.height + 2 };
       const button = this.button({
-        ...rectCentre(box), width: box.w, height: box.h, label: name, keepCase: true, picture: createBitmap(box.w, box.h),
+        ...rectCentre(box), width: box.w, height: box.h, label: name, keepCase: true, ownLabel: true, look: 'ink', picture: createBitmap(box.w, box.h),
         onClick: () => (lesson ? this.open(lesson.id) : this.sayNotYet(topic.id)),
       });
-      button.attach(text, ...(clef ? [clef] : []), ...(note ? [note] : []));
+      if (lesson) this.written.push(button);
+      button.attach(text, ...(clef ? [clef] : []), ...(sign ? [sign] : []));
     });
     // a tab per area at the foot; the open one in red ink
     areas.forEach((tabArea, i) => {
@@ -126,19 +141,13 @@ export class LessonBookScene extends PixelScene {
       const letter = this.label(0, tab.y + Math.floor((tab.h - CAP_HEIGHT) / 2), tabArea.id, i === this.area ? C.gold : C.white);
       letter.centerAt(tab.x + tab.w / 2);
       const button = this.button({
-        ...rectCentre(tab), width: tab.w, height: tab.h, label: t(areaNameKey(tabArea.id) as StringKey), keepCase: true, picture: createBitmap(tab.w, tab.h),
+        ...rectCentre(tab), width: tab.w, height: tab.h, label: t(areaNameKey(tabArea.id) as StringKey), keepCase: true, look: 'ink', picture: createBitmap(tab.w, tab.h),
         onClick: () => this.turnTo(i),
       });
       button.attach(letter);
     });
-    // the page-turn arrows, for the mouse and the touch screen
-    const last = areas.length - 1;
-    for (const [rect, glyph, to, name] of [[layout.previous, '<', this.area - 1, 'lessons.previousPage'], [layout.next, '>', this.area + 1, 'lessons.nextPage']] as const) {
-      if (to < 0 || to > last) continue;
-      const arrow = this.label(0, rect.y + Math.floor((rect.h - CAP_HEIGHT) / 2), glyph, C.white);
-      arrow.centerAt(rect.x + rect.w / 2);
-      this.button({ ...rectCentre(rect), width: rect.w, height: rect.h, label: t(name), keepCase: true, picture: createBitmap(rect.w, rect.h), onClick: () => this.turnTo(to) }).attach(arrow);
-    }
+    // the book's page numbers and turned-up corners, a spread an area
+    this.bookPager({ page: this.area, pages: areas.length }, book, (to) => this.turnTo(to));
     this.inkWriting = false;
   }
 

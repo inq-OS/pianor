@@ -5,6 +5,7 @@
  * save holds still means what it meant.
  */
 import { z } from 'zod';
+import { numberIn, type BarNumbering } from '../chart/shortBars.ts';
 import type { NoteGlyph, StaffLayout } from './staffTypes';
 
 export const BAR_NUMBER_MODES = ['off', 'first', 'every', 'every2', 'every4'] as const;
@@ -30,15 +31,16 @@ export interface BarNumber {
  * piece (0 unless a section is practised, see `sliceChart`), so a section shows the numbers of the piece, the ones the
  * section chord asks for. Every 2nd bar means bars 1, 3, 5 ... and every 4th bar 1, 5, 9 ... of the piece (each line of 2 or 4
  * bars then starts with a number); the first bar drawn always has one, so a section never starts without.
- * `firstPrinted` is the whole piece's `firstPrintedBar`: 0 when it starts with a pick-up, which is then bar 0 and the first
- * full bar 1, as a printed score numbers them (core_09.AC25).
+ * `numbering` is the whole piece's: 0 when it starts with a pick-up, which is then bar 0 and the first full bar 1, as a
+ * printed score numbers them (core_09.AC25), or every bar's number; a pick-up inside the piece shows none (core_09.AC116).
  */
-export function barNumbersToShow(mode: BarNumberMode, barCount: number, firstBar = 0, firstPrinted: 0 | 1 = 1): BarNumber[] {
+export function barNumbersToShow(mode: BarNumberMode, barCount: number, firstBar = 0, numbering: BarNumbering = 1): BarNumber[] {
   if (mode === 'off') return [];
   const every = mode === 'every' ? 1 : mode === 'every2' ? 2 : mode === 'every4' ? 4 : Infinity;
   const out: BarNumber[] = [];
   for (let index = 0; index < barCount; index++) {
-    const number = firstBar + index + firstPrinted;
+    const number = numberIn(numbering, firstBar + index);
+    if (index > 0 && number === numberIn(numbering, firstBar + index - 1)) continue;
     if (index === 0 || (every !== Infinity && number >= 1 && (number - 1) % every === 0)) out.push({ index, number });
   }
   return out;
@@ -62,24 +64,44 @@ function noteTop(n: NoteGlyph, S: number): { top: number; left: number } {
   };
 }
 
+/** The top of the sign and the dashes of an octave line (8va, 15ma) over the top staff that a number from `x1` to `x2` would meet. */
+function octaveLineTop(layout: Pick<StaffLayout, 'systems' | 'staffSpace' | 'octaves' | 'words'>, system: number, x1: number, x2: number): number {
+  const S = layout.staffSpace;
+  const over = (layout.octaves ?? []).filter((o) => o.system === system && o.staff === 0 && o.y < layout.systems[system]!.topLineY);
+  const met = over.filter((o) => {
+    const sign = layout.words?.find((w) => w.index === o.index && w.system === system && w.staff === 0);
+    return x2 > (sign?.x ?? o.x1) - 0.4 * S && x1 < o.x2 + 0.4 * S;
+  });
+  return Math.min(Infinity, ...met.map((o) => o.y - 0.7 * S));
+}
+
+/** The bracket of a first or second ending that a number from `x1` to `x2` would meet: its line. */
+function endingTop(layout: Pick<StaffLayout, 'endings'>, system: number, x1: number, x2: number): number {
+  return Math.min(Infinity, ...(layout.endings ?? []).filter((e) => e.system === system && x2 > e.x1 && x1 < e.x2).map((e) => e.y));
+}
+
 /**
  * Where each bar number is drawn, `x` its left edge and `y` its centre: just right of its bar line over the top staff. Where
  * the first note of the bar stands so high that its head, ledger lines, sign or name meet the digits (a three-digit number
- * reaches past the first note's column), the number stands over that ink and ends at the bar line.
+ * reaches past the first note's column), the number stands over that ink and ends at the bar line; where an octave line
+ * or the bracket of an ending runs there, it stands over that (core_09.AC110, AC117).
  */
-export function barNumberPlaces(layout: Pick<StaffLayout, 'bars' | 'systems' | 'notes' | 'staffSpace'>, numbers: readonly BarNumber[]): { index: number; number: number; system: number; x: number; y: number; width: number }[] {
+export function barNumberPlaces(layout: Pick<StaffLayout, 'bars' | 'systems' | 'notes' | 'staffSpace' | 'restRuns' | 'octaves' | 'words' | 'endings'>, numbers: readonly BarNumber[]): { index: number; number: number; system: number; x: number; y: number; width: number }[] {
   const S = layout.staffSpace;
   const half = (BAR_NUMBER.height * S) / 2;
   return numbers.flatMap(({ index, number }) => {
     const bar = layout.bars[index];
-    if (!bar) return [];
+    // a rest of many bars has the number of its first bar alone (core_09.AC94)
+    if (!bar || layout.restRuns?.some((r) => index > r.firstBar && index < r.firstBar + r.count)) return [];
     const width = barNumberWidth(number, BAR_NUMBER.height * S);
     const x = bar.x + BAR_NUMBER.left * S;
     const y = layout.systems[bar.system]!.topLineY - BAR_NUMBER.rise * S;
     const inks = layout.notes.filter((n) => n.bar === bar.index && n.staff === 0).map((n) => noteTop(n, S)).filter((ink) => ink.left < x + width);
     const top = Math.min(Infinity, ...inks.map((ink) => ink.top));
-    if (top > y + half) return [{ index, number, system: bar.system, x, y, width }];
-    return [{ index, number, system: bar.system, x: Math.max(0, bar.x + BAR_NUMBER.end * S - width), y: Math.max(half, top - BAR_NUMBER.gap * S - half), width }];
+    const place = top > y + half ? { x, y } : { x: Math.max(0, bar.x + BAR_NUMBER.end * S - width), y: top - BAR_NUMBER.gap * S - half };
+    const line = Math.min(octaveLineTop(layout, bar.system, place.x, place.x + width), endingTop(layout, bar.system, place.x, place.x + width));
+    if (line < place.y + half) place.y = line - BAR_NUMBER.gap * S - half;
+    return [{ index, number, system: bar.system, x: place.x, y: Math.max(half, place.y), width }];
   });
 }
 
@@ -90,13 +112,16 @@ export function barNumberBox(layout: StaffLayout, number: BarNumber): { x: numbe
   return at ? { x: at.x, y: at.y - h / 2, w: at.width, h } : null;
 }
 
-/** The bar whose number is at `point` on `page`, with half a space round the small digits so a pointer finds them, or null. */
+/**
+ * The bar whose number is at `point` on `page`, or null. The digits are small, so a pointer finds them half a space round them
+ * and further away from the notes: a space to each side and two spaces up (ft_1_02d.AC62).
+ */
 export function barOfNumberAt(layout: StaffLayout, numbers: readonly BarNumber[], point: { x: number; y: number }, page: number): number | null {
-  const reach = layout.staffSpace / 2;
+  const S = layout.staffSpace;
   for (const n of numbers) {
     const box = barNumberBox(layout, n);
     if (!box || layout.systems[layout.bars[n.index]!.system]!.page !== page) continue;
-    if (point.x >= box.x - reach && point.x <= box.x + box.w + reach && point.y >= box.y - reach && point.y <= box.y + box.h + reach) return n.index;
+    if (point.x >= box.x - S && point.x <= box.x + box.w + S && point.y >= box.y - 2 * S && point.y <= box.y + box.h + S / 2) return n.index;
   }
   return null;
 }

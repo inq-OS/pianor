@@ -77,7 +77,7 @@ test.describe('Major and minor (ft_1_76)', () => {
     await playRight(page);
     await expect.poll(() => snap(page).then((s) => s.ended?.row)).toBe(1);
     expect(await kept(page)).toMatchObject({ row: 1, rounds: 2 });
-    expect(await sceneTexts(page, SCENE)).toContain('1/11');
+    expect(await sceneTexts(page, SCENE)).toContain('1/13');
     await clickToolbar(page, 'back');
     await waitForScene(page, 'profile');
     expectNoErrors(errors);
@@ -121,4 +121,17 @@ test.describe('Major and minor (ft_1_76)', () => {
     await shot(page, 'clock-over');
     expectNoErrors(errors);
   });
+
+  for (const [step, before] of [['lowSeventh', [...ALL, 'clock']], ['highSixth', [...ALL, 'clock', 'lowSeventh']]] as const) {
+    test(`ft_1_76.AC8 step ${step}: the tune is read and played in an old mode, or back from it, and counts`, async ({ page }) => {
+      const errors = await openModes(page, before);
+      const round = await snap(page);
+      expect([round.step, round.marks.filter((m) => m.startsWith('key'))]).toEqual([step, ['key:written', 'key:turned']]);
+      await shot(page, `${step}-start`);
+      await playRight(page);
+      await expect.poll(() => snap(page).then((s) => [s.phase, s.missed.length, s.ended?.row])).toEqual(['over', 0, 1]);
+      await shot(page, `${step}-over`);
+      expectNoErrors(errors);
+    });
+  }
 });

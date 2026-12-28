@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 2,
+  "id": "five-finger-patterns",
+  "version": 1,
+  "topic": "P2",
+  "needs": ["A6", "E6", "G1"],
+  "encompasses": [{"from": "P2", "to": "A6", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [60, 62, 64, 65, 67, 60, 62, 63, 65, 67], "marks": [{"from": 0, "to": 4, "kind": "majorFive"}, {"from": 5, "to": 9, "kind": "minorFive"}], "names": "C4 D4 E4 F4 G4 C4 D4 Eb4 F4 G4", "fingers": [1, 2, 3, 4, 5, 1, 2, 3, 4, 5]}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "id": "on-d", "kind": "show", "blocks": [
+      {"type": "staff", "notes": [62, 64, 66, 67, 69, 62, 64, 65, 67, 69], "marks": [{"from": 0, "to": 4, "kind": "majorFive"}, {"from": 5, "to": 9, "kind": "minorFive"}], "names": "D4 E4 F#4 G4 A4 D4 E4 F4 G4 A4", "fingers": [1, 2, 3, 4, 5, 1, 2, 3, 4, 5]}
+    ] },
+    { "id": "on-d-copy", "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.fives.pitfall"},
+      {"type": "staff", "notes": [69, 71, 73, 69, 71, 72], "marks": [{"from": 1, "to": 2, "kind": "whole"}, {"from": 4, "to": 5, "kind": "half"}], "names": "A4 B4 C#5 A4 B4 C5", "fingers": [1, 2, 3, 1, 2, 3]},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "scale", "scales": ["majorFive", "minorFive"]}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [62, 64, 66, 67, 69, 66, 62, 64, 65, 64, 62], "marks": [], "names": "D4 E4 F#4 G4 A4 F#4 D4 E4 F4 E4 D4", "fingers": [1, 2, 3, 4, 5, 3, 1, 2, 3, 2, 1]},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "scale", "scales": ["majorFive", "minorFive"]}, "count": 8}
+    ] }
+  ]
+}

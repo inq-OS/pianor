@@ -1,0 +1,47 @@
+{
+  "id": "moon-has-risen",
+  "title": "The Moon Has Risen",
+  "titles": {
+    "et": "Kuu on tõusnud"
+  },
+  "composer": "Johann Abraham Peter Schulz",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The moon has risen",
+      "bars": [
+        0,
+        6
+      ]
+    },
+    {
+      "name": "The woods are quiet",
+      "bars": [
+        7,
+        12
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "f-major",
+    "pick-up",
+    "quarters",
+    "chords",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Johann Abraham Peter Schulz (1747-1800), Der Mond ist aufgegangen (1790), public domain; the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

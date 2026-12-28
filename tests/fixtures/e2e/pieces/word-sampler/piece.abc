@@ -1,0 +1,16 @@
+X:46
+T:Word Sampler
+M:4/4
+L:1/4
+Q:"Allegro" 1/4=120
+K:C
+% Words along the staff (synthetic, for the tests): tempo words, words that change the tempo, character words, hand signs, the left pedal.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+"^dolce"C D E F | G A B c | "^poco rit."c B A G | "^a tempo"C E G c |
+Q:"Andante cantabile" 1/4=84
+"^legato"E F G A | "^accel."G F E D | "^Tempo I"C E D F | E4 |]
+V:LH
+C,4 | "^m.s."E,2 C,2 | F,4 | !p!!<(!C, E, C, G,!<)! |
+"^una corda"C,4 | B,,4 | "^tre corde"C,2 G,2 | "^simile"C,4 |]

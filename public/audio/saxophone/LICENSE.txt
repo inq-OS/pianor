@@ -1,0 +1,6 @@
+Saxophone: VCSL, the Versilian Community Sample Library (the tenor saxophone, held notes without vibrato, the louder layer)
+https://github.com/sgossner/VCSL
+
+Licence: CC0 1.0 (public domain), https://creativecommons.org/publicdomain/zero/1.0/ ; no credit is asked, Pianor gives it.
+
+What is here: one recording for every fourth half step from C3 to F sharp 5, named by the MIDI number that sounds, tuned, cut to 4.5 seconds, mono, evened in loudness and packed as MP3.

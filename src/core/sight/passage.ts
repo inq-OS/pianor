@@ -4,15 +4,17 @@
  * has the books' rhythms, cadences and motifs and passes every check of a made pair. The frame and the focus are said to
  * the generator in its own terms: the ladders trimmed to the notes the row reads (`sightLadders`), a level on each, one
  * thing asked, and for a piece or a rhythm passage the rhythm cells it may use. The same seed, frame and focus always give
- * the same passage. A passage is an exercise: never saved as a piece, never approved. Pure.
+ * the same passage. A style of jazz has its own composer (`stylePassage.ts`). A passage is an exercise: never saved as a piece, never approved. Pure.
  */
-import type { Chart, LevelDefinition } from '../chart';
+import { clefsOf, type Chart, type LevelDefinition } from '../chart';
 import { spelledToMidi, type Ladder } from '../concepts';
 import { profileOf } from '../difficulty';
 import { MADE_LADDERS, barShapes, fitsLevels, poolFor, remake, statedDemand, type MadePair, type PoolContext } from '../templates';
 import { Random } from '../random';
 import { focusId } from './focus';
 import type { Frame } from './staircase';
+import type { StyleName } from '../solo/chorus';
+import { stylePassage, type StyleBook } from './stylePassage';
 
 type Hand = 'RH' | 'LH';
 type Span = { low: number; high: number };
@@ -40,7 +42,8 @@ export type SightFocus =
   | { kind: 'intervals'; widest: number }
   | { kind: 'rhythm' }
   | { kind: 'key'; fifths: number; chromatic: boolean }
-  | { kind: 'staves' };
+  | { kind: 'staves' }
+  | { kind: 'style'; style: StyleName };
 
 export interface PassageRequest {
   seed: string;
@@ -56,8 +59,13 @@ export interface Passage {
   /** Its meta file (a draft exercise). */
   meta: string;
   chart: Chart;
-  /** What it is made of (core_21 rule 11). */
-  derivation: MadePair['derivation'];
+  /** What it is made of (core_21 rule 11); null for a style's, which the phrase generator does not make. */
+  derivation: MadePair['derivation'] | null;
+}
+
+/** What passages are made from: the phrase generator's content, and the cells and chords of the styles. */
+export interface PassageContext extends PoolContext {
+  readonly book?: StyleBook;
 }
 
 /** No passage could be made in the tries allowed. */
@@ -100,6 +108,8 @@ export function passageLevel(focus: SightFocus, frameLevel: number, levels: read
   if (focus.kind === 'piece') return focus.piece.level;
   if (focus.kind === 'staves') return from((l) => l.hands.includes('RH') && l.hands.includes('LH'));
   if (focus.kind === 'intervals') return from((l) => l.maxLeapSteps >= focus.widest);
+  // swing is heard in eighths, and a style's lines are chromatic
+  if (focus.kind === 'style') return from((l) => l.level >= BLACK_KEYS_FROM && l.noteValues.includes('eighth'));
   return frameLevel;
 }
 
@@ -115,7 +125,7 @@ export function pieceTraits(chart: Chart, ladders: readonly Ladder[]): PieceTrai
     return midis.length === 0 ? [] : [{ hand, low: Math.min(...midis), high: Math.max(...midis) }];
   });
   const { demand } = profileOf(chart, ladders.filter(isMade));
-  const clefs = new Set(play.filter((t) => chart.notes.some((n) => n.track === t.id)).map((t) => t.clef));
+  const clefOf = clefsOf(chart), clefs = new Set(chart.notes.filter((n) => play.some((t) => t.id === n.track)).map((n) => clefOf(n.track, n.tick)));
   const staff = clefs.size === 1 ? { staff: [...clefs][0]! } : {};
   return { id: chart.id, level: chart.level, ...staff, fifths: chart.keyMap[0]!.fifths, meter: { num: meter.num, den: meter.den }, hands, cells: [...new Set(barShapes(chart).map((s) => s.cell))], demand: { ...demand } };
 }
@@ -170,15 +180,14 @@ function topLevel(ladder: Ladder, row: LevelDefinition): number {
   const fits = (rule: Ladder['levels'][number]['rule']): boolean => {
     if (rule.kind === 'values') return (rule.notes ?? []).every((n) => row.noteValues.includes(n)) && (rule.marks ?? []).every((m) => (m === 'triplet' ? row.tuplets : m === 'tie' ? row.ties : true));
     if (rule.kind === 'intervals') return rule.steps.every((s) => s <= Math.max(1, row.maxLeapSteps));
-    // before the eighth notes the left hand takes its turn or holds a note; no texture shows the levels past three together yet
-    if (rule.kind === 'hands') return rule.things.every((t) => t === 'right hand' || t === 'left hand' || (bothHands && !BEYOND_TEXTURES.has(t) && (row.level >= BLACK_KEYS_FROM || !MOVING_HANDS.has(t))));
+    if (rule.kind === 'hands') return rule.things.every((t) => t === 'right hand' || t === 'left hand' || (bothHands && row.level >= (HANDS_FROM.get(t) ?? 0)));
     return true;
   };
   const beyond = ladder.levels.find((l) => !fits(l.rule));
   return beyond ? Math.max(0, ...ladder.levels.filter((l) => l.level < beyond.level).map((l) => l.level)) : Math.max(...ladder.levels.map((l) => l.level));
 }
-const MOVING_HANDS = new Set<string>(['two at once', 'hands contrary', 'three at once']);
-const BEYOND_TEXTURES = new Set<string>(['hands two rhythms', 'four at once', 'two voices']);
+/** The first row of the frame that takes each harder thing of two hands (`AX-3 provisional:` the rows of the last three): before the eighth notes the left hand takes its turn or holds a note. */
+const HANDS_FROM: ReadonlyMap<string, number> = new Map([['two at once', BLACK_KEYS_FROM], ['hands contrary', BLACK_KEYS_FROM], ['three at once', BLACK_KEYS_FROM], ['hands two rhythms', 6], ['four at once', 7], ['two voices', 7]]);
 
 /** Everything one try asks of the generator. */
 interface Wish {
@@ -210,8 +219,8 @@ function rowWish(row: LevelDefinition, ladders: readonly Ladder[], random: Rando
     reading: { treble: hand === 'LH' ? null : treble, bass: hand === 'RH' ? null : bass, blackKeys: row.level >= BLACK_KEYS_FROM, fifths: 0 },
     levels: Object.fromEntries(ladders.filter(isMade).map((l) => [l.id, topLevel(l, row)])),
     ask: { kind: 'any' },
-    // only quarter-beat meters are written for now (d332)
-    meters: new Set(row.meters.filter((m) => m.den === 4).map(meterId)),
+    // only quarter-beat meters of two to four beats are written for now (d332, core_09.AC99)
+    meters: new Set(row.meters.filter((m) => m.den === 4 && m.num <= 4).map(meterId)),
     chromatic: false,
     few: CELLS.any,
   };
@@ -221,7 +230,7 @@ function rowWish(row: LevelDefinition, ladders: readonly Ladder[], random: Rando
  * What the focus asks of a try: all of it in the first tries, less in the next (a piece without its own cells and range), and
  * in the last only any music of the row (for a piece, of the student's own row), in the piece's key: a piece can lack a home note or be in a meter not written yet.
  */
-function wishOf(focus: SightFocus, row: LevelDefinition, ladders: readonly Ladder[], random: Random, stage: number): Wish {
+function wishOf(focus: Exclude<SightFocus, { kind: 'style' }>, row: LevelDefinition, ladders: readonly Ladder[], random: Random, stage: number): Wish {
   // an interval is read in one line, so its passage plays one hand and never a step wider
   if (focus.kind === 'intervals') return intervalsWish(Math.min(focus.widest, row.maxLeapSteps), rowWish(row, ladders, random, true), ladders, stage);
   const wish = rowWish(row, ladders, random);
@@ -400,13 +409,20 @@ function withNeighbours(pairs: readonly MadePair[], context: PoolContext): MadeP
 }
 
 /** Compose the passage (see the module comment). Throws `PassageError` when no try makes one. */
-export function composePassage(request: PassageRequest, context: PoolContext): Passage {
+export function composePassage(request: PassageRequest, context: PassageContext): Passage {
   const { seed, frame, focus } = request;
   const levelNo = passageLevel(focus, frame.level, context.levels);
   const row = context.levels.find((l) => l.level === levelNo);
   if (!row) throw new PassageError(`level ${levelNo} is not in the level table`);
-  // two phrases of two bars or of four
+  // two phrases of two bars or of four; a style may have a longer tune
   const half = frame.bars <= 4 ? 2 : 4;
+  if (focus.kind === 'style') {
+    if (!context.book) throw new PassageError('no style book to write a passage from');
+    const { bpm } = frame;
+    const made = stylePassage({ style: focus.style, seed, bars: frame.bars > 8 ? frame.bars : 2 * half, bpm, row }, context.book, context, Random.derive(seed, 'first-sight', focusId(focus), frame.level, frame.bars > 8 ? frame.bars : half));
+    if (!made.ok) throw new PassageError(`no ${focus.style} passage (${[...new Set(made.reasons)].join('; ')})`);
+    return { seed, level: levelNo, abc: made.abc, meta: made.meta, chart: made.chart, derivation: null };
+  }
   const reasons = new Map<string, number>();
   for (let attempt = 0; attempt < STAGES * TRIES; attempt++) {
     const random = Random.derive(seed, 'first-sight', focusId(focus), frame.level, half, attempt);
@@ -424,8 +440,11 @@ export function composePassage(request: PassageRequest, context: PoolContext): P
     const { repo } = context;
     const cells = fewCells(wish, repo, ladders, levels, asked, random);
     const fits = (c: Cell) => cells.has(c.id);
+    // the books' loads (core_21 rule 25) hold the first tries alone: they were read in the books' easy keys and hold no
+    // chromatic neighbour, so a key of many signs or a neighbour would be refused as too hard until no try is left
+    const { found, ...unheld } = context;
     const made: PoolContext = {
-      ...context, ladders, keys: [wish.reading.fifths], bpm: frame.bpm, maxAttempts: wish.chromatic ? DRAWS / 2 : DRAWS, selfBand: false,
+      ...unheld, ...(found && stage === 0 && !wish.chromatic ? { found } : {}), ladders, keys: [wish.reading.fifths], bpm: frame.bpm, maxAttempts: wish.chromatic ? DRAWS / 2 : DRAWS, selfBand: false,
       repo: { ...repo, ...onePlan(repo, half, random), cells: repo.cells.filter(fits), handCells: (repo.handCells ?? []).filter(fits) },
     };
     const drawn = poolFor({ ...asked, levels, count: wish.chromatic ? TUNES_FOR_NEIGHBOURS : 1, seed: `${seed}-${attempt}` }, made);

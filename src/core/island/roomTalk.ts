@@ -3,6 +3,7 @@
  * visit, and the teacher's check-up when she has landed. Pure: the room scene reads the player's world, curriculum and
  * practice log, keeps whether Kiur reminded today, and draws what this gives. AX-3 provisional.
  */
+import { numberIn, type BarNumbering } from '../chart/shortBars';
 import type { CharacterId, DayString, PieceId } from '../contracts';
 import type { Curriculum } from '../curriculum/curriculum';
 import { dayNumber, type EvaluationRules } from '../curriculum/evaluate';
@@ -10,12 +11,14 @@ import { runScore, wholePiecePlays } from '../curriculum/fromLog';
 import type { PieceStatus } from '../curriculum/play';
 import type { PracticeLog } from '../progression/practiceLog';
 import { kiurAdvice, kiurSays, type AssignedReminder, type KiurLine, type KiurRules } from './kiur';
-import { headsUpLine, headsUps, teacherBoat, type PresenceRules } from './presenceRules';
-import { arrivalLine, checkupsDue, checkupVerdict, nextTestTime, passedPieces, recordCheckup, teacherDays, type CheckupVerdict, type TeacherLine } from './teacher';
+import { MEETING_RULES } from '../band/meeting';
+import { FAIR_BAND, FAIR_RULES, fairGoers } from './fairDay';
+import { FIRE_MUSIC, FIRE_RULES } from './fireEvening';
+import { LONE_MUSIC } from './stormEvening';
+import { headsUpLine, headsUps, type PresenceRules } from './presenceRules';
+import { arrivalLine, checkupVerdict, passedPieces, recordCheckup, type CheckupVerdict, type TeacherLine } from './teacher';
+import { teacherToday } from './teacherToday';
 import type { WorldState } from './worldState';
-
-/** The boat on the day she comes, before her time: not landed yet. */
-const TODAY_COMING = 0.99;
 
 export interface RoomTalkInput {
   /** `open`: the first visit to the room after the player was chosen, as the game opens; `room`: every later visit. */
@@ -31,12 +34,16 @@ export interface RoomTalkInput {
   /** Visits to the room today before this one. */
   readonly visit: number;
   readonly kiurRules: KiurRules;
-  readonly presenceRules: Pick<PresenceRules, 'boatDays'>;
+  readonly presenceRules: Pick<PresenceRules, 'boatDays' | 'appearChance' | 'offAtFirst'>;
   readonly minPlays: number;
   /** The assigned node Kiur reminds of (`assignedReminder`), read from the player's road; none when absent. */
   readonly assigned?: AssignedReminder | null;
   /** Who stands in which scene now (`CastToday.characters`): Kiur tells where, one a visit; none when absent. */
   readonly here?: Readonly<Record<CharacterId, string>> | undefined;
+  /** Who came for an evening by the fire (`CastToday.fire`); none when absent. */
+  readonly fire?: { readonly who: readonly CharacterId[] } | undefined;
+  /** Where one plays alone on a stormy evening, or a tune in a style (`CastToday.lone`), and by what name it is told; none when absent. */
+  readonly lone?: { readonly scene: string; readonly who: CharacterId; readonly told?: CharacterId } | undefined;
   /** The scene Kiur last told of today, by character: he tells of one again only once it stands elsewhere (ft_1_25.AC8). */
   readonly toldHere?: Readonly<Record<CharacterId, string>>;
   /** The teacher's helper lying in a scene today (`helperToday`): Kiur asks on its behalf and says where (ft_1_55); none when absent. */
@@ -63,19 +70,12 @@ export function roomTalk(input: RoomTalkInput): RoomTalk {
   const { day, curriculum, statuses, world } = input;
   const passed = passedPieces(world, curriculum);
   const advice = kiurAdvice(statuses, input.kiurRules, passed);
-  // her boat comes for the deadlines of the pieces she has not passed, and for every test day
-  const owed: Curriculum = { ...curriculum, pieces: curriculum.pieces.filter((p) => !passed.has(p.piece)) };
-  const piece = checkupsDue(day, curriculum, statuses, world, input.minutes)[0];
-  const deadline = curriculum.pieces.find((p) => p.piece === piece)?.deadline;
-  const checkup = piece === undefined || deadline === undefined ? null : { piece, arrival: arrivalLine(piece, deadline, day) };
-  const next = checkup === null ? nextTestTime(day, owed, input.minutes) : null;
-  // on her day the boat has landed only while she waits at the piano; before her time it is still coming, after her check-up gone
-  const boat = teacherBoat(day, teacherDays(owed, day), input.presenceRules);
-  const today = boat?.progress === 1 ? (checkup !== null ? boat : next !== null ? { progress: TODAY_COMING } : null) : boat;
+  const teacher = teacherToday(input, input.presenceRules), { boat, next } = teacher;
+  const checkup = teacher.checkup && { piece: teacher.checkup.piece, arrival: arrivalLine(teacher.checkup.piece, teacher.checkup.deadline, day) };
   // who stands on Keri now is told before the boat that is still coming, but not once she waits at the piano
-  const tellsOf = today?.progress === 1 ? null : characterHere(input);
+  const tellsOf = boat?.progress === 1 ? null : characterHere(input);
   const met: KiurLine[] = tellsOf ? [{ ...headsUpLine(tellsOf.id, tellsOf.scene), params: {} }] : [];
-  const heads = met.length > 0 ? [] : headsUps({}, today);
+  const heads = met.length > 0 ? [] : headsUps({}, boat);
   const said = kiurSays({ occasion: input.occasion, advice, remindedToday: input.remindedToday, headsUps: heads, visit: input.visit, minPlays: input.minPlays });
   const reminder = input.assigned && !input.remindedToday ? [assignedLine(input.assigned)] : [];
   return { kiur: [...overdue(said, curriculum, day), ...reminder, ...met, ...helperLines(input.helper, input.remindedToday)], checkup, tellsOf, next };
@@ -84,10 +84,16 @@ export function roomTalk(input: RoomTalkInput): RoomTalk {
 /**
  * The character Kiur tells of, so a student who wants it finds it (ft_1_25.AC5): on each return to the room the first one he
  * has not told of where it stands now, one not told of today before one that moved on; then nobody, until one has moved on (AC8), so the room does not say the same all day.
- * AX-3 provisional. The helper's note goes first.
+ * AX-3 provisional. The helper's note goes first. The band that plays on the plaza is told of as one, before anybody else (ft_1_82 rule 19), and so are those who play by the fire (rule 22) and the one who plays alone in a storm (rule 23) or in a style (rule 24).
  */
-function characterHere({ occasion, here = {}, toldHere = {}, helper }: RoomTalkInput): RoomTalk['tellsOf'] {
-  const news = Object.entries(here).filter(([id, scene]) => toldHere[id] !== scene);
+function characterHere({ occasion, here = {}, fire, lone, toldHere = {}, helper, world, curriculum, day, presenceRules }: RoomTalkInput): RoomTalk['tellsOf'] {
+  const together = [
+    { name: FAIR_BAND, scene: FAIR_RULES.scene, who: fairGoers({ world, curriculum, day }, presenceRules) },
+    { name: FIRE_MUSIC, scene: FIRE_RULES.scene, who: fire?.who ?? [] },
+  ].map((some) => ({ ...some, who: some.who.filter((id) => here[id] === some.scene) })).find(({ who }) => who.length >= MEETING_RULES.least);
+  const others = together ? { [together.name]: together.scene, ...Object.fromEntries(Object.entries(here).filter(([id]) => !together.who.includes(id))) } : here;
+  const told = lone ? { [lone.told ?? LONE_MUSIC]: lone.scene, ...Object.fromEntries(Object.entries(others).filter(([id]) => id !== lone.who)) } : others;
+  const news = Object.entries(told).filter(([id, scene]) => toldHere[id] !== scene);
   const found = occasion !== 'room' || helper ? undefined : news.find(([id]) => toldHere[id] === undefined) ?? news[0];
   return found ? { id: found[0], scene: found[1] } : null;
 }
@@ -141,14 +147,14 @@ export interface CheckupPlay {
 
 /**
  * The first whole play of `piece` (every bar, from the first, no section) that ended after `since`, the moment the
- * check-up began; null when there is none (the student left before the end). `firstPrinted` is the piece's
- * `firstPrintedBar`: with a pick-up (0) the bars are named as printed, the pick-up 0 (core_09.AC25).
+ * check-up began; null when there is none (the student left before the end). `numbering` is the piece's:
+ * the bars are named as printed, a pick-up 0 (core_09.AC25).
  */
-export function checkupPlay(log: PracticeLog, piece: PieceId, barCount: number, since: string, rules: EvaluationRules, firstPrinted: 0 | 1 = 1): CheckupPlay | null {
+export function checkupPlay(log: PracticeLog, piece: PieceId, barCount: number, since: string, rules: EvaluationRules, numbering: BarNumbering = 1): CheckupPlay | null {
   const from = Date.parse(since);
   const run = wholePiecePlays(log, piece, barCount).find((r) => Date.parse(r[r.length - 1]!.at) > from && Date.parse(r[0]!.at) >= from);
   if (run === undefined) return null;
-  const barsWithMistakes = run.filter((b) => b.firstTry < b.notes || b.misses.length > 0).map((b) => b.bar + firstPrinted);
+  const barsWithMistakes = run.filter((b) => b.firstTry < b.notes || b.misses.length > 0).map((b) => numberIn(numbering, b.bar));
   return { piece, score: runScore(run, rules), barsWithMistakes };
 }
 

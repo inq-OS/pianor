@@ -33,4 +33,19 @@ describe('a review node\'s topics (ft_1_45 rule 4)', () => {
     expect(reviewTopics(plan, 'r3', topic)).toEqual(['D1', 'D2', 'D3']);
     expect(reviewTopics(plan, 'r3', (l) => (l === 'half-step' ? 'D1' : undefined))).toEqual(['D1']);
   });
+
+  it('a review after a piece or a trainer asks the lessons before those, and one that begins a unit those before the unit', () => {
+    const line = checkPlan({
+      schemaVersion: 1, id: 'q',
+      nodes: [{ id: 'a', kind: 'lesson', ref: 'half-step' }, { id: 'tune', kind: 'piece', ref: 'tune' }, { id: 'r', kind: 'review' }, { id: 'g', kind: 'group' }, { id: 'r2', kind: 'review', group: 'g' }, { id: 'b', kind: 'lesson', ref: 'whole-step', group: 'g' }],
+      links: [{ from: 'a', to: 'tune', kind: 'needs' }, { from: 'tune', to: 'r', kind: 'needs' }, { from: 'r', to: 'g', kind: 'needs' }, { from: 'r2', to: 'b', kind: 'needs' }],
+    });
+    expect(reviewTopics(line, 'r', topic)).toEqual(['D1']);
+    expect(reviewTopics(line, 'r2', topic)).toEqual(['D1']);
+  });
+
+  it('a review with nothing before it never asks a lesson that waits for it', () => {
+    const first = checkPlan({ schemaVersion: 1, id: 'q', nodes: [{ id: 'r', kind: 'review' }, { id: 'a', kind: 'lesson', ref: 'half-step' }, { id: 'b', kind: 'lesson', ref: 'whole-step' }], links: [{ from: 'r', to: 'a', kind: 'needs' }] });
+    expect(reviewTopics(first, 'r', topic)).toEqual(['D2']);
+  });
 });

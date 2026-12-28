@@ -6,6 +6,9 @@ import { mendQuestStatus } from '../../core/learn/mendQuest';
 import { firstSightStatus } from '../../core/learn/sideQuests';
 import { slipQuestStatus } from '../../core/learn/slipQuest';
 import { touchQuestStatus } from '../../core/learn/touchQuest';
+import type { LearnProgress, LearnSettings } from '../../core/learn/progress';
+import type { BarPlay } from '../../core/progression/practiceLog';
+import type { SightLog } from '../../core/sight/log';
 import { parseSightRules } from '../../core/sight/rules';
 import { pulseStatus, START_PULSE } from '../../core/learn/pulse';
 import { pulseDue } from '../../core/learn/stageOrder';
@@ -25,15 +28,26 @@ export const LAYER_NAME: Readonly<Record<LayerId, StringKey>> = {
 
 const NOT_BEGUN: LayerStatus = { medal: null, started: false, numbers: [] };
 
-/** The gates of `chart` for the active player (ft_1_62 rules 2 to 4): each built layer's status from the player's records. */
-export function gatesOf(context: Pick<GameContext, 'profiles'>, chart: Chart): Gate[] {
-  const { profiles } = context;
-  const kept = profiles.learnProgressOf(chart.id);
+/** A player's records of one piece, all that its map shows: the active player's, or another's read from their save (ft_1_62 rule 9). */
+export interface PieceRecords {
+  readonly kept: LearnProgress;
+  readonly settings: LearnSettings;
+  readonly practice: readonly BarPlay[];
+  readonly sight: SightLog;
+}
+
+const recordsHere = ({ profiles }: Pick<GameContext, 'profiles'>, chart: Chart): PieceRecords => ({ kept: profiles.learnProgressOf(chart.id), settings: profiles.learnSettings, practice: profiles.practiceFor(chart.id), sight: profiles.sightLog });
+
+/** The gates of `chart` for the active player (ft_1_62 rules 2 to 4). */
+export const gatesOf = (context: Pick<GameContext, 'profiles'>, chart: Chart): Gate[] => gatesFrom(recordsHere(context, chart), chart);
+
+/** The gates of `chart` from a player's records: each built layer's status. */
+export function gatesFrom({ kept, settings, practice }: PieceRecords, chart: Chart): Gate[] {
   // the mistakes counted under each stage, the number on its gate's pin (ft_1_67 rule 10)
   const mistakes = spotCounts(kept.spots);
   const status = (layer: LayerId): LayerStatus => {
-    if (layer === 'notes') return { ...notesStatus(chart, kept, profiles.learnSettings, profiles.practiceFor(chart.id)), mistakes: mistakes.notes };
-    if (layer === 'pulse') return { ...pulseStatus(chart, kept.pulse ?? START_PULSE), mistakes: mistakes.pulse, due: pulseDue(chart, kept, profiles.learnSettings, dayString(new Date())) };
+    if (layer === 'notes') return { ...notesStatus(chart, kept, settings, practice), mistakes: mistakes.notes };
+    if (layer === 'pulse') return { ...pulseStatus(chart, kept.pulse ?? START_PULSE), mistakes: mistakes.pulse, due: pulseDue(chart, kept, settings, dayString(new Date())) };
     if (layer === 'tempo') return { ...tempoStatus(chart, kept.tempo), mistakes: mistakes.tempo };
     if (layer === 'performance') return performanceStatus(kept.performance);
     return NOT_BEGUN;
@@ -45,12 +59,13 @@ export function gatesOf(context: Pick<GameContext, 'profiles'>, chart: Chart): G
 const SIGHT_RULES = parseSightRules(sightJson);
 const NOT_PLAYED: QuestStatus = { won: false, numbers: [] };
 
-/** The side quests of `chart` for the active player (ft_1_68 rule 1): each that fits the piece, with its count and whether won. */
-export function questsOf(context: Pick<GameContext, 'profiles'>, chart: Chart): SideQuest[] {
-  const { profiles } = context;
-  const kept = profiles.learnProgressOf(chart.id);
+/** The side quests of `chart` for the active player (ft_1_68 rule 1). */
+export const questsOf = (context: Pick<GameContext, 'profiles'>, chart: Chart): SideQuest[] => questsFrom(recordsHere(context, chart), chart);
+
+/** The side quests of `chart` from a player's records: each that fits the piece, with its count and whether won. */
+export function questsFrom({ kept, sight }: PieceRecords, chart: Chart): SideQuest[] {
   const status = (layer: LayerId): QuestStatus =>
-    layer === 'firstSight' ? firstSightStatus(profiles.sightLog, chart.id, SIGHT_RULES, kept) : layer === 'touch' ? touchQuestStatus(kept) : layer === 'ear' ? slipQuestStatus(chart, kept) : layer === 'mend' ? mendQuestStatus(chart, kept) : NOT_PLAYED;
+    layer === 'firstSight' ? firstSightStatus(sight, chart.id, SIGHT_RULES, kept) : layer === 'touch' ? touchQuestStatus(kept) : layer === 'ear' ? slipQuestStatus(chart, kept) : layer === 'mend' ? mendQuestStatus(chart, kept) : NOT_PLAYED;
   return pieceQuests(status, (layer) => sideQuestFits(layer, chart, kept));
 }
 

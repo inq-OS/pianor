@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "border-guard",
+  "kind": "visitor",
+  "name": { "kind": "generic", "name": "character.border-guard.name" },
+  "styles": ["jazz"],
+  "musicTie": "character.border-guard.music",
+  "actor": "border-guard",
+  "conversation": "border-guard",
+  "move": "closing",
+  "phrases": { "1": ["border-guard-1"] },
+  "prizes": ["signal-whistle"],
+  "lessons": ["talk.border-guard.who"],
+  "meet": { "practiceMinutes": 180 },
+  "scenes": ["docks"],
+  "places": { "docks": "jetty" }
+}

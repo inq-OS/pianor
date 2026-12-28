@@ -2,7 +2,7 @@ import { dotInSong, phraseNotes, wholeSong, type YoungSong } from '../../core/yo
 import { goOn, heardPhrase, hearAgain, phrasePlayed, skipPhrase, SONG_RULES, startSong, type SongRun } from '../../core/young/songRun';
 import { whiteKeyLetter } from '../../core/young/colours';
 import type { PlaybackNote } from '../../core/chart/playback';
-import type { RowTune } from '../../core/young/rowTunes';
+import { rowNotes, type RowTune } from '../../core/young/rowTunes';
 import type { ChartPlayer } from '../preview/ChartPlayer';
 
 /** The dot the game sounds now, and how much of its length has passed (0 to 1). */
@@ -41,12 +41,17 @@ export class SongTurns {
     this.enter(this.run, nowMs);
   }
 
+  /** Stopped on the way until `resume`: nobody left it alone. */
+  private held = false;
+
   stop(): void {
+    this.held = true;
     this.player.stop();
   }
 
   /** Back after a stop on the way (Kiur at the door): the game's turn starts over, the student's goes on, and no time has passed. */
   resume(nowMs: number): void {
+    this.held = false;
     this.lastKeyMs = nowMs;
     if (this.gamePlays) this.enter(this.run, nowMs);
     else this.sinceMs = nowMs;
@@ -64,6 +69,7 @@ export class SongTurns {
 
   /** What time brings: true when the turn changed. `untouched`: no key of the phrase was tried yet. */
   update(nowMs: number, untouched: boolean): boolean {
+    if (this.held) return false;
     const { phase } = this.run;
     if (this.endedMs === -1) this.endedMs = nowMs;
     const quiet = this.endedMs === null ? -1 : nowMs - this.endedMs;
@@ -76,7 +82,7 @@ export class SongTurns {
 
   /** The song was left alone: nobody pressed a key for long, and the whole song is not playing. */
   alone(nowMs: number): boolean {
-    return this.run.phase !== 'whole' && nowMs - this.lastKeyMs >= SONG_RULES.leaveAfterMs;
+    return !this.held && this.run.phase !== 'whole' && nowMs - this.lastKeyMs >= SONG_RULES.leaveAfterMs;
   }
 
   /**
@@ -90,11 +96,11 @@ export class SongTurns {
     if (this.run.phase !== 'listen' || nowMs - this.sinceMs < SONG_RULES.listenHoldMs) return 'none';
     const letter = whiteKeyLetter(midi);
     const at = this.sounding();
-    if (at !== null && this.tune.dots.slice(at.dot, at.dot + 2).some((dot) => dot.letter === letter)) return 'none';
+    if (at !== null && rowNotes(this.tune.dots.slice(at.dot, at.dot + 2)).some((note) => note.letter === letter)) return 'none';
     // the key that takes the turn sounds on
     this.player.stop(midi);
     this.enter(heardPhrase(this.run), nowMs);
-    return this.tune.dots[0]!.letter === letter ? 'play' : 'turn';
+    return rowNotes(this.tune.dots.slice(0, 1)).some((note) => note.letter === letter) ? 'play' : 'turn';
   }
 
   /** The student played the phrase to its end, `clean` with no slip and `steady` in time too. */

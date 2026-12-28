@@ -47,13 +47,15 @@ export function sceneAt(stream: string, who: Roamer & { readonly id: string }, n
   return drawScene(moment.move > 0 ? Random.derive(stream, who.id, n, 'move', moment.move) : Random.derive(stream, who.id, n), who, open);
 }
 
-/** Where `def` stands in `scene`: its own place there, else the scene's last. */
-export function characterPlace(def: Pick<CharacterDef, 'places'>, scene: Pick<SceneData, 'id' | 'places'>): StandingPlace | undefined {
+/** Where `def` stands in `scene`: its own place there, else the scene's last; nowhere in a part of a place (`whole`) whose own place is outside that part. */
+export function characterPlace(def: Pick<CharacterDef, 'places'>, scene: Pick<SceneData, 'id' | 'places'>, whole: SceneId = scene.id): StandingPlace | undefined {
   const own = def.places?.[scene.id];
+  if (own === undefined && whole !== scene.id && def.places?.[whole] !== undefined) return undefined;
   return scene.places.find((p) => p.id === own) ?? scene.places.at(-1);
 }
 
-/** Where a wanderer stands in `scene`: the first place near enough to talk at (a far one is drawn smaller), else the first. */
+/** Where a wanderer stands in `scene`: the first place near enough to talk at (a far one is drawn smaller), else the first; never one seen through the picture. */
 export function wandererPlace(scene: Pick<SceneData, 'places'>): StandingPlace | undefined {
-  return scene.places.find((p) => (p.scale ?? 1) === 1) ?? scene.places[0];
+  const near = scene.places.filter((p) => !p.beyond);
+  return near.find((p) => (p.scale ?? 1) === 1) ?? near[0];
 }

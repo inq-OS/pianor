@@ -118,9 +118,9 @@ describe('entry: rests', () => {
     expect(placedRests(s.piece).filter((r) => r.hand === 'LH').map((r) => r.start)).toEqual([0, 480]);
   });
 
-  it('a dotted half held becomes a half rest', () => {
+  it('ft_1_02d.AC59 a dotted half held becomes a dotted half rest', () => {
     const s = press(startEntry(fresh()), 72, 0, 2500, RESTS);
-    expect(placedRests(s.piece)).toEqual([{ hand: 'RH', bar: 0, start: 0, length: 'half' }]);
+    expect(placedRests(s.piece)).toEqual([{ hand: 'RH', bar: 0, start: 0, length: 'dottedHalf' }]);
   });
 });
 

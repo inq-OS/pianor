@@ -35,10 +35,26 @@ export const recallConfigSchema = z.object({
   fit: z.object({ minReviews: z.int().min(1) }).strict().optional(),
 }).strict();
 
+/**
+ * The numbers of the content file that a grown-up may set on the System config page (ft_1_63); a test keeps the two equal.
+ * The game reads these.
+ */
+export const RECALL_RULES = { dailyCards: 6, retention: 0.9, firstReviewDays: 1 };
+
 export type RecallConfig = z.infer<typeof recallConfigSchema>;
 
 export function loadRecallConfig(json: unknown): RecallConfig {
   return recallConfigSchema.parse(json);
+}
+
+/** The content's numbers with those of the System config page in their place, read each time they are asked for. */
+export function tunedRecall(config: RecallConfig, rules: Readonly<typeof RECALL_RULES> = RECALL_RULES): RecallConfig {
+  return {
+    ...config,
+    get dailyCards() { return rules.dailyCards; },
+    get retention() { return rules.retention; },
+    get firstReviewDays() { return rules.firstReviewDays; },
+  };
 }
 
 /** `AX-3 provisional:` the reviews the log keeps, the oldest dropped first; each one's evidence stays counted in the summaries. */

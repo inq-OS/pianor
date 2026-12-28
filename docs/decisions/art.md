@@ -25,9 +25,9 @@ Check: `src/game/ui/pixel/estonianFont.test.ts` "an uppercase letter is a full c
 
 **The sky follows the sun over Keri, computed offline; looks are layers.** Features: ft_1_14, ft_Y_14.
 
-The core computes the sun's elevation from the UTC instant at Keri's lighthouse (`KERI` in `src/core/sky/skyPhase.ts`) with the NOAA low-precision formulas, no dependency and no network: night below -6 degrees, dawn or dusk -6 to +3, day above +3 (options with these defaults). A phase swaps the sky, cloud, moon and halo palette slots (`skyLooks.ts`), is decided when the picture opens and never swapped while viewed, and the room's window follows it; nothing is saved. `sceneLook(instant, options)` returns `{ phase, season, weather, holidays }` in layers (base, phase, season, weather, holiday props at named anchors), season and weather null and holidays empty until ft_Y_14 adds their data.
+The core computes the sun's elevation from the UTC instant at Keri's lighthouse (`KERI` in `src/core/sky/skyPhase.ts`) with the NOAA low-precision formulas, no dependency and no network: night below -6 degrees, dawn or dusk -6 to +3, day above +3 (options with these defaults). A phase swaps the sky, cloud, moon and halo palette slots (`skyLooks.ts`), is decided when the picture opens and never swapped while viewed, and the room's window follows it; nothing is saved. `sceneLook(instant, options)` returns `{ phase, season, weather, holidays }` in layers (base, phase, season, weather, holiday props at named anchors), season null and holidays empty until ft_Y_14 adds their data, weather `clear` or `rain` (d383).
 
-Check: `src/core/sky/skyPhase.test.ts` "is night, dawn, day, dusk, night through 1998-11-01 on Keri"; `src/core/sky/skyPhase.test.ts` "returns the phase and no season, weather or holidays yet"
+Check: `src/core/sky/skyPhase.test.ts` "is night, dawn, day, dusk, night through 1998-11-01 on Keri"; `src/core/sky/skyPhase.test.ts` "returns the phase, the weather and no season or holidays yet"
 
 ## d107
 
@@ -49,7 +49,7 @@ Check: `src/game/ui/pixel/font.test.ts` "cover every letter, digit and mark the 
 
 **The room and the map of Keri are painted pictures made at build time; outdoor scenes are pixel art in shared flat-tone runs.** Features: ft_1_18, ft_1_19, ft_1_08, ft_1_09, ft_1_14.
 
-The manner is Monkey Island 2 as first released in 1991, never the 2010 remake (The Curse of Monkey Island lends single ideas, the clouds most), matched as closely as a picture needs and painted by us (d320). Pictures are painted in Node at build time by `tools/vite-keri.ts` (`virtual:keri-pictures`), each brought down to its own palette of up to 256 colours, so the game only unpacks them and moving things are small frames over them; painting code (`paint/`, `keri/`, the plans in `src/core/layout/`) imports neither Phaser nor the DOM, and unit tests call the painters directly, never `virtual:keri-pictures` (a convention until the lint rule planned in `docs/architect/painter-project.md` section 6 exists). A place fills the main area (art-direction rule 2); the room is a ray-cast lit set with short banded runs (d128), the map (`keri/mapPicture.ts`) is full colour from the world model with houses and island larger than scale and a painted place with a button rectangle for each scene (d113), its painted name "Keri" the one text exempt from string keys, and outdoor scenes are flat tones in runs painted back to front from the shared `keri/keriPalette.ts`, the hour changing only the palette (d123). Every picture is listed in `tools/art/pictures.ts` and held to the measured rules of `docs/art-direction.md` section 2 by `tools/art/pictureRules.test.ts` and `npm run art:check` (`paint-a-scene` skill): among them no shadow or vignette over a picture, runs with no step over `MAX_STEP` = 8 L*, one-stroke curl clouds, ground alive, every thing found or worn, and a place composed as a stage set with no golden ratio and no rule of thirds, after studying ten or more real examples of what it shows.
+The manner is Monkey Island 2 as first released in 1991, never the 2010 remake (The Curse of Monkey Island lends single ideas, the clouds most), matched as closely as a picture needs and painted by us (d320). Pictures are painted in Node at build time by `tools/vite-keri.ts` (`virtual:keri-pictures`), each brought down to its own palette of up to 256 colours, so the game only unpacks them and moving things are small frames over them; painting code (`paint/`, `keri/`, the plans in `src/core/layout/`) imports neither Phaser nor the DOM, and unit tests call the painters directly, never `virtual:keri-pictures` (a convention until the lint rule planned in `docs/architect/painter-project.md` section 6 exists). A place fills the main area (art-direction rule 2); the room is a ray-cast lit set with short banded runs (d128), the map (`keri/mapTopPicture.ts`) is shapes in map metres in runs of its own with places far larger than to scale and a button rectangle for each scene (d113, d125), its name "Keri" the one text exempt from string keys, and outdoor scenes are flat tones in runs painted back to front from the shared `keri/keriPalette.ts`, the hour changing only the palette (d123). Every picture is listed in `tools/art/pictures.ts` and held to the measured rules of `docs/art-direction.md` section 2 by `tools/art/pictureRules.test.ts` and `npm run art:check` (`paint-a-scene` skill): among them no shadow or vignette over a picture, runs with no step over `MAX_STEP` = 8 L*, one-stroke curl clouds, ground alive, every thing found or worn, and a place composed as a stage set with no golden ratio and no rule of thirds, after studying ten or more real examples of what it shows.
 
 Check: `tools/art/pictureRules.test.ts` "every picture the build paints is held to the rules, and no other"; `tools/art/pictureRules.test.ts` "no step of lightness over its rule"; `src/game/ui/pixel/keri/keriPalette.test.ts` "no step of lightness is over MAX_STEP at any hour"
 
@@ -105,7 +105,7 @@ Check: `src/core/layout/room.test.ts` "the view is bent as a hand draws a room";
 
 **Screens that are not painted places lie on the warden's walnut desk, with parchment card, open book, card catalogue, scroll and door.** Features: ft_1_08, ft_1_02c, ft_1_07, ft_1_15, ft_1_10, core_06.
 
-`PixelScene.sky()` paints the desk (`paint/desk.ts`), a screen that keeps the toolbar has it on a rafter (`paintBeam`), and a painted place paints over it. A scene that writes on paper sets `inkWriting` (labels through `inkOf`, buttons in the `ink` look); results, ear trainer and credits are on a parchment card (`paint/card.ts`), the song list, a piece's parts and settings in an open book (`paint/book.ts`, shows only pieces that are on). Turning pieces on and off is a card catalogue of drawers by first letter (`paint/cabinet.ts`, `core/layout/libraryDrawers.ts`, ft_1_02c.AC7; empty drawer: blank front, no tap), the name is typed on the menu scroll with the computer's keys too, and Kiur's door is a painted door ajar (`paint/door.ts`).
+`PixelScene.sky()` paints the desk (`paint/desk.ts`), a screen that keeps the toolbar has it on a rafter (`paintBeam`), and a painted place paints over it. A scene that writes on paper sets `inkWriting` (labels through `inkOf`, buttons in the `ink` look); results, ear trainer and credits are on a parchment card (`paint/card.ts`), the songs list, a song's parts, the lesson book and settings in an open book (`paint/book.ts`, shows only pieces that are on). Turning pieces on and off is a card catalogue of drawers by first letter (`paint/cabinet.ts`, `core/layout/libraryDrawers.ts`, ft_1_02c.AC7; empty drawer: blank front, no tap), the name is typed on the menu scroll with the computer's keys too, and Kiur's door is a painted door ajar (`paint/door.ts`).
 
 Check: `src/core/layout/libraryDrawers.test.ts` "puts every piece in exactly one drawer of at most five, the drawers in order"; `src/core/layout/libraryDrawers.test.ts` "puts every drawer front inside the cabinet without two touching"
 
@@ -121,25 +121,27 @@ Check: `src/core/scene/actorRuntime.test.ts` "takes exactly one of a sheet and a
 
 **The template character is cast on MI2's grid: 2 x 2 fine-pixel blocks, no outline, five-tone ramps, lit by the scene's hour.** Features: ft_1_24, ft_1_21.
 
-A figure is a puppet of few shapes per layer posed by two-bone limbs and cast on blocks of 2 x 2 fine pixels (`FIGURE_GRID`, MI2's 320-wide grid), face by hand (one pixel per eye and mouth). No line round the figure, unlike the interface's sprites: each material is a five-tone ramp (deep, dark, mid, light, high) lit from the upper front, shaded edge in deep, with contact shadows. A person cast larger than life size, near the viewer, is flat as in the 1991 game: one tone a material, cloth with its folds drawn in a second and what lies under another thing in a third, no shaded rim and no line (`nearFigure.ts`). Body shape A (head 18, leg 36 fine pixels at size 1) is drawn at a standing place's size, never bitmap-scaled, and figures take the hour light through `lit` (keriPalette.ts); code in `src/game/ui/pixel/actors/`, `npm run art:render -- figures [hour]`.
+A figure is a puppet of few shapes per layer posed by two-bone limbs and cast on blocks of 2 x 2 fine pixels (`FIGURE_GRID`, MI2's 320-wide grid), face by hand (one pixel per eye and mouth). No line round the figure, unlike the interface's sprites: each material is a five-tone ramp (deep, dark, mid, light, high) lit from the upper front, shaded edge in deep, with contact shadows. A person cast larger than life size, near the viewer, is flat as in the 1991 game: one tone a material, cloth with its folds drawn in a second and what lies under another thing in a third, no shaded rim and no line (`nearFigure.ts`). Body shape A (head 19, leg 36 fine pixels at size 1; the shoulders fall from the neck, from the side the near arm hangs over the body) is drawn at a standing place's size, never bitmap-scaled, and figures take the hour light through `lit` (keriPalette.ts); code in `src/game/ui/pixel/actors/`, `npm run art:render -- figures [hour]`.
 
 Check: `src/game/ui/pixel/actors/figure.test.ts` "makes five tones round the mid, from deep to high"; `src/game/ui/pixel/actors/figure.test.ts` "takes the scene"; `src/game/ui/pixel/actors/figure.test.ts` "is drawn at a standing place"; `src/game/ui/pixel/actors/figure.test.ts` "is painted flat"
 
 ## d145
 
-**The teacher's screens are plain application pages, and the academic hat is a painted mortarboard on the menu's scroll.** Features: ft_1_26, ft_1_07.
+**The teacher's screens are plain application pages, and the academic hat is a painted mortarboard in the main menu's corner.** Features: ft_1_26, ft_1_07.
 
-The teacher's screens, in the game and on the phone, are plain and compact: no painted book, cloth or desk, the whole main area used (`PixelScene.register`, `core/layout/register.ts`); a cream ground in two columns with straight faint table rules (`paint/register.ts`), the application layer's sharp text (d338); they keep the toolbar and have no band. Art and immersive views are for the children's screens only. The hat is a painted mortarboard (dark board, gold tassel, `hatPicture`) at `mainMenuLayout().hat` between keyboard and gear, the keyboard shrinking to five keys.
+The teacher's screens, in the game and on the phone, are plain and compact: no painted book, cloth or desk, the whole main area used (`PixelScene.register`, `core/layout/register.ts`); a cream ground in two columns with straight faint table rules (`paint/register.ts`), the application layer's sharp text (d338); they keep the toolbar and have no band. Art and immersive views are for the children's screens only. The hat is a painted mortarboard (dark board, gold tassel, `scrollHat`) at `mainMenuLayout().hat`, in the top right corner under the gear and the keyboard.
 
-Check: `src/core/layout/register.test.ts`; `src/game/ui/pixel/paint/register.test.ts` "rules its rows straight across both columns"; `src/game/ui/pixel/paint/register.test.ts` "is a dark mortarboard with a gold tassel"; `src/core/layout/mainMenu.test.ts` "ft_1_26.AC1 the academic hat lies between the piano and the gear"
+Check: `src/core/layout/register.test.ts`; `src/game/ui/pixel/paint/register.test.ts` "rules its rows straight across both columns"; `src/core/layout/mainMenu.test.ts` "ft_1_26.AC1 the gear is in the top right corner as on every screen, the keyboard and the academic hat under it"
 
 ## d154
 
-**The student is drawn as a child of about three heads on the template.** Features: ft_1_24, ft_1_22.
+**The student is drawn as a child in the proportions of the boy at the end of the 1991 game.** Features: ft_1_24, ft_1_22.
 
-The feature `age: child` gives the player's body `BODY_CHILD` (head 18 like a grown-up's but rounder, torso 16, leg 20 fine pixels at size 1: about three heads and two thirds of body A's height, as a young student beside a grown-up) on the same grid, ramps, states and hour light as d144, and a child's face: a snub nose whatever `nose` says, eye, nose and mouth set 0.2 head radii lower under a big skull, one rosy cheek pixel, never a beard or a stoop. The shaded hair is one deep tone of its own colour and the skin never takes its deepest tone, so no near-black slab sits on a small round head. The student's actor is `content/actors/student.json`: a navy-on-off-white striped sailor shirt (`top: striped`, every other grid row of the top and sleeves in the trim) and a red knitted stocking cap whose tip flops back behind the head (`headwear: stocking`, our own shape: no brim, no bobble).
+The feature `age: child` gives the player's body `BODY_CHILD` (head 19 like a grown-up's but a little rounder, torso 21, leg 24.5 fine pixels at size 1: about three and a half heads and four fifths of body A's height, the trunk as broad as the head) on the same grid, ramps, states and hour light as d144, and a child's face: a snub nose whatever `nose` says, the eye near the middle of the head under a thick fringe, never a beard or a stoop. The shaded hair is one deep tone of its own colour, the skin never takes its deepest tone and the face not its two deepest, so no near-black slab sits on a small round head. The student's actor is `content/actors/student.json`: a navy and off-white striped sailor shirt (`top: striped`: broad bands of the trim, half as broad again as the pale ones between them, round the body and across the sleeves, after the fisherman of the 1991 game) and a red knitted stocking cap whose tip flops back behind the head (`headwear: stocking`).
 
-Check: `src/game/ui/pixel/actors/figure.test.ts` "draws a child about two thirds of a grown-up"; `src/game/ui/pixel/actors/figure.test.ts` "gives a child a child"; `src/game/ui/pixel/actors/figure.test.ts` "draws a striped top in rows of its trim, sleeves too, and a stocking cap past the back of the head"
+**Every student wears a striped shirt and a red hat; the colour of the stripes, the shape of the hat and the hair are the player's to choose. Every student has light skin.** The choices are in `src/core/character/studentLook.ts`, made on a page of the book the name is written on (ft_1_07.AC18). The hats (`src/game/ui/pixel/actors/hats.ts`) are all in the one red (`cherry`), each with an outline of its own; no hair shows over a hat.
+
+Check: `src/game/ui/pixel/actors/figure.test.ts` "draws a child about four fifths of a grown-up"; `src/game/ui/pixel/actors/figure.test.ts` "gives a child a child"; `src/game/ui/pixel/actors/figure.test.ts` "draws a striped top in rows of its trim, sleeves too, and a stocking cap past the back of the head"; `src/game/ui/pixel/actors/hats.test.ts` "has every hat among the features, each with an outline of its own from the side"; `src/game/ui/pixel/actors/hats.test.ts` "shows no hair over the top of a hat, whatever the hair and from every side"; `src/game/ui/pixel/actors/hats.test.ts` "runs the stripes down the sleeves to the wrists"
 
 ## d156
 
@@ -153,33 +155,33 @@ Check: `src/game/adventure/sceneLiving.test.ts` "each list answers every kind: w
 
 **Every picture that shows the lighthouse draws it big and grand.** Features: ft_1_18, ft_1_19, ft_1_07.
 
-The lighthouse is fatter and indomitable, and painted grand in every scene: a fat pale limestone drum, a rust-red iron column, a railed gallery and the lantern, larger than to scale wherever it is in view (the map draws it 3.3 times, d125). It is a departure listed in `docs/keri.md` section 9; a scene that does not face it need not show it.
+The lighthouse is fatter and indomitable, and painted grand in every scene: a fat pale limestone drum, a rust-red iron column, a railed gallery and the lantern, larger than to scale wherever it is in view (the map draws it more than twice its size, d125). It is a departure listed in `docs/keri.md` section 9; a scene that does not face it need not show it.
 
-Check: `src/game/ui/pixel/keri/mapPicture.test.ts` "the lighthouse stands up from its place, red iron over a pale stone foot, taller than any house"; `src/game/ui/pixel/keri/roomView.test.ts` "the lighthouse stands big in the left wall"
+Check: `src/game/ui/pixel/keri/roomView.test.ts` "the lighthouse stands big in the left wall"; `src/game/ui/pixel/keri/mapTopPicture.test.ts` "the lighthouse stands fat and pale with a slim red iron tower on it, taller than any house"
 
 ## d174
 
 **Sky and background are butter smooth; grain and pixel-art crispness lie only on things.** Features: ft_1_19.
 
-A grainy sky looks sore: as in MI2 the sky and background are smooth and the details and buildings pixel art. An outdoor sky is a long run of small steps (`scenePalette(own, use, { sky: 3 })`), one tone to a row, with no dither and no grain, and the open water takes no grain; stone, wood and plants keep the grain of scanned paint (`paint/grain.ts`, art-direction rule 12). Because grain has more than one meaning here, when grain is asked for the painter first asks which is meant before changing a picture.
+A grainy sky looks sore: as in MI2 the sky and background are smooth and the details and buildings pixel art. An outdoor sky is a long run of small steps (`scenePalette(own, use, { sky: 3 })`) in soft level strokes of near tones, with no dither and no grain, and the open water takes no grain; every scene shows the same sky (the docks hut's) and the same sea (the knoll's), art-direction rule 27; stone, wood and plants keep the grain of scanned paint (`paint/grain.ts`, art-direction rule 12). Because grain has more than one meaning here, when grain is asked for the painter first asks which is meant before changing a picture.
 
-Check: `src/game/ui/pixel/keri/keriPalette.test.ts` "a scene may ask for a smoother sky: its run has no step of lightness over what was asked"
+Check: `src/game/ui/pixel/keri/keriPalette.test.ts` "a scene may ask for a smoother sky: its run has no step of lightness over what was asked"; `tools/art/oneSkyOneSea.test.ts`
 
 ## d176
 
 **The garden scene is paused: no passes or pushes on it until the maintainer reopens it.** Features: ft_1_19.
 
-Its next round is a full rework that starts by asking the maintainer what to change, the earlier garden work being material to reuse, not a draft to refine. No path or stair leads from the terrace deck, the map's landmark before the house, down to the waterfront. The terrace and harbour scenes are shelved (`shelf/README.md`).
+Its next round is a full rework that starts by asking the maintainer what to change, the earlier garden work being material to reuse, not a draft to refine. No path or stair leads from the terrace deck down to the waterfront. The terrace and harbour scenes are shelved (`shelf/README.md`).
 
-Check: `src/game/ui/pixel/keri/mapPicture.test.ts` "nothing leads from the terrace to the water: no planks on the sea before it"
+Check: untestable: a pause, judged by reading what is painted
 
 ## d177
 
-**Meeting a character: the line floats over the speaker's head in their own colour, the tug is a rope board along the screen's foot, and Puuvaim is a burl face only there when available.** Features: ft_1_21, ft_1_22.
+**Meeting a character: the line floats over the speaker's head in their own colour, and Puuvaim is a burl face only there when available.** Features: ft_1_21, ft_1_22.
 
-A conversation is in MI2's manner in the screens' warm colours: each line outlined in its speaker's colour with no box, the student's choices listed on a board along the screen's foot. The tug board is a dark board with a hemp rope between the student's token and the character's face, a red rag pulled toward who won the exchange. Puuvaim is an old burl with a lichen beard on the knoll's tree, shown only when he is available, otherwise the tree is just a tree; the rules are in ft_1_22 (Look) and ft_1_21 (In the scene).
+A conversation is in MI2's manner in the screens' warm colours: each line outlined in its speaker's colour with no box, the student's choices listed on a board along the screen's foot. Puuvaim is an old burl with a lichen beard on the knoll's tree, shown only when he is available, otherwise the tree is just a tree; the rules are in ft_1_22 (Look).
 
-Check: `src/game/ui/pixel/talkArt.test.ts` "a spoken line is its colour inside a one-pixel ink outline, and nothing else (no box)"; `src/game/ui/pixel/tugArt.test.ts` "the board fills the band and carries the rope from token to token"
+Check: `src/game/ui/pixel/talkArt.test.ts` "a spoken line is its colour inside a one-pixel ink outline, and nothing else (no box)"
 
 ## d178
 
@@ -262,3 +264,19 @@ The application layer is all of Pianor's own interface (practice and learning, t
 Where the layers meet: rank, XP, level, star and heart pictures stay pixel art and the numbers by them are sharp; Kiur's sprite and his bubble's frame stay pixel on the practice screen and the symbols and numbers inside are sharp; the frames of the bubble, the strip and the backpack stay pixel, an application action in them (settings, back, analyse) has a sharp icon, and items and coins stay pixel; a screen painted as a picture (the piece drawers, the lesson book, the settings bubble) keeps the picture and writes sharp text on it, only the lesson book's title in the display lettering; the application's icons are one flat sharp set, and the symbols of play and the settings previews that show them change with it; mouse bubbles on application screens (the piece maker, practice) are sharp, the adventure's look is only in the adventure; the game's own notices and the on-screen keyboard use the shipped clear font, the separate web pages (the parent's phone page, the manager) keep their own; the display lettering is drawn for the main menu's player names and the book titles.
 
 Check: untestable: a rule of look; `src/game/ui/staff/staffFont.test.ts` holds the shipped font (d288).
+
+## d382
+
+**A spot seen in more than one view of a place is one record in metres, and every view agrees with it.** Features: ft_1_19, ft_1_24.
+
+A place has more than one view when scenes are `within` it (the docks: from the shore, from the sea, inside the hut). `SPOTS` in `tools/art/sharedSpots.ts` tells each spot once on the place's plan: where it is, the way one looks, the seat, and for every view which of the scene's places shows it, or that it is hidden. A view that shows none of its place's spots (the lighthouse's sides, for the plaza) has nobody in it and needs no entry. The scene files keep their pixel numbers; each is where the view's own camera sees the spot, within 2 fine pixels for the place and 10% for the size, facing and pose alike. A picture that bends its distances on purpose may move a spot by at most half a person, with the reason written beside it. Who is on a spot belongs to the spot: a character stands on the same one in every view, and in none that hides it. Why: numbers set by eye in each picture drift apart, and the same person sat in two places at once.
+
+Check: `tools/art/sharedSpots.test.ts` "stand where every view sees them, at their size, facing their way and in their pose"; `tools/art/sharedSpots.test.ts` "are told in every view of their place, shown or hidden"; `tools/art/sharedSpots.test.ts` "keep each character on one spot in every view, and out of a view that hides it or shows none"
+
+## d385
+
+**The student has one book: every list the student opens in it is the piece book turned to other pages, with the same place on the screen, bookmarks, cards, rules between rows and page turning.** Features: ft_1_12, ft_1_36, ft_1_39.
+
+The piece book is the pattern. The songs list is the same book with its songs' bookmark pulled out: a song's card is a piece's card (title, difficulty stars that open the details, its buttons in the same places) with small lines for what only a song has. Both draw through `BookScene` (`src/game/menu/BookScene.ts`), so neither can drift. The lesson book is written in the same open book, with its areas' letters in place of bookmarks. Three things differ on purpose: a song's page and the settings keep the strip at the foot, for what they do there; the drawers of all pieces are the card catalogue (d130); the teacher's lists are plain pages (d145).
+
+Check: `tests/e2e/songs.spec.ts` "ft_1_36.AC6 the songs list is the piece book open at its songs: the same book in the same place with the same ribbons, and a ribbon goes back to the pieces at that ribbon"

@@ -1,3 +1,4 @@
+import { windWay } from '../sky/wind.ts';
 import { ART_DETAIL } from './frame.ts';
 import type { Rect } from './rect.ts';
 
@@ -112,6 +113,8 @@ export const ROOM = {
    */
   chest: CHEST,
   desk: DESK,
+  /** The old teaching books in their stack by the door (ft_1_59 rule 8), in the foreground: the box round them all, from the floor under the picture's lower edge. */
+  books: { x: 1.2, z: 4.08, w: 0.39, d: 0.27, y0: 0, y1: 0.523, turn: -32 } as Block,
   /**
    * How the openings lean, as nothing in a drawn room is plumb: metres along the wall for each metre a window or the
    * door rises. The set and the holes in its walls are built from these.
@@ -131,6 +134,8 @@ export const ROOM = {
   portrait: { x: -0.3, y: 1.75 },
   shield: { x: 0.52, y: 1.86 },
 } as const;
+/** The way the island's wind blows past the room's windows: the two over the sea look south, and the lighthouse's, which looks along the wind, shows the same. */
+export const ROOM_WAY = windWay(180);
 
 const RAD = Math.PI / 180;
 
@@ -324,6 +329,8 @@ export interface RoomPlan {
   phone: Rect;
   /** The desk, the student's board once a list came from home (ft_Y_17 step 6): its button in layout cells. */
   desk: Rect;
+  /** The stack of old teaching books (ft_1_59 rule 8): its button in layout cells. */
+  books: Rect;
 }
 
 /**
@@ -353,6 +360,7 @@ export function roomPlan(portrait: { w: number; h: number } = PORTRAIT_MAX): Roo
     shield,
     phone: button(blockCorners(ROOM.phone, ROOM.leans.table)),
     desk: button(blockCorners(ROOM.desk)),
+    books: button(blockCorners(ROOM.books)),
   };
 }
 

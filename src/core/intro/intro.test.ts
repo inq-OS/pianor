@@ -22,20 +22,16 @@ describe('the first-run intro (ft_1_31)', () => {
     expect(introDue({ flags: [], played: false, mode: 'off' })).toBe(false);
   });
 
-  it('ft_1_31.AC4 ft_1_31.AC6 runs tour, map, knock, learn, practise, tug, end in that order', () => {
+  it('ft_1_31.AC4 ft_1_31.AC6 runs tour, map, knock, learn, practise, turns, end in that order', () => {
     expect(afterRoom(intro, 'tour', true)).toEqual({ kind: 'map' });
     expect(AFTER_MAP).toBe('knock');
     expect(afterRoom(intro, 'knock', true)).toEqual({ kind: 'room', stage: 'learn' });
     expect(afterRoom(intro, 'learn', true)).toEqual({ kind: 'play', stage: 'learn', passes: 1 });
     expect(afterPlay('learn', true)).toBe('practise');
     expect(afterRoom(intro, 'practise', true)).toEqual({ kind: 'play', stage: 'practise', passes: intro.practisePasses });
-    expect(afterPlay('practise', true)).toBe('tug');
-    expect(afterRoom(intro, 'tug', true)).toEqual({ kind: 'tug' });
+    expect(afterPlay('practise', true)).toBe('turns');
+    expect(afterRoom(intro, 'turns', true)).toEqual({ kind: 'turns' });
     expect(afterRoom(intro, 'end', true)).toEqual({ kind: 'done' });
-  });
-
-  it('ft_1_31.AC4 practise asks for as many plays in all as the tug\'s gate (one to learn, the rest to practise)', () => {
-    expect(1 + intro.practisePasses).toBe(3);
   });
 
   it('Back from a play returns to the same stage in the room', () => {

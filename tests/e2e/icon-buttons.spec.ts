@@ -50,7 +50,7 @@ test.describe('icon buttons', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_08.AC4 the main menu\'s free place, bare piano and gear are pictures alone, their words in a bubble under the pointer', async ({ page }) => {
+  test('ft_1_08.AC4 the main menu\'s free place, keyboard and gear are pictures alone, their words in a bubble under the pointer', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     for (const label of ['New player', 'Piece maker', 'Credits and admin']) {
       const index = await sceneButton(page, 'profiles', label);
@@ -67,7 +67,7 @@ test.describe('icon buttons', () => {
     const errors = await openGame(page, '?device=virtual');
     /** Each pinned action's picture on `key`, by its name. */
     const pictures = async (key: string, data: object = {}): Promise<Record<string, string>> => {
-      await page.evaluate(({ k, d }) => (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start(k, d), { k: key, d: data });
+      await page.evaluate(({ k, d }) => { (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start(k, d); }, { k: key, d: data });
       await waitForScene(page, key);
       return page.evaluate((k) => {
         const scene = window.__game.scene.getScene(k) as unknown as { stripActions(): { label: string; icon?: { width: number; height: number; pixels: ArrayLike<number> } }[]; toolItems?(): { label: string; icon?: { width: number; height: number; pixels: ArrayLike<number> } }[] };
@@ -92,7 +92,7 @@ test.describe('icon buttons', () => {
     // the piece list (the catalogue) is one picture; the way back to the piece book is the book's own bookmark
     expect(settings['Choose pieces']).toBe(book['All pieces']);
     expect(results['More pieces']).not.toBe(book['All pieces']);
-    expect(results['More pieces']).toBe(songs['All pieces in the book']);
+    expect(songs['All pieces']).toBe(book['All pieces']);
     expectNoErrors(errors);
   });
 });

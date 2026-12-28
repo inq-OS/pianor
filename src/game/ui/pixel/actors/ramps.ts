@@ -73,6 +73,8 @@ export const COLOURS = {
   rust: 0xc0381e,
   red: 0xc8302a,
   scarlet: 0xb82a20,
+  /** the student's hat (d154), its tones set by hand (`BY_HAND`) */
+  cherry: 0xc42828,
   plum: 0x7a2a4a,
   /** a strawberry scoop's pink (the ice cream seller's cone, ft_Y_17) */
   rose: 0xe07a8c,
@@ -91,8 +93,12 @@ export const COLOURS = {
   grey: 0xc8c0b4,
   auburn: 0x5a2414,
   chestnut: 0x4a2a18,
+  blond: 0xc8963c,
   'dark-brown': 0x4e3024,
   black: 0x2e1e14,
   ash: 0xb0a89c,
 } as const;
 export type ColourName = keyof typeof COLOURS;
+
+/** Tones set by hand: a made ramp's light tones turn red to salmon. */
+export const BY_HAND: Readonly<Partial<Record<ColourName, Ramp>>> = { cherry: [0x4a0e18, 0x8a1820, 0xb4201f, 0xd43428, 0xee5a40] };

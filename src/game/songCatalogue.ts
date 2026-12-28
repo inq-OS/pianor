@@ -95,6 +95,13 @@ export class SongCatalogue {
     return chart;
   }
 
+  /** The whole song by its chart id with every written part in it, whatever the player switched off: what a character asks (rule 15). */
+  everyPartChart(chartId: string): Chart | undefined {
+    const songId = songIdOfChart(chartId), song = songId === null ? undefined : this.find(songId);
+    if (!song) return undefined;
+    return this.sources.partsOff(song.id).length === 0 ? this.joinedChart(song)?.chart : songChart(song, this.chartOf, new Set())?.chart;
+  }
+
   /** The whole song as a piece the practice screen plays, by its chart id (`song:<id>`); undefined for any other id. */
   pieceFor(chartId: string): Piece | undefined {
     const songId = songIdOfChart(chartId);

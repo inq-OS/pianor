@@ -1,0 +1,19 @@
+X:292
+T:Allegretto from the Seventh Symphony
+M:2/4
+L:1/8
+Q:1/4=66
+K:Am
+% One step, long short short long long: first in chords, then the left hand keeps walking and a new tune floats above.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!p![!1!C!3!E]2 [CE] [CE] | [!1!B,!3!E]2 [B,E]2 | [B,E]2 [B,E] [B,E] | [!1!C!3!E]2 [CE]2 | [CE]2 [CE] [!1!C!4!^F] | [!1!C!5!G]2 [CG]2 | [!1!B,!5!G]2 [!1!C!5!G] [!1!B,!5!G] | [!1!E!3!G]2 z2 |
+[!1!E!3!G]2 [EG] [!1!E!4!A] | [!1!^D!5!B]2 [DB]2 | [!1!=D!3!^F]2 [DF] [!1!D!4!^G] | [!1!^C!5!A]2 [!1!=C!5!A]2 | [!1!C!3!E]2 [CE] [CE] | [!1!B,!3!E]2 [!1!C!3!E]2 | [!1!B,!3!E]2 [!1!B,!4!^F] [!1!B,!5!^G] | [!1!C!5!A]2 z2 |
+!mf!!2!c4 | !1!B4 | {Bc}!3!d3 !2!c/!1!B/ | !1!B !2!c c2 | !1!c3 c/!2!d/ | !3!^d !4!e e e | {=de}!5!f3 !4!e/!3!d/ | !3!d !4!e e2 |
+!p!!5!e4 | !4!^d4 | !3!=d !1!B/!2!^c/ !3!d !4!e/!3!d/ | !4!d !3!^c !2!=c2 | c4 | !1!B2 !2!c2 | {Bc}!4!d3 !3!c/!2!B/ | !1!A2 z2 |]
+V:LH
+!3!A,2 A, A, | !4!^G,2 G,2 | !5!E,2 E, E, | !3!A,2 A,2 | A,2 A, A, | !4!G,2 G,2 | G,2 G, G, | !1!C2 z2 |
+!1!C2 C C | !2!B,2 B,2 | B,2 B, B, | !3!A,2 A,2 | A,2 A, A, | !4!^G,2 !3!A,2 | !5!E,2 E, E, | !3!A,2 z2 |
+[!4!A,!1!E]2 [A,E] [A,E] | [!5!^G,!1!E]2 [G,E]2 | [!5!^G,!1!E]2 [G,E] [G,E] | [!4!A,!1!E]2 [A,E]2 | [A,E]2 [A,E] [!5!A,!1!^F] | [!4!C!1!G]2 [CG]2 | [!5!B,!1!G]2 [!4!C!1!G] [!5!B,!1!G] | [!4!C!1!G]2 z2 |
+[!4!C!1!G]2 [CG] [!4!C!1!A] | [!5!B,!2!^F]2 [!5!B,!2!F]2 | [!5!B,!2!^F]2 [B,F] [!5!B,!1!^G] | [!4!A,!1!E]2 [A,E]2 | [A,E]2 [A,E] [A,E] | [!5!^G,!1!E]2 [!4!A,!1!E]2 | [!5!^G,!1!E]2 [G,E] [G,E] | [!5!A,!1!E]2 z2 |]

@@ -82,8 +82,10 @@ describe('every painted picture keeps the same rules of colour (d111)', () => {
       if (!pictures[0]!.shared) expect(idleRuns(pictures[0]!.runs, used(pictures), SCENE_RULES.ownRunUse)).toEqual([]);
     });
 
-    it('its clouds keep the measured ranges, and no two are alike', () => {
-      expect(cloudFindings((byDay().clouds ?? []).map(cloudShape))).toEqual([]);
+    it('its clouds keep the measured ranges, no two are alike, and each goes head first the way the wind blows there (ft_1_14.AC9)', () => {
+      const { clouds = [], way } = byDay();
+      if (clouds.length > 0) expect(way).toBeDefined();
+      expect(cloudFindings(clouds.map(cloudShape), way)).toEqual([]);
     });
   });
 

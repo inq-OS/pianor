@@ -10,4 +10,7 @@ export const askOf = (level: number, over: Partial<RhythmAsk> = {}): RhythmAsk =
   level, hands: 'turns', bpm: 60, seed: 's', places: { RH: placesFor('RH', () => true), LH: placesFor('LH', () => true) }, ...over,
 });
 
+/** The charts of the pieces the game ships. */
+export { loadPieceCharts as shippedPieces } from '../../tools/piece/rhythm';
+
 export { tap, type Tapping } from '../../src/core/autoplay/rhythmTaps';

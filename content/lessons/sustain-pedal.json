@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 2,
+  "id": "sustain-pedal",
+  "version": 1,
+  "topic": "L1",
+  "needs": ["C2", "G14"],
+  "encompasses": [{"from": "L1", "to": "G14", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [60, 64, 67, 72, 65, 64, 62, 60], "marks": [{"from": 0, "to": 3, "kind": "sustainPedal"}], "names": "C4 E4 G4 C5 F4 E4 D4 C4", "pedals": [[0, 3]]}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "id": "change", "kind": "show", "blocks": [
+      {"type": "staff", "notes": [60, 64, 67, 72, 65, 69, 72, 77, 76, 74, 72], "marks": [{"from": 0, "to": 3, "kind": "sustainPedal"}, {"from": 4, "to": 7, "kind": "sustainPedal"}], "names": "C4 E4 G4 C5 F4 A4 C5 F5 E5 D5 C5", "beats": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2], "pedals": [[0, 3], [4, 7]]}
+    ] },
+    { "id": "change-copy", "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "staff", "notes": [67, 64, 60, 64, 62, 67, 71, 67, 60], "marks": [{"from": 4, "to": 7, "kind": "sustainPedal"}], "names": "G4 E4 C4 E4 D4 G4 B4 G4 C4", "beats": [1, 1, 1, 1, 1, 1, 1, 1, 4], "pedals": [[4, 7]]},
+      {"type": "task", "reason": "length"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "find", "of": [{"notes": "C4 E4 G4 E4 F4 E4 D4 C4", "beats": [1, 1, 1, 1, 1, 1, 1, 1], "pedals": [[0, 3]], "asks": "pedalDown"}, {"notes": "G4 F4 E4 D4 C4 E4 G4 C5", "beats": [1, 1, 1, 1, 1, 1, 1, 1], "pedals": [[4, 7]], "asks": "pedalDown"}, {"notes": "F4 A4 C5 A4 G4 E4 F4 D4", "beats": [1, 1, 1, 1, 1, 1, 1, 1], "pedals": [[0, 3]], "asks": "pedalUp"}, {"notes": "E4 D4 C4 D4 E4 G4 B4 G4", "beats": [1, 1, 1, 1, 1, 1, 1, 1], "pedals": [[4, 7]], "asks": "pedalUp"}, {"notes": "A4 C5 E5 C5 B4 A4 G4 A4", "beats": [1, 1, 1, 1, 1, 1, 1, 1], "pedals": [[0, 3]], "asks": "pedalDown"}, {"notes": "D4 E4 F4 A4 D5 A4 F4 E4", "beats": [1, 1, 1, 1, 1, 1, 1, 1], "pedals": [[2, 6]], "asks": "pedalDown"}, {"notes": "C4 G4 E4 G4 F4 D4 E4 C4", "beats": [1, 1, 1, 1, 1, 1, 1, 1], "pedals": [[0, 3]], "asks": "pedalUp"}, {"notes": "G4 A4 G4 B4 D5 B4 A4 G4", "beats": [1, 1, 1, 1, 1, 1, 1, 1], "pedals": [[2, 5]], "asks": "pedalDown"}]}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [60, 64, 67, 64, 65, 69, 72, 69, 67, 71, 74, 71, 72], "marks": [], "names": "C4 E4 G4 E4 F4 A4 C5 A4 G4 B4 D5 B4 C5", "beats": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 4], "pedals": [[0, 3], [4, 7], [8, 11]]},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "find", "of": [{"notes": "C4 E4 G4 E4 F4 E4 D4 C4", "beats": [1, 1, 1, 1, 1, 1, 1, 1], "pedals": [[0, 3]], "asks": "pedalDown"}, {"notes": "G4 F4 E4 D4 C4 E4 G4 C5", "beats": [1, 1, 1, 1, 1, 1, 1, 1], "pedals": [[4, 7]], "asks": "pedalDown"}, {"notes": "F4 A4 C5 A4 G4 E4 F4 D4", "beats": [1, 1, 1, 1, 1, 1, 1, 1], "pedals": [[0, 3]], "asks": "pedalUp"}, {"notes": "E4 D4 C4 D4 E4 G4 B4 G4", "beats": [1, 1, 1, 1, 1, 1, 1, 1], "pedals": [[4, 7]], "asks": "pedalUp"}, {"notes": "A4 C5 E5 C5 B4 A4 G4 A4", "beats": [1, 1, 1, 1, 1, 1, 1, 1], "pedals": [[0, 3]], "asks": "pedalDown"}, {"notes": "D4 E4 F4 A4 D5 A4 F4 E4", "beats": [1, 1, 1, 1, 1, 1, 1, 1], "pedals": [[2, 6]], "asks": "pedalDown"}, {"notes": "C4 G4 E4 G4 F4 D4 E4 C4", "beats": [1, 1, 1, 1, 1, 1, 1, 1], "pedals": [[0, 3]], "asks": "pedalUp"}, {"notes": "G4 A4 G4 B4 D5 B4 A4 G4", "beats": [1, 1, 1, 1, 1, 1, 1, 1], "pedals": [[2, 5]], "asks": "pedalDown"}]}, "count": 7}
+    ] }
+  ]
+}

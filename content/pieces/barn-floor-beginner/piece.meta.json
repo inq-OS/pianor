@@ -1,0 +1,50 @@
+{
+  "id": "barn-floor-beginner",
+  "title": "Barn Floor",
+  "titles": {
+    "et": "Rehealune"
+  },
+  "level": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "chords": "G | G | D | G | G | C | D | G | G | C | G | D | G | C | D | G",
+  "phrases": [
+    {
+      "name": "First part",
+      "bars": [
+        1,
+        8
+      ]
+    },
+    {
+      "name": "Last part",
+      "bars": [
+        9,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk",
+    "original"
+  ],
+  "tags": [
+    "two-hands",
+    "labajalg",
+    "three-four",
+    "beginner"
+  ],
+  "source": "composed by an AI agent (Claude Opus 5.6) for Pianor; original",
+  "license": "CC0-1.0",
+  "generator": {
+    "kind": "ai",
+    "params": {
+      "model": "Claude Opus 5.6",
+      "theme": "turning on the boards of a barn",
+      "prompt": "docs/authoring/au07-agent-composing.md"
+    }
+  }
+}

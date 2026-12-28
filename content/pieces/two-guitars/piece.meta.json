@@ -1,0 +1,58 @@
+{
+  "id": "two-guitars",
+  "title": "Two Guitars",
+  "titles": {
+    "et": "Kaks kitarri"
+  },
+  "composer": "Ivan Vasiliev",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "chords": "Gm6 | Dm6 | A7 | Dm6 | Gm6 | Dm6 | A7 | Dm6 | A7 | A7 | Dm | Dm | A7 | A7 | Dm | Dm | Gm6 | Dm6 | A7 | Dm6 | Gm6 | Dm6 | A7 | Dm6",
+  "phrases": [
+    {
+      "name": "Verse",
+      "bars": [
+        1,
+        8
+      ]
+    },
+    {
+      "name": "Refrain",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "Verse again",
+      "bars": [
+        17,
+        24
+      ]
+    }
+  ],
+  "styles": [
+    "jazz",
+    "folk"
+  ],
+  "tags": [
+    "two-hands",
+    "manouche",
+    "arrangement",
+    "minor-key",
+    "la-pompe"
+  ],
+  "source": "A Russian Roma tune credited to Ivan Vasiliev (1810-1870); words by Apollon Grigoriev (1822-1864) not used. Read from a piano print, published 1925 (Carl Fischer, New York), public domain. Only the old tune is taken from it: what its arrangers Harry Horlick and Louis Katzman added (grace notes, a run of half steps, the chords) is left out. The tune, two of its bars to one of ours, in swing; the left hand and the chords are ours.",
+  "license": "public-domain",
+  "generator": {
+    "kind": "ai",
+    "params": {
+      "model": "Claude Opus 5.6",
+      "prompt": "docs/authoring/au07-agent-composing.md"
+    }
+  }
+}

@@ -35,12 +35,12 @@ export function setPartOn(rows: readonly SongRow[], off: readonly string[], id: 
 
 /**
  * Every row with `label` turned on or off at once (rule 16), in song order, each by the rule of `setPartOn`: the row
- * that would leave no written part on stays on.
+ * that would leave no written part on stays on. A row inside a group that is off keeps its own switch, as its box does.
  */
 export function setLabelOn(rows: readonly SongRow[], off: readonly string[], label: string, on: boolean): { off: string[]; changed: boolean } {
   let now = [...off];
   let changed = false;
-  for (const row of rows.filter((r) => r.labels.includes(label))) {
+  for (const row of reachable(rows, off, label)) {
     const step = setPartOn(rows, now, row.id, on);
     now = step.off;
     changed ||= step.changed;
@@ -48,9 +48,43 @@ export function setLabelOn(rows: readonly SongRow[], off: readonly string[], lab
   return { off: now, changed };
 }
 
-/** Whether every row with `label` is switched on: what its tab in the page's header shows. */
-export function labelOn(rows: readonly SongRow[], off: readonly string[], label: string): boolean {
-  return rows.filter((r) => r.labels.includes(label)).every((r) => !off.includes(r.id));
+/** The rows with `label` whose switch does something now: not those inside a group that is off. */
+function reachable(rows: readonly SongRow[], off: readonly string[], label: string): SongRow[] {
+  const set = new Set(off), byId = new Map(rows.map((r) => [r.id, r]));
+  return rows.filter((r) => {
+    const parent = r.parent === null ? undefined : byId.get(r.parent);
+    return r.labels.includes(label) && (!parent || isOn(rows, set, parent));
+  });
+}
+
+/** How many of the rows with `label` are in the song (a row under a group that is off is not), and of how many. */
+export function labelCount(rows: readonly SongRow[], off: readonly string[], label: string): { on: number; of: number } {
+  const labelled = rows.filter((r) => r.labels.includes(label)), set = new Set(off);
+  return { on: labelled.filter((r) => isOn(rows, set, r)).length, of: labelled.length };
+}
+
+/** A mixed choice of a label's parts that presses on the label have covered: the switches as they were, and as the last press left them. */
+export interface LabelMix {
+  readonly label: string;
+  readonly before: readonly string[];
+  readonly now: readonly string[];
+  readonly allOff: boolean;
+}
+
+/**
+ * A press on `label` (rule 16): all on turns off, anything else turns on. A mixed choice comes back by a third press (all
+ * on, all off, as it was): `mix` is what the last press returned, forgotten once a switch was changed any other way.
+ */
+export function pressLabel(rows: readonly SongRow[], off: readonly string[], label: string, mix: LabelMix | null): { off: string[]; changed: boolean; turnedOff: boolean; mix: LabelMix | null } {
+  const kept = mix && mix.label === label && mix.now.length === off.length && mix.now.every((id) => off.includes(id)) ? mix : null;
+  if (kept?.allOff) return { off: [...kept.before], changed: true, turnedOff: false, mix: null };
+  const labelled = reachable(rows, off, label), of = labelled.length, on = labelled.filter((r) => !off.includes(r.id)).length;
+  const turnedOff = on === of;
+  const step = setLabelOn(rows, off, label, !turnedOff);
+  const before = kept?.before ?? (on > 0 && on < of ? off : null);
+  // the last written part stays on: when that leaves the choice as it was, there is nothing to bring back
+  const asBefore = before !== null && before.length === step.off.length && before.every((id) => step.off.includes(id));
+  return { ...step, turnedOff, mix: before && !asBefore ? { label, before, now: step.off, allOff: turnedOff } : null };
 }
 
 /**

@@ -79,8 +79,10 @@ export async function openBrowserMicrophone(context: AudioContext, onSamples: (s
     throw new CaptureError('failed');
   }
   node.port.onmessage = (event: MessageEvent<{ samples: Float32Array; time: number }>) => onSamples(event.data.samples, event.data.time * MS_PER_SECOND);
+  const track = stream.getAudioTracks()[0];
   return {
-    label: stream.getAudioTracks()[0]?.label || 'microphone',
+    label: track?.label || 'microphone',
+    lateMs: ((track?.getSettings() as { latency?: number } | undefined)?.latency ?? 0) * MS_PER_SECOND,
     stop: () => {
       node.port.onmessage = null;
       source.disconnect();

@@ -156,7 +156,9 @@ export function sausageOutline(centre: { x: number; y: number }, choices: readon
   const radius = choices.reduce((sum, r) => sum + Math.hypot(mid(r).x, mid(r).y), 0) / choices.length;
   const turn = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
   const angles = choices.map((r) => Math.atan2(mid(r).y, mid(r).x));
-  const base = angles[0]!;
+  // measured from the middle, as the arc may reach round more than half the ring
+  const [a0, a1] = [angles[(angles.length - 1) >> 1]!, angles[angles.length >> 1]!];
+  const base = a0 + turn(a1 - a0) / 2;
   const spread = angles.map((a) => turn(a - base));
   const [from, to] = [base + Math.min(...spread), base + Math.max(...spread)];
   const reach = Math.max(...choices.map((r) => r.w)) / 2 + SAUSAGE_REACH;
@@ -222,18 +224,13 @@ export function bubbleTooltipBox(layout: Pick<BubbleLayout, 'centre' | 'choices'
 }
 
 /**
- * Which option goes in which slot (ft_1_20.AC19): the options by their index; with more than `BUBBLE_SLOTS` the last slot is
- * More, which turns to the next page (wrapping round).
+ * Which options stand on the ring, by their index in slot order (ft_1_20.AC19, d282): all of them while they fit, else the
+ * first seven, the rest (`rest`) in a group in the last slot, whose choices they are. There is never a second page.
  */
-export function bubblePage(input: { options: number; page: number }): { slots: (number | 'more' | null)[]; page: number; pages: number } {
-  const paged = input.options > BUBBLE_SLOTS;
-  const per = paged ? BUBBLE_SLOTS - 1 : BUBBLE_SLOTS;
-  const pages = Math.max(1, Math.ceil(input.options / per));
-  const page = ((Math.floor(input.page) % pages) + pages) % pages;
-  const slots: (number | 'more' | null)[] = Array.from({ length: BUBBLE_SLOTS }, () => null);
-  for (let i = 0; i < per && page * per + i < input.options; i++) slots[i] = page * per + i;
-  if (paged) slots[BUBBLE_SLOTS - 1] = 'more';
-  return { slots, page, pages };
+export function bubbleRing(options: number): { ring: number[]; rest: number[] } {
+  const all = Array.from({ length: Math.max(0, options) }, (_, i) => i);
+  const kept = options > BUBBLE_SLOTS ? BUBBLE_SLOTS - 1 : BUBBLE_SLOTS;
+  return { ring: all.slice(0, kept), rest: all.slice(kept) };
 }
 
 /** Cells of the pinned strip in one row. */
@@ -452,6 +449,17 @@ export function settingsColumn(input: { anchor: Rect; count: number; screen: Rec
     out.push({ x, y: bottom - OPTION - row * COLUMN_STEP, w: OPTION, h: OPTION });
   }
   return out;
+}
+
+/**
+ * Where the name (`size` cells) of choice `at` of a setting's column is shown: beside the whole column, level with the choice,
+ * on the side with more room, so it covers no other choice. On a screen too narrow for that it is kept inside it.
+ */
+export function settingsTooltipBox(boxes: readonly Rect[], at: number, size: { w: number; h: number }, screen: { w: number; h: number }): Rect {
+  const box = boxes[at]!;
+  const left = Math.min(...boxes.map((b) => b.x)) - PLATE_REACH - 1, right = Math.max(...boxes.map((b) => b.x + b.w)) + PLATE_REACH + 1;
+  const x = left >= screen.w - right ? left - size.w : right;
+  return { x: clamp(x, 0, screen.w - size.w), y: clamp(Math.round(box.y + (box.h - size.h) / 2), 0, screen.h - size.h), w: size.w, h: size.h };
 }
 
 /**

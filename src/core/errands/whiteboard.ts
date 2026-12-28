@@ -7,7 +7,7 @@
  * board); an open task never lapses; at most `MAX_BOARD` tasks.
  */
 import {
-  BOARD_COLOUR, MAX_BOARD, boardTaskSchema, deliverList, done, errandListSchema, openListOf, refuse, sendList,
+  BOARD_COLOUR, MAX_BOARD, boardTaskSchema, deliverList, done, errandListSchema, fitsList, openListOf, refuse, sendList,
   type BoardTask, type ErrandBook, type Step,
 } from './errands';
 
@@ -21,7 +21,7 @@ export const BOARD_RING_COUNTS = [0, 1, 2, 3, 4, 5, 10] as const;
 /** The parent writes an open task on the whiteboard. */
 export function postTask(book: ErrandBook, task: BoardTask): Step {
   const parsed = boardTaskSchema.safeParse(task);
-  if (!parsed.success) return refuse('bad-list');
+  if (!parsed.success || !fitsList(task.errands)) return refuse('bad-list');
   if (book.board.some((t) => t.id === task.id) || book.lists.some((l) => l.id === task.id)) return refuse('same-id');
   if (book.board.length >= MAX_BOARD) return refuse('full');
   return done({ ...book, board: [...book.board, parsed.data] });

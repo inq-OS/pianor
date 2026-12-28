@@ -5,7 +5,7 @@
  */
 import { barIndexAtTick } from '../chart/time.ts';
 import type { Chart } from '../chart/schema.ts';
-import { tickX } from './beatLane.ts';
+import { tickX } from './tickX.ts';
 import type { StaffLayout } from './staffTypes.ts';
 
 /** A chord and the tick of the drawn chart it begins on. */

@@ -1,0 +1,57 @@
+{
+  "id": "tchaikovsky-morning-prayer",
+  "title": "Morning Prayer",
+  "titles": {
+    "et": "Hommikupalve"
+  },
+  "composer": "Pyotr Ilyich Tchaikovsky",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The choir",
+      "bars": [
+        1,
+        8
+      ]
+    },
+    {
+      "name": "Louder",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "One low note",
+      "bars": [
+        17,
+        24
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "g-major",
+    "three-four",
+    "chords",
+    "two-voices",
+    "slow",
+    "two-hands"
+  ],
+  "source": "Pyotr Ilyich Tchaikovsky (1840-1893), Album for the Young Op. 39 No. 1 (1878), public domain; from the public-domain typesetting of the Mutopia Project (TchaikovskyPI/O39/01MorningPrayer, after Schirmer 1904), converted by our own script and equal note for note to its MIDI file",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "format": "musicxml",
+      "file": "tchaikovsky-morning-prayer.xml"
+    }
+  }
+}

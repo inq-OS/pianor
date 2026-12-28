@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 2,
+  "id": "marcato-staccatissimo-portato",
+  "version": 1,
+  "topic": "I6",
+  "needs": ["I5", "I4"],
+  "encompasses": [{"from": "I6", "to": "I5", "weight": 0.5}, {"from": "I6", "to": "I4", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [64, 67, 62, 65, 60, 64, 65, 62], "marks": [{"from": 0, "to": 0, "kind": "staccatissimo"}, {"from": 4, "to": 4, "kind": "marcato"}], "names": "E4 G4 D4 F4 C4 E4 F4 D4", "signs": [[0, "staccatissimo"], [1, "staccato"], [2, "staccatissimo"], [3, "staccato"], [4, "marcato"], [6, "marcato"]]}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "id": "portato", "kind": "show", "blocks": [
+      {"type": "staff", "notes": [64, 65, 67, 69, 65, 64, 62], "marks": [{"from": 1, "to": 1, "kind": "portato"}, {"from": 4, "to": 4, "kind": "staccato"}], "names": "E4 F4 G4 A4 F4 E4 D4", "beats": [1, 1, 1, 1, 1, 1, 2], "slurs": [[0, 3]], "signs": [[0, "staccato"], [1, "staccato"], [2, "staccato"], [3, "staccato"], [4, "staccato"], [5, "staccato"]]}
+    ] },
+    { "id": "portato-copy", "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "staff", "notes": [67, 67, 64, 64, 65, 62, 60], "marks": [{"from": 0, "to": 0, "kind": "staccatissimo"}, {"from": 2, "to": 2, "kind": "staccatissimo"}], "names": "G4 G4 E4 E4 F4 D4 C4", "beats": [1, 1, 1, 1, 1, 1, 2], "signs": [[0, "staccatissimo"], [1, "staccato"], [2, "staccatissimo"], [3, "staccato"], [4, "staccatissimo"], [5, "staccato"]]},
+      {"type": "task", "reason": "length"}
+    ] },
+    { "id": "hat", "kind": "pitfall", "blocks": [
+      {"type": "staff", "notes": [62, 65, 64, 67, 64, 60], "marks": [{"from": 1, "to": 1, "kind": "marcato"}, {"from": 3, "to": 3, "kind": "marcato"}], "names": "D4 F4 E4 G4 E4 C4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[1, "marcato"], [3, "marcato"], [5, "marcato"]]},
+      {"type": "task", "reason": "length"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "read", "touch": true, "of": [{"notes": "G4 E4 F4 D4 F4 E4", "beats": [1, 1, 2, 1, 1, 2], "signs": [[0, "staccatissimo"], [1, "staccatissimo"], [3, "staccato"], [4, "staccato"]]}, {"notes": "G4 E4 F4 D4 E4 C4 D4", "beats": [1, 1, 1, 1, 1, 1, 2], "signs": [[0, "marcato"], [4, "marcato"]]}, {"notes": "F4 E4 G4 F4 D4 E4", "beats": [1, 1, 1, 1, 2, 2], "slurs": [[0, 3]], "signs": [[0, "staccato"], [1, "staccato"], [2, "staccato"], [3, "staccato"]]}, {"notes": "A4 G4 F4 E4 D4 F4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[0, "staccatissimo"], [1, "staccato"], [2, "staccatissimo"], [3, "staccato"]]}, {"notes": "F4 A4 G4 E4 F4 D4 C4", "beats": [1, 1, 1, 1, 1, 1, 2], "signs": [[1, "marcato"], [4, "marcato"]]}, {"notes": "G4 A4 B4 C5 A4 F4 G4", "beats": [1, 1, 1, 1, 1, 1, 2], "slurs": [[0, 3]], "signs": [[0, "staccato"], [1, "staccato"], [2, "staccato"], [3, "staccato"], [4, "staccatissimo"], [5, "staccatissimo"]]}, {"notes": "E4 E4 C4 F4 F4 D4", "beats": [1, 1, 2, 1, 1, 2], "signs": [[0, "staccatissimo"], [1, "staccatissimo"], [2, "marcato"], [3, "staccatissimo"], [4, "staccatissimo"], [5, "marcato"]]}, {"notes": "E4 D4 G4 G4 F4 E4 C4", "beats": [1, 1, 1, 1, 1, 1, 2], "slurs": [[0, 1], [4, 5]], "signs": [[0, "staccato"], [1, "staccato"], [2, "staccatissimo"], [3, "staccatissimo"], [4, "staccato"], [5, "staccato"]]}]}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [67, 64, 67, 64, 65, 64, 62, 64, 65, 67, 64, 62, 62, 60], "marks": [], "names": "G4 E4 G4 E4 F4 E4 D4 E4 F4 G4 E4 D4 D4 C4", "beats": [1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 2], "slurs": [[7, 10]], "signs": [[0, "marcato"], [2, "marcato"], [4, "staccatissimo"], [5, "staccatissimo"], [7, "staccato"], [8, "staccato"], [9, "staccato"], [10, "staccato"], [11, "marcato"]]},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "read", "touch": true, "of": [{"notes": "G4 E4 F4 D4 F4 E4", "beats": [1, 1, 2, 1, 1, 2], "signs": [[0, "staccatissimo"], [1, "staccatissimo"], [3, "staccato"], [4, "staccato"]]}, {"notes": "G4 E4 F4 D4 E4 C4 D4", "beats": [1, 1, 1, 1, 1, 1, 2], "signs": [[0, "marcato"], [4, "marcato"]]}, {"notes": "F4 E4 G4 F4 D4 E4", "beats": [1, 1, 1, 1, 2, 2], "slurs": [[0, 3]], "signs": [[0, "staccato"], [1, "staccato"], [2, "staccato"], [3, "staccato"]]}, {"notes": "A4 G4 F4 E4 D4 F4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[0, "staccatissimo"], [1, "staccato"], [2, "staccatissimo"], [3, "staccato"]]}, {"notes": "F4 A4 G4 E4 F4 D4 C4", "beats": [1, 1, 1, 1, 1, 1, 2], "signs": [[1, "marcato"], [4, "marcato"]]}, {"notes": "G4 A4 B4 C5 A4 F4 G4", "beats": [1, 1, 1, 1, 1, 1, 2], "slurs": [[0, 3]], "signs": [[0, "staccato"], [1, "staccato"], [2, "staccato"], [3, "staccato"], [4, "staccatissimo"], [5, "staccatissimo"]]}, {"notes": "E4 E4 C4 F4 F4 D4", "beats": [1, 1, 2, 1, 1, 2], "signs": [[0, "staccatissimo"], [1, "staccatissimo"], [2, "marcato"], [3, "staccatissimo"], [4, "staccatissimo"], [5, "marcato"]]}, {"notes": "E4 D4 G4 G4 F4 E4 C4", "beats": [1, 1, 1, 1, 1, 1, 2], "slurs": [[0, 1], [4, 5]], "signs": [[0, "staccato"], [1, "staccato"], [2, "staccatissimo"], [3, "staccatissimo"], [4, "staccato"], [5, "staccato"]]}]}, "count": 7}
+    ] }
+  ]
+}

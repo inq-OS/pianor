@@ -6,11 +6,10 @@
 import type { Alter } from '../chart/key.ts';
 import { midiToSpelling, type Step } from '../chart/pitch.ts';
 import {
-  barLength, BARS_STEP, LENGTH_TICKS, MAX_BARS, placedRests, restLengthFor, setBars,
+  barLength, BARS_STEP, LENGTH_TICKS, MAX_BARS, placedRests, setBars,
   type EditorHand, type EditorLength, type EditorPiece,
 } from './model.ts';
 
-export { restLengthFor };
 
 /** Hold times in milliseconds. The admin page may tune these later; the rest of the module reads them from here. */
 export const ENTRY_CONFIG = {

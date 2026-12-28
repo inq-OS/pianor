@@ -1,0 +1,9 @@
+X:55
+T:Lead Sampler
+M:4/4
+L:1/8
+Q:1/4=100
+K:F
+% A tune with its chords over it, as a lead sheet prints them (synthetic, for the tests).
+"F"F2A2 c2A2 | "Bb"B4 "C7"G4 | "Am7"A2c2 "D7(b9)"A4 | "Gm7"B2A2 G2"C7sus4"E2 |
+"F/A"F2G2 "Bbmaj7"A4 | F4 "Fdim7"z4 | "F6"F8 |]

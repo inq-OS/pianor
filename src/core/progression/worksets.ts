@@ -23,10 +23,6 @@ export function worksetIds(settings: PiecesSettings, n: Workset): readonly strin
   return (settings.worksets ?? EMPTY)[n - 1]!;
 }
 
-export function isInWorkset(settings: PiecesSettings, n: Workset, pieceId: string): boolean {
-  return worksetIds(settings, n).includes(pieceId);
-}
-
 /**
  * The settings with a piece put into workset `n` (at its end) or taken out of it; the other worksets keep theirs. `at` (ISO)
  * is kept as when it was put in (`worksetAdded`, the tidy card's clock), and dropped once the piece is in no workset.
@@ -46,6 +42,33 @@ export function withInWorkset(settings: PiecesSettings, n: Workset, pieceId: str
 /** The settings with every piece of `ids` taken out of workset `n` at once (the tidy card's "all", ft_1_65 rule 8). */
 export function withOutOfWorkset(settings: PiecesSettings, n: Workset, ids: readonly string[]): PiecesSettings {
   return ids.reduce((s, id) => withInWorkset(s, n, id, false), settings);
+}
+
+/** What a take-out leaves to put back (ft_1_65 rule 5): the ids taken out of workset `n`, where they stood and when each was put in. */
+export interface TakenOut {
+  n: Workset;
+  ids: readonly string[];
+  index: number;
+  added: Readonly<Record<string, string>>;
+}
+
+/** The ids of `ids` that workset `n` holds, taken out, with their place and put-in times kept for `withPutBack`; null when it holds none. */
+export function takenOut(settings: PiecesSettings, n: Workset, ids: readonly string[]): TakenOut | null {
+  const set = worksetIds(settings, n);
+  const held = set.filter((id) => ids.includes(id));
+  if (held.length === 0) return null;
+  const added: Record<string, string> = {};
+  for (const id of held) { const at = settings.worksetAdded?.[id]; if (at !== undefined) added[id] = at; }
+  return { n, ids: held, index: set.indexOf(held[0]!), added };
+}
+
+/** The settings with what was taken out put back as it was: at its old place in its workset, with its old put-in times (the undo after a take-out). */
+export function withPutBack(settings: PiecesSettings, back: TakenOut): PiecesSettings {
+  const sets = (settings.worksets ?? EMPTY).map((ids) => [...ids]) as [string[], string[], string[]];
+  const rest = sets[back.n - 1]!.filter((id) => !back.ids.includes(id));
+  sets[back.n - 1] = [...rest.slice(0, back.index), ...back.ids, ...rest.slice(back.index)];
+  const added = { ...settings.worksetAdded, ...back.added };
+  return { ...settings, worksets: sets, ...(Object.keys(added).length > 0 ? { worksetAdded: added } : {}) };
 }
 
 /** The workset the book opens at: the one opened last, or null (All) when none was. */

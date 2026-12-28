@@ -4,6 +4,7 @@
  * `content/voices/<id>/sayings.json`, built by `npm run voices:build`. Pure.
  */
 import { z } from 'zod';
+import { homeClass, homeStep } from '../chart/key.ts';
 import type { Chart, ChartNote } from '../chart/schema.ts';
 import { swungTick } from '../chart/swing.ts';
 import { pulseTicks } from '../chart/time.ts';
@@ -28,12 +29,14 @@ export type SayingsFile = z.input<typeof sayingsSchema>;
 export type Sayings = z.output<typeof sayingsSchema>;
 export type Line = Sayings['lines'][number];
 export type LineNote = Line['notes'][number];
+/** A line of a tune from outside the voice's own file; `exact`: only as the tune goes, in any key, never bent to the chord: the student is about to read it. */
+export type HeardLine = Line & { readonly exact?: boolean };
 
 /** `AX-3 provisional:` a line has this many notes, and a note this many beats long, or a rest, ends one. */
 export const LINE_RULES = { fewest: 4, most: 12, restBeats: 2 } as const;
 
 /** A tune's top notes with ties joined: when each is struck, and for how long it sounds. */
-function struck(chart: Chart): (ChartNote & { end: number })[] {
+export function struck(chart: Chart): (ChartNote & { end: number })[] {
   const out: (ChartNote & { end: number; ties: boolean })[] = [];
   // the tune is the right hand's in a piece for two hands
   const tune = chart.tracks.find((t) => t.role === 'play' && t.hand === 'RH')?.id ?? chart.notes[0]?.track;
@@ -54,10 +57,8 @@ const SEMITONES = [0, 2, 4, 5, 7, 9, 11];
 /** The lines of one tune: cut after a long note or a rest, too short a line joined to the next (the last one to the one before), too long a one cut again after its longest notes; each with the beat it begins on. */
 function cutLines(chart: Chart): { from: number; notes: SayingsFile['lines'][number]['notes'] }[] {
   const beat = pulseTicks(chart.meterMap[0]!);
-  const { fifths, mode } = chart.keyMap[0]!;
-  const letter = (((fifths * 4 + (mode === 'minor' ? 5 : 0)) % 7) + 7) % 7;
-  const signed = fifths * 7 + (mode === 'minor' ? 9 : 0);
-  const homePc = ((signed % 12) + 12) % 12;
+  const letter = LETTERS.indexOf(homeStep(chart.keyMap[0]!));
+  const homePc = homeClass(chart.keyMap[0]!);
   const notes = struck(chart);
   const heard = (tick: number) => (chart.swing ? swungTick(tick) : tick);
   const lines: (typeof notes)[] = [];
@@ -114,7 +115,7 @@ const round = (x: number) => Math.round(x * 1000) / 1000;
  * The lines of a tune from outside a voice's own file, as they are hummed: one the student has learned. A line of one or two
  * pitches says nothing by itself, so it goes on into the next, and the last one is left out.
  */
-export function linesHeard(tune: string, chart: Chart): Line[] {
+export function linesHeard(tune: string, chart: Chart, exact = false): HeardLine[] {
   const lines: LineNote[][] = [];
   let open: LineNote[] = [];
   let began = 0;
@@ -125,7 +126,7 @@ export function linesHeard(tune: string, chart: Chart): Line[] {
     lines.push(open);
     open = [];
   }
-  return lines.map((notes, line) => ({ tune, line, notes }));
+  return lines.map((notes, line) => ({ tune, line, notes, exact }));
 }
 
 export function parseSayings(json: unknown): Sayings {

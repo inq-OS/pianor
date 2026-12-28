@@ -1,0 +1,71 @@
+{
+  "id": "chopin-prelude-in-e-minor",
+  "title": "Prelude in E minor",
+  "titles": {
+    "et": "Prelüüd e-moll"
+  },
+  "composer": "Frédéric Chopin",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Sighing",
+      "bars": [
+        1,
+        5
+      ]
+    },
+    {
+      "name": "Sinking",
+      "bars": [
+        6,
+        13
+      ]
+    },
+    {
+      "name": "Sighing again",
+      "bars": [
+        14,
+        17
+      ]
+    },
+    {
+      "name": "The outburst",
+      "bars": [
+        18,
+        21
+      ]
+    },
+    {
+      "name": "Three last chords",
+      "bars": [
+        22,
+        26
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "e-minor",
+    "four-four",
+    "chords",
+    "accidentals",
+    "pick-up",
+    "two-hands"
+  ],
+  "source": "Frédéric Chopin (1810-1849), Prelude Op. 28 No. 4 (1839), public domain; from the public-domain typesetting of the Mutopia Project (ChopinFF/O28/Chop-28-4, after the Peters edition of 1879), converted by our own script and equal note for note to its MIDI file; the lowest bass notes of bars 18, 25 and 26 an octave higher, because the piano has 61 keys; the turn of bar 17 left out; the upper notes of the last two bars given to the right hand, as the print means them",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "format": "musicxml",
+      "file": "chopin-prelude-in-e-minor.xml"
+    }
+  }
+}

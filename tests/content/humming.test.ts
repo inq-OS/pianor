@@ -17,8 +17,10 @@ const { voices } = voicesFileSchema.parse(read('content/music/voices.json'));
 const ASKS = new Set(askingIds());
 /** The quarters of a dial (1 to 4) that add little in a book of short lines, which has no more to say there; the two halves of the way still move. */
 const SMALL = new Set(['accordionist pace 1', 'scholar talk 4', 'birdwatcher talk 4']);
-/** The harmonica's lowest note is above most of what the traveler plays, and above much of what the accordion, the clarinet and the trumpet do: the share of their phrases it still finds a second voice to. */
-const LOW: Partial<Record<VoiceInstrument, number>> = { nylon: 0.1, accordion: 0.4, clarinet: 0.4, trumpet: 0.4 };
+/** The shipped tunes are gone through so many times for one point of a dial, so that a quarter is measured and not drawn by lot. */
+const ROUNDS = [1, 2, 3, 4];
+/** The harmonica's lowest note is above most of what the traveler plays, and above nearly all of what the saxophone does, and above much of what the accordion, the clarinet and the trumpet do: the share of their phrases it still finds a second voice to. */
+const LOW: Partial<Record<VoiceInstrument, number>> = { nylon: 0.1, accordion: 0.4, clarinet: 0.4, trumpet: 0.4, saxophone: 0.05 };
 /** As wide as a harmonica or a small harp. */
 const range = { low: 60, high: 86 };
 
@@ -61,11 +63,14 @@ describe('the characters\' humming (ft_1_82)', () => {
     for (const id of voiceIds()) {
       const humming = { ...loadHumming(id), moves: movesIn(loadHumming(id).sayings), range, rings: ringsOn(voices.find((v) => v.tunes === id)!.instrument), seconds: 7 };
       const notes = [true, false].map((alone) => {
-        const heard: string[] = [];
+        const heard: string[] = [], begun: string[] = [];
+        let after: Figure | undefined;
         const sizes = tunes.flatMap((tune) => tune.chords.map((chord, i) => {
-          const figure = makeFigure({ ...humming, moment: { alone }, chord, chords: tune.chords, heard }, new Random(`${id} ${tune.id} ${i}`));
+          const figure = makeFigure({ ...humming, moment: { alone }, chord, chords: tune.chords, heard, begun, after }, new Random(`${id} ${tune.id} ${i}`));
           expect(figure, `${id} over ${tune.id} ${i}`).not.toBeNull();
           heard.push(figure!.said);
+          if (figure!.tune !== after?.tune) begun.push(figure!.tune);
+          after = figure!;
           // the notes of the tune, without what strings pick under it
           return figure!.said.split(' ').length;
         }));
@@ -90,10 +95,10 @@ describe('the characters\' humming (ft_1_82)', () => {
     const humming = { ...loadHumming(id), moves: movesIn(loadHumming(id).sayings), range, rings: false, seconds: 7, moment: { alone: true } };
     for (const dial of DIALS) {
       const [measure, step] = heardAs[dial];
-      const at = [0, 0.25, 0.5, 0.75, 1].map((value) => measure(tunes.flatMap((tune) => tune.chords.flatMap((chord, i) => {
-        const figure = makeFigure({ ...humming, manner: { ...humming.manner, [dial]: value }, chord, chords: tune.chords, heard: [] }, new Random(`${tune.id} ${i}`));
+      const at = [0, 0.25, 0.5, 0.75, 1].map((value) => measure(ROUNDS.flatMap((round) => tunes.flatMap((tune) => tune.chords.flatMap((chord, i) => {
+        const figure = makeFigure({ ...humming, manner: { ...humming.manner, [dial]: value }, chord, chords: tune.chords, heard: [] }, new Random(`${tune.id} ${i} ${round}`));
         return figure ? [figure] : [];
-      }))));
+      })))));
       const all = `${id} ${dial}: ${at.map((y) => y.toFixed(2)).join(' ')}`;
       at.slice(1).forEach((x, i) => {
         if (!SMALL.has(`${id} ${dial} ${i + 1}`)) expect.soft(x - at[i]!, all).toBeGreaterThan(step);
@@ -109,18 +114,18 @@ describe('the characters\' humming (ft_1_82)', () => {
       if (lead === other) continue;
       let phrases = 0, seconds = 0;
       for (const tune of tunes) for (const chord of tune.chords) {
-        const own = hum(lead, { chord, chords: tune.chords, alone: false, seconds: 6.5, heard: [], after: undefined, answers: undefined, now: undefined }, () => random.next());
+        const own = hum(lead, { chord, chords: tune.chords, alone: false, seconds: 6.5, heard: [], begun: [], after: undefined, answers: undefined, now: undefined }, () => random.next());
         if (!own) continue;
         phrases++;
         const second = own.second!(other);
         if (!second) continue;
         seconds++;
         expect(chord.notes.map((n) => n % 12), `the end over ${tune.id}`).toContain(second.at(-1)!.midi % 12);
-        for (const n of second) for (const m of own.notes) {
+        for (const n of second) for (const m of own.beside!) {
           if (Math.min(n.at + n.length, m.at + m.length) - Math.max(n.at, m.at) > 0.31) expect([1, 11], `${lead.character} and ${other.character}, ${tune.id}`).not.toContain(Math.abs(n.midi - m.midi) % 12);
         }
       }
-      const room = (other.instrument === 'harmonica' && LOW[lead.instrument]) || 0.7;
+      const room = (other.instrument === 'harmonica' && LOW[lead.instrument]) || (lead.instrument === 'saxophone' ? 0.6 : 0.7);
       expect(seconds / phrases, `${other.character} under ${lead.character}`).toBeGreaterThan(room);
     }
   });

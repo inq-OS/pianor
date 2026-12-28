@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { NoteOutput } from './KeyboardPiano';
 import { EZ220_PROFILE, UNKNOWN_PROFILE, YDP166_PROFILE } from './keyboardProfiles';
-import { MidiKeyLights } from './MidiKeyLights';
+import { bothKeyLights, MidiKeyLights } from './MidiKeyLights';
 
 class FakeOut implements NoteOutput {
   readonly sent: number[][] = [];
@@ -82,5 +82,20 @@ describe('the real key lights (ft_Y_06 rule 10)', () => {
     const lights = new MidiKeyLights();
     lights.attach({ send: () => { throw new Error('InvalidStateError'); } }, EZ220_PROFILE);
     expect(() => lights.setLitKeys([60])).not.toThrow();
+  });
+
+  it('ft_1_90.AC8 lights shown over the lit keys give them back afterwards, as they are by then', () => {
+    const { lights, out } = lit();
+    let screen: readonly number[] = [];
+    const both = bothKeyLights({ supported: true, setLitKeys: (midis) => { screen = midis; } }, lights);
+    both.setLitKeys([60]);
+    both.showOver!([36, 72]);
+    expect(screen).toEqual([36, 72]);
+    both.setLitKeys([64]);
+    expect(screen).toEqual([36, 72]);
+    out.sent.length = 0;
+    both.showOver!(null);
+    expect(screen).toEqual([64]);
+    expect(out.sent).toEqual([[0x80, 36, 0], [0x80, 72, 0], [0x90, 64, 1]]);
   });
 });

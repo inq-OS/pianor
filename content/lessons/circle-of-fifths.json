@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 2,
+  "id": "circle-of-fifths",
+  "version": 1,
+  "topic": "E5",
+  "needs": ["E3", "E4", "E6", "F3"],
+  "encompasses": [{"from": "E5", "to": "E3", "weight": 0.5}, {"from": "E5", "to": "E4", "weight": 0.5}, {"from": "E5", "to": "E6", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [60, 67, 62, 69, 72, 65, 70, 63], "marks": [{"from": 0, "to": 0, "kind": "signature"}, {"from": 1, "to": 1, "kind": "signature"}, {"from": 2, "to": 2, "kind": "signature"}, {"from": 3, "to": 3, "kind": "signature"}, {"from": 4, "to": 4, "kind": "signature"}, {"from": 5, "to": 5, "kind": "signature"}, {"from": 6, "to": 6, "kind": "signature"}, {"from": 7, "to": 7, "kind": "signature"}], "names": "C4 G4 D4 A4 C5 F4 Bb4 Eb4"}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.circle.sharps"},
+      {"type": "staff", "notes": [73, 74], "marks": [{"from": 0, "to": 0, "kind": "leading"}, {"from": 1, "to": 1, "kind": "tonic"}], "names": "C#5 D5", "fifths": 2},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "id": "flats", "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.circle.flats"},
+      {"type": "staff", "notes": [68, 63], "marks": [{"from": 0, "to": 0, "kind": "subdominant"}, {"from": 1, "to": 1, "kind": "tonic"}], "names": "Ab4 Eb4", "fifths": -3},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "signature"}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [67, 62, 67, 72, 65, 72, 67, 60], "marks": [{"from": 0, "to": 0, "kind": "signature"}, {"from": 1, "to": 1, "kind": "signature"}, {"from": 2, "to": 2, "kind": "signature"}, {"from": 3, "to": 3, "kind": "signature"}, {"from": 4, "to": 4, "kind": "signature"}, {"from": 5, "to": 5, "kind": "signature"}, {"from": 6, "to": 6, "kind": "signature"}, {"from": 7, "to": 7, "kind": "signature"}], "names": "G4 D4 G4 C5 F4 C5 G4 C4"},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "signature"}, "count": 8}
+    ] }
+  ]
+}

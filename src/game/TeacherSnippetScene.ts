@@ -1,6 +1,5 @@
 import type Phaser from 'phaser';
-import wanderers from '../../content/world/wanderers.json';
-import { firstPrintedBar } from '../core/chart';
+import { numberIn, printedNumbers, type BarNumbering } from '../core/chart';
 import { openListOf, sendList, setPlayers, type Carrier, type Prize } from '../core/errands/errands';
 import { printedSpan } from '../core/errands/printedBars';
 import { snippetHand } from '../core/errands/snippet';
@@ -10,6 +9,7 @@ import { pageOf } from '../core/layout/paging';
 import { REGISTER, registerRows } from '../core/layout/register';
 import type { StaffLayout } from '../core/layout/staff';
 import { layoutForSettings } from '../core/layout/staffSettings';
+import { personName } from '../core/text/personName';
 import { t, type StringKey } from '../core/text/strings';
 import { guardTeacher } from './adminGuard';
 import { contextOf } from './context';
@@ -42,8 +42,7 @@ const STAFF_TOP = 18;
 export function carrierLabel(carrier: Carrier): string {
   if (carrier.kind === 'kiur') return t('home.carrier.kiur');
   if (carrier.kind === 'visitor') return t(`home.visitor.${carrier.id}` as StringKey);
-  const wanderer = wanderers.wanderers.find((w) => w.id === carrier.id);
-  return wanderer ? t(wanderer.name as StringKey) : carrier.id;
+  return personName(carrier.id);
 }
 
 /** A prize in words, as the parent's page writes it (with no sum: the euros are the phone's). */
@@ -68,6 +67,7 @@ export class TeacherSnippetScene extends PixelScene {
   protected override keyboardNavigation = true;
   /** An administrative screen: the application layer, its words and icons sharp (d338). */
   protected override sharpText = true;
+  protected override pianoByLine = true;
   private start: TeacherSnippetData = { player: '' };
   private stage: Stage = 'piece';
   private draft: SnippetDraft | null = null;
@@ -149,7 +149,7 @@ export class TeacherSnippetScene extends PixelScene {
     let first = this.registerTitle(book.left, book.top, t('teacher.snippet.pick')) + 2;
     // said before any work is done: the snippet could not be sent now
     if (this.listOpen) first += this.ruledText(book.left, first, t('teacher.snippet.listOpen', { name: this.playerName }), C.redDark) * REGISTER.row;
-    const all = pieces.list();
+    const all = pieces.all();
     const fit = registerRows(first, book.bottom, REGISTER.row);
     const slice = pageOf(all.length, this.start.page ?? 0, { singlePageMax: 2 * fit.single, perPage: 2 * fit.paged });
     const lines = slice.paged ? fit.paged : fit.single;
@@ -191,7 +191,7 @@ export class TeacherSnippetScene extends PixelScene {
     this.label(8, 1, heading, C.gold, { maxWidth: width - 48 });
     if (marking) this.label(8, 10, this.names.fit(draft.piece, width - 48, (value) => this.textWidth(value)), C.white);
     if (!marking && snippet) {
-      this.label(8, 10, t('home.snippet.goal', { ...printedSpan(snippet, firstPrintedBar(chart)), start: snippet.startBpm, goal: snippet.goalBpm, step: snippet.stepBpm, laps: snippet.goalLaps }), C.white, { maxWidth: width - 16 });
+      this.label(8, 10, t('home.snippet.goal', { ...printedSpan(snippet, printedNumbers(chart)), start: snippet.startBpm, goal: snippet.goalBpm, step: snippet.stepBpm, laps: snippet.goalLaps }), C.white, { maxWidth: width - 16 });
     }
     const top = this.mainTop + STAFF_TOP * scale;
     const options = {
@@ -233,9 +233,9 @@ export class TeacherSnippetScene extends PixelScene {
   }
 
   /** What the staff prints at the piece's first bar: 0 for a pick-up. */
-  private firstOf(piece: string): 0 | 1 {
+  private firstOf(piece: string): BarNumbering {
     const chart = contextOf(this).pieces.find(piece)?.chart;
-    return chart ? firstPrintedBar(chart) : 1;
+    return chart ? printedNumbers(chart) : 1;
   }
 
   /** The piece's name over the left page, a ruled line a field with its value, and its steps in inked boxes on the right page. */
@@ -246,7 +246,7 @@ export class TeacherSnippetScene extends PixelScene {
     const width = (value: string) => this.textWidth(value);
     const bars = draft.bars;
     const rows: [string, string][] = [
-      [t('teacher.snippet.field.bars'), bars && bars.last !== null ? `${bars.first + this.firstOf(draft.piece)}-${bars.last + this.firstOf(draft.piece)}` : '-'],
+      [t('teacher.snippet.field.bars'), bars && bars.last !== null ? `${numberIn(this.firstOf(draft.piece), bars.first)}-${numberIn(this.firstOf(draft.piece), bars.last)}` : '-'],
       ...SNIPPET_FIELDS.map((field): [string, string] => [t(`teacher.snippet.field.${field}`), this.fieldValue(draft, field)]),
     ];
     rows.forEach(([name, value], i) => {

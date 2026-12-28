@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 2,
+  "id": "blues-scale",
+  "version": 1,
+  "topic": "E13",
+  "needs": ["E12", "F4"],
+  "encompasses": [{"from": "E13", "to": "E12", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [60, 63, 65, 66, 67, 70, 72], "marks": [{"from": 0, "to": 6, "kind": "blues"}, {"from": 0, "to": 0, "kind": "tonic"}, {"from": 1, "to": 1, "kind": "mediant"}, {"from": 2, "to": 2, "kind": "subdominant"}, {"from": 3, "to": 3, "kind": "flatFifth"}, {"from": 4, "to": 4, "kind": "dominant"}, {"from": 5, "to": 5, "kind": "leading"}], "names": "C4 Eb4 F4 Gb4 G4 Bb4 C5"}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.blues.pitfall"},
+      {"type": "staff", "notes": [67, 70, 72, 73, 74, 77, 79], "marks": [{"from": 3, "to": 3, "kind": "flatFifth"}, {"from": 4, "to": 4, "kind": "dominant"}], "names": "G4 Bb4 C5 Db5 D5 F5 G5", "fifths": 1},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "id": "down", "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.blues.down"},
+      {"type": "staff", "notes": [72, 70, 67, 66, 65, 63, 60], "marks": [{"from": 2, "to": 2, "kind": "dominant"}, {"from": 3, "to": 3, "kind": "flatFifth"}, {"from": 4, "to": 4, "kind": "subdominant"}], "names": "C5 Bb4 G4 Gb4 F4 Eb4 C4"},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "scale", "scales": ["blues", "minorPentatonic"]}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [72, 70, 67, 65, 66, 65, 63, 60, 63, 65, 66, 67, 70, 67, 63, 60], "marks": [{"from": 4, "to": 4, "kind": "flatFifth"}, {"from": 10, "to": 10, "kind": "flatFifth"}], "names": "C5 Bb4 G4 F4 Gb4 F4 Eb4 C4 Eb4 F4 Gb4 G4 Bb4 G4 Eb4 C4"},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "scale", "scales": ["blues", "minorPentatonic"]}, "count": 6}
+    ] }
+  ]
+}

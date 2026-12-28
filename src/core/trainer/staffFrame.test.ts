@@ -6,7 +6,7 @@ import type { StaffLayoutOptions } from '../layout/staffTypes.ts';
 import { DEFAULT_STAFF_SETTINGS, type StaffSettings } from '../layout/staffSettings.ts';
 import { earAnswerChart } from './earChart.ts';
 import { loadEarLevels } from './earLevels.ts';
-import { circleChordLayout, circleScaleLayout, earAnswerLayout, noteTrainerLayout } from './staffFrame.ts';
+import { circleChordLayout, circleScaleLayout, earAnswerLayout, noteTrainerLayout, octaveRoom } from './staffFrame.ts';
 import { loadTrainerSteps, rangeOf } from './steps.ts';
 
 const ranges = loadTrainerSteps(stepsJson).steps.map(rangeOf);
@@ -36,6 +36,15 @@ describe('the note trainer staff stands still (ft_0_17.AC7)', () => {
     const whole = noteTrainerLayout(60, ranges, 3, options, settings);
     expect(whole.staffSpace).toBeLessThan(first.staffSpace);
     expect(first.staffSpace).toBe(staffSpaceLimits(0.8).maxStaffSpace);
+  });
+});
+
+describe('the note trainer staff at a growing reading level (ft_0_17.AC7, AC15)', () => {
+  it('a new note inside the octave leaves the staff where it is', () => {
+    const at = (low: number, high: number) => place(noteTrainerLayout(60, [...ranges, octaveRoom({ low, high })], ranges.length, options, settings));
+    for (let high = 74; high <= 84; high++) expect(at(48, high), `up to ${high}`).toEqual(at(48, 84));
+    for (let low = 36; low < 48; low++) expect(at(low, 84), `from ${low}`).toEqual(at(36, 84));
+    expect(at(60, 64)).toEqual(place(noteTrainerLayout(60, ranges, 0, options, settings)));
   });
 });
 

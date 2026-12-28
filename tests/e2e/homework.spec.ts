@@ -15,7 +15,7 @@ const sent = (page: Page) => page.evaluate(async () => {
   return (plan?.own?.nodes ?? []).map((n) => ({ ref: n.ref, bars: n.bars, hand: n.hand ?? 'both', plays: n.plays }));
 });
 const practise = async (page: Page, data: object) => {
-  await page.evaluate((d) => (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: object): void } }).scene.start('practice', d), data);
+  await page.evaluate((d) => { (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: object): void } }).scene.start('practice', d); }, data);
   await page.waitForTimeout(300);
   await waitForScene(page, 'practice');
 };

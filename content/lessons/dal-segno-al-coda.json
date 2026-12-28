@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 2,
+  "id": "dal-segno-al-coda",
+  "version": 1,
+  "topic": "M4",
+  "needs": ["M3"],
+  "encompasses": [{"from": "M4", "to": "M3", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [67, 64, 62, 60, 65, 69], "marks": [{"from": 1, "to": 1, "kind": "segno"}, {"from": 5, "to": 5, "kind": "dalSegno"}], "names": "G4 E4 D4 C4 F4 A4", "measure": "three", "beats": [3, 2, 1, 3, 2, 1], "road": [{"sign": "segno", "bar": 1}, {"sign": "fine", "bar": 2}, {"sign": "D.S. al Fine", "bar": 3}]}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "id": "coda", "kind": "show", "blocks": [
+      {"type": "staff", "notes": [64, 67, 65, 62, 60], "marks": [{"from": 2, "to": 2, "kind": "toCoda"}, {"from": 4, "to": 4, "kind": "coda"}], "names": "E4 G4 F4 D4 C4", "measure": "three", "beats": [2, 1, 3, 3, 3], "road": [{"sign": "toCoda", "bar": 1}, {"sign": "D.C. al Coda", "bar": 2}, {"sign": "coda", "bar": 3}]}
+    ] },
+    { "id": "coda-copy", "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "staff", "notes": [60, 67, 64, 65, 60], "marks": [{"from": 1, "to": 1, "kind": "segno"}, {"from": 3, "to": 3, "kind": "dalSegno"}], "names": "C4 G4 E4 F4 C4", "measure": "three", "beats": [3, 2, 1, 3, 3], "road": [{"sign": "segno", "bar": 1}, {"sign": "toCoda", "bar": 1}, {"sign": "D.S. al Coda", "bar": 2}, {"sign": "coda", "bar": 3}]},
+      {"type": "task", "reason": "length"}
+    ] },
+    { "id": "jump", "kind": "pitfall", "blocks": [
+      {"type": "staff", "notes": [64, 65, 69, 67, 62], "marks": [{"from": 2, "to": 2, "kind": "toCoda"}, {"from": 4, "to": 4, "kind": "coda"}], "names": "E4 F4 A4 G4 D4", "measure": "three", "beats": [3, 2, 1, 3, 3], "road": [{"sign": "segno", "bar": 1}, {"sign": "toCoda", "bar": 1}, {"sign": "D.S. al Coda", "bar": 2}, {"sign": "coda", "bar": 3}]},
+      {"type": "task", "reason": "length"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "read", "of": [{"notes": "G4 E4 F4 A4 C4", "measure": "three", "beats": [3, 2, 1, 3, 3], "road": [{"sign": "segno", "bar": 1}, {"sign": "toCoda", "bar": 1}, {"sign": "D.S. al Coda", "bar": 2}, {"sign": "coda", "bar": 3}]}, {"notes": "E4 F4 D4 G4 C4", "measure": "three", "beats": [2, 1, 3, 3, 3], "road": [{"sign": "segno", "bar": 1}, {"sign": "toCoda", "bar": 1}, {"sign": "D.S. al Coda", "bar": 2}, {"sign": "coda", "bar": 3}]}, {"notes": "A4 G4 E4 D4 F4", "measure": "three", "beats": [2, 1, 3, 3, 3], "road": [{"sign": "segno", "bar": 0}, {"sign": "toCoda", "bar": 1}, {"sign": "D.S. al Coda", "bar": 2}, {"sign": "coda", "bar": 3}]}, {"notes": "E4 C4 D4 F4 G4", "measure": "three", "beats": [3, 2, 1, 3, 3], "road": [{"sign": "segno", "bar": 1}, {"sign": "fine", "bar": 2}, {"sign": "D.S. al Fine", "bar": 3}]}, {"notes": "G4 A4 F4 E4 C5", "measure": "three", "beats": [2, 1, 3, 3, 3], "road": [{"sign": "toCoda", "bar": 1}, {"sign": "D.C. al Coda", "bar": 2}, {"sign": "coda", "bar": 3}]}, {"notes": "D4 G4 E4 F4 C4", "measure": "three", "beats": [3, 2, 1, 3, 3], "road": [{"sign": "toCoda", "bar": 0}, {"sign": "D.C. al Coda", "bar": 2}, {"sign": "coda", "bar": 3}]}, {"notes": "C5 A4 F4 G4 E4", "measure": "three", "beats": [3, 3, 2, 1, 3], "road": [{"sign": "segno", "bar": 1}, {"sign": "fine", "bar": 1}, {"sign": "D.S. al Fine", "bar": 3}]}]}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [67, 64, 65, 67, 62, 65, 64, 62, 60], "marks": [], "names": "G4 E4 F4 G4 D4 F4 E4 D4 C4", "measure": "three", "beats": [3, 1, 1, 1, 3, 1, 1, 1, 3], "road": [{"sign": "segno", "bar": 1}, {"sign": "toCoda", "bar": 2}, {"sign": "D.S. al Coda", "bar": 3}, {"sign": "coda", "bar": 4}]},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "read", "of": [{"notes": "G4 E4 F4 A4 C4", "measure": "three", "beats": [3, 2, 1, 3, 3], "road": [{"sign": "segno", "bar": 1}, {"sign": "toCoda", "bar": 1}, {"sign": "D.S. al Coda", "bar": 2}, {"sign": "coda", "bar": 3}]}, {"notes": "E4 F4 D4 G4 C4", "measure": "three", "beats": [2, 1, 3, 3, 3], "road": [{"sign": "segno", "bar": 1}, {"sign": "toCoda", "bar": 1}, {"sign": "D.S. al Coda", "bar": 2}, {"sign": "coda", "bar": 3}]}, {"notes": "A4 G4 E4 D4 F4", "measure": "three", "beats": [2, 1, 3, 3, 3], "road": [{"sign": "segno", "bar": 0}, {"sign": "toCoda", "bar": 1}, {"sign": "D.S. al Coda", "bar": 2}, {"sign": "coda", "bar": 3}]}, {"notes": "E4 C4 D4 F4 G4", "measure": "three", "beats": [3, 2, 1, 3, 3], "road": [{"sign": "segno", "bar": 1}, {"sign": "fine", "bar": 2}, {"sign": "D.S. al Fine", "bar": 3}]}, {"notes": "G4 A4 F4 E4 C5", "measure": "three", "beats": [2, 1, 3, 3, 3], "road": [{"sign": "toCoda", "bar": 1}, {"sign": "D.C. al Coda", "bar": 2}, {"sign": "coda", "bar": 3}]}, {"notes": "D4 G4 E4 F4 C4", "measure": "three", "beats": [3, 2, 1, 3, 3], "road": [{"sign": "toCoda", "bar": 0}, {"sign": "D.C. al Coda", "bar": 2}, {"sign": "coda", "bar": 3}]}, {"notes": "C5 A4 F4 G4 E4", "measure": "three", "beats": [3, 3, 2, 1, 3], "road": [{"sign": "segno", "bar": 1}, {"sign": "fine", "bar": 1}, {"sign": "D.S. al Fine", "bar": 3}]}]}, "count": 7}
+    ] }
+  ]
+}

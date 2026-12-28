@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addNode, canAdd, freeNodeId, freeNodeName, linkTargets, moveNode, newSong, removeNode, renameNode, retitle, setValue, valuesAt, writeBlank } from './edit.ts';
+import { addNode, canAdd, freeNodeId, freeNodeName, linkTargets, moveNode, moveTo, newSong, removeNode, renameNode, retitle, setBlankBars, setValue, valuesAt, writeBlank } from './edit.ts';
 import { resolveSong } from './resolve.ts';
 import { songSchema, walkSong, type Song, type SongNode } from './schema.ts';
 
@@ -136,5 +136,30 @@ describe('a new piece and a link at a place (ft_1_36 rules 1 and 17)', () => {
     expect(linkTargets(rows, { inside: 'g' }).map((r) => r.id)).toEqual(['p']);
     expect(linkTargets(rows, 'end').map((r) => r.id)).toEqual(['p', 'q']);
     expect(linkTargets(rows, { after: 'gone' })).toEqual([]);
+  });
+
+  it('ft_1_36.AC14 a row moves to any place in the song, never into itself, before its piece or where it already is', () => {
+    const song = sample();
+    expect(ids(moveTo(song, 'd', { after: 'a' })!)).toEqual(['a', 'd', 'g', '.b', '.c']);
+    expect(ids(moveTo(song, 'a', { inside: 'g' })!)).toEqual(['g', '.b', '.c', '.a', 'd']);
+    expect(ids(moveTo(song, 'g', { after: 'd' })!)).toEqual(['a', 'd', 'g', '.b', '.c']);
+    expect(moveTo(song, 'g', { inside: 'g' })).toBeNull();
+    expect(moveTo(song, 'g', { after: 'b' })).toBeNull();
+    expect(moveTo(song, 'd', { after: 'g' })).toBeNull();
+    expect(moveTo(song, 'd', { inside: 'a' })).toBeNull();
+    const linked: Song = { ...song, nodes: [blank('a'), { kind: 'piece', id: 'p', piece: 'own-x' }, { kind: 'link', id: 'l', to: 'p' }] };
+    expect(moveTo(linked, 'l', { after: 'a' })).toBeNull();
+  });
+
+  it('ft_1_36.AC14 a blank takes another planned length', () => {
+    expect(setBlankBars(sample(), 'b', 16).nodes[1]).toMatchObject({ nodes: [{ id: 'b', bars: 16 }, { id: 'c', bars: 8 }] });
+  });
+
+  it('ft_1_36.AC15 a blank longer than a piece can be keeps the bars left as a blank after the piece', () => {
+    const song = setBlankBars(sample(), 'a', 40);
+    expect(writeBlank(song, 'a', 'own-x', 32).nodes.slice(0, 2)).toEqual([
+      { kind: 'piece', id: 'a', piece: 'own-x', name: 'a' }, { kind: 'blank', id: 'a-2', name: 'a', bars: 8 },
+    ]);
+    expect(writeBlank(song, 'a', 'own-x', 40).nodes).toHaveLength(3);
   });
 });

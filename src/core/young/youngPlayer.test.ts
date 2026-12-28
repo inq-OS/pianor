@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { keyLightAwaited, keyLightUse, keyLitNow, markKeyLit, recordWrongPress, startKeyLightPlay } from '../judge/keyLightHint';
 import { keyLightAvailability, type LightRun } from '../lighting/keyLightPolicy';
-import { lightSettingsFor, LIGHT_AFTER_SECONDS, nextLightAfter, songsOnStaff, YOUNG_DEFAULTS, youngHelpOn, youngLightPolicy, YOUNG_SWITCHES } from './youngPlayer';
+import { lightSettingsFor, LIGHT_AFTER_SECONDS, songsOnStaff, YOUNG_DEFAULTS, youngHelpOn, youngLightPolicy, YOUNG_SWITCHES } from './youngPlayer';
 
 const teaching: LightRun = { kind: 'teaching', playerLevel: 3, piece: 'twinkle', character: 'kiur' };
 
@@ -17,12 +17,6 @@ describe('young player (ft_1_61)', () => {
   it('ft_1_61.AC1 a young player starts with the key light after 5 seconds', () => {
     expect(YOUNG_DEFAULTS.lightAfterS).toBe(5);
     expect(LIGHT_AFTER_SECONDS).toContain(5);
-  });
-
-  it('ft_1_61.AC1 the wait steps through its choices and round again', () => {
-    expect(nextLightAfter(5)).toBe(LIGHT_AFTER_SECONDS[LIGHT_AFTER_SECONDS.indexOf(5) + 1]);
-    expect(nextLightAfter(LIGHT_AFTER_SECONDS[LIGHT_AFTER_SECONDS.length - 1]!)).toBe(LIGHT_AFTER_SECONDS[0]);
-    expect(nextLightAfter(7)).toBe(LIGHT_AFTER_SECONDS[0]);
   });
 
   it('ft_1_61.AC1 a young player\'s light comes after the wait alone; one who is not young keeps their own settings', () => {

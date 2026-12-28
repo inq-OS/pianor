@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 2,
+  "id": "pentatonic-scales",
+  "version": 1,
+  "topic": "E12",
+  "needs": ["E6", "E8"],
+  "encompasses": [{"from": "E12", "to": "E1", "weight": 0.5}, {"from": "E12", "to": "E9", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [60, 62, 64, 67, 69, 72, 60, 63, 65, 67, 70, 72], "marks": [{"from": 0, "to": 5, "kind": "majorPentatonic"}, {"from": 0, "to": 0, "kind": "tonic"}, {"from": 1, "to": 1, "kind": "supertonic"}, {"from": 2, "to": 2, "kind": "mediant"}, {"from": 3, "to": 3, "kind": "dominant"}, {"from": 4, "to": 4, "kind": "submediant"}, {"from": 6, "to": 11, "kind": "minorPentatonic"}, {"from": 6, "to": 6, "kind": "tonic"}, {"from": 7, "to": 7, "kind": "mediant"}, {"from": 8, "to": 8, "kind": "subdominant"}, {"from": 9, "to": 9, "kind": "dominant"}, {"from": 10, "to": 10, "kind": "leading"}], "names": "C4 D4 E4 G4 A4 C5 C4 Eb4 F4 G4 Bb4 C5"}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.pentatonic.major"},
+      {"type": "staff", "notes": [67, 69, 71, 74, 76, 79], "marks": [{"from": 2, "to": 3, "kind": "minorThird"}, {"from": 4, "to": 5, "kind": "minorThird"}], "names": "G4 A4 B4 D5 E5 G5"},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "id": "minor", "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.pentatonic.minor"},
+      {"type": "staff", "notes": [64, 67, 69, 71, 74, 76], "marks": [{"from": 0, "to": 1, "kind": "minorThird"}, {"from": 3, "to": 4, "kind": "minorThird"}], "names": "E4 G4 A4 B4 D5 E5"},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "scale", "scales": ["majorPentatonic", "minorPentatonic"]}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [60, 65, 65, 65, 69, 67, 65, 67, 69, 65, 65, 69, 72, 74], "marks": [{"from": 0, "to": 0, "kind": "dominant"}, {"from": 1, "to": 1, "kind": "tonic"}, {"from": 2, "to": 2, "kind": "tonic"}, {"from": 3, "to": 3, "kind": "tonic"}, {"from": 4, "to": 4, "kind": "mediant"}, {"from": 5, "to": 5, "kind": "supertonic"}, {"from": 6, "to": 6, "kind": "tonic"}, {"from": 7, "to": 7, "kind": "supertonic"}, {"from": 8, "to": 8, "kind": "mediant"}, {"from": 9, "to": 9, "kind": "tonic"}, {"from": 10, "to": 10, "kind": "tonic"}, {"from": 11, "to": 11, "kind": "mediant"}, {"from": 12, "to": 12, "kind": "dominant"}, {"from": 13, "to": 13, "kind": "submediant"}], "names": "C4 F4 F4 F4 A4 G4 F4 G4 A4 F4 F4 A4 C5 D5", "fifths": -1},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "scale", "scales": ["majorPentatonic", "minorPentatonic"]}, "count": 6}
+    ] }
+  ]
+}

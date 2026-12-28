@@ -1,4 +1,5 @@
 // Covers ft_1_29.AC1.
+import { TRAINER_LIVES } from './lives';
 import { describe, expect, it } from 'vitest';
 import type { ExerciseAnswer } from '../progression/exercisePay.ts';
 import { SHAPE_REWARD } from '../progression/trainerReward.ts';
@@ -7,7 +8,7 @@ import { chartSchema } from '../chart/schema.ts';
 import { noteName } from '../chart/pitch.ts';
 import { buildSteps } from '../judge/steps.ts';
 import type { NoteEvent } from '../judge/types.ts';
-import { SHAPE_LIVES, ShapeRound, nextShapeKey, shapeChart, type ShapeChoice } from './shapeTrainer.ts';
+import { ShapeRound, shapeChart, type ShapeChoice } from './shapeTrainer.ts';
 
 const C_MAJOR: ShapeChoice = { fifths: 0, mode: 'major', shape: 'scale', hand: 'RH' };
 let clock = 0;
@@ -67,14 +68,6 @@ describe('shapeChart (ft_1_29.AC1)', () => {
   });
 });
 
-describe('nextShapeKey', () => {
-  it('goes round the circle of fifths a fifth at a time, from seven flats to seven sharps and back', () => {
-    expect(nextShapeKey(0, 1)).toBe(1);
-    expect(nextShapeKey(7, 1)).toBe(-7);
-    expect(nextShapeKey(-7, -1)).toBe(7);
-  });
-});
-
 /** The keys of C major's scale up and down, each pressed and let go `gapMs` after the last. */
 const playScale = (round: ShapeRound, keys: readonly number[], gapMs = 500) => {
   for (const key of keys) {
@@ -92,7 +85,7 @@ describe('ShapeRound (ft_1_29.AC1)', () => {
     expect(round.state().outcome).toBe('playing');
     const last = round.press(on(60));
     expect(last).toEqual({ verdict: 'correct', firstTry: true });
-    expect(round.state()).toMatchObject({ outcome: 'won', lives: SHAPE_LIVES, xp: 0, right: 15 });
+    expect(round.state()).toMatchObject({ outcome: 'won', lives: TRAINER_LIVES.shape, xp: 0, right: 15 });
     expect(round.settle()).toBe(round.state().xp);
     expect(round.state().xp).toBeGreaterThan(0);
   });
@@ -157,7 +150,7 @@ describe('ShapeRound (ft_1_29.AC1)', () => {
     expect(how).toBe('left');
     expect(share).toBeCloseTo(2 / 15);
     expect(round.worth).toEqual({ 'shape:C': full });
-    expect(full).toBeCloseTo(SHAPE_REWARD.perScore * payScore(shapeChart(C_MAJOR)));
+    expect(full).toBe(Math.round(SHAPE_REWARD.perScore * payScore(shapeChart(C_MAJOR))));
     expect(round.state().xp).toBe(7);
   });
 
@@ -189,7 +182,7 @@ describe('ShapeRound (ft_1_29.AC1)', () => {
     round.press(on(60));
     const wrong = round.press(on(63));
     expect(wrong).toMatchObject({ verdict: 'wrong', reason: expect.any(String) });
-    expect(round.state()).toMatchObject({ lives: SHAPE_LIVES - 1, outcome: 'playing', right: 1 });
+    expect(round.state()).toMatchObject({ lives: TRAINER_LIVES.shape - 1, outcome: 'playing', right: 1 });
     expect(round.play().awaiting).toHaveLength(1);
     round.press(on(48)); // C3 for D4: a wrong letter one octave off
     round.press(on(61));
@@ -228,11 +221,26 @@ describe('ShapeRound (ft_1_29.AC1)', () => {
     expect(round.press(on(60)).verdict).toBe('ignored');
     expect(round.state().outcome).toBe('playing');
     round.press(on(64));
-    expect(round.state()).toMatchObject({ outcome: 'won', lives: SHAPE_LIVES, right: 6 });
+    expect(round.state()).toMatchObject({ outcome: 'won', lives: TRAINER_LIVES.shape, right: 6 });
   });
 
   it('a key let go judges nothing', () => {
     const round = new ShapeRound(shapeChart(C_MAJOR));
     expect(round.press(off(60)).verdict).toBe('ignored');
+  });
+});
+
+describe('a scale with lit keys (ft_1_61 rule 20)', () => {
+  it('ft_1_61.AC25 goes on with no life lost, but a lit note is not one played right, and the round is not clean', () => {
+    const answers: ExerciseAnswer[] = [];
+    const round = new ShapeRound(shapeChart(C_MAJOR), 'shape', (_, answer) => { answers.push(answer); return 1; });
+    stepKeys(C_MAJOR).forEach(([key], i) => {
+      expect(round.press(on(key!), i === 3)).toEqual({ verdict: 'correct', firstTry: i !== 3 });
+      round.press(off(key!));
+    });
+    expect(round.state()).toMatchObject({ outcome: 'won', lives: TRAINER_LIVES.shape, right: 14 });
+    expect(round.clean).toBe(false);
+    round.settle();
+    expect(answers[0]).toMatchObject({ how: 'missed', counts: 2 });
   });
 });

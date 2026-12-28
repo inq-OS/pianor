@@ -4,10 +4,12 @@
  */
 import type { Nature } from '../character/nature.ts';
 import { Random } from '../random.ts';
+import type { Cell } from '../solo/cells.ts';
 import { ringsOn, VOICE_SAMPLES, type Hum, type SceneVoice } from '../sound/sceneVoices.ts';
+import { habitsNow } from './habitNames.ts';
 import { makeFigure, type FigureRequest } from './figure.ts';
 import { mannerNow } from './manner.ts';
-import { movesIn, type Line } from './sayings.ts';
+import { movesIn, type HeardLine } from './sayings.ts';
 import { makeSecond } from './second.ts';
 
 /** What a voice hums with: the lines of its tunes and its nature. */
@@ -24,24 +26,24 @@ function playing({ instrument }: SceneVoice): Pick<FigureRequest, 'range' | 'rin
 
 /**
  * Figures for the scene's voices that name a repertoire, by id; one without gets none and plays what is written for it.
- * `natureOf`: the dials a grown-up turned for a character, over its own; read at every figure. `heardFrom`: the lines of the student's tunes now, which all of them pick
- * up, but not where a grown-up tries a character's dials.
+ * `natureOf`: the dials a grown-up turned for a character, over its own; read at every figure. `heardFrom`: the lines a character has from the student now, which it picks
+ * up, but not where a grown-up tries a character's dials. `cells`: the phrases of those who play jazz.
  */
-export function humFrom(repertoires: ReadonlyMap<string, Repertoire>, natureOf: (character: string) => Nature | undefined = () => undefined, heardFrom: () => readonly Line[] = () => []): Hum {
+export function humFrom(repertoires: ReadonlyMap<string, Repertoire>, natureOf: (character: string) => Nature | undefined = () => undefined, heardFrom: (character: string) => readonly HeardLine[] = () => [], cells: readonly Cell[] = []): Hum {
   const moves = new Map([...repertoires].map(([id, { sayings }]) => [id, movesIn(sayings)]));
-  return (voice, { chord, chords, alone, seconds, heard, after, answers, now, dials }, rng) => {
+  return (voice, { chord, chords, alone, seconds, heard, begun, after, answers, before, asked, now, dials, done }, rng) => {
     const id = voice.tunes;
     const own = id === undefined ? undefined : repertoires.get(id);
     if (id === undefined || !own) return null;
     const { range, rings } = playing(voice);
     // the hour and the storm move a character whose dials were turned as they move any
     const felt = ({ manner }: Repertoire, turned: Nature | undefined) => (now ? mannerNow({ ...manner, ...turned }, now) : { ...manner, ...turned });
-    const figure = makeFigure({ ...own, heardFrom: dials ? [] : heardFrom(), manner: felt(own, dials ?? natureOf(voice.character)), moves: moves.get(id)!, chord, chords, range, moment: { alone }, rings, seconds, heard, after, answers }, new Random(rng()));
+    const figure = makeFigure({ ...own, cells: voice.jazz ? cells : undefined, habits: voice.habits && habitsNow(voice.habits, { now, alone, done }), heardFrom: dials ? [] : heardFrom(voice.character), manner: felt(own, dials ?? natureOf(voice.character)), moves: moves.get(id)!, chord, chords, range, moment: { alone }, rings, seconds, heard, begun, after, answers, before, asked }, new Random(rng()));
     if (!figure) return null;
     const second = (other: SceneVoice) => {
       const theirs = other.tunes === undefined ? undefined : repertoires.get(other.tunes);
-      return theirs ? makeSecond({ melody: figure.melody, sounding: figure.notes, manner: felt(theirs, natureOf(other.character)), chord, chords, ...playing(other), seconds }) : null;
+      return theirs ? makeSecond({ melody: figure.melody, sounding: figure.beside, manner: felt(theirs, natureOf(other.character)), chord, chords, ...playing(other), seconds }) : null;
     };
-    return { ...figure, quotes: figure.way !== 'new' && figure.way !== 'answer', second };
+    return { ...figure, quotes: figure.way !== 'new' && figure.way !== 'answer', answered: figure.way === 'answer', second };
   };
 }

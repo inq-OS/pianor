@@ -13,6 +13,10 @@ export interface AutoKey {
 export interface AwaitedStep {
   /** The keys to press together (a note, a chord, both hands). */
   keys: readonly number[];
+  /** Notes that would be right as well, where a screen takes any of several: the short piano's keys stand in for them too (ft_1_89 rule 7). */
+  others?: readonly number[];
+  /** The rest of the chord where a screen tells its keys one by one: any of them may come first. */
+  strike?: readonly number[];
   /**
    * The hand of each key (same order as `keys`), where the screen knows it: each hand rolls its own chord, the two hands
    * land together. Without it every key is one hand's. Found by the check on a fast Scarlatti sonata: a melody note over a
@@ -34,6 +38,8 @@ export interface AwaitedStep {
   paceMs?: number;
   /** How long the step's longest note is written to sound at the piece's tempo (ms), where the screen knows it: the player holds it that long. */
   holdMs?: number;
+  /** How long each key is written to sound (same order as `keys`), where the hands hold theirs for different times; `holdMs` is then the longest. */
+  keyHoldMs?: readonly number[];
   /** When the step is due on the song clock (ms), where a clock sets the pace (Tempo mode); the player aims at it. */
   dueAtMs?: number;
   /** The game goes on without the key (Tempo mode's judge): a player may leave it out. A click or a clock that follows the player does not make it so: the game still waits. */
@@ -204,16 +210,18 @@ export function planMove(step: AwaitedStep, grade: AbilityGrade, random: () => n
     }
   }
   // the note's own written length where the screen tells it (at the player's tempo with no clock), else the time to this step
-  const length = step.holdMs === undefined ? slot : clocked ? step.holdMs : step.holdMs / grade.tempoScale;
-  const hold = Math.max(MIN_HOLD_MS, length * HOLD_SHARE, length - LIFT_MS);
+  const holdFor = (written: number | undefined) => {
+    const length = written === undefined ? slot : clocked ? written : written / grade.tempoScale;
+    return Math.max(MIN_HOLD_MS, length * HOLD_SHARE, length - LIFT_MS);
+  };
   // each hand rolls its own keys from the bottom up; the hands start together
   const handOf = (k: number) => step.keyHands?.[k] ?? '';
-  const order = step.keys.map((midi, k) => ({ midi, hand: handOf(k) })).sort((a, b) => a.midi - b.midi);
+  const order = step.keys.map((midi, k) => ({ midi, hand: handOf(k), hold: holdFor(step.keyHoldMs?.[k] ?? step.holdMs) })).sort((a, b) => a.midi - b.midi);
   const inHand = new Map<string, number>();
   const widest = Math.max(1, ...[...new Set(order.map((o) => o.hand))].map((h) => order.filter((o) => o.hand === h).length));
   const nearest = Math.min(step.gapMs ?? Infinity, step.nextGapMs ?? Infinity);
   const roll = widest > 1 && Number.isFinite(nearest) ? Math.min(grade.chordSpreadMs, nearest / 4 / (widest - 1)) : grade.chordSpreadMs;
-  for (const { midi, hand } of order) {
+  for (const { midi, hand, hold } of order) {
     const k = inHand.get(hand) ?? 0;
     inHand.set(hand, k + 1);
     press(midi, at + k * roll, random() < grade.earlyReleaseShare ? Math.max(MIN_HOLD_MS, hold * EARLY_SHARE) : hold);

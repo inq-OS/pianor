@@ -22,6 +22,45 @@ export const lut = (t: readonly (readonly [number, number])[], x: number): numbe
 /** A place at a turn in degrees, `r` from the hut's middle, `y` up. */
 export const polar = (deg: number, r: number, y: number): V3 => [r * Math.cos(deg * DEG), y, r * Math.sin(deg * DEG)];
 
+/**
+ * The outcrop: a rough tongue of the boulder that sticks out of the floor's rim through the opening in the rail, where the
+ * fisherman sits sideways with his legs over the water. `at` is its middle line's turn; `edge` its outline seen from above,
+ * metres out along that line and across it (positive to the side the legs hang over); its back stands `rise` over the
+ * floor, high enough that the rim hides no boots from inside. The seat is on it, and one who sits there looks to `faces`.
+ */
+export const OUTCROP = {
+  at: 316, rise: 0.5,
+  edge: [[2.2, -0.3], [2.6, -0.22], [2.95, -0.02], [3.3, 0], [3.48, -0.2], [3.46, -0.52], [3.25, -0.8], [2.8, -0.97], [2.2, -1.05]],
+  seat: { out: 3.12, across: -0.22 }, faces: 46,
+} as const;
+const onOutcrop = (out: number, across: number): V3 => { const a = OUTCROP.at * DEG; return [out * Math.cos(a) - across * Math.sin(a), FLOOR + OUTCROP.rise, out * Math.sin(a) + across * Math.cos(a)]; };
+/** Where the hip of one who sits on the outcrop is. */
+export const OUTCROP_SEAT: V3 = onOutcrop(OUTCROP.seat.out, OUTCROP.seat.across);
+
+/** How far a place is inside the outcrop's outline (negative outside), metres. */
+function insideEdge(out: number, across: number): number {
+  const { edge } = OUTCROP;
+  let near = 9, inside = false;
+  for (const [i, [ax, ay]] of edge.entries()) {
+    const [bx, by] = edge[(i + 1) % edge.length]!, dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((out - ax) * dx + (across - ay) * dy) / (dx * dx + dy * dy)));
+    near = Math.min(near, Math.hypot(out - ax - t * dx, across - ay - t * dy));
+    if (ay > across !== by > across && out < ax + ((across - ay) * dx) / dy) inside = !inside;
+  }
+  return inside ? near : -near;
+}
+
+/** Whether a place is inside the outcrop. */
+export function inOutcrop(x: number, y: number, z: number): boolean {
+  if (y > FLOOR + OUTCROP.rise + 0.1 || y < FLOOR - 1.1 || Math.hypot(x, z) > 3.95) return false;
+  const a = OUTCROP.at * DEG, out = x * Math.cos(a) + z * Math.sin(a), across = -x * Math.sin(a) + z * Math.cos(a);
+  if (out < 2.2) return false;
+  // broken in big flakes: a face stands out here and is gone there
+  const flake = 0.13 * (hash2(Math.floor(out * 3.1 + 0.8 * noise2(across * 3, y * 4, 281)), Math.floor(y * 4.2 + across), 280) - 0.5) + 0.08 * (noise2(out * 6, across * 6 + y * 5, 282) - 0.5);
+  const up = Math.min(1, Math.max(0, (out - 2.42) / 0.42)), fall = Math.min(1, Math.max(0, (-0.62 - across) / 0.4));
+  const top = FLOOR + OUTCROP.rise * up * up * (3 - 2 * up) * (1 - 0.7 * fall) + 0.05 * (noise2(out * 4, across * 4, 283) - 0.5), under = top - y;
+  return under > 0 && insideEdge(out, across) > 0.5 * Math.max(0, under - 0.2) + flake * Math.min(1, under * 6);
+}
+
 /** Builds the hut: posts, rails and the roof; `lift` raises the straw by so many metres at a place (a picture may want to see out under it). */
 export function buildHut(b: Build, lift: (x: number, z: number) => number = () => 0): void {
   const level = (deg: number): [number, number] => [2.12 * Math.cos(deg * DEG), 2.12 * Math.sin(deg * DEG)];

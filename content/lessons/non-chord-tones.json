@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 2,
+  "id": "non-chord-tones",
+  "version": 1,
+  "topic": "H7",
+  "needs": ["G1", "B7", "H2", "G10"],
+  "encompasses": [{"from": "H7", "to": "G1", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [48, 52, 55, 60, 62, 64, 67, 48, 52, 55, 64, 65, 64], "marks": [{"from": 4, "to": 4, "kind": "passing"}, {"from": 11, "to": 11, "kind": "neighbour"}], "names": "C3 E3 G3 C4 D4 E4 G4 C3 E3 G3 E4 F4 E4", "chords": [4, 1, 1, 1, 4, 1, 1]}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "id": "held", "kind": "show", "blocks": [
+      {"type": "staff", "notes": [57, 60, 65, 57, 60, 65, 55, 60, 62, 55, 59, 62], "marks": [{"from": 7, "to": 7, "kind": "suspension"}], "names": "A3 C4 F4 A3 C4 F4 G3 C4 D4 G3 B3 D4", "chords": [3, 3, 3, 3]}
+    ] },
+    { "id": "held-copy", "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.tones.pitfall"},
+      {"type": "staff", "notes": [48, 53, 57, 69, 70, 72, 69, 48, 53, 57, 72, 74, 72], "marks": [{"from": 4, "to": 4, "kind": "passing"}, {"from": 11, "to": 11, "kind": "neighbour"}], "names": "C3 F3 A3 A4 Bb4 C5 A4 C3 F3 A3 C5 D5 C5", "chords": [4, 1, 1, 1, 4, 1, 1], "fifths": -1},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "id": "held-pitfall", "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.tones.held"},
+      {"type": "staff", "notes": [67, 71, 74, 67, 71, 74, 64, 69, 74, 64, 69, 73], "marks": [{"from": 8, "to": 8, "kind": "suspension"}], "names": "G4 B4 D5 G4 B4 D5 E4 A4 D5 E4 A4 C#5", "chords": [3, 3, 3, 3], "fifths": 2},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "tone"}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [48, 52, 55, 67, 65, 64, 60, 48, 52, 55, 64, 62, 64, 67, 57, 60, 65, 57, 60, 65, 55, 60, 62, 55, 59, 62, 55, 60, 64], "marks": [{"from": 4, "to": 4, "kind": "passing"}, {"from": 11, "to": 11, "kind": "neighbour"}, {"from": 21, "to": 21, "kind": "suspension"}], "names": "C3 E3 G3 G4 F4 E4 C4 C3 E3 G3 E4 D4 E4 G4 A3 C4 F4 A3 C4 F4 G3 C4 D4 G3 B3 D4 G3 C4 E4", "chords": [4, 1, 1, 1, 4, 1, 1, 1, 3, 3, 3, 3, 3]},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "tone"}, "count": 9}
+    ] }
+  ]
+}

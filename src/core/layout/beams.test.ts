@@ -1,7 +1,7 @@
 // Covers core_09.AC40: which notes are beamed, the run's stem direction and the second beams of sixteenths.
 import { describe, expect, it } from 'vitest';
 import { beamTicks } from '../chart/time';
-import { planBeams, type BeamInput } from './beams';
+import { beamsApart, planBeams, type BeamInput } from './beams';
 
 const E = 240;
 const S = 120;
@@ -152,5 +152,14 @@ describe('third beams of thirty-seconds (core_09.AC76)', () => {
     expect(on!.secondary.filter((b) => b.level === 3)).toEqual([{ at: 1, toward: 'right', level: 3 }]);
     const [after] = plan([S, 180, T, S, 1440]);
     expect(after!.secondary.filter((b) => b.level === 3)).toEqual([{ at: 2, toward: 'left', level: 3 }]);
+  });
+});
+
+describe('a beam with a note missing', () => {
+  it('ft_1_68.AC7 a note whose beam is left out as another note of it is missing is named, to get flags of its own; whole beams and missing notes are not', () => {
+    const beams = [{ notes: [0, 1, 2] }, { notes: [3, 4] }];
+    expect([...beamsApart(beams, new Set([1]))]).toEqual([0, 2]);
+    expect([...beamsApart(beams, new Set([3, 4]))]).toEqual([]);
+    expect(beamsApart(beams, new Set()).size).toBe(0);
   });
 });

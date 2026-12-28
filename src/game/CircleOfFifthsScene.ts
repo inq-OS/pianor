@@ -20,6 +20,7 @@ import { STAFF_FONT } from './ui/staff/staffFont';
 import { ICONS } from './ui/pixel/iconArt';
 import { ACCIDENTAL_ICONS, signatureIcon } from './ui/pixel/lengthArt';
 import { C, css, PALETTE } from './ui/pixel/palette';
+import type { PianoTarget } from './ui/piano/PianoNavigator';
 import { PixelImage } from './ui/pixel/PixelObjects';
 import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
 import { BAR_BUTTON_HEIGHT } from './ui/pixel/playBars';
@@ -122,6 +123,8 @@ export class CircleOfFifthsScene extends PixelScene {
       // a played tonic takes the spelling with fewer signs, or the piece's, and never switches the spelling (only a click or an arrow does)
       if (event.kind === 'on' && event.velocity > 0) this.choose(keyAt(tonicStep(pitchClass(event.midi), this.selected.ring), this.selected.ring, this.piecePrefer), false);
     }));
+    // a played key chooses a key of the circle, so the notes are called and shown as on a screen that plays (ft_1_90)
+    this.playsPiano({ held: () => this.stopScale() });
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
       if (over.length > 0) return;
       const x = (pointer.x - this.root.x) / this.px.scale;
@@ -144,6 +147,21 @@ export class CircleOfFifthsScene extends PixelScene {
       if (hit) this.go(hit);
     });
     super.create();
+  }
+
+  /** The buttons, the hub and the other ring; the keys of the circle themselves are played. The door does what Close does. */
+  protected override pianoTargets(): PianoTarget[] {
+    const all = super.pianoTargets().filter(({ name }) => name !== t('ui.back'));
+    const wheel = this.wheel ?? this.layout;
+    if (!wheel) return all;
+    const { cx, cy } = wheel, side = 16, box = (x: number, y: number) => ({ x: x - side / 2, y: y - side / 2, width: side, height: side });
+    const spot = (name: string, rect: PianoTarget['rect'], press: () => void): PianoTarget => ({ name, rect, smallTagAt: { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }, press, point: () => undefined });
+    const hub = spot(t('ui.hint.chords'), box(cx, cy), () => this.toggleChords());
+    if (this.chordView || !this.layout) return [...all, hub];
+    const { radii } = this.layout, { step, ring } = this.selected, other = ring === 'major' ? 'minor' : 'major';
+    const r = other === 'major' ? (radii.minor + radii.major) / 2 : (radii.hub + radii.minor) / 2, angle = (step / 12) * 2 * Math.PI;
+    const key = keyAt(step, other, this.piecePrefer);
+    return [...all, hub, spot(keyName(key.fifths, key.mode, contextOf(this).profiles.noteNaming), box(cx + r * Math.sin(angle), cy - r * Math.cos(angle)), () => this.go({ step, ring: other }))];
   }
 
   protected override back(): void {

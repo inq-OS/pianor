@@ -61,10 +61,22 @@ describe('cloudFindings', () => {
     expect(cloudFindings([{ ...headed, aspect: 2.3, headAt: 0.38 }])).toEqual([]);
   });
 
+  it('flags a cloud that goes tail first', () => {
+    expect(cloudFindings([{ ...headed, headAt: 0.1 }], -1)).toEqual([]);
+    expect(cloudFindings([{ ...headed, headAt: 0.9 }], 1)).toEqual([]);
+    expect(cloudFindings([{ ...headed, headAt: 0.1 }], 1)[0]).toMatch(/tail first/);
+  });
+
   it('flags two clouds of one sky that share their proportions', () => {
     const twin = { ...headed, aspect: 3.1, headOverTail: 4.2 };
     expect(cloudFindings([headed, twin]).join(' ')).toMatch(/clouds 1 and 2/);
     expect(cloudFindings([headed, { ...headed, aspect: 4.5 }])).toEqual([]);
+  });
+
+  it('takes two flat clouds low over the sea for no twins: they are too thin to tell apart', () => {
+    const far = { width: 80, height: 10, aspect: 8, headOverTail: 1.5, headAt: 0.5 };
+    expect(cloudFindings([far, far], 1)).toEqual([]);
+    expect(cloudFindings([{ ...far, height: 20 }, { ...far, height: 20 }], 1)[0]).toMatch(/clouds 1 and 2/);
   });
 });
 

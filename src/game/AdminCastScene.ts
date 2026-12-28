@@ -176,7 +176,7 @@ export class AdminCastScene extends CastPage<CastDefaults> {
       name: member.name, days: when,
       often: row.often === null ? '' : t('teacher.cast.percent', { n: row.often }),
       piece: row.picked ? `${pieces} *` : pieces, hard: hard === '' ? '' : hard,
-      needy: t('teacher.cast.needs', { n: row.needy, shares: row.shares.join(' ') }),
+      needy: t('teacher.cast.needs', { n: row.needy, needs: row.needs }),
     };
   }
 
@@ -365,7 +365,7 @@ export class AdminCastScene extends CastPage<CastDefaults> {
 
   /** Easier and Harder: the nearest piece in the difficulty order to the one it plays now (its pick, else its own level 1). */
   protected override hardButtons = (draft: CastDefaults, member: CastMember, box: PieceBox, change: (next: CastDefaults) => void): void => {
-    const ranked = byDifficulty(contextOf(this).pieces.list().map((p) => ({ id: p.chart.id, difficulty: p.difficulty })));
+    const ranked = byDifficulty(contextOf(this).pieces.all().map((p) => ({ id: p.chart.id, difficulty: p.difficulty })));
     const now = castRow(draft, member.id, member.kind, FORM_RULES, CHARACTERS.get(member.id)).pieces[0];
     ([[-1, 'admin.cast.easier'], [1, 'admin.cast.harder']] as const).forEach(([by, key], i) => {
       const next = stepByDifficulty(ranked, now, by);
@@ -377,7 +377,7 @@ export class AdminCastScene extends CastPage<CastDefaults> {
   protected override pickable(): { id: string; title: string; note?: string }[] {
     const { pieces } = contextOf(this);
     const names = pieceNames(pieces);
-    const all = pieces.list().map((p) => ({ id: p.chart.id, difficulty: p.difficulty, title: names.whole(p.chart.id) }));
+    const all = pieces.all().map((p) => ({ id: p.chart.id, difficulty: p.difficulty, title: names.whole(p.chart.id) }));
     const ranked = byDifficulty(all);
     const unranked = all.filter((p) => p.difficulty === undefined);
     return [...ranked.map((p) => ({ id: p.id, title: p.title, note: String(p.difficulty) })), ...unranked.map((p) => ({ id: p.id, title: p.title }))];

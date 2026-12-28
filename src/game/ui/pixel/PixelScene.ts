@@ -1,16 +1,23 @@
 import Phaser from 'phaser';
+import type { BarNumbering } from '../../../core/chart/shortBars';
 import { LIST_BOTTOM_MARGIN, pagerBoxes } from '../../../core/layout/cardGrid';
 import type { PageSlice } from '../../../core/layout/paging';
 import { ART_DETAIL, FRAME_ROWS, VINE_ROWS, frameCorners, frameView, toolbarLayout, type FrameView } from '../../../core/layout/frame';
-import { BUBBLE_SLOTS, PIN_EDGE, SLIDER_CELLS, bubbleLayout, nextChoice, settingsBar, settingsColumn, crosshairLines, sausageOutline, bubblePage, bubblePress, bubbleTooltipBox, cellSpan, keyBadgeBox, pinFlow, PIN_DENSE, pinRows, sliderArc, sliderFraction, sliderPoint, sliderStep, twoFingerTap, twoFingersSlid, wheelChoice, type BubbleLayout, type SliderArc } from '../../../core/layout/bubble';
+import { BUBBLE_SLOTS, PIN_EDGE, SLIDER_CELLS, bubbleLayout, nextChoice, settingsBar, settingsColumn, settingsTooltipBox, crosshairLines, sausageOutline, bubbleRing, bubblePress, bubbleTooltipBox, cellSpan, keyBadgeBox, pinFlow, PIN_DENSE, pinRows, sliderArc, sliderFraction, sliderPoint, sliderStep, twoFingerTap, twoFingersSlid, wheelChoice, type BubbleLayout, type SliderArc } from '../../../core/layout/bubble';
 import type { PixelView } from '../../../core/layout/pixelView';
+import type { EndKeys } from '../../../core/navigation/pianoNavigation';
+import { planLines, rowTags } from '../../../core/layout/navLines';
 import { rectCentre, type Rect } from '../../../core/layout/rect';
-import { dropMenuLayout } from '../../../core/layout/dropMenu';
+import { dropMenuLayout, rowStep } from '../../../core/layout/dropMenu';
+import { WHEEL_STEPS_IDLE, slideBarLayout, slideFraction, slideValueAt, wheelSteps, type SlideBarLayout, type SlideRange } from '../../../core/layout/slideBar';
+import { rowTooltipBox } from '../../../core/layout/tooltip';
 import { t, type StringKey } from '../../../core/text/strings';
-import { clipToWidth, fitToWidth } from '../../../core/text/clip';
+import { clipToWidth, fitToWidth, PLATE_MIN_SCALE } from '../../../core/text/clip';
+import { PianoNavigator, type PianoPlay, type PianoTarget } from '../piano/PianoNavigator';
+import { BOARD_H, PianoWriting } from '../piano/PianoWriting';
 import { FOCUS_LAYOUT, initialFocus, moveFocus, refocus, type FocusLayout, type FocusMove } from '../../../core/layout/focus';
 import { panelBitmap } from './frames';
-import { CORNER_LOOKS, type CornerSymbol } from './cornerArt';
+import { CORNER_LOOKS, REPORT_BEETLE, type CornerSymbol } from './cornerArt';
 import { ICONS } from './iconArt';
 import { TOOL_ICONS } from './toolArt';
 import { pressableNow, type PressableScene } from './pressable';
@@ -23,9 +30,10 @@ import type { ProgressSummary } from '../../../core/progression/profile';
 import { risenMarks } from './risenMarks';
 import { signOnly } from './itemArt';
 import { PALETTE, C } from './palette';
+import { NAV_TAG_SMALL } from '../sharp/pianoNavShapes';
 import { createBitmap, flipX, fromAscii, recolor, type Bitmap } from './bitmap';
 import { MARK } from '../../../core/text/marks';
-import { LiveImage, PixelBar, PixelButton, PixelImage, PixelText, type PixelButtonOptions, type RgbaArt } from './PixelObjects';
+import { LiveImage, OVER_STAFF_DEPTH, PixelBar, PixelButton, PixelImage, PixelText, TiledImage, type PixelButtonOptions, type RgbaArt } from './PixelObjects';
 import { BACKPACK, bagPaper, bagSide, BAG_CELL, BAG_PAD, BUBBLE_ALPHA, choicePatch, choicesSausage, CHOICE_SIZE, plateColours, stripBitmap, wornChip } from './bubbleArt';
 import { LiveWaterPlayer } from './liveWater';
 import type { LiveWater } from './paint/live';
@@ -40,10 +48,11 @@ import { mapPaperBox, mapPaperPalette, MAP_PAPER_SHADOW, MAP_SHADOW, paintMapPap
 import { BOOK_PALETTE, PAGE_TURN, pageCorners, paintBook, paintFolio, paintPageTurn } from './paint/book';
 import { RULING_PALETTE, paintRuling } from './paint/register';
 import { REGISTER, registerLayout, type RegisterLayout } from '../../../core/layout/register';
-import { bookPages } from '../../../core/layout/bookPages';
+import { BOOK_PAGE, bookPages } from '../../../core/layout/bookPages';
 import { contextOf, MIDI_CHANGED } from '../../context';
 import { fullAccess } from '../../fullAccess';
 import { ABILITY_GRADES, abilityGrade, rollPlayer, stepPlayer, TUNE_STEP, type AbilityGrade, type Tunable } from '../../../core/autoplay';
+import { topSpot, type TopSpan } from '../../../core/layout/topSpot';
 import { autoPlayPanel, AUTO_PANEL_ROWS } from '../../../core/layout/autoPlayPanel';
 import { motionAllowed } from '../../motion';
 import { CAP_HEIGHT, LINE_GAP, LINE_HEIGHT, measure, drawnText, sharpMeasure, sharpWrap, wrap, type TextOptions } from './font';
@@ -53,17 +62,24 @@ import { writingBox } from '../sharp/inkShapes';
 import { namedIcon } from '../sharp/namedIcon';
 import { SharpImage } from '../sharp/SharpImage';
 import type { SharpIcon } from '../sharp/shapes';
+import { STEP_MARKS_WIDTH, stepMarks } from '../sharp/stepMarks';
 import type { WindWay } from './paint/motion';
 import { cloudX, fadeWeights, type CloudCourse } from './windMotion';
 import { STILL_AIR, type Air } from './windField';
 import type { Mote } from './motes';
+import { DECKS, deckSlide, deckTiles } from './overcast';
+import { BURSTS, burstsAt, RAIN_SHEETS, rainSlide, rainTile, type RainDepth } from './rain';
 import { gullLook, type Flock } from './flock';
 import type { LoadedPictures } from './pack';
 import { fitLettering, keptLettering, letteredPicture, letteringKey, type LetteringFit } from '../lettering/fit';
 import type { Ink, LetteringSet } from '../lettering/lettering';
 import { LetteringText } from '../lettering/LetteringText';
 import type { StaffLayout } from '../../../core/layout/staffTypes';
-import { startScene } from '../../scenes';
+import { isOpenOverlay, startScene, type SceneKey } from '../../scenes';
+import { HELP_RULES } from '../../../core/help/help';
+import { HELP_WAITS, type HelpColours, type HelpTopic } from '../../../core/help/topics';
+import { SCREEN_TOPICS } from '../../help/screens';
+import type { ScreenArea } from '../../HelpScene';
 
 /** The pale box behind the "?" where an answer goes, and the same box after a wrong key. */
 export const QUESTION_FILL = 0xe3ecf7;
@@ -72,9 +88,9 @@ const WRONG_FILL = 0xf4c7c3;
 /** Between two parts of a line of marks. */
 const MARK_GAP = 2;
 /** A part of a line of marks (`markLine`): text, an icon, or art on the fine grid. */
-export type MarkPart = string | Bitmap | { fine: Bitmap };
+export type MarkPart = string | Bitmap | { fine: Bitmap | RgbaArt };
 
-/** What `drawAnswerSlot` drew, in the over-staff layer's pixels: the box's left edge and width, its bottom, one staff space. */
+/** What `drawAnswerSlot` drew, in the over-staff layer's pixels: the box's left edge and width, its top and bottom, one staff space. */
 export interface AnswerSlot {
   layer: Phaser.GameObjects.Container;
   g: Phaser.GameObjects.Graphics;
@@ -82,6 +98,7 @@ export interface AnswerSlot {
   marks: SceneText[];
   x: number;
   w: number;
+  y1: number;
   y2: number;
   S: number;
 }
@@ -127,9 +144,10 @@ export interface ToolbarItem {
   keepCase?: boolean;
   /**
    * An opening item (ft_1_20 rule 2) that opens a drop-down of choices from its own cell or slot (`openMenu`); its
-   * `onClick` is then not called.
+   * `onClick` is then not called. A `group` holds settings of their own, not the values of one: pressed again on the settings
+   * bar it closes, and never steps one of them (ft_1_20.AC31).
    */
-  menu?: { items: () => readonly (MenuItem | null)[]; cell: { w: number; h: number }; columns: number };
+  menu?: { items: () => readonly (MenuItem | null)[]; cell: { w: number; h: number }; columns: number; group?: boolean };
   /**
    * The wheel over the item in the strip (ft_1_20.AC16): by default an item with choices steps through them; `false` leaves
    * it alone (a choice a stray scroll must not change, practice's way to play); a function is told one notch up (1) or down (-1).
@@ -153,13 +171,56 @@ export interface ToolbarItem {
    * (or set with the arrow keys); a drag given up with Esc shows `value` again.
    */
   slider?: BubbleSlider;
+  /** One number on one button of the strip (ft_1_20.AC33): the wheel steps it, a press opens its bar; `onClick` is then not called. */
+  slide?: StripSlide;
   onClick: () => void;
+}
+
+/** A number set on one button of the strip (ft_1_20.AC33): shown on it, stepped by the wheel, dragged on the bar a press opens. */
+export interface StripSlide {
+  /** Which number it is: the bar opened for it stays open when the screen starts anew with another value. */
+  name: string;
+  value: number;
+  /** The track of the bar. */
+  range: SlideRange;
+  /** The value one step more (1) or less (-1); the same value at an end. */
+  next: (value: number, direction: 1 | -1) => number;
+  /** The value as the button writes it. */
+  format: (value: number) => string;
+  /** The value as the bar writes it over its track, when it says more than the button. */
+  says?: (value: number) => string;
+  /** The names of the minus and the plus. */
+  less: string;
+  more: string;
+  /** The value things are played at when nothing is changed: a tick on the track. */
+  normal?: number;
+  /** One step less is offered now: its button is framed. */
+  offered?: boolean;
+  /** Takes the value: once a turn of the wheel or a row of presses has come to rest, or the knob is let go of. */
+  commit: (value: number) => void;
 }
 
 /** The choices an open bubble option shows on the outer ring: none for a slider (ft_1_20.AC26), which has a track there. */
 function ringChoices(open: ToolbarItem | null | undefined): readonly (MenuItem | null)[] {
   if (!open || open.slider) return [];
   return open.menu?.items() ?? [];
+}
+
+/**
+ * What is open on the bubble: the option in slot `open`, its choices on the outer ring, or the slider in their place, its
+ * own or that of its choice `choice` (`tuned`, ft_1_20.AC26).
+ */
+function openOption(slots: readonly (ToolbarItem | null)[], at: { open?: number; choice?: number }): { open: ToolbarItem | null | undefined; tuned: MenuItem | null | undefined; sliding: BubbleSlider | undefined; choices: readonly (MenuItem | null)[] } {
+  const open = at.open !== undefined ? slots[at.open] : undefined;
+  const picked = at.choice !== undefined ? ringChoices(open)[at.choice] : undefined;
+  const tuned = picked?.slider ? picked : undefined;
+  return { open, tuned, sliding: tuned?.slider ?? open?.slider, choices: tuned ? [] : ringChoices(open) };
+}
+
+/** A bubble option as a choice of a group. */
+function choiceOf(item: ToolbarItem): MenuItem {
+  const { label, icon, tooltip, active, disabled, keepCase, fineIcon, onClick } = item;
+  return { label, ...(icon ? { icon } : {}), ...(tooltip ? { tooltip } : {}), ...(active ? { active } : {}), ...(disabled ? { disabled } : {}), ...(keepCase ? { keepCase } : {}), ...(fineIcon ? { fineIcon } : {}), onPick: onClick };
 }
 
 /** An open slider: its option, the value shown, whether its knob is held, and how it is moved (`keep` keeps the value). */
@@ -188,27 +249,46 @@ export interface BubbleSlider {
   format?: (value: number) => string;
 }
 
-/** A layer drawn over the staff (which draws at depth 8 to 10) and under a drop-down menu: Kiur, his bubble, an open panel. */
-const OVER_STAFF_DEPTH = 20;
+/** A turn of the wheel, or a row of presses on the minus or the plus, is over after this long: its value is then taken once (ms). */
+const SLIDE_SETTLE_MS = 300;
+/** An open bar is opened again on a screen that starts anew within this long (ms). */
+const SLIDE_AGAIN_MS = 3000;
+
+/** The room the two small arrows take at the right end of a number's button. */
+export const SLIDE_TAIL = STEP_MARKS_WIDTH + 3;
 
 const TOOLBAR_ICON_WIDTH = 22;
 /** Room a band cell keeps round its word (the frame and a margin); a longer word shows its picture instead. */
 const CELL_PAD = 4;
 /** How solid the piano's status picture left of the gear is while no piano is connected. AX-3 provisional: the exact amount. */
 const STATUS_UNLIT = 0.45;
+/** How solid the beetle is while nobody points at it. AX-3 provisional. */
+const REPORT_FAINT = 0.7;
 /** Where the auto-player's gold line starts and ends, from the screen's sides (art pixels, ft_1_57). */
 const AUTO_LINE_EDGE = 4;
-/** Art pixels between a screen's hearts and the auto-player's hand. */
+/** Art pixels between what a screen draws at the top and the auto-player's hand. */
 const AUTO_BESIDE = 6;
+/** From the hand's right edge to the stop's left one while the game plays: the grade stands between. */
+const AUTO_STOP_AT = 12;
 
 /** The button that had the keyboard focus when a menu opened, by itself and by its label and place; null: none had it. */
 type FocusBefore = { button: PixelButton; label: string; rect: { x: number; y: number; width: number; height: number } } | null;
 /** A book page's turned-up corner (the pager, ft_1_12 rule 1) takes a press this many cells on a side, its corner on the page's. */
-const FOLD = { size: 17 } as const;
+export const FOLD = { size: 17 } as const;
 /** The bar of a step's XP at the top left of a trainer (`drawPot`), art pixels. */
 const POT = { x: 6, y: 5, w: 72, h: 5 } as const;
+/** How many rows a thing under a corner sign may reach into it and still not push it aside, art pixels. */
+const SIGN_TOUCH = 2;
 /** A book page's number stands this many cells over the page's foot. */
 const FOLIO_FOOT = 3;
+/**
+ * The student's open book on a screen with no strip (d350, d385): its cover this far from the screen's sides and its cards
+ * from `BOOK_LIST_TOP`; its pages end at the screen's last row, lifted so that the page numbers stand on the last rows, and
+ * the leaves under them, the cover and the desk are never seen.
+ */
+const BOOK_SIDE = 1;
+export const BOOK_LIST_TOP = 4;
+export const BOOK_LIFT = 7;
 
 /** One choice in a drop-down menu (`openMenu`): a picture with its name as the tooltip, or a short label. */
 export interface MenuItem {
@@ -217,6 +297,8 @@ export interface MenuItem {
   tooltip?: string;
   /** The value in use now: drawn lit, so the menu shows where you are. */
   active?: boolean;
+  /** Lit, and a pick takes away more than this one choice: the keyboard starts on another, so a second Enter never does it. */
+  takesAll?: boolean;
   /** An on/off switch among choices of one: drawn with a small switch, on or off, never lit as the one picked. */
   switched?: boolean;
   /** The first of the settings that belong to the choice in use: they stand apart from the choices (`settingsColumn`). */
@@ -228,6 +310,8 @@ export interface MenuItem {
   keepCase?: boolean;
   /** A sharp drawing in place of an icon (d338), centred on the choice: a line of signs too wide for one. */
   drawing?: SharpIcon;
+  /** A sharp picture at the left end of the choice, before its words. */
+  beside?: SharpIcon;
   /** The icon is on the fine grid (d110): an item's picture (`itemArt.ts`). */
   fineIcon?: boolean;
   /** The key that picks this choice while the menu is open from the keyboard (a digit): drawn on its cell. */
@@ -236,6 +320,10 @@ export interface MenuItem {
   preview?: (on: boolean) => void;
   /** A pick changes a setting and leaves the bubble open on the same ring, its pictures drawn again (d282: a group of settings). `onPick` then returns when the change is done. */
   stay?: boolean;
+  /** A choice of a bubble's group that sets a value in a range (ft_1_20.AC26): a pick shows its slider in place of the group's choices, and `onPick` is not called. */
+  slider?: BubbleSlider;
+  /** A setting with a row of values turns with the wheel too, up (1) or down (-1); returns when the change is done, as `onPick` does. */
+  wheel?: (direction: 1 | -1) => unknown;
   onPick: () => unknown;
 }
 
@@ -267,8 +355,8 @@ const MORE_PULSE_VISITS = 3;
 const LONG_PRESS_MS = 450;
 const LONG_PRESS_SLIP = 12;
 
-const MENU_GAP = 2;
-const MENU_PAD = 3;
+export const MENU_GAP = 2;
+export const MENU_PAD = 3;
 
 /**
  * A scene drawn in art pixels. It works out the whole-number zoom for the screen (`frameView`), puts everything in a
@@ -363,9 +451,7 @@ export abstract class PixelScene extends Phaser.Scene {
   private backAction: (() => void) | null = null;
   /** The frame this screen is drawn in: with or without the toolbar and the band (ft_1_20), set before `draw`. */
   private screenFrame!: FrameView;
-  /** The bubble's page (More in its last slot turns it, ft_1_20.AC19); kept over redraws. */
   /** Pinned actions the strip had no room for: they go into the bubble's empty slots (ft_1_20.AC21). */
-  private bubblePageNo = 0;
   private stripOverflow: ToolbarItem[] = [];
   /** The settings bar's buttons as last drawn (ft_1_20.AC31), with their items and boxes in art pixels. */
   private settingCells: { item: ToolbarItem; rect: Rect; button: PixelButton }[] = [];
@@ -395,6 +481,8 @@ export abstract class PixelScene extends Phaser.Scene {
   protected buttons: PixelButton[] = [];
   /** Menu-like screens set this to let the keyboard move between buttons (arrows), press one (Enter, Space) and go back (Esc). */
   protected keyboardNavigation = false;
+  /** The piano's notes go round this screen although it hears the laptop's keys itself (ft_1_90). */
+  protected pianoNavigation = false;
   /**
    * A screen the student comes back to between plays (the room, the map) sets this: while no piano is connected a small
    * piano in warm light shows left of the gear (`cornerStatus`), whole, never faded, its name bubble (hover, focus and a press)
@@ -409,12 +497,19 @@ export abstract class PixelScene extends Phaser.Scene {
   protected asStudentWaits(): boolean {
     return false;
   }
-  /** How wide (art pixels) the thing a screen draws at the top centre is, its hearts: the auto-player's hand stands right of it. Set in `draw`. */
-  protected topCentreTaken = 0;
+  /**
+   * What a screen draws along its top between the corners (art pixels), gathered in `draw`: the auto-player's hand stands
+   * clear of it. `markLine` adds its own lines; hearts, dots and other rows are added by the screen (`takeTop`).
+   */
+  private topTaken: TopSpan[] = [];
   /** The auto-player's grade picker is open under its hand. */
   protected autoPickerOpen = false;
   /** The player being set up on the open auto-player panel. */
   private autoDraft: AbilityGrade | null = null;
+  /** Where the auto-player's hand last stood on this visit (art pixels). */
+  private autoHandAt: number | null = null;
+  /** Things a screen itself keeps in the corners, for the arrow keys (`FocusRect.corner`). */
+  protected cornerThings: readonly PixelButton[] = [];
   /** How the arrows weigh the buttons' places: rows and columns, or things standing over a picture in no rows (the room). */
   protected focusLayout: FocusLayout = FOCUS_LAYOUT.grid;
   /** Index into `buttons` of the focused button, or -1. The ring shows only after the first navigation key. */
@@ -426,8 +521,8 @@ export abstract class PixelScene extends Phaser.Scene {
   /** Counts the scene's visits: a picture that arrives after the visit it was asked for has ended draws nothing. */
   protected visit = 0;
   /** The open drop-down menu, if any: its container and its choices (which are also in `buttons` while it is open). */
-  /** The open menu; `ring` and `outer` are the bubble's options and open choices for the arrows, `option` closes the choices back to their option; `previews` are its choices' previews, taken away when it closes (a closing menu sends no pointer-out). */
-  private menu: { container: Phaser.GameObjects.Container; buttons: PixelButton[]; focusBefore: FocusBefore; bubble?: boolean; backpack?: boolean; centre?: { x: number; y: number }; aim?: { x: number; y: number }; reopen?: (focus: string | undefined) => void; ring?: PixelButton[]; outer?: PixelButton[]; option?: () => void; previews?: ((on: boolean) => void)[]; slider?: OpenSlider } | null = null;
+  /** The open menu; `ring` and `outer` are the bubble's options and open choices for the arrows, `option` closes the choices back to their option; `previews` are its choices' previews, taken away when it closes (a closing menu sends no pointer-out); `shows` marks what it was opened for, and is told when it closes. */
+  private menu: { container: Phaser.GameObjects.Container; buttons: PixelButton[]; focusBefore: FocusBefore; bubble?: boolean; backpack?: boolean; centre?: { x: number; y: number }; aim?: { x: number; y: number }; reopen?: (focus: string | undefined) => void; ring?: PixelButton[]; /** Of a menu the arrows walk: the choice in use, where they start. */ inUse?: PixelButton; /** The choices of a row there: up and down move a row. */ columns?: number; outer?: PixelButton[]; option?: () => void; previews?: ((on: boolean) => void)[]; shows?: (open: boolean) => void; slider?: OpenSlider; slide?: { name: string; buttons: PixelButton[]; panel: Rect; track: SlideBarLayout['track']; held: () => number | null; step: (direction: 1 | -1) => void }; /** The wheel over one of its choices. */ wheel?: (at: { x: number; y: number }, way: 1 | -1) => void } | null = null;
   /** F1 in the piece maker: every band item with a key shows it in its corner. */
   protected shortcutsShown = false;
   /**
@@ -570,7 +665,13 @@ export abstract class PixelScene extends Phaser.Scene {
       else this.iconImage(x, Math.round(y + CAP_HEIGHT / 2 - part.height / 2), part);
       x += this.markWidth([part]) + MARK_GAP;
     }
+    if (y < this.cornerStrip.rows) this.takeTop(left, width);
     return { x: left, width };
+  }
+
+  /** Keeps the auto-player's hand off a stretch of the top the screen draws on. */
+  protected takeTop(x: number, width: number): void {
+    this.topTaken.push({ x, width });
   }
 
   /** How wide `markLine` draws `parts`. */
@@ -609,24 +710,23 @@ export abstract class PixelScene extends Phaser.Scene {
 
   /**
    * The parchment scroll every menu is written on (`paint/parchmentScroll.ts`), laid so that `box` (layout cells: what is
-   * written on it) lies on its sheet; its roll, curl and shadow reach round it. `rule` is the row (cells from the box's
-   * top) of a red flourish across it. The roll and curl shrink so the scroll stays on the screen. Call it before what is
+   * written on it) lies on its sheet; its roll, curl and shadow reach round it. The roll and curl shrink so the scroll stays on the screen, under its row `top`. Call it before what is
    * written on it.
    */
-  protected parchmentScroll(box: Rect, rule?: number): PixelImage {
-    const w = box.w * ART_DETAIL, h = box.h * ART_DETAIL, r = rule === undefined ? undefined : rule * ART_DETAIL;
-    const fit = { above: box.y * ART_DETAIL, below: (this.px.height - box.y - box.h) * ART_DETAIL };
+  protected parchmentScroll(box: Rect, top = 0): PixelImage {
+    const w = box.w * ART_DETAIL, h = box.h * ART_DETAIL;
+    const fit = { above: (box.y - top) * ART_DETAIL, below: (this.px.height - box.y - box.h) * ART_DETAIL };
     const at = parchmentScrollFrame(w, h, fit).box;
-    const key = `parchmentScroll:${w}x${h}:${r}:${fit.above}:${fit.below}`;
+    const key = `parchmentScroll:${w}x${h}:${fit.above}:${fit.below}`;
     let shadow: Bitmap | null = null;
     const picture = paintedOnce(key, () => {
-      const scroll = paintParchmentScroll(w, h, r, fit);
+      const scroll = paintParchmentScroll(w, h, fit);
       shadow = scroll.shadow;
       return scroll.picture;
     });
     const x = box.x * ART_DETAIL - at.x, y = box.y * ART_DETAIL - at.y;
     // the shadow first, over the scenery, so the scenery shows dimly through it; then the scroll itself
-    this.fineImage(x, y, paintedOnce(`${key}:shadow`, () => shadow ?? paintParchmentScroll(w, h, r, fit).shadow), PARCHMENT_SHADOW.palette).setAlpha(PARCHMENT_SHADOW.alpha);
+    this.fineImage(x, y, paintedOnce(`${key}:shadow`, () => shadow ?? paintParchmentScroll(w, h, fit).shadow), PARCHMENT_SHADOW.palette).setAlpha(PARCHMENT_SHADOW.alpha);
     return this.fineImage(x, y, picture, PARCHMENT_SCROLL_PALETTE);
   }
 
@@ -649,10 +749,10 @@ export abstract class PixelScene extends Phaser.Scene {
    * turned with the paper's rows there, never slanted with the table, so they read. They stand taller than the flat rows
    * they are written on, so one end is held: with `hang` their top is carried through the plane from the flat point (`x`,
    * `y`) and they hang down from it (words under a mark); without, the foot of a line whose top is at `y` is carried and
-   * they stand up from it (a title over marks). `x` is their left, or their middle with `centre`.
+   * they stand up from it (a title over marks). `x` is their left, or their middle with `centre`; `scale` writes them smaller.
    */
-  protected labelOnTable(table: Table, x: number, y: number, value: string, color: number, opts: { centre?: boolean; hang?: boolean } = {}): SceneText {
-    const held = onTable(table, x, opts.hang ? y : y + LINE_HEIGHT);
+  protected labelOnTable(table: Table, x: number, y: number, value: string, color: number, opts: { centre?: boolean; hang?: boolean; scale?: number } = {}): SceneText {
+    const at = onTable(table, x, opts.hang ? y : y + LINE_HEIGHT), held = { ...at, scale: at.scale * (opts.scale ?? 1) };
     const angle = angleOnTable(table, x, y);
     const text = this.label(0, 0, value, color, { shadow: false, sharp: true }).setScale(held.scale);
     const width = this.textWidth(value, true) * held.scale, height = LINE_HEIGHT * held.scale;
@@ -730,6 +830,20 @@ export abstract class PixelScene extends Phaser.Scene {
     this.bookShown = { book: rect, pages: [pages.left, pages.right] };
     const w = rect.w * ART_DETAIL, h = rect.h * ART_DETAIL, below = this.bookBelow(rect);
     return this.fineImage(rect.x * ART_DETAIL, rect.y * ART_DETAIL, paintedOnce(`book:${w}x${h}+${below}`, () => paintBook(w, h, below)), BOOK_PALETTE);
+  }
+
+  /** Where the student's book lies on a screen with no strip, its list starting at `top`: the same place on every such screen (d385). */
+  protected bookOnScreen(top: number = BOOK_LIST_TOP): Rect {
+    const { width, height } = this.px;
+    return { x: BOOK_SIDE, y: top - 2, w: width - 2 * BOOK_SIDE, h: height - top + 2 + BOOK_PAGE.foot - BOOK_LIFT };
+  }
+
+  /** The light rule between two rows of a page, in the `gap` under `cell`: one fine pixel high, a little shorter than the row at each end. */
+  protected rule(cell: Rect, gap: number): void {
+    const inset = 4;
+    const line = createBitmap((cell.w - 2 * inset) * ART_DETAIL, 1);
+    line.pixels.fill(C.umberLight);
+    this.fineImage((cell.x + inset) * ART_DETAIL, (cell.y + cell.h) * ART_DETAIL + Math.floor((gap * ART_DETAIL - 1) / 2), line).setName('rowRule');
   }
 
   /** How far the open book's leaves go on under `rect`, in fine pixels: to the screen's foot, so the massive book runs off the screen. */
@@ -957,8 +1071,8 @@ export abstract class PixelScene extends Phaser.Scene {
         // on the wind's clock where the cloud is now: it surges as a gust reaches it
         const here = cloudX(course, bitmap.width, area.w, time, way) + bitmap.width / 2;
         const x = cloudX(course, bitmap.width, area.w, air.time(time, here), way);
-        // cut at the picture's edges on whole pixels of the cloud
-        const from = Math.max(0, Math.ceil(-x)), to = Math.min(bitmap.width, Math.floor(area.w - x));
+        // cut at the picture's very edges, within a pixel of the cloud: whole pixels would leave a strip of sky there
+        const from = Math.max(0, -x), to = Math.min(bitmap.width, area.w - x);
         image.setPosition((area.x + x) / ART_DETAIL, image.y).setCrop(from, 0, Math.max(0, to - from), bitmap.height);
       };
       place(0);
@@ -1009,6 +1123,32 @@ export abstract class PixelScene extends Phaser.Scene {
     place(0);
     if (motionAllowed()) this.animators.push(place);
     return image;
+  }
+
+  /** The closed sky of a rainy day (`overcast.ts`) over the top `sky` fine pixels of `area`, in the picture's own cloud `tones`, drifting the wind's way: behind the day's clouds. */
+  protected overcast(area: Rect, sky: number, tones: readonly number[], air: Air, seed: number): void {
+    if (tones.length === 0) return;
+    const tiles = deckTiles(sky, tones, seed % 1000);
+    DECKS.forEach((deck, k) => {
+      const tile = tiles[k]!, y = area.y + Math.round(deck.y * sky) - 1; // the tile's first row is clear
+      const image = new TiledImage(this, area.x / ART_DETAIL, y / ART_DETAIL, area.w, tile.height, tile).setScale(1 / ART_DETAIL).setName('overcast');
+      this.root.add(image);
+      const place = (time: number): void => { image.slideTo(air.way * deckSlide(k, air.wind, air.time(time, area.w / 2)), 0); };
+      place(0);
+      if (motionAllowed()) this.animators.push(place);
+    });
+  }
+
+  /**
+   * Rain (`rain.ts`) over `area` (fine pixels) on the place's wind: its `far` sheet with the drops that burst on `ground`, for behind
+   * the people, its `near` one, for before them, or its `window` one, for behind a room's panes. With reduced motion the streaks hang where they are.
+   */
+  protected rain(which: RainDepth, area: Rect, air: Air, phase: SkyPhase, seed: number, ground?: Rect): void {
+    const sheet = RAIN_SHEETS[which], { wind, way } = air;
+    const image = new TiledImage(this, area.x / ART_DETAIL, area.y / ART_DETAIL, area.w, area.h, rainTile(sheet, wind, way, phase)).setScale(1 / ART_DETAIL).setName(`rain:${which}`);
+    this.root.add(image);
+    if (motionAllowed()) this.animators.push((time) => { const { x, y } = rainSlide(sheet, wind, way, time); image.slideTo(x, y); });
+    if (ground) this.motes((time) => burstsAt(time, ground, wind, phase, seed), { x: 0, y: 0 }, BURSTS[wind]!);
   }
 
   /**
@@ -1064,6 +1204,8 @@ export abstract class PixelScene extends Phaser.Scene {
 
   create(): void {
     this.screenOpenedAt = performance.now();
+    this.pianoLine = null;
+    this.keepScreenTime();
     const visit = ++this.visit;
     // the MIDI timing log keeps each screen's keys as a session of its own (ft_Y_27 rule 1)
     const timingLog = (this.registry as Phaser.Data.DataManager | undefined) ? contextOf(this)?.timingLog : undefined;
@@ -1080,14 +1222,14 @@ export abstract class PixelScene extends Phaser.Scene {
     this.focusIndex = -1;
     this.focusShown = false;
     this.lastFocusRect = null;
-    this.bubblePageNo = 0;
     if (this.framed) this.cameras.main.setBackgroundColor(PALETTE[C.night]);
     // the pointer left the canvas (up into the toolbar, or down to the on-screen keys): no button stays lit or keeps its tooltip
-    this.input.on('gameout', () => this.buttons.forEach((b) => b.leave()));
+    this.input.on('gameout', () => { this.buttons.forEach((b) => b.leave()); this.helpButton?.leave(); this.reportButton?.leave(); });
     // the wheel over an item of the strip with choices steps through them (ft_1_20.AC16)
     this.input.on('wheel', (p: Phaser.Input.Pointer, _over: unknown, _dx: number, dy: number) => this.inventoryWheel(p, dy));
     // the bubble (ft_1_20, d282): a right click, a long press on a touch screen, the context-menu key or Shift + F10
     this.moreVisitCounted = false;
+    this.helpCounted = null;
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => this.bubblePointerDown(p));
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
       if (this.longPress && Math.hypot(p.x - this.longPress.x, p.y - this.longPress.y) > LONG_PRESS_SLIP) this.cancelLongPress();
@@ -1116,7 +1258,7 @@ export abstract class PixelScene extends Phaser.Scene {
     const autoPlay = contextOf(this).autoPlay;
     if (this.autoPlayHere && autoPlay) {
       const stopAuto = autoPlay.onChange(() => { if (this.sys.isActive()) this.redraw(); });
-      this.events.once('shutdown', () => { stopAuto(); this.autoPickerOpen = false; this.autoDraft = null; });
+      this.events.once('shutdown', () => { stopAuto(); this.autoPickerOpen = false; this.autoDraft = null; this.autoHandAt = null; });
     }
     // the piano's sign follows the piano being plugged in and out
     if (this.pianoSign) {
@@ -1127,6 +1269,98 @@ export abstract class PixelScene extends Phaser.Scene {
     // handled navigation keys stop in `onNavigationKey`, so the arrows do not also shift the computer keyboard's octave
     if (this.keyboardNavigation) this.onWindowKey((e) => this.onNavigationKey(e));
     this.rebuild();
+    if (this.goesByKeys || this.pianoPlay) this.navigatePiano();
+  }
+
+  /** Whether the keys move between the buttons here (a scene of the island, a menu). */
+  get goesByKeys(): boolean {
+    return this.keyboardNavigation || this.pianoNavigation;
+  }
+
+  /** How long this run of the screen stood still, and since when it does now. */
+  private stoodMs = 0;
+  private stoodSince: number | null = null;
+  private timeKept = false;
+
+  /** Once in the scene's life, since it is used again: each run begins its time anew before its `init`, so a question asked before `super.create()` is on this run's time. */
+  private keepScreenTime(): void {
+    if (this.timeKept) return;
+    this.timeKept = true;
+    this.events.on('pause', () => { this.stoodSince ??= performance.now(); });
+    this.events.on('resume', () => {
+      if (this.stoodSince !== null) this.stoodMs += performance.now() - this.stoodSince;
+      this.stoodSince = null;
+    });
+    this.events.on('start', () => {
+      this.stoodMs = 0;
+      this.stoodSince = null;
+    });
+  }
+
+  /**
+   * The time on this screen in ms, which stands still with it: under the piano's notes, Kiur at the door or any other layer
+   * (ft_1_90 rule 11). How long the student took for something is told by it, never by `performance.now()`.
+   */
+  protected playNow(): number {
+    return (this.stoodSince ?? performance.now()) - this.stoodMs;
+  }
+
+  /** A moment of another clock (a key's, the song's) with the time this screen stood still left out, so the moments before and after a stop can be compared. */
+  protected playTime(ms: number): number {
+    return ms - this.stoodMs;
+  }
+
+  /** What this screen does as it stops for the piano's notes; null on a screen that does not play. */
+  private pianoPlay: PianoPlay | null = null;
+
+  /** Called by a screen that plays, once a run: its student can call the notes up as well (ft_1_90 rule 11). */
+  playsPiano(play: PianoPlay): void {
+    this.pianoPlay = play;
+    this.events.once('shutdown', () => { this.pianoPlay = null; });
+    if (this.buttons.length > 0) this.navigatePiano();
+  }
+
+  /** What is played here now; a scene that has a play over it only for a while says when. */
+  protected playedHere(): PianoPlay | null {
+    return this.pianoPlay;
+  }
+
+  private readonly pianoWriting = new PianoWriting();
+
+  /** A text field has the typing: the notes are its letters (ft_1_90 rule 20). */
+  protected get pianoWrites(): boolean {
+    return !this.menuOpen && this.pianoWriting.on;
+  }
+
+  /** Where the letters stand: at the foot of the screen, or at its head while the field is down there. */
+  private pianoBoard(): Rect {
+    const field = document.activeElement?.getBoundingClientRect(), canvas = this.game.canvas.getBoundingClientRect();
+    const low = field !== undefined && field.top + field.height / 2 > canvas.top + canvas.height / 2;
+    return { x: 0, y: low ? 0 : this.mainRows - BOARD_H, w: this.px.width, h: BOARD_H };
+  }
+
+  /** Under a play that lies over the scene only the way out can be pressed: the corner's Back, by its note twice. */
+  protected pianoWayOut(): PianoTarget[] {
+    const { back } = this.toolbarButtons;
+    return back ? [{ name: back.labelText, rect: back.rect, twice: true, press: () => this.back(), point: (on) => { if (on) this.focusOn(back); else this.hideFocus(); } }] : [];
+  }
+
+  private navigatePiano(): void {
+    if (this.pianoNavigator) return;
+    this.events.once('shutdown', () => { this.pianoNavigator = null; });
+    this.pianoNavigator = new PianoNavigator({
+      scene: this, plays: () => this.playedHere(), menu: () => this.menuOpen,
+      free: () => this.pianoFree(), asking: () => this.pianoAsking(),
+      targets: () => (this.pianoWrites ? this.pianoWriting.targets(this.pianoBoard()) : [...this.pianoTargets(), ...this.pianoHelp(), ...this.pianoReport()]),
+      firstPage: () => (this.pianoWrites ? Infinity : this.pianoFirstPage()),
+      home: () => !this.pianoWrites && this.pianoHome(),
+      back: () => { if (!this.pianoWrites || !this.pianoWriting.back()) this.pianoBack(); },
+      closed: () => this.pianoClosed(),
+      view: () => ({
+        area: { x: 0, y: -this.screenFrame.top, w: this.px.width, h: this.screenFrame.top + this.mainRows + (this.screenFrame.band?.rows ?? 0) },
+        x: this.root.x, y: this.root.y, scale: this.px.scale, signFoot: this.pianoWrites && this.pianoBoard().y > 0 ? this.pianoBoard().y : this.pianoSignFoot(), ...(this.pianoWrites ? { board: this.pianoBoard() } : this.pianoRow() ? { line: this.pianoRow()! } : {}),
+      }),
+    });
   }
 
   /**
@@ -1137,8 +1371,14 @@ export abstract class PixelScene extends Phaser.Scene {
   protected onWindowKey(handler: (event: KeyboardEvent) => void): void {
     // the open bubble's keys come before any the screen listens for (Space picks an option there, never starts over)
     this.listenForBubbleKeys();
-    window.addEventListener('keydown', handler, true);
-    this.events.once('shutdown', () => window.removeEventListener('keydown', handler, true));
+    const heard = (e: KeyboardEvent) => { if (!this.underReport) handler(e); };
+    window.addEventListener('keydown', heard, true);
+    this.events.once('shutdown', () => window.removeEventListener('keydown', heard, true));
+  }
+
+  /** While a bug report (ft_1_16) or the help (ft_1_97) is open over it, no screen hears the laptop's keys. */
+  private get underReport(): boolean {
+    return this.scene.key !== 'report' && (isOpenOverlay('report') || (this.scene.key !== 'help' && isOpenOverlay('help')));
   }
 
   /** Whether the bubble's key listener is on the window for this run of the scene. */
@@ -1148,12 +1388,138 @@ export abstract class PixelScene extends Phaser.Scene {
   private listenForBubbleKeys(): void {
     if (this.bubbleKeysOn) return;
     this.bubbleKeysOn = true;
-    const handler = (e: KeyboardEvent) => this.bubbleKey(e);
+    const handler = (e: KeyboardEvent) => { if (!this.underReport) this.bubbleKey(e); };
     window.addEventListener('keydown', handler, true);
     this.events.once('shutdown', () => {
       window.removeEventListener('keydown', handler, true);
       this.bubbleKeysOn = false;
     });
+  }
+
+  /** The way round this screen with the piano's own keys (ft_1_90); null where the piano is music. */
+  protected pianoNavigator: PianoNavigator | null = null;
+
+  /**
+   * False while the piano's keys are music on this screen (an exchange over a scene, a trainer), so they press nothing. Every
+   * screen the arrow keys work on lends them; one that hears notes says when it does not (ft_1_90 rule 13).
+   */
+  protected pianoFree(): boolean {
+    return this.goesByKeys || this.pianoPlay !== null;
+  }
+
+  /** The end keys of a piano that has nothing to do here but answer: the notes then stand without the call (`PianoScreen.asking`). */
+  protected pianoAsking(): EndKeys | null {
+    return null;
+  }
+
+  /** What the piano's keys can press here: an open option's choices alone, else the buttons the arrow keys reach, unless something else is asked (a talk's choices). */
+  protected pianoTargets(buttons: readonly PixelButton[] = this.menu?.outer?.some((b) => !b.disabled) ? this.menu.outer : this.focusables()): PianoTarget[] {
+    // the corner's Back is what the lowest key does already
+    const back = this.pianoBackIsCorner() ? this.toolbarButtons.back : null;
+    const shown = buttons.filter((button) => button !== back);
+    if (this.pianoByLine && !this.menuOpen) return this.pianoLines(shown);
+    return shown.map((button) => this.pianoTargetOf(button));
+  }
+
+  private pianoTargetOf(button: PixelButton): PianoTarget {
+    return {
+      name: button.labelText, rect: button.rect, disabled: button.disabled, twice: button === this.toolbarButtons.back,
+      press: () => {
+        button.press();
+        // the notes hold the screen still: a step is taken at once, not when it has come to rest
+        this.settleSlide();
+      },
+      point: (on) => { if (on) this.focusOn(button); else this.hideFocus(); },
+      ...(this.menu?.slide?.buttons.includes(button) ? { stays: true } : {}),
+    };
+  }
+
+  /** A page of close lines, a form or a list: the tags are small, and a line of several boxes is chosen first (ft_1_90 rule 17). `before`: the names stand after the boxes, so the tags before them. */
+  protected pianoByLine: boolean | 'before' = false;
+  /** The line chosen, by the middle of its row and its left end, whose things have the notes now. */
+  private pianoLine: { readonly x: number; readonly y: number; readonly rect: Rect } | null = null;
+
+  /** The line whose things alone have the notes now, the rest of the page dimmed. */
+  protected pianoRow(): Rect | null {
+    return this.pianoLine?.rect ?? null;
+  }
+
+  /** The notes were put away: what was half chosen with them is given up. */
+  protected pianoClosed(): void {
+    this.pianoLine = null;
+    this.pianoWriting.closed();
+  }
+
+  private pianoLines(buttons: readonly PixelButton[]): PianoTarget[] {
+    const width = this.px.width;
+    // the toolbar's own buttons, over the page or in its top corners (a book on the whole screen)
+    const inBar = new Set(buttons.filter((b) => b.rect.y + b.rect.height / 2 < 0 || Object.values(this.toolbarButtons).includes(b)));
+    const plan = planLines(buttons.map((b) => ({ x: b.rect.x, y: b.rect.y, w: b.rect.width, h: b.rect.height, boxed: b.boxed, ...(b.wordsEnd === undefined ? {} : { end: b.wordsEnd }), bar: inBar.has(b) })), NAV_TAG_SMALL, width, this.pianoByLine === 'before');
+    const same = (rect: Rect) => this.pianoLine !== null && Math.abs(rect.x - this.pianoLine.x) < 2 && Math.abs(rect.y - this.pianoLine.y) < 2;
+    const open = plan.lines.find((line) => same(line.rect));
+    if (open) {
+      const row = open.things.map((i) => buttons[i]!), rectOf = ({ rect: r }: PixelButton): Rect => ({ x: r.x, y: r.y, w: r.width, h: r.height });
+      const tags = rowTags(row.map(rectOf), NAV_TAG_SMALL, width, buttons.filter((b) => !row.includes(b)).map(rectOf));
+      // one that can go no further keeps its key, so the same key never turns into its neighbour
+      if (row.some((b) => !b.disabled)) return row.map((button, i) => ({ ...this.pianoTargetOf(button), disabled: false, idle: button.disabled, smallTagAt: tags[i]! }));
+    }
+    this.pianoLine = null;
+    const onLine = new Set(plan.lines.flatMap((line) => line.things));
+    // down the page, the left page first; what the toolbar has (Save) last on the first page of notes
+    const lines = plan.lines.map(({ things, rect, tag }): PianoTarget => ({
+      name: things.map((i) => buttons[i]!.labelText).join(' | '), rect: { x: rect.x, y: rect.y, width: rect.w, height: rect.h }, smallTagAt: tag,
+      disabled: things.every((i) => buttons[i]!.disabled),
+      press: () => { this.pianoLine = { x: rect.x, y: rect.y, rect }; },
+      point: (on) => this.markPianoLine(on ? rect : null),
+    }));
+    const singles = buttons.flatMap((button, i) => (onLine.has(i) ? [] : [{ ...this.pianoTargetOf(button), ...(plan.tags.has(i) ? { smallTagAt: plan.tags.get(i)! } : {}) }]));
+    const barRects = new Set([...inBar].map((b) => `${b.rect.x},${b.rect.y}`));
+    const isBar = (t: PianoTarget) => barRects.has(`${t.rect.x},${t.rect.y}`);
+    // the lines of a list one after another, as the screen made them
+    if (lines.length === 0) return plan.tags.size > 0 ? singles.map((t, order) => ({ ...t, order })) : singles;
+    const page = [...lines, ...singles.filter((t) => !isBar(t))].sort((a, b) => a.rect.y - b.rect.y || a.rect.x - b.rect.x).map((t) => ({ ...t, order: t.rect.y * 1000 + t.rect.x }));
+    return [...singles.filter(isBar).map((t) => ({ ...t, order: 1e6 + t.rect.x })), ...page];
+  }
+
+  /** The ring round a line while its key is down. */
+  protected markPianoLine(rect: Rect | null): void {
+    this.pianoLineMark?.destroy();
+    this.pianoLineMark = null;
+    if (!rect) return;
+    this.pianoLineMark = this.add.graphics().lineStyle(1, PALETTE[C.gold]!).strokeRect(rect.x - 2, rect.y - 1, rect.w + 4, rect.h + 2);
+    this.root.add(this.pianoLineMark);
+  }
+
+  private pianoLineMark: Phaser.GameObjects.Graphics | null = null;
+
+  /** How many things stand on the first page of notes: as many as there are notes, unless a full screen keeps it to the most wanted. */
+  protected pianoFirstPage(): number {
+    return Infinity;
+  }
+
+  /** Whether the corner's Back does what the lowest key does. */
+  protected pianoBackIsCorner(): boolean {
+    return !this.menuOpen && !this.playedHere();
+  }
+
+  /** The row the signs of the piano's end keys stand on: over the strip, in the bottom corners. */
+  protected pianoSignFoot(): number {
+    return this.mainRows;
+  }
+
+  /** Whether the lowest key only puts the notes away (`PianoScreen.home`): in the room as it stands, and on a screen that plays, which goes on. */
+  protected pianoHome(): boolean {
+    return this.playedHere() !== null && !this.menuOpen;
+  }
+
+  /** The lowest key: back as Esc goes, or as the corner's Back on a screen that binds Esc itself. */
+  protected pianoBack(): void {
+    // an open option's choices go back to the options, as Esc does
+    if (this.menu?.option) this.menu.option();
+    else if (this.menuOpen) this.closeMenu();
+    else if (this.pianoLine) this.pianoLine = null;
+    else if (this.back === PixelScene.prototype.back) this.toolbarButtons.back?.press();
+    else this.back();
   }
 
   /** What Esc does on a keyboard-navigable screen; screens that bind Esc themselves leave it alone. */
@@ -1188,14 +1554,17 @@ export abstract class PixelScene extends Phaser.Scene {
    * else (the button it opened from too) or Esc only closes it. One menu at a time; drawing the screen again closes it.
    * With `paper` the menu is no panel of keys: `paper` paints its sheet (so many layout cells, drawn on the fine grid) and
    * the choices are lines written on it (the main menu, ft_1_07), or with `itemLook: 'bagItem'` pictures lying on it (the
-   * open backpack); `pad` is the room round the choices, when the paper needs more than a panel's.
+   * open backpack); `pad` is the room round the choices, when the paper needs more than a panel's. On a screen whose arrows
+   * do not move between buttons, `walk` lets them walk this menu, Enter or Space picking, as in the bubble: opened by
+   * the `keyboard` the choice in use has the focus at once. With `names: 'beside'` a choice's name stands beside the panel, over no other choice.
+   * With `tapShows` a finger's first tap on a choice with a preview shows it and the second picks it, as a finger cannot rest on a choice (d286).
    */
-  protected openMenu(anchor: { rect: { x: number; y: number; width: number; height: number } }, items: readonly (MenuItem | null)[], options: { cell: { w: number; h: number }; columns: number; open?: 'below' | 'above'; paper?: (width: number, height: number) => Bitmap; pad?: number; itemLook?: 'bagItem' }): void {
+  protected openMenu(anchor: { rect: { x: number; y: number; width: number; height: number } }, items: readonly (MenuItem | null)[], options: { cell: { w: number; h: number }; columns: number; least?: number; foot?: number; groups?: readonly number[]; focus?: number; shows?: (open: boolean) => void; open?: 'below' | 'above'; paper?: (width: number, height: number) => Bitmap; pad?: number; itemLook?: 'bagItem'; walk?: 'pointer' | 'keyboard'; names?: 'beside'; tapShows?: boolean }): void {
     this.closeMenu();
     const above = this.screenFrame.top;
     const bounds = { x: 0, y: -above, w: this.px.width, h: above + this.mainRows + (this.screenFrame.band?.rows ?? 0) };
     const a = anchor.rect;
-    const layout = dropMenuLayout({ anchor: { x: a.x, y: a.y, w: a.width, h: a.height }, cell: options.cell, count: items.length, columns: options.columns, gap: MENU_GAP, pad: options.pad ?? MENU_PAD, bounds, ...(options.open ? { open: options.open } : {}) });
+    const layout = dropMenuLayout({ anchor: { x: a.x, y: a.y, w: a.width, h: a.height }, cell: options.cell, count: items.length, columns: options.columns, gap: MENU_GAP, pad: options.pad ?? MENU_PAD, bounds, ...(options.least ? { least: options.least } : {}), ...(options.foot ? { foot: options.foot } : {}), ...(options.groups ? { groups: options.groups } : {}), ...(options.open ? { open: options.open } : {}) });
     const container = this.add.container(this.root.x, this.root.y).setScale(this.px.scale).setDepth(MENU_DEPTH);
     // the catcher under the panel takes every press outside the choices; it closes on release, like a button, so the press
     // that closes a menu never reaches the screen under it (the editor would write a note there)
@@ -1206,15 +1575,23 @@ export abstract class PixelScene extends Phaser.Scene {
       : new PixelImage(this, layout.panel.x, layout.panel.y, panelBitmap(layout.panel.w, layout.panel.h, 'panel'));
     container.add([catcher, panel]);
     const buttons: PixelButton[] = [];
+    let tapped: MenuItem | null = null;
     items.forEach((item, i) => {
       if (!item) return;
-      const button = new PixelButton(this, container, {
+      const button: PixelButton = new PixelButton(this, container, {
         ...this.sharpMenu(), ...rectCentre(layout.cells[i]!), label: item.label, iconOnly: item.icon !== undefined || item.drawing !== undefined,
         ...(item.drawing ? { icon: createBitmap(1, 1) } : {}),
         ...(item.icon ? { icon: item.icon } : {}), ...(item.fineIcon ? { fineIcon: true } : {}), ...(item.tooltip ? { tooltip: item.tooltip } : {}), ...(item.keepCase ? { keepCase: true } : {}),
+        ...(options.tapShows && item.tooltip ? { focusTip: true } : {}),
+        ...(options.names ? { tooltipAt: (size, screen) => rowTooltipBox({ ...layout.cells[i]!, x: layout.panel.x, w: layout.panel.w }, size, screen) } : {}),
         ...(item.disabled ? { disabled: true } : {}), ...(options.paper ? { look: options.itemLook ?? ('ink' as const) } : {}),
         ...(item.preview ? { onHover: item.preview } : {}),
         onClick: () => {
+          if (options.tapShows && item.preview && tapped !== item && this.input.activePointer.wasTouch) {
+            tapped = item;
+            this.focusOn(button);
+            return;
+          }
           this.closeMenu();
           item.onPick();
         },
@@ -1226,6 +1603,12 @@ export abstract class PixelScene extends Phaser.Scene {
         container.add(drawing);
         button.attach(drawing);
       }
+      if (item.beside) {
+        const cell = layout.cells[i]!, scale = (cell.h - 2) / item.beside.height;
+        const picture = new SharpImage(this, cell.x + 3, cell.y + 1, item.beside, new Map(), this.px.scale, scale);
+        container.add(picture);
+        button.attach(picture);
+      }
       if (item.marked) {
         const cell = layout.cells[i]!;
         const pip = new PixelImage(this, cell.x + cell.w - MARK_PIP.width - 1, cell.y + 1, MARK_PIP);
@@ -1235,11 +1618,14 @@ export abstract class PixelScene extends Phaser.Scene {
       if (item.shortcut) this.keyBadge(container, button, item.shortcut);
       buttons.push(button);
     });
-    this.menu = { container, buttons, focusBefore: this.focusNow(), previews: items.flatMap((item) => (item?.preview ? [item.preview] : [])) };
+    const inUse = buttons[Math.max(0, items.filter((item) => item !== null).findIndex((item) => item.active === true))];
+    this.menu = { container, buttons, focusBefore: this.focusNow(), previews: items.flatMap((item) => (item?.preview ? [item.preview] : [])), ...(options.shows ? { shows: options.shows } : {}), ...(options.walk && inUse ? { ring: buttons, inUse, columns: options.columns } : {}) };
+    options.shows?.(true);
     this.buttons.push(...buttons);
+    if (options.walk === 'keyboard') this.focusOn(inUse);
     // the keyboard starts on the choice in use
     if (this.keyboardNavigation) {
-      this.focusIndex = Math.max(0, items.filter((item) => item !== null).findIndex((item) => item.active === true));
+      this.focusIndex = options.focus ?? Math.max(0, items.filter((item) => item !== null).findIndex((item) => item.active === true));
       this.paintFocus();
     }
   }
@@ -1256,10 +1642,13 @@ export abstract class PixelScene extends Phaser.Scene {
       menu.slider.item.cancel?.();
     }
     for (const preview of menu.previews ?? []) preview(false);
+    menu.shows?.(false);
     this.buttons = this.buttons.filter((b) => !menu.buttons.includes(b));
     menu.buttons.forEach((b) => b.destroy());
     menu.container.destroy(true);
     this.restoreFocus(menu.focusBefore);
+    // a step made just before the bar closed is taken now, before whatever closed it goes on
+    if (menu.slide) this.settleSlide();
   }
 
   /** What has the keyboard focus now, to give it back when a menu or the bubble closes. */
@@ -1341,7 +1730,8 @@ export abstract class PixelScene extends Phaser.Scene {
     if (!move && !activate) return;
     e.preventDefault();
     e.stopImmediatePropagation();
-    const rects = () => this.focusables().map((b) => ({ ...b.rect, disabled: b.disabled }));
+    const { back, settings } = this.toolbarButtons, corners = [back, settings, this.backpackButton, ...this.cornerThings];
+    const rects = () => this.focusables().map((b) => ({ ...b.rect, disabled: b.disabled, corner: corners.includes(b) }));
     // the first key only shows where the focus is, so it never presses or moves anything by surprise
     if (!this.focusShown) {
       this.focusShown = true;
@@ -1373,6 +1763,12 @@ export abstract class PixelScene extends Phaser.Scene {
     const button = new PixelButton(this, this.root, { ...(this.sharp ? { sharp: true } : {}), ...this.sharpIcons(), ...own, ...options, ...top });
     this.buttons.push(button);
     return button;
+  }
+
+  /** The look of a button that is a bare thing painted on the fine grid (`PixelButtonOptions.thing`), centred in `at` (layout cells). */
+  protected bareThing(at: Rect, art: Bitmap): Pick<PixelButtonOptions, 'picture' | 'thing'> {
+    const middle = (from: number, room: number, size: number) => from * ART_DETAIL + Math.floor((room * ART_DETAIL - size) / 2);
+    return { picture: createBitmap(at.w, at.h), thing: { image: this.fineImage(middle(at.x, at.w, art.width), middle(at.y, at.h, art.height), art), art } };
   }
 
   /** The pager row under a card list (`cardGrid`): Previous, Next and the page label; `turn` gets the page to show. */
@@ -1509,19 +1905,29 @@ export abstract class PixelScene extends Phaser.Scene {
    * With the band and no toolbar: the strip along the main area's top that the door and the gear stand in (`rows` high), and
    * the room between them (`left` to `right`). A staff starts under it; Kiur and his bubble, or a page turner, may use the room.
    */
-  protected get cornerStrip(): { rows: number; left: number; right: number } {
-    const { back, settings } = frameCorners(this.px.width);
-    // the piano's status and the backpack stand left of the gear, each one corner wide
-    const extra = this.shownStatuses().length + (this.backpackItems() ? 1 : 0);
-    return { rows: Math.max(back.y + back.h, settings.y + settings.h) + 1, left: back.x + back.w + 2, right: settings.x - extra * (settings.w + BACKPACK_GAP) - 2 };
+  protected get cornerStrip(): { rows: number; left: number; right: number; gear: number } {
+    const { back, settings, report, signs } = this.corners();
+    return { rows: Math.max(back.y + back.h, settings.y + settings.h) + 1, left: back.x + back.w + 2, right: (contextOf(this).reports ? report.x : signs.x) - this.signsWidth(settings) - 2, gear: settings.x };
+  }
+
+  /** The corners' places; `signs` is the last of them at the right, which the screen's own signs stand left of. */
+  private corners(): ReturnType<typeof frameCorners> & { signs: Rect } {
+    const corners = frameCorners(this.px.width, { help: this.showsHelp });
+    return { ...corners, signs: corners.help ?? corners.settings };
   }
 
   /**
    * The door in the top left corner (the screen's Back) where the frame draws it, or undefined: an overlay that takes every
-   * press over the screen (a tug, a teaching) leaves it pressable, so Back still leaves as Esc does.
+   * press over the screen (an exchange, a teaching) leaves it pressable, so Back still leaves as Esc does.
    */
   protected get cornerDoor(): Rect | undefined {
     return this.screenFrame.band && !this.screenFrame.toolbar && this.hasBack ? frameCorners(this.px.width).back : undefined;
+  }
+
+  /** What a sheet laid over the screen may cover: all under the top bar or the corner door. */
+  protected underCorner(door: Rect | undefined): Rect {
+    const top = door ? this.root.y + (door.y + door.h + 2) * this.px.scale : this.mainTop;
+    return { x: 0, y: top, w: this.scale.width, h: this.scale.height - top };
   }
 
   /** Where a screen's title starts: `margin`, or right of the door when the band puts the door in the top left corner (ft_1_20). */
@@ -1573,12 +1979,14 @@ export abstract class PixelScene extends Phaser.Scene {
     const isSettings = this.scene.key === 'settings';
     const player = this.playerTexts();
     const layout = toolbarLayout({
-      width, back: this.hasBack, settings: !isSettings && this.toolbarPlayer, keys: this.toolbarKeys,
+      width, back: this.hasBack, settings: !isSettings && this.toolbarPlayer, help: this.showsHelp, report: context.reports !== undefined, keys: this.toolbarKeys,
       player: player && { nameWidth: player.name.width, rankWidth: player.rank.width, xpTextWidth: player.xp.width },
       items: items.map((item) => ({ width: itemWidth(item), iconWidth: item.icon ? TOOLBAR_ICON_WIDTH : itemWidth(item) })),
     });
     const at = (r: Rect) => ({ ...rectCentre(r), y: top + r.y + r.h / 2 });
     if (player && layout.name && layout.rank && layout.xpBar) this.placePlayer(player, { name: layout.name, rank: layout.rank, xpBar: layout.xpBar, xpText: layout.xpText }, top);
+    this.reportAt = layout.report;
+    this.helpAt = layout.help;
     this.toolbarButtons = {
       back: layout.back ? this.button({ ...at(layout.back), label: t(CORNER_LOOKS[this.cornerSymbol()].label), icon: CORNER_LOOKS[this.cornerSymbol()].icon, iconOnly: true, onClick: () => (this.backAction ?? (() => this.back()))() }) : null,
       items: items.map((item, i) => {
@@ -1752,8 +2160,9 @@ export abstract class PixelScene extends Phaser.Scene {
     if (!this.potShown) return;
     const { paid, full } = this.potShown;
     const left = this.titleX(POT.x);
-    this.label(left, y, `${paid}/${full} XP${paid >= full ? ` ${MARK.right}` : ''}`, paid >= full ? C.gold : C.white);
-    this.root.add(new PixelBar(this, left, y + LINE_HEIGHT, POT.w, POT.h, full > 0 ? paid / full : 0, this.inkWriting ? 'ink' : undefined));
+    this.label(left, y, `${paid}/${full} XP${paid >= full ? ` ${MARK.right}` : ''}`, paid >= full ? C.gold : C.white).setName('xpPot');
+    if (y < this.cornerStrip.rows) this.takeTop(left, POT.w);
+    this.root.add(new PixelBar(this, left, y + LINE_HEIGHT, POT.w, POT.h, full > 0 ? paid / full : 0, this.inkWriting ? 'ink' : undefined).setName('xpPot'));
   }
 
   /** The strip's rows on this screen (none without a strip). */
@@ -1776,10 +2185,15 @@ export abstract class PixelScene extends Phaser.Scene {
     }
   }
 
+  /** The room an item with a word or a value needs in the strip, in art pixels; a number on one button keeps its width whatever its value. */
+  private stripWidth(item: ToolbarItem): number {
+    const { slide } = item, texts = slide ? [slide.value, slide.range.min, slide.range.max].map(slide.format) : [item.value ?? item.label];
+    return (item.icon ? stripIconWidth(item) + VALUE_PAD : 0) + Math.max(...texts.map((text) => this.textWidth(text))) + (slide ? SLIDE_TAIL : 0) + CELL_PAD + 2;
+  }
+
   /** How many cells of the strip an item takes: one for a picture, as many as its whole word needs (ft_1_20.AC18). */
   private stripSpan(item: ToolbarItem): number {
-    if (item.icon && item.value !== undefined) return cellSpan(stripIconWidth(item) + VALUE_PAD + this.textWidth(item.value) + CELL_PAD + 2, STRIP_CELL_WIDTH);
-    return item.icon ? 1 : cellSpan(this.textWidth(item.label) + CELL_PAD + 2, STRIP_CELL_WIDTH);
+    return item.icon && item.value === undefined ? 1 : cellSpan(this.stripWidth(item), STRIP_CELL_WIDTH);
   }
 
   /**
@@ -1812,8 +2226,10 @@ export abstract class PixelScene extends Phaser.Scene {
     const autoPlay = contextOf(this).autoPlay;
     if (!this.autoPlayHere || !autoPlay || !fullAccess(this)) return;
     const playing = autoPlay.grade();
-    // the empty centre of the top; where a screen's hearts stand there, just right of them
-    const x = this.topCentreTaken > 0 ? Math.round(this.px.width / 2 + this.topCentreTaken / 2 + AUTO_BESIDE) : Math.round(this.px.width / 2 - corner.w / 2);
+    // the empty centre of the top; where the screen draws something there (hearts, the question asked), just beside it
+    const { left, right } = this.cornerStrip;
+    const { x, roomToPlay } = topSpot({ width: this.px.width, hand: corner.w, playing: 2 * corner.w + AUTO_STOP_AT, left, right, gap: AUTO_BESIDE, taken: this.topTaken, last: this.autoHandAt });
+    this.autoHandAt = x;
     const r = { ...corner, x };
     const hand = this.buttonOn(layer, {
       ...rectCentre(r), label: t(playing ? 'autoplay.stop' : 'autoplay.button'), tooltip: t(playing ? 'autoplay.stopHint' : 'autoplay.button'), icon: ICONS.autoplay,
@@ -1827,13 +2243,13 @@ export abstract class PixelScene extends Phaser.Scene {
     });
     if (playing) {
       hand.setActive(true);
-      // the grade beside the lit hand, the red stop after it, and a gold line under the top while the game plays
-      const digit = this.sceneText(r.x + r.w + 3, r.y + Math.round((r.h - CAP_HEIGHT) / 2), `${playing.grade}`, { color: C.gold });
+      // the grade beside the lit hand, the red stop after it where they have room, and a gold line under the top while the game plays
+      if (roomToPlay) layer.add(this.sceneText(r.x + r.w + 3, r.y + Math.round((r.h - CAP_HEIGHT) / 2), `${playing.grade}`, { color: C.gold }));
       const line = createBitmap(Math.max(1, this.px.width - 2 * AUTO_LINE_EDGE), 1);
       line.pixels.fill(C.gold);
-      layer.add([digit, new PixelImage(this, AUTO_LINE_EDGE, r.y + r.h + 2, line)]);
-      const stop = { ...r, x: r.x + r.w + 12 };
-      this.buttonOn(layer, { ...rectCentre(stop), label: t('autoplay.stopHint'), icon: ICONS.stop, iconOnly: true, onClick: () => autoPlay.setGrade(null) });
+      layer.add(new PixelImage(this, AUTO_LINE_EDGE, r.y + r.h + 2, line));
+      const stop = { ...r, x: r.x + r.w + AUTO_STOP_AT };
+      if (roomToPlay) this.buttonOn(layer, { ...rectCentre(stop), label: t('autoplay.stopHint'), icon: ICONS.stop, iconOnly: true, onClick: () => autoPlay.setGrade(null) });
       this.autoPickerOpen = false;
       return;
     }
@@ -1843,7 +2259,7 @@ export abstract class PixelScene extends Phaser.Scene {
       this.autoDraft = next;
       this.redraw();
     };
-    const panel = autoPlayPanel(this.px.width, corner);
+    const panel = autoPlayPanel(this.px.width, r);
     layer.add(new PixelImage(this, panel.box.x, panel.box.y, panelBitmap(panel.box.w, panel.box.h, 'panel')));
     ABILITY_GRADES.forEach((grade, i) => {
       const tip = t('autoplay.grade', { grade: grade.grade, right: Math.round(grade.rightShare * 100), spread: grade.spreadMs, tempo: grade.tempoScale });
@@ -1882,7 +2298,7 @@ export abstract class PixelScene extends Phaser.Scene {
    * plate, solid at all times: over a book or a picture a bare picture was lost, and Back looks the same on every screen.
    */
   private drawCorners(): void {
-    const corners = frameCorners(this.px.width);
+    const corners = this.corners();
     // over the staff too: a screen whose staff fills the main area (practice, the piece maker) would hide them
     const layer = this.overStaff();
     const corner = (r: Rect, label: string, icon: Bitmap, onClick: () => void): PixelButton =>
@@ -1894,7 +2310,7 @@ export abstract class PixelScene extends Phaser.Scene {
     this.drawAutoPlay(layer, corners.settings);
     this.drawAsStudent(layer, corners.settings);
     this.drawBesideStudent?.(layer, { ...corners.settings, x: Math.round(this.px.width / 2 - corners.settings.w * 2.5) - 2 * BACKPACK_GAP }, corners.settings);
-    let left = corners.settings.x;
+    let left = corners.signs.x;
     for (const status of this.shownStatuses()) {
       left -= corners.settings.w + BACKPACK_GAP;
       const r = { ...corners.settings, x: left };
@@ -1921,6 +2337,173 @@ export abstract class PixelScene extends Phaser.Scene {
       this.backpackButton = bag;
     }
     this.toolbarButtons = { ...this.toolbarButtons, back, settings };
+  }
+
+  /** What the help says of this screen as it is now (ft_1_97); null where there is nothing to say (a small question). A screen with modes says which. */
+  helpTopic(): HelpTopic | null {
+    return SCREEN_TOPICS[this.scene.key as SceneKey] ?? null;
+  }
+
+  /** What the notes' colours mean on this screen's staff (d384), for its help; null where it colours none, or in a way of its own. */
+  helpColours(): HelpColours | null {
+    const topic = this.helpTopic();
+    return topic !== null && HELP_WAITS.has(topic) ? 'waits' : null;
+  }
+
+  /** The buttons that can be asked about: those that can be pressed as the screen stands. */
+  helpButtons(): readonly PixelButton[] {
+    return this.focusables();
+  }
+
+  /** Where things the help tells of are, in screen pixels, that no button or named picture tells; several places are things alike, each lit. */
+  helpAreas(): Readonly<Record<string, ScreenArea | readonly ScreenArea[] | null | undefined>> {
+    return { back: this.toolbarButtons.back?.screenRect() };
+  }
+
+  /** `r` of this screen's own cells in screen pixels, for `helpAreas`. */
+  protected screenArea(r: Rect): ScreenArea {
+    const { scale } = this.px, left = this.root.x + r.x * scale, top = this.root.y + r.y * scale;
+    return { left, top, right: left + r.w * scale, bottom: top + r.h * scale };
+  }
+
+  /** Ways out of the help's card that only this screen has (the room's intro again). */
+  helpDoors(): readonly { label: string; open: () => void }[] {
+    return [];
+  }
+
+  /** The help was opened: its "?" has been found and pulses no more. */
+  helpOpened(topic: HelpTopic): void {
+    this.countVisit(`pianor.helpPulse.${topic}`, () => HELP_RULES.pulseVisits);
+  }
+
+  private get showsHelp(): boolean {
+    return HELP_RULES.sign > 0 && this.framed && contextOf(this).help !== undefined && this.helpTopic() !== null;
+  }
+
+  /** Where the toolbar has room for the "?", as `reportAt`. */
+  private helpAt: Rect | null = null;
+  private helpButton: PixelButton | null = null;
+  /** The "?" painted as a bare thing with no plate, on the fine grid (the main menu); null: the button as on every screen. */
+  protected helpArt: Bitmap | null = null;
+  /** The topic whose visit was counted, so a screen drawn again pulses once and another mode of it anew. */
+  private helpCounted: HelpTopic | null = null;
+
+  /** The "?" beside the gear (ft_1_97), solid as the gear is. Like the beetle it is none of the screen's `buttons`: F1 is its key. */
+  private drawHelpButton(): void {
+    this.helpButton = null;
+    if (!this.showsHelp) return;
+    const { help } = this.corners();
+    const at = this.helpAt ?? (help && this.besideButtons(help));
+    if (!at) return;
+    const sign = this.helpButton = new PixelButton(this, this.overStaff(), {
+      ...(this.sharp ? { sharp: true } : {}),
+      ...rectCentre({ ...at, y: at.y - this.screenFrame.top }), label: t('help.sign'), tooltip: t('help.button'), onClick: () => void contextOf(this).help?.open(this),
+      ...(this.helpArt ? this.bareThing({ ...at, y: at.y - this.screenFrame.top }, this.helpArt) : {}),
+    });
+    const topic = this.helpTopic()!;
+    if (this.helpCounted === topic) return;
+    this.helpCounted = topic;
+    if (this.countVisit(`pianor.helpPulse.${topic}`, (n) => n + 1) < HELP_RULES.pulseVisits) this.pulseButton(sign);
+  }
+
+  /** Where the toolbar has room for the beetle, in rows from the screen's top; null on a screen without one. */
+  private reportAt: Rect | null = null;
+  private reportButton: PixelButton | null = null;
+
+  /**
+   * The beetle that reports a bug (ft_1_16), on every screen and over it all, left of the gear and of the screen's own signs beside
+   * it: faint until it is pointed at. It is none of the screen's `buttons`: the arrow keys go past it (F8 is its key).
+   */
+  private drawReportButton(): void {
+    this.reportButton = null;
+    const { reports } = contextOf(this);
+    if (!reports || this.scene.key === 'report' || !this.showsReportButton()) return;
+    const { report, settings } = this.corners();
+    const at = this.reportAt ?? this.besideButtons({ ...report, x: report.x - this.signsWidth(settings) });
+    const beetle: PixelButton = new PixelButton(this, this.overStaff(), {
+      ...(this.sharp ? { sharp: true } : {}),
+      ...rectCentre({ ...at, y: at.y - this.screenFrame.top }), label: t('report.button'), picture: REPORT_BEETLE,
+      onHover: (over) => beetle.setAlpha(over ? 1 : REPORT_FAINT), onClick: () => void reports.open(this),
+    });
+    beetle.setAlpha(REPORT_FAINT);
+    this.reportButton = beetle;
+  }
+
+  /** A corner sign's place, moved left past any button the screen itself has there (the intro's skip). */
+  private besideButtons(at: Rect): Rect {
+    const y = at.y - this.screenFrame.top;
+    // from right to left, so one pass is enough; a tall button is a place in a picture, not a sign beside this one
+    // and a row of words that only touches the sign's foot is under it (the lesson book's first line)
+    const signs = this.helpButton ? [this.helpButton] : [];
+    const inRow = [...this.buttons, ...signs].map((b) => b.rect).filter((r) => r.height <= 2 * at.h && r.y + SIGN_TOUCH < y + at.h && r.y + r.height > y).sort((a, b) => b.x - a.x);
+    return inRow.reduce((spot, r) => (r.x < spot.x + spot.w && r.x + r.width > spot.x ? { ...spot, x: Math.floor(r.x) - BACKPACK_GAP - spot.w } : spot), at);
+  }
+
+  /** How wide the piano's status and the backpack are, each one corner wide, left of the gear. */
+  private signsWidth(corner: Rect): number {
+    return (this.shownStatuses().length + (this.backpackItems() ? 1 : 0)) * (corner.w + BACKPACK_GAP);
+  }
+
+  /** Whether the beetle stands on the screen now; F8 reports without it. */
+  protected showsReportButton(): boolean {
+    return true;
+  }
+
+  /**
+   * The beetle as the last of the piano's notes, on a whole screen with no menu open and no line of a form chosen: a small
+   * question keeps to its answers, a line to its buttons.
+   */
+  private pianoReport(): PianoTarget[] {
+    const beetle = this.reportButton;
+    if (!beetle || !this.framed || this.menuOpen || this.pianoLine) return [];
+    return [{ ...this.pianoTargetOf(beetle), point: (on) => beetle.setFocused(on) }];
+  }
+
+  /** The "?" among the piano's notes, as the beetle. */
+  private pianoHelp(): PianoTarget[] {
+    const sign = this.helpButton;
+    if (!sign || this.menuOpen || this.pianoLine) return [];
+    return [{ ...this.pianoTargetOf(sign), name: t('help.button'), point: (on) => sign.setFocused(on) }];
+  }
+
+  /** Takes the beetle and its name out of the picture of the screen, or puts it back (ft_1_16). */
+  hideReportButton(hidden: boolean): void {
+    if (hidden) this.reportButton?.setFocused(false);
+    this.reportButton?.setShown(!hidden);
+  }
+
+  /** The buttons a report can point at (ft_1_16). */
+  reportButtons(): readonly PixelButton[] {
+    return this.buttons;
+  }
+
+  /** The printed number of the bar being played, for a report; undefined where no piece is played. */
+  reportBar(): number | undefined {
+    return undefined;
+  }
+
+  /** The piano's notes go away where the play stands still under them, and it runs again with the next step; false when they do not. */
+  putPianoNotesAway(): boolean {
+    return this.pianoNavigator?.putAway() ?? false;
+  }
+
+  /** How the bars of the piece here are numbered in print, for a report's section. */
+  reportNumbers(): BarNumbering {
+    return 1;
+  }
+
+  /** Words on the screen that a report's picture covers besides the players' names: a name being typed (ft_1_16). */
+  reportCovers(): readonly string[] {
+    return [];
+  }
+
+  /** Stops the play here as the piano's notes do (ft_1_90 rule 11), if it can be stopped now; what it returns lets it go on, or asks it anew where it could not be. */
+  holdPlayHere(): () => void {
+    const play = this.playedHere();
+    if (!play || play.asks?.()) return () => undefined;
+    if (play.when?.() === false) return () => play.anew?.();
+    play.held?.();
+    return () => play.back?.();
   }
 
   /** Whether the strip may draw nine narrower cells (`PIN_DENSE`) in place of eight. */
@@ -1950,7 +2533,7 @@ export abstract class PixelScene extends Phaser.Scene {
     const keysAction = !this.screenFrame.toolbar && this.toolbarKeys;
     if (keysAction) actions.push({ label: t('settings.keyboard'), icon: ICONS.freePlay, onClick: () => context.keyboardSwitch.toggle() });
     let bubble = this.hasBubble;
-    const moreItem: ToolbarItem = { label: t('band.more'), icon: TOOL_ICONS.more, onClick: () => this.openBubble(null, { page: 0 }) };
+    const moreItem: ToolbarItem = { label: t('band.more'), icon: TOOL_ICONS.more, onClick: () => this.openBubble(null) };
     const settings = this.settingsItems();
     /** Where the strip's left group ends, where its main action begins, and the settings bar between them. */
     const barAt = (list: readonly ToolbarItem[], flow: ReturnType<typeof pinFlow>, from = 0) => {
@@ -1968,7 +2551,7 @@ export abstract class PixelScene extends Phaser.Scene {
       // for it gets narrower cells, so none is pushed into the bubble
       const crowded = list.length === PIN_DENSE.columns || (list.length < PIN_DENSE.columns && barAt(list, flow).overflow > 0);
       if (this.stripMayNarrow && crowded) {
-        const dense = list.map((a) => (a.icon ? PIN_DENSE.w : this.textWidth(a.label) + CELL_PAD + 2));
+        const dense = list.map((a) => (a.icon && a.value === undefined ? PIN_DENSE.w : this.stripWidth(a)));
         return { list, flow: pinFlow({ spans: list.map(() => 1), dense, ...at }) };
       }
       return { list, flow };
@@ -2042,19 +2625,26 @@ export abstract class PixelScene extends Phaser.Scene {
   private pulseMore(button: PixelButton): void {
     // once a visit: a screen drawn again (a tempo change, a hint) does not pulse again
     if (this.moreVisitCounted) return;
-    // a self-playing demo keeps the browser's storage as it was (ft_Y_09.AC4)
     if (contextOf(this).flags.autoplay) return;
-    const key = `pianor.morePulse.${this.scene.key}`;
-    let seen = MORE_PULSE_VISITS;
-    try {
-      seen = Number(window.localStorage.getItem(key) ?? '0') || 0;
-      window.localStorage.setItem(key, String(seen + 1));
-    } catch {
-      // storage is blocked: no pulse
-    }
     this.moreVisitCounted = true;
-    if (seen >= MORE_PULSE_VISITS || !motionAllowed()) return;
-    this.tweens.add({ targets: button, alpha: 0.45, duration: 450, yoyo: true, repeat: 3, ease: 'Sine.easeInOut' });
+    if (this.countVisit(`pianor.morePulse.${this.scene.key}`, (n) => n + 1) < MORE_PULSE_VISITS) this.pulseButton(button);
+  }
+
+  /** The visits counted under `key` in this browser so far, `next` of them written in their place; endless where it cannot be told. */
+  private countVisit(key: string, next: (seen: number) => number): number {
+    // a self-playing demo keeps the browser's storage as it was (ft_Y_09.AC4)
+    if (contextOf(this).flags.autoplay) return Infinity;
+    try {
+      const seen = Number(window.localStorage.getItem(key) ?? '0') || 0;
+      window.localStorage.setItem(key, String(next(seen)));
+      return seen;
+    } catch {
+      return Infinity;
+    }
+  }
+
+  private pulseButton(button: PixelButton): void {
+    if (motionAllowed()) this.tweens.add({ targets: button, alpha: 0.45, duration: 450, yoyo: true, repeat: 3, ease: 'Sine.easeInOut' });
   }
 
   /** Whether this visit was counted for More's pulse. */
@@ -2067,7 +2657,7 @@ export abstract class PixelScene extends Phaser.Scene {
       if (this.menuOpen) return;
       const at = this.artPoint(p);
       if (this.hasBubbleAt(at) || this.stripOverflow.length > 0) {
-        this.openBubble(at, { page: 0 });
+        this.openBubble(at);
         if (this.bubbleIsOpen) this.bubbleOpeningPress = p.downTime;
       }
       return;
@@ -2082,7 +2672,7 @@ export abstract class PixelScene extends Phaser.Scene {
       // machine): that gesture is the two fingers', never a long press of one
       if (this.manyFingers) return;
       this.bubbleFreshTouch = true;
-      this.openBubble(at, { page: 0 });
+      this.openBubble(at);
     });
     // a ring fills round the finger from a moment in, so the student sees that holding on opens something
     const ring = this.add.graphics().setDepth(MENU_DEPTH);
@@ -2130,7 +2720,10 @@ export abstract class PixelScene extends Phaser.Scene {
         this.bubbleTouchLifts = 0;
       } else if (e.touches.length > 1) this.manyFingers = true;
       for (const touch of Array.from(e.changedTouches)) this.touches.set(touch.identifier, { ...at(touch), t: now, palm: Math.max(touch.radiusX, touch.radiusY) > PALM });
-      if (e.touches.length !== 2 || this.touches.size !== 2 || this.sys.isPaused() || !this.screenFrame?.band || this.menuOpen) return;
+      // the game stood still between two fingers that landed together, and the first one's long press opened the bubble
+      // before the second was heard: the tap of the two takes that bubble over
+      const pressedOpen = this.bubbleFreshTouch && this.bubbleIsOpen;
+      if (e.touches.length !== 2 || this.touches.size !== 2 || this.sys.isPaused() || !this.screenFrame?.band || (this.menuOpen && !pressedOpen)) return;
       const [one, two] = Array.from(e.touches);
       const first = this.touches.get(one!.identifier), second = this.touches.get(two!.identifier);
       if (!first || !second || first.palm || second.palm) return;
@@ -2140,10 +2733,12 @@ export abstract class PixelScene extends Phaser.Scene {
       const art = this.artPoint(onCanvas(middle));
       if (!this.hasBubbleAt(art) && this.stripOverflow.length === 0) return;
       this.cancelLongPress();
+      if (pressedOpen) this.closeMenu();
+      this.bubbleFreshTouch = false;
       this.twoFinger = { ids: [one!.identifier, two!.identifier], start: [first, second].map((f) => ({ x: f.x, y: f.y })) };
       // both lifts pick nothing, whichever frames they come on (the count is cleared once every finger is up)
       this.bubbleTouchLifts = 2;
-      this.openBubble(art, { page: 0 });
+      this.openBubble(art);
     };
     const move = (e: TouchEvent) => {
       const two = this.twoFinger;
@@ -2196,6 +2791,16 @@ export abstract class PixelScene extends Phaser.Scene {
 
   /** With a slider open, left and right move its knob a step and keep the value (ft_1_20.AC26); true when taken. */
   private sliderKey(e: KeyboardEvent): boolean {
+    const slide = this.menu?.slide;
+    if (slide) {
+      const way = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key] as 1 | -1 | undefined;
+      if (way === undefined && e.key !== 'Enter' && e.key !== ' ') return false;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (way !== undefined) slide.step(way);
+      else if (!e.repeat) this.closeMenu();
+      return true;
+    }
     const slider = this.menu?.slider;
     if (!slider || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return false;
     e.preventDefault();
@@ -2205,14 +2810,19 @@ export abstract class PixelScene extends Phaser.Scene {
     return true;
   }
 
+  /** Esc: with the keyboard on an option's choices back to the option, from a group's slider to its choices; else the menu closes. */
+  private stepBack(): void {
+    const { menu, focusedButton: at } = this;
+    if (menu?.option && at && (menu.slider || menu.outer?.includes(at))) menu.option();
+    else this.closeMenu();
+  }
+
   /** The keys the open menu or bubble takes before the screen sees them: Esc, the arrows, Enter and Space; true when taken. */
   private openMenuKey(e: KeyboardEvent): boolean {
     if (e.key === 'Escape' && this.menuOpen) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      // with the keyboard on an option's choices Esc goes back to the option, and closes the bubble from there
-      if (this.menu?.option && this.focusedButton && this.menu.outer?.includes(this.focusedButton)) this.menu.option();
-      else this.closeMenu();
+      this.stepBack();
       return true;
     }
     if (this.sliderKey(e)) return true;
@@ -2221,18 +2831,22 @@ export abstract class PixelScene extends Phaser.Scene {
     const outer = this.menu?.outer?.filter((b) => !b.disabled) ?? [];
     const ring = outer.length > 0 ? outer : this.menu?.ring?.filter((b) => !b.disabled) ?? [];
     const walk = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-    // Enter or Space picks the focused option before the screen under the bubble hears the key
-    if (this.bubbleIsOpen && (e.key === 'Enter' || e.key === ' ') && this.focusedButton) {
+    // Enter or Space picks the focused option before the screen under the menu hears the key; with nothing
+    // focused a menu the arrows walk takes them all the same, so Space never starts the play over under it
+    if ((e.key === 'Enter' || e.key === ' ') && this.menu?.ring && (this.focusedButton || this.menu.inUse)) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      if (!e.repeat) this.focusedButton.press();
+      if (!e.repeat) this.focusedButton?.press();
       return true;
     }
     if (walk !== undefined && ring.length > 0) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      const at = this.focusedButton ? ring.indexOf(this.focusedButton) : -1;
-      this.focusOn(ring[at < 0 ? 0 : (at + walk + ring.length) % ring.length]);
+      const from = this.focusedButton ?? this.menu?.inUse;
+      const at = from ? ring.indexOf(from) : -1;
+      const row = e.key === 'ArrowDown' || e.key === 'ArrowUp' ? this.menu?.columns ?? 1 : 1;
+      const to = row > 1 ? rowStep(at, walk * row, ring.length) : (at + walk + ring.length) % ring.length;
+      this.focusOn(ring[at < 0 ? 0 : to]);
       return true;
     }
     return false;
@@ -2246,8 +2860,13 @@ export abstract class PixelScene extends Phaser.Scene {
       e.preventDefault();
       e.stopImmediatePropagation();
       const focused = this.focusedButton?.rect;
-      this.openBubble(focused ? { x: focused.x + focused.width / 2, y: focused.y + focused.height / 2 } : null, { keyboard: true, page: 0 });
+      this.openBubble(focused ? { x: focused.x + focused.width / 2, y: focused.y + focused.height / 2 } : null, { keyboard: true });
     }
+  }
+
+  /** A bubble slot whose choices open on the outer ring (d282): a group of the screen's rarer options. */
+  protected groupItem(label: string, icon: Bitmap, items: MenuItem[]): ToolbarItem {
+    return { label, icon, tooltip: label, onClick: () => undefined, menu: { items: () => items, cell: { w: 18, h: 18 }, columns: items.length, group: true } };
   }
 
   /** Whether the bubble is open (an end-to-end test or a screen that takes the piano's keys closes it, ft_1_20.AC22). */
@@ -2256,24 +2875,34 @@ export abstract class PixelScene extends Phaser.Scene {
   }
 
   /**
-   * Opens the bubble (ft_1_20, d282) round `at` (art pixels; null: over More, from the strip) with the options for what is
-   * there, each in its fixed slot; `open` shows that slot's choices in a row beside the ring. A pick does it and closes the
-   * bubble; a worn option switches and opens the bubble again where it was; More in the last slot turns to the next options.
+   * The bubble's options for what is at `at`, slot by slot (at most `BUBBLE_SLOTS`), null with none: the screen's own, then
+   * the pinned actions the strip had no room for in the empty slots.
    */
-  openBubble(at: { x: number; y: number } | null, options: { open?: number; keyboard?: boolean; page?: number; focus?: string } = {}): void {
-    const target = at;
-    const listed = [...(this.bubbleOptions(target) ?? [])];
-    // the pinned actions the strip had no room for take the empty slots
+  private bubbleSlots(at: { x: number; y: number } | null): (ToolbarItem | null)[] | null {
+    const listed = [...(this.bubbleOptions(at) ?? [])];
     for (const extra of this.stripOverflow) {
       const free = listed.findIndex((o, i) => o === null && i < BUBBLE_SLOTS);
       if (free >= 0) listed[free] = extra;
       else listed.push(extra);
     }
-    if (listed.every((o) => o === null)) return;
+    if (listed.every((o) => o === null)) return null;
+    const { ring, rest } = bubbleRing(listed.length);
+    const slots = ring.map((i) => listed[i] ?? null);
+    // more than the ring holds (a long list on the telephone): the rest are the choices of a group in the last slot
+    if (rest.length > 0) slots.push(this.groupItem(t('band.more'), TOOL_ICONS.more, rest.flatMap((i) => (listed[i] ? [choiceOf(listed[i])] : []))));
+    return slots;
+  }
+
+  /**
+   * Opens the bubble (ft_1_20, d282) round `at` (art pixels; null: over More, from the strip) with the options for what is
+   * there, each in its fixed slot; `open` shows that slot's choices in a row beside the ring. A pick does it and closes the
+   * bubble; a worn option switches and opens the bubble again where it was. `choice` shows the slider of that choice of the
+   * open group (ft_1_20.AC26) in place of the group's choices; a press on the group's slot goes back to them.
+   */
+  openBubble(at: { x: number; y: number } | null, options: { open?: number; choice?: number; keyboard?: boolean; focus?: string } = {}): void {
+    const slots = this.bubbleSlots(at);
+    if (!slots) return;
     this.closeMenu();
-    if (options.page !== undefined) this.bubblePageNo = options.page;
-    const paging = bubblePage({ options: listed.length, page: this.bubblePageNo });
-    this.bubblePageNo = paging.page;
     const strip = this.screenFrame.band;
     // never under the top strip between the door and the gear (the piece maker's title is a text field over the canvas)
     const top = this.screenFrame.toolbar ? 0 : this.cornerStrip.rows;
@@ -2283,9 +2912,8 @@ export abstract class PixelScene extends Phaser.Scene {
     // the bubble never lies over the strip (from More it stands on the strip over More: the pointer goes straight up to it)
     if (strip) bounds.h = this.mainRows - top;
     const centre = at ? this.bubbleAim(at) : more ? { x: more.x + more.w / 2, y: more.y } : { x: bounds.w / 2, y: bounds.y + bounds.h / 2 };
-    const open = options.open !== undefined ? listed[paging.slots[options.open] as number] : undefined;
-    const choices = ringChoices(open);
-    const layout = bubbleLayout({ at: centre, options: BUBBLE_SLOTS, screen: bounds, avoid: this.bubbleKeepClear(), ...(open && options.open !== undefined ? { open: { option: options.open, choices: open.slider ? SLIDER_CELLS : choices.length } } : {}) });
+    const { open, tuned, sliding, choices } = openOption(slots, options);
+    const layout = bubbleLayout({ at: centre, options: BUBBLE_SLOTS, screen: bounds, avoid: this.bubbleKeepClear(), ...(open && options.open !== undefined ? { open: { option: options.open, choices: sliding ? SLIDER_CELLS : choices.length } } : {}) });
     const container = this.add.container(this.root.x, this.root.y).setScale(this.px.scale).setDepth(MENU_DEPTH);
     // the catcher takes every press outside the bubble and closes it on release, so the press never reaches the screen
     // under it; the lift of the long press that opened it is not such a press
@@ -2353,6 +2981,7 @@ export abstract class PixelScene extends Phaser.Scene {
     const buttons: PixelButton[] = [];
     // the options in slot order, for the arrows
     const ring: PixelButton[] = [];
+    let opened: PixelButton | undefined;
     // the options' keys are drawn last, over every plate, so a neighbour drawn after never covers one
     const badges: ((layer: Phaser.GameObjects.Container) => void)[] = [];
     const make = (r: Rect, item: ToolbarItem, onClick: () => void, onHover?: (over: boolean) => void, look: 'bubble' | 'bubbleChoice' = 'bubble'): PixelButton => {
@@ -2362,6 +2991,8 @@ export abstract class PixelScene extends Phaser.Scene {
       const button = new PixelButton(this, container, {
         ...this.sharpMenu(), ...(onHover ? { onHover } : {}),
         ...rectCentre(r), label: item.label, labelWidth: r.w - CELL_PAD, look,
+        // a sign written in letters (15ma, core_09.AC110) is shrunk to its round place, never cut
+        ...(look === 'bubbleChoice' && item.keepCase && item.label.length <= 4 && sharpMeasure(item.label) * PLATE_MIN_SCALE > r.w - CELL_PAD ? { fitted: { lines: [item.label], scale: (r.w - 2) / sharpMeasure(item.label) } } : {}),
         // a music sign on its scrap of parchment is too big for a round option: the sign alone, in the option's colour
         ...(item.icon ? { icon: item.fineIcon ? signOnly(item.icon, BUBBLE_SIGN, BUBBLE_SIGN) : item.icon, iconOnly: true, ...(item.fineIcon ? { fineIcon: true } : {}) } : {}),
         // the name outside the ring, so it hides no option; without the key a badge already shows
@@ -2384,19 +3015,12 @@ export abstract class PixelScene extends Phaser.Scene {
       buttons.push(button);
       return button;
     };
-    paging.slots.forEach((slot, i) => {
+    slots.forEach((item, i) => {
       const r = layout.options[i]!;
-      if (slot === 'more') {
-        const turn = () => this.openBubble(at, { page: this.bubblePageNo + 1, ...(options.keyboard ? { keyboard: true } : {}) });
-        ring.push(make(r, { label: t('band.more'), icon: TOOL_ICONS.more, onClick: () => undefined }, turn));
-        sectorPick[i] = turn;
-        return;
-      }
-      const item = slot === null ? null : listed[slot];
       if (!item) return;
       const pick = () => {
         if (item.menu || item.slider) {
-          this.openBubble(at, { ...(options.open === i ? {} : { open: i }), ...(options.keyboard ? { keyboard: true, focus: item.label } : {}) });
+          this.openBubble(at, { ...(options.open === i && !tuned ? {} : { open: i }), ...(options.keyboard ? { keyboard: true, focus: item.label } : {}) });
           return;
         }
         this.closeMenu();
@@ -2404,25 +3028,37 @@ export abstract class PixelScene extends Phaser.Scene {
         // a worn option leaves the bubble open, so several can be set in a row
         if (item.worn) this.time.delayedCall(0, () => this.openBubble(at, options.keyboard ? { keyboard: true, focus: item.label } : {}));
       };
-      ring.push(make(r, item, pick, item.preview));
+      // while one of its sliders is open the group wears that slider's picture and name, lit: a press on it goes back
+      const face = options.open === i && tuned ? { ...item, active: true, label: tuned.label, tooltip: tuned.label, ...(tuned.icon ? { icon: tuned.icon } : {}) } : item;
+      ring.push(make(r, face, pick, item.preview));
+      if (options.open === i) opened = ring.at(-1);
       if (!item.disabled) sectorPick[i] = pick;
     });
-    held.slider = this.mountSlider(container, catcher, layout, open?.slider);
+    held.slider = this.mountSlider(container, catcher, layout, sliding);
     // the open choices in their order along the outer ring, for the arrows, and their previews, shown once the pointer rests
-    const outer: PixelButton[] = [];
+    const outer: PixelButton[] = [], starts: PixelButton[] = [];
     const choicePreviews: ((on: boolean) => void)[] = [];
     let inUse: PixelButton | undefined;
     choices.forEach((choice, j) => {
       const r = layout.choices[j];
       if (!choice || !r) return;
       const later = (ms: number, call: () => void) => { const timer = this.time.delayedCall(ms, call); return () => timer.remove(); };
-      const preview = choice.preview && restingPreview(choice.preview, later);
+      // the other options go faint while a choice is shown on the staff: they stand on the notes it is about (core_09.AC111)
+      const show = choice.preview && ((on: boolean) => {
+        choice.preview!(on);
+        for (const option of ring) if (option !== opened) option.fade(on);
+      });
+      const preview = show && restingPreview(show, later);
       const pointed = preview && overOrNear(preview, later);
       if (preview && pointed) {
         choicePreviews.push(preview);
         choicePreview[j] = pointed.near;
       }
       const pick = () => {
+        if (choice.slider && options.open !== undefined) {
+          this.openBubble(at, { open: options.open, choice: j, focus: choice.label, ...(options.keyboard ? { keyboard: true } : {}) });
+          return;
+        }
         if (choice.stay && options.open !== undefined) {
           const open = options.open;
           // the bubble opens again once the change is done, or failed: it never stays shut on a change that went wrong
@@ -2435,9 +3071,10 @@ export abstract class PixelScene extends Phaser.Scene {
       if (!choice.disabled) choicePick[j] = pick;
       const button = make(r, { label: choice.label, ...(choice.icon ? { icon: choice.icon } : {}), ...(choice.fineIcon ? { fineIcon: true } : {}), ...(choice.tooltip ? { tooltip: choice.tooltip } : {}), ...(choice.disabled ? { disabled: true } : {}), ...(choice.keepCase ? { keepCase: true } : {}), ...(choice.shortcut ? { shortcut: choice.shortcut } : {}), onClick: () => undefined }, pick, pointed?.over, 'bubbleChoice');
       outer.push(button);
+      if (!choice.takesAll) starts.push(button);
       if (choice.active) {
         button.setActive(true);
-        inUse ??= button;
+        if (!choice.takesAll) inUse ??= button;
       }
       if (choice.switched !== undefined) this.drawSwitch(container, r, choice.switched);
     });
@@ -2452,13 +3089,14 @@ export abstract class PixelScene extends Phaser.Scene {
       container.once('destroy', () => keys.destroy(true));
       for (const badge of badges) badge(keys);
     }
-    const optionPreviews = paging.slots.flatMap((slot) => (typeof slot === 'number' && listed[slot]?.preview ? [listed[slot].preview] : []));
+    const optionPreviews = slots.flatMap((slot) => (slot?.preview ? [slot.preview] : []));
     const reopen = (focus: string | undefined) => this.openBubble(at, { ...options, ...(focus !== undefined ? { focus } : {}) });
-    this.menu = { container, buttons, focusBefore: this.focusNow(), bubble: true, centre: layout.centre, aim, reopen, ring, outer, ...(outer.length > 0 && open ? { option: () => this.openBubble(at, { ...(options.keyboard ? { keyboard: true } : {}), focus: open.label }) } : {}), previews: [...optionPreviews, ...choicePreviews], ...(held.slider ? { slider: held.slider } : {}) };
+    this.menu = { container, buttons, focusBefore: this.focusNow(), bubble: true, centre: layout.centre, aim, reopen, ring, outer, ...(tuned && options.open !== undefined ? { option: () => this.openBubble(at, { open: options.open!, ...(options.keyboard ? { keyboard: true } : {}), focus: tuned.label }) }
+      : outer.length > 0 && open ? { option: () => this.openBubble(at, { ...(options.keyboard ? { keyboard: true } : {}), focus: open.label }) } : {}), previews: [...optionPreviews, ...choicePreviews], ...(held.slider ? { slider: held.slider } : {}) };
     this.buttons.push(...buttons);
     // the keyboard starts on the open option's choice in use, else on the option asked for
     if (options.keyboard || this.keyboardNavigation) {
-      this.focusOn(startFocus({ outer, ring, inUse, label: options.focus }) ?? buttons[0]);
+      this.focusOn(startFocus({ outer: starts, ring, inUse, label: options.focus }) ?? buttons[0]);
     }
   }
 
@@ -2546,7 +3184,7 @@ export abstract class PixelScene extends Phaser.Scene {
       // the next of the choices themselves, never of the settings that stand apart from them
       const apart = all.findIndex((c) => c?.apart);
       const choices = apart < 0 ? all : all.slice(0, apart);
-      const next = nextChoice(choices);
+      const next = cell.item.menu.group ? null : nextChoice(choices);
       const choice = next === null ? null : choices[next];
       this.closeMenu();
       if (!choice) return;
@@ -2588,7 +3226,7 @@ export abstract class PixelScene extends Phaser.Scene {
       const button = new PixelButton(this, container, {
         ...this.sharpMenu(), ...rectCentre(r), label: choice.label, labelWidth: r.w - CELL_PAD, look: 'bubble',
         ...(choice.icon ? { icon: choice.fineIcon ? signOnly(choice.icon, BUBBLE_SIGN, BUBBLE_SIGN) : choice.icon, iconOnly: true, ...(choice.fineIcon ? { fineIcon: true } : {}) } : {}),
-        tooltip: choice.tooltip ?? choice.label, ...(choice.disabled ? { disabled: true } : {}), ...(choice.keepCase ? { keepCase: true } : {}),
+        tooltip: choice.tooltip ?? choice.label, tooltipAt: (size, at) => settingsTooltipBox(boxes, i, size, at), ...(choice.disabled ? { disabled: true } : {}), ...(choice.keepCase ? { keepCase: true } : {}),
         ...(choice.preview ? { onHover: choice.preview } : {}),
         onClick: () => {
           if (choice.stay) {
@@ -2604,7 +3242,15 @@ export abstract class PixelScene extends Phaser.Scene {
       if (choice.switched !== undefined) this.drawSwitch(container, r, choice.switched);
       buttons.push(button);
     });
-    this.menu = { container, buttons, focusBefore: this.focusNow(), previews: items.flatMap((c) => (c.preview ? [c.preview] : [])) };
+    let turning = false;
+    const wheel = (at: { x: number; y: number }, way: 1 | -1) => {
+      const choice = items[boxes.findIndex((r) => at.x >= r.x && at.x < r.x + r.w && at.y >= r.y && at.y < r.y + r.h)];
+      // one turn at a time: the column opens again on the new value first
+      if (!choice?.wheel || turning) return;
+      turning = true;
+      void settle('a setting', () => choice.wheel?.(way)).then(() => this.time.delayedCall(0, () => this.openSetting(index, keyboard)));
+    };
+    this.menu = { container, buttons, focusBefore: this.focusNow(), previews: items.flatMap((c) => (c.preview ? [c.preview] : [])), wheel };
     this.settingOpen = index;
     this.buttons.push(...buttons);
     if (keyboard || this.keyboardNavigation) {
@@ -2637,18 +3283,191 @@ export abstract class PixelScene extends Phaser.Scene {
     const valued = look === 'bandCell' && item.icon !== undefined && item.value !== undefined;
     const label = valued ? item.value! : item.label;
     const tooltip = item.tooltip ?? (valued ? item.label : undefined);
-    const menu = item.menu;
+    const { menu, slide } = item;
     const button: PixelButton = this.button({
       ...at, label, labelWidth: room, look, ...(item.icon ? { icon: item.fineIcon && look === 'bandCell' ? signOnly(item.icon, STRIP_SIGN, STRIP_SIGN) : item.icon, iconOnly: !valued, ...(item.fineIcon ? { fineIcon: true } : {}) } : {}), ...(tooltip ? { tooltip } : {}),
       ...(item.disabled ? { disabled: true } : {}), ...(item.keepCase ? { keepCase: true } : {}), ...(item.main ? { main: true } : {}), ...(item.offered ? { offered: true } : {}),
       // a band item's menu opens above it, toward the staff, where the pointer goes next
-      onClick: menu ? () => this.openMenu(button, menu.items(), { cell: menu.cell, columns: menu.columns, open: 'above' }) : item.onClick,
+      onClick: slide ? () => this.openSlide(slide.name) : menu ? () => this.openMenu(button, menu.items(), { cell: menu.cell, columns: menu.columns, open: 'above' }) : item.onClick,
+      ...(slide ? { tail: SLIDE_TAIL } : {}),
     });
+    if (slide) this.mountSlide(button, slide);
     if (item.active) button.setActive(true);
     if (item.armed) button.setArmed(true);
     if (item.shortcut) this.markKey(button, item.shortcut);
     item.ref?.(button);
     return button;
+  }
+
+  /** The numbers on one button drawn now, by name. */
+  private slides = new Map<string, { button: PixelButton; slide: StripSlide; marks: (value: number) => void; /** The value taken while the screen that will show it is not drawn yet: the next step goes on from it. */ taken?: number }>();
+  /** A value shown and not yet taken: a turn of the wheel or a row of presses is still going on. */
+  private sliding: { name: string; value: number; timer: Phaser.Time.TimerEvent } | null = null;
+  private slideWheel = WHEEL_STEPS_IDLE;
+  /** The bar open, the knob held and the value not yet taken when the screen was cleared (a lap that starts over): they go on on the screen drawn next. */
+  private slideAgain: { name: string; at: number; open: boolean; held: number | null; waiting: number | null } | null = null;
+
+  /** Whether a number's bar is open: a piano key closes it, and the wheel turns no page meanwhile. */
+  protected get slideIsOpen(): boolean {
+    return this.menu?.slide !== undefined;
+  }
+
+  /** The two small arrows at the right of a number's button: it turns up and down; an arrow is dim at its end. */
+  protected mountSlide(button: PixelButton, slide: StripSlide, layer = this.root): void {
+    const r = button.rect;
+    const shape = (value: number) => stepMarks(slide.next(value, 1) !== value, slide.next(value, -1) !== value, slide.offered);
+    const first = shape(slide.value);
+    const image = new SharpImage(this, r.x + r.width - STEP_MARKS_WIDTH - VALUE_PAD, r.y + (r.height - first.height) / 2, first, new Map(), this.px.scale);
+    layer.add(image);
+    button.attach(image);
+    this.slides.set(slide.name, { button, slide, marks: (value) => image.show(shape(value), new Map()) });
+  }
+
+  /** The value a number stands at: the one shown, though not yet taken. */
+  private slideValue(slide: StripSlide): number {
+    return this.sliding?.name === slide.name ? this.sliding.value : this.slides.get(slide.name)?.taken ?? slide.value;
+  }
+
+  private showSlide(name: string, value: number): void {
+    const drawn = this.slides.get(name);
+    if (!drawn) return;
+    drawn.button.setLabel(drawn.slide.format(value));
+    drawn.marks(value);
+  }
+
+  /** Writes every number's value as it is now on its button: a change that drew nothing anew (undo, a typed value). */
+  protected showSlides(): void {
+    for (const [name, { slide }] of this.slides) this.showSlide(name, this.slideValue(slide));
+  }
+
+  private wheelSlide(dy: number, step: (direction: 1 | -1) => void): void {
+    const turned = wheelSteps(this.slideWheel, dy, performance.now());
+    this.slideWheel = turned.state;
+    if (turned.step !== 0) step(turned.step);
+  }
+
+  /** One step of a number: shown at once, taken when the steps have come to rest. */
+  private stepSlide(name: string, direction: 1 | -1): void {
+    const drawn = this.slides.get(name);
+    if (!drawn) return;
+    const now = this.slideValue(drawn.slide), value = drawn.slide.next(now, direction);
+    if (value !== now) this.putSlide(name, value);
+  }
+
+  private putSlide(name: string, value: number): void {
+    this.dropSliding();
+    this.sliding = { name, value, timer: this.time.delayedCall(SLIDE_SETTLE_MS, () => this.settleSlide()) };
+    this.showSlide(name, value);
+  }
+
+  /** Forgets the value that waits, and gives it. */
+  private dropSliding(): { name: string; value: number } | null {
+    const { sliding } = this;
+    sliding?.timer.remove(false);
+    this.sliding = null;
+    return sliding;
+  }
+
+  /** Takes the value shown, if one waits. */
+  private settleSlide(): void {
+    const sliding = this.dropSliding();
+    if (!sliding) return;
+    const drawn = this.slides.get(sliding.name);
+    if (!drawn || (drawn.taken ?? drawn.slide.value) === sliding.value) return;
+    drawn.slide.commit(sliding.value);
+    if (drawn.slide.value !== sliding.value) drawn.taken = sliding.value;
+  }
+
+  /**
+   * Opens the bar of the number `name` over its button (ft_1_20.AC33): the knob follows a press and a drag on the track and
+   * its value is taken when it is let go of; the minus, the plus, the arrow keys and the wheel make single steps. It stays
+   * open until a press beside it, Esc, Enter or a key of the piano, also over a screen that starts anew with the value.
+   */
+  protected openSlide(name: string, held: number | null = null): void {
+    const drawn = this.slides.get(name);
+    if (!drawn) return;
+    this.closeMenu();
+    const { slide, button } = drawn, r = button.rect;
+    const whole = { x: 0, y: -this.screenFrame.top, w: this.px.width, h: this.screenFrame.top + this.mainRows + (this.screenFrame.band?.rows ?? 0) };
+    const layout = slideBarLayout({ anchor: { x: r.x, y: r.y, w: r.width, h: r.height }, screen: whole });
+    const container = this.add.container(this.root.x, this.root.y).setScale(this.px.scale).setDepth(MENU_DEPTH);
+    const catcher = this.add.zone(whole.x, whole.y, whole.w, whole.h).setOrigin(0).setInteractive();
+    const { panel } = layout;
+    container.add([catcher, new PixelImage(this, panel.x, panel.y, panelBitmap(panel.w, panel.h, 'panel'))]);
+    const bar = this.drawSlideBar(container, layout, slide);
+    let dragged = held;
+    const step = (direction: 1 | -1) => {
+      // the knob in the hand is the value
+      if (dragged !== null) return;
+      this.stepSlide(name, direction);
+      show(this.slideValue(slide));
+    };
+    const buttons = ([[layout.minus, '-', slide.less, -1, slide.offered === true], [layout.plus, '+', slide.more, 1, false]] as const).map(([box, label, tooltip, way, offered]) =>
+      new PixelButton(this, container, {
+        ...this.sharpMenu(), ...rectCentre(box), label, icon: way < 0 ? TOOL_ICONS.slower : TOOL_ICONS.faster, iconOnly: true, tooltip, look: 'bandCell', ...(offered ? { offered: true } : {}), onClick: () => step(way),
+      }));
+    const show = (value: number) => {
+      bar(value);
+      this.showSlide(name, value);
+      buttons[0]!.setDisabled(slide.next(value, -1) === value);
+      buttons[1]!.setDisabled(slide.next(value, 1) === value);
+    };
+    const inside = (a: { x: number; y: number }, box: Rect) => a.x >= box.x && a.x < box.x + box.w && a.y >= box.y && a.y < box.y + box.h;
+    const follow = (p: Phaser.Input.Pointer) => {
+      // a step still waiting gives way to the knob
+      this.dropSliding();
+      dragged = slideValueAt(this.artPoint(p).x, layout.track, slide.range);
+      show(dragged);
+    };
+    // the press that opened the bar, or one held while the screen started anew, closes nothing with its release
+    let pressed = false;
+    catcher.on('pointerdown', (p: Phaser.Input.Pointer) => {
+      pressed = true;
+      if (!p.rightButtonDown() && inside(this.artPoint(p), layout.hit)) follow(p);
+    });
+    catcher.on('pointerup', (p: Phaser.Input.Pointer) => {
+      if (dragged === null && pressed && !inside(this.artPoint(p), panel)) this.closeMenu();
+    });
+    // the knob is held wherever the finger goes, over the buttons and off the screen too
+    const move = (p: Phaser.Input.Pointer) => { if (dragged !== null) follow(p); };
+    const lift = () => {
+      if (dragged === null) return;
+      this.putSlide(name, dragged);
+      dragged = null;
+      this.time.delayedCall(0, () => this.settleSlide());
+    };
+    this.input.on('pointermove', move).on('pointerup', lift).on('pointerupoutside', lift);
+    container.once('destroy', () => {
+      this.input.off('pointermove', move).off('pointerup', lift).off('pointerupoutside', lift);
+    });
+    this.menu = {
+      container, buttons, focusBefore: this.focusNow(), slide: { name, buttons, panel, track: layout.track, held: () => dragged, step },
+      // a drag given up shows the value in use again
+      shows: (open) => { if (!open && dragged !== null) this.showSlide(name, this.slideValue(slide)); },
+    };
+    this.buttons.push(...buttons);
+    this.hideFocus();
+    show(held ?? this.slideValue(slide));
+  }
+
+  /** The value, the track and the knob of a number's bar; what it gives back draws them at a value. */
+  private drawSlideBar(container: Phaser.GameObjects.Container, { track, value: at }: SlideBarLayout, slide: StripSlide): (value: number) => void {
+    const line = this.add.graphics(), text = this.sceneText(0, at.y, '', { color: C.white, shadow: C.groove });
+    container.add([line, text]);
+    const colour = (index: number) => PALETTE[index] ?? 0xffffff;
+    return (value) => {
+      const shown = (slide.says ?? slide.format)(value), knob = track.x + slideFraction(value, slide.range) * track.w;
+      text.setText(shown);
+      text.setPosition(at.x - this.textWidth(shown) / 2, at.y);
+      line.clear();
+      if (slide.normal !== undefined) line.fillStyle(colour(C.cream), 1).fillRect(track.x + slideFraction(slide.normal, slide.range) * track.w - 0.5, track.y - 6, 1, 12);
+      line.fillStyle(colour(C.ink), 1).fillRoundedRect(track.x - 2, track.y - 2, track.w + 4, 4, 2);
+      line.fillStyle(colour(C.honeyDark), 1).fillRoundedRect(track.x - 1, track.y - 1, track.w + 2, 2, 1);
+      line.fillStyle(colour(C.goldLight), 1).fillRoundedRect(track.x - 1, track.y - 1, knob - track.x + 2, 2, 1);
+      line.fillStyle(colour(C.ink), 1).fillRoundedRect(knob - 5, track.y - 8, 10, 16, 3);
+      line.fillStyle(colour(C.goldLight), 1).fillRoundedRect(knob - 4, track.y - 7, 8, 14, 2);
+      line.fillStyle(colour(C.ink), 1).fillRect(knob - 0.5, track.y - 4, 1, 8);
+    };
   }
 
   /** A fine item picture as a strip cell shows it: its sign alone, as `bandButton` draws it (a new picture after a change). */
@@ -2738,31 +3557,40 @@ export abstract class PixelScene extends Phaser.Scene {
 
   /**
    * The "?" where the answer goes, after the last note on the staff, on a layer over the staff: a pale box the height of the
-   * staff with a big "?", red after a wrong key. `left` is the staff's left edge in the main area. Returns what a screen adds
+   * staff with a big "?", red after a wrong key; close by that note when it is of the same chord (`begun`), after the bar line where the next bar is its own; `under`, under the first note, on the lower staff. `left` is the staff's left edge in the main area. Returns what a screen adds
    * to it (Learn's breathing and clean run), or null when the staff has no notes.
    */
-  protected drawAnswerSlot(layout: StaffLayout, top: number, left: number, wrong: boolean, waiting = 1): AnswerSlot | null {
-    const last = layout.notes.at(-1);
+  protected drawAnswerSlot(layout: StaffLayout, top: number, left: number, wrong: boolean, waiting = 1, begun = false, under = false): AnswerSlot | null {
+    const last = under ? layout.notes.find((note) => note.index === 0) : layout.notes.at(-1);
     if (!last) return null;
     const layer = this.overStaff();
     const k = 1 / this.px.scale;
     const S = layout.staffSpace * k;
-    const lines = layout.staffLines.map((l) => (l.y + top - this.mainTop) * k);
+    // an empty bar that waits for the answer may stand on the next line of music
+    const own = !begun && !under, system = own ? Math.max(last.system, layout.bars.at(-1)?.system ?? 0) : last.system;
+    const lines = layout.staffLines.filter((l) => l.system === system && (!under || l.staff === 1)).map((l) => (l.y + top - this.mainTop) * k);
     const y1 = Math.round(Math.min(...lines) - S), y2 = Math.round(Math.max(...lines) + S);
-    const x = Math.round((last.x + left) * k + 3 * S), w = Math.round(2.4 * S);
+    // a bar line, or a new key signature already written for what is asked, stands before it
+    const before = [...layout.clefs, ...layout.keySignature, ...layout.bars].filter((sign) => own && sign.system === system && (system > last.system || sign.x > last.x)).map((sign) => sign.x);
+    const from = before.length > 0 ? (Math.max(...before) + left) * k + (system > last.system ? 3.5 : 1.6) * S : (last.x + left) * k + (begun ? 1 : under ? -1.2 : 3) * S;
+    const x = Math.round(from), w = Math.round(2.4 * S);
     const g = this.add.graphics();
     layer.add(g);
     g.fillStyle(wrong ? WRONG_FILL : QUESTION_FILL, 1);
     g.fillRect(x, y1, w, y2 - y1);
-    // a chord has a "?" for each key still to strike, one over the other
-    const marks = Array.from({ length: waiting }, (_, i) => {
+    const box = { layer, x, w, y1, y2 };
+    return { ...box, g, marks: this.answerMarks(box, waiting, wrong), S };
+  }
+
+  /** The "?" in an answer's box: a chord has one for each key still to strike, one over the other. */
+  protected answerMarks({ layer, x, w, y1, y2 }: Pick<AnswerSlot, 'layer' | 'x' | 'w' | 'y1' | 'y2'>, waiting: number, wrong = false): SceneText[] {
+    return Array.from({ length: waiting }, (_, i) => {
       const mark = this.sceneText(0, 0, '?', { color: wrong ? C.red : C.blue });
       const row = (y2 - y1) / waiting, size = Math.min(2, row / mark.height);
       mark.setScale(size).setPosition(Math.round(x + (w - mark.width * size) / 2), Math.round(y1 + row * (i + 0.5) - (mark.height * size) / 2)).setName('answerMark');
       layer.add(mark);
       return mark;
     });
-    return { layer, g, marks, x, w, y2, S };
   }
 
   /** A button on a layer of `overStaff`, kept with the screen's other buttons (focus, tests, drawing again). */
@@ -2791,10 +3619,24 @@ export abstract class PixelScene extends Phaser.Scene {
    */
   private inventoryWheel(pointer: Phaser.Input.Pointer, dy: number): void {
     const inventory = this.inventoryBand;
+    if (this.menu?.slide) {
+      const { panel, name, step } = this.menu.slide, at = this.artPoint(pointer);
+      const over = (r: Rect) => at.x >= r.x && at.x < r.x + r.w && at.y >= r.y && at.y < r.y + r.h;
+      const { x, y, width: w, height: h } = this.slides.get(name)!.button.rect;
+      if (over(panel) || over({ x, y, w, h })) this.wheelSlide(dy, step);
+      return;
+    }
+    if (this.menu?.wheel) {
+      const { wheel } = this.menu, at = this.artPoint(pointer);
+      this.wheelSlide(dy, (way) => wheel(at, way));
+      return;
+    }
     if (!inventory || dy === 0 || this.menuOpen || !this.pointerOnInventory(pointer)) return;
     const { x, y } = this.artPoint(pointer);
     const over = inventory.slots.find(({ rect: r }) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h);
     if (!over || over.item.wheel === false) return;
+    const { slide } = over.item;
+    if (slide) return this.wheelSlide(dy, (way) => this.stepSlide(slide.name, way));
     if (over.item.wheel) over.item.wheel(dy < 0 ? 1 : -1);
     else if (over.item.menu && !over.item.disabled) {
       const choices = over.item.menu.items();
@@ -2807,7 +3649,7 @@ export abstract class PixelScene extends Phaser.Scene {
   protected pointerOnButton(pointer: { x: number; y: number }): boolean {
     const x = (pointer.x - this.root.x) / this.px.scale;
     const y = (pointer.y - this.root.y) / this.px.scale;
-    return this.buttons.some((b) => {
+    return [...this.buttons, ...(this.helpButton ? [this.helpButton] : []), ...(this.reportButton ? [this.reportButton] : [])].some((b) => {
       const r = b.rect;
       return x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height;
     });
@@ -2900,6 +3742,7 @@ export abstract class PixelScene extends Phaser.Scene {
     const press = this.heldPress();
     this.teardown();
     this.afterRebuild(previous);
+    this.openSlideAgain();
     if (kept) {
       kept.reopen(kept.focus);
       if (this.menu) this.menu.focusBefore = kept.before;
@@ -2920,6 +3763,19 @@ export abstract class PixelScene extends Phaser.Scene {
     return on ? { on: pressPlace(on), since: pointer.downTime } : null;
   }
 
+  /** The bar open over the screen before this one was drawn opens again: the next step is pressed where the last one was. */
+  private openSlideAgain(): void {
+    const again = this.slideAgain;
+    this.slideAgain = null;
+    if (!again || performance.now() - again.at > SLIDE_AGAIN_MS || !this.slides.has(again.name)) return;
+    const held = this.input.activePointer.isDown ? again.held : null, waiting = again.held !== null && held === null ? again.held : again.waiting;
+    if (waiting !== null) this.putSlide(again.name, waiting);
+    if (!again.open) return;
+    this.openSlide(again.name, held);
+    // the screen is not a new one to the student: a quick second press counts
+    this.screenOpenedAt = Number.NEGATIVE_INFINITY;
+  }
+
   private afterRebuild(previous: { x: number; y: number; width: number; height: number } | null): void {
     const { width, height } = this.scale;
     // an overlay (d070) keeps the plain frame: it draws over the whole paused screen under it
@@ -2933,7 +3789,7 @@ export abstract class PixelScene extends Phaser.Scene {
     this.inkWriting = false;
     this.plainPage = false;
     this.loading = false;
-    this.topCentreTaken = 0;
+    this.topTaken = [];
     this.draw();
     this.inkWriting = false;
     // a screen whose strip actions are made in `draw` (the score screen's) has a strip of another height than was guessed:
@@ -2945,7 +3801,11 @@ export abstract class PixelScene extends Phaser.Scene {
       this.stripRedrawn = false;
       return;
     }
+    this.reportAt = null;
+    this.helpAt = null;
     if (this.framed) this.drawFrame();
+    this.drawHelpButton();
+    this.drawReportButton();
     this.afterFrame(this.stripFree);
     if (this.keyboardNavigation) {
       this.focusIndex = refocus(previous, this.focusables().map((b) => ({ ...b.rect, disabled: b.disabled })));
@@ -2956,11 +3816,19 @@ export abstract class PixelScene extends Phaser.Scene {
   private teardown(): void {
     this.inventoryBand = null;
     this.bookShown = null;
+    const { slide } = this.menu ?? {}, waiting = this.dropSliding(), name = slide?.name ?? waiting?.name;
+    if (name !== undefined) this.slideAgain = { name, at: performance.now(), open: slide !== undefined, held: slide?.held() ?? null, waiting: waiting?.value ?? null };
+    // before the menu closes: a drag given up here has no label left to write its value on
+    this.slides.clear();
     this.closeMenu();
     this.buttons.forEach((b) => b.setFocused(false));
     this.animators = [];
     this.clear();
     this.buttons.forEach((b) => b.destroy());
+    this.helpButton?.destroy();
+    this.helpButton = null;
+    this.reportButton?.destroy();
+    this.reportButton = null;
     this.others.forEach((o) => o.destroy());
     this.buttons = [];
     this.shortcutButtons.clear();
@@ -2978,7 +3846,7 @@ function startFocus(of: { outer: readonly PixelButton[]; ring: readonly PixelBut
 }
 
 /** A button's label and box, for a press held over a redraw. */
-function pressPlace(button: PixelButton): PressPlace & { readonly button: PixelButton } {
+export function pressPlace(button: PixelButton): PressPlace & { readonly button: PixelButton } {
   const { x, y, width, height } = button.rect;
   return { label: button.labelText, box: { x, y, w: width, h: height }, button };
 }

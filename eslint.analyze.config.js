@@ -1,6 +1,6 @@
 // Deep static analysis (`npm run analyze`), the slow sibling of `npm run lint`. It loads the TypeScript type checker, so
 // it finds what a syntax-only lint cannot: promises nobody waits for, values the compiler only knows as `any`, casts that
-// change nothing, string concatenation with `undefined`. About 40 seconds, so it runs in CI and on demand, not in the
+// change nothing, string concatenation with `undefined`. About three minutes, so it runs in CI and on demand, not in the
 // Stop hook. See docs/architecture/static-analysis.md.
 import tseslint from 'typescript-eslint';
 import base from './eslint.config.js';

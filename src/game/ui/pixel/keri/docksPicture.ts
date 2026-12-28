@@ -1,16 +1,18 @@
-import { BOULDER, DOCKS_ROCKS, JETTY, docksGround, docksHorizon, docksProject, docksShore, jettyAt, type DocksPlan, type DocksShore } from '../../../../core/layout/docks.ts';
+import { paintSky as paintKeriSky } from './kit/sky.ts';
+import { BOULDER, DOCKS_ROCKS, DOCKS_WAY, JETTY, docksGround, docksHorizon, docksProject, docksShore, jettyAt, type DocksPlan, type DocksShore } from '../../../../core/layout/docks.ts';
 import type { SkyPhase } from '../../../../core/sky/skyPhase.ts';
 import type { World } from '../../../../core/world/world.ts';
 import { createBitmap, type Bitmap } from '../bitmap.ts';
 import { cropTogether, type Overlay } from '../pack.ts';
 import { clamp01, smoothstep as smooth } from '../paint/ease.ts';
-import { lean, paintLooks, SkyMask, swing, type WindWay } from '../paint/motion.ts';
+import { lean, paintLooks, SkyMask, swing } from '../paint/motion.ts';
 import { grain } from '../paint/grain.ts';
 import { LiveRecorder, type LiveWater } from '../paint/live.ts';
 import { moonlitFoot } from '../paint/moonlit.ts';
 import { fbm, hash2, noise2 } from '../paint/noise.ts';
 import { STAR_SKY, starField } from '../paint/stars.ts';
-import { tintedCloud, type CurlSpec } from './curlCloud.ts';
+import { CLOUDS } from './kit/cloudShapes.ts';
+import { grown, paintClouds, type SkyCloud } from './kit/clouds.ts';
 import { KERI_HOURS, scenePalette, tone, type Hour } from './keriPalette.ts';
 import { optionsOf, type KitBrush } from './kit/kit.ts';
 import { reflection, rings, sea, type SeaGround, type SeaOptions, type SeaStand } from './kit/water.ts';
@@ -48,10 +50,10 @@ const part = (whole: readonly number[], from: number, to: number): readonly numb
 
 const PEBBLE = part(F.shingle, R.shingle[0]!, R.shingle[3]!);
 /**
- * The runs the grain of scanned paint goes over: all but the embers' (a light keeps its own colours), the clouds' and
- * the sky's (a sky is smooth, as on the harbour: a long run of small steps, one tone to a row, art-direction rule 12).
+ * The runs the grain of scanned paint goes over: all but the embers' (a light keeps its own colours), the clouds',
+ * the sky's and the sea's (those two are the island's shared ones and take no grain, art-direction rule 27).
  */
-const GRAIN_RUNS = Object.entries(F).filter(([name]) => !['ember', 'cloud', 'sky'].includes(name)).map(([name, run]) => (name === 'sea' ? { run, dash: 3 } : run));
+const GRAIN_RUNS = Object.entries(F).filter(([name]) => !['ember', 'cloud', 'sky', 'sea'].includes(name)).map(([, run]) => run);
 
 export function docksPalette(phase: SkyPhase): readonly number[] {
   return SHARED.at(phase);
@@ -62,10 +64,8 @@ export const docksRuns = (): Readonly<Record<string, readonly number[]>> => SHAR
 
 /** The looks of the sea, the surf and the grass in one gust's loop. */
 export const DOCKS_FRAMES = 8;
-/** The wind of Keri blows mostly from the west (docs/keri.md): looking north-north-east, that is to the viewer's right. */
-export const DOCKS_WAY: WindWay = 1;
-/** The fire in the stone fairy's pan: its room, and the west wind it leans in, to the right as seen from the shore. */
-const FIRE = fireGrid(6), FIRE_WIND = breeze(0.95, 0.3, 5);
+/** The fire in the stone fairy's pan: its room, and the island's wind it leans in. */
+const FIRE = fireGrid(6), FIRE_WIND = breeze(0.95 * DOCKS_WAY, 0.3, 5);
 /** The lamp's flicker: how many looks its light has. */
 export const LAMP_LOOKS = 3;
 
@@ -85,21 +85,24 @@ const LIGHT: Record<SkyPhase, { side: number; glint: number; warm: number }> = {
 };
 
 /**
- * The sky's clouds, back to front (d111): each one stroke that rolls up into a head leading the way the wind
- * blows (to the right), no two alike, the big fat ones behind the long thin ones, small flat ones low over the sea.
- * Each has its left edge and top in fine pixels; they drift over the bare sky in the game.
+ * The sky's clouds, back to front (d111, `kit/clouds.ts`): all lead the way the wind blows (to the right), no two alike,
+ * the fat ones behind the long thin ones, small flat ones low over the sea. They drift over the bare sky in the game.
  */
-export const DOCKS_CLOUDS: readonly { at: readonly [number, number]; spec: CurlSpec }[] = [
-  // low over the sea, far off: flat streaks and a small curl
-  { at: [36, 114], spec: { length: 70, girth: 5, belly: 0.45, neck: 1, taper: 0.55, bend: 1, wave: 1.1, phase: 0.3 } },
-  { at: [300, 117], spec: { length: 48, girth: 4, belly: 0.55, neck: 1, taper: 0.6, bend: 1, wave: 0.9, phase: 1.3 } },
-  { at: [470, 110], spec: { length: 62, girth: 7, belly: 0.75, neck: 1, taper: 0.7, bend: 2, wave: 0.8, phase: 0.6, head: { size: 7, turns: 1.1 } } },
-  // the big fat one behind, over the jetty's end, and a smaller one on the right; one head each (rule 13)
-  { at: [190, 30], spec: { length: 112, girth: 40, belly: 0.82, neck: 0.9, taper: 1.15, bend: 11, wave: 0.7, phase: 0.1, rise: 10, head: { size: 27, turns: 1.2 } } },
-  { at: [500, 62], spec: { length: 74, girth: 20, belly: 0.7, neck: 0.85, taper: 1.2, bend: 4, wave: 1, phase: 0.8, head: { size: 15, turns: 1.15 } } },
-  // the long thin ones, in front of them
-  { at: [40, 16], spec: { length: 138, girth: 13, belly: 0.62, neck: 0.85, taper: 0.75, bend: 8, wave: 1.4, phase: 1.0, head: { size: 19, turns: 1.3 } } },
-  { at: [356, 80], spec: { length: 160, girth: 11, belly: 0.75, neck: 0.95, taper: 0.9, bend: 6, wave: 1.2, phase: 0.45, head: { size: 12, turns: 1.25, down: true } } },
+export const DOCKS_CLOUDS: readonly SkyCloud[] = [
+  // low over the sea, far off, small and close together
+  { at: [6, 112], shape: grown(CLOUDS.pair, 0.9, 1), far: 1 },
+  { at: [104, 108], shape: grown(CLOUDS.lens, 0.9, 2), far: 1 },
+  { at: [412, 113], shape: grown(CLOUDS.lens, 0.8, 4), far: 1 },
+  { at: [478, 107], shape: grown(CLOUDS.pair, 0.8, 5), far: 1 },
+  { at: [570, 114], shape: grown(CLOUDS.streak, 0.8, 6), far: 1 },
+  // the heaps behind
+  { at: [4, 58], shape: grown(CLOUDS.stack, 0.7, 7), far: 0.5 },
+  { at: [412, 6], shape: grown(CLOUDS.heap, 0.84, 0) },
+  // the long ones before them
+  { at: [108, 73], shape: grown(CLOUDS.hook, 0.84, 9) },
+  { at: [4, 4], shape: grown(CLOUDS.comet, 1, 0) },
+  { at: [262, 8], shape: grown(CLOUDS.ribbon, 0.72, 10) },
+  { at: [588, 44], shape: grown(CLOUDS.claw, 1, 12) },
 ];
 
 export interface DocksCloud {
@@ -235,8 +238,8 @@ class DocksPainter {
     return g ? g.z > this.edge(x) : null;
   }
 
-  cloud(spec: CurlSpec): Bitmap {
-    return tintedCloud(spec, false, R.cloud);
+  clouds(): DocksCloud[] {
+    return paintClouds(DOCKS_CLOUDS, DOCKS_WAY, F.cloud);
   }
 
   // ---- the sky
@@ -245,11 +248,8 @@ class DocksPainter {
     const { w, hz, hour } = this;
     this.sky.sky = true;
     // down to the horizon (straight; `docksHorizon` still follows `DOCKS.bow`)
-    for (let x = 0; x < w; x++) for (let y = 0, end = Math.round(docksHorizon(x)); y <= end; y++) {
-      let t = Math.min(1, Math.pow(y / hz, 0.85));
-      if (hour.warm !== 0) t += 0.3 * clamp01(hour.warm > 0 ? (x - w * 0.3) / (w * 0.7) : (w * 0.7 - x) / (w * 0.7)) * (y / hz) ** 2 - 0.12;
-      this.put(x, y, tone(F.sky, clamp01(t), x, y));
-    }
+    const warm = (x: number, down: number): number => 0.3 * clamp01(hour.warm > 0 ? (x - w * 0.3) / (w * 0.7) : (w * 0.7 - x) / (w * 0.7)) * down ** 2 - 0.12;
+    paintKeriSky((x, y, c) => this.put(x, y, c), F.sky, { width: w, horizon: hz, foot: (x) => Math.round(docksHorizon(x)), ...(hour.warm === 0 ? {} : { warm }) });
     if (hour.night) this.stars();
     this.sky.sky = false;
     // the haze over the far water
@@ -299,7 +299,7 @@ class DocksPainter {
         else this.put(x, y, tone(PEBBLE, 0.12 + 0.55 * smooth(0.18, 0.82, band), x, y, 0));
       }
     }
-    // the sea, its far band, body and shallows and its wave strokes (`water/sea` of the kit, after the Phatt dock)
+    // the island's one sea (`water/sea` of the kit), paler in the shallows, and its wave strokes
     sea.paint(this.brush(look), this.seaGround(), this.seaOptions(), 0);
   }
 
@@ -338,17 +338,11 @@ class DocksPainter {
         const far = g ? this.edge(x) : 0;
         return g && g.z > far ? { shore: g.z - far, gx: g.x, gz: g.z } : null;
       },
-      // at night a broad plane of the bay catches the moon, in two flat bands with ragged edges along the swell, as the
-      // 1991 nights light one big plane pale; the rest of the sea stays deep
-      moon: (x, y) => {
-        const depth = y - hz, wobble = 10 * (fbm(x / 30, depth / 5, 2, 215) - 0.5);
-        return smooth(w * 0.5, w * 0.3, x + wobble * 2) * smooth(10, 22, depth + wobble) * smooth(92, 70, depth + wobble);
-      },
     };
   }
 
   private seaOptions(): SeaOptions {
-    return optionsOf(sea, undefined, { band: 33, way: DOCKS_WAY });
+    return optionsOf(sea, undefined, { way: DOCKS_WAY });
   }
 
   /** The pale bands round the legs and boulders (`water/rings`) and the dark reflections under the legs (`water/reflection`). */
@@ -804,7 +798,7 @@ class DocksPainter {
 /** Paints the docks of `world` as planned, for one hour of the sky. */
 export function paintDocks(world: World, plan: DocksPlan, phase: SkyPhase): DocksPicture {
   const p = new DocksPainter(world, plan, phase);
-  const clouds = DOCKS_CLOUDS.map(({ at, spec }) => ({ x: at[0], y: at[1], bitmap: p.cloud(spec) }));
+  const clouds = p.clouds();
   const { frames, fore } = p.frames(Math.max(...clouds.map((c) => c.y + c.bitmap.height)));
   return { palette: p.palette, frames, fore, clouds, lamp: p.lamp(), water: p.water!, gull: p.gullTone() };
 }

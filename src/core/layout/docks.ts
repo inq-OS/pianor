@@ -1,3 +1,4 @@
+import { windWay } from '../sky/wind.ts';
 import type { World, WorldPoint } from '../world/world.ts';
 import { ART_DETAIL } from './frame.ts';
 import { toRing } from './knoll.ts';
@@ -39,6 +40,8 @@ export const DOCKS = {
   bow: 0,
   splay: 0.3,
 } as const;
+/** The way the island's wind blows across this view. */
+export const DOCKS_WAY = windWay(DOCKS.heading);
 
 /** The scene's picture has the room's size: a low wide band over the same strip. */
 export const DOCKS_PICTURE = { w: 320, h: 180 } as const;

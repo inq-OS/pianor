@@ -1,0 +1,12 @@
+X:242
+T:Coal Cart
+M:4/4
+L:1/4
+Q:1/4=84
+K:Am
+% The left hand pulls a heavy cart in A minor; the raised G in bars 7 and 15 leads home.
+V:LH clef=bass
+!f!!3!A,2 C A, | B, A, G,2 | A, G, A, B, | A,2 G,2 |
+!3!A,2 C A, | B, A, G,2 | A, ^G, A, B, | A,4 |
+!p!!1!C C B, A, | B, B, A, G, | A, A, G, F, | G,4 |
+!f!!3!A,2 C A, | B, A, G,2 | A, ^G, A, B, | A,4 |]

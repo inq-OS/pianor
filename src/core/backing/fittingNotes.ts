@@ -14,14 +14,22 @@ export interface FittingNotes {
   readonly chord: readonly number[];
 }
 
-/** A chord's notes as they are written: a third apart, a sixth chord's last a step over the fifth. */
+/**
+ * A chord's notes as they are written: a third apart, a sixth chord's last a step over the fifth. A note that would need
+ * three flats or sharps, which no staff writes, takes the letter beside it.
+ */
 export function chordSpellings(key: BackingKey, chord: DegreeChord): Pick<Spelling, 'step' | 'alter'>[] {
   const { root, tones, suffix } = chordInKey(key, chord);
   const letters = [0, 2, 4, suffix === '6' || suffix === 'm6' ? 5 : 6];
   return tones.map((pc, i) => {
-    const step = STEPS[(STEPS.indexOf(root.step) + letters[i]!) % STEPS.length]!;
-    const off = pitchClass(pc - spellingToMidi({ step, alter: 0, octave: 4 }));
-    return { step, alter: off > 6 ? off - 12 : off };
+    const written = (letter: number) => {
+      const step = STEPS[(letter + STEPS.length) % STEPS.length]!;
+      const off = pitchClass(pc - spellingToMidi({ step, alter: 0, octave: 4 }));
+      return { step, alter: off > 6 ? off - 12 : off };
+    };
+    const letter = STEPS.indexOf(root.step) + letters[i]!;
+    const own = written(letter);
+    return Math.abs(own.alter) > 2 ? written(letter + Math.sign(own.alter)) : own;
   });
 }
 

@@ -4,7 +4,7 @@ import type { TagItem } from './todo.ts';
 
 /**
  * What a work tag waits on (`docs/how-we-work.md`), written so that the pull request that removes the obstacle finds the
- * tag: a criterion (`waits on ft_1_07.AC11`), free once a test names it; the words of another open tag
+ * tag: a criterion (`waits on ft_1_20.AC4`), free once a test names it; the words of another open tag
  * (`waits on ft_1_32 "a song taught in levels"`), free once no tag of that file has them; or a person's part.
  */
 export interface Wait {

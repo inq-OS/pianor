@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import type { PracticeRecord } from '../trainer/noteBook';
 import { emptyRecord, keepAnswers } from '../trainer/practiceRecord';
 import { EXERCISE_PAY, exerciseHistory, exercisePot, ExerciseSitting, exerciseXp, QUICK_MS, recordExercise, stepAnswer, stepToAskAgain, type ExerciseAnswer } from './exercisePay';
-import type { TrainerItems } from './trainerReward';
+import { applyTunables } from '../system/tunables';
+import { shapeFull, type TrainerItems } from './trainerReward';
 
 const at = (day: number) => new Date(Date.UTC(1998, 9, 1 + day)).toISOString().slice(0, 10);
 const SLOW = 5000, QUICK = 1000;
@@ -39,6 +40,14 @@ class Student {
 describe('an exercise pays for showing that an item is known (ft_0_10.AC11)', () => {
   it('ft_0_10.AC11 one, two, three right in a row pay 1, 2 and 4 of a note\'s 10 XP in all, and more of the same that day nothing', () => {
     expect(new Student().many(20, RIGHT, 0)).toEqual([1, 1, 2, ...Array(17).fill(0)]);
+  });
+
+  it('ft_1_63.AC4 an item never pays more than it holds, however high a later day is set', () => {
+    applyTunables({ 'pay.exercise.day': 0.8 });
+    const student = new Student();
+    const paid = [0, 1, 2, 3].map((day) => sum(student.many(4, RIGHT, day)));
+    applyTunables({});
+    expect(sum(paid)).toBe(10);
   });
 
   it('ft_0_10.AC17 a tune trainer\'s step pays all its 20 XP to who counts three rounds at once, whatever the tunes, and then nothing', () => {
@@ -197,6 +206,31 @@ describe('what the practice record says of an item (ft_0_10.AC11)', () => {
 });
 
 describe('what a step has paid of all it holds (ft_0_10.AC15)', () => {
+  it('ft_0_10.AC15 a scale\'s round pays in whole XP, so what it says it paid is what its bar moved by', () => {
+    const full = shapeFull(3.13), answer: ExerciseAnswer = { how: 'right', full, counts: 3, inWhole: true };
+    let items: TrainerItems = {}, shown = 0;
+    expect(full).toBe(9);
+    for (const worth of [0.4, 0.55, 0.6, 0.83, 1]) {
+      const { xp, paid } = exerciseXp(items.x, answer, worth, at(0));
+      items = recordExercise(items, 'x', answer, paid, at(0));
+      shown += xp;
+      expect(Number.isInteger(xp)).toBe(true);
+      expect(exercisePot(items, { x: full })).toEqual({ paid: shown, full });
+    }
+    expect(shown).toBe(full);
+  });
+
+  it('ft_0_10.AC15 a scale paid in parts of an XP before still pays all it holds, the pay as its bar moves', () => {
+    const full = shapeFull(3.13), answer: ExerciseAnswer = { how: 'right', full, counts: 3, inWhole: true };
+    for (const kept of [8.55, 4.695, 0.4]) {
+      const items: TrainerItems = { x: { n: 1, day: at(0), today: 1, paid: kept } };
+      const before = exercisePot(items, { x: full }).paid;
+      const { xp, paid } = exerciseXp(items.x, answer, 1, at(0));
+      expect(before + xp).toBe(full);
+      expect(exercisePot(recordExercise(items, 'x', answer, paid, at(0)), { x: full })).toEqual({ paid: full, full });
+    }
+  });
+
   it('ft_0_10.AC15 adds up its items in whole XP, none past what it holds', () => {
     const item = (paid: number) => ({ n: 1, day: at(0), today: 1, paid });
     expect(exercisePot({ x: item(4), y: item(12) }, { x: 10, y: 10, z: 10 })).toEqual({ paid: 14, full: 30 });

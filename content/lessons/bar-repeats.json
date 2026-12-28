@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 2,
+  "id": "bar-repeats",
+  "version": 1,
+  "topic": "M5",
+  "needs": ["M1", "C3"],
+  "encompasses": [{"from": "M5", "to": "C3", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [71, 71, 71, 71, 71, 71, 71, 71], "marks": [], "rhythm": "4 8 8 2 + %"}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "id": "rests", "kind": "show", "blocks": [
+      {"type": "staff", "notes": [71, 71, 71, 71], "marks": [], "rhythm": "4 4 2 + r1 + r1 + 1"}
+    ] },
+    { "id": "rests-copy", "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "staff", "notes": [71, 71, 71, 71, 71, 71], "marks": [], "rhythm": "2 4 4 + %"},
+      {"type": "task", "reason": "length"}
+    ] },
+    { "id": "rests", "kind": "pitfall", "blocks": [
+      {"type": "staff", "notes": [71, 71, 71], "marks": [], "rhythm": "2 2 + r1 + r1 + 1"},
+      {"type": "task", "reason": "length"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "rhythm", "bars": ["4 8 8 2 + % + 1", "2. 4 + %", "8 8 4 2 + %", "4. 8 2 + 4 4 2 + %", "2 2 + r1 + r1 + 1", "4 4 2 + r1 + r1 + 2 2", "4 4 4 4 + r1 + r1 + 4 4 2", "2. 4 + r1 + r1 + 1"]}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [60, 64, 67, 65, 64, 60, 64, 67, 65, 64, 65, 64, 62, 60], "marks": [], "rhythm": "4 4 8 8 4 + % | 4 4 2 + r1 + r1 + 1"},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "rhythm", "bars": ["4 8 8 2 + % + 1", "2. 4 + %", "8 8 4 2 + %", "4. 8 2 + 4 4 2 + %", "2 2 + r1 + r1 + 1", "4 4 2 + r1 + r1 + 2 2", "4 4 4 4 + r1 + r1 + 4 4 2", "2. 4 + r1 + r1 + 1"]}, "count": 6}
+    ] }
+  ]
+}

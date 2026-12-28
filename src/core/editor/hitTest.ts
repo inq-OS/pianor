@@ -2,7 +2,9 @@
  * What a point on the editor's staff means: the note under it, or the place where a note would go (staff, pitch
  * and time snapped to the nearest eighth). Pure: it reads the same layout the view draws, so a click lands where it looks.
  */
+import { octavesUpAt } from '../chart/octaveLines';
 import { naturalAtPosition, type Clef, type Step } from '../chart/pitch';
+import { clefsOf } from '../chart/clefs';
 import type { Chart } from '../chart/schema';
 import { barInner, type StaffLayout } from '../layout/staff';
 import { autoLength, chordOf, findNote, GRID, keyAlterOf, LENGTH_TICKS, noteAt, placedRests, restLengthFor, type EditorHand, type EditorLength, type EditorNote, type EditorPiece, type NoteRef, type PlacedRest, type RestRef } from './model';
@@ -10,9 +12,11 @@ import { autoLength, chordOf, findNote, GRID, keyAlterOf, LENGTH_TICKS, noteAt, 
 export type Hit =
   | { kind: 'note'; noteIndex: number }
   /** The clef and key signature of a staff: a press there opens the key choice (core_09.AC8). */
-  | { kind: 'key'; staff: number; system: number }
-  /** The time signature at the start of the first line: a press there opens the time choice. */
-  | { kind: 'time' }
+  | { kind: 'key'; staff: number; system: number; bar: number; /** On a change of key inside the line (core_09.AC109). */ inside?: true }
+  /** A time signature, at the start of a line or at a change inside it: a press there opens the time choice of that bar. */
+  | { kind: 'time'; bar: number }
+  /** A clef written inside the music (core_09.AC114), on its hand's staff at the tick it changes from. */
+  | { kind: 'clef'; trackId: string; tick: number }
   | {
       kind: 'place';
       /** Which staff of the system: 0 is the top one. */
@@ -40,6 +44,20 @@ const HIGHEST = 17;
  */
 export type HitReach = 'exact' | 'near';
 
+/** The sign of a change of key or time inside a line at `x`, or null. */
+function changeSignAt(layout: StaffLayout, bar: StaffLayout['bars'][number], system: number, staff: number, x: number): Hit | null {
+  // the signs of a change of key or time stand between the bar line and the room they push the notes past (core_09.AC109)
+  const S = layout.staffSpace, inner = barInner(bar, S);
+  const signsEnd = inner.left + (bar.rooms[0]?.room ?? 0) * S - S / 2;
+  if (x >= signsEnd) return null;
+  const time = layout.timeSignatures.find((ts) => ts.system === system && ts.x > bar.x && ts.x < signsEnd);
+  const keySigns = layout.keySignature.filter((k) => k.bar === bar.index && k.system === system).map((k) => k.x);
+  // with both signs in the bar the line between them is midway
+  if (time && x >= (keySigns.length > 0 ? (Math.max(...keySigns) + time.x) / 2 : time.x - S)) return { kind: 'time', bar: bar.index };
+  if (keySigns.length > 0) return { kind: 'key', staff, system, bar: bar.index, inside: true };
+  return null;
+}
+
 export function hitTest(layout: StaffLayout, chart: Chart, point: { x: number; y: number }, page = 0, reach: HitReach = 'exact'): Hit | null {
   const S = layout.staffSpace;
   const shown = layout.systems.filter((s) => s.page === page);
@@ -60,27 +78,35 @@ export function hitTest(layout: StaffLayout, chart: Chart, point: { x: number; y
     return point.y >= top && point.y < bottom;
   });
   if (!system) return null;
+  // a little wider than drawn, so a near miss is the clef and writes no note beside it
+  const near = S * 0.4;
+  const clef = layout.clefChanges?.find((c) => c.system === system.index && point.x >= c.x - near && point.x <= c.x + c.w + near && point.y >= c.y && point.y <= c.y + c.h);
+  if (clef) return { kind: 'clef', trackId: system.staves[clef.staff]!.trackId, tick: clef.tick };
   const staves = system.staves;
   const staff = staves.length === 1 || point.y < (staves[0]!.bottomLineY + staves[1]!.topLineY) / 2 ? staves[0]! : staves[1]!;
   const bar = layout.bars.find((b) => b.system === system.index && point.x >= b.x && point.x < b.x + b.width);
-  // left of the first bar: the time signature (on the first line only), else the clef and the key signature
+  // left of the first bar: the time signature (where the line has one there), else the clef and the key signature
   const firstBar = layout.bars.find((b) => b.system === system.index);
   if (firstBar && point.x >= system.left && point.x < firstBar.x) {
-    const time = layout.timeSignatures.find((ts) => ts.system === system.index);
-    if (time && point.x >= time.x - S / 2) return { kind: 'time' };
-    return { kind: 'key', staff: staff.index, system: system.index };
+    const time = layout.timeSignatures.find((ts) => ts.system === system.index && ts.x < firstBar.x);
+    if (time && point.x >= time.x - S / 2) return { kind: 'time', bar: firstBar.index };
+    return { kind: 'key', staff: staff.index, system: system.index, bar: firstBar.index };
   }
   if (!bar) return null;
   const chartBar = chart.bars[bar.index]!;
   const ticks = chartBar.endTick - chartBar.startTick;
   const inner = barInner(bar, S);
+  const sign = changeSignAt(layout, bar, system.index, staff.index, point.x);
+  if (sign) return sign;
   const snapped = Math.round((((point.x - inner.left) / inner.width) * ticks) / GRID) * GRID;
   // bars as wide as their columns (the editor): the nearest column is the place
   const column = bar.columns?.length ? bar.columns.reduce((best, c) => (Math.abs(point.x - c.x) < Math.abs(point.x - best.x) ? c : best)) : undefined;
   const start = column?.tick ?? Math.max(0, Math.min(ticks - GRID, snapped));
   const position = Math.max(LOWEST, Math.min(HIGHEST, Math.round((staff.bottomLineY - point.y) / (S / 2))));
-  const { step, octave } = naturalAtPosition(position, staff.clef);
-  return { kind: 'place', staff: staff.index, trackId: staff.trackId, clef: staff.clef, bar: bar.index, start, position, step, octave };
+  // under an octave line a place is the key that sounds there (core_09.AC110)
+  const clefHere = clefsOf(chart)(staff.trackId, chartBar.startTick + start);
+  const written = naturalAtPosition(position, clefHere), step = written.step, octave = written.octave + octavesUpAt(chart)(staff.trackId, chartBar.startTick + start);
+  return { kind: 'place', staff: staff.index, trackId: staff.trackId, clef: clefHere, bar: bar.index, start, position, step, octave };
 }
 
 /** Where a note at `start` ticks into `bar` and `position` on `staff` is drawn: the inverse of `hitTest`, for the preview note. */
@@ -119,15 +145,14 @@ export function placeClick(piece: EditorPiece, place: Extract<Hit, { kind: 'plac
   if (findNote(piece, ref)) return { kind: 'select', ref };
   const at = { hand, bar: place.bar, start: place.start };
   if (mode === 'rest') {
-    // no dotted rests are placed: a dotted length places its plain rest
     const length = autoLength(piece, hand, place.bar, place.start, selected);
-    return { kind: 'addRest', rest: { ...at, length: restLengthFor(length) } };
+    return { kind: 'addRest', rest: { ...at, length: restLengthFor(length, selected) } };
   }
   // a note put on a rest the author placed takes its place, with the room that rest leaves
   const over = placedRests(piece).find((r) => r.hand === hand && r.bar === place.bar && r.start === place.start);
   const base = over ? { ...piece, rests: placedRests(piece).filter((r) => r !== over) } : piece;
   // a new note is spelled with the key of the piece (core_09.AC8)
-  const note = { ...ref, length: autoLength(base, hand, place.bar, place.start, selected), alter: keyAlterOf(piece, place.step) };
+  const note = { ...ref, length: autoLength(base, hand, place.bar, place.start, selected), alter: keyAlterOf(piece, place.step, place.bar) };
   return over ? { kind: 'add', note, over: at } : { kind: 'add', note };
 }
 

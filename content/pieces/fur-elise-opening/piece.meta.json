@@ -1,0 +1,55 @@
+{
+  "id": "fur-elise-opening",
+  "title": "Für Elise: the opening",
+  "titles": {
+    "et": "Für Elise: algus"
+  },
+  "composer": "Ludwig van Beethoven",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The call",
+      "bars": [
+        0,
+        8
+      ]
+    },
+    {
+      "name": "Down the steps",
+      "bars": [
+        9,
+        14
+      ]
+    },
+    {
+      "name": "The call again",
+      "bars": [
+        15,
+        22
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "a-minor",
+    "three-eight",
+    "sixteenths",
+    "broken-chords",
+    "accidentals",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Ludwig van Beethoven (1770-1827), Bagatelle in A minor WoO 59 (1810), its opening (22 bars, no repeats), public domain; read from the Mutopia Project's public-domain typesetting (piece 931, after Breitkopf & Härtel 1888); the left hand's answers in bars 12 to 14 an octave lower, the loud place and the slower tempo ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

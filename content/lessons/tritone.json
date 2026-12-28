@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 2,
+  "id": "tritone",
+  "version": 1,
+  "topic": "F4",
+  "needs": ["F3", "D5"],
+  "encompasses": [{"from": "F4", "to": "F3", "weight": 0.5}, {"from": "F4", "to": "D5", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [60, 66, 60, 66], "marks": [{"from": 0, "to": 1, "kind": "augmentedFourth"}, {"from": 2, "to": 3, "kind": "diminishedFifth"}], "names": "C4 F#4 C4 Gb4"}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.tritone.pitfall"},
+      {"type": "staff", "notes": [65, 70, 65, 71], "marks": [{"from": 0, "to": 1, "kind": "perfectFourth"}, {"from": 2, "to": 3, "kind": "augmentedFourth"}], "names": "F4 Bb4 F4 B4"},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "tritone"}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [60, 65, 71, 72, 71, 65, 64, 60], "marks": [{"from": 1, "to": 2, "kind": "augmentedFourth"}, {"from": 4, "to": 5, "kind": "augmentedFourth"}], "names": "C4 F4 B4 C5 B4 F4 E4 C4"},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "tritone"}, "count": 8}
+    ] }
+  ]
+}

@@ -40,12 +40,13 @@ export interface KeyLightSettings {
 
 /**
  * One play's key lights: the wrong presses on the awaited step, whether a key was lit at all, and the step awaited with the
- * time it began to be awaited (the caller's clock, ms; absent until told).
+ * time it began to be awaited (the caller's clock, ms; absent until told), and how long the note before it lasts from then on
+ * (`heldMs`): the student is still holding that one, so the wait starts after it (ft_1_61 rule 2).
  */
 export interface KeyLightPlay {
   counter: KeyLightCounter;
   lit: boolean;
-  awaited?: { step: number; atMs: number };
+  awaited?: { step: number; atMs: number; heldMs: number };
 }
 
 export const startKeyLightPlay = (): KeyLightPlay => ({ counter: startKeyLightCounter(), lit: false });
@@ -57,15 +58,15 @@ export function keyLightAfterEvent(play: KeyLightPlay, event: { type: string; ve
 }
 
 /** `step` is awaited from `atMs` on; the same step told again keeps the time it was first awaited (rule 12). */
-export function keyLightAwaited(play: KeyLightPlay, step: number, atMs: number): KeyLightPlay {
-  return play.awaited?.step === step ? play : { ...play, awaited: { step, atMs } };
+export function keyLightAwaited(play: KeyLightPlay, step: number, atMs: number, heldMs = 0): KeyLightPlay {
+  return play.awaited?.step === step ? play : { ...play, awaited: { step, atMs, heldMs } };
 }
 
 /** When the wait on `step` lights its key (ms on the caller's clock); null with the option off, no wait, or no time for the step. */
 export function keyLightDueMs(play: KeyLightPlay, settings: KeyLightSettings, step: number): number | null {
   const seconds = settings.afterSeconds ?? 0;
   if (!settings.enabled || seconds <= 0 || play.awaited?.step !== step) return null;
-  return play.awaited.atMs + seconds * 1000;
+  return play.awaited.atMs + play.awaited.heldMs + seconds * 1000;
 }
 
 /**

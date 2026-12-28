@@ -1,0 +1,25 @@
+X:305
+T:Prelude in B minor
+M:3/4
+L:1/8
+Q:1/4=45
+K:Bm
+% The left hand sings like a cello; the right hand only knocks softly.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!>!!5!B B !>!B B !>!B B & [!1!D!2!F]2 F2 F2 | B B B B B B & [DF]2 [DF]2 [DF]2 | !4!B B !5!d d d d & !1!F2 !3!B2 B2 | !5!d d d d d d & [!1!F!3!B]2 [FB]2 [FB]2 |
+!5!d d d d d d & [!1!G!3!B]2 B2 B2 | !5!d d c c ([^Ac] [Bd] & [!2!^G!3!B]2 [GB]2 =G2 | !5!e3 !5!f !5!e/2 !4!d/2 {/d}!3!c/2 !2!B/2 & [!1!G!2!^A] [GB] [GA] [!1!F!3!c] [!1!F!2!B] F | [!1!C!3!^^F!4!^A] [!1!D!3!^G!5!B] [!1!D!4!B!5!d] [!1!C!3!A!5!c]) z2 |
+!5!B B B B B B & [!1!D!2!F]2 F2 F2 | !5!B B B B B B & [!1!D!2!F]2 [DF]2 [DF]2 | B B !4!B B B B & [DG]2 !2!G2 G2 | =c c !5!c c !5!c c & G2 !2!G2 [!1!E!2!G]2 |
+=c c c c c c & [EG]2 G2 [EG]2 | =c c c c B B & G2 G2 G2 | !4!^A A A A !5!B B & !p![!1!C!2!G]2 [CF]2 [!1!D!2!F]2 | !5!B B ^A A !5!B B & [!1!C!3!G]2 [CG]2 [!1!D!3!G]2 |
+B B B B !5!^A A & [DG]2 [CF]2 [!1!C!2!E]2 | !5!^A A !5!B B !5!B B & [!1!C!2!E]2 [!1!B,!2!D]2 [!1!D!3!G]2 | !5!B B ^A A B B & [!1!C!3!G]2 [CG]2 [DF]2 | B B ^A A B B & [CG]2 [CG]2 [DG]2 |
+B B B B ^A A & [DG]2 [CF]2 [CF]2 | B B B B !>!!5!A A & !pp![DF]2 [DF]2 [!1!D!3!F]2 | !4!F F F F F F & !2!D2 z4 | F F F F F F & D2 D2 D2 |
+F F z2 F F & D2 z2 D2 | F F z4 & D2 z4 |]
+V:LH
+!p!(!5!B,,/2 !4!D,/2 F,/2 !1!B,/2 !2!D2 C3/2 D/2 | B,3 F, !3!D, C,) | (B,,/2 !2!F,/2 !1!B,/2 !3!D/2 !2!F2 E3/2 F/2 | D3 B, !3!F, !1!D,) |
+(!5!G,,/2 !2!D,/2 !1!B,/2 !3!D/2 !1!G2 F2 | F2 ^E2 !1!=E D | C {/E}!1!D C !3!^A, !1!B, !4!D, | E, !2!^E, F,2) (!2!D, C, |
+!5!B,,/2 !4!D,/2 F,/2 !1!B,/2 !2!D2 C3/2 D/2 | B,3 !3!F, !1!D, B,, | !5!G,,/2 !3!D,/2 !2!G,/2 !1!B,/2 !3!D2 !2!E !1!=F | E3 !3!=C !1!G, =C,) |
+(!5!=C,,/2 !2!G,,/2 !1!E,/2 !3!G,/2 !1!E2) (!5!C,,/2 !2!G,,/2 !1!E,/2 G,/2 | E4) z2 | (!3!E,3 F, E,/2 !1!D,/2 !3!C,/2 !5!B,,/2) | (E,3 F, E,/2 !1!D,/2 C,/2 B,,/2 |
+!1!A,,/2 G,,/2 D,,/2 E,,/2 !2!F,,4 | G,,4) (!1!G,2 | !3!E,3 F, E,/2 !1!D,/2 !3!C,/2 !5!B,,/2) | (E,3 F, E,/2 !1!D,/2 C,/2 B,,/2 |
+!1!A,,/2 G,,/2 D,,/2 E,,/2 !2!F,,4 | !pp!!1!B,,6-) | (B,,/2 !5!B,,/2 !2!F,/2 !1!B,/2 !2!D2 C3/2 D/2 | B,3 !3!F, !1!D, C, |
+B,,6-) | B,,2 z4 |]

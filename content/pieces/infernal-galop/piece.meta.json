@@ -1,0 +1,59 @@
+{
+  "id": "infernal-galop",
+  "title": "Can-Can",
+  "titles": {
+    "et": "Kankaan"
+  },
+  "composer": "Jacques Offenbach",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The curtain",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Kick",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Once more",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bow",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "two-four",
+    "c-major",
+    "left-hand",
+    "eighths",
+    "loud-and-soft"
+  ],
+  "source": "Jacques Offenbach (1819-1880), Orpheus in the Underworld (1858), Infernal Galop, set in C for the left hand, public domain; the setting ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

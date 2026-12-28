@@ -1,6 +1,6 @@
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { activeScene, buttonPoint, clickButton, clickToolbar, expectNoErrors, misplacedWriting, openBubbleFromMore, openGame, sceneButton, waitForScene } from './helpers';
+import { activeScene, buttonPoint, clickButton, clickToolbar, expectNoErrors, misplacedWriting, openBubbleFromMore, openGame, sceneButton, waitForScene, stepTempo } from './helpers';
 
 /**
  * The frame of every screen but the teacher's (ft_1_20, d282): a slim strip of pinned actions at the foot only where a screen
@@ -21,7 +21,7 @@ const SCREENS = [
 type Box = { x: number; y: number; width: number; height: number };
 
 const startScene = (page: Page, key: string, data: object = {}) =>
-  page.evaluate(({ k, d }) => (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start(k, d), { k: key, d: data });
+  page.evaluate(({ k, d }) => { (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start(k, d); }, { k: key, d: data });
 
 /** The frame as the scene drew it: the main area, Back and Settings, the strip's cells and every button, and the texts drawn on the strip. */
 const frame = (page: Page) =>
@@ -173,8 +173,11 @@ test.describe('the strip and the corners (ft_1_20, d282)', () => {
       const at = await index(label);
       expect(at, label).toBeGreaterThanOrEqual(0);
       const point = await buttonPoint(page, 'profile', at);
-      await page.mouse.move(point.x, point.y);
-      await expect.poll(lit, label).toEqual(contours);
+      // the room draws itself once more when it has read who is out today, which drops the hover until the pointer moves again
+      await expect.poll(async () => {
+        await page.mouse.move(point.x, point.y);
+        return lit();
+      }, label).toEqual(contours);
     }
     const shield = await buttonPoint(page, 'profile', await index('Your card'));
     await page.mouse.move(shield.x, shield.y);
@@ -259,11 +262,9 @@ test.describe('the screens\' buttons in the strip and the bubble (ft_1_20.AC8)',
       const s = window.__game.scene.getScene('practice') as unknown as { percent: number; listening: boolean; hints: { noteNames: boolean }; clickOn: boolean };
       return { percent: s.percent, listening: s.listening, names: s.hints.noteNames, click: s.clickOn };
     });
-    // the tempo cells: slower, the percent (a press puts it back to 100), faster
-    await press(page, 'practice', '-');
-    await expect.poll(async () => (await state()).percent).toBe(90);
-    await press(page, 'practice', '90%');
-    await expect.poll(async () => (await state()).percent).toBe(100);
+    // the tempo is one button (ft_1_20.AC33)
+    await stepTempo(page, -1);
+    expect((await state()).percent).toBe(90);
     // the preferences are on the settings bar (ft_1_20.AC31): each opens above its button and stays open
     await clickButton(page, 'practice', await sceneButton(page, 'practice', 'Note names'));
     await expect.poll(async () => (await state()).names).toBe(true);

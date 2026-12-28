@@ -1,4 +1,4 @@
-import { MS_PER_MINUTE, type Chart } from '../../core/chart';
+import { type Chart } from '../../core/chart';
 import { sliceChart } from '../../core/chart/section';
 import { buildSteps, type JudgeEvent } from '../../core/judge';
 import { markersByNote, mistakeMarkers } from '../../core/learn/markers';
@@ -7,10 +7,12 @@ import { handChart, LEARN_RULES, learnPlan, type LearnStep } from '../../core/le
 import {
   afterRun, best, currentRun, halfLearned, isLearned, isMeasured, learnHands, learnNoteLoop, learnRewards, learnStepBars, measuredOutcome, playsOn, relearn, shiningBars, sitDown, slipsAllowed, startOver, withTest, type LearnProgress, type LearnRewards, type LearnRun, type LearnSettings, type RunOutcome,
 } from '../../core/learn/progress';
+import { askedAgain, type AskedAgain } from '../../core/learn/askedAgain';
 import { afterLap, afterMisses, loopChart, loopedRun, loopShown, NOTE_LOOP_RULES, withoutLoop, type NoteLoop } from '../../core/learn/noteLoop';
 import { learnedPart } from '../../core/progression/learnPay';
 import type { Round } from '../../core/progression/roundLog';
 import { LearnRunJudge, type LearnRunVerdict } from '../../core/learn/run';
+import type { Plays } from '../../core/intro/walk';
 import { layerAfterRun } from '../../core/learn/stageOrder';
 import { clearedSpots, keyOutcomes, withSpots } from '../../core/learn/spots';
 import { prizeFocus, shownWithPiece, type PrizeFocus } from '../../core/learn/view';
@@ -147,6 +149,17 @@ export class LearnSession {
     return isLearned(this.plan, this.progress);
   }
 
+  /** The plays of the whole piece that end the learning: how many are done, of how many (its last step's runs). */
+  get plays(): Plays {
+    const of = this.plan.at(-1)!.runs;
+    return { done: this.learned ? of : this.progress.step === this.plan.length - 1 ? this.progress.wholeStreak : 0, of };
+  }
+
+  /** The learning is at its last step, the plays of the whole piece (`plays`), or over. */
+  get atPlays(): boolean {
+    return this.learned || this.progress.step === this.plan.length - 1;
+  }
+
   /** The run is a measured play of the whole piece (the whole step, or a one-chunk piece's confirmation play): a pass of the piece. */
   get wholePiece(): boolean {
     const run = this.run;
@@ -206,10 +219,9 @@ export class LearnSession {
    */
   carriedBpm: number | null = null;
 
-  /** The pace to carry to the next run: this run's own, else what it was carried, else none (BPM a quarter). */
+  /** The pace to carry to the next run: this run's own, else what it was carried, else none (BPM a quarter at the first tempo). */
   get paceToCarry(): number | null {
-    const beatMs = this.pace?.beatMs ?? null;
-    return beatMs !== null && beatMs > 0 ? Math.round((MS_PER_MINUTE / beatMs) * 100) / 100 : this.carriedBpm;
+    return this.liveTempo?.bpm ?? this.carriedBpm;
   }
 
   get verdict(): LearnRunVerdict {
@@ -256,9 +268,12 @@ export class LearnSession {
     // with note names shown, or of one hand, clears none
     const { step, firstBar, lastBar, loop } = this.run;
     const before = this.progress;
+    const allowed = this.played ? slipsAllowed(this.run, before, buildSteps(this.played).length) : 0;
+    const why = () => askedAgain({ outcome, verdict: this.verdict, allowed, startsLoop: !loop && this.progress.loop !== undefined });
     if (loop) {
       // a lap moves nothing but its loop: no step, no medal, no mistake cleared (rule 24)
       this.progress = afterLap(this.progress, outcome, this.today);
+      this.askedAgain = why();
       if (!this.progress.loop) this.logLoop(loop, outcome === 'perfect');
       return this.save();
     }
@@ -271,6 +286,7 @@ export class LearnSession {
     const { xp, progress: after } = learnedPart(this.piece, this.plan, kept, afterRun(this.plan, kept, outcome, this.today, bpm, this.now().toISOString()), this.measured?.bpm ?? bpm);
     this.earned = Math.round(xp);
     this.progress = learnNoteLoop(this.profile.learnSettings) ? afterMisses(this.piece, this.run, kept, after, outcomes) : withoutLoop(after);
+    this.askedAgain = why();
     this.measured = null;
     if (this.takesTurns) this.nextLayer = layerAfterRun('notes', this.piece, before, this.progress, this.profile.learnSettings, this.today);
     if (this.nextLayer === 'pulse') this.confirmed = step;
@@ -280,8 +296,11 @@ export class LearnSession {
   /** The loop that ended with this lap, by its tick and the hand when one played alone, for real play to say whether its numbers do what they should (core_24 rule 6). */
   private logLoop(loop: NoteLoop, clean: boolean): void {
     const laps = loop.laps + 1, right = clean ? loop.clean + 1 : 0;
-    void this.profile.logRound?.({ kind: 'note-loop', step: this.run.step.kind, piece: this.piece.id, asked: this.run.step.hand ? `${loop.tick} ${this.run.step.hand}` : String(loop.tick), of: laps, right, wrong: laps - right, counted: right >= NOTE_LOOP_RULES.clean });
+    void this.profile.logRound?.({ kind: loop.bar === undefined ? 'note-loop' : 'bar-loop', step: this.run.step.kind, piece: this.piece.id, asked: this.run.step.hand ? `${loop.tick} ${this.run.step.hand}` : String(loop.tick), of: laps, right, wrong: laps - right, counted: right >= NOTE_LOOP_RULES.clean });
   }
+
+  /** Why the run just ended is asked again, for the next run's sign (rule 22); null when it counted or its wrong key shows it. */
+  askedAgain: AskedAgain | null = null;
 
   /** The XP the part this run secured paid (ft_0_10.AC16); 0 for any other run. */
   earned = 0;

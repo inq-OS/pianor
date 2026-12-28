@@ -154,6 +154,23 @@ describe('letters of equal phrases (core_18 rule 3)', () => {
   });
 });
 
+describe('a long piece (core_18 rule 3)', () => {
+  /** Sixteen questions and answers, no two phrases alike: the first bar counts in five notes. */
+  const count = (n: number) => ['E', ...[25, 5, 1].map((place) => 'CDEFG'[Math.floor(n / place) % 5]!)].join(' ');
+  const long = Array.from({ length: 16 }, (_, i) => `${count(i)} | D4 | ${count(i + 40)} | C4`).join(' | ');
+
+  it('core_18.AC3 gives each different phrase a letter of its own past the twenty-sixth', () => {
+    const phrases = phrasesOf(chartOf(`${long} |]`), 't');
+    expect(phrases).toHaveLength(32);
+    expect(new Set(phrases.map((p) => p.letter)).size).toBe(32);
+    expect(phrases[26]!.letter).toBe('A2');
+  });
+
+  it('core_18.AC3 keeps every pair of a piece with more phrases than letters', () => {
+    expect(pairsForPlay(chartOf(`${long} |]`), 't')).toHaveLength(16);
+  });
+});
+
 describe('the confidence of a pair (core_18 rule 4)', () => {
   it('core_18.AC4 holds a pair sure when its cuts fall at a rest, a part or a long note on a strong beat, with the reasons', () => {
     const [pair] = pairsOf(chartOf('C C C D | E D z2 | C E D D | C z z z |]'), 't');

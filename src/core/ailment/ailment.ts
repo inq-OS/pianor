@@ -12,11 +12,11 @@ import type { WorldState } from '../island/worldState';
 import { Random } from '../random';
 import type { MODE_COLOURS } from '../variation';
 
-/** The musical needs: `reach`, the tune no longer fits the keys within reach and is played in another key (ft_1_72); `home`, it stops before its end and is brought to its home note (ft_1_75); `colour`, it is played in the other colour, minor or major (ft_1_76); `pulse`, its pace sways and it is played evenly (ft_1_77). */
-const NEEDS = ['reach', 'home', 'colour', 'pulse'] as const;
+/** The musical needs: `reach`, the tune no longer fits the keys within reach and is played in another key (ft_1_72); `home`, it stops before its end and is brought to its home note (ft_1_75); `colour`, it is played in the other colour, minor or major (ft_1_76); `pulse`, its pace sways and it is played evenly (ft_1_77); `join`, it falls into single notes and is played joined (ft_1_91); `ear`, notes are missing from its page and are found by ear (ft_1_92); `pace`, it runs away and is held slow (ft_1_96). */
+const NEEDS = ['reach', 'home', 'colour', 'pulse', 'join', 'ear', 'pace'] as const;
 export type AilmentNeed = (typeof NEEDS)[number];
 /** The pictures drawn for them (`ui/pixel/ailmentArt.ts`). */
-const PICTURES = ['broken-branch', 'sore-throat', 'far-home', 'lone-boat', 'grey-sky', 'rough-sea'] as const;
+const PICTURES = ['broken-branch', 'sore-throat', 'far-home', 'lone-boat', 'grey-sky', 'rough-sea', 'leaking-bellows', 'washed-notebook', 'wide-awake', 'lost-nestling', 'snapped-string'] as const;
 export type AilmentPicture = (typeof PICTURES)[number];
 
 /** The colours a character may ask for on a grey day: company in minor, cheering up in major (rule 9). A mode by its name, so the others can come. */

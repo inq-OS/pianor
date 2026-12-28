@@ -1,6 +1,8 @@
 import type { Chart } from '../chart';
 import { beatQuarters, meterAt, MS_PER_MINUTE, msPerBeat, nearerGapMs, pulsesPerBar, pulseTicks } from '../chart';
+import { bpmAt } from '../chart/words';
 import type { JudgeEvent } from '../judge/types';
+import { groupBeatsOf } from '../transport/transport';
 import { paceMark, paceOff, type PaceMark } from '../layout/beat';
 import { onsetsOf, runTempo, slippedBetween, wrongTimes } from './tempo';
 
@@ -15,7 +17,9 @@ export interface LearnPace {
   beats: number;
   /** A beat in quarters when it is not one quarter (1.5 in 6/8, d332); a quarter when left out. */
   beatQuarters?: number;
-  /** A quarter note at the student's pace, in ms; null before a pace is known. */
+  /** The beats that start a group in an odd meter (core_09.AC99). */
+  groupBeats?: number[];
+  /** A quarter note at the student's pace where the latest key stands, in ms (longer in a slower part of a song); null before a pace is known. */
   beatMs: number | null;
   /** The latest key played: its tick in the chart played, its place in beats (pulses) from its bar's first beat, its time, and its mark against the pace (none when a wrong key was played in its gap). */
   press: { tick: number; place: number; atMs: number; mark: PaceMark | null } | null;
@@ -44,15 +48,16 @@ export function learnPace(chart: Chart, events: readonly JudgeEvent[], baselineB
   const meter = meterAt(chart.meterMap, last ? chart.bars[last.bar]?.startTick ?? 0 : 0);
   const beats = pulsesPerBar(meter, chart.ppq);
   const quarters = beatQuarters(meter, chart.ppq);
-  const pulse = quarters === 1 ? {} : { beatQuarters: quarters };
+  const pulse = quarters === 1 ? {} : { beatQuarters: quarters }, groups = groupBeatsOf(meter);
   const ownBpm = runTempo(chart, events)?.bpm ?? null;
   const bpm = ownBpm ?? (baselineBpm !== null && baselineBpm > 0 ? baselineBpm : null);
-  const beatMs = bpm === null ? null : msPerBeat(bpm);
-  if (!last) return { beats, ...pulse, beatMs, press: null };
+  // the pace is one share of the written tempo, whatever that is where the student plays (a song's slower part)
+  const beatMs = bpm === null ? null : msPerBeat((bpm * bpmAt(chart.tempoMap, last?.tick ?? 0)) / chart.tempoMap[0]!.bpm);
+  if (!last) return { beats, ...pulse, ...groups, beatMs, press: null };
   const place = placeInBar(chart, last.bar, last.tick, beats);
   const before = points[points.length - 2];
   let mark: PaceMark | null = null;
-  if (bpm !== null && before && last.writtenMs > before.writtenMs && last.timeMs > before.timeMs && !slippedBetween(before, last, wrongTimes(events))) {
+  if (bpm !== null && before && last.holds === before.holds && last.writtenMs > before.writtenMs && last.timeMs > before.timeMs && !slippedBetween(before, last, wrongTimes(events))) {
     // the pace as played against written time: 2 is half the written tempo
     const pace = chart.tempoMap[0]!.bpm / bpm;
     const playedMs = last.timeMs - before.timeMs;
@@ -61,7 +66,7 @@ export function learnPace(chart: Chart, events: readonly JudgeEvent[], baselineB
     const shift = Math.max(-MARK_REACH, Math.min(MARK_REACH, off * writtenBeats));
     mark = { ...paceMark(off), at: place + shift };
   }
-  return { beats, ...pulse, beatMs, press: { tick: last.tick, place, atMs: last.timeMs, mark } };
+  return { beats, ...pulse, ...groups, beatMs, press: { tick: last.tick, place, atMs: last.timeMs, mark } };
 }
 
 /**
@@ -69,14 +74,14 @@ export function learnPace(chart: Chart, events: readonly JudgeEvent[], baselineB
  * after the latest key, on its bar's grid, at the pace of `learnPace`; started afresh at every key, so it follows the
  * student. null before a pace is known.
  */
-export function paceClick(pace: LearnPace): { bpm: number; beatsPerBar: number; beatQuarters?: number; startAtMs: number; firstBeat: number } | null {
+export function paceClick(pace: LearnPace): { bpm: number; beatsPerBar: number; beatQuarters?: number; groupBeats?: number[]; startAtMs: number; firstBeat: number } | null {
   const press = pace.press;
   if (pace.beatMs === null || !press) return null;
   const next = Math.floor(press.place + 1e-6) + 1;
   const quarters = pace.beatQuarters ?? 1;
   // quarter beats a minute from ms a quarter; the click counts the pulse (d332)
   const bpm = Math.round((MS_PER_MINUTE / pace.beatMs) * 100) / 100;
-  return { bpm, beatsPerBar: pace.beats, ...(quarters === 1 ? {} : { beatQuarters: quarters }), startAtMs: press.atMs + (next - press.place) * pace.beatMs * quarters, firstBeat: next % pace.beats };
+  return { bpm, beatsPerBar: pace.beats, ...(quarters === 1 ? {} : { beatQuarters: quarters }), ...(pace.groupBeats ? { groupBeats: pace.groupBeats } : {}), startAtMs: press.atMs + (next - press.place) * pace.beatMs * quarters, firstBeat: next % pace.beats };
 }
 
 /**

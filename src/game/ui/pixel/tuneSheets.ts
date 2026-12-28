@@ -34,7 +34,7 @@ export function tunePile(count: number): Bitmap {
   return out;
 }
 
-/** The pile as a picture of Kiur's board (`STAND_PICTURE`), beside Learn and Tug. */
+/** The pile as a picture of Kiur's board (`STAND_PICTURE`), beside Learn and Take turns. */
 export function tunesPicture(): Bitmap {
   const out = createBitmap(STAND_PICTURE.w * ART_DETAIL, STAND_PICTURE.h * ART_DETAIL);
   const pile = tunePile(4);

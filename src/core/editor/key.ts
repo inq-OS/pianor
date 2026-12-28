@@ -3,6 +3,7 @@
  * writes, the name the player reads, and the key choice's order. Pure. A key is always a standard key, so the stored value
  * stays a fifths count (-7..7) and a mode (major or minor).
  */
+import { homeStep, keyAlters, type OldMode } from '../chart/key.ts';
 import { language, type Language } from '../text/language.ts';
 import type { NoteNaming } from '../text/noteName.ts';
 import { t } from '../text/strings.ts';
@@ -25,8 +26,15 @@ export function keyNames(fifths: number, naming: NoteNaming = 'B'): { major: str
   return { major: tonicName(MAJOR_TONICS[fifths + 7]!, naming), minor: tonicName(MINOR_TONICS[fifths + 7]!, naming) };
 }
 
-/** The K: field of the ABC for a key: `G`, `Em`, `Bbm`. */
-export function abcKey(fifths: number, mode: KeyMode): string {
+/** The three letters ABC writes an old mode with, after its home note. */
+const MODE_WORDS: Readonly<Record<OldMode, string>> = { lydian: 'lyd', mixolydian: 'mix', dorian: 'dor', phrygian: 'phr', locrian: 'loc' };
+
+/** The K: field of the ABC for a key: `G`, `Em`, `Bbm`, `Ddor`. */
+export function abcKey(fifths: number, mode: KeyMode, colour?: OldMode): string {
+  if (colour) {
+    const home = homeStep({ fifths, mode, colour }), alter = keyAlters(fifths)[home];
+    return `${home}${alter > 0 ? '#' : alter < 0 ? 'b' : ''}${MODE_WORDS[colour]}`;
+  }
   return mode === 'minor' ? `${MINOR_TONICS[fifths + 7]}m` : MAJOR_TONICS[fifths + 7]!;
 }
 

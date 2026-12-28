@@ -2,7 +2,7 @@
   "id": "czerny-op840-10",
   "title": "Czerny, Op. 840 No. 10",
   "level": 7,
-  "status": "draft",
+  "status": "approved",
   "hands": [
     "RH",
     "LH"
@@ -70,9 +70,10 @@
   ],
   "tags": [
     "czerny-op840",
-    "open-file"
+    "open-file",
+    "print-checked"
   ],
-  "source": "Carl Czerny, 50 Melodische Übungsstücke Op. 840, No. 10; an open score file from the Mutopia Project (piece 2177, converted from its LilyPond file and checked note for note against its MIDI file) (czerny-op840-10.xml), read by the game's reader and not checked against a print",
+  "source": "Carl Czerny, 50 Melodische Übungsstücke Op. 840, No. 10; an open score file from the Mutopia Project (piece 2177, converted from its LilyPond file and checked note for note against its MIDI file) (czerny-op840-10.xml), read by the game's reader; compared bar by bar with the edition of plate 13572 (IMSLP 419703), and put right where the print differs",
   "license": "public-domain",
   "generator": {
     "kind": "import",
@@ -81,7 +82,10 @@
       "number": 10,
       "part": 1,
       "format": "musicxml",
-      "file": "czerny-op840-10.xml"
+      "file": "czerny-op840-10.xml",
+      "tempoWord": "Allegro vivace",
+      "repeats": "1-8,9-16,17-24,25-32",
+      "fine": 16
     }
   }
 }

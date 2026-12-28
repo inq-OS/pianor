@@ -40,6 +40,20 @@ describe("the page of the student's band (ft_1_83, slice 2)", () => {
     expect(Math.abs((one!.y + two!.y + one!.h) / 2 - (roll.y + roll.h / 2))).toBeLessThan(1);
   });
 
+  it('ft_1_83.AC6 the rounds stand at the end of every line under one another, and the notes give way to them', () => {
+    const { card, lines } = bandPageLayout(AREA, 2, 3);
+    for (const { roll, rounds } of lines) {
+      expect(rounds).toHaveLength(3);
+      expect(rounds[0]!.x).toBeGreaterThan(roll.x + roll.w);
+      rounds.forEach((cell, i) => {
+        expect(inside(cell, card)).toBe(true);
+        expect(cell.x).toBe(lines[0]!.rounds[i]!.x);
+        if (i > 0) expect(cell.x).toBeGreaterThan(rounds[i - 1]!.x + rounds[i - 1]!.w);
+      });
+    }
+    expect(bandPageLayout(AREA, 0).lines.every((l) => l.rounds.length === 0)).toBe(true);
+  });
+
   it('those who rest stand side by side under the lines, however many they are', () => {
     expect(bandPageLayout(AREA, 0).resting).toEqual([]);
     for (const n of [1, 3, 7]) {

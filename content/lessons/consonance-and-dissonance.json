@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 2,
+  "id": "consonance-and-dissonance",
+  "version": 1,
+  "topic": "F7",
+  "needs": ["F1", "F4"],
+  "encompasses": [{"from": "F7", "to": "F1", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [60, 64, 60, 67, 60, 62, 60, 71], "marks": [{"from": 0, "to": 1, "kind": "consonant"}, {"from": 2, "to": 3, "kind": "consonant"}, {"from": 4, "to": 5, "kind": "dissonant"}, {"from": 6, "to": 7, "kind": "dissonant"}], "names": "C4 E4 C4 G4 C4 D4 C4 B4", "chords": [2, 2, 2, 2]}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.harmony.pitfall"},
+      {"type": "staff", "notes": [62, 71, 62, 72], "marks": [{"from": 0, "to": 1, "kind": "consonant"}, {"from": 2, "to": 3, "kind": "dissonant"}], "names": "D4 B4 D4 C5", "chords": [2, 2]},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "id": "wide", "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.harmony.wide"},
+      {"type": "staff", "notes": [64, 65, 64, 76], "marks": [{"from": 0, "to": 1, "kind": "dissonant"}, {"from": 2, "to": 3, "kind": "consonant"}], "names": "E4 F4 E4 E5", "chords": [2, 2]},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "harmony"}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [60, 64, 62, 64, 60, 64, 62, 65, 60, 71, 60, 69, 60, 62, 60, 64], "marks": [], "names": "C4 E4 D4 E4 C4 E4 D4 F4 C4 B4 C4 A4 C4 D4 C4 E4", "chords": [2, 2, 2, 2, 2, 2, 2, 2]},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "harmony"}, "count": 8}
+    ] }
+  ]
+}

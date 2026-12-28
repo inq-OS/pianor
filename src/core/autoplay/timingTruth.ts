@@ -1,5 +1,5 @@
-import { ARTICULATION_PLAYBACK, type Chart, heardMs, tickToMs, tieChain, tieLinks } from '../chart';
-import { buildSteps, stepGraces, stepOrnaments, DEFAULT_HOLD_RULES, DEFAULT_TEMPO_WINDOWS, fullHoldMs, swingError, TempoMode, timingOf, type PlayMode } from '../judge';
+import { ARTICULATION_PLAYBACK, type Chart, fermataHolds, heardMs, glissandosOf, meterAt, pulseTicks, ROLL_ALLOWANCE_MS, tickToMs, tieChain, tieLinks } from '../chart';
+import { buildSteps, stepGraces, stepOrnaments, DEFAULT_HOLD_RULES, DEFAULT_TEMPO_WINDOWS, fullHoldMs, swingError, TempoMode, timingOf, windowsAt, type PlayMode } from '../judge';
 import { AUTOPLAY_SOURCE } from '../judge/types';
 import { Transport } from '../transport';
 import type { SweepFinding } from './sweep';
@@ -27,6 +27,8 @@ export const EXACT_PLAYS: readonly ExactPlay[] = [0, -30, 30, -100, 100, -170, 1
  *   short, and one held past it is full.
  * - in a swing piece (core_09.AC80) a press is off by its distance to the nearer of the note's swung and even places (none
  *   between them), scored against its window's side from that place, and its value is the shorter of its swung and even lengths.
+ * - after a fermata (core_09.AC113) the clock goes on from the player's press, but no sooner than the fermata's written end: who
+ *   plays on late is on time from there, however late, and who plays on early is early still.
  * The window edges are worked out here from the chart, apart from the judge, so a judge that cuts a window wrong shows.
  * `judge` swaps the rules, for this check's own test.
  */
@@ -36,8 +38,8 @@ export function timingTruth(id: string, chart: Chart, plays: readonly ExactPlay[
 
 /**
  * `timingTruth` with how much it looked at: the notes held against a verdict (`checked`) and those it left out (`skipped`:
- * a grace or ornament near, another press of the key in the window, the window's very edge, before the clock's start), so
- * no findings is never mistaken for a check that saw nothing.
+ * a grace or ornament near, another press of the key in the window, the window's very edge, before the clock's start, after
+ * a fermata whose next note was missed), so no findings is never mistaken for a check that saw nothing.
  */
 export function timingTruthRun(id: string, chart: Chart, plays: readonly ExactPlay[] = EXACT_PLAYS, judge?: (chart: Chart, transport: Transport) => PlayMode): { findings: SweepFinding[]; checked: number; skipped: number } {
   const ctx = contextOf(chart);
@@ -58,7 +60,7 @@ export function timingTruthRun(id: string, chart: Chart, plays: readonly ExactPl
 
 type Context = ReturnType<typeof contextOf>;
 type Key = { at: number; kind: 'on' | 'off'; midi: number; order: number; note: number };
-type Expected = { step: number; inside: boolean; pressMs: number; errorMs: number; heldMs: number; valueMs: number };
+type Expected = { step: number; offsetMs: number; inside: boolean; pressMs: number; errorMs: number; heldMs: number; valueMs: number };
 
 /** What the check knows of a chart apart from the judge: step times, note values and window sides. */
 function contextOf(chart: Chart) {
@@ -71,14 +73,19 @@ function contextOf(chart: Chart) {
   // steps' presses, not the judge's own rule, so a judge that cuts a value wrong shows
   const pressedAt = new Map<number, number[]>();
   for (const step of steps) for (const i of step.noteIndices) pressedAt.set(chart.notes[i]!.midi, [...(pressedAt.get(chart.notes[i]!.midi) ?? []), step.tick]);
+  const slidFrom = new Set(glissandosOf(chart).map((g) => g.from));
   const endTick = (i: number) => {
     const note = chart.notes[i]!;
-    const last = chart.notes[tieChain(links, i).at(-1) ?? i]!;
+    // the first key of a glissando is left at once (core_09.AC98)
+    const lastIndex = tieChain(links, i).at(-1) ?? i, last = chart.notes[lastIndex]!;
+    if (slidFrom.has(lastIndex)) return last.tick + 1;
     // a staccato note sounds a share of its written length, and is held in full once held that long (core_09.AC79); under
     // a slur of its voice the dot is a portato, a longer share (ft_1_60.AC11)
     const slurred = (chart.slurs ?? []).some((s) => s.track === note.track && s.voice === note.voice && s.startTick <= note.tick && note.tick <= s.endTick);
-    const share = slurred ? ARTICULATION_PLAYBACK.portatoShare : ARTICULATION_PLAYBACK.staccatoShare;
-    const end = last.tick + (note.articulations?.includes('staccato') ? Math.max(1, Math.round(last.dur * share)) : last.dur);
+    // a wedge sounds the shortest, and a dot with a tenuto line is a portato too (core_09.AC84)
+    const marks = note.articulations ?? [], { staccatissimoShare, portatoShare, staccatoShare } = ARTICULATION_PLAYBACK;
+    const share = marks.includes('staccatissimo') ? staccatissimoShare : slurred || marks.includes('tenuto') ? portatoShare : staccatoShare;
+    const end = last.tick + (marks.includes('staccato') || marks.includes('staccatissimo') ? Math.max(1, Math.round(last.dur * share)) : last.dur);
     return Math.min(end, ...(pressedAt.get(note.midi) ?? []).filter((t) => t > note.tick && t < end));
   };
   const windows = DEFAULT_TEMPO_WINDOWS;
@@ -90,26 +97,44 @@ function contextOf(chart: Chart) {
     const next = steps[s + way];
     return next ? Math.min(windows.windowMs, Math.abs(msOf(next.tick) - msOf(steps[s]!.tick)) / 2) : windows.windowMs;
   };
-  return { chart, steps, msOf, evenMs, endTick, windows, optional, side };
+  // a rolled chord (core_09.AC95) may start on its beat or end on it: a note is on time from a step before the beat for each
+  // note above it to a step after for each note under it, counted here apart from the judge
+  const rollFree = (i: number, errorMs: number) => {
+    const note = chart.notes[i]!;
+    if (!note.rolled) return errorMs;
+    const others = new Set(chart.notes.filter((n) => n.rolled && n.track === note.track && n.tick === note.tick).map((n) => n.midi));
+    const under = [...others].filter((m) => m < note.midi).length, over = [...others].filter((m) => m > note.midi).length;
+    return errorMs > 0 ? Math.max(0, errorMs - under * ROLL_ALLOWANCE_MS) : Math.min(0, errorMs + over * ROLL_ALLOWANCE_MS);
+  };
+  // the steps a fermata is held before (core_09.AC113)
+  const holds = fermataHolds(chart);
+  const heldFor = steps.map((step, s) => s > 0 && holds.some((h) => h.tick > steps[s - 1]!.tick && h.tick <= step.tick));
+  return { chart, steps, msOf, evenMs, endTick, windows, optional, side, rollFree, heldFor };
 }
 
 /** Every key on and off of one exact way of playing, and what each note should come to. */
 function planExact(ctx: Context, play: ExactPlay): { keys: Key[]; expect: Map<number, Expected> } {
   const keys: Key[] = [];
   const expect = new Map<number, Expected>();
+  // how far off the clock the presses are: past a fermata a late player has taken the clock along
+  let offsetMs = play.offsetMs;
+  // a player so early that the note after a fermata is missed: the clock goes on from some later key, so nothing after it is known
+  let lost = false;
   ctx.steps.forEach((step, s) => {
     const due = ctx.msOf(step.tick);
-    const reach = ctx.side(s, play.offsetMs < 0 ? -1 : 1);
+    if (ctx.heldFor[s]) offsetMs = Math.min(0, offsetMs);
+    const reach = ctx.side(s, offsetMs < 0 ? -1 : 1);
+    lost ||= ctx.heldFor[s]! && Math.abs(offsetMs) > reach - 1;
     // the very edge is left out: which side of it a press falls is rounding, not a rule
-    if (Math.abs(Math.abs(play.offsetMs) - reach) < 1) return;
+    if (Math.abs(Math.abs(offsetMs) - reach) < 1) return;
     for (const i of step.noteIndices) {
       const end = ctx.endTick(i);
       const valueMs = Math.min(ctx.msOf(end) - due, ctx.evenMs(end) - ctx.evenMs(step.tick));
       const pressMs = due + play.offsetMs;
-      const errorMs = swingError(pressMs, due, ctx.evenMs(step.tick));
+      const errorMs = ctx.rollFree(i, swingError(due + offsetMs, due, ctx.evenMs(step.tick)));
       const heldMs = Math.max(1, valueMs * play.holdShare);
       const midi = ctx.chart.notes[i]!.midi;
-      expect.set(i, { step: s, inside: Math.abs(play.offsetMs) < reach, pressMs, errorMs, heldMs, valueMs });
+      if (!lost) expect.set(i, { step: s, offsetMs, inside: Math.abs(offsetMs) < reach, pressMs, errorMs, heldMs, valueMs });
       keys.push({ at: pressMs, kind: 'on', midi, order: keys.length, note: i }, { at: pressMs + heldMs, kind: 'off', midi, order: keys.length + 1, note: i });
     }
   });
@@ -145,7 +170,7 @@ function compare(ctx: Context, play: ExactPlay, mode: PlayMode, keys: readonly K
   const presses = keys.filter((k) => k.kind === 'on');
   const shared = (i: number, e: Expected) => {
     const at = ctx.msOf(ctx.steps[e.step]!.tick);
-    const [from, to] = [at - ctx.side(e.step, -1), at + ctx.side(e.step, 1)];
+    const [from, to] = [at - ctx.side(e.step, -1), at + play.offsetMs - e.offsetMs + ctx.side(e.step, 1)];
     return presses.filter((k) => k.midi === ctx.chart.notes[i]!.midi && k.at > from - 1 && k.at < to + 1).length !== (e.inside ? 1 : 0);
   };
   for (const [i, e] of expect) {
@@ -168,12 +193,13 @@ function compare(ctx: Context, play: ExactPlay, mode: PlayMode, keys: readonly K
     // even places, so the side is cut short by the gap between them (core_09.AC80)
     const due = ctx.msOf(ctx.steps[e.step]!.tick);
     const even = ctx.evenMs(ctx.steps[e.step]!.tick);
-    const side = e.errorMs < 0 ? ctx.side(e.step, -1) - (due - Math.min(due, even)) : ctx.side(e.step, 1) - (Math.max(due, even) - due);
-    const want = timingOf(e.errorMs, ctx.windows, side);
+    const side = e.offsetMs < 0 ? ctx.side(e.step, -1) - (due - Math.min(due, even)) : ctx.side(e.step, 1) - (Math.max(due, even) - due);
+    const { tick } = ctx.steps[e.step]!, beat = pulseTicks(meterAt(ctx.chart.meterMap, tick), ctx.chart.ppq), from = Math.max(0, tick - beat);
+    const want = timingOf(e.errorMs, windowsAt(ctx.evenMs(from + beat) - ctx.evenMs(from), ctx.windows), side);
     const pressScore = timing.pressScore ?? timing.score;
     if (Math.abs(timing.errorMs - e.errorMs) > 1) out.push({ step: e.step, detail: `note ${i} measured ${timing.errorMs.toFixed(1)} ms off` });
     else if (timing.verdict !== want.verdict || Math.abs(pressScore - want.score) > 1) out.push({ step: e.step, detail: `note ${i} judged ${timing.verdict} ${pressScore}, played ${want.verdict} ${want.score}` });
-    const needed = fullHoldMs(e.valueMs, DEFAULT_HOLD_RULES) - play.offsetMs;
+    const needed = fullHoldMs(e.valueMs, DEFAULT_HOLD_RULES) - e.offsetMs;
     const wrongHold = (e.heldMs >= needed + 1 && timing.hold !== 100) || (e.heldMs < needed - 1 && timing.hold === 100);
     if (timing.hold !== undefined && wrongHold) out.push({ step: e.step, detail: `note ${i} held ${e.heldMs.toFixed(0)} of ${e.valueMs.toFixed(0)} ms judged hold ${timing.hold}` });
   }

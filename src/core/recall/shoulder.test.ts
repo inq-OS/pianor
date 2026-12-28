@@ -15,11 +15,13 @@ function answer(run: ShoulderRun): void {
 
 describe('Kiur asks on the shoulder (ft_1_46)', () => {
   it('ft_1_46.AC1 ft_1_46.AC4 he comes on the day\'s first room visit with due cards, never while something else is on', () => {
-    expect(kiurComes({ firstVisitToday: true, due: 2, busy: false })).toBe(true);
-    expect(kiurComes({ firstVisitToday: false, due: 2, busy: false })).toBe(false);
-    expect(kiurComes({ firstVisitToday: true, due: 0, busy: false })).toBe(false);
+    expect(kiurComes({ firstVisitToday: true, askedToday: false, due: 2, busy: false })).toBe(true);
+    expect(kiurComes({ firstVisitToday: false, askedToday: false, due: 2, busy: false })).toBe(false);
+    expect(kiurComes({ firstVisitToday: true, askedToday: false, due: 0, busy: false })).toBe(false);
+    // the game started again the same day: its first visit is not the day's
+    expect(kiurComes({ firstVisitToday: true, askedToday: true, due: 2, busy: false })).toBe(false);
     // a tug, a teaching, a check-up or a test (the room's talk, the intro) keeps him away
-    expect(kiurComes({ firstVisitToday: true, due: 2, busy: true })).toBe(false);
+    expect(kiurComes({ firstVisitToday: true, askedToday: false, due: 2, busy: true })).toBe(false);
   });
 
   it('ft_1_46.AC4 once more in a scene: with cards still due, never a second time that day, never while something else is on', () => {

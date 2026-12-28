@@ -72,7 +72,7 @@ How:
 
 Corollaries:
 - When Kiur plays, he plays every note right and in time. He never fumbles, guesses or is surprised by music.
-- His play is never a struggle: his lines never say he tried hard, was lucky or was surprised. A tug with him is still decided only by what the student played (AX-2.1), never rigged either way.
+- His play is never a struggle: his lines never say he tried hard, was lucky or was surprised. An exchange with him is still decided only by what the student played (AX-2.1), never rigged either way.
 - He never shows his mastery in full: no solos or display pieces, and he never boasts. A rare small sign of it, at most one, such as a passing remark, is enough.
 - He knows every piece, style and rule of music without having to look anything up. What he says about music is always right.
 - AX-0 still decides. His mastery serves the student's reading and playing, and is never a show that the student only watches.

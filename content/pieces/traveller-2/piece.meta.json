@@ -1,0 +1,41 @@
+{
+  "id": "traveller-2",
+  "title": "Home, Sweet Home",
+  "titles": {
+    "et": "Kodu, kallis kodu"
+  },
+  "level": 6,
+  "status": "approved",
+  "hands": [
+    "RH"
+  ],
+  "phrases": [
+    {
+      "name": "The question",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "The way home",
+      "bars": [
+        5,
+        8
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "phrase",
+    "traveller"
+  ],
+  "chords": "G C | G | D7 | G Em | G C | G | D7 | G",
+  "source": "Henry Bishop (died 1855), from the opera \"Clari\", published 1823, public domain; its first strain, moved from D to G major",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

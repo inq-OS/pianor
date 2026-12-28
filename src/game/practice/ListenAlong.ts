@@ -1,6 +1,6 @@
 import { playbackLengthMs, playbackNotes, soundingAt, type Chart, type PlaybackNote, type PlaybackOptions } from '../../core/chart';
-import type { PianoSound, SongClock } from '../../io/audio';
-import { ChartPlayer, type PlayerTimers } from '../preview/ChartPlayer';
+import type { SongClock } from '../../io/audio';
+import { ChartPlayer, type PlayerTimers, type TuneSound } from '../preview/ChartPlayer';
 
 /**
  * Kuula (listen) on the piano screen: the game plays the piece (or the section) at the player's tempo percent, and tells
@@ -14,7 +14,7 @@ export class ListenAlong {
   /** The notes lit at the last `changed`, as a key; null forces the next call to report. */
   private lit: string | null = null;
 
-  constructor(piano: PianoSound, clock: SongClock, timers?: PlayerTimers) {
+  constructor(piano: TuneSound, clock: SongClock, timers?: PlayerTimers) {
     this.player = new ChartPlayer(piano, clock, timers);
   }
 
@@ -24,13 +24,18 @@ export class ListenAlong {
 
   /**
    * Play `chart` from its first note at `percent` of its tempo, every note with `touch` when one is asked over the piece
-   * (ft_1_60.AC13); `onEnd` after its last bar (not after `stop`).
+   * (ft_1_60.AC13); `onEnd` after its last bar (not after `stop`). `fromMs`: only what sounds from there on (a new bar alone).
    */
-  start(chart: Chart, percent: number, onEnd: () => void, touch?: PlaybackOptions['touch']): void {
+  start(chart: Chart, percent: number, onEnd: () => void, touch?: PlaybackOptions['touch'], fromMs = 0): void {
     const options: PlaybackOptions = { tempoScale: percent / 100, ...(touch ? { touch } : {}) };
-    this.notes = playbackNotes(chart, options);
+    this.notes = playbackNotes(chart, options).filter((n) => n.startMs >= fromMs - 1).map((n) => ({ ...n, startMs: n.startMs - fromMs, endMs: n.endMs - fromMs, ...(n.ringMs === undefined ? {} : { ringMs: n.ringMs - fromMs }) }));
     this.lit = null;
-    this.player.start(this.notes, playbackLengthMs(chart, options), onEnd);
+    this.player.start(this.notes, playbackLengthMs(chart, options) - fromMs, onEnd);
+  }
+
+  /** Song time since the first note: negative during the lead-in, null when nothing plays. */
+  elapsedMs(): number | null {
+    return this.player.elapsedMs();
   }
 
   /** Stop at once and silence the piano, but for the key `keep` the student has just struck. */

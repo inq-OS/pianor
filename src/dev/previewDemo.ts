@@ -28,6 +28,7 @@ import { SongCatalogue } from '../game/songCatalogue';
 import { PieceCatalogue } from '../game/pieceCatalogue';
 import { CONTEXT_KEY, type GameContext } from '../game/context';
 import { PracticeScene } from '../game/PracticeScene';
+import { checkOnce } from './checkOnce';
 import {
   PREVIEW_HINTS, PREVIEW_LISTEN, PREVIEW_MARKS, PREVIEW_PRACTICE, PREVIEW_READY, PREVIEW_SHOW, PREVIEW_STATUS, PREVIEW_STOP,
   PreviewScene, type PreviewStatus,
@@ -141,7 +142,7 @@ export async function startPreview(): Promise<void> {
     }
   };
 
-  const analyse = (e: Entry): PieceCheck => checkPiece({ styles: contentStyles, folder: e.folder, abc: e.abc, meta: e.meta, levels });
+  const analyse = checkOnce((e): PieceCheck => checkPiece({ styles: contentStyles, folder: e.folder, abc: e.abc, meta: e.meta, levels }));
   const isDirty = (e: Entry) => e.abc !== e.diskAbc || e.meta !== e.diskMeta;
   const count = (d: Diagnostic[], severity: Diagnostic['severity']) => d.filter((x) => x.severity === severity).length;
 
@@ -221,9 +222,10 @@ export async function startPreview(): Promise<void> {
     box.scrollTop = Math.max(0, (line - 4) * 16);
   };
 
-  const rowText = (e: Entry, check: PieceCheck) => {
-    const meta = check.compiled.meta;
+  const rowText = (e: Entry, check: PieceCheck | null) => {
     const mark = e.folder === null ? '~' : readStatus(e.diskMeta) === 'approved' ? 'v' : 'o';
+    if (check === null) return `${mark} ${e.folder ?? 'Scratch'}  ...`;
+    const meta = check.compiled.meta;
     const errors = count(check.diagnostics, 'error');
     const warnings = count(check.diagnostics, 'warning');
     const level = meta ? `L${meta.level}` : 'L?';
@@ -231,15 +233,39 @@ export async function startPreview(): Promise<void> {
     return `${mark} ${meta?.title ?? e.folder ?? 'Scratch'}  ${level}${hard}  ${errors}e ${warnings}w`;
   };
 
+  /** The rows of pieces not checked yet: the whole book takes a quarter of a minute, so they are filled in while the page is in use. */
+  const unchecked = new Map<Entry, HTMLButtonElement>();
+  const checked = new Set<Entry>();
+  let fillTimer: ReturnType<typeof setTimeout> | undefined;
+  const fillRow = (e: Entry, row: HTMLButtonElement) => {
+    const check = analyse(e === selected ? e : { ...e, abc: e.diskAbc, meta: e.diskMeta });
+    row.textContent = rowText(e, check);
+    row.style.color = count(check.diagnostics, 'error') > 0 ? COLORS.error : '#fff';
+    checked.add(e);
+  };
+  const fillRows = () => {
+    const until = performance.now() + 30;
+    for (const [e, row] of unchecked) {
+      if (performance.now() > until) break;
+      fillRow(e, row);
+      unchecked.delete(e);
+    }
+    fillTimer = unchecked.size > 0 ? setTimeout(fillRows, 10) : undefined;
+  };
+
   const renderList = () => {
     list.replaceChildren();
+    unchecked.clear();
+    clearTimeout(fillTimer);
     for (const e of entries) {
-      const check = analyse({ ...e, abc: e === selected ? e.abc : e.diskAbc, meta: e === selected ? e.meta : e.diskMeta });
-      const row = Object.assign(el('button', `${BUTTON_CSS};display:block;width:100%;text-align:left;margin:2px 0;${e === selected ? 'background:#3b3b63;' : ''}${count(check.diagnostics, 'error') > 0 ? `color:${COLORS.error};` : ''}`, rowText(e, check)), { type: 'button' });
+      const row = Object.assign(el('button', `${BUTTON_CSS};display:block;width:100%;text-align:left;margin:2px 0;${e === selected ? 'background:#3b3b63;' : ''}`, rowText(e, null)), { type: 'button' });
+      if (e === selected || checked.has(e)) fillRow(e, row);
+      else unchecked.set(e, row);
       row.dataset.testid = `piece-${e.folder ?? 'scratch'}`;
       row.addEventListener('click', () => select(e));
       list.append(row);
     }
+    fillTimer = setTimeout(fillRows, 10);
   };
 
   const renderApproval = (check: PieceCheck) => {

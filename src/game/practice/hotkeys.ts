@@ -6,13 +6,14 @@
  * Keys are physical (`KeyboardEvent.code`). The computer-keyboard piano (`QWERTY_OFFSETS`) is always listening and uses most
  * letters, R among them (F4 one octave down), so R as a plain key must stay a note: the section key is Shift+R. A, F and K are
  * not piano keys and work plain. The click is Shift+M for the same reason (M is a piano key). Its speed is Shift+= (the "+" key) and
- * Shift+-: the plain +/- keys are no piano keys, but they would read as the tempo percent buttons, which are marked + and - too.
+ * Shift+-: the plain +/- keys are no piano keys, but they would read as the tempo percent's, whose bar has a + and a - too; Shift+T opens that bar.
  * The space bar starts the play over from the first bar (`reset`); it has no button (the clean-screen rule).
  */
 
+import { barsNumbered } from '../../core/chart/shortBars';
 import { t, type StringKey } from '../../core/text/strings';
 
-export type HotkeyAction = 'section' | 'noteNames' | 'fingers' | 'click' | 'clickFaster' | 'clickSlower' | 'reset' | 'focus';
+export type HotkeyAction = 'section' | 'noteNames' | 'fingers' | 'click' | 'clickFaster' | 'clickSlower' | 'reset' | 'focus' | 'versions' | 'tempo';
 
 /** Key code and the letter shown in brackets, by action. */
 export const HOTKEYS: Readonly<Record<HotkeyAction, { code: string; letter: string; shift?: boolean; name?: StringKey }>> = {
@@ -26,12 +27,11 @@ export const HOTKEYS: Readonly<Record<HotkeyAction, { code: string; letter: stri
   reset: { code: 'Space', letter: 'Space', name: 'key.space' },
   /** The staff alone on the screen, and back (ft_0_09 rule 1); K is no piano key. */
   focus: { code: 'KeyK', letter: 'K' },
+  /** The versions of the song, opened and closed (ft_1_80 rule 4); V alone is a piano key. */
+  versions: { code: 'KeyV', letter: 'Shift+V', shift: true },
+  /** The tempo's bar, opened and closed (ft_1_20.AC33); T alone is a piano key. */
+  tempo: { code: 'KeyT', letter: 'Shift+T', shift: true },
 };
-
-/** Whether a key starts the play over from the first bar (practice): the space bar, plain. */
-export function isResetKey(e: Pick<KeyboardEvent, 'code' | 'shiftKey' | 'ctrlKey' | 'metaKey' | 'altKey'>): boolean {
-  return actionForCode(e.code, e.shiftKey) === 'reset' && !e.ctrlKey && !e.metaKey && !e.altKey;
-}
 
 /** The action a key code triggers, or null. */
 export function actionForCode(code: string, shift = false): HotkeyAction | null {
@@ -45,11 +45,6 @@ export function actionForCode(code: string, shift = false): HotkeyAction | null 
 export function hotkeyLabel(label: string, action: HotkeyAction): string {
   const { letter, name } = HOTKEYS[action];
   return t('practice.hotkey', { label, key: name ? t(name) : letter });
-}
-
-/** The first candidate (longest first) that is at most `room` art pixels wide in a button, `measure` being the text width; the last one if none fits. */
-export function firstFitting(candidates: readonly string[], room: number, measure: (text: string) => number, padding = 10): string {
-  return candidates.find((c) => measure(c) + padding <= room) ?? candidates[candidates.length - 1]!;
 }
 
 /** The digit a key code stands for (top row or number pad), or null. */
@@ -88,15 +83,17 @@ export interface ChordContext {
   barCount: number;
   /** A section is being practised (so R goes back to the whole piece). */
   inSection: boolean;
-  /** The piece's first printed bar number: 0 when it starts with a pick-up, else 1 (the default; core_09.AC25). */
-  firstPrinted?: 0 | 1;
+  /** The piece's printed bar numbers (`printedNumbers`; core_09.AC25); without them its bars count from 1. */
+  numbers?: readonly number[];
 }
 
 /** The printed numbers a player can type: from the first bar's (0 for a pick-up) to the last bar's. */
 export function typedBarRange(ctx: ChordContext): { first: number; last: number } {
-  const first = ctx.firstPrinted ?? 1;
-  return { first, last: ctx.barCount - 1 + first };
+  const numbers = numbersIn(ctx);
+  return { first: numbers[0]!, last: numbers.at(-1)! };
 }
+
+const numbersIn = (ctx: ChordContext): readonly number[] => ctx.numbers ?? Array.from({ length: ctx.barCount }, (_, i) => i + 1);
 
 export interface ChordStep {
   chord: Chord;
@@ -112,10 +109,9 @@ function commit(chord: Extract<Chord, { phase: 'first' | 'last' }>, ctx: ChordCo
   const n = Number(chord.digits);
   const range = typedBarRange(ctx);
   if (n < range.first || n > range.last) return { chord: { ...chord, digits: '' }, effect: { kind: 'rejected' } };
-  if (chord.phase === 'first') return { chord: { phase: 'last', first: n - range.first, digits: '' }, effect: { kind: 'first-picked' } };
-  const a = chord.first;
-  const b = n - range.first;
-  return { chord: IDLE, effect: { kind: 'section', first: Math.min(a, b), last: Math.max(a, b) } };
+  if (chord.phase === 'first') return { chord: { phase: 'last', first: numbersIn(ctx).indexOf(n), digits: '' }, effect: { kind: 'first-picked' } };
+  const numbers = numbersIn(ctx), first = numbers[chord.first]!;
+  return { chord: IDLE, effect: { kind: 'section', ...barsNumbered(numbers, Math.min(first, n), Math.max(first, n))! } };
 }
 
 /**

@@ -145,12 +145,16 @@ function way(moments: readonly Moment[], scale: readonly number[], request: Seco
   const places: Place[] = [];
   for (const [on, { at, tune }] of moments.entries()) {
     if (at < from) continue;
+    // what each note so far costs when it is held till now is the same wherever the line goes next
+    const held = places.flatMap((before) => {
+      const last = moments[before.on]!, time = at - last.at;
+      const so = time < every ? Infinity : before.cost + cost(before.midi, last, at, request);
+      return so < Infinity ? [{ before, last, time, so }] : [];
+    });
     for (const midi of scale) {
       let best: Place | null = { on, midi, cost: waiting(at - from), from: null };
-      for (const before of places) {
-        const last = moments[before.on]!, time = at - last.at;
-        if (time < every) continue;
-        const all = before.cost + cost(before.midi, last, at, request) + going(before.midi, midi, last.tune, tune) + (before.from?.midi === midi ? SECOND_RULES.back : 0) + waiting(time);
+      for (const { before, last, time, so } of held) {
+        const all = so + going(before.midi, midi, last.tune, tune) + (before.from?.midi === midi ? SECOND_RULES.back : 0) + waiting(time);
         if (all < best.cost) best = { on, midi, cost: all, from: before };
       }
       places.push(best);

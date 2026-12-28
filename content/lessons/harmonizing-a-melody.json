@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 2,
+  "id": "harmonizing-a-melody",
+  "version": 1,
+  "topic": "H12",
+  "needs": ["E6", "H2"],
+  "encompasses": [{"from": "H12", "to": "H2", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [48, 52, 55, 72, 74, 76, 79, 50, 55, 59, 74, 72, 71, 74], "marks": [{"from": 0, "to": 2, "kind": "one"}, {"from": 7, "to": 9, "kind": "five"}], "names": "C3 E3 G3 C5 D5 E5 G5 D3 G3 B3 D5 C5 B4 D5", "chords": [4, 1, 1, 1, 4, 1, 1, 1]}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.harmonize.pitfall"},
+      {"type": "staff", "notes": [48, 53, 57, 69, 67, 65, 69], "marks": [{"from": 0, "to": 2, "kind": "four"}], "names": "C3 F3 A3 A4 G4 F4 A4", "chords": [4, 1, 1, 1]},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "id": "five", "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.harmonize.five"},
+      {"type": "staff", "notes": [50, 55, 59, 71, 72, 74, 79], "marks": [{"from": 0, "to": 2, "kind": "five"}], "names": "D3 G3 B3 B4 C5 D5 G5", "chords": [4, 1, 1, 1]},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "harmonize"}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [48, 52, 55, 64, 67, 48, 53, 57, 69, 65, 50, 55, 59, 74, 71, 48, 52, 55, 72], "marks": [], "names": "C3 E3 G3 E4 G4 C3 F3 A3 A4 F4 D3 G3 B3 D5 B4 C3 E3 G3 C5", "chords": [4, 1, 4, 1, 4, 1, 4]},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "harmonize"}, "count": 8}
+    ] }
+  ]
+}

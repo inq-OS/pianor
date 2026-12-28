@@ -27,6 +27,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - uses: ./.github/actions/paintings
       - name: Remember the browser between runs
         uses: actions/cache@v6
         with:

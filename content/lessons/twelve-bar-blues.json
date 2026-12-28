@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 2,
+  "id": "twelve-bar-blues",
+  "version": 1,
+  "topic": "H6",
+  "needs": ["H2", "G3", "C8"],
+  "encompasses": [{"from": "H6", "to": "H2", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [60, 64, 67, 60, 64, 67, 60, 64, 67, 60, 64, 67, 65, 69, 72, 65, 69, 72, 60, 64, 67, 60, 64, 67, 67, 71, 74, 65, 69, 72, 60, 64, 67, 60, 64, 67], "marks": [{"from": 0, "to": 2, "kind": "one"}, {"from": 3, "to": 5, "kind": "one"}, {"from": 6, "to": 8, "kind": "one"}, {"from": 9, "to": 11, "kind": "one"}, {"from": 12, "to": 14, "kind": "four"}, {"from": 15, "to": 17, "kind": "four"}, {"from": 18, "to": 20, "kind": "one"}, {"from": 21, "to": 23, "kind": "one"}, {"from": 24, "to": 26, "kind": "five"}, {"from": 27, "to": 29, "kind": "four"}, {"from": 30, "to": 32, "kind": "one"}, {"from": 33, "to": 35, "kind": "one"}], "names": "C4 E4 G4 C4 E4 G4 C4 E4 G4 C4 E4 G4 F4 A4 C5 F4 A4 C5 C4 E4 G4 C4 E4 G4 G4 B4 D5 F4 A4 C5 C4 E4 G4 C4 E4 G4", "chords": [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3], "measure": "whole", "firstBar": 1}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.twelve.middle"},
+      {"type": "staff", "notes": [67, 71, 74, 60, 64, 67, 60, 64, 67, 67, 71, 74], "marks": [{"from": 0, "to": 2, "kind": "one"}, {"from": 3, "to": 5, "kind": "four"}, {"from": 6, "to": 8, "kind": "four"}, {"from": 9, "to": 11, "kind": "one"}], "names": "G4 B4 D5 C4 E4 G4 C4 E4 G4 G4 B4 D5", "chords": [3, 3, 3, 3], "fifths": 1, "measure": "whole", "firstBar": 4},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "id": "last", "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.twelve.last"},
+      {"type": "staff", "notes": [72, 76, 79, 70, 74, 77, 65, 69, 72, 65, 69, 72], "marks": [{"from": 0, "to": 2, "kind": "five"}, {"from": 3, "to": 5, "kind": "four"}, {"from": 6, "to": 8, "kind": "one"}, {"from": 9, "to": 11, "kind": "one"}], "names": "C5 E5 G5 Bb4 D5 F5 F4 A4 C5 F4 A4 C5", "chords": [3, 3, 3, 3], "fifths": -1, "measure": "whole", "firstBar": 9},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "blues"}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [60, 64, 67, 60, 64, 67, 60, 64, 67, 60, 64, 67, 60, 65, 69, 60, 65, 69, 60, 64, 67, 60, 64, 67, 62, 67, 71, 60, 65, 69, 60, 64, 67, 60, 64, 67], "marks": [{"from": 0, "to": 2, "kind": "one"}, {"from": 3, "to": 5, "kind": "one"}, {"from": 6, "to": 8, "kind": "one"}, {"from": 9, "to": 11, "kind": "one"}, {"from": 12, "to": 14, "kind": "four"}, {"from": 15, "to": 17, "kind": "four"}, {"from": 18, "to": 20, "kind": "one"}, {"from": 21, "to": 23, "kind": "one"}, {"from": 24, "to": 26, "kind": "five"}, {"from": 27, "to": 29, "kind": "four"}, {"from": 30, "to": 32, "kind": "one"}, {"from": 33, "to": 35, "kind": "one"}], "names": "C4 E4 G4 C4 E4 G4 C4 E4 G4 C4 E4 G4 C4 F4 A4 C4 F4 A4 C4 E4 G4 C4 E4 G4 D4 G4 B4 C4 F4 A4 C4 E4 G4 C4 E4 G4", "chords": [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3], "measure": "whole", "firstBar": 1},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "blues"}, "count": 8}
+    ] }
+  ]
+}

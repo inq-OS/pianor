@@ -158,6 +158,10 @@ input[type='search'] { width: 100%; min-height: 44px; padding: 6px 10px; border:
 .now .words { font-size: 19px; font-weight: bold; margin: 0; }
 .now.live { border-color: var(--green-ink); box-shadow: 0 0 0 2px var(--green-ink); }
 .now.live > .what { color: var(--green-ink); font-weight: bold; }
+/* the lesson being taught (ft_1_43 rule 7): this step's notes large, to read from the phone on the piano; the next step's small */
+.teaching .teacherNote { font-size: 21px; line-height: 1.35; margin: 6px 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.teaching .thenStep { margin-top: 10px; padding-top: 6px; border-top: 1px solid var(--ink-soft); color: var(--ink-soft); }
+.teaching .thenStep .teacherNote { font-size: 16px; margin: 2px 0; }
 .card .head { display: flex; align-items: center; gap: 8px; }
 .card .head h2 { flex: 1; margin: 0; }
 .card > h2:first-child { margin-top: 0; }

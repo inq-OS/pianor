@@ -1,5 +1,5 @@
 import type { Chart } from '../core/chart';
-import { layoutStaff } from '../core/layout/staff';
+import { staffDraws } from '../core/layout/drawable';
 
 /** A piece the game can offer. */
 export interface Piece {
@@ -41,9 +41,6 @@ export const byPlace = (a: Piece, b: Piece): number =>
   a.unlockLevel - b.unlockLevel || Number(isStudy(a)) - Number(isStudy(b))
   || a.level - b.level || a.chart.title.localeCompare(b.chart.title, undefined, { numeric: true });
 
-/** The screen size the drawability check lays a chart out for (it only asks whether the layout throws). */
-const REFERENCE_VIEWPORT = { width: 1280, height: 720 } as const;
-
 /** Charts already checked: a chart is never changed in place, so its answer stays true. */
 const drawableCache = new WeakMap<Chart, boolean>();
 
@@ -51,15 +48,14 @@ const drawableCache = new WeakMap<Chart, boolean>();
 export function drawable(chart: Chart): boolean {
   const known = drawableCache.get(chart);
   if (known !== undefined) return known;
-  let ok: boolean;
-  try {
-    layoutStaff(chart, { viewport: REFERENCE_VIEWPORT });
-    ok = true;
-  } catch {
-    ok = false;
-  }
+  const ok = staffDraws(chart);
   drawableCache.set(chart, ok);
   return ok;
+}
+
+/** Takes the build's answer for a bundled chart (`tools/vite-pieces.ts`), so the game does not lay it out again to ask. */
+export function setDrawable(chart: Chart, ok: boolean): void {
+  drawableCache.set(chart, ok);
 }
 
 /**
@@ -76,7 +72,7 @@ export function offeredPieces(candidates: readonly Piece[], showDrafts: boolean)
 }
 
 /**
- * The pieces a player sees in the menu and can play in a tug: `pieces` without the ones turned off (`hidden` holds their ids,
+ * The pieces a player sees in the menu and can play in an exchange: `pieces` without the ones turned off (`hidden` holds their ids,
  * and ids of pieces that no longer exist are ignored). The list screen still shows every piece, so one can be turned on again.
  */
 export function piecesThatAreOn(pieces: readonly Piece[], hidden: readonly string[]): Piece[] {
@@ -99,16 +95,33 @@ export const BOOKMARKS: readonly Bookmark[] = ['all', ...PIECE_GROUPS];
 /** The bookmarks a superuser sees: the drafts last, under the others. */
 export const SUPERUSER_BOOKMARKS: readonly Bookmark[] = [...BOOKMARKS, 'drafts'];
 
-/** The composers of `pieces`, each once, by surname (the last word of the name) and then by the whole name (ft_1_12.AC15). */
+/** The bookmarks of the piece book's left page: the drafts too, or not. */
+export const bookmarksFor = (drafts: boolean): readonly Bookmark[] => (drafts ? SUPERUSER_BOOKMARKS : BOOKMARKS);
+
+/** A composer's surname: the last word of the name, with the number of a namesake ("Strauss II"). */
+export function surnameOf(name: string): string {
+  return /\S+(?: [IVX]+)?$/.exec(name)?.[0] ?? name;
+}
+
+/** The composers of `pieces`, each once, by surname (`surnameOf`) and then by the whole name (ft_1_12.AC15). */
 export function composersOf(pieces: readonly Piece[]): string[] {
-  const surname = (name: string) => name.split(' ').at(-1) ?? name;
   const names = [...new Set(pieces.flatMap((p) => (p.composer === undefined ? [] : [p.composer])))];
-  return names.sort((a, b) => surname(a).localeCompare(surname(b)) || a.localeCompare(b));
+  return names.sort((a, b) => surnameOf(a).localeCompare(surnameOf(b)) || a.localeCompare(b));
 }
 
 /** The pieces of one composer, or every piece when `composer` is null (the book's composer filter, ft_1_12.AC15). */
 export function piecesByComposer(pieces: readonly Piece[], composer: string | null): Piece[] {
   return composer === null ? [...pieces] : pieces.filter((p) => p.composer === composer);
+}
+
+/** The ids of `styles` (the closed list, in its order) that some piece of `pieces` has: the choices of the book's style filter (core_05.AC6). */
+export function stylesIn(pieces: readonly Pick<Piece, 'styles'>[], styles: readonly string[]): string[] {
+  return styles.filter((id) => pieces.some((p) => p.styles?.includes(id)));
+}
+
+/** The pieces of one style (a piece may have several), or every piece when `style` is null (core_05.AC6). */
+export function piecesByStyle(pieces: readonly Piece[], style: string | null): Piece[] {
+  return style === null ? [...pieces] : pieces.filter((p) => p.styles?.includes(style));
 }
 
 /** The pieces the book shows at a bookmark: every piece at `all`, else the pieces in that group (a piece may be in two). */

@@ -1,4 +1,4 @@
-// Covers ft_1_30.AC11 (a part's own five keys) and ft_1_30.AC12 (which numbers are written).
+// Covers ft_1_30.AC11 (a part's own five keys), ft_1_30.AC12 (which numbers are written) and ft_1_30.AC15 (returning bars).
 import { describe, expect, it } from 'vitest';
 import { chartFromAbc } from '../../../tests/helpers/charts';
 import type { Chart } from '../chart';
@@ -141,5 +141,12 @@ describe('a hand set down anew (ft_1_30.AC14)', () => {
     const chart = chartFromAbc('!5!G G G G | G C _E G | !5!F F F F | F !1!_B, D F |]');
     const phrases = [{ name: 'a', startBar: 0, endBar: 1 }, { name: 'b', startBar: 2, endBar: 3 }];
     expect(fingersOf({ ...chart, phrases })).toEqual([5, 5, 5, 5, 5, 1, 3, 5, 5, 5, 5, 5, 5, 1, 3, 5]);
+  });
+});
+
+describe('a bar that comes back in a piece (ft_1_30.AC15)', () => {
+  it('is planned with the fingers it had, though the bars around it pull the hand elsewhere', () => {
+    const read = fingersOf(chartFromAbc('G A c d | F D D C | G A c d | C C C C |]', { hands: ['RH'] }));
+    expect(read.slice(8, 12)).toEqual(read.slice(0, 4));
   });
 });

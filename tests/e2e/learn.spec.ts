@@ -1,7 +1,7 @@
-// Covers ft_1_32.AC4, ft_1_32.AC5, ft_1_32.AC6, ft_1_32.AC11, ft_1_32.AC12, ft_1_32.AC13, ft_1_32.AC14, ft_1_32.AC16, ft_1_32.AC17, ft_1_32.AC18, ft_1_32.AC22, ft_1_32.AC23, ft_1_32.AC28, ft_1_32.AC30.
+// Covers ft_1_32.AC4, ft_1_32.AC5, ft_1_32.AC6, ft_1_32.AC11, ft_1_32.AC12, ft_1_32.AC13, ft_1_32.AC14, ft_1_32.AC16, ft_1_32.AC17, ft_1_32.AC18, ft_1_32.AC22, ft_1_32.AC23, ft_1_32.AC28, ft_1_32.AC30, ft_1_32.AC32, ft_1_32.AC33.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { activeScenes, clickButton, clickToolbar, expectNoErrors, sceneTexts, isPieceLabel, menuLabels, letGameRun, menuButton, openGame, openPiece, pieceXp, playWithKeys, playWithVirtualPiano, sceneButton, showMenuPageWith, waitForScene } from './helpers';
+import { activeScenes, answerInRoom, clickButton, clickToolbar, expectNoErrors, isPieceLabel, letGameRun, menuButton, menuLabels, openGame, openPiece, pieceXp, playWithKeys, playWithVirtualPiano, sceneButton, sceneTexts, showMenuPageWith, trainerState, waitForScene, wonPrize } from './helpers';
 
 /** The bars the practice screen shows now (0-based, of the whole piece), and the notes to play in them in order. */
 async function shown(page: Page): Promise<{ bars: number; first: number; midis: number[] }> {
@@ -16,6 +16,8 @@ async function shown(page: Page): Promise<{ bars: number; first: number; midis: 
   });
 }
 
+/** Why the run on the staff is asked again, as its sign shows it (ft_1_32 rule 22). */
+const againOf = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { playSession: { staffView: { againShown: string | null } | null } }).playSession.staffView?.againShown ?? null);
 const progress = (page: Page) => page.evaluate(() => window.__game.registry.get('context').profiles.learnProgressOf('little-steps') as { step: number; misses: number; unsteady?: number; wholeStreak: number });
 /** The next learning run has started (the scene restarted after a run that ended), with nothing said between them. */
 const nextRunStarted = (page: Page) => page.evaluate(() => {
@@ -40,8 +42,11 @@ async function askKiur(page: Page): Promise<void> {
   });
   await waitForScene(page, 'profile');
   await expect.poll(() => sceneButton(page, 'profile', 'Kiur')).toBeGreaterThanOrEqual(0);
-  await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Kiur'));
-  await expect.poll(() => sceneButton(page, 'profile', 'Learn')).toBeGreaterThanOrEqual(0);
+  // he may fly to another perch, or begin to speak, between the look and the press: then he is pressed again, as a student would
+  await expect(async () => {
+    if ((await sceneButton(page, 'profile', 'Learn')) < 0) await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Kiur'));
+    await expect.poll(() => sceneButton(page, 'profile', 'Learn'), { timeout: 2_000 }).toBeGreaterThanOrEqual(0);
+  }).toPass({ timeout: 20_000 });
 }
 
 /** A piece opened to be learned bar by bar: Kiur pressed in the room, Learn, and the piece picked in the book (ft_1_32 rule 14). */
@@ -69,7 +74,7 @@ test('ft_1_32.AC13 the piano is a sandbox: a piece picked there plays in full wi
   expectNoErrors(errors);
 });
 
-test('the piece book opened by Kiur\'s Learn or Tug says over it which one it is for, and the piano\'s book does not', async ({ page }) => {
+test('the piece book opened by Kiur\'s Learn or Take turns says over it which one it is for, and the piano\'s book does not', async ({ page }) => {
   const errors = await openGame(page, '?device=virtual&learn=1');
   expect(await sceneTexts(page, 'menu')).not.toEqual(expect.arrayContaining([expect.stringMatching(/Kiur/)]));
   await askKiur(page);
@@ -77,22 +82,22 @@ test('the piece book opened by Kiur\'s Learn or Tug says over it which one it is
   await waitForScene(page, 'menu');
   expect(await sceneTexts(page, 'menu')).toContain('Learn with Kiur');
   await askKiur(page);
-  await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Tug'));
+  await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Take turns'));
   await waitForScene(page, 'menu');
-  expect(await sceneTexts(page, 'menu')).toContain('Tug with Kiur');
+  expect(await sceneTexts(page, 'menu')).toContain('Take turns with Kiur');
   expectNoErrors(errors);
 });
 
-test('ft_1_32.AC14 Kiur\'s Tug lists only the learned pieces, and his tug opens on one picked', async ({ page }) => {
+test('ft_1_32.AC14 ft_1_21.AC14 Kiur\'s Take turns lists only the learned pieces, and he asks about the one picked, two answers winning', async ({ page }) => {
   const errors = await openGame(page, '?device=virtual&learn=1');
-  const tugBook = async () => {
+  const askBook = async () => {
     await askKiur(page);
-    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Tug'));
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Take turns'));
     await waitForScene(page, 'menu');
     return (await menuLabels(page)).filter(isPieceLabel);
   };
   // nothing learned yet: the book lists no piece, and Kiur's Learn picture opens his Learn book from there
-  expect(await tugBook()).toEqual([]);
+  expect(await askBook()).toEqual([]);
   await clickButton(page, 'menu', await sceneButton(page, 'menu', 'Learn'));
   await expect.poll(async () => (await menuLabels(page)).filter(isPieceLabel)).toContain('Little Steps');
   expect(await page.evaluate(() => (window.__game.scene.getScene('menu') as unknown as { forKiur: string | null }).forKiur)).toBe('learn');
@@ -100,10 +105,28 @@ test('ft_1_32.AC14 Kiur\'s Tug lists only the learned pieces, and his tug opens 
   await page.evaluate(() => window.__game.registry.get('context').profiles.saveLearnProgress('little-steps', {
     step: 999, wholeStreak: 0, recall: false, confirm: false, misses: 0, medals: [], lastDay: '1998-11-21', stepBars: 1, handsApart: true,
   }));
-  expect(await tugBook()).toEqual(['Little Steps']);
+  expect(await askBook()).toEqual(['Little Steps']);
   await clickButton(page, 'menu', await showMenuPageWith(page, 'Little Steps'));
   await waitForScene(page, 'profile');
-  await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { tug: unknown }).tug !== null)).toBe(true);
+  for (let asked = 0; asked < 2; asked++) await answerInRoom(page, asked);
+  await expect.poll(async () => (await trainerState(page))?.done).toBe('won');
+  await letGameRun(page, 3, 50);
+  await page.screenshot({ path: 'test-results/kiur-turns-won.png' });
+  await expect.poll(async () => { await page.keyboard.press('Space'); return trainerState(page); }, { intervals: [1000] }).toBeNull();
+  // a game about one piece is practice: its bars are kept as played, and nothing is won
+  const kept = () => page.evaluate(async () => {
+    const { profiles } = window.__game.registry.get('context');
+    const world = (await profiles.worldOf(profiles.profile.id)) as { items: string[] };
+    return { exchanges: (profiles.profile.exchanges ?? []) as unknown[], items: world.items, played: (profiles.profile.practice.bars as { pieceId: string }[]).some((b) => b.pieceId === 'little-steps') };
+  });
+  await expect.poll(kept).toEqual({ exchanges: [], items: [], played: true });
+  // the teacher asks once (ft_1_31): lost to her, it ends by itself with no press, so the intro goes on
+  await page.evaluate(() => {
+    const scene = window.__game.scene.getScene('profile') as unknown as { openTrainer(ask: object, over: () => void): boolean };
+    scene.openTrainer({ who: 'teacher', chart: window.__game.registry.get('context').pieces.find('little-steps').chart, head: { x: 100, y: 40 } }, () => undefined);
+  });
+  for (let asked = 0; asked < 2; asked++) await answerInRoom(page, asked, 2);
+  await expect.poll(() => trainerState(page), { timeout: 15_000 }).toBeNull();
   expectNoErrors(errors);
 });
 
@@ -128,7 +151,8 @@ test('ft_1_32.AC23 ft_1_32.AC28 a new piece is learned bar by bar with nothing s
   // the same mistake again: the note it was for gets a mistake marker (ft_1_32.AC5, at the 2nd miss by default)
   await playWithKeys(page, [wrong]);
   await expect.poll(() => progress(page), { timeout: 10_000 }).toMatchObject({ misses: 2 });
-  await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { playSession: { staffView: { markersShown: number } } }).playSession.staffView.markersShown), { timeout: 10_000 }).toBeGreaterThanOrEqual(1);
+  const rings = () => page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { playSession: { staffView: { markersShown: number } } }).playSession.staffView.markersShown);
+  await expect.poll(rings, { timeout: 10_000 }).toBeGreaterThanOrEqual(1);
 
   // missed twice in a row, the note is looped with the one it lands on, framed with the clean laps to make (ft_1_32.AC28)
   await expect.poll(() => loopOf(page), { timeout: 10_000 }).toEqual({ kind: 'loop', clean: 0, marks: ['↻ _ _'] });
@@ -141,6 +165,7 @@ test('ft_1_32.AC23 ft_1_32.AC28 a new piece is learned bar by bar with nothing s
   expect(await playedShown()).toBe(true); // a wrong key in a lap stays too, and the lap starts again
   await playWithKeys(page, lap.slice(0, 1));
   expect(await playedShown()).toBe(false); // the first right key takes the wrong one away
+  await expect.poll(rings).toBe(0); // and the ring of the note just played right (ft_1_32 rule 6)
   await playWithKeys(page, lap.slice(1));
   await expect.poll(() => loopOf(page), { timeout: 10_000 }).toEqual({ kind: 'loop', clean: 1, marks: ['↻ ✓ _'] });
   await expect.poll(() => nextRunStarted(page), { timeout: 10_000 }).toBe(true);
@@ -211,7 +236,7 @@ test('ft_1_32.AC13 a character\'s piece picked at the piano goes back to the pia
   expectNoErrors(errors);
 });
 
-test('ft_1_32.AC11 a run that speeds up beyond the baseline tempo is stopped and asked again', async ({ page }) => {
+test('ft_1_32.AC11 ft_1_32.AC32 a run that speeds up beyond the baseline tempo is stopped and asked again with its sign, gone at the next right key', async ({ page }) => {
   const errors = await openGame(page, '?device=virtual&learn=1');
   // a piece begun earlier, whose confirmation play measured a slow 40 BPM
   await page.evaluate(() => window.__game.registry.get('context').profiles.saveLearnProgress('little-steps', {
@@ -224,6 +249,9 @@ test('ft_1_32.AC11 a run that speeds up beyond the baseline tempo is stopped and
   expect(await kiurSays(page)).toBe('');
   expect(await shown(page)).toMatchObject({ bars: 1, first: 0 });
   expect(await progress(page)).toMatchObject({ step: 0, misses: 0, unsteady: 1 }); // nothing lost, asked again
+  await expect.poll(() => againOf(page)).toBe('rushed');
+  await playWithKeys(page, (await shown(page)).midis.slice(0, 1));
+  await expect.poll(() => againOf(page)).toBeNull();
   expectNoErrors(errors);
 });
 
@@ -333,7 +361,7 @@ test('ft_1_32.AC17 the live tempo is off by default; turned on in the settings, 
   expectNoErrors(errors);
 });
 
-test('ft_1_32.AC15 ft_1_32.AC22 a piece learned keeps its reward until a key, its clef grown to twice its size, then the book opens and the clef drops onto the card of the piece', async ({ page }) => {
+test('ft_1_32.AC15 ft_1_32.AC22 a piece learned keeps its reward until a key, its clef grown in the middle of the sheet with the sign that a key goes on, then the book opens and the clef drops onto the card of the piece', async ({ page }) => {
   const errors = await openGame(page, '?device=virtual&learn=1');
   await learnPiece(page, 'Little Steps');
   const [steps, runs] = await page.evaluate(() => {
@@ -370,14 +398,19 @@ test('ft_1_32.AC15 ft_1_32.AC22 a piece learned keeps its reward until a key, it
   await page.waitForTimeout(3000);
   expect(await activeScenes(page)).toContain('practice');
   expect(await kiurSays(page)).toBe(''); // the grown clef is the message
-  // the clef has lifted off the prize column and grown to twice its size where it stood
-  expect(await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { playSession: { clef: { scale: number } | null } }).playSession.clef?.scale)).toBe(2);
-  // in a window of another size it moves with the prize column, and back
-  const clefAt = () => page.evaluate(() => {
-    const clef = (window.__game.scene.getScene('practice') as unknown as { playSession: { clef: { x: number; y: number; scale: number } } }).playSession.clef;
-    return { x: Math.round(clef.x), y: Math.round(clef.y), scale: clef.scale };
-  });
-  const before = await clefAt();
+  // the clef has lifted off the prize column and grown in the middle of the sheet, clear of the bar above, and a sign says a key goes on
+  expect(await wonPrize(page)).toMatchObject({ still: true, onSheet: true, goOn: true });
+  const before = (await wonPrize(page))!.at;
+  expect(before.scale).toBeGreaterThan(2);
+  // the screen drawn again: the prize stands where it stood at once, it does not start over from the column
+  expect(await page.evaluate(() => {
+    const scene = window.__game.scene.getScene('practice') as unknown as { redraw: () => void; playSession: { clef: { x: number; scale: number } } };
+    scene.redraw();
+    const { x, scale } = scene.playSession.clef;
+    return { x: Math.round(x), scale: Math.round(scale * 100) / 100 };
+  })).toEqual({ x: before.x, scale: before.scale });
+  // in a window of another size it moves with the sheet, and back
+  const clefAt = async () => (await wonPrize(page))!.at;
   const view = page.viewportSize()!;
   await page.setViewportSize({ width: Math.round(view.width * 0.75), height: Math.round(view.height * 0.75) });
   await expect.poll(async () => (await clefAt()).x).toBeLessThan(before.x);
@@ -393,8 +426,27 @@ test('ft_1_32.AC15 ft_1_32.AC22 a piece learned keeps its reward until a key, it
   await expect.poll(clefs).toContain('clefFlight');
   await expect.poll(clefs, { timeout: 5_000 }).not.toContain('clefFlight');
   expect((await clefs()).filter((n) => /^clefPrize:(gold|silver|bronze)$/.test(n))).toHaveLength(1);
-  // a piece Kiur was asked to teach then goes back to the room, where Kiur waits with the tug
+  // a piece Kiur was asked to teach then goes back to the room, where Kiur waits
   await waitForScene(page, 'profile');
+  expectNoErrors(errors);
+});
+
+test('the tip of a corner picture stands over the prize column under it', async ({ page }) => {
+  const errors = await openGame(page, '?device=virtual&learn=1');
+  await learnPiece(page, 'Little Steps');
+  const depths = () => page.evaluate(() => {
+    const scene = window.__game.scene.getScene('practice') as unknown as { reportButton: { tooltipShown: string | null; tip: { parentContainer: { depth: number } }[] }; playSession: { prizes: { depth: number } } };
+    return { shown: scene.reportButton.tooltipShown !== null, over: (scene.reportButton.tip[0]?.parentContainer.depth ?? 0) > scene.playSession.prizes.depth };
+  });
+  const beetle = await page.evaluate(() => {
+    const scene = window.__game.scene.getScene('practice') as unknown as { root: { x: number; y: number; scaleX: number }; reportButton: { box: { x: number; y: number; width: number; height: number } }; scale: { width: number } };
+    const { x, y, width, height } = scene.reportButton.box, k = scene.root.scaleX, zoom = window.innerWidth / scene.scale.width;
+    return { x: (scene.root.x + (x + width / 2) * k) * zoom, y: (scene.root.y + (y + height / 2) * k) * zoom };
+  });
+  await page.mouse.move(beetle.x, beetle.y);
+  await expect.poll(depths).toEqual({ shown: true, over: true });
+  await page.mouse.move(beetle.x, beetle.y + 400);
+  await expect.poll(async () => (await depths()).shown).toBe(false);
   expectNoErrors(errors);
 });
 
@@ -474,6 +526,8 @@ test('ft_1_32.AC2 the whole piece three times: the first plays count with any mi
   expect(await progress(page)).toMatchObject({ step: steps - 1, wholeStreak: 2, misses: 1 });
   expect(await shown(page)).toMatchObject({ first: 0 });
   expect(await kiurSays(page)).toBe('');
+  // the slips over the one allowed stand by its start (rule 22)
+  expect(await againOf(page)).toBe('slips');
   // with one slip it counts, and the piece is learned; the medal pays for the two runs with slips and the uneven one before
   await playWithKeys(page, [midis[0]! + 1, ...midis]);
   await expect.poll(() => progress(page), { timeout: 10_000 }).toMatchObject({ step: steps, medals: ['bronze'] });
@@ -558,6 +612,40 @@ test('ft_1_32.AC28 the loop of a note over a bar line stands framed in a piece h
   await playWithKeys(page, loop);
   await expect.poll(async () => (await loopOf(page)).kind, { timeout: 10_000 }).toBe('step');
   await expect.poll(() => shown(page), { timeout: 10_000 }).toMatchObject({ bars: 3, first: 0 });
+  expectNoErrors(errors);
+});
+
+test('ft_1_32.AC33 a step that failed again and again with no note to blame brings its hardest bar alone, framed, and then the step again', async ({ page }) => {
+  const errors = await openGame(page, '?device=virtual&learn=1');
+  // on bars 1 to 3, four runs in a row did not count, three of them for bar 2
+  const midis = await page.evaluate(() => {
+    const { profiles, pieces } = window.__game.registry.get('context');
+    const chart = pieces.find('little-steps').chart as { bars: { startTick: number; endTick: number }[]; notes: { tick: number; midi: number }[] };
+    const day = new Date();
+    const today = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
+    void profiles.saveLearnProgress('little-steps', { step: 2, wholeStreak: 0, recall: false, confirm: false, misses: 4, medals: ['gold', 'gold'], lastDay: today, stepBars: 1, failed: { runs: 4, bars: [{ bar: 0, runs: 1 }, { bar: 1, runs: 3 }] } });
+    const of = (from: number, to: number) => chart.notes.filter((n) => n.tick >= from && n.tick < to).sort((a, b) => a.tick - b.tick).map((n) => n.midi);
+    const { startTick, endTick } = chart.bars[1]!;
+    return { before: of(0, startTick), bar: of(startTick, endTick), landing: of(endTick, Infinity)[0]! };
+  });
+  await learnPieceAsked(page, 'Little Steps');
+  await clickButton(page, 'learnResume', 0);
+  await waitForScene(page, 'practice');
+  expect((await loopOf(page)).kind).toBe('step');
+  // the fifth stops at the first note of bar 2
+  await playWithKeys(page, [...midis.before, midis.bar[0]! + 1]);
+  await expect.poll(() => loopOf(page), { timeout: 10_000 }).toEqual({ kind: 'loop', clean: 0, marks: ['↻ _ _'] });
+  await expect.poll(() => nextRunStarted(page), { timeout: 10_000 }).toBe(true);
+  const lap = [...midis.bar, midis.landing];
+  expect((await shown(page)).midis).toEqual(lap);
+  if (LOOP_SHOTS) await page.screenshot({ path: `${LOOP_SHOTS}/4-hardest-bar.png` });
+  await playWithKeys(page, lap);
+  await expect.poll(() => loopOf(page), { timeout: 10_000 }).toEqual({ kind: 'loop', clean: 1, marks: ['↻ ✓ _'] });
+  await expect.poll(() => nextRunStarted(page), { timeout: 10_000 }).toBe(true);
+  await playWithKeys(page, lap);
+  await expect.poll(async () => (await loopOf(page)).kind, { timeout: 10_000 }).toBe('step');
+  await expect.poll(() => shown(page), { timeout: 10_000 }).toMatchObject({ bars: 3, first: 0 });
+  expect(await progress(page)).toMatchObject({ step: 2, misses: 5 });
   expectNoErrors(errors);
 });
 

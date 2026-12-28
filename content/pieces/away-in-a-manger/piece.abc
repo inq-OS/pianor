@@ -1,0 +1,19 @@
+X:391
+T:Away in a Manger
+M:3/4
+L:1/8
+Q:1/4=88
+K:F
+% A cradle song: the left hand rocks from low to high and back, once in every bar.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!p!!5!c2 | c3BA2 | A3GF2 | !4!F2E2D2 | C4C2 |
+!1!C3DC2 | C2G2E2 | D2C2!2!F2 | !3!A4c2 |
+!mf!!5!c3BA2 | A3GF2 | !4!F2E2D2 | C4C2 |
+!p!!5!B3AG2 | !5!A2G2F2 | !5!G2D2E2 | F4 |]
+V:LH
+z2 | !5!F,,2!2!C,2!1!F,2 | F,,2C,2F,2 | !5!B,,2!2!F,2!1!B,2 | !5!F,,2!2!C,2!1!F,2 |
+!5!C,2!2!G,2!1!B,2 | C,2G,2B,2 | !5!F,,2!2!C,2!1!F,2 | !5!F,,2C,2F,2 |
+!5!F,,2!2!C,2!1!F,2 | F,,2C,2F,2 | !5!B,,2!2!F,2!1!B,2 | !5!F,,2!2!C,2!1!F,2 |
+!5!C,2!2!G,2!1!B,2 | !4!D,2!2!F,2!1!A,2 | !5!C,2!2!G,2!1!B,2 | !5!F,,4 |]

@@ -5,6 +5,7 @@
  * day and a plan's node is done once. Pure.
  */
 import { z } from 'zod';
+import { STYLES } from '../solo/chorus';
 import { focusId } from './focus';
 import type { SightLog, SightRecord } from './log';
 
@@ -14,6 +15,7 @@ export const taskFocusSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('piece') }),
   z.object({ kind: z.literal('rhythm') }),
   z.object({ kind: z.literal('staves') }),
+  z.object({ kind: z.literal('style'), style: z.enum(STYLES) }),
   z.object({ kind: z.literal('intervals'), widest: z.int().min(1).max(7) }),
   z.object({ kind: z.literal('key'), fifths: z.int().min(-7).max(7), chromatic: z.boolean() }),
 ]);

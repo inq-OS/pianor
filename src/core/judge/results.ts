@@ -163,7 +163,7 @@ export class ResultTracker {
   }
 
   /**
-   * A chart with no step to play (a slice of rests: a tug phrase or a learning step cut where its hand rests) is over as soon
+   * A chart with no step to play (a slice of rests: an exchange phrase or a learning step cut where its hand rests) is over as soon
    * as it starts: every bar, phrase and the piece complete at `timeMs`, once. Charts with steps return nothing here.
    */
   completeIfEmpty(timeMs: number): CompletionEvent[] {

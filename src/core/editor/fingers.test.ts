@@ -22,6 +22,12 @@ describe('AUTO fingers (ft_1_02d.AC13)', () => {
     expect(autoFingers(withNotes(scale), { fingerings: {} }).piece.notes.map((n) => n.finger)).toEqual([1, 2, 3, 1, 2, 3, 4, 5]);
   });
 
+  it('gives a bar that comes back the fingers the author wrote in the first one (ft_1_30.AC15)', () => {
+    const run = (bar: number, steps: readonly EditorNote['step'][], octave = 4, fingers: number[] = []) => steps.map((step, i) => note({ bar, start: i * 480, step, octave, ...(fingers[i] === undefined ? {} : { finger: fingers[i] }) }));
+    const p = { ...withNotes([...run(0, ['E', 'F', 'G', 'E'], 4, [2, 3, 4, 2]), ...run(1, ['C', 'D', 'E', 'F'], 5), ...run(2, ['E', 'F', 'G', 'E'])]), bars: 3 };
+    expect(autoFingers(p, { fingerings: {} }).piece.notes.slice(8).map((n) => n.finger)).toEqual([2, 3, 4, 2]);
+  });
+
   it('counts the notes of a chord of more than five keys, which no hand can finger', () => {
     const chord = (['C', 'D', 'E', 'F', 'G', 'A'] as const).map((step) => note({ step, length: 'whole' }));
     const result = autoFingers(withNotes(chord), table);

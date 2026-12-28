@@ -1,0 +1,50 @@
+{
+  "id": "fire-circle",
+  "title": "Fire Circle",
+  "titles": {
+    "et": "Lõkkering"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "chords": "Am | G | F | E | Am | G | F | E | Dm | Am | F | E | Dm | Am | F | E",
+  "phrases": [
+    {
+      "name": "First part",
+      "bars": [
+        1,
+        8
+      ]
+    },
+    {
+      "name": "Last part",
+      "bars": [
+        9,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk",
+    "original"
+  ],
+  "tags": [
+    "two-hands",
+    "rumba",
+    "flamenco"
+  ],
+  "source": "composed by an AI agent (Claude Opus 5.6) for Pianor; original",
+  "license": "CC0-1.0",
+  "generator": {
+    "kind": "ai",
+    "params": {
+      "model": "Claude Opus 5.6",
+      "theme": "hands and feet round a fire",
+      "prompt": "docs/authoring/au07-agent-composing.md"
+    }
+  }
+}

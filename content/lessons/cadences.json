@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 2,
+  "id": "cadences",
+  "version": 1,
+  "topic": "H3",
+  "needs": ["H1"],
+  "encompasses": [{"from": "H3", "to": "H1", "weight": 0.5}, {"from": "H3", "to": "H2", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [67, 71, 74, 60, 64, 67, 60, 64, 67, 67, 71, 74, 65, 69, 72, 60, 64, 67, 67, 71, 74, 69, 72, 76], "marks": [{"from": 0, "to": 5, "kind": "perfectCadence"}, {"from": 6, "to": 11, "kind": "imperfectCadence"}, {"from": 12, "to": 17, "kind": "plagalCadence"}, {"from": 18, "to": 23, "kind": "interruptedCadence"}], "names": "G4 B4 D5 C4 E4 G4 C4 E4 G4 G4 B4 D5 F4 A4 C5 C4 E4 G4 G4 B4 D5 A4 C5 E5", "chords": [3, 3, 3, 3, 3, 3, 3, 3]}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.cadences.pitfall"},
+      {"type": "staff", "notes": [60, 64, 67, 65, 69, 72, 60, 64, 67, 62, 65, 69], "marks": [{"from": 0, "to": 5, "kind": "perfectCadence"}, {"from": 6, "to": 11, "kind": "interruptedCadence"}], "names": "C4 E4 G4 F4 A4 C5 C4 E4 G4 D4 F4 A4", "chords": [3, 3, 3, 3], "fifths": -1},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "cadence"}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [60, 64, 67, 65, 69, 72, 67, 71, 74, 69, 72, 76, 65, 69, 72, 60, 64, 67, 67, 71, 74, 60, 64, 67], "marks": [{"from": 6, "to": 11, "kind": "interruptedCadence"}, {"from": 12, "to": 17, "kind": "plagalCadence"}, {"from": 18, "to": 23, "kind": "perfectCadence"}], "names": "C4 E4 G4 F4 A4 C5 G4 B4 D5 A4 C5 E5 F4 A4 C5 C4 E4 G4 G4 B4 D5 C4 E4 G4", "chords": [3, 3, 3, 3, 3, 3, 3, 3]},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "cadence"}, "count": 6}
+    ] }
+  ]
+}

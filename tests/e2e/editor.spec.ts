@@ -1,18 +1,30 @@
-// Covers ft_1_02d.AC56, ft_1_02d.AC57, ft_Y_04.AC27, ft_Y_04.AC29, ft_Y_04.AC30, ft_1_02e.AC1, ft_1_02e.AC2, ft_1_02e.AC3, ft_1_02e.AC4, ft_1_02e.AC5, ft_1_02e.AC6, ft_1_02e.AC7, ft_1_02e.AC8, ft_1_02d.AC25, ft_1_02d.AC34, ft_1_02d.AC35, ft_1_02d.AC36, ft_1_02d.AC37, ft_1_02d.AC38, ft_1_02d.AC39, ft_1_02d.AC31, ft_1_02d.AC32, ft_1_02d.AC33, ft_1_29.AC4, ft_1_02d.AC24, ft_1_33.AC1, ft_1_33.AC3, ft_Y_04.AC16, ft_Y_04.AC17, ft_Y_04.AC26, ft_1_02d.AC19, ft_1_02d.AC14, ft_1_02d.AC15, ft_1_02d.AC16, ft_1_02d.AC17, ft_1_02d.AC18, ft_1_02a.AC3, ft_1_02a.AC10, ft_1_02a.AC11, ft_1_02a.AC12, ft_1_02b.AC4, ft_1_02d.AC3, ft_1_02d.AC8, ft_1_02d.AC9, ft_1_02d.AC10, ft_1_02d.AC11, ft_1_02d.AC12, core_09.AC8, core_09.AC35, core_09.AC36, core_09.AC30, ft_1_02a.AC14, ft_1_02a.AC18.
+// Covers ft_1_02d.AC56, ft_1_02d.AC57, ft_Y_04.AC27, ft_Y_04.AC29, ft_Y_04.AC30, ft_1_02e.AC1, ft_1_02e.AC2, ft_1_02e.AC3, ft_1_02e.AC4, ft_1_02e.AC5, ft_1_02e.AC6, ft_1_02e.AC7, ft_1_02e.AC8, ft_1_02d.AC25, ft_1_02d.AC34, ft_1_02d.AC35, ft_1_02d.AC36, ft_1_02d.AC37, ft_1_02d.AC38, ft_1_02d.AC39, ft_1_02d.AC31, ft_1_02d.AC32, ft_1_02d.AC33, ft_1_29.AC4, ft_1_02d.AC24, ft_1_33.AC1, ft_1_33.AC3, ft_Y_04.AC16, ft_Y_04.AC17, ft_Y_04.AC26, ft_1_02d.AC19, ft_1_02d.AC14, ft_1_02d.AC15, ft_1_02d.AC16, ft_1_02d.AC17, ft_1_02d.AC18, ft_1_02a.AC3, ft_1_02a.AC10, ft_1_02a.AC11, ft_1_02a.AC12, ft_1_02b.AC4, ft_1_02d.AC3, ft_1_02d.AC8, ft_1_02d.AC9, ft_1_02d.AC10, ft_1_02d.AC11, ft_1_02d.AC12, core_09.AC8, core_09.AC35, core_09.AC36, core_09.AC30, ft_1_02a.AC14, ft_1_02a.AC18, ft_1_02g.AC1, ft_1_02g.AC2, ft_1_02g.AC3, ft_1_02g.AC4, ft_1_02g.AC5, ft_1_02g.AC6, ft_1_02g.AC7, ft_1_02g.AC8, ft_1_02g.AC10, ft_1_02g.AC11, ft_1_02g.AC12, ft_1_02g.AC13, ft_1_02g.AC14, ft_1_02g.AC15, ft_1_02g.AC16.
 import { readFileSync } from 'node:fs';
+import { PASTE_CONFIRM_MS } from '../../src/core/editor/bars';
 import { musicXmlToChart } from '../../src/core/import/musicxml';
 import { encode as encodePng } from 'fast-png';
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { activeScenes, buttonPoint, clickButton, clickToolbar, bubbleOpen, closeBubble, expectNoErrors, lastButton, menuButton, openBubbleFromMore, openGame, openPiece, letGameRun, playWithVirtualPiano, sceneButton, sceneTexts, sceneWords, showMenuPageWith, toScoreScreen, waitForScene } from './helpers';
+import { activeScenes, buttonPoint, clickButton, clickToolbar, bubbleOpen, closeBubble, expectNoErrors, lastButton, menuButton, openBubbleFromMore, openGame, openPiece, letGameRun, playWithVirtualPiano, sceneButton, sceneTexts, sceneWords, showMenuPageWith, toScoreScreen, waitForScene, type PageErrors } from './helpers';
 
 /** The editor is preliminary, on in the menu; `?editor=0` hides it. */
 const EDITOR = '?device=virtual';
 
 type Step = 'C' | 'D' | 'E' | 'F' | 'G' | 'A' | 'B';
 
-/** The page position of where a right-hand note at this bar, eighth and pitch goes. */
-async function canvasPoint(page: Page, place: { bar: number; start: number; step: Step; octave?: number }): Promise<{ x: number; y: number }> {
+/**
+ * The paste's warning has stood long enough for the same paste to be a yes. Its time runs on the game's clock, which on a slow
+ * machine lags a frame or more behind the test's, so the test waits on that clock.
+ */
+async function pasteWarned(page: Page): Promise<void> {
+  await page.waitForFunction((ms) => {
+    const editor = window.__game.scene.getScene('editor') as unknown as { pasteWarn: { atMs: number } | null; time: { now: number } };
+    return editor.pasteWarn !== null && editor.time.now - editor.pasteWarn.atMs >= ms;
+  }, PASTE_CONFIRM_MS);
+}
+
+/** The page position of where a note at this bar, eighth and pitch goes, of the right hand unless `hand` says the left. */
+async function canvasPoint(page: Page, place: { hand?: 'RH' | 'LH'; bar: number; start: number; step: Step; octave?: number }): Promise<{ x: number; y: number }> {
   return page.evaluate(
     (p) => {
       const scene = window.__game.scene.getScene('editor');
@@ -54,6 +66,38 @@ const notes = (page: Page) =>
   page.evaluate(() => (window.__game.scene.getScene('editor').history.present.notes as { bar: number; start: number; length: string; step: string }[]).map((n) => `${n.bar}:${n.start}:${n.step}:${n.length}`));
 /** What the piece maker says: its texts and the band's tooltips (Save says which levels the piece fits, ft_1_20). */
 const status = async (page: Page) => (await sceneWords(page, 'editor')).join(' | ');
+
+/** The bars picked, or null (ft_1_02g). */
+const barsPicked = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { barSel: { from: number; to: number; hands?: string[] } | null }).barSel);
+/** The notes picked, the single selected one too. */
+const notesPicked = (page: Page) =>
+  page.evaluate(() => {
+    const scene = window.__game.scene.getScene('editor') as unknown as { toolNotes(): { hand: string; bar: number; start: number; step: string }[] };
+    return scene.toolNotes().map((n) => `${n.hand}:${n.bar}:${n.start}:${n.step}`).sort();
+  });
+
+/** A left drag with the real mouse from one page point to another. */
+async function dragBox(page: Page, from: { x: number; y: number }, to: { x: number; y: number }): Promise<void> {
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move((from.x + to.x) / 2, (from.y + to.y) / 2, { steps: 4 });
+  await page.mouse.move(to.x, to.y, { steps: 4 });
+  await page.mouse.up();
+}
+
+/** A box from the first bar's left line to the last one's right line, over the staves of the hands. */
+async function boxBars(page: Page, first: number, last: number, hands: readonly ('RH' | 'LH')[]): Promise<void> {
+  const box = await page.evaluate(({ first, last, hands }) => {
+    type Layout = { staffSpace: number; bars: { x: number; width: number; system: number }[]; systems: { staves: { trackId: string; topLineY: number; bottomLineY: number }[] }[] };
+    const scene = window.__game.scene.getScene('editor') as unknown as { layout: Layout; staffLeft: number; staffTop: number };
+    const a = scene.layout.bars[first]!, b = scene.layout.bars[last]!;
+    const staves = scene.layout.systems[a.system]!.staves.filter((s) => (hands as string[]).includes(s.trackId.toUpperCase()));
+    const canvas = document.querySelector('canvas')!, rect = canvas.getBoundingClientRect(), S = scene.layout.staffSpace;
+    const at = (x: number, y: number) => ({ x: rect.left + ((scene.staffLeft + x) / canvas.width) * rect.width, y: rect.top + ((scene.staffTop + y) / canvas.height) * rect.height });
+    return { from: at(a.x + S / 2, Math.min(...staves.map((s) => s.topLineY)) - 2 * S), to: at(b.x + b.width - S / 2, Math.max(...staves.map((s) => s.bottomLineY)) + 2 * S) };
+  }, { first, last, hands });
+  await dragBox(page, box.from, box.to);
+}
 
 /** How many cards the F1 help shows (ft_1_33): each card's small mouse is named `helpMouse.<n>`. */
 async function helpCards(page: Page): Promise<number> {
@@ -101,12 +145,19 @@ async function openTime(page: Page): Promise<void> {
   await expect.poll(() => panelOf(page)).toBe('time');
 }
 
-/** The time panel's step buttons: the time, the pick-up and the tempo, each with its - and +. */
-const timeStep = (page: Page, group: 'meter' | 'pickup' | 'bpm', sign: '-' | '+') => page.evaluate(([g, s]) => {
-  const buttons = window.__game.scene.getScene('editor').buttons as { options: { label: string; tooltip?: string } }[];
-  const tip = { meter: 'The time:', pickup: 'Pick-up:', bpm: 'Beats per minute' }[g];
-  return buttons.findIndex((b) => b.options.label === s && (b.options.tooltip ?? '').startsWith(tip));
-}, [group, sign] as const);
+/** One step of a value of the time panel with the wheel over its button (ft_1_20.AC33). */
+async function timeStep(page: Page, group: 'meter' | 'pickup' | 'bpm', sign: '-' | '+'): Promise<void> {
+  const at = await buttonPoint(page, 'editor', await timeButton(page, group));
+  await page.mouse.move(at.x, at.y);
+  await page.mouse.wheel(0, sign === '+' ? -100 : 100);
+  await letGameRun(page, 3);
+}
+
+/** The button of a value of the time panel, as an index in `buttons`. */
+const timeButton = (page: Page, group: 'meter' | 'pickup' | 'key' | 'bpm') => page.evaluate((g) => {
+  const scene = window.__game.scene.getScene('editor') as unknown as { buttons: unknown[]; timeButtons: Record<string, unknown> };
+  return scene.buttons.indexOf(scene.timeButtons[g]);
+}, group);
 
 /**
  * The index of a button with this label on the screen or in the bubble (ft_1_20, d282): first the bubble from More (the
@@ -148,10 +199,13 @@ async function pickInBubble(page: Page, option: string, choice: string): Promise
 
 /** Opens the tie and slur menu (core_09.AC30; one item now) and returns its choices' labels by button index. */
 async function openTieMenu(page: Page): Promise<string[]> {
-  await clickButton(page, 'editor', await editorButton(page, 'Ties and slurs'));
+  await clickButton(page, 'editor', await editorButton(page, 'Ties, slurs, 8va and clef'));
   // a choice drawn as a picture says its word in its label
   return page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { buttons: { objects: { text?: string }[]; options: { label: string } }[] }).buttons.map((b) => b.objects.map((o) => o.text ?? '').join('') || b.options.label));
 }
+
+/** Pictures of a sign's test for a report, only where `SIGN_SHOTS` names a folder. */
+const signShot = async (page: Page, name: string) => { if (process.env.SIGN_SHOTS) await page.screenshot({ path: `${process.env.SIGN_SHOTS}/${name}.png` }); };
 
 test.describe('piece editor (preliminary)', () => {
   test('the main menu opens the piece maker directly: no player room in between, and Back returns to the main menu', async ({ page }) => {
@@ -196,13 +250,13 @@ test.describe('piece editor (preliminary)', () => {
     const time = () => page.evaluate(() => { const p = window.__game.scene.getScene('editor').history.present as { beats: number; unit?: number }; return `${p.beats}/${p.unit ?? 4}`; });
     const seen: string[] = [];
     for (const sign of ['+', '+', '+', '+', '+', '+'] as const) {
-      await clickButton(page, 'editor', await timeStep(page, 'meter', sign));
+      await timeStep(page, 'meter', sign);
       seen.push(await page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { meterAuto: boolean }).meterAuto) ? 'A' : await time());
     }
     expect(seen).toEqual(['A', '3/8', '6/8', '9/8', '12/8', '12/8']);
     expect(await sceneTexts(page, 'editor')).toContain('12/8');
     if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
-    for (let i = 0; i < 9; i++) await clickButton(page, 'editor', await timeStep(page, 'meter', '-'));
+    for (let i = 0; i < 9; i++) await timeStep(page, 'meter', '-');
     expect(await time()).toBe('2/2');
     await page.keyboard.press('Digit6');
     expect(await time()).toBe('6/8');
@@ -231,16 +285,9 @@ test.describe('piece editor (preliminary)', () => {
     // the time signature opens the time panel: its arrows and the wheel step the time while the piece is empty
     await openTime(page);
     expect(await sceneTexts(page, 'editor')).toContain('4/4');
-    await clickButton(page, 'editor', await timeStep(page, 'meter', '-'));
+    await timeStep(page, 'meter', '-');
     expect(await piece()).toEqual({ beats: 3, fifths: 0, mode: 'major' });
-    const panel = await page.evaluate(() => {
-      const scene = window.__game.scene.getScene('editor') as unknown as { meterText: { getBounds(): { centerX: number; centerY: number } } };
-      const at = scene.meterText.getBounds();
-      const canvas = document.querySelector('canvas')!;
-      const rect = canvas.getBoundingClientRect();
-      const ratio = rect.width / canvas.width;
-      return { x: rect.left + at.centerX * ratio, y: rect.top + at.centerY * ratio };
-    });
+    const panel = await buttonPoint(page, 'editor', await timeButton(page, 'meter'));
     await page.mouse.move(panel.x, panel.y);
     // up is the next time, as up is the longer length
     await page.mouse.wheel(0, -100);
@@ -267,7 +314,7 @@ test.describe('piece editor (preliminary)', () => {
     });
     await expect.poll(async () => (await piece()).notes).toEqual(['0:0:quarter:C', '0:480:quarter:D', '0:960:half:E']);
     await openTime(page);
-    await clickButton(page, 'editor', await timeStep(page, 'meter', '-'));
+    await timeStep(page, 'meter', '-');
     // tried, not taken: the staff shows 3/4 and what came through, the piece is still in 4/4
     await expect.poll(() => sceneTexts(page, 'editor')).toContain('3/4');
     expect(await sceneTexts(page, 'editor')).toContain('66%');
@@ -280,7 +327,7 @@ test.describe('piece editor (preliminary)', () => {
     await expect.poll(async () => (await piece()).beats).toBe(4);
     // Esc drops a try: the piece keeps its time
     await openTime(page);
-    await clickButton(page, 'editor', await timeStep(page, 'meter', '-'));
+    await timeStep(page, 'meter', '-');
     await expect.poll(() => sceneTexts(page, 'editor')).toContain('66%');
     await page.keyboard.press('Escape');
     await expect.poll(() => sceneTexts(page, 'editor')).not.toContain('66%');
@@ -358,7 +405,7 @@ test.describe('piece editor (preliminary)', () => {
     });
     await openTime(page);
     expect(await sceneTexts(page, 'editor')).toContain('No pick-up');
-    await clickButton(page, 'editor', await timeStep(page, 'pickup', '+'));
+    await timeStep(page, 'pickup', '+');
     expect((await state()).pickup).toBe(1);
     expect(await sceneTexts(page, 'editor')).toContain('Pick-up 1/4');
     await pressSignature(page, 'time');
@@ -369,7 +416,7 @@ test.describe('piece editor (preliminary)', () => {
     await expect.poll(async () => (await state()).notes).toEqual(['0:0']);
     // two beats: the G stays on the last beat before bar 2, now the pick-up's second
     await openTime(page);
-    await clickButton(page, 'editor', await timeStep(page, 'pickup', '+'));
+    await timeStep(page, 'pickup', '+');
     expect(await state()).toEqual({ pickup: 2, notes: ['0:480'], first: 960 });
     expect(await sceneTexts(page, 'editor')).toContain('Pick-up 2/4');
     expectNoErrors(errors);
@@ -396,27 +443,70 @@ test.describe('piece editor (preliminary)', () => {
     expect(await bpmOf()).toEqual({ piece: undefined, chart: 80 });
     await openTime(page); // the BPM is on the time panel
     expect(await sceneTexts(page, 'editor')).toContain('80 BPM');
-    const plus = await timeStep(page, 'bpm', '+');
-    await clickButton(page, 'editor', plus);
-    await clickButton(page, 'editor', plus);
+    await timeStep(page, 'bpm', '+');
+    await timeStep(page, 'bpm', '+');
     await expect.poll(bpmOf).toEqual({ piece: 90, chart: 90 });
     expect(await sceneTexts(page, 'editor')).toContain('90 BPM');
     expectNoErrors(errors);
   });
 
-  test('the BPM plus button is on screen and raises the BPM (ft_1_02d.AC5)', async ({ page }) => {
+  test('ft_1_20.AC33 ft_1_02d.AC5 a press on the tempo opens its bar, a press on the time or the pick-up its choices', async ({ page }) => {
     const errors = await openGame(page, EDITOR);
     await openEditor(page);
     await openTime(page);
-    const index = await timeStep(page, 'bpm', '+');
-    const geometry = await page.evaluate((i) => {
-      const scene = window.__game.scene.getScene('editor');
-      const buttons = scene.buttons as { screenCenter(): { x: number } }[];
-      return { index: i, right: buttons[i]!.screenCenter().x / scene.px.scale + 8, width: scene.px.width as number };
-    }, index);
-    expect(geometry.right).toBeLessThanOrEqual(geometry.width);
-    await clickButton(page, 'editor', geometry.index);
-    await expect.poll(() => page.evaluate(() => window.__game.scene.getScene('editor').history.present.bpm as number)).toBe(85);
+    const piece = () => page.evaluate(() => { const { beats, bpm, pickup, fifths } = window.__game.scene.getScene('editor').history.present as { beats: number; bpm?: number; pickup?: number; fifths: number }; return { beats, bpm, pickup, fifths }; });
+    const barOpen = () => page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { slideIsOpen: boolean }).slideIsOpen);
+    const shot = async (name: string) => { if (process.env.PREVIEW_DIR) await page.screenshot({ path: `${process.env.PREVIEW_DIR}/panel-${name}.png` }); };
+    await shot('closed');
+    await clickButton(page, 'editor', await timeButton(page, 'bpm'));
+    await expect.poll(barOpen).toBe(true);
+    await shot('tempo');
+    await clickButton(page, 'editor', await sceneButton(page, 'editor', '+'));
+    await expect.poll(async () => (await piece()).bpm).toBe(85);
+    // the arrow keys step the bar, never the panel's own chosen value; Esc closes the bar and leaves the panel
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowLeft');
+    await expect.poll(async () => (await piece()).bpm).toBe(75);
+    expect((await piece()).beats).toBe(4);
+    await page.keyboard.press('Escape');
+    await expect.poll(barOpen).toBe(false);
+    expect(await panelOf(page)).toBe('time');
+    // one undo step takes back one change, and the button says so
+    await page.keyboard.press('Control+KeyZ');
+    await expect.poll(async () => (await piece()).bpm).toBe(85);
+    expect(await sceneTexts(page, 'editor')).toContain('85 BPM');
+    // a step just made is taken before the undo that follows it, and undone by it; one made before Esc is kept
+    await clickButton(page, 'editor', await timeButton(page, 'bpm'));
+    await page.evaluate(() => {
+      const scene = window.__game.scene.getScene('editor') as unknown as { menu: { slide: { step(way: number): void } }; undo(): void };
+      scene.menu.slide.step(1);
+      scene.undo();
+    });
+    expect((await piece()).bpm).toBe(85);
+    expect(await barOpen()).toBe(false);
+    await clickButton(page, 'editor', await timeButton(page, 'bpm'));
+    await page.evaluate(() => {
+      const scene = window.__game.scene.getScene('editor') as unknown as { menu: { slide: { step(way: number): void } }; closeMenu(): void };
+      scene.menu.slide.step(1);
+      scene.closeMenu();
+    });
+    expect((await piece()).bpm).toBe(90);
+    // the key steps round the circle and the bar stays open over the staff drawn anew
+    await clickButton(page, 'editor', await timeButton(page, 'key'));
+    await expect.poll(barOpen).toBe(true);
+    await clickButton(page, 'editor', await sceneButton(page, 'editor', '+'));
+    await expect.poll(async () => (await piece()).fifths).toBe(1);
+    await expect.poll(barOpen).toBe(true);
+    await shot('key');
+    await page.keyboard.press('Escape');
+    await clickButton(page, 'editor', await timeButton(page, 'pickup'));
+    await shot('pickup');
+    await clickButton(page, 'editor', await sceneButton(page, 'editor', '2/4'));
+    await expect.poll(async () => (await piece()).pickup).toBe(2);
+    await clickButton(page, 'editor', await timeButton(page, 'meter'));
+    await shot('time');
+    await clickButton(page, 'editor', await sceneButton(page, 'editor', '3/4'));
+    await expect.poll(async () => (await piece()).beats).toBe(3);
     expectNoErrors(errors);
   });
 
@@ -426,7 +516,7 @@ test.describe('piece editor (preliminary)', () => {
     // With the band (ft_1_20.AC8) there are no rows of options: the staff runs from the corners' strip down to the band.
     test(`the staff fits above the band, and nothing overlaps (${lang}) (ft_1_20.AC8)`, async ({ page }) => {
       const errors = await openGame(page, EDITOR, lang, 'profiles');
-      await page.evaluate(() => (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start('editor', {}));
+      await page.evaluate(() => { (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start('editor', {}); });
       await waitForScene(page, 'editor');
       const found = await page.evaluate(() => {
         type Box = { x: number; y: number; width: number; height: number };
@@ -510,7 +600,7 @@ test.describe('piece editor (preliminary)', () => {
     // a left click on a note selects it, and a middle click on a note makes it longer: here the next note is in the way
     await selectNote(page, 0, 0, 'C');
     await clickNote(page, 0, 0, 'C');
-    await expect.poll(() => status(page)).toContain('Another note is in the way.');
+    await expect.poll(() => status(page)).toContain('Another note or a rest is in the way.');
     // Ctrl + middle click makes it shorter, the length key makes it a quarter again
     await clickNote(page, 0, 0, 'C', 4, ['Control']);
     expect((await notes(page))[0]).toBe('0:0:C:eighth');
@@ -726,7 +816,7 @@ test.describe('piece editor (preliminary)', () => {
     expectNoErrors(errors);
   });
 
-  test('refuses what the staff cannot draw and says why: a note past the bar line @smoke', async ({ page }) => {
+  test('ft_1_02g.AC14 refuses a length with a note in the way and says why, and ties one over the bar line @smoke', async ({ page }) => {
     const errors = await openGame(page, EDITOR);
     await openEditor(page);
     // two halves fill the bar (the second on the half rest after the first)
@@ -734,10 +824,12 @@ test.describe('piece editor (preliminary)', () => {
     await clickNote(page, 0, 0, 'E');
     await clickNote(page, 0, 960, 'C');
     expect(await notes(page)).toEqual(['0:0:E:half', '0:960:C:half']);
-    await selectNote(page, 0, 960, 'C'); // a left click selects the note
-    await clickNote(page, 0, 960, 'C'); // a middle click on the note makes it longer, past the bar line
-    await expect.poll(() => status(page)).toContain('That does not fit before the bar line.');
+    await clickNote(page, 0, 0, 'E'); // a middle click on a note makes it longer: the C is there
+    await expect.poll(() => status(page)).toContain('Another note or a rest is in the way.');
     expect(await notes(page)).toEqual(['0:0:E:half', '0:960:C:half']);
+    await clickNote(page, 0, 960, 'C'); // the last one goes on over the bar line
+    expect(await notes(page)).toEqual(['0:0:E:half', '0:960:C:half', '1:0:C:quarter']);
+    expect(await notesPicked(page)).toEqual(['RH:0:960:C', 'RH:1:0:C']);
     expectNoErrors(errors);
   });
 
@@ -777,9 +869,9 @@ test.describe('piece editor (preliminary)', () => {
     const errors = await openGame(page, EDITOR);
     await openEditor(page);
     await openTime(page);
-    await clickButton(page, 'editor', await timeStep(page, 'meter', '-'));
-    await clickButton(page, 'editor', await timeStep(page, 'meter', '+'));
-    await clickButton(page, 'editor', await timeStep(page, 'meter', '+'));
+    await timeStep(page, 'meter', '-');
+    await timeStep(page, 'meter', '+');
+    await timeStep(page, 'meter', '+');
     const auto = () => page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { meterAuto: boolean }).meterAuto);
     expect(await auto()).toBe(true);
     await page.keyboard.press('Control+z');
@@ -840,8 +932,8 @@ test.describe('piece editor (preliminary)', () => {
     const before = await page.screenshot({ clip: area });
     await selectNote(page, 1, 0, 'B', 4, ['Shift']);
     await page.mouse.move(area.x, 700);
-    // Shift + click selects from the bar clicked last (the note's) to this one
-    expect(await page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { barSel: unknown }).barSel)).toEqual({ from: 0, to: 1 });
+    // Shift + click picks from the bar clicked last (the note's) to this one, in the hand of the staff clicked (ft_1_02g.AC2)
+    expect(await page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { barSel: unknown }).barSel)).toEqual({ from: 0, to: 1, hands: ['RH'] });
     await letGameRun(page, 3);
     expect((await page.screenshot({ clip: area })).equals(before)).toBe(false);
     expectNoErrors(errors);
@@ -853,16 +945,15 @@ test.describe('piece editor (preliminary)', () => {
     await clickNote(page, 0, 0, 'E');
     await selectNote(page, 0, 0, 'E', 4, ['Shift']);
     const scene = <T,>(read: (s: { barSel: unknown; repeatDrag: { copies: number } | null }) => T) => page.evaluate<T>(`(${read.toString()})(window.__game.scene.getScene('editor'))`);
-    expect(await scene((s) => s.barSel)).toEqual({ from: 0, to: 0 });
-    // the page point of a bar's right edge, half way down its staves (where the grip sits), and of the middle of a later bar
+    expect(await scene((s) => s.barSel)).toEqual({ from: 0, to: 0, hands: ['RH'] });
+    // the page point of a bar's right edge, half way down the staff of the hand picked (where the grip sits), and of the middle of a later bar
     const spot = (bar: number, edge: boolean) =>
       page.evaluate(
         ({ bar, edge }) => {
           const s = window.__game.scene.getScene('editor') as unknown as { layout: { bars: { x: number; width: number; system: number }[]; systems: { staves: { topLineY: number; bottomLineY: number }[] }[] }; staffLeft: number; staffTop: number };
           const b = s.layout.bars[bar]!;
-          const sys = s.layout.systems[b.system]!;
-          const top = Math.min(...sys.staves.map((t) => t.topLineY));
-          const bottom = Math.max(...sys.staves.map((t) => t.bottomLineY));
+          // the first staff: only the right hand's bar is picked
+          const { topLineY: top, bottomLineY: bottom } = s.layout.systems[b.system]!.staves[0]!;
           const at = { x: s.staffLeft + b.x + (edge ? b.width : b.width / 2), y: s.staffTop + (top + bottom) / 2 };
           const canvas = document.querySelector('canvas')!;
           const r = canvas.getBoundingClientRect();
@@ -1232,11 +1323,11 @@ test.describe('piece maker: a photo of a sheet (ft_Y_04 slices 4 and 5)', () => 
     await expect(page.locator('.photo-tool-hand-RH')).toContainText('Right hand: lowest');
     await page.locator('#photo-tool-key').selectOption('1');
     // the piece opens also when its save is done before the game's next frame: no frame runs till it is saved
-    await page.evaluate(() => window.__game.loop.sleep());
+    await page.evaluate(() => { window.__game.loop.sleep(); });
     await page.locator('#photo-tool-open').click();
     await expect(page.locator('#photo-tool')).toHaveCount(0);
     await expect.poll(() => page.evaluate(() => window.__game.registry.get('context').ownPieces.list().length)).toBe(2);
-    await page.evaluate(() => window.__game.loop.wake());
+    await page.evaluate(() => { window.__game.loop.wake(); });
     await expect.poll(() => status(page)).toContain('Fill bars 2 by hand');
     expect(await page.evaluate(() => (window.__game.scene.getScene('editor').history.present as { fifths: number }).fifths)).toBe(1);
     // the new piece is open, with the photo over the canvas, clicks passing through, ink in the bars
@@ -1420,6 +1511,659 @@ test.describe('piece maker: the left click, the bubble on a note or a rest, and 
     expectNoErrors(errors);
   });
 
+  test('ft_1_02d.AC64 the bubble of a note writes the note a step above or below as a chord, shown faint first', async ({ page }) => {
+    const errors = await openGame(page, EDITOR);
+    await openEditor(page);
+    await selectNote(page, 0, 0, 'G');
+    const beside = async (step: 'G' | 'A', choice: string) => {
+      await rightClick(page, { bar: 0, start: 0, step });
+      await clickButton(page, 'editor', await lastButton(page, 'editor', 'Beside this note'));
+      return lastButton(page, 'editor', choice);
+    };
+    const above = await buttonPoint(page, 'editor', await beside('G', 'A step up, together'));
+    await page.mouse.move(above.x, above.y, { steps: 3 });
+    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { itemGhost: { commandBuffer: unknown[] } | null }).itemGhost?.commandBuffer.length ?? 0)).toBeGreaterThan(0);
+    expect(await notes(page)).toEqual(['0:0:G:quarter']);
+    await page.mouse.click(above.x, above.y);
+    await expect.poll(async () => (await notes(page)).sort()).toEqual(['0:0:A:quarter', '0:0:G:quarter']);
+    // the new note is the one selected, and what stands there already is not offered again
+    expect(await page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { selected: { step: string } | null }).selected?.step)).toBe('A');
+    const words = await page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { besideItems(): { label: string }[] }).besideItems().map((i) => i.label));
+    expect(words.filter((w) => w.includes('together'))).toEqual(['A step up, together']);
+    // a piece for one hand has no other hand to move to (ft_1_02g.AC10)
+    const moves = await page.evaluate(() => {
+      const s = window.__game.scene.getScene('editor') as unknown as { history: { present: object }; change(p: object): void; moveItems(): { label: string }[] };
+      const both = s.moveItems().map((i) => i.label);
+      s.change({ ...s.history.present, hands: 'RH' });
+      return [both, s.moveItems().map((i) => i.label)];
+    });
+    expect(moves.map((labels) => labels.includes('To the other hand'))).toEqual([true, false]);
+    expectNoErrors(errors);
+  });
+
+  /** The piece as it is written now. */
+  const written = (page: Page) => page.evaluate(() => { const { keys, meters, notes: all, bars, beats } = window.__game.scene.getScene('editor').history.present as { keys?: unknown; meters?: unknown; notes: { ornament?: string; grace?: { step: string }; moreGraces?: { step: string }[] }[]; bars: number; beats: number }; return { keys, meters, bars, beats, notes: all }; });
+  const ghosts = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { itemGhost: { commandBuffer: unknown[] } | null }).itemGhost?.commandBuffer.length ?? 0);
+
+  test('core_09.AC105 core_09.AC106 core_09.AC109 the menu on a note writes a second grace note and an ornament, each shown first', async ({ page }) => {
+    const errors = await openGame(page, EDITOR);
+    await openEditor(page);
+    await selectNote(page, 0, 0, 'G');
+    const beside = async (choice: string) => {
+      await rightClick(page, { bar: 0, start: 0, step: 'G' });
+      await clickButton(page, 'editor', await lastButton(page, 'editor', 'Beside this note'));
+      return lastButton(page, 'editor', choice);
+    };
+    const trill = 'Trill: the note and the one above, quickly in turn';
+    const point = await buttonPoint(page, 'editor', await beside(trill));
+    await page.mouse.move(point.x, point.y, { steps: 3 });
+    await expect.poll(() => ghosts(page)).toBeGreaterThan(0);
+    expect((await written(page)).notes[0]!.ornament).toBeUndefined();
+    if (process.env.SIGNS_SHOTS) await page.screenshot({ path: `${process.env.SIGNS_SHOTS}/note-menu.png` });
+    await page.mouse.click(point.x, point.y);
+    await expect.poll(async () => (await written(page)).notes[0]!.ornament).toBe('trill');
+    for (const midi of [64, 65]) {
+      await clickButton(page, 'editor', await beside('GRACE NOTE'));
+      await playWithVirtualPiano(page, [midi]);
+    }
+    await expect.poll(async () => { const n = (await written(page)).notes[0]!; return [n.grace?.step, n.moreGraces?.[0]?.step]; }).toEqual(['E', 'F']);
+    if (process.env.SIGNS_SHOTS) { await closeBubble(page, 'editor'); await page.screenshot({ path: `${process.env.SIGNS_SHOTS}/note-signs.png` }); }
+    // the last grace note goes first, and the lit trill is taken away by a second press
+    await clickButton(page, 'editor', await beside('REMOVE GRACE NOTE'));
+    await expect.poll(async () => (await written(page)).notes[0]!.moreGraces).toBeUndefined();
+    await clickButton(page, 'editor', await beside(trill));
+    await expect.poll(async () => (await written(page)).notes[0]!.ornament).toBeUndefined();
+    expectNoErrors(errors);
+  });
+
+  test('core_09.AC107 core_09.AC108 core_09.AC109 the bubble of a place sets the key and the time from its bar, and a change is taken away where it is printed', async ({ page }) => {
+    const errors = await openGame(page, EDITOR);
+    await openEditor(page);
+    for (const [bar, step] of [[0, 'G'], [1, 'A'], [2, 'B']] as const) await selectNote(page, bar, 0, step);
+    const option = async (label: string) => {
+      await rightClick(page, { bar: 1, start: 960, step: 'E' });
+      return lastButton(page, 'editor', label);
+    };
+    // the key: the circle opens over the piece maker, its tick sets the key from bar 2
+    const key = await buttonPoint(page, 'editor', await option('Key from this bar'));
+    await page.mouse.move(key.x, key.y, { steps: 3 });
+    await expect.poll(() => ghosts(page)).toBeGreaterThan(0);
+    if (process.env.SIGNS_SHOTS) await page.screenshot({ path: `${process.env.SIGNS_SHOTS}/place-bubble.png` });
+    await page.mouse.click(key.x, key.y);
+    await waitForScene(page, 'circle');
+    await page.evaluate(() => (window.__game.scene.getScene('circle') as unknown as { choose(key: { fifths: number; mode: string }, play: boolean): void }).choose({ fifths: 1, mode: 'major' }, false));
+    await clickButton(page, 'circle', await sceneButton(page, 'circle', 'Set the key: G major'));
+    await expect.poll(async () => (await written(page)).keys).toEqual([{ bar: 1, fifths: 1, mode: 'major' }]);
+    // the time: tried on the staff first, then taken with the tick
+    await clickButton(page, 'editor', await option('Time from this bar'));
+    await expect.poll(() => panelOf(page)).toBe('time');
+    if (process.env.SIGNS_SHOTS) await page.screenshot({ path: `${process.env.SIGNS_SHOTS}/time-panel.png` });
+    await timeStep(page, 'meter', '-');
+    expect((await written(page)).meters).toBeUndefined();
+    // the panel and the staff still say where the tried time starts
+    expect(await sceneWords(page, 'editor')).toContain('from bar 2');
+    expect(await page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { band: { commandBuffer: unknown[] } }).band.commandBuffer.length)).toBeGreaterThan(0);
+    if (process.env.SIGNS_SHOTS) await page.screenshot({ path: `${process.env.SIGNS_SHOTS}/time-try.png` });
+    await page.keyboard.press('Enter');
+    await expect.poll(async () => (await written(page)).meters).toEqual([{ bar: 1, beats: 3 }]);
+    await expect.poll(() => panelOf(page)).toBeNull();
+    if (process.env.SIGNS_SHOTS) await page.screenshot({ path: `${process.env.SIGNS_SHOTS}/changes.png` });
+    // a right click on the new signature: Delete tries the time before it, Enter takes it; the key goes at once
+    const sign = (kind: 'key' | 'time') => page.evaluate((k) => {
+      const scene = window.__game.scene.getScene('editor') as unknown as { layout: { staffSpace: number; bars: { x: number }[]; systems: { staves: { topLineY: number; bottomLineY: number }[] }[]; keySignature: { x: number; bar?: number }[]; timeSignatures: { x: number }[] }; staffLeft: number; staffTop: number };
+      const { layout } = scene;
+      const x = k === 'key' ? layout.keySignature.find((s) => s.bar === 1)!.x : layout.timeSignatures.find((s) => s.x > layout.bars[1]!.x)!.x;
+      const staff = layout.systems[0]!.staves[0]!;
+      const canvas = document.querySelector('canvas')!;
+      const rect = canvas.getBoundingClientRect();
+      return { x: rect.left + ((scene.staffLeft + x) / canvas.width) * rect.width, y: rect.top + ((scene.staffTop + (staff.topLineY + staff.bottomLineY) / 2) / canvas.height) * rect.height };
+    }, kind);
+    const remove = async (kind: 'key' | 'time', label: string) => {
+      const at = await sign(kind);
+      await page.mouse.click(at.x, at.y, { button: 'right' });
+      await expect.poll(() => bubbleOpen(page, 'editor')).toBe(true);
+      if (process.env.SIGNS_SHOTS) await page.screenshot({ path: `${process.env.SIGNS_SHOTS}/${kind}-bubble.png` });
+      await clickButton(page, 'editor', await lastButton(page, 'editor', label));
+    };
+    await remove('time', 'Remove this change of time');
+    await page.keyboard.press('Enter');
+    await expect.poll(async () => (await written(page)).meters).toBeUndefined();
+    await remove('key', 'Remove this change of key');
+    await expect.poll(async () => (await written(page)).keys).toBeUndefined();
+    expect((await written(page)).notes).toHaveLength(3);
+    expectNoErrors(errors);
+  });
+
+  test('core_09.AC110 8va over the selected bars or from a note to a note: shown first, the notes stay where written and sound an octave higher', async ({ page }) => {
+    const errors = await openGame(page, EDITOR);
+    await openEditor(page);
+    for (const [bar, start, step] of [[0, 0, 'E'], [0, 960, 'G'], [1, 0, 'F'], [1, 960, 'A'], [2, 0, 'G']] as const) await clickNote(page, bar, start, step);
+    await expect.poll(async () => (await written(page)).notes.length).toBe(5);
+    const left = await canvasPoint(page, { hand: 'LH', bar: 0, start: 960, step: 'C', octave: 3 });
+    await page.mouse.click(left.x, left.y);
+    await expect.poll(async () => (await written(page)).notes.length).toBe(6);
+    await page.keyboard.press('Escape');
+    const octaves = () => page.evaluate(() => (window.__game.scene.getScene('editor').history.present as { notes: { hand: string; octave: number }[] }).notes.slice().sort((a, b) => b.hand.localeCompare(a.hand)).map((n) => n.octave));
+    const lines = () => page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { layout: { octaves?: { kind: string }[] } }).layout.octaves?.map((o) => o.kind) ?? []);
+    const drawnAt = () => canvasPoint(page, { bar: 0, start: 0, step: 'E', octave: 4 });
+    const shot = async (name: string) => { if (process.env.OCTAVE_SHOTS) await page.screenshot({ path: `${process.env.OCTAVE_SHOTS}/${name}.png` }); };
+    await shot('before');
+    const eightVa = async (octave = 4) => {
+      await rightClick(page, { bar: 0, start: 0, step: 'E', octave });
+      await clickButton(page, 'editor', await lastButton(page, 'editor', 'Ties, slurs, 8va and clef'));
+      return lastButton(page, 'editor', '8va');
+    };
+    // bars 1 and 2 selected: pointing at 8va shows the line and writes nothing, the click writes it
+    await selectNote(page, 0, 0, 'E');
+    await selectNote(page, 1, 0, 'F', 4, ['Shift']);
+    const point = await buttonPoint(page, 'editor', await eightVa());
+    await page.mouse.move(point.x, point.y, { steps: 3 });
+    await expect.poll(() => ghosts(page)).toBeGreaterThan(0);
+    await shot('bars-menu');
+    expect(await octaves()).toEqual([4, 4, 4, 4, 4, 3]);
+    await page.mouse.click(point.x, point.y);
+    await expect.poll(octaves).toEqual([5, 5, 5, 5, 4, 3]);
+    expect(await lines()).toEqual(['8va']);
+    // the keyboard's cursor stays on the note it was on
+    expect((await keyState(page)).cursor).toMatch(/^RH:0:0:E5/);
+    await shot('bars-done');
+    // T opens the same choices by number, and Esc closes them again
+    await page.keyboard.press('KeyT');
+    await page.keyboard.press('Escape');
+    expect(await octaves()).toEqual([5, 5, 5, 5, 4, 3]);
+    // the same press again takes it away
+    await clickButton(page, 'editor', await eightVa(5));
+    await expect.poll(octaves).toEqual([4, 4, 4, 4, 4, 3]);
+    expect(await lines()).toEqual([]);
+    await page.keyboard.press('Escape');
+    // from one note to the note clicked next
+    await selectNote(page, 0, 0, 'E');
+    await clickButton(page, 'editor', await eightVa());
+    const end = await canvasPoint(page, { bar: 1, start: 0, step: 'F' });
+    await page.mouse.move(end.x, end.y, { steps: 3 });
+    expect(await octaves()).toEqual([4, 4, 4, 4, 4, 3]);
+    await shot('note-pick');
+    // a slip onto the other hand says why, and the pick goes on
+    await page.mouse.click(left.x, left.y);
+    await expect.poll(() => status(page)).toContain('one hand');
+    expect(await octaves()).toEqual([4, 4, 4, 4, 4, 3]);
+    await page.mouse.click(end.x, end.y);
+    await expect.poll(octaves).toEqual([5, 5, 5, 4, 4, 3]);
+    expect(await lines()).toEqual(['8va']);
+    // a note put under the line is written where it was clicked and sounds an octave higher
+    expect(await drawnAt()).not.toEqual(await canvasPoint(page, { bar: 0, start: 0, step: 'E', octave: 5 }));
+    expectNoErrors(errors);
+  });
+
+  test('core_09.AC111 core_09.AC112 a loudness wedge and marks: over the selected bars or on a note, shown first, and away with a second press', async ({ page }) => {
+    const errors = await openGame(page, EDITOR);
+    await openEditor(page);
+    for (const [bar, start, step] of [[0, 0, 'E'], [0, 960, 'G'], [1, 0, 'F'], [1, 960, 'A'], [2, 0, 'G']] as const) await clickNote(page, bar, start, step);
+    await expect.poll(async () => (await written(page)).notes.length).toBe(5);
+    const left = await canvasPoint(page, { hand: 'LH', bar: 0, start: 960, step: 'C', octave: 3 });
+    await page.mouse.click(left.x, left.y);
+    await expect.poll(async () => (await written(page)).notes.length).toBe(6);
+    await page.keyboard.press('Escape');
+    const drawn = () => page.evaluate(() => {
+      const { layout } = window.__game.scene.getScene('editor') as unknown as { layout: { hairpins?: { kind: string }[]; articulations?: { kind: string; note: number }[] } };
+      return { wedges: layout.hairpins?.map((h) => h.kind) ?? [], marks: layout.articulations?.map((a) => a.kind) ?? [] };
+    });
+    const shot = (name: string) => signShot(page, name);
+    await shot('before');
+    const choice = async (menu: string, name: string) => {
+      await rightClick(page, { bar: 0, start: 0, step: 'E' });
+      await clickButton(page, 'editor', await lastButton(page, 'editor', menu));
+      return buttonPoint(page, 'editor', await lastButton(page, 'editor', name));
+    };
+    // bars 1 and 2 selected: pointing at a choice shows it and writes nothing, the click writes it
+    await selectNote(page, 0, 0, 'E');
+    await selectNote(page, 1, 0, 'F', 4, ['Shift']);
+    let point = await choice('Wedges and marks', 'Crescendo');
+    await page.mouse.move(point.x, point.y, { steps: 3 });
+    await expect.poll(() => ghosts(page)).toBeGreaterThan(0);
+    await page.waitForTimeout(500);
+    await shot('bars-menu');
+    expect(await drawn()).toEqual({ wedges: [], marks: [] });
+    await page.mouse.click(point.x, point.y);
+    await expect.poll(drawn).toEqual({ wedges: ['crescendo'], marks: [] });
+    point = await choice('Wedges and marks', 'Staccato');
+    await page.mouse.move(point.x, point.y, { steps: 3 });
+    await page.waitForTimeout(500);
+    await shot('bars-staccato');
+    await page.mouse.click(point.x, point.y);
+    // the four notes of the right hand there, not the left hand's
+    await expect.poll(drawn).toEqual({ wedges: ['crescendo'], marks: ['staccato', 'staccato', 'staccato', 'staccato'] });
+    await page.waitForTimeout(500);
+    await shot('bars-done');
+    // D opens the same choices by number; no key takes one by itself
+    await page.keyboard.press('KeyD');
+    await page.keyboard.press('Digit1');
+    await expect.poll(async () => (await drawn()).wedges).toEqual([]);
+    await page.keyboard.press('KeyD');
+    await page.keyboard.press('Digit3');
+    await expect.poll(drawn).toEqual({ wedges: [], marks: [] });
+    await page.keyboard.press('KeyD');
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    // from one note to the note clicked next; a slip onto the other hand says why, and the pick goes on
+    await selectNote(page, 0, 0, 'E');
+    point = await choice('No dynamic mark', 'Diminuendo');
+    await page.mouse.move(point.x, point.y, { steps: 3 });
+    await page.waitForTimeout(500);
+    await shot('note-loudness');
+    await page.mouse.click(point.x, point.y);
+    const end = await canvasPoint(page, { bar: 1, start: 0, step: 'F' });
+    await page.mouse.move(end.x, end.y, { steps: 3 });
+    await page.waitForTimeout(500);
+    await shot('note-pick');
+    expect((await drawn()).wedges).toEqual([]);
+    await page.mouse.click(left.x, left.y);
+    await expect.poll(() => status(page)).toContain('one hand');
+    await page.mouse.click(end.x, end.y);
+    await expect.poll(async () => (await drawn()).wedges).toEqual(['diminuendo']);
+    // the same from the keyboard: D and 8, the arrows to the last note, Enter; the wedge it takes the place of shows red
+    await page.keyboard.press('KeyD');
+    await page.keyboard.press('Digit8');
+    await page.keyboard.press('ArrowRight');
+    await shot('key-pick');
+    expect((await drawn()).wedges).toEqual(['diminuendo']);
+    await page.keyboard.press('Enter');
+    await expect.poll(async () => (await drawn()).wedges).toEqual(['crescendo', 'diminuendo']);
+    expect((await written(page)).notes).toHaveLength(6);
+    await page.keyboard.press('Control+KeyZ');
+    await expect.poll(async () => (await drawn()).wedges).toEqual(['diminuendo']);
+    // an accent on the note, beside its sharp and flat
+    point = await choice('=', 'Accent');
+    await page.mouse.move(point.x, point.y, { steps: 3 });
+    await page.waitForTimeout(500);
+    await shot('note-marks');
+    await page.mouse.click(point.x, point.y);
+    await expect.poll(async () => (await drawn()).marks).toEqual(['accent']);
+    await page.waitForTimeout(500);
+    await shot('note-done');
+    // the wedge over the note is lit, red while pointed at, and goes with a press
+    point = await choice('No dynamic mark', 'Diminuendo');
+    await page.mouse.move(point.x, point.y, { steps: 3 });
+    await page.waitForTimeout(500);
+    await shot('note-remove');
+    await page.mouse.click(point.x, point.y);
+    await expect.poll(drawn).toEqual({ wedges: [], marks: ['accent'] });
+    expectNoErrors(errors);
+  });
+
+  test('core_09.AC119 words along the staff: chosen from the note, shown first, changed, taken away, and heard', async ({ page }) => {
+    const errors = await openGame(page, EDITOR);
+    await openEditor(page);
+    await page.evaluate(() => {
+      const scene = window.__game.scene.getScene('editor') as unknown as { history: { present: { notes: unknown[] } }; change(piece: unknown): void };
+      const tune = ['CEGE', 'DFAF', 'EGCG', 'DGEC'].flatMap((bar, b) => [...bar].map((step, i) => ({ hand: 'RH', bar: b, start: i * 480, length: 'quarter', step, octave: 4, alter: 0 })));
+      scene.change({ ...scene.history.present, notes: [...tune, ...[0, 1, 2, 3].map((bar) => ({ hand: 'LH', bar, start: 0, length: 'whole', step: 'C', octave: 3, alter: 0 }))] });
+    });
+    const words = () => page.evaluate(() => {
+      const { layout, chart } = window.__game.scene.getScene('editor') as unknown as { chart: { tempoMap: unknown[] }; layout: { words?: { text: string }[] } };
+      return [(layout.words ?? []).map((w) => w.text).join(', '), chart.tempoMap.length > 1];
+    });
+    const ghosts = () => page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { wordGhosts: { text: string }[] }).wordGhosts.map((g) => g.text));
+    await signShot(page, 'words-before');
+    const open = async (place: { hand?: 'RH' | 'LH'; bar: number; start: number; step: Step; octave?: number }, option = 'No dynamic mark') => {
+      const spot = await canvasPoint(page, place);
+      await page.mouse.click(spot.x, spot.y, { button: 'right' });
+      await clickButton(page, 'editor', await lastButton(page, 'editor', option));
+      await page.waitForTimeout(300);
+      if (place.bar === 0) await signShot(page, 'words-ring');
+      await clickButton(page, 'editor', await lastButton(page, 'editor', 'Words along the staff'));
+    };
+    const pick = async (word: string, shot?: string) => {
+      const point = await buttonPoint(page, 'editor', await lastButton(page, 'editor', word)), before = await words();
+      await page.mouse.move(point.x, point.y, { steps: 3 });
+      await expect.poll(ghosts).toContain(word);
+      await page.waitForTimeout(500);
+      if (shot) await signShot(page, shot);
+      expect(await words()).toEqual(before);
+      await page.mouse.click(point.x, point.y);
+      await expect.poll(ghosts).toEqual([]);
+    };
+    await open({ bar: 0, start: 0, step: 'C' });
+    await pick('dolce', 'words-menu');
+    await expect.poll(words).toEqual(['dolce', false]);
+    await open({ bar: 2, start: 0, step: 'E' });
+    await pick('rit.');
+    await expect.poll(words).toEqual(['dolce, rit.', true]);
+    await open({ bar: 3, start: 0, step: 'D' });
+    await pick('a tempo');
+    await open({ hand: 'LH', bar: 1, start: 0, step: 'C', octave: 3 });
+    await pick('una corda', 'words-under');
+    await expect.poll(words).toEqual(['dolce, una corda, rit., a tempo', true]);
+    await page.mouse.move(5, 5);
+    await page.waitForTimeout(500);
+    await signShot(page, 'words-after');
+    // another word takes the place of the one there, which shows red; the lit one goes with a press
+    await open({ bar: 0, start: 0, step: 'C' });
+    await pick('cantabile', 'words-change');
+    await expect.poll(words).toEqual(['cantabile, una corda, rit., a tempo', true]);
+    await open({ bar: 0, start: 0, step: 'C' });
+    await pick('cantabile', 'words-remove');
+    await expect.poll(words).toEqual(['una corda, rit., a tempo', true]);
+    // the keyboard: D, 0, the arrows from the first word on, Enter
+    await page.keyboard.press('KeyD');
+    await page.keyboard.press('Digit0');
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(ghosts).toEqual(['rall.']);
+    // down and up move a row
+    await page.keyboard.press('ArrowDown');
+    await expect.poll(ghosts).toEqual(['cantabile']);
+    await page.waitForTimeout(500);
+    await signShot(page, 'words-keys');
+    await page.keyboard.press('ArrowUp');
+    await expect.poll(ghosts).toEqual(['rall.']);
+    await page.keyboard.press('Enter');
+    await expect.poll(words).toEqual(['rall., una corda, rit., a tempo', true]);
+    expect((await written(page)).notes).toHaveLength(20);
+    expectNoErrors(errors);
+  });
+
+  test('core_09.AC118 D.C. and D.S.: the signs of the way back set from a bar, moved, changed and taken away, and heard', async ({ page }) => {
+    const errors = await openGame(page, EDITOR);
+    await openEditor(page);
+    await page.evaluate(() => {
+      const scene = window.__game.scene.getScene('editor') as unknown as { history: { present: { notes: unknown[] } }; change(piece: unknown): void };
+      const tune = ['CEGE', 'DFAF', 'EGCG', 'DGEC', 'CEGC', 'EGCG'].flatMap((bar, b) => [...bar].map((step, i) => ({ hand: 'RH', bar: b, start: i * 480, length: 'quarter', step, octave: 4, alter: 0 })));
+      scene.change({ ...scene.history.present, notes: [...tune, ...[0, 1, 2, 3, 4, 5].map((bar) => ({ hand: 'LH', bar, start: 0, length: 'whole', step: 'C', octave: 3, alter: 0 }))] });
+    });
+    const signs = () => page.evaluate(() => {
+      const { layout, chart } = window.__game.scene.getScene('editor') as unknown as { chart: { roadMap?: { sign: string; bar: number }[] }; layout: { road?: { sign: string }[] } };
+      return [(chart.roadMap ?? []).map((m) => `${m.sign} ${m.bar}`).join(', '), (layout.road ?? []).length];
+    });
+    await expect.poll(signs).toEqual(['', 0]);
+    await signShot(page, 'road-before');
+    const pointAt = async (label: string) => {
+      const point = await buttonPoint(page, 'editor', await lastButton(page, 'editor', label));
+      await page.mouse.move(point.x, point.y, { steps: 3 });
+      await page.waitForTimeout(500);
+      return point;
+    };
+    const FINE = 'Fine: after going back, stop at the end of this bar', SEGNO = 'Segno: D.S. at the end goes back to this bar', CODA = 'Coda: the closing part starts at this bar', BACK = 'D.C.: at the end, go back to the start';
+    const openRoad = async (bar: number) => {
+      const spot = await canvasPoint(page, { hand: 'LH', bar, start: 960, step: 'F', octave: 3 });
+      await page.mouse.click(spot.x, spot.y, { button: 'right' });
+      await clickButton(page, 'editor', await lastButton(page, 'editor', 'D.C., D.S., Fine and coda'));
+    };
+    const press = async (bar: number, label: string, shot?: string) => {
+      await openRoad(bar);
+      const point = await pointAt(label), before = await signs();
+      if (shot) await signShot(page, shot);
+      // shown before it is written
+      expect(await signs()).toEqual(before);
+      await page.mouse.click(point.x, point.y);
+    };
+    // one press writes a way that can be played: the Fine brings its D.C.; the free bar after the music is the last one here
+    await press(2, FINE, 'road-menu');
+    await expect.poll(signs).toEqual(['fine 2, D.C. al Fine 6', 2]);
+    await press(1, SEGNO);
+    await expect.poll(signs).toEqual(['segno 1, fine 2, D.S. al Fine 6', 3]);
+    await page.mouse.move(5, 5);
+    await page.waitForTimeout(500);
+    await signShot(page, 'road-done');
+    // Listen goes the way too: bars 1 to 6, then 2 and 3 again
+    const heard = await page.evaluate(() => {
+      const scene = window.__game.scene.getScene('editor') as unknown as { player: { start(notes: { noteIndexes: number[] }[], ...rest: unknown[]): void; stop(): void }; listen(): void };
+      const start = scene.player.start.bind(scene.player);
+      let notes = 0;
+      scene.player.start = (list, ...rest) => { notes = list.reduce((sum, n) => sum + n.noteIndexes.length, 0); start(list, ...rest); };
+      scene.listen();
+      scene.listen();
+      scene.player.start = start;
+      return notes;
+    });
+    expect(heard).toBe((6 + 2) * 5);
+    // a coda takes the place of the Fine
+    await press(5, CODA, 'road-coda');
+    await expect.poll(signs).toEqual(['segno 1, toCoda 3, D.S. al Coda 4, coda 5', 4]);
+    await page.mouse.move(5, 5);
+    await page.waitForTimeout(500);
+    await signShot(page, 'road-coda-done');
+    // pressed where it stands it goes, and the way back itself takes every sign with it
+    await press(1, SEGNO);
+    await expect.poll(signs).toEqual(['toCoda 3, D.C. al Coda 4, coda 5', 3]);
+    await press(0, BACK, 'road-remove');
+    await expect.poll(signs).toEqual(['', 0]);
+    // where a sign cannot stand it is greyed
+    await openRoad(1);
+    expect(await page.evaluate((label) => {
+      const { buttons } = window.__game.scene.getScene('editor') as unknown as { buttons: { options: { label: string; disabled?: boolean } }[] };
+      return buttons.filter((b) => b.options.label === label).at(-1)?.options.disabled;
+    }, CODA)).toBe(true);
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Control+KeyZ');
+    await expect.poll(signs).toEqual(['toCoda 3, D.C. al Coda 4, coda 5', 3]);
+    // in a piece of several pages the D.C. to come on the last one is named on this one
+    await page.evaluate(() => {
+      const scene = window.__game.scene.getScene('editor') as unknown as { history: { present: { notes: { bar: number }[]; road?: unknown } }; change(piece: unknown): void };
+      const piece = { ...scene.history.present };
+      delete piece.road;
+      scene.change({ ...piece, notes: [0, 6, 12, 18, 24].flatMap((by) => piece.notes.map((n) => ({ ...n, bar: n.bar + by }))) });
+    });
+    await expect.poll(signs).toEqual(['', 0]);
+    await openRoad(1);
+    await pointAt(FINE);
+    await signShot(page, 'road-far');
+    expect(await page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { itemGhost: { commandBuffer: unknown[] } | null }).itemGhost?.commandBuffer.length ?? 0)).toBeGreaterThan(0);
+    expectNoErrors(errors);
+  });
+
+  test('core_09.AC117 first and second endings: from a bar of a repeat, over the selected bars, and away again', async ({ page }) => {
+    const errors = await openGame(page, EDITOR);
+    await openEditor(page);
+    await page.evaluate(() => {
+      const scene = window.__game.scene.getScene('editor') as unknown as { history: { present: { notes: unknown[] } }; change(piece: unknown): void };
+      const tune = ['CEGE', 'DFAF', 'EGCG', 'DGEC', 'CEGC'].flatMap((bar, b) => [...bar].map((step, i) => ({ hand: 'RH', bar: b, start: i * 480, length: 'quarter', step, octave: 4, alter: 0 })));
+      scene.change({ ...scene.history.present, notes: [...tune, ...[0, 1, 2, 3, 4].map((bar) => ({ hand: 'LH', bar, start: 0, length: 'whole', step: 'C', octave: 3, alter: 0 }))], repeats: [{ startBar: 0, endBar: 3 }] });
+    });
+    const brackets = () => page.evaluate(() => {
+      const { layout, chart } = window.__game.scene.getScene('editor') as unknown as { chart: { repeats?: { endings?: { first: { startBar: number; endBar: number }; second: { startBar: number; endBar: number } } }[] }; layout: { endings?: { number: number }[] } };
+      const e = chart.repeats?.[0]?.endings;
+      return [e ? `${e.first.startBar}-${e.first.endBar} ${e.second.startBar}-${e.second.endBar}` : 'none', (layout.endings ?? []).map((g) => g.number).join('')];
+    });
+    await expect.poll(brackets).toEqual(['none', '']);
+    await signShot(page, 'endings-before');
+    const at = (bar: number) => canvasPoint(page, { hand: 'LH', bar, start: 960, step: 'F', octave: 3 });
+    const pointAt = async (label: string) => {
+      const point = await buttonPoint(page, 'editor', await lastButton(page, 'editor', label));
+      await page.mouse.move(point.x, point.y, { steps: 3 });
+      await page.waitForTimeout(500);
+      return point;
+    };
+    const openRepeatMenu = async (bar: number) => {
+      const spot = await at(bar);
+      await page.mouse.click(spot.x, spot.y, { button: 'right' });
+      await clickButton(page, 'editor', await lastButton(page, 'editor', '|: :|'));
+    };
+    // from the last bar of the repeat: it is the first ending, the bar after it the second; shown first
+    await openRepeatMenu(3);
+    let point = await pointAt('First and second ending');
+    await signShot(page, 'endings-menu');
+    expect(await brackets()).toEqual(['none', '']);
+    await page.mouse.click(point.x, point.y);
+    await expect.poll(brackets).toEqual(['3-3 4-4', '12']);
+    await page.mouse.move(5, 5);
+    await page.waitForTimeout(500);
+    await signShot(page, 'endings-done');
+    // in the second ending the same choice takes both away
+    await openRepeatMenu(4);
+    point = await pointAt('First and second ending');
+    await signShot(page, 'endings-remove');
+    await page.mouse.click(point.x, point.y);
+    await expect.poll(brackets).toEqual(['none', '']);
+    // over the selected bars 3 to 5: two bars for the first, one for the second
+    point = await canvasPoint(page, { hand: 'LH', bar: 2, start: 0, step: 'C', octave: 3 });
+    await page.mouse.click(point.x, point.y);
+    point = await at(4);
+    await page.keyboard.down('Shift');
+    await page.mouse.click(point.x, point.y);
+    await page.keyboard.up('Shift');
+    await page.mouse.click(point.x, point.y, { button: 'right' });
+    await clickButton(page, 'editor', await lastButton(page, 'editor', 'Bars'));
+    point = await pointAt('First and second ending');
+    await signShot(page, 'endings-bars');
+    await page.mouse.click(point.x, point.y);
+    await expect.poll(brackets).toEqual(['2-3 4-4', '12']);
+    // on a rest the author placed Delete has slot 2: the repeat's menu stands in slot 6, with its own way to remove it
+    await page.evaluate(() => {
+      const scene = window.__game.scene.getScene('editor') as unknown as { history: { present: { notes: { hand: string; bar: number }[] } }; change(piece: unknown): void };
+      scene.change({ ...scene.history.present, notes: scene.history.present.notes.filter((n) => n.hand === 'RH' || n.bar !== 1), rests: [{ hand: 'LH', bar: 1, start: 0, length: 'half' }] });
+    });
+    await page.keyboard.press('Escape');
+    point = await canvasPoint(page, { hand: 'LH', bar: 1, start: 0, step: 'A', octave: 3 });
+    await page.mouse.click(point.x, point.y, { button: 'right' });
+    await clickButton(page, 'editor', await lastButton(page, 'editor', '|: :|'));
+    await pointAt('Remove this repeat');
+    point = await pointAt('First and second ending');
+    await page.mouse.click(point.x, point.y);
+    await expect.poll(brackets).toEqual(['1-3 4-6', '12']);
+    await page.keyboard.press('Control+KeyZ');
+    await page.keyboard.press('Control+KeyZ');
+    await page.keyboard.press('Control+KeyZ');
+    await expect.poll(brackets).toEqual(['none', '']);
+    expectNoErrors(errors);
+  });
+
+  test('core_09.AC114 the other clef: over the selected bars, from a note or an empty place, at the start of a line, and away again', async ({ page }) => {
+    const errors = await openGame(page, EDITOR);
+    await openEditor(page);
+    await page.evaluate(() => {
+      const scene = window.__game.scene.getScene('editor') as unknown as { history: { present: { notes: unknown[] } }; change(piece: unknown): void };
+      const note = (hand: string, bar: number, start: number, step: string, octave: number) => ({ hand, bar, start, length: 'quarter', step, octave, alter: 0 });
+      const left = [['C', 3], ['E', 3], ['G', 3], ['E', 3]] as const, high = [['E', 4], ['G', 4], ['C', 5], ['G', 4]] as const;
+      scene.change({ ...scene.history.present, notes: [left, high, high, left].flatMap((bar, b) => [...bar.map(([step, octave], i) => note('LH', b, i * 480, step, octave)), ...(['E', 'G'] as const).map((step, i) => note('RH', b, i * 960, step, 5))]) });
+    });
+    const clefs = () => page.evaluate(() => {
+      const { layout, chart } = window.__game.scene.getScene('editor') as unknown as { chart: { tracks: { clef: string }[] }; layout: { clefChanges?: { clef: string; tick: number }[] } };
+      return [chart.tracks.map((t) => t.clef).join(' '), ...(layout.clefChanges ?? []).map((c) => `${c.clef} ${c.tick}`)];
+    });
+    const notes = JSON.stringify((await written(page)).notes);
+    await expect.poll(clefs).toEqual(['treble bass']);
+    await signShot(page, 'before');
+    const pointAt = async (label: string) => {
+      const point = await buttonPoint(page, 'editor', await lastButton(page, 'editor', label));
+      await page.mouse.move(point.x, point.y, { steps: 3 });
+      await page.waitForTimeout(500);
+      return point;
+    };
+    // bars 2 and 3 selected: the treble clef over them, shown first
+    const at = (bar: number, start: number, step: 'A' | 'B' | 'E', octave: number) => canvasPoint(page, { hand: 'LH', bar, start, step, octave });
+    let point = await at(1, 0, 'E', 4);
+    await page.mouse.click(point.x, point.y);
+    point = await at(2, 0, 'E', 4);
+    await page.keyboard.down('Shift');
+    await page.mouse.click(point.x, point.y);
+    await page.keyboard.up('Shift');
+    await page.mouse.click(point.x, point.y, { button: 'right' });
+    await clickButton(page, 'editor', await lastButton(page, 'editor', 'Ties, slurs, 8va and clef'));
+    point = await pointAt('Treble clef');
+    await expect.poll(() => ghosts(page)).toBeGreaterThan(0);
+    await signShot(page, 'bars-menu');
+    expect(await clefs()).toEqual(['treble bass']);
+    await page.mouse.click(point.x, point.y);
+    await expect.poll(clefs).toEqual(['treble bass', 'treble 1920', 'bass 5760']);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(500);
+    await signShot(page, 'bars-done');
+    expect(JSON.stringify((await written(page)).notes)).toBe(notes);
+    // a note is written where it is clicked, read in the clef there: the middle line of the left hand is B4 now
+    point = await at(1, 480, 'B', 4);
+    await page.mouse.click(point.x, point.y);
+    await expect.poll(async () => (await written(page)).notes.map((n) => n as unknown as { hand: string; bar: number; start: number; step: string; octave: number }).filter((n) => n.hand === 'LH' && n.bar === 1 && n.start === 480).map((n) => `${n.step}${n.octave}`).sort()).toEqual(['B4', 'G4']);
+    await page.keyboard.press('Control+KeyZ');
+    // a press on the clef opens Delete, which takes the change and the one back with it
+    const sign = async (index: number) => page.evaluate((i) => {
+      const scene = window.__game.scene.getScene('editor') as unknown as { staffLeft: number; staffTop: number; layout: { clefChanges: { x: number; y: number; w: number; h: number }[] } };
+      const c = scene.layout.clefChanges[i]!, canvas = document.querySelector('canvas')!, box = canvas.getBoundingClientRect(), k = box.width / canvas.width;
+      return { x: box.x + (scene.staffLeft + c.x + c.w / 2) * k, y: box.y + (scene.staffTop + c.y + c.h / 2) * k };
+    }, index);
+    point = await sign(0);
+    await page.mouse.click(point.x, point.y);
+    point = await pointAt('Remove this change of clef');
+    await signShot(page, 'remove');
+    await page.mouse.click(point.x, point.y);
+    await expect.poll(clefs).toEqual(['treble bass']);
+    // from a note on
+    point = await at(1, 0, 'E', 4);
+    await page.mouse.click(point.x, point.y);
+    await page.mouse.click(point.x, point.y, { button: 'right' });
+    await clickButton(page, 'editor', await lastButton(page, 'editor', 'Ties, slurs, 8va and clef'));
+    point = await pointAt('Treble clef');
+    await signShot(page, 'note-menu');
+    await page.mouse.click(point.x, point.y);
+    await expect.poll(clefs).toEqual(['treble bass', 'treble 1920']);
+    // and back from an empty place
+    point = await at(2, 960, 'A', 5);
+    await page.mouse.click(point.x, point.y, { button: 'right' });
+    point = await pointAt('Bass clef');
+    await signShot(page, 'place-menu');
+    await page.mouse.click(point.x, point.y);
+    await expect.poll(clefs).toEqual(['treble bass', 'treble 1920', 'bass 4800']);
+    await page.keyboard.press('Control+KeyZ');
+    await page.keyboard.press('Control+KeyZ');
+    await expect.poll(clefs).toEqual(['treble bass']);
+    // the clef at the start of the line: the hand starts in it
+    point = await page.evaluate(() => {
+      const scene = window.__game.scene.getScene('editor') as unknown as { staffLeft: number; staffTop: number; layout: { clefs: { x: number; y: number; w: number; h: number }[] } };
+      const c = scene.layout.clefs[1]!, canvas = document.querySelector('canvas')!, box = canvas.getBoundingClientRect(), k = box.width / canvas.width;
+      return { x: box.x + (scene.staffLeft + c.x + c.w / 2) * k, y: box.y + (scene.staffTop + c.y + c.h / 2) * k };
+    });
+    await page.mouse.click(point.x, point.y, { button: 'right' });
+    point = await pointAt('Treble clef');
+    await signShot(page, 'line-menu');
+    await page.mouse.click(point.x, point.y);
+    await expect.poll(clefs).toEqual(['treble treble']);
+    expect(JSON.stringify((await written(page)).notes)).toBe(notes);
+    await page.keyboard.press('Control+KeyZ');
+    await expect.poll(clefs).toEqual(['treble bass']);
+    // by the keyboard: T and 9 on a note
+    point = await at(1, 0, 'E', 4);
+    await page.mouse.click(point.x, point.y);
+    await page.keyboard.press('KeyT');
+    await page.keyboard.press('Digit9');
+    await expect.poll(clefs).toEqual(['treble bass', 'treble 1920']);
+    await page.keyboard.press('Control+KeyZ');
+    // over bars of rests it is the pressed staff's own clef that changes, not that of the hand with notes
+    await page.evaluate(() => {
+      const scene = window.__game.scene.getScene('editor') as unknown as { history: { present: { notes: { hand: string }[] } }; change(piece: unknown): void };
+      scene.change({ ...scene.history.present, notes: scene.history.present.notes.filter((n) => n.hand === 'RH') });
+    });
+    await page.keyboard.press('Escape');
+    point = await at(1, 0, 'E', 3);
+    await page.mouse.click(point.x, point.y);
+    await page.keyboard.down('Shift');
+    await page.mouse.click(point.x, point.y);
+    await page.keyboard.up('Shift');
+    await page.mouse.click(point.x, point.y, { button: 'right' });
+    await clickButton(page, 'editor', await lastButton(page, 'editor', 'Ties, slurs, 8va and clef'));
+    point = await pointAt('Treble clef');
+    await page.mouse.click(point.x, point.y);
+    await expect.poll(clefs).toEqual(['treble bass', 'treble 1920', 'bass 3840']);
+    // that hand's bar copied and pasted right after itself brings its clef (ft_1_02g.AC5)
+    await page.keyboard.press('Control+KeyC');
+    await page.keyboard.press('Control+KeyV');
+    await expect.poll(clefs).toEqual(['treble bass', 'treble 1920', 'bass 5760']);
+    expectNoErrors(errors);
+  });
+
+  test('core_09.AC109 the time panel of a later bar closes when an undo takes its bar away', async ({ page }) => {
+    const errors = await openGame(page, EDITOR);
+    await openEditor(page);
+    const bars = async () => (await written(page)).bars;
+    const before = await bars();
+    await selectNote(page, before - 1, 0, 'G');
+    await expect.poll(bars).toBeGreaterThan(before);
+    await page.evaluate((bar) => (window.__game.scene.getScene('editor') as unknown as { openTime(bar: number): void }).openTime(bar), before);
+    await expect.poll(() => panelOf(page)).toBe('time');
+    await clickButton(page, 'editor', await editorButton(page, 'Undo'));
+    await expect.poll(bars).toBe(before);
+    await expect.poll(() => panelOf(page)).toBeNull();
+    expectNoErrors(errors);
+  });
+
   test('ft_1_02d.AC53 the bubble on a placed rest has Delete, which removes the rest', async ({ page }) => {
     const errors = await openGame(page, EDITOR);
     await openEditor(page);
@@ -1452,7 +2196,7 @@ test.describe('piece maker: the left click, the bubble on a note or a rest, and 
     const errors = await openGame(page, EDITOR);
     await openEditor(page);
     await page.keyboard.press('Control+KeyX');
-    await expect.poll(() => status(page)).toContain('Select bars first');
+    await expect.poll(() => status(page)).toContain('Pick something first');
     const spot = await page.evaluate(() => {
       const scene = window.__game.scene.getScene('editor') as unknown as { messageBox: { image: { y: number; visible: boolean } } | null; bandTop: number | null };
       return { y: scene.messageBox?.image.y, visible: scene.messageBox?.image.visible, band: scene.bandTop };
@@ -1788,21 +2532,15 @@ test.describe('slim tool row with menus', () => {
     expectNoErrors(errors);
   });
 
-  test('a left drag draws a lasso, and every bar it touches is selected and lit', async ({ page }) => {
+  test('ft_1_02g.AC2 a box round whole bars picks and lights them, and they are copied with their rests', async ({ page }) => {
     const errors = await openGame(page, EDITOR);
     await openEditor(page);
     const bandLength = () => page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { band: { commandBuffer: unknown[] } | null }).band?.commandBuffer.length ?? 0);
     const idleBand = await bandLength();
     await clickNote(page, 0, 0, 'E');
     await clickNote(page, 1, 0, 'G');
-    const from = await canvasPoint(page, { bar: 0, start: 480, step: 'C' });
-    const to = await canvasPoint(page, { bar: 1, start: 480, step: 'A' });
-    await page.mouse.move(from.x, from.y);
-    await page.mouse.down();
-    await page.mouse.move((from.x + to.x) / 2, (from.y + to.y) / 2, { steps: 4 });
-    await page.mouse.move(to.x, to.y, { steps: 4 });
-    await page.mouse.up();
-    expect(await page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { barSel: unknown }).barSel)).toEqual({ from: 0, to: 1 });
+    await boxBars(page, 0, 1, ['RH', 'LH']);
+    expect(await barsPicked(page)).toEqual({ from: 0, to: 1 });
     expect(await bandLength()).toBeGreaterThan(idleBand);
     // the drag wrote nothing
     expect(await notes(page)).toEqual(['0:0:E:quarter', '1:0:G:quarter']);
@@ -1813,6 +2551,334 @@ test.describe('slim tool row with menus', () => {
     expectNoErrors(errors);
   });
 
+  /** Two bars of both hands: the right hand C and E together, then G; the left B flat, then B. */
+  const TWO_HANDS = [0, 1].flatMap((bar) => [
+    { hand: 'RH', bar, start: 0, length: 'quarter', step: 'C', octave: 5, alter: 0 },
+    { hand: 'RH', bar, start: 0, length: 'quarter', step: 'E', octave: 5, alter: 0 },
+    { hand: 'RH', bar, start: 960, length: 'quarter', step: 'G', octave: 4, alter: 0 },
+    { hand: 'LH', bar, start: 0, length: 'quarter', step: 'B', octave: 2, alter: bar === 0 ? -1 : 0 },
+    { hand: 'LH', bar, start: 960, length: 'quarter', step: 'D', octave: 3, alter: 0 },
+  ]);
+  /** Opens the piece maker with those bars written, as one undo step. */
+  async function openTwoHands(page: Page): Promise<PageErrors> {
+    const errors = await openGame(page, EDITOR);
+    await openEditor(page);
+    await page.evaluate((written) => {
+      const scene = window.__game.scene.getScene('editor') as unknown as { history: { present: object }; change(piece: unknown): void };
+      scene.change({ ...scene.history.present, hands: 'both', notes: written });
+    }, TWO_HANDS);
+    return errors;
+  }
+  /** Every note as `hand:bar:start:step` with its sign, in order. */
+  const signed = (page: Page) =>
+    page.evaluate(() => (window.__game.scene.getScene('editor').history.present.notes as { hand: string; bar: number; start: number; step: string; octave: number; alter: number }[]).map((n) => `${n.hand}:${n.bar}:${n.start}:${n.step}${n.octave}${n.alter < 0 ? 'b' : n.alter > 0 ? '#' : ''}`).sort());
+  const point = (page: Page, hand: 'RH' | 'LH', bar: number, start: number, step: Step, octave: number) => canvasPoint(page, { hand, bar, start, step, octave });
+
+  test('ft_1_02g.AC1 ft_1_02g.AC4 Ctrl + click picks notes of any bars, and the bubble\'s flat changes them all and nothing else', async ({ page }) => {
+    const errors = await openTwoHands(page);
+    const before = await signed(page);
+    await page.keyboard.down('Control');
+    for (const [hand, bar, start, step, octave] of [['LH', 1, 0, 'B', 2], ['LH', 1, 960, 'D', 3], ['RH', 0, 0, 'E', 5], ['RH', 0, 0, 'C', 5], ['RH', 0, 0, 'C', 5]] as const) {
+      const at = await point(page, hand, bar, start, step, octave);
+      await page.mouse.click(at.x, at.y);
+    }
+    await page.keyboard.up('Control');
+    // the C was picked and taken out again, and no click wrote a note
+    expect(await notesPicked(page)).toEqual(['LH:1:0:B', 'LH:1:960:D', 'RH:0:0:E']);
+    expect(await signed(page)).toEqual(before);
+    const d = await point(page, 'LH', 1, 960, 'D', 3);
+    await page.mouse.click(d.x, d.y, { button: 'right' });
+    await clickButton(page, 'editor', await lastButton(page, 'editor', '='));
+    await clickButton(page, 'editor', await lastButton(page, 'editor', 'b'));
+    const flat = before.map((n) => (['LH:1:0:B2', 'LH:1:960:D3', 'RH:0:0:E5'].includes(n) ? `${n}b` : n)).sort();
+    expect(await signed(page)).toEqual(flat);
+    // they stay picked, so the next change takes them too: an octave up, one undo step each
+    expect(await notesPicked(page)).toHaveLength(3);
+    await page.keyboard.press('Control+Shift+ArrowUp');
+    expect((await signed(page)).filter((n) => n.endsWith('b'))).toEqual(['LH:0:0:B2b', 'LH:1:0:B3b', 'LH:1:960:D4b', 'RH:0:0:E6b']);
+    await page.keyboard.press('Control+KeyZ');
+    await page.keyboard.press('Control+KeyZ');
+    expect(await signed(page)).toEqual(before);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_02g.AC2 a box picks exactly the notes inside it: the top of the chord and across the bar line, and one staff\'s bars', async ({ page }) => {
+    const errors = await openTwoHands(page);
+    const e = await point(page, 'RH', 0, 0, 'E', 5), c = await point(page, 'RH', 0, 0, 'C', 5);
+    await dragBox(page, { x: e.x - 25, y: e.y - 25 }, { x: e.x + 25, y: (e.y + c.y) / 2 });
+    expect(await notesPicked(page)).toEqual(['RH:0:0:E']);
+    const g = await point(page, 'RH', 0, 960, 'G', 4), next = await point(page, 'RH', 1, 0, 'E', 5);
+    await dragBox(page, { x: g.x - 30, y: g.y + 30 }, { x: next.x + 30, y: next.y - 30 });
+    expect(await barsPicked(page)).toBeNull();
+    expect(await notesPicked(page)).toEqual(['RH:0:960:G', 'RH:1:0:C', 'RH:1:0:E']);
+    await boxBars(page, 0, 1, ['LH']);
+    expect(await barsPicked(page)).toEqual({ from: 0, to: 1, hands: ['LH'] });
+    expect(await notesPicked(page)).toHaveLength(4);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_02g.AC3 Ctrl + A picks every same note, then the hand, then both; the bubble has the first step', async ({ page }) => {
+    const errors = await openTwoHands(page);
+    const g = await point(page, 'RH', 0, 960, 'G', 4);
+    await page.mouse.click(g.x, g.y);
+    await page.keyboard.press('Control+KeyA');
+    expect(await notesPicked(page)).toEqual(['RH:0:960:G', 'RH:1:960:G']);
+    expect(await status(page)).toContain('2 notes picked.');
+    await page.keyboard.press('Control+KeyA');
+    expect(await barsPicked(page)).toEqual({ from: 0, to: 1, hands: ['RH'] });
+    await page.keyboard.press('Control+KeyA');
+    expect(await barsPicked(page)).toEqual({ from: 0, to: 1 });
+    await page.keyboard.press('Escape');
+    const d = await point(page, 'LH', 0, 960, 'D', 3);
+    await page.mouse.click(d.x, d.y, { button: 'right' });
+    await clickButton(page, 'editor', await lastButton(page, 'editor', 'Beside this note'));
+    await clickButton(page, 'editor', await lastButton(page, 'editor', 'Pick them all: every same note in this hand'));
+    expect(await notesPicked(page)).toEqual(['LH:0:960:D', 'LH:1:960:D']);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_02g.AC1 ft_1_02g.AC4 a click beside a pick writes nothing, undo gives the pick back, and a cut goes back where it was', async ({ page }) => {
+    const errors = await openTwoHands(page);
+    const before = await signed(page);
+    const e = await point(page, 'RH', 0, 0, 'E', 5), g = await point(page, 'RH', 0, 960, 'G', 4);
+    const box = () => dragBox(page, { x: e.x - 25, y: e.y - 25 }, { x: g.x + 25, y: g.y + 25 });
+    await box();
+    await page.keyboard.press('Shift+ArrowUp');
+    expect(await signed(page)).not.toEqual(before);
+    await page.keyboard.press('Control+KeyZ');
+    expect(await signed(page)).toEqual(before);
+    expect(await notesPicked(page)).toEqual(['RH:0:0:C', 'RH:0:0:E', 'RH:0:960:G']);
+    await page.keyboard.press('Control+KeyX');
+    expect(await signed(page)).toHaveLength(before.length - 3);
+    await page.keyboard.press('Control+KeyV');
+    expect(await signed(page)).toEqual(before);
+    expect(await notesPicked(page)).toHaveLength(3);
+    // the first click on an empty place lets go and aims the paste
+    const empty = await point(page, 'RH', 2, 0, 'A', 4);
+    await page.mouse.click(empty.x, empty.y);
+    expect(await signed(page)).toEqual(before);
+    expect(await notesPicked(page)).toEqual([]);
+    await page.keyboard.press('Control+KeyV');
+    expect((await signed(page)).filter((n) => n.startsWith('RH:2'))).toEqual(['RH:2:0:C5', 'RH:2:0:E5', 'RH:2:960:G4']);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_02g.AC3 all the B\'s and D\'s of a hand turn flat at once and its other notes stay', async ({ page }) => {
+    const errors = await openTwoHands(page);
+    const b = await point(page, 'LH', 1, 0, 'B', 2), d = await point(page, 'LH', 1, 960, 'D', 3), a = await point(page, 'LH', 1, 480, 'A', 2);
+    await page.mouse.click(a.x, a.y);
+    await page.mouse.click(b.x, b.y);
+    await page.keyboard.down('Control');
+    await page.mouse.click(d.x, d.y);
+    await page.keyboard.up('Control');
+    await page.keyboard.press('Control+KeyA');
+    await page.keyboard.press('KeyA');
+    await page.keyboard.press('KeyA');
+    expect((await signed(page)).filter((n) => n.startsWith('LH'))).toEqual(['LH:0:0:B2b', 'LH:0:960:D3b', 'LH:1:0:B2b', 'LH:1:480:A2', 'LH:1:960:D3b']);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_02g.AC7 ft_1_02g.AC8 picked notes go to the other hand and in time, by key and from the bubble, and undo gives bars back', async ({ page }) => {
+    const errors = await openTwoHands(page);
+    const before = await signed(page);
+    await boxBars(page, 0, 0, ['LH']);
+    // the B flat would sound with the C and the E, the D with the G: all as chords
+    await page.keyboard.press('KeyX');
+    expect((await signed(page)).filter((n) => n.includes(':0:'))).toContain('RH:0:0:B2b');
+    expect(await notesPicked(page)).toEqual(['RH:0:0:B', 'RH:0:960:D']);
+    await page.keyboard.press('Control+KeyZ');
+    expect(await signed(page)).toEqual(before);
+    expect(await barsPicked(page)).toEqual({ from: 0, to: 0, hands: ['LH'] });
+    // a beat later; an eighth more would lay the last quarter over the bar line, so nothing moves
+    await page.keyboard.press('Shift+KeyW');
+    await page.keyboard.press('KeyW');
+    expect((await notesPicked(page)).sort()).toEqual(['LH:0:1440:D', 'LH:0:480:B']);
+    await page.keyboard.press('KeyQ');
+    expect((await notesPicked(page)).sort()).toEqual(['LH:0:1200:D', 'LH:0:240:B']);
+    await page.keyboard.press('Control+KeyZ');
+    await page.keyboard.press('Control+KeyZ');
+    expect(await signed(page)).toEqual(before);
+    await page.keyboard.press('Escape');
+    // one note has the moves in its own bubble, and stays the selected note
+    const g = await point(page, 'RH', 0, 960, 'G', 4);
+    await page.mouse.click(g.x, g.y, { button: 'right' });
+    await clickButton(page, 'editor', await lastButton(page, 'editor', 'Beside this note'));
+    await clickButton(page, 'editor', await lastButton(page, 'editor', 'An eighth later'));
+    await page.keyboard.press('KeyW');
+    expect(await signed(page)).toContain('RH:0:1440:G4');
+    await page.keyboard.press('Shift+KeyQ');
+    expect(await signed(page)).toEqual(before);
+    await page.keyboard.press('Escape');
+    const e = await point(page, 'RH', 0, 0, 'E', 5), c = await point(page, 'RH', 0, 0, 'C', 5);
+    await dragBox(page, { x: e.x - 25, y: e.y - 25 }, { x: c.x + 25, y: c.y + 25 });
+    await page.mouse.click(c.x, c.y, { button: 'right' });
+    await clickButton(page, 'editor', await lastButton(page, 'editor', 'Move'));
+    await clickButton(page, 'editor', await lastButton(page, 'editor', 'A beat later'));
+    expect((await signed(page)).filter((n) => n.startsWith('RH:0'))).toEqual(['RH:0:480:C5', 'RH:0:480:E5', 'RH:0:960:G4']);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_02g.AC11 ft_1_02g.AC12 ft_1_02g.AC13 the rest of a hand is picked by key, halved and doubled, and takes the signs of the key', async ({ page }) => {
+    const errors = await openTwoHands(page);
+    const before = await signed(page);
+    const lengths = () => page.evaluate(() => (window.__game.scene.getScene('editor').history.present.notes as { hand: string; bar: number; start: number; length: string }[]).filter((n) => n.hand === 'LH').map((n) => `${n.bar}:${n.start}:${n.length}`));
+    const own = await lengths();
+    const d = await point(page, 'LH', 0, 960, 'D', 3);
+    await page.mouse.click(d.x, d.y);
+    await page.keyboard.press('Shift+End');
+    expect(await notesPicked(page)).toEqual(['LH:0:960:D', 'LH:1:0:B', 'LH:1:960:D']);
+    await page.keyboard.press('KeyN');
+    await page.keyboard.press('Digit7');
+    expect((await lengths()).slice(1)).toEqual(['0:960:eighth', '0:1440:eighth', '1:0:eighth']);
+    await page.keyboard.press('KeyN');
+    await page.keyboard.press('Digit0');
+    expect(await lengths()).toEqual(own);
+    // the piece is in C: one flat goes with one choice, from the bubble
+    await page.keyboard.press('KeyA');
+    expect(await signed(page)).not.toEqual(before);
+    const at = await point(page, 'LH', 1, 0, 'B', 2);
+    await page.mouse.click(at.x, at.y, { button: 'right' });
+    const sign = (await signed(page)).find((n) => n.startsWith('LH:1:0:'))!.endsWith('b') ? 'b' : '#';
+    await clickButton(page, 'editor', await lastButton(page, 'editor', sign));
+    await clickButton(page, 'editor', await lastButton(page, 'editor', 'As in the key'));
+    expect(await signed(page)).toEqual(before);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_02g.AC14 ft_1_02g.AC15 a note over the bar line is tied notes and one note again on the way back; copied notes take their wedge along', async ({ page }) => {
+    const errors = await openTwoHands(page);
+    const right = () => page.evaluate(() => (window.__game.scene.getScene('editor').history.present.notes as { hand: string; bar: number; start: number; length: string; tieNext?: boolean }[]).filter((n) => n.hand === 'RH').map((n) => `${n.bar}:${n.start}:${n.length}${n.tieNext ? '~' : ''}`));
+    // the bar after the G is free
+    await page.evaluate(() => {
+      const scene = window.__game.scene.getScene('editor') as unknown as { history: { present: { notes: { hand: string; bar: number }[] } }; change(piece: unknown): void };
+      scene.change({ ...scene.history.present, notes: scene.history.present.notes.filter((n) => n.hand === 'LH' || n.bar !== 1) });
+    });
+    const own = await right();
+    const g = await point(page, 'RH', 0, 960, 'G', 4);
+    await page.mouse.click(g.x, g.y);
+    for (let i = 0; i < 3; i++) await page.keyboard.press('KeyW');
+    expect(await right()).not.toEqual(own);
+    expect((await notesPicked(page)).map((n) => n.slice(0, 5))).toEqual(['RH:0:', 'RH:1:']);
+    expect((await right()).some((n) => n.startsWith('0:1680:eighth~'))).toBe(true);
+    for (let i = 0; i < 3; i++) await page.keyboard.press('KeyQ');
+    expect(await right()).toEqual(own);
+    // the middle click goes on with the whole note; back as one note it is the selected one again, for the tools of one note
+    await page.keyboard.press('KeyW');
+    await page.keyboard.press('KeyW');
+    const later = await point(page, 'RH', 0, 1440, 'G', 4);
+    await page.mouse.click(later.x, later.y, { button: 'middle' });
+    await page.mouse.click(later.x, later.y, { button: 'middle' });
+    expect((await right()).slice(-2)).toEqual(['0:1440:quarter~', '1:0:half']);
+    // one part alone stands for the whole note
+    await page.keyboard.press('Escape');
+    await page.mouse.click(later.x, later.y);
+    await page.keyboard.press('Shift+ArrowLeft');
+    await page.keyboard.press('Shift+ArrowLeft');
+    expect((await right()).slice(-1)).toEqual(['0:1440:quarter']);
+    expect(await page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { selected: { start: number } | null }).selected?.start)).toBe(1440);
+    await page.keyboard.press('KeyQ');
+    await page.keyboard.press('KeyQ');
+    expect(await right()).toEqual(own);
+    // a wedge from the first chord to the G goes along with a copy of them
+    await page.evaluate(() => {
+      const scene = window.__game.scene.getScene('editor') as unknown as { history: { present: object }; apply(edit: object, select: null): void };
+      scene.apply({ ok: true, piece: { ...scene.history.present, wedges: [{ hand: 'RH', kind: 'crescendo', from: { bar: 0, start: 0 }, to: { bar: 0, start: 960 } }] } }, null);
+    });
+    const e = await point(page, 'RH', 0, 0, 'E', 5);
+    await dragBox(page, { x: e.x - 25, y: e.y - 25 }, { x: g.x + 25, y: g.y + 25 });
+    await page.keyboard.press('Control+KeyC');
+    await page.keyboard.press('Control+ArrowRight');
+    await page.keyboard.press('Control+ArrowRight');
+    await page.keyboard.press('Control+KeyV');
+    expect(await page.evaluate(() => (window.__game.scene.getScene('editor').history.present as { wedges?: { from: { bar: number } }[] }).wedges?.map((w) => w.from.bar))).toEqual([0, 2]);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_02g.AC16 a finger, a sign or a loudness is shown on the notes while the pointer rests on it, and gone after', async ({ page }) => {
+    const errors = await openTwoHands(page);
+    const before = await signed(page);
+    const shown = () => page.evaluate(() => {
+      const scene = window.__game.scene.getScene('editor') as unknown as { itemGhost: { commandBuffer: unknown[] } | null; itemGhostTexts: { text: string }[] };
+      return { drawn: (scene.itemGhost?.commandBuffer.length ?? 0) > 0, texts: scene.itemGhostTexts.map((text) => text.text) };
+    });
+    const hover = async (label: string) => {
+      const at = await lastButton(page, 'editor', label);
+      const spot = await page.evaluate((i) => {
+        const canvas = document.querySelector('canvas')!, box = canvas.getBoundingClientRect();
+        const c = (window.__game.scene.getScene('editor') as unknown as { buttons: { screenCenter(): { x: number; y: number } }[] }).buttons[i]!.screenCenter();
+        return { x: box.left + (c.x * box.width) / canvas.width, y: box.top + (c.y * box.height) / canvas.height };
+      }, at);
+      await page.mouse.move(spot.x, spot.y, { steps: 4 });
+    };
+    const c = await point(page, 'RH', 0, 0, 'C', 5), e = await point(page, 'RH', 0, 0, 'E', 5);
+    await dragBox(page, { x: e.x - 25, y: e.y - 25 }, { x: c.x + 25, y: c.y + 25 });
+    await page.mouse.click(c.x, c.y, { button: 'right' });
+    await clickButton(page, 'editor', await lastButton(page, 'editor', 'Fingers'));
+    await hover('4');
+    await expect.poll(async () => (await shown()).texts).toEqual(['4', '4']);
+    await page.keyboard.press('Escape');
+    await expect.poll(async () => (await shown()).texts).toEqual([]);
+    await page.keyboard.press('Escape');
+    // a sign is drawn, not written; nothing is changed by looking
+    await page.mouse.click(e.x, e.y);
+    await page.mouse.click(e.x, e.y, { button: 'right' });
+    await clickButton(page, 'editor', await lastButton(page, 'editor', '='));
+    await hover('b');
+    await expect.poll(shown).toEqual({ drawn: true, texts: [] });
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await page.mouse.click(e.x, e.y);
+    await page.keyboard.press('KeyD');
+    await hover('f');
+    await expect.poll(async () => (await shown()).texts).toEqual(['f']);
+    await page.keyboard.press('Escape');
+    expect(await signed(page)).toEqual(before);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_02g.AC5 one hand\'s bar copied and pasted over other bars keeps the right hand and every bar line', async ({ page }) => {
+    const errors = await openTwoHands(page);
+    const right = (await signed(page)).filter((n) => n.startsWith('RH'));
+    const first = await point(page, 'LH', 0, 0, 'B', 2), second = await point(page, 'LH', 1, 0, 'B', 2);
+    const shiftClick = async (at: { x: number; y: number }) => {
+      await page.keyboard.down('Shift');
+      await page.mouse.click(at.x, at.y);
+      await page.keyboard.up('Shift');
+    };
+    await page.mouse.click(first.x, first.y);
+    await shiftClick(first);
+    await page.keyboard.press('Control+KeyC');
+    await page.mouse.click(second.x, second.y);
+    await shiftClick(await point(page, 'LH', 2, 0, 'B', 2));
+    expect(await barsPicked(page)).toEqual({ from: 1, to: 2, hands: ['LH'] });
+    // it writes over two notes, so it warns first (ft_1_02d.AC37)
+    await page.keyboard.press('Control+KeyV');
+    await pasteWarned(page);
+    await page.keyboard.press('Control+KeyV');
+    const after = await signed(page);
+    expect(after.filter((n) => n.startsWith('LH'))).toEqual(['LH:0:0:B2b', 'LH:0:960:D3', 'LH:1:0:B2b', 'LH:1:960:D3', 'LH:2:0:B2b', 'LH:2:960:D3']);
+    expect(after.filter((n) => n.startsWith('RH'))).toEqual(right);
+    // cut empties the left hand's bars only
+    await page.keyboard.press('Control+KeyX');
+    expect(await signed(page)).toEqual([...['LH:0:0:B2b', 'LH:0:960:D3'], ...right]);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_02g.AC6 picked notes are copied with their time between and pasted from the place clicked, then on after themselves', async ({ page }) => {
+    const errors = await openTwoHands(page);
+    const e = await point(page, 'RH', 0, 0, 'E', 5), g = await point(page, 'RH', 0, 960, 'G', 4);
+    await dragBox(page, { x: e.x - 25, y: e.y - 25 }, { x: g.x + 25, y: g.y + 25 });
+    expect(await notesPicked(page)).toEqual(['RH:0:0:C', 'RH:0:0:E', 'RH:0:960:G']);
+    await page.keyboard.press('Control+KeyC');
+    // the cursor stands on the first note picked: two bars on is bar 2
+    await page.keyboard.press('Control+ArrowRight');
+    await page.keyboard.press('Control+ArrowRight');
+    await page.keyboard.press('Control+KeyV');
+    expect((await signed(page)).filter((n) => n.startsWith('RH:2'))).toEqual(['RH:2:0:C5', 'RH:2:0:E5', 'RH:2:960:G4']);
+    expect(await notesPicked(page)).toHaveLength(3);
+    expectNoErrors(errors);
+  });
+
   test('ft_1_02d.AC24 the grip at the selection\'s right edge, dragged three bar lengths right, puts in three copies, and one Ctrl+Z takes them out', async ({ page }) => {
     const errors = await openGame(page, EDITOR);
     await openEditor(page);
@@ -1820,7 +2886,9 @@ test.describe('slim tool row with menus', () => {
     await clickNote(page, 1, 0, 'G');
     await selectNote(page, 0, 0, 'E');
     await selectNote(page, 0, 0, 'E', 4, ['Shift']);
-    expect(await page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { barSel: unknown }).barSel)).toEqual({ from: 0, to: 0 });
+    // H: the bars of both hands (ft_1_02g.AC2), so the grip puts whole bars in
+    await page.keyboard.press('KeyH');
+    expect(await barsPicked(page)).toEqual({ from: 0, to: 0 });
     // the grip: centred on the right edge of the selection's last bar, halfway down the grand staff
     const grip = await page.evaluate(() => {
       type Layout = { staffSpace: number; bars: { x: number; width: number; system: number }[]; systems: { staves: { topLineY: number; bottomLineY: number }[] }[] };
@@ -1859,12 +2927,12 @@ test.describe('slim tool row with menus', () => {
     await clickNote(page, 0, 0, 'E');
     // Shift + click on the note of bar 0 selects that bar (the bar of the last click is the anchor)
     await selectNote(page, 0, 0, 'E', 4, ['Shift']);
-    expect(await bar()).toEqual({ from: 0, to: 0 });
+    expect(await bar()).toEqual({ from: 0, to: 0, hands: ['RH'] });
     expect(await bandLength()).toBeGreaterThan(idleBand);
     // copy the bar with Ctrl+C; the selection stays on it, so Ctrl+V pastes right after it: the pasted bar is selected
     await page.keyboard.press('Control+KeyC');
     await page.keyboard.press('Control+KeyV');
-    expect(await bar()).toEqual({ from: 1, to: 1 });
+    expect(await bar()).toEqual({ from: 1, to: 1, hands: ['RH'] });
     expect(await notes(page)).toEqual(['0:0:E:quarter', '1:0:E:quarter']);
     // Shift + Up moves the selected bar's notes one step (E to F; the plain arrows move the cursor, ft_1_02d.AC16); Ctrl+Z takes that one step back
     await page.keyboard.press('Shift+ArrowUp');
@@ -1889,6 +2957,8 @@ test.describe('slim tool row with menus', () => {
     // a left click selects the G (bar 1), and Shift + left click on it selects its bar
     await selectNote(page, 1, 0, 'G');
     await selectNote(page, 1, 0, 'G', 4, ['Shift']);
+    // H: that bar in both hands (ft_1_02g.AC2); one hand's bar would only be emptied
+    await page.keyboard.press('KeyH');
     expect(await sel()).toEqual({ from: 1, to: 1 });
     // cut: bar 1 goes, the C moves back from bar 2 to bar 1, and nothing stays selected
     await page.keyboard.press('Control+KeyX');
@@ -1917,7 +2987,10 @@ test.describe('slim tool row with menus', () => {
     await closeBubble(page, 'editor');
     await clickNote(page, 0, 0, 'E');
     await selectNote(page, 0, 0, 'E');
-    // copy is in the bubble on the note, paste in the bubble on a place: there, in the second bar, twice
+    // the bar in both hands: one note alone would be copied as a note (ft_1_02g.AC6)
+    await selectNote(page, 0, 0, 'E', 4, ['Shift']);
+    await page.keyboard.press('KeyH');
+    // copy is in the bubble on the picked bar, paste in the bubble on a place: there, in the second bar, twice
     await clickButton(page, 'editor', await editorButton(page, 'Copy'));
     const before = await bars();
     await closeBubble(page, 'editor');
@@ -2061,7 +3134,11 @@ test.describe('pre-notes (grace notes, core_09.AC35, core_09.AC36, d121)', () =>
     for (const dx of [-1, 0, 1]) for (const dy of [-1, 0, 1]) min = Math.min(min, await pixelSum(page, x + dx, y + dy));
     return min;
   };
-  const graceButton = (page: Page) => bubbleButton(page, 'GRACE NOTE');
+  /** The grace note stands with the other notes that go beside one (ft_1_02d.AC64). */
+  const graceButton = async (page: Page) => {
+    await clickButton(page, 'editor', await bubbleButton(page, 'Beside this note'));
+    return lastButton(page, 'editor', 'GRACE NOTE');
+  };
 
   test('(core_09.AC35) (core_09.AC36) place a note, select it, press GRACE NOTE, play a key: the small head is drawn where the layout put it; a staff click works too; it survives save, reopen and play', async ({ page }) => {
     const errors = await openGame(page, EDITOR);
@@ -2070,8 +3147,9 @@ test.describe('pre-notes (grace notes, core_09.AC35, core_09.AC36, d121)', () =>
     // the author's flow: place E and G, select E (a left click on it), press the item, play D on the keyboard
     await eAndGQuarters(page);
     await selectNote(page, 0, 0, 'E');
-    expect(await graceButton(page)).toBeGreaterThanOrEqual(0);
-    await clickButton(page, 'editor', await graceButton(page));
+    const grace = await graceButton(page);
+    expect(grace).toBeGreaterThanOrEqual(0);
+    await clickButton(page, 'editor', grace);
     expect(await status(page)).toContain('Now play or click the key of the grace note.');
     await tap(page, 62);
     await expect.poll(() => graces(page)).toEqual(['E:D40/', 'G:-']);
@@ -2108,9 +3186,10 @@ test.describe('pre-notes (grace notes, core_09.AC35, core_09.AC36, d121)', () =>
     d.layout.forEach((l, i) => expect(d.origin.x + l.x).toBeLessThan(heads[i]!));
     if (process.env.GRACE_EDITOR_SHOT) await page.screenshot({ path: process.env.GRACE_EDITOR_SHOT });
 
-    // the item on a note with a pre-note is REMOVE GRACE NOTE and takes it away (ft_1_02d.AC39); undo brings it back
+    // on a note with a pre-note the same menu also takes it away (ft_1_02d.AC64); undo brings it back
     await clickNote(page, 0, 0, 'E');
-    await clickButton(page, 'editor', await bubbleButton(page, 'REMOVE GRACE NOTE'));
+    await clickButton(page, 'editor', await bubbleButton(page, 'Beside this note'));
+    await clickButton(page, 'editor', await lastButton(page, 'editor', 'REMOVE GRACE NOTE'));
     await expect.poll(() => graces(page)).toEqual(['E:-', 'G:B40/']);
     await page.keyboard.press('Control+KeyZ');
     await expect.poll(() => graces(page)).toEqual(['E:D40/', 'G:B40/']);
@@ -2120,7 +3199,7 @@ test.describe('pre-notes (grace notes, core_09.AC35, core_09.AC36, d121)', () =>
     await expect.poll(() => status(page)).toContain('Saved. It is in the menu now.');
     const id = await page.evaluate(() => (window.__game.registry.get('context').ownPieces.list() as { id: string; abc: string }[])[0]!);
     expect(id.abc).toContain('{/D}E2 {/B}G2');
-    await page.evaluate((pieceId) => window.__game.scene.start('editor', { id: pieceId }), id.id);
+    await page.evaluate((pieceId) => { window.__game.scene.start('editor', { id: pieceId }); }, id.id);
     await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { staffView?: { gracesShown: unknown[] } }).staffView?.gracesShown.length ?? 0)).toBe(2);
     expect(await graces(page)).toEqual(['E:D40/', 'G:B40/']);
 
@@ -2232,7 +3311,7 @@ test.describe('piece maker with the keyboard only', () => {
     const bandLength = () => page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { band: { commandBuffer: unknown[] } | null }).band?.commandBuffer.length ?? 0);
     const idleBand = await bandLength();
     await page.keyboard.press('Control+Shift+ArrowRight');
-    expect(await page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { barSel: unknown }).barSel)).toEqual({ from: 0, to: 1 });
+    expect(await barsPicked(page)).toEqual({ from: 0, to: 1, hands: ['RH'] });
     expect(await bandLength()).toBeGreaterThan(idleBand);
     await page.keyboard.press('ArrowRight');
     expect(await page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { barSel: unknown }).barSel)).toBeNull();
@@ -2339,7 +3418,7 @@ test.describe('piece maker keys on the tools (ft_1_02d.AC19)', () => {
     await page.keyboard.press('F1');
     // the keys on the tools (the lengths show their number keys), and the mouse picture over the staff (ft_1_33.AC1); the
     // bubble's options show theirs too while the help is up: on the note and on an empty place (ft_1_20, d282)
-    expect(await helpCards(page)).toBe(8);
+    expect(await helpCards(page)).toBe(9);
     expect(await texts()).toContain('Keys');
     expect((await texts()).join(' ')).not.toContain('Ctrl + Enter');
     const seen = new Set(await texts());
@@ -2372,7 +3451,7 @@ test.describe('piece maker keys on the tools (ft_1_02d.AC19)', () => {
     await expect.poll(() => activeScenes(page)).toContain('intro');
     const showing = () => page.evaluate(() => (window.__game.scene.getScene('intro') as unknown as { showing: { step: number; text: string; spot: { x: number; y: number; w: number; h: number } | null } | null }).showing);
     const spots: ({ x: number; y: number; w: number; h: number } | null)[] = [];
-    for (let step = 0; step < 5; step++) {
+    for (let step = 0; step < 7; step++) {
       await expect.poll(async () => (await showing())?.step).toBe(step);
       spots.push((await showing())!.spot);
       // a page of help, not the first-run intro: no button to skip it (Esc ends it)
@@ -2381,18 +3460,18 @@ test.describe('piece maker keys on the tools (ft_1_02d.AC19)', () => {
       // a long line has more than one page; Enter turns each
       while ((await showing())?.step === step) await page.keyboard.press('Enter');
     }
-    // every step has its thing lit: the cursor (three times), its bar (wider), the band (the whole width)
+    // every step has its thing lit: the cursor (three times), its bar (three times, wider), the band (the whole width)
     for (const spot of spots) expect(spot).not.toBeNull();
     expect(spots[3]!.w).toBeGreaterThan(spots[0]!.w);
-    expect(spots[4]!.w).toBeGreaterThan(spots[3]!.w);
+    expect(spots[6]!.w).toBeGreaterThan(spots[5]!.w);
     await expect.poll(() => activeScenes(page)).not.toContain('intro');
     // back on the help, and Esc in the tour also ends it there
-    expect(await helpCards(page)).toBe(8);
+    expect(await helpCards(page)).toBe(9);
     await page.keyboard.press('Enter');
     await expect.poll(() => activeScenes(page)).toContain('intro');
     await page.keyboard.press('Escape');
     await expect.poll(() => activeScenes(page)).not.toContain('intro');
-    expect(await helpCards(page)).toBe(8);
+    expect(await helpCards(page)).toBe(9);
     const after = await page.evaluate(() => JSON.stringify((window.__game.scene.getScene('editor') as unknown as { history: { present: unknown } }).history.present));
     expect(after).toBe(before);
     await page.keyboard.press('Escape');
@@ -2553,7 +3632,7 @@ test.describe('the next length and the A time', () => {
     await expect.poll(() => page.evaluate(() => !!(window.__game.scene.getScene('editor') as unknown as { staffView: unknown }).staffView)).toBe(true);
     // A is the step after 4/4 on the time panel
     await openTime(page);
-    await clickButton(page, 'editor', await timeStep(page, 'meter', '+'));
+    await timeStep(page, 'meter', '+');
     await pressSignature(page, 'time');
     await expect.poll(() => panelOf(page)).toBe(null);
     const state = () => page.evaluate(() => {
@@ -2680,15 +3759,10 @@ test.describe('piece maker: the cursor follows the pointer, the bubble offers wh
     return sceneWords(page, 'editor');
   }
 
-  /** A left drag from bar 0 to bar 1: the lasso selects both bars. */
+  /** A box round bars 0 and 1 of both hands picks both bars. */
   async function lassoBars(page: Page): Promise<void> {
-    const from = await canvasPoint(page, { bar: 0, start: 240, step: 'C' });
-    const to = await canvasPoint(page, { bar: 1, start: 1200, step: 'A' });
-    await page.mouse.move(from.x, from.y);
-    await page.mouse.down();
-    await page.mouse.move(to.x, to.y, { steps: 6 });
-    await page.mouse.up();
-    expect(await page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { barSel: unknown }).barSel)).toEqual({ from: 0, to: 1 });
+    await boxBars(page, 0, 1, ['RH', 'LH']);
+    expect(await barsPicked(page)).toEqual({ from: 0, to: 1 });
   }
 
   test('ft_1_02d.AC34 with its switch on, the keyboard cursor follows the pointer: onto a note it selects it, onto a free place it goes there, and the arrows still move it', async ({ page }) => {
@@ -2746,15 +3820,15 @@ test.describe('piece maker: the cursor follows the pointer, the bubble offers wh
     await openEditor(page);
     await eAndGQuarters(page);
     await selectNote(page, 0, 0, 'E');
-    // Shift + click on the note's bar selects the bar and keeps the note selected
+    // Shift + click on the note's bar picks the bar
     const g = await canvasPoint(page, { bar: 0, start: 480, step: 'G' });
     await page.keyboard.down('Shift');
     await page.mouse.click(g.x, g.y);
     await page.keyboard.up('Shift');
     await page.keyboard.press('Control+KeyC');
     await bubbleAt(page, { bar: 0, start: 480, step: 'G' });
-    // the note's own options are there too, so nine would have been offered before
-    expect((await keyState(page)).selected).not.toBeNull();
+    // the bar stays picked: every option acts on all of it (ft_1_02g.AC4)
+    expect(await barsPicked(page)).toEqual({ from: 0, to: 0, hands: ['RH'] });
     const ring = () => page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { menu: { ring: { options: { label: string } }[] } }).menu.ring.map((b) => b.options.label));
     const labels = await ring();
     expect(labels).not.toContain('More');
@@ -2776,7 +3850,7 @@ test.describe('piece maker: the cursor follows the pointer, the bubble offers wh
     await lassoBars(page);
     // a right click on a note inside the selection keeps the selection
     await bubbleAt(page, { bar: 0, start: 480, step: 'G' });
-    await clickButton(page, 'editor', await lastButton(page, 'editor', 'Ties and slurs'));
+    await clickButton(page, 'editor', await lastButton(page, 'editor', 'Ties, slurs, 8va and clef'));
     const slur = await lastButton(page, 'editor', 'Slur');
     expect(slur).toBeGreaterThanOrEqual(0);
     // the pointer on SLUR draws the slur faint first (d286)
@@ -2804,8 +3878,7 @@ test.describe('piece maker: the cursor follows the pointer, the bubble offers wh
     await page.keyboard.press('Control+KeyV');
     expect(await notes(page)).toEqual(['0:0:E:quarter', '1:0:G:quarter']);
     expect(await status(page)).toContain('Notes this paste writes over (red): 1.');
-    // the warning has to stand a moment before the same paste is taken as a yes
-    await page.waitForTimeout(500);
+    await pasteWarned(page);
     await page.keyboard.press('Control+KeyV');
     expect(await notes(page)).toEqual(['0:0:E:quarter', '1:0:E:quarter']);
     expectNoErrors(errors);
@@ -2854,10 +3927,11 @@ test.describe('piece maker: the cursor follows the pointer, the bubble offers wh
     await bubbleAt(page, { bar: 0, start: 0, step: 'E' });
     await clickButton(page, 'editor', await lastButton(page, 'editor', 'Fingers'));
     expect(await lastButton(page, 'editor', 'AUTO')).toBe(-1);
-    // a note with a grace note offers to remove it
+    // a note with a grace note offers to remove it, in the menu of what goes beside the note
     await closeBubble(page, 'editor');
     await changePiece(page, 'grace');
-    expect(await bubbleAt(page, { bar: 0, start: 0, step: 'E' })).toContain('REMOVE GRACE NOTE');
+    await bubbleAt(page, { bar: 0, start: 0, step: 'E' });
+    await clickButton(page, 'editor', await lastButton(page, 'editor', 'Beside this note'));
     // resting on it draws the grace note going in red first (d286)
     const ghostDrawn = () => page.evaluate(() => ((window.__game.scene.getScene('editor') as unknown as { itemGhost: { commandBuffer: unknown[] } | null }).itemGhost?.commandBuffer.length ?? 0));
     const graceAt = await buttonPoint(page, 'editor', await lastButton(page, 'editor', 'REMOVE GRACE NOTE'));
@@ -2873,6 +3947,7 @@ test.describe('piece maker: the cursor follows the pointer, the bubble offers wh
     await closeBubble(page, 'editor');
     await changePiece(page, 'repeat');
     await bubbleAt(page, { bar: 1, start: 960, step: 'A', octave: 5 });
+    await clickButton(page, 'editor', await lastButton(page, 'editor', '|: :|'));
     const remove = await lastButton(page, 'editor', 'Remove this repeat');
     expect(remove).toBeGreaterThanOrEqual(0);
     // the grace note's red went with its bubble
@@ -3118,29 +4193,35 @@ test.describe('piece maker: leaving, Listen, pages and the keys that went nowher
     await page.keyboard.press('Escape');
     await page.keyboard.press('Control+KeyV');
     expect(await notes(page)).toEqual(['0:0:E:quarter', '1:0:G:quarter']);
-    await page.waitForTimeout(500);
+    await pasteWarned(page);
     await page.keyboard.press('Control+KeyV');
     expect(await notes(page)).toEqual(['0:0:E:quarter', '1:0:E:quarter']);
     expectNoErrors(errors);
   });
 
-  test('ft_1_20.AC19 a right click on a bar\'s number offers the time panel', async ({ page }) => {
+  test('ft_1_20.AC19 core_09.AC109 a right click on a bar\'s number offers the time panel: the piece\'s on the first bar, the time from there on a later one', async ({ page }) => {
     const errors = await openGame(page, EDITOR);
     await openEditor(page);
-    const at = await page.evaluate(() => {
+    const numberOf = (index: number) => page.evaluate((i) => {
       type Layout = { staffSpace: number; systems: { topLineY: number }[]; bars: { x: number; system: number }[] };
       const { layout, staffLeft, staffTop } = window.__game.scene.getScene('editor') as unknown as { layout: Layout; staffLeft: number; staffTop: number };
-      const bar = layout.bars[1]!;
+      const bar = layout.bars[i]!;
       const canvas = document.querySelector('canvas')!;
       const rect = canvas.getBoundingClientRect();
       const S = layout.staffSpace;
       return { x: rect.left + ((staffLeft + bar.x + 0.5 * S) / canvas.width) * rect.width, y: rect.top + ((staffTop + layout.systems[bar.system]!.topLineY - 1.95 * S) / canvas.height) * rect.height };
-    });
+    }, index);
     await page.keyboard.press('Escape');
     if ((await panelOf(page)) === 'time') await pressSignature(page, 'time');
-    await page.mouse.click(at.x, at.y, { button: 'right' });
-    await clickButton(page, 'editor', await lastButton(page, 'editor', 'Time and tempo'));
-    await expect.poll(() => panelOf(page)).toBe('time');
+    const timeBar = () => page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { timeBar: number }).timeBar);
+    // the later bar first: the first bar's choice then moves the open panel to the whole piece, never closes it
+    for (const [index, choice] of [[1, 'Time from this bar'], [0, 'Time and tempo']] as const) {
+      const at = await numberOf(index);
+      await page.mouse.click(at.x, at.y, { button: 'right' });
+      await clickButton(page, 'editor', await lastButton(page, 'editor', choice));
+      await expect.poll(() => panelOf(page)).toBe('time');
+      await expect.poll(timeBar).toBe(index);
+    }
     expectNoErrors(errors);
   });
 
@@ -3170,7 +4251,7 @@ test.describe('piece maker: leaving, Listen, pages and the keys that went nowher
     await page.keyboard.type('ggyyjwvp');
     expect(await notes(page)).toEqual(['0:0:E:quarter', '1:0:G:quarter']);
     expect(await status(page)).toContain('Notes this paste writes over (red): 1.');
-    await page.waitForTimeout(500);
+    await pasteWarned(page);
     await page.keyboard.type('p');
     expect(await notes(page)).toEqual(['0:0:E:quarter', '1:0:E:quarter']);
     expectNoErrors(errors);
@@ -3189,6 +4270,32 @@ test.describe('piece maker: leaving, Listen, pages and the keys that went nowher
     expect((await keyState(page)).cursor).toMatch(/^RH:0:480:/);
     await page.keyboard.press('Backspace');
     expect(await notes(page)).toEqual([]);
+    expectNoErrors(errors);
+  });
+});
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 915, height: 412 }, deviceScaleFactor: 2.625, isMobile: true, hasTouch: true });
+  test('ft_1_20.AC33 the time panel\'s values are set by touch', async ({ page }) => {
+    const errors = await openGame(page, EDITOR);
+    await openEditor(page);
+    await openTime(page);
+    const tap = async (index: number) => {
+      const at = await buttonPoint(page, 'editor', index);
+      await page.touchscreen.tap(at.x, at.y);
+      await letGameRun(page, 5, 50);
+    };
+    const shot = async (name: string) => { if (process.env.PREVIEW_DIR) await page.screenshot({ path: `${process.env.PREVIEW_DIR}/phone-${name}.png` }); };
+    await shot('closed');
+    await tap(await timeButton(page, 'bpm'));
+    await shot('tempo');
+    await tap(await sceneButton(page, 'editor', '+'));
+    await expect.poll(() => page.evaluate(() => window.__game.scene.getScene('editor').history.present.bpm as number)).toBe(85);
+    await page.keyboard.press('Escape');
+    await tap(await timeButton(page, 'meter'));
+    await shot('time');
+    await tap(await sceneButton(page, 'editor', '3/4'));
+    await expect.poll(() => page.evaluate(() => window.__game.scene.getScene('editor').history.present.beats as number)).toBe(3);
     expectNoErrors(errors);
   });
 });

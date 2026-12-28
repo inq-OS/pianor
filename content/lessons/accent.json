@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 2,
+  "id": "accent",
+  "version": 1,
+  "topic": "I4",
+  "needs": ["C8"],
+  "encompasses": [{"from": "I4", "to": "C8", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [60, 62, 64, 65, 67, 65, 64, 62], "marks": [{"from": 0, "to": 0, "kind": "accent"}, {"from": 5, "to": 5, "kind": "accent"}], "names": "C4 D4 E4 F4 G4 F4 E4 D4", "signs": [[0, "accent"], [5, "accent"]]}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "staff", "notes": [64, 64, 64, 64], "marks": [{"from": 0, "to": 0, "kind": "accent"}], "names": "E4 E4 E4 E4", "signs": [[0, "accent"]]},
+      {"type": "task", "reason": "length"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "read", "touch": true, "of": [{"notes": "C4 E4 G4 E4", "signs": [[0, "accent"]]}, {"notes": "G4 F4 E4 D4", "signs": [[1, "accent"], [3, "accent"]]}, {"notes": "E4 G4 F4 D4", "signs": [[2, "accent"]]}, {"notes": "C5 A4 B4 G4", "signs": [[3, "accent"]]}, {"notes": "D4 D4 D4 G4", "signs": [[0, "accent"]]}, {"notes": "F4 A4 F4 A4", "signs": [[1, "accent"], [3, "accent"]]}, {"notes": "E4 E4 E4 C4", "signs": [[1, "accent"]]}, {"notes": "G4 E4 C4 E4", "signs": [[2, "accent"]]}]}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [60, 64, 67, 69, 65, 69, 67, 64, 62, 60], "marks": [], "names": "C4 E4 G4 A4 F4 A4 G4 E4 D4 C4", "measure": "three", "beats": [1, 1, 1, 1, 1, 1, 1, 1, 1, 3], "signs": [[0, "accent"], [3, "accent"], [6, "accent"]]},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "read", "touch": true, "of": [{"notes": "C4 E4 G4 E4", "signs": [[0, "accent"]]}, {"notes": "G4 F4 E4 D4", "signs": [[1, "accent"], [3, "accent"]]}, {"notes": "E4 G4 F4 D4", "signs": [[2, "accent"]]}, {"notes": "C5 A4 B4 G4", "signs": [[3, "accent"]]}, {"notes": "D4 D4 D4 G4", "signs": [[0, "accent"]]}, {"notes": "F4 A4 F4 A4", "signs": [[1, "accent"], [3, "accent"]]}, {"notes": "E4 E4 E4 C4", "signs": [[1, "accent"]]}, {"notes": "G4 E4 C4 E4", "signs": [[2, "accent"]]}]}, "count": 6}
+    ] }
+  ]
+}

@@ -21,7 +21,7 @@ export function positionFingers(draft: Draft, level: LevelDefinition): FingerFor
       if (slot.midi !== null) notes.push({ midi: slot.midi, start: at, end, preferred: table?.[noteName(midiToSpelling(slot.midi))] as Finger | undefined });
       at = end;
     }
-    const { slices, places } = handSlices(notes);
+    const { slices, places } = handSlices(voice.hand, notes);
     const best = bestFingering(voice.hand, slices);
     agreed.set(voice.hand, notes.map((n, i) => {
       const found = best.fingers[places[i]!.slice]?.[places[i]!.key];

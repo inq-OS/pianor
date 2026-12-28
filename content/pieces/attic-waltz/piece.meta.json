@@ -1,0 +1,52 @@
+{
+  "id": "attic-waltz",
+  "title": "Attic Waltz",
+  "titles": {
+    "et": "Pööninguvalss"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "chords": "G6 | G6 | Bbdim7 | Am7 | Am7 | D7 | G6 | D7 | G6 | G7 | C6 | Cm6 | G/D | D7 | G6 | G6",
+  "phrases": [
+    {
+      "name": "First part",
+      "bars": [
+        1,
+        8
+      ]
+    },
+    {
+      "name": "Last part",
+      "bars": [
+        9,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "jazz",
+    "original"
+  ],
+  "tags": [
+    "two-hands",
+    "manouche",
+    "waltz",
+    "three-four",
+    "sweet-ending"
+  ],
+  "source": "composed by an AI agent (Claude Opus 5.6) for Pianor; original",
+  "license": "CC0-1.0",
+  "generator": {
+    "kind": "ai",
+    "params": {
+      "model": "Claude Opus 5.6",
+      "theme": "dancing slowly among boxes under a roof",
+      "prompt": "docs/authoring/au07-agent-composing.md"
+    }
+  }
+}

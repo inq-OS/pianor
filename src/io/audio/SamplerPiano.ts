@@ -1,7 +1,7 @@
 import type { BandInstrument } from '../audio';
 import type { PianoSoundKind } from '../../core/sound/pianoSound';
 import { lightBuffer } from './lightSample';
-import { SAMPLE_MIDIS, playbackRate, sampleName, velocityToGain } from './mapping';
+import { SAMPLE_MIDIS, pianoTrim, playbackRate, sampleName, velocityToGain } from './mapping';
 import { promptStart } from './promptStart';
 import { MS_PER_SECOND } from '../../core/chart';
 
@@ -14,6 +14,10 @@ export interface Recordings {
   readonly neighbours?: number;
   /** The hardest velocity each stroke was recorded for, softest first: a hard stroke has another sound, not only more of it. One stroke when not given. */
   strokes?: readonly number[];
+  /** The gain that evens a recorded note with its neighbours; 1 when not given. */
+  trim?(midi: number): number;
+  /** How far off its pitch a note was recorded, in cents (under it is negative): played that much the other way. In tune when not given. */
+  readonly offCents?: Readonly<Record<number, number>>;
   /** The sound of a string being stopped, heard as a note ends, and its loudness beside the note's. */
   stopped?: { names(midi: number): readonly string[]; readonly gain: number };
 }
@@ -37,6 +41,8 @@ export interface SamplerOptions {
   /** Fetch nothing until `load()` is called (ft_0_07.AC4: no samples while the EZ-220 plays the game's notes). */
   deferLoad?: boolean;
 }
+
+const PIANO: Recordings = { midis: SAMPLE_MIDIS, names: (midi) => [sampleName(midi)], trim: pianoTrim };
 
 /** What is kept of one recorded note: the takes of each stroke, and those of its string being stopped. */
 interface Recorded<T> {
@@ -103,6 +109,7 @@ export class SamplerPiano implements BandInstrument {
   private readonly asked = new Map<number, number>();
   /** Each sample's file as fetched, kept (about 1.4 MB in all) so the other sound can be unpacked without fetching again. */
   private readonly encoded = new Map<number, Recorded<ArrayBuffer>>();
+  private readonly recordings: Recordings;
   private kind: PianoSoundKind;
   /** The latest switch: an older one that finishes after it does not replace its samples. */
   private switching = 0;
@@ -114,6 +121,7 @@ export class SamplerPiano implements BandInstrument {
   constructor(private readonly context: AudioContext, private readonly options: SamplerOptions) {
     this.maxVoices = options.maxVoices ?? 32;
     this.releaseSeconds = options.releaseSeconds ?? 0.12;
+    this.recordings = options.recordings ?? PIANO;
     this.kind = options.sound ?? 'full';
     this.master = context.createGain();
     this.master.connect(options.output ?? context.destination);
@@ -149,7 +157,7 @@ export class SamplerPiano implements BandInstrument {
     }
 
     const strokes = this.samples.get(sampleMidi)!.strokes;
-    const hardest = this.options.recordings?.strokes ?? [];
+    const hardest = this.recordings.strokes ?? [];
     const stroke = hardest.findIndex((v) => velocity <= v);
     const takes = strokes[stroke < 0 ? strokes.length - 1 : stroke]!;
     const voice = this.start(midi, sampleMidi, takes[nextTurn(this.struck, sampleMidi) % takes.length]!, velocityToGain(velocity), when, this.options.toneHz?.(velocity));
@@ -160,9 +168,9 @@ export class SamplerPiano implements BandInstrument {
   private start(midi: number, sampleMidi: number, sample: Sample, loudness: number, when: number, toneHz?: number): Pick<Voice, 'midi' | 'source' | 'gain' | 'startsAt'> {
     const source = this.context.createBufferSource();
     source.buffer = sample.buffer;
-    source.playbackRate.value = playbackRate(midi, sampleMidi);
+    source.playbackRate.value = playbackRate(midi, sampleMidi + (this.recordings.offCents?.[sampleMidi] ?? 0) / 100);
     const gain = this.context.createGain();
-    gain.gain.setValueAtTime(loudness, when);
+    gain.gain.setValueAtTime(loudness * (this.recordings.trim?.(sampleMidi) ?? 1), when);
     source.connect(gain);
     const tone = toneHz === undefined ? null : this.context.createBiquadFilter();
     if (tone) {
@@ -192,7 +200,7 @@ export class SamplerPiano implements BandInstrument {
 
   /** The hand on the string, where the instrument was recorded with it. */
   private stopString(voice: Voice, when: number): void {
-    const { stopped } = this.options.recordings ?? {};
+    const { stopped } = this.recordings;
     const sampleMidi = this.pickSample(voice.midi);
     if (!stopped || sampleMidi === null) return;
     const takes = this.samples.get(sampleMidi)!.stopped;
@@ -276,13 +284,13 @@ export class SamplerPiano implements BandInstrument {
 
   /** The nearest loaded sample, so a missing file only means a slightly bigger pitch shift; by `turn`, one of the `neighbours` nearest. */
   private pickSample(midi: number, turn = 0): number | null {
-    const near = [...this.samples.keys()].sort((a, b) => Math.abs(midi - a) - Math.abs(midi - b) || a - b).slice(0, this.options.recordings?.neighbours ?? 1);
+    const near = [...this.samples.keys()].sort((a, b) => Math.abs(midi - a) - Math.abs(midi - b) || a - b).slice(0, this.recordings.neighbours ?? 1);
     return near[turn % near.length] ?? null;
   }
 
   private async fetchAll(): Promise<void> {
     const fetchFn = this.options.fetchFn ?? ((input: RequestInfo | URL) => fetch(input));
-    const { midis, names, strokes, stopped }: Recordings = this.options.recordings ?? { midis: SAMPLE_MIDIS, names: (midi) => [sampleName(midi)] };
+    const { midis, names, strokes, stopped } = this.recordings;
     await Promise.all(
       midis.map(async (midi) => {
         try {

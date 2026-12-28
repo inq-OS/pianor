@@ -1,0 +1,67 @@
+{
+  "id": "great-gate",
+  "title": "The Great Gate",
+  "titles": {
+    "et": "Suur värav"
+  },
+  "composer": "Modest Mussorgsky",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The gate",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bells",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "The gate again",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Down the great steps",
+      "bars": [
+        13,
+        20
+      ]
+    },
+    {
+      "name": "Home",
+      "bars": [
+        21,
+        23
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "c-major",
+    "two-two",
+    "chords",
+    "slow",
+    "two-hands"
+  ],
+  "source": "Modest Mussorgsky (1839-1881), the opening of The Great Gate of Kiev from Pictures at an Exhibition (1874), moved from E flat major to C major, public domain; the chords made smaller for a small hand and the close, the finger numbers and the loud marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

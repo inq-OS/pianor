@@ -159,6 +159,30 @@ export function moveNode(song: Song, id: string, kind: MoveKind): Song | null {
   return kept(next);
 }
 
+/**
+ * The song with the row moved to a place anywhere in it (rule 12, slot 6). Null when it cannot stand there: the place is the
+ * row's own or inside it, a link would come before its piece, or a group would stand too deep.
+ */
+export function moveTo(song: Song, id: string, place: Exclude<Place, 'end'>): Song | null {
+  const next = copy(song);
+  const at = siblingsOf(next.nodes, id);
+  if (!at) return null;
+  const [node] = at.list.splice(at.index, 1);
+  const target = 'after' in place ? place.after : place.inside;
+  // the row itself, or one it holds, is not in the song any more
+  if (!walkSong(next.nodes).some(({ node: n }) => n.id === target && ('after' in place || n.kind === 'group'))) return null;
+  const moved = kept(addNode(next, place, node!));
+  return moved && JSON.stringify(moved.nodes) !== JSON.stringify(song.nodes) ? moved : null;
+}
+
+/** The song with a blank's planned bars set (rule 1); any other row is left as it is. */
+export function setBlankBars(song: Song, id: string, bars: number): Song {
+  const next = copy(song);
+  const node = walkSong(next.nodes).find(({ node: n }) => n.id === id)?.node;
+  if (node?.kind === 'blank') node.bars = bars;
+  return next;
+}
+
 /** The values a row or the song sets (rule 3). */
 type ValueField = keyof SongValues;
 
@@ -183,9 +207,10 @@ export function setValue<F extends ValueField>(song: Song, id: string | null, fi
 
 /**
  * The song with a written blank (rule 11): the blank becomes a piece node with the same id, so its switch and any link
- * keep working; its name, labels and own values stay. A node that is not a blank is left as it is.
+ * keep working; its name, labels and own values stay. A node that is not a blank is left as it is. `most`: the bars a
+ * piece can hold; a longer blank keeps the rest of its bars as a blank after the piece, so the song's bars stay.
  */
-export function writeBlank(song: Song, id: string, pieceId: string): Song {
+export function writeBlank(song: Song, id: string, pieceId: string, most = Infinity): Song {
   const next = copy(song);
   const at = siblingsOf(next.nodes, id);
   const blank = at?.list[at.index];
@@ -196,6 +221,7 @@ export function writeBlank(song: Song, id: string, pieceId: string): Song {
   if (blank.key) piece.key = blank.key;
   if (blank.meter) piece.meter = blank.meter;
   at.list[at.index] = piece;
+  if (blank.bars > most) at.list.splice(at.index + 1, 0, { ...blank, id: freeNodeId(song, blank.name), bars: blank.bars - most });
   return next;
 }
 

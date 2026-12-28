@@ -55,6 +55,14 @@ const lay = (chart: Chart, width = 1366, height = 768, staffSpace: number | 'aut
 
 
 describe('dynamic marks (core_09.AC15)', () => {
+  it('ft_1_39.AC15 keeps the cursor\'s arrow under a loudness sign where the signs are what is read', () => {
+    const c = base();
+    c.notes[0].dynamic = 'p';
+    const layout = layoutStaff(parse(c), { viewport: { width: 1200, height: 400 }, dynamicRoom: true });
+    // the arrow is about as high as a staff space
+    expect(layout.systems[0]!.cursorTipY).toBeGreaterThan(layout.notes[0]!.dynamic!.y + 0.5 * layout.staffSpace);
+  });
+
   it('draws a dynamic mark under the hint labels of the note it starts at, and no other note', () => {
     const c = base();
     c.notes[0].dynamic = 'p';
@@ -1187,6 +1195,14 @@ describe('grace notes (core_09.AC32)', () => {
     expect([b!.slash, c!.slash, b!.beam, c!.beam]).toEqual([null, null, undefined, undefined]);
     // the group takes more room than a single grace, so the main note moves right
     expect(note(layout, 1).column).toBeGreaterThan(note(layoutStaff(withGraces(quarters(), [grace(480, pitch('B', 4))]), view), 1).column);
+  });
+
+  it('core_09.AC63 draws a group of six graces in order on one beam, clear of the notes around it', () => {
+    const layout = layoutStaff(withGraces(quarters(), (['B', 'C', 'D', 'C', 'B', 'C'] as const).map((step) => grace(480, pitch(step, step === 'B' ? 3 : 4)))), view);
+    expect(layout.graces).toHaveLength(6);
+    layout.graces.slice(1).forEach((g, i) => expect(g.left).toBeGreaterThan(layout.graces[i]!.right));
+    expectClear(layout, 0, 1);
+    expect(layout.graces[0]!.beam).toMatchObject({ x1: layout.graces[0]!.stem.x, x2: layout.graces[5]!.stem.x });
   });
 
   it('core_09.AC63 draws an ornament sign over its note, above the top line and above an up stem', () => {

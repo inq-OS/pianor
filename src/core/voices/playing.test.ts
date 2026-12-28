@@ -45,14 +45,6 @@ describe('a character playing written music by its nature (ft_1_82.AC15)', () =>
     expect(lengthMs).toBeGreaterThanOrEqual(notes.at(-1)!.endMs - 0.01);
   });
 
-  it('stays on the beat of the piece where the student plays on in it', () => {
-    const { notes, lengthMs } = playsAs({ pace: 0, firm: 1 }, { keepsTime: true })(phrase());
-    const plain = playbackNotes(phrase());
-    expect(notes.map((n) => [n.startMs, n.endMs])).toEqual(plain.map((n) => [n.startMs, n.endMs]));
-    expect(lengthMs).toBe(playbackLengthMs(phrase()));
-    expect(loud(phrase(), playsAs({ pace: 0, firm: 1 }, { keepsTime: true }))).not.toEqual(loud(phrase()));
-  });
-
   it('keeps the marks the student reads: an accent stays the louder one, a staccato short', () => {
     const marked = { ...phrase(), notes: phrase().notes.map((n, i) => (i === 5 ? { ...n, articulations: ['accent' as const] } : i === 6 ? { ...n, articulations: ['staccato' as const] } : n)) };
     const { notes } = playsAs({ pace: 0.5, firm: 0.5 })(marked);

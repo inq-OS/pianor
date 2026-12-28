@@ -11,6 +11,11 @@ test.describe('score analyser page', () => {
   test('ft_Y_04.AC5 scores dropped MusicXML and .mxl files, easiest first, and opens the difficulty panel', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
+    // files chosen while the page still waits for its server are read too
+    await page.route('**/__pianor/pieces', async (route) => {
+      await new Promise((done) => setTimeout(done, 2000));
+      await route.continue();
+    });
     await page.goto('/?demo=analyse');
     const slow = FIXTURE.replace('<per-minute>60</per-minute>', '<per-minute>30</per-minute>').replace('tempo="60"', 'tempo="30"');
     await page.getByTestId('score-files').setInputFiles([

@@ -44,6 +44,12 @@ describe('the pay ruler (ft_0_10.AC14)', () => {
     }
   });
 
+  it('ft_0_10.AC14 a wide chord struck again keeps the pay it was settled with, though the score counts no shift for it', () => {
+    const octaves = (keys: number[]) => payScore(chartWith(keys.flatMap((low, i) => [low, low + 12].map((midi) => ({ tick: i * PPQ, dur: PPQ, midi })))));
+    // the same keys four times: three shifts paid, as for an octave that moves a step each time, whose range is what it pays more
+    expect(octaves([60, 62, 60, 62]) - octaves([60, 60, 60, 60])).toBeCloseTo(PAY_RULER.piece.range, 5);
+  });
+
   it('a chart with more in it is worth more', () => {
     const run = (dur: number) => chartWith(Array.from({ length: 16 }, (_, i) => ({ tick: i * dur, dur, midi: 60 + (i % 5) })), { tempoMap: [{ tick: 0, bpm: 90 }] });
     expect(payPoints(run(PPQ / 2))).toBeGreaterThan(payPoints(run(PPQ)));

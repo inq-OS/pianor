@@ -4,16 +4,16 @@
  * XP is kept when the round is lost. The chords and their steps are content (`content/trainer/chords.json`), validated here.
  * Pure: no DOM, no engine. Never saved.
  */
+import { TRAINER_LIVES } from './lives';
 import { z } from 'zod';
 import { midiToSpelling, STEP_SEMITONES, type Spelling, type Step } from '../chart/pitch';
 import type { NoteEvent } from '../judge/types';
 import { EXERCISE_PAY, flatExercisePay, QUICK_MS, type ExerciseAnswer, type ExercisePay, type ExerciseWorth } from '../progression/exercisePay';
+import type { AskByNeed } from './askByNeed';
 import { nextInDrill, type DrillQueue } from './practiceRecord';
 import { Random } from '../random';
 import { noteLabel, type NoteNaming } from '../text/noteName';
 import { strings, type StringKey } from '../text/strings';
-
-export const CHORD_LIVES = 3;
 
 /**
  * What a right chord pays until its chord has paid all it holds (ft_0_10.AC11), ten times this: 1 XP for a triad on white keys only, 2 when a
@@ -261,19 +261,21 @@ export class ChordRound {
   private note: StaffNote | null = null;
   /** Keys pressed for the current chord, or kept down from the last one and in this one, and still down. */
   private readonly fresh = new Set<number>();
-  private lives = CHORD_LIVES;
+  private lives = TRAINER_LIVES.chord;
   private xp = 0;
   private solved = 0;
   private readonly progression: ChordProgression | undefined;
   /** In a progression step: the pair's second chord while the first is asked, and the first with the time it was completed while the second is. */
   private second: Chord | null = null;
-  private opened: { chord: Chord; atMs: number } | null = null;
+  private opened: { chord: Chord; atMs: number; given: boolean } | null = null;
   private transition: ChordTransition | null = null;
 
   /** A drill being played (ft_1_51 rule 5): the chords still to play; null in a step's round. */
   private drill: DrillQueue<string> | null = null;
   /** Keys outside the current chord pressed for it: each halves what it pays, and in a drill it comes back later. */
   private misses = 0;
+  /** The current chord's keys were lit (ft_1_61 rule 20): playing them now pays nothing. */
+  private given = false;
   private readonly content: ChordContent;
 
   /**
@@ -281,8 +283,9 @@ export class ChordRound {
    * student has shown of it (ft_0_10.AC11). Given a drill's queue of chord keys instead of a step (ft_1_51 rule 5), the
    * round asks them in order with no lives: a chord with a wrong key comes back a few chords later, and the round is over
    * when the queue is empty. Of a step's chords, every other one asked is one of `wanted` (their items; core_26 rule 11).
+   * `needs` brings a missed chord back and asks the needier ones more often (ft_1_29.AC12); without it every chord is as likely.
    */
-  constructor(content: ChordContent, stepIndex: number | DrillQueue<string>, private readonly seed: string, private readonly pay: ExercisePay = flatExercisePay, wanted: readonly string[] = []) {
+  constructor(content: ChordContent, stepIndex: number | DrillQueue<string>, private readonly seed: string, private readonly pay: ExercisePay = flatExercisePay, wanted: readonly string[] = [], private readonly needs?: AskByNeed) {
     this.content = content;
     if (typeof stepIndex !== 'number') {
       const chords = stepIndex.queue.flatMap((item) => chordOfItem(content, item) ?? []);
@@ -336,6 +339,11 @@ export class ChordRound {
     return [...new Set(keys)].sort((a, b) => a - b);
   }
 
+  /** The current chord's keys were lit (ft_1_61 rule 20): it counts and takes no life, but pays nothing and in a drill comes back. */
+  giveKeys(): void {
+    if (!this.state().over) this.given = true;
+  }
+
   state(): ChordRoundState {
     const over = this.drill === null ? this.lives === 0 : this.drill.queue.length === 0;
     return { lives: this.lives, xp: this.xp, solved: this.solved, over, transition: this.transition };
@@ -361,22 +369,23 @@ export class ChordRound {
     if (!chord.pitchClasses.every((pc) => held.has(pc))) return { verdict: 'held' };
     // the note on the staff is read, so its own key counts, not the same letter in another octave (AX-0.1)
     if (this.note && !this.fresh.has(this.note.midi)) return { verdict: 'held' };
-    const { misses } = this;
+    const { misses, given } = this;
     this.xp += this.pay(itemOfChord(this.content, chord), this.answerTo(chord));
     this.misses = 0;
+    this.given = false;
     this.solved += 1;
     let transition: ChordTransition | undefined;
     if (this.drill) {
-      this.drill = nextInDrill(this.drill, misses === 0);
+      this.drill = nextInDrill(this.drill, misses === 0 && !given);
       const head = this.drill.queue[0];
       if (head !== undefined) this.current = chordOfItem(this.content, head)!;
     } else if (this.progression && this.second) {
       // the first chord of a pair is done: the second is asked, and the clock of the change runs from now
-      this.opened = { chord, atMs: event.timeMs };
+      this.opened = { chord, atMs: event.timeMs, given };
       this.current = this.second;
       this.second = null;
     } else {
-      if (this.progression && this.opened) transition = this.finishPair(this.opened, chord, event.timeMs, this.progression, misses);
+      if (this.progression && this.opened) transition = this.finishPair(this.opened, chord, event.timeMs, this.progression, misses, this.opened.given || given);
       this.opened = null;
       this.current = this.pick(chord);
       if (this.progression) this.second = this.partnerOf(this.current);
@@ -388,14 +397,14 @@ export class ChordRound {
   }
 
   private answerTo(chord: Chord): ExerciseAnswer {
-    return { how: this.misses > 0 ? 'missed' : 'right', full: chordFull(chord), share: 0.5 ** this.misses, quickMs: QUICK_MS.chord };
+    return { how: this.misses > 0 || this.given ? 'missed' : 'right', full: chordFull(chord), share: this.given ? 0 : 0.5 ** this.misses, quickMs: QUICK_MS.chord };
   }
 
-  /** The change between the pair's chords: its time against the limit, and the bonus paid when it was in time. */
-  private finishPair(opened: { chord: Chord; atMs: number }, chord: Chord, atMs: number, progression: ChordProgression, misses: number): ChordTransition {
+  /** The change between the pair's chords: its time against the limit, and the bonus paid when it was in time and neither chord's keys were lit (`given`). */
+  private finishPair(opened: { chord: Chord; atMs: number }, chord: Chord, atMs: number, progression: ChordProgression, misses: number, given: boolean): ChordTransition {
     const ms = Math.max(0, atMs - opened.atMs);
     const inTime = ms <= progression.limitMs;
-    const bonus = inTime && progression.bonus > 0 ? this.pay(`pair:${opened.chord.name}>${chord.name}`, { how: misses > 0 ? 'missed' : 'right', full: progression.bonus, share: 0.5 ** misses, whole: true }) : 0;
+    const bonus = inTime && !given && progression.bonus > 0 ? this.pay(`pair:${opened.chord.name}>${chord.name}`, { how: misses > 0 ? 'missed' : 'right', full: progression.bonus, share: 0.5 ** misses, whole: true }) : 0;
     this.xp += bonus;
     this.transition = { ms, inTime, bonus };
     return this.transition;
@@ -404,14 +413,18 @@ export class ChordRound {
   /** The chord that follows `first` in its pair: another one of the step when it has one. */
   private partnerOf(first: Chord): Chord {
     const others = this.chords.filter((c) => c !== first);
-    return Random.derive(this.seed, this.solved, 'pair').pick(others.length > 0 ? others : this.chords);
+    const from = others.length > 0 ? others : this.chords;
+    const random = Random.derive(this.seed, this.solved, 'pair');
+    return this.needs ? this.needs.next(random, from, (c) => itemOfChord(this.content, c)) : random.pick(from);
   }
 
   private pick(previous: Chord | null): Chord {
     const random = Random.derive(this.seed, this.solved);
-    const from = this.wanted.length > 0 && this.solved % 2 === 0 ? this.wanted : this.chords;
-    const others = from.filter((c) => c !== previous);
-    const chord = random.pick(others.length > 0 ? others : from);
+    const itemOf = (c: Chord) => itemOfChord(this.content, c);
+    const but = (list: readonly Chord[]) => (list.some((c) => c !== previous) ? list.filter((c) => c !== previous) : list);
+    const from = but(this.wanted.length > 0 && this.solved % 2 === 0 ? this.wanted : this.chords);
+    const back = this.needs?.due((item) => but(this.chords).some((c) => itemOf(c) === item));
+    const chord = back ? this.chords.find((c) => itemOf(c) === back)! : this.needs ? this.needs.draw(random, from, itemOf) : random.pick(from);
     if (this.withStaffNote) {
       const pc = random.pick(chord.pitchClasses);
       const midi = STAFF_NOTE_LOW + pc;

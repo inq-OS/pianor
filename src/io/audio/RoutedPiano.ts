@@ -23,6 +23,8 @@ export class RoutedPiano implements PianoSound {
   private soundKnown: boolean;
   private midiKnown = false;
   private onKeyboard = false;
+  /** Told when the game's notes leave the keyboard, for whoever else plays there with them (the band, `compose.ts`). */
+  leavesKeyboard: (() => void) | null = null;
   /** The attached keyboard is one `auto` plays on. */
   private auto = false;
 
@@ -65,8 +67,8 @@ export class RoutedPiano implements PianoSound {
   }
 
   /** Sounds the metronome's click on the keyboard, if the game's notes play there and it has drums; false when it did not. */
-  click(accent: boolean, atMs: number): boolean {
-    return this.clicksOnKeyboard && this.keyboard.click(accent, atMs);
+  click(accent: boolean, atMs: number, share = 1, group = false): boolean {
+    return this.clicksOnKeyboard && this.keyboard.click(accent, atMs, share, group);
   }
 
   noteOn(midi: number, velocity: number, atMs?: number): void {
@@ -118,6 +120,7 @@ export class RoutedPiano implements PianoSound {
       if (this.onKeyboard) this.keyboard.allNotesOff();
       else this.samples.allNotesOff();
       this.onKeyboard = onKeyboard;
+      if (!onKeyboard) this.leavesKeyboard?.();
     }
     CLICK_FROM.keyboard = this.clicksOnKeyboard;
     const needSamples = !onKeyboard && this.soundKnown && (!mayUseKeyboard || this.midiKnown);

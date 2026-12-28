@@ -7,15 +7,17 @@
   "musicTie": "character.fisherman.music",
   "actor": "fisherman",
   "conversation": "fisherman",
-  "phrases": { "1": ["fisherman-1"], "2": ["fisherman-3"] },
+  "phrases": { "1": ["fisherman-1"], "2": ["fisherman-3", "fisherman-2"] },
   "prizes": ["net-float", "net-needle", "gull-feather", "holed-stone", "ships-bell"],
   "lessons": ["talk.fisherman.who"],
-  "meet": { "practiceMinutes": 30, "cooldownCleanPlays": 3 },
+  "meet": { "practiceMinutes": 30 },
   "ailments": [
     { "need": "colour", "picture": "lone-boat", "wish": "minor" },
-    { "need": "colour", "picture": "grey-sky", "wish": "major" }
+    { "need": "colour", "picture": "grey-sky", "wish": "major" },
+    { "need": "reach", "picture": "sore-throat" }
   ],
   "voice": "fisherman",
+  "mood": { "colour": 1 },
   "likes": { "water": 6, "nature": 3 },
   "habits": [
     { "after": { "well": true }, "likes": { "village": 4 } },

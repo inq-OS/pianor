@@ -4,6 +4,7 @@ import { compilePiece, type CompileResult } from './compile.ts';
 import { difficultyOf, type Difficulty } from '../difficulty/index.ts';
 import { hasErrors, type Diagnostic } from './diagnostics.ts';
 import { lintPiece } from './lintRules.ts';
+import { isCompound, type Meter } from '../chart/time.ts';
 
 /** Half stars (d157; in the Beginner grade the steps of d138) between a confirmed difficulty and the estimator's proposal that earn a warning (core_08.AC4). */
 export const DIFFICULTY_MISMATCH = 2;
@@ -69,6 +70,25 @@ export function checkPiece(input: PieceTextInput): PieceCheck {
     check.lint.push(lint);
     check.diagnostics.push(lint);
   }
+  if (!input.privatePiece) {
+    const lint = quarterTempos(input.abc, chart.meterMap).map((d) => ({ ...d, file: abcFile }));
+    check.lint.push(...lint);
+    check.diagnostics.push(...lint);
+  }
   check.ok = !hasErrors(check.diagnostics);
   return check;
+}
+
+/**
+ * The `Q:` lines that count quarters in a piece whose meters all beat in dotted quarters (6/8, 9/8, 12/8): the number is easily
+ * meant for the beat, and the piece then goes at two thirds of the speed. The chart keeps quarters only, so the text is read.
+ */
+function quarterTempos(abc: string, meters: readonly Meter[]): Omit<Diagnostic, 'file'>[] {
+  if (!meters.every(isCompound)) return [];
+  return abc.split('\n').flatMap((line, i): Omit<Diagnostic, 'file'>[] => {
+    const quarters = /^Q:\s*(?:"[^"]*"\s*)?(?:1\/4\s*=\s*)?(\d+(?:\.\d+)?)\s*(?:%.*)?$/.exec(line)?.[1];
+    if (quarters === undefined) return [];
+    const beats = Math.round((Number(quarters) * 20) / 3) / 10;
+    return [{ severity: 'warning', line: i + 1, column: 1, rule: 'tempo-beat', message: `the tempo counts quarters, but the beat here is a dotted quarter: ${quarters} quarters are ${beats} beats a minute; write the beat, Q:3/8=..., or eighths, Q:1/8=...` }];
+  });
 }
