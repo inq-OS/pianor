@@ -1,0 +1,93 @@
+{
+  "id": "liberty-bell",
+  "title": "The Liberty Bell",
+  "titles": {
+    "et": "Vabaduskell"
+  },
+  "composer": "John Philip Sousa",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The band comes",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "Trumpets",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Nearer",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Here it is",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "The bell",
+      "bars": [
+        17,
+        20
+      ]
+    },
+    {
+      "name": "It rings out",
+      "bars": [
+        21,
+        24
+      ]
+    },
+    {
+      "name": "High up",
+      "bars": [
+        25,
+        28
+      ]
+    },
+    {
+      "name": "The last stroke",
+      "bars": [
+        29,
+        32
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "f-major",
+    "six-eight",
+    "march",
+    "eighths",
+    "sixteenths",
+    "pick-up",
+    "accidentals",
+    "chords",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "John Philip Sousa (1854-1932), The Liberty Bell (1893), public domain; the first two strains, the notes from the Nottingham Music Database, each played once; the key, the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

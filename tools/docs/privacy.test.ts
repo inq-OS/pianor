@@ -178,6 +178,11 @@ describe('names, hidden letters and history (d165)', () => {
     expect(checkMessages([{ name: 'commit a', text: 'Fix the menu (#708)' }], [])).toEqual([]);
   });
 
+  it('does not take the notes of a tune for a commit, but reads its fields and comments', () => {
+    expect(at('content/pieces/a/piece.abc', 'T: Since d2d2cBA\nd2d2cBAB | A2d2d2cB | % rocks\nd2d2 | % as in d2d2cBA\n"^see #708"d2 |\n"^d2d2cBA"d2 |')).toEqual(['1 a reference to the history', '3 a reference to the history', '4 a reference to the history', '5 a reference to the history']);
+    expect(at('docs/a.txt', 'd2d2cBAB')).toEqual(['1 a reference to the history']);
+  });
+
   it('reads every string of code and data for a quote or an age', () => {
     expect(at('src/a.ts', "const s = 'the maintainer said \"make it blue\"';")).toEqual(["1 a person's words are quoted"]);
     expect(at('content/a.json', '{ "title": "for a 7-year-old", "date": "2000-01-12" }')).toEqual(['1 an age']);

@@ -1,0 +1,19 @@
+X:409
+T:Cock o' the North
+M:6/8
+L:1/8
+Q:3/8=96
+K:G
+% A tune for bagpipes: the left hand holds the low pipes, then it answers the high notes.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!mf!!5!d/c/ | BcB BAG | G!2!Bd e2d | !3!BcB BAG | ABA Adc |
+!3!BcB BAG | G!2!Bd e2d | !3!B2B ABA | G3G2!f!!2!d/e/ |
+!5!g2d e2d | g2d e2d | !1!B!2!c!1!B !3!BAG | AB!1!c def |
+!5!g2d e2d | g2d e2d | !1!B2!3!B ABA | G3G2 |]
+V:LH
+z | [!5!G,!1!D]6 | [G,D]6 | [G,D]6 | [A,D]6 |
+[!5!G,!1!D]6 | [G,D]6 | [!4!G,!1!D]3[!5!F,!1!D]3 | [G,D]3[G,D]2z |
+!5!G,3C3 | B,3C3 | G,3B,3 | D3!5!D,3 |
+!5!G,3C3 | B,3C3 | D3!5!D,3 | !1!G,3G,2 |]
