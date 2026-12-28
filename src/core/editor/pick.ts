@@ -5,7 +5,7 @@
 import type { Chart } from '../chart/schema';
 import type { StaffLayout } from '../layout/staff';
 import { notesIn, type BarRange, type BarSelection } from './bars';
-import { handsOf, LENGTH_TICKS, lengthsFor, refKey, refOf, STEP_LENGTHS, type EditorHand, type EditorLength, type EditorNote, type EditorPiece, type NoteRef } from './model';
+import { handsOf, keyAlterOf, LENGTH_TICKS, lengthsFor, refKey, refOf, STEP_LENGTHS, type EditorHand, type EditorLength, type EditorNote, type EditorPiece, type NoteRef } from './model';
 import { meterAtBar } from './changes';
 import { changeNotes, type NotesEdit } from './noteEdits';
 import { barBoxes, barsInRect } from './staff';
@@ -123,6 +123,16 @@ export function pickBoxes(layout: StaffLayout, bars: BarSelection): ReturnType<t
   return barBoxes(handLayout(layout, bars), bars);
 }
 
+/** Every note given with the sign the key gives its letter there (ft_1_02g.AC12): the passage follows a key set after it was written. */
+export function setKeySigns(piece: EditorPiece, refs: readonly NoteRef[]): NotesEdit {
+  return changeNotes(piece, refs, (n) => ({ ...n, alter: keyAlterOf(piece, n.step, n.bar) }));
+}
+
+/** The notes of a hand from a note's start to the end of the piece (ft_1_02g.AC13), so all of it moves on when a beat is put in or taken out. */
+export function restOfHand(piece: EditorPiece, from: Pick<NoteRef, 'hand' | 'bar' | 'start'>): NoteRef[] {
+  return piece.notes.filter((n) => n.hand === from.hand && (n.bar > from.bar || (n.bar === from.bar && n.start >= from.start))).map(refOf);
+}
+
 /** The sign every note given has, or null when they differ or there is none. */
 export function commonAlter(piece: EditorPiece, refs: readonly NoteRef[]): EditorNote['alter'] | null {
   const held = new Set(refs.map(refKey));
@@ -131,7 +141,7 @@ export function commonAlter(piece: EditorPiece, refs: readonly NoteRef[]): Edito
 }
 
 /** The notes given with every other head of their chords: a chord has one length. */
-function wholeChords(piece: EditorPiece, refs: readonly NoteRef[]): NoteRef[] {
+export function wholeChords(piece: EditorPiece, refs: readonly NoteRef[]): NoteRef[] {
   const at = (n: NoteRef) => `${n.hand}|${n.bar}|${n.start}`;
   const places = new Set(refs.map(at));
   return piece.notes.filter((n) => places.has(at(n))).map(refOf);

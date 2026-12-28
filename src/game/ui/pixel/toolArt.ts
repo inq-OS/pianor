@@ -171,6 +171,13 @@ export const TOOL_ICONS = nameIcons('tool', {
   beatEarlier: art(['...w...w...', '..ww..ww...', '.www.wwwwww', 'wwwwwwwwwww', '.www.wwwwww', '..ww..ww...', '...w...w...']),
   beatLater: art(['...w...w...', '...ww..ww..', 'wwwwww.www.', 'wwwwwwwwwww', 'wwwwww.www.', '...ww..ww..', '...w...w...']),
   otherHand: art(['..w......', '.www..w..', 'wwwww.w..', '..w...w..', '..w...w..', '..w.wwwww', '..w..www.', '......w..']),
+  /** A passage at half or twice its lengths (ft_1_02g.AC11): two arrows pointing in, or out, at a bar line. */
+  halfLengths: art(['......w......', '..w...w...w..', '..ww..w..ww..', 'wwwww.w.wwwww', '..ww..w..ww..', '..w...w...w..', '......w......']),
+  twiceLengths: art(['......w......', '..w...w...w..', '.ww...w...ww.', 'wwwww.w.wwwww', '.ww...w...ww.', '..w...w...w..', '......w......']),
+  /** Signs as in the key (AC12): a sharp and a flat before a note. */
+  asInKey: art(['.w.w..w......', 'wwwww.w......', '.w.w..www....', '.w.w..w.w.ww.', 'wwwww.ww.wwww', '.w.w..w...ww.']),
+  /** The rest of a hand picked (AC13): heads in a frame open on the right. */
+  pickRest: art(['wwww...w.....', 'w......ww....', 'w......www...', 'w.ww.wwwwwwww', 'w.ww.wwwwwwww', 'w......www...', 'w......ww....', 'wwww...w.....']),
   secondAbove: art(['......www..', '.....wwwww.', '.www..www..', 'w...w......', '.www.......']),
   secondBelow: art(['......www..', '.....w...w.', '.www..www..', 'wwwww......', '.www.......']),
   /** The key and the time from a bar on (core_09.AC109): a bar line, and after it a sharp or a 4 over a 4. */
