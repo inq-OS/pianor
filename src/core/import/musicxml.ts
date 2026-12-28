@@ -1657,7 +1657,7 @@ function changeMap<T extends object>(marks: { tick: number; value: T }[], first:
   return out.filter((entry, i) => i === 0 || !same(out[i - 1]!, entry));
 }
 
-/** A *Fine* inside its bar, with as much after it as the piece's pick-up holds: the next part's own pick-up, which the last time through is not played. */
+/** A *Fine* or a segno inside its bar, with as much after it as the piece's pick-up holds: the parts change there, and what is left is the next part's own pick-up (core_09.AC115). */
 const beforePickup = (r: ScoreReader, { measure, at }: { measure: number; at: number }): boolean =>
   at > 0 && measure > 0 && r.contentLength[0]! < r.contentLength[measure]! && r.contentLength[measure]! - at === r.contentLength[0]!;
 
@@ -1700,14 +1700,17 @@ function readRoadMap(r: ScoreReader, { repeats, whole }: ReturnType<typeof readR
   };
   if (r.road.length === 0) return undefined;
   // with endings left out (`readRepeats`) the way back would play them all
-  if (!whole || r.road.some((x) => x.sign === 'fine' && beforePickup(r, x))) return lost();
+  if (!whole) return lost();
   const signs: RoadMark[] = [];
-  const add = (sign: RoadSign, bar: number) => {
-    if (!signs.some((s) => s.sign === sign && s.bar === bar)) signs.push({ sign, bar });
+  const add = (mark: RoadMark) => {
+    if (!signs.some((s) => s.sign === mark.sign && s.bar === mark.bar)) signs.push(mark);
   };
   // a segno or a coda written past the middle of its bar belongs to the bar line after it
   const startOf = (x: { measure: number; at: number }) => (x.at > 0 && x.at * 2 >= r.contentLength[x.measure]! ? x.measure + 1 : x.measure);
-  for (const x of r.road) add(x.sign, atBarStart(x.sign) ? startOf(x) : x.measure);
+  for (const x of r.road) {
+    const inside = (x.sign === 'fine' || x.sign === 'segno') && beforePickup(r, x);
+    add(inside ? { sign: x.sign, bar: x.measure, upbeat: r.contentLength[0]! } : { sign: x.sign, bar: atBarStart(x.sign) ? startOf(x) : x.measure });
+  }
   const codas = signs.filter((s) => s.sign === 'coda').sort((a, b) => a.bar - b.bar);
   if (codas.length === 2 && codas[0]!.bar > 0 && !signs.some((s) => s.sign === 'toCoda')) Object.assign(codas[0]!, { sign: 'toCoda', bar: codas[0]!.bar - 1 });
   // a Fine at the end of the coda says no more than the last bar line
