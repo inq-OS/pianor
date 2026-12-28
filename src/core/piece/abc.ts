@@ -667,7 +667,10 @@ class MusicLine {
     else v.barRepeats.push({ bar: v.bars, line: this.line });
   }
 
-  /** A sign of the road (core_09.AC91): the segno and the coda right after a bar line, the others right before the one that ends their bar. */
+  /**
+   * A sign of the road (core_09.AC91): the segno and the coda right after a bar line, the others right before the one that ends
+   * their bar, or any of them inside a bar, as long before its end as the pick-up lasts (core_09.AC115).
+   */
   private readRoadSign(sign: RoadSign, column: number, after: number): void {
     const v = this.voice;
     const starts = atBarStart(sign);
@@ -677,7 +680,9 @@ class MusicLine {
     const next = /^(?:\s|![A-Za-z.]+!)*([|:]|$)/.exec(this.s.slice(after));
     // at a line's end the bar line may come on the next one: then the bar must be full
     const endsBar = next !== null && (next[1] !== '' || rested || v.tick - v.barStart >= this.host.barTicks(v));
-    if (starts && begun) this.error(column, `${abcRoadSign(sign)} stands right after the bar line that starts its bar`);
+    const first = v.shortBars[0], pickup = first?.bar === 0 && v.bars > 0 && v.layer !== 2 ? first.filled : 0, into = v.tick - v.barStart;
+    if (!endsBar && into > 0 && pickup > 0 && into + pickup === this.host.barTicks(v)) v.roadMap.push({ sign, bar: v.bars, upbeat: pickup });
+    else if (starts && begun) this.error(column, `${abcRoadSign(sign)} stands right after the bar line that starts its bar`);
     else if (!starts && !(begun && endsBar)) this.error(column, `${abcRoadSign(sign)} stands right before the bar line that ends its bar`);
     else v.roadMap.push({ sign, bar: rested ? v.bars - 1 : v.bars });
   }

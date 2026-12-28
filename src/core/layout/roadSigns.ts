@@ -18,19 +18,19 @@ const written = (sign: RoadSign): Pick<RoadGlyph, 'text' | 'glyph'> =>
 
 /**
  * The signs that send the player around (core_09.AC91), in a row of their own over the top staff: the segno and the coda over
- * the bar line that starts their bar, the others ending at the one that ends theirs. Where two would touch, the words are
+ * the bar line that starts their bar, the others ending at the one that ends theirs; one inside its bar goes by the double bar line there (`partLineAt`, by bar). Where two would touch, the words are
  * narrowed first and the later sign is moved on after that; a drawn sign keeps its size.
  */
-export function layoutRoad(chart: Chart, { systems, bars, staffSpace: S }: { systems: readonly SystemLayout[]; bars: readonly BarLayout[]; staffSpace: number }): RoadGlyph[] {
+export function layoutRoad(chart: Chart, { systems, bars, staffSpace: S, partLineAt }: { systems: readonly SystemLayout[]; bars: readonly BarLayout[]; staffSpace: number; partLineAt: ReadonlyMap<number, number> }): RoadGlyph[] {
   const out: RoadGlyph[] = [];
-  for (const { sign, bar: index } of inRoadOrder(chart.roadMap ?? [])) {
+  for (const { sign, bar: index, upbeat } of inRoadOrder(chart.roadMap ?? [])) {
     const bar = bars.find((b) => b.index === index), system = systems[bar?.system ?? -1], before = out.at(-1);
     if (!bar || system?.road === undefined) continue;
     const { text, glyph } = written(sign), drawn = glyph ? ROAD_SIGN_WIDTH * S : 0, letters = text.length * LETTER * S;
     const from = before?.system === system.index ? before.x + before.width + BETWEEN * S : system.left;
-    const right = bar.x + bar.width;
+    const inside = upbeat === undefined ? undefined : partLineAt.get(index), left = inside ?? bar.x, right = inside ?? bar.x + bar.width;
     const width = drawn + letters * Math.min(1, Math.max(NARROWEST, (right - from - drawn) / Math.max(letters, 1)));
-    out.push({ sign, system: system.index, text, ...(glyph ? { glyph } : {}), x: Math.max(from, atBarStart(sign) ? bar.x - width / 2 : right - width), y: system.road, width });
+    out.push({ sign, system: system.index, text, ...(glyph ? { glyph } : {}), x: Math.max(from, atBarStart(sign) ? left - width / 2 : right - width), y: system.road, width });
   }
   // what stands past the end of its line goes back into it, and what is before it with it
   for (let i = out.length - 1; i >= 0; i--) {

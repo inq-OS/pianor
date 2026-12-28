@@ -342,8 +342,12 @@ export function handsOf(piece: Pick<EditorPiece, 'hands'>): EditorHand[] {
 }
 
 const sameRef = (n: NoteRef, ref: NoteRef) => n.hand === ref.hand && n.bar === ref.bar && n.start === ref.start && n.step === ref.step && n.octave === ref.octave;
+/** Which note it is, without what else is written on it. */
+export const refOf = ({ hand, bar, start, step, octave }: NoteRef): NoteRef => ({ hand, bar, start, step, octave });
+/** The same as one word, to look up many notes at once. */
+export const refKey = (n: NoteRef): string => `${n.hand}|${n.bar}|${n.start}|${n.step}|${n.octave}`;
 const sameChord = (n: NoteRef, ref: Pick<NoteRef, 'hand' | 'bar' | 'start'>) => n.hand === ref.hand && n.bar === ref.bar && n.start === ref.start;
-const ordered = (notes: EditorNote[]) => [...notes].sort((a, b) => a.bar - b.bar || a.start - b.start || (a.hand === b.hand ? 0 : a.hand === 'RH' ? -1 : 1) || soundingMidi(a) - soundingMidi(b));
+export const ordered = (notes: EditorNote[]) => [...notes].sort((a, b) => a.bar - b.bar || a.start - b.start || (a.hand === b.hand ? 0 : a.hand === 'RH' ? -1 : 1) || soundingMidi(a) - soundingMidi(b));
 const clampBars = (bars: number) => Math.max(1, Math.min(MAX_BARS, Math.round(bars)));
 
 /** The rests the author placed (none in an older piece). */
@@ -395,7 +399,7 @@ export function mapGraces(note: EditorNote, change: (pitch: GracePitch) => Grace
 }
 
 /** Whether `candidate` can stand in `piece` (ignoring the note `replacing`, when it replaces that one). */
-function check(piece: EditorPiece, candidate: EditorNote, replacing: NoteRef | null): Refusal | null {
+export function noteProblem(piece: EditorPiece, candidate: EditorNote, replacing: NoteRef | null): Refusal | null {
   if (!handsOf(piece).includes(candidate.hand)) return 'hand';
   if (candidate.bar < 0 || candidate.bar >= piece.bars) return 'bar';
   if (candidate.start < 0 || candidate.start % GRID !== 0 || candidate.start >= barLength(piece, candidate.bar)) return 'grid';
@@ -442,7 +446,7 @@ export function pieceProblem(piece: EditorPiece): Refusal | null {
   if (piece.pickup !== undefined && (piece.pickup >= piece.beats || piece.bars < 2 || barLength(piece, piece.bars - 1) <= 0)) return 'pickup';
   for (const [i, note] of piece.notes.entries()) {
     const others = { ...piece, notes: piece.notes.filter((_, j) => j !== i) };
-    const problem = check(others, note, null);
+    const problem = noteProblem(others, note, null);
     if (problem) return problem;
   }
   for (const [i, rest] of placedRests(piece).entries()) {
@@ -463,7 +467,7 @@ function replace(piece: EditorPiece, ref: NoteRef, change: (n: EditorNote) => Ed
   const old = findNote(piece, ref);
   if (!old) return refuse('no-note');
   const next = change(old);
-  const problem = check(piece, next, ref);
+  const problem = noteProblem(piece, next, ref);
   if (problem) return refuse(problem);
   return { ok: true, piece: { ...piece, notes: ordered(piece.notes.map((n) => (sameRef(n, ref) ? next : n))) } };
 }
@@ -471,7 +475,7 @@ function replace(piece: EditorPiece, ref: NoteRef, change: (n: EditorNote) => Ed
 /** Place a note. Without an alter it takes the key's spelling of its letter (core_09.AC8). */
 export function placeNote(piece: EditorPiece, input: NoteInput): Edit {
   const note: EditorNote = { ...input, alter: input.alter ?? keyAlterOf(piece, input.step, input.bar) };
-  const problem = check(piece, note, null);
+  const problem = noteProblem(piece, note, null);
   if (problem) return refuse(problem);
   // a chord has its marks on every note, so they stay when any of them is taken away (core_09.AC112)
   const marks = chordOf(piece, note).find((n) => n.marks)?.marks;

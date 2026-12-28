@@ -11,10 +11,7 @@ export function partSpan(layout: StaffLayout, chart: Chart, from: number, to: nu
     const box = bar && layout.bars.find((b) => b.index === bar.index);
     if (box) return side === 'left' ? box.x : box.x + box.width;
     const within = chart.bars.find((b) => tick > b.startTick && tick < b.endTick)!;
-    const columns = [...layout.notes, ...layout.rests.map((r) => ({ index: -1, rest: r.index, column: r.x }))].flatMap((g) => {
-      const at = 'rest' in g ? chart.rests[g.rest]! : chart.notes[g.index]!;
-      return at.bar === within.index ? [{ tick: at.tick, x: g.column }] : [];
-    });
+    const columns = [...layout.notes.map((n) => ({ bar: n.bar, tick: chart.notes[n.index]!.tick, x: n.column })), ...layout.rests].filter((g) => g.bar === within.index);
     const before = Math.max(...columns.filter((c) => c.tick < tick).map((c) => c.x)), after = Math.min(...columns.filter((c) => c.tick >= tick).map((c) => c.x));
     return (before + after) / 2;
   };

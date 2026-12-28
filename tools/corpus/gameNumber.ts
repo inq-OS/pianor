@@ -44,10 +44,10 @@ export function noLimitsLevel(levels: readonly LevelDefinition[]): LevelDefiniti
 
 /** The number with what its meta says of the way through it: the printed repeats (`repeats`), then the *Fine* of a D.C. al Fine (`fine`). */
 function asPrinted(chart: Chart, { repeats, fine }: Readonly<Record<string, unknown>>): PrintedRepeats {
-  const repeated: PrintedRepeats = typeof repeats !== 'string' ? { ok: true, chart, writtenOut: false } : prefixed('repeats', withPrintedRepeats(chart, repeats));
-  if (!repeated.ok || typeof fine !== 'number') return repeated;
-  // a played-out number has other bars than its print, so the Fine's bar is not there to find
-  return repeated.writtenOut ? { ok: false, reason: 'fine: its repeats stand inside a bar and are played out' } : prefixed('fine', withPrintedFine(repeated.chart, fine));
+  const repeated: PrintedRepeats = typeof repeats !== 'string' ? { ok: true, chart, writtenOut: false } : prefixed('repeats', withPrintedRepeats(chart, repeats, typeof fine === 'number' ? fine : undefined));
+  // a played-out number has its way to the Fine played out too
+  if (!repeated.ok || repeated.writtenOut || typeof fine !== 'number') return repeated;
+  return prefixed('fine', withPrintedFine(repeated.chart, fine));
 }
 
 const prefixed = (what: string, made: PrintedRepeats): PrintedRepeats => (made.ok ? made : { ok: false, reason: `${what}: ${made.reason}` });
