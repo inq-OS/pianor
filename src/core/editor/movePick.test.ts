@@ -52,14 +52,13 @@ describe('earlier and later', () => {
     expect([piece([]), piece([], { beats: 6, unit: 8 }), piece([], { beats: 2, unit: 2 })].map((p) => beatTicks(p, 0))).toEqual([480, 720, 960]);
   });
 
-  it('ft_1_02g.AC8 a placed rest gives way; a note, a bar line, the start or the end of the piece refuses it', () => {
+  it('ft_1_02g.AC8 a placed rest gives way; a note or the start of the piece refuses it', () => {
     const p = piece([note(), note({ start: 1440, step: 'E' })], { rests: [{ hand: 'LH', bar: 0, start: 480, length: 'quarter' }] });
     const over = made(shiftBeat(p, [note()], 1));
     expect(at(over.piece)).toEqual(['LH0:1440E', 'LH0:480C']);
     expect(over.piece.rests ?? []).toEqual([]);
     expect(restsGone(p, over.piece)).toMatchObject([{ hand: 'LH', bar: 0, start: 480 }]);
     expect(shiftBeat(p, [note()], -1)).toMatchObject({ ok: false, reason: 'piece-start' });
-    expect(shiftNotes(p, [note({ start: 1440, step: 'E' })], EIGHTH)).toMatchObject({ ok: false, reason: 'bar-cross' });
     expect(shiftNotes(p, [note()], EIGHTH * 5)).toMatchObject({ ok: false, reason: 'no-room', at: [{ start: 1440 }] });
   });
 
@@ -124,6 +123,7 @@ describe('ft_1_02g.AC9 what is written on and over the notes', () => {
       const chord = p.notes.filter((x) => x.hand === n.hand && x.bar === n.bar && x.start === n.start);
       return { dynamic: chord.find((x) => x.dynamic)?.dynamic, marks: marksWritten(p, n), ornament: n.ornament };
     };
+    // the same cases every run (`seed`), so the count below is no matter of luck
     let moves = 0;
     await fc.assert(fc.property(fc.subarray(marked.notes, { minLength: 1 }), fc.constantFrom(0, 1, 2, -1, -2, 4), (refs, eighths) => {
       const edit = eighths === 0 ? toOtherHand(marked, refs) : shiftNotes(marked, refs, eighths * EIGHTH);
@@ -135,7 +135,7 @@ describe('ft_1_02g.AC9 what is written on and over the notes', () => {
         expect(written(edit.piece, same)).toEqual(written(marked, n));
       }
       if (eighths !== 0) expect([slursOf(edit.piece).length, octavesOf(edit.piece).length]).toEqual([2, 1]);
-    }), { numRuns: 1000 });
+    }), { numRuns: 1000, seed: 1 });
     expect(moves).toBeGreaterThan(50);
   });
 });

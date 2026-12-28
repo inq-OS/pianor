@@ -33,7 +33,7 @@ const chartOf = (id: string): Chart => {
 };
 
 type Hook = (this: unknown, ...args: unknown[]) => unknown;
-interface Shipped { meta: PieceMeta; chart: Chart; difficulty: number; drawn: boolean }
+interface Shipped { meta: PieceMeta; chart: Chart; difficulty: number; drawn: boolean; lessons?: { topic: string; new: boolean }[] }
 /** What a build of `pieces` and the corpus `corpus` (under the test's folder) gives the game. */
 function build(corpus: string, pieces = 'no-pieces'): { pieces: Shipped[]; books: Shipped[] } {
   const plugin = piecesPlugin(join(tmp, pieces), join(root, 'content/curriculum/levels.json'), null, join(tmp, corpus));
@@ -54,6 +54,12 @@ describe('a book number as the game holds it (ft_1_59 rule 2)', () => {
     const chart = chartOf(`czerny-op599-${number}`), to = (from: number, end: number) => Array.from({ length: end - from + 1 }, (_, i) => from + i);
     expect(chart.bars).toHaveLength(last);
     expect(unrollRepeats(chart).writtenBar.map((b) => b + 1)).toEqual([...to(1, fine), ...to(1, fine), ...to(fine + 1, last), ...to(1, fine)]);
+  });
+
+  // the bars as the chart counts them from 0, a bar with a sign inside it being two
+  it.each([[25, 4, 36], [26, 1, 16], [36, 1, 16]])('ft_1_59.AC7 plays Lemoine No. %i as printed: after its last bar from the sign, bar %i, to the Fine, bar %i', (number, sign, fine) => {
+    const chart = chartOf(`lemoine-op37-${number}`), order = unrollRepeats(chart).writtenBar, last = chart.bars.length - 1;
+    expect(order.slice(order.lastIndexOf(last) + 1)).toEqual(Array.from({ length: fine - sign + 1 }, (_, i) => sign + i));
   });
 
   it('ft_1_59.AC7 keeps the repeat signs inside a bar: the bar is cut in two there and has one number', () => {
@@ -112,6 +118,9 @@ describe('the approved numbers in the build (ft_1_59 rule 7)', () => {
     expect(pieces.map((p) => p.meta.id)).toEqual(['czerny-op599-01', 'czerny-waltz-in-f']);
     expect(pieces.map((p) => bookPlace(p.meta)?.number)).toEqual([1, 42]);
     expect(books.map((p) => p.meta.id)).toEqual(['czerny-op599-11']);
+    // ft_1_59.AC16: the lessons of a number are the same thing in both lists, the book read as one
+    expect(pieces.concat(books).map((p) => p.lessons!.length > 0)).toEqual([true, true, true]);
+    expect(books[0]!.lessons!.map((x) => x.topic)).not.toContain('C2'); // No. 1 had it
   });
 
   it('ft_1_59.AC8 fails a production build on an approved number the game cannot hold, with its file', () => {

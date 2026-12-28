@@ -1,4 +1,4 @@
-// Covers ft_1_02d.AC56, ft_1_02d.AC57, ft_Y_04.AC27, ft_Y_04.AC29, ft_Y_04.AC30, ft_1_02e.AC1, ft_1_02e.AC2, ft_1_02e.AC3, ft_1_02e.AC4, ft_1_02e.AC5, ft_1_02e.AC6, ft_1_02e.AC7, ft_1_02e.AC8, ft_1_02d.AC25, ft_1_02d.AC34, ft_1_02d.AC35, ft_1_02d.AC36, ft_1_02d.AC37, ft_1_02d.AC38, ft_1_02d.AC39, ft_1_02d.AC31, ft_1_02d.AC32, ft_1_02d.AC33, ft_1_29.AC4, ft_1_02d.AC24, ft_1_33.AC1, ft_1_33.AC3, ft_Y_04.AC16, ft_Y_04.AC17, ft_Y_04.AC26, ft_1_02d.AC19, ft_1_02d.AC14, ft_1_02d.AC15, ft_1_02d.AC16, ft_1_02d.AC17, ft_1_02d.AC18, ft_1_02a.AC3, ft_1_02a.AC10, ft_1_02a.AC11, ft_1_02a.AC12, ft_1_02b.AC4, ft_1_02d.AC3, ft_1_02d.AC8, ft_1_02d.AC9, ft_1_02d.AC10, ft_1_02d.AC11, ft_1_02d.AC12, core_09.AC8, core_09.AC35, core_09.AC36, core_09.AC30, ft_1_02a.AC14, ft_1_02a.AC18, ft_1_02g.AC1, ft_1_02g.AC2, ft_1_02g.AC3, ft_1_02g.AC4, ft_1_02g.AC5, ft_1_02g.AC6, ft_1_02g.AC7, ft_1_02g.AC8, ft_1_02g.AC10, ft_1_02g.AC11, ft_1_02g.AC12, ft_1_02g.AC13.
+// Covers ft_1_02d.AC56, ft_1_02d.AC57, ft_Y_04.AC27, ft_Y_04.AC29, ft_Y_04.AC30, ft_1_02e.AC1, ft_1_02e.AC2, ft_1_02e.AC3, ft_1_02e.AC4, ft_1_02e.AC5, ft_1_02e.AC6, ft_1_02e.AC7, ft_1_02e.AC8, ft_1_02d.AC25, ft_1_02d.AC34, ft_1_02d.AC35, ft_1_02d.AC36, ft_1_02d.AC37, ft_1_02d.AC38, ft_1_02d.AC39, ft_1_02d.AC31, ft_1_02d.AC32, ft_1_02d.AC33, ft_1_29.AC4, ft_1_02d.AC24, ft_1_33.AC1, ft_1_33.AC3, ft_Y_04.AC16, ft_Y_04.AC17, ft_Y_04.AC26, ft_1_02d.AC19, ft_1_02d.AC14, ft_1_02d.AC15, ft_1_02d.AC16, ft_1_02d.AC17, ft_1_02d.AC18, ft_1_02a.AC3, ft_1_02a.AC10, ft_1_02a.AC11, ft_1_02a.AC12, ft_1_02b.AC4, ft_1_02d.AC3, ft_1_02d.AC8, ft_1_02d.AC9, ft_1_02d.AC10, ft_1_02d.AC11, ft_1_02d.AC12, core_09.AC8, core_09.AC35, core_09.AC36, core_09.AC30, ft_1_02a.AC14, ft_1_02a.AC18, ft_1_02g.AC1, ft_1_02g.AC2, ft_1_02g.AC3, ft_1_02g.AC4, ft_1_02g.AC5, ft_1_02g.AC6, ft_1_02g.AC7, ft_1_02g.AC8, ft_1_02g.AC10, ft_1_02g.AC11, ft_1_02g.AC12, ft_1_02g.AC13, ft_1_02g.AC14, ft_1_02g.AC15, ft_1_02g.AC16.
 import { readFileSync } from 'node:fs';
 import { PASTE_CONFIRM_MS } from '../../src/core/editor/bars';
 import { musicXmlToChart } from '../../src/core/import/musicxml';
@@ -554,7 +554,7 @@ test.describe('piece editor (preliminary)', () => {
     // a left click on a note selects it, and a middle click on a note makes it longer: here the next note is in the way
     await selectNote(page, 0, 0, 'C');
     await clickNote(page, 0, 0, 'C');
-    await expect.poll(() => status(page)).toContain('Another note is in the way.');
+    await expect.poll(() => status(page)).toContain('Another note or a rest is in the way.');
     // Ctrl + middle click makes it shorter, the length key makes it a quarter again
     await clickNote(page, 0, 0, 'C', 4, ['Control']);
     expect((await notes(page))[0]).toBe('0:0:C:eighth');
@@ -770,7 +770,7 @@ test.describe('piece editor (preliminary)', () => {
     expectNoErrors(errors);
   });
 
-  test('refuses what the staff cannot draw and says why: a note past the bar line @smoke', async ({ page }) => {
+  test('ft_1_02g.AC14 refuses a length with a note in the way and says why, and ties one over the bar line @smoke', async ({ page }) => {
     const errors = await openGame(page, EDITOR);
     await openEditor(page);
     // two halves fill the bar (the second on the half rest after the first)
@@ -778,10 +778,12 @@ test.describe('piece editor (preliminary)', () => {
     await clickNote(page, 0, 0, 'E');
     await clickNote(page, 0, 960, 'C');
     expect(await notes(page)).toEqual(['0:0:E:half', '0:960:C:half']);
-    await selectNote(page, 0, 960, 'C'); // a left click selects the note
-    await clickNote(page, 0, 960, 'C'); // a middle click on the note makes it longer, past the bar line
-    await expect.poll(() => status(page)).toContain('That does not fit before the bar line.');
+    await clickNote(page, 0, 0, 'E'); // a middle click on a note makes it longer: the C is there
+    await expect.poll(() => status(page)).toContain('Another note or a rest is in the way.');
     expect(await notes(page)).toEqual(['0:0:E:half', '0:960:C:half']);
+    await clickNote(page, 0, 960, 'C'); // the last one goes on over the bar line
+    expect(await notes(page)).toEqual(['0:0:E:half', '0:960:C:half', '1:0:C:quarter']);
+    expect(await notesPicked(page)).toEqual(['RH:0:960:C', 'RH:1:0:C']);
     expectNoErrors(errors);
   });
 
@@ -2335,6 +2337,97 @@ test.describe('slim tool row with menus', () => {
     const sign = (await signed(page)).find((n) => n.startsWith('LH:1:0:'))!.endsWith('b') ? 'b' : '#';
     await clickButton(page, 'editor', await lastButton(page, 'editor', sign));
     await clickButton(page, 'editor', await lastButton(page, 'editor', 'As in the key'));
+    expect(await signed(page)).toEqual(before);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_02g.AC14 ft_1_02g.AC15 a note over the bar line is tied notes and one note again on the way back; copied notes take their wedge along', async ({ page }) => {
+    const errors = await openTwoHands(page);
+    const right = () => page.evaluate(() => (window.__game.scene.getScene('editor').history.present.notes as { hand: string; bar: number; start: number; length: string; tieNext?: boolean }[]).filter((n) => n.hand === 'RH').map((n) => `${n.bar}:${n.start}:${n.length}${n.tieNext ? '~' : ''}`));
+    // the bar after the G is free
+    await page.evaluate(() => {
+      const scene = window.__game.scene.getScene('editor') as unknown as { history: { present: { notes: { hand: string; bar: number }[] } }; change(piece: unknown): void };
+      scene.change({ ...scene.history.present, notes: scene.history.present.notes.filter((n) => n.hand === 'LH' || n.bar !== 1) });
+    });
+    const own = await right();
+    const g = await point(page, 'RH', 0, 960, 'G', 4);
+    await page.mouse.click(g.x, g.y);
+    for (let i = 0; i < 3; i++) await page.keyboard.press('KeyW');
+    expect(await right()).not.toEqual(own);
+    expect((await notesPicked(page)).map((n) => n.slice(0, 5))).toEqual(['RH:0:', 'RH:1:']);
+    expect((await right()).some((n) => n.startsWith('0:1680:eighth~'))).toBe(true);
+    for (let i = 0; i < 3; i++) await page.keyboard.press('KeyQ');
+    expect(await right()).toEqual(own);
+    // the middle click goes on with the whole note; back as one note it is the selected one again, for the tools of one note
+    await page.keyboard.press('KeyW');
+    await page.keyboard.press('KeyW');
+    const later = await point(page, 'RH', 0, 1440, 'G', 4);
+    await page.mouse.click(later.x, later.y, { button: 'middle' });
+    await page.mouse.click(later.x, later.y, { button: 'middle' });
+    expect((await right()).slice(-2)).toEqual(['0:1440:quarter~', '1:0:half']);
+    // one part alone stands for the whole note
+    await page.keyboard.press('Escape');
+    await page.mouse.click(later.x, later.y);
+    await page.keyboard.press('Shift+ArrowLeft');
+    await page.keyboard.press('Shift+ArrowLeft');
+    expect((await right()).slice(-1)).toEqual(['0:1440:quarter']);
+    expect(await page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { selected: { start: number } | null }).selected?.start)).toBe(1440);
+    await page.keyboard.press('KeyQ');
+    await page.keyboard.press('KeyQ');
+    expect(await right()).toEqual(own);
+    // a wedge from the first chord to the G goes along with a copy of them
+    await page.evaluate(() => {
+      const scene = window.__game.scene.getScene('editor') as unknown as { history: { present: object }; apply(edit: object, select: null): void };
+      scene.apply({ ok: true, piece: { ...scene.history.present, wedges: [{ hand: 'RH', kind: 'crescendo', from: { bar: 0, start: 0 }, to: { bar: 0, start: 960 } }] } }, null);
+    });
+    const e = await point(page, 'RH', 0, 0, 'E', 5);
+    await dragBox(page, { x: e.x - 25, y: e.y - 25 }, { x: g.x + 25, y: g.y + 25 });
+    await page.keyboard.press('Control+KeyC');
+    await page.keyboard.press('Control+ArrowRight');
+    await page.keyboard.press('Control+ArrowRight');
+    await page.keyboard.press('Control+KeyV');
+    expect(await page.evaluate(() => (window.__game.scene.getScene('editor').history.present as { wedges?: { from: { bar: number } }[] }).wedges?.map((w) => w.from.bar))).toEqual([0, 2]);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_02g.AC16 a finger, a sign or a loudness is shown on the notes while the pointer rests on it, and gone after', async ({ page }) => {
+    const errors = await openTwoHands(page);
+    const before = await signed(page);
+    const shown = () => page.evaluate(() => {
+      const scene = window.__game.scene.getScene('editor') as unknown as { itemGhost: { commandBuffer: unknown[] } | null; itemGhostTexts: { text: string }[] };
+      return { drawn: (scene.itemGhost?.commandBuffer.length ?? 0) > 0, texts: scene.itemGhostTexts.map((text) => text.text) };
+    });
+    const hover = async (label: string) => {
+      const at = await lastButton(page, 'editor', label);
+      const spot = await page.evaluate((i) => {
+        const canvas = document.querySelector('canvas')!, box = canvas.getBoundingClientRect();
+        const c = (window.__game.scene.getScene('editor') as unknown as { buttons: { screenCenter(): { x: number; y: number } }[] }).buttons[i]!.screenCenter();
+        return { x: box.left + (c.x * box.width) / canvas.width, y: box.top + (c.y * box.height) / canvas.height };
+      }, at);
+      await page.mouse.move(spot.x, spot.y, { steps: 4 });
+    };
+    const c = await point(page, 'RH', 0, 0, 'C', 5), e = await point(page, 'RH', 0, 0, 'E', 5);
+    await dragBox(page, { x: e.x - 25, y: e.y - 25 }, { x: c.x + 25, y: c.y + 25 });
+    await page.mouse.click(c.x, c.y, { button: 'right' });
+    await clickButton(page, 'editor', await lastButton(page, 'editor', 'Fingers'));
+    await hover('4');
+    await expect.poll(async () => (await shown()).texts).toEqual(['4', '4']);
+    await page.keyboard.press('Escape');
+    await expect.poll(async () => (await shown()).texts).toEqual([]);
+    await page.keyboard.press('Escape');
+    // a sign is drawn, not written; nothing is changed by looking
+    await page.mouse.click(e.x, e.y);
+    await page.mouse.click(e.x, e.y, { button: 'right' });
+    await clickButton(page, 'editor', await lastButton(page, 'editor', '='));
+    await hover('b');
+    await expect.poll(shown).toEqual({ drawn: true, texts: [] });
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await page.mouse.click(e.x, e.y);
+    await page.keyboard.press('KeyD');
+    await hover('f');
+    await expect.poll(async () => (await shown()).texts).toEqual(['f']);
+    await page.keyboard.press('Escape');
     expect(await signed(page)).toEqual(before);
     expectNoErrors(errors);
   });

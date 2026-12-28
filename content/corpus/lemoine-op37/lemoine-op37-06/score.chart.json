@@ -5,7 +5,7 @@
 "title": "Lemoine, Op. 37 No. 6",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":65}],
+"tempoMap": [{"tick":0,"bpm":100}],
 "meterMap": [{"tick":0,"num":3,"den":8}],
 "keyMap": [{"tick":0,"fifths":0,"mode":"major"}],
 "tracks": [

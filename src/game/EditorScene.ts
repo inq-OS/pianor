@@ -11,6 +11,7 @@ import { keptPercent, rebar, type Rebarred } from '../core/editor/rebar';
 import { chordKeyPress, moveNoteKeepingLegato, repeatTied } from '../core/editor/keyEdits';
 import { changedBar, clearBars, copyBars, cutBars, insertBars, insertBlankBars, moveBars, notesIn, oneHandOf, PASTE_CONFIRM_MS, shiftedNumbers, type BarRange, type BarSelection, type BarShift, type Clip, type PasteWarning } from '../core/editor/bars';
 import { planPaste, type PastePlan } from '../core/editor/pastePlan';
+import { wholeNote } from '../core/editor/longNotes';
 import { copyNotes, pasteNotes, placeAt, type NoteClip } from '../core/editor/noteClip';
 import { pasteHand } from '../core/editor/handBars';
 import { moveNotes, removeNotes, setAlters, type NotesEdit } from '../core/editor/noteEdits';
@@ -32,11 +33,11 @@ import { ORNAMENT_KINDS } from '../core/chart/ornaments';
 import { ORNAMENT_STROKES } from './ui/staff/glyphs';
 import { graceFromKey, graceFromPlace, removeGrace, takesGrace } from '../core/editor/graces';
 import { BAR_NUMBER, barNumbersToShow, barOfNumberAt, type BarNumber } from '../core/layout/barNumbers';
-import { addedMarks, NO_MARKS, pendingArc, replacedMarks, slurPoints, tiePoints, type AddedMarks } from '../core/layout/preview';
+import { addedMarks, NO_MARKS, noteMarks, pendingArc, replacedMarks, slurPoints, tiePoints, type AddedMarks } from '../core/layout/preview';
 import Phaser from 'phaser';
 import { strokePolyline } from './ui/staff/polyline';
 import { DIGITS } from './ui/staff/glyphs';
-import { drawArticulation, drawHairpin } from './ui/staff/markDraw';
+import { drawAccidental, drawArticulation, drawHairpin } from './ui/staff/markDraw';
 import { printedNumbers, levelsFileSchema, lastSoundMs, playbackNotes, staffPosition, OCTAVE_LINES, type OctaveLine, type Chart, type LevelDefinition, type Step } from '../core/chart';
 import { toChart } from '../core/editor/chart';
 import { autoFingers } from '../core/editor/fingers';
@@ -335,6 +336,8 @@ export class EditorScene extends PixelScene {
   private previewCache: { piece: EditorPiece; key: string; marks: AddedMarks; gone: AddedMarks } | null = null;
   /** Where a menu item's preview is drawn while the pointer rests on it (d286). */
   private itemGhost: Phaser.GameObjects.Graphics | null = null;
+  /** The loudness letters of that preview. */
+  private itemGhostTexts: Phaser.GameObjects.Text[] = [];
   /** The repeat item's pick: waiting for the bar the repeat starts on, then for the bar it ends on. */
   private repeatPick: { startBar: number | null } | null = null;
   /** The accidental item (with the band): it shows the selected note's sharp, flat or natural. */
@@ -826,6 +829,7 @@ export class EditorScene extends PixelScene {
     this.ghostLabel = null;
     this.itemGhost?.destroy();
     this.itemGhost = null;
+    this.itemGhostTexts = [];
     this.shadows?.destroy();
     this.shadows = null;
     this.target?.destroy();
@@ -1040,15 +1044,14 @@ export class EditorScene extends PixelScene {
     }
     for (const pin of marks.hairpins) if (onPage(pin.system)) drawHairpin(g, { ...pin, y: this.staffTop + pin.y }, S, ink, 0.85);
     for (const mark of marks.articulations) if (onPage(mark.system)) drawArticulation(g, { ...mark, y: this.staffTop + mark.y }, S, ink, 0.85);
-    // a finger as the staff's 3 x 5 digit, faint where its number will stand
-    const dot = Math.max(1, S * 0.2);
-    for (const f of marks.fingers) {
-      if (!onPage(f.system)) continue;
-      const rows = DIGITS[String(f.finger)] ?? [];
-      rows.forEach((row, ry) => [...row].forEach((c, rx) => {
-        if (c === '#') g.fillStyle(ink, 0.85).fillRect(f.x + (rx - 1.5) * dot, this.staffTop + f.y + (ry - 2.5) * dot, dot, dot);
-      }));
-    }
+    for (const sign of marks.signs) if (onPage(sign.system)) drawAccidental(g, sign.alter, sign.x, this.staffTop + sign.y, S, ink, 1, 0.85);
+    // letters and numbers are text, as on the staff; only the layer of the menus' previews takes them away again
+    if (g !== this.itemGhost) return;
+    const write = (system: number, x: number, y: number, text: string, fontStyle: string) => {
+      if (onPage(system)) this.itemGhostTexts.push(this.add.text(this.staffLeft + x, this.staffTop + y, text, { fontFamily: STAFF_FONT, fontStyle, fontSize: `${Math.round(S * 1.1)}px`, color: hexCss(ink) }).setOrigin(0.5).setAlpha(0.85).setDepth(10));
+    };
+    for (const d of marks.dynamics) write(d.system, d.x, d.y, d.text, 'bold italic');
+    for (const f of marks.fingers) write(f.system, f.x, f.y, String(f.finger), 'bold');
   }
 
   /**
@@ -1061,6 +1064,29 @@ export class EditorScene extends PixelScene {
       g.clear();
       if (on && this.layout) this.drawEdit(g, this.layout, key, edit);
     };
+  }
+
+  /**
+   * A sign or a finger on every note picked (ft_1_02g.AC16): faint beside each head it changes, red what it takes the place of,
+   * and ringed red the notes that refuse it or lose their tie or slur.
+   */
+  private notesPreview(edit: () => Edit | NotesEdit): (on: boolean) => void {
+    return (on) => {
+      const g = this.itemGhostGraphics();
+      g.clear();
+      if (!on || !this.layout) return;
+      const made = edit(), notes = this.toolNotes();
+      if (!made.ok) return this.ringNotes(g, this.layout, 'at' in made ? made.at : notes, DEFAULT_THEME.wrong);
+      this.drawNoteMarks(g, this.layout, made.piece);
+      this.ringNotes(g, this.layout, curvesLost(this.piece, made.piece), DEFAULT_THEME.wrong);
+    };
+  }
+
+  /** The signs, fingers and loudness marks `after` has on the notes, blue, and red those it takes the place of. */
+  private drawNoteMarks(g: Phaser.GameObjects.Graphics, layout: StaffLayout, after: EditorPiece): void {
+    const { added, gone } = noteMarks(layout, editorStaff(after, toChart(after, { id: this.id ?? DRAFT_ID }), this.staffViewport()));
+    this.drawMarks(g, layout, gone, DEFAULT_THEME.wrong);
+    this.drawMarks(g, layout, added);
   }
 
   /**
@@ -1121,6 +1147,8 @@ export class EditorScene extends PixelScene {
 
   /** The layer a menu item's preview is drawn on, over the staff and under the menu. */
   private itemGhostGraphics(): Phaser.GameObjects.Graphics {
+    for (const text of this.itemGhostTexts) text.destroy();
+    this.itemGhostTexts = [];
     if (!this.itemGhost?.scene) this.itemGhost = this.add.graphics().setDepth(10);
     return this.itemGhost.setX(this.staffLeft);
   }
@@ -1236,6 +1264,24 @@ export class EditorScene extends PixelScene {
     this.refreshStaff();
   }
 
+  /** The notes a move or a length changes: those picked, else the selected one with the notes it is tied to over a bar line (ft_1_02g.AC14). */
+  private soundingNotes(): readonly NoteRef[] {
+    return this.pick() || !this.selected ? this.toolNotes() : wholeNote(this.piece, this.selected);
+  }
+
+  /** Whether several notes are picked for a tool of one note, which says so; one note tied over a bar line is one, its first part selected (its last with `last`). */
+  private tooMany(last = false): boolean {
+    if (this.picked.length === 0) return false;
+    const whole = wholeNote(this.piece, this.picked[0]!), end = whole.at(last ? -1 : 0)!;
+    if (whole.length !== this.picked.length || !this.picked.every((n) => whole.some((o) => sameRef(o, n)))) {
+      this.say(t('editor.pick.one'), MESSAGE_MS);
+      return true;
+    }
+    this.keyCursor = end;
+    this.setPick({ kind: 'notes', notes: [end] });
+    return false;
+  }
+
   /** The notes a tool changes: those picked, else the selected one. */
   private toolNotes(): readonly NoteRef[] {
     const pick = this.pick();
@@ -1245,12 +1291,26 @@ export class EditorScene extends PixelScene {
   /** An edit of every note picked: they stay picked where they are now, so changes follow each other (ft_1_02g.AC4); refused, the notes in the way flash. */
   private applyToPick(edit: NotesEdit): void {
     if (!edit.ok) return this.refuse(edit.reason, edit.at);
-    this.apply({ ok: true, piece: edit.piece }, null, undefined, this.barSel ? [] : edit.notes);
+    const one = !this.barSel && edit.notes.length === 1;
+    this.apply({ ok: true, piece: edit.piece }, one ? edit.notes[0]! : null, undefined, this.barSel || one ? [] : edit.notes);
+  }
+
+  /** One note, with its chord, one length longer or shorter. */
+  private stepLength(ref: NoteRef, direction: 1 | -1): void {
+    const whole = wholeNote(this.piece, ref);
+    if (whole.length > 1) return this.applyToPick(stepLengths(this.piece, whole, direction));
+    this.applyLength(direction > 0 ? lengthen(this.piece, ref) : shorten(this.piece, ref), ref, () => stepLengths(this.piece, [ref], direction));
+  }
+
+  /** A length of one note; one that goes on over the bar line is `over` it tied notes, all picked, so the next change takes the whole note (ft_1_02g.AC14). */
+  private applyLength(edit: Edit, ref: NoteRef, over: () => NotesEdit): void {
+    if (edit.ok || edit.reason !== 'bar-line') this.apply(edit, ref);
+    else this.applyToPick(over());
   }
 
   /** What is picked moved to the other hand or in time: the notes stay picked at their new place, the cursor on the first (ft_1_02g.AC7, AC8). */
   private movePick(move: PickEdit): void {
-    const notes = this.toolNotes();
+    const notes = this.soundingNotes();
     if (notes.length === 0) return this.say(t('editor.cursor.none'), MESSAGE_MS);
     const edit = move(this.piece, notes);
     if (!edit.ok) return this.refuse(edit.reason, edit.at);
@@ -1298,7 +1358,7 @@ export class EditorScene extends PixelScene {
         const g = this.itemGhostGraphics();
         g.clear();
         if (!on || !this.layout) return;
-        const made = edit(this.piece, this.toolNotes());
+        const made = edit(this.piece, this.soundingNotes());
         this.ringNotes(g, this.layout, made.ok ? made.notes : made.at, made.ok ? DEFAULT_THEME.cursor : DEFAULT_THEME.wrong);
         // the placed rests that give way
         if (made.ok) this.ringNotes(g, this.layout, restsGone(this.piece, made.piece).map(restMiddle), DEFAULT_THEME.wrong);
@@ -1334,9 +1394,11 @@ export class EditorScene extends PixelScene {
     const ref = this.refOf(noteIndex);
     if (!ref) return;
     if (this.pickWaits()) return this.endPick(ref);
+    // on a note that is picked it changes them all, as the wheel does
+    if (action === 'place' && this.picked.some((n) => sameRef(n, ref))) return this.applyToPick(stepLengths(this.piece, this.picked, ctrl ? -1 : 1));
     this.keyCursor = ref;
     this.select(ref);
-    if (action === 'place') this.apply(ctrl ? shorten(this.piece, ref) : lengthen(this.piece, ref), ref);
+    if (action === 'place') this.stepLength(ref, ctrl ? -1 : 1);
   }
 
   /** An empty spot picked without writing (the bubble of a free place): nothing stays selected, and the next played key goes there (the entry cursor). */
@@ -1557,8 +1619,8 @@ export class EditorScene extends PixelScene {
     const shown = this.keyCursor;
     const c = shown ?? this.defaultCursor();
     const many = this.picked.length > 0;
-    if (chord && many) this.say(t('editor.pick.one'), MESSAGE_MS);
-    else if (chord) this.chordKey(c);
+    if (chord && this.tooMany()) return true;
+    if (chord) this.chordKey(many ? this.keyCursor! : c);
     // Enter on a note makes it a step longer, so on picked notes all of them
     else if (enter && many) this.applyToPick(stepLengths(this.piece, this.picked, 1));
     else if (enter) this.enterKey(c, e.shiftKey, ctrl, e.altKey);
@@ -1649,7 +1711,7 @@ export class EditorScene extends PixelScene {
     }
     if (!shift && !ctrl && findNote(this.piece, c)) {
       this.keyCursor = c;
-      return this.apply(alt ? longestFit(this.piece, c) : lengthen(this.piece, c), c);
+      return alt ? this.apply(longestFit(this.piece, c), c) : this.stepLength(c, 1);
     }
     if (!shift) {
       const clef = c.hand === 'LH' ? 'bass' : 'treble';
@@ -1710,7 +1772,7 @@ export class EditorScene extends PixelScene {
   /** Shift + left or right: the note under the cursor, with its chord, one length shorter or longer. */
   private lengthAtCursor(c: KeyCursor, direction: 1 | -1): void {
     if (!findNote(this.piece, c)) return this.say(t('editor.cursor.none'), MESSAGE_MS);
-    this.apply(direction > 0 ? lengthen(this.piece, c) : shorten(this.piece, c), c);
+    this.stepLength(c, direction);
   }
 
   /** The cursor on the staff: a thin line across its staff at its time, and a ring at its pitch (on the page shown). */
@@ -1785,7 +1847,7 @@ export class EditorScene extends PixelScene {
       // over a note that is picked the wheel turns them all
       const notes = this.pick() ? this.toolNotes() : [];
       if (notes.some((n) => sameRef(n, ref))) return this.applyToPick(wheelAction(this.wheelChanges, ctrl) === 'length' ? stepLengths(this.piece, notes, dy < 0 ? 1 : -1) : moveNotes(this.piece, notes, dy < 0 ? 1 : -1, 'step'));
-      if (wheelAction(this.wheelChanges, ctrl) === 'length') this.apply(dy < 0 ? lengthen(this.piece, ref) : shorten(this.piece, ref), ref);
+      if (wheelAction(this.wheelChanges, ctrl) === 'length') this.stepLength(ref, dy < 0 ? 1 : -1);
       else this.apply(stepChord(this.piece, ref, dy < 0 ? 1 : -1), ref);
       return;
     }
@@ -1943,7 +2005,7 @@ export class EditorScene extends PixelScene {
   /** D: the dynamics and wedges of the selected note; with bars selected their wedges and marks, none of them the menu's own first choice. */
   private openDynamicKeyMenu(): void {
     this.bubbleHand = null;
-    if (this.picked.length > 0) return this.say(t('editor.pick.one'), MESSAGE_MS);
+    if (this.tooMany()) return;
     const items = this.barSel ? this.barMarkItems() : this.dynamicItems();
     if (items.length === 0) return this.say(t('editor.why.no-note'), MESSAGE_MS);
     this.openKeyMenu('dynamics', items, this.barSel ? items.length : this.nextDynamicIndex(), ITEM_MENU_CELL, items.length);
@@ -1953,7 +2015,7 @@ export class EditorScene extends PixelScene {
   private openArcKeyMenu(): void {
     // from the keyboard the hand is the cursor's, not that of a bubble opened before
     this.bubbleHand = null;
-    if (this.picked.length > 0) return this.say(t('editor.pick.one'), MESSAGE_MS);
+    if (this.tooMany(true)) return;
     const curves = this.curveItems(), items = [...curves, ...this.octaveItems()];
     if (items.length === 0) return this.say(t(this.selected || this.barSel ? 'editor.tie.all.none' : 'editor.arc.none'), MESSAGE_MS);
     // no other key takes an octave line by itself: only a tie or slur is the menu's own first choice (core_09.AC110)
@@ -2153,14 +2215,14 @@ export class EditorScene extends PixelScene {
 
   /** The dynamics for the selected note, pp to ff and none, the one it has lit; then the two wedges from it (core_09.AC111). */
   private dynamicItems(): MenuItem[] {
-    const current = this.selected ? findNote(this.piece, this.selected)?.dynamic : undefined;
+    const ref = this.selected, current = ref ? findNote(this.piece, ref)?.dynamic : undefined;
     const set = (mark: (typeof DYNAMICS)[number] | undefined) => () => {
       if (!this.selected) return this.say(t('editor.dyn.none'), MESSAGE_MS);
       this.apply(setDynamic(this.piece, this.selected, mark), this.selected);
       this.showDynamic(mark);
     };
     // no mark: the dashed empty picture, named in its tooltip (the marks keep their case: pp is not PP)
-    const dynamics = [...DYNAMICS, undefined].map((mark): MenuItem => ({ ...(mark ? { label: mark, keepCase: true, icon: dynamicPicture(mark), fineIcon: true } : { label: t('editor.dyn.off'), icon: TOOL_ICONS.blank }), active: mark === current, onPick: set(mark) }));
+    const dynamics = [...DYNAMICS, undefined].map((mark): MenuItem => ({ ...(mark ? { label: mark, keepCase: true, icon: dynamicPicture(mark), fineIcon: true } : { label: t('editor.dyn.off'), icon: TOOL_ICONS.blank }), active: mark === current, ...(ref ? { preview: this.notesPreview(() => setDynamic(this.piece, ref, mark)) } : {}), onPick: set(mark) }));
     return [...dynamics, ...this.wedgeItems()];
   }
 
@@ -2452,7 +2514,10 @@ export class EditorScene extends PixelScene {
     this.length = length;
     this.showLength();
     if (this.pick()) return this.applyToPick(setLengths(this.piece, this.toolNotes(), length));
-    if (this.selected) this.apply(setLength(this.piece, this.selected, length), this.selected);
+    const one = this.selected;
+    const whole = this.soundingNotes();
+    if (one && whole.length > 1) this.applyToPick(setLengths(this.piece, whole, length));
+    else if (one) this.applyLength(setLength(this.piece, one, length), one, () => setLengths(this.piece, [one], length));
   }
 
   /**
@@ -2513,13 +2578,13 @@ export class EditorScene extends PixelScene {
     if (ofNote === undefined) this.setEntry(kind);
     const allowed = this.lengthsHere();
     // with a note selected a pick changes its length: a length that does not fit it there is greyed too (ft_1_02d.AC39)
-    const notes = this.toolNotes();
+    const notes = this.soundingNotes();
     const fits = (l: EditorLength) => allowed.includes(l) && (notes.length === 0 || setLengths(this.piece, notes, l).ok);
     const items: MenuItem[] = LENGTH_ORDER.map((l) => ({
       label: t(`editor.length.${l}` as StringKey), icon: this.lengthPicture(l, kind), fineIcon: true, active: l === (ofNote === undefined ? this.length : ofNote), disabled: !fits(l), onPick: () => this.chooseLength(l),
     }));
     // a passage also as a whole at half or twice its lengths
-    return kind === 'note' && notes.length > 1 ? [...items, ...this.scaleItems()] : items;
+    return kind === 'note' && this.toolNotes().length > 1 ? [...items, ...this.scaleItems()] : items;
   }
 
   /** The title field of the new piece card takes the typing, ringed; Enter or Tab then gives the keys to the card's panel. */
@@ -2589,10 +2654,13 @@ export class EditorScene extends PixelScene {
   private setFingerTo(finger: 1 | 2 | 3 | 4 | 5 | null): void {
     if (this.pick()) return this.applyToPick(setFingers(this.piece, this.toolNotes(), finger));
     if (!this.selected) return this.say(t('editor.finger.none'), MESSAGE_MS);
-    const edit = setFinger(this.piece, this.selected, finger);
-    if (!edit.ok) return this.apply(edit, this.selected);
-    const scope = { hand: this.selected.hand, bar: this.selected.bar };
-    this.apply({ ok: true, piece: autoFingers(edit.piece, this.fingerLevel(), scope).piece }, this.selected);
+    this.apply(this.oneFinger(this.selected, finger), this.selected);
+  }
+
+  /** A finger set on one note, the ones AUTO wrote in its bar fitted again around it. */
+  private oneFinger(ref: NoteRef, finger: 1 | 2 | 3 | 4 | 5 | null): Edit {
+    const edit = setFinger(this.piece, ref, finger);
+    return edit.ok ? { ok: true, piece: autoFingers(edit.piece, this.fingerLevel(), { hand: ref.hand, bar: ref.bar }).piece } : edit;
   }
 
   /** The piece's own level, the one it is saved and practised at, for AUTO fingers and the arrows: its hand positions (content/curriculum/levels.json). */
@@ -5025,7 +5093,7 @@ export class EditorScene extends PixelScene {
     const now = this.selectedAlter();
     return [...([1, -1, 0] as const).map((alter) => {
       const sign = ACCIDENTAL_SIGN[alter];
-      return { label: t(`editor.acc.${sign}`), icon: itemPicture(sign), fineIcon: true, active: alter === now, onPick: () => this.accidental(alter) };
+      return { label: t(`editor.acc.${sign}`), icon: itemPicture(sign), fineIcon: true, active: alter === now, preview: this.notesPreview(() => setAlters(this.piece, this.toolNotes(), alter)), onPick: () => this.accidental(alter) };
     }), ...(this.pick() ? [this.keySignItem()] : []), ...this.markItems()];
   }
 
@@ -5040,6 +5108,7 @@ export class EditorScene extends PixelScene {
         const made = on ? setKeySigns(this.piece, this.toolNotes()) : null;
         if (!made || !this.layout) return;
         const wrong = this.piece.notes.filter((n) => this.toolNotes().some((ref) => sameRef(n, ref)) && (n.alter !== keyAlterOf(this.piece, n.step, n.bar) || gracesOf(n).some((g) => g.alter !== keyAlterOf(this.piece, g.step, n.bar))));
+        if (made.ok) this.drawNoteMarks(g, this.layout, made.piece);
         this.ringNotes(g, this.layout, made.ok ? wrong : made.at, made.ok ? DEFAULT_THEME.cursor : DEFAULT_THEME.wrong);
         // the notes that lose their tie or slur
         if (made.ok) this.ringNotes(g, this.layout, curvesLost(this.piece, made.piece), DEFAULT_THEME.wrong);
@@ -5070,9 +5139,9 @@ export class EditorScene extends PixelScene {
     const auto = autoFingers(this.piece, this.fingerLevel());
     const now = this.selected ? findNote(this.piece, this.selected)?.finger : undefined;
     return [
-      ...([1, 2, 3, 4, 5] as const).map((finger) => ({ label: String(finger), keepCase: true, tooltip: t('editor.finger.tip'), active: finger === now, onPick: () => this.setFingerTo(finger) })),
+      ...([1, 2, 3, 4, 5] as const).map((finger) => ({ label: String(finger), keepCase: true, tooltip: t('editor.finger.tip'), active: finger === now, preview: this.notesPreview(() => (this.pick() || !this.selected ? setFingers(this.piece, this.toolNotes(), finger) : this.oneFinger(this.selected, finger))), onPick: () => this.setFingerTo(finger) })),
       // AUTO as the fingers' picture: the word is wider than a choice
-      ...(auto.filled + auto.changed === 0 ? [] : [{ label: t('editor.finger.auto'), icon: TOOL_ICONS.fingers, tooltip: `${t('editor.finger.auto')}: ${t('editor.finger.auto.tip')}`, preview: this.itemPreview('auto', () => ({ ok: true, piece: autoFingers(this.piece, this.fingerLevel()).piece })), onPick: () => this.autoFillFingers() }]),
+      ...(auto.filled + auto.changed === 0 ? [] : [{ label: t('editor.finger.auto'), icon: TOOL_ICONS.fingers, tooltip: `${t('editor.finger.auto')}: ${t('editor.finger.auto.tip')}`, preview: this.notesPreview(() => ({ ok: true, piece: autoFingers(this.piece, this.fingerLevel()).piece })), onPick: () => this.autoFillFingers() }]),
     ];
   }
 

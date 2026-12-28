@@ -5,7 +5,7 @@
 "title": "Lemoine, Op. 37 No. 40",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":120}],
+"tempoMap": [{"tick":0,"bpm":80}],
 "meterMap": [{"tick":0,"num":2,"den":4}],
 "keyMap": [{"tick":0,"fifths":3,"mode":"major"}],
 "tracks": [
@@ -272,11 +272,11 @@
   {"tick":23880,"dur":120,"midi":66,"spelling":{"step":"F","alter":1,"octave":4},"track":"rh","voice":1,"bar":24,"finger":2},
   {"tick":24000,"dur":480,"midi":66,"spelling":{"step":"F","alter":1,"octave":4},"track":"rh","voice":1,"bar":25,"finger":3,"tieNext":true},
   {"tick":24120,"dur":120,"midi":56,"spelling":{"step":"G","alter":1,"octave":3},"track":"lh","voice":1,"bar":25,"finger":5,"tieNext":true},
-  {"tick":24240,"dur":240,"midi":56,"spelling":{"step":"G","alter":1,"octave":3},"track":"lh","voice":1,"bar":25},
-  {"tick":24240,"dur":240,"midi":62,"spelling":{"step":"D","alter":0,"octave":4},"track":"lh","voice":1,"bar":25},
+  {"tick":24240,"dur":480,"midi":56,"spelling":{"step":"G","alter":1,"octave":3},"track":"lh","voice":1,"bar":25},
+  {"tick":24240,"dur":480,"midi":62,"spelling":{"step":"D","alter":0,"octave":4},"track":"lh","voice":1,"bar":25},
   {"tick":24480,"dur":120,"midi":66,"spelling":{"step":"F","alter":1,"octave":4},"track":"rh","voice":1,"bar":25},
   {"tick":24600,"dur":120,"midi":64,"spelling":{"step":"E","alter":0,"octave":4},"track":"rh","voice":1,"bar":25,"finger":1},
-  {"tick":24720,"dur":120,"midi":62,"spelling":{"step":"D","alter":0,"octave":4},"track":"rh","voice":1,"bar":25},
+  {"tick":24720,"dur":120,"midi":63,"spelling":{"step":"D","alter":1,"octave":4},"track":"rh","voice":1,"bar":25},
   {"tick":24840,"dur":120,"midi":64,"spelling":{"step":"E","alter":0,"octave":4},"track":"rh","voice":1,"bar":25,"finger":1},
   {"tick":24960,"dur":120,"midi":66,"spelling":{"step":"F","alter":1,"octave":4},"track":"rh","voice":1,"bar":26},
   {"tick":25080,"dur":120,"midi":68,"spelling":{"step":"G","alter":1,"octave":4},"track":"rh","voice":1,"bar":26},
@@ -308,7 +308,7 @@
   {"tick":23040,"dur":120,"track":"lh","voice":1,"bar":24},
   {"tick":23520,"dur":120,"track":"lh","voice":1,"bar":24},
   {"tick":24000,"dur":120,"track":"lh","voice":1,"bar":25},
-  {"tick":24480,"dur":480,"track":"lh","voice":1,"bar":25},
+  {"tick":24720,"dur":240,"track":"lh","voice":1,"bar":25},
   {"tick":24960,"dur":960,"track":"lh","voice":1,"bar":26}
 ],
 "bars": [
