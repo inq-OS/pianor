@@ -25,7 +25,7 @@ import type { Bitmap } from './ui/pixel/bitmap';
 import { CAP_HEIGHT, sharpMeasure } from './ui/pixel/font';
 import { NEW_PIECE_HEIGHT, newPieceArt } from './ui/pixel/iconArt';
 import { C } from './ui/pixel/palette';
-import { PixelImage, SHARP_INK_BOX, type PixelButton } from './ui/pixel/PixelObjects';
+import { PixelImage, type PixelButton } from './ui/pixel/PixelObjects';
 import type { PianoTarget } from './ui/piano/PianoNavigator';
 import { BOOK_LIST_TOP, type PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
 import type { SceneText } from './ui/pixel/SharpText';
@@ -256,7 +256,7 @@ export class SongsScene extends BookScene {
     return button;
   }
 
-  /** One song, as a piece's card is written: its title and stars on the first line, the small writing and its button under them. */
+  /** One song, as a piece's card is written: its title and stars on the first line, the small writing under them; a press on the title opens the song, where Play plays it whole. */
   private songRow(song: Song, card: BookCard): PixelButton {
     const { songs } = contextOf(this);
     const whole = this.wholeSong(song.id);
@@ -276,12 +276,6 @@ export class SongsScene extends BookScene {
     if (!whole) stars.button.setDisabled(true);
     button.attach(stars.image, ...this.facts(song, card));
     if (this.book) this.learnedSoFar(song, card, button);
-    else {
-      this.button({
-        ...card.at(4), width: INFO_SIZE, height: INFO_SIZE, label: t('song.play', { name: pieceTitle(song) }), ...SHARP_INK_BOX, icon: TOOL_ICONS.play, iconOnly: true, disabled: !whole,
-        onClick: () => startScene(this, 'practice', { chartId: songChartId(song.id), fromSong: 'songs' }),
-      });
-    }
     return button;
   }
 
@@ -291,7 +285,7 @@ export class SongsScene extends BookScene {
     const parts = resolved.rows.filter((r) => r.depth === 0).length;
     const quarters = beatQuarters(song.meter);
     const tempo = `${t('song.tempo', { note: tempoNote(quarters), bpm: beatTempo(song.bpm, quarters) })} ${keyName(song.key)}`;
-    const end = card.secondLineEnd(this.book ? 3 : 4), room = sharpMeasure(tempo) * COMPOSER.scale;
+    const end = card.secondLineEnd(this.book ? 3 : 5), room = sharpMeasure(tempo) * COMPOSER.scale;
     const composer = song.composer === undefined ? [] : [this.smallLine(card, [song.composer, surnameOf(song.composer)], end - room - FACTS_GAP, { at: FACTS_AT }).setName('composer')];
     const from = 6 + composer.reduce((w, c) => w + c.width * COMPOSER.scale + FACTS_GAP, 0);
     return [

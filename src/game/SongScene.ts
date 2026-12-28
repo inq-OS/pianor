@@ -350,6 +350,7 @@ export class SongScene extends PixelScene {
   }
 
   private select(id: string | null, page = this.page): void {
+    if (id !== this.selected) this.setsOpenFor = null;
     this.selected = id;
     this.keysShown = true;
     this.page = page;
@@ -1098,7 +1099,8 @@ export class SongScene extends PixelScene {
     name.setActive(this.selected === null);
     // picking for Kiur the button learns what the song asks next (rule 15), and there is none when that is nothing
     const pick = this.kiurPick(outline, undefined);
-    if (pick !== null) this.playButton(left + width - SMALL / 2 - 2, top + CARD_HEIGHT / 4, t(this.pickKey(), { name: pick?.name ?? title }), true, () => this.play(outline, undefined));
+    // only the chosen row has its button (rule 6)
+    if (pick !== null && this.selected === null) this.playButton(left + width - SMALL / 2 - 2, top + CARD_HEIGHT / 4, t(this.pickKey(), { name: pick?.name ?? title }), true, () => this.play(outline, undefined));
     const whole = this.opened.book && song ? contextOf(this).songs.joinedChart(song)?.chart : undefined;
     if (whole) this.clefSign(whole, left + width - 2 - SMALL - GAP, top + CARD_HEIGHT / 4);
     const line = top + 19;
@@ -1294,12 +1296,13 @@ export class SongScene extends PixelScene {
     if (keepsLastPartOn(outline.rows, this.off, row.id)) box.setAlpha(OFF_FADE);
   }
 
-  /** The button at a row's right end: play (rule 6), or on a blank of an own song a pen that writes it in the piece maker (rule 11). */
+  /** The buttons at a row's right end: play and the workset on the chosen row alone (rule 6), or on a blank of an own song a pen that writes it in the piece maker (rule 11). */
   private rowEnd(outline: ResolvedSong, row: SongRow, x: number, y: number): void {
+    const chosen = this.selected === row.id;
     const sets = this.worksetPiece(outline, row);
-    if (sets !== null) this.worksetButtons(sets, x - SMALL - 2 * PLAY_GAP, y);
+    if (chosen && sets !== null) this.worksetButtons(sets, x - SMALL - 2 * PLAY_GAP, y);
     if (rowPlay(row, outline.rows)) {
-      this.playButton(x, y, t(this.pickKey(), { name: row.name }), this.kiurPick(outline, row) !== null, () => this.play(outline, row));
+      if (chosen) this.playButton(x, y, t(this.pickKey(), { name: row.name }), this.kiurPick(outline, row) !== null, () => this.play(outline, row));
       return;
     }
     const own = this.ownSong;

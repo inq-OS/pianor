@@ -47,15 +47,26 @@ async function openSongPage(page: Page, title = 'Made-up Morning'): Promise<void
 }
 
 test.describe('songs made of pieces', () => {
-  test('ft_1_36.AC6 the song bookmark opens the songs list in the book; a song\'s pieces are not listed on their own; its play button plays the whole song', async ({ page }) => {
+  test('ft_1_36.AC6 the song bookmark opens the songs list in the book; a song\'s pieces are not listed on their own; its title opens it, and Play there plays the whole song', async ({ page }) => {
     const errors = await openGame(page);
     const titles = await allMenuTitles(page);
     expect(titles.some((t) => t.startsWith('Made-up Morning'))).toBe(false);
     await clickButton(page, 'menu', await bookTool(page, 'Songs'));
     await waitForScene(page, 'songs');
-    const play = await songsButton(page, 'Play Made-up Morning');
+    const open = await songsButton(page, 'Made-up Morning');
     expect(await sceneTexts(page, 'songs')).toEqual(expect.arrayContaining(['24 of 82 bars, 3 parts', '♩80 C']));
-    await clickButton(page, 'songs', play);
+    // no row of the list repeats a play button
+    expect(await sceneButton(page, 'songs', 'Play Made-up Morning')).toBe(-1);
+    await clickButton(page, 'songs', open);
+    await waitForScene(page, 'song');
+    // the whole song is chosen, so its row alone has a play button
+    const plays = () => page.evaluate(() => (window.__game.scene.getScene('song').buttons as { rect: { y: number }; options: { label: string; main?: boolean } }[]).filter((b) => b.options.label.startsWith('Play ') && !b.options.main).map((b) => b.options.label));
+    expect(new Set(await plays())).toEqual(new Set(['Play Made-up Morning']));
+    await clickButton(page, 'song', await sceneButton(page, 'song', '1 Intro'));
+    await expect.poll(async () => [...new Set(await plays())]).toEqual(['Play Intro']);
+    await clickButton(page, 'song', await sceneButton(page, 'song', 'Made-up Morning'));
+    await expect.poll(async () => [...new Set(await plays())]).toEqual(['Play Made-up Morning']);
+    await clickButton(page, 'song', await sceneButton(page, 'song', 'Play Made-up Morning'));
     await waitForScene(page, 'practice');
     // the intro and the outro, joined: the blanks between are folded out
     expect(await practising(page)).toEqual({ id: 'song:morning-song', bars: 24 });
@@ -237,6 +248,9 @@ test.describe('songs made of pieces', () => {
     for (let i = 0; i < 7; i++) await press(page, 'ArrowDown');
     await press(page, ' ');
     await expect.poll(() => partsOff(page)).toEqual(['outro']);
+    // the title chooses the whole song again, and its row has the play button
+    await clickButton(page, 'song', await sceneButton(page, 'song', 'Made-up Morning'));
+    await expect.poll(() => sceneButton(page, 'song', 'Play Made-up Morning')).toBeGreaterThanOrEqual(0);
     await clickButton(page, 'song', await sceneButton(page, 'song', 'Play Made-up Morning'));
     await waitForScene(page, 'practice');
     const some = await practising(page);
@@ -646,7 +660,8 @@ test.describe('songs made of pieces', () => {
     await clickToolbar(page, 'back');
     await waitForScene(page, 'song');
     await expect.poll(() => rowLabels(page)).toEqual(['Evening Tune', '1 Part 1']);
-    expect(await sceneButton(page, 'song', 'Play Part 1')).toBeGreaterThanOrEqual(0);
+    await clickButton(page, 'song', await sceneButton(page, 'song', '1 Part 1'));
+    await expect.poll(() => sceneButton(page, 'song', 'Play Part 1')).toBeGreaterThanOrEqual(0);
     expectNoErrors(errors);
   });
 
@@ -860,21 +875,21 @@ test.describe('songs made of pieces', () => {
     await shot('songs-list');
     await clickButton(page, 'songs', await songsButton(page, 'Made-up Morning'));
     await waitForScene(page, 'song');
-    // the first piece to learn is ready, and the whole song's button learns it too
-    expect(await page_()).toEqual({ selected: 'intro', play: ['Learn Intro', 'Learn Intro', 'Learn Outro', 'Learn Intro'] });
+    // the first piece to learn is ready: its row's button and the strip's
+    expect(await page_()).toEqual({ selected: 'intro', play: ['Learn Intro', 'Learn Intro'] });
     expect(await clefs()).toEqual(['empty', 'empty', 'empty']);
     await shot('song-start');
     await clickButton(page, 'song', await lastButton(page, 'song', 'Learn Intro'));
     await learnToEnd();
     // back on the song page: its clef won, the next piece ready
-    expect(await page_()).toMatchObject({ selected: 'outro', play: ['Learn Outro', 'Learn Intro', 'Learn Outro', 'Learn Outro'] });
+    expect(await page_()).toMatchObject({ selected: 'outro', play: ['Learn Outro', 'Learn Outro'] });
     expect((await clefs())[1]).not.toBe('empty');
     expect(await learned('song')).toEqual(['1/2']);
     await shot('song-one-learned');
     await clickButton(page, 'song', await lastButton(page, 'song', 'Learn Outro'));
     await learnToEnd();
     // every piece learned: the whole song, three plays, with its parts named and its map over the staff
-    expect(await page_()).toMatchObject({ selected: null, play: ['Learn Made-up Morning', 'Learn Intro', 'Learn Outro', 'Learn Made-up Morning'] });
+    expect(await page_()).toMatchObject({ selected: null, play: ['Learn Made-up Morning', 'Learn Made-up Morning'] });
     expect(await learned('song')).toEqual(['2/2']);
     expect(await page.evaluate(() => (window.__game.scene.getScene('song').root.list as { name: string }[]).filter((o) => o.name.startsWith('songPlay')).map((o) => o.name.slice(9)))).toEqual(['left', 'left', 'left']);
     await shot('song-whole-next');
