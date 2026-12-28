@@ -226,6 +226,8 @@ export const TOOL_ICONS = nameIcons('tool', {
   /** The book's style filter (core_05.AC6): a label on its string. TODO(painter, R2) in core_05. */
   style: art(['...wwwwwww', '..wwwwwwww', '.wwwwwwwww', 'ww..wwwwww', 'ww..wwwwww', '.wwwwwwwww', '..wwwwwwww', '...wwwwwww']),
   order: art(['.w.....', 'www..w.', 'wwww.w.', '.w...w.', '.w...w.', '.w.wwww', '.w..ww.', '.w...w.']),
+  /** A piece card's choices (ft_1_12.AC18): three dots. */
+  cardMore: art(['ww.ww.ww', 'ww.ww.ww']),
   /** Put a piece into a workset (ft_1_65 rule 4): a bookmark with a plus on it. */
   toWorkset: art(['wwwwwww', 'w.....w', 'w..w..w', 'w.www.w', 'w..w..w', 'w.....w', 'w..w..w', 'w.w.w.w', 'ww...ww']),
   /** Take a piece out of the open workset (ft_1_65 rule 5): the same bookmark with a minus, so it reads as out of this workset, not hidden. */
