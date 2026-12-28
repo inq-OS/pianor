@@ -916,6 +916,8 @@ export const strings = {
   'teacher.learnHelp.note.slow': 'A tune runs away, and the player holds it slow.',
   'teacher.learnHelp.note.joined': 'A chopped tune is played as its slurs and dots ask.',
   'teacher.learnHelp.note.byEar': 'A known tune sounds, and its missing notes are found by ear.',
+  'teacher.learnHelp.line.waitSign': 'Note names: next goal',
+  'teacher.learnHelp.note.waitSign': 'The note the next reading level waits for: how often right, or how fast.',
   'teacher.learnHelp.line.rhythm': 'Rhythm',
   'teacher.learnHelp.note.rhythm': 'Short bars are tapped on any key, then played.',
   'teacher.learnHelp.line.rhythmCount': 'Rhythm: beat numbers',

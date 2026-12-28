@@ -220,6 +220,7 @@ export const helpTextEt: Record<keyof typeof helpText, string> = {
   'help.noteTrainer.at.hearts': 'Sinu südamed. Vale klahv võtab ühe.',
   'help.noteTrainer.at.xp': 'XP, mille oled siit saanud, ja kui palju siin kokku on.',
   'help.noteTrainer.at.step': 'Kergem või raskem.',
+  'help.noteTrainer.at.waits': 'Järgmine tase ootab seda nooti: mitu oli õiget (✓) või su aeg ja siht.',
   'help.noteTrainer.at.circle': 'Kvindiring: kõik helistikud.',
 
   'help.earTrainer.title': 'Kuulmise järgi',

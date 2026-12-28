@@ -40,7 +40,7 @@ export const LEVEL_RISE = {
 } as const;
 
 /** The record's items a level adds; empty for a level that adds none (both staves at once). */
-function addedItems(ladder: Ladder, level: number): string[] {
+export function addedItems(ladder: Ladder, level: number): string[] {
   const at = ladder.levels.find((l) => l.level === level);
   return at ? recordItemsOf(at.rule) : [];
 }
@@ -59,7 +59,7 @@ export function itemDemand(ladder: Ladder, item: string): number | null {
 }
 
 /** Asked and right at the first try, over the given items, on the given days (null: every day). */
-function count(record: PracticeRecord, items: ReadonlySet<string>, days: ReadonlySet<string> | null): { asked: number; right: number; days: Set<string> } {
+export function count(record: PracticeRecord, items: ReadonlySet<string>, days: ReadonlySet<string> | null): { asked: number; right: number; days: Set<string> } {
   let asked = 0, right = 0;
   const seen = new Set<string>();
   for (const item of items) {
@@ -87,27 +87,27 @@ export function latestAnswers(record: PracticeRecord, item: string, answers: num
 }
 
 /** Whether the item's latest answers (`itemAnswers` of them) are right less than `itemFirstTry` of the time. */
-function mostlyMissed(record: PracticeRecord, item: string): boolean {
+export function mostlyMissed(record: PracticeRecord, item: string): boolean {
   const { asked, right } = latestAnswers(record, item, LEVEL_RISE.itemAnswers);
   return asked >= LEVEL_RISE.itemAnswers && right < LEVEL_RISE.itemFirstTry * asked;
 }
 
 /** Whether the item's own latest answers show it read, whatever the level's other new items do. */
-function readByItself(record: PracticeRecord, item: string): boolean {
+export function readByItself(record: PracticeRecord, item: string): boolean {
   const { asked, right } = latestAnswers(record, item, LEVEL_RISE.ownAnswers);
   return asked >= LEVEL_RISE.itemAnswers && right >= LEVEL_RISE.ownFirstTry * asked;
 }
 
 /** The record's items a branch grows from (rule 19), among the ladders given: they count toward its answers, as the levels below do. */
-function grownFrom(ladder: Ladder, ladders: readonly Ladder[]): Set<string> {
+export function grownFrom(ladder: Ladder, ladders: readonly Ladder[]): Set<string> {
   return new Set(Object.entries(ladder.branch?.after ?? {}).flatMap(([id, level]) => ladders.filter((l) => l.id === id).flatMap((l) => [...levelItems(l, level)])));
 }
 
 /** The kinds a key's times are kept under: the trainer's answers and the time to the key in pieces (ft_1_61 rule 3), never mixed. */
-const TIMED = ['note', 'reach'] as const;
+export const TIMED = ['note', 'reach'] as const;
 
 /** The student's usual time on the keys (the median of each key's median, so no key counts more), or null with too few times. */
-function usualTime(record: PracticeRecord, items: ReadonlySet<string>, kind: (typeof TIMED)[number]): number | null {
+export function usualTime(record: PracticeRecord, items: ReadonlySet<string>, kind: (typeof TIMED)[number]): number | null {
   const times = [...items].filter((item) => item.startsWith('note:')).map((item) => (record.items[item.replace('note:', `${kind}:`)]?.times ?? []).map(([, ms]) => ms)).filter((t) => t.length > 0);
   return times.reduce((n, t) => n + t.length, 0) < LEVEL_RISE.speedTimes ? null : median(times.map((t) => median(t)!));
 }
@@ -121,34 +121,49 @@ function fastEnough(record: PracticeRecord, added: ReadonlySet<string>, known: R
 }
 
 /**
+ * The days a level is judged on (the newest back until they hold its forty answers and twenty of those on its new items), all
+ * the days there are, and whether the answers are enough to judge it at all.
+ */
+export function answerWindow(record: PracticeRecord, allowed: ReadonlySet<string>, added: ReadonlySet<string>): { allDays: Set<string>; window: Set<string>; enough: boolean } {
+  const allDays = new Set<string>();
+  for (const item of allowed) for (const day of Object.keys(record.items[item]?.days ?? {})) allDays.add(day);
+  // clean play of other keys on those days no longer dilutes the new items' share (core_22 rule 14)
+  const needNew = added.size > 0 ? LEVEL_RISE.newAnswers : 0;
+  const window = new Set<string>();
+  let enough = false;
+  for (const day of [...allDays].sort().reverse()) {
+    window.add(day);
+    enough = window.size >= LEVEL_RISE.days && count(record, allowed, window).asked >= LEVEL_RISE.answers && (needNew === 0 || count(record, added, window).asked >= needNew);
+    if (enough) break;
+  }
+  return { allDays, window, enough };
+}
+
+/** The items a level's new keys are timed against: those two levels below and on the branches it grew from. */
+export function knownItems(ladder: Ladder, level: number, ladders: readonly Ladder[]): Set<string> {
+  const added = new Set(addedItems(ladder, level));
+  return new Set([...grownFrom(ladder, ladders), ...levelItems(ladder, level - 2)].filter((item) => !added.has(item)));
+}
+
+/**
  * Whether the record passes level `level` (rule 14): its latest forty answers over two days, 95 in 100 right, twenty of them
  * on its new items and nine in ten of those right, none of the new items mostly missed and, where there are several, each read by its own latest answers (on the ear ladder one never asked holds nothing back: the ear trainer's own table picks what it asks, not the level), a reading level's new keys without long hesitation. `ladders` holds the branches a branch grows from, whose items count among the forty but are never required.
  */
 export function passesLevel(ladder: Ladder, record: PracticeRecord, level: number, ladders: readonly Ladder[] = []): boolean {
   const allowed = new Set([...grownFrom(ladder, ladders), ...levelItems(ladder, level)]);
   const added = new Set(addedItems(ladder, level));
-  const allDays = new Set<string>();
-  for (const item of allowed) for (const day of Object.keys(record.items[item]?.days ?? {})) allDays.add(day);
-  // the newest days back until they hold the level's forty answers and twenty of those on its new items; clean play of
-  // other keys on those days no longer dilutes the new items' share (core_22 rule 14)
-  const needNew = added.size > 0 ? LEVEL_RISE.newAnswers : 0;
-  const window = new Set<string>();
-  for (const day of [...allDays].sort().reverse()) {
-    window.add(day);
-    if (window.size >= LEVEL_RISE.days && count(record, allowed, window).asked >= LEVEL_RISE.answers && (needNew === 0 || count(record, added, window).asked >= needNew)) break;
-  }
+  const { allDays, window, enough } = answerWindow(record, allowed, added);
   const all = count(record, allowed, window);
-  if (window.size < LEVEL_RISE.days || all.asked < LEVEL_RISE.answers || all.right < LEVEL_RISE.firstTry * all.asked) return false;
+  if (!enough || all.right < LEVEL_RISE.firstTry * all.asked) return false;
   const fresh = count(record, added, window);
-  if (needNew > 0 && (fresh.asked < needNew || fresh.right < LEVEL_RISE.newFirstTry * fresh.asked)) return false;
+  if (added.size > 0 && fresh.right < LEVEL_RISE.newFirstTry * fresh.asked) return false;
   if ([...added].some((item) => mostlyMissed(record, item))) return false;
   if (ladder.kind !== 'ear' && added.size > 1 && ![...added].every((item) => readByItself(record, item))) return false;
   if (level % LEVEL_RISE.secondDayEvery === 0) {
     const onDays = count(record, added.size > 0 ? added : allowed, allDays).days;
     if (onDays.size < 2) return false;
   }
-  const known = new Set([...grownFrom(ladder, ladders), ...levelItems(ladder, level - 2)].filter((item) => !added.has(item)));
-  return fastEnough(record, added, known);
+  return fastEnough(record, added, knownItems(ladder, level, ladders));
 }
 
 /**

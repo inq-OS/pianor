@@ -62,6 +62,11 @@ export class NoteTally {
     this.shown = null;
   }
 
+  /** The answers so far, left in. */
+  get soFar(): readonly NoteAnswer[] {
+    return this.answers;
+  }
+
   /** The answers so far, taken out (each kept once). */
   take(): NoteAnswer[] {
     const taken = this.answers;

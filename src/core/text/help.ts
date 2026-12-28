@@ -221,6 +221,7 @@ export const helpText = {
   'help.noteTrainer.at.hearts': 'Your hearts. A wrong key takes one.',
   'help.noteTrainer.at.xp': 'XP you have from this step, of all it holds.',
   'help.noteTrainer.at.step': 'Easier or harder.',
+  'help.noteTrainer.at.waits': 'Your next level waits for this note: how many were right (✓), or your time and the goal.',
   'help.noteTrainer.at.circle': 'The circle of fifths: all the keys.',
 
   'help.earTrainer.title': 'By ear',

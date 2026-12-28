@@ -17,6 +17,15 @@ const answers = (midi: number, rights: number, misses: number, ms = 1000): NoteA
 ];
 
 describe('the note record (ft_1_51.AC1)', () => {
+  it('core_22.AC28 the answers so far can be read and stay to be kept', () => {
+    const tally = new NoteTally();
+    tally.show(60, 0);
+    tally.right(true, 900);
+    expect(tally.soFar).toEqual([{ midi: 60, firstTry: true, latencyMs: 900 }]);
+    expect(tally.take()).toHaveLength(1);
+    expect(tally.soFar).toEqual([]);
+  });
+
   it('ft_1_51.AC1: a wrong first press is one miss however many wrong presses follow', () => {
     const tally = new NoteTally();
     tally.show(60, 0);

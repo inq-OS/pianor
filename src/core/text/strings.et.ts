@@ -898,6 +898,8 @@ export const stringsEt: Record<StringKey, string> = {
   'teacher.learnHelp.note.slow': 'Viis jookseb eest ära, mängija hoiab selle aeglasena.',
   'teacher.learnHelp.note.joined': 'Hakitud viis mängitakse nii, nagu kaared ja punktid näitavad.',
   'teacher.learnHelp.note.byEar': 'Tuttav viis kõlab ja puuduvad noodid leitakse kuulmise järgi.',
+  'teacher.learnHelp.line.waitSign': 'Noodinimed: eesmärk',
+  'teacher.learnHelp.note.waitSign': 'Noot, mida järgmine tase ootab.',
   'teacher.learnHelp.line.rhythm': 'Rütm',
   'teacher.learnHelp.note.rhythm': 'Lühikesi takte koputatakse mis tahes klahvil ja siis mängitakse.',
   'teacher.learnHelp.line.rhythmCount': 'Rütm: löökide numbrid',
