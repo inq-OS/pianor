@@ -134,12 +134,17 @@ function weeds(pic: Uint8Array, stage: Stage): void {
 }
 
 /** Paints the ground, the sea and the rock from a place `at` on the walk into `pic`, where the sky must be already. */
-export function paintGround(pic: Uint8Array, at: number, { w, h, horizon }: { w: number; h: number; horizon: number }): Stage {
-  const { tris, shaded } = built(), stop = stopAt(at), view = viewAt(stop, w, horizon), stage = new Stage(w, h, view), put: Put = (x, y, c) => { const px = Math.round(x), py = Math.round(y); if (px >= 0 && py >= 0 && px < w && py < h) pic[py * w + px] = c; };
+export function paintGround(pic: Uint8Array, at: number, size: { w: number; h: number; horizon: number }): Stage {
+  const stop = stopAt(at);
+  return groundSeen(pic, viewAt(stop, size.w, size.horizon), wayOf(stop), size);
+}
+/** The same for any view of the place, which looks `way` (degrees of the world). */
+export function groundSeen(pic: Uint8Array, view: View, way: number, { w, h, horizon }: { w: number; h: number; horizon: number }): Stage {
+  const { tris, shaded } = built(), stage = new Stage(w, h, view), put: Put = (x, y, c) => { const px = Math.round(x), py = Math.round(y); if (px >= 0 && py >= 0 && px < w && py < h) pic[py * w + px] = c; };
   stage.lay(tris, openArch);
   closed(stage, horizon);
   const dry = dryOn(stage), sea = seaUnder(stage, horizon);
-  for (let y = horizon; y < h; y++) for (let x = 0; x < w; x++) { const g = sea[y * w + x]; if (g) water(put, g, y, x, view, horizon, wayOf(stop)); else if (y === horizon) put(x, y, of(F.sea, 0.12)); }
+  for (let y = horizon; y < h; y++) for (let x = 0; x < w; x++) { const g = sea[y * w + x]; if (g) water(put, g, y, x, view, horizon, way); else if (y === horizon) put(x, y, of(F.sea, 0.12)); }
   mirrored(pic, tris, view, sea, shaded, { w, h, horizon });
   sunken(pic, stage);
   for (let i = 0; i < pic.length; i++) if (dry(i)) pic[i] = stone(stage, i, shaded);
@@ -150,12 +155,18 @@ export function paintGround(pic: Uint8Array, at: number, { w, h, horizon }: { w:
   return stage;
 }
 
+/** What grows there, and what people have left lying or tied up. */
+export function layLoose(put: Put, stage: Stage, horizon: number, visitor = false): void {
+  growth(put, stage, built().shaded);
+  slung(put, stage);
+  moored(put, stage, horizon, visitor);
+}
+
 /** One picture of the walk, a screen large: `at` in degrees, from `WALK.from` to `WALK.to`; `visitor`: whether a boat lies at the berth. */
 export function paintPierRound(at: number, visitor = false): Bitmap {
   const { w, h, horizon } = SCREEN, pic = new Uint8Array(w * h), put: Put = (x, y, c) => { if (x >= 0 && y >= 0 && x < w && y < h) pic[Math.floor(y) * w + Math.floor(x)] = c; };
   roundSky(pic, wayOf(stopAt(at)));
   const stage = paintGround(pic, at, SCREEN);
-  growth(put, stage, built().shaded);
-  slung(put, stage); moored(put, stage, horizon, visitor);
+  layLoose(put, stage, horizon, visitor);
   return { width: w, height: h, pixels: pic };
 }

@@ -10,7 +10,7 @@ import { corner, type Flat } from './plazaBuild.ts';
  */
 
 /** How many ribs; how fast they wind on the stem and under the pan (the turn for each metre along the iron, times how thick the chalice is there); how thick they are on the stem and under the pan. */
-const RIBS = 5, WINDS = 1.2, OPENS = 2.3, SLIM = 0.05, THICK = 0.07;
+const RIBS = 5, WINDS = 1.2, OPENS = 3.7, SLIM = 0.05, THICK = 0.07;
 /** The parts of the mesh, for its painter. */
 export const RIB = 1, LEAF = 2, SLOT = 3, PETAL = 4, HEART = 5;
 /** What grows out of each rib, and where: how far along the outline from its end, in metres, and how large. */

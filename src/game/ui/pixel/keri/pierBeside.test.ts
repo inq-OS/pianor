@@ -26,9 +26,12 @@ describe('the look at the statue from the ledge at her side', () => {
     expect(picture.pixels.every((c) => c > 0 && c < last)).toBe(true);
   });
 
-  it('starts on a ledge one can stand on: bare pale rock to the left of her foot, none of the rust and slate of the face under it', () => {
-    expect(share(F.crag, [0, 772, 150, 804])).toBeGreaterThan(0.97);
-    expect(share(CRAG_COLOURS, [0, 840, 400, 910])).toBeGreaterThan(0.98);
+  it('starts on a shoulder of the rock one can stand on, nearly level, to the left of her foot', () => {
+    // the first row of rock from the sea down, at both ends of the place where the player stands
+    const top = (x: number): number => { let y = 700; while (y < H && !F.crag.slice(0, 2).includes(at(x, y)) && !(F.crag.includes(at(x, y)) && F.crag.includes(at(x, y + 6)))) y++; return y; };
+    expect(top(60)).toBeLessThan(H - 30);
+    expect(Math.abs(top(60) - top(180))).toBeLessThan(45);
+    expect(share(CRAG_COLOURS, [60, H - 12, 400, H])).toBeGreaterThan(0.98);
   });
 
   it('keeps her belt, her head and the pan over the start screen, for the climb', () => {

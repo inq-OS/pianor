@@ -2,7 +2,12 @@ import { clamp01 } from '../paint/ease.ts';
 import { hash2, noise2 } from '../paint/noise.ts';
 import type { Crag } from './pierCrag.ts';
 
-/** Trials of the boulder's carved base, A is the one picked, B is still seen with CRAG=B in the environment and goes. Coordinates as in `cragAt`: about a pixel of the walk's pictures. */
+/**
+ * The stone she stands in, carved from top to bottom but ever more roughly the lower it lies (`pierRock.ts` stands it in the round): her
+ * robe's folds come down into it, below them it is only blocked out in big flat cuts, then it goes down in broken ledges, and at her
+ * feet lies the raw layered rock. Told on a flat paper, `x` round her and `y` down from over its top, about a pixel of the walk's
+ * pictures each (46.8 to a metre).
+ */
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 type Light = (x: number, y: number) => number;
 
@@ -42,9 +47,9 @@ function between(x: number, y: number): { k: number; next: number; a: number; b:
   return { k: all[k]!.id, next: all[k + 1]!.id, a: x - all[k]!.x, b: all[k + 1]!.x - x };
 }
 
-// ---------- A: columns between long soft joints, filled with sagging slabs
-interface SlabA { col: number; next: number; slab: number; a: number; b: number; top: number; foot: number; joint: number; u: number; v: number; t: number }
-function liesA(x: number, y: number, dip: number): SlabA {
+// ---------- the raw rock: columns between long soft joints, filled with sagging slabs
+interface Slab { col: number; next: number; slab: number; a: number; b: number; top: number; foot: number; joint: number; u: number; v: number; t: number }
+function liesAt(x: number, y: number, dip: number): Slab {
   const u = x + 12 * (noise2(x / 80, y / 60, 610) - 0.5) + 3 * (noise2(x / 9, y / 9, 611) - 0.5);
   const { k: col, a, b } = row(u + 0.14 * y + 2000, 74, 1, 1.2), next = col + 1, t = a / (a + b), wide = a + b;
   const low = 0.25 + 0.5 * hash2(col, 8, 612), sag = (0.02 + 0.15 * hash2(col, 3, 612)) * wide * (t < low ? t / low : (1 - t) / (1 - low)), tilt = 0.32 * (hash2(col, 4, 613) - 0.62) * (a - wide / 2);
@@ -54,8 +59,9 @@ function liesA(x: number, y: number, dip: number): SlabA {
   const own = a < b ? col : next, gape = noise2(own * 9.7, y / 44, 616);
   return { col, next, slab, a, b, top, foot, joint: 0.8 + 5.5 * clamp01((gape - 0.36) / 0.6), u, v, t };
 }
-export function paintA(x: number, y: number, dip: number, light: Light): Crag {
-  const p = liesA(x, y, dip), { col, slab, a, b, top, foot, joint, u, v } = p, side = Math.min(a, b), own = hash2(slab, col, 620), high = top + foot;
+/** The raw rock at a place: slabs one on the other, between long soft joints. */
+function rawTone(x: number, y: number, dip: number, light: Light): Crag {
+  const p = liesAt(x, y, dip), { col, slab, a, b, top, foot, joint, u, v } = p, side = Math.min(a, b), own = hash2(slab, col, 620), high = top + foot;
   const seen = 0.7 * light(x + (b - a) / 2, y + (foot - top) / 2) + 0.3 * light(x, y), sunny = clamp01((seen - 0.38) / 0.14);
   const fleck = noise2(u / 7, v / 1.5, 621), dab = noise2(u / 15 + own * 9, v / 4, 622);
   // the joint: soft violet-brown, dark only in its heart
@@ -79,40 +85,10 @@ export function paintA(x: number, y: number, dip: number, light: Light): Crag {
   if (cold > 0.84) return { stone: 'violet', tone };
   return cold < 0.36 ? { stone: 'slate', tone: tone * 1.36 } : { stone: 'crag', tone };
 }
-function reliefA(x: number, y: number, dip: number): number {
-  const p = liesA(x, y, dip), own = hash2(p.slab, p.col, 634) * 2 - 1, col = hash2(p.col, 9, 635) * 2 - 1;
+/** How far a slab of it stands out, from about -1 to 1. */
+function rawRelief(x: number, y: number, dip: number): number {
+  const p = liesAt(x, y, dip), own = hash2(p.slab, p.col, 634) * 2 - 1, col = hash2(p.col, 9, 635) * 2 - 1;
   return (0.45 * own + 0.9 * col) * clamp01(Math.min(p.a, p.b) / 9) - 0.6 * clamp01(1 - Math.min(p.a, p.b) / 5);
-}
-
-// ---------- B: a pale broken brow, a black overhang, and long steep ribs under it
-interface Rib { rib: number; piece: number; a: number; b: number; top: number; foot: number; u: number; v: number }
-function liesB(x: number, y: number): Rib {
-  // the ribs lean one way and another and close up toward the foot
-  const u = x + (0.55 * (noise2(x / 130, 7, 642) - 0.5) + 0.12) * (y - 100) + 9 * (noise2(x / 40, y / 34, 643) - 0.5) + 2.6 * (noise2(x / 6, y / 8, 644) - 0.5) + 2000;
-  const { k: rib, a, b } = row(u, 40, 2, 1.35), v = y + 0.7 * (a - b) * (hash2(rib, 6, 645) - 0.5) + 90 * hash2(rib, 7, 646) + 900, { k: piece, a: top, b: foot } = row(v, 66, rib + 70, 1.1);
-  return { rib, piece, a, b, top, foot, u, v };
-}
-export function paintB(x: number, y: number, dip: number, light: Light, side: number): Crag {
-  const p = liesB(x, y), { rib, piece, a, b, top, foot, u, v } = p, own = hash2(piece, rib, 650), wide = a + b;
-  const seen = 0.6 * light(x + (b - a) / 2, y) + 0.4 * light(x, y), sunny = clamp01((seen - 0.36) / 0.16);
-  // across a rib from its sunny side to the other: pale face, then dark, then the gap
-  const q = (side > 0 ? b : a) / wide, bent = q + 0.16 * (noise2(u / 9, v / 17, 653) - 0.5) - 0.1 * clamp01(1 - Math.min(top, foot) / 9);
-  const gap = 0.1 + 0.42 * clamp01(noise2(rib * 5.1, v / 40, 654) * 1.5 - 0.35), face = (1 - gap) * lerp(0.34, 0.72, sunny) * (0.65 + 0.7 * own);
-  const stroke = noise2((u - 0.8 * v) / 3.2, (v + 0.5 * u) / 13, 655), long = noise2(u / 2.6, v / 21, 656);
-  if (1 - q < gap || foot < 1 + 2.5 * own || top < 0.8) return { stone: 'crag', tone: long > 0.76 ? 0.13 : 0.04 };
-  if (bent < face) {
-    let tone = lerp(0.36, 0.62, sunny) + 0.16 * (own - 0.5) + (bent < 0.13 ? 0.16 : 0) + (top < 9 ? 0.1 : 0) + (stroke > 0.64 ? 0.11 : stroke < 0.3 ? -0.17 : 0) + (long > 0.7 ? 0.07 : long < 0.28 ? -0.1 : 0);
-    if (Math.abs(noise2(u / 22, v / 8, 657) - 0.5) < 0.022) tone -= 0.3;
-    const cold = noise2(u / 16, v / 26, 658) + 0.35 * (own - 0.5);
-    return noise2(u / 60, v / 50, 659) > 0.7 && stroke < 0.52 ? { stone: 'rust', tone: 0.6 * tone + 0.1 } : { stone: cold > 0.74 ? 'violet' : cold < 0.42 ? 'slate' : 'crag', tone: cold < 0.42 ? tone * 1.36 : tone };
-  }
-  // the side from the sun: nearly black, a few thin violet strokes on it
-  const s = 0.17 + 0.09 * sunny + (stroke > 0.7 ? 0.09 : 0) + (long > 0.7 ? 0.09 : 0) + (bent < face + 0.07 ? 0.12 : 0);
-  return { stone: noise2(u / 12, v / 30, 662) > 0.45 ? 'slate' : 'crag', tone: s };
-}
-function reliefB(x: number, y: number): number {
-  const p = liesB(x, y), t = p.a / (p.a + p.b), round = 1 - (2 * t - 1) ** 2;
-  return (0.35 + 0.75 * hash2(p.piece, p.rib, 661)) * round - 0.35;
 }
 
 // ---------- the whole base carved: folds near her, coarser cuts further down, the rock itself at the foot
@@ -129,11 +105,10 @@ function cutAt(u: number, v: number, wide: number, high: number): { own: number;
   }
   return { own, edge: (next - best) * Math.min(wide, high), fall };
 }
-export const TRY = process.env['CRAG'] ?? 'A';
 interface Column { col: number; next: number; a: number; b: number; u: number; v: number }
 function columnAt(x: number, y: number): Column {
-  if (TRY === 'A') { const u = x + 12 * (noise2(x / 80, y / 60, 610) - 0.5) + 3 * (noise2(x / 9, y / 9, 611) - 0.5), { k: col, next, a, b } = between(u, y); return { col, next, a, b, u, v: y + 900 }; }
-  const p = liesB(x, y); return { col: p.rib, next: p.rib + 1, a: p.a, b: p.b, u: p.u, v: y + 900 };
+  const u = x + 12 * (noise2(x / 80, y / 60, 610) - 0.5) + 3 * (noise2(x / 9, y / 9, 611) - 0.5), { k: col, next, a, b } = between(u, y);
+  return { col, next, a, b, u, v: y + 900 };
 }
 /** The marks of the tool on carved stone, as lighter or darker: hardly to be seen near her (`fine` 1), long hard gouges where the stone was only blocked out (near 0). They lie side by side in patches, each patch its own way. */
 export function tooth(x: number, y: number, fine: number): number {
@@ -162,7 +137,7 @@ function stepped(x: number, y: number): number {
  * AX-3 provisional: the holds on her gown by which the climb goes from the head of the stairs over to her braid, as turns round her in degrees and
  * heights in metres. Each is a round socket bored into the stone, a peg's width, with a worn rim; what is pushed into them is not told yet.
  */
-const HOLDS: readonly (readonly [number, number])[] = [[-122, 2.95], [-100, 2.8], [-82, 3.05], [-68, 3.5], [-55, 4.0], [-43, 4.5]];
+const HOLDS: readonly (readonly [number, number])[] = [[-101, 2.85], [-82, 3.05], [-68, 3.5], [-55, 4.0], [-43, 4.5]];
 /** How a hold shows at a place, if one is there. */
 function holdAt(x: number, y: number): number | undefined {
   for (const [turn, high] of HOLDS) {
@@ -172,10 +147,11 @@ function holdAt(x: number, y: number): number | undefined {
   }
   return undefined;
 }
-export function tryAt(x: number, y: number, dip: number, light: Light, side: number): Crag {
+/** The stone at a place: `dip` how far its beds have sunk there, `light` how light the great masses lie, `side` from which side the sun comes (over 0: from the right). */
+export function carvedAt(x: number, y: number, dip: number, light: Light, side: number): Crag {
   const c = columnAt(x, y), w = worked(x, y, c), { g } = w, hold = holdAt(x, y);
   if (hold !== undefined) return { stone: 'crag', tone: hold };
-  if (w.done < 0) { const q = TRY === 'A' ? paintA(x, y, dip, light) : paintB(x, y, dip, light, side); return w.edge < 1.4 && w.done > -0.12 ? { stone: q.stone, tone: w.fall < 0 ? 0.1 : q.tone + 0.14 } : q; }
+  if (w.done < 0) { const q = rawTone(x, y, dip, light); return w.edge < 1.4 && w.done > -0.12 ? { stone: q.stone, tone: w.fall < 0 ? 0.1 : q.tone + 0.14 } : q; }
   const wide = c.a + c.b, seen = 0.6 * light(x + (c.b - c.a) / 2, y) + 0.4 * light(x, y), sunny = clamp01((seen - 0.36) / 0.16), t = (side > 0 ? c.b : c.a) / wide;
   const wash = noise2(x / 24, y / 40, 713), base = lerp(0.38, 0.72, sunny) + (wash > 0.62 ? 0.05 : wash < 0.36 ? -0.05 : 0);
   const stroke = tooth(x, y, g);
@@ -200,8 +176,9 @@ function inked(x: number, y: number, tone: number, g: number): Crag {
   if (tone < 0.46 && cool > 0.3) return { stone: 'slate', tone: tone * 1.3 };
   return { stone: tone < 0.5 && cool < 0.2 && fleck > 0.5 ? 'violet' : 'crag', tone };
 }
-export function tryRelief(x: number, y: number, dip: number): number {
+/** How far the stone stands out of its mass there, in metres. */
+export function carvedRelief(x: number, y: number, dip: number): number {
   const c = columnAt(x, y), w = worked(x, y, c), t = c.a / (c.a + c.b), fold = 0.19 * (1 - (2 * t - 1) ** 2) - 0.1;
-  const rough = (TRY === 'A' ? 0.12 * reliefA(x, y, dip) : 0.2 * reliefB(x, y)) + 0.07;
+  const rough = 0.12 * rawRelief(x, y, dip) + 0.07;
   return w.done < 0 ? rough * clamp01(0.4 + w.edge / 5) : lerp(0.12 * (w.own - 0.5) - 0.02, fold, w.fold);
 }

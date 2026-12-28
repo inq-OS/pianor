@@ -1,8 +1,8 @@
 import { clamp01 } from '../paint/ease.ts';
-import { fbm, noise2 } from '../paint/noise.ts';
-import { bend, blockAt, inside, set, type Block, type Point } from './carving.ts';
+import { noise2 } from '../paint/noise.ts';
+import { bend, blockAt, set, type Block, type Point } from './carving.ts';
 import { paintClouds, type SkyCloud } from './kit/clouds.ts';
-import { cragAt, cragInk, type Crag } from './pierCrag.ts';
+import { cragInk, type Crag } from './pierCrag.ts';
 import { F, of } from './pierInks.ts';
 import { GLOWS } from './pierPan.ts';
 
@@ -14,49 +14,12 @@ import { GLOWS } from './pierPan.ts';
 type Put = (x: number, y: number, colour: number) => void;
 /** The picture's size. */
 interface Size { w: number; h: number }
-/** One slab of the raw boulder: its corners and how light it lies. The first of a boulder's slabs is its whole outline, the later ones lie on it. */
-export interface Mass { at: readonly Point[]; tone: number }
-/** Raw stone: `from` is the middle of its top in the picture (its beds are counted from there), `floor` the row it ends on at a column, `ledge` a part of it that lies level enough to stand on, `folds` how broad (in pixels) the tongues of robe are that run down into it. */
-export interface Boulder { slabs: readonly Mass[]; from: Point; floor: (x: number) => number; ledge?: Ledge; folds?: number; over?: number }
-/** A part of the rock one can stand on: its outline and the cracks across it. */
-export interface Ledge { readonly rim: readonly Point[]; readonly cracks: readonly (readonly Point[])[] }
 export interface Carved { b: Block; stone: number; inks: Map<number, number> }
 
-/** How light the boulder's great masses are at a place; without a hard step where two meet. */
-function massAt(slabs: readonly Mass[], x: number, y: number): number {
-  let sum = 0, n = 0;
-  for (const [dx, dy] of [[0, 0], [-11, 0], [11, 0], [0, -11], [0, 11]] as const) for (let k = slabs.length - 1; k >= 0; k--) if (inside(slabs[k]!.at, x + dx, y + dy)) { sum += slabs[k]!.tone; n++; break; }
-  return n ? sum / n : 0.4;
-}
-/** How far a place is from a broken line, in pixels. */
-function offLine(line: readonly Point[], x: number, y: number): number {
-  return Math.min(...line.slice(1).map((to, i) => { const [ax, ay] = line[i]!, [dx, dy] = [to[0] - ax, to[1] - ay], t = clamp01(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)); return Math.hypot(x - ax - t * dx, y - ay - t * dy); }));
-}
-/** The upper side of a ledge, looked at along it: broken plates, its cracks each with a lit edge under it, and a bright broken lip where it ends toward the viewer. */
-function ledgeTone(x: number, y: number, lip: boolean, cracks: Ledge['cracks']): number {
-  if (lip) return noise2(x / 9, 3, 338) > 0.3 ? 0.98 : 0.8;
-  // broken plates, each lying a little its own way, in short dabs; not one long grain, which reads as a plank
-  const plate = Math.floor(5 * fbm((x + 1.6 * y) / 27, y / 8, 2, 340)), stroke = noise2((x + 2 * y) / 6, y / 2.2, 339 + plate) - 0.5, crack = Math.min(...cracks.map((c) => offLine(c, x, y))), lit = Math.min(...cracks.map((c) => offLine(c, x, y - 1.4)));
-  if (crack < 0.62) return 0.1;
-  return lit < 0.6 ? 0.9 : clamp01(Math.round((0.6 + 0.16 * stroke + 0.13 * (plate - 2)) * 12) / 12);
-}
-/** The raw boulder: its outline and masses from the slabs, its beds, blocks and colours from `pierCrag.ts`. */
-function rawStone(b: Block, { slabs, from: [mx0, my0], floor, ledge }: Boulder, { w, h }: Size): Map<number, number> {
-  const part = ++b.parts, inks = new Map<number, number>(), warp = (x: number, y: number, k: number): number => 9 * (noise2(x / 21, y / 21, k) - 0.5) + 3.4 * (noise2(x / 6, y / 6, k + 1) - 0.5), all = slabs[0]!.at, [xs, ys] = [all.map((p) => p[0]), all.map((p) => p[1])];
-  for (let y = Math.max(0, Math.min(...ys) - 12); y < h; y++) for (let x = Math.max(0, Math.min(...xs) - 16); x < Math.min(w, Math.max(...xs) + 18); x++) {
-    if (y > floor(x) || !inside(all, x + 0.5 + warp(x, y, 331), y + 0.5 + warp(x, y, 333))) continue;
-    const lx = x + 0.5 + warp(x, y, 335), ly = y + 0.5 + 0.4 * warp(x, y, 337);
-    if (ledge && inside(ledge.rim, lx, ly)) { set(b, x, y, part, ledgeTone(x, y, !inside(ledge.rim, lx, ly + 2.6), ledge.cracks)); continue; }
-    if (ledge && inside(ledge.rim, lx, ly - 3.4)) { set(b, x, y, part, 0.06); continue; }
-    const under = ledge && inside(ledge.rim, lx, ly - 13) ? 0.24 : 0;
-    const crag = cragAt(x - mx0, y - my0, (mx, my) => massAt(slabs, mx + mx0, my + my0));
-    set(b, x, y, part, clamp01(crag.tone - under));
-    if (crag.stone !== 'crag') inks.set(y * w + x, cragInk(crag));
-  }
-  return inks;
-}
 /** Raw stone that was modelled in the round (`pierRock.ts`): the rock at a pixel, or nothing. */
-export interface RawStone { at: (x: number, y: number) => Crag | undefined; folds?: number; over?: number }
+export interface RawStone { at: (x: number, y: number) => Crag | undefined }
+/** Over how many rows her robe goes over into it. */
+const MERGES = 64;
 function modelled(b: Block, { at }: RawStone, { w, h }: Size): Map<number, number> {
   const part = ++b.parts, inks = new Map<number, number>();
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const crag = at(x, y); if (!crag) continue; set(b, x, y, part, crag.tone); if (crag.stone !== 'crag') inks.set(y * w + x, cragInk(crag)); }
@@ -65,14 +28,14 @@ function modelled(b: Block, { at }: RawStone, { w, h }: Size): Map<number, numbe
 /** The row of a line of places at a column. */
 function rowOf(line: readonly Point[], x: number): number { const i = Math.max(1, line.findIndex((q) => q[0] >= x)), q = (k: number): number => line[Math.max(0, Math.min(line.length - 1, k))]![1], a = line[i - 1]!, c = line[i]!; return bend(q(i - 2), q(i - 1), q(i), q(i + 1), clamp01((x - a[0]) / (c[0] - a[0]))); }
 /** Lets her grow out of the raw boulder: from the `rim` down her robe loses itself in the stone. */
-export function rooted(b: Block, boulder: Boulder | RawStone, rim: readonly Point[], size: Size): Carved {
-  const { w: W, h: H } = size, raw = blockAt(0, 0, W, H, b.parts), inks = 'at' in boulder ? modelled(raw, boulder, size) : rawStone(raw, boulder, size);
+export function rooted(b: Block, boulder: RawStone, rim: readonly Point[], size: Size): Carved {
+  const { w: W, h: H } = size, raw = blockAt(0, 0, W, H, b.parts), inks = modelled(raw, boulder, size);
   b.parts = raw.parts;
-  if (boulder.over) b.low.add(raw.parts);
+  b.low.add(raw.parts);
   for (let i = 0; i < b.part.length; i++) {
     if (!raw.part[i]) continue;
-    const x = i % W, y = Math.floor(i / W), turned = b.part[i] ? clamp01((y - rowOf(rim, x)) / (boulder.over ?? 46) + 0.5 + (boulder.over ? 0.5 : 1.2) * (noise2(x / (boulder.folds ?? 7), y / 30, 341) - 0.5)) : 1;
-    if (turned >= (boulder.over ? 0.92 : 0.72)) { b.part[i] = raw.part[i]!; b.tone[i] = raw.tone[i]!; } else if (turned > 0.2) b.tone[i] = b.tone[i]! + (raw.tone[i]! - b.tone[i]!) * turned;
+    const x = i % W, y = Math.floor(i / W), turned = b.part[i] ? clamp01((y - rowOf(rim, x)) / MERGES + 0.5 + 0.5 * (noise2(x / 13, y / 30, 341) - 0.5)) : 1;
+    if (turned >= 0.92) { b.part[i] = raw.part[i]!; b.tone[i] = raw.tone[i]!; } else if (turned > 0.2) b.tone[i] = b.tone[i]! + (raw.tone[i]! - b.tone[i]!) * turned;
   }
   return { b, stone: raw.parts, inks };
 }

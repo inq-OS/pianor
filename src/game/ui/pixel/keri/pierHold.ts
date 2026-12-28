@@ -39,7 +39,7 @@ export function handShade(b: Block, hands: readonly number[], iron: number, belo
 /** The statue and her boulder, and what she holds, roughly: only what the sun meets, for the shade they cast. */
 export function statueShape(): Build {
   const b = new Build(), foot: V3 = [STATUE[0], LOW, STATUE[1]];
-  lathe(b, foot, [[4.4, -0.3], [4.2, 1.6], [3.1, 4.6], [1.7, 5.2], [1.3, 8], [1.35, 10.4], [0.8, 11.2], [0.75, 12.7], [0, 13]], () => MADE.vault, b.part(), 24);
+  lathe(b, foot, [[4.4, -0.3], [4.2, 0.7], [2.75, 1.8], [1.9, 3], [1.5, 5], [1.3, 8], [1.35, 10.4], [0.8, 11.2], [0.75, 12.7], [0, 13]], () => MADE.vault, b.part(), 24);
   lathe(b, fromHer([CUP.at[0], 0, CUP.at[2]]), [[CUP.wide * 0.5, 10.2], [0.3, 10.8], [0.3, 13], [CUP.wide * 0.5, 14], [CUP.wide, CUP.rim], [0, CUP.rim]], () => MADE.vault, b.part(), 24);
   return b;
 }

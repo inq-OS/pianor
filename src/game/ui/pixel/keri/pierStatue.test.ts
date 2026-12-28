@@ -9,7 +9,7 @@ describe('the worshipper of the seas', () => {
   it('stands inside the picture the pan out before her and clear of her head', () => {
     const rows = [...laid.keys()].map((k) => Number(k.split(',')[1]));
     expect(Math.min(...rows)).toBeGreaterThan(72);
-    expect(Math.max(...rows)).toBeLessThan(326);
+    expect(Math.max(...rows)).toBeLessThan(329);
     expect(PAN.x - PAN.half).toBeGreaterThan(306);
     for (let y = 100; y < 122; y++) for (let x = 286; x < 308; x++) expect(laid.has(`${x},${y}`)).toBe(false);
   });
@@ -30,6 +30,6 @@ describe('the worshipper of the seas', () => {
   });
 
   it('shows no gap in the boulder', () => {
-    for (let y = 281; y < 307; y++) for (let x = 267; x < 358; x++) expect(laid.has(`${x},${y}`)).toBe(true);
+    for (let y = 281; y < 307; y++) for (let x = 280; x < 348; x++) expect(laid.has(`${x},${y}`)).toBe(true);
   });
 });
