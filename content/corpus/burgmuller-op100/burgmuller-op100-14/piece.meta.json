@@ -16,66 +16,101 @@
       ]
     },
     {
-      "name": "Bars 5-8",
+      "name": "Bars 5-9",
       "bars": [
         5,
-        8
+        9
       ]
     },
     {
-      "name": "Bars 9-12",
+      "name": "Bars 10-13",
       "bars": [
-        9,
-        12
+        10,
+        13
       ]
     },
     {
-      "name": "Bars 13-16",
+      "name": "Bars 14-18",
       "bars": [
-        13,
-        16
+        14,
+        18
       ]
     },
     {
-      "name": "Bars 17-20",
+      "name": "Bars 19-22",
       "bars": [
-        17,
-        20
+        19,
+        22
       ]
     },
     {
-      "name": "Bars 21-24",
+      "name": "Bars 23-26",
       "bars": [
-        21,
-        24
+        23,
+        26
       ]
     },
     {
-      "name": "Bars 25-28",
+      "name": "Bars 27-30",
       "bars": [
-        25,
-        28
+        27,
+        30
       ]
     },
     {
-      "name": "Bars 29-32",
+      "name": "Bars 31-35",
       "bars": [
-        29,
-        32
+        31,
+        35
       ]
     },
     {
-      "name": "Bars 33-36",
+      "name": "Bars 36-39",
       "bars": [
-        33,
-        36
+        36,
+        39
       ]
     },
     {
-      "name": "Bars 37-38",
+      "name": "Bars 40-44",
       "bars": [
-        37,
-        38
+        40,
+        44
+      ]
+    },
+    {
+      "name": "Bars 45-48",
+      "bars": [
+        45,
+        48
+      ]
+    },
+    {
+      "name": "Bars 49-53",
+      "bars": [
+        49,
+        53
+      ]
+    },
+    {
+      "name": "Bars 54-57",
+      "bars": [
+        54,
+        57
+      ]
+    },
+    {
+      "name": "Bars 58-61",
+      "bars": [
+        58,
+        61
+      ]
+    },
+    {
+      "name": "Bars 62-65",
+      "bars": [
+        62,
+        65
       ]
     }
   ],
@@ -84,9 +119,10 @@
   ],
   "tags": [
     "burgmuller-op100",
-    "open-file"
+    "open-file",
+    "print-checked"
   ],
-  "source": "Friedrich Burgmüller, 25 Études faciles et progressives Op. 100, No. 14; an open score file from the Mutopia Project (piece 225, converted from its LilyPond file and checked note for note against its MIDI file) (burgmuller-op100-14.xml), read by the game's reader and not checked against a print",
+  "source": "Friedrich Burgmüller, 25 Études faciles et progressives Op. 100, No. 14; an open score file from the Mutopia Project (piece 225, converted from its LilyPond file and checked note for note against its MIDI file) (burgmuller-op100-14.xml), read by the game's reader; compared bar by bar, by eye and by machine, with Edition Peters, ed. Adolf Ruthardt (IMSLP 57500), and written again from that print, which writes out the repeat of the first part",
   "license": "public-domain",
   "generator": {
     "kind": "import",
@@ -95,7 +131,10 @@
       "number": 14,
       "part": 1,
       "format": "musicxml",
-      "file": "burgmuller-op100-14.xml"
+      "file": "burgmuller-op100-14.xml",
+      "repeats": "5-13,14-30,31-39,40-48,49-65",
+      "tempoWord": "Mouvement de valse",
+      "metronome": 176
     }
   }
 }

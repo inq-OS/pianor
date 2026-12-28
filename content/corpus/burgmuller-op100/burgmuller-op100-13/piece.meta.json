@@ -2,59 +2,80 @@
   "id": "burgmuller-op100-13",
   "title": "Burgmüller, Op. 100 No. 13",
   "level": 7,
-  "status": "draft",
+  "status": "approved",
   "hands": [
     "RH",
     "LH"
   ],
   "phrases": [
     {
-      "name": "Bars 1-4",
+      "name": "Bars 1-7",
       "bars": [
         1,
-        4
+        7
       ]
     },
     {
-      "name": "Bars 5-8",
+      "name": "Bars 8-11",
       "bars": [
-        5,
-        8
+        8,
+        11
       ]
     },
     {
-      "name": "Bars 9-12",
+      "name": "Bars 12-15",
       "bars": [
-        9,
-        12
+        12,
+        15
       ]
     },
     {
-      "name": "Bars 13-16",
+      "name": "Bars 16-19",
       "bars": [
-        13,
-        16
+        16,
+        19
       ]
     },
     {
-      "name": "Bars 17-20",
+      "name": "Bars 20-23",
       "bars": [
-        17,
-        20
+        20,
+        23
       ]
     },
     {
-      "name": "Bars 21-24",
+      "name": "Bars 24-27",
       "bars": [
-        21,
-        24
-      ]
-    },
-    {
-      "name": "Bars 25-27",
-      "bars": [
-        25,
+        24,
         27
+      ]
+    },
+    {
+      "name": "Bars 28-31",
+      "bars": [
+        28,
+        31
+      ]
+    },
+    {
+      "name": "Bars 32-35",
+      "bars": [
+        32,
+        35
+      ]
+    },
+    {
+      "name": "Bars 36-38",
+      "bars": [
+        36,
+        38
+      ]
+    },
+    {
+      "name": "Bars 39-42",
+      "bars": [
+        39,
+        42
       ]
     }
   ],
@@ -63,9 +84,10 @@
   ],
   "tags": [
     "burgmuller-op100",
-    "open-file"
+    "open-file",
+    "print-checked"
   ],
-  "source": "Friedrich Burgmüller, 25 Études faciles et progressives Op. 100, No. 13; an open score file from the Mutopia Project (piece 224, converted from its LilyPond file and checked note for note against its MIDI file) (burgmuller-op100-13.xml), read by the game's reader and not checked against a print",
+  "source": "Friedrich Burgmüller, 25 Études faciles et progressives Op. 100, No. 13; an open score file from the Mutopia Project (piece 224, converted from its LilyPond file and checked note for note against its MIDI file) (burgmuller-op100-13.xml), read by the game's reader; compared bar by bar, by eye and by machine, with Edition Peters, ed. Adolf Ruthardt (IMSLP 57500), and put right where the print differs",
   "license": "public-domain",
   "generator": {
     "kind": "import",
@@ -74,7 +96,9 @@
       "number": 13,
       "part": 1,
       "format": "musicxml",
-      "file": "burgmuller-op100-13.xml"
+      "file": "burgmuller-op100-13.xml",
+      "tempoWord": "Allegro moderato",
+      "metronome": 152
     }
   }
 }
