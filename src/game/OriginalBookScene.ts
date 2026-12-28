@@ -49,7 +49,7 @@ const SIGN = { scale: 0.8, gap: 3 } as const;
 /** How much of a chapter is learned, a line filling up under its numbers. */
 const DONE_LINE = { h: 1.4, under: 2 } as const;
 /** The pips of a number in parts: their size, from one to the next, under their press's top: between the number and its clef. */
-const PIP = { radius: 1.4, step: 4.4, under: 5.5 } as const;
+const PIP = { radius: 1.2, step: 3.8, under: 5.5 } as const;
 /** A number shows so many bars at its start, or fewer where its notes would be smaller than `least` layout cells a staff space. AX-3 provisional. */
 const BARS = { most: 4, least: 0.95 } as const;
 /** How long "not in the game yet" stays by a number that was pressed (ms of wall time). */
@@ -318,7 +318,7 @@ export class OriginalBookScene extends PixelScene {
       },
     });
     parts.forEach(({ learned }, i) => {
-      const x = row.parts.x + row.parts.w / 2 + (i - (parts.length - 1) / 2) * PIP.step, shown = i === at;
+      const x = row.number.right - PIP.radius - (parts.length - 1 - i) * PIP.step, shown = i === at;
       const pip = this.add.circle(x, row.parts.y + PIP.under, PIP.radius).setStrokeStyle(shown ? 0.9 : 0.5, PALETTE[shown ? C.redDark : C.umberDark]);
       if (learned) pip.setFillStyle(PALETTE[C.umberDark]);
       this.root.add(pip);
@@ -415,9 +415,10 @@ export class OriginalBookScene extends PixelScene {
     return { original: this.book.id, number };
   }
 
-  /** A number not learned yet opens to be learned bar by bar, and is the piece in hand from then on; a learned one is played. */
-  private openNumber(number: number, { chart }: Piece): void {
-    const learn = contextOf(this).flags.learn && !this.standing.learned.has(number);
+  /** A number, or the part of it shown, not learned yet opens to be learned bar by bar, and is the piece in hand from then on; a learned one is played. */
+  private openNumber(number: number, piece: Piece): void {
+    const { chart } = piece, part = this.standing.parts.get(number)?.find((p) => p.piece === piece);
+    const learn = contextOf(this).flags.learn && !(part?.learned ?? this.standing.learned.has(number));
     startScene(this, 'practice', { chartId: chart.id, fromSong: this.comeBack(number), ...(learn ? { learn: true } : {}) });
   }
 
