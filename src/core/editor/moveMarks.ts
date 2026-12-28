@@ -88,9 +88,17 @@ export function putLines(before: EditorPiece, after: EditorPiece, moved: Readonl
   return next;
 }
 
+/** The note without the loudness or the word that is another's now. */
+function withoutSigns<T extends Pick<EditorNote, 'dynamic' | 'word'>>(note: T, signs: { dynamic: boolean; word: boolean }): T {
+  const own = { ...note };
+  if (signs.dynamic) delete own.dynamic;
+  if (signs.word) delete own.word;
+  return own;
+}
+
 /**
  * The chords a move breaks or makes. The loudness and the word written on a chord stay with the notes that stay; notes that join
- * a chord take its loudness, its word and its marks; a note with a grace note or an ornament joins none, as a chord takes neither.
+ * a chord take its loudness, its word, if it has one, and its marks; a note with a grace note or an ornament joins none, as a chord takes neither.
  */
 export function settledChords(before: EditorPiece, after: EditorPiece, moved: ReadonlySet<string>, move: Move): EditorPiece | Refused {
   const place = (n: Pick<EditorNote, 'hand' | 'bar' | 'start'>) => `${n.hand}:${n.bar}:${n.start}`;
@@ -112,14 +120,12 @@ export function settledChords(before: EditorPiece, after: EditorPiece, moved: Re
       if (chord && (signed(n) || (chord.length === 1 && signed(chord[0]!)))) {
         return { ok: false, reason: [n, ...chord].some((x) => x.grace) ? 'grace-chord' : 'ornament-chord', at: chord.map(refOf) };
       }
-      const own = chord ? withMarks(n, chord.find((x) => x.marks)?.marks ?? []) : { ...n };
-      const given = gives.get(refKey(n));
-      if (chord || given?.dynamic) delete own.dynamic;
-      if (chord || given?.word) delete own.word;
-      notes.push(own);
+      const own = chord ? withMarks(n, chord.find((x) => x.marks)?.marks ?? []) : n, given = gives.get(refKey(n));
+      notes.push(withoutSigns(own, { dynamic: !!chord || !!given?.dynamic, word: !!chord?.some((x) => x.word) || !!given?.word }));
     } else {
-      const { dynamic, word } = (chord![0] === n ? left.get(place(n)) : undefined) ?? {};
-      notes.push({ ...n, ...(dynamic && !chord!.some((x) => x.dynamic) ? { dynamic } : {}), ...(word && !chord!.some((x) => x.word) ? { word } : {}) });
+      // what the chord has of its own goes before what the notes that left it leave
+      const given = chord![0] === n ? left.get(place(n)) : undefined;
+      notes.push(given ? { ...n, ...withoutSigns(given, { dynamic: chord!.some((x) => x.dynamic), word: chord!.some((x) => x.word) }) } : n);
     }
   }
   return { ...after, notes };

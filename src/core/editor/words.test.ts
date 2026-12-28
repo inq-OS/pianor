@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { wordKind, isStaffWord } from '../chart/words';
+import { sliceChart } from '../chart/section';
 import { toAbc } from './abc';
 import { copyBars, insertBars } from './bars';
 import { toChart } from './chart';
 import { fromChart } from './fromChart';
 import { editorPieceSchema, emptyPiece, removeNote, type EditorNote, type EditorPiece } from './model';
+import { shiftNotes } from './movePick';
+import { removeNotes } from './noteEdits';
 import { editorStaff } from './staff';
 import { toggleWord, WORD_CHOICES, WORD_COLUMNS, wordAt, wordDirections } from './words';
 
@@ -84,5 +87,30 @@ describe('words along the staff in the piece maker', () => {
       expect(layout.fits).toBe(true);
       expect(Math.min(...layout.words!.map((w) => w.y))).toBeGreaterThan(layout.staffSpace);
     }
+  });
+
+  it('core_09.AC119 the word stays when picked notes of its chord are taken away', () => {
+    const c = note({ word: 'rit.' }), e = note({ step: 'E' });
+    const left = removeNotes(piece([c, e]), [c]);
+    expect(left.ok && left.piece.notes).toEqual([{ ...e, word: 'rit.' }]);
+  });
+
+  it('core_09.AC119 a chord moved onto one with no word brings its own, onto one with a word takes that one', () => {
+    const c = note({ word: 'rit.' }), e = note({ start: 480, step: 'E' });
+    const onto = (there: EditorNote) => { const edit = shiftNotes(piece([c, there]), [c], 480); return edit.ok ? wordDirections(edit.piece).map((d) => [d.startTick, d.text]) : edit.reason; };
+    expect(onto(e)).toEqual([[480, 'rit.']]);
+    expect(onto({ ...e, word: 'dolce' })).toEqual([[480, 'dolce']]);
+  });
+
+  it('core_09.AC119 a tempo out of the range of the piece maker is said, also with a rit.', () => {
+    const chart = toChart(piece([note({ bar: 1, word: 'rit.' })]), { id: 'own-test' });
+    const slow = fromChart({ ...chart, tempoMap: chart.tempoMap.map((x) => ({ ...x, bpm: (x.bpm * 20) / chart.tempoMap[0]!.bpm })) });
+    expect(slow.ok && slow.warnings).toEqual([expect.stringContaining('outside')]);
+  });
+
+  it('core_09.AC119 a rit. at the last bar taken gives no false warning, though the whole score slows for longer', () => {
+    const long = piece([note({ bar: 1, word: 'rit.' }), note({ bar: 2 })], 3);
+    const cut = fromChart(sliceChart(toChart(long, { id: 'own-test' }), 0, 1));
+    expect(cut.ok && [cut.warnings, cut.piece.notes[0]!.word]).toEqual([[], 'rit.']);
   });
 });

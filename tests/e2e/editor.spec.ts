@@ -1806,7 +1806,13 @@ test.describe('piece maker: the left click, the bubble on a note or a rest, and 
     await page.keyboard.press('Digit0');
     await page.keyboard.press('ArrowRight');
     await expect.poll(ghosts).toEqual(['rall.']);
+    // down and up move a row
+    await page.keyboard.press('ArrowDown');
+    await expect.poll(ghosts).toEqual(['cantabile']);
+    await page.waitForTimeout(500);
     await signShot(page, 'words-keys');
+    await page.keyboard.press('ArrowUp');
+    await expect.poll(ghosts).toEqual(['rall.']);
     await page.keyboard.press('Enter');
     await expect.poll(words).toEqual(['rall., una corda, rit., a tempo', true]);
     expect((await written(page)).notes).toHaveLength(20);

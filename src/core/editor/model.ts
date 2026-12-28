@@ -701,12 +701,19 @@ export function shorten(piece: EditorPiece, ref: NoteRef): Edit {
   return next ? setLength(piece, ref, next) : refuse('shortest');
 }
 
+/** The notes without those `gone`; a chord's word stays while any note of it does (core_09.AC119). */
+export function notesWithout(piece: EditorPiece, gone: (note: EditorNote) => boolean): EditorNote[] {
+  const left = piece.notes.filter((n) => !gone(n)), heirs = new Map<EditorNote, string>();
+  for (const { word, ...n } of piece.notes.filter((x) => x.word !== undefined && gone(x))) {
+    const heir = left.find((x) => sameChord(x, n));
+    if (heir) heirs.set(heir, heir.word ?? word!);
+  }
+  return left.map((n) => (heirs.has(n) ? { ...n, word: heirs.get(n)! } : n));
+}
+
 export function removeNote(piece: EditorPiece, ref: NoteRef): Edit {
-  const gone = findNote(piece, ref);
-  if (!gone) return refuse('no-note');
-  // the chord's word stays while any note of it does (core_09.AC119)
-  const heir = gone.word === undefined ? undefined : chordOf(piece, ref).find((n) => n !== gone);
-  return { ok: true, piece: settleSlurs({ ...piece, notes: piece.notes.filter((n) => n !== gone).map((n) => (n === heir ? { ...n, word: gone.word! } : n)) }) };
+  if (!findNote(piece, ref)) return refuse('no-note');
+  return { ok: true, piece: settleSlurs({ ...piece, notes: notesWithout(piece, (n) => sameRef(n, ref)) }) };
 }
 
 /** Place a rest of its own: the next note of the hand goes after it. */

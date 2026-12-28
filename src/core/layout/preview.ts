@@ -91,12 +91,12 @@ function onStaff<T extends { system: number; staff: number; y: number }>(marks: 
 
 /**
  * The words along the staff (core_09.AC119) written in `after` and not in `before`, over the staff as it stands in `on`: each known
- * by its place in the music, as a new word moves those beside it.
+ * by its place in the music, as a new word moves those beside it; one both hands write there is drawn once.
  */
 export function addedWords(before: Drawn, after: Drawn, on: StaffLayout = before.layout): WordGlyph[] {
   const placed = ({ chart, layout }: Drawn) => (layout.words ?? []).flatMap((glyph) => {
     const d = chart.directions?.[glyph.index];
-    return d?.kind === 'words' ? [{ glyph, key: [d.track, d.startTick, d.text].join(':') }] : [];
+    return d?.kind === 'words' ? [{ glyph, key: [glyph.staff, d.startTick, d.text].join(':') }] : [];
   });
   const had = new Set(placed(before).map(({ key }) => key));
   return onStaff(placed(after).filter(({ key }) => !had.has(key)).map(({ glyph }) => glyph), after.layout, on);

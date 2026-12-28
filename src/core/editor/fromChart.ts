@@ -9,7 +9,7 @@
  * triplet, double dot), a start off the sixteenth grid, a note across a bar line, a double sharp or flat, a key off the EZ-220, two rhythms
  * at once in one hand; past the editor's last bar. Tempo changes and voices in unison are only warned about.
  */
-import { isStaffWord, tempoChanges } from '../chart/words.ts';
+import { changesTempo, isStaffWord, tempoChanges, wordKind } from '../chart/words.ts';
 import { isHairpin, type Direction, type Hairpin } from '../chart/directions.ts';
 import { isChordSymbol } from '../chart/chordSymbols.ts';
 import { isOctaveLine } from '../chart/octaveLines.ts';
@@ -125,7 +125,7 @@ function frameOf(chart: Chart, title: string, warnings: string[]): Frame | { rea
   if (chart.bars.length > MAX_BARS) warnings.push(`the piece has ${chart.bars.length} bars; the piece maker holds ${MAX_BARS}, so bars ${MAX_BARS + 1} to ${chart.bars.length} were left out`);
   const written = chart.tempoMap[0]!.bpm;
   const bpm = Math.round(Math.min(BPM_MAX, Math.max(BPM_MIN, written)));
-  if (chart.tempoMap.length === 1 && bpm !== Math.round(written)) warnings.push(`the tempo ${written} is outside ${BPM_MIN} to ${BPM_MAX}, so it became ${bpm}`);
+  if (bpm !== Math.round(written)) warnings.push(`the tempo ${written} is outside ${BPM_MIN} to ${BPM_MAX}, so it became ${bpm}`);
   // a pick-up of whole beats of the meter's note whose last bar holds the rest of a bar is the piece maker's own pick-up (core_09.AC30)
   const first = chart.bars[0]!;
   const lastBar = chart.bars[chart.bars.length - 1]!;
@@ -306,15 +306,17 @@ class Taker {
 
   /** The tempo changes the words taken do not make themselves: said, as the piece has one tempo. */
   tempo(): void {
-    const { tempoMap, bars } = this.chart;
+    const { tempoMap } = this.chart;
     if (tempoMap.length === 1) return;
-    const own = toChart(this.piece, { id: 'taken' }), last = Math.min(this.frame.bars, own.bars.length);
+    const own = toChart(this.piece, { id: 'taken' }), last = Math.min(this.frame.bars, own.bars.length) - 1;
+    // a word right before the last bar taken has less room for its change than in the whole score: only what is before it is compared
+    const tail = Math.min(Infinity, ...this.piece.notes.filter((n) => n.bar >= last - 1 && n.word !== undefined && changesTempo(wordKind(n.word))).map((n) => 1e5 * n.bar + n.start));
     // each change by its bar and place, as a share of the first tempo (which the piece rounds)
-    const shape = (map: Chart['tempoMap'], of: Chart['bars']) => map.slice(1).filter((x) => x.tick < of[last - 1]!.endTick).map((x) => {
-      const bar = of.findIndex((b) => x.tick < b.endTick);
-      return `${bar}:${of[bar]!.endTick - x.tick}:${Math.round((50 * x.bpm) / map[0]!.bpm)}`;
-    }).join(' ');
-    if (shape(tempoMap, bars) === shape(own.tempoMap, own.bars)) return;
+    const shape = (map: Chart['tempoMap'], placeOf: (tick: number) => [number, number]) => map.slice(1)
+      .map((x) => ({ at: placeOf(x.tick), share: Math.round((50 * x.bpm) / map[0]!.bpm) }))
+      .filter(({ at: [bar, start] }) => bar <= last && 1e5 * bar + start < tail).map(({ at, share }) => `${at.join(':')}:${share}`).join(' ');
+    const inOwn = (tick: number): [number, number] => { const bar = own.bars.findIndex((b) => tick < b.endTick); return [bar, tick - own.bars[bar]!.startTick]; };
+    if (shape(tempoMap, (tick) => [this.barAt(tick), this.startIn(this.barAt(tick), tick)]) === shape(own.tempoMap, inOwn)) return;
     const said = tempoChanges(own.tempoMap);
     this.warnings.push(`the tempo changes ${Math.max(1, tempoChanges(tempoMap) - said)} times${said > 0 ? ' beside what its words say' : ''}; the piece keeps the first tempo (${own.tempoMap[0]!.bpm})`);
   }

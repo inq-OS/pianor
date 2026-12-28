@@ -141,6 +141,8 @@ const KEY_WIDTH = 26;
 const ICON_BUTTON_WIDTH = 20;
 /** A menu cell that holds an item's picture (`itemArt.ts`, 28 x 20 cells) inside its frame. */
 const ITEM_MENU_CELL = { w: 32, h: 24 } as const;
+/** Staff spaces from the sheet's top to a word shown before the staff has made room for it, clear of the torn edge. */
+const WORD_TOP = 2.2;
 /** A choice of the words along the staff: the longest is "espressivo". */
 const WORD_CELL = { w: 58, h: BAR_BUTTON_HEIGHT } as const;
 /** The curriculum's levels, for AUTO fingers: the hand positions of each level (content/curriculum/levels.json). */
@@ -2222,9 +2224,9 @@ export class EditorScene extends PixelScene {
 
   /** The words along the staff (core_09.AC119): a menu of its own, too many for the ring; lit while the note has one. */
   private wordsItem(walk: 'pointer' | 'keyboard'): MenuItem[] {
-    const ref = this.selected;
+    const ref = this.selected, now = ref ? wordAt(this.piece, ref) : undefined;
     if (!ref) return [];
-    return [{ label: t('editor.words'), icon: itemPicture('words'), fineIcon: true, tooltip: t('editor.words.tip'), active: wordAt(this.piece, ref) !== undefined, apart: true, shortcut: '0', onPick: () => this.openWords(ref, walk) }];
+    return [{ label: t('editor.words'), icon: itemPicture('words'), fineIcon: true, tooltip: now === undefined ? t('editor.words.tip') : t('editor.words.now', { word: now }), active: now !== undefined, apart: true, shortcut: '0', onPick: () => this.openWords(ref, walk) }];
   }
 
   /**
@@ -2239,7 +2241,7 @@ export class EditorScene extends PixelScene {
     const own = now !== undefined && !(WORD_CHOICES as readonly string[]).includes(now) ? [now] : [];
     const items = [...WORD_CHOICES, ...own].map((word): MenuItem => {
       const lit = word === now, edit = () => toggleWord(this.piece, ref, word);
-      return { label: word, keepCase: true, active: lit, tooltip: t(lit ? 'editor.words.remove' : `editor.word.${word as WordChoice}`), preview: this.wordPreview(edit), onPick: () => this.apply(edit(), ref) };
+      return { label: word, keepCase: true, active: lit, tooltip: own.includes(word) ? t('editor.words.remove') : lit ? t('editor.words.lit', { meaning: t(`editor.word.${word as WordChoice}`) }) : t(`editor.word.${word as WordChoice}`), preview: this.wordPreview(edit), onPick: () => this.apply(edit(), ref) };
     });
     const S = layout.staffSpace, { scale } = this.px;
     const top = (this.staffTop + system.topLineY - 4 * S - this.root.y) / scale, bottom = (this.staffTop + system.bottomLineY + 5 * S - this.root.y) / scale;
@@ -2247,11 +2249,12 @@ export class EditorScene extends PixelScene {
     this.openMenu(anchor, items, { cell: WORD_CELL, columns: WORD_COLUMNS, groups: WORD_GROUPS, least: 10, open: 'below', walk, tapShows: true });
   }
 
-  /** The word an edit writes, in the cursor's blue where the staff will have it, and the one it takes away in red (d286). */
+  /** The word an edit writes, in the cursor's blue where the staff will have it, in place of the one there; one taken away is red (d286). */
   private wordPreview(edit: () => Edit): (on: boolean) => void {
     return (on) => {
       this.itemGhostGraphics().clear();
       for (const text of this.wordGhosts.splice(0)) text.destroy();
+      this.staffView?.hideWords([]);
       const { layout, chart } = this, made = on ? edit() : null;
       if (!layout || !chart || !made?.ok) return;
       const next = toChart(made.piece, { id: this.id ?? DRAFT_ID });
@@ -2259,12 +2262,14 @@ export class EditorScene extends PixelScene {
       const draw = (words: readonly WordGlyph[], ink: number) => {
         for (const w of words) {
           if (layout.systems[w.system]?.page !== this.page) continue;
-          const text = this.add.text(this.staffLeft + w.x, this.staffTop + w.y, w.text, { fontFamily: STAFF_FONT, fontStyle: 'bold italic', fontSize: `${Math.round(layout.staffSpace * WORD_SIZE)}px`, color: hexCss(ink) }).setOrigin(0, 0.5).setDepth(10);
+          const text = this.add.text(this.staffLeft + w.x, this.staffTop + Math.max(w.y, WORD_TOP * layout.staffSpace), w.text, { fontFamily: STAFF_FONT, fontStyle: 'bold italic', fontSize: `${Math.round(layout.staffSpace * WORD_SIZE)}px`, color: hexCss(ink) }).setOrigin(0, 0.5).setDepth(10);
           this.wordGhosts.push(text.setScale(Math.min(1, w.width / text.width)));
         }
       };
-      draw(addedWords(after, was, layout), DEFAULT_THEME.wrong);
-      draw(addedWords(was, after), DEFAULT_THEME.cursor);
+      const gone = addedWords(after, was, layout), come = addedWords(was, after);
+      if (come.length > 0) this.staffView?.hideWords(gone.map((w) => w.index));
+      else draw(gone, DEFAULT_THEME.wrong);
+      draw(come, DEFAULT_THEME.cursor);
     };
   }
 
@@ -4505,7 +4510,10 @@ export class EditorScene extends PixelScene {
     this.chart = toChart(shown, { id: this.id ?? DRAFT_ID });
     this.syncStrip();
     // a frame that only the bars, hands, meter and key change, so writing a note does not move the staff
+    const was = this.layout, first = was ? firstBarOfPage(was, this.page) : 0;
     this.layout = editorStaff(shown, this.chart, this.staffViewport());
+    // the first word written or the last one gone may change how many lines a page has: the bars shown stay in sight (core_09.AC119)
+    if (was && !pageTurn && this.follow === null && was.linesPerPage !== this.layout.linesPerPage) this.follow = Math.min(first, this.piece.bars - 1);
     // the page of the bar just written, or the page shown before (it may have gone, with fewer lines)
     if (this.follow !== null) this.page = pageOfBar(this.layout, this.follow);
     this.follow = null;
