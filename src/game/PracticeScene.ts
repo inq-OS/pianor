@@ -1361,6 +1361,8 @@ export class PracticeScene extends PixelScene {
         onCompleted: (result) => this.onCompleted(result),
         onEvents: (events) => {
           this.sightEvents?.push(...events);
+          // its notes are met a semitone away: the piece as written is no first sight after that
+          if (this.movedAway && events.some((e) => e.type === 'NoteJudged')) this.heardPiece();
           this.recordBars(events);
           this.lapWrong ||= events.some((e) => e.type === 'NoteMissed' || (e.type === 'NoteJudged' && e.verdict === 'wrong'));
           this.watchMissedBars(events);
@@ -2574,8 +2576,6 @@ export class PracticeScene extends PixelScene {
       hand: this.handNow,
     });
     this.sightEvents = may ? [] : null;
-    // its notes have been met a semitone away: the piece as written is no first sight after that
-    if (this.movedAway) void profiles.markHeard(id).catch((error: unknown) => console.error('markHeard failed', error));
   }
 
   /** Whether the pass so far may still be a first sight: what helped it is not known to the pass picked up after the settings. */

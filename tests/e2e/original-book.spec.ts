@@ -433,6 +433,12 @@ test('ft_1_59.AC19 the asterisk of a number the book asks for a semitone away op
   expect(played).toEqual({ key: -5, title: '▲½ Op. 599 No. 1', away: [1] });
 
   const title = () => page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { fullChart: { title: string } }).fullChart.title);
+  // opened only, its notes are not met; one key played, the number as written is no first sight any more
+  const unseen = () => page.evaluate((id) => (window.__game.registry.get('context') as unknown as { profiles: { isUnseen(id: string): boolean } }).profiles.isUnseen(id), NUMBER_1);
+  expect(await unseen()).toBe(true);
+  await page.keyboard.press(codeForMidi(73));
+  await expect.poll(unseen).toBe(false);
+
   // Analyze and back: still there
   await page.evaluate(() => { (window.__game.scene.getScene('practice') as unknown as { openAnalysis(): void }).openAnalysis(); });
   await waitForScene(page, 'analyze');
