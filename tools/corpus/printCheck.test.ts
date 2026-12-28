@@ -78,11 +78,17 @@ describe.each(BOOKS)('$title beside its print (core_08.AC44)', ({ book, numbers,
   });
 });
 
-describe('Czerny Op. 599 No. 74 beside its print (core_08.AC44)', () => {
-  const { bars, graces } = readBook('czerny-op599').find((p) => p.number === 74)!.chart;
+describe('the grace notes of Czerny Op. 599 beside its print (core_08.AC44)', () => {
+  const pieces = readBook('czerny-op599');
+  const nameOf = ({ step, alter, octave }: { step: string; alter: number; octave: number }) => `${step}${alter > 0 ? '#' : alter < 0 ? 'b' : ''}${octave}`;
 
-  it.each([[7, 'B4 C5 D5 C5 B4 C5'], [14, 'D6 C6 B5']])('core_08.AC44 has the grace notes of bar %i as printed', (bar, printed) => {
+  it.each([
+    [74, 7, 'B4 C5 D5 C5 B4 C5'], [74, 14, 'D6 C6 B5'], [76, 1, 'C6 B5 A5 B5'], [76, 2, 'A5 G5 F#5 G5'], [77, 1, 'F#5 E5 D#5'],
+    [81, 1, 'A5 G5 F#5'], [81, 2, 'A5 G5 F#5'], [81, 5, 'A5 G5 F#5'], [81, 6, 'D6 G6 B6 D7'], [81, 7, 'B6 A6 G#6 E6 D6 C#6'], [81, 8, 'F#6 F#6'], [81, 13, 'A5 G5 F#5 F6 E6 D#6'],
+    [86, 4, 'B5 A5 G#5 A5'], [95, 2, 'C#6 D6'],
+  ])('core_08.AC44 has the grace notes of No. %i bar %i as printed', (number, bar, printed) => {
+    const { bars, graces } = pieces.find((p) => p.number === number)!.chart;
     const { startTick, endTick } = bars[bar - 1]!;
-    expect(graces!.filter((g) => g.tick >= startTick && g.tick < endTick).map((g) => `${g.pitch.spelling.step}${g.pitch.spelling.octave}`).join(' ')).toBe(printed);
+    expect(graces!.filter((g) => g.tick >= startTick && g.tick < endTick).map((g) => nameOf(g.pitch.spelling)).join(' ')).toBe(printed);
   });
 });
