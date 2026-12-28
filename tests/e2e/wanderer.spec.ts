@@ -120,7 +120,10 @@ test.describe('a wanderer the teacher sends (ft_1_37)', () => {
     await letGameRun(page, 5, 200);
     expect(await actors()).toBe(0);
     await setCast(true);
-    await page.evaluate(() => { window.__game.scene.start('knoll'); });
+    // a new outing from the room, settled with that practice
+    await page.evaluate(() => { window.__game.scene.stop('knoll'); window.__game.scene.start('profile'); });
+    await waitForScene(page, 'profile');
+    await page.evaluate(() => { window.__game.scene.stop('profile'); window.__game.scene.start('knoll'); });
     await waitForScene(page, 'knoll');
     await expect.poll(actors).toBeGreaterThan(0);
     expectNoErrors(errors);
