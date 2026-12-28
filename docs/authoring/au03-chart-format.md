@@ -29,7 +29,7 @@ The shape below is generated from the zod schema in `src/core/chart/schema.ts`, 
   pairs?: [{ question: { startBar: int>=0, endBar: int>=0 }, answer: { startBar: int>=0, endBar: int>=0 } }]
   chords?: string
   repeats?: [{ startBar: int>=0, endBar: int>=0, endings?: { first: { startBar: int>=0, endBar: int>=0 }, second: { startBar: int>=0, endBar: int>=0 } } }]
-  roadMap?: [{ sign: "segno" | "coda" | "toCoda" | "fine" | "D.C." | "D.C. al Fine" | "D.C. al Coda" | "D.S." | "D.S. al Fine" | "D.S. al Coda", bar: int>=0 }]
+  roadMap?: [{ sign: "segno" | "coda" | "toCoda" | "fine" | "D.C." | "D.C. al Fine" | "D.C. al Coda" | "D.S." | "D.S. al Fine" | "D.S. al Coda", bar: int>=0, upbeat?: int>0 }]
   barRepeats?: [{ track: string, bar: int>0 }]
   restRuns?: [{ startBar: int>=0, endBar: int>=0 }]
   dynamicsBefore?: [{ track: string, dynamic: "pp" | "p" | "mp" | "mf" | "f" | "ff" }]

@@ -1,5 +1,6 @@
 import type { Direction } from './directions.ts';
 import type { Chart } from './schema.ts';
+import { roadTick } from './roadMap.ts';
 import { PPQ, type BarSpan, type TempoChange } from './time.ts';
 
 /**
@@ -127,12 +128,15 @@ interface SkipWay {
 }
 
 function skipWays(bars: readonly BarSpan[], { repeats, roadMap }: Road): SkipWay[] {
-  const barOf = (sign: 'toCoda' | 'coda') => roadMap?.find((s) => s.sign === sign)?.bar;
-  const leaves = barOf('toCoda'), coda = barOf('coda');
-  const spans = (repeats ?? []).flatMap((r) => (r.endings ? [[r.endings.first.startBar, r.endings.second.startBar] as const] : []));
-  if (leaves !== undefined && coda !== undefined) spans.push([leaves + 1, coda]);
-  // signs that lead nowhere are refused elsewhere
-  return spans.flatMap(([from, to]) => (from < to && bars[to] ? [{ from: bars[from]!.startTick, to: bars[to].startTick }] : []));
+  const tickOf = (sign: 'toCoda' | 'coda') => {
+    const mark = roadMap?.find((s) => s.sign === sign);
+    // signs that lead nowhere are refused elsewhere
+    return mark && bars[mark.bar] ? roadTick(mark, bars) : undefined;
+  };
+  const from = tickOf('toCoda'), to = tickOf('coda');
+  const ways = (repeats ?? []).flatMap(({ endings: e }) => (e && bars[e.second.startBar] ? [{ from: bars[e.first.startBar]!.startTick, to: bars[e.second.startBar]!.startTick }] : []));
+  if (from !== undefined && to !== undefined) ways.push({ from, to });
+  return ways.filter((way) => way.from < way.to);
 }
 
 /** All that moves the tempo, by tick. */
