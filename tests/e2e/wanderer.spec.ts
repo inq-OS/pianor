@@ -114,17 +114,19 @@ test.describe('a wanderer the teacher sends (ft_1_37)', () => {
     const actors = () => page.evaluate(() => ((window.__game.scene.getScene('knoll') as unknown as { stanceOf(id: string): unknown }).stanceOf('puuvaim') ? 1 : 0));
     await clickButton(page, 'profiles', 0);
     await waitForScene(page, 'profile');
+    // each time a new outing from the room, settled with that practice, so that only the switch differs
+    const toTheKnoll = async () => {
+      await page.evaluate(() => { window.__game.scene.stop('knoll'); window.__game.scene.start('profile'); });
+      await waitForScene(page, 'profile');
+      await page.evaluate(() => { window.__game.scene.stop('profile'); window.__game.scene.start('knoll'); });
+      await waitForScene(page, 'knoll');
+    };
     await setCast(false);
-    await page.evaluate(() => { window.__game.scene.start('knoll'); });
-    await waitForScene(page, 'knoll');
+    await toTheKnoll();
     await letGameRun(page, 5, 200);
     expect(await actors()).toBe(0);
     await setCast(true);
-    // a new outing from the room, settled with that practice
-    await page.evaluate(() => { window.__game.scene.stop('knoll'); window.__game.scene.start('profile'); });
-    await waitForScene(page, 'profile');
-    await page.evaluate(() => { window.__game.scene.stop('profile'); window.__game.scene.start('knoll'); });
-    await waitForScene(page, 'knoll');
+    await toTheKnoll();
     await expect.poll(actors).toBeGreaterThan(0);
     expectNoErrors(errors);
   });
