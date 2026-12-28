@@ -145,12 +145,19 @@ async function openTime(page: Page): Promise<void> {
   await expect.poll(() => panelOf(page)).toBe('time');
 }
 
-/** The time panel's step buttons: the time, the pick-up and the tempo, each with its - and +. */
-const timeStep = (page: Page, group: 'meter' | 'pickup' | 'bpm', sign: '-' | '+') => page.evaluate(([g, s]) => {
-  const buttons = window.__game.scene.getScene('editor').buttons as { options: { label: string; tooltip?: string } }[];
-  const tip = { meter: 'The time:', pickup: 'Pick-up:', bpm: 'Beats per minute' }[g];
-  return buttons.findIndex((b) => b.options.label === s && (b.options.tooltip ?? '').startsWith(tip));
-}, [group, sign] as const);
+/** One step of a value of the time panel with the wheel over its button (ft_1_20.AC33). */
+async function timeStep(page: Page, group: 'meter' | 'pickup' | 'bpm', sign: '-' | '+'): Promise<void> {
+  const at = await buttonPoint(page, 'editor', await timeButton(page, group));
+  await page.mouse.move(at.x, at.y);
+  await page.mouse.wheel(0, sign === '+' ? -100 : 100);
+  await letGameRun(page, 3);
+}
+
+/** The button of a value of the time panel, as an index in `buttons`. */
+const timeButton = (page: Page, group: 'meter' | 'pickup' | 'key' | 'bpm') => page.evaluate((g) => {
+  const scene = window.__game.scene.getScene('editor') as unknown as { buttons: unknown[]; timeButtons: Record<string, unknown> };
+  return scene.buttons.indexOf(scene.timeButtons[g]);
+}, group);
 
 /**
  * The index of a button with this label on the screen or in the bubble (ft_1_20, d282): first the bubble from More (the
@@ -243,13 +250,13 @@ test.describe('piece editor (preliminary)', () => {
     const time = () => page.evaluate(() => { const p = window.__game.scene.getScene('editor').history.present as { beats: number; unit?: number }; return `${p.beats}/${p.unit ?? 4}`; });
     const seen: string[] = [];
     for (const sign of ['+', '+', '+', '+', '+', '+'] as const) {
-      await clickButton(page, 'editor', await timeStep(page, 'meter', sign));
+      await timeStep(page, 'meter', sign);
       seen.push(await page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { meterAuto: boolean }).meterAuto) ? 'A' : await time());
     }
     expect(seen).toEqual(['A', '3/8', '6/8', '9/8', '12/8', '12/8']);
     expect(await sceneTexts(page, 'editor')).toContain('12/8');
     if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
-    for (let i = 0; i < 9; i++) await clickButton(page, 'editor', await timeStep(page, 'meter', '-'));
+    for (let i = 0; i < 9; i++) await timeStep(page, 'meter', '-');
     expect(await time()).toBe('2/2');
     await page.keyboard.press('Digit6');
     expect(await time()).toBe('6/8');
@@ -278,16 +285,9 @@ test.describe('piece editor (preliminary)', () => {
     // the time signature opens the time panel: its arrows and the wheel step the time while the piece is empty
     await openTime(page);
     expect(await sceneTexts(page, 'editor')).toContain('4/4');
-    await clickButton(page, 'editor', await timeStep(page, 'meter', '-'));
+    await timeStep(page, 'meter', '-');
     expect(await piece()).toEqual({ beats: 3, fifths: 0, mode: 'major' });
-    const panel = await page.evaluate(() => {
-      const scene = window.__game.scene.getScene('editor') as unknown as { meterText: { getBounds(): { centerX: number; centerY: number } } };
-      const at = scene.meterText.getBounds();
-      const canvas = document.querySelector('canvas')!;
-      const rect = canvas.getBoundingClientRect();
-      const ratio = rect.width / canvas.width;
-      return { x: rect.left + at.centerX * ratio, y: rect.top + at.centerY * ratio };
-    });
+    const panel = await buttonPoint(page, 'editor', await timeButton(page, 'meter'));
     await page.mouse.move(panel.x, panel.y);
     // up is the next time, as up is the longer length
     await page.mouse.wheel(0, -100);
@@ -314,7 +314,7 @@ test.describe('piece editor (preliminary)', () => {
     });
     await expect.poll(async () => (await piece()).notes).toEqual(['0:0:quarter:C', '0:480:quarter:D', '0:960:half:E']);
     await openTime(page);
-    await clickButton(page, 'editor', await timeStep(page, 'meter', '-'));
+    await timeStep(page, 'meter', '-');
     // tried, not taken: the staff shows 3/4 and what came through, the piece is still in 4/4
     await expect.poll(() => sceneTexts(page, 'editor')).toContain('3/4');
     expect(await sceneTexts(page, 'editor')).toContain('66%');
@@ -327,7 +327,7 @@ test.describe('piece editor (preliminary)', () => {
     await expect.poll(async () => (await piece()).beats).toBe(4);
     // Esc drops a try: the piece keeps its time
     await openTime(page);
-    await clickButton(page, 'editor', await timeStep(page, 'meter', '-'));
+    await timeStep(page, 'meter', '-');
     await expect.poll(() => sceneTexts(page, 'editor')).toContain('66%');
     await page.keyboard.press('Escape');
     await expect.poll(() => sceneTexts(page, 'editor')).not.toContain('66%');
@@ -405,7 +405,7 @@ test.describe('piece editor (preliminary)', () => {
     });
     await openTime(page);
     expect(await sceneTexts(page, 'editor')).toContain('No pick-up');
-    await clickButton(page, 'editor', await timeStep(page, 'pickup', '+'));
+    await timeStep(page, 'pickup', '+');
     expect((await state()).pickup).toBe(1);
     expect(await sceneTexts(page, 'editor')).toContain('Pick-up 1/4');
     await pressSignature(page, 'time');
@@ -416,7 +416,7 @@ test.describe('piece editor (preliminary)', () => {
     await expect.poll(async () => (await state()).notes).toEqual(['0:0']);
     // two beats: the G stays on the last beat before bar 2, now the pick-up's second
     await openTime(page);
-    await clickButton(page, 'editor', await timeStep(page, 'pickup', '+'));
+    await timeStep(page, 'pickup', '+');
     expect(await state()).toEqual({ pickup: 2, notes: ['0:480'], first: 960 });
     expect(await sceneTexts(page, 'editor')).toContain('Pick-up 2/4');
     expectNoErrors(errors);
@@ -443,27 +443,70 @@ test.describe('piece editor (preliminary)', () => {
     expect(await bpmOf()).toEqual({ piece: undefined, chart: 80 });
     await openTime(page); // the BPM is on the time panel
     expect(await sceneTexts(page, 'editor')).toContain('80 BPM');
-    const plus = await timeStep(page, 'bpm', '+');
-    await clickButton(page, 'editor', plus);
-    await clickButton(page, 'editor', plus);
+    await timeStep(page, 'bpm', '+');
+    await timeStep(page, 'bpm', '+');
     await expect.poll(bpmOf).toEqual({ piece: 90, chart: 90 });
     expect(await sceneTexts(page, 'editor')).toContain('90 BPM');
     expectNoErrors(errors);
   });
 
-  test('the BPM plus button is on screen and raises the BPM (ft_1_02d.AC5)', async ({ page }) => {
+  test('ft_1_20.AC33 ft_1_02d.AC5 a press on the tempo opens its bar, a press on the time or the pick-up its choices', async ({ page }) => {
     const errors = await openGame(page, EDITOR);
     await openEditor(page);
     await openTime(page);
-    const index = await timeStep(page, 'bpm', '+');
-    const geometry = await page.evaluate((i) => {
-      const scene = window.__game.scene.getScene('editor');
-      const buttons = scene.buttons as { screenCenter(): { x: number } }[];
-      return { index: i, right: buttons[i]!.screenCenter().x / scene.px.scale + 8, width: scene.px.width as number };
-    }, index);
-    expect(geometry.right).toBeLessThanOrEqual(geometry.width);
-    await clickButton(page, 'editor', geometry.index);
-    await expect.poll(() => page.evaluate(() => window.__game.scene.getScene('editor').history.present.bpm as number)).toBe(85);
+    const piece = () => page.evaluate(() => { const { beats, bpm, pickup, fifths } = window.__game.scene.getScene('editor').history.present as { beats: number; bpm?: number; pickup?: number; fifths: number }; return { beats, bpm, pickup, fifths }; });
+    const barOpen = () => page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { slideIsOpen: boolean }).slideIsOpen);
+    const shot = async (name: string) => { if (process.env.PREVIEW_DIR) await page.screenshot({ path: `${process.env.PREVIEW_DIR}/panel-${name}.png` }); };
+    await shot('closed');
+    await clickButton(page, 'editor', await timeButton(page, 'bpm'));
+    await expect.poll(barOpen).toBe(true);
+    await shot('tempo');
+    await clickButton(page, 'editor', await sceneButton(page, 'editor', '+'));
+    await expect.poll(async () => (await piece()).bpm).toBe(85);
+    // the arrow keys step the bar, never the panel's own chosen value; Esc closes the bar and leaves the panel
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowLeft');
+    await expect.poll(async () => (await piece()).bpm).toBe(75);
+    expect((await piece()).beats).toBe(4);
+    await page.keyboard.press('Escape');
+    await expect.poll(barOpen).toBe(false);
+    expect(await panelOf(page)).toBe('time');
+    // one undo step takes back one change, and the button says so
+    await page.keyboard.press('Control+KeyZ');
+    await expect.poll(async () => (await piece()).bpm).toBe(85);
+    expect(await sceneTexts(page, 'editor')).toContain('85 BPM');
+    // a step just made is taken before the undo that follows it, and undone by it; one made before Esc is kept
+    await clickButton(page, 'editor', await timeButton(page, 'bpm'));
+    await page.evaluate(() => {
+      const scene = window.__game.scene.getScene('editor') as unknown as { menu: { slide: { step(way: number): void } }; undo(): void };
+      scene.menu.slide.step(1);
+      scene.undo();
+    });
+    expect((await piece()).bpm).toBe(85);
+    expect(await barOpen()).toBe(false);
+    await clickButton(page, 'editor', await timeButton(page, 'bpm'));
+    await page.evaluate(() => {
+      const scene = window.__game.scene.getScene('editor') as unknown as { menu: { slide: { step(way: number): void } }; closeMenu(): void };
+      scene.menu.slide.step(1);
+      scene.closeMenu();
+    });
+    expect((await piece()).bpm).toBe(90);
+    // the key steps round the circle and the bar stays open over the staff drawn anew
+    await clickButton(page, 'editor', await timeButton(page, 'key'));
+    await expect.poll(barOpen).toBe(true);
+    await clickButton(page, 'editor', await sceneButton(page, 'editor', '+'));
+    await expect.poll(async () => (await piece()).fifths).toBe(1);
+    await expect.poll(barOpen).toBe(true);
+    await shot('key');
+    await page.keyboard.press('Escape');
+    await clickButton(page, 'editor', await timeButton(page, 'pickup'));
+    await shot('pickup');
+    await clickButton(page, 'editor', await sceneButton(page, 'editor', '2/4'));
+    await expect.poll(async () => (await piece()).pickup).toBe(2);
+    await clickButton(page, 'editor', await timeButton(page, 'meter'));
+    await shot('time');
+    await clickButton(page, 'editor', await sceneButton(page, 'editor', '3/4'));
+    await expect.poll(async () => (await piece()).beats).toBe(3);
     expectNoErrors(errors);
   });
 
@@ -826,9 +869,9 @@ test.describe('piece editor (preliminary)', () => {
     const errors = await openGame(page, EDITOR);
     await openEditor(page);
     await openTime(page);
-    await clickButton(page, 'editor', await timeStep(page, 'meter', '-'));
-    await clickButton(page, 'editor', await timeStep(page, 'meter', '+'));
-    await clickButton(page, 'editor', await timeStep(page, 'meter', '+'));
+    await timeStep(page, 'meter', '-');
+    await timeStep(page, 'meter', '+');
+    await timeStep(page, 'meter', '+');
     const auto = () => page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { meterAuto: boolean }).meterAuto);
     expect(await auto()).toBe(true);
     await page.keyboard.press('Control+z');
@@ -1555,7 +1598,7 @@ test.describe('piece maker: the left click, the bubble on a note or a rest, and 
     await clickButton(page, 'editor', await option('Time from this bar'));
     await expect.poll(() => panelOf(page)).toBe('time');
     if (process.env.SIGNS_SHOTS) await page.screenshot({ path: `${process.env.SIGNS_SHOTS}/time-panel.png` });
-    await clickButton(page, 'editor', await timeStep(page, 'meter', '-'));
+    await timeStep(page, 'meter', '-');
     expect((await written(page)).meters).toBeUndefined();
     // the panel and the staff still say where the tried time starts
     expect(await sceneWords(page, 'editor')).toContain('from bar 2');
@@ -3589,7 +3632,7 @@ test.describe('the next length and the A time', () => {
     await expect.poll(() => page.evaluate(() => !!(window.__game.scene.getScene('editor') as unknown as { staffView: unknown }).staffView)).toBe(true);
     // A is the step after 4/4 on the time panel
     await openTime(page);
-    await clickButton(page, 'editor', await timeStep(page, 'meter', '+'));
+    await timeStep(page, 'meter', '+');
     await pressSignature(page, 'time');
     await expect.poll(() => panelOf(page)).toBe(null);
     const state = () => page.evaluate(() => {
@@ -4227,6 +4270,32 @@ test.describe('piece maker: leaving, Listen, pages and the keys that went nowher
     expect((await keyState(page)).cursor).toMatch(/^RH:0:480:/);
     await page.keyboard.press('Backspace');
     expect(await notes(page)).toEqual([]);
+    expectNoErrors(errors);
+  });
+});
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 915, height: 412 }, deviceScaleFactor: 2.625, isMobile: true, hasTouch: true });
+  test('ft_1_20.AC33 the time panel\'s values are set by touch', async ({ page }) => {
+    const errors = await openGame(page, EDITOR);
+    await openEditor(page);
+    await openTime(page);
+    const tap = async (index: number) => {
+      const at = await buttonPoint(page, 'editor', index);
+      await page.touchscreen.tap(at.x, at.y);
+      await letGameRun(page, 5, 50);
+    };
+    const shot = async (name: string) => { if (process.env.PREVIEW_DIR) await page.screenshot({ path: `${process.env.PREVIEW_DIR}/phone-${name}.png` }); };
+    await shot('closed');
+    await tap(await timeButton(page, 'bpm'));
+    await shot('tempo');
+    await tap(await sceneButton(page, 'editor', '+'));
+    await expect.poll(() => page.evaluate(() => window.__game.scene.getScene('editor').history.present.bpm as number)).toBe(85);
+    await page.keyboard.press('Escape');
+    await tap(await timeButton(page, 'meter'));
+    await shot('time');
+    await tap(await sceneButton(page, 'editor', '3/4'));
+    await expect.poll(() => page.evaluate(() => window.__game.scene.getScene('editor').history.present.beats as number)).toBe(3);
     expectNoErrors(errors);
   });
 });

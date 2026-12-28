@@ -1647,6 +1647,8 @@ export abstract class PixelScene extends Phaser.Scene {
     menu.buttons.forEach((b) => b.destroy());
     menu.container.destroy(true);
     this.restoreFocus(menu.focusBefore);
+    // a step made just before the bar closed is taken now, before whatever closed it goes on
+    if (menu.slide) this.settleSlide();
   }
 
   /** What has the keyboard focus now, to give it back when a menu or the bubble closes. */
@@ -3298,7 +3300,7 @@ export abstract class PixelScene extends Phaser.Scene {
   }
 
   /** The numbers on one button drawn now, by name. */
-  private slides = new Map<string, { button: PixelButton; slide: StripSlide; marks: (value: number) => void }>();
+  private slides = new Map<string, { button: PixelButton; slide: StripSlide; marks: (value: number) => void; /** The value taken while the screen that will show it is not drawn yet: the next step goes on from it. */ taken?: number }>();
   /** A value shown and not yet taken: a turn of the wheel or a row of presses is still going on. */
   private sliding: { name: string; value: number; timer: Phaser.Time.TimerEvent } | null = null;
   private slideWheel = WHEEL_STEPS_IDLE;
@@ -3311,19 +3313,19 @@ export abstract class PixelScene extends Phaser.Scene {
   }
 
   /** The two small arrows at the right of a number's button: it turns up and down; an arrow is dim at its end. */
-  protected mountSlide(button: PixelButton, slide: StripSlide): void {
+  protected mountSlide(button: PixelButton, slide: StripSlide, layer = this.root): void {
     const r = button.rect;
     const shape = (value: number) => stepMarks(slide.next(value, 1) !== value, slide.next(value, -1) !== value, slide.offered);
     const first = shape(slide.value);
     const image = new SharpImage(this, r.x + r.width - STEP_MARKS_WIDTH - VALUE_PAD, r.y + (r.height - first.height) / 2, first, new Map(), this.px.scale);
-    this.root.add(image);
+    layer.add(image);
     button.attach(image);
     this.slides.set(slide.name, { button, slide, marks: (value) => image.show(shape(value), new Map()) });
   }
 
   /** The value a number stands at: the one shown, though not yet taken. */
   private slideValue(slide: StripSlide): number {
-    return this.sliding?.name === slide.name ? this.sliding.value : slide.value;
+    return this.sliding?.name === slide.name ? this.sliding.value : this.slides.get(slide.name)?.taken ?? slide.value;
   }
 
   private showSlide(name: string, value: number): void {
@@ -3331,6 +3333,11 @@ export abstract class PixelScene extends Phaser.Scene {
     if (!drawn) return;
     drawn.button.setLabel(drawn.slide.format(value));
     drawn.marks(value);
+  }
+
+  /** Writes every number's value as it is now on its button: a change that drew nothing anew (undo, a typed value). */
+  protected showSlides(): void {
+    for (const [name, { slide }] of this.slides) this.showSlide(name, this.slideValue(slide));
   }
 
   private wheelSlide(dy: number, step: (direction: 1 | -1) => void): void {
@@ -3365,8 +3372,10 @@ export abstract class PixelScene extends Phaser.Scene {
   private settleSlide(): void {
     const sliding = this.dropSliding();
     if (!sliding) return;
-    const slide = this.slides.get(sliding.name)?.slide;
-    if (slide && slide.value !== sliding.value) slide.commit(sliding.value);
+    const drawn = this.slides.get(sliding.name);
+    if (!drawn || (drawn.taken ?? drawn.slide.value) === sliding.value) return;
+    drawn.slide.commit(sliding.value);
+    if (drawn.slide.value !== sliding.value) drawn.taken = sliding.value;
   }
 
   /**

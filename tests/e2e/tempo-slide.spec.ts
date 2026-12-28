@@ -120,6 +120,20 @@ test('ft_1_20.AC33 a knob held, or a step just made, while the piece starts over
   expectNoErrors(errors);
 });
 
+test('ft_1_20.AC33 a step made between a tempo taken and the screen that shows it goes on from the tempo taken', async ({ page }) => {
+  const errors = await openGame(page);
+  await openPiece(page, 'Little Steps');
+  await openBar(page);
+  await page.evaluate(() => {
+    const scene = window.__game.scene.getScene('practice') as unknown as { menu: { slide: { step(way: number): void } }; settleSlide(): void };
+    scene.menu.slide.step(-1);
+    scene.settleSlide();
+    scene.menu.slide.step(-1);
+  });
+  await expect.poll(() => percent(page)).toBe(80);
+  expectNoErrors(errors);
+});
+
 test('ft_1_20.AC33 the wheel over the tempo button turns no page of the staff, with the bar open or not', async ({ page }) => {
   const errors = await openGame(page);
   await page.evaluate(() => { window.__game.scene.stop('menu'); window.__game.scene.start('practice', { chartId: 'fur-elise' }); });

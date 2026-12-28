@@ -27,8 +27,9 @@ test('ft_1_90.AC16 a tune is written, one of its notes chosen by bar and note an
   await letGameRun(page, 3, 50);
   await shot(page, '39-maker-card');
   expect(await names(page)).toContain('Start writing');
-  const { on } = await nav(page, 'editor'), plus = Object.entries(on).filter(([, name]) => name === '+');
-  await key(page, Number(plus[0]![0]));
+  await choose(page, 'editor', /^4\/4$/);
+  await expect.poll(async () => Object.values((await nav(page, 'editor')).on)).toContain('3/4');
+  await choose(page, 'editor', /^A$/);
   await expect.poll(async () => (await nav(page, 'editor')).open).toBe(true);
   await letGameRun(page, 3, 50);
   await choose(page, 'editor', /^Start writing$/);
