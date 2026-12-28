@@ -2,7 +2,7 @@
   "id": "schumann-op68-17",
   "title": "Schumann, Op. 68 No. 17",
   "level": 7,
-  "status": "draft",
+  "status": "approved",
   "hands": [
     "RH",
     "LH"
@@ -73,7 +73,7 @@
     "open-file",
     "print-checked"
   ],
-  "source": "Robert Schumann, Album für die Jugend Op. 68, No. 17; an open score file from the PDMX dataset (QmXnQ9fmNqCZQnr5YPyutjTh53qfEHVkvtxgV3egdEbzoC.mxl), read by the game's reader; compared bar by bar with the first edition (Schuberth, IMSLP 300406), and put right where the print differs",
+  "source": "Robert Schumann, Album für die Jugend Op. 68, No. 17; an open score file from the PDMX dataset (QmXnQ9fmNqCZQnr5YPyutjTh53qfEHVkvtxgV3egdEbzoC.mxl), read by the game's reader; compared bar by bar with the first edition (Schuberth, IMSLP 300406), and put right where the print differs; the last bar has no rest after its chord, as long before the bar line as the pick-up",
   "license": "CC0-1.0",
   "generator": {
     "kind": "import",

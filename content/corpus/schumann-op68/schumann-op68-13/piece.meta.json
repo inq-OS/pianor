@@ -2,7 +2,7 @@
   "id": "schumann-op68-13",
   "title": "Schumann, Op. 68 No. 13",
   "level": 7,
-  "status": "draft",
+  "status": "approved",
   "hands": [
     "RH",
     "LH"
@@ -108,7 +108,7 @@
     "open-file",
     "print-checked"
   ],
-  "source": "Robert Schumann, Album für die Jugend Op. 68, No. 13; an open score file from the PDMX dataset (QmYsvuAhMmDSnFy3fyHJfxnDQVn5j6S2XBq4ZDbQkCCC7M.mxl), read by the game's reader; compared bar by bar with the first edition (Schuberth, IMSLP 300406), and put right where the print differs",
+  "source": "Robert Schumann, Album für die Jugend Op. 68, No. 13; an open score file from the PDMX dataset (QmYsvuAhMmDSnFy3fyHJfxnDQVn5j6S2XBq4ZDbQkCCC7M.mxl), read by the game's reader; compared bar by bar with the first edition (Schuberth, IMSLP 300406), and put right where the print differs; bar 8, left hand, second eighth: the print has F sharp, its return in bar 18 F double sharp, which is taken in both",
   "license": "CC0-1.0",
   "generator": {
     "kind": "import",

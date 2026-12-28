@@ -10,7 +10,7 @@
 "keyMap": [
   {"tick":0,"fifths":0,"mode":"minor"},
   {"tick":23040,"fifths":-1,"mode":"major"},
-  {"tick":46080,"fifths":0,"mode":"major"}
+  {"tick":46080,"fifths":0,"mode":"minor"}
 ],
 "tracks": [
   {"id":"rh","role":"play","hand":"RH","clef":"treble"},
