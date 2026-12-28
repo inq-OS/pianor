@@ -9,6 +9,8 @@ import { NOTE_TICKS } from '../chart/time';
 import { layoutStaff, type BarSpacing, type StaffLayout, type StaffLayoutOptions } from '../layout/staff';
 import { toChart } from './chart';
 import type { ActionTarget } from './hitTest';
+import { clefsWritten } from './clefs';
+import { HAND_CLEF } from './handClefs';
 import { keyNames } from './key';
 import { keyAtBar, wholeBarAt } from './changes';
 import { handsOf, LENGTH_TICKS, placedRests, slotsFor, tickOf, type EditorHand, type EditorPiece } from './model';
@@ -136,14 +138,16 @@ export interface Shadow {
 /** A shadow note at every place a note can go, drawn at the tonic of the key. */
 export function shadowsFor(piece: EditorPiece, layout: StaffLayout): Shadow[] {
   const shadows: Shadow[] = [];
+  const clefs = clefsWritten(piece);
   for (const bar of layout.bars) {
     const system = layout.systems[bar.system]!;
     for (const staff of system.staves) {
       const hand: EditorHand = staff.trackId === 'lh' ? 'LH' : 'RH';
-      const position = tonicPosition(keyAtBar(piece, bar.index), staff.clef);
       for (const start of slotsFor(piece, hand, bar.index)) {
         const x = bar.columns?.find((c) => c.tick === start)?.x;
         if (x === undefined) continue;
+        const tick = tickOf(piece, bar.index, start);
+        const position = tonicPosition(keyAtBar(piece, bar.index), clefs.filter((c) => c.hand === hand && c.tick <= tick).at(-1)?.clef ?? HAND_CLEF[hand]);
         shadows.push({ hand, bar: bar.index, start, staff: staff.index, page: system.page, x, y: staff.bottomLineY - (position * layout.staffSpace) / 2, position });
       }
     }

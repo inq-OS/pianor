@@ -165,6 +165,9 @@ async function openTieMenu(page: Page): Promise<string[]> {
   return page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { buttons: { objects: { text?: string }[]; options: { label: string } }[] }).buttons.map((b) => b.objects.map((o) => o.text ?? '').join('') || b.options.label));
 }
 
+/** Pictures of a sign's test for a report, only where `SIGN_SHOTS` names a folder. */
+const signShot = async (page: Page, name: string) => { if (process.env.SIGN_SHOTS) await page.screenshot({ path: `${process.env.SIGN_SHOTS}/${name}.png` }); };
+
 test.describe('piece editor (preliminary)', () => {
   test('the main menu opens the piece maker directly: no player room in between, and Back returns to the main menu', async ({ page }) => {
     const errors = await openGame(page, EDITOR, 'en', 'profiles');
@@ -1621,7 +1624,7 @@ test.describe('piece maker: the left click, the bubble on a note or a rest, and 
       const { layout } = window.__game.scene.getScene('editor') as unknown as { layout: { hairpins?: { kind: string }[]; articulations?: { kind: string; note: number }[] } };
       return { wedges: layout.hairpins?.map((h) => h.kind) ?? [], marks: layout.articulations?.map((a) => a.kind) ?? [] };
     });
-    const shot = async (name: string) => { if (process.env.WEDGE_SHOTS) await page.screenshot({ path: `${process.env.WEDGE_SHOTS}/${name}.png` }); };
+    const shot = (name: string) => signShot(page, name);
     await shot('before');
     const choice = async (menu: string, name: string) => {
       await rightClick(page, { bar: 0, start: 0, step: 'E' });
@@ -1701,6 +1704,99 @@ test.describe('piece maker: the left click, the bubble on a note or a rest, and 
     await shot('note-remove');
     await page.mouse.click(point.x, point.y);
     await expect.poll(drawn).toEqual({ wedges: [], marks: ['accent'] });
+    expectNoErrors(errors);
+  });
+
+  test('core_09.AC113 the other clef: over the selected bars, from a note or an empty place, at the start of a line, and away again', async ({ page }) => {
+    const errors = await openGame(page, EDITOR);
+    await openEditor(page);
+    await page.evaluate(() => {
+      const scene = window.__game.scene.getScene('editor') as unknown as { history: { present: { notes: unknown[] } }; change(piece: unknown): void };
+      const note = (hand: string, bar: number, start: number, step: string, octave: number) => ({ hand, bar, start, length: 'quarter', step, octave, alter: 0 });
+      const left = [['C', 3], ['E', 3], ['G', 3], ['E', 3]] as const, high = [['E', 4], ['G', 4], ['C', 5], ['G', 4]] as const;
+      scene.change({ ...scene.history.present, notes: [left, high, high, left].flatMap((bar, b) => [...bar.map(([step, octave], i) => note('LH', b, i * 480, step, octave)), ...(['E', 'G'] as const).map((step, i) => note('RH', b, i * 960, step, 5))]) });
+    });
+    const clefs = () => page.evaluate(() => {
+      const { layout, chart } = window.__game.scene.getScene('editor') as unknown as { chart: { tracks: { clef: string }[] }; layout: { clefChanges?: { clef: string; tick: number }[] } };
+      return [chart.tracks.map((t) => t.clef).join(' '), ...(layout.clefChanges ?? []).map((c) => `${c.clef} ${c.tick}`)];
+    });
+    const notes = JSON.stringify((await written(page)).notes);
+    await expect.poll(clefs).toEqual(['treble bass']);
+    await signShot(page, 'before');
+    const pointAt = async (label: string) => {
+      const point = await buttonPoint(page, 'editor', await lastButton(page, 'editor', label));
+      await page.mouse.move(point.x, point.y, { steps: 3 });
+      await page.waitForTimeout(500);
+      return point;
+    };
+    // bars 2 and 3 selected: the treble clef over them, shown first
+    const at = (bar: number, start: number, step: 'A' | 'B' | 'E', octave: number) => canvasPoint(page, { hand: 'LH', bar, start, step, octave });
+    let point = await at(1, 0, 'E', 4);
+    await page.mouse.click(point.x, point.y);
+    point = await at(2, 0, 'E', 4);
+    await page.keyboard.down('Shift');
+    await page.mouse.click(point.x, point.y);
+    await page.keyboard.up('Shift');
+    await page.mouse.click(point.x, point.y, { button: 'right' });
+    await clickButton(page, 'editor', await lastButton(page, 'editor', 'Ties, slurs, 8va and clef'));
+    point = await pointAt('Treble clef');
+    await expect.poll(() => ghosts(page)).toBeGreaterThan(0);
+    await signShot(page, 'bars-menu');
+    expect(await clefs()).toEqual(['treble bass']);
+    await page.mouse.click(point.x, point.y);
+    await expect.poll(clefs).toEqual(['treble bass', 'treble 1920', 'bass 5760']);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(500);
+    await signShot(page, 'bars-done');
+    expect(JSON.stringify((await written(page)).notes)).toBe(notes);
+    // a note is written where it is clicked, read in the clef there: the middle line of the left hand is B4 now
+    point = await at(1, 480, 'B', 4);
+    await page.mouse.click(point.x, point.y);
+    await expect.poll(async () => (await written(page)).notes.map((n) => n as unknown as { hand: string; bar: number; start: number; step: string; octave: number }).filter((n) => n.hand === 'LH' && n.bar === 1 && n.start === 480).map((n) => `${n.step}${n.octave}`).sort()).toEqual(['B4', 'G4']);
+    await page.keyboard.press('Control+KeyZ');
+    // a press on the clef opens Delete, which takes the change and the one back with it
+    const sign = async (index: number) => page.evaluate((i) => {
+      const scene = window.__game.scene.getScene('editor') as unknown as { staffLeft: number; staffTop: number; layout: { clefChanges: { x: number; y: number; w: number; h: number }[] } };
+      const c = scene.layout.clefChanges[i]!, canvas = document.querySelector('canvas')!, box = canvas.getBoundingClientRect(), k = box.width / canvas.width;
+      return { x: box.x + (scene.staffLeft + c.x + c.w / 2) * k, y: box.y + (scene.staffTop + c.y + c.h / 2) * k };
+    }, index);
+    point = await sign(0);
+    await page.mouse.click(point.x, point.y);
+    point = await pointAt('Remove this change of clef');
+    await signShot(page, 'remove');
+    await page.mouse.click(point.x, point.y);
+    await expect.poll(clefs).toEqual(['treble bass']);
+    // from a note on
+    point = await at(1, 0, 'E', 4);
+    await page.mouse.click(point.x, point.y);
+    await page.mouse.click(point.x, point.y, { button: 'right' });
+    await clickButton(page, 'editor', await lastButton(page, 'editor', 'Ties, slurs, 8va and clef'));
+    point = await pointAt('Treble clef');
+    await signShot(page, 'note-menu');
+    await page.mouse.click(point.x, point.y);
+    await expect.poll(clefs).toEqual(['treble bass', 'treble 1920']);
+    // and back from an empty place
+    point = await at(2, 960, 'A', 5);
+    await page.mouse.click(point.x, point.y, { button: 'right' });
+    point = await pointAt('Bass clef');
+    await signShot(page, 'place-menu');
+    await page.mouse.click(point.x, point.y);
+    await expect.poll(clefs).toEqual(['treble bass', 'treble 1920', 'bass 4800']);
+    await page.keyboard.press('Control+KeyZ');
+    await page.keyboard.press('Control+KeyZ');
+    await expect.poll(clefs).toEqual(['treble bass']);
+    // the clef at the start of the line: the hand starts in it
+    point = await page.evaluate(() => {
+      const scene = window.__game.scene.getScene('editor') as unknown as { staffLeft: number; staffTop: number; layout: { clefs: { x: number; y: number; w: number; h: number }[] } };
+      const c = scene.layout.clefs[1]!, canvas = document.querySelector('canvas')!, box = canvas.getBoundingClientRect(), k = box.width / canvas.width;
+      return { x: box.x + (scene.staffLeft + c.x + c.w / 2) * k, y: box.y + (scene.staffTop + c.y + c.h / 2) * k };
+    });
+    await page.mouse.click(point.x, point.y, { button: 'right' });
+    point = await pointAt('Treble clef');
+    await signShot(page, 'line-menu');
+    await page.mouse.click(point.x, point.y);
+    await expect.poll(clefs).toEqual(['treble treble']);
+    expect(JSON.stringify((await written(page)).notes)).toBe(notes);
     expectNoErrors(errors);
   });
 

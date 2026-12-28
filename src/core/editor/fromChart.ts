@@ -17,7 +17,7 @@ import { isPedal } from '../chart/pedal.ts';
 import { meterText, PPQ } from '../chart/time.ts';
 import type { Chart, ChartNote } from '../chart/schema.ts';
 import {
-  barLength, BPM_MAX, isMeter, unitTicks, type EditorMeter, BPM_MIN, LENGTH_TICKS, MAX_BARS, TITLE_MAX, emptyPiece, placeNote,
+  barLength, BPM_MAX, isMeter, unitTicks, type EditorMeter, BPM_MIN, LENGTH_TICKS, MAX_BARS, TITLE_MAX, emptyPiece, placeNote, placeRest,
   type EditorHand, type EditorHands, type EditorLength, type EditorNote, type EditorPiece, type NoteRef, type Refusal,
 } from './model.ts';
 import { meterTicks, wholeBarAt, withKeysPerBar, withMetersPerBar } from './changes.ts';
@@ -25,6 +25,7 @@ import { setGraces } from './graces.ts';
 import { toggleOrnament } from './ornaments.ts';
 import { tieTargetOf } from './ties.ts';
 import { lineBetween, lineOver, lineSpan, onsetsBetween, withOctaves, withWedges, type HandLine } from './handLines.ts';
+import { withClefs } from './handClefs.ts';
 import { onsetTick, slurShapeProblem } from './slurRules.ts';
 
 /** A place the editor cannot hold: the bar as printed (1 is the first), the beat inside it (1 is the first, 2.5 the "and" of 2). */
@@ -295,10 +296,19 @@ class Taker {
     if (n > 0) this.warnings.push(`${plural(n, 'sudden accent (sf, sfz, fp)', 'sudden accents (sf, sfz, fp)')} the piece maker cannot write yet left out`);
   }
 
-  /** The piece maker keeps each hand in one clef (core_09.AC90): the notes stay as they sound. */
+  /** The clef each hand starts in and its changes (core_09.AC113); the rest one stands before is kept as a rest of its own, so the clef stays there. */
   clefs(): void {
-    const n = this.chart.clefChanges?.length ?? 0;
-    if (n > 0) this.warnings.push(`${plural(n, 'clef change', 'clef changes')} inside a staff the piece maker cannot write yet left out`);
+    const { handOf, bars } = this.frame;
+    const first = this.chart.tracks.flatMap((t) => (handOf.has(t.id) ? [{ hand: handOf.get(t.id)!, bar: 0, start: 0, clef: t.clef }] : []));
+    const changes = (this.chart.clefChanges ?? []).flatMap((c) => {
+      const hand = handOf.get(c.track), bar = this.barAt(c.tick);
+      if (!hand || bar >= bars) return [];
+      const start = this.startIn(bar, c.tick), length = LENGTH_BY_TICKS.get(this.chart.rests.find((r) => r.track === c.track && r.tick === c.tick)?.dur ?? 0);
+      const rested = start > 0 && length ? placeRest(this.piece, { hand, bar, start, length }) : null;
+      if (rested?.ok) this.piece = rested.piece;
+      return [{ hand, bar, start, clef: c.clef }];
+    });
+    this.piece = withClefs(this.piece, [...first, ...changes]);
   }
 
   slurs(): void {

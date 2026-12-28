@@ -5,12 +5,15 @@
  */
 import { PPQ } from '../chart/time';
 import { chartSchema, type Chart } from '../chart/schema';
+import { withClefs } from '../chart/clefs';
 import { barLength, barStartTick, bpmOf, gracesOf, handsOf, meterOf, LENGTH_TICKS, restsFor, soundingMidi, tickOf, type EditorNote, type EditorPiece } from './model';
 import { cleanTitle } from './abc';
 import { repeatsOf } from './repeats';
 import { octavesOf } from './octaves';
 import { marksWritten } from './marks';
 import { wedgesOf } from './wedges';
+import { clefsWritten } from './clefs';
+import { HAND_CLEF } from './handClefs';
 import { slursOf } from './slurRules';
 import { tieWritten } from './ties';
 import { graceWritten } from './graces';
@@ -77,7 +80,8 @@ export function toChart(piece: EditorPiece, options: { id: string; level?: numbe
     tempoMap: [{ tick: 0, bpm: bpmOf(piece) }],
     meterMap,
     keyMap: [{ tick: 0, fifths: piece.fifths, mode: piece.mode }, ...keyChanges(piece).map((k) => ({ tick: barStartTick(piece, k.bar), fifths: k.fifths, mode: k.mode }))],
-    tracks: hands.map((hand) => ({ id: hand.toLowerCase(), role: 'play', hand, clef: hand === 'RH' ? 'treble' : 'bass' })),
+    // the clef each hand starts in, and its changes (core_09.AC113)
+    ...withClefs(hands.map((hand) => ({ id: hand.toLowerCase(), role: 'play', hand, clef: HAND_CLEF[hand] })), clefsWritten(piece).map((c) => ({ track: c.hand.toLowerCase(), tick: c.tick, clef: c.clef }))),
     notes,
     rests,
     // a pick-up is a short bar 0 and the last bar holds the rest (core_09.AC30), as the compiler makes them

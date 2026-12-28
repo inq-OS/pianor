@@ -632,7 +632,7 @@ export interface StaffLayout {
   braces: { system: number; x: number; y1: number; y2: number }[];
   clefs: { system: number; staff: number; clef: Clef; x: number; y: number; w: number; h: number }[];
   /** The clefs written inside the music (core_09.AC90), `scale` the size of the clef at a line's start; absent when there are none. */
-  clefChanges?: { system: number; staff: number; clef: Clef; x: number; y: number; w: number; h: number; scale: number }[];
+  clefChanges?: { system: number; staff: number; tick: number; clef: Clef; x: number; y: number; w: number; h: number; scale: number }[];
   /** The percussion clef of a rhythm on one line (`oneLine`), its two bars `h` tall around `y`, in place of `clefs`. */
   percussion?: { system: number; x: number; y: number; h: number }[];
   /** The key signature on every staff of every system, after the clef. Empty in C. */

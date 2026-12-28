@@ -4,8 +4,9 @@
  * what the person sees on the sheet. Pure.
  */
 import { keyAlters, type Alter } from '../chart/key';
-import { STEPS, type Step } from '../chart/pitch';
+import { STEPS, type Clef, type Step } from '../chart/pitch';
 import { keyAtBar, keyChanges } from './changes';
+import { clefsPerBar, withClefsPerBar, type BarClefs } from './handClefs';
 import { KEY_HIGH, KEY_LOW, handsOf, mapGraces, setKey, soundingMidi, type EditorHand, type EditorNote, type EditorPiece } from './model';
 
 /** A treble staff read as bass, or the other way round: the same line is twelve letters apart (E4 and G2 on the bottom line). */
@@ -62,7 +63,11 @@ export function withFixes(read: EditorPiece, fixes: PhotoFixes): { piece: Editor
       moved[hand] = next;
     }
   }
-  return { piece: { ...setKey(read, fifths, read.mode), notes: read.notes.map((n) => put(n, moved[n.hand] * CLEF_STEPS)) }, offKeys };
+  // a hand moved up was in the treble clef on the sheet where it was read in the bass clef, one moved down the other way round (core_09.AC113)
+  const right = (hand: EditorHand, clef: Clef): Clef => (moved[hand] === 0 ? clef : moved[hand] > 0 ? 'treble' : 'bass');
+  const of = (bar: BarClefs, hand: EditorHand) => ({ first: right(hand, bar[hand].first), inside: bar[hand].inside.map((c) => ({ ...c, clef: right(hand, c.clef) })) });
+  const clefed = withClefsPerBar(setKey(read, fifths, read.mode), clefsPerBar(read).map((bar) => ({ RH: of(bar, 'RH'), LH: of(bar, 'LH') })));
+  return { piece: { ...clefed, notes: read.notes.map((n) => put(n, moved[n.hand] * CLEF_STEPS)) }, offKeys };
 }
 
 /** Each hand's lowest and highest note, for the hands that have notes: a hand read in the wrong clef sits far off. */
