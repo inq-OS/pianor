@@ -95,7 +95,7 @@ export interface BookCard {
   readonly lineEnd: number;
   /** Where a thing `w` wide at `x` of the right page's layout stands on this page. */
   flip(x: number, w?: number): number;
-  /** The centre of the small button at a place of the second line, 0 to 4 outward; 3 and 4 stand a gap past the others. */
+  /** The centre of the small button at a place of the second line, outward up to 4; 3 and 4 stand a gap past the others. */
   at(place: number): { x: number; y: number };
   /** Where the second line's writing ends when its first button is at `place`. */
   secondLineEnd(place: number): number;

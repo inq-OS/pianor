@@ -16,7 +16,7 @@ const BOOK: readonly Bitmap[] = [
   TOOL_ICONS.more, TOOL_ICONS.bookOpen, ICONS.maker, TOOL_ICONS.teacherHat, TOOL_ICONS.head, TOOL_ICONS.draftSeal,
   TOOL_ICONS.order, TOOL_ICONS.composer, TOOL_ICONS.style, TOOL_ICONS.pieces, TOOL_ICONS.songs,
   TOOL_ICONS.orderBook, TOOL_ICONS.orderAchieved, TOOL_ICONS.orderDeadline, TOOL_ICONS.steps, TOOL_ICONS.orderTitle, TOOL_ICONS.orderRecent,
-  TOOL_ICONS.toWorkset, TOOL_ICONS.fromWorkset, TOOL_ICONS.pin, TOOL_ICONS.tick, TOOL_ICONS.close,
+  TOOL_ICONS.cardMore, TOOL_ICONS.toWorkset, TOOL_ICONS.fromWorkset, TOOL_ICONS.pin, TOOL_ICONS.tick, TOOL_ICONS.close,
   PENCIL, DUMBBELL, BUBBLE, hatPicture(),
   ...WORKSETS.flatMap((n) => [WORKSET_ICON[n], solidNumeral(WORKSET_ICON[n]), worksetAddIcon(n), ...Array.from({ length: RIBBON_SLIDE + 1 }, (_, slide) => worksetAddIcon(n, true, slide))]),
   newPieceArt(40), newPieceArt(136),

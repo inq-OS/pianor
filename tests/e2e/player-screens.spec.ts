@@ -4,7 +4,7 @@
 // buttons and the paths it did not reach.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { activeScene, addPlayer, adminConfirmed, openAdminPlayer, allMenuTitles, firstMenuTitles, showMenuPageWith, bookTool, buttonPoint, clickButton, clickToolbar, expectNoErrors, firstPieceOffered, lastButton, lookDone, goToMainMenu, letGameRun, letteredTexts, letteringPainted, menuButton, nameDone, openAdminPage, openGame, openPiece, pickUnderGear, playerName, profileButton, sceneButton, sceneTexts, typeName, waitForScene, leaveRoom } from './helpers';
+import { activeScene, addPlayer, adminConfirmed, openAdminPlayer, allMenuTitles, firstMenuTitles, showMenuPageWith, bookTool, buttonPoint, clickButton, clickToolbar, expectNoErrors, firstPieceOffered, lastButton, lookDone, goToMainMenu, letGameRun, letteredTexts, letteringPainted, menuButton, nameDone, openAdminPage, openCardChoices, openGame, openPiece, pickUnderGear, playerName, profileButton, sceneButton, sceneTexts, typeName, waitForScene, leaveRoom } from './helpers';
 
 /** The main menu: from the piece list, the room's Quit goes there (`goToMainMenu`). */
 const openProfiles = async (page: Page) => {
@@ -1266,6 +1266,7 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     const before = await firstMenuTitles(page);
     const press = async (title: string) => {
       await showMenuPageWith(page, title);
+      await openCardChoices(page, await page.evaluate((t) => window.__game.registry.get('context').pieces.list().find((p: { chart: { title: string } }) => p.chart.title === t).chart.id as string, title));
       const point = await page.evaluate((t) => {
         const menu = window.__game.scene.getScene('menu') as unknown as { pinButtons: Map<string, { screenCenter(): { x: number; y: number } }> };
         const piece = window.__game.registry.get('context').pieces.list().find((p: { chart: { title: string } }) => p.chart.title === t);

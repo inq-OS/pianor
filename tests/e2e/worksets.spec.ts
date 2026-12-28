@@ -1,9 +1,9 @@
 // Covers ft_1_65.AC1, ft_1_65.AC3, ft_1_65.AC5, ft_1_65.AC7, ft_1_65.AC8, ft_1_65.AC9.
 // The book's three worksets (ft_1_65): a piece put into one from All with real clicks, the workset opened at its ribbon,
-// the piece taken out with its card's button, and the book opening at the workset used last on the next visit.
+// the piece taken out from its card's choices, and the book opening at the workset used last on the next visit.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { LITTLE_STEPS, allMenuTitles, bookTool, clickButton, expectNoErrors, openGame, openPiece, openRoomPiano, playWithKeys, sceneButton, toScoreScreen, songsButton, waitForScene } from './helpers';
+import { LITTLE_STEPS, allMenuTitles, bookTool, clickButton, expectNoErrors, openCardChoices, openGame, openPiece, openRoomPiano, playWithKeys, sceneButton, toScoreScreen, songsButton, waitForScene } from './helpers';
 
 type Button = { screenCenter(): { x: number; y: number } };
 type Menu = { hideButtons: Map<string, Button>; worksetChoices: Map<number, Button>; worksetButtons: Map<number, Button>; workset: number | null; slots: { id: string }[] };
@@ -26,7 +26,7 @@ async function shot(page: Page, name: string): Promise<void> {
   if (process.env.WORKSET_SHOTS) await page.screenshot({ path: `test-logs/worksets/${name}.png` });
 }
 
-test('ft_1_65.AC1 ft_1_65.AC5 a piece is put into workset 2 from All, listed alone there, and taken out with one press', async ({ page }) => {
+test('ft_1_65.AC1 ft_1_65.AC5 a piece is put into workset 2 from All, listed alone there, and taken out from its card\'s choices', async ({ page }) => {
   const errors = await openGame(page);
   expect(await page.evaluate(() => [...(window.__game.scene.getScene('menu') as unknown as Menu).worksetButtons.keys()])).toEqual([1, 2, 3]);
   const all = await allMenuTitles(page);
@@ -34,8 +34,8 @@ test('ft_1_65.AC1 ft_1_65.AC5 a piece is put into workset 2 from All, listed alo
   const id = ids[0]!;
   await shot(page, '1-book-at-all');
 
-  // the card's ribbon button opens the choices; 2 puts it in, lit
-  await press(page, 'hideButtons', id);
+  // the card's three dots open its choices; 2 puts it in, lit
+  await openCardChoices(page, id);
   await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('menu') as unknown as Menu).worksetChoices.size)).toBe(3);
   await press(page, 'worksetChoices', 2);
   await expect.poll(() => inWorkset(page, 2)).toEqual([id]);
@@ -51,8 +51,9 @@ test('ft_1_65.AC1 ft_1_65.AC5 a piece is put into workset 2 from All, listed alo
   expect((await menu(page)).ids).toEqual([id]);
   await shot(page, '3-workset-2-open');
 
-  // its card's eye takes it out of the workset at one press, and it stays in the book
-  await press(page, 'hideButtons', id);
+  // the lit numeral among its card's choices takes it out of the workset, and it stays in the book
+  await openCardChoices(page, id);
+  await press(page, 'worksetChoices', 2);
   await expect.poll(() => inWorkset(page, 2)).toEqual([]);
   // its card stays faint where it stood, its button putting it back as it was
   await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('menu') as unknown as { putBackOf: { card: string } | null }).putBackOf?.card)).toBe(id);
@@ -61,9 +62,10 @@ test('ft_1_65.AC1 ft_1_65.AC5 a piece is put into workset 2 from All, listed alo
   await expect.poll(() => page.evaluate((k) => ((window.__game.scene.getScene('menu') as unknown as { hideButtons: Map<string, { options: { label: string } }> }).hideButtons.get(k)?.options.label), id)).toBe('Put back in workset 2');
   await press(page, 'hideButtons', id);
   await expect.poll(() => inWorkset(page, 2)).toEqual([id]);
-  await expect.poll(() => page.evaluate((k) => ((window.__game.scene.getScene('menu') as unknown as { hideButtons: Map<string, { options: { label: string } }> }).hideButtons.get(k)?.options.label), id)).toBe('Take out of workset 2');
+  await expect.poll(() => page.evaluate((k) => ((window.__game.scene.getScene('menu') as unknown as { hideButtons: Map<string, { options: { label: string } }> }).hideButtons.get(k)?.options.label), id)).toBe('More for this piece');
   // out again: the book opening at another page lets the card go
-  await press(page, 'hideButtons', id);
+  await openCardChoices(page, id);
+  await press(page, 'worksetChoices', 2);
   await expect.poll(() => inWorkset(page, 2)).toEqual([]);
   await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('menu') as unknown as { putBackOf: { card: string } | null }).putBackOf?.card)).toBe(id);
   await page.evaluate(() => (window.__game.scene.getScene('menu') as unknown as { filterBook: (c: { composer: null }) => void }).filterBook({ composer: null }));
@@ -84,7 +86,7 @@ test('ft_1_65.AC1 ft_1_65.AC5 a piece is put into workset 2 from All, listed alo
 test('ft_1_65.AC3 the book opens at the workset used last on the next visit, and at All when that workset is empty', async ({ page }) => {
   const errors = await openGame(page);
   const { ids } = await menu(page);
-  await press(page, 'hideButtons', ids[0]!);
+  await openCardChoices(page, ids[0]!);
   await press(page, 'worksetChoices', 1);
   await expect.poll(() => inWorkset(page, 1)).toEqual([ids[0]]);
   await expect(async () => {
@@ -101,7 +103,8 @@ test('ft_1_65.AC3 the book opens at the workset used last on the next visit, and
   expect((await menu(page)).ids).toEqual([ids[0]]);
 
   // emptied, the next visit opens at All
-  await press(page, 'hideButtons', ids[0]!);
+  await openCardChoices(page, ids[0]!);
+  await press(page, 'worksetChoices', 1);
   await expect.poll(() => inWorkset(page, 1)).toEqual([]);
   await page.keyboard.press('Escape');
   await waitForScene(page, 'profile');
