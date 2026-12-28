@@ -45,6 +45,8 @@ const SCALE = { number: 1.35, learned: 1.6, composer: 1.25, small: 0.85, chapter
 const BARE = { x: 1.5, y: 1.5 } as const;
 /** The medal under a number, its height. */
 const MEDAL = 9;
+/** The pips of a number in parts. */
+const PIP = { radius: 1.1, step: 3.6 } as const;
 /** A number shows so many bars at its start, or fewer where its notes would be smaller than `least` layout cells a staff space. AX-3 provisional. */
 const BARS = { most: 4, least: 0.95 } as const;
 /** The game's registry keeps the book open last in this visit here, for the stack in the room. */
@@ -264,7 +266,12 @@ export class OriginalBookScene extends PixelScene {
     const medal = flags.learn ? pieceClef(piece.chart, profiles.learnProgressOf(piece.chart.id), profiles.learnSettings, profiles.practiceFor(piece.chart.id)) : null;
     if (medal) this.root.add(drawMedalClef(this, medal, row.medal, clefSpaceFor(MEDAL)).setName(`medal:${medal}`));
     const part = this.standing.parts.get(number);
-    if (part && !medal) button.attach(this.label(0, row.medal.y - CAP_HEIGHT / 2, `${part.at}/${part.of}`, C.umberDark).setScale(SCALE.small).setX(row.medal.x - 5).setName('part'));
+    // a number in parts: a pip for each in the medal's place, filled up to the one that opens
+    if (part && !medal) for (let i = 0; i < part.of; i++) {
+      const pip = this.add.circle(row.number.right - (part.of - 1 - i) * PIP.step - PIP.radius, row.medal.y - 1, PIP.radius).setStrokeStyle(0.5, PALETTE[C.umberDark]).setName('part');
+      if (i < part.at) pip.setFillStyle(PALETTE[C.umberDark]);
+      this.root.add(pip);
+    }
     this.staff(piece.chart, row.staff);
     const more = this.button({
       ...rectCentre(row.dots), width: row.dots.w, height: row.dots.h, label: t('menu.cardMore'), tooltip: t('menu.cardMore'), look: 'ink', icon: TOOL_ICONS.cardMore, iconOnly: true,

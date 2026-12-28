@@ -39,7 +39,7 @@ async function game(store = new MemoryStore(), numbers: readonly Piece[] = []) {
   const repository = new ProfileRepository(store, config, { now: () => NOW });
   const profiles = await ProfileService.create({ repository, config, catalogue: () => PIECES.map((p) => ({ id: p.chart.id })), now: () => NOW });
   const all = () => [...PIECES, ...numbers];
-  const context = { profiles, pieces: { list: () => PIECES, numbers: () => numbers, all, bookNumbers: () => new Map(numbers.map((p, i) => [i + 1, p])), find: (id: string) => all().find((p) => p.chart.id === id) }, teacher: { lessons: () => Promise.resolve([]) } } as unknown as GameContext;
+  const context = { profiles, pieces: { list: () => PIECES, numbers: () => numbers, all, bookNumbers: (book: string) => new Map(book === 'czerny-op599' ? numbers.map((p, i) => [i + 1, [p]]) : []), find: (id: string) => all().find((p) => p.chart.id === id) }, teacher: { lessons: () => Promise.resolve([]) } } as unknown as GameContext;
   const hand = async (now = NOW) => {
     const { held, next } = await readHand(context, now);
     return { held: held?.chart.id, from: held?.from, next: next?.id };

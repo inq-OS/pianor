@@ -1,4 +1,4 @@
-// Covers ft_1_59.AC9, ft_1_59.AC10, ft_1_59.AC11, ft_1_59.AC12, ft_1_59.AC13.
+// Covers ft_1_59.AC14, ft_1_59.AC9, ft_1_59.AC10, ft_1_59.AC11, ft_1_59.AC12, ft_1_59.AC13.
 // The old teaching book (ft_1_59) with real presses: from the stack in the room to its title page, a chapter, a number, and
 // back to the page it stands on; its three dots; its remark behind the asterisk; the next number once some are learned.
 import { type Page } from '@playwright/test';
@@ -15,10 +15,10 @@ async function toRoom(page: Page): Promise<void> {
 
 const press = async (page: Page, label: string, scene = 'originalBook') => clickButton(page, scene, await sceneButton(page, scene, label));
 
-type Book = { open: number; standing: { next: number | null; learned: Set<number> }; numberButtons: Map<number, unknown>; moreButtons: Map<number, { screenCenter(): { x: number; y: number } }>; remarkButtons: Map<number, { screenCenter(): { x: number; y: number } }>; slipButtons: unknown[] };
+type Book = { book: { id: string }; open: number; standing: { next: number | null; learned: Set<number> }; numberButtons: Map<number, unknown>; moreButtons: Map<number, { screenCenter(): { x: number; y: number } }>; remarkButtons: Map<number, { screenCenter(): { x: number; y: number } }>; slipButtons: unknown[] };
 const book = (page: Page) => page.evaluate(() => {
-  const { open, standing, numberButtons, slipButtons } = window.__game.scene.getScene('originalBook') as unknown as Book;
-  return { open, next: standing.next, learned: [...standing.learned], numbers: [...numberButtons.keys()], slip: slipButtons.length };
+  const { book: { id }, open, standing, numberButtons, slipButtons } = window.__game.scene.getScene('originalBook') as unknown as Book;
+  return { shownBook: id, open, next: standing.next, learned: [...standing.learned], numbers: [...numberButtons.keys()], slip: slipButtons.length };
 });
 
 /** Presses a number's three dots or its asterisk with the real mouse. */
@@ -224,5 +224,34 @@ test('ft_1_59.AC13 a save from before the studies moved: each is found in its bo
   expect(await book(page)).toMatchObject({ learned: [1], next: 2 });
   expect((await book(page)).numbers).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
   expect(await page.evaluate((piece) => (window.__game.registry.get('context') as unknown as { profiles: { learnProgressOf(id: string): { step: number } } }).profiles.learnProgressOf(piece).step, id(2))).toBe(2);
+  expectNoErrors(errors);
+});
+
+test('ft_1_59.AC14 the title page leads to the other book, the stack opens it again, and a number in parts opens them one after the other', async ({ page }) => {
+  const errors = await openGame(page, '?device=virtual&learn=1');
+  await toRoom(page);
+  await press(page, 'Old piano books', 'profile');
+  await waitForScene(page, 'originalBook');
+  await press(page, 'Cornelius Gurlitt, Op. 82');
+  await expect.poll(async () => (await book(page)).shownBook).toBe('gurlitt-op82');
+  expect(await book(page)).toMatchObject({ open: 0, next: 1 });
+  await page.keyboard.press('Escape');
+  await waitForScene(page, 'profile');
+  await press(page, 'Old piano books', 'profile');
+  await waitForScene(page, 'originalBook');
+  expect((await book(page)).shownBook).toBe('gurlitt-op82');
+
+  const opens = () => page.evaluate(() => (window.__game.scene.getScene('originalBook') as unknown as { standing: { held: Map<number, { chart: { id: string } }> } }).standing.held.get(25)!.chart.id);
+  const first = await opens();
+  await page.evaluate(async (id) => {
+    const { profiles } = window.__game.registry.get('context') as unknown as { profiles: { saveLearnProgress(id: string, progress: object): Promise<void> } };
+    await profiles.saveLearnProgress(id, { step: 0, wholeStreak: 0, recall: false, confirm: false, misses: 0, medals: [], clef: 'gold', lastDay: '1998-11-18', learnedAt: '1998-11-18T10:00:00.000Z' });
+  }, first);
+  await page.keyboard.press('Escape');
+  await waitForScene(page, 'profile');
+  await press(page, 'Old piano books', 'profile');
+  await waitForScene(page, 'originalBook');
+  expect(await opens()).toBe('gurlitt-op82-25-part2');
+  expect((await book(page)).learned).toEqual([]);
   expectNoErrors(errors);
 });
