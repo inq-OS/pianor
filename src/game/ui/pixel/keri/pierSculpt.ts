@@ -1,6 +1,6 @@
 import { clamp01 } from '../paint/ease.ts';
 import { fbm } from '../paint/noise.ts';
-import { norm, rayOf, seen, viewFrom, type V3, type View } from '../paint/stage.ts';
+import { add, dot, mul, norm, rayOf, seen, sub, viewFrom, type V3, type View } from '../paint/stage.ts';
 import { plane, set, type Block } from './carving.ts';
 import { STATUE } from './pierShape.ts';
 
@@ -42,6 +42,18 @@ const toHer = ([x, y, z]: V3): V3 => [x * RIGHT[0] + z * RIGHT[1], y, x * OUT[0]
 export const BELOW = lookFrom({ far: 18, high: 2.4, aside: -37, up: 14, k: 842, w: 640, h: 920, horizon: 770 });
 /** From beside her, as high as the ledge the climb begins on: her right side, her face turned to the picture's right. */
 export const BESIDE = lookFrom({ far: 11.5, high: 5.9, aside: -76, up: 20, k: 640, w: 640, h: 920, horizon: 644 });
+
+/** What a thing's painter needs of a view when the thing is laid as triangles. */
+export type Sight = Pick<Look, 'w' | 'h' | 'view' | 'spot'>;
+/**
+ * The view turned to look straight at the place `at`, which stays where it was in the picture. So close and so steep a look up makes
+ * whatever stands off the middle lean, as a wide lens does: a level dish reads as a tipped one. Seen this way it lies level and its stem stands upright.
+ */
+export function level({ w, h, view }: Look, at: V3): Sight {
+  const place = fromHer(at), to = sub(place, view.eye), flat = Math.hypot(to[0], to[2]), rise = view.ahead[1], out = Math.sqrt(1 - rise * rise) / flat, ahead: V3 = [to[0] * out, rise, to[2] * out];
+  const [x, y, far] = seen(view, place), k = (view.k * dot(to, ahead)) / far, first = viewFrom(view.eye, add(view.eye, mul(ahead, 10)), k, 0, 0), [x0, y0] = seen(first, place), turned: View = { ...first, cx: x - x0, cy: y - y0 };
+  return { w, h, view: turned, spot: (p) => { const [px, py, off] = seen(turned, fromHer(p)); return [px, py, k / off]; } };
+}
 
 export const ball = (c: V3, r: number): Shape => (x, y, z) => Math.hypot(x - c[0], y - c[1], z - c[2]) - r;
 /** A bar with round ends, `ra` thick at one and `rb` at the other. */

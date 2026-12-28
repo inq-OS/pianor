@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { Build, type V3 } from '../paint/stage.ts';
 import { CUP } from './pierBeside.ts';
 import { outlined } from './pierPan.ts';
-import { growth, LEAF, RIB } from './pierVine.ts';
+import { growth, LEAF, RIB, SLOT } from './pierVine.ts';
 
 const build = new Build(), outline = outlined(CUP);
-growth(build, [0, 0, 0], outline.slice(2, outline.findIndex(([r]) => r > CUP.wide - 0.05)), { end: 0, under: CUP.bowl, steps: CUP.steps });
+growth(build, [0, 0, 0], outline.slice(2, outline.findIndex(([r]) => r > CUP.wide - 0.05)), { end: 0, under: CUP.bowl, ...CUP.grows });
 const places = (part: number): V3[] => build.tris.filter((t) => t.part === part).flatMap((t) => [t.a.p, t.b.p, t.c.p]), thick = (p: V3): number => Math.hypot(p[0], p[2]);
 /** How far a place lies from the chalice's own skin. */
 const off = (p: V3): number => Math.min(...outline.slice(1).map(([r1, y1], i) => {
@@ -22,6 +22,12 @@ describe('the growth in the chalice', () => {
     const ribs = places(RIB);
     expect(Math.min(...ribs.map((p) => p[1]))).toBeLessThan(CUP.stem[0]![1] + 0.2);
     expect(Math.max(...ribs.map(thick))).toBeGreaterThan(CUP.wide - 0.3);
+  });
+
+  it('has holes a tool could be pushed into, under the pan and between her hands', () => {
+    const holes = places(SLOT);
+    expect(holes.some((p) => p[1] > CUP.bowl)).toBe(true);
+    expect(holes.some((p) => p[1] < 12.4 && p[1] > 11.6)).toBe(true);
   });
 
   it('can be climbed: under the pan the next thing to hold is always within an arm', () => {

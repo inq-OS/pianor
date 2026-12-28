@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BACK, CUP, paintPierBeside } from './pierBeside.ts';
+import { BACK, CUP, HELD, paintPierBeside } from './pierBeside.ts';
 import { CRAG_COLOURS } from './pierCrag.ts';
 import { F, SHARED } from './pierInks.ts';
 import { BESIDE } from './pierSculpt.ts';
@@ -28,15 +28,23 @@ describe('the look at the statue from the ledge at her side', () => {
   });
 
   it('keeps her belt, her head and the pan over the start screen, for the climb', () => {
-    const [x, y] = BESIDE.spot([CUP.at[0], CUP.rim, CUP.at[2]]);
+    const [x, y] = HELD.spot([CUP.at[0], CUP.rim, CUP.at[2]]);
     expect(y).toBeLessThan(H - 2 * 360);
     expect(share([...F.iron, ...F.rust], [Math.round(x) - BACK - 60, Math.round(y) - 10, Math.round(x) - BACK + 60, Math.round(y) + 10])).toBeGreaterThan(0.9);
     expect(share([...F.iron, ...F.rust], [0, H - 360, W / 4, H - 260])).toBeLessThan(0.02);
     expect(share([...F.crag, ...F.iron], [0, 0, W, 40])).toBe(0);
   });
 
+  it('holds the chalice level: its pan and its foot reach as far down on the left as on the right', () => {
+    for (const [r, y] of [[CUP.wide, CUP.rim - 0.16], [CUP.stem[1]![0], CUP.stem[1]![1]]] as const) {
+      const round = [...Array(720).keys()].map((k) => HELD.spot([CUP.at[0] + r * Math.cos(k * Math.PI / 360), y, CUP.at[2] + r * Math.sin(k * Math.PI / 360)]));
+      const left = round.reduce((a, p) => (p[0] < a[0] ? p : a)), right = round.reduce((a, p) => (p[0] > a[0] ? p : a));
+      expect(Math.abs(left[1] - right[1])).toBeLessThan(1);
+    }
+  });
+
   it('shows all of the pan: none of it is cut off by the edge of the picture', () => {
-    const reach = [...Array(96).keys()].map((k) => BESIDE.spot([CUP.at[0] + CUP.wide * Math.cos(k / 15.3), CUP.rim - 0.16, CUP.at[2] + CUP.wide * Math.sin(k / 15.3)])[0]);
+    const reach = [...Array(96).keys()].map((k) => HELD.spot([CUP.at[0] + CUP.wide * Math.cos(k / 15.3), CUP.rim - 0.16, CUP.at[2] + CUP.wide * Math.sin(k / 15.3)])[0]);
     expect(Math.max(...reach) - BACK).toBeLessThan(W - 4);
   });
 });

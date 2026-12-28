@@ -16,7 +16,7 @@ import { closeSky, layCarved, rooted, type Carved, type Mass } from './pierClose
 import { cloth } from './pierCloth.ts';
 import { F, SHARED } from './pierInks.ts';
 import { chalice, type Chalice } from './pierPan.ts';
-import { bar, BESIDE, her, melt, sculpt } from './pierSculpt.ts';
+import { bar, BESIDE, her, level, melt, sculpt } from './pierSculpt.ts';
 import { buildPier, openArch, statueShape } from './pierShape.ts';
 import { closed, dryOn, gull, lapped, mirrored, outline, paintSea, seaUnder, shadeOf, sunken, tone } from './pierStage.ts';
 
@@ -29,7 +29,7 @@ import { closed, dryOn, gull, lapped, mirrored, outline, paintSea, seaUnder, sha
 
 const { w: WIDE, h: H } = BESIDE;
 /** She and her boulder are carved in a block a little wider than the picture and set `BACK` columns further left in it, so that she can reach out with straight arms and all of the pan is still seen. */
-export const BACK = 24;
+export const BACK = 30;
 const W = WIDE + BACK, CARVED = { ...BESIDE, w: W }, ALL = [0, 0, W, H] as const;
 type Put = (x: number, y: number, colour: number) => void;
 
@@ -114,19 +114,22 @@ function handShade(b: Block, hands: readonly number[], iron: number): void {
 
 /** Her fire pan stands on a turned stem, as a chalice: she holds it out before her with both hands, one over the other on the stem's two slim places, the pan well above her head. */
 export const CUP: Chalice = {
-  at: her(0.35, 0, 4.2), bowl: 13.8, rim: 14.75, wide: 2.3, cuts: [10.42, 10.8, 11.01, 11.79, 12.11, 12.87, 13.06, 13.74], steps: [[0.66, 0.68], [1.16, 0.62], [2.74, 0.7]],
-  stem: [[0.95, 10.2], [1, 10.28], [0.9, 10.4], [0.5, 10.6], [0.34, 10.8], [0.42, 10.9], [0.27, 11.02], [0.27, 11.75], [0.44, 11.9], [0.44, 12], [0.27, 12.14], [0.27, 12.85], [0.42, 12.95], [0.3, 13.06], [0.62, 13.36], [0.66, 13.55], [0.45, 13.8]],
+  at: her(0.35, 0, 4.2), bowl: 13.8, rim: 14.75, wide: 2.3, cuts: [10.42, 10.8, 11.01, 11.79, 12.11, 12.87, 13.06, 13.74], grows: { leaves: [[0.66, 0.68], [1.16, 0.62], [2.74, 0.7]], shoots: [[1.5, 0.5]], pods: [[0.36, 0.17]], knots: [0.95, 4.18] },
+  stem: [[1.07, 10.2], [1.12, 10.28], [1, 10.4], [0.54, 10.6], [0.34, 10.8], [0.42, 10.9], [0.27, 11.02], [0.27, 11.75], [0.44, 11.9], [0.44, 12], [0.27, 12.14], [0.27, 12.85], [0.42, 12.95], [0.3, 13.06], [0.62, 13.36], [0.66, 13.55], [0.45, 13.8]],
 };
+
+/** The chalice is drawn level and upright, seen straight on from between her two hands; the hands are posed in this view too. */
+export const HELD = level(CARVED, [CUP.at[0], 11.9, CUP.at[2]]);
 
 function carved(): Carved {
   const b = blockAt(0, 0, W, H);
   // the far forearm comes up behind the foot; the fingers of both hands lie over the stem
-  const far = arm(b, [2.80, 11.29, 2.99], her(1.35, 10.29, 2.02), her(1.05, 10.5, 0), -0.06, 1.1), cup = chalice(b, CARVED, CUP), skin = new Set([far]), clothes = new Set<number>();
+  const far = arm(b, [2.71, 11.32, 2.91], her(1.35, 10.29, 2.02), her(1.05, 10.5, 0), -0.06, 1.1), cup = chalice(b, HELD, CUP), skin = new Set([far]), clothes = new Set<number>();
   hand(b, FAR_HAND.rows, FAR_HAND.x, FAR_HAND.y, far);
   const beyond = ++b.parts;
   clothes.add(beyond);
   cloth(b, FAR_SLEEVE, [{ at: [[390, 388], [398, 412], [406, 434], [412, 454]], deep: 1.4 }, { at: [[404, 387], [412, 406], [417, 424], [419, 440]], deep: 0.8 }, { at: [[378, 396], [384, 420], [392, 440], [403, 460]], deep: 1.1 }], 0.5, b.parts, { hem: 7 });
-  const near = arm(b, [1.72, 12.25, 2.78], her(-0.4, 10.77, 1.93), her(-1, 10.45, 0), 0.02);
+  const near = arm(b, [1.78, 12.47, 2.83], her(-0.4, 10.77, 1.93), her(-1, 10.45, 0), 0.02);
   hand(b, NEAR_HAND.rows, NEAR_HAND.x, NEAR_HAND.y, near);
   // her head stands before the far arm, her near arm before her head
   const arms = b.part.slice(), tones = b.tone.slice(), { throat, face } = headAside(b);
