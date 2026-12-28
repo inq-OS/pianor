@@ -182,9 +182,11 @@ function withTicks(piece: EditorPiece, chords: readonly NoteRef[], ticks: (note:
   return moveTo(piece, chords, (n) => ({ hand: n.parts[0]!.hand, at: n.at, ticks: ticks(n) }), true);
 }
 
-/** This finger on every note given, the author's own; null takes their fingers away. */
+/** This finger on every note given, the author's own; null takes their fingers away. A note tied over a bar line has it on its first part. */
 export function setFingers(piece: EditorPiece, refs: readonly NoteRef[], finger: 1 | 2 | 3 | 4 | 5 | null): NotesEdit {
+  const later = new Set(longNotes(piece, new Set(refs.map(refKey))).flatMap(({ parts }) => parts.slice(1).map(refKey)));
   return changeNotes(piece, refs, (n) => {
+    if (finger !== null && later.has(refKey(n))) return n;
     const next: EditorNote = { ...n };
     delete next.finger;
     delete next.fingerAuto;

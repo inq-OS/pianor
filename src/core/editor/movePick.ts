@@ -4,7 +4,7 @@
  * one undo step.
  */
 import { meterAtBar } from './changes';
-import { longNotes, withoutFinger, writtenAt, type LongNote, type Place } from './longNotes';
+import { longNotes, partsAt, withoutFinger, writtenAt, type LongNote, type Place } from './longNotes';
 import { barLength, barStartTick, LENGTH_TICKS, MAX_BARS, noteProblem, ordered, placedRests, refKey, refOf, settleSlurs, withRests, type EditorNote, type EditorPiece, type NoteRef, type PlacedRest } from './model';
 import { movedLines, putLines, settledChords, settledTies, withoutLines, type Move } from './moveMarks';
 import type { NotesEdit } from './noteEdits';
@@ -48,9 +48,10 @@ export function restsGone(before: EditorPiece, after: EditorPiece): PlacedRest[]
 /**
  * The notes given, each at its new place, with all that is written on and over them. One that comes to lie over a bar line is
  * written as tied notes (`longNotes.ts`), and the piece gets the bars the last of them needs. A placed rest in the way gives
- * way, unless `keepRests`: then it refuses the change, as a note does.
+ * way. With `inPlace` only lengths change: a rest in the way refuses the change, as a note does, and every tie stays written,
+ * also one that reaches no note now.
  */
-export function moveTo(piece: EditorPiece, refs: readonly NoteRef[], place: (note: LongNote) => Place, keepRests = false): NotesEdit {
+export function moveTo(piece: EditorPiece, refs: readonly NoteRef[], place: (note: LongNote) => Place, inPlace = false): NotesEdit {
   const held = new Set(refs.map(refKey));
   const goes = longNotes(piece, held).map((long) => ({ long, to: place(long) }));
   const refsOf = (some: typeof goes) => some.flatMap(({ long }) => long.parts.map(refOf));
@@ -64,24 +65,25 @@ export function moveTo(piece: EditorPiece, refs: readonly NoteRef[], place: (not
     grown = { ...grown, bars: grown.bars + 1 };
   }
 
-  const first = new Map<string, EditorNote>(), last = new Map<string, EditorNote>(), own = new Set<string>();
-  // the time of each note that is written as more than one
+  const first = new Map<string, EditorNote>(), last = new Map<string, EditorNote>(), tiedOn = new Set<string>();
+  // the time of each note that is cut anew
   const split = new Map<EditorNote, string>();
   const written = goes.flatMap(({ long, to }) => {
     const notes = writtenAt(grown, long, to).map((n) => (n.hand === long.parts[0]!.hand ? n : withoutFinger(n)));
-    for (const part of long.parts) {
-      first.set(refKey(part), part === long.parts[0] ? notes[0]! : notes.at(-1)!);
-      last.set(refKey(part), notes.at(-1)!);
-    }
-    for (const n of notes.slice(0, -1)) own.add(refKey(n));
-    if (notes.length > 1) for (const n of notes) split.set(n, `${to.at}+${to.ticks}`);
+    const own = partsAt(grown, long, to) !== null;
+    long.parts.forEach((part, i) => {
+      first.set(refKey(part), own ? notes[i]! : i === 0 ? notes[0]! : notes.at(-1)!);
+      last.set(refKey(part), own ? notes[i]! : notes.at(-1)!);
+    });
+    for (const n of notes.slice(0, -1)) tiedOn.add(refKey(n));
+    if (!own && notes.length > 1) for (const n of notes) split.set(n, `${to.at}+${to.ticks}`);
     return notes;
   });
   const move: Move = { held, first: (n) => first.get(refKey(n))!, last: (n) => last.get(refKey(n))! };
   const lines = movedLines(piece, move), stay = piece.notes.filter((n) => !held.has(refKey(n)));
 
   // a placed rest is free time: one a note comes to stand in gives way
-  const rests = placedRests(piece).filter((r) => keepRests || !written.some((n) => n.hand === r.hand && n.bar === r.bar && n.start < r.start + LENGTH_TICKS[r.length] && r.start < n.start + LENGTH_TICKS[n.length]));
+  const rests = placedRests(piece).filter((r) => inPlace || !written.some((n) => n.hand === r.hand && n.bar === r.bar && n.start < r.start + LENGTH_TICKS[r.length] && r.start < n.start + LENGTH_TICKS[n.length]));
   const bare = rests.length < placedRests(piece).length ? withRests(withoutLines(grown, lines), rests) : withoutLines(grown, lines);
   const refused = problemOf({ ...bare, notes: stay }, goes.length === 1 ? refsOf(goes) : [], written, split);
   if (refused) return refused;
@@ -89,9 +91,9 @@ export function moveTo(piece: EditorPiece, refs: readonly NoteRef[], place: (not
   const now = new Set(written.map(refKey));
   const chords = settledChords(piece, settleSlurs({ ...bare, notes: ordered([...stay, ...written]) }), now, move);
   if ('ok' in chords) return chords;
-  const tied = settledTies(piece, chords, move, own);
+  const tied = inPlace ? chords : settledTies(piece, chords, move, tiedOn);
   // no tie is written over a repeat sign, so a note cannot lie over one
-  const cut = tied.notes.filter((n) => own.has(refKey(n)) && !tieWritten(tied, n)).map(refKey);
+  const cut = tied.notes.filter((n) => tiedOn.has(refKey(n)) && !tieWritten(tied, n)).map(refKey);
   if (cut.length > 0) return { ok: false, reason: 'bar-cross', at: refsOf(goes.filter(({ long, to }) => writtenAt(grown, long, to).some((n) => cut.includes(refKey(n))))) };
   const next = putLines(piece, tied, now, lines);
   return 'ok' in next ? next : { ok: true, piece: next, notes: written.map(refOf) };

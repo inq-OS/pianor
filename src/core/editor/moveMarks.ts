@@ -38,6 +38,8 @@ export function movedLines(piece: EditorPiece, move: Move): MovedLines {
     const ends = [to(was.from, 'first'), to(was.to, 'last')].map((end) => (end && (whole || end.hand === was.hand) ? end : null));
     if (!ends[0] && !ends[1]) return [];
     const now = { ...was, hand: whole ? ends[0]!.hand : was.hand, from: ends[0]?.at ?? was.from, to: ends[1]?.at ?? was.to };
+    // one that starts and ends where it did is left as it is
+    if (now.hand === was.hand && lineSpan(piece, now).every((tick, i) => tick === lineSpan(piece, was)[i])) return [];
     return [{ was, now, over: new Set(onsets.map((o) => o.tick)) }];
   });
   return { slurs: of(piece.slurs), octaves: of(piece.octaves), wedges: of(piece.wedges) };

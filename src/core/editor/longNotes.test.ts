@@ -3,11 +3,12 @@ import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { barStartTick, emptyPiece, LENGTH_TICKS, ordered, refKey, type EditorNote, type EditorPiece } from './model';
 import { EIGHTH, shiftNotes, toOtherHand } from './movePick';
+import { wholeNote } from './longNotes';
 import { copyNotes, pasteNotes } from './noteClip';
 import type { NotesEdit } from './noteEdits';
-import { setLengths, stepLengths } from './pick';
+import { setFingers, setLengths, stepLengths } from './pick';
 import { scaleNotes } from './scalePick';
-import { tieWritten } from './ties';
+import { tieTargetOf, tieWritten } from './ties';
 
 const note = (over: Partial<EditorNote> = {}): EditorNote => ({ hand: 'LH', bar: 0, start: 0, length: 'quarter', step: 'C', octave: 3, alter: 0, ...over });
 const piece = (notes: EditorNote[], over: Partial<EditorPiece> = {}): EditorPiece => ({ ...emptyPiece({ title: 'Test', hands: 'both', beats: 4, bars: 4 }), notes, ...over });
@@ -48,6 +49,50 @@ describe('ft_1_02g.AC14 a note over a bar line', () => {
   it('ft_1_02g.AC14 a tie inside a bar was written so and stays', () => {
     const p = piece([note({ tieNext: true }), note({ start: 480, length: 'eighth' })]);
     expect(at(made(shiftNotes(p, p.notes, EIGHTH)).piece)).toEqual(['0:240C quarter~', '0:720C eighth']);
+  });
+
+  it('ft_1_02g.AC14 its own parts, their fingers too, stay where the bar lines cut it as before', () => {
+    const p = piece([note({ start: 960, tieNext: true }), note({ start: 1440, tieNext: true, finger: 3 }), note({ bar: 1 })]);
+    const over = made(toOtherHand(p, p.notes));
+    expect(over.piece.notes.map((n) => [n.hand, n.length])).toEqual(Array(3).fill(['RH', 'quarter']));
+    expect(made(shiftNotes(made(shiftNotes(p, p.notes, 1920)).piece, p.notes.map((n) => ({ ...n, bar: n.bar + 1 })), -1920)).piece).toEqual(p);
+    // no one length says a half and an eighth: they are still one note
+    const q = piece([note({ start: 1440, tieNext: true }), note({ bar: 1, length: 'dottedQuarter' })]);
+    const inBar = made(shiftNotes(q, q.notes, 480));
+    expect(at(inBar.piece)).toEqual(['1:0C half~', '1:960C eighth']);
+    expect(made(shiftNotes(inBar.piece, inBar.notes, -480)).piece).toEqual(q);
+  });
+
+  it('ft_1_02g.AC14 a swell written over the parts keeps them apart: every tool works and the wedges stay on them', () => {
+    const at4 = { bar: 0, start: 1440 }, one = { bar: 1, start: 0 };
+    const p = piece([note({ start: 960, step: 'D' }), note({ start: 1440, tieNext: true }), note({ bar: 1 }), note({ bar: 1, start: 480, step: 'D' })],
+      { wedges: [{ hand: 'LH', kind: 'crescendo', from: { bar: 0, start: 960 }, to: at4 }, { hand: 'LH', kind: 'diminuendo', from: one, to: { bar: 1, start: 480 } }] });
+    const next = made(shiftNotes(p, p.notes, 1920)).piece;
+    expect(next.wedges!.map((w) => [w.from, w.to])).toEqual([[{ bar: 1, start: 960 }, { bar: 1, start: 1440 }], [{ bar: 2, start: 0 }, { bar: 2, start: 480 }]]);
+    expect(made(setLengths(p, p.notes, 'eighth')).piece.wedges).toEqual(p.wedges);
+    expect(made(pasteNotes(p, { hand: 'RH', bar: 1, start: 960 }, copyNotes(p, p.notes)!)).piece.wedges).toHaveLength(4);
+  });
+
+  it('ft_1_02g.AC7 a tied note still joins notes of the same start and length', () => {
+    const p = piece([note(), note({ start: 1440 }), note({ bar: 1 }), note({ hand: 'RH', start: 1440, step: 'G', tieNext: true }), note({ hand: 'RH', bar: 1, step: 'G' })]);
+    const next = made(toOtherHand(p, p.notes.filter((n) => n.hand === 'RH'))).piece;
+    expect(at(next)).toEqual(['0:0C quarter', '0:1440C quarter', '0:1440G quarter~', '1:0C quarter', '1:0G quarter']);
+  });
+
+  it('ft_1_02g.AC14 a length changes no slur and no tie that waits for its note', () => {
+    const slur = { hand: 'LH' as const, from: { bar: 0, start: 1440 }, to: { bar: 1, start: 0 } };
+    const p = piece([note({ start: 1440 }), note({ bar: 1, step: 'D' })], { repeats: [{ startBar: 0, endBar: 0 }], slurs: [slur] });
+    expect(made(setLengths(p, [p.notes[0]!], 'eighth')).piece.slurs).toEqual([slur]);
+    const tied = piece([note({ tieNext: true }), note({ start: 480 })]);
+    const short = made(setLengths(tied, [tied.notes[0]!], 'eighth'));
+    expect(made(setLengths(short.piece, short.notes, 'quarter')).piece).toEqual(tied);
+  });
+
+  it('ft_1_02g.AC14 one part stands for the whole note, and its finger number stands on the first', () => {
+    const p = piece([note({ start: 1440, tieNext: true }), note({ bar: 1 }), note({ bar: 2, tieNext: true }), note({ bar: 2, start: 480 })]);
+    expect(wholeNote(p, p.notes[1]!).map((n) => n.bar)).toEqual([0, 1]);
+    expect(wholeNote(p, p.notes[2]!)).toHaveLength(1);
+    expect(made(setFingers(p, p.notes.slice(0, 2), 2)).piece.notes.map((n) => n.finger)).toEqual([2, undefined, undefined, undefined]);
   });
 
   it('ft_1_02g.AC14 made longer it is refused by a rest or a note after the bar line, as before it', () => {
@@ -98,6 +143,33 @@ describe('ft_1_02g.AC14 a note over a bar line', () => {
   });
 });
 
+describe('ft_1_02g.AC14 tied notes of the author', () => {
+  it('ft_1_02g.AC14 wherever they go and back again, the same notes sound at the same time', async () => {
+    const p = piece(ordered([note({ tieNext: true }), note({ start: 480, length: 'eighth' }), note({ start: 960, step: 'E', tieNext: true }), note({ start: 1440, step: 'E', tieNext: true }), note({ bar: 1, step: 'E', length: 'dottedQuarter' }),
+      note({ bar: 1, start: 960, step: 'G' }), note({ bar: 1, start: 1440, step: 'G', tieNext: true }), note({ bar: 1, start: 1440, step: 'B', tieNext: true }), note({ bar: 2, step: 'G' }), note({ bar: 2, step: 'B' }),
+      note({ hand: 'RH', octave: 5, bar: 1, start: 1200, length: 'dottedQuarter', tieNext: true }), note({ hand: 'RH', octave: 5, bar: 2, length: 'half' })]));
+    // every note as it sounds: ties followed, whatever it is written as
+    const sounds = (q: EditorPiece) => {
+      const into = new Set(q.notes.flatMap((n) => (tieWritten(q, n) ? [refKey(tieTargetOf(q, n)!)] : [])));
+      return q.notes.filter((n) => !into.has(refKey(n))).map((n) => {
+        let ticks = 0;
+        for (let part: EditorNote | null = n; part; part = tieWritten(q, part) ? tieTargetOf(q, part) : null) ticks += LENGTH_TICKS[part.length];
+        return `${n.hand}${n.step}${n.octave}@${barStartTick(q, n.bar) + n.start}+${ticks}`;
+      }).sort();
+    };
+    const groups = [p.notes.filter((n) => n.hand === 'LH' && n.step === 'C'), p.notes.filter((n) => n.step === 'E'), p.notes.filter((n) => n.bar > 0 && 'GB'.includes(n.step)), p.notes.filter((n) => n.hand === 'RH')];
+    let done = 0;
+    await fc.assert(fc.property(fc.subarray(groups, { minLength: 1 }), fc.integer({ min: -16, max: 16 }), (picked, sixteenths) => {
+      const edit = sixteenths === 0 ? toOtherHand(p, picked.flat()) : shiftNotes(p, picked.flat(), sixteenths * 120);
+      if (!edit.ok) return;
+      done++;
+      const back = made(sixteenths === 0 ? toOtherHand(edit.piece, edit.notes) : shiftNotes(edit.piece, edit.notes, -sixteenths * 120));
+      expect(sounds(back.piece)).toEqual(sounds(p));
+    }), { numRuns: 500 });
+    expect(done).toBeGreaterThan(50);
+  });
+});
+
 describe('ft_1_02g.AC15 copied notes', () => {
   const span = { hand: 'LH' as const, from: { bar: 0, start: 0 }, to: { bar: 0, start: 480 } };
   const p = piece([note(), note({ start: 480, step: 'D' }), note({ start: 960, step: 'E' })], { octaves: [{ ...span, kind: '8vb' }], wedges: [{ ...span, kind: 'crescendo' }] });
@@ -109,6 +181,13 @@ describe('ft_1_02g.AC15 copied notes', () => {
     expect(next.wedges).toEqual([...p.wedges!, { ...there, kind: 'crescendo' }]);
     // without both its ends a line stays where it is
     expect(copyNotes(p, p.notes.slice(1))).toMatchObject({ octaves: [], wedges: [] });
+  });
+
+  it('ft_1_02g.AC15 after a pick-up the lines land on the notes they were over', () => {
+    const line = { hand: 'LH' as const, from: { bar: 1, start: 0 }, to: { bar: 1, start: 480 } };
+    const q = piece([0, 480, 960].map((start, i) => note({ bar: 1, start, step: (['C', 'D', 'E'] as const)[i]! })), { pickup: 1, slurs: [line], octaves: [{ ...line, kind: '8vb' }] });
+    const next = made(pasteNotes(q, { hand: 'RH', bar: 1, start: 0 }, copyNotes(q, q.notes.slice(0, 2))!)).piece;
+    expect([next.slurs, next.octaves].map((l) => l?.find((x) => x.hand === 'RH'))).toEqual([{ ...line, hand: 'RH' }, { ...line, hand: 'RH', kind: '8vb' }]);
   });
 
   it('ft_1_02g.AC15 under a line that is there they get no second one', () => {

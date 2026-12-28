@@ -554,7 +554,7 @@ test.describe('piece editor (preliminary)', () => {
     // a left click on a note selects it, and a middle click on a note makes it longer: here the next note is in the way
     await selectNote(page, 0, 0, 'C');
     await clickNote(page, 0, 0, 'C');
-    await expect.poll(() => status(page)).toContain('Another note is in the way.');
+    await expect.poll(() => status(page)).toContain('Another note or a rest is in the way.');
     // Ctrl + middle click makes it shorter, the length key makes it a quarter again
     await clickNote(page, 0, 0, 'C', 4, ['Control']);
     expect((await notes(page))[0]).toBe('0:0:C:eighth');
@@ -779,7 +779,7 @@ test.describe('piece editor (preliminary)', () => {
     await clickNote(page, 0, 960, 'C');
     expect(await notes(page)).toEqual(['0:0:E:half', '0:960:C:half']);
     await clickNote(page, 0, 0, 'E'); // a middle click on a note makes it longer: the C is there
-    await expect.poll(() => status(page)).toContain('Another note is in the way.');
+    await expect.poll(() => status(page)).toContain('Another note or a rest is in the way.');
     expect(await notes(page)).toEqual(['0:0:E:half', '0:960:C:half']);
     await clickNote(page, 0, 960, 'C'); // the last one goes on over the bar line
     expect(await notes(page)).toEqual(['0:0:E:half', '0:960:C:half', '1:0:C:quarter']);
@@ -2357,6 +2357,23 @@ test.describe('slim tool row with menus', () => {
     expect((await notesPicked(page)).map((n) => n.slice(0, 5))).toEqual(['RH:0:', 'RH:1:']);
     expect((await right()).some((n) => n.startsWith('0:1680:eighth~'))).toBe(true);
     for (let i = 0; i < 3; i++) await page.keyboard.press('KeyQ');
+    expect(await right()).toEqual(own);
+    // the middle click goes on with the whole note; back as one note it is the selected one again, for the tools of one note
+    await page.keyboard.press('KeyW');
+    await page.keyboard.press('KeyW');
+    const later = await point(page, 'RH', 0, 1440, 'G', 4);
+    await page.mouse.click(later.x, later.y, { button: 'middle' });
+    await page.mouse.click(later.x, later.y, { button: 'middle' });
+    expect((await right()).slice(-2)).toEqual(['0:1440:quarter~', '1:0:half']);
+    // one part alone stands for the whole note
+    await page.keyboard.press('Escape');
+    await page.mouse.click(later.x, later.y);
+    await page.keyboard.press('Shift+ArrowLeft');
+    await page.keyboard.press('Shift+ArrowLeft');
+    expect((await right()).slice(-1)).toEqual(['0:1440:quarter']);
+    expect(await page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { selected: { start: number } | null }).selected?.start)).toBe(1440);
+    await page.keyboard.press('KeyQ');
+    await page.keyboard.press('KeyQ');
     expect(await right()).toEqual(own);
     // a wedge from the first chord to the G goes along with a copy of them
     await page.evaluate(() => {

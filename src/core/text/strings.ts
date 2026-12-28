@@ -1599,7 +1599,7 @@ export const strings = {
   'editor.tie.bars': 'Tie',
   'editor.tie.bars.tip': 'Ties every repeated chord in the selected bars',
   'editor.why.bars-full': 'The piece is full: no more bars fit.',
-  'editor.why.no-room': 'Another note is in the way.',
+  'editor.why.no-room': 'Another note or a rest is in the way.',
   'editor.why.duplicate': 'That note is already there.',
   'editor.why.range': 'That key is not on the keyboard.',
   'editor.why.hand': 'This piece is not for that hand.',

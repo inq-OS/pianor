@@ -11,6 +11,7 @@ import { keptPercent, rebar, type Rebarred } from '../core/editor/rebar';
 import { chordKeyPress, moveNoteKeepingLegato, repeatTied } from '../core/editor/keyEdits';
 import { changedBar, clearBars, copyBars, cutBars, insertBars, insertBlankBars, moveBars, notesIn, oneHandOf, PASTE_CONFIRM_MS, shiftedNumbers, type BarRange, type BarSelection, type BarShift, type Clip, type PasteWarning } from '../core/editor/bars';
 import { planPaste, type PastePlan } from '../core/editor/pastePlan';
+import { wholeNote } from '../core/editor/longNotes';
 import { copyNotes, pasteNotes, placeAt, type NoteClip } from '../core/editor/noteClip';
 import { pasteHand } from '../core/editor/handBars';
 import { moveNotes, removeNotes, setAlters, type NotesEdit } from '../core/editor/noteEdits';
@@ -1236,6 +1237,24 @@ export class EditorScene extends PixelScene {
     this.refreshStaff();
   }
 
+  /** The notes a move or a length changes: those picked, else the selected one with the notes it is tied to over a bar line (ft_1_02g.AC14). */
+  private soundingNotes(): readonly NoteRef[] {
+    return this.pick() || !this.selected ? this.toolNotes() : wholeNote(this.piece, this.selected);
+  }
+
+  /** Whether several notes are picked for a tool of one note, which says so; one note tied over a bar line is one, its first part selected (its last with `last`). */
+  private tooMany(last = false): boolean {
+    if (this.picked.length === 0) return false;
+    const whole = wholeNote(this.piece, this.picked[0]!), end = whole.at(last ? -1 : 0)!;
+    if (whole.length !== this.picked.length || !this.picked.every((n) => whole.some((o) => sameRef(o, n)))) {
+      this.say(t('editor.pick.one'), MESSAGE_MS);
+      return true;
+    }
+    this.keyCursor = end;
+    this.setPick({ kind: 'notes', notes: [end] });
+    return false;
+  }
+
   /** The notes a tool changes: those picked, else the selected one. */
   private toolNotes(): readonly NoteRef[] {
     const pick = this.pick();
@@ -1245,11 +1264,14 @@ export class EditorScene extends PixelScene {
   /** An edit of every note picked: they stay picked where they are now, so changes follow each other (ft_1_02g.AC4); refused, the notes in the way flash. */
   private applyToPick(edit: NotesEdit): void {
     if (!edit.ok) return this.refuse(edit.reason, edit.at);
-    this.apply({ ok: true, piece: edit.piece }, null, undefined, this.barSel ? [] : edit.notes);
+    const one = !this.barSel && edit.notes.length === 1;
+    this.apply({ ok: true, piece: edit.piece }, one ? edit.notes[0]! : null, undefined, this.barSel || one ? [] : edit.notes);
   }
 
   /** One note, with its chord, one length longer or shorter. */
   private stepLength(ref: NoteRef, direction: 1 | -1): void {
+    const whole = wholeNote(this.piece, ref);
+    if (whole.length > 1) return this.applyToPick(stepLengths(this.piece, whole, direction));
     this.applyLength(direction > 0 ? lengthen(this.piece, ref) : shorten(this.piece, ref), ref, () => stepLengths(this.piece, [ref], direction));
   }
 
@@ -1261,7 +1283,7 @@ export class EditorScene extends PixelScene {
 
   /** What is picked moved to the other hand or in time: the notes stay picked at their new place, the cursor on the first (ft_1_02g.AC7, AC8). */
   private movePick(move: PickEdit): void {
-    const notes = this.toolNotes();
+    const notes = this.soundingNotes();
     if (notes.length === 0) return this.say(t('editor.cursor.none'), MESSAGE_MS);
     const edit = move(this.piece, notes);
     if (!edit.ok) return this.refuse(edit.reason, edit.at);
@@ -1309,7 +1331,7 @@ export class EditorScene extends PixelScene {
         const g = this.itemGhostGraphics();
         g.clear();
         if (!on || !this.layout) return;
-        const made = edit(this.piece, this.toolNotes());
+        const made = edit(this.piece, this.soundingNotes());
         this.ringNotes(g, this.layout, made.ok ? made.notes : made.at, made.ok ? DEFAULT_THEME.cursor : DEFAULT_THEME.wrong);
         // the placed rests that give way
         if (made.ok) this.ringNotes(g, this.layout, restsGone(this.piece, made.piece).map(restMiddle), DEFAULT_THEME.wrong);
@@ -1345,6 +1367,8 @@ export class EditorScene extends PixelScene {
     const ref = this.refOf(noteIndex);
     if (!ref) return;
     if (this.pickWaits()) return this.endPick(ref);
+    // on a note that is picked it changes them all, as the wheel does
+    if (action === 'place' && this.picked.some((n) => sameRef(n, ref))) return this.applyToPick(stepLengths(this.piece, this.picked, ctrl ? -1 : 1));
     this.keyCursor = ref;
     this.select(ref);
     if (action === 'place') this.stepLength(ref, ctrl ? -1 : 1);
@@ -1568,8 +1592,8 @@ export class EditorScene extends PixelScene {
     const shown = this.keyCursor;
     const c = shown ?? this.defaultCursor();
     const many = this.picked.length > 0;
-    if (chord && many) this.say(t('editor.pick.one'), MESSAGE_MS);
-    else if (chord) this.chordKey(c);
+    if (chord && this.tooMany()) return true;
+    if (chord) this.chordKey(many ? this.keyCursor! : c);
     // Enter on a note makes it a step longer, so on picked notes all of them
     else if (enter && many) this.applyToPick(stepLengths(this.piece, this.picked, 1));
     else if (enter) this.enterKey(c, e.shiftKey, ctrl, e.altKey);
@@ -1954,7 +1978,7 @@ export class EditorScene extends PixelScene {
   /** D: the dynamics and wedges of the selected note; with bars selected their wedges and marks, none of them the menu's own first choice. */
   private openDynamicKeyMenu(): void {
     this.bubbleHand = null;
-    if (this.picked.length > 0) return this.say(t('editor.pick.one'), MESSAGE_MS);
+    if (this.tooMany()) return;
     const items = this.barSel ? this.barMarkItems() : this.dynamicItems();
     if (items.length === 0) return this.say(t('editor.why.no-note'), MESSAGE_MS);
     this.openKeyMenu('dynamics', items, this.barSel ? items.length : this.nextDynamicIndex(), ITEM_MENU_CELL, items.length);
@@ -1964,7 +1988,7 @@ export class EditorScene extends PixelScene {
   private openArcKeyMenu(): void {
     // from the keyboard the hand is the cursor's, not that of a bubble opened before
     this.bubbleHand = null;
-    if (this.picked.length > 0) return this.say(t('editor.pick.one'), MESSAGE_MS);
+    if (this.tooMany(true)) return;
     const curves = this.curveItems(), items = [...curves, ...this.octaveItems()];
     if (items.length === 0) return this.say(t(this.selected || this.barSel ? 'editor.tie.all.none' : 'editor.arc.none'), MESSAGE_MS);
     // no other key takes an octave line by itself: only a tie or slur is the menu's own first choice (core_09.AC110)
@@ -2464,7 +2488,9 @@ export class EditorScene extends PixelScene {
     this.showLength();
     if (this.pick()) return this.applyToPick(setLengths(this.piece, this.toolNotes(), length));
     const one = this.selected;
-    if (one) this.applyLength(setLength(this.piece, one, length), one, () => setLengths(this.piece, [one], length));
+    const whole = this.soundingNotes();
+    if (one && whole.length > 1) this.applyToPick(setLengths(this.piece, whole, length));
+    else if (one) this.applyLength(setLength(this.piece, one, length), one, () => setLengths(this.piece, [one], length));
   }
 
   /**
@@ -2525,13 +2551,13 @@ export class EditorScene extends PixelScene {
     if (ofNote === undefined) this.setEntry(kind);
     const allowed = this.lengthsHere();
     // with a note selected a pick changes its length: a length that does not fit it there is greyed too (ft_1_02d.AC39)
-    const notes = this.toolNotes();
+    const notes = this.soundingNotes();
     const fits = (l: EditorLength) => allowed.includes(l) && (notes.length === 0 || setLengths(this.piece, notes, l).ok);
     const items: MenuItem[] = LENGTH_ORDER.map((l) => ({
       label: t(`editor.length.${l}` as StringKey), icon: this.lengthPicture(l, kind), fineIcon: true, active: l === (ofNote === undefined ? this.length : ofNote), disabled: !fits(l), onPick: () => this.chooseLength(l),
     }));
     // a passage also as a whole at half or twice its lengths
-    return kind === 'note' && notes.length > 1 ? [...items, ...this.scaleItems()] : items;
+    return kind === 'note' && this.toolNotes().length > 1 ? [...items, ...this.scaleItems()] : items;
   }
 
   /** The title field of the new piece card takes the typing, ringed; Enter or Tab then gives the keys to the card's panel. */

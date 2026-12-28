@@ -3,7 +3,7 @@
  * place. Pure, one paste is one undo step.
  */
 import { withClipLines } from './bars';
-import { lineSpan, type HandLine } from './handLines';
+import type { HandLine } from './handLines';
 import { longNotes, withoutFinger, writtenAt, type LongNote } from './longNotes';
 import { barLength, barStartTick, handsOf, LENGTH_TICKS, ordered, placedRests, refKey, refOf, settleSlurs, withRests, type EditorHand, type EditorNote, type EditorOctave, type EditorPiece, type EditorSlur, type EditorWedge, type NoteRef } from './model';
 import type { NotesEdit } from './noteEdits';
@@ -34,7 +34,7 @@ export function copyNotes(piece: EditorPiece, refs: readonly NoteRef[]): NoteCli
   if (notes.length === 0) return null;
   const from = Math.min(...notes.map((n) => n.at));
   const cut = <L extends Pick<HandLine, 'hand' | 'from' | 'to'>>(lines: readonly L[]): ClipLine<L>[] => lines.flatMap((line) => {
-    const [first, last] = lineSpan(piece, line).map((tick) => notes.find(({ parts }) => parts.some((n) => n.hand === line.hand && startOf(piece, n) === tick)));
+    const [first, last] = [line.from, line.to].map((onset) => startOf(piece, onset)).map((tick) => notes.find(({ parts }) => parts.some((n) => n.hand === line.hand && startOf(piece, n) === tick)));
     return first && last ? [{ ...line, from: first.at - from, to: last.at - from }] : [];
   });
   // a tie into a note left behind is not copied: at its new place it would hold on a note nobody picked
