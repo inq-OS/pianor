@@ -510,17 +510,24 @@ test('ft_1_64.AC12 ft_1_64.AC13 a chunk confirmed in Notes goes on in Pulse on t
   await shot('1-notes-chunk');
   await playInTime(page, notes.keys, 500);
   await shot('2-notes-confirmed');
-  // the hands play on past the end of the chunk and into Pulse: those keys start nothing, and its sign stays (ft_1_64.AC13)
+  // the hands play on past the end of the chunk and into Pulse: those keys start nothing, and its sign stays (ft_1_64.AC13).
+  // The keys are stamped evenly, as a keyboard stamps them: on a busy machine the page stands still while Pulse is laid out,
+  // and a key stamped after that would count as the first after a pause
   const signStays = await page.evaluate(async () => {
     const practice = () => window.__game.scene.getScene('practice') as unknown as { learn: { layer?: string } | null; playSession: { signArriving: boolean } | null };
     const arrives = () => practice().learn?.layer === 'pulse' && practice().playSession?.signArriving === true;
-    const tap = async () => {
-      window.__virtualDevice!.press(71, 80);
-      window.__virtualDevice!.release(71);
-      await new Promise((resolve) => setTimeout(resolve, 200));
+    const everyMs = 200;
+    let at = performance.now();
+    const tap = () => {
+      window.__virtualDevice!.press(71, 80, at);
+      window.__virtualDevice!.release(71, at);
+      at += everyMs;
     };
-    for (let i = 0; i < 50 && !arrives(); i++) await tap();
-    for (let i = 0; i < 3; i++) await tap();
+    const wait = () => new Promise((resolve) => setTimeout(resolve, everyMs));
+    for (let i = 0; i < 50 && !arrives(); i++) { tap(); await wait(); }
+    for (let i = 0; i < 3; i++) { tap(); await wait(); }
+    // looked at right after a key, which shows the sign anew unless one before it has started the run
+    tap();
     return arrives();
   });
   expect(signStays).toBe(true);
