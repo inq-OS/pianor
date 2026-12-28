@@ -55,6 +55,8 @@ const SCALE = { number: 1.35, learned: 1.6, composer: 1.25, small: 0.85, chapter
 const BARE = { x: 1.5, y: 1.5 } as const;
 /** The prize in front of a number: its height, and the room the figures have after it. */
 const PRIZE = { h: 13, clear: 3.5 } as const;
+/** The sign of a number moved a semitone, against the usual line, inside its box in the choices. */
+const MOVE_SIGN = 0.55;
 /** In the list of books the red mark's room in front of a composer. */
 const BOOK_INDENT = 8;
 /** The pips of a number in parts: their size, from one to the next, under their press's top. */
@@ -414,7 +416,7 @@ export class OriginalBookScene extends PixelScene {
     return (asked?.by ?? []).filter((by) => semitoneAway(chart, by, asked!.fingers) !== null).map((by) => {
       const sign = t(by > 0 ? 'book.higherSign' : 'book.lowerSign');
       return {
-        label: t(by > 0 ? 'book.higher' : 'book.lower'), look: { tooltip: t(by > 0 ? 'book.higher' : 'book.lower'), keepCase: true, fitted: { lines: [sign], scale: SCALE.small } },
+        label: t(by > 0 ? 'book.higher' : 'book.lower'), look: { tooltip: t(by > 0 ? 'book.higher' : 'book.lower'), keepCase: true, fitted: { lines: [sign], scale: MOVE_SIGN } },
         onClick: () => startScene(this, 'practice', { chartId: chart.id, moved: { by, fingers: asked!.fingers }, fromSong: this.comeBack(number) }),
       };
     });

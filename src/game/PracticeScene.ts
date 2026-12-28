@@ -316,10 +316,10 @@ interface Checkup {
   errand?: string;
 }
 
-/** The chart with the way it was moved behind its title, as the button that moved it shows it. */
+/** The chart with the way it was moved before its title, where a long one is never cut, as the button that moved it shows it. */
 function withTitleSign(chart: Chart, by: SemitoneMove): Chart {
   const sign = t(by > 0 ? 'book.higherSign' : 'book.lowerSign'), { titles } = chart;
-  return { ...chart, title: `${chart.title} ${sign}`, ...(titles?.et ? { titles: { et: `${titles.et} ${sign}` } } : {}) };
+  return { ...chart, title: `${sign} ${chart.title}`, ...(titles?.et ? { titles: { et: `${sign} ${titles.et}` } } : {}) };
 }
 
 /** What the scene is started with; a restart (a new tempo, a section, the next lap) passes it on with a change. */

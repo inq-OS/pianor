@@ -428,7 +428,7 @@ test('ft_1_59.AC19 the asterisk of a number the book asks for a semitone away op
     const { chart } = (window.__game.registry.get('context') as unknown as { pieces: { find(id: string): { chart: { notes: { midi: number }[] } } } }).pieces.find(id);
     return { key: fullChart.keyMap[0]!.fifths, title: fullChart.title, away: [...new Set(fullChart.notes.map((n, i) => n.midi - chart.notes[i]!.midi))] };
   }, NUMBER_1);
-  expect(played).toEqual({ key: -5, title: 'Czerny, Op. 599 No. 1 ▲½', away: [1] });
+  expect(played).toEqual({ key: -5, title: '▲½ Czerny, Op. 599 No. 1', away: [1] });
   await page.keyboard.press('Escape');
   await waitForScene(page, 'originalBook');
   expect((await book(page)).open).toBe(1);
