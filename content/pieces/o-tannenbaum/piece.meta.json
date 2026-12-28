@@ -1,0 +1,63 @@
+{
+  "id": "o-tannenbaum",
+  "title": "O Christmas Tree",
+  "titles": {
+    "et": "Oh kuusepuu"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "O Christmas tree",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "How green",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "In summer and in snow",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "O Christmas tree",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "christmas",
+    "g-major",
+    "three-beats",
+    "eighths",
+    "dotted-eighth",
+    "pick-up",
+    "chords",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "German folk song (O Tannenbaum), in print by 1799 to other words, public domain; the notes from the example in the English Wikipedia, the first strain written out twice at the start; the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

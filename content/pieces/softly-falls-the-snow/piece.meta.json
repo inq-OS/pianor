@@ -1,0 +1,64 @@
+{
+  "id": "softly-falls-the-snow",
+  "title": "Softly Falls the Snow",
+  "titles": {
+    "et": "Tasa langeb lumi"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Snow",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "The forest",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "More snow",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Christmas comes soon",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "christmas",
+    "g-major",
+    "six-eight",
+    "eighths",
+    "sixteenths",
+    "dotted-eighth",
+    "accidentals",
+    "broken-chords",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "German carol (Leise rieselt der Schnee), words by Eduard Ebel (1839-1905), 1895, the tune credited to him or called a folk tune, public domain; the notes from the example in the English Wikipedia; the second round, the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

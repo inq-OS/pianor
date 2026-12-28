@@ -224,8 +224,10 @@ export interface NoteGlyph {
 }
 
 export interface RestGlyph {
-  /** Index into `chart.rests`. */
+  /** Index into `chart.rests`; two glyphs share one where a rest is cut at a double bar line inside its bar (core_09.AC115). */
   index: number;
+  /** Where the drawn rest starts, which for the later part of a cut rest is not the chart rest's own start. */
+  tick: number;
   system: number;
   staff: number;
   bar: number;

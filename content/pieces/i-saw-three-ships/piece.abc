@@ -1,0 +1,19 @@
+X:393
+T:I Saw Three Ships
+M:6/8
+L:1/8
+Q:3/8=92
+K:G
+% Three ships come sailing in: first the left hand rings slow bells, then it rocks like the waves.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!mf!!1!D | !2!G2GA2B | !5!d2!3!BA2c | B2GG2!5!B | A2F!1!D2!1!D |
+!2!G2GA2B | !5!d2!3!BA2c | B2GGA!4!B | A3G2!p!!1!D |
+!2!G2GA2B | !5!d2!3!BA2c | B2GG2!5!B | A2F!1!D2!1!D |
+!f!!2!G2GA2B | !5!d2!3!BA2c | B2GGA!4!B | A3G2 |]
+V:LH
+z | !2!G,3!5!D,3 | !1!B,3!5!D,3 | !2!G,3!4!E,3 | !5!D,3D,2z |
+!2!G,3!5!D,3 | !1!B,3!5!D,3 | !3!E,3!1!G,3 | !4!D,3!1!G,2z |
+!3!G,2!1!B,!5!D,2!3!F, | !1!B,2!3!G,!5!D,2!3!F, | !2!G,2!1!B,!4!E,2!2!G, | !3!F,2!1!A,!5!D,2z |
+!3!G,2!1!B,!5!D,2!3!F, | !1!B,2!3!G,!5!D,2!3!F, | !2!G,2!1!B,!4!E,2!2!G, | !4!D,3!1!G,2 |]

@@ -1,0 +1,61 @@
+{
+  "id": "i-saw-three-ships",
+  "title": "I Saw Three Ships",
+  "titles": {
+    "et": "Kolm laeva"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Three ships",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "On Christmas Day",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "On the waves",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "In the morning",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "christmas",
+    "g-major",
+    "six-eight",
+    "eighths",
+    "pick-up",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "English carol, in print since the 17th century, the tune traditional, public domain; the soprano line of the example in the English Wikipedia; the key, the second round, the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

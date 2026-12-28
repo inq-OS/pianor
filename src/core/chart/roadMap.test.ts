@@ -157,6 +157,104 @@ describe('the signs of the road (core_09.AC91, AC92)', () => {
   });
 });
 
+describe('a sign of the road inside a bar, before the pick-up of the next part (core_09.AC115)', () => {
+  const minuet = 'G | C4 | D3 !fine! E | F4 | G3 !D.C.alfine! |]';
+
+  it('core_09.AC115 goes back to the pick-up from the last bar and ends at the Fine inside its bar', () => {
+    const chart = chartOf(minuet), play = unrollRepeats(chart);
+    expect(chart.roadMap).toEqual([{ sign: 'fine', bar: 2, upbeat: 480 }, { sign: 'D.C. al Fine', bar: 4 }]);
+    expect(play.chart.notes.map((n) => [n.midi, n.tick])).toEqual([[67, 0], [60, 480], [62, 2400], [64, 3840], [65, 4320], [67, 6240], [67, 7680], [60, 8160], [62, 10080]]);
+    expect(play.chart.notes.map((n) => n.bar)).toEqual([0, 1, 2, 2, 3, 4, 5, 6, 7]);
+    // nothing sounds after the Fine: the bar ends there
+    expect(play.chart.bars.at(-1)).toEqual({ index: 7, startTick: 10080, endTick: 11520 });
+    expect(writtenTick(play, 7680 + 480)).toBe(480);
+  });
+
+  it('core_09.AC115 a D.S. goes back to a segno before the pick-up of its part', () => {
+    const { chart } = unrollRepeats(chartOf('G | C4 | D3 !segno! E | F3 !fine! A | G3 !D.S.alfine! |]'));
+    expect(chart.notes.map((n) => n.midi)).toEqual([67, 60, 62, 64, 65, 69, 67, 64, 65]);
+    // the short last bar and the pick-up after the jump make one whole bar
+    expect(chart.notes[7]!.tick - chart.notes[6]!.tick).toBe(1440);
+  });
+
+  it('core_09.AC115 leaves for the coda from inside a bar, in the tempo it left in', () => {
+    const { chart } = unrollRepeats(chartOf('G | C3 !dacoda! D | "^rit."E3 !D.C.alcoda! !coda! F | A3 |]'));
+    expect(chart.notes.map((n) => n.midi)).toEqual([67, 60, 62, 64, 67, 60, 65, 69]);
+    expect(bpmAt(chart.tempoMap, chart.notes[6]!.tick)).toBe(100);
+  });
+
+  it('core_09.AC115 plays each repeat once after the jump, and a rest under the sign ends with it', () => {
+    const both = made(compile(`${head}V:RH clef=treble\nG |: C4 | D3 !fine! E | F4 :| G3 !D.C.alfine! |]\nV:LH clef=bass\nz |: C,4 | z4 | F,4 :| G,3 |]\n`, ['RH', 'LH']));
+    const { chart } = unrollRepeats(both);
+    expect(chart.notes.filter((n) => n.track === chart.tracks[0]!.id).map((n) => n.midi)).toEqual([67, 60, 62, 64, 65, 60, 62, 64, 65, 67, 67, 60, 62]);
+    const last = chart.rests.at(-1)!, end = chart.bars.at(-1)!.endTick;
+    expect([last.dur, last.tick + last.dur]).toEqual([1440, end]);
+  });
+
+  it.each([
+    ['C4 | D3 !fine! E | F4 !D.C.alfine! |]', 'right before the bar line'],
+    ['G | C4 | D2 !fine! E2 | F4 | G3 !D.C.alfine! |]', 'right before the bar line'],
+    ['G | C4 | D3 !segno! E | F4 !D.S.alcoda! !dacoda! | !coda! G3 |]', 'must stand after the signs'],
+    ['G | C4 !dacoda! | D3 !D.C.alcoda! !coda! E | G3 |]', 'make no whole bar'],
+  ])('core_09.AC115 refuses %s', (body, why) => {
+    expect(errorsOf(body)).toContain(why);
+  });
+
+  it('core_09.AC115 refuses a note of the other hand that sounds over the sign', () => {
+    const { diagnostics } = compile(`${head}V:RH clef=treble\nG | C4 | D3 !fine! E | F4 | G3 !D.C.alfine! |]\nV:LH clef=bass\nz | C,4 | D,4 | F,4 | G,3 |]\n`, ['RH', 'LH']);
+    expect(diagnostics.map((d) => d.message).join()).toContain('a note sounds over a sign inside a bar');
+  });
+
+  it('core_09.AC115 draws a double bar line before the next part\'s pick-up, clear of the notes, with Fine over it', () => {
+    for (const body of [minuet, minuet.replace('E |', '^E |'), minuet.replace('E |', '{F}E |')]) {
+      for (const width of [1920, 900]) {
+        const layout = staffOf(chartOf(body), { viewport: { width, height: 720 } }), S = layout.staffSpace, bar = layout.bars[2]!;
+        const inside = layout.barlines.filter((b) => b.kind === 'double');
+        expect(inside).toHaveLength(1);
+        const [before, after] = [layout.notes.find((n) => n.index === 2)!, layout.notes.find((n) => n.index === 3)!], { x } = inside[0]!;
+        expect(x - before.x).toBeGreaterThan(1.2 * S);
+        expect(after.x - x).toBeGreaterThan(1 * S);
+        expect(x).toBeLessThan(bar.x + bar.width);
+        const fine = layout.road!.find((w) => w.sign === 'fine')!;
+        expect(Math.abs(fine.x + fine.width - x)).toBeLessThan(0.1 * S);
+      }
+    }
+  });
+
+  it('core_09.AC115 cuts a rest of a whole bar at the double bar line, so the line stands clear of it', () => {
+    const cases = [['G2 | C4 | D2 !fine! E2 | F4 | G2 !D.C.alfine! |]', 'z2 | C,4 | z4 | F,4 | G,2 |]', 2], ['G | C4 | D3 !fine! E | F4 | G3 !D.C.alfine! |]', 'z | C,4 | z4 | F,4 | G,3 |]', 2]] as const;
+    for (const [rh, lh, parts] of cases) {
+      const layout = staffOf(made(compile(`${head}V:RH clef=treble\n${rh}\nV:LH clef=bass\n${lh}\n`, ['RH', 'LH']))), S = layout.staffSpace;
+      const line = layout.barlines.find((b) => b.kind === 'double')!, rests = layout.rests.filter((r) => r.bar === 2);
+      expect(rests).toHaveLength(parts);
+      expect(rests.map((r) => r.x < line.x)).toEqual([true, false]);
+      for (const r of rests) expect(Math.abs(r.x - line.x)).toBeGreaterThan(S);
+    }
+  });
+
+  it('core_09.AC115 keeps the name of a note clear of the part of a cut rest under it', () => {
+    const cut = staffOf(chartOf('G | C4 | D3 !fine! C & z4 | F4 | G3 !D.C.alfine! |]')), apart = staffOf(chartOf('G | C4 | D3 !fine! C & z3 z | F4 | G3 !D.C.alfine! |]'));
+    expect(cut.rests.map((r) => r.tick)).toEqual(apart.rests.map((r) => r.tick));
+    expect(cut.notes.map((n) => n.labelY)).toEqual(apart.notes.map((n) => n.labelY));
+  });
+
+  it('core_09.AC115 a D.C. that ends its part inside a bar stands before the coda that starts there', () => {
+    const chart = chartOf('G | C3 !dacoda! D | E3 !D.C.alcoda! !coda! F | A3 |]'), written = chartToAbc(chart);
+    expect(chart.roadMap!.map((s) => s.sign)).toEqual(['toCoda', 'D.C. al Coda', 'coda']);
+    expect(written.ok && written.abc).toMatch(/!D\.C\.alcoda!!coda!/);
+    const [, jump, coda] = staffOf(chart).road!;
+    expect(jump!.x + jump!.width).toBeLessThan(coda!.x);
+  });
+
+  it('core_09.AC115 written back as ABC the sign comes back at its place, before a note or a rest', () => {
+    for (const body of [minuet, 'G | C4 | D3 !fine! z | F4 | G3 !D.C.alfine! |]', 'G | C4 | z3 !segno! z | F3 !fine! z | G3 !D.S.alfine! |]']) {
+      const chart = chartOf(body), written = chartToAbc(chart);
+      if (!written.ok) throw new Error(written.reason);
+      expect(made(compile(written.abc)).roadMap).toEqual(chart.roadMap);
+    }
+  });
+});
+
 describe('the signs of the road in a MusicXML score (core_09.AC91)', () => {
   const words = (text: string, more = '') => `<direction><direction-type><words>${text}</words></direction-type>${more}</direction>`;
   const drawn = (sign: string, more = '') => `<direction><direction-type><${sign}/></direction-type>${more}</direction>`;
@@ -191,14 +289,32 @@ describe('the signs of the road in a MusicXML score (core_09.AC91)', () => {
     expect(warnings).not.toContain(lost);
   });
 
-  it('leaves the signs out of a score whose endings it cannot keep, or with a Fine before the next part\'s pick-up', () => {
+  it('leaves the signs out of a score whose endings it cannot keep', () => {
     const endings = read(bar(''), bar('<barline location="left"><ending number="1, 2" type="start"/></barline>', '<barline location="right"><ending number="1, 2" type="stop"/><repeat direction="backward"/></barline>'), bar('', words('Fine')), bar('', words('D.C. al Fine')));
-    const half = note.replace('>4</duration>', '>3</duration>').replace('whole', 'half'), quarter = note.replace('>4</duration>', '>1</duration>').replace('whole', 'quarter');
-    const inside = read(quarter, bar(''), `${half}${words('Fine', '<sound fine="yes"/>')}${quarter}`, bar('', words('D.C. al Fine')));
-    for (const result of [endings, inside]) {
-      expect(result.chart).not.toHaveProperty('roadMap');
-      expect(result.warnings).toContain(lost);
-    }
+    expect(endings.chart).not.toHaveProperty('roadMap');
+    expect(endings.warnings).toContain(lost);
+  });
+
+  it('core_09.AC115 leaves the signs out, not the score, where a note is held over a Fine inside its bar', () => {
+    const part = (duration: number, type: string) => note.replace('>4</duration>', `>${duration}</duration>`).replace('whole', type);
+    const held = `${part(2, 'half')}${part(1, 'quarter')}${words('Fine')}${part(1, 'quarter')}<backup><duration>4</duration></backup>${note.replace('<voice>1', '<voice>2').replace('>4</octave>', '>3</octave>')}`;
+    const { chart, warnings } = read(part(1, 'quarter'), bar(''), held, `${part(2, 'half')}${part(1, 'quarter')}${words('D.C. al Fine')}`);
+    expect(chart).not.toHaveProperty('roadMap');
+    expect(warnings).toContain(lost);
+  });
+
+  it('core_09.AC115 gives a segno late in its bar to the next bar line where the road needs it there', () => {
+    const part = (duration: number, type: string) => note.replace('>4</duration>', `>${duration}</duration>`).replace('whole', type);
+    const late = `${part(2, 'half')}${part(1, 'quarter')}${drawn('segno')}${part(1, 'quarter')}`;
+    const { chart } = read(part(1, 'quarter'), late, bar('', words('To Coda')), bar('', words('D.S. al Coda')), `${drawn('coda')}${part(2, 'half')}${part(1, 'quarter')}`);
+    expect(chart.roadMap).toEqual([{ sign: 'segno', bar: 2 }, { sign: 'toCoda', bar: 2 }, { sign: 'D.S. al Coda', bar: 3 }, { sign: 'coda', bar: 4 }]);
+  });
+
+  it('core_09.AC115 keeps a Fine before the next part\'s pick-up inside its bar', () => {
+    const part = (duration: number, type: string) => note.replace('>4</duration>', `>${duration}</duration>`).replace('whole', type);
+    const { chart, warnings } = read(part(1, 'quarter'), bar(''), `${part(2, 'half')}${part(1, 'quarter')}${words('Fine', '<sound fine="yes"/>')}${part(1, 'quarter')}`, `${part(2, 'half')}${part(1, 'quarter')}${words('D.C. al Fine')}`);
+    expect(chart.roadMap).toEqual([{ sign: 'fine', bar: 2, upbeat: 480 }, { sign: 'D.C. al Fine', bar: 3 }]);
+    expect(warnings).not.toContain(lost);
   });
 
   it('leaves out signs that make no road, with a warning, and the piece maker says that it leaves them out', () => {
