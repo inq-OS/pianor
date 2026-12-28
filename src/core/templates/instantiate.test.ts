@@ -763,11 +763,12 @@ describe('the hands ladder in the made pairs (core_21 rule 28)', () => {
     });
 
     it('core_21.AC42 a tune the left hand cannot follow costs no two-hand pair', () => {
-      const { pairs } = poolFor({ ladder: 'intervals', level: 7, levels: { ...own, hands: 6 }, count: 150, seed: 'share' }, withHands);
-      expect(pairs).toHaveLength(150);
+      // three draws of 150: one draw's share moves by four pairs either way (41 to 53 over eight seeds) whenever a book's bar is mended
+      const pairs = ['share', 'a', 'b'].flatMap((seed) => poolFor({ ladder: 'intervals', level: 7, levels: { ...own, hands: 6 }, count: 150, seed }, withHands).pairs);
+      expect(pairs).toHaveLength(3 * 150);
       const both = pairs.filter((p) => p.derivation.texture !== null);
-      expect(both.length).toBeGreaterThan(44); // a third is asked; with the choice made anew at every draw: 32
-      expect(both.filter((p) => p.derivation.texture === 'moving-bass' || p.derivation.texture === 'broken-chord').length).toBeGreaterThan(33); // where such a tune is not drawn again: 23
+      expect(both.length).toBeGreaterThan(3 * 44); // a third is asked; with the choice made anew at every draw: 32 of each 150
+      expect(both.filter((p) => p.derivation.texture === 'moving-bass' || p.derivation.texture === 'broken-chord').length).toBeGreaterThan(3 * 33); // where such a tune is not drawn again: 23
     }, 60_000);
   });
 

@@ -41,6 +41,15 @@ describe('the printed repeats of a book number (ft_1_59 rule 2)', () => {
     expect(r.chart.notes.every((n) => n.tick >= r.chart.bars[n.bar]!.startTick && n.tick < r.chart.bars[n.bar]!.endTick)).toBe(true);
   });
 
+  it('ft_1_59.AC7 puts the signs where the bar of a number is already cut at them, a pick-up on each side of it', () => {
+    const whole = chart('G | C4 | D3 A | E4 | F3 |'), at = whole.bars[2]!.endTick - 480;
+    const bars = whole.bars.flatMap((b, i) => (i === 2 ? [{ ...b, endTick: at }, { ...b, startTick: at }] : [b])).map((b, index) => ({ ...b, index }));
+    const notes = whole.notes.map((n) => ({ ...n, bar: n.tick >= at ? n.bar + 1 : n.bar }));
+    const cut = done(withPrintedRepeats({ ...whole, bars, notes }, '0-2,2-4'));
+    expect(heard(cut)).toBe('GCDGCDAEFAEF');
+    expect(cut.chart.bars.map((b) => (b.endTick - b.startTick) / 480)).toEqual([1, 4, 3, 1, 4, 3]);
+  });
+
   it('ft_1_59.AC7 cuts a rest that lies over a sign inside a bar, and refuses a note that does', () => {
     const rest = withPrintedRepeats(chart('G | C4 | D2 z2 | E4 | F3 |'), '0-2,2-4');
     expect(heard(rest)).toBe('GCDGCDEFEF');

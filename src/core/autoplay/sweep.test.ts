@@ -68,6 +68,11 @@ describe('the sweep (ft_1_57 rule 9)', () => {
     expect(strays.findings.some((f) => f.kind === 'stray' && f.grades.includes(1))).toBe(true);
   });
 
+  it('ft_1_57.AC8 plays on after a fermata when the player let its next note slip, as the clock waits there for a key (core_09.AC113)', () => {
+    const held = littleSteps.map(({ id, chart }) => ({ id, chart: { ...chart, notes: chart.notes.map((n, i) => (i % 4 === 1 ? { ...n, articulations: ['fermata' as const] } : n)) } }));
+    expect(sweep(held, { runs: 20, seed: 1, modes: ['tempo'] }).findings.filter((f) => f.kind === 'stall')).toEqual([]);
+  });
+
   it('ft_1_57.AC8 flags XP that does not rise with the grade; a pass graded 0 earns none and one graded above 0 earns some', () => {
     // rules that grade every finished pass as if no note was right: every grade earns the same nothing
     const graceless = (chart: Chart, transport: Transport | null): PlayMode => {
@@ -104,15 +109,33 @@ describe('the sweep (ft_1_57 rule 9)', () => {
     }
   }, 120_000);
 
-  it('ft_1_57.AC8 sweeps every one- and two-bar A to B section of today\'s pieces as practice slices it, with nothing to report', () => {
+  // every section of the catalogue is work that grows with each piece, so it is swept in parts, each with its own time
+  // limit, and merged: the same runs as one sweep (AC15 below)
+  describe('ft_1_57.AC8 every one- and two-bar A to B section of today\'s pieces, as practice slices it', () => {
+    const PARTS = 6;
     const { pieces: sections, refused } = sectionsOf(pieces);
-    expect(refused).toEqual([]);
-    const first = pieces[0]!;
-    expect(sections.filter((p) => p.id.startsWith(`${first.id} bars `)).length).toBeGreaterThanOrEqual(first.chart.bars.length);
-    // the preset and one drawn player each; the per-piece order check is off (a bar is too short), the order over all sections stays on
-    const report = sweep(sections, { runs: 2, seed: 3, order: false });
-    expect(report.findings).toEqual([]);
-  }, 120_000);
+    const reports: ReturnType<typeof sweep>[] = [];
+
+    it('has every bar of a piece and refuses none', () => {
+      expect(refused).toEqual([]);
+      const first = pieces[0]!;
+      expect(sections.filter((p) => p.id.startsWith(`${first.id} bars `)).length).toBeGreaterThanOrEqual(first.chart.bars.length);
+    });
+
+    it.each(Array.from({ length: PARTS }, (_, part) => part))('part %i of the sections has nothing to report', (part) => {
+      // the preset and one drawn player each; the per-piece order check is off (a bar is too short), the order over all sections is judged below
+      const report = sweep(sections.filter((_, i) => i % PARTS === part), { runs: 2, seed: 3, order: false });
+      reports.push(report);
+      expect(report.findings.filter((f) => f.piece !== '*')).toEqual([]);
+    }, 120_000);
+
+    it('keeps the order of the grades over all sections', () => {
+      expect(reports).toHaveLength(PARTS);
+      const whole = mergeSweeps(reports);
+      expect(whole.findings).toEqual([]);
+      expect(whole.runs).toBe(sections.length * 5 * 2 * 2);
+    });
+  });
 
   it('gives every piece, mode, grade and run its own seeds, so one player\'s slips never repeat across the pieces', () => {
     const seen = new Set<number>();

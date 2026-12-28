@@ -14,12 +14,15 @@ import { corpusLevels, listCorpus, readCorpusPiece } from './corpus';
  */
 interface PrintedBar { number: number; part?: number; bar: number; hand: 'RH' | 'LH'; fingers?: true; printed: string }
 
-/** The books compared with their print, each with how many numbers it has and which of them are in minor. */
-const BOOKS = [{ book: 'czerny-op599', title: 'Czerny Op. 599', numbers: 100, minor: [] }, { book: 'gurlitt-op82', title: 'Gurlitt Op. 82', numbers: 100, minor: [33, 35, 37, 43, 52, 54, 57, 59, 65, 67, 74, 80, 85, 99, 100] }];
+/** The books compared with their print, each with how many numbers it has, which of them the corpus does not hold yet and which are in minor. */
+const BOOKS: { book: string; title: string; numbers: number; missing?: number[]; minor: number[] }[] = [{ book: 'czerny-op599', title: 'Czerny Op. 599', numbers: 100, minor: [] }, { book: 'gurlitt-op82', title: 'Gurlitt Op. 82', numbers: 100, minor: [33, 35, 37, 43, 52, 54, 57, 59, 65, 67, 74, 80, 85, 99, 100] }, {
+  book: 'beyer-op101', title: 'Beyer Op. 101', numbers: 109, minor: [41, 42, 43, 91],
+  missing: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 60, 62, 65, 69, 70, 71, 74, 78, 80, 81, 83, 86, 87, 88, 89, 90, 92, 93, 94, 98, 100, 105, 107, 108, 109],
+}];
 
 /** The quarter-note tempo of a printed tempo word (core_08 rule 19), and the one of a number with no word. */
 const WORD_TEMPOS: Readonly<Record<string, number>> = {
-  Adagio: 60, Andante: 72, Andantino: 80, Moderato: 88, 'Con moto': 92, Allegretto: 100, 'Allegro moderato': 108, Allegro: 120, Vivace: 138, Presto: 160,
+  Adagio: 60, Andante: 72, Andantino: 80, Moderato: 88, Comodo: 88, 'Con moto': 92, Allegretto: 100, 'Allegro moderato': 108, Allegro: 120, Vivace: 138, Presto: 160,
 };
 const NO_WORD = 80;
 /** No number asks one hand for more notes a second than this: its tempo is brought down to it. */
@@ -53,7 +56,7 @@ function written(chart: Chart, bar: number, hand: string, fingers = false): stri
   return ticks.map((tick) => notes.filter((n) => n.tick === tick).sort((a, b) => a.midi - b.midi || a.dur - b.dur).map(name).join('+')).join(' ');
 }
 
-describe.each(BOOKS)('$title beside its print (core_08.AC44)', ({ book, numbers, minor }) => {
+describe.each(BOOKS)('$title beside its print (core_08.AC44)', ({ book, numbers, missing = [], minor }) => {
   const pieces = readBook(book);
   const printed = JSON.parse(readFileSync(join(import.meta.dirname, `books/${book}.printed.json`), 'utf8')) as PrintedBar[];
 
@@ -67,7 +70,7 @@ describe.each(BOOKS)('$title beside its print (core_08.AC44)', ({ book, numbers,
   });
 
   it('core_08.AC44 has every number marked as compared with the print, each at the tempo of its printed word', () => {
-    expect([...new Set(pieces.map((p) => p.number))].sort((a, b) => a - b)).toEqual(Array.from({ length: numbers }, (_, i) => i + 1));
+    expect([...new Set(pieces.map((p) => p.number))].sort((a, b) => a - b)).toEqual(Array.from({ length: numbers }, (_, i) => i + 1).filter((n) => !missing.includes(n)));
     expect(pieces.filter((p) => !p.tags.includes('print-checked')).map((p) => p.folder)).toEqual([]);
     const tempo = (word: string | undefined) => (word === undefined ? NO_WORD : (WORD_TEMPOS[word] ?? WORD_TEMPOS[word.split(' ')[0]!]));
     const off = pieces.filter((p) => Math.abs(p.chart.tempoMap[0]!.bpm - Math.min(tempo(p.word)!, fastestTempo(p.chart))) > 1);
