@@ -134,7 +134,7 @@ describe('chart graces (core_09.AC31)', () => {
     ['a grace whose tick is not a note start', (c) => { c.graces = [grace(c, { tick: 100 })]; }, /note start/],
     ['a grace on a track that has no note there', (c) => { c.graces = [grace(c, { track: 'nope' })]; }, /note start/],
     ['two graces of one pitch in a row (core_09.AC60)', (c) => { c.graces = [grace(c), grace(c, { slash: false })]; }, /in a row/],
-    ['a grace group of five (core_09.AC60)', (c) => { c.graces = [64, 62, 64, 62, 64].map((m) => grace(c, { pitch: pitchOf(m) })); }, /at most 4/],
+    ['a grace group of seven (core_09.AC60)', (c) => { c.graces = [64, 62, 64, 62, 64, 62, 64].map((m) => grace(c, { pitch: pitchOf(m) })); }, /at most 6/],
     ['a grace with the main note pitch', (c) => { c.graces = [grace(c, { pitch: { midi: 60, spelling: { step: 'C', alter: 0, octave: 4 } } })]; }, /same pitch/],
     ['a grace midi that disagrees with its spelling', (c) => { c.graces = [grace(c, { pitch: { midi: 70, spelling: { step: 'D', alter: 0, octave: 4 } } })]; }, /midi does not match/],
   ];
