@@ -5,6 +5,7 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import type { Chart, LevelDefinition, PieceMeta } from '../../src/core/chart/index.ts';
 import { difficultyOf } from '../../src/core/difficulty/index.ts';
 import { fitToKeyboard } from '../../src/core/import/keyboardFit.ts';
 import { withPrintedFine, withPrintedRepeats, type PrintedRepeats } from '../../src/core/import/printedRepeats.ts';
