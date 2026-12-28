@@ -27,7 +27,10 @@ import { closed, dryOn, gull, lapped, mirrored, outline, paintSea, seaUnder, sha
  * (`pierBelow.ts`): her head, arms, hands and pan come from the same models, seen by another eye.
  */
 
-const { w: W, h: H } = BESIDE, ALL = [0, 0, W, H] as const;
+const { w: WIDE, h: H } = BESIDE;
+/** She and her boulder are carved in a block a little wider than the picture and set `BACK` columns further left in it, so that she can reach out with straight arms and all of the pan is still seen. */
+export const BACK = 24;
+const W = WIDE + BACK, CARVED = { ...BESIDE, w: W }, ALL = [0, 0, W, H] as const;
 type Put = (x: number, y: number, colour: number) => void;
 
 // ---- her
@@ -42,7 +45,7 @@ function arm(b: Block, wrist: V3, elbow: V3, shoulder: V3, lift: number, full = 
 
 /** The loose sleeve hangs from her raised upper arm and ends open before the elbow; the first points are its opening. */
 const NEAR_SLEEVE: readonly Point[] = [[366, 336], [374, 348], [378, 366], [378, 388], [375, 408], [369, 424], [360, 436], [348, 434], [334, 427], [318, 421], [302, 417], [288, 412], [277, 402], [271, 388], [271, 372], [277, 358], [290, 349], [310, 344], [332, 340], [350, 337]];
-const FAR_SLEEVE: readonly Point[] = [[412, 386], [420, 396], [424, 414], [423, 434], [418, 452], [410, 464], [401, 466], [392, 456], [384, 440], [376, 424], [370, 406], [376, 392], [394, 386]];
+const FAR_SLEEVE: readonly Point[] = [[412, 379], [420, 396], [424, 414], [423, 434], [418, 452], [410, 464], [401, 466], [392, 456], [384, 440], [376, 424], [370, 406], [374, 386], [394, 376]];
 const BODICE: readonly Point[] = [[272, 392], [288, 384], [302, 378], [322, 388], [342, 400], [358, 402], [371, 392], [382, 396], [394, 410], [402, 427], [403, 442], [398, 460], [391, 478], [386, 496], [385, 512], [364, 506], [342, 504], [320, 506], [304, 511], [291, 518], [291, 500], [286, 478], [278, 454], [271, 428]];
 const ROBE: readonly Point[] = [[290, 518], [308, 510], [330, 505], [352, 503], [374, 505], [385, 510], [391, 550], [393, 600], [391, 660], [394, 730], [412, 790], [428, 836], [206, 836], [204, 780], [210, 720], [226, 660], [250, 600], [274, 552]];
 /** How deep each fold is cut, from her back to her front: a few troughs, the rest faint. */
@@ -111,19 +114,19 @@ function handShade(b: Block, hands: readonly number[], iron: number): void {
 
 /** Her fire pan stands on a turned stem, as a chalice: she holds it out before her with both hands, one over the other on the stem's two slim places, the pan well above her head. */
 export const CUP: Chalice = {
-  at: her(0.35, 0, 3.82), bowl: 13.8, rim: 14.75, wide: 2.3, vase: [13.12, 13.7], cuts: [10.42, 10.8, 11.01, 11.79, 12.11, 12.87, 13.06, 13.74],
+  at: her(0.35, 0, 4.2), bowl: 13.8, rim: 14.75, wide: 2.3, vase: [13.12, 13.7], cuts: [10.42, 10.8, 11.01, 11.79, 12.11, 12.87, 13.06, 13.74], grip: [[11, 11.8], [12.05, 12.92]],
   stem: [[0.95, 10.2], [1, 10.28], [0.9, 10.4], [0.5, 10.6], [0.34, 10.8], [0.42, 10.9], [0.27, 11.02], [0.27, 11.75], [0.44, 11.9], [0.44, 12], [0.27, 12.14], [0.27, 12.85], [0.42, 12.95], [0.3, 13.06], [0.62, 13.36], [0.66, 13.55], [0.45, 13.8]],
 };
 
 function carved(): Carved {
   const b = blockAt(0, 0, W, H);
   // the far forearm comes up behind the foot; the fingers of both hands lie over the stem
-  const far = arm(b, [2.70, 11.23, 2.72], her(1.43, 10, 1.95), her(1.05, 10.5, 0), -0.06, 1.1), cup = chalice(b, BESIDE, CUP), skin = new Set([far]), clothes = new Set<number>();
+  const far = arm(b, [2.80, 11.29, 2.99], her(1.35, 10.29, 2.02), her(1.05, 10.5, 0), -0.06, 1.1), cup = chalice(b, CARVED, CUP), skin = new Set([far]), clothes = new Set<number>();
   hand(b, FAR_HAND.rows, FAR_HAND.x, FAR_HAND.y, far);
   const beyond = ++b.parts;
   clothes.add(beyond);
   cloth(b, FAR_SLEEVE, [{ at: [[390, 388], [398, 412], [406, 434], [412, 454]], deep: 1.4 }, { at: [[404, 387], [412, 406], [417, 424], [419, 440]], deep: 0.8 }, { at: [[378, 396], [384, 420], [392, 440], [403, 460]], deep: 1.1 }], 0.5, b.parts, { hem: 7 });
-  const near = arm(b, [1.46, 12.13, 2.52], her(-0.5, 10.33, 2), her(-1, 10.45, 0), 0.02);
+  const near = arm(b, [1.72, 12.25, 2.78], her(-0.4, 10.77, 1.93), her(-1, 10.45, 0), 0.02);
   hand(b, NEAR_HAND.rows, NEAR_HAND.x, NEAR_HAND.y, near);
   // her head stands before the far arm, her near arm before her head
   const arms = b.part.slice(), tones = b.tone.slice(), { throat, face } = headAside(b);
@@ -146,7 +149,7 @@ function carved(): Carved {
   handShade(b, [near, far], cup);
   chiselled(b, { skin, cloth: clothes, face: { part: 0, planes: [] }, asCut: face }, 1, MARKS);
   buckle(b, 377, 506, 23, 0.5);
-  return rooted(b, { slabs: SLABS, from: [320, 700], floor: () => H, folds: 24, ledge: { rim: LEDGE, cracks: CRACKS } }, RIM, BESIDE);
+  return rooted(b, { slabs: SLABS, from: [320, 700], floor: () => H, folds: 24, ledge: { rim: LEDGE, cracks: CRACKS } }, RIM, CARVED);
 }
 
 // ---- the picture
@@ -164,12 +167,12 @@ const CLOUDS: readonly SkyCloud[] = [
 
 /** Paints the look at her side from the ledge up to the pan. */
 export function paintPierBeside(phase: SkyPhase = 'day'): Bitmap {
-  const { horizon, view } = BESIDE, stage = new Stage(W, H, view), pic = new Uint8Array(W * H), { tris } = buildPier(), shaded = shadeOf([...tris, ...statueShape().tris]);
+  const { horizon, view } = BESIDE, stage = new Stage(WIDE, H, view), pic = new Uint8Array(WIDE * H), { tris } = buildPier(), shaded = shadeOf([...tris, ...statueShape().tris]);
   stage.lay(tris, openArch);
   closed(stage, horizon);
-  const put: Put = (x, y, c) => { const px = Math.round(x), py = Math.round(y); if (px >= 0 && py >= 0 && px < W && py < H) pic[py * W + px] = c; };
-  const brush = brushOn({ width: W, height: H, pixels: pic }, SHARED, phase, -0.7), dry = dryOn(stage), water = seaUnder(stage, horizon), frame = { w: W, h: H, horizon };
-  closeSky(put, CLOUDS, W, horizon);
+  const put: Put = (x, y, c) => { const px = Math.round(x), py = Math.round(y); if (px >= 0 && py >= 0 && px < WIDE && py < H) pic[py * WIDE + px] = c; };
+  const brush = brushOn({ width: WIDE, height: H, pixels: pic }, SHARED, phase, -0.7), dry = dryOn(stage), water = seaUnder(stage, horizon), frame = { w: WIDE, h: H, horizon };
+  closeSky(put, CLOUDS, WIDE, horizon);
   paintSea(brush, pic, water, { ...frame, glint: 520, stands: [], trough: phase === 'day' ? F.deep : F.sea.slice(0, 2) });
   mirrored(pic, tris, view, water, shaded, frame);
   sunken(pic, stage);
@@ -177,10 +180,10 @@ export function paintPierBeside(phase: SkyPhase = 'day'): Bitmap {
   outline(stage, pic, dry);
   lapped(stage, pic, dry, water, horizon);
   for (const [x, y, size] of [[118, 120, 12], [152, 142, 8], [606, 316, 9]] as const) gull(put, x, y, size);
-  layCarved(put, carved(), BESIDE, H - 2);
-  const rough = (x: number, y: number): boolean => y > 690 + 60 * noise2(x / 9, y / 16, 343) + (x > 230 && x < 420 ? 60 : 0), skin = (x: number, y: number): boolean => y < 262 || (x > 300 && y < 400);
-  grain(pic, W, [F.crag], { seed: 9, strength: 0.18, keep: (i) => !rough(i % W, Math.floor(i / W)) });
-  grain(pic, W, [F.crag], { seed: 11, strength: 0.05, keep: (i) => rough(i % W, Math.floor(i / W)) || skin(i % W, Math.floor(i / W)) });
-  grain(pic, W, [F.iron, F.rust], { seed: 13, strength: 0.14 });
-  return { width: W, height: H, pixels: pic };
+  layCarved((x, y, c) => put(x - BACK, y, c), carved(), CARVED, H - 2);
+  const rough = (x: number, y: number): boolean => y > 690 + 60 * noise2(x / 9, y / 16, 343) + (x > 230 - BACK && x < 420 - BACK ? 60 : 0), skin = (x: number, y: number): boolean => y < 262 || (x > 300 - BACK && y < 400);
+  grain(pic, WIDE, [F.crag], { seed: 9, strength: 0.18, keep: (i) => !rough(i % WIDE, Math.floor(i / WIDE)) });
+  grain(pic, WIDE, [F.crag], { seed: 11, strength: 0.05, keep: (i) => rough(i % WIDE, Math.floor(i / WIDE)) || skin(i % WIDE, Math.floor(i / WIDE)) });
+  grain(pic, WIDE, [F.iron, F.rust], { seed: 13, strength: 0.14 });
+  return { width: WIDE, height: H, pixels: pic };
 }

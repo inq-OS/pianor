@@ -4,6 +4,7 @@ import { Build, dot, norm, Stage, type V3 } from '../paint/stage.ts';
 import { set, type Block } from './carving.ts';
 import { BOWL, bowlAt } from './pierBelowHer.ts';
 import { fromHer, type Look } from './pierSculpt.ts';
+import { LEAF, vine } from './pierVine.ts';
 import { lathe, type Flat } from './plazaBuild.ts';
 
 /** The pan from below: hammered iron in plates round a boss, two rings of rivets, rust that ran down to its lowest place. */
@@ -26,9 +27,10 @@ export function pan(b: Block, look: Look): void {
   }
 }
 
-/** The pan on a stem, as a chalice: where it stands, the outline of foot and stem from below (how thick, how high), the lines cut round it, where it swells into a fluted vase, and the pan: how high its lowest place and its edge are, how wide it is. */
-export interface Chalice { at: V3; stem: readonly Flat[]; cuts: readonly number[]; vase: readonly [number, number]; bowl: number; rim: number; wide: number }
-function outlined({ stem, bowl, rim, wide }: Chalice): Flat[] {
+/** The pan on a stem, as a chalice: where it stands, the outline of foot and stem from below (how thick, how high), the lines cut round it, where it swells into a fluted vase, the pan: how high its lowest place and its edge are, how wide it is; and between which heights her hands hold it. */
+export interface Chalice { at: V3; stem: readonly Flat[]; cuts: readonly number[]; vase: readonly [number, number]; bowl: number; rim: number; wide: number; grip: readonly (readonly [number, number])[] }
+/** The chalice's outline from the middle of its foot up to its edge. */
+export function outlined({ stem, bowl, rim, wide }: Chalice): Flat[] {
   const prof: Flat[] = [[0, stem[0]![1]], stem[0]!], neck = stem.at(-1)![0];
   for (let i = 1; i < stem.length; i++) for (let k = 1; k <= 5; k++) { const [r0, y0] = stem[i - 1]!, [r1, y1] = stem[i]!, t = k / 5; prof.push([r0 + (r1 - r0) * t * t * (3 - 2 * t), y0 + (y1 - y0) * t]); }
   for (let u = 0.06; u < 1; u += 0.05) prof.push([neck + (wide - 0.12 - neck) * u, bowl + (rim - 0.35 - bowl) * u * u]);
@@ -37,11 +39,19 @@ function outlined({ stem, bowl, rim, wide }: Chalice): Flat[] {
 /** The chalice from below: the pan's own hammered iron, the stem and the foot turned and worn smooth by the hands. */
 export function chalice(b: Block, look: Look, cup: Chalice): number {
   const { w: W, h: H } = look, build = new Build(), stage = new Stage(W, H, look.view), part = ++b.parts, mid = fromHer([cup.at[0], 0, cup.at[2]]), [rx, , rz] = stage.view.right, sun = norm([-0.8 * rx, -0.1, -0.8 * rz]);
-  lathe(build, mid, outlined(cup), () => 1, 1, 96);
+  const outline = outlined(cup), green = ++b.parts, leaves = ++b.parts;
+  lathe(build, mid, outline, () => 1, 0, 96);
+  vine(build, mid, outline.slice(2, outline.findIndex(([r]) => r > cup.wide - 0.05)), { end: Math.atan2(-rz, -rx), under: cup.bowl, grip: cup.grip });
   stage.lay(build.tris, () => false);
   for (let i = 0; i < stage.made.length; i++) {
     if (!stage.made[i]) continue;
     const x = i % W, y = Math.floor(i / W), dx = stage.at[i * 3]! - mid[0], up = stage.at[i * 3 + 1]!, dz = stage.at[i * 3 + 2]! - mid[2], r = Math.hypot(dx, dz), a = Math.atan2(dz, dx) / (2 * Math.PI) + 0.5, l = dot([stage.n[i * 3]!, stage.n[i * 3 + 1]!, stage.n[i * 3 + 2]!], sun);
+    if (stage.part[i]) {
+      // bronze gone green: paler where it stands to the light, a dark rib down each leaf
+      const n: V3 = [stage.n[i * 3]!, stage.n[i * 3 + 1]!, stage.n[i * 3 + 2]!], leaf = stage.part[i] === LEAF, away = leaf && dot(n, stage.view.ahead) > 0 ? -1 : 1, lit = 0.5 + 0.5 * away * dot(n, sun) + 0.1 * (noise2(x / 2, y / 2, 323) - 0.5);
+      set(b, x, y, leaf ? leaves : green, leaf && Math.abs(stage.uv[i * 2 + 1]!) < 0.12 ? 0.2 : lit > 0.8 ? 0.95 : lit > 0.6 ? 0.8 : lit > 0.4 ? 0.62 : lit > 0.22 ? 0.42 : 0.24, 3);
+      continue;
+    }
     if (up < cup.bowl) { set(b, x, y, part, turned(cup, r, up, l, a), 1); continue; }
     if (r > cup.wide - 0.11) { set(b, x, y, part, clamp01(0.46 + 0.42 * l + 0.22 * (fbm(a * 46, r * 9, 2, 311) - 0.5)), 1); continue; }
     const { t, rust } = iron((r * 2.93) / (cup.wide - 0.11), a, l, dx * 1.2, dz * 1.2);

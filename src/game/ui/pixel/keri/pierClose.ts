@@ -77,7 +77,7 @@ export function layCarved(put: Put, { b, stone, inks }: Carved, { w: W, h: H }: 
     if (beside.includes(0) && y < foot) { put(x, y, ink); continue; }
     if (beside.some((p) => p > own && p !== stone && !b.low.has(p)) && own !== stone || (own === stone && beside.some((p) => p && p < own) && noise2(x / 9, y / 9, 342) > 0.5)) { put(x, y, iron ? ink : of(F.crag, own === stone ? 0.1 : 0.17 + 0.16 * noise2(x / 6, y / 6, 344))); continue; }
     const t = b.tone[i]!, ore = own === stone ? inks.get(i) : undefined;
-    put(x, y, ore ?? (iron === 2 ? of(F.rust, clamp01(t * 0.9 + 0.12)) : of(iron ? F.iron : F.crag, clamp01(t))));
+    put(x, y, ore ?? (iron === 2 ? of(F.rust, clamp01(t * 0.9 + 0.12)) : iron === 3 ? of(F.patina, clamp01(t)) : of(iron ? F.iron : F.crag, clamp01(t))));
   }
 }
 
