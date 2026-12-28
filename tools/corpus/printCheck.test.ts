@@ -19,7 +19,8 @@ const BOOKS: { book: string; title: string; numbers: number; missing?: number[];
   book: 'beyer-op101', title: 'Beyer Op. 101', numbers: 109, minor: [41, 42, 43, 91],
   missing: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 60, 62, 65, 69, 70, 71, 74, 78, 80, 81, 83, 86, 87, 88, 89, 90, 92, 93, 94, 98, 100, 105, 107, 108, 109],
 }, { book: 'burgmuller-op100', title: 'Burgmüller Op. 100', numbers: 25, missing: [19, 20, 21, 22, 23, 24, 25], minor: [2, 12, 15, 16, 18] },
-{ book: 'turk-handstuecke-1', title: 'Türk, Handstücke I', numbers: 15, minor: [2, 9, 14] }, { book: 'turk-handstuecke-2', title: 'Türk, Handstücke II', numbers: 15, minor: [6, 15] }];
+{ book: 'turk-handstuecke-1', title: 'Türk, Handstücke I', numbers: 15, minor: [2, 9, 14] }, { book: 'turk-handstuecke-2', title: 'Türk, Handstücke II', numbers: 15, minor: [6, 15] },
+{ book: 'duvernoy-op176', title: 'Duvernoy Op. 176', numbers: 25, missing: [12, 14, 17, 20, 21, 22, 23, 24, 25], minor: [18] }];
 
 /** The quarter-note tempo of a printed tempo word (core_08 rule 19), and the one of a number with no word. */
 const WORD_TEMPOS: Readonly<Record<string, number>> = {
