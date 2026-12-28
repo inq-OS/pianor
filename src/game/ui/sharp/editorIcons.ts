@@ -115,9 +115,9 @@ export const EDITOR_ICONS: Readonly<Record<string, () => SharpIcon>> = {
     line([pt(4.5, 2.2), pt(4.5, 7)], 0.8, W, 'butt'), line([pt(6.5, 2), pt(6.5, 6.8)], 0.8, W, 'butt'),
     line([pt(3.1, 4.1), pt(7.9, 3.5)], 1, W, 'butt'), line([pt(3.1, 6.1), pt(7.9, 5.5)], 1, W, 'butt'),
   ]),
-  // a song page's fold: a triangle pointing right while its rows are folded away, down while they show
-  'tool.folded': () => icon(5, 7, [polygon([pt(0.1, 0.1), pt(4.3, 3.5), pt(0.1, 6.9)], W)]),
-  'tool.unfolded': () => icon(7, 4, [polygon([pt(0.1, 0.1), pt(6.9, 0.1), pt(3.5, 3.9)], W)]),
+  // a song page's fold: an open angle, never a filled triangle (that is play), pointing right while its rows are folded away, down while they show
+  'tool.folded': () => icon(5, 7, [line([pt(0.8, 0.8), pt(3.8, 3.5)], 1.2, W), line([pt(3.8, 3.5), pt(0.8, 6.2)], 1.2, W)]),
+  'tool.unfolded': () => icon(7, 4, [line([pt(0.8, 0.7), pt(3.5, 3.2)], 1.2, W), line([pt(3.5, 3.2), pt(6.2, 0.7)], 1.2, W)]),
 };
 
 // --- the F1 help's pictures ------------------------------------------------------------------------------------------------

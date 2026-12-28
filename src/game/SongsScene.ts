@@ -54,8 +54,7 @@ export interface SongsData {
 /**
  * The songs list (ft_1_36 rule 13): the piece book open at its songs (`BookScene`, d385), so its place, ribbons, cards and
  * page turns are the piece book's. A row has the song's title, which opens its song page, how hard the whole of it is (its
- * stars open the details), who wrote it, its tempo and key, the bars written of the bars planned, its parts, and a button
- * that plays it. A ribbon goes back to the pieces, at that ribbon. A song turned off in the library's drawers is not listed.
+ * stars open the details), who wrote it, its tempo and key, the bars written of the bars planned, its parts. A ribbon goes back to the pieces, at that ribbon. A song turned off in the library's drawers is not listed.
  */
 export class SongsScene extends BookScene {
   /** Each song's stars, by song id: a press opens its details. */

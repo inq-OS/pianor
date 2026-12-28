@@ -1092,8 +1092,10 @@ export class SongScene extends PixelScene {
     const chartId = song ? songChartId(song.id) : 'chartId' in this.opened ? this.opened.chartId : '';
     const end = SMALL + GAP + this.clefRoom;
     const shown = plateLabel(title, width - end - 14, 1, fits).text;
+    // not chosen, the row has no button and is pressed up to its end
+    const pressed = this.selected === null ? width - end : width;
     const name = this.button({
-      x: left + (width - end) / 2, y: top + CARD_HEIGHT / 4, width: width - end, height: CARD_HEIGHT / 2, look: 'ink', align: 'left',
+      x: left + pressed / 2, y: top + CARD_HEIGHT / 4, width: pressed, height: CARD_HEIGHT / 2, look: 'ink', align: 'left',
       label: shown, labelWidth: width - end - 10, ...wholeIfCut(shown, title), onClick: () => this.pressRow(null),
     });
     name.setActive(this.selected === null);
@@ -1199,7 +1201,7 @@ export class SongScene extends PixelScene {
       this.switchBox(outline, row, x, mid);
       x += SMALL + GAP + 1;
     }
-    // the fold triangle, answering over the row's whole height
+    // the fold sign, answering over the row's whole height
     if (item.folds) {
       this.button({
         x: x + SMALL / 2, y: top + CARD_HEIGHT / 2, width: SMALL, height: CARD_HEIGHT - 2, look: 'ink',
@@ -1219,8 +1221,10 @@ export class SongScene extends PixelScene {
     // the count of hidden rows is drawn only in what the name leaves (below), never by cutting the name
     const room = nameRight - x - 8 - (mark ? mark.width + 3 : 0);
     const { text: label, scale } = rowLabel(row.number, row.name, room);
+    // not chosen, a row has no play button and is pressed up to its end (a blank keeps its pen)
+    const pressEnd = this.selected === row.id || row.kind === 'blank' ? nameRight : right;
     const nameButton = this.button({
-      x: (x + nameRight) / 2, y: mid, width: nameRight - x, height: CARD_HEIGHT / 2, look: 'ink', align: 'left',
+      x: (x + pressEnd) / 2, y: mid, width: pressEnd - x, height: CARD_HEIGHT / 2, look: 'ink', align: 'left',
       label, labelWidth: room, ...(mark ? { icon: mark } : {}),
       // a name cut short is read whole in its tooltip (ft_1_36.AC23)
       ...wholeIfCut(label, `${row.number} ${row.name}`),
