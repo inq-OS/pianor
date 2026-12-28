@@ -11,9 +11,11 @@ import { PIECE_HIGH, PIECE_LOW, STEPS, STEP_SEMITONES, type Step } from '../char
 import { MAX_GRACE_GROUP } from '../chart/schema.ts';
 import { NOTE_TICKS, PIECE_BPM, PPQ } from '../chart/time.ts';
 import { DYNAMICS, type Dynamic } from '../chart/dynamics.ts';
+import { OCTAVE_LINES } from '../chart/octaveLines.ts';
 import { ORNAMENT_KINDS } from '../chart/ornaments.ts';
 import { keyAtBar, keyChanges, keysPerBar, setKeyFrom, meterAtBar, meterChanges, meterTicks, metersPerBar, wholeBarAt, withKeysPerBar, withMetersPerBar } from './changes.ts';
 import type { KeyMode } from './key.ts';
+import { fittedOctaves, withOctaves } from './octaveRules.ts';
 import { fittedSlurs, slurShapeProblem, sortSlurs } from './slurRules.ts';
 
 export type EditorHand = 'RH' | 'LH';
@@ -132,6 +134,9 @@ export const editorSlurSchema = z.object({
   to: slurOnsetSchema,
 });
 
+/** An octave line (core_09.AC110): 8va, 8vb, 15ma or 15mb over the notes of one hand, from its first onset to its last; the notes are kept as they sound. */
+const editorOctaveSchema = z.object({ hand: z.enum(['RH', 'LH']), kind: z.enum(OCTAVE_LINES), from: slurOnsetSchema, to: slurOnsetSchema });
+
 export const editorPieceSchema = z.object({
   title: z.string().max(TITLE_MAX),
   hands: z.enum(['RH', 'LH', 'both']),
@@ -158,6 +163,8 @@ export const editorPieceSchema = z.object({
   repeats: z.array(z.object({ startBar: z.int().min(0), endBar: z.int().min(0) })).optional(),
   /** Slurs (core_09.AC30); absent in pieces from before, which read as before. Kept fitted to the notes (`settleSlurs`). */
   slurs: z.array(editorSlurSchema).optional(),
+  /** Octave lines (core_09.AC110); absent in pieces from before, which read as before. Kept fitted to the notes. */
+  octaves: z.array(editorOctaveSchema).optional(),
   /**
    * A pick-up (core_09.AC30): bar 0 holds only this many beats (fewer than the meter's) and the last bar the rest, so the
    * two make one whole bar. A note's `start` counts from the start of its own bar, a short one too. Absent means none, so
@@ -207,6 +214,7 @@ export type EditorNote = z.infer<typeof editorNoteSchema>;
 export type EditorGrace = NonNullable<EditorNote['grace']>;
 export type PlacedRest = z.infer<typeof placedRestSchema>;
 export type EditorSlur = z.infer<typeof editorSlurSchema>;
+export type EditorOctave = z.infer<typeof editorOctaveSchema>;
 export type SlurOnset = z.infer<typeof slurOnsetSchema>;
 /** Which placed rest: rests of a hand never overlap, so hand, bar and start name it. */
 export type RestRef = Pick<PlacedRest, 'hand' | 'bar' | 'start'>;
@@ -236,6 +244,8 @@ export type Refusal =
   | 'slur-target' // a slur needs a note of its hand to start on and a later one to end on (core_09.AC30)
   | 'slur-overlap' // it would share a stretch of time with, or nest, another slur of its hand (core_09.AC30)
   | 'slur-repeat' // a repeat sign falls inside it: the ABC has no slur across one (d120)
+  | 'octave-target' // an octave line needs notes of one hand to stand over (core_09.AC110)
+  | 'octave-range' // under it a note would sound off the keyboard (core_09.AC110)
   | 'grace-pitch' // a pre-note of the note's own pitch is a repeated note, not an ornament (d121)
   | 'grace-chord' // a chord takes no pre-note (d121)
   | 'grace-tie' // the second note of a tie takes no pre-note: it is not struck again (d121)
@@ -772,8 +782,14 @@ export function setPickup(piece: EditorPiece, beats: number): Edit {
   const moved = <T extends { bar: number; start: number }>(e: T): T => (e.bar === 0 ? { ...e, start: e.start + by } : e);
   if ([...piece.notes, ...placedRests(piece)].some((e) => moved(e).start < 0)) return refuse('pickup');
   const out = withRests({ ...target, notes: piece.notes.map(moved) }, placedRests(piece).map(moved));
-  const next = piece.slurs ? { ...out, slurs: piece.slurs.map((s) => ({ ...s, from: moved(s.from), to: moved(s.to) })) } : out;
+  const next = movedLines(out, moved);
   return insideBars(next) ? { ok: true, piece: next } : refuse('pickup');
+}
+
+/** The piece with the ends of its slurs and octave lines moved. */
+export function movedLines(piece: EditorPiece, moved: (at: SlurOnset) => SlurOnset): EditorPiece {
+  const ends = <T extends { from: SlurOnset; to: SlurOnset }>(line: T): T => ({ ...line, from: moved(line.from), to: moved(line.to) });
+  return { ...piece, ...(piece.slurs ? { slurs: piece.slurs.map(ends) } : {}), ...(piece.octaves ? { octaves: piece.octaves.map(ends) } : {}) };
 }
 
 /** Whether every note and placed rest is inside its bar, a short pick-up or last bar too (core_09.AC30). */
@@ -790,7 +806,7 @@ export function wholeFirstBar(piece: EditorPiece): EditorPiece {
   const offset = barTicks(piece) - pickupTicks(piece);
   const moved = <T extends { bar: number; start: number }>(e: T): T => (e.bar === 0 ? { ...e, start: e.start + offset } : e);
   const out = withRests({ ...withoutPickup(piece), notes: piece.notes.map(moved) }, placedRests(piece).map(moved));
-  return piece.slurs ? { ...out, slurs: piece.slurs.map((s) => ({ ...s, from: moved(s.from), to: moved(s.to) })) } : out;
+  return movedLines(out, moved);
 }
 
 /**
@@ -817,9 +833,10 @@ export function withSlurs(piece: EditorPiece, slurs: EditorSlur[]): EditorPiece 
   return slurs.length > 0 ? { ...rest, slurs: sortSlurs(piece, slurs) } : rest;
 }
 
-/** The piece with its slurs fitted to the notes it has now, after notes or bars went (core_09.AC30, `fittedSlurs`). */
+/** The piece with its slurs and octave lines fitted to the notes it has now, after notes or bars went (core_09.AC30, AC110). */
 export function settleSlurs(piece: EditorPiece): EditorPiece {
-  return withSlurs(piece, fittedSlurs(piece));
+  const slurred = withSlurs(piece, fittedSlurs(piece));
+  return piece.octaves ? withOctaves(slurred, fittedOctaves(piece)) : slurred;
 }
 
 /**

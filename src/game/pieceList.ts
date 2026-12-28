@@ -99,6 +99,9 @@ export const BOOKMARKS: readonly Bookmark[] = ['all', ...PIECE_GROUPS];
 /** The bookmarks a superuser sees: the drafts last, under the others. */
 export const SUPERUSER_BOOKMARKS: readonly Bookmark[] = [...BOOKMARKS, 'drafts'];
 
+/** The bookmarks of the piece book's left page: the drafts too, or not. */
+export const bookmarksFor = (drafts: boolean): readonly Bookmark[] => (drafts ? SUPERUSER_BOOKMARKS : BOOKMARKS);
+
 /** A composer's surname: the last word of the name, with the number of a namesake ("Strauss II"). */
 export function surnameOf(name: string): string {
   return /\S+(?: [IVX]+)?$/.exec(name)?.[0] ?? name;

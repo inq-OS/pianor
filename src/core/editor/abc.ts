@@ -8,6 +8,7 @@ import { graceWritten } from './graces.ts';
 import { ornamentWritten } from './ornaments.ts';
 import { keyChanges, meterChanges } from './changes.ts';
 import { ORNAMENT_DECORATION } from '../chart/ornaments.ts';
+import { octavesOf } from './octaves.ts';
 import { slursOf } from './slurRules.ts';
 import { abcPitch } from '../chart/pitch.ts';
 import { OWN_PIECE_LICENSE } from '../chart/schema.ts';
@@ -40,6 +41,9 @@ function voice(piece: EditorPiece, hand: EditorHand): string {
   const written = slursOf(piece).filter((s) => s.hand === hand);
   const opens = new Set(written.map((s) => `${s.from.bar}:${s.from.start}`));
   const closes = new Set(written.map((s) => `${s.to.bar}:${s.to.start}`));
+  // an octave line opens before its first note and closes after its last (core_09.AC110)
+  const lines = octavesOf(piece).filter((o) => o.hand === hand);
+  const lineAt = (end: 'from' | 'to', bar: number, start: number) => lines.find((o) => o[end].bar === bar && o[end].start === start)?.kind;
   for (let b = 0; b < piece.bars; b++) {
     const inBar = piece.notes.filter((n) => n.hand === hand && n.bar === b);
     // the accidentals of this bar, by pitch: a written one holds until the bar line
@@ -78,7 +82,8 @@ function voice(piece: EditorPiece, hand: EditorHand): string {
       // a slur's ( goes right before the chord and its ) right after it (core_09.AC30)
       const open = opens.has(`${b}:${start}`) ? '(' : '';
       const close = closes.has(`${b}:${start}`) ? ')' : '';
-      return { start, text: prefix + open + (pitches.length > 1 ? `[${pitches.join('')}]` : pitches[0]!) + ABC_LENGTH[chord[0]!.length] + tie + close };
+      const lineOpens = lineAt('from', b, start), lineCloses = lineAt('to', b, start);
+      return { start, text: (lineOpens ? `!${lineOpens}(!` : '') + prefix + open + (pitches.length > 1 ? `[${pitches.join('')}]` : pitches[0]!) + ABC_LENGTH[chord[0]!.length] + tie + close + (lineCloses ? `!${lineCloses})!` : '') };
     });
     const events = [
       ...chords,

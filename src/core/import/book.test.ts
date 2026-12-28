@@ -37,6 +37,9 @@ describe('a book read into the parts of an own song (ft_Y_04.AC22)', () => {
     expect(layout.inRepeat).toEqual([3, 4]);
     expect(layout.tiedInto).toEqual([6]);
     expect(proposeStarts(layout)).toContain(20);
+    // a second ending belongs to its repeat: no part starts between the two endings
+    const repeats = [{ startBar: 2, endBar: 4, endings: { first: { startBar: 4, endBar: 4 }, second: { startBar: 5, endBar: 6 } } }];
+    expect(layoutOf({ ...m, chart: { ...m.chart, repeats } }).inRepeat).toEqual([3, 4, 5, 6]);
   });
 
   it('each part becomes a piece of its own bars titled with the song and its name; the song takes the first part values', () => {

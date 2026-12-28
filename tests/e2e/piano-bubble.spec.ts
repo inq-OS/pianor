@@ -2,7 +2,7 @@
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { call, choose, key, LOW, nav, shot } from './pianoKeys';
-import { activeScenes, expectNoErrors, letGameRun, openGame, openPiece, waitForScene } from './helpers';
+import { activeScenes, bookTool, clickButton, expectNoErrors, letGameRun, openGame, openPiece, waitForScene } from './helpers';
 
 const names = async (page: Page, scene: string) => Object.values((await nav(page, scene)).on);
 const marking = (page: Page) => page.evaluate(() => {
@@ -28,6 +28,22 @@ test('ft_1_90.AC14 the first page of notes in the piece book holds the pieces an
   const piece = (await book()).pieces[0]!;
   await key(page, Number(Object.entries((await nav(page, 'menu')).on).find(([, name]) => name === piece)![0]));
   await expect.poll(async () => (await activeScenes(page)).includes('menu')).toBe(false);
+  expectNoErrors(errors);
+});
+
+test('ft_1_90.AC14 the first page of notes in the songs list holds the songs, not the tools of the shut drawer, and a song is opened by its note', async ({ page }) => {
+  const errors = await openGame(page);
+  await clickButton(page, 'menu', await bookTool(page, 'Songs'));
+  await waitForScene(page, 'songs');
+  await letGameRun(page, 4, 50);
+  await call(page, 'songs');
+  await letGameRun(page, 3, 50);
+  const songs = await page.evaluate(() => (window.__game.scene.getScene('songs') as unknown as { pieceButtons: { labelText: string }[] }).pieceButtons.map((b) => b.labelText).filter((name) => name !== '+ New song'));
+  const shown = await names(page, 'songs');
+  expect(shown.filter((name) => songs.includes(name))).toHaveLength(Math.min(7, songs.length));
+  expect(shown).not.toContain('Add a song from a file');
+  await choose(page, 'songs', new RegExp(`^${songs[0]!}$`));
+  await waitForScene(page, 'song');
   expectNoErrors(errors);
 });
 

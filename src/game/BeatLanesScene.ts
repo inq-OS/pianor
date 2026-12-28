@@ -10,7 +10,7 @@ import type { SettingsData } from './SettingsScene';
 import { CANCELLED, closeOverlay, settleOverlay, startScene } from './scenes';
 import { LANE_ICONS, type LaneIconId } from './ui/pixel/laneArt';
 import { C } from './ui/pixel/palette';
-import { PixelScene, type MenuItem, type ToolbarItem } from './ui/pixel/PixelScene';
+import { PixelScene, type BubbleSlider, type MenuItem, type ToolbarItem } from './ui/pixel/PixelScene';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { StaffView } from './ui/staff/StaffView';
 
@@ -62,7 +62,7 @@ const dotSlider = (part: DotPart, label: StringKey): LaneSlider => ({
   set: (look, value) => ({ ...look, dots: { ...look.dots, [part]: value } }),
 });
 
-/** The sliders of a lane's bubble, slot by slot after its place (core_13 rule 10). */
+/** The sliders of a lane's bubble (core_13 rule 10): the four kinds of dot, the wave's height and width, the lane's place. */
 const SLIDERS: readonly LaneSlider[] = [
   dotSlider('ghost', 'lanes.ghost'),
   dotSlider('beat', 'lanes.beat'),
@@ -327,7 +327,7 @@ export class BeatLanesScene extends PixelScene {
   }
 
   protected override bubbleOptions(at: { x: number; y: number } | null): (ToolbarItem | null)[] | null {
-    if (at === null) return this.lanes[this.selected] ? [...this.laneOptions(this.selected, true), this.undoOption()] : [this.addOption(null), this.undoOption()];
+    if (at === null) return this.lanes[this.selected] ? this.laneOptions(this.selected, true) : [this.addOption(null), this.undoOption()];
     const screen = { x: this.root.x + at.x * this.px.scale, y: this.root.y + at.y * this.px.scale };
     // asked again with the bubble open (an option opening its slider), its own buttons are over the place
     if (!this.onPreview(screen, false)) return null;
@@ -365,9 +365,9 @@ export class BeatLanesScene extends PixelScene {
   }
 
   /**
-   * The bubble of lane `i` (core_13 rule 10): 0 where it runs (above, between, or taken away), 1 to 4 a slider for each kind
-   * of dot, 5 the wave's height, 6 the blink; More turns to the wave's width and the lane's place up or down, and (from More
-   * or the keyboard) a new lane and the next lane to tune.
+   * The bubble of lane `i` (core_13 rule 10), one ring (d282): 0 where it runs (above, between, or taken away), 1 the dots, a
+   * group of a slider for each kind, 2 the wave, a group of its height, its width and the blink, 3 the lane's place up or
+   * down, 4 what the wave follows; from More or the keyboard also 5 a new lane, 6 the next lane to tune and 7 Undo.
    */
   private laneOptions(i: number, fromMore = false): (ToolbarItem | null)[] {
     const look = this.lanes[i]!;
@@ -383,8 +383,8 @@ export class BeatLanesScene extends PixelScene {
         cell: { w: 18, h: 18 }, columns: 3,
       },
     };
-    const sliders = SLIDERS.map((s): ToolbarItem => ({
-      label: t(s.label), icon: LANE_ICONS[s.icon], onClick: () => undefined,
+    const [ghost, beat, top, bottom, height, reach, move] = SLIDERS.map((s): Pick<ToolbarItem, 'label' | 'icon'> & { slider: BubbleSlider } => ({
+      label: t(s.label), icon: LANE_ICONS[s.icon],
       // the lane as it is when the knob moves: a slider kept stays open for another try
       slider: {
         value: s.get(look), min: s.min, max: s.max, step: s.step, format: s.format,
@@ -392,9 +392,9 @@ export class BeatLanesScene extends PixelScene {
       },
     }));
     const blinking = look.blink === true;
-    const blink: ToolbarItem = {
+    const blink: MenuItem = {
       label: t('lanes.blink'), icon: LANE_ICONS.blink, active: blinking, preview: tryLook({ ...look, blink: !blinking }),
-      onClick: () => this.keep(i, { ...look, blink: !blinking }),
+      onPick: () => this.keep(i, { ...look, blink: !blinking }),
     };
     // what the wave follows: the student's own pace, or the metronome's beats while it clicks (core_13.AC9)
     const followItem = (follow: LaneLook['follow'], key: StringKey, icon: keyof typeof TOOL_ICONS): MenuItem => ({
@@ -405,21 +405,25 @@ export class BeatLanesScene extends PixelScene {
       label: t('lanes.follow'), icon: TOOL_ICONS[look.follow === 'click' ? 'click' : 'fingers'], onClick: () => undefined,
       menu: { items: () => [followItem(undefined, 'lanes.followPace', 'fingers'), followItem('click', 'lanes.followClick', 'click')], cell: { w: 18, h: 18 }, columns: 2 },
     };
-    const [ghost, beat, top, bottom, height, reach, move] = sliders;
-    // from More or the keyboard (no lane under a pointer): a new lane, and the next lane to tune
+    const choice = (slider: typeof move): MenuItem => ({ ...slider!, onPick: () => undefined });
+    const dots = this.groupItem(t('lanes.dots'), LANE_ICONS.dots, [ghost, beat, top, bottom].map(choice));
+    // lit while the blink in it is on
+    const wave: ToolbarItem = { ...this.groupItem(t('lanes.wave'), LANE_ICONS.wave, [choice(height), choice(reach), blink]), ...(blinking ? { active: true } : {}) };
+    // from More or the keyboard (no lane under a pointer): a new lane, the next lane to tune, and Undo
     const keyboard: (ToolbarItem | null)[] = fromMore
       ? [
           this.lanes.length < LANE_LIMITS.lanes ? this.addOption(null) : null,
           this.lanes.length > 1 ? { label: t('lanes.next'), icon: LANE_ICONS.next, onClick: () => this.nextLane() } : null,
+          this.undoOption(),
         ]
       : [];
-    return [place, ghost!, beat!, top!, bottom!, height!, blink, reach!, move!, follow, ...keyboard].filter((o, k) => o !== null || k < 7);
+    return [place, dots, wave, { ...move!, onClick: () => undefined }, follow, ...keyboard];
   }
 
   /** Tune the next lane: the bubble opens again for it (from More or the keyboard). */
   private nextLane(): void {
     this.selected = (this.selected + 1) % Math.max(1, this.lanes.length);
-    this.time.delayedCall(0, () => this.openBubble(null, { page: 0 }));
+    this.time.delayedCall(0, () => this.openBubble(null));
   }
 
   /** Show lane `i` as `look` would draw it (null: without it) while the bubble tries it; undefined shows it as it is again. */

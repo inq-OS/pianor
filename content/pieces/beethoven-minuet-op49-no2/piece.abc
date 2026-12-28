@@ -69,7 +69,7 @@ K:G
 z2 !pp!(^C D C D) | (C D C D) [G,B,] D | [!4!A,!2!C] D !5!D, D [A,C] D | [G,B,] D D, D [G,B,] D |
 [!4!F,!3!A,] !1!D !5!D, D [F,A,] D | [G,B,] D D, D [G,B,] D | [A,C] D !5!D, D [A,C] D | [G,B,] D D, D [G,B,] D |
 z2 [!5!D,!1!C]2 [!5!D,!1!C]2 | [G,B,]2 !4!G,,2 z2 | [K:clef=treble]([!4!^D!2!F]2 [EG]) z3 | ([EG]2 [DF]) z3 |
-[K:clef=bass] z2 C2 !2!C2 | (!1!B,2 !3!A,) z [G,B,] !1!D & !4!D,3 z3 | [!4!A,!2!C] D !5!D, D [A,C] D | [G,B,] D D, D [G,B,] D |
+[K:clef=bass] z2 C2 !2!C2 | (!1!B,2 !3!A,) z [G,B,] !1!D & !4!D,3 z3 | [!4!A,!2!C] D !5!D, D [A,C] D | [G,B,] D !5!D, D [G,B,] D |
 [!4!F,!3!A,] !1!D !5!D, D [F,A,] D | [G,B,] D D, D [G,B,] D | [A,C] D !5!D, D [A,C] D | [G,B,] D D, D [G,B,] D |
 z2 [!5!D,!1!C]2 [!5!D,!1!C]2 | [G,B,]2 !4!G,,2 z2 | !4!B, !1!G D G !5!B, !1!G | !3!C E C E C E |
 !4!^G, E B, E !4!G, E | A, E C E C E | [!4!A,!2!C] D [!4!F,!3!A,] !1!D [G,B,] D | [!4!A,!2!C] D [!4!F,!3!A,] !1!D [G,B,] D |

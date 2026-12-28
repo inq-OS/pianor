@@ -26,7 +26,7 @@ import type { FollowRules } from '../../core/judge/timing';
 import type { Lead } from '../../core/band/following';
 import { countSanctuaryWrong, sanctuaryOpen, startSanctuaryCount, type Sanctuary, type SanctuaryCount } from '../../core/lighting/keyLightPolicy';
 import { DEFAULT_HELPER_INK, type HelperInk } from '../../core/layout/helperInk';
-import { barNumbersToShow, type BarNumberSettings } from '../../core/layout/barNumbers';
+import { barNumbersToShow, type BarNumber, type BarNumberSettings } from '../../core/layout/barNumbers';
 import { beatLine, flashSystem } from '../../core/layout/beatHelpers';
 import { clickWaveTick, laneDots, waveTick, type LaneLook, type LaneMark } from '../../core/layout/beatLane';
 import { placeChords, type NamedChord } from '../../core/layout/chordLine';
@@ -135,9 +135,9 @@ export interface PlaySessionOptions {
    * What the staff draws instead of `chart` (learning, ft_1_32.AC20): the whole piece, the bars of `faint` (inclusive ranges)
    * very faint; its first notes are `chart`'s, in the same order, so the judge's note indexes are its own; `offset` is the
    * tick of `chart`'s start in it (0 when absent); `only`: a missed note's loop, its first and last tick there, the rest of
-   * its bars faint too (ft_1_32 rule 24).
+   * its bars faint too (ft_1_32 rule 24); `numbered`: the staff is only a page of a piece, its first bar there and that piece's `firstPrintedBar`.
    */
-  shown?: { chart: Chart; faint: readonly { from: number; to: number }[]; offset?: number; look?: 'faint' | 'dim'; only?: { from: number; to: number } };
+  shown?: { chart: Chart; faint: readonly { from: number; to: number }[]; offset?: number; look?: 'faint' | 'dim'; only?: { from: number; to: number }; numbered?: { first: number; printed: 0 | 1 } };
   /** The awaited notes are missing on the staff (ft_1_68 rule 6): a wrong key stands in their empty place, not beside it. */
   gaps?: boolean;
   /** Nothing on the staff shows which note is awaited (ft_1_68 rule 6): to find it is what the student is asked. */
@@ -913,6 +913,12 @@ export class PlaySession {
     return { viewport: { width: area.width, height: area.height }, scroll: true, ...staffSpaceLimits(this.scene.scale.zoom), scoreRoom: this.transport !== null && this.scoreView === 'number', touchRoom: this.touchShown, chordRoom, nameRoom: this.options.partMarks !== undefined, markRoom: this.options.section !== undefined || this.options.shown !== undefined, staffGap: prefs.staffGap, noteNaming: prefs.noteNaming, ...chordNamesOption(prefs), aligned: prefs.aligned === true, ...(this.options.restingTracks ? { restingTracks: this.options.restingTracks } : {}) };
   }
 
+  /** The numbers over the bars, as printed: a piece's pick-up is bar 0 (core_09.AC25). A learning run draws the whole piece, numbered from its first bar, a page of a piece as in the piece. */
+  private barNumbers(mode: BarNumberSettings['mode'], bars: number): BarNumber[] {
+    const { shown, section } = this.options;
+    return barNumbersToShow(mode, bars, shown ? shown.numbered?.first ?? 0 : section?.first ?? 0, shown?.numbered?.printed ?? firstPrintedBar(section?.whole ?? this.written));
+  }
+
   /**
    * Draw the staff into `area` (screen pixels), laid out for the player's settings and brought up to date with the
    * judge. A section is drawn at the size of the whole piece, with the whole piece's bar numbers.
@@ -935,9 +941,7 @@ export class PlaySession {
     }
     const layout = section ? layoutSection(drawn, whole, options, settings) : whole;
     this.layoutNow = layout;
-    // numbered as printed: a piece's pick-up is bar 0 (core_09.AC25)
-    // a learning run draws the whole piece, numbered from its first bar
-    const numbers = barNumbersToShow(prefs.barNumberSettings.mode, drawn.bars.length, this.options.shown ? 0 : section?.first ?? 0, firstPrintedBar(section?.whole ?? this.written));
+    const numbers = this.barNumbers(prefs.barNumberSettings.mode, drawn.bars.length);
     // the parchment runs the whole width of the area, also past a staff that leaves room at its right
     this.view = new StaffView(this.scene, layout, undefined, { ...this.hints, chordFingers: this.options.chordFingers === true, ink: prefs.helperInk ?? DEFAULT_HELPER_INK }, { x: 0, y: area.top }, numbers, room > 0 ? { x: 0, width: area.width } : undefined);
     this.view.setDurationMarks(durationMarks(layout, drawn, prefs.durationHelp));

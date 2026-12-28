@@ -72,7 +72,7 @@ export const renderReport = (input: { date: string; commit: string; overlap: Ove
       out.push(`| ${a.area} | ${pct(a.score)} | ${change} | ${a.killed + a.timeout} | ${a.survived} | ${a.noCoverage} |`);
     }
     if (missing.length > 0) out.push('', `No result this run: ${missing.join(', ')}. The lists of tests below come from the other areas alone.`);
-    out.push('', '## Survivors: changes no test noticed', '', 'Each is a missing check, code that does nothing, or caught only by a slow test left out of this run (tools/test-audit/slowTests.ts). Worst files first in details.json.', '');
+    out.push('', '## Survivors: changes no test noticed', '', 'Each is a missing check, code that does nothing, or caught only by a slow test left out of this run (tools/test-audit/slowTests.ts, and those named in the areas job). Worst files first in details.json.', '');
     out.push('| File | Line | Change | To | Tests that ran it |', '| --- | --- | --- | --- | --- |');
     for (const s of mutation.survivors.slice(0, LIMIT)) out.push(`| \`${s.file}\` | ${s.line} | ${s.mutator} | \`${s.replacement.replaceAll('|', '\\|').replaceAll('\n', ' ').slice(0, 60)}\` | ${s.coveredBy} |`);
     if (mutation.survivors.length > LIMIT) out.push(`| ... and ${mutation.survivors.length - LIMIT} more | | | | |`);

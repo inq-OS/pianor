@@ -84,3 +84,6 @@ export function setKeyFrom<P extends Keyed & { bars: number }>(piece: P, bar: nu
   const end = Math.min(piece.bars, ...keyChanges(piece).filter((c) => c.bar > bar).map((c) => c.bar));
   return withKeysPerBar(piece, keysPerBar(piece).map((k, b) => (b >= bar && b < end ? key : k)));
 }
+
+/** Where the change in force in `bar` stands, 0 for the piece's own first one: the signs shown there are set and taken away there. */
+export const changeStart = (changes: readonly { bar: number }[], bar: number): number => Math.max(0, ...changes.filter((c) => c.bar <= bar).map((c) => c.bar));

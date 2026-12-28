@@ -105,7 +105,7 @@ Check: `src/core/layout/room.test.ts` "the view is bent as a hand draws a room";
 
 **Screens that are not painted places lie on the warden's walnut desk, with parchment card, open book, card catalogue, scroll and door.** Features: ft_1_08, ft_1_02c, ft_1_07, ft_1_15, ft_1_10, core_06.
 
-`PixelScene.sky()` paints the desk (`paint/desk.ts`), a screen that keeps the toolbar has it on a rafter (`paintBeam`), and a painted place paints over it. A scene that writes on paper sets `inkWriting` (labels through `inkOf`, buttons in the `ink` look); results, ear trainer and credits are on a parchment card (`paint/card.ts`), the song list, a piece's parts and settings in an open book (`paint/book.ts`, shows only pieces that are on). Turning pieces on and off is a card catalogue of drawers by first letter (`paint/cabinet.ts`, `core/layout/libraryDrawers.ts`, ft_1_02c.AC7; empty drawer: blank front, no tap), the name is typed on the menu scroll with the computer's keys too, and Kiur's door is a painted door ajar (`paint/door.ts`).
+`PixelScene.sky()` paints the desk (`paint/desk.ts`), a screen that keeps the toolbar has it on a rafter (`paintBeam`), and a painted place paints over it. A scene that writes on paper sets `inkWriting` (labels through `inkOf`, buttons in the `ink` look); results, ear trainer and credits are on a parchment card (`paint/card.ts`), the songs list, a song's parts, the lesson book and settings in an open book (`paint/book.ts`, shows only pieces that are on). Turning pieces on and off is a card catalogue of drawers by first letter (`paint/cabinet.ts`, `core/layout/libraryDrawers.ts`, ft_1_02c.AC7; empty drawer: blank front, no tap), the name is typed on the menu scroll with the computer's keys too, and Kiur's door is a painted door ajar (`paint/door.ts`).
 
 Check: `src/core/layout/libraryDrawers.test.ts` "puts every piece in exactly one drawer of at most five, the drawers in order"; `src/core/layout/libraryDrawers.test.ts` "puts every drawer front inside the cabinet without two touching"
 
@@ -127,11 +127,11 @@ Check: `src/game/ui/pixel/actors/figure.test.ts` "makes five tones round the mid
 
 ## d145
 
-**The teacher's screens are plain application pages, and the academic hat is a painted mortarboard on the menu's scroll.** Features: ft_1_26, ft_1_07.
+**The teacher's screens are plain application pages, and the academic hat is a painted mortarboard in the main menu's corner.** Features: ft_1_26, ft_1_07.
 
-The teacher's screens, in the game and on the phone, are plain and compact: no painted book, cloth or desk, the whole main area used (`PixelScene.register`, `core/layout/register.ts`); a cream ground in two columns with straight faint table rules (`paint/register.ts`), the application layer's sharp text (d338); they keep the toolbar and have no band. Art and immersive views are for the children's screens only. The hat is a painted mortarboard (dark board, gold tassel, `hatPicture`) at `mainMenuLayout().hat` between keyboard and gear, the keyboard shrinking to five keys.
+The teacher's screens, in the game and on the phone, are plain and compact: no painted book, cloth or desk, the whole main area used (`PixelScene.register`, `core/layout/register.ts`); a cream ground in two columns with straight faint table rules (`paint/register.ts`), the application layer's sharp text (d338); they keep the toolbar and have no band. Art and immersive views are for the children's screens only. The hat is a painted mortarboard (dark board, gold tassel, `scrollHat`) at `mainMenuLayout().hat`, in the top right corner under the gear and the keyboard.
 
-Check: `src/core/layout/register.test.ts`; `src/game/ui/pixel/paint/register.test.ts` "rules its rows straight across both columns"; `src/game/ui/pixel/paint/register.test.ts` "is a dark mortarboard with a gold tassel"; `src/core/layout/mainMenu.test.ts` "ft_1_26.AC1 the academic hat lies between the piano and the gear"
+Check: `src/core/layout/register.test.ts`; `src/game/ui/pixel/paint/register.test.ts` "rules its rows straight across both columns"; `src/core/layout/mainMenu.test.ts` "ft_1_26.AC1 the gear is in the top right corner as on every screen, the keyboard and the academic hat under it"
 
 ## d154
 
@@ -272,3 +272,11 @@ Check: untestable: a rule of look; `src/game/ui/staff/staffFont.test.ts` holds t
 A place has more than one view when scenes are `within` it (the docks: from the shore, from the sea, inside the hut). `SPOTS` in `tools/art/sharedSpots.ts` tells each spot once on the place's plan: where it is, the way one looks, the seat, and for every view which of the scene's places shows it, or that it is hidden. A view that shows none of its place's spots (the lighthouse's sides, for the plaza) has nobody in it and needs no entry. The scene files keep their pixel numbers; each is where the view's own camera sees the spot, within 2 fine pixels for the place and 10% for the size, facing and pose alike. A picture that bends its distances on purpose may move a spot by at most half a person, with the reason written beside it. Who is on a spot belongs to the spot: a character stands on the same one in every view, and in none that hides it. Why: numbers set by eye in each picture drift apart, and the same person sat in two places at once.
 
 Check: `tools/art/sharedSpots.test.ts` "stand where every view sees them, at their size, facing their way and in their pose"; `tools/art/sharedSpots.test.ts` "are told in every view of their place, shown or hidden"; `tools/art/sharedSpots.test.ts` "keep each character on one spot in every view, and out of a view that hides it or shows none"
+
+## d385
+
+**The student has one book: every list the student opens in it is the piece book turned to other pages, with the same place on the screen, bookmarks, cards, rules between rows and page turning.** Features: ft_1_12, ft_1_36, ft_1_39.
+
+The piece book is the pattern. The songs list is the same book with its songs' bookmark pulled out: a song's card is a piece's card (title, difficulty stars that open the details, its buttons in the same places) with small lines for what only a song has. Both draw through `BookScene` (`src/game/menu/BookScene.ts`), so neither can drift. The lesson book is written in the same open book, with its areas' letters in place of bookmarks. Three things differ on purpose: a song's page and the settings keep the strip at the foot, for what they do there; the drawers of all pieces are the card catalogue (d130); the teacher's lists are plain pages (d145).
+
+Check: `tests/e2e/songs.spec.ts` "ft_1_36.AC6 the songs list is the piece book open at its songs: the same book in the same place with the same ribbons, and a ribbon goes back to the pieces at that ribbon"

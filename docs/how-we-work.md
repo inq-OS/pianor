@@ -59,7 +59,3 @@ A pull request merges once its checks pass; none waits for the maintainer's appr
 - **Save changes** (`[save]` in the title, the `save-format-bump` skill): as code, and with the `ci:e2e` label from the start, which stays on: auto-merge then waits for the end-to-end tests.
 - **Pictures** (a painter pull request): once CI is green and the art review has run (`art-review` skill); the maintainer's taste comes back as a later pull request, not as a gate.
 - **Sensitive paths** (`.github/`, `.claude/`, `CLAUDE.md`, `package.json`, `package-lock.json`, `.npmrc`): as code; the maintainer is told in one line what changed.
-
-## TODO
-
-- TODO(R2): after the `researcher` agent's first real job (d364), check its table against what the job then found, and tighten its steps if it missed a source.

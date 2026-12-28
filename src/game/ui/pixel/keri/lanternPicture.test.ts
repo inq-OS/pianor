@@ -1,20 +1,17 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import keriJson from '../../../../../content/world/keri.json';
 import { lanternPlan } from '../../../../core/layout/lantern';
 import { SKY_PHASES } from '../../../../core/sky/skyPhase';
-import { loadWorld } from '../../../../core/world/world';
 import { PALETTE } from '../palette';
 import { packLantern, unpackLantern } from './lanternPack';
 import { LANTERN_CLOUDS, LANTERN_FRAMES, LIGHT_LOOKS, lanternPalette, lanternRuns, paintLantern, type LanternPicture } from './lanternPicture';
 
-const KERI = loadWorld(keriJson);
 const plan = lanternPlan();
 const { w: W, h: H } = plan.fine;
 
-describe('the painted lantern over Keri, the main menu\'s picture (ft_1_07)', () => {
+describe('the painted lantern of Keri\'s lighthouse, the main menu\'s picture (ft_1_07)', () => {
   const pictures = {} as Record<'day' | 'night', LanternPicture>;
   beforeAll(() => {
-    for (const phase of ['day', 'night'] as const) pictures[phase] = paintLantern(KERI, plan, phase);
+    for (const phase of ['day', 'night'] as const) pictures[phase] = paintLantern(plan, phase);
   }, 120_000);
 
   it('the palette is the game\'s own with Keri\'s runs and the lantern\'s iron after it, the same places at every hour', () => {
@@ -39,23 +36,23 @@ describe('the painted lantern over Keri, the main menu\'s picture (ft_1_07)', ()
     expect(used / (W * H)).toBeGreaterThan(0.05);
   });
 
-  it('the island lies under the horizon left of the lantern: meadow, shingle and the sea round it', () => {
-    const frame = pictures.day.frames[0]!;
-    const runs = lanternRuns();
-    const share = (run: readonly number[], x0: number, x1: number, y0: number, y1: number) => {
+  it('round the lantern there is only water with rocks in it, nothing of the coast', () => {
+    const frame = pictures.day.frames[0]!, runs = lanternRuns();
+    const left = Math.floor(plan.lantern.x - plan.lantern.ring);
+    const share = (run: readonly number[]) => {
       const set = new Set(run);
       let n = 0;
-      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (set.has(frame.pixels[y * W + x]!)) n++;
-      return n / ((x1 - x0) * (y1 - y0));
+      for (let y = plan.horizon; y < H; y++) for (let x = 0; x < left; x++) if (set.has(frame.pixels[y * W + x]!)) n++;
+      return n / (left * (H - plan.horizon));
     };
-    const left = plan.lantern.x - plan.lantern.ring;
-    expect(share(runs.grass!, 0, left, plan.horizon, H)).toBeGreaterThan(0.02);
-    // the shingle round it; since the meadow stands on its bank (at least 3 if not 4 metres higher than the waterline) the bank's dark scrub covers some of what was shingle
-    expect(share(runs.shingle!, 0, left, plan.horizon, H)).toBeGreaterThan(0.05);
-    expect(share(runs.bush!, 0, left, plan.horizon, H)).toBeGreaterThan(0.02);
-    expect(share(runs.sea!, 0, left, plan.horizon, H)).toBeGreaterThan(0.2);
-    // nothing of the land stands in the sky's upper half
-    expect(share([...runs.grass!, ...runs.shingle!], 0, left, 0, plan.horizon >> 1)).toBe(0);
+    const water = share(runs.sea!), rock = share(runs.crag!);
+    expect(water).toBeGreaterThan(0.75);
+    expect(rock).toBeGreaterThan(0.05);
+    // the rest is the foam at the rocks' feet
+    expect(1 - water - rock).toBeLessThan(0.02);
+    // most of a rock is dark, as in the 1991 game
+    const dark = new Set(runs.crag!.slice(0, runs.crag!.length >> 1)), stone = frame.pixels.filter((p) => runs.crag!.includes(p));
+    expect(stone.filter((p) => dark.has(p)).length / stone.length).toBeGreaterThan(0.5);
   });
 
   it('the looks move the sea, never the sky; the clouds are their own pictures that drift over the bare sky', () => {
@@ -74,7 +71,7 @@ describe('the painted lantern over Keri, the main menu\'s picture (ft_1_07)', ()
     expect(a!.pixels.slice(0, (plan.horizon - 2) * W).some((p) => cloudy.has(p))).toBe(false);
   });
 
-  it('the light is a small glint on the lens by day and burns at night, with its beam out over the island, flickering through its looks', () => {
+  it('the light is a small glint on the lens by day and burns at night, with its beam out over the sea, flickering through its looks', () => {
     const lit = (p: LanternPicture) => p.light.frames.map((f) => f.pixels.filter((v) => v).length);
     expect(pictures.day.light.frames).toHaveLength(LIGHT_LOOKS);
     expect(Math.max(...lit(pictures.day))).toBeLessThan(120);

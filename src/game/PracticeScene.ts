@@ -3825,11 +3825,6 @@ export class PracticeScene extends PixelScene {
     } };
   }
 
-  /** A bubble slot whose choices open on the outer ring (d282): a group of the screen's rarer options. */
-  private groupItem(label: string, icon: Bitmap, items: MenuItem[]): ToolbarItem {
-    return { label, icon, tooltip: label, onClick: () => undefined, menu: { items: () => items, cell: { w: 18, h: 18 }, columns: items.length, group: true } };
-  }
-
   /**
    * One setting of a group (d282): its picture with its value written under it, a press moves it to the next value, saves it
    * and draws the screen again, and the ring stays open on the new value.

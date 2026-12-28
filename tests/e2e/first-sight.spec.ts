@@ -105,6 +105,26 @@ test.describe('First sight (ft_1_49)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_58.AC19 a style above the student\'s level says so: the focus menu names its level, the strip shows both levels, and at the student\'s own level there is no sign', async ({ page }) => {
+    const errors = await openSight(page);
+    const setFrame = (level: number) => page.evaluate(({ key, level }) => (window.__game.scene.getScene(key) as unknown as View).setFrame({ level }), { key: SCENE, level });
+    await setFrame(2);
+    await expect.poll(() => page.evaluate((key) => (window.__game.scene.getScene(key) as unknown as { passage: { level: number } }).passage.level, SCENE)).toBe(2);
+    expect((await sceneTexts(page, SCENE)).join(' ')).not.toContain('<');
+    // a piece being learned that is above the student's level
+    await page.evaluate((key) => { (window.__game.scene.getScene(key) as unknown as { learnedTraits(): object }).learnedTraits = () => ({ level: 4 }); }, SCENE);
+    await clickButton(page, SCENE, await reachButton(page, SCENE, 'Focus: what the passages train: Any music'));
+    const cool = async () => page.evaluate((key) => (window.__game.scene.getScene(key).buttons as { options: { label: string; tooltip?: string } }[]).find((b) => b.options.label === 'Cool jazz, swung')?.options.tooltip, SCENE);
+    await expect.poll(cool).toBe('Cool jazz, swung: level 5');
+    expect(await page.evaluate((key) => (window.__game.scene.getScene(key).buttons as { options: { label: string; tooltip?: string } }[]).find((b) => b.options.label === 'Like my piece')?.options.tooltip, SCENE)).toBe('Like my piece: level 4');
+    expect(await sceneButton(page, SCENE, 'Level of the passages: 5')).toBeGreaterThanOrEqual(0); // at the head of the styles' row
+    await clickButton(page, SCENE, await sceneButton(page, SCENE, 'Cool jazz, swung'));
+    await expect.poll(() => sceneTexts(page, SCENE)).toContain('2 < 5');
+    await setFrame(6);
+    await expect.poll(async () => (await sceneTexts(page, SCENE)).join(' ')).not.toContain('<');
+    expectNoErrors(errors);
+  });
+
   test('ft_1_58.AC17 the bars button offers the whole twelve bars in a blues, and eight again in another style', async ({ page }) => {
     const errors = await openSight(page);
     const pickFocus = async (label: string) => {

@@ -133,7 +133,7 @@ export const helpTextEt: Record<keyof typeof helpText, string> = {
   'help.practiceWait.at.speed': 'Aeglasemalt või kiiremini.',
   'help.practiceWait.at.light': 'Näita järgmise noodi klahvi tulega.',
   'help.practiceWait.at.hints': 'Näita noodinimesid või sõrmenumbreid.',
-  'help.practiceWait.at.again': 'Alusta uuesti esimesest noodist.',
+  'help.practiceWait.at.again': 'Alusta uuesti, järjehoidja olemasolul sealt.',
 
   'help.practiceTempo.title': 'Harjutamine: Tempo',
   'help.practiceTempo.what': 'Mängi lugu õiges ajas. Muusika ei oota.',
@@ -279,6 +279,7 @@ export const helpTextEt: Record<keyof typeof helpText, string> = {
   'help.firstSight.at.tempo': 'Kui kiiresti see läheb.',
   'help.firstSight.at.cover': 'Peida mängitavad noodid, et peaksid ette lugema.',
   'help.firstSight.at.focus': 'Mida muusika harjutab.',
+  'help.firstSight.at.raised': 'Sinu tase ja selle muusika raskem tase.',
 
   'help.colorRow.title': 'Värvirida',
   'help.colorRow.what': 'Laul värviliste täppide reana. Iga värv on klahv.',
@@ -470,7 +471,7 @@ export const helpTextEt: Record<keyof typeof helpText, string> = {
 
   'help.storyPuzzle.title': 'Mõistatus',
   'help.storyPuzzle.what': 'Miski siin avaneb muusika peale.',
-  'help.storyPuzzle.do': 'Loe vihjet ja mängi joonestikul olevad noodid või koputa rütmi mis tahes klahvil.',
+  'help.storyPuzzle.do': 'Loe vihjet. Mängi noodid või koputa rütmi mis tahes klahvil. Akordi nimi ühe noodi kohal küsib tervet akordi.',
   'help.storyPuzzle.end': 'See avaneb, kui kõik on õige. Kiiret ei ole ja võid hiljem tagasi tulla.',
   'help.storyPuzzle.at.staff': 'Mängi see, et avada.',
   'help.storyPuzzle.at.start': 'Alusta uuesti esimesest noodist.',
@@ -492,9 +493,9 @@ export const helpTextEt: Record<keyof typeof helpText, string> = {
   'help.songs.what': 'Pikem muusika, osadeks jagatud.',
   'help.songs.do': 'Vajuta pealkirja, et näha selle osi, või kolmnurka, et kõike mängida.',
   'help.songs.end': 'Laul avaneb. Nool nurgas toob tagasi.',
-  'help.songs.at.new': 'Sinu oma uus laul.',
+  'help.songs.at.new': 'Sinu oma uus laul. Kuldne järjehoidja lisab laulu failist.',
   'help.songs.at.play': 'Mängi kogu laulu.',
-  'help.songs.at.stats': 'Kuidas seda on mängitud.',
+  'help.songs.at.stars': 'Kui raske see on: rohkem punaseid tähti, raskem. Vajuta, et näha lähemalt.',
   'help.songs.at.book': 'Tagasi üksikute lugude juurde.',
 
   'help.song.title': 'Laul',

@@ -173,6 +173,7 @@ describe('the CI workflows (d042, d090)', () => {
     expect(scripts['test:coverage'], 'the same tests and those, counted').toBe('npm run test:most -- --coverage');
     expect(scripts['test:unit']).toMatch(/^npm run test:most -- --exclude /);
     expect(job('ci.yml', 'art')).toContain('npm run test:art');
+    for (const file of ['pictureRules', 'oneSkyOneSea']) expect(scripts['test:art']).toContain(`tools/art/${file}.test.ts`);
     expect(job('browser-tests.yml', 'e2e')).toContain('npm run test:e2e');
   });
 
@@ -183,7 +184,7 @@ describe('the CI workflows (d042, d090)', () => {
     expect(long).toEqual(expect.arrayContaining(['tools/import/clean.realScans.test.ts', 'tools/import/clean.regression.test.ts']));
     for (const file of long) expect(existsSync(file), file).toBe(true);
     // left out of the one run and not in the other, a test would run nowhere; the painted pictures' tests are the art rules job's
-    const left = [...`${scripts['test:most']} ${scripts['test:unit']}`.matchAll(/--exclude (\S+)/g)].map((m) => m[1]!).filter((f) => !/pictureRules|keri\//.test(f));
+    const left = [...`${scripts['test:most']} ${scripts['test:unit']}`.matchAll(/--exclude (\S+)/g)].map((m) => m[1]!).filter((f) => !/pictureRules|oneSkyOneSea|keri\//.test(f));
     expect(left.sort()).toEqual(long.sort());
     expect(scripts['check:ci']).toContain('npm run test:long');
   });
@@ -434,6 +435,9 @@ describe('the weekly test audit (docs/testing.md section 12)', () => {
     expect(job('test-audit.yml', 'areas')).toContain('tools/test-audit/mutants-cli.ts --list');
     expect(job('test-audit.yml', 'mutants')).toContain('npm run test:audit:mutants -- ${{ matrix.area }}');
     expect(job('test-audit.yml', 'coverage')).toContain('npm run test:audit:coverage');
+    // the slow test files are timed first and left out of every area, or the areas never finish
+    expect(job('test-audit.yml', 'areas')).toMatch(/npm run test:audit:times \|\| echo/); // a red test there never stops the areas
+    expect(job('test-audit.yml', 'mutants')).toContain('PIANOR_SLOW_TESTS: ${{ needs.areas.outputs.slow }}');
   });
 
   it('commits its report only to the reports branch, never to main', () => {
