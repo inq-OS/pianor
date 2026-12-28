@@ -58,10 +58,10 @@
       ]
     },
     {
-      "name": "Bars 29-31",
+      "name": "Bars 29-32",
       "bars": [
         29,
-        31
+        32
       ]
     }
   ],
@@ -74,7 +74,7 @@
     "hand-corrected",
     "print-checked"
   ],
-  "source": "Carl Czerny, Op. 599, No. 56; read by machine (Audiveris) from the typeset edition on IMSLP (#856415), pages 34-37; compared bar by bar with the Schirmer print of 1893 (IMSLP 105466)",
+  "source": "Carl Czerny, Op. 599, No. 56; read by machine (Audiveris) from the typeset edition on IMSLP (#856415), pages 34-37; compared bar by bar with the Schirmer print of 1893 (IMSLP 105466) and corrected to it; finger numbers left out",
   "license": "CC0-1.0",
   "generator": {
     "kind": "import",
@@ -86,8 +86,8 @@
       "file": "czerny-op599-chunk-08.pdf",
       "reader": "Audiveris",
       "tempoWord": "Allegro",
-      "repeats": "1-15",
-      "fine": 15
+      "repeats": "1-16",
+      "fine": 16
     }
   }
 }

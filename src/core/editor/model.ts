@@ -8,7 +8,6 @@
 import { z } from 'zod';
 import { keyAlters, type Alter } from '../chart/key.ts';
 import { PIECE_HIGH, PIECE_LOW, STEPS, STEP_SEMITONES, type Step } from '../chart/pitch.ts';
-import { MAX_GRACE_GROUP } from '../chart/schema.ts';
 import { NOTE_TICKS, PIECE_BPM, PPQ } from '../chart/time.ts';
 import { DYNAMICS, type Dynamic } from '../chart/dynamics.ts';
 import { ARTICULATIONS } from '../chart/articulations.ts';
@@ -55,6 +54,9 @@ export const BPM_MIN = PIECE_BPM.min;
 export const BPM_MAX = PIECE_BPM.max;
 export const BPM_STEP = 5;
 
+/** The most grace notes the piece maker writes before one note (core_09.AC105); a piece in ABC may have more (`MAX_GRACE_GROUP`). */
+export const MAX_EDITOR_GRACES = 4;
+
 export const editorNoteSchema = z.object({
   hand: z.enum(['RH', 'LH']),
   bar: z.int().min(0),
@@ -94,7 +96,7 @@ export const editorNoteSchema = z.object({
     step: z.enum(STEPS),
     octave: z.int().min(-1).max(9),
     alter: z.union([z.literal(-1), z.literal(0), z.literal(1)]),
-  })).min(1).max(MAX_GRACE_GROUP - 1).optional(),
+  })).min(1).max(MAX_EDITOR_GRACES - 1).optional(),
   /** An ornament sign over this note (core_09.AC106): a trill, a mordent or a turn. Absent when none. */
   ornament: z.enum(ORNAMENT_KINDS).optional(),
   /** The marks of how the note is played (core_09.AC112): staccato, accent, fermata and the like. Its whole chord has them. Absent when none. */
