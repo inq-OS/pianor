@@ -22,7 +22,7 @@ export interface SketchNote {
   readonly lit?: boolean;
 }
 
-/** A few bars of staff, drawn small: the notes on it, where the pointer is (before the press), and a box round both bars (a lasso's selection). */
+/** A few bars of staff, drawn small: the notes on it, where the pointer is (before the press), and a box round both bars (drawn with a left drag). */
 export interface StaffSketch {
   readonly notes: readonly SketchNote[];
   readonly pointer?: { readonly bar: 0 | 1; readonly place: number };
@@ -37,7 +37,7 @@ export interface HelpCard {
   readonly before: StaffSketch;
   readonly after: StaffSketch;
   /** The press it shows (a DOM `MouseEvent.button` with its keys), where (an empty place or a note) and what `clickOutcome` makes of it; none for the wheel. */
-  readonly press?: { readonly button: number; readonly altKey: boolean; readonly shiftKey: boolean; readonly on: 'place' | 'note'; readonly outcome: ClickOutcome };
+  readonly press?: { readonly button: number; readonly altKey: boolean; readonly shiftKey: boolean; readonly ctrlKey?: boolean; readonly on: 'place' | 'note'; readonly outcome: ClickOutcome };
 }
 
 const B = 4; // the middle line
@@ -56,12 +56,20 @@ export const HELP_CARDS: readonly HelpCard[] = [
   // the middle button on a note makes it longer; on a touchpad Alt + left does the same
   { gesture: 'middle', before: { notes: [quarter()], pointer }, after: { notes: [{ ...quarter(), length: 'half' }] }, press: press(1, 'note', 'lengthen') },
   { gesture: 'left', key: 'alt', before: { notes: [quarter()], pointer }, after: { notes: [{ ...quarter(), length: 'half' }] }, press: press(0, 'note', 'lengthen', true) },
-  // a left drag over bars selects them
+  // a box picks the notes inside it (ft_1_02g.AC2)
   {
     gesture: 'drag',
     before: { notes: [quarter(), { bar: 1, place: B + 2, length: 'quarter' }], pointer },
-    after: { notes: [quarter(), { bar: 1, place: B + 2, length: 'quarter' }], boxed: true },
+    after: { notes: [quarter(B, true), { bar: 1, place: B + 2, length: 'quarter', lit: true }], boxed: true },
     press: press(0, 'place', 'select'),
+  },
+  // Ctrl + click picks one note more (ft_1_02g.AC1)
+  {
+    gesture: 'left',
+    key: 'ctrl',
+    before: { notes: [quarter(B - 2), { bar: 1, place: B + 2, length: 'quarter', lit: true }], pointer: { bar: 0, place: B - 2 } },
+    after: { notes: [quarter(B - 2, true), { bar: 1, place: B + 2, length: 'quarter', lit: true }] },
+    press: { ...press(0, 'note', 'join'), ctrlKey: true },
   },
   // the wheel over a strip cell with choices takes the next one up its list (ft_1_20.AC16)
   { gesture: 'wheelUp', before: { notes: [], cell: 'quarter' }, after: { notes: [], cell: 'dottedQuarter' } },
@@ -79,5 +87,6 @@ export const KEY_TOUR: readonly { readonly spot: KeyTourSpot; readonly line: Str
   { spot: 'cursor', line: 'editor.tour.enter' },
   { spot: 'cursor', line: 'editor.tour.shift' },
   { spot: 'bar', line: 'editor.tour.bars' },
+  { spot: 'bar', line: 'editor.tour.pick' },
   { spot: 'band', line: 'editor.tour.band' },
 ];

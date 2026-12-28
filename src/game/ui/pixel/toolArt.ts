@@ -161,6 +161,8 @@ export const TOOL_ICONS = nameIcons('tool', {
   insertBars: art(['wwwwwwwwwww', 'w.........w', 'w....w....w', 'w....w....w', 'w..wwwww..w', 'w....w....w', 'w....w....w', 'w.........w', 'wwwwwwwwwww']),
   /** A second beside a note (ft_1_02d.AC64): a note and a plus; the note an outline and the new one full, above it or below it. */
   noteBeside: art(['....w......', '....w......', '....w...w..', '....w...w..', '....w.wwwww', '....w...w..', '.wwww...w..', 'wwwww......', '.www.......']),
+  /** Every note like this one picked (ft_1_02g.AC3): three equal heads in a dashed frame. */
+  pickAlike: art(['ww.www.www.ww', 'w...........w', '.............', 'w.ww.ww.ww..w', 'w.ww.ww.ww..w', '.............', 'w...........w', 'ww.www.www.ww']),
   secondAbove: art(['......www..', '.....wwwww.', '.www..www..', 'w...w......', '.www.......']),
   secondBelow: art(['......www..', '.....w...w.', '.www..www..', 'wwwww......', '.www.......']),
   /** The key and the time from a bar on (core_09.AC109): a bar line, and after it a sharp or a 4 over a 4. */
