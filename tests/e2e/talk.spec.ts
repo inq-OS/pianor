@@ -272,7 +272,7 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
     // a new outing from the room, settled with that practice
     await page.evaluate(() => { window.__game.scene.stop('knoll'); window.__game.scene.start('profile'); });
     await waitForScene(page, 'profile');
-    await page.evaluate(() => window.__game.scene.stop('profile'));
+    await page.evaluate(() => { window.__game.scene.stop('profile'); });
     await open([9, 14], false);
     await waitForScene(page, 'knoll');
     await read();
