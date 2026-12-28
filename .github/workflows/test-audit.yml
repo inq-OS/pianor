@@ -22,9 +22,10 @@ jobs:
   areas:
     name: areas
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 40
     outputs:
       list: ${{ steps.list.outputs.list }}
+      slow: ${{ steps.slow.outputs.slow }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -36,6 +37,12 @@ jobs:
         env:
           AREAS: ${{ inputs.areas }}
         run: echo "list=$(npx tsx tools/test-audit/mutants-cli.ts --list "$AREAS")" >> "$GITHUB_OUTPUT"
+      # Every test that reaches a change runs again for each change: a few new slow files once kept 14 of 21 areas from
+      # finishing in six hours. So the files are timed first, and the areas leave the slow ones out.
+      - id: slow
+        run: |
+          npm run test:audit:times
+          echo "slow=$(cat test-logs/test-audit/slow-files.json)" >> "$GITHUB_OUTPUT"
 
   coverage:
     name: per-test coverage
@@ -72,6 +79,8 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm run test:audit:mutants -- ${{ matrix.area }}
+        env:
+          PIANOR_SLOW_TESTS: ${{ needs.areas.outputs.slow }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:

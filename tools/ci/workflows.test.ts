@@ -183,7 +183,7 @@ describe('the CI workflows (d042, d090)', () => {
     expect(long).toEqual(expect.arrayContaining(['tools/import/clean.realScans.test.ts', 'tools/import/clean.regression.test.ts']));
     for (const file of long) expect(existsSync(file), file).toBe(true);
     // left out of the one run and not in the other, a test would run nowhere; the painted pictures' tests are the art rules job's
-    const left = [...`${scripts['test:most']} ${scripts['test:unit']}`.matchAll(/--exclude (\S+)/g)].map((m) => m[1]!).filter((f) => !/pictureRules|keri\//.test(f));
+    const left = [...`${scripts['test:most']} ${scripts['test:unit']}`.matchAll(/--exclude (\S+)/g)].map((m) => m[1]!).filter((f) => !/pictureRules|oneSkyOneSea|keri\//.test(f));
     expect(left.sort()).toEqual(long.sort());
     expect(scripts['check:ci']).toContain('npm run test:long');
   });
@@ -434,6 +434,9 @@ describe('the weekly test audit (docs/testing.md section 12)', () => {
     expect(job('test-audit.yml', 'areas')).toContain('tools/test-audit/mutants-cli.ts --list');
     expect(job('test-audit.yml', 'mutants')).toContain('npm run test:audit:mutants -- ${{ matrix.area }}');
     expect(job('test-audit.yml', 'coverage')).toContain('npm run test:audit:coverage');
+    // the slow test files are timed first and left out of every area, or the areas never finish
+    expect(job('test-audit.yml', 'areas')).toContain('npm run test:audit:times');
+    expect(job('test-audit.yml', 'mutants')).toContain('PIANOR_SLOW_TESTS: ${{ needs.areas.outputs.slow }}');
   });
 
   it('commits its report only to the reports branch, never to main', () => {
