@@ -67,8 +67,8 @@ export const HELP_CARDS: readonly HelpCard[] = [
   {
     gesture: 'left',
     key: 'ctrl',
-    before: { notes: [quarter(B - 2), { bar: 1, place: B + 2, length: 'quarter', lit: true }], pointer: { bar: 0, place: B - 2 } },
-    after: { notes: [quarter(B - 2, true), { bar: 1, place: B + 2, length: 'quarter', lit: true }] },
+    before: { notes: [quarter(), { bar: 1, place: B + 2, length: 'quarter', lit: true }], pointer },
+    after: { notes: [quarter(B, true), { bar: 1, place: B + 2, length: 'quarter', lit: true }] },
     press: { ...press(0, 'note', 'join'), ctrlKey: true },
   },
   // the wheel over a strip cell with choices takes the next one up its list (ft_1_20.AC16)

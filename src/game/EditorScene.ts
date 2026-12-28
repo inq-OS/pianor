@@ -9,12 +9,12 @@ import { nextLength } from '../core/editor/nextLength';
 import { beatsFit, confirmBeats, firstBarFull, guessBeats, type Beats } from '../core/editor/meterGuess';
 import { keptPercent, rebar, type Rebarred } from '../core/editor/rebar';
 import { chordKeyPress, moveNoteKeepingLegato, repeatTied } from '../core/editor/keyEdits';
-import { changedBar, clearBars, copyBars, cutBars, insertBars, insertBlankBars, moveBars, oneHandOf, PASTE_CONFIRM_MS, shiftedNumbers, type BarRange, type BarSelection, type BarShift, type Clip, type PasteWarning } from '../core/editor/bars';
+import { changedBar, clearBars, copyBars, cutBars, insertBars, insertBlankBars, moveBars, notesIn, oneHandOf, PASTE_CONFIRM_MS, shiftedNumbers, type BarRange, type BarSelection, type BarShift, type Clip, type PasteWarning } from '../core/editor/bars';
 import { planPaste, type PastePlan } from '../core/editor/pastePlan';
 import { copyNotes, pasteNotes, placeAt, type NoteClip } from '../core/editor/noteClip';
 import { pasteHand } from '../core/editor/handBars';
 import { moveNotes, removeNotes, setAlters, type NotesEdit } from '../core/editor/noteEdits';
-import { barsBetween, commonAlter, framed, handLayout, nextHands, pickBoxes, pickedNotes, setFingers, setLengths, stepLengths, togglePick, widen, type Part } from '../core/editor/pick';
+import { barsBetween, barsOf, commonAlter, framed, handLayout, nextHands, pickBoxes, pickedNotes, setFingers, setLengths, stepLengths, togglePick, widen, type Part } from '../core/editor/pick';
 import { deleteNotes, eraseBefore, nearestPitch, pitchAbove, snapToNote, stepsTo, VIM_START, vimKey, vimMotion, vimShowCmd, type VimCommand, type VimState } from '../core/editor/vim';
 import { samePitchNotAdjacent, tieAll } from '../core/editor/ties';
 import { addArc, arcInto, curveOn, removeArc } from '../core/editor/arcs';
@@ -56,7 +56,7 @@ import chordsJson from '../../content/trainer/chords.json';
 import { nameChord } from '../core/trainer/chordNamer';
 import { chordLabel, loadChordContent } from '../core/trainer/chordTrainer';
 import {
-  BARS_DEFAULT, barStartTick, barTicks, pickupTicks, soundingMidi, EDITOR_LENGTHS, cycleLength, emptyPiece, findNote, lengthen, lengthenRest, lengthsFor, stepChord, stepped, placeBeside, placeNote, placeRest, placedRests, removeNote, removeRest, setAlter, nextAlter, longestFit, setDynamic, nextDynamic, setMeter, setPickup, EDITOR_METERS, sameMeter, meterOf, type EditorMeter, onBothStaves, setKey, setFinger, bpmOf, setBpm, stepBpm, setLength, setTitle, shorten, shortenRest, fitBars, trimBars, BARS_MIN,
+  BARS_DEFAULT, barStartTick, barTicks, pickupTicks, soundingMidi, EDITOR_LENGTHS, cycleLength, emptyPiece, findNote, lengthen, lengthenRest, lengthsFor, stepChord, stepped, placeBeside, placeNote, placeRest, placedRests, removeNote, removeRest, setAlter, nextAlter, longestFit, setDynamic, nextDynamic, setMeter, setPickup, EDITOR_METERS, sameMeter, meterOf, type EditorMeter, type Refusal, onBothStaves, setKey, setFinger, bpmOf, setBpm, stepBpm, setLength, setTitle, shorten, shortenRest, fitBars, trimBars, BARS_MIN,
   type Edit, type EditorHand, type EditorLength, type EditorPiece, type NoteRef, type RestRef,
   midiOf,
   MAX_BARS,
@@ -203,6 +203,9 @@ const NOTE_MARKS: readonly Articulation[] = ['staccato', 'tenuto', 'accent', 'ma
 type NoteLine = OctaveLine | Hairpin;
 const lineInto = (piece: EditorPiece, from: NoteRef, into: NoteRef, kind: NoteLine): Edit => (isHairpin(kind) ? wedgeInto(piece, from, into, kind) : octaveInto(piece, from, into, kind));
 /** The accidental item's sign for each alter. */
+/** The earliest of some notes. */
+const firstOf = (notes: readonly NoteRef[]): NoteRef => notes.reduce((a, n) => (n.bar < a.bar || (n.bar === a.bar && n.start < a.start) ? n : a));
+
 const ACCIDENTAL_SIGN: Readonly<Record<Alter, 'sharp' | 'flat' | 'natural'>> = { 1: 'sharp', [-1]: 'flat', 0: 'natural' };
 
 /** The vim commands that act on bars, and those of insert mode (ft_1_02e). */
@@ -322,8 +325,10 @@ export class EditorScene extends PixelScene {
   private picked: readonly NoteRef[] = [];
   /** The bar the last click started from: a paste with no selection goes before it. */
   private barAnchor: number | null = null;
-  /** The notes picked are still those just copied or pasted, so a paste goes right after them. */
-  private pastedNotes = false;
+  /** The notes just copied or pasted: while they are what is picked, the next paste goes on after them. */
+  private freshNotes: readonly NoteRef[] = [];
+  /** What was picked at each step of the history, so undo and redo give the pick back (ft_1_02g.AC4). */
+  private pickAt = new WeakMap<EditorPiece, { pick: Part | null; clip: BarSelection | null }>();
   /** Notes copied, less than whole bars (ft_1_02g.AC6); the bars or the notes copied last are what a paste writes. */
   private noteClip: NoteClip | null = null;
   /** The hand of the staff that click was on: Shift + click from it to the other staff picks both (ft_1_02g.AC2). */
@@ -339,7 +344,7 @@ export class EditorScene extends PixelScene {
   private lassoActive = false;
   private lassoBox: Phaser.GameObjects.Graphics | null = null;
   /** The drag-repeat handle is held (ft_1_02d.AC24): the bars it repeats and the copies the drag asks for so far. */
-  private repeatDrag: { range: BarRange; copies: number } | null = null;
+  private repeatDrag: { range: BarSelection; copies: number } | null = null;
   /** The note or place the pointer was last over on the staff, so the cursor follows only a move onto another (ft_1_02d.AC34). */
   private pointerAt: NoteRef | null = null;
   /** The bar the open bubble was opened on by a right click on a free place, or null (More, a note, the keys). */
@@ -1202,7 +1207,6 @@ export class EditorScene extends PixelScene {
     this.barSel = pick?.kind === 'bars' ? pick.bars : null;
     this.selected = notes.length === 1 ? notes[0]! : null;
     this.picked = notes.length > 1 ? notes : [];
-    this.pastedNotes = false;
     this.refreshStaff();
   }
 
@@ -1214,7 +1218,7 @@ export class EditorScene extends PixelScene {
 
   /** An edit of every note picked: they stay picked where they are now, so changes follow each other (ft_1_02g.AC4); refused, the notes in the way flash. */
   private applyToPick(edit: NotesEdit): void {
-    if (!edit.ok) return this.apply({ ok: false, reason: edit.reason }, edit.at[0] ?? null, undefined, this.picked);
+    if (!edit.ok) return this.refuse(edit.reason, edit.at);
     this.apply({ ok: true, piece: edit.piece }, null, undefined, this.barSel ? [] : edit.notes);
   }
 
@@ -1222,7 +1226,10 @@ export class EditorScene extends PixelScene {
   private widenPick(): void {
     this.disarm();
     const now: Part | null = this.pick() ?? (this.selected ? { kind: 'notes', notes: [this.selected] } : null);
-    this.setPick(widen(this.piece, now));
+    const wide = widen(this.piece, now), c = this.keyCursor;
+    // a cursor on one of them stays there
+    if (c && pickedNotes(this.piece, wide).some((n) => sameRef(n, c))) this.setPick(wide);
+    else this.pickFrom(wide);
     const count = this.toolNotes().length;
     this.say(t('editor.pick.count', { count }), MESSAGE_MS);
   }
@@ -1298,8 +1305,12 @@ export class EditorScene extends PixelScene {
     drag.copies = copies;
     this.repeatGhost ??= this.add.graphics().setDepth(5);
     this.repeatGhost.clear().setX(this.staffLeft);
+    // one hand's copies are written over its bars: red where they hold notes, as a paste's warning is (ft_1_02d.AC37)
+    const { to, from, hands } = drag.range;
+    const over = hands && copies > 0 ? notesIn(this.piece, { from: to + 1, to: to + copies * (to - from + 1), hands }).length : 0;
+    const ink = over > 0 ? DEFAULT_THEME.wrong : DEFAULT_THEME.cursor;
     for (const box of repeatGhostBoxes(handLayout(this.layout, drag.range), drag.range, copies, this.page)) {
-      this.repeatGhost.lineStyle(1, DEFAULT_THEME.cursor, 0.7).strokeRect(box.x1, this.staffTop + box.y1, box.x2 - box.x1, box.y2 - box.y1);
+      this.repeatGhost.lineStyle(1, ink, 0.7).strokeRect(box.x1, this.staffTop + box.y1, box.x2 - box.x1, box.y2 - box.y1);
     }
     this.say(copies > 0 ? t('editor.dragRepeat.copies', { n: copies }) : t('editor.dragRepeat.none'), MESSAGE_MS);
   }
@@ -1371,8 +1382,17 @@ export class EditorScene extends PixelScene {
     const rect = { x1: from.x - this.staffLeft, y1: from.y - this.staffTop, x2: p.x - this.staffLeft, y2: p.y - this.staffTop };
     const pick = framed(this.piece, this.chart, this.layout, this.page, rect);
     if (!pick) return;
-    this.barAnchor = pick.kind === 'bars' ? pick.bars.from : pick.notes[0]!.bar;
-    this.barHand = pick.kind === 'bars' ? pick.bars.hands?.[0] ?? null : pick.notes[0]!.hand;
+    this.pickFrom(pick);
+  }
+
+  /** Picks this and puts the keyboard cursor on its first note, so the keys and a paste go on from what is lit. */
+  private pickFrom(pick: Part): void {
+    const notes = pickedNotes(this.piece, pick);
+    const first = notes.length > 0 ? firstOf(notes) : null;
+    const hand = first?.hand ?? (pick.kind === 'bars' ? pick.bars.hands?.[0] : undefined) ?? 'RH';
+    this.barAnchor = pick.kind === 'bars' ? pick.bars.from : (first?.bar ?? null);
+    this.barHand = pick.kind === 'bars' && !pick.bars.hands ? null : hand;
+    this.keyCursor = first ?? { ...(this.keyCursor ?? this.defaultCursor()), hand, bar: this.barAnchor ?? 0, start: 0 };
     this.setPick(pick);
   }
 
@@ -1389,8 +1409,12 @@ export class EditorScene extends PixelScene {
       this.barAnchor = bar;
       this.barHand = this.handOfHit(hit);
     }
-    if (this.pick()) this.setPick(null);
-    return false;
+    if (!this.pick()) return false;
+    this.setPick(null);
+    // the first click beside what is picked only lets go of it and shows where a paste goes; it writes no note (ft_1_02g.AC1)
+    if (hit.kind !== 'place' || action !== 'select') return false;
+    this.selectSpot(hit);
+    return true;
   }
 
   /** The keys for bars: Ctrl+C, X and V work with or without a selection; with bars selected, the arrows move them, Delete clears them and Esc clears the selection. True when taken. */
@@ -1437,7 +1461,11 @@ export class EditorScene extends PixelScene {
     // the first arrow only shows the cursor, where writing goes on
     const shown = this.keyCursor;
     const c = shown ?? this.defaultCursor();
-    if (chord) this.chordKey(c);
+    const many = this.picked.length > 0;
+    if (chord && many) this.say(t('editor.pick.one'), MESSAGE_MS);
+    else if (chord) this.chordKey(c);
+    // Enter on a note makes it a step longer, so on picked notes all of them
+    else if (enter && many) this.applyToPick(stepLengths(this.piece, this.picked, 1));
     else if (enter) this.enterKey(c, e.shiftKey, ctrl, e.altKey);
     else if (!shown) this.setKeyCursor(c);
     else this.arrowKey(c, code, ctrl, e.shiftKey);
@@ -1458,8 +1486,9 @@ export class EditorScene extends PixelScene {
       }
       const next = moveBar(this.piece, cursorAt(this.piece, c, { bar: c.bar, start: 0 }), direction);
       this.keyCursor = next;
-      this.extendBarSelection(next.bar, this.barSel && !this.barSel.hands ? null : c.hand);
-      return;
+      // bars already picked keep their hands, also after H turned them
+      const from = this.barAnchor ?? next.bar, hands = this.barSel ? this.barSel.hands : [c.hand];
+      return this.setPick({ kind: 'bars', bars: barsOf(this.piece, { from: Math.min(from, next.bar), to: Math.max(from, next.bar) }, hands ?? ['RH', 'LH']) });
     }
     if (shift) return this.lengthAtCursor(c, direction);
     // a plain arrow ends the bar selection, and its band goes from the staff
@@ -1654,6 +1683,8 @@ export class EditorScene extends PixelScene {
       this.apply(dy < 0 ? lengthenRest(this.piece, at) : shortenRest(this.piece, at), null);
       return;
     }
+    // beside the picked notes it would change the length of them all by surprise
+    if (!ref && this.pick()) return;
     if (ref) {
       if (dy === 0) return;
       // over a note that is picked the wheel turns them all
@@ -1803,16 +1834,17 @@ export class EditorScene extends PixelScene {
     return acts[name] ?? null;
   }
 
-  /** N or R: notes or rests, then the length menu, numbered as the length keys are (3 is the dotted half); the quarter is the default. */
+  /** N or R: notes or rests, then the length menu, numbered as the length keys are (3 is the dotted half); the quarter is the default, none while several notes are picked (a key typed next must not change them all). */
   private lengthKey(entry: EntryMode): void {
     const items = this.lengthItems(entry);
     const digits = LENGTH_ORDER.map((l) => Object.entries(KEY_LENGTHS).find(([code, v]) => v === l && code.startsWith('Digit'))![0].slice('Digit'.length));
-    this.openKeyMenu(entry === 'note' ? 'notes' : 'rests', items, LENGTH_ORDER.indexOf('quarter'), ITEM_MENU_CELL, LENGTH_ORDER.length, digits);
+    this.openKeyMenu(entry === 'note' ? 'notes' : 'rests', items, this.toolNotes().length > 1 ? items.length : LENGTH_ORDER.indexOf('quarter'), ITEM_MENU_CELL, LENGTH_ORDER.length, digits);
   }
 
   /** D: the dynamics and wedges of the selected note; with bars selected their wedges and marks, none of them the menu's own first choice. */
   private openDynamicKeyMenu(): void {
     this.bubbleHand = null;
+    if (this.picked.length > 0) return this.say(t('editor.pick.one'), MESSAGE_MS);
     const items = this.barSel ? this.barMarkItems() : this.dynamicItems();
     if (items.length === 0) return this.say(t('editor.why.no-note'), MESSAGE_MS);
     this.openKeyMenu('dynamics', items, this.barSel ? items.length : this.nextDynamicIndex(), ITEM_MENU_CELL, items.length);
@@ -1822,6 +1854,7 @@ export class EditorScene extends PixelScene {
   private openArcKeyMenu(): void {
     // from the keyboard the hand is the cursor's, not that of a bubble opened before
     this.bubbleHand = null;
+    if (this.picked.length > 0) return this.say(t('editor.pick.one'), MESSAGE_MS);
     const curves = this.curveItems(), items = [...curves, ...this.octaveItems()];
     if (items.length === 0) return this.say(t(this.selected || this.barSel ? 'editor.tie.all.none' : 'editor.arc.none'), MESSAGE_MS);
     // no other key takes an octave line by itself: only a tie or slur is the menu's own first choice (core_09.AC110)
@@ -2168,19 +2201,22 @@ export class EditorScene extends PixelScene {
 
   // ------------------------------------------------------------------------------------------------------------ edits
 
+  /** An edit refused: why, and the notes in the way flash. */
+  private refuse(reason: Refusal, at: readonly NoteRef[]): void {
+    this.say(t(`editor.why.${reason}` as StringKey), MESSAGE_MS);
+    const wrong = at.map((n) => this.indexOf(n)).filter((i) => i >= 0);
+    if (wrong.length === 0) return;
+    this.staffView?.flashWrong(wrong);
+    this.flashTimer?.remove();
+    this.flashTimer = this.time.delayedCall(FLASH_MS, () => this.staffView?.flashWrong(null));
+  }
+
   /** Keep an edit (and select `select`), or say why it was refused and flash the note it was about. `shift`: the bars it put in or took out. */
   private apply(edit: Edit, select: NoteRef | null, shift?: BarShift, picked: readonly NoteRef[] = []): void {
     // ft_Y_15: one test of `on` while the debug log is off
     if (debugLog.on) debugLog.log('edit', `${edit.ok ? 'ok' : `refused ${edit.reason}`}${select ? ` ${select.hand} bar ${select.bar} at ${select.start}` : ''}`);
     if (!edit.ok) {
-      this.say(t(`editor.why.${edit.reason}` as StringKey), MESSAGE_MS);
-      const index = select ? this.indexOf(select) : -1;
-      if (index >= 0) {
-        this.staffView?.flashWrong(index);
-        this.flashTimer?.remove();
-        this.flashTimer = this.time.delayedCall(FLASH_MS, () => this.staffView?.flashWrong(null));
-      }
-      return;
+      return this.refuse(edit.reason, select ? [select] : []);
     }
     // a pick waits for the next note click (core_09.AC13); an edit keeps it while its note still exists
     // any other edit (an item pressed) ends the repeat's pick, so later clicks write again
@@ -2189,6 +2225,7 @@ export class EditorScene extends PixelScene {
     if ((waits && !findNote(edit.piece, waits)) || (this.graceFor && !findNote(edit.piece, this.graceFor))) this.disarm();
     this.keepFixBars();
     const before = this.piece;
+    this.keepPick();
     this.history = push(this.history, fitBars(edit.piece, this.barFloor()));
     this.keepCursorPlace(before);
     this.autoAt.set(this.history.present, this.meterAuto);
@@ -2196,7 +2233,6 @@ export class EditorScene extends PixelScene {
     this.resync();
     this.selected = select && findNote(this.piece, select) ? select : null;
     this.picked = picked;
-    this.pastedNotes = false;
     this.say(this.pickMessage());
     // the A time: a first bar written to its end asks for its time at once
     if (this.askMeter(0)) return;
@@ -2426,11 +2462,10 @@ export class EditorScene extends PixelScene {
     if (page === this.page) return;
     this.page = page;
     // Page Up and Down (and the buttons while the cursor is shown) put the keyboard cursor on the page's first bar (ft_1_02d.AC15)
-    if (withCursor && this.layout && !this.meterModal()) {
+    // what is picked stays picked, so notes of two pages can be picked together (ft_1_02g.AC1)
+    if (withCursor && this.layout && !this.meterModal() && !this.pick()) {
       const c = this.keyCursor ?? this.defaultCursor();
       const bar = firstBarOfPage(this.layout, page);
-      this.barSel = null;
-      this.picked = [];
       this.setKeyCursor({ ...c, bar, start: 0 }, true);
       // the A time's question may have stopped the move: the page is turned all the same
       if (this.keyCursor?.bar === bar) return;
@@ -2484,17 +2519,18 @@ export class EditorScene extends PixelScene {
     const items = [...fingers, { label: '-', keepCase: true, tooltip: t('editor.finger.tip'), onPick: () => this.setFingerTo(null) }];
     // 6 is AUTO only while it is offered (ft_1_02d.AC39); 0 is always no finger
     const keys = fingers.length > 5 ? ['1', '2', '3', '4', '5', '6', '0'] : ['1', '2', '3', '4', '5', '0'];
-    this.openKeyMenu('fingers', items, current === 5 ? items.length - 1 : current, FINGER_MENU_CELL, items.length, keys);
+    this.openKeyMenu('fingers', items, this.pick() ? items.length : current === 5 ? items.length - 1 : current, FINGER_MENU_CELL, items.length, keys);
   }
 
-  /** COPY: the notes picked, the selected bars, or else the selected note's bar. */
+  /** COPY: exactly what is picked: the notes, one or many, or the bars. */
   private copyBar(): void {
-    if (this.picked.length > 0) {
-      this.noteClip = copyNotes(this.piece, this.picked);
-      this.pastedNotes = true;
-      return this.say(t('editor.copy.notes', { count: this.picked.length }), MESSAGE_MS);
+    const range = this.barSel;
+    const notes = this.toolNotes();
+    if (!range && notes.length > 0) {
+      this.noteClip = copyNotes(this.piece, notes);
+      this.freshNotes = notes;
+      return this.say(t('editor.copy.notes', { count: notes.length }), MESSAGE_MS);
     }
-    const range = this.barSel ?? (this.selected ? { from: this.selected.bar, to: this.selected.bar } : null);
     if (!range) return this.say(t('editor.copy.none'), MESSAGE_MS);
     this.noteClip = null;
     this.barClip = copyBars(this.piece, range);
@@ -2508,11 +2544,14 @@ export class EditorScene extends PixelScene {
    * One hand's bars are emptied and stay picked: the other hand still needs them (ft_1_02g.AC5).
    */
   private cutSelection(): void {
-    if (this.picked.length > 0) {
+    const sel = this.barSel, notes = this.toolNotes();
+    if (!sel && notes.length > 0) {
       this.copyBar();
-      return this.deleteSelected();
+      this.deleteSelected();
+      // the cursor stays where they were, so a paste puts them back
+      this.setKeyCursor(firstOf(notes), true);
+      return this.say(t('editor.copy.notes', { count: notes.length }), MESSAGE_MS);
     }
-    const sel = this.barSel;
     if (!sel) return this.say(t('editor.cut.none'), MESSAGE_MS);
     this.noteClip = null;
     const { from, to } = sel;
@@ -2558,15 +2597,18 @@ export class EditorScene extends PixelScene {
     this.setPick({ kind: 'bars', bars: plan.bars });
   }
 
-  /** Where copied notes go now: right after the ones just copied or pasted, from the first note picked, or from the cursor. */
+  /** Where copied notes go now: right after the ones just copied or pasted, from the first note or bar picked, or from the cursor. */
   private notePlan(): ReturnType<typeof pasteNotes> | null {
     const clip = this.noteClip;
     if (!clip) return null;
     const notes = this.toolNotes();
-    const first = notes.reduce<NoteRef | null>((a, n) => (!a || n.bar < a.bar || (n.bar === a.bar && n.start < a.start) ? n : a), null);
-    const at = first ?? this.keyCursor;
+    const sel = this.barSel;
+    // over picked bars from their first bar line, whatever note comes first in them
+    if (sel) return pasteNotes(this.piece, { hand: sel.hands?.[0] ?? this.barHand ?? 'RH', bar: sel.from, start: 0 }, clip);
+    const at = notes.length > 0 ? firstOf(notes) : this.keyCursor;
     if (!at) return null;
-    if (!this.pastedNotes || !first || this.picked.length === 0) return pasteNotes(this.piece, at, clip);
+    const fresh = notes.length > 0 && notes.length === this.freshNotes.length && notes.every((n) => this.freshNotes.some((m) => sameRef(n, m)));
+    if (!fresh) return pasteNotes(this.piece, at, clip);
     const next = placeAt(this.piece, barStartTick(this.piece, at.bar) + at.start + clip.ticks);
     return next ? pasteNotes(this.piece, { hand: at.hand, ...next }, clip) : { ok: false, reason: 'bar', at: [], over: [] };
   }
@@ -2575,13 +2617,13 @@ export class EditorScene extends PixelScene {
   private pasteCopiedNotes(): void {
     const plan = this.notePlan();
     if (!plan) return this.say(t('editor.cursor.none'), MESSAGE_MS);
-    if (!plan.ok) return this.apply({ ok: false, reason: plan.reason }, plan.at[0] ?? null, undefined, this.picked);
+    if (!plan.ok) return this.refuse(plan.reason, plan.at);
     const bars = plan.notes.map((n) => n.bar);
     if (!this.pasteMayGo({ bars: { from: Math.min(...bars), to: Math.max(...bars) }, over: plan.over.length }, plan.over)) return;
     this.barSel = null;
     this.keyCursor = plan.notes[0]!;
     this.apply({ ok: true, piece: plan.piece }, plan.notes.length === 1 ? plan.notes[0]! : null, undefined, plan.notes.length > 1 ? plan.notes : []);
-    this.pastedNotes = true;
+    this.freshNotes = plan.notes;
   }
 
   /**
@@ -2785,6 +2827,7 @@ export class EditorScene extends PixelScene {
       this.repeatPick = { startBar: bar };
       // the start bar is shown as a selected bar until the end bar is picked
       this.barSel = { from: bar, to: bar };
+      this.picked = [];
       this.say(this.pickMessage());
       this.refreshStaff();
       return;
@@ -3459,30 +3502,37 @@ export class EditorScene extends PixelScene {
     }
   }
 
+  /** p and P: whole bars go in after or before the cursor's bar, one hand's are written over that hand there. */
+  private vimPaste(c: KeyCursor, command: { before: boolean; count: number }): void {
+    if (!this.barClip) return this.say(t('editor.paste.none'), MESSAGE_MS);
+    const at = command.before ? c.bar : c.bar + 1;
+    const { hand, bars } = this.barClip;
+    // one hand's bars are written over that hand, so they warn first (ft_1_02d.AC37)
+    const over: BarSelection = { from: at, to: at + command.count * bars - 1, ...(hand ? { hands: [hand] } : {}) };
+    if (hand && !this.pasteMayGo({ bars: over, over: notesIn(this.piece, over).length })) return;
+    const edit = hand ? pasteHand(this.piece, at, this.barClip, hand, command.count * bars) : insertBars(this.piece, at, this.barClip, command.count);
+    this.apply(edit, null, hand ? undefined : { at, removed: 0, added: command.count * bars });
+    if (edit.ok) this.setKeyCursor({ ...c, bar: at, start: 0 }, true);
+  }
+
   /** The bar commands: dd, yy, p and P, and visual mode. */
   private runVimBars(command: Extract<VimCommand, { kind: VimBarKind }>): void {
     const c = this.vimCursor();
     switch (command.kind) {
       case 'deleteBars': {
+        this.picked = [];
         this.barSel = this.vimBars(command.count);
         this.cutSelection();
         return this.setKeyCursor({ ...c, bar: Math.min(c.bar, this.piece.bars - 1), start: 0 }, true);
       }
       case 'yankBars': {
         const range = this.vimBars(command.count);
+        this.noteClip = null;
         this.barClip = copyBars(this.piece, range);
         this.clipRange = null;
         return this.say(t('editor.copy.done'), MESSAGE_MS);
       }
-      case 'paste': {
-        if (!this.barClip) return this.say(t('editor.paste.none'), MESSAGE_MS);
-        const at = command.before ? c.bar : c.bar + 1;
-        const { hand, bars } = this.barClip;
-        const edit = hand ? pasteHand(this.piece, at, this.barClip, hand, command.count * bars) : insertBars(this.piece, at, this.barClip, command.count);
-        this.apply(edit, null, hand ? undefined : { at, removed: 0, added: command.count * bars });
-        if (edit.ok) this.setKeyCursor({ ...c, bar: at, start: 0 }, true);
-        return;
-      }
+      case 'paste': return this.vimPaste(c, command);
       case 'visual':
         this.barAnchor = c.bar;
         this.keyCursor = c;
@@ -3665,23 +3715,32 @@ export class EditorScene extends PixelScene {
     text.setText(t(`editor.vim.${mode}`, { keys }).trimEnd()).setVisible(true);
   }
 
+  /** Remembers what is picked in the piece shown, before it changes. */
+  private keepPick(): void {
+    this.pickAt.set(this.history.present, { pick: this.pick(), clip: this.clipRange });
+  }
+
+  /** After undo or redo: what was picked in the piece shown now, so one wrong step never costs the picking (ft_1_02g.AC4). */
+  private restorePick(): void {
+    const kept = this.pickAt.get(this.history.present);
+    this.clipRange = kept?.clip ?? null;
+    this.disarm();
+    this.setPick(kept?.pick ?? null);
+  }
+
   private undo(): void {
     this.flushEntry();
     debugLog.log('edit', 'undo');
     if (!canUndo(this.history)) return this.say(t('editor.nothingToUndo'), MESSAGE_MS);
     const before = this.history.present;
+    this.keepPick();
     this.history = undo(this.history);
     this.keepCursorPlace(before);
     // the page of the bar it changed is shown (ft_1_02a.AC11)
     this.follow = changedBar(before, this.history.present);
     this.meterAuto = this.autoAt.get(this.history.present) ?? this.meterAuto;
     this.resync();
-    this.selected = null;
-    this.picked = [];
-    this.barSel = null;
-    this.clipRange = null;
-    this.disarm();
-    this.refreshStaff();
+    this.restorePick();
   }
 
   private redo(): void {
@@ -3689,18 +3748,14 @@ export class EditorScene extends PixelScene {
     debugLog.log('edit', 'redo');
     if (!canRedo(this.history)) return this.say(t('editor.nothingToRedo'), MESSAGE_MS);
     const before = this.history.present;
+    this.keepPick();
     this.history = redo(this.history);
     this.keepCursorPlace(before);
     // the page of the bar it changed is shown (ft_1_02a.AC11)
     this.follow = changedBar(before, this.history.present);
     this.meterAuto = this.autoAt.get(this.history.present) ?? this.meterAuto;
     this.resync();
-    this.selected = null;
-    this.picked = [];
-    this.barSel = null;
-    this.clipRange = null;
-    this.disarm();
-    this.refreshStaff();
+    this.restorePick();
   }
 
   private indexOf(ref: NoteRef): number {
@@ -4561,7 +4616,7 @@ export class EditorScene extends PixelScene {
         ? { label: t(`editor.acc.${sign}`), icon: itemPicture(marks ? `marked.${sign}` : sign), fineIcon: true, tooltip: t(marks ? 'editor.acc.marks.tip' : 'editor.acc.tip'), shortcut: EDITOR_KEYS.accidentals.label, onClick: () => undefined, menu: { items: () => this.accidentalItems(), cell: ITEM_MENU_CELL, columns: 9 } }
         : null,
       { label: t('editor.delete'), icon: TOOL_ICONS.trash, shortcut: EDITOR_KEYS.delete.label, onClick: () => this.deleteSelected() },
-      arcs.length > 0 ? { label: t('editor.arc.menu'), icon: itemPicture('curves'), fineIcon: true, shortcut: EDITOR_KEYS.ties.label, onClick: () => undefined, menu: { items: () => this.arcItems(), cell: ITEM_MENU_CELL, columns: arcs.length } } : null,
+      arcs.length > 0 ? { label: t('editor.arc.menu'), icon: itemPicture('curves'), fineIcon: true, shortcut: EDITOR_KEYS.ties.label, onClick: () => undefined, menu: { items: () => this.arcItems(), cell: ITEM_MENU_CELL, columns: arcs.length } } : pick && !sel ? this.widerOption() : null,
       sel ? this.barMarkOption() : note ? this.dynamicOption(note.dynamic) : null,
       sel
         ? this.barsOption(sel)
@@ -4571,11 +4626,32 @@ export class EditorScene extends PixelScene {
     ];
   }
 
-  /** What is done to the picked bars as bars: as many empty ones before them, or the repeat round them. */
-  private barsOption(sel: BarRange): ToolbarItem {
+  /** The pick one size wider, as Ctrl + A, for a hand with no keys (ft_1_02g.AC3); what it would pick is ringed first (d286). */
+  private widerOption(): ToolbarItem {
+    const preview = (on: boolean): void => {
+      const g = this.itemGhostGraphics(), pick = this.pick();
+      g.clear();
+      if (on && this.layout && pick) this.ringNotes(g, this.layout, pickedNotes(this.piece, widen(this.piece, pick)), DEFAULT_THEME.cursor);
+    };
+    return { label: t('editor.pick.wider'), icon: TOOL_ICONS.pickAlike, tooltip: t('editor.pick.wider'), preview, onClick: () => this.widenPick() };
+  }
+
+  /** The picked bars in the next hands, as H (ft_1_02g.AC2), for a hand with no keys. */
+  private handsOption(sel: BarSelection): ToolbarItem {
+    const next: Part = { kind: 'bars', bars: nextHands(this.piece, sel) };
+    const preview = (on: boolean): void => {
+      const g = this.itemGhostGraphics();
+      g.clear();
+      if (on && this.layout) this.ringNotes(g, this.layout, pickedNotes(this.piece, next), DEFAULT_THEME.cursor);
+    };
+    return { label: t('editor.pick.hands'), icon: TOOL_ICONS.pickHands, tooltip: t('editor.pick.hands'), preview, onClick: () => this.setPick(next) };
+  }
+
+  /** What is done to the picked bars as bars: as many empty ones before them, the repeat round them, the other hand, or more of them. */
+  private barsOption(sel: BarSelection): ToolbarItem {
     const insert = this.insertOption(sel.from, sel.to - sel.from + 1), repeat = this.repeatOption();
-    const items = (): MenuItem[] => [insert, repeat].map(({ label, icon, fineIcon, tooltip, preview, disabled, onClick }) => ({ label, onPick: onClick, ...(icon ? { icon } : {}), ...(fineIcon ? { fineIcon } : {}), ...(tooltip ? { tooltip } : {}), ...(preview ? { preview } : {}), ...(disabled ? { disabled } : {}) }));
-    return { label: t('editor.bars'), icon: TOOL_ICONS.insertBars, tooltip: t('editor.bars.tip'), onClick: () => undefined, menu: { items, cell: ITEM_MENU_CELL, columns: 2 } };
+    const items = (): MenuItem[] => [insert, repeat, this.handsOption(sel), this.widerOption()].map(({ label, icon, fineIcon, tooltip, preview, disabled, onClick }) => ({ label, onPick: onClick, ...(icon ? { icon } : {}), ...(fineIcon ? { fineIcon } : {}), ...(tooltip ? { tooltip } : {}), ...(preview ? { preview } : {}), ...(disabled ? { disabled } : {}) }));
+    return { label: t('editor.bars'), icon: TOOL_ICONS.insertBars, tooltip: t('editor.bars.tip'), onClick: () => undefined, menu: { items, cell: ITEM_MENU_CELL, columns: 4 } };
   }
 
   /** The loudness of the selected note: its dynamic, and the wedge that starts on it (core_09.AC111). */
@@ -5022,6 +5098,7 @@ export class EditorScene extends PixelScene {
     }
     this.meterAsk = null;
     this.meterAuto = false;
+    this.keepPick();
     this.history = push(this.history, fitBars(edit.piece, this.barFloor()));
     this.autoAt.set(this.history.present, false);
     this.resync();

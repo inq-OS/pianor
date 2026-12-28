@@ -2,11 +2,14 @@
  * Copying chosen notes, less than whole bars (ft_1_02g.AC6): the notes with the time between them, written again from any
  * place. Pure, one paste is one undo step.
  */
-import { barLength, barStartTick, handsOf, LENGTH_TICKS, ordered, placedRests, refKey, refOf, settleSlurs, withRests, type EditorHand, type EditorNote, type EditorPiece, type NoteRef } from './model';
+import { barLength, barStartTick, handsOf, LENGTH_TICKS, ordered, placedRests, refKey, refOf, settleSlurs, withRests, withSlurs, type EditorHand, type EditorNote, type EditorPiece, type NoteRef } from './model';
 import type { NotesEdit } from './noteEdits';
+import { onsetTick, slurProblem, slursOf, slurSpan } from './slurRules';
+import { tieTargetOf } from './ties';
 
-/** Copied notes, each at its ticks from the first of them, and the ticks to the end of the last. */
+/** Copied notes, each at its ticks from the first of them, the slurs between them, and the ticks to the end of the last. */
 export interface NoteClip {
+  slurs: readonly { hand: EditorHand; from: number; to: number }[];
   notes: readonly { at: number; note: EditorNote }[];
   ticks: number;
 }
@@ -20,7 +23,20 @@ export function copyNotes(piece: EditorPiece, refs: readonly NoteRef[]): NoteCli
   const notes = piece.notes.filter((n) => held.has(refKey(n)));
   if (notes.length === 0) return null;
   const from = Math.min(...notes.map((n) => startOf(piece, n)));
-  return { notes: notes.map((note) => ({ at: startOf(piece, note) - from, note })), ticks: Math.max(...notes.map((n) => endOf(piece, n))) - from };
+  const slurs = slursOf(piece).flatMap((s) => {
+    const [first, last] = slurSpan(piece, s);
+    const both = [first, last].every((tick) => notes.some((n) => n.hand === s.hand && onsetTick(piece, n) === tick));
+    return both ? [{ hand: s.hand, from: first - from, to: last - from }] : [];
+  });
+  // a tie into a note left behind is not copied: at its new place it would hold on a note nobody picked
+  const alone = (note: EditorNote): EditorNote => {
+    const target = note.tieNext ? tieTargetOf(piece, note) : null;
+    if (!note.tieNext || (target && held.has(refKey(target)))) return note;
+    const free = { ...note };
+    delete free.tieNext;
+    return free;
+  };
+  return { slurs, notes: notes.map((note) => ({ at: startOf(piece, note) - from, note: alone(note) })), ticks: Math.max(...notes.map((n) => endOf(piece, n))) - from };
 }
 
 /** The place `tick` of the piece is at. */
@@ -57,5 +73,11 @@ export function pasteNotes(piece: EditorPiece, at: { hand: EditorHand; bar: numb
   const gone = new Set(meets.map(refKey));
   const rests = placedRests(piece).filter((r) => !(hands.has(r.hand) && startOf(piece, r) < to && endOf(piece, r) > from));
   const next = withRests({ ...piece, notes: ordered([...piece.notes.filter((n) => !gone.has(refKey(n))), ...written]) }, rests);
-  return { ok: true, piece: settleSlurs(next), notes: written.map(refOf), over: meets.map(refOf) };
+  // a copied slur is written where it fits, as in a paste of bars
+  const slurred = clip.slurs.reduce((now, s) => {
+    const [first, last] = [placeAt(piece, from + s.from), placeAt(piece, from + s.to)];
+    const slur = first && last && { hand: handFor(s.hand), from: first, to: last };
+    return slur && !slurProblem(now, slur) ? withSlurs(now, [...slursOf(now), slur]) : now;
+  }, settleSlurs(next));
+  return { ok: true, piece: slurred, notes: written.map(refOf), over: meets.map(refOf) };
 }

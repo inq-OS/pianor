@@ -95,7 +95,10 @@ export function framed(piece: EditorPiece, chart: Chart, layout: StaffLayout, pa
     }));
   const notes = piece.notes.filter((n) => inside.has(refKey(n))).map(refOf);
   const range = barsInRect(layout, page, rect);
-  const hands = [handAt(layout, page, rect.y1), handAt(layout, page, rect.y2)].filter((hand) => hand !== null);
+  // every staff the box crosses, and the ones its corners are nearest to
+  const crossed = layout.systems.filter((s) => s.page === page).flatMap((s) => s.staves)
+    .filter((staff) => staff.bottomLineY >= top && staff.topLineY <= bottom).map((staff) => staff.trackId.toUpperCase() as EditorHand);
+  const hands = [...crossed, handAt(layout, page, rect.y1), handAt(layout, page, rect.y2)].filter((hand) => hand !== null);
   if (!range || hands.length === 0) return notes.length > 0 ? { kind: 'notes', notes } : null;
   if (notes.length === 0) return { kind: 'bars', bars: barsOf(piece, range, hands) };
   // one staff space of slack: a box a little short of the bar line, or a little over it, is still round the bars

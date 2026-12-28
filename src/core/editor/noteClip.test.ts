@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { copyBars } from './bars';
 import { emptyPiece, type EditorNote, type EditorPiece } from './model';
 import { copyNotes, pasteNotes } from './noteClip';
+import { removeNotes } from './noteEdits';
 import { planPaste } from './pastePlan';
 
 const note = (over: Partial<EditorNote> = {}): EditorNote => ({ hand: 'LH', bar: 0, start: 0, length: 'quarter', step: 'C', octave: 3, alter: 0, ...over });
@@ -31,6 +32,30 @@ describe('copied notes', () => {
     expect(pasteNotes(p, { hand: 'LH', bar: 3, start: 1440 }, clip)).toMatchObject({ ok: false, reason: 'bar' });
     expect(pasteNotes(p, { hand: 'RH', bar: 1, start: 480 }, clip)).toMatchObject({ ok: false, reason: 'no-room', at: [{ hand: 'RH', bar: 1 }] });
     expect(copyNotes(p, [])).toBeNull();
+  });
+});
+
+describe('ties and slurs of copied notes', () => {
+  const of = (made: ReturnType<typeof pasteNotes>) => { if (!made.ok) throw new Error(made.reason); return made.piece; };
+
+  it('ft_1_02g.AC6 a tie into a note not picked is left behind, one between picked notes is kept', () => {
+    const p = piece([note({ tieNext: true }), note({ start: 480, tieNext: true }), note({ start: 960 }), note({ bar: 2, start: 960 })]);
+    const two = p.notes.filter((n) => n.hand === 'LH' && n.bar === 0 && n.start < 960);
+    const made = of(pasteNotes(p, { hand: 'LH', bar: 2, start: 0 }, copyNotes(p, two)!));
+    expect(made.notes.filter((n) => n.hand === 'LH' && n.bar === 2).map((n) => n.tieNext ?? false)).toEqual([true, false, false]);
+  });
+
+  it('ft_1_02g.AC6 a slur between picked notes goes with them, also when they were cut', () => {
+    const slur = { hand: 'LH' as const, from: { bar: 0, start: 0 }, to: { bar: 0, start: 960 } };
+    const p = { ...piece([note(), note({ start: 480, step: 'D' }), note({ start: 960, step: 'E' })]), slurs: [slur] };
+    const picked = p.notes.filter((n) => n.hand === 'LH');
+    const clip = copyNotes(p, picked)!;
+    const cut = removeNotes(p, picked);
+    const back = of(pasteNotes(cut.ok ? cut.piece : p, { hand: 'LH', bar: 0, start: 0 }, clip));
+    expect(back.slurs).toEqual([slur]);
+    expect(of(pasteNotes(p, { hand: 'LH', bar: 1, start: 0 }, clip)).slurs).toHaveLength(2);
+    // without both its ends the slur stays where it is
+    expect(copyNotes(p, picked.slice(1))!.slurs).toEqual([]);
   });
 });
 

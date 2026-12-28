@@ -48,6 +48,14 @@ describe('a box', () => {
     expect(framed(tune, chart, layout, 0, { x1: empty.x + S, x2: empty.x + 2 * S, y1: rh!.topLineY, y2: rh!.bottomLineY })).toEqual({ kind: 'bars', bars: { from: 2, to: 2, hands: ['RH'] } });
   });
 
+  it('ft_1_02g.AC2 an empty box over two lines of staves takes both hands, for it crosses both', () => {
+    const long = { ...piece([]), bars: 16 }, longChart = toChart(long, { id: 'long' }), page = editorStaff(long, longChart, { width: 1000, height: 800 });
+    const [one, two] = page.systems, bar = page.bars[0]!;
+    const rect = { x1: bar.x + 5, x2: bar.x + bar.width - 5, y1: one!.staves[0]!.topLineY, y2: two!.staves[0]!.bottomLineY };
+    expect(framed(long, longChart, page, 0, rect)).toMatchObject({ kind: 'bars', bars: { from: 0 } });
+    expect(framed(long, longChart, page, 0, rect)).not.toHaveProperty('bars.hands');
+  });
+
   it('ft_1_02g.AC2 one hand\'s bars are lit over its staff only', () => {
     const [one] = pickBoxes(layout, { from: 0, to: 0, hands: ['LH'] }), [both] = pickBoxes(layout, { from: 0, to: 0 });
     expect(one!.y1).toBeGreaterThan(both!.y1);
