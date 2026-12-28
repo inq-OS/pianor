@@ -77,7 +77,7 @@ describe('any edit of any notes', () => {
       const chosen: NoteRef[] = [];
       let p = piece([], { fifths, repeats: [{ startBar: 1, endBar: 2 }], keys: [{ bar: 2, fifths: 1, mode: 'major' }] });
       for (const { chosen: pick, tieNext, ...at } of slots) {
-        const n = note({ ...at, ...(tieNext ? { tieNext } : {}) } as Partial<EditorNote>);
+        const n = note({ ...at, ...(tieNext ? { tieNext } : {}) });
         const next = { ...p, notes: [...p.notes, n] };
         if (pieceProblem(next)) continue;
         p = next;
