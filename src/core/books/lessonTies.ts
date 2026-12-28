@@ -101,8 +101,14 @@ export function lessonTies(numbers: readonly ReadonlyMap<NumberFact, number>[], 
   });
 }
 
+/** The lessons of some numbers that stand together, each once in their order: those the book first needs there, or where none is new all they train. */
+export function lessonsAmong(ties: readonly (readonly LessonTie[])[]): readonly TopicId[] {
+  const all = ties.flat(), fresh = all.filter((t) => t.new);
+  return [...new Set((fresh.length > 0 ? fresh : all).map((t) => t.topic))];
+}
+
 /** The way back: which numbers practise each lesson, those that first need it before those that train it, then by how much of them does. `ids` and `ties` go by the same place. */
-export function numbersOfLessons(ids: readonly string[], ties: readonly NumberTies[]): ReadonlyMap<TopicId, readonly string[]> {
+export function numbersOfLessons(ids: readonly string[], ties: readonly Pick<NumberTies, 'ties'>[]): ReadonlyMap<TopicId, readonly string[]> {
   const all = ties.flatMap((t, i) => t.ties.map((tie) => ({ ...tie, id: ids[i]! }))).sort((a, b) => Number(b.new) - Number(a.new) || b.share - a.share);
   const found = new Map<TopicId, string[]>();
   for (const { topic, id } of all) found.set(topic, [...(found.get(topic) ?? []), id]);

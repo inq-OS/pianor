@@ -310,7 +310,8 @@ export const helpTextEt: Record<keyof typeof helpText, string> = {
   'help.originalBook.at.chapter': 'Peatükk. Punane tähendab järgmist.',
   'help.originalBook.at.book': 'Teine raamat virnast.',
   'help.originalBook.at.number': 'Number oma esimeste taktidega.',
-  'help.originalBook.at.more': 'Kuidas seda mängiti ja sinu valikud.',
+  'help.originalBook.at.more': 'Kuidas seda mängiti, sinu valikud ja selle tunnid.',
+  'help.originalBook.at.lessons': 'Tunnid, mida neil lehtedel vaja läheb.',
   'help.originalBook.at.next': 'Pöörab lehte.',
 
   'help.lesson.title': 'Tund',

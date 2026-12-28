@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bookPages } from './bookPages';
-import { numberPages, titlePage } from './originalBook';
+import { lessonSlip, numberPages, titlePage } from './originalBook';
 import type { Rect } from './rect';
 
 /** The student's open book on the 1920 x 1080 target at the game's zoom, its foot off the screen. */
@@ -32,6 +32,17 @@ describe('an old teaching book on the screen (ft_1_59)', () => {
         expect(r.dots.w).toBeGreaterThanOrEqual(15);
         expect(r.dots.h).toBeGreaterThanOrEqual(20);
       }
+    }
+  });
+
+  it('ft_1_59.AC17: the lessons\' slip hangs under its press, over it at the screen\'s foot, and stays on the screen', () => {
+    const screen = { w: 320, h: 180 }, on = { x: 0, y: 0, w: 320, h: 180 };
+    const under = lessonSlip(2, 90, { x: 20, y: 60, w: 70, h: 17 }, screen), over = lessonSlip(2, 90, { x: 280, y: 145, w: 30, h: 17 }, screen);
+    expect(under.panel.y).toBeGreaterThanOrEqual(77);
+    expect(over.panel.y + over.panel.h).toBeLessThanOrEqual(145);
+    for (const s of [under, over, lessonSlip(10, 120, { x: 20, y: 12, w: 14, h: 12 }, screen)]) {
+      expect(inside(s.panel, on, 0)).toBe(true);
+      s.lines.forEach((l) => expect(inside(l, s.panel, 0)).toBe(true));
     }
   });
 

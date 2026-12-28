@@ -3181,6 +3181,7 @@ export const strings = {
   'book.unpin': 'No longer first among your pieces',
   'room.books': 'Old piano books',
   'results.book': 'Back to the book',
+  'book.lessons': 'Lessons for these pages',
   'book.part': 'Part {n} of {of}',
   'book.other': '{composer}, {opus}',
   // the chapters' names are ours: what is new in the notes there
@@ -3223,6 +3224,8 @@ export const strings = {
   'book.czerny-op599.remark.fSharpSame': 'Also in F sharp, with the same fingers',
   'lessons.notYet': 'Not written yet',
   'lessons.next': 'Next',
+  'lessons.numberShort': 'No. {n}',
+  'lessons.playNumber': 'Practice it: {composer}, {opus}, number {n}',
   'lessons.nextLesson': 'Next lesson',
   'lessons.stepAgain': 'Play step {step} again',
   'lessons.stepBack': 'Back to step {step}',

@@ -1,7 +1,10 @@
 import type { Chart } from '../core/chart';
 import { sliceChart } from '../core/chart/section';
 import { bookSubtitleKey, bookTitleKey, chapterKey, chaptersOf, numberSpreads, remarkKey, spreadOf, type NumberSpread, type OriginalBook } from '../core/books/originalBook';
-import { numberPages, titlePage, type NumberPage, type NumberRow } from '../core/layout/originalBook';
+import { lessonsAmong } from '../core/books/lessonTies';
+import type { Medal } from '../core/learn/progress';
+import { topicNameKey } from '../core/lessons/catalog';
+import { lessonSlip, numberPages, titlePage, type NumberPage, type NumberRow } from '../core/layout/originalBook';
 import { rectCentre, type Rect } from '../core/layout/rect';
 import { staffSpaceLimits } from '../core/layout/canvasSize';
 import { layoutStaff } from '../core/layout/staff';
@@ -13,6 +16,8 @@ import { isStringKey, t, type StringKey } from '../core/text/strings';
 import { contextOf } from './context';
 import { drawChoicesSlip } from './menu/ChoicesSlip';
 import { INFO_SIZE } from './menu/BookScene';
+import { openBookNumber } from './bookNumber';
+import { LESSONS } from './lessonContent';
 import { bookStanding, keepLastBook, type BookStanding } from './bookStanding';
 import { ORIGINAL_BOOKS, originalBook } from './originalBooks';
 import type { Piece } from './pieceList';
@@ -20,13 +25,15 @@ import { watchKeyBash } from './practice/bashDoor';
 import { clefSpaceFor, drawMedalClef } from './practice/prizeGlyphs';
 import { startScene } from './scenes';
 import { INKS } from './ui/lettering/lettering';
-import { createBitmap } from './ui/pixel/bitmap';
+import { createBitmap, recolor } from './ui/pixel/bitmap';
 import { CAP_HEIGHT } from './ui/pixel/font';
+import { panelBitmap } from './ui/pixel/frames';
 import { C, PALETTE } from './ui/pixel/palette';
-import type { PixelButton } from './ui/pixel/PixelObjects';
+import { PixelButton, PixelImage } from './ui/pixel/PixelObjects';
 import { PixelScene } from './ui/pixel/PixelScene';
 import type { SceneText } from './ui/pixel/SharpText';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
+import { namedIcon } from './ui/sharp/namedIcon';
 import { StaffView } from './ui/staff/StaffView';
 
 export interface OriginalBookData {
@@ -51,6 +58,9 @@ const PRIZE = { h: 13, clear: 3.5 } as const;
 const PIP = { radius: 1.2, step: 3.8, under: 5.5 } as const;
 /** A number shows so many bars at its start, or fewer where its notes would be smaller than `least` layout cells a staff space. AX-3 provisional. */
 const BARS = { most: 4, least: 0.95 } as const;
+/** The sign on the heading's line that opens the pages' lessons, and a lesson's line on a slip: its medal's room, its number's at the line's end, the most its name takes, the room round it and its size against the usual line. */
+const LESSONS_SIGN = { w: 15, h: 12 } as const;
+const LESSON_LINE = { medal: 7, number: 13, most: 130, pad: 10, scale: 0.85 } as const;
 /** How long "not in the game yet" stays by a number that was pressed (ms of wall time). */
 const NOT_HERE_MS = 1500;
 
@@ -82,8 +92,10 @@ export class OriginalBookScene extends PixelScene {
   /** The pages it is open at: 0 the title page, then `spreads`. */
   private open = 0;
   private standing: BookStanding = { held: new Map(), parts: new Map(), learned: new Set(), next: null };
-  /** The number whose three dots are open, or null. */
-  private slipOf: number | null = null;
+  /** The number whose three dots are open, `lessons` with the open pages' lessons open, or null. */
+  private slipOf: number | 'lessons' | null = null;
+  /** The student's medals by lesson id, for the slips; empty until they are read. */
+  private medals: Readonly<Record<string, Medal>> = {};
   /** The number pressed last that the game has not yet. */
   private notHere: number | null = null;
   private notHereTimer: Phaser.Time.TimerEvent | null = null;
@@ -98,6 +110,8 @@ export class OriginalBookScene extends PixelScene {
   protected moreButtons = new Map<number, PixelButton>();
   protected remarkButtons = new Map<number, PixelButton>();
   protected partButtons = new Map<number, PixelButton>();
+  /** The sign by the heading that opens the lessons of the open pages. */
+  protected lessonsButton: PixelButton | null = null;
   /** The part the student turned a number to. */
   private readonly partOf = new Map<number, number>();
 
@@ -124,6 +138,10 @@ export class OriginalBookScene extends PixelScene {
       if (dy !== 0 && !this.menuOpen && !this.pointerOnInventory(p)) this.turnTo(this.open + (dy > 0 ? 1 : -1));
     });
     super.create();
+    void contextOf(this).profiles.knowledge().then(({ medals }) => {
+      this.medals = medals;
+      if (this.slipOf !== null && this.scene.isActive()) this.redraw();
+    });
   }
 
   protected override clear(): void {
@@ -147,7 +165,7 @@ export class OriginalBookScene extends PixelScene {
 
   override helpAreas(): ReturnType<PixelScene['helpAreas']> {
     const boxes = (buttons: Iterable<PixelButton>) => [...buttons].map((b) => b.screenRect());
-    return { ...super.helpAreas(), chapter: boxes(this.chapterButtons), book: boxes(this.otherBooks), number: boxes(this.numberButtons.values()), more: boxes(this.moreButtons.values()) };
+    return { ...super.helpAreas(), chapter: boxes(this.chapterButtons), book: boxes(this.otherBooks), number: boxes(this.numberButtons.values()), more: boxes(this.moreButtons.values()), lessons: boxes(this.lessonsButton ? [this.lessonsButton] : []) };
   }
 
   protected draw(): void {
@@ -158,6 +176,7 @@ export class OriginalBookScene extends PixelScene {
     this.moreButtons.clear();
     this.remarkButtons.clear();
     this.partButtons.clear();
+    this.lessonsButton = null;
     const book = this.bookOnScreen();
     this.openBook(book);
     this.inkWriting = true;
@@ -166,8 +185,10 @@ export class OriginalBookScene extends PixelScene {
     else this.title(book);
     this.bookPager({ page: this.open, pages: this.spreads.length + 1 }, book, (to) => this.turnTo(to));
     this.inkWriting = false;
-    const slip = this.slipOf === null ? undefined : this.shown(this.slipOf);
-    if (slip) this.slip(slip, this.moreButtons.get(this.slipOf!)!);
+    if (this.slipOf === null) return;
+    if (this.slipOf === 'lessons') return this.pageLessons(spread!);
+    const piece = this.shown(this.slipOf);
+    if (piece) this.slip(this.slipOf, piece, this.moreButtons.get(this.slipOf)!);
   }
 
   /** The title page: whose book it is and how much of it is learned; on the right page the chapters, the one of the next number in red. */
@@ -221,7 +242,7 @@ export class OriginalBookScene extends PixelScene {
   private numbers(spread: NumberSpread, book: Rect): void {
     const pages = numberPages(book), key = chapterKey(this.book.id, spread.chapter.id), more = `${key}.more`;
     const name = t(key as StringKey), { heading } = pages.left;
-    const x = Math.max(heading.x, this.titleX(heading.x)), room = heading.x + heading.w - x;
+    const x = Math.max(heading.x, this.titleX(heading.x)), room = heading.x + heading.w - x - LESSONS_SIGN.w;
     const lettered = this.lettering(x, heading.y + HEADING.baseline, [name], { set: 'front', ink: INKS.book, xHeight: HEADING.xHeight, least: HEADING.least, room });
     const written = lettered ?? this.line(x, heading.y + 2, name, room, C.white);
     const back = { x, y: heading.y - 1, w: Math.min(room, Math.ceil(lettered ? lettered.letterBox.right : this.textWidth(name)) + 2), h: 12 };
@@ -229,6 +250,7 @@ export class OriginalBookScene extends PixelScene {
       ...rectCentre(back), width: back.w, height: back.h, label: t('book.chapters'), tooltip: t('book.chapters'), keepCase: true, ownLabel: true, look: 'ink', picture: createBitmap(back.w, back.h),
       onClick: () => this.turnTo(0),
     }).attach(written);
+    this.lessonsSign(spread, { x: heading.x + heading.w - LESSONS_SIGN.w, y: back.y });
     if (spread.begins && isStringKey(more)) this.line(pages.right.heading.x + 1, heading.y + 3, t(more), pages.right.heading.w - 45, C.umberDark, SCALE.small);
     this.page(spread.left, pages.left);
     this.page(spread.right, pages.right);
@@ -321,27 +343,88 @@ export class OriginalBookScene extends PixelScene {
     this.staves.push(new StaffView(this, layout, undefined, undefined, { x: this.root.x + (rect.x - BARE.x) * k, y: this.root.y + (rect.y - BARE.y) * k }, [], null));
   }
 
-  /** A number's choices beside its dots, over the page (rule 9): how it was played, the pin and the worksets, as on the piece book's card. A press anywhere else closes them. */
-  private slip(piece: Piece, dots: PixelButton): void {
+  /** A number's choices beside its dots, over the page (rule 9): how it was played, the pin and the worksets, as on the piece book's card, and under them its lessons by name (rule 12). A press anywhere else closes them. */
+  private slip(number: number, piece: Piece, dots: PixelButton): void {
     const { profiles } = contextOf(this), id = piece.chart.id, { rect } = dots, pinned = profiles.pinnedPieceIds.includes(id);
     const saved = (change: Promise<unknown>): void => void change.then(() => {
       if (this.scene.isActive()) this.redraw();
     });
-    const layer = (this.slipLayer = this.overlayLayer().setName('choices'));
-    const close = this.add.rectangle(0, 0, this.px.width, this.px.height, 0x000000, 0).setOrigin(0, 0).setInteractive();
-    close.on('pointerup', () => this.back());
-    layer.add(close);
+    const layer = this.openSlip();
     // the number they belong to, framed, as the slip may lie over its neighbour
-    const row = this.numberButtons.get(this.slipOf!)!.rect;
+    const row = this.numberButtons.get(number)!.rect;
     layer.add(this.add.rectangle(row.x, row.y, row.width, row.height).setOrigin(0, 0).setStrokeStyle(0.5, PALETTE[C.gold]));
     const slip = drawChoicesSlip({
       scene: this, root: layer, width: this.px.width, outer: { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }, size: INFO_SIZE,
-      tools: [{ label: t('info.button'), look: { tooltip: t('menu.details'), keepCase: true }, onClick: () => startScene(this, 'results', { chartId: id, tab: 'info', fromSong: this.comeBack(this.slipOf!) }) },
+      tools: [{ label: t('info.button'), look: { tooltip: t('menu.details'), keepCase: true }, onClick: () => startScene(this, 'results', { chartId: id, tab: 'info', fromSong: this.comeBack(number) }) },
         { label: t(pinned ? 'book.unpin' : 'book.pin'), look: { icon: TOOL_ICONS.pin, iconOnly: true, inkFilled: true }, active: pinned, onClick: () => saved(profiles.setPiecePinned(id, !pinned)) }],
       inside: (n) => profiles.worksetIds(n).includes(id),
       toggle: (n: Workset, inside) => saved(inside ? profiles.takeOutOfWorkset(n, [id]) : profiles.setInWorkset(n, id, true)),
     });
-    this.slipButtons = [...slip.tools, ...slip.sets.values()];
+    const lessons = this.lessonLines(layer, contextOf(this).pieces.lessonsOf(id).map(({ topic }) => ({ topic, number })), slip.box);
+    this.slipButtons = [...slip.tools, ...slip.sets.values(), ...lessons];
+  }
+
+  /** A layer for a slip over the page; a press beside the slip closes it. */
+  private openSlip(): Phaser.GameObjects.Container {
+    const layer = (this.slipLayer = this.overlayLayer().setName('choices'));
+    const close = this.add.rectangle(0, 0, this.px.width, this.px.height, 0x000000, 0).setOrigin(0, 0).setInteractive();
+    close.on('pointerup', () => this.back());
+    layer.add(close);
+    return layer;
+  }
+
+  /** The lessons the numbers of the open pages lead to (rule 12), each once, with the first number that does. */
+  private lessonsOn({ left, right }: NumberSpread): { topic: string; number: number }[] {
+    const { pieces } = contextOf(this);
+    const held = [...left, ...right].flatMap((number) => (this.standing.parts.get(number)?.map((p) => p.piece) ?? [this.standing.held.get(number)]).flatMap((p) => (p ? [{ number, ties: pieces.lessonsOf(p.chart.id) }] : [])));
+    return lessonsAmong(held.map((h) => h.ties)).map((topic) => ({ topic, number: held.find((h) => h.ties.some((l) => l.topic === topic))!.number }));
+  }
+
+  /** One sign at the end of the chapter's heading line, over the numbers' dots: a press lists the lessons of the open pages, so no row of a number carries one. */
+  private lessonsSign(spread: NumberSpread, at: { x: number; y: number }): void {
+    if (this.lessonsOn(spread).length === 0) return;
+    const { w, h } = LESSONS_SIGN;
+    this.lessonsButton = this.button({
+      x: at.x + w / 2, y: at.y + h / 2, width: w, height: h, label: t('book.lessons'), tooltip: t('book.lessons'), look: 'ink', inkBox: true, icon: TOOL_ICONS.bookOpen, iconOnly: true,
+      onClick: () => {
+        this.slipOf = 'lessons';
+        this.redraw();
+      },
+    });
+  }
+
+  /** The lessons of the open pages, by name under their sign. */
+  private pageLessons(spread: NumberSpread): void {
+    const { rect } = this.lessonsButton!;
+    this.slipButtons = this.lessonLines(this.openSlip(), this.lessonsOn(spread), { x: rect.x, y: rect.y, w: rect.width, h: rect.height });
+  }
+
+  /** The names of lessons on a slip hung from `by`, each a press that opens the lesson, with its medal before it once the student has one, and on the pages' list the number that needs it at the line's end; the lesson leads back to that number's page. */
+  private lessonLines(layer: Phaser.GameObjects.Container, topics: readonly { topic: string; number: number }[], by: Rect): PixelButton[] {
+    const lessons = topics.flatMap(({ topic, number }) => LESSONS.filter((l) => l.topic === topic).map((l) => ({ id: l.id, topic, number })));
+    if (lessons.length === 0) return [];
+    const names = lessons.map((l) => t(topicNameKey(l.topic) as StringKey)), some = lessons.some((l) => this.medals[l.id]);
+    const signed = this.slipOf !== 'lessons', end = signed ? 0 : LESSON_LINE.number;
+    const inset = some ? LESSON_LINE.medal : 0, w = Math.min(LESSON_LINE.most, Math.ceil(LESSON_LINE.scale * Math.max(...names.map((n) => this.textWidth(n)))) + LESSON_LINE.pad) + inset + end;
+    const at = lessonSlip(lessons.length, w, by, { w: this.px.width, h: this.px.height }, signed);
+    const panel = new PixelImage(this, at.panel.x, at.panel.y, panelBitmap(at.panel.w, at.panel.h, 'bubble')).setName('lessonSlip');
+    panel.setInteractive(); // a press between the lines never reaches the page
+    layer.add(panel);
+    const sign = recolor(TOOL_ICONS.bookOpen, { [C.white]: C.umberDeep });
+    if (at.sign) layer.add(namedIcon(this, Math.round(at.sign.x - sign.width / 2), Math.round(at.sign.y - sign.height / 2), sign, this.root.scaleX));
+    return lessons.map((lesson, i) => {
+      const line = at.lines[i]!, medal = this.medals[lesson.id];
+      if (medal) layer.add(drawMedalClef(this, medal, { x: line.x + LESSON_LINE.medal / 2 - 1, y: line.y + line.h / 2 }, clefSpaceFor(line.h - 3)).setName(`medal:${medal}`));
+      if (!signed) {
+        const figures = this.sceneText(0, line.y + (line.h - CAP_HEIGHT * SCALE.small) / 2, String(lesson.number), { color: C.umber }).setScale(SCALE.small);
+        layer.add(figures.setX(line.x + line.w - 2 - figures.width * SCALE.small));
+      }
+      // the whole line is the press, its medal too: the name starts after an empty picture as wide as the medal
+      return new PixelButton(this, layer, {
+        ...rectCentre(line), width: line.w, height: line.h, ...(some ? { icon: createBitmap(LESSON_LINE.medal - 3, 1) } : {}), label: names[i]!, keepCase: true, look: 'ink', sharp: true, sharpInk: true, align: 'left', fitted: { lines: [names[i]!], scale: Math.min(LESSON_LINE.scale, (line.w - inset - end - LESSON_LINE.pad) / this.textWidth(names[i]!)) },
+        onClick: () => startScene(this, 'lesson', { id: lesson.id, from: this.comeBack(lesson.number) }),
+      });
+    });
   }
 
   /** A line of the page `room` wide, written smaller where it is too long. */
@@ -399,9 +482,8 @@ export class OriginalBookScene extends PixelScene {
 
   /** A number, or the part of it shown, not learned yet opens to be learned bar by bar, and is the piece in hand from then on; a learned one is played. */
   private openNumber(number: number, piece: Piece): void {
-    const { chart } = piece, part = this.standing.parts.get(number)?.find((p) => p.piece === piece);
-    const learn = contextOf(this).flags.learn && !(part?.learned ?? this.standing.learned.has(number));
-    startScene(this, 'practice', { chartId: chart.id, fromSong: this.comeBack(number), ...(learn ? { learn: true } : {}) });
+    const part = this.standing.parts.get(number)?.find((p) => p.piece === piece);
+    openBookNumber(this, piece, this.comeBack(number), part?.learned ?? this.standing.learned.has(number));
   }
 
   private leave(): void {

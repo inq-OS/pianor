@@ -1,4 +1,5 @@
 import { bookPlace, type BookPlace } from '../core/books/place';
+import type { LessonTie } from '../core/books/lessonTies';
 import { parseChart, type Chart, type PieceMeta } from '../core/chart';
 import { difficultyOf } from '../core/difficulty';
 import { GENERATOR_KINDS } from '../core/generate/generators';
@@ -12,6 +13,8 @@ export interface PieceFile {
   difficulty?: number;
   /** Whether the staff can draw the chart, asked once when the game is built; absent, the game asks itself. */
   drawn?: boolean;
+  /** The lessons a number of an old book leads to (ft_1_59 rule 12). */
+  lessons?: readonly LessonTie[];
 }
 
 /** What a catalogue is built from: everything the composition root knows about this page load, passed in once. */
@@ -59,6 +62,7 @@ export class PieceCatalogue {
   private readonly sources: PieceCatalogueSources;
   private samples: Chart[] | null = null;
   private handWritten: Chart[] | null = null;
+  private lessons: ReadonlyMap<string, readonly LessonTie[]> | null = null;
   private placed: ReadonlyMap<string, BookPlace> | null = null;
   private offered: { own: readonly Piece[]; list: Piece[]; byId: Map<string, Piece>; numbers: Piece[]; candidates: Piece[]; drafts?: Piece[] } | null = null;
 
@@ -97,6 +101,12 @@ export class PieceCatalogue {
   /** The old book and the number a piece is found under and nowhere else; undefined for a piece of the lists. */
   shelvedAt(chartId: string): { book: string; number: number } | undefined {
     return this.build().numbers.some((p) => p.chart.id === chartId) ? this.places().get(chartId) : undefined;
+  }
+
+  /** The lessons a number of an old book leads to (ft_1_59 rule 12), the more telling first; none for any other piece. */
+  lessonsOf(chartId: string): readonly LessonTie[] {
+    this.lessons ??= new Map([...this.sources.files, ...(this.sources.numbers ?? [])].flatMap(({ meta, lessons }) => (lessons ? [[meta.id, lessons] as const] : [])));
+    return this.lessons.get(chartId) ?? [];
   }
 
   /** Where the pieces and numbers out of the old books stand in them. */
