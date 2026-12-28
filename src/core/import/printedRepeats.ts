@@ -4,7 +4,7 @@
  * page is as printed and the game plays it twice; signs inside a bar, which no bar line of the game can carry, are played out. Pure.
  */
 import { unrollRepeats } from '../chart/repeats.ts';
-import { roadProblem } from '../chart/roadMap.ts';
+import { roadProblem, upbeatProblem } from '../chart/roadMap.ts';
 import type { Chart } from '../chart/schema.ts';
 import { meterAt, pickupTicks, ticksPerBar } from '../chart/time.ts';
 
@@ -34,8 +34,8 @@ function readSpans(text: string): Span[] | string {
   return spans;
 }
 
-/** `chart` with the repeats `text` names ("1-8,9-16": printed bars, 0 the pick-up; "0-8,8-16": the signs stand inside bar 8, as long before its end as the pick-up). */
-export function withPrintedRepeats(chart: Chart, text: string): PrintedRepeats {
+/** `chart` with the repeats `text` names ("1-8,9-16": printed bars, 0 the pick-up; "0-8,8-16": the signs stand inside bar 8, as long before its end as the pick-up). Repeats inside a bar are played out, and so is a D.C. al Fine to bar `fine` beside them. */
+export function withPrintedRepeats(chart: Chart, text: string, fine?: number): PrintedRepeats {
   const no = (reason: string): PrintedRepeats => ({ ok: false, reason });
   const spans = readSpans(text);
   if (typeof spans === 'string') return no(spans);
@@ -56,7 +56,8 @@ export function withPrintedRepeats(chart: Chart, text: string): PrintedRepeats {
   if (spans.some(insideBar)) {
     if (pickup === 0) return no(`"${text}" repeats from inside a bar, but there is no pick-up to say where in it`);
     if (!spans.every(insideBar) || spans.some((s) => s.second)) return no(`"${text}" mixes repeats inside a bar with others`);
-    return playedOut(chart, spans, pickup);
+    if (fine !== undefined && (fine < 1 || fine >= last)) return no(`the Fine at bar ${fine}: there are ${last} bars`);
+    return playedOut(chart, spans, pickup, fine);
   }
   const index = (bar: number) => bar - 1 + first;
   const repeats = spans.map(({ from, to, second }) => ({
@@ -68,22 +69,21 @@ export function withPrintedRepeats(chart: Chart, text: string): PrintedRepeats {
 
 /**
  * `chart` with the *Fine* its book prints at the end of bar `fine` and the D.C. al Fine at its last bar (ft_1_59 rule 2), so the
- * player goes from the last bar back to the first and stops there. Bars are counted as in the print, and the repeats are in the
- * chart already.
+ * player goes from the last bar back to the first and stops there. After a pick-up the Fine stands inside its bar, as long before
+ * the end as the pick-up (core_09.AC115). Bars are counted as in the print, and the repeats are in the chart already.
  */
 export function withPrintedFine(chart: Chart, fine: number): PrintedRepeats {
-  const last = chart.bars.length - 1;
-  if (pickupTicks(chart.bars, chart.meterMap) > 0) return { ok: false, reason: `a D.C. al Fine to bar ${fine} after a pick-up jumps inside a bar, which the game cannot write` };
-  const roadMap: Chart['roadMap'] = [{ sign: 'fine', bar: fine - 1 }, { sign: 'D.C. al Fine', bar: last }];
-  const reason = roadProblem(roadMap, chart.repeats, chart.bars.length);
+  const pickup = pickupTicks(chart.bars, chart.meterMap);
+  const roadMap: Chart['roadMap'] = [pickup > 0 ? { sign: 'fine', bar: fine, upbeat: pickup } : { sign: 'fine', bar: fine - 1 }, { sign: 'D.C. al Fine', bar: chart.bars.length - 1 }];
+  const reason = roadProblem(roadMap, chart.repeats, chart.bars.length) ?? upbeatProblem({ ...chart, roadMap });
   return reason === undefined ? { ok: true, chart: { ...chart, roadMap }, writtenOut: false } : { ok: false, reason: `the Fine at bar ${fine}: ${reason}` };
 }
 
-/** The number with its repeats inside a bar played out: each such bar cut at its sign, the stretches played twice, the halves joined again. */
-function playedOut(chart: Chart, spans: readonly Span[], pickup: number): PrintedRepeats {
+/** The number with its repeats inside a bar played out: each such bar cut at its sign, the stretches played twice, then once more to the *Fine* at bar `fine`, the halves joined again. */
+function playedOut(chart: Chart, spans: readonly Span[], pickup: number, fine?: number): PrintedRepeats {
   const full = (tick: number) => ticksPerBar(meterAt(chart.meterMap, tick), chart.ppq);
   // printed bar n is bar n of the chart, as the pick-up is bar 0; a short last bar ends at its sign
-  const cuts = new Map(spans.flatMap(({ to }) => {
+  const cuts = new Map([...spans.map(({ to }) => to), ...(fine === undefined ? [] : [fine])].flatMap((to) => {
     const bar = chart.bars[to]!;
     return bar.endTick - bar.startTick === full(bar.startTick) ? [[to, bar.endTick - pickup] as const] : [];
   }));
@@ -107,7 +107,10 @@ function playedOut(chart: Chart, spans: readonly Span[], pickup: number): Printe
     from = endBar + 1;
     return { startBar, endBar };
   });
-  const played = unrollRepeats({ ...chart, bars, notes: placed(bars, chart.notes), rests: placed(bars, rests), phrases: [], repeats }).chart;
+  const roadMap: Chart['roadMap'] = fine === undefined ? undefined : [{ sign: 'fine', bar: bars.findIndex((b) => b.endTick === cuts.get(fine)) }, { sign: 'D.C. al Fine', bar: bars.length - 1 }];
+  const lost = roadProblem(roadMap ?? [], repeats, bars.length);
+  if (lost !== undefined) return { ok: false, reason: `the Fine at bar ${fine}: ${lost}` };
+  const played = unrollRepeats({ ...chart, bars, notes: placed(bars, chart.notes), rests: placed(bars, rests), phrases: [], repeats, ...(roadMap ? { roadMap } : {}) }).chart;
   const joined: Chart['bars'] = [];
   for (const { startTick, endTick } of played.bars) {
     const before = joined.at(-1), whole = ticksPerBar(meterAt(played.meterMap, startTick), played.ppq);

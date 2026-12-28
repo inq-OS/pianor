@@ -15,7 +15,7 @@ export const REPEAT_DOT_GAP = 0.12;
 export const REPEAT_DOT = 0.15;
 /** A line start's bar line, in staff spaces wide; the double bar line's distance between its two thin lines. */
 const START_WIDTH = 0.12;
-const DOUBLE_STEP = 0.35;
+export const DOUBLE_STEP = 0.35;
 
 type Barline = StaffLayout['barlines'][number];
 type RepeatSign = NonNullable<StaffLayout['repeatSigns']>[number];

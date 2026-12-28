@@ -27,7 +27,7 @@ import { isHairpin, SPAN_DECORATION, type Direction, type Hairpin } from '../cha
 import { ORNAMENT_DECORATION } from '../chart/ornaments.ts';
 import { ARTICULATION_DECORATION, sortedMarks } from '../chart/articulations.ts';
 import { drawnRestRuns, repeatedBars, type BarRepeat, type RestRun } from '../chart/barSigns.ts';
-import { abcRoadSign, atBarStart, type RoadMark } from '../chart/roadMap.ts';
+import { abcRoadSign, atBarStart, roadTick, type RoadMark } from '../chart/roadMap.ts';
 import { abcBarLine } from '../editor/repeats.ts';
 import { abcKey } from '../editor/key.ts';
 import { cleanTitle } from '../editor/abc.ts';
@@ -97,6 +97,8 @@ interface Onset {
   words?: string[];
   /** The clef its staff changes to here (core_09.AC90). */
   clef?: Clef;
+  /** The signs of the road before it, inside its bar (core_09.AC115), as ABC. */
+  road?: string[];
   /** The chord symbol over it (core_09.AC104). */
   chord?: string;
   /** The pedal going down or coming up at it (core_09.AC100), as ABC. */
@@ -987,7 +989,7 @@ function onsetText(o: Onset, marks: () => string): string {
   const dynamic = loud?.dynamic ?? loud?.sudden;
   const roll = o.notes.length > 1 && o.notes.some((n) => n.rolled) && !o.tiedInto ? '!arpeggio!' : '';
   const body = pitches.length > 1 ? `[${pitches.join('')}]` : pitches[0]!;
-  return `${o.clef ? clefField(o.clef) : ''}${o.chord ? `"${o.chord}"` : ''}${(o.words ?? []).map((w) => `"^${w}"`).join('')}${o.pedal ?? ''}${o.spans?.open ?? ''}${dynamic ? `!${dynamic}!` : ''}${o.opens ? '(' : ''}${grace}${art}${sign}${roll}${o.slide ?? ''}${body}${ABC_LENGTHS.get(o.dur) ?? TRIPLET_WRITTEN.get(o.dur)}${o.tie ? '-' : ''}${o.closes ? ')' : ''}${o.spans?.close ?? ''}`;
+  return `${(o.road ?? []).join('')}${o.clef ? clefField(o.clef) : ''}${o.chord ? `"${o.chord}"` : ''}${(o.words ?? []).map((w) => `"^${w}"`).join('')}${o.pedal ?? ''}${o.spans?.open ?? ''}${dynamic ? `!${dynamic}!` : ''}${o.opens ? '(' : ''}${grace}${art}${sign}${roll}${o.slide ?? ''}${body}${ABC_LENGTHS.get(o.dur) ?? TRIPLET_WRITTEN.get(o.dur)}${o.tie ? '-' : ''}${o.closes ? ')' : ''}${o.spans?.close ?? ''}`;
 }
 
 /** One line of a hand in bar `b`: its onsets with rests in every gap, filling the bar. */
@@ -1039,9 +1041,19 @@ function barText(frame: Frame, b: number, inBar: readonly Onset[], marks: () => 
   return tokens.join(' ');
 }
 
+/** The signs of the road inside a bar (core_09.AC115), in the first hand: each before the note or the rest at its place. */
+function placeRoadSigns(chart: Chart, lines: HandLines): void {
+  for (const sign of chart.roadMap ?? []) {
+    if (sign.upbeat === undefined) continue;
+    const tick = roadTick(sign, chart.bars), mark = abcRoadSign(sign.sign), o = lines.one.find((x) => x.tick === tick);
+    if (o) o.road = [...(o.road ?? []), mark];
+    else lines.restMarks.push({ tick, mark });
+  }
+}
+
 /** The signs of the road (core_09.AC91) round the text of bar `b`: the segno and the coda before its notes, the others after them. */
 function withRoadSigns(roadMap: Frame['roadMap'], b: number, text: string): string {
-  const signs = (starts: boolean) => roadMap.filter((s) => s.bar === b && atBarStart(s.sign) === starts).map((s) => abcRoadSign(s.sign));
+  const signs = (starts: boolean) => roadMap.filter((s) => s.bar === b && s.upbeat === undefined && atBarStart(s.sign) === starts).map((s) => abcRoadSign(s.sign));
   return [...signs(true), text, ...signs(false)].join(' ');
 }
 
@@ -1120,6 +1132,7 @@ export function chartToAbc(source: Chart, options: ChartAbcOptions = {}): ChartA
     placeMarks(chart, frame, hand, lines.two, place, warnings);
     slursAcross(chart, frame, hand, lines, place, warnings);
   }
+  placeRoadSigns(chart, written.get(hands[0]!)!);
   placeChordSymbols(chart, frame, hands.map((hand) => ({ track: frame.tracks.get(hand)!.id, lines: written.get(hand)! })), warnings);
   const tempoLines = tempoLinesOf(chart, words, warnings);
   const key = chart.keyMap[0]!;

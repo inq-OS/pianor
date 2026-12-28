@@ -1,15 +1,17 @@
 /**
  * Bar-level editing of the piece editor: select bars, copy them, cut them, paste or insert them, repeat them and
  * move their notes. Pure, like model.ts: every edit returns a new piece or a reason it was refused, and one call is one
- * undo step for the screen. A bar is the smallest unit; both hands move together.
+ * undo step for the screen. A bar is the smallest unit; both hands go together unless the selection names one (`BarSelection`):
+ * then only that hand's notes, rests and lines change, and no bar line moves.
  *
  * Insert never wastes space: empty bars at the end of the piece are used up first, so a piece only grows when its real
  * content needs the room (`insertBars`). A cut takes its bars out, so the later bars move back.
  */
 import { keyAtBar, keyChanges, keysPerBar, meterAtBar, meterChanges, metersPerBar, withKeysPerBar, withMetersPerBar, type EditorKey } from './changes';
-import { BARS_MIN, KEY_HIGH, KEY_LOW, MAX_BARS, gracesOf, handsOf, mapGraces, keepInBars, movedLines, keyAlterOf, wholeFirstBar, placedRests, settleSlurs, soundingMidi, stepped, withRests, withSlurs } from './model';
-import type { Edit, EditorHand, EditorNote, EditorOctave, EditorPiece, EditorSlur, EditorWedge, PlacedRest, Refusal, SlurOnset } from './model';
+import { BARS_MIN, MAX_BARS, handsOf, keepInBars, movedLines, wholeFirstBar, placedRests, refOf, settleSlurs, withRests, withSlurs } from './model';
+import type { Edit, EditorHand, EditorNote, EditorOctave, EditorPiece, EditorSlur, EditorWedge, NoteRef, PlacedRest, Refusal, SlurOnset } from './model';
 import { fittedLines, lineBetween, lineSpan, shiftedLines, withOctaves, withWedges, type HandLine } from './handLines';
+import { moveNotes } from './noteEdits';
 import { octavesOf } from './octaves';
 import { pasteWedge, wedgesOf } from './wedges';
 import { fittedSlurs, slurProblem } from './slurRules';
@@ -18,6 +20,11 @@ import { fittedSlurs, slurProblem } from './slurRules';
 export interface BarRange {
   from: number;
   to: number;
+}
+
+/** Selected bars, in every hand or only in `hands` (absent: every hand). The one value that copy, cut, clear and move read. */
+export interface BarSelection extends BarRange {
+  hands?: readonly EditorHand[];
 }
 
 /**
@@ -31,6 +38,8 @@ export interface Clip {
   /** The changes of time inside the copied bars, counted from the first (core_09.AC108): bars keep their time where they are pasted. */
   meters?: EditorPiece['meters'];
   hands: EditorHand[];
+  /** Set when only this hand of a two-hand piece was copied: `pasteHand` writes it over one hand's bars. */
+  hand?: EditorHand;
   bars: number;
   notes: EditorNote[];
   rests: PlacedRest[];
@@ -51,11 +60,31 @@ export function isValidRange(piece: Pick<EditorPiece, 'bars'>, range: BarRange):
 
 const inRange = (bar: number, range: BarRange) => bar >= range.from && bar <= range.to;
 
+/** The one hand of a two-hand piece the selection holds, or null when it holds every hand of the piece. */
+export function oneHandOf(piece: Pick<EditorPiece, 'hands'>, selection: BarSelection): EditorHand | null {
+  const all = handsOf(piece), held = all.filter((hand) => !selection.hands || selection.hands.includes(hand));
+  return held.length === 1 && all.length > 1 ? held[0]! : null;
+}
+
+/** The notes in the selection, only those of the letter `step` when it is given: the notes an edit of chosen notes takes. */
+export function notesIn(piece: EditorPiece, selection: BarSelection, step?: EditorNote['step']): NoteRef[] {
+  return piece.notes
+    .filter((n) => inRange(n.bar, selection) && (!selection.hands || selection.hands.includes(n.hand)) && (step === undefined || n.step === step))
+    .map(refOf);
+}
+
+/** The piece with the notes, rests and lines of one hand only. */
+function onlyHand(piece: EditorPiece, hand: EditorHand): EditorPiece {
+  const of = <T extends { hand: EditorHand }>(all: readonly T[] | undefined) => (all ?? []).filter((e) => e.hand === hand);
+  return withWedges(withOctaves(withSlurs(withRests({ ...piece, notes: of(piece.notes) }, of(piece.rests)), of(piece.slurs)), of(piece.octaves)), of(piece.wedges));
+}
+
 /**
  * The bars of the range, with their notes and rests moved to start at bar 0. The piece is not changed. A slur is copied
  * only when both its ends are in the range: a slur that reaches out of the bars stays behind (core_09.AC30).
  */
-export function copyBars(piece: EditorPiece, range: BarRange): Clip {
+export function copyBars(whole: EditorPiece, range: BarSelection): Clip {
+  const hand = oneHandOf(whole, range), piece = hand ? onlyHand(whole, hand) : whole;
   const slurs = (piece.slurs ?? [])
     .filter((s) => inRange(s.from.bar, range) && inRange(s.to.bar, range))
     .map((s) => ({ hand: s.hand, from: { bar: s.from.bar - range.from, start: s.from.start }, to: { bar: s.to.bar - range.from, start: s.to.start } }));
@@ -65,7 +94,8 @@ export function copyBars(piece: EditorPiece, range: BarRange): Clip {
   const first = meterAtBar(piece, range.from);
   return {
     ...withMetersPerBar(first, metersPerBar(piece).slice(range.from, range.to + 1)),
-    hands: handsOf(piece),
+    hands: hand ? [hand] : handsOf(piece),
+    ...(hand ? { hand } : {}),
     bars: range.to - range.from + 1,
     notes: piece.notes.filter((n) => inRange(n.bar, range)).map((n) => ({ ...n, bar: n.bar - range.from })),
     rests: placedRests(piece).filter((r) => inRange(r.bar, range)).map((r) => ({ ...r, bar: r.bar - range.from })),
@@ -77,9 +107,10 @@ export function copyBars(piece: EditorPiece, range: BarRange): Clip {
 
 /**
  * Cut: the range is copied, then taken out, so the later bars move back and the piece gets shorter, never below
- * BARS_MIN bars. The clip is what a paste brings back.
+ * BARS_MIN bars. The clip is what a paste brings back. One hand cut leaves its bars empty: the other hand still needs them.
  */
-export function cutBars(piece: EditorPiece, range: BarRange): { clip: Clip; piece: EditorPiece } {
+export function cutBars(piece: EditorPiece, range: BarSelection): { clip: Clip; piece: EditorPiece } {
+  if (oneHandOf(piece, range)) return { clip: copyBars(piece, range), piece: clearBars(piece, range) };
   return { clip: copyBars(piece, range), piece: removeBars(piece, range) };
 }
 
@@ -110,7 +141,7 @@ function removeBars(whole: EditorPiece, range: BarRange): EditorPiece {
  * The range empties: its notes and rests go, and the bars stay; with `hands`, only those hands' notes and rests. Slurs shrink
  * or go with their notes (core_09.AC30).
  */
-export function clearBars(piece: EditorPiece, range: BarRange, hands: readonly EditorHand[] = ['RH', 'LH']): EditorPiece {
+export function clearBars(piece: EditorPiece, range: BarSelection, hands: readonly EditorHand[] = range.hands ?? ['RH', 'LH']): EditorPiece {
   const goes = (e: { hand: EditorHand; bar: number }) => inRange(e.bar, range) && hands.includes(e.hand);
   return settleSlurs(withRests({ ...piece, notes: piece.notes.filter((n) => !goes(n)) }, placedRests(piece).filter((r) => !goes(r))));
 }
@@ -124,6 +155,22 @@ function movedRepeats(piece: EditorPiece, shift: (bar: number) => number, keep: 
 /** The last bar with a note or a placed rest, or -1 for an empty piece. */
 function lastContentBar(notes: EditorNote[], rests: PlacedRest[]): number {
   return Math.max(-1, ...notes.map((n) => n.bar), ...rests.map((r) => r.bar));
+}
+
+/** The clip's slurs, octave lines and wedges over its notes, which stand from bar `at` on, each only where it fits. */
+export function withClipLines(piece: EditorPiece, clip: Clip, at: number): EditorPiece {
+  let next = piece;
+  for (const s of clip.slurs ?? []) {
+    const slur: EditorSlur = { hand: s.hand, from: { bar: at + s.from.bar, start: s.from.start }, to: { bar: at + s.to.bar, start: s.to.start } };
+    if (!slurProblem(next, slur)) next = withSlurs(next, [...(next.slurs ?? []), slur]);
+  }
+  // a copied line stands where no line of its hand does: under one that does, the pasted notes still sound as copied (core_09.AC110)
+  for (const o of clip.octaves ?? []) {
+    const line = shiftedLines([o], (bar) => at + bar)[0]!;
+    if (!lineBetween(next, next.octaves ?? [], o.hand, ...lineSpan(next, line))) next = withOctaves(next, [...(next.octaves ?? []), line]);
+  }
+  for (const w of shiftedLines(clip.wedges ?? [], (bar) => at + bar)) next = pasteWedge(next, w);
+  return next;
 }
 
 /**
@@ -162,18 +209,7 @@ export function insertBars(before: EditorPiece, at: number, clip: Clip, times = 
   const inKeys = keys ?? Array.from({ length: count }, () => keyAtBar(piece, Math.max(0, at - 1)));
   const timed = withMetersPerBar(withKeysPerBar({ ...piece, bars, notes, ...repeats }, put(keysPerBar(piece), inKeys)), put(metersPerBar(piece), copies.flatMap(() => metersPerBar(clip))));
   let next = movedLines(withRests(timed, rests), shiftOnset);
-  for (const offset of copies) {
-    for (const s of clip.slurs ?? []) {
-      const slur: EditorSlur = { hand: s.hand, from: { bar: at + offset + s.from.bar, start: s.from.start }, to: { bar: at + offset + s.to.bar, start: s.to.start } };
-      if (!slurProblem(next, slur)) next = withSlurs(next, [...(next.slurs ?? []), slur]);
-    }
-    // a copied line stands where no line of its hand does: under one that does, the pasted notes still sound as copied (core_09.AC110)
-    for (const o of clip.octaves ?? []) {
-      const line = shiftedLines([o], (bar) => at + offset + bar)[0]!;
-      if (!lineBetween(next, next.octaves ?? [], o.hand, ...lineSpan(next, line))) next = withOctaves(next, [...(next.octaves ?? []), line]);
-    }
-    for (const w of shiftedLines(clip.wedges ?? [], (bar) => at + offset + bar)) next = pasteWedge(next, w);
-  }
+  for (const offset of copies) next = withClipLines(next, clip, at + offset);
   // bars put in after the short last bar make another bar the short one (core_09.AC30)
   return { ok: true, piece: keepInBars(next) };
 }
@@ -195,37 +231,12 @@ export function replaceBars(piece: EditorPiece, range: BarRange, clip: Clip): Ed
   return { ok: true, piece: keepInBars(withMetersPerBar(withKeysPerBar(out, put(keysPerBar(piece), keys)), put(metersPerBar(piece), metersPerBar(clip)))) };
 }
 
-/**
- * One staff step (`unit` "step", as the wheel and the arrows do, with the key's spelling) or one octave, up or down, for
- * every note of the range. All or nothing: a note that would leave the keyboard refuses the whole move, so the selection
- * keeps its shape. A note's pre-note moves with it by the same unit, and refuses the move the same way (core_09.AC35).
- */
-export function moveBars(piece: EditorPiece, range: BarRange, direction: 1 | -1, unit: 'step' | 'octave'): Edit {
-  const moved: EditorNote[] = [];
-  for (const note of piece.notes) {
-    if (!inRange(note.bar, range)) {
-      moved.push(note);
-      continue;
-    }
-    const shifted = <P extends Pick<EditorNote, 'step' | 'octave' | 'alter'>>(p: P): P => {
-      const to = unit === 'step' ? stepped(p, direction) : { step: p.step, octave: p.octave + direction };
-      return { ...p, ...to, alter: unit === 'step' ? keyAlterOf(piece, to.step, note.bar) : p.alter };
-    };
-    // the pre-notes move with their note by the same unit, so the ornament keeps its shape (core_09.AC35)
-    const candidate = mapGraces(shifted(note), shifted);
-    const heads = [...gracesOf(candidate), candidate], keys = heads.map(soundingMidi);
-    if (heads.some((h) => h.octave < -1 || h.octave > 9) || keys.some((k) => k < KEY_LOW || k > KEY_HIGH)) return refuse('range');
-    // a step move gives each the key's alter, so a pre-note can land on the key of the one after it
-    if (keys.some((k, i) => k === keys[i + 1])) return refuse('grace-pitch');
-    moved.push(candidate);
-  }
-  const seen = new Set<string>();
-  for (const n of moved) {
-    const key = `${n.hand}|${n.bar}|${n.start}|${n.step}|${n.octave}`;
-    if (seen.has(key)) return refuse('duplicate');
-    seen.add(key);
-  }
-  return { ok: true, piece: { ...piece, notes: moved } };
+/** The notes of the selection one staff step or one octave up or down (`moveNotes`); bars with no note stay as they are. */
+export function moveBars(piece: EditorPiece, range: BarSelection, direction: 1 | -1, unit: 'step' | 'octave'): Edit {
+  const notes = notesIn(piece, range);
+  if (notes.length === 0) return { ok: true, piece };
+  const moved = moveNotes(piece, notes, direction, unit);
+  return moved.ok ? { ok: true, piece: moved.piece } : refuse(moved.reason);
 }
 
 /**
