@@ -4,6 +4,7 @@
   {"number": 4, "bar": 18, "hand": "LH", "printed": "G3/240+B3/240+D4/240 G3/480~+C4/480+D4/480~"},
   {"number": 4, "bar": 19, "hand": "LH", "printed": "G3/240+B3/240+D4/240 G3/480~+C4/480+D4/480~"},
   {"number": 4, "bar": 20, "hand": "LH", "printed": "G3/240+B3/240+D4/240 G3/480~+C4/480+D4/480~"},
+  {"number": 4, "bar": 21, "hand": "LH", "printed": "G3/240+B3/240+D4/240"},
   {"number": 5, "bar": 15, "hand": "RH", "printed": "C7/240"},
   {"number": 12, "bar": 6, "hand": "LH", "fingers": true, "printed": "C3/960(5)+E3/960(3)+A3/960(1)"},
   {"number": 15, "bar": 20, "hand": "LH", "printed": "D#4/480+F#4/480 E4/240"},
