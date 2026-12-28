@@ -49,7 +49,7 @@ Check: `src/game/ui/pixel/font.test.ts` "cover every letter, digit and mark the 
 
 **The room and the map of Keri are painted pictures made at build time; outdoor scenes are pixel art in shared flat-tone runs.** Features: ft_1_18, ft_1_19, ft_1_08, ft_1_09, ft_1_14.
 
-The manner is Monkey Island 2 as first released in 1991, never the 2010 remake (The Curse of Monkey Island lends single ideas, the clouds most), matched as closely as a picture needs and painted by us (d320). Pictures are painted in Node at build time by `tools/vite-keri.ts` (`virtual:keri-pictures`), each brought down to its own palette of up to 256 colours, so the game only unpacks them and moving things are small frames over them; painting code (`paint/`, `keri/`, the plans in `src/core/layout/`) imports neither Phaser nor the DOM, and unit tests call the painters directly, never `virtual:keri-pictures` (a convention until the lint rule planned in `docs/architect/painter-project.md` section 6 exists). A place fills the main area (art-direction rule 2); the room is a ray-cast lit set with short banded runs (d128), the map (`keri/mapPicture.ts`) is full colour from the world model with houses and island larger than scale and a painted place with a button rectangle for each scene (d113), its painted name "Keri" the one text exempt from string keys, and outdoor scenes are flat tones in runs painted back to front from the shared `keri/keriPalette.ts`, the hour changing only the palette (d123). Every picture is listed in `tools/art/pictures.ts` and held to the measured rules of `docs/art-direction.md` section 2 by `tools/art/pictureRules.test.ts` and `npm run art:check` (`paint-a-scene` skill): among them no shadow or vignette over a picture, runs with no step over `MAX_STEP` = 8 L*, one-stroke curl clouds, ground alive, every thing found or worn, and a place composed as a stage set with no golden ratio and no rule of thirds, after studying ten or more real examples of what it shows.
+The manner is Monkey Island 2 as first released in 1991, never the 2010 remake (The Curse of Monkey Island lends single ideas, the clouds most), matched as closely as a picture needs and painted by us (d320). Pictures are painted in Node at build time by `tools/vite-keri.ts` (`virtual:keri-pictures`), each brought down to its own palette of up to 256 colours, so the game only unpacks them and moving things are small frames over them; painting code (`paint/`, `keri/`, the plans in `src/core/layout/`) imports neither Phaser nor the DOM, and unit tests call the painters directly, never `virtual:keri-pictures` (a convention until the lint rule planned in `docs/architect/painter-project.md` section 6 exists). A place fills the main area (art-direction rule 2); the room is a ray-cast lit set with short banded runs (d128), the map (`keri/mapTopPicture.ts`) is shapes in map metres in runs of its own with places far larger than to scale and a button rectangle for each scene (d113, d125), its name "Keri" the one text exempt from string keys, and outdoor scenes are flat tones in runs painted back to front from the shared `keri/keriPalette.ts`, the hour changing only the palette (d123). Every picture is listed in `tools/art/pictures.ts` and held to the measured rules of `docs/art-direction.md` section 2 by `tools/art/pictureRules.test.ts` and `npm run art:check` (`paint-a-scene` skill): among them no shadow or vignette over a picture, runs with no step over `MAX_STEP` = 8 L*, one-stroke curl clouds, ground alive, every thing found or worn, and a place composed as a stage set with no golden ratio and no rule of thirds, after studying ten or more real examples of what it shows.
 
 Check: `tools/art/pictureRules.test.ts` "every picture the build paints is held to the rules, and no other"; `tools/art/pictureRules.test.ts` "no step of lightness over its rule"; `src/game/ui/pixel/keri/keriPalette.test.ts` "no step of lightness is over MAX_STEP at any hour"
 
@@ -155,9 +155,9 @@ Check: `src/game/adventure/sceneLiving.test.ts` "each list answers every kind: w
 
 **Every picture that shows the lighthouse draws it big and grand.** Features: ft_1_18, ft_1_19, ft_1_07.
 
-The lighthouse is fatter and indomitable, and painted grand in every scene: a fat pale limestone drum, a rust-red iron column, a railed gallery and the lantern, larger than to scale wherever it is in view (the map draws it 3.3 times, d125). It is a departure listed in `docs/keri.md` section 9; a scene that does not face it need not show it.
+The lighthouse is fatter and indomitable, and painted grand in every scene: a fat pale limestone drum, a rust-red iron column, a railed gallery and the lantern, larger than to scale wherever it is in view (the map draws it more than twice its size, d125). It is a departure listed in `docs/keri.md` section 9; a scene that does not face it need not show it.
 
-Check: `src/game/ui/pixel/keri/mapPicture.test.ts` "the lighthouse stands up from its place, red iron over a pale stone foot, taller than any house"; `src/game/ui/pixel/keri/roomView.test.ts` "the lighthouse stands big in the left wall"
+Check: `src/game/ui/pixel/keri/roomView.test.ts` "the lighthouse stands big in the left wall"
 
 ## d174
 
@@ -173,7 +173,7 @@ Check: `src/game/ui/pixel/keri/keriPalette.test.ts` "a scene may ask for a smoot
 
 Its next round is a full rework that starts by asking the maintainer what to change, the earlier garden work being material to reuse, not a draft to refine. No path or stair leads from the terrace deck, the map's landmark before the house, down to the waterfront. The terrace and harbour scenes are shelved (`shelf/README.md`).
 
-Check: `src/game/ui/pixel/keri/mapPicture.test.ts` "nothing leads from the terrace to the water: no planks on the sea before it"
+Check: untestable: a pause, judged by reading what is painted
 
 ## d177
 

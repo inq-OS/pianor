@@ -124,4 +124,4 @@ Sources: 27 MI2 rooms (mi2-bg-0-004, 0-007, 0-019, 0-020, 0-023, 0-024, 0-109, 1
 - A thin broken white line lies where the sea breaks on its shallowest ridge, on one side more than the other.
 - The strip is long, thin where it leaves the land and broader further out, and it bends: from above it reads as a creature under the water.
 - Mixing sea blue with sand yellow gives grey, which a palette snaps to stone. The green between them has to be colours of its own (the map's `SHOAL_DAY`); at dawn, dusk and night the sea's own paler tones do it.
-- Ours: `sandColour` in `mapPicture.ts`. The docks' and the knoll's shallows have no sand yet.
+- Ours: `shoal` in `mapTopPicture.ts`. The docks' and the knoll's shallows have no sand yet.

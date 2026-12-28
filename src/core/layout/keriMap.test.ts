@@ -29,7 +29,7 @@ describe('the map of Keri: its places and ways (ft_1_18.AC2)', () => {
     expect(keriMapView({ w: 480, h: 250 }).crop).toEqual(whole);
   });
 
-  it('ft_1_19.AC2 every whole scene of the world has its place on the map, and none other; a part of a place has none', () => {
+  it('ft_1_19.AC2 every scene of the world but a part of a place has its place on the map', () => {
     const scenes = loadWorld(keriJson).scenes ?? [];
     expect(Object.keys(MAP_PLACES).sort()).toEqual(wholePlaces(scenes).map((s) => s.id).sort());
   });

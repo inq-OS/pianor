@@ -115,7 +115,7 @@ Check: `src/core/world/world.test.ts` "ft_1_18.AC2 loads the shipped world file 
 
 A scene is one painted picture seen from inside a place (as the room, d111), with a strip free under it; the map shows a place for each scene and pressing it opens the scene. Places come from the world model (d108) and the maintainer's word: which places are scenes, what lives there, a place, house, path or landmark, or which place a photograph shows is written `KERI-TODO` and asked (ft_1_19), and a guessed photograph location is never painted as a landmark. Props that only frame a picture are allowed and said to be props (`docs/art-direction.md` rule 14, `study-a-picture` and `artists-notes` skills).
 
-Check: `src/core/layout/keriMap.test.ts` "ft_1_19.AC2 every scene of the world model has a button round its place"
+Check: `src/core/layout/keriMap.test.ts` "ft_1_19.AC2 every scene of the world but a part of a place has its place on the map"
 
 ## d113
 
@@ -143,11 +143,11 @@ Check: `src/core/visit/islandVisit.test.ts` "ft_1_17.AC4 the screensaver goes ro
 
 ## d125
 
-**The map draws a caricature of Keri, 1.45 times as wide and turned 8 degrees, with places and rocks larger than to scale; a pass on the map changes only the places it was asked to change.** Features: ft_1_18, ft_1_19.
+**The travel map shows the island's top half from the west, a caricature with places and rocks far larger than to scale; characters are met only there, and a pass on the map changes only the places it was asked to change.** Features: ft_1_18, ft_1_19.
 
-The step from measured island to map is one pure function `caricature(world, shape)` (`src/core/layout/keriMapShape.ts`) with every number in `MAP_SHAPE` (`src/core/layout/keriMap.ts`: fat, tail, tip, turn, swells, spreads, moves, lines); the true shape returns the measured island exactly, and the world model stays measured (only the map's plan and painter use the caricature, `plan.at` places a measured point). The island is 1.45 times as wide on its short side and turned 8 degrees counter-clockwise (north is not up; the compass rose turns with it); the lighthouse is drawn 3.3 times, houses about 3 times as tall on a ground plan about twice as large, the mast 2.4 times, with about fifteen large rocks in the sea. `spreads` push houses, landmarks, scenes and paths outward round the lighthouse, warden's house and power station; `tip` sharpens the north-west end; the south-east is no land but a sand strip (`SAND_ROOT`, `beyondCut`, `plan.sand`) drawn as an almost unrecognizable sea creature's back; `moves` (with optional `hold`) and `lines` (with `keep`) place things and paths where the maintainer marked, and a place hard to paint where it stands is painted there, never moved to make it easier (every place is checked, and a moved one comes back as misplaced). Departures are listed in `docs/keri.md` section 9.
+The picture starts at the warden's house, whose roof stands at its foot, and looks east over the docks, the crossroads, the knoll at the shore, the lighthouse, the village and the pier to the tail (north is on the left; the compass says so). The island's other half, with the generator house, the lattice mast and the helicopter pad, has no characters and is for puzzles alone; it is shelved, not painted and not hinted at on the map. The map has its own numbers in map metres (`src/game/ui/pixel/keri/mapTopGround.ts`: shore, land, ways, spots) and does not follow the world model, which stays measured; the land behind the village is broader and the tail longer than on Keri. There is one tail only, cobbles and shingle under the water, leaving the shore steeply and bending right. Only a trodden trail leads to the docks, and a paved road from the plaza to the pier. No boat is painted into the picture: the game lays them over it (d179). Departures are listed in `docs/keri.md` section 9.
 
-Check: `src/core/layout/keriMapShape.test.ts` "ft_1_18.AC2 a fatter island is wider across its short side and as long as before"; `src/core/layout/keriMapShape.test.ts` "ft_1_18.AC2 the true shape changes nothing"
+Check: `src/game/ui/pixel/keri/mapTopPicture.test.ts` "ft_1_18.AC4 ft_1_19.AC2 the places are pressed where they are painted"; `src/core/layout/keriMap.test.ts` "ft_1_19.AC2 every scene of the world but a part of a place has its place on the map"
 
 ## d126
 
@@ -223,11 +223,11 @@ Check: `src/core/character/rules.test.ts` "a character that keeps them all has n
 
 ## d179
 
-**Keri's place words: the north jetty is for the warden and special characters, most visitors and the teacher land at the southern docks; the terrace is before the main door, the garden at the house's south-east end; walkers show on the map only while they move.** Features: ft_1_19, ft_1_27, ft_1_24, ft_1_25.
+**Keri's place words: the north jetty is for the warden and special characters, the teacher's and the visitors' boats land at the pier with the statue, the fisherman's boat may lie anywhere, on the coast too; the terrace is before the main door, the garden at the house's south-east end; walkers show on the map only while they move.** Features: ft_1_19, ft_1_27, ft_1_24, ft_1_25.
 
-The northern docks (the north jetty, today's docks scene) are used by the warden and some special characters, and most visitors arrive at the southern docks, a wider stone dock, so a request to draw the docks so that various boats can be shown means the southern ones; the teacher uses the southern port for arrival. On the photo map the terrace is the deck with red benches right in front of the main door and the garden the benches and beds at the south-east end: two places, never mixed (`docs/keri.md` section 10). A walking character has no dot on the map while it stands in a scene, only while it moves between scenes, and an arriving boat is seen on the map; not every character comes every day, some only on their own days (once a week, Sundays), set per character, not one global chance; most walk the map's paths and pavement, some (the fisherman) the coast, and the fisherman stands at the southern port.
+The northern docks (the north jetty, today's docks scene) are used by the warden and some special characters, and most visitors and the teacher arrive at the pier, the stone one with the statue at its end, so a request to show various boats means the pier. The fisherman's rowing boat lies near the shore or drawn up on it, wherever he left it (`fisherBerth`, `src/core/layout/mapBoat.ts`). On the photo map the terrace is the deck with red benches right in front of the main door and the garden the benches and beds at the south-east end: two places, never mixed (`docs/keri.md` section 10). A walking character has no dot on the map while it stands in a scene, only while it moves between scenes, and an arriving boat is seen on the map; not every character comes every day, some only on their own days (once a week, Sundays), set per character, not one global chance; most walk the map's paths and pavement, some (the fisherman) the coast.
 
-Check: `src/core/layout/docks.test.ts` "ft_1_19.AC1 the docks are a scene of the world model on the north shore behind the warden"; `src/core/world/world.test.ts` "ft_1_18.AC2 the boat slipway starts on the southern shore and ends in the sea"
+Check: `src/core/layout/docks.test.ts` "ft_1_19.AC1 the docks are a scene of the world model on the north shore behind the warden"; `src/core/world/world.test.ts` "ft_1_18.AC2 the boat slipway starts on the southern shore and ends in the sea"; `src/core/layout/mapBoat.test.ts` "ft_1_18.AC2 lies in every one of its berths in turn, never two days in the same, never where the teacher sails"
 
 ## d180
 
