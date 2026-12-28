@@ -7,6 +7,8 @@ import type { StaffLayout } from '../layout/staff';
 import { notesIn, type BarRange, type BarSelection } from './bars';
 import { handsOf, keyAlterOf, mapGraces, LENGTH_TICKS, lengthsFor, refKey, refOf, STEP_LENGTHS, type EditorHand, type EditorLength, type EditorNote, type EditorPiece, type EditorSlur, type NoteRef } from './model';
 import { meterAtBar } from './changes';
+import { longNotes, type LongNote } from './longNotes';
+import { moveTo } from './movePick';
 import { changeNotes, type NotesEdit } from './noteEdits';
 import { slursOf } from './slurRules';
 import { barBoxes, barsInRect } from './staff';
@@ -158,26 +160,33 @@ export function wholeChords(piece: EditorPiece, refs: readonly NoteRef[]): NoteR
   return piece.notes.filter((n) => places.has(at(n))).map(refOf);
 }
 
-/** Every note given, with its chord, of this length; refused when one does not fit in its bar or before the next note. */
+/** Every note given, with its chord, of this length; refused when one does not fit before the next note. */
 export function setLengths(piece: EditorPiece, refs: readonly NoteRef[], length: EditorLength): NotesEdit {
-  return changeNotes(piece, wholeChords(piece, refs), (n) => ({ ...n, length }));
+  return withTicks(piece, wholeChords(piece, refs), () => LENGTH_TICKS[length]);
 }
 
 /** Every note given, with its chord, one length longer or shorter; one already at the end of the lengths stays as it is. */
 export function stepLengths(piece: EditorPiece, refs: readonly NoteRef[], direction: 1 | -1): NotesEdit {
   const chords = wholeChords(piece, refs);
-  const made = changeNotes(piece, chords, (n) => {
-    const allowed = STEP_LENGTHS.filter((l) => lengthsFor(meterAtBar(piece, n.bar)).includes(l));
-    const next = direction > 0 ? allowed.find((l) => LENGTH_TICKS[l] > LENGTH_TICKS[n.length]) : [...allowed].reverse().find((l) => LENGTH_TICKS[l] < LENGTH_TICKS[n.length]);
-    return next ? { ...n, length: next } : n;
-  });
-  if (!made.ok || made.piece.notes.some((n, i) => n.length !== piece.notes[i]!.length)) return made;
-  return { ok: false, reason: direction > 0 ? 'longest' : 'shortest', at: chords };
+  const stepOf = ({ parts, ticks }: LongNote): number => {
+    const allowed = STEP_LENGTHS.filter((l) => lengthsFor(meterAtBar(piece, parts[0]!.bar)).includes(l)).map((l) => LENGTH_TICKS[l]);
+    return (direction > 0 ? allowed.find((l) => l > ticks) : allowed.reverse().find((l) => l < ticks)) ?? ticks;
+  };
+  const longs = longNotes(piece, new Set(chords.map(refKey)));
+  if (longs.length > 0 && longs.every((n) => stepOf(n) === n.ticks)) return { ok: false, reason: direction > 0 ? 'longest' : 'shortest', at: chords };
+  return withTicks(piece, chords, stepOf);
 }
 
-/** This finger on every note given, the author's own; null takes their fingers away. */
+/** Whole chords at other lengths, as they sound: one that comes to lie over a bar line is tied notes (ft_1_02g.AC14). */
+function withTicks(piece: EditorPiece, chords: readonly NoteRef[], ticks: (note: LongNote) => number): NotesEdit {
+  return moveTo(piece, chords, (n) => ({ hand: n.parts[0]!.hand, at: n.at, ticks: ticks(n) }), true);
+}
+
+/** This finger on every note given, the author's own; null takes their fingers away. A note tied over a bar line has it on its first part. */
 export function setFingers(piece: EditorPiece, refs: readonly NoteRef[], finger: 1 | 2 | 3 | 4 | 5 | null): NotesEdit {
+  const later = new Set(longNotes(piece, new Set(refs.map(refKey))).flatMap(({ parts }) => parts.slice(1).map(refKey)));
   return changeNotes(piece, refs, (n) => {
+    if (finger !== null && later.has(refKey(n))) return n;
     const next: EditorNote = { ...n };
     delete next.finger;
     delete next.fingerAuto;

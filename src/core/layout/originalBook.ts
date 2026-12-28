@@ -15,8 +15,8 @@ const FOLIO = 11;
 const HEAD = 13;
 /** Along a row from its outer left: the sign of a remark, the number's column up to `number`, the staff, the dots' press at the end. */
 const ROW = { number: 23, staff: 27, dots: 15, gap: 1 } as const;
-/** The line of signs at a played number's foot. */
-const SIGNS = 8;
+/** The line of signs at a played number's foot, and the bare room under it, so it reads with the notes over it and not with the next number's. */
+const SIGNS = 8, UNDER_SIGNS = 1.5;
 /** The most a chapter's row takes on the title page. */
 const CHAPTER_ROW = 17;
 
@@ -64,10 +64,10 @@ export function numberPages(book: Rect): { left: NumberPage; right: NumberPage }
           remarkSign: { x: x + 2, y: y + 16 },
           open: { x: x + 9, y, w: dots.x - x - 9, h },
           number: { right: x + ROW.number, y: y + 4 },
-          signs: { clef: x + ROW.number - 4, y: y + h - SIGNS, x: x + ROW.staff + 2, end: dots.x - 2 },
+          signs: { clef: x + ROW.number - 4, y: y + h - SIGNS - UNDER_SIGNS, x: x + ROW.staff + 2, end: dots.x - 2 },
           parts: { x: x + 9, y: y + 13, w: ROW.staff - 9, h: h - 13 },
           staff: { x: x + ROW.staff, y, w: dots.x - x - ROW.staff, h },
-          staffOverSigns: { x: x + ROW.staff, y, w: dots.x - x - ROW.staff, h: h - SIGNS },
+          staffOverSigns: { x: x + ROW.staff, y, w: dots.x - x - ROW.staff, h: h - SIGNS - UNDER_SIGNS },
           dots,
         };
       }),

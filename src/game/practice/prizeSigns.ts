@@ -79,7 +79,8 @@ function questSigns(profiles: GameContext['profiles'], piece: Piece): PrizeSign[
   return signs;
 }
 
-/** Whether the student has played or begun to learn `piece`: an old book's page shows no sign of one never touched. */
-export function everPlayed({ profiles }: GameContext, { chart: { id } }: Piece): boolean {
-  return profiles.recordFor(id) != null || profiles.learnProgressOf(id).lastDay !== null;
+/** Whether the student has played, begun to learn or read at sight any of `piece`: an old book's page shows no sign of one never touched. */
+export function everPlayed(context: GameContext, piece: Piece): boolean {
+  const { profiles } = context, { id } = piece.chart;
+  return profiles.recordFor(id) != null || profiles.learnProgressOf(id).lastDay !== null || prizeSigns(context, piece).length > 1;
 }

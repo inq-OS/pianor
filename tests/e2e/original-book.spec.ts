@@ -261,6 +261,14 @@ test('ft_1_59.AC14 the title page leads to the other book, the stack opens it ag
     await expect.poll(shows).toBe(part);
   }
   expect(await activeScenes(page)).toContain('originalBook');
+  // the learned part is played, not learned anew, though the number has parts left
+  await press(page, 'Number 25');
+  await waitForScene(page, 'practice');
+  const opened = await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { startData: { chartId: string; learn?: boolean } }).startData);
+  expect(opened.chartId).toBe(first);
+  expect(opened.learn).toBeUndefined();
+  await page.evaluate(() => { (window.__game.scene.getScene('practice') as unknown as { scene: { start(k: string, d: object): void } }).scene.start('originalBook', { book: 'gurlitt-op82', number: 25 }); });
+  await waitForScene(page, 'originalBook');
   // from a book with something learned the other one opens at its title page, where the way back is
   await page.evaluate(() => { (window.__game.scene.getScene('originalBook') as unknown as { turnTo(p: number): void }).turnTo(0); });
   await press(page, 'Carl Czerny, Op. 599');

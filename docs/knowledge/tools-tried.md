@@ -114,6 +114,7 @@ Full studies: [ft_Y_23](../features/ft_Y_23-piece-from-audio.md) for models that
 |---|---|---|---|---|
 | native TypeScript compiler | typecheck | in use | 19 s became about 4 s | |
 | StrykerJS | plants bugs to test the tests | in use, weekly | too slow for every push; it needs isolated test files, or it runs out of memory | |
+| typescript-eslint `no-unsafe-operand` | flags arithmetic on a value of unknown type | tried, not taken | no hit in the game or the tools, 51 in tests that read parsed JSON on purpose; the other `no-unsafe` rules already keep such values out | those rules are turned off |
 | Vitest without isolation | shares one environment between test files | in use, except files that use `vi.mock` and the mutation runs | 136 s became 74 s | |
 | only the affected tests in CI | skips tests a change cannot touch | tried, not taken | picked every test in 7 of 11 code commits; locally it is `npm run test:changed` | the modules depend on each other less |
 | a component test tool beside Playwright | tests a screen without the whole game | looked at | testing a built game in place of the development server, and moving what could move into unit tests, won the time instead | starting the game is the slow part again |

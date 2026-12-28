@@ -5,9 +5,11 @@
  */
 import { defineConfig, mergeConfig } from 'vitest/config';
 import project from '../../vite.config.ts';
+import { scaleTimeoutsPlugin } from './scaleTimeouts.ts';
 
 export default defineConfig((env) =>
   mergeConfig(project(env), {
+    plugins: [scaleTimeoutsPlugin(3)], // as in the nightly count: a sound long test is not cut off
     test: {
       setupFiles: ['tools/test-audit/perTestCoverage.ts'],
       globalSetup: ['tools/test-audit/clearPerTest.ts'],
