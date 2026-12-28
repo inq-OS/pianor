@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import type { Chart, LevelDefinition, PieceMeta } from '../../src/core/chart/index.ts';
 import { difficultyOf } from '../../src/core/difficulty/index.ts';
 import { fitToKeyboard } from '../../src/core/import/keyboardFit.ts';
+import { withReadableClefs } from '../../src/core/import/readableClefs.ts';
 import { withPrintedFine, withPrintedRepeats, type PrintedRepeats } from '../../src/core/import/printedRepeats.ts';
 import { chartToAbc } from '../../src/core/import/toAbc.ts';
 import { checkPiece, type PieceCheck } from '../../src/core/piece/check.ts';
@@ -52,14 +53,14 @@ function asPrinted(chart: Chart, { repeats, fine, segno }: Readonly<Record<strin
 
 const prefixed = (what: string, made: PrintedRepeats): PrintedRepeats => (made.ok ? made : { ok: false, reason: `${what}: ${made.reason}` });
 
-/** One corpus number as the game plays it: its printed repeats and *Fine* put back, fitted to the 61 keys, written as the game's ABC, compiled and linted with no level limits. */
+/** One corpus number as the game plays it: its printed repeats and *Fine* put back, fitted to the 61 keys, given a clef for every passage, written as the game's ABC, compiled and linted with no level limits. */
 export function gameNumber(piece: CorpusPiece, ctx: GameNumberContext): GameNumber {
   const read = readCorpusPiece(piece, corpusLevels(ctx.levels));
   if (!read.chart || !read.meta) return { ok: false, refusal: 'read', reasons: read.errors.length > 0 ? read.errors.slice(0, 3) : ['no notes read'], fit: null };
   const repeated = asPrinted(read.chart, read.meta.generator.params ?? {});
   if (!repeated.ok) return { ok: false, refusal: 'read', reasons: [repeated.reason], fit: null };
   const { chart: fitted, broken, ...fit } = fitToKeyboard(repeated.chart);
-  const written = chartToAbc(fitted);
+  const written = chartToAbc(withReadableClefs(fitted));
   if (!written.ok) return { ok: false, refusal: 'write', reasons: [`not written as the game's ABC: ${written.reason}`], fit };
   const level = noLimitsLevel(ctx.levels), { meta: printed } = read;
   const meta = JSON.stringify({ ...printed, level: level.level, hands: written.hands, difficulty: undefined });

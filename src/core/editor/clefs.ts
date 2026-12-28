@@ -7,6 +7,7 @@ import { naturalAtPosition, staffPosition, type Clef } from '../chart/pitch.ts';
 import { clefsOfHand, HAND_CLEF, otherClef, withClefs } from './handClefs.ts';
 import { barLength, barStartTick, fitBars, handsOf, LENGTH_TICKS, restsFor, tickOf, type EditorClef, type EditorHand, type EditorPiece, type NoteRef, type SlurOnset } from './model.ts';
 import { octavesUpOf } from './octaves.ts';
+import { roadOf, withRoad } from './road.ts';
 
 /** Bars from the first to the last, both included (as `BarRange` of the bar edits). */
 interface BarRange {
@@ -46,12 +47,13 @@ export function clefsWritten(piece: EditorPiece): WrittenClef[] {
 }
 
 /**
- * The piece as the piece maker keeps it after an edit: its bars fitted (`fitBars`), and each clef change where it is printed.
+ * The piece as the piece maker keeps it after an edit: its bars fitted (`fitBars`), the signs of its way back only where they can be played (`roadOf`), and each clef change where it is printed.
  * One left standing in the middle of a rest or a note would move again when the next note is written there, and that note
  * would stand on another line than the one clicked.
  */
 export function keptPiece(piece: EditorPiece, floor?: number): EditorPiece {
-  const fitted = fitBars(piece, floor);
+  const barred = fitBars(piece, floor), road = roadOf(barred);
+  const fitted = JSON.stringify(road) === JSON.stringify(barred.road) ? barred : withRoad(barred, road);
   if (!fitted.clefs) return fitted;
   const hands = handsOf(fitted);
   const settled = withClefs(fitted, [...fitted.clefs.filter((c) => !hands.includes(c.hand)), ...clefsWritten(fitted).map(({ hand, bar, start, clef }) => ({ hand, bar, start, clef }))]);

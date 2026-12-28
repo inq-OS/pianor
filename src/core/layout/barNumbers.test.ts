@@ -91,6 +91,14 @@ describe('barNumberPlaces', () => {
     expect(second!.y + (BAR_NUMBER.height * S) / 2).toBeLessThan(line.y - 0.6 * S);
     expect(third!.y).toBe(layout.systems[0]!.topLineY - 1.95 * S);
   });
+
+  it('core_09.AC117 a number under the bracket of an ending stands over it, the bars before and after keep theirs in the row', () => {
+    const chart = chartWith([0, 1920, 3840, 5760].map((tick) => ({ tick, dur: 1920, midi: 67 })));
+    const layout = layoutStaff({ ...chart, repeats: [{ startBar: 0, endBar: 1, endings: { first: { startBar: 1, endBar: 1 }, second: { startBar: 2, endBar: 2 } } }] }, { viewport: { width: 1366, height: 768 }, staffSpace: 20 });
+    const S = layout.staffSpace, row = layout.systems[0]!.topLineY - 1.95 * S;
+    const places = barNumberPlaces(layout, [0, 1, 2, 3].map((index) => ({ index, number: index + 1 })));
+    expect(places.map((p) => (p.y + (BAR_NUMBER.height * S) / 2 < layout.endings![0]!.y ? 'over' : p.y === row ? 'row' : 'met'))).toEqual(['row', 'over', 'over', 'row']);
+  });
 });
 
 describe('the bar whose number is under the pointer (ft_1_20.AC19)', () => {

@@ -297,6 +297,8 @@ export interface MenuItem {
   tooltip?: string;
   /** The value in use now: drawn lit, so the menu shows where you are. */
   active?: boolean;
+  /** Lit, and a pick takes away more than this one choice: the keyboard starts on another, so a second Enter never does it. */
+  takesAll?: boolean;
   /** An on/off switch among choices of one: drawn with a small switch, on or off, never lit as the one picked. */
   switched?: boolean;
   /** The first of the settings that belong to the choice in use: they stand apart from the choices (`settingsColumn`). */
@@ -3029,7 +3031,7 @@ export abstract class PixelScene extends Phaser.Scene {
     });
     held.slider = this.mountSlider(container, catcher, layout, sliding);
     // the open choices in their order along the outer ring, for the arrows, and their previews, shown once the pointer rests
-    const outer: PixelButton[] = [];
+    const outer: PixelButton[] = [], starts: PixelButton[] = [];
     const choicePreviews: ((on: boolean) => void)[] = [];
     let inUse: PixelButton | undefined;
     choices.forEach((choice, j) => {
@@ -3064,9 +3066,10 @@ export abstract class PixelScene extends Phaser.Scene {
       if (!choice.disabled) choicePick[j] = pick;
       const button = make(r, { label: choice.label, ...(choice.icon ? { icon: choice.icon } : {}), ...(choice.fineIcon ? { fineIcon: true } : {}), ...(choice.tooltip ? { tooltip: choice.tooltip } : {}), ...(choice.disabled ? { disabled: true } : {}), ...(choice.keepCase ? { keepCase: true } : {}), ...(choice.shortcut ? { shortcut: choice.shortcut } : {}), onClick: () => undefined }, pick, pointed?.over, 'bubbleChoice');
       outer.push(button);
+      if (!choice.takesAll) starts.push(button);
       if (choice.active) {
         button.setActive(true);
-        inUse ??= button;
+        if (!choice.takesAll) inUse ??= button;
       }
       if (choice.switched !== undefined) this.drawSwitch(container, r, choice.switched);
     });
@@ -3088,7 +3091,7 @@ export abstract class PixelScene extends Phaser.Scene {
     this.buttons.push(...buttons);
     // the keyboard starts on the open option's choice in use, else on the option asked for
     if (options.keyboard || this.keyboardNavigation) {
-      this.focusOn(startFocus({ outer, ring, inUse, label: options.focus }) ?? buttons[0]);
+      this.focusOn(startFocus({ outer: starts, ring, inUse, label: options.focus }) ?? buttons[0]);
     }
   }
 

@@ -43,8 +43,8 @@ import { AGAIN_PLACE, againPlace, type PlaceBox } from '../../../core/layout/aga
 import { SPOT_MARK, spotMarks, spotTagHeight } from '../../../core/layout/spotMarks';
 import type { AskedAgain } from '../../../core/learn/askedAgain';
 import { isSudden, type Dynamic, type Sudden } from '../../../core/chart/dynamics';
-import { COURTESY_ARC, ORNAMENT_STROKES, BRACE_PATH, CODA_CROSS, CODA_OVAL, DIGITS, QUARTER_REST_STROKE, SEGNO_DOTS, SEGNO_SLASH, SEGNO_STROKE, SIMILE_DOTS, SIMILE_SLASH, type Pt } from './glyphs';
-import { drawAccidental, drawArticulation, drawClef, drawHairpin } from './markDraw';
+import { COURTESY_ARC, ORNAMENT_STROKES, BRACE_PATH, DIGITS, QUARTER_REST_STROKE, SIMILE_DOTS, SIMILE_SLASH, type Pt } from './glyphs';
+import { drawAccidental, drawArticulation, drawClef, drawHairpin, drawRoadSign } from './markDraw';
 import { drawOctaveTag, OCTAVE_TAG } from './octaveTag';
 import { STAFF_FONT } from './staffFont';
 import { CAP_HEIGHT, drawnText, renderMarks } from '../pixel/font';
@@ -2017,7 +2017,11 @@ export class StaffView {
       g.strokePath();
     }
     for (const clef of here([...layout.clefs, ...(layout.clefChanges ?? [])])) this.drawClef(g, clef);
-    this.roadSignsDrawn = here(layout.road ?? []).flatMap((w) => (w.glyph ? [this.drawRoadSign(g, w.glyph, w.x + w.width - (ROAD_SIGN_WIDTH / 2) * S, w.y)] : []));
+    this.roadSignsDrawn = here(layout.road ?? []).flatMap((w) => {
+      if (!w.glyph) return [];
+      drawRoadSign(g, w.glyph, w.x + w.width - (ROAD_SIGN_WIDTH / 2) * S, w.y, S, theme.ink);
+      return [w.glyph];
+    });
     // the percussion clef of a rhythm on one line (ft_1_78): two thick bars
     g.fillStyle(theme.ink, 1);
     for (const clef of here(layout.percussion ?? [])) for (const x of [-0.55, 0.15]) g.fillRect(clef.x + x * S, clef.y - clef.h / 2, 0.4 * S, clef.h);
@@ -2078,21 +2082,6 @@ export class StaffView {
   /** A clef from its top left corner; one written inside the music is smaller (core_09.AC90). */
   private drawClef(g: Phaser.GameObjects.Graphics, clef: StaffLayout['clefs'][number] & { scale?: number }): void {
     drawClef(g, clef, this.layout.staffSpace, this.theme.ink);
-  }
-
-  /** The segno or the coda round its middle (core_09.AC91). */
-  private drawRoadSign(g: Phaser.GameObjects.Graphics, sign: 'segno' | 'coda', x: number, y: number): 'segno' | 'coda' {
-    const S = this.layout.staffSpace;
-    if (sign === 'segno') {
-      this.stroke(g, SEGNO_STROKE, x, y, S * 0.2);
-      this.stroke(g, SEGNO_SLASH, x, y, S * 0.13);
-      g.fillStyle(this.theme.ink, 1);
-      for (const dot of SEGNO_DOTS) g.fillCircle(x + dot.x * S, y + dot.y * S, S * 0.13);
-      return sign;
-    }
-    g.lineStyle(S * 0.2, this.theme.ink, 1).strokeEllipse(x, y, CODA_OVAL.width * S, CODA_OVAL.height * S);
-    for (const line of CODA_CROSS) this.stroke(g, line, x, y, S * 0.13);
-    return sign;
   }
 
   private stroke(g: Phaser.GameObjects.Graphics, path: readonly Pt[], x0: number, y0: number, width: number, S = this.layout.staffSpace, color = this.theme.ink): void {

@@ -406,14 +406,14 @@ test.describe('the player room', () => {
         const frames = list.filter((o) => o.name.startsWith('awake:'));
         return { frames: frames.length, woken: [...new Set(frames.filter((o) => o.alpha === 1).map((o) => o.name.split(':')[1]))], seen: frames.filter((o) => o.alpha === 1 && o.visible).length };
       });
-    expect(await awake()).toEqual({ frames: 10, woken: [], seen: 0 });
-    for (const [label, thing] of [['Piano', 'piano'], ['Door', 'door'], ['Exercises', 'easel']] as const) {
+    expect(await awake()).toEqual({ frames: 13, woken: [], seen: 0 });
+    for (const [label, thing] of [['Piano', 'piano'], ['Door', 'door'], ['Exercises', 'easel'], ['Old piano books', 'books']] as const) {
       const c = await buttonPoint(page, 'profile', await sceneButton(page, 'profile', label));
       await page.mouse.move(c.x, c.y);
-      await expect.poll(awake, thing).toEqual({ frames: 10, woken: [thing], seen: 1 });
+      await expect.poll(awake, thing).toEqual({ frames: 13, woken: [thing], seen: 1 });
     }
     await page.mouse.move(2, 2);
-    await expect.poll(awake).toEqual({ frames: 10, woken: [], seen: 0 });
+    await expect.poll(awake).toEqual({ frames: 13, woken: [], seen: 0 });
     expectNoErrors(errors);
   });
 
