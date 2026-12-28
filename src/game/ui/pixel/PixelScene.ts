@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import type { BarNumbering } from '../../../core/chart/shortBars';
 import { LIST_BOTTOM_MARGIN, pagerBoxes } from '../../../core/layout/cardGrid';
 import type { PageSlice } from '../../../core/layout/paging';
 import { ART_DETAIL, FRAME_ROWS, VINE_ROWS, frameCorners, frameView, toolbarLayout, type FrameView } from '../../../core/layout/frame';
@@ -2433,8 +2434,8 @@ export abstract class PixelScene extends Phaser.Scene {
     return this.pianoNavigator?.putAway() ?? false;
   }
 
-  /** The printed number of the first bar of the piece here, for a report's section: 0 for a pick-up. */
-  reportFirstBar(): 0 | 1 {
+  /** How the bars of the piece here are numbered in print, for a report's section. */
+  reportNumbers(): BarNumbering {
     return 1;
   }
 

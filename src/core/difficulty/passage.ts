@@ -1,7 +1,7 @@
 /** The difficulty of a passage of a chart (core_08 rule 4): bar ranges joined in any order, and each named part of a piece. */
-import { clefsIn, pickupTicks, withClefs, withoutBarSigns, type Chart, type ClefChange } from '../chart/index.ts';
+import { barLeads, clefsIn, printedNumbers, withClefs, withoutBarSigns, type Chart, type ClefChange } from '../chart/index.ts';
 import { sliceChart } from '../chart/section.ts';
-import { leadIns, scoreOf, type Difficulty } from './estimator.ts';
+import { scoreOf, type Difficulty } from './estimator.ts';
 
 /** A stretch of written bars, 0-based and inclusive. */
 export interface BarRange {
@@ -54,10 +54,10 @@ export function passageBars(ranges: readonly BarRange[]): number[] {
 export function difficultyOfPassage(chart: Chart, ranges: readonly BarRange[]): Difficulty {
   const joined = passageChart(chart, ranges);
   const written = passageBars(ranges);
-  const leads = leadIns(chart);
+  const leads = barLeads(chart);
   const d = scoreOf(joined, written.map((bar) => leads[bar]!));
-  const printedOffset = pickupTicks(chart.bars, chart.meterMap) > 0 ? 0 : 1;
-  return { ...d, bars: d.bars.map((b, i) => ({ ...b, index: written[i]!, printed: written[i]! + printedOffset })), hardest: [...new Set(d.hardest.map((i) => written[i]!))] };
+  const numbers = printedNumbers(chart);
+  return { ...d, bars: d.bars.map((b, i) => ({ ...b, index: written[i]!, printed: numbers[written[i]!]! })), hardest: [...new Set(d.hardest.map((i) => written[i]!))] };
 }
 
 /** Each named part of the piece (its `phrases`, core_06) with its own difficulty, in the chart's order. */

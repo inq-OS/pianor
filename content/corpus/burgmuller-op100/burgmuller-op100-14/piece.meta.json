@@ -16,65 +16,72 @@
       ]
     },
     {
-      "name": "Bars 5-9",
+      "name": "Bars 5-8",
       "bars": [
         5,
-        9
+        8
       ]
     },
     {
-      "name": "Bars 10-13",
+      "name": "Bars 9-12",
       "bars": [
-        10,
-        13
+        9,
+        12
       ]
     },
     {
-      "name": "Bars 14-18",
+      "name": "Bars 13-16",
       "bars": [
-        14,
-        18
+        13,
+        16
       ]
     },
     {
-      "name": "Bars 19-22",
+      "name": "Bars 17-20",
       "bars": [
-        19,
-        22
+        17,
+        20
       ]
     },
     {
-      "name": "Bars 23-26",
+      "name": "Bars 21-24",
       "bars": [
-        23,
-        26
+        21,
+        24
       ]
     },
     {
-      "name": "Bars 27-30",
+      "name": "Bars 25-28",
       "bars": [
-        27,
-        30
+        25,
+        28
       ]
     },
     {
-      "name": "Bars 31-35",
+      "name": "Bars 29-32",
       "bars": [
-        31,
-        35
+        29,
+        32
       ]
     },
     {
-      "name": "Bars 36-39",
+      "name": "Bars 33-36",
       "bars": [
-        36,
-        39
+        33,
+        36
       ]
     },
     {
-      "name": "Bars 40-44",
+      "name": "Bars 37-40",
       "bars": [
-        40,
+        37,
+        40
+      ]
+    },
+    {
+      "name": "Bars 41-44",
+      "bars": [
+        41,
         44
       ]
     },
@@ -86,31 +93,24 @@
       ]
     },
     {
-      "name": "Bars 49-53",
+      "name": "Bars 49-52",
       "bars": [
         49,
-        53
+        52
       ]
     },
     {
-      "name": "Bars 54-57",
+      "name": "Bars 53-56",
       "bars": [
-        54,
-        57
+        53,
+        56
       ]
     },
     {
-      "name": "Bars 58-61",
+      "name": "Bars 57-60",
       "bars": [
-        58,
-        61
-      ]
-    },
-    {
-      "name": "Bars 62-65",
-      "bars": [
-        62,
-        65
+        57,
+        60
       ]
     }
   ],
@@ -132,7 +132,7 @@
       "part": 1,
       "format": "musicxml",
       "file": "burgmuller-op100-14.xml",
-      "repeats": "5-13,14-30,31-39,40-48,49-65",
+      "repeats": "4-12,12-28,28-36,36-44,44-60",
       "tempoWord": "Mouvement de valse",
       "metronome": 176
     }

@@ -20,7 +20,8 @@ import { keyAt, printedAccidentals, remindedAccidentals } from '../chart/key.ts'
 import { ledgerLinePositions, staffPosition, type Clef } from '../chart/pitch.ts';
 import type { Chart, ChartGrace, ChartNote, ChartRest, ChartTrack, ChartTuplet } from '../chart/schema.ts';
 import { tupletOf, writtenDurOf } from '../chart/tuplets.ts';
-import { NOTE_TICKS, PPQ, beamStarts, beamTicks, fullBarTicks, meterAt, noteLengthOf, ticksPerBar, type Meter } from '../chart/time.ts';
+import { NOTE_TICKS, PPQ, beamStarts, beamTicks, meterAt, noteLengthOf, ticksPerBar, type Meter } from '../chart/time.ts';
+import { barLeads } from '../chart/shortBars.ts';
 import { isJump, roadTick } from '../chart/roadMap.ts';
 import { cellRooms, layoutBarRepeats, layoutRestRuns, lineCells, restRunOf, shareRestRuns } from './barSigns.ts';
 import { tieLinks } from '../chart/ties.ts';
@@ -1341,16 +1342,15 @@ function chordStemUpOf(group: readonly { note: ChartNote }[], clefAt: ClefAt): b
 
 /**
  * The beamed runs of one staff's chord groups (core_09.AC40, `beams.ts`): beats counted from each bar's start, and from
- * the end of a pick-up bar, which is played as the last beats of a whole bar.
+ * the end of a pick-up bar or the second half of a bar cut in two, which are played as the last beats of a whole bar.
  */
 function staffBeams(chart: Chart, groups: readonly (readonly { note: ChartNote; index: number }[])[], clefAt: ClefAt, spec: Pick<StaffSpec, 'twoVoiceBars' | 'oneLine' | 'smallNotes'>): BeamRun[] {
-  const full = fullBarTicks(chart.meterMap, chart.ppq);
+  const leads = barLeads(chart);
   const barOf = (tick: number) => {
     const bar = chart.bars.find((b) => tick >= b.startTick && tick < b.endTick) ?? chart.bars[chart.bars.length - 1]!;
-    const pickup = bar.index === 0 && bar.endTick - bar.startTick < full;
     // each bar beams by its own meter's group (core_09.AC78)
     const meter = meterAt(chart.meterMap, bar.startTick);
-    return { index: bar.index, beatOrigin: pickup ? bar.endTick - full : bar.startTick, beatTicks: beamTicks(meter), starts: beamStarts(meter) };
+    return { index: bar.index, beatOrigin: bar.startTick - leads[bar.index]!, beatTicks: beamTicks(meter), starts: beamStarts(meter) };
   };
   // Each voice is beamed on its own (d164); in a bar of two voices its beams take the voice's stem direction.
   const runs: BeamRun[] = [];
