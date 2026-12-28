@@ -33,7 +33,7 @@ import { ORNAMENT_KINDS } from '../core/chart/ornaments';
 import { ORNAMENT_STROKES } from './ui/staff/glyphs';
 import { graceFromKey, graceFromPlace, removeGrace, takesGrace } from '../core/editor/graces';
 import { BAR_NUMBER, barNumbersToShow, barOfNumberAt, type BarNumber } from '../core/layout/barNumbers';
-import { addedMarks, NO_MARKS, pendingArc, replacedMarks, slurPoints, tiePoints, type AddedMarks } from '../core/layout/preview';
+import { addedMarks, NO_MARKS, noteMarks, pendingArc, replacedMarks, slurPoints, tiePoints, type AddedMarks } from '../core/layout/preview';
 import Phaser from 'phaser';
 import { strokePolyline } from './ui/staff/polyline';
 import { DIGITS } from './ui/staff/glyphs';
@@ -59,7 +59,7 @@ import chordsJson from '../../content/trainer/chords.json';
 import { nameChord } from '../core/trainer/chordNamer';
 import { chordLabel, loadChordContent } from '../core/trainer/chordTrainer';
 import {
-  gracesOf, refKey, keyAlterOf, BARS_DEFAULT, barStartTick, barTicks, pickupTicks, soundingMidi, EDITOR_LENGTHS, cycleLength, emptyPiece, findNote, lengthen, lengthenRest, lengthsFor, stepChord, stepped, placeBeside, placeNote, placeRest, placedRests, removeNote, removeRest, setAlter, nextAlter, longestFit, setDynamic, nextDynamic, setMeter, setPickup, EDITOR_METERS, sameMeter, meterOf, type EditorMeter, type Refusal, onBothStaves, setKey, setFinger, bpmOf, setBpm, stepBpm, setLength, setTitle, shorten, shortenRest, fitBars, trimBars, BARS_MIN,
+  gracesOf, keyAlterOf, BARS_DEFAULT, barStartTick, barTicks, pickupTicks, soundingMidi, EDITOR_LENGTHS, cycleLength, emptyPiece, findNote, lengthen, lengthenRest, lengthsFor, stepChord, stepped, placeBeside, placeNote, placeRest, placedRests, removeNote, removeRest, setAlter, nextAlter, longestFit, setDynamic, nextDynamic, setMeter, setPickup, EDITOR_METERS, sameMeter, meterOf, type EditorMeter, type Refusal, onBothStaves, setKey, setFinger, bpmOf, setBpm, stepBpm, setLength, setTitle, shorten, shortenRest, fitBars, trimBars, BARS_MIN,
   type Edit, type EditorHand, type EditorLength, type EditorPiece, type NoteRef, type RestRef,
   midiOf,
   MAX_BARS,
@@ -1070,16 +1070,23 @@ export class EditorScene extends PixelScene {
    * A sign or a finger on every note picked (ft_1_02g.AC16): faint beside each head it changes, red what it takes the place of,
    * and ringed red the notes that refuse it or lose their tie or slur.
    */
-  private notesPreview(key: string, edit: () => Edit | NotesEdit): (on: boolean) => void {
+  private notesPreview(edit: () => Edit | NotesEdit): (on: boolean) => void {
     return (on) => {
       const g = this.itemGhostGraphics();
       g.clear();
       if (!on || !this.layout) return;
       const made = edit(), notes = this.toolNotes();
       if (!made.ok) return this.ringNotes(g, this.layout, 'at' in made ? made.at : notes, DEFAULT_THEME.wrong);
-      this.drawEdit(g, this.layout, `${key}:${notes.map(refKey).join()}`, () => ({ ok: true, piece: made.piece }));
+      this.drawNoteMarks(g, this.layout, made.piece);
       this.ringNotes(g, this.layout, curvesLost(this.piece, made.piece), DEFAULT_THEME.wrong);
     };
+  }
+
+  /** The signs, fingers and loudness marks `after` has on the notes, blue, and red those it takes the place of. */
+  private drawNoteMarks(g: Phaser.GameObjects.Graphics, layout: StaffLayout, after: EditorPiece): void {
+    const { added, gone } = noteMarks(layout, editorStaff(after, toChart(after, { id: this.id ?? DRAFT_ID }), this.staffViewport()));
+    this.drawMarks(g, layout, gone, DEFAULT_THEME.wrong);
+    this.drawMarks(g, layout, added);
   }
 
   /**
@@ -2215,7 +2222,7 @@ export class EditorScene extends PixelScene {
       this.showDynamic(mark);
     };
     // no mark: the dashed empty picture, named in its tooltip (the marks keep their case: pp is not PP)
-    const dynamics = [...DYNAMICS, undefined].map((mark): MenuItem => ({ ...(mark ? { label: mark, keepCase: true, icon: dynamicPicture(mark), fineIcon: true } : { label: t('editor.dyn.off'), icon: TOOL_ICONS.blank }), active: mark === current, ...(ref ? { preview: this.notesPreview(`loud:${mark ?? ''}`, () => setDynamic(this.piece, ref, mark)) } : {}), onPick: set(mark) }));
+    const dynamics = [...DYNAMICS, undefined].map((mark): MenuItem => ({ ...(mark ? { label: mark, keepCase: true, icon: dynamicPicture(mark), fineIcon: true } : { label: t('editor.dyn.off'), icon: TOOL_ICONS.blank }), active: mark === current, ...(ref ? { preview: this.notesPreview(() => setDynamic(this.piece, ref, mark)) } : {}), onPick: set(mark) }));
     return [...dynamics, ...this.wedgeItems()];
   }
 
@@ -5086,7 +5093,7 @@ export class EditorScene extends PixelScene {
     const now = this.selectedAlter();
     return [...([1, -1, 0] as const).map((alter) => {
       const sign = ACCIDENTAL_SIGN[alter];
-      return { label: t(`editor.acc.${sign}`), icon: itemPicture(sign), fineIcon: true, active: alter === now, preview: this.notesPreview(`sign:${alter}`, () => setAlters(this.piece, this.toolNotes(), alter)), onPick: () => this.accidental(alter) };
+      return { label: t(`editor.acc.${sign}`), icon: itemPicture(sign), fineIcon: true, active: alter === now, preview: this.notesPreview(() => setAlters(this.piece, this.toolNotes(), alter)), onPick: () => this.accidental(alter) };
     }), ...(this.pick() ? [this.keySignItem()] : []), ...this.markItems()];
   }
 
@@ -5101,7 +5108,7 @@ export class EditorScene extends PixelScene {
         const made = on ? setKeySigns(this.piece, this.toolNotes()) : null;
         if (!made || !this.layout) return;
         const wrong = this.piece.notes.filter((n) => this.toolNotes().some((ref) => sameRef(n, ref)) && (n.alter !== keyAlterOf(this.piece, n.step, n.bar) || gracesOf(n).some((g) => g.alter !== keyAlterOf(this.piece, g.step, n.bar))));
-        if (made.ok) this.drawEdit(g, this.layout, `inKey:${this.toolNotes().map(refKey).join()}`, () => ({ ok: true, piece: made.piece }));
+        if (made.ok) this.drawNoteMarks(g, this.layout, made.piece);
         this.ringNotes(g, this.layout, made.ok ? wrong : made.at, made.ok ? DEFAULT_THEME.cursor : DEFAULT_THEME.wrong);
         // the notes that lose their tie or slur
         if (made.ok) this.ringNotes(g, this.layout, curvesLost(this.piece, made.piece), DEFAULT_THEME.wrong);
@@ -5132,9 +5139,9 @@ export class EditorScene extends PixelScene {
     const auto = autoFingers(this.piece, this.fingerLevel());
     const now = this.selected ? findNote(this.piece, this.selected)?.finger : undefined;
     return [
-      ...([1, 2, 3, 4, 5] as const).map((finger) => ({ label: String(finger), keepCase: true, tooltip: t('editor.finger.tip'), active: finger === now, preview: this.notesPreview(`finger:${finger}`, () => (this.pick() || !this.selected ? setFingers(this.piece, this.toolNotes(), finger) : this.oneFinger(this.selected, finger))), onPick: () => this.setFingerTo(finger) })),
+      ...([1, 2, 3, 4, 5] as const).map((finger) => ({ label: String(finger), keepCase: true, tooltip: t('editor.finger.tip'), active: finger === now, preview: this.notesPreview(() => (this.pick() || !this.selected ? setFingers(this.piece, this.toolNotes(), finger) : this.oneFinger(this.selected, finger))), onPick: () => this.setFingerTo(finger) })),
       // AUTO as the fingers' picture: the word is wider than a choice
-      ...(auto.filled + auto.changed === 0 ? [] : [{ label: t('editor.finger.auto'), icon: TOOL_ICONS.fingers, tooltip: `${t('editor.finger.auto')}: ${t('editor.finger.auto.tip')}`, preview: this.itemPreview('auto', () => ({ ok: true, piece: autoFingers(this.piece, this.fingerLevel()).piece })), onPick: () => this.autoFillFingers() }]),
+      ...(auto.filled + auto.changed === 0 ? [] : [{ label: t('editor.finger.auto'), icon: TOOL_ICONS.fingers, tooltip: `${t('editor.finger.auto')}: ${t('editor.finger.auto.tip')}`, preview: this.notesPreview(() => ({ ok: true, piece: autoFingers(this.piece, this.fingerLevel()).piece })), onPick: () => this.autoFillFingers() }]),
     ];
   }
 

@@ -2,8 +2,8 @@
 id: "ft_1_02g"
 title: "Picking and changing any part of a piece"
 scope: "One idea for every change in the piece maker: pick any part of a piece (some notes, the notes alike, one hand's bars, both hands'), change it once, and nothing that was not picked moves or changes"
-effort: "large"
-status: "in progress: the picks, every tool on all that is picked, copy and paste of one hand or of chosen notes; moves to the other hand and in time; a passage at half or twice its lengths; signs as in the key; the rest of a hand; a note over a bar line as tied notes; octave lines and wedges with copied notes; a sign, finger or loudness shown before it is set"
+effort: "done"
+status: "built: the picks, every tool on all that is picked, copy and paste of one hand or of chosen notes; moves to the other hand and in time; a passage at half or twice its lengths; signs as in the key; the rest of a hand; a note over a bar line as tied notes; octave lines and wedges with copied notes; a sign, finger or loudness shown before it is set"
 completeness: 100
 depends_on: ["ft_1_02d"]
 ---
@@ -37,9 +37,10 @@ Part of ft_1_02. The author picks a part of the piece, whatever its shape, and d
 - **ft_1_02g.AC13** Shift + End, or the menu beside one note, picks a hand from the note to the end of the piece (`restOfHand`). So a beat is put in with one move later (AC8), and taken out by deleting its notes and moving the rest earlier; the other hand waits where it is.
 - **ft_1_02g.AC14** A note that a move, a paste or a longer length lays over a bar line is written as tied notes, one or more a bar (`src/core/editor/longNotes.ts`); what is written on it stands on the first, and lines and ties go on from the last. To a move, a length or a copy they are one note, also when only one of them is selected (not when each has its own loudness or a line begins or ends between them), and are written as one where no bar line cuts them, so a change taken back by its opposite gives the notes as they were. Tied notes the author wrote keep their own parts as long as the bar lines cut them in the same places. After the change the parts are picked; a tool for one note (chord, tie, loudness) takes them as one, and a finger number goes on the first. A longer length stops at a note or a placed rest after the bar line as before it. No tie is written over a repeat sign, so there the change is refused, with its reason.
 - **ft_1_02g.AC15** A slur, an octave line or a wedge that begins and ends on copied notes is copied with them, to the hand they go to; where a line of its kind is already, that one stays, and a wedge of the other kind gives way, as in a paste of bars.
-- **ft_1_02g.AC16** While the pointer rests on a sign, a finger or a loudness mark, each note it would change shows it in blue, faint, where the staff will print it, and in red what it takes the place of or takes away (d286; `addedOnNotes`, `src/core/layout/preview.ts`): on every note picked, and on others that change with it, such as a natural now needed later in the bar or a finger AUTO fits again. Notes that refuse it or would lose their tie or slur are ringed red.
+- **ft_1_02g.AC16** While the pointer rests on a sign, a finger or a loudness mark, each note it would change shows it in blue, faint, where the staff will print it, and in red what it takes the place of or takes away (d286; `noteMarks`, `src/core/layout/preview.ts`): on every note picked, and on others that change with it, such as a natural now needed later in the bar or a finger AUTO fits again. Notes that refuse it or would lose their tie or slur are ringed red.
 
 ## TODO
 
 - IDEA(Later): Shift + `[` and `]` swap a note with its neighbour.
+- IDEA(Later): on a tablet a tap on a choice of the bubble acts at once, as a finger cannot rest on it: a first tap could show the change and a second make it.
 - NEEDS-HUMAN: the box and Ctrl + click with a real mouse, and picking on an Android tablet, where there is no Ctrl.

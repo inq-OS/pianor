@@ -51,7 +51,7 @@ export interface AddedMarks {
   /** Loudness wedges (core_09.AC111) and the marks of how a note is played (core_09.AC112), each at the height it has on the staff it is drawn over. */
   hairpins: HairpinGlyph[];
   articulations: ArticulationGlyph[];
-  /** Finger numbers, signs and loudness marks that are new or changed on a note that is still there. One that takes the place of another stands beside it, so both are read. */
+  /** Finger numbers, signs and loudness marks of the notes: only `noteMarks` finds these. */
   fingers: AddedFinger[];
   signs: AddedSign[];
   dynamics: AddedDynamic[];
@@ -81,13 +81,13 @@ export function addedMarks(before: StaffLayout, after: StaffLayout, on: StaffLay
   // an octave line writes nothing else; the curves near it only make room for it, which is no new curve (core_09.AC110)
   const octaves = addedOctaves(before, after, on);
   if (octaves.length > 0) return { ...NO_MARKS, octaves };
-  return { ties: added(before.ties, after.ties, tieKey), slurs: added(before.slurs, after.slurs, slurKey), graces: added(before.graces, after.graces, graceKey), ornaments: added(before.ornaments ?? [], after.ornaments ?? [], (o) => [o.system, r(o.x), r(o.y), o.kind].join(':')), octaves, hairpins, articulations, ...addedOnNotes(before, after, on) };
+  return { ties: added(before.ties, after.ties, tieKey), slurs: added(before.slurs, after.slurs, slurKey), graces: added(before.graces, after.graces, graceKey), ornaments: added(before.ornaments ?? [], after.ornaments ?? [], (o) => [o.system, r(o.x), r(o.y), o.kind].join(':')), octaves, hairpins, articulations, fingers: [], signs: [], dynamics: [] };
 }
 
-/** The wedges and marks of `before` that an edit writing others takes away with it (a wedge cut short, the accent under a marcato, the sign, finger or loudness another takes the place of), as they stand now. */
+/** The wedges and marks of `before` that an edit writing others takes away with it (a wedge cut short, the accent under a marcato), as they stand now. */
 export function replacedMarks(before: StaffLayout, after: StaffLayout): AddedMarks {
   const { hairpins, articulations } = addedMarks(after, before, before);
-  return { ...NO_MARKS, hairpins, articulations, ...addedOnNotes(after, before, before) };
+  return { ...NO_MARKS, hairpins, articulations };
 }
 
 /** No marks: what a refused edit adds. */
@@ -117,32 +117,55 @@ function addedOctaves(before: StaffLayout, after: StaffLayout, on: StaffLayout):
   });
 }
 
-/**
- * What stands on a head of `after` and not on the same head of `before`: its own finger (every head of a chord, ft_1_02d.AC33),
- * its sign and its loudness, each as far from the head as in `after`, by the head as it stands in `on`: a new sign makes room
- * for itself, so the heads after it move.
- */
-function addedOnNotes(before: StaffLayout, after: StaffLayout, on: StaffLayout): Pick<AddedMarks, 'fingers' | 'signs' | 'dynamics'> {
-  const made: Pick<AddedMarks, 'fingers' | 'signs' | 'dynamics'> = { fingers: [], signs: [], dynamics: [] };
-  const byIndex = (layout: StaffLayout) => new Map(layout.notes.map((n) => [n.index, n]));
-  const was = byIndex(before), there = byIndex(on), S = on.staffSpace;
-  const same = (a: NoteGlyph, b: NoteGlyph | undefined): b is NoteGlyph => b !== undefined && a.bar === b.bar && a.staff === b.staff && a.position === b.position;
-  // an edit that puts a note in or takes one out gives the others new numbers
-  if (before.notes.length !== after.notes.length) return made;
-  for (const n of after.notes) {
-    const old = was.get(n.index), head = there.get(n.index);
-    if (!same(n, old) || !same(n, head)) continue;
-    const { system } = head, x = head.x - n.x, y = head.y - n.y;
-    // over the staff as it is, the new one stands clear of the one it takes the place of
-    const aside = (had: boolean, by: number) => (had && on === before ? by * S : 0);
-    if (n.headFinger !== null && n.headFinger !== old.headFinger) made.fingers.push({ system, x: n.fingerX + x + aside(old.headFinger !== null, 0.9), y: head.y, finger: n.headFinger });
-    if (n.accidental && n.accidental.alter !== old.accidental?.alter) {
-      const { alter } = n.accidental, room = old.accidental ? ACCIDENTAL_BOX[accidentalKind(old.accidental.alter)].width + 0.3 : 0;
-      made.signs.push({ system, x: n.accidental.x + x + aside(old.accidental !== null, -room), y: n.accidental.y + y, alter });
-    }
-    if (n.dynamic && n.dynamic.text !== old.dynamic?.text) made.dynamics.push({ system, x: n.dynamic.x + x + aside(old.dynamic !== null, -1.8), y: n.dynamic.y + y, text: n.dynamic.text });
+/** The heads of a layout by what an edit of signs, fingers or loudness leaves alone: the bar, the staff, the line or space, and which of those there, in time. */
+function headsByPlace(layout: StaffLayout): Map<string, NoteGlyph> {
+  const count = new Map<string, number>(), heads = new Map<string, NoteGlyph>();
+  for (const n of [...layout.notes].sort((a, b) => a.system - b.system || a.column - b.column)) {
+    const place = `${n.bar}:${n.staff}:${n.position}`, nth = count.get(place) ?? 0;
+    count.set(place, nth + 1);
+    heads.set(`${place}:${nth}`, n);
   }
-  return made;
+  return heads;
+}
+
+/**
+ * What an edit of signs, fingers or loudness changes on the notes (ft_1_02g.AC16), over the staff as it stands: `added`, each as
+ * far from its head as it will be, and `gone`, what it takes the place of or takes away. Every other mark only makes room for
+ * it and is no change. What replaces another stands clear of it, so both are read: a finger right of it, a sign left of all
+ * its chord has now, a loudness mark under it.
+ */
+export function noteMarks(before: StaffLayout, after: StaffLayout): { added: AddedMarks; gone: AddedMarks } {
+  const added: AddedMarks = { ...NO_MARKS, fingers: [], signs: [], dynamics: [] }, gone: AddedMarks = { ...NO_MARKS, fingers: [], signs: [], dynamics: [] };
+  const later = headsByPlace(after), S = before.staffSpace;
+  const signs = new Map<string, { edge: number | null; marks: (AddedSign & { right: number })[] }>();
+  for (const [place, head] of headsByPlace(before)) {
+    const n = later.get(place);
+    if (!n) continue;
+    const { system } = head;
+    if (n.headFinger !== head.headFinger) {
+      // the staff writes a finger level with its head
+      if (head.headFinger !== null) gone.fingers.push({ system, x: head.fingerX, y: head.y, finger: head.headFinger });
+      if (n.headFinger !== null) added.fingers.push({ system, x: head.x + n.fingerX - n.x + (head.headFinger === null ? 0 : 0.9 * S), y: head.y, finger: n.headFinger });
+    }
+    if (n.accidental?.alter !== head.accidental?.alter) {
+      if (head.accidental) gone.signs.push({ system, x: head.accidental.x, y: head.accidental.y, alter: head.accidental.alter });
+      if (n.accidental) {
+        const chord = `${system}:${head.staff}:${head.column}`, x = head.x + n.accidental.x - n.x, { alter } = n.accidental;
+        const of = signs.get(chord) ?? { edge: head.accidentalLeft, marks: [] };
+        of.marks.push({ system, x, y: head.y + n.accidental.y - n.y, alter, right: x + (ACCIDENTAL_BOX[accidentalKind(alter)].width / 2) * S });
+        signs.set(chord, of);
+      }
+    }
+    if (n.dynamic?.text !== head.dynamic?.text) {
+      if (head.dynamic) gone.dynamics.push({ system, x: head.dynamic.x, y: head.dynamic.y, text: head.dynamic.text });
+      if (n.dynamic) added.dynamics.push({ system, x: head.dynamic?.x ?? head.x + n.dynamic.x - n.x, y: head.dynamic ? head.dynamic.y + 1.3 * S : head.y + n.dynamic.y - n.y, text: n.dynamic.text });
+    }
+  }
+  for (const { edge, marks } of signs.values()) {
+    const by = edge === null ? 0 : Math.min(0, edge - 0.25 * S - Math.max(...marks.map((m) => m.right)));
+    for (const { system, x, y, alter } of marks) added.signs.push({ system, x: x + by, y, alter });
+  }
+  return { added, gone };
 }
 
 /** Points along a quadratic curve from (x1, y1) through the control point to (x2, y2), `steps` + 1 of them. */
