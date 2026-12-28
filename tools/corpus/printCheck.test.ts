@@ -73,7 +73,8 @@ describe.each(BOOKS)('$title beside its print (core_08.AC44)', ({ book, numbers,
     expect([...new Set(pieces.map((p) => p.number))].sort((a, b) => a - b)).toEqual(Array.from({ length: numbers }, (_, i) => i + 1).filter((n) => !missing.includes(n)));
     expect(pieces.filter((p) => !p.tags.includes('print-checked')).map((p) => p.folder)).toEqual([]);
     const tempo = (word: string | undefined) => (word === undefined ? NO_WORD : (WORD_TEMPOS[word] ?? WORD_TEMPOS[word.split(' ')[0]!]));
-    const off = pieces.filter((p) => Math.abs(p.chart.tempoMap[0]!.bpm - Math.min(p.metronome ?? tempo(p.word)!, fastestTempo(p.chart))) > 1);
+    // a word the table lacks gives no number, which is off too
+    const off = pieces.filter((p) => !(Math.abs(p.chart.tempoMap[0]!.bpm - Math.min(p.metronome ?? tempo(p.word)!, fastestTempo(p.chart))) <= 1));
     expect(off.map((p) => [p.folder, p.word, p.chart.tempoMap[0]!.bpm])).toEqual([]);
   });
 });
@@ -95,8 +96,18 @@ describe('the grace notes beside the print (core_08.AC44)', () => {
   });
 
   it.each([
-    [3, 5, 'A4 B4'], [3, 19, 'F#5'], [3, 21, 'A4 B4'], [10, 13, 'D5 E5 C#5 D5'], [14, 1, 'C#4'], [14, 16, 'E5 F#5'], [14, 23, 'B4 C5'], [14, 24, 'A4 B4'],
+    [3, 5, 'A4 B4'], [3, 19, 'F#5'], [3, 21, 'A4 B4'], [10, 13, 'D5 E5 C#5 D5'], [14, 1, 'C#4'],
+    [14, 16, 'E5 F#5'], [14, 17, 'E5 F#5'], [14, 20, 'E5 F#5'], [14, 21, 'E5 F#5'], [14, 23, 'B4 C5'], [14, 24, 'A4 B4'], [14, 27, 'B4 C5'], [14, 28, 'A4 B4'],
   ])('core_08.AC44 has the grace notes of Burgmüller Op. 100 No. %i bar %i as printed', (number, bar, printed) => {
     expect(gracesOf('burgmuller-op100', number, bar)).toBe(printed);
+  });
+
+  it('core_08.AC44 has the first part of Burgmüller Op. 100 No. 14 again at its end, as the print writes it out', () => {
+    const { bars, notes, graces } = readBook('burgmuller-op100').find((p) => p.number === 14)!.chart;
+    const part = (from: number, to: number) => {
+      const { startTick } = bars[from - 1]!, { endTick } = bars[to - 1]!;
+      return [notes, graces!].map((all) => all.filter((n) => n.tick >= startTick && n.tick < endTick).map((n) => [n.tick - startTick, n.track, 'midi' in n ? [n.midi, n.dur] : n.pitch.midi]));
+    };
+    expect(part(40, 65)).toEqual(part(5, 30));
   });
 });
