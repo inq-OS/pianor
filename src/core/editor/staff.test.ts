@@ -328,15 +328,17 @@ describe('the highlight of selected bars', () => {
   it('core_09.AC118 a sign of the way back shows over its bar line on the page shown, clear of a coda there; one of a bar still to come at the end of the last', () => {
     const S = layout.staffSpace, row = layout.systems[0]!.topLineY - 4 * S;
     const added = [{ sign: 'toCoda' as const, bar: 0 }, { sign: 'D.C. al Coda' as const, bar: 1 }, { sign: 'coda' as const, bar: 2 }, { sign: 'fine' as const, bar: 9 }];
-    expect(roadPreview(layout, { added, gone: [] }, 0).added).toEqual([
+    expect(roadPreview(layout, { added, gone: [], reworded: [] }, 0).added).toEqual([
       { sign: 'toCoda', x: 100, y1: 40, y2: 170, row, right: 100 },
       { sign: 'D.C. al Coda', x: 200, y1: 40, y2: 170, row, right: 200 - 1.2 * S },
     ]);
-    expect(roadPreview(layout, { added, gone: [] }, 1).added.map((g) => [g.sign, g.x])).toEqual([['coda', 0], ['fine', 100]]);
+    expect(roadPreview(layout, { added, gone: [], reworded: [] }, 1).added.map((g) => [g.sign, g.x])).toEqual([['coda', 0], ['fine', 100]]);
+    // the signs of another page are named with the side they lie on
+    expect(roadPreview(layout, { added, gone: [], reworded: [] }, 1).elsewhere).toEqual([{ sign: 'toCoda', bar: 0, later: false }, { sign: 'D.C. al Coda', bar: 1, later: false }]);
     // what goes is where it is drawn
     const drawn = { ...layout, road: [{ sign: 'fine' as const, system: 0, text: 'Fine', x: 60, y: 20, width: 40 }] };
-    expect(roadPreview(drawn, { added: [], gone: [{ sign: 'fine', bar: 0 }] }, 0).gone).toEqual([{ x: 60, y: 20 - S, width: 40, height: 2 * S }]);
-    expect(roadPreview(drawn, { added: [], gone: [{ sign: 'fine', bar: 0 }] }, 1).gone).toEqual([]);
+    expect(roadPreview(drawn, { added: [], gone: [{ sign: 'fine', bar: 0 }], reworded: [] }, 0).gone).toEqual([{ x: 60, y: 20 - S, width: 40, height: 2 * S }]);
+    expect(roadPreview(drawn, { added: [], gone: [{ sign: 'fine', bar: 0 }], reworded: [] }, 1).gone).toEqual([]);
   });
 
   it('ft_1_02d.AC31 a repeat sign snaps to the bar line nearest the pointer, on the line of music the pointer is on', () => {

@@ -48,7 +48,7 @@ describe('core_09.AC118 D.C. and D.S. in the piece maker', () => {
   it('tells which signs come and go: words that change where they stand are no sign that goes', () => {
     const edit = roadAt(press(eight, ['fine', 3]), 'fine', 5);
     expect(edit).toMatchObject({ stands: false, added: [{ sign: 'fine', bar: 5 }], gone: [{ sign: 'fine', bar: 3 }] });
-    expect(roadAt(press(eight, ['back', 0]), 'segno', 2)).toMatchObject({ added: [{ sign: 'segno', bar: 2 }, { sign: 'D.S.', bar: 8 }], gone: [] });
+    expect(roadAt(press(eight, ['back', 0]), 'segno', 2)).toMatchObject({ added: [{ sign: 'segno', bar: 2 }, { sign: 'D.S.', bar: 8 }], gone: [], reworded: [{ sign: 'D.C.', bar: 8 }] });
     expect(roadAt(press(eight, ['back', 0]), 'back', 2)).toMatchObject({ stands: true, added: [], gone: [{ sign: 'D.C.', bar: 8 }] });
   });
 
@@ -62,6 +62,23 @@ describe('core_09.AC118 D.C. and D.S. in the piece maker', () => {
     expect(roadAt(ends.piece, 'fine', 3)).toBe('ending');
     expect(shown(press(ends.piece, ['fine', 4]))).toBe('fine 4, D.C. al Fine 7');
     expect(roadAt(piece(MAX_BARS), 'fine', MAX_BARS - 1)).toBe('room');
+    // the beats a pick-up takes are left out by the last bar only
+    const pickup = { ...eight, pickup: 1 };
+    expect([roadAt(pickup, 'segno', 2), roadAt(pickup, 'toCoda', 2), roadAt(pickup, 'coda', 5)]).toEqual(['pickup', 'pickup', 'pickup']);
+    expect(roadAt(pickup, 'fine', 3)).toMatchObject({ stands: false });
+  });
+
+  it('bars written over that leave no bar for the signs are refused; with no music left the way back goes', () => {
+    const full = press(piece(MAX_BARS - 1), ['fine', MAX_BARS - 2]);
+    expect(shown(full)).toBe(`fine ${MAX_BARS - 2}, D.C. al Fine ${MAX_BARS - 1}`);
+    expect(replaceBars(full, { from: MAX_BARS - 2, to: MAX_BARS - 2 }, copyBars(eight, { from: 0, to: 1 }))).toEqual({ ok: false, reason: 'bars-full' });
+    const all = press(eight, ['fine', 3]);
+    expect(cutBars(all, { from: 0, to: all.bars - 1 }).piece.road).toBeUndefined();
+  });
+
+  it('a sign taken away and put back is the piece that was saved', () => {
+    const saved = press(eight, ['segno', 1], ['fine', 3]);
+    expect(JSON.stringify(press(saved, ['segno', 1], ['segno', 1]).road)).toBe(JSON.stringify(saved.road));
   });
 
   it('a Fine on the last bar written leaves a bar to go on in, and the D.C. follows the music', () => {
@@ -89,6 +106,9 @@ describe('core_09.AC118 D.C. and D.S. in the piece maker', () => {
     expect(shown(rebar(press(eight, ['segno', 2], ['fine', 3]), { beats: 2 }, 0).piece)).toBe('segno 4, fine 7, D.S. al Fine 15');
     expect(shown(rebar(press(eight, ['fine', 2]), { beats: 3 }, 0).piece)).toBe('fine 3, D.C. al Fine 10');
     expect(shown(rebar(press(eight, ['fine', 1]), { beats: 3 }, 0).piece)).toBe('D.C. 10');
+    // the last bar of a stretch, filled up to its line
+    const mixed = { ...eight, meters: [{ bar: 4, beats: 3 as const }], notes: eight.notes.map((n) => (n.bar < 4 ? n : { ...n, length: 'dottedHalf' as const })) };
+    expect(shown(rebar(press(mixed, ['fine', 3]), { beats: 3 }, 0).piece)).toBe('fine 5, D.C. al Fine 9');
   });
 
   it('a repeat or an ending put round a sign takes away what can no longer be played', () => {

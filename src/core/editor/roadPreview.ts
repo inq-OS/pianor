@@ -24,16 +24,38 @@ const NEW_ROW = 3;
 /** Half a coda's width and the gap beside it, in staff spaces. */
 const CODA_HALF = 1.2;
 
+interface Box {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface RoadPreview {
+  added: RoadGhost[];
+  gone: Box[];
+  /** Words the new ones are shown in place of. */
+  reworded: Box[];
+  /** The signs that come on another page, with their bar: named at the edge of this one, on the side they lie. */
+  elsewhere: { sign: RoadSign; bar: number; later: boolean }[];
+}
+
 /** The signs that come and the boxes of those that go, on `page`; one of a bar the piece has yet to grow stands at the end of its last bar. */
-export function roadPreview(layout: StaffLayout, { added, gone }: Pick<RoadEdit, 'added' | 'gone'>, page: number): { added: RoadGhost[]; gone: { x: number; y: number; width: number; height: number }[] } {
+export function roadPreview(layout: StaffLayout, { added, gone, reworded }: Pick<RoadEdit, 'added' | 'gone' | 'reworded'>, page: number): RoadPreview {
   const lastBar = layout.bars.length - 1, S = layout.staffSpace;
+  const boxOf = (bar: number) => barBoxes(layout, { from: Math.min(bar, lastBar), to: Math.min(bar, lastBar) })[0];
   const ghost = ({ sign, bar }: RoadMark): RoadGhost[] => {
-    const past = bar > lastBar, at = Math.min(bar, lastBar), box = barBoxes(layout, { from: at, to: at })[0];
-    const system = layout.systems[layout.bars[at]?.system ?? -1];
+    const past = bar > lastBar, box = boxOf(bar), system = layout.systems[layout.bars[Math.min(bar, lastBar)]?.system ?? -1];
     if (!box || !system || box.page !== page) return [];
     const starts = atBarStart(sign), x = starts && !past ? box.x1 : box.x2, codaThere = isJump(sign) && added.some((m) => m.sign === 'coda');
     return [{ sign, x, y1: box.y1, y2: box.y2, row: system.road ?? system.topLineY - (NEW_ROW + ROAD_MIDDLE) * S, ...(starts ? {} : { right: x - (codaThere ? CODA_HALF * S : 0) }) }];
   };
-  const goes = (layout.road ?? []).filter((r) => gone.some((m) => m.sign === r.sign) && layout.systems[r.system]?.page === page);
-  return { added: added.flatMap(ghost), gone: goes.map((r) => ({ x: r.x, y: r.y - S, width: r.width, height: 2 * S })) };
+  const drawn = (marks: readonly RoadMark[]): Box[] => (layout.road ?? [])
+    .filter((r) => marks.some((m) => m.sign === r.sign) && layout.systems[r.system]?.page === page)
+    .map((r) => ({ x: r.x, y: r.y - S, width: r.width, height: 2 * S }));
+  const elsewhere = added.flatMap(({ sign, bar }) => {
+    const there = boxOf(bar)?.page ?? page;
+    return there === page ? [] : [{ sign, bar, later: there > page }];
+  });
+  return { added: added.flatMap(ghost), gone: drawn(gone), reworded: drawn(reworded), elsewhere };
 }

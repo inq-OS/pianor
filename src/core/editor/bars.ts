@@ -15,7 +15,7 @@ import { fittedLines, lineBetween, lineSpan, shiftedLines, withOctaves, withWedg
 import { moveNotes } from './noteEdits';
 import { octavesOf } from './octaves';
 import { lastBarOf, repeatsReplaced, repeatsWithBars, repeatsWithoutBars } from './repeats';
-import { lastRoadBar, roadReplaced, roadWithBars, roadWithoutBars } from './road';
+import { lastRoadBar, roadReplaced, roadWithBars, roadWithoutBars, withRoad } from './road';
 import { pasteWedge, wedgesOf } from './wedges';
 import { fittedSlurs, slurProblem } from './slurRules';
 
@@ -136,10 +136,12 @@ function removeBars(whole: EditorPiece, range: BarRange): EditorPiece {
   const kept = <K extends string>(lines: readonly HandLine<K>[] | undefined) => shiftedLines(fittedLines({ ...piece, notes }, lines), shift);
   const moved = { ...withWedges(withOctaves(piece, kept(piece.octaves)), kept(piece.wedges)), bars: Math.max(BARS_MIN, piece.bars - count), notes: notes.map((n) => ({ ...n, bar: shift(n.bar) })) };
   const out = <T>(perBar: T[]) => perBar.filter((_, bar) => !inRange(bar, range));
-  const repeats = piece.repeats ? { repeats: repeatsWithoutBars(piece.repeats, range.from, range.to) } : {}, road = piece.road ? { road: roadWithoutBars(piece.road, range.from, range.to) } : {};
+  const repeats = piece.repeats ? { repeats: repeatsWithoutBars(piece.repeats, range.from, range.to) } : {};
+  // with no music left there is nothing to go back to
+  const road = piece.road && notes.length + rests.length > 0 ? roadWithoutBars(piece.road, range.from, range.to) : undefined;
   // a cut last bar makes another bar the short one (core_09.AC30)
   // the later bars keep their key, their time and their clefs, whatever bar they move to (core_09.AC107, AC108, AC114)
-  const timed = withClefsPerBar(withMetersPerBar(withKeysPerBar({ ...moved, ...repeats, ...road }, out(keysPerBar(piece))), out(metersPerBar(piece))), out(clefsPerBar(piece)));
+  const timed = withClefsPerBar(withMetersPerBar(withKeysPerBar(withRoad({ ...moved, ...repeats }, road), out(keysPerBar(piece))), out(metersPerBar(piece))), out(clefsPerBar(piece)));
   return keepInBars(withSlurs(withRests(timed, rests.map((r) => ({ ...r, bar: shift(r.bar) }))), slurs));
 }
 
@@ -231,10 +233,12 @@ export function replaceBars(piece: EditorPiece, range: BarRange, clip: Clip): Ed
     const here = own[Math.min(range.to, range.from + i)]!;
     return clip.clefs ? handsClefs(here, clip.clefs[i]!, clip.hands) : here;
   });
+  const road = piece.road && roadReplaced(piece.road, range.from, range.to, clip.bars);
+  if (road && lastRoadBar(road) >= MAX_BARS) return refuse('bars-full');
   const inserted = insertBars(removeBars(piece, range), range.from, clip, 1, keys);
   if (!inserted.ok) return inserted;
   // a repeat round the bars, or the ending they are in, gets as much longer or shorter; as many in as out, and none changes
-  const out = { ...inserted.piece, bars: Math.max(inserted.piece.bars, piece.bars), ...(piece.repeats ? { repeats: repeatsReplaced(piece.repeats, range.from, range.to, clip.bars) } : {}), ...(piece.road ? { road: roadReplaced(piece.road, range.from, range.to, clip.bars) } : {}) };
+  const out = { ...inserted.piece, bars: Math.max(inserted.piece.bars, piece.bars, lastRoadBar(road ?? {}) + 1), ...(piece.repeats ? { repeats: repeatsReplaced(piece.repeats, range.from, range.to, clip.bars) } : {}), ...(road ? { road } : {}) };
   // empty bars given back at the end keep their key, their time and their clefs too
   const put = <T>(perBar: T[], into: readonly T[]) => [...perBar.slice(0, range.from), ...into, ...perBar.slice(range.to + 1)].slice(0, out.bars);
   return { ok: true, piece: keepInBars(withClefsPerBar(withMetersPerBar(withKeysPerBar(out, put(keysPerBar(piece), keys)), put(metersPerBar(piece), metersPerBar(clip))), put(clefsPerBar(piece), clefs))) };

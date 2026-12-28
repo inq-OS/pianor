@@ -51,7 +51,8 @@ export function roadMarks(piece: RoadPiece): RoadMark[] {
 export function withRoad(piece: EditorPiece, road: EditorRoad | undefined): EditorPiece {
   const rest = { ...piece };
   delete rest.road;
-  return road ? { ...rest, road } : rest;
+  // in one order, so that a piece changed and changed back is the piece that was saved
+  return road ? { ...rest, road: Object.fromEntries(PLACES.flatMap((p) => (road[p] === undefined ? [] : [[p, road[p]]]))) } : rest;
 }
 
 /** The way back of a chart's signs, or null when one stands inside its bar: the piece maker cannot write that yet (core_09.AC115). */
@@ -65,15 +66,18 @@ export interface RoadEdit {
   piece: EditorPiece;
   added: RoadMark[];
   gone: RoadMark[];
+  /** A D.C. or D.S. that stays where it is with other words. */
+  reworded: RoadMark[];
   stands: boolean;
 }
 
 /**
  * Why a sign cannot stand at a bar: it would come after a sign it must come before (`order`), the coda has no two bars before it
  * (`early`), the way back would leave a repeat in the middle (`repeat`), it is in a first ending, which is not played again
- * (`ending`), or the piece has no bar left for what comes after it (`room`).
+ * (`ending`), the piece has no bar left for what comes after it (`room`), or it has a pick-up, whose beats only its last bar
+ * leaves out: any other way back than to the start would join two parts of bars (`pickup`).
  */
-export type NoRoad = 'order' | 'early' | 'repeat' | 'ending' | 'room';
+export type NoRoad = 'order' | 'early' | 'repeat' | 'ending' | 'room' | 'pickup';
 
 /** The last bar a sign needs: something is played after a *Fine*, and the bar with the D.C. and the coda after a *To Coda*. */
 export const lastRoadBar = ({ segno = -1, fine = -2, toCoda = -3, coda = -1 }: EditorRoad): number => Math.max(segno, fine + 1, toCoda + 2, coda);
@@ -107,6 +111,7 @@ function whyNot(piece: EditorPiece, road: EditorRoad, choice: RoadChoice, bar: n
  */
 export function roadAt(piece: EditorPiece, choice: RoadChoice, bar: number): RoadEdit | NoRoad {
   const now = roadOf(piece), stands = choice === 'back' ? now !== undefined : now?.[choice] === bar;
+  if (piece.pickup && !stands && (choice === 'coda' || choice === 'toCoda' || (choice === 'segno' && bar > 0))) return 'pickup';
   const wanted = (): (EditorRoad | undefined)[] => {
     if (choice === 'back') return [now ? undefined : {}];
     if (stands) return [without(now!, ...(choice === 'coda' || choice === 'toCoda' ? ['toCoda', 'coda'] as const : [choice]))];
@@ -118,11 +123,12 @@ export function roadAt(piece: EditorPiece, choice: RoadChoice, bar: number): Roa
   if (found < 0) return whyNot(piece, all[0] ?? {}, choice, bar);
   const road = all[found], before = now ? marksOf(now, piece.bars) : [], after = road ? marksOf(road, barsFor(road)) : [];
   const same = (a: RoadMark, b: RoadMark) => a.sign === b.sign && a.bar === b.bar;
+  const stays = (a: RoadMark, b: RoadMark) => isJump(a.sign) && isJump(b.sign) && a.bar === b.bar;
   return {
     piece: withRoad(piece, road), stands,
     added: after.filter((m) => !before.some((o) => same(m, o))),
-    // a way back that only changes its words stays where it is
-    gone: before.filter((m) => !after.some((o) => same(m, o) || (isJump(m.sign) && isJump(o.sign) && m.bar === o.bar))),
+    gone: before.filter((m) => !after.some((o) => same(m, o) || stays(m, o))),
+    reworded: before.filter((m) => after.some((o) => !same(m, o) && stays(m, o))),
   };
 }
 
