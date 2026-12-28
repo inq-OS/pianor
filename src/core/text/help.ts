@@ -281,6 +281,7 @@ export const helpText = {
   'help.firstSight.at.tempo': 'How fast it goes.',
   'help.firstSight.at.cover': 'Hide the notes you are playing, so you must read ahead.',
   'help.firstSight.at.focus': 'What the music trains.',
+  'help.firstSight.at.raised': 'Your level, and the harder level of this music.',
 
   'help.colorRow.title': 'The color row',
   'help.colorRow.what': 'A song as a row of colored dots. Each color is a key.',
@@ -472,10 +473,10 @@ export const helpText = {
 
   'help.storyPuzzle.title': 'A puzzle',
   'help.storyPuzzle.what': 'Something here opens to music.',
-  'help.storyPuzzle.do': 'Read the clue, then play the notes on the staff, or tap the rhythm on any key.',
+  'help.storyPuzzle.do': 'Read the clue. Play the notes, or tap the rhythm on any key. A chord name over one note asks for the whole chord.',
   'help.storyPuzzle.end': 'It opens when all of it is right. There is no hurry, and you can come back later.',
   'help.storyPuzzle.at.staff': 'Play this to open it.',
-  'help.storyPuzzle.at.start': 'Begin again from the first note.',
+  'help.storyPuzzle.at.start': 'Begin again, at the bookmark if there is one.',
   'help.storyPuzzle.at.light': 'Hold the lamp over this bar.',
 
   'help.editor.title': 'The piece maker',
@@ -494,9 +495,9 @@ export const helpText = {
   'help.songs.what': 'Longer music in parts.',
   'help.songs.do': 'Press a title to see its parts, or the triangle to play all of it.',
   'help.songs.end': 'The song opens. The arrow in the corner brings you back.',
-  'help.songs.at.new': 'A new song of your own.',
+  'help.songs.at.new': 'A new song of your own. The gold bookmark adds one from a file.',
   'help.songs.at.play': 'Play the whole song.',
-  'help.songs.at.stats': 'How it was played.',
+  'help.songs.at.stars': 'How hard it is: more red stars, harder. Press for details.',
   'help.songs.at.book': 'Back to single pieces.',
 
   'help.song.title': 'A song',

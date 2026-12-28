@@ -152,12 +152,14 @@ describe('octave lines (core_09.AC103)', () => {
     expect(open.warnings.join()).toContain('octave lines (8va) that never end left out');
   });
 
-  it('are refused where they are not whole, and named where they cannot be kept', () => {
+  it('are refused where they are not whole, and kept by the piece maker (core_09.AC110)', () => {
     expect(refusals("!8va(!c' d' e' f' |]")).toEqual([expect.stringContaining('the 8va that starts here has no end')]);
     expect(refusals("c' d'!8va)! e' f' |]")).toEqual([expect.stringContaining('this 8va has no start')]);
     expect(refusals("!8va(!c' !8vb(!d'!8vb)! e' f' |]").join()).toContain('must end before the next one starts');
     const chart = chartOf(tune), [line] = chart.directions!;
     expect(chartSchema.safeParse({ ...chart, directions: [line, { ...line!, kind: '15ma', startTick: 1920 }] }).success).toBe(false);
-    expect(JSON.stringify(fromChart(chart))).toContain('octave line (8va)');
+    const opened = fromChart(chart);
+    expect(opened.ok && opened.piece.octaves).toMatchObject([{ kind: '8va' }]);
+    expect(JSON.stringify(opened)).not.toContain('octave line');
   });
 });

@@ -1,6 +1,6 @@
 import { clamp01 } from '../paint/ease.ts';
 import { fbm, noise2 } from '../paint/noise.ts';
-import { roll } from './curlCloud.ts';
+import { roll } from './roll.ts';
 import { of, SHARED } from './hutScene.ts';
 
 /**
@@ -85,7 +85,7 @@ function robe(c: Carving, from: readonly Place[], mid: readonly Place[], foot: r
 }
 
 /**
- * A lock of her hair, made as the clouds are (`curlCloud.ts`): one full stroke that streams away from her head through
+ * A lock of her hair, one full stroke (`roll.ts`) that streams away from her head through
  * `bones` and rolls up into a solid round curl of radius `size`, its curl a soft line inside; `side` 1 rolls it up, -1
  * under. `lines` are the shares of its width at which a strand is drawn along it.
  */

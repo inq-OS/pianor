@@ -294,6 +294,8 @@ test.describe('tuning the beat lanes (core_13 rule 10)', () => {
     const lane = at(500, between!);
     await page.mouse.click(lane.x, lane.y, { button: 'right' });
     await expect.poll(() => bubbleOpen(page, 'beat-lanes')).toBe(true);
+    await clickButton(page, 'beat-lanes', await lastButton(page, 'beat-lanes', 'The wave'));
+    await expect.poll(() => lastButton(page, 'beat-lanes', 'How high the wave lifts the dots')).toBeGreaterThanOrEqual(0);
     await clickButton(page, 'beat-lanes', await lastButton(page, 'beat-lanes', 'How high the wave lifts the dots'));
     await expect.poll(() => page.evaluate(() => {
       const s = window.__game.scene.getScene('beat-lanes') as unknown as { menu: { slider?: object; buttons: { options: { label: string } }[] } | null };
@@ -326,11 +328,8 @@ test.describe('tuning the beat lanes (core_13 rule 10)', () => {
     await page.keyboard.press('ArrowLeft');
     await expect.poll(async () => (await saved(page))?.[0]?.wave.height).toBe(1.4);
     await expect.poll(() => sceneTexts(page, 'beat-lanes')).toContain('1.4');
+    // back to the wave's choices: the blink is one of them, and shows at once
     await page.keyboard.press('Escape');
-    await expect.poll(() => bubbleOpen(page, 'beat-lanes')).toBe(false);
-    // the blink, on the lane's bubble
-    await page.mouse.click(lane.x, lane.y, { button: 'right' });
-    await expect.poll(() => bubbleOpen(page, 'beat-lanes')).toBe(true);
     await expect.poll(() => lastButton(page, 'beat-lanes', 'Notes light up as the wave passes')).toBeGreaterThanOrEqual(0);
     await clickButton(page, 'beat-lanes', await lastButton(page, 'beat-lanes', 'Notes light up as the wave passes'));
     await expect.poll(async () => (await saved(page))?.[0]?.blink).toBe(true);
@@ -398,7 +397,9 @@ test.describe('tuning the beat lanes (core_13 rule 10)', () => {
       await page.waitForTimeout(400);
       expect(await bubbleOpen(page, 'beat-lanes')).toBe(true);
       expect((await lanesScene(page)).ys[0]).toBe(between); // the press that opened the bubble did not move the row
-      // the next tap uses an option: the blink
+      // the next taps use its options: the wave's blink
+      const wave = await buttonPoint(page, 'beat-lanes', await lastButton(page, 'beat-lanes', 'The wave'));
+      await page.touchscreen.tap(wave.x, wave.y);
       await expect.poll(() => lastButton(page, 'beat-lanes', 'Notes light up as the wave passes')).toBeGreaterThanOrEqual(0);
       const blink = await buttonPoint(page, 'beat-lanes', await lastButton(page, 'beat-lanes', 'Notes light up as the wave passes'));
       await page.touchscreen.tap(blink.x, blink.y);

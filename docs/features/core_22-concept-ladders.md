@@ -100,4 +100,4 @@ AX-0: a level is true by construction, so a reward for reading above one's level
 - IDEA: small ladders for what has none, the meters, the keys, loud and soft, and touch, so the generator and a plan can ask for them; today only a piece brings them.
 - TODO(R2): two eighths from a swung pair for a beginner whose every onset wobbles by an eighth of a beat (28 right plays in 100 accepted over three places, 64 refused; the triplet 69 and 25): waits on core_22 "five minutes in the timing lab", whose recordings fit the player model to real hands; then see whether that student exists.
 - NEEDS-HUMAN: five minutes in the timing lab (ft_Y_27) playing dotted and even pairs, then the same by the student, so the player model above is fitted to real hands before a rhythm concept judges Wait-mode play.
-- TODO(R2): check `LEVEL_RISE.speedFactor` against the cold answers of rule 20 (their time beside the student's own), once a few weeks of them are kept.
+- TODO(R2): `LEVEL_RISE.speedFactor` fitted to the cold answers of rule 20 (their time beside the student's own); waits on the home trial, a few weeks of them.

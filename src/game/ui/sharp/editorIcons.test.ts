@@ -13,6 +13,7 @@ import { partBounds, shapeColours, type SharpIcon } from './shapes';
 const EDITOR_TOOLS: readonly ToolIconId[] = [
   'undo', 'redo', 'copy', 'paste', 'tie', 'tieAll', 'slur', 'grace', 'blank', 'timePanel', 'meter', 'shortTap',
   'pointerStill', 'pointerFollow', 'wheelPitch', 'wheelLength', 'insertBars', 'noteBeside', 'secondAbove', 'secondBelow', 'circle', 'folded', 'unfolded',
+  'keyFrom', 'timeFrom', 'graceRemove', 'trill', 'upperMordent', 'lowerMordent', 'turn',
 ];
 /** The bubble's and the strip's boxes for an item's sign alone (`PixelScene` `BUBBLE_SIGN`, `STRIP_SIGN`). */
 const CUTS = [24, 22] as const;

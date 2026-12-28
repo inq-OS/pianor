@@ -146,9 +146,9 @@ export class SettingsScene extends PixelScene {
   protected override toolbarItems(): ToolbarItem[] {
     const { reports } = contextOf(this);
     return [
-      // the bug reports kept on this computer (ft_1_16); none in a release build. A beetle, no word: the strip has eight cells,
+      // the bug reports kept on this computer (ft_1_16); none in a release build. A beetle at the head of a list, no word (the beetle alone, at the top, writes a new one): the strip has eight cells,
       // and the teacher's hat and the admin wrench need two of them.
-      ...(reports ? [{ label: t('settings.reports'), icon: TOOL_ICONS.bug, iconOnly: true, onClick: () => void reports.browse(this) }] : []),
+      ...(reports ? [{ label: t('settings.reports'), icon: TOOL_ICONS.bugList, iconOnly: true, onClick: () => void reports.browse(this) }] : []),
       { label: t('settings.pieces'), icon: TOOL_ICONS.pieces, onClick: () => startScene(this, 'pieces', { settings: { returnTo: this.returnTo, page: this.page } }) },
       { label: t('settings.pageLearn'), icon: TOOL_ICONS.learn, active: this.page === 1, onClick: () => this.turnPage(1) },
       { label: t('settings.pageSound'), icon: TOOL_ICONS.sound, active: this.page === 2, onClick: () => this.turnPage(2) },

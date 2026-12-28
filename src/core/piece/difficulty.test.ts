@@ -56,6 +56,14 @@ describe('difficultyOf, per bar', () => {
     expect(bar0(run([60, 62, 64, 65, 67, 69, 71, 72], Q / 2)).features.shifts).toBe(1); // a C major scale
   });
 
+  it('core_08.AC43 a wide chord struck again is no hand shift, a wide chord on other keys is one', () => {
+    const octave = (tick: number, low: number): N[] => [low, low + 12].map((midi) => ({ tick, dur: Q, midi }));
+    const again = [0, 1, 2, 3].flatMap((i) => octave(i * Q, 60));
+    expect(bar0(again).features.shifts).toBe(0);
+    expect(difficultyOf(chartWith([...again, ...again.map((n) => ({ ...n, tick: n.tick + BAR }))])).bars[1]!.features.shifts).toBe(0); // over the bar line too
+    expect(bar0([...octave(0, 60), ...octave(Q, 62), ...octave(2 * Q, 62), ...octave(3 * Q, 60)]).features.shifts).toBe(2);
+  });
+
   it("core_08.AC35 black keys count as a share of the bar's sounding time, whether the key signature gives them or not", () => {
     const white = bar0(run([60, 62, 64, 65]));
     const black = bar0(run([61, 63, 64, 65]));

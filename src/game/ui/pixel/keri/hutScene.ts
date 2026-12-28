@@ -6,7 +6,8 @@ import { clamp01 } from '../paint/ease.ts';
 import { fbm, hash2, noise2 } from '../paint/noise.ts';
 import { STAR_SKY, starField } from '../paint/stars.ts';
 import { paintBowBoat } from './bowBoat.ts';
-import { tintedCloud, type CurlSpec } from './curlCloud.ts';
+import { grown, paintClouds, type SkyCloud } from './kit/clouds.ts';
+import { CLOUDS as SHAPES } from './kit/cloudShapes.ts';
 import { KERI_HOURS, scenePalette } from './keriPalette.ts';
 import { bushAt } from './kit/bushes.ts';
 import { optionsOf, type KitBrush } from './kit/kit.ts';
@@ -42,11 +43,14 @@ type Put = (x: number, y: number, colour: number) => void;
 
 // ---- the sky
 
-/** The clouds, back to front, each its own (art-direction rule 13), their heads leading the wind's way. Left edge and top in fine pixels. */
-const CLOUDS: readonly { at: readonly [number, number]; spec: CurlSpec }[] = [
-  { at: [164, 132], spec: { length: 74, girth: 5, belly: 0.5, neck: 1, taper: 0.6, bend: 1, wave: 1, phase: 0.3 } },
-  { at: [16, 12], spec: { length: 128, girth: 36, belly: 0.8, neck: 0.9, taper: 1.2, bend: 9, wave: 0.8, phase: 0.15, rise: 8, head: { size: 24, turns: 1.2 } } },
-  { at: [440, 14], spec: { length: 122, girth: 13, belly: 0.7, neck: 0.9, taper: 0.9, bend: 6, wave: 1.2, phase: 0.6, head: { size: 14, turns: 1.25 } } },
+/** The clouds, back to front, no two alike (d111, `kit/clouds.ts`), leading the wind's way. */
+const CLOUDS: readonly SkyCloud[] = [
+  { at: [128, 154], shape: grown(SHAPES.lens, 0.9, 101), far: 1 },
+  { at: [6, 150], shape: grown(SHAPES.streak, 0.7, 102), far: 1 },
+  { at: [196, 136], shape: grown(SHAPES.pair, 0.8, 103), far: 1 },
+  { at: [-10, 0], shape: grown(SHAPES.heap, 0.76, 104) },
+  { at: [166, 5], shape: grown(SHAPES.bank, 0.64, 108) },
+  { at: [428, 8], shape: grown(SHAPES.hook, 0.8, 107) },
 ];
 
 /** The bare sky: level streaks, soft and wide, as if drawn with the side of a brush; at night the stars and the moon. */
@@ -64,8 +68,8 @@ export function paintSky(put: Put, w: number, horizon: number, phase: SkyPhase):
 }
 
 /** The clouds, each its own bitmap where it stands. */
-export function cloudsOf(clouds: readonly { at: readonly [number, number]; spec: CurlSpec }[] = CLOUDS): { x: number; y: number; bitmap: Bitmap }[] {
-  return clouds.map(({ at, spec }) => ({ x: at[0], y: at[1], bitmap: tintedCloud(spec, WAY, R.cloud) }));
+export function cloudsOf(clouds: readonly SkyCloud[] = CLOUDS): { x: number; y: number; bitmap: Bitmap }[] {
+  return paintClouds(clouds, WAY, F.cloud);
 }
 
 // ---- the shore

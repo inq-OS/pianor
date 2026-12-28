@@ -68,7 +68,7 @@ describe('the things in the backpack', () => {
   it('ft_1_84.AC15 the tools lie there as far as their skills have grown them: the picture and the tooltip say how far', () => {
     const levels = (level: number) => ({ reading: { level }, rhythm: { level: 1 }, technique: { level: 1 }, ear: { level: 9 }, theory: { level: 1 }, repertoire: { level: 1 } });
     const now = toolsCarried(levels(1)), later = toolsCarried(levels(4));
-    expect(now.map((tool) => tool.tooltip)).toEqual(['Lamp (0/3)', 'Mallet (0/3)', 'Shell (3/3)']);
+    expect(now.map((tool) => tool.tooltip)).toEqual(['Lamp (0/3)', 'Mallet (0/3)', 'Shell (3/3)', 'Rope (0/3)', 'Signal flags (0/3)', 'Tune book (0/3)']);
     expect(later[0]!.tooltip).toBe('Lamp (2/3)');
     expect(same(now[0]!.icon!, later[0]!.icon!)).toBe(false);
     expect(same(now[1]!.icon!, later[1]!.icon!)).toBe(true);

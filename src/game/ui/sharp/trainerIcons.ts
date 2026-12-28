@@ -104,6 +104,9 @@ const LANE: Readonly<Record<string, () => SharpIcon>> = {
     line(smoothPath([pt(0.5, 4.5), pt(2.5, 2.2), pt(4.5, 1), pt(6.5, 0.5), pt(8.5, 1), pt(10.5, 2.2), pt(12.5, 4.5)], 4), THIN, W),
     row(0, 12, 7, LG, 1), column(0, 6, 8, LG, 1), column(12, 6, 8, LG, 1),
   ]),
+  // a lane whose dots grow from faint to strong, and the wave alone over its lane: the two groups of sliders
+  dots: () => icon(13, 5, [...dotted(0, 12, 2, C.dim), ellipse(5.2, 2.5, 1.2, 1.2, { fill: W }), ellipse(10.4, 2.5, 2.4, 2.4, { fill: LG })]),
+  wave: () => icon(13, 7, [line(smoothPath([pt(0.5, 4.6), pt(2.6, 4.2), pt(4.4, 2), pt(6.5, 0.6), pt(8.6, 2), pt(10.4, 4.2), pt(12.5, 4.6)], 4), THIN, W), ...dotted(0, 12, 6, LG)]),
   // the lane with an arrow up and an arrow down
   move: () => icon(13, 9, [
     ...dotted(0, 12, 4, W),

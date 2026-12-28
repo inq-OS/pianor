@@ -235,7 +235,7 @@ export const PICTURES: Record<string, (phase: SkyPhase) => ToolPicture> = {
   },
   lantern(phase) {
     const plan = lanternPlan();
-    const picture = paintLantern(world(), plan, phase);
+    const picture = paintLantern(plan, phase);
     // the clouds drift in the game; here they stand where they are painted, and the light shows its middle look
     const at = (o: Overlay, frame: number) => ({ bitmap: o.frames[frame]!, x: o.x, y: o.y });
     return {

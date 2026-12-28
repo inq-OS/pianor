@@ -32,7 +32,7 @@ When a small change grows past a quarter of the picture (`art:diff` says "a big 
 
 - Outdoors: flat pixel art, back to front, from Keri's shared palette (`keriPalette.ts`), with no private colours. Indoors: the lit set, painted over after its light is computed (rule 26: two hues, streaks, a dark foreground, a wobbling lens; place sprites through `lensPlace`). Which manner applies is in art-direction section 3.
 - Long colour runs are laid as **bands and brush strokes that follow the form**, with ordered dither only between neighbours of one run. A computed smooth falloff over a volume is not allowed ("too 3D").
-- Clouds come from `curlCloud.ts`, each its own spec. Streaks with no head are their own class.
+- Clouds come from the kit (`keri/kit/clouds.ts`, shapes in `cloudShapes.ts`), each its own size and seed; the note is `projects/painter/artists-notes/clouds.md`. Look at each outline filled in black: never one tail with one round end.
 - Ground is never one flat tone with things set on it (art-direction rule 23): grass is broken marks of 1 to 3 pixels in many tones of its run over swells of light and dark, with dry and earth colours mixed in and growth of every height; `blades` and `swellEdges` in `knollPicture.ts` are the model. A landform is not a symmetric ball in the middle, and a patch of ground is no oval (rule 24).
 - A thing was found or worn, never made in a factory (rule 25): crooked, thicker at one end, broken ends, no two alike, shaped by light and shade and its shade on the ground, with no line round a small thing outdoors.
 
@@ -79,7 +79,7 @@ npm run art:diff -- <picture | kit [family] | figures | ui <sheet>> [hour] [--ba
 | A pale highlight (L* above 70) is greyer than the run's most saturated colour | `art:check` |
 | Main subject near the middle (0.4 to 0.6 of the width), a smaller second thing off to one side, dark near shapes as wings on at most two edges (optional: a corner may stay open) | guides PNG, by eye |
 | The horizon at the viewer's eye height for that place, never on the middle row | guides PNG, by eye |
-| A cloud with a head: length 1.8 to 5.5 times its height, head 2 to 9 times the tail, head in the first or last quarter (a fat heap, under 3 times as long as high, carries its bulk nearer the middle). A streak: 7 to 17 times its height. No two clouds of a sky alike | `art:check` clouds, measured on the painted bitmaps |
+| A cloud with a head: length 1.8 to 5.5 times its height, head 2 to 9 times the tail, head in the first or last quarter (a fat heap, under 3 times as long as high, carries its bulk nearer the middle). A streak: 7 to 17 times its height. No two clouds of a sky alike (flat ones up to 13 pixels high are not compared) | `art:check` clouds, measured on the painted bitmaps |
 
 `art:check` measures the whole runs (`fine`). Exempt: `bloom`, `stem` and `rose` (separate colours, not runs; the list is `APART` in `keriPalette.ts`). `sky`, `cloud` and `sea` are checked for steps only; `ember` is a light source. A near-grey run (shingle, stone, ash) has no hue to turn.
 

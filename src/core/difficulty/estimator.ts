@@ -26,11 +26,13 @@ export interface BarFeatures {
   rhythm: number;
   /** Melodic jumps beyond a step, in diatonic steps (a third 1, a fifth 3), the jump into the bar included. */
   leapPoints: number;
-  /** Times a hand must leave its five-finger position. */
+  /** Times a hand must leave its five-finger position; the keys it just struck, struck again, keep it where it is. */
   shifts: number;
+  /** Chords wider than five fingers struck again on the keys they were just struck on: no shift and no cost in the score; only XP still counts them (`progression/payRuler.ts`). */
+  wideAgain: number;
   /** Notes whose sharp, flat or natural is not the key signature's. */
   accidentals: number;
-  /** The share of the bar's sounding time, over its pressed notes, that is on black keys, 0 to 1: a note split in two changes nothing. */
+  /** The share of each hand's sounding time in the bar, over its pressed notes, that is on black keys, the hands added up (0 to 2): a note split in two changes nothing, and a hand on white keys takes nothing off the other's. */
   blackKeys: number;
   /** Extra keys one hand presses together (a three-note chord is 2); a key two voices share is one key. */
   chordNotes: number;
@@ -220,9 +222,10 @@ export function scoreOf(chart: Chart, leads: readonly number[]): Difficulty {
     phases: new Set<number>(),
     leapPoints: 0,
     shifts: 0,
+    wideAgain: 0,
     accidentals: 0,
-    noteTicks: 0,
-    blackTicks: 0,
+    /** Per hand: the ticks its pressed notes sound, and those on black keys. */
+    sounding: new Map<string, { all: number; black: number }>(),
     chordNotes: 0,
     motion: { parallel: 0, overHeld: 0, contrary: 0, twoRhythms: 0 },
     voices: new Map<string, Set<number>>(),
@@ -245,8 +248,10 @@ export function scoreOf(chart: Chart, leads: readonly number[]): Difficulty {
     b.onsets.add(`${handOf(n.track)}|${n.tick}`);
     if (n.spelling.alter !== keyAlters(keyAt(n.tick).fifths)[n.spelling.step]) b.accidentals++;
     const held = heldInBar(chart, ties, n);
-    b.noteTicks += held;
-    if (isBlackKey(n.midi)) b.blackTicks += held;
+    const sounding = b.sounding.get(handOf(n.track)) ?? { all: 0, black: 0 };
+    sounding.all += held;
+    if (isBlackKey(n.midi)) sounding.black += held;
+    b.sounding.set(handOf(n.track), sounding);
   }
   // a key two voices share is one press, but still two voices to read
   for (const n of struck) {
@@ -266,6 +271,7 @@ export function scoreOf(chart: Chart, leads: readonly number[]): Difficulty {
     // The notes since the last shift; while they fit five fingers (a span of 4 diatonic steps) the hand need not move.
     let span: { low: number; high: number } | null = null;
     let last: number | null = null;
+    let struckKeys = '';
     for (const tick of [...groups.keys()].sort((a, b) => a - b)) {
       const group = groups.get(tick)!;
       const b = bars[group[0]!.bar]!;
@@ -277,6 +283,13 @@ export function scoreOf(chart: Chart, leads: readonly number[]): Difficulty {
         if (last !== null) b.leapPoints += Math.max(0, Math.abs(steps[0]! - last) - 1);
         last = steps[0]!;
       } else last = null; // a chord is not a melodic jump, and the line after it starts afresh
+      const keys = group.map((n) => `${diatonicIndex(n.spelling)}/${n.midi}`).sort().join(' '); // as written: D flat after C sharp is another letter
+      const again = keys === struckKeys;
+      struckKeys = keys;
+      if (again) {
+        b.wideAgain += Number(max - min > 4);
+        continue;
+      }
       const grown: { low: number; high: number } = span ? { low: Math.min(span.low, min), high: Math.max(span.high, max) } : { low: min, high: max };
       if (span && grown.high - grown.low > 4) {
         b.shifts++;
@@ -298,8 +311,9 @@ export function scoreOf(chart: Chart, leads: readonly number[]): Difficulty {
       rhythm,
       leapPoints: b.leapPoints,
       shifts: b.shifts,
+      wideAgain: b.wideAgain,
       accidentals: b.accidentals,
-      blackKeys: b.noteTicks > 0 ? round(b.blackTicks / b.noteTicks) : 0,
+      blackKeys: round([...b.sounding.values()].reduce((sum, h) => sum + h.black / h.all, 0)),
       chordNotes: b.chordNotes,
       handsParallel: b.presses > 0 ? round(b.motion.parallel / b.presses) : 0,
       handsOverHeld: b.presses > 0 ? round(b.motion.overHeld / b.presses) : 0,
