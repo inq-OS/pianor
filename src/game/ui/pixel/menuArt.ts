@@ -104,8 +104,7 @@ export function activeMark(): Bitmap {
 }
 
 /**
- * The academic hat at the scroll's head, between the keyboard and the gear (ft_1_26.AC1, d145; picked
- * painted): a mortarboard seen a little from above, its board lit from the upper left, the cap under
+ * The small academic hat of a curriculum piece in the book and of the week's piece on the map (the main menu's larger one is `scrollHat`, d145): a mortarboard seen a little from above, its board lit from the upper left, the cap under
  * it, and a gold tassel hanging from the button over its right edge. 16 by 13 cells, in the game's colours.
  */
 export const HAT = { w: 16, h: 13 } as const;

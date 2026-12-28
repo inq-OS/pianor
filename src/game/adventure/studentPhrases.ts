@@ -24,6 +24,12 @@ import { PhraseBookView, type BookPairEntry, type BookTuneEntry } from './phrase
 /** How much of a taught tune the book shows: enough to know it by. AX-3 provisional. */
 const TUNE_START_BARS = 2;
 
+/** A piece's chart as the book counts its bars: a whole song with every written part, also one switched off for playing (ft_1_36 rule 15). */
+const chartOf = (scene: Phaser.Scene) => (id: PieceId): Chart | undefined => {
+  const { pieces, songs } = contextOf(scene);
+  return songs.everyPartChart(id) ?? pieces.find(id)?.chart;
+};
+
 /** The last book read, by what it was read from: a screen asks at every drawing, and the whole practice log goes into it. */
 let last: { readonly from: readonly unknown[]; readonly book: StudentBook } | null = null;
 
@@ -36,15 +42,15 @@ export function studentPairs(scene: Phaser.Scene, world: WorldState | null): Stu
   // each of these is a new object once it changes
   const from = [profile.id, profile.learning, profile.practice, world, pieces];
   if (last?.from.every((one, i) => one === from[i])) return last.book;
-  const book = studentBook({ learning: profile.learning ?? {}, practice: profile.practice, world, chartOf: (id) => pieces.find(id)?.chart, dayOf: (iso) => dayString(new Date(iso)) });
+  const book = studentBook({ learning: profile.learning ?? {}, practice: profile.practice, world, chartOf: chartOf(scene), dayOf: (iso) => dayString(new Date(iso)) });
   last = { from, book };
   return book;
 }
 
 /** The days a piece was played whole with no wrong key, read from `practice`. */
 export function cleanDaysOf(scene: Phaser.Scene, practice: PracticeLog): (piece: PieceId) => DayString[] {
-  const { pieces } = contextOf(scene);
-  return (piece) => cleanPlayDays(practice, piece, pieces.find(piece)?.chart.bars.length ?? 0, (iso) => dayString(new Date(iso)));
+  const chart = chartOf(scene);
+  return (piece) => cleanPlayDays(practice, piece, chart(piece)?.bars.length ?? 0, (iso) => dayString(new Date(iso)));
 }
 
 /** The phrase book's pairs (ft_1_22.AC13), each with its charts and its piece's title. */
@@ -69,10 +75,10 @@ const friendsOf = (world: WorldState, from: string, piece: PieceId): BookTuneEnt
 
 /** The tunes the characters taught the student (ft_1_22.AC18), by character, heard until played clean on a later day. */
 function bookTunes(scene: Phaser.Scene, world: WorldState | null): BookTuneEntry[] {
-  const { pieces, profiles } = contextOf(scene);
+  const { profiles } = contextOf(scene), charts = chartOf(scene);
   if (!world) return [];
   return phraseBook(world, cleanDaysOf(scene, profiles.profile.practice)).flatMap(({ character, piece, state }) => {
-    const chart = pieces.find(piece)?.chart;
+    const chart = charts(piece);
     if (!chart) return [];
     const start = sliceChart(chart, 0, Math.min(TUNE_START_BARS, chart.bars.length) - 1);
     return [{ id: `${character}:${piece}`, piece, title: pieceTitle(chart), state, start, face: faceOf(character), friends: friendsOf(world, character, piece) }];

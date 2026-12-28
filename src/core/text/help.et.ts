@@ -133,7 +133,7 @@ export const helpTextEt: Record<keyof typeof helpText, string> = {
   'help.practiceWait.at.speed': 'Aeglasemalt või kiiremini.',
   'help.practiceWait.at.light': 'Näita järgmise noodi klahvi tulega.',
   'help.practiceWait.at.hints': 'Näita noodinimesid või sõrmenumbreid.',
-  'help.practiceWait.at.again': 'Alusta uuesti esimesest noodist.',
+  'help.practiceWait.at.again': 'Alusta uuesti, järjehoidja olemasolul sealt.',
 
   'help.practiceTempo.title': 'Harjutamine: Tempo',
   'help.practiceTempo.what': 'Mängi lugu õiges ajas. Muusika ei oota.',
@@ -471,7 +471,7 @@ export const helpTextEt: Record<keyof typeof helpText, string> = {
 
   'help.storyPuzzle.title': 'Mõistatus',
   'help.storyPuzzle.what': 'Miski siin avaneb muusika peale.',
-  'help.storyPuzzle.do': 'Loe vihjet ja mängi joonestikul olevad noodid või koputa rütmi mis tahes klahvil.',
+  'help.storyPuzzle.do': 'Loe vihjet. Mängi noodid või koputa rütmi mis tahes klahvil. Akordi nimi ühe noodi kohal küsib tervet akordi.',
   'help.storyPuzzle.end': 'See avaneb, kui kõik on õige. Kiiret ei ole ja võid hiljem tagasi tulla.',
   'help.storyPuzzle.at.staff': 'Mängi see, et avada.',
   'help.storyPuzzle.at.start': 'Alusta uuesti esimesest noodist.',

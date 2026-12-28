@@ -35,9 +35,20 @@ export class Taps {
 /** How a rhythm stands against the student's own beat. */
 export const tappedRun = (chart: Chart, events: readonly JudgeEvent[]): SteadyRun => steadyRun(chart, events, TAPPED);
 
-/** Whether what was played to its end opens the puzzle: a rhythm on its beat, or notes with as few wrong keys as a line learned may have. */
+/** `AX-3 provisional:` after so many wrong keys at one chord its notes are written out, so nobody is stuck at a name they do not know. */
+const WRITTEN_AFTER = 2;
+
+/** The steps of the piece missed so often that a chord there is written out (rule 13). */
+export function missedOften(events: readonly JudgeEvent[]): Set<number> {
+  const wrong = new Map<number, number>();
+  for (const e of events) if (e.type === 'NoteJudged' && e.verdict !== 'correct') wrong.set(e.stepIndex, (wrong.get(e.stepIndex) ?? 0) + 1);
+  return new Set([...wrong].flatMap(([step, times]) => (times >= WRITTEN_AFTER ? [step] : [])));
+}
+
+/** Whether what was played to its end opens the puzzle: a rhythm on its beat, or notes and chords with as few wrong keys as a line learned may have. A piece goes line by line (`TuneRun`). */
 export function opens({ kind }: StoryPlay, chart: Chart, events: readonly JudgeEvent[]): boolean {
   if (kind === 'rhythm') return tappedRun(chart, events).counts;
+  if (kind === 'chords' && missedOften(events).size > 0) return false;
   const wrong = events.filter((e) => e.type === 'NoteJudged' && e.verdict !== 'correct').length;
   return events.some((e) => e.type === 'PieceCompleted') && wrong <= slipLines(chart.notes.length).silver;
 }
@@ -45,12 +56,15 @@ export function opens({ kind }: StoryPlay, chart: Chart, events: readonly JudgeE
 /** Whether the lamp, grown so many steps, lights all of the puzzle; a puzzle another tool helps with is always lit. */
 export const lampLightsAll = ({ tool }: Puzzle, step: number): boolean => tool?.id !== 'lamp' || step >= tool.step;
 
-/** How many bars, from the first on, a tool that sounds helps with (ft_1_84 rule 10): a small one with one, a grown one with all. */
-export const barsHelped = ({ tool, play }: Puzzle, step: number): number => (tool && step >= tool.step ? play.bars.length : 1);
+/** The bars of a puzzle written bar by bar; a piece's lines are the tune book's (`linesKept`). */
+const barsOf = ({ play }: Puzzle): number => (play.kind === 'piece' ? 1 : play.bars.length);
+
+/** How many bars, from the first on, a tool helps with (ft_1_84 rules 10, 12 and 13): a small one with one, a grown one with all. */
+export const barsHelped = (puzzle: Puzzle, step: number): number => (puzzle.tool && step >= puzzle.tool.step ? barsOf(puzzle) : 1);
 
 /** How many beats a press on the mallet knocks: one bar counted in, and from a grown one the rhythm's bars after it too; 0 without a mallet. */
 export const beatsKnocked = ({ tool, play }: Puzzle, step: number): number =>
-  tool?.id === 'mallet' ? play.beatsPerBar * (step >= tool.step ? play.bars.length + 1 : 1) : 0;
+  tool?.id === 'mallet' && play.kind !== 'piece' ? play.beatsPerBar * (step >= tool.step ? play.bars.length + 1 : 1) : 0;
 
 /** `AX-3 provisional:` how far the student's beat may lie from the mallet's, as a share of it, before the mallet falls silent. */
 const KNOCK_DRIFT = 0.2;

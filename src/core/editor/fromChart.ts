@@ -24,7 +24,8 @@ import { meterTicks, wholeBarAt, withKeysPerBar, withMetersPerBar } from './chan
 import { setGraces } from './graces.ts';
 import { toggleOrnament } from './ornaments.ts';
 import { tieTargetOf } from './ties.ts';
-import { slurShapeProblem } from './slurRules.ts';
+import { lineOver, withOctaves } from './octaveRules.ts';
+import { onsetTick, slurShapeProblem } from './slurRules.ts';
 
 /** A place the editor cannot hold: the bar as printed (1 is the first), the beat inside it (1 is the first, 2.5 the "and" of 2). */
 export interface ImportProblem {
@@ -292,7 +293,6 @@ class Taker {
     const pedals = all.filter(isPedal).length;
     if (pedals > 0) this.warnings.push(`${plural(pedals, 'pedal mark', 'pedal marks')} the piece maker cannot write yet left out`);
     const octaves = all.filter(isOctaveLine).length;
-    if (octaves > 0) this.warnings.push(`${plural(octaves, 'octave line (8va)', 'octave lines (8va)')} the piece maker cannot write yet left out: the notes stand where they sound`);
     const symbols = all.filter(isChordSymbol).length;
     if (symbols > 0) this.warnings.push(`${plural(symbols, 'chord symbol', 'chord symbols')} the piece maker cannot write yet left out`);
     const n = all.length - words - pedals - octaves - symbols + this.chart.notes.filter((x) => x.sudden !== undefined).length;
@@ -317,8 +317,23 @@ class Taker {
     }
   }
 
+  /** The octave lines (core_09.AC110), over the notes that were taken; one with none left is listed. */
+  octaves(): void {
+    const lines = (this.chart.directions ?? []).filter(isOctaveLine).flatMap((d) => {
+      const hand = this.frame.handOf.get(d.track), bar = this.barAt(d.startTick);
+      if (!hand || bar >= this.frame.bars) return [];
+      const at = (tick: number) => onsetTick(this.piece, { bar: this.barAt(tick), start: this.startIn(this.barAt(tick), tick) });
+      const line = lineOver(this.piece, { hand, kind: d.kind }, at(d.startTick), at(d.endTick - 1));
+      if (!line) this.warnings.push(`an octave line (${d.kind}) with no note under it left out`);
+      return line ?? [];
+    });
+    if (lines.length > 0) this.piece = withOctaves(this.piece, lines);
+  }
+
   repeats(): void {
-    const repeats = (this.chart.repeats ?? []).filter((r) => r.endBar < this.frame.bars);
+    const written = (this.chart.repeats ?? []).filter((r) => r.endBar < this.frame.bars);
+    const repeats = written.filter((r) => !r.endings);
+    if (repeats.length < written.length) this.warnings.push('repeats with first and second endings the piece maker cannot write yet left out: their bars count once, as written');
     if (repeats.length > 0) this.piece = { ...this.piece, repeats };
     if (this.chart.roadMap) this.warnings.push('the D.C. or D.S. and its signs the piece maker cannot write yet left out: the bars count once, as written');
     if (this.chart.barRepeats) this.warnings.push('the bar repeat signs the piece maker cannot write yet written out');
@@ -344,6 +359,7 @@ export function fromChart(chart: Chart, options: { title?: string; pickup?: bool
   taker.loudness();
   taker.clefs();
   taker.slurs();
+  taker.octaves();
   taker.repeats();
   const problems = [...taker.problems].sort((a, b) => a.bar - b.bar || a.beat - b.beat || a.hand.localeCompare(b.hand));
   return { ok: true, piece: taker.piece, problems, warnings };

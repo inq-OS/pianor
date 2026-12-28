@@ -8,6 +8,7 @@ import { homePlugin } from './tools/home/vitePlugin.ts';
 import { DENIED_FILES } from './tools/viteDeny.ts';
 import { execSync } from 'node:child_process';
 import { ISOLATED_TESTS } from './tools/test/isolatedTests.ts';
+import { scaleTimeoutsPlugin } from './tools/test-audit/scaleTimeouts.ts';
 
 /** The commit the game is built from, short; 'unknown' outside a git clone (a release zip is built from one). */
 function commit(): string {
@@ -28,7 +29,9 @@ export default defineConfig(({ command, mode }) => ({
   // `virtual:pieces` gives the game every compiled and linted piece from content/pieces/; `virtual:keri-pictures` the painted
   // warden's room (with the private portrait where this machine has one, d107) and the painted map of Keri (d111).
   // PIANOR_NO_PRIVATE_PIECES: the end-to-end tests' server leaves out the machine's private pieces (playwright.config.ts)
-  plugins: [piecesPlugin(undefined, undefined, process.env['PIANOR_NO_PRIVATE_PIECES'] ? null : 'private/pieces'), keriPlugin(), photoPlugin(undefined, phoneInbox), homePlugin(phoneInbox), logsPlugin(), reportsPlugin()],
+  plugins: [piecesPlugin(undefined, undefined, process.env['PIANOR_NO_PRIVATE_PIECES'] ? null : 'private/pieces'), keriPlugin(), photoPlugin(undefined, phoneInbox), homePlugin(phoneInbox), logsPlugin(), reportsPlugin(),
+    // the coverage count makes the longest tests several times slower: a sound one was cut off at its own limit, night after night
+    ...(process.argv.includes('--coverage') ? [scaleTimeoutsPlugin(3)] : [])],
   // the MIDI timing log heads each session with the game's version (ft_Y_27 rule 1)
   define: { 'import.meta.env.VITE_PIANOR_COMMIT': JSON.stringify(commit()) },
   server: { fs: { deny: DENIED_FILES } },

@@ -4,3 +4,6 @@ export * from './progress.ts';
 export * from './check.ts';
 export * from './playChart.ts';
 export * from './attempt.ts';
+export * from './chords.ts';
+export * from './reach.ts';
+export * from './tuneBook.ts';

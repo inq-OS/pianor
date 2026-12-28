@@ -54,7 +54,7 @@ What the 1991 game does with rock, cliff and stone, with MI1, MI3 and Fate of At
 - Wet mid-tones take the water's hue: on a warm rock in a blue pool the lights stay peach (h 60, C 25) while L* 35 to 65 turns violet-grey (h 307 to 330, C 8 to 11) (measured, mi2-bg-2-035).
 - In the sea, the water at the foot breaks into short pale strokes on the side the waves come from; in a still pool or stream the water's dashes run up to the rock unchanged (by eye, mi2-bg-0-004, mi2-bg-3-068, mi2-bg-2-035, mi2-bg-1-052).
 - Small pool rocks are 4 to 10 px wide, 3 to 6 tall, in pairs or threes, one big and one small (mi2-bg-2-035). Lantern-lit water tints the foot of a pale rock with its own colour (mi2-bg-0-007).
-- Ours: the map's rocks follow this (`slab` in `mapPicture.ts`); the kit's boulder is still a heap of round lumps. IDEA(painter): a kit type `slab` for rocks in water, for the docks and the knoll's shore.
+- Ours: the map's rocks follow this (`slab` in `mapPicture.ts`); the kit's boulder is still a heap of round lumps. The main menu's sea has them as groups of leaning wedges of dipping beds (`keri/seaRock.ts`). IDEA(painter): that brush as a kit type for the docks and the knoll's shore.
 
 ## Rocks in grass and in sand (mi2-bg-2-038, mi2-bg-0-004, mi2-bg-4-085, mi2-bg-2-037, mi2-bg-1-059)
 - In grass, blades 2 to 5 px high cover the rock's foot, and the grass is darker for 6 to 8 rows under it: about 4 rows of near-black (L* 6) right under the rock, then L* 29 to 45 against 59 to 67 further off (traced, mi2-bg-2-038).

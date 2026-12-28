@@ -4,7 +4,6 @@ Things that turn up in more than one picture and have no picked model yet. Each 
 
 | Thing | Today | The review's advice | Say to the atlas |
 |---|---|---|---|
-| Clouds | one manner already: `curlCloud.ts` strokes with curled heads, no outline (art-direction rule 13, the CMI skies) | keep | `clouds` |
 | The ink line | three rules: the docks line every thing in its own darkest tone, the crossroads line big shapes in one dark colour, the knoll lines nothing; the room lines big things in their own colour gone dark, small things faintly (d128) | a line round big shapes only, in the run's darkest tone; none on small things (rule 25) | `woodtick`, `buildings,day` |
 | Buildings and huts | leaning, sagging, larger than to scale in every scene; the room's furniture leans (d128). A house is a place of Keri, so each is **custom** to its scene and not a kit type: at the crossroads the sauna (drawn in a better light than the real one) and the well house's wing; on the docks the hut, the walk and the landing (`tower()`, `thatchRoof()`, `jetty()`, `landing()` in `docksPicture.ts`; lift the hut's round thatch when a second scene wants one) | the crossroads' wonk for the room; the docks' tower is now a thatched birdwatching hut built straight on the stone (as picked) | `buildings`, `hut`, `treehouse`, `cottage` |
 | Furniture and things indoors | only the room has any: in the manner of the 1991 rooms' furniture (a pot-bellied stove, turned legs, a spindle-back chair; `docs/keri/scene-room.md`, d128) | not compared | `furniture`, `library`, `woodtick,indoor` |

@@ -8,6 +8,8 @@ import { add, Build, cross, dot, mul, norm, rayOf, Stage, viewFrom, type Corner,
 import { hutLayers, hutRecorder, type Cloud, type HutLayers } from './hutLayers.ts';
 import { foreground } from './hutProps.ts';
 import { bent, collar, collarTone, face, floorPainter, shadeIn, sunk, timber } from './hutRoom.ts';
+import { grown } from './kit/clouds.ts';
+import { CLOUDS as SHAPES } from './kit/cloudShapes.ts';
 import { cloudsOf, growth, house, land, lighthouse, of, paintSea, paintSky, seaOf, SHARED, shoreOf, TIN, type Lens } from './hutScene.ts';
 import { buildHut, DEG, EAVES, FLOOR, inOutcrop, MADE, polar, torn } from './hutTimber.ts';
 import { brushOn } from './kit/kit.ts';
@@ -82,8 +84,10 @@ const SHORE = shoreOf(HORIZON,
 const LAND_FROM = 400;
 
 const CLOUDS = (): Cloud[] => cloudsOf([
-  { at: [92, 46], spec: { length: 118, girth: 13, belly: 0.7, neck: 0.9, taper: 0.9, bend: 5, wave: 1.1, phase: 0.4, head: { size: 15, turns: 1.25 } } },
-  { at: [318, 70], spec: { length: 66, girth: 4, belly: 0.5, neck: 1, taper: 0.6, bend: 1, wave: 1, phase: 0.3 } },
+  { at: [300, 92], shape: grown(SHAPES.pair, 0.7, 111), far: 1 },
+  { at: [116, 94], shape: grown(SHAPES.lens, 0.8, 112), far: 1 },
+  { at: [262, 46], shape: grown(SHAPES.swell, 0.72, 113) },
+  { at: [112, 42], shape: grown(SHAPES.hook, 0.85, 114) },
 ]);
 
 /** The sea and the land the open rail looks out on; the sky stays bare. Tells what moves on the water, and the sea before the land was painted over it. */

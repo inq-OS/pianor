@@ -302,6 +302,11 @@ export interface PixelButtonOptions {
    */
   picture?: Bitmap;
   /**
+   * The button is this image alone, a bare thing on the fine grid the scene has placed (the main menu's corners): lighter
+   * under the pointer, a fine pixel lower while pressed. Its label shows as a picture's does.
+   */
+  thing?: { image: PixelImage; art: Bitmap };
+  /**
    * A line on a slanted sheet (the menu scroll's): how many art pixels the box rises from its left end to its right. It
    * is then pressed on that slanted box, not the upright one, so lines rising side by side never take each other's press,
    * and its focus ring leans with it.
@@ -319,6 +324,9 @@ export interface PixelButtonOptions {
   onHover?: (over: boolean) => void;
   onClick: () => void;
 }
+
+/** The palette of a bare thing under the pointer: every colour a quarter of the way to pale honey, but its dark outline. */
+const LIT_PALETTE: readonly number[] = PALETTE.map((rgb, place) => place === C.groove ? rgb : [16, 8, 0].reduce((out, s) => out | (Math.round(((rgb >> s) & 255) * 0.75 + ((0xfff0c8 >> s) & 255) * 0.25) << s), 0));
 
 /** A small button written on a page of the book: its ink box, its icon, its letters and its tooltip all sharp (d338). */
 export const SHARP_INK_BOX = { look: 'ink', inkBox: true, sharpInk: true, sharp: true, sharpIcon: true } as const;
@@ -351,6 +359,8 @@ export class PixelButton {
   /** Screen pixels to an art pixel of the container the button is in: a sharp label is rendered at it. */
   private readonly zoom: number;
   private readonly look: NonNullable<PixelButtonOptions['look']>;
+  /** The row a bare thing stands at while it is not pressed. */
+  private readonly thingTop: number;
   private active = false;
   private armed = false;
   private ring: PixelImage | null = null;
@@ -385,6 +395,7 @@ export class PixelButton {
     this.disabled = options.disabled === true;
     this.look = options.look ?? 'button';
     this.zoom = parent.scaleX;
+    this.thingTop = options.thing?.image.y ?? 0;
     const left = Math.floor(options.x - width / 2);
     const top = Math.floor(options.y - height / 2);
     this.box = { x: left, y: top, width, height };
@@ -406,6 +417,7 @@ export class PixelButton {
     const drawn: Phaser.GameObjects.GameObject[] = [this.panel, ...(this.sharpPlate ? [this.sharpPlate] : []), ...(this.sharpFrame ? [this.sharpFrame] : []), ...(this.icon ? [this.icon] : []), this.label, ...(this.sublabel ? [this.sublabel] : [])];
     parent.add(drawn);
     this.objects = drawn;
+    if (options.thing) this.attach(options.thing.image);
     this.drawSharpIcon();
     this.drawSharpPlate();
     this.layout();
@@ -952,6 +964,7 @@ export class PixelButton {
 
   private paint(): void {
     this.panel.setBitmap(this.face());
+    this.paintThing();
     this.sharpFrame?.show(this.inkShape(), new Map());
     this.drawSharpPlate();
     if (this.icon && this.iconArt && (this.look === 'bandCell' || this.isBubble() || this.look === 'ink')) {
@@ -961,6 +974,13 @@ export class PixelButton {
     this.label.setOptions(this.labelStyle());
     this.sublabel?.setOptions(this.subStyle());
     this.layout();
+  }
+
+  private paintThing(): void {
+    const { thing } = this.options;
+    if (!thing) return;
+    thing.image.setBitmap(thing.art, this.hover || this.down ? LIT_PALETTE : PALETTE);
+    thing.image.y = this.thingTop + (this.down ? 1 / ART_DETAIL : 0);
   }
 
   private tooltipText(): string | null {

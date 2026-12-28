@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { chartSchema } from '../chart';
-import { checkStory, parseStory, parseStoryPart, playChart, solvedFlag, solvedIn, standings, toolStep, type Puzzle, type Story, type StoryScenes } from './index.ts';
+import { checkStory, parseStory, parseStoryPart, puzzleChart, solvedFlag, solvedIn, standings, toolStep, type Puzzle, type Story, type StoryWorld, type WrittenPlay } from './index.ts';
 
-const scenes: StoryScenes = { all: new Set(['plaza', 'docks']), open: new Set(['plaza']) };
+const scenes: StoryWorld = { all: new Set(['plaza', 'docks']), open: new Set(['plaza']), pieces: new Map([['short-tune', 8], ['long-tune', 60]]) };
 /** A puzzle at the `n`th spot of the plaza. */
 const puzzle = (id: string, n: number, after = '', more = ''): string => `
 [puzzle ${id}]
@@ -54,7 +54,7 @@ clue.en = Fog.
       kind: 'puzzle', id: 'door', part: 'boat', scene: 'plaza', area: { x: 188, y: 214, w: 40, h: 30 }, after: [], from: 'one.story:5',
       tool: { id: 'lamp', step: 2 }, clue: { et: 'Uksel on märgid.', en: 'There are marks on the door.' }, done: { et: 'Uks on lahti.', en: 'The door is open.' },
     });
-    expect(door.play.bars.map((bar) => bar.map((n) => [n.beats, n.pitch?.step ?? null, n.pitch?.alter ?? null, n.rest]))).toEqual([
+    expect((door.play as WrittenPlay).bars.map((bar) => bar.map((n) => [n.beats, n.pitches[0]?.step ?? null, n.pitches[0]?.alter ?? null, n.rest]))).toEqual([
       [[1, 'C', 0, false], [2, 'F', 1, false], [1, null, null, true]],
       [[1, 'B', -1, false], [3, 'D', 0, false]],
     ]);
@@ -183,12 +183,12 @@ clue.en = C`]]).issues.map(({ at, message }) => [at, message]);
   });
 
   it('ft_1_84.AC7 what is played is a chart like any other, a rhythm on one line of the staff', () => {
-    const play = (written: string, meter = '4/4') => (story(`[part a]\n[puzzle p]\nat = plaza 0 0 9 9\nmeter = ${meter}\nplay = ${written}\nclue.et = V\nclue.en = C`).parts[0]!.things[0] as Puzzle).play;
-    const knock = playChart('knock', play('rhythm 1 1.5 0.5 | r1 2', '3/4'));
+    const play = (written: string, meter = '4/4') => puzzleChart(story(`[part a]\n[puzzle p]\nat = plaza 0 0 9 9\nmeter = ${meter}\nplay = ${written}\nclue.et = V\nclue.en = C`).parts[0]!.things[0] as Puzzle, 0, () => undefined)!;
+    const knock = play('rhythm 1 1.5 0.5 | r1 2', '3/4');
     expect(chartSchema.safeParse(knock).success).toBe(true);
     expect(knock.notes.map((n) => [n.tick, n.dur, n.midi, n.bar])).toEqual([[0, 480, 71, 0], [480, 720, 71, 0], [1200, 240, 71, 0], [1920, 960, 71, 1]]);
     expect(knock.rests).toEqual([{ tick: 1440, dur: 480, track: 'play', voice: 1, bar: 1 }]);
-    const low = playChart('low', play('notes C3 D3 E3:2'));
+    const low = play('notes C3 D3 E3:2');
     expect(chartSchema.safeParse(low).success).toBe(true);
     expect([low.tracks[0]!.clef, low.range]).toEqual(['bass', { low: 48, high: 52 }]);
   });

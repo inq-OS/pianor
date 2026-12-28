@@ -23,14 +23,14 @@ describe('the parchment scroll every menu is written on', () => {
 
   it('says where the box lies and how large the picture is, as it paints it', () => {
     for (const [w, h] of sizes) {
-      const painted = paintParchmentScroll(w, h, undefined, { above: 70, below: 90 }), frame = parchmentScrollFrame(w, h, { above: 70, below: 90 });
+      const painted = paintParchmentScroll(w, h, { above: 70, below: 90 }), frame = parchmentScrollFrame(w, h, { above: 70, below: 90 });
       expect(frame.box).toEqual(painted.box);
       expect(frame.size).toEqual({ w: painted.picture.width, h: painted.picture.height });
     }
   });
 
   it('shrinks its roll and curl to keep to the rows it is given over and under its box', () => {
-    const free = paintParchmentScroll(160, 154), kept = paintParchmentScroll(160, 154, undefined, { above: 60, below: 90 });
+    const free = paintParchmentScroll(160, 154), kept = paintParchmentScroll(160, 154, { above: 60, below: 90 });
     expect(free.box.y).toBeGreaterThan(60);
     expect(free.picture.height - free.box.y - free.box.h).toBeGreaterThan(90);
     expect(kept.box.y).toBeLessThanOrEqual(60);

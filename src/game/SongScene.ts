@@ -16,7 +16,7 @@ import { layoutStaff } from '../core/layout/staff';
 import { staffSpaceLimits } from '../core/layout/canvasSize';
 import { amend, canRedo, canUndo, push, redo, startHistory, undo, type History } from '../core/editor/history';
 import { openTextField } from './ui/textField';
-import { keepOnePartOn, keepsLastPartOn, labelOn, setLabelOn, setPartOn } from '../core/song/switches';
+import { keepOnePartOn, keepsLastPartOn, labelCount, pressLabel, setPartOn, type LabelMix } from '../core/song/switches';
 import { CUT_MARK, clipToWidth, plateLabel, wholeIfCut } from '../core/text/clip';
 import { pieceTitle } from '../core/text/pieceTitle';
 import { strings, t, type StringKey } from '../core/text/strings';
@@ -172,6 +172,7 @@ export class SongScene extends PixelScene {
     this.keysShown = false;
     this.noticeTimer = null;
     this.tickHint = false;
+    this.labelMix = null;
     this.folded = startFolded(this.outline()?.rows ?? []);
     const own = 'songId' in data ? contextOf(this).ownSongs.get(data.songId) : undefined;
     this.history = own ? startHistory<SongState>({ song: own, pieces: new Map() }) : null;
@@ -395,17 +396,31 @@ export class SongScene extends PixelScene {
     this.saveOff(step.off);
   }
 
-  /** A label's switch in the strip (rule 16): every part with that label on or off at once. */
+  /** The mixed choice of a label's parts its last presses covered: a third press brings it back. */
+  private labelMix: LabelMix | null = null;
+
+  /** A label's switch in the strip (rule 16): every part with that label on or off at once, then a mixed choice as it was. */
   private toggleLabel(outline: ResolvedSong, label: string): void {
-    const on = labelOn(outline.rows, this.off, label);
-    const step = setLabelOn(outline.rows, this.off, label, !on);
+    // every part of it inside a group that is off: its switches change nothing to be seen
+    const inside = outline.rows.filter((r) => r.labels.includes(label));
+    if (inside.every((r) => offGroup(outline.rows, r))) {
+      this.sayOnRow(t('song.groupOff'), inside[0]!.id);
+      return;
+    }
+    const step = pressLabel(outline.rows, this.off, label, this.labelMix);
+    this.labelMix = step.mix;
     if (step.changed) this.saveOff(step.off);
     // turning off, a part with the label may have been kept on as the last written part: the notice stands on it
-    const kept = on ? outline.rows.find((r) => r.labels.includes(label) && !step.off.includes(r.id)) : undefined;
+    const kept = step.turnedOff ? outline.rows.find((r) => r.labels.includes(label) && !step.off.includes(r.id)) : undefined;
     if (!kept) return;
-    const at = kept ? this.items.findIndex((item) => item?.row.id === kept.id) : -1;
-    if (at >= 0) this.page = Math.floor(at / this.perPage);
-    this.say(t('song.lastPart'), at >= 0 ? kept.id : null);
+    this.sayOnRow(t('song.lastPart'), kept.id);
+  }
+
+  /** A notice on a row, its page turned to; on the song's own first row while the row is folded away. */
+  private sayOnRow(notice: string, id: string): void {
+    const at = this.items.findIndex((item) => item?.row.id === id);
+    this.page = at >= 0 ? Math.floor(at / this.perPage) : 0;
+    this.say(notice, at >= 0 ? id : null);
   }
 
   private saveOff(off: readonly string[]): void {
@@ -1012,9 +1027,11 @@ export class SongScene extends PixelScene {
       : [];
     return [
       ...edits,
-      ...labels.map((label): ToolbarItem => ({
-        label: labelText(label), active: labelOn(outline.rows, this.off, label), onClick: () => this.toggleLabel(outline, label),
-      })),
+      ...labels.map((label): ToolbarItem => {
+        // of several parts how many are in the song, always, so a mixed choice never looks like all off and the strip never moves
+        const { on, of } = labelCount(outline.rows, this.off, label);
+        return { label: of > 1 ? `${labelText(label)} ${t('song.count', { done: on, of })}` : labelText(label), active: on === of, onClick: () => this.toggleLabel(outline, label) };
+      }),
       // named, never the picture alone: the strip draws an item with a picture as the picture only (rule 10)
       { label: t(this.pickKey(), { name }), main: true, disabled: !playable, onClick: () => this.play(outline, row) },
     ];
@@ -1086,7 +1103,9 @@ export class SongScene extends PixelScene {
     if (whole) this.clefSign(whole, left + width - 2 - SMALL - GAP, top + CARD_HEIGHT / 4);
     const line = top + 19;
     if (this.notice && this.noticeRow === null) {
-      this.root.add(this.sceneText(left + 6, line, this.notice, { color: C.redDark }).setName('songNotice'));
+      // written smaller where the sentence is longer than the row
+      const fit = plateLabel(this.notice, width - 10, 1, fits);
+      this.root.add(this.sceneText(left + 6, line, fit.text, { color: C.redDark }).setScale(fit.scale).setName('songNotice'));
       return;
     }
     let x = left + 6;
@@ -1108,7 +1127,15 @@ export class SongScene extends PixelScene {
       this.valueZone(null, FIELDS[i]!, x, line, end);
       x = end + VALUE_GAP;
     });
-    pixelStars(this, this.root, starsLeft, line, profiles.recordFor(chartId)?.bestGrade ?? 0, { gap: 1, ink: true });
+    const stars = pixelStars(this, this.root, starsLeft, line, profiles.recordFor(chartId)?.bestGrade ?? 0, { gap: 1, ink: true });
+    // the stars are for every written part (rule 9): with one off a play does not change them, so they are as pale as the part, and say why when pressed
+    if (!song || !outline.rows.some((r) => (r.kind === 'piece' || r.kind === 'link') && r.written && !r.on)) return;
+    const box = { x: starsLeft - 1, y: line - 2, w: STARS + 2, h: STAR_FULL.height + 4 };
+    const why = this.button({
+      ...rectCentre(box), width: box.w, height: box.h, look: 'ink', label: t('song.starsWait'), tooltip: t('song.starsWait'), iconOnly: true, picture: createBitmap(box.w, box.h),
+      onClick: () => this.say(t('song.starsWait'), null),
+    });
+    why.attach(...stars.map((s) => s.setAlpha(OFF_FADE).setName('starsWait')));
   }
 
   /** The room a row's clef takes before its button in Kiur's book; none in the piano's. */

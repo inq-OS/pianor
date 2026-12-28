@@ -10,7 +10,7 @@ import { rectCentre, type Rect } from '../../../core/layout/rect';
 import { dropMenuLayout } from '../../../core/layout/dropMenu';
 import { rowTooltipBox } from '../../../core/layout/tooltip';
 import { t, type StringKey } from '../../../core/text/strings';
-import { clipToWidth, fitToWidth } from '../../../core/text/clip';
+import { clipToWidth, fitToWidth, PLATE_MIN_SCALE } from '../../../core/text/clip';
 import { PianoNavigator, type PianoPlay, type PianoTarget } from '../piano/PianoNavigator';
 import { BOARD_H, PianoWriting } from '../piano/PianoWriting';
 import { FOCUS_LAYOUT, initialFocus, moveFocus, refocus, type FocusLayout, type FocusMove } from '../../../core/layout/focus';
@@ -467,6 +467,8 @@ export abstract class PixelScene extends Phaser.Scene {
   private autoDraft: AbilityGrade | null = null;
   /** Where the auto-player's hand last stood on this visit (art pixels). */
   private autoHandAt: number | null = null;
+  /** Things a screen itself keeps in the corners, for the arrow keys (`FocusRect.corner`). */
+  protected cornerThings: readonly PixelButton[] = [];
   /** How the arrows weigh the buttons' places: rows and columns, or things standing over a picture in no rows (the room). */
   protected focusLayout: FocusLayout = FOCUS_LAYOUT.grid;
   /** Index into `buttons` of the focused button, or -1. The ring shows only after the first navigation key. */
@@ -667,24 +669,23 @@ export abstract class PixelScene extends Phaser.Scene {
 
   /**
    * The parchment scroll every menu is written on (`paint/parchmentScroll.ts`), laid so that `box` (layout cells: what is
-   * written on it) lies on its sheet; its roll, curl and shadow reach round it. `rule` is the row (cells from the box's
-   * top) of a red flourish across it. The roll and curl shrink so the scroll stays on the screen. Call it before what is
+   * written on it) lies on its sheet; its roll, curl and shadow reach round it. The roll and curl shrink so the scroll stays on the screen, under its row `top`. Call it before what is
    * written on it.
    */
-  protected parchmentScroll(box: Rect, rule?: number): PixelImage {
-    const w = box.w * ART_DETAIL, h = box.h * ART_DETAIL, r = rule === undefined ? undefined : rule * ART_DETAIL;
-    const fit = { above: box.y * ART_DETAIL, below: (this.px.height - box.y - box.h) * ART_DETAIL };
+  protected parchmentScroll(box: Rect, top = 0): PixelImage {
+    const w = box.w * ART_DETAIL, h = box.h * ART_DETAIL;
+    const fit = { above: (box.y - top) * ART_DETAIL, below: (this.px.height - box.y - box.h) * ART_DETAIL };
     const at = parchmentScrollFrame(w, h, fit).box;
-    const key = `parchmentScroll:${w}x${h}:${r}:${fit.above}:${fit.below}`;
+    const key = `parchmentScroll:${w}x${h}:${fit.above}:${fit.below}`;
     let shadow: Bitmap | null = null;
     const picture = paintedOnce(key, () => {
-      const scroll = paintParchmentScroll(w, h, r, fit);
+      const scroll = paintParchmentScroll(w, h, fit);
       shadow = scroll.shadow;
       return scroll.picture;
     });
     const x = box.x * ART_DETAIL - at.x, y = box.y * ART_DETAIL - at.y;
     // the shadow first, over the scenery, so the scenery shows dimly through it; then the scroll itself
-    this.fineImage(x, y, paintedOnce(`${key}:shadow`, () => shadow ?? paintParchmentScroll(w, h, r, fit).shadow), PARCHMENT_SHADOW.palette).setAlpha(PARCHMENT_SHADOW.alpha);
+    this.fineImage(x, y, paintedOnce(`${key}:shadow`, () => shadow ?? paintParchmentScroll(w, h, fit).shadow), PARCHMENT_SHADOW.palette).setAlpha(PARCHMENT_SHADOW.alpha);
     return this.fineImage(x, y, picture, PARCHMENT_SCROLL_PALETTE);
   }
 
@@ -1029,8 +1030,8 @@ export abstract class PixelScene extends Phaser.Scene {
         // on the wind's clock where the cloud is now: it surges as a gust reaches it
         const here = cloudX(course, bitmap.width, area.w, time, way) + bitmap.width / 2;
         const x = cloudX(course, bitmap.width, area.w, air.time(time, here), way);
-        // cut at the picture's edges on whole pixels of the cloud
-        const from = Math.max(0, Math.ceil(-x)), to = Math.min(bitmap.width, Math.floor(area.w - x));
+        // cut at the picture's very edges, within a pixel of the cloud: whole pixels would leave a strip of sky there
+        const from = Math.max(0, -x), to = Math.min(bitmap.width, area.w - x);
         image.setPosition((area.x + x) / ART_DETAIL, image.y).setCrop(from, 0, Math.max(0, to - from), bitmap.height);
       };
       place(0);
@@ -1680,7 +1681,7 @@ export abstract class PixelScene extends Phaser.Scene {
     if (!move && !activate) return;
     e.preventDefault();
     e.stopImmediatePropagation();
-    const { back, settings } = this.toolbarButtons, corners = [back, settings, this.backpackButton];
+    const { back, settings } = this.toolbarButtons, corners = [back, settings, this.backpackButton, ...this.cornerThings];
     const rects = () => this.focusables().map((b) => ({ ...b.rect, disabled: b.disabled, corner: corners.includes(b) }));
     // the first key only shows where the focus is, so it never presses or moves anything by surprise
     if (!this.focusShown) {
@@ -1713,6 +1714,12 @@ export abstract class PixelScene extends Phaser.Scene {
     const button = new PixelButton(this, this.root, { ...(this.sharp ? { sharp: true } : {}), ...this.sharpIcons(), ...own, ...options, ...top });
     this.buttons.push(button);
     return button;
+  }
+
+  /** The look of a button that is a bare thing painted on the fine grid (`PixelButtonOptions.thing`), centred in `at` (layout cells). */
+  protected bareThing(at: Rect, art: Bitmap): Pick<PixelButtonOptions, 'picture' | 'thing'> {
+    const middle = (from: number, room: number, size: number) => from * ART_DETAIL + Math.floor((room * ART_DETAIL - size) / 2);
+    return { picture: createBitmap(at.w, at.h), thing: { image: this.fineImage(middle(at.x, at.w, art.width), middle(at.y, at.h, art.height), art), art } };
   }
 
   /** The pager row under a card list (`cardGrid`): Previous, Next and the page label; `turn` gets the page to show. */
@@ -2322,6 +2329,8 @@ export abstract class PixelScene extends Phaser.Scene {
   /** Where the toolbar has room for the "?", as `reportAt`. */
   private helpAt: Rect | null = null;
   private helpButton: PixelButton | null = null;
+  /** The "?" painted as a bare thing with no plate, on the fine grid (the main menu); null: the button as on every screen. */
+  protected helpArt: Bitmap | null = null;
   /** The topic whose visit was counted, so a screen drawn again pulses once and another mode of it anew. */
   private helpCounted: HelpTopic | null = null;
 
@@ -2335,6 +2344,7 @@ export abstract class PixelScene extends Phaser.Scene {
     const sign = this.helpButton = new PixelButton(this, this.overStaff(), {
       ...(this.sharp ? { sharp: true } : {}),
       ...rectCentre({ ...at, y: at.y - this.screenFrame.top }), label: t('help.sign'), tooltip: t('help.button'), onClick: () => void contextOf(this).help?.open(this),
+      ...(this.helpArt ? this.bareThing({ ...at, y: at.y - this.screenFrame.top }, this.helpArt) : {}),
     });
     const topic = this.helpTopic()!;
     if (this.helpCounted === topic) return;
@@ -2914,6 +2924,8 @@ export abstract class PixelScene extends Phaser.Scene {
       const button = new PixelButton(this, container, {
         ...this.sharpMenu(), ...(onHover ? { onHover } : {}),
         ...rectCentre(r), label: item.label, labelWidth: r.w - CELL_PAD, look,
+        // a sign written in letters (15ma, core_09.AC110) is shrunk to its round place, never cut
+        ...(look === 'bubbleChoice' && item.keepCase && item.label.length <= 4 && sharpMeasure(item.label) * PLATE_MIN_SCALE > r.w - CELL_PAD ? { fitted: { lines: [item.label], scale: (r.w - 2) / sharpMeasure(item.label) } } : {}),
         // a music sign on its scrap of parchment is too big for a round option: the sign alone, in the option's colour
         ...(item.icon ? { icon: item.fineIcon ? signOnly(item.icon, BUBBLE_SIGN, BUBBLE_SIGN) : item.icon, iconOnly: true, ...(item.fineIcon ? { fineIcon: true } : {}) } : {}),
         // the name outside the ring, so it hides no option; without the key a badge already shows
