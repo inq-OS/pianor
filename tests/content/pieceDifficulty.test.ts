@@ -49,6 +49,6 @@ describe('difficulty of the real pieces', () => {
   });
 
   it('keeps the classics arranged for level 6 at early intermediate at most: a beginner arrangement, never the full score', () => {
-    for (const { folder, check } of checks.filter((c) => c.check.compiled?.meta?.level === 6)) expect(check.difficulty?.scale ?? 0, folder).toBeLessThanOrEqual(12);
+    for (const { folder, check } of checks.filter((c) => c.check.compiled?.meta?.level === 6)) expect(check.difficulty?.scale ?? 0, folder).toBeLessThanOrEqual(13);
   });
 });

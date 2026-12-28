@@ -62,12 +62,24 @@ function noteTop(n: NoteGlyph, S: number): { top: number; left: number } {
   };
 }
 
+/** The top of the sign and the dashes of an octave line (8va, 15ma) over the top staff that a number from `x1` to `x2` would meet. */
+function octaveLineTop(layout: Pick<StaffLayout, 'systems' | 'staffSpace' | 'octaves' | 'words'>, system: number, x1: number, x2: number): number {
+  const S = layout.staffSpace;
+  const over = (layout.octaves ?? []).filter((o) => o.system === system && o.staff === 0 && o.y < layout.systems[system]!.topLineY);
+  const met = over.filter((o) => {
+    const sign = layout.words?.find((w) => w.index === o.index && w.system === system && w.staff === 0);
+    return x2 > (sign?.x ?? o.x1) - 0.4 * S && x1 < o.x2 + 0.4 * S;
+  });
+  return Math.min(Infinity, ...met.map((o) => o.y - 0.7 * S));
+}
+
 /**
  * Where each bar number is drawn, `x` its left edge and `y` its centre: just right of its bar line over the top staff. Where
  * the first note of the bar stands so high that its head, ledger lines, sign or name meet the digits (a three-digit number
- * reaches past the first note's column), the number stands over that ink and ends at the bar line.
+ * reaches past the first note's column), the number stands over that ink and ends at the bar line; where an octave line runs
+ * there, it stands over that line (core_09.AC110).
  */
-export function barNumberPlaces(layout: Pick<StaffLayout, 'bars' | 'systems' | 'notes' | 'staffSpace' | 'restRuns'>, numbers: readonly BarNumber[]): { index: number; number: number; system: number; x: number; y: number; width: number }[] {
+export function barNumberPlaces(layout: Pick<StaffLayout, 'bars' | 'systems' | 'notes' | 'staffSpace' | 'restRuns' | 'octaves' | 'words'>, numbers: readonly BarNumber[]): { index: number; number: number; system: number; x: number; y: number; width: number }[] {
   const S = layout.staffSpace;
   const half = (BAR_NUMBER.height * S) / 2;
   return numbers.flatMap(({ index, number }) => {
@@ -79,8 +91,10 @@ export function barNumberPlaces(layout: Pick<StaffLayout, 'bars' | 'systems' | '
     const y = layout.systems[bar.system]!.topLineY - BAR_NUMBER.rise * S;
     const inks = layout.notes.filter((n) => n.bar === bar.index && n.staff === 0).map((n) => noteTop(n, S)).filter((ink) => ink.left < x + width);
     const top = Math.min(Infinity, ...inks.map((ink) => ink.top));
-    if (top > y + half) return [{ index, number, system: bar.system, x, y, width }];
-    return [{ index, number, system: bar.system, x: Math.max(0, bar.x + BAR_NUMBER.end * S - width), y: Math.max(half, top - BAR_NUMBER.gap * S - half), width }];
+    const place = top > y + half ? { x, y } : { x: Math.max(0, bar.x + BAR_NUMBER.end * S - width), y: top - BAR_NUMBER.gap * S - half };
+    const line = octaveLineTop(layout, bar.system, place.x, place.x + width);
+    if (line < place.y + half) place.y = line - BAR_NUMBER.gap * S - half;
+    return [{ index, number, system: bar.system, x: place.x, y: Math.max(half, place.y), width }];
   });
 }
 

@@ -5,7 +5,7 @@ import { autotrainRulesFor } from '../../core/autotrain/rules';
 import { soreBars, stoppedBarsRead, tempoRunOutcomes } from '../../core/autotrain/spots';
 import { playedBars, type PlayedBar } from '../../core/autotrain/verdict';
 import type { Chart } from '../../core/chart';
-import { difficultyOf } from '../../core/difficulty/estimator';
+import { difficultyOf } from '../../core/difficulty';
 import type { JudgeEvent } from '../../core/judge';
 import type { LearnProgress, RunOutcome } from '../../core/learn/progress';
 import type { LearnRunVerdict } from '../../core/learn/run';

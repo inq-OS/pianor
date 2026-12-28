@@ -1,4 +1,6 @@
 import { EDITOR_LENGTHS } from '../../../core/editor/model';
+import type { Articulation } from '../../../core/chart/articulations';
+import type { Hairpin } from '../../../core/chart/directions';
 import { DYNAMICS, type Dynamic } from '../../../core/chart/dynamics';
 import { createBitmap, type Bitmap } from './bitmap';
 import { iconNameOf, nameIcon } from './iconId';
@@ -27,11 +29,21 @@ export type ItemSign =
   | 'tie'
   | 'tieTo'
   | 'tieOff'
+  | 'curves'
   | `dynamic.${Dynamic}`
   | 'repeatStart'
   | 'repeatEnd'
   /** Both repeat signs on one scrap: the piece maker's one repeat item. */
   | 'repeat'
+  /** The two loudness wedges, and the menu of a note's loudness: an f over a wedge. */
+  | `wedge.${Hairpin}`
+  | 'loudness'
+  /** A note head with a mark of how it is played. */
+  | `mark.${Articulation}`
+  /** The menu of a note's accidental and marks: the accidental with an accent and a dot beside it. */
+  | `marked.${'sharp' | 'flat' | 'natural'}`
+  /** The menu of the wedges and marks over selected bars: a wedge over a note with its dot. */
+  | 'barMarks'
   /** A scrap with nothing written on it: the dynamic item while the selected note has no mark. */
   | 'blank';
 
@@ -53,6 +65,20 @@ export const ITEM_SIGNS: readonly ItemSign[] = [
   // after the others, so their scraps keep their tears (each is torn by its place here)
   'repeat',
   'tieOff',
+  'curves',
+  'wedge.crescendo',
+  'wedge.diminuendo',
+  'loudness',
+  'mark.staccato',
+  'mark.tenuto',
+  'mark.accent',
+  'mark.marcato',
+  'mark.staccatissimo',
+  'mark.fermata',
+  'marked.sharp',
+  'marked.flat',
+  'marked.natural',
+  'barMarks',
 ];
 
 /** The skin of a scrap, dark to light: its torn rim, the grain and the pale body (the sheet's own pale pick). */
@@ -191,9 +217,38 @@ function repeat(end: boolean): Shape {
   return mirror(union(rect(16, 4, 21, 36), rect(24, 4, 26, 36), ellipse(31, 15, 2.4, 2.4), ellipse(31, 25, 2.4, 2.4)));
 }
 
+/** A wedge from x0 to x1 round the line y, `open` high at its wide end. */
+function wedge(kind: Hairpin, x0: number, x1: number, y: number, open: number): Shape {
+  const [tip, wide] = kind === 'crescendo' ? [x0, x1] : [x1, x0];
+  return stroke([[wide, y - open / 2], [tip, y], [wide, y + open / 2]], 1.5);
+}
+
+/** A mark over a note head, as the staff draws it over a note. */
+function marked(kind: Articulation): Shape {
+  return union(ellipse(28, 30, 7.2, 5, TILT), articulation(kind));
+}
+
+function articulation(kind: Articulation): Shape {
+  switch (kind) {
+    case 'staccato': return ellipse(28, 14, 3, 3);
+    case 'tenuto': return rect(18, 12.5, 38, 15.5);
+    case 'accent': return stroke([[18, 7], [38, 13], [18, 19]], 1.6);
+    case 'marcato': return stroke([[20, 20], [28, 5], [36, 20]], 1.8);
+    case 'staccatissimo': return (x, y) => y >= 6 && y <= 20 && Math.abs(x - 28) <= (20 - y) * 0.32;
+    case 'fermata': return union(arc(28, 18, 11, 11, Math.PI, 2 * Math.PI, 1.6), ellipse(28, 16, 2.6, 2.6));
+  }
+}
+
 function sign(name: ItemSign): Shape {
   if (name.startsWith('note.')) return note(name.slice(5) as LengthId);
   if (name.startsWith('rest.')) return rest(name.slice(5) as LengthId);
+  if (name.startsWith('wedge.')) return wedge(name.slice(6) as Hairpin, 8, 48, 20, 16);
+  if (name.startsWith('mark.')) return marked(name.slice(5) as Articulation);
+  if (name.startsWith('marked.')) {
+    const accidental = sign(name.slice(7) as 'sharp');
+    // an accent and a dot at its side
+    return union((x, y) => accidental(x + 10, y), stroke([[36, 7], [48, 12], [36, 17]], 1.5), ellipse(42, 28, 3, 3));
+  }
   if (name.startsWith('dynamic.')) return dynamic(name.slice(8) as Dynamic);
   switch (name) {
     case 'sharp': return SHARP;
@@ -202,6 +257,10 @@ function sign(name: ItemSign): Shape {
     case 'tie': return tie(false);
     case 'tieTo': return tie(true);
     // the curve struck through: the item that takes a tie or slur away (ft_1_02d.AC57)
+    // the menu of the ties, the slurs and the octave lines (core_09.AC110): the curve with an 8 under it
+    case 'curves': return union(tie(false), minus(ellipse(28, 23, 4.6, 4.2), ellipse(28, 23, 1.9, 1.6)), minus(ellipse(28, 31, 5.4, 4.8), ellipse(28, 31, 2.4, 2)));
+    case 'loudness': return union(letters(DYNAMIC_LETTERS.f.rows, 23, 2, 1), wedge('crescendo', 12, 44, 29, 11));
+    case 'barMarks': return union(wedge('crescendo', 10, 46, 9, 11), ellipse(18, 24, 5.6, 4, TILT), ellipse(18, 34, 2.4, 2.4), ellipse(38, 24, 5.6, 4, TILT), ellipse(38, 34, 2.4, 2.4));
     case 'tieOff': return union(tie(false), stroke([[14, 36], [42, 6]], 2));
     case 'repeatStart': return repeat(false);
     case 'repeatEnd': return repeat(true);

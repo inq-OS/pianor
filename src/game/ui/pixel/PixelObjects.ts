@@ -9,7 +9,7 @@ import { ART_DETAIL } from '../../../core/layout/frame';
 import { TOOLTIP_DELAY_MS, tooltipBox } from '../../../core/layout/tooltip';
 import { GRADE_STARS } from '../../../core/scoring/stars';
 import { SharpText, type SceneText } from './SharpText';
-import { iconNameOf } from './iconId';
+import { iconNameOf, keepsColours } from './iconId';
 import { SharpImage } from '../sharp/SharpImage';
 import { inkFrame } from '../sharp/inkShapes';
 import { sharpIcon } from '../sharp/sharpIcons';
@@ -302,6 +302,11 @@ export interface PixelButtonOptions {
    */
   picture?: Bitmap;
   /**
+   * The button is this image alone, a bare thing on the fine grid the scene has placed (the main menu's corners): lighter
+   * under the pointer, a fine pixel lower while pressed. Its label shows as a picture's does.
+   */
+  thing?: { image: PixelImage; art: Bitmap };
+  /**
    * A line on a slanted sheet (the menu scroll's): how many art pixels the box rises from its left end to its right. It
    * is then pressed on that slanted box, not the upright one, so lines rising side by side never take each other's press,
    * and its focus ring leans with it.
@@ -319,6 +324,9 @@ export interface PixelButtonOptions {
   onHover?: (over: boolean) => void;
   onClick: () => void;
 }
+
+/** The palette of a bare thing under the pointer: every colour a quarter of the way to pale honey, but its dark outline. */
+const LIT_PALETTE: readonly number[] = PALETTE.map((rgb, place) => place === C.groove ? rgb : [16, 8, 0].reduce((out, s) => out | (Math.round(((rgb >> s) & 255) * 0.75 + ((0xfff0c8 >> s) & 255) * 0.25) << s), 0));
 
 /** A small button written on a page of the book: its ink box, its icon, its letters and its tooltip all sharp (d338). */
 export const SHARP_INK_BOX = { look: 'ink', inkBox: true, sharpInk: true, sharp: true, sharpIcon: true } as const;
@@ -341,6 +349,9 @@ function leaning(bitmap: Bitmap, rise: number, width: number): Bitmap {
   return out;
 }
 
+/** How much of a faded button is left (`fade`). */
+const FADED = 0.2;
+
 /** A tappable panel with a label. Fires on release, so the tap that started a new scene cannot press a button there. */
 export class PixelButton {
   readonly objects: Phaser.GameObjects.GameObject[];
@@ -351,6 +362,8 @@ export class PixelButton {
   /** Screen pixels to an art pixel of the container the button is in: a sharp label is rendered at it. */
   private readonly zoom: number;
   private readonly look: NonNullable<PixelButtonOptions['look']>;
+  /** The row a bare thing stands at while it is not pressed. */
+  private readonly thingTop: number;
   private active = false;
   private armed = false;
   private ring: PixelImage | null = null;
@@ -385,6 +398,7 @@ export class PixelButton {
     this.disabled = options.disabled === true;
     this.look = options.look ?? 'button';
     this.zoom = parent.scaleX;
+    this.thingTop = options.thing?.image.y ?? 0;
     const left = Math.floor(options.x - width / 2);
     const top = Math.floor(options.y - height / 2);
     this.box = { x: left, y: top, width, height };
@@ -406,6 +420,7 @@ export class PixelButton {
     const drawn: Phaser.GameObjects.GameObject[] = [this.panel, ...(this.sharpPlate ? [this.sharpPlate] : []), ...(this.sharpFrame ? [this.sharpFrame] : []), ...(this.icon ? [this.icon] : []), this.label, ...(this.sublabel ? [this.sublabel] : [])];
     parent.add(drawn);
     this.objects = drawn;
+    if (options.thing) this.attach(options.thing.image);
     this.drawSharpIcon();
     this.drawSharpPlate();
     this.layout();
@@ -560,6 +575,16 @@ export class PixelButton {
   leave(): void {
     this.panel.emit('pointerout');
   }
+
+  /** Faint while something under it must be read (a bubble's options over a choice's preview, d286), and as it was after. */
+  fade(on: boolean): void {
+    if (on === (this.unfaded !== null)) return;
+    if (on) this.unfaded = new Map(this.objects.map((o) => [o, (o as unknown as { alpha: number }).alpha]));
+    for (const [o, alpha] of this.unfaded!) if (o.scene) (o as unknown as { setAlpha(a: number): void }).setAlpha(on ? alpha * FADED : alpha);
+    if (!on) this.unfaded = null;
+  }
+
+  private unfaded: Map<Phaser.GameObjects.GameObject, number> | null = null;
 
   /** See-through by `alpha` (0 to 1), panel, picture and label together: a piece turned off, a map place not yet open. */
   setAlpha(alpha: number): void {
@@ -843,6 +868,7 @@ export class PixelButton {
 
   /** The icon as drawn: an action's picture in the band is in its letters' colour, pale honey, lighter under the pointer and gold when switched on (ft_1_20); any other as given. */
   private iconShown(icon: Bitmap): Bitmap {
+    if (keepsColours(icon)) return icon;
     // a picture drawn with an outline keeps a pale fill inside its inked line; a line drawing (the tick, the delete key) is all ink
     // a drawing on its own slip of paper (the settings' pictures): the slip goes, the drawing is inked onto the page, its colours kept
     if (this.look === 'ink' && this.options.inkBox && icon.pixels.includes(C.cream)) return recolor(icon, { [C.cream]: 0, [C.ink]: this.inkColour() });
@@ -952,6 +978,7 @@ export class PixelButton {
 
   private paint(): void {
     this.panel.setBitmap(this.face());
+    this.paintThing();
     this.sharpFrame?.show(this.inkShape(), new Map());
     this.drawSharpPlate();
     if (this.icon && this.iconArt && (this.look === 'bandCell' || this.isBubble() || this.look === 'ink')) {
@@ -961,6 +988,13 @@ export class PixelButton {
     this.label.setOptions(this.labelStyle());
     this.sublabel?.setOptions(this.subStyle());
     this.layout();
+  }
+
+  private paintThing(): void {
+    const { thing } = this.options;
+    if (!thing) return;
+    thing.image.setBitmap(thing.art, this.hover || this.down ? LIT_PALETTE : PALETTE);
+    thing.image.y = this.thingTop + (this.down ? 1 / ART_DETAIL : 0);
   }
 
   private tooltipText(): string | null {

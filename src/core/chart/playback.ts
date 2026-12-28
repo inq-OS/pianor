@@ -59,7 +59,7 @@ export function touchShare(touch: NonNullable<PlaybackOptions['touch']>): number
  * Each grace note sounds `GRACE_LEAD_MS` before its main note and stops at that note's onset (a group of them one after
  * another); the main note's time is as written. A note with an ornament sign sounds the sign's notes (`ornamentNotes`).
  * A staccato note sounds `ARTICULATION_PLAYBACK.staccatoShare` of its written length, a portato one (a dot under a slur) `portatoShare` and an accented note
- * `ARTICULATION_PLAYBACK.accentVelocity` louder (core_09.AC79). Dynamics, hairpins and sudden accents are heard (core_09.AC87). A glissando runs over the white keys between its notes (core_09.AC98). A rolled chord sounds from its lowest note up (core_09.AC95). A note under a fermata is held longer and all after it comes that much later (core_09.AC110, `fermataHolds`).
+ * `ARTICULATION_PLAYBACK.accentVelocity` louder (core_09.AC79). Dynamics, hairpins and sudden accents are heard (core_09.AC87). A glissando runs over the white keys between its notes (core_09.AC98). A rolled chord sounds from its lowest note up (core_09.AC95). A note under a fermata is held longer and all after it comes that much later (core_09.AC113, `fermataHolds`).
  */
 export function playbackNotes(chart: Chart, options: PlaybackOptions = {}): PlaybackNote[] {
   const { velocity = PLAYBACK_VELOCITY, tempoScale = 1 } = options;

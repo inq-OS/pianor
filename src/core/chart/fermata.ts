@@ -4,7 +4,7 @@ import { tieChain, tieLinks } from './ties.ts';
 import { tickToMs } from './time.ts';
 
 /**
- * How long a fermata is held where the game plays it, and at least by the clock of Tempo mode (core_09.AC110).
+ * How long a fermata is held where the game plays it, and at least by the clock of Tempo mode (core_09.AC113).
  * AX-3 provisional: as long again as the note is written, as Kiur holds it in the lesson (`FERMATA_FACTOR`), but a long note
  * no more than `mostMs` longer, or a last whole note in a slow piece would stand for nine seconds.
  */

@@ -26,6 +26,15 @@ export function nameIcons<T extends Readonly<Record<string, Bitmap>>>(prefix: st
   return icons;
 }
 
+const ownColours = new WeakSet<Bitmap>();
+
+/** A picture that says something by its colours (the note palettes): a button never tints it. Returns the bitmap. */
+export function keepColours<T extends Bitmap>(bitmap: T): T {
+  ownColours.add(bitmap);
+  return bitmap;
+}
+export const keepsColours = (bitmap: Bitmap): boolean => ownColours.has(bitmap);
+
 /** The icon name of `bitmap`, or undefined for a bitmap that is no named icon. */
 export function iconNameOf(bitmap: Bitmap): IconName | undefined {
   return names.get(bitmap);

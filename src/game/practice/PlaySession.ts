@@ -26,7 +26,7 @@ import type { FollowRules } from '../../core/judge/timing';
 import type { Lead } from '../../core/band/following';
 import { countSanctuaryWrong, sanctuaryOpen, startSanctuaryCount, type Sanctuary, type SanctuaryCount } from '../../core/lighting/keyLightPolicy';
 import { DEFAULT_HELPER_INK, type HelperInk } from '../../core/layout/helperInk';
-import { barNumbersToShow, type BarNumberSettings } from '../../core/layout/barNumbers';
+import { barNumbersToShow, type BarNumber, type BarNumberSettings } from '../../core/layout/barNumbers';
 import { beatLine, flashSystem } from '../../core/layout/beatHelpers';
 import { clickWaveTick, laneDots, waveTick, type LaneLook, type LaneMark } from '../../core/layout/beatLane';
 import { placeChords, type NamedChord } from '../../core/layout/chordLine';
@@ -43,6 +43,7 @@ import { playheadAt, type Playhead } from '../../core/layout/playhead';
 import type { StaffLayout, StaffLayoutOptions } from '../../core/layout/staff';
 import { followOf, layoutForSettings, layoutSection, type StaffAsked } from '../../core/layout/staffSettings';
 import { playedMark } from '../../core/layout/playedMark';
+import { noteColours } from '../../core/layout/noteColours';
 import { STAFF_INK } from '../../core/layout/scoreColour';
 import { noteLabel, type NoteNaming } from '../../core/text/noteName';
 import { Transport } from '../../core/transport';
@@ -90,10 +91,9 @@ export const MESSAGE_MS = 3500;
 /** The words about a piano on Transpose stay longer: they ask for something to be done at the piano. */
 const SHIFT_TIP_MS = 9000;
 export const HMM_MS = 2500;
-/** The pass's stars, in staff spaces across (as big as a notehead's two spaces); its numbers' ink, the ghost head's red. */
+/** The pass's stars, in staff spaces across (as big as a notehead's two spaces); its numbers' ink, how solid the ghost head is. */
 const PASS_STAR = 1.6;
 const PASS_INK = '#14142a';
-const WRONG_HEAD = 0xd7263d;
 const WRONG_HEAD_ALPHA = 0.55;
 
 /** What the scene hears from the session; the session itself decides nothing. */
@@ -135,9 +135,9 @@ export interface PlaySessionOptions {
    * What the staff draws instead of `chart` (learning, ft_1_32.AC20): the whole piece, the bars of `faint` (inclusive ranges)
    * very faint; its first notes are `chart`'s, in the same order, so the judge's note indexes are its own; `offset` is the
    * tick of `chart`'s start in it (0 when absent); `only`: a missed note's loop, its first and last tick there, the rest of
-   * its bars faint too (ft_1_32 rule 24).
+   * its bars faint too (ft_1_32 rule 24); `numbered`: the staff is only a page of a piece, its first bar there and that piece's `firstPrintedBar`.
    */
-  shown?: { chart: Chart; faint: readonly { from: number; to: number }[]; offset?: number; look?: 'faint' | 'dim'; only?: { from: number; to: number } };
+  shown?: { chart: Chart; faint: readonly { from: number; to: number }[]; offset?: number; look?: 'faint' | 'dim'; only?: { from: number; to: number }; numbered?: { first: number; printed: 0 | 1 } };
   /** The awaited notes are missing on the staff (ft_1_68 rule 6): a wrong key stands in their empty place, not beside it. */
   gaps?: boolean;
   /** Nothing on the staff shows which note is awaited (ft_1_68 rule 6): to find it is what the student is asked. */
@@ -919,6 +919,12 @@ export class PlaySession {
     return { viewport: { width: area.width, height: area.height }, scroll: true, ...staffSpaceLimits(this.scene.scale.zoom), scoreRoom: this.transport !== null && this.scoreView === 'number', touchRoom: this.touchShown, chordRoom, nameRoom: this.options.partMarks !== undefined, markRoom: this.options.section !== undefined || this.options.shown !== undefined, staffGap: prefs.staffGap, noteNaming: prefs.noteNaming, ...chordNamesOption(prefs), aligned: prefs.aligned === true, ...(this.options.restingTracks ? { restingTracks: this.options.restingTracks } : {}) };
   }
 
+  /** The numbers over the bars, as printed: a piece's pick-up is bar 0 (core_09.AC25). A learning run draws the whole piece, numbered from its first bar, a page of a piece as in the piece. */
+  private barNumbers(mode: BarNumberSettings['mode'], bars: number): BarNumber[] {
+    const { shown, section } = this.options;
+    return barNumbersToShow(mode, bars, shown ? shown.numbered?.first ?? 0 : section?.first ?? 0, shown?.numbered?.printed ?? firstPrintedBar(section?.whole ?? this.written));
+  }
+
   /**
    * Draw the staff into `area` (screen pixels), laid out for the player's settings and brought up to date with the
    * judge. A section is drawn at the size of the whole piece, with the whole piece's bar numbers.
@@ -941,9 +947,7 @@ export class PlaySession {
     }
     const layout = section ? layoutSection(drawn, whole, options, settings) : whole;
     this.layoutNow = layout;
-    // numbered as printed: a piece's pick-up is bar 0 (core_09.AC25)
-    // a learning run draws the whole piece, numbered from its first bar
-    const numbers = barNumbersToShow(prefs.barNumberSettings.mode, drawn.bars.length, this.options.shown ? 0 : section?.first ?? 0, firstPrintedBar(section?.whole ?? this.written));
+    const numbers = this.barNumbers(prefs.barNumberSettings.mode, drawn.bars.length);
     // the parchment runs the whole width of the area, also past a staff that leaves room at its right
     this.view = new StaffView(this.scene, layout, undefined, { ...this.hints, chordFingers: this.options.chordFingers === true, ink: prefs.helperInk ?? DEFAULT_HELPER_INK }, { x: 0, y: area.top }, numbers, room > 0 ? { x: 0, width: area.width } : undefined);
     this.view.setDurationMarks(durationMarks(layout, drawn, prefs.durationHelp));
@@ -1328,7 +1332,7 @@ export class PlaySession {
     this.passScore = [g];
     let x = view.origin.x + place.x + starsW + gap;
     texts.forEach((text, i) => {
-      if (i === 1) g.fillStyle(WRONG_HEAD, WRONG_HEAD_ALPHA).fillEllipse(x + head.rx, y, head.rx * 2, head.ry * 2);
+      if (i === 1) g.fillStyle(noteColours().wrong, WRONG_HEAD_ALPHA).fillEllipse(x + head.rx, y, head.rx * 2, head.ry * 2);
       if (i === 2) {
         const cx = x + r, cy = y + r * 0.45;
         g.lineStyle(Math.max(1, Math.round(S / 8)), STAFF_INK, 1);

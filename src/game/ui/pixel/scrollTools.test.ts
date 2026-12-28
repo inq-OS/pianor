@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { C } from './palette';
-import { onSheet, scrollGear, scrollHat, scrollPiano } from './scrollTools';
+import { cornerDoor, cornerQuestion, scrollGear, scrollHat, scrollPiano } from './scrollTools';
 
-describe('the things at the head of the main menu scroll', () => {
+describe('the things in the main menu\'s corners', () => {
   it('each is a thing with a dark line round it, on the fine grid', () => {
-    for (const art of [scrollPiano(), scrollHat(), scrollGear()]) {
+    for (const art of [scrollPiano(), scrollHat(), scrollGear(), cornerDoor(), cornerQuestion()]) {
       const { width, height, pixels } = art;
       expect(height).toBeLessThanOrEqual(28);
       // every painted pixel at the picture's edge, or beside a clear one, is the outline
@@ -17,12 +17,12 @@ describe('the things at the head of the main menu scroll', () => {
     }
   });
 
-  it('stands on the sheet\'s slanted line: its right side raised by the rise, its sides upright', () => {
-    const art = scrollPiano(), slope = 0.14, stood = onSheet(art, slope);
-    const rise = Math.round(art.width * slope);
-    expect(stood.height).toBe(art.height + rise);
-    const foot = (x: number, pic: typeof art) => { for (let y = pic.height - 1; y >= 0; y--) if (pic.pixels[y * pic.width + x]) return y; return -1; };
-    expect(foot(0, stood)).toBe(foot(0, art) + rise);
-    expect(foot(art.width - 1, stood)).toBe(foot(art.width - 1, art) + rise - Math.round((art.width - 1) * slope));
+  it('ft_1_26.AC1 the academic hat is one solid thing: no sky shows through it', () => {
+    const { width, height, pixels } = scrollHat(40);
+    // under the board's first painted row, down to the cap's foot, a column has no gap (the tassel hangs free at the right)
+    for (let x = 1; x < 36; x++) {
+      const rows = Array.from({ length: height }, (_, y) => y).filter((y) => pixels[y * width + x] !== 0);
+      expect(rows.length, `column ${x}`).toBe(rows.at(-1)! - rows[0]! + 1);
+    }
   });
 });

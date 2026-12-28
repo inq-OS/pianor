@@ -127,11 +127,11 @@ Check: `src/game/ui/pixel/actors/figure.test.ts` "makes five tones round the mid
 
 ## d145
 
-**The teacher's screens are plain application pages, and the academic hat is a painted mortarboard on the menu's scroll.** Features: ft_1_26, ft_1_07.
+**The teacher's screens are plain application pages, and the academic hat is a painted mortarboard in the main menu's corner.** Features: ft_1_26, ft_1_07.
 
-The teacher's screens, in the game and on the phone, are plain and compact: no painted book, cloth or desk, the whole main area used (`PixelScene.register`, `core/layout/register.ts`); a cream ground in two columns with straight faint table rules (`paint/register.ts`), the application layer's sharp text (d338); they keep the toolbar and have no band. Art and immersive views are for the children's screens only. The hat is a painted mortarboard (dark board, gold tassel, `hatPicture`) at `mainMenuLayout().hat` between keyboard and gear, the keyboard shrinking to five keys.
+The teacher's screens, in the game and on the phone, are plain and compact: no painted book, cloth or desk, the whole main area used (`PixelScene.register`, `core/layout/register.ts`); a cream ground in two columns with straight faint table rules (`paint/register.ts`), the application layer's sharp text (d338); they keep the toolbar and have no band. Art and immersive views are for the children's screens only. The hat is a painted mortarboard (dark board, gold tassel, `scrollHat`) at `mainMenuLayout().hat`, in the top right corner under the gear and the keyboard.
 
-Check: `src/core/layout/register.test.ts`; `src/game/ui/pixel/paint/register.test.ts` "rules its rows straight across both columns"; `src/game/ui/pixel/paint/register.test.ts` "is a dark mortarboard with a gold tassel"; `src/core/layout/mainMenu.test.ts` "ft_1_26.AC1 the academic hat lies between the piano and the gear"
+Check: `src/core/layout/register.test.ts`; `src/game/ui/pixel/paint/register.test.ts` "rules its rows straight across both columns"; `src/core/layout/mainMenu.test.ts` "ft_1_26.AC1 the gear is in the top right corner as on every screen, the keyboard and the academic hat under it"
 
 ## d154
 

@@ -11,7 +11,8 @@ import { fbm, hash2, noise2 } from '../paint/noise.ts';
 import { clamp01 } from '../paint/ease.ts';
 import { Reducer } from '../paint/reduce.ts';
 import { C, PALETTE } from '../palette.ts';
-import { tintedCloud, type CurlSpec } from './curlCloud.ts';
+import { grown, paintClouds, type SkyCloud } from './kit/clouds.ts';
+import { CLOUDS as SHAPES } from './kit/cloudShapes.ts';
 import type { MapBeam } from './beam.ts';
 import { MAX_STEP } from './keriPalette.ts';
 import { lump } from './kit/shape.ts';
@@ -2174,19 +2175,21 @@ class MapPainter {
     };
   }
 
-  /** A cloud (`curlCloud`) in the hour's colours. Its head leads the way the wind blows over the map. */
-  cloud(spec: CurlSpec): Bitmap {
+  /** The map's clouds in the hour's colours, leading the way the wind blows over the map. */
+  clouds(): Bitmap[] {
     const [pale, shade] = this.hour.cloud;
-    const tones = [pale, mix(pale, shade, 0.2), mix(pale, shade, 0.6), shade].map((c) => this.reducer.pixel(c[0], c[1], c[2], 0, 0, 0));
-    return tintedCloud(spec, MAP_WAY, tones);
+    // the low sun's pinks and mauves are the sea's own tones: from the land's palette the shade would go grey
+    const reducer = this.hour.glow.side === 0 ? this.reducer : this.seaReducer;
+    const run = Array.from({ length: 10 }, (_, i) => { const c = mix(pale, shade, i / 9); return reducer.pixel(c[0], c[1], c[2], 0, 0, 0); });
+    return paintClouds(MAP_CLOUDS, MAP_WAY, run).map((c) => c.bitmap);
   }
 }
 
-/** The map's three clouds: each one stroke that rolls up into a head, as all of Keri's clouds are, and no two alike (d111). */
-export const MAP_CLOUDS: readonly CurlSpec[] = [
-  { length: 70, girth: 30, belly: 0.8, neck: 0.9, taper: 1.3, bend: 9, wave: 0.7, phase: 0, rise: 8, head: { size: 21, turns: 1.25 }, curls: [{ at: 0.58, size: 18, turns: 1.15 }, { at: 0.22, size: 11, turns: 1.1 }] },
-  { length: 96, girth: 12, belly: 0.9, neck: 1, taper: 1.2, bend: 5, wave: 1, phase: 1.2, head: { size: 13, turns: 1.25 } },
-  { length: 166, girth: 14, belly: 0.6, neck: 0.85, taper: 0.8, bend: 7, wave: 1.4, phase: 0.6, head: { size: 14, turns: 1.35 }, curls: [{ at: 0.4, size: 10, turns: 1.2 }] },
+/** The map's three clouds, no two alike (d111, `kit/clouds.ts`); where they start is the game's to say. */
+export const MAP_CLOUDS: readonly SkyCloud[] = [
+  { at: [0, 0], shape: grown(SHAPES.heap, 0.62, 131) },
+  { at: [0, 0], shape: grown(SHAPES.hook, 0.66, 132) },
+  { at: [0, 0], shape: grown(SHAPES.comet, 0.72, 133) },
 ];
 
 export interface MapPicture {
@@ -2202,6 +2205,6 @@ export interface MapPicture {
 /** Paints the map as planned, for one hour of the sky: the island the plan draws (`plan.map`, the caricature of the measured one). */
 export function paintMap(plan: KeriMapPlan, phase: SkyPhase): MapPicture {
   const p = new MapPainter(plan.map.world, plan, phase);
-  return { palette: p.palette, frames: [p.frame(0), p.frame(1)], beam: p.beam(), clouds: MAP_CLOUDS.map((spec) => p.cloud(spec)) };
+  return { palette: p.palette, frames: [p.frame(0), p.frame(1)], beam: p.beam(), clouds: p.clouds() };
 }
 

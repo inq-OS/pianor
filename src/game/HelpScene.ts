@@ -4,6 +4,7 @@ import type { HelpTopic } from '../core/help/topics';
 import { HELP_LAYOUT, helpNote, helpPanel, shadesRound, type ArrowWay } from '../core/layout/helpCard';
 import { rectCentre, type Rect } from '../core/layout/rect';
 import { noteLines, SMALLEST_SCALE } from '../core/text/fitText';
+import { colourWords } from '../core/text/colourWords';
 import { t } from '../core/text/strings';
 import { motionAllowed } from './motion';
 import { CANCELLED, closeOverlay, settleOverlay, type OverlayOutcome } from './scenes';
@@ -143,7 +144,7 @@ export class HelpScene extends PixelScene {
     this.view = 'card';
     const { pad, margin } = HELP_LAYOUT, w = Math.min(CARD_WIDTH, screen.w - 2 * margin), room = w - 2 * pad - ROW.icon;
     const measure = (words: string) => this.textWidth(words);
-    const rows = (scale: number) => HELP_ROWS.map((row) => ({ row, lines: scale === 1 ? this.linesOf(t(helpRowKey(help.topic, row)), room) : noteLines(t(helpRowKey(help.topic, row)), room, measure).lines }));
+    const rows = (scale: number) => HELP_ROWS.map((row) => ({ row, lines: scale === 1 ? this.linesOf(t(helpRowKey(help.topic, row), colourWords()), room) : noteLines(t(helpRowKey(help.topic, row), colourWords()), room, measure).lines }));
     const tall = (list: ReturnType<typeof rows>) => TITLE + list.reduce((sum, r) => sum + ROW.heading + r.lines.length * ROW.line + ROW.gap, 0) + BUTTON.h + 2 * pad;
     const full = rows(1), scale = tall(full) <= screen.h - 2 * margin ? 1 : SMALLEST_SCALE, list = scale === 1 ? full : rows(scale), h = tall(list);
     const x = Math.round((screen.w - w) / 2), top = Math.round((screen.h - h) / 2);

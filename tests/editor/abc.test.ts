@@ -11,6 +11,13 @@ import { withKeysPerBar, withMetersPerBar } from '../../src/core/editor/changes'
 import { toggleOrnament } from '../../src/core/editor/ornaments';
 import { fromChart } from '../../src/core/editor/fromChart';
 import { ORNAMENT_KINDS } from '../../src/core/chart/ornaments';
+import { arcInto } from '../../src/core/editor/arcs';
+import { octaveInto } from '../../src/core/editor/octaves';
+import { OCTAVE_LINES } from '../../src/core/chart/octaveLines';
+import { wedgeInto } from '../../src/core/editor/wedges';
+import { toggleMark } from '../../src/core/editor/marks';
+import { ARTICULATIONS } from '../../src/core/chart/articulations';
+import { HAIRPINS } from '../../src/core/chart/directions';
 import { toggleTie } from '../../src/core/editor/ties';
 import { EDITOR_LENGTHS, emptyPiece, setBpm, setFinger, LENGTH_TICKS, type Edit, midiOf, placeNote, placeRest, restLengthFor, type EditorLength, type EditorNote, type EditorPiece } from '../../src/core/editor/model';
 import { layoutStaff } from '../../src/core/layout/staff';
@@ -78,7 +85,7 @@ describe('ABC from the editor', () => {
     expect(toMeta(emptyPiece({ title: 'Mine', hands: 'LH', beats: 4, bars: 2 }), { id: 'own-mine', level: 2, author: '  ' }).source).toBe('written in Pianor by a player');
   });
 
-  it('any piece the editor can make compiles, and its chart has exactly the editor\'s notes, ties, pre-notes, ornaments and changes of key and time (property) (core_09.AC35, core_09.AC55, core_09.AC105 to core_09.AC108)', async () => {
+  it('any piece the editor can make compiles, and its chart has exactly the editor\'s notes, ties, slurs, pre-notes, ornaments, changes of key and time, octave lines, wedges and marks (property) (core_09.AC35, core_09.AC55, core_09.AC105 to core_09.AC108, core_09.AC110 to core_09.AC112)', async () => {
     const lengths: readonly EditorLength[] = EDITOR_LENGTHS;
     const steps = ['C', 'D', 'E', 'F', 'G', 'A', 'B'] as const;
     await fc.assert(fc.property(
@@ -86,10 +93,14 @@ describe('ABC from the editor', () => {
       fc.array(fc.record({ hand: fc.constantFrom('RH' as const, 'LH' as const), bar: fc.integer({ min: 0, max: 2 }), slot: fc.integer({ min: 0, max: 15 }), length: fc.constantFrom(...lengths), pitch: fc.integer({ min: 0, max: 27 }), rest: fc.integer({ min: 0, max: 4 }),
         // a pre-note on the note just placed (d121): this many steps away (0 is none), with its own accidental and slash; then perhaps a tie
         grace: fc.integer({ min: -3, max: 3 }), graceAlter: fc.constantFrom<-1 | 0 | 1>(-1, 0, 1), slash: fc.boolean(), tie: fc.boolean(),
-        second: fc.integer({ min: 0, max: 3 }), ornament: fc.option(fc.constantFrom(...ORNAMENT_KINDS)) }), { maxLength: 24 }),
+        second: fc.integer({ min: 0, max: 3 }), ornament: fc.option(fc.constantFrom(...ORNAMENT_KINDS)), marks: fc.array(fc.constantFrom(...ARTICULATIONS), { maxLength: 2 }) }), { maxLength: 24 }),
       // the key and the time of each bar: the first bar's time is `beats`
       fc.array(fc.integer({ min: -7, max: 7 }), { minLength: 3, maxLength: 3 }), fc.array(fc.constantFrom<2 | 3 | 4>(2, 3, 4), { minLength: 2, maxLength: 2 }),
-      (beats, hands, wanted, keys, times) => {
+      // octave lines, each between two of the notes
+      fc.array(fc.record({ a: fc.nat(23), b: fc.nat(23), kind: fc.constantFrom(...OCTAVE_LINES) }), { maxLength: 3 }),
+      fc.array(fc.record({ a: fc.nat(23), b: fc.nat(23), kind: fc.constantFrom(...HAIRPINS) }), { maxLength: 4 }),
+      fc.array(fc.record({ a: fc.nat(23), b: fc.nat(23) }), { maxLength: 4 }),
+      (beats, hands, wanted, keys, times, octaves, wedges, slurs) => {
         const perBar = [beats, ...times];
         const barStarts = perBar.map((_, b) => perBar.slice(0, b).reduce((sum, m) => sum + m * 480, 0));
         let piece = withMetersPerBar(withKeysPerBar(emptyPiece({ title: 'Random', hands, beats, bars: 3 }), keys.map((fifths) => ({ fifths, mode: 'major' as const }))), perBar.map((b) => ({ beats: b })));
@@ -109,12 +120,31 @@ describe('ABC from the editor', () => {
           }
           const signed = w.ornament === null ? null : toggleOrnament(piece, ref, w.ornament);
           if (signed?.ok) piece = signed.piece;
+          for (const mark of w.marks) {
+            const marked = toggleMark(piece, ref, mark);
+            if (marked.ok) piece = marked.piece;
+          }
           // a tie into the note before it, when there is one of the same pitch: a pre-note may now sit on a tie's second note
           if (w.tie) {
             const before = piece.notes.find((n) => n.hand === w.hand && n.step === ref.step && n.octave === ref.octave && barStarts[n.bar]! + n.start + LENGTH_TICKS[n.length] === barStarts[w.bar]! + ref.start);
             const tied = before ? toggleTie(piece, before) : null;
             if (tied?.ok) piece = tied.piece;
           }
+        }
+        for (const s of slurs) {
+          const a = piece.notes[s.a % Math.max(1, piece.notes.length)], b = piece.notes[s.b % Math.max(1, piece.notes.length)];
+          const slurred = a && b ? arcInto(piece, a, b) : null;
+          if (slurred?.ok) piece = slurred.piece;
+        }
+        for (const o of octaves) {
+          const a = piece.notes[o.a % Math.max(1, piece.notes.length)], b = piece.notes[o.b % Math.max(1, piece.notes.length)];
+          const lined = a && b ? octaveInto(piece, a, b, o.kind) : null;
+          if (lined?.ok) piece = lined.piece;
+        }
+        for (const w of wedges) {
+          const a = piece.notes[w.a % Math.max(1, piece.notes.length)], b = piece.notes[w.b % Math.max(1, piece.notes.length)];
+          const wedged = a && b ? wedgeInto(piece, a, b, w.kind) : null;
+          if (wedged?.ok) piece = wedged.piece;
         }
         const result = check(piece, 5);
         if (piece.notes.length === 0) {

@@ -110,7 +110,7 @@ export interface Onset {
   timeMs: number;
   bar: number;
   hands: readonly ('RH' | 'LH')[];
-  /** How many fermatas come before it: a gap over one is the student's own, no pace (core_09.AC110). */
+  /** How many fermatas come before it: a gap over one is the student's own, no pace (core_09.AC113). */
   holds: number;
 }
 

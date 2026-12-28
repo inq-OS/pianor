@@ -116,10 +116,10 @@ const PAINTERS = {
     const plan = plazaPlan();
     return (phase: SkyPhase) => packPlaza(paintPlaza(world, plan, phase));
   },
-  // the lantern over Keri, the main menu's picture (ft_1_07)
-  lantern: ({ world }: Sources) => {
+  // the lantern over the open sea, the main menu's picture (ft_1_07)
+  lantern: () => {
     const plan = lanternPlan();
-    return (phase: SkyPhase) => packLantern(paintLantern(world, plan, phase));
+    return (phase: SkyPhase) => packLantern(paintLantern(plan, phase));
   },
 } as const;
 export const KERI_PICTURES = Object.keys(PAINTERS);

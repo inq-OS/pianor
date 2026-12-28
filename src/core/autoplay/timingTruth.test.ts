@@ -63,7 +63,7 @@ describe('timing truth: the Tempo judge says what was played (ft_1_57 testing to
     expect(timingTruth('lone swing eighth', swung)).toEqual([]);
   });
 
-  it('ft_1_57.AC8 knows a fermata: who plays on late is on time from there, and a judge whose beat runs on under it is found (core_09.AC110)', () => {
+  it('ft_1_57.AC8 knows a fermata: who plays on late is on time from there, and a judge whose beat runs on under it is found (core_09.AC113)', () => {
     const plain = chartWith([0, 1, 2, 3, 4, 5, 6, 7].map((k) => ({ tick: k * 480, dur: 480, midi: 60 + k })));
     const held = { ...plain, notes: plain.notes.map((n, i) => (i === 3 ? { ...n, articulations: ['fermata' as const] } : n)) };
     const run = timingTruthRun('fermata', held);

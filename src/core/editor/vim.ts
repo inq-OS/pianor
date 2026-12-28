@@ -6,7 +6,8 @@
  * helpers below are what the scene needs that the plain keys do not have. Pure.
  */
 import { STEPS as STEPS_IN_ORDER, type Step } from '../chart/pitch';
-import { moveBar, moveInTime, movePitch, otherStaff, timeStops, type KeyCursor } from './keyCursor';
+import { octavesUpOf } from './octaves';
+import { cursorAt, moveBar, moveInTime, movePitch, otherStaff, timeStops, type KeyCursor } from './keyCursor';
 import { findNote, KEY_HIGH, KEY_LOW, midiOf, placedRests, removeNote, removeRest, type Edit, type EditorLength, type EditorPiece } from './model';
 
 export type VimMode = 'normal' | 'insert' | 'visual';
@@ -281,15 +282,15 @@ function motionTarget(piece: EditorPiece, cursor: KeyCursor, motion: VimMotion, 
     case 'barNext': return repeat((c) => moveBar(piece, c, 1));
     // b goes to the start of the bar first, as vim's b goes to the word's start
     case 'barPrev': return repeat((c) => moveBar(piece, c, -1));
-    case 'barStart': return { ...cursor, start: 0 };
-    case 'barEnd': return { ...cursor, start: timeStops(piece, cursor.hand, cursor.bar, length).at(-1) ?? 0 };
+    case 'barStart': return cursorAt(piece, cursor, { bar: cursor.bar, start: 0 });
+    case 'barEnd': return cursorAt(piece, cursor, { bar: cursor.bar, start: timeStops(piece, cursor.hand, cursor.bar, length).at(-1) ?? 0 });
     case 'staffDown': return repeat((c) => otherStaff(piece, c, length, -1));
     case 'staffUp': return repeat((c) => otherStaff(piece, c, length, 1));
-    case 'first': return { ...cursor, bar: 0, start: 0 };
-    case 'last': return { ...cursor, bar: piece.bars - 1, start: 0 };
+    case 'first': return cursorAt(piece, cursor, { bar: 0, start: 0 });
+    case 'last': return cursorAt(piece, cursor, { bar: piece.bars - 1, start: 0 });
     case 'bar': {
       const bar = count <= 0 ? piece.bars - 1 : Math.min(count, piece.bars) - 1;
-      return { ...cursor, bar, start: 0 };
+      return cursorAt(piece, cursor, { bar, start: 0 });
     }
   }
 }
@@ -351,7 +352,7 @@ export function eraseBefore(piece: EditorPiece, cursor: KeyCursor, length: Edito
     if (removed.ok) next = removed.piece;
   }
   const top = chord.reduce((a, b) => (midiOf(b.step, b.octave) > midiOf(a.step, a.octave) ? b : a));
-  return { edit: { ok: true, piece: next }, cursor: { ...back, step: top.step, octave: top.octave } };
+  return { edit: { ok: true, piece: next }, cursor: { ...back, step: top.step, octave: top.octave + octavesUpOf(next, back) - octavesUpOf(piece, back) } };
 }
 
 /** The pitch of `step` above `from` (an uppercase letter stacks a chord upward): the nearest one higher, never the same. */

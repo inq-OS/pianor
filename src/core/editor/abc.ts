@@ -8,6 +8,11 @@ import { graceWritten } from './graces.ts';
 import { ornamentWritten } from './ornaments.ts';
 import { keyChanges, meterChanges } from './changes.ts';
 import { ORNAMENT_DECORATION } from '../chart/ornaments.ts';
+import { ARTICULATION_DECORATION } from '../chart/articulations.ts';
+import { SPAN_DECORATION } from '../chart/directions.ts';
+import { marksWritten } from './marks.ts';
+import { octavesOf } from './octaves.ts';
+import { wedgesOf } from './wedges.ts';
 import { slursOf } from './slurRules.ts';
 import { abcPitch } from '../chart/pitch.ts';
 import { OWN_PIECE_LICENSE } from '../chart/schema.ts';
@@ -40,6 +45,12 @@ function voice(piece: EditorPiece, hand: EditorHand): string {
   const written = slursOf(piece).filter((s) => s.hand === hand);
   const opens = new Set(written.map((s) => `${s.from.bar}:${s.from.start}`));
   const closes = new Set(written.map((s) => `${s.to.bar}:${s.to.start}`));
+  // an octave line or a wedge opens before its first note and closes after its last (core_09.AC110, AC111)
+  const lines = [
+    ...octavesOf(piece).map((o) => ({ ...o, open: `!${o.kind}(!`, close: `!${o.kind})!` })),
+    ...wedgesOf(piece).map((w) => ({ ...w, ...SPAN_DECORATION[w.kind] })),
+  ].filter((o) => o.hand === hand);
+  const lineAt = (end: 'from' | 'to', bar: number, start: number) => lines.filter((o) => o[end].bar === bar && o[end].start === start).map((o) => (end === 'from' ? o.open : o.close)).join('');
   for (let b = 0; b < piece.bars; b++) {
     const inBar = piece.notes.filter((n) => n.hand === hand && n.bar === b);
     // the accidentals of this bar, by pitch: a written one holds until the bar line
@@ -70,15 +81,16 @@ function voice(piece: EditorPiece, hand: EditorHand): string {
         return grace + fingering + mark + abcPitch(n.step, n.octave) + ownTie;
       });
       // a chord whose every key is tied (or a single tied note) carries the tie mark after its length (core_09.AC13)
-      // a dynamic mark goes before the note or chord it is on (core_09.AC16), then a single note's ornament sign (core_09.AC106)
+      // a dynamic mark goes before the note or chord it is on (core_09.AC16), then its marks (core_09.AC112), then a single note's ornament sign (core_09.AC106)
       const tie = wholeTie ? '-' : '';
+      // a slur's ( goes before the marks, since a dot before it would read as a dotted slur, and its ) right after the chord (core_09.AC30)
+      const open = opens.has(`${b}:${start}`) ? '(' : '';
       const dynamic = chord.find((n) => n.dynamic !== undefined)?.dynamic;
       const sign = ornamentWritten(piece, chord[0]!);
-      const prefix = `${dynamic === undefined ? '' : `!${dynamic}!`}${sign ? `!${ORNAMENT_DECORATION[sign]}!` : ''}`;
-      // a slur's ( goes right before the chord and its ) right after it (core_09.AC30)
-      const open = opens.has(`${b}:${start}`) ? '(' : '';
+      const marks = marksWritten(piece, chord[0]!).map((m) => ARTICULATION_DECORATION[m]).join('');
+      const prefix = `${dynamic === undefined ? '' : `!${dynamic}!`}${open}${marks}${sign ? `!${ORNAMENT_DECORATION[sign]}!` : ''}`;
       const close = closes.has(`${b}:${start}`) ? ')' : '';
-      return { start, text: prefix + open + (pitches.length > 1 ? `[${pitches.join('')}]` : pitches[0]!) + ABC_LENGTH[chord[0]!.length] + tie + close };
+      return { start, text: lineAt('from', b, start) + prefix + (pitches.length > 1 ? `[${pitches.join('')}]` : pitches[0]!) + ABC_LENGTH[chord[0]!.length] + tie + close + lineAt('to', b, start) };
     });
     const events = [
       ...chords,

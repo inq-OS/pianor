@@ -7,8 +7,7 @@
     "tools/**/*-cli.ts",
     "tools/vite-keri-worker.ts",
     "tools/docs/privacy-ci.ts",
-    "src/home/main.ts",
-    "tools/test-audit/vitest.mutants.config.ts"
+    "src/home/main.ts"
   ],
   "ignore": ["shelf/**"],
   "ignoreExportsUsedInFile": true,

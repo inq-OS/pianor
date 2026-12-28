@@ -1,7 +1,7 @@
 import type { MetronomePlan, Transport } from '../../core/transport';
 
 /**
- * The click across a fermata (core_09.AC110): its plan ends where the beat stops (`Transport.metronome`), and once the student
+ * The click across a fermata (core_09.AC113): its plan ends where the beat stops (`Transport.metronome`), and once the student
  * has played on this gives the plan it joins again with. Ask every frame, whether it clicks or not; null when nothing changed.
  */
 export class ClickAfterHold {

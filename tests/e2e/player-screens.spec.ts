@@ -145,7 +145,7 @@ test.describe('main menu (ft_1_07.AC2)', () => {
     expectNoErrors(errors);
   });
 
-  test('the players are written on the scroll in the display lettering, Estonian letters too, each inside its line and under the head; a name it cannot write is sharp', async ({ page }) => {
+  test('the players are written on the scroll in the display lettering, Estonian letters too, each inside its slanted line; a name it cannot write is sharp', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await page.evaluate(async () => {
       const profiles = window.__game.registry.get('context').profiles;
@@ -160,14 +160,13 @@ test.describe('main menu (ft_1_07.AC2)', () => {
       type Text = { lettering?: boolean; sharpText?: boolean; visible: boolean; text: string; x: number; y: number; letterBox: Box };
       type Button = { objects: unknown[]; rect: { x: number; y: number; width: number; height: number } };
       const scene = window.__game.scene.getScene('profiles') as unknown as { root: { list: Text[] }; buttons: Button[] };
-      // the pictures at the sheet's head (the piano, the hat, the gear) are 14 cells tall, a line 13 and as wide as the sheet's lines
-      const head = Math.max(...scene.buttons.filter((b) => b.rect.height === 14).map((b) => b.rect.y + b.rect.height));
-      const lines = scene.buttons.filter((b) => b.rect.height === 13 && b.rect.width === 80);
+      // the sheet's lines are the only buttons 80 cells wide; each slants up to the right by 8 degrees, as its letters do
+      const lines = scene.buttons.filter((b) => b.rect.width === 80), rise = 80 * Math.tan((8 * Math.PI) / 180);
       const foot = Math.max(...lines.map((b) => b.rect.y + b.rect.height));
       return scene.root.list.filter((o) => o.sharpText === true && o.visible).map((o) => {
         const line = lines.find((b) => b.objects.includes(o));
         const ink = { left: o.x + o.letterBox.left, top: o.y + o.letterBox.top, right: o.x + o.letterBox.right, bottom: o.y + o.letterBox.bottom };
-        const inside = line !== undefined && ink.left >= line.rect.x && ink.right <= line.rect.x + line.rect.width && ink.top >= head && ink.bottom <= foot + 2;
+        const inside = line !== undefined && ink.left >= line.rect.x && ink.right <= line.rect.x + line.rect.width && ink.top >= line.rect.y - rise && ink.bottom <= foot + 2;
         return { text: o.text, lettered: o.lettering === true, inside };
       });
     });
@@ -1161,7 +1160,7 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     expectNoErrors(errors);
   });
 
-  test("ft_1_26.AC8 a curriculum piece has the teacher's hat on its title line in the piece book; the others have none", async ({ page }) => {
+  test("ft_1_26.AC8 a curriculum piece has the teacher's hat on its card's second line in the piece book; the others have none", async ({ page }) => {
     const errors = await openGame(page);
     const title: string = await page.evaluate(async () => {
       const context = window.__game.registry.get('context');
@@ -1174,12 +1173,30 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     const hats = () => page.evaluate((label) => {
       const scene = window.__game.scene.getScene('menu') as unknown as { root: { list: { name: string; x: number; y: number }[] }; buttons: { options: { label: string }; rect: { x: number; y: number; width: number; height: number } }[] };
       const card = scene.buttons.find((b) => b.options.label === label)!.rect;
-      return scene.root.list.filter((o) => o.name === 'curriculumHat').map((o) => (o.x >= card.x + card.width || o.x < card.x) && o.y >= card.y && o.y < card.y + card.height);
+      return scene.root.list.filter((o) => o.name === 'curriculumHat').map((o) => o.y >= card.y + card.height - 1 && o.y < card.y + 2 * card.height);
     }, title);
-    // one hat, on the curriculum piece's title line just past its title (away from the spine), with the days left to its deadline beside it (nothing played yet)
+    // one hat, under the curriculum piece's title line, with the days left to its deadline beside it (nothing played yet)
     await expect.poll(hats).toEqual([true]);
     const days = await page.evaluate(() => (window.__game.scene.getScene('menu') as unknown as { root: { list: { name: string; text?: string }[] } }).root.list.filter((o) => o.name === 'curriculumDays').length);
     expect(days).toBe(1);
+    expectNoErrors(errors);
+  });
+
+  test("ft_1_26.AC8 a long Estonian title is as whole on a curriculum piece's card as on any other", async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'et');
+    const pieces = ['chord-steps', 'maple-dance', 'both-hands'];
+    await page.evaluate(async (ids) => {
+      const { profiles } = window.__game.registry.get('context');
+      await profiles.saveCurriculum(profiles.profile.id, { base: 85, calendar: [], pieces: ids.map((piece) => ({ piece, deadline: '1998-12-20', priority: 5 })) });
+      const menu = window.__game.scene.getScene('menu') as unknown as { bookmark: string; scene: { restart(): void } };
+      menu.bookmark = 'curriculum';
+      menu.scene.restart();
+    }, pieces);
+    await waitForScene(page, 'menu');
+    const hats = () => page.evaluate(() => (window.__game.scene.getScene('menu') as unknown as { root: { list: { name: string }[] } }).root.list.filter((o) => o.name === 'curriculumHat').length);
+    await expect.poll(hats).toBe(pieces.length);
+    const titles = await page.evaluate(() => (window.__game.scene.getScene('menu') as unknown as { pieceButtons: { options: { fitted: { lines: string[] } } }[] }).pieceButtons.map((b) => b.options.fitted.lines.join(' ')));
+    expect(titles.sort()).toEqual(['Akordiastmed', 'Mõlemad käed', 'Vahtratants']);
     expectNoErrors(errors);
   });
 

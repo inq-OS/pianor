@@ -1,6 +1,7 @@
 import { blit, createBitmap, fromAscii, type Bitmap } from './bitmap';
-import { iconNameOf, nameIcon, nameIcons } from './iconId';
-import { C } from './palette';
+import { iconNameOf, keepColours, nameIcon, nameIcons } from './iconId';
+import type { NotePalette } from '../../../core/layout/noteColours';
+import { C, NOTE_PALETTE_ART } from './palette';
 
 /**
  * The pictures on the practice screen's buttons: an hourglass or a running note for Wait and Tempo, a metronome for
@@ -105,6 +106,13 @@ function recolorInk(b: Bitmap): Bitmap {
   return out;
 }
 
+/** The four colours of a note palette as patches on a slip of paper, never tinted. */
+function patches(palette: NotePalette): Bitmap {
+  const { right, retried, mistimed, wrong } = NOTE_PALETTE_ART[palette];
+  const edge = 'p'.repeat(13);
+  return keepColours(fromAscii([edge, ...Array<string>(3).fill('paaaaapbbbbbp'), edge, edge, ...Array<string>(3).fill('pcccccpdddddp'), edge], { p: C.cream, a: right, b: retried, c: mistimed, d: wrong }));
+}
+
 const PAGE_DOWN = ['...www...', '...www...', '...www...', 'wwwwwwwww', '.wwwwwww.', '..wwwww..', '...www...', '....w....'];
 
 /**
@@ -123,6 +131,8 @@ export const TOOL_ICONS = nameIcons('tool', {
   gapWide: art(['wwwwwwwwww', '..........', 'wwwwwwwwww', '..........', '..........', '..........', 'wwwwwwwwww', '..........', 'wwwwwwwwww']),
   barNumbers: art(['.w..ww.', 'ww.w..w', '.w...w.', '.w..w..', 'www.www']),
   scoreColour: fromAscii(['lll.w.ggg', 'lll.w.ggg', 'lll.w.ggg'], { ...LEGEND, l: C.leafLight }),
+  /** The palettes of the played notes (ft_0_05.AC5): four patches, right and right after a wrong key over off the beat and wrong. */
+  'notes.standard': patches('standard'), 'notes.redGreen': patches('redGreen'), 'notes.blueYellow': patches('blueYellow'), 'notes.lightDark': patches('lightDark'),
   scoreNumber: art(['.www.', 'w...w', '.wwww', '....w', '.www.']),
   /** The settings book's Sound page (ft_1_40): a loudspeaker with two sound arcs going out. */
   sound: art(['....w.....', '...ww...w.', 'wwwww..w.w', 'wwwww.w..w', 'wwwww.w..w', 'wwwww.w..w', 'wwwww..w.w', '...ww...w.', '....w.....']),

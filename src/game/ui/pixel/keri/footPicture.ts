@@ -7,7 +7,8 @@ import { clamp01 } from '../paint/ease.ts';
 import { grain } from '../paint/grain.ts';
 import { fbm, hash2, noise2 } from '../paint/noise.ts';
 import { add, dot, mul, rayOf, Stage, type V3 } from '../paint/stage.ts';
-import { tintedCloud, type CurlSpec } from './curlCloud.ts';
+import { grown, paintClouds, type SkyCloud } from './kit/clouds.ts';
+import { CLOUDS as SHAPES } from './kit/cloudShapes.ts';
 import { anchorTone, layBack, roundAnchor } from './footBack.ts';
 import { doorTone, dressedTone } from './footDoors.ts';
 import { brushed, F, of, R, SHARED } from './footInks.ts';
@@ -25,19 +26,24 @@ import { rimTone, sheetTurn, underTone, wallTone } from './footWall.ts';
 export const footPalette = (phase: SkyPhase): readonly number[] => SHARED.at(phase);
 export const footRuns = (): typeof F => F;
 
-/** The clouds behind the tower, each its own (art-direction rule 13), as the wind blows on that side. */
-const CLOUDS: Readonly<Record<Side, readonly { at: readonly [number, number]; spec: CurlSpec }[]>> = { doors: [
-  { at: [-26, 206], spec: { length: 170, girth: 40, belly: 0.72, neck: 0.8, taper: 1.4, bend: 9, wave: 1.1, phase: 0.2, rise: 14, head: { size: 30, turns: 0.55 } } },
-  { at: [452, 300], spec: { length: 170, girth: 19, belly: 0.42, neck: 0.4, taper: 1.2, bend: 9, wave: 0.8, phase: 2.1 } },
-  { at: [430, 96], spec: { length: 150, girth: 9, belly: 0.6, neck: 0.5, taper: 1.2, bend: 4, wave: 1, phase: 0.4 } },
-  { at: [-30, 572], spec: { length: 120, girth: 10, belly: 0.55, neck: 0.5, taper: 1.2, bend: 3, wave: 1, phase: 1.1 } },
+/** The clouds behind the tower, back to front, no two alike (d111, `kit/clouds.ts`): large ones that run off the picture's edges, since one looks up into them. */
+const CLOUDS: Readonly<Record<Side, readonly SkyCloud[]>> = { doors: [
+  { at: [-26, 574], shape: grown(SHAPES.pair, 1.1, 81), far: 0.8 },
+  { at: [-70, 392], shape: grown(SHAPES.bank, 0.8, 82), far: 0.4 },
+  { at: [-56, 186], shape: grown(SHAPES.heap, 1.3, 83) },
+  { at: [478, 400], shape: grown(SHAPES.stack, 0.95, 84), far: 0.3 },
+  { at: [446, 262], shape: grown(SHAPES.comet, 1, 85) },
+  { at: [424, 78], shape: grown(SHAPES.swell, 0.95, 86) },
+  { at: [92, 40], shape: grown(SHAPES.hook, 0.8, 87) },
 ], back: [
-  { at: [470, 322], spec: { length: 260, girth: 32, belly: 0.5, neck: 0.4, taper: 1.2, bend: 9, wave: 1, phase: 1.3 } },
-  { at: [18, 236], spec: { length: 150, girth: 15, belly: 0.5, neck: 0.4, taper: 1.2, bend: 6, wave: 0.9, phase: 0.7 } },
-  { at: [70, 70], spec: { length: 128, girth: 8, belly: 0.6, neck: 0.5, taper: 1.2, bend: 3, wave: 1, phase: 2.6 } },
-  { at: [-34, 470], spec: { length: 104, girth: 13, belly: 0.45, neck: 0.5, taper: 1.2, bend: 4, wave: 1, phase: 3.2 } },
+  { at: [508, 520], shape: grown(SHAPES.lens, 1.2, 91), far: 0.8 },
+  { at: [-44, 430], shape: grown(SHAPES.stack, 1, 92), far: 0.4 },
+  { at: [478, 300], shape: grown(SHAPES.heap, 1.25, 93) },
+  { at: [-30, 216], shape: grown(SHAPES.comet, 1, 94) },
+  { at: [452, 120], shape: grown(SHAPES.hook, 0.95, 95) },
+  { at: [66, 62], shape: grown(SHAPES.ribbon, 1, 96) },
 ] };
-const cloudsOf = (side: Side): { x: number; y: number; bitmap: Bitmap }[] => CLOUDS[side].map(({ at, spec }) => ({ x: at[0], y: at[1], bitmap: tintedCloud(spec, LIGHTHOUSE_WAYS[side], R.cloud) }));
+const cloudsOf = (side: Side): { x: number; y: number; bitmap: Bitmap }[] => paintClouds(CLOUDS[side], LIGHTHOUSE_WAYS[side], F.cloud);
 
 /** The row the sky is palest at: under the last of it that shows beside the tower. */
 const SKY_FOOT = 900;

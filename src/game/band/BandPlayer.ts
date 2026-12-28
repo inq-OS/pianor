@@ -18,7 +18,7 @@ export interface PlayTime {
   readonly endMs: number | null;
   /** How fast it runs, times the pace set; 1 when left out. */
   readonly rate?: number;
-  /** The tick from which the play waits for the student, who still holds a fermata (core_09.AC110); null or left out when it does not. */
+  /** The tick from which the play waits for the student, who still holds a fermata (core_09.AC113); null or left out when it does not. */
   readonly waitsAt?: number | null;
 }
 

@@ -5,7 +5,7 @@ import { hash2, noise2 } from '../paint/noise.ts';
  * hot gas that left one place in the bowl, a moment ago at its root and longest ago at its tip. The gas rises, the wind
  * leans it, the bowl's own eddy carries it round, and small whirls rise with it and roll it up, so a curl grows, turns
  * and tears off by itself. Every tongue is laid as one full brush stroke that ends in a point, in flat bands, with a
- * soft seam where it lies on itself: the manner of the clouds (`curlCloud.ts`). Lengths are in the pan's half width,
+ * soft seam where it lies on itself: as a stroke rolls up (`roll.ts`). Lengths are in the pan's half width,
  * so one look serves a small pan and a great one; a great pan has more tongues, and burns slower. The wind is a number
  * from -1 (hard to the left) over 0 (still) to 1 (hard to the right) that may change at any time: every bit of gas
  * remembers the winds it rose through, so a turn of the wind climbs the fire from its root. Pure, from the time and a

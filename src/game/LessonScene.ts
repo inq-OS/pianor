@@ -27,6 +27,7 @@ import type { Chart } from '../core/chart/schema';
 import { spellingsOf, type Lesson, type LessonItem, type LessonMark } from '../core/lessons/lesson';
 import { rhythmOn, type Medal } from '../core/learn/progress';
 import { rectCentre, type Rect } from '../core/layout/rect';
+import { cleanRunColour, noteColours } from '../core/layout/noteColours';
 import { keepStroke, placeStroke, type DrawnOn } from '../core/layout/keptDrawing';
 import { keysSpot, staffSpot } from '../core/layout/lessonSpot';
 import { pickCards, pickStaffLayout } from '../core/layout/pickCards';
@@ -114,8 +115,6 @@ const LATER_ALPHA = 0.4, LATER_STEP = 1.5;
 /** The "?" breathes while it waits for the answer: one breath this long (ms of wall time). */
 const PULSE_MS = 600;
 const MARK_LABEL = { half: C.red, whole: C.blue, interval: C.purpleDark, sign: C.purpleDark } as const;
-const WRONG_RUN_FILL = 0xc0392b;
-const RUN_FILL = 0x2f7d32;
 const INK = 0x1a1a2a;
 /** The keyboard with the finger marks (ft_1_44): this many rows at the foot of the main area, when the lesson has marks. */
 const KEYS_ROWS = 62;
@@ -739,7 +738,7 @@ export class LessonScene extends PixelScene {
     for (const k of [...keys.filter((k) => !k.black), ...keys.filter((k) => k.black)]) {
       const on = lit.includes(k.midi), missed = k.midi === wrongKey;
       g.fillStyle(on ? KEY_INK.litEdge : KEY_INK.edge, 1).fillRect(k.x, k.y, k.w, k.h);
-      g.fillStyle(missed ? WRONG_RUN_FILL : on ? KEY_INK.lit : k.black ? KEY_INK.black : KEY_INK.white, 1).fillRect(k.x + (k.black ? 0 : 0.25), k.y, k.w - (k.black ? 0 : 0.5), k.h - (k.black ? 0 : 0.5));
+      g.fillStyle(missed ? noteColours().wrong : on ? KEY_INK.lit : k.black ? KEY_INK.black : KEY_INK.white, 1).fillRect(k.x + (k.black ? 0 : 0.25), k.y, k.w - (k.black ? 0 : 0.5), k.h - (k.black ? 0 : 0.5));
       // a lit black key keeps a dark rim, so it still reads as black
       if (k.black && (on || missed)) g.lineStyle(0.75, KEY_INK.black, 1).strokeRect(k.x + 0.375, k.y + 0.375, k.w - 0.75, k.h - 0.75);
       // middle C carries a dot, so the student finds the same octave on the piano
@@ -1037,7 +1036,7 @@ export class LessonScene extends PixelScene {
     for (let i = 0; i < length; i++) {
       const bx = Math.round(middle - total / 2 + i * (box + gap));
       g.fillStyle(INK, 1).fillRect(bx, by, box, box);
-      const fill = i < this.run.cleanRun() ? RUN_FILL : wrong && i < this.lostRun ? WRONG_RUN_FILL : QUESTION_FILL;
+      const fill = cleanRunColour(i, this.run.cleanRun(), wrong ? this.lostRun : 0) ?? QUESTION_FILL;
       g.fillStyle(fill, 1).fillRect(bx + 1, by + 1, box - 2, box - 2);
     }
   }

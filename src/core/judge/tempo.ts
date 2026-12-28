@@ -102,7 +102,7 @@ interface OpenHold {
  *   the window is early instead of ignored once the step before is done, each step played
  *   puts the clock on its first press, and the gap from the step before sets the tempo for what comes (`followRate`); a
  *   gap that was waited in sets nothing.
- * - After a fermata (core_09.AC110) the clock stands until the student plays on: the next step has no end to its window, and
+ * - After a fermata (core_09.AC113) the clock stands until the student plays on: the next step has no end to its window, and
  *   its first key puts the clock on that press, on time from the fermata's written end on, held or not. On the strict clock a
  *   wrong key does too, so the piece never stops at a note not found; the following clock waits for the right one anyway.
  * Results come from the shared tracker with timing statistics. Nothing here is punishing: a missed note only scores 0.

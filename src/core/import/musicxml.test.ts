@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Chart } from '../chart/schema';
 import { DEFAULT_BPM, musicXmlToChart, mxlRootPath } from './musicxml';
+import { playedRanges } from '../chart/roadMap';
 import { tempoFromWords } from '../chart/words';
 
 /** synthetic: a score of one part, its measures given as the XML inside each <measure>. */
@@ -349,7 +350,7 @@ describe('MusicXML to a chart (ft_Y_04.AC3)', () => {
     expect(bare.warnings).toEqual(expect.arrayContaining(['no time signature: 4/4 assumed', 'time signatures that are not a number over a number ignored', 'keys without fifths (non-traditional keys) read as C']));
   });
 
-  it('plain repeats are kept, a missing start repeats from the top, and endings leave the bars as written', () => {
+  it('plain repeats are kept, and a missing start repeats from the top', () => {
     const fwd = '<barline location="left"><repeat direction="forward"/></barline>';
     const back = '<barline location="right"><repeat direction="backward"/></barline>';
     const bars = (b: string[]) => read(score([`${attrs()}${n('C', 4, 4)}${b[0] ?? ''}`, `${n('D', 4, 4)}${b[1] ?? ''}`, `${n('E', 4, 4)}${b[2] ?? ''}`]));
@@ -359,9 +360,73 @@ describe('MusicXML to a chart (ft_Y_04.AC3)', () => {
       { startBar: 0, endBar: 1 },
       { startBar: 2, endBar: 2 },
     ]);
-    const endings = bars(['', `<barline><ending number="1" type="start"/></barline>${back}`, '']);
-    expect(endings.chart.repeats).toBeUndefined();
-    expect(endings.warnings).toContain('repeats with first and second endings not kept: the bars count once, as written');
+  });
+
+  // synthetic: no real reading with endings is in the fixtures yet; the shapes are those of public-domain scores (rags, quartets)
+  describe('first and second endings (core_09.AC45, core_09.AC46)', () => {
+    const left = (inner: string) => `<barline location="left">${inner}</barline>`;
+    const right = (inner: string) => `<barline location="right">${inner}</barline>`;
+    const open = (number: string) => `<ending number="${number}" type="start"/>`;
+    const close = (number: string, type = 'stop') => `<ending number="${number}" type="${type}"/>`;
+    const fwd = '<repeat direction="forward"/>', back = '<repeat direction="backward"/>';
+    const lost = 'repeats with endings other than a first and a second not kept: their bars count once, as written';
+    /** A score of one whole note a bar, `marks` the barlines of each bar; `parts` parts write the same ones. */
+    const bars = (marks: string[], parts = 1) => {
+      const part = marks.map((m, i) => `${i === 0 ? attrs() : ''}${m}${n('CDEFGAB'[i % 7]!, 4, 4)}`);
+      const { chart, warnings } = read(score([], { parts: Array.from({ length: parts }, (_, p) => (p === 0 ? [`<sound tempo="90"/>${part[0]!}`, ...part.slice(1)] : part)) }));
+      return { chart, warnings, played: playedRanges(chart).flatMap(([a, b]) => Array.from({ length: b - a + 1 }, (_, i) => a + i + 1)).join(' ') };
+    };
+
+    it('core_09.AC45 plays the first ending the first time and the second in its place, and keeps the other repeats of the piece', () => {
+      const r = bars(['', left(fwd), left(open('1')) + right(close('1') + back), left(open('2')) + right(close('2', 'discontinue')), '', right(back), ''], 2);
+      expect(r.chart.repeats).toEqual([
+        { startBar: 1, endBar: 2, endings: { first: { startBar: 2, endBar: 2 }, second: { startBar: 3, endBar: 3 } } },
+        { startBar: 4, endBar: 5 },
+      ]);
+      expect(r.played).toBe('1 2 3 2 4 5 6 5 6 7');
+      expect(r.warnings).toEqual([]);
+    });
+
+    it('core_09.AC45 reads endings of several bars, their numbers written "1." and "2."', () => {
+      const r = bars(['', left(open('1.')), right(close('1.') + back), left(open('2.')), right(close('2.')), '']);
+      expect(r.played).toBe('1 2 3 1 4 5 6');
+      expect(r.warnings).toEqual([]);
+    });
+
+    it('core_09.AC45 a first ending with no end runs to its repeat sign, and a first with no second is left out the second time', () => {
+      const open1 = bars(['', left(open('1')), right(back), left(open('2')), '']);
+      expect(open1.chart.repeats).toEqual([{ startBar: 0, endBar: 2, endings: { first: { startBar: 1, endBar: 2 }, second: { startBar: 3, endBar: 3 } } }]);
+      const short = bars(['', left(open('1')) + right(close('1')), right(back), left(open('2')) + right(close('2')), '']);
+      expect(short.played).toBe('1 2 3 1 4 5');
+      const alone = bars(['', left(open('1')) + right(close('1') + back), '', '']);
+      expect(alone.played).toBe('1 2 1 3 4');
+      expect(alone.warnings).toEqual([]);
+    });
+
+    it('core_09.AC45 a repeat that starts under the second bracket ends it, and one that starts with it is not played wrong in silence', () => {
+      const first = left(open('1')) + right(close('1') + back);
+      const under = bars(['', first, left(open('2')), left(fwd) + right(close('2')), right(back), '']);
+      expect(under.played).toBe('1 2 1 3 4 5 4 5 6');
+      expect(under.warnings).toEqual([]);
+      // the bar would be the second ending and the start of the next repeat at once
+      const withIt = bars(['', first, left(open('2') + fwd) + right(close('2')), right(back), '']);
+      const noStart = bars(['', first, '', right(back), '']);
+      expect([withIt.played, noStart.played]).toEqual(['1 2 3 4 5', '1 2 3 4 3 4 5']);
+      for (const r of [withIt, noStart]) expect(r.warnings).toContain(lost);
+    });
+
+    it('core_09.AC45 leaves out only the repeat whose endings it cannot play, and says so', () => {
+      const plain = [right(back), ''];
+      const third = [left(open('1, 2')) + right(close('1, 2') + back), left(open('3')) + right(close('3')), ''];
+      const thrice = [left(open('1')) + right(close('1') + back), left(open('2')) + right(close('2') + back), left(open('3')) + right(close('3')), ''];
+      const firstLost = [right(close('') + back), left(open('2')) + right(close('2')), ''];
+      const nothingAfter = [left(open('1')) + right(close('1') + back)];
+      for (const odd of [third, thrice, firstLost, nothingAfter]) {
+        const r = bars([...plain, ...odd]);
+        expect(r.chart.repeats).toEqual([{ startBar: 0, endBar: 0 }]);
+        expect(r.warnings).toContain(lost);
+      }
+    });
   });
 
   it('says so when the signs of a score lead nowhere (a D.S. with no segno) or it repeats more than twice, which the piece does not keep', () => {

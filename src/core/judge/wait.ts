@@ -108,7 +108,7 @@ export class WaitMode implements PlayMode {
   private wrongsInStep = 0;
   private lastOnsetMs: number | null = null;
   private lastExpectedMs: number | null = null;
-  /** Where the student may hold on (core_09.AC110). */
+  /** Where the student may hold on (core_09.AC113). */
   private readonly fermatas: readonly FermataHold[];
   /** The tick of the step `lastExpectedMs` belongs to (a swing piece measures its even gap from it too). */
   private lastTick: number | null = null;
@@ -260,7 +260,7 @@ export class WaitMode implements PlayMode {
   /** How far the gap from the last played step to a press at `timeMs` for the step at `tick` is from the written one; null with no step to measure from. */
   private intervalError(tick: number, timeMs: number): number | null {
     if (this.lastOnsetMs === null || this.lastExpectedMs === null || this.lastTick === null) return null;
-    // a gap over a fermata is as long as the student holds it (core_09.AC110)
+    // a gap over a fermata is as long as the student holds it (core_09.AC113)
     if (crossesFermata(this.fermatas, this.lastTick, tick)) return null;
     // a swing piece's eighths are right at either place (core_09.AC80): the nearer written gap counts
     const playedMs = timeMs - this.lastOnsetMs;

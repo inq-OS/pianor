@@ -1,3 +1,5 @@
+import type { Articulation } from '../../../core/chart/articulations';
+import type { Hairpin } from '../../../core/chart/directions';
 import type { Dynamic } from '../../../core/chart/dynamics';
 import { ITEM_INK, ITEM_SIGNS, ITEM_SIZE, itemPicture, signOnly, type ItemSign } from '../pixel/itemArt';
 import type { LengthId } from '../pixel/lengthArt';
@@ -101,16 +103,41 @@ function repeat(end: boolean, dx = 0): Parts {
   return [rect(x(16, 5), 4, 5, 32, INK), rect(x(24, 2), 4, 2, 32, INK), ellipse(x(31), 15, 2.4, 2.4, { fill: INK }), ellipse(x(31), 25, 2.4, 2.4, { fill: INK })];
 }
 
+/** A wedge from x0 to x1 round the line y, `open` high at its wide end. */
+function wedge(kind: Hairpin, x0: number, x1: number, y: number, open: number): SharpPart {
+  const [tip, wide] = kind === 'crescendo' ? [x0, x1] : [x1, x0];
+  return line([pt(wide, y - open / 2), pt(tip, y), pt(wide, y + open / 2)], 3, INK);
+}
+
+/** A mark of how a note is played, over a note head at (28, 30). */
+function articulation(kind: Articulation): Parts {
+  switch (kind) {
+    case 'staccato': return [ellipse(28, 14, 3, 3, { fill: INK })];
+    case 'tenuto': return [rect(18, 12.5, 20, 3, INK)];
+    case 'accent': return [line([pt(18, 7), pt(38, 13), pt(18, 19)], 3.2, INK)];
+    case 'marcato': return [line([pt(20, 20), pt(28, 5), pt(36, 20)], 3.6, INK)];
+    case 'staccatissimo': return [{ kind: 'polygon', points: [pt(23.5, 6), pt(32.5, 6), pt(28, 20)], fill: INK }];
+    case 'fermata': return [line(along(28, 18, 11, 11, Math.PI, 2 * Math.PI), 3.2, INK), ellipse(28, 16, 2.6, 2.6, { fill: INK })];
+  }
+}
+
 function sign(name: ItemSign): Parts {
   if (name.startsWith('note.')) return note(name.slice(5) as LengthId);
   if (name.startsWith('rest.')) return rest(name.slice(5) as LengthId);
   if (name.startsWith('dynamic.')) return dynamic(name.slice(8) as Dynamic);
+  if (name.startsWith('wedge.')) return [wedge(name.slice(6) as Hairpin, 8, 48, 20, 16)];
+  if (name.startsWith('mark.')) return [head(28, 30, 7.2, 5), ...articulation(name.slice(5) as Articulation)];
+  // an accent and a dot at the accidental's side
+  if (name.startsWith('marked.')) return [...scaleParts(sign(name.slice(7) as ItemSign), 1, pt(28, 20), pt(18, 20)), line([pt(36, 7), pt(48, 12), pt(36, 17)], 3, INK), ellipse(42, 28, 3, 3, { fill: INK })];
   switch (name) {
     case 'sharp': return staffSign('sharp', 28, 20, 12);
     case 'flat': return staffSign('flat', 26, 25, 14);
     case 'natural': return staffSign('natural', 28, 20, 11);
     case 'tie': return tie(false);
     case 'tieTo': return tie(true);
+    case 'curves': return [...tie(false), ellipse(28, 23, 3.4, 3, { stroke: INK, width: 2.6 }), ellipse(28, 31, 4.1, 3.6, { stroke: INK, width: 2.6 })];
+    case 'loudness': return [text('f', 28, 2, 14, INK, 'center', true), wedge('crescendo', 12, 44, 29, 11)];
+    case 'barMarks': return [wedge('crescendo', 10, 46, 9, 11), head(18, 24, 5.6, 4), dot(18, 34), head(38, 24, 5.6, 4), dot(38, 34)];
     case 'tieOff': return [...tie(false), line([pt(14, 36), pt(42, 6)], 3.6, INK)];
     case 'repeatStart': return repeat(false);
     case 'repeatEnd': return repeat(true);

@@ -47,7 +47,7 @@ describe('BandPlayer (ft_1_81 rule 16)', () => {
     expect(tune.ons).toEqual([]);
   });
 
-  it('core_09.AC110 waits at a fermata until the student plays on, and goes on with that note', () => {
+  it('core_09.AC113 waits at a fermata until the student plays on, and goes on with that note', () => {
     const timers = new FakeTimers(), bass = new Recorder(), held = { ...chartFromAbc('C D E !fermata!F | G4 |]'), tempoMap: chart.tempoMap };
     const transport = new Transport(held, { countInBars: 0 }), mode = new TempoMode(held, transport);
     transport.start(0);

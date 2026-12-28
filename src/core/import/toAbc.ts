@@ -141,7 +141,7 @@ interface Frame {
   /** The bar numbers as the score prints them: the pick-up is 0. */
   printedOffset: number;
   tracks: Map<EditorHand, Chart['tracks'][number]>;
-  repeats: { startBar: number; endBar: number }[];
+  repeats: NonNullable<Chart['repeats']>;
   /** The signs of the road (core_09.AC91), written in the first hand. */
   roadMap: readonly RoadMark[];
   /** The bars printed as a bar repeat sign and the rests of many bars (core_09.AC93, AC94). */
@@ -259,7 +259,6 @@ function frameOf(chart: Chart, options: ChartAbcOptions, warnings: string[]): Fr
     if (chart.bars[bar]?.startTick !== m.tick) return `the meter changes inside bar ${bar + bars.printedOffset}: the game changes meter at a bar line`;
     if (bar > 0) meterChanges.set(bar, meterText(m));
   }
-  if (chart.repeats?.some((r) => r.endings)) warnings.push('first and second endings are written as bars of the repeat');
   return { meter, fullOf, meterOf, ...bars, tracks, repeats: chart.repeats ?? [], roadMap: chart.roadMap ?? [], barRepeats: repeatedBars(chart), restRuns: drawnRestRuns(chart), keyChanges, meterChanges, ...(options.gaps ? { gaps: [] } : {}), tuplets: chart.tuplets ?? [], rests: chart.rests };
 }
 

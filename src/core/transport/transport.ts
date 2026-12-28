@@ -148,7 +148,7 @@ export class Transport {
   /** A swing piece's written-to-heard tick map (ft_1_58 rule 5, core_09.AC80); null when it is played even. */
   private readonly swing: ReturnType<typeof swingMaps>;
 
-  /** Where the beat stops for a fermata (core_09.AC110), and how long (ms at the chart's tempo): as written, then as the student held it. */
+  /** Where the beat stops for a fermata (core_09.AC113), and how long (ms at the chart's tempo): as written, then as the student held it. */
   private readonly holds: { readonly tick: number; ms: number; readonly writtenMs: number; over: boolean; waits: boolean }[];
 
   constructor(private readonly chart: Chart, options: TransportOptions = {}) {
@@ -453,7 +453,7 @@ export class Transport {
   /**
    * The clicks where the music's own tempo changes (core_09.AC89): every pulse of the piece lasts as long as its ticks do, so a
    * click falls with the note on it also where a tempo starts between two pulses. The pulse a fermata stands in lasts as long
-   * as it was held (core_09.AC110).
+   * as it was held (core_09.AC113).
    */
   private clickTempos(changes: readonly ClickChange[]): ClickTempo[] {
     const { tempoMap, ppq, bars } = this.chart;

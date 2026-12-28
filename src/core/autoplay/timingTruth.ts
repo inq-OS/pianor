@@ -27,7 +27,7 @@ export const EXACT_PLAYS: readonly ExactPlay[] = [0, -30, 30, -100, 100, -170, 1
  *   short, and one held past it is full.
  * - in a swing piece (core_09.AC80) a press is off by its distance to the nearer of the note's swung and even places (none
  *   between them), scored against its window's side from that place, and its value is the shorter of its swung and even lengths.
- * - after a fermata (core_09.AC110) the clock goes on from the player's press, but no sooner than the fermata's written end: who
+ * - after a fermata (core_09.AC113) the clock goes on from the player's press, but no sooner than the fermata's written end: who
  *   plays on late is on time from there, however late, and who plays on early is early still.
  * The window edges are worked out here from the chart, apart from the judge, so a judge that cuts a window wrong shows.
  * `judge` swaps the rules, for this check's own test.
@@ -106,7 +106,7 @@ function contextOf(chart: Chart) {
     const under = [...others].filter((m) => m < note.midi).length, over = [...others].filter((m) => m > note.midi).length;
     return errorMs > 0 ? Math.max(0, errorMs - under * ROLL_ALLOWANCE_MS) : Math.min(0, errorMs + over * ROLL_ALLOWANCE_MS);
   };
-  // the steps a fermata is held before (core_09.AC110)
+  // the steps a fermata is held before (core_09.AC113)
   const holds = fermataHolds(chart);
   const heldFor = steps.map((step, s) => s > 0 && holds.some((h) => h.tick > steps[s - 1]!.tick && h.tick <= step.tick));
   return { chart, steps, msOf, evenMs, endTick, windows, optional, side, rollFree, heldFor };

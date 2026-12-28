@@ -4,10 +4,13 @@ import { arcInto } from '../editor/arcs';
 import { toChart } from '../editor/chart';
 import { autoFingers } from '../editor/fingers';
 import { graceFromPlace } from '../editor/graces';
+import { toggleMark } from '../editor/marks';
+import { octaveInto } from '../editor/octaves';
+import { wedgeInto } from '../editor/wedges';
 import { tieAll } from '../editor/ties';
 import { emptyPiece, type Edit, type EditorNote, type EditorPiece, type NoteRef } from '../editor/model';
 import { editorStaff } from '../editor/staff';
-import { addedMarks, curvePoints, NO_MARKS, pendingArc, slurPoints, tiePoints } from './preview';
+import { addedMarks, curvePoints, NO_MARKS, pendingArc, replacedMarks, slurPoints, tiePoints } from './preview';
 
 const n = (bar: number, start: number, step: EditorNote['step']): EditorNote => ({ hand: 'RH', bar, start, length: 'quarter', step, octave: 4, alter: 0 });
 /** Right hand: C C E G in bar 0. */
@@ -44,6 +47,51 @@ describe('the preview of a pick (d286)', () => {
     const tied = made(arcInto(piece, at(0, 'C'), at(480, 'C')));
     expect(addedMarks(layoutOf(tied), layoutOf(piece))).toEqual(NO_MARKS);
     expect(addedMarks(layoutOf(piece), layoutOf(piece))).toEqual(NO_MARKS);
+  });
+
+  it('core_09.AC110 an octave line shows itself on its staff as it stands now, and no curve beside it as new', () => {
+    const slurred = made(arcInto(piece, at(0, 'C'), at(1440, 'G')));
+    const before = layoutOf(slurred), marks = addedMarks(before, layoutOf(made(octaveInto(slurred, at(0, 'C'), at(1440, 'G'), '8va'))));
+    expect(marks).toEqual({ ...NO_MARKS, octaves: [expect.objectContaining({ system: 0, number: '8' })] });
+    const line = marks.octaves[0]!, staff = before.systems[0]!.staves[0]!;
+    expect(line.y).toBeLessThan(staff.topLineY);
+    expect(line.hook).toBeGreaterThan(line.y);
+  });
+
+  it('core_09.AC111 core_09.AC112 a wedge or a mark shows itself alone, at its height over the staff as it stands, also when it is taken away', () => {
+    const slurred = made(arcInto(piece, at(0, 'C'), at(1440, 'G')));
+    const plain = layoutOf(slurred), top = plain.systems[0]!.staves[0]!.topLineY;
+    const wedged = layoutOf(made(wedgeInto(slurred, at(0, 'C'), at(960, 'E'), 'crescendo')));
+    const wedge = addedMarks(plain, wedged);
+    expect(wedge).toEqual({ ...NO_MARKS, hairpins: [expect.objectContaining({ system: 0, kind: 'crescendo' })] });
+    expect(wedge.hairpins[0]!.y - top).toBeCloseTo(wedged.hairpins![0]!.y - wedged.systems[0]!.staves[0]!.topLineY);
+    const dotted = layoutOf(made(toggleMark(slurred, at(960, 'E'), 'staccato')));
+    expect(addedMarks(plain, dotted)).toEqual({ ...NO_MARKS, articulations: [expect.objectContaining({ note: 2, kind: 'staccato' })] });
+    // the mark that gives way, as it stands now
+    const accented = made(toggleMark(slurred, at(960, 'E'), 'accent'));
+    expect(replacedMarks(layoutOf(accented), layoutOf(made(toggleMark(accented, at(960, 'E'), 'marcato'))))).toEqual({ ...NO_MARKS, articulations: layoutOf(accented).articulations });
+    expect(replacedMarks(plain, wedged)).toEqual(NO_MARKS);
+    // taken away: drawn where the staff has it now
+    expect(addedMarks(plain, wedged, wedged).hairpins).toEqual(wedged.hairpins);
+    expect(addedMarks(plain, dotted, dotted).articulations).toEqual(dotted.articulations);
+  });
+
+  it('core_09.AC111 core_09.AC112 a grace note shows beside a mark, a wedge and an octave line that move aside for it', () => {
+    for (const edit of [toggleMark(piece, at(1440, 'G'), 'staccato'), wedgeInto(piece, at(960, 'E'), at(1440, 'G'), 'crescendo'), octaveInto(piece, at(0, 'C'), at(480, 'C'), '8va')]) {
+      const before = made(edit);
+      expect(addedMarks(layoutOf(before), layoutOf(made(graceFromPlace(before, at(960, 'E'), 'D', 4)))).graces).toHaveLength(1);
+    }
+  });
+
+  it('core_09.AC112 a note\'s name goes under the dot or the accent at its head, never over it, and the other names stay', () => {
+    const plain = layoutOf(piece);
+    for (const kind of ['staccato', 'accent'] as const) {
+      const marked = layoutOf(made(toggleMark(piece, at(960, 'E'), kind))), mark = marked.articulations![0]!;
+      expect(mark.below).toBe(true);
+      const name = (l: typeof plain, i: number) => l.notes.find((h) => h.index === i)!.labelY;
+      expect(name(marked, 2) - 0.55 * marked.staffSpace).toBeGreaterThan(mark.y + mark.height / 2);
+      expect(name(marked, 3)).toBe(name(plain, 3));
+    }
   });
 
   it('ft_1_02d.AC26 a pre-note pick shows the small head before its note at the pointed place', () => {
