@@ -28,9 +28,10 @@
   ],
   "tags": [
     "czerny-op821",
-    "open-file"
+    "open-file",
+    "print-checked"
   ],
-  "source": "Carl Czerny, 160 kurze Übungen Op. 821, No. 10; an open score file from the PDMX dataset (QmSqoPiQaeUegVC4PYWSfP7Ru6tCLoc64zdDZyTb6pfqNi.mxl), read by the game's reader and not checked against a print",
+  "source": "Carl Czerny, 160 kurze Übungen Op. 821, No. 10; an open score file from the PDMX dataset (QmSqoPiQaeUegVC4PYWSfP7Ru6tCLoc64zdDZyTb6pfqNi.mxl), read by the game's reader; compared bar by bar with the Peters edition of 1920 (IMSLP 242438), and put right where the print differs",
   "license": "CC0-1.0",
   "generator": {
     "kind": "import",
@@ -39,7 +40,8 @@
       "number": 10,
       "part": 1,
       "format": "musicxml",
-      "file": "QmSqoPiQaeUegVC4PYWSfP7Ru6tCLoc64zdDZyTb6pfqNi.mxl"
+      "file": "QmSqoPiQaeUegVC4PYWSfP7Ru6tCLoc64zdDZyTb6pfqNi.mxl",
+      "tempoWord": "Allegro"
     }
   }
 }

@@ -22,7 +22,8 @@ const BOOKS: { book: string; title: string; numbers: number; missing?: number[];
 { book: 'turk-handstuecke-1', title: 'Türk, Handstücke I', numbers: 15, minor: [2, 9, 14] }, { book: 'turk-handstuecke-2', title: 'Türk, Handstücke II', numbers: 15, minor: [6, 15] },
 { book: 'duvernoy-op176', title: 'Duvernoy Op. 176', numbers: 25, missing: [12, 14, 17, 20, 21, 22, 23, 24, 25], minor: [18] },
 { book: 'schumann-op68', title: 'Schumann Op. 68', numbers: 43, missing: [9, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 36, 37, 38, 39, 40, 41, 42, 43], minor: [6, 8, 11, 12, 16, 19] },
-{ book: 'lemoine-op37', title: 'Lemoine Op. 37', numbers: 50, missing: [3, 8, 9, 10, 11, 13, 20, 23, 24, 31, 37, 41, 46, 47, 48], minor: [18, 22, 34, 38, 43] }];
+{ book: 'lemoine-op37', title: 'Lemoine Op. 37', numbers: 50, missing: [3, 8, 9, 10, 11, 13, 20, 23, 24, 31, 37, 41, 46, 47, 48], minor: [18, 22, 34, 38, 43] },
+{ book: 'czerny-op821', title: 'Czerny Op. 821', numbers: 160, missing: Array.from({ length: 141 }, (_, i) => i + 20), minor: [] }];
 
 /** The quarter-note tempo of a printed tempo word (core_08 rule 19), and the one of a number with no word. */
 const WORD_TEMPOS: Readonly<Record<string, number>> = {
@@ -106,6 +107,12 @@ describe('the grace notes beside the print (core_08.AC44)', () => {
     [14, 16, 'E5 F#5'], [14, 17, 'E5 F#5'], [14, 20, 'E5 F#5'], [14, 21, 'E5 F#5'], [14, 23, 'B4 C5'], [14, 24, 'A4 B4'], [14, 27, 'B4 C5'], [14, 28, 'A4 B4'],
   ])('core_08.AC44 has the grace notes of Burgmüller Op. 100 No. %i bar %i as printed', (number, bar, printed) => {
     expect(gracesOf('burgmuller-op100', number, bar)).toBe(printed);
+  });
+
+  it.each([
+    [5, 6, 'C6 D6 A5 Bb5'], [5, 7, 'F5 G5 D5 E5 C5'], [13, 5, 'F5 Bb5'],
+  ])('core_08.AC44 has the grace notes of Czerny Op. 821 No. %i bar %i as printed', (number, bar, printed) => {
+    expect(gracesOf('czerny-op821', number, bar)).toBe(printed);
   });
 
   it('core_08.AC44 has the meter of Duvernoy Op. 176 No. 15, the length of No. 4 and the Fine of No. 8 as printed', () => {
