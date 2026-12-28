@@ -7,7 +7,7 @@
 "ppq": 480,
 "tempoMap": [{"tick":0,"bpm":100}],
 "meterMap": [{"tick":0,"num":6,"den":8}],
-"keyMap": [{"tick":0,"fifths":3,"mode":"major"}],
+"keyMap": [{"tick":0,"fifths":3,"mode":"minor"}],
 "tracks": [
   {"id":"rh","role":"play","hand":"RH","clef":"treble"},
   {"id":"lh","role":"play","hand":"LH","clef":"bass"}

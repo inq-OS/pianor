@@ -89,7 +89,7 @@ Slice A (built):
 - **core_08.AC41** The stars of a graded piece follow its score joined with the boards' grades, each by how little it strays, a board with too few pieces not at all; a confirmed number stands over it; a piece nobody graded, a player's own included, keeps the points of its notes; the places kept are those of today's grades and score.
 - **core_08.AC42** A player's plays join as one more source with no change: only days that played nearly all of a piece as written count, a first few weeks spoil nothing, more plays bring the pieces nobody graded nearer to how hard they were, and what comes of them stays on that machine.
 - **core_08.AC43** A wide chord struck again on the same keys, written the same, is no hand shift, over a bar line too; the same chord on other keys is one.
-- **core_08.AC44** Every number of Czerny Op. 599 and Gurlitt Op. 82 is marked as compared with its print and stands at the tempo of its printed word, and each bar that comparison mended reads as the print has it (`tools/corpus/printCheck.test.ts`).
+- **core_08.AC44** Every number of Czerny Op. 599 and Gurlitt Op. 82 is marked as compared with its print and stands at the tempo of its printed word (or as near to it as 16 notes a second in one hand allow, rule 19), each number in minor is named so, and each bar whose notes or finger numbers that comparison mended reads as the print has it (`tools/corpus/printCheck.test.ts`).
 
 ## References
 
