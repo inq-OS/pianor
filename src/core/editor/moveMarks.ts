@@ -8,10 +8,11 @@ import { refKey, refOf, withMarks, withSlurs, type EditorHand, type EditorNote, 
 import { onsetTick, slurProblem } from './slurRules';
 import { tieTargetOf } from './ties';
 
-/** A move: the notes that move (`refKey`s) and what each becomes. */
+/** A move: the notes that move (`refKey`s), and the first and the last note each is written as after it. */
 export interface Move {
   held: ReadonlySet<string>;
-  change: (note: EditorNote) => EditorNote;
+  first: (note: EditorNote) => EditorNote;
+  last: (note: EditorNote) => EditorNote;
 }
 type Refused = { ok: false; reason: Refusal; at: NoteRef[] };
 type Line = Pick<HandLine, 'hand' | 'from' | 'to'>;
@@ -27,16 +28,18 @@ export interface MovedLines {
 export function movedLines(piece: EditorPiece, move: Move): MovedLines {
   const of = <L extends Line>(lines: readonly L[] | undefined): MovedLine<L>[] => (lines ?? []).flatMap((was) => {
     const onsets = onsetsBetween(piece, was.hand, ...lineSpan(piece, was));
-    const to = (at: SlurOnset): { hand: EditorHand; at: SlurOnset } | null => {
+    const to = (at: SlurOnset, end: 'first' | 'last'): { hand: EditorHand; at: SlurOnset } | null => {
       const chord = piece.notes.filter((n) => n.hand === was.hand && n.bar === at.bar && n.start === at.start);
       if (chord.length === 0 || !chord.every((n) => move.held.has(refKey(n)))) return null;
-      const { hand, bar, start } = move.change(chord[0]!);
+      const { hand, bar, start } = move[end](chord[0]!);
       return { hand, at: { bar, start } };
     };
-    const whole = onsets.length > 0 && onsets.every((o) => to(o));
-    const ends = [to(was.from), to(was.to)].map((end) => (end && (whole || end.hand === was.hand) ? end : null));
+    const whole = onsets.length > 0 && onsets.every((o) => to(o, 'first'));
+    const ends = [to(was.from, 'first'), to(was.to, 'last')].map((end) => (end && (whole || end.hand === was.hand) ? end : null));
     if (!ends[0] && !ends[1]) return [];
     const now = { ...was, hand: whole ? ends[0]!.hand : was.hand, from: ends[0]?.at ?? was.from, to: ends[1]?.at ?? was.to };
+    // one that starts and ends where it did is left as it is
+    if (now.hand === was.hand && lineSpan(piece, now).every((tick, i) => tick === lineSpan(piece, was)[i])) return [];
     return [{ was, now, over: new Set(onsets.map((o) => o.tick)) }];
   });
   return { slurs: of(piece.slurs), octaves: of(piece.octaves), wedges: of(piece.wedges) };
@@ -58,7 +61,11 @@ export function putLines(before: EditorPiece, after: EditorPiece, moved: Readonl
     const [from, to] = lineSpan(piece, line);
     return piece.notes.filter((n) => n.hand === line.hand && onsetTick(piece, n) >= from && onsetTick(piece, n) <= to).map(refOf);
   };
-  const covers = ({ now, over }: MovedLine<Line>) => under(after, now).some((n) => !moved.has(refKey(n)) && !(over.has(onsetTick(after, n))));
+  // a note that stays is under the line as before: none comes under it, none is left out
+  const covers = ({ was, now, over }: MovedLine<Line>) => {
+    const held = new Set(under(after, now).map(refKey));
+    return under(after, now).some((n) => !moved.has(refKey(n)) && !over.has(onsetTick(after, n))) || under(after, was).some((n) => !moved.has(refKey(n)) && !held.has(refKey(n)));
+  };
   const refuse = (reason: Refusal, was: Line): Refused => ({ ok: false, reason, at: under(before, was) });
   let next = after;
   for (const line of lines.slurs) {
@@ -94,7 +101,7 @@ export function settledChords(before: EditorPiece, after: EditorPiece, moved: Re
   for (const n of before.notes) {
     if (!n.dynamic || !move.held.has(refKey(n)) || !staying.has(place(n))) continue;
     left.set(place(n), n.dynamic);
-    gives.add(refKey(move.change(n)));
+    gives.add(refKey(move.first(n)));
   }
   const residents = new Map<string, EditorNote[]>();
   for (const n of after.notes) if (!moved.has(refKey(n))) residents.set(place(n), [...(residents.get(place(n)) ?? []), n]);
@@ -116,15 +123,15 @@ export function settledChords(before: EditorPiece, after: EditorPiece, moved: Re
   return { ...after, notes };
 }
 
-/** The ties after a move: one whose two notes still follow each other stays, any other goes, and none begins, so no note is held on by surprise. */
-export function settledTies(before: EditorPiece, after: EditorPiece, move: Move): EditorPiece {
-  const now = (n: EditorNote) => refKey(move.held.has(refKey(n)) ? move.change(n) : n);
+/** The ties after a move: one whose two notes still follow each other stays, any other goes, and none begins, so no note is held on by surprise. `own` are the notes tied to the next part of the same note. */
+export function settledTies(before: EditorPiece, after: EditorPiece, move: Move, own: ReadonlySet<string>): EditorPiece {
+  const now = (n: EditorNote, end: 'first' | 'last') => refKey(move.held.has(refKey(n)) ? move[end](n) : n);
   const wanted = new Map(before.notes.filter((n) => n.tieNext).map((n) => {
     const target = tieTargetOf(before, n);
-    return [now(n), target ? now(target) : null];
+    return [now(n, 'last'), target ? now(target, 'first') : null];
   }));
   return { ...after, notes: after.notes.map((n) => {
-    if (!n.tieNext) return n;
+    if (!n.tieNext || own.has(refKey(n))) return n;
     const next = tieTargetOf(after, n);
     if ((next ? refKey(next) : null) === wanted.get(refKey(n))) return n;
     const free = { ...n };

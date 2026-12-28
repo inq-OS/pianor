@@ -1,4 +1,5 @@
 import { type Chart, heardMs } from '../chart';
+import { PRESS_RULES } from '../judge/pressRules';
 import { buildSteps, DEFAULT_FOLLOW_RULES, TempoMode, WaitMode, type JudgeEvent, type NoteEvent, type NoteJudged, type NoteMissed, type PlayMode } from '../judge';
 import { mulberry32 } from '../random';
 import { Transport } from '../transport';
@@ -39,7 +40,7 @@ export function humanKeys(chart: Chart, way: HumanWay, random: () => number): No
   const handOf = new Map(chart.tracks.map((t) => [t.id, t.hand]));
   const steps = buildSteps(chart);
   const ms = (tick: number) => heardMs(chart, tick);
-  const presses: { midi: number; on: number; off: number }[] = [];
+  const presses: { midi: number; on: number; off: number; next?: number }[] = [];
   steps.forEach((step, s) => {
     const at = ms(step.tick);
     const gap = Math.min(s > 0 ? at - ms(steps[s - 1]!.tick) : Infinity, s + 1 < steps.length ? ms(steps[s + 1]!.tick) - at : Infinity);
@@ -54,7 +55,10 @@ export function humanKeys(chart: Chart, way: HumanWay, random: () => number): No
   // a key goes up before it is pressed again
   presses.forEach((p, i) => {
     const again = presses.slice(i + 1).find((q) => q.midi === p.midi);
-    if (again) p.off = Math.min(p.off, again.on - 5);
+    if (again) {
+      p.off = Math.min(p.off, again.on - 5);
+      p.next = again.on;
+    }
   });
   const events: NoteEvent[] = [];
   const key = (kind: 'on' | 'off', midi: number, timeMs: number): NoteEvent => ({ kind, midi, velocity: kind === 'on' ? 80 : 0, timeMs, source: 'human' });
@@ -62,7 +66,8 @@ export function humanKeys(chart: Chart, way: HumanWay, random: () => number): No
     events.push(key('on', p.midi, p.on));
     if (random() < way.doubleShare) {
       const d = 3 + random() * 17;
-      if (p.on + d + 2 < p.off) events.push(key('off', p.midi, p.on + d - 1), key('on', p.midi, p.on + d));
+      // a bounce this near to the key's next note is one nothing could tell from that note
+      if (p.on + d + 2 < p.off && p.on + d + PRESS_RULES.bounceMs <= (p.next ?? Infinity)) events.push(key('off', p.midi, p.on + d - 1), key('on', p.midi, p.on + d));
     }
     events.push(key('off', p.midi, p.off));
   }

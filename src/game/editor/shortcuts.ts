@@ -45,6 +45,9 @@ export const EDITOR_KEYS = {
   chord: key('KeyC', 'C'),
   // what is picked: to the other hand, an eighth or (Shift) a beat earlier or later (ft_1_02g.AC7, AC8)
   otherHand: key('KeyX', 'X'),
+  // the rest of a hand picked, and the signs of the key on what is picked (ft_1_02g.AC12, AC13)
+  pickRest: key('End', '⇧End', false, true),
+  inKey: key('KeyJ', 'J'),
   // Q and W: side by side on every keyboard, where the brackets are other letters on many
   earlier: key('KeyQ', 'Q'),
   later: key('KeyW', 'W'),
@@ -101,7 +104,7 @@ export function vimWordOf(word: string): EditorKeyName | null {
  */
 const VIM_LABELS: Readonly<Record<string, string>> = {
   P: ':pl', Y: ':try', I: ':time', R: ':re', A: '~', D: ':dyn', K: ':rep', U: ':tap', G: ':ph', ',': ':pb', '.': ':pn', B: ':fix', V: 'p',
-  X: ':hand', Q: ':earlier', W: ':later', '⇧Q': ':beatEarlier', '⇧W': ':beatLater',
+  '⇧End': ':pickRest', J: ':inKey', X: ':hand', Q: ':earlier', W: ':later', '⇧Q': ':beatEarlier', '⇧W': ':beatLater',
 };
 
 export function vimLabelOf(label: string): string {

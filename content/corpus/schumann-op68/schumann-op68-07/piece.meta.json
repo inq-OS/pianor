@@ -51,10 +51,10 @@
       ]
     },
     {
-      "name": "Bars 25-29",
+      "name": "Bars 25-28",
       "bars": [
         25,
-        29
+        28
       ]
     }
   ],
@@ -63,9 +63,10 @@
   ],
   "tags": [
     "schumann-op68",
-    "open-file"
+    "open-file",
+    "print-checked"
   ],
-  "source": "Robert Schumann, Album für die Jugend Op. 68, No. 7; an open score file from the PDMX dataset (QmT6BtJwE9qzQ7wb4w9cEk4f988aQzDYxzCDWHyPDbw3MG.mxl), read by the game's reader and not checked against a print",
+  "source": "Robert Schumann, Album für die Jugend Op. 68, No. 7; an open score file from the PDMX dataset (QmT6BtJwE9qzQ7wb4w9cEk4f988aQzDYxzCDWHyPDbw3MG.mxl), read by the game's reader; compared bar by bar with the first edition (Schuberth, IMSLP 300406), and put right where the print differs",
   "license": "CC0-1.0",
   "generator": {
     "kind": "import",
@@ -75,7 +76,8 @@
       "part": 1,
       "format": "musicxml",
       "file": "QmT6BtJwE9qzQ7wb4w9cEk4f988aQzDYxzCDWHyPDbw3MG.mxl",
-      "repeats": "1-8,9-29"
+      "repeats": "0-8,8-28",
+      "tempoWord": "Frisch und fröhlich"
     }
   }
 }
