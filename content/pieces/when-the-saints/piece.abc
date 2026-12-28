@@ -1,0 +1,15 @@
+X:363
+T:When the Saints Go Marching In
+M:4/4
+L:1/4
+Q:1/4=126
+K:C
+% A street band: the tune waits on a long note, and the left hand marches on under it.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!mf!!1!C!3!E!4!F | !5!G4- | G!1!C!3!E!4!F | !5!G4- | G!1!C!3!E!4!F | !5!G2 !3!E2 | !1!C2 !3!E2 | !2!D4- | D2 !3!E!2!D |
+!f!!1!C3 C | !3!E2 !5!G2 | G!4!F3- | F2 !3!E!4!F | !5!G2 !3!E2 | !1!C2 !2!D2 | !1!C4- | C |]
+V:LH
+z3 | !5!C,!3!E,!1!G,!3!E, | C,2 z2 | !5!C,!3!E,!1!G,!3!E, | C,2 z2 | !5!C,!3!E,!1!G,!3!E, | !5!C,2 !3!E,2 | !4!D,!2!F,!1!A,!2!F, | !1!G,2 z2 |
+!5!C,!3!E,!1!G,!3!E, | !5!C,2 !1!_B,2 | !2!A,!4!F,!2!A,!1!C | !5!F,2 z2 | !2!G,2 !4!E,2 | !5!D,2 !2!G,2 | !5!C,!3!E,!1!G,!3!E, | C, |]

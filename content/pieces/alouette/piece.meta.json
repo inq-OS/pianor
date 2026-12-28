@@ -1,0 +1,52 @@
+{
+  "id": "alouette",
+  "title": "Alouette",
+  "titles": {
+    "et": "Lõoke"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The lark",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Call and answer",
+      "bars": [
+        5,
+        9
+      ]
+    },
+    {
+      "name": "The lark again",
+      "bars": [
+        10,
+        13
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "g-major",
+    "eighths",
+    "dotted-quarter",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "French Canadian song, printed in 1879, public domain; the notes from the example in the English Wikipedia, the shouted answer moved to the left hand; the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

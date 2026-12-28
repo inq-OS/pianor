@@ -1,0 +1,61 @@
+{
+  "id": "ye-banks-and-braes",
+  "title": "Ye Banks and Braes",
+  "titles": {
+    "et": "Doon jõe kaldad"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "By the river",
+      "bars": [
+        0,
+        8
+      ]
+    },
+    {
+      "name": "By the river again",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "The birds sing",
+      "bars": [
+        17,
+        24
+      ]
+    },
+    {
+      "name": "Home",
+      "bars": [
+        25,
+        32
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "c-major",
+    "three-beats",
+    "eighths",
+    "pick-up",
+    "broken-chords",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Scottish air of the 1780s (The Caledonian Hunt's Delight), sung to the words of Robert Burns (1759-1796), public domain; the notes from the Nottingham Music Database; the key, the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

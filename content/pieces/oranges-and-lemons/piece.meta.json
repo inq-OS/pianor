@@ -1,0 +1,60 @@
+{
+  "id": "oranges-and-lemons",
+  "title": "Oranges and Lemons",
+  "titles": {
+    "et": "Apelsinid ja sidrunid"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Big bells",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Small bells",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "When will you pay me?",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "All the bells",
+      "bars": [
+        17,
+        24
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "c-major",
+    "three-beats",
+    "eighths",
+    "broken-chords",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "English singing game, 18th century, as printed in 1877, public domain; the notes from the example in the English Wikipedia, the first eight bars not played again before the last eight; the key, the left hand (its low bells partly after that example), the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}
