@@ -126,7 +126,7 @@ export class PiecesScene extends PixelScene {
     const { pieces, songs } = contextOf(this);
     // a song's pieces are not filed on their own: the song is, by its title
     const inSongs = songs.pieceIds();
-    const filed: Filed[] = pieces.list().filter((piece) => !inSongs.has(piece.chart.id)).map((piece) => ({ id: piece.chart.id, title: pieceTitle(piece.chart) }));
+    const filed: Filed[] = pieces.all().filter((piece) => !inSongs.has(piece.chart.id)).map((piece) => ({ id: piece.chart.id, title: pieceTitle(piece.chart) }));
     return libraryDrawers([...filed, ...songs.list().map((song): Filed => ({ id: songChartId(song.id), title: pieceTitle(song), song: true }))]);
   }
 

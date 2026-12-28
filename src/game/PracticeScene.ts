@@ -2811,6 +2811,13 @@ export class PracticeScene extends PixelScene {
       goBackFrom(this, this.startData.fromSong);
       return;
     }
+    // a number of an old book has no card to drop its clef onto: learned from the map, the room or a place on Keri it goes back
+    // there, as any piece in hand (ft_1_62 rule 7); from anywhere else to its page
+    const shelved = this.startData.teacher || this.startData.learnFrom || placeOf(this.startData.fromSong) ? undefined : contextOf(this).pieces.shelvedAt(this.fullChart.id);
+    if (shelved && this.startData.learn === true) {
+      startScene(this, 'originalBook', shelved);
+      return;
+    }
     // a song's piece, or the song: back to its page in Kiur's book, where its clef now stands and what comes next is lit (ft_1_36 rule 15)
     const song = this.startData.fromSong;
     if (this.startData.learn === true && typeof song === 'object' && 'songId' in song) {
@@ -2821,7 +2828,7 @@ export class PracticeScene extends PixelScene {
     // the book opens and the clef drops onto the piece's card (ft_1_32.AC22); then on to the character, the place on Keri it was opened in, or the room
     const then = teacher ? teacher.scene : place ? place.place : this.startData.learn === true ? this.startData.learnFrom ?? 'profile' as const : null;
     // a musician's part has no card in the book to drop the clef onto
-    if (this.clefFlight && !teacher?.musician) startScene(this, 'menu', { clefFlight: { ...this.clefFlight, ...(then ? { then } : {}) } });
+    if (this.clefFlight && !teacher?.musician && !contextOf(this).pieces.shelvedAt(this.fullChart.id)) startScene(this, 'menu', { clefFlight: { ...this.clefFlight, ...(then ? { then } : {}) } });
     else if (teacher) this.backToTeacher(teacher);
     else if (place) goBackFrom(this, place);
     else if (this.startData.learn === true) startScene(this, this.startData.learnFrom ?? 'profile', {});

@@ -74,7 +74,7 @@ import { nodeName } from './road/nodeName';
 import { learnBook, takeTurns } from './ui/pixel/standArt';
 import { bookStack } from './ui/pixel/bookStack';
 import { LAST_BOOK } from './OriginalBookScene';
-import { bookOnTop } from './originalBooks';
+import { bookOnTop } from './bookStanding';
 import { tunePile, tunesPicture } from './ui/pixel/tuneSheets';
 import { tunesWait } from '../core/placing';
 import { KIUR_PERCHED } from './ui/pixel/kiur/kiurFrames';
@@ -1775,7 +1775,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
     const visit = this.worldVisit;
     const { profiles, pieces } = contextOf(this);
     if (call.kind === 'deliver') {
-      const learned = tunePieces(pieces.list()).map((p) => p.chart).filter((chart) => pieceLearned(chart, profiles.learnProgressOf(chart.id), profiles.learnSettings)).map((c) => c.id);
+      const learned = tunePieces(pieces.all()).map((p) => p.chart).filter((chart) => pieceLearned(chart, profiles.learnProgressOf(chart.id), profiles.learnSettings)).map((c) => c.id);
       const piece = errandPiece(call.list, learned);
       if (piece === undefined) {
         // AX-3 provisional: with no piece learned yet the list comes with no play

@@ -1,9 +1,9 @@
-import { bookPlace } from '../core/books/place';
+import { bookPlace, type BookPlace } from '../core/books/place';
 import { parseChart, type Chart, type PieceMeta } from '../core/chart';
 import { difficultyOf } from '../core/difficulty';
 import { GENERATOR_KINDS } from '../core/generate/generators';
 import { PARTS, isBandPart, partPieceId } from '../core/band/tune';
-import { offeredPieces, setDrawable, type Piece } from './pieceList';
+import { isStudy, offeredPieces, setDrawable, type Piece } from './pieceList';
 
 /** One compiled piece file as `virtual:pieces` gives it (`tools/vite-pieces.ts`). */
 export interface PieceFile {
@@ -20,6 +20,8 @@ export interface PieceCatalogueSources {
   files: readonly PieceFile[];
   /** The approved numbers of the old teaching books beside the pieces (ft_1_59 rule 7): found, and on their book's pages, never listed. */
   numbers?: readonly PieceFile[];
+  /** The old books that stand open to the student: a study out of one is found there, and no more among the pieces (rule 11). Taking a book off brings its studies back. */
+  shelf?: readonly string[];
   /** Ids of pieces this build left out: still taken, so a piece file cannot claim one. */
   omittedIds: readonly string[];
   /** The hand-written dev sample charts, unparsed; empty in a production build. */
@@ -57,7 +59,8 @@ export class PieceCatalogue {
   private readonly sources: PieceCatalogueSources;
   private samples: Chart[] | null = null;
   private handWritten: Chart[] | null = null;
-  private offered: { own: readonly Piece[]; list: Piece[]; byId: Map<string, Piece>; candidates: Piece[]; drafts?: Piece[] } | null = null;
+  private placed: ReadonlyMap<string, BookPlace> | null = null;
+  private offered: { own: readonly Piece[]; list: Piece[]; byId: Map<string, Piece>; numbers: Piece[]; candidates: Piece[]; drafts?: Piece[] } | null = null;
 
   constructor(sources: PieceCatalogueSources) {
     this.sources = sources;
@@ -81,10 +84,28 @@ export class PieceCatalogue {
     return song && scored(song);
   }
 
-  /** The numbers of the old teaching books that are no pieces of the lists (ft_1_59 rule 7). */
+  /** The numbers of the old books on the shelf that are no pieces of the lists (ft_1_59 rules 7 and 11), each book's in its print's order. A number of another book has no page yet: only `find` knows it. */
   numbers(): Piece[] {
-    const { byId } = this.build();
-    return (this.sources.numbers ?? []).flatMap(({ meta }) => byId.get(meta.id) ?? []);
+    return [...this.build().numbers];
+  }
+
+  /** Every piece that can be reached, the old books' numbers after the others: for what asks of any piece, and where any can be picked. */
+  all(): Piece[] {
+    return [...this.list(), ...this.numbers()];
+  }
+
+  /** The old book and the number a piece is found under and nowhere else; undefined for a piece of the lists. */
+  shelvedAt(chartId: string): { book: string; number: number } | undefined {
+    return this.build().numbers.some((p) => p.chart.id === chartId) ? this.places().get(chartId) : undefined;
+  }
+
+  /** Where the pieces and numbers out of the old books stand in them. */
+  private places(): ReadonlyMap<string, BookPlace> {
+    this.placed ??= new Map([...this.sources.files, ...(this.sources.numbers ?? [])].flatMap(({ meta }) => {
+      const place = bookPlace(meta);
+      return place ? [[meta.id, place] as const] : [];
+    }));
+    return this.placed;
   }
 
   /**
@@ -93,9 +114,9 @@ export class PieceCatalogue {
    */
   bookNumbers(book: string): Map<number, Piece[]> {
     const { byId } = this.build(), found = new Map<number, { piece: Piece; part: number }[]>();
-    for (const { meta } of [...this.sources.files, ...(this.sources.numbers ?? [])]) {
-      const place = bookPlace(meta), piece = byId.get(meta.id);
-      if (piece && place?.book === book) found.set(place.number, [...(found.get(place.number) ?? []), { piece, part: place.part }]);
+    for (const [id, place] of this.places()) {
+      const piece = byId.get(id);
+      if (piece && place.book === book) found.set(place.number, [...(found.get(place.number) ?? []), { piece, part: place.part }]);
     }
     return new Map([...found].sort(([a], [b]) => a - b).map(([number, parts]) => [number, parts.sort((a, b) => a.part - b.part).map(({ piece }) => piece)]));
   }
@@ -152,12 +173,22 @@ export class PieceCatalogue {
     return this.samples;
   }
 
-  private build(): { list: Piece[]; byId: Map<string, Piece>; candidates: Piece[]; drafts?: Piece[] } {
+  /** The shelf's order of the books, then each book's numbers and the parts of one. */
+  private inPrintOrder(a: string, b: string): number {
+    const shelf = this.sources.shelf ?? [], at = this.places().get(a), other = this.places().get(b);
+    if (!at || !other) return a.localeCompare(b);
+    return shelf.indexOf(at.book) - shelf.indexOf(other.book) || at.book.localeCompare(other.book) || at.number - other.number || at.part - other.part;
+  }
+
+  private build(): { list: Piece[]; byId: Map<string, Piece>; numbers: Piece[]; candidates: Piece[]; drafts?: Piece[] } {
     const own = this.sources.ownPieces();
     if (this.offered && samePieces(this.offered.own, own)) return this.offered;
     const { files, showDrafts } = this.sources;
     const approvedHere = this.sources.approved?.() ?? new Set<string>();
-    const parts = new Set(files.filter(({ meta }) => isBandPart(meta)).map(({ meta }) => meta.id)), numbers = this.sources.numbers ?? [], beside = new Set([...parts, ...numbers.map(({ meta }) => meta.id)]), isBeside = (p: Piece) => beside.has(p.chart.id);
+    const parts = new Set(files.filter(({ meta }) => isBandPart(meta)).map(({ meta }) => meta.id)), numbers = this.sources.numbers ?? [], shelf = this.sources.shelf ?? [];
+    // a study of a book on the shelf left the lists for its page; a piece out of it that is no study (a waltz) stands in both
+    const shelved = shelf.length === 0 ? [] : files.filter(({ meta }) => isStudy(meta) && shelf.includes(this.places().get(meta.id)?.book ?? '')).map(({ meta }) => meta.id);
+    const inBooks = new Set([...shelved, ...numbers.map(({ meta }) => meta.id)]), beside = new Set([...parts, ...inBooks]), isBeside = (p: Piece) => beside.has(p.chart.id);
     const compiled: Piece[] = [...files, ...numbers].map(({ meta, chart, difficulty }) => ({
       chart, status: approvedHere.has(meta.id) ? 'approved' : meta.status, level: meta.level, unlockLevel: meta.unlockLevel ?? meta.level, source: meta.source,
       styles: meta.styles, tags: meta.tags, ...(meta.composer === undefined ? {} : { composer: meta.composer }), ...(difficulty === undefined ? {} : { difficulty }),
@@ -166,7 +197,7 @@ export class PieceCatalogue {
       ? this.devSamples().map((chart) => ({ chart, status: 'draft' as const, level: chart.level, unlockLevel: chart.level, source: 'dev sample' }))
       : [];
     const offered = offeredPieces([...compiled, ...samples, ...own.map(scored)], showDrafts), list = offered.filter((p) => !isBeside(p));
-    this.offered = { own, list, byId: new Map(offered.map((p) => [p.chart.id, p])), candidates: compiled.filter((p) => p.status === 'draft' && !isBeside(p)) };
+    this.offered = { own, list, byId: new Map(offered.map((p) => [p.chart.id, p])), numbers: offered.filter((p) => inBooks.has(p.chart.id) && shelf.includes(this.places().get(p.chart.id)?.book ?? '')).sort((a, b) => this.inPrintOrder(a.chart.id, b.chart.id)), candidates: compiled.filter((p) => p.status === 'draft' && !isBeside(p)) };
     return this.offered;
   }
 }

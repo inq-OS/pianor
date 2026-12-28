@@ -152,7 +152,7 @@ export class TeacherPieceScene extends TeacherPage {
     const { pieces } = contextOf(this);
     const first = this.registerTitle(book.left, book.top, t('teacher.pick')) + 2;
     const taken = new Set(curriculum.pieces.map((p) => p.piece));
-    const free = pieces.list().filter((p) => !taken.has(p.chart.id));
+    const free = pieces.all().filter((p) => !taken.has(p.chart.id));
     const fit = registerRows(first, book.bottom, REGISTER.row);
     // the right page has the heading's room too, so both pages hold the same number of lines
     const slice = pageOf(free.length, this.start.page ?? 0, { singlePageMax: 2 * fit.single, perPage: 2 * fit.paged });

@@ -149,7 +149,7 @@ export class TeacherSnippetScene extends PixelScene {
     let first = this.registerTitle(book.left, book.top, t('teacher.snippet.pick')) + 2;
     // said before any work is done: the snippet could not be sent now
     if (this.listOpen) first += this.ruledText(book.left, first, t('teacher.snippet.listOpen', { name: this.playerName }), C.redDark) * REGISTER.row;
-    const all = pieces.list();
+    const all = pieces.all();
     const fit = registerRows(first, book.bottom, REGISTER.row);
     const slice = pageOf(all.length, this.start.page ?? 0, { singlePageMax: 2 * fit.single, perPage: 2 * fit.paged });
     const lines = slice.paged ? fit.paged : fit.single;

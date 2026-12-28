@@ -13,7 +13,8 @@ import { isStringKey, t, type StringKey } from '../core/text/strings';
 import { contextOf } from './context';
 import { drawChoicesSlip } from './menu/ChoicesSlip';
 import { INFO_SIZE } from './menu/BookScene';
-import { ORIGINAL_BOOKS, bookStanding, originalBook, type BookStanding } from './originalBooks';
+import { bookStanding, type BookStanding } from './bookStanding';
+import { ORIGINAL_BOOKS, originalBook } from './originalBooks';
 import type { Piece } from './pieceList';
 import { watchKeyBash } from './practice/bashDoor';
 import { clefSpaceFor, drawMedalClef } from './practice/prizeGlyphs';
@@ -66,7 +67,7 @@ function firstBars(chart: Chart, size: { width: number; height: number }, limits
  * An old teaching book, open (ft_1_59 rules 1, 9 and 10), from the stack by the room's door: first its title page with the
  * chapters, then its numbers in print order, each by its first bars, with its medal, the next one in red with ▶ by the spine.
  * A press on a number opens it, to be learned until it is; its three dots open the worksets and how it was played. Nothing is
- * locked; a number the game has not yet stands pale. Left and Right turn the page, Enter goes to the next number, Up and Down walk the presses, Esc leaves.
+ * locked; a number the game has not yet, or one turned off, stands pale. Left and Right turn the page, Enter goes to the next number, Up and Down walk the presses, Esc leaves.
  */
 export class OriginalBookScene extends PixelScene {
   /** A screen of the application layer (d338): its words, signs and staves sharp on the painted book. */
@@ -236,7 +237,8 @@ export class OriginalBookScene extends PixelScene {
   }
 
   private row(number: number, row: NumberRow): void {
-    const piece = this.standing.held.get(number), next = number === this.standing.next;
+    const held = this.standing.held.get(number), off = held !== undefined && !contextOf(this).profiles.isPieceOn(held.chart.id);
+    const piece = off ? undefined : held, next = number === this.standing.next;
     const figures = this.label(0, row.number.y, String(number), next ? C.gold : piece ? C.white : C.umber);
     figures.setScale(SCALE.number).setX(row.number.right - figures.width * SCALE.number);
     const remark = this.book.remarks.find((r) => r.number === number);
@@ -246,7 +248,7 @@ export class OriginalBookScene extends PixelScene {
     });
     button.attach(figures);
     if (!piece) {
-      if (this.notHere === number) this.line(row.staff.x + 2, row.number.y + 2, t('book.notHere'), row.staff.w - 4, C.umberDark);
+      if (this.notHere === number) this.line(row.staff.x + 2, row.number.y + 2, t(off ? 'book.off' : 'book.notHere'), row.staff.w - 4, C.umberDark);
       return;
     }
     this.numberButtons.set(number, button);
@@ -255,7 +257,7 @@ export class OriginalBookScene extends PixelScene {
       // the book's remark behind an asterisk, as in the print: a press, or the pointer on it, says its one line
       const said = t(remarkKey(this.book.id, remark.id) as StringKey);
       const sign: PixelButton = this.button({ ...rectCentre(row.remark), width: row.remark.w, height: row.remark.h, label: said, tooltip: said, look: 'ink', ownLabel: true, keepCase: true, picture: createBitmap(row.remark.w, row.remark.h), onClick: () => sign.sayName() });
-      sign.attach(this.label(row.remark.x + 3, row.number.y, '*', C.white).setScale(SCALE.number));
+      sign.attach(this.label(row.remarkSign.x, row.remarkSign.y, '*', C.white).setScale(SCALE.number));
       this.remarkButtons.set(number, sign);
     }
     const { profiles, flags } = contextOf(this);
@@ -281,9 +283,12 @@ export class OriginalBookScene extends PixelScene {
     this.staves.push(new StaffView(this, layout, undefined, undefined, { x: this.root.x + (rect.x - BARE.x) * k, y: this.root.y + (rect.y - BARE.y) * k }, [], null));
   }
 
-  /** A number's choices beside its dots, over the page (rule 9): how it was played, and the worksets. A press anywhere else closes them. */
+  /** A number's choices beside its dots, over the page (rule 9): how it was played, the pin and the worksets, as on the piece book's card. A press anywhere else closes them. */
   private slip(piece: Piece, dots: PixelButton): void {
-    const { profiles } = contextOf(this), id = piece.chart.id, { rect } = dots;
+    const { profiles } = contextOf(this), id = piece.chart.id, { rect } = dots, pinned = profiles.pinnedPieceIds.includes(id);
+    const saved = (change: Promise<unknown>): void => void change.then(() => {
+      if (this.scene.isActive()) this.redraw();
+    });
     const layer = (this.slipLayer = this.overlayLayer().setName('choices'));
     const close = this.add.rectangle(0, 0, this.px.width, this.px.height, 0x000000, 0).setOrigin(0, 0).setInteractive();
     close.on('pointerup', () => this.back());
@@ -293,11 +298,10 @@ export class OriginalBookScene extends PixelScene {
     layer.add(this.add.rectangle(row.x, row.y, row.width, row.height).setOrigin(0, 0).setStrokeStyle(0.5, PALETTE[C.gold]));
     const slip = drawChoicesSlip({
       scene: this, root: layer, width: this.px.width, outer: { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }, size: INFO_SIZE,
-      tools: [{ label: t('info.button'), look: { tooltip: t('menu.details'), keepCase: true }, onClick: () => startScene(this, 'results', { chartId: id, tab: 'info', fromSong: this.comeBack(this.slipOf!) }) }],
+      tools: [{ label: t('info.button'), look: { tooltip: t('menu.details'), keepCase: true }, onClick: () => startScene(this, 'results', { chartId: id, tab: 'info', fromSong: this.comeBack(this.slipOf!) }) },
+        { label: t(pinned ? 'book.unpin' : 'book.pin'), look: { icon: TOOL_ICONS.pin, iconOnly: true, inkFilled: true }, active: pinned, onClick: () => saved(profiles.setPiecePinned(id, !pinned)) }],
       inside: (n) => profiles.worksetIds(n).includes(id),
-      toggle: (n: Workset, inside) => void (inside ? profiles.takeOutOfWorkset(n, [id]) : profiles.setInWorkset(n, id, true)).then(() => {
-        if (this.scene.isActive()) this.redraw();
-      }),
+      toggle: (n: Workset, inside) => saved(inside ? profiles.takeOutOfWorkset(n, [id]) : profiles.setInWorkset(n, id, true)),
     });
     this.slipButtons = [...slip.tools, ...slip.sets.values()];
   }

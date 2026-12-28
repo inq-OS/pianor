@@ -25,8 +25,10 @@ const OTHER_ROW = 15;
 export interface NumberRow {
   /** The whole row, but the dots' press: what opens the number. */
   readonly open: Rect;
-  /** The press of the book's remark, the row's whole height; its sign stands at the top. */
+  /** The press of the book's remark, the row's whole height. */
   readonly remark: Rect;
+  /** The top left of the remark's sign: beside the medal, below the figures, which are wide enough to reach it from 10 on. */
+  readonly remarkSign: { readonly x: number; readonly y: number };
   /** Where the number's figures end, and its rows' top. */
   readonly number: { readonly right: number; readonly y: number };
   /** The medal's centre, under the number. */
@@ -53,6 +55,7 @@ export function numberPages(book: Rect): { left: NumberPage; right: NumberPage }
         const dots = { x: end - ROW.dots, y, w: ROW.dots, h };
         return {
           remark: { x: x - 1, y, w: 10, h },
+          remarkSign: { x: x + 2, y: y + 16 },
           open: { x: x + 9, y, w: dots.x - x - 9, h },
           number: { right: x + ROW.number, y: y + 4 },
           medal: { x: x + ROW.number - 4, y: y + 20 },

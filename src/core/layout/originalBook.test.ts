@@ -22,6 +22,10 @@ describe('an old teaching book on the screen (ft_1_59)', () => {
       for (const r of page.rows) {
         expect(apart(r.staff, r.dots)).toBe(true);
         expect(r.number.right).toBeLessThan(r.staff.x);
+        // the remark's sign stands on its press, clear of the figures over it and of the medal beside it
+        expect(r.remarkSign.y).toBeGreaterThanOrEqual(r.number.y + 12);
+        expect(r.remarkSign.y + 8).toBeLessThanOrEqual(r.remark.y + r.remark.h);
+        expect(r.remarkSign.x + 8).toBeLessThan(r.medal.x);
         // big enough for a finger
         expect(r.dots.w).toBeGreaterThanOrEqual(15);
         expect(r.dots.h).toBeGreaterThanOrEqual(20);

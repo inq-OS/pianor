@@ -26,7 +26,7 @@ export interface PhoneLessonsDeps {
     levelInfoOf(id: string): Promise<{ readonly level: number; readonly progress: number } | null>;
   };
   readonly pieces: {
-    list(): readonly { readonly chart: Chart; readonly difficulty?: number | undefined }[];
+    all(): readonly { readonly chart: Chart; readonly difficulty?: number | undefined }[];
     find(id: PieceId): { readonly chart: Chart; readonly difficulty?: number | undefined } | undefined;
   };
   readonly home: { change(rule: (book: ErrandBook) => Step): Promise<{ readonly ok: boolean }> };
@@ -39,7 +39,7 @@ const PHONE_TITLE = 80;
 /** The pieces the teacher's Add offers on the laptop, as the phone's picker lists them, with their bars and own tempo. */
 export function pieceChoices(pieces: PhoneLessonsDeps['pieces']): PieceChoice[] {
   const names = pieceNames(pieces);
-  return pieces.list().map((p) => {
+  return pieces.all().map((p) => {
     const bpm = p.chart.tempoMap[0]?.bpm;
     return { id: p.chart.id, title: names.fit(p.chart.id, PHONE_TITLE, (text) => text.length), bars: Math.min(999, Math.max(1, p.chart.bars.length)), ...(bpm ? { bpm: Math.min(300, Math.max(20, Math.round(bpm))) } : {}), ...(firstPrintedBar(p.chart) === 0 ? { first: 0 as const } : {}) };
   });

@@ -3750,7 +3750,7 @@ export class EditorScene extends PixelScene {
    */
   private takenTitles(): string[] {
     const { pieces, ownPieces } = contextOf(this);
-    const game = pieces.list().filter((p) => p.chart.id !== this.id).flatMap((p) => [p.chart.title, ...(p.chart.titles?.et ? [p.chart.titles.et] : [])]);
+    const game = pieces.all().filter((p) => p.chart.id !== this.id).flatMap((p) => [p.chart.title, ...(p.chart.titles?.et ? [p.chart.titles.et] : [])]);
     return [...game, ...ownPieces.list().filter((r) => r.id !== this.id).map((r) => r.piece.title)];
   }
 

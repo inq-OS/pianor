@@ -229,7 +229,7 @@ export class TeacherHelperScene extends PixelScene {
       });
       first += this.home.length * REGISTER.row + 4;
     }
-    const all = pieces.list();
+    const all = pieces.all();
     // the pieces go on under what stands on the left page, where a line of them still fits, and down the whole right page
     const fits = (top: number, room: 'single' | 'paged') => (book.bottom - top < REGISTER.row + REGISTER.pager ? 0 : registerRows(top, book.bottom, REGISTER.row)[room]);
     const slice = pageOf(all.length, this.start.page ?? 0, { singlePageMax: fits(first, 'single') + fits(book.top, 'single'), perPage: fits(first, 'paged') + fits(book.top, 'paged') });
