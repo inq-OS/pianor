@@ -133,4 +133,44 @@ describe('fitting a printed number to the keyboard (ft_1_59 rule 2)', () => {
     expect(torn.broken).toBeGreaterThan(0);
     expect(overTheTop("g' a' b' c'' |").broken).toBe(0);
   });
+
+  /** The octaves each strike of a hand moved, by its place in the hand; the hands are ABC in sixteenths. */
+  const inBothHands = (right: string, left: string) => {
+    const chart = chartFromAbc(`V:RH\n${right}\nV:LH\n${left}`, { length: '1/16', meter: '2/4' }), fit = fitToKeyboard(chart);
+    expect(fit.octaves).toBe(0);
+    expect(parseChart(fit.chart).ok).toBe(true);
+    const by = (track: string) => chart.notes.flatMap((n, k) => (n.track === track ? [(fit.chart.notes[k]!.midi - n.midi) / 12] : []));
+    return { rh: by('rh'), lh: by('lh'), broken: fit.broken };
+  };
+  // a C2 keeps the number from moving whole
+  const low = "C,,2 z6 |";
+
+  it('ft_1_59.AC1 a passage that would run into the keys of the other hand takes that hand along', () => {
+    // the right hand falls from D7 to G4 in one run; an octave down its last notes would be the left hand's own keys
+    const { rh, lh, broken } = inBothHands("z8 | e''d''c''b' a'g'f'e' | d'c'ba gfed | c8 |", `${low} z8 | z4 [Ac]2[Ac]2 | [Gc]8 |`);
+    expect(rh.every((o) => o === -1)).toBe(true);
+    expect(lh).toEqual([0, -1, -1, -1, -1, -1, -1]);
+    expect(broken).toBe(0);
+  });
+
+  it('ft_1_59.AC1 a passage ends before it would cross a key the other hand holds', () => {
+    // the run comes down over a bar line, and a chord held from the middle keeps the left hand where it is
+    const { rh, lh } = inBothHands("z8 | d''2c''2 g'4 | egeg egeg | egeg egeg |", `${low} z8 | [C,E]8- | [C,E]8 |`);
+    expect(rh.slice(0, 3)).toEqual([-1, -1, -1]);
+    expect(rh.slice(3).every((o) => o === 0)).toBe(true);
+    expect(lh.every((o) => o === 0)).toBe(true);
+  });
+
+  it('ft_1_59.AC1 cuts after a long note, where a line ends, and not inside the run that follows it', () => {
+    const { rh, broken } = inBothHands("z8 | cdef g4 | g'a'g'a' b'a'b'c'' | d''8 |", `${low} z8 | z8 | z8 |`);
+    expect(rh).toEqual([0, 0, 0, 0, 0, ...Array.from({ length: 9 }, () => -1)]);
+    expect(broken).toBe(0);
+  });
+
+  it('ft_1_59.AC1 the one note off the keys before a run moves alone where the whole run would cross the other hand', () => {
+    const { rh, lh } = inBothHands("z8 | [G,Cc'']8 | [G,Cc'']8 |", "C,,2 z4 z2 | B,,,C,,D,,E,, F,,G,,A,,B,, | C,D,E,F, G,4 |");
+    expect(rh.every((o) => o === 0)).toBe(true);
+    // the C before the rest goes with it, the run stays
+    expect(lh).toEqual([1, 1, ...Array.from({ length: 12 }, () => 0)]);
+  });
 });
