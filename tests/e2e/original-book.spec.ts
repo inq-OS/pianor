@@ -3,7 +3,7 @@
 // back to the page it stands on; its three dots; its remark behind the asterisk; the next number once some are learned.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { activeScenes, clickButton, codeForMidi, expectNoErrors, openGame, sceneButton, toScoreScreen, waitForScene } from './helpers';
+import { activeScenes, clickButton, codeForMidi, expectNoErrors, openGame, pressButton, toScoreScreen, waitForScene } from './helpers';
 
 const NUMBER_1 = 'czerny-op599-01';
 
@@ -27,7 +27,7 @@ async function toCzerny(page: Page): Promise<void> {
   await toBook(page, 'Carl Czerny, Op. 599', 'czerny-op599');
 }
 
-const press = async (page: Page, label: string, scene = 'originalBook') => clickButton(page, scene, await sceneButton(page, scene, label));
+const press = async (page: Page, label: string, scene = 'originalBook') => pressButton(page, scene, label);
 
 type Book = { book: { id: string }; stack: boolean; open: number; standing: { next: number | null; learned: Set<number> }; numberButtons: Map<number, unknown>; moreButtons: Map<number, { screenCenter(): { x: number; y: number } }>; remarkButtons: Map<number, { screenCenter(): { x: number; y: number } }>; partButtons: Map<number, { screenCenter(): { x: number; y: number } }>; slipButtons: unknown[] };
 const book = (page: Page) => page.evaluate(() => {

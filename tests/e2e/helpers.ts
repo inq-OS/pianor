@@ -634,6 +634,18 @@ export async function clickButton(page: Page, sceneKey: string, index: number): 
 }
 
 /**
+ * Presses the button with this label. A screen that reads its saves draws itself again meanwhile, and a button more puts
+ * every later one at another index: the point is taken only when the label is still at the same index after it.
+ */
+export async function pressButton(page: Page, sceneKey: string, label: string): Promise<void> {
+  await expect(async () => {
+    const index = await sceneButton(page, sceneKey, label), point = await buttonPoint(page, sceneKey, index);
+    expect(await sceneButton(page, sceneKey, label)).toBe(index);
+    await page.mouse.click(point.x, point.y);
+  }).toPass();
+}
+
+/**
  * Click a button whose press saves something and then draws the screen again (a setting, the note naming), and wait until the screen
  * is drawn again. Such a screen redraws only once the save has finished, which can take longer than a couple of frames on a slow
  * machine (a cloud container, CI), so reading its buttons right after `clickButton` would find the old ones.
