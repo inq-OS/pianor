@@ -61,6 +61,10 @@ describe('core_09.AC116 a printed bar cut in two by a repeat sign', () => {
     }
   });
 
+  it('takes a pick-up that stands before the repeat it belongs to', () => {
+    expect(beats('G |: C3 | D3 |1 E3 :|2 F2 || A | E3 | F3 |]')).toEqual([1, 3, 3, 3, 2, 1, 3, 3]);
+  });
+
   it('finds nothing wrong with a piece whose pick-up and last bar make one', () => {
     expect(misfitBars(partedBars(chart('G/ | C3 | D3 :| E3 | F5/2 |]')))).toEqual([]);
   });

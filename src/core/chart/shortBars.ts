@@ -42,14 +42,14 @@ function sides(parted: PartedBars): { starts: Set<number>; ups: Set<number>; end
 
 /**
  * The short bars that do not fit, in order: every short bar must make a whole one with another (in the meter of the earlier one), the end of a part with its own
- * pick-up or with the next part's, and where the music goes from one part to the next the beat must go on.
+ * pick-up, with an earlier one (a repeat may start after it) or with the next part's, and where the music goes from one part to the next the beat must go on.
  */
 export function misfitBars(parted: PartedBars): number[] {
   const { bars, repeats = [], roadMap = [] } = parted, { starts, ups, ends } = sides(parted), last = bars.length - 1;
   const closing = [...new Set([last, ...[...starts].map((b) => b - 1).filter((b) => b >= 0)])].sort((a, b) => a - b);
   const seams = closing.filter((b) => b < last).map((b) => [b, b + 1] as const);
   const loops = repeats.flatMap((r) => [[r.endBar, r.startBar] as const]);
-  const pairs = [...seams, ...loops, ...repeats.flatMap((r) => (r.endings ? [[r.endings.second.endBar, r.startBar] as const] : [])), ...[...starts].map((b) => [closing.find((e) => e >= b) ?? last, b] as const), [last, 0] as const];
+  const pairs = [...seams, ...loops, ...repeats.flatMap((r) => (r.endings ? [[r.endings.second.endBar, r.startBar] as const] : [])), ...[...starts].flatMap((b) => closing.filter((e) => e > b).map((e) => [e, b] as const))];
   const fits = new Set(pairs.filter(([e, s]) => ends.has(e) && ups.has(s) && bars[e]!.length + bars[s]!.length === bars[e]!.whole).flat());
   const out = new Set(bars.flatMap((b, i) => (b.length < b.whole && !fits.has(i) ? [i] : [])));
   const played = [...seams, ...loops, ...(roadMap.some((s) => s.sign.startsWith('D.C.')) ? [[last, 0] as const] : [])];
