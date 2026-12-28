@@ -66,8 +66,8 @@ export function withPrintedRepeats(chart: Chart, text: string, fine?: number): P
 
 /**
  * `chart` with the *Fine* its book prints at the end of bar `fine` and the D.C. al Fine at its last bar (ft_1_59 rule 2), so the
- * player goes from the last bar back to the first and stops there. With a `segno` the player goes back to that sign, printed at the
- * start of its bar or inside it, where the chart holds the bar cut there (D.S. al Fine). After a pick-up the Fine stands inside its bar, as long before
+ * player goes from the last bar back to the first and stops there. With a `segno` the player goes back to that sign (D.S. al Fine), printed at the
+ * start of its bar, or inside a bar the chart holds in two: there the sign is always taken to stand at the cut, never at the start. After a pick-up the Fine stands inside its bar, as long before
  * the end as the pick-up (core_09.AC115). Bars are counted as in the print, and the repeats are in the chart already.
  */
 export function withPrintedFine(chart: Chart, fine: number, segno?: number): PrintedRepeats {
