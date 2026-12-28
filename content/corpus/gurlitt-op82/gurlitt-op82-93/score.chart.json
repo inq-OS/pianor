@@ -5,7 +5,7 @@
 "title": "Gurlitt, Op. 82 No. 93",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":120}],
+"tempoMap": [{"tick":0,"bpm":100}],
 "meterMap": [{"tick":0,"num":2,"den":4}],
 "keyMap": [{"tick":0,"fifths":5,"mode":"major"}],
 "tracks": [
