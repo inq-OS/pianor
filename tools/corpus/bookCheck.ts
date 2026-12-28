@@ -71,8 +71,8 @@ export function checkBookNumber(piece: CorpusPiece, ctx: BookCheckContext): Book
   const chart = check.compiled.chart;
   const warnings: Record<string, number> = made.broken > 0 ? { [TORN_STEP]: made.broken } : {};
   for (const d of check.diagnostics) if (d.severity === 'warning') warnings[d.rule ?? 'other'] = (warnings[d.rule ?? 'other'] ?? 0) + 1;
-  if (!chart || !made.scored) return refuse('write', [`the written ABC does not compile: ${firstErrors(check.diagnostics)}`], { fit, warnings });
-  const profile = profileFor(made.scored, ctx.ladders);
+  if (!chart) return refuse('write', [`the written ABC does not compile: ${firstErrors(check.diagnostics)}`], { fit, warnings });
+  const profile = profileFor(chart, ctx.ladders);
   const errors = check.diagnostics.filter((d) => d.severity === 'error');
   if (errors.length > 0) return refuse('lint', errorLines(errors), { fit, warnings, profile });
 

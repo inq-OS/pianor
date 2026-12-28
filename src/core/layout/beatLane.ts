@@ -1,4 +1,4 @@
-import { fullBarTicks, groupPulses, meterAt, pulsesPerBar, pulseTicks, type Chart } from '../chart';
+import { barLeads, groupPulses, meterAt, pulsesPerBar, pulseTicks, type Chart } from '../chart';
 import type { StaffLayout } from './staff';
 import type { PaceMark } from './beat';
 import { noteColours } from './noteColours';
@@ -84,14 +84,14 @@ export function laneY(layout: StaffLayout, system: number, place: Exclude<LanePl
 
 /**
  * The lane's dots for `chart` (the chart the staff draws) laid out as `layout`, at `place`; none when it is off. Beats are
- * the meter's pulse counted from the bar's start, as the click counts them (d332: a dotted quarter in 6/8); a short first
- * bar (a pick-up) counts back from its end.
+ * the meter's pulse counted from the bar's start, as the click counts them (d332: a dotted quarter in 6/8); a pick-up
+ * and the second half of a bar cut in two count back from its end.
  */
 export function laneDots(layout: StaffLayout, chart: Chart, place: LanePlace, offset = 0): LaneDot[] {
   if (place === 'off') return [];
   const S = layout.staffSpace;
   const step = chart.ppq / GHOSTS_PER_BEAT;
-  const full = fullBarTicks(chart.meterMap, chart.ppq);
+  const leads = barLeads(chart);
   // moved by the player `offset` staff spaces down (up when negative), and never off the sheet's top
   const ys = layout.systems.map((s) => Math.max(ABOVE_EDGE * S, laneY(layout, s.index, place) + offset * S));
   // the columns of the notes, one a tick and bar, and the staves they are on
@@ -115,7 +115,7 @@ export function laneDots(layout: StaffLayout, chart: Chart, place: LanePlace, of
     // the pulses that start a group in an odd meter (core_09.AC99), counted from the start of the whole bar
     const groups = groupPulses(meter), before = pulsesPerBar(meter, chart.ppq);
     // a pick-up counts back from its end, so its last beat is the bar's last
-    const pickUp = bar.index === 0 && span.endTick - span.startTick < full;
+    const pickUp = leads[bar.index]! > 0;
     const origin = pickUp ? span.endTick - Math.ceil((span.endTick - span.startTick) / pulse) * pulse : span.startTick;
     const skipped = pickUp ? before - (span.endTick - origin) / pulse : 0;
     const reach = barReach(layout, chart, bar, origin, columns);

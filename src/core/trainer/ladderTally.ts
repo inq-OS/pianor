@@ -15,7 +15,7 @@
  * Each place is asked once a pass. In a bar known by heart (ft_1_51 rule 1) only what the hands do is answered: nothing there is read. Pure: judge events in, item answers out. AX-3 provisional: the gaps a run needs before its
  * rhythm is judged, and a stop (a gap far longer than the pace) as a wrong value.
  */
-import { type Chart, crossesFermata, fermataHolds, heardMs, meterAt, pickupTicks, pulseTicks, ticksPerBar, tickToMs } from '../chart';
+import { barLeads, type Chart, crossesFermata, fermataHolds, heardMs, meterAt, pulseTicks, ticksPerBar, tickToMs } from '../chart';
 import { itemOfThing, soundsOn, thingsByPlace } from '../concepts';
 import { buildSteps } from '../judge/steps';
 import type { JudgeEvent } from '../judge/types';
@@ -54,14 +54,14 @@ export class PieceLadderTally {
     const evenMs = steps.map((step) => tickToMs(chart.tempoMap, step.tick, chart.ppq));
     const swungMs = chart.swing ? steps.map((step) => heardMs(chart, step.tick)) : evenMs;
     const holds = fermataHolds(chart);
-    const pickup = pickupTicks(chart.bars, chart.meterMap, chart.ppq);
+    const leads = barLeads(chart);
     this.gaps = steps.map((step, k) => {
       const before = Math.max(0, k - 1), from = steps[before]!;
       const bar = chart.bars[from.bar]!;
       const meter = meterAt(chart.meterMap, from.tick);
       // a pick-up bar's notes stand where they would in the end of a full one
       const full = ticksPerBar(meter, chart.ppq);
-      const missing = from.bar === 0 && pickup > 0 ? full - pickup : 0;
+      const missing = leads[from.bar]!;
       const even = evenMs[k]! - evenMs[before]!, swung = swungMs[k]! - swungMs[before]!;
       return { ticks: step.tick - from.tick, start: missing + from.tick - bar.startTick, bar: full, beat: pulseTicks(meter, chart.ppq), writtenMs: chart.swing ? [swung, even] : [even] };
     });
