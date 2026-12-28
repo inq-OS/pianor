@@ -7,10 +7,8 @@
 import { chordInKey } from '../backing/degree.ts';
 import { roundOf } from '../backing/round.ts';
 import { backingTrackSchema, playedBars, type BackingTrack, type Feel } from '../backing/track.ts';
-import { MS_PER_SECOND } from '../chart';
 import { pitchClass } from '../chart/pitch.ts';
 import { PPQ } from '../chart/time.ts';
-import type { CharacterId } from '../contracts';
 import { Random } from '../random.ts';
 import { COLOUR_SCALES, type Cell } from '../solo/cells.ts';
 import { makeChorus, type ChorusChord, type StyleName } from '../solo/chorus.ts';

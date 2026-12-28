@@ -16,6 +16,7 @@ import { TEACH_RULES } from '../exchange/teach';
 import { HALVES_RULES } from '../halves/game';
 import { COMPANY_RULES } from '../island/company';
 import { EARSHOT_RULES } from '../island/earshot';
+import { JAM_RULES } from '../island/jams';
 import { SKILL_RULES } from '../voices/skill';
 import { DEFAULT_KIUR_RULES } from '../island/kiur';
 import { DEFAULT_PRESENCE_RULES } from '../island/presenceRules';
@@ -291,6 +292,14 @@ export const PLAY_TUNABLES: readonly Tunable[] = [
     along: { feature: 'ft_1_82', note: 'Level from which a character plays along with another', unit: 'levels', min: 1, max: 30, step: 1 },
     tunes: { feature: 'ft_1_82', note: 'Tunes a character of the lowest level knows, more with each level', unit: 'count', min: 1, max: 20, step: 1 },
   }, { context: ['COMPANY_RULES'] }),
+  ...fieldsOf('island', 'JAM_RULES', 'jam', JAM_RULES, {
+    two: { feature: 'ft_1_82', note: 'Player level from which friends may meet to play at two places at once', unit: 'levels', min: 1, max: 30, step: 1 },
+    three: { feature: 'ft_1_82', note: 'And at three', unit: 'levels', min: 1, max: 30, step: 1 },
+    four: { feature: 'ft_1_82', note: 'And at four', unit: 'levels', min: 1, max: 30, step: 1 },
+    more: { feature: 'ft_1_82', note: 'Two play at first, and one more for so many levels of theirs over the one at which they may stand together', unit: 'levels', min: 1, max: 10, step: 1 },
+    most: { feature: 'ft_1_82', note: 'So many play at one place at most (three at the docks)', unit: 'count', min: 2, max: 8, step: 1 },
+    full: { feature: 'ft_1_82', note: 'Levels of theirs over that one at which a jam is as long and full as it gets', unit: 'levels', min: 1, max: 30, step: 1 },
+  }, { context: ['COMPANY_RULES', 'SKILL_RULES'] }),
   ...fieldsOf('island', 'EARSHOT_RULES', 'earshot', EARSHOT_RULES, {
     half: { feature: 'ft_1_82', note: 'Music from another place is half as loud at this distance', unit: 'metres', min: 5, max: 500, step: 5 },
     far: { feature: 'ft_1_82', note: 'And not heard from farther than this (the knoll is 77 m from the warden\'s house, the plaza 140 m)', unit: 'metres', min: 0, max: 500, step: 5 },

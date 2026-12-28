@@ -10,7 +10,7 @@ import { jobOf } from '../../core/band/tune';
 import { FAIR_RULES } from '../../core/island/fairDay';
 import { FIRE_RULES, type FireEvening } from '../../core/island/fireEvening';
 import type { Jam } from '../../core/island/jams';
-import { levelWith } from '../../core/island/company';
+import { levelWith, type PlayedWith } from '../../core/island/company';
 import { playingAt } from '../../core/voices';
 import { STORM_RULES, type LoneEvening } from '../../core/island/stormEvening';
 import { STYLE_RULES } from '../../core/island/styleEvening';
@@ -31,22 +31,10 @@ import { partsTaken, touchOf } from './musiciansUnder';
  * in turn with two who share a tune the student carried (`sharedHere`, ft_1_95); `fair`: the day the whole band plays there.
  */
 export function playedTogether(scene: Phaser.Scene, world: WorldState, { fair, fire, lone, jam }: { readonly fair: boolean; readonly lone?: LoneEvening | undefined; readonly fire?: FireEvening | undefined; readonly jam?: Jam | undefined }, ...[present, now, heard, rng]: Parameters<Together>): MeetingTune | null {
-  const { pieces, profiles, castDefaults } = contextOf(scene);
+  const { pieces, profiles } = contextOf(scene);
   if (jam && !fair) return jamOf(jam, present, rng);
-  // whole tunes alone are for those who know the student a little; before that the one in the shelter plays its short ones (rule 25)
-  const whole = lone !== undefined && playingAt(levelWith(profiles.playedWith, lone.who)).along;
-  const style = lone && whole && !heard.slice(-STYLE_RULES.again).includes(lone.tune) ? STYLE_TUNES.find(({ id }) => id === lone.tune) : undefined;
-  if (lone && style) {
-    // a tune in a style opens its evening; with the partner gone home there is nobody to play it with
-    const partner = lone.partner === undefined ? undefined : MUSICIANS.get(lone.partner), traveler = { character: lone.who, instrument: 'nylon' as const };
-    const seats = lone.partner !== undefined && partner ? { lead: { character: lone.partner, instrument: partner.instrument }, ground: traveler } : { lead: traveler };
-    if (present.includes(lone.who) && (lone.partner === undefined || present.includes(lone.partner))) return styleTune(style, seats, STYLE_RULES);
-  }
-  if (lone && whole && lone.partner === undefined && present.includes(lone.who)) {
-    const ids = BALLADS.map((b) => b.tune), next = heard.includes(lone.tune) ? nextMeetingTune(ids, heard, rng) : lone.tune, ballad = BALLADS.find((b) => b.tune === next);
-    const touch = dialsNow(lone.who, castDefaults.latest().cast.characters?.[lone.who]?.nature, now);
-    return ballad ? balladTune(ballad, { character: lone.who, instrument: 'nylon', touch }, STORM_RULES) : null;
-  }
+  const evening = lone && eveningTune(scene, lone, present, now, heard, rng);
+  if (evening) return evening;
   const partsOf = (tune: string, seats: Seats, rests: Readonly<Record<string, readonly number[]>> = {}): MeetingPart[] => partsTaken(scene, tune, seats, now).flatMap(({ character, part, ...taken }) => (character === undefined ? [] : [{ ...taken, job: jobOf(part), character, rests: rests[character], habits: habitsOf(character) }]));
   // every tune of the band is offered with all its parts, so nobody seated is left without one
   const music = (tune: string, seats: Seats, parts: readonly MeetingPart[], how?: Parameters<typeof meetingTune>[2]) => (parts.length === Object.keys(seats).length ? meetingTune(tune, parts, how) : null);
@@ -60,6 +48,29 @@ export function playedTogether(scene: Phaser.Scene, world: WorldState, { fair, f
   const band = plan && music(plan.tune, plan.seats, partsOf(plan.tune, plan.seats, plan.rests), fair ? FAIR_RULES : undefined);
   return bandOrShared(band, () => sharedByTwo(scene, world, present, now, heard), { fair, heard, isShared: (id) => id.startsWith(FROM) });
 }
+
+/** What `lone` plays on the evening that calls them: the tune in a style that opens it, alone or with a partner, or a ballad alone; null where neither has its turn. */
+function eveningTune(scene: Phaser.Scene, lone: LoneEvening, ...[present, now, heard, rng]: Parameters<Together>): MeetingTune | null {
+  const { profiles, castDefaults } = contextOf(scene);
+  // whole tunes alone are for those who know the student a little; before that the one in the shelter plays its short ones (rule 25)
+  const whole = playsWhole(profiles.playedWith, lone.who);
+  const style = whole && !heard.slice(-STYLE_RULES.again).includes(lone.tune) ? STYLE_TUNES.find(({ id }) => id === lone.tune) : undefined;
+  if (style) {
+    // a tune in a style opens its evening; with the partner gone home there is nobody to play it with
+    const partner = lone.partner === undefined ? undefined : MUSICIANS.get(lone.partner), traveler = { character: lone.who, instrument: 'nylon' as const };
+    const seats = lone.partner !== undefined && partner ? { lead: { character: lone.partner, instrument: partner.instrument }, ground: traveler } : { lead: traveler };
+    if (present.includes(lone.who) && (lone.partner === undefined || present.includes(lone.partner))) return styleTune(style, seats, STYLE_RULES);
+  }
+  if (whole && lone.partner === undefined && present.includes(lone.who)) {
+    const ids = BALLADS.map((b) => b.tune), next = heard.includes(lone.tune) ? nextMeetingTune(ids, heard, rng) : lone.tune, ballad = BALLADS.find((b) => b.tune === next);
+    const touch = dialsNow(lone.who, castDefaults.latest().cast.characters?.[lone.who]?.nature, now);
+    return ballad ? balladTune(ballad, { character: lone.who, instrument: 'nylon', touch }, STORM_RULES) : null;
+  }
+  return null;
+}
+
+/** Whether `id` plays a whole tune alone for the student by now. */
+const playsWhole = (played: PlayedWith, id: string): boolean => playingAt(levelWith(played, id)).along;
 
 /** `AX-3 provisional:` how loud a jam is beside a musician in the student's room, how many tunes before a quiet one, and the seconds between two. */
 const JAM_SOUND = { level: 0.9, row: 2, rest: 7 } as const;
