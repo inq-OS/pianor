@@ -270,7 +270,7 @@ export class OriginalBookScene extends PixelScene {
     layer.add(close);
     // the number they belong to, framed, as the slip may lie over its neighbour
     const row = this.numberButtons.get(this.slipOf!)!.rect;
-    layer.add(this.add.rectangle(row.x, row.y, row.width, row.height).setOrigin(0, 0).setStrokeStyle(0.5, PALETTE[C.gold]!));
+    layer.add(this.add.rectangle(row.x, row.y, row.width, row.height).setOrigin(0, 0).setStrokeStyle(0.5, PALETTE[C.gold]));
     const slip = drawChoicesSlip({
       scene: this, root: layer, width: this.px.width, outer: { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }, size: INFO_SIZE,
       tools: [{ label: t('info.button'), look: { tooltip: t('menu.details'), keepCase: true }, onClick: () => startScene(this, 'results', { chartId: id, tab: 'info', fromSong: this.comeBack(this.slipOf!) }) }],
