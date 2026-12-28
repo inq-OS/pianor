@@ -9,7 +9,7 @@ import { songChords } from '../core/backing/songBand';
 import { hasBacking } from '../core/backing/songBacking';
 import type { BackingTrack } from '../core/backing/track';
 import type { NamedChord } from '../core/layout/chordLine';
-import { firstPrintedBar, isChordSymbol, isSection, MS_PER_MINUTE, printedBar, printedNumbers, sectionHasNotes, sliceChart, writtenNotes, type Chart } from '../core/chart';
+import { isChordSymbol, isSection, MS_PER_MINUTE, printedBar, printedNumbers, sectionHasNotes, sliceChart, writtenNotes, type BarNumbering, type Chart } from '../core/chart';
 import { backFromAway, followedPercent, playMeasure, type PlayedOnset } from '../core/progression/playXp';
 import { sharePercent } from '../core/text/sharePercent';
 import { pieceTitle } from '../core/text/pieceTitle';
@@ -2962,8 +2962,8 @@ export class PracticeScene extends PixelScene {
     return !this.staffFocus;
   }
 
-  override reportFirstBar(): 0 | 1 {
-    return firstPrintedBar(this.fullChart);
+  override reportNumbers(): BarNumbering {
+    return printedNumbers(this.fullChart);
   }
 
   override reportBar(): number | undefined {

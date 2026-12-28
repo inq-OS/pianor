@@ -6,6 +6,7 @@
 import { withoutBarSigns } from '../chart/barSigns.ts';
 import { roadProblem, upbeatProblem } from '../chart/roadMap.ts';
 import type { Chart } from '../chart/schema.ts';
+import { printedNumbers } from '../chart/shortBars.ts';
 import { meterAt, pickupTicks, ticksPerBar } from '../chart/time.ts';
 
 export type PrintedRepeats =
@@ -38,6 +39,8 @@ export function withPrintedRepeats(chart: Chart, text: string, fine?: number): P
   const no = (reason: string): PrintedRepeats => ({ ok: false, reason });
   const spans = readSpans(text);
   if (typeof spans === 'string') return no(spans);
+  const numbers = printedNumbers(chart);
+  if (isCut(numbers)) return signsAtCuts(chart, spans, numbers);
   const pickup = pickupTicks(chart.bars, chart.meterMap), first = pickup > 0 ? 1 : 0, last = chart.bars.length - (pickup > 0 ? 1 : 0);
   for (const [i, s] of spans.entries()) {
     if ((s.second?.to ?? s.to) > last) return no(`the repeat "${s.text}" goes past the end: ${last} bars`);
@@ -67,10 +70,26 @@ export function withPrintedRepeats(chart: Chart, text: string, fine?: number): P
  * the end as the pick-up (core_09.AC115). Bars are counted as in the print, and the repeats are in the chart already.
  */
 export function withPrintedFine(chart: Chart, fine: number): PrintedRepeats {
-  const pickup = pickupTicks(chart.bars, chart.meterMap);
-  const roadMap: Chart['roadMap'] = [pickup > 0 ? { sign: 'fine', bar: fine, upbeat: pickup } : { sign: 'fine', bar: fine - 1 }, { sign: 'D.C. al Fine', bar: chart.bars.length - 1 }];
+  const pickup = pickupTicks(chart.bars, chart.meterMap), numbers = printedNumbers(chart);
+  const roadMap: Chart['roadMap'] = [isCut(numbers) ? { sign: 'fine', bar: numbers.indexOf(fine) } : pickup > 0 ? { sign: 'fine', bar: fine, upbeat: pickup } : { sign: 'fine', bar: fine - 1 }, { sign: 'D.C. al Fine', bar: chart.bars.length - 1 }];
   const reason = roadProblem(roadMap, chart.repeats, chart.bars.length) ?? upbeatProblem({ ...chart, roadMap });
   return reason === undefined ? { ok: true, chart: { ...chart, roadMap } } : { ok: false, reason: `the Fine at bar ${fine}: ${reason}` };
+}
+
+/** Whether the corpus holds a bar of the print as two already, as a score file that was cut at its repeat signs does. */
+const isCut = (numbers: readonly number[]): boolean => numbers.some((n, i) => i > 0 && n === numbers[i - 1]);
+
+/** The repeats of a number whose bars are cut already: one that starts at a cut bar starts with its second half, one that ends there, or a second ending, with its first. */
+function signsAtCuts(chart: Chart, spans: readonly Span[], numbers: readonly number[]): PrintedRepeats {
+  const range = ({ from, to }: Pick<Span, 'from' | 'to'>) => ({ startBar: numbers.lastIndexOf(from), endBar: numbers.indexOf(to) });
+  const repeats: NonNullable<Chart['repeats']> = [];
+  for (const s of spans) {
+    const span = range(s), second = s.second && { startBar: numbers.indexOf(s.second.from), endBar: numbers.indexOf(s.second.to) }, before = repeats.at(-1);
+    if (span.startBar < 0 || span.endBar < span.startBar || (second && second.endBar < 0)) return { ok: false, reason: `the repeat "${s.text}" does not fit bars ${numbers[0]!} to ${numbers.at(-1)!}` };
+    if (before && span.startBar <= (before.endings?.second.endBar ?? before.endBar)) return { ok: false, reason: `the repeat "${s.text}" overlaps the one before it` };
+    repeats.push({ ...span, ...(second ? { endings: { first: { startBar: span.endBar - (second.endBar - second.startBar), endBar: span.endBar }, second } } : {}) });
+  }
+  return { ok: true, chart: { ...chart, repeats } };
 }
 
 /** The number with its repeats inside a bar: each such bar cut in two at its sign, the second half the pick-up of the next part, and so the bar of the *Fine*. */

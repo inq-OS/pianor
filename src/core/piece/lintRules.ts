@@ -90,7 +90,7 @@ function checkBarsFilled({ chart, error }: LintContext): void {
     const last = bar.index === chart.bars.length - 1 && bar.index > 0;
     const expected = bar.index === 0 && pickup > 0 ? pickup : last && pickup > 0 ? full - pickup : full;
     const length = barLength(chart, bar.index);
-    if (length === expected || (length < full && !misfits.has(bar.index))) continue;
+    if (length === expected || (length < full && !misfits.has(bar.index)) || (length === full && !misfits.has(0))) continue;
     // counted in the time signature's own note: beats in x/4, eighths in x/8, halves in 2/2 (core_09.AC72)
     const why = last && pickup > 0 ? `with a pick-up of ${inMeterNotes(pickup, m)} the last bar needs ${fmt(meterNotes(expected, m))}, so the two make one ${meter} bar` : `${meter} needs ${fmt(meterNotes(expected, m))}`;
     error('bar-length', `this bar is ${inMeterNotes(length, m)} long but ${why}`, { bar: bar.index });

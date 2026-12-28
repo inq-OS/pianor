@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { isBandPart } from '../../src/core/band/tune';
-import { printedNumbers, unrollRepeats, type Chart, type PieceMeta } from '../../src/core/chart';
+import { misfitBars, partedBars, printedNumbers, unrollRepeats, type Chart, type PieceMeta } from '../../src/core/chart';
 import { loadLevelsFile } from '../piece/levels';
 import { contentStyles } from '../piece/styles';
 import { piecesPlugin } from '../vite-pieces';
@@ -61,6 +61,18 @@ describe('a book number as the game holds it (ft_1_59 rule 2)', () => {
     expect(chart.repeats).toEqual([{ startBar: 0, endBar: 8 }, { startBar: 9, endBar: 17 }]);
     expect(printedNumbers(chart)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 8, 9, 10, 11, 12, 13, 14, 15, 16]);
     expect(chart.phrases.at(-1)!.endBar).toBe(17);
+  });
+
+  it.each([['beyer-op101-64', 16], ['beyer-op101-67', 16], ['beyer-op101-82', 29], ['beyer-op101-103', 12], ['gurlitt-op82-45', 17]])('core_09.AC116 %s, whose score file cut a bar at its repeat signs, has them there and %i printed bars', (id, last) => {
+    const made = real(id);
+    if (!made.ok || !made.check.compiled.chart) throw new Error(made.ok ? JSON.stringify(made.check.diagnostics) : made.reasons.join());
+    const { chart } = made.check.compiled;
+    expect(printedNumbers(chart).at(-1)).toBe(last);
+    expect(chart.phrases.at(-1)!.endBar).toBe(chart.bars.length - 1);
+    expect(made.left.filter((w) => /shorter|pick-up/.test(w))).toEqual([]);
+    expect(made.check.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
+    // the beat goes on over every repeat
+    expect(misfitBars(partedBars(chart))).toEqual([]);
   });
 
   it('ft_1_59.AC7 is refused with the reason when its meta names bars it does not have', () => {

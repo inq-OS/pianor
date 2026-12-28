@@ -1,6 +1,6 @@
 // A meter change inside a piece in time (core_09.AC78): the click, the beat lane and a learning run's pace follow each bar's meter.
 import { describe, expect, it } from 'vitest';
-import { unrollRepeats, type Chart } from '../chart';
+import { sliceChart, unrollRepeats, type Chart } from '../chart';
 import { WaitMode } from '../judge/wait';
 import { laneDots } from '../layout/beatLane';
 import { layoutStaff } from '../layout/staff';
@@ -39,6 +39,13 @@ describe('a meter change in time (core_09.AC78)', () => {
     const even = new Transport(unrollRepeats(chartOf('|: G2 | c6 | d4 :|: e2 | f6 | g4 :|', '3/4')).chart, { countInBars: 1 });
     even.start(0);
     expect(even.metronome()!.changes).toBeUndefined();
+  });
+
+  it('core_09.AC116 a section that starts with the first half of a cut bar is counted in from that bar\'s first beat', () => {
+    const cut = sliceChart(chartOf('|: G2 | c6 | d4 :|: e2 | f6 | g4 :|', '3/4'), 2, 4);
+    const t = new Transport(cut, { countInBars: 1 });
+    t.start(0);
+    expect(t.timeOfTick(0)).toBe(1500);
   });
 
   it('core_09.AC78 a click switched on mid-piece joins on the next beat of the bar it is in', () => {

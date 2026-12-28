@@ -1,6 +1,8 @@
 // Covers core_09.AC116: a printed bar cut in two by a repeat sign, and a pick-up in one part only.
 import { describe, expect, it } from 'vitest';
 import { chartFromAbc } from '../../../tests/helpers/charts';
+import { hasBacking } from '../backing/songBacking';
+import { findThings } from '../concepts';
 import { chartToAbc } from '../import/toAbc';
 import { parseAbc } from '../piece/abc';
 import { barLeads, barsNumbered, misfitBars, partedBars, printedNumbers } from './shortBars';
@@ -63,6 +65,17 @@ describe('core_09.AC116 a printed bar cut in two by a repeat sign', () => {
 
   it('takes a pick-up that stands before the repeat it belongs to', () => {
     expect(beats('G |: C3 | D3 |1 E3 :|2 F2 || A | E3 | F3 |]')).toEqual([1, 3, 3, 3, 2, 1, 3, 3]);
+  });
+
+  it('has no backing track, whose round is whole bars', () => {
+    expect([MINUET, LATE, EARLY].map((abc) => hasBacking(chart(abc)))).toEqual([false, false, false]);
+    expect(hasBacking(chart('G | C3 | D3 | F2 |]'))).toBe(true);
+  });
+
+  it('counts an off-beat pick-up of the second part back from the bar line, so its notes are no syncopation', () => {
+    const things = findThings(chart('|: G/ A | C3 | D3/2 :|: A/ B | E3 | F3/2 :|'), 'values').map((f) => f.thing);
+    expect(things).toContain('note eighth');
+    expect(things).not.toContain('syncopation');
   });
 
   it('finds nothing wrong with a piece whose pick-up and last bar make one', () => {

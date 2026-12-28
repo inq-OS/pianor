@@ -23,10 +23,10 @@
       ]
     },
     {
-      "name": "Bars 9-13",
+      "name": "Bars 9-12",
       "bars": [
         9,
-        13
+        12
       ]
     }
   ],
@@ -49,7 +49,7 @@
       "format": "musicxml",
       "file": "beyer-op101-chunk-13.pdf",
       "reader": "Audiveris",
-      "repeats": "1-4"
+      "repeats": "0-4"
     }
   }
 }

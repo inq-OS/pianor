@@ -1,5 +1,5 @@
 import type { Chart, Meter } from '../chart';
-import { MS_PER_MINUTE, swingMaps, beatQuarters, fullBarTicks, groupPulses, crossesFermata, fermataHolds, meterAt, msPerBeat, msToTick, pickupTicks, pulseTicks, pulsesPerBar, tickToMs, ticksPerBar } from '../chart';
+import { MS_PER_MINUTE, barLeads, swingMaps, beatQuarters, fullBarTicks, groupPulses, crossesFermata, fermataHolds, meterAt, msPerBeat, msToTick, pulseTicks, pulsesPerBar, tickToMs, ticksPerBar } from '../chart';
 
 export interface TransportOptions {
   /** Speed as a percent of the piece's own tempo; 100 is as written, more than 100 is faster. Default 100. */
@@ -487,8 +487,7 @@ export class Transport {
 
   /** The ticks from the bar line before a pick-up to tick 0: the beats the pick-up lacks; 0 without a pick-up. */
   private get leadTicks(): number {
-    const pickup = pickupTicks(this.chart.bars, this.chart.meterMap, this.chart.ppq);
-    return pickup > 0 ? this.barTicks - pickup : 0;
+    return barLeads(this.chart)[0]!;
   }
 
   /** Whole bars, then the beats a pick-up lacks (core_09.AC23); none at all with no count-in bars. */

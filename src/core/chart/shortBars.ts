@@ -67,13 +67,15 @@ export function misfitBars(parted: PartedBars): number[] {
  * what stands before the second half of a bar cut in two; 0 for a bar that starts at its first beat.
  */
 export function leadsOf(parted: PartedBars): number[] {
-  const { bars, repeats = [] } = parted, { ups } = sides(parted);
+  const { bars, repeats = [] } = parted, { ups, starts } = sides(parted);
+  // two short bars alone, with no sign between them, are a pick-up and the bar that ends the piece
+  const pair = bars.length === 2 && !starts.has(1);
   const second = new Set(repeats.flatMap((r) => (r.endings ? [r.endings.second.startBar] : [])));
   const out: number[] = [];
   bars.forEach(({ length, whole }, i) => {
     const before = bars[i - 1];
     // the part before it lacks what this one holds, and is no second part itself
-    const half = before !== undefined && !second.has(i) && out[i - 1] === 0 && before.whole === whole && before.length + length === whole;
+    const half = before !== undefined && !pair && !second.has(i) && out[i - 1] === 0 && before.whole === whole && before.length + length === whole;
     out.push(half || (i > 0 && ups.has(i)) ? whole - length : 0);
   });
   // a first bar cut in two is no pick-up
