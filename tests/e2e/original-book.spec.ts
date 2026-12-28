@@ -1,4 +1,4 @@
-// Covers ft_1_59.AC17, ft_1_59.AC14, ft_1_59.AC15, ft_1_59.AC9, ft_1_59.AC10, ft_1_59.AC11, ft_1_59.AC12, ft_1_59.AC13.
+// Covers ft_1_59.AC17, ft_1_59.AC18, ft_1_59.AC14, ft_1_59.AC15, ft_1_59.AC9, ft_1_59.AC10, ft_1_59.AC11, ft_1_59.AC12, ft_1_59.AC13.
 // The old teaching book (ft_1_59) with real presses: from the stack in the room to its title page, a chapter, a number, and
 // back to the page it stands on; its three dots; its remark behind the asterisk; the next number once some are learned.
 import { type Page } from '@playwright/test';
@@ -82,9 +82,9 @@ test('ft_1_59.AC12 a number\'s dots put it into a workset and its asterisk says 
   await expect.poll(async () => (await book(page)).open).toBe(1);
 
   await pressAt(page, 'moreButtons', 1);
-  await expect.poll(async () => (await book(page)).slip).toBe(5);
+  await expect.poll(async () => (await book(page)).slip).toBe(7);
   const three = await page.evaluate(() => {
-    const c = (window.__game.scene.getScene('originalBook') as unknown as { slipButtons: { screenCenter(): { x: number; y: number } }[] }).slipButtons.at(-1)!.screenCenter(), canvas = document.querySelector('canvas')!, r = canvas.getBoundingClientRect();
+    const c = (window.__game.scene.getScene('originalBook') as unknown as { slipButtons: { screenCenter(): { x: number; y: number } }[] }).slipButtons[4]!.screenCenter(), canvas = document.querySelector('canvas')!, r = canvas.getBoundingClientRect();
     return { x: r.left + (c.x / canvas.width) * r.width, y: r.top + (c.y / canvas.height) * r.height };
   });
   await page.mouse.click(three.x, three.y);
@@ -95,7 +95,7 @@ test('ft_1_59.AC12 a number\'s dots put it into a workset and its asterisk says 
     await page.evaluate(() => { const s = window.__game.scene.getScene('originalBook') as unknown as { slipButtons: unknown[]; focusOn(b: unknown): void }; s.focusOn(s.slipButtons[1]); });
     await page.keyboard.press('Enter');
     await expect.poll(pins).toEqual(held);
-    await expect.poll(async () => (await book(page)).slip).toBe(5);
+    await expect.poll(async () => (await book(page)).slip).toBe(7);
   }
   // the computer keys walk the choices alone: Left from the first shown one stays among them
   await page.keyboard.press('ArrowLeft');
@@ -180,7 +180,7 @@ test('ft_1_59.AC11 a learned number opens to be played, and its details, its res
 
   // the details behind the dots
   await pressAt(page, 'moreButtons', 1);
-  await expect.poll(async () => (await book(page)).slip).toBe(5);
+  await expect.poll(async () => (await book(page)).slip).toBe(7);
   await page.evaluate(() => { const s = window.__game.scene.getScene('originalBook') as unknown as { slipButtons: unknown[]; focusOn(b: unknown): void }; s.focusOn(s.slipButtons[0]); });
   await page.keyboard.press('Enter');
   await waitForScene(page, 'results');
@@ -239,7 +239,7 @@ test('ft_1_59.AC13 a save from before the studies moved: each is found in its bo
   expectNoErrors(errors);
 });
 
-test('ft_1_59.AC14 ft_1_59.AC17 the title page leads to the list of the other books, the stack opens the one read last, and a number in parts opens them one after the other', async ({ page }) => {
+test('ft_1_59.AC14 ft_1_59.AC18 the title page leads to the list of the other books, the stack opens the one read last, and a number in parts opens them one after the other', async ({ page }) => {
   const errors = await openGame(page, '?device=virtual&learn=1');
   await toRoom(page);
   await press(page, 'Old piano books', 'profile');
@@ -295,7 +295,7 @@ test('ft_1_59.AC14 ft_1_59.AC17 the title page leads to the list of the other bo
   expectNoErrors(errors);
 });
 
-test('ft_1_59.AC17 ft_1_59.AC13 Beyer\'s studies left the piece book for his own, whose print names no chapters: it goes by tens', async ({ page }) => {
+test('ft_1_59.AC18 ft_1_59.AC13 Beyer\'s studies left the piece book for his own, whose print names no chapters: it goes by tens', async ({ page }) => {
   const errors = await openGame(page, '?device=virtual&learn=1');
   const listed = await page.evaluate(() => (window.__game.scene.getScene('menu') as unknown as { bookPieces(): { chart: { id: string } }[] }).bookPieces().map((p) => p.chart.id));
   expect(listed.filter((id) => id.startsWith('beyer-op101'))).toEqual([]);
@@ -363,5 +363,48 @@ test('ft_1_59.AC15 a number played from the old book has one prize in front of i
     (window.__game.scene.getScene('originalBook') as unknown as { redraw(): void }).redraw();
   });
   await expect.poll(() => prizes(page)).toEqual(['prize:silver', 'prize:empty']);
+  expectNoErrors(errors);
+});
+
+type LessonBook = { slipOf: number | string | null; slipButtons: { labelText: string }[] };
+/** What the open slip offers, by the names of its presses. */
+const slipNames = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('originalBook') as unknown as LessonBook).slipButtons.map((b) => b.labelText));
+
+test('ft_1_59.AC17 a number\'s dots and the sign by the heading open its lessons, a lesson leads back to the page, and its end to a number that practises it', async ({ page }) => {
+  const errors = await openGame(page, '?device=virtual&learn=1');
+  await toRoom(page);
+  await toCzerny(page);
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(async () => (await book(page)).open).toBe(1);
+
+  // the lessons of both pages behind the one sign; Esc closes the slip and stays on the page
+  await press(page, 'Lessons for these pages');
+  await expect.poll(() => slipNames(page)).toContain('Hands together');
+  expect(await slipNames(page)).toContain('Note values');
+  await page.keyboard.press('Escape');
+  await expect.poll(async () => (await book(page)).slip).toBe(0);
+  expect((await book(page)).open).toBe(1);
+
+  // number 2's own lessons under its choices, pressed from the keyboard
+  await pressAt(page, 'moreButtons', 2);
+  await expect.poll(async () => (await slipNames(page)).slice(5)).toEqual(['Ledger lines', 'Hands together']);
+  await page.evaluate(() => { const s = window.__game.scene.getScene('originalBook') as unknown as LessonBook & { focusOn(b: unknown): void }; s.focusOn(s.slipButtons[5]); });
+  await page.keyboard.press('Enter');
+  await waitForScene(page, 'lesson');
+  await page.keyboard.press('Escape');
+  await waitForScene(page, 'originalBook');
+  expect((await book(page)).open).toBe(1);
+
+  // at the end of the lesson opened from number 2, number 2
+  await page.evaluate(() => { (window.__game.scene.getScene('originalBook') as unknown as { scene: { start(k: string, d: object): void } }).scene.start('lesson', { id: 'ledger-lines', from: { original: 'czerny-op599', number: 2 } }); });
+  await waitForScene(page, 'lesson');
+  await page.evaluate(() => {
+    const scene = window.__game.scene.getScene('lesson') as unknown as { run: { step(): string }; redraw(): void };
+    scene.run.step = () => 'done';
+    scene.redraw();
+  });
+  await press(page, 'Practice it: Carl Czerny, Op. 599, number 2', 'lesson');
+  await waitForScene(page, 'practice');
+  expect(await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { startData: object }).startData)).toMatchObject({ chartId: 'czerny-op599-02', learn: true, fromSong: { original: 'czerny-op599', number: 2 } });
   expectNoErrors(errors);
 });

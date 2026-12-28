@@ -311,7 +311,8 @@ export const helpText = {
   'help.originalBook.at.chapter': 'A chapter. Red means next.',
   'help.originalBook.at.book': 'Another book of the stack.',
   'help.originalBook.at.number': 'A number, by its first bars.',
-  'help.originalBook.at.more': 'How it was played, and your worksets.',
+  'help.originalBook.at.more': 'How it was played, your worksets and its lessons.',
+  'help.originalBook.at.lessons': 'The lessons these pages need.',
   'help.originalBook.at.next': 'Turns the page.',
 
   'help.lesson.title': 'A lesson',

@@ -14,7 +14,7 @@ describe('an old teaching book (ft_1_59)', () => {
     expect([1, 10, 11, 14, 99].map((n) => spreadOf(book, n))).toEqual([1, 1, 2, 3, 0]);
   });
 
-  it('ft_1_59.AC17: a book whose print names no chapters goes by tens, two pages at a time', () => {
+  it('ft_1_59.AC18: a book whose print names no chapters goes by tens, two pages at a time', () => {
     const book = loadOriginalBook({ schemaVersion: 1, id: 'b', composer: 'C', opus: 'Op. 1', numbers: 23, remarks: [] });
     expect(chaptersOf(book)).toEqual([{ id: null, from: 1, to: 10 }, { id: null, from: 11, to: 20 }, { id: null, from: 21, to: 23 }]);
     expect(numberSpreads(book)).toHaveLength(3);

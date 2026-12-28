@@ -23,6 +23,29 @@ const OTHERS = 20;
 /** So many books stand on a page of the stack, and the most a book's row takes. */
 const BOOKS_A_PAGE = 4, BOOK_ROW = 36;
 
+/** The slip with the names of lessons (ft_1_59 rule 12): a line's height, big enough for a finger, the paper round the lines, and the column of the signs before the names. */
+const SLIP = { line: 13, pad: 4, signs: 14 } as const;
+
+export interface LessonSlip {
+  readonly panel: Rect;
+  /** Where the sign that says these are lessons stands, its middle; null where the slip hangs from that sign itself. */
+  readonly sign: { readonly x: number; readonly y: number } | null;
+  /** One press a lesson, its name inside, the medal before it. */
+  readonly lines: readonly Rect[];
+}
+
+/** A slip of `count` lessons, its names `w` wide, hung from `by`: under it, or over it where the `screen` ends, its left side at `by`'s own where it fits; `signed` with the lessons' sign before the names. */
+export function lessonSlip(count: number, w: number, by: Rect, screen: { readonly w: number; readonly h: number }, signed = true): LessonSlip {
+  const signs = signed ? SLIP.signs : 0, width = signs + w + 2 * SLIP.pad, h = count * SLIP.line + 2 * SLIP.pad;
+  const x = Math.max(1, Math.min(by.x, screen.w - width - 1)), under = by.y + by.h + 1;
+  const y = under + h <= screen.h - 1 ? under : Math.max(1, by.y - h - 1);
+  return {
+    panel: { x, y, w: width, h },
+    sign: signed ? { x: x + SLIP.pad + signs / 2 - 1, y: y + h / 2 } : null,
+    lines: Array.from({ length: count }, (_, i) => ({ x: x + SLIP.pad + signs, y: y + SLIP.pad + i * SLIP.line, w, h: SLIP.line })),
+  };
+}
+
 /** One number's row on a page. */
 export interface NumberRow {
   /** The whole row, but the dots' press: what opens the number. */

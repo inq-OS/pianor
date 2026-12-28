@@ -1,7 +1,7 @@
 // Covers ft_1_59.AC16: the one or two lessons a book number leads to.
 import { describe, expect, it } from 'vitest';
 import tableJson from '../../../content/books/lesson-ties.json';
-import { lessonTies, loadLessonTies, numbersOfLessons } from './lessonTies';
+import { lessonsAmong, lessonTies, loadLessonTies, numbersOfLessons } from './lessonTies';
 import type { NumberFact } from './numberFacts';
 
 const topics = new Set(Object.values(tableJson.facts).flatMap((f) => ('topic' in f ? [f.topic] : [])));
@@ -59,6 +59,12 @@ describe('the lessons of a book number (ft_1_59.AC16)', () => {
   it('ft_1_59.AC16 says what a number holds that no lesson teaches, and makes no tie of it', () => {
     const [only] = lessonTies([number({ notes: 1, sixteenths: 0.9 })], table);
     expect([only!.ties.map((t) => t.topic), only!.gaps.map((g) => g.gap)]).toEqual([['C2'], ['sixteenth notes']]);
+  });
+
+  it('ft_1_59.AC17 names the lessons of a page once each: the new ones, or all where none is new', () => {
+    const tie = (topic: string, isNew: boolean) => ({ topic, new: isNew, share: 1 });
+    expect(lessonsAmong([[tie('C2', true), tie('P2', false)], [tie('B2', true)], [tie('C2', false)]])).toEqual(['C2', 'B2']);
+    expect(lessonsAmong([[tie('C2', false)], [tie('P2', false), tie('C2', false)]])).toEqual(['C2', 'P2']);
   });
 
   it('ft_1_59.AC16 leads back from a lesson to its numbers, the one that first needs it before those that train it, the fullest first', () => {

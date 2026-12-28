@@ -37,7 +37,7 @@ describe('an old book for a player (ft_1_59)', () => {
     expect(two({ learned: ['one'], off: ['two-a', 'two-b', 'two-c'] })).toMatchObject({ opens: 'two-a', learned: false, next: null });
   });
 
-  it('ft_1_59.AC17 the list of books counts a book\'s learned numbers as its title page does', () => {
+  it('ft_1_59.AC18 the list of books counts a book\'s learned numbers as its title page does', () => {
     for (const over of [{}, { learned: ['one', 'two-a'] }, { learned: ['one', 'two-b'], off: ['two-a', 'two-c'] }, { learned: ['two-a', 'two-b', 'two-c'] }]) {
       expect(learnedNumbers(player(over), book.id), JSON.stringify(over)).toBe(bookStanding(player(over), book).learned.size);
     }

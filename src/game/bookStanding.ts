@@ -1,6 +1,6 @@
 import { bookToOpen, nextNumber, partToOpen, type OriginalBook } from '../core/books/originalBook';
-import { pieceLearned } from '../core/learn/route';
 import type { GameContext } from './context';
+import { learnedBy } from './bookNumber';
 import { ORIGINAL_BOOKS } from './originalBooks';
 import type { Piece } from './pieceList';
 import { demandOn } from './pieceMap/demand';
@@ -16,8 +16,6 @@ export interface BookStanding {
 }
 
 type Player = Pick<GameContext, 'pieces' | 'profiles'>;
-
-const learnedBy = ({ profiles }: Player, { chart }: Piece): boolean => pieceLearned(chart, profiles.learnProgressOf(chart.id), profiles.learnSettings);
 
 /** The parts of a number that count: one turned off is passed over while another is on. */
 const partsOn = ({ profiles }: Player, parts: readonly Piece[]): readonly Piece[] => {
