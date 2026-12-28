@@ -104,6 +104,14 @@ describe('the grace notes beside the print (core_08.AC44)', () => {
     expect(gracesOf('burgmuller-op100', number, bar)).toBe(printed);
   });
 
+  it('core_08.AC44 has the meter of Duvernoy Op. 176 No. 15, the length of No. 4 and the Fine of No. 8 as printed', () => {
+    const chartOf = (number: number) => readBook('duvernoy-op176').find((p) => p.number === number)!.chart;
+    expect(chartOf(15).meterMap).toMatchObject([{ num: 4, den: 4 }]);
+    expect(chartOf(4).bars).toHaveLength(32);
+    const meta = JSON.parse(readFileSync('content/corpus/duvernoy-op176/duvernoy-op176-08/piece.meta.json', 'utf8')) as { fine?: number };
+    expect(meta.fine).toBe(16);
+  });
+
   it('core_08.AC44 has the first part of Burgmüller Op. 100 No. 14 again at its end, as the print writes it out', () => {
     const { bars, notes, graces } = readBook('burgmuller-op100').find((p) => p.number === 14)!.chart;
     const part = (from: number, to: number) => {

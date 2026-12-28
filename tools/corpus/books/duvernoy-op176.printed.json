@@ -10,6 +10,8 @@
   {"number": 4, "bar": 14, "hand": "LH", "printed": "G3/240 E4/240 C4/240 E4/240 G3/240 E4/240 C4/240 E4/240"},
   {"number": 4, "bar": 15, "hand": "LH", "printed": "G3/240 D4/240 B3/240 D4/240 G3/240 E4/240 C4/240 E4/240"},
   {"number": 4, "bar": 25, "hand": "RH", "printed": "F4/240 B4/240 G4/240 B4/240 F4/240 B4/240 G4/240 B4/240"},
+  {"number": 4, "bar": 30, "hand": "RH", "printed": "E5/240 C6/240 G5/240 C6/240 E5/240 C6/240 G5/240 C6/240"},
+  {"number": 4, "bar": 30, "hand": "LH", "printed": "C3/240 G3/240 E3/240 G3/240 C3/240 G3/240 E3/240 G3/240"},
   {"number": 6, "bar": 6, "hand": "LH", "printed": "G3/240 D4/240 C4/240 D4/240 G3/240 D4/240 B3/240 D4/240"},
   {"number": 6, "bar": 7, "hand": "LH", "printed": "G3/240 D4/240 C4/240 D4/240 G3/480 B3/480"},
   {"number": 7, "bar": 4, "hand": "LH", "printed": "E3/960+G3/960 C4/960"},
