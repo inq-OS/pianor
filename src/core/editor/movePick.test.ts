@@ -1,7 +1,7 @@
 // Covers ft_1_02g.AC7, ft_1_02g.AC8, ft_1_02g.AC9. Picked notes to the other hand and earlier or later in time.
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { emptyPiece, refKey, type EditorNote, type EditorPiece } from './model';
+import { emptyPiece, refKey, type EditorNote, type EditorPiece, type NoteRef } from './model';
 import { marksWritten } from './marks';
 import { beatTicks, EIGHTH, restsGone, shiftBeat, shiftNotes, toOtherHand } from './movePick';
 import { octavesOf } from './octaves';
@@ -144,12 +144,12 @@ describe('any pick', () => {
   it('ft_1_02g.AC7 ft_1_02g.AC8 no move touches a note that is not picked, and moving back gives the notes back', async () => {
     const p = piece([0, 1, 2].flatMap((bar) => [note({ bar }), note({ bar, step: 'E' }), note({ bar, start: 960, step: 'G' }), note({ bar, hand: 'RH', octave: 5, start: 480 })]));
     await fc.assert(fc.property(fc.subarray(p.notes, { minLength: 1 }), fc.constantFrom('hand', 'eighth', 'beat'), (refs, tool) => {
-      const go = (q: EditorPiece, of: typeof refs | { hand: 'RH' | 'LH' }[], back = false) => (tool === 'hand' ? toOtherHand(q, of as typeof refs) : tool === 'beat' ? shiftBeat(q, of as typeof refs, back ? -1 : 1) : shiftNotes(q, of as typeof refs, back ? -EIGHTH : EIGHTH));
+      const go = (q: EditorPiece, of: readonly NoteRef[], back = false) => (tool === 'hand' ? toOtherHand(q, of) : tool === 'beat' ? shiftBeat(q, of, back ? -1 : 1) : shiftNotes(q, of, back ? -EIGHTH : EIGHTH));
       const edit = go(p, refs);
       if (!edit.ok) return;
       const picked = new Set(refs.map(refKey));
       for (const n of p.notes.filter((x) => !picked.has(refKey(x)))) expect(edit.piece.notes).toContainEqual(n);
-      expect(at(made(go(edit.piece, edit.notes as typeof refs, true)).piece)).toEqual(at(p));
+      expect(at(made(go(edit.piece, edit.notes, true)).piece)).toEqual(at(p));
     }));
   });
 });

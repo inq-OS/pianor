@@ -1253,7 +1253,7 @@ export class EditorScene extends PixelScene {
 
   /** The moves with keys and pictures; while the pointer rests on one, rings show where the notes would stand, red the notes in the way (d286). */
   private moveItems(): MenuItem[] {
-    return MOVES.map(({ name, label, icon, edit }): MenuItem => ({
+    return MOVES.filter(({ name }) => name !== 'otherHand' || this.piece.hands === 'both').map(({ name, label, icon, edit }): MenuItem => ({
       label: t(label), icon: TOOL_ICONS[icon], tooltip: `${t(label)} (${this.keyName(EDITOR_KEYS[name].label)})`,
       preview: (on) => {
         const g = this.itemGhostGraphics();

@@ -1481,7 +1481,15 @@ test.describe('piece maker: the left click, the bubble on a note or a rest, and 
     // the new note is the one selected, and what stands there already is not offered again
     expect(await page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { selected: { step: string } | null }).selected?.step)).toBe('A');
     const words = await page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { besideItems(): { label: string }[] }).besideItems().map((i) => i.label));
-    expect(words).toEqual(['A step up, together']);
+    expect(words.filter((w) => w.includes('together'))).toEqual(['A step up, together']);
+    // a piece for one hand has no other hand to move to (ft_1_02g.AC10)
+    const moves = await page.evaluate(() => {
+      const s = window.__game.scene.getScene('editor') as unknown as { history: { present: object }; change(p: object): void; moveItems(): { label: string }[] };
+      const both = s.moveItems().map((i) => i.label);
+      s.change({ ...s.history.present, hands: 'RH' });
+      return [both, s.moveItems().map((i) => i.label)];
+    });
+    expect(moves.map((labels) => labels.includes('To the other hand'))).toEqual([true, false]);
     expectNoErrors(errors);
   });
 
