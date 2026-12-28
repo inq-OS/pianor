@@ -35,9 +35,7 @@ import { SCENE_SCREENS } from './visit/islandVisit';
 import { blit, createBitmap, type Bitmap } from './ui/pixel/bitmap';
 import { mapName, MAP_NAME } from './ui/lettering/mapName';
 import { LetteringText } from './ui/lettering/LetteringText';
-import { renderText } from './ui/pixel/font';
-import { panelBitmap } from './ui/pixel/frames';
-import { C } from './ui/pixel/palette';
+import { nameTag, plateAt } from './ui/pixel/nameTag';
 import { PARCHMENT_SHADOW } from './ui/pixel/paint/parchmentScroll';
 import { LiveImage, PixelButton, PixelImage } from './ui/pixel/PixelObjects';
 import { BEAM_LEVELS, drawBeam, type MapBeam } from './ui/pixel/keri/beam';
@@ -87,8 +85,8 @@ const SCROLL_TINT: Readonly<Record<SkyPhase, number>> = { dawn: 0xf0e4ec, day: 0
 const CLOUDS_NEAR = [0.7, 1, 0.35] as const;
 /** How often the open fires are drawn afresh. */
 const FIRE_STEP_MS = 66;
-/** A name tag: the room round its letters (fine pixels), and how clearly a place shows that is not open yet. */
-const TAG = { side: 4, rows: 14, shut: 0.7 } as const;
+/** How clearly the name of a place shows that is not open yet. */
+const SHUT_ALPHA = 0.7;
 /** How long a walker shows each of its two looks. */
 const STEP_MS = 220;
 /** A press this soon after the map opened is still the double tap that opened the room (ms). */
@@ -105,13 +103,6 @@ function boatLabel({ progress, days }: NonNullable<TeacherToday['boat']>): strin
 }
 /** The views a walker is drawn in, as `feetOnMap` names them. */
 const SEEN = ['side', 'toward', 'away'] as const;
-
-/** A place's name on a small plate, its letters on single fine pixels. */
-function nameTag(name: string, lit: boolean): Bitmap {
-  const letters = renderText(name, { color: C.ink }), out = panelBitmap(letters.width + 2 * TAG.side, TAG.rows, lit ? 'cardHover' : 'bubble');
-  blit(out, letters, TAG.side, 3);
-  return out;
-}
 
 /** The part of `source` inside `box` (the source's own pixels), as a picture of the box's size. */
 function cut(source: Bitmap, box: Rect): Bitmap {
@@ -228,8 +219,8 @@ export class KeriMapScene extends PixelScene {
     /** A place's name over it and a clear button round both, whose name needs no bubble; returns the place's box in cells. */
     const place = ({ box, tag }: MapPlace, name: string, press: { readonly label?: string; readonly onClick: (button: PixelButton) => void }): Rect => {
       const shut = press.label !== undefined, plain = nameTag(name, false);
-      const plate: Rect = { x: tag.x - Math.floor(plain.width / 2), y: tag.y - plain.height, w: plain.width, h: plain.height };
-      const [low, high] = [plain, nameTag(name, true)].map((look) => this.fineImage(at.x + plate.x - crop.x, at.y + plate.y - crop.y, look).setAlpha(shut ? TAG.shut : 1).setName('placeName')) as [PixelImage, PixelImage];
+      const plate = plateAt(tag, plain);
+      const [low, high] = [plain, nameTag(name, true)].map((look) => this.fineImage(at.x + plate.x - crop.x, at.y + plate.y - crop.y, look).setAlpha(shut ? SHUT_ALPHA : 1).setName('placeName')) as [PixelImage, PixelImage];
       const show = (over: boolean): void => { low.setVisible(!over); high.setVisible(over); };
       show(false);
       const both = around(box, plate), left = Math.floor(cells(both).x), top = Math.floor(cells(both).y);

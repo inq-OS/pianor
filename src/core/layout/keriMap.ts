@@ -28,7 +28,7 @@ export const MAP_HOUSE: MapPlace = { box: { x: 206, y: 312, w: 66, h: 48 }, tag:
 export const MAP_PLACES: Readonly<Record<string, MapPlace>> = {
   docks: { box: { x: 52, y: 266, w: 90, h: 86 }, tag: { x: 32, y: 331 }, stop: { x: 118, y: 342 } },
   crossroads: { box: { x: 330, y: 214, w: 40, h: 44 }, tag: { x: 277, y: 263 }, stop: { x: 289, y: 292 } },
-  knoll: { box: { x: 368, y: 262, w: 54, h: 34 }, tag: { x: 398, y: 309 }, stop: { x: 372, y: 290 } },
+  knoll: { box: { x: 368, y: 264, w: 54, h: 32 }, tag: { x: 398, y: 309 }, stop: { x: 372, y: 290 } },
   // the lighthouse stands on the plaza and its foot is a part of it, so a press on the tower goes there too
   plaza: { box: { x: 287, y: 84, w: 109, h: 108 }, tag: { x: 420, y: 161 }, stop: { x: 376, y: 184 } },
 };

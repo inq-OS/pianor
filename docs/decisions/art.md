@@ -157,7 +157,7 @@ Check: `src/game/adventure/sceneLiving.test.ts` "each list answers every kind: w
 
 The lighthouse is fatter and indomitable, and painted grand in every scene: a fat pale limestone drum, a rust-red iron column, a railed gallery and the lantern, larger than to scale wherever it is in view (the map draws it more than twice its size, d125). It is a departure listed in `docs/keri.md` section 9; a scene that does not face it need not show it.
 
-Check: `src/game/ui/pixel/keri/roomView.test.ts` "the lighthouse stands big in the left wall"
+Check: `src/game/ui/pixel/keri/roomView.test.ts` "the lighthouse stands big in the left wall"; `src/game/ui/pixel/keri/mapTopPicture.test.ts` "the lighthouse stands fat and pale with a slim red iron tower on it, taller than any house"
 
 ## d174
 
@@ -171,7 +171,7 @@ Check: `src/game/ui/pixel/keri/keriPalette.test.ts` "a scene may ask for a smoot
 
 **The garden scene is paused: no passes or pushes on it until the maintainer reopens it.** Features: ft_1_19.
 
-Its next round is a full rework that starts by asking the maintainer what to change, the earlier garden work being material to reuse, not a draft to refine. No path or stair leads from the terrace deck, the map's landmark before the house, down to the waterfront. The terrace and harbour scenes are shelved (`shelf/README.md`).
+Its next round is a full rework that starts by asking the maintainer what to change, the earlier garden work being material to reuse, not a draft to refine. No path or stair leads from the terrace deck down to the waterfront. The terrace and harbour scenes are shelved (`shelf/README.md`).
 
 Check: untestable: a pause, judged by reading what is painted
 

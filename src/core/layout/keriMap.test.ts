@@ -34,7 +34,7 @@ describe('the map of Keri: its places and ways (ft_1_18.AC2)', () => {
     expect(Object.keys(MAP_PLACES).sort()).toEqual(wholePlaces(scenes).map((s) => s.id).sort());
   });
 
-  it('ft_1_18.AC4 ft_1_19.AC2 the places to press lie on every screen and clear of each other, their names too', () => {
+  it('ft_1_18.AC4 ft_1_19.AC2 the places to press lie on every screen and clear of each other', () => {
     for (const [id, { box, tag }] of places) {
       expect(inside(box, SCREEN), id).toBe(true);
       expect(tag.x, id).toBeGreaterThan(30);

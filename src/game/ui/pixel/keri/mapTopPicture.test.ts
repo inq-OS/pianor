@@ -2,13 +2,13 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { MAP_HOUSE, MAP_LAMP, MAP_MAIN, MAP_PLACES, MAP_ROOM, MAP_WAYS, type Point } from '../../../../core/layout/keriMap';
 import { boatOnMap, FISHER_BERTHS, PIER_HEAD } from '../../../../core/layout/mapBoat';
 import type { Rect } from '../../../../core/layout/rect';
-import { seen } from '../paint/stage';
+import { add, seen } from '../paint/stage';
 import { layMapFire } from './mapFire';
 import { packMap, unpackMap } from './mapPack';
 import { bent, landHeight, MAP_VIEW, SPOT } from './mapTopGround';
 import { F } from './mapTopInks';
 import { onMapTop, paintMapTop, type MapTopPicture } from './mapTopPicture';
-import { PAN_FIRE } from './mapTopThings';
+import { PAN_FIRE, TALL } from './mapTopThings';
 
 const W = MAP_MAIN.w + 2 * MAP_ROOM.side, H = MAP_MAIN.h + MAP_ROOM.up;
 const holds = (r: Rect, p: Point): boolean => p.x >= r.x && p.y >= r.y && p.x <= r.x + r.w && p.y <= r.y + r.h;
@@ -49,6 +49,23 @@ describe('the painted map of Keri (ft_1_18.AC2)', () => {
     const [lx, , far] = seen(MAP_VIEW, bent([SPOT.light[0], landHeight(...SPOT.light), SPOT.light[1]]));
     expect(Math.abs(lx - MAP_LAMP.x)).toBeLessThan(3);
     expect(far).toBeGreaterThan(0);
+  });
+
+  it('ft_1_18.AC2 the lighthouse stands fat and pale with a slim red iron tower on it, taller than any house', () => {
+    // how many pixels of a run stand in the row at height `up` of the lighthouse (in its own metres)
+    const across = (run: readonly number[], up: number): number => {
+      const [x, y] = seen(MAP_VIEW, add(bent([SPOT.light[0], landHeight(...SPOT.light), SPOT.light[1]]), [0, up * TALL, 0]));
+      const row = (Math.round(y) + MAP_ROOM.up) * W + Math.round(x) + MAP_ROOM.side;
+      return maps.day.frames[0]!.pixels.slice(row - 24, row + 25).filter((c) => run.includes(c)).length;
+    };
+    for (const up of [6, 9, 12]) { expect(across(F.lime, up), `${up}`).toBeGreaterThan(16); expect(across(F.red, up), `${up}`).toBe(0); }
+    for (const up of [20, 23, 26]) expect(across(F.red, up), `${up}`).toBeGreaterThan(4);
+    expect(across(F.lime, 9)).toBeGreaterThan(across(F.red, 23) * 2);
+  });
+
+  it('ft_1_18.AC2 the map is much darker at night than by day', () => {
+    const bright = ({ frames, palette }: MapTopPicture): number => frames[0]!.pixels.reduce((sum, c) => sum + (palette[c]! >> 16) + ((palette[c]! >> 8) & 0xff) + (palette[c]! & 0xff), 0);
+    expect(bright(maps.day)).toBeGreaterThan(bright(maps.night) * 1.5);
   });
 
   it('ft_1_24.AC5 the ways lead over land and the stone pier, never through the water', () => {
