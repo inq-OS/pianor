@@ -306,7 +306,7 @@ interface Stack { x: number; z: number; turn: number; w: number; d: number; top:
 
 /**
  * The stacks on the floor by the door, where the firewood lay: a tall one in the corner and a low one to the left, with
- * the old teaching books standing on the floor between them (`oldBooks` in `roomSet`).
+ * the old teaching books standing on the floor in front of them (`oldBooks` in `roomSet`).
  * They stand far enough into the room for their sides to be seen: a pile of paper is known by its side, leaf on leaf (the
  * map maker's pile).
  */

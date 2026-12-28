@@ -77,6 +77,9 @@ describe('the foreground of the warden\'s room (ft_1_18.AC3)', () => {
     // the old books stand between them, their foot under the picture's lower edge
     const books = blockCorners(ROOM.books).map((c) => projectPoint(plan.camera, c[0], c[1], c[2]));
     expect(Math.max(...books.map((c) => c.y))).toBeGreaterThan(plan.fine.h + 6);
+    // and in front of the music: nearer the eye than the middle of either stack
+    const far = (p: { x: number; z: number }): number => Math.hypot(p.x - plan.camera.x, plan.camera.z - p.z);
+    for (const p of pieces) expect(far(ROOM.books), `stack ${p.stack}`).toBeLessThan(far(p) - 0.1);
     // the tall pile's front is in the picture for a hand's breadth and more below its top: leaf on leaf is seen
     const tall = pieces.filter((p) => p.stack === 0), high = Math.max(...tall.map((p) => p.y1));
     const front = blockCorners({ ...tall[0]!, y0: high - 0.12, y1: high }).map((c) => projectPoint(plan.camera, c[0], c[1], c[2]));

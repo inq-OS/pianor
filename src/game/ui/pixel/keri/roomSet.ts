@@ -28,7 +28,7 @@ export const FOREGROUND = 1000;
  */
 export const PAPERS = FOREGROUND + 200;
 /** The old teaching books' groups (ft_1_59 rule 8), one a book, from the floor up, and two for the open book's pages. */
-export const BOOK_GROUPS: readonly number[] = Array.from({ length: 8 }, (_, i) => PAPERS + 150 + i);
+export const BOOK_GROUPS: readonly number[] = Array.from({ length: 10 }, (_, i) => PAPERS + 150 + i);
 /** The left sea window's group (ft_1_17.AC1): its frame and sill; its curtains are this plus 100. */
 const LEFT_WINDOW = 300;
 /**
@@ -208,6 +208,7 @@ function oldBooks(b: Builder, open: boolean, glow: number): void {
   const at = ROOM.books;
   // each, from the floor up: along its back, deep, thick, its turn, its cover, and how far it is pushed along x and z
   const rows = [
+    [0.41, 0.28, 0.062, -36, 1, 0, 0], [0.38, 0.27, 0.058, -24, 0, 0.008, 0],
     [0.4, 0.28, 0.072, -30, 2, 0.004, 0], [0.37, 0.26, 0.07, -42, 3, -0.01, 0.006],
     [0.39, 0.27, 0.075, -32, 0, 0, 0], [0.35, 0.25, 0.062, -18, 1, 0.012, 0],
     [0.37, 0.25, 0.068, -40, 2, -0.008, 0.008], [0.3, 0.22, 0.056, -24, 3, 0.012, 0],
@@ -236,11 +237,11 @@ function oldBooks(b: Builder, open: boolean, glow: number): void {
   if (!open) return;
   // the top book open: its boards flat, and each page rising from the gutter in a hump and falling to its fore edge
   const turn = -22;
-  b.box(at.x, at.z, 0.42, 0.27, y, y + 0.012, turn, bookBoard(0.42, 0.27, OLD_COVERS[3]!, 9), BOOK_GROUPS[5]!);
+  b.box(at.x, at.z, 0.42, 0.27, y, y + 0.012, turn, bookBoard(0.42, 0.27, OLD_COVERS[3]!, 9), BOOK_GROUPS[rows.length - 1]!);
   for (const side of [-1, 1]) {
     const page = inBlock({ x: at.x, z: at.z, turn }, side * 0.1, 0);
     const lift = (lx: number): number => 0.035 * Math.sin(Math.PI * Math.min(1, Math.max(0, (side * lx + 0.095) / 0.19) * 1.25));
-    b.bent(page.x, page.z, 0.19, 0.245, y + 0.022, turn, lift, looseSheet(0.19, 0.245, 7 + side, glow, 1.4), BOOK_GROUPS[side < 0 ? 6 : 7]!, 0.014);
+    b.bent(page.x, page.z, 0.19, 0.245, y + 0.022, turn, lift, looseSheet(0.19, 0.245, 7 + side, glow, 1.4), BOOK_GROUPS[side < 0 ? 8 : 9]!, 0.014);
   }
 }
 
