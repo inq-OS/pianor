@@ -11,27 +11,29 @@ import { DEG } from './plazaBuild.ts';
  * finds them from every side; whatever stands nearer hides them.
  */
 
-type Put = (x: number, y: number, colour: number) => void;
+export type Put = (x: number, y: number, colour: number) => void;
 /** A boat: where its stem meets the water, the way from there to its stern, its length and its beam, and the foot of the bollard it is tied to. */
 interface Boat { stem: readonly [number, number]; stern: readonly [number, number]; long: number; beam: number; post: V3 }
 /** The boat alongside the platform, and whoever visits, at the berth in the harbour. */
 const BOAT: Boat = { stem: [57.67, -91.68], stern: [-0.495, 0.869], long: 3.6, beam: 1.6, post: BOLLARDS[0]! }, VISITOR: Boat = { stem: [42.3, -89.9], stern: [-0.95, 0.31], long: 4.2, beam: 1.75, post: BERTH };
 /** The middle of the coil on the platform, and its half width. */
 const COIL = { at: [55.43, -95.88], r: 0.36 } as const;
-/** Its turns, the lowest first: how far off the middle each lies, how wide it is, and how much longer than wide. */
-const TURNS = [[0.02, 0, 0.38, 1.1], [-0.05, 0.04, 0.34, 1.18], [0.06, -0.03, 0.31, 1.05], [-0.02, -0.06, 0.24, 1.3]] as const;
+/** Its loops, the lowest first: how far off the middle each lies, how wide it is, how much longer than wide, and which way its long side points. */
+const TURNS = [[0.03, 0.02, 0.4, 1.15, 0.2], [-0.1, 0.06, 0.32, 1.3, 1.3], [0.12, -0.05, 0.27, 1.5, 2.5], [-0.03, -0.02, 0.24, 1.2, 0.7]] as const;
 
 /** Paints only where nothing of the stage stands nearer than `far` metres. */
 export const behind = (put: Put, { w, h, made, at, far: off }: Stage, far: number): Put => (x, y, c) => {
   const px = Math.round(x), py = Math.round(y), i = py * w + px;
   if (px >= 0 && py >= 0 && px < w && py < h && (!made[i] || at[i * 3 + 1]! < 0 || off[i]! > far)) put(px, py, c);
 };
-/** A bit of rope at a place in metres: one flat tone over a dark lower edge, a glint and a dark tick of the lay here and there, told by `along`. */
-function rope(put: Put, stage: Stage, p: V3, along: number, light = 1): void {
-  const [x, y, far] = seen(stage.view, p), thick = Math.max(1, Math.round((0.05 * stage.view.k) / far)), lay = behind(put, stage, far - 0.12);
+/** A bit of rope at a place in metres, `wide` thick: brown, dark below, with the pale slanting dashes of its lay on top, worn off here and there; `along` is how far along it lies. */
+export function rope(put: Put, stage: Stage, p: V3, along: number, wide = 0.05, light = 1): void {
+  const [x, y, far] = seen(stage.view, p), thick = Math.max(1, Math.round((wide * stage.view.k) / far)), lay = behind(put, stage, far - 0.12);
   if (far < 1) return;
-  const strand = Math.floor(along / 0.035), tick = strand % 6 === 0 && noise2(along * 2.3, 1, 812) > 0.3, glint = noise2(along * 1.9, 5, 813) > 0.5;
-  for (let d = 0; d <= thick; d++) lay(x, y + d - thick / 2, of(F.tan, d === thick ? 0.02 : (tick && thick > 1 ? 0.36 : d === 0 && glint ? 0.86 : 0.64) * light));
+  for (let d = 0; d <= thick; d++) {
+    const twist = (((along + 0.3 * wide * d) / (1.5 * wide)) % 1 + 1) % 1, worn = noise2(along * 3.1, 5, 813);
+    lay(x, y + d - thick / 2, of(F.tan, d === thick ? 0 : twist < 0.3 ? 0.14 : d < 0.45 * thick && twist < 0.78 && worn > 0.36 ? (worn > 0.62 ? 0.92 : 0.72) * light : 0.42 * light));
+  }
 }
 
 function boat(put: Put, stage: Stage, horizon: number, { stem: [sx, sz], stern: [dx, dz], long, beam }: Boat): void {
@@ -55,14 +57,13 @@ function tied(put: Put, stage: Stage, { stem: [sx, sz], post }: Boat): void {
 export function moored(put: Put, stage: Stage, horizon: number, visitor = false): void {
   for (const one of visitor ? [BOAT, VISITOR] : [BOAT]) { boat(put, stage, horizon, one); tied(put, stage, one); }
   const [cx, cz] = COIL.at;
-  // the coil, thrown down: turns of any width lying over each other, the far side of each first, its end run out over the stones
+  // the coil, thrown down: loops of any width lying over each other, the stone to be seen between them, its end run out over the stones
   const towards = Math.atan2(stage.view.ahead[2], stage.view.ahead[0]) / DEG;
-  for (let r = 0; r < COIL.r * 0.9; r += 0.01) for (let q = 0; q < 360; q += 1.5) { const [x, y, far] = seen(stage.view, [cx + r * Math.cos(q * DEG), LOW + 0.02, cz + r * Math.sin(q * DEG)]); if (far > 1) behind(put, stage, far - 0.12)(x, y, of(F.tan, 0)); }
-  for (let t = 0; t < 1; t += 0.01) rope(put, stage, [cx - COIL.r * 0.7 - 0.7 * t, LOW + 0.03, cz - COIL.r * 0.7 - 0.24 * Math.sin(5 * t)], t * 0.7);
-  TURNS.forEach(([dx, dz, r, long], turn) => {
+  for (let t = 0; t < 1; t += 0.008) rope(put, stage, [cx - COIL.r * 0.7 - 0.8 * t, LOW + 0.03, cz - COIL.r * 0.6 - 0.2 * Math.sin(6 * t)], t * 0.8);
+  TURNS.forEach(([dx, dz, r, long, way], turn) => {
     for (let d = 0; d <= 180; d += 0.8) for (const g of [-1, 1]) {
-      const q = towards + g * d, own = q * DEG - turn * 1.1, wide = r * (1 + 0.16 * (noise2(2 * Math.cos(q * DEG) + turn * 5, 2 * Math.sin(q * DEG), 811) - 0.5));
-      rope(put, stage, [cx + dx + wide * (long * Math.cos(own) * Math.cos(turn * 1.1) - Math.sin(own) * Math.sin(turn * 1.1)), LOW + 0.03 + 0.035 * turn, cz + dz + wide * (long * Math.cos(own) * Math.sin(turn * 1.1) + Math.sin(own) * Math.cos(turn * 1.1))], (q + 720) * DEG * r + turn * 0.4, d < 60 ? 0.55 : 1);
+      const q = (towards + g * d) * DEG, own = q - way, wide = r * (1 + 0.3 * (noise2(1.4 * Math.cos(q) + turn * 5, 1.4 * Math.sin(q), 811) - 0.5)), [u, v] = [long * wide * Math.cos(own), wide * Math.sin(own)];
+      rope(put, stage, [cx + dx + u * Math.cos(way) - v * Math.sin(way), LOW + 0.03 + 0.02 * turn, cz + dz + u * Math.sin(way) + v * Math.cos(way)], (q + 12) * r + turn * 0.4, 0.05, d < 60 ? 0.7 : 1);
     }
   });
 }

@@ -1,12 +1,14 @@
 import { hash2, noise2 } from '../paint/noise.ts';
-import { add, norm, type Build, type V3 } from '../paint/stage.ts';
+import { seen, type Build, type Stage, type V3 } from '../paint/stage.ts';
 import { F, of } from './pierInks.ts';
+import { behind, rope, type Put } from './pierMoored.ts';
 import { BOLLARDS, LOW, MADE, STATUE } from './pierShape.ts';
-import { corner, DEG, lathe, type Flat } from './plazaBuild.ts';
+import { DEG, lathe, type Flat } from './plazaBuild.ts';
 
 /**
- * What people have left standing on the platform, and the bollards: told in metres, painted flat. Each has a lit strip on one side, a
- * middle tone, a shade and near-black, with hard edges between them and no rounding off; none stands quite straight.
+ * What people have left standing on the platform, and the bollards: told in metres, painted after the 1991 game's own props (atlas
+ * mi2-bg-1-051, 1-057, 2-033, 0-008, 1-048): deep colour, streaks of the brush along the grain, black gaps, pale worn edges; the side away
+ * from the light is lost in the dark. None stands quite straight.
  */
 
 /** The bollards' outline, foot to crown: how wide at which height. */
@@ -28,62 +30,79 @@ function casts(b: Build): void {
   b.bend = (p) => p;
 }
 
-/** What stands on the platform: a tarred barrel, and a heap of net with its corks. Mine to move, not part of the pier. */
-const BARREL: V3 = [STATUE[0] + 5.35 * Math.cos(83 * DEG), LOW, STATUE[1] + 5.35 * Math.sin(83 * DEG)], HEAP: V3 = [STATUE[0] + 5.75 * Math.cos(68 * DEG), LOW, STATUE[1] + 5.75 * Math.sin(68 * DEG)];
-/** How high the barrel is. */
-const CASK = 0.82;
-/** How far a place of the heap lies on a fold of the net (to 1) or down between two of them (0), by the turn round its middle. */
-const foldOf = (a: number, t: number): number => 0.5 + 0.5 * Math.cos(5 * a + 2.6 * noise2(2 * Math.cos(a), 2 * Math.sin(a) + 1.4 * t, 882) + 1.8 * t);
+/** What stands on the platform: a leaning cask with an old net slung over it. Mine to move, not part of the pier. */
+const BARREL: V3 = [STATUE[0] + 5.45 * Math.cos(80 * DEG), LOW, STATUE[1] + 5.45 * Math.sin(80 * DEG)];
+/** How high the cask is, and how far its top leans over sideways, in metres. */
+const CASK = 0.84, LEAN: Flat = [0.1, -0.02];
 function left(b: Build): void {
-  crooked(b, BARREL, 9, 0.1);
-  lathe(b, BARREL, Array.from({ length: 13 }, (_, i): Flat => { const t = i / 12; return [0.27 + 0.1 * Math.sin(Math.PI * t) ** 0.8, CASK * t]; }), () => MADE.wood, b.part(), 40);
-  lathe(b, BARREL, [[0.27, CASK], [0.235, CASK + 0.002], [0.23, CASK - 0.06], [0, CASK - 0.06]], () => MADE.wood, b.part(), 40);
-  b.bend = (p) => p;
-  const part = b.part(), n = 64, m = 14, place = (i: number, j: number): V3 => {
-    const a = (i / n) * 2 * Math.PI, t = j / m, fold = foldOf(a, t), r = 0.66 * (1 + 0.24 * Math.sin(2 * a + 1) + 0.16 * (fold - 0.5) + 0.2 * (noise2(2 * Math.cos(a) + 4, 2 * Math.sin(a), 883) - 0.5)) * (1 - t) ** 0.62, x = r * Math.cos(a), z = 0.8 * r * Math.sin(a);
-    return [HEAP[0] + x, HEAP[1] + 0.27 * t ** 0.55 * (0.62 + 0.7 * noise2(x * 5 + 3, z * 5, 859)) + 0.07 * fold * Math.sin(Math.PI * Math.min(1, t * 1.2)), HEAP[2] + z];
-  };
-  const c = (i: number, j: number): ReturnType<typeof corner> => { const a = (i / n) * 2 * Math.PI; return corner(place(i, j), a, j / m, norm([Math.cos(a), 0.6, Math.sin(a)])); };
-  for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) b.quad(c(i, j), c(i + 1, j), c(i + 1, j + 1), c(i, j + 1), MADE.net, part);
-  for (let k = 0; k < 4; k++) { const p = place(6 + k * 15 + 6 * hash2(k, 1, 860), 2 + 6 * hash2(k, 2, 860)), r = 0.06 + 0.035 * hash2(k, 3, 860); crooked(b, p, 20 + k, 0.5); lathe(b, add(p, [0, 0.01, 0]), [[r * 0.8, -r], [r, -r * 0.5], [r, r * 0.4], [r * 0.75, r * 0.8], [0, r * 0.85]], () => MADE.cork, b.part(), 9); }
+  b.bend = (p) => { const y = p[1] - LOW; return [p[0] + LEAN[0] * y, p[1] + 0.12 * (BARREL[0] - p[0]) * y, p[2] + LEAN[1] * y]; };
+  lathe(b, BARREL, Array.from({ length: 15 }, (_, i): Flat => { const t = i / 14; return [0.25 + 0.13 * Math.sin(Math.PI * t) ** 0.85, CASK * t]; }), () => MADE.wood, b.part(), 44);
+  lathe(b, BARREL, [[0.25, CASK], [0.228, CASK + 0.002], [0.222, CASK - 0.07], [0, CASK - 0.07]], () => MADE.wood, b.part(), 44);
   b.bend = (p) => p;
 }
+
+/**
+ * The net: hung over the cask's edge, down its side and out over the stones. It is nothing but its strands, dark with a worn pale dash
+ * here and there, sagging from knot to knot, and between them one sees what lies behind.
+ */
+const NET = { wide: 10, long: 30, mesh: 0.12 } as const;
+/** Where a place of the net lies: `u` across it (-1 to 1), `v` along it in metres from the cask's edge. */
+function slungAt(u: number, v: number): V3 {
+  const a = 48 * DEG + u * (0.42 + 0.3 * Math.min(v, 1.1)) + 0.1 * Math.sin(3 * v), drop = CASK + 0.03, down = Math.min(v, drop), over = Math.max(0, v - drop), belly = 0.13 * Math.sin((Math.PI * down) / drop) ** 0.75, r = 0.285 + belly + 0.05 * (down / drop) + over * (0.4 + 0.45 * noise2(u * 3, 1, 888)) + 0.07 * Math.sin(14 * over + 3 * u) * Math.min(1, 3 * over) + 0.05 * Math.sin(u * 9 + 2 * v) * (down / drop), y = drop - down;
+  return [BARREL[0] + LEAN[0] * y + r * Math.cos(a), LOW + 0.02 + y + (over > 0 ? 0.2 * Math.max(0, 1 - 1.3 * over) * Math.min(1, 5 * over) * (0.4 + noise2(u * 6, v * 9, 889)) : 0), BARREL[2] + LEAN[1] * y + r * Math.sin(a)];
+}
+/** Hangs the net into a picture of the walk whose stage this is. */
+export function slung(put: Put, stage: Stage): void {
+  const { ahead } = stage.view, spot = (i: number, j: number): V3 => slungAt((i / NET.wide) * 2 - 1 + 0.05 * (hash2(i, j, 890) - 0.5), Math.max(0, j) * NET.mesh * 0.5 * (1 + 0.12 * Math.sin(i * 1.7)) + 0.03 * (hash2(j, i, 891) - 0.5));
+  // what hangs on the far side of the cask is hidden by it
+  const faces = (p: V3): boolean => (p[0] - BARREL[0]) * ahead[0] + (p[2] - BARREL[2]) * ahead[2] < 0.12;
+  const run = (from: V3, to: V3, wide: number, seed: number): void => { const long = Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]); for (let t = 0; t <= 1; t += 0.05) { const p: V3 = [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t - 0.18 * long * Math.sin(Math.PI * t) * (from[1] > LOW + 0.12 ? 1 : 0), from[2] + (to[2] - from[2]) * t]; if (faces(p)) rope(put, stage, p, seed + t * long, wide, 0.66); } };
+  // its own dark on the stones under it
+  for (let u = -1; u <= 1; u += 0.02) for (let v = 0.9; v < 1.62; v += 0.01) { const p = slungAt(u, v), [x, y, far] = seen(stage.view, [p[0], LOW + 0.01, p[2]]); if (far > 1 && noise2(u * 9, v * 11, 886) > 0.3) behind(put, stage, far - 0.1)(x, y, of(F.crag, 0.05)); }
+  for (let j = 0; j < NET.long; j++) for (let i = 0; i <= NET.wide; i++) for (const g of [-1, 1]) {
+    // a hole torn in it, and a frayed end
+    if ((i + j) % 2 || i + g < 0 || i + g > NET.wide || (hash2(i * 2 + g, j, 892) > 0.95) || (j === NET.long - 1 && hash2(i, g, 887) > 0.5)) continue;
+    run(spot(i, j), spot(i + g, j + 1), 0.014, i + j * 0.37);
+  }
+  // the corks along its lower edge
+  for (let k = 0; k < 5; k++) cork(put, stage, slungAt(-0.95 + k * 0.46 + 0.1 * hash2(k, 1, 860), 1.62 + 0.1 * hash2(k, 2, 860)), k);
+}
+/** A cork of the net: a crooked disc, lit on top, dark below. */
+function cork(put: Put, stage: Stage, p: V3, seed: number): void {
+  const [x, y, far] = seen(stage.view, p), r = ((0.036 + 0.016 * hash2(seed, 3, 860)) * stage.view.k) / far, lay = behind(put, stage, far - 0.15);
+  if (far > 1) for (let dy = -Math.ceil(r); dy <= r + 1; dy++) for (let dx = -Math.ceil(1.3 * r); dx <= 1.3 * r; dx++) { const q = Math.hypot(dx / 1.3, dy + 0.25 * dx * (hash2(seed, 4, 860) - 0.5)) / r; if (q <= 1) lay(x + dx, y + dy, of(F.tan, dy > 0.4 * r ? 0.05 : dy < -0.3 * r ? 0.78 : dx > 0.4 * r ? 0.26 : 0.46)); }
+}
+
 /** Lays it all. */
 export function layGear(b: Build): void { casts(b); left(b); }
 
 // ---- how it is painted
 
-/** Which of the four flat tones a side has: 3 the lit strip, 2 the middle, 1 the shade, 0 nearly black. The light comes along the platform's edge from the sunny side, so that a thing in her shade has a lit side too. */
-function sideOf(p: V3, n: V3, wob: number): 0 | 1 | 2 | 3 {
-  const a = Math.atan2(p[2] - STATUE[1], p[0] - STATUE[0]), g = Math.sin(a - SUNNY) > 0 ? 1 : -1, long = Math.hypot(n[0], n[2]) || 1, [ox, oz] = [Math.cos(a), Math.sin(a)], lit = (n[0] * (0.86 * g * oz + 0.5 * ox) + n[2] * (-0.86 * g * ox + 0.5 * oz)) / long + wob;
-  return lit > 0.8 ? 3 : lit > 0.42 ? 2 : lit > -0.3 ? 1 : 0;
+/** How much light a side takes, from -1 to 1. It comes along the platform's edge from the sunny side, so that a thing in her shade has a lit side too. */
+function sideOf(p: V3, n: V3): number {
+  const a = Math.atan2(p[2] - STATUE[1], p[0] - STATUE[0]), g = Math.sin(a - SUNNY) > 0 ? 1 : -1, long = Math.hypot(n[0], n[2]) || 1, [ox, oz] = [Math.cos(a), Math.sin(a)];
+  return (n[0] * (0.8 * g * oz + 0.6 * ox) + n[2] * (-0.8 * g * ox + 0.6 * oz)) / long;
 }
 /** Which way round her the sun stands. */
 const SUNNY = Math.atan2(-0.8, -0.55);
-/** Old iron: one cold strip of light, the rest nearly black; the crown rubbed by ropes, one patch of rust where the rain stands. */
+/** Old iron: nearly black, scratched by ropes in short pale strokes, a thin bright edge toward the light and a rusty run or two. */
 export function castTone(turn: number, y: number, p: V3, n: V3, dark: boolean): number {
-  const c = Math.cos(turn), s = Math.sin(turn), dab = noise2(c * 3 + p[0], s * 3 + y * 2.2, 872) - 0.5, side = sideOf(p, n, 0.5 * dab), rust = noise2(c * 1.5 + p[2], s * 1.5 + y * 1.6, 873) + 0.25 * dab;
-  if (y < 0.1 || (n[1] < -0.25)) return of(F.iron, 0);
-  if (n[1] > 0.62) return of(F.iron, dark ? (dab > 0.02 ? 0.5 : 0.36) : dab > 0.02 ? 0.9 : 0.7);
-  if (rust > 0.7 && side > 0) return of(F.rust, [0, 0.12, 0.4, dark ? 0.52 : 0.68][side]!);
-  return of(F.iron, (dark ? [0, 0.12, 0.3, 0.55] : [0, 0.18, 0.46, 0.86])[side]!);
+  const c = Math.cos(turn), s = Math.sin(turn), lit = sideOf(p, n), round = noise2(c * 9 + p[0], s * 9 + y * 1.6, 872), scratch = noise2(c * 4 + p[2], s * 4 + y * 26, 873), run = noise2(c * 6, s * 6 + y * 0.7 + p[0], 874);
+  if (y < 0.07 || n[1] < -0.3) return of(F.iron, 0);
+  if (n[1] > 0.5) { const t = noise2(p[0] * 34, p[2] * 13, 875); return of(F.iron, (t > 0.72 ? 0.8 : t > 0.45 ? 0.6 : t > 0.22 ? 0.48 : 0.36) * (dark ? 0.72 : 1)); }
+  if (run > 0.7 && y < 0.66 && lit > -0.4) return of(F.rust, round > 0.5 ? 0.5 : 0.2);
+  const t = lit + 0.7 * (round - 0.5) + 0.5 * (scratch - 0.5);
+  return of(F.iron, (t > 0.92 ? 0.95 : t > 0.7 ? 0.55 : t > 0.35 ? 0.3 : t > -0.1 ? 0.14 : 0) * (dark ? 0.75 : 1));
 }
-/** The barrel: staves told apart only where the light is, two dark hoops, warm wood that goes from yellow to a brown nearly black. */
+/** The cask: red-brown staves, each of its own tone and streaked along its grain, black gaps, two black hoops with a glint, the shade side lost in the dark; its rim worn pale. */
 export function woodTone(turn: number, y: number, p: V3, n: V3, dark: boolean): number {
-  if (n[1] > 0.7) return y > CASK - 0.03 ? of(F.tan, dark ? 0.5 : 0.8) : of(F.boards, 0);
-  const stave = (turn / (2 * Math.PI)) * 13, k = Math.floor(stave), streak = noise2(stave * 2.6, y * 1.7, 878) - 0.5, side = sideOf(p, n, 0.4 * streak + 0.16 * (hash2(k, 1, 877) - 0.5)), tilt = y + 0.018 * Math.sin(turn + 1);
-  if ([0.2, 0.6].some((h) => Math.abs(tilt - h) < 0.032)) return of(F.iron, side === 3 ? 0.42 : side === 2 ? 0.14 : 0);
-  if (y < 0.035 || (stave - k < 0.11 && side > 1 && noise2(k * 3, y * 6, 876) > 0.3)) return of(F.boards, 0);
-  return side === 3 ? of(F.tan, dark ? 0.56 : 0.76) : side === 2 ? of(F.rust, dark ? 0.5 : 0.68) : side === 1 ? of(F.rust, dark ? 0.18 : 0.26) : of(F.boards, 0.06);
-}
-/** A cork: a pale top, a dark side. */
-export const corkTone = (p: V3, n: V3, dark: boolean): number => (n[1] > 0.5 ? of(F.tan, dark ? 0.66 : 0.86) : of(F.rust, sideOf(p, n, 0) > 1 ? 0.5 : 0.1));
-/** The net: flat folds, nearly black between them; its meshes show only on the folds the light falls on. */
-export function netTone(a: number, t: number, n: V3, dark: boolean, p: V3): number {
-  const fold = foldOf(a, t) + 0.3 * (noise2(p[0] * 9, p[2] * 9 + p[1] * 7, 884) - 0.5), side = sideOf(p, n, 0.5 * (noise2(p[0] * 4, p[2] * 4, 885) - 0.5));
-  if (fold < 0.24 || t < 0.05) return of(F.crag, 0.03);
-  const u = (((a * 4.6 + t * 6) % 1) + 1) % 1, v = (((a * 4.6 - t * 6) % 1) + 1) % 1, knot = u < 0.26 || v < 0.26, lit = side + (fold > 0.62 ? 1 : 0);
-  if (lit >= 3) return of(F.tan, knot ? 0.24 : dark ? 0.52 : 0.7);
-  if (lit === 2) return knot ? of(F.tan, dark ? 0.46 : 0.56) : of(F.rust, 0.1);
-  return knot && lit === 1 && noise2(p[0] * 6, p[2] * 6, 886) > 0.45 ? of(F.rust, 0.34) : of(F.boards, 0.06);
+  const stave = (turn / (2 * Math.PI)) * 15, k = Math.floor(stave), f = stave - k, lit = sideOf(p, n), grain = noise2(stave * 7, y * 2.2 + k * 3, 878), fine = noise2(stave * 17, y * 6 + k, 879);
+  if (y > CASK - 0.022) return of(F.cask, fine > 0.6 || f < 0.12 ? 0.1 : (lit > 0.1 ? 0.95 : 0.62) * (dark ? 0.84 : 1));
+  if (n[1] > 0.7 || (n[1] > -0.2 && Math.hypot(p[0] - BARREL[0] - LEAN[0] * y, p[2] - BARREL[2] - LEAN[1] * y) < 0.229)) return of(F.cask, 0);
+  const hoop = [0.17, 0.62].find((h) => Math.abs(y - h) < 0.034);
+  if (hoop !== undefined) return lit > 0.72 && y > hoop + 0.004 && fine > 0.3 ? of(F.iron, 0.92) : lit > 0.4 && y > hoop + 0.014 ? of(F.iron, 0.5) : of(F.iron, 0.02);
+  if (y < 0.03 || [0.17, 0.62].some((h) => h - y > 0 && h - y < 0.055)) return of(F.cask, lit > 0.3 ? 0.14 : 0);
+  if (f < 0.1 + 0.05 * grain) return of(F.cask, 0);
+  const edge = f < 0.24 && lit > 0.25 && fine > 0.35 ? 0.2 : 0, t = 0.33 + 0.36 * lit + 0.26 * (hash2(k, 1, 877) - 0.5) + 0.62 * (grain - 0.5) + 0.26 * (fine - 0.5) + edge;
+  return of(F.cask, Math.max(0.03, Math.min(1, t * (dark ? 0.7 : 1.05))));
 }

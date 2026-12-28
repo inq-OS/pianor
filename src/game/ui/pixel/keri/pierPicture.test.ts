@@ -28,7 +28,7 @@ describe('the pier from the sea', () => {
     expect(share(F.sea, [0, HORIZON + 2, 90, 290])).toBeGreaterThan(0.95);
     expect(share(F.sea, [360, HORIZON + 2, PIER_W, 190])).toBeGreaterThan(0.95);
     expect(share(F.sea, [0, 0, 260, HORIZON - 2])).toBe(0);
-    expect(share([...F.far, ...F.tile], [360, 0, PIER_W, 300])).toBeLessThan(0.01);
+    expect(share([...F.far], [360, 0, PIER_W, 300])).toBeLessThan(0.01);
   });
 
   it('keeps the sky over the pan free for the fire', () => {

@@ -4,7 +4,7 @@ import { corner, type Flat } from './plazaBuild.ts';
 /**
  * The growth in the worshipper's chalice (`pierPan.ts`), ornament and hidden ladder in one. Nothing of it is set on the chalice: the
  * chalice itself is cast as a plant. Ribs rise from the edge of the foot, twist round the stem as its own ridges, open over the vase and
- * run on in the same spiral under the pan, till they sink into its edge. Where a rib swells a leaf grows out of it, flat on the iron,
+ * run on in the same spiral under the pan, till each ends in a blossom that sits on its edge, half of it past the iron. Where a rib swells a leaf grows out of it, flat on the iron,
  * only its tip lifted: a step for a toe. Under the pan, where nobody can stand, the ribs stand off the iron between two leaves, so
  * that a hand closes round them.
  */
@@ -12,7 +12,7 @@ import { corner, type Flat } from './plazaBuild.ts';
 /** How many ribs; how fast they wind on the stem and under the pan (the turn for each metre along the iron, times how thick the chalice is there); how thick they are on the stem and under the pan. */
 const RIBS = 5, WINDS = 1.2, OPENS = 2.3, SLIM = 0.05, THICK = 0.07;
 /** The parts of the mesh, for its painter. */
-export const RIB = 1, LEAF = 2, SLOT = 3;
+export const RIB = 1, LEAF = 2, SLOT = 3, PETAL = 4, HEART = 5;
 /** What grows out of each rib, and where: how far along the outline from its end, in metres, and how large. */
 export interface Growth { leaves: readonly (readonly [number, number])[]; shoots: readonly (readonly [number, number])[]; pods: readonly (readonly [number, number])[]; knots: readonly number[] }
 
@@ -49,8 +49,9 @@ export function growth(b: Build, mid: V3, prof: readonly Flat[], { end, under, l
       const q = long - from, aim = Math.atan(OPENS) + 0.9 * s, r = at(q, 0, 0).r;
       b.pole(Array.from({ length: 9 }, (_, i) => { const l = 0.03 + (size * i) / 8; return at(q + l * Math.cos(aim), w(q) + (l * Math.sin(aim)) / r, 0.045).p; }), (t) => 0.012 + 0.36 * size * Math.sin(Math.PI * t) ** 0.7, 1, RIB, 8);
     }
-    // it ends in a blossom near the pan's edge, the last hold of the climb
-    blossom(b, at, [long - 0.46, w(long - 0.46)], 0.36);
+    // it ends in a blossom on the pan's edge, the last hold of the climb
+    const edge = prof.at(-1)!;
+    blossom(b, mid, edge[0] + 0.1, edge[1] + 0.19, w(long));
     // a knot has rotted out: a hole as deep as a hand, where something could be pushed in
     for (const from of knots) {
       const q = long - from, h = w(q), top = at(q, 0, 0).y > under ? 0.2 : 0.1, { p, out, r } = at(q, h, top), way = norm(add(at(q + 0.05, h + (WINDS * 0.05) / r, top).p, mul(p, -1)));
@@ -70,16 +71,26 @@ function shoot(b: Build, at: (q: number, w: number, off: number) => Place, [q0, 
   }
   b.pole(path, (t) => (t > 0.94 ? 0.055 : 0.052 - 0.018 * t), 1, RIB, 8);
 }
-/** An open blossom of five broad petals about a thick heart, its petals lifted off the iron as far as fingers need. */
-function blossom(b: Build, at: (q: number, w: number, off: number) => Place, [q, w]: readonly [number, number], size: number): void {
-  for (let k = 0; k < 5; k++) leaf(b, at, [q, w], 0.5 + (k * 2 * Math.PI) / 5, size, 1.75);
-  const { p, out } = at(q, w, 0);
-  b.pole([add(p, mul(out, 0.02)), add(p, mul(out, 0.09)), add(p, mul(out, 0.16))], (t) => 0.1 - 0.035 * t, 1, RIB, 8);
+/** How far a blossom's petals reach from its heart, in metres, and how steeply it leans up out of the pan's level. */
+const BLOOM = { reach: 0.7, lean: 0.38 } as const;
+/** A blossom on the pan's edge at the angle `w`: its heart sits on the edge `wide` metres from the pan's middle, one half lies on the iron and the other stands out past it, so that five of them round the pan are its battlements. Five broad petals with a notch in each, cupped, over a thick heart. */
+function blossom(b: Build, mid: V3, wide: number, y: number, w: number): void {
+  const c = Math.cos(w), s = Math.sin(w), up = Math.sin(BLOOM.lean), flat = Math.cos(BLOOM.lean), side: V3 = [-s, 0, c], out: V3 = [c * flat, up, s * flat], down: V3 = [c * up, -flat, s * up], heart = add(mid, [wide * c, y, wide * s]);
+  const spot = (a: number, r: number, off: number): V3 => add(heart, add(add(mul(out, r * Math.cos(a)), mul(side, r * Math.sin(a))), mul(down, off)));
+  const N = 8, M = 6;
+  for (let k = 0; k < 5; k++) {
+    const mine = (k * 2 * Math.PI) / 5, at = (i: number, j: number): ReturnType<typeof corner> => {
+      const t = i / N, v = (2 * j) / M - 1, half = 0.6 * Math.sin(Math.PI * Math.min(1, 0.16 + 0.62 * t)) ** 0.7, a = mine + half * v, r = BLOOM.reach * t * (1 - 0.2 * Math.abs(v) ** 3 - 0.13 * Math.exp(-((v / 0.22) ** 2)) * t);
+      return corner(spot(a, r, 0.13 - 0.34 * t * t - 0.05 * v * v), t, v, norm(add(down, add(mul(out, 0.5 * t * Math.cos(mine) + 0.45 * v * -Math.sin(mine)), mul(side, 0.5 * t * Math.sin(mine) + 0.45 * v * Math.cos(mine))))));
+    };
+    for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) b.quad(at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1), 1, PETAL);
+  }
+  b.pole([0.06, 0.14, 0.21, 0.24].map((off) => spot(0, 0, off)), (t) => 0.15 - 0.09 * t * t, 1, HEART, 12);
 }
 /** One leaf that grows out of a rib, `q0` along the outline and at the angle `w0`, and lies on the iron: `aim` is the way it points, from straight up the outline (0) to round the chalice (a quarter turn). It is broad near its stalk, its edge notched, its tip lifted. */
-function leaf(b: Build, at: (q: number, w: number, off: number) => Place, [q0, w0]: readonly [number, number], aim: number, size: number, broad = 1): void {
+function leaf(b: Build, at: (q: number, w: number, off: number) => Place, [q0, w0]: readonly [number, number], aim: number, size: number): void {
   const N = 9, up = Math.cos(aim), round = Math.sin(aim), r = Math.max(0.2, at(q0 + 0.4 * size * up, 0, 0).r), corners = (i: number, s: number) => {
-    const t = i / N, wide = s * 0.27 * broad * size * Math.sin(Math.PI * t ** 0.7) ** 0.8 * (i % 3 === 2 ? 0.8 : 1), along = size * t, a = w0 + (along * round + wide * up) / r, { p, out } = at(q0 + along * up - wide * round, a, 0.05 + 0.12 * size * t ** 3 - 0.03 * Math.abs(s)), tilt: V3 = [-Math.sin(a), 0, Math.cos(a)];
+    const t = i / N, wide = s * 0.27 * size * Math.sin(Math.PI * t ** 0.7) ** 0.8 * (i % 3 === 2 ? 0.8 : 1), along = size * t, a = w0 + (along * round + wide * up) / r, { p, out } = at(q0 + along * up - wide * round, a, 0.05 + 0.12 * size * t ** 3 - 0.03 * Math.abs(s)), tilt: V3 = [-Math.sin(a), 0, Math.cos(a)];
     return corner(p, t, s, norm(add(out, mul(tilt, 0.6 * s))));
   };
   for (let i = 0; i < N; i++) for (const s of [-1, 1]) b.quad(corners(i, 0), corners(i + 1, 0), corners(i + 1, s), corners(i, s), 1, LEAF);

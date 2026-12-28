@@ -15,7 +15,7 @@ import { buildPier, MADE, openArch, rimAt, STATUE, SUN } from './pierShape.ts';
 import { closed, dryOn, lapped, mirrored, outline, seaUnder, shadeOf, sunken, tone } from './pierStage.ts';
 import { nearFloorTone, nearWallTone } from './pierStone.ts';
 import { offStones } from './pierStones.ts';
-import { castTone, corkTone, layGear, netTone, woodTone } from './pierGear.ts';
+import { castTone, layGear, slung, woodTone } from './pierGear.ts';
 import { FALLEN, fallenTone, KERB, layWorn, wornTone } from './pierWorn.ts';
 import { DEG } from './plazaBuild.ts';
 
@@ -107,8 +107,6 @@ function stone(stage: Stage, i: number, shaded: (p: V3) => boolean): number {
   if (made === MADE.worn) return wornTone(u, stage.uv[i * 2 + 1]!, [x, y, z], n, dark());
   if (made === MADE.cast) return castTone(u, stage.uv[i * 2 + 1]!, [x, y, z], n, dark());
   if (made === MADE.wood) return woodTone(u, stage.uv[i * 2 + 1]!, [x, y, z], n, dark());
-  if (made === MADE.cork) return corkTone([x, y, z], n, dark());
-  if (made === MADE.net) return netTone(u, stage.uv[i * 2 + 1]!, n, dark(), [x, y, z]);
   if (made === MADE.wall) return nearWallTone(u, stage.uv[i * 2 + 1]!, dot(n, SUN), dark(), stage.part[i]! % 2, stage.far[i]!);
   if (GAPS.has(made) || (made === MADE.floor && rimAt(u) - Math.hypot(x - STATUE[0], z - STATUE[1]) < KERB - 0.05)) return noise2(x * 5 + z * 4, y * 9 + z, 893) > 0.62 ? of(F.bush, 0.12) : of(F.crag, 0.05);
   if (made === MADE.floor) return nearFloorTone(u, Math.hypot(x - STATUE[0], z - STATUE[1]), rimAt(u), shaded([x, y + 0.14, z]), x, z);
@@ -158,6 +156,6 @@ export function paintPierRound(at: number, visitor = false): Bitmap {
   roundSky(pic, wayOf(stopAt(at)));
   const stage = paintGround(pic, at, SCREEN);
   growth(put, stage, built().shaded);
-  moored(put, stage, horizon, visitor);
+  slung(put, stage); moored(put, stage, horizon, visitor);
   return { width: w, height: h, pixels: pic };
 }

@@ -11,8 +11,10 @@ const IRON = [0x0e0c16, 0x1e1e30, 0x34364e, 0x565a72, 0x8a8e9c] as const;
 const RUST = [0x34161e, 0x683430, 0x9c5c46, 0xc89474] as const;
 /** The trough behind a swell near the viewer: bluer and darker than the open sea. */
 const DEEP = [0x0c1a4a, 0x122a66, 0x173a80] as const;
-const { lime, tan, crag, tile, boards } = VILLAGE;
-export const SHARED = scenePalette({ lime, tan, crag, tile, boards, deep: DEEP, iron: IRON, rust: RUST }, ['far', 'bush', 'shingle'], { sky: 3 });
+/** The red-brown wood of casks, nearly black in the shade and orange where the sun is. */
+const CASK = [0x180a0c, 0x521a14, 0x8a3218, 0xc0642a, 0xeab26a] as const;
+const { lime, tan, crag, boards } = VILLAGE;
+export const SHARED = scenePalette({ lime, tan, crag, cask: CASK, boards, deep: DEEP, iron: IRON, rust: RUST }, ['far', 'bush', 'shingle'], { sky: 3 });
 export const R = SHARED.run, F = SHARED.fine;
 
 /** Where a colour of the village's palette (`plazaInks.ts`) lies in this one, so its houses' painters serve both pictures. */

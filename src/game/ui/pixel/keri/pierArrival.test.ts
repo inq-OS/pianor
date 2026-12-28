@@ -49,7 +49,7 @@ describe('the look up at the statue from the platform', () => {
   it('ends at the pan: seen from below, whole, with sky over it', () => {
     const [x, y] = BELOW.spot([CUP.at[0], CUP.bowl, CUP.at[2]]);
     expect(share([...F.iron, ...F.rust], [Math.round(x) - 60, Math.round(y) - 70, Math.round(x) + 60, Math.round(y) - 20])).toBeGreaterThan(0.9);
-    expect(share([...F.crag, ...F.iron], [0, -OVER, W, 60])).toBe(0);
+    expect(share([...F.crag, ...F.iron], [0, -OVER, W, 44])).toBe(0);
   });
 
   it('lets no speck of sea through the stone', () => {

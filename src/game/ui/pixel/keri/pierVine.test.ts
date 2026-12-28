@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Build, type V3 } from '../paint/stage.ts';
 import { CUP } from './pierHold.ts';
 import { outlined } from './pierPan.ts';
-import { growth, LEAF, RIB, SLOT } from './pierVine.ts';
+import { growth, HEART, LEAF, PETAL, RIB, SLOT } from './pierVine.ts';
 
 const build = new Build(), outline = outlined(CUP);
 growth(build, [0, 0, 0], outline.slice(2, outline.findIndex(([r]) => r > CUP.wide - 0.05)), { end: 0, under: CUP.bowl, ...CUP.grows });
@@ -22,6 +22,17 @@ describe('the growth in the chalice', () => {
     const ribs = places(RIB);
     expect(Math.min(...ribs.map((p) => p[1]))).toBeLessThan(CUP.stem[0]![1] + 0.2);
     expect(Math.max(...ribs.map(thick))).toBeGreaterThan(CUP.wide - 0.3);
+  });
+
+  it('ends in five blossoms on the edge of the pan, half of each out past it and standing up over it', () => {
+    const petals = places(PETAL), of = (k: number): V3[] => petals.filter((p) => Math.cos(Math.atan2(p[2], p[0]) - (k * 2 * Math.PI) / 5) > Math.cos(Math.PI / 5));
+    expect(new Set(places(HEART).map((p) => Math.round((Math.atan2(p[2], p[0]) * 5) / (2 * Math.PI) + 5) % 5)).size).toBe(5);
+    for (let k = 0; k < 5; k++) {
+      const mine = of(k), past = mine.filter((p) => thick(p) > CUP.wide).length / mine.length;
+      expect(past).toBeGreaterThan(0.35);
+      expect(past).toBeLessThan(0.65);
+      expect(Math.max(...mine.map((p) => p[1]))).toBeGreaterThan(CUP.rim + 0.25);
+    }
   });
 
   it('has holes a tool could be pushed into, under the pan and between her hands', () => {

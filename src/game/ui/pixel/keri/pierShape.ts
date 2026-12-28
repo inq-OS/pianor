@@ -18,7 +18,7 @@ export const pierView = (): View => viewFrom(EYE, [48.6, 6.95, -93.5], 422, 320,
 /** The sun stands high at the viewer's left. */
 export const SUN = norm([-0.55, 0.78, -0.8]);
 
-export const MADE = { deck: 1, wall: 2, vault: 3, parapet: 4, coping: 5, tread: 6, riser: 7, side: 8, floor: 9, lip: 10, post: 11, bollard: 12, hewn: 13, hewnSide: 14, rock: 15, worn: 16, cast: 17, wood: 18, net: 19, cork: 20 } as const;
+export const MADE = { deck: 1, wall: 2, vault: 3, parapet: 4, coping: 5, tread: 6, riser: 7, side: 8, floor: 9, lip: 10, post: 11, bollard: 12, hewn: 13, hewnSide: 14, rock: 15, worn: 16, cast: 17, wood: 18 } as const;
 
 // ---- the pier
 

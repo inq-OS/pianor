@@ -4,7 +4,7 @@ import { Build, dot, norm, Stage, type V3 } from '../paint/stage.ts';
 import { idx, set, type Block } from './carving.ts';
 import { fromHer, type Sight } from './pierSculpt.ts';
 import { ringAt, RINGS } from './hutRunes.ts';
-import { growth, LEAF, SLOT, type Growth } from './pierVine.ts';
+import { growth, HEART, LEAF, PETAL, SLOT, type Growth } from './pierVine.ts';
 import { lathe, type Flat } from './plazaBuild.ts';
 
 /** The pan on a stem, as a chalice: where it stands, the outline of foot and stem from below (how thick, how high), the lines cut round it, the pan: how high its lowest place and its edge are, how wide it is; and what grows out of its ribs (`pierVine.ts`). */
@@ -21,15 +21,13 @@ export function chalice(b: Block, look: Sight, cup: Chalice, lit = false): numbe
   const { w: W, h: H } = look, build = new Build(), stage = new Stage(W, H, look.view), part = ++b.parts, mid = fromHer([cup.at[0], 0, cup.at[2]]), [rx, , rz] = stage.view.right, sun = norm([-0.8 * rx, -0.1, -0.8 * rz]);
   const outline = outlined(cup), raised: number[] = [];
   lathe(build, mid, outline, () => 1, 0, 96);
-  growth(build, mid, outline.slice(2, outline.findIndex(([r]) => r > cup.wide - 0.05)), { end: Math.atan2(-rz, -rx), under: cup.bowl, ...cup.grows });
+  growth(build, mid, outline.slice(2, outline.findIndex(([r]) => r > cup.wide - 0.05)), { end: FIRST, under: cup.bowl, ...cup.grows });
   stage.lay(build.tris, () => false);
   for (let i = 0; i < stage.made.length; i++) {
     if (!stage.made[i]) continue;
     const x = i % W, y = Math.floor(i / W), dx = stage.at[i * 3]! - mid[0], up = stage.at[i * 3 + 1]!, dz = stage.at[i * 3 + 2]! - mid[2], r = Math.hypot(dx, dz), a = Math.atan2(dz, dx) / (2 * Math.PI) + 0.5, l = dot([stage.n[i * 3]!, stage.n[i * 3 + 1]!, stage.n[i * 3 + 2]!], sun);
     if (stage.part[i]) {
-      // the growth is the same iron, worn a little paler where hands and rain reach it; a dark rib down each leaf
-      const n: V3 = [stage.n[i * 3]!, stage.n[i * 3 + 1]!, stage.n[i * 3 + 2]!], leaf = stage.part[i] === LEAF, v = Math.abs(stage.uv[i * 2 + 1]!), lit = (leaf ? 0.5 : 0.42) + (leaf ? 0.4 : 0.62) * dot(n, sun) + 0.1 * (noise2(x / 3, y / 3, 323) - 0.5);
-      set(b, x, y, part, stage.part[i] === SLOT ? 0.02 : leaf && v < 0.13 ? 0.1 : leaf && v > 0.84 && lit > 0.3 ? 0.8 : lit > 0.8 ? 0.84 : lit > 0.6 ? 0.68 : lit > 0.4 ? 0.52 : lit > 0.2 ? 0.36 : 0.22, 1);
+      set(b, x, y, part, grownTone(stage, i, sun, noise2(x / 3, y / 3, 323) - 0.5), 1);
       raised.push(i);
       continue;
     }
@@ -44,6 +42,24 @@ export function chalice(b: Block, look: Sight, cup: Chalice, lit = false): numbe
   const up = new Set(raised);
   for (const i of raised) for (const d of [1, W + 1]) { const at = idx(b, (i + d) % W, Math.floor((i + d) / W)); if (at >= 0 && stage.made[i + d] && !up.has(i + d)) { b.tone[at] = Math.min(b.tone[at]!, 0.1); b.iron[at] = 1; } }
   return part;
+}
+/** The turn round the chalice at which its first rib ends, the same for whoever looks: one blossom stands a little beside the place nearest to the platform. */
+const FIRST = (-27 * Math.PI) / 180;
+/** The growth is the same iron, worn a little paler where hands and rain reach it; a dark rib down each leaf. */
+function grownTone(stage: Stage, i: number, sun: V3, grain: number): number {
+  const made = stage.part[i]!, l = dot([stage.n[i * 3]!, stage.n[i * 3 + 1]!, stage.n[i * 3 + 2]!], sun), leaf = made === LEAF, v = Math.abs(stage.uv[i * 2 + 1]!), lit = (leaf ? 0.5 : 0.42) + (leaf ? 0.4 : 0.62) * l + 0.1 * grain;
+  if (made >= PETAL) return petal(made === HEART, stage.uv[i * 2]!, stage.uv[i * 2 + 1]!, l, grain);
+  if (made === SLOT) return 0.02;
+  if (leaf && v < 0.13) return 0.1;
+  if (leaf && v > 0.84 && lit > 0.3) return 0.8;
+  return lit > 0.8 ? 0.84 : lit > 0.6 ? 0.68 : lit > 0.4 ? 0.52 : lit > 0.2 ? 0.36 : 0.22;
+}
+/** The iron of a blossom in a few flat tones, worn paler than the pan: `t` how far out on a petal, `v` how far to its side, `l` how it takes the light. */
+function petal(heart: boolean, t: number, v: number, l: number, grain: number): number {
+  const lit = 0.56 + 0.5 * l + 0.16 * grain;
+  if (heart) return lit > 0.6 ? 0.8 : lit > 0.42 ? 0.5 : 0.12;
+  if (t < 0.3 || (Math.abs(v) < 0.09 && t < 0.72) || Math.abs(v) > 0.93) return 0.06;
+  return t > 0.88 && lit > 0.35 ? 0.92 : lit > 0.66 ? 0.8 : lit > 0.48 ? 0.64 : lit > 0.3 ? 0.48 : 0.32;
 }
 /** What the carver's block says of iron that glows by itself: its tone is one of the fire's own colours. */
 export const GLOWS = 3;
