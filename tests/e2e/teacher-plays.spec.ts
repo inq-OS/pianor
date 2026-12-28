@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { LITTLE_STEPS, clickButton, expectNoErrors, openGame, openPiece, playWithVirtualPiano, sceneButton, waitForScene } from './helpers';
+import { LITTLE_STEPS, clickButton, expectNoErrors, openGame, openPiece, playWithVirtualPiano, sceneButton, waitForScene, stepTempo } from './helpers';
 
 /** The teacher plays (ft_1_26.AC13): with the hat on the strip lit, nothing played is judged, counted or saved. */
 
@@ -77,7 +77,7 @@ test.describe('the teacher plays (ft_1_26.AC13)', () => {
     const errors = await openGame(page);
     await openPiece(page, 'Little Steps');
     await pressHat(page);
-    await clickButton(page, 'practice', await sceneButton(page, 'practice', '-'));
+    await stepTempo(page, -1);
     await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as Practice).percent)).toBeLessThan(100);
     await expect.poll(async () => (await look(page)).hat).toBe(true);
     await playWithVirtualPiano(page, WRONG);

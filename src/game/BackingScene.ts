@@ -3,7 +3,7 @@ import soloCellsJson from '../../content/solo/jazz-cells.json';
 import { trackAt, withTrack, bandGain, levelOf, BAND_LEVELS, OWN_TRACKS, type BackingBook, type BackingPlace } from '../core/backing/book';
 import { chordText } from '../core/backing/chordNames';
 import { chordChoices, numeralOf, type DegreeChord } from '../core/backing/degree';
-import { inStyle, addBar, addTurn, barsOf, beatsOf, fillSection, removeChord, removeTurn, setChord, setFeel, setTempo, splitChord, toKey, trackFrom } from '../core/backing/edit';
+import { inStyle, addBar, addTurn, barsOf, beatsOf, fillSection, removeChord, removeTurn, setChord, setFeel, stepTempo, TEMPO_TRACK, splitChord, toKey, trackFrom } from '../core/backing/edit';
 import { canSwing } from '../core/backing/feel';
 import { fitsFigure, isFigure, type FigureName } from '../core/backing/figures';
 import { fittingNotes } from '../core/backing/fittingNotes';
@@ -401,29 +401,34 @@ export class BackingScene extends PixelScene {
 
   // the strip: what is heard
 
-  /** On the first page of notes (ft_1_90): the way out, play or stop, the tempo's steps, whose notes stay up for the next one. */
+  /** On the first page of notes (ft_1_90): the way out, play or stop, the tempo. */
   protected override pianoTargets(): PianoTarget[] {
-    const all = super.pianoTargets(), steps = [t('backing.slower'), t('backing.faster')], first = [t('backing.play'), t('backing.stop'), ...steps];
+    const all = super.pianoTargets(), first = [t('backing.play'), t('backing.stop'), this.toolbarItems().find((item) => item.slide)?.label];
     if (this.menuOpen) return all;
     const rank = ({ name, twice }: PianoTarget): number => (twice || first.includes(name) ? 0 : 1);
-    return all.map((target) => (steps.includes(target.name) ? { ...target, stays: true } : target)).sort((a, b) => rank(a) - rank(b));
+    return [...all].sort((a, b) => rank(a) - rank(b));
   }
 
   protected override pianoFirstPage(): number {
-    return this.menuOpen ? Infinity : 4;
+    return this.menuOpen ? Infinity : 3;
   }
 
   protected override toolbarItems(): ToolbarItem[] {
     const { profiles } = contextOf(this);
     const { track } = this;
     const beat = beatQuarters(track.meter, PPQ);
+    const tempo = (bpm: number) => `${tempoNote(beat)}=${Math.round(bpm / beat)}`;
     const items: ToolbarItem[] = [];
     if ('own' in this.place) items.push(this.tracksItem(this.place.own));
     items.push(
       { label: keyName(track.fifths, track.mode, profiles.noteNaming), keepCase: true, tooltip: t('backing.key', { key: keyName(track.fifths, track.mode, profiles.noteNaming) }), onClick: () => void this.chooseKey() },
-      { label: t('backing.slower'), icon: TOOL_ICONS.slower, iconOnly: true, onClick: () => this.change(setTempo(this.track, -1)) },
-      { label: `${tempoNote(beat)}=${Math.round(track.bpm / beat)}`, keepCase: true, disabled: true, onClick: () => undefined },
-      { label: t('backing.faster'), icon: TOOL_ICONS.faster, iconOnly: true, onClick: () => this.change(setTempo(this.track, 1)) },
+      {
+        label: tempo(track.bpm), keepCase: true, tooltip: t('backing.tempo'), onClick: () => undefined,
+        slide: {
+          name: 'tempo', value: track.bpm, range: TEMPO_TRACK, format: tempo, less: t('backing.slower'), more: t('backing.faster'),
+          next: (bpm, way) => stepTempo(bpm, way), commit: (bpm) => this.change({ ...this.track, bpm }),
+        },
+      },
     );
     items.push({ label: t(this.playing ? 'backing.stop' : 'backing.play'), icon: this.playing ? TOOL_ICONS.stop : TOOL_ICONS.play, iconOnly: true, main: true, onClick: () => this.toggle() });
     return items;

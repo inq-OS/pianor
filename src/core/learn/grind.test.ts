@@ -8,7 +8,7 @@ import { buildSteps } from '../judge/steps';
 import type { JudgeEvent } from '../judge/types';
 import { WaitMode } from '../judge/wait';
 import {
-  afterGrindLap, chipCleared, grindChips, grindLap, grindOutcomes, grindRings, lapHolds, openGrind, pickChip, setGrindLoop, stepGrindTempo, type GrindContext, type GrindLap, type GrindState,
+  afterGrindLap, chipCleared, grindChips, grindLap, grindOutcomes, grindRings, lapHolds, openGrind, pickChip, setGrindLoop, setGrindTempo, type GrindContext, type GrindLap, type GrindState,
 } from './grind';
 import { pulseRun } from './pulse';
 import type { Spot, SpotStage, StepOutcome } from './spots';
@@ -169,14 +169,15 @@ describe('the student changes the setup or the chip (ft_1_67 rule 11)', () => {
   });
 
   it('a Tempo chip\'s tempo steps down and up to Performance\'s, and starting lower asks for more laps', () => {
-    const slow = stepGrindTempo(ctx, stepGrindTempo(ctx, open(spots, 'tempo'), -1), -1);
+    const step = (state: GrindState, by: number) => setGrindTempo(ctx, state, grindLap(ctx, state).percent + by * ctx.tempoStep);
+    const slow = step(step(open(spots, 'tempo'), -1), -1);
     expect(grindLap(ctx, slow).percent).toBe(75);
     expect(grindRings(ctx, slow)).toEqual({ held: 0, of: 4 });
     const up = afterGrindLap(ctx, slow, spots, RIGHT, true).state;
     expect(grindRings(ctx, up)).toEqual({ held: 1, of: 4 });
-    const top = stepGrindTempo(ctx, stepGrindTempo(ctx, open(spots, 'tempo'), 1), 1);
+    const top = step(step(open(spots, 'tempo'), 1), 1);
     expect(grindLap(ctx, top).percent).toBe(90);
-    expect(stepGrindTempo(ctx, open(spots), -1)).toEqual(open(spots));
+    expect(step(open(spots), -1)).toEqual(open(spots));
   });
 
   it('the loop marked by hand always holds the chip\'s bar and stays in the piece', () => {

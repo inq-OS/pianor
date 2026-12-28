@@ -1,6 +1,6 @@
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { buttonPoint, clickButton, clickToolbar, expectNoErrors, openSettings, letGameRun, openBubbleFromMore, openGame, openPiece, playWithVirtualPiano, pieceXp, pressPracticeButton as press, sceneButton, sceneTexts, toScoreScreen, useOneLine, waitForScene, bandAction, sceneWords } from './helpers';
+import { buttonPoint, clickButton, clickToolbar, expectNoErrors, openSettings, letGameRun, openBubbleFromMore, openGame, openPiece, playWithVirtualPiano, pieceXp, pressPracticeButton as press, sceneButton, sceneTexts, toScoreScreen, useOneLine, waitForScene, bandAction, sceneWords, stepTempo, tempoButton } from './helpers';
 
 /** The practice screen's tools strip: the metronome click, the tempo percent, and a section to practise. */
 
@@ -55,7 +55,7 @@ test.describe('practice tools (core_02 and core_03)', () => {
   test('the strip has the tempo percent, the bubble the click and the section button @smoke', async ({ page }) => {
     const errors = await openGame(page);
     await openPiece(page, 'Little Steps');
-    expect(await sceneWords(page, 'practice')).toEqual(expect.arrayContaining(['-', '100%', '+']));
+    expect(await sceneWords(page, 'practice')).toEqual(expect.arrayContaining(['100%']));
     expect(await openBubbleFromMore(page, 'practice')).toBe(true);
     expect(await buttonNames(page)).toContain('Section [Shift+R]'); // A | -> | B in the bubble
     await page.keyboard.press('Escape');
@@ -87,21 +87,21 @@ test.describe('practice tools (core_02 and core_03)', () => {
     const errors = await openGame(page);
     await openPiece(page, 'Little Steps');
     const bpm = await page.evaluate(() => Math.round(window.__game.scene.getScene('practice').chart.tempoMap[0].bpm as number));
-    expect(await sceneWords(page, 'practice')).toContain(`${bpm} BPM`);
-    await press(page, '-');
+    expect(await sceneWords(page, 'practice')).toContain(`${bpm} BPM [Shift+T]`);
+    await stepTempo(page, -1);
     await expect.poll(() => percent(page)).toBe(90);
-    expect(await sceneWords(page, 'practice')).toContain(`${bpm} BPM`); // Wait mode: the percent does not change the tempo
+    expect(await sceneWords(page, 'practice')).toContain(`${bpm} BPM [Shift+T]`); // Wait mode: the percent does not change the tempo
     expectNoErrors(errors);
   });
 
   test('the tempo percent goes in steps of ten and is kept when the scene starts over', async ({ page }) => {
     const errors = await openGame(page);
     await openPiece(page, 'Little Steps');
-    await press(page, '-');
+    await stepTempo(page, -1);
     await expect.poll(() => percent(page)).toBe(90);
     expect(await sceneTexts(page, 'practice')).toContain('90%');
-    await press(page, '+');
-    await press(page, '+');
+    await stepTempo(page, 1);
+    await stepTempo(page, 1);
     await expect.poll(() => percent(page)).toBe(110);
     expectNoErrors(errors);
   });
@@ -110,7 +110,7 @@ test.describe('practice tools (core_02 and core_03)', () => {
     const errors = await openGame(page);
     await page.evaluate(() => window.__game.registry.get('context').profiles.updatePlaySettings({ mode: 'tempo' }));
     await openPiece(page, 'Little Steps');
-    await press(page, '-');
+    await stepTempo(page, -1);
     await expect.poll(() => percent(page)).toBe(90);
     expect(await page.evaluate(() => window.__game.scene.getScene('practice').transport.tempoPercent)).toBe(90);
     expectNoErrors(errors);
@@ -399,7 +399,7 @@ test.describe('practice tools (core_02 and core_03)', () => {
     const errors = await openGame(page);
     await openPiece(page, 'Little Steps');
     expect(await percent(page)).toBe(100);
-    await press(page, '+');
+    await stepTempo(page, 1);
     await expect.poll(() => percent(page)).toBe(110);
     await playWithVirtualPiano(page, [60, 62, 64, 65, 67, 65, 65, 64, 62, 60, 60]);
     await toScoreScreen(page);
@@ -438,36 +438,22 @@ test.describe('practice tools (core_02 and core_03)', () => {
     expectNoErrors(errors);
   });
 
-  test('the wheel over the mode cell leaves the way to play alone, and over -, the percent and + it steps the tempo (ft_1_20.AC16)', async ({ page }) => {
+  test('the wheel over the mode cell leaves the way to play alone, and over the tempo button it steps the tempo (ft_1_20.AC16)', async ({ page }) => {
     const errors = await openGame(page);
     await openPiece(page, 'Little Steps');
-    // the tempo is set before the screen is drawn again with it: wait for the label
-    const cell = async (label: string) => {
-      const index = () => page.evaluate((l) => (window.__game.scene.getScene('practice').buttons as { options: { label: string } }[]).findIndex((b) => b.options.label === l), label);
-      await expect.poll(index).toBeGreaterThanOrEqual(0);
-      return buttonPoint(page, 'practice', await index());
-    };
     const mode = () => page.evaluate(() => window.__game.registry.get('context').profiles.playSettings.mode as string);
     expect(await mode()).toBe('wait');
-    const wait = await cell('Wait');
+    const wait = await buttonPoint(page, 'practice', await sceneButton(page, 'practice', 'Wait'));
     await page.mouse.move(wait.x, wait.y);
     await page.mouse.wheel(0, 100);
     await page.mouse.wheel(0, -100);
     await letGameRun(page, 5);
     expect(await mode()).toBe('wait');
     expect(await sceneWords(page, 'practice')).toContain('Wait');
-    for (const label of ['-', '100%', '+']) {
-      const before = await percent(page);
-      const at = await cell(label === '100%' ? `${before}%` : label);
-      await page.mouse.move(at.x, at.y);
-      await page.mouse.wheel(0, -100); // up: faster
-      await expect.poll(() => percent(page)).toBe(before + 10);
-      await waitForScene(page, 'practice');
-    }
-    const back = await cell('-');
-    await page.mouse.move(back.x, back.y);
-    await page.mouse.wheel(0, 100); // down: slower
-    await expect.poll(() => percent(page)).toBe(120);
+    await stepTempo(page, 1); // up: faster
+    await stepTempo(page, 1);
+    await stepTempo(page, -1); // down: slower
+    expect(await percent(page)).toBe(110);
     expectNoErrors(errors);
   });
 
@@ -485,7 +471,7 @@ test.describe('practice tools (core_02 and core_03)', () => {
   test('back from Settings the piece goes on at the note it stood on, in its section, lap and tempo', async ({ page }) => {
     const errors = await openGame(page);
     await openPiece(page, 'Little Steps');
-    await press(page, '-');
+    await stepTempo(page, -1);
     await expect.poll(() => percent(page)).toBe(90);
     await press(page, 'Section');
     await tapBar(page, 1);
@@ -512,6 +498,7 @@ test.describe('practice tools (core_02 and core_03)', () => {
   test('two presses of + before the screen starts over both count (a double click)', async ({ page }) => {
     const errors = await openGame(page);
     await openPiece(page, 'Little Steps');
+    await clickButton(page, 'practice', await tempoButton(page));
     await page.evaluate(() => {
       const scene = window.__game.scene.getScene('practice');
       const plus = (scene.buttons as { options: { label: string }; press(): void }[]).find((b) => b.options.label === '+')!;
@@ -537,7 +524,7 @@ test.describe('practice tools (core_02 and core_03)', () => {
     await page.keyboard.press('Shift+Minus');
     await page.keyboard.press('Shift+Minus');
     await expect.poll(bpm).toBe(start - 5);
-    await expect.poll(() => sceneWords(page, 'practice')).toContain(`70 BPM (${start - 5})`);
+    await expect.poll(() => sceneWords(page, 'practice')).toContain(`70 BPM (${start - 5}) [Shift+T]`);
     await page.keyboard.press('Shift+KeyM');
     await expect.poll(running).toBe(false);
     expectNoErrors(errors);
@@ -654,7 +641,7 @@ test.describe('practice tools (core_02 and core_03)', () => {
     const errors = await openGame(page);
     await page.evaluate(() => window.__game.registry.get('context').profiles.updatePlaySettings({ mode: 'tempo' }));
     await openPiece(page, 'Little Steps');
-    await press(page, '-'); // a percent other than 100 makes the BPM label longest
+    await stepTempo(page, -1); // a percent other than 100 makes the BPM label longest
     await expect.poll(() => percent(page)).toBe(90);
     await page.keyboard.press('Shift+KeyR');
     await page.keyboard.press('Digit2');

@@ -265,6 +265,8 @@ export interface PixelButtonOptions {
   big?: boolean;
   /** `left` puts the label at the left edge (cards), `right` at the right edge (a card on a book's left page); the default centres it. */
   align?: 'center' | 'left' | 'right';
+  /** Room kept free at the right end for a small picture the scene draws there (the arrows of a number's button), in art pixels. */
+  tail?: number;
   /** Width available to the label in art pixels; the panel width less a margin by default. */
   labelWidth?: number;
   /**
@@ -1064,7 +1066,7 @@ export class PixelButton {
       this.sharpImage?.setPosition(this.icon.x, this.icon.y);
     }
     // with an icon the label is centred in the room right of it
-    const cx = x + iconWidth + (width - iconWidth) / 2;
+    const cx = x + iconWidth + (width - iconWidth - (this.options.tail ?? 0)) / 2;
     const align = this.options.align ?? 'center';
     const placed = (w: number, inset: number): number => (align === 'left' ? x + 6 + inset : align === 'right' ? x + width - 6 - w : Math.floor(cx - w / 2));
     this.label.x = placed(this.label.width * big, iconWidth);

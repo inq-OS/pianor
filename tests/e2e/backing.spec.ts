@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { clickButton, expectNoErrors, lastButton, openFromStand, openGame, openPiece, pickChoice, pressPracticeButton, profileButton, sceneButton, sceneTexts, settingOpen, totalXp, waitForScene } from './helpers';
+import { clickButton, expectNoErrors, lastButton, openFromStand, openGame, openPiece, pickChoice, pressPracticeButton, profileButton, sceneButton, sceneTexts, settingOpen, totalXp, waitForScene, buttonPoint } from './helpers';
 
 /** Backing tracks (ft_1_81): the player's own from the room's stand, and a song's from its practice screen. */
 
@@ -251,7 +251,9 @@ test.describe('backing tracks (ft_1_81)', () => {
     await pick(page, 'Chords of section A', '12-bar blues');
     const xp = await totalXp(page);
     await press(page, 'Trade four bars: the game plays, you answer');
+    await press(page, 'Tempo');
     for (let i = 0; i < 10; i++) await press(page, 'Faster');
+    await page.keyboard.press('Escape');
     await press(page, 'Play');
     interface Trading { player: { where(): { bar: number } | null }; trade: { now(at: number): { turn: string | null } } | null; tradeAt: number; lines: { chart: { notes: { midi: number }[] } | null; number: { text: string } | null }[] }
     const see = () => page.evaluate(() => {
@@ -589,7 +591,9 @@ test.describe('backing tracks (ft_1_81)', () => {
     expect((await track(page)).sound).toBe(sound);
     await page.keyboard.press('Escape');
     // a change taken back leaves the loudness alone
+    await press(page, 'Tempo');
     await press(page, 'Faster');
+    await page.keyboard.press('Escape');
     await press(page, 'Undo');
     expect(await level()).toBe(2);
     // the band under a song is as loud, and its switch has the loudness beside it
@@ -602,10 +606,14 @@ test.describe('backing tracks (ft_1_81)', () => {
       await expect.poll(() => sceneButton(page, 'practice', label), label).toBeGreaterThanOrEqual(0);
       await clickButton(page, 'practice', await sceneButton(page, 'practice', label));
     };
-    await step('Band louder (now 2/5)');
+    await step('Band volume 2/5');
     await expect.poll(gain).toBe(1);
-    await step('Band softer (now 3/5)');
-    await step('Band softer (now 2/5)');
+    // the wheel turns it both ways; a press after the loudest begins again at the softest
+    const at = await buttonPoint(page, 'practice', await sceneButton(page, 'practice', 'Band volume 3/5'));
+    await page.mouse.move(at.x, at.y);
+    await page.mouse.wheel(0, 100);
+    await expect.poll(gain).toBe(0.63);
+    for (const now of [2, 3, 4, 5]) await step(`Band volume ${now}/5`);
     await expect.poll(gain).toBe(0.4);
     expect(await level()).toBe(1);
     // the Beat button pressed again closes its choices and changes none of them (ft_1_20.AC31)

@@ -49,6 +49,7 @@ const NAMED_AREAS: E2eArea[] = [
       'power-user-autoplay',
       'practice',
       'practice-tools',
+      'tempo-slide',
       'settings-bubble',
       'note-colours',
       'staff-focus',

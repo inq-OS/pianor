@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { chartSchema } from '../chart/schema';
 import { METERS, pulsesPerBar } from '../chart/time';
 import { chordChoices, chordInKey, degreeIn, inOtherMode, numeralOf, parseNumeral } from './degree';
-import { addBar, addTurn, barsOf, fillSection, inStyle, removeChord, removeTurn, setChord, setTempo, splitChord, toKey, trackFrom } from './edit';
+import { addBar, addTurn, barsOf, fillSection, inStyle, removeChord, removeTurn, setChord, splitChord, stepTempo, toKey, trackFrom } from './edit';
 import { backingChart } from './feel';
 import { chordSpellings, fittingNotes } from './fittingNotes';
 import { placeAt, roundOf, shownNow } from './round';
@@ -138,8 +138,8 @@ describe('a track and its form (ft_1_81 rule 3)', () => {
     expect(fillSection(two, 'B', named('blues')).sections[1]).toMatchObject({ from: 'blues' });
     expect(toKey(two, { fifths: 2, mode: 'major' })).toMatchObject({ fifths: 2, sections: two.sections });
     expect(barsOf(toKey(two, am), 'A').flat().map((c) => numeralOf(c.chord))).toEqual(['i', 'iv']);
-    expect(setTempo({ ...two, bpm: 92 }, 1).bpm).toBe(95);
-    expect(setTempo({ ...two, bpm: 30 }, -1).bpm).toBe(30);
+    expect(stepTempo(92, 1)).toBe(95);
+    expect(stepTempo(30, -1)).toBe(30);
   });
 });
 
@@ -237,7 +237,7 @@ describe('the notes that fit (ft_1_81 rule 6)', () => {
     expect(see(two, 1, { ...at(0, null), begun: false })).toEqual(['B', 0, 'I', null]);
     expect(see(two, 0, at(5, null))).toEqual(['B', 1, 'V', 0]);
     // a faster tempo asked for at the end of A: B sounds next and is shown
-    expect(see(setTempo(two, 1), 0, at(5, 'change'))).toEqual(['B', 1, 'V', 0]);
+    expect(see({ ...two, bpm: stepTempo(two.bpm, 1) }, 0, at(5, 'change'))).toEqual(['B', 1, 'V', 0]);
     // section B pressed while A sounds
     expect(see(two, 1, at(1, 'jump'))).toEqual(['B', 0, 'I', null]);
     // a bar with other chords from the next bar on: the bar stays, its old chord still sounds

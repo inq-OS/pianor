@@ -62,7 +62,7 @@ test('ft_1_90.AC15 a section is marked from the bubble by the notes on its bars,
   expect((await marking(page)).picking).toBe('first');
   await key(page, LOW);
   await expect.poll(async () => (await marking(page)).picking).toBeNull();
-  await expect.poll(() => names(page, 'practice')).toContain('+');
+  await expect.poll(() => names(page, 'practice')).toContain('100%');
   await choose(page, 'practice', /^more/i);
   await expect.poll(() => names(page, 'practice')).toContain('Section');
   await choose(page, 'practice', /^Section$/);

@@ -1,7 +1,7 @@
 // Covers core_03.AC7: marked bars count the clean laps in a row on the A mark and offer a slower tempo after missed laps.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { clickButton, clickToolbar, expectNoErrors, openGame, openSettings, openPiece, playWithVirtualPiano, pressPracticeButton as press, sceneButton, sceneTexts, waitForScene } from './helpers';
+import { clickButton, clickToolbar, expectNoErrors, openGame, openSettings, openPiece, playWithVirtualPiano, pressPracticeButton as press, sceneButton, sceneTexts, waitForScene, tempoButton } from './helpers';
 
 const CLEAN = [67, 65, 65, 64, 62, 60];
 /** The same bars with one wrong key before the right one. */
@@ -10,8 +10,8 @@ const MISSED = [67, 71, 65, 65, 64, 62, 60];
 const marks = (page: Page) => page.evaluate(() => window.__game.scene.getScene('practice').playSession.staffView.sectionMarksShown as string[]);
 const laps = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('practice').startData.lap ?? 0) as number);
 const percent = (page: Page) => page.evaluate(() => window.__game.scene.getScene('practice').percent as number);
-/** Whether the strip's slower button is offered. */
-const slowerOffered = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('practice').stripActions() as { label: string; offered?: boolean }[]).find((item) => item.label === '-')?.offered === true);
+/** Whether the strip's tempo button is framed, a slower tempo offered. */
+const slowerOffered = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('practice').stripActions() as { label: string; offered?: boolean }[]).find((item) => item.label.endsWith('%'))?.offered === true);
 
 /** The pictures of the screens, kept only with PREVIEW_DIR set. */
 async function shot(page: Page, name: string): Promise<void> {
@@ -133,6 +133,8 @@ test.describe('core_03.AC7 laps in a row of marked bars', () => {
       return a!.text.y === offer!.text.y;
     })).toBe(true);
     await shot(page, '3-offer');
+    // the button opens its bar, whose minus is framed and takes the offer
+    await clickButton(page, 'practice', await tempoButton(page));
     await press(page, '-');
     await expect.poll(() => percent(page)).toBe(90);
     await expect.poll(() => marks(page)).toContain('A ♩63 ↻4 ✓0/3');
@@ -152,7 +154,7 @@ test.describe('core_03.AC7 laps in a row of marked bars', () => {
       await page.evaluate(() => { const player = window.__game.registry.get('context').profiles.profile.id; window.__game.scene.stop('teacher'); window.__game.scene.start('teacherLearnHelp', { player }); });
       await waitForScene(page, 'teacherLearnHelp');
       await page.waitForFunction(() => (window.__game.scene.getScene('teacherLearnHelp') as unknown as { learnHelp: unknown }).learnHelp !== null);
-      const words = lang === 'en' ? ['Marked bars', 'Goal: in a row', '3 laps', 'starts again.', 'After missed laps', 'not pressed.'] : ['Märgitud taktid', 'Eesmärk: järjest', '3 ringi', 'kuldne.', 'Vigaseid ringe', 'vaid vajutusest.'];
+      const words = lang === 'en' ? ['Marked bars', 'Goal: in a row', '3 laps', 'starts again.', 'After missed laps', 'not changed.'] : ['Märgitud taktid', 'Eesmärk: järjest', '3 ringi', 'kuldne.', 'Vigaseid ringe', 'vaid vajutusest.'];
       while (!(await sceneTexts(page, 'teacherLearnHelp')).join(' ').includes(words[0]!)) await clickButton(page, 'teacherLearnHelp', await sceneButton(page, 'teacherLearnHelp', lang === 'en' ? 'Next' : 'Järgmine'));
       await shot(page, `4-teacher-${lang}`);
       for (const word of words) await expect.poll(() => sceneTexts(page, 'teacherLearnHelp').then((all) => all.join(' '))).toContain(word);

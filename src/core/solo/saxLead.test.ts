@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import progressionsJson from '../../../content/backing/progressions.json';
 import raw from '../../../content/solo/jazz-cells.json';
-import { setTempo, trackFrom } from '../backing/edit';
+import { stepTempo, trackFrom } from '../backing/edit';
 import { roundOf, type BackingTune, type LeadNote } from '../backing/round';
 import { loadProgressions, playedBars, type BackingTrack } from '../backing/track';
 import { Random } from '../random';
@@ -66,7 +66,7 @@ describe('the saxophone over a backing track (ft_1_81 slice 7)', () => {
     const lead = new SaxLead(cells, 'b');
     const other = { ...minor, fifths: 2 };
     const before = played(lead, minor, 3);
-    const slower = played(lead, setTempo(minor, -1), 2, 3, 3);
+    const slower = played(lead, { ...minor, bpm: stepTempo(minor.bpm, -1) }, 2, 3, 3);
     expect(played(new SaxLead(cells, 'b'), minor, 5).slice(before.length).map((n) => n.midi)).toEqual(slower.map((n) => n.midi));
     const after = played(lead, other, 8, 5, 5);
     expect(after.length).toBeGreaterThan(10);
