@@ -5,7 +5,7 @@
 "title": "Beyer, Op. 101 No. 82",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":120}],
+"tempoMap": [{"tick":0,"bpm":100}],
 "meterMap": [{"tick":0,"num":3,"den":4}],
 "keyMap": [{"tick":0,"fifths":4,"mode":"major"}],
 "tracks": [
