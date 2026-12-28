@@ -33,9 +33,10 @@ type Put = (x: number, y: number, colour: number) => void;
 // ---- her
 
 /** Her arm from the wrist down into the sleeve, and the hand on it. */
-function arm(b: Block, wrist: V3, elbow: V3, shoulder: V3, { x, y, rows }: { x: number; y: number; rows: readonly string[] }, lift: number): number {
-  const part = ++b.parts, mid: V3 = [elbow[0] + 0.35 * (wrist[0] - elbow[0]), elbow[1] + 0.35 * (wrist[1] - elbow[1]), elbow[2] + 0.35 * (wrist[2] - elbow[2])];
-  sculpt(b, BESIDE, melt(0.12, bar(wrist, mid, 0.13, 0.235), bar(mid, elbow, 0.235, 0.22), bar(elbow, shoulder, 0.24, 0.33)), ALL, part, lift, 0.09);
+function arm(b: Block, wrist: V3, elbow: V3, shoulder: V3, { x, y, rows }: { x: number; y: number; rows: readonly string[] }, lift: number, full = 1): number {
+  const part = ++b.parts, on = (t: number): V3 => [elbow[0] + t * (wrist[0] - elbow[0]), elbow[1] + t * (wrist[1] - elbow[1]), elbow[2] + t * (wrist[2] - elbow[2])];
+  // a healthy arm: fullest a third below the elbow, from there an even taper to the wrist, which is a little over half as thick
+  sculpt(b, BESIDE, melt(0.16, bar(wrist, on(0.72), 0.198 * full, 0.23 * full), bar(on(0.72), on(0.3), 0.23 * full, 0.31 * full), bar(on(0.3), elbow, 0.31 * full, 0.29 * full), bar(elbow, shoulder, 0.31 * full, 0.44 * full)), ALL, part, lift, 0.09);
   hand(b, rows, x, y, part);
   return part;
 }
@@ -115,11 +116,11 @@ export const DISH: Dish = { at: (r) => 15.05 - 0.75 * Math.max(0, 1 - (r / 2.93)
 function carved(): Carved {
   const b = blockAt(0, 0, W, H);
   pan(b, BESIDE, DISH);
-  const pans = b.parts, far = arm(b, [2.86, 14.46, 1.35], her(2.3, 12.1, 1), her(1.05, 10.7, 0), FAR_HAND, -0.22), skin = new Set([far]), clothes = new Set<number>();
+  const pans = b.parts, far = arm(b, [2.87, 14.43, 1.30], her(2.3, 12.1, 1), her(1.05, 10.7, 0), FAR_HAND, -0.06, 1.1), skin = new Set([far]), clothes = new Set<number>();
   const beyond = ++b.parts;
   clothes.add(beyond);
   cloth(b, FAR_SLEEVE, [{ at: [[394, 350], [402, 376], [412, 404], [424, 438]], deep: 1.5 }, { at: [[412, 364], [422, 388], [429, 410], [430, 436]], deep: 0.8 }, { at: [[378, 352], [384, 374], [394, 396], [408, 424]], deep: 1.1 }], 0.5, b.parts, { hem: 4 });
-  const near = arm(b, [-1.61, 14.60, 1.46], her(-2.15, 12.05, 1.18), her(-1, 10.7, 0), NEAR_HAND, 0.02);
+  const near = arm(b, [-1.52, 14.55, 1.37], her(-2.15, 12.05, 1.18), her(-1, 10.7, 0), NEAR_HAND, 0.02);
   // her head stands before the far arm, her near arm before her head
   const arms = b.part.slice(), tones = b.tone.slice(), { throat, face } = headAside(b);
   skin.add(throat).add(near);
