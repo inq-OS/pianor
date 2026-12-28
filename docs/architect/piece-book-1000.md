@@ -59,7 +59,7 @@ Easy pieces are not few today; what is few is easy pieces that people know. The 
 | Schumann Op. 68 | 9 | 9 | 0 |
 | Burgmüller Op. 100 | 3 | 3 | 0 |
 
-**"Plays" does not mean "matches the print".** The check of ft_1_59 says a number can be played, not that its notes are right: a machine-read number of Czerny Op. 599 held a left-hand note the print does not have. Of the 372, 134 were read by machine (Czerny, Gurlitt, Beyer) and 92 come from open files nobody compared with a print (Lemoine, Duvernoy, Schumann, Burgmüller, Czerny Op. 821 and 840); 146 were typed by hand. Each of the first two kinds is compared bar by bar with its print, or with a second independent file, before its reviewer reads it.
+**"Plays" does not mean "matches the print".** The check of ft_1_59 says a number can be played, not that its notes are right: a machine-read number of Czerny Op. 599 held a left-hand note the print does not have. Of the 372, 134 were read by machine (Czerny, Gurlitt, Beyer) and 92 come from open files nobody compared with a print (Lemoine, Duvernoy, Schumann, Burgmüller, Czerny Op. 821 and 840); 146 were typed by hand. Czerny Op. 599 has since been compared with its scan, all 100 numbers: 38 had a bar that is not as printed, typed numbers as often as the others (14 of 33, 24 of 67), and most of those bars came from the second edition itself ([tools-tried.md](../knowledge/tools-tried.md)). So a second edition is no substitute for the scan where the book is to be shown as printed, and typed numbers need the comparison too. Every number not tagged `print-checked` is compared bar by bar with its print, or with a second independent file where no scan is at hand, before its reviewer reads it.
 
 Czerny Op. 599 and Gurlitt Op. 82 come in with the shelf (ft_1_59), the others with the piece book. The rest of Türk (about 90 numbers) exists only as scans; importing scans stays shelved, and the target does not need it.
 
@@ -88,6 +88,6 @@ Not in the way either: a *Fine* or jump inside a bar (core_09.AC92; no file of t
 4. Famous themes and classics as written.
 5. Estonian and Nordic songs, and jazz, as sources are found.
 
-**Cost:** a batch is about 14 pieces with two readings by a reviewer agent. Six batches, 90 pieces, were once made in one day by one thread. The 758 are about 55 batches; the book numbers need no typing, but 226 of the 372 need the comparison with the print first, so they are not assumed to go faster. What a batch costs in tokens has never been measured: the first batch measures it.
+**Cost:** a batch is about 14 pieces with two readings by a reviewer agent. Six batches, 90 pieces, were once made in one day by one thread. The 758 are about 55 batches; the book numbers need no typing, but 283 of the 372 (all but Czerny Op. 599) still need the comparison with the print first, so they are not assumed to go faster. What a batch costs in tokens has never been measured: the first batch measures it.
 
 **Quality at this pace:** at most 14 pieces to a reader, a fresh reader for every mended piece, every classic compared with a second source, the rights of every tune looked up by name (writer, year, arranger), and at most one tune in ten our own.
