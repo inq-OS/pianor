@@ -2,7 +2,7 @@
   "id": "czerny-op840-07",
   "title": "Czerny, Op. 840 No. 7",
   "level": 7,
-  "status": "draft",
+  "status": "approved",
   "hands": [
     "RH",
     "LH"
@@ -112,9 +112,10 @@
   ],
   "tags": [
     "czerny-op840",
-    "open-file"
+    "open-file",
+    "print-checked"
   ],
-  "source": "Carl Czerny, 50 Melodische Übungsstücke Op. 840, No. 7; an open score file from the Mutopia Project (piece 2152, converted from its LilyPond file and checked note for note against its MIDI file) (czerny-op840-7.xml), read by the game's reader and not checked against a print",
+  "source": "Carl Czerny, 50 Melodische Übungsstücke Op. 840, No. 7; an open score file from the Mutopia Project (piece 2152, converted from its LilyPond file and checked note for note against its MIDI file) (czerny-op840-7.xml), read by the game's reader; compared bar by bar with the edition of plate 13572 (IMSLP 419703), and put right where the print differs",
   "license": "public-domain",
   "generator": {
     "kind": "import",
@@ -123,7 +124,10 @@
       "number": 7,
       "part": 1,
       "format": "musicxml",
-      "file": "czerny-op840-7.xml"
+      "file": "czerny-op840-7.xml",
+      "tempoWord": "Allegretto grazioso",
+      "repeats": "16-32,32-40,40-56",
+      "fine": 32
     }
   }
 }
