@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "id": "other-tuplets",
-  "version": 1,
+  "version": 2,
   "topic": "C15",
-  "needs": ["C14", "C10"],
+  "needs": ["C14", "C10", "C21"],
   "encompasses": [{"from": "C15", "to": "C14", "weight": 0.5}],
   "steps": [
     { "kind": "show", "blocks": [

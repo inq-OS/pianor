@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 2,
+  "id": "sixteenth-notes",
+  "version": 1,
+  "topic": "C21",
+  "needs": ["C20", "C4", "C8"],
+  "encompasses": [{"from": "C21", "to": "C20", "weight": 0.5}, {"from": "C21", "to": "C4", "weight": 0.25}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71], "marks": [], "rhythm": "2/4: 4 4 + 8 8 8 8 | 8 8 4 + 16 16 16 16 4"}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "id": "show-2", "kind": "show", "blocks": [
+      {"type": "staff", "notes": [71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71], "marks": [], "rhythm": "2/4: 8 8 4 + 8 16 16 4 | 8 8 4 + 16 16 8 4 | 4. 8 + 8. 16 4"}
+    ] },
+    { "id": "copy-2", "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "staff", "notes": [71, 71, 71, 71, 71, 71], "marks": [], "rhythm": "2/4: 8 8 16 16 16 16"},
+      {"type": "task", "reason": "length"}
+    ] },
+    { "id": "dotted", "kind": "pitfall", "blocks": [
+      {"type": "staff", "notes": [71, 71, 71, 71], "marks": [], "rhythm": "2/4: 8. 16 8 8"},
+      {"type": "task", "reason": "length"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "rhythm", "bars": ["2/4: 16 16 16 16 4", "2/4: 8 8 16 16 16 16", "2/4: 8 16 16 4", "2/4: 16 16 8 4", "2/4: 8. 16 4", "2/4: 4 8 16 16", "2/4: 16 16 16 16 8 8"]}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [60, 62, 64, 65, 67, 67, 65, 64, 62, 64, 62, 64, 65, 67, 65, 62, 64, 62, 60], "marks": [], "rhythm": "2/4: 16 16 16 16 8 8 | 8 16 16 4 | 16 16 16 16 8 8 | 8. 16 4"},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "rhythm", "bars": ["2/4: 16 16 16 16 4", "2/4: 8 8 16 16 16 16", "2/4: 8 16 16 4", "2/4: 16 16 8 4", "2/4: 8. 16 4", "2/4: 4 8 16 16", "2/4: 16 16 16 16 8 8"]}, "count": 5}
+    ] }
+  ]
+}

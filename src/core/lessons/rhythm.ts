@@ -195,12 +195,13 @@ export function rhythmItems(text: string, notes: readonly number[] | null = null
   });
 }
 
-/** `AX-3 provisional:` a rhythm's quickest notes are asked no closer than this (ms), so one hand can still tap them. */
-const QUICKEST_MS = 180;
+/** `AX-3 provisional:` a rhythm's quickest notes are asked no closer than this (ms), so one hand can still tap them: sixteenths as slow as the rhythm trainer's first ones, what is quicker still a little closer, or its beat would be too slow to feel. */
+const QUICKEST_MS = { sixteenth: 250, quicker: 180 } as const;
 /** The beats a minute a rhythm is asked at: `beats`, twice as many where a beat is an eighth alone (5/8, 7/8), and fewer where its notes would come too fast. */
 export function beatsFor({ rhythm }: Pick<LessonItem, 'rhythm'>, beats: number): number {
   const { lengths = [], left = [], meter = COMMON_TIME } = rhythm ?? {}, pulse = pulseTicks(meter), quickest = Math.min(...[...lengths, ...left].filter((l) => !l.rest).map((l) => l.ticks));
-  return Math.min(pulse < PPQ ? 2 * beats : beats, Math.floor((MS_PER_MINUTE * quickest) / (QUICKEST_MS * pulse)));
+  const apart = quickest < PPQ / 4 ? QUICKEST_MS.quicker : QUICKEST_MS.sixteenth;
+  return Math.min(pulse < PPQ ? 2 * beats : beats, Math.floor((MS_PER_MINUTE * quickest) / (apart * pulse)));
 }
 
 /** A question whose chart writes the measures `again` with the sign of a repeated bar, and measures of one whole rest in a row as one long rest. */

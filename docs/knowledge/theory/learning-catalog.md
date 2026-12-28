@@ -50,9 +50,9 @@ Ids are `<area letter><number>` and stay fixed once given; a lesson in the conte
 | Id | Topic | Status | Where |
 |---|---|---|---|
 | C1 | Pulse and beat | trained | metronome, Tempo mode (core_01, core_02) |
-| C2 | Whole, half, quarter, eighth, sixteenth notes | drawn | |
+| C2 | Whole, half and quarter notes | drawn | |
 | C3 | Rests | drawn | |
-| C4 | Dotted notes | drawn | dotted half, quarter and eighth |
+| C4 | Dotted notes | drawn | dotted half and quarter |
 | C5 | Double-dotted notes | drawn | |
 | C6 | Ties | drawn | |
 | C7 | Thirty-second notes | drawn | |
@@ -68,7 +68,9 @@ Ids are `<area letter><number>` and stay fixed once given; a lesson in the conte
 | C17 | Two against three | drawn | |
 | C18 | Odd meters (5/4, 7/8) | drawn | |
 | C19 | Meter changes inside a piece | drawn | |
-| C20 | Beaming | drawn | |
+| C20 | Beaming | drawn | eighth notes |
+| C21 | Sixteenth notes | drawn | with the dotted eighth |
+| C22 | 3/8 time | drawn | |
 
 ## D. Pitch and accidentals
 

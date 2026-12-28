@@ -3645,6 +3645,8 @@ export const stringsEt: Record<StringKey, string> = {
   'lessons.topic.C18': 'Segataktimõõdud 5/4, 7/8',
   'lessons.topic.C19': 'Taktimõõdu vahetus',
   'lessons.topic.C20': 'Noodirühmad ja talad',
+  'lessons.topic.C21': 'Kuueteistkümnendikud',
+  'lessons.topic.C22': 'Taktimõõt 3/8',
   'lessons.area.D': 'Helikõrgus ja märgid',
   'lessons.topic.D1': 'Pooltoon',
   'lessons.topic.D2': 'Täistoon',

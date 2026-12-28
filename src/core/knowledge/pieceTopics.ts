@@ -16,7 +16,7 @@ import type { TopicId } from './topics';
  * play does not show that the student knows it, and would put its recall card off (core_15 rule 4, AX-1).
  */
 const READ_AS_NUMBERS = [
-  'eighths', 'thirtySeconds', 'doubleDotted', 'syncopation', 'otherTuplets', 'twoAgainstThree', 'oddMeter',
+  'eighths', 'sixteenths', 'threeEight', 'thirtySeconds', 'doubleDotted', 'syncopation', 'otherTuplets', 'twoAgainstThree', 'oddMeter',
   'dominantSeventh', 'brokenChords', 'alberti', 'waltz', 'fiveFingers', 'crossing', 'scaleRun', 'longArpeggio',
 ] as const satisfies readonly NumberFact[];
 

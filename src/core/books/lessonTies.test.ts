@@ -57,8 +57,8 @@ describe('the lessons of a book number (ft_1_59.AC16)', () => {
   });
 
   it('ft_1_59.AC16 says what a number holds that no lesson teaches, and makes no tie of it', () => {
-    const [only] = lessonTies([number({ notes: 1, sixteenths: 0.9 })], table);
-    expect([only!.ties.map((t) => t.topic), only!.gaps.map((g) => g.gap)]).toEqual([['C2'], ['sixteenth notes']]);
+    const [only] = lessonTies([number({ notes: 1, sixths: 0.9 })], table);
+    expect([only!.ties.map((t) => t.topic), only!.gaps.map((g) => g.gap)]).toEqual([['C2'], ['sixths in one hand']]);
   });
 
   it('ft_1_59.AC16 leads back from a lesson to its numbers, the one that first needs it before those that train it, the fullest first', () => {

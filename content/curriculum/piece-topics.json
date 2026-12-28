@@ -27,6 +27,8 @@
     "tuplets": ["C14"],
     "clefChange": ["B10"],
     "eighths": ["C20"],
+    "sixteenths": ["C21"],
+    "threeEight": ["C22"],
     "thirtySeconds": ["C7"],
     "doubleDotted": ["C5"],
     "syncopation": ["C13"],

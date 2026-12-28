@@ -3674,6 +3674,8 @@ export const strings = {
   'lessons.topic.C18': 'Odd meters 5/4, 7/8',
   'lessons.topic.C19': 'Meter changes',
   'lessons.topic.C20': 'Beaming',
+  'lessons.topic.C21': 'Sixteenth notes',
+  'lessons.topic.C22': '3/8 time',
   'lessons.area.D': 'Pitch and accidentals',
   'lessons.topic.D1': 'Half steps',
   'lessons.topic.D2': 'Whole steps',
