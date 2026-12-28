@@ -1,0 +1,6 @@
+[
+  {"number": 2, "bar": 4, "hand": "RH", "printed": "B3/960"},
+  {"number": 2, "bar": 6, "hand": "LH", "printed": "A2/480 D2/480"},
+  {"number": 6, "bar": 4, "hand": "LH", "printed": "D4/480 D3/480"},
+  {"number": 12, "bar": 6, "hand": "LH", "printed": "F4/720~ F4/240 E4/240 C4/240"}
+]

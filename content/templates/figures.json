@@ -2231,7 +2231,7 @@
     "interval 6"
    ],
    "from": {
-    "pieces": 5,
+    "pieces": 4,
     "places": [
      {
       "piece": "burgmuller-op100-04-petite-reunion",
@@ -2244,10 +2244,6 @@
      {
       "piece": "gurlitt-op82-39",
       "bar": 25
-     },
-     {
-      "piece": "turk-handstuecke-1-06",
-      "bar": 4
      },
      {
       "piece": "turk-handstuecke-1-09",

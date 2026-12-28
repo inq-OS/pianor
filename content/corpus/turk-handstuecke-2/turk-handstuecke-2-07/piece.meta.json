@@ -2,7 +2,7 @@
   "id": "turk-handstuecke-2-07",
   "title": "Türk, Handstücke II No. 7",
   "level": 7,
-  "status": "draft",
+  "status": "approved",
   "hands": [
     "RH",
     "LH"
@@ -27,9 +27,10 @@
     "exercise"
   ],
   "tags": [
-    "turk-handstuecke-2"
+    "turk-handstuecke-2",
+    "print-checked"
   ],
-  "source": "Daniel Gottlob Türk, Sechzig Handstücke für angehende Klavierspieler, second part, No. 7; the second edition of the first print (IMSLP #299260); typed from the scan and checked against it bar by bar. Two-dot signs over some notes (Pralltriller exercise) not typed; LH changes from bass to treble clef after the pick-up, typed at sounding pitch; some printed fingers not typed",
+  "source": "Daniel Gottlob Türk, Sechzig Handstücke für angehende Klavierspieler, second part, No. 7; the second edition of the first print (IMSLP 299260); typed from the scan and compared with it bar by bar, a second time with the notes read out. LH changes from bass to treble clef after the pick-up, typed at sounding pitch; some printed fingers not typed",
   "license": "public-domain",
   "generator": {
     "kind": "manual",
