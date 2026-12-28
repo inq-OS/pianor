@@ -2,7 +2,7 @@
   "id": "turk-handstuecke-2-08",
   "title": "Türk, Handstücke II No. 8",
   "level": 7,
-  "status": "draft",
+  "status": "approved",
   "hands": [
     "RH",
     "LH"
@@ -27,9 +27,10 @@
     "exercise"
   ],
   "tags": [
-    "turk-handstuecke-2"
+    "turk-handstuecke-2",
+    "print-checked"
   ],
-  "source": "Daniel Gottlob Türk, Sechzig Handstücke für angehende Klavierspieler, second part, No. 8; the second edition of the first print (IMSLP #299260); typed from the scan and checked against it bar by bar. Bar 5 LH has a stray dot after the second half note, not typed",
+  "source": "Daniel Gottlob Türk, Sechzig Handstücke für angehende Klavierspieler, second part, No. 8; the second edition of the first print (IMSLP 299260); typed from the scan and compared with it bar by bar, a second time with the notes read out. Bar 5 LH has a stray dot after the second half note, not typed",
   "license": "public-domain",
   "generator": {
     "kind": "manual",
