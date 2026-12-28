@@ -520,7 +520,7 @@ export abstract class PixelScene extends Phaser.Scene {
   protected visit = 0;
   /** The open drop-down menu, if any: its container and its choices (which are also in `buttons` while it is open). */
   /** The open menu; `ring` and `outer` are the bubble's options and open choices for the arrows, `option` closes the choices back to their option; `previews` are its choices' previews, taken away when it closes (a closing menu sends no pointer-out); `shows` marks what it was opened for, and is told when it closes. */
-  private menu: { container: Phaser.GameObjects.Container; buttons: PixelButton[]; focusBefore: FocusBefore; bubble?: boolean; backpack?: boolean; centre?: { x: number; y: number }; aim?: { x: number; y: number }; reopen?: (focus: string | undefined) => void; ring?: PixelButton[]; /** Of a menu the arrows walk: the choice in use, where they start. */ inUse?: PixelButton; outer?: PixelButton[]; option?: () => void; previews?: ((on: boolean) => void)[]; shows?: (open: boolean) => void; slider?: OpenSlider; slide?: { name: string; buttons: PixelButton[]; panel: Rect; track: SlideBarLayout['track']; step: (direction: 1 | -1) => void }; /** The wheel over one of its choices. */ wheel?: (at: { x: number; y: number }, way: 1 | -1) => void } | null = null;
+  private menu: { container: Phaser.GameObjects.Container; buttons: PixelButton[]; focusBefore: FocusBefore; bubble?: boolean; backpack?: boolean; centre?: { x: number; y: number }; aim?: { x: number; y: number }; reopen?: (focus: string | undefined) => void; ring?: PixelButton[]; /** Of a menu the arrows walk: the choice in use, where they start. */ inUse?: PixelButton; outer?: PixelButton[]; option?: () => void; previews?: ((on: boolean) => void)[]; shows?: (open: boolean) => void; slider?: OpenSlider; slide?: { name: string; buttons: PixelButton[]; panel: Rect; track: SlideBarLayout['track']; held: () => number | null; step: (direction: 1 | -1) => void }; /** The wheel over one of its choices. */ wheel?: (at: { x: number; y: number }, way: 1 | -1) => void } | null = null;
   /** F1 in the piece maker: every band item with a key shows it in its corner. */
   protected shortcutsShown = false;
   /**
@@ -1247,7 +1247,6 @@ export abstract class PixelScene extends Phaser.Scene {
     this.scale.on('resize', rebuild);
     this.events.once('shutdown', () => {
       this.scale.off('resize', rebuild);
-      this.sliding = null;
       this.teardown();
     });
     // the lost-save sign comes and goes with the saves, on whatever screen is open
@@ -3297,8 +3296,8 @@ export abstract class PixelScene extends Phaser.Scene {
   /** A value shown and not yet taken: a turn of the wheel or a row of presses is still going on. */
   private sliding: { name: string; value: number; timer: Phaser.Time.TimerEvent } | null = null;
   private slideWheel = WHEEL_STEPS_IDLE;
-  /** The bar that was open when the screen was cleared: it opens again on the screen drawn next. */
-  private slideAgain: { name: string; at: number } | null = null;
+  /** The bar open, the knob held and the value not yet taken when the screen was cleared (a lap that starts over): they go on on the screen drawn next. */
+  private slideAgain: { name: string; at: number; open: boolean; held: number | null; waiting: number | null } | null = null;
 
   /** Whether a number's bar is open: a piano key closes it, and the wheel turns no page meanwhile. */
   protected get slideIsOpen(): boolean {
@@ -3343,17 +3342,23 @@ export abstract class PixelScene extends Phaser.Scene {
   }
 
   private putSlide(name: string, value: number): void {
-    this.sliding?.timer.remove(false);
+    this.dropSliding();
     this.sliding = { name, value, timer: this.time.delayedCall(SLIDE_SETTLE_MS, () => this.settleSlide()) };
     this.showSlide(name, value);
   }
 
+  /** Forgets the value that waits, and gives it. */
+  private dropSliding(): { name: string; value: number } | null {
+    const { sliding } = this;
+    sliding?.timer.remove(false);
+    this.sliding = null;
+    return sliding;
+  }
+
   /** Takes the value shown, if one waits. */
   private settleSlide(): void {
-    const { sliding } = this;
+    const sliding = this.dropSliding();
     if (!sliding) return;
-    sliding.timer.remove(false);
-    this.sliding = null;
     const slide = this.slides.get(sliding.name)?.slide;
     if (slide && slide.value !== sliding.value) slide.commit(sliding.value);
   }
@@ -3363,7 +3368,7 @@ export abstract class PixelScene extends Phaser.Scene {
    * its value is taken when it is let go of; the minus, the plus, the arrow keys and the wheel make single steps. It stays
    * open until a press beside it, Esc, Enter or a key of the piano, also over a screen that starts anew with the value.
    */
-  protected openSlide(name: string): void {
+  protected openSlide(name: string, held: number | null = null): void {
     const drawn = this.slides.get(name);
     if (!drawn) return;
     this.closeMenu();
@@ -3375,8 +3380,10 @@ export abstract class PixelScene extends Phaser.Scene {
     const { panel } = layout;
     container.add([catcher, new PixelImage(this, panel.x, panel.y, panelBitmap(panel.w, panel.h, 'panel'))]);
     const bar = this.drawSlideBar(container, layout, slide);
-    let dragged: number | null = null;
+    let dragged = held;
     const step = (direction: 1 | -1) => {
+      // the knob in the hand is the value
+      if (dragged !== null) return;
       this.stepSlide(name, direction);
       show(this.slideValue(slide));
     };
@@ -3392,6 +3399,8 @@ export abstract class PixelScene extends Phaser.Scene {
     };
     const inside = (a: { x: number; y: number }, box: Rect) => a.x >= box.x && a.x < box.x + box.w && a.y >= box.y && a.y < box.y + box.h;
     const follow = (p: Phaser.Input.Pointer) => {
+      // a step still waiting gives way to the knob
+      this.dropSliding();
       dragged = slideValueAt(this.artPoint(p).x, layout.track, slide.range);
       show(dragged);
     };
@@ -3417,13 +3426,13 @@ export abstract class PixelScene extends Phaser.Scene {
       this.input.off('pointermove', move).off('pointerup', lift).off('pointerupoutside', lift);
     });
     this.menu = {
-      container, buttons, focusBefore: this.focusNow(), slide: { name, buttons, panel, track: layout.track, step },
+      container, buttons, focusBefore: this.focusNow(), slide: { name, buttons, panel, track: layout.track, held: () => dragged, step },
       // a drag given up shows the value in use again
       shows: (open) => { if (!open && dragged !== null) this.showSlide(name, this.slideValue(slide)); },
     };
     this.buttons.push(...buttons);
     this.hideFocus();
-    show(this.slideValue(slide));
+    show(held ?? this.slideValue(slide));
   }
 
   /** The value, the track and the knob of a number's bar; what it gives back draws them at a value. */
@@ -3744,7 +3753,10 @@ export abstract class PixelScene extends Phaser.Scene {
     const again = this.slideAgain;
     this.slideAgain = null;
     if (!again || performance.now() - again.at > SLIDE_AGAIN_MS || !this.slides.has(again.name)) return;
-    this.openSlide(again.name);
+    const held = this.input.activePointer.isDown ? again.held : null, waiting = again.held !== null && held === null ? again.held : again.waiting;
+    if (waiting !== null) this.putSlide(again.name, waiting);
+    if (!again.open) return;
+    this.openSlide(again.name, held);
     // the screen is not a new one to the student: a quick second press counts
     this.screenOpenedAt = Number.NEGATIVE_INFINITY;
   }
@@ -3789,10 +3801,11 @@ export abstract class PixelScene extends Phaser.Scene {
   private teardown(): void {
     this.inventoryBand = null;
     this.bookShown = null;
-    const { slide } = this.menu ?? {};
-    if (slide) this.slideAgain = { name: slide.name, at: performance.now() };
-    this.closeMenu();
+    const { slide } = this.menu ?? {}, waiting = this.dropSliding(), name = slide?.name ?? waiting?.name;
+    if (name !== undefined) this.slideAgain = { name, at: performance.now(), open: slide !== undefined, held: slide?.held() ?? null, waiting: waiting?.value ?? null };
+    // before the menu closes: a drag given up here has no label left to write its value on
     this.slides.clear();
+    this.closeMenu();
     this.buttons.forEach((b) => b.setFocused(false));
     this.animators = [];
     this.clear();

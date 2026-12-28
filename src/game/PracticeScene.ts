@@ -51,7 +51,7 @@ import { barAtPoint } from '../core/layout/barPick';
 import { TAP_SLIP } from '../core/layout/bubble';
 import { WHEEL_IDLE, wheelTurn, type WheelGesture } from '../core/layout/wheelTurn';
 import { marksToOffer } from '../core/progression/markedBars';
-import { DEFAULT_RAMP, RAMP_CHOICES, RAMP_MAX_PERCENT, TEMPO_PERCENT, clampTempoPercent, cleanLap, NO_LAPS, lapRulesFor, lapsAfterBreak, nextChoice, nextTarget, rampAfterLap, scrollRamp, slowerOffered, streakAfterLap, streakMark, toggleUnit, type LapRules, type LapStreak, type TempoRamp, type Transport, type MetronomePlan, clickBpm, clickPlan, nextLapStartMs, stepClickOffset } from '../core/transport';
+import { DEFAULT_RAMP, RAMP_CHOICES, RAMP_MAX_PERCENT, TEMPO_PERCENT, clampTempoPercent, stepTempoPercent, cleanLap, NO_LAPS, lapRulesFor, lapsAfterBreak, nextChoice, nextTarget, rampAfterLap, scrollRamp, slowerOffered, streakAfterLap, streakMark, toggleUnit, type LapRules, type LapStreak, type TempoRamp, type Transport, type MetronomePlan, clickBpm, clickPlan, nextLapStartMs, stepClickOffset } from '../core/transport';
 import { passGrade } from '../core/scoring/grade';
 import { emptyFreePlay, playedToTheEnd, recordFreePlayNote, recordFreePlayRound, summarizeFreePlay, type FreePlaySession } from '../core/scoring/freePlay';
 import { t, type StringKey } from '../core/text/strings';
@@ -3591,7 +3591,7 @@ export class PracticeScene extends PixelScene {
     const less = offered === null ? t('practice.slower') : `${t('practice.slower')} ${this.slowerMark(offered)}`;
     const { min, max, step } = TEMPO_PERCENT;
     return this.tempoItem(this.percent, hotkeyLabel(offered === null ? bpm : less, 'tempo'), {
-      range: { min, max, step }, next: (percent, way) => clampTempoPercent(percent + way * step), normal: TEMPO_PERCENT.normal, less, offered: offered !== null, commit: (percent) => this.setPercent(percent),
+      range: { min, max, step }, next: stepTempoPercent, normal: TEMPO_PERCENT.normal, less, offered: offered !== null, commit: (percent) => this.setPercent(percent),
     });
   }
 
