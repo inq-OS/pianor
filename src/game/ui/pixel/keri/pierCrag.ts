@@ -51,12 +51,12 @@ function coloured({ x, v, tone: lit, stroke, dab, top, sunny, shade, near }: Spo
 /**
  * The rock at a place, `x` and `y` in pixels of the close-up from the middle of the boulder's top; `light` tells how light
  * the boulder's great masses are at a place, and is asked at each block's own middle: a block is lit as one, more (`asOne` near 1) or less. `px`: how many of the
- * close-up's pixels one of the picture's stands for; from far off only the ledges that stand out are left, their lines a whole pixel wide.
+ * close-up's pixels one of the picture's stands for; `dip`: how far the beds have sunk at the place; from far off only the ledges that stand out are left, their lines a whole pixel wide.
  */
-export function cragAt(x: number, y: number, light: (x: number, y: number) => number, { asOne = 0.6, px = 1 }: { asOne?: number; px?: number } = {}): Crag {
+export function cragAt(x: number, y: number, light: (x: number, y: number) => number, { asOne = 0.6, px = 1, dip = 0.24 * x - 34 * (x / 215) ** 2 }: { asOne?: number; px?: number; dip?: number } = {}): Crag {
   // two old faults, where the beds have slipped against each other
   const slip = (x + 0.35 * y + 8 * (noise2(y / 14, 1, 517) - 0.5) > -52 ? 15 : 0) + (x - 0.2 * y + 8 * (noise2(y / 14, 2, 517) - 0.5) > 74 ? -21 : 0);
-  const bend = 0.24 * x - 34 * (x / 215) ** 2 + slip + 16 * (noise2(x / 44, y / 60, 505) - 0.5) + 5 * (noise2(x / 9, y / 9, 506) - 0.5), v = y + bend + 400, { bed, top, foot } = bedAt(v), u = x + 0.4 * y * (hash2(bed, 2, 507) - 0.35) + 9 * (noise2(y / 11, bed, 508) - 0.5) + 900, { block, left, right, wide } = blockAlong(u, bed);
+  const bend = dip + slip + 16 * (noise2(x / 44, y / 60, 505) - 0.5) + 5 * (noise2(x / 9, y / 9, 506) - 0.5), v = y + bend + 400, { bed, top, foot } = bedAt(v), u = x + 0.4 * y * (hash2(bed, 2, 507) - 0.35) + 9 * (noise2(y / 11, bed, 508) - 0.5) + 900, { block, left, right, wide } = blockAlong(u, bed);
   const own = hash2(block, bed, 509), out = hash2(bed, 3, 510) > 0.35, mass = asOne * light(x + (right - left) / 2, y + (foot - top) / 2) + (1 - asOne) * light(x, y), sunny = mass > 0.46, open = noise2(x / 17, y / 17, 511);
   // the cracks: between beds long and level, between blocks short and upright
   if (foot < (out ? Math.max(2.8, 1.3 * px) : px > 1 ? 0 : 1.2) && open > (out ? 0.24 : 0.48)) return { stone: 'crag', tone: 0.04 };

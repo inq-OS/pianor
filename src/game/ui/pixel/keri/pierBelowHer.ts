@@ -1,8 +1,9 @@
 import { clamp01 } from '../paint/ease.ts';
 import { hash2, noise2 } from '../paint/noise.ts';
 import type { V3 } from '../paint/stage.ts';
-import { cut, limb, set, type Block, type Point } from './carving.ts';
-import { ball, bar, BELOW, type Look, melt, sculpt, type Shape } from './pierSculpt.ts';
+import { FACE_BELOW } from './pierBelowFace.ts';
+import { cut, hand, limb, set, type Block, type Point } from './carving.ts';
+import { bar, BELOW, type Look, melt, sculpt, type Shape } from './pierSculpt.ts';
 
 /**
  * The worshipper of the seas from under her: her head (`pierArrival.ts` paints the picture, `pierHold.ts` tells how she holds
@@ -23,50 +24,25 @@ export function posed(yaw: number, bow: number): Pose {
     to: (x, y, z) => { const dx = x - HEAD[0], dy = y - HEAD[1], dz = z - HEAD[2], l = dx * CY - dz * SY, out = dx * SY + dz * CY; return [l, dy * CB + out * SB, out * CB - dy * SB]; },
   };
 }
-const { on: onHead, to: inHead } = posed(YAW, BOW);
+const { on, to: inHead } = posed(YAW, BOW);
+export const onHead = on;
 const egg = ([a, b, c]: V3, [ra, rb, rc]: V3): Shape => (x, y, z) => { const k = Math.hypot((x - a) / ra, (y - b) / rb, (z - c) / rc); return (k - 1) * Math.min(ra, rb, rc) * (k > 1.4 ? 1 : 0.95); };
-const FACE = melt(0.3, egg([0, -0.1, 0.16], [0.66, 1.08, 0.8]), ball([0, -0.98, 0.58], 0.2), ball([0.3, -0.28, 0.5], 0.33), ball([-0.3, -0.28, 0.5], 0.33));
-const FEATURES = melt(0.1, FACE, bar([0, 0.24, 0.93], [0, -0.26, 1.14], 0.055, 0.08), ball([0, -0.28, 1.12], 0.1), ball([0.095, -0.3, 1.02], 0.07), ball([-0.095, -0.3, 1.02], 0.07),
-  bar([0.12, 0.34, 0.92], [0.52, 0.3, 0.68], 0.07, 0.04), bar([-0.12, 0.34, 0.92], [-0.52, 0.3, 0.68], 0.07, 0.04), egg([0.31, 0.08, 0.72], [0.2, 0.13, 0.2]), egg([-0.31, 0.08, 0.72], [0.2, 0.13, 0.2]),
-  bar([-0.17, -0.6, 0.86], [0.17, -0.6, 0.86], 0.06), bar([-0.12, -0.71, 0.86], [0.12, -0.71, 0.86], 0.07));
 export const HAIR = egg([0, 0.22, -0.1], [0.98, 1.14, 1.0]);
-const SKULL = melt(0.05, FEATURES, HAIR);
 export const THROAT = melt(0.3, bar([0.1, 11.4, 0.05], [0.12, 10.2, 0.1], 0.5, 0.62), bar([0.1, 10.4, 0.0], [0.12, 9.6, 0.3], 0.7, 0.9));
 
-/** Her face takes fewer and softer planes than the rest: she is polished there. */
-const SKIN = (tone: number): number => (tone > 0.8 ? 0.95 : tone > 0.6 ? 0.88 : tone > 0.45 ? 0.76 : tone > 0.3 ? 0.62 : 0.5);
-/** The face's own edge under the hair. */
-const bare = (l: number, u: number, f: number): boolean => f > 0 && (l / 0.72) ** 2 + ((u + 0.2) / 0.92) ** 2 < 1;
-/** One plane of her face: its middle in the picture, how much lighter it is than its slope alone makes it, and whether the tool's strokes show on it (round nose and mouth they would read as hair). */
+/** One plane of a face: its middle in the picture, how much lighter it is than its slope alone makes it, and whether the tool's strokes show on it (round nose and mouth they would read as hair). */
 export interface FacePlane { at: Point; lift: number; rough: boolean }
-/** The planes a sculptor cuts a face in, each by its middle and its lift: down the midline, then one of each pair to a side (the lift toward the light, the lift away from it). */
-const MIDLINE = [[0.55, 0], [0.12, 0.12], [-0.08, 0.1], [-0.25, 0.14], [-0.47, 0.06], [-0.78, -0.08], [-1, 0.08]] as const;
-const PAIRS = [[0.34, 0.55, 0, 0], [0.3, 0.29, 0.04, -0.04], [0.33, 0.07, 0, 0], [0.16, -0.08, -0.16, -0.16], [0.17, -0.27, -0.08, -0.14], [0.42, -0.2, 0.1, 0.1], [0.66, -0.05, 0, -0.05], [0.66, 0.36, -0.06, -0.06], [0.27, -0.42, -0.02, -0.04], [0.52, -0.46, 0, -0.06], [0.2, -0.66, -0.04, -0.08], [0.36, -0.82, 0.04, 0]] as const;
-export function headOf(b: Block, look: Look, { throat: neck, head }: Readonly<Record<'throat' | 'head', readonly [number, number, number, number]>>): { face: number; hair: number; throat: number; planes: FacePlane[] } {
+/** Lays her throat, her hair, which falls in long waves from under the wreath along her face, and the face itself (`pierBelowFace.ts`); the parts they are. */
+export function headOf(b: Block, look: Look, { throat: neck, head }: Readonly<Record<'throat' | 'head', readonly [number, number, number, number]>>): { face: number; hair: number; throat: number } {
   const throat = ++b.parts, hair = ++b.parts, face = ++b.parts;
   sculpt(b, look, THROAT, neck, throat, -0.12);
-  sculpt(b, look, (x, y, z) => SKULL(...inHead(x, y, z)), head, hair, 0.05, 0, (p, tone) => {
-    const [l, u, f] = inHead(...p);
-    if (bare(l, u, f)) return { part: face, tone: SKIN(tone) };
-    // strands from the parting back and down, as the mason's grooves
-    const strand = Math.sin(Math.atan2(u - 1.15, Math.hypot(l, 0.25) * 1.2) * 22 + 1.4 * noise2(l * 6, u * 5, 91));
-    return { tone: strand < -0.72 ? 0.3 : clamp01(tone + 0.1 * strand) };
+  sculpt(b, look, (x, y, z) => HAIR(...inHead(x, y, z)), head, hair, 0.05, 0, (p, tone) => {
+    const [l, u, f] = inHead(...p), off = Math.hypot(l / 0.72, (u + 0.2) / 1.05, Math.min(0, f)), wave = Math.sin(off * 46 + 1.7 * Math.sin(u * 6.5 + off * 2) + 0.7 * noise2(l * 4, u * 4, 92));
+    return { tone: wave < -0.72 ? 0.26 : clamp01(tone + 0.14 * wave) };
   });
+  hand(b, FACE_BELOW.rows, FACE_BELOW.x, FACE_BELOW.y, face);
   for (const p of [throat, hair, face]) b.low.add(p);
-  // the features, cut in lines: places on her face, laid a little out from the skin
-  const at = (l: number, u: number): Point => { let f = 1.5; while (f > 0 && FEATURES(l, u, f) > 0.004) f -= 0.004; const [x, y] = look.spot(onHead(l, u, f)); return [x, y]; };
-  const line = (tone: number, places: readonly Point[], thick = 1): void => { const run = places.map(([l, u]) => at(l, u)); for (let k = 0; k < thick; k++) cut(b, run.map(([x, y]): Point => [x, y + k]), tone); };
-  // closed lids and lips are cut into the stone, not inked on it: the bed of the cut in shade, the lip under it in the light
-  const groove = (places: readonly Point[]): void => { const run = places.map(([l, u]) => at(l, u)); for (const [k, tone] of [0.3, 0.2, 0.96].entries()) cut(b, run.map(([x, y]): Point => [x, y + k]), tone); };
-  for (const g of [-1, 1]) {
-    line(0.4, [[g * 0.13, 0.36], [g * 0.24, 0.43], [g * 0.38, 0.43], [g * 0.54, 0.34]], 2);
-    line(0.54, [[g * 0.14, 0.1], [g * 0.22, 0.2], [g * 0.36, 0.21], [g * 0.49, 0.1]]);
-    groove([[g * 0.13, 0.06], [g * 0.22, -0.01], [g * 0.35, -0.015], [g * 0.52, 0.09]]);
-    line(0.3, [[g * 0.05, -0.36], [g * 0.11, -0.355]]);
-  }
-  groove([[-0.22, -0.585], [-0.12, -0.65], [0, -0.635], [0.12, -0.645], [0.25, -0.55]]);
-  line(0.5, [[-0.12, -0.82], [0, -0.84], [0.12, -0.82]]);
-  return { face, hair, throat, planes: [...MIDLINE.map(([u, lift]) => ({ at: at(0, u), lift, rough: false })), ...PAIRS.flatMap(([l, u, near, away]) => [{ at: at(-l, u), lift: near, rough: l > 0.4 }, { at: at(l, u), lift: away, rough: l > 0.4 }])] };
+  return { face, hair, throat };
 }
 
 // ---- her wreath

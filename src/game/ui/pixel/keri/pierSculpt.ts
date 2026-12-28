@@ -45,10 +45,10 @@ const toHer = ([x, y, z]: V3): V3 => [x * RIGHT[0] + z * RIGHT[1], y, x * OUT[0]
 /** From the platform's edge and a little back over the water, looking up at her. */
 export const BELOW = lookFrom({ far: 18, high: 2.4, aside: -37, up: 14, k: 842, w: 640, h: 920, horizon: 770 });
 /**
- * From just off the platform's edge, where the pier's arrival scene is seen from (`pierArrival.ts`): the ground, the stairs and the sea. She stands
- * in the middle of a picture two screens wide, as large as in `BELOW`: as the look goes up from the platform to her, the eye draws back from here to there.
+ * From just off the platform's edge, where she faces: the ground, the stairs and the sea of the look up at her (`pierArrival.ts`). She stands
+ * as large here as in `BELOW`: as the look goes up from the platform to her, the eye draws back from here to there.
  */
-export const ARRIVAL = lookFrom({ far: 11.5, high: 2.7, aside: -40, up: 0, k: 538, w: 1280, h: 1045, horizon: 770 });
+export const ARRIVAL = lookFrom({ far: 11.5, high: 2.7, aside: -40, up: 0, k: 538, w: 640, h: 1045, horizon: 770 });
 /** From beside her, as high as the ledge the climb begins on: her right side, her face turned to the picture's right. */
 export const BESIDE = lookFrom({ far: 11.5, high: 5.9, aside: -76, up: 20, k: 640, w: 640, h: 920, horizon: 644 });
 

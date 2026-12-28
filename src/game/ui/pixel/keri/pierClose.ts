@@ -2,7 +2,7 @@ import { clamp01 } from '../paint/ease.ts';
 import { fbm, noise2 } from '../paint/noise.ts';
 import { bend, blockAt, inside, set, type Block, type Point } from './carving.ts';
 import { paintClouds, type SkyCloud } from './kit/clouds.ts';
-import { cragAt, cragInk } from './pierCrag.ts';
+import { cragAt, cragInk, type Crag } from './pierCrag.ts';
 import { F, of } from './pierInks.ts';
 import { GLOWS } from './pierPan.ts';
 
@@ -55,11 +55,18 @@ function rawStone(b: Block, { slabs, from: [mx0, my0], floor, ledge }: Boulder, 
   }
   return inks;
 }
+/** Raw stone that was modelled in the round (`pierRock.ts`): the rock at a pixel, or nothing. */
+export interface RawStone { at: (x: number, y: number) => Crag | undefined; folds?: number }
+function modelled(b: Block, { at }: RawStone, { w, h }: Size): Map<number, number> {
+  const part = ++b.parts, inks = new Map<number, number>();
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const crag = at(x, y); if (!crag) continue; set(b, x, y, part, crag.tone); if (crag.stone !== 'crag') inks.set(y * w + x, cragInk(crag)); }
+  return inks;
+}
 /** The row of a line of places at a column. */
 function rowOf(line: readonly Point[], x: number): number { const i = Math.max(1, line.findIndex((q) => q[0] >= x)), q = (k: number): number => line[Math.max(0, Math.min(line.length - 1, k))]![1], a = line[i - 1]!, c = line[i]!; return bend(q(i - 2), q(i - 1), q(i), q(i + 1), clamp01((x - a[0]) / (c[0] - a[0]))); }
 /** Lets her grow out of the raw boulder: from the `rim` down her robe loses itself in the stone. */
-export function rooted(b: Block, boulder: Boulder, rim: readonly Point[], size: Size): Carved {
-  const { w: W, h: H } = size, raw = blockAt(0, 0, W, H, b.parts), inks = rawStone(raw, boulder, size);
+export function rooted(b: Block, boulder: Boulder | RawStone, rim: readonly Point[], size: Size): Carved {
+  const { w: W, h: H } = size, raw = blockAt(0, 0, W, H, b.parts), inks = 'at' in boulder ? modelled(raw, boulder, size) : rawStone(raw, boulder, size);
   b.parts = raw.parts;
   for (let i = 0; i < b.part.length; i++) {
     if (!raw.part[i]) continue;

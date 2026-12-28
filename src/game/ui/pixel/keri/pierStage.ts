@@ -26,12 +26,13 @@ export function seaUnder(stage: Stage, horizon: number): (V3 | undefined)[] {
   return water;
 }
 
-/** What the sun does not reach, asked of the same shapes seen from the sun: once for the near part of the pier and once for the far one. */
-export function shadeOf(tris: readonly Tri[]): (p: V3) => boolean {
-  const maps = ([[[44, 1, -82], 5200], [[72, 1, -44], 5200]] as const).map(([middle, k]) => { const s = new Stage(1100, 1100, viewFrom(add(middle, mul(SUN, 300)), middle, k, 550, 550)); s.lay(tris, openArch); return s; });
+/** What the sun does not reach, asked of the same shapes seen from the sun: once for the near part of the pier and once for the far one; `close` once more and finer for the platform, for a view from so near that the coarse one would show its teeth. */
+export function shadeOf(tris: readonly Tri[], close = false): (p: V3) => boolean {
+  const parts: readonly (readonly [V3, number, number])[] = [[[44, 1, -82], 5200, 0.22], [[72, 1, -44], 5200, 0.22], ...(close ? [[[STATUE[0], 1, STATUE[1]], 17000, 0.07] as const] : [])];
+  const maps = parts.map(([middle, k, slack]) => { const s = new Stage(1100, 1100, viewFrom(add(middle, mul(SUN, 300)), middle, k, 550, 550)); s.lay(tris, openArch); return { s, slack }; });
   return (p) => {
-    const s = maps[p[2] < -58 ? 0 : 1]!, q = seen(s.view, p), x = Math.floor(q[0]), y = Math.floor(q[1]);
-    return x >= 0 && y >= 0 && x < 1100 && y < 1100 && s.far[y * 1100 + x]! < q[2] - 0.22;
+    const near = close && Math.hypot(p[0] - STATUE[0], p[2] - STATUE[1]) < 8.4, { s, slack } = maps[near ? 2 : p[2] < -58 ? 0 : 1]!, q = seen(s.view, p), x = Math.floor(q[0]), y = Math.floor(q[1]);
+    return x >= 0 && y >= 0 && x < 1100 && y < 1100 && s.far[y * 1100 + x]! < q[2] - slack;
   };
 }
 
@@ -48,11 +49,9 @@ export function closed(stage: Stage, horizon: number): void {
 }
 
 /** The picture the sea is painted in: its size, the row of its horizon, the column of the sun's glint, what stands in the water, and the colours of the trough behind a swell. */
-export interface SeaFrame { w: number; h: number; horizon: number; glint: number; stands: readonly SeaStand[]; trough: readonly number[];
-  /** How thin the bands of the swell are, for a view from so near that they would lie there as broad ribbons (the nearest are left out); 1 if left out. */
-  thin?: number }
+export interface SeaFrame { w: number; h: number; horizon: number; glint: number; stands: readonly SeaStand[]; trough: readonly number[] }
 
-export function paintSea(brush: KitBrush, pic: Uint8Array, water: readonly (V3 | undefined)[], { w, h, horizon, glint, stands, trough, thin = 1 }: SeaFrame): void {
+export function paintSea(brush: KitBrush, pic: Uint8Array, water: readonly (V3 | undefined)[], { w, h, horizon, glint, stands, trough }: SeaFrame): void {
   const ground: SeaGround = {
     width: w, height: h, horizon, glint, stands,
     place(x, y) {
@@ -64,11 +63,11 @@ export function paintSea(brush: KitBrush, pic: Uint8Array, water: readonly (V3 |
   const o = optionsOf(sea, undefined, { band: 40, way: 1, mix: 0 });
   sea.paint({ ...brush, run: { ...brush.run, foam: of(F.sea, 0.8) } }, ground, o, 0);
   rings.paint(brush, ground, o, 0);
-  nearSwell(brush, pic, water, { w, h, horizon, trough, thin });
+  nearSwell(brush, pic, water, { w, h, horizon, trough });
 }
 
 /** The nearer the sea, the longer and thicker its strokes; and round the platform the swell comes back in broken pale bands. */
-function nearSwell(brush: KitBrush, pic: Uint8Array, water: readonly (V3 | undefined)[], { w, h, horizon, trough, thin }: Required<Pick<SeaFrame, 'w' | 'h' | 'horizon' | 'trough' | 'thin'>>): void {
+function nearSwell(brush: KitBrush, pic: Uint8Array, water: readonly (V3 | undefined)[], { w, h, horizon, trough }: Pick<SeaFrame, 'w' | 'h' | 'horizon' | 'trough'>): void {
   for (let y = horizon + 89; y < h; y++) for (let x = 0; x < w; x++) {
     const g = water[y * w + x];
     if (!g) continue;
@@ -77,7 +76,7 @@ function nearSwell(brush: KitBrush, pic: Uint8Array, water: readonly (V3 | undef
     const row = Math.floor(y / (1 + near * 1.4)), stroke = noise2(x / (7 + 13 * near) + hash2(row, 1, 758) * 40, row * 7.3, 759), lift = stroke > 0.72 ? 1 : stroke < 0.3 ? -1 : 0;
     const dx = g[0] - STATUE[0], dz = g[2] - STATUE[1], out = Math.min(Math.hypot(dx, dz) - rimAt(Math.atan2(dz, dx)), offStones(g[0], g[2])), wave = noise2(Math.atan2(dz, dx) * 5, out / 3, 762);
     // the swell comes back from the platform in long curling lines, each pale with a dark one behind it
-    const turn = out * 0.62 + 2.2 * (noise2(g[0] / 3.4, g[2] / 3.4, 760) - 0.5) + 0.7 * (noise2(g[0] / 1.2, g[2] / 1.2, 761) - 0.5), f = (turn - Math.floor(turn)) * (1 + (thin - 1) * clamp01(near * 1.5)), reach = (thin === 1 || near < 0.36) && out > 0.8 && out < 12 && wave > 0.2 + out * 0.038;
+    const turn = out * 0.62 + 2.2 * (noise2(g[0] / 3.4, g[2] / 3.4, 760) - 0.5) + 0.7 * (noise2(g[0] / 1.2, g[2] / 1.2, 761) - 0.5), f = turn - Math.floor(turn), reach = out > 0.8 && out < 12 && wave > 0.2 + out * 0.038;
     if (reach && f < 0.17) brush.put(x, y, of(F.sea, 0.96 - out * 0.022));
     else if (reach && f < 0.36) brush.put(x, y, out < 1.4 ? of(trough, 0.5 + out * 0.2) : F.sea[Math.max(1, k - (out < 6 ? 2 : 1))]!);
     else if (lift) brush.put(x, y, F.sea[Math.max(1, Math.min(F.sea.length - 2, k + lift))]!);

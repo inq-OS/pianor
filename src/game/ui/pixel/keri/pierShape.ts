@@ -18,7 +18,7 @@ export const pierView = (): View => viewFrom(EYE, [48.6, 6.95, -93.5], 422, 320,
 /** The sun stands high at the viewer's left. */
 export const SUN = norm([-0.55, 0.78, -0.8]);
 
-export const MADE = { deck: 1, wall: 2, vault: 3, parapet: 4, coping: 5, tread: 6, riser: 7, side: 8, floor: 9, lip: 10, post: 11, bollard: 12, hewn: 13, hewnSide: 14 } as const;
+export const MADE = { deck: 1, wall: 2, vault: 3, parapet: 4, coping: 5, tread: 6, riser: 7, side: 8, floor: 9, lip: 10, post: 11, bollard: 12, hewn: 13, hewnSide: 14, rock: 15 } as const;
 
 // ---- the pier
 
@@ -180,11 +180,13 @@ export function oldFlight(b: Build): void {
   }
 }
 
+/** The bollard of the free berth on the platform's harbour side, which the pier's own picture does not see. */
+export const BERTH: V3 = round(ROUND - 0.55, 117, LOW);
 /** The bollards: on the platform by their turn round her, on the pier by how far along it. Fat iron mushrooms, each leaning its own way. */
-export const BOLLARDS: readonly V3[] = [...[13, 52].map((a): V3 => round(ROUND - 0.5, a, LOW)), ...[-29.6, -12.6, 4.9].map((d): V3 => { const s = BIG + d, [x, z] = onPier(s, -1.1); return [x, deckAt(s), z]; })];
+export const BOLLARDS: readonly V3[] = [...[13, 52].map((a): V3 => round(ROUND - 0.5, a, LOW)), ...[-29.6, -12.6, 4.9].map((d): V3 => { const s = BIG + d, [x, z] = onPier(s, -1.1); return [x, deckAt(s), z]; }), BERTH];
 function bollards(b: Build): void {
   BOLLARDS.forEach((foot, i) => {
-    const s = i < 2 ? 0.85 : 1.1, lean: Flat = [0.16 * (hash2(i, 1, 706) - 0.5), 0.16 * (hash2(i, 2, 706) - 0.5)];
+    const s = foot[1] === LOW ? 0.85 : 1.1, lean: Flat = [0.16 * (hash2(i, 1, 706) - 0.5), 0.16 * (hash2(i, 2, 706) - 0.5)];
     b.bend = (p) => add(p, [lean[0] * (p[1] - foot[1]), 0, lean[1] * (p[1] - foot[1])]);
     lathe(b, foot, ([[0.3, -0.2], [0.27, 0.25], [0.2, 0.6], [0.22, 0.72], [0.4, 0.8], [0.42, 0.95], [0.3, 1.08], [0, 1.13]] as const).map(([r, y]): Flat => [r * s, y * s]), () => MADE.bollard, b.part(), 18);
   });
