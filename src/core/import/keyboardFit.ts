@@ -101,7 +101,7 @@ interface Strike {
   readonly midis: readonly number[];
   /** When each of them ends. */
   readonly ends: readonly number[];
-  /** The graces printed a step or less from one of its notes. */
+  /** The graces that lead into one of its notes by steps (`beside`). */
   readonly graces: readonly number[];
   /** Where the last note tied on from here goes on; before `tick` with none. */
   readonly tiedTo: number;
@@ -119,9 +119,21 @@ function strikes(chart: Chart): Map<string, Strike[]> {
   for (const g of chart.graces ?? []) graces.set(handOf(g), [...(graces.get(handOf(g)) ?? []), g.pitch.midi]);
   return new Map([...hands].map(([track, at]) => [track, [...at].sort(([a], [b]) => a - b).map(([tick, notes]) => ({
     tick, end: Math.max(...notes.map((n) => n.tick + n.dur)), midis: notes.map((n) => n.midi), ends: notes.map((n) => n.tick + n.dur),
-    graces: (graces.get(`${track}|${tick}`) ?? []).filter((g) => notes.some((n) => Math.abs(n.midi - g) <= BROKEN.step)),
+    graces: beside(graces.get(`${track}|${tick}`) ?? [], notes.map((n) => n.midi)),
     tiedTo: Math.max(-1, ...notes.filter((n) => n.tieNext).map((n) => n.tick + n.dur)),
   }))]));
+}
+
+/** The last of a strike's graces (in playing order) that go by steps, each to the next and the last to one of its notes. */
+function beside(graces: readonly number[], midis: readonly number[]): number[] {
+  const line: number[] = [];
+  let next = midis;
+  for (const g of [...graces].reverse()) {
+    if (!next.some((m) => Math.abs(m - g) <= BROKEN.step)) break;
+    line.unshift(g);
+    next = [g];
+  }
+  return line;
 }
 
 /** The nearest two notes of two strikes, `by` half steps nearer or farther: the interval a hand moves by. */
@@ -217,20 +229,21 @@ function passages(chart: Chart): Map<string, number> {
     return {
       at, struck, struckHands,
       stay: places.map((p) => struckHands.reduce((sum, h) => sum + hands[h]!.stay(at[h]!, p[h]!), 0)
-        + COST.meet * pairs.filter(([h, o]) => meets(keys[h]!.held, keys[o]!.held, p[h]!, p[o]!)).length
-        + COST.touch * near.filter(([h, o]) => touches(hands[h]!.hand[at[h]!]!.midis, keys[o]!.left, p[h]!, p[o]!)).length),
+        + COST.meet * pairs.filter(([h, o]) => meets(keys[h]!.held, keys[o]!.held, p[h]!, p[o]!)).length),
+      // a hand let its keys go where it was before this tick
+      touch: (from: readonly number[], to: readonly number[]) => (near.length === 0 ? 0 : COST.touch * near.filter(([h, o]) => touches(hands[h]!.hand[at[h]!]!.midis, keys[o]!.left, to[h]!, from[o]!)).length),
     };
   });
   if (steps.length === 0) return moves;
   let cost = steps[0]!.stay;
   const back: number[][] = [];
-  for (const { at, struck, struckHands, stay } of steps.slice(1)) {
+  for (const { at, struck, struckHands, stay, touch } of steps.slice(1)) {
     const next = places.map((to) => {
       let best = 0, least = Infinity;
       places.forEach((from, j) => {
         // a hand that does not strike stays where it is
         if (from.some((was, h) => !struck[h] && was !== to[h])) return;
-        const c = cost[j]! + struckHands.reduce((sum, h) => sum + hands[h]!.cut(at[h]!, from[h]!, to[h]!), 0);
+        const c = cost[j]! + struckHands.reduce((sum, h) => sum + hands[h]!.cut(at[h]!, from[h]!, to[h]!), 0) + touch(from, to);
         if (c < least) [best, least] = [j, c];
       });
       return { best, least };

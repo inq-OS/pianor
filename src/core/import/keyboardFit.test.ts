@@ -213,6 +213,18 @@ describe('fitting a printed number to the keyboard (ft_1_59 rule 2)', () => {
     expect(lh.slice(5, 9)).toEqual([-1, -1, -1, -1]);
   });
 
+  it('ft_1_59.AC1 a passage does not end on the key the other hand strikes next, though its own hand goes home on that beat', () => {
+    // an octave down the fall D7 B6 A6 C6 would end on the C5 the left hand strikes with the next bar
+    const { rh, lh } = inBothHands(`z8 | d''2b'2a'2c'2 | ${"egeg egeg | ".repeat(4)}`, `${low} z8 | c4 z4 | ${"z8 | ".repeat(3)}`);
+    expect(rh.slice(0, 4)).toEqual([-1, -1, -1, 0]);
+    expect(lh.every((o) => o === 0)).toBe(true);
+  });
+
+  it('ft_1_59.AC1 counts a run of graces torn in its middle', () => {
+    const { broken } = inBothHands(`${slow}g'4{d''c''}b'4 | ${slow}`, under(33));
+    expect(broken).toBe(1);
+  });
+
   it('ft_1_59.AC1 drops the printed fingers that led over a cut, and keeps those farther off and those beside a rest', () => {
     const fingers = (right: string) => {
       const chart = chartFromAbc(`V:RH\n${right}\nV:LH\n${under(right.split('|').length - 1)}`, { length: '1/16', meter: '2/4' });
