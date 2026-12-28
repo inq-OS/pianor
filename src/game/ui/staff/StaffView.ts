@@ -431,6 +431,11 @@ export class StaffView {
     return this.wordTexts.filter((w) => w.text.visible).map((w) => w.text.text);
   }
 
+  /** Leaves out the words of these directions while a preview shows others in their place; none shows them all again. */
+  hideWords(directions: readonly number[]): void {
+    for (const w of this.wordTexts) if (w.word !== undefined) w.text.setVisible(this.onPage(w.system) && !directions.includes(w.word));
+  }
+
   /** The segnos and codas drawn on the page shown (for tests). */
   get roadSignsShown(): readonly string[] {
     return this.roadSignsDrawn;
@@ -470,7 +475,7 @@ export class StaffView {
   /** Dynamic marks (core_09.AC15): the letters on the staff, and the word beside them while note names are on. */
   private readonly dynamicTexts: { mark: Phaser.GameObjects.Text; word: Phaser.GameObjects.Text; system: number; note: number; fits: boolean }[] = [];
   /** The words along the staves (core_09.AC88). */
-  private readonly wordTexts: { text: Phaser.GameObjects.Text; system: number }[] = [];
+  private readonly wordTexts: { text: Phaser.GameObjects.Text; system: number; word?: number }[] = [];
   /** The word LEGATO above each slur (core_09.AC27), shown with the note names like a dynamic word. */
   private readonly slurTexts: { text: Phaser.GameObjects.Text; system: number; note: number }[] = [];
   /** Tempo mode: the colour a played or missed note takes (null keeps the staff's colour). */
@@ -622,7 +627,7 @@ export class StaffView {
     for (const w of layout.words ?? []) {
       const look = { fontFamily: STAFF_FONT, fontStyle: w.strong ? 'bold' : 'italic', fontSize: `${Math.round(layout.staffSpace * WORD_SIZE)}px`, color: theme.sectionInk };
       const text = this.own(scene.add.text(origin.x + w.x, origin.y + w.y, w.text, look).setOrigin(0, 0.5));
-      this.wordTexts.push({ text: text.setScale(Math.min(1, w.width / text.width)), system: w.system });
+      this.wordTexts.push({ text: text.setScale(Math.min(1, w.width / text.width)), system: w.system, word: w.index });
     }
     if (layout.chordSymbols) this.drawChordNames([]);
     for (const w of layout.road ?? []) {

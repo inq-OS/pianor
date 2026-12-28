@@ -8,6 +8,7 @@ import type { Chart } from '../chart/schema';
 import { NOTE_TICKS } from '../chart/time';
 import { layoutStaff, type BarSpacing, type StaffLayout, type StaffLayoutOptions } from '../layout/staff';
 import { toChart } from './chart';
+import { wordDirections } from './words';
 import type { ActionTarget } from './hitTest';
 import { clefsWritten } from './clefs';
 import { HAND_CLEF } from './handClefs';
@@ -79,10 +80,11 @@ const frameOptions = (viewport: Viewport): StaffLayoutOptions => ({
 /**
  * The staff size and the lines on a page for a piece on this screen: the largest staff where a bar full of eighths fits a
  * line and two lines fit the height, or, when two lines would make it small, one larger line. Only the hands, meter and key
- * of the piece count (it is decided without its notes), so writing never changes it.
+ * of the piece count (it is decided without its notes), so writing notes never changes it; its first word along the staff may, for the row it needs.
  */
 export function editorFrame(piece: EditorPiece, viewport: Viewport): { staffSpace: number; linesPerPage: number } {
-  const frame = toChart({ ...piece, notes: [], rests: [] }, { id: 'frame' });
+  const words = wordDirections(piece);
+  const frame: Chart = { ...toChart({ ...piece, notes: [], rests: [] }, { id: 'frame' }), ...(words.length > 0 ? { directions: words } : {}) };
   const spacing = fullBars(piece);
   const largest = (lines: number) => {
     for (let s = MAX_STAFF_SPACE; s >= MIN_STAFF_SPACE; s--) {
@@ -95,9 +97,9 @@ export function editorFrame(piece: EditorPiece, viewport: Viewport): { staffSpac
   return { staffSpace: largest(1) ?? MIN_STAFF_SPACE, linesPerPage: 1 };
 }
 
-/** The staff the editor draws and hit-tests for `piece`, whose chart is `chart` (`toChart`). */
-export function editorStaff(piece: EditorPiece, chart: Chart, viewport: Viewport): StaffLayout {
-  return layoutStaff(chart, { ...frameOptions(viewport), ...editorFrame(piece, viewport), spacing: editorSpacing(piece) });
+/** The staff the editor draws and hit-tests for `piece`, whose chart is `chart` (`toChart`); `framed`, for a preview: the piece whose size it keeps. */
+export function editorStaff(piece: EditorPiece, chart: Chart, viewport: Viewport, framed = piece): StaffLayout {
+  return layoutStaff(chart, { ...frameOptions(viewport), ...editorFrame(framed, viewport), spacing: editorSpacing(piece) });
 }
 
 /**

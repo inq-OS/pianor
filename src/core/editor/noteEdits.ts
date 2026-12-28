@@ -4,7 +4,7 @@
  * the notes in the way. Pure, one call is one undo step.
  */
 import type { Alter } from '../chart/key';
-import { keyAlterOf, mapGraces, noteProblem, ordered, refKey, refOf, settleSlurs, stepped, type EditorNote, type EditorPiece, type NoteRef, type Refusal } from './model';
+import { keyAlterOf, mapGraces, noteProblem, ordered, notesWithout, refKey, refOf, settleSlurs, stepped, type EditorNote, type EditorPiece, type NoteRef, type Refusal } from './model';
 
 /** The notes after the edit; or why it was refused and `at`, notes of the piece as it is: those in the way, or the one that cannot change. */
 export type NotesEdit = { ok: true; piece: EditorPiece; notes: NoteRef[] } | { ok: false; reason: Refusal; at: NoteRef[] };
@@ -59,7 +59,7 @@ export function moveNotes(piece: EditorPiece, refs: readonly NoteRef[], directio
 /** The notes given away; the slurs and lines over them shrink to the notes that stay. */
 export function removeNotes(piece: EditorPiece, refs: readonly NoteRef[]): NotesEdit {
   const chosen = new Set(refs.map(refKey));
-  const notes = piece.notes.filter((n) => !chosen.has(refKey(n)));
+  const notes = notesWithout(piece, (n) => chosen.has(refKey(n)));
   if (notes.length === piece.notes.length) return { ok: false, reason: 'no-note', at: [] };
   return { ok: true, piece: settleSlurs({ ...piece, notes }), notes: [] };
 }

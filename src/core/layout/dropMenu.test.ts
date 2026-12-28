@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { listGrid, dropMenuLayout, type DropMenuSpec } from './dropMenu';
+import { listGrid, dropMenuLayout, rowStep, type DropMenuSpec } from './dropMenu';
 import { rectBottom, rectRight, type Rect } from './rect';
 
 const bounds: Rect = { x: 0, y: -20, w: 384, h: 236 };
@@ -105,5 +105,12 @@ describe('listGrid: a list of names too long for one column', () => {
       expect(panel.x, `${count}`).toBeGreaterThanOrEqual(0);
       expect(panel.x + panel.w, `${count}`).toBeLessThanOrEqual(320);
     }
+  });
+});
+
+describe('rowStep', () => {
+  it('core_09.AC119 moves a row down or up in its column, onto the last choice of a short last row, and stops at the ends', () => {
+    expect([0, 4, 13, 14, 15].map((at) => rowStep(at, 5, 19))).toEqual([5, 9, 18, 18, 15]);
+    expect([0, 5, 18].map((at) => rowStep(at, -5, 19))).toEqual([0, 0, 13]);
   });
 });

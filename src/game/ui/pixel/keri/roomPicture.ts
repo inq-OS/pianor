@@ -13,7 +13,7 @@ import type { Dab } from '../paint/trace.ts';
 import { paletteFor } from '../sky/skyLooks.ts';
 import { KIUR_LIGHT, ROOM_DEPTH } from './roomLight.ts';
 import { paintView, VIEW, type RoomPanes } from './roomView.ts';
-import { ALL_AWAKE, FOREGROUND, PAPERS, PRESSABLE_GROUPS, DESK_WORK, PIANO_MUG_GROUP, WINDOW_GROUPS, roomSet, setFlamePhase, type RoomAwake, type RoomSet, type WindowState } from './roomSet.ts';
+import { ALL_AWAKE, BOOK_GROUPS, FOREGROUND, PAPERS, PRESSABLE_GROUPS, DESK_WORK, PIANO_MUG_GROUP, WINDOW_GROUPS, roomSet, setFlamePhase, type RoomAwake, type RoomSet, type WindowState } from './roomSet.ts';
 
 /**
  * The picture of the warden's room (ft_1_18.AC3): the set of `roomSet.ts` painted for a camera and an hour, then brought
@@ -215,6 +215,8 @@ export interface RoomPicture {
   plant: Overlay;
   /** The contour round the shield, the one thing a press reaches that has no second look: shown under the pointer. */
   hover: Overlay;
+  /** The old teaching books' second look (ft_1_59 rule 8): the top one open, a frame for each strength of the fire. */
+  booksOpen: Overlay;
   /**
    * Each object's second look (ft_1_20.AC15): what of the picture changes when it wakes under the pointer, a frame for each
    * strength of the fire (`FIRE_LOOKS`), to lie on the look of the same strength.
@@ -348,9 +350,9 @@ class RoomPainter {
     const x = i % this.fine.w, y = Math.floor(i / this.fine.w);
     // through a window: the island, as the view has it
     if (this.layers.outside[i] === 1) return this.view.pixels[i]!;
-    // (the foreground's paper and books are painted in the room's light, not as dark shapes)
+    // (the foreground's paper and books are painted in the room's light, not as dark shapes; the old books go dark by night)
     const group = this.layers.group[i]!;
-    [r, g, b] = graded(r, g, b, group >= FOREGROUND && group < PAPERS, HOUR_TINT[this.phase], hot, group >= PAPERS);
+    [r, g, b] = graded(r, g, b, (group >= FOREGROUND && group < PAPERS) || (this.phase === 'night' && BOOK_GROUPS.includes(group)), HOUR_TINT[this.phase], hot, group >= PAPERS);
     // (round a sheet of paper the line is brown and as firm for a small sheet as for a large: the dark line under each sheet is what makes a pile of them)
     const paper = group >= PAPERS, dark = paper ? LINE.paper : LINE.dark;
     const line = this.ink[i]! >= 1 ? (paper ? LINE.sheet : this.sizes.get(group)! < LINE.small ? LINE.faint : LINE.full) : this.ink[i]! > 0 ? LINE.fold : 0;
@@ -553,6 +555,13 @@ class RoomPainter {
     return mask;
   }
 
+  /** Where the old books may change the picture when the top one opens: their shape at rest and open, two pixels more. */
+  booksMask(woken: RoomPainter): Uint8Array {
+    const own = this.shapeOf(BOOK_GROUPS);
+    woken.shapeOf(BOOK_GROUPS).forEach((v, i) => { if (v) own[i] = 1; });
+    return grown(own, this.fine.w, this.fine.h, 2);
+  }
+
   /** The room's depth in bytes (`ROOM_DEPTH`), with `standing` sprites laid in at their own distance. */
   depthMap(standing: readonly { overlay: Overlay; at: { x: number; z: number } }[]): Overlay {
     const { w, h, depth, outside, shape } = this.layers;
@@ -633,16 +642,22 @@ class RoomPainter {
  * rest. One painting serves them all, as no object's waking reaches another's place.
  */
 function awakeLayers(rest: RoomPainter, restLooks: readonly Bitmap[], woken: RoomPainter, wokenLooks: readonly Bitmap[]): Record<RoomObject, Overlay> {
-  return Object.fromEntries(ROOM_OBJECTS.map((thing) => {
-    const mask = rest.awakeMask(thing, woken);
-    const frames = wokenLooks.map((look, n) => {
-      const out = createBitmap(look.width, look.height);
-      const before = restLooks[n]!.pixels;
-      look.pixels.forEach((p, i) => { if (mask[i] && p !== before[i]) out.pixels[i] = p; });
-      return out;
-    });
-    return [thing, cropTogether(frames)];
-  })) as Record<RoomObject, Overlay>;
+  return Object.fromEntries(ROOM_OBJECTS.map((thing) => [thing, changed(rest.awakeMask(thing, woken), restLooks, wokenLooks)])) as Record<RoomObject, Overlay>;
+}
+
+/** The old books open, as what that changes. */
+function booksLayer(rest: RoomPainter, restLooks: readonly Bitmap[], woken: RoomPainter, wokenLooks: readonly Bitmap[]): Overlay {
+  return changed(rest.booksMask(woken), restLooks, wokenLooks);
+}
+
+/** Of each woken look, the pixels inside `mask` that differ from the look at rest. */
+function changed(mask: Uint8Array, restLooks: readonly Bitmap[], wokenLooks: readonly Bitmap[]): Overlay {
+  return cropTogether(wokenLooks.map((look, n) => {
+    const out = createBitmap(look.width, look.height);
+    const before = restLooks[n]!.pixels;
+    look.pixels.forEach((p, i) => { if (mask[i] && p !== before[i]) out.pixels[i] = p; });
+    return out;
+  }));
 }
 
 /** The groups the desk at work changes: the desk and what lies on it, its chair, the mug on the piano, the sill's mug. */
@@ -730,6 +745,7 @@ export function paintRoom(fine: { w: number; h: number }, camera: RoomCamera, ph
     kiurTones: p.kiurTones(),
     ...busyLayers(p, looks, fine, camera, phase, portrait, art),
     hover: p.hover(shield),
+    booksOpen: booksLayer(p, looks, woken, wokenLooks),
     awake: awakeLayers(p, looks, woken, wokenLooks),
     hall: woken.hall(),
   };
