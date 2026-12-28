@@ -317,11 +317,11 @@ describe('the signs of the road in a MusicXML score (core_09.AC91)', () => {
     expect(warnings).not.toContain(lost);
   });
 
-  it('leaves out signs that make no road, with a warning, and the piece maker says that it leaves them out', () => {
+  it('leaves out signs that make no road, with a warning; a road that leads somewhere opens in the piece maker (core_09.AC118)', () => {
     const none = read(bar(''), bar('', words('D.S. al Fine')));
     expect(none.chart).not.toHaveProperty('roadMap');
     expect(none.warnings).toContain(lost);
     const kept = fromChart(read(bar('', words('Fine')), bar('', words('D.C.'))).chart);
-    expect(kept.ok && kept.warnings).toEqual([expect.stringContaining('the D.C. or D.S. and its signs')]);
+    expect(kept.ok && [kept.warnings, kept.piece.road]).toEqual([[], { fine: 0 }]);
   });
 });
