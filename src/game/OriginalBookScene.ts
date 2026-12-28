@@ -1,7 +1,7 @@
 import type { Chart } from '../core/chart';
 import { sliceChart } from '../core/chart/section';
-import { bookSubtitleKey, bookTitleKey, chapterKey, chaptersOf, numberSpreads, remarkKey, spreadOf, type NumberSpread, type OriginalBook } from '../core/books/originalBook';
-import { numberPages, titlePage, type NumberPage, type NumberRow } from '../core/layout/originalBook';
+import { bookSubtitleKey, bookTitleKey, chapterKey, chaptersOf, numberSpreads, remarkKey, spreadOf, type Chapter, type NumberSpread, type OriginalBook } from '../core/books/originalBook';
+import { numberPages, stackPage, titlePage, type NumberPage, type NumberRow } from '../core/layout/originalBook';
 import { rectCentre, type Rect } from '../core/layout/rect';
 import { staffSpaceLimits } from '../core/layout/canvasSize';
 import { layoutStaff } from '../core/layout/staff';
@@ -13,7 +13,7 @@ import { isStringKey, t, type StringKey } from '../core/text/strings';
 import { contextOf } from './context';
 import { drawChoicesSlip } from './menu/ChoicesSlip';
 import { INFO_SIZE } from './menu/BookScene';
-import { bookStanding, keepLastBook, type BookStanding } from './bookStanding';
+import { bookStanding, keepLastBook, learnedNumbers, type BookStanding } from './bookStanding';
 import { ORIGINAL_BOOKS, originalBook } from './originalBooks';
 import type { Piece } from './pieceList';
 import { watchKeyBash } from './practice/bashDoor';
@@ -81,6 +81,8 @@ export class OriginalBookScene extends PixelScene {
   private spreads: readonly NumberSpread[] = [];
   /** The pages it is open at: 0 the title page, then `spreads`. */
   private open = 0;
+  /** The stack's books stand on the pages instead, to pick another. */
+  private stack = false;
   private standing: BookStanding = { held: new Map(), parts: new Map(), learned: new Set(), next: null };
   /** The number whose three dots are open, or null. */
   private slipOf: number | null = null;
@@ -114,6 +116,7 @@ export class OriginalBookScene extends PixelScene {
     const { learned, next } = this.standing;
     const at = data.title ? null : data.number ?? (learned.size > 0 ? next : null);
     this.open = at === null ? 0 : spreadOf(this.book, at);
+    this.stack = false;
     this.slipOf = null;
     this.notHere = null;
   }
@@ -134,8 +137,9 @@ export class OriginalBookScene extends PixelScene {
     this.slipButtons = [];
   }
 
-  /** Back closes the open choices first, then goes to the room. */
+  /** Back closes the open choices or the list of books first, then goes to the room. */
   protected override back(): void {
+    if (this.stack) return this.showStack(false);
     if (this.slipOf === null) return this.leave();
     this.slipOf = null;
     this.redraw();
@@ -161,6 +165,11 @@ export class OriginalBookScene extends PixelScene {
     const book = this.bookOnScreen();
     this.openBook(book);
     this.inkWriting = true;
+    if (this.stack) {
+      this.books(book);
+      this.inkWriting = false;
+      return;
+    }
     const spread = this.spreads[this.open - 1];
     if (spread) this.numbers(spread, book);
     else this.title(book);
@@ -173,7 +182,7 @@ export class OriginalBookScene extends PixelScene {
   /** The title page: whose book it is and how much of it is learned; on the right page the chapters, the one of the next number in red. */
   private title(book: Rect): void {
     const { held, learned, next } = this.standing;
-    const chapters = chaptersOf(this.book), others = ORIGINAL_BOOKS.filter((b) => b !== this.book), at = titlePage(book, chapters.length, others.length);
+    const chapters = chaptersOf(this.book), at = titlePage(book, chapters.length);
     const centred = (y: number, value: string, colour: number, scale: number): void => {
       const text = this.label(0, y, value, colour), size = Math.min(scale, at.w / text.width);
       text.setScale(size).setX(at.centre - (text.width * size) / 2);
@@ -192,18 +201,14 @@ export class OriginalBookScene extends PixelScene {
     if (isStringKey(subtitle)) centred(at.subtitle, t(subtitle), C.umberDark, 1);
     centred(at.opus, this.book.opus, C.umberDark, 1);
     centred(at.learned, `${learned.size} / ${this.book.numbers}`, C.gold, SCALE.learned);
-    others.forEach((other, i) => {
-      const row = at.others[i]!, label = t('book.other', { composer: other.composer, opus: other.opus });
-      this.otherBooks.push(this.button({
-        ...rectCentre(row), width: row.w, height: row.h, label, keepCase: true, look: 'ink', inkBox: true, icon: TOOL_ICONS.bookOpen,
-        onClick: () => startScene(this, 'originalBook', { book: other.id, title: true }),
-      }));
-    });
+    this.otherBooks.push(this.button({
+      ...rectCentre(at.others), width: at.others.w, height: at.others.h, label: t('book.others'), keepCase: true, look: 'ink', inkBox: true, icon: TOOL_ICONS.bookOpen, onClick: () => this.showStack(true),
+    }));
     chapters.forEach((chapter, i) => {
       const row = at.chapters[i]!, here = next !== null && next >= chapter.from && next <= chapter.to;
       const some = [...held.keys()].some((n) => n >= chapter.from && n <= chapter.to);
       const y = row.y + Math.floor((row.h - CAP_HEIGHT) / 2), colour = here ? C.gold : some ? C.white : C.umber;
-      const name = t(chapterKey(this.book.id, chapter.id) as StringKey), range = `${chapter.from}-${chapter.to}`;
+      const name = this.chapterName(chapter), range = chapter.id === null ? '' : `${chapter.from}-${chapter.to}`;
       const numbers = this.line(0, y, range, row.w, here ? C.gold : some ? C.umberDark : C.umber, SCALE.chapter);
       numbers.setX(row.x + row.w - numbers.width * numbers.scaleX - 1);
       const text = this.line(row.x + 6, y, name, numbers.x - row.x - 9, colour, SCALE.chapter);
@@ -217,10 +222,40 @@ export class OriginalBookScene extends PixelScene {
     });
   }
 
+  /** A chapter's name, or its numbers where the print names none. */
+  private chapterName({ id, from, to }: Chapter): string {
+    return id === null ? t('book.tens', { from, to }) : t(chapterKey(this.book.id, id) as StringKey);
+  }
+
+  private showStack(shown: boolean): void {
+    this.stack = shown;
+    this.hideFocus();
+    this.redraw();
+  }
+
+  /** The books of the stack to pick from, the easiest first: whose each is, its title and how much of it is learned; the open one in red. */
+  private books(book: Rect): void {
+    const rows = stackPage(book, ORIGINAL_BOOKS.length);
+    ORIGINAL_BOOKS.forEach((other, i) => {
+      const row = rows[i]!, open = other === this.book, learned = learnedNumbers(contextOf(this), other.id);
+      const done = learned > 0 ? this.label(0, row.y + 5, `${learned} / ${other.numbers}`, C.umberDark) : null;
+      done?.setScale(SCALE.chapter).setX(row.x + row.w - done.width * SCALE.chapter - 1);
+      const x = row.x + 8, room = (done?.x ?? row.x + row.w) - x - 4;
+      const name = this.line(x, row.y + 5, other.composer, room, open ? C.gold : C.white);
+      const title = this.line(x, row.y + 18, t(bookTitleKey(other.id) as StringKey), row.x + row.w - x - 1, C.umberDark, SCALE.chapter);
+      const button = this.button({
+        ...rectCentre(row), width: row.w, height: row.h, label: `${other.composer}, ${other.opus}`, keepCase: true, ownLabel: true, look: 'ink', picture: createBitmap(row.w, row.h),
+        onClick: () => (open ? this.showStack(false) : startScene(this, 'originalBook', { book: other.id, title: true })),
+      });
+      button.attach(name, title, ...(done ? [done] : []), ...(open ? [this.label(row.x, row.y + 5, MARK.late, C.gold)] : []));
+      this.otherBooks.push(button);
+    });
+  }
+
   /** Two pages of numbers under their chapter's heading, which leads back to the chapters. */
   private numbers(spread: NumberSpread, book: Rect): void {
-    const pages = numberPages(book), key = chapterKey(this.book.id, spread.chapter.id), more = `${key}.more`;
-    const name = t(key as StringKey), { heading } = pages.left;
+    const pages = numberPages(book), { id } = spread.chapter, more = id === null ? '' : `${chapterKey(this.book.id, id)}.more`;
+    const name = id === null ? t(bookTitleKey(this.book.id) as StringKey) : this.chapterName(spread.chapter), { heading } = pages.left;
     const x = Math.max(heading.x, this.titleX(heading.x)), room = heading.x + heading.w - x;
     const lettered = this.lettering(x, heading.y + HEADING.baseline, [name], { set: 'front', ink: INKS.book, xHeight: HEADING.xHeight, least: HEADING.least, room });
     const written = lettered ?? this.line(x, heading.y + 2, name, room, C.white);
@@ -352,7 +387,7 @@ export class OriginalBookScene extends PixelScene {
 
   /** The keys the book takes before the focus ring: with no ring shown Left and Right turn the page and Enter goes to the next number; Up and Down show the ring. */
   protected override screenKey(event: KeyboardEvent): boolean {
-    if (this.slipOf !== null) return false;
+    if (this.slipOf !== null || this.stack) return false;
     if (event.key === 'PageUp') this.turnTo(this.open - 1);
     else if (event.key === 'PageDown') this.turnTo(this.open + 1);
     else if (event.key === 'Home') this.turnTo(0);
@@ -374,6 +409,7 @@ export class OriginalBookScene extends PixelScene {
   }
 
   private turnTo(page: number): void {
+    if (this.stack) return;
     const to = Math.max(0, Math.min(this.spreads.length, page));
     if (to === this.open) return;
     this.open = to;

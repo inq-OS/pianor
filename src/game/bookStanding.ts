@@ -34,6 +34,11 @@ export function bookStanding(player: Player, book: OriginalBook): BookStanding {
   return { held, parts, learned, next };
 }
 
+/** How many of a book's numbers the player has learned, every part of one in parts. */
+export function learnedNumbers(player: Player, book: string): number {
+  return [...player.pieces.bookNumbers(book).values()].filter((parts) => parts.every((p) => learnedBy(player, p))).length;
+}
+
 /** The book open last in this visit and whose it was: another player on the same device does not get it. */
 let last: { readonly player: string; readonly book: string } | null = null;
 export const keepLastBook = ({ profiles }: Player, book: string): void => void (last = { player: profiles.profile.id, book });

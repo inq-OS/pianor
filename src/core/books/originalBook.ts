@@ -5,6 +5,9 @@
 import { z } from 'zod';
 import { stretch } from '../difficulty';
 
+/** So many numbers stand on a page. */
+export const NUMBERS_A_PAGE = 5;
+
 const originalBookSchema = z.object({
   schemaVersion: z.literal(1),
   /** The book's folder in `content/corpus`, as the numbers' metas name it. */
@@ -13,8 +16,8 @@ const originalBookSchema = z.object({
   opus: z.string().min(1),
   /** How many numbers the print has. */
   numbers: z.number().int().positive(),
-  /** The chapters in print order, each up to the next one's first number. Their names are string keys (`chapterKey`). */
-  chapters: z.array(z.object({ id: z.string().min(1), from: z.number().int().positive() })).min(1),
+  /** The chapters in print order, each up to the next one's first number. Their names are string keys (`chapterKey`). A book without them goes by tens (`chaptersOf`). */
+  chapters: z.array(z.object({ id: z.string().min(1), from: z.number().int().positive() })).min(1).exactOptional(),
   /** The numbers with a remark of the book's own; the remark is a string key (`remarkKey`). */
   remarks: z.array(z.object({ number: z.number().int().positive(), id: z.string().min(1) })),
 });
@@ -23,7 +26,8 @@ export type OriginalBook = z.infer<typeof originalBookSchema>;
 
 /** A chapter with the numbers it runs over. */
 export interface Chapter {
-  readonly id: string;
+  /** Null of ten numbers of a book without chapters: it has no name but its numbers. */
+  readonly id: string | null;
   readonly from: number;
   readonly to: number;
 }
@@ -31,18 +35,23 @@ export interface Chapter {
 /** Validates a book: its shape, the chapters from number 1 on in rising order inside the book, and a remark only on a number it has, once. */
 export function loadOriginalBook(json: unknown): OriginalBook {
   const book = originalBookSchema.parse(json);
-  const starts = book.chapters.map((c) => c.from);
-  if (starts[0] !== 1) throw new Error(`${book.id}: the first chapter starts at number ${starts[0]}, not 1`);
+  const chapters = book.chapters ?? [], starts = chapters.map((c) => c.from);
+  if (starts.length > 0 && starts[0] !== 1) throw new Error(`${book.id}: the first chapter starts at number ${starts[0]}, not 1`);
   starts.forEach((from, i) => {
-    if (from > book.numbers || from <= (starts[i - 1] ?? 0)) throw new Error(`${book.id}: chapter ${book.chapters[i]!.id} starts at number ${from}, out of order or past the book`);
+    if (from > book.numbers || from <= (starts[i - 1] ?? 0)) throw new Error(`${book.id}: chapter ${chapters[i]!.id} starts at number ${from}, out of order or past the book`);
   });
-  if (new Set(book.chapters.map((c) => c.id)).size < starts.length) throw new Error(`${book.id}: two chapters have one id`);
+  if (new Set(chapters.map((c) => c.id)).size < starts.length) throw new Error(`${book.id}: two chapters have one id`);
   const remarked = book.remarks.map((r) => r.number);
   if (new Set(remarked).size < remarked.length || remarked.some((n) => n > book.numbers)) throw new Error(`${book.id}: a remark stands on a number twice or past the book`);
   return book;
 }
 
-export const chaptersOf = (book: OriginalBook): Chapter[] => book.chapters.map((c, i) => ({ id: c.id, from: c.from, to: (book.chapters[i + 1]?.from ?? book.numbers + 1) - 1 }));
+/** The book's chapters, or two pages of numbers at a time where its print names none. */
+export function chaptersOf({ chapters, numbers }: OriginalBook): Chapter[] {
+  const tens = 2 * NUMBERS_A_PAGE;
+  const starts = chapters ?? Array.from({ length: Math.ceil(numbers / tens) }, (_, i) => ({ id: null, from: i * tens + 1 }));
+  return starts.map(({ id, from }, i) => ({ id, from, to: (starts[i + 1]?.from ?? numbers + 1) - 1 }));
+}
 
 /** The string keys of a book's words. */
 export const bookTitleKey = (book: string): string => `book.${book}.title`;
@@ -63,9 +72,6 @@ export function partToOpen(parts: readonly { readonly learned: boolean; readonly
   const next = parts.findIndex((p) => !p.learned);
   return next >= 0 ? next : parts.reduce((least, p, i) => (p.plays < parts[least]!.plays ? i : least), 0);
 }
-
-/** So many numbers stand on a page. */
-export const NUMBERS_A_PAGE = 5;
 
 /** Two facing pages of numbers: the chapter they belong to and the numbers down each page. */
 export interface NumberSpread {

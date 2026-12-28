@@ -3182,7 +3182,12 @@ export const strings = {
   'room.books': 'Old piano books',
   'results.book': 'Back to the book',
   'book.part': 'Part {n} of {of}',
-  'book.other': '{composer}, {opus}',
+  'book.others': 'Other old books',
+  'book.tens': 'Numbers {from} to {to}',
+  'book.beyer-op101.title': 'Preparatory School for the Piano',
+  'book.duvernoy-op176.title': 'Elementary Studies',
+  'book.lemoine-op37.title': 'Studies for Children',
+  'book.burgmuller-op100.title': 'Easy and Progressive Studies',
   // the chapters' names are ours: what is new in the notes there
   'book.gurlitt-op82.title': 'The First Steps of the Young Pianist',
   'book.gurlitt-op82.chapter.treble': 'Two treble clefs',

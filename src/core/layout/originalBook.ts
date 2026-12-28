@@ -18,8 +18,10 @@ const ROW = { number: 27, staff: 30, dots: 15, gap: 1 } as const;
 /** The most a chapter's row takes on the title page. */
 const CHAPTER_ROW = 17;
 
-/** A row for another book of the stack at the title page's foot. */
-const OTHER_ROW = 20;
+/** The button to the other books at the title page's foot. */
+const OTHERS = 20;
+/** So many books stand on a page of the stack, and the most a book's row takes. */
+const BOOKS_A_PAGE = 4, BOOK_ROW = 36;
 
 /** One number's row on a page. */
 export interface NumberRow {
@@ -81,22 +83,31 @@ export interface TitlePage {
   readonly subtitle: number;
   readonly opus: number;
   readonly learned: number;
-  /** At the left page's foot a row for each of the other books. */
-  readonly others: readonly Rect[];
+  /** At the left page's foot the button to the other books. */
+  readonly others: Rect;
   /** A row for each chapter on the right page. */
   readonly chapters: readonly Rect[];
 }
 
-/** The title page in the open book over `book`, with `chapters` chapters and `others` more books on the stack. */
-export function titlePage(book: Rect, chapters: number, others = 0): TitlePage {
+/** The title page in the open book over `book`, with `chapters` chapters. */
+export function titlePage(book: Rect, chapters: number): TitlePage {
   const { left, right } = bookPages(book);
   const first = right.y + HEAD, room = right.y + right.h - FOLIO - 2 - first, h = Math.min(CHAPTER_ROW, Math.floor(room / Math.max(1, chapters)));
-  const foot = left.y + left.h - FOLIO - 2, lines = left.h - FOLIO - others * OTHER_ROW;
+  const foot = left.y + left.h - FOLIO - 2, lines = left.h - FOLIO - OTHERS;
   const at = (share: number) => left.y + Math.round(lines * share);
   return {
     centre: left.x + Math.floor(left.w / 2), w: left.w - 2 * INSET,
     composer: at(0.12), title: [at(0.36), at(0.48)], subtitle: at(0.56), opus: at(0.67), learned: at(0.82),
-    others: Array.from({ length: others }, (_, i) => ({ x: left.x + INSET, y: foot - (others - i) * OTHER_ROW, w: left.w - 2 * INSET, h: OTHER_ROW - 2 })),
+    others: { x: left.x + INSET, y: foot - OTHERS, w: left.w - 2 * INSET, h: OTHERS - 2 },
     chapters: Array.from({ length: chapters }, (_, i) => ({ x: right.x + INSET, y: first + i * h, w: right.w - 2 * INSET, h })),
   };
+}
+
+/** The books of the stack over `book`, one row each: down the left page, then the right one. */
+export function stackPage(book: Rect, books: number): Rect[] {
+  const pages = bookPages(book);
+  return Array.from({ length: books }, (_, i) => {
+    const page = i < BOOKS_A_PAGE ? pages.left : pages.right, top = page.y + HEAD, h = Math.min(BOOK_ROW, Math.floor((page.h - HEAD - FOLIO) / BOOKS_A_PAGE));
+    return { x: page.x + INSET, y: top + (i % BOOKS_A_PAGE) * h, w: page.w - 2 * INSET, h: h - 2 };
+  });
 }
