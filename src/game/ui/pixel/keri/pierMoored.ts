@@ -21,7 +21,7 @@ const BOAT: Boat = { stem: [57.67, -91.68], stern: [-0.495, 0.869], long: 3.6, b
 const COIL = { at: [55.43, -95.88], r: 0.36 } as const;
 
 /** Paints only where nothing of the stage stands nearer than `far` metres. */
-const behind = (put: Put, { w, h, made, at, far: off }: Stage, far: number): Put => (x, y, c) => {
+export const behind = (put: Put, { w, h, made, at, far: off }: Stage, far: number): Put => (x, y, c) => {
   const px = Math.round(x), py = Math.round(y), i = py * w + px;
   if (px >= 0 && py >= 0 && px < w && py < h && (!made[i] || at[i * 3 + 1]! < 0 || off[i]! > far)) put(px, py, c);
 };

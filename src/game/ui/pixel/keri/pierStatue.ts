@@ -220,19 +220,19 @@ function head(b: Block): number {
   jaw(b, face);
   // from here on pixel by pixel, before she bows
   const dab = (tone: number, ...at: readonly (readonly [number, number, number?])[]): void => { for (const [x, y, n = 1] of at) for (let k = 0; k < n; k++) { const i = idx(b, x + k + Math.round(bowed(hy(y)) * U), y); if (b.part[i] === face) b.tone[i] = tone; } };
-  // the brows: thin high arches, the near one running on into the nose
-  dab(0.46, [300, 138], [301, 137, 4], [305, 138]); dab(0.46, [312, 137, 2], [314, 138]);
-  // the sockets, then the lids, round and pale
-  dab(0.76, [301, 139, 5], [307, 139], [312, 139, 3]); dab(0.96, [301, 141, 4], [300, 142, 6]); dab(0.86, [302, 143, 4]); dab(0.78, [312, 140, 3], [312, 141, 3]);
+  // the sun's side is pale, the side beyond the nose lies in shade
+  for (let y = 137; y < 158; y++) for (let x = 312; x < 322; x++) dab(y < 141 ? 0.5 : x > 316 ? 0.42 : 0.56, [x, y]);
+  // the brow runs on into the nose in one line; under it the socket, the full lid with its crease
+  dab(0.5, [300, 138], [301, 137, 4], [305, 138], [306, 139]); dab(0.62, [301, 139, 5], [306, 140]); dab(0.52, [301, 140, 4]);
+  dab(0.96, [301, 141, 5], [300, 142, 6]); dab(0.86, [302, 143, 3]); dab(0.66, [313, 141, 3], [313, 142, 3]); dab(0.36, [312, 139, 4]);
   // where they close: long lashes, bent down like a bowl
-  dab(0.14, [299, 142], [300, 143, 2], [302, 144, 4], [306, 143]);
-  dab(0.14, [312, 142], [313, 143, 2], [315, 142]);
-  dab(0.72, [302, 146, 3]);
-  // the nose: slim and straight, its far side in shade
-  for (let y = 139; y < 148; y++) { const bow = bowed(hy(y)) * U, x = Math.round(308 + (y - 139) * 0.3 + bow) - Math.round(bow); dab(0.97, [x, y]); dab(y < 142 ? 0.62 : 0.5, [x + 1, y]); }
-  dab(0.97, [310, 147, 2]); dab(0.3, [309, 148]); dab(0.52, [310, 148, 2]);
-  // the lips: small and full, the corners lifted
-  dab(0.58, [308, 150], [310, 150]); dab(0.24, [306, 150], [312, 150]); dab(0.16, [307, 151, 5]); dab(0.76, [308, 152, 3]); dab(0.58, [308, 153, 3]); dab(0.95, [308, 155, 2]);
+  dab(0.14, [299, 142], [300, 143, 2], [302, 144, 3], [305, 143], [312, 142], [313, 143, 3]);
+  dab(0.72, [301, 145, 4]);
+  // the nose: long and straight, its far side in shade
+  for (let y = 138; y < 148; y++) { const bow = bowed(hy(y)) * U, x = Math.round(308 + (y - 139) * 0.3 + bow) - Math.round(bow); dab(0.97, [x - 1, y, 2]); dab(y < 141 ? 0.5 : 0.36, [x + 1, y, y > 143 ? 1 : 2]); }
+  dab(0.97, [309, 147, 2]); dab(0.3, [308, 148], [311, 147]); dab(0.4, [309, 148, 3]);
+  // the lips: full and closed, level, the lower one catching the light, its shade over the round chin
+  dab(0.5, [308, 150, 2], [311, 150]); dab(0.6, [310, 150]); dab(0.36, [306, 151]); dab(0.14, [307, 151, 5]); dab(0.88, [308, 152, 2]); dab(0.56, [310, 152, 2]); dab(0.42, [308, 153, 4]); dab(0.95, [307, 155, 3]); dab(0.84, [308, 156, 2]);
   return face;
 }
 

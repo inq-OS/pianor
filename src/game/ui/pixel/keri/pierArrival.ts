@@ -67,7 +67,7 @@ function carved(lit: boolean, raw: RawStone): Carved {
   plait(b, [[289, 350, 10.6], [290, 382, 11.6], [295, 414, 11.8], [298, 444, 11.4], [299, 470, 11]], 0.02, 21, true);
   const again = blockAt(0, 0, W, H, b.parts), { throat, face } = headOf(again, BELOW, boxes); b.parts = again.parts; skin.add(throat).add(face); for (const p of again.low) b.low.add(p);
   again.part.forEach((p, i) => { if (p > again.parts - 2) { b.part[i] = p; b.tone[i] = again.tone[i]!; b.iron[i] = 0; } });
-  wreathBelow(b, BELOW, undefined, (l, u, f) => onHead(l, u + 0.11, f - 0.02));
+  wreathBelow(b, BELOW, undefined, (l, u, f) => onHead(l, u + 0.2, f - 0.04));
   // her near arm reaches up before her face
   const before = ++b.parts;
   arms.forEach((p, i) => { if (p === near || p === cup) { b.part[i] = p === near ? before : p; b.tone[i] = tones[i]!; b.iron[i] = irons[i]!; } });

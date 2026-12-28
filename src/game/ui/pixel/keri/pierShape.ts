@@ -18,7 +18,7 @@ export const pierView = (): View => viewFrom(EYE, [48.6, 6.95, -93.5], 422, 320,
 /** The sun stands high at the viewer's left. */
 export const SUN = norm([-0.55, 0.78, -0.8]);
 
-export const MADE = { deck: 1, wall: 2, vault: 3, parapet: 4, coping: 5, tread: 6, riser: 7, side: 8, floor: 9, lip: 10, post: 11, bollard: 12, hewn: 13, hewnSide: 14, rock: 15 } as const;
+export const MADE = { deck: 1, wall: 2, vault: 3, parapet: 4, coping: 5, tread: 6, riser: 7, side: 8, floor: 9, lip: 10, post: 11, bollard: 12, hewn: 13, hewnSide: 14, rock: 15, worn: 16, cast: 17, wood: 18, net: 19 } as const;
 
 // ---- the pier
 
@@ -63,7 +63,7 @@ export const offArch = (s: number, y: number): number => Math.min(...ARCHES.map(
 /** The pier's half width at a height: its sides belly out a little and lean. */
 const halfAt = (s: number, y: number): number => HALF + 0.12 * Math.sin(s * 0.55 + 1) + 0.16 * Math.max(0, deckAt(s) - y) + 0.3 * Math.sin(clamp01((deckAt(s) - y) / 3.2) * Math.PI);
 /** The parapet's blocks, each a little higher or lower than the last. */
-const BLOCK = 1.55;
+export const BLOCK = 1.55;
 export const parapetAt = (s: number): number => 0.58 + 0.2 * hash2(Math.floor(s / BLOCK), 3, 701);
 
 /** Whether a place on the water lies under the pier. */
@@ -72,7 +72,7 @@ export const underPier = (x: number, z: number): boolean => LINE.some((p) => Mat
 const UP: V3 = [0, 1, 0];
 const deg = ([x, z]: Flat): number => Math.atan2(z - STATUE[1], x - STATUE[0]) / DEG;
 /** The stairs: between which turns round her they lie, how far out, their steps. Down from the pier's end toward the viewer. */
-const STAIR = { from: -133, to: -90, in: 3.6, out: 6.9, steps: 6 } as const;
+export const STAIR = { from: -133, to: -90, in: 3.6, out: 6.9, steps: 6 } as const;
 const round = (r: number, a: number, y: number): V3 => [STATUE[0] + r * Math.cos(a * DEG), y, STATUE[1] + r * Math.sin(a * DEG)];
 /** Whether a place on the pier is still the pier's own: not over the stairs. */
 const firm = (p: Flat): boolean => { const a = deg(p); return !(a > STAIR.from && a < 60 && fromHer(p) < STAIR.out + 0.4); };
@@ -130,10 +130,15 @@ function platform(b: Build): void {
 }
 /** The height of a step's tread. */
 export const treadAt = (k: number): number => END - ((END - LOW) * (k + 1)) / (STAIR.steps + 1);
+/** A step: between which turns round her it lies (degrees) and how far out it reaches. */
+export function stepAt(k: number): { from: number; to: number; out: number } {
+  const wide = (STAIR.to - STAIR.from) / STAIR.steps, h = (n: number, i: number): number => hash2(n, i, 705) - 0.5;
+  return { from: STAIR.from + wide * k + (k ? 1.4 * h(k, 1) : 0), to: STAIR.from + wide * (k + 1) + (k + 1 < STAIR.steps ? 1.4 * h(k + 1, 1) : 0), out: STAIR.out + 0.16 * h(k, 2) };
+}
 function stairs(b: Build): void {
-  const wide = (STAIR.to - STAIR.from) / STAIR.steps, treads = b.part(), risers = b.part(), side = b.part(), h = (k: number, i: number): number => hash2(k, i, 705) - 0.5;
+  const treads = b.part(), risers = b.part(), side = b.part();
   for (let k = 0; k < STAIR.steps; k++) {
-    const a0 = STAIR.from + wide * k + (k ? 1.4 * h(k, 1) : 0), a1 = STAIR.from + wide * (k + 1) + (k + 1 < STAIR.steps ? 1.4 * h(k + 1, 1) : 0), y = treadAt(k), above = k ? treadAt(k - 1) : END, out = STAIR.out + 0.16 * h(k, 2);
+    const { from: a0, to: a1, out } = stepAt(k), y = treadAt(k), above = k ? treadAt(k - 1) : END;
     for (let i = 0; i < 6; i++) {
       const r = (e: number): number => STAIR.in + ((out - STAIR.in) * (i + e)) / 6, worn = (e: number): number => -0.05 * Math.exp(-(((r(e) - 5.5) / 0.7) ** 2));
       const t = (a: number, e: number, u: number): Corner => corner(round(r(e), a, y + worn(e)), k + u, r(e), UP), f = (e: number, up: number): Corner => corner(round(r(e), a0, up ? above + (k ? worn(e) : 0.05) : y + worn(e)), r(e), k + up, norm(sub(round(1, a0 + 90, 0), round(0, 0, 0))));

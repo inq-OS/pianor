@@ -22,19 +22,27 @@ describe('the walk round the lower platform', () => {
   it('keeps her rock in the middle all the way round, on the stones of the platform', () => {
     for (const [k, p] of pictures.entries()) {
       expect(share(p, CRAG_COLOURS, [240, 5, 400, 150]), `rock at ${turns[k]}`).toBeGreaterThan(0.97);
-      if (k) expect(share(p, F.crag, [200, 300, 440, 340]), `platform at ${turns[k]}`).toBeGreaterThan(0.8);
+      if (k) expect(share(p, [...CRAG_COLOURS, ...F.bush, ...F.iron, ...F.rust], [200, 300, 440, 340]), `platform at ${turns[k]}`).toBeGreaterThan(0.8);
     }
   });
 
   it('starts at the stairs, with open sea on the far side', () => {
-    expect(share(pictures[0]!, F.crag, [20, 130, 300, 340]), 'the stairs').toBeGreaterThan(0.85);
+    expect(share(pictures[0]!, [...CRAG_COLOURS, ...F.bush], [20, 130, 300, 340]), 'the stairs').toBeGreaterThan(0.85);
     expect(share(pictures[2]!, F.sea, [4, horizon + 4, 80, horizon + 60]), 'the sea').toBeGreaterThan(0.9);
+  });
+
+  it('is no bare stone: the stones are of more than one colour and something grows in their joints at every stretch', () => {
+    for (let at = WALK.from; at <= WALK.to; at += 34) {
+      const p = paintPierRound(at).pixels, ground = [0, horizon + 20, W, H] as const;
+      expect(share(p, F.bush, ground), `green at ${at}`).toBeGreaterThan(0.004);
+      expect(share(p, [...F.iron, ...F.rust, ...F.far, ...F.lime.slice(0, 11), ...F.tan], ground), `colour at ${at}`).toBeGreaterThan(0.03);
+    }
   });
 
   it('leaves the circle at the end: sheltered water with a free berth, where a visitor\'s boat can lie', () => {
     const berth = [200, 200, 400, 300] as const, free = paintPierRound(WALK.to).pixels, taken = paintPierRound(WALK.to, true).pixels;
     expect(share(free, F.sea, berth)).toBeGreaterThan(0.98);
-    expect(share(free, F.crag, [0, 220, 60, 300]), 'the platform is still there').toBeGreaterThan(0.8);
+    expect(share(free, [...CRAG_COLOURS, ...F.bush], [0, 220, 60, 300]), 'the platform is still there').toBeGreaterThan(0.8);
     expect(share(taken, F.boards, berth)).toBeGreaterThan(0.25);
   });
 

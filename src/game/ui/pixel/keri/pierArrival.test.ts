@@ -40,7 +40,7 @@ describe('the look up at the statue from the platform', () => {
 
   it('holds her foot in the middle: raw rock on the platform, the pan out of sight of the lowest screen', () => {
     expect(share(CRAG_COLOURS, [200, 700, 450, 880])).toBeGreaterThan(0.98);
-    expect(share(F.crag, [60, 990, 440, 1020])).toBeGreaterThan(0.95);
+    expect(share([...CRAG_COLOURS, ...F.bush], [60, 990, 440, 1020])).toBeGreaterThan(0.95);
     expect(share(F.crag, [200, 700, 450, 880]), 'mostly its own grey').toBeGreaterThan(0.5);
     expect(BELOW.spot([CUP.at[0], 10.2, CUP.at[2]])[1]).toBeLessThan(H - 360);
   });
@@ -52,10 +52,11 @@ describe('the look up at the statue from the platform', () => {
   });
 
   it('lets no speck of sea through the stone', () => {
-    const sea = new Set<number>(F.sea), specks: string[] = [];
+    // what shows between blades of grass is no crack
+    const sea = new Set<number>(F.sea), green = new Set(F.bush), grown = (x: number, y: number): boolean => [-2, -1, 0, 1, 2].some((dx) => [-2, -1, 0, 1, 2].some((dy) => green.has(at(x + dx, y + dy)))), specks: string[] = [];
     for (let y = BELOW.horizon + 2; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
       const wet = (dx: number, dy: number): boolean => sea.has(at(x + dx, y + dy));
-      if (wet(0, 0) && !wet(-1, 0) && !wet(1, 0) && !wet(0, -1) && !wet(0, 1)) specks.push(`${x},${y}`);
+      if (wet(0, 0) && !wet(-1, 0) && !wet(1, 0) && !wet(0, -1) && !wet(0, 1) && !grown(x, y)) specks.push(`${x},${y}`);
     }
     expect(specks).toEqual([]);
   });

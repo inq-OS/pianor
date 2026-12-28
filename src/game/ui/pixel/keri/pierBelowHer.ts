@@ -13,18 +13,18 @@ import { bar, BELOW, type Look, melt, sculpt, type Shape } from './pierSculpt.ts
 // ---- her head
 
 /** The middle of her head, how far she turns it and how deep she bows it (below 0: her chin is up). */
-const HEAD: V3 = [0.1, 12.05, 0.3], YAW = (14 * Math.PI) / 180, BOW = (-5 * Math.PI) / 180;
+const HEAD: V3 = [0.1, 12.05, 0.3], YAW = (19 * Math.PI) / 180, BOW = (-1 * Math.PI) / 180, LIFT = 0.36;
 /** A place on her head: `l` toward her left ear, `u` up to her crown, `f` out of her face; and back. */
 export interface Pose { on: (l: number, u: number, f: number) => V3; to: (x: number, y: number, z: number) => V3 }
-/** Her head turned by `yaw` and bowed by `bow`. */
-export function posed(yaw: number, bow: number): Pose {
+/** Her head turned by `yaw` and bowed by `bow`, `lift` metres higher than her neck carries it. */
+export function posed(yaw: number, bow: number, lift = 0): Pose {
   const [CY, SY, CB, SB] = [Math.cos(yaw), Math.sin(yaw), Math.cos(bow), Math.sin(bow)];
   return {
-    on: (l, u, f) => { const y = u * CB - f * SB, out = u * SB + f * CB; return [HEAD[0] + l * CY + out * SY, HEAD[1] + y, HEAD[2] + out * CY - l * SY]; },
-    to: (x, y, z) => { const dx = x - HEAD[0], dy = y - HEAD[1], dz = z - HEAD[2], l = dx * CY - dz * SY, out = dx * SY + dz * CY; return [l, dy * CB + out * SB, out * CB - dy * SB]; },
+    on: (l, u, f) => { const y = u * CB - f * SB, out = u * SB + f * CB; return [HEAD[0] + l * CY + out * SY, HEAD[1] + lift + y, HEAD[2] + out * CY - l * SY]; },
+    to: (x, y, z) => { const dx = x - HEAD[0], dy = y - HEAD[1] - lift, dz = z - HEAD[2], l = dx * CY - dz * SY, out = dx * SY + dz * CY; return [l, dy * CB + out * SB, out * CB - dy * SB]; },
   };
 }
-const { on, to: inHead } = posed(YAW, BOW);
+const { on, to: inHead } = posed(YAW, BOW, LIFT);
 export const onHead = on;
 const egg = ([a, b, c]: V3, [ra, rb, rc]: V3): Shape => (x, y, z) => { const k = Math.hypot((x - a) / ra, (y - b) / rb, (z - c) / rc); return (k - 1) * Math.min(ra, rb, rc) * (k > 1.4 ? 1 : 0.95); };
 export const HAIR = egg([0, 0.22, -0.1], [0.98, 1.14, 1.0]);
@@ -57,7 +57,7 @@ function flower(b: Block, x0: number, y0: number, r: number, turn: number, dark:
   }
 }
 /** Where the flowers sit round her head for the look up from the platform. */
-const FRONT = [-1.75, -1.32, -0.92, -0.55, -0.16, 0.22, 0.6, 1.0, 1.4] as const;
+const FRONT = [-1.75, -1.32, -0.92, -0.55, -0.16, 0.22, 0.6, 1.0] as const;
 export function wreathBelow(b: Block, look: Look = BELOW, places: readonly number[] = FRONT, on = onHead): void {
   const ring = (a: number, up = 0): readonly [number, number, number] => look.spot(on(1.03 * Math.sin(a), 0.5 + up, 1.02 * Math.cos(a) - 0.06));
   const turns = places.map((a, k) => ({ a, k, up: 0.09 * (hash2(k, 1, 301) - 0.5) + (k % 2 ? 0.08 : -0.05) }));

@@ -1,19 +1,21 @@
 import type { Bitmap } from '../bitmap.ts';
 import { clamp01 } from '../paint/ease.ts';
 import { hash2, noise2 } from '../paint/noise.ts';
-import { Stage, viewFrom, type Tri, type V3, type View } from '../paint/stage.ts';
+import { add, dot, mul, Stage, viewFrom, type Tri, type V3, type View } from '../paint/stage.ts';
 import { grown, paintClouds, type SkyCloud } from './kit/clouds.ts';
 import { CLOUDS as SHAPES } from './kit/cloudShapes.ts';
 import type { RawStone } from './pierClose.ts';
 import { cragInk } from './pierCrag.ts';
+import { growth } from './pierGrowth.ts';
 import { statueShape } from './pierHold.ts';
 import { F, of } from './pierInks.ts';
 import { moored } from './pierMoored.ts';
 import { layRock, rockAt } from './pierRock.ts';
-import { buildPier, MADE, openArch, rimAt, STATUE } from './pierShape.ts';
+import { buildPier, MADE, openArch, rimAt, STATUE, SUN } from './pierShape.ts';
 import { closed, dryOn, lapped, mirrored, outline, seaUnder, shadeOf, sunken, tone } from './pierStage.ts';
-import { nearFloorTone } from './pierStone.ts';
+import { nearFloorTone, nearWallTone } from './pierStone.ts';
 import { offStones } from './pierStones.ts';
+import { BARREL, castTone, KERB, layWorn, netTone, woodTone, wornTone } from './pierWorn.ts';
 import { DEG } from './plazaBuild.ts';
 
 /**
@@ -34,9 +36,12 @@ interface Place { tris: readonly Tri[]; shaded: (p: V3) => boolean }
 let place: Place | undefined;
 function built(): Place {
   if (place) return place;
-  const b = buildPier();
+  const b = buildPier(), rough = new Set<number>([MADE.hewn, MADE.hewnSide, MADE.bollard]);
   layRock(b);
-  return (place = { tris: b.tris, shaded: shadeOf([...b.tris, ...statueShape().tris], true) });
+  layWorn(b);
+  // the rocks and the bollards are laid anew, rounder; the rest of the plain shapes stays, as the dark in the gaps
+  const tris = b.tris.filter((t) => !rough.has(t.made));
+  return (place = { tris, shaded: shadeOf([...tris, ...statueShape().tris], true) });
 }
 /** Where on the walk the viewer is: their turn round her, and how far they look away from her to the right, in degrees. */
 interface Stop { turn: number; aside: number }
@@ -81,15 +86,28 @@ function water(put: Put, g: V3, y: number, x: number, view: View, horizon: numbe
   // in the lee of the pier the swell comes back only weakly
   const fine = 0.0045 * far, lee = a > 1.1 || a < -2.8, ring = out > 0.5 && out < (lee ? 2.4 : 9) && noise2(a * 6, Math.floor(curl), 836) > 0.42 + 0.03 * out;
   const lift = stroke > 0.7 ? 0.1 : stroke < 0.28 ? -0.08 : 0, swell = deep > end ? (broad > 0.66 ? 0.07 : broad < 0.3 ? -0.07 : 0) : 0;
+  // where the harbour is shallow, weed on the stones of the bottom darkens it, and the sun comes back off the ripples in short dashes
+  const kelp = lee && out < 3.4 ? noise2(g[0] * 0.8, g[2] * 0.8, 838) + 0.3 * (noise2(g[0] * 3.4, g[2] * 3.4, 839) - 0.5) + 0.1 - 0.12 * out : 0, spark = far < 26 && noise2(x / 5, y * 1.3 + 40, 840) > 0.86 && noise2(g[0] * 0.5, g[2] * 0.5, 841) > 0.56;
+  if (spark && deep > end) { put(x, y, of(F.sea, 0.8)); return; }
+  if (kelp + 0.36 * (noise2(g[0] * 7, g[2] * 7, 842) - 0.5) > 0.56) { put(x, y, of(F.sea, kelp > 0.7 ? 0.22 : 0.32)); return; }
   put(x, y, of(F.sea, clamp01(ring && f < fine ? 0.86 : ring && f < 2.2 * fine ? body - 0.16 : body + (deep < 2 ? 0 : deep < end ? 0.7 * lift : lift) + swell)));
 }
 
 // ---- the stone
 
+/** What of the plain shapes only shows between the worn stones that lie over it. */
+const GAPS = new Set<number>([MADE.tread, MADE.riser, MADE.side, MADE.lip, MADE.parapet, MADE.coping, MADE.post]);
 /** The colour of a place on the stone. */
 function stone(stage: Stage, i: number, shaded: (p: V3) => boolean): number {
   const made = stage.made[i]!, [x, y, z] = [stage.at[i * 3]!, stage.at[i * 3 + 1]!, stage.at[i * 3 + 2]!], u = stage.uv[i * 2]!;
   if (made === MADE.rock) return cragInk(rockAt(u, y));
+  const n: V3 = [stage.n[i * 3]!, stage.n[i * 3 + 1]!, stage.n[i * 3 + 2]!], dark = (): boolean => dot(n, SUN) <= 0.02 || shaded(add([x, y, z], mul(n, 0.14)));
+  if (made === MADE.worn) return wornTone(u, stage.uv[i * 2 + 1]!, [x, y, z], n, dark());
+  if (made === MADE.cast) return castTone(u, stage.uv[i * 2 + 1]!, [x, y, z], n, dark());
+  if (made === MADE.wood) return woodTone(u, stage.uv[i * 2 + 1]!, n, dark(), Math.hypot(x - BARREL[0], z - BARREL[2]) < 0.4);
+  if (made === MADE.net) return netTone(u, stage.uv[i * 2 + 1]!, n, dark(), [x, y, z]);
+  if (made === MADE.wall) return nearWallTone(u, stage.uv[i * 2 + 1]!, dot(n, SUN), dark(), stage.part[i]! % 2, stage.far[i]!);
+  if (GAPS.has(made) || (made === MADE.floor && rimAt(u) - Math.hypot(x - STATUE[0], z - STATUE[1]) < KERB - 0.05)) return noise2(x * 5 + z * 4, y * 9 + z, 893) > 0.62 ? of(F.bush, 0.12) : of(F.crag, 0.05);
   if (made === MADE.floor) return nearFloorTone(u, Math.hypot(x - STATUE[0], z - STATUE[1]), rimAt(u), shaded([x, y + 0.14, z]), x, z);
   return tone(stage, i, shaded);
 }
@@ -136,6 +154,7 @@ export function paintPierRound(at: number, visitor = false): Bitmap {
   const { w, h, horizon } = SCREEN, pic = new Uint8Array(w * h), put: Put = (x, y, c) => { if (x >= 0 && y >= 0 && x < w && y < h) pic[Math.floor(y) * w + Math.floor(x)] = c; };
   roundSky(pic, wayOf(stopAt(at)));
   const stage = paintGround(pic, at, SCREEN);
+  growth(put, stage, built().shaded);
   moored(put, stage, horizon, visitor);
   return { width: w, height: h, pixels: pic };
 }
