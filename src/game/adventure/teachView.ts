@@ -3,6 +3,7 @@ import type { Chart } from '../../core/chart';
 import { playsPlainly, type Plays } from '../../core/voices/playing';
 import { advanceTeach, startTeach, type TeachState } from '../../core/exchange/teach';
 import { rightMark } from '../../core/text/marks';
+import type { PlayedNotes } from '../../core/island/company';
 import type { PieceResult, PlayState } from '../../core/judge';
 import { lineSpot, studentHead } from '../../core/layout/talk';
 import type { Rect } from '../../core/layout/rect';
@@ -32,8 +33,8 @@ const HOP_MS = 300;
 export interface TeachHandlers {
   /** The character plays (true) or listens (false): its figure shows its state. */
   playing(on: boolean): void;
-  /** The view is over: heard or not yet (the scene keeps it), or left with Esc (no outcome, nothing kept). */
-  ended(state: TeachState): void;
+  /** The view is over: heard or not yet (the scene keeps it), or left with Esc (no outcome, nothing kept); `tried`, the notes of all its tries. */
+  ended(state: TeachState, tried: PlayedNotes): void;
 }
 
 /** A key from content, when the catalog has it. */
@@ -50,6 +51,8 @@ const knownKey = (key: string): StringKey | null => (key in strings ? (key as St
  */
 export class TeachView {
   private state: TeachState;
+  /** The notes of the tries over so far. */
+  private tried: PlayedNotes = { of: 0, right: 0 };
   private readonly player: ChartPlayer;
   private controller: PracticeController | null = null;
   private staff: StaffView | null = null;
@@ -277,6 +280,7 @@ export class TeachView {
     this.stopNudge();
     this.playingNow = null;
     this.state = advanceTeach(this.state, result.accuracy);
+    this.tried = { of: this.tried.of + result.notes, right: this.tried.right + result.firstTryCorrect };
     // the count only: the staff shows where the wrong keys were (d312)
     this.saying = rightMark(result.firstTryCorrect, result.notes);
     this.sayingFact = true;
@@ -319,7 +323,7 @@ export class TeachView {
     this.halt();
     this.clear();
     this.handlers.playing(false);
-    this.handlers.ended(this.state);
+    this.handlers.ended(this.state, this.tried);
   }
 
   private add<T extends Phaser.GameObjects.GameObject>(object: T): T {

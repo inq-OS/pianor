@@ -14,6 +14,7 @@ import { EMBER_RULES } from '../ember/game';
 import { MADE_PAY } from '../exchange/answer';
 import { TEACH_RULES } from '../exchange/teach';
 import { HALVES_RULES } from '../halves/game';
+import { COMPANY_RULES } from '../island/company';
 import { DEFAULT_KIUR_RULES } from '../island/kiur';
 import { DEFAULT_PRESENCE_RULES } from '../island/presenceRules';
 import { LAST_WORD_RULES } from '../lastword/game';
@@ -266,10 +267,21 @@ export const PLAY_TUNABLES: readonly Tunable[] = [
     longitude: { feature: 'ft_1_14', note: 'The place of the real weather (source 2): degrees east, west below 0; Keri\'s lighthouse is 25', unit: 'degrees', min: -180, max: 180, step: 0.1 },
   }, { context: ['WEATHER_SOURCES', 'WEATHER_CLASSES'] }),
   ...fieldsOf('island', 'DEFAULT_PRESENCE_RULES', 'presence', DEFAULT_PRESENCE_RULES, {
-    appearChance: { feature: 'ft_1_25', note: 'Chance that a character turns up on one of its days (the teacher\'s cast page sets it per character)', unit: 'share', min: 0.05, max: 1, step: 0.05 },
-    maxDaysAway: { feature: 'ft_1_25', note: 'Most of its days in a row a character stays away', unit: 'days', min: 0, max: 14, step: 1 },
+    appearChance: { feature: 'ft_1_25', note: 'Chance that a character may be out on one of its days, when it is its turn (the teacher\'s cast page sets it per character)', unit: 'share', min: 0.05, max: 1, step: 0.05 },
+    maxDaysAway: { feature: 'ft_1_25', note: 'Most of its days in a row the chance keeps a character away', unit: 'days', min: 0, max: 14, step: 1 },
     boatDays: { feature: 'ft_1_25', note: 'The teacher\'s boat is on the map this many days before a deadline', unit: 'days', min: 1, max: 60, step: 1 },
   }, { context: ['NEEDINESS'] }),
+  ...fieldsOf('island', 'COMPANY_RULES', 'company', COMPANY_RULES, {
+    first: { feature: 'ft_1_25', note: 'Characters out on the island at once at first, each in a place of its own', unit: 'count', min: 1, max: 9, step: 1 },
+    most: { feature: 'ft_1_25', note: 'Characters out at once when two have the level to stand together', unit: 'count', min: 1, max: 9, step: 1 },
+    together: { feature: 'ft_1_25', note: 'Level with the student from which characters may stand in one place, and each who reaches it brings a new one. Every character starts at level 1 and rises by playing with it', unit: 'levels', min: 1, max: 30, step: 1 },
+    music: { feature: 'ft_1_25', note: 'Level from which a character plays with others on an evening of music: three by the fire, two in a waltz; nobody else is out by the fire', unit: 'levels', min: 1, max: 30, step: 1 },
+    well: { feature: 'ft_1_25', note: 'Notes right at the first try for a day with a character to be worth a whole level', unit: 'share', min: 0, max: 1, step: 0.05 },
+    fair: { feature: 'ft_1_25', note: 'Notes right at the first try for half a level; a day below it is worth a quarter', unit: 'share', min: 0, max: 1, step: 0.05 },
+    notes: { feature: 'ft_1_25', note: 'Notes a day with a character needs before it is worth anything', unit: 'count', min: 1, max: 100, step: 1 },
+    stayDays: { feature: 'ft_1_25', note: 'The same characters are out for this many days', unit: 'days', min: 1, max: 14, step: 1 },
+    stayLevels: { feature: 'ft_1_25', note: 'Or until they rose by this many levels in all', unit: 'count', min: 1, max: 20, step: 1 },
+  }, { context: ['DEFAULT_PRESENCE_RULES'] }),
   ...fieldsOf('island', 'DEFAULT_KIUR_RULES', 'kiur', DEFAULT_KIUR_RULES, {
     dailyFromGap: { feature: 'ft_1_27', note: 'Kiur reminds of a piece once a day from this gap between its expected level and the one coming', unit: 'points', min: 0, max: 100, step: 1 },
     everyVisitAboveGap: { feature: 'ft_1_27', note: 'Above this gap on every visit', unit: 'points', min: 0, max: 100, step: 1 },

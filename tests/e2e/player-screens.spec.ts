@@ -988,7 +988,7 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     const press = async (label: string) => clickButton(page, 'adminCast', await sceneButton(page, 'adminCast', label));
     const stored = () => page.evaluate(async () => ((await window.__game.registry.get('context').castDefaults.read()) as { cast: unknown }).cast);
     // the table: a row each, with what it is set to for every player
-    await expect.poll(texts).toEqual(expect.arrayContaining(['Character', 'When', 'How often', 'Piece', 'How hard', 'Neediness', 'Oak spirit', 'every day', '50%', '3: ✗2', 'when sent']));
+    await expect.poll(texts).toEqual(expect.arrayContaining(['Character', 'When', 'How often', 'Piece', 'How hard', 'Neediness', 'Oak spirit', 'every day', '100%', '3: ✗2', 'when sent']));
     await page.screenshot({ path: 'test-results/admin-cast-table.png' });
     // a name opens its settings, where it stands and its own pieces over them
     await press('Oak spirit');
@@ -1005,7 +1005,7 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     await press('+');
     await expect.poll(texts).toContain('±15 min');
     await clickToolbar(page, 'back');
-    await expect.poll(texts).toEqual(expect.arrayContaining(['Where', 'days 7/7, 50%, ±15 min']));
+    await expect.poll(texts).toEqual(expect.arrayContaining(['Where', 'days 7/7, 100%, ±15 min']));
     // shown on the page, nothing kept until Save (d286)
     expect(await stored()).toEqual({});
     await press('Save');
@@ -1122,7 +1122,7 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     await clickButton(page, 'teacher', await sceneButton(page, 'teacher', 'Characters'));
     await waitForScene(page, 'teacherCast');
     // the defaults: on, every day, 50 per cent, its own piece, neediness 3 with the wrong keys that lose a question
-    await expect.poll(() => sceneTexts(page, 'teacherCast')).toEqual(expect.arrayContaining(['Comes', 'yes', 'days 7/7, 50%, ±0 min', 'its own', '3: ✗2']));
+    await expect.poll(() => sceneTexts(page, 'teacherCast')).toEqual(expect.arrayContaining(['Comes', 'yes', 'days 7/7, 100%, ±0 min', 'its own', '3: ✗2']));
     const saved = () => page.evaluate(async () => {
       const { profiles } = window.__game.registry.get('context');
       return ((await profiles.curriculumOf(profiles.profile.id)) as { cast?: unknown }).cast;

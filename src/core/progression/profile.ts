@@ -34,6 +34,7 @@ import { SKILL_AXES } from './skillChart';
 import { skillOfItem, skillRises, skillStandings, skillXp, trainedXp, type Skill, type SkillRise, type SkillStandings } from './skillLevels';
 import { firstReachesConsistency } from './consistency';
 import { answersToday, exchangeXp } from '../exchange/answer';
+import { fromPlays, playedWithSchema, withPlayed, type PlayedNotes, type PlayedWith } from '../island/company';
 import { MOVES } from '../exchange/moveIds';
 import { exerciseXp, recordExercise, type ExerciseAnswer } from './exercisePay';
 import { familiarity, recordTrainerItem, trainerItemSeenSchema } from './trainerReward';
@@ -345,6 +346,8 @@ export const profileSchema = z
     trainerSessions: z.array(trainerSessionSchema).optional(),
     /** The rounds of the quests and trainers that no other list keeps (core_24 rule 6). Optional, no version bump (d069): absent reads as none. */
     rounds: z.array(roundSchema).optional(),
+    /** What was played with each character (ft_1_25.AC12): its level, by which characters are out. Optional, no version bump (d069.3): absent is read from the exchanges and rounds kept (`playedWithCharacters`). */
+    playedWith: z.record(z.string().min(1), playedWithSchema).optional(),
     /**
      * The trainer XP's buffer (ft_0_10.AC8): the part of an XP the trainers and lessons have paid that is not yet whole, 0 to
      * below 1; whole XP moves on to `trainerXp`. Optional, no version bump (d069): absent reads as 0.
@@ -732,4 +735,21 @@ export function addExchangeRecord(profile: ProfileData, record: ExchangeRecordDa
   const next: ProfileData = { ...profile, exchanges: [...(profile.exchanges ?? []), { ...record, xp: exchangeXp(record, answersToday(profile.exchanges, dayOf(record.at), dayOf)) }] };
   const after = deriveProgress(next, config);
   return { profile: next, before, after, events: levelEvents(before, after) };
+}
+
+/** An exchange's notes, and those right at the first try. */
+const notesOf = ({ turns }: Pick<ExchangeRecordData, 'turns'>): PlayedNotes =>
+  turns.reduce((sum, turn) => ({ of: sum.of + turn.notes, right: sum.right + turn.firstTry }), { of: 0, right: 0 });
+
+/** What the player played with each character (ft_1_25.AC12); a save from before it was kept has it in its exchanges and in the rounds a character asked for. The auto-player's rounds are nobody's. */
+export function playedWithCharacters(profile: Pick<ProfileData, 'playedWith' | 'exchanges' | 'rounds'>, dayOf: (iso: string) => DayString): PlayedWith {
+  return profile.playedWith ?? fromPlays([
+    ...(profile.exchanges ?? []).map((record) => ({ at: record.at, by: record.visitor, ...notesOf(record) })),
+    ...(profile.rounds ?? []).flatMap(({ at, by, of, right, auto }) => (by === undefined || auto ? [] : [{ at, by, of, right }])),
+  ], dayOf);
+}
+
+/** The profile after `play` with character `id` ended at `at`: an exchange, a round it asked for, a phrase it taught. */
+export function addPlayedWith(profile: ProfileData, id: string, play: PlayedNotes | Pick<ExchangeRecordData, 'turns'>, at: string, dayOf: (iso: string) => DayString): ProfileData {
+  return { ...profile, playedWith: { ...withPlayed(playedWithCharacters(profile, dayOf), id, dayOf(at), 'turns' in play ? notesOf(play) : play) } };
 }

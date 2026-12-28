@@ -66,13 +66,14 @@ import { staffSettingsSchema, type StaffSettings } from '../../core/layout/staff
 import { DEFAULT_HELPER_INK, helperInkSchema, type HelperInk } from '../../core/layout/helperInk';
 import { DEFAULT_DURATION_HELP, durationHelpSchema, type DurationHelp } from '../../core/layout/durationHelp';
 import {
-  DEFAULT_PLAY_INFO, addEarPoints, keyLightSettingsSchema, addTrainerXp, addTrainerSession, payLine, payExercise, earnedLevels, heldLevels, withLadderLevels, canTurnOff, deriveProgress, pinnedPieces, withPiecePinned, withPinsReleased, chosenVersions, withVersionChosen, worksetIds, withInWorkset, lastWorkset, withWorksetOpened, worksetsMade, withFirstFill, withOutOfWorkset, withPutBack, takenOut, type TakenOut, withTidyShown, tidyDueToday, type Workset, type PiecesSettings, profileSettingsSchema, isPieceOn, pieceHistory, pieceStats, recordAttempt, addExchangeRecord, type ExchangeRecordData, setPieceOn, songPartsOff, startPercent, withSongPartsOff,
+  DEFAULT_PLAY_INFO, addEarPoints, keyLightSettingsSchema, addTrainerXp, addTrainerSession, payLine, payExercise, earnedLevels, heldLevels, withLadderLevels, canTurnOff, deriveProgress, pinnedPieces, withPiecePinned, withPinsReleased, chosenVersions, withVersionChosen, worksetIds, withInWorkset, lastWorkset, withWorksetOpened, worksetsMade, withFirstFill, withOutOfWorkset, withPutBack, takenOut, type TakenOut, withTidyShown, tidyDueToday, type Workset, type PiecesSettings, profileSettingsSchema, isPieceOn, pieceHistory, pieceStats, recordAttempt, addExchangeRecord, addPlayedWith, playedWithCharacters, type ExchangeRecordData, setPieceOn, songPartsOff, startPercent, withSongPartsOff,
   type BarPlay, type PracticeLog, type HistoryPoint, type PieceStats, type PlayInfo, appendBarPlays, piecePlays, roundLasted, withRound, type Round,
   markedBars, sameMarkedBars, type MarkedBars, type PieceRecord, type ProfileData, type ProfileRepository, type ProfileSummary, type ProgressEvent, type ProgressionConfig,
   type ProgressSummary,
   barsReadIn,
 } from '../../core/progression';
 import type { TempoRamp } from '../../core/transport';
+import type { PlayedNotes, PlayedWith } from '../../core/island/company';
 import { practiceDays } from '../../core/progression/practiceDays';
 import type { TrainerItemSeen } from '../../core/progression/trainerReward';
 import { withDone, withTaken, type Suggested, type SuggestedExercise } from '../../core/suggest';
@@ -1107,10 +1108,14 @@ export class ProfileService {
   /**
    * Add bar plays of a play to the active player's practice log and save (core_10). Nothing is written for an empty list.
    * Section plays are kept here but never change the piece stats (core_04). A bar these plays raise to gold is kept with the
-   * piece's learning, since the log drops old plays (ft_1_32.AC4), as is one an older save shows gold only by its log. False when the save failed.
+   * piece's learning, since the log drops old plays (ft_1_32.AC4), as is one an older save shows gold only by its log. The student's own notes count for the character `by` they
+   * are played with (ft_1_25.AC12). False when the save failed.
    */
-  async recordBarPlays(plays: readonly BarPlay[]): Promise<boolean> {
-    if (plays.length === 0) return true;
+  async recordBarPlays(plays: readonly BarPlay[], by?: string): Promise<boolean> {
+    const last = plays[plays.length - 1];
+    if (last === undefined) return true;
+    const own = plays.filter((play) => !play.auto), notes = { of: own.reduce((n, play) => n + play.notes, 0), right: own.reduce((n, play) => n + play.firstTry, 0) };
+    const active = by === undefined ? this.active : addPlayedWith(this.active, by, notes, last.at, dayOf);
     const practice = appendBarPlays(this.active.practice, plays, dayOf);
     let learning = this.active.learning;
     for (const id of new Set(plays.map((play) => play.pieceId))) {
@@ -1118,7 +1123,7 @@ export class ProfileService {
       const now = kept && withGold(withGold(kept, id, this.active.practice.bars), id, practice.bars);
       if (now && now !== kept) learning = { ...learning, [id]: now };
     }
-    return this.keeper.writePlays({ ...this.active, practice, ...(learning ? { learning } : {}) }, plays);
+    return this.keeper.writePlays({ ...active, practice, ...(learning ? { learning } : {}) }, plays);
   }
 
   /** Whether the power user's auto-player played in the last `ms` (ft_1_57): `main.ts` tells; never without one. */
@@ -1128,7 +1133,21 @@ export class ProfileService {
   async logRound(round: Omit<Round, 'at' | 'auto'>): Promise<boolean> {
     const at = (this.options.now?.() ?? new Date()).toISOString();
     const kept: Round = { at, ...round, ...(this.autoPlayedWithin(roundLasted(round)) ? { auto: true } : {}) };
-    this.active = { ...this.active, rounds: withRound(this.active.rounds, kept) };
+    // counted before the round is in the log, which tells it where the record is not kept yet
+    const counted = kept.by === undefined || kept.auto ? this.active : addPlayedWith(this.active, kept.by, kept, at, dayOf);
+    this.active = { ...counted, rounds: withRound(this.active.rounds, kept) };
+    return this.persist();
+  }
+
+  /** What the active player played with each character (ft_1_25.AC12), by which characters are out. */
+  get playedWith(): PlayedWith {
+    return playedWithCharacters(this.active, dayOf);
+  }
+
+  /** Notes played with a character that no log of rounds or exchanges keeps (a phrase taught over the scene, the band's rounds, a page read at sight), and save. The auto-player's are not counted. False when the save failed. */
+  async playedWithCharacter(id: string, notes: PlayedNotes, ms = 0): Promise<boolean> {
+    if (notes.of <= 0 || this.autoPlayedWithin(ms > 0 ? ms : roundLasted({}))) return true;
+    this.active = addPlayedWith(this.active, id, notes, (this.options.now?.() ?? new Date()).toISOString(), dayOf);
     return this.persist();
   }
 
@@ -1503,7 +1522,9 @@ export class ProfileService {
 
   /** Save a finished exchange of question and answer (ft_1_21.AC28): its XP counts, won or lost. */
   async completeExchange(record: ExchangeRecordData): Promise<CompletionOutcome> {
-    return this.commit(addExchangeRecord(this.active, record, this.options.config, (iso) => dayString(new Date(iso))));
+    const played = this.autoPlayedWithin(roundLasted(record.ms === undefined ? {} : { ms: record.ms })) ? this.active.playedWith : addPlayedWith(this.active, record.visitor, record, record.at, dayOf).playedWith;
+    const outcome = addExchangeRecord(this.active, record, this.options.config, dayOf);
+    return this.commit({ ...outcome, profile: { ...outcome.profile, ...(played ? { playedWith: played } : {}) } });
   }
 
   /**

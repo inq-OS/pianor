@@ -767,3 +767,11 @@ Check: `src/core/piece/versions.test.ts` "ft_1_80.AC1 pieces of one title are ve
 Which musicians, how many and with which instruments differ from game to game, from a trio of guitars to a whole band, so every game sounds unique; and the band changes as the student and the characters grow, leaning toward the ones the student plays with most. A character plays with the student, in the room too, only once persuaded to. The student chooses who plays; the seats to choose for grow with the skill shown and the name made by showing it. Skill is shown at events the characters ask the band to play at, by a day, with an instrument and a style they would like. This is the game's role play, and what grows is real: every strength in it is something the student can do at a real piano, never a number that only the game knows. Conducting is reached by mastering music as the musicians do, never handed over. How a musician joins and what conducting takes is in the feature file and provisional.
 
 Check: untestable: a direction for a feature not built yet; its criteria are in ft_1_83.
+
+## d387
+
+**Few characters are out on the island at once, and how many, who and together comes from how well and how often the student plays with them.** Features: ft_1_25, ft_1_37, ft_1_82, ft_1_73.
+
+Two at first, never two in one place. A character has a level with the student, raised only by playing with it; from one level on (5 to begin with) it may stand together with another of that level, and three may be out. Then those of a high level are held back so that those of a low level come more often and catch up. Many at once leave a beginner not knowing whom to play with.
+
+Check: `src/core/island/castToday.test.ts` "ft_1_25.AC13 three are out once two have the level to stand together, and only those ever share a place"
