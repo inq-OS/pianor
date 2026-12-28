@@ -56,6 +56,7 @@ import type { RoomData } from './ProfileDashboardScene';
 import type { IntroData } from './IntroScene';
 import type { MapData } from './KeriMapScene';
 import type { LessonBookData } from './LessonBookScene';
+import type { OriginalBookData } from './OriginalBookScene';
 import type { RoadSceneData } from './RoadScene';
 import type { LessonData } from './LessonScene';
 import type { RhythmData } from './RhythmScene';
@@ -114,6 +115,7 @@ export interface SceneData {
   'mixedBars': QuestSceneData;
   'wrongSignature': QuestSceneData;
   'lessonBook': LessonBookData | undefined;
+  'originalBook': OriginalBookData;
   'road': RoadSceneData | undefined;
   'lesson': LessonData;
   'kiurAsks': KiurAsksData;

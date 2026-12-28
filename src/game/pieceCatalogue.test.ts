@@ -126,6 +126,20 @@ describe('PieceCatalogue', () => {
     mine = [];
     expect(ids(pieces.list())).not.toContain('my-own-tune');
   });
+
+  it('ft_1_59.AC9 finds the numbers of an old teaching book without listing them, each once on its book\'s page', () => {
+    const number = (id: string, n: number, part?: number, book = 'old-book'): PieceFile => {
+      const made = file(id, 'approved');
+      return { ...made, meta: { ...made.meta, generator: { name: 'book', params: { book, number: n, ...(part === undefined ? {} : { part }) } } } as unknown as PieceMeta };
+    };
+    const built = catalogue({ files: [number('approved-tune', 1, 1, 'a-third-book'), number('book-2b', 2, 2), number('book-2a', 2, 1)], numbers: [number('book-3', 3), number('book-1', 1)], devCharts: [], showDrafts: false });
+    expect(ids(built.list())).toEqual(['approved-tune', 'book-2a', 'book-2b']);
+    expect(ids(built.numbers())).toEqual(['book-1', 'book-3']);
+    expect(built.find('book-3')?.chart.id).toBe('book-3');
+    expect([...built.bookNumbers('old-book')].map(([n, p]) => [n, p.chart.id])).toEqual([[1, 'book-1'], [2, 'book-2a'], [3, 'book-3']]);
+    expect(built.bookNumbers('another-book').size).toBe(0);
+    expect(built.bundledIds()).toContain('book-1');
+  });
 });
 
 describe("the tunes of the student's band (ft_1_83)", () => {
