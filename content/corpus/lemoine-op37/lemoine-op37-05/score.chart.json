@@ -5,7 +5,7 @@
 "title": "Lemoine, Op. 37 No. 5",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":120}],
+"tempoMap": [{"tick":0,"bpm":100}],
 "meterMap": [{"tick":0,"num":2,"den":4}],
 "keyMap": [{"tick":0,"fifths":0,"mode":"major"}],
 "tracks": [
@@ -182,7 +182,7 @@
   {"tick":13320,"dur":120,"midi":50,"spelling":{"step":"D","alter":0,"octave":3},"track":"lh","voice":1,"bar":13},
   {"tick":13320,"dur":120,"midi":95,"spelling":{"step":"B","alter":0,"octave":6},"track":"rh","voice":1,"bar":13},
   {"tick":13440,"dur":240,"midi":48,"spelling":{"step":"C","alter":0,"octave":3},"track":"lh","voice":1,"bar":14},
-  {"tick":13440,"dur":240,"midi":84,"spelling":{"step":"C","alter":0,"octave":6},"track":"rh","voice":1,"bar":14},
+  {"tick":13440,"dur":240,"midi":96,"spelling":{"step":"C","alter":0,"octave":7},"track":"rh","voice":1,"bar":14},
   {"tick":14400,"dur":960,"midi":48,"spelling":{"step":"C","alter":0,"octave":3},"track":"lh","voice":1,"bar":15},
   {"tick":14400,"dur":960,"midi":55,"spelling":{"step":"G","alter":0,"octave":3},"track":"lh","voice":1,"bar":15},
   {"tick":14400,"dur":960,"midi":64,"spelling":{"step":"E","alter":0,"octave":4},"track":"rh","voice":1,"bar":15,"dynamic":"ff"},
@@ -220,5 +220,5 @@
   {"index":15,"startTick":14400,"endTick":15360}
 ],
 "phrases": [],
-"range": {"low":31,"high":95}
+"range": {"low":31,"high":96}
 }

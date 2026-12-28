@@ -5,7 +5,7 @@
 "title": "Lemoine, Op. 37 No. 33",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":120}],
+"tempoMap": [{"tick":0,"bpm":88}],
 "meterMap": [{"tick":0,"num":4,"den":4}],
 "keyMap": [{"tick":0,"fifths":1,"mode":"major"}],
 "tracks": [
@@ -121,9 +121,9 @@
   {"tick":9240,"dur":120,"midi":83,"spelling":{"step":"B","alter":0,"octave":5},"track":"rh","voice":1,"bar":4},
   {"tick":9360,"dur":120,"midi":77,"spelling":{"step":"F","alter":0,"octave":5},"track":"rh","voice":1,"bar":4},
   {"tick":9480,"dur":120,"midi":74,"spelling":{"step":"D","alter":0,"octave":5},"track":"rh","voice":1,"bar":4},
-  {"tick":9600,"dur":1920,"midi":57,"spelling":{"step":"A","alter":0,"octave":3},"track":"lh","voice":1,"bar":5},
-  {"tick":9600,"dur":1920,"midi":60,"spelling":{"step":"C","alter":0,"octave":4},"track":"lh","voice":1,"bar":5},
-  {"tick":9600,"dur":1920,"midi":64,"spelling":{"step":"E","alter":0,"octave":4},"track":"lh","voice":1,"bar":5},
+  {"tick":9600,"dur":960,"midi":57,"spelling":{"step":"A","alter":0,"octave":3},"track":"lh","voice":1,"bar":5},
+  {"tick":9600,"dur":960,"midi":60,"spelling":{"step":"C","alter":0,"octave":4},"track":"lh","voice":1,"bar":5},
+  {"tick":9600,"dur":960,"midi":64,"spelling":{"step":"E","alter":0,"octave":4},"track":"lh","voice":1,"bar":5},
   {"tick":9600,"dur":120,"midi":83,"spelling":{"step":"B","alter":0,"octave":5},"track":"rh","voice":1,"bar":5},
   {"tick":9720,"dur":120,"midi":81,"spelling":{"step":"A","alter":0,"octave":5},"track":"rh","voice":1,"bar":5},
   {"tick":9840,"dur":120,"midi":76,"spelling":{"step":"E","alter":0,"octave":5},"track":"rh","voice":1,"bar":5},
@@ -341,7 +341,7 @@
   {"tick":30120,"dur":120,"midi":74,"spelling":{"step":"D","alter":0,"octave":5},"track":"rh","voice":1,"bar":15,"finger":1},
   {"tick":30240,"dur":120,"midi":73,"spelling":{"step":"C","alter":1,"octave":5},"track":"rh","voice":1,"bar":15,"finger":2},
   {"tick":30360,"dur":120,"midi":74,"spelling":{"step":"D","alter":0,"octave":5},"track":"rh","voice":1,"bar":15,"finger":3},
-  {"tick":30480,"dur":120,"midi":72,"spelling":{"step":"C","alter":0,"octave":5},"track":"rh","voice":1,"bar":15},
+  {"tick":30480,"dur":120,"midi":73,"spelling":{"step":"C","alter":1,"octave":5},"track":"rh","voice":1,"bar":15},
   {"tick":30600,"dur":120,"midi":74,"spelling":{"step":"D","alter":0,"octave":5},"track":"rh","voice":1,"bar":15}
 ],
 "rests": [

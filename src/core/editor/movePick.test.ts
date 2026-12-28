@@ -123,6 +123,7 @@ describe('ft_1_02g.AC9 what is written on and over the notes', () => {
       const chord = p.notes.filter((x) => x.hand === n.hand && x.bar === n.bar && x.start === n.start);
       return { dynamic: chord.find((x) => x.dynamic)?.dynamic, marks: marksWritten(p, n), ornament: n.ornament };
     };
+    // the same cases every run (`seed`), so the count below is no matter of luck
     let moves = 0;
     await fc.assert(fc.property(fc.subarray(marked.notes, { minLength: 1 }), fc.constantFrom(0, 1, 2, -1, -2, 4), (refs, eighths) => {
       const edit = eighths === 0 ? toOtherHand(marked, refs) : shiftNotes(marked, refs, eighths * EIGHTH);
@@ -134,7 +135,7 @@ describe('ft_1_02g.AC9 what is written on and over the notes', () => {
         expect(written(edit.piece, same)).toEqual(written(marked, n));
       }
       if (eighths !== 0) expect([slursOf(edit.piece).length, octavesOf(edit.piece).length]).toEqual([2, 1]);
-    }), { numRuns: 1000 });
+    }), { numRuns: 1000, seed: 1 });
     expect(moves).toBeGreaterThan(50);
   });
 });

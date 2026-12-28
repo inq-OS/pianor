@@ -5,7 +5,7 @@
 "title": "Czerny, Op. 821 No. 7",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":146}],
+"tempoMap": [{"tick":0,"bpm":120}],
 "meterMap": [{"tick":0,"num":4,"den":4}],
 "keyMap": [{"tick":0,"fifths":-1,"mode":"major"}],
 "tracks": [
@@ -140,12 +140,12 @@
   {"tick":14640,"dur":240,"track":"rh","voice":1,"bar":7},
   {"tick":14880,"dur":480,"track":"rh","voice":1,"bar":7},
   {"tick":13680,"dur":240,"track":"lh","voice":1,"bar":7},
-  {"tick":13920,"dur":480,"track":"lh","voice":1,"bar":7},
-  {"tick":14400,"dur":480,"track":"lh","voice":1,"bar":7},
-  {"tick":14880,"dur":480,"track":"lh","voice":1,"bar":7},
   {"tick":13680,"dur":240,"track":"lh","voice":2,"bar":7},
+  {"tick":13920,"dur":480,"track":"lh","voice":1,"bar":7},
   {"tick":14160,"dur":240,"track":"lh","voice":2,"bar":7},
+  {"tick":14400,"dur":480,"track":"lh","voice":1,"bar":7},
   {"tick":14640,"dur":240,"track":"lh","voice":2,"bar":7},
+  {"tick":14880,"dur":480,"track":"lh","voice":1,"bar":7},
   {"tick":14880,"dur":480,"track":"lh","voice":2,"bar":7}
 ],
 "bars": [
