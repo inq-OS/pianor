@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "id": "double-dotted-notes",
-  "version": 1,
+  "version": 2,
   "topic": "C5",
-  "needs": ["C4", "C20"],
+  "needs": ["C4", "C21"],
   "encompasses": [{"from": "C5", "to": "C4", "weight": 0.5}],
   "steps": [
     { "kind": "show", "blocks": [

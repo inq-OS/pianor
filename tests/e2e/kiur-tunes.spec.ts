@@ -175,8 +175,10 @@ test('ft_1_74.AC3 ft_1_74.AC8 a student who reads nothing is back in the room af
   for (let n = 1; n <= 3; n++) {
     await playTune(page, true);
     await expect.poll(() => played(page)).toBe(n);
-    await page.waitForTimeout(1500);
-    if (await page.evaluate(() => window.__game.scene.getScenes(true).some((s) => s.scene.key === 'profile'))) break;
+    // the next tune or the room, however slowly the page turns on a busy machine
+    const inRoom = () => page.evaluate(() => window.__game.scene.getScenes(true).some((s) => s.scene.key === 'profile'));
+    await expect.poll(async () => (await inRoom()) || (await tune(page)) !== null, { timeout: 20_000 }).toBe(true);
+    if (await inRoom()) break;
   }
   await waitForScene(page, 'profile');
   const after = await placing(page);

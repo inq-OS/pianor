@@ -247,7 +247,7 @@ describe('longer rhythms and other meters (ft_1_78 rule 2, slice 4)', () => {
   });
 
   it('ft_1_78.AC11 a level whose value a lesson tells names it', () => {
-    expect([2, 4, 5, 6, 8, 10, 13].map((level) => lessonAt(VALUES, level))).toEqual(['note-values', 'rests', 'rests', 'dotted-notes', 'eighth-notes', 'dotted-notes', null]);
+    expect([2, 4, 5, 6, 8, 10, 13, 14].map((level) => lessonAt(VALUES, level))).toEqual(['note-values', 'rests', 'rests', 'dotted-notes', 'eighth-notes', 'dotted-notes', 'sixteenth-notes', 'sixteenth-notes']);
     expect([12, 15].map((level) => lessonAt(VALUES, level))).toEqual(['syncopation', 'triplets']);
   });
 });

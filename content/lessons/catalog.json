@@ -44,7 +44,9 @@
       { "id": "C17", "status": "drawn" },
       { "id": "C18", "status": "drawn" },
       { "id": "C19", "status": "drawn" },
-      { "id": "C20", "status": "drawn" }
+      { "id": "C20", "status": "drawn" },
+      { "id": "C21", "status": "drawn" },
+      { "id": "C22", "status": "drawn" }
     ] },
     { "id": "D", "topics": [
       { "id": "D1", "status": "drawn" },

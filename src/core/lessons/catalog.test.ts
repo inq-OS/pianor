@@ -10,7 +10,7 @@ describe('the learning catalog as data (ft_1_39.AC1)', () => {
   it('ft_1_39.AC1 holds every topic in eighteen areas, A to R, each id under its own area letter', () => {
     expect(catalog.areas.map((a) => a.id).join('')).toBe('ABCDEFGHIJKLMNOPQR');
     const ids = catalogTopicIds(catalog);
-    expect(ids.length).toBe(173);
+    expect(ids.length).toBe(175);
     for (const area of catalog.areas) for (const topic of area.topics) expect(topic.id.startsWith(area.id)).toBe(true);
   });
 

@@ -1,10 +1,10 @@
 {
   "schemaVersion": 2,
   "id": "thirty-second-notes",
-  "version": 1,
+  "version": 2,
   "topic": "C7",
-  "needs": ["C20", "C5"],
-  "encompasses": [{"from": "C7", "to": "C20", "weight": 0.5}],
+  "needs": ["C21", "C5"],
+  "encompasses": [{"from": "C7", "to": "C21", "weight": 0.5}],
   "steps": [
     { "kind": "show", "blocks": [
       {"type": "staff", "notes": [71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71], "marks": [], "rhythm": "2/4: 8 8 4 + 16 16 16 16 4 | 16 16 16 16 4 + 32 32 32 32 32 32 32 32 4"}

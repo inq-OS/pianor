@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 2,
+  "id": "three-eight-time",
+  "version": 1,
+  "topic": "C22",
+  "needs": ["C8", "C21"],
+  "encompasses": [{"from": "C22", "to": "C8", "weight": 0.5}, {"from": "C22", "to": "C21", "weight": 0.25}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71], "marks": [], "rhythm": "3/4: 4 4 4 + 2. | 3/8: 8 8 8 + 4. | 4 8 + 8 4 | 8 16 16 8 + 4."}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "staff", "notes": [71, 71, 71, 71, 71], "marks": [], "rhythm": "3/8: 4 8 + 8 8 8"},
+      {"type": "task", "reason": "length"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "rhythm", "bars": ["3/8: 8 8 8 + 4.", "3/8: 4 8 + 4.", "3/8: 8 4 + 4.", "3/8: 4 8 + 8 8 8", "3/8: 8 16 16 8 + 4.", "3/8: 8 16 16 8 + 4 8", "3/4: 4 8 8 4 + 2."]}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [64, 65, 67, 64, 65, 62, 64, 65, 64, 62, 60], "marks": [], "rhythm": "3/8: 8 16 16 8 + 4 8 | 8 16 16 8 + 4."},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "rhythm", "bars": ["3/8: 8 8 8 + 4.", "3/8: 4 8 + 4.", "3/8: 8 4 + 4.", "3/8: 4 8 + 8 8 8", "3/8: 8 16 16 8 + 4.", "3/8: 8 16 16 8 + 4 8", "3/4: 4 8 8 4 + 2."]}, "count": 5}
+    ] }
+  ]
+}

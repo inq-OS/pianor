@@ -31,6 +31,8 @@ import clefChanges from '../../content/lessons/clef-changes.json';
 import commonProgressions from '../../content/lessons/common-progressions.json';
 import compoundIntervals from '../../content/lessons/compound-intervals.json';
 import compoundMeter from '../../content/lessons/compound-meter.json';
+import sixteenthNotes from '../../content/lessons/sixteenth-notes.json';
+import threeEightTime from '../../content/lessons/three-eight-time.json';
 import consonanceAndDissonance from '../../content/lessons/consonance-and-dissonance.json';
 import courtesyAccidentals from '../../content/lessons/courtesy-accidentals.json';
 import crescendoAndDiminuendo from '../../content/lessons/crescendo-and-diminuendo.json';
@@ -190,8 +192,8 @@ export const LESSON_CATALOG = loadCatalog(catalogJson);
 const WRITTEN = [
   blackKeys, whiteKeys, stepsAndSkips, sequences, linesAndSpaces, trebleStaff, pulse, noteValues, octaves,
   bassStaff, landmarks, grandStaff, fingerNumbers, handPositions, timeSignatures, eighthNotes, rests, legato, dynamics, halfStep, sharpsAndFlats, wholeStep, handsTogether, findingAHeardNote,
-  majorScale, thumbUnder, dottedNotes, doubleDottedNotes, staccato, accent, fermata, tenuto, marcatoStaccatissimoPortato, crescendoAndDiminuendo, suddenAccents, tempoWords, changingTempo, metronomeMark, repeatSigns, firstAndSecondEndings, motifAndPhrase, phraseMarks, pickUpBars, ties, slurOrTie, syncopation, ledgerLines, fiveCs, signInTheBar, intervalNumbers, compoundIntervals, barRepeats, withAClick, binaryForm, ternaryForm, verseAndChorus, twoHeardNotes, playingBackAMelody, playingATuneByEar, playingFromMemory, playingBackARhythm, learningAPieceBarByBar, aHardSpotSlowly, twelveMajorScales, transposing, scaleFingerings, sharpSignatures,
-  flatSignatures, courtesyAccidentals, cutTime, daCapoAlFine, dalSegnoAlCoda, clefChanges, octaveSigns, glissando, thirds, perfectIntervals, turnOver, triads, diminishedAugmented,
+  majorScale, thumbUnder, dottedNotes, sixteenthNotes, doubleDottedNotes, staccato, accent, fermata, tenuto, marcatoStaccatissimoPortato, crescendoAndDiminuendo, suddenAccents, tempoWords, changingTempo, metronomeMark, repeatSigns, firstAndSecondEndings, motifAndPhrase, phraseMarks, pickUpBars, ties, slurOrTie, syncopation, ledgerLines, fiveCs, signInTheBar, intervalNumbers, compoundIntervals, barRepeats, withAClick, binaryForm, ternaryForm, verseAndChorus, twoHeardNotes, playingBackAMelody, playingATuneByEar, playingFromMemory, playingBackARhythm, learningAPieceBarByBar, aHardSpotSlowly, twelveMajorScales, transposing, scaleFingerings, sharpSignatures,
+  flatSignatures, courtesyAccidentals, cutTime, threeEightTime, daCapoAlFine, dalSegnoAlCoda, clefChanges, octaveSigns, glissando, thirds, perfectIntervals, turnOver, triads, diminishedAugmented,
   inversions, figuredBass, voicingAChord, chordsOnTheStaff, brokenChords, arpeggiatedChords, arpeggioFingerings, slashChords, accompanimentPatterns, dances, suspendedChords, enharmonicNames, chromaticScale, graceNotes, appoggiatura, mordents, trills, turns, triplets, swingFeel, twoAgainstThree, compoundMeter, relativeMinor, naturalMinor, parallelMinor, harmonicMinor, melodicMinor,
   scaleDegrees, questionAndAnswer, fiveFingerPatterns, thirtySecondNotes, simile, characterWords, handSigns, twoVoices, rondo, themeAndVariations, sonataForm, intervalsByEar, majorOrMinorByEar, sightReading, circleOfFifths, keyChanges, chordsOneFourFive, harmonizingAMelody, chordsOfAKey, cadences, commonProgressions, twelveBarBlues, oddMeters, sustainPedal, unaCorda, meterChanges, chordsByEar, cadencesByEar, dominantSeventh, seventhGoes, secondaryDominants, borrowedChords, neapolitanAndAugmentedSixth, majorSeventh, minorSeventh, chordSymbols, voiceLeading, halfDiminishedSeventh, diminishedSeventh, tritone, consonanceAndDissonance, otherTuplets,
   nonChordTones, sixthAdd9Chords, ninthChords, pentatonicScales, bluesScale, modes, wholeToneScale, doubleSharpsAndFlats, leadSheet,

@@ -69,6 +69,14 @@ describe('the topics of a piece\'s bars (core_14 rule 2)', () => {
     expect(pieceBarTopics(chart, table)[3]).toEqual(expect.arrayContaining(['B10', 'C20', 'H13']));
   });
 
+  it('core_14.AC3 counts sixteenths and 3/8 time for the lessons on them', () => {
+    const run = Array.from({ length: 6 }, (_, i) => ({ tick: (i * Q) / 4, dur: Q / 4, midi: 60 + i }));
+    const [inThree] = pieceBarTopics(chartWith(run, { meterMap: [{ tick: 0, num: 3, den: 8 }] }), table);
+    expect(inThree).toEqual(expect.arrayContaining(['C21', 'C22']));
+    const [plain] = pieceBarTopics(chartWith(quarters([60, 62, 64, 65])), table);
+    for (const topic of ['C21', 'C22'] as const) expect(plain, topic).not.toContain(topic);
+  });
+
   it('core_14.AC3 leaves what has to be named to the lessons: a minor key or a triad struck gives no topic of its own', () => {
     const a = [57, 60, 64].map((midi) => ({ tick: 0, dur: BAR, midi }));
     const got = new Set(pieceBarTopics(chartWith(a, { keyMap: [{ tick: 0, fifths: 0, mode: 'minor' }] }), table).flat());
