@@ -13,6 +13,8 @@ import { SPAN_DECORATION } from '../chart/directions.ts';
 import { marksWritten } from './marks.ts';
 import { octavesOf } from './octaves.ts';
 import { wedgesOf } from './wedges.ts';
+import { clefsWritten } from './clefs.ts';
+import { HAND_CLEF } from './handClefs.ts';
 import { slursOf } from './slurRules.ts';
 import { abcPitch } from '../chart/pitch.ts';
 import { OWN_PIECE_LICENSE } from '../chart/schema.ts';
@@ -51,6 +53,8 @@ function voice(piece: EditorPiece, hand: EditorHand): string {
     ...wedgesOf(piece).map((w) => ({ ...w, ...SPAN_DECORATION[w.kind] })),
   ].filter((o) => o.hand === hand);
   const lineAt = (end: 'from' | 'to', bar: number, start: number) => lines.filter((o) => o[end].bar === bar && o[end].start === start).map((o) => (end === 'from' ? o.open : o.close)).join('');
+  // a clef inside the music stands before its note or rest and all its signs (core_09.AC114)
+  const clefs = new Map(clefsWritten(piece).filter((c) => c.hand === hand && c.tick > 0).map((c) => [`${c.bar}:${c.start}`, `[K:clef=${c.clef}]`]));
   for (let b = 0; b < piece.bars; b++) {
     const inBar = piece.notes.filter((n) => n.hand === hand && n.bar === b);
     // the accidentals of this bar, by pitch: a written one holds until the bar line
@@ -96,7 +100,7 @@ function voice(piece: EditorPiece, hand: EditorHand): string {
       ...chords,
       ...rests.filter((r) => r.bar === b).map((r) => ({ start: r.start, text: r.length === 'bar' ? 'Z' : `z${ABC_LENGTH[r.length]}` })),
     ].sort((x, y) => x.start - y.start);
-    bars.push(events.map((e) => e.text).join(' '));
+    bars.push(events.map((e) => `${clefs.get(`${b}:${e.start}`) ?? ''}${e.text}`).join(' '));
   }
   // bar lines with the repeat signs (core_09.AC20)
   const repeats = repeatsOf(piece);
@@ -110,7 +114,8 @@ function voice(piece: EditorPiece, hand: EditorHand): string {
 export function toAbc(piece: EditorPiece, tempo = bpmOf(piece)): string {
   const hands = handsOf(piece);
   const lines = ['X:1', `T:${cleanTitle(piece.title)}`, `M:${piece.beats}/${meterOf(piece).den}`, 'L:1/8', `Q:1/4=${tempo}`, `K:${abcKey(piece.fifths, piece.mode)}`];
-  for (const hand of hands) lines.push(`V:${hand} clef=${hand === 'RH' ? 'treble' : 'bass'}`);
+  const first = clefsWritten(piece).filter((c) => c.tick === 0);
+  for (const hand of hands) lines.push(`V:${hand} clef=${first.find((c) => c.hand === hand)?.clef ?? HAND_CLEF[hand]}`);
   for (const hand of hands) lines.push(`V:${hand}`, voice(piece, hand));
   return `${lines.join('\n')}\n`;
 }

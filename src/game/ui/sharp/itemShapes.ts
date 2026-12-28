@@ -4,7 +4,8 @@ import type { Dynamic } from '../../../core/chart/dynamics';
 import { ITEM_INK, ITEM_SIGNS, ITEM_SIZE, itemPicture, signOnly, type ItemSign } from '../pixel/itemArt';
 import type { LengthId } from '../pixel/lengthArt';
 import { C } from '../pixel/palette';
-import { ACCIDENTAL_STROKES, QUARTER_REST_STROKE, smoothPath, type Pt } from '../staff/glyphs';
+import type { Clef } from '../../../core/chart/pitch';
+import { ACCIDENTAL_STROKES, BASS_CLEF_BALL, BASS_CLEF_DOTS, BASS_CLEF_STROKE, QUARTER_REST_STROKE, TREBLE_CLEF_STROKE, smoothPath, type Pt } from '../staff/glyphs';
 import { ellipse, line, loop, partsBounds, pt, rect, scaleParts, text, type SharpIcon, type SharpPart } from './shapes';
 
 /**
@@ -121,10 +122,19 @@ function articulation(kind: Articulation): Parts {
   }
 }
 
+/** The staff's own clefs. */
+function clef(kind: Clef): Parts {
+  const at = (S: number, dx: number, dy: number) => (p: Pt) => pt(28 + (p.x - dx) * S, 20 + (p.y - dy) * S);
+  if (kind === 'treble') return [line(TREBLE_CLEF_STROKE.map(at(4.6, 1.35, 3.55)), 2.6, INK)];
+  const place = at(9, 1.55, 1.75), ball = place(BASS_CLEF_BALL);
+  return [line(BASS_CLEF_STROKE.map(place), 3.6, INK), ellipse(ball.x, ball.y, BASS_CLEF_BALL.r * 9, BASS_CLEF_BALL.r * 9, { fill: INK }), ...BASS_CLEF_DOTS.map(place).map((p) => ellipse(p.x, p.y, 2, 2, { fill: INK }))];
+}
+
 function sign(name: ItemSign): Parts {
   if (name.startsWith('note.')) return note(name.slice(5) as LengthId);
   if (name.startsWith('rest.')) return rest(name.slice(5) as LengthId);
   if (name.startsWith('dynamic.')) return dynamic(name.slice(8) as Dynamic);
+  if (name.startsWith('clef.')) return clef(name.slice(5) as Clef);
   if (name.startsWith('wedge.')) return [wedge(name.slice(6) as Hairpin, 8, 48, 20, 16)];
   if (name.startsWith('mark.')) return [head(28, 30, 7.2, 5), ...articulation(name.slice(5) as Articulation)];
   // an accent and a dot at the accidental's side
