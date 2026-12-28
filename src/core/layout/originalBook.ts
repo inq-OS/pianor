@@ -16,13 +16,13 @@ const HEAD = 13;
 /** Along a row from its outer left: the sign of a remark, the number's column up to `number`, the staff, the dots' press at the end. */
 const ROW = { number: 23, staff: 27, dots: 15, gap: 1 } as const;
 /** The most a chapter's row takes on the title page. */
-const CHAPTER_ROW = 12;
+const CHAPTER_ROW = 17;
 
 /** One number's row on a page. */
 export interface NumberRow {
   /** The whole row, but the dots' press: what opens the number. */
   readonly open: Rect;
-  /** The sign of the book's remark, a press of its own. */
+  /** The press of the book's remark, the row's whole height; its sign stands at the top. */
   readonly remark: Rect;
   /** Where the number's figures end, and its rows' top. */
   readonly number: { readonly right: number; readonly y: number };
@@ -49,7 +49,7 @@ export function numberPages(book: Rect): { left: NumberPage; right: NumberPage }
         const y = first + i * step, h = step - ROW.gap, end = x + w;
         const dots = { x: end - ROW.dots, y, w: ROW.dots, h };
         return {
-          remark: { x: x - 1, y, w: 10, h: 12 },
+          remark: { x: x - 1, y, w: 10, h },
           open: { x: x + 9, y, w: dots.x - x - 9, h },
           number: { right: x + ROW.number, y: y + 4 },
           medal: { x: x + ROW.number - 4, y: y + 20 },

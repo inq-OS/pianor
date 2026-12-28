@@ -41,7 +41,10 @@ test('ft_1_59.AC9 ft_1_59.AC11 the stack in the room opens the book, a chapter i
   await expect.poll(async () => (await book(page)).open).toBe(1);
   expect((await book(page)).numbers).toContain(1);
 
-  await press(page, 'Number 1');
+  // Up and Down show the focus ring on the page's presses, Enter presses what it stands on
+  await page.keyboard.press('ArrowDown');
+  await page.evaluate(() => { const s = window.__game.scene.getScene('originalBook') as unknown as Book & { focusOn(b: unknown): void }; s.focusOn(s.numberButtons.get(1)); });
+  await page.keyboard.press('Enter');
   await waitForScene(page, 'practice');
   expect(await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { startData: object }).startData)).toMatchObject({ chartId: NUMBER_1, learn: true });
   await expect(async () => {
@@ -74,6 +77,10 @@ test('ft_1_59.AC12 a number\'s dots put it into a workset and its asterisk says 
   });
   await page.mouse.click(three.x, three.y);
   await expect.poll(() => page.evaluate(() => [...(window.__game.registry.get('context') as { profiles: { worksetIds(n: number): string[] } }).profiles.worksetIds(3)])).toEqual([NUMBER_1]);
+  // the computer keys walk the choices alone: Left from the first shown one stays among them
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowLeft');
+  expect(await page.evaluate(() => { const s = window.__game.scene.getScene('originalBook') as unknown as { focusedButton: unknown; slipButtons: unknown[] }; return s.slipButtons.includes(s.focusedButton); })).toBe(true);
   // Esc closes the choices and stays in the book
   await page.keyboard.press('Escape');
   await expect.poll(async () => (await book(page)).slip).toBe(0);
@@ -100,6 +107,11 @@ test('ft_1_59.AC10 the book opens at the next number once some are learned', asy
   expect(now.learned).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
   expect(now.next).toBe(10);
   expect(now.numbers).toContain(10);
+  // from another page Enter turns to the next number first, and opens it from there
+  await page.keyboard.press('Home');
+  await expect.poll(async () => (await book(page)).open).toBe(0);
+  await page.keyboard.press('Enter');
+  await expect.poll(async () => (await book(page)).open).toBe(now.open);
   await page.keyboard.press('Enter');
   await waitForScene(page, 'practice');
   expect(await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { startData: { chartId: string } }).startData.chartId)).toBe('czerny-op599-10');

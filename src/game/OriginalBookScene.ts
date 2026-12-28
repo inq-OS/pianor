@@ -21,7 +21,7 @@ import { startScene } from './scenes';
 import { INKS } from './ui/lettering/lettering';
 import { createBitmap } from './ui/pixel/bitmap';
 import { CAP_HEIGHT } from './ui/pixel/font';
-import { C } from './ui/pixel/palette';
+import { C, PALETTE } from './ui/pixel/palette';
 import type { PixelButton } from './ui/pixel/PixelObjects';
 import { PixelScene } from './ui/pixel/PixelScene';
 import type { SceneText } from './ui/pixel/SharpText';
@@ -64,11 +64,12 @@ function firstBars(chart: Chart, size: { width: number; height: number }, limits
  * An old teaching book, open (ft_1_59 rules 1, 9 and 10), from the stack by the room's door: first its title page with the
  * chapters, then its numbers in print order, each by its first bars, with its medal, the next one in red with ▶ by the spine.
  * A press on a number opens it, to be learned until it is; its three dots open the worksets and how it was played. Nothing is
- * locked; a number the game has not yet stands pale. Left and Right turn the page, Enter opens the next number, Esc leaves.
+ * locked; a number the game has not yet stands pale. Left and Right turn the page, Enter goes to the next number, Up and Down walk the presses, Esc leaves.
  */
 export class OriginalBookScene extends PixelScene {
   /** A screen of the application layer (d338): its words, signs and staves sharp on the painted book. */
   protected override sharpText = true;
+  protected override keyboardNavigation = true;
   protected override pianoNavigation = true;
   protected override pianoByLine = true;
   private book: OriginalBook = ORIGINAL_BOOKS[0]!;
@@ -107,7 +108,6 @@ export class OriginalBookScene extends PixelScene {
   }
 
   override create(): void {
-    this.onWindowKey((event) => this.key(event));
     watchKeyBash(this, contextOf(this).keyboard, () => this.leave());
     this.input.on('wheel', (p: Phaser.Input.Pointer, _over: unknown, _dx: number, dy: number) => {
       if (dy !== 0 && !this.menuOpen && !this.pointerOnInventory(p)) this.turnTo(this.open + (dy > 0 ? 1 : -1));
@@ -181,9 +181,9 @@ export class OriginalBookScene extends PixelScene {
     chapters.forEach((chapter, i) => {
       const row = at.chapters[i]!, here = next !== null && next >= chapter.from && next <= chapter.to;
       const some = [...held.keys()].some((n) => n >= chapter.from && n <= chapter.to);
-      const y = row.y + Math.floor((row.h - CAP_HEIGHT) / 2), colour = here ? C.gold : some ? C.white : C.umberLight;
+      const y = row.y + Math.floor((row.h - CAP_HEIGHT) / 2), colour = here ? C.gold : some ? C.white : C.umber;
       const name = t(chapterKey(this.book.id, chapter.id) as StringKey), range = `${chapter.from}-${chapter.to}`;
-      const numbers = this.line(0, y, range, row.w, here ? C.gold : some ? C.umberDark : C.umberLight, SCALE.chapter);
+      const numbers = this.line(0, y, range, row.w, here ? C.gold : some ? C.umberDark : C.umber, SCALE.chapter);
       numbers.setX(row.x + row.w - numbers.width * numbers.scaleX - 1);
       const text = this.line(row.x + 6, y, name, numbers.x - row.x - 9, colour, SCALE.chapter);
       const sign = here ? this.label(row.x, y, MARK.late, C.gold) : null;
@@ -219,7 +219,7 @@ export class OriginalBookScene extends PixelScene {
 
   private row(number: number, row: NumberRow): void {
     const piece = this.standing.held.get(number), next = number === this.standing.next;
-    const figures = this.label(0, row.number.y, String(number), next ? C.gold : piece ? C.white : C.umberLight);
+    const figures = this.label(0, row.number.y, String(number), next ? C.gold : piece ? C.white : C.umber);
     figures.setScale(SCALE.number).setX(row.number.right - figures.width * SCALE.number);
     const remark = this.book.remarks.find((r) => r.number === number);
     const button = this.button({
@@ -236,7 +236,8 @@ export class OriginalBookScene extends PixelScene {
     if (remark) {
       // the book's remark behind an asterisk, as in the print: a press, or the pointer on it, says its one line
       const said = t(remarkKey(this.book.id, remark.id) as StringKey);
-      const sign: PixelButton = this.button({ ...rectCentre(row.remark), width: row.remark.w, height: row.remark.h, label: '*', tooltip: said, look: 'ink', keepCase: true, onClick: () => sign.sayName() });
+      const sign: PixelButton = this.button({ ...rectCentre(row.remark), width: row.remark.w, height: row.remark.h, label: said, tooltip: said, look: 'ink', ownLabel: true, keepCase: true, picture: createBitmap(row.remark.w, row.remark.h), onClick: () => sign.sayName() });
+      sign.attach(this.label(row.remark.x + 3, row.number.y, '*', C.white).setScale(SCALE.number));
       this.remarkButtons.set(number, sign);
     }
     const { profiles, flags } = contextOf(this);
@@ -267,6 +268,9 @@ export class OriginalBookScene extends PixelScene {
     const close = this.add.rectangle(0, 0, this.px.width, this.px.height, 0x000000, 0).setOrigin(0, 0).setInteractive();
     close.on('pointerup', () => this.back());
     layer.add(close);
+    // the number they belong to, framed, as the slip may lie over its neighbour
+    const row = this.numberButtons.get(this.slipOf!)!.rect;
+    layer.add(this.add.rectangle(row.x, row.y, row.width, row.height).setOrigin(0, 0).setStrokeStyle(0.5, PALETTE[C.gold]!));
     const slip = drawChoicesSlip({
       scene: this, root: layer, width: this.px.width, outer: { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }, size: INFO_SIZE,
       tools: [{ label: t('info.button'), look: { tooltip: t('menu.details'), keepCase: true }, onClick: () => startScene(this, 'results', { chartId: id, tab: 'info', fromSong: this.comeBack(this.slipOf!) }) }],
@@ -284,20 +288,27 @@ export class OriginalBookScene extends PixelScene {
     return text.setScale(size).setY(y + ((1 - size) * CAP_HEIGHT) / 2);
   }
 
-  private key(event: KeyboardEvent): void {
-    if (this.menuOpen) return;
-    if (event.key === 'Escape') this.back();
-    else if (this.slipOf !== null) return;
-    else if (event.key === 'ArrowLeft' || event.key === 'PageUp') this.turnTo(this.open - 1);
-    else if (event.key === 'ArrowRight' || event.key === 'PageDown') this.turnTo(this.open + 1);
+  /** The keys the book takes before the focus ring: with no ring shown Left and Right turn the page and Enter goes to the next number; Up and Down show the ring. */
+  protected override screenKey(event: KeyboardEvent): boolean {
+    if (this.slipOf !== null) return false;
+    if (event.key === 'PageUp') this.turnTo(this.open - 1);
+    else if (event.key === 'PageDown') this.turnTo(this.open + 1);
     else if (event.key === 'Home') this.turnTo(0);
-    else if (event.key === 'Enter') {
-      const { next, held } = this.standing;
-      const piece = next === null ? undefined : held.get(next);
-      if (piece) this.openNumber(next!, piece);
-    } else return;
-    event.preventDefault();
-    event.stopPropagation();
+    else if (this.focusedButton) return false;
+    else if (event.key === 'ArrowLeft') this.turnTo(this.open - 1);
+    else if (event.key === 'ArrowRight') this.turnTo(this.open + 1);
+    else if (event.key === 'Enter' && !event.repeat) this.toNext();
+    else return false;
+    return true;
+  }
+
+  /** To the page of the next number; from there, the number itself. */
+  private toNext(): void {
+    const { next, held } = this.standing;
+    if (next === null) return;
+    const page = spreadOf(this.book, next), piece = held.get(next);
+    if (page !== this.open) this.turnTo(page);
+    else if (piece) this.openNumber(next, piece);
   }
 
   private turnTo(page: number): void {
@@ -306,6 +317,7 @@ export class OriginalBookScene extends PixelScene {
     this.open = to;
     this.slipOf = null;
     this.notHere = null;
+    this.hideFocus();
     this.redraw();
   }
 
