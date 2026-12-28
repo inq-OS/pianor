@@ -3,7 +3,7 @@ import type { PhraseSource } from '../../src/core/autoplay';
 import { compilePiece } from '../../src/core/piece/compile';
 import { shippedLadders } from '../../tests/helpers/ladders';
 import { pieceChart } from './labelledSet';
-import { ladderExample } from './ladderExamples';
+import { ladderExample } from '../../src/core/concepts';
 import { offerTrial, placingStudents, placingTrial, renderOfferTrial, renderPlacingTrial } from './placingTrial';
 
 const ladders = shippedLadders('reading', 'values', 'intervals');

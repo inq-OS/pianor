@@ -1,8 +1,7 @@
 // Covers core_22.AC11.
 import { describe, expect, it } from 'vitest';
-import { parseLadder } from '../../src/core/concepts';
+import { ladderExample, parseLadder, quarterBars } from '../../src/core/concepts';
 import { ABCJS_SRI, ABCJS_URL } from '../board/board';
-import { ladderExample, quarterBars } from './ladderExamples';
 import { renderLadderSheet, sheetData } from './ladderSheet';
 
 const ladder = parseLadder({

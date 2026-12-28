@@ -254,9 +254,9 @@ export const TOOL_ICONS = nameIcons('tool', {
   pieces: art(['wwwwwwwww', 'w.......w', 'wwwwwwwww', '.........', 'wwwwwwwww', 'w.......w', 'wwwwwwwww', '.........', 'wwwwwwwww']),
   /** The piece book's song bookmark (ft_1_36 rule 13): a bookmark with a note on it; the painter's picture replaces it. */
   songs: art(['wwwwwwwww', 'w....ww.w', 'w....w.ww', 'w....w..w', 'w..www..w', 'w.wwww..w', 'w..ww...w', 'w.......w', 'w..w.w..w', 'ww.....ww']),
-  /** A song page's fold triangle (ft_1_36 rule 10): pointing right while its rows are folded away, down while they show. */
-  folded: art(['w....', 'ww...', 'www..', 'wwww.', 'www..', 'ww...', 'w....']),
-  unfolded: art(['wwwwwww', '.wwwww.', '..www..', '...w...']),
+  /** A song page's fold sign (ft_1_36 rule 10), an open angle so it is not taken for play: pointing right while its rows are folded away, down while they show. */
+  folded: art(['ww...', '.ww..', '..ww.', '...ww', '..ww.', '.ww..', 'ww...']),
+  unfolded: art(['ww...ww', '.ww.ww.', '..www..', '...w...']),
   /** Two white piano keys with their black one, and a lightbulb beside: the key light off and on (ft_Y_06). */
   keyLight: fromAscii(['wwkkkww..www.', 'wwkkkww.w...w', 'wwkkkww.w...w', 'wwkkkww.w...w', 'wwkkkww..www.', 'wwkkkww......', 'www.www..www.', 'www.www...w..', 'www.www......', 'www.www......'], LEGEND),
   keyLightOn: fromAscii(['wwkkkww..ggg.', 'wwkkkww.ggggg', 'wwkkkww.ggggg', 'wwkkkww.ggggg', 'wwkkkww..ggg.', 'wwkkkww......', 'www.www..www.', 'www.www...w..', 'www.www......', 'www.www......'], LEGEND),

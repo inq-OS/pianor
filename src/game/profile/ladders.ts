@@ -22,3 +22,5 @@ export const VALUES_LADDER = parseLadder(valuesJson);
 export const INTERVALS_LADDER = parseLadder(intervalsJson);
 /** The hands ladder (core_22 rule 18): the workbench asks it; a player has no level on it yet. */
 export const HANDS_LADDER = parseLadder(handsJson);
+/** The ladders a student level is kept on, raised by the practice record (core_22.AC14). */
+export const LEVEL_LADDERS: readonly Ladder[] = [...READING_LADDERS, VALUES_LADDER, INTERVALS_LADDER, EAR_LADDER, HANDS_LADDER];
