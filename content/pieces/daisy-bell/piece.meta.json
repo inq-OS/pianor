@@ -1,0 +1,61 @@
+{
+  "id": "daisy-bell",
+  "title": "Daisy Bell",
+  "titles": {
+    "et": "Daisy Bell"
+  },
+  "composer": "Harry Dacre",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Gliding",
+      "bars": [
+        1,
+        8
+      ]
+    },
+    {
+      "name": "Gliding on",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "Pedalling",
+      "bars": [
+        17,
+        24
+      ]
+    },
+    {
+      "name": "Two on a bicycle",
+      "bars": [
+        25,
+        32
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "c-major",
+    "three-beats",
+    "ties",
+    "chords",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Harry Dacre (1857-1922), Daisy Bell (1892), the refrain, public domain; the notes from the Nottingham Music Database, the notes before the first bar left out, bars 8 and 24 filled as they are sung, and the last word but one (\"for\") on the low note, as it is usually sung; the key, the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

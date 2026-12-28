@@ -1,0 +1,18 @@
+X:381
+T:Hey Diddle Diddle
+M:6/8
+L:1/8
+Q:3/8=60
+K:F
+% The cat, the fiddle and a cow that jumps over the moon: the tune jumps from hand to hand.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!mf!!3!AAA A!4!B!5!c | !2!GGG G!1!F!2!G | !3!A2A A!4!B!5!c | !1!G3- G z !2!A |
+!3!BBB B!4!c!5!d | !4!c2!2!A !1!F!2!G!3!A | !1!C2C C!2!D!3!E | !4!F3- F z2 |
+!p![!1!A!3!c]2z [Ac]2z | [!1!G!3!B]2z [GB]2z | [!1!A!3!c]2z [Ac]2z | [!1!G!3!B]3 z3 |
+[!1!B!3!d]2z [Bd]2z | [!1!A!3!c]2z [Ac]2z | [!1!G!3!B]2z [GB]2z | [!2!A!4!c]3 z3 |]
+V:LH
+!5!F,3 !1!C3 | !4!G,3 !1!C3 | !5!F,3 !1!C3 | !5!E,3- E, z2 | !5!F,3 !2!B,3 | !3!F,3 !5!D,3 | !1!G,3 !5!C,3 | !2!F,3- F, z2 |
+!f!!3!A,A,A, A,!2!B,!1!C | !4!G,G,G, G,!5!F,!4!G, | !3!A,2A, A,!2!B,!1!C | !5!G,3- G, z !4!A, |
+!3!B,B,B, B,!2!C!1!D | !2!C2!3!A, !4!F,!2!G,!1!A, | !5!C,2C, C,!4!D,!3!E, | !2!F,3- F, z2 |]
