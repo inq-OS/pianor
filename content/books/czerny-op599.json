@@ -18,20 +18,20 @@
     { "id": "grace", "from": 81 }
   ],
   "remarks": [
-    { "number": 1, "id": "allEighteen" },
+    { "number": 1, "id": "allEighteen", "moves": [1, -1], "sameFingers": true, "to": 18 },
     { "number": 13, "id": "hold" },
     { "number": 15, "id": "hold" },
-    { "number": 58, "id": "higher" },
-    { "number": 59, "id": "lower" },
-    { "number": 60, "id": "fSharpBar7" },
-    { "number": 62, "id": "gFlat" },
-    { "number": 65, "id": "dFlat" },
-    { "number": 67, "id": "lower" },
-    { "number": 68, "id": "both" },
-    { "number": 71, "id": "fSharp" },
+    { "number": 58, "id": "higher", "moves": [1], "sameFingers": true },
+    { "number": 59, "id": "lower", "moves": [-1] },
+    { "number": 60, "id": "fSharpBar7", "moves": [1] },
+    { "number": 62, "id": "gFlat", "moves": [-1] },
+    { "number": 65, "id": "dFlat", "moves": [-1] },
+    { "number": 67, "id": "lower", "moves": [-1] },
+    { "number": 68, "id": "both", "moves": [1, -1] },
+    { "number": 71, "id": "fSharp", "moves": [1] },
     { "number": 77, "id": "hold" },
-    { "number": 84, "id": "both" },
-    { "number": 87, "id": "fSharpSame" },
-    { "number": 98, "id": "both" }
+    { "number": 84, "id": "both", "moves": [1, -1] },
+    { "number": 87, "id": "fSharpSame", "moves": [1], "sameFingers": true },
+    { "number": 98, "id": "both", "moves": [1, -1] }
   ]
 }

@@ -188,7 +188,7 @@ export class ColourRowScene extends PixelScene {
         this.startTune();
         return;
       }
-      const pieces = tunePieces(contextOf(this).pieces.list()).filter((p) => p.status === 'approved');
+      const pieces = tunePieces(contextOf(this).pieces.all()).filter((p) => p.status === 'approved');
       this.tunes = mixForHand(rowTunesFor(pieces.map((p) => ({ level: p.level, chart: p.chart })), rowColoursOf(this.young)), this.hand);
       this.startTune();
     });

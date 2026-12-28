@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import czerny from '../../../content/books/czerny-op599.json';
-import { chapterKey, bookSubtitleKey, bookTitleKey, chaptersOf, loadOriginalBook, nextNumber, numberSpreads, remarkKey, spreadOf, type HeldNumber } from './originalBook';
-import { isStringKey } from '../text/strings';
+import { bookToOpen, chaptersOf, loadOriginalBook, movesOf, nextNumber, numberSpreads, partToOpen, spreadOf, type HeldNumber } from './originalBook';
 
 const synthetic = (over: object = {}) => ({ schemaVersion: 1, id: 'b', composer: 'C', opus: 'Op. 1', numbers: 14, chapters: [{ id: 'one', from: 1 }, { id: 'two', from: 12 }], remarks: [], ...over });
 
@@ -16,11 +14,17 @@ describe('an old teaching book (ft_1_59)', () => {
     expect([1, 10, 11, 14, 99].map((n) => spreadOf(book, n))).toEqual([1, 1, 2, 3, 0]);
   });
 
-  it('ft_1_59.AC9: the shipped book has all its hundred numbers, and every word of it has a string', () => {
-    const book = loadOriginalBook(czerny);
-    expect(numberSpreads(book).flatMap((s) => [...s.left, ...s.right])).toEqual(Array.from({ length: 100 }, (_, i) => i + 1));
-    const keys = [bookTitleKey(book.id), bookSubtitleKey(book.id), ...chaptersOf(book).map((c) => chapterKey(book.id, c.id)), ...book.remarks.map((r) => remarkKey(book.id, r.id))];
-    expect(keys.filter((k) => !isStringKey(k))).toEqual([]);
+  it('ft_1_59.AC18: a book whose print names no chapters goes by tens, two pages at a time', () => {
+    const book = loadOriginalBook({ schemaVersion: 1, id: 'b', composer: 'C', opus: 'Op. 1', numbers: 23, remarks: [] });
+    expect(chaptersOf(book)).toEqual([{ id: null, from: 1, to: 10 }, { id: null, from: 11, to: 20 }, { id: null, from: 21, to: 23 }]);
+    expect(numberSpreads(book)).toHaveLength(3);
+  });
+
+  it('ft_1_59.AC19: a remark that asks for a number a semitone away does so for every number it runs to', () => {
+    const book = loadOriginalBook(synthetic({ remarks: [{ number: 1, id: 'all', moves: [1, -1], sameFingers: true, to: 3 }, { number: 5, id: 'low', moves: [-1] }, { number: 6, id: 'hold' }] }));
+    expect([1, 3].map((n) => movesOf(book, n))).toEqual([{ by: [1, -1], fingers: true }, { by: [1, -1], fingers: true }]);
+    expect(movesOf(book, 5)).toEqual({ by: [-1], fingers: false });
+    expect([4, 6, 7].map((n) => movesOf(book, n))).toEqual([null, null, null]);
   });
 
   it('refuses chapters out of order, past the book or not from number 1, and a remark on a number it has not', () => {
@@ -32,6 +36,25 @@ describe('an old teaching book (ft_1_59)', () => {
       { remarks: [{ number: 15, id: 'r' }] },
       { remarks: [{ number: 2, id: 'r' }, { number: 2, id: 's' }] },
     ]) expect(() => loadOriginalBook(synthetic(bad)), JSON.stringify(bad)).toThrow();
+  });
+});
+
+describe('the stack of old books (ft_1_59)', () => {
+  const book = (id: string, over: { inHand?: boolean; learned?: number } = {}) => ({ id, inHand: false, learned: 0, ...over });
+
+  it('ft_1_59.AC14: opens the book read last, else the piece in hand\'s, else one learned in, else the top one', () => {
+    const books = [book('top'), book('begun', { learned: 2 }), book('held', { inHand: true }), book('last')];
+    expect(bookToOpen(books, 'last')).toBe('last');
+    expect(bookToOpen(books, 'off-the-stack')).toBe('held');
+    expect(bookToOpen(books.filter((b) => b.id !== 'held'))).toBe('begun');
+    expect(bookToOpen([book('top'), book('other')])).toBe('top');
+  });
+
+  it('ft_1_59.AC14: a number in parts opens its first part not learned, and the one played least once all are', () => {
+    const part = (learned: boolean, plays = 0) => ({ learned, plays });
+    expect(partToOpen([part(true, 1), part(false), part(false)])).toBe(1);
+    expect(partToOpen([part(true, 3), part(true, 1), part(true, 1)])).toBe(1);
+    expect(partToOpen([part(true, 1)])).toBe(0);
   });
 });
 

@@ -407,7 +407,7 @@ export abstract class CastPage<T extends CastHolder> extends TeacherPage {
   protected pickable(): { id: string; title: string; note?: string }[] {
     const { pieces } = contextOf(this);
     const names = pieceNames(pieces);
-    return pieces.list().map((piece) => ({ id: piece.chart.id, title: names.whole(piece.chart.id) }));
+    return pieces.all().map((piece) => ({ id: piece.chart.id, title: names.whole(piece.chart.id) }));
   }
 
   /** The pieces this build offers, down the left page and on down the right; a click gives the chosen one that piece. */

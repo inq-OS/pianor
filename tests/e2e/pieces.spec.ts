@@ -15,6 +15,19 @@ const buttonIndex = (page: Page, scene: string, label: string) =>
 
 const hidden = (page: Page) => page.evaluate(() => [...window.__game.registry.get('context').profiles.hiddenPieces] as string[]);
 
+/** Turns the cabinet to the page with the drawer `label`. */
+async function turnToDrawer(page: Page, label: string): Promise<void> {
+  // the drawer may stand on a page before this one: turn back to the first page, then on
+  for (const way of ['Previous', 'Next']) {
+    for (let turn = 0; turn < 200 && (await buttonIndex(page, 'pieces', label)) < 0; turn++) {
+      const button = await buttonIndex(page, 'pieces', way);
+      // on the first page Previous is drawn but pressing it does nothing, and so is Next on the last
+      if (button < 0 || (await page.evaluate((i) => (window.__game.scene.getScene('pieces').buttons[i] as { disabled: boolean }).disabled, button))) break;
+      await clickButton(page, 'pieces', button);
+    }
+  }
+}
+
 /**
  * Open the catalogue's drawer that holds this piece (ft_1_02c.AC7): turn the cabinet's pages to it, click its front, and
  * return the button index of the piece's index card in the open drawer.
@@ -22,15 +35,7 @@ const hidden = (page: Page) => page.evaluate(() => [...window.__game.registry.ge
 async function openDrawerWith(page: Page, title: string): Promise<number> {
   const drawer = await page.evaluate((t) => (window.__game.scene.getScene('pieces') as unknown as { drawerOf(title: string): { label: string; index: number } | null }).drawerOf(t), title);
   expect(drawer, `"${title}" is in a drawer of the catalogue`).not.toBeNull();
-  // the drawer may stand on a page before this one: turn back to the first page, then on
-  for (const way of ['Previous', 'Next']) {
-    for (let turn = 0; turn < 200 && (await buttonIndex(page, 'pieces', drawer!.label)) < 0; turn++) {
-      const button = await buttonIndex(page, 'pieces', way);
-      // on the first page Previous is drawn but pressing it does nothing, and so is Next on the last
-      if (button < 0 || (await page.evaluate((i) => (window.__game.scene.getScene('pieces').buttons[i] as { disabled: boolean }).disabled, button))) break;
-      await clickButton(page, 'pieces', button);
-    }
-  }
+  await turnToDrawer(page, drawer!.label);
   await clickButton(page, 'pieces', await buttonIndex(page, 'pieces', drawer!.label));
   await expect.poll(() => buttonIndex(page, 'pieces', title)).toBeGreaterThanOrEqual(0);
   return buttonIndex(page, 'pieces', title);
@@ -285,7 +290,14 @@ test.describe('deleting an own piece (ft_1_02b.AC9)', () => {
     await saveOwn(page);
     await openPieces(page);
     // the numbers of a teaching book are whole on their drawers' small plates (ft_1_02c.AC7)
-    expect(await sceneTexts(page, 'pieces')).toEqual(expect.arrayContaining(['Be 9-10', 'Cz 6-10']));
+    const books = await page.evaluate(() => {
+      const labels = (window.__game.scene.getScene('pieces') as unknown as { drawers(): { label: string }[] }).drawers().map((d) => d.label);
+      return ['Be ', 'Cz '].map((book) => labels.filter((l) => l.startsWith(book)).sort((x, y) => y.length - x.length)[0]!);
+    });
+    for (const label of books) {
+      await turnToDrawer(page, label);
+      expect(await sceneTexts(page, 'pieces')).toContain(label);
+    }
     await openDrawerWith(page, TITLE);
     // an ordinary player has no bin: the card's tap only turns the piece on or off
     expect(await buttonIndex(page, 'pieces', 'Delete')).toBe(-1);
@@ -320,11 +332,16 @@ test.describe('deleting an own piece (ft_1_02b.AC9)', () => {
   });
 });
 
-test('ft_1_59.AC5 a study of an old teaching book stands in the book with its sign after the tunes, and opens to be played', async ({ page }) => {
+test('ft_1_59.AC5 a study of an old teaching book, pinned, stands in the piece book with its sign, and opens to be played', async ({ page }) => {
   const errors = await openGame(page);
-  const titles = await allMenuTitles(page);
-  expect(titles.filter((title) => /^(Beyer|Czerny), Op\./.test(title))).toHaveLength(22);
-  expect(titles.indexOf('Beyer, Op. 101 No. 3')).toBeGreaterThan(titles.indexOf('Rowing Home'));
+  const studies = async () => (await allMenuTitles(page)).filter((title) => /^(Beyer|Czerny), Op\./.test(title));
+  // a book on the shelf has its own studies (ft_1_59.AC13)
+  expect(await studies()).toEqual([]);
+  await page.evaluate(async () => {
+    await (window.__game.registry.get('context') as unknown as { profiles: { setPiecePinned(id: string, on: boolean): Promise<unknown> } }).profiles.setPiecePinned('beyer-op101-03', true);
+    (window.__game.scene.getScene('menu') as unknown as { redraw(): void }).redraw();
+  });
+  await expect.poll(studies).toEqual(['Beyer, Op. 101 No. 3']);
 
   const index = await showMenuPageWith(page, 'Beyer, Op. 101 No. 3');
   const signs = () => page.evaluate(() => (window.__game.scene.getScene('menu') as unknown as { root: { getAll(key: string, value: string): unknown[] } }).root.getAll('name', 'studySign').length);

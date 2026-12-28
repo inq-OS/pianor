@@ -27,7 +27,7 @@ export interface PlaceReturn {
   readonly book?: number;
 }
 
-/** A number opened in an old teaching book (ft_1_59): its book, open again at the number. */
+/** A number, or a lesson it leads to, opened in an old teaching book (ft_1_59): its book, open again at the number. */
 export interface OriginalBookReturn {
   readonly original: string;
   readonly number: number;

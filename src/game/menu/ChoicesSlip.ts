@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import { WORKSETS, type Workset } from '../../core/progression/worksets';
+import type { Rect } from '../../core/layout/rect';
 import { t } from '../../core/text/strings';
 import { recolor, type Bitmap } from '../ui/pixel/bitmap';
 import { panelBitmap } from '../ui/pixel/frames';
@@ -36,15 +37,16 @@ export interface ChoicesSlipHost {
 
 /**
  * The slip the three dots of a piece open (ft_1_12.AC18, ft_1_59 rule 9), beside them on either page: the piece's own choices,
- * then a ribbon and the worksets 1, 2 and 3 (ft_1_65 rule 4). Returns the buttons, for the screen to own.
+ * then a ribbon and the worksets 1, 2 and 3 (ft_1_65 rule 4). Returns the buttons, for the screen to own, and the slip's box.
  */
-export function drawChoicesSlip(host: ChoicesSlipHost): { tools: PixelButton[]; sets: Map<Workset, PixelButton> } {
+export function drawChoicesSlip(host: ChoicesSlipHost): { tools: PixelButton[]; sets: Map<Workset, PixelButton>; box: Rect } {
   const { scene, root, outer, size } = host;
   const tools = host.tools.length, step = size + 3, inward = outer.x < host.width / 2 ? 1 : -1;
   // the worksets stand apart, a ribbon before them saying what 1, 2 and 3 are
   const ribbon: Bitmap = recolor(TOOL_ICONS.toWorkset, { [C.white]: C.umberDeep }), apart = ribbon.width + 5;
   const span = (tools + WORKSETS.length - 1) * step + apart, near = outer.x + inward * (step + 4), first = inward === 1 ? near : near - span;
-  const slip = new PixelImage(scene, Math.round(first - size / 2 - 3), Math.round(outer.y - size / 2 - 3), panelBitmap(span + size + 6, size + 6, 'bubble')).setName('worksetSlip');
+  const box = { x: Math.round(first - size / 2 - 3), y: Math.round(outer.y - size / 2 - 3), w: span + size + 6, h: size + 6 };
+  const slip = new PixelImage(scene, box.x, box.y, panelBitmap(box.w, box.h, 'bubble')).setName('worksetSlip');
   slip.setInteractive(); // a press between the choices never reaches the card under it
   root.add(slip);
   root.add(namedIcon(scene, Math.round(first + (tools - 1) * step + size / 2 + 4), Math.round(outer.y - ribbon.height / 2), ribbon, root.scaleX).setName('worksetSign'));
@@ -61,5 +63,5 @@ export function drawChoicesSlip(host: ChoicesSlipHost): { tools: PixelButton[]; 
     const inside = host.inside(n);
     return [n, choice(t(inside ? 'menu.outOfWorkset' : 'menu.intoWorkset', { n }), { icon: WORKSET_ICON[n], iconOnly: true, inkFilled: true }, inside, () => host.toggle(n, inside))] as const;
   }));
-  return { tools: own, sets };
+  return { tools: own, sets, box };
 }

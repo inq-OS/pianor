@@ -13,6 +13,7 @@ import { isChordSymbol, isSection, MS_PER_MINUTE, printedBar, printedNumbers, se
 import { backFromAway, followedPercent, playMeasure, type PlayedOnset } from '../core/progression/playXp';
 import { sharePercent } from '../core/text/sharePercent';
 import { pieceTitle } from '../core/text/pieceTitle';
+import { semitoneAway, type SemitoneMove } from '../core/books/semitone';
 import { LEAD_RULES } from '../core/band/following';
 import { DEFAULT_FOLLOW_RULES, type FollowRules } from '../core/judge/timing';
 import { MissedBars, type Hints, type NoteEvent, type JudgeEvent, type NoteJudged, type PieceResult, type PlayState, type WrongNoteJudged } from '../core/judge';
@@ -315,6 +316,15 @@ interface Checkup {
   errand?: string;
 }
 
+/**
+ * The chart with the way it was moved before its title, as the button that moved it shows it; the composer's name, which stands
+ * under the title, leaves it so that the number still fits the bar.
+ */
+function withTitleSign(chart: Chart, by: SemitoneMove): Chart {
+  const { titles } = chart, signed = (title: string): string => `${t(by > 0 ? 'book.higherSign' : 'book.lowerSign')} ${title.replace(/^[^,]+, (?=Op\. )/, '')}`;
+  return { ...chart, title: signed(chart.title), ...(titles?.et ? { titles: { et: signed(titles.et) } } : {}) };
+}
+
 /** What the scene is started with; a restart (a new tempo, a section, the next lap) passes it on with a change. */
 export interface PracticeData {
   chartId?: string;
@@ -402,6 +412,8 @@ export interface PracticeData {
    * bars, so their tempo and ramp are kept with the piece (core_03 rule 12).
    */
   section?: { first: number; last: number; from?: boolean; marked?: boolean };
+  /** A number of an old book a semitone away, as the book asks (ft_1_59 rule 10): `fingers`, its own kept. */
+  moved?: { by: SemitoneMove; fingers: boolean };
   /** Tempo as a percent of the piece's own (default 100). */
   percent?: number;
   /** The metronome click: on by default in Tempo mode, off in Wait mode. */
@@ -803,12 +815,18 @@ export class PracticeScene extends PixelScene {
 
   /** The left hand plays chords the student gave a tune of the band (ft_1_83 rule 7, step 5), not the ones written. */
   private ownLeft = false;
+  /** The piece is played a semitone away (`PracticeData.moved`). */
+  private movedAway = false;
 
   /** The whole piece this start is about: the chart it brings, or the piece it names. */
-  private chartToPlay({ chart, chartId = '', fromSong, learn }: PracticeData): Chart {
+  private chartToPlay({ chart, chartId = '', fromSong, learn, moved }: PracticeData): Chart {
     const found = chart ?? this.pieceToPlay(chartId)?.chart, band = bandOf(fromSong);
     if (!found) throw new Error(`Unknown piece: ${chartId}`);
     this.ownLeft = false;
+    // Learn teaches the piece where it is written
+    const away = moved && !learn ? semitoneAway(found, moved.by, moved.fingers) : null;
+    this.movedAway = away !== null;
+    if (away) return withTitleSign(away, moved!.by);
     if (band?.chords && playsBoth(band.bandTune, found.id)) {
       // Learn teaches the piece as it is written, and the band goes by the written chords with it
       if (learn) this.startData.fromSong = withoutChords(band);
@@ -940,7 +958,7 @@ export class PracticeScene extends PixelScene {
 
   /** The mistake markers over the bars shown (ft_1_32.AC5); none in a draft preview, which has no practice log. */
   private markersShown(section: { first: number } | undefined): ReadonlyMap<number, number> {
-    return this.preview || this.madeLeft ? new Map() : markersFor(contextOf(this).profiles, this.fullChart.id, this.chart, section?.first ?? 0);
+    return this.preview || this.notAsWritten ? new Map() : markersFor(contextOf(this).profiles, this.fullChart.id, this.chart, section?.first ?? 0);
   }
 
   /** The piece a start names; a superuser also plays a draft from the book's Drafts bookmark before approving it (ft_0_11 rule 5). */
@@ -1074,9 +1092,9 @@ export class PracticeScene extends PixelScene {
     return this.startData.turns !== undefined && handsOf(this.chart).includes('LH');
   }
 
-  /** The left hand is made for this play or by the student: its bars say nothing about the piece. */
-  private get madeLeft(): boolean {
-    return this.playsPartner || this.ownLeft;
+  /** The left hand is made for this play or by the student, or every note is moved: its bars say nothing about the piece. */
+  private get notAsWritten(): boolean {
+    return this.playsPartner || this.ownLeft || this.movedAway;
   }
 
   /** The parts swap as the lap ends: not in bars that hold notes for one hand only. */
@@ -1343,6 +1361,8 @@ export class PracticeScene extends PixelScene {
         onCompleted: (result) => this.onCompleted(result),
         onEvents: (events) => {
           this.sightEvents?.push(...events);
+          // its notes are met a semitone away: the piece as written is no first sight after that
+          if (this.movedAway && events.some((e) => e.type === 'NoteJudged')) this.heardPiece();
           this.recordBars(events);
           this.lapWrong ||= events.some((e) => e.type === 'NoteMissed' || (e.type === 'NoteJudged' && e.verdict === 'wrong'));
           this.watchMissedBars(events);
@@ -1362,7 +1382,7 @@ export class PracticeScene extends PixelScene {
     this.wasAway = false;
     this.autoSinceLogged = false;
     this.heldBars = [];
-    const ownBars = !this.preview && !this.madeLeft;
+    const ownBars = !this.preview && !this.notAsWritten;
     const { chart: played, play: { writtenBar } } = this.playSession;
     this.barRead = !ownBars ? null : barReader(() => contextOf(this).profiles.profile.practice, this.fullChart.id, played, (bar) => (writtenBar?.[bar] ?? bar) + (logged?.first ?? 0));
     this.barRecorder = !ownBars ? null : new BarRecorder(this.playSession.chart, { pieceId: this.fullChart.id, mode: play.mode, tempoPercent: this.percent, section: logged }, () => new Date(), this.playSession.play.writtenBar, play.mode === 'wait' || followsPlayer(play));
@@ -2210,6 +2230,7 @@ export class PracticeScene extends PixelScene {
           ...this.youngResults(),
           ...(this.faded.length > 0 && this.young ? { faded: { changes: this.faded, young: this.young } } : {}),
           ...(this.startData.fromSong ? { fromSong: this.startData.fromSong } : {}),
+          ...(this.movedAway ? { moved: this.startData.moved } : {}),
         });
       });
       return;
@@ -2299,7 +2320,7 @@ export class PracticeScene extends PixelScene {
   /** Whether the song's band can play under this play: free practice of a piece with a backing; not into a microphone, which would hear it as keys, nor under chords of the student's own, which it does not have. */
   private get bandOffered(): boolean {
     if (this.locked || this.preview || this.startData.snippet || this.startData.helper) return false;
-    return (contextOf(this).microphone?.state() ?? 'off') === 'off' && (this.musicians !== null || (this.backingOffered && !this.ownLeft));
+    return (contextOf(this).microphone?.state() ?? 'off') === 'off' && (this.musicians !== null || (this.backingOffered && !this.ownLeft && !this.movedAway));
   }
 
   private get backingOffered(): boolean {
@@ -2536,7 +2557,7 @@ export class PracticeScene extends PixelScene {
    */
   private keepPlayEvidence(result: PieceResult): void {
     // one hand alone read half of each bar: no evidence (ft_0_15 rule 6)
-    if (this.preview || this.looping || !playedToTheEnd(result) || result.hints.noteNames > 0 || this.handNow !== undefined || this.madeLeft) return;
+    if (this.preview || this.looping || !playedToTheEnd(result) || result.hints.noteNames > 0 || this.handNow !== undefined || this.notAsWritten) return;
     const bars = this.playBars;
     this.playBars = [];
     void contextOf(this).profiles.addPlayEvidence(this.fullChart, bars).catch((error: unknown) => console.error('addPlayEvidence failed', error));
@@ -2549,7 +2570,7 @@ export class PracticeScene extends PixelScene {
     const may = startsFirstSight({
       // a pass picked up after the settings goes on as what it was: its own bars are in the save by now
       unseen: this.playSession.resumed ? this.resume?.firstSight === true : profiles.isUnseen(id),
-      inBook: pieces.find(id) !== undefined && !this.preview && !this.ownLeft,
+      inBook: pieces.find(id) !== undefined && !this.preview && !this.ownLeft && !this.movedAway,
       asGiven: this.learn !== null || this.intro !== null,
       section: isSection(this.chart),
       hand: this.handNow,
@@ -2811,6 +2832,13 @@ export class PracticeScene extends PixelScene {
       goBackFrom(this, this.startData.fromSong);
       return;
     }
+    // a number of an old book has no card to drop its clef onto: learned from the map, the room or a place on Keri it goes back
+    // there, as any piece in hand (ft_1_62 rule 7); from anywhere else to its page
+    const shelved = this.startData.teacher || this.startData.learnFrom || placeOf(this.startData.fromSong) ? undefined : contextOf(this).pieces.shelvedAt(this.fullChart.id);
+    if (shelved && this.startData.learn === true) {
+      startScene(this, 'originalBook', shelved);
+      return;
+    }
     // a song's piece, or the song: back to its page in Kiur's book, where its clef now stands and what comes next is lit (ft_1_36 rule 15)
     const song = this.startData.fromSong;
     if (this.startData.learn === true && typeof song === 'object' && 'songId' in song) {
@@ -2821,7 +2849,7 @@ export class PracticeScene extends PixelScene {
     // the book opens and the clef drops onto the piece's card (ft_1_32.AC22); then on to the character, the place on Keri it was opened in, or the room
     const then = teacher ? teacher.scene : place ? place.place : this.startData.learn === true ? this.startData.learnFrom ?? 'profile' as const : null;
     // a musician's part has no card in the book to drop the clef onto
-    if (this.clefFlight && !teacher?.musician) startScene(this, 'menu', { clefFlight: { ...this.clefFlight, ...(then ? { then } : {}) } });
+    if (this.clefFlight && !teacher?.musician && !contextOf(this).pieces.shelvedAt(this.fullChart.id)) startScene(this, 'menu', { clefFlight: { ...this.clefFlight, ...(then ? { then } : {}) } });
     else if (teacher) this.backToTeacher(teacher);
     else if (place) goBackFrom(this, place);
     else if (this.startData.learn === true) startScene(this, this.startData.learnFrom ?? 'profile', {});
@@ -4620,8 +4648,8 @@ export class PracticeScene extends PixelScene {
     this.stopMetronome();
     this.loopTimer?.remove();
     // Back opens the piece again as it was being practised: its section, hand and tempo (core_10.AC8)
-    const { section, hand, ramp, fromSong, lap } = withoutTurns(this.startData);
-    startScene(this, 'analyze', { chartId: this.fullChart.id, from: { percent: this.percent, ...(section ? { section } : {}), ...(hand ? { hand } : {}), ...(ramp ? { ramp } : {}), ...(fromSong ? { fromSong } : {}), ...(bandOf(fromSong) && lap !== undefined ? { lap } : {}) } });
+    const { section, hand, ramp, fromSong, lap, moved } = withoutTurns(this.startData);
+    startScene(this, 'analyze', { chartId: this.fullChart.id, from: { percent: this.percent, ...(moved ? { moved } : {}), ...(section ? { section } : {}), ...(hand ? { hand } : {}), ...(ramp ? { ramp } : {}), ...(fromSong ? { fromSong } : {}), ...(bandOf(fromSong) && lap !== undefined ? { lap } : {}) } });
   }
 
   /** The piece's chords and backing track (ft_1_81 rule 10); Back opens the piece again as it was being practised. */

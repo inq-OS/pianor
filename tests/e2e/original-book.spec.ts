@@ -1,9 +1,9 @@
-// Covers ft_1_59.AC9, ft_1_59.AC10, ft_1_59.AC11, ft_1_59.AC12.
+// Covers ft_1_59.AC19, ft_1_59.AC17, ft_1_59.AC18, ft_1_59.AC14, ft_1_59.AC15, ft_1_59.AC9, ft_1_59.AC10, ft_1_59.AC11, ft_1_59.AC12, ft_1_59.AC13.
 // The old teaching book (ft_1_59) with real presses: from the stack in the room to its title page, a chapter, a number, and
 // back to the page it stands on; its three dots; its remark behind the asterisk; the next number once some are learned.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { activeScenes, clickButton, expectNoErrors, openGame, sceneButton, waitForScene } from './helpers';
+import { activeScenes, clickButton, codeForMidi, expectNoErrors, openGame, pressButton, toScoreScreen, waitForScene } from './helpers';
 
 const NUMBER_1 = 'czerny-op599-01';
 
@@ -13,16 +13,30 @@ async function toRoom(page: Page): Promise<void> {
   await waitForScene(page, 'profile');
 }
 
-const press = async (page: Page, label: string, scene = 'originalBook') => clickButton(page, scene, await sceneButton(page, scene, label));
+/** From an old book's title page to another one's, through the list of the stack's books. */
+async function toBook(page: Page, name: string, id: string): Promise<void> {
+  await press(page, 'Other old books');
+  await press(page, name);
+  await expect.poll(async () => { const at = await book(page); return [at.shownBook, at.stack]; }).toEqual([id, false]);
+}
 
-type Book = { open: number; standing: { next: number | null; learned: Set<number> }; numberButtons: Map<number, unknown>; moreButtons: Map<number, { screenCenter(): { x: number; y: number } }>; remarkButtons: Map<number, { screenCenter(): { x: number; y: number } }>; slipButtons: unknown[] };
+/** From the room to Czerny's book, which lies in the middle of the stack. */
+async function toCzerny(page: Page): Promise<void> {
+  await press(page, 'Old piano books', 'profile');
+  await waitForScene(page, 'originalBook');
+  await toBook(page, 'Carl Czerny, Op. 599', 'czerny-op599');
+}
+
+const press = async (page: Page, label: string, scene = 'originalBook') => pressButton(page, scene, label);
+
+type Book = { book: { id: string }; stack: boolean; open: number; standing: { next: number | null; learned: Set<number> }; numberButtons: Map<number, unknown>; moreButtons: Map<number, { screenCenter(): { x: number; y: number } }>; remarkButtons: Map<number, { screenCenter(): { x: number; y: number } }>; partButtons: Map<number, { screenCenter(): { x: number; y: number } }>; slipButtons: unknown[] };
 const book = (page: Page) => page.evaluate(() => {
-  const { open, standing, numberButtons, slipButtons } = window.__game.scene.getScene('originalBook') as unknown as Book;
-  return { open, next: standing.next, learned: [...standing.learned], numbers: [...numberButtons.keys()], slip: slipButtons.length };
+  const { book: { id }, stack, open, standing, numberButtons, slipButtons } = window.__game.scene.getScene('originalBook') as unknown as Book;
+  return { shownBook: id, stack, open, next: standing.next, learned: [...standing.learned], numbers: [...numberButtons.keys()], slip: slipButtons.length };
 });
 
 /** Presses a number's three dots or its asterisk with the real mouse. */
-async function pressAt(page: Page, map: 'moreButtons' | 'remarkButtons', number: number): Promise<void> {
+async function pressAt(page: Page, map: 'moreButtons' | 'remarkButtons' | 'partButtons', number: number): Promise<void> {
   const point = await page.evaluate(({ m, n }) => {
     const c = (window.__game.scene.getScene('originalBook') as unknown as Book)[m].get(n)!.screenCenter(), canvas = document.querySelector('canvas')!, r = canvas.getBoundingClientRect();
     return { x: r.left + (c.x / canvas.width) * r.width, y: r.top + (c.y / canvas.height) * r.height };
@@ -33,8 +47,7 @@ async function pressAt(page: Page, map: 'moreButtons' | 'remarkButtons', number:
 test('ft_1_59.AC9 ft_1_59.AC11 the stack in the room opens the book, a chapter its numbers, a number its practice, and Back its page', async ({ page }) => {
   const errors = await openGame(page, '?device=virtual&learn=1');
   await toRoom(page);
-  await press(page, 'Old piano books', 'profile');
-  await waitForScene(page, 'originalBook');
+  await toCzerny(page);
   expect(await book(page)).toMatchObject({ open: 0, next: 1, learned: [] });
 
   await press(page, 'First lessons');
@@ -64,42 +77,44 @@ test('ft_1_59.AC9 ft_1_59.AC11 the stack in the room opens the book, a chapter i
 test('ft_1_59.AC12 a number\'s dots put it into a workset and its asterisk says the book\'s remark', async ({ page }) => {
   const errors = await openGame(page);
   await toRoom(page);
-  await press(page, 'Old piano books', 'profile');
-  await waitForScene(page, 'originalBook');
+  await toCzerny(page);
   await page.keyboard.press('ArrowRight');
   await expect.poll(async () => (await book(page)).open).toBe(1);
 
   await pressAt(page, 'moreButtons', 1);
-  await expect.poll(async () => (await book(page)).slip).toBe(4);
+  await expect.poll(async () => (await book(page)).slip).toBe(9);
   const three = await page.evaluate(() => {
-    const c = (window.__game.scene.getScene('originalBook') as unknown as { slipButtons: { screenCenter(): { x: number; y: number } }[] }).slipButtons.at(-1)!.screenCenter(), canvas = document.querySelector('canvas')!, r = canvas.getBoundingClientRect();
+    const c = (window.__game.scene.getScene('originalBook') as unknown as { slipButtons: { screenCenter(): { x: number; y: number } }[] }).slipButtons[6]!.screenCenter(), canvas = document.querySelector('canvas')!, r = canvas.getBoundingClientRect();
     return { x: r.left + (c.x / canvas.width) * r.width, y: r.top + (c.y / canvas.height) * r.height };
   });
   await page.mouse.click(three.x, three.y);
   await expect.poll(() => page.evaluate(() => [...(window.__game.registry.get('context') as { profiles: { worksetIds(n: number): string[] } }).profiles.worksetIds(3)])).toEqual([NUMBER_1]);
+  // the pin beside them, on and off again
+  const pins = () => page.evaluate(() => [...(window.__game.registry.get('context') as unknown as { profiles: { pinnedPieceIds: string[] } }).profiles.pinnedPieceIds]);
+  for (const held of [[NUMBER_1], []]) {
+    await page.evaluate(() => { const s = window.__game.scene.getScene('originalBook') as unknown as { slipButtons: unknown[]; focusOn(b: unknown): void }; s.focusOn(s.slipButtons[3]); });
+    await page.keyboard.press('Enter');
+    await expect.poll(pins).toEqual(held);
+    await expect.poll(async () => (await book(page)).slip).toBe(9);
+  }
   // the computer keys walk the choices alone: Left from the first shown one stays among them
   await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('ArrowLeft');
   expect(await page.evaluate(() => { const s = window.__game.scene.getScene('originalBook') as unknown as { focusedButton: unknown; slipButtons: unknown[] }; return s.slipButtons.includes(s.focusedButton); })).toBe(true);
-  // a number the piece book does not list stands in the workset it was put into (made so here: No. 1 taken off the list)
-  const listed = await page.evaluate((id) => {
-    const { pieces } = window.__game.registry.get('context') as unknown as { pieces: { list(): { chart: { id: string } }[]; numbers(): unknown[]; find(id: string): unknown } };
-    const all = pieces.list().filter((p) => p.chart.id !== id), number = pieces.find(id);
-    pieces.list = () => all;
-    pieces.numbers = () => [number];
-    return all.length;
-  }, NUMBER_1);
-  expect(listed).toBeGreaterThan(0);
   // Esc closes the choices and stays in the book
   await page.keyboard.press('Escape');
   await expect.poll(async () => (await book(page)).slip).toBe(0);
   expect(await activeScenes(page)).toContain('originalBook');
 
-  await pressAt(page, 'remarkButtons', 1);
+  // number 1's asterisk opens what it asks for (ft_1_59.AC19); one that asks for no other key says its line
+  const said = await page.evaluate(() => [...(window.__game.scene.getScene('originalBook') as unknown as { book: { remarks: { number: number; moves?: number[] }[] } }).book.remarks].find((r) => !r.moves)!.number);
+  await page.evaluate((number) => { (window.__game.scene.getScene('originalBook') as unknown as { scene: { restart(d: object): void } }).scene.restart({ book: 'czerny-op599', number }); }, said);
+  await expect.poll(() => page.evaluate((n) => (window.__game.scene.getScene('originalBook') as unknown as { remarkButtons: Map<number, unknown> }).remarkButtons.has(n), said)).toBe(true);
+  await pressAt(page, 'remarkButtons', said);
   await expect.poll(() => page.evaluate(() => JSON.stringify((window.__game.scene.getScene('originalBook') as unknown as { children: { list: unknown[] } }).children.list.map(function words(o: unknown): unknown {
     const { text, list } = o as { text?: string; list?: unknown[] };
     return [text ?? '', ...(list ?? []).map(words)];
-  })))).toContain('a semitone higher and lower too');
+  })))).toContain('Left hand: hold the first note');
 
   await page.evaluate(() => { (window.__game.scene.getScene('originalBook') as unknown as { scene: { start(k: string): void } }).scene.start('menu'); });
   await waitForScene(page, 'menu');
@@ -157,9 +172,19 @@ test('ft_1_59.AC11 a learned number opens to be played, and its details, its res
   await waitForScene(page, 'originalBook');
   expect((await book(page)).open).toBe(1);
 
+  // learned as the piece in hand it goes back where it was opened from, the map or the room (ft_1_62 rule 7)
+  for (const from of ['pieceMap', 'profile'] as const) {
+    await page.evaluate(({ id, learnFrom }) => { (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(k: string, d: object): void } }).scene.start('practice', { chartId: id, learn: true, learnFrom }); }, { id: NUMBER_1, learnFrom: from });
+    await waitForScene(page, 'practice');
+    await page.evaluate(() => { (window.__game.scene.getScene('practice') as unknown as { afterLearned(): void }).afterLearned(); });
+    await waitForScene(page, from);
+  }
+  await press(page, 'Old piano books', 'profile');
+  await waitForScene(page, 'originalBook');
+
   // the details behind the dots
   await pressAt(page, 'moreButtons', 1);
-  await expect.poll(async () => (await book(page)).slip).toBe(4);
+  await expect.poll(async () => (await book(page)).slip).toBe(9);
   await page.evaluate(() => { const s = window.__game.scene.getScene('originalBook') as unknown as { slipButtons: unknown[]; focusOn(b: unknown): void }; s.focusOn(s.slipButtons[0]); });
   await page.keyboard.press('Enter');
   await waitForScene(page, 'results');
@@ -176,6 +201,272 @@ test('ft_1_59.AC11 a learned number opens to be played, and its details, its res
   });
   await waitForScene(page, 'results');
   await press(page, 'Back to the book', 'results');
+  await waitForScene(page, 'originalBook');
+  expect((await book(page)).open).toBe(1);
+  expectNoErrors(errors);
+});
+
+test('ft_1_59.AC13 a save from before the studies moved: each is found in its book with its medal, and in the piece book only where the player or the teacher put it', async ({ page }) => {
+  const errors = await openGame(page, '?device=virtual&learn=1');
+  const id = (n: number) => `czerny-op599-0${n}`;
+  await page.evaluate(async (ids) => {
+    type Profiles = { profile: { id: string }; saveLearnProgress(id: string, p: object): Promise<void>; setInWorkset(n: number, id: string, on: boolean): Promise<unknown>; setPiecePinned(id: string, on: boolean): Promise<unknown>; saveCurriculum(id: string, c: object): Promise<unknown> };
+    const { profiles } = window.__game.registry.get('context') as unknown as { profiles: Profiles };
+    const start = { step: 0, wholeStreak: 0, recall: false, confirm: false, misses: 0, medals: [] };
+    await profiles.saveLearnProgress(ids[0]!, { ...start, clef: 'gold', lastDay: '1998-11-18', learnedAt: '1998-11-18T10:00:00.000Z' });
+    await profiles.saveLearnProgress(ids[1]!, { ...start, step: 2, lastDay: '1998-11-18' });
+    await profiles.setInWorkset(2, ids[2]!, true);
+    await profiles.setPiecePinned(ids[3]!, true);
+    await profiles.saveCurriculum(profiles.profile.id, { base: 85, calendar: [], pieces: [{ piece: ids[4]!, deadline: '2100-01-01', priority: 5 }] });
+  }, [1, 2, 3, 4, 5].map(id));
+  await toRoom(page);
+  await clickButton(page, 'profile', 0);
+  await waitForScene(page, 'menu');
+  const listed = (at: 'all' | 'curriculum' | 2) => page.evaluate((where) => {
+    const menu = window.__game.scene.getScene('menu') as unknown as { workset: number | null; bookmark: string; redraw(): void; shown: { chart: { id: string } }[] };
+    menu.workset = typeof where === 'number' ? where : null;
+    if (typeof where === 'string') menu.bookmark = where;
+    menu.redraw();
+    return menu.shown.map((p) => p.chart.id).filter((piece) => piece.startsWith('czerny-op599'));
+  }, at);
+  // the pinned one first of all, the homework one at its place; the others are in the old book
+  await expect.poll(async () => (await listed('all')).sort()).toEqual([id(4), id(5)]);
+  expect(await listed('curriculum')).toEqual([id(5)]);
+  expect(await listed(2)).toEqual([id(3)]);
+
+  await toRoom(page);
+  await press(page, 'Old piano books', 'profile');
+  await waitForScene(page, 'originalBook');
+  expect(await book(page)).toMatchObject({ learned: [1], next: 2 });
+  expect((await book(page)).numbers).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  expect(await page.evaluate((piece) => (window.__game.registry.get('context') as unknown as { profiles: { learnProgressOf(id: string): { step: number } } }).profiles.learnProgressOf(piece).step, id(2))).toBe(2);
+  expectNoErrors(errors);
+});
+
+test('ft_1_59.AC14 ft_1_59.AC18 the title page leads to the list of the other books, the stack opens the one read last, and a number in parts opens them one after the other', async ({ page }) => {
+  const errors = await openGame(page, '?device=virtual&learn=1');
+  await toRoom(page);
+  await press(page, 'Old piano books', 'profile');
+  await waitForScene(page, 'originalBook');
+  // the easiest one lies on top; Back on the list closes the list alone, and the keyboard picks as the mouse does
+  expect((await book(page)).shownBook).toBe('beyer-op101');
+  await press(page, 'Other old books');
+  await expect.poll(async () => (await book(page)).stack).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect.poll(async () => (await book(page)).stack).toBe(false);
+  expect(await activeScenes(page)).toContain('originalBook');
+  await toBook(page, 'Cornelius Gurlitt, Op. 82', 'gurlitt-op82');
+  expect(await book(page)).toMatchObject({ open: 0, next: 1 });
+  await page.keyboard.press('Escape');
+  await waitForScene(page, 'profile');
+  await press(page, 'Old piano books', 'profile');
+  await waitForScene(page, 'originalBook');
+  expect((await book(page)).shownBook).toBe('gurlitt-op82');
+
+  const opens = () => page.evaluate(() => (window.__game.scene.getScene('originalBook') as unknown as { standing: { held: Map<number, { chart: { id: string } }> } }).standing.held.get(25)!.chart.id);
+  const first = await opens();
+  await page.evaluate(async (id) => {
+    const { profiles } = window.__game.registry.get('context') as unknown as { profiles: { saveLearnProgress(id: string, progress: object): Promise<void> } };
+    await profiles.saveLearnProgress(id, { step: 0, wholeStreak: 0, recall: false, confirm: false, misses: 0, medals: [], clef: 'gold', lastDay: '1998-11-18', learnedAt: '1998-11-18T10:00:00.000Z' });
+  }, first);
+  await page.keyboard.press('Escape');
+  await waitForScene(page, 'profile');
+  await press(page, 'Old piano books', 'profile');
+  await waitForScene(page, 'originalBook');
+  expect(await opens()).toBe('gurlitt-op82-25-part2');
+  expect((await book(page)).learned).toEqual([]);
+  // a press on the pips under the number shows the next part, round to the learned first one, and opens nothing
+  await page.evaluate(() => { (window.__game.scene.getScene('originalBook') as unknown as { turnTo(p: number): void }).turnTo(3); });
+  const shows = () => page.evaluate(() => (window.__game.scene.getScene('originalBook') as unknown as { shown(n: number): { chart: { id: string } } }).shown(25).chart.id);
+  for (const part of ['gurlitt-op82-25-part3', 'gurlitt-op82-25-part4', first]) {
+    await pressAt(page, 'partButtons', 25);
+    await expect.poll(shows).toBe(part);
+  }
+  expect(await activeScenes(page)).toContain('originalBook');
+  // the learned part is played, not learned anew, though the number has parts left
+  await press(page, 'Number 25');
+  await waitForScene(page, 'practice');
+  const opened = await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { startData: { chartId: string; learn?: boolean } }).startData);
+  expect(opened.chartId).toBe(first);
+  expect(opened.learn).toBeUndefined();
+  await page.evaluate(() => { (window.__game.scene.getScene('practice') as unknown as { scene: { start(k: string, d: object): void } }).scene.start('originalBook', { book: 'gurlitt-op82', number: 25 }); });
+  await waitForScene(page, 'originalBook');
+  // from a book with something learned the other one opens at its title page, where the way back is
+  await page.evaluate(() => { (window.__game.scene.getScene('originalBook') as unknown as { turnTo(p: number): void }).turnTo(0); });
+  await toBook(page, 'Carl Czerny, Op. 599', 'czerny-op599');
+  await toBook(page, 'Cornelius Gurlitt, Op. 82', 'gurlitt-op82');
+  expect((await book(page)).open).toBe(0);
+  expectNoErrors(errors);
+});
+
+test('ft_1_59.AC18 ft_1_59.AC13 Beyer\'s studies left the piece book for his own, whose print names no chapters: it goes by tens', async ({ page }) => {
+  const errors = await openGame(page, '?device=virtual&learn=1');
+  const listed = await page.evaluate(() => (window.__game.scene.getScene('menu') as unknown as { bookPieces(): { chart: { id: string } }[] }).bookPieces().map((p) => p.chart.id));
+  expect(listed.filter((id) => id.startsWith('beyer-op101'))).toEqual([]);
+  await toRoom(page);
+  await press(page, 'Old piano books', 'profile');
+  await waitForScene(page, 'originalBook');
+  await press(page, 'Numbers 1 to 10');
+  await expect.poll(async () => (await book(page)).numbers).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  await press(page, 'Number 3');
+  await waitForScene(page, 'practice');
+  expect(await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { startData: object }).startData)).toMatchObject({ chartId: 'beyer-op101-03', learn: true });
+  expectNoErrors(errors);
+});
+
+/** The prizes in front of the numbers on the page the old book is open at. */
+const prizes = (page: Page) => page.evaluate(() => {
+  const { root } = window.__game.scene.getScene('originalBook') as unknown as { root: { list: { name: string }[] } };
+  return root.list.map((o) => o.name).filter((n) => n.startsWith('prize:'));
+});
+
+test('ft_1_59.AC15 a number played from the old book has one prize in front of it, one never played none', async ({ page }) => {
+  const errors = await openGame(page, '?device=virtual&learn=1');
+  await toRoom(page);
+  await toCzerny(page);
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(async () => (await book(page)).open).toBe(1);
+  expect(await prizes(page)).toEqual([]);
+
+  // learned, and with more won than its clef
+  await page.evaluate(async (id) => {
+    const { profiles } = window.__game.registry.get('context') as unknown as { profiles: { saveLearnProgress(id: string, progress: object): Promise<void> } };
+    await profiles.saveLearnProgress(id, {
+      step: 0, wholeStreak: 0, recall: false, confirm: false, misses: 0, medals: [], clef: 'silver', lastDay: '1998-11-18', learnedAt: '1998-11-18T10:00:00.000Z',
+      pulse: { step: 0, streak: 0, streakMedals: [], recall: false, uneven: 0, lastDay: null, units: [], chunks: [], bpm: 100, signature: 'gold' },
+      quests: { firstSight: '1998-11-18' },
+    });
+  }, NUMBER_1);
+  await page.keyboard.press('Escape');
+  await waitForScene(page, 'profile');
+  await press(page, 'Old piano books', 'profile');
+  await waitForScene(page, 'originalBook');
+  // and played to its end with the keys, from its row
+  await press(page, 'Number 1');
+  await waitForScene(page, 'practice');
+  const steps = await page.evaluate((id) => {
+    const { chart } = (window.__game.registry.get('context') as unknown as { pieces: { find(id: string): { chart: { notes: { tick: number; midi: number }[] } } } }).pieces.find(id);
+    const at = new Map<number, number[]>();
+    for (const { tick, midi } of chart.notes) at.set(tick, [...(at.get(tick) ?? []), midi]);
+    return [...at].sort(([a], [b]) => a - b).map(([, midis]) => midis);
+  }, NUMBER_1);
+  for (const step of steps) {
+    for (const midi of step) await page.keyboard.down(codeForMidi(midi));
+    for (const midi of step) await page.keyboard.up(codeForMidi(midi));
+  }
+  await toScoreScreen(page);
+  await press(page, 'Back to the book', 'results');
+  await waitForScene(page, 'originalBook');
+  expect((await book(page)).open).toBe(1);
+  expect(await prizes(page)).toEqual(['prize:silver']);
+
+  // a number played but not learned has the outline, unless it is the next one
+  await page.evaluate(async () => {
+    const { profiles } = window.__game.registry.get('context') as unknown as { profiles: { learnProgressOf(id: string): object; saveLearnProgress(id: string, progress: object): Promise<void> } };
+    for (const id of ['czerny-op599-02', 'czerny-op599-03']) await profiles.saveLearnProgress(id, { ...profiles.learnProgressOf(id), step: 1, medals: ['gold'], lastDay: '1998-11-18' });
+    (window.__game.scene.getScene('originalBook') as unknown as { redraw(): void }).redraw();
+  });
+  await expect.poll(() => prizes(page)).toEqual(['prize:silver', 'prize:empty']);
+  expectNoErrors(errors);
+});
+
+type LessonBook = { slipOf: number | string | null; slipButtons: { labelText: string }[] };
+/** What the open slip offers, by the names of its presses. */
+const slipNames = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('originalBook') as unknown as LessonBook).slipButtons.map((b) => b.labelText));
+
+test('ft_1_59.AC17 a number\'s dots and the sign by the heading open its lessons, a lesson leads back to the page, and its end to a number that practises it', async ({ page }) => {
+  const errors = await openGame(page, '?device=virtual&learn=1');
+  await toRoom(page);
+  await toCzerny(page);
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(async () => (await book(page)).open).toBe(1);
+
+  // the lessons of both pages behind the one sign; Esc closes the slip and stays on the page
+  await press(page, 'Lessons for these pages');
+  await expect.poll(() => slipNames(page)).toContain('Hands together');
+  expect(await slipNames(page)).toContain('Note values');
+  await page.keyboard.press('Escape');
+  await expect.poll(async () => (await book(page)).slip).toBe(0);
+  expect((await book(page)).open).toBe(1);
+
+  // number 2's own lessons under its choices, pressed from the keyboard
+  await pressAt(page, 'moreButtons', 2);
+  await expect.poll(async () => (await slipNames(page)).slice(7)).toEqual(['Ledger lines', 'Hands together']);
+  await page.evaluate(() => { const s = window.__game.scene.getScene('originalBook') as unknown as LessonBook & { focusOn(b: unknown): void }; s.focusOn(s.slipButtons[7]); });
+  await page.keyboard.press('Enter');
+  await waitForScene(page, 'lesson');
+  await page.keyboard.press('Escape');
+  await waitForScene(page, 'originalBook');
+  expect((await book(page)).open).toBe(1);
+
+  // at the end of the lesson opened from number 2, number 2
+  await page.evaluate(() => { (window.__game.scene.getScene('originalBook') as unknown as { scene: { start(k: string, d: object): void } }).scene.start('lesson', { id: 'ledger-lines', from: { original: 'czerny-op599', number: 2 } }); });
+  await waitForScene(page, 'lesson');
+  await page.evaluate(() => {
+    const scene = window.__game.scene.getScene('lesson') as unknown as { run: { step(): string }; redraw(): void };
+    scene.run.step = () => 'done';
+    scene.redraw();
+  });
+  await press(page, 'Practice it: Carl Czerny, Op. 599, number 2', 'lesson');
+  await waitForScene(page, 'practice');
+  expect(await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { startData: object }).startData)).toMatchObject({ chartId: 'czerny-op599-02', learn: true, fromSong: { original: 'czerny-op599', number: 2 } });
+  expectNoErrors(errors);
+});
+
+test('ft_1_59.AC19 the asterisk of a number the book asks for a semitone away opens its choices, and one plays it there', async ({ page }) => {
+  const errors = await openGame(page, '?device=virtual&learn=1');
+  await toRoom(page);
+  await toCzerny(page);
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(async () => (await book(page)).open).toBe(1);
+  await pressAt(page, 'remarkButtons', 1);
+  await expect.poll(() => slipNames(page)).toContain('A semitone higher');
+  // the first one it asks for is chosen already
+  expect(await page.evaluate(() => (window.__game.scene.getScene('originalBook') as unknown as { focusedButton: { options: { label: string } } }).focusedButton.options.label)).toBe('A semitone higher');
+  await page.keyboard.press('Enter');
+  await waitForScene(page, 'practice');
+  const played = await page.evaluate((id) => {
+    const { fullChart } = window.__game.scene.getScene('practice') as unknown as { fullChart: { title: string; keyMap: { fifths: number }[]; notes: { midi: number }[] } };
+    const { chart } = (window.__game.registry.get('context') as unknown as { pieces: { find(id: string): { chart: { notes: { midi: number }[] } } } }).pieces.find(id);
+    return { key: fullChart.keyMap[0]!.fifths, title: fullChart.title, away: [...new Set(fullChart.notes.map((n, i) => n.midi - chart.notes[i]!.midi))] };
+  }, NUMBER_1);
+  expect(played).toEqual({ key: -5, title: '▲½ Op. 599 No. 1', away: [1] });
+
+  const title = () => page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { fullChart: { title: string } }).fullChart.title);
+  // opened only, its notes are not met; one key played, the number as written is no first sight any more
+  const unseen = () => page.evaluate((id) => (window.__game.registry.get('context') as unknown as { profiles: { isUnseen(id: string): boolean } }).profiles.isUnseen(id), NUMBER_1);
+  expect(await unseen()).toBe(true);
+  await page.keyboard.press(codeForMidi(73));
+  await expect.poll(unseen).toBe(false);
+
+  // Analyze and back: still there
+  await page.evaluate(() => { (window.__game.scene.getScene('practice') as unknown as { openAnalysis(): void }).openAnalysis(); });
+  await waitForScene(page, 'analyze');
+  await page.keyboard.press('Escape');
+  await waitForScene(page, 'practice');
+  expect(await title()).toBe('▲½ Op. 599 No. 1');
+
+  // played to its end: a play of the number, but nothing about its bars, its topics or its first sight
+  const steps = await page.evaluate(() => {
+    const { fullChart } = window.__game.scene.getScene('practice') as unknown as { fullChart: { notes: { tick: number; midi: number }[] } };
+    const at = new Map<number, number[]>();
+    for (const { tick, midi } of fullChart.notes) at.set(tick, [...(at.get(tick) ?? []), midi]);
+    return [...at].sort(([a], [b]) => a - b).map(([, midis]) => midis);
+  });
+  for (const step of steps) {
+    for (const midi of step) await page.keyboard.down(codeForMidi(midi));
+    for (const midi of step) await page.keyboard.up(codeForMidi(midi));
+  }
+  await toScoreScreen(page);
+  const kept = await page.evaluate((id) => {
+    const { profiles } = window.__game.registry.get('context') as unknown as { profiles: { recordFor(id: string): object | undefined; practiceFor(id: string): unknown[]; isUnseen(id: string): boolean; learnProgressOf(id: string): { lastDay: string | null }; profile: { sight?: { pieces?: unknown[] } } } };
+    return { played: profiles.recordFor(id) !== undefined, bars: profiles.practiceFor(id).length, unseen: profiles.isUnseen(id), sights: profiles.profile.sight?.pieces?.length ?? 0, learned: profiles.learnProgressOf(id).lastDay };
+  }, NUMBER_1);
+  expect(kept).toEqual({ played: true, bars: 0, unseen: false, sights: 0, learned: null });
+  await press(page, 'Play again', 'results');
+  await waitForScene(page, 'practice');
+  expect(await title()).toBe('▲½ Op. 599 No. 1');
+  await page.keyboard.press('Escape');
   await waitForScene(page, 'originalBook');
   expect((await book(page)).open).toBe(1);
   expectNoErrors(errors);

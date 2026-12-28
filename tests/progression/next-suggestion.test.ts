@@ -10,6 +10,7 @@ import type { GameContext } from '../../src/game/context';
 import type { Piece } from '../../src/game/pieceList';
 import { readExercise } from '../../src/game/pieceMap/exercise';
 import { comingPieces, handLeft, readHand } from '../../src/game/pieceMap/hand';
+import { readSuggestion } from '../../src/game/pieceMap/suggestion';
 import { EAR_LADDER, READING_LADDERS } from '../../src/game/profile/ladders';
 import { ProfileService } from '../../src/game/profile/ProfileService';
 import { shapeChart } from '../../src/core/trainer/shapeTrainer';
@@ -31,10 +32,14 @@ const ACROSS: Piece = { ...piece('across', 14), chart: chartWith([0, 1, 2, 3, 4]
 const SCALE: Piece = { ...piece('whole-scale', 14), chart: { ...shapeChart({ fifths: 0, mode: 'major', shape: 'scale', hand: 'RH' }), id: 'whole-scale' } };
 PIECES.push(ACROSS, SCALE);
 
-async function game(store = new MemoryStore()) {
+/** The first numbers of an old book on the shelf, all easier than any tune. */
+const NUMBERS = [1, 2, 3].map((n) => piece(`number-${n}`, n, { styles: ['exercise'] }));
+
+async function game(store = new MemoryStore(), numbers: readonly Piece[] = []) {
   const repository = new ProfileRepository(store, config, { now: () => NOW });
   const profiles = await ProfileService.create({ repository, config, catalogue: () => PIECES.map((p) => ({ id: p.chart.id })), now: () => NOW });
-  const context = { profiles, pieces: { list: () => PIECES, find: (id: string) => PIECES.find((p) => p.chart.id === id) }, teacher: { lessons: () => Promise.resolve([]) } } as unknown as GameContext;
+  const all = () => [...PIECES, ...numbers];
+  const context = { profiles, pieces: { list: () => PIECES, numbers: () => numbers, all, bookNumbers: (book: string) => new Map(book === 'czerny-op599' ? numbers.map((p, i) => [i + 1, [p]]) : []), find: (id: string) => all().find((p) => p.chart.id === id) }, teacher: { lessons: () => Promise.resolve([]) } } as unknown as GameContext;
   const hand = async (now = NOW) => {
     const { held, next } = await readHand(context, now);
     return { held: held?.chart.id, from: held?.from, next: next?.id };
@@ -48,6 +53,20 @@ describe('the piece suggested to play next', () => {
   it('core_26.AC1 a player with nothing in hand gets the easiest step, never a phrase, a part of a song, an own piece or a draft', async () => {
     const { hand } = await game();
     expect(await hand()).toEqual({ held: 'easy', from: 'suggested', next: undefined });
+  });
+
+  it('ft_1_59.AC13 of an old book on the shelf only its next number may be suggested, whatever later ones ask', async () => {
+    const { profiles, context } = await game(undefined, NUMBERS);
+    // every tune off, so only the book is left to choose from
+    for (const p of PIECES.slice(1)) await profiles.setPieceOn(p.chart.id, false);
+    // a suggestion stays for its day, so each is asked on another
+    const suggested = (n: number) => readSuggestion(context, null, day(n))?.id;
+    expect(suggested(0)).toBe('number-1');
+    await profiles.saveLearnProgress('number-1', { ...START_PROGRESS, learnedAt: '1998-10-01T12:00:00.000Z' });
+    expect(suggested(1)).toBe('number-2');
+    // one turned off is passed over
+    await profiles.setPieceOn('number-2', false);
+    expect(suggested(2)).toBe('number-3');
   });
 
   it('core_26.AC1 a piece the student knows still shows what they can play once the teacher has switched it off', async () => {

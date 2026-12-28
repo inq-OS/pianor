@@ -6,7 +6,7 @@ import { pieceChoices } from './teacher/phoneLessons';
 const LONG = 'A Very Long Song Name '.repeat(6).trim();
 const piece = (id: string, title: string, bars: number) => ({ chart: { id, title, bars: Array.from({ length: bars }, () => ({})), notes: [], tempoMap: [], meterMap: [{ tick: 0, num: 4, den: 4 }] } as unknown as Chart });
 const pieces = [piece('a', LONG, 8), piece('b', LONG, 16), piece('c', 'Hill', 8)];
-const catalogue = { list: () => pieces, find: (id: string) => pieces.find((p) => p.chart.id === id) };
+const catalogue = { all: () => pieces, find: (id: string) => pieces.find((p) => p.chart.id === id) };
 
 describe('the names of pieces in a list', () => {
   it('ft_1_80.AC12 a name cut to its room keeps what tells it from its twin, also on the phone\'s 80 letters', () => {

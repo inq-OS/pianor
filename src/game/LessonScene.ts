@@ -39,7 +39,9 @@ import { lessonTrack, lineMiddle } from '../core/layout/lessonTrack';
 import { MARK } from '../core/text/marks';
 import { t, type StringKey } from '../core/text/strings';
 import { LESSON_BOOK_PLAN, LESSON_CATALOG, LESSON_SOURCES, LESSONS, RECALL_CONFIG } from './lessonContent';
+import { numberForLesson, openBookNumber, type LessonNumber } from './bookNumber';
 import { startScene } from './scenes';
+import { goBackFrom, type OriginalBookReturn } from './songReturn';
 import { contextOf } from './context';
 import { watchKeyBash } from './practice/bashDoor';
 import { drawMedalClef } from './practice/prizeGlyphs';
@@ -72,8 +74,8 @@ export interface LessonData {
    * evidence, its medal, its XP), with no recall cards yet (TODO(R3) in ft_1_43); leaving goes back to the road.
    */
   own?: LessonSource;
-  /** Opened from the rhythm trainer, on a value new there: leaving goes back to it, at the level the student had picked. */
-  from?: { scene: 'rhythm'; picked: number | null };
+  /** Opened from the rhythm trainer, on a value new there: leaving goes back to it, at the level the student had picked. From an old teaching book (ft_1_59 rule 12): back to its page. */
+  from?: { scene: 'rhythm'; picked: number | null } | OriginalBookReturn;
 }
 
 /** An item as its staff is written: its lengths and signs, not the order it is played in. */
@@ -223,6 +225,8 @@ export class LessonScene extends PixelScene {
   private keptMedal: Medal | null = null;
   /** The lesson the book suggests once this one's medal is kept; null when it suggests none, or another place opened this one. */
   private nextLesson: Lesson | null = null;
+  /** The number of an old piano book the lesson's end offers; null when none practises it, for a teacher's own lesson and in the studio. */
+  private number: LessonNumber | null = null;
   /** The question "Leave the lesson?" stands over the lesson, with its two answers; null when it does not. */
   private leaveAsk: { no: PixelButton; yes: PixelButton; on: PixelButton } | null = null;
   private asking = false;
@@ -242,6 +246,7 @@ export class LessonScene extends PixelScene {
     this.source = resolveLesson(master, [], { role: 'student' });
     const lesson = this.preview || this.ownLesson ? null : LESSONS.find((l) => l.id === master.id) ?? null;
     this.lesson = lesson;
+    this.number = lesson ? numberForLesson(contextOf(this), lesson.topic, this.from && 'original' in this.from ? this.from : null) : null;
     // a right note is paid by the lesson's place in the list and how new the note is, and saved at once (ft_0_10 reward
     // signals); a lesson played from the studio pays nothing. `AX-3 provisional:` a teacher's own lesson pays as the
     // shipped lesson on its topic, else as the middle of the list
@@ -1360,6 +1365,9 @@ export class LessonScene extends PixelScene {
       const next = this.nextLesson;
       // the book's next lesson, the way on; Again keeps its place at the right, where it is on every screen
       if (next) items.push({ label: t('lessons.nextLesson'), icon: TOOL_ICONS.skip, iconOnly: true, tooltip: t('lessons.nextLesson'), main: true, onClick: () => startScene(this, 'lesson', { id: next.id }) });
+      // a number of an old piano book that practises it, by its number beside the staff's sign (ft_1_59 rule 12)
+      const { number } = this;
+      if (number) items.push({ label: this.numberName(number), icon: TOOL_ICONS.staff, value: t('lessons.numberShort', { n: number.number }), tooltip: this.numberName(number), onClick: () => openBookNumber(this, number.piece, { original: number.book.id, number: number.number }, number.learned) });
       // a lesson on rhythm leads into the trainer that asks its lengths in new bars (ft_1_78), where the teacher has it on
       if (this.lesson?.check.items.kind === 'rhythm' && rhythmOn(contextOf(this).profiles.learnSettings)) items.push({ label: t('room.rhythm'), icon: TOOL_ICONS.click, iconOnly: true, tooltip: t('room.rhythm'), onClick: () => startScene(this, 'rhythm') });
       items.push({ label: t('theory.again'), icon: TOOL_ICONS.repeat, iconOnly: true, tooltip: t('theory.again'), ...(next ? {} : { main: true }), onClick: () => this.again() });
@@ -1369,6 +1377,10 @@ export class LessonScene extends PixelScene {
 
   protected override bandActions(): ToolbarItem[] {
     return this.toolbarItems();
+  }
+
+  private numberName({ book, number }: LessonNumber): string {
+    return t('lessons.playNumber', { composer: book.composer, opus: book.opus, n: number });
   }
 
   private again(): void {
@@ -1421,6 +1433,7 @@ export class LessonScene extends PixelScene {
       startScene(this, 'profiles');
       return;
     }
+    if (this.from && 'original' in this.from) return goBackFrom(this, this.from);
     if (this.from) {
       startScene(this, this.from.scene, { picked: this.from.picked });
       return;

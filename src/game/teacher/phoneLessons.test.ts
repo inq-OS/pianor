@@ -21,7 +21,7 @@ function game(curricula: Record<string, Curriculum | null>, book: ErrandBook, sa
       practiceLogOf: () => Promise.resolve({ bars: [] }),
       levelInfoOf: () => Promise.resolve({ level: 2, progress: 0.5 }),
     },
-    pieces: { list: () => pieces, find: (id) => pieces.find((p) => (p.chart as { id: string }).id === id) },
+    pieces: { all: () => pieces, find: (id) => pieces.find((p) => (p.chart as { id: string }).id === id) },
     home: {
       change: (rule: (b: ErrandBook) => Step) => {
         const step = rule(current);
@@ -56,7 +56,7 @@ describe('the game applies the teacher\'s asks from the phone (ft_Y_18 step 9)',
   it('ft_1_55.AC13 a piece with a pick-up tells the phone that its first bar is printed 0', () => {
     const bars = [{ startTick: 0, endTick: 480 }, { startTick: 480, endTick: 2400 }];
     const song = { chart: { id: 'song', title: 'Song', ppq: 480, bars, notes: [], tempoMap: [{ tick: 0, bpm: 100 }], meterMap: [{ tick: 0, num: 4, den: 4 }] } } as unknown as { chart: never };
-    const choices = pieceChoices({ list: () => [song], find: () => song });
+    const choices = pieceChoices({ all: () => [song], find: () => song });
     expect(choices).toEqual([{ id: 'song', title: 'Song', bars: 2, bpm: 100, first: 0 }]);
     expect(withPieceChoices(emptyBook(), choices).pieces).toEqual(choices);
   });

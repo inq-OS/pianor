@@ -25,7 +25,7 @@ export function saveSongFile({ files, ownPieces }: Files, song: Song): string {
 export async function addSongFile({ ownPieces, ownSongs, pieces }: Files, text: string): Promise<{ ok: true; song: Song; saved: boolean } | { ok: false; reason: SongImportRefusal }> {
   const read = importSongFile(text);
   if (!read.ok) return read;
-  const taken = pieces.list().flatMap(({ chart }) => [chart.title, ...(chart.titles?.et ? [chart.titles.et] : [])]);
+  const taken = pieces.all().flatMap(({ chart }) => [chart.title, ...(chart.titles?.et ? [chart.titles.et] : [])]);
   const savedAs = new Map<string, string>();
   let allSaved = true;
   for (const file of read.pieces) {

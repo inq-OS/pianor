@@ -14,5 +14,5 @@ export async function readPieces(): Promise<NonNullable<PlanParts['pieces']>> {
   const [{ bundledPieceSources, bundledSongFiles }, { PieceCatalogue }, { SongCatalogue }] = await Promise.all([import('../game/content'), import('../game/pieceCatalogue'), import('../game/songCatalogue')]);
   const pieces = new PieceCatalogue({ ...bundledPieceSources(), ownPieces: () => [], showDrafts: false });
   const inSongs = new SongCatalogue({ files: bundledSongFiles(), showDrafts: false, piece: (id) => pieces.find(id), partsOff: () => [], own: () => [] }).pieceIds();
-  return { list: pieces.list().filter((p) => !inSongs.has(p.chart.id)).map((p) => ({ id: p.chart.id, title: pieceTitle(p.chart) })), find: (id) => pieces.find(id) };
+  return { list: pieces.all().filter((p) => !inSongs.has(p.chart.id)).map((p) => ({ id: p.chart.id, title: pieceTitle(p.chart) })), find: (id) => pieces.find(id) };
 }

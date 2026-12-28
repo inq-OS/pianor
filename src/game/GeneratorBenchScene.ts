@@ -158,7 +158,7 @@ export class GeneratorBenchScene extends PixelScene {
     else guardAdmin(this);
     const ctx = contextOf(this);
     this.player = new ChartPlayer(ctx.audio.piano, ctx.audio.clock);
-    this.client = new BenchClient(() => referenceWindows(ctx.pieces.list().filter((p) => !p.own).map((p) => p.chart)));
+    this.client = new BenchClient(() => referenceWindows(ctx.pieces.all().filter((p) => !p.own).map((p) => p.chart)));
     void ctx.generatorMarks?.read().then((marks) => {
       this.marks = marks;
       if (this.scene.isActive()) this.redraw();

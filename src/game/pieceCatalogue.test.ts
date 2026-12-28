@@ -134,11 +134,31 @@ describe('PieceCatalogue', () => {
     };
     const built = catalogue({ files: [number('approved-tune', 1, 1, 'a-third-book'), number('book-2b', 2, 2), number('book-2a', 2, 1)], numbers: [number('book-3', 3), number('book-1', 1)], devCharts: [], showDrafts: false });
     expect(ids(built.list())).toEqual(['approved-tune', 'book-2a', 'book-2b']);
-    expect(ids(built.numbers())).toEqual(['book-1', 'book-3']);
+    // no screen has a page for them yet, so nobody is offered one
+    expect(built.numbers()).toEqual([]);
+    expect(built.all().map((p) => p.chart.id).sort()).toEqual(['approved-tune', 'book-2a', 'book-2b']);
+    expect(built.shelvedAt('book-3')).toBeUndefined();
     expect(built.find('book-3')?.chart.id).toBe('book-3');
-    expect([...built.bookNumbers('old-book')].map(([n, p]) => [n, p.chart.id])).toEqual([[1, 'book-1'], [2, 'book-2a'], [3, 'book-3']]);
+    expect([...built.bookNumbers('old-book')].map(([n, parts]) => [n, ids(parts)])).toEqual([[1, ['book-1']], [2, ['book-2a', 'book-2b']], [3, ['book-3']]]);
     expect(built.bookNumbers('another-book').size).toBe(0);
     expect(built.bundledIds()).toContain('book-1');
+  });
+
+  it('ft_1_59.AC13 a study leaves the list for its book on the shelf, a waltz out of the same book stays, and the book off the shelf brings its studies back', () => {
+    const from = (id: string, n: number, styles: string[]): PieceFile => {
+      const made = file(id, 'approved');
+      return { ...made, meta: { ...made.meta, styles, generator: { params: { book: 'old-book', number: n } } } as unknown as PieceMeta };
+    };
+    const files = [from('waltz', 9, ['classical']), from('study-2', 2, ['exercise']), from('tuneful-study', 1, ['exercise', 'classical'])];
+    const shelved = catalogue({ files, numbers: [from('number-3', 3, ['exercise'])], shelf: ['old-book'], devCharts: [], showDrafts: false });
+    expect(ids(shelved.list())).toEqual(['waltz']);
+    expect(shelved.numbers().map((p) => p.chart.id)).toEqual(['tuneful-study', 'study-2', 'number-3']);
+    expect(shelved.all().map((p) => p.chart.id)).toEqual(['waltz', 'tuneful-study', 'study-2', 'number-3']);
+    expect(shelved.shelvedAt('study-2')).toMatchObject({ book: 'old-book', number: 2 });
+    expect(shelved.shelvedAt('waltz')).toBeUndefined();
+    expect([...shelved.bookNumbers('old-book').keys()]).toEqual([1, 2, 3, 9]);
+    expect(shelved.find('study-2')?.chart.id).toBe('study-2');
+    expect(ids(catalogue({ files, devCharts: [], showDrafts: false }).list())).toEqual(['study-2', 'tuneful-study', 'waltz']);
   });
 });
 
