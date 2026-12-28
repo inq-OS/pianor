@@ -2,6 +2,7 @@ import { bookPieces } from './core/progression/pieceSwitch';
 import progressionJson from '../content/curriculum/progression.json';
 import modifiersJson from '../content/curriculum/modifiers.json';
 import { loadModifierTable } from './core/progression/modifiers';
+import { showNotePalette } from './core/layout/noteColours';
 import { language, showTextOf } from './core/text/language';
 import { ProfileRepository, TEST_PLAYER_NAMES, parseProgressionConfig, type ProgressionConfig } from './core/progression';
 import type { PieceCatalogue } from './game/pieceCatalogue';
@@ -71,6 +72,7 @@ export async function createProfileService(pieces: PieceCatalogue, testPlayers =
     lock: webPlayerLock(),
     onChanged: (profile) => {
       showTextOf(profile.settings.text);
+      showNotePalette(profile.settings.noteColours);
       // the page says which language it is in, so the browser (a screen reader, its spelling) reads it right
       document.documentElement.lang = language();
     },

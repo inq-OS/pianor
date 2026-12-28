@@ -296,6 +296,8 @@ export const learnSettingsSchema = z.object({
   steady: z.boolean().optional(),
   /** The joining-notes trainer on the stand (ft_1_91 rule 7), the teacher's switch per player; absent reads as on. An optional field, no version bump (d069.3). */
   joined: z.boolean().optional(),
+  /** The note trainer's sign of the key a reading level waits for (core_22 rule 23), the teacher's switch per player; absent reads as on. An optional field, no version bump (d069.3). */
+  waitSign: z.boolean().optional(),
   /** The slow-pace trainer on the stand (ft_1_96 rule 7), the teacher's switch per player; absent reads as on. An optional field, no version bump (d069.3). */
   slow: z.boolean().optional(),
   /** The notes-by-ear trainer on the stand (ft_1_92 rule 7), the teacher's switch per player; absent reads as on. An optional field, no version bump (d069.3). */
@@ -423,6 +425,11 @@ export function backingOn(settings: { readonly backing?: boolean | undefined }):
 /** Whether the steady-beat trainer stands among the stand's pictures (ft_1_77 rule 7): on unless the teacher switched it off. */
 export function steadyOn(settings: { readonly steady?: boolean | undefined }): boolean {
   return settings.steady !== false;
+}
+
+/** Whether the note trainer shows the key a reading level waits for (core_22 rule 23): on unless the teacher switched it off. */
+export function waitSignOn(settings: { readonly waitSign?: boolean | undefined }): boolean {
+  return settings.waitSign !== false;
 }
 
 /** Whether the joining-notes trainer stands among the stand's pictures (ft_1_91 rule 7): on unless the teacher switched it off. */

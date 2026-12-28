@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { chartFromAbc, chartWith } from '../../../tests/helpers/charts';
 import { compilePiece } from '../piece/compile';
 import { TempoMode } from '../judge';
+import { Transport } from '../transport';
 import { timingTruth, timingTruthRun } from './timingTruth';
 
 const abcs = import.meta.glob<string>('../../../content/pieces/*/piece.abc', { eager: true, query: '?raw', import: 'default' });
@@ -60,5 +61,19 @@ describe('timing truth: the Tempo judge says what was played (ft_1_57 testing to
     const lone = chartFromAbc('z3 c c2 z c | z3 A F4 |', { length: '1/8' });
     const swung = { ...lone, swing: true as const, tempoMap: [{ tick: 0, bpm: 130 }] };
     expect(timingTruth('lone swing eighth', swung)).toEqual([]);
+  });
+
+  it('ft_1_57.AC8 knows a fermata: who plays on late is on time from there, and a judge whose beat runs on under it is found (core_09.AC113)', () => {
+    const plain = chartWith([0, 1, 2, 3, 4, 5, 6, 7].map((k) => ({ tick: k * 480, dur: 480, midi: 60 + k })));
+    const held = { ...plain, notes: plain.notes.map((n, i) => (i === 3 ? { ...n, articulations: ['fermata' as const] } : n)) };
+    const run = timingTruthRun('fermata', held);
+    expect(run.findings).toEqual([]);
+    expect(run.skipped).toBe(timingTruthRun('plain', plain).skipped);
+    const runsOn = timingTruth('runs on', held, [{ offsetMs: 100, holdShare: 1 }], () => {
+      const transport = new Transport(plain, { countInBars: 0 });
+      transport.start(0);
+      return new TempoMode(plain, transport);
+    });
+    expect(runsOn.map((f) => f.step)).toEqual([4, 5, 6, 7]);
   });
 });

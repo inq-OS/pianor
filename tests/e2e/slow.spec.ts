@@ -1,7 +1,7 @@
 // Covers ft_1_96.AC5 (and AC3 on the screen).
 // A slow pace from the stand: a known tune begins slowly and runs away, and the student holds it at its first pace.
 import { type Page } from '@playwright/test';
-import { PACE_COLOURS } from '../../src/core/layout/beatLane';
+import { NOTE_COLOURS } from '../../src/core/layout/noteColours';
 import { expect, test } from './fixtures';
 import { clickToolbar, expectNoErrors, openFromStand, openGame, playAtPace, playWithVirtualPiano, roundsKept, sceneTexts, waitForScene } from './helpers';
 
@@ -80,7 +80,7 @@ test.describe('A slow pace (ft_1_96)', () => {
     expect(over.marks).toEqual([]);
     expect(await kept(page)).toMatchObject({ cleared: [], row: 0, rounds: 3 });
     const early = notes.findIndex((n) => n.tick === over.earlyTick);
-    expect(await page.evaluate(([key, i]) => (window.__game.scene.getScene(key) as unknown as { session: { staffView: { noteColourOf(i: number): number } } }).session.staffView.noteColourOf(i), [SCENE, early] as const)).not.toBe(PACE_COLOURS.even);
+    expect(await page.evaluate(([key, i]) => (window.__game.scene.getScene(key) as unknown as { session: { staffView: { noteColourOf(i: number): number } } }).session.staffView.noteColourOf(i), [SCENE, early] as const)).not.toBe(NOTE_COLOURS.standard.right);
     expect((await roundsKept(page))[0]).toMatchObject({ kind: 'slow', step: 'beats', counted: false });
     await shot(page, '3-hurried');
     // any key brings the next one once the slow tune was heard

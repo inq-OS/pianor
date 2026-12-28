@@ -9,7 +9,7 @@ import { ART_DETAIL } from '../../../core/layout/frame';
 import { TOOLTIP_DELAY_MS, tooltipBox } from '../../../core/layout/tooltip';
 import { GRADE_STARS } from '../../../core/scoring/stars';
 import { SharpText, type SceneText } from './SharpText';
-import { iconNameOf } from './iconId';
+import { iconNameOf, keepsColours } from './iconId';
 import { SharpImage } from '../sharp/SharpImage';
 import { inkFrame } from '../sharp/inkShapes';
 import { sharpIcon } from '../sharp/sharpIcons';
@@ -349,6 +349,9 @@ function leaning(bitmap: Bitmap, rise: number, width: number): Bitmap {
   return out;
 }
 
+/** How much of a faded button is left (`fade`). */
+const FADED = 0.2;
+
 /** A tappable panel with a label. Fires on release, so the tap that started a new scene cannot press a button there. */
 export class PixelButton {
   readonly objects: Phaser.GameObjects.GameObject[];
@@ -572,6 +575,16 @@ export class PixelButton {
   leave(): void {
     this.panel.emit('pointerout');
   }
+
+  /** Faint while something under it must be read (a bubble's options over a choice's preview, d286), and as it was after. */
+  fade(on: boolean): void {
+    if (on === (this.unfaded !== null)) return;
+    if (on) this.unfaded = new Map(this.objects.map((o) => [o, (o as unknown as { alpha: number }).alpha]));
+    for (const [o, alpha] of this.unfaded!) if (o.scene) (o as unknown as { setAlpha(a: number): void }).setAlpha(on ? alpha * FADED : alpha);
+    if (!on) this.unfaded = null;
+  }
+
+  private unfaded: Map<Phaser.GameObjects.GameObject, number> | null = null;
 
   /** See-through by `alpha` (0 to 1), panel, picture and label together: a piece turned off, a map place not yet open. */
   setAlpha(alpha: number): void {
@@ -855,6 +868,7 @@ export class PixelButton {
 
   /** The icon as drawn: an action's picture in the band is in its letters' colour, pale honey, lighter under the pointer and gold when switched on (ft_1_20); any other as given. */
   private iconShown(icon: Bitmap): Bitmap {
+    if (keepsColours(icon)) return icon;
     // a picture drawn with an outline keeps a pale fill inside its inked line; a line drawing (the tick, the delete key) is all ink
     // a drawing on its own slip of paper (the settings' pictures): the slip goes, the drawing is inked onto the page, its colours kept
     if (this.look === 'ink' && this.options.inkBox && icon.pixels.includes(C.cream)) return recolor(icon, { [C.cream]: 0, [C.ink]: this.inkColour() });

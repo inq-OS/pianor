@@ -1,4 +1,4 @@
-import { clefsIn, tickToMs, withClefs, type Chart, type ChartNote } from '../chart';
+import { clefsIn, playedMs, tickToMs, withClefs, type Chart, type ChartNote } from '../chart';
 import { meterAt, pulsesPerBar } from '../chart/time';
 import { Random } from '../random';
 import { inKey, lineOf } from '../variation';
@@ -193,7 +193,7 @@ export function partOf({ written, parts }: Pick<MixRound, 'written' | 'parts'>, 
 
 /** When part `n` has sounded to its end, in ms from the start of the round. */
 export function partHeardMs({ written, parts }: Pick<MixRound, 'written' | 'parts'>, n: number): number {
-  return tickToMs(written.tempoMap, parts[n]!.to, written.ppq);
+  return playedMs(written, parts[n]!.to);
 }
 
 /**

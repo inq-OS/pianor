@@ -7,10 +7,10 @@
  * Refused for the whole piece (no piece comes back): no hand to play, two parts for one hand, a meter the piece maker
  * does not write (`isMeter`), a meter or key change inside a bar. Per note: a length the editor has no button for (thirty-second,
  * triplet, double dot), a start off the sixteenth grid, a note across a bar line, a double sharp or flat, a key off the EZ-220, two rhythms
- * at once in one hand; past the editor's last bar. Tempo changes, voices in unison and staccato, accent and fermata
- * marks are only warned about.
+ * at once in one hand; past the editor's last bar. Tempo changes and voices in unison are only warned about.
  */
 import { tempoChanges } from '../chart/words.ts';
+import { isHairpin, type Direction, type Hairpin } from '../chart/directions.ts';
 import { isChordSymbol } from '../chart/chordSymbols.ts';
 import { isOctaveLine } from '../chart/octaveLines.ts';
 import { isPedal } from '../chart/pedal.ts';
@@ -24,7 +24,7 @@ import { meterTicks, wholeBarAt, withKeysPerBar, withMetersPerBar } from './chan
 import { setGraces } from './graces.ts';
 import { toggleOrnament } from './ornaments.ts';
 import { tieTargetOf } from './ties.ts';
-import { lineOver, withOctaves } from './octaveRules.ts';
+import { lineBetween, lineOver, lineSpan, onsetsBetween, withOctaves, withWedges, type HandLine } from './handLines.ts';
 import { onsetTick, slurShapeProblem } from './slurRules.ts';
 
 /** A place the editor cannot hold: the bar as printed (1 is the first), the beat inside it (1 is the first, 2.5 the "and" of 2). */
@@ -184,15 +184,12 @@ class Taker {
     const flagged = new Set<string>();
     let unisons = 0;
     let pastEnd = 0;
-    let marked = 0;
     const notes = this.chart.notes.filter((n) => handOf.has(n.track)).sort((a, b) => a.tick - b.tick || a.voice - b.voice || a.midi - b.midi);
     for (const n of notes) {
       const hand = handOf.get(n.track)!;
       if (n.bar >= bars) pastEnd++;
       else if (!tooLong.has(n.bar)) {
-        const refused = this.problems.length;
         unisons += this.note(n, hand);
-        if (n.articulations !== undefined && this.problems.length === refused) marked++;
       }
       else if (!flagged.has(`${hand}${n.bar}`)) {
         flagged.add(`${hand}${n.bar}`);
@@ -202,8 +199,6 @@ class Taker {
     }
     if (unisons > 0) this.warnings.push(`${plural(unisons, 'note', 'notes')} sounding the same key twice in one hand at once were taken once`);
     if (pastEnd > 0) this.warnings.push(`${plural(pastEnd, 'note', 'notes')} past bar ${MAX_BARS} left out`);
-    // the piece maker cannot write these marks yet (core_09.AC79)
-    if (marked > 0) this.warnings.push(`${plural(marked, 'note has a staccato, accent or fermata mark', 'notes have a staccato, accent or fermata mark')}, which the piece maker cannot write yet: taken without it`);
   }
 
   /** One note; 1 when it was a unison taken once, else 0. */
@@ -221,6 +216,8 @@ class Taker {
         ...(n.finger === undefined ? {} : { finger: n.finger }),
         ...(n.dynamic === undefined ? {} : { dynamic: n.dynamic }),
         ...(n.tieNext ? { tieNext: true } : {}),
+        // staccato, accent, fermata and the like (core_09.AC112)
+        ...(n.articulations === undefined ? {} : { marks: n.articulations }),
       });
       if (placed.ok) this.piece = placed.piece;
       else if (placed.reason === 'duplicate') return 1;
@@ -280,7 +277,7 @@ class Taker {
     }
   }
 
-  /** Hairpins and sudden accents the piece maker cannot write yet (core_09.AC87), and words along the staff (core_09.AC88). */
+  /** Sudden accents the piece maker cannot write yet (core_09.AC87), and words along the staff (core_09.AC88). */
   loudness(): void {
     const all = this.chart.directions ?? [], words = all.filter((d) => d.kind === 'words').length;
     if (words > 0) this.warnings.push(`${plural(words, 'word', 'words')} along the staff the piece maker cannot write yet left out`);
@@ -292,11 +289,10 @@ class Taker {
     if (courtesy > 0) this.warnings.push(`${plural(courtesy, 'courtesy accidental', 'courtesy accidentals')} the piece maker cannot write yet left out`);
     const pedals = all.filter(isPedal).length;
     if (pedals > 0) this.warnings.push(`${plural(pedals, 'pedal mark', 'pedal marks')} the piece maker cannot write yet left out`);
-    const octaves = all.filter(isOctaveLine).length;
     const symbols = all.filter(isChordSymbol).length;
     if (symbols > 0) this.warnings.push(`${plural(symbols, 'chord symbol', 'chord symbols')} the piece maker cannot write yet left out`);
-    const n = all.length - words - pedals - octaves - symbols + this.chart.notes.filter((x) => x.sudden !== undefined).length;
-    if (n > 0) this.warnings.push(`${plural(n, 'hairpin or sudden accent (sf, sfz, fp)', 'hairpins and sudden accents (sf, sfz, fp)')} the piece maker cannot write yet left out`);
+    const n = this.chart.notes.filter((x) => x.sudden !== undefined).length;
+    if (n > 0) this.warnings.push(`${plural(n, 'sudden accent (sf, sfz, fp)', 'sudden accents (sf, sfz, fp)')} the piece maker cannot write yet left out`);
   }
 
   /** The piece maker keeps each hand in one clef (core_09.AC90): the notes stay as they sound. */
@@ -317,17 +313,36 @@ class Taker {
     }
   }
 
-  /** The octave lines (core_09.AC110), over the notes that were taken; one with none left is listed. */
-  octaves(): void {
-    const lines = (this.chart.directions ?? []).filter(isOctaveLine).flatMap((d) => {
+  /** The lines of these directions, over the notes that were taken; one with none left is listed. */
+  private lines<K extends string>(directions: readonly (Direction & { kind: K })[], name: (kind: K) => string): HandLine<K>[] {
+    return directions.flatMap((d) => {
       const hand = this.frame.handOf.get(d.track), bar = this.barAt(d.startTick);
       if (!hand || bar >= this.frame.bars) return [];
       const at = (tick: number) => onsetTick(this.piece, { bar: this.barAt(tick), start: this.startIn(this.barAt(tick), tick) });
       const line = lineOver(this.piece, { hand, kind: d.kind }, at(d.startTick), at(d.endTick - 1));
-      if (!line) this.warnings.push(`an octave line (${d.kind}) with no note under it left out`);
+      if (!line) this.warnings.push(`${name(d.kind)} with no note under it left out`);
       return line ?? [];
     });
+  }
+
+  /** The octave lines (core_09.AC110). */
+  octaves(): void {
+    const lines = this.lines((this.chart.directions ?? []).filter(isOctaveLine), (kind) => `an octave line (${kind})`);
     if (lines.length > 0) this.piece = withOctaves(this.piece, lines);
+  }
+
+  /** The wedges (core_09.AC111); of two of one hand that share notes the later one starts after the first, or is listed when nothing is left of it. */
+  wedges(): void {
+    const pins = (this.chart.directions ?? []).filter((d): d is Direction & { kind: Hairpin } => isHairpin(d.kind));
+    const taken: HandLine<Hairpin>[] = [];
+    for (const line of this.lines(pins, (kind) => `a ${kind} wedge`).sort((a, b) => lineSpan(this.piece, a)[0] - lineSpan(this.piece, b)[0])) {
+      const [from, to] = lineSpan(this.piece, line);
+      const free = onsetsBetween(this.piece, line.hand, from, to).find((o) => !lineBetween(this.piece, taken, line.hand, o.tick, o.tick));
+      const cut = free && lineOver(this.piece, line, free.tick, to);
+      if (cut) taken.push(cut);
+      if (!cut || free.tick !== from) this.warnings.push(`a ${line.kind} wedge over the notes of another one ${cut ? 'starts after it' : 'left out'}`);
+    }
+    if (taken.length > 0) this.piece = withWedges(this.piece, taken);
   }
 
   repeats(): void {
@@ -360,6 +375,7 @@ export function fromChart(chart: Chart, options: { title?: string; pickup?: bool
   taker.clefs();
   taker.slurs();
   taker.octaves();
+  taker.wedges();
   taker.repeats();
   const problems = [...taker.problems].sort((a, b) => a.bar - b.bar || a.beat - b.beat || a.hand.localeCompare(b.hand));
   return { ok: true, piece: taker.piece, problems, warnings };

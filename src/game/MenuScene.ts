@@ -56,7 +56,7 @@ import { learnedHand, tidyCardOn } from '../core/learn/progress';
 import { trainerAsks } from '../core/exchange/trainer';
 import { drawTidyCard, type TidyRow } from './menu/TidyCard';
 import { WORKSET_ICON } from './menu/worksetIcons';
-import { BookScene, BOOKMARK_ICON, type BookPlace, CARD_GAP, CARD_HEIGHT, COMPOSER, INFO_SIZE, KIUR_TITLE_ROOM, KIUR_TITLE_TOP, LEFT_SHIFT, TAB } from './menu/BookScene';
+import { BookScene, BOOKMARK_ICON, type BookCard, type BookPlace, CARD_GAP, CARD_HEIGHT, COMPOSER, INFO_SIZE, KIUR_TITLE_ROOM, KIUR_TITLE_TOP, LEFT_SHIFT, TAB } from './menu/BookScene';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 
 /** Piece maker (from the main menu): the Make list opens directly, with Back to the main menu. Saves no progress. */
@@ -1169,21 +1169,21 @@ export class MenuScene extends BookScene {
   }
 
   /**
-   * A card's small buttons in a row on its second line, each in its own place whether or not it is there: parts, S and i
-   * read in that order on both pages, and the hide button apart from them at the card's outer end.
+   * A card's small buttons in a row on its second line, each in its own place whether or not it is there: parts by the
+   * writing, and the pin and the hide button apart from it at the card's outer end.
    */
   private cardButtons(piece: Piece, at: (place: number) => { x: number; y: number }, mirrored: boolean): void {
     const small = (place: { x: number; y: number }, label: string, onClick: () => void): PixelButton =>
       this.own(new PixelButton(this, this.root, { ...place, width: INFO_SIZE, height: INFO_SIZE, label, ...SHARP_INK_BOX, onClick: this.orGoOn(onClick) }));
-    // places count outward from the stars; the left page is mirrored, so its three run the other way out to read the same
+    // places count outward from the stars; the left page is mirrored, so the three choices run the other way out to read the same
     const place = (n: number) => at(mirrored ? 2 - n : n);
-    // at the outer end, a gap past the others: the worksets (ft_1_65 rules 4 and 5); open, its choices stand where P, S and i do
+    // at the outer end, a gap past the others: the worksets (ft_1_65 rules 4 and 5); open, its choices stand where the parts button and the hat do
     const drafts = this.bookmark === 'drafts' && this.workset === null;
     if (!this.maker && this.forKiur === null && !drafts) this.worksetButton(piece.chart.id, at(4), [place(0), place(1), place(2)]);
     if (this.setsOpenFor !== piece.chart.id || this.workset !== null) {
       // AX-3 provisional: the parts page (the song page with the piece at its root, ft_1_36.AC13) is reached by a small button, not by the card, so a tap still plays at once (core_06)
       if (!this.maker && pieceOutline(piece.chart.id, pieceFactsOf(piece.chart)).rows.length > 0) {
-        this.partsButtons.set(piece.chart.id, small(place(0), t('parts.button'), () => startScene(this, 'song', { chartId: piece.chart.id })));
+        this.partsButtons.set(piece.chart.id, small(at(0), t('parts.button'), () => startScene(this, 'song', { chartId: piece.chart.id })));
       }
     }
     // a draft's card under the Drafts bookmark: Approve and Not yet where the pin and the hide stand (ft_0_11 rule 5)
@@ -1210,10 +1210,10 @@ export class MenuScene extends BookScene {
 
   /**
    * One piece: its title (on two smaller lines when it is long, ft_1_12.AC14) with, at the outer end of its line, its groups'
-   * signs: an own piece's pencil (which opens it in the piece maker), a study's dumbbell (ft_1_59.AC5), a character's speech bubble in its colour, and the
-   * teacher's academic hat on a curriculum piece with the days left and a bar of how near it is, or, finished, the hat in its
-   * medal's colours (ft_1_26.AC8), then its clef prizes and, outermost, its stars. On the line under it the composer in faded
-   * ink, and the small buttons toward the outer edge. Once played, its own level (ft_1_13) after the title. No piece is
+   * signs: an own piece's pencil (which opens it in the piece maker), a study's dumbbell (ft_1_59.AC5), a character's speech
+   * bubble in its colour, then its clef prizes and, outermost, its stars. On the line under it the composer in faded ink, the
+   * small buttons toward the outer edge, and among them the teacher's academic hat on a curriculum piece with the days left
+   * and a bar of how near it is, or, finished, the hat in its medal's colours (ft_1_26.AC8). Once played, its own level (ft_1_13) after the title. No piece is
    * locked (ft_1_13.AC3).
    */
   private card(piece: Piece, x: number, y: number, width: number, record: PieceRecord | null, mirrored = false): PixelButton {
@@ -1225,15 +1225,12 @@ export class MenuScene extends BookScene {
     const mark = this.maker ? undefined : this.curriculumMarks.get(piece.chart.id);
     const marks = kindSigns(piece);
     const editable = piece.own === true && !this.maker && contextOf(this).flags.editor;
-    const days = mark && !mark.finished ? String(mark.daysLeft) : null;
-    const daysWidth = days === null ? 0 : Math.max(this.textWidth(days, false), NEAR_BAR.w);
     const prizes = this.clefSigns(piece);
     const versions = this.versionsOf(piece.chart.id).length;
     const signs = [
       ...(versions > 1 ? [VERSION_SIGN.w] : []),
       ...(piece.own === true ? [editable ? INFO_SIZE : PENCIL.width] : []),
       ...marks.map((m) => m.bitmap.width),
-      ...(mark ? [HAT.w + (days === null ? 0 : daysWidth + SIGN_GAP)] : []),
       ...prizes.map((p) => p.bitmap.width),
       INSIGNIA_WIDTH,
     ];
@@ -1247,7 +1244,7 @@ export class MenuScene extends BookScene {
       else if (this.forKiur === 'hand') this.takeInHand(piece.chart.id);
       else startScene(this, 'practice', { chartId: piece.chart.id });
     }));
-    // the signs, outward: the pencil, the bubble, the days and bar with the hat, the prizes, the stars at the line's end
+    // the signs, outward: the pencil, the bubble, the prizes, the stars at the line's end
     let cursor = signsStart;
     const signImages: (PixelImage | SharpImage | SceneText)[] = [];
     // a song of more than one version (ft_1_80): its sheets first, nearest the title
@@ -1272,9 +1269,6 @@ export class MenuScene extends BookScene {
       cursor += INFO_SIZE + SIGN_GAP;
     } else if (piece.own === true) sign(PENCIL, 'ownPencil');
     for (const m of marks) sign(m.bitmap, m.name);
-    if (mark) this.daysSign(mark, days, daysWidth, { top, cursor, flip }, signImages);
-    if (mark) cursor += daysWidth === 0 ? 0 : daysWidth + SIGN_GAP;
-    if (mark) sign(hatFor(mark), mark.finished ? `curriculumHat:${mark.medal ?? 'green'}` : 'curriculumHat');
     prizes.forEach((p) => {
       const image = sign(p.bitmap, p.name);
       if (this.flight?.chartId === piece.chart.id && image instanceof PixelImage && p.kind === flightKind(this.flight)) this.flightSign = image;
@@ -1282,6 +1276,8 @@ export class MenuScene extends BookScene {
     const stars = this.difficultyStars(place, piece.difficulty, cursor, this.orGoOn(() => startScene(this, 'results', { chartId: piece.chart.id, tab: 'info' })));
     this.starsButtons.set(piece.chart.id, stars.button);
     this.cardButtons(piece, at, mirrored);
+    // the open workset choices stand where the hat does (ft_1_65 rule 4)
+    if (mark && (this.setsOpenFor !== piece.chart.id || this.workset !== null)) signImages.push(...this.curriculumSign(mark, place));
     // a song's part standing on its own in a workset names its song there, as its title alone ("Verse") does not (ft_1_65 rule 6)
     const song = this.workset === null ? undefined : contextOf(this).songs.holding(piece.chart.id);
     const under = song ? `${SONG_MARK} ${pieceTitle(song)}` : piece.composer;
@@ -1298,14 +1294,24 @@ export class MenuScene extends BookScene {
     return button;
   }
 
-  /** A curriculum piece's days left, over a bar of how near the deadline is, at `cursor` on the title's line, before its hat. */
-  private daysSign(mark: CurriculumMark, days: string | null, daysWidth: number, card: { top: number; cursor: number; flip: (x: number, w?: number) => number }, into: (PixelImage | SharpImage | SceneText)[]): void {
-    if (days === null) return;
-    const { top, cursor, flip } = card;
-    const label = this.label(flip(cursor, this.textWidth(days, false)), top, days, C.featherStreak, { sharp: false });
-    label.setName('curriculumDays');
-    const bar = new PixelBar(this, flip(cursor, NEAR_BAR.w), top + 10, NEAR_BAR.w, NEAR_BAR.h, mark.closeness, 'ink');
+  /**
+   * A curriculum piece's hat on the card's second line, midway between the parts button and the pin, so the title keeps its
+   * whole line; toward the spine from it the days left, over a bar of how near its level is (neither once finished).
+   */
+  private curriculumSign(mark: CurriculumMark, { top, mirrored, flip, at }: BookCard): (PixelImage | SharpImage | SceneText)[] {
+    const days = mark.finished ? null : String(mark.daysLeft);
+    const daysWidth = days === null ? 0 : Math.max(this.textWidth(days, false), NEAR_BAR.w);
+    // the hat stands in one place, finished or not; the middle as on the right page (`flip` mirrors it with the rest)
+    const pin = at(3).x, parts = at(0).x, middle = (mirrored ? flip(pin) + flip(parts) : pin + parts) / 2;
+    const hatStart = Math.round(middle + (NEAR_BAR.w + SIGN_GAP - HAT.w) / 2);
+    const start = hatStart - SIGN_GAP - daysWidth;
+    // its foot level with the small buttons'
+    const y = top + CARD_HEIGHT / 2 - 1;
+    const hat = this.iconImage(flip(hatStart, HAT.w), y, hatFor(mark)).setName(mark.finished ? `curriculumHat:${mark.medal ?? 'green'}` : 'curriculumHat');
+    if (days === null) return [hat];
+    const label = this.label(flip(start, this.textWidth(days, false)), y, days, C.featherStreak, { sharp: false }).setName('curriculumDays');
+    const bar = new PixelBar(this, flip(start, NEAR_BAR.w), y + HAT.h - NEAR_BAR.h, NEAR_BAR.w, NEAR_BAR.h, mark.closeness, 'ink');
     this.root.add(bar);
-    into.push(label, bar);
+    return [hat, label, bar];
   }
 }

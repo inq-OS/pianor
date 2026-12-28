@@ -1160,7 +1160,7 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     expectNoErrors(errors);
   });
 
-  test("ft_1_26.AC8 a curriculum piece has the teacher's hat on its title line in the piece book; the others have none", async ({ page }) => {
+  test("ft_1_26.AC8 a curriculum piece has the teacher's hat on its card's second line in the piece book; the others have none", async ({ page }) => {
     const errors = await openGame(page);
     const title: string = await page.evaluate(async () => {
       const context = window.__game.registry.get('context');
@@ -1173,12 +1173,30 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     const hats = () => page.evaluate((label) => {
       const scene = window.__game.scene.getScene('menu') as unknown as { root: { list: { name: string; x: number; y: number }[] }; buttons: { options: { label: string }; rect: { x: number; y: number; width: number; height: number } }[] };
       const card = scene.buttons.find((b) => b.options.label === label)!.rect;
-      return scene.root.list.filter((o) => o.name === 'curriculumHat').map((o) => (o.x >= card.x + card.width || o.x < card.x) && o.y >= card.y && o.y < card.y + card.height);
+      return scene.root.list.filter((o) => o.name === 'curriculumHat').map((o) => o.y >= card.y + card.height - 1 && o.y < card.y + 2 * card.height);
     }, title);
-    // one hat, on the curriculum piece's title line just past its title (away from the spine), with the days left to its deadline beside it (nothing played yet)
+    // one hat, under the curriculum piece's title line, with the days left to its deadline beside it (nothing played yet)
     await expect.poll(hats).toEqual([true]);
     const days = await page.evaluate(() => (window.__game.scene.getScene('menu') as unknown as { root: { list: { name: string; text?: string }[] } }).root.list.filter((o) => o.name === 'curriculumDays').length);
     expect(days).toBe(1);
+    expectNoErrors(errors);
+  });
+
+  test("ft_1_26.AC8 a long Estonian title is as whole on a curriculum piece's card as on any other", async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'et');
+    const pieces = ['chord-steps', 'maple-dance', 'both-hands'];
+    await page.evaluate(async (ids) => {
+      const { profiles } = window.__game.registry.get('context');
+      await profiles.saveCurriculum(profiles.profile.id, { base: 85, calendar: [], pieces: ids.map((piece) => ({ piece, deadline: '1998-12-20', priority: 5 })) });
+      const menu = window.__game.scene.getScene('menu') as unknown as { bookmark: string; scene: { restart(): void } };
+      menu.bookmark = 'curriculum';
+      menu.scene.restart();
+    }, pieces);
+    await waitForScene(page, 'menu');
+    const hats = () => page.evaluate(() => (window.__game.scene.getScene('menu') as unknown as { root: { list: { name: string }[] } }).root.list.filter((o) => o.name === 'curriculumHat').length);
+    await expect.poll(hats).toBe(pieces.length);
+    const titles = await page.evaluate(() => (window.__game.scene.getScene('menu') as unknown as { pieceButtons: { options: { fitted: { lines: string[] } } }[] }).pieceButtons.map((b) => b.options.fitted.lines.join(' ')));
+    expect(titles.sort()).toEqual(['Akordiastmed', 'Mõlemad käed', 'Vahtratants']);
     expectNoErrors(errors);
   });
 

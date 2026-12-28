@@ -2915,6 +2915,7 @@ export abstract class PixelScene extends Phaser.Scene {
     const buttons: PixelButton[] = [];
     // the options in slot order, for the arrows
     const ring: PixelButton[] = [];
+    let opened: PixelButton | undefined;
     // the options' keys are drawn last, over every plate, so a neighbour drawn after never covers one
     const badges: ((layer: Phaser.GameObjects.Container) => void)[] = [];
     const make = (r: Rect, item: ToolbarItem, onClick: () => void, onHover?: (over: boolean) => void, look: 'bubble' | 'bubbleChoice' = 'bubble'): PixelButton => {
@@ -2964,6 +2965,7 @@ export abstract class PixelScene extends Phaser.Scene {
       // while one of its sliders is open the group wears that slider's picture and name, lit: a press on it goes back
       const face = options.open === i && tuned ? { ...item, active: true, label: tuned.label, tooltip: tuned.label, ...(tuned.icon ? { icon: tuned.icon } : {}) } : item;
       ring.push(make(r, face, pick, item.preview));
+      if (options.open === i) opened = ring.at(-1);
       if (!item.disabled) sectorPick[i] = pick;
     });
     held.slider = this.mountSlider(container, catcher, layout, sliding);
@@ -2975,7 +2977,12 @@ export abstract class PixelScene extends Phaser.Scene {
       const r = layout.choices[j];
       if (!choice || !r) return;
       const later = (ms: number, call: () => void) => { const timer = this.time.delayedCall(ms, call); return () => timer.remove(); };
-      const preview = choice.preview && restingPreview(choice.preview, later);
+      // the other options go faint while a choice is shown on the staff: they stand on the notes it is about (core_09.AC111)
+      const show = choice.preview && ((on: boolean) => {
+        choice.preview!(on);
+        for (const option of ring) if (option !== opened) option.fade(on);
+      });
+      const preview = show && restingPreview(show, later);
       const pointed = preview && overOrNear(preview, later);
       if (preview && pointed) {
         choicePreviews.push(preview);

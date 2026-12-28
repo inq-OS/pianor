@@ -15,7 +15,7 @@
  * Each place is asked once a pass. In a bar known by heart (ft_1_51 rule 1) only what the hands do is answered: nothing there is read. Pure: judge events in, item answers out. AX-3 provisional: the gaps a run needs before its
  * rhythm is judged, and a stop (a gap far longer than the pace) as a wrong value.
  */
-import { type Chart, heardMs, meterAt, pickupTicks, pulseTicks, ticksPerBar, tickToMs } from '../chart';
+import { type Chart, crossesFermata, fermataHolds, heardMs, meterAt, pickupTicks, pulseTicks, ticksPerBar, tickToMs } from '../chart';
 import { itemOfThing, soundsOn, thingsByPlace } from '../concepts';
 import { buildSteps } from '../judge/steps';
 import type { JudgeEvent } from '../judge/types';
@@ -53,6 +53,7 @@ export class PieceLadderTally {
     const steps = buildSteps(chart);
     const evenMs = steps.map((step) => tickToMs(chart.tempoMap, step.tick, chart.ppq));
     const swungMs = chart.swing ? steps.map((step) => heardMs(chart, step.tick)) : evenMs;
+    const holds = fermataHolds(chart);
     const pickup = pickupTicks(chart.bars, chart.meterMap, chart.ppq);
     this.gaps = steps.map((step, k) => {
       const before = Math.max(0, k - 1), from = steps[before]!;
@@ -72,7 +73,8 @@ export class PieceLadderTally {
       const landing = [...new Set(step.noteIndices.flatMap((i) => [...itemsOf(intervals.notes.get(i)), ...itemsOf(hands.notes.get(i))]))];
       if (landing.length > 0) this.landingItems.set(k, landing);
       const before = steps[k - 1];
-      if (!before) return;
+      // over a fermata the student holds on as long as they like: no value is asked
+      if (!before || crossesFermata(holds, before.tick, step.tick)) return;
       const gap = new Set<string>();
       for (const i of before.noteIndices) {
         const note = chart.notes[i]!;

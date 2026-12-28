@@ -1,3 +1,5 @@
+import type { NotePalette } from '../../../core/layout/noteColours.ts';
+
 /**
  * The colours of the pixel-art look: 79, original to this project. Bitmaps store an index into this list
  * (0 is "nothing"), so the whole look can be changed here in one place. Colours that belong together are grouped into
@@ -212,6 +214,14 @@ export const RAMPS: Readonly<Record<string, readonly number[]>> = {
   honey: [C.honeyDark, C.honey],
   dusk: [C.duskDeep, C.duskDark, C.dusk, C.duskLight],
   silver: [C.silverDark, C.silver],
+};
+
+/** The nearest palette colours of each note palette (`noteColours`), for the pictures that show its choice. */
+export const NOTE_PALETTE_ART: Readonly<Record<NotePalette, { readonly right: number; readonly retried: number; readonly mistimed: number; readonly wrong: number }>> = {
+  standard: { right: C.leaf, retried: C.leafLight, mistimed: C.gold, wrong: C.red },
+  redGreen: { right: C.tealDark, retried: C.blueLight, mistimed: C.gold, wrong: C.redDark },
+  blueYellow: { right: C.leafDark, retried: C.leafLight, mistimed: C.gold, wrong: C.redDark },
+  lightDark: { right: C.cloud, retried: C.cloudPale, mistimed: C.goldDark, wrong: C.redDark },
 };
 
 /** A 0xRRGGBB colour as a CSS string ("#rrggbb"), for DOM styles and Phaser text. */

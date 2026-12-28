@@ -2014,29 +2014,24 @@ export function layoutStaff(sounding: Chart, options: StaffLayoutOptions): Staff
   for (const st of perStaff) {
     for (const r of st.rests) {
       const rest = chart.rests[r.index]!;
-      if (rest.voice !== 2) continue;
-      const clear = r.y + (REST_REACH + GLYPH.hintGap) * S;
-      for (const g of st.notes) {
-        if (chart.notes[g.index]!.tick !== rest.tick || g.labelY >= clear) continue;
-        if (g.dynamic) g.dynamic.y += clear - g.labelY;
-        g.labelY = clear;
-      }
+      if (rest.voice === 2) dropNames(st.notes.filter((g) => chart.notes[g.index]!.tick === rest.tick), r.y + (REST_REACH + GLYPH.hintGap) * S);
     }
   }
-  // names in a row under a staff take their dynamic marks along, before anything is placed by them
-  namesInRows(options, perStaff, placed.systems, S, 'under');
   // Keep the glyph lists in chart order, which is what the judge and the views index by.
   const noteGlyphs = perStaff.flatMap((st) => st.notes).sort((a, b) => a.index - b.index);
+  const beams = perStaff.flatMap((st) => st.beams);
+  const ornaments = ornamentsOf(chart, noteGlyphs, beams, placed.systems, S);
+  const articulations = articulationsOf(chart, noteGlyphs, beams, ornaments, placed.systems, S);
+  namesUnderMarks(chart, noteGlyphs, articulations, S);
+  // names in a row under a staff take their dynamic marks along, before anything is placed by them
+  namesInRows(options, perStaff, placed.systems, S, 'under');
   const graceGlyphs = perStaff.flatMap((st) => st.graces).sort((a, b) => a.index - b.index);
   const restGlyphs = perStaff.flatMap((st) => st.rests).sort((a, b) => a.index - b.index);
-  const beams = perStaff.flatMap((st) => st.beams);
   const ties = perStaff.flatMap((st) => st.ties);
   const trackIds = staves.map((s) => s.track.id);
   const slursOf = () => staves.flatMap((staffSpec, i) => layoutStaffSlurs(placer, staffSpec, i, perStaff[i]!.notes, (s) => hasInnerOctave(chart, trackIds, s.startTick, s.endTick)));
   const tuplets = perStaff.flatMap((st) => st.tuplets).sort((a, b) => a.index - b.index);
-  const ornaments = ornamentsOf(chart, noteGlyphs, beams, placed.systems, S);
   const waves = layoutWaves(chart, noteGlyphs, graceGlyphs, placed.bars, S);
-  const articulations = articulationsOf(chart, noteGlyphs, beams, ornaments, placed.systems, S);
   const octavesOf = (slurs: SlurGlyph[], hairpins: HairpinGlyph[], inner: boolean) =>
     layoutOctaveLines(chart, trackIds, { notes: noteGlyphs, graces: graceGlyphs, beams, tuplets, slurs, hairpins, marks: [...ornaments, ...articulations], systems: placed.systems, staffSpace: S }, inner);
   let between: ReturnType<typeof octavesOf> = { octaves: [], words: [] }, inGap: NonNullable<GapInk['lines']> = [];
@@ -2215,6 +2210,24 @@ function articulationsOf(
     }
   }
   return out;
+}
+
+/** The names of `notes` no higher than `clear`, a dynamic mark under one along with it. */
+function dropNames(notes: readonly NoteGlyph[], clear: number): void {
+  for (const g of notes) {
+    if (g.labelY >= clear) continue;
+    if (g.dynamic) g.dynamic.y += clear - g.labelY;
+    g.labelY = clear;
+  }
+}
+
+/** A mark under a head (a dot, an accent) keeps its place by it: the names of that beat go under the mark. */
+function namesUnderMarks(chart: Chart, notes: readonly NoteGlyph[], marks: readonly ArticulationGlyph[], S: number): void {
+  for (const m of marks) {
+    if (!m.below) continue;
+    const tick = chart.notes[m.note]!.tick;
+    dropNames(notes.filter((g) => g.system === m.system && g.staff === m.staff && chart.notes[g.index]!.tick === tick), m.y + m.height / 2 + GLYPH.hintGap * S);
+  }
 }
 
 /**

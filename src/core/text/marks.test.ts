@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { MARK_TIP_KEYS, beatTempo, tempoNote, taughtMarkOf, barsMark, countMark, missesMark, rightMark, lapMark, missMark, nextTempoMark, notInMark, pitchMark, sectionLogChips, tempoMark, metronomeMarkText } from './marks';
+import { MARK_TIP_KEYS, beatTempo, tempoNote, taughtMarkOf, barsMark, countMark, missesMark, rightMark, lapMark, missMark, nextTempoMark, notInMark, pitchMark, sectionLogChips, tempoMark, rightToMark, timeToMark, metronomeMarkText } from './marks';
 
 describe('the marks said in play instead of words (d312)', () => {
+  it('core_22.AC28 a number stands beside the one to reach: a time in seconds, and the right ones of all', () => {
+    expect(rightToMark(16, 18, 20)).toBe('✓16 → 18/20');
+    expect(timeToMark(3180, 1800)).toBe('3.2 → 1.8 s');
+  });
+
   it('a count is a number pair', () => {
     expect(countMark(3, 5)).toBe('3/5');
     // a result carries its ✓ and mistakes their ✗: "4/4" and "4/4 ×2" read as time signatures

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BAR_NUMBER_MODES } from '../../../core/layout/barNumbers';
+import { NOTE_PALETTES } from '../../../core/layout/noteColours';
 import { inSharpFont } from '../../../core/text/sharpText';
 import { recolor, type Bitmap } from '../pixel/bitmap';
 import { iconNameOf } from '../pixel/iconId';
@@ -10,7 +11,7 @@ import { C } from '../pixel/palette';
 import {
   ambienceSymbol, barNumbersSymbol, barsSymbol, beatLaneSymbol, chordLabelsSymbol, durationSymbol, effectsSymbol, fingersSymbol, followSymbol, keyLightsAfterSymbol,
   keyLightsSymbol, learnHandsSymbol, learnStepSymbol, linesSymbol, liveTempoSymbol, markersFromSymbol, markersSymbol, musicSymbol, namingSymbol, paceClickSymbol,
-  resumeSymbol, scoreSymbol, staffGapSymbol,
+  notePaletteSymbol, resumeSymbol, scoreSymbol, staffGapSymbol,
 } from '../pixel/settingArt';
 import { RHYTHM_ICONS } from '../pixel/rhythmArt';
 import { SIGHT_ICONS } from '../pixel/sightArt';
@@ -51,6 +52,7 @@ const SWITCHED: readonly Bitmap[] = [
   ACCIDENTAL_ICONS.sharp, ACCIDENTAL_ICONS.flat, ACCIDENTAL_ICONS.natural,
   ...Array.from({ length: 15 }, (_, i) => signatureIcon(i - 7)),
   ...(['off', 'colour', 'number'] as const).map(scoreSymbol),
+  ...NOTE_PALETTES.map(notePaletteSymbol), ...NOTE_PALETTES.map((palette) => TOOL_ICONS[`notes.${palette}`]),
   ...(['short', 'wide'] as const).map(staffGapSymbol),
   ...([1, 2, 3, 4, 'all'] as const).map(linesSymbol),
   ...(['hidden', 1, 2, 3] as const).map(followSymbol),

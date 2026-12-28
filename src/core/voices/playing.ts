@@ -4,7 +4,7 @@
  * whether it leans on the bar's first beat or lets the phrase swell. Marks the student reads (staccato, accents, slurs)
  * sound as written. Pure.
  */
-import { pickupTicks, playbackLengthMs, playbackNotes, PLAYBACK_VELOCITY, retimed, tickToMs, type Chart, type PlaybackNote } from '../chart/index.ts';
+import { pickupTicks, playbackLengthMs, playbackNotes, PLAYBACK_VELOCITY, playedMs, retimed, type Chart, type PlaybackNote } from '../chart/index.ts';
 import type { Manner } from './manner.ts';
 
 /** AX-3 provisional, all of them. A pair is a dial's two ends. */
@@ -45,7 +45,7 @@ export function playsAs({ pace, firm }: Pick<Manner, 'pace' | 'firm'>): Plays {
     const length = playbackLengthMs(chart, { tempoScale });
     const written = playbackNotes(chart, { tempoScale });
     // the last bar grows slower and slower, the tempo before it untouched
-    const from = tickToMs(chart.tempoMap, chart.bars.at(-1)!.startTick, chart.ppq) / tempoScale;
+    const from = playedMs(chart, chart.bars.at(-1)!.startTick) / tempoScale;
     const late = between(linger, pace);
     const when = (ms: number): number => (ms <= from ? ms : ms + (late * (ms - from) ** 2) / (2 * (length - from)));
     const swells = Math.max(1, Math.round(chart.bars.length / bars));

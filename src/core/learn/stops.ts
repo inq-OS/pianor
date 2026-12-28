@@ -4,7 +4,7 @@ import { gapsOf, median, onsetsOf, TEMPO_RULES, wrongTimes } from './tempo';
 
 /**
  * Where the student stopped before a note and then played it right (core_10 rule 5): a gap `TEMPO_RULES.haltFactor` times its
- * written length at the pace of the play so far, as Learn counts a stop. Pure. A gap with a wrong key in it is a slip, no stop. Only
+ * written length at the pace of the play so far, as Learn counts a stop. Pure. A gap with a wrong key in it is a slip, no stop, and one under a fermata is as long as the student likes. Only
  * for a play that waits for the student (Wait mode, the following clock).
  */
 
@@ -26,11 +26,9 @@ export function stopsInBar(chart: Chart, events: readonly JudgeEvent[], bar: num
   const points = onsetsOf(chart, [...lastKeys.values()]);
   const unmeasured = new Set([...firstKeys].flatMap(([step, e]) => (e.type === 'NoteJudged' && e.verdict === 'correct' && e.intervalErrorMs === null ? [lastKeys.get(step)!.timeMs] : [])));
   const before = new Map(points.slice(1).map((point, i) => [point, points[i]!]));
-  // a note under a fermata is held as long as the student likes
-  const held = chart.notes.filter((n) => n.articulations?.includes('fermata')).map((n) => n.tick);
   const gaps = gapsOf(points, wrongTimes(events)).filter(({ to }) => {
     const from = before.get(to)!;
-    return !unmeasured.has(to.timeMs) && to.timeMs - from.timeMs < STOP_RULES.awayMs && !held.some((tick) => tick >= from.tick && tick < to.tick);
+    return !unmeasured.has(to.timeMs) && to.timeMs - from.timeMs < STOP_RULES.awayMs;
   });
   if (gaps.length < STOP_RULES.minGaps) return [];
   const usual = median(gaps.map((gap) => gap.pace));

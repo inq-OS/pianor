@@ -77,16 +77,16 @@ export abstract class AdminAskScene extends PixelScene {
 
   /**
    * `cells` from `left` along a row from `top`, each button as wide as its label, wrapping before `right`; `height` tall,
-   * `gap` between them and between rows. Returns the row under the last one.
+   * `gap` between them and, unless `rowGap` says less, between rows. Returns the row under the last one.
    */
-  protected flow(cells: readonly FlowCell[], area: { left: number; right: number; top: number }, height: number, gap: number): number {
+  protected flow(cells: readonly FlowCell[], area: { left: number; right: number; top: number }, height: number, gap: number, rowGap = gap): number {
     let x = area.left;
     let top = area.top;
     for (const cell of cells) {
       const w = Math.min(this.fit(cell.label, cell.icon), area.right - area.left);
       if (x > area.left && x + w > area.right) {
         x = area.left;
-        top += height + gap;
+        top += height + rowGap;
       }
       this.button({
         x: x + w / 2, y: top + height / 2, width: w, height, label: cell.label, onClick: cell.onClick,
@@ -94,7 +94,7 @@ export abstract class AdminAskScene extends PixelScene {
       });
       x += w + gap;
     }
-    return cells.length ? top + height + gap : top;
+    return cells.length ? top + height + rowGap : top;
   }
 
   /** Puts `question` up; Yes runs `yes`. */
