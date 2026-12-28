@@ -76,7 +76,7 @@ Czerny Op. 599 and Gurlitt Op. 82 come in with the shelf (ft_1_59), the others w
 2. TODO(R2): **the piece tests run on what a pull request changed,** the whole book nightly: `tests/content/pieces.test.ts` takes 47 s today, about 2.5 minutes at 1000; compiling the pieces takes 17 s, then 55 s.
 3. TODO(R2): **finding a piece** in a book three times as long: a search by title and a "well known" mark beside the style and composer filters. It touches the screen the cards' redesign is changing, so it is built after that is merged.
 
-The importer needs nothing before the start. Of the 1,412 two-hand files it refused in the sample, about 1,050 split one bar in two (3/4 and 1/4, each with its own time signature), but nearly all of those are hymns; hardly one is a piece the book wants, so joining such bars is not built.
+The importer needs nothing before the start. Of the 1,412 two-hand files it refused in the sample, about 1,050 split one bar in two (3/4 and 1/4, each with its own time signature), but nearly all of those are hymns (1,095 of the 1,131 refused for a time signature name no composer, and a search by title finds "classics" among them only because hymn titles hold the same words); hardly one is a piece the book wants, so joining such bars is not built.
 
 Not in the way either: a *Fine* or jump inside a bar (core_09.AC92; no file of the sample was refused for it), a third voice in one hand (about 100 files of the sample, mostly hymns), and the piece maker, which bundled pieces do not pass through. The game's start does not grow with the book either: whether the staff can draw a piece is asked when the game is built (ft_0_11.AC5). Compressed, the pieces weigh 0.5 MB, then 1.6 MB.
 

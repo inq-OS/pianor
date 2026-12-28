@@ -48,7 +48,7 @@ const samePieces = (a: readonly Piece[], b: readonly Piece[]): boolean =>
 /**
  * The pieces the game offers, built once by the composition root and handed to scenes in `GameContext`. The offered
  * list is built on first use and kept: the menu, the results screens and every profile save ask for it. Whether the
- * staff draws a bundled piece the build has said (`drawn`); only the student's own pieces are laid out here. It is built again when the own pieces are not the ones it was built with.
+ * staff draws a bundled piece the build has said (`drawn`); only the student's own pieces are laid out here (and the dev server's samples). It is built again when the own pieces are not the ones it was built with.
  */
 export class PieceCatalogue {
   private readonly sources: PieceCatalogueSources;

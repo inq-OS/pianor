@@ -1,5 +1,5 @@
-import type { Chart } from '../chart';
-import { layoutStaff } from './staff';
+import type { Chart } from '../chart/index.ts';
+import { layoutStaff } from './staff.ts';
 
 /** The screen size the drawability check lays a chart out for (it only asks whether the layout throws). */
 const REFERENCE_VIEWPORT = { width: 1280, height: 720 } as const;
