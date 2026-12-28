@@ -2,7 +2,7 @@
   "id": "beyer-op101-13",
   "title": "Beyer, Op. 101 No. 13",
   "level": 7,
-  "status": "draft",
+  "status": "approved",
   "hands": [
     "RH",
     "LH"
@@ -27,17 +27,17 @@
     "exercise"
   ],
   "tags": [
-    "beyer-op101"
+    "beyer-op101",
+    "print-checked"
   ],
-  "source": "Ferdinand Beyer, Vorschule im Klavierspiel Op. 101, No. 13, the pupil's part; Edition Peters, ed. Adolf Ruthardt (IMSLP #81208); typed from the scan and checked against it bar by bar",
+  "source": "Ferdinand Beyer, Vorschule im Klavierspiel Op. 101, No. 13, the pupil's part; Edition Peters, ed. Adolf Ruthardt (IMSLP #81208); typed from the scan and compared with it bar by bar twice, by eye and by machine",
   "license": "public-domain",
   "generator": {
     "kind": "manual",
     "params": {
       "book": "beyer-op101",
       "number": 13,
-      "part": 1,
-      "tempoWord": "Moderato"
+      "part": 1
     }
   }
 }
