@@ -2223,6 +2223,32 @@ test.describe('slim tool row with menus', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_02g.AC1 ft_1_02g.AC4 a click beside a pick writes nothing, undo gives the pick back, and a cut goes back where it was', async ({ page }) => {
+    const errors = await openTwoHands(page);
+    const before = await signed(page);
+    const e = await point(page, 'RH', 0, 0, 'E', 5), g = await point(page, 'RH', 0, 960, 'G', 4);
+    const box = () => dragBox(page, { x: e.x - 25, y: e.y - 25 }, { x: g.x + 25, y: g.y + 25 });
+    await box();
+    await page.keyboard.press('Shift+ArrowUp');
+    expect(await signed(page)).not.toEqual(before);
+    await page.keyboard.press('Control+KeyZ');
+    expect(await signed(page)).toEqual(before);
+    expect(await notesPicked(page)).toEqual(['RH:0:0:C', 'RH:0:0:E', 'RH:0:960:G']);
+    await page.keyboard.press('Control+KeyX');
+    expect(await signed(page)).toHaveLength(before.length - 3);
+    await page.keyboard.press('Control+KeyV');
+    expect(await signed(page)).toEqual(before);
+    expect(await notesPicked(page)).toHaveLength(3);
+    // the first click on an empty place lets go and aims the paste
+    const empty = await point(page, 'RH', 2, 0, 'A', 4);
+    await page.mouse.click(empty.x, empty.y);
+    expect(await signed(page)).toEqual(before);
+    expect(await notesPicked(page)).toEqual([]);
+    await page.keyboard.press('Control+KeyV');
+    expect((await signed(page)).filter((n) => n.startsWith('RH:2'))).toEqual(['RH:2:0:C5', 'RH:2:0:E5', 'RH:2:960:G4']);
+    expectNoErrors(errors);
+  });
+
   test('ft_1_02g.AC5 one hand\'s bar copied and pasted over other bars keeps the right hand and every bar line', async ({ page }) => {
     const errors = await openTwoHands(page);
     const right = (await signed(page)).filter((n) => n.startsWith('RH'));
@@ -2257,7 +2283,7 @@ test.describe('slim tool row with menus', () => {
     await dragBox(page, { x: e.x - 25, y: e.y - 25 }, { x: g.x + 25, y: g.y + 25 });
     expect(await notesPicked(page)).toEqual(['RH:0:0:C', 'RH:0:0:E', 'RH:0:960:G']);
     await page.keyboard.press('Control+KeyC');
-    // a click would write a note there, so the keys take the cursor on: two bars from bar 0 is bar 2
+    // the cursor stands on the first note picked: two bars on is bar 2
     await page.keyboard.press('Control+ArrowRight');
     await page.keyboard.press('Control+ArrowRight');
     await page.keyboard.press('Control+KeyV');
