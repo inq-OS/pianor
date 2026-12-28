@@ -747,7 +747,8 @@ export class MenuScene extends BookScene {
     // in a workset, pinned, set as homework; and all of them where Kiur picks from what is learned (ft_1_59 rule 11)
     if (this.workset !== null || this.forKiur === 'turns') return pieces.all();
     const { pinnedPieceIds } = contextOf(this).profiles;
-    return [...pieces.list(), ...pieces.numbers().filter(({ chart: { id } }) => pinnedPieceIds.includes(id) || this.curriculumMarks.get(id)?.finished === false)].sort(byPlace);
+    const placed = pieces.numbers().filter(({ chart: { id } }) => pinnedPieceIds.includes(id) || this.curriculumMarks.get(id)?.finished === false);
+    return placed.length === 0 ? pieces.list() : [...pieces.list(), ...placed].sort(byPlace);
   }
 
   /** The Drafts bookmark's pieces: the drafts, and those approved under it in this visit in their places among them. */
