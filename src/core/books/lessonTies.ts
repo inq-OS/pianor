@@ -11,6 +11,8 @@ const worth = { weight: z.number().positive().max(1), again: z.number().positive
 const lessonTieTableSchema = z.object({
   schemaVersion: z.literal(1),
   note: z.string().optional(),
+  early: z.array(z.string().min(1)),
+  covers: z.record(z.string().min(1), z.array(z.string().min(1))),
   alike: z.array(z.tuple([z.string().min(1), z.string().min(1)])),
   facts: z.record(z.enum(NUMBER_FACTS), z.union([z.object({ topic: z.string().min(1), ...worth }).strict(), z.object({ gap: z.string().min(1), ...worth }).strict()])),
 }).strict();
@@ -47,6 +49,9 @@ export interface NumberTies {
 /** A second lesson must be worth at least so much here. AX-3 provisional. */
 const SECOND_AT_LEAST = 0.35;
 
+/** A lesson of the table's `early` is new only in so many first numbers of a book whose first number has nothing shorter than a quarter note: who plays the later ones, or another book, knows it. AX-3 provisional. */
+const EARLY = 10;
+
 interface Candidate {
   readonly key: string;
   readonly topic: TopicId | null;
@@ -79,7 +84,9 @@ export function lessonTies(numbers: readonly ReadonlyMap<NumberFact, number>[], 
   for (const c of offers.flatMap((offer) => onceEach([...offer].sort((a, b) => b.share - a.share)))) total.set(c.key, (total.get(c.key) ?? 0) + c.share);
   const usual = (key: string) => total.get(key)! / numbers.length;
   const met = new Set<string>();
-  return offers.map((offer) => {
+  const early = numbers[0]?.has('eighths') || numbers[0]?.has('sixteenths') ? 0 : EARLY;
+  return offers.map((offer, place) => {
+    if (place === early) for (const topic of table.early) met.add(topic);
     // each fact is valued first, then the best of each lesson kept: which one is best changes once the lesson was met
     const ranked = onceEach(offer
       .map((c) => ({ ...c, isNew: !met.has(c.key), value: met.has(c.key) ? c.again * c.share * (1 - usual(c.key)) : c.weight * (1 + c.share) }))
@@ -89,7 +96,7 @@ export function lessonTies(numbers: readonly ReadonlyMap<NumberFact, number>[], 
     const second = others.find((c) => c.value >= SECOND_AT_LEAST && !alike(c.topic!));
     const chosen = [first, second].filter((c) => c !== undefined);
     const gaps = ranked.filter((c) => c.topic === null);
-    for (const c of chosen) met.add(c.key);
+    for (const c of chosen) for (const key of [c.key, ...(table.covers[c.key] ?? [])]) met.add(key);
     return { ties: chosen.map((c) => ({ topic: c.topic!, new: c.isNew, share: c.share })), gaps: gaps.map((c) => ({ gap: c.key, share: c.share })) };
   });
 }
