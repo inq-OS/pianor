@@ -2174,8 +2174,8 @@ test.describe('slim tool row with menus', () => {
     expect(await signed(page)).toEqual(before);
     const d = await point(page, 'LH', 1, 960, 'D', 3);
     await page.mouse.click(d.x, d.y, { button: 'right' });
-    await clickButton(page, 'editor', await lastButton(page, 'editor', 'Natural'));
-    await clickButton(page, 'editor', await lastButton(page, 'editor', 'Flat'));
+    await clickButton(page, 'editor', await lastButton(page, 'editor', '='));
+    await clickButton(page, 'editor', await lastButton(page, 'editor', 'b'));
     const flat = before.map((n) => (['LH:1:0:B2', 'LH:1:960:D3', 'RH:0:0:E5'].includes(n) ? `${n}b` : n)).sort();
     expect(await signed(page)).toEqual(flat);
     // they stay picked, so the next change takes them too: an octave up, one undo step each
