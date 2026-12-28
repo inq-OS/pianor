@@ -84,12 +84,12 @@ export class PieceCatalogue {
     return song && scored(song);
   }
 
-  /** The numbers of the old teaching books that are no pieces of the lists (ft_1_59 rules 7 and 11), each book's in its print's order. */
+  /** The numbers of the old books on the shelf that are no pieces of the lists (ft_1_59 rules 7 and 11), each book's in its print's order. A number of another book has no page yet: only `find` knows it. */
   numbers(): Piece[] {
     return [...this.build().numbers];
   }
 
-  /** Every piece there is, the old books' numbers after the others: for what asks of any piece, and where any can be picked. */
+  /** Every piece that can be reached, the old books' numbers after the others: for what asks of any piece, and where any can be picked. */
   all(): Piece[] {
     return [...this.list(), ...this.numbers()];
   }
@@ -198,7 +198,7 @@ export class PieceCatalogue {
       ? this.devSamples().map((chart) => ({ chart, status: 'draft' as const, level: chart.level, unlockLevel: chart.level, source: 'dev sample' }))
       : [];
     const offered = offeredPieces([...compiled, ...samples, ...own.map(scored)], showDrafts), list = offered.filter((p) => !isBeside(p));
-    this.offered = { own, list, byId: new Map(offered.map((p) => [p.chart.id, p])), numbers: offered.filter((p) => inBooks.has(p.chart.id)).sort((a, b) => this.inPrintOrder(a.chart.id, b.chart.id)), candidates: compiled.filter((p) => p.status === 'draft' && !isBeside(p)) };
+    this.offered = { own, list, byId: new Map(offered.map((p) => [p.chart.id, p])), numbers: offered.filter((p) => inBooks.has(p.chart.id) && shelf.includes(this.places().get(p.chart.id)?.book ?? '')).sort((a, b) => this.inPrintOrder(a.chart.id, b.chart.id)), candidates: compiled.filter((p) => p.status === 'draft' && !isBeside(p)) };
     return this.offered;
   }
 }

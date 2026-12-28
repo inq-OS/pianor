@@ -134,7 +134,10 @@ describe('PieceCatalogue', () => {
     };
     const built = catalogue({ files: [number('approved-tune', 1, 1, 'a-third-book'), number('book-2b', 2, 2), number('book-2a', 2, 1)], numbers: [number('book-3', 3), number('book-1', 1)], devCharts: [], showDrafts: false });
     expect(ids(built.list())).toEqual(['approved-tune', 'book-2a', 'book-2b']);
-    expect(ids(built.numbers())).toEqual(['book-1', 'book-3']);
+    // no screen has a page for them yet, so nobody is offered one
+    expect(built.numbers()).toEqual([]);
+    expect(built.all().map((p) => p.chart.id).sort()).toEqual(['approved-tune', 'book-2a', 'book-2b']);
+    expect(built.shelvedAt('book-3')).toBeUndefined();
     expect(built.find('book-3')?.chart.id).toBe('book-3');
     expect([...built.bookNumbers('old-book')].map(([n, p]) => [n, p.chart.id])).toEqual([[1, 'book-1'], [2, 'book-2a'], [3, 'book-3']]);
     expect(built.bookNumbers('another-book').size).toBe(0);
