@@ -1937,7 +1937,7 @@ export class EditorScene extends PixelScene {
   private lengthKey(entry: EntryMode): void {
     const items = this.lengthItems(entry);
     const digits = LENGTH_ORDER.map((l) => Object.entries(KEY_LENGTHS).find(([code, v]) => v === l && code.startsWith('Digit'))![0].slice('Digit'.length));
-    this.openKeyMenu(entry === 'note' ? 'notes' : 'rests', items, this.toolNotes().length > 1 ? items.length : LENGTH_ORDER.indexOf('quarter'), ITEM_MENU_CELL, items.length, [...digits, ...SCALES.map(({ digit }) => digit)]);
+    this.openKeyMenu(entry === 'note' ? 'notes' : 'rests', items, this.toolNotes().length > 1 ? items.length : LENGTH_ORDER.indexOf('quarter'), ITEM_MENU_CELL, items.length > LENGTH_ORDER.length ? items.length / 2 : items.length, [...digits, ...SCALES.map(({ digit }) => digit)]);
   }
 
   /** D: the dynamics and wedges of the selected note; with bars selected their wedges and marks, none of them the menu's own first choice. */
