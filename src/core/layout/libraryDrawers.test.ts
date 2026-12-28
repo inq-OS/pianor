@@ -50,6 +50,12 @@ describe('libraryDrawers (ft_1_02c.AC7)', () => {
     expect(labels([...book, 'Beyer, Op. 101 No. 1 (part 2)', 'Beyer, Op. 101 No. 2 (part 2)', 'Bells'])).toEqual(['Bel', 'Be 1-3', 'Be 4-8', 'Be 9-10']);
   });
 
+  it('ft_1_02c.AC7 a drawer of two-figure numbers names only its first one, as both do not fit the plate', () => {
+    const book = Array.from({ length: 21 }, (_, i) => `Czerny, Op. 599 No. ${i + 80}`);
+    expect(labels(['Beyer, Op. 101 No. 8', ...book])).toEqual(['B', 'Cz 80', 'Cz 85', 'Cz 90', 'Cz 95', 'Cz 100']);
+    expect(labels(Array.from({ length: 13 }, (_, i) => `Gurlitt, Op. 82 No. ${i + 4}`))).toEqual(['Gu 4-8', 'Gu 9-13', 'Gu 14']);
+  });
+
   it('is empty for no pieces', () => {
     expect(libraryDrawers([])).toEqual([]);
   });
