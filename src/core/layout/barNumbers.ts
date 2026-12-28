@@ -75,13 +75,18 @@ function octaveLineTop(layout: Pick<StaffLayout, 'systems' | 'staffSpace' | 'oct
   return Math.min(Infinity, ...met.map((o) => o.y - 0.7 * S));
 }
 
+/** The bracket of a first or second ending that a number from `x1` to `x2` would meet: its line. */
+function endingTop(layout: Pick<StaffLayout, 'endings'>, system: number, x1: number, x2: number): number {
+  return Math.min(Infinity, ...(layout.endings ?? []).filter((e) => e.system === system && x2 > e.x1 && x1 < e.x2).map((e) => e.y));
+}
+
 /**
  * Where each bar number is drawn, `x` its left edge and `y` its centre: just right of its bar line over the top staff. Where
  * the first note of the bar stands so high that its head, ledger lines, sign or name meet the digits (a three-digit number
- * reaches past the first note's column), the number stands over that ink and ends at the bar line; where an octave line runs
- * there, it stands over that line (core_09.AC110).
+ * reaches past the first note's column), the number stands over that ink and ends at the bar line; where an octave line
+ * or the bracket of an ending runs there, it stands over that (core_09.AC110, AC117).
  */
-export function barNumberPlaces(layout: Pick<StaffLayout, 'bars' | 'systems' | 'notes' | 'staffSpace' | 'restRuns' | 'octaves' | 'words'>, numbers: readonly BarNumber[]): { index: number; number: number; system: number; x: number; y: number; width: number }[] {
+export function barNumberPlaces(layout: Pick<StaffLayout, 'bars' | 'systems' | 'notes' | 'staffSpace' | 'restRuns' | 'octaves' | 'words' | 'endings'>, numbers: readonly BarNumber[]): { index: number; number: number; system: number; x: number; y: number; width: number }[] {
   const S = layout.staffSpace;
   const half = (BAR_NUMBER.height * S) / 2;
   return numbers.flatMap(({ index, number }) => {
@@ -94,7 +99,7 @@ export function barNumberPlaces(layout: Pick<StaffLayout, 'bars' | 'systems' | '
     const inks = layout.notes.filter((n) => n.bar === bar.index && n.staff === 0).map((n) => noteTop(n, S)).filter((ink) => ink.left < x + width);
     const top = Math.min(Infinity, ...inks.map((ink) => ink.top));
     const place = top > y + half ? { x, y } : { x: Math.max(0, bar.x + BAR_NUMBER.end * S - width), y: top - BAR_NUMBER.gap * S - half };
-    const line = octaveLineTop(layout, bar.system, place.x, place.x + width);
+    const line = Math.min(octaveLineTop(layout, bar.system, place.x, place.x + width), endingTop(layout, bar.system, place.x, place.x + width));
     if (line < place.y + half) place.y = line - BAR_NUMBER.gap * S - half;
     return [{ index, number, system: bar.system, x: place.x, y: Math.max(half, place.y), width }];
   });
