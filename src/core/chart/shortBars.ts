@@ -80,7 +80,9 @@ export function leadsOf(parted: PartedBars): number[] {
     if (i === 0 && leadBefore !== undefined) return void out.push(leadBefore);
     const before = bars[i - 1];
     // the part before it lacks what this one holds, and is no second part itself
-    const half = before !== undefined && !pair && !second.has(i) && out[i - 1] === 0 && before.whole === whole && before.length + length === whole;
+    // two bars of one repeat with no sign between them are no halves
+    const held = !starts.has(i) && repeats.some((r) => r.startBar < i && r.endBar >= i);
+    const half = before !== undefined && !pair && !held && !second.has(i) && out[i - 1] === 0 && before.whole === whole && before.length + length === whole;
     out.push(half || (i > 0 && ups.has(i)) ? whole - length : 0);
   });
   // a first bar cut in two is no pick-up
@@ -88,7 +90,14 @@ export function leadsOf(parted: PartedBars): number[] {
   return out;
 }
 
-export const barLeads = (chart: Timed): number[] => leadsOf(partedBars(chart));
+/** The leads of each chart, kept while the chart is: every section cut from it asks for them, and a chart is never changed once made. */
+const leadsKept = new WeakMap<Timed, readonly number[]>();
+
+export function barLeads(chart: Timed): readonly number[] {
+  const known = leadsKept.get(chart) ?? leadsOf(partedBars(chart));
+  leadsKept.set(chart, known);
+  return known;
+}
 
 /**
  * The number a printed score gives each bar (d120, core_09.AC25, AC116): a pick-up is 0 and the first full bar 1; a pick-up

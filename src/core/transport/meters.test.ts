@@ -58,6 +58,15 @@ describe('a meter change in time (core_09.AC78)', () => {
     expect([beatsBefore(2, 3), beatsBefore(2, 2), beatsBefore(3, 3), beatsBefore(3, 4), beatsBefore(0, 1), beatsBefore(1, 2)]).toEqual([3, 3, 5, 5, 5, 3]);
   });
 
+  it('core_09.AC116 a repeat of two bars with a pick-up keeps its count-in when it is played through, whole or as a section', () => {
+    const piece = chartOf('|: G2 | c6 :|: A2 | d6 :|', '4/4');
+    for (const first of [0, 2]) {
+      const t = new Transport(unrollRepeats(sliceChart(piece, first, first + 1)).chart, { countInBars: 1 });
+      t.start(0);
+      expect(t.timeOfTick(0)! / 500).toBe(7);
+    }
+  });
+
   it('core_09.AC78 a click switched on mid-piece joins on the next beat of the bar it is in', () => {
     const t = new Transport(chart, { countInBars: 1 });
     t.start(0);
