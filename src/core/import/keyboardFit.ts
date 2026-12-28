@@ -212,14 +212,14 @@ function passages(chart: Chart): Map<string, number> {
   return moves;
 }
 
-/** How many printed steps of a hand are leaps in `fitted` (`BROKEN`), its top note followed; none where no line runs between the two (`breathes`). */
+/** How many printed steps of a hand are leaps in `fitted` (`BROKEN`), its top note followed; none where the hand rests between the two. */
 function brokenSteps(chart: Chart, fitted: Chart): number {
   const after = strikes(fitted);
   let broken = 0;
   for (const [track, hand] of strikes(chart)) hand.slice(1).forEach((to, i) => {
     const top = (s: Strike | undefined) => Math.max(...(s?.midis ?? []));
     const played = after.get(track)!, printed = Math.abs(top(to) - top(hand[i]));
-    if (!breathes(hand[i]!, to, chart.ppq) && printed <= BROKEN.step && Math.abs(top(played[i + 1]) - top(played[i])) >= BROKEN.leap) broken++;
+    if (to.tick <= hand[i]!.end && printed <= BROKEN.step && Math.abs(top(played[i + 1]) - top(played[i])) >= BROKEN.leap) broken++;
   });
   return broken;
 }

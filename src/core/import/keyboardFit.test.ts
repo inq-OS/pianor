@@ -173,4 +173,29 @@ describe('fitting a printed number to the keyboard (ft_1_59 rule 2)', () => {
     // the C before the rest goes with it, the run stays
     expect(lh).toEqual([1, 1, ...Array.from({ length: 12 }, () => 0)]);
   });
+
+  // a slow even line around the top keys, too long to move along
+  const slow = "g'4f'4 | ".repeat(16), under = (bars: number) => `${low} ${'z8 | '.repeat(bars - 1)}`;
+
+  it('ft_1_59.AC1 counts a step torn after a long note, though that is where a cut hurts least, and none after a rest', () => {
+    const dotted = inBothHands(`${slow}g'6a'2 | b'6c''2 | d''6c''2 | b'6a'2 | ${slow}`, under(36));
+    expect(new Set(dotted.rh)).toEqual(new Set([0, -1]));
+    expect(dotted.broken).toBeGreaterThan(0);
+    const rested = inBothHands(`${slow}c''4 z4 | d''4 z4 | c''4 z4 | ${slow}`, under(35));
+    expect(new Set(rested.rh)).toEqual(new Set([0, -1]));
+    expect(rested.broken).toBe(0);
+  });
+
+  it('ft_1_59.AC1 lets chords go down between two of them, as they are no line', () => {
+    // block chords a step apart, the highest over the top key: it moves with the one it shares a bar with, though single notes would take their run along
+    const chords = "[c'e'g']4[d'f'a']4 | ".repeat(4);
+    const { rh } = inBothHands(`${chords}[g'b'd'']4[d'f'a']4 | ${chords}`, under(9));
+    expect(rh.map((o, i) => (o === 0 ? -1 : i)).filter((i) => i >= 0)).toEqual([24, 25, 26, 27, 28, 29]);
+  });
+
+  it('ft_1_59.AC1 moves a few notes more rather than leap far within a sixteenth', () => {
+    // the climb to D7 begins with a fall from B5 to D5, which a cut there would make a fall of 21 half steps
+    const { rh } = inBothHands(`z8 | ${"gaga gaga | ".repeat(4)}gaga a4 | baab defg | abc'd' e'f'g'a' | b'c''d''c'' d''c''d''c'' | d''8 |`, under(10));
+    expect(rh).toEqual([...Array.from({ length: 37 }, () => 0), ...Array.from({ length: 25 }, () => -1)]);
+  });
 });
