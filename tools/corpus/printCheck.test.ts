@@ -8,13 +8,14 @@ import { corpusLevels, listCorpus, readCorpusPiece } from './corpus';
 
 /**
  * The bars of a book that were wrong until they were compared with the print, as the print has them (`books/<book>.printed.json`):
- * each hand's notes in order, a chord joined by `+`, a note its name and its length in ticks, `~` where a tie leaves it. A machine
+ * each hand's notes in order, a chord joined by `+`, a note its name and its length in ticks, `~` where a tie leaves it,
+ * its finger in brackets in a row whose finger numbers were wrong. A machine
  * reading or a typing put back over one of them fails here.
  */
-interface PrintedBar { number: number; part?: number; bar: number; hand: 'RH' | 'LH'; printed: string }
+interface PrintedBar { number: number; part?: number; bar: number; hand: 'RH' | 'LH'; fingers?: true; printed: string }
 
-/** The books compared with their print, each with how many numbers it has. */
-const BOOKS = [{ book: 'czerny-op599', title: 'Czerny Op. 599', numbers: 100 }, { book: 'gurlitt-op82', title: 'Gurlitt Op. 82', numbers: 100 }];
+/** The books compared with their print, each with how many numbers it has and which of them are in minor. */
+const BOOKS = [{ book: 'czerny-op599', title: 'Czerny Op. 599', numbers: 100, minor: [] }, { book: 'gurlitt-op82', title: 'Gurlitt Op. 82', numbers: 100, minor: [33, 35, 37, 43, 52, 54, 57, 59, 65, 67, 74, 80, 85, 99, 100] }];
 
 /** The quarter-note tempo of a printed tempo word (core_08 rule 19), and the one of a number with no word. */
 const WORD_TEMPOS: Readonly<Record<string, number>> = {
@@ -44,21 +45,25 @@ const readBook = (book: string) => corpus.filter((p) => p.book === book).map((p)
 const ALTER = new Map([[-2, 'bb'], [-1, 'b'], [0, ''], [1, '#'], [2, 'x']]);
 
 /** One hand's bar, written as `PRINTED` writes it. */
-function written(chart: Chart, bar: number, hand: string): string {
+function written(chart: Chart, bar: number, hand: string, fingers = false): string {
   const tracks = new Set(chart.tracks.filter((t) => t.hand === hand).map((t) => t.id));
   const notes = chart.notes.filter((n) => n.bar === bar - 1 && tracks.has(n.track));
   const ticks = [...new Set(notes.map((n) => n.tick))].sort((a, b) => a - b);
-  const name = ({ spelling: s, dur, tieNext }: Chart['notes'][number]) => `${s.step}${ALTER.get(s.alter)}${s.octave}/${dur}${tieNext ? '~' : ''}`;
+  const name = ({ spelling: s, dur, tieNext, finger }: Chart['notes'][number]) => `${s.step}${ALTER.get(s.alter)}${s.octave}/${dur}${tieNext ? '~' : ''}${fingers && finger ? `(${finger})` : ''}`;
   return ticks.map((tick) => notes.filter((n) => n.tick === tick).sort((a, b) => a.midi - b.midi || a.dur - b.dur).map(name).join('+')).join(' ');
 }
 
-describe.each(BOOKS)('$title beside its print (core_08.AC44)', ({ book, numbers }) => {
+describe.each(BOOKS)('$title beside its print (core_08.AC44)', ({ book, numbers, minor }) => {
   const pieces = readBook(book);
   const printed = JSON.parse(readFileSync(join(import.meta.dirname, `books/${book}.printed.json`), 'utf8')) as PrintedBar[];
 
   it('core_08.AC44 holds the bars that were read wrong as the print has them', () => {
     const chartOf = (row: PrintedBar) => pieces.find((p) => p.number === row.number && p.part === (row.part ?? 1))!.chart;
-    expect(printed.map((row) => ({ ...row, printed: written(chartOf(row), row.bar, row.hand) }))).toEqual(printed);
+    expect(printed.map((row) => ({ ...row, printed: written(chartOf(row), row.bar, row.hand, row.fingers) }))).toEqual(printed);
+  });
+
+  it('core_08.AC44 names the key of each number in minor as minor, and of no other', () => {
+    expect([...new Set(pieces.filter((p) => p.chart.keyMap[0]!.mode === 'minor').map((p) => p.number))].sort((a, b) => a - b)).toEqual(minor);
   });
 
   it('core_08.AC44 has every number marked as compared with the print, each at the tempo of its printed word', () => {
