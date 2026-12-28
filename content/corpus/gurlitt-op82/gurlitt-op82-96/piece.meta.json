@@ -43,9 +43,10 @@
   "tags": [
     "gurlitt-op82",
     "machine-read",
-    "hand-corrected"
+    "hand-corrected",
+    "print-checked"
   ],
-  "source": "Cornelius Gurlitt, The First Steps of the Young Pianist Op. 82, No. 96; read by machine (Audiveris) from the Kalmus reprint on IMSLP (IMSLP 520318), pages 36-40, wrong bars corrected by hand against the print",
+  "source": "Cornelius Gurlitt, The First Steps of the Young Pianist Op. 82, No. 96; read by machine (Audiveris) from the Kalmus reprint on IMSLP (IMSLP 520318), pages 36-40, wrong bars corrected by hand; compared with the print bar by bar, by eye and by machine",
   "license": "public-domain",
   "generator": {
     "kind": "import",
@@ -56,7 +57,9 @@
       "format": "musicxml",
       "file": "gurlitt-op82-chunk-08.pdf",
       "reader": "Audiveris",
-      "repeats": "1-8"
+      "repeats": "1-8",
+      "tempoWord": "Allegro vivace",
+      "fine": 8
     }
   }
 }

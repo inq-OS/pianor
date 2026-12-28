@@ -72,6 +72,20 @@ describe('the printed repeats of a book number (ft_1_59 rule 2)', () => {
     expect(reason(withPrintedFine(four, 9))).toMatch(/bar 9/);
     expect(reason(withPrintedFine(four, 0))).toMatch(/bar 0/);
     expect(reason(withPrintedFine(four, 4))).toMatch(/bar 4/);
-    expect(reason(withPrintedFine(chart('G | C4 | D4 | E3 |'), 1))).toMatch(/pick-up/);
+    expect(reason(withPrintedFine(chart('G | C4 | D4 | E3 |'), 1))).toMatch(/a note sounds over/);
+    expect(reason(withPrintedRepeats(chart('G | C4 | D3 A | E4 | F3 |'), '0-2,2-4', 4))).toMatch(/Fine at bar 4/);
+  });
+
+  it('core_09.AC115 plays a D.C. al Fine after a pick-up: the Fine stands inside its bar, before the next part\'s pick-up', () => {
+    const r = done(withPrintedFine(done(withPrintedRepeats(chart('G | C4 | D3 A | E4 | F3 |'), '3-3')).chart, 2));
+    expect(r.chart.roadMap).toEqual([{ sign: 'fine', bar: 2, upbeat: 480 }, { sign: 'D.C. al Fine', bar: 4 }]);
+    expect(heard(r)).toBe('GCDAEEFGCD');
+  });
+
+  it('core_09.AC115 plays out a minuet and trio whose repeat signs stand inside bars, and the minuet once more', () => {
+    const r = done(withPrintedRepeats(chart('G | C4 | D3 A | E4 | F3 |'), '0-2,2-4', 2));
+    expect([r.writtenOut, r.chart.roadMap, r.chart.repeats]).toEqual([true, undefined, undefined]);
+    expect(heard(r)).toBe('GCDGCDAEFAEFGCD');
+    expect(r.chart.bars.map((b) => (b.endTick - b.startTick) / 480)).toEqual([1, 4, 4, 4, 4, 4, 4, 4, 4, 4, 3]);
   });
 });

@@ -1,4 +1,4 @@
-// Covers core_09.AC47, core_09.AC48, core_09.AC84, core_09.AC86, core_09.AC87, core_09.AC88, core_09.AC101 to core_09.AC104, core_09.AC113.
+// Covers core_09.AC47, core_09.AC48, core_09.AC84, core_09.AC86, core_09.AC87, core_09.AC88, core_09.AC101 to core_09.AC104, core_09.AC113, core_09.AC115.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { expectNoErrors, openGame, openPiece, playOnTheClock, playWithVirtualPiano, results, toScoreScreen } from './helpers';
@@ -86,6 +86,25 @@ test.describe('signs on the staff (core_09)', () => {
     expect(at.at(-1)![0]).toBe(11 * 1920);
     for (const tick of [...new Set(at.map(([t]) => t))]) await playWithVirtualPiano(page, at.filter(([t]) => t === tick).map(([, midi]) => midi));
     await toScoreScreen(page);
+    expect(await results(page)).toMatchObject({ mistakes: 0 });
+    expectNoErrors(errors);
+  });
+
+  test('(core_09.AC115) a minuet with a pick-up goes back to it from the last bar and ends at the Fine inside its bar', async ({ page }) => {
+    const errors = await openGame(page);
+    await openPiece(page, 'Minuet Sampler');
+    const inside = await page.evaluate(() => {
+      const { layout, wordsShown } = window.__game.scene.getScene('practice').playSession.staffView;
+      const bar = layout.bars[4] as { x: number; width: number };
+      const lines = (layout.barlines as { kind: string; x: number }[]).filter((b) => b.kind === 'double').map((b) => b.x > bar.x && b.x < bar.x + bar.width);
+      return { lines, words: wordsShown as string[] };
+    });
+    expect(inside.lines).toEqual([true]);
+    expect(inside.words).toEqual(expect.arrayContaining(['Fine', 'D.C. al Fine']));
+    const at = await page.evaluate(() => window.__game.scene.getScene('practice').playSession.chart.notes.map((n: { midi: number; tick: number }) => [n.tick, n.midi]) as [number, number][]);
+    // eight bars, then the pick-up, three bars and the two beats up to the Fine
+    expect(at.at(-1)![0]).toBe((24 + 1 + 9) * 480);
+    await playWritten(page);
     expect(await results(page)).toMatchObject({ mistakes: 0 });
     expectNoErrors(errors);
   });
