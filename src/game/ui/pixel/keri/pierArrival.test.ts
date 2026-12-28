@@ -42,7 +42,7 @@ describe('the look up at the statue from the platform', () => {
     expect(share([...CRAG_COLOURS, ...F.bush], [60, 990, 440, 1020])).toBeGreaterThan(0.95);
     expect(share([...F.crag, ...F.iron, ...F.lime.slice(0, 11)], [200, 700, 450, 880]), 'mostly grey, cold and warm').toBeGreaterThan(0.8);
     expect(share(F.rust, [200, 700, 450, 880]), 'rust only in the recesses').toBeLessThan(0.15);
-    expect(share(F.crag.slice(0, 3), [200, 700, 450, 880]), 'near-black gaps between its blocks').toBeGreaterThan(0.03);
+    expect(share(F.crag.slice(0, 3), [200, 860, 450, 930]), 'near-black gaps between the blocks at her foot').toBeGreaterThan(0.03);
     expect(BELOW.spot([CUP.at[0], 10.2, CUP.at[2]])[1]).toBeLessThan(H - 360);
   });
 
