@@ -1,0 +1,13 @@
+[
+  {"number": 6, "bar": 3, "hand": "RH", "printed": "E4/960 E4/480"},
+  {"number": 6, "bar": 5, "hand": "LH", "printed": "A3/960 G3/480"},
+  {"number": 9, "bar": 2, "hand": "LH", "printed": "G#3/720"},
+  {"number": 9, "bar": 4, "hand": "RH", "printed": "A4/240 A4/240 A4/240 A4/240 G#4/240 A4/240"},
+  {"number": 9, "bar": 5, "hand": "LH", "printed": "E3/240 G#3/240 B3/240 E4/480"},
+  {"number": 9, "bar": 6, "hand": "LH", "printed": "G#3/720"},
+  {"number": 9, "bar": 7, "hand": "LH", "printed": "G#3/720"},
+  {"number": 12, "bar": 2, "hand": "LH", "printed": "G4/240 F4/240 Eb4/240~"},
+  {"number": 12, "bar": 6, "hand": "LH", "printed": "C4/240 Bb3/240 Ab3/240~"},
+  {"number": 13, "bar": 6, "hand": "LH", "printed": "B2/480 G2/480 B3/480"},
+  {"number": 15, "bar": 8, "hand": "LH", "printed": "D3/480 D2/480"}
+]
