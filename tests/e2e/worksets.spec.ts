@@ -119,7 +119,10 @@ test('ft_1_65.AC7 a song\'s single part is put into a workset from its song page
   await waitForScene(page, 'songs');
   await clickButton(page, 'songs', await songsButton(page, 'Made-up Morning'));
   await waitForScene(page, 'song');
-  // the first part row with a piece of its own: the intro; its button opens the choices, 3 puts it in
+  // the first part row with a piece of its own: the intro; chosen, its button opens the choices, 3 puts it in
+  expect(await sceneButton(page, 'song', 'Put in a workset')).toBe(-1);
+  await clickButton(page, 'song', await sceneButton(page, 'song', '1 Intro'));
+  await expect.poll(() => sceneButton(page, 'song', 'Put in a workset')).toBeGreaterThanOrEqual(0);
   await clickButton(page, 'song', await sceneButton(page, 'song', 'Put in a workset'));
   await expect.poll(() => sceneButton(page, 'song', 'Put in workset 3')).toBeGreaterThanOrEqual(0);
   await clickButton(page, 'song', await sceneButton(page, 'song', 'Put in workset 3'));

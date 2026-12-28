@@ -3,7 +3,7 @@ id: "ft_1_33"
 title: "Piece maker help as pictures"
 scope: "F1 in the piece maker shows each simple mouse action as a picture (a small mouse with what is pressed, the staff before, an arrow, the staff after), and Kiur shows the keyboard keys on the staff under the intro's spotlight, in place of the list of lines"
 effort: "simple"
-status: "built: eight cards of mouse actions on sketched staves and the strip, Alt + left for the touchpad, the Keys button and Kiur's spotlight tour of the cursor, the bar and the strip, with unit and end-to-end tests; open: the maintainer's look"
+status: "built: nine cards of mouse actions on sketched staves and the strip, Alt + left for the touchpad, the Keys button and Kiur's spotlight tour of the cursor, the bar and the strip, with unit and end-to-end tests; open: the maintainer's look"
 completeness: 85
 depends_on: ["ft_1_02d", "ft_1_31", "ft_1_20"]
 ---
@@ -22,7 +22,7 @@ AX-0: whoever writes a piece (the teacher, a parent, an older child) finds how t
 
 ## Acceptance criteria
 
-- **ft_1_33.AC1** F1 in the piece maker shows a card per simple mouse action, each a small mouse with what is pressed, the staff before and the staff after: left place, select, wheel (pitch), Ctrl + wheel (length), middle on a note (longer), Alt + left on a note (longer, touchpad), drag (select bars), the wheel over the strip's writer (the next length); no list of key lines. Every press is held to what the button does by a test.
+- **ft_1_33.AC1** F1 in the piece maker shows a card per simple mouse action, each a small mouse with what is pressed, the staff before and the staff after: left place, select, wheel (pitch), Ctrl + wheel (length), middle on a note (longer), Alt + left on a note (longer, touchpad), drag (the notes in the box), Ctrl + left on a note (one more picked), the wheel over the strip's writer (the next length); no list of key lines. Every press is held to what the button does by a test.
 - **ft_1_33.AC2** The cards and the Keys button stay inside the panel and do not overlap; inside a card the parts go left to right and every mouse of a column stands in one line.
 - **ft_1_33.AC3** Keys (or Enter) starts Kiur's spotlight tour on the staff: the cursor, its bar and the strip, one at a time, each with its keys; Esc or the last step ends it back on the panel, and the piece is unchanged.
 - **ft_1_33.AC4** [human] The maintainer checks the look and the Estonian wording on the laptop.

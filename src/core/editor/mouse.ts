@@ -25,11 +25,13 @@ export function wheelAction(setting: WheelChanges, ctrl: boolean): WheelChanges 
 }
 
 /** What a click (pressed and let go without a drag) does on an empty place or on a note head. */
-export type ClickOutcome = 'write' | 'lengthen' | 'select' | 'extend' | 'none';
+export type ClickOutcome = 'write' | 'lengthen' | 'select' | 'extend' | 'join' | 'none';
 
-export function clickOutcome(event: { button: number; altKey: boolean; shiftKey: boolean }, on: 'place' | 'note'): ClickOutcome {
+export function clickOutcome(event: { button: number; altKey: boolean; shiftKey: boolean; ctrlKey?: boolean }, on: 'place' | 'note'): ClickOutcome {
   const action = mouseAction(event);
   if (action === 'none' || action === 'extend') return action;
+  // Ctrl + left adds a note to those picked, or takes it out, and never writes (ft_1_02g.AC1)
+  if (event.ctrlKey && action === 'select') return on === 'note' ? 'join' : 'none';
   if (on === 'place') return 'write';
   return action === 'place' ? 'lengthen' : 'select';
 }

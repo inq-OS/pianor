@@ -1,11 +1,12 @@
 /**
- * One short example per level of a concept ladder (core_22 rule 11), as an ABC tune: what the ladder's sheet shows a
- * teacher and what a test compiles to check that the finders give the example exactly its level. Made by rule from the
+ * One short example per level of a concept ladder (core_22 rule 11), as an ABC tune: what the player's
+ * card and the ladder's sheet show, and what a test compiles to check that the finders give the example exactly its level. Made by rule from the
  * level and the levels below it, never by hand, so a new level gets its example the day it is written.
  * `AX-3 provisional:` the shapes of the examples (two bars or more of 4/4, quarter notes unless the level is a value).
  */
-import { parseNoteName, abcPitch, midiToSpelling, noteName, STEPS, type Spelling } from '../../src/core/chart/pitch';
-import type { HandsThing, Ladder } from '../../src/core/concepts';
+import { parseNoteName, abcPitch, midiToSpelling, noteName, STEPS, type Spelling } from '../chart/pitch.ts';
+import type { HandsThing } from './hands.ts';
+import type { Ladder } from './ladder.ts';
 
 type Level = Ladder['levels'][number];
 type Rule = Level['rule'];

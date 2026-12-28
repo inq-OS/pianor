@@ -503,10 +503,9 @@ export const helpText = {
 
   'help.songs.title': 'Songs',
   'help.songs.what': 'Longer music in parts.',
-  'help.songs.do': 'Press a title to see its parts, or the triangle to play all of it.',
+  'help.songs.do': 'Press a title to open it, then play all of it or one part.',
   'help.songs.end': 'The song opens. The arrow in the corner brings you back.',
   'help.songs.at.new': 'A new song of your own. The gold bookmark adds one from a file.',
-  'help.songs.at.play': 'Play the whole song.',
   'help.songs.at.stars': 'How hard it is: more red stars, harder. Press for details.',
   'help.songs.at.book': 'Back to single pieces.',
 
@@ -799,7 +798,7 @@ export const helpText = {
 
   'help.yourCard.title': 'Your card',
   'help.yourCard.what': 'What you have reached: your rank, all your XP and six skills.',
-  'help.yourCard.do': 'Press a skill to see what it is made of, and to train it.',
+  'help.yourCard.do': 'Press a skill to see what it is made of, and to train it. Press a row of dots to see what comes next.',
   'help.yourCard.end': 'XP only grows. Nothing you do takes any away.',
   'help.yourCard.at.look': 'Change how you look.',
   'help.yourCard.at.reading': 'Reading: notes from the staff.',
@@ -808,6 +807,7 @@ export const helpText = {
   'help.yourCard.at.ear': 'Ear: finding what you hear.',
   'help.yourCard.at.theory': 'Theory: how music is built.',
   'help.yourCard.at.pieces': 'Pieces: what you have played and learned.',
+  'help.yourCard.at.next': 'One dot is one step. Press the row to see and hear what comes next.',
   'help.yourCard.at.train': 'Train this skill now.',
 
   'help.kiurBoard.title': 'What Kiur offers',
