@@ -13,10 +13,10 @@ export interface SlideRange {
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), Math.max(lo, hi));
 
-const PANEL = { w: 156, h: 38 } as const;
+const PANEL = { w: 156, h: 40 } as const;
 const PAD = 4;
 /** The minus and the plus, at least the strip's 15 rows high, for a finger. */
-const STEP = { w: 20, h: 17 } as const;
+const STEP = { w: 20, h: 19 } as const;
 /** From a step button to the end of the track: half the knob and some air, so the two are not pressed for each other. */
 const TRACK_CLEAR = 9;
 /** Clear of the button the bar opens from. */

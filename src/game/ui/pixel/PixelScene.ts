@@ -3308,7 +3308,7 @@ export abstract class PixelScene extends Phaser.Scene {
   /** The two small arrows at the right of a number's button: it turns up and down; an arrow is dim at its end. */
   protected mountSlide(button: PixelButton, slide: StripSlide): void {
     const r = button.rect;
-    const shape = (value: number) => stepMarks(slide.next(value, 1) !== value, slide.next(value, -1) !== value);
+    const shape = (value: number) => stepMarks(slide.next(value, 1) !== value, slide.next(value, -1) !== value, slide.offered);
     const first = shape(slide.value);
     const image = new SharpImage(this, r.x + r.width - STEP_MARKS_WIDTH - VALUE_PAD, r.y + (r.height - first.height) / 2, first, new Map(), this.px.scale);
     this.root.add(image);
