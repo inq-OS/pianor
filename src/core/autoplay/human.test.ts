@@ -13,6 +13,11 @@ describe('the likely ways of playing right, over any piece (d349, ft_1_57 testin
     expect(pieces.slice(0, 20).flatMap((p) => humanRuns(p.id, p.chart, 1))).toEqual([]);
   });
 
+  it('ft_1_57.AC8 finds nothing in a chord struck again a thirty-second later: a bounce there is no nearer to the next press than the judge can tell', () => {
+    const chords = [[0, 240], [420, 60], [480, 240], [900, 60], [960, 480]].flatMap(([tick, dur]) => [57, 61].map((midi) => ({ tick: tick!, dur: dur!, midi })));
+    expect(humanRuns('thirty-second', chartWith(chords, { tempoMap: [{ tick: 0, bpm: 120 }] }), 20)).toEqual([]);
+  });
+
   it('ft_1_57.AC8 finds a judge that takes a fast repeated note for a key sent twice', () => {
     // D5 repeated as sixteenth triplets at 144 bpm (69 ms apart): a judge with the old fixed 80 ms filter stalls on it
     const fast = chartWith([...[0, 80, 160, 240, 320, 400].map((tick) => ({ tick, dur: 80, midi: 74 })), { tick: 480, dur: 480, midi: 72 }], { tempoMap: [{ tick: 0, bpm: 144 }] });
