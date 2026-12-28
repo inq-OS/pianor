@@ -108,8 +108,8 @@ describe('the grace notes beside the print (core_08.AC44)', () => {
     const chartOf = (number: number) => readBook('duvernoy-op176').find((p) => p.number === number)!.chart;
     expect(chartOf(15).meterMap).toMatchObject([{ num: 4, den: 4 }]);
     expect(chartOf(4).bars).toHaveLength(32);
-    const meta = JSON.parse(readFileSync('content/corpus/duvernoy-op176/duvernoy-op176-08/piece.meta.json', 'utf8')) as { fine?: number };
-    expect(meta.fine).toBe(16);
+    const meta = JSON.parse(readFileSync('content/corpus/duvernoy-op176/duvernoy-op176-08/piece.meta.json', 'utf8')) as { generator: { params: { fine: number } } };
+    expect(meta.generator.params.fine).toBe(16);
   });
 
   it('core_08.AC44 has the first part of Burgmüller Op. 100 No. 14 again at its end, as the print writes it out', () => {
