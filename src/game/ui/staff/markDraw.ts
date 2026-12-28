@@ -1,7 +1,8 @@
 import type Phaser from 'phaser';
+import type { Clef } from '../../../core/chart/pitch';
 import { accidentalKind } from '../../../core/layout/accidentals';
 import type { ArticulationGlyph, HairpinGlyph } from '../../../core/layout/staffTypes';
-import { ACCIDENTAL_STROKES } from './glyphs';
+import { ACCIDENTAL_STROKES, BASS_CLEF_BALL, BASS_CLEF_DOTS, BASS_CLEF_STROKE, CODA_CROSS, CODA_OVAL, SEGNO_DOTS, SEGNO_SLASH, SEGNO_STROKE, TREBLE_CLEF_STROKE, type Pt } from './glyphs';
 
 /**
  * An articulation mark at its place, `S` pixels to a staff space: a staccato dot, a staccatissimo wedge pointing at its head,
@@ -45,4 +46,33 @@ export function drawAccidental(g: Phaser.GameObjects.Graphics, alter: number, cx
 export function drawHairpin(g: Phaser.GameObjects.Graphics, pin: HairpinGlyph, S: number, color: number, alpha = 1): void {
   g.lineStyle(Math.max(1.5, S * 0.12), color, alpha);
   for (const side of [-0.5, 0.5]) g.lineBetween(pin.x1, pin.y + side * pin.open1, pin.x2, pin.y + side * pin.open2);
+}
+
+/** A clef from its top left corner, `space` pixels to a staff space; one inside the music is smaller by its `scale` (core_09.AC90). */
+export function drawClef(g: Phaser.GameObjects.Graphics, clef: { clef: Clef; x: number; y: number; scale?: number }, space: number, color: number, alpha = 1): void {
+  const S = space * (clef.scale ?? 1), treble = clef.clef === 'treble';
+  g.lineStyle(S * (treble ? 0.3 : 0.32), color, alpha).beginPath();
+  (treble ? TREBLE_CLEF_STROKE : BASS_CLEF_STROKE).forEach((p, i) => (i === 0 ? g.moveTo(clef.x + p.x * S, clef.y + p.y * S) : g.lineTo(clef.x + p.x * S, clef.y + p.y * S)));
+  g.strokePath();
+  if (treble) return;
+  g.fillStyle(color, alpha).fillCircle(clef.x + BASS_CLEF_BALL.x * S, clef.y + BASS_CLEF_BALL.y * S, BASS_CLEF_BALL.r * S);
+  for (const dot of BASS_CLEF_DOTS) g.fillCircle(clef.x + dot.x * S, clef.y + dot.y * S, S * 0.2);
+}
+
+/** The segno or the coda round its middle (core_09.AC91), `S` pixels to a staff space. */
+export function drawRoadSign(g: Phaser.GameObjects.Graphics, sign: 'segno' | 'coda', x: number, y: number, S: number, color: number, alpha = 1): void {
+  const stroke = (path: readonly Pt[], width: number): void => {
+    g.lineStyle(width, color, alpha).beginPath();
+    path.forEach((p, i) => (i === 0 ? g.moveTo(x + p.x * S, y + p.y * S) : g.lineTo(x + p.x * S, y + p.y * S)));
+    g.strokePath();
+  };
+  if (sign === 'segno') {
+    stroke(SEGNO_STROKE, S * 0.2);
+    stroke(SEGNO_SLASH, S * 0.13);
+    g.fillStyle(color, alpha);
+    for (const dot of SEGNO_DOTS) g.fillCircle(x + dot.x * S, y + dot.y * S, S * 0.13);
+    return;
+  }
+  g.lineStyle(S * 0.2, color, alpha).strokeEllipse(x, y, CODA_OVAL.width * S, CODA_OVAL.height * S);
+  for (const line of CODA_CROSS) stroke(line, S * 0.13);
 }

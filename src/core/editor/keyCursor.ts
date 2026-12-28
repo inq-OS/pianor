@@ -4,28 +4,46 @@
  * rest start of the hand to the next; in free time they step by the selected length, so an empty bar of quarters is four
  * stops. Up and down go one staff step, so the cursor stops on each head of a chord. Pure.
  */
-import { naturalAtPosition, type Clef, type Step } from '../chart/pitch';
-import { barLength, handsOf, KEY_HIGH, KEY_LOW, LENGTH_TICKS, midiOf, placedRests, stepped, type EditorHand, type EditorLength, type EditorPiece, type NoteRef } from './model';
+import { naturalAtPosition, staffPosition, type Step } from '../chart/pitch';
+import { clefAt, pitchThere } from './clefs';
+import { HAND_CLEF } from './handClefs';
+import { barLength, findNote, handsOf, KEY_HIGH, KEY_LOW, LENGTH_TICKS, midiOf, placedRests, stepped, type EditorHand, type EditorLength, type EditorPiece, type NoteRef } from './model';
 import { octavesUpOf } from './octaves';
 import { ensureBars } from './playEntry';
 
 /** Where the cursor is: a note ref names a pitch on a place, whether a note is there or not. */
 export type KeyCursor = NoteRef;
 
-const CLEF: Readonly<Record<EditorHand, Clef>> = { RH: 'treble', LH: 'bass' };
-/** The middle line of each staff: where the cursor starts on it (B4 in the treble, D3 in the bass). */
+/** The middle line of each staff: where the cursor starts on it (B4 in the treble clef, D3 in the bass clef). */
 const MIDDLE_LINE = 4;
 
 /** The cursor at the start of the piece, on the middle line of the first hand's staff. */
 export function startKeyCursor(piece: EditorPiece): KeyCursor {
-  const hand = handsOf(piece)[0]!;
-  return { hand, bar: 0, start: 0, ...naturalAtPosition(MIDDLE_LINE, CLEF[hand]) };
+  return onMiddleLine(piece, { hand: handsOf(piece)[0]!, bar: 0, start: 0 });
 }
 
-/** The cursor at another place on the same line or space: an octave line that starts or ends between the two changes its key (core_09.AC110). */
+/** The cursor on the middle line of a hand's staff at a place. */
+export function onMiddleLine(piece: EditorPiece, at: Pick<KeyCursor, 'hand' | 'bar' | 'start'>): KeyCursor {
+  return { hand: at.hand, bar: at.bar, start: at.start, ...naturalAtPosition(MIDDLE_LINE, clefAt(piece, at)) };
+}
+
+/** The cursor at another place on the same line or space: an octave line or a clef that changes between the two changes its key (core_09.AC110, AC114). */
 export function cursorAt(piece: EditorPiece, cursor: KeyCursor, to: { bar: number; start: number }): KeyCursor {
-  const next = { ...cursor, ...to }, octave = cursor.octave + octavesUpOf(piece, next) - octavesUpOf(piece, cursor);
-  return onKeys({ ...next, octave }) ? { ...next, octave } : next;
+  const next = { ...cursor, ...to }, moved = { ...next, ...pitchThere(piece, cursor, next) };
+  return onKeys(moved) ? moved : next;
+}
+
+/**
+ * The cursor after the clef or the octave line over it changed: on the note it was on, else on the line or space it was on; where
+ * that is off the keyboard, on the staff's middle line (core_09.AC110, AC114).
+ */
+export function cursorKept(before: EditorPiece, after: EditorPiece, c: KeyCursor): KeyCursor {
+  const by = octavesUpOf(after, c) - octavesUpOf(before, c);
+  if (findNote(before, c)) return by === 0 ? c : { ...c, octave: c.octave + by };
+  // a move put it on its note already (ft_1_02g.AC7)
+  if (findNote(after, c)) return c;
+  const moved = { ...c, ...pitchThere(before, c, c, after) };
+  return onKeys(moved) ? moved : onMiddleLine(after, c);
 }
 
 const onKeys = (c: KeyCursor): boolean => midiOf(c.step, c.octave) >= KEY_LOW && midiOf(c.step, c.octave) <= KEY_HIGH;
@@ -116,14 +134,19 @@ const STAFF_STOPS: readonly { hand: EditorHand; position: number }[] = [
  */
 export function otherStaff(piece: EditorPiece, cursor: KeyCursor, length: EditorLength, direction: 1 | -1 = 1): KeyCursor {
   const hands = handsOf(piece);
-  const stops = STAFF_STOPS.filter((s) => hands.includes(s.hand)).map((s) => ({ hand: s.hand, ...naturalAtPosition(s.position, CLEF[s.hand]) }));
-  // the stops are places on the staff, so the cursor is measured by where it is printed (core_09.AC110)
-  const here = midiOf(cursor.step, cursor.octave - octavesUpOf(piece, cursor));
-  const pitchOf = (s: (typeof stops)[number]) => midiOf(s.step, s.octave);
-  const stop = direction > 0 ? stops.find((s) => pitchOf(s) > here) ?? stops[0]! : [...stops].reverse().find((s) => pitchOf(s) < here) ?? stops[stops.length - 1]!;
+  // the stops are places on the staff, so the cursor is measured by where it is printed, each staff by its own clef: a staff
+  // in the other clef (core_09.AC114) or under an octave line (core_09.AC110) keeps its stops in the same order
+  const heightOf = (hand: EditorHand, position: number) => {
+    const { step, octave } = naturalAtPosition(position, HAND_CLEF[hand]);
+    return midiOf(step, octave);
+  };
+  const stops = STAFF_STOPS.filter((s) => hands.includes(s.hand));
+  const here = heightOf(cursor.hand, staffPosition({ step: cursor.step, alter: 0, octave: cursor.octave - octavesUpOf(piece, cursor) }, clefAt(piece, cursor)));
+  const stop = direction > 0 ? stops.find((s) => heightOf(s.hand, s.position) > here) ?? stops[0]! : [...stops].reverse().find((s) => heightOf(s.hand, s.position) < here) ?? stops[stops.length - 1]!;
   const start = stop.hand === cursor.hand ? cursor.start : timeStops(piece, stop.hand, cursor.bar, length).filter((s) => s <= cursor.start).pop() ?? 0;
-  const at = { ...cursor, hand: stop.hand, start, step: stop.step, octave: stop.octave }, octave = at.octave + octavesUpOf(piece, at);
-  return onKeys({ ...at, octave }) ? { ...at, octave } : at;
+  const at = { ...cursor, hand: stop.hand, start }, pitch = { ...at, ...naturalAtPosition(stop.position, clefAt(piece, at)) };
+  const octave = pitch.octave + octavesUpOf(piece, pitch);
+  return onKeys({ ...pitch, octave }) ? { ...pitch, octave } : pitch;
 }
 
 /** The cursor after the pitch it stands on changed (Shift + up or down moved the note under it). */

@@ -85,6 +85,14 @@ export const BRACE_PATH: readonly Pt[] = smoothPath([
   { x: 0.5, y: 0.62 }, { x: 0.5, y: 0.8 }, { x: 0.55, y: 0.95 }, { x: 1, y: 1 },
 ], 8);
 
+/** The words of the signs of the road as bitmaps, 5 high, for the piece maker's icons and its faint preview (core_09.AC118); the staff writes them in its own font. */
+export const ROAD_WORDS = {
+  'D.C.': ['###....##....', '#..#..#..#...', '#..#..#......', '#..#..#..#...', '###.#..##..#.'],
+  'D.S.': ['###....###...', '#..#..#......', '#..#...##....', '#..#.....#...', '###.#.###..#.'],
+  Fine: ['####.#..........', '#......###...##.', '###..#.#..#.####', '#....#.#..#.#...', '#....#.#..#..###'],
+  To: ['###.....', '.#...##.', '.#..#..#', '.#..#..#', '.#...##.'],
+} as const satisfies Record<string, readonly string[]>;
+
 /** 3 x 5 bitmaps for time signature digits. */
 export const DIGITS: Record<string, readonly string[]> = {
   '0': ['###', '#.#', '#.#', '#.#', '###'],

@@ -3,19 +3,22 @@
  * are. Pure, like bars.ts, whose clips it writes.
  */
 import { clearBars, withClipLines, type Clip } from './bars';
+import { clefsPerBar, handsClefs, withClefsPerBar } from './handClefs';
 import { fittedLines } from './handLines';
 import { barLength, handsOf, keepInBars, LENGTH_TICKS, MAX_BARS, placedRests, withRests, type Edit, type EditorHand, type EditorNote, type EditorPiece } from './model';
 import { tieTargetOf } from './ties';
 
 /**
  * The clip's notes, rests and lines of one hand, as those of `hand`: the hand itself where the clip has it, else the one hand
- * it has, without its finger numbers, which are another hand's.
+ * it has, without its finger numbers and its clefs, which are another hand's.
  */
 function clipFor(clip: Clip, hand: EditorHand): Clip {
   const source = clip.hands.includes(hand) ? hand : clip.hands[0]!;
   const of = <T extends { hand: EditorHand }>(all: readonly T[] | undefined): T[] => (all ?? []).filter((e) => e.hand === source).map((e) => ({ ...e, hand }));
   const notes = source === hand ? of(clip.notes) : of(clip.notes).map(withoutFinger);
-  return { ...clip, hands: [hand], hand, notes, rests: of(clip.rests), slurs: of(clip.slurs), octaves: of(clip.octaves), wedges: of(clip.wedges) };
+  const bare = { ...clip };
+  if (source !== hand) delete bare.clefs;
+  return { ...bare, hands: [hand], hand, notes, rests: of(clip.rests), slurs: of(clip.slurs), octaves: of(clip.octaves), wedges: of(clip.wedges) };
 }
 
 function withoutFinger(note: EditorNote): EditorNote {
@@ -30,7 +33,7 @@ function firstBars(clip: Clip, bars: number): Clip {
   if (bars >= clip.bars) return clip;
   const inside = (e: { bar: number }) => e.bar < bars;
   const notes = clip.notes.filter(inside), held = { ...clip, notes };
-  return { ...held, bars, rests: clip.rests.filter(inside), slurs: (clip.slurs ?? []).filter((s) => inside(s.to)), octaves: fittedLines(held, clip.octaves), wedges: fittedLines(held, clip.wedges) };
+  return { ...held, bars, rests: clip.rests.filter(inside), slurs: (clip.slurs ?? []).filter((s) => inside(s.to)), octaves: fittedLines(held, clip.octaves), wedges: fittedLines(held, clip.wedges), ...(clip.clefs ? { clefs: clip.clefs.slice(0, bars) } : {}) };
 }
 
 /**
@@ -56,7 +59,7 @@ function tiesInside(before: EditorPiece, piece: EditorPiece, hand: EditorHand, c
 /**
  * The clip written over `count` bars of `hand` from bar `at`, again and again until they are full, the last time cut where
  * they end; a tie never joins them to the notes around them. A clip of both hands gives its notes of that hand; one of the other hand is written on this one. Bars past the
- * piece's end are added. Refused whole when a note does not fit in its new bar (a shorter time, a pick-up).
+ * piece's end are added. The bars bring the clefs that hand had where they were copied (core_09.AC114). Refused whole when a note does not fit in its new bar (a shorter time, a pick-up).
  */
 export function pasteHand(before: EditorPiece, at: number, clip: Clip, hand: EditorHand, count = clip.bars): Edit {
   if (!handsOf(before).includes(hand)) return { ok: false, reason: 'hand' };
@@ -71,7 +74,9 @@ export function pasteHand(before: EditorPiece, at: number, clip: Clip, hand: Edi
   });
   const put = <T extends { bar: number }>(of: (part: Clip) => readonly T[]): T[] => copies.flatMap(({ from, part }) => of(part).map((e) => ({ ...e, bar: from + e.bar })));
   const notes = put((part) => part.notes), rests = put((part) => part.rests);
-  const piece = keepInBars(withRests({ ...cleared, notes: [...cleared.notes, ...notes] }, [...placedRests(cleared), ...rests]));
+  const clefs = clefsPerBar(cleared);
+  for (const { from, part } of copies) part.clefs?.forEach((bar, i) => { clefs[from + i] = handsClefs(clefs[from + i]!, bar, [hand]); });
+  const piece = keepInBars(withClefsPerBar(withRests({ ...cleared, notes: [...cleared.notes, ...notes] }, [...placedRests(cleared), ...rests]), clefs));
   // no room for the short last bar a pick-up needs: its other notes would have to move
   if (piece.pickup !== before.pickup) return { ok: false, reason: 'bars-full' };
   if ([...notes, ...rests].some((e) => e.start + LENGTH_TICKS[e.length] > barLength(piece, e.bar))) return { ok: false, reason: 'bar-line' };
