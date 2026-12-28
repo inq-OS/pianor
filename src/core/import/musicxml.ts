@@ -419,8 +419,11 @@ class ScoreReader {
   readonly restRuns: { startBar: number; endBar: number }[] = [];
   /** Slurs as the indexes of their first and last note. */
   readonly slurs: { start: number; end: number }[] = [];
-  /** Slurs started and not yet stopped, by part and slur number (MusicXML pairs them so, across voices and staves). */
-  readonly openSlurs = new Map<string, number>();
+  /**
+   * Slurs started and not yet stopped, by part and slur number (MusicXML pairs them so, across voices and staves). Some
+   * files use one number in both staves at once: then an end belongs to the start in its own voice.
+   */
+  readonly openSlurs = new Map<string, number[]>();
   /** The starts and ends of the endings' brackets (core_09.AC45) as written, each by its number ("1", "1, 2"). */
   readonly endings: { number: string; bar: number; start: boolean }[] = [];
   readonly pageStarts = new Set<number>([0]);
@@ -844,11 +847,14 @@ class ScoreReader {
   }
 
   private readSlur(slur: XmlElement, key: string): void {
-    const here = this.notes.length - 1;
-    if (slur.attrs.type === 'start') this.openSlurs.set(key, here);
+    const here = this.notes.length - 1, open = this.openSlurs.get(key) ?? [];
+    const own = open.find((i) => this.notes[i]!.track === this.notes[here]!.track && this.notes[i]!.xmlVoice === this.notes[here]!.xmlVoice);
+    // a start leaves an earlier one of its own voice behind: that slur never ended
+    if (slur.attrs.type === 'start') this.openSlurs.set(key, [...open.filter((i) => i !== own), here]);
     else if (slur.attrs.type === 'stop') {
-      const start = this.openSlurs.get(key);
-      this.openSlurs.delete(key);
+      const start = own ?? open.at(-1), rest = open.filter((i) => i !== start);
+      if (rest.length > 0) this.openSlurs.set(key, rest);
+      else this.openSlurs.delete(key);
       if (start !== undefined) this.slurs.push({ start, end: here });
       else this.warn.add('slur ends with no start left out');
     }
