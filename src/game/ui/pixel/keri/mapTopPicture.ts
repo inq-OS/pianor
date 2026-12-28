@@ -12,6 +12,7 @@ import { alongShore, bent, inland, landHeight, lineAt, MAP_TOP, MAP_VIEW, offWay
 import { compass, mapTopScroll, type MapScroll } from './mapTopChart.ts';
 import { F, INKS, of } from './mapTopInks.ts';
 import { MADE, mapTopBuild, SHADELESS } from './mapTopThings.ts';
+import { fireShine, mapFiresBurn, mapWindowsLit } from './mapTopLights.ts';
 import { thingTone } from './mapTopTones.ts';
 import { leanRock } from './leanRock.ts';
 import { seaRock } from './seaRock.ts';
@@ -245,7 +246,7 @@ export function paintMapTop(phase: SkyPhase): MapTopPicture {
     if (!made) continue;
     const three = (a: Float32Array): V3 => [a[i * 3]!, a[i * 3 + 1]!, a[i * 3 + 2]!], at = three(stage.at), n = three(stage.n), u = stage.uv[i * 2]!, v = stage.uv[i * 2 + 1]!, cast = shaded(add(at, mul(n, 0.8)));
     if (made === MADE.land) pic[i] = landTone(u, v, n, cast, i % W, Math.floor(i / W));
-    else pic[i] = thingTone({ made, part: stage.part[i]!, u, v, n, at, sun: cast ? Math.min(-0.01, dot(n, SUN)) : dot(n, SUN) });
+    else pic[i] = thingTone({ made, part: stage.part[i]!, u, v, n, at, sun: cast ? Math.min(-0.01, dot(n, SUN)) : dot(n, SUN), lit: mapWindowsLit(phase) });
   }
   dabs(put, stage, shaded);
   outline(stage, pic);
@@ -255,6 +256,7 @@ export function paintMapTop(phase: SkyPhase): MapTopPicture {
   stones(put, near);
   growth(put, near, brush, (x, y) => stage.made[Math.round(y) * W + Math.round(x)] === MADE.land);
   grain(pic, W, [F.water, F.shoal, F.turf, F.cliff, F.lime, F.crag, F.tin, F.red, F.boards, F.thatch], { seed: 720, strength: 0.27 });
+  if (mapFiresBurn(phase)) fireShine(pic, stage);
   compass(put, 588, 322, 24);
   return { palette: INKS.at(phase), frames: [out], clouds: paintClouds(MAP_TOP_CLOUDS, 1, INKS.run.cloud), scroll: mapTopScroll() };
 }

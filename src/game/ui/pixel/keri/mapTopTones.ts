@@ -8,9 +8,11 @@ import { HOUSES, MADE, TALL } from './mapTopThings.ts';
  * The colours of what stands on the island map (`mapTopThings.ts`): flat tones and strokes that follow the thing, each
  * detail at least a pixel wide at the map's size (about a metre and a half to the pixel).
  */
-export interface Spot { made: number; part: number; u: number; v: number; n: V3; /** How much of the sun it takes, below 0 none. */ sun: number; at: V3 }
+export interface Spot { made: number; part: number; u: number; v: number; n: V3; /** How much of the sun it takes, below 0 none. */ sun: number; at: V3; /** Whether lamps burn behind the windows. */ lit: boolean }
 
-const glass = (up: number): number => of(F.tin, up > 0.2 ? 0.34 : 0.08);
+/** The houses where somebody sits by a lamp when it is dark: the lighthouse's neighbour is boarded up, the sheds stand dark. */
+const HOME: ReadonlySet<number> = new Set([2, 5]);
+const glass = (q: Spot, up: number): number => (q.lit && HOME.has(Math.floor(q.part / 10)) ? of(F.ember, up > 0.2 ? 0.86 : 0.74) : of(F.tin, up > 0.2 ? 0.34 : 0.08));
 
 /** A door `x` from its middle: a shed's double leaves or a house's dark one; undefined beside it. */
 function doorTone(run: readonly number[], q: Spot, shed: boolean, x: number, dark: boolean, light: number): number | undefined {
@@ -23,7 +25,7 @@ function doorTone(run: readonly number[], q: Spot, shed: boolean, x: number, dar
 function windowTone(q: Spot, x: number, y: number, dark: boolean): number | undefined {
   if (Math.abs(x) >= 2.3 || Math.abs(y) >= 2.7) return undefined;
   if (Math.floor(q.part / 10) === LEANS && Math.abs(y - 0.35 * x - 0.6) < 0.75) return of(F.boards, dark ? 0.6 : 0.84);
-  return Math.abs(x) > 1.6 || Math.abs(y) > 2 ? of(q.made === MADE.plaster ? F.boards : F.lime, dark ? 0.4 : 0.74) : glass(y / 2);
+  return Math.abs(x) > 1.6 || Math.abs(y) > 2 ? of(q.made === MADE.plaster ? F.boards : F.lime, dark ? 0.4 : 0.74) : glass(q, y / 2);
 }
 
 /** The number of the building that leans on the lighthouse; its windows are boarded over, as on the plaza. */
@@ -36,7 +38,7 @@ function wall(run: readonly number[], q: Spot): number {
   const door = middle && !(shed && side === 0) && Math.floor(q.part / 10) !== LEANS;
   const hole = door || (shed && side >= 2) ? doorTone(run, q, shed, x, dark, light) : middle && shed ? undefined : windowTone(q, x, y, dark);
   if (hole !== undefined) return hole;
-  if (side >= 2 && !shed && Math.hypot(q.u, q.v - h.wall - 2.6) < 1.4) return glass(0);
+  if (side >= 2 && !shed && Math.hypot(q.u, q.v - h.wall - 2.6) < 1.4) return glass(q, 0);
   if (q.v < 1.2) return of(F.crag, dark ? 0.3 : 0.56);
   if (q.made === MADE.plaster) {
     // plaster gone in patches, the rubble showing
@@ -72,7 +74,7 @@ function drum(q: Spot): number {
   }
   for (const [t, up] of WINDOWS) {
     const x = (turn - t) * 6.6;
-    if (Math.abs(x) < 0.75 && Math.abs(y - up) < 1) return Math.abs(x) > 0.5 || y - up > 0.7 ? of(F.crag, 0.3) : y - up < -0.7 ? of(F.lime, 0.8) : of(F.tin, 0.05);
+    if (Math.abs(x) < 0.75 && Math.abs(y - up) < 1) return Math.abs(x) > 0.5 || y - up > 0.7 ? of(F.crag, 0.3) : y - up < -0.7 ? of(F.lime, 0.8) : q.lit ? of(F.ember, 0.8) : of(F.tin, 0.05);
   }
   const own = 0.09 * (hash2(id, row, 642) - 0.5), open = noise2(turn * 5, y, 643);
   if ((y / 1.25 - row < 0.3 && open > 0.5) || (cut - id < 0.13 && open > 0.62)) return of(F.lime, light - 0.15);
@@ -91,13 +93,13 @@ function thatch(q: Spot): number {
 /** What the simple tones share: whether it lies in shade, its light, and the roughness of its stuff. */
 interface Light { dark: boolean; light: number; rough: number }
 const ironTone = (q: Spot): number => round(F.red, q.sun, Math.abs(((q.v / TALL) % 3.1) - 1.4) < 0.24 && q.v < 25 * TALL ? 0.5 : 0.8);
-const lampTone = (q: Spot): number => (Math.abs(((q.u / 0.52) % 1) - 0.5) > 0.39 || Math.abs(q.v / TALL - 30.6) < 0.2 ? of(F.red, 0.16) : of(F.thatch, q.sun > 0.3 ? 0.9 : q.sun > -0.3 ? 0.76 : 0.55));
+const lampTone = (q: Spot): number => (Math.abs(((q.u / 0.52) % 1) - 0.5) > 0.39 || Math.abs(q.v / TALL - 30.6) < 0.2 ? of(F.red, 0.16) : q.lit ? of(F.ember, q.sun > -0.3 ? 1 : 0.86) : of(F.thatch, q.sun > 0.3 ? 0.9 : q.sun > -0.3 ? 0.76 : 0.55));
 function pierTop(q: Spot, light: number): number {
   const row = Math.floor(q.u / 3.4), id = Math.floor(q.v * 1.5 + 0.5 * (row & 1));
   return of(F.crag, light + 0.14 * (hash2(row, id, 661) - 0.5) - (q.u / 3.4 - row < 0.26 ? 0.16 : 0) + (Math.abs(q.v) > 0.8 ? 0.1 : 0));
 }
 /** The hut's old boards, its dark door toward the jetty. */
-const hutTone = (q: Spot): number => of(F.boards, Math.abs(q.u - 4.3) < 0.24 && q.v < 8 ? 0 : 0.2 + 0.14 * hash2(Math.floor(q.u * 6), 1, 663) - (q.v > 7 ? 0.14 : 0));
+const hutTone = (q: Spot): number => Math.abs(q.u - 4.3) < 0.24 && q.v < 8 ? of(q.lit ? F.ember : F.boards, q.lit ? 0.8 : 0) : of(F.boards, 0.2 + 0.14 * hash2(Math.floor(q.u * 6), 1, 663) - (q.v > 7 ? 0.14 : 0));
 const flagTone = (q: Spot): number => (q.v < 1 ? of(F.tin, 0.62) : q.v < 2 ? of(F.crag, 0.02) : of(F.lime, 0.96));
 
 /** A tarred board weathered red-brown: each its own tone, a streak along it, dark where it ends. */
