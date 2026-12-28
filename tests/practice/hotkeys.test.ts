@@ -78,12 +78,19 @@ describe('practice hotkeys', () => {
   });
 
   it('core_09.AC25 with a pick-up the typed numbers are the printed ones: 0 is the pick-up, 1 the first full bar', () => {
-    const c: ChordContext = { barCount: 9, inSection: false, firstPrinted: 0 };
+    const c: ChordContext = { barCount: 9, inSection: false, numbers: [0, 1, 2, 3, 4, 5, 6, 7, 8] };
     expect(typedBarRange(c)).toEqual({ first: 0, last: 8 });
     expect(run(['KeyR', 'Digit1', 'Digit2'], c).effects.at(-1)).toEqual({ kind: 'section', first: 1, last: 2 });
     expect(run(['KeyR', 'Digit0', 'timeout', 'Digit8'], c).effects.at(-1)).toEqual({ kind: 'section', first: 0, last: 8 });
     expect(run(['KeyR', 'Digit9'], c).effects.at(-1)).toEqual({ kind: 'rejected' });
     expect(typedBarRange(ctx(8))).toEqual({ first: 1, last: 8 });
+  });
+
+  it('core_09.AC116 a bar cut in two is one number: from it starts at its first half, from the next bar with the pick-up before it', () => {
+    const c: ChordContext = { barCount: 6, inSection: false, numbers: [0, 1, 2, 2, 3, 4] };
+    expect(typedBarRange(c)).toEqual({ first: 0, last: 4 });
+    expect(run(['KeyR', 'Digit1', 'Digit2'], c).effects.at(-1)).toEqual({ kind: 'section', first: 1, last: 2 });
+    expect(run(['KeyR', 'Digit4', 'Digit3'], c).effects.at(-1)).toEqual({ kind: 'section', first: 3, last: 5 });
   });
 
   it('waits for Enter or the pause when a longer number is possible', () => {

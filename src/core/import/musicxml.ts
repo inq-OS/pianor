@@ -11,7 +11,8 @@
  */
 import { changesTempo, tempoFromWords, tempoMapWith, wordKind } from '../chart/words.ts';
 import { chordFingersUpright } from './chordFingers.ts';
-import { groupedMeter, METER_SIGNS, meterName, PPQ, sameMeter, type Meter } from '../chart/time.ts';
+import { groupedMeter, METER_SIGNS, meterName, PPQ, pulseTicks, sameMeter, ticksPerBar, type Meter } from '../chart/time.ts';
+import { misfitBars } from '../chart/shortBars.ts';
 import { spellingToMidi, type Spelling, type Step, STEPS } from '../chart/pitch.ts';
 import { inMode, keyAlters, keyAt, MODE_COLOURS, sameKey, type KeyEntry, type KeyName, type ModeName } from '../chart/key.ts';
 import { neighbourLetter, usesLower, usesUpper, type OrnamentKind } from '../chart/ornaments.ts';
@@ -1479,21 +1480,56 @@ function emptyRepeatSeams(r: ScoreReader): void {
   r.warn.add(`empty measures between two repeats taken out (${dropped.length})`);
 }
 
-/** Bars from the time signatures and what each measure holds. */
-function layBars(r: ScoreReader): { bars: Chart['bars']; meterAt: (m: number) => Meter } {
+/**
+ * A printed bar cut in two by a repeat sign and written as two measures with time signatures of their own (3/4 as 2/4 and 1/4):
+ * those signatures go, and the two are short bars of the meter round them (core_09.AC116).
+ */
+function cutBarMeters(r: ScoreReader): void {
+  const full = (m: Meter) => (m.num * 4 * PPQ) / m.den, own = (measure: number) => r.meters.filter((x) => x.measure === measure).at(-1)?.value;
+  for (let m = 1; m + 1 < r.measureCount; m++) {
+    if (!r.repeatEnds.includes(m) && !r.repeatStarts.includes(m + 1)) continue;
+    const before = r.meters.filter((x) => x.measure < m).at(-1)?.value, first = own(m), second = own(m + 1) ?? first, after = own(m + 2);
+    if (!before || !first || !second || (after === undefined ? m + 2 < r.measureCount : !sameMeter(after, before))) continue;
+    if (full(first) + full(second) !== full(before) || r.contentLength[m]! > full(first) || r.contentLength[m + 1]! > full(second)) continue;
+    r.contentLength[m] = full(first);
+    r.contentLength[m + 1] = full(second);
+    const kept = r.meters.filter((x) => x.measure < m || x.measure > m + 2);
+    r.meters.splice(0, r.meters.length, ...kept);
+    for (const x of [m, m + 1, m + 2]) r.meterShown.delete(x);
+  }
+}
+
+/** The measures shorter than their meter, with no word that they are, that make a whole bar with another beside a repeat sign (core_09.AC116). */
+function cutBars(r: ScoreReader, bars: Chart['bars'], meterAt: (m: number) => Meter, repeats: Chart['repeats']): Set<number> {
+  const jumps = r.road.filter((x) => !atBarStart(x.sign) && x.at >= r.contentLength[x.measure]!).map(({ sign, measure }) => ({ sign, bar: measure }));
+  const wholes = bars.map((b) => ticksPerBar(meterAt(b.index)));
+  const lengths = bars.map((b, m) => (r.contentLength[m]! > 0 && r.contentLength[m]! < wholes[m]! ? r.contentLength[m]! : b.endTick - b.startTick));
+  for (;;) {
+    const misfits = misfitBars({ bars: lengths.map((length, m) => ({ length, whole: wholes[m]!, pulse: pulseTicks(meterAt(m)) })), repeats, roadMap: jumps });
+    const wrong = misfits.filter((m) => lengths[m]! !== bars[m]!.endTick - bars[m]!.startTick);
+    if (wrong.length === 0) break;
+    for (const m of wrong) lengths[m] = bars[m]!.endTick - bars[m]!.startTick;
+  }
+  const cut = bars.flatMap((b, m) => (lengths[m]! < b.endTick - b.startTick ? [m] : []));
+  // a short last bar alone is the piece's own, which every reader of the chart knows (d120)
+  return new Set(cut.some((m) => m < bars.length - 1) ? cut : []);
+}
+
+/** Bars from the time signatures and what each measure holds; `repeats` say where a printed bar may be cut in two. */
+function layBars(r: ScoreReader, repeats: Chart['repeats']): { bars: Chart['bars']; meterAt: (m: number) => Meter } {
   const meterAt = (m: number): Meter => r.meters.filter((x) => x.measure <= m).pop()?.value ?? { num: 4, den: 4 };
   if (r.meters.length === 0) r.warn.add('no time signature: 4/4 assumed');
-  const bars: Chart['bars'] = [];
-  let tick = 0;
-  for (let m = 0; m < r.measureCount; m++) {
-    const full = Math.round((meterAt(m).num * 4 * PPQ) / meterAt(m).den);
-    const content = r.contentLength[m]!;
-    const pickup = r.implicit[m] || (m === 0 && content > 0 && content < full);
-    const length = pickup ? content || full : Math.max(content, full);
-    bars.push({ index: m, startTick: tick, endTick: tick + length });
-    tick += length;
-  }
-  return { bars, meterAt };
+  const laid = (cut: ReadonlySet<number>): Chart['bars'] => {
+    let tick = 0;
+    return Array.from({ length: r.measureCount }, (_, m) => {
+      const full = Math.round((meterAt(m).num * 4 * PPQ) / meterAt(m).den);
+      const content = r.contentLength[m]!;
+      const pickup = r.implicit[m] || cut.has(m) || (m === 0 && content > 0 && content < full);
+      return { index: m, startTick: tick, endTick: (tick += pickup ? content || full : Math.max(content, full)) };
+    });
+  };
+  const bars = laid(new Set());
+  return { bars: laid(cutBars(r, bars, meterAt, repeats)), meterAt };
 }
 
 /** A whole note's length in quarters, and the others'. */
@@ -2036,6 +2072,7 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
   chordMarks(r);
   portatoTies(r);
   emptyRepeatSeams(r);
+  cutBarMeters(r);
   const meterOfMeasure = (m: number): Meter => r.meters.filter((x) => x.measure <= m).pop()?.value ?? { num: 4, den: 4 };
   falseRestDots(r, meterOfMeasure);
   lateHand(r, meterOfMeasure);
@@ -2046,7 +2083,8 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
   dotAsNote(r, meterOfMeasure);
   lostDots(r, meterOfMeasure);
   misplacedBars(r, meterOfMeasure);
-  const { bars, meterAt } = layBars(r);
+  const kept = readRepeats(r);
+  const { bars, meterAt } = layBars(r, kept.repeats);
   const at = (mk: { measure: number; at: number }) => bars[mk.measure]!.startTick + mk.at;
   const { tracks, ids } = makeTracks(r, onePianoPart(r));
   const voiceIds = new Map<string, number>();
@@ -2102,7 +2140,6 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
   settleSigns(r, notes);
   applyDynamics(r, notes, ids, at);
   const directions = [...chartHairpins(r, ids, bars.at(-1)!.endTick, at), ...chartWords(r, ids, bars.at(-1)!.endTick, at), ...chartPedals(r, ids, bars.at(-1)!.endTick, at), ...chartOctaves(r, ids, bars.at(-1)!.endTick, at), ...chartChords(r, ids, bars.at(-1)!.endTick, at)].sort((a, b) => a.startTick - b.startTick);
-  const kept = readRepeats(r);
   const { repeats } = kept;
   const meterMap = changeMap(
     r.meters.map((mk) => ({ tick: at(mk), value: mk.value })),

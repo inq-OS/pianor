@@ -7,7 +7,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { parseChart, type Chart } from '../../src/core/chart/index.ts';
-import { firstPrintedBar } from '../../src/core/chart/time.ts';
+import { barsNumbered, printedNumbers } from '../../src/core/chart/shortBars.ts';
 import { FACTS_LEGEND, parseRates, readMusic, STYLES } from '../../src/core/musicality/index.ts';
 import { corpusLevels, readCorpusPiece } from '../corpus/corpus.ts';
 import { OPEN_SCORE_FILE } from '../corpus/openImport.ts';
@@ -50,8 +50,9 @@ if (chart.chords !== undefined && !readMusic(chart).harmony.some((h) => h.given)
   if (chords !== undefined) usage(why);
   console.error(`${why}: they are guessed from the notes instead`);
 }
-const [first, last] = [firstPrintedBar(chart), firstPrintedBar(chart) + chart.bars.length - 1];
+const numbers = printedNumbers(chart), [first, last] = [numbers[0]!, numbers.at(-1)!];
 const range = asked === undefined ? [first, last] : (/^(\d+)-(\d+)$/.exec(asked) ?? []).slice(1).map(Number);
 const [from, to] = [range[0] ?? NaN, range[1] ?? NaN];
 if (!(from >= first && to <= last && from <= to)) usage(`the piece has bars ${first} to ${last}`);
-console.log(`${FACTS_LEGEND}\n\n${factsText(chart, rates, style, [from - first, to - first])}`);
+const bars = barsNumbered(numbers, from, to)!;
+console.log(`${FACTS_LEGEND}\n\n${factsText(chart, rates, style, [bars.first, bars.last])}`);
