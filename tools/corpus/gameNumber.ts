@@ -41,12 +41,6 @@ export function noLimitsLevel(levels: readonly LevelDefinition[]): LevelDefiniti
   return { ...last, range: { low: 36, high: 96 }, bars: { min: 1, max: 10_000 }, maxLeapSteps: 1_000 };
 }
 
-/** What the meta says of the number's place in its book; a piece of `content/pieces` that is a book's number says it too. */
-export function bookPlace(meta: Pick<PieceMeta, 'generator'>): { book: string; number: number; part: number } | null {
-  const { book, number, part } = meta.generator.params ?? {};
-  return typeof book === 'string' && typeof number === 'number' ? { book, number, part: typeof part === 'number' ? part : 1 } : null;
-}
-
 /** The number with what its meta says of the way through it: the printed repeats (`repeats`), then the *Fine* of a D.C. al Fine (`fine`). */
 function asPrinted(chart: Chart, { repeats, fine }: Readonly<Record<string, unknown>>): PrintedRepeats {
   const repeated: PrintedRepeats = typeof repeats !== 'string' ? { ok: true, chart } : prefixed('repeats', withPrintedRepeats(chart, repeats, typeof fine === 'number' ? fine : undefined));

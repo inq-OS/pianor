@@ -384,8 +384,9 @@ describe('the bubble\'s centre (ft_1_20.AC29)', () => {
 });
 
 describe('the choices\' sausage drawn sharp (d338)', () => {
-  it('ft_1_20.AC20 wraps every choice: each choice\'s box lies inside the outline, and the outline stays near them', () => {
-    const layout = bubbleLayout({ at: { x: 160, y: 100 }, options: BUBBLE_SLOTS, screen: SCREEN, open: { option: 2, choices: 5 } });
+  // from few choices to so many that the row reaches round more than half the ring
+  it.each([[2, 5], [5, 9], [6, 11]])('ft_1_20.AC20 wraps every choice, open between the first and the last: option %i with %i choices', (option, choices) => {
+    const layout = bubbleLayout({ at: { x: 160, y: 100 }, options: BUBBLE_SLOTS, screen: SCREEN, open: { option, choices } });
     const outline = sausageOutline(layout.centre, layout.choices);
     // inside by the winding of the polygon round the point
     const inside = (p: { x: number; y: number }) => {
@@ -398,6 +399,9 @@ describe('the choices\' sausage drawn sharp (d338)', () => {
     };
     for (const r of layout.choices) for (const p of [{ x: r.x + 1, y: r.y + r.h / 2 }, { x: r.x + r.w - 1, y: r.y + r.h / 2 }, { x: r.x + r.w / 2, y: r.y + 1 }, { x: r.x + r.w / 2, y: r.y + r.h - 1 }]) expect(inside(p)).toBe(true);
     expect(inside(layout.centre)).toBe(false);
+    // the ring between the last choice and the first, the long way from the row's middle, is empty
+    const mid = layout.choices[choices >> 1]!, { x, y } = layout.centre;
+    expect(inside({ x: 2 * x - mid.x - mid.w / 2, y: 2 * y - mid.y - mid.h / 2 })).toBe(false);
   });
 });
 

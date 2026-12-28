@@ -103,7 +103,7 @@ import { LANE_ICONS } from './ui/pixel/laneArt';
 import { beatQuarters, msPerBeat } from '../core/chart/time';
 import { stripeBeat } from '../core/young/heldStripes';
 import { openOverlay, restartScene, startScene, type OverlayOutcome } from './scenes';
-import { bandOf, goBackFrom, placeOf, withoutChords, withoutLead, withoutOut, type SongReturn } from './songReturn';
+import { bandOf, goBackFrom, originalOf, placeOf, withoutChords, withoutLead, withoutOut, type SongReturn } from './songReturn';
 import { allSettled } from './saveSign';
 import { songIdOfChart, songStaffMarks } from '../core/song/songChart';
 import { HAT_NOD_MS, type PartMarks, type SectionMarks, type StaffView } from './ui/staff/StaffView';
@@ -2803,6 +2803,11 @@ export class PracticeScene extends PixelScene {
     }
     // a part of a tune of the student's band has no card in the book: back to the band, where its ✓ now stands
     if (bandOf(this.startData.fromSong)) {
+      goBackFrom(this, this.startData.fromSong);
+      return;
+    }
+    // a number of an old teaching book: back to its page, where its medal now stands (ft_1_59)
+    if (originalOf(this.startData.fromSong)) {
       goBackFrom(this, this.startData.fromSong);
       return;
     }

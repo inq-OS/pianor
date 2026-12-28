@@ -1,0 +1,134 @@
+/**
+ * What is written on and over notes that move (ft_1_02g.AC7, AC8): the slurs, octave lines and wedges that go with them, the
+ * marks of a chord they leave or join, and the ties. Nothing written for a note that stays changes, and no line goes without a
+ * word: a move that cannot keep one is refused. Pure.
+ */
+import { lineBetween, lineSpan, onsetsBetween, withOctaves, withWedges, type HandLine } from './handLines';
+import { refKey, refOf, withMarks, withSlurs, type EditorHand, type EditorNote, type EditorPiece, type NoteRef, type Refusal, type SlurOnset } from './model';
+import { onsetTick, slurProblem } from './slurRules';
+import { tieTargetOf } from './ties';
+
+/** A move: the notes that move (`refKey`s) and what each becomes. */
+export interface Move {
+  held: ReadonlySet<string>;
+  change: (note: EditorNote) => EditorNote;
+}
+type Refused = { ok: false; reason: Refusal; at: NoteRef[] };
+type Line = Pick<HandLine, 'hand' | 'from' | 'to'>;
+/** A line that moves, before and after, and the onsets it was over. */
+interface MovedLine<L extends Line> { was: L; now: L; over: ReadonlySet<number> }
+export interface MovedLines {
+  slurs: MovedLine<NonNullable<EditorPiece['slurs']>[number]>[];
+  octaves: MovedLine<NonNullable<EditorPiece['octaves']>[number]>[];
+  wedges: MovedLine<NonNullable<EditorPiece['wedges']>[number]>[];
+}
+
+/** The lines that move: whole when all they are over does; else, in a hand that keeps its notes, the end whose notes do. */
+export function movedLines(piece: EditorPiece, move: Move): MovedLines {
+  const of = <L extends Line>(lines: readonly L[] | undefined): MovedLine<L>[] => (lines ?? []).flatMap((was) => {
+    const onsets = onsetsBetween(piece, was.hand, ...lineSpan(piece, was));
+    const to = (at: SlurOnset): { hand: EditorHand; at: SlurOnset } | null => {
+      const chord = piece.notes.filter((n) => n.hand === was.hand && n.bar === at.bar && n.start === at.start);
+      if (chord.length === 0 || !chord.every((n) => move.held.has(refKey(n)))) return null;
+      const { hand, bar, start } = move.change(chord[0]!);
+      return { hand, at: { bar, start } };
+    };
+    const whole = onsets.length > 0 && onsets.every((o) => to(o));
+    const ends = [to(was.from), to(was.to)].map((end) => (end && (whole || end.hand === was.hand) ? end : null));
+    if (!ends[0] && !ends[1]) return [];
+    const now = { ...was, hand: whole ? ends[0]!.hand : was.hand, from: ends[0]?.at ?? was.from, to: ends[1]?.at ?? was.to };
+    return [{ was, now, over: new Set(onsets.map((o) => o.tick)) }];
+  });
+  return { slurs: of(piece.slurs), octaves: of(piece.octaves), wedges: of(piece.wedges) };
+}
+
+/** The piece without the lines that move. */
+export function withoutLines(piece: EditorPiece, { slurs, octaves, wedges }: MovedLines): EditorPiece {
+  const stay = <L extends Line>(all: readonly L[] | undefined, gone: readonly MovedLine<L>[]) => (all ?? []).filter((l) => !gone.some(({ was }) => was === l));
+  let next = piece;
+  if (slurs.length > 0) next = withSlurs(next, stay(piece.slurs, slurs));
+  if (octaves.length > 0) next = withOctaves(next, stay(piece.octaves, octaves));
+  if (wedges.length > 0) next = withWedges(next, stay(piece.wedges, wedges));
+  return next;
+}
+
+/** The lines that moved put over `after`; refused where one would go over a note that stays and was not under it, or over another line. */
+export function putLines(before: EditorPiece, after: EditorPiece, moved: ReadonlySet<string>, lines: MovedLines): EditorPiece | Refused {
+  const under = (piece: EditorPiece, line: Line): NoteRef[] => {
+    const [from, to] = lineSpan(piece, line);
+    return piece.notes.filter((n) => n.hand === line.hand && onsetTick(piece, n) >= from && onsetTick(piece, n) <= to).map(refOf);
+  };
+  const covers = ({ now, over }: MovedLine<Line>) => under(after, now).some((n) => !moved.has(refKey(n)) && !(over.has(onsetTick(after, n))));
+  const refuse = (reason: Refusal, was: Line): Refused => ({ ok: false, reason, at: under(before, was) });
+  let next = after;
+  for (const line of lines.slurs) {
+    // a slur that was not written before is not looked after now
+    const others = (before.slurs ?? []).filter((s) => s !== line.was);
+    const written = !slurProblem({ ...before, slurs: others }, line.was);
+    const problem = slurProblem(next, line.now);
+    if (problem && written) return refuse(problem === 'slur-overlap' ? 'line-way' : problem, line.was);
+    if (covers(line)) return refuse('line-over', line.was);
+    if (!problem) next = withSlurs(next, [...(next.slurs ?? []), line.now]);
+  }
+  for (const kind of ['octaves', 'wedges'] as const) {
+    for (const line of lines[kind]) {
+      const [from, to] = lineSpan(next, line.now);
+      if (from > to || covers(line)) return refuse('line-over', line.was);
+      if (lineBetween(next, next[kind] ?? [], line.now.hand, from, to)) return refuse('line-way', line.was);
+      next = kind === 'octaves' ? withOctaves(next, [...(next.octaves ?? []), line.now as MovedLines['octaves'][number]['now']]) : withWedges(next, [...(next.wedges ?? []), line.now as MovedLines['wedges'][number]['now']]);
+    }
+  }
+  return next;
+}
+
+/**
+ * The chords a move breaks or makes. The loudness written on a chord stays with the notes that stay; notes that join a chord
+ * take its loudness and its marks; a note with a grace note or an ornament joins none, as a chord takes neither.
+ */
+export function settledChords(before: EditorPiece, after: EditorPiece, moved: ReadonlySet<string>, move: Move): EditorPiece | Refused {
+  const place = (n: Pick<EditorNote, 'hand' | 'bar' | 'start'>) => `${n.hand}:${n.bar}:${n.start}`;
+  const signed = (n: EditorNote) => n.grace !== undefined || n.ornament !== undefined;
+  // the loudness each note leaves to those that stay of its chord
+  const left = new Map<string, NonNullable<EditorNote['dynamic']>>(), gives = new Set<string>();
+  const staying = new Set(before.notes.filter((n) => !move.held.has(refKey(n))).map(place));
+  for (const n of before.notes) {
+    if (!n.dynamic || !move.held.has(refKey(n)) || !staying.has(place(n))) continue;
+    left.set(place(n), n.dynamic);
+    gives.add(refKey(move.change(n)));
+  }
+  const residents = new Map<string, EditorNote[]>();
+  for (const n of after.notes) if (!moved.has(refKey(n))) residents.set(place(n), [...(residents.get(place(n)) ?? []), n]);
+  const notes: EditorNote[] = [];
+  for (const n of after.notes) {
+    const chord = residents.get(place(n));
+    if (moved.has(refKey(n))) {
+      if (chord && (signed(n) || (chord.length === 1 && signed(chord[0]!)))) {
+        return { ok: false, reason: [n, ...chord].some((x) => x.grace) ? 'grace-chord' : 'ornament-chord', at: chord.map(refOf) };
+      }
+      const own = chord ? withMarks(n, chord.find((x) => x.marks)?.marks ?? []) : { ...n };
+      if (chord || gives.has(refKey(n))) delete own.dynamic;
+      notes.push(own);
+    } else {
+      const dynamic = chord!.some((x) => x.dynamic) || chord![0] !== n ? undefined : left.get(place(n));
+      notes.push(dynamic ? { ...n, dynamic } : n);
+    }
+  }
+  return { ...after, notes };
+}
+
+/** The ties after a move: one whose two notes still follow each other stays, any other goes, and none begins, so no note is held on by surprise. */
+export function settledTies(before: EditorPiece, after: EditorPiece, move: Move): EditorPiece {
+  const now = (n: EditorNote) => refKey(move.held.has(refKey(n)) ? move.change(n) : n);
+  const wanted = new Map(before.notes.filter((n) => n.tieNext).map((n) => {
+    const target = tieTargetOf(before, n);
+    return [now(n), target ? now(target) : null];
+  }));
+  return { ...after, notes: after.notes.map((n) => {
+    if (!n.tieNext) return n;
+    const next = tieTargetOf(after, n);
+    if ((next ? refKey(next) : null) === wanted.get(refKey(n))) return n;
+    const free = { ...n };
+    delete free.tieNext;
+    return free;
+  }) };
+}

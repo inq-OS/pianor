@@ -58,3 +58,9 @@ export function addSheet(scene: Phaser.Scene, layout: StaffLayout, origin: { x: 
     },
   };
 }
+
+/** No sheet, for a staff that lies on a page the scene has painted (an old teaching book, ft_1_59): an empty picture that is never shown. */
+export function bareGround(scene: Phaser.Scene): ReturnType<typeof addSheet> {
+  const image = scene.add.image(0, 0, '__DEFAULT').setOrigin(0, 0).setVisible(false);
+  return { image, edges: { top: 0, bottom: 0 }, release: () => image.destroy() };
+}

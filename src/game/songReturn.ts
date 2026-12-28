@@ -27,17 +27,26 @@ export interface PlaceReturn {
   readonly book?: number;
 }
 
+/** A number opened in an old teaching book (ft_1_59): its book, open again at the number. */
+export interface OriginalBookReturn {
+  readonly original: string;
+  readonly number: number;
+}
+
 /**
  * Where a play started from the songs list or a song page goes back to (ft_1_36): the songs list, or the song page it
- * came from, or the page of the student's band, or the place on Keri. A play with none goes back to the piece book.
+ * came from, or the page of the student's band, the place on Keri, or an old teaching book. A play with none goes back to the piece book.
  */
-export type SongReturn = SongData | 'songs' | BandReturn | PlaceReturn;
+export type SongReturn = SongData | 'songs' | BandReturn | PlaceReturn | OriginalBookReturn;
 
 /** The band a play belongs to; null for any other play. */
 export const bandOf = (from: SongReturn | undefined): BandReturn | null => (typeof from === 'object' && 'bandTune' in from ? from : null);
 
 /** The place on Keri a play was opened from; null for any other play. */
 export const placeOf = (from: SongReturn | undefined): PlaceReturn | null => (typeof from === 'object' && 'place' in from ? from : null);
+
+/** The old teaching book a play was opened from; null for any other play. */
+export const originalOf = (from: SongReturn | undefined): OriginalBookReturn | null => (typeof from === 'object' && 'original' in from ? from : null);
 
 type Loose = { -readonly [K in keyof BandReturn]: BandReturn[K] };
 
@@ -67,5 +76,6 @@ export function goBackFrom(scene: Phaser.Scene, to: SongReturn | undefined): voi
   else if (to === 'songs') startScene(scene, 'songs');
   else if ('bandTune' in to) startScene(scene, 'band', { tune: to.bandTune, ...(to.host === undefined ? {} : { host: to.host }) });
   else if ('place' in to) startScene(scene, to.place, to.book === undefined ? {} : { book: to.book });
+  else if ('original' in to) startScene(scene, 'originalBook', { book: to.original, number: to.number });
   else startScene(scene, 'song', to);
 }

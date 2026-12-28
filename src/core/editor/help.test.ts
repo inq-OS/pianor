@@ -13,7 +13,7 @@ describe('the piece maker help as pictures (ft_1_33)', () => {
     // the drag is a plain left press, the one that starts the lasso
     for (const card of HELP_CARDS) if (card.gesture === 'drag') expect(mouseAction(card.press!)).toBe('select');
     const outcomes = HELP_CARDS.map((c) => c.press?.outcome);
-    for (const outcome of ['write', 'select', 'lengthen'] as const) expect(outcomes).toContain(outcome);
+    for (const outcome of ['write', 'select', 'join', 'lengthen'] as const) expect(outcomes).toContain(outcome);
     // ft_1_02d.AC50 the first card is a plain left click that writes a note; the touchpad's Alt + left lengthens like the middle button
     expect(HELP_CARDS[0]).toMatchObject({ gesture: 'left', press: { button: 0, altKey: false, on: 'place', outcome: 'write' } });
     expect(HELP_CARDS.some((c) => c.key === 'alt' && c.press?.outcome === 'lengthen')).toBe(true);
@@ -32,7 +32,7 @@ describe('the piece maker help as pictures (ft_1_33)', () => {
   });
 
   it('ft_1_33.AC3 the keys tour shows the cursor, then its bar, then the band, and every word is a string', () => {
-    expect(KEY_TOUR.map((s) => s.spot)).toEqual(['cursor', 'cursor', 'cursor', 'bar', 'band']);
+    expect(KEY_TOUR.map((s) => s.spot)).toEqual(['cursor', 'cursor', 'cursor', 'bar', 'bar', 'bar', 'band']);
     for (const key of [...KEY_TOUR.map((s) => s.line), ...Object.values(KEY_CAP)]) expect(t(key)).not.toBe('');
   });
 });

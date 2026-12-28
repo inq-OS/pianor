@@ -33,7 +33,7 @@ import { PEDAL_HOOK } from '../../../core/layout/pedal';
 import { WORD_SIZE } from '../../../core/layout/words';
 import { slurPoints, tiePoints } from '../../../core/layout/preview';
 import { STAFF_LAYERS, type StaffLayer } from './layers';
-import { addSheet } from './sheetGround';
+import { addSheet, bareGround } from './sheetGround';
 import { PARCHMENT_PAPER } from '../pixel/paint/parchment';
 import { t } from '../../../core/text/strings';
 import { MARK, missesMark, shiftMark } from '../../../core/text/marks';
@@ -561,8 +561,8 @@ export class StaffView {
     readonly origin: { x: number; y: number } = { x: 0, y: 0 },
     /** The small numbers above bar lines (`core/layout/barNumbers`); none by default. */
     private readonly barNumbers: readonly BarNumber[] = [],
-    /** Where the sheet of parchment starts and how wide it is, for a staff moved in from the sides of its area (d119), and how far over the layout it reaches (the exchange's strip); the layout's own area by default. */
-    ground?: { x: number; width: number; above?: number },
+    /** Where the sheet of parchment starts and how wide it is, for a staff moved in from the sides of its area (d119), and how far over the layout it reaches (the exchange's strip); the layout's own area by default; null with no sheet, on a page the scene has painted. */
+    ground?: { x: number; width: number; above?: number } | null,
   ) {
     stavesOf(scene).add(this);
     this.states = layout.notes.map(() => 'pending');
@@ -570,7 +570,7 @@ export class StaffView {
     this.hints = hints;
     // Creation order is draw order: the sheet, its coloured bars, then the highlight boxes, then the staff lines, notes and playhead on top.
     // A strip's sheet is the window's: as tall as the window, under the lines of its first window, and it stays put.
-    this.sheet = addSheet(scene, layout.scroll ? firstWindow(layout) : layout, origin, ground);
+    this.sheet = ground === null ? bareGround(scene) : addSheet(scene, layout.scroll ? firstWindow(layout) : layout, origin, ground);
     // the window ends where the torn edges begin, so no line scrolls out over the desk
     const { top: edgeTop, bottom: edgeBottom } = this.sheet.edges;
     this.strip = layout.scroll ? new StaffStrip(scene, origin, { x: origin.x, y: origin.y + edgeTop, width: layout.width, height: Math.max(1, layout.scroll.view - edgeTop - edgeBottom) }, scrollRange(layout).max, (y) => this.stripMoved(y)) : null;
