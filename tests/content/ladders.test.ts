@@ -6,12 +6,11 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { PIECE_HIGH, PIECE_LOW } from '../../src/core/chart/pitch';
-import { demandOf, findThings, furthestReading, judgeConcept, ladderProblems, levelItems, parseLadder, readingAllowed, readingBranches, thingsOf } from '../../src/core/concepts';
+import { demandOf, findThings, furthestReading, judgeConcept, ladderExample, ladderProblems, levelItems, parseLadder, readingAllowed, readingBranches, thingsOf } from '../../src/core/concepts';
 import { earItem } from '../../src/core/trainer/trainerItems';
 import { earLevelsSchema } from '../../src/core/trainer/earLevels';
 import earLevelsJson from '../../content/trainer/ear-levels.json';
 import { compilePiece } from '../../src/core/piece/compile';
-import { ladderExample } from '../../tools/analysis/ladderExamples';
 
 const folder = join(import.meta.dirname, '../../content/ladders');
 const files = readdirSync(folder).filter((name) => name.endsWith('.json'));

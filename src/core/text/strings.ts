@@ -117,6 +117,8 @@ export const strings = {
   'card.skillXp': '{xp} / {next}',
   'card.train': 'Train: {skill}',
   'card.asks': 'Kiur asks: {skill}',
+  'card.next': 'What comes next: {step}',
+  'card.last': 'The last step: {step}',
   'card.pieces': 'Pieces played',
   'card.passes': 'Times played through',
   'card.fiveStars': 'Pieces with five stars',
