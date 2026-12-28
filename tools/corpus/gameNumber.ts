@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { pickupTicks, type Chart, type LevelDefinition, type PieceMeta } from '../../src/core/chart/index.ts';
 import { difficultyOf } from '../../src/core/difficulty/index.ts';
 import { fitToKeyboard } from '../../src/core/import/keyboardFit.ts';
-import { withPrintedRepeats } from '../../src/core/import/printedRepeats.ts';
+import { withPrintedFine, withPrintedRepeats, type PrintedRepeats } from '../../src/core/import/printedRepeats.ts';
 import { chartToAbc } from '../../src/core/import/toAbc.ts';
 import { checkPiece, type PieceCheck } from '../../src/core/piece/check.ts';
 import type { StyleList } from '../../src/core/properties/styles.ts';
@@ -48,13 +48,22 @@ export function bookPlace(meta: Pick<PieceMeta, 'generator'>): { book: string; n
   return typeof book === 'string' && typeof number === 'number' ? { book, number, part: typeof part === 'number' ? part : 1 } : null;
 }
 
-/** One corpus number as the game plays it: its printed repeats put back, fitted to the 61 keys, written as the game's ABC, compiled and linted with no level limits. */
+/** The number with what its meta says of the way through it: the printed repeats (`repeats`), then the *Fine* of a D.C. al Fine (`fine`). */
+function asPrinted(chart: Chart, { repeats, fine }: Readonly<Record<string, unknown>>): PrintedRepeats {
+  const repeated: PrintedRepeats = typeof repeats !== 'string' ? { ok: true, chart, writtenOut: false } : prefixed('repeats', withPrintedRepeats(chart, repeats));
+  if (!repeated.ok || typeof fine !== 'number') return repeated;
+  // a played-out number has other bars than its print, so the Fine's bar is not there to find
+  return repeated.writtenOut ? { ok: false, reason: 'fine: its repeats stand inside a bar and are played out' } : prefixed('fine', withPrintedFine(repeated.chart, fine));
+}
+
+const prefixed = (what: string, made: PrintedRepeats): PrintedRepeats => (made.ok ? made : { ok: false, reason: `${what}: ${made.reason}` });
+
+/** One corpus number as the game plays it: its printed repeats and *Fine* put back, fitted to the 61 keys, written as the game's ABC, compiled and linted with no level limits. */
 export function gameNumber(piece: CorpusPiece, ctx: GameNumberContext): GameNumber {
   const read = readCorpusPiece(piece, corpusLevels(ctx.levels));
   if (!read.chart || !read.meta) return { ok: false, refusal: 'read', reasons: read.errors.length > 0 ? read.errors.slice(0, 3) : ['no notes read'], fit: null };
-  const { repeats } = read.meta.generator.params ?? {};
-  const repeated = typeof repeats !== 'string' ? { ok: true as const, chart: read.chart, writtenOut: false } : withPrintedRepeats(read.chart, repeats);
-  if (!repeated.ok) return { ok: false, refusal: 'read', reasons: [`repeats: ${repeated.reason}`], fit: null };
+  const repeated = asPrinted(read.chart, read.meta.generator.params ?? {});
+  if (!repeated.ok) return { ok: false, refusal: 'read', reasons: [repeated.reason], fit: null };
   const { chart: fitted, broken, ...fit } = fitToKeyboard(repeated.chart);
   const written = chartToAbc(fitted);
   if (!written.ok) return { ok: false, refusal: 'write', reasons: [`not written as the game's ABC: ${written.reason}`], fit };

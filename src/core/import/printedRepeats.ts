@@ -4,6 +4,7 @@
  * page is as printed and the game plays it twice; signs inside a bar, which no bar line of the game can carry, are played out. Pure.
  */
 import { unrollRepeats } from '../chart/repeats.ts';
+import { roadProblem } from '../chart/roadMap.ts';
 import type { Chart } from '../chart/schema.ts';
 import { meterAt, pickupTicks, ticksPerBar } from '../chart/time.ts';
 
@@ -58,6 +59,19 @@ export function withPrintedRepeats(chart: Chart, text: string): PrintedRepeats {
     ...(second ? { endings: { first: { startBar: index(to - (second.to - second.from)), endBar: index(to) }, second: { startBar: index(second.from), endBar: index(second.to) } } } : {}),
   }));
   return { ok: true, chart: { ...chart, repeats }, writtenOut: false };
+}
+
+/**
+ * `chart` with the *Fine* its book prints at the end of bar `fine` and the D.C. al Fine at its last bar (ft_1_59 rule 2), so the
+ * player goes from the last bar back to the first and stops there. Bars are counted as in the print, and the repeats are in the
+ * chart already.
+ */
+export function withPrintedFine(chart: Chart, fine: number): PrintedRepeats {
+  const last = chart.bars.length - 1;
+  if (pickupTicks(chart.bars, chart.meterMap) > 0) return { ok: false, reason: `a D.C. al Fine to bar ${fine} after a pick-up jumps inside a bar, which the game cannot write` };
+  const roadMap: Chart['roadMap'] = [{ sign: 'fine', bar: fine - 1 }, { sign: 'D.C. al Fine', bar: last }];
+  const reason = roadProblem(roadMap, chart.repeats, chart.bars.length);
+  return reason === undefined ? { ok: true, chart: { ...chart, roadMap }, writtenOut: false } : { ok: false, reason: `the Fine at bar ${fine}: ${reason}` };
 }
 
 /** The number with its repeats inside a bar played out: each such bar cut at its sign, the stretches played twice, the halves joined again. */
