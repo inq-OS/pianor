@@ -8,7 +8,6 @@
 - **The island has thickness:** along the near coast a cliff face in vertical slabs, grey-brown or red-brown by day (mi2-bg-1-045, mi2-bg-2-026) and pale grey-blue with green tints at night (mi2-bg-0-002), with a dark line under it.
 - **The sea:** one saturated blue with paint grain, a pale halo of shallows round the coast (by day almost white at the shore), thin dark wavy lines following the coast a few pixels out, in broken pieces. No white foam line.
 - **Clouds** are soft and lie over the island as well as the sea.
-- Ours (`mapPicture.ts`): the true outline from the orthophoto, a thin sliver from corner to corner that leaves two thirds of the picture to the sea; houses and the tower drawn larger than to scale already (`HOUSE_PLAN` 1.5, `TOWER_SCALE` 2.1) but still too small to point at; grass as fine noise in light greens (very dark pixels 3%, MI2 day 25 to 45%); a wide pale shingle belt; a white surf outline; boulders as dots; every path as a thin line. Gauge beside the MI2 day rooms: 18%.
 - Decided: option B, fat Keri (d125).
 
 ## Places, houses and rocks on our map
@@ -46,7 +45,7 @@
 ## Houses with character
 
 - **Character at the same sizes:** a house keeps its size and place; a sketch that moves a house loses to one that leaves it. Offer the look and the move as separate choices.
-- **A house on our map is a crooked cottage:** a house lying east to west shows its long wall (leaning, dark panes between coloured shutters, a door, violet shade under the eaves and at the end away from the light) under a roof as high as the wall that hangs over it and sags along its ridge, in three flat bands with a glint on the ridge and a patch of rust; a house lying north to south shows its gable with the roof running back, both slopes seen from above. Colours are the photographs', louder. A green hut on a green meadow is painted sea green or it is lost. Code: `cottage`, `sideCottage`, `endCottage` in `mapPicture.ts`.
+- **A house on our map is a crooked cottage:** a house lying east to west shows its long wall (leaning, dark panes between coloured shutters, a door, violet shade under the eaves and at the end away from the light) under a roof as high as the wall that hangs over it and sags along its ridge, in three flat bands with a glint on the ridge and a patch of rust; a house lying north to south shows its gable with the roof running back, both slopes seen from above. Colours are the photographs', louder. A green hut on a green meadow is painted sea green or it is lost. Code: `HOUSES` in `mapTopThings.ts`.
 - **Painting a leaning wall without gaps:** ask every pixel what part of the house lies there (along the wall, rows over its foot) and make the lean a shift of whole screen rows. Putting pixels from the house's side leaves one-pixel holes, which the outline pass turns into black crosses.
 - **The lighthouse gets character in its stone, never in its stance:** courses as short broken lines, light in flat bands, rusted hoops with rust run down under them. Wonky means wrong.
 - **Do not misplace things:** a thing moved to solve a painting problem is a thing misplaced (the well clear of the fork, the memorial pushed by the tower's swell, the dock). Each place is held against the island as known. When two things collide on the map, ask the maintainer or let one pass behind the other; do not move either.

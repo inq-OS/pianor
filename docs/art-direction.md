@@ -80,7 +80,7 @@ Nine pictures are painted so far: the warden's room, the map of Keri, the grassy
 | Hours | one painting for each hour (the light is different) | one drawing, a palette for each hour |
 | Cost | about 7 s to paint with its second looks, about 230 kB packed, for each hour | about 0.2 s, about 110 kB, for each hour |
 
-The map of Keri is a third case: painted in full colour from the world model at a tilt, without the ray caster, and brought down to its palette by the same `reduce.ts` (`keri/mapPicture.ts`).
+The map of Keri is a third case: shapes in metres seen by one camera from the air (`paint/stage.ts`, `keri/mapTopThings.ts`), each pixel then given a tone of the map's own runs by what it is and how the sun falls on it (`mapTopTones.ts`), with the brush's dabs laid over.
 
 Outdoors is always flat pixel art. For another interior or a menu whose manner is not chosen yet: of rooms, only the warden's room is settled, and it stays as it is for now. Ask before painting the first of a kind, with a small trial of each manner side by side.
 
@@ -176,7 +176,7 @@ What Pianor already does the same way: one background picture, moving things as 
 4. Write its plan in `src/core/layout/<id>.ts` (the view, where things stand, button boxes), with tests first. A second view of a place that has a picture already (`within` it) also tells the spots both show, in metres (d382; `paint-a-scene` section 2c).
 5. Paint it in `src/game/ui/pixel/keri/<id>Picture.ts` from the shared palette, with a pack file beside it as the knoll has (`knollPack.ts`), and tests for what must hold.
 6. Add it to `tools/vite-keri.ts` (painted for every hour), to `src/virtual-keri.d.ts`, and to `tools/art/pictures.ts` with its runs of colours and what moves in it (so `art:render` and `art:check` know it, and `pictureRules.test.ts` holds it to the rules every picture keeps; the test fails while the build paints a picture the table lacks); look at it and measure it (section 5).
-7. Write its scene (`src/game/<Id>Scene.ts`) and its key in `src/game/scenes.ts`; give it a painted place and a button on the map (`src/core/layout/keriMap.ts`, `keri/mapPicture.ts`, d111).
+7. Write its scene (`src/game/<Id>Scene.ts`) and its key in `src/game/scenes.ts`; give it a painted place and a button on the map (`src/core/layout/keriMap.ts`, `keri/mapTopPicture.ts`, d111).
 8. Text through string keys (`write-ui-text` skill); end-to-end tests.
 9. A row in `docs/assets.md`; the feature file's status; section 5's "done".
 

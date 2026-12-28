@@ -204,15 +204,16 @@ test.describe('the player room', () => {
           animators: unknown[];
           buttons: { rect: { x: number; y: number; width: number; height: number }; options: { label: string } }[];
           toolbarButtons: { back: unknown; settings: unknown };
-          root: { list: { type: string; visible: boolean; x: number; y: number; width: number; height: number; scaleX: number }[] };
+          root: { list: { type: string; name: string; visible: boolean; x: number; y: number; width: number; height: number; scaleX: number }[] };
         };
         const fine = scene.root.list.filter((o) => o.type === 'Image' && o.scaleX === 0.5);
         return {
           size: scene.px,
           // the whole map: as large as the main area, in fine pixels
           maps: fine.filter((o) => o.width === scene.px.width * 2 && o.height === scene.px.height * 2).map((o) => o.visible),
-          // the clouds: wide, low pictures (under the band no toolbar beam stands above the map; a cloud's middle may lie above its top)
-          clouds: fine.filter((o) => o.height < 70 && o.width > 80).map((o) => o.x),
+          // the clouds: wide, low pictures, higher than a name plate
+          clouds: fine.filter((o) => o.height > 20 && o.height < 70 && o.width > 60).map((o) => o.x),
+          plates: scene.root.list.filter((o) => o.name === 'placeName').length,
           animators: scene.animators.length,
           // on the picture: not the door, the gear and the backpack over its corners (ft_1_20)
           buttons: scene.buttons.filter((b) => b !== scene.toolbarButtons.back && b !== scene.toolbarButtons.settings && b.options.label !== 'Backpack').map((b) => b.rect).filter((r) => r.y >= 0 && r.y < scene.px.height),
@@ -224,8 +225,11 @@ test.describe('the player room', () => {
     expect(first.maps).toHaveLength(2);
     expect(first.maps).toContain(true);
     expect(first.clouds).toHaveLength(3);
-    // the sea, the lamp, the gulls' flock (ft_1_19.AC13) and three clouds move
-    expect(first.animators).toBe(6);
+    // the sea, the lamp, the gulls' flock (ft_1_19.AC13) and three clouds move, and the fisherman's boat on a day it is afloat
+    expect(first.animators).toBeGreaterThanOrEqual(6);
+    expect(first.animators).toBeLessThanOrEqual(7);
+    // every place stands under its name, one plate for each and one more that shows under the pointer
+    expect(first.plates).toBe(10);
     // the warden's house, the knoll, the docks, the crossroads and the plaza (ft_1_19.AC2: the scenes a new player has open; the
     // pier and the terrace are shelved off the map)
     expect(first.buttons).toHaveLength(5);
