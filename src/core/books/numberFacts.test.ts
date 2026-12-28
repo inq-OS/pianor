@@ -42,6 +42,9 @@ describe('what a book number holds (ft_1_59.AC16)', () => {
   it('ft_1_59.AC16 calls a raised seventh with the raised sixth beside it the melodic minor, not the harmonic', () => {
     const melodic = facts(line([76, 78, 80, 81]), minor), harmonic = facts(line([76, 77, 80, 81]), minor);
     expect([melodic.has('melodicMinor'), melodic.has('raisedSeventh')]).toEqual([true, false]);
+    // plain on its way down, as the scale is written
+    const both = facts(line([76, 78, 80, 81, 79, 77, 76, 74], Q / 2), minor);
+    expect([both.has('melodicMinor'), both.has('raisedSeventh')]).toEqual([true, false]);
     expect([harmonic.has('melodicMinor'), harmonic.has('raisedSeventh')]).toEqual([false, true]);
   });
 
@@ -49,6 +52,8 @@ describe('what a book number holds (ft_1_59.AC16)', () => {
     const reach = facts(line([60, 67, 69, 67]));
     expect([reach.has('handMoves'), reach.has('fiveFingers')]).toEqual([false, false]);
     expect(has(line([60, 67, 71, 67]), 'handMoves')).toBe(true);
+    // a climb by steps moves it too
+    expect(has(line([60, 62, 64, 65, 67, 69, 71, 72], Q / 2), 'handMoves')).toBe(true);
   });
 
   it('ft_1_59.AC16 names a minor scale by its seventh note, and none where it is not played', () => {
