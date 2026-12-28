@@ -1183,7 +1183,7 @@ export class EditorScene extends PixelScene {
     if (ctrl && action === 'select' && !picking) return this.pickOneMore(hit);
     if (this.barPress(hit, action)) return;
     if (hit.kind === 'note') return this.pressNote(hit.noteIndex, action, ctrl);
-    if (this.pressSign(hit, p)) return;
+    if (hit.kind !== 'place') return this.pressSign(hit, p);
     // a left press on a place writes when it is let go, so a drag from it stays a lasso and writes nothing
     if (action === 'select') {
       if (picking) return this.selectSpot(hit);
@@ -1193,13 +1193,11 @@ export class EditorScene extends PixelScene {
     this.placeAt(this.length, hit);
   }
 
-  /** A press on the clef at a line's start or the key signature opens the circle of fifths to set the key, on the time signature the time panel, on a clef inside the music its bubble; false on anything else. */
-  private pressSign(hit: Hit, p: Phaser.Input.Pointer): boolean {
+  /** A press on the clef at a line's start or the key signature opens the circle of fifths to set the key, on the time signature the time panel, on a clef inside the music its bubble. */
+  private pressSign(hit: Extract<Hit, { kind: 'key' | 'time' | 'clef' }>, p: Phaser.Input.Pointer): void {
     if (hit.kind === 'key') this.openCircle(this.keyStart(hit.bar));
     else if (hit.kind === 'time') this.openTime(this.timeStart(hit.bar));
-    else if (hit.kind === 'clef') this.openBubble({ x: (p.x - this.root.x) / this.px.scale, y: (p.y - this.root.y) / this.px.scale });
-    else return false;
-    return true;
+    else this.openBubble({ x: (p.x - this.root.x) / this.px.scale, y: (p.y - this.root.y) / this.px.scale });
   }
 
   /** A press while a repeat is picked: the bar the sign snaps to, as its preview shows (ft_1_02d.AC31); off every bar it ends the pick. */
