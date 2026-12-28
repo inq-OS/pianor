@@ -17,7 +17,7 @@ import type { CharacterId, Facing, ItemId, PieceId, ScriptId } from '../../core/
 import type { SceneLook } from '../../core/sky/sceneLook';
 import { isStringKey, t, type StringKey } from '../../core/text/strings';
 import { contextOf } from '../context';
-import { exampleSpeedItem } from '../exampleSpeed';
+import { exampleRate, exampleSpeedItem } from '../exampleSpeed';
 import { dialsNow } from '../humming';
 import { motionAllowed } from '../motion';
 import { isLeaving, startScene } from '../scenes';
@@ -592,7 +592,7 @@ export class AdventureScene extends PixelScene {
       const context = contextOf(this);
       // the visit the script runs in: an item it gives counts only while the scene is still on that visit
       const visit = this.talkVisit;
-      const running = new SceneScript(script, this.sceneData, context.pieces, context.audio, (item) => void this.keepGiven(item, visit));
+      const running = new SceneScript(script, this.sceneData, context.pieces, context.audio, (item) => void this.keepGiven(item, visit), exampleRate(this));
       this.scripted = running;
       // the phrases a script plays are heard over a silent place
       context.placeSounds?.setPlaying(true);

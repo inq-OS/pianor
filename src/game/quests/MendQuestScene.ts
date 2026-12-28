@@ -7,6 +7,7 @@ import { afterMiss, type RowProgress } from '../../core/learn/rowQuest';
 import { SIDE_QUEST_RULES } from '../../core/learn/sideQuests';
 import type { KeyboardInput } from '../../io/keyboard';
 import { contextOf } from '../context';
+import { exampleRate } from '../exampleSpeed';
 import { startScene } from '../scenes';
 import { SharpImage } from '../ui/sharp/SharpImage';
 import { slipMark } from '../ui/sharp/slipShapes';
@@ -37,7 +38,7 @@ export abstract class MendQuestScene<S extends MendStep, R extends FourBarsRound
   private sounding: readonly number[] = [];
   private sounded: { readonly keys: readonly number[]; readonly untilMs: number } = { keys: [], untilMs: 0 };
 
-  /** When what is asked first has sounded, in ms from the round's start. */
+  /** When what is asked first has sounded, in ms from the round's start at the written tempo. */
   protected abstract firstHeardMs(): number;
   /** The staff as it stands now, with the keys that count (`open`) or none. */
   protected abstract showStaff(): void;
@@ -110,8 +111,18 @@ export abstract class MendQuestScene<S extends MendStep, R extends FourBarsRound
     this.soundsFrom = 0;
     // a hidden tab stops the timer below, not the sound
     this.playOut(this.round.written, () => { this.openKeys(); this.remind(); });
+    this.openAfterFirst();
+  }
+
+  /** The keys count once what is asked first was heard, at the speed it sounds. */
+  private openAfterFirst(): void {
     this.heardFirst?.remove();
-    this.heardFirst = this.open ? null : this.time.delayedCall(this.firstHeardMs() + LISTEN_AFTER_MS, () => this.openKeys());
+    this.heardFirst = this.open ? null : this.time.delayedCall(this.firstHeardMs() / exampleRate(this) + LISTEN_AFTER_MS, () => this.openKeys());
+  }
+
+  protected override playAnew(): void {
+    super.playAnew();
+    if (this.phase === 'find') this.openAfterFirst();
   }
 
   protected override stopListening(keep?: number): void {

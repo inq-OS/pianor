@@ -18,6 +18,7 @@ import { lightSettingsFor, rowColoursOf, songHand, songsOnStaff, songWay, staffT
 import { EFFECTS } from '../core/sound/effects';
 import { noteColour } from '../core/young/colours';
 import { contextOf } from './context';
+import { exampleRate, exampleSpeedItem } from './exampleSpeed';
 import { tunePieces } from './pieceList';
 import { keyLightsOnDevice } from './keyLightsOnDevice';
 import { watchKeyBash } from './practice/bashDoor';
@@ -183,7 +184,7 @@ export class ColourRowScene extends PixelScene {
       const song = youngSong(this.songId, songWay(this.young));
       if (song) {
         const { piano, clock } = contextOf(this).audio;
-        this.turns = new SongTurns(song, !this.young || youngHelpOn(this.young, 'hear'), new ChartPlayer(piano, clock));
+        this.turns = new SongTurns(song, !this.young || youngHelpOn(this.young, 'hear'), new ChartPlayer(piano, clock), () => exampleRate(this));
         this.turns.start(this.playNow());
         this.startTune();
         return;
@@ -518,6 +519,7 @@ export class ColourRowScene extends PixelScene {
       const { phase } = turns.run;
       return [
         { label: displayText(t('young.song.hear')), icon: TOOL_ICONS.repeat, iconOnly: true, tooltip: t('young.song.hear'), ...(phase === 'play' || phase === 'listen' ? {} : { disabled: true }), onClick: () => { turns.hearAgain(this.playNow()); this.newTurn(turns); } },
+        exampleSpeedItem(this, () => { turns.playAnew(this.playNow()); this.redraw(); }),
         { label: displayText(t('young.song.next')), icon: TOOL_ICONS.skip, iconOnly: true, tooltip: t('young.song.next'), onClick: () => { turns.skip(this.playNow()); this.newTurn(turns); } },
       ];
     }

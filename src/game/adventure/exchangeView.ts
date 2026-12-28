@@ -338,7 +338,8 @@ export class ExchangeView {
 
   /** Another speed of examples was chosen: what the character plays now begins again with it (ft_1_20.AC34). */
   playAnew(): void {
-    if (!this.player.isPlaying || this.held || this.replaying) return;
+    // Kiur's keys are struck one by one, not by the player
+    if ((!this.player.isPlaying && this.showTimers.length === 0) || this.held || this.replaying) return;
     this.hold();
     this.goOn();
   }
@@ -582,7 +583,7 @@ export class ExchangeView {
     this.draw();
     const stepMs = SHOW_STEP_MS / exampleRate(this.scene);
     steps.forEach((step, i) => {
-      this.showTimers.push(this.scene.time.delayedCall(stepMs * (i + 1), () => this.showStep(step, progress, retried, awaitingOf(i + 1))));
+      this.showTimers.push(this.scene.time.delayedCall(stepMs * (i + 1), () => this.showStep(step, stepMs, progress, retried, awaitingOf(i + 1))));
     });
     const over = () => {
       this.handlers.shown?.(this.moved?.move);
@@ -592,13 +593,13 @@ export class ExchangeView {
     this.showTimers.push(this.scene.time.delayedCall(stepMs * (steps.length + 1) + (studentFirst(move) ? 0 : FACT_MS), () => (studentFirst(move) ? this.replay(turn, over) : over())));
   }
 
-  private showStep(step: ShowStep, progress: NoteProgress[], retried: boolean[], next: readonly number[]): void {
+  private showStep(step: ShowStep, stepMs: number, progress: NoteProgress[], retried: boolean[], next: readonly number[]): void {
     const { piano } = this.devices;
     for (const midi of step.midis) {
       piano.noteOn(midi, PLAYBACK_VELOCITY);
       this.sounding.add(midi);
     }
-    this.showTimers.push(this.scene.time.delayedCall(SHOW_STEP_MS / exampleRate(this.scene) - 80, () => step.midis.forEach((m) => {
+    this.showTimers.push(this.scene.time.delayedCall(stepMs - 80, () => step.midis.forEach((m) => {
       piano.noteOff(m);
       this.sounding.delete(m);
     })));

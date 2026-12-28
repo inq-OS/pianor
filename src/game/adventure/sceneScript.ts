@@ -1,4 +1,4 @@
-import { playbackLengthMs, playbackNotes } from '../../core/chart';
+import { playsPlainly } from '../../core/voices/playing';
 import type { ActorId, ItemId } from '../../core/contracts';
 import type { SceneData } from '../../core/scene/scene';
 import type { Script } from '../../core/scene/script';
@@ -37,15 +37,15 @@ export class SceneScript {
   /** The items the script gave, in order. */
   readonly given: ItemId[] = [];
 
-  /** `onGive` hands each item to the scene as it is given, which keeps it in the player's world. */
-  constructor(readonly script: Script, scene: SceneData, private readonly pieces: PieceCatalogue, audio: GameAudio, private readonly onGive: (item: ItemId) => void = () => undefined) {
+  /** `onGive` hands each item to the scene as it is given, which keeps it in the player's world; `rate`: how many times as fast as written its phrases sound. */
+  constructor(readonly script: Script, scene: SceneData, private readonly pieces: PieceCatalogue, audio: GameAudio, private readonly onGive: (item: ItemId) => void = () => undefined, private readonly rate = 1) {
     this.player = new ChartPlayer(audio.piano, audio.clock);
     const timing: ScriptTiming = {
       walkPxPerSecond: WALK_PX_PER_SECOND,
       sayMs: (line) => readingMs(lineText(line)),
       phraseMs: (piece) => {
         const chart = pieces.find(piece)?.chart;
-        return chart ? playbackLengthMs(chart) + PHRASE_LEAD_IN_MS : 0;
+        return chart ? playsPlainly(chart, rate).lengthMs + PHRASE_LEAD_IN_MS : 0;
       },
     };
     this.step = startScript(script, scene.places, timing);
@@ -104,7 +104,9 @@ export class SceneScript {
       }
       if (event.kind === 'playPhrase') {
         const chart = this.pieces.find(event.piece)?.chart;
-        if (chart) this.player.start(playbackNotes(chart), playbackLengthMs(chart));
+        if (!chart) continue;
+        const { notes, lengthMs } = playsPlainly(chart, this.rate);
+        this.player.start(notes, lengthMs);
       }
     }
   }

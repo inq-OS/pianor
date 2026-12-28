@@ -13,7 +13,8 @@ export type SongKey = 'none' | 'turn' | 'play';
 
 /**
  * The turns of one song on the colour row (ft_1_61 rule 12): it plays the game's turns and the whole song through the piano
- * and keeps the pauses, over the rules of `core/young/songRun.ts`. The screen gives the time (ms) and draws.
+ * and keeps the pauses, over the rules of `core/young/songRun.ts`. The screen gives the time (ms) and draws; `rate`, how many
+ * times as fast as written the game plays.
  */
 export class SongTurns {
   run: SongRun;
@@ -23,7 +24,7 @@ export class SongTurns {
   private endedMs: number | null = null;
   private notes: readonly PlaybackNote[] = [];
 
-  constructor(readonly song: YoungSong, hear: boolean, private readonly player: Pick<ChartPlayer, 'start' | 'stop' | 'elapsedMs'>) {
+  constructor(readonly song: YoungSong, hear: boolean, private readonly player: Pick<ChartPlayer, 'start' | 'stop' | 'elapsedMs'>, private readonly rate: () => number = () => 1) {
     this.run = startSong(song, hear);
   }
 
@@ -62,9 +63,15 @@ export class SongTurns {
     this.sinceMs = nowMs;
     this.endedMs = null;
     if (!this.gamePlays) { this.player.stop(); return; }
-    const { notes, lengthMs } = run.phase === 'whole' ? wholeSong(this.song) : phraseNotes(this.song, this.tune);
+    const song = { ...this.song, bpm: this.song.bpm * this.rate() };
+    const { notes, lengthMs } = run.phase === 'whole' ? wholeSong(song) : phraseNotes(song, this.tune);
     this.notes = notes.filter((n) => n.noteIndexes.length > 0);
     this.player.start(notes, lengthMs, () => { this.endedMs = -1; });
+  }
+
+  /** Another speed of examples was chosen: what the game plays now begins again with it (ft_1_20.AC34). */
+  playAnew(nowMs: number): void {
+    if (this.gamePlays && !this.held) this.enter(this.run, nowMs);
   }
 
   /** What time brings: true when the turn changed. `untouched`: no key of the phrase was tried yet. */
