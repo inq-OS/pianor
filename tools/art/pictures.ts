@@ -26,6 +26,8 @@ import type { HutLayers } from '../../src/game/ui/pixel/keri/hutLayers.ts';
 import { paintHut } from '../../src/game/ui/pixel/keri/hutPicture.ts';
 import { hutPalette, hutRuns } from '../../src/game/ui/pixel/keri/hutScene.ts';
 import { smokeFrames } from '../../src/game/ui/pixel/paint/smoke.ts';
+import { INKS as MAP_TOP_INKS } from '../../src/game/ui/pixel/keri/mapTopInks.ts';
+import { paintMapTop } from '../../src/game/ui/pixel/keri/mapTopPicture.ts';
 import { mapRuns, paintMap } from '../../src/game/ui/pixel/keri/mapPicture.ts';
 import { BEAM_HALF_TURN_MS, drawBeam } from '../../src/game/ui/pixel/keri/beam.ts';
 import { roomArt } from '../../src/game/ui/pixel/keri/roomLife.ts';
@@ -151,6 +153,11 @@ export const PICTURES: Record<string, (phase: SkyPhase) => ToolPicture> = {
     const moving = [...picture.frames.slice(1), ...beam];
     // the map's palette is the same at every hour: the hour picks other places of it
     return { bitmap: laid(picture.frames[0]!, ...clouds), palette: picture.palette, day: picture.palette, clouds: picture.clouds, way: MAP_WAY, runs: mapRuns(), kinds: { seaDay: 'sky', seaNight: 'sky', seaTwilight: 'sky', moon: 'light' }, moving };
+  },
+  // the map's top half drawn anew, not in the game yet; its scroll has colours of its own and lies over it
+  'map-top'(phase) {
+    const picture = paintMapTop(phase);
+    return { bitmap: laid(picture.frames[0]!, ...picture.clouds), palette: picture.palette, day: MAP_TOP_INKS.at('day'), clouds: picture.clouds.map((c) => c.bitmap), way: MAP_WAY, runs: MAP_TOP_INKS.fine, kinds: SHARED_KINDS, shared: true, moving: [] };
   },
   knoll(phase) {
     const plan = knollPlan();
