@@ -98,8 +98,6 @@ function pierTop(q: Spot, light: number): number {
 }
 /** The hut's old boards, its dark door toward the jetty. */
 const hutTone = (q: Spot): number => of(F.boards, Math.abs(q.u - 4.3) < 0.24 && q.v < 8 ? 0 : 0.2 + 0.14 * hash2(Math.floor(q.u * 6), 1, 663) - (q.v > 7 ? 0.14 : 0));
-/** The dark inside of a thing; the boat's has two thwarts. */
-const hollowTone = (q: Spot): number => of(F.boards, q.part !== 976 ? 0 : Math.abs(q.u - 0.32) < 0.1 || Math.abs(q.u + 0.3) < 0.1 ? 0.7 : 0.12);
 const flagTone = (q: Spot): number => (q.v < 1 ? of(F.tin, 0.62) : q.v < 2 ? of(F.crag, 0.02) : of(F.lime, 0.96));
 
 /** A tarred board weathered red-brown: each its own tone, a streak along it, dark where it ends. */
@@ -137,12 +135,11 @@ const TONES: Readonly<Record<number, (q: Spot, l: Light) => number>> = {
   [MADE.carved]: (q, l) => of(F.crag, (l.dark ? 0.24 : 0.36 + 0.34 * clamp01(q.sun)) + l.rough),
   [MADE.pan]: (_, l) => of(F.crag, l.dark ? 0.08 : 0.26),
   [MADE.bed]: (_, l) => of(F.turf, l.light + 2 * l.rough),
-  [MADE.hull]: (q, l) => of(F.boards, (l.dark ? 0.28 : 0.56) + (q.v > 0.8 ? 0.24 : 0)),
   [MADE.cloth]: flagTone,
   [MADE.slab]: (_, l) => of(F.crag, l.light + 0.08 + l.rough),
   [MADE.hutWall]: hutTone,
   [MADE.pot]: (q) => of(F.crag, q.n[1] > 0.6 ? 0.34 : 0.2),
-  [MADE.hollow]: hollowTone,
+  [MADE.hollow]: () => of(F.boards, 0),
   [MADE.ash]: (_, l) => of(F.crag, 0.14 + l.rough),
 };
 export function thingTone(q: Spot): number {

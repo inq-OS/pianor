@@ -9,7 +9,7 @@ import { bent, landHeight, onLand, SLIP, SPOT, type Flat } from './mapTopGround.
 
 export const MADE = {
   none: 0, land: 1, plaster: 2, ochre: 3, boards: 4, sauna: 5, tin: 6, redTin: 7, plank: 8, drum: 9, rim: 10, iron: 11, glass: 12, dome: 13, brick: 14, post: 15,
-  thatch: 16, deck: 17, pier: 18, pierSide: 19, carved: 20, pan: 21, bed: 22, hull: 23, hollow: 24, cloth: 25, slab: 26, log: 27, ash: 28, hutWall: 29, pot: 30, sign: 31, plaque: 32, walk: 33, leg: 34, rail: 35,
+  thatch: 16, deck: 17, pier: 18, pierSide: 19, carved: 20, pan: 21, bed: 22, hollow: 24, cloth: 25, slab: 26, log: 27, ash: 28, hutWall: 29, pot: 30, sign: 31, plaque: 32, walk: 33, leg: 34, rail: 35,
 } as const;
 
 const DEG = Math.PI / 180;
@@ -135,7 +135,6 @@ function docks(b: Build): void {
   lathe(b, add(o, [0, deck + 8.7, 0]), [[11.9, 0], [10.7, 2.2], [7.3, 5.6], [3.7, 9.4], [1.3, 12.4], [1, 13.1], [1.2, 14.5], [0, 15.2]], MADE.thatch, 960, 30);
   lathe(b, add(o, [0, deck + 8.7, 0]), [[11.8, 0.1], [6.8, 2.2], [0, 3.4]], MADE.hollow, 961, 24);
   boardwalk(b);
-  boat(b, [-124, 0, 172], 1.66, 1.75);
 }
 /** Where the boardwalk goes: off the beach, before the boulder and round it to a landing on its far side; it never touches the stone. */
 const WALK: readonly V3[] = [[SPOT.jetty[0], 3.6, SPOT.jetty[1]], [-127, 5, 128], [-130.5, 6, 135], [-131.5, 6, 145], [-131, 6, 158]];
@@ -169,15 +168,6 @@ function slip(b: Build): void {
   const end = SLIP.length - 1.02, side = (t: number): V3 => { const p = at(Math.max(0, t - 0.2), 0), q = at(Math.min(end, t + 0.2), 0); return norm([q[2] - p[2], 0, p[0] - q[0]]); };
   for (let i = 0; i < 9; i++) { const t = 0.05 + (i / 9) * (end - 0.05), s = side(t), own = 4.8 * (1 + 0.3 * (hash2(i, 1, 627) - 0.5)); b.pole([add(at(t, 0.7), mul(s, -own)), add(at(t, 0.7), mul(s, own))], () => 0.8, MADE.walk, 20200, 5); }
   for (const g of [-1, 1]) b.pole(Array.from({ length: 13 }, (_, i): V3 => { const t = (i / 12) * end; return add(at(t, 1.7), mul(side(t), 2.7 * g)); }), () => 0.75, MADE.rail, 20220, 5);
-}
-function boat(b: Build, o: V3, yaw: number, k: number): void {
-  const f: V3 = [Math.cos(yaw), 0, Math.sin(yaw)], r: V3 = [-f[2], 0, f[0]];
-  const at = (t: number, g: number, y: number): V3 => add(add(o, mul(f, 5 * t * k)), add(mul(r, 1.9 * Math.max(0, 1 - t * t) ** 0.6 * g * k), [0, (y + 0.7 * t * t) * k, 0]));
-  for (let i = 0; i < 12; i++) {
-    const t = -1 + i / 6, s = -1 + (i + 1) / 6;
-    for (const g of [-1, 1]) { const n = mul(r, g); b.quad(corner(at(t, g * 0.7, -0.2), t, 0, n), corner(at(s, g * 0.7, -0.2), s, 0, n), corner(at(s, g, 1.6), s, 1, n), corner(at(t, g, 1.6), t, 1, n), MADE.hull, 975); }
-    const n: V3 = [0, 1, 0]; b.quad(corner(at(t, -0.9, 1.3), t, -1, n), corner(at(s, -0.9, 1.3), s, -1, n), corner(at(s, 0.9, 1.3), s, 1, n), corner(at(t, 0.9, 1.3), t, 1, n), MADE.hollow, 976);
-  }
 }
 
 /** The stone pier's course from the village shore, curling out to the statue. */
