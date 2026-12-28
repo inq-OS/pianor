@@ -88,6 +88,12 @@ interface Reading {
 
 /** Each fact the number shows, with the share of its bars with notes that show it. */
 export function numberFacts(chart: Chart): ReadonlyMap<NumberFact, number> {
+  const bars = factBars(chart), played = bars.get('notes')?.size ?? 0;
+  return new Map([...bars].map(([fact, on]) => [fact, on.size / Math.max(1, played)] as const));
+}
+
+/** Each fact with the bars with notes that show it, by bar index of the chart; a fact of the whole number stands on all of them. */
+export function factBars(chart: Chart): ReadonlyMap<NumberFact, ReadonlySet<number>> {
   const play = new Map(chart.tracks.filter((t) => t.role === 'play').map((t) => [t.id, t]));
   const notes = chart.notes.filter((n) => play.has(n.track));
   const tiedOn = new Set([...tieLinks(chart, new Set(play.keys())).continuations].map((i) => chart.notes[i]!));
@@ -106,8 +112,8 @@ export function numberFacts(chart: Chart): ReadonlyMap<NumberFact, number> {
   signFacts(reading);
   playingFacts(reading);
   return new Map(NUMBER_FACTS.flatMap((fact) => {
-    const share = whole.has(fact) ? 1 : (bars.get(fact)?.size ?? 0) / Math.max(1, played.size);
-    return share > 0 ? [[fact, share] as const] : [];
+    const on = whole.has(fact) ? played : bars.get(fact);
+    return on?.size ? [[fact, on] as const] : [];
   }));
 }
 
