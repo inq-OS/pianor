@@ -15,7 +15,7 @@ export const NUMBER_FACTS = [
   'eighths', 'sixteenths', 'thirtySeconds', 'rests', 'offBeatEntry', 'dotted', 'dottedHalf', 'doubleDotted', 'ties', 'twoOrThree', 'threeEight', 'cutTime', 'compound', 'pickup',
   'syncopation', 'triplets', 'otherTuplets', 'twoAgainstThree', 'oddMeter', 'meterChange',
   // signs and keys
-  'accidentals', 'accidentalLasts', 'doubleSigns', 'chromatic', 'sharpKey', 'flatKey', 'manySigns', 'minorKey', 'naturalMinor', 'raisedSeventh', 'keyChange',
+  'accidentals', 'accidentalLasts', 'doubleSigns', 'chromatic', 'sharpKey', 'flatKey', 'manySigns', 'minorKey', 'naturalMinor', 'raisedSeventh', 'melodicMinor', 'keyChange',
   // figures
   'octaveScale', 'thirds', 'brokenThirds', 'thirdsRun', 'sixths', 'octaves', 'triads', 'inversions', 'dominantSeventh', 'brokenChords', 'alberti', 'waltz', 'rolled',
   // ornaments and the way through
@@ -212,6 +212,12 @@ function tonicAt(chart: Chart, tick: number): number {
   return (((fifths * 7) % 12) + 12 + (mode === 'minor' ? 9 : 0)) % 12;
 }
 
+/** Whether the raised seventh `n` of a minor key has the raised sixth by it in its hand and nowhere the plain one: the melodic minor, not the harmonic. */
+function withRaisedSixth(chart: Chart, struck: readonly ChartNote[], n: ChartNote): boolean {
+  const near = new Set(struck.filter((o) => o.track === n.track && Math.abs(o.bar - n.bar) <= 1).map((o) => degreeOf(chart, o)));
+  return near.has(9) && !near.has(8);
+}
+
 function keyFacts({ chart, struck, mark, markAll }: Reading): void {
   if (chart.keyMap.length > 1) markAll('keyChange');
   // which minor scale it is, only its seventh note tells: raised, plain, or never played
@@ -225,7 +231,7 @@ function keyFacts({ chart, struck, mark, markAll }: Reading): void {
     if (mode === 'minor' && minorFact) mark(minorFact, n.bar);
     if (n.spelling.alter === keyAlters(fifths)[n.spelling.step]) continue;
     mark('accidentals', n.bar);
-    if (mode === 'minor' && degreeOf(chart, n) === 11) mark('raisedSeventh', n.bar);
+    if (mode === 'minor' && degreeOf(chart, n) === 11) mark(withRaisedSixth(chart, struck, n) ? 'melodicMinor' : 'raisedSeventh', n.bar);
     if (struck.some((o) => o.bar === n.bar && o.track === n.track && o.tick < n.tick && o.midi === n.midi && o.spelling.step === n.spelling.step)) mark('accidentalLasts', n.bar);
   }
 }
@@ -292,7 +298,10 @@ const isDoubleDotted = (dur: number): boolean => [4, 2, 1, 0.5, 0.25].some((q) =
 const size = ([a, b]: readonly [number, number]): number => b - a + 1;
 const markRun = (strikes: readonly Strike[], mark: Mark, fact: NumberFact, [a, b]: readonly [number, number]): void => strikes.slice(a, b + 1).forEach((s) => mark(fact, s.bar));
 
-/** How often the hand leaves its five keys. */
+/** A finger reaches one key past the hand's five (a sixth, in letters) while the hand lies still. */
+const REACH = 5;
+
+/** How often the hand leaves its five keys; where a finger could not have reached, it moved. */
 function handMoves(strikes: readonly Strike[], mark: Mark): number {
   let moves = 0, span: { low: number; high: number } | null = null;
   for (const s of strikes) {
@@ -300,7 +309,7 @@ function handMoves(strikes: readonly Strike[], mark: Mark): number {
     const grown: { low: number; high: number } = span ? { low: Math.min(span.low, low), high: Math.max(span.high, high) } : { low, high };
     if (span && grown.high - grown.low > 4) {
       moves++;
-      mark('handMoves', s.bar);
+      if (grown.high - grown.low > REACH) mark('handMoves', s.bar);
       span = { low, high };
     } else span = grown;
   }

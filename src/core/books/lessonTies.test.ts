@@ -25,6 +25,18 @@ describe('the lessons of a book number (ft_1_59.AC16)', () => {
     expect(got[2]!.length).toBeGreaterThan(0);
   });
 
+  it('ft_1_59.AC16 brings a beginner\'s lesson as new only in the first numbers of a book', () => {
+    const first = number({ fiveFingers: 1, handsTogether: 1 }), many = Array.from({ length: 11 }, () => first);
+    expect(said([first, number({ octaves: 1 })])[1]).toContain('new A3');
+    expect(said([...many, number({ octaves: 1, inversions: 0.5 })]).at(-1)).toEqual(['new G3']);
+    // a book that starts with eighth notes is no beginner's
+    expect(said([number({ eighths: 0.2, octaves: 1, inversions: 0.5 })])).toEqual([['new G3']]);
+  });
+
+  it('ft_1_59.AC16 takes the clefs for met once the grand staff was', () => {
+    expect(said([number({ bothClefs: 1 }), number({ bass: 1, crossing: 0.5 })])[1]![0]).toBe('new P3');
+  });
+
   it('ft_1_59.AC16 then ties a number by what it has more of than the rest of the book', () => {
     const plain = number({ alberti: 0.8 }), many = Array.from({ length: 6 }, () => plain);
     const got = said([number({ alberti: 0.8, triplets: 0.8 }), ...many, number({ alberti: 0.8, triplets: 0.8 })]);
