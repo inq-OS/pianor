@@ -7,7 +7,7 @@ import { F, of } from './pierInks.ts';
 import { GLOWS } from './pierPan.ts';
 
 /**
- * What the close views of the worshipper of the seas share (`pierBelow.ts` from under her, `pierBeside.ts` from her side): the
+ * What the close views of the worshipper of the seas share (`pierArrival.ts` from under her, `pierBeside.ts` from her side): the
  * raw boulder she grows out of, how she and it are laid on the picture, and the sky over them.
  */
 

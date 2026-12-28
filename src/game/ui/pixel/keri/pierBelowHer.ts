@@ -5,7 +5,7 @@ import { cut, limb, set, type Block, type Point } from './carving.ts';
 import { ball, bar, BELOW, type Look, melt, sculpt, type Shape } from './pierSculpt.ts';
 
 /**
- * The worshipper of the seas from under her: her head (`pierBelow.ts` paints the picture, `pierHold.ts` tells how she holds
+ * The worshipper of the seas from under her: her head (`pierArrival.ts` paints the picture, `pierHold.ts` tells how she holds
  * her chalice). She holds her chin up, proud, as in the view from her side.
  */
 

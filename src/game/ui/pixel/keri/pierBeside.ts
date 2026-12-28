@@ -16,6 +16,7 @@ import { closeSky, layCarved, OVER, rooted, type Carved, type Mass } from './pie
 import { cloth } from './pierCloth.ts';
 import { F, SHARED } from './pierInks.ts';
 import { chalice } from './pierPan.ts';
+import { cuff } from './pierCuff.ts';
 import { arm, CUP, FAR_ARM, handShade, NEAR_ARM, statueShape } from './pierHold.ts';
 import { BESIDE, level } from './pierSculpt.ts';
 import { buildPier, openArch } from './pierShape.ts';
@@ -26,7 +27,7 @@ import { closed, dryOn, gull, lapped, mirrored, outline, paintSea, seaUnder, sha
  * The worshipper of the seas from her side (`shelf/docs/keri/scene-port.md`, close-up 2): the ledge on the boulder where the
  * player ends up once the cliff is unlocked, and over it all of her up to her head and the pan, for the climb. One picture two
  * and a half screens high, the start screen lowest. The same woman, pan and rock as in the look up from the platform
- * (`pierBelow.ts`): her head, arms, hands and pan come from the same models, seen by another eye.
+ * (`pierArrival.ts`): her head, arms, hands and pan come from the same models, seen by another eye.
  */
 
 const { w: WIDE, h: H } = BESIDE;
@@ -134,6 +135,8 @@ function carved(lit: boolean): Carved {
   darkSide(b, clothes, [far, near], beyond);
   handShade(b, [near, far], cup, 200);
   chiselled(b, { skin, cloth: clothes, face: { part: 0, planes: [] }, asCut: face }, 1, MARKS);
+  cuff(b, BESIDE, HELD, FAR_ARM, [far], 0.12);
+  cuff(b, BESIDE, HELD, NEAR_ARM, [near, cup]);
   buckle(b, 377, 506, 23, 0.5);
   return rooted(b, { slabs: SLABS, from: [320, 700], floor: () => H, folds: 24, ledge: { rim: LEDGE, cracks: CRACKS } }, RIM, CARVED);
 }

@@ -7,6 +7,7 @@ import type { FacePlane } from './pierBelowHer.ts';
 import { chiselled } from './pierChisel.ts';
 import { cragAt, cragInk } from './pierCrag.ts';
 import { FAR_HAND, NEAR_HAND } from './pierFarHands.ts';
+import { cuff } from './pierCuff.ts';
 import { arm, CUP, FAR_ARM, handShade, NEAR_ARM } from './pierHold.ts';
 import { F, of, R } from './pierInks.ts';
 import { chalice } from './pierPan.ts';
@@ -284,6 +285,8 @@ function carve(): { b: Block; stone: number; inks: ReadonlyMap<number, number> }
   sleeve(b, NEAR_SLEEVE, over);
   handShade(b, [near, far], cup, 130);
   chiselled(b, { skin, cloth: new Set([cloth, skirt, over]), face: { part: face, planes: FACE_PLANES } }, 0.5);
+  cuff(b, FROM_SEA, HELD, FAR_ARM, [far], -0.05, 0.14);
+  cuff(b, FROM_SEA, HELD, NEAR_ARM, [near, cup], 0, 0.14);
   buckle(b, Math.round(pxOf(306.6)), Math.round(pyOf(167)), 6.5);
   // no pinholes: a lone pixel of sky between two parts is a cut in the stone
   for (let i = W; i < b.part.length - W; i++) if (!b.part[i] && b.part[i - 1] && b.part[i + 1] && b.part[i - W] && b.part[i + W]) { b.part[i] = b.part[i - 1]!; b.tone[i] = 0.16; b.iron[i] = b.iron[i - 1]!; }

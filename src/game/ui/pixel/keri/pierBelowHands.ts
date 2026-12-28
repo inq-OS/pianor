@@ -1,5 +1,5 @@
 /**
- * Her hands round the chalice's stem, as they are seen from the platform (`pierBelow.ts`): posed after a model of a real hand, laid in
+ * Her hands round the chalice's stem, as they are seen from the platform (`pierArrival.ts`): posed after a model of a real hand, laid in
  * the carver's flat planes and drawn for this one view. The letters are the carver's tones (`CARVED`); a hash is the dark
  * between two fingers. `x` and `y` are the upper left corner in the picture.
  */

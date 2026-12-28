@@ -2,7 +2,8 @@ import type { SkyPhase } from '../../../../core/sky/skyPhase.ts';
 import type { Bitmap } from '../bitmap.ts';
 import { grain } from '../paint/grain.ts';
 import { hash2, noise2 } from '../paint/noise.ts';
-import { Stage } from '../paint/stage.ts';
+import { clamp01 } from '../paint/ease.ts';
+import { Stage, type V3 } from '../paint/stage.ts';
 import { blockAt, hand, plait, type Block, type Point } from './carving.ts';
 import { grown, type SkyCloud } from './kit/clouds.ts';
 import { CLOUDS as SHAPES } from './kit/cloudShapes.ts';
@@ -12,16 +13,20 @@ import { headOf, wreathBelow } from './pierBelowHer.ts';
 import { chiselled } from './pierChisel.ts';
 import { band, buckle } from './pierBelt.ts';
 import { cloth } from './pierCloth.ts';
+import { cuff } from './pierCuff.ts';
 import { arm, CUP, FAR_ARM, handShade, NEAR_ARM, statueShape } from './pierHold.ts';
 import { chalice } from './pierPan.ts';
 import { closeSky, layCarved, OVER, rooted, type Carved, type Mass } from './pierClose.ts';
 import { F, of, R, SHARED } from './pierInks.ts';
-import { buildPier, openArch } from './pierShape.ts';
+import { paintBowBoat } from './bowBoat.ts';
+import { buildPier, MADE, openArch, rimAt, STATUE } from './pierShape.ts';
+import { nearFloorTone } from './pierStone.ts';
 import { layFireOver, pierFireBurns } from './pierFire.ts';
 import { closed, dryOn, gull, lapped, mirrored, outline, paintSea, seaUnder, shadeOf, sunken, tone } from './pierStage.ts';
-import { BELOW, level } from './pierSculpt.ts';
+import { ARRIVAL, BELOW, level } from './pierSculpt.ts';
 
-const { w: W, h: H } = BELOW;
+/** The whole picture; she and her boulder are carved in a block of their own in the middle of it, `ASIDE` columns from its left. */
+const { w: WIDE, h: H } = ARRIVAL, W = BELOW.w, ASIDE = (WIDE - W) / 2, CARVED = { ...BELOW, h: H };
 export const HELD = level(BELOW, [CUP.at[0], 11.9, CUP.at[2]]);
 type Put = (x: number, y: number, colour: number) => void;
 
@@ -48,6 +53,8 @@ function nearSleeve(b: Block): number {
   return part;
 }
 
+/** Seen from so near, the boulder's foot reaches further down than the look from farther off has it: every row under the horizon by so much. */
+const NEARER = 1.3, sunk = (y: number): number => BELOW.horizon + (y - BELOW.horizon) * (y > BELOW.horizon ? NEARER : 1);
 /** The raw boulder from its foot, slab by slab, back to front: its corners, how light it lies, which way it is split. */
 const SLABS: readonly Mass[] = [
   { at: [[112, 884], [100, 800], [108, 740], [122, 690], [118, 650], [142, 640], [176, 620], [207, 612], [222, 597], [247, 592], [262, 600], [300, 640], [372, 640], [402, 608], [421, 604], [446, 609], [462, 626], [486, 664], [506, 712], [520, 760], [532, 830], [538, 886], [420, 900], [330, 906], [200, 902]], tone: 0.4 },
@@ -91,35 +98,35 @@ function carved(lit: boolean): Carved {
   handShade(b, [before, far], cup, 240);
   skin.add(before);
   chiselled(b, { skin, cloth, face: { part: face, planes } });
+  cuff(b, BELOW, HELD, FAR_ARM, [far], 0.12, -0.2);
+  cuff(b, BELOW, HELD, NEAR_ARM, [before, cup]);
   buckle(b, 336, 506, 24);
-  return rooted(b, { slabs: SLABS, from: [320, 590], floor: (x) => 906 - 20 * ((x - 325) / 215) ** 2 }, RIM, BELOW);
+  return rooted(b, { slabs: SLABS.map(({ at, tone: light }) => ({ at: at.map(([x, y]): Point => [x, sunk(y)]), tone: light })), from: [320, 590], floor: (x) => 945 - 36 * ((x - 325) / 215) ** 2 }, RIM, CARVED);
 }
 
 // ---- what lies round her
 
 /** The clouds, back to front, their heads to the right: a place, and the cloud. The great one lies behind her pan. */
 const CLOUDS: readonly SkyCloud[] = [
-  { at: [-34, 736], shape: grown(SHAPES.pair, 1.3, 101), far: 0.9 },
-  { at: [500, 728], shape: grown(SHAPES.lens, 1.5, 102), far: 0.9 },
-  { at: [452, 612], shape: grown(SHAPES.stack, 1.1, 103), far: 0.4 },
-  { at: [-90, 478], shape: grown(SHAPES.bank, 1.05, 104), far: 0.2 },
-  { at: [470, 430], shape: grown(SHAPES.swell, 1, 105), far: 0.2 },
-  { at: [462, 176], shape: grown(SHAPES.heap, 1.35, 106) },
-  { at: [-60, 262], shape: grown(SHAPES.ribbon, 1, 107) },
-  { at: [20, 46], shape: grown(SHAPES.claw, 1.5, 108) },
+  { at: [286, 736], shape: grown(SHAPES.pair, 1.3, 101), far: 0.9 },
+  { at: [820, 728], shape: grown(SHAPES.lens, 1.5, 102), far: 0.9 },
+  { at: [772, 612], shape: grown(SHAPES.stack, 1.1, 103), far: 0.4 },
+  { at: [230, 478], shape: grown(SHAPES.bank, 1.05, 104), far: 0.2 },
+  { at: [790, 430], shape: grown(SHAPES.swell, 1, 105), far: 0.2 },
+  { at: [782, 176], shape: grown(SHAPES.heap, 1.35, 106) },
+  { at: [260, 262], shape: grown(SHAPES.ribbon, 1, 107) },
+  { at: [340, 46], shape: grown(SHAPES.claw, 1.5, 108) },
 ];
 /** What only shows from this near: hair cracks between two stones are stone, and what grows in the joints has ragged edges and blades. */
 function closeBy(pic: Uint8Array, dry: (i: number) => boolean): void {
   const green = new Set(F.bush), was = pic.slice();
-  for (let y = BELOW.horizon - 40; y < H; y++) for (let x = 0; x < W; x++) {
-    const i = y * W + x, c = was[i]!;
-    // the viewer stands on the platform: its rim passes under the lowest corner, and no sea shows there
-    if (!dry(i) && y > 900) { pic[i] = of(F.crag, 0.5); continue; }
-    if (!dry(i) && ((dry(i - W) && dry(i + W)) || (dry(i - 1) && dry(i + 1)))) { pic[i] = dry(i + W) ? was[i + W]! : was[i - 1]!; continue; }
+  for (let y = ARRIVAL.horizon - 40; y < H - 1; y++) for (let x = 1; x < WIDE - 1; x++) {
+    const i = y * WIDE + x, c = was[i]!;
+    if (!dry(i) && ((dry(i - WIDE) && dry(i + WIDE)) || (dry(i - 1) && dry(i + 1)))) { pic[i] = dry(i + WIDE) ? was[i + WIDE]! : was[i - 1]!; continue; }
     if (!green.has(c)) continue;
     const grown = noise2(x / 3.2, y / 2.2, 344) + 0.5 * noise2(x / 11, 7, 345);
     pic[i] = grown < 0.72 ? of(F.crag, 0.16) : of(F.bush, 0.08 + 0.3 * hash2(x, y >> 1, 346));
-    if (!green.has(was[i - W]!) && grown > 0.86) for (let k = 1; k <= 3 * hash2(x, 3, 347); k++) pic[i - k * W] = of(F.bush, 0.24 + 0.1 * k);
+    if (!green.has(was[i - WIDE]!) && grown > 0.86) for (let k = 1; k <= 3 * hash2(x, 3, 347); k++) pic[i - k * WIDE] = of(F.bush, 0.24 + 0.1 * k);
   }
 }
 
@@ -130,29 +137,59 @@ function perched(put: Put): void {
   GULL.forEach((row, y) => [...row].forEach((c, x) => { if (tone[c] !== undefined) put(178 + x, 609 + y, tone[c]); }));
 }
 
-/** Paints the look up at her from the platform, from the stones at the viewer's feet to the pan against the sky: three screens high, the start screen lowest. */
-export function paintPierBelow(phase: SkyPhase = 'day', moment = 9200): Bitmap {
-  const { horizon } = BELOW, view = BELOW.view, stage = new Stage(W, H, view), all = new Uint8Array(W * (H + OVER)), pic = all.subarray(W * OVER), { tris } = buildPier(), shaded = shadeOf([...tris, ...statueShape().tris]);
+/** The platform under the player's feet, stone by stone. */
+function ground(stage: Stage, i: number, shaded: (p: V3) => boolean): number {
+  const [x, y, z] = [stage.at[i * 3]!, stage.at[i * 3 + 1]!, stage.at[i * 3 + 2]!], turn = stage.uv[i * 2]!;
+  return nearFloorTone(turn, Math.hypot(x - STATUE[0], z - STATUE[1]), rimAt(turn), shaded([x, y + 0.14, z]), x, z);
+}
+/** The coil of rope on the platform, as the picture from the sea has it (`pierPicture.ts`): turn upon turn, a dark hollow in the middle, its end run out over the stones. */
+function coil(put: Put, cx: number, cy: number): void {
+  const strand = (x: number, y: number, along: number, light: number): void => { for (const [d, c] of [[0, 0.95], [1, 0.74], [2, 0.5], [3, 0.1]] as const) put(x, y + d, of(F.tan, clamp01(c * light - (Math.floor(along / 4) % 3 === 0 && d < 3 ? 0.3 : 0)))); };
+  for (let x = -31; x <= 36; x++) for (let y = 0; y < 5; y++) if ((x / 34) ** 2 + (y / 5) ** 2 < 1) put(cx + x + 3, cy + 8 + y, of(F.crag, 0.24));
+  for (let y = -13; y <= 4; y++) for (let x = -27; x <= 27; x++) if ((x / 27) ** 2 + ((y + 4) / 9) ** 2 < 1) put(cx + x, cy + y, of(F.tan, y > -4 ? 0.12 : 0.02));
+  for (let t = 0; t < 1; t += 0.004) strand(cx + 24 + 40 * t, cy + 5 + 7 * Math.sin(t * 4.4) + 3 * t, t * 60, 0.96);
+  for (let turn = 0; turn < 3; turn++) for (let q = 0; q < Math.PI * 2; q += 0.012) { const r = 28 - (turn % 2) * 1.6 + 1.5 * (noise2(q * 2, turn, 811) - 0.5); strand(cx + r * Math.cos(q), cy + 0.33 * r * Math.sin(q) - turn * 3.2, q * r + turn * 5, 1 - 0.3 * clamp01(Math.cos(q)) - (Math.sin(q) < 0 && turn < 2 ? 0.5 : 0)); }
+}
+/** Whoever comes by sea ties up here: a rowing boat with its bow to the platform, its rope slack over to the nearer bollard. */
+function moored(put: Put): void {
+  // it sits a hand deep in the water: nothing of the hull shows under the row `line`, there its dark lies on the swell
+  const line = 921, wet: number[] = [], from = paintBowBoat((x, y, c) => { if (y <= line) put(x, y, F.sea.includes(c) ? F.boards[1]! : c); if (y === line) wet.push(x); }, { horizon: ARRIVAL.horizon, eye: 2.7, k: ARRIVAL.view.k, middle: WIDE / 2 }, { x: 1172, y: 930, long: 3.8, beam: 1.6, turn: 11 }, { hull: F.boards, inside: F.boards, rail: F.shingle, sea: F.sea, rope: F.tan, ink: F.boards[0]! }), to = [1050, 903] as const;
+  const [a, z] = [Math.min(...wet), Math.max(...wet)];
+  for (let d = 1; d < 26; d++) for (let x = a - 2 + (d >> 1); x <= z + 3 - (d >> 1); x++) if (noise2(x / 11 + d * 0.3, d / 1.7, 795) > 0.16 + d * 0.02) put(x, line + d, of(F.sea, d < 9 ? 0 : 0.14));
+  for (let x = a - 8; x <= z + 9; x++) if (noise2(x / 6, 1, 796) > 0.3) put(x, line + (x < a || x > z ? 0 : 1), of(F.sea, 0.95));
+  for (let t = 0; t <= 1; t += 0.003) { const x = from.x + (to[0] - from.x) * t, y = from.y + (to[1] - from.y) * t + 22 * Math.sin(Math.PI * t), twist = Math.floor(t * 46) % 2; for (const [d, c] of [[-1, twist ? 0.98 : 0.8], [0, twist ? 0.72 : 0.9], [1, 0.4], [2, 0.08]] as const) put(x, y + d, of(F.tan, c)); }
+  for (let turn = 0; turn < 3; turn++) for (let x = -15; x <= 15; x++) { const y = to[1] + 4 * turn + 3 * Math.sqrt(1 - (x / 15.5) ** 2); for (const [d, c] of [[0, 0.95], [1, 0.72], [2, 0.42], [3, 0.08]] as const) put(1043 + x, y + d, of(F.tan, clamp01(c - (x > 5 ? 0.25 : 0) - ((x + d + 40) % 5 === 0 ? 0.3 : 0)))); }
+}
+
+/**
+ * Paints the arrival at the foot of the statue: the round platform from the stairs at its left to the boats' side at its right, two screens
+ * wide, and over its middle all of her up to the fire. The screen is a window on it: it starts lowest at the left, pans to the right and glides up with no cut.
+ */
+export function paintPierArrival(phase: SkyPhase = 'day', moment = 9200): Bitmap {
+  const { horizon, view } = ARRIVAL, stage = new Stage(WIDE, H, view), all = new Uint8Array(WIDE * (H + OVER)), pic = all.subarray(WIDE * OVER), { tris } = buildPier(), shaded = shadeOf([...tris, ...statueShape().tris]);
   stage.lay(tris, openArch);
   closed(stage, horizon);
-  const put: Put = (x, y, c) => { const px = Math.round(x), py = Math.round(y); if (px >= 0 && py >= -OVER && px < W && py < H) all[(py + OVER) * W + px] = c; };
-  const brush = brushOn({ width: W, height: H, pixels: pic }, SHARED, phase, -0.7), dry = dryOn(stage), water = seaUnder(stage, horizon), frame = { w: W, h: H, horizon };
-  closeSky(put, CLOUDS, W, horizon);
-  paintSea(brush, pic, water, { ...frame, glint: 90, stands: [], trough: phase === 'day' ? F.deep : F.sea.slice(0, 2) });
+  const put: Put = (x, y, c) => { const px = Math.round(x), py = Math.round(y); if (px >= 0 && py >= -OVER && px < WIDE && py < H) all[(py + OVER) * WIDE + px] = c; }, mid: Put = (x, y, c) => put(x + ASIDE, y, c);
+  const brush = brushOn({ width: WIDE, height: H, pixels: pic }, SHARED, phase, -0.7), dry = dryOn(stage), water = seaUnder(stage, horizon), frame = { w: WIDE, h: H, horizon };
+  closeSky(put, CLOUDS, WIDE, horizon);
+  paintSea(brush, pic, water, { ...frame, thin: 3.4, glint: 90, stands: [], trough: phase === 'day' ? F.deep : F.sea.slice(0, 2) });
   mirrored(pic, tris, view, water, shaded, frame);
   sunken(pic, stage);
-  for (let i = 0; i < pic.length; i++) if (dry(i)) pic[i] = tone(stage, i, shaded);
+  for (let i = 0; i < pic.length; i++) if (dry(i)) pic[i] = stage.made[i] === MADE.floor ? ground(stage, i, shaded) : tone(stage, i, shaded);
   outline(stage, pic, dry);
   lapped(stage, pic, dry, water, horizon);
   closeBy(pic, dry);
-  for (const [x, y, size] of [[128, 168, 13], [164, 188, 9], [520, 128, 10], [96, 432, 7]] as const) gull(put, x, y, size);
-  if (pierFireBurns(phase)) layFireOver(put, HELD, moment);
-  layCarved(put, carved(pierFireBurns(phase)), BELOW, 890);
-  perched(put);
+  for (const [x, y, size] of [[448, 168, 13], [484, 188, 9], [840, 128, 10], [416, 432, 7]] as const) gull(put, x, y, size);
+  moored(put);
+  coil(put, 906, 966);
+  const burns = pierFireBurns(phase);
+  if (burns) layFireOver(mid, HELD, moment);
+  layCarved(mid, carved(burns), CARVED, 925);
+  perched(mid);
   // the raw rock is roughest, her cloth and hair smoother, her skin and the sky stay even
-  const rough = (x: number, y: number): boolean => y > 600 + 60 * noise2(x / 9, y / 16, 343) + (x > 250 && x < 440 ? 60 : 0), skin = (x: number, y: number): boolean => y < 306 || (x > 290 && x < 366 && y < 440);
-  grain(pic, W, [F.crag], { seed: 9, strength: 0.18, keep: (i) => !rough(i % W, Math.floor(i / W)) });
-  grain(pic, W, [F.crag], { seed: 11, strength: 0.05, keep: (i) => rough(i % W, Math.floor(i / W)) || skin(i % W, Math.floor(i / W)) });
-  grain(pic, W, [F.iron, F.rust], { seed: 13, strength: 0.14 });
-  return { width: W, height: H + OVER, pixels: all };
+  const place = (i: number): readonly [number, number] => [(i % WIDE) - ASIDE, Math.floor(i / WIDE)], rough = (i: number): boolean => { const [x, y] = place(i); return y > 600 + 60 * noise2(x / 9, y / 16, 343) + (x > 250 && x < 440 ? 60 : 0); }, skin = (i: number): boolean => { const [x, y] = place(i); return y < 306 || (x > 290 && x < 366 && y < 440); };
+  grain(pic, WIDE, [F.crag], { seed: 9, strength: 0.18, keep: (i) => !rough(i) });
+  grain(pic, WIDE, [F.crag], { seed: 11, strength: 0.05, keep: (i) => rough(i) || skin(i) });
+  grain(pic, WIDE, [F.iron, F.rust], { seed: 13, strength: 0.14 });
+  return { width: WIDE, height: H + OVER, pixels: all };
 }

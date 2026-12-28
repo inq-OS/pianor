@@ -71,6 +71,23 @@ export function floorTone(turn: number, out: number, rim: number, dark: boolean)
   if (left < wet && noise2(turn * 16, out * 1.7, 728) > 0.4) return of(F.crag, dark ? 0.2 : 0.52);
   return flags(blockAt(turn * out * 1.02 + 60, out, 1.05, 1.9, 7), turn * out, out, clamp01((4.9 - out) / 0.7) * 0.8 + clamp01(1 - left / 0.8) * 0.5, dark);
 }
+/**
+ * The same platform for one who stands on it (`pierArrival.ts`): the same stones, now with what only shows from so near: thin open
+ * joints with a pale worn lip, a crack through a stone here and there, pits, the drifts of wear laid the way the feet go, weed where they do not. `x` and `z` are the world's metres.
+ */
+export function nearFloorTone(turn: number, out: number, rim: number, dark: boolean, x: number, z: number): number {
+  const left = rim - out, wob = 0.05 * (noise2(x * 3.1, z * 3.1, 801) - 0.5), b = blockAt(turn * out * 1.02 + 60 + wob, out + wob, 1.05, 1.9, 7), own = hash2(b.id, b.row, 723) - 0.5;
+  const joint = Math.min(b.end, Math.min(b.over, 1 - b.over) * 1.05), edge = clamp01((4.9 - out) / 0.7) * 0.8 + clamp01(1 - left / 0.8) * 0.5, base = dark ? 0.32 : 0.8 - 0.12 * edge, fine = noise2(x * 21, z * 21, 802);
+  if (left < 0.09) return of(F.crag, (dark ? 0.42 : 0.94) - (fine > 0.74 ? 0.12 : 0));
+  if (joint < 0.024 + 0.02 * noise2(x * 5, z * 5, 803)) return noise2(x * 1.3, z * 1.3, 804) + 0.3 * edge > 0.74 ? of(F.bush, (dark ? 0.12 : 0.3) + 0.3 * fine) : of(F.crag, dark ? 0.08 : 0.2);
+  // the lip on the side that meets the sun is trodden pale, the other one lies in a thin shade
+  if (joint < 0.075 && fine > 0.3) return of(F.crag, base + (b.over < 0.5 ? 0.1 : -0.12));
+  const crack = hash2(b.id, b.row, 805) > 0.62 && Math.abs(noise2(x * 1.5 + 0.7 * noise2(x * 4, z * 4, 806), z * 1.5, 807) - 0.5) < 0.008;
+  if (crack) return of(F.crag, base - 0.3);
+  if (noise2(x * 13, z * 13, 808) > 0.87) return of(F.crag, base - 0.2);
+  const wet = left < 0.35 + 0.9 * noise2(turn * 5, 1, 727) ** 2 && noise2(turn * 16, out * 1.7, 728) > 0.4 ? 0.22 : 0, drift = Math.round((fbm(turn * 9, out * 2.6, 3, 809) - 0.5) * 8) / 8;
+  return of(F.crag, base + 0.12 * own + 0.34 * drift - wet - (fine > 0.8 ? 0.05 : fine < 0.2 ? -0.05 : 0));
+}
 /** The platform's low side: big blocks, black and weedy at the water. */
 export function rimTone(turn: number, y: number, sun: number, dark: boolean): number {
   const along = turn * 7.7, b = blockAt(along, 0.2, 2, 1.7, 9);

@@ -4,7 +4,7 @@ import { fbm, hash2, noise2 } from '../paint/noise.ts';
 /**
  * The carver's tools: how a figure is cut out of stone, part by part, each round thing in a few flat planes (art-direction
  * rule 12), with the light from the upper left. All places are in the picture's pixels. The worshipper of the seas is cut
- * with them, seen from the sea (`pierStatue.ts`) and from under her (`pierBelow.ts`).
+ * with them, seen from the sea (`pierStatue.ts`) and from under her (`pierArrival.ts`).
  */
 
 export type Point = readonly [number, number];

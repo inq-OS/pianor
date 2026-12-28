@@ -1,7 +1,7 @@
 import { Build, type V3 } from '../paint/stage.ts';
 import type { Block } from './carving.ts';
 import type { Chalice } from './pierPan.ts';
-import { bar, carried, fromHer, her, melt, sculpt, type Look, type Sight } from './pierSculpt.ts';
+import { bar, carried, fromHer, her, melt, sculpt, type Look, type Shape, type Sight } from './pierSculpt.ts';
 import { LOW, MADE, STATUE } from './pierShape.ts';
 import { lathe } from './plazaBuild.ts';
 
@@ -20,11 +20,15 @@ export const CUP: Chalice = {
 export interface Arm { wrist: V3; elbow: V3; shoulder: V3; full: number }
 /** Her right arm holds the stem's upper slim place, her left the lower one. */
 export const NEAR_ARM: Arm = { wrist: [2.18, 12.24, 2.09], elbow: her(0, 10.75, 1.75), shoulder: her(-1, 10.45, 0), full: 1 }, FAR_ARM: Arm = { wrist: [3.39, 11.23, 2.12], elbow: her(1.95, 10.1, 1.8), shoulder: her(1.05, 10.5, 0), full: 1.1 };
+/** The arm's shape from a wrist to the shoulder: a healthy arm, fullest a third below the elbow, from there an even taper to the wrist, which is a little over half as thick. */
+export function limb(wrist: V3, { elbow, shoulder, full }: Arm): Shape {
+  const on = (t: number): V3 => [elbow[0] + t * (wrist[0] - elbow[0]), elbow[1] + t * (wrist[1] - elbow[1]), elbow[2] + t * (wrist[2] - elbow[2])];
+  return melt(0.16, bar(wrist, on(0.86), 0.235 * full, 0.205 * full), bar(on(0.86), on(0.72), 0.205 * full, 0.23 * full), bar(on(0.72), on(0.3), 0.23 * full, 0.31 * full), bar(on(0.3), elbow, 0.31 * full, 0.29 * full), bar(elbow, shoulder, 0.31 * full, 0.44 * full));
+}
 /** One of her arms from the wrist down into the sleeve. The hand is posed in the view `held`, in which the chalice is drawn; the wrist lies where that view sees it. */
-export function arm(b: Block, look: Look, held: Sight, { wrist: at, elbow, shoulder, full }: Arm, lift: number): number {
-  const part = ++b.parts, wrist = carried(look, held, at), on = (t: number): V3 => [elbow[0] + t * (wrist[0] - elbow[0]), elbow[1] + t * (wrist[1] - elbow[1]), elbow[2] + t * (wrist[2] - elbow[2])];
-  // a healthy arm: fullest a third below the elbow, from there an even taper to the wrist, which is a little over half as thick
-  sculpt(b, look, melt(0.16, bar(wrist, on(0.86), 0.235 * full, 0.205 * full), bar(on(0.86), on(0.72), 0.205 * full, 0.23 * full), bar(on(0.72), on(0.3), 0.23 * full, 0.31 * full), bar(on(0.3), elbow, 0.31 * full, 0.29 * full), bar(elbow, shoulder, 0.31 * full, 0.44 * full)), [0, 0, look.w, look.h], part, lift, 0.09);
+export function arm(b: Block, look: Look, held: Sight, whole: Arm, lift: number): number {
+  const part = ++b.parts;
+  sculpt(b, look, limb(carried(look, held, whole.wrist), whole), [0, 0, look.w, look.h], part, lift, 0.09);
   return part;
 }
 /** Where a hand holds the stem: its own dark on the iron, on the side away from the light; from the row `below` down. */
