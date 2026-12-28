@@ -15,7 +15,7 @@ The southern pier at the village, where the teacher's and the visitors' boats la
 
 The last three scenes, `under-water` among them ([scene-under-water.md](scene-under-water.md)), lie `within` the pier. The pier is `empty` in `content/world/keri.json`: nobody can stand there yet, so no character is drawn to it.
 
-TODO(R2): the diving gear. `under-water` stays `closed` until the student has it: the old stair is seen by everybody, the way down it by nobody but a power user. What the gear is waits on the maintainer.
+TODO(R2): the diving gear. `under-water` stays `closed` until the student has it: the old stair is seen by everybody, and a press on it says that it is too deep without gear; the way down it is there for nobody but a power user. What the gear is waits on the maintainer.
 
 ## What holds in every view
 

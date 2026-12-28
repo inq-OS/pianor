@@ -22,7 +22,7 @@ import { deepPalette, deepRuns, type DeepPicture } from '../../src/game/ui/pixel
 import { paintPierArrival } from '../../src/game/ui/pixel/keri/pierArrival.ts';
 import { paintPierDown } from '../../src/game/ui/pixel/keri/pierDown.ts';
 import { layFireOver, layPierFire } from '../../src/game/ui/pixel/keri/pierFire.ts';
-import { SHARED as PIER_COLOURS } from '../../src/game/ui/pixel/keri/pierInks.ts';
+import { SHARED as PIER_COLOURS, walkColours } from '../../src/game/ui/pixel/keri/pierInks.ts';
 import { paintPier } from '../../src/game/ui/pixel/keri/pierPicture.ts';
 import { paintPierRound } from '../../src/game/ui/pixel/keri/pierRound.ts';
 import { knollPalette, paintKnoll } from '../../src/game/ui/pixel/keri/knollPicture.ts';
@@ -223,12 +223,12 @@ export const PICTURES: Record<string, (phase: SkyPhase) => ToolPicture> = {
       layFireOver(out.pixels, fire, 4000);
       blit(still, out, box.x, box.y);
     }
-    return pier(phase, still, { horizon: PIER_PLATFORM_HORIZON, way: PIER_PLATFORM_WAY });
+    return pier(phase, still, { palette: walkColours(phase), horizon: PIER_PLATFORM_HORIZON, way: PIER_PLATFORM_WAY });
   },
   // the walk's pictures lie in the same colours at every hour: the stands one stops at, the last of them as its picture
   'pier-walk'(phase) {
     const stops = PIER_STANDS.map(({ at }) => paintPierRound(at));
-    return pier(phase, stops.at(-1)!, { moving: stops.slice(0, -1) });
+    return pier(phase, stops.at(-1)!, { palette: walkColours(phase), moving: stops.slice(0, -1) });
   },
   'pier-down': (phase) => pier(phase, paintPierDown(phase)),
   'under-water': (phase) => deep(paintAbove(phase)),

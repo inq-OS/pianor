@@ -61,6 +61,8 @@ export const stringsEt: Record<StringKey, string> = {
   'scene.lookUp': 'Vaata üles',
   'scene.lookDown': 'Vaata jälle alla',
   'scene.pier.round': 'Ümber kuju',
+  'scene.pier.steps': 'Vanad astmed',
+  'scene.pier.stepsLook': 'Ilma varustuseta liiga sügav.',
   'scene.lighthouse.round': 'Ümber tuletorni',
   'scene.lighthouse.doors': 'Raudsed uksed',
   'scene.lighthouse.doorsLook': 'Kõvasti kinni.',

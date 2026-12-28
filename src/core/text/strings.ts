@@ -66,6 +66,8 @@ export const strings = {
   'scene.lookUp': 'Look up',
   'scene.lookDown': 'Look back down',
   'scene.pier.round': 'Round the statue',
+  'scene.pier.steps': 'Old steps',
+  'scene.pier.stepsLook': 'Too deep without gear.',
   'scene.lighthouse.round': 'Round the lighthouse',
   'scene.lighthouse.doors': 'Iron doors',
   'scene.lighthouse.doorsLook': 'Shut tight.',

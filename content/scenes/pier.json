@@ -9,9 +9,9 @@
       "id": "to-platform",
       "area": {
         "x": 196,
-        "y": 250,
+        "y": 92,
         "w": 216,
-        "h": 104
+        "h": 262
       },
       "to": "pier-platform",
       "name": "map.scene.pier-platform",

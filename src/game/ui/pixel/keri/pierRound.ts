@@ -92,7 +92,7 @@ function water(put: Put, g: V3, y: number, x: number, view: View, horizon: numbe
   const body = deep < 2 ? 0.12 : deep < end ? 0.1 : deep < end + 7 ? 0.24 : deep < end + 36 + 9 * (noise2(along * 1.5, 4, 835) - 0.5) ? 0.42 : 0.5;
   const dx = g[0] - STATUE[0], dz = g[2] - STATUE[1], a = Math.atan2(dz, dx), out = Math.min(Math.hypot(dx, dz) - rimAt(a), offStones(g[0], g[2])), curl = out * 0.7 + 1.6 * (noise2(g[0] / 3, g[2] / 3, 760) - 0.5), f = curl - Math.floor(curl);
   // in the lee of the pier the swell comes back only weakly
-  const fine = 0.0045 * far, lee = a > 1.1 || a < -2.8, ring = out > 0.5 && out < (lee ? 2.4 : 9) && noise2(a * 6, Math.floor(curl), 836) > 0.42 + 0.03 * out;
+  const fine = 0.0045 * far, lee = a > 1.1 || a < -2.8, ring = out > 0.5 && out < (lee ? 2.4 : 9) && noise2(a * 6, Math.floor(curl), 836) > (lee ? 0.66 : 0.42) + 0.03 * out;
   const lift = stroke > 0.7 ? 0.1 : stroke < 0.28 ? -0.08 : 0, swell = deep > end ? (broad > 0.66 ? 0.07 : broad < 0.3 ? -0.07 : 0) : 0;
   // where the harbour is shallow, weed on the stones of the bottom darkens it, and the sun comes back off the ripples in short dashes
   const kelp = lee && out < 3.4 ? noise2(g[0] * 0.8, g[2] * 0.8, 838) + 0.3 * (noise2(g[0] * 3.4, g[2] * 3.4, 839) - 0.5) + 0.1 - 0.12 * out : 0, spark = far < 26 && noise2(x / 5, y * 1.3 + 40, 840) > 0.86 && noise2(g[0] * 0.5, g[2] * 0.5, 841) > 0.56;

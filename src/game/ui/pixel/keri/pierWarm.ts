@@ -13,7 +13,8 @@ import { pierView } from './pierShape.ts';
  * own colours change with the hour alone. The fire swings, and its light here is that of its middle: the walk stands still.
  */
 
-const E = F.ember, GAIN = 1.9;
+/** How much stronger it burns than counted, and the light from which a stone takes it. */
+const E = F.ember, GAIN = 1.9, EDGE = 0.14;
 /** The fire's lamps over some moments of its swing, each as strong as its share. */
 const MOMENTS = [0, 1300, 2900, 4300, 6100];
 let fire: readonly Lamp[] | undefined;
@@ -38,8 +39,9 @@ export function warmed(pic: Uint8Array, stage: Stage, sea: readonly (V3 | undefi
       const stroke = noise2(g[0] / size, g[2] / size, 91);
       if (v > LEAST * 0.6 && stroke > 0.95 - 0.8 * Math.min(0.62, v)) out[i] = E[Math.max(2, Math.min(9, Math.round(1.5 + v * 10)))]!;
     } else if (tone !== undefined && tone >= 0.2 && stage.made[i]) {
-      const p: V3 = [stage.at[i * 3]!, stage.at[i * 3 + 1]!, stage.at[i * 3 + 2]!], v = light(place(p), way([stage.n[i * 3]!, stage.n[i * 3 + 1]!, stage.n[i * 3 + 2]!])) * (0.1 + 1.25 * tone ** 1.6) * (1 + 2.4 * (tone - 0.66)) + 0.09 * (noise2((p[0] + p[2]) * 3, p[1] * 7, 96) - 0.5);
-      if (v > LEAST) out[i] = E[Math.min(10, Math.floor(v * 12.5))]!;
+      // a plane that faces the fire takes it whole, with an edge; its own light and dark go on under it in the fire's colours
+      const p: V3 = [stage.at[i * 3]!, stage.at[i * 3 + 1]!, stage.at[i * 3 + 2]!], v = light(place(p), way([stage.n[i * 3]!, stage.n[i * 3 + 1]!, stage.n[i * 3 + 2]!])) + 0.05 * (noise2((p[0] + p[2]) * 1.6, p[1] * 3, 96) - 0.5);
+      if (v > EDGE) out[i] = E[Math.max(1, Math.min(9, Math.round(1.6 + 5 * (v - EDGE) + 7.5 * (tone - 0.4))))]!;
     }
   }
   return out;

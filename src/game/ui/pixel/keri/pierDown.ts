@@ -3,7 +3,9 @@ import type { Bitmap } from '../bitmap.ts';
 import { clamp01, smoothstep } from '../paint/ease.ts';
 import { fbm, hash2, noise2 } from '../paint/noise.ts';
 import { dot, Stage, viewFrom, type V3 } from '../paint/stage.ts';
+import { pierFireBurns } from './pierFire.ts';
 import { F, of, SHARED } from './pierInks.ts';
+import { warmed } from './pierWarm.ts';
 import { buildPier, MADE, oldFlight, ON_STAIR, openArch, SUN } from './pierShape.ts';
 import { seaUnder } from './pierStage.ts';
 
@@ -36,6 +38,8 @@ export function paintPierDown(phase: SkyPhase = 'day'): Bitmap {
     pic[y * W + x] = wet ? of(water, waterAt(stage, sea, x, y)) : stoneAt(stage, dry, x, y);
   }
   edges(stage, pic);
+  // the fire reaches the tops of the rocks, as it does on the platform
+  if (pierFireBurns(phase)) warmed(pic, stage, []).forEach((c, i) => { if (c) pic[i] = c; });
   return { width: W, height: H, pixels: pic };
 }
 const height = (stage: Stage, i: number): number => stage.at[i * 3 + 1]!;

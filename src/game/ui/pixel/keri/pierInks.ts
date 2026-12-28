@@ -1,3 +1,4 @@
+import type { SkyPhase } from '../../../../core/sky/skyPhase.ts';
 import { scenePalette } from './keriPalette.ts';
 import { F as VILLAGE_FINE, VILLAGE } from './plazaInks.ts';
 
@@ -16,6 +17,18 @@ const CASK = [0x180a0c, 0x521a14, 0x8a3218, 0xc0642a, 0xeab26a] as const;
 const { lime, tan, crag, boards } = VILLAGE;
 export const SHARED = scenePalette({ lime, tan, crag, cask: CASK, boards, deep: DEEP, iron: IRON, rust: RUST }, ['far', 'bush', 'shingle'], { sky: 3 });
 export const R = SHARED.run, F = SHARED.fine;
+
+/**
+ * The colours of the walk round the platform and of the look up from it. Its pictures are the same at every hour, so what the view from the sea
+ * paints by the hour is done here in the colours: by night the open sea is no blacker than there.
+ */
+export function walkColours(phase: SkyPhase): readonly number[] {
+  const at = SHARED.at(phase);
+  if (phase !== 'night') return at;
+  const own = [...at], last = F.sea.length - 1;
+  F.sea.forEach((place, k) => { own[place] = at[F.sea[Math.min(last, Math.round(2.4 + 0.76 * k))]!]!; });
+  return own;
+}
 
 /** Where a colour of the village's palette (`plazaInks.ts`) lies in this one, so its houses' painters serve both pictures. */
 const HERE = new Map(Object.entries(VILLAGE_FINE).flatMap(([name, places]) => places.map((place, i): [number, number] | [] => { const run = (F as Partial<Record<string, readonly number[]>>)[name]; return run ? [place, run[i]!] : []; }).filter((q) => q.length === 2)));

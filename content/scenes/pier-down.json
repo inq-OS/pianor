@@ -2,16 +2,28 @@
   "schemaVersion": 1,
   "id": "pier-down",
   "picture": "pier-down",
-  "hotspots": [],
+  "hotspots": [
+    {
+      "id": "old-steps",
+      "area": {
+        "x": 222,
+        "y": 132,
+        "w": 250,
+        "h": 180
+      },
+      "name": "scene.pier.steps",
+      "look": "scene.pier.stepsLook"
+    }
+  ],
   "places": [],
   "exits": [
     {
       "id": "to-platform",
       "area": {
-        "x": 0,
+        "x": 70,
         "y": 0,
-        "w": 640,
-        "h": 96
+        "w": 380,
+        "h": 124
       },
       "to": "pier-platform",
       "name": "map.scene.pier-platform",

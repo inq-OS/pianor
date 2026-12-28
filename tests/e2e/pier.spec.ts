@@ -35,9 +35,11 @@ const turn = async (page: Page, way: 'left' | 'right') => {
 };
 const settled = (page: Page, stand: number, up = false) => expect.poll(() => at(page), { timeout: 15_000 }).toEqual({ stand, still: true, up });
 
-test('ft_1_19.AC17 from the map the student comes to the pier, goes down to the platform, walks round the statue to the harbour side and back, and looks up at her from her front', async ({ page }) => {
-  const errors = await openGame(page, '?device=virtual&sky=day');
-  await start(page, 'keriMap');
+test('ft_1_19.AC17 from the main menu, by the room and the map, the student comes to the pier, goes down to the platform, walks round the statue to the harbour side and back, and looks up at her from her front', async ({ page }) => {
+  const errors = await openGame(page, '?device=virtual&sky=day', 'en', 'profiles');
+  await clickButton(page, 'profiles', 0);
+  await waitForScene(page, 'profile');
+  await go(page, 'profile', 'Door', 'keriMap');
   await go(page, 'keriMap', 'The pier', 'pier');
   await expect.poll(async () => sceneButton(page, 'pier', 'At the statue\'s foot'), { timeout: 30_000 }).toBeGreaterThanOrEqual(0);
   await go(page, 'pier', 'At the statue\'s foot', PLATFORM);
@@ -82,7 +84,24 @@ test('ft_1_19.AC17 from the rocks by the platform the student sees a few feet do
   await expect.poll(async () => sceneButton(page, PLATFORM, 'Down to the water'), { timeout: 30_000 }).toBeGreaterThanOrEqual(0);
   await go(page, PLATFORM, 'Down to the water', 'pier-down');
   await expect.poll(() => signs(page, 'pier-down')).toEqual(['to-platform']);
+  await clickButton(page, 'pier-down', await sceneButton(page, 'pier-down', 'Old steps'));
+  await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('pier-down') as unknown as { lookingAt: string | null }).lookingAt)).toBe('old-steps');
   await go(page, 'pier-down', 'At the statue\'s foot', PLATFORM);
   expect(await activeScenes(page)).not.toContain('pier-down');
+  expectNoErrors(errors);
+});
+
+test('ft_1_19.AC17 with the keys the focus stays on the way round, also where it ends', async ({ page }) => {
+  const errors = await openGame(page, '?device=virtual&sky=day');
+  await start(page, PLATFORM);
+  await expect.poll(() => signs(page, PLATFORM), { timeout: 30_000 }).toContain('round-right');
+  const focused = () => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { focusedButton?: { labelText: string } }).focusedButton?.labelText, PLATFORM);
+  // from the gear in the corner down to the way on
+  for (const key of ['ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowDown']) await page.keyboard.press(key);
+  for (const stand of [1, 2, 3, 4, 3]) {
+    expect(await focused()).toBe('Round the statue');
+    await page.keyboard.press('Enter');
+    await settled(page, stand);
+  }
   expectNoErrors(errors);
 });

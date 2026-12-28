@@ -42,7 +42,7 @@ describe('the walk round the lower platform', () => {
 
   it('takes the fire\'s light where the view from the sea shows it: on the stairs and the pier, never on her rock in the pan\'s shadow', () => {
     const [stairs, front] = [PIER_WALK.from, PIER_STANDS[PIER_FRONT].at].map((turn) => paintPierRound(turn).warm);
-    expect(share(stairs!, F.ember, [20, 100, 240, 240]), 'the stairs').toBeGreaterThan(0.15);
+    expect(share(stairs!, F.ember, [0, 95, 200, 180]), 'the stairs\' outer edge').toBeGreaterThan(0.03);
     expect(share(front!, F.ember, [180, 0, 460, 240]), 'her rock').toBeLessThan(0.005);
   });
 

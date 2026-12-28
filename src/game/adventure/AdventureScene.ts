@@ -183,7 +183,7 @@ const meets = (press: { x: number; y: number; width: number; height: number }, a
 const LOOK_UP_MS = 2600;
 /** How long each picture of the way round a place shows (ft_1_19.AC17; AX-3 provisional), and the areas at the picture's sides that lead on round it (layout cells from its corner). */
 const TURN_MS = 62;
-const ROUND_WAY = { y: 40, w: 36, h: 104 } as const;
+const ROUND_WAY = { y: 40, w: 36, h: 140 } as const;
 
 const NAME_ABOVE = 9;
 /** Rows under the pictures of the wanderer's board for their words. */
@@ -343,6 +343,10 @@ export class AdventureScene extends PixelScene {
   /** Where one stands in a place one walks round (`SceneLife.round`), the way to another stand while one turns there, and the layer the turning is shown in. */
   private stand = 0;
   private turningTo: number | null = null;
+  /** The ways on round the place where one stands now, by side. */
+  private roundWays: { left?: PixelButton; right?: PixelButton } = {};
+  /** The side one walked on to with the keys: they stay on that way, or on the one back where it ends, once the place is drawn. */
+  private keysGoOn: 'left' | 'right' | null = null;
   private roundOver: Phaser.GameObjects.Container | null = null;
   /** A tall picture and all that lives in it, which glides as one, and what lies still over it (ways, press areas). */
   private tall: { picture: Phaser.GameObjects.Container; over: Phaser.GameObjects.GameObject[] } | null = null;
@@ -501,6 +505,7 @@ export class AdventureScene extends PixelScene {
     this.glidingUp = null;
     this.stand = 0;
     this.turningTo = null;
+    this.keysGoOn = null;
     this.hintTimer = null;
     this.flocks = {};
     this.panning = false;
@@ -817,6 +822,7 @@ export class AdventureScene extends PixelScene {
       if (this.sys.isActive()) this.hintWays();
     }
     this.roundOver = null;
+    this.roundWays = {};
     this.tall = null;
     this.exitArrows.clear();
     this.figures.clear();
@@ -1197,6 +1203,14 @@ export class AdventureScene extends PixelScene {
     return { palette: own.palette, frames: [round.seen(leg[stand < last ? 0 : leg.length - 1]!, this.look!.phase)], clouds: [], fore: { x: 0, y: 0, frames: [] } };
   }
 
+  protected override redraw(): void {
+    super.redraw();
+    const { left, right } = this.roundWays, to = this.keysGoOn;
+    if (to === null || this.turningTo !== null || !(left ?? right)) return;
+    this.keysGoOn = null;
+    this.focusOn(this.roundWays[to] ?? left ?? right);
+  }
+
   /** The ways on round the place, to the left and to the right, over all else that is pressed there. */
   private wayRound(at: Rect, palette: readonly number[]): void {
     const { round } = this.life;
@@ -1204,7 +1218,7 @@ export class AdventureScene extends PixelScene {
     if (!this.visiting) {
       const side = (to: number, way: 'left' | 'right'): void => {
         if (to < 0 || to >= round.stands.length) return;
-        this.way(`round-${way}`, { x: way === 'left' ? at.x : at.x + at.w - ROUND_WAY.w, y: at.y + ROUND_WAY.y, w: ROUND_WAY.w, h: ROUND_WAY.h }, way, t(round.name), () => { void this.turn(to, at, palette); });
+        this.roundWays[way] = this.way(`round-${way}`, { x: way === 'left' ? at.x : at.x + at.w - ROUND_WAY.w, y: at.y + ROUND_WAY.y, w: ROUND_WAY.w, h: ROUND_WAY.h }, way, t(round.name), () => { void this.turn(to, at, palette); });
       };
       side(this.stand - 1, 'left');
       side(this.stand + 1, 'right');
@@ -1220,6 +1234,7 @@ export class AdventureScene extends PixelScene {
   private async turn(to: number, at: Rect, palette: readonly number[]): Promise<void> {
     const { round } = this.life, { stand } = this;
     if (!round || this.panning || this.overScene.length > 0) return;
+    this.keysGoOn = this.focusedButton === undefined ? null : to > stand ? 'right' : 'left';
     this.turningTo = to;
     this.panning = true;
     this.overWays.clear();
@@ -1275,17 +1290,17 @@ export class AdventureScene extends PixelScene {
   }
 
   /** A way on from here with its arrow, by exit id or `look-up` and `look-down`; the arrow stands in `arrowIn`, the box itself when not given. */
-  private way(id: string, box: Rect, to: ExitWay, label: string, onClick: () => void, { arrowIn = box, ...options }: { arrowIn?: Rect } & Pick<PixelButtonOptions, 'tooltipAt'> = {}): void {
+  private way(id: string, box: Rect, to: ExitWay, label: string, onClick: () => void, { arrowIn = box, ...options }: { arrowIn?: Rect } & Pick<PixelButtonOptions, 'tooltipAt'> = {}): PixelButton {
     const art = EXIT_ARROWS[to];
-    this.leadsOn(id, box, label, art, exitArrowAt(arrowIn, to, { w: art.width, h: art.height }, EXIT_ARROW_MARGIN), onClick, options);
+    return this.leadsOn(id, box, label, art, exitArrowAt(arrowIn, to, { w: art.width, h: art.height }, EXIT_ARROW_MARGIN), onClick, options);
   }
 
   /** A place that leads on: its sign shows as the visit opens, under the pointer, and always on a touch screen. */
-  private leadsOn(id: string, box: Rect, label: string, art: Bitmap, at: { x: number; y: number }, onClick: () => void, options: Pick<PixelButtonOptions, 'tooltipAt'> = {}): void {
+  private leadsOn(id: string, box: Rect, label: string, art: Bitmap, at: { x: number; y: number }, onClick: () => void, options: Pick<PixelButtonOptions, 'tooltipAt'> = {}): PixelButton {
     const sign = new PixelImage(this, Math.round(at.x), Math.round(at.y), art).setName(`exitArrow-${id}`).setVisible(this.arrowsAlways());
     this.root.add(sign);
     this.exitArrows.set(id, sign);
-    this.button({
+    return this.button({
       ...rectCentre(box), label, picture: createBitmap(Math.max(1, Math.round(box.w)), Math.max(1, Math.round(box.h))), onClick, ...options,
       onHover: (over) => {
         if (over) this.overWays.add(id);

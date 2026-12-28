@@ -19,7 +19,7 @@ import { sleeve } from './pierSleeve.ts';
 import { arm, CUP, FAR_ARM, handShade, NEAR_ARM } from './pierHold.ts';
 import { chalice } from './pierPan.ts';
 import { closeSky, layCarved, OVER, rooted, type Carved, type RawStone } from './pierClose.ts';
-import { F, R, SHARED } from './pierInks.ts';
+import { F, R, walkColours } from './pierInks.ts';
 import { paintGround, paintPierRound, rawRock } from './pierRound.ts';
 import { fireRoom, pierFireBurns, type FireOver } from './pierFire.ts';
 import { ARRIVAL, BELOW, level } from './pierSculpt.ts';
@@ -110,7 +110,9 @@ export function paintPierArrival(phase: SkyPhase = 'day'): PierLookUp {
   const all = new Uint8Array(W * (H + OVER)), pic = all.subarray(W * OVER);
   const put: Put = (x, y, c) => { const px = Math.round(x), py = Math.round(y); if (px >= 0 && py >= -OVER && px < W && py < H) all[(py + OVER) * W + px] = c; };
   closeSky(put, CLOUDS, W, HORIZON);
-  if (phase === 'night') starField({ x0: 0, x1: W, top: -OVER, bottom: 560, seed: 24 }, R.star, put);
+  // the stars stand behind the clouds
+  const bare = new Set(F.sky);
+  if (phase === 'night') starField({ x0: 0, x1: W, top: -OVER, bottom: 560, seed: 24 }, R.star, (x, y, c) => { if (bare.has(all[(Math.round(y) + OVER) * W + Math.round(x)]!)) put(x, y, c); });
   const stage = paintGround(pic, FRONT, { w: W, h: H, horizon: HORIZON });
   const burns = pierFireBurns(phase), her = carved(burns, rawRock(stage));
   const [mx, my, k] = HELD.spot([CUP.at[0], CUP.rim, CUP.at[2]]), spot = { x: Math.round(mx), y: Math.round(my) + OVER, half: Math.round(CUP.wide * k * 0.88) }, box = fireRoom(spot.x, spot.y, spot.half, W), before = new Uint8Array(box.w * box.h);
@@ -123,5 +125,5 @@ export function paintPierArrival(phase: SkyPhase = 'day'): PierLookUp {
   // the lowest screen is the walk's own picture: she stands over it
   const { pixels, warm } = paintPierRound(FRONT);
   all.set(burns ? pixels.map((c, i) => warm[i] || c) : pixels, PIER_FOOT * W);
-  return { width: W, height: H + OVER, pixels: all, palette: SHARED.at(phase), gull: F.cloud[0]!, fire: burns ? { ...spot, box, before } : null };
+  return { width: W, height: H + OVER, pixels: all, palette: walkColours(phase), gull: F.cloud[0]!, fire: burns ? { ...spot, box, before } : null };
 }
