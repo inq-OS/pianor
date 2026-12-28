@@ -112,7 +112,7 @@ function handShade(b: Block, hands: readonly number[], iron: number): void {
 function carved(): Carved {
   const b = blockAt(0, 0, W, H);
   pan(b, BESIDE);
-  const pans = b.parts, far = arm(b, [3.05, 14.48, 0.69], her(2.2, 12.35, 0.9), her(1.05, 10.7, 0), FAR_HAND, -0.22), skin = new Set([far]), clothes = new Set<number>();
+  const pans = b.parts, far = arm(b, [0.94, 14.87, 2.86], her(1.95, 12.65, 1.35), her(1.05, 10.7, 0), FAR_HAND, -0.22), skin = new Set([far]), clothes = new Set<number>();
   const beyond = ++b.parts;
   clothes.add(beyond);
   cloth(b, FAR_SLEEVE, [{ at: [[394, 350], [402, 376], [412, 404], [424, 438]], deep: 1.5 }, { at: [[412, 364], [422, 388], [429, 410], [430, 436]], deep: 0.8 }, { at: [[378, 352], [384, 374], [394, 396], [408, 424]], deep: 1.1 }], 0.5, b.parts, { hem: 4 });
