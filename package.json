@@ -69,6 +69,7 @@
     "autoplay:changed": "tsx tools/analysis/autoplay-sweep-cli.ts --check --runs 1 --changed",
     "grades:join": "tsx tools/analysis/join-grades-cli.ts",
     "books:check": "tsx tools/corpus/book-check-cli.ts",
+    "books:lessons": "tsx tools/corpus/lesson-ties-cli.ts",
     "spike": "vite --open /spike.html"
   },
   "dependencies": {

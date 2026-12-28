@@ -1,4 +1,4 @@
-// Covers core_08.AC23, core_08.AC24, core_08.AC28, ft_1_59.AC8.
+// Covers core_08.AC23, core_08.AC24, core_08.AC28, ft_1_59.AC8, ft_1_59.AC14.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -6,6 +6,7 @@ import { corpusLevels, listCorpus, readCorpusPiece } from '../../tools/corpus/co
 import type { PieceMeta } from '../../src/core/chart';
 import { BOOK_INDEX_FILE, approvalProblems, readBookIndex } from '../../tools/corpus/bookCheck';
 import { approvedNumbers } from '../../tools/corpus/gameNumber';
+import { readLessonTies, tiesByPiece } from '../../tools/corpus/lessonTies';
 import { bookPlace } from '../../src/core/books/place';
 import { bareBars } from '../../tools/corpus/bookImport';
 import { MACHINE_TAG, OPEN_LICENSES } from '../../tools/corpus/openImport';
@@ -90,5 +91,23 @@ describe('pieces read by machine (core_08.AC28)', () => {
     const machine = reads.filter((c) => c.read.chart && (c.read.meta?.tags ?? []).includes(MACHINE_TAG));
     const bare = machine.filter((c) => bareBars(c.read.chart!).length > 0).map((c) => c.folder);
     expect(bare).toEqual([]);
+  });
+});
+
+describe('the lessons of the book numbers (ft_1_59.AC14)', () => {
+  const read = reads.flatMap(({ read: { chart, meta } }) => (chart && meta ? [{ chart, meta }] : []));
+  const ties = tiesByPiece(read, readLessonTies());
+  const topics = (id: string) => ties.get(id)!.ties.map((x) => `${x.new ? 'new ' : ''}${x.topic}`);
+
+  it('ft_1_59.AC14 leads every number of every book to one or two lessons', () => {
+    expect(ties.size).toBe(read.length);
+    expect([...ties].filter(([, x]) => x.ties.length < 1 || x.ties.length > 2 || new Set(x.ties.map((tie) => tie.topic)).size < x.ties.length).map(([id]) => id)).toEqual([]);
+  });
+
+  it.each([
+    ['czerny-op599-32', 'B3', 'the bass clef'], ['czerny-op599-36', 'D3', 'sharps and flats'], ['czerny-op599-39', 'E3', 'a key with a sharp'], ['czerny-op599-73', 'J1', 'grace notes'],
+    ['gurlitt-op82-26', 'B3', 'the bass clef'], ['gurlitt-op82-39', 'C12', 'a pick-up'], ['gurlitt-op82-47', 'C14', 'triplets'], ['beyer-op101-29', 'C6', 'ties'],
+  ])('ft_1_59.AC14 has %s lead to %s, as the book first needs %s there', (id, topic) => {
+    expect(topics(id)).toContain(`new ${topic}`);
   });
 });
