@@ -8,16 +8,16 @@ import { lightAt, shade, type Pool } from './deepWater.ts';
 
 /**
  * What moves in the water over the sunken boulder (`deepAbove.ts`), laid over the still picture at `t` ms: the light that
- * the waves far above gather on the sand, breath out of the dark, a loose school and one curious fish by day, sparks of
+ * the waves far above gather on the sand, breath out of the dark, a loose shoal and one curious fish by day, sparks of
  * glowing plankton at night. Pure: one moment always looks the same, and nothing jumps from one moment to the next.
  */
 
 /** The picture with nothing in it that moves; `near` is 1 where a rock near the viewer hides what swims behind it, 2 where the boulder stands. */
 export interface DeepStill { pixels: Uint8Array; near: Uint8Array; pool: Pool }
 
-/** How strongly the light plays on the bed at an hour, how many of the school are out, and how many sparks glow. */
-const HOURS: Readonly<Record<SkyPhase, { play: number; school: number; sparks: number }>> = {
-  day: { play: 1, school: 8, sparks: 0 }, dawn: { play: 0.8, school: 5, sparks: 0 }, dusk: { play: 0.7, school: 8, sparks: 14 }, night: { play: 0.45, school: 0, sparks: 60 },
+/** How strongly the light plays on the bed at an hour, how many of the shoal are out, and how many sparks glow. */
+const HOURS: Readonly<Record<SkyPhase, { play: number; shoal: number; sparks: number }>> = {
+  day: { play: 1, shoal: 8, sparks: 0 }, dawn: { play: 0.8, shoal: 5, sparks: 0 }, dusk: { play: 0.7, shoal: 8, sparks: 14 }, night: { play: 0.45, shoal: 0, sparks: 60 },
 };
 /** Where the breath comes up, how many bubbles a breath has, and how long until the next one (ms). */
 const BREATH = { x: 384, y: 76, bubbles: 7, every: 6400 } as const;
@@ -65,10 +65,10 @@ function breath(put: Put, t: number): void {
   }
 }
 
-/** The school's way: once round the boulder, out of sight for a while behind the rocks on either side. */
+/** The shoal's way: once round the boulder, out of sight for a while behind the rocks on either side. */
 const way = (s: number): Point => [344 + 204 * Math.cos(s / 7), 186 + 80 * Math.sin(s / 7) + 9 * Math.sin(s / 2.9)];
-/** One of the school: it follows the way in its own place among the others, and never quite as the next one does. */
-function schooling(k: number, s: number): { x: number; y: number; long: number; toward: number } {
+/** One of the shoal: it follows the way in its own place among the others, and never quite as the next one does. */
+function shoaling(k: number, s: number): { x: number; y: number; long: number; toward: number } {
   const late = 0.3 * hash2(k, 1, 1138), off = (q: number): Point => { const [x, y] = way(q - late); return [x + 23 * (k % 3) - 23 + 9 * (hash2(k, 2, 1138) - 0.5) + 3 * Math.sin(q * 0.9 + k), y + 13 * Math.floor(k / 3) - 13 + 6 * (k % 2) + 1.6 * Math.sin(q * 1.3 + 2 * k)]; };
   const [x, y] = off(s), [nx] = off(s + 0.1);
   return { x, y, long: 10 + 6 * hash2(k, 4, 1138), toward: (nx - x) / 1.6 };
@@ -95,9 +95,9 @@ export function layDeepLife(out: Uint8Array, still: DeepStill, phase: SkyPhase, 
   // the kelp leans with the swell, its foot still
   for (const [x, tall, k] of [[112, 62, 1], [96, 78, 2], [122, 40, 3]] as const) kelp((a, b, c) => put(a + Math.round(6 * clamp01((74 - b) / tall) ** 1.4 * Math.sin(s * 0.8 + k - (74 - b) / 34)), b, c), x, 74, tall, k, 0.13);
   breath(put, t);
-  // on the far half of its way the school swims behind the boulder
+  // on the far half of its way the shoal swims behind the boulder
   const behind = Math.sin(s / 7) < 0.1, lost = (x: number, y: number): boolean => hidden(x, y) || (behind && still.near[Math.round(y) * DEEP_W + Math.round(x)] === 2);
-  for (let k = 0; k < hour.school; k++) swim((x, y, c) => { if (!lost(x, y)) put(x, y, c); }, out, schooling(k, s), 0.36 + 0.12 * hash2(k, 5, 1138), s + k, lost);
+  for (let k = 0; k < hour.shoal; k++) swim((x, y, c) => { if (!lost(x, y)) put(x, y, c); }, out, shoaling(k, s), 0.36 + 0.12 * hash2(k, 5, 1138), s + k, lost);
   if (phase !== 'night') swim(put, out, curious(s), 0.42, s * 0.6, hidden);
   // what sinks slowly through the light
   for (let k = 0; k < 80; k++) {

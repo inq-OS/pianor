@@ -13,7 +13,7 @@ Everything down here is ours, not the real island's: nobody has told what lies o
 - Dawn is pale and a little gold, dusk violet; at night the moon barely reaches the bed.
 - **No stair and no rocks to step on show here**: not a trace of the way down. The old stair is seen only from the pier's rocks, through the first few feet of water, and in the cavern's picture.
 - Only a player with the level (the diving gear) gets here; the others see a few feet of water from the rocks and then the dark ([scene-pier.md](scene-pier.md)).
-- What moves: the net of light on the sand, breaths of bubbles, a school that swims round the boulder, one curious fish before the carved stone, sparks of plankton at dusk and night. The fish are gone by night.
+- What moves: the net of light on the sand, breaths of bubbles, a shoal that swims round the boulder, one curious fish before the carved stone, sparks of plankton at dusk and night. The fish are gone by night.
 
 ## How it is made
 

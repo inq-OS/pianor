@@ -101,7 +101,7 @@ export const SCENE_LIVING: Readonly<Record<string, Living>> = {
     fire: 'none: nothing burns under water; at dusk and night sparks of plankton glow and go out one by one',
     water: 'the waves far above throw a slow net of light on the sand; bubbles come up in breaths out of the dark and grow as they rise',
     wind: 'none: no wind reaches down here; the kelp leans with the slow swell',
-    birds: 'a loose school of fish swims round the boulder by day and in the half light, behind it on the far side; at night they are gone',
+    birds: 'a loose shoal of fish swims round the boulder by day and in the half light, behind it on the far side; at night they are gone',
     small: 'one curious fish creeps up to the carved stone, stands before it and darts off; fine silt sinks through the light',
   },
   plaza: {

@@ -1247,6 +1247,8 @@ export class AdventureScene extends PixelScene {
     if (!leg || !this.roundOver || !motionAllowed()) return this.redraw();
     const { width, height } = leg[0]!, view = new LiveImage(this, at.x, at.y, width, height, palette).setScale(1 / ART_DETAIL).setName('turning');
     this.roundOver.add(view);
+    // the rain falls before the view that turns too
+    for (const rain of this.root.list.filter(({ name }) => name === 'rain:near')) this.root.moveAbove(rain, this.roundOver);
     const far = leg.length - 1, phase = this.look!.phase, steps = (time: number): LegTurn => { const come = glideAt(time, far * TURN_MS, far); return leg[to > stand ? come : far - come]!; }, show = (turn: LegTurn): LiveImage => view.show(round.seen(turn, phase).pixels);
     show(steps(0));
     let start: number | null = null, shown = steps(0), landed = false;
