@@ -53,7 +53,7 @@ describe('a meter change in time (core_09.AC78)', () => {
     const beatsBefore = (first: number, last: number) => {
       const t = new Transport(sliceChart(piece, first, last), { countInBars: 1 });
       t.start(0);
-      return t.timeOfTick(0) / 500;
+      return t.timeOfTick(0)! / 500;
     };
     expect([beatsBefore(2, 3), beatsBefore(2, 2), beatsBefore(3, 3), beatsBefore(3, 4), beatsBefore(0, 1), beatsBefore(1, 2)]).toEqual([3, 3, 5, 5, 5, 3]);
   });
